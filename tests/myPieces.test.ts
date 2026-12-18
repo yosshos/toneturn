@@ -1,0 +1,182 @@
+// Owner 2026-12-18 (repertoire, piano classical). His screen: Repertoire › Classical showed "First step" and then folded Level 1,
+// Level 2 …, with no card at the top; opening Level 1 listed ONE of his learned pieces (the other sat behind "Show all 39").
+//   1. ONE status comparator (engine/library/browse.ts): learned → in progress → the rest; ties by last practised, newest
+//      first; then the list's own order. Every list of pieces uses it.
+//   2. "My pieces" at the top of Repertoire and of the classical library: learned first, then in progress.
+//   3. Owner decision 2026-12-18: the Repertoire level needs no promotion round (3 learned pieces at tier ≥ t in ≥ 2 keys =
+//      level t at once); his four learned pieces make him Repertoire Level 1.
+// The data below are the four rows of his toneturn_piece_state (tiers 0, 1, 1, 2, all learned) and the two he opened.
+import { createElement as h } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { LIBRARY, libraryItem, libraryPieceId } from '../src/content/classicalLibrary';
+import { browseLibrary, compareStanding, sortByStanding, type PieceStanding } from '../src/engine/library/browse';
+import { standingOf, myPieces } from '../src/engine/piece/continue';
+import { repStateOf } from '../src/engine/piece/repState';
+import { courseAreas } from '../src/engine/progressView';
+import type { PlanState, RepLog } from '../src/engine/piece/coach';
+import type { Piece } from '../src/engine/piece/score';
+import type { RepPieceLike } from '../src/engine/repertoireArea';
+import { libraryPreview, libraryStandings, MyPiecesList, myPieceCards, MY_PIECES_MAX } from '../src/ui/Pieces';
+import type { StoredPiece } from '../src/storage/pieceStore';
+import { axisSessionWrite } from '../src/engine/axisWrite';
+import { mergeAxisRows, type AxisRow } from '../src/storage/axisRows';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+
+const P = {
+  title: 'T',
+  tempo: 100,
+  bars: Array.from({ length: 8 }, (_, i) => ({ number: String(i + 1), start: i * 4, beats: 4 })),
+  notes: Array.from({ length: 32 }, (_, i) => ({ midi: 40 + i, start: i, dur: 1, hand: 'R', bar: Math.floor(i / 4) })),
+} as unknown as Piece;
+
+const run = (at: string, u: number, o: Partial<RepLog> = {}): RepLog => ({ at, chunk: 'all', tempo: Math.round(100 * u), acc: 1, clean: true, from: 0, to: 7, u, cold: true, ...o });
+const planOf = (log: RepLog[], done: boolean, extra: Record<string, unknown> = {}) =>
+  ({ target: 100, chunks: [{ id: 'all', kind: 'chunk', from: 0, to: 7, tempo: 60, status: 'open', recent: [], fails: 0, downs: 0, best: 0 }], order: ['all'], cursor: 'all', upsInRow: 0, repsOnCursor: 0, totalUps: 0, loop: null, burst: null, warm: [], day: '2026-12-01', fullRuns: [], done, log, ...extra }) as unknown as PlanState;
+
+/** The owner's rows: id, last take, the run's u (tier 0, 1, 1, 2 on the library's own levels). */
+const OWNER: { lib: string; at: string; u: number }[] = [
+  { lib: 'behr-in-may', at: '2026-12-17T06:31:18.000Z', u: 1 },
+  { lib: 'kohler-190-27', at: '2026-12-15T06:45:10.000Z', u: 1 },
+  { lib: 'czerny-599-21', at: '2026-12-18T16:23:03.000Z', u: 1 },
+  { lib: 'minuet-g-anh114', at: '2026-12-15T06:45:25.000Z', u: 0.986 },
+];
+const stored = (lib: string, plan: PlanState, addedAt = '2026-12-01T09:00:00.000Z'): StoredPiece => ({ id: libraryPieceId(lib), libId: lib, instrument: 'piano', piece: P, plan, addedAt, minutes: {} }) as StoredPiece;
+const ownerPieces = (): StoredPiece[] => OWNER.map((o) => stored(o.lib, planOf([run(o.at, o.u)], true)));
+/** Opened (staged) but never played: no log, no chunks. */
+const opened = (lib: string) => stored(lib, planOf([], false), '2026-12-10T09:00:00.000Z');
+const inProgress = (lib: string, at: string) => stored(lib, planOf([run(at, 0.5, { to: 3, chunk: 'c0' })], false));
+
+describe('1. the one status comparator', () => {
+  const L: PieceStanding = { status: 'learned', at: '2026-12-15T10:00:00Z' };
+  const L2: PieceStanding = { status: 'learned', at: '2026-12-18T10:00:00Z' };
+  const G: PieceStanding = { status: 'progress', at: '2026-12-19T10:00:00Z' };
+  const R: PieceStanding = { status: 'rest' };
+  it('learned, then in progress, then the rest; the newest practice first inside a group', () => {
+    const xs = [R, G, L, L2];
+    expect([...xs].sort(compareStanding)).toEqual([L2, L, G, R]);
+  });
+  it('a piece with no standing is "the rest"; a tie keeps the list order (stable), so the library order decides', () => {
+    expect(sortByStanding(['a', 'b', 'c', 'd'], (x) => (x === 'c' ? L : x === 'b' ? G : undefined))).toEqual(['c', 'b', 'a', 'd']);
+    expect(sortByStanding(['x', 'y', 'z'], () => R)).toEqual(['x', 'y', 'z']);
+  });
+  it('a stored piece: learned from its plan (also one clean run not yet marked), in progress with a take or a stage, else the rest', () => {
+    expect(standingOf(ownerPieces()[0]).status).toBe('learned');
+    expect(standingOf(ownerPieces()[0]).at).toBe('2026-12-17T06:31:18.000Z');
+    expect(standingOf(inProgress('czerny-599-22', '2026-12-18T09:00:00Z')).status).toBe('progress');
+    expect(standingOf(opened('bach-applicatio-994')).status).toBe('rest');
+  });
+});
+
+describe('2. his Level 1: both learned pieces lead the group, inside the first rows, not behind "Show all 39"', () => {
+  const piano = LIBRARY.filter((x) => x.instrument === 'piano');
+  const ps = [...ownerPieces(), opened('bach-applicatio-994'), opened('czerny-821-17'), opened('minuet-f-anh113')];
+  for (const lang of ['en', 'he'] as const)
+    it(`${lang}: library order puts them at 1 and 19 (the bug); sorted by status they are the first two`, () => {
+      const l1 = browseLibrary(piano, { level: 1 }, lang);
+      expect(l1.length).toBe(39);
+      expect(l1.findIndex((x) => x.id === 'kohler-190-27')).toBeGreaterThanOrEqual(8); // the old order hid it
+      const st = libraryStandings(ps);
+      const sorted = sortByStanding(l1, (x) => st.get(x.id));
+      expect(sorted.slice(0, 2).map((x) => x.id)).toEqual(['czerny-599-21', 'kohler-190-27']);
+      // the rest keep the library order
+      expect(sorted.slice(2).map((x) => x.id)).toEqual(l1.filter((x) => !['czerny-599-21', 'kohler-190-27'].includes(x.id)).map((x) => x.id));
+    });
+  it('the library preview on My pieces: learned first (newest first), the rest in the library order', () => {
+    const st = libraryStandings(ps);
+    const prog = new Map(ps.map((sp) => [sp.libId!, {}]));
+    const ids = libraryPreview(piano, prog, 8, st).map((x) => x.id);
+    expect(ids.slice(0, 4)).toEqual(['czerny-599-21', 'behr-in-may', 'minuet-g-anh114', 'kohler-190-27']);
+  });
+});
+
+describe('3. My pieces: the cards', () => {
+  const ps = [...ownerPieces(), inProgress('czerny-599-22', '2026-12-18T17:00:00Z'), opened('bach-applicatio-994')];
+  it('learned first, newest first, then the one in progress; an opened-but-unplayed piece is not in it', () => {
+    const rows = myPieces(ps);
+    expect(rows.map((r) => r.id)).toEqual([libraryPieceId('czerny-599-21'), libraryPieceId('behr-in-may'), libraryPieceId('minuet-g-anh114'), libraryPieceId('kohler-190-27'), libraryPieceId('czerny-599-22')]);
+    expect(rows.map((r) => r.learned)).toEqual([true, true, true, true, false]);
+  });
+  it('shown whenever the learner has any started or learned piece; absent with none', () => {
+    expect(myPieceCards([], 'en')).toEqual([]);
+    expect(myPieceCards([opened('bach-applicatio-994')], 'en')).toEqual([]);
+    expect(myPieceCards(ownerPieces(), 'en').length).toBe(4);
+  });
+  for (const lang of ['en', 'he'] as const)
+    it(`${lang}: the block is headed "My pieces", each learned card carries the learned mark, with its legend`, () => {
+      const html = renderToStaticMarkup(h(MyPiecesList, { rows: myPieceCards(ownerPieces(), lang), lang, onOpen: () => {} }));
+      expect(html).toContain(lang === 'en' ? 'My pieces' : 'היצירות שלי');
+      expect(html.match(/data-piece-mine-row=/g)?.length).toBe(4);
+      expect(html.match(/data-piece-markk="learned"/g)?.length).toBeGreaterThanOrEqual(4);
+      expect(html).toContain('data-piece-marks-legend');
+      expect(html).not.toMatch(/(^|[^\d])0%/);
+    });
+  it('up to MY_PIECES_MAX cards, then "All N"', () => {
+    const many = [...ownerPieces(), inProgress('czerny-599-22', '2026-12-18T17:00:00Z'), inProgress('czerny-599-25', '2026-12-18T17:01:00Z')];
+    const html = renderToStaticMarkup(h(MyPiecesList, { rows: myPieceCards(many, 'en'), lang: 'en', onOpen: () => {} }));
+    expect(html.match(/data-piece-mine-row=/g)?.length).toBe(MY_PIECES_MAX);
+    expect(html).toContain('data-piece-mine-all="6"');
+  });
+});
+
+describe('4. owner decision 2026-12-18: no Repertoire promotion round; his four learned pieces are Level 1', () => {
+  const rep = (ps: StoredPiece[], now = '2026-12-18T20:00:00Z') => courseAreas('keys', { items: {}, pieces: ps as unknown as RepPieceLike[], track: 'classical', now: Date.parse(now) }).find((a) => a.area === 'repertoire')!;
+  it('the seeded rows credit tiers 0, 1, 1, 2 (the DB rows)', () => {
+    const tiers = ownerPieces().map((sp) => repStateOf(sp.plan, { level: libraryItem(sp.libId!)!.level, verified: true, now: '2026-12-18T20:00:00Z' }).tier);
+    expect(tiers).toEqual([0, 1, 1, 2]);
+  });
+  it('Repertoire is Level 1 now: no round waits, nothing is "ready" behind a check', () => {
+    const row = rep(ownerPieces());
+    expect(row.level).toBe(1);
+    expect(row.round).toBeUndefined();
+    expect(row.bar?.missing ?? []).not.toContain('round');
+    expect(row.persist?.rankHW).toBe(1);
+  });
+  it('two pieces at a tier are not enough, and the level is the learner\'s even in the very session the third was learned', () => {
+    expect(rep(ownerPieces().slice(0, 2)).level).not.toBe(1);
+    // the third piece learned a minute ago: still Level 1 at once
+    const fresh = ownerPieces().map((sp, i) => (i === 2 ? { ...sp, plan: planOf([run('2026-12-18T19:59:00.000Z', 1)], true) } : sp));
+    expect(rep(fresh, '2026-12-18T20:00:00Z').level).toBe(1);
+  });
+});
+
+describe('5. the level a piece session raises is celebrated by the ONE session-end moment', () => {
+  const at = (d: number) => new Date(Date.UTC(2026, 11, 18 + d, 18));
+  const write = (rows: Record<string, AxisRow> | undefined, pieces: StoredPiece[], d: number) => {
+    const r = axisSessionWrite({ course: 'keys', rows, pieces, deviceId: 'dev', now: at(d), day: at(d).toISOString().slice(0, 10), track: 'classical' });
+    return { rows: mergeAxisRows(rows, r.rows)!, ups: r.ups, seeded: r.seeded };
+  };
+  it('the first write of a course is the silent seed (silentByTakes decides it in the app), the level it later reaches is a record', () => {
+    const two = ownerPieces().slice(0, 2);
+    const first = write(undefined, two, 0);
+    expect(first.seeded).toBe(true);
+    expect(first.ups).toEqual([]);
+    // the session that learns the third and fourth piece: Repertoire Level 1 at once (no round), recorded with its XP
+    const next = write(first.rows, ownerPieces(), 1);
+    const rep = next.ups.filter((u) => u.area === 'repertoire');
+    expect(rep.map((u) => u.to)).toEqual([1]);
+    // written once: the same pieces again make no second record
+    expect(write(next.rows, ownerPieces(), 1).ups.filter((u) => u.area === 'repertoire')).toEqual([]);
+  });
+
+  const walk = (dir: string): string[] => readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : /\.tsx$/.test(f) ? [join(dir, f)] : []));
+  it('every session-end frame hosts the shared moment: SessionFrame mounts ExitLevelUp; only the workout debrief (its own call) and the dev gallery opt out', () => {
+    const frame = readFileSync('src/ui/session/SessionFrame.tsx', 'utf8');
+    expect(frame).toMatch(/mode === 'exit' && !stale && !ownLevelUp && <ExitLevelUp lang=\{lang\} \/>/);
+    const host = readFileSync('src/ui/session/ExitLevelUp.tsx', 'utf8');
+    expect(host).toMatch(/writeAxisSession\(course\)/); // the one session-end write
+    expect(host).toMatch(/useSessionLevelUps\(/);
+    expect(host).toMatch(/<LevelUpMoment /);
+    const optOut = walk('src/ui')
+      .filter((f) => readFileSync(f, 'utf8').split('<SessionFrame').slice(1).some((t) => /\bownLevelUp\b/.test(t.slice(0, 400))))
+      .map((f) => f.replace(/\\/g, '/'));
+    expect(optOut.sort()).toEqual(['src/ui/dev/CreditGallery.tsx', 'src/ui/session/WorkoutDebrief.tsx']);
+    // a passed non-Ear round ends on the shared end card with the same host (Ear shows its own in App.tsx)
+    expect(readFileSync('src/ui/RoundBrief.tsx', 'utf8')).toMatch(/run\.status === 'passed' && run\.cand\.kind !== 'ear-sprt' && <ExitLevelUp /);
+  });
+  it('the piece session ends on SessionFrame (exit), so a learned piece reaches the moment', () => {
+    expect(readFileSync('src/ui/Pieces.tsx', 'utf8')).toMatch(/<SessionFrame\s+mode="exit"/);
+    expect(readFileSync('src/ui/Pieces.tsx', 'utf8')).toMatch(/<ExitLevelUp lang=\{lang\} \/>/); // also over the learned celebration
+  });
+});

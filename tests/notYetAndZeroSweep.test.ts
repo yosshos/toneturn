@@ -1,7 +1,7 @@
 // Two owner rules, swept across every screen that can show them.
 //  1. "Never a bare not-yet" (memory never-bare-not-yet): a failed check names what it measured against its target, when
-//     it comes back and what to do next. The Ear round, the Repertoire retry card, the piece performance round and every
-//     skill-map row waiting for a retry say so; no screen carries the old "Not this time. Keep practising ..." line, and
+//     it comes back and what to do next. The Ear round and every skill-map row waiting for a retry say so (Repertoire has
+//     no round since owner 2026-12-18, so no retry card either); no screen carries the old "Not this time. Keep practising ..." line, and
 //     the words "Not this time" / "לא הפעם" stay only on the per-question verdicts of the item games (allowlist below).
 //  2. "No discouraging zeros" (memory no-discouraging-zeros): no screen shows "toward Level 0" / "לקראת רמה 0". Level 0 is
 //     "First steps" wherever a phrase names a level by its number (engine/levelLabel.ts, the one level-label helper).
@@ -12,13 +12,12 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { LEVEL_WORDS, lw, roundBackLabel, type LevelWordKey } from '../src/engine/levelLabel';
-import { earRoundMiss, perfMissOf, roundMissText } from '../src/engine/roundMiss';
+import { earRoundMiss, roundMissText } from '../src/engine/roundMiss';
 import { courseView } from '../src/engine/progressView';
 import { gapsText, type KeyGap } from '../src/engine/practice/keyGaps';
 import { AreaProgressCard } from '../src/ui/AreaProgress';
 import { RoundEndCard } from '../src/ui/RoundBrief';
 import { MissText } from '../src/ui/MissText';
-import { RepShelfCard, type Ladder } from '../src/ui/RepShelf';
 import { SkillMap } from '../src/ui/SkillMap';
 import { CourseContext, type CourseCtx } from '../src/ui/courseContext';
 import { registerProgressStores } from '../src/ui/courseProgress';
@@ -65,39 +64,6 @@ describe('no bare not-yet: the Ear round ends on the shared end card with its li
       expect(t).toMatch(lang === 'en' ? /Level 3 check.*9 of 14 right, aim about 3 in 4 right\. The check comes back after 3 practice sessions\. Meanwhile practise/ : /בדיקת רמה 3.*9 מתוך 14 נכונות, יעד: בערך 3 מתוך 4 נכונות\. הבדיקה חוזרת אחרי 3 סשני תרגול\. בינתיים לתרגל/);
       expect(t).not.toMatch(BARE);
     });
-});
-
-describe('no bare not-yet: the piece performance round and the Repertoire retry card', () => {
-  const takes = [
-    ['a stop', { clean: false, acc: 0.9, tempo: 80, stops: 2 }, /2 stops, aim no stops/],
-    ['a restart', { clean: true, acc: 1, tempo: 80, restarts: 1 }, /a bar played again, aim no restarts/],
-    ['notes', { clean: false, acc: 0.82, tempo: 80 }, /82% of the notes right, aim clean, 95% or more/],
-    ['tempo', { clean: true, acc: 1, tempo: 60 }, /played at ♩60, aim at ♩80 or faster/],
-  ] as const;
-  for (const lang of ['en', 'he'] as const)
-    for (const [name, e, en] of takes)
-      it(`${lang}: ${name}`, () => {
-        const text = plain(roundMissText(perfMissOf(e, 100, 0.8, 3, 'Minuet in G'), lang, 'x'));
-        if (lang === 'en') expect(text).toMatch(en);
-        else expect(text).toMatch(/יעד:/);
-        expect(text).toMatch(lang === 'en' ? /comes back after 3 practice sessions/ : /חוזרת אחרי 3 סשני תרגול/);
-        expect(text).toContain('Minuet in G');
-        expect(text).not.toMatch(BARE);
-        expect(text).not.toMatch(/(^|[^\d.])0(?![\d.])/);
-      });
-  it('a take with no measure on record still names the rule and the wait', () => {
-    expect(roundMissText(perfMissOf(null, 0, null, 2), 'en', 'the shelf')).toBe('The last whole-piece take missed, aim start to end, no stops, clean. The check comes back after 2 practice sessions. Meanwhile practise the shelf.');
-  });
-  const ladder = (miss: boolean): Ladder => ({ course: 'keys', level: 2, shelf: null, round: { tier: 3, retryIn: 3, open: false, wait: 'retry', pieceKey: null, u: null }, roundMiss: miss ? perfMissOf({ clean: false, acc: 0.82, tempo: 80 }, 100, 0.8, 3, { en: 'Minuet in G', he: 'מינואט בסול' }) : null, refresh: [], pieces: [], present: new Set() });
-  for (const lang of ['en', 'he'] as const)
-    for (const miss of [true, false])
-      it(`the retry card (${lang}, ${miss ? 'with' : 'without'} a measured take) names the measure, its target and the wait`, () => {
-        const html = renderToStaticMarkup(h(RepShelfCard, { ladder: ladder(miss), lang, onOpenPiece: () => {}, onFilter: () => {}, filterOn: false }));
-        const t = textOf(html).replace(/\s+/g, ' ');
-        expect(html).toContain('data-rep-round="3"');
-        expect(t).not.toMatch(BARE);
-        expect(t).toMatch(lang === 'en' ? /aim .*The check comes back after 3 practice sessions/ : /יעד: .*הבדיקה חוזרת אחרי 3 סשני תרגול/);
-      });
 });
 
 describe('no bare not-yet: skill-map rows waiting for a retry', () => {

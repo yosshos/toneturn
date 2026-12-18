@@ -205,6 +205,7 @@ export function WorkoutDebrief({ lang, reward: r, momentum, feedback, onShare, o
   return (
     <SessionFrame
       mode="exit"
+      ownLevelUp
       frame={frame}
       lang={lang}
       onBack={onDone}

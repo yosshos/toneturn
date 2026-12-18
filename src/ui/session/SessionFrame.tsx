@@ -13,6 +13,7 @@ import { Goals } from './Goals';
 import { Iso, Lead } from './Lead';
 import { ProgressChart } from './ProgressChart';
 import { DownKey, UnitMap } from './UnitMap';
+import { ExitLevelUp } from './ExitLevelUp';
 import './frame.css';
 import { countNoun } from '../../engine/plural';
 
@@ -53,6 +54,8 @@ export interface SessionFrameProps {
   data?: Record<string, string | undefined>;
   startData?: Record<string, string | undefined>;
   doneData?: Record<string, string | undefined>;
+  /** EXIT: the module raises the level moment itself (the workout's debrief reads the same session-end write). Every other exit frame hosts the shared one (ExitLevelUp). */
+  ownLevelUp?: boolean;
 }
 
 const T = {
@@ -90,7 +93,7 @@ function leftItems(f: Frame, lang: Lang): { n: string; words: string }[] {
   return out;
 }
 
-export function SessionFrame({ mode, frame: f, lang, onBack, onStart, onDone, practise, second, doneLabel, overlay, onRefresher, stale, streak, sub, startLabel, extra, offPlan, details, headExtra, data, startData, doneData }: SessionFrameProps) {
+export function SessionFrame({ mode, frame: f, lang, onBack, onStart, onDone, practise, second, doneLabel, overlay, onRefresher, stale, streak, sub, startLabel, extra, offPlan, details, headExtra, data, startData, doneData, ownLevelUp }: SessionFrameProps) {
   const he = lang === 'he';
   const [tab, setTab] = useState<'progress' | 'acc'>('progress');
   const [more, setMore] = useState(false);
@@ -257,6 +260,7 @@ export function SessionFrame({ mode, frame: f, lang, onBack, onStart, onDone, pr
         )}
       </div>
       {overlay}
+      {mode === 'exit' && !stale && !ownLevelUp && <ExitLevelUp lang={lang} />}
     </main>
   );
 }

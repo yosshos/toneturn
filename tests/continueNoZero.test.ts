@@ -1,13 +1,13 @@
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import type { ContinueRow } from '../src/engine/piece/continue';
-import { ContinueList, continueWords, pieceMark } from '../src/ui/Pieces';
+import type { MyPieceRow } from '../src/engine/piece/continue';
+import { MyPiecesList, continueWords, pieceMark } from '../src/ui/Pieces';
 
 // No discouraging zeros (owner 2026-11-29), extended to the pieces' Continue list (Repertoire › Mine): a piece just
 // started showed a "0%" pill and "0/24 bars". After real practice the row never shows a 0.
 
-const row = (o: Partial<ContinueRow>): ContinueRow => ({ id: 'p1', title: 'Minuet in G', bars: 0, of: 24, pct: 0, stage: undefined, at: '2026-12-09T10:00:00Z', ...o }) as ContinueRow;
+const row = (o: Partial<MyPieceRow>): MyPieceRow => ({ id: 'p1', title: 'Minuet in G', bars: 0, of: 24, pct: 0, stage: undefined, at: '2026-12-09T10:00:00Z', learned: false, ...o }) as MyPieceRow;
 const zero = /(^|[^\d.])0(%|\/|\s*(bars|תיבות))/;
 
 describe('Continue rows never show a discouraging zero', () => {
@@ -22,7 +22,7 @@ describe('Continue rows never show a discouraging zero', () => {
   });
   for (const lang of ['en', 'he'] as const)
     it(`the rendered list (${lang}): no 0 anywhere in a just-started row`, () => {
-      const html = renderToStaticMarkup(h(ContinueList, { rows: [row({}), row({ id: 'p2', pct: 0.003, bars: 0 })], lang, onOpen: () => {} }));
+      const html = renderToStaticMarkup(h(MyPiecesList, { rows: [row({}), row({ id: 'p2', pct: 0.003, bars: 0 })], lang, onOpen: () => {} }));
       const text = html.replace(/<[^>]+>/g, ' ');
       expect(text).not.toMatch(zero);
       expect(text).toContain(lang === 'en' ? 'Started' : 'התחלתם');

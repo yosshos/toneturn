@@ -1,9 +1,11 @@
-// "Continue" (FIXES-FROM-PRACTICE-2026-12-02 item 14): the pieces begun on this device and not yet learned, the most
-// recently practised first, each with how far it came — bars practised clean, the share of the piece, the stage.
-// Shown first on the classical library and on My pieces. Pure.
+// "My pieces" and "Continue" (FIXES-FROM-PRACTICE-2026-12-02 item 14; owner 2026-12-18): the pieces begun on this device —
+// learned ones first, then those under way, each in the one status order (library/browse.ts: newest practice first) — with
+// how far each came: bars practised clean, the share of the piece, the stage. Shown first on Repertoire, the classical
+// library and My pieces. Pure.
 
 import { barMastery, planProgress, promoteLearned, writtenMap, type PlanState } from './coach';
 import { stageOf, type FlowState, type StageId } from './stages';
+import { compareStanding, type PieceStanding } from '../library/standing';
 import type { Piece } from './score';
 
 export interface ContinueRow {
@@ -19,6 +21,12 @@ export interface ContinueRow {
   at: string;
   /** Days in a row on the piece while the run is alive (SPEC-SESSION-SUMMARY §9.2; set by the screen). */
   run?: number;
+}
+
+/** A "My pieces" row: a Continue row, learned or under way. A learned piece carries its mark (`full`: every ornament too). */
+export interface MyPieceRow extends ContinueRow {
+  learned: boolean;
+  full?: boolean;
 }
 
 export interface ContinueSource {
@@ -40,19 +48,38 @@ export function learnedNow<P extends { plan: PlanState; libId?: string }>(sp: P)
   return pr.state.done ? pr.state : sp.plan;
 }
 
-/** Started = a take was played or a stage was begun; learned pieces live in the review, not here (a stored plan with its
- *  one clean whole run at the target is learned too, before it is opened again: owner 2026-12-13, coach.ts LEARN_RUNS). */
-export function continuePieces(ps: readonly ContinueSource[], titleOf: (sp: ContinueSource) => string = (sp) => sp.piece.title): ContinueRow[] {
-  const lastAt = (sp: ContinueSource) => sp.plan.log[sp.plan.log.length - 1]?.at ?? sp.addedAt;
+/** Started = a take was played or a stage was begun (a piece only opened, with nothing played, is not). */
+const started = (sp: ContinueSource): boolean => sp.plan.log.length > 0 || Object.keys(sp.flow?.chunks ?? {}).length > 0;
+const lastAtOf = (sp: ContinueSource): string => sp.plan.log[sp.plan.log.length - 1]?.at ?? sp.addedAt;
+
+/** Where a stored piece stands (the one status order, library/browse.ts): learned — a stored plan with its one clean whole
+ *  run at the target is learned too, before it is opened again (owner 2026-12-13, coach.ts LEARN_RUNS) — in progress with a
+ *  take or a stage, else the rest (opened, nothing played). `at` = its last practice. */
+export function standingOf(sp: ContinueSource): PieceStanding {
+  if (learnedNow(sp).done) return { status: 'learned', at: lastAtOf(sp) };
+  return started(sp) ? { status: 'progress', at: lastAtOf(sp) } : { status: 'rest', at: null };
+}
+
+/** The pieces for "My pieces": learned first, then under way, each group the newest practice first (compareStanding);
+ *  a piece only opened is not in it. */
+export function myPieces(ps: readonly ContinueSource[], titleOf: (sp: ContinueSource) => string = (sp) => sp.piece.title): MyPieceRow[] {
   return ps
-    .filter((sp) => !learnedNow(sp).done && (sp.plan.log.length > 0 || Object.keys(sp.flow?.chunks ?? {}).length > 0))
-    .sort((a, b) => lastAt(b).localeCompare(lastAt(a)))
-    .map((sp) => {
+    .map((sp) => ({ sp, st: standingOf(sp) }))
+    .filter((x) => x.st.status !== 'rest')
+    .sort((a, b) => compareStanding(a.st, b.st))
+    .map(({ sp, st }) => {
+      const pl = learnedNow(sp);
       const n = sp.piece.bars.length;
-      const m = barMastery(sp.plan, n);
+      const m = barMastery(pl, n);
       // written bars (owner 2026-12-09): a played-out repeat is not more bars to learn
-      const w = writtenMap(sp.plan, n);
+      const w = writtenMap(pl, n);
       const own = m.filter((_, b) => w[b] === b);
-      return { id: sp.id, title: titleOf(sp), bars: own.filter((x) => x > 0).length, of: own.length, pct: planProgress(sp.plan, n), stage: stageOf(sp.plan, sp.flow), at: lastAt(sp) };
+      const learned = st.status === 'learned';
+      return { id: sp.id, title: titleOf(sp), bars: own.filter((x) => x > 0).length, of: own.length, pct: learned ? 1 : planProgress(pl, n), stage: stageOf(pl, sp.flow), at: st.at ?? sp.addedAt, learned, ...(learned && pl.full ? { full: true } : {}) };
     });
+}
+
+/** The pieces under way only: "My pieces" without the learned ones. */
+export function continuePieces(ps: readonly ContinueSource[], titleOf: (sp: ContinueSource) => string = (sp) => sp.piece.title): ContinueRow[] {
+  return myPieces(ps, titleOf).filter((r) => !r.learned);
 }

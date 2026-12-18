@@ -126,9 +126,8 @@ export interface RepLog {
   fc?: boolean;
   /** u = the take's tempo / the target. */
   u?: number;
-  /** §2.5: a memory take / a performance run. */
+  /** §2.5: a memory take. */
   memory?: boolean;
-  perf?: boolean;
   /** Owner 2026-12-10: an announced challenge take (../challenge.ts) — a missed one is no miss anywhere. */
   chal?: boolean;
   /** SPEC-PRACTICE-LOOP §3.7: played at the learner's own tempo (faster or slower than the coach's ask). */

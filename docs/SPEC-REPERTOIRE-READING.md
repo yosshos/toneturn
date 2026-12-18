@@ -28,7 +28,7 @@ Evidence grades used below:
 | D2 | **Credit at the tempo actually reached, never a gate at full tempo.** Piece difficulty is split into tempo-free parts, each with its own floor, and tempo-dependent parts that rise with the clean tempo. A piece learned at 60 % counts, at a lower credited level. Reaching full tempo raises it (high-water) | §2.2–§2.4 |
 | D3 | **One "learned" definition everywhere**: clean, continuous full runs (or full sections) on 2 different days, one of them cold, at tempo u. The four definitions in the code today (80 % first-try share, 2 full runs at target, the cold memory step, "learned" in SM §7) collapse into this one | §2.5 |
 | D4 | **Repertoire gets a measured level through the same engine** (`axisRankStageA`): pieces are exercises, the credited tier is the exercise tier, keys are the keys union, and a *character* condition (ABRSM-style lists A/B/C, and periods) replaces the band condition slot. No second rank function | §2.6, §4 |
-| D5 | **The promotion round is the same structure in both areas**: Repertoire's round is one cold performance run (≤ 2 min, an excerpt of a learned piece at the ready tier). Reading's round is 2 minutes of unseen excerpts at the ready tier | §4.2 |
+| D5 | **Repertoire has NO promotion round (owner decision 2026-12-18; it replaces the one-performance round of v1)**: 3 learned pieces (each one clean run) credited at tier ≥ t in ≥ 2 keys are Level t at once; the learner's own pieces are the evidence and nothing is asked on top. Reading keeps its round: 2 minutes of unseen excerpts at the ready tier | §4.2 |
 | D6 | **Reading counts only fresh first-contact takes, at any tempo.** Tempo enters as notes-per-second read (a level factor), not as a gate. The current production rank, which counts tempo-ladder passes of repeated `k-read` items, is replaced by the pass test that today exists only in the simulation harness | §3 |
 | D7 | **Decay never lowers a level.** A learned piece without a cold run for 8 weeks (or with modelled retention < 0.7) shows "ready for a refresh". The level is a high-water (P1). The "kept" count and the refresh invitation carry the maintenance signal | §2.7 |
 | D8 | **Technique in pieces feeds the matching areas as transfer evidence**, tagged per passage (detected from MusicXML, plus manual tags for library essentials). One transfer cell per family per tier, never the only exercise at a tier, weight 0.5 in current form. Weak passages suggest the matching drill in the passage's key | §2.9 |
@@ -360,7 +360,7 @@ The 96 / 97 % values are [J]. Calibrate them against the owner's runs (§7.3).
 - no restarts, notes ≥ the level's threshold;
 - the shown count-in only.
 
-It earns the **"performed"** mark (✓✓) and is the Repertoire **promotion round** (§4.2). It is never needed for the
+It earns the **"performed"** mark (✓✓). It is NOT a promotion round: Repertoire has none since owner 2026-12-18 (§4.2), and it is never needed for the
 piece's own "learned".
 
 **Memorisation** (optional, never a gate; ABRSM gives no marks for it [V]):
@@ -379,7 +379,7 @@ This **retires SM §7's "learned = the cold memory step"**.
 | `passes` | one sticky record per learned piece: `{exerciseId: 'rep:' + pieceKey, tier: tierHW, key: tonic pc, at}` (tonic from `fifths` and the mode). **Merge by exerciseId keeping the max tier**, then the earliest `at` for that tier (`mergeRepPasses`, new; `mergePassRecords` keeps the earliest and would drop an upgrade) |
 | keys union | ≥ min(2, …) distinct tonics, as on every axis: pieces in two keys |
 | **character condition** (replaces the band step for this axis) | from T2: the pieces at tiers ≥ lo cover ≥ 2 of the classes **A agile** (tags velocity / scales / arpeggios / repeated-notes / trills), **B lyrical** (legato / voicing / rubato, `timing: 'flexible'`; with `staccato`, only legato / rubato make it B: review 2026-12-10), **C other** (a style or period other than the dominant one; standards and lead sheets count here). From T4, ≥ 2 periods or styles as well. Exams ask for lists A/B/C at every grade [V]; requiring them from T2 is [J] |
-| promotion | the ready tier → one cold performance run (§4.2) |
+| promotion | none (owner 2026-12-18): the ready tier is the level at once (§4.2) |
 
 **The repertoire ladder in one rule (worked: "Level 2 done").** The area stands at Level t when **all** hold:
 1. **3 learned pieces credited at tier ≥ t** (§2.4–2.5). Not every library piece of the level: about 10 exist
@@ -387,8 +387,8 @@ This **retires SM §7's "learned = the cold memory step"**.
 2. **In ≥ 2 different keys** (tonics), as on every axis.
 3. **Character**: from Level 2, ≥ 2 of the classes A agile / B lyrical / C other style among those pieces;
    from Level 4 also ≥ 2 periods or styles.
-4. **Promotion round passed**: one cold performance run of a learned piece at tier t (§4.2).
-Conditions 1–3 make the tier "ready"; 4 promotes. Nothing else enters (no minutes, no XP, no count of attempts).
+(Former condition 4, a promotion round of one cold performance run, was removed by the owner on 2026-12-18: there is no round, §4.2.)
+Conditions 1–3 make the tier "ready" and ready is the level. Nothing else enters (no minutes, no XP, no count of attempts).
 
 The condition is generalised in axisRank.ts as `conditions: { id: 'band' | 'character'; ok; source }[]` (§4.1).
 The bar names what is missing in one line: "Next: Level 3 · one lyrical piece".
@@ -717,15 +717,15 @@ The one code change in axisRank.ts: the band step becomes a list of named condit
 (`bandAxis` → `conditions: [{id: 'band'}]`). Comping and Time keep theirs; Repertoire gets `character`. No other rank
 code path is added. A grep guard test asserts that no other module derives a Repertoire or Reading level (§7.1).
 
-### 4.2 The level structure: ready, then a 2-minute promotion round
+### 4.2 The level structure: Repertoire is its tier test; Reading is ready, then a 2-minute promotion round
 
 | Area | Ready | Promotion round (≤ 2 min, cold) | Pass |
 |---|---|---|---|
-| Repertoire | the tier test holds on practice evidence | **one performance run**: the app picks a learned piece at the ready tier (the one not played for longest); a piece over 2 min plays a 2-minute excerpt that contains its hardest window | the performance-run rule (§2.5) at ≥ the piece's credited u |
+| Repertoire | the tier test holds on practice evidence: 3 learned pieces (one clean run each) credited at ≥ t, in ≥ 2 keys, with the character condition | **none** (owner decision 2026-12-18: `roundKindOf` is null for Repertoire; `promote()` takes `noRound`) | ready is the level, at once, in the session the third piece is learned |
 | Reading | `READING_PASS` holds at tier t | **3–4 unseen excerpts at tier t**, a 30 s look each (ABRSM style) | ≥ 3 of 4 clean (§3.4) |
 | Failing a round | — | "Not this time: one more week of pieces at this level" (no zero, no loss); a retry after 3 days of practice | — |
 
-This is the same structure as Ear's (ready → round), as the unified-engine rule asks.
+Reading keeps the structure Ear has (ready → round), as the unified-engine rule asks. Repertoire does not: a learned piece is already one clean run of the whole piece at its credited tempo, so a second performance of it would only repeat the evidence (owner 2026-12-18). A level Repertoire rises to is celebrated by the one session-end moment every module shares (`ExitLevelUp`, SessionFrame exit).
 
 ### 4.3 Selection (one engine, two axes) and challenge without rank
 
@@ -786,7 +786,7 @@ This is the same structure as Ear's (ready → round), as the unified-engine rul
 | Technique row, What fed this axis | "Octaves in the Chopin Waltz, bars 17–24" |
 | Summary, reverse link | "Bars 12–15 (Alberti bass) slipped: 3 minutes of Alberti in G?" |
 | Meet a new piece | "Read it first (counts for your reading) · Listen first" |
-| Promotion offer | "Level 4 ready · one performance of a piece you know confirms it (2 min)" |
+| Promotion offer | Reading only: "Level 4 ready · a short check confirms it". Repertoire has no offer (owner 2026-12-18): the level rises when the third piece is learned |
 
 ### 6.1 "Your next level" shelf and choosing pieces (2026-12-08 amendment, owner's concern: a learner picks two Bach
 pieces, sees no rise and does not know why)
@@ -880,7 +880,7 @@ The ids stay server-side only (as in the calibration-accounts rule).
 |---|---|---|
 | Q1 | Should your pieces count toward your **course level** (in exams, pieces are about 60 % of the marks)? | **Yes**, on piano and guitar. Bass, drums and voice later |
 | Q2 | Should playing **from memory** stay an optional mark, never needed for "learned"? | **Yes** (ABRSM gives no marks for memory) |
-| Q3 | To confirm a new repertoire level, is **one cold performance of a piece you know (≤ 2 min)** right? | **Yes** |
+| Q3 | To confirm a new repertoire level, is **one cold performance of a piece you know (≤ 2 min)** right? | ~~Yes~~ **Superseded 2026-12-18 (owner): no round; 3 learned pieces in 2 keys are the level at once** |
 | Q4 | After how long without playing a piece cold should it say "ready for a refresh"? | **8 weeks**, or sooner if the model thinks it is slipping |
 | Q5 | Should pieces you upload yourself count toward your level, at an estimated difficulty half a level lower until a teacher confirms? | **Yes** |
 | Q6 | Should we spend research time checking the library's levels against Henle and the exam lists, starting with the essential pieces? Until then, they count half a level lower | **Yes**, the essentials first (about 90 pieces) |
@@ -902,7 +902,7 @@ The ids stay server-side only (as in the calibration-accounts rule).
 | **P0** | Fix the two-layer bugs first: move `READING_PASS` to `measure/`; the Sight-reading rank from fresh attempts (`channelLog`); `pianoReadingLevel` = the area level; the music layer gates only from Level 4 (W1, W2, W6); sweep tests `rr-one-engine`, `rr-fresh`, `rr-no-gate-low` | 3 |
 | **P1** | `pieceDifficulty` v3: features, the tempo split, floors; the calibration harness on library files; the verified-label table (Henle / boards) for the essentials (research time, Q6) | 6 + labels |
 | **P2** | `takeRole`, the `RepLog` fields, `rep` state, learned-at-u, partial sections, refresh states; the Repertoire area through `axisRankStageA` with the `conditions` slot and `mergeRepPasses`; `isCounted` per Q1 | 5 |
-| **P3** | Promotion rounds (performance run; unseen reading round) through the shared ready → round structure | 3 |
+| **P3** | Promotion round (unseen reading round; the Repertoire performance run was removed, owner 2026-12-18) through the shared ready → round structure | 3 |
 | **P4** | `passageFigures` plus library `techSpans` for the essentials; transfer records with the caps; the reverse drill link in the selection engine | 6 |
 | **P5** | Reading tiers (`readingTier`), the tempo factor, library excerpts as supply, first-contact probes ("Read it first"); guitar / bass / voice / drums parameters and the salts (SM C5) | 5 |
 | **P6** | The judge: expression by contrast, the rubato reached-tempo rule, variants and ornaments, hand span, velocity maps, continuity fields | 5 |

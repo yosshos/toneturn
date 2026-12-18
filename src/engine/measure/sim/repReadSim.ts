@@ -3,8 +3,8 @@
 // the piano library and the k-read excerpts for weeks, through the REAL engine on every session:
 //   • the pieces are stored plans (coach PlanState + RepLog, whole-piece runs) read by progressView `repertoireArea`
 //     (repStateOf → repPassOf → axisRankStageA with the character condition → promote), cached by `withRep`;
-//   • the next piece is the "Toward Level N" shelf's first pick (repLadder `shelfOf`), the promotion round its
-//     `roundOfferOf`; refresh by the §2.7 state;
+//   • the next piece is the "Toward Level N" shelf's first pick (repLadder `shelfOf`), the level needs no round
+//     (owner 2026-12-18); refresh by the §2.7 state;
 //   • every read is a generated k-read excerpt taken through `applyDrillTake` (the one take path, page-sight channel, read facts), read by
 //     progressView `readingArea` (fresh attempts only, the tempo factor, READING_PASS, the round);
 //   • the axis store persists what the session-end writer persists (rankHW, the sticky passes, shownHW, barHW).
@@ -15,7 +15,7 @@ import { sightDrill } from '../../channelPlan';
 import { areasOf } from '../../areaMap';
 import type { AxisStore } from '../../progressSources';
 import { mergePassRecords, mergeRepPasses, type AxisPass } from '../../axisRank';
-import { roundOfferOf, shelfOf, type LadderPiece } from '../../repLadder';
+import { shelfOf } from '../../repLadder';
 import { libraryFor, libraryPieceId } from '../../../content/classicalLibrary';
 import { labelOf } from '../../../content/library/pieceLabels';
 import { PIECE_FACTS } from '../../../content/library/pieceFacts';
@@ -213,12 +213,12 @@ function newPlan(bars: number, target: number): PlanState {
 }
 
 /** One whole-piece take. */
-function take(p: SimPiece, rng: Rng, at: string, u: number, pClean: number, cold: boolean, perf = false): boolean {
+function take(p: SimPiece, rng: Rng, at: string, u: number, pClean: number, cold: boolean): boolean {
   const clean = rng() < pClean;
   const acc = clean ? 0.955 + 0.045 * rng() : 0.78 + 0.16 * rng();
   const stops = clean ? 0 : rng() < 0.5 ? 1 : 0;
   const tgt = p.sp.plan.target;
-  const e: RepLog = { at, chunk: 'c0', tempo: Math.round(u * tgt), acc, clean, from: 0, to: p.sp.plan.chunks[0].to, cold, stops, restarts: 0, u, ...(perf ? { perf: true } : {}) };
+  const e: RepLog = { at, chunk: 'c0', tempo: Math.round(u * tgt), acc, clean, from: 0, to: p.sp.plan.chunks[0].to, cold, stops, restarts: 0, u };
   p.sp.plan = withRep({ ...p.sp.plan, log: [...p.sp.plan.log, e] }, repCtxOf(p.sp, at));
   p.lastAt = at;
   return clean && acc >= 0.97;
@@ -330,7 +330,7 @@ export function simulateRR(l: RRLearner, o: RROpts): RRResult {
   const record = (day: number) => {
     const { r, rr } = view(day);
     if (r) {
-      if (process.env.RR_TRACE && JSON.stringify([r.row.level, r.row.round]) !== JSON.stringify([S.repRow?.level, S.repRow?.round])) console.log('day', day, 'rep', r.row.level, JSON.stringify(r.row.round), r.inp.pieces.map((p) => `${p.key.slice(4, 16)}:${p.state.tierHW}:${p.perf.map((x) => (x.pass ? 'P' : 'F')).join('')}`).join(' '));
+      if (process.env.RR_TRACE && JSON.stringify([r.row.level, r.row.round]) !== JSON.stringify([S.repRow?.level, S.repRow?.round])) console.log('day', day, 'rep', r.row.level, JSON.stringify(r.row.round), r.inp.pieces.map((p) => `${p.key.slice(4, 16)}:${p.state.tierHW}`).join(' '));
       S.repRow = r.row;
       S.repInp = r;
       S.repPasses = r.passes;
@@ -346,7 +346,6 @@ export function simulateRR(l: RRLearner, o: RROpts): RRResult {
       store.write(rr, false);
     }
   };
-  const ladder = (): LadderPiece[] => (S.repInp?.inp.pieces ?? []).map((p) => ({ key: p.key, ...(p.libId ? { libId: p.libId } : {}), state: p.state, lastAt: pieces.find((q) => (q.sp.libId ? libraryPieceId(q.sp.libId) : q.sp.id) === p.key)?.lastAt ?? null }));
 
   const pickPiece = (day: number, theta: number): SimPiece | null => {
     let cand: LibPiece[] = [];
@@ -412,14 +411,6 @@ export function simulateRR(l: RRLearner, o: RROpts): RRResult {
     pw += 1 / l.daysPerWeek;
     let minute = 0;
     const at = () => isoAt(day, (minute += 3));
-    // 1. the promotion round, when the ladder offers it (one cold performance run)
-    if (S.repRow && S.repInp) {
-      const offer = roundOfferOf(S.repRow, S.repPasses, ladder(), DAY0 + day * 86_400_000 + 11 * 3_600_000);
-      if (offer?.open && offer.pieceKey) {
-        const p = pieces.find((q) => (q.sp.libId ? libraryPieceId(q.sp.libId) : q.sp.id) === offer.pieceKey);
-        if (p) take(p, rng, at(), Math.max(offer.u ?? p.uCur, p.uCur), l.clean * 0.85, true, true);
-      }
-    }
     // 2. a refresh: a learned piece in the refresh state (or every 2nd week the one played longest ago) gets a cold run
     const done = pieces.filter((p) => p.doneDay !== null && p.lastAt?.slice(0, 10) !== isoAt(day, 0).slice(0, 10));
     const due = (S.repInp?.inp.pieces ?? []).filter((x) => x.state.state === 'refresh').map((x) => x.key);

@@ -2,7 +2,7 @@
 // definition of "learned" for every course that has pieces; the area rank is the one engine's (progressView →
 // axisRank.ts `axisRankStageA`), fed by the sticky records `repPassOf` builds here. Pure.
 //
-//   • `takeRole(t)`: the one take classifier — first-contact (Reading), prepared (Repertoire), memory, performance. A
+//   • `takeRole(t)`: the one take classifier — first-contact (Reading), prepared (Repertoire), memory. A
 //     take has exactly one role; the judge runs once and the role decides where the result goes (§1).
 //   • `isColdAt(log, i)`: §2.5 (b) cold = the first take of the piece that local day, ≥ 8 h after its last take.
 //   • `runOk(e)`: §2.5.1 clean for a learned run — coach.ts's one predicate (clean at 95 %, no stop; owner 2026-12-14; wait mode is
@@ -26,21 +26,19 @@ import type { AxisPass } from '../axisRank';
 // ---------------------------------------------------------------------------------------------------------------------
 // §1 the take classifier
 
-export type TakeRole = 'first-contact' | 'prepared' | 'memory' | 'performance';
+export type TakeRole = 'first-contact' | 'prepared' | 'memory';
 
 /** What the screen knows about a piece take. `fresh`: the passage was never heard, shown in a probe or taken before (a
  *  probe after a listen or a demo is not; absent = not fresh, the conservative default until "Read it first", P5). */
 export interface TakeFacts {
   pre?: string | null;
   memory?: string | boolean | null;
-  perf?: boolean;
   fresh?: boolean;
 }
 
 /** §1: exactly one role per take. */
 export function takeRole(t: TakeFacts): TakeRole {
   if (t.memory) return 'memory';
-  if (t.perf) return 'performance';
   if (t.pre === 'probe' && t.fresh === true) return 'first-contact';
   return 'prepared';
 }
@@ -163,7 +161,6 @@ export interface RepCache {
   learned?: { u: number; tier: number; runs: string[]; at: string };
   tierHW?: number;
   sections?: Record<string, { u: number; at: string }>;
-  perf?: { at: string; u: number }[];
   memoryAt?: string;
   /** §2.10 / §6.1 the teacher's marks on this piece (piece/teacherMarks.ts derives it from the server's log, every sync;
    *  an undone mark drops out). Never cached into `learned` or `tierHW`: an undo takes its effect away. `style` sets an
@@ -312,26 +309,6 @@ export function repStateOf(plan: PlanState, ctx: RepCtx): RepState {
     else state = 'learned';
   }
   return { state, u: full?.u ?? null, tier, tierHW, at, sections: learnedSecs, sectionCount: secs.length, lambda, lastCold, R, bestU, hwMeasured, byTeacher };
-}
-
-/**
- * §2.5 / §4.2 the performance runs of a piece (the Repertoire promotion round's evidence): every cold take of the whole
- * piece. It passes when it is the performance-run rule: no stop, no restart, clean at the level's bar, at ≥ the piece's
- * credited u (`u`, 1 when unknown). A failing take counts as a failed round only when it was taken AS one (`perf`).
- */
-export function performanceRuns(plan: PlanState, u: number | null): { at: string; pass: boolean }[] {
-  const log = plan.log ?? [];
-  const end = lastBarOf(plan);
-  const target = plan.target || 1;
-  const out: { at: string; pass: boolean }[] = [];
-  for (let i = 0; i < log.length; i++) {
-    const e = log[i];
-    const sp = spanOf(plan, e);
-    if (!sp || sp[0] > 0 || sp[1] < end || !isColdAt(log, i)) continue;
-    const pass = runOk(e) && (e.restarts ?? 0) === 0 && (e.u ?? e.tempo / target) >= (u ?? 1) - 1e-9;
-    if (pass || e.perf) out.push({ at: e.at, pass });
-  }
-  return out;
 }
 
 /** The plan with its `rep` cache refreshed from the log (call after every logged take). */

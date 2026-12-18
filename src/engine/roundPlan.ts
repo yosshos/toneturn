@@ -119,7 +119,7 @@ const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 export const servedTier = (row: AreaRow): number | null => (!row.round ? null : row.round.countsNow === true ? row.round.tier : (row.round.serveTier ?? null));
 
 /** The kind a row's round is served as on this device (route-aware, §1.3 M10). */
-const kindOf = (row: AreaRow, ctx: Pick<RoundCtx, 'route'>): RoundKind => roundKindOf(row.course, row.area, { t: servedTier(row) ?? row.round?.tier, blockRoute: !!ctx.route.blockRoute });
+const kindOf = (row: AreaRow, ctx: Pick<RoundCtx, 'route'>): RoundKind => roundKindOf(row.course, row.area, { t: servedTier(row) ?? row.round?.tier, blockRoute: !!ctx.route.blockRoute })!;
 
 /** §1.3 step 1 (B4): the round counts now, its kind is wired, and the area has no offer this session. */
 function eligible(row: AreaRow, session?: SessionRounds): boolean {

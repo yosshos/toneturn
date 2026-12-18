@@ -1,8 +1,8 @@
 // SPEC-REPERTOIRE-READING §6.1 the shelf: a pick "fills" a condition exactly when its record removes that condition from
-// the one tier test (axisRank tierGaps); the picks rank by how much they fill; the round offer and the refresh list.
+// the one tier test (axisRank tierGaps); the picks rank by how much they fill; the refresh list (no round: owner 2026-12-18).
 import { describe, expect, it } from 'vitest';
 import { axisRankStageA, tierGaps, type AxisExercise, type AxisPass } from '../src/engine/axisRank';
-import { nextTierTempo, refreshList, roundOfferOf, shelfOf, type LadderPiece } from '../src/engine/repLadder';
+import { nextTierTempo, refreshList, shelfOf } from '../src/engine/repLadder';
 import type { RepState } from '../src/engine/piece/repState';
 
 const ex = (id: string, tier: number, cls: 'A' | 'B' | 'C', period: string, key: number): AxisExercise => ({ id, tier, available: true, keys: 1, keySet: [key], cls, period });
@@ -28,20 +28,6 @@ describe('repLadder shelf (§6.1)', () => {
   it('agrees with the tier test: after the top pick the tier holds', () => {
     const ps = [...passes(['a', 'b', 'f']), pass(exs[3])];
     expect(tierGaps(exs, ps, 3, ['character'], true)!.missing).toEqual([]);
-  });
-  it('the round offer: ready this session waits, a later session opens, the coldest piece is chosen', () => {
-    const ps = passes(['a', 'c', 'd']).map((p) => ({ ...p, at: Date.parse('2026-12-01T10:00:00Z') }));
-    const pieces: LadderPiece[] = [
-      { key: 'lib:a', state: state({}), lastAt: '2026-12-03T09:00:00.000Z' },
-      { key: 'lib:c', state: state({ u: 0.9 }), lastAt: '2026-12-02T09:00:00.000Z' },
-    ];
-    const row = { round: { tier: 3, kind: 'performance' as const, retryIn: null } };
-    expect(roundOfferOf(row, ps, pieces, Date.parse('2026-12-01T11:00:00Z'))!.wait).toBe('session');
-    const o = roundOfferOf(row, ps, pieces, Date.parse('2026-12-04T09:00:00Z'))!;
-    expect(o.open).toBe(true);
-    expect(o.pieceKey).toBe('lib:c');
-    expect(o.u).toBe(0.9);
-    expect(roundOfferOf({ round: { ...row.round, retryIn: 2 } }, ps, pieces, Date.parse('2026-12-04T09:00:00Z'))!.wait).toBe('retry');
   });
   it('refresh list and the next tempo that raises a tier', () => {
     const l = refreshList([{ key: 'x', state: state({ state: 'kept' }), lastAt: null }, { key: 'y', state: state({ state: 'refresh' }), lastAt: null }]);

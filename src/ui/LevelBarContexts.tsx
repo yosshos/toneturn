@@ -86,10 +86,10 @@ export function DrillExitBar({ course, items, lang, sub, inKey, since, stamp, pa
 }
 
 /** The piece coach's entry: the Repertoire bar, "2 more pieces for Level 4", the pieces in progress nearest first. */
-export function RepertoireBar({ course, lang, pieceName, onPiece, fallback = null }: { course: CourseId; lang: Lang; pieceName: (key: string) => string; onPiece: (key: string | null) => void; /** Shown instead while a round waits (its card has the round's button) or when the course has no bar. */ fallback?: ReactNode }) {
+export function RepertoireBar({ course, lang, pieceName, onPiece, fallback = null }: { course: CourseId; lang: Lang; pieceName: (key: string) => string; onPiece: (key: string | null) => void; /** Shown instead when the course has no bar. */ fallback?: ReactNode }) {
   const view = useCourseView(course, { drillItems: undefined, vocal: undefined });
   const row = view.areas.find((r) => r.area === 'repertoire' && r.levelBar);
-  if (!row || row.round) return <>{fallback}</>;
+  if (!row) return <>{fallback}</>;
   const bar = row.levelBar!;
   const left = bar.segs[0]?.cells.filter((c) => c.mark === 'left').length ?? 0;
   return (

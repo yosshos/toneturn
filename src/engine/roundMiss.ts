@@ -17,7 +17,6 @@ import { ROUND_CLEAN, roundSize, type RoundRecord, type RoundTake } from './prom
 import type { RoundCand, RoundItem } from './roundPlan';
 import type { EarRound } from './earLevel';
 import { countNoun } from './plural';
-import type { RepLog } from './piece/coach';
 
 type T2 = { en: string; he: string };
 /** A tempo in a line: Hebrew, its own isolate (a <bdi dir="ltr">: the note stays in front of its number). */
@@ -66,39 +65,6 @@ export function earRoundMiss(r: Pick<EarRound, 'answered' | 'score'>, retryIn: n
   const got: T2 = k > 0 ? { en: `${k} of ${n} right`, he: `${k} מתוך ${n} נכונות` } : { en: `${countNoun(n, 'items', 'en')} answered`, he: `ענו על ${countNoun(n, 'פריטים', 'he')}` };
   // the wait is the shared one: practice sessions (owner 2026-12-18, sessions-not-days)
   return flat(got, { en: 'about 3 in 4 right', he: 'בערך 3 מתוך 4 נכונות' }, retryIn);
-}
-
-/** The piece's whole-piece performance round (Repertoire §4.2) that missed: the first rule the take broke (stops, a
- *  restart, the notes, the tempo), against what the rule asks. `target` = the piece's target tempo, `u` its credited share. */
-export function perfMissOf(e: (Pick<RepLog, 'clean' | 'acc' | 'tempo'> & Partial<Pick<RepLog, 'stops' | 'restarts'>>) | null, target: number, u: number | null, retryIn: number | null, title?: string | T2 | null): RoundMiss {
-  const t = !title ? null : typeof title === 'string' ? { en: title, he: title } : title;
-  const goal = target > 0 ? Math.round(target * (u ?? 1)) : 0;
-  const ord = (n: number, one: string, many: string): string => (n === 1 ? one : many);
-  let got: T2;
-  let aim: T2;
-  if (!e) {
-    // no measured take on record (an older record): the rule itself against what was played
-    got = { en: 'The last whole-piece take missed', he: 'הנגינה האחרונה של כל היצירה לא עברה' };
-    aim = { en: 'start to end, no stops, clean', he: 'מההתחלה עד הסוף, בלי עצירות, נקי' };
-    return flat(got, aim, retryIn, { title: t });
-  }
-  const pct = Math.round((e.acc ?? 0) * 100);
-  if ((e.stops ?? 0) > 0) {
-    const n = e.stops!;
-    got = { en: n === 1 ? '1 stop' : `${n} stops`, he: n === 1 ? 'עצירה אחת' : `${n} עצירות` };
-    aim = { en: 'no stops', he: 'בלי עצירות' };
-  } else if ((e.restarts ?? 0) > 0) {
-    const n = e.restarts!;
-    got = { en: ord(n, 'a bar played again', `${countNoun(n, 'bars', 'en')} played again`), he: ord(n, 'תיבה שנוגנה שוב', `${countNoun(n, 'תיבות', 'he')} שנוגנו שוב`) };
-    aim = { en: 'no restarts', he: 'בלי חזרה אחורה' };
-  } else if (!e.clean) {
-    got = pct > 0 ? { en: `${pct}% of the notes right`, he: `${pct}% מהצלילים נכונים` } : { en: 'The notes were not clean', he: 'הצלילים לא היו נקיים' };
-    aim = { en: 'clean, 95% or more', he: 'נקי, 95% ומעלה' };
-  } else {
-    got = { en: `played at ♩${Math.round(e.tempo)}`, he: `נוגן ב־${tm(e.tempo, 'he')}` };
-    aim = { en: `at ♩${goal || Math.round(e.tempo)} or faster`, he: `ב־${tm(goal || e.tempo, 'he')} ומעלה` };
-  }
-  return flat(got, aim, retryIn, { title: t });
 }
 
 const itemOf = (cand: RoundCand, id: string): RoundItem | undefined => [...cand.items, ...cand.spares].find((it) => (it.kind === 'drill' ? it.exerciseId : it.kind === 'fresh' ? it.drill.itemId : '') === id);

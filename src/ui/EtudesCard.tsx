@@ -5,7 +5,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { excerptOf, LIBRARY, LIBRARY_ALL } from '../content/classicalLibrary';
 import { etudeTransfers, type EtudeTransfer } from '../engine/library/transfer';
-import { libraryProgress, loadPieces, STAGE_NAME } from './Pieces';
+import { libraryProgress, libraryStandings, loadPieces, STAGE_NAME } from './Pieces';
+import { sortByStanding, type PieceStanding } from '../engine/library/standing';
 import type { StageId } from '../engine/piece/stages';
 
 type Lang = 'en' | 'he';
@@ -15,6 +16,7 @@ export function EtudesCard({ lang, familyName, onOpen }: { lang: Lang; /** A fam
   const etudes = useMemo(() => LIBRARY.filter((x) => x.type === 'etude' && x.etudeFamily).sort((a, b) => a.level - b.level), []);
   const [tr, setTr] = useState<EtudeTransfer[]>([]);
   const [stage, setStage] = useState<Map<string, { stage: StageId | null; done: boolean }>>(new Map());
+  const [standing, setStanding] = useState<Map<string, PieceStanding>>(new Map());
   useEffect(() => {
     let alive = true;
     void loadPieces()
@@ -22,6 +24,7 @@ export function EtudesCard({ lang, familyName, onOpen }: { lang: Lang; /** A fam
         if (!alive) return;
         setTr(etudeTransfers(ps, LIBRARY_ALL));
         setStage(libraryProgress(ps));
+        setStanding(libraryStandings(ps));
       })
       .catch(() => undefined);
     return () => {
@@ -33,7 +36,8 @@ export function EtudesCard({ lang, familyName, onOpen }: { lang: Lang; /** A fam
     <div className="dr-etudes" data-drill-etudes="1">
       <h3>{he ? 'אטיודים' : 'Études'}</h3>
       <small className="field-hint">{he ? 'יצירות אמיתיות לכל משפחת טכניקה. ניגון נקי בטמפו מראה שהטכניקה עוברת למוזיקה.' : 'Real pieces for a technique family. A clean run at tempo shows the technique carries into music.'}</small>
-      {etudes.map((e) => {
+      {/* the one status order (owner 2026-12-18): learned, in progress, the rest; the level order inside each */}
+      {sortByStanding(etudes, (x) => standing.get(x.id)).map((e) => {
         const t = tr.find((x) => x.etude === e.id) ?? tr.find((x) => x.etude === excerptOf(e.id));
         const st = stage.get(e.id);
         return (
