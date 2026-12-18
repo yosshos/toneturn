@@ -1759,7 +1759,11 @@ function ksAfterCore(fam: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMet
       const at0 = take.nps ?? m.nps;
       const per0 = take.play?.per ?? ks.per;
       const to = missDrop(at0, per0);
-      if (to < at0 - 1e-9) ks.guard = { item: gid, nps: to, per: per0, bpm: Math.max(MIN_BPM, Math.round((to * 60) / per0)) };
+      // (I25, never hold back an advanced player: two cases of a take above the stage's own target keep their own rules, the floor
+      // is never laid over them - the second miss in a row there is the step back to the target, and a miss in the stretch climb
+      // returns to the goal tempo, not to a notch under the stretched one. The first plain miss above the target is a gentle one.)
+      const own = take.stage === null ? targetNps(lv(fam, c0), take.drill) : 0;
+      if (to < at0 - 1e-9 && !(own > 0 && to > own + 1e-6 && (c0.ks!.bad >= 1 || !!c0.ks!.stretchRun))) ks.guard = { item: gid, nps: to, per: per0, bpm: Math.max(MIN_BPM, Math.round((to * 60) / per0)) };
     }
   }
   if (gTimed && !take.warm && ks.dayStartBy?.[gid] === undefined && (take.nps ?? m.nps) > 0) ks.dayStartBy = { ...(ks.dayStartBy ?? {}), [gid]: take.nps ?? m.nps };
