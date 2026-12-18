@@ -122,8 +122,9 @@ const CASES: Case[] = [
   },
   {
     mode: 'ear',
+    // owner rule: Technique by ear only for a short pattern (EAR_MAX_NOTES): a two-octave scale stays on the staff
     family: 'scales',
-    level: 'scales-3',
+    level: 'scales-1',
     tag: 'ear',
     check: async (page) => {
       await expect(page.locator('[data-mode-ear]')).toBeVisible();
@@ -181,9 +182,9 @@ for (const vp of [
         await open(page, lang, c.family, c.level);
         // a list run: on open, before Ready (a coach run plays the same as its demo before the count-in)
         await expect(page.locator(c.sel)).toBeVisible({ timeout: 20_000 });
+        await shot(page, `pm-${c.tag}-${lang}-${vp.w}`); // while it plays
         const o = await fits(page);
         expect(o.wide, 'no sideways scroll').toBeLessThanOrEqual(1);
-        await shot(page, `pm-${c.tag}-${lang}-${vp.w}`);
       });
 
 // The level test's probe names its mode in a chip, first in the chip row (mockup choice 11).

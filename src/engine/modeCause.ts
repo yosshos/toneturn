@@ -72,7 +72,7 @@ export function modeCause(o: { mode: Mode; log: readonly ModeLogEntry[] | undefi
   }
   if (o.mode === 'ear') {
     if (!clean(['staff', 'symbol', 'diagram', 'memory'])) return null;
-    return { kind: 'ear', area: 'byear', line: { en: 'You know it; hearing it is the next step.', he: 'את זה כבר יודעים; לשמוע את זה הוא הצעד הבא.' } };
+    return { kind: 'ear', area: 'byear', line: { en: 'You know it; hearing it is the next step.', he: 'את זה כבר יודעים; הצעד הבא הוא לשמוע את זה.' } };
   }
   if (o.mode === 'diagram') {
     if (!clean(['staff'])) return null;
