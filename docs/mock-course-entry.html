@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: one course-entry flow (SPEC-COURSE-ENTRY v0.1)</title>
+<!--
+  ABOUT THIS MOCKUP (read first)
+  Spec: docs/SPEC-COURSE-ENTRY.md, approved 2026-12-18 with D1-D9 as recommended.
+  Tokens and components are copied from the running app (computed styles of the onboarding, CourseStart, the course
+  sheet and Settings at redesign-v2 7734bc4e3, light theme). Course glyphs are the app's own Paper SVGs, copied as rendered.
+
+  DIFFERENCES FROM TODAY'S SCREENS
+  1. First entry, course step: one course (radio) instead of several; the hint "Pick as many..." above the grid is gone;
+     a new hint under the grid "You can add more courses later." (the drums note under the grid stays as today).
+  2. One set of progress dots for the whole entry (taste + course + tracks + where + check + start) instead of
+     today's two sets (2 onboarding dots, then 3 course-start dots).
+  3. Tracks is its own screen for every course with a choice: heading "Tracks" with no question; an "Also" row
+     (piano: Pop & rock; Ear: its five extras). Today the picker sits under the 1-5 ratings, only for keys / guitar /
+     bass / drums and never for "New to this"; voice and Ear never see it.
+  4. The 1-5 ratings screen no longer holds the track picker.
+  5. "How shall we begin?" is a new screen (today the level test is offered only on the first-win screen and on Home).
+  6. Course sheet: a small "Course settings" link under each of my courses; tapping a new course opens Tracks instead of
+     adding it at once; the new-course line says "level test" (today "placement test", a term used nowhere else).
+  7. Course settings is new: a sheet on the phone, a centred dialog on a computer (the course sheet's own frame).
+  8. Settings -> Practice: the card "My path" is renamed "My learning" / "הלמידה שלי" and the "Path" row "New steps" /
+     "הצעד החדש" (D6). Exam prep, the tracks block, the extra packs, "Rebuild my path" and the finger coach leave it.
+     The group header "My path & learning" / "המסלול והלמידה שלי" becomes "My practice & learning" / "האימון והלמידה שלי".
+     One new line points to Course settings.
+  9. Home: a one-time "Add another course" card after the first course's first success (new).
+
+  SPEC POINTS THE MOCKUP HAD TO INTERPRET
+  a. Dot count: one dot per entry step for the chosen course (entrySteps). The ratings share the "where" dot, as today.
+     First entry = taste + 5 = 6 dots; adding a course = 4 dots (no taste, no course step). "New to this" skips the
+     start step, so it has one dot less.
+  b. Ear has extras but no tracks, so its Tracks step (and its Course settings) shows only "Also", with no empty
+     "Tracks" heading. Drums has neither, so it skips the step (shown only as a note).
+  c. Track order is the one TRACK_DEFS order on every course: Classical, Jazz, Pop & rock. So guitar and voice read
+     Classical / Jazz / Pop & rock (the brief listed jazz first). Jazz is preselected from the registry default (D2).
+  d. The add / remove lines of the picker (MT §2.9: "starts from your shared core...", "is hidden...") show only in
+     Course settings. During the entry nothing is earned yet, so they would be untrue.
+  e. Piano (pick many) gets one hint under its chips: "One or both." Guitar and voice (pick one) need none.
+  f. "How shall we begin?" has no Continue button: tapping a row acts, as on "Where are you?".
+  g. In Course settings, "Find my level" and Rebuild sit together at the end, as two small buttons. Rebuild is labelled
+     "Rebuild the next unit" / "לבנות מחדש את היחידה הבאה" (what it does: the next unit is built again), so the sheet
+     never uses "מסלול" for the path right under "מסלולים" (tracks). This is a third D6-style rename for the owner to OK.
+  h. Global Settings gets one pointer line: "Tracks and course settings are inside each course." (wayfinding for the
+     moved items).
+  i. "Add another course" card: on Today, under the course card; buttons "Choose a course" (opens the course sheet with
+     the new-course list open) and "Not now" (hides it for good). The content above it is today's Home, for context.
+  j. Exam prep in Ear's Course settings uses the existing Ear header switch (ExamPrepSwitch), not a checkbox row, so the
+     one fact has one look in both places.
+  k. Ear's Jazz extra is shown on in Ear's Course settings (the owner's migrated jazz focus); for a new learner all
+     extras start off (Tracks step).
+-->
+<style>
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-hebrew-wght-normal.woff2') format('woff2'); unicode-range: U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+html, body { margin: 0; }
+body { background: #e9e4f1; font-family: 'Rubik Variable', Rubik, system-ui, 'Segoe UI', Arial, sans-serif; color: #1e1033; }
+button { font: inherit; }
+
+/* ── page chrome (not app UI), as in mock-multi-track.html */
+.bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 14px; background: #1e1033; color: #f3eeff; font-size: 14px; position: sticky; top: 0; z-index: 9; }
+.bar b { font-weight: 600; }
+.bar .sp { flex: 1; }
+.bar .grp { display: flex; gap: 4px; }
+.bar button { color: inherit; background: #33274b; border: 1px solid #44365f; border-radius: 8px; padding: 5px 12px; cursor: pointer; }
+.bar button.on { background: #6d28d9; border-color: #6d28d9; }
+.bar button.go { background: #f3eeff; color: #1e1033; border-color: #f3eeff; font-weight: 600; }
+.intro { max-width: 1100px; margin: 0 auto; padding: 16px 18px 0; font-size: 13.5px; line-height: 1.5; color: #2c2140; }
+.intro h1 { font-size: 19px; font-weight: 600; margin: 0 0 6px; }
+.intro h2 { font-size: 15px; font-weight: 600; margin: 14px 0 4px; }
+.intro ol { margin: 4px 0; padding-inline-start: 22px; }
+.intro li { margin: 2px 0; }
+.intro .he { direction: rtl; text-align: right; background: #fff; border-radius: 10px; padding: 8px 14px; }
+.stage { padding: 18px; }
+.ctx { margin: 0 0 30px; }
+.ctx h2 { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
+.ctx .why { font-size: 13px; color: #4b3d66; margin: 0 0 10px; max-width: 1100px; line-height: 1.45; }
+.thumbs { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; }
+.thumb { cursor: pointer; max-width: 420px; }
+.thumb .lab { font-size: 12px; color: #4b3d66; margin: 0 0 5px; }
+.thumb .box { overflow: hidden; border-radius: 12px; }
+.thumb:hover .box { outline: 3px solid #6d28d9; outline-offset: 2px; }
+.thumb .sc { transform-origin: 0 0; }
+.note { font-size: 12.5px; line-height: 1.45; color: #2c2140; background: #fff8d6; border: 1px solid #ecd98a; border-radius: 8px; padding: 6px 9px; margin: 6px 0 0; }
+.note[dir='rtl'] { text-align: right; }
+#viewer { position: fixed; inset: 0; background: #17102a; z-index: 50; display: none; flex-direction: column; color: #f3eeff; }
+#viewer.open { display: flex; }
+.vtop { display: flex; align-items: center; gap: 12px; padding: 10px 16px; font-size: 14px; min-height: 40px; }
+.vtop .cnt { font-variant-numeric: tabular-nums; color: #cbbfe6; flex: none; }
+.vtop .tt { font-weight: 600; flex: none; }
+.vtop .nt { color: #f3e9b0; font-size: 13px; line-height: 1.4; flex: 1; min-width: 0; }
+.vbtn { width: 40px; height: 40px; border-radius: 10px; border: 1px solid #44365f; background: #2a2040; color: #f3eeff; display: grid; place-items: center; cursor: pointer; flex: none; }
+.vbtn:hover { background: #3a2d58; }
+.vmid { flex: 1; display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 0; padding: 0 12px 14px; }
+.vframe { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.vframe .sc { transform-origin: center center; flex: none; }
+.phone { border-radius: 26px; padding: 8px; background: #2a2238; box-shadow: 0 10px 30px rgba(30,16,51,.25); width: max-content; }
+.desk { border-radius: 12px; padding: 6px; background: #2a2238; box-shadow: 0 10px 30px rgba(30,16,51,.25); width: max-content; }
+body.shot { background: #fff; }
+body.shot .phone, body.shot .desk { padding: 0; border-radius: 0; box-shadow: none; background: none; }
+
+/* ── app tokens (computed in the running app, light theme; root font 18px) */
+.scr { --bg: #fbf8ff; --card: #ffffff; --card-2: #f5f0fc; --ink: #1e1033; --ink-soft: #3b2a5c; --ink-dim: #66597d; --line: #ebe4f5; --line-strong: #ddd3ec;
+  --purple: #6d28d9; --c2-soft: #efe7ff; --pick: #ede5fa; --dot: #e8ddf9; --lemon: #ffd43b;
+  --shadow: 0 1px 2px rgba(30,16,51,.04), 0 6px 20px rgba(30,16,51,.06); --ring: inset 0 0 0 1.5px rgba(109,40,217,.55);
+  position: relative; overflow: hidden; background: var(--bg); color: var(--ink); font-size: 16px; line-height: normal; display: flex; flex-direction: column; text-align: start; }
+.phone .scr { width: 390px; height: 844px; border-radius: 19px; }
+.desk .scr { width: 1280px; height: 800px; border-radius: 8px; flex-direction: row; }
+body.shot .scr { border-radius: 0; }
+bdi { unicode-bidi: isolate; }
+.scr svg.li { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.glyph { display: inline-grid; flex: none; }
+.glyph svg { display: block; }
+
+/* onboarding frame (onboarding.css + coursestart.css) */
+.ob { width: 100%; max-width: 520px; margin: 0 auto; padding: 16px 20px 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px; flex: 1; min-height: 0; }
+.desk .ob { padding-top: 48px; }
+.ob h1 { font-size: 32.4px; font-weight: 650; line-height: 1.3; margin: 8px 0 0; }
+.ob.cs { gap: 12px; padding-bottom: 16px; }
+.ob.cs h1 { font-size: 25.2px; line-height: 1.3; margin: 2px 0 4px; }
+.ob-head { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; gap: 10px; }
+.icon-btn { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; color: var(--purple); }
+.scr[dir='rtl'] .icon-btn svg { transform: scaleX(-1); }
+.ob-progress { display: flex; gap: 6px; justify-content: center; }
+.ob-progress i { width: 26px; height: 8px; border-radius: 4px; background: var(--dot); }
+.ob-progress i.done { background: var(--purple); }
+.ob-progress i.now { background: var(--lemon); }
+.field-hint { font-size: 15.3px; line-height: 1.5; color: var(--ink-dim); margin: 0; }
+.ob-course-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ob-course { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 64px; padding: 10px; box-sizing: border-box; border-radius: 20px; border: 1px solid var(--line); background: var(--card); box-shadow: var(--shadow); color: var(--ink); }
+.ob-course b { flex: 1 1 64px; min-width: 64px; font-weight: 700; font-size: 18px; line-height: 1.15; }
+.ob-course.on { background: var(--pick); border-color: transparent; box-shadow: var(--ring); }
+.ob-course.wide { grid-column: 1 / -1; }
+.ob-course .cnote { flex-basis: 100%; font-size: 14px; color: var(--ink-soft); line-height: 1.35; margin: -2px 0 0; padding-inline-start: 52px; }
+.btn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 22px; border-radius: 14px; font-weight: 600; font-size: 16px; box-sizing: border-box; white-space: nowrap; }
+.btn.primary { background: var(--purple); color: #fff; }
+.btn.off { background: var(--card-2); color: rgba(30,16,51,.42); }
+.link { color: var(--ink-soft); font-size: 16px; text-align: center; align-self: center; }
+.cs-course { display: flex; align-items: center; gap: 10px; color: var(--ink-soft); min-height: 34px; }
+.cs-course b { font-weight: 600; font-size: 17.1px; }
+.cs-course .toni { margin-inline-start: auto; }
+.cs-q { font-size: 18px; font-weight: 700; margin: 4px 0 0; color: var(--ink); }
+.ob-choices { display: grid; gap: 8px; }
+.desk .ob-choices { grid-template-columns: 1fr 1fr; }
+.ob-choice { display: grid; gap: 3px; padding: 11px 14px; border-radius: 20px; background: var(--card); box-shadow: var(--shadow); text-align: start; }
+.ob-choice b { font-weight: 600; font-size: 18px; }
+.ob-choice small { color: var(--ink-dim); font-size: 15.48px; }
+.ob-choice.on { background: var(--c2-soft); box-shadow: var(--ring); }
+.cs-ladder { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.cs-ladder li { display: grid; gap: 5px; font-size: 14.04px; line-height: 1.25; color: var(--ink-dim); align-content: start; }
+.cs-ladder li i { display: block; height: 4px; border-radius: 4px; background: var(--card-2); }
+.cs-rate { display: grid; gap: 6px; }
+.cs-rate-label { font-weight: 600; color: var(--ink); }
+.cs-rate-chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.cs-rate-chips .chip { justify-content: center; min-height: 40px; padding: 8px 12px; }
+.cs-rate-ends { display: flex; justify-content: space-between; color: var(--ink-dim); font-size: 14px; }
+.cs-listen { display: grid; justify-items: center; padding: 40px 0 36px; }
+/* chips (features.css intake-chips, v2 skin) */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 9px 13px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink-soft); font-weight: 500; font-size: 16.2px; box-sizing: border-box; white-space: nowrap; }
+.chip.on { color: var(--purple); font-weight: 600; background: var(--c2-soft); border-color: transparent; box-shadow: var(--ring); }
+.seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--card-2); align-self: flex-start; }
+.seg .chip { border: 0; border-radius: 9px; padding: 8px 12px; min-height: 36px; font-size: 15.48px; background: transparent; }
+.seg .chip.on { background: var(--c2-soft); }
+.trk-sub { font-size: 18px; font-weight: 700; margin: 6px 0 0; color: var(--ink); }
+.trk-main { display: grid; gap: 6px; }
+.trk-main .seg { justify-self: start; }
+.trk-main-l { font-weight: 600; font-size: 15px; color: var(--ink); }
+
+/* app chrome around the sheets (top bar, tab bar, side menu) */
+.topbar { display: flex; align-items: center; gap: 8px; padding: 18px 16px 8px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); font-weight: 600; font-size: 17px; box-sizing: border-box; color: var(--ink); }
+.pill.sq { width: 40px; padding: 0; justify-content: center; color: var(--purple); }
+.topbar .sp { flex: 1; }
+.home { padding: 8px 16px; display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; }
+.hero { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 14px 18px 18px; display: grid; gap: 10px; }
+.hero h2 { margin: 0; font-size: 25px; font-weight: 650; line-height: 1.25; }
+.cs-card { display: grid; gap: 10px; padding: 14px 16px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+.cs-card > span { display: grid; gap: 2px; }
+.cs-card b { font-weight: 600; font-size: 17px; }
+.cs-card small { color: var(--ink-dim); font-size: 15.5px; line-height: 1.4; }
+.cs-card .row { display: flex; gap: 8px; flex-wrap: wrap; }
+.k-btn { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; border-radius: 12px; font-weight: 600; font-size: 15px; background: var(--purple); color: #fff; white-space: nowrap; }
+.k-btn.k-ghost { background: transparent; color: var(--purple); font-weight: 500; font-size: 14px; height: 32px; padding: 0 12px; border-radius: 10px; }
+.k-btn.k-quiet { background: transparent; color: var(--ink-soft); border: 1px solid var(--line); }
+.tabbar { display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--line); background: var(--card); height: 61px; flex: none; margin-top: auto; }
+.tabbar div { display: grid; justify-items: center; align-content: center; gap: 3px; font-size: 13.5px; color: var(--ink-soft); }
+.tabbar div.on { color: var(--purple); font-weight: 700; }
+.side { width: 238px; font-size: 16px !important; flex: none; border-inline-start: 0; border-inline-end: 1px solid var(--line); padding: 16px 10px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; background: var(--bg); font-size: 17px; }
+.side .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; margin: 2px 6px 14px; direction: ltr; }
+.scr[dir='rtl'] .side .brand { justify-content: flex-start; flex-direction: row-reverse; }
+.side .logo { width: 32px; height: 32px; border-radius: 8px; background: #2a1650; color: var(--lemon); display: grid; place-items: center; font-weight: 800; font-size: 20px; }
+.side .cchip { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line-strong); border-radius: 14px; padding: 4px 10px; margin: 0 4px 10px; font-weight: 600; font-size: 16px; background: var(--card); }
+.side .cchip .chev { margin-inline-start: auto; color: var(--purple); }
+.side .search { display: flex; align-items: center; gap: 8px; background: var(--c2-soft); border-radius: 12px; padding: 8px 10px; margin: 0 2px 14px; color: var(--ink-soft); font-size: 15px; }
+.side .search .li { color: var(--purple); width: 16px; height: 16px; }
+.side .capt { font-size: 13px; color: var(--ink-dim); margin: 8px 12px 2px; }
+.side .it { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px; color: var(--ink-soft); }
+.side .it.on { background: var(--c2-soft); color: var(--purple); font-weight: 600; }
+.side hr { border: 0; border-top: 1px solid var(--line); margin: 8px 6px; }
+.main { flex: 1; min-width: 0; position: relative; display: flex; flex-direction: column; overflow: hidden; }
+.dim { position: absolute; inset: 0; background: rgba(20,22,30,.35); z-index: 3; display: flex; flex-direction: column; justify-content: flex-end; }
+.desk .dim { justify-content: center; align-items: center; padding: 32px; box-sizing: border-box; }
+.sheet { background: var(--bg); border-radius: 24px 24px 0 0; padding: 24px 20px; box-shadow: 0 -8px 30px rgba(30,16,51,.12); display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; max-height: calc(100% - 36px); overflow: hidden; }
+.desk .sheet { width: 560px; border-radius: 16px; padding: 24px 24px 22px; max-height: 736px; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+.sheet-grip { align-self: center; width: 48px; height: 5px; border-radius: 3px; background: var(--line-strong); flex: none; }
+.desk .sheet-grip { display: none; }
+.sheet h2 { margin: 0; font-size: 24px; font-weight: 650; }
+.desk .sheet h2 { font-size: 22.5px; font-weight: 600; }
+.sheet .field-hint { color: var(--ink-soft); }
+.course-list { display: flex; flex-direction: column; gap: 10px; }
+.course-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); box-shadow: var(--shadow); }
+.course-row.on { background: var(--pick); }
+.course-row .cr-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.course-row b { font-weight: 700; font-size: 18.36px; }
+.course-row small { color: var(--ink-dim); font-size: 14.76px; font-weight: 500; line-height: 1.35; }
+.course-row .ck { color: var(--purple); }
+.row-set { display: flex; margin: -4px 0 0; padding-inline-start: 62px; }
+.course-add { display: flex; align-items: center; justify-content: center; gap: 8px; height: 52px; border-radius: 16px; background: var(--c2-soft); color: var(--purple); font-weight: 600; flex: none; }
+.sec-h { font-size: 16px; font-weight: 600; color: var(--ink); margin: 6px 0 0; }
+.sec { display: grid; gap: 8px; }
+.sep { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }
+.toggle-row { display: flex; align-items: center; gap: 10px; min-height: 40px; font-weight: 500; }
+.toggle-row span { flex: 1; }
+.tg { width: 42px; height: 24px; border-radius: 99px; background: var(--line-strong); position: relative; flex: none; }
+.tg i { position: absolute; top: 3px; inset-inline-start: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(30,16,51,.25); }
+.tg.on { background: var(--purple); }
+.tg.on i { inset-inline-start: 21px; }
+.exam-switch { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 12px 4px 6px; border: 1.5px solid var(--line-strong); border-radius: 99px; background: var(--card); font-weight: 700; font-size: 15.3px; white-space: nowrap; align-self: flex-start; }
+.scr[dir='rtl'] .exam-switch { padding: 4px 6px 4px 12px; }
+.exam-switch .es-track { position: relative; width: 34px; height: 20px; border-radius: 99px; background: var(--line-strong); flex: none; }
+.exam-switch .es-track i { position: absolute; top: 2px; inset-inline-start: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(30,16,51,.25); }
+.btnrow { display: flex; gap: 6px; flex-wrap: wrap; }
+/* Settings (SettingsScreen, kit.css set-k) */
+.set-top { display: flex; align-items: center; gap: 10px; padding: 18px 16px 10px; }
+.set-top h1 { margin: 0; font-size: 30px; font-weight: 650; flex: 1; }
+.set-top .icon-btn { width: 36px; height: 36px; }
+.set-body { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+.k-card { border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; background: var(--bg); }
+.k-card h2 { margin: 0; font-size: 18px; font-weight: 500; }
+.k-card .lnk { color: var(--purple); text-align: center; font-size: 16px; padding: 8px 0; }
+.field-row { display: flex; align-items: center; gap: 12px; }
+.field-row > span:first-child { flex: 1; }
+.select { display: flex; align-items: center; justify-content: space-between; min-height: 40px; min-width: 200px; padding: 0 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-sizing: border-box; }
+.intake-sub { font-size: 14.6px; font-weight: 500; color: var(--ink-dim); margin: 0; }
+.wseg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px; border-radius: 12px; background: var(--card-2); }
+.wseg span { text-align: center; padding: 9px 6px; border-radius: 9px; color: var(--ink-soft); font-size: 15.5px; }
+.wseg span.on { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.set-cols { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 28px; padding: 0 28px; flex: 1; min-height: 0; }
+.grp-list { border: 1px solid var(--line); border-radius: 14px; background: var(--card); padding: 4px 12px; align-self: start; }
+.grp-list .g { display: flex; align-items: center; gap: 12px; padding: 10px 6px; border-bottom: 1px solid var(--line); }
+.grp-list .g:last-child { border-bottom: 0; }
+.grp-list .g .ic { width: 34px; height: 34px; border-radius: 10px; background: var(--c2-soft); color: var(--purple); display: grid; place-items: center; flex: none; }
+.grp-list .g span { flex: 1; display: grid; }
+.grp-list .g b { font-weight: 600; font-size: 16px; }
+.grp-list .g small { color: var(--ink-dim); font-size: 14px; }
+.grp-list .g.on { background: var(--c2-soft); border-radius: 10px; }
+.set-search { border: 1px solid var(--line); border-radius: 14px; background: var(--card); padding: 11px 14px; color: var(--ink-dim); margin: 0 0 14px; }
+.det-h { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; }
+.det-h .ic { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); display: grid; place-items: center; color: var(--ink-soft); }
+.det-h b { font-size: 22px; font-weight: 650; display: block; }
+.det-h small { color: var(--ink-dim); font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="bar"><b>SPEC-COURSE-ENTRY v0.1 · mockup</b><span>one course-entry flow</span><span class="sp"></span>
+  <span class="grp" id="fLang"><button data-v="both">Both</button><button data-v="he">עברית</button><button data-v="en">English</button></span>
+  <span class="grp" id="fDev"><button data-v="both">Both</button><button data-v="phone">Phone 390</button><button data-v="desk">Desktop 1280</button></span>
+  <button class="go" id="present">Present</button></div>
+<div class="intro" id="intro">
+  <h1>One course-entry flow: first entry, add a course, a course's own settings</h1>
+  <div class="he"><b>בקצרה:</b> בוחרים קורס אחד, אחר כך המסלולים שלו (כותרת "מסלולים", בלי שאלה), "איפה אתם?", בדיקת הכלי, ובסוף: בדיקת רמה או מההתחלה. כל צעד נשמר מיד. הגדרות של קורס עוברות לתוך הקורס, וההגדרות הכלליות נשארות בלי פריט של קורס. הפתקים הצהובים מתחת לכל מסך אומרים לאן "חזרה" וטעינה מחדש מחזירות.</div>
+  <h2>Differences from today's screens</h2>
+  <ol>
+    <li>Course step: one course (radio), not several. The "Pick as many" hint is gone; a new hint under the grid: "You can add more courses later." The drums note under the grid stays as today.</li>
+    <li>One set of progress dots for the whole entry, in place of today's two sets (2 onboarding dots, then 3 course-start dots).</li>
+    <li>Tracks is its own screen for every course with a choice: heading "Tracks", no question; an "Also" row (piano: Pop &amp; rock; Ear: its five extras). Today the picker sits under the 1–5 ratings, only on instrument courses, never for "New to this", never for voice or Ear.</li>
+    <li>The 1–5 ratings screen no longer holds the track picker.</li>
+    <li>"How shall we begin?" is a new screen (today the level test is offered only on the first-win screen and on Home).</li>
+    <li>Course sheet: a small "Course settings" link under each of my courses. Tapping a new course opens Tracks instead of adding it at once. The new-course line says "level test" (today "placement test", a word used nowhere else).</li>
+    <li>Course settings is new: a sheet on the phone, a centred dialog on a computer (the course sheet's own frame).</li>
+    <li>Settings → Practice: "My path" is renamed "My learning" / "הלמידה שלי", the "Path" row "New steps" / "הצעד החדש" (D6), and the group header "My path &amp; learning" becomes "My practice &amp; learning" / "האימון והלמידה שלי". Exam prep, tracks, extra packs, Rebuild and the fingering coach leave. One new line points to Course settings.</li>
+    <li>Home: a one-time "Add another course" card after the first course's first success.</li>
+  </ol>
+  <h2>Spec points the mockup had to interpret</h2>
+  <ol type="a">
+    <li>Dots: one per entry step of the chosen course. The ratings share the "where" dot, as today. First entry = taste + 5 = 6 dots; adding a course = 4 dots. "New to this" skips the start step, so it has one dot less.</li>
+    <li>Ear has extras but no tracks, so its Tracks step and its Course settings show only "Also", with no empty "Tracks" heading. Drums has neither and skips the step.</li>
+    <li>Track order is the one TRACK_DEFS order on every course: Classical, Jazz, Pop &amp; rock (the brief listed jazz first for guitar and voice). Jazz is preselected from the registry default (D2).</li>
+    <li>The picker's add / remove lines (MT §2.9) show only in Course settings: during the entry nothing is earned yet, so "starts from your shared core" would be untrue.</li>
+    <li>Piano (pick many) gets one hint under its chips: "One or both." Pick-one courses need none.</li>
+    <li>"How shall we begin?" has no Continue button: tapping a row acts, as on "Where are you?".</li>
+    <li>In Course settings, "Find my level" and Rebuild sit together at the end as two small buttons. Rebuild is labelled "Rebuild the next unit" / "לבנות מחדש את היחידה הבאה" (what it does), so the sheet never uses "מסלול" for the path right under "מסלולים" (tracks). A third D6-style rename for the owner to OK.</li>
+    <li>Global Settings gets one pointer line: "Tracks and course settings are inside each course."</li>
+    <li>"Add another course" card: on Today, under the course card; "Choose a course" opens the course sheet with its new-course list open, "Not now" hides it for good. The content above it is today's Home.</li>
+    <li>Exam prep in Ear's Course settings uses the existing Ear header switch, so the one fact has one look in both places.</li>
+    <li>Ear's Jazz extra is shown on in Ear's Course settings (the owner's migrated jazz focus); for a new learner every extra starts off.</li>
+  </ol>
+</div>
+<div class="stage" id="stage"></div>
+<div id="viewer"><div class="vtop"><span class="cnt" id="vc"></span><span class="tt" id="vt"></span><span class="nt" id="vn"></span><button class="vbtn" id="vx" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="vmid"><button class="vbtn" id="vp" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><div class="vframe" id="vf"></div><button class="vbtn" id="vnx" aria-label="Next"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button></div></div>
+<script>
+// ───────────────────────────────── language
+let he = false;
+const T = (en, h) => (he ? h : en);
+const B = (s) => `<bdi>${s}</bdi>`;               // an English term, a range or a number range, its own isolate
+// ───────────────────────────────── the app's own Paper glyphs (rendered SVG, copied from the running app)
+const GLYPH = {"ear": "<svg class=\"pp pp-full\" viewBox=\"0 0 48 48\" width=\"44\" height=\"34\" overflow=\"visible\" aria-hidden=\"true\" focusable=\"false\" style=\"stroke: none; fill: none; --b: #12c9b4; --kb: #12c9b4; --bE: #16928d; --kbE: #16928d; --a: #3ab8ff; --ka: #3ab8ff; --aE: #3286c2; --kaE: #3286c2; --l: #cbf3ef; --kl: #cbf3ef; --lE: #71dfd2; --klE: #71dfd2; --d: #17767a; --kd: #17767a; --dE: #1a4d5e; --kdE: #1a4d5e; --f: #17767a; --kf: #89e4da; --fE: #195261; --kfE: #649aa0;\"><path class=\"pe\" d=\"M30 9 C 21 8, 15 15, 16 23 C 16.6 28, 21 29, 21 33 C 21 37, 18 38, 18 41 C 18 45, 24 46, 27 42 C 30 38, 37 34, 38 25 C 39 16, 35 10, 30 9 Z\" transform=\"translate(0 1.9)\" style=\"fill: var(--pbE, var(--bE));\"></path><path d=\"M30 9 C 21 8, 15 15, 16 23 C 16.6 28, 21 29, 21 33 C 21 37, 18 38, 18 41 C 18 45, 24 46, 27 42 C 30 38, 37 34, 38 25 C 39 16, 35 10, 30 9 Z\" style=\"fill: var(--pb, var(--b));\"></path><path d=\"M29 15 C 24 15, 22 19, 23 23 C 23.6 25.5, 27 25.5, 27.5 28.5 C 28 31, 25.5 32.5, 26 34.5\" fill=\"none\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pd, var(--d));\"></path><g class=\"pa pa-pulse pa-o\" transform-origin=\"16 25\"><path d=\"M11 18 C 7 22, 7 28, 11 32\" fill=\"none\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pa, var(--a));\"></path></g><g class=\"pa pa-pulse pa-o pa-d1\" transform-origin=\"16 25\"><path d=\"M6 14 C 1 21, 1 29, 6 36\" fill=\"none\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pa, var(--a));\"></path></g><ellipse class=\"pe\" cx=\"31.5\" cy=\"20\" rx=\"3\" ry=\"2.16\" transform=\"translate(0 1.9) rotate(-20 31.5 20)\" style=\"fill: var(--plE, var(--lE));\"></ellipse><ellipse cx=\"31.5\" cy=\"20\" rx=\"3\" ry=\"2.16\" transform=\"rotate(-20 31.5 20)\" style=\"fill: var(--pl, var(--l));\"></ellipse></svg>", "voice": "<svg class=\"pp pp-full\" viewBox=\"0 0 48 48\" width=\"44\" height=\"34\" overflow=\"visible\" aria-hidden=\"true\" focusable=\"false\" style=\"stroke: none; fill: none; --b: #ff5fa2; --kb: #ff5fa2; --bE: #bc4781; --kbE: #bc4781; --a: #6d28d9; --ka: #9969e4; --aE: #5521a7; --kaE: #744eaf; --l: #ffdceb; --kl: #ffdceb; --lE: #ff9fc7; --klE: #ff9fc7; --d: #9a3b70; --kd: #9a3b70; --dE: #682a58; --kdE: #682a58; --f: #9a3b70; --kf: #ffafd1; --fE: #6f2c5b; --kfE: #b0779a;\"><path d=\"M15.5 30 C 15.5 37.5, 32.5 37.5, 32.5 30\" fill=\"none\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pf, var(--f));\"></path><line x1=\"24\" y1=\"36.5\" x2=\"24\" y2=\"42\" fill=\"none\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pf, var(--f));\"></line><rect class=\"pe\" x=\"16.5\" y=\"41\" width=\"15\" height=\"4\" rx=\"2\" transform=\"translate(0 1.9)\" style=\"fill: var(--pfE, var(--fE));\"></rect><rect x=\"16.5\" y=\"41\" width=\"15\" height=\"4\" rx=\"2\" style=\"fill: var(--pf, var(--f));\"></rect><rect class=\"pe\" x=\"17\" y=\"4\" width=\"14\" height=\"26\" rx=\"7\" transform=\"translate(0 1.9)\" style=\"fill: var(--pbE, var(--bE));\"></rect><rect x=\"17\" y=\"4\" width=\"14\" height=\"26\" rx=\"7\" style=\"fill: var(--pb, var(--b));\"></rect><rect class=\"pe\" x=\"17\" y=\"4\" width=\"14\" height=\"13\" rx=\"7\" transform=\"translate(0 1.9)\" style=\"fill: var(--plE, var(--lE));\"></rect><rect x=\"17\" y=\"4\" width=\"14\" height=\"13\" rx=\"7\" style=\"fill: var(--pl, var(--l));\"></rect><line x1=\"19.5\" y1=\"8\" x2=\"28.5\" y2=\"8\" fill=\"none\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pd, var(--d));\"></line><line x1=\"18.5\" y1=\"11.5\" x2=\"29.5\" y2=\"11.5\" fill=\"none\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pd, var(--d));\"></line><line x1=\"19.5\" y1=\"15\" x2=\"28.5\" y2=\"15\" fill=\"none\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pd, var(--d));\"></line><g class=\"pa pa-pulse pa-o\" transform-origin=\"24 17\"><path d=\"M37 12 C 40 15, 40 20, 37 23\" fill=\"none\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pa, var(--a));\"></path></g><g class=\"pa pa-pulse pa-o pa-d1\" transform-origin=\"24 17\"><path d=\"M41 8 C 46 13, 46 22, 41 27\" fill=\"none\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pa, var(--a));\"></path></g><g class=\"pa pa-rise pa-fx\"><ellipse class=\"pe\" cx=\"35\" cy=\"5\" rx=\"2.4\" ry=\"1.73\" transform=\"translate(0 1.9) rotate(-20 35 5)\" style=\"fill: var(--paE, var(--aE));\"></ellipse><ellipse cx=\"35\" cy=\"5\" rx=\"2.4\" ry=\"1.73\" transform=\"rotate(-20 35 5)\" style=\"fill: var(--pa, var(--a));\"></ellipse></g><g class=\"pa pa-rise pa-d3 pa-r pa-fx\"><ellipse class=\"pe\" cx=\"12\" cy=\"7\" rx=\"2\" ry=\"1.44\" transform=\"translate(0 1.9) rotate(-20 12 7)\" style=\"fill: var(--paE, var(--aE));\"></ellipse><ellipse cx=\"12\" cy=\"7\" rx=\"2\" ry=\"1.44\" transform=\"rotate(-20 12 7)\" style=\"fill: var(--pa, var(--a));\"></ellipse></g></svg>", "keys": "<svg class=\"pp pp-full\" viewBox=\"0 0 48 48\" width=\"44\" height=\"34\" overflow=\"visible\" aria-hidden=\"true\" focusable=\"false\" style=\"stroke: none; fill: none; --b: #6d28d9; --kb: #9969e4; --bE: #5521a7; --kbE: #744eaf; --a: #a78bfa; --ka: #a78bfa; --aE: #7e66be; --kaE: #7e66be; --l: #dfd0f7; --kl: #dfd0f7; --lE: #a77ee8; --klE: #a77ee8; --d: #491d8e; --kd: #491d8e; --dE: #38186a; --kdE: #38186a; --f: #491d8e; --kf: #b694ec; --fE: #3a186e; --kfE: #8166ab;\"><rect class=\"pe\" x=\"4\" y=\"18\" width=\"40\" height=\"26\" rx=\"4\" transform=\"translate(0 1.9)\" style=\"fill: var(--plE, var(--lE));\"></rect><rect x=\"4\" y=\"18\" width=\"40\" height=\"26\" rx=\"4\" style=\"fill: var(--pl, var(--l));\"></rect><rect class=\"pe\" x=\"23.6\" y=\"18\" width=\"9.8\" height=\"26\" rx=\"0\" transform=\"translate(0 1.9)\" style=\"fill: var(--pbE, var(--bE));\"></rect><rect x=\"23.6\" y=\"18\" width=\"9.8\" height=\"26\" rx=\"0\" style=\"fill: var(--pb, var(--b));\"></rect><line x1=\"14\" y1=\"18\" x2=\"14\" y2=\"44\" fill=\"none\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pd, var(--d));\"></line><line x1=\"23.6\" y1=\"18\" x2=\"23.6\" y2=\"44\" fill=\"none\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pd, var(--d));\"></line><line x1=\"33.4\" y1=\"18\" x2=\"33.4\" y2=\"44\" fill=\"none\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pd, var(--d));\"></line><rect class=\"pe\" x=\"11.2\" y=\"18\" width=\"5.6\" height=\"15\" rx=\"1.6\" transform=\"translate(0 1.9)\" style=\"fill: var(--pdE, var(--dE));\"></rect><rect x=\"11.2\" y=\"18\" width=\"5.6\" height=\"15\" rx=\"1.6\" style=\"fill: var(--pd, var(--d));\"></rect><g class=\"pa pa-press\"><rect class=\"pe\" x=\"20.8\" y=\"18\" width=\"5.6\" height=\"15\" rx=\"1.6\" transform=\"translate(0 1.9)\" style=\"fill: var(--pdE, var(--dE));\"></rect><rect x=\"20.8\" y=\"18\" width=\"5.6\" height=\"15\" rx=\"1.6\" style=\"fill: var(--pd, var(--d));\"></rect></g><rect class=\"pe\" x=\"30.6\" y=\"18\" width=\"5.6\" height=\"15\" rx=\"1.6\" transform=\"translate(0 1.9)\" style=\"fill: var(--pdE, var(--dE));\"></rect><rect x=\"30.6\" y=\"18\" width=\"5.6\" height=\"15\" rx=\"1.6\" style=\"fill: var(--pd, var(--d));\"></rect><g class=\"pa pa-hop pa-d2\"><ellipse class=\"pe\" cx=\"36.5\" cy=\"10\" rx=\"4.4\" ry=\"3.17\" transform=\"translate(0 1.9) rotate(-20 36.5 10)\" style=\"fill: var(--paE, var(--aE));\"></ellipse><ellipse cx=\"36.5\" cy=\"10\" rx=\"4.4\" ry=\"3.17\" transform=\"rotate(-20 36.5 10)\" style=\"fill: var(--pa, var(--a));\"></ellipse></g><g class=\"pa pa-hop pa-d2\"><line x1=\"40.4\" y1=\"9\" x2=\"40.4\" y2=\"2\" fill=\"none\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pf, var(--f));\"></line></g><g class=\"pa pa-hop pa-d2\"><path d=\"M40.4 2.2 Q45 4.4 43.6 8.4\" fill=\"none\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pf, var(--f));\"></path></g></svg>", "guitar": "<svg class=\"pp pp-full\" viewBox=\"0 0 48 48\" width=\"44\" height=\"34\" overflow=\"visible\" aria-hidden=\"true\" focusable=\"false\" style=\"stroke: none; fill: none; --b: #ff8a3d; --kb: #ff8a3d; --bE: #bc653a; --kbE: #bc653a; --a: #6d28d9; --ka: #9969e4; --aE: #5521a7; --kaE: #744eaf; --l: #ffe5d4; --kl: #ffe5d4; --lE: #ffb98b; --klE: #ffb98b; --d: #9a5339; --kd: #9a5339; --dE: #683837; --kdE: #683837; --f: #9a5339; --kf: #ffc59e; --fE: #6f3c37; --kfE: #b08679;\"><path class=\"pe\" d=\"M25.5 22.5 L39.5 8.5 L42.5 11.5 L28.5 25.5 Z\" transform=\"translate(0 1.9)\" style=\"fill: var(--plE, var(--lE));\"></path><path d=\"M25.5 22.5 L39.5 8.5 L42.5 11.5 L28.5 25.5 Z\" style=\"fill: var(--pl, var(--l));\"></path><path class=\"pe\" d=\"M38.6 9.4 L41.5 4.6 L46 7.4 L42.4 12.4 Z\" transform=\"translate(0 1.9)\" style=\"fill: var(--paE, var(--aE));\"></path><path d=\"M38.6 9.4 L41.5 4.6 L46 7.4 L42.4 12.4 Z\" style=\"fill: var(--pa, var(--a));\"></path><circle class=\"pe\" cx=\"41.4\" cy=\"3.4\" r=\"1.3\" transform=\"translate(0 1.9)\" style=\"fill: var(--pfE, var(--fE));\"></circle><circle cx=\"41.4\" cy=\"3.4\" r=\"1.3\" style=\"fill: var(--pf, var(--f));\"></circle><circle class=\"pe\" cx=\"46.4\" cy=\"8.6\" r=\"1.3\" transform=\"translate(0 1.9)\" style=\"fill: var(--pfE, var(--fE));\"></circle><circle cx=\"46.4\" cy=\"8.6\" r=\"1.3\" style=\"fill: var(--pf, var(--f));\"></circle><path class=\"pe\" d=\"M20 19 C 26 17, 32 21, 30 27 C 29 30, 33 32, 33 36 C 33 43, 25 47, 18 45.5 C 11 43.5, 6.5 37, 8.5 31 C 9.5 28, 13 27, 14 24 C 15 21, 16 19.5, 20 19 Z\" transform=\"translate(0 1.9)\" style=\"fill: var(--pbE, var(--bE));\"></path><path d=\"M20 19 C 26 17, 32 21, 30 27 C 29 30, 33 32, 33 36 C 33 43, 25 47, 18 45.5 C 11 43.5, 6.5 37, 8.5 31 C 9.5 28, 13 27, 14 24 C 15 21, 16 19.5, 20 19 Z\" style=\"fill: var(--pb, var(--b));\"></path><circle class=\"pe\" cx=\"20.5\" cy=\"32.5\" r=\"4\" transform=\"translate(0 1.9)\" style=\"fill: var(--pdE, var(--dE));\"></circle><circle cx=\"20.5\" cy=\"32.5\" r=\"4\" style=\"fill: var(--pd, var(--d));\"></circle><path class=\"pe\" d=\"M24.5 35 C 28 35, 29.5 39, 27.5 41.5 C 25.5 43.5, 22.5 42, 23 39.5 Z\" transform=\"translate(0 1.9)\" style=\"fill: var(--paE, var(--aE));\"></path><path d=\"M24.5 35 C 28 35, 29.5 39, 27.5 41.5 C 25.5 43.5, 22.5 42, 23 39.5 Z\" style=\"fill: var(--pa, var(--a));\"></path><rect class=\"pe\" x=\"11.5\" y=\"37.5\" width=\"8\" height=\"3\" rx=\"1\" transform=\"translate(0 1.9) rotate(-45 15.5 39)\" style=\"fill: var(--pdE, var(--dE));\"></rect><rect x=\"11.5\" y=\"37.5\" width=\"8\" height=\"3\" rx=\"1\" transform=\"rotate(-45 15.5 39)\" style=\"fill: var(--pd, var(--d));\"></rect><g class=\"pa pa-vibrate\"><line x1=\"15.5\" y1=\"39\" x2=\"41\" y2=\"10\" fill=\"none\" stroke-width=\"1.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pd, var(--d));\"></line></g><line x1=\"33\" y1=\"19.8\" x2=\"35\" y2=\"21.8\" fill=\"none\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pd, var(--d));\"></line><line x1=\"30\" y1=\"22.8\" x2=\"32\" y2=\"24.8\" fill=\"none\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pd, var(--d));\"></line></svg>", "bass": "<svg class=\"pp pp-full\" viewBox=\"0 0 48 48\" width=\"44\" height=\"34\" overflow=\"visible\" aria-hidden=\"true\" focusable=\"false\" style=\"stroke: none; fill: none; --b: #3ab8ff; --kb: #3ab8ff; --bE: #3286c2; --kbE: #3286c2; --a: #6d28d9; --ka: #9969e4; --aE: #5521a7; --kaE: #744eaf; --l: #d4efff; --kl: #d4efff; --lE: #89d4ff; --klE: #89d4ff; --d: #2d6ca3; --kd: #2d6ca3; --dE: #274776; --kdE: #274776; --f: #2d6ca3; --kf: #9ddcff; --fE: #284c7c; --kfE: #7195b8;\"><rect class=\"pe\" x=\"19.5\" y=\"19\" width=\"9\" height=\"28\" rx=\"2\" transform=\"translate(0 1.9)\" style=\"fill: var(--plE, var(--lE));\"></rect><rect x=\"19.5\" y=\"19\" width=\"9\" height=\"28\" rx=\"2\" style=\"fill: var(--pl, var(--l));\"></rect><line x1=\"19.5\" y1=\"26\" x2=\"28.5\" y2=\"26\" fill=\"none\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pd, var(--d));\"></line><line x1=\"19.5\" y1=\"32\" x2=\"28.5\" y2=\"32\" fill=\"none\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pd, var(--d));\"></line><line x1=\"19.5\" y1=\"38\" x2=\"28.5\" y2=\"38\" fill=\"none\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pd, var(--d));\"></line><path class=\"pe\" d=\"M17 5 Q24 1.5 31 5 L30 20 L18 20 Z\" transform=\"translate(0 1.9)\" style=\"fill: var(--pbE, var(--bE));\"></path><path d=\"M17 5 Q24 1.5 31 5 L30 20 L18 20 Z\" style=\"fill: var(--pb, var(--b));\"></path><circle class=\"pe\" cx=\"13\" cy=\"9\" r=\"2.6\" transform=\"translate(0 1.9)\" style=\"fill: var(--paE, var(--aE));\"></circle><circle cx=\"13\" cy=\"9\" r=\"2.6\" style=\"fill: var(--pa, var(--a));\"></circle><circle class=\"pe\" cx=\"13\" cy=\"16\" r=\"2.6\" transform=\"translate(0 1.9)\" style=\"fill: var(--paE, var(--aE));\"></circle><circle cx=\"13\" cy=\"16\" r=\"2.6\" style=\"fill: var(--pa, var(--a));\"></circle><circle class=\"pe\" cx=\"35\" cy=\"9\" r=\"2.6\" transform=\"translate(0 1.9)\" style=\"fill: var(--paE, var(--aE));\"></circle><circle cx=\"35\" cy=\"9\" r=\"2.6\" style=\"fill: var(--pa, var(--a));\"></circle><circle class=\"pe\" cx=\"35\" cy=\"16\" r=\"2.6\" transform=\"translate(0 1.9)\" style=\"fill: var(--paE, var(--aE));\"></circle><circle cx=\"35\" cy=\"16\" r=\"2.6\" style=\"fill: var(--pa, var(--a));\"></circle><line x1=\"15.5\" y1=\"9\" x2=\"18\" y2=\"9\" fill=\"none\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pf, var(--f));\"></line><line x1=\"15.5\" y1=\"16\" x2=\"18\" y2=\"16\" fill=\"none\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pf, var(--f));\"></line><line x1=\"32.5\" y1=\"9\" x2=\"30\" y2=\"9\" fill=\"none\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pf, var(--f));\"></line><line x1=\"32.5\" y1=\"16\" x2=\"30\" y2=\"16\" fill=\"none\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pf, var(--f));\"></line><g class=\"pa pa-vibrate-x\"><line x1=\"21.6\" y1=\"10\" x2=\"21.6\" y2=\"47\" fill=\"none\" stroke-width=\"1.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pd, var(--d));\"></line></g><g class=\"pa pa-vibrate-x pa-d1\"><line x1=\"23.2\" y1=\"10\" x2=\"23.2\" y2=\"47\" fill=\"none\" stroke-width=\"1.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pd, var(--d));\"></line></g><g class=\"pa pa-vibrate-x pa-d2\"><line x1=\"24.8\" y1=\"10\" x2=\"24.8\" y2=\"47\" fill=\"none\" stroke-width=\"1.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pd, var(--d));\"></line></g><g class=\"pa pa-vibrate-x pa-d3\"><line x1=\"26.4\" y1=\"10\" x2=\"26.4\" y2=\"47\" fill=\"none\" stroke-width=\"1.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pd, var(--d));\"></line></g></svg>", "drums": "<svg class=\"pp pp-full\" viewBox=\"0 0 48 48\" width=\"44\" height=\"34\" overflow=\"visible\" aria-hidden=\"true\" focusable=\"false\" style=\"stroke: none; fill: none; --b: #ff8a3d; --kb: #ff8a3d; --bE: #bc653a; --kbE: #bc653a; --a: #6d28d9; --ka: #9969e4; --aE: #5521a7; --kaE: #744eaf; --l: #ffe5d4; --kl: #ffe5d4; --lE: #ffb98b; --klE: #ffb98b; --d: #9a5339; --kd: #9a5339; --dE: #683837; --kdE: #683837; --f: #9a5339; --kf: #ffc59e; --fE: #6f3c37; --kfE: #b08679;\"><path class=\"pe\" d=\"M7 25 L7 38 C 7 42.5, 41 42.5, 41 38 L41 25 Z\" transform=\"translate(0 1.9)\" style=\"fill: var(--pbE, var(--bE));\"></path><path d=\"M7 25 L7 38 C 7 42.5, 41 42.5, 41 38 L41 25 Z\" style=\"fill: var(--pb, var(--b));\"></path><g class=\"pa pa-dip\"><ellipse class=\"pe\" cx=\"24\" cy=\"25\" rx=\"17\" ry=\"5.4\" transform=\"translate(0 1.9)\" style=\"fill: var(--plE, var(--lE));\"></ellipse><ellipse cx=\"24\" cy=\"25\" rx=\"17\" ry=\"5.4\" style=\"fill: var(--pl, var(--l));\"></ellipse></g><line x1=\"13\" y1=\"28.8\" x2=\"13\" y2=\"40.4\" fill=\"none\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pd, var(--d));\"></line><line x1=\"24\" y1=\"30.4\" x2=\"24\" y2=\"42\" fill=\"none\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pd, var(--d));\"></line><line x1=\"35\" y1=\"28.8\" x2=\"35\" y2=\"40.4\" fill=\"none\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pd, var(--d));\"></line><path d=\"M7 32.5 C 7 36.5, 41 36.5, 41 32.5\" fill=\"none\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pd, var(--d));\"></path><g class=\"pa pa-strike pa-o\" transform-origin=\"10 5\"><line x1=\"10\" y1=\"5\" x2=\"22.5\" y2=\"21.5\" fill=\"none\" stroke-width=\"3.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pa, var(--a));\"></line></g><g class=\"pa pa-strike pa-o pa-d2 pa-r\" transform-origin=\"38 5\"><line x1=\"38\" y1=\"5\" x2=\"25.5\" y2=\"21.5\" fill=\"none\" stroke-width=\"3.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"stroke: var(--pa, var(--a));\"></line></g><g class=\"pa pa-strike pa-o\" transform-origin=\"10 5\"><circle class=\"pe\" cx=\"10\" cy=\"5\" r=\"2.5\" transform=\"translate(0 1.9)\" style=\"fill: var(--pfE, var(--fE));\"></circle><circle cx=\"10\" cy=\"5\" r=\"2.5\" style=\"fill: var(--pf, var(--f));\"></circle></g><g class=\"pa pa-strike pa-o pa-d2 pa-r\" transform-origin=\"38 5\"><circle class=\"pe\" cx=\"38\" cy=\"5\" r=\"2.5\" transform=\"translate(0 1.9)\" style=\"fill: var(--pfE, var(--fE));\"></circle><circle cx=\"38\" cy=\"5\" r=\"2.5\" style=\"fill: var(--pf, var(--f));\"></circle></g></svg>"};
+const TONI = "<svg viewBox=\"-24 -48 266 266\" width=\"200\" height=\"200\"><ellipse class=\"tp-shadow\" cx=\"94\" cy=\"192\" rx=\"46\" ry=\"6\" fill=\"#1e1033\" opacity=\"0.1\"></ellipse><g transform=\"translate(0 0) rotate(0 94 188)\"><g class=\"tp-body\"><rect class=\"tp-sheet\" x=\"123\" y=\"24\" width=\"16\" height=\"114\" rx=\"8\" fill=\"#5d3fbf\" transform=\"translate(0 3.6)\"></rect><rect class=\"tp-sheet\" x=\"123\" y=\"24\" width=\"16\" height=\"114\" rx=\"8\" fill=\"#9f84f5\"></rect><g class=\"tp-flag\"><g transform=\"rotate(0 139 30)\"><path class=\"tp-sheet\" d=\"M139 30 C 182 44, 192 80, 164 112 C 170 85, 158 68, 139 64 Z\" fill=\"#c98a00\" transform=\"translate(0 3.6)\"></path><path class=\"tp-sheet\" d=\"M139 30 C 182 44, 192 80, 164 112 C 170 85, 158 68, 139 64 Z\" fill=\"#ffd43b\"></path></g></g><g class=\"tp-head\"><ellipse class=\"tp-sheet\" cx=\"88\" cy=\"134\" rx=\"51\" ry=\"39\" fill=\"#5d3fbf\" transform=\"translate(0 3.6) rotate(-20 88 134)\"></ellipse><ellipse class=\"tp-sheet\" cx=\"88\" cy=\"134\" rx=\"51\" ry=\"39\" fill=\"#b39af8\" transform=\"rotate(-20 88 134)\"></ellipse><ellipse cx=\"66\" cy=\"113\" rx=\"17\" ry=\"7\" transform=\"rotate(-28 66 113)\" fill=\"#ddd0ff\"></ellipse><g class=\"tp-phones\"><path d=\"M44 128 C 40 78, 112 58, 132 96\" transform=\"translate(0 3.6)\" fill=\"none\" stroke=\"#0d6f64\" stroke-width=\"7\" stroke-linecap=\"round\"></path><path d=\"M44 128 C 40 78, 112 58, 132 96\" fill=\"none\" stroke=\"#12c9b4\" stroke-width=\"7\" stroke-linecap=\"round\"></path><g class=\"tp-cup tp-cup-l\"><rect class=\"tp-sheet\" x=\"34\" y=\"118\" width=\"20\" height=\"30\" rx=\"9\" fill=\"#0d6f64\" transform=\"translate(0 3.6) rotate(-18 44 133)\"></rect><rect class=\"tp-sheet\" x=\"34\" y=\"118\" width=\"20\" height=\"30\" rx=\"9\" fill=\"#12c9b4\" transform=\"rotate(-18 44 133)\"></rect><rect x=\"38\" y=\"124\" width=\"7\" height=\"18\" rx=\"3.5\" fill=\"#7ee9da\" transform=\"rotate(-18 44 133)\"></rect></g><g class=\"tp-cup tp-cup-r\"><rect class=\"tp-sheet\" x=\"124\" y=\"92\" width=\"18\" height=\"28\" rx=\"8\" fill=\"#0d6f64\" transform=\"translate(0 3.6) rotate(-18 133 106)\"></rect><rect class=\"tp-sheet\" x=\"124\" y=\"92\" width=\"18\" height=\"28\" rx=\"8\" fill=\"#12c9b4\" transform=\"rotate(-18 133 106)\"></rect></g></g><g class=\"tp-face\" transform=\"rotate(-18 89 132)\"><g class=\"tp-eyes\"><g><ellipse cx=\"76\" cy=\"131\" rx=\"5.6\" ry=\"7.4\" fill=\"#1e1033\"></ellipse><circle cx=\"78\" cy=\"128.04\" r=\"1.9\" fill=\"#ffffff\"></circle></g><g><ellipse cx=\"106\" cy=\"131\" rx=\"5.6\" ry=\"7.4\" fill=\"#1e1033\"></ellipse><circle cx=\"108\" cy=\"128.04\" r=\"1.9\" fill=\"#ffffff\"></circle></g></g><path class=\"tp-lid\" d=\"M66 122.1 Q74 118.1 82 122.1\" fill=\"none\" stroke=\"#1e1033\" stroke-linecap=\"round\" stroke-width=\"3\"></path><path class=\"tp-lid\" d=\"M112 122.1 Q104 118.1 96 122.1\" fill=\"none\" stroke=\"#1e1033\" stroke-linecap=\"round\" stroke-width=\"3\"></path><g class=\"tp-brows\"><path d=\"M67 111 Q74 108 81 111\" fill=\"none\" stroke=\"#1e1033\" stroke-linecap=\"round\" stroke-width=\"3.2\"></path><path d=\"M111 111 Q104 108 97 111\" fill=\"none\" stroke=\"#1e1033\" stroke-linecap=\"round\" stroke-width=\"3.2\"></path></g><g class=\"tp-mouth\"><path d=\"M78 152 Q87 159 96 151\" fill=\"none\" stroke=\"#1e1033\" stroke-linecap=\"round\" stroke-width=\"4\"></path></g></g></g></g></g><g class=\"tp-fx tp-fx-1\"><path class=\"tp-sheet\" d=\"M206 -5 L208.52 1.4799999999999995 L215 4 L208.52 6.5200000000000005 L206 13 L203.48 6.5200000000000005 L197 4 L203.48 1.4799999999999995 Z\" fill=\"#c98a00\" transform=\"translate(0 3.6)\"></path><path class=\"tp-sheet\" d=\"M206 -5 L208.52 1.4799999999999995 L215 4 L208.52 6.5200000000000005 L206 13 L203.48 6.5200000000000005 L197 4 L203.48 1.4799999999999995 Z\" fill=\"#ffd43b\"></path></g><g class=\"tp-fx tp-fx-2\"><path class=\"tp-sheet\" d=\"M22 63 L23.96 68.04 L29 70 L23.96 71.96 L22 77 L20.04 71.96 L15 70 L20.04 68.04 Z\" fill=\"#0d8f80\" transform=\"translate(0 3.6)\"></path><path class=\"tp-sheet\" d=\"M22 63 L23.96 68.04 L29 70 L23.96 71.96 L22 77 L20.04 71.96 L15 70 L20.04 68.04 Z\" fill=\"#3fe0c9\"></path></g></svg>";
+const glyph = (c, size = 44) => `<span class="glyph">${(GLYPH[c] || '').replace(/width="44" height="34"/, `width="${size}" height="${Math.round(size * 0.78)}"`)}</span>`;
+// ───────────────────────────────── line icons (LineIcon.tsx look)
+const IC = {
+  back: '<path d="M15 6l-6 6 6 6"/>', down: '<path d="M6 9l6 6 6-6"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', plus: '<path d="M12 5v14M5 12h14"/>',
+  today: '<circle cx="12" cy="12" r="3.5"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>', practice: '<path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/>',
+  progress: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', community: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.2 6-5.2s5.4 1.8 6 5.2"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.6c1.6.6 2.7 2.4 3 5.4"/>',
+  me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>', search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.2-4.2"/>',
+  tools: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>', test: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>',
+  flag: '<path d="M6 21V4M6 4h11l-2 4 2 4H6"/>', menu: '<path d="M5 7h14M5 12h14M5 17h14"/>', user: '<circle cx="12" cy="9" r="3.5"/><path d="M5.5 19c1-3 3.5-4.5 6.5-4.5s5.5 1.5 6.5 4.5"/><rect x="3" y="3" width="18" height="18" rx="4"/>',
+  sound: '<path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16 9a4 4 0 0 1 0 6"/>', screen: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/>', lock: '<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.2"/>', devices: '<rect x="3" y="6" width="12" height="12" rx="2"/><rect x="16" y="9" width="5" height="9" rx="1.5"/>', again: '<path d="M19 12a7 7 0 1 1-2-4.9"/><path d="M19 4v4h-4"/>',
+};
+const ic = (k, s = 20) => `<svg class="li" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+
+// ───────────────────────────────── registry data the screens read (names as in courses.ts / styles.ts / strings.ts)
+const COURSES = ['ear', 'voice', 'keys', 'guitar', 'bass', 'drums'];
+const CN = { ear: ['Ear & theory', 'שמיעה ותיאוריה'], voice: ['Singing', 'שירה'], keys: ['Piano & keys', 'פסנתר וקלידים'], guitar: ['Guitar', 'גיטרה'], bass: ['Bass', 'בס'], drums: ['Drums', 'תופים'] };
+const CS = { keys: ['Piano', 'פסנתר'] };
+const cname = (c) => T(CN[c][0], CN[c][1]);
+const TRN = { classical: ['Classical', 'קלאסי'], jazz: ['Jazz', 'ג׳אז'], pop: ['Pop & rock', 'פופ ורוק'], maqam: ['Maqam & Middle-Eastern rhythm', 'מקאמים ומקצבים מזרחיים'], absolute: ['Absolute pitch', 'שמיעה מוחלטת'], production: ['Production ear', 'אוזן של הפקה'], 'post-tonal': ['Post-tonal', 'פוסט־טונלי'] };
+const tn = (t) => T(TRN[t][0], TRN[t][1]);
+const ROW = {
+  keys: { tracks: ['classical', 'jazz'], pick: 'many', extras: ['pop'] },
+  guitar: { tracks: ['classical', 'jazz', 'pop'], pick: 'one', extras: [] },
+  voice: { tracks: ['classical', 'jazz', 'pop'], pick: 'one', extras: [] },
+  ear: { tracks: [], pick: 'one', extras: ['jazz', 'maqam', 'absolute', 'production', 'post-tonal'] },
+};
+
+// ───────────────────────────────── shared pieces
+const dots = (n, at) => `<div class="ob-progress" aria-hidden="true">${Array.from({ length: n }, (_, k) => `<i class="${k < at ? 'done' : k === at ? 'now' : ''}"></i>`).join('')}</div>`;
+const head = (n, at) => `<header class="ob-head"><span class="icon-btn">${ic('back', 22)}</span>${dots(n, at)}<span></span></header>`;
+const courseLine = (c, toni = false) => `<div class="cs-course">${glyph(c, 30)}<b>${cname(c)}</b>${toni ? `<span class="toni">${TONI.replace(/width="\d+" height="\d+"/, 'width="64" height="64"')}</span>` : ''}</div>`;
+const chip = (label, on, cls = '') => `<span class="chip ${cls} ${on ? 'on' : ''}">${label}</span>`;
+const cont = (label = T('Continue', 'המשך')) => `<span class="btn primary">${label}</span>`;
+const ob = (inner, cs = true) => `<main class="ob ${cs ? 'cs' : ''}">${inner}</main>`;
+
+// the one track picker (E2 / E5): Tracks chips, main track, Also row
+function picker(c, st, o = {}) {
+  const row = ROW[c];
+  let h = '';
+  if (row.tracks.length) {
+    if (o.inSheet) h += `<h3 class="sec-h">${T('Tracks', 'מסלולים')}</h3>`;
+    h += `<div class="chips" role="group">${row.tracks.map((t) => chip(tn(t), st.tracks.includes(t))).join('')}</div>`;
+    if (o.addLine) h += `<p class="field-hint">${o.addLine}</p>`;
+    if (row.pick === 'many' && st.tracks.length < 2 && !o.inSheet) h += `<p class="field-hint">${T('One or both.', 'אחד או שניהם.')}</p>`;
+    if (row.pick === 'many' && st.tracks.length > 1)
+      h += `<div class="trk-main"><span class="trk-main-l">${T('Main track', 'המסלול הראשי')}</span><div class="seg">${st.tracks.map((t, i) => chip(tn(t), i === 0, 'small')).join('')}</div>
+        <p class="field-hint">${T("Main track: shown first and leads first. Time stays equal; levels and progress don't change.", 'המסלול הראשי: מוצג ראשון ומוביל ראשון. הזמן נשאר שווה, והרמות וההתקדמות לא משתנות.')}</p></div>`;
+  }
+  if (row.extras.length) {
+    const title = T('Also', 'בנוסף');
+    if (row.tracks.length || o.inSheet) h += o.inSheet ? `<h3 class="sec-h">${title}</h3>` : `<h2 class="trk-sub">${title}</h2>`;
+    h += `<div class="chips" role="group">${row.extras.map((t) => chip(tn(t), (st.extras || []).includes(t))).join('')}</div>`;
+    h += `<p class="field-hint">${T('Optional. Adds material; no separate level.', 'לא חובה. מוסיף חומר, בלי רמה נפרדת.')}</p>`;
+  }
+  return h;
+}
+
+// ───────────────────────────────── 1 · E1 Course (first entry)
+function e1(dev) {
+  const tiles = COURSES.map((c, i) => {
+    const on = c === 'keys';
+    return `<div class="ob-course ${on ? 'on' : ''}">${glyph(c, 44)}<b>${cname(c)}</b></div>`;
+  }).join('');
+  return ob(`${head(6, 1)}<h1>${T('What would you like to learn?', 'מה בא לך ללמוד?')}</h1>
+    <div class="ob-course-grid" role="radiogroup">${tiles}</div>
+    <p class="field-hint">${T('You can add more courses later.', 'אפשר להוסיף קורסים בהמשך.')}</p>
+    ${cont()}`, false);
+}
+
+// ───────────────────────────────── 2 · E2 Tracks
+function e2(c, st, n = 6, at = 2) {
+  const row = ROW[c];
+  const title = row.tracks.length ? T('Tracks', 'מסלולים') : T('Also', 'בנוסף');
+  return ob(`${head(n, at)}${courseLine(c)}<h1>${title}</h1>${picker(c, st)}${cont()}`);
+}
+
+// ───────────────────────────────── 3 · E3 Where are you (today's CourseWelcome) + the ratings
+const LAD = { keys: [['Foundations', 'שורשים'], ['Blues', 'בלוז'], ['Standards', 'סטנדרטים'], ['Advanced jazz piano', 'פסנתר ג׳אז מתקדם']] };
+function e3() {
+  const opts = [['new', 'New to this', 'חדשים בזה', 'Start from the first step', 'מתחילים מהצעד הראשון'], ['bit', 'I play a bit', 'מנגנים קצת', 'I have some basics', 'יש לי כמה בסיסים'], ['well', 'I play well', 'מנגנים טוב', 'A short taste, then a level test', 'טעימה קצרה, ואז בדיקת רמה']];
+  return ob(`${head(6, 3)}${courseLine('keys', true)}
+    <h1>${T('Comp a jazz blues by ear and hand, then play standards with the band.', 'ללוות בלוז ג׳אז מהאוזן ומהיד, ואז לנגן סטנדרטים עם הלהקה.')}</h1>
+    <ol class="cs-ladder">${LAD.keys.map((r) => `<li><i></i><span>${T(r[0], r[1])}</span></li>`).join('')}</ol>
+    <h2 class="cs-q">${T('Where are you in Piano & keys?', 'איפה אתם בפסנתר וקלידים?')}</h2>
+    <div class="ob-choices">${opts.map((o) => `<div class="ob-choice ${o[0] === 'bit' ? 'on' : ''}"><b>${T(o[1], o[2])}</b><small>${T(o[3], o[4])}</small></div>`).join('')}</div>`);
+}
+const rateRow = (label, v) => `<div class="cs-rate"><span class="cs-rate-label">${label}</span><div class="cs-rate-chips">${[1, 2, 3, 4, 5].map((k) => chip(`<bdi dir="ltr">${k}</bdi>`, k === v)).join('')}</div>
+  <small class="cs-rate-ends"><span>1 · ${T('Not at all', 'בכלל לא')}</span><span>5 · ${T('Very well', 'מצוין')}</span></small></div>`;
+function e3r() {
+  return ob(`${head(6, 3)}${courseLine('keys')}<h1>${T('How do you learn music?', 'איך אתם לומדים מוזיקה?')}</h1>
+    <p class="field-hint">${T('Your own estimate, 1 to 5. The app measures from here on.', 'הערכה שלכם, מ־1 עד 5. האפליקציה תמדוד מכאן והלאה.')}</p>
+    ${rateRow(T('Playing by ear', 'לנגן משמיעה'), 3)}${rateRow(T('Playing from notes', 'לנגן מתווים'), 2)}${cont()}`);
+}
+// ───────────────────────────────── 4 · instrument check (today's CourseSetup)
+function e3s() {
+  return ob(`${head(6, 4)}<h1>${T('Play any key', 'נגנו על קליד כלשהו')}</h1>
+    <p class="field-hint">${T('A MIDI keyboard or the microphone hears it, and a chord answers you.', `מקלדת ${B('MIDI')} או המיקרופון ישמעו אותו, ואקורד יענה לכם.`)}</p>
+    <div class="cs-listen">${TONI.replace(/width="\d+" height="\d+"/, 'width="96" height="96"')}</div>
+    ${cont(T('Start listening', 'להתחיל להקשיב'))}<span class="link">${T('Skip for now', 'לדלג בינתיים')}</span>`);
+}
+// ───────────────────────────────── 5 · E4 How to start
+function e4(order) {
+  const rows = { zero: [T('Start from the beginning', 'להתחיל מההתחלה'), T('The first lesson, right now.', 'השיעור הראשון, עכשיו.')], test: [T('Find my level', 'בדיקת רמה'), T('3–6 minutes; the path moves to where you are', `${B('3–6')} דקות, והמסלול זז למקום שלכם`)] };
+  return ob(`${head(6, 5)}${courseLine('keys')}<h1>${T('How shall we begin?', 'איך נתחיל?')}</h1>
+    <div class="ob-choices">${order.map((k) => `<div class="ob-choice"><b>${rows[k][0]}</b><small>${rows[k][1]}</small></div>`).join('')}</div>`);
+}
+
+// ───────────────────────────────── app chrome: phone top bar + tab bar; desktop side menu
+const topbar = () => `<div class="topbar"><span class="pill">${glyph('keys', 30)}${T('Piano', 'פסנתר')}</span><span class="sp"></span><span class="pill"><bdi dir="ltr">2</bdi></span><span class="pill sq" style="color:var(--ink);font-size:15px">${T('EN', 'עב')}</span><span class="pill sq">${ic('menu', 22)}</span></div>`;
+const tabbar = (on = 'today') => `<div class="tabbar">${[['today', 'Today', 'היום'], ['practice', 'Practice', 'תרגול'], ['progress', 'Progress', 'התקדמות'], ['community', 'Community', 'קהילה'], ['me', 'Me', 'אני']].map(([k, e, h]) => `<div class="${k === on ? 'on' : ''}">${ic(k, 22)}<span>${T(e, h)}</span></div>`).join('')}</div>`;
+function side(on = 'today') {
+  const it = (k, e, h) => `<div class="it ${k === on ? 'on' : ''}">${ic(k)}<span>${T(e, h)}</span></div>`;
+  return `<nav class="side"><div class="brand"><span class="logo">7</span><span>The 7<sup style="font-size:.6em">th</sup> Sense</span></div>
+    <div class="cchip">${glyph('keys', 30)}<span>${cname('keys')}</span><span class="chev">${ic('down', 16)}</span></div>
+    <div class="search">${ic('search')}<span>${T('Search', 'חיפוש')}</span></div>
+    <div class="capt">${T('The course', 'הקורס')}</div>${it('today', 'Today', 'היום')}${it('practice', 'Practice', 'תרגול')}${it('progress', 'Progress', 'התקדמות')}
+    <div class="capt">${T('Everyone', 'של כולם')}</div>${it('community', 'Community & league', 'קהילה וליגה')}${it('me', 'Me', 'אני')}<hr>
+    ${it('tools', 'Tools', 'כלים')}${it('test', 'Check', 'בדיקה')}<hr>${it('gear', 'Settings', 'הגדרות')}${it('flag', 'Report a problem', 'דיווח על בעיה')}</nav>`;
+}
+// today's Home (course card), the context behind sheets and under the one-time card
+const homeHero = () => `<div class="hero">${courseLine('keys')}<h2>${T('Comp a jazz blues by ear and hand, then play standards with the band.', 'ללוות בלוז ג׳אז מהאוזן ומהיד, ואז לנגן סטנדרטים עם הלהקה.')}</h2>
+  <ol class="cs-ladder">${LAD.keys.map((r, i) => `<li class="${i === 0 ? 'now' : ''}"><i style="${i === 0 ? 'background:var(--purple)' : ''}"></i><span style="${i === 0 ? 'color:var(--ink);font-weight:600' : ''}">${T(r[0], r[1])}</span></li>`).join('')}</ol>
+  <span class="btn primary">${T('Continue the path', 'להמשיך במסלול')}</span></div>`;
+const phoneApp = (inner, tab = 'today') => `${topbar()}<div class="home">${inner}</div>${tabbar(tab)}`;
+const deskApp = (inner, on = 'today') => `${side(on)}<div class="main"><div class="home" style="max-width:720px;width:100%;margin:0 auto;padding-top:40px;box-sizing:border-box">${inner}</div></div>`;
+
+// ───────────────────────────────── 6 · the course sheet (with the Course settings link) and Course settings (E5)
+function courseRow(c, on, sub) {
+  return `<div class="course-row ${on ? 'on' : ''}">${glyph(c, 48)}<span class="cr-text"><b>${cname(c)}</b>${sub ? `<small>${sub}</small>` : ''}</span>${on ? `<span class="ck">${ic('check', 22)}</span>` : ''}</div>`;
+}
+const setLink = () => `<div class="row-set"><span class="k-btn k-ghost">${ic('gear', 16)}${T('Course settings', 'הגדרות הקורס')}</span></div>`;
+function courseSheet(adding) {
+  let h = `<div class="sheet-grip"></div><h2>${T('My courses', 'הקורסים שלי')}</h2>
+    <p class="field-hint">${T('Each course has its own path, daily workout and practice. Streak and points are shared.', 'לכל קורס מסלול, אימון יומי ותרגול משלו. הרצף והנקודות משותפים.')}</p>
+    <div class="course-list">${courseRow('keys', true)}${setLink()}${courseRow('ear', false)}${setLink()}</div>`;
+  if (adding) {
+    const sub = T('Starts with a short level test, or from the beginning', 'מתחילים בבדיקת רמה קצרה, או מההתחלה');
+    h += `<div class="course-list">${['voice', 'guitar', 'bass', 'drums'].map((c) => courseRow(c, false, c === 'drums' ? `${T('Best with an e-kit by MIDI', `הכי טוב עם תופים אלקטרוניים ב־${B('MIDI')}`)}` : sub)).join('')}</div>`;
+  } else h += `<div class="course-add">${ic('plus', 18)}${T('New course', 'קורס חדש')}</div>`;
+  return `<div class="dim"><div class="sheet">${h}</div></div>`;
+}
+const exam = (on) => `<span class="exam-switch ${on ? 'on' : ''}"><span class="es-track" style="${on ? 'background:var(--purple)' : ''}"><i style="${on ? 'inset-inline-start:16px' : ''}"></i></span><span>${T('Exam prep', 'הכנה לבגרות')}</span></span>`;
+const tg = (label, on) => `<div class="toggle-row"><span>${label}</span><span class="tg ${on ? 'on' : ''}"><i></i></span></div>`;
+const endBtns = () => `<div class="btnrow"><span class="k-btn k-ghost">${ic('test', 16)}${T('Find my level', 'בדיקת רמה')}</span><span class="k-btn k-ghost">${ic('again', 16)}${T('Rebuild the next unit', 'לבנות מחדש את היחידה הבאה')}</span></div>`;
+function e5Keys(part) {
+  const st = { tracks: ['jazz', 'classical'], extras: [] };
+  const top = `<div class="sheet-grip"></div><h2>${cname('keys')}</h2>
+    <div class="sec">${picker('keys', st, { inSheet: true, addLine: T('Classical starts from your shared core (Level 3) and what you have already passed in it. A short check can place you higher.', 'קלאסי מתחיל מהליבה המשותפת שלכם (רמה 3) וממה שכבר עברתם בו. בדיקה קצרה יכולה לשבץ אתכם גבוה יותר.') })}</div>`;
+  const rest = `<hr class="sep"><div class="sec"><h3 class="sec-h">${T('By ear and from notes', 'משמיעה ומתווים')}</h3>
+      <p class="field-hint">${T('Your own estimate, 1 to 5. Measured takes replace it step by step.', 'ההערכה שלכם, 1 עד 5. המדידה מהנגינות מחליפה אותה בהדרגה.')}</p>
+      ${rateRow(T('Playing by ear', 'לנגן משמיעה'), 3)}${rateRow(T('Playing from notes', 'לנגן מתווים'), 2)}</div>
+    <hr class="sep"><div class="sec"><h3 class="sec-h">${T('Fingering coach', 'מאמן האצבוע')}</h3>${tg(T('Suggest fingering work', 'להציע עבודת אצבוע'), true)}${tg(T('Answer by voice (this device)', 'לענות בקול (במכשיר הזה)'), false)}
+      <p class="field-hint">${T('No fingering work right now.', 'אין עבודת אצבוע כרגע.')}</p></div>
+    <hr class="sep">${endBtns()}`;
+  if (part === 'all') return top + rest;
+  return part === 'top' ? top + rest : rest;
+}
+function e5Ear() {
+  return `<div class="sheet-grip"></div><h2>${cname('ear')}</h2>
+    <div class="sec">${picker('ear', { tracks: [], extras: ['jazz'] }, { inSheet: true })}</div>
+    <hr class="sep"><div class="sec">${exam(false)}</div>
+    <hr class="sep">${endBtns()}`;
+}
+const sheetOver = (inner, scrolled) => `<div class="dim"><div class="sheet" style="${scrolled ? 'justify-content:flex-end' : ''}">${scrolled ? `<div style="display:flex;flex-direction:column;gap:12px">${inner}</div>` : inner}</div></div>`;
+
+// ───────────────────────────────── 7 · global Settings → Practice, after the move
+function myLearning() {
+  return `<section class="k-card"><h2>${T('My learning', 'הלמידה שלי')}</h2>
+    <div class="field-row"><span>${T('Goal', 'מטרה')}</span><span class="select"><span>${T('A bit of everything', 'קצת מהכל')}</span>${ic('down', 16)}</span></div>
+    <div class="field-row"><span>${T('New steps', 'הצעד החדש')}</span><span class="seg">${chip(T('Guide me', 'הדריכו אותי'), true, 'small')}${chip(T('I choose', 'אני בוחר'), false, 'small')}</span></div>
+    <p class="field-hint">${T('Your daily workout includes the next new step.', 'האימון היומי כולל צעד חדש מהמסלול.')}</p>
+    <h3 class="intake-sub">${T('Ways of answering', 'דרכי מענה')}</h3>
+    <div class="chips">${chip(T('No singing', 'בלי שירה'), false)}${chip(T('No microphone', 'בלי מיקרופון'), false)}</div>
+    <h3 class="intake-sub">${T('Share my stats with friends', 'לשתף את הנתונים שלי עם חברים')}</h3>
+    <div class="wseg"><span class="on">${T('Levels only', 'רק רמות')}</span><span>${T('Nothing', 'כלום')}</span></div>
+    <p class="field-hint">${T('Add your birth year to share activity.', 'הוסיפו שנת לידה כדי לשתף פעילות.')}</p>
+    <p class="field-hint" style="border-top:1px solid var(--line);padding-top:10px">${T('Tracks and course settings are inside each course: the course button, then Course settings.', 'מסלולים והגדרות של קורס נמצאים בתוך כל קורס: כפתור הקורס, ואז "הגדרות הקורס".')}</p></section>`;
+}
+const retake = () => `<section class="k-card" style="padding-block:6px"><span class="lnk">${T('Retake the questionnaire', 'לענות שוב על שאלות ההיכרות')}</span></section>`;
+const practiceCardStart = () => `<section class="k-card"><h2>${T('Practice', 'אימון')}</h2><div class="field-row"><span>${T('Daily practice', 'אימון יומי')}</span><span style="font-weight:600">${T('30 min', `${B('30')} דק׳`)}</span></div></section>`;
+function settingsPhone() {
+  return `<div class="set-top"><span class="icon-btn">${ic('back', 22)}</span><h1>${T('Practice', 'אימון')}</h1></div><div class="set-body">${retake()}${myLearning()}${practiceCardStart()}</div>`;
+}
+function settingsDesk() {
+  const g = (k, e, h, se, sh, on) => `<div class="g ${on ? 'on' : ''}"><span class="ic">${ic(k, 18)}</span><span><b>${T(e, h)}</b><small>${T(se, sh)}</small></span></div>`;
+  return `${side('gear')}<div class="main"><div class="set-top" style="padding:26px 28px 14px"><span class="icon-btn">${ic('back', 22)}</span><h1>${T('Settings', 'הגדרות')}</h1></div>
+    <div class="set-cols"><div><div class="set-search">${T('Search settings…', 'חיפוש הגדרה...')}</div><div class="grp-list">
+      ${g('user', 'Profile & account', 'פרופיל וחשבון', 'Sign-in, safety, plans', 'כניסה, אבטחה, מנויים')}${g('practice', 'Practice', 'אימון', 'Daily goal: 30 min', 'יעד יומי: 30 דק׳', true)}
+      ${g('devices', 'Instruments & input', 'כלים וציוד', 'Microphone · MIDI', 'מיקרופון · מקלדת')}${g('sound', 'Sound', 'צליל', 'Volume 90%', 'עוצמה 90%')}${g('screen', 'Display & language', 'תצוגה ושפה', 'Hebrew · Auto', 'עברית · אוטומטי')}
+      ${g('lock', 'Privacy & data', 'פרטיות ונתונים', 'Who sees what, recordings', 'מי רואה מה, הקלטות')}${g('info', 'About', 'אודות', 'Version 0.223.0', 'גרסה 0.223.0')}</div></div>
+    <div style="overflow:hidden"><div class="det-h"><span class="ic">${ic('practice', 18)}</span><span><b>${T('My practice & learning', 'האימון והלמידה שלי')}</b><small>${T('Goals, daily goal, lessons, help', 'מטרות, יעד יומי, שיעורים, עזרים')}</small></span></div>
+      <div style="display:flex;flex-direction:column;gap:10px">${retake()}${myLearning()}${practiceCardStart()}</div></div></div></div>`;
+}
+
+// ───────────────────────────────── 8 · the one-time "Add another course" card
+const addCard = () => `<div class="cs-card"><span><b>${T('Add another course', 'להוסיף עוד קורס')}</b><small>${T('Ear & theory, singing, guitar and more. Each course has its own path.', 'שמיעה ותיאוריה, שירה, גיטרה ועוד. לכל קורס מסלול משלו.')}</small></span>
+  <div class="row"><span class="k-btn">${T('Choose a course', 'לבחור קורס')}</span><span class="k-btn k-quiet">${T('Not now', 'לא עכשיו')}</span></div></div>`;
+
+// ───────────────────────────────── the screens (id, group, title, note: [en, he], render per device)
+const N = (en, h) => ({ en, he: h });
+const SCREENS = [
+  { g: 1, id: 'e1', t: 'E1 · Course (first entry)', why: 'One course, radio. The list is the registry in its order. The drums note ("Best with an e-kit by MIDI") shows under the grid once drums is picked, as today.',
+    note: N('Back: the taste step. Reload: this screen, with the course you picked. Nothing is added yet.', 'חזרה: לצעד הטעימה. טעינה מחדש: המסך הזה, עם הקורס שבחרתם. עוד לא נוסף שום קורס.'), r: (d) => e1(d) },
+  { g: 2, id: 'e2-keys', t: 'E2 · Tracks · piano, the default', why: 'Heading only, no question. Jazz comes preselected from the registry and is visible. Pop & rock is an add-on under "Also", off.',
+    note: N('Back: the course step, your pick kept. Reload: this screen with your chips. Piano is added only on Continue.', 'חזרה: לבחירת הקורס, הבחירה נשמרת. טעינה מחדש: המסך הזה עם הבחירות. הפסנתר נוסף רק ב״המשך״.'), r: () => e2('keys', { tracks: ['jazz'], extras: [] }) },
+  { g: 2, id: 'e2-keys2', t: 'E2 · Tracks · piano, both tracks and the add-on', why: 'Two tracks on: the Main track row and its line appear (MT §2.9). The add / remove lines are not shown here (interpretation d).',
+    note: N('Each tap is stored in the pending entry at once. Continue adds Piano with exactly these tracks.', 'כל לחיצה נשמרת מיד. ״המשך״ מוסיף את הפסנתר עם המסלולים האלה בדיוק.'), r: () => e2('keys', { tracks: ['jazz', 'classical'], extras: ['pop'] }) },
+  { g: 2, id: 'e2-guitar', t: 'E2 · Tracks · guitar, one of three', why: 'Pick one: the chips behave as a radio row. Jazz preselected. Voice and bass use the same screen with their own names.',
+    note: N('Back: the course step. Reload: this screen with your pick.', 'חזרה: לבחירת הקורס. טעינה מחדש: המסך הזה עם הבחירה.'), r: () => e2('guitar', { tracks: ['jazz'] }) },
+  { g: 2, id: 'e2-voice', t: 'E2 · Tracks · voice', why: 'Voice now sees its tracks (today it never does). Same screen, the course row says what it offers.',
+    note: N('Back: the course step. Reload: this screen with your pick.', 'חזרה: לבחירת הקורס. טעינה מחדש: המסך הזה עם הבחירה.'), r: () => e2('voice', { tracks: ['jazz'] }) },
+  { g: 2, id: 'e2-ear', t: 'E2 · Ear & theory: only "Also"', why: 'Ear has no tracks, only extras (D4), so the step shows "Also" alone, all off. Drums has neither and skips this step.',
+    note: N('Back: the course step. Reload: this screen with your chips.', 'חזרה: לבחירת הקורס. טעינה מחדש: המסך הזה עם הבחירות.'), r: () => e2('ear', { tracks: [], extras: [] }) },
+  { g: 3, id: 'e3', t: 'E3 · Where are you?', why: "Today's welcome card, unchanged. Piano is now added. The tap is stored at once.",
+    note: N('Back: Tracks, in edit mode (the course stays added). Reload: this screen with your tap.', 'חזרה: למסלולים, לעריכה (הקורס נשאר). טעינה מחדש: המסך הזה עם מה שבחרתם.'), r: () => e3() },
+  { g: 3, id: 'e3r', t: 'E3 · the 1–5 ratings (no track picker)', why: '"I play a bit" or "well" on a rated course. The track picker has left this screen.',
+    note: N('Each tap is stored. Back: Where are you. Reload: this screen with the taps so far.', 'כל לחיצה נשמרת. חזרה: ל״איפה אתם״. טעינה מחדש: המסך הזה עם מה שסימנתם.'), r: () => e3r() },
+  { g: 4, id: 'e3s', t: 'Instrument check', why: "Today's setup, unchanged; the text comes from the instrument's registry row.",
+    note: N('Back: the ratings or Where are you. Reload: this screen.', 'חזרה: לדירוג או ל״איפה אתם״. טעינה מחדש: המסך הזה.'), r: () => e3s() },
+  { g: 5, id: 'e4-bit', t: 'E4 · How shall we begin? ("I play a bit")', why: 'From the beginning first, the level test second (D9).',
+    note: N('Back: the instrument check. Reload: this screen. A level test left with no result returns here.', 'חזרה: לבדיקת הכלי. טעינה מחדש: המסך הזה. בדיקת רמה שננטשה בלי תוצאה חוזרת לכאן.'), r: () => e4(['zero', 'test']) },
+  { g: 5, id: 'e4-well', t: 'E4 · How shall we begin? ("I play well")', why: 'The level test first. "Find my level" opens the scope sheet with the whole course chosen. "New to this" skips this screen.',
+    note: N('Back: the instrument check. Reload: this screen.', 'חזרה: לבדיקת הכלי. טעינה מחדש: המסך הזה.'), r: () => e4(['test', 'zero']) },
+  { g: 6, id: 'sheet-link', t: 'Inside a course: the course sheet with "Course settings"', why: 'A small text button under each of my courses (minimal app buttons).',
+    note: N('Also reached from the skill map\'s "Change" link and #/course/keys/settings.', 'אפשר להגיע גם מ״שינוי״ במפת המיומנויות ומהכתובת #/course/keys/settings.'), r: (d) => (d === 'phone' ? phoneApp(homeHero()) : deskApp(homeHero())) + courseSheet(false) },
+  { g: 6, id: 'e5-keys', t: 'E5 · Course settings · piano', why: 'Tracks (with the add line after adding Classical), the "Also" row, then the course-only cards moved from global Settings.',
+    note: N('Every change is saved at once; no Save. Close: back where it was opened. Reload: Course settings.', 'כל שינוי נשמר מיד, בלי ״שמירה״. סגירה: חוזרים למקום שממנו נפתח. טעינה מחדש: הגדרות הקורס.'),
+    r: (d) => (d === 'phone' ? phoneApp(homeHero()) : deskApp(homeHero())) + sheetOver(e5Keys('top')) },
+  { g: 6, id: 'e5-keys-end', t: 'E5 · Course settings · piano, scrolled', why: 'The end of the same sheet: fingering coach, Find my level, Rebuild.',
+    note: N('The sheet scrolls; nothing here is a question.', 'הגיליון נגלל; אין כאן שום שאלה.'), r: (d) => (d === 'phone' ? phoneApp(homeHero()) : deskApp(homeHero())) + sheetOver(e5Keys('end'), true) },
+  { g: 6, id: 'e5-ear', t: 'E5 · Course settings · Ear & theory', why: 'The "Also" row (Jazz on: the migrated jazz focus), Exam prep (the same switch as on Ear\'s Path header), Find my level, Rebuild.',
+    note: N('Every change is saved at once. Exam prep stays reachable here even when Ear is not the active course.', 'כל שינוי נשמר מיד. הכנה לבגרות נגישה מכאן גם כשהשמיעה לא הקורס הפעיל.'),
+    r: (d) => (d === 'phone' ? phoneApp(homeHero()) : deskApp(homeHero())) + sheetOver(e5Ear()) },
+  { g: 7, id: 'settings', t: 'Global Settings → Practice, after the move', why: 'No course item left: no tracks, exam prep, packs, ratings card, fingering coach or Rebuild. Goal stays (D5).',
+    note: N('One line points to where the course items went.', 'שורה אחת מפנה למקום שאליו עברו הפריטים של הקורס.'), r: (d) => (d === 'phone' ? settingsPhone() : settingsDesk()) },
+  { g: 8, id: 'add-sheet', t: 'Add a course: the course sheet, New course open', why: 'Courses not yet mine. A tap no longer adds the course: it opens Tracks for it.',
+    note: N('Nothing changes until Continue on Tracks.', 'שום דבר לא משתנה עד ״המשך״ במסלולים.'), r: (d) => (d === 'phone' ? phoneApp(homeHero()) : deskApp(homeHero())) + courseSheet(true) },
+  { g: 8, id: 'add-e2', t: 'Add a course: Tracks for guitar (same screen)', why: 'The same E2. Four dots: tracks, where, check, start.',
+    note: N('Back: nothing is added; the app returns to where the sheet was opened, still on Piano. Reload: this screen for Guitar (kept 7 days).', 'חזרה: שום קורס לא נוסף; חוזרים למקום שממנו נפתח הגיליון, עדיין בפסנתר. טעינה מחדש: המסך הזה לגיטרה (נשמר 7 ימים).'), r: () => e2('guitar', { tracks: ['jazz'] }, 4, 0) },
+  { g: 8, id: 'add-card', t: 'Home: the one-time "Add another course" card', why: 'Shown once, after the first course\'s first success. "Choose a course" opens the course sheet with the new-course list open.',
+    note: N('"Not now" hides it for good. The course card above is today\'s Home.', '״לא עכשיו״ מסתיר אותו לתמיד. כרטיס הקורס שמעליו הוא דף הבית של היום.'), r: (d) => (d === 'phone' ? phoneApp(homeHero() + addCard()) : deskApp(homeHero() + addCard())) },
+];
+const GROUPS = { 1: '1 · First entry: pick one course', 2: '2 · Tracks (E2)', 3: '3 · Where are you? (E3)', 4: '4 · Instrument check', 5: '5 · How to start (E4)', 6: '6 · Inside a course: Course settings (E5)', 7: '7 · Global Settings after the move', 8: '8 · Add a course later' };
+
+// ───────────────────────────────── render
+function frame(s, lang, dev) {
+  he = lang === 'he';
+  const html = s.r(dev);
+  return `<div class="${dev === 'phone' ? 'phone' : 'desk'}"><div class="scr" dir="${he ? 'rtl' : 'ltr'}" lang="${lang}" data-shot="${s.id}-${lang}-${dev === 'phone' ? 390 : 1280}">${html}</div></div>`;
+}
+const qs = new URLSearchParams(location.search);
+let fLang = 'both', fDev = 'both';
+function frames() {
+  const out = [];
+  for (const s of SCREENS) for (const dev of ['phone', 'desk']) for (const lang of ['he', 'en']) {
+    if ((s.dev && !s.dev.includes(dev)) || (fLang !== 'both' && fLang !== lang) || (fDev !== 'both' && fDev !== dev)) continue;
+    out.push({ s, lang, dev });
+  }
+  return out;
+}
+function renderStage() {
+  const st = document.getElementById('stage');
+  let h = '';
+  let lastG = 0;
+  const list = frames();
+  for (const s of SCREENS) {
+    const mine = list.filter((f) => f.s === s);
+    if (!mine.length) continue;
+    if (s.g !== lastG) { h += `<h2 style="font-size:18px;margin:26px 0 8px">${GROUPS[s.g]}</h2>`; lastG = s.g; }
+    h += `<div class="ctx"><h2>${s.t}</h2><p class="why">${s.why}</p><div class="thumbs">`;
+    for (const f of mine) {
+      const sc = f.dev === 'phone' ? 0.62 : 0.32;
+      const w = (f.dev === 'phone' ? 406 : 1292) * sc, ht = (f.dev === 'phone' ? 860 : 812) * sc;
+      h += `<div class="thumb" data-i="${list.indexOf(f)}" style="width:${Math.max(w, 240)}px"><p class="lab">${f.lang === 'he' ? 'עברית' : 'English'} · ${f.dev === 'phone' ? '390' : '1280'}</p>
+        <div class="box" style="width:${w}px;height:${ht}px"><div class="sc" style="transform:scale(${sc})">${frame(f.s, f.lang, f.dev)}</div></div>
+        <p class="note" dir="${f.lang === 'he' ? 'rtl' : 'ltr'}">${f.s.note[f.lang]}</p></div>`;
+    }
+    h += '</div></div>';
+  }
+  st.innerHTML = h;
+  st.querySelectorAll('.thumb').forEach((el) => el.addEventListener('click', () => openViewer(+el.dataset.i)));
+}
+// full-screen back / next viewer (memory: artifact-slideshow)
+let vi = 0;
+function showV() {
+  const list = frames();
+  const f = list[vi];
+  document.getElementById('vc').textContent = `${vi + 1} / ${list.length}`;
+  document.getElementById('vt').textContent = `${f.s.t} · ${f.lang === 'he' ? 'עברית' : 'English'} · ${f.dev === 'phone' ? '390' : '1280'}`;
+  const vn = document.getElementById('vn');
+  vn.textContent = f.s.note[f.lang];
+  vn.dir = f.lang === 'he' ? 'rtl' : 'ltr';
+  const vf = document.getElementById('vf');
+  vf.innerHTML = `<div class="sc">${frame(f.s, f.lang, f.dev)}</div>`;
+  const w = f.dev === 'phone' ? 406 : 1292, h = f.dev === 'phone' ? 860 : 812;
+  const k = Math.min(vf.clientWidth / w, vf.clientHeight / h, 1.4);
+  vf.firstChild.style.transform = `scale(${k})`;
+}
+function openViewer(i) { vi = i; document.getElementById('viewer').classList.add('open'); showV(); }
+function step(d) { const n = frames().length; vi = (vi + d + n) % n; showV(); }
+document.getElementById('vp').onclick = () => step(-1);
+document.getElementById('vnx').onclick = () => step(1);
+document.getElementById('vx').onclick = () => document.getElementById('viewer').classList.remove('open');
+document.getElementById('present').onclick = () => openViewer(0);
+document.addEventListener('keydown', (e) => {
+  if (!document.getElementById('viewer').classList.contains('open')) return;
+  if (e.key === 'Escape') document.getElementById('viewer').classList.remove('open');
+  if (e.key === 'ArrowRight') step(1);
+  if (e.key === 'ArrowLeft') step(-1);
+});
+window.addEventListener('resize', () => document.getElementById('viewer').classList.contains('open') && showV());
+function bindFilter(id, set) {
+  const g = document.getElementById(id);
+  const mark = (v) => g.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+  mark('both');
+  g.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { set(b.dataset.v); mark(b.dataset.v); renderStage(); }));
+}
+// ?shot=<id>&lang=he|en&dev=phone|desk renders one frame alone, at its own size (for the PNG renders)
+if (qs.get('shot')) {
+  document.body.className = 'shot';
+  document.querySelector('.bar').remove();
+  document.getElementById('intro').remove();
+  const s = SCREENS.find((x) => x.id === qs.get('shot'));
+  document.getElementById('stage').style.padding = '0';
+  document.getElementById('stage').innerHTML = frame(s, qs.get('lang'), qs.get('dev'));
+} else {
+  bindFilter('fLang', (v) => (fLang = v));
+  bindFilter('fDev', (v) => (fDev = v));
+  renderStage();
+}
+</script>
+</body>
+</html>
