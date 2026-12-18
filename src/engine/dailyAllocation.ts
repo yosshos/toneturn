@@ -325,13 +325,13 @@ export const WEEK_KEY_BONUS = 0.25;
  * one cell per exercise a round; at most one never-played cell while others are left; the key of the week a bonus.
  * Returns the cell keys in pick order.
  */
-/** The cells pickCells draws from: the area's offered, not resting, a closed one only when due today; below the placed /
- *  tested start only when nothing else of the area is left (the start is where practice begins). */
+/** The cells pickCells draws from: the area's offered, not resting, a closed one only when due today. A cell below the
+ *  placed / tested start stays in the pool (owner 2026-12-18: nothing leaves the pool): known (gap 0) and counted as
+ *  played today, so it joins only when the block has minutes left after the area's open work; an unconfirmed one is a
+ *  quick confirmation take (§6.6, capped by the one selector). */
 export function cellPool(cands: readonly CandCell[], axis: string, day?: string): CandCell[] {
   const end = day ? `${day}T23:59:59.999Z` : '';
-  const ok = cands.filter((c) => c.axis === axis && c.offered && !c.cool && (c.s < 2 || (!!end && (c.due ?? '') <= end)));
-  // (§6.6: an unconfirmed placed step stays — the one selector caps its confirmation takes)
-  return ok.some((c) => !c.placed) ? ok.filter((c) => !c.placed || (c.confirm ?? 0) > 0) : ok;
+  return cands.filter((c) => c.axis === axis && c.offered && !c.cool && (c.s < 2 || (!!end && (c.due ?? '') <= end)));
 }
 /** §2.9 (c): the piece links' extra need over a pool of cells (key → bonus): the closest stage of each link (select.ts). */
 export const cellPieceBonuses = (pool: readonly CandCell[], links: readonly PieceLinkLike[] | undefined): Map<string, number> =>
@@ -365,7 +365,11 @@ export function pickCells(cands: readonly CandCell[], axis: string, minutes: num
       ...(bonus > 0 ? { bonus } : {}),
     };
   });
-  return pickBudget(bc, minutes, today, undefined, o.confirmMax ?? 0);
+  // the open work first (and the capped confirmation takes); the known cells below the placed start fill what is left
+  const known = new Set(pool.filter((c) => c.placed && !c.confirm).map((c) => c.key));
+  const ids = pickBudget(bc.filter((c) => !known.has(c.id)), minutes, today, undefined, o.confirmMax ?? 0);
+  const used = ids.reduce((n, id) => n + Math.max(0.5, bc.find((c) => c.id === id)!.minutes), 0);
+  return used < minutes && known.size ? [...ids, ...pickBudget(bc.filter((c) => known.has(c.id)), minutes - used, today, undefined, 0)] : ids;
 }
 
 // ---------------------------------------------------------------- the split of today's minutes (DA §3.1–§3.5)
