@@ -88,7 +88,7 @@ import { listenCard, tuneSlotLevels } from '../engine/practiceMethod';
 import { installTakeUpload, noteTakeDetail, resetCalibUpload } from '../cloud/calibUpload';
 import { setDetailSink } from '../engine/takeDetail';
 import { takeLastCoachLine } from '../storage/lastCoachLine';
-import { currentLibraryPiece, loadPieces as loadStoredPieces, piecesDue, type StoredPiece } from '../storage/pieceStore';
+import { currentLibraryPiece, loadPieces as loadStoredPieces, onPiecesSaved, piecesDue, retiredPieceRows, type StoredPiece } from '../storage/pieceStore';
 import { pieceLevelsOf, pieceLinksOf, type PieceLinkOf } from './pieceLinks';
 import { drillReach } from '../engine/piece/drillLink';
 import { assignOptsFor, assignState, parseTopicRef, submitResult, type AssignItem, type AssignOpts } from '../cloud/teacher';
@@ -169,7 +169,7 @@ import { shortHash } from '../storage/sync';
 import { stepSessionId, techSessionId } from '../engine/sessionIds';
 import { setDated, streakInputsOf, unionSettingsLogs } from '../engine/datedLog';
 import { drillSync } from '../cloud/drillSync';
-import { onDrillDirty } from '../storage/drillDirty';
+import { markDrillDirty, onDrillDirty } from '../storage/drillDirty';
 import { AccountCard, PathExtras } from './lazyScreens'; import type { SyncState } from './Account';
 import { Home, lessonStates, TopBar } from './Home';
 import { COMEBACK_LINE, comebackBlocks, comebackOf, lastPracticeBefore } from '../engine/comeback';
@@ -1145,6 +1145,26 @@ export function App() {
       actSync.current = null;
     };
   }, [user?.id, runSync]);
+  // Owner 2026-12-18: Hanon left the piece library for Drills — a stored Hanon piece (kept, hidden) credits its takes to
+  // its Drills steps, on start and whenever the piece sync brings a copy in (storage/hanonMove.ts; a merge, so idempotent)
+  useEffect(() => {
+    let alive = true;
+    const run = () =>
+      void import('../storage/hanonMove')
+        .then(async (m) => {
+          const changed = await m.creditRetiredHanon(store, await retiredPieceRows());
+          if (!changed.length) return;
+          markDrillDirty(changed);
+          if (alive) setProgress(await store.loadProgress());
+        })
+        .catch(() => undefined);
+    run();
+    const off = onPiecesSaved(run);
+    return () => {
+      alive = false;
+      off();
+    };
+  }, []);
   useEffect(() => {
     if (route === 'skills' || route === 'diary') void actSync.current?.pullNow('foreground');
   }, [route]);

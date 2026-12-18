@@ -579,6 +579,8 @@ export function topRungs(inst: 'piano' | 'guitar' | 'bass'): TopRung[] {
  * rungTiersOf path, as scales-18 and scales-10 have. Written on the new table (after calibratePiano). The one-octave and
  * five-finger rows (Level 0) up to Level 2, where the 2-octave hands-together scale takes over; the 2-octave rows
  * (Level 2) up to Level 5, under the 4-octave scale (scales-10, Level 6). Not key-ladder rungs (`credit`).
+ * Hanon Nos. 16–20 (fingers-18, Level 6; owner 2026-12-18) up to Level 8: Hanon's own ladder (hanon.ts, ♩100 at
+ * Level 7, ♩108 at Level 8), so his final ♩108 is asked only at the top tier.
  */
 export const PIANO_SPEED_CREDIT: Readonly<Record<string, readonly [area: LadderArea, min: number, max: number]>> = {
   'scales-1': ['scales', 0, 2],
@@ -591,6 +593,7 @@ export const PIANO_SPEED_CREDIT: Readonly<Record<string, readonly [area: LadderA
   'scales-7': ['scales', 2, 5],
   'scales-15': ['scales', 2, 5],
   'scales-16': ['scales', 2, 5],
+  'fingers-18': ['independence', 6, 8],
 };
 const pianoSpeedCredit = (): TopRung[] =>
   Object.entries(PIANO_SPEED_CREDIT).map(([id, [area, min, max]]) => ({ rows: 'b' as const, fam: famOf(id), id, min, max, area, block: BLOCK_OF[area], credit: true as const }));

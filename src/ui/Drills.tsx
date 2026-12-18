@@ -2211,8 +2211,14 @@ function LevelMeta({ l, lang }: { l: LevelDef; lang: Lang }) {
   const g = l as GuitarLevelDef;
   if (!g.tempo && !g.exam?.length) return null;
   return (
-    <small className="level-meta" dir="ltr" data-level-exam={g.exam?.map((e) => `${e.board} ${e.grade}`).join(', ') || undefined}>
-      {g.tempo && <span className="lm-tempo">{g.sub?.startsWith('♪') ? '♪' : '♩'} {g.tempo[0]}→{g.tempo[1]}</span>}
+    // docs/mock-drills-levels.html: the line runs in the page's direction (Hebrew from the right), the tempo range alone
+    // in its own LTR isolate
+    <small className="level-meta" data-level-exam={g.exam?.map((e) => `${e.board} ${e.grade}`).join(', ') || undefined}>
+      {g.tempo && (
+        <bdi dir="ltr" className="lm-tempo">
+          {g.sub?.startsWith('♪') ? '♪' : '♩'} {g.tempo[0]}→{g.tempo[1]}
+        </bdi>
+      )}
       {g.exam?.map((e) => (
         <span key={`${e.board}${e.grade}`} className="lm-exam">
           {e.board === 'Bagrut' && lang === 'he' ? 'בגרות' : e.board} {lang === 'he' ? (GRADE_HE[e.grade] ?? e.grade) : e.grade}

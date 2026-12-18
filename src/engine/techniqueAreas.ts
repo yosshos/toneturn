@@ -16,6 +16,7 @@ import { notesPerBeat } from './drills/analyze';
 import { wholeBpm } from './drills/ladder';
 import { itemTargetBpm } from './drills/plan';
 import { rungTargetNps } from './drills/stages';
+import { hanonTierBpm, isHanonSpec } from './drills/hanon';
 import { ARPEGGIO_FACTOR, drillInst, materialFactor, type TierInst } from './drills/tierBounds';
 import { rungTiers, topRungs, type TopRung } from './drills/topLadder';
 
@@ -59,6 +60,8 @@ export function rungTiersOf(course: CourseId, levelId: string, home: number): nu
 
 /** SM §4.3 the rung's pass tempo (♩) on a drill of its level. */
 export function rungBpm(d: Drill, t: number): number {
+  // Hanon as printed (owner 2026-12-18): Hanon's own ladder by tier (hanon.ts), not the grade table
+  if (isHanonSpec(d.spec)) return Math.max(hanonTierBpm(t), itemTargetBpm(d));
   const inst = drillInst(d);
   return wholeBpm((rungTargetNps(t, inst, materialFactor(d, inst)) * 60) / notesPerBeat(d), itemTargetBpm(d));
 }

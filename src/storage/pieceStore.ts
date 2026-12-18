@@ -11,6 +11,7 @@ import { indexedKV, memoryKV, type KV } from './kv';
 import { scoreRecords } from './myScores';
 import { forgetPieceTitle } from './pieceTitles';
 import { forgetSubject } from './sessionSubjects';
+import { hanonNoOf } from '../engine/drills/hanon';
 
 export interface StoredPiece {
   id: string;
@@ -86,13 +87,20 @@ const kv: KV = (() => {
     return memoryKV();
   }
 })();
+/** A stored row of a library piece that left the library (owner 2026-12-18: Hanon Part I moved to Drills, storage/
+ *  hanonMove.ts): kept on the device and the server as it is, never shown, never written again. */
+const retired = (r: Pick<StoredRow, 'libId'>): boolean => !!r.libId && hanonNoOf(r.libId) !== null;
+/** The retired rows as stored (their takes are credited to Drills: storage/hanonMove.ts). */
+export const retiredPieceRows = async (): Promise<StoredRow[]> => ((await kv.get<StoredRow[]>('all')) ?? []).filter(retired);
 /** The pieces, imports with their scores. An own upload saved before P2 (its score inside the list) moves its score to
- *  its own record here, once; a row whose score is not on this device is left in the list (never dropped) but not shown. */
+ *  its own record here, once; a row whose score is not on this device is left in the list (never dropped) but not shown.
+ *  A retired library piece (Hanon) stays in the list, not shown. */
 export async function loadPieces(): Promise<StoredPiece[]> {
   const rows = (await kv.get<StoredRow[]>('all')) ?? [];
   let moved = false;
   const out: StoredPiece[] = [];
   for (const r of rows) {
+    if (retired(r)) continue;
     if (isImport(r) && (r.piece || r.origin !== 'import')) moved = true;
     const sp = await hydrate(r);
     if (sp) out.push(isImport(sp) ? { ...sp, origin: 'import' } : sp);
