@@ -11,6 +11,6 @@ export function levelTempoOf(l: LevelDef): [number, number] | undefined {
   if (!l.nps) return undefined;
   const d = levelDrills(l, 'fifths-up')[0];
   if (!d || d.untimed) return undefined;
-  const { per } = playOf(d, l.nps[1], true, true);
+  const { per } = playOf(d, l.nps[1], true);
   return [Math.round((l.nps[0] * 60) / per), Math.round((l.nps[1] * 60) / per)];
 }
