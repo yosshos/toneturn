@@ -7,6 +7,10 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { fakeCatalogue, fakeUnit } from './levelTest/fakeCatalogue';
 import { leadRotate, pickUnits, SUB_MIN_BLOCK, unitNeed, type UnitCand } from '../src/engine/drills/select';
+import '../src/engine/topics';
+import { daPlan } from '../src/ui/dailyPlan';
+import type { PathView } from '../src/engine/path';
+import type { Settings } from '../src/storage/progress';
 
 /** A learner over the fake registry's units: each unit's level, its area's next level, its clean share. */
 type Learner = Record<string, { level: number; next: number; clean: number }>;
@@ -158,9 +162,37 @@ describe('wo-one-selector (§5 S8)', () => {
 describe('wo-no-style (§5 S9) and wo-no-literals (§5 test 4): ratchets', () => {
   it('style-focus references outside the style taster only shrink', () => {
     const pat = /\b(focusOf|styleGroupOf|jazzFirst|emphasis|StyleGroup)\b/g;
-    let n = 0;
-    for (const f of walk(join(__dirname, '..', 'src'))) if (!f.endsWith('StyleTaster.tsx')) n += (readFileSync(f, 'utf8').match(pat) ?? []).length;
-    expect(n).toBeLessThanOrEqual(173);
+    // §8 (first bullet landed): 0 outside these files, each with its reason; a file's count only shrinks
+    const allow: Record<string, number> = {
+      // the migration to tracks (legacyFocus reads the old piano `emphasis`, tracksOf falls back to focusOf) and the
+      // style taster's own reads of the focus
+      'src/engine/styleFocus.ts': 16,
+      // the path of a course without a track table still pushes the styled levels of its focus (pathStyleRank,
+      // ladderHiddenFor): no track record can say the same thing — open for the owner (report of 2026-12-18)
+      'src/ui/Path.tsx': 2,
+      // not the style focus: the expression slot named "emphasis" (accent, balance)
+      'src/engine/drills/expr.ts': 3,
+      'src/engine/drills/pairMatrix.data.ts': 1,
+    };
+    const root = join(__dirname, '..');
+    for (const f of walk(join(root, 'src'))) {
+      if (f.endsWith('StyleTaster.tsx')) continue;
+      const rel = f.slice(root.length + 1).replace(/\\/g, '/');
+      expect((readFileSync(f, 'utf8').match(pat) ?? []).length, rel).toBeLessThanOrEqual(allow[rel] ?? 0);
+    }
+  });
+  it('S9: a one-track classical pianist\'s daily plan has no jazz-only (O) unit: no Comping, no Improvisation', () => {
+    const view: PathView = { units: [], history: [], current: null, progress: { done: 0, checked: 0, total: 0 }, sections: {} as PathView['sections'], freeze: null };
+    for (const report of ['new', 'bit', 'well'] as const)
+      for (const T of [15, 30, 60]) {
+        const s = { courseStart: { keys: { report } }, drillStart: {}, courseTracks: { keys: { tracks: ['classical'], electives: [] } } } as unknown as Settings;
+        const p = daPlan({ s, ds: { instrument: 'piano', keyOrder: 'fifths-up' } as never, items: {}, course: 'keys', day: '2026-12-18', T, reviewsDue: 0, view, midi: true, input: true, cover: {} });
+        expect(p, `${report} ${T}`).toBeTruthy();
+        const areas = [...p!.axes, ...p!.waiting];
+        expect(areas, `${report} ${T}`).not.toContain('comping');
+        expect(areas, `${report} ${T}`).not.toContain('improv');
+        expect(p!.blocks.some((b) => b.target.kind === 'improv' && b.target.mode === 'improv'), `${report} ${T}`).toBe(false);
+      }
   });
   it('family, area and sub-area id literals in the planning files only shrink', () => {
     const lit = /['"](k-[a-z][\w-]*|control|scales|arpeggios|technique|harmony|comping|solo|lines|touch|time|reading|ear|tech|harm|comp)['"]/g;

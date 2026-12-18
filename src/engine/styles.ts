@@ -4,7 +4,7 @@
 // The tag: a technique family or level may say which style it belongs to.
 //   - LevelDef.style?: StyleId        (a level of a mixed family: "b-styles-7" is bossa)
 //   - FamilyDef.styleId?: StyleId     (the content agent's family tag, e.g. k-brazil, k-montuno, g-brazil, g-guajeo)
-// For the families that existed before the tag, STYLE_OF_FAMILY / STYLE_OF_LEVEL below say it. (The old piano emphasis
+// For the families that existed before the tag, STYLE_OF_FAMILY / STYLE_OF_LEVEL below say it. (The old piano style
 // field FamilyDef.style — 'classical' | 'jazz' | 'both', read by nothing since SPEC-STYLE-FOCUS — is gone: SPEC-TRACKS T1.)
 // Read a level's style only through styleOfLevel(), and its track (SPEC-TRACKS, below) only through trackOfLevel().
 

@@ -11,10 +11,10 @@ import type { Settings } from '../storage/progress';
 import type { FamilyDef } from '../engine/drills/generate';
 import { families, currentLevel, levelOfDrill } from '../engine/drills/plan';
 import { keyMatrix, cellKey, type MatrixCell } from '../engine/drills/keyMatrix';
-import { jazzFirst, ladderRungs, laterRungs, prereqEstablished, rungIdOf, styleRungTier, type LadderInst } from '../engine/drills/keyIndex';
+import { ladderRungs, laterRungs, prereqEstablished, rungIdOf, styleRungTier, type LadderInst } from '../engine/drills/keyIndex';
 import { areaName, areaOf, areasOf, daHostOf } from '../engine/areaMap';
 import { lickPool } from '../engine/vocab';
-import { focusOf, improvStyleFor, tracksOf } from '../engine/styleFocus';
+import { improvStyleOf, inJazz, planRecordOf, tracksOf } from '../engine/styleFocus';
 import { hasTracks, type TrackId } from '../engine/styles';
 import { leadTrackOf, leadWeights, type LeadReason, type TrackMinutes } from '../engine/leadTrack';
 import { improvSplit } from '../engine/improvEvidence';
@@ -43,7 +43,6 @@ import {
   cellPool,
   recommendedMinimum,
   sessionOrder,
-  styleGroupOf,
   weekCover,
   weekIndexOf,
   weeklyCountOf,
@@ -52,7 +51,6 @@ import {
   type CoverLog,
   type DoseQuota,
   type Pace,
-  type StyleGroup,
 } from '../engine/dailyAllocation';
 import { weekStartOn } from '../engine/datedLog';
 import { matrixInst, matrixTierOf, dayKeyIfKept, pianoGatesOf } from './todayTech';
@@ -101,7 +99,6 @@ export const daOn = (s: Pick<Settings, 'dailyPlan'>, course: CourseId | string |
 export interface DaPlan {
   blocks: Block[];
   pace: Pace;
-  group: StyleGroup;
   /** Today's areas (area ids, areaMap.ts) in session order, and the coverable areas waiting for a later day. */
   axes: string[];
   waiting: string[];
@@ -352,16 +349,18 @@ export interface DaSource {
 }
 
 /** The instruments' source (keys, guitar, bass): the key × exercise matrix, the code of `daPlan` before §4.4. */
-export function matrixSource(c: Ctx, focus: ReturnType<typeof focusOf>): DaSource | null {
+export function matrixSource(c: Ctx): DaSource | null {
   const inst = matrixInst(c.ds.instrument);
   const want = CHAIN_INSTS[c.course];
   if (!inst || inst !== want) return null;
   const fams = families(inst);
   const tier = matrixTierOf(c.s, c.ds, c.items, startsOfCtx(c));
-  const jazz = jazzFirst({ focus });
+  // SPEC-WORKOUT-SUBAREA §8: "is the learner jazz?" asks the track record; block H reads the record (no style focus)
+  const jazz = inJazz(c.s, c.course);
+  const rec = planRecordOf(c.s, c.course);
   const licks = inst === 'piano' ? lickPool(c.items, c.s.lickBook) : [];
   const gates = inst === 'piano' ? pianoGatesOf(c.s, c.ds, c.items, startsOfCtx(c), Date.parse(`${c.day}T12:00:00Z`)) : undefined;
-  const cells = keyMatrix(fams, tier, c.items, { jazz: c.ds.emphasis === 'jazz', day: c.day, instrument: inst, ...(gates ? { licks, gates } : {}), focus });
+  const cells = keyMatrix(fams, tier, c.items, { jazz, day: c.day, instrument: inst, ...(gates ? { licks, gates } : {}), ...(rec ? { tracks: rec } : {}) });
   const subGap = gates ? subGapShares(gates) : {};
   const inShape = new Set(cells.map((x) => { const it = cellItem(x, inst, licks); return it.kind === 'rung' ? it.levelId : ''; }));
   const { learner, areaTier } = daLearner(c, { jazz, tier, fams, inShape });
@@ -377,14 +376,12 @@ export function matrixSource(c: Ctx, focus: ReturnType<typeof focusOf>): DaSourc
     // C25: E4 (i) for a closed cell whose review is due; a played (learning) cell is E4 (iii) 'entered' (C6: "played"
     // stands in for the `entered` record until it is written)
     const v = canOffer(item, learner, cell.need.s > 0 ? { ...ctx('da.coverage', 'retained'), e4: closedDue ? 'due-closed' : 'entered' } : ctx('da.coverage'));
-    // (0) availability: a style rung of a style outside the focus ("rest": exposure only) is not the plan's pick
-    const restStyle = cell.block === 'H' && cell.tier === 'rest';
     const home = cellAxis(c.course, cell);
     const it0 = cellItem(cell, inst, licks);
     // (§6.6: a placed step played but never clean is an ordinary learning step again: not "covered")
     const placedBelow = it0.kind === 'rung' && !!learner.placed?.(`tech:${it0.levelId}`) && !uc.learning.has(it0.levelId);
     const confirm = it0.kind === 'rung' && placedBelow && uc.state.get(it0.levelId) === 'unconfirmed' ? uc.covers.get(it0.levelId) ?? 1 : 0;
-    return { ...(placedBelow ? { placed: true } : {}), ...(confirm ? { confirm } : {}), key: cellKey(cell), axis: home ?? '', fam: cellFam(cell), ...(it0.kind === 'rung' ? { level: it0.levelId } : {}), rung: cell.rung, root: cell.root, group: cell.group, i: cell.i, offered: v.ok && !restStyle && home !== null, s: cell.need.s, share: cell.need.share, last: cell.need.last, minutes: cell.minutes, ...(cell.need.cool ? { cool: true } : {}), ...(cell.need.due ? { due: cell.need.due } : {}) };
+    return { ...(placedBelow ? { placed: true } : {}), ...(confirm ? { confirm } : {}), key: cellKey(cell), axis: home ?? '', fam: cellFam(cell), ...(it0.kind === 'rung' ? { level: it0.levelId } : {}), rung: cell.rung, root: cell.root, group: cell.group, i: cell.i, offered: v.ok && home !== null, s: cell.need.s, share: cell.need.share, last: cell.need.last, minutes: cell.minutes, ...(cell.need.cool ? { cool: true } : {}), ...(cell.need.due ? { due: cell.need.due } : {}) };
   });
   const cellsByKey = new Map(cells.map((x) => [cellKey(x), x]));
   const week = dayKeyIfKept(inst, `${c.day}T12:00:00`);
@@ -396,7 +393,7 @@ export function matrixSource(c: Ctx, focus: ReturnType<typeof focusOf>): DaSourc
   const sightOk = !!sight && !sight.done && canOffer(sightItem(sight.drill, sightLevelOf(sightOpts)), learner, ctx('dose.sight')).ok;
   // a dose is owed only from area level 3 (Touch: with MIDI); its levels are the family's gated levels up to the current one
   const doseLevels = (kind: 'time' | 'touch'): string[] => doseLevelsOf(fams, DOSE_FAMILY[kind], c.items, c.ds.keyOrder, startsOfCtx(c), learner, c.course, c.day);
-  const improvMode = focus.main === 'classical' ? 'repertoire' : 'improv';
+  const improvMode = jazz ? 'improv' : 'repertoire';
   const doseOn = { time: c.course === 'keys' && (areaTier.time ?? -1) >= 3, touch: c.course === 'keys' && c.midi && (areaTier.touch ?? -1) >= 3 };
   const hostOf = (axis: string): AxisHost => daHostOf(c.course, axis);
   return {
@@ -423,7 +420,7 @@ export function matrixSource(c: Ctx, focus: ReturnType<typeof focusOf>): DaSourc
         const piece = c.currentPiece && canOffer({ kind: 'tune', ref: `piece:${c.currentPiece}` }, learner, ctx('da.piece', 'plan')).ok ? c.currentPiece : null;
         return { target: { kind: 'improv', mode: 'repertoire', ...(piece ? { piece } : {}) }, picked: [] };
       }
-      const studio: BlockTarget = { kind: 'improv', mode: improvMode, ...(improvMode === 'improv' ? { style: improvStyleFor(c.s, c.course, c.day) } : {}) };
+      const studio: BlockTarget = { kind: 'improv', mode: improvMode, ...(improvMode === 'improv' ? { style: improvStyleOf(tracksOf(c.s, c.course), c.course, c.day) } : {}) };
       const noCells = !cands.some((x) => x.axis === 'improv' && x.offered);
       // SPEC-SKILLS-FIX §3.2: improvisation cells first, the studio after (improvSplit); the repertoire mode as before
       const split = host === 'improv' && improvMode === 'improv' ? improvSplit(m, c.studioSessions ?? 0) : null;
@@ -454,10 +451,9 @@ export function matrixSource(c: Ctx, focus: ReturnType<typeof focusOf>): DaSourc
 /** The new daily workout's blocks for today (null when the course is not one the slice plans). */
 export function daPlan(c: Ctx): DaPlan | null {
   if (!daSupported(c.course)) return null;
-  const focus = focusOf(c.s, c.course);
-  const src = c.course === 'voice' ? vocalSource(c) : matrixSource(c, focus);
+  const src = c.course === 'voice' ? vocalSource(c) : matrixSource(c);
   if (!src) return null;
-  return planOf(c, src, focus);
+  return planOf(c, src);
 }
 
 /** Voice (DA rule 1): the vocal warm-up's minutes, max(2, warmMinutes(T)); Range's floor is max(3, vocalWarm + 1). */
@@ -604,10 +600,8 @@ export function vocalSource(c: Ctx): DaSource | null {
 }
 
 /** SPEC-VOICE-2 §4.4: the plan over a course's source (the code of `daPlan` before §4.4, reading only the source). */
-function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPlan | null {
-  const group = styleGroupOf(focus.main);
-  const also = (focus.also ?? []).map(styleGroupOf);
-  const pace = paceOf(c.s.pace, c.course, group, { dailyMinutes: c.s.dailyMinutes, practiceDays: c.s.practiceDays });
+function planOf(c: Ctx, src: DaSource): DaPlan | null {
+  const pace = paceOf(c.s.pace, c.course, { dailyMinutes: c.s.dailyMinutes, practiceDays: c.s.practiceDays });
   const T = Math.max(5, Math.min(180, Math.round(c.T)));
   const cands = src.candidates();
   const areaTier = src.areaTiers();
@@ -617,7 +611,8 @@ function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPla
   // SPEC-MULTI-TRACK §3.1: with two or more tracks one leads the session and takes ~70 % of the V and O minutes
   const tracks = hasTracks(c.course) ? tracksOf(c.s, c.course).tracks : [];
   const lead = tracks.length > 1 ? leadTrackOf({ course: c.course, tracks, session: c.day, state: c.s.trackLead?.[c.course], ledger: c.ledger }) : null;
-  const axes = axesOf(c.course, group, also, (id) => src.hostOf(id), lead ? leadWeights(tracks, lead.lead) : undefined);
+  // SPEC-WORKOUT-SUBAREA §3 item 2: the area shares per track (a course without a track table is one track)
+  const axes = axesOf(c.course, tracks, (id) => src.hostOf(id), lead ? leadWeights(tracks, lead.lead) : undefined);
   const tw = daTiltOf(c.s.aiTilt, c.day);
   const tp = daTiltPlan(axes.filter((a) => !a.dose), tw.tilt, tw.reason);
   // the level-gap term (owner 2026-12-17 late): one share per area, behind the learner's other areas (variation/rank.ts)
@@ -626,8 +621,8 @@ function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPla
   // DA §11.2 (v12): one week start everywhere — the streak's dated week start (absent: Monday, as before)
   const ws = weekStartOn(c.s.weekStartLog, c.day, c.s.weekStart);
   const wc = weekCover(log, c.course, c.day, ws);
-  const count = weeklyCountOf(c.course, group, pace);
-  const quota = doseQuota(c.course, group, pace.sessions, pace.minutes, weekIndexOf(c.day, ws));
+  const count = weeklyCountOf(c.course, pace);
+  const quota = doseQuota(c.course, pace.sessions, pace.minutes, weekIndexOf(c.day, ws));
   const owed = dosesOwed(log, c.course, c.day, quota, ws);
   const { time: timeLv, touch: touchLv } = src.doses(owed);
   const concept = (c.s.pathMode ?? 'guide') === 'guide' ? conceptStepOf(c.view, skippedSteps([], c.s.conceptSkips)) : null;
@@ -745,7 +740,7 @@ function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPla
   }
   if (!blocks.length) return null;
   const segAxes = plan.filter((p) => p.axis).map((p) => p.axis!);
-  return { blocks, pace, group, axes: segAxes, waiting: alloc.waiting, below: belowMinimum(c.course, group, pace), minimum: recommendedMinimum(c.course, group), noInput: !src.input(), ...(tp ? { tilt: { ...tp.tilt, minutes: alloc.tilted ?? 0 } } : {}), dose: { quota, on: src.doseOn?.() ?? { time: false, touch: false } }, weekStart: ws, ...(lead ? { lead: { track: lead.lead, reason: lead.reason } } : {}), ...(src.unconfirmed ? { confirm: { open: src.unconfirmed, ...confirmWindow(src.unconfirmed, confirmCap(T)) } } : {}) };
+  return { blocks, pace, axes: segAxes, waiting: alloc.waiting, below: belowMinimum(c.course, pace), minimum: recommendedMinimum(c.course), noInput: !src.input(), ...(tp ? { tilt: { ...tp.tilt, minutes: alloc.tilted ?? 0 } } : {}), dose: { quota, on: src.doseOn?.() ?? { time: false, touch: false } }, weekStart: ws, ...(lead ? { lead: { track: lead.lead, reason: lead.reason } } : {}), ...(src.unconfirmed ? { confirm: { open: src.unconfirmed, ...confirmWindow(src.unconfirmed, confirmCap(T)) } } : {}) };
 }
 
 /** The sight dose as an offer item: its REAL level (the level sightDrill reads from), so the gate checks that level

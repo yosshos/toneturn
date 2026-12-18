@@ -11,7 +11,7 @@ import { families, levelMaybeDone, levelWarmSteps, passableKinds, shownFamilies 
 import { matrixShapeSteps } from '../engine/drills/keyMatrix';
 import { lickPool } from '../engine/vocab';
 import { lineLicksSteps } from '../engine/licks';
-import { focusOf } from '../engine/styleFocus';
+import { inJazz, planRecordOf } from '../engine/styleFocus';
 import { courseOfInstrument } from '../engine/channelPlan';
 import { drumMicOf } from '../engine/drumKit';
 import { coreTierJob, matrixInst, matrixTierOf, pianoGatesOf, priorTier } from './todayTech';
@@ -53,7 +53,7 @@ export function* drillWarmSteps(settings: Settings, items: Record<string, ItemSt
     yield* lineLicksSteps();
     yield () => void (licks = lickPool(items, settings.lickBook));
   }
-  yield* matrixShapeSteps(families(mi), tier, { jazz: ds.emphasis === 'jazz', instrument: mi, ...(mi === 'piano' ? { licks, gates: pianoGatesOf(settings, ds, items, starts) } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)) });
+  yield* matrixShapeSteps(families(mi), tier, { jazz: inJazz(settings, courseOfInstrument(ds.instrument)), instrument: mi, ...(mi === 'piano' ? { licks, gates: pianoGatesOf(settings, ds, items, starts) } : {}), tracks: planRecordOf(settings, courseOfInstrument(ds.instrument)) });
 }
 
 /**

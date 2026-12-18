@@ -26,8 +26,8 @@ const GCAT = guitarCatalog();
 export const families = (instrument: Instrument = BOUNDARY_DEFAULTS.instrumentDefault): FamilyDef[] => (instrument === 'piano' ? CAT : GCAT.filter((f) => f.instruments.includes(instrument)));
 export const familyById = (id: FamilyId): FamilyDef | undefined => CAT.find((f) => f.id === id) ?? GCAT.find((f) => f.id === id);
 
-/** What the hub filters by: the piano emphasis, or the guitar instrument + style (genre); bass: the bass tuning. */
-export type ShowSettings = Pick<DrillSettings, 'emphasis'> & Partial<Pick<DrillSettings, 'instrument' | 'guitarStyle' | 'pianoMicOnly' | 'bassTrack' | 'guitarAddOns'>> & { bassTuning?: string; /** Drums by microphone: a practice pad (single-surface levels, DRUMS_CURRICULUM §3.8) or an acoustic kit (those + basic grooves). */ drumMic?: DrumMic };
+/** What the hub filters by: the instrument, the guitar style (genre); bass: the bass tuning. */
+export type ShowSettings = Partial<Pick<DrillSettings, 'instrument' | 'guitarStyle' | 'pianoMicOnly' | 'bassTrack' | 'guitarAddOns'>> & { bassTuning?: string; /** Drums by microphone: a practice pad (single-surface levels, DRUMS_CURRICULUM §3.8) or an acoustic kit (those + basic grooves). */ drumMic?: DrumMic };
 /** The drums setup for the level filters (drumKit.drumMicOf): false / undefined = MIDI; true = a practice pad (old callers). */
 export type DrumMic = boolean | 'pad' | 'acoustic';
 
@@ -57,7 +57,7 @@ export const isFretlessBass = (bassTuning?: string): boolean => {
 };
 
 /**
- * The families the player's settings show. Piano (default): the emphasis (classical / jazz / both). Guitar / bass:
+ * The families the player's settings show. Piano (default): every family. Guitar / bass:
  * the families of that instrument whose genres match the guitar style, each with only its matching levels.
  */
 let micHiddenCache: string[] | null = null;
@@ -81,7 +81,7 @@ export function pianoMicHiddenLevels(): string[] {
 export function shownFamilies(settings: ShowSettings): FamilyDef[] {
   const inst = settings.instrument ?? 'piano';
   // SPEC-STYLE-FOCUS §2 (owner 2026-11-22, no locks): every family of every style is shown from day one — the old piano
-  // emphasis, guitar add-ons / style and bass track no longer hide anything (focus changes weights, not access).
+  // setting, guitar add-ons / style and bass track no longer hide anything.
   // 0.67 (owner): "microphone only" hides the MIDI-only levels.
   if (inst === 'piano') {
     const fams = CAT;
@@ -532,8 +532,9 @@ export function currentLevel(fam: FamilyDef, items: Record<string, ItemState>, o
   return lv ?? fam.levels[fam.levels.length - 1];
 }
 
-/** Families the player has started (any take) — Today prefers them; new players get scales + fingers (+ harris for jazz). */
-export function activeFamilies(settings: DrillSettings & { bassTuning?: string; drumMic?: DrumMic }, items: Record<string, ItemState>, start: Partial<Record<FamilyId, number>> = {}): FamilyDef[] {
+/** Families the player has started (any take) — Today prefers them; new players get scales + fingers (+ harris when the
+ *  track record holds jazz: `tracks`, styleFocus.tracksOf; absent = the default record). */
+export function activeFamilies(settings: DrillSettings & { bassTuning?: string; drumMic?: DrumMic; tracks?: readonly string[] }, items: Record<string, ItemState>, start: Partial<Record<FamilyId, number>> = {}): FamilyDef[] {
   const shown = shownFamilies(settings);
   const used = shown.filter((f) => Object.values(items).some((s) => s.family === f.id && s.takes > 0) || start[f.id] !== undefined);
   if (used.length) return used;
@@ -543,13 +544,15 @@ export function activeFamilies(settings: DrillSettings & { bassTuning?: string; 
     const fs = shown.filter((f) => firstG.includes(f.id));
     return fs.length ? fs : shown.slice(0, 2);
   }
-  // PIANO_AUDIT §3: the pianist's ear from day one, with every emphasis.
-  const first: FamilyId[] = settings.emphasis === 'jazz' ? ['harris', 'voicings', 'k-ear'] : settings.emphasis === 'classical' ? ['scales', 'fingers', 'k-ear'] : ['scales', 'fingers', 'harris', 'k-ear'];
+  // PIANO_AUDIT §3: the pianist's ear from day one, in every track. SPEC-WORKOUT-SUBAREA §8: the shared technique (S) for
+  // everyone, Harris when the track record holds jazz (no style focus, no old piano setting)
+  const jazz = !settings.tracks || settings.tracks.includes('jazz');
+  const first: FamilyId[] = jazz ? ['scales', 'fingers', 'harris', 'k-ear'] : ['scales', 'fingers', 'k-ear'];
   return shown.filter((f) => first.includes(f.id));
 }
 
 /** Candidates for Today: the current level of each active family, plus the player's own drills (first 3 keys). */
-export function candidates(settings: DrillSettings & { bassTuning?: string; drumMic?: DrumMic }, items: Record<string, ItemState>, start: Partial<Record<FamilyId, number>> = {}, customs: CustomDrill[] = [], /** PM §15 class H: the level a family serves (offerLevel.hubLevel); default today's current level. */ pick?: (f: FamilyDef) => LevelDef): Drill[] {
+export function candidates(settings: DrillSettings & { bassTuning?: string; drumMic?: DrumMic; tracks?: readonly string[] }, items: Record<string, ItemState>, start: Partial<Record<FamilyId, number>> = {}, customs: CustomDrill[] = [], /** PM §15 class H: the level a family serves (offerLevel.hubLevel); default today's current level. */ pick?: (f: FamilyDef) => LevelDef): Drill[] {
   const out: Drill[] = [];
   const seen = new Set<string>();
   for (const f of activeFamilies(settings, items, start)) for (const d of levelDrills(pick ? pick(f) : currentLevel(f, items, settings.keyOrder, start[f.id]), settings.keyOrder)) if (!seen.has(d.itemId)) (seen.add(d.itemId), out.push(d));
@@ -560,7 +563,7 @@ export function candidates(settings: DrillSettings & { bassTuning?: string; drum
 }
 
 /** Today's technique items (spec AI §9) for the hub, the workout block and the path's drill steps. */
-export function todayDrills(settings: DrillSettings & { bassTuning?: string; drumMic?: DrumMic }, items: Record<string, ItemState>, start: Partial<Record<FamilyId, number>> = {}, customs: CustomDrill[] = [], n = 5, now: number | string = Date.now(), pick?: (f: FamilyDef) => LevelDef): TodayItem[] {
+export function todayDrills(settings: DrillSettings & { bassTuning?: string; drumMic?: DrumMic; tracks?: readonly string[] }, items: Record<string, ItemState>, start: Partial<Record<FamilyId, number>> = {}, customs: CustomDrill[] = [], n = 5, now: number | string = Date.now(), pick?: (f: FamilyDef) => LevelDef): TodayItem[] {
   return planWithFocus(items, candidates(settings, items, start, customs, pick), n, now, settings.focusWeakKeys !== false);
 }
 
@@ -570,7 +573,7 @@ export const WEAK_KEY_CAP = 0.6;
 export const WEAK_KEY_MIN = 0.4;
 
 /**
- * Today's items with the weak-key emphasis (key mastery): the candidates in weak keys first, then untried keys of a
+ * Today's items with the weak-key weighting (key mastery): the candidates in weak keys first, then untried keys of a
  * skill already known, then the rest in the player's key order; after the ladder's pick, between WEAK_KEY_MIN and
  * WEAK_KEY_CAP of the slots go to those keys, the others rotate through the remaining keys (longest unplayed first).
  * A skill with nothing measured keeps the key order. `focus` false = the plain ladder pick.

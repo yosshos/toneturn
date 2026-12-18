@@ -1,7 +1,7 @@
 // The key of a chart take (SPEC-CHART-PLAYER §4): from the shared key engine, no home key. The tune's keys come in the
 // order the shared engine offers them (standardsLib/keys tuneKeyOrder: the level's open keys of the tune's mode, the
 // keys the learner still needs first, then fading ones); the take draws from that order by the take's seed, the most
-// needed key leading at most about 60 % of takes (weak-key emphasis). The original key has no special status: it is
+// needed key leading at most about 60 % of takes (weak-key weighting). The original key has no special status: it is
 // only the display key before any practice. Progress per key is a view of the tune item's passes (§4.2): no new ids,
 // no new store, never "0 of N". Pure.
 
@@ -12,7 +12,7 @@ import type { KeysLeft, PassLike } from '../practice/keyState';
 import type { PianoSubId } from '../subAreas';
 import type { Home } from '../stdKey';
 
-/** The weak-key emphasis cap: the most needed key leads at most this share of takes (§4.1). */
+/** The weak-key weighting cap: the most needed key leads at most this share of takes (§4.1). */
 export const WEAK_KEY_SHARE = 0.6;
 
 export interface ChartKeyPlan {

@@ -36,7 +36,7 @@ describe('warm keyMatrix on piano with a realistic history', () => {
   it('≤ 60 ms (target 50 ms) per warm call at T4, T6 and T8', () => {
     const items = history();
     expect(Object.keys(items).length).toBeGreaterThanOrEqual(250);
-    const opts = { jazz: true, day: DAY, focus: { main: 'jazz' as const, also: [] } };
+    const opts = { jazz: true, day: DAY, tracks: { tracks: ['jazz' as const], electives: [] } };
     for (const tier of [4, 6, 8]) {
     keyMatrix(fams, tier, items, opts); // cold: builds the shape
     const times: number[] = [];

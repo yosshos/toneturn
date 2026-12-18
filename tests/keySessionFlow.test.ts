@@ -16,7 +16,7 @@ import type { Drill, DrillSpec, ItemState } from '../src/engine/drills/types';
 const FAMS = families('piano');
 const T0 = Date.parse('2026-11-29T10:00:00');
 const ladder = (root: number, tier: number, group: 'major' | 'minor' = 'major', items: Record<string, ItemState> = {}, now = T0) =>
-  keySessionLadder(FAMS, root, group, tier, items, { instrument: 'piano', now, jazz: true, focus: { main: 'jazz', also: [] } }) as FamilyDef;
+  keySessionLadder(FAMS, root, group, tier, items, { instrument: 'piano', now, jazz: true, tracks: { tracks: ['jazz' as const], electives: [] } }) as FamilyDef;
 const gen = (s: Partial<DrillSpec>): Drill => generate({ key: 0, tempo: 60, ...s } as DrillSpec);
 
 describe('#1 the harmonised rungs: each hand, then hands together', () => {
@@ -132,7 +132,7 @@ describe('#5 the key session’s first harmony is the plain ii–V–I', () => {
   it('fresh, any key, T2–T8 (jazz): the only cadence rung the session can serve is ii–V–I in root-position triads', () => {
     for (let tier = 2; tier <= 8; tier++)
       for (const root of [0, 4, 7, 10]) {
-        const picks = keyLadderPicks(FAMS, root, 'major', tier, {}, { rungs: 99, now: T0, jazz: true, focus: { main: 'jazz', also: [] } })!;
+        const picks = keyLadderPicks(FAMS, root, 'major', tier, {}, { rungs: 99, now: T0, jazz: true, tracks: { tracks: ['jazz' as const], electives: [] } })!;
         const cad = picks.chosenR.filter((x) => x.rung.fam === 'k-cadlib' || x.rung.fam === 'cadences').map((x) => x.rung.id);
         for (const id of cad) expect(['k-cadlib-27', 'cadences-1'], `T${tier} root ${root}: ${id}`).toContain(id);
         for (const d of [0, 1, 2]) expect(cadIds(ladder(root, tier, 'major', {}, T0 + d * 86_400_000)).every((id) => /k-cadlib-27$|cadences-1$/.test(id))).toBe(true);

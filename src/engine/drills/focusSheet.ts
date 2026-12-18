@@ -54,7 +54,7 @@ export function roleOfCell(c: MatrixCell): FacetRole {
 
 /** §12: the sheet's keys (12 per open group, in the player's key order) and rungs (by role, then teaching order). */
 export function focusSheet(cells: readonly MatrixCell[], day: string, keyOrder: number[] = DEFAULT_ORDER): FocusSheet {
-  const shown = cells.filter((c) => c.tier !== 'rest');
+  const shown = cells;
   const groups = (['major', 'minor'] as MatrixGroup[]).filter((g) => shown.some((c) => c.group === g));
   const keys: SheetKey[] = [];
   for (const g of groups)

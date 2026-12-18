@@ -186,18 +186,18 @@ describe('T3: one weighting system', () => {
     expect(offeredWeights(s, 'keys', ['jazz', 'classical'])).toEqual({ jazz: 0.5, classical: 0.5 });
   });
   it('DA area shares: the mean of the tracks columns (S shared, V and O half each)', () => {
-    const one = Object.fromEntries(axesOf('keys', 'jazz').map((a) => [a.id, a.share]));
-    const cl = Object.fromEntries(axesOf('keys', 'classical').map((a) => [a.id, a.share]));
-    const two = Object.fromEntries(axesOf('keys', 'jazz', ['classical']).map((a) => [a.id, a.share]));
-    const rev = Object.fromEntries(axesOf('keys', 'classical', ['jazz']).map((a) => [a.id, a.share]));
+    const one = Object.fromEntries(axesOf('keys', ['jazz']).map((a) => [a.id, a.share]));
+    const cl = Object.fromEntries(axesOf('keys', ['classical']).map((a) => [a.id, a.share]));
+    const two = Object.fromEntries(axesOf('keys', ['jazz', 'classical']).map((a) => [a.id, a.share]));
+    const rev = Object.fromEntries(axesOf('keys', ['classical', 'jazz']).map((a) => [a.id, a.share]));
     expect(two).toEqual(rev);
     for (const id of Object.keys(two)) expect(two[id], id).toBeCloseTo(((one[id] ?? 0) + (cl[id] ?? 0)) / 2);
     expect(two.comping).toBeCloseTo(8);
     expect(two.improv).toBeCloseTo(10);
     expect(two.repertoire).toBeCloseTo(12.5);
     // no pop track on the piano (v0.3): a pop main is the default track, a pop "also" adds none (as tracksFromFocus)
-    expect(axesOf('keys', 'pop')).toEqual(axesOf('keys', 'jazz'));
-    expect(axesOf('keys', 'classical', ['pop'])).toEqual(axesOf('keys', 'classical'));
+    expect(axesOf('keys', ['pop'])).toEqual(axesOf('keys', ['jazz']));
+    expect(axesOf('keys', ['classical', 'pop'])).toEqual(axesOf('keys', ['classical']));
   });
   it('path rank: a chosen track is core; a chosen elective in style units; an unchosen side is not pushed', () => {
     const f = { main: 'jazz' as const, also: ['classical' as const, 'soul' as const] };

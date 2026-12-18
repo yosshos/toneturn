@@ -100,7 +100,7 @@ describe('the mark on screen', () => {
 });
 
 describe('By topic: the same mark and its legend', () => {
-  const tree = subTree(shownFamilies({ emphasis: 'both', instrument: 'piano' }))!;
+  const tree = subTree(shownFamilies({ instrument: 'piano' }))!;
   const html = (lang: 'en' | 'he', level: number | null, topic: string) =>
     renderToStaticMarkup(createElement(TopicTree, { tree, lang, topic, items: {}, areaLevel: () => level, progressOf: () => undefined, directOf: () => false, openSubs: [], onOpenSub: () => {}, onRow: () => {}, onExtra: () => {} }));
   for (const lang of ['en', 'he'] as const) {

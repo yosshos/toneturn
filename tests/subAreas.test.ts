@@ -11,7 +11,7 @@ import { stepsOfSub } from '../src/engine/subAreaLevels';
 import { subCore, subLevel } from '../src/engine/progressView';
 import { STAGES } from '../src/engine/improv/stageLadder';
 
-const shown = shownFamilies({ emphasis: 'both', instrument: 'piano' }).flatMap((f) => f.levels.map((l) => ({ id: l.id, fam: f.id })));
+const shown = shownFamilies({ instrument: 'piano' }).flatMap((f) => f.levels.map((l) => ({ id: l.id, fam: f.id })));
 const fam = (ns: Record<string, number[]>): string[] => Object.entries(ns).flatMap(([f, xs]) => xs.map((n) => `${f}-${n}`));
 
 describe('sub-area ids', () => {

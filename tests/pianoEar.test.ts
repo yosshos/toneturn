@@ -107,8 +107,8 @@ describe("the pianist's ear: measured by what is played", () => {
     expect(tag('harmonise')).toBe('cadences/harmonize');
     expect(tag('transpose')).toBe('transpose/pitch');
   });
-  it("a new piano player's Today has ear items with every emphasis", () => {
-    for (const emphasis of ['classical', 'jazz', 'both'] as const) expect(activeFamilies({ ...DEFAULT_DRILL_SETTINGS, emphasis, instrument: 'piano' }, {}).map((f) => f.id)).toContain('k-ear');
+  it("a new piano player's Today has ear items in every track record", () => {
+    for (const tracks of [['classical'], ['jazz'], ['jazz', 'classical'], undefined]) expect(activeFamilies({ ...DEFAULT_DRILL_SETTINGS, instrument: 'piano', tracks }, {}).map((f) => f.id)).toContain('k-ear');
   });
   it('the placement probe is a real ear item', () => {
     const d = generate(KEYS_EAR_PROBE);
@@ -138,8 +138,8 @@ const base: PathInput = {
 const keysSteps = () => stepCatalogue().filter((s) => eligible(s, { ...courseInput(base, 'keys'), ladderFamilies: ladderFamiliesFor('keys', DEFAULT_DRILL_SETTINGS) }));
 
 describe('the keys path', () => {
-  it("has the pianist's ear in every emphasis, and the three new piano topics", () => {
-    for (const emphasis of ['classical', 'jazz', 'both'] as const) expect(shownFamilies({ emphasis }).map((f) => f.id)).toContain('k-ear');
+  it("has the pianist's ear, and the three new piano topics", () => {
+    expect(shownFamilies({}).map((f) => f.id)).toContain('k-ear');
     const topics = new Set(keysSteps().filter((s) => s.topic).map((s) => s.topic));
     for (const t of ['key-notes', 'key-read', 'key-shapes', 'key-scales']) expect(topics.has(t), t).toBe(true);
     expect(keysSteps().some((s) => s.ladder?.family === 'k-ear')).toBe(true);

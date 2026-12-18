@@ -76,13 +76,13 @@ describe('ranges (§4.9)', () => {
 
 describe('the plan by kind (§5.5)', () => {
   it('piano jazz: drills, improvising, ear and lessons; the shares sum to 1; no plan for Ear', () => {
-    const p = plannedSplit('keys', 'jazz')!;
+    const p = plannedSplit('keys', ['jazz'])!;
     const sum = Object.values(p).reduce((a, b) => a + (b ?? 0), 0);
     expect(sum).toBeCloseTo(1, 5);
     expect(p.improv).toBeGreaterThan(0);
     expect(p.lessons).toBeCloseTo(0.1, 5);
-    expect(plannedSplit('ear', 'jazz')).toBeNull();
-    expect(plannedSplit('keys', 'classical')!.pieces).toBeGreaterThan(0);
+    expect(plannedSplit('ear', ['jazz'])).toBeNull();
+    expect(plannedSplit('keys', ['classical'])!.pieces).toBeGreaterThan(0);
   });
 });
 

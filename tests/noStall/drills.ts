@@ -182,7 +182,7 @@ const VIEW: PathView = { units: [], history: [], current: null, progress: { done
 const ctxOf = (items: Record<string, ItemState>, day: string, T = 30): Ctx => ({ s: S, ds: DS, items, course: 'keys', day, T, reviewsDue: 0, view: VIEW, midi: true, input: true, cover: {} }) as Ctx;
 function cellsOf(items: Record<string, ItemState>, keys: string[], day: string): MatrixCell[] {
   const tier = matrixTierOf(S, DS, items, {});
-  const all = keyMatrix(P, tier, items, { jazz: true, day, instrument: 'piano', focus: { main: 'jazz', also: [] } });
+  const all = keyMatrix(P, tier, items, { jazz: true, day, instrument: 'piano', tracks: { tracks: ['jazz' as const], electives: [] } });
   const by = new Map(all.map((x) => [cellKey(x), x]));
   return keys.map((k) => by.get(k)!).filter(Boolean);
 }

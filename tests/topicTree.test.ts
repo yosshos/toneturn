@@ -7,7 +7,7 @@ import { shownFamilies } from '../src/engine/drills/plan';
 import { subTree } from '../src/engine/practice/subTree';
 import { isAbove, isoRuns, TopicTree } from '../src/ui/TopicTree';
 
-const tree = subTree(shownFamilies({ emphasis: 'both', instrument: 'piano' }))!;
+const tree = subTree(shownFamilies({ instrument: 'piano' }))!;
 const html = (lang: 'en' | 'he', level: number | null, topic = 'improv') =>
   renderToStaticMarkup(createElement(TopicTree, { tree, lang, topic, items: {}, areaLevel: () => level, progressOf: () => undefined, directOf: () => false, openSubs: [], onOpenSub: () => {}, onRow: () => {}, onExtra: () => {} }));
 

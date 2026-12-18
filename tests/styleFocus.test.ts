@@ -13,7 +13,8 @@ import {
   focusOf,
   focusRef,
   heavyStyle,
-  improvStyleFor,
+  improvStyleOf,
+  tracksOf,
   isStyleUnit,
   legacyFocus,
   logStyleMinutes,
@@ -57,6 +58,8 @@ import { itemFromRaw } from '../src/cloud/teacher';
 import '../src/engine/topics';
 
 const C = (main: StyleFocus['main'], also: StyleFocus['also'] = []): StyleFocus => ({ main, also });
+/** A piano track record (SPEC-WORKOUT-SUBAREA §8: block H reads the record, not the style focus). */
+const R = (tracks: ('jazz' | 'classical')[], electives: ('soul' | 'gospel' | 'nola' | 'blues')[] = []) => ({ tracks, electives });
 
 describe('the model (§1, §3)', () => {
   it('a main style and up to two more; jazz is the default main; the guitar add-ons are "also" only', () => {
@@ -146,23 +149,19 @@ describe('one weight function (§4, §8.3)', () => {
     expect(tot.also / n).toBeGreaterThan(0.2);
     expect(tot.rest / n).toBeGreaterThan(0.04);
   });
-  it('improvisation: the band and the tune in the main style in about 60 % of sessions (courses without tracks)', () => {
-    const s = { styleFocus: { guitar: C('brazil', ['soul']) } };
-    const by: Record<string, number> = {};
-    for (let d = 0; d < 365; d++) {
-      const x = improvStyleFor(s, 'guitar', addDays('2026-01-01', d));
-      by[x] = (by[x] ?? 0) + 1;
+  it('improvisation on a course without a track table (one track, SPEC-WORKOUT-SUBAREA §8): the old style focus no longer steers it', () => {
+    const a = { styleFocus: { guitar: C('brazil', ['soul']) } };
+    const b = { styleFocus: { guitar: C('classical') } };
+    for (let d = 0; d < 60; d++) {
+      const day = addDays('2026-01-01', d);
+      expect(improvStyleOf(tracksOf(a, 'guitar'), 'guitar', day)).toBe(improvStyleOf(tracksOf(b, 'guitar'), 'guitar', day));
     }
-    expect(by.brazil / 365).toBeGreaterThan(0.5);
-    expect(by.brazil / 365).toBeLessThan(0.72);
-    expect(by.soul / 365).toBeGreaterThan(0.18);
-    expect(365 - by.brazil - by.soul).toBeGreaterThan(10); // the rest gets its share too
   });
   it('the piano improvises in its Jazz track by the track split: the elective about 20 %, no pop, no classical', () => {
     const s = { styleFocus: { keys: C('brazil', ['soul']) } };
     const by: Record<string, number> = {};
     for (let d = 0; d < 365; d++) {
-      const x = improvStyleFor(s, 'keys', addDays('2026-01-01', d));
+      const x = improvStyleOf(tracksOf(s, 'keys'), 'keys', addDays('2026-01-01', d));
       by[x] = (by[x] ?? 0) + 1;
     }
     expect(by.pop ?? 0).toBe(0);
@@ -171,18 +170,17 @@ describe('one weight function (§4, §8.3)', () => {
     expect((by.soul ?? 0) / 365).toBeLessThan(0.15);
   });
   it('a classical main style plays repertoire in the improvisation share; the workout block carries today\'s style', () => {
-    expect(improvMode('keys', undefined, 'classical')).toBe('repertoire');
-    expect(improvMode('keys', undefined, 'jazz')).toBe('improv');
-    expect(improvMode('drums', undefined, 'classical')).toBe('grooves');
+    expect(improvMode('keys', false)).toBe('repertoire');
+    expect(improvMode('keys', true)).toBe('improv');
+    expect(improvMode('drums', false)).toBe('grooves');
   });
 });
 
 describe('every style open from day one (§2, §8.1)', () => {
   it('Practice shows every family whatever the old emphasis / add-ons / track', () => {
     const ids = (o: Parameters<typeof shownFamilies>[0]) => shownFamilies(o).map((f) => f.id);
-    expect(ids({ emphasis: 'classical', instrument: 'piano' })).toEqual(ids({ emphasis: 'jazz', instrument: 'piano' }));
-    expect(ids({ emphasis: 'both', instrument: 'guitar', guitarAddOns: [] })).toEqual(expect.arrayContaining(['g-flamenco', 'g-fingerstyle', 'g-prog', 'g-jazz']));
-    expect(ids({ emphasis: 'both', instrument: 'bass', bassTrack: 'jazz' })).toEqual(ids({ emphasis: 'both', instrument: 'bass', bassTrack: 'prog' }));
+    expect(ids({ instrument: 'guitar', guitarAddOns: [] })).toEqual(expect.arrayContaining(['g-flamenco', 'g-fingerstyle', 'g-prog', 'g-jazz']));
+    expect(ids({ instrument: 'bass', bassTrack: 'jazz' })).toEqual(ids({ instrument: 'bass', bassTrack: 'prog' }));
   });
   it('the path leaves out only the styled levels outside the focus (they stay in Practice); the jazz core never', () => {
     const jz = new Set(styleHiddenLevels('bass', C('jazz')));
@@ -216,8 +214,8 @@ describe('the path: style units of the main style every 2–3 core units (§4)',
 });
 
 describe('block H: the style block in the matrix (§5)', () => {
-  it('styled levels that play in any key become style rungs, open at the tier, with their tier in the focus', () => {
-    const rungs = styleRungs(catalog(), 5, C('brazil', ['soul']));
+  it('styled levels that play in any key become style rungs, open at the tier, with their rank in the track record', () => {
+    const rungs = styleRungs(catalog(), 5, R(['jazz'], ['soul']));
     const br = rungs.find((r) => r.style === 'brazil');
     expect(br?.block).toBe('H');
     expect(br?.tier).toBe('main');
@@ -227,11 +225,13 @@ describe('block H: the style block in the matrix (§5)', () => {
   });
   it('the content agent\'s families feed block H by their tags (k-brazil, k-montuno, g-brazil, g-guajeo); hidden levels never', () => {
     expect(styleOfFamily({ id: 'k-brazil', styleId: 'brazil' })).toBe('brazil');
-    const piano = styleRungs(catalog(), 5, C('brazil', ['afrocuban']));
+    const piano = styleRungs(catalog(), 5, R(['jazz']));
     expect(piano.some((r) => r.fam === 'k-brazil' && r.style === 'brazil' && r.tier === 'main')).toBe(true);
-    expect(piano.some((r) => r.fam === 'k-montuno' && r.style === 'afrocuban' && r.tier === 'also')).toBe(true);
+    expect(piano.some((r) => r.fam === 'k-montuno' && r.style === 'afrocuban' && r.tier === 'main')).toBe(true);
+    // the jazz styles rank below a classical first track
+    expect(styleRungs(catalog(), 5, R(['classical', 'jazz'])).some((r) => r.fam === 'k-brazil' && r.tier === 'also')).toBe(true);
     expect(piano.every((r) => catalog().some((f) => f.levels.some((l) => l.id === r.id)))).toBe(true); // hidden levels never (catalog() drops them)
-    const gtr = styleRungs(guitarCatalog().filter((f) => f.instruments.includes('guitar') && !f.retired), 5, C('brazil'));
+    const gtr = styleRungs(guitarCatalog().filter((f) => f.instruments.includes('guitar') && !f.retired), 5);
     expect(gtr.some((r) => r.fam === 'g-brazil')).toBe(true);
     expect(gtr.some((r) => r.fam === 'g-guajeo')).toBe(true);
   });
@@ -246,23 +246,23 @@ describe('block H: the style block in the matrix (§5)', () => {
       expect(b.length, st).toBeGreaterThan(0);
     }
   });
-  it('the matrix gets H cells; the summary counts only the focus styles; today\'s plan gives them their slice', () => {
-    const cells = keyMatrix(catalog(), 3, {}, { focus: C('brazil'), groups: ['major'], day: '2026-11-23' });
+  it('the matrix gets H cells of the record\'s tracks only (no off-track cells); today\'s plan gives them their slice', () => {
+    const cells = keyMatrix(catalog(), 3, {}, { tracks: R(['jazz']), jazz: true, groups: ['major'], day: '2026-11-23' });
     const h = cells.filter((c) => c.block === 'H');
     expect(h.length).toBeGreaterThan(0);
     expect(h.some((c) => c.tier === 'main')).toBe(true);
     const sum = matrixSummary(cells);
-    expect(sum.cells).toBe(cells.filter((c) => c.tier !== 'rest').length);
+    expect(sum.cells).toBe(cells.length);
     const plan = todayTechPlan(cells, { minutes: 40, weekRoot: 0, focus: C('brazil'), day: '2026-11-23' });
     expect(plan.some((p) => p.why === 'style')).toBe(true);
     expect(plan.filter((p) => p.why !== 'style').every((p) => p.cell.block !== 'H')).toBe(true);
-    // over many days the rest gets picked too (exposure, never zero)
-    let rest = 0;
-    for (let d = 0; d < 60; d++) rest += pickStyleCells(cells, C('brazil'), 12, addDays('2026-11-01', d)).filter((c) => c.tier === 'rest').length;
-    expect(rest).toBeGreaterThan(0);
+    // SPEC-WORKOUT-SUBAREA §8: an off-track style has weight 0 — the matrix builds no "rest" cells, so none is picked
+    let picked = 0;
+    for (let d = 0; d < 20; d++) picked += pickStyleCells(cells, C('brazil'), 12, addDays('2026-11-01', d)).length;
+    expect(picked).toBeGreaterThan(0);
   });
   it('a key session takes one H rung of the focus styles (main first), never a rest one', () => {
-    const lad = keyLadder(catalog(), 0, 'major', 4, {}, { focus: C('brazil') });
+    const lad = keyLadder(catalog(), 0, 'major', 4, {}, { tracks: R(['jazz']), jazz: true });
     const hs = (lad?.levels ?? []).filter((l) => l.id.includes('accomp-6') || l.id.includes('k-organ') || l.id.includes('k-pop'));
     expect(hs.every((l) => !l.id.includes('k-organ') && !l.id.includes('k-pop'))).toBe(true);
   });
@@ -375,7 +375,7 @@ describe('everything connects (XP, league, path, level test, workout)', () => {
   });
   it('the workout: block H feeds today\'s technique; the improvisation block carries today\'s style', () => {
     const view = buildPath({ ...courseInput({ track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, packs: ['jazz'], plays: ['keys'], minutes: 10, ratings: {} as PathInput['ratings'], events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-23T10:00:00Z') }, 'keys') });
-    const w = suggestWorkout({ total: 40, goal: 'general', priorities: null, reviewsDue: 0, singer: false, view, technique: true, course: 'keys', techTier: 3, opened: 5, mainStyle: 'brazil', improvStyle: 'brazil' });
+    const w = suggestWorkout({ total: 40, goal: 'general', priorities: null, reviewsDue: 0, singer: false, view, technique: true, course: 'keys', techTier: 3, opened: 5, jazzTrack: true, improvStyle: 'brazil' });
     const imp = w.find((b) => b.target.kind === 'improv');
     expect(imp && imp.target.kind === 'improv' ? imp.target.style : null).toBe('brazil');
     expect(styleOfFamily({ id: 'b-latin' })).toBe('afrocuban');

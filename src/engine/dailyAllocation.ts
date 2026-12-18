@@ -11,10 +11,10 @@ import { reviewMinutes, warmMinutes } from './workout2';
 import { pickBudget, pieceLinkBonuses, type BudgetCand, type PieceLinkLike } from './drills/select';
 import { activeTilt, TILT_MAX, type TiltAnswer } from './aiTilt';
 import { countNoun } from './plural';
-import { hasTracks } from './styles';
+import { DEFAULT_TRACK, hasTracks } from './styles';
 import { sharedAreaIds, subOf } from './subAreas';
 
-// ---------------------------------------------------------------- courses and style groups (DA §3.3)
+// ---------------------------------------------------------------- courses and their tracks (DA §3.3, SPEC-WORKOUT-SUBAREA §2.1)
 
 /** The courses the slice plans (a candidate source hosts their segments: the key × exercise matrix on keys, guitar and
  *  bass; the vocal levels on voice, SPEC-VOICE-2 §4.4). Others keep the classic workout. */
@@ -27,10 +27,13 @@ export const daSupported = (c: CourseId | string | undefined | null): boolean =>
  */
 export const VOICE_DA_ON = true;
 
-export type StyleGroup = 'jazz' | 'classical' | 'pop';
-const JAZZ = ['jazz', 'neworleans', 'soul', 'brazil', 'afrocuban'];
-/** DA §3.3 style groups (pop / rock is every other style). */
-export const styleGroupOf = (style: string | undefined | null): StyleGroup => (!style ? 'jazz' : style === 'classical' ? 'classical' : JAZZ.includes(style) ? 'jazz' : 'pop');
+/**
+ * SPEC-WORKOUT-SUBAREA §2.1 (owner 2026-12-18: one workout engine for every course): the tracks the plan splits a
+ * course's minutes over. A course with a track table (the piano): the learner's tracks (`tracksOf(…).tracks`), the
+ * default track when none is given. A course without one: exactly one track, whose id is the course id (nothing names,
+ * shows or branches on it).
+ */
+export const planTracksOf = (course: CourseId, tracks?: readonly string[]): string[] => (hasTracks(course) ? (tracks?.length ? [...new Set(tracks)] : [DEFAULT_TRACK]) : [course]);
 
 // ---------------------------------------------------------------- paces (DA §5.1, §5.4, §8)
 
@@ -47,33 +50,34 @@ interface PresetRow {
   x3: [number, number];
   x1: [number, number];
 }
-/** DA §5.1 presets for the instrument, Voice and Ear courses (sessions × minutes). */
-export function presetsOf(course: CourseId, group: StyleGroup): PresetRow {
+/** DA §5.1 presets for the instrument, Voice and Ear courses (sessions × minutes): one row per course (its track's row;
+ *  the style groups are gone, SPEC-WORKOUT-SUBAREA §8). */
+export function presetsOf(course: CourseId): PresetRow {
   switch (course) {
     case 'keys':
       return { daily: 30, x3: [5, 20], x1: [3, 15] };
     case 'guitar':
-      return group === 'pop' ? { daily: 25, x3: [5, 20], x1: [3, 12] } : { daily: 30, x3: [5, 20], x1: [3, 15] };
+      return { daily: 30, x3: [5, 20], x1: [3, 15] };
     case 'voice':
       // owner 2026-12-06: lengthened (≤ +5 min) so all 7 voice areas hold their weekly count (tests/voice2Da.test.ts
       // DA-COV-1…3); on the 5-minute grid paceOf stores (a 12 would read back as 10, below the 1× count)
-      return { daily: group === 'classical' ? 30 : 25, x3: [5, 20], x1: [3, 15] };
+      return { daily: 25, x3: [5, 20], x1: [3, 15] };
     case 'ear':
       return { daily: 25, x3: [5, 15], x1: [3, 15] };
     default:
       return { daily: 25, x3: [5, 15], x1: [3, 10] };
   }
 }
-export function presetPace(course: CourseId, group: StyleGroup, label: Exclude<PaceLabel, 'custom'>): Pace {
-  const p = presetsOf(course, group);
+export function presetPace(course: CourseId, label: Exclude<PaceLabel, 'custom'>): Pace {
+  const p = presetsOf(course);
   if (label === 'daily') return { label, sessions: 7, minutes: p.daily };
   const [sessions, minutes] = label === '3x' ? p.x3 : p.x1;
   return { label, sessions, minutes };
 }
 /** A plan equal to a preset is that preset (DA §3.1: "a Custom plan equal to a preset is planned exactly as that preset"). */
-export function labelOf(course: CourseId, group: StyleGroup, sessions: number, minutes: number): PaceLabel {
+export function labelOf(course: CourseId, sessions: number, minutes: number): PaceLabel {
   for (const l of ['daily', '3x', '1x'] as const) {
-    const p = presetPace(course, group, l);
+    const p = presetPace(course, l);
     if (p.sessions === sessions && p.minutes === minutes) return l;
   }
   return 'custom';
@@ -85,12 +89,12 @@ const clampMinutes = (n: number) => (Number.isFinite(n) ? Math.max(5, Math.min(1
  * value is the course's daily preset (not progress.ts's "absent = 5 days", which would make a learner who never chose
  * a pace Custom 5 × 30). `minutes` follows the day's length when the learner changed it on Today.
  */
-export function paceOf(stored: Partial<Record<string, Pace>> | undefined, course: CourseId, group: StyleGroup, legacy: { dailyMinutes?: number; practiceDays?: number } = {}): Pace {
+export function paceOf(stored: Partial<Record<string, Pace>> | undefined, course: CourseId, legacy: { dailyMinutes?: number; practiceDays?: number } = {}): Pace {
   const own = stored?.[course];
-  const daily = presetPace(course, group, 'daily');
+  const daily = presetPace(course, 'daily');
   const sessions = clampSessions(own?.sessions ?? legacy.practiceDays ?? daily.sessions);
   const minutes = clampMinutes(legacy.dailyMinutes ?? own?.minutes ?? daily.minutes);
-  return { label: labelOf(course, group, sessions, minutes), sessions, minutes };
+  return { label: labelOf(course, sessions, minutes), sessions, minutes };
 }
 /** DA §8 / TV §4.2: the streak's weekly target from the pace — daily = every day (stored as absent), else its sessions. */
 export const streakTargetOf = (p: Pace): number | undefined => (p.sessions >= 7 ? undefined : Math.max(3, Math.min(6, p.sessions)));
@@ -111,9 +115,9 @@ export const doseKinds = (course: CourseId): ('time' | 'touch')[] => (course ===
  * week), the 3× class from 5 sessions of the 3× length (1 + 1), else the 1× class (Time and Touch alternate weekly by
  * the week index, one dose a week in all; a course with only Time gets Time every week). `week`: the week index.
  */
-export function doseQuota(course: CourseId, group: StyleGroup, sessions: number, minutes: number, week = 0): DoseQuota {
+export function doseQuota(course: CourseId, sessions: number, minutes: number, week = 0): DoseQuota {
   const kinds = doseKinds(course);
-  const p = presetsOf(course, group);
+  const p = presetsOf(course);
   const cls: DoseClass = sessions >= 7 && minutes >= p.daily ? 'daily' : sessions >= 5 && minutes >= p.x3[1] ? '3x' : '1x';
   const per = cls === 'daily' ? 2 : 1;
   if (!kinds.length) return { cls, time: 0, touch: 0 };
@@ -124,20 +128,20 @@ export function doseQuota(course: CourseId, group: StyleGroup, sessions: number,
 
 // ---------------------------------------------------------------- the recommended minimum (DA §5.4)
 
-export const recommendedMinimum = (course: CourseId, group: StyleGroup): { sessions: number; minutes: number } => ({ sessions: 5, minutes: presetsOf(course, group).x3[1] });
-export const dailyFrom = (course: CourseId, group: StyleGroup): number => presetsOf(course, group).daily;
+export const recommendedMinimum = (course: CourseId): { sessions: number; minutes: number } => ({ sessions: 5, minutes: presetsOf(course).x3[1] });
+export const dailyFrom = (course: CourseId): number => presetsOf(course).daily;
 
 /**
  * The weekly count each area gets at a pace (DA §5.1 / §5.4 `projectWeek`): a preset's measured count (7 / 3 / 1);
  * otherwise an estimate from the plan's room — the areas a session holds at their floors after the fixed cost, times
  * the sessions, shared over the areas (slice 1's stand-in for the 12-week projection; docs/BUILD-DA-SLICE-1.md).
  */
-export function projectWeek(course: CourseId, group: StyleGroup, sessions: number, minutes: number): number {
-  const l = labelOf(course, group, sessions, minutes);
+export function projectWeek(course: CourseId, sessions: number, minutes: number): number {
+  const l = labelOf(course, sessions, minutes);
   if (l === 'daily') return 7;
   if (l === '3x') return 3;
   if (l === '1x') return 1;
-  const ax = axesOf(course, group).filter((a) => !a.dose);
+  const ax = axesOf(course).filter((a) => !a.dose);
   const floors = ax.reduce((n, a) => n + a.floor, 0);
   // the fixed cost on a typical day: a review of 2–4 minutes and the overhead
   const fixed = Math.min(4, Math.max(2, Math.round(minutes * 0.1))) + Math.ceil(0.25 * ax.length);
@@ -150,9 +154,9 @@ export function projectWeek(course: CourseId, group: StyleGroup, sessions: numbe
  * DA §5.4 `belowMinimum`: some area comes fewer than 3 times a week, or (a course with doses) the plan's dose quota is
  * the 1× class. Never blocks a choice; it only decides whether the minimum line shows.
  */
-export function belowMinimum(course: CourseId, group: StyleGroup, p: Pick<Pace, 'sessions' | 'minutes'>): boolean {
-  if (projectWeek(course, group, p.sessions, p.minutes) < 3) return true;
-  return doseKinds(course).length > 0 && doseQuota(course, group, p.sessions, p.minutes).cls === '1x';
+export function belowMinimum(course: CourseId, p: Pick<Pace, 'sessions' | 'minutes'>): boolean {
+  if (projectWeek(course, p.sessions, p.minutes) < 3) return true;
+  return doseKinds(course).length > 0 && doseQuota(course, p.sessions, p.minutes).cls === '1x';
 }
 
 // ---------------------------------------------------------------- areas and base shares (DA §3.3)
@@ -162,7 +166,7 @@ export type AxisHost = 'matrix' | 'improv' | 'repertoire' | 'sight' | 'family';
 export interface AxisDef {
   /** The area id (areaMap.ts AREA_MAP), Repertoire included (a ledger line, never ranked). */
   id: string;
-  /** Base share, % (DA §3.3, blended by style). */
+  /** Base share, % (DA §3.3, per track). */
   share: number;
   /** DA §1 floors: 3 content, 2 By ear / Sight-reading, 4 classical Repertoire. */
   floor: number;
@@ -174,29 +178,25 @@ export interface AxisDef {
  * The course's areas with their shares. Shares are percentages of the content minutes; rows, order, floors and hosts are
  * the area map's (`AREA_MAP[course][i].da`, SKILLS-FIX §2.3). Only the courses the daily plan wires (DA_COURSES): the
  * drums and Ear rows wait for K11. `hostOf`: the course source's hosts (SPEC-VOICE-2 §4.4; `daPlan` passes `source.hostOf`).
- * - A course with tracks (the piano, SPEC-TRACKS §3, T3: the one weighting system): the learner's tracks share the
- *   minutes equally — each area's share is the mean of its tracks' columns, so the S areas' minutes are shared and the
- *   V and O minutes split half and half between two tracks (Comping and Improvisation, O-jazz, get half the jazz column;
- *   Repertoire half the classical one). No pop track on the piano (v0.3): a pop main reads as the default track, as in
- *   tracksFromFocus, and the area map's pop column is unused there.
- *   SPEC-MULTI-TRACK §3.1 (MT7): with `trackWeights` (leadTrack.ts leadWeights: the session's lead track ~70 %) the
- *   areas that are not shared-only weigh the tracks' columns by them; the S-only areas (Technique, Touch) keep the
- *   equal mean — S minutes are in every session, unchanged.
- * - Other courses (no track table yet, §7): 70 % the main style's group + 30 % the mean of the "also" groups (DA §3.3).
+ * The shares are per track (SPEC-WORKOUT-SUBAREA §2.2 `da.share: Record<TrackId, number>`, §3 item 2): the learner's
+ * tracks (`planTracksOf`) share the minutes equally — each area's share is the mean of its tracks' columns, so the S
+ * areas' minutes are shared and the V and O minutes split half and half between two tracks (Comping and Improvisation,
+ * O-jazz, get half the jazz column; Repertoire half the classical one). A course without a track table has one track:
+ * the identity.
+ * SPEC-MULTI-TRACK §3.1 (MT7): with `trackWeights` (leadTrack.ts leadWeights: the session's lead track ~70 %) the
+ * areas that are not shared-only weigh the tracks' columns by them; the S-only areas (Technique, Touch) keep the equal
+ * mean — S minutes are in every session, unchanged.
  */
-export function axesOf(course: CourseId, main: StyleGroup, also: StyleGroup[] = [], hostOf?: (id: string) => AxisHost, trackWeights?: Partial<Record<string, number>>): AxisDef[] {
+export function axesOf(course: CourseId, tracks?: readonly string[], hostOf?: (id: string) => AxisHost, trackWeights?: Partial<Record<string, number>>): AxisDef[] {
   if (!daSupported(course)) return [];
-  const tracked = hasTracks(course);
-  // the tracks as tracksFromFocus reads them: a pop main is the default (jazz) track, a pop "also" adds none
-  const groups = [...new Set([main === 'pop' ? 'jazz' : main, ...also.filter((g) => g !== 'pop')])];
-  const others = [...new Set(also.filter((g) => g !== main))];
-  const sOnly = tracked && trackWeights ? new Set(sharedAreaIds()) : null;
-  const wSum = groups.reduce((n, g) => n + (trackWeights?.[g] ?? 0), 0);
+  const ts = planTracksOf(course, tracks);
+  const sOnly = ts.length > 1 && trackWeights ? new Set(sharedAreaIds()) : null;
+  const wSum = ts.reduce((n, g) => n + (trackWeights?.[g] ?? 0), 0);
   return areasOf(course)
     .map((a): AxisDef => {
       const t = a.da.share;
-      const lead = sOnly && wSum > 0 && !sOnly.has(a.id) ? groups.reduce((n, g) => n + t[g] * ((trackWeights?.[g] ?? 0) / wSum), 0) : null;
-      const share = lead !== null ? lead : tracked ? groups.reduce((n, g) => n + t[g], 0) / groups.length : others.length ? 0.7 * t[main] + 0.3 * (others.reduce((n, g) => n + t[g], 0) / others.length) : t[main];
+      const col = (g: string) => t[g] ?? 0;
+      const share = sOnly && wSum > 0 && !sOnly.has(a.id) ? ts.reduce((n, g) => n + col(g) * ((trackWeights?.[g] ?? 0) / wSum), 0) : ts.reduce((n, g) => n + col(g), 0) / ts.length;
       return { id: a.id, share, floor: a.da.floor, host: hostOf ? hostOf(a.id) : a.da.host, ...(a.da.dose ? { dose: a.da.dose } : {}) };
     })
     .filter((a) => a.share > 0);
@@ -585,7 +585,7 @@ export function areaGapShares(axes: readonly Pick<AxisDef, 'id' | 'share'>[], ti
 }
 
 /** The weekly count a pace promises each area (DA §5.1: daily 7, 3× 3, 1× 1; Custom: projected). */
-export const weeklyCountOf = (course: CourseId, group: StyleGroup, p: Pick<Pace, 'sessions' | 'minutes'>): number => projectWeek(course, group, p.sessions, p.minutes);
+export const weeklyCountOf = (course: CourseId, p: Pick<Pace, 'sessions' | 'minutes'>): number => projectWeek(course, p.sessions, p.minutes);
 
 // ---------------------------------------------------------------- the local week of areas practised (slice 1's cover row)
 

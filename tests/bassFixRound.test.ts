@@ -410,7 +410,7 @@ describe('B18 standards: 36 tunes for bass walking, each with its feel', () => {
 });
 
 describe('N10 low-B levels only with a low B', () => {
-  const ids = (t?: string) => shownFamilies({ emphasis: 'both', instrument: 'bass', bassTuning: t }).flatMap((f) => f.levels.map((l) => l.id));
+  const ids = (t?: string) => shownFamilies({ instrument: 'bass', bassTuning: t }).flatMap((f) => f.levels.map((l) => l.id));
   it('hidden in the hub on 4-string and drop D, shown on 5- and 6-string', () => {
     for (const t of [undefined, 'bass', 'bass-dropd']) for (const id of LOW_B_LEVELS) expect(ids(t), `${t}`).not.toContain(id);
     for (const t of ['bass5', 'bass6']) for (const id of LOW_B_LEVELS) expect(ids(t), t).toContain(id);

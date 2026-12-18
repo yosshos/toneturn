@@ -20,7 +20,7 @@ const base = (over: Partial<StripInput> = {}): StripInput => ({
   axes: ['technique', 'harmony', 'comping'],
   weekly: 3,
   plan: { technique: 6, harmony: 5 },
-  dose: { quota: doseQuota('keys', 'jazz', 7, 30), on: { time: true, touch: true } },
+  dose: { quota: doseQuota('keys', 7, 30), on: { time: true, touch: true } },
   ...over,
 });
 const cover = (days: Record<string, string[]>): CoverLog => ({ keys: days });
@@ -63,9 +63,9 @@ describe('§9.7 dose line — every row of the state table', () => {
     expect(doseText(D('touch', 'nextWeek', 0, 0), 'he', 'current', 'Touch')).toBe('Touch: המנה בשבוע הבא');
   });
   it('below Level 3, or Touch without MIDI: no dose line', () => {
-    const s = weekStripOf(base({ dose: { quota: doseQuota('keys', 'jazz', 7, 30), on: { time: false, touch: false } } }));
+    const s = weekStripOf(base({ dose: { quota: doseQuota('keys', 7, 30), on: { time: false, touch: false } } }));
     expect(s.doses).toEqual([]);
-    const noMidi = weekStripOf(base({ dose: { quota: doseQuota('keys', 'jazz', 7, 30), on: { time: true, touch: false } } }));
+    const noMidi = weekStripOf(base({ dose: { quota: doseQuota('keys', 7, 30), on: { time: true, touch: false } } }));
     expect(noMidi.doses.map((d) => d.kind)).toEqual(['time']);
     expect(weekStripOf(base({ dose: null })).doses).toEqual([]);
   });
@@ -83,9 +83,9 @@ describe('dose states from the course week (§3.1 quota)', () => {
     expect(weekStripOf(base({ log: cover({ '2026-11-29': ['dose-time'] }) })).doses[0].state).toBe('next');
   });
   it('3× class: one each; 1× class: alternating, the other next week', () => {
-    const x3 = weekStripOf(base({ dose: { quota: doseQuota('keys', 'jazz', 5, 20), on: { time: true, touch: true } }, log: cover({ '2026-12-02': ['dose-time'] }) }));
+    const x3 = weekStripOf(base({ dose: { quota: doseQuota('keys', 5, 20), on: { time: true, touch: true } }, log: cover({ '2026-12-02': ['dose-time'] }) }));
     expect(x3.doses).toEqual([D('time', 'done', 1, 1), D('touch', 'next', 0, 1)]);
-    const x1 = weekStripOf(base({ dose: { quota: doseQuota('keys', 'jazz', 3, 15, 0), on: { time: true, touch: true } } }));
+    const x1 = weekStripOf(base({ dose: { quota: doseQuota('keys', 3, 15, 0), on: { time: true, touch: true } } }));
     expect(x1.doses).toEqual([D('time', 'next', 0, 1), D('touch', 'nextWeek', 0, 0)]);
   });
 });
@@ -140,7 +140,7 @@ describe('§10 strip and §10.1 sheet rows', () => {
   });
   it('DA-ZERO-1: no rendered string or aria line holds a 0, in any state', () => {
     const logs = [{}, cover({ '2026-12-01': ['technique', 'dose-time'] }), cover({ '2026-12-03': ['harmony', 'dose-touch', 'dose-time'] })];
-    const quotas = [doseQuota('keys', 'jazz', 7, 30), doseQuota('keys', 'jazz', 5, 20), doseQuota('keys', 'jazz', 3, 15, 0), doseQuota('keys', 'jazz', 3, 15, 1)];
+    const quotas = [doseQuota('keys', 7, 30), doseQuota('keys', 5, 20), doseQuota('keys', 3, 15, 0), doseQuota('keys', 3, 15, 1)];
     for (const log of logs)
       for (const quota of quotas)
         for (const lang of ['en', 'he'] as const) {
@@ -160,7 +160,7 @@ describe('voice (SPEC-VOICE-2 §4.4): the strip on the voice plan — areas only
   };
   it('the voice dose quota is empty and nothing is owed: no dose line, whatever the pace (Time is an area of its own)', () => {
     for (const [n, T] of [[7, 25], [5, 15], [3, 12]] as const) {
-      const q = doseQuota('voice', 'jazz', n, T);
+      const q = doseQuota('voice', n, T);
       expect([q.time, q.touch], `${n}x${T}`).toEqual([0, 0]);
     }
     for (const T of [15, 25, 45]) {

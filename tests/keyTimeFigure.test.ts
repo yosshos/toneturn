@@ -20,7 +20,7 @@ describe('one figure for the time left (By key line = the keys added up)', () =>
     const cells = worked(fresh());
     const sum = matrixSummary(cells);
     const row = sum.byKey.find((k) => k.root === 0 && k.group === 'major')!;
-    const own = cells.filter((c) => c.root === 0 && c.group === 'major' && c.tier !== 'rest');
+    const own = cells.filter((c) => c.root === 0 && c.group === 'major');
     expect(row.minutes).toBeCloseTo(own.filter((c) => c.need.s < 2 && !c.need.cool).reduce((n, c) => n + c.minutes, 0), 6);
     // the old figure (every cell) was larger whenever a cell was closed or resting
     expect(own.reduce((n, c) => n + c.minutes, 0)).toBeGreaterThan(row.minutes);

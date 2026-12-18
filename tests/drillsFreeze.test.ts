@@ -21,7 +21,7 @@ import { hubFamilyLevel, specRowOf } from '../src/engine/drills/offerLevel';
 import { coreTierJob, priorTier } from '../src/ui/todayTech';
 import { lineLicksSteps } from '../src/engine/licks';
 import { lickPool } from '../src/engine/vocab';
-import { focusOf } from '../src/engine/styleFocus';
+import { inJazz, planRecordOf } from '../src/engine/styleFocus';
 import { drillWarmSteps } from '../src/ui/drillWarm';
 import { DEFAULT_SETTINGS, type Settings } from '../src/storage/progress';
 import type { ItemState } from '../src/engine/drills/types';
@@ -96,7 +96,7 @@ describe('drills freeze: the hub reads only what it shows', () => {
     let tier = -1;
     runAll(coreTierJob('piano', ORDER, items, (t) => void (tier = t)));
     runAll(lineLicksSteps());
-    const opts = { jazz: ds.emphasis === 'jazz', instrument: 'piano' as const, licks: lickPool(items, settings.lickBook), focus: focusOf(settings, 'keys') };
+    const opts = { jazz: inJazz(settings, 'keys'), instrument: 'piano' as const, licks: lickPool(items, settings.lickBook), tracks: planRecordOf(settings, 'keys') };
     const m0 = gens.n;
     let matrixMost = 0;
     for (const s of matrixShapeSteps(families('piano'), tier >= 0 ? tier : priorTier(settings, ds, {}), opts)) {

@@ -6,6 +6,7 @@ import '../src/engine/topics';
 import { families, itemTargetBpm, specDrills } from '../src/engine/drills/plan';
 import { newItem } from '../src/engine/drills/ladder';
 import { keyMatrix } from '../src/engine/drills/keyMatrix';
+import { inJazz, planRecordOf } from '../src/engine/styleFocus';
 import type { LevelDef } from '../src/engine/drills/generate';
 import type { ItemState } from '../src/engine/drills/types';
 import type { PathView } from '../src/engine/path';
@@ -45,7 +46,7 @@ describe('the daily plan does not read the wall clock', () => {
       const s = { courseStart: { [course]: { report: 'bit' } }, drillStart: {}, styleFocus: { [course]: { main, also: [] } } } as unknown as Settings;
       const ds = { instrument: inst, keyOrder: 'fifths-up' } as never;
       // a played learner: every 12th cell of the beginner's matrix closed (the golden's generated learner, deterministic)
-      keyMatrix(fams, matrixTierOf(s, ds, {}, {}), {}, { day: DAY, instrument: inst, focus: { main, also: [] } }).forEach((c, i) => {
+      keyMatrix(fams, matrixTierOf(s, ds, {}, {}), {}, { day: DAY, instrument: inst, jazz: inJazz(s, course), tracks: planRecordOf(s, course) }).forEach((c, i) => {
         if (i % 12 === 0) closeLevel(c.level, items);
       });
       expect(Object.keys(items).length).toBeGreaterThan(0);

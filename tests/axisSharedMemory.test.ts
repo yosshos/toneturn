@@ -209,7 +209,7 @@ describe('one achievement memory: the daily workout reads and writes the same st
     for (const b of plan?.blocks ?? []) {
       if (b.target.kind !== 'rung' || !b.target.cells?.length) continue;
       const tier = matrixTierOf(S, DS, items, {});
-      const all = keyMatrix(P, tier, items, { jazz: true, day, instrument: 'piano', focus: { main: 'jazz', also: [] } });
+      const all = keyMatrix(P, tier, items, { jazz: true, day, instrument: 'piano', tracks: { tracks: ['jazz' as const], electives: [] } });
       const by = new Map(all.map((x) => [cellKey(x), x]));
       const cells = b.target.cells.map((k) => by.get(k)!).filter(Boolean);
       if (!cells.length) continue;

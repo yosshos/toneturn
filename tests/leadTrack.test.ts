@@ -97,9 +97,9 @@ describe('MT7: the ledger', () => {
 
 describe('MT7: the plan weighs the areas by the lead', () => {
   it('the lead track weighs the V and O areas; the S-only areas keep the equal mean', () => {
-    const eq = axesOf('keys', 'jazz', ['classical']);
-    const jz = axesOf('keys', 'jazz', ['classical'], undefined, leadWeights(T2, 'jazz'));
-    const cl = axesOf('keys', 'jazz', ['classical'], undefined, leadWeights(T2, 'classical'));
+    const eq = axesOf('keys', ['jazz', 'classical']);
+    const jz = axesOf('keys', ['jazz', 'classical'], undefined, leadWeights(T2, 'jazz'));
+    const cl = axesOf('keys', ['jazz', 'classical'], undefined, leadWeights(T2, 'classical'));
     const sh = (xs: typeof eq, id: string) => xs.find((a) => a.id === id)?.share ?? 0;
     expect(sh(jz, 'technique')).toBe(sh(eq, 'technique'));
     expect(sh(cl, 'technique')).toBe(sh(eq, 'technique'));

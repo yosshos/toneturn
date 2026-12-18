@@ -8100,7 +8100,7 @@ export function buildCatalog(): FamilyDef[] {
         ET(23, 8, 'Transpose eight notes over a tenth', 'טרנספוזיציה של שמונה צלילים במרחב של דצימה'),
       ],
     },
-    // AUDIT-CONTENT-THEORY R-1/R-2/R-5: rhythm & meter on the keys, for either emphasis (keysRhythm.ts).
+    // AUDIT-CONTENT-THEORY R-1/R-2/R-5: rhythm & meter on the keys, for either track (keysRhythm.ts).
     keysRhythmFamily(),
     // Voice leading as a performed skill (AUDIT-CONTENT-THEORY §ה.2, VL-1…VL-7): voiceLeadDrills.ts.
     pianoVoiceLeadFamily(),

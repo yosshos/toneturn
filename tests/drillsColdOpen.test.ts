@@ -132,7 +132,7 @@ describe('the matrix shape built in slices = the frozen one-loop build', () => {
   const cases: [LadderInst, number, Record<string, unknown>][] = [
     ['piano', 1, { jazz: false }],
     ['piano', 5, { jazz: true, licks: LICKS.slice(0, 3), focus: { main: 'jazz', also: ['brazil'] } }],
-    ['guitar', 4, { focus: { main: 'jazz', also: [] } }],
+    ['guitar', 4, { tracks: { tracks: ['jazz' as const], electives: [] } }],
     ['bass', 6, { focus: { main: 'soul', also: [] } }],
   ];
   for (const [inst, tier, extra] of cases)

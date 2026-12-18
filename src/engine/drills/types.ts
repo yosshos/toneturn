@@ -1586,7 +1586,6 @@ export interface DrillSettings {
   continuous?: string;
   /** @deprecated ignored (see `continuous`). */
   continuousAccuracy?: number;
-  emphasis: 'both' | 'classical' | 'jazz';
   inPath: boolean;
   inWorkout: boolean;
   /** Key mastery (owner 2026-11-14): Today / the workout lean on weak and untried keys (absent = on). */
@@ -1600,7 +1599,7 @@ export interface DrillSettings {
   /** Piano (L-091): what an exercise shows while it is played — the staff, the keyboard (the keys lit), or both
    *  (default staff). The result always shows the staff (its marks). */
   pianoView?: 'staff' | 'keys' | 'both';
-  /** Guitar: genre filter (like the piano emphasis); 'all' or absent = every family. */
+  /** Guitar: genre filter; 'all' or absent = every family. */
   /** Piano by microphone only (0.67, owner): levels that need MIDI (loudness, release, pedal) are hidden. */
   pianoMicOnly?: boolean;
   /** Bass (BASS_NICHE_PLAN): the track the jazz / prog families open by — jazz, prog or both (absent = both). */
@@ -1625,4 +1624,4 @@ export type GuitarAddOn = 'jazz' | 'flamenco' | 'fingerstyle' | 'prog';
 export const VARIANT_SHOWN_BELOW = 100;
 export const variantTag = (option?: number): string => ((option ?? 0) < VARIANT_SHOWN_BELOW ? ` · ${(option ?? 0) + 1}` : '');
 
-export const DEFAULT_DRILL_SETTINGS: DrillSettings = { showFingering: true, keyOrder: 'fifths-up', emphasis: 'both', inPath: true, inWorkout: true };
+export const DEFAULT_DRILL_SETTINGS: DrillSettings = { showFingering: true, keyOrder: 'fifths-up', inPath: true, inWorkout: true };

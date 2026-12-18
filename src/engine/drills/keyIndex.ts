@@ -18,8 +18,8 @@ import { canOffer, offerSpecs, stamping, type OfferLearner } from '../offer/gate
 import { closedIndexOf, hasEdgesInto, pickMatches } from '../offer/graph';
 import { SUB_SPEC_ROWS } from '../offer/subSpecs';
 import { styleOfLevel, type StyleId } from '../styles';
-import { styleTier, type StyleFocus, type StyleTier } from '../styleFocus';
-import { itemTrack, tracksFromFocus } from '../tracks';
+import { trackRank, type CourseTracks, type TrackRank } from '../styleFocus';
+import { itemTrack } from '../tracks';
 import { openUntil, topRungs, LATER_MINS, type RungRows, type TopRung } from './topLadder';
 import { classifyOption, rowAdmits } from './tonality';
 import { BASS_STD } from './bass';
@@ -352,9 +352,9 @@ export interface LadderRung {
   off?: number;
   /** The rung's own title (after the mode's name); else the level's. */
   title?: { en: string; he: string };
-  /** Block H: the rung's style and its tier in the player's focus (main / also / rest — the rest only for exposure). */
+  /** Block H: the rung's style and its rank in the learner's track record (styleFocus.trackRank: main / also). */
   style?: StyleId;
-  tier?: StyleTier;
+  tier?: TrackRank;
   /** RESEARCH-TOP-TIERS §1.5: the area the rung counts in (family + kind + option; ladderAreas.ts). */
   area?: string;
   /** BYKEY-AUDIT P5 (owner wish 2026-12-18): a Harmony step added to the key session because it opens a Comping / Solo
@@ -387,17 +387,18 @@ const keyable = (l: LevelDef, root?: number): boolean => l.keys === 'major' || l
 
 /**
  * Block H (SPEC-STYLE-FOCUS §5): the style rungs of the families given, open at the tier — every styled level that can
- * be played in any key (tagged on the level / family, styles.ts), the two nearest the tier per style. With a focus,
- * each rung carries its tier; "rest" styles stay in (the workout's 10 % exposure) unless `focusOnly`.
+ * be played in any key (tagged on the level / family, styles.ts), the two nearest the tier per style. With a track
+ * record (SPEC-WORKOUT-SUBAREA §8, SPEC-TRACKS §1/§6: an elective is a track tag), each rung carries its rank, and a
+ * style the record gives no weight is left out (its content stays open in Practice; the taster brings it).
  */
-export function styleRungs(fams: FamilyDef[], tier: number, focus?: StyleFocus, o: { focusOnly?: boolean; /** Only levels practised in this key. */ root?: number; /** B3 (SPEC-PRACTICE-BY-SUBAREA §3.3): the sub-area gate decides instead of styleRungTier ≤ tier. */ admit?: (l: LevelDef) => boolean } = {}): LadderRung[] {
+export function styleRungs(fams: FamilyDef[], tier: number, tracks?: CourseTracks, o: { /** Only levels practised in this key. */ root?: number; /** B3 (SPEC-PRACTICE-BY-SUBAREA §3.3): the sub-area gate decides instead of styleRungTier ≤ tier. */ admit?: (l: LevelDef) => boolean } = {}): LadderRung[] {
   const t = Math.max(0, tier);
   const by = new Map<StyleId, { f: FamilyDef; l: LevelDef }[]>();
   for (const f of fams)
     for (const l of f.levels) {
       const st = styleOfLevel(l, f);
       if (!st || !keyable(l, o.root) || (o.admit ? !o.admit(l) : styleRungTier(l) > t)) continue;
-      if (focus && o.focusOnly && styleTier(focus, st) === 'rest') continue;
+      if (tracks && !trackRank(tracks, st)) continue;
       by.set(st, [...(by.get(st) ?? []), { f, l }]);
     }
   const out: LadderRung[] = [];
@@ -411,7 +412,7 @@ export function styleRungs(fams: FamilyDef[], tier: number, focus?: StyleFocus, 
       const open = sorted.filter(({ l }) => !subGated(l)).at(-1);
       if (open) top.unshift(open);
     }
-    for (const { f, l } of top) out.push({ fam: f.id, id: l.id, min: styleRungTier(l), block: 'H', style: st, ...(focus ? { tier: styleTier(focus, st) } : {}) });
+    for (const { f, l } of top) out.push({ fam: f.id, id: l.id, min: styleRungTier(l), block: 'H', style: st, ...(tracks ? { tier: trackRank(tracks, st)! } : {}) });
   }
   return out;
 }
@@ -661,13 +662,6 @@ const oneKeyTitle = (l: LevelDef): { en: string; he: string } => {
   return { en: cut(l.title.en), he: cut(l.title.he) };
 };
 
-/**
- * SPEC-STYLE-FOCUS §6 (owner 2026-11-22): "jazz rungs a tier earlier" follows the style focus — the course's main style is
- * jazz. The old piano emphasis (`jazz`, from drills.emphasis) is read only when no focus is given (read-only for one
- * version), so a focus with another main style never opens the jazz rungs early whatever the old setting says.
- */
-export const jazzFirst = (opts: { jazz?: boolean; focus?: Pick<StyleFocus, 'main'> }): boolean => (opts.focus ? opts.focus.main === 'jazz' : !!opts.jazz);
-
 /** Key-neutral finger technique whose key list is a list of neck positions (g-fretting-6, b-fret-6 stretches). */
 const POSITION_FAMS = new Set(['g-fretting', 'b-fret']);
 /** Tags of the mode views: they keep their rows and pick only their mode (the row filter does not apply). */
@@ -686,9 +680,10 @@ export type OpenKeyOpts = {
   licks?: Lick[];
   /** The instrument's ladder (default the piano's). */
   instrument?: LadderInst;
-  /** SPEC-STYLE-FOCUS: the course's style focus — block H's tiers. */
-  focus?: StyleFocus;
-  /** The player's items: the jazz focus opens a rung two tiers early only once every exercise one tier up is passed. */
+  /** SPEC-WORKOUT-SUBAREA §8: the course's track record (styleFocus.tracksOf; absent on a course without a track table)
+   *  — block H's ranks and the sub-area windows' tracks. */
+  tracks?: CourseTracks;
+  /** The player's items: the jazz track opens a rung two tiers early only once every exercise one tier up is passed. */
   items?: Record<string, ItemState>;
   /** B3 (SPEC-PRACTICE-BY-SUBAREA §3.3), piano: the gate level per sub-area (practice/subGate.ts); absent sub-areas
    *  gate at `tier`. The piano always gates by sub-area; guitar and bass keep the rung's own tier. */
@@ -708,11 +703,11 @@ export type OpenKeyOpts = {
  * the tier rule (the fresh slot, B3b), and so does a rung outside STEP_SUB. Returns the gate (the tier the rung's picks
  * read), -1 when it stays shut, or null when the tier rule applies.
  */
-export function pianoRungGate(r: LadderRung, tier: number, gates: SubGates | undefined, jazz: boolean, focus?: StyleFocus): number | null {
+export function pianoRungGate(r: LadderRung, tier: number, gates: SubGates | undefined, jazz: boolean, tracks?: CourseTracks): number | null {
   const sub = STEP_SUB[r.id] as PianoSubId | undefined;
   if (r.block === 'R' || !sub) return null;
   const g = gateOf(gates, sub, tier, itemTrack(r.id));
-  const w = subWindow(sub, g, focus ? tracksFromFocus(focus).tracks : undefined);
+  const w = subWindow(sub, g, tracks?.tracks);
   if (!w) return -1;
   const lvl = rungLevelOf(r);
   const until = openUntil(r);
@@ -725,10 +720,10 @@ export function pianoRungGate(r: LadderRung, tier: number, gates: SubGates | und
 }
 
 /** B3 §3.3 the review floor: a piano rung whose level (an nps span: its top) lies below its sub-area's gate − 2. */
-export function belowReview(r: LadderRung, tier: number, gates: SubGates | undefined, focus?: StyleFocus): boolean {
+export function belowReview(r: LadderRung, tier: number, gates: SubGates | undefined, tracks?: CourseTracks): boolean {
   const sub = STEP_SUB[r.id] as PianoSubId | undefined;
   if (r.block === 'R' || !sub || (r.block === 'S' && !r.mode)) return false;
-  const w = subWindow(sub, gateOf(gates, sub, tier, itemTrack(r.id)), focus ? tracksFromFocus(focus).tracks : undefined);
+  const w = subWindow(sub, gateOf(gates, sub, tier, itemTrack(r.id)), tracks?.tracks);
   return !!w && Math.max(rungLevelOf(r), r.max ?? 0) < w.lo;
 }
 
@@ -763,11 +758,11 @@ export function openKeyRungs(fams: FamilyDef[], root: number, group: 'major' | '
   // B3: the piano warms up at its Scales gate (the warm-up is never above the learner's level in scales)
   const piano = inst === 'piano';
   const w = keyScaleOf(inst, minor, piano ? gateOf(opts.gates, 'scales', t) : t);
-  const jazz = jazzFirst(opts);
+  const jazz = !!opts.jazz;
   /** The tier a rung's picks read: its sub-area gate on the piano (B3), else the tier. */
   const tierOf = (r?: LadderRung): number => {
     if (!piano || !r) return t;
-    const g = pianoRungGate(r, t, opts.gates, jazz, opts.focus);
+    const g = pianoRungGate(r, t, opts.gates, jazz, opts.tracks);
     return g === null || g < 0 ? t : g;
   };
   const make = (fam: string, id: string, pick?: LadderRung['pick'], r?: LadderRung): LevelDef | null => {
@@ -800,7 +795,7 @@ export function openKeyRungs(fams: FamilyDef[], root: number, group: 'major' | '
   // the tier rule
   const opensAt = (r: LadderRung, plus2: boolean): boolean => {
     if (!piano) return tierOpens(r, plus2);
-    const g = pianoRungGate(r, t, opts.gates, jazz, opts.focus);
+    const g = pianoRungGate(r, t, opts.gates, jazz, opts.tracks);
     return g === null ? tierOpens(r, false) : g >= 0;
   };
   // + 2 for a jazz focus only once every rung one tier up that the focus opens is passed in this key (v15 entry)
@@ -849,7 +844,7 @@ export function openKeyRungs(fams: FamilyDef[], root: number, group: 'major' | '
   // block H, the style block (SPEC-STYLE-FOCUS §5): comping patterns / grooves of the styles in this key (major rows)
   if (!minor)
     // B3: the piano's style rungs open by their sub-area gate (comping, left hand, odd meters …), not styleRungTier
-    for (const r of styleRungs(fams, t, opts.focus, { root, ...(piano ? { admit: (l: LevelDef) => { const g = pianoRungGate({ fam: '', id: l.id, min: styleRungTier(l), block: 'H' }, t, opts.gates, true, opts.focus); return g === null ? styleRungTier(l) <= t : g >= 0; } } : {}) })) {
+    for (const r of styleRungs(fams, t, opts.tracks, { root, ...(piano ? { admit: (l: LevelDef) => { const g = pianoRungGate({ fam: '', id: l.id, min: styleRungTier(l), block: 'H' }, t, opts.gates, true, opts.tracks); return g === null ? styleRungTier(l) <= t : g >= 0; } } : {}) })) {
       const lvl = make(r.fam, r.id);
       if (lvl) built.push({ i: open.length + built.length, rung: r, lvl });
     }
@@ -1189,7 +1184,7 @@ export function keyWeekCoverage(fams: FamilyDef[], root: number, group: 'major' 
   return coverageOf(gated, items, now);
 }
 function coverageOf(built: BuiltRung[], items: Record<string, ItemState>, now: number | string): WeekCoverage {
-  const rows = built.filter((b) => b.rung.block !== 'H' || b.rung.tier !== 'rest').map((b) => ({ rung: b.rung, lvl: b.lvl, visits: rungWeekVisits(b.lvl, items, now) }));
+  const rows = built.map((b) => ({ rung: b.rung, lvl: b.lvl, visits: rungWeekVisits(b.lvl, items, now) }));
   return { open: rows.length, done: rows.filter((r) => r.visits >= WEEK_VISITS).length, short: rows.filter((r) => r.visits < WEEK_VISITS) };
 }
 
@@ -1245,7 +1240,8 @@ export type KeyLadderOpts = {
   rungs?: number;
   licks?: Lick[];
   instrument?: LadderInst;
-  focus?: StyleFocus;
+  /** SPEC-WORKOUT-SUBAREA §8: the course's track record (block H's ranks, the sub-area windows' tracks). */
+  tracks?: CourseTracks;
   /** The time now (the week's visits, "just passed" today); default now. */
   now?: number | string;
   /** B3 (SPEC-PRACTICE-BY-SUBAREA §3.3), piano: the learner's gate level per sub-area (practice/subGate.ts). */
@@ -1325,8 +1321,8 @@ export function keyLadderPicks(fams: FamilyDef[], root: number, group: FacetGrou
   const now = opts.now ?? Date.now();
   const day = localDay(now);
   const score = (l: LevelDef) => rungNeed(l, items);
-  // block H in a key session: the focus styles only (the rest's exposure is the daily workout's), main before also
-  const tierRank = (r: LadderRung) => (r.block !== 'H' ? 0 : r.tier === 'main' ? 0 : r.tier === 'also' ? 1 : 2);
+  // block H in a key session: the record's styles only (styleRungs), the first track's before the others'
+  const tierRank = (r: LadderRung) => (r.block !== 'H' || r.tier !== 'also' ? 0 : 1);
   // §3: among the rungs played below their target, those not yet visited twice this week come first
   const weekShort = (l: LevelDef, s: number) => (s === 1 && rungWeekVisits(l, items, now) >= WEEK_VISITS ? 1 : 0);
   // the warm-up's own cell is played as the warm-up (not twice); Harris options wait for their scale (never a lock)
@@ -1351,7 +1347,6 @@ export function keyLadderPicks(fams: FamilyDef[], root: number, group: FacetGrou
   }
   const all = gated
     .filter((b) => !b.warm)
-    .filter((b) => b.rung.block !== 'H' || b.rung.tier !== 'rest')
     .map((b) => ({ ...b, sub: rungSubOf(b.rung), sc: score(b.lvl) }))
     .map((b) => ({ ...b, wk: weekShort(b.lvl, b.sc.s) }));
   const spine = (r: LadderRung) => r.block === 'S' && !r.mode;
@@ -1367,7 +1362,7 @@ export function keyLadderPicks(fams: FamilyDef[], root: number, group: FacetGrou
   const owes = (b: { lvl: LevelDef }) => (visits.has(b.lvl.id) ? visits.get(b.lvl.id)! : WEEK_VISITS);
   // §1c: the rung just passed today is not picked again (unless nothing else is open); B3 §3.3 the review floor: a rung
   // at its target in this key below its sub-area's gate − 2 is not reviewed any more (unless nothing else is left)
-  const fresh = all.filter((b) => !justPassed(b.lvl, items, day) && !(piano && b.sc.s === 2 && belowReview(b.rung, tier, opts.gates, opts.focus)));
+  const fresh = all.filter((b) => !justPassed(b.lvl, items, day) && !(piano && b.sc.s === 2 && belowReview(b.rung, tier, opts.gates, opts.tracks)));
   // block G, the player's lick pool (SPEC-DAILY-WORKOUT §6, language in the key): at equal need the player's own
   // chosen licks go before the catalogue's licks of Improvisation · vocabulary (one candidate per sub-area, B3), so the
   // pool never starves behind the k-keylick ladder

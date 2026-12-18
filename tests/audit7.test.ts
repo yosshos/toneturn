@@ -303,7 +303,7 @@ describe('#15 bass riffs by grade and the feels', () => {
 
 describe('wiring: path, courses, glyphs, badges, level test, skill map', () => {
   it('every new family is on its course path with its own drawn glyph', () => {
-    const ds = { emphasis: 'both', instrument: 'piano' } as Parameters<typeof ladderFamiliesFor>[1];
+    const ds = { instrument: 'piano' } as Parameters<typeof ladderFamiliesFor>[1];
     for (const f of ['k-pop', 'k-pedal', 'k-classic', 'k-read']) expect(ladderFamiliesFor('keys', ds), f).toContain(f);
     for (const f of ['b-riff', 'b-feel']) expect(ladderFamiliesFor('bass', { ...ds, instrument: 'bass' }), f).toContain(f);
     for (const f of ['k-pop', 'k-pedal', 'k-classic', 'b-riff', 'b-feel']) {

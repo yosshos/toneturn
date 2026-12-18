@@ -64,8 +64,6 @@ export function togglePick(course: CourseId, f: StyleFocus, s: StyleId): StyleFo
   if (ps.length >= MAX_PICKS) return f;
   return focusFromPicks(course, [...ps, s]);
 }
-/** Make a picked style the main one (long press / "make main"). */
-export const makeMain = (course: CourseId, f: StyleFocus, s: StyleId): StyleFocus => focusFromPicks(course, [s, ...picksOf(f).filter((x) => x !== s)]);
 
 // ---------------------------------------------------------------- the migration (§6)
 
@@ -85,14 +83,19 @@ export function legacyFocus(s: FocusSettings, course: CourseId): StyleFocus | nu
   return null;
 }
 
+/** §6 migration (read-only): did the old settings choose jazz on the instrument — the piano emphasis, the guitar's jazz
+ *  add-on, the bass's jazz track? (jazzFold.jazzStartWhy's 'instrument': where a player starts in jazz harmony.) */
+export function legacyJazzInstrument(s: FocusSettings, course: CourseId): boolean {
+  const d = s.drills ?? {};
+  return (course === 'keys' && d.emphasis === 'jazz') || (course === 'guitar' && !!d.guitarAddOns?.includes('jazz')) || (course === 'bass' && d.bassTrack === 'jazz');
+}
+
 /** The focus of a course: the stored one, else what the old settings imply, else jazz. */
 export function focusOf(s: FocusSettings, course: CourseId): StyleFocus {
   const f = s.styleFocus?.[course];
   if (f) return normFocus(course, f);
   return legacyFocus(s, course) ?? DEFAULT_FOCUS;
 }
-/** Did the player (or the migration) choose a focus for the course? */
-export const focusChosen = (s: FocusSettings, course: CourseId): boolean => !!s.styleFocus?.[course] || !!legacyFocus(s, course);
 
 /** The courses whose focus the old settings imply but which have no stored focus yet: the map to persist once. */
 export function migrateStyleFocus(s: FocusSettings, courses: CourseId[]): StyleFocusMap | null {
@@ -224,6 +227,43 @@ export function trackStyleWeight(r: CourseTracks, style: StyleId | null): number
   return Math.max(sh.classical, sh.jazz, ...Object.values(sh.electives).map((x) => x ?? 0));
 }
 
+/**
+ * SPEC-WORKOUT-SUBAREA §8 (block H by track; SPEC-TRACKS §6: an elective is a track tag): a style's rank in the learner's
+ * track record — 'main' for the first track's own styles and the untagged ones (pop, v0.3), 'also' for a later track's
+ * and a chosen elective's, null when the record gives it no weight (open in Practice, never planned).
+ */
+export type TrackRank = 'main' | 'also';
+export function trackRank(r: CourseTracks, style: StyleId): TrackRank | null {
+  if (trackStyleWeight(r, style) <= 0) return null;
+  const tag = TRACK_OF_STYLE[style];
+  if (!tag) return 'main';
+  const elective = tag !== 'jazz' && tag !== 'jazz:latin' && tag !== 'classical' && tag !== 'shared';
+  return !elective && trackOfTag(tag) === r.tracks[0] ? 'main' : 'also';
+}
+/** The track record a planner reads (SPEC-WORKOUT-SUBAREA §2.1): the course's record when it has a track table; a course
+ *  without one is one track holding all its content, so no record (nothing is weighted or left out). */
+export const planRecordOf = (s: TrackSettings, course: CourseId): CourseTracks | undefined => (hasTracks(course) ? tracksOf(s, course) : undefined);
+/**
+ * The styles the learner's track record holds, the first track first, then the chosen electives that are styles: what
+ * the readers that label content by style open on (Licks, Repertoire, the groove game, the band, My styles). A course
+ * without a track table reads the default record (tracksOf), as it read the default focus before.
+ */
+export function recordStyles(s: TrackSettings, course: CourseId): StyleId[] {
+  const r = tracksOf(s, course);
+  const el = Object.entries(ELECTIVE_OF_STYLE).filter(([, e]) => r.electives.includes(e!)).map(([st]) => st as StyleId);
+  return [...r.tracks, ...el];
+}
+/** "Is the learner jazz?" asked of the track record (SPEC-WORKOUT-SUBAREA §8), never of a style focus. */
+export const inJazz = (s: TrackSettings, course: CourseId): boolean => tracksOf(s, course).tracks.includes('jazz');
+/**
+ * The day's style for the improvisation share (SPEC-TRACKS §3, T3): drawn over the styles a track holds by the track
+ * split (trackStyleWeight: the chosen tracks equal, the chosen electives inside Jazz), seeded by the day.
+ */
+export function improvStyleOf(r: CourseTracks, course: CourseId, day: string): StyleId {
+  const offered = stylesFor(course, { main: true }).filter((x) => !!TRACK_OF_STYLE[x]);
+  return drawStyle(offered, (a) => trackStyleWeight(r, a), seedOf(`${day}|improv|${course}`)) ?? DEFAULT_TRACK;
+}
+
 // ---------------------------------------------------------------- the weights (§4)
 
 export type StyleTier = 'main' | 'also' | 'rest';
@@ -325,19 +365,6 @@ export function allocateSlots(n: number, shares: Record<StyleTier, number>, seed
 }
 
 /**
- * The day's style for the improvisation share (§4): the band and the tune in the main style in about 60 % of sessions,
- * an "also" style in about 30 %, another style in about 10 % (the ones tasted and liked first).
- */
-export function improvStyleFor(s: FocusSettings, course: CourseId, day: string, offered: StyleId[] = stylesFor(course, { main: true })): StyleId {
-  const f = focusOf(s, course);
-  // THE weight (styleWeight): 60 / 30 / 10 over the styles offered, the rest by taste (liked ×2, declined ×0.4); on a
-  // course with tracks the track split, over the styles a track holds (pop is no improvisation style there, v0.3)
-  if (hasTracks(course)) offered = offered.filter((x) => !!TRACK_OF_STYLE[x]);
-  const w = offeredWeights(s, course, offered, day);
-  return drawStyle(offered, (a) => w[a] ?? 0, seedOf(`${day}|improv|${course}`)) ?? f.main;
-}
-
-/**
  * styleWeight over a subset of styles (only those with content in a place): an empty tier's share goes to the main
  * style (tierShares), and within each tier the styles share as styleWeight shares them — "also" evenly, the rest by
  * taste (§9.2: tasted and liked ×2, turned down ×0.4, never zero).
@@ -378,12 +405,6 @@ export function heaviestStyle(s: FocusSettings, course: CourseId, available: Sty
   const lead = (x: StyleId): number => (!first ? 0 : x === first ? 2 : TRACK_OF_STYLE[x] && trackOfTag(TRACK_OF_STYLE[x]!) === first ? 1 : 0);
   return [...available].sort((a, b) => (w[b] ?? 0) - (w[a] ?? 0) || lead(b) - lead(a))[0];
 }
-
-/** The order a place opens on: the main style first, then the "also" styles (Repertoire tab, Improvise band, Licks filter). */
-export const defaultStyleOf = (s: FocusSettings, course: CourseId, available: StyleId[]): StyleId | null => {
-  const f = focusOf(s, course);
-  return picksOf(f).find((x) => available.includes(x)) ?? null;
-};
 
 // ---------------------------------------------------------------- the path (§4: style units)
 

@@ -133,7 +133,7 @@ export function genKeysVocab(s: DrillSpec): Drill {
   return withClick(d, click, gap);
 }
 
-/** The keys family (jazz emphasis): from the swing on-ramp (~980) to the click that moves (~1610). */
+/** The keys family (jazz side): from the swing on-ramp (~980) to the click that moves (~1610). */
 export function keysVocabFamily(): FamilyDef {
   const v = (kind: string, option: number, o: Partial<SpecTemplate> = {}): SpecTemplate => ({ family: 'k-vocab', kind, hands: 'R', swing: true, option, ...o });
   const lead = (ops: number[]) => ops.map((o) => v('v-lead', o));

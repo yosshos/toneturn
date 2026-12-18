@@ -13,7 +13,7 @@ import { sourcesOf } from '../src/ui/courseProgress';
 import { isAboveNow, levelText, TopicTree } from '../src/ui/TopicTree';
 import { SUB_AREAS, type PianoSubId } from '../src/engine/subAreas';
 
-const tree = subTree(shownFamilies({ emphasis: 'both', instrument: 'piano' }))!;
+const tree = subTree(shownFamilies({ instrument: 'piano' }))!;
 const render = (lang: 'en' | 'he', topic: string, area: (a: string) => number | null, marks?: (s: string) => SubMarks | null) =>
   renderToStaticMarkup(createElement(TopicTree, { tree, lang, topic, items: {}, areaLevel: area, ...(marks ? { subMarks: marks } : {}), progressOf: () => undefined, directOf: () => false, openSubs: [], onOpenSub: () => {}, onRow: () => {}, onExtra: () => {} }));
 

@@ -50,8 +50,8 @@ describe('drums v1 catalogue (DRUMS_CURRICULUM §4.3)', () => {
     // In the shared catalogue, found by id, and only for the drums instrument.
     expect(guitarCatalog().filter((f) => f.id.startsWith('d-')).length).toBe(29);
     expect(familyById('d-rock')?.levels.length).toBe(9);
-    expect(shownFamilies({ emphasis: 'both', instrument: 'drums' }).map((f) => f.id)).toEqual(Object.keys(V1));
-    expect(shownFamilies({ emphasis: 'both', instrument: 'bass' }).some((f) => f.id.startsWith('d-'))).toBe(false);
+    expect(shownFamilies({ instrument: 'drums' }).map((f) => f.id)).toEqual(Object.keys(V1));
+    expect(shownFamilies({ instrument: 'bass' }).some((f) => f.id.startsWith('d-'))).toBe(false);
   });
 
   it('every level: numbered in order, Hebrew title, start ≤ target tempo, ≥ 3 variants that all generate', () => {
@@ -89,7 +89,7 @@ describe('drums v1 catalogue (DRUMS_CURRICULUM §4.3)', () => {
       expect(d.drum?.mic).toBe(lv.mic);
       if (lv.mic) expect(d.notes.every((n) => n.voice === 'snare'), d.itemId).toBe(true);
     }
-    const mic = shownFamilies({ emphasis: 'both', instrument: 'drums', drumMic: true });
+    const mic = shownFamilies({ instrument: 'drums', drumMic: true });
     expect(mic.map((f) => f.id)).toEqual(['d-first', 'd-strokes', 'd-rolls', 'd-diddles', 'd-time', 'd-read', 'd-funk', 'd-ear', 'd-count', 'd-notation', 'd-pas', 'd-stick', 'd-synco']);
     expect(mic.find((f) => f.id === 'd-read')!.levels.length).toBe(5);
   });

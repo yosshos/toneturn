@@ -4,7 +4,7 @@
 
 import { lickInstrumentOf } from './lickInstrument';
 import { courseFamilies } from '../engine/areaMap';
-import { focusOf, picksOf } from '../engine/styleFocus';
+import { recordStyles } from '../engine/styleFocus';
 import { STYLE_TEXT, type StyleId } from '../engine/styles';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { drillTakeMs } from './takeClock';
@@ -579,8 +579,8 @@ export function LickTrainerScreen({ lang, settings, items, onSettings, onTake, o
   const all = [...LICKS, ...(inst === 'piano' ? lineLicks() : []), ...own];
   const due = dueLicks(book.review).filter((id) => lickById(id, own));
   const [tab, setTab] = useState<LickContext | 'all' | 'review' | 'mine' | 'ear'>(startReview && due.length ? 'review' : 'all');
-  // SPEC-STYLE-FOCUS §4: the library opens on the first of my styles that has licks (untagged licks are jazz)
-  const [styleF, setStyleF] = useState<StyleId | 'all'>(() => startStyle ?? picksOf(focusOf(settings, (settings.activeCourse ?? 'keys') as CourseId)).find((st) => all.some((l) => !l.own && (l.style ?? 'jazz') === st)) ?? 'all');
+  // The library opens on the first of the track record's styles that has licks (untagged licks are jazz)
+  const [styleF, setStyleF] = useState<StyleId | 'all'>(() => startStyle ?? recordStyles(settings, (settings.activeCourse ?? 'keys') as CourseId).find((st) => all.some((l) => !l.own && (l.style ?? 'jazz') === st)) ?? 'all');
   // the taster's lick (§9.1) or an opened lick: its page at once, when the library has it
   const firstLick = openLick ?? startLick;
   const [view, setView] = useState<View>(() => (firstLick && (lickById(firstLick, own) || all.some((l) => l.id === firstLick)) ? { k: 'lick', id: firstLick } : { k: 'lib' }));
@@ -841,7 +841,7 @@ export function LickTrainerScreen({ lang, settings, items, onSettings, onTake, o
   const lickStyle = (l: Lick): StyleId => l.style ?? 'jazz';
   // (the row shows once the library holds more than one style — today every built-in lick is jazz)
   const libStyles = new Set(all.filter((l) => !l.own).map(lickStyle));
-  const myStyles0 = libStyles.size > 1 ? picksOf(focusOf(settings, (settings.activeCourse ?? 'keys') as CourseId)).filter((st) => libStyles.has(st)) : [];
+  const myStyles0 = libStyles.size > 1 ? recordStyles(settings, (settings.activeCourse ?? 'keys') as CourseId).filter((st) => libStyles.has(st)) : [];
   // opened by the style taster on a style (§9.1): its chip shows even before the library holds licks in it
   const myStyles1 = startStyle && !myStyles0.includes(startStyle) ? [startStyle, ...myStyles0] : myStyles0;
   // the style devices tab: its chips are the styles it holds (mine first), and a style it does not hold shows them all

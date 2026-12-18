@@ -285,7 +285,7 @@ describe("course separation — Today's week strip (DA §10: sessions, areas and
   it('voice: area ids it shares with the instruments (time, harmony, improv, reading) count only its own week; no dose line', () => {
     const shared = ['time', 'harmony', 'improv', 'reading', 'pitch', 'range'];
     const log: CoverLog = Object.fromEntries(others('voice').map((c) => [c, Object.fromEntries(Object.keys(busy(c)).map((d) => [d, [...shared, 'dose-time']]))]));
-    const strip = (l: CoverLog) => weekStripOf({ log: l, course: 'voice', today: DAY, week, sessions: 7, axes: shared, weekly: 7, plan: { pitch: 4 }, dose: { quota: doseQuota('voice', 'jazz', 7, 25), on: { time: false, touch: false } } });
+    const strip = (l: CoverLog) => weekStripOf({ log: l, course: 'voice', today: DAY, week, sessions: 7, axes: shared, weekly: 7, plan: { pitch: 4 }, dose: { quota: doseQuota('voice', 7, 25), on: { time: false, touch: false } } });
     const foreign = strip(log);
     expect(foreign.k).toBe(0);
     expect(foreign.axes.every((a) => a.k === 0)).toBe(true);

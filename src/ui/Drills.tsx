@@ -232,9 +232,8 @@ import { TEST_XP, testBonusDue } from '../storage/progress';
 import { micUnmeasurable, sightVerdict } from '../engine/drills/analyze';
 import { pathPianoLevels } from '../engine/ladderFacts';
 import { type GuitarLevelDef } from '../engine/drills/guitar';
-import { StyleChips } from './StyleChips';
-import { focusOf, TRACK_IDS, tracksOf, withFocus } from '../engine/styleFocus';
-import type { StyleId, TrackId } from '../engine/styles';
+import { inJazz, planRecordOf, TRACK_IDS, tracksOf } from '../engine/styleFocus';
+import type { TrackId } from '../engine/styles';
 import { FAMILY_LESSON } from '../content/mini/guitar';
 import { MINI_LESSONS } from '../content/miniStore';
 import { MiniLessonPlayer } from './MiniLesson';
@@ -379,7 +378,7 @@ const T = {
     title: 'Drills', today: 'Today', start: 'Start', families: 'Drills', mine: 'My drills', create: 'Create a drill', settings: 'Drill settings', calib: 'Calibrate', level: 'Stage', keys: 'Keys', done: 'done',
     role: { 'warm-up': 'Warm-up', weak: 'Work on', maintenance: 'Keep fresh', variant: 'Variation', new: 'New' } as Record<string, string>,
     noMidi: 'Connect a MIDI keyboard for the full analysis (velocity, hands, legato). The microphone works for pitch and timing.',
-    fingering: 'Show fingering', order: 'Key order', emphasis: 'Style', inPath: 'Drills in my path', inWorkout: 'Drills in the daily workout',
+    fingering: 'Show fingering', order: 'Key order', inPath: 'Drills in my path', inWorkout: 'Drills in the daily workout',
     orders: { 'fifths-up': 'Circle of fifths ↑', 'fifths-down': 'Circle of fifths ↓', 'chromatic-up': 'Chromatic ↑', 'chromatic-down': 'Chromatic ↓', difficulty: 'Easiest first', fingering: 'By fingering' } as Record<string, string>,
     emph: { both: 'Both', classical: 'Classical', jazz: 'Jazz' } as Record<string, string>,
     latency: 'Latency (ms)', softest: 'Play your softest note', loudest: 'Play your loudest note', range: 'Velocity range', save: 'Save', cancel: 'Cancel', del: 'Delete',
@@ -393,7 +392,7 @@ const T = {
     title: 'תרגילים', today: 'היום', start: 'להתחיל', families: 'תרגילים', mine: 'התרגילים שלי', create: 'ליצור תרגיל', settings: 'הגדרות תרגילים', calib: 'כיול', level: 'שלב', keys: 'סולמות', done: 'הושלם',
     role: { 'warm-up': 'חימום', weak: 'לחזק', maintenance: 'לשמור טרי', variant: 'וריאציה', new: 'חדש' } as Record<string, string>,
     noMidi: 'חברו מקלדת MIDI לניתוח המלא (עוצמה, ידיים, לגאטו). המיקרופון מספיק לגובה ולתזמון.',
-    fingering: 'להציג אצבוע', order: 'סדר הסולמות', emphasis: 'סגנון', inPath: 'תרגילים במסלול שלי', inWorkout: 'תרגילים באימון היומי',
+    fingering: 'להציג אצבוע', order: 'סדר הסולמות', inPath: 'תרגילים במסלול שלי', inWorkout: 'תרגילים באימון היומי',
     orders: { 'fifths-up': 'מעגל הקווינטות ↑', 'fifths-down': 'מעגל הקווינטות ↓', 'chromatic-up': 'כרומטי ↑', 'chromatic-down': 'כרומטי ↓', difficulty: 'מהקל לקשה', fingering: 'לפי אצבוע' } as Record<string, string>,
     emph: { both: 'שניהם', classical: 'קלאסי', jazz: 'ג׳אז' } as Record<string, string>,
     latency: 'השהיה (מ״ש)', softest: 'נגנו את התו הכי שקט', loudest: 'נגנו את התו הכי חזק', range: 'טווח עוצמה', save: 'שמירה', cancel: 'ביטול', del: 'מחיקה',
@@ -897,7 +896,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
   // Phase 2: the hub's "part of today's workout" shows today's cells too — built a moment after the hub paints (planReady)
   // the matrix's options (block G (phase 4): the lick pool's licks are rungs of every key, piano)
   const matrixMi = matrixInst(ds.instrument);
-  const matrixOptsOf = () => (matrixMi ? { jazz: ds.emphasis === 'jazz', instrument: matrixMi, ...(matrixMi === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: pianoGatesOf(settings, ds, items, starts) } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)) } : null);
+  const matrixOptsOf = () => (matrixMi ? { jazz: inJazz(settings, courseOfInstrument(ds.instrument)), instrument: matrixMi, ...(matrixMi === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: pianoGatesOf(settings, ds, items, starts) } : {}), tracks: planRecordOf(settings, courseOfInstrument(ds.instrument)) } : null);
   const onHub = view.k === 'hub';
   useEffect(() => {
     // Drills perf (cold open): after the hub paints, between frames: the tier (the core levels, read level by level),
@@ -936,14 +935,14 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
     const cells = keyMatrix(familiesOf(mi), matrixTier, items, { ...matrixOptsOf()!, ...(today ? { day: today.day } : {}) });
     return { ...matrixSummary(cells), cellsList: cells };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, matrixTier, ds.instrument, ds.emphasis, settings.lickBook, settings.styleFocus, pView, view.k, today?.day, planReady]);
+  }, [items, matrixTier, ds.instrument, settings.lickBook, settings.styleFocus, settings.courseTracks, pView, view.k, today?.day, planReady]);
   // SPEC-LEVEL-TEST-ADAPTIVE §6.6: the placed steps' states ("Placed" / "Not yet checked") on this instrument
   // (the matrix instruments: piano, guitar, bass — the levels the level test places)
   const uc = useMemo(() => (matrixMi ? unconfirmedOf({ inst: matrixMi, starts, items, order: ds.keyOrder, ...(testClean ? { testClean } : {}) }) : null), [matrixMi, starts, items, ds.keyOrder, testClean]);
   // SPEC-DAILY-WORKOUT §5: "+N new exercises opened" when the tier rose (kept per instrument, shown for 3 days)
   const gainedCells = useMemo(() => {
     const mi = matrixInst(ds.instrument);
-    return mi && keyMatrixSum ? noteMatrixSeen(mi, matrixTier, keyMatrixSum.cellsList.filter((c) => c.tier !== 'rest').length, chDay) : 0;
+    return mi && keyMatrixSum ? noteMatrixSeen(mi, matrixTier, keyMatrixSum.cellsList.length, chDay) : 0;
   }, [keyMatrixSum, matrixTier, ds.instrument, chDay]);
   // The order of the rest of today's cells (the player's view, remembered): one plan with the workout's block.
   const [mv, setMvState] = useState<MatrixView>(readMatrixView);
@@ -999,7 +998,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
     const mi = ri === 'piano' || ri === 'guitar' || ri === 'bass' ? ri : null;
     try {
       if (kind === 'fam') return familiesOf(ds.instrument ?? 'piano').find((f) => f.id === a) ?? null;
-      if (kind === 'key' && mi && (a === 'major' || a === 'minor')) return keySessionLadder(familiesOf(mi), Number(b), a, matrixTier, items, { jazz: ds.emphasis === 'jazz', instrument: mi, ...(mi === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: pianoGatesOf(settings, ds, items, starts) } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)), keyRound: ds.keyRound, keyLead: ds.keyLead, closerN: ds.keyCloser?.n ?? 0, ...(uc?.covers.size ? { unconfirmed: uc.covers } : {}) });
+      if (kind === 'key' && mi && (a === 'major' || a === 'minor')) return keySessionLadder(familiesOf(mi), Number(b), a, matrixTier, items, { jazz: inJazz(settings, courseOfInstrument(ds.instrument)), instrument: mi, ...(mi === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: pianoGatesOf(settings, ds, items, starts) } : {}), tracks: planRecordOf(settings, courseOfInstrument(ds.instrument)), keyRound: ds.keyRound, keyLead: ds.keyLead, closerN: ds.keyCloser?.n ?? 0, ...(uc?.covers.size ? { unconfirmed: uc.covers } : {}) });
       if (kind === 'today' && today) {
         const v = todayView(todayTech({ settings, starts, ds, items, minutes: today.minutes, day: today.day }), { k: 'hub' });
         return v && v.k === 'run' ? (v.coach ?? null) : null;
@@ -1092,7 +1091,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
           if (!t) return;
           const root = ((drillKeyOf(t.drill) % 12) + 12) % 12;
           const g: FacetGroup = drillMinorOf(t.drill) ? 'minor' : 'major';
-          const lad = keySessionLadder(familiesOf(mi), root, g, matrixTier, items, { jazz: ds.emphasis === 'jazz', instrument: mi, ...(mi === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: pianoGatesOf(settings, ds, items, starts) } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)), keyRound: ds.keyRound, keyLead: ds.keyLead, closerN: ds.keyCloser?.n ?? 0, ...(uc?.covers.size ? { unconfirmed: uc.covers } : {}) });
+          const lad = keySessionLadder(familiesOf(mi), root, g, matrixTier, items, { jazz: inJazz(settings, courseOfInstrument(ds.instrument)), instrument: mi, ...(mi === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: pianoGatesOf(settings, ds, items, starts) } : {}), tracks: planRecordOf(settings, courseOfInstrument(ds.instrument)), keyRound: ds.keyRound, keyLead: ds.keyLead, closerN: ds.keyCloser?.n ?? 0, ...(uc?.covers.size ? { unconfirmed: uc.covers } : {}) });
           if (!lad) return;
           setView({ k: 'run', queue: [], i: 0, from: left.from, coach: lad, ladder: true, rk: `key:${inst}:${g}:${root}`, back: back({ en: `Back to ${fam.title.en}`, he: `חזרה ל${isoLatin(fam.title.he)}` }) });
         },
@@ -1143,7 +1142,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
           key={view.coach ? `coach:${view.coach.id}:${view.rk ?? ''}:${view.today ? 'today' : ''}` : 'run'}
           freshCoach={view.reopened && view.rk ? () => rebuildCoach(view.rk!) : undefined}
           coach={view.coach}
-          coachBg={view.coach ? { ...coachBackground(settings, ds, view.coach.id, techTier, starts, tested), ...subWOf(pianoGatesOf(settings, ds, items, starts)), ...(rate && rate.pace > 1 ? { pace: rate.pace } : {}), ...(view.ladder ? { noProbe: true, skilled: techTier >= 2 || keysAdvanced, minutes: dailyMinutesOf(settings) } : {}), ...(view.today ? { walk: true, resumeAt: view.today.at, minutes: view.today.minutes } : {}), ...(view.block ? { minutes: view.block.minutes, ...(view.block.walk ? { walk: true, resumeAt: 0 } : {}), ...(view.block.exact ? { exact: true } : {}) } : {}), ...(focusOf(settings, courseOfInstrument(ds.instrument)).main === 'jazz' ? { jazz: true } : {}), ...(ds.variations === false ? { noVary: true } : {}), ...(!view.ladder && !view.today && !view.block && ds.instrument !== 'drums' ? { gate: ds.instrument ?? 'piano' } : {}), ...(!view.ladder && !view.today && !view.block && view.rk?.startsWith('fam:') ? { spiral: true } : {}), ...(view.block?.walk && !view.block.exact ? { spiral: true } : {}), ...(view.startKey !== undefined ? { startKey: view.startKey } : {}) } : undefined}
+          coachBg={view.coach ? { ...coachBackground(settings, ds, view.coach.id, techTier, starts, tested), ...subWOf(pianoGatesOf(settings, ds, items, starts)), ...(rate && rate.pace > 1 ? { pace: rate.pace } : {}), ...(view.ladder ? { noProbe: true, skilled: techTier >= 2 || keysAdvanced, minutes: dailyMinutesOf(settings) } : {}), ...(view.today ? { walk: true, resumeAt: view.today.at, minutes: view.today.minutes } : {}), ...(view.block ? { minutes: view.block.minutes, ...(view.block.walk ? { walk: true, resumeAt: 0 } : {}), ...(view.block.exact ? { exact: true } : {}) } : {}), ...(inJazz(settings, courseOfInstrument(ds.instrument)) ? { jazz: true } : {}), ...(ds.variations === false ? { noVary: true } : {}), ...(!view.ladder && !view.today && !view.block && ds.instrument !== 'drums' ? { gate: ds.instrument ?? 'piano' } : {}), ...(!view.ladder && !view.today && !view.block && view.rk?.startsWith('fam:') ? { spiral: true } : {}), ...(view.block?.walk && !view.block.exact ? { spiral: true } : {}), ...(view.startKey !== undefined ? { startKey: view.startKey } : {}) } : undefined}
           onCoachStep={view.today && today ? (step) => setPlanAt(today.day, step) : undefined}
           jump={runJump}
           backTo={runBack ? { label: runBack.label, go: () => goBackRun(runBack) } : undefined}
@@ -1219,7 +1218,6 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
           lang={lang}
           ds={ds}
           noJazz={!!settings.activeCourse && !jazzOpenIn(settings, settings.activeCourse)}
-          mainStyle={focusOf(settings, courseOfInstrument(ds.instrument)).main}
           tracks={tracksOf(settings, courseOfInstrument(ds.instrument)).tracks}
           cal={calOf(settings)}
           items={items}
@@ -1275,7 +1273,6 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
           ds={ds}
           onChange={setDs}
           onCalib={() => setView(ds.instrument === 'drums' ? { k: 'kit' } : { k: 'calib' })}
-          styleFocus={<StyleChips course={courseOfInstrument(ds.instrument)} lang={lang === 'he' ? 'he' : 'en'} focus={focusOf(settings, courseOfInstrument(ds.instrument))} onChange={(f) => onSettings({ styleFocus: withFocus(settings, courseOfInstrument(ds.instrument), f) })} />}
           notation={<NotationSettings lang={lang === 'he' ? 'he' : 'en'} s={settings} onChange={onSettings} readingLevel={ds.instrument === 'piano' || !ds.instrument ? pianoReadingLevel(items) : null} />}
         />
       </main>
@@ -1325,7 +1322,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
     return (
       <main className="drills-screen" data-drills="keypage">
         {head(keyHeadTitle(view.root, kGroup, lang), () => (view.from ? setView(view.from) : opened ? onBack() : setView({ k: 'hub' })))}
-        <KeyPage gained={gainedCells} onRung={(id) => setView({ k: 'keypage', root: view.root, rung: { id, wayIn: view.rung?.wayIn === 'today' ? 'today' : 'practice' }, ...(view.from ? { from: view.from } : {}) })} rung={view.rung ? { id: view.rung.id, wayIn: view.rung.wayIn, where: whereOf?.(view.rung.id) ?? null, onWhere } : undefined} focus={focusOf(settings, 'keys')} today={todayMarks ? { n: todayMarks.byKey.get(`${kGroup}-${view.root}`) ?? 0, ids: todayMarks.ids } : undefined} matrix={keyMatrixSum} idx={keyIdx} root={view.root} group={kGroup} items={items} lang={lang} ds={ds} onGroup={setKGroup} advanced={keysAdvanced} onOpenKey={(root, g) => (setKGroup(g), setView({ k: 'keypage', root }))} tier={techTier} prior={priorTier(settings, ds, starts)} onCoach={(f, g) => gateRound('by-key', hasCoachRun(`key:${inst}:${g}:${view.root}`), () => setView({ k: 'run', queue: [], i: 0, from: view, coach: f, ladder: true, rk: `key:${inst}:${g}:${view.root}` }), { keyName: keyPageTitle(view.root, g, lang) })} resumable={(g) => hasCoachRun(`key:${inst}:${g}:${view.root}`)} onRun={(q) => setView({ k: 'run', queue: q, i: 0, from: view })} licks={lickPool(items, settings.lickBook)} onImproviseLick={onImproviseLick} onPractise={onPractiseThis} practiseMin={practiseMin} />
+        <KeyPage gained={gainedCells} onRung={(id) => setView({ k: 'keypage', root: view.root, rung: { id, wayIn: view.rung?.wayIn === 'today' ? 'today' : 'practice' }, ...(view.from ? { from: view.from } : {}) })} rung={view.rung ? { id: view.rung.id, wayIn: view.rung.wayIn, where: whereOf?.(view.rung.id) ?? null, onWhere } : undefined} tracks={planRecordOf(settings, courseOfInstrument(ds.instrument))} jazz={inJazz(settings, courseOfInstrument(ds.instrument))} today={todayMarks ? { n: todayMarks.byKey.get(`${kGroup}-${view.root}`) ?? 0, ids: todayMarks.ids } : undefined} matrix={keyMatrixSum} idx={keyIdx} root={view.root} group={kGroup} items={items} lang={lang} ds={ds} onGroup={setKGroup} advanced={keysAdvanced} onOpenKey={(root, g) => (setKGroup(g), setView({ k: 'keypage', root }))} tier={techTier} prior={priorTier(settings, ds, starts)} onCoach={(f, g) => gateRound('by-key', hasCoachRun(`key:${inst}:${g}:${view.root}`), () => setView({ k: 'run', queue: [], i: 0, from: view, coach: f, ladder: true, rk: `key:${inst}:${g}:${view.root}` }), { keyName: keyPageTitle(view.root, g, lang) })} resumable={(g) => hasCoachRun(`key:${inst}:${g}:${view.root}`)} onRun={(q) => setView({ k: 'run', queue: q, i: 0, from: view })} licks={lickPool(items, settings.lickBook)} onImproviseLick={onImproviseLick} onPractise={onPractiseThis} practiseMin={practiseMin} />
       </main>
     );
   if (view.k === 'family')
@@ -1432,9 +1429,9 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
       pView={pView}
       onPView={setPView}
       keyGrid={
-        keyIdx ? (general: React.ReactNode) => <KeyGrid today={todayPlan ? { plan: todayPlan.plan, view: mv, onView: setMv, byKey: todayMarks?.byKey } : undefined} idx={keyIdx} items={items} lang={lang} ds={ds} group={kGroup} onGroup={setKGroup} advanced={keysAdvanced} weekRoot={weekKey(keyIdx, kGroup, items, ds, keyMatrixSum?.cellsList)} onWeek={(root, g) => {
+        keyIdx ? (general: React.ReactNode) => <KeyGrid jazz={inJazz(settings, courseOfInstrument(ds.instrument))} today={todayPlan ? { plan: todayPlan.plan, view: mv, onView: setMv, byKey: todayMarks?.byKey } : undefined} idx={keyIdx} items={items} lang={lang} ds={ds} group={kGroup} onGroup={setKGroup} advanced={keysAdvanced} weekRoot={weekKey(keyIdx, kGroup, items, ds, keyMatrixSum?.cellsList)} onWeek={(root, g) => {
           const mi = matrixInst(ds.instrument);
-          const lad = mi ? keySessionLadder(familiesOf(mi), root, g, matrixTier, items, { jazz: ds.emphasis === 'jazz', instrument: mi, ...(mi === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: pianoGatesOf(settings, ds, items, starts) } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)), keyRound: ds.keyRound, keyLead: ds.keyLead, closerN: ds.keyCloser?.n ?? 0, ...(uc?.covers.size ? { unconfirmed: uc.covers } : {}) }) : null;
+          const lad = mi ? keySessionLadder(familiesOf(mi), root, g, matrixTier, items, { jazz: inJazz(settings, courseOfInstrument(ds.instrument)), instrument: mi, ...(mi === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: pianoGatesOf(settings, ds, items, starts) } : {}), tracks: planRecordOf(settings, courseOfInstrument(ds.instrument)), keyRound: ds.keyRound, keyLead: ds.keyLead, closerN: ds.keyCloser?.n ?? 0, ...(uc?.covers.size ? { unconfirmed: uc.covers } : {}) }) : null;
           setView(lad ? { k: 'run', queue: [], i: 0, from: { k: 'hub' }, coach: lad, ladder: true, rk: `key:${inst}:${g}:${root}` } : { k: 'run', queue: keySession(keyIdx, root, g, items, 6, 2, (d) => gateDrills([d], 'key.tab', ds.instrument ?? 'piano', items).length > 0), i: 0, from: { k: 'hub' } });
         }} weekResumable={(root, g) => hasCoachRun(`key:${inst}:${g}:${root}`)} todayResumable={hasCoachRun(`today:${inst}`)} onToday={() => {
           // BUILD-PLAN phase 2: the same cells as today's workout technique block (one plan), resumed where it stopped;
@@ -4511,7 +4508,7 @@ function CoachDemo({ drill, brief, bpm, lang, onBeat, onDone }: { drill: Drill; 
   );
 }
 
-function DrillSettingsView({ lang, ds, onChange, onCalib, styleFocus, notation }: { lang: Lang; ds: DrillSettings; onChange: (p: Partial<DrillSettings>) => void; onCalib: () => void; /** SPEC-STYLE-FOCUS: the course's style chips. */ styleFocus?: React.ReactNode; /** L-092: the notation engine's cursor + bar highlight (the same control as Settings → Display). */ notation?: React.ReactNode }) {
+function DrillSettingsView({ lang, ds, onChange, onCalib, notation }: { lang: Lang; ds: DrillSettings; onChange: (p: Partial<DrillSettings>) => void; onCalib: () => void; /** L-092: the notation engine's cursor + bar highlight (the same control as Settings → Display). */ notation?: React.ReactNode }) {
   const tx = T[lang];
   const seg = <K extends keyof DrillSettings>(key: K, opts: Record<string, string>) => (
     <div className="chips" role="radiogroup">
@@ -4575,9 +4572,6 @@ function DrillSettingsView({ lang, ds, onChange, onCalib, styleFocus, notation }
             : 'Clean takes raise the tempo; at the target it moves on to the next exercise or key, in the key order above.'}
         </small>
       </div>
-      {/* SPEC-STYLE-FOCUS §3, §6: one setting — the course's styles (replaces the piano emphasis, the bass track and
-          the guitar add-ons / style, which no longer hide anything: every family is open). */}
-      {styleFocus && <div className="row row-col">{styleFocus}</div>}
       {(ds.instrument ?? 'piano') === 'piano' && (
         // L-091: what an exercise shows while it is played — staff, keyboard or both (the result keeps the staff's marks)
         <div className="row" data-piano-view-row="1">
@@ -4705,7 +4699,7 @@ function Calibration({ lang, cal, onSave }: { lang: Lang; cal: DrillCalibration;
   );
 }
 
-type LevelTestProps = { lang: Lang; ds: DrillSettings; cal: DrillCalibration; items: Record<string, ItemState>; onTake: DrillsProps['onTake']; /** §5.5: the level test's fast-path take sounds toCell. */ onDiag?: (op: DiagOp) => void; onDone: (result: LevelTestResult | null, /** A whole-course test finished (its bonus). */ complete?: boolean) => void; /** §2.3: what the test covers (default the whole course). */ scope?: LtScope; /** §3.1: settings.drillStart (the legacy base of the starts fold). */ legacyStarts?: Partial<Record<FamilyId, number>>; /** The course's self-report ("well" is a prior). */ report?: 'new' | 'bit' | 'well' | null; midiOctave: number; onOctave: (o: number) => void; onBassTuning?: (t: string) => void; kit?: Settings['drumKit']; /** SPEC-JAZZ-FOLD: the jazz pack is closed in the course — no jazz sections or steps. */ noJazz?: boolean; /** SPEC-STYLE-FOCUS §4: the course's main style — its short check closes the test. */ mainStyle?: StyleId; /** SPEC-TRACKS: the learner's chosen tracks (tracksOf): the piano test asks only their sections. */ tracks?: readonly TrackId[]; /** The mockup's runner header: "Level test" with the part's progress as its subtitle (null off a probe). */ onHead?: (progress: string | null) => void };
+type LevelTestProps = { lang: Lang; ds: DrillSettings; cal: DrillCalibration; items: Record<string, ItemState>; onTake: DrillsProps['onTake']; /** §5.5: the level test's fast-path take sounds toCell. */ onDiag?: (op: DiagOp) => void; onDone: (result: LevelTestResult | null, /** A whole-course test finished (its bonus). */ complete?: boolean) => void; /** §2.3: what the test covers (default the whole course). */ scope?: LtScope; /** §3.1: settings.drillStart (the legacy base of the starts fold). */ legacyStarts?: Partial<Record<FamilyId, number>>; /** The course's self-report ("well" is a prior). */ report?: 'new' | 'bit' | 'well' | null; midiOctave: number; onOctave: (o: number) => void; onBassTuning?: (t: string) => void; kit?: Settings['drumKit']; /** SPEC-JAZZ-FOLD: the jazz pack is closed in the course — no jazz sections or steps. */ noJazz?: boolean; /** SPEC-TRACKS: the learner's chosen tracks (tracksOf): the piano test asks only their sections. */ tracks?: readonly TrackId[]; /** The mockup's runner header: "Level test" with the part's progress as its subtitle (null off a probe). */ onHead?: (progress: string | null) => void };
 /** The playing level test: piano runs the section test (SPEC-LEVEL-TEST); the other instruments their probes. */
 function TechLevelTest({ onTestEnd, onTestActive, ...p }: LevelTestProps & { bassTuning?: string; onTestEnd?: DrillsProps['onTestEnd']; onTestActive?: DrillsProps['onTestActive'] }) {
   // TV §4.2 step 5 (build shape from BADGES v8): the counts, the complete flag, the course (captured at mount) and the

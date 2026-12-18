@@ -21,8 +21,8 @@ import { drillSettingsOf } from './drillSettings';
 import { daOn } from './dailyPlan';
 import { BidiText } from './BidiText';
 import { Button, Card } from './kit';
-import { axesOf, daTiltPlan, daTiltShareLine, styleGroupOf } from '../engine/dailyAllocation';
-import { focusOf } from '../engine/styleFocus';
+import { axesOf, daTiltPlan, daTiltShareLine } from '../engine/dailyAllocation';
+import { tracksOf } from '../engine/styleFocus';
 import '../progress-time.css';
 import { countNoun } from '../engine/plural';
 
@@ -42,13 +42,12 @@ export function CoachTilt({ settings: s, starts, lang, course, today, weak, onSe
   const tier = useMemo(() => (course === 'keys' || course === 'guitar' || course === 'bass' ? matrixTierOf(s, drillSettingsOf(s), {}, starts) : 2), [course, s.courseStart, starts]); // eslint-disable-line react-hooks/exhaustive-deps
   const base = 1 - (tier <= 1 ? DAY_SHARES.techBeginner : DAY_SHARES.tech);
   // owner 2026-12-11: on the new daily plan the tilt moves the Technique / Improvisation time (dailyAllocation
-  // daTiltPlan / allocate); the card speaks of that pair's shares. A course style without both areas (classical piano) has nothing to tilt.
+  // daTiltPlan / allocate); the card speaks of that pair's shares. A track record without both areas (classical-only piano) has nothing to tilt.
   const da = daOn(s, course);
   const daAxes = useMemo(() => {
     if (!da) return null;
-    const f = focusOf(s, course);
-    return axesOf(course, styleGroupOf(f.main), (f.also ?? []).map(styleGroupOf)).filter((a) => !a.dose);
-  }, [da, course, s.styleFocus]); // eslint-disable-line react-hooks/exhaustive-deps
+    return axesOf(course, tracksOf(s, course).tracks).filter((a) => !a.dose);
+  }, [da, course, s.styleFocus, s.courseTracks]); // eslint-disable-line react-hooks/exhaustive-deps
   const daLine = (improv: number): string | null => {
     const t = daAxes ? daTiltPlan(daAxes, improv) : null;
     return t ? daTiltShareLine(t.tilt)[lang] : null;

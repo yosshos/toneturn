@@ -20,7 +20,7 @@
 
 import type { Snapshot } from './snapshot';
 import type { ModeStats } from './rotation';
-import { focusOf, tasterRotation, declined, WEAK_STYLES, daysBetween, type FocusSettings, type WeakArea } from './styleFocus';
+import { recordStyles, tasterRotation, declined, WEAK_STYLES, daysBetween, type FocusSettings, type WeakArea } from './styleFocus';
 import type { CourseId } from './courses';
 import type { StyleId } from './styles';
 import { countNoun } from './plural';
@@ -150,6 +150,6 @@ export function tasterNudge(s: FocusSettings, course: CourseId, today: string, w
   const t = s.styleTaste;
   const fits = WEAK_STYLES[weak];
   const style = tasterRotation(s, course, today, weak).find((x) => fits.includes(x) && !declined(t, x, today) && !(t?.by?.[x]?.tasted && daysBetween(t.by[x]!.tasted!, today) < 14));
-  if (!style || focusOf(s, course).main === style) return null;
+  if (!style || recordStyles(s, course)[0] === style) return null;
   return { style, weak, reason: WEAK_REASON[weak] };
 }

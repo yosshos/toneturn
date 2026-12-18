@@ -22,7 +22,7 @@ function metrics(t: CoachTake, clean: boolean): TakeMetrics {
 }
 
 function walk() {
-  const cells = keyMatrix(fams, 3, {}, { day: DAY }).filter((c) => c.tier !== 'rest');
+  const cells = keyMatrix(fams, 3, {}, { day: DAY });
   const [a, b] = [cells[0], cells.find((c) => c.rung !== cells[0].rung)!];
   const fam = planFamily([{ cell: a, why: 'confirm' }, { cell: b, why: 'strengthen' }]);
   return { fam, a, b };

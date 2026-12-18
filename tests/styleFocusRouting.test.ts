@@ -6,11 +6,11 @@
 import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { addDays, improvStyleFor, offeredWeights, styleWeight, weightedFocus, heaviestStyle, logStyleMinutes, heavyStyle, type StyleFocus } from '../src/engine/styleFocus';
+import { addDays, improvStyleOf, tracksOf, offeredWeights, styleWeight, weightedFocus, heaviestStyle, logStyleMinutes, heavyStyle, type StyleFocus } from '../src/engine/styleFocus';
 import { stylesFor } from '../src/engine/styles';
 import { catalog } from '../src/engine/drills/generate';
 import { keyMatrix } from '../src/engine/drills/keyMatrix';
-import { jazzFirst, openKeyRungs } from '../src/engine/drills/keyIndex';
+import { openKeyRungs } from '../src/engine/drills/keyIndex';
 import { pickStyleCells } from '../src/engine/drills/todayPlan';
 import { todaysLick } from '../src/engine/vocab';
 import { LICKS, type Lick } from '../src/engine/licks';
@@ -45,20 +45,18 @@ describe('styleWeight is THE weight everywhere (§4, §9.2)', () => {
     const wf = weightedFocus(s, 'bass', '2026-11-23');
     for (const x of stylesFor('bass')) expect(wf.w![x]).toBeCloseTo(styleWeight(s, 'bass', x, '2026-11-23'));
   });
-  it('the improvisation pick draws by it: ~60 % main over a year, a liked style more often than a declined one (courses without tracks: bass; SPEC-TRACKS T3 moved the piano to the track split)', () => {
-    const s = { styleFocus: { bass: C('brazil', ['afrocuban']) }, styleTaste: { by: { soul: { tasted: '2026-01-01', answer: 'later' as const }, pop: { answer: 'never' as const, declinedUntil: '2030-01-01' } } } };
+  it('the improvisation pick on a course without a track table (bass) is one track: never classical (SPEC-WORKOUT-SUBAREA §8 — the style focus no longer steers it)', () => {
+    const s = { styleFocus: { bass: C('brazil', ['afrocuban']) } };
     const n: Record<string, number> = {};
-    for (let d = 0; d < 1000; d++) {
-      const x = improvStyleFor(s, 'bass', addDays('2026-01-01', d));
+    for (let d = 0; d < 200; d++) {
+      const x = improvStyleOf(tracksOf(s, 'bass'), 'bass', addDays('2026-01-01', d));
       n[x] = (n[x] ?? 0) + 1;
     }
-    expect(n.brazil / 1000).toBeGreaterThan(0.5);
-    expect(n.brazil / 1000).toBeLessThan(0.7);
-    expect(n.afrocuban / 1000).toBeGreaterThan(0.2);
-    expect(n.soul ?? 0).toBeGreaterThan(n.pop ?? 0);
+    expect(n.classical ?? 0).toBe(0);
+    expect(Object.keys(n).length).toBeGreaterThan(0);
   });
   it('block H on the piano draws by the track split (SPEC-TRACKS T3): a jazz learner gets the Jazz track and the shared pop on-ramp, never classical or an elective not chosen; a chosen elective about its share', () => {
-    const cells = keyMatrix(catalog(), 5, {}, { focus: C('jazz'), groups: ['major'], day: '2026-11-23' });
+    const cells = keyMatrix(catalog(), 5, {}, { tracks: { tracks: ['jazz'], electives: [] }, jazz: true, groups: ['major'], day: '2026-11-23' });
     const styles = new Set(cells.filter((c) => c.block === 'H').map((c) => c.style!));
     expect(styles.size).toBeGreaterThanOrEqual(2);
     const count = (s: { styleFocus: Record<string, StyleFocus> }) => {
@@ -94,21 +92,14 @@ describe('styleWeight is THE weight everywhere (§4, §9.2)', () => {
   });
 });
 
-describe('jazz rungs a tier earlier come from the focus (§6), the old emphasis only without one', () => {
-  it('jazzFirst', () => {
-    expect(jazzFirst({ focus: C('jazz') })).toBe(true);
-    expect(jazzFirst({ focus: C('classical'), jazz: true })).toBe(false);
-    expect(jazzFirst({ jazz: true })).toBe(true);
-    expect(jazzFirst({})).toBe(false);
-  });
-  it('a jazz main style opens the jazz rungs at a lower tier than a classical one, whatever the old emphasis says', () => {
+describe('jazz rungs a tier earlier come from the track record (SPEC-WORKOUT-SUBAREA §8: "is the learner jazz?" = the record holds jazz)', () => {
+  it('a jazz learner opens the jazz rungs at a lower tier than a classical-only one', () => {
     const fams = catalog();
     // RESEARCH-TOP-TIERS §1.3: one tier early (the T5 jazz rungs at T4); two only once the +1 exercises are passed
     const ids = (o: Parameters<typeof openKeyRungs>[4]) => new Set(openKeyRungs(fams, 0, 'major', 4, o).built.map((b) => b.lvl.id));
-    const jazz = ids({ focus: C('jazz'), jazz: false });
-    const classical = ids({ focus: C('classical'), jazz: true });
+    const jazz = ids({ tracks: { tracks: ['jazz'], electives: [] }, jazz: true });
+    const classical = ids({ tracks: { tracks: ['classical'], electives: [] }, jazz: false });
     expect([...jazz].filter((x) => !classical.has(x)).length).toBeGreaterThan(0);
-    expect(ids({ focus: C('classical'), jazz: true })).toEqual(ids({ focus: C('classical'), jazz: false }));
   });
 });
 

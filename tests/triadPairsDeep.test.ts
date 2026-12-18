@@ -272,8 +272,8 @@ describe('k-tpair: the keys family', () => {
     expect(TPAIR_PLACEMENT['k-tpair-17']).toBeLessThan(TPAIR_PLACEMENT['k-tpair-5']);
     expect(TPAIR_PLACEMENT['k-tpair-10']).toBeLessThan(TPAIR_PLACEMENT['k-tpair-18']);
     expect(TPAIR_PLACEMENT['k-tpair-18']).toBeLessThan(TPAIR_PLACEMENT['k-tpair-11']);
-    expect(shownFamilies({ emphasis: 'jazz' }).map((x) => x.id)).toContain('k-tpair');
-    expect(shownFamilies({ emphasis: 'classical' }).map((x) => x.id)).toContain('k-tpair'); // SPEC-STYLE-FOCUS: no lock
+    expect(shownFamilies({}).map((x) => x.id)).toContain('k-tpair');
+    expect(shownFamilies({}).map((x) => x.id)).toContain('k-tpair'); // SPEC-STYLE-FOCUS: no lock
   });
   for (const id of TPAIR_LEVEL_IDS.keys)
     it(`${id}: all 12 keys, notes from the pair(s), keyboard range, a steady take passes`, () => {

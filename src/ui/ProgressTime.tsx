@@ -12,8 +12,8 @@ import type { CourseId } from '../engine/courses';
 import type { Lang } from '../engine/levelLabel';
 import { effortByDay, kindsByWeek, kindTotals, levelChanges, legacyFirstDay, snapshotChanges, withLegacyDays, plannedSplit, PLANNED_ROWS, rangeByWeek, rangeDays, shownMinutes, KIND_ROWS } from '../engine/progressTime';
 import { dailyMinutesOf } from '../engine/practiceSession';
-import { styleGroupOf, weekStartOf } from '../engine/dailyAllocation';
-import { focusOf } from '../engine/styleFocus';
+import { weekStartOf } from '../engine/dailyAllocation';
+import { tracksOf } from '../engine/styleFocus';
 import { momentumLine, type Momentum } from '../engine/momentum';
 import { Card, Stats } from './kit';
 import { Columns, type Column } from './kit/charts/Columns';
@@ -101,8 +101,8 @@ export function ProgressTime({ t, lang, progress, settings, momentum, plan, onOp
     tip: `${chartDay(w.week, lang)} · ${minWord(Math.round(Object.values(w.by).reduce((a, b) => a + (b ?? 0), 0)), he)}`,
     parts: kinds.map((k) => ({ k, v: w.by[k] ?? 0, color: KIND_COLOR[k][mode] })),
   }));
-  const focus = settings ? focusOf(settings, course as CourseId) : null;
-  const split = focus ? plannedSplit(course as CourseId, styleGroupOf(focus.main), (focus.also ?? []).map((x) => styleGroupOf(x))) : null;
+  // SPEC-WORKOUT-SUBAREA §8: the plan's split per track (the learner's track record), no style focus
+  const split = settings ? plannedSplit(course as CourseId, tracksOf(settings, course as CourseId).tracks) : null;
   const plannedTotal = PLANNED_ROWS.reduce((n, k) => n + (totals[k] ?? 0), 0);
   const bullets =
     split && plannedTotal >= 10 * MIN
