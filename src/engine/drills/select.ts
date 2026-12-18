@@ -394,6 +394,9 @@ export interface UnitCand {
   unlock?: boolean;
   /** Played in the last session (sessions, never days). */
   recent?: boolean;
+  /** Sessions since its last visit (absent: never visited). Ties of need go to the longest-waiting unit first, so units
+   *  beyond a short pace's capacity rotate in (§4.2 items 4 and 6). */
+  since?: number;
   /** Its own smallest block (registry `minBlock`); default SUB_MIN_BLOCK. */
   minBlock?: number;
 }
@@ -418,7 +421,8 @@ export function unitNeed(u: UnitCand, prior = 0.5): number {
 }
 
 /**
- * §4.2 an area's minutes over its units: by need (ties: rankAxes over the units — least visited, then weakest), each
+ * §4.2 an area's minutes over its units: by need (ties: the longest-waiting unit, then rankAxes over the units — least
+ * visited, then weakest), each
  * chosen unit its smallest block while the minutes allow; the leftover to the top unit (deeper work on the neediest),
  * never a second visit while an owed unit fits. Fewer minutes than one block: the top unit takes them all (the rest stay
  * owed and rotate in later sessions, §4.2 item 4). Returns the chosen units with their minutes, in need order.
@@ -428,7 +432,8 @@ export function pickUnits(units: readonly UnitCand[], minutes: number, o: { prio
   const prior = o.prior ?? successPrior(Object.fromEntries(units.filter((u) => typeof u.clean === 'number').map((u) => [u.id, u.clean!])));
   const ranked = rankAxes(units, { use: Object.fromEntries(units.map((u) => [u.id, u.visits])), weak: Object.fromEntries(units.filter((u) => typeof u.clean === 'number').map((u) => [u.id, u.clean!])) }, { axisOf: (u) => u.id });
   const at = new Map(ranked.map((r, i) => [r.c.id, i]));
-  const byNeed = [...units].map((u) => ({ u, n: unitNeed(u, prior) })).sort((a, b) => b.n - a.n || at.get(a.u.id)! - at.get(b.u.id)!);
+  const wait = (u: UnitCand) => u.since ?? Infinity;
+  const byNeed = [...units].map((u) => ({ u, n: unitNeed(u, prior) })).sort((a, b) => (Math.abs(b.n - a.n) > 1e-9 ? b.n - a.n : 0) || (wait(a.u) === wait(b.u) ? 0 : wait(b.u) > wait(a.u) ? 1 : -1) || at.get(a.u.id)! - at.get(b.u.id)!);
   const out: { id: string; minutes: number }[] = [];
   let left = minutes;
   for (const { u } of byNeed) {

@@ -1067,7 +1067,7 @@ function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
   const lead0 = scale && scaleMust && r.set.includes(scale.id) ? scale.id : null;
   let set = lead0 ? [lead0, ...r.set.filter((id) => id !== lead0)] : r.set;
   // lead rotation (owner 2026-12-12): the first exercise (after a must scale) changes from session to session
-  set = leadRotate(fam, c, set, r.order, lead0, gapOf, (v) => {
+  set = rotateKeyLead(fam, c, set, r.order, lead0, gapOf, (v) => {
     const l = fam.levels[speedOf(v)];
     return l.specs.some((_, k) => (items[stageDrill(l, k).itemId]?.cleanBpm ?? 0) > 0);
   });
@@ -1165,7 +1165,7 @@ export type { LeadWhy };
  * build — the last lead's own rung, its speed stage part-way and within LEAD_TEMPO_GAP of its target; (2) the hierarchy
  * gate — nothing else useful is open. Records `ks.lead` (the rung) and `ks.leadWhy`.
  */
-function leadRotate(fam: FamilyDef, c: CoachState, set0: string[], order: string[], scaleId: string | null, gapOf: (v: number) => number, started: (v: number) => boolean): string[] {
+function rotateKeyLead(fam: FamilyDef, c: CoachState, set0: string[], order: string[], scaleId: string | null, gapOf: (v: number) => number, started: (v: number) => boolean): string[] {
   const ks = c.ks!;
   const rungOf = (id: string) => inf(fam.levels[visitSteps(fam, Number(id))[0]]).rung;
   const areaOfV = (id: string): string | undefined => inf(fam.levels[visitSteps(fam, Number(id))[0]]).area;

@@ -304,6 +304,8 @@ export const RUN_LINES = {
   onceMore: () => T('Clean. Once more.', 'נקי. עוד פעם.'),
   /** Clean, then what follows (nextTail). */
   clean: (tail: T2 = T('', '')) => T(`Clean.${tail.en}`, `נקי.${tail.he}`),
+  /** A quick confirmation take not clean (SPEC-LEVEL-TEST-ADAPTIVE §6.6): what was heard, then on (it is a learning step now). */
+  confirmMiss: (ml: T2, tail: T2 = T('', '')) => T(`${bare(ml).en}.${tail.en}`, `${bare(ml).he}.${tail.he}`),
   /** The MOVE_ON-th not-clean take in a row: on to the next item. */
   comeBack: (tail: T2 = T('', '')) => T(`We'll come back to this.${tail.en}`, `נחזור לזה אחר כך.${tail.he}`),
   /** A hold (slips within the free ones, the octave, one hand alone…): the same tempo again. */

@@ -7,8 +7,7 @@
 // The Ear course has none (§6.6 "Courses": a skill's rating spans its difficulty); voice levels keep their own ladder.
 
 import type { DrillSettings, FamilyId, ItemState } from '../drills/types';
-import type { LevelDef } from '../drills/generate';
-import type { FamilyDef } from '../drills/generate';
+import type { FamilyDef, LevelDef } from '../drills/generate';
 import { families, levelKeys } from '../drills/plan';
 import { itemIdOf } from '../drills/generate';
 import { testedLevelIds, techDifficulty } from '../ladderFacts';

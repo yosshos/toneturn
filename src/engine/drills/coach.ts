@@ -1422,9 +1422,9 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
       const nl = toStep(fam, c, c.step + 1, items, order);
       c.demo = true;
       const tail = nextTail(nl.title);
-      return next(clean ? RUN_LINES.clean(tail) : { he: `${missLine(m).he}.${tail.he}`, en: `${missLine(m).en}.${tail.en}` }, true);
+      return next(clean ? RUN_LINES.clean(tail) : RUN_LINES.confirmMiss(missLine(m), tail), true);
     }
-    return next(clean ? praise : { he: `${missLine(m).he}.`, en: `${missLine(m).en}.` });
+    return next(clean ? praise : RUN_LINES.confirmMiss(missLine(m)));
   }
   // A lead-in take (owner 2026-12-05): LEAD_CLEAN clean takes over its specs, then the level itself in the same key; the
   // tempo holds after a clean take and drops after a miss (never up); after MISSES_TO_PARK misses it gives way all the same
