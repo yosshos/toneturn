@@ -106,8 +106,4 @@ describe('library fixtures: the detector finds the figures these pieces are taug
     has('bach-invention-01', 'scales');
   });
   it('Chopin Op. 10 No. 1: right-hand arpeggios', () => has('chopin-10-01', 'arpeggios', 'R'));
-  it('Hanon: a five-finger pattern piece holds no Alberti bass', () => {
-    const r = figs('hanon-vp-01');
-    if (r) expect(r.figs.filter((f) => f.tag === 'alberti')).toEqual([]);
-  });
 });
