@@ -849,3 +849,4 @@ All recommended defaults accepted: name Études / אטיודים; 9 areas (class
 - Q-E accepted: learned Hanon gives the Drills step a head start, not a pass.
 - Q-F accepted: an étude is treated like a classical piece — only a clean run at target counts.
 - Q-B, Q-C: defaults stand (no objection).
+- Q-A (half-level discount on hint labels) closed 2026-12-18 by evidence: fixing the rounding so hint labels credit one tier lower dropped level-reading accuracy in repReadSim (Spearman 0.94 → 0.78, bias −0.42 → −1.71; hint labels are not biased up, mean model error −0.03). The discount stays off (labels credit as stated); a decision under the frozen pass rules, reported to the owner.
