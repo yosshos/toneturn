@@ -338,3 +338,15 @@ export function CauseLine({ cause, lang }: { cause: ModeCause; lang: Lang }) {
     </p>
   );
 }
+
+/** The level test's probe mode (mockup choice 11): a chip first in the probe's chip row (its subtitle is the progress
+ *  line); marked as changed when the mode differs from the last probe's (the re-probe). */
+export function ModeChip({ mode, lang, fresh }: { mode: Mode | 'name'; lang: Lang; fresh: boolean }) {
+  const [k, en, he] = WORDS[mode];
+  return (
+    <span className={`lt2-pc lt2-mode${fresh ? ' new' : ''}`} data-test-mode-chip={mode}>
+      <LineIcon k={k} size={15} />
+      {T(lang, en, he)}
+    </span>
+  );
+}

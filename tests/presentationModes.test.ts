@@ -419,3 +419,13 @@ describe('PM6: the cause line after a miss names what was missed (one line, the 
     expect(readFileSync(join(process.cwd(), 'src/ui/TakeReview.tsx'), 'utf8')).toContain("{!voided && m.verdict !== 'clean' && cause}");
   });
 });
+
+describe('level test: the probe mode chip (mockup choice 11)', () => {
+  it('the probe chip row opens with the mode chip, marked when the mode changed (the re-probe)', () => {
+    const src = readFileSync(join(process.cwd(), 'src/ui/Drills.tsx'), 'utf8');
+    const row = src.indexOf('<div className="lt2-chips">');
+    expect(row).toBeGreaterThan(0);
+    expect(src.slice(row, row + 200)).toContain('<ModeChip mode=');
+    expect(src).toMatch(/const freshMode = .*pc\.mode !== probeMode/);
+  });
+});

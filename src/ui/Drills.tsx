@@ -258,7 +258,7 @@ import { pieceInstrument } from '../engine/piece/instrument';
 import { readingArea } from '../engine/progressView';
 import { readingTierOf } from './courseProgress';
 import { loadPieces as loadStoredPieces } from '../storage/pieceStore';
-import { KeysDiagram, ModeEarCard, NameCard, DiagramLegend, EarModeLegend, ModeWord, earPromptDrill, CauseLine } from './KeysDiagram';
+import { KeysDiagram, ModeEarCard, NameCard, DiagramLegend, EarModeLegend, ModeWord, earPromptDrill, CauseLine, ModeChip } from './KeysDiagram';
 import { modeCause, type ModeCause } from '../engine/modeCause';
 import type { Mode } from '../engine/presentationMode';
 import { itemLevelOf, modeHash, stepModesOf, subOfDrill, takeModeOf } from '../engine/drills/takeMode';
@@ -5108,7 +5108,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
     return d0.untimed || d0.rubatoOnly ? d0 : { ...d0, startBpm: testProbeBpm(itemTargetBpm(d0)) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [probe?.unit, probe?.step, probe?.key, probe?.level, take]);
-  const prevChips = useRef<{ key: string; bpm: number } | null>(null);
+  const prevChips = useRef<{ key: string; bpm: number; mode?: string } | null>(null);
   const finish = (s: LtState, complete: boolean) => {
     if (!c) return;
     const run = unitsRun(c.units, s, lane);
@@ -5153,7 +5153,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
     const lad = applyDrillTake({}, stt, m, d.startBpm, new Date().toISOString(), ds, { targetBpm: itemTargetBpm(d), channel: defaultChannel(d, stt), activeMs: drillTakeMs(d, d.startBpm), vary: hasDrawTable(d.spec), test: true });
     onTake(lad.state, drillEvents(d, m, new Date().toISOString(), session.current, n.current++), drillXp(m), takeInfo(d, m));
     setLast(withDiag(m, ldg));
-    prevChips.current = { key: `${drillKeyOf(d)}`, bpm: d.startBpm };
+    prevChips.current = { key: `${drillKeyOf(d)}`, bpm: d.startBpm, mode: probe?.presentation ?? 'staff' };
     const s = record(outcomeOf(m), passiveObsOf(m, d));
     if (!s) return;
     // the take line and the move line, then on by itself (hands-free); Stop here stays open
@@ -5272,7 +5272,10 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
   const pc = prevChips.current;
   const freshKey = !!pc && !!keyTxt && pc.key !== `${drillKeyOf(drill)}` && !probe.firstOfUnit;
   const freshBpm = !!pc && pc.bpm !== drill.startBpm && !probe.firstOfUnit;
-  const anyFresh = freshKey || freshBpm;
+  // SPEC-PRESENTATION-MODES (mockup choice 11): the probe's mode, first chip; changed since the last take on a re-probe
+  const probeMode = probe.presentation ?? 'staff';
+  const freshMode = !!pc && pc.mode !== undefined && pc.mode !== probeMode && !probe.firstOfUnit;
+  const anyFresh = freshKey || freshBpm || freshMode;
   const mode = unit.area === 'reading' ? 'read' : unit.area === 'byear' ? 'ear' : undefined;
   const rb = gate.prop(taskBriefOf(drill, { section: unit.sub, level: probe.step, ...(mode ? { mode: mode as 'read' | 'ear' } : {}) }));
   // the reviewed take's move: a step of the bracket (recordTake), or the unit's placement (set when the engine moves on)
@@ -5302,6 +5305,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
         {probe.confirm && <span className="lt2-chk">{tx.check}</span>}
       </div>
       <div className="lt2-chips">
+        <ModeChip mode={probeMode === 'symbol' && !drill.chart?.length ? 'name' : probeMode} lang={lang} fresh={freshMode} />
         {keyTxt && (
           <span className={`lt2-pc${freshKey ? ' new' : ''}`}>
             <bdi dir="ltr">{keyTxt.replace(/m$/, '')}</bdi> {minor ? tx.minor : tx.major}
