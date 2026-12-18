@@ -197,7 +197,7 @@ describe('levels, tempo and tags', () => {
 });
 
 describe('skill map: out-of-track areas are not shown (one rule)', () => {
-  afterEach(() => registerProgressStores({ tracks: undefined }));
+  afterEach(() => registerProgressStores({ track: undefined, tracks: undefined }));
   it('isShownArea hides not-measured, out-of-track and a gated Improvisation', () => {
     expect(isShownArea({ area: 'comping', status: 'not-started', outOfTrack: true })).toBe(false);
     expect(isShownArea({ area: 'solo', status: 'not-started' })).toBe(true);
@@ -205,18 +205,18 @@ describe('skill map: out-of-track areas are not shown (one rule)', () => {
     expect(isShownArea({ area: 'improv', status: 'started' }, true)).toBe(false);
   });
   it('a classical-only learner: the single view is the classical one; Comping and Improvisation are out of track', () => {
-    registerProgressStores({ tracks: ['classical'] });
+    registerProgressStores({ track: 'classical', tracks: ['classical'] });
     const v = courseView('keys', sourcesOf({ drillItems: {}, vocal: undefined }));
     const out = v.areas.filter((a) => a.outOfTrack).map((a) => a.area).sort();
     expect(out).toEqual(['comping', 'improv']);
     expect(v.areas.filter((a) => isShownArea(a)).map((a) => a.area)).toContain('solo');
     // a jazz learner keeps both
-    registerProgressStores({ tracks: ['jazz'] });
+    registerProgressStores({ track: 'jazz', tracks: ['jazz'] });
     const j = courseView('keys', sourcesOf({ drillItems: {}, vocal: undefined }));
     expect(j.areas.filter((a) => a.outOfTrack)).toEqual([]);
   });
   it('the rendered skill map of a classical-only learner lists no Comping or Improvisation row', () => {
-    registerProgressStores({ tracks: ['classical'] });
+    registerProgressStores({ track: 'classical', tracks: ['classical'] });
     const ctx: CourseCtx = { active: 'keys', mine: ['keys'], open: () => {}, examPrep: false, setExamPrep: () => {}, jazzOn: false, jazzFocus: false };
     const progress = { lessons: {}, history: [] } as unknown as Progress;
     const html = renderToStaticMarkup(h(CourseContext.Provider, { value: ctx }, h(SkillMap, { t: STRINGS.en, lang: 'en', progress, onBack: () => {}, onPractice: () => {}, onPlacement: () => {} })));

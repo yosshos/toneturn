@@ -50,11 +50,9 @@ export const progressStores = (): ProgressStores => STORES;
 
 /** The sources of one course from the synced progress and the registered stores. */
 export function sourcesOf(progress: Pick<Progress, 'drillItems' | 'vocal'>, improvGated?: boolean): ProgressSources {
-  // the registered track list is the learner's record (trackLevels reads it); one view ranks one track (`track`): the
-  // learner's main track (a classical-only learner's single view is the classical one, never the course's default
-  // track; a course without tracks ignores it)
-  const { tracks, ...stores } = STORES;
-  return { items: progress.drillItems ?? {}, vocalPassed: progress.vocal?.passed ?? [], vocalTakes: progress.vocal?.takes ?? [], improvGated, ...stores, ...(tracks?.length ? { track: tracks[0] } : {}) };
+  // the registered track list is the learner's record (trackLevels reads it); one view ranks one track (`track`)
+  const { tracks: _tracks, ...stores } = STORES;
+  return { items: progress.drillItems ?? {}, vocalPassed: progress.vocal?.passed ?? [], vocalTakes: progress.vocal?.takes ?? [], improvGated, ...stores };
 }
 
 /** The improvisation area's row of a course (owner Q2 2026-12-13: what the studio level and the need signal read, in
