@@ -64,7 +64,7 @@ Companion to `SPEC-PEDAL.md` v1 (Part B of the owner's 2026-12-14 request). Docs
 | melodic (0) | ABE §4.4; AM §3.4 | full | Y (stages) | @3 | L3 row |
 | harmonic (3) | ABE §4.4 | partial | Y | @3, 4 | L3–L4 content |
 | transpose (1) | ABE §4.4 | partial | Y | — | any source |
-| sing (never gates) | ABE §7 | partial | unconfirmed | — | — |
+| sing (never gates): withdrawn for instruments (SPEC-SING-YOUR-LINE O1) | ABE §7 | partial | unconfirmed | — | — |
 | reading (0) | SRL §4–§7; AM §3.11 | full | Y (stages) | — | measured-vs-target line |
 | pieces (0) | CAL §3.22; LBC §4.10 | partial | N (catalogue level only) | @8 | an in-level ladder of pieces per level; L8 drill set |
 | memory (8) | CAL §3.23 | mention | N | @8 | everything but the gate |
