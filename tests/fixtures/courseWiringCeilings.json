@@ -230,7 +230,7 @@
    "engine/ladderFacts.ts": 1,
    "engine/library/excerpts.ts": 1,
    "engine/library/importScore.ts": 1,
-   "engine/library/schema.ts": 4,
+   "engine/library/schema.ts": 5,
    "engine/library/techSpans.ts": 2,
    "engine/library/validate.ts": 1,
    "engine/licks.ts": 11,
