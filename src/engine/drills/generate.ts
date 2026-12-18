@@ -7144,7 +7144,7 @@ export function buildCatalog(): FamilyDef[] {
           sc({ hands: 'RL', motion: 'tenth' }),
         ], 'major', [SN[2], SN[4]]),
         L('scales', 9, 'Formula pattern', 'תבנית פורמולה', [sc({ hands: 'RL', motion: 'formula', octaves: 2 })], 'major', [SN[2], SN[4]]),
-        L('scales', 10, '4 octaves in 16ths', '4 אוקטבות בשש-עשריות', [
+        L('scales', 10, '4 octaves', '4 אוקטבות', [
           sc({ hands: 'RL', octaves: 4, perBeat: 4 }),
           sc({
             hands: 'RL',
@@ -7220,7 +7220,7 @@ export function buildCatalog(): FamilyDef[] {
           sc({ hands: 'RL', scale: 'six-dim-m', minor: true, octaves: 1, motion: 'contrary' }),
           sc({ hands: 'RL', scale: 'six-dim-m', minor: true, octaves: 2, motion: 'contrary' }),
         ], 'minor', [SN[2], SN[4]]),
-        L('scales', 32, 'The modes, 4 octaves hands together in 16ths', 'המודוסים, 4 אוקטבות בידיים יחד בשש-עשריות', (['dorian', 'phrygian', 'lydian', 'mixolydian', 'locrian'] as ScaleType[]).map((x) => sc({ hands: 'RL', octaves: 4, perBeat: 4, scale: x })), 'major', [SN[3], SN[7]]),
+        L('scales', 32, 'The modes, 4 octaves hands together', 'המודוסים, 4 אוקטבות בידיים יחד', (['dorian', 'phrygian', 'lydian', 'mixolydian', 'locrian'] as ScaleType[]).map((x) => sc({ hands: 'RL', octaves: 4, perBeat: 4, scale: x })), 'major', [SN[3], SN[7]]),
         L('scales', 33, '4 octaves hands together: natural and melodic minor, pentatonic, blues, 6th-diminished', '4 אוקטבות בידיים יחד: מינור טבעי ומלודי, פנטטוני, בלוז, שישית-מוקטן', [
           sc({ hands: 'RL', octaves: 4, perBeat: 4, minor: true, scale: 'natural' }),
           sc({ hands: 'RL', octaves: 4, perBeat: 4, minor: true, scale: 'melodic' }),
@@ -7267,7 +7267,7 @@ export function buildCatalog(): FamilyDef[] {
           sc({ hands: 'RL', scale: x, octaves: 2, motion: 'contrary' }),
         ]), 'major', [SN[2], SN[4]]),
         L('scales', 39, 'The four Harris scales a 3rd, 6th and 10th apart', 'ארבעת סולמות האריס בהפרש טרצה, סקסטה ודצימה', HARRIS4.flatMap(([x, minor]) => (['third', 'sixth', 'tenth'] as Motion[]).map((m) => sc({ hands: 'RL', scale: x, ...(minor ? { minor: true } : {}), motion: m }))), 'major', [SN[2], SN[4]]),
-        L('scales', 40, 'The four Harris scales: formula pattern; the dominant two 4 octaves in 16ths', 'ארבעת סולמות האריס: תבנית פורמולה; שני הדומיננטיים 4 אוקטבות בשש־עשריות', [
+        L('scales', 40, 'The four Harris scales: formula pattern; the dominant two in 4 octaves', 'ארבעת סולמות האריס: תבנית פורמולה; שני הדומיננטיים ב-4 אוקטבות', [
           ...HARRIS4.map(([x, minor]) => sc({ hands: 'RL', scale: x, ...(minor ? { minor: true } : {}), motion: 'formula', octaves: 2 })),
           sc({ hands: 'RL', octaves: 4, perBeat: 4, scale: 'dom-dim' }),
           sc({ hands: 'RL', octaves: 4, perBeat: 4, scale: 'dom5-dim' }),
@@ -7483,7 +7483,7 @@ export function buildCatalog(): FamilyDef[] {
           [0],
         ),
         L('fingers', 5, 'Repeated notes 4-3-2-1', 'צלילים חוזרים 4-3-2-1', [f({ kind: 'repeated' }), f({ kind: 'repeated', hands: 'L' })], [0, 7, 5]),
-        L('fingers', 6, 'Hanon in all keys, 16ths', 'האנון בכל הסולמות, שש-עשריות', [
+        L('fingers', 6, 'Hanon in all keys', 'האנון בכל הסולמות', [
           f({ kind: 'hanon-1', hands: 'RL', perBeat: 4 }),
           f({ kind: 'hanon-style', hands: 'RL', option: 2, perBeat: 4 }),
         ], 'major', [SN[3], AN[7]]),
@@ -7660,8 +7660,8 @@ export function buildCatalog(): FamilyDef[] {
         L(
           'control',
           16,
-          'Soft at speed: p and pp in 16ths',
-          'שקט במהירות: פיאנו ופיאניסימו בשש־עשריות',
+          'Soft at speed: p and pp',
+          'שקט במהירות: פיאנו ופיאניסימו',
           [k({ dynamics: 'even-p', perBeat: 4 }), k({ hands: 'L', dynamics: 'even-p', perBeat: 4 }), k({ hands: 'RL', dynamics: 'even-p', perBeat: 4 }), k({ scale: 'chromatic', dynamics: 'even-pp', perBeat: 4 }), k({ hands: 'L', scale: 'chromatic', dynamics: 'even-pp', perBeat: 4 })],
           ALL12,
           [SN[2], SN[5]],

@@ -1,7 +1,7 @@
 // SPEC-REPERTOIRE-READING §2.9 (c), P4, on screen: a piece in progress (Mozart K. 545 i) lists its technique passages on
 // its first page ("Scales in C / Bars 5–8 · Level 7"), one tap opens that drill; the Drills level row of a drill
 // the piece uses says "Used in your piece". English and Hebrew at 390 px; SHOT_DIR=… keeps the screenshots.
-// P4 follow-up: the Level-7 scale run opens the scales line's Level-7 stage (scales-10, 4 octaves in 16ths) for a learner
+// P4 follow-up: the Level-7 scale run opens the scales line's Level-7 stage (scales-10, 4 octaves) for a learner
 // whose scales start there (drillStart), not the family's first stage.
 import { expect, test } from '@playwright/test';
 import { clippedText, seedLearner } from './pieceScreenKit';

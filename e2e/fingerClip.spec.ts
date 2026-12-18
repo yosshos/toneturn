@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// Owner 2026-11-28: on a dense hands-together staff on a phone (scales-32: the modes, 4 octaves HT in 16ths, B♭ dorian
+// Owner 2026-11-28: on a dense hands-together staff on a phone (scales-32: the modes, 4 octaves HT, B♭ dorian
 // first) the finger numbers under the lowest ledger-line notes ran past the bottom of the cropped staff box, cut in half.
 // The exercise stays on one screen (the box keeps its height); a finger number that would be clipped is hidden — each one
 // is either fully inside its staff's box or not drawn at all, and the staff boxes are as tall as before.

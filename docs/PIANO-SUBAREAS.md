@@ -419,7 +419,7 @@ Scenario C needs the one-variant-per-round change (§5).
 | `scales-7` | 2 | 12 | Chromatic | technique · scales |  |  |
 | `scales-8` | 4 | 12 | A 3rd, 6th and 10th apart | technique · scales |  |  |
 | `scales-9` | 5 | 12 | Formula pattern | technique · scales |  |  |
-| `scales-10` | 6 | 12 | 4 octaves in 16ths | technique · scales |  |  |
+| `scales-10` | 6 | 12 | 4 octaves | technique · scales |  |  |
 | `scales-11` | 3 | 12 | Rhythm variants | technique · scales |  |  |
 | `scales-12` | 7 | 12 | Jazz scales | technique · scales |  |  |
 | `scales-13` | 4 | 12 | Minor scales: contrary motion, a 3rd / 6th / 10th apart | technique · scales |  |  |
@@ -441,7 +441,7 @@ Scenario C needs the one-variant-per-round change (§5).
 | `scales-29` | 3 | 12 | Blues scale: each hand, then hands together, parallel and… | technique · scales |  |  |
 | `scales-30` | 8 | 12 | 6th-diminished: one octave each hand, hands together, con… | technique · scales |  |  |
 | `scales-31` | 6 | 12 | Minor 6th-diminished: one octave each hand, hands togethe… | technique · scales |  |  |
-| `scales-32` | 6 | 12 | The modes, 4 octaves hands together in 16ths | technique · scales |  |  |
+| `scales-32` | 6 | 12 | The modes, 4 octaves hands together | technique · scales |  |  |
 | `scales-33` | 6 | 12 | 4 octaves hands together: natural and melodic minor, pent… | technique · scales |  |  |
 | `scales-34` | 8 | 12 | Bebop scales: left hand and hands together | technique · scales |  |  |
 | `scales-35` | 5 | 12 | Melodic minor a 3rd, 6th and 10th apart | technique · scales |  |  |
@@ -476,7 +476,7 @@ Scenario C needs the one-variant-per-round change (§5).
 | `fingers-3` | 1 | 12 | Held-note independence | technique · fingers |  |  |
 | `fingers-4` | 2 | 12 | Trills on finger pairs | technique · fingers |  |  |
 | `fingers-5` | 2 | 12 | Repeated notes 4-3-2-1 | technique · fingers |  |  |
-| `fingers-6` | 2 | 12 | Hanon in all keys, 16ths | technique · fingers |  |  |
+| `fingers-6` | 2 | 12 | Hanon in all keys | technique · fingers |  |  |
 | `fingers-7` | 3 | 12 | Hanon Part II 39–43 (scales and arpeggios) | technique · scales |  |  |
 | `fingers-8` | 4 | 12 | Thumb under: passing after 3 and after 4 | technique · scales |  |  |
 | `fingers-9` | 5 | 12 | Ornaments: mordents, turn, grace notes, trill with a turn | technique · fingers |  |  |
@@ -523,7 +523,7 @@ Scenario C needs the one-variant-per-round change (§5).
 | `k-modes-8` | 8 | 12 | The modes over three octaves, hands together | technique · scales |  |  |
 | `k-modes-9` | 8 | 12 | All the modes on one root (parallel) | technique · scales |  |  |
 | `k-modes-10` | 8 | 12 | The modes through the parent scale (derived) | technique · scales |  |  |
-| `k-modes-11` | 8 | 12 | Aeolian and bebop dominant, 4 octaves hands together in 1… | technique · scales |  |  |
+| `k-modes-11` | 8 | 12 | Aeolian and bebop dominant, 4 octaves hands together | technique · scales |  |  |
 | `k-mmhm-1` | 8 | 12 | Dorian ♭2: each hand and hands together, parallel and con… | technique · scales |  |  |
 | `k-mmhm-2` | 8 | 12 | Lydian augmented: each hand and hands together, parallel … | technique · scales |  |  |
 | `k-mmhm-3` | 8 | 12 | Lydian dominant: each hand and hands together, parallel a… | technique · scales |  |  |
@@ -542,8 +542,8 @@ Scenario C needs the one-variant-per-round change (§5).
 | `k-mmhm-16` | 8 | 12 | Harmonic-minor modes a 3rd, 6th and 10th apart: phrygian … | technique · scales |  |  |
 | `k-mmhm-17` | 8 | 12 | Melodic-minor modes over three octaves, hands together | technique · scales |  |  |
 | `k-mmhm-18` | 8 | 12 | Harmonic-minor modes over three octaves, hands together | technique · scales |  |  |
-| `k-mmhm-19` | 8 | 12 | Melodic-minor modes, 4 octaves hands together in 16ths | technique · scales |  |  |
-| `k-mmhm-20` | 8 | 12 | Harmonic-minor modes, 4 octaves hands together in 16ths | technique · scales |  |  |
+| `k-mmhm-19` | 8 | 12 | Melodic-minor modes, 4 octaves hands together | technique · scales |  |  |
+| `k-mmhm-20` | 8 | 12 | Harmonic-minor modes, 4 octaves hands together | technique · scales |  |  |
 | `k-mmhm-21` | 8 | 12 | Whole-tone: each hand and hands together, parallel and co… | technique · scales |  |  |
 | `k-mmhm-22` | 8 | 12 | Diminished half-whole: each hand and hands together, para… | technique · scales |  |  |
 | `k-mmhm-23` | 8 | 12 | Diminished whole-half: each hand and hands together, para… | technique · scales |  |  |
@@ -564,7 +564,7 @@ Scenario C needs the one-variant-per-round change (§5).
 | `k-switch-4` | 4 | 12 | All 12 keys round the cycle, 2 bars each: each hand | technique · scales |  |  |
 | `k-switch-5` | 4 | 12 | A new key every bar; distant pairs: hands together | technique · scales |  |  |
 | `k-switch-6` | 5 | 12 | One root, the scale changes every 2 bars: hands together | technique · scales |  |  |
-| `k-switch-7` | 6 | 12 | The cycle and the pairs at speed: 4 octaves in 16ths | technique · scales |  |  |
+| `k-switch-7` | 6 | 12 | The cycle and the pairs at speed: 4 octaves | technique · scales |  |  |
 | `control-1` | 0 | 12 | Legato vs staccato | touch · articulation |  |  |
 | `control-2` | 1 | 12 | Portato | touch · articulation |  |  |
 | `control-3` | 2 | 12 | One dynamic level | touch · dynamics |  |  |
@@ -580,7 +580,7 @@ Scenario C needs the one-variant-per-round change (§5).
 | `control-13` | 3 | 12 | Diminuendo up, crescendo down | touch · dynamics |  |  |
 | `control-14` | 3 | 12 | Contrary motion: louder out, softer in | touch · dynamics |  |  |
 | `control-15` | 4 | 12 | Chromatic scale with dynamics | touch · dynamics |  |  |
-| `control-16` | 5 | 12 | Soft at speed: p and pp in 16ths | touch · dynamics |  |  |
+| `control-16` | 5 | 12 | Soft at speed: p and pp | touch · dynamics |  |  |
 | `k-pedal-1` | 2 | 12 | Legato pedal through broken chords | touch · pedal |  | below the sub-area's first level: practice only |
 | `k-pedal-2` | 4 | 12 | Syncopated pedal: change with the harmony | touch · pedal |  |  |
 | `k-pedal-3` | 5 | 12 | Half-pedal over a held bass | touch · pedal |  |  |

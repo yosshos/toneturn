@@ -92,6 +92,20 @@ describe('one tempo rule: the card and every take name the same note value', () 
     }
   });
 
+  it('Hanon fingers-17 / 18 (16ths at the target): ONE note value from the first take to the target - the card reads ♩48→60 / ♩50→72 in 16ths, no flip from 8ths near ♩60', () => {
+    for (const [id, card] of [['fingers-17', [48, 60]], ['fingers-18', [50, 72]]] as const) {
+      const { fam, l } = levelOf(id);
+      expect(levelTempoOf(l), id).toEqual(card);
+      expect(cardPer(l), id).toBe(4);
+      const one = { ...fam, levels: [l] } as FamilyDef;
+      for (const [name, bg] of Object.entries(PATHS)) {
+        const ts = takes(one, bg, 12).filter((t) => t.stage === null);
+        expect(ts.length, `${id} ${name}`).toBeGreaterThan(3);
+        for (const t of ts) expectCardRule(t, 4, `${id} ${name}`);
+      }
+    }
+  });
+
   it('a scale step (scales-3, 8ths): every plain path plays it in the card’s note value and ♩', () => {
     const { fam, l } = levelOf('scales-3');
     const per = cardPer(l);
@@ -134,9 +148,8 @@ describe('one tempo rule: the card and every take name the same note value', () 
   });
 
   it('a Drills list run (a step opened from the list, no coach): the first ♩ the screen starts at (startBpm, the item’s own value) is shown in the card’s note value', () => {
-    // (steps whose whole card range sits in one note value; fingers-17 / 18 end at 16ths ♩60+, so their start (♩48) is in 8ths and the
-    // value flips at ♩60 16ths: the one rule's own boundary, playOf, reported to the owner)
-    for (const id of ['fingers-16', 'fingers-15', 'scales-3']) {
+    // (every step counts in one note value, the one at its target: Hanon 17 / 18 open in 16ths too)
+    for (const id of ['fingers-16', 'fingers-15', 'fingers-17', 'fingers-18', 'scales-3']) {
       const { l } = levelOf(id);
       const per = cardPer(l);
       const ds = levelDrills(l, order);
