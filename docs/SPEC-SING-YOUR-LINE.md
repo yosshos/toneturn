@@ -678,3 +678,6 @@ Note: "Level" in Hebrew is רמה. "Together" stays in quotes inside a Hebrew se
 
 ## Owner decision 2026-12-18 (approval)
 - All 8 open questions approved with their defaults. Next: a mockup, then the build.
+
+## Owner decision 2026-12-18 (mockup)
+- `docs/mock-sing-your-line.html` approved, with its interpretations. The span chip counts **notes** at every level (overrides §4.3 "bars from L2"). Build may start.
