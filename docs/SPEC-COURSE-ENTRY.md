@@ -676,3 +676,6 @@ A second red-team round on this version is optional (the skill allows 2). After 
 - Each setting declares its scope (app or course); Course settings renders the course-scope settings its registry row allows. Data only, no per-course code (§3.5).
 - The timing calibration runs inside the instrument check, right after the first note, for MIDI and for the microphone, with the existing calibration engine, a line naming where to run it again, and states for calibrating, done and failure (§5).
 - Agent calls in v0.2 for the owner to confirm: Path mode is per course too (D10); Share my stats moves to Privacy & data; Ear's goals are only "A bit of everything" and "Read & write music" (jazz, exam, maqam and production are said by Ear's extras and exam prep).
+
+## Owner decision 2026-12-18 (mockup v0.2)
+- The v0.2 mockup (`docs/mock-course-entry.html`) is approved, including D10 (New steps per course). Build may start.
