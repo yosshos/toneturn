@@ -72,8 +72,8 @@ const CASES: Case[] = [
   },
   {
     mode: 'symbol',
-    family: 'voicings',
-    level: 'voicings-16',
+    family: 'k-vl',
+    level: 'k-vl-4',
     tag: 'symbol-chords',
     check: async (page) => {
       await expect(page.locator('[data-mode-word="symbol"]')).toBeVisible();
@@ -126,7 +126,8 @@ const CASES: Case[] = [
     check: async (page) => {
       await expect(page.locator('[data-mode-ear]')).toBeVisible();
       await expect(page.locator('[data-ear-again]')).toBeVisible();
-      await expect(page.locator('[data-ear-legend]')).toBeVisible();
+      // a line has no marks to explain (the boxes and the now-cue are for chord runs): no legend, the first note named
+      await expect(page.locator('[data-first-note]')).toBeVisible();
       await expect(page.locator('[data-mode-word="ear"]')).toBeVisible();
       await expect(page.locator('.drill-run .drill-staff')).toHaveCount(0);
     },
@@ -138,7 +139,8 @@ for (const vp of [
   { w: 1280, h: 800 },
 ])
   for (const lang of ['he', 'en'] as const)
-    for (const c of CASES)
+    // 1280: one take per mode (the Technique name and line diagram are checked at 390)
+    for (const c of CASES.filter((x) => vp.w === 390 || !['symbol-name', 'diagram-line'].includes(x.tag)))
       test(`${c.tag} take, its mode word, legend and one screen (${lang} ${vp.w})`, async ({ page }) => {
         await page.setViewportSize({ width: vp.w, height: vp.h });
         await page.addInitScript((m) => {

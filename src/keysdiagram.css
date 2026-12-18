@@ -409,7 +409,8 @@
   color: var(--ink-dim, #66597d);
   border-color: var(--line, #ebe4f5);
 }
-/* the mode word ends the take subtitle; it wraps as one piece with its separator */
+/* the mode word ends the take subtitle, its icon the separator; it wraps as one piece (no dot left at a line start) */
 :root .mode-word-tail {
   white-space: nowrap;
+  margin-inline-start: 8px;
 }

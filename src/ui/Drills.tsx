@@ -1032,7 +1032,7 @@ function DrillsScreen({ starts, tested = false, lang, settings, onSettings, item
       <button className="icon-btn" onClick={back} aria-label="Back">
         <Icon k="back" />
       </button>
-      <h1 title={typeof title === 'string' ? plainText(title) : undefined}>{view.k === 'run' && typeof title === 'string' && title.includes(' · ') ? (<><span className="st-title fit-title" data-title-len={titleLen(title.slice(0, title.indexOf(' · ')), RUN_TITLE_STEPS)}><BidiText text={title.slice(0, title.indexOf(' · '))} /></span><small className="st-sub"><RunSub text={title.slice(title.indexOf(' · ') + 3)} />{modeW && <span className="mode-word-tail"> · {modeW}</span>}</small></>) : view.k === 'run' && typeof title === 'string' ? (
+      <h1 title={typeof title === 'string' ? plainText(title) : undefined}>{view.k === 'run' && typeof title === 'string' && title.includes(' · ') ? (<><span className="st-title fit-title" data-title-len={titleLen(title.slice(0, title.indexOf(' · ')), RUN_TITLE_STEPS)}><BidiText text={title.slice(0, title.indexOf(' · '))} /></span><small className="st-sub"><RunSub text={title.slice(title.indexOf(' · ') + 3)} />{modeW && <span className="mode-word-tail">{modeW}</span>}</small></>) : view.k === 'run' && typeof title === 'string' ? (
         // one-screen fit: a run title with no subtitle is clamped to two lines too (the h1 is a flex column in the studio
         // look, so the h1's own line clamp never held — k-sharm-41's four-line name took 129 px at 320×720)
         <><span className="st-title fit-title" data-title-len={titleLen(title, RUN_TITLE_STEPS)}><BidiText text={title} /></span>{modeW && <small className="st-sub">{modeW}</small>}</>
