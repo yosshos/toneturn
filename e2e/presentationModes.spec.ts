@@ -38,6 +38,9 @@ const open = async (page: Page, lang: 'en' | 'he', family: string, level: string
   await page.locator('[data-topic="all"]').click();
   await page.locator(`[data-family-levels="${family}"], [data-family="${family}"]:not([data-family-direct])`).first().click();
   const card = page.locator(`[data-level="${level}"]`);
+  // a step above the learner's level may sit behind "N more steps"
+  const more = page.locator('[data-band-more="above"]');
+  if (!(await card.count()) && (await more.count())) await more.click();
   await card.scrollIntoViewIfNeeded();
   if ((await card.getAttribute('aria-expanded')) !== 'true') await card.click();
   await page.locator(`[data-level-start="${level}"]`).click();

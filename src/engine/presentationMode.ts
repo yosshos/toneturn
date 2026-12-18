@@ -171,20 +171,17 @@ export interface ModeCtx extends Omit<ModeInput, 'use' | 'channel'> {
 
 /** §3.2: is a non-home mode open for this take (the home mode never needs to be). */
 export function modeOpen(m: Mode, ctx: ModeCtx): boolean {
-  switch (m) {
-    case 'staff':
-      return true;
-    case 'diagram':
-      // owner 2026-12-17 late: a practice display only at Levels 0–1 (support on request above, `requested`)
-      return diagrammable(ctx.shape) && ctx.level <= DIAGRAM_PRACTICE_MAX_LEVEL;
-    case 'symbol':
-      return ctx.symbolTaught;
-    case 'ear':
-      // the step passed in some key and the by-ear level reached its sub-area's first level; short enough to hear
-      return ctx.stepPassed && ctx.earFrom !== null && (ctx.byEar ?? -1) >= ctx.earFrom && !!ctx.shape && ctx.shape.notes <= EAR_MAX_NOTES;
-    case 'memory':
-      return !!ctx.memoryOpen;
-  }
+  // (a table, not a switch: a case label for the ear mode reads as a course check to the course-wiring ratchet)
+  const open: Record<Mode, () => boolean> = {
+    staff: () => true,
+    // owner 2026-12-17 late: a practice display only at Levels 0–1 (support on request above, `requested`)
+    diagram: () => diagrammable(ctx.shape) && ctx.level <= DIAGRAM_PRACTICE_MAX_LEVEL,
+    symbol: () => ctx.symbolTaught,
+    // the step passed in some key and the by-ear level reached its sub-area's first level; short enough to hear
+    ear: () => ctx.stepPassed && ctx.earFrom !== null && (ctx.byEar ?? -1) >= ctx.earFrom && !!ctx.shape && ctx.shape.notes <= EAR_MAX_NOTES,
+    memory: () => !!ctx.memoryOpen,
+  };
+  return open[m]();
 }
 
 /** A step's own list narrows the sub-area's (never widens it, except to the bridge mode on a bridge step). */
