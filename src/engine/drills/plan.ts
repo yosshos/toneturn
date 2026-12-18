@@ -267,11 +267,33 @@ function templateEntries(specs: LevelDef['specs']): [string, string | undefined]
   if (!es) TEMPLATE_ENTRIES.set(specs, (es = specs.map((t) => Object.entries(t).filter(([k]) => k !== 'tempo' && k !== 'target' && k !== 'key').map(([k, v]): [string, string | undefined] => [k, JSON.stringify(v)]))));
   return es;
 }
-/** The level a drill belongs to: the level of its family with a spec template the drill was made from. */
+/**
+ * Levels listed under a family other than the family of their templates (fingers-7 lives in `fingers` and plays scale and
+ * arpeggio items), by the family of the template. Built once.
+ */
+let FOREIGN: Map<string, LevelDef[]> | undefined;
+function foreignLevels(family: string): readonly LevelDef[] {
+  if (!FOREIGN) {
+    FOREIGN = new Map();
+    for (const f of [...CAT, ...GCAT])
+      for (const lv of f.levels) for (const fid of new Set(lv.specs.map((x) => String(x.family)))) if (fid !== String(f.id)) FOREIGN.set(fid, [...(FOREIGN.get(fid) ?? []), lv]);
+  }
+  return FOREIGN.get(family) ?? [];
+}
+const TEMPLATE_PACE = new WeakMap<LevelDef['specs'], string[]>();
+/** Each spec template's start tempo and target as one string (the tie-break between templates equal in everything else). */
+function templatePace(specs: LevelDef['specs']): string[] {
+  let ps = TEMPLATE_PACE.get(specs);
+  if (!ps) TEMPLATE_PACE.set(specs, (ps = specs.map((t) => `${JSON.stringify((t as { tempo?: number }).tempo)}|${JSON.stringify((t as { target?: number }).target)}`)));
+  return ps;
+}
+/** The level a drill belongs to: the level (of its family, or listing its family's items) with a spec template the drill was made from. */
 export function levelOfDrill(drill: Drill): LevelDef | undefined {
   const fam = familyById(drill.spec.family);
-  if (!fam) return undefined;
-  const sp = drill.spec as unknown as Record<string, unknown>;
+  const foreign = foreignLevels(String(drill.spec.family));
+  if (!fam && !foreign.length) return undefined;
+  // the spec the template asked for: a generator may have rewritten some of its fields (Drill.asked)
+  const sp = (drill.asked ? { ...drill.spec, ...drill.asked } : drill.spec) as unknown as Record<string, unknown>;
   // Every template whose keys all equal the drill's spec matches; a template that is a subset of a later level's
   // (b-pluck-1 ⊂ b-pluck-2, b-up-pizz-1 ⊂ 2 ⊂ 3 …) would match first, so take the most specific one: the template
   // with the most matching keys. Generation adds keys of its own (instrument, tuning, hands), so an exact match on
@@ -286,13 +308,24 @@ export function levelOfDrill(drill: Drill): LevelDef | undefined {
     if (!mine.has(k)) mine.set(k, JSON.stringify(sp[k]));
     return mine.get(k);
   };
-  for (const lv of fam.levels) {
-    if (Array.isArray(lv.keys) && !lv.keys.includes(drill.spec.key)) continue;
-    for (const es of templateEntries(lv.specs)) {
-      if (!es.every(([k, v]) => val(k) === v)) continue;
-      if (es.length > bestN) {
-        best = lv;
-        bestN = es.length;
+  let bestPace = false;
+  const pace = (): string => `${val('tempo')}|${val('target')}`;
+  // the drill's own family first; a level that lists the family's items under another family (foreign) when none of its own
+  // matches or the match asks another start tempo (the drill's pace is the step's own: fingers-7 plays arpeggios-5's items at 50)
+  for (const list of [fam?.levels ?? [], foreign]) {
+    if (best && bestPace) break;
+    for (const lv of list) {
+      if (Array.isArray(lv.keys) && !lv.keys.includes(drill.spec.key)) continue;
+      const tes = templateEntries(lv.specs);
+      for (let i = 0; i < tes.length; i++) {
+        const es = tes[i];
+        if (!es.every(([k, v]) => val(k) === v)) continue;
+        // equal templates (an item two steps share): the one asking this start tempo and target is the drill's own
+        if (es.length > bestN || (es.length === bestN && !bestPace && pace() === templatePace(lv.specs)[i])) {
+          best = lv;
+          bestN = es.length;
+          bestPace = pace() === templatePace(lv.specs)[i];
+        }
       }
     }
   }

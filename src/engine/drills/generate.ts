@@ -6570,8 +6570,22 @@ export function generate(spec: DrillSpec): Drill {
   // item's id (a spec rebuilt from an id carries no flag), once the catalogue is built.
   // SPEC-LH-FOUNDATIONS v0.2 §14.3: the chord symbol under every chord group (data, not graded)
   // SPEC-HARMONY-ORDER §18 R1: a Comping / Solo item plays only the colours taught before its step (colourLimit.ts)
-  const d0 = capColours(withHarmony(generateNoIso(spec)), spec);
+  const d0 = askedOf(capColours(withHarmony(generateNoIso(spec)), spec), spec);
   return lfItem(spec) ? { ...d0, title: { en: d0.title.en, he: isoTokens(d0.title.he) } } : d0;
+}
+/**
+ * levelOfDrill finds a drill's step by the spec the step's template asked for. A generator may rewrite fields of the
+ * spec it hands back (the hands of an item played by one hand, a chart's hands from its notes), so the fields it changed
+ * are kept as they were asked (`asked`, only where they differ; none from an inner generate() the item was built over).
+ */
+function askedOf(d: Drill, spec: DrillSpec): Drill {
+  const asked: Record<string, unknown> = {};
+  const a = spec as unknown as Record<string, unknown>;
+  const got = d.spec as unknown as Record<string, unknown>;
+  for (const k of Object.keys(a)) if (k !== 'key' && k !== 'tempo' && k !== 'target' && JSON.stringify(a[k]) !== JSON.stringify(got[k])) asked[k] = a[k];
+  const { asked: _old, ...rest } = d;
+  void _old;
+  return Object.keys(asked).length ? { ...rest, asked: asked as Partial<DrillSpec> } : rest;
 }
 const keyless = (s: DrillSpec): string => itemIdOf({ ...s, key: 0 });
 let LF_IDS: Set<string> | null = null;

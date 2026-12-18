@@ -561,6 +561,12 @@ export interface Drill {
    */
   along?: { beat: number; pitch: number }[];
   spec: DrillSpec;
+  /**
+   * The fields a generator rewrote on `spec` (an item played by one hand only, a chart's hands read off its notes …):
+   * what the level's template asked for, set by generate() only where it differs. levelOfDrill reads the drill back to its
+   * step by `{ ...spec, ...asked }` — the item id and `spec` stay as the generator wrote them.
+   */
+  asked?: Partial<DrillSpec>;
   /** Stable id of this item (family + kind + key + hands + motion + options): progress is stored per item. */
   itemId: string;
   title: { en: string; he: string };
