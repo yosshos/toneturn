@@ -5,7 +5,8 @@
 // can feed Sight-reading and By ear.
 import { describe, expect, it } from 'vitest';
 import { defaultChannel, EAR_FAMILIES, READ_FAMILIES } from '../src/engine/drills/channel';
-import { takeChannel } from '../src/engine/channelPlan';
+import { channelOfMode } from '../src/engine/channelPlan';
+import { MODES } from '../src/engine/presentationMode';
 import { FAMILY_FACETS } from '../src/engine/drills/keyFacet';
 import { TWELVE_KEY_FAMILIES } from '../src/engine/drills/keys12';
 import { AREA_FAMILIES } from '../src/engine/drills/ladderAreas';
@@ -23,9 +24,7 @@ describe('technique / theory exercises never count as sight-reading or fresh by-
       for (const st of [undefined, { takes: 3 } as never])
         for (const looked of [false, true]) {
           const chs = [defaultChannel(drill, st, looked)];
-          for (const fade of ['full', 'rhythm', 'outline', 'none'] as const)
-            for (const byEar of [false, true])
-              for (const shown of [false, true]) chs.push(takeChannel({ drill, st, fade: fade as never, byEar, shown, looked }));
+          for (const mode of MODES) chs.push(channelOfMode({ drill, st, mode, looked }));
           for (const c of chs) if (c === 'page-sight' || c === 'ear-fresh') bad.push(`${f}: ${c}`);
         }
     }

@@ -8,7 +8,7 @@ import { createElement } from 'react';
 import { generate } from '../src/engine/drills/generate';
 import type { DrillSpec, ItemState } from '../src/engine/drills/types';
 import { defaultChannel } from '../src/engine/drills/channel';
-import { takeChannel } from '../src/engine/channelPlan';
+import { channelOfMode } from '../src/engine/channelPlan';
 import { glyphOf, taskBriefOf } from '../src/engine/drills/taskBrief';
 import { coachPhraseList } from '../src/engine/drills/coachPhrases';
 import { diagSayList, lineFor, CATALOGUE } from '../src/engine/diagnose/lines';
@@ -32,15 +32,14 @@ describe('diag-show-channel', () => {
     expect(defaultChannel(ear, undefined)).toBe('ear-fresh');
     expect(defaultChannel(ear, undefined, true)).toBe('ear-known');
   });
-  it('takeChannel passes `looked` through (shown and full / rhythm fades)', () => {
-    expect(takeChannel({ drill: read, st: undefined, fade: 'full', byEar: false, shown: false })).toBe('page-sight');
-    expect(takeChannel({ drill: read, st: undefined, fade: 'full', byEar: false, shown: false, looked: true })).toBe('page-known');
-    expect(takeChannel({ drill: read, st: undefined, fade: 'full', byEar: false, shown: true, looked: true })).toBe('page-known');
+  it('channelOfMode passes `looked` through (a staff take)', () => {
+    expect(channelOfMode({ drill: read, st: undefined, mode: 'staff' })).toBe('page-sight');
+    expect(channelOfMode({ drill: read, st: undefined, mode: 'staff', looked: true })).toBe('page-known');
   });
   it('channelOf folds a zero-take lookedAt into `looked` on both branches; Show me is not offered under noHear', () => {
     const src = readFileSync('src/ui/Drills.tsx', 'utf8');
     expect(src).toContain('const lookedOf = (d: Drill, st0: ItemState) => lookedIds.current.has(d.itemId) || lookedToday(d.itemId) || !!st0.lookedAt;');
-    expect(src).toMatch(/takeChannel\(\{ drill: d, st: st0\.takes \? st0 : undefined, [^}]*looked: lookedOf\(d, st0\) \}\) : defaultChannel\(d, st0, lookedOf\(d, st0\)\)/);
+    expect(src).toMatch(/channelOfMode\(\{ drill: d, st: st0\.takes \? st0 : undefined, [^}]*looked: lookedOf\(d, st0\) \}\) : defaultChannel\(d, st0, lookedOf\(d, st0\)\)/);
     // SPEC-CLIMB-SYNC §9.2a: a reset also offers Show me (showOffer) — still never under noHear; every Show me is onShow
     expect(src).toMatch(/const onShow = res && \(resLine \|\| showOffer\) && !noHear && hearable\(takeDrill\)/);
     expect((src.match(/onShow=\{onShow\}/g) ?? []).length).toBeGreaterThanOrEqual(2);

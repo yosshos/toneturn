@@ -1,15 +1,13 @@
-// Presentation by mastery on the take screen (docs/SPEC-EAR-AND-READING.md §2.3, §8a; BUILD-PLAN-2026-11 phase 6): the
-// notation an item shows — full, rhythm only, its name only, or nothing (from memory) — and "by ear" (the item is played,
-// the notation stays hidden until a clean take). A "Show notes" button is always there while anything is hidden; a press
+// The staff's display gate on the take screen (docs/SPEC-EAR-AND-READING.md §2.3; SPEC-PRESENTATION-MODES §1.2): the
+// notation a staff take shows — full, or the rhythm only — and the memory mode's view (nothing). The chord-name, diagram
+// and ear modes have their own renderers (KeysDiagram.tsx). A "Show notes" button is always there while anything is hidden; a press
 // is never penalised, it only records the take as "page, known". The bars and the now-cue stay on screen in every mode
 // (timing cue always), so one phone screen holds the card, the bars and the take controls.
 
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment } from 'react';
 import type { Drill } from '../engine/drills/types';
 import type { Fade } from '../engine/presentation';
 import { MEMORY_PLAY, MEMORY_SHOWN, type MemoryFade } from '../engine/drills/taskBrief';
-import { hearable, playDrill } from './HearDrill';
-import { piano } from './services';
 import { Icon } from './icons';
 
 type Lang = 'he' | 'en';
@@ -90,60 +88,12 @@ export function ShowNotesButton({ lang, onShow }: { lang: Lang; onShow: () => vo
 }
 
 /**
- * The score as the item's presentation allows. `full` = the normal score (what DrillScore draws now); `rhythm` = the
- * same with the rhythm-only drill. In the review (`result`), the notation opens — except a by-ear item missed: it stays
- * hidden until a clean take (or "Show notes").
+ * The staff as the take's mode allows (SPEC-PRESENTATION-MODES §1.2): `full` = the normal score (what DrillScore draws
+ * now); `rhythm` = a staff take of an item closed here, the rhythm-only drill; `none` = the memory mode, nothing but the
+ * bars. Show notes opens it (the take is then recorded as a staff take). The ear mode has its own card (ModeEarCard).
  */
-export function FadedScore({ drill, fade, byEar, shown, onShow, beat, lang, bpm, full, rhythm, result, clean, counting, autoListen = true }: { drill: Drill; fade: Fade; byEar: boolean; shown: boolean; onShow: () => void; beat: number; lang: Lang; bpm: number; full: React.ReactNode; rhythm?: React.ReactNode; result?: boolean; clean?: boolean; /** The count-in is running: a listening playback stops. */ counting?: boolean; /** By ear: play the item once when the card opens. */ autoListen?: boolean }) {
-  const he = lang === 'he';
-  const [playing, setPlaying] = useState(false);
-  // the beat heard while Listen plays (playDrill's onBeat: the audio heard, one frame ahead)
-  const [heardBeat, setHeardBeat] = useState(-1);
-  const ac = useRef<AbortController | null>(null);
-  const listen = async () => {
-    ac.current?.abort();
-    if (playing) return setPlaying(false);
-    const a = new AbortController();
-    ac.current = a;
-    setPlaying(true);
-    try {
-      await piano.unlock();
-      await playDrill(drill, bpm, a.signal, (b) => setHeardBeat(b));
-    } catch {
-      /* stopped */
-    }
-    if (ac.current === a) {
-      setPlaying(false);
-      setHeardBeat(-1);
-    }
-  };
-  const hiddenEar = byEar && !shown && !(result && clean);
-  useEffect(() => {
-    if (hiddenEar && !result && autoListen && hearable(drill)) void listen();
-    return () => ac.current?.abort();
-  }, [drill.itemId]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (counting) ac.current?.abort();
-  }, [counting]);
-  if (shown || (!hiddenEar && (fade === 'full' || result))) return <>{full}</>;
-  if (hiddenEar)
-    return (
-      <div className="ear-card fs-card" data-fade={fade} data-by-ear="1">
-        <p className="fs-mode">
-          <b>{he ? 'משמיעה' : 'By ear'}</b>
-          <span>{result ? (he ? 'התווים ייפתחו אחרי נגינה נקייה' : 'The notation opens after a clean take') : he ? 'מקשיבים, ואז מנגנים — בלי תווים' : 'Listen, then play it — no notation'}</span>
-        </p>
-        <div className="fs-actions">
-          {hearable(drill) && !result && (
-            <button type="button" className={`btn small ${playing ? 'primary' : 'ghost'}`} onClick={() => void listen()} data-fs-listen="1" aria-pressed={playing}>
-              <Icon k={playing ? 'stop' : 'play'} size={16} /> {he ? 'להקשיב' : 'Listen'}
-            </button>
-          )}
-          <ShowNotesButton lang={lang} onShow={onShow} />
-        </div>
-        {!result && <Bars drill={drill} beat={playing && heardBeat >= 0 ? heardBeat : beat} lang={lang} />}
-      </div>
-    );
+export function FadedScore({ drill, fade, shown, onShow, beat, lang, full, rhythm, result }: { drill: Drill; fade: Fade; shown: boolean; onShow: () => void; beat: number; lang: Lang; full: React.ReactNode; rhythm?: React.ReactNode; result?: boolean }) {
+  if (shown || fade === 'full' || result) return <>{full}</>;
   if (fade === 'rhythm' && rhythm)
     return (
       <div className="fs-rhythm" data-fade="rhythm">
@@ -157,7 +107,7 @@ export function FadedScore({ drill, fade, byEar, shown, onShow, beat, lang, bpm,
   return (
     <div className="ear-card fs-card" data-fade={fade}>
       <p className="fs-mode">
-        <FadeInstr fade={fade === 'full' ? 'none' : fade} title={drill.title} lang={lang} />
+        <FadeInstr fade="none" title={drill.title} lang={lang} />
       </p>
       <div className="fs-actions">
         <ShowNotesButton lang={lang} onShow={onShow} />

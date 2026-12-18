@@ -68,6 +68,8 @@ export interface TakeModeRun {
   force?: Mode | null;
   requested?: 'diagram' | null;
   strongestOnly?: boolean;
+  /** §3.2 memory: the item passed from memory or closed here (channelPlan.memoryOpenOf). */
+  memoryOpen?: boolean;
 }
 
 /** The take's mode: the sub-area's data, the step's list, the learner's channels and the one picker. */
@@ -88,6 +90,7 @@ export function takeModeOf(d: Drill, run: TakeModeRun): Mode {
     stepPassed: !!stepOfDrill(d) && stepClean(stepOfDrill(d)!, run.items),
     earFrom: ear.first,
     force: run.force ?? null,
+    memoryOpen: !!run.memoryOpen,
     requested: run.requested ?? null,
     strongestOnly: run.strongestOnly,
     session: run.session,

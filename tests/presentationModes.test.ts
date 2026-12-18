@@ -318,3 +318,55 @@ describe('PM8: one keyboard component (no two layers)', () => {
     for (const f of ['src/ui/Lesson.tsx', 'src/ui/NotesView.tsx', 'src/ui/NoteViews.tsx', 'src/ui/DrillCreator.tsx', 'src/ui/studio/ElementsGallery.tsx']) expect(src(f), f).toMatch(/<KeysPad\b/);
   });
 });
+
+describe('PM8: one mode system — the weekly mix and its draws are gone', () => {
+  const src = (f: string) => readFileSync(join(process.cwd(), f), 'utf8');
+  it('no weekly mix, no by-ear / name fade, no second take-channel rule', () => {
+    const files = ['src/engine/presentation.ts', 'src/engine/channelPlan.ts', 'src/ui/Drills.tsx', 'src/ui/ChannelStrip.tsx', 'src/ui/FadedScore.tsx', 'src/ui/snapshotInputs.ts', 'src/storage/progress.ts'];
+    for (const f of files) {
+      const s = src(f);
+      for (const gone of ['nextChannel', 'weeklyMix', 'targetMix', 'mixForWeek', 'mixReason', 'StoredMix', 'START_MIX', 'runPresentation', 'takeChannel(', 'channelMix', 'byEar={']) expect(s.includes(gone), `${f}: ${gone}`).toBe(false);
+    }
+    // the faded view knows the staff's rhythm and the memory mode only (the name fade is the chord-name mode)
+    expect(src('src/engine/drills/taskBrief.ts')).toMatch(/export type MemoryFade = 'rhythm' \| 'none';/);
+    // the renderer branches on the take's mode for the ear (no drill.show check decides it)
+    expect(src('src/ui/Drills.tsx')).not.toMatch(/if \(drill\.show === 'none' && !result\)/);
+  });
+  it('the take channel and the Harmony bridge read the take mode', async () => {
+    const { channelOfMode } = await import('../src/engine/channelPlan');
+    const { notesToHarmony } = await import('../src/engine/drills/notesShown');
+    const d = firstSpecDrill(families('piano')[0].levels[0], 0, 'fifths-up')!;
+    expect(channelOfMode({ drill: d, st: undefined, mode: 'symbol' })).toBe('symbol');
+    expect(channelOfMode({ drill: d, st: undefined, mode: 'diagram' })).toBe('diagram');
+    expect(src('src/ui/Drills.tsx')).toContain("notesToHarmony(drill, notesSeen.current || shownNow ? 'staff' : (mode ?? 'staff'))");
+    expect(notesToHarmony.length).toBe(2);
+  });
+});
+
+describe('owner rule: Technique by ear only for short patterns (EAR_MAX_NOTES), on every path', () => {
+  const tech = new Set(['scales', 'arpeggios', 'fingers', 'hands']);
+  const all: { d: NonNullable<ReturnType<typeof firstSpecDrill>>; notes: number }[] = [];
+  for (const f of families('piano'))
+    for (const l of f.levels) {
+      if (!tech.has(STEP_SUB[l.id] ?? '')) continue;
+      const d = firstSpecDrill(l, 0, 'fifths-up');
+      if (!d) continue;
+      all.push({ d, notes: drillShape(d, d.startBpm)?.notes ?? Infinity });
+    }
+  it('sweeps long and short Technique items', () => {
+    expect(all.some((x) => x.notes > EAR_MAX_NOTES)).toBe(true);
+    expect(all.some((x) => x.notes <= EAR_MAX_NOTES)).toBe(true);
+  });
+  it('a forced ear take (a step channel, an assignment: what replaced the weekly mix\'s ear draw) and the rotation never give a long pattern by ear', () => {
+    const bad: string[] = [];
+    for (const { d, notes } of all) {
+      const items = { [d.itemId]: { takes: 3 } as never };
+      for (const force of ['ear', null] as const)
+        for (let h = 0; h < 6; h++) {
+          const m = takeModeOf(d, { items, bpm: d.startBpm, hash: modeHash(`${d.itemId}|${h}`), force, subW: { reading: 0, melodic: 8, harmonic: 8 } });
+          if (m === 'ear' && notes > EAR_MAX_NOTES) bad.push(`${d.itemId} ${force ?? 'rotated'} (${notes} notes)`);
+        }
+    }
+    expect(bad.slice(0, 10)).toEqual([]);
+  });
+});

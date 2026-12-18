@@ -8,15 +8,17 @@
 // Pure.
 
 import type { Drill, DrillSettings, FamilyId, ItemState } from './drills/types';
-import { channelProfile, defaultChannel, type Channel } from './drills/channel';
-import { itemStatus, type ItemStatus } from './drills/itemStatus';
+import { CHANNELS, channelProfile, defaultChannel, type Channel } from './drills/channel';
+import { itemStatus } from './drills/itemStatus';
 import { itemPass } from './drills/ladder';
 import { generate, type FamilyDef, type LevelDef } from './drills/generate';
 import { contentTier } from './contentTier';
 import { readingTierOfDrill, type ReadInstrument } from './measure/readingTier';
 import { weekOf } from './drills/keyIndex';
 import { currentLevel, familyById, levelKeys } from './drills/plan';
-import { FADES, nextChannel, presentation, START_MIX, strongOf, targetMix, weeklyMix, type Fade, type Mix, type Strong } from './presentation';import { levelOffered } from './drills/offerLevel';
+import { strongOf } from './presentation';
+import type { Mode } from './presentationMode';
+import { levelOffered } from './drills/offerLevel';
 import { specStoredAs, storedCourse } from './registry/owner';
 
 
@@ -108,52 +110,57 @@ export function drawOf(s: string): number {
  */
 export const aboveClosedTempo = (takeBpm: number | undefined, targetBpm: number): boolean => takeBpm !== undefined && takeBpm > targetBpm + 0.5;
 
-export interface RunPresentation {
-  fade: Fade;
-  byEar: boolean;
-  /** Why: the item's stage, or the mix's channel for a known item. */
-  why: 'off' | 'new' | 'learning' | 'known' | 'pattern' | 'memory' | 'mix-ear' | 'mix-memory' | 'tempo';
-  status: ItemStatus;
+/** What a staff take or a memory take of an item may show: the item's display gate inputs. */
+export interface GateInput {
+  drill: Drill;
+  items: Record<string, ItemState>;
+  /** The tempo the item closes at. */
+  targetBpm: number;
+  /** Owner 2026-12-14 (the fade gate): the take's own tempo in the item's note value; above `targetBpm` the notation shows in full. */
+  takeBpm?: number;
+  /** The item's last take in this run was a miss (else: the item's stored fails). */
+  missedLast?: boolean;
+}
+
+const missedOf = (o: GateInput): boolean => o.missedLast ?? (!!o.items[o.drill.itemId] && o.items[o.drill.itemId].fails > 0);
+
+/**
+ * The staff mode's display gate (SPEC-PRESENTATION-MODES §1.2: the fades full / rhythm stay inside the staff; a display
+ * gate only, pass rules are frozen): an item closed in this key shows its rhythm only, the notation one tap away; a new
+ * or learning item, a take above the tempo it closed at, and the take after a miss show the notation in full.
+ */
+export function staffFade(o: GateInput): 'full' | 'rhythm' {
+  if (!fadeable(o.drill) || aboveClosedTempo(o.takeBpm, o.targetBpm) || missedOf(o)) return 'full';
+  return itemStatus(o.items[o.drill.itemId], o.drill.startBpm, o.targetBpm) === 'closed' ? 'rhythm' : 'full';
 }
 
 /**
- * What a technique item shows when a run reaches it (SPEC-EAR-AND-READING §8a), and — for a known item (closed here,
- * or the pattern closed in ≥ 3 keys) — the weekly mix's channel (nextChannel): ear plays it first with the notation
- * hidden, memory shows nothing, page keeps the mastery default.
+ * §3.2 memory (nothing shown): open as before — the item passed from memory, or closed in this key — never after a miss
+ * and never above the tempo it closed at (a new tempo is new material for the hands).
  */
-export function runPresentation(o: { drill: Drill; items: Record<string, ItemState>; targetBpm: number; /** Owner 2026-12-14 (the fade gate): the take's own tempo in the item's note value — above `targetBpm` (the tempo the item closes at) the notation shows in full. */ takeBpm?: number; strong: Strong; mix?: Mix | null; day: string; missedLast?: boolean; /** SPEC-PATH-TODAY-PRACTICE §4.4 / §5.2: a step or an assignment that requires a channel — it wins over the mix. */ force?: 'ear' | 'memory' }): RunPresentation {
+export function memoryOpenOf(o: GateInput): boolean {
+  if (!fadeable(o.drill) || aboveClosedTempo(o.takeBpm, o.targetBpm) || missedOf(o)) return false;
   const st = o.items[o.drill.itemId];
-  const status = itemStatus(st, o.drill.startBpm, o.targetBpm);
-  if (!fadeable(o.drill)) return { fade: 'full', byEar: false, why: 'off', status };
-  if (aboveClosedTempo(o.takeBpm, o.targetBpm)) return { fade: 'full', byEar: false, why: 'tempo', status };
-  if (o.force === 'ear') return { fade: 'full', byEar: true, why: 'mix-ear', status };
-  if (o.force === 'memory') return { fade: 'none', byEar: false, why: 'mix-memory', status };
-  const pk = patternKeys(o.drill, o.items, o.targetBpm);
-  const mem = memoryPassed(st);
-  const missed = o.missedLast ?? (!!st && st.fails > 0);
-  const base = presentation({ status, patternKeys: pk, memoryPassed: mem, missedLast: missed, strong: o.strong });
-  const known = status === 'closed' || pk >= 3 || mem;
-  if (!known) return { ...base, why: status === 'new' ? 'new' : 'learning', status };
-  const ch = nextChannel(o.mix ?? START_MIX, o.strong, drawOf(`${o.drill.itemId}|${o.day}`));
-  if (ch === 'memory') return { fade: missed ? 'name' : 'none', byEar: false, why: 'mix-memory', status };
-  if (ch === 'ear') return { fade: base.fade, byEar: true, why: 'mix-ear', status };
-  return { ...base, why: mem ? 'memory' : pk >= 3 ? 'pattern' : 'known', status };
+  return memoryPassed(st) || itemStatus(st, o.drill.startBpm, o.targetBpm) === 'closed';
 }
 
 /**
- * The channel a take is recorded under: notation shown in full (or the "show notes" button pressed) → the item's
- * default (page, known — or a reading family's sight take); by ear with the notation hidden → ear, known (a coached
- * take after a demo is never "fresh", BUILD-PLAN §0.2); rhythm only → page, known; a name or nothing → unaided.
+ * The channel a take is recorded under, from its mode (SPEC-PRESENTATION-MODES §1.2; the mode after Show notes, which
+ * makes it a staff take): staff → the item's default (page, known — or a reading family's sight take); by ear → the ear
+ * family's own rule, else ear, known (a structured exercise never moves the By-ear level: owner 2026-12-17); the chord
+ * name → `symbol`; the keyboard diagram → `diagram`; memory → unaided.
  */
-export function takeChannel(o: { drill: Drill; st: ItemState | undefined; fade: Fade; byEar: boolean; shown: boolean; /** SPEC-DIAGNOSTIC-FEEDBACK §6.1: the looked mark, passed through. */ looked?: boolean }): Channel {
-  if (o.shown) return defaultChannel(o.drill, o.st, o.looked);
-  if (o.byEar) return 'ear-known';
-  if (o.fade === 'full' || o.fade === 'rhythm') return defaultChannel(o.drill, o.st, o.looked);
-  return 'unaided';
+export function channelOfMode(o: { drill: Drill; st: ItemState | undefined; mode: Mode; /** SPEC-DIAGNOSTIC-FEEDBACK §6.1: the looked mark, passed through. */ looked?: boolean }): Channel {
+  const own = defaultChannel(o.drill, o.st, o.looked);
+  const table: Record<Mode, () => Channel> = {
+    staff: () => own,
+    ear: () => (own === 'ear-fresh' || own === 'ear-known' ? own : 'ear-known'),
+    symbol: () => 'symbol',
+    diagram: () => 'diagram',
+    memory: () => 'unaided',
+  };
+  return table[o.mode]();
 }
-
-/** One step more notation (after a miss), never past full. */
-export const fadeBack = (f: Fade): Fade => FADES[Math.max(0, FADES.indexOf(f) - 1)];
 
 /**
  * The rhythm-only view of an item (owner 2026-12-14): its onsets on ONE percussion line — no clef, no key signature, no
@@ -178,37 +185,15 @@ export function rhythmDrill(d: Drill): Drill {
   return { ...d, notes: notes.sort((a, b) => a.beat - b.beat), keySig: 'C', ornaments: undefined, pedalMarks: undefined, chart: undefined, lane: undefined };
 }
 
-// ───────────────────────────── the weekly mix ─────────────────────────────
-
-/** Settings.channelMix: this week's mix and the week it was set for (moved once a week). */
-export interface StoredMix {
-  week: string;
-  mix: Mix;
-}
-
-/** The week (its Monday) a local day falls in — the mix moves once per week. */
+/** The week (its Monday) a local day falls in. */
 export const weekOfDay = (day: string): string => weekOf(`${day}T12:00:00Z`);
-
-/** This week's mix: the stored one if it is this week's, else last week's moved toward the target (≤ 5 points). */
-export function mixForWeek(stored: StoredMix | null | undefined, profile: { ear: number | null; reading: number | null }, inFingers: number, week: string): StoredMix {
-  if (stored && stored.week === week) return stored;
-  return { week, mix: weeklyMix(stored?.mix ?? null, targetMix(profile, inFingers)) };
-}
-
-/** The weekly mix as words: "by ear 64% · reading 26% · memory 10%". */
-export function mixLine(mix: Mix, strong: Strong, lang: 'he' | 'en'): string {
-  const name = (c: 'ear' | 'page' | 'memory') => (c === 'memory' ? (lang === 'he' ? 'מהזיכרון' : 'memory') : c === 'ear' ? (lang === 'he' ? 'משמיעה' : 'by ear') : lang === 'he' ? 'קריאה' : 'reading');
-  const weak: 'ear' | 'page' = strong === 'ear' ? 'page' : 'ear';
-  const p = (v: number) => `${Math.round(v * 100)}%`;
-  return `${name(strong)} ${p(mix.strong)} · ${name(weak)} ${p(mix.weak)} · ${name('memory')} ${p(mix.memory)}`;
-}
 
 export { strongOf };
 
 // ───────────────────────────── the measured week and the channel's XP ─────────────────────────────
 
 /** A channel as the mix counts it: by ear, from the page, from memory (nothing shown). */
-export const channelGroup = (c: Channel): 'ear' | 'page' | 'memory' => (c === 'ear-fresh' || c === 'ear-known' ? 'ear' : c === 'unaided' ? 'memory' : 'page');
+export const channelGroup = (c: Channel): 'ear' | 'page' | 'memory' => (c === 'ear-fresh' || c === 'ear-known' ? 'ear' : c === 'unaided' ? 'memory' : 'page'); // the chord name and the diagram are shown on screen: page
 
 /** Settings.channelWeek: this week's takes per channel group — every take, in every place (technique, licks, Repertoire, Pieces, Improvise). */
 export interface ChannelWeek {
@@ -232,15 +217,9 @@ export function weekShares(cw: ChannelWeek | null | undefined, week: string): { 
   return n ? { ear: ear / n, page: page / n, memory: memory / n, n } : null;
 }
 
-/** The measured week as words, beside the target: "measured: by ear 64% · reading 22% · memory 14%". */
-export function weekLine(s: { ear: number; page: number; memory: number }, lang: 'he' | 'en'): string {
-  const p = (v: number) => `${Math.round(v * 100)}%`;
-  return lang === 'he' ? `נמדד: משמיעה ${p(s.ear)} · קריאה ${p(s.page)} · מהזיכרון ${p(s.memory)}` : `Measured: by ear ${p(s.ear)} · reading ${p(s.page)} · memory ${p(s.memory)}`;
-}
-
 /** The channel a drill take was recorded under: the one whose count went up between the item's two states. */
 export function takeChannelOf(prev: ItemState['channels'] | undefined, next: ItemState['channels'] | undefined): Channel | null {
-  for (const c of ['page-sight', 'page-known', 'ear-fresh', 'ear-known', 'unaided'] as Channel[]) if ((next?.[c]?.n ?? 0) > (prev?.[c]?.n ?? 0)) return c;
+  for (const c of CHANNELS) if ((next?.[c]?.n ?? 0) > (prev?.[c]?.n ?? 0)) return c;
   return null;
 }
 

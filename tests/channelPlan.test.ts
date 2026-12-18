@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { aboveClosedTempo, drawOf, fadeable, inFingersShare, mixForWeek, mixLine, patternIdOf, patternKeys, rhythmDrill, runPresentation, sightDrill, sightForToday, takeChannel } from '../src/engine/channelPlan';
+import { aboveClosedTempo, channelOfMode, fadeable, inFingersShare, memoryOpenOf, patternIdOf, patternKeys, rhythmDrill, sightDrill, sightForToday, staffFade } from '../src/engine/channelPlan';
 import { generate } from '../src/engine/drills/generate';
 import { familyById, levelDrills } from '../src/engine/drills/plan';
-import { START_MIX } from '../src/engine/presentation';
 import type { Drill, ItemState } from '../src/engine/drills/types';
 
 // Phase 6 (BUILD-PLAN-2026-11; SPEC-EAR-AND-READING §2, §3.1, §8, §8a).
@@ -21,41 +20,37 @@ describe('presentation in a technique run', () => {
     expect(patternIdOf('scales:scale:7:R:major')).toBe('scales:scale:R:major');
     expect(patternIdOf(sameInKey(d0, 2).itemId)).toBe(patternIdOf(sameInKey(d0, 9).itemId));
   });
-  it('new → full notation (by ear for an ear-strong player); closed here → rhythm; the pattern closed in ≥3 other keys → name only', () => {
+  it('the staff gate: new / learning → full; closed here → rhythm; a miss → full again (SPEC-PRESENTATION-MODES §1.2)', () => {
     const t = 100;
-    expect(runPresentation({ drill: d0, items: {}, targetBpm: t, strong: 'page', day: '2026-11-22' })).toMatchObject({ fade: 'full', byEar: false, why: 'new' });
-    expect(runPresentation({ drill: d0, items: {}, targetBpm: t, strong: 'ear', day: '2026-11-22' })).toMatchObject({ fade: 'full', byEar: true });
+    expect(staffFade({ drill: d0, items: {}, targetBpm: t })).toBe('full');
     const other = [2, 9, 4].map((k) => sameInKey(d0, k));
     const items = Object.fromEntries(other.map((d) => [d.itemId, closedState(d)]));
     expect(patternKeys(d0, items, t)).toBe(3);
-    // find a day where the mix keeps the page channel (r ≥ memory + weak)
-    const day = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((x) => `2026-11-2${x}`).find((dd) => drawOf(`${d0.itemId}|${dd}`) >= START_MIX.memory + START_MIX.weak)!;
-    expect(runPresentation({ drill: d0, items, targetBpm: t, strong: 'page', day })).toMatchObject({ fade: 'name', why: 'pattern' });
+    // the pattern closed in other keys no longer hides the notation (the chord-name mode is the picker's)
+    expect(staffFade({ drill: d0, items, targetBpm: t })).toBe('full');
     const here = { [d0.itemId]: closedState(d0) };
-    expect(runPresentation({ drill: d0, items: here, targetBpm: t, strong: 'page', day })).toMatchObject({ fade: 'rhythm', why: 'known' });
+    expect(staffFade({ drill: d0, items: here, targetBpm: t })).toBe('rhythm');
+    expect(staffFade({ drill: d0, items: here, targetBpm: t, missedLast: true })).toBe('full');
   });
-  it('a known item takes the weekly mix: ear plays it first, memory hides everything', () => {
+  it('memory opens for an item closed here or passed from memory; never after a miss; ear / reading families never fade', () => {
+    expect(memoryOpenOf({ drill: d0, items: {}, targetBpm: 100 })).toBe(false);
     const here = { [d0.itemId]: closedState(d0) };
-    const days = Array.from({ length: 60 }, (_, i) => `2026-12-${String(i).padStart(2, '0')}`);
-    const mem = days.find((dd) => drawOf(`${d0.itemId}|${dd}`) < START_MIX.memory)!;
-    const ear = days.find((dd) => { const r = drawOf(`${d0.itemId}|${dd}`); return r >= START_MIX.memory && r < START_MIX.memory + START_MIX.weak; })!;
-    expect(runPresentation({ drill: d0, items: here, targetBpm: 100, strong: 'page', day: mem })).toMatchObject({ fade: 'none', why: 'mix-memory' });
-    expect(runPresentation({ drill: d0, items: here, targetBpm: 100, strong: 'page', day: ear })).toMatchObject({ byEar: true, why: 'mix-ear' });
-  });
-  it('a miss brings back one step of notation; ear / reading families never fade', () => {
-    const items = { [d0.itemId]: closedState(d0, { channels: { unaided: { n: 1, clean: 1, best: 100 } } }) };
-    const page = Array.from({ length: 60 }, (_, i) => `2027-01-${i}`).find((dd) => drawOf(`${d0.itemId}|${dd}`) >= START_MIX.memory + START_MIX.weak)!;
-    expect(runPresentation({ drill: d0, items, targetBpm: 100, strong: 'page', day: page }).fade).toBe('none');
-    expect(runPresentation({ drill: d0, items, targetBpm: 100, strong: 'page', day: page, missedLast: true }).fade).toBe('name');
+    expect(memoryOpenOf({ drill: d0, items: here, targetBpm: 100 })).toBe(true);
+    expect(memoryOpenOf({ drill: d0, items: here, targetBpm: 100, missedLast: true })).toBe(false);
     const read = levelDrills(familyById('k-read')!.levels[0], 'fifths-up')[0];
     expect(fadeable(read)).toBe(false);
-    expect(runPresentation({ drill: read, items: {}, targetBpm: 80, strong: 'ear', day: page })).toMatchObject({ fade: 'full', byEar: false, why: 'off' });
+    expect(staffFade({ drill: read, items: {}, targetBpm: 80 })).toBe('full');
+    expect(memoryOpenOf({ drill: read, items: {}, targetBpm: 80 })).toBe(false);
   });
-  it('the take channel: shown → page, by ear → ear-known, a name / nothing → unaided', () => {
-    expect(takeChannel({ drill: d0, st: undefined, fade: 'name', byEar: false, shown: true })).toBe('page-known');
-    expect(takeChannel({ drill: d0, st: undefined, fade: 'full', byEar: true, shown: false })).toBe('ear-known');
-    expect(takeChannel({ drill: d0, st: undefined, fade: 'none', byEar: false, shown: false })).toBe('unaided');
-    expect(takeChannel({ drill: d0, st: undefined, fade: 'rhythm', byEar: false, shown: false })).toBe('page-known');
+  it('the take channel from its mode: staff → page, by ear → ear-known, the name → symbol, the diagram → diagram, memory → unaided', () => {
+    expect(channelOfMode({ drill: d0, st: undefined, mode: 'staff' })).toBe('page-known');
+    expect(channelOfMode({ drill: d0, st: undefined, mode: 'ear' })).toBe('ear-known');
+    expect(channelOfMode({ drill: d0, st: undefined, mode: 'symbol' })).toBe('symbol');
+    expect(channelOfMode({ drill: d0, st: undefined, mode: 'diagram' })).toBe('diagram');
+    expect(channelOfMode({ drill: d0, st: undefined, mode: 'memory' })).toBe('unaided');
+    // a reading family's first take stays a sight take
+    const read = levelDrills(familyById('k-read')!.levels[0], 'fifths-up')[0];
+    expect(channelOfMode({ drill: read, st: undefined, mode: 'staff' })).toBe('page-sight');
   });
   it('the rhythm view keeps the onsets on one line and drops the pitches, the key and the marks', () => {
     const r = rhythmDrill(d0);
@@ -74,32 +69,17 @@ describe('presentation in a technique run', () => {
   });
   it('the fade gate (owner 2026-12-14, display only): a take aiming above the tempo the item closed at shows full notation', () => {
     const here = { [d0.itemId]: closedState(d0) };
-    const day = Array.from({ length: 60 }, (_, i) => `2027-02-${i}`).find((dd) => drawOf(`${d0.itemId}|${dd}`) >= START_MIX.memory + START_MIX.weak)!;
-    expect(runPresentation({ drill: d0, items: here, targetBpm: 100, strong: 'page', day })).toMatchObject({ fade: 'rhythm' });
-    expect(runPresentation({ drill: d0, items: here, targetBpm: 100, takeBpm: 100, strong: 'page', day })).toMatchObject({ fade: 'rhythm' });
-    expect(runPresentation({ drill: d0, items: here, targetBpm: 100, takeBpm: 120, strong: 'page', day })).toMatchObject({ fade: 'full', byEar: false, why: 'tempo' });
-    // above the target nothing hides: not by ear, not a memory step either
-    const mem = Array.from({ length: 60 }, (_, i) => `2027-02-${i}`).find((dd) => drawOf(`${d0.itemId}|${dd}`) < START_MIX.memory)!;
-    expect(runPresentation({ drill: d0, items: here, targetBpm: 100, takeBpm: 132, strong: 'page', day: mem }).fade).toBe('full');
-    expect(runPresentation({ drill: d0, items: here, targetBpm: 100, takeBpm: 132, strong: 'ear', day, force: 'memory' }).fade).toBe('full');
+    expect(staffFade({ drill: d0, items: here, targetBpm: 100 })).toBe('rhythm');
+    expect(staffFade({ drill: d0, items: here, targetBpm: 100, takeBpm: 100 })).toBe('rhythm');
+    expect(staffFade({ drill: d0, items: here, targetBpm: 100, takeBpm: 120 })).toBe('full');
+    // above the target nothing hides: no memory take either
+    expect(memoryOpenOf({ drill: d0, items: here, targetBpm: 100, takeBpm: 132 })).toBe(false);
     expect(aboveClosedTempo(undefined, 100)).toBe(false);
     expect(aboveClosedTempo(100.4, 100)).toBe(false);
   });
   it('in the fingers: closed items also passed from memory', () => {
     const a = closedState(d0), b = closedState(drillsL1[1], { channels: { unaided: { n: 2, clean: 1, best: 90 } } });
     expect(inFingersShare({ [a.itemId]: a, [b.itemId]: b })).toBe(0.5);
-  });
-});
-
-describe('the weekly mix', () => {
-  it('kept within the week, moved ≤ 5 points toward the target the next week', () => {
-    const p = { ear: 0.9, reading: 0.3 };
-    const w1 = mixForWeek(null, p, 0, '2026-11-16');
-    expect(w1.mix.weak).toBeCloseTo(0.25, 5);
-    expect(mixForWeek(w1, { ear: 0.5, reading: 0.5 }, 0, '2026-11-16')).toBe(w1);
-    const w2 = mixForWeek(w1, p, 0, '2026-11-23');
-    expect(w2.mix.weak).toBeCloseTo(0.3, 5);
-    expect(mixLine(w2.mix, 'ear', 'en')).toBe('by ear 60% · reading 30% · memory 10%');
   });
 });
 

@@ -207,7 +207,9 @@ function strongestOf(cands: readonly Mode[], ctx: ModeCtx, home: Mode): Mode {
  */
 export function pickMode(def: ModesDef, step: readonly Mode[] | null | undefined, ev: RankEvidence, ctx: ModeCtx, o: { bridgeStep?: boolean } = {}): Mode {
   const cands = candidateModes(def, step, o.bridgeStep);
-  if (ctx.force && (cands.includes(ctx.force) || ctx.force === 'diagram')) return ctx.force;
+  // a forced ear take obeys the same length rule as every ear take (owner: by ear only for short patterns)
+  const earFits = !!ctx.shape && ctx.shape.notes <= EAR_MAX_NOTES;
+  if (ctx.force && (cands.includes(ctx.force) || ctx.force === 'diagram') && (ctx.force !== 'ear' || earFits)) return ctx.force;
   if (ctx.requested === 'diagram' && diagrammable(ctx.shape)) return 'diagram';
   if (cands.length === 1) return cands[0];
   const open = cands.filter((m) => m === def.home || modeOpen(m, ctx));
@@ -216,9 +218,9 @@ export function pickMode(def: ModesDef, step: readonly Mode[] | null | undefined
   const ss = ctx.session ?? { takes: 0, weak: 0, sinceHome: 0 };
   // rule 3: the home mode at least once in MODE_HOME_EVERY takes of the sub-area
   if (open.includes(def.home) && ss.sinceHome >= MODE_HOME_EVERY - 1) return def.home;
-  // the rotation set: the trained channels and the chord name; the diagram only as the strongest (Levels 0–1), memory
-  // keeps its own rule (it is offered by the fade gate, never drawn here)
-  const rot = open.filter((m) => m !== 'memory' && (m !== 'diagram' || m === strongest));
+  // the rotation set: the trained channels, the chord name and memory (open for an item passed from memory or closed
+  // here: the old weekly mix's memory draw, now ranked like the name); the diagram only as the strongest (Levels 0–1)
+  const rot = open.filter((m) => m !== 'diagram' || m === strongest);
   if (rot.length <= 1) return strongest;
   // rule 3: the weak mode at most MODE_WEAK_MAX of the sub-area's takes in the session
   if ((ss.weak + 1) / (ss.takes + 1) > MODE_WEAK_MAX) return strongest;

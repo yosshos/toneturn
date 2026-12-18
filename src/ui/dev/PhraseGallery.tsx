@@ -42,7 +42,7 @@ export function PhraseGallery() {
       {drills.map((d) => (
         <div key={d.itemId} style={{ display: 'grid', gap: 4 }}>
           <small data-title>{d.title[lang]} · {d.beats} beats / {d.meter || 4}</small>
-          <FadedScore drill={d} fade="none" byEar shown={false} onShow={() => {}} beat={beat} lang={lang} bpm={88} full={null} autoListen={false} />
+          <FadedScore drill={d} fade="none" shown={false} onShow={() => {}} beat={beat} lang={lang} full={null} />
         </div>
       ))}
     </div>

@@ -214,6 +214,16 @@ export function earPromptEvents(d: Drill, bpm: number): { events: { midi: number
   return { events: ev, length: 0.05 + Math.max(0, ...d.notes.map((n) => n.beat + (n.dur ?? 1))) * beatS + 0.4 };
 }
 
+/** The ear prompt as a drill (the same item id, so the card's "Playing it once" and the demo bar follow it): what the
+ *  take's automatic prompt plays before the count-in (spec §8 step 1, mockup choice 9). */
+export function earPromptDrill(d: Drill, bpm: number): Drill {
+  const p = earPromptEvents(d, bpm);
+  const beatS = 60 / Math.max(20, bpm);
+  const handOf = new Map(d.notes.map((n) => [n.pitch, n.hand] as const));
+  const notes = p.events.map((e) => ({ pitch: e.midi, beat: e.start / beatS, dur: e.duration / beatS, hand: handOf.get(e.midi) ?? ('R' as const) }));
+  return { ...d, notes, beats: p.length / beatS };
+}
+
 /** The ear mode on the drill take (mockup b-ear1–3): the prompt's state, Hear again (EAR_REPLAYS, before the count-in
  *  only), the first note for a line, one empty box per chord with the now-cue. */
 export function ModeEarCard({ drill, beat = -1, lang, bpm }: { drill: Drill; beat?: number; lang: Lang; bpm?: number }) {
