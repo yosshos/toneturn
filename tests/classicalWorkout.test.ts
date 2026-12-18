@@ -4,8 +4,8 @@ import '../src/engine/topics';
 import type { PathView } from '../src/engine/path';
 import type { Settings } from '../src/storage/progress';
 import { daPlan } from '../src/ui/dailyPlan';
-import { etudeTransfers, transferOf } from '../src/engine/library/transfer';
-import { LIBRARY_ALL as LIBRARY } from '../src/content/classicalLibrary';
+import { repStateOf } from '../src/engine/piece/repState';
+import { repCtxOf, transferPasses } from '../src/engine/repertoireArea';
 
 const DAY = '2026-12-01';
 const view: PathView = { units: [], history: [], current: null, progress: { done: 0, checked: 0, total: 0 }, sections: {} as PathView['sections'], freeze: null };
@@ -27,23 +27,15 @@ describe('the Repertoire block and the current piece', () => {
   });
 });
 
-/** A plan whose log holds a clean full run at the target on each day given (SPEC-PRACTICE-LOOP P5: the full runs are the
- *  logged whole-run checks, RepLog.full). */
-const ran = (...days: string[]) => ({ target: 100, done: false, log: days.map((d) => ({ at: `${d}T10:00:00.000Z`, chunk: 'j', tempo: 100, acc: 1, clean: true, full: d })) });
-describe('études count as transfer for their technique family', () => {
-  it('a clean full run of an étude at tempo is a transfer record of its family; a piece is not', () => {
-    const xs = etudeTransfers(
-      [
-        { libId: 'la-candeur', plan: ran('2026-12-01') },
-        { libId: 'minuet-g', plan: ran('2026-12-01') },
-        { libId: 'la-candeur-x', plan: ran('2026-12-01') },
-        { plan: { ...ran('2026-12-01'), done: true } },
-      ],
-      LIBRARY,
-    );
-    expect(xs).toEqual([{ family: 'arpeggios', etude: 'la-candeur', days: ['2026-12-01'], learned: false }]);
-    expect(transferOf(xs, 'arpeggios')).toHaveLength(1);
-    expect(transferOf(xs, 'scales')).toHaveLength(0);
-    expect(etudeTransfers([{ libId: 'la-candeur', plan: ran() }], LIBRARY)).toEqual([]);
+/** SPEC-ETUDES §4.2: the étude's Technique credit is the passage transfer only (`xfer:` cells, transferPasses), and its
+ *  "learned" is the one-performance rule (repStateOf): one clean whole run, not two runs on two days (the old étude layer,
+ *  etudeTransfers, is gone). */
+const etudePlan = (u: number) => ({ target: 100, backward: false, chunks: [{ id: 'all', from: 0, to: 23 }], order: ['all'], day: '2026-12-01', done: false, log: [{ at: '2026-12-01T10:00:00.000Z', chunk: 'all', tempo: 100 * u, u, acc: 1, clean: true, from: 0, to: 23 }] }) as never;
+describe('an étude feeds Technique through the passage transfer only', () => {
+  it('one clean whole run learns the étude (no second day); its Technique records are xfer: cells only', () => {
+    const sp = { id: 'lib:la-candeur', libId: 'la-candeur', plan: etudePlan(1) };
+    expect(repStateOf(sp.plan, repCtxOf(sp)).u).toBe(1);
+    expect(repStateOf(sp.plan, repCtxOf(sp)).state).not.toBe('learning');
+    for (const x of transferPasses('keys', [sp])) expect(x.exerciseId.startsWith('xfer:')).toBe(true);
   });
 });

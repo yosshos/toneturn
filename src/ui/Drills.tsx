@@ -11,7 +11,8 @@ import { Bar, Row, RowIcon, Rows } from './kit';
 import type { Starts } from '../storage/testRows';
 import { legacyStarts, startsMirror } from '../storage/drillStarts';
 import { reportError } from '../cloud/errlog';
-import { EtudesCard } from './EtudesCard';
+import { EtudePartList, EtudesCard } from './EtudesCard';
+import { isEtudeSub } from '../engine/etudes';
 import { areasOf, channelOfArea } from '../engine/areaMap';
 import { isOwn } from '../engine/drills/ownFingering';
 import { pianoTouch } from '../engine/drills/touch';
@@ -234,6 +235,9 @@ import { micUnmeasurable, sightVerdict } from '../engine/drills/analyze';
 import { pathPianoLevels } from '../engine/ladderFacts';
 import { type GuitarLevelDef } from '../engine/drills/guitar';
 import { inJazz, planRecordOf, TRACK_IDS, tracksOf } from '../engine/trackRecord';
+import { TRACK_FILTERS, trackFilterOf, type TrackFilter } from '../engine/tracks';
+import { hasTracks } from '../engine/styles';
+import { areaNameIn } from '../engine/areaMap';
 import type { TrackId } from '../engine/styles';
 import { FAMILY_LESSON } from '../content/mini/guitar';
 import { MINI_LESSONS } from '../content/miniStore';
@@ -371,6 +375,14 @@ const GENERAL_FAMILY = (id: string): boolean => FAMILY_FACETS[id]?.scope === 'ne
  *  points. A group opened with "Show all" stays open on this device (localStorage DRILL_GROUPS_KEY). */
 const HUB_GROUP_SHOWN = 4;
 export const DRILL_GROUPS_KEY = 'toneturn.drillgroups';
+/** SPEC-ETUDES §8.2: the Drills track filter chip, stored per device. */
+export const DRILL_TRACK_KEY = 'toneturn.drilltrackfilter';
+const TRACK_FILTER_NAME: Record<TrackFilter, { en: string; he: string }> = {
+  all: { en: 'All', he: 'הכול' },
+  classical: { en: 'Classical', he: 'קלאסי' },
+  jazz: { en: 'Jazz', he: 'ג׳אז' },
+  shared: { en: 'Shared', he: 'משותף' },
+};
 
 /** Phase 8 (share after a clean tempo): a clean take at ≥ 95 % of the item's target tempo, on a pitched drill. */
 export const atTargetTempo = (res: { m: TakeMetrics; lad: { state: ItemState } }, drill: Drill): boolean => {
@@ -1663,7 +1675,36 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
   // SPEC-PRACTICE-BY-SUBAREA v2 §2 (B2): a course with a sub-area tree (the piano) shows By topic as that tree — area
   // chips, sub-areas, named exercise rows; families are library containers only there. A course without one keeps the
   // family groups until it gets its tree (SPEC §9). One layer per course: never both.
-  const tree = useMemo(() => (drums ? null : subTree(fams)), [fams, drums, ds.instrument]);
+  // SPEC-ETUDES §8.2: the track filter (All · Classical · Jazz · Shared) over the steps' tags, one function for the By topic
+  // tree and the step lists; per device, default All; it narrows what is offered and never locks anything
+  const tfShown = !drums && hasTracks(drillCourseOf(ds.instrument));
+  const [tfRaw, setTfState] = useState<TrackFilter>(() => {
+    try {
+      const v = localStorage.getItem(DRILL_TRACK_KEY) as TrackFilter | null;
+      return v && TRACK_FILTERS.includes(v) ? v : 'all';
+    } catch {
+      return 'all';
+    }
+  });
+  const tf: TrackFilter = tfShown ? tfRaw : 'all';
+  const setTf = (v: TrackFilter) => {
+    setTfState(v);
+    try {
+      localStorage.setItem(DRILL_TRACK_KEY, v);
+    } catch {
+      /* fine */
+    }
+  };
+  const tfFams = useMemo(() => (tf === 'all' ? fams : fams.map((f) => ({ ...f, levels: f.levels.filter((l) => trackFilterOf(l.id, tf)) })).filter((f) => f.levels.length)), [fams, tf]);
+  // SPEC-ETUDES §5.5: the Études area (its two parts, each with its étude list) on the classical track; a jazz-only learner
+  // keeps the plain étude list under Technique. The Jazz and Shared chips hide it (O-classical)
+  const classicalLearner = tracksOf(settings, drillCourseOf(ds.instrument)).tracks.includes('classical');
+  const tree = useMemo(() => {
+    const t = drums ? null : subTree(tfFams);
+    if (!t || (classicalLearner && (tf === 'all' || tf === 'classical'))) return t;
+    return { ...t, areas: t.areas.filter((a) => a.id !== 'etudes') };
+  }, [tfFams, drums, ds.instrument, classicalLearner, tf]);
+  const etudesArea = !!tree?.areas.some((a) => a.id === 'etudes');
   const famTopics = tree ? [] : drillAreaOrder(ds.instrument).filter((k) => fams.some((f) => drillAreaOf(ds.instrument, f.id) === k));
   const treeTopics = tree ? [...tree.areas.map((a) => a.id), ...(tree.loose.length ? ['other'] : [])] : [];
   // Drums: no songbook or drill creator (melody / chords) — the course's own families only.
@@ -1795,14 +1836,24 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
       {drums && onKit && <KitCard kit={settings.drumKit} lang={lang} onSetup={onKit} onKit={onKitSave} />}
       {/* DRUMS_NICHE_PLAN d-song L8: drum your own song's form over a typed chord chart. */}
       {drums && <DrumSongCard lang={lang} onRun={onRun} />}
+      {tfShown && tree && (
+        <div className="chips drill-tracks" role="radiogroup" aria-label={lang === 'he' ? 'מסלול' : 'Track'} data-drill-track-filter={tf}>
+          {TRACK_FILTERS.map((x) => (
+            <button key={x} type="button" role="radio" aria-checked={tf === x} className={`chip ${tf === x ? 'on' : ''}`} onClick={() => setTf(x)} data-track-filter={x}>
+              {TRACK_FILTER_NAME[x][lang === 'he' ? 'he' : 'en']}
+            </button>
+          ))}
+        </div>
+      )}
       <div ref={chipsRef} className="chips drill-topics" role="tablist" aria-label={lang === 'he' ? 'נושאים' : 'Topics'}>
         {topics.map((x) => (
           <button key={x} role="tab" aria-selected={topic === x} className={`chip ${topic === x ? 'on' : ''}`} onClick={() => setTopic(x)} data-topic={x}>
             {tree && x !== 'other' && treeTopics.includes(x) ? (
-              // an area name stays English in every language (owner 2026-11-29), Repertoire included
+              // an area name stays English in every language (owner 2026-11-29), Repertoire included; Études has its
+              // Hebrew name (SPEC-ETUDES Q1)
               <>
                 <bdi translate="no" data-axis="1">
-                  {tree.areas.find((a) => a.id === x)!.name}
+                  {areaNameIn('keys', x, lang) ?? tree.areas.find((a) => a.id === x)!.name}
                 </bdi>
                 {/* the area's level, lighter; none yet = the name alone, never "0" */}
                 {levelText(areaLevel(x), lang) && <span className="tt-cl" data-topic-level={areaLevel(x)!}>{` · ${levelText(areaLevel(x), lang)}`}</span>}
@@ -1844,7 +1895,8 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
             else if (k === 'phrases') location.hash = licksHash('mine');
             else if (k === 'studio') location.hash = '#/improv';
           }}
-          afterArea={(a) => (a === 'technique' && onEtude && (topic !== 'all' || openSubs.includes('scales')) ? <EtudesCard lang={lang === 'he' ? 'he' : 'en'} familyName={(id) => fams.find((f) => f.id === id)?.title[lang === 'he' ? 'he' : 'en'] ?? id} onOpen={onEtude} /> : null)}
+          afterArea={(a) => (a === 'technique' && onEtude && !etudesArea && tf !== 'shared' && (topic !== 'all' || openSubs.includes('scales')) ? <EtudesCard lang={lang === 'he' ? 'he' : 'en'} familyName={(id) => fams.find((f) => f.id === id)?.title[lang === 'he' ? 'he' : 'en'] ?? id} onOpen={onEtude} /> : null)}
+          etudesOf={onEtude ? (sub) => (isEtudeSub(sub) ? <EtudePartList lang={lang === 'he' ? 'he' : 'en'} part={sub} onOpen={onEtude} /> : null) : undefined}
         />
       ) : null}
       {famTopics.filter(show).map((k) => (
@@ -1860,7 +1912,6 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
               {lang === 'he' ? `להציג הכל (${groupFams(k).length})` : `Show all (${groupFams(k).length})`}
             </button>
           )}
-          {k === 'technique' && !folded(k) && onEtude && (ds.instrument ?? 'piano') === 'piano' && <EtudesCard lang={lang === 'he' ? 'he' : 'en'} familyName={(id) => fams.find((f) => f.id === id)?.title[lang === 'he' ? 'he' : 'en'] ?? id} onOpen={onEtude} />}
         </section>
       ))}
       {/* IA 2026-12-07 (owner): licks fold into Drills — the Licks topic (the library, the ear steps) and My phrases (what

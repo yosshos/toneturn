@@ -111,8 +111,10 @@ describe('SPEC-TRACKS T1: one track tag on every piano step', () => {
     }
   });
 
-  it('classical material sits only where the §2 table has a classical column (S and V sub-areas, never O)', () => {
-    const bad = steps.filter((x) => tagOf(x) === 'classical' && KIND[STEP_SUB[x.l.id]] === 'O');
+  // SPEC-ETUDES §2.2 (deliberate change): the Études parts are the first O-classical rows, so "never O" became "never an
+  // O sub-area of the other track"
+  it('classical material sits only where the §2 table has a classical column (S and V sub-areas, or an O-classical row)', () => {
+    const bad = steps.filter((x) => tagOf(x) === 'classical' && KIND[STEP_SUB[x.l.id]] === 'O' && SUB_SCOPE[STEP_SUB[x.l.id]].track !== 'classical');
     expect(bad.map((x) => x.l.id)).toEqual([]);
   });
 });

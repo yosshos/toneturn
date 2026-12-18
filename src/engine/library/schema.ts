@@ -186,8 +186,13 @@ export interface LibraryMeta {
    *  bar's MIDI pitches) that another edition prints; a bar played as one of them is not an error (piece/accept.ts).
    *  Only from an edition actually compared; absent = the score's notes only. */
   variants?: { bar: number; alt: number[][] }[];
+  /** SPEC-ETUDES §2.2 (red team 5): a piano étude's part of the Études area, set and hand-checked per étude (absent: the
+   *  default by its family, engine/etudes.ts ETUDE_SUB). */
+  part?: EtudePart;
   notes: NoteSource;
 }
+/** SPEC-ETUDES §2.2: the two parts of the Études area (Finger work, Chords & hands). */
+export type EtudePart = 'fingers' | 'figures';
 
 /** Where a checked level comes from (SPEC-REPERTOIRE-READING §2.3 calibration set, §5). */
 export interface LevelSource {

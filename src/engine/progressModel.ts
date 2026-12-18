@@ -115,6 +115,9 @@ export interface CountedInput {
  */
 export function isCounted(a: CountedInput): boolean {
   if (a.area === 'repertoire' && !(a.course && pieceInstOfCourse(a.course))) return false;
+  // SPEC-ETUDES §2.3: the same piece-source guard (keys only: the one course with the area); owner round 2 (2026-12-18):
+  // counted once every level holds its études (the row's status is `opens-later` until then, below)
+  if (a.area === 'etudes' && !(a.course && pieceInstOfCourse(a.course))) return false;
   if (a.status === 'not-measured' || a.status === 'opens-later' || a.status === 'placed-only') return false;
   if (a.area === 'improv' && a.gated) return false;
   if (a.outOfTrack) return false;

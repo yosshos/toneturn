@@ -88,7 +88,8 @@ export interface RoundKindCtx {
  *  Null = the area has no round: Repertoire (owner 2026-12-18), whose ready tier is its level at once. */
 export function roundKindOf(course: CourseId, area: string, ctx: RoundKindCtx = {}): RoundKind | null {
   if (COURSE_DEFS[course].modes[0].instrument === null) return 'ear-sprt'; // the course with no instrument: Ear
-  if (area === 'repertoire') return null;
+  // SPEC-ETUDES §2.3: Études likewise (ready is the level, no round)
+  if (area === 'repertoire' || area === 'etudes') return null;
   if (area === 'reading' || area === 'byear') return 'fresh-items';
   if (area === 'improv') return ctx.blockRoute && (ctx.t ?? 0) >= 2 ? 'unseen-blocks' : 'cold-takes';
   return 'cold-takes';

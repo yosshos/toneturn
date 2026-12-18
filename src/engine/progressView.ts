@@ -35,7 +35,10 @@ import { PASS_SHARE } from './drills/ladder';
 import { absentTwinStates, statePassIn } from './practice/passUnion';
 import type { CourseId } from './courses';
 import { D4_EAR_FAMILIES, READ_FAMILIES } from './drills/channel';
-import { pieceInstOfCourse, pieceTouchUnits, repAreaInputs, transferPasses, type RepPieceLike } from './repertoireArea';
+import { etudeAreaInputs, etudesOwnArea, pieceInstOfCourse, pieceTouchUnits, repAreaInputs, transferPasses, type EtudeAreaInputs, type RepPieceLike } from './repertoireArea';
+import { ETUDE_OPEN_TOP, etudeRequiredAt, etudesComplete, etudeSubOfLib, isEtudeSub, type EtudeSub } from './etudes';
+import { partsMissing, type TierParts } from './axisRank';
+import { libraryIdOf } from '../content/classicalLibrary';
 import { xferFamily } from './library/transfer';
 import { mergeRepPasses } from './axisRank';
 import { freshCount, freshReadingAttempts, readingPassRecords, type FreshChannel, type ReadingAttempt } from './measure/readingRank';
@@ -190,6 +193,10 @@ export interface AreaRow extends AreaLevel {
   /** SPEC-PRACTICE-BY-SUBAREA §3.3 (B3), the piano: the learner's level in each sub-area of this area (subCore over every
    *  drill area's exercises and records; null = no level yet). The key session's gate reads it (practice/subGate.ts). */
   subs?: Partial<Record<PianoSubId, number | null>>;
+  /** SPEC-ETUDES §3.2 / §5 (the Études area): the required part the next level still needs (the bar line "Next: Level 3 ·
+   *  an étude for chords & hands"), the catalogue's open top (the first level still being filled is `openTop + 1` while
+   *  the area is not counted yet), and the études by state. */
+  etudes?: { nextPart: EtudeSub | null; openTop: number; learning: number; learned: number; refresh: number };
 }
 
 /** A cold-takes round candidate as the planner serves it (roundPlan.ts): a passed exercise in one passed key, with the
@@ -483,7 +490,9 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     const exercises = drillAxes.flatMap((a) => evidenceOf(a).exs).filter((e) => inT(e.id));
     const passes = coursePassesOf();
     // v1.8 §14.2: `standards` ranks the tunes' counts (one tune = one item), the other sub-areas their drill passes
-    subLv = new Map(SUB_AREAS.map((s) => [s.id, tunesSub(s.id) ? standardsLevel(src, tunesSub(s.id)) : passes.length ? subCore({ exercises, passes, checksOf: subChecks }, s.id).rank : null]));
+    // SPEC-ETUDES §3.2: the Études parts rank their études (one learned étude per part), as `standards` ranks its tunes
+    const et = pieceInstOfCourse(course) && areasOf(course).some((a) => a.id === 'etudes') ? etudesCores(course, src) : null;
+    subLv = new Map(SUB_AREAS.map((s) => [s.id, isEtudeSub(s.id) ? (et?.parts[s.id].rank ?? null) : tunesSub(s.id) ? standardsLevel(src, tunesSub(s.id)) : passes.length ? subCore({ exercises, passes, checksOf: subChecks }, s.id).rank : null]));
     return subLv;
   };
   const subsOf = (area: string): Partial<Record<PianoSubId, number | null>> | undefined => (course === 'keys' ? Object.fromEntries(SUB_AREAS.filter((s) => s.area === area).map((s) => [s.id, subLevelsOf().get(s.id) ?? null])) : undefined);
@@ -574,6 +583,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
   }
   const rows = areasOf(course).map((axis): AreaRow => {
     if (axis.id === 'reading' || axis.id === 'byear') return readingRow(course, axis, items, src, !!byAxis.get(axis.id));
+    if (axis.id === 'etudes' && pieceInstOfCourse(course)) return etudesRow(course, axis, src);
     if (axis.repertoire && pieceInstOfCourse(course)) return repertoireRow(course, axis, src);
     const ev = evidenceOf(axis);
     const { mine, played, persistPasses } = ev;
@@ -1151,22 +1161,32 @@ function promotedCore(ready: AxisRankCore, pr: PromotionOut): AxisRankCore {
 /** The Repertoire row with the inputs it was built from (the library shelf, the piece page, Today's refresh card read
  *  these, never a second calculation, §6.1). Null when the course has no piece source. */
 export function repertoireArea(course: CourseId, src: ProgressSources): { row: AreaRow; inp: ReturnType<typeof repAreaInputs>; passes: AxisPass[] } | null {
-  const axis = areasOf(course).find((a) => a.repertoire);
+  const axis = areasOf(course).find((a) => a.id === 'repertoire');
   if (!axis || !pieceInstOfCourse(course)) return null;
   const now = new Date(src.now ?? Date.now()).toISOString();
-  const inp = repAreaInputs(course, src.pieces ?? [], now);
-  const storedPasses = (src.axis?.passes(course, axis.id) ?? []).filter((p) => p.exerciseId.startsWith('rep:'));
+  const track: TrackId | null = hasTracks(course) ? (src.track ?? defaultTrackOf(course)!) : null;
+  const inp = repAreaInputs(course, src.pieces ?? [], now, track);
+  const storedPasses = (src.axis?.passes(course, axis.id) ?? []).filter((p) => p.exerciseId.startsWith('rep:') && !etudeRecordOut(course, track, p.exerciseId));
   const passes = mergeRepPasses(storedPasses, inp.passes);
   return { row: nextLevelLine(repertoireRow(course, axis, src, inp)), inp, passes };
+}
+
+/** SPEC-ETUDES §4.1 / §9.1 (M8: a record counts only in the area it counts in now): on the piano's classical track a
+ *  stored Repertoire record of a library étude is the Études area's, never Repertoire's (no record is rewritten). */
+function etudeRecordOut(course: CourseId, track: TrackId | null, exerciseId: string): boolean {
+  if (!etudesOwnArea(pieceInstOfCourse(course), track) || !exerciseId.startsWith(REP_PREFIX)) return false;
+  return !!etudeSubOfLib(libraryIdOf(exerciseId.slice(REP_PREFIX.length)));
 }
 
 function repertoireRow(course: CourseId, axis: AreaDef, src: ProgressSources, given?: ReturnType<typeof repAreaInputs>): AreaRow {
   const top = topOf(course);
   const now = new Date(src.now ?? Date.now()).toISOString();
-  const inp = given ?? repAreaInputs(course, src.pieces ?? [], now);
-  const stored = axisForTrack(src.axis, course, hasTracks(course) ? (src.track ?? defaultTrackOf(course)!) : null);
-  // a teacher's record is never stored (§2.10: read live, so an undo takes it away); one stored before this is dropped
-  const storedPasses = (stored?.passes(course, axis.id) ?? []).filter((p) => p.exerciseId.startsWith('rep:') && p.src !== 'teacher');
+  const trackOf: TrackId | null = hasTracks(course) ? (src.track ?? defaultTrackOf(course)!) : null;
+  const inp = given ?? repAreaInputs(course, src.pieces ?? [], now, trackOf);
+  const stored = axisForTrack(src.axis, course, trackOf);
+  // a teacher's record is never stored (§2.10: read live, so an undo takes it away); one stored before this is dropped;
+  // SPEC-ETUDES §9.1 an étude's stored record is the Études area's on the classical track
+  const storedPasses = (stored?.passes(course, axis.id) ?? []).filter((p) => p.exerciseId.startsWith('rep:') && p.src !== 'teacher' && !etudeRecordOut(course, trackOf, p.exerciseId));
   const started = inp.pieces.some((p) => p.state.bestU > 0 || p.state.tierHW !== null) || storedPasses.length > 0 || inp.passes.length > 0;
   const hw = stored?.rankHW(course, axis.id) ?? null;
   const shownHW = stored?.shownHW(course, axis.id) ?? null;
@@ -1206,6 +1226,63 @@ function repertoireRow(course: CourseId, axis: AreaDef, src: ProgressSources, gi
       ? repertoireBar({ level: row.level, next: repNext, passes: all, learning: inp.pieces.filter((p) => p.state.state === 'learning').map((p) => ({ key: p.key, u: p.state.bestU, tier: exTier.get(REP_PREFIX + p.key) ?? null })) })
       : undefined;
   return { ...row, ...(levelBar ? { levelBar } : {}), def: axis, played: inp.pieces.filter((p) => p.state.bestU > 0).length, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: meas.core.rankHW, passes: inp.measured, ...(inp.teacher ? { shown: meas.row.level } : {}) }, waiting: 0, rep };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Études (SPEC-ETUDES §3.2, owner 2026-12-18): the classical track's own area, the same pipeline as Repertoire with the
+// `parts` condition — one learned étude per required part at tier ≥ t, credited down, no keys, no round. No scorer of its
+// own: etudeAreaInputs → axisRankStageA → promote(noRound) → promotedCore → instrumentAreaLevel.
+
+/** The area's inputs, records and cores (the row, and each part's own level for `subs` / subLevelsOf). */
+export function etudesCores(course: CourseId, src: ProgressSources): { inp: EtudeAreaInputs; all: AxisPass[]; area: AxisRankCore; parts: Record<EtudeSub, AxisRankCore>; tierParts: TierParts } {
+  const top = topOf(course);
+  const now = new Date(src.now ?? Date.now()).toISOString();
+  const track: TrackId | null = hasTracks(course) ? (src.track ?? defaultTrackOf(course)!) : null;
+  const stored = axisForTrack(src.axis, course, track);
+  // §9.1 the Repertoire level the learner had reached, where an étude learned before the release was paid out
+  const inp = etudeAreaInputs(course, src.pieces ?? [], now, stored?.rankHW(course, 'repertoire') ?? null);
+  // the area's own stored records (written by the session end; never a teacher's: read live)
+  const storedPasses = (stored?.passes(course, 'etudes') ?? []).filter((p) => p.exerciseId.startsWith(REP_PREFIX) && p.src !== 'teacher' && inp.partOf(p.exerciseId));
+  const all = mergeRepPasses(storedPasses, inp.passes);
+  const started = inp.pieces.some((p) => p.state.bestU > 0) || all.length > 0;
+  const tierParts: TierParts = { of: inp.partOf, requiredAt: etudeRequiredAt };
+  const area = axisRankStageA({ exercises: inp.exercises, passes: all, rankHW: stored?.rankHW(course, 'etudes') ?? null, placedTier: null, courseTop: top, started, barHW: stored?.barHW(course, 'etudes') ?? null, conditions: ['parts'], tierChecks: { parts: tierParts }, creditDown: true });
+  // a part's own level: its études alone, one learned étude of the part at ≥ t
+  const partCore = (sub: EtudeSub) => subAreaCore(inp.exercises, all, (id) => inp.partOf(id) === sub, { placedTier: null, courseTop: top, started: inp.pieces.some((p) => p.sub === sub && p.state.bestU > 0), conditions: ['parts'], tierChecks: { parts: { of: inp.partOf, requiredAt: () => [sub] } }, creditDown: true });
+  return { inp, all, area, parts: { etfingers: partCore('etfingers'), etfigures: partCore('etfigures') }, tierParts };
+}
+
+function etudesRow(course: CourseId, axis: AreaDef, src: ProgressSources): AreaRow {
+  const top = topOf(course);
+  const track: TrackId | null = hasTracks(course) ? (src.track ?? defaultTrackOf(course)!) : null;
+  const stored = axisForTrack(src.axis, course, track);
+  const { inp, all, area: ready, parts, tierParts } = etudesCores(course, src);
+  const hw = stored?.rankHW(course, axis.id) ?? null;
+  // no round (§2.3): the tier test's ready tier is the level at once
+  const pr = promote({ ready: ready.rank, hw, readyAt: (t) => readyAtOf(all, t), tries: () => [], sessions: inp.sessions, noRound: true });
+  const core = promotedCore(ready, pr);
+  // SPEC-TRACKS §3: O-classical, so never in a jazz-only set; owner round 2: counted once every level holds its études
+  const outOfTrack = !!track && !areaInTrack(axis.id, track);
+  const complete = etudesComplete();
+  const { row } = instrumentAreaLevel(course, axis.id, core, stored?.shownHW(course, axis.id) ?? null, top, null, !outOfTrack && complete);
+  const next = row.bar?.next ?? (row.level === null ? 0 : row.level + 1);
+  const nextPart = (next <= top ? (partsMissing(tierParts, all, next)[0] as EtudeSub | undefined) : undefined) ?? null;
+  const st = inp.pieces.map((p) => p.state);
+  return {
+    ...row,
+    status: !outOfTrack && !complete ? 'opens-later' : row.status,
+    counted: row.counted && !outOfTrack && complete,
+    ...(outOfTrack ? { outOfTrack: true as const } : {}),
+    def: axis,
+    played: inp.pieces.filter((p) => p.state.bestU > 0).length,
+    passed: new Set(all.map((p) => p.exerciseId)).size,
+    ear: null,
+    interim: false,
+    persist: { rankHW: core.rankHW, passes: inp.passes.filter((p) => p.src !== 'teacher') },
+    waiting: 0,
+    subs: { etfingers: parts.etfingers.rank, etfigures: parts.etfigures.rank },
+    etudes: { nextPart, openTop: ETUDE_OPEN_TOP(), learning: st.filter((x) => x.state === 'learning' && x.bestU > 0).length, learned: st.filter((x) => x.state !== 'learning').length, refresh: st.filter((x) => x.state === 'refresh').length },
+  };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
