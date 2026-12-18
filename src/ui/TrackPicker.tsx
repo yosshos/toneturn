@@ -30,9 +30,12 @@ export const MAIN_TRACK_LINE = {
   he: 'המסלול הראשי: מוצג ראשון ומוביל ראשון. הזמן נשאר שווה, והרמות וההתקדמות לא משתנות.',
 } as const;
 
+const SHOW_ORDER: readonly string[] = ['classical', 'jazz', 'pop'];
+
 export function TrackPicker({ course, lang, value, onChange, shared = null, title = true }: { course: CourseId; lang: Lang; value: CourseTracks; onChange: (r: CourseTracks) => void; /** The S level (the add line names it). */ shared?: number | null; title?: boolean }) {
   const he = lang === 'he';
-  const all = courseRowIds(course);
+  // one chip order on every course (the piano's: Classical, Jazz, then Pop & rock); the registry's row order stays the engine's
+  const all = [...courseRowIds(course)].sort((x, y) => SHOW_ORDER.indexOf(x) - SHOW_ORDER.indexOf(y));
   const one = hasRows(course);
   const [note, setNote] = useState<{ kind: 'add' | 'remove'; t: TrackId } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
@@ -50,7 +53,7 @@ export function TrackPicker({ course, lang, value, onChange, shared = null, titl
   const c = courseOf(course).short;
   return (
     <div className="trk-picker" ref={ref} data-track-picker={course} data-tracks={value.tracks.join(',')}>
-      {title && <b className="trk-picker-q">{he ? `מה תרצו לנגן ב${c.he}?` : `What do you want to play on the ${c.en.toLowerCase()}?`}</b>}
+      {title && <b className="trk-picker-q">{course === 'voice' ? (he ? 'מה תרצו לשיר?' : 'What do you want to sing?') : he ? `מה תרצו לנגן ב${c.he}?` : `What do you want to play on the ${c.en.toLowerCase()}?`}</b>}
       <div className="intake-chips" role="group" aria-label={he ? 'מסלולים' : 'Tracks'}>
         {all.map((t) => {
           const on = value.tracks.includes(t);
