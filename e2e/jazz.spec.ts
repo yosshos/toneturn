@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { lessonComplete } from './debrief';
 
 // The first lesson of the day shows the streak screen over the recap; dismiss it whenever it is in the way.
 test.beforeEach(async ({ page }) => {
@@ -18,7 +19,7 @@ for (const [n, name] of [
     await page.getByRole('button', { name: new RegExp(`^\\d+\\. ${name}`) }).click();
     await page.getByRole('button', { name: 'Use my voice & start' }).click();
     await page.getByRole('button', { name: 'Skip intro' }).click();
-    await expect(page.getByRole('heading', { name: 'Lesson complete' })).toBeVisible({ timeout: 220_000 });
+    await expect(lessonComplete(page)).toBeVisible({ timeout: 220_000 });
     await expect(page.locator('.recap-row')).toHaveCount(5);
     await page.screenshot({ path: `test-results/lesson-${n}-recap.png` });
   });

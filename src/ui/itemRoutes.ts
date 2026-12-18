@@ -12,11 +12,20 @@ import type { Settings } from '../storage/progress';
 import { lickInstrumentOf } from './lickInstrument';
 import { dayKeyIfKept } from './todayTech';
 import { weekKeyForLevel } from '../engine/drills/todayPlan';
+import { keyIndexKey, keyIndexState } from './keyIndexStore';
 
+/** The index the app's one shared job holds (keyIndexStore.ts: idle build, device save), or null while it is not there. */
+const sharedIndex = (ds: DrillSettings, bassTuning?: string | null): KeyIndex | null => {
+  const k = keyIndexKey(ds, bassTuning);
+  return k ? (keyIndexState(k)?.idx ?? null) : null;
+};
+// A click handler (a path step, an assignment) that needs the answer now and finds no shared index builds one itself, once.
 let idxCache: { k: string; idx: KeyIndex } | null = null;
-const indexOf = (ds: DrillSettings): KeyIndex => {
+const indexOf = (ds: DrillSettings, bassTuning?: string | null): KeyIndex => {
+  const shared = sharedIndex(ds, bassTuning);
+  if (shared) return shared;
   const k = JSON.stringify(ds);
-  if (idxCache?.k !== k) idxCache = { k, idx: buildKeyIndex(shownFamilies(ds), ds.keyOrder) };
+  if (idxCache?.k !== k) idxCache = { k, idx: buildKeyIndex(shownFamilies({ ...ds, bassTuning: bassTuning ?? undefined }), ds.keyOrder) };
   return idxCache.idx;
 };
 const onPage = (idx: KeyIndex, root: number, levelId: string): FacetGroup | null => {
@@ -26,10 +35,23 @@ const onPage = (idx: KeyIndex, root: number, levelId: string): FacetGroup | null
 };
 
 /** The key whose page shows a technique level's rung (the week's key first), or null (no key page: drums, key-free levels). */
-export function rungKeyOf(levelId: string, ds: DrillSettings, now: number | string = Date.now()): number | null {
+export function rungKeyOf(levelId: string, ds: DrillSettings, now: number | string = Date.now(), bassTuning?: string | null): number | null {
+  if ((ds.instrument ?? 'piano') === 'drums') return null;
+  return rungKeyIn(indexOf(ds, bassTuning), levelId, ds, now);
+}
+
+/**
+ * The same for a screen that is drawing: only the shared job's index, never a build on the render's thread. `undefined`
+ * while the index is not there yet (the caller subscribes to keyIndexStore and asks again); null = no key page.
+ */
+export function rungKeyIfBuilt(levelId: string, ds: DrillSettings, bassTuning?: string | null, now: number | string = Date.now()): number | null | undefined {
+  if ((ds.instrument ?? 'piano') === 'drums') return null;
+  const idx = sharedIndex(ds, bassTuning);
+  return idx ? rungKeyIn(idx, levelId, ds, now) : undefined;
+}
+
+function rungKeyIn(idx: KeyIndex, levelId: string, ds: DrillSettings, now: number | string): number | null {
   const inst = ds.instrument ?? 'piano';
-  if (inst === 'drums') return null;
-  const idx = indexOf(ds);
   const lv = shownFamilies(ds).flatMap((f) => f.levels).find((l) => l.id === levelId);
   if (!lv) return null;
   const keys = levelKeys(lv, ds.keyOrder).map((k) => ((k % 12) + 12) % 12);

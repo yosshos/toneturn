@@ -217,7 +217,7 @@ import { levelLadder } from '../engine/statusLadder';
 import { AssignMark, PieceMark, StatusLadder, TodayMark, type WhereChip } from './ItemHead';
 import { assignedKeys, useMyAssigns } from './itemAssigns';
 import type { WayIn } from './practiceRoutes';
-import { rungKeyOf } from './itemRoutes';
+import { rungKeyIfBuilt } from './itemRoutes';
 import { drawVary, generate, hasDrawTable, itemIdOf } from '../engine/drills/generate';
 import { passiveSeverity } from '../engine/levelTest/passive';
 import { loadSavedTest, saveTest } from './levelTestSaved';
@@ -1365,7 +1365,7 @@ function DrillsScreen({ starts, tested = false, lang, settings, onSettings, item
             {lang === 'he' ? `לתרגל את זה · ${practiseMin} דק׳` : `Practise this · ${practiseMin} min`}
           </button>
         ) : null}
-        <FamilyView row={view.row ? { sub: view.sub ?? null } : undefined} lang={lang} ds={ds} f={view.f} items={items} start={starts[view.f.id]} todayLevels={todayTopicLevels} assigned={assignedLv} pieceLevels={pieceLevels} onRun={(q, i) => setView({ k: 'run', queue: q, i, from: view })} onPage={(id, root) => setView({ k: 'keypage', root, rung: { id, wayIn: todayTopicLevels?.has(id) ? 'today' : 'practice' }, from: view })} />
+        <FamilyView row={view.row ? { sub: view.sub ?? null } : undefined} lang={lang} ds={ds} f={view.f} items={items} start={starts[view.f.id]} todayLevels={todayTopicLevels} assigned={assignedLv} pieceLevels={pieceLevels} bassTuning={bassTuning} onRun={(q, i) => setView({ k: 'run', queue: q, i, from: view })} onPage={(id, root) => setView({ k: 'keypage', root, rung: { id, wayIn: todayTopicLevels?.has(id) ? 'today' : 'practice' }, from: view })} />
       </main>
     );
   // Phase 2 ("one today"): the hub's default view shows the shared plan (the workout block's cells), not a private list
@@ -2013,7 +2013,7 @@ function writeClosedSeen(s: ReadonlySet<string>): void {
   }
 }
 
-export function FamilyView({ lang, ds, f, items, start, onRun, todayLevels, assigned, onPage, pieceLevels, row }: { /** A By topic row's step list (SPEC-PRACTICE-BY-SUBAREA §2.1): each step's level, keys and marks, with their legend; its sub-area's level and bands (docs/mock-drills-levels.html). */ row?: { sub: { name: { en: string; he: string }; marks: SubMarks | null } | null }; /** SPEC-REPERTOIRE-READING §2.9 (c): levels used in a piece in progress (level id → the piece's title). */ pieceLevels?: Map<string, string> | null; /** A level's item page (its rung on the key page; the week's key first). */ onPage?: (levelId: string, root: number) => void; lang: Lang; ds: DrillSettings; f: FamilyDef; items: Record<string, ItemState>; start?: number; onRun: (q: Drill[], i: number) => void; /** §3.4 / §5.1: the marks — part of today, assigned. */ todayLevels?: Set<string> | null; assigned?: Set<string> }) {
+export function FamilyView({ lang, ds, bassTuning, f, items, start, onRun, todayLevels, assigned, onPage, pieceLevels, row }: { /** The bass's tuning (the key index's settings key). */ bassTuning?: string; /** A By topic row's step list (SPEC-PRACTICE-BY-SUBAREA §2.1): each step's level, keys and marks, with their legend; its sub-area's level and bands (docs/mock-drills-levels.html). */ row?: { sub: { name: { en: string; he: string }; marks: SubMarks | null } | null }; /** SPEC-REPERTOIRE-READING §2.9 (c): levels used in a piece in progress (level id → the piece's title). */ pieceLevels?: Map<string, string> | null; /** A level's item page (its rung on the key page; the week's key first). */ onPage?: (levelId: string, root: number) => void; lang: Lang; ds: DrillSettings; f: FamilyDef; items: Record<string, ItemState>; start?: number; onRun: (q: Drill[], i: number) => void; /** §3.4 / §5.1: the marks — part of today, assigned. */ todayLevels?: Set<string> | null; assigned?: Set<string> }) {
   const cur = hubFamilyLevel(f, items, ds.keyOrder, start, ds.instrument ?? 'piano');
   const [open, setOpen] = useState<string>(cur.id);
   // SPEC-PRACTICE-KEYS §3: the family split by scale family (major · minor · melodic/harmonic modes · symmetric) where
@@ -2104,7 +2104,7 @@ export function FamilyView({ lang, ds, f, items, start, onRun, todayLevels, assi
                 <StatusLadder ladder={ladder} lang={lang} compact />
               </span>
             </button>
-            {open === l.id && onPage && <LevelPageLink lang={lang} ds={ds} levelId={l.id} onPage={onPage} />}
+            {open === l.id && onPage && <LevelPageLink lang={lang} ds={ds} bassTuning={bassTuning} levelId={l.id} onPage={onPage} />}
             {open === l.id && <LevelGrid lang={lang} ds={ds} level={l} items={items} onRun={onRun} />}
           </div>
         );
@@ -2175,9 +2175,17 @@ export function FamilyView({ lang, ds, f, items, start, onRun, todayLevels, assi
 }
 
 /** A family's level row → the level's item page (its rung on the key page, the week's key first); none for key-free levels. */
-function LevelPageLink({ lang, ds, levelId, onPage }: { lang: Lang; ds: DrillSettings; levelId: string; onPage: (levelId: string, root: number) => void }) {
-  const root = rungKeyOf(levelId, ds);
-  if (root === null) return null;
+function LevelPageLink({ lang, ds, bassTuning, levelId, onPage }: { lang: Lang; ds: DrillSettings; bassTuning?: string; levelId: string; onPage: (levelId: string, root: number) => void }) {
+  // the link needs the key index: the app's one shared job (keyIndexStore.ts) — asked for in idle time, never built on this
+  // render's thread (an open level's row drew it at the page's first frame: the page froze for the whole build)
+  const key = keyIndexKey(ds, bassTuning);
+  useEffect(() => {
+    if (key) ensureKeyIndex(key, { fams: () => shownFamilies({ ...ds, bassTuning }), order: ds.keyOrder });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  const ready = useSyncExternalStore(subscribeKeyIndex, () => keyIndexState(key)?.idx ?? null);
+  const root = ready ? rungKeyIfBuilt(levelId, ds, bassTuning) : null;
+  if (root === null || root === undefined) return null;
   return (
     <button type="button" className="link level-page-open" onClick={() => onPage(levelId, root)} data-level-page={levelId}>
       {lang === 'he' ? 'הדף של השלב' : "The stage's page"}

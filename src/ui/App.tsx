@@ -2254,7 +2254,7 @@ export function App() {
       }
       // SPEC-PATH-TODAY-PRACTICE §5.1: a level assignment opens the level's page (its rung on the key page) with "The
       // assignment" as the main button — not straight into a run; a key-free level runs as before
-      const key = lv ? (dr.key ?? rungKeyOf(id, drillSettingsOf(settings))) : null;
+      const key = lv ? (dr.key ?? rungKeyOf(id, drillSettingsOf(settings), undefined, bassTuningOf(settings))) : null;
       if (lv && key !== null) {
         beginRun({ origin: 'drills', label: 'technique-assign', drillFrom: 'assign' });
         setDrillsFamily(null);
@@ -3388,7 +3388,7 @@ export function App() {
     const ds = drillSettingsOf(settings);
     const lv = techLevel(id);
     const ks = lv ? levelKeys(lv, ds.keyOrder).map((k) => ((k % 12) + 12) % 12) : [];
-    const k = ks.includes(((key % 12) + 12) % 12) ? ((key % 12) + 12) % 12 : rungKeyOf(id, ds);
+    const k = ks.includes(((key % 12) + 12) % 12) ? ((key % 12) + 12) % 12 : rungKeyOf(id, ds, undefined, settings ? bassTuningOf(settings) : undefined);
     const fam = [...catalog(), ...guitarCatalog()].find((f) => f.levels.some((l) => l.id === id)) ?? null;
     endRun();
     if (k === null) {
@@ -3409,7 +3409,7 @@ export function App() {
       const ref = st.ladder.ref;
       const fam = [...catalog(), ...guitarCatalog()].find((f) => f.levels.some((l) => l.id === ref));
       // §3.1: the key page with this rung lit (in the key of the week when the level has it), else the family
-      const key = settings ? rungKeyOf(ref, drillSettingsOf(settings)) : null;
+      const key = settings ? rungKeyOf(ref, drillSettingsOf(settings), undefined, bassTuningOf(settings)) : null;
       if (key !== null)
         return () => {
           pathTech.current = null;

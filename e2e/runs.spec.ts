@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { lessonComplete } from './debrief';
 
 // The first lesson of the day shows the streak screen over the recap; dismiss it whenever it is in the way.
 test.beforeEach(async ({ page }) => {
@@ -19,7 +20,7 @@ test.describe('riffs & runs', () => {
     await expect(page.locator('.run-targets [data-sung-staff], [data-sung-staff]').first()).toBeVisible({ timeout: 90_000 });
     await expect(page.locator('.run-summary').first()).toBeVisible({ timeout: 60_000 });
     await page.screenshot({ path: 'test-results/runs-contour.png' });
-    await expect(page.getByRole('heading', { name: 'Lesson complete' })).toBeVisible({ timeout: 150_000 });
+    await expect(lessonComplete(page)).toBeVisible({ timeout: 150_000 });
     await expect(page.locator('[data-cel-stats]')).toContainText('4/5');
   });
 
