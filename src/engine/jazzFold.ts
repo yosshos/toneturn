@@ -2,7 +2,7 @@
 // levels of Ear & theory, its playing lives in the instrument / voice courses, and jazz content is gated by the 'jazz'
 // pack per course. Pure: is the pack open in a course, which courses climbing opens, jazz focus toggling.
 
-import { courseGoal, type CourseId } from './courses';
+import type { CourseId } from './courses';
 import { legacyJazzInstrument, type FocusSettings } from './styleFocus';
 import { defaultPacks, type Pack } from './path';
 import type { CourseSetSettings } from './registry/settings';
@@ -46,8 +46,8 @@ export const PACK_COURSE: CourseId = 'ear';
 /** SPEC-COURSE-ENTRY §3.4: the stored packs — the Ear course's extras (undefined = never chosen). */
 export const storedPacks = (s: Pick<JazzSettings, 'courseTracks'>): Pack[] | undefined => s.courseTracks?.[PACK_COURSE]?.extras as Pack[] | undefined;
 
-/** §4 item 6: the background packs — the questionnaire formula with the course's goal (stored chips no longer feed it). */
-export const backgroundPacks = (s: JazzSettings, c: CourseId = PACK_COURSE): Pack[] => defaultPacks(s.track ?? 'hobby', playsOf(s), courseGoal(c, false, false, s));
+/** §4 item 6: the background packs — the questionnaire formula (stored chips no longer feed it). */
+export const backgroundPacks = (s: JazzSettings): Pack[] => defaultPacks(s.track ?? 'hobby', playsOf(s));
 
 /**
  * Jazz focus (SPEC-JAZZ-FOLD §4, SPEC-COURSE-ENTRY §4 item 6): the Ear course's jazz extra; in another course a CHOSEN
@@ -76,7 +76,7 @@ export function jazzFocusPatch(s: Pick<JazzSettings, 'courseTracks' | 'styleFocu
  */
 export function jazzStartWhy(s: JazzSettings, c: CourseId): 'background' | 'focus' | 'climbed' | 'instrument' | null {
   if (jazzFocusOn(s, c)) return 'focus';
-  if (backgroundPacks(s, c).includes('jazz')) return 'background';
+  if (backgroundPacks(s).includes('jazz')) return 'background';
   if (s.jazzOpen?.includes(c)) return 'climbed';
   if (legacyJazzInstrument({ drills: s.drills }, c)) return 'instrument';
   return null;
@@ -88,8 +88,8 @@ export const jazzStartLevel = (s: JazzSettings, c: CourseId): number | undefined
 export const jazzOpenIn = (_s: JazzSettings, _c: CourseId): boolean => true;
 
 /** The packs a course's path uses: the Ear course's extras (else the background packs), always with 'jazz' (no lock). */
-export function coursePacks(s: JazzSettings, c: CourseId): Pack[] {
-  return [...(storedPacks(s) ?? backgroundPacks(s, c)).filter((p) => p !== 'jazz'), 'jazz'];
+export function coursePacks(s: JazzSettings, _c: CourseId): Pack[] {
+  return [...(storedPacks(s) ?? backgroundPacks(s)).filter((p) => p !== 'jazz'), 'jazz'];
 }
 
 /** Climbing no longer opens anything (nothing is closed); kept so old callers compile. */

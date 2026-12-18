@@ -5,7 +5,7 @@ import { migrateSettings, DEFAULT_SETTINGS, type Settings } from '../src/storage
 
 const base: PathInput = {
   track: 'hobby',
-  goal: 'general',
+ 
   hidden: [],
   noSing: false,
   noMic: false,
@@ -68,8 +68,8 @@ describe('courses (SPEC-COURSES)', () => {
     expect(courseInput({ ...base, packs: ['jazz'] }, 'ear').packs).toContain('jazz');
     expect(courseInput({ ...base, packs: ['jazz'] }, 'keys').packs).toContain('jazz');
     expect(courseInput({ ...base, packs: [] }, 'keys', false, true).packs).toContain('jazz');
-    expect(courseInput(base, 'ear', false, true).goal).toBe('jazz');
-    expect(courseInput(base, 'ear', true, true).goal).toBe('exam');
+    expect(courseInput(base, 'ear', false, true).jazzFocus).toBe(true);
+    expect(courseInput(base, 'ear', true, true).examPrep).toBe(true);
   });
   it('choosing the voice course undoes "no singing"', () => {
     const inp = courseInput({ ...base, noSing: true }, 'voice');

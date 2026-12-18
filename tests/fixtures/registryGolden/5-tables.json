@@ -12,7 +12,6 @@
    },
    "color": "#3AB8FF",
    "glyph": "ear",
-   "goal": "general",
    "plays": []
   },
   "areas": [
@@ -134,7 +133,6 @@
    },
    "color": "#12C9B4",
    "glyph": "sing",
-   "goal": "sing",
    "plays": [
     "voice"
    ]
@@ -230,7 +228,6 @@
    },
    "color": "#FFD43B",
    "glyph": "keys",
-   "goal": "general",
    "plays": [
     "keys"
    ]
@@ -330,7 +327,6 @@
    },
    "color": "#FFD43B",
    "glyph": "guitar",
-   "goal": "guitar",
    "plays": [
     "guitar"
    ]
@@ -435,7 +431,6 @@
    },
    "color": "#FF5FA2",
    "glyph": "bass",
-   "goal": "guitar",
    "plays": [
     "bass"
    ]
@@ -535,7 +530,6 @@
    },
    "color": "#4CD07D",
    "glyph": "drums",
-   "goal": "general",
    "plays": [
     "drums"
    ],

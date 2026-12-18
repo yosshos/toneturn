@@ -8,14 +8,13 @@ import type { CourseId } from '../engine/courses';
 import { entrySteps, startChoices, type EntryKind, type EntryStep } from '../engine/courseEntry';
 import type { CourseTracks } from '../engine/styleFocus';
 import type { SelfReport } from '../engine/courseStart';
-import { GOAL_NAMES, type Goal } from '../engine/path';
 import { courseSettingCards, type CourseSet } from '../engine/registry/settings';
 import { INSTRUMENT_DEFS, type InstrumentId } from '../engine/registry';
 import type { ChannelSelf } from '../engine/channelPlan';
 import { KIT_NOTICE } from '../engine/drumKit';
 import { Glyph } from './Glyph';
 import { Icon } from './icons';
-import { nameOf, TrackPicker, useEntryRegistry, TRACKS_TITLE, ALSO_TITLE } from './TrackPicker';
+import { TrackPicker, useEntryRegistry, TRACKS_TITLE, ALSO_TITLE } from './TrackPicker';
 import { ExamPrepSwitch } from './CourseSwitcher';
 import { RatingRow } from './CourseStart';
 import '../coursestart.css';
@@ -180,15 +179,9 @@ export interface CourseSettingsValues {
   tracks: CourseTracks;
   set: CourseSet;
   examPrep: boolean;
-  /** The goal shown when another setting sets it (Ear: exam prep, the Jazz add-on); null = the learner's own. */
-  goalFrom: { goal: Goal; by: 'exam' } | { goal: Goal; by: 'extra'; extra: string } | null;
-  goal: Goal;
   self: ChannelSelf;
 }
 const T = {
-  goal: { en: 'Goal', he: 'מטרה' },
-  goalHint: { en: 'Sets which skills come first on this course’s path.', he: 'קובעת אילו מיומנויות באות ראשונות במסלול של הקורס הזה.' },
-  goalByExam: { en: 'Set by Exam prep while it is on.', he: 'נקבעת לפי ״הכנה לבגרות״ כל עוד היא פועלת.' },
   newSteps: { en: 'New steps', he: 'הצעד החדש' },
   guide: { en: 'Guide me', he: 'הדריכו אותי' },
   choose: { en: 'I choose', he: 'אני בוחר' },
@@ -208,9 +201,6 @@ const T = {
   rebuild: { en: 'Rebuild the next unit', he: 'לבנות מחדש את היחידה הבאה' },
   rebuilt: { en: 'Your next unit will be built again.', he: 'היחידה הבאה תיבנה מחדש.' },
 } as const;
-
-/** "Set by the Jazz add-on while it is on." — the add-on named from its track row. */
-const goalByExtra = (name: string, L: Lang) => (L === 'he' ? `נקבעת לפי התוספת ״${name}״ כל עוד היא פועלת.` : `Set by the ${name} add-on while it is on.`);
 
 /**
  * E5: one course's settings, rendered by §3.5's rule — Tracks and Also (the course row), then every course-scope card the
@@ -254,24 +244,6 @@ export function CourseSettingsSheet({
     switch (id) {
       case 'examPrep':
         return <ExamPrepSwitch on={v.examPrep} lang={lang} onChange={onExamPrep} />;
-      case 'goal': {
-        const shown = v.goalFrom?.goal ?? v.goal;
-        return (
-          <>
-            <label className="field-row ce-goal">
-              <span className="sec-h">{T.goal[L]}</span>
-              <select value={shown} disabled={!!v.goalFrom} onChange={(e) => onSet({ goal: e.target.value })} data-course-goal={shown}>
-                {(v.goalFrom && !row.goals.includes(v.goalFrom.goal) ? [v.goalFrom.goal, ...row.goals] : row.goals).map((g) => (
-                  <option key={g} value={g}>
-                    {GOAL_NAMES[g as Goal]?.[L] ?? g}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <p className="field-hint">{v.goalFrom ? (v.goalFrom.by === 'extra' ? goalByExtra(nameOf(reg, v.goalFrom.extra, lang), L) : T.goalByExam[L]) : T.goalHint[L]}</p>
-          </>
-        );
-      }
       case 'pathMode': {
         const m = v.set.pathMode ?? 'guide';
         return (

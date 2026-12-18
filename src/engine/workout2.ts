@@ -7,7 +7,7 @@ import { studioLevelOf } from './improvEvidence';
 import { gameVerified } from './verifiedContent';
 import type { DomainId } from './rating';
 import type { SkillId } from './lesson';
-import { pendingChecks, STEP_PREREQ, type Goal, type PathStep, type PathView, type UnitStep } from './path';
+import { pendingChecks, STEP_PREREQ, type PathStep, type PathView, type UnitStep } from './path';
 import { canOffer, plainLearner, type OfferLearner } from './offer/gate';
 import { JAZZ_GAMES, type CourseId } from './courses';
 
@@ -87,7 +87,6 @@ export const targetKey = (t: BlockTarget) =>
 
 export interface SuggestInput {
   total: number;
-  goal: Goal;
   priorities: DomainId[] | null;
   reviewsDue: number;
   singer: boolean;

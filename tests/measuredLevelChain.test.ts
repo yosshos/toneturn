@@ -64,7 +64,7 @@ const BASE: Record<string, string> = {
 };
 const ids = (s: string | undefined) => (s ?? '').split(' ').filter(Boolean).flatMap((g) => { const [pre, ls] = [g.slice(0, g.lastIndexOf(':')), g.slice(g.lastIndexOf(':') + 1)]; return ls.split(',').map((l) => `${pre}:${l}`); });
 
-const base: PathInput = { track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, packs: [], plays: [], minutes: 10, ratings: {} as PathInput['ratings'], events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-14T10:00:00Z') };
+const base: PathInput = { track: 'hobby', hidden: [], noSing: false, noMic: false, priorities: null, packs: [], plays: [], minutes: 10, ratings: {} as PathInput['ratings'], events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-14T10:00:00Z') };
 /** A rated learner (every skill at `r`) who passes every step of each current unit: the unit each step came in. */
 function walk(c: CourseId, jazz: boolean, r: number, n: number): Map<string, number> {
   const ratings = Object.fromEntries([...SKILLS, ...COURSE_SUBS].map((k) => [k, { r, n: 40, correct: 30, recent: [] }])) as unknown as PathInput['ratings'];

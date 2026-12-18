@@ -18,7 +18,7 @@ import { courseOfResult } from '../src/engine/courseSocial';
 
 const base: PathInput = {
   track: 'hobby',
-  goal: 'general',
+ 
   hidden: [],
   noSing: false,
   noMic: false,

@@ -21,7 +21,7 @@ import { DEFAULT_SETTINGS, migrateSettings, type Settings } from '../src/storage
 import type { Ratings } from '../src/engine/rating';
 import '../src/engine/topics';
 
-const base: PathInput = { track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, packs: [], plays: [], minutes: 10, ratings: {} as PathInput['ratings'], events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-19T10:00:00Z') };
+const base: PathInput = { track: 'hobby', hidden: [], noSing: false, noMic: false, priorities: null, packs: [], plays: [], minutes: 10, ratings: {} as PathInput['ratings'], events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-19T10:00:00Z') };
 const withLadders = (c: CourseId, inp: PathInput): PathInput => {
   const fams = ladderFamiliesFor(c, DEFAULT_DRILL_SETTINGS);
   return fams.length ? { ...inp, ladderFamilies: fams, ladderHidden: ladderHiddenFor(c, undefined, undefined, false, DEFAULT_DRILL_SETTINGS) } : inp;
@@ -136,7 +136,6 @@ describe('jazz focus (SPEC-JAZZ-FOLD §4)', () => {
     expect(jazzFocusOn(jazzFocusPatch({ styleFocus: { keys: { main: 'jazz' } } }, 'keys', false), 'keys')).toBe(false);
     const inp = courseInput({ ...base, packs: [] }, 'ear', false, true);
     expect(inp.packs).toContain('jazz');
-    expect(inp.goal).toBe('jazz');
     expect(inp.jazzFocus).toBe(true);
     // A student with the pack open: jazz focus brings more jazz into the first units.
     const units = (focus: boolean) => {

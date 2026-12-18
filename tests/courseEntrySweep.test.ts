@@ -43,7 +43,7 @@ function fakeRegistry(withTag = true): EntryRegistry {
 }
 const render = (reg: EntryRegistry, el: ReactElement) => renderToStaticMarkup(h(EntryRegistryContext.Provider, { value: reg }, el));
 const noop = () => undefined;
-const values = (tracks: CourseTracks): CourseSettingsValues => ({ tracks, set: {}, examPrep: false, goalFrom: null, goal: 'general', self: {} });
+const values = (tracks: CourseTracks): CourseSettingsValues => ({ tracks, set: {}, examPrep: false, self: {} });
 
 describe('T1: a fake course and a fake track are data only', () => {
   const reg = fakeRegistry();
@@ -79,15 +79,16 @@ describe('T1: a fake course and a fake track are data only', () => {
     expect(out.courseEntry).toBeNull();
     expect((out.courseStart as Record<string, object>)[K]).toEqual({});
   });
-  it('E4 and E5 render the fake course; E5 shows "Tracks", its goals, and no question', () => {
+  it('E4 and E5 render the fake course; E5 shows "Tracks", New steps, no Goal and no question', () => {
     const e4 = render(reg, h(StartChoiceStep, { course: K as CourseId, lang: 'en', report: 'well', onPick: noop, onBack: noop }));
     expect(e4).toContain('How shall we begin?');
     expect(e4.indexOf('data-start-choice="test"')).toBeLessThan(e4.indexOf('data-start-choice="zero"'));
     const e5 = render(reg, h(CourseSettingsSheet, { course: K as CourseId, lang: 'en', v: values({ tracks: ['jazz'], electives: [] }), onTracks: noop, onSet: noop, onExamPrep: noop, onSelf: noop, onFindLevel: noop, onRebuild: noop, onClose: noop }));
     expect(e5).toContain('>Tracks</h3>');
     expect(e5).not.toMatch(/\?<\/h/);
-    expect(e5).toContain('data-setting="goal"');
-    expect((e5.match(/<option /g) ?? []).length).toBe(FAKE.course.goals.length);
+    // owner 2026-12-18: no Goal setting
+    expect(e5).not.toContain('data-setting="goal"');
+    expect(e5).not.toContain('<select');
     expect(e5).toContain('data-setting="pathMode"');
     expect(e5).not.toContain('data-setting="answers"');
   });

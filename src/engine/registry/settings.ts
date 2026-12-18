@@ -9,13 +9,12 @@ import { COURSE_DEFS, INSTRUMENT_DEFS, type CourseId, type CourseSettingId } fro
 
 export interface SettingDef {
   readonly scope: 'app' | 'course';
-  /** Shown only when the course row's list has at least `min` entries (Goal: 2 goals; Ways of answering: 1 mode). */
-  readonly shownWhen?: { readonly list: 'goals' | 'answers'; readonly min: number };
+  /** Shown only when the course row's list has at least `min` entries (Ways of answering: 1 mode). */
+  readonly shownWhen?: { readonly list: 'answers'; readonly min: number };
 }
 /** Key order = the order the cards render in. */
 export const SETTING_DEFS = {
   examPrep: { scope: 'course' },
-  goal: { scope: 'course', shownWhen: { list: 'goals', min: 2 } },
   pathMode: { scope: 'course' },
   answers: { scope: 'course', shownWhen: { list: 'answers', min: 1 } },
   channelSelf: { scope: 'course' },
@@ -47,7 +46,6 @@ export const COURSE_SETTINGS: readonly CourseSettingId[] = SETTING_IDS.filter((i
 /** The rows a Course settings screen reads (a course row slice; tests pass a fake one). */
 export interface SettingsRow {
   readonly settings: readonly string[];
-  readonly goals: readonly string[];
   readonly answers: readonly string[];
 }
 /** §3.5 rule 3: the course-scope cards a course shows, in SETTING_DEFS order. */
@@ -61,7 +59,6 @@ export function courseSettingCards(row: SettingsRow): CourseSettingId[] {
 
 /** §3.4 a course's own values; unset = the course row's default. */
 export interface CourseSet {
-  goal?: string;
   pathMode?: PathMode;
   noSing?: boolean;
   noMic?: boolean;
@@ -71,13 +68,6 @@ export interface CourseSetSettings {
   courseSet?: CourseSetMap;
 }
 
-/** The goal a course's learner picked (when the row offers it), else the row's first goal. Exam prep and Ear's jazz
- *  extra are applied on top by courses.courseGoal. */
-export function storedGoal(s: CourseSetSettings, c: CourseId): string {
-  const row = COURSE_DEFS[c];
-  const g = s.courseSet?.[c]?.goal;
-  return g && (row.goals as readonly string[]).includes(g) ? g : row.goals[0];
-}
 /** "New steps" of a course (Guide me by default). */
 export const coursePathMode = (s: CourseSetSettings, c: CourseId): PathMode => s.courseSet?.[c]?.pathMode ?? 'guide';
 /**

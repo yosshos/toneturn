@@ -440,7 +440,7 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
           )}
           {/* SPEC-COURSE-ENTRY §5 (v0.2): the course's own settings live in Course settings; one pointer line here */}
           <p className="field-hint set-pointer" data-course-settings-pointer="1">
-            {he ? 'מטרה, מסלולים, הצעד החדש ודרכי מענה נקבעים בתוך כל קורס: כפתור הקורס, ואז הגדרות הקורס.' : 'Goal, tracks, new steps and ways of answering are set inside each course: the course button, then Course settings.'}
+            {he ? 'מסלולים, הצעד החדש ודרכי מענה נקבעים בתוך כל קורס: כפתור הקורס, ואז הגדרות הקורס.' : 'Tracks, new steps and ways of answering are set inside each course: the course button, then Course settings.'}
           </p>
           <PracticeLength lang={lang} s={s} onChange={onChange} />
           {/* L-155: the learning pace is automatic; only a reset (PaceCard) */}

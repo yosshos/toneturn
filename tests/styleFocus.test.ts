@@ -203,7 +203,7 @@ describe('every style open from day one (§2, §8.1)', () => {
 });
 
 describe('the path: style units of the main style every 2–3 core units (§4)', () => {
-  const base: PathInput = { track: 'pro', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, packs: ['jazz'], plays: ['bass'], minutes: 20, ratings: {} as PathInput['ratings'], events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-23T10:00:00Z') };
+  const base: PathInput = { track: 'pro', hidden: [], noSing: false, noMic: false, priorities: null, packs: ['jazz'], plays: ['bass'], minutes: 20, ratings: {} as PathInput['ratings'], events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-23T10:00:00Z') };
   it('isStyleUnit: two core units, then a style unit', () => {
     expect([1, 2, 3, 4, 5, 6].map((n) => isStyleUnit(n))).toEqual([false, false, true, false, false, true]);
   });
@@ -386,8 +386,8 @@ describe('everything connects (XP, league, path, level test, workout)', () => {
 
   });
   it('the workout: block H feeds today\'s technique; the improvisation block carries today\'s style', () => {
-    const view = buildPath({ ...courseInput({ track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, packs: ['jazz'], plays: ['keys'], minutes: 10, ratings: {} as PathInput['ratings'], events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-23T10:00:00Z') }, 'keys') });
-    const w = suggestWorkout({ total: 40, goal: 'general', priorities: null, reviewsDue: 0, singer: false, view, technique: true, course: 'keys', techTier: 3, opened: 5, improvises: true, improvStyle: 'brazil' });
+    const view = buildPath({ ...courseInput({ track: 'hobby', hidden: [], noSing: false, noMic: false, priorities: null, packs: ['jazz'], plays: ['keys'], minutes: 10, ratings: {} as PathInput['ratings'], events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-23T10:00:00Z') }, 'keys') });
+    const w = suggestWorkout({ total: 40, priorities: null, reviewsDue: 0, singer: false, view, technique: true, course: 'keys', techTier: 3, opened: 5, improvises: true, improvStyle: 'brazil' });
     const imp = w.find((b) => b.target.kind === 'improv');
     expect(imp && imp.target.kind === 'improv' ? imp.target.style : null).toBe('brazil');
     expect(styleOfFamily({ id: 'b-latin' })).toBe('afrocuban');

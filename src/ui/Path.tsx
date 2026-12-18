@@ -8,7 +8,7 @@ import { FILM, UNIT_THEMES, unitThemeOf } from '../content/openers';
 import { ladderFamiliesFor, ladderHiddenFor, withLadderFacts } from '../engine/ladderFacts';
 import { drillSettingsOf } from './drillSettings';
 import { Iso } from './Iso';
-import { courseGoal, courseInput } from '../engine/courses';
+import { courseInput } from '../engine/courses';
 import { coursePacks, jazzFocusOn, jazzStartLevel } from '../engine/jazzFold';
 import { recordStyles } from '../engine/styleFocus';
 import { useCourse } from './courseContext';
@@ -163,8 +163,7 @@ export function pathInputFrom(s: Settings, p: Progress, now = new Date()): PathI
   const course = s.activeCourse ?? 'ear';
   const base: PathInput = {
     track,
-    // SPEC-COURSE-ENTRY §3.4: the goal, the left-out modes and the packs are the course's (courseInput / coursePacks)
-    goal: courseGoal(course, false, false, s),
+    // SPEC-COURSE-ENTRY §3.4: the left-out modes and the packs are the course's (courseInput / coursePacks)
     // Owner 2026-12-03: topics cannot be left out or hidden (only modes and hardware); old saved choices are ignored.
     hidden: [],
     noSing: false,

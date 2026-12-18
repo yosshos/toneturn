@@ -151,7 +151,7 @@ describe('kit mapping wizard', () => {
 });
 
 describe('the drums course and its path', () => {
-  const base: PathInput = { track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, packs: [], plays: [], minutes: 10, ratings: {} as PathInput['ratings'], events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-09T10:00:00Z') };
+  const base: PathInput = { track: 'hobby', hidden: [], noSing: false, noMic: false, priorities: null, packs: [], plays: [], minutes: 10, ratings: {} as PathInput['ratings'], events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-09T10:00:00Z') };
   it('is a course with its own colour, glyph and areas', () => {
     const c = courseOf('drums');
     expect(c.id).toBe('drums');

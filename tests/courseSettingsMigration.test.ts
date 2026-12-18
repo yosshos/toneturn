@@ -4,7 +4,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildPath } from '../src/engine/path';
 import { coursePacks, jazzFocusOn, jazzStartWhy } from '../src/engine/jazzFold';
-import { courseGoal } from '../src/engine/courses';
 import { coursePathMode, leftOut } from '../src/engine/registry/settings';
 import { DEFAULT_SETTINGS, emptyProgress, mergeCloudSettings, migrateCourseSettings, migrateSettings, PROGRESS_EPOCH, type Settings } from '../src/storage/progress';
 import { pathInputFrom } from '../src/ui/Path';
@@ -24,25 +23,22 @@ describe('§3.4 the global fields move into each course, once', () => {
     expect(noLegacy(m)).toEqual([]);
   });
 
-  it('goal: exam → Ear exam prep; jazz / maqam / producer → that Ear extra; sing → voice; another → each course that lists it', () => {
+  it('goal (deleted 2026-12-18): exam → Ear exam prep; jazz / maqam / producer → that Ear extra; any other value is dropped', () => {
     const exam = migrateSettings(legacy({ goal: 'exam' }));
     expect(exam.examPrep).toBe(true);
-    expect(courseGoal('ear', !!exam.examPrep, jazzFocusOn(exam, 'ear'), exam)).toBe('exam');
     // an explicit exam prep "off" stays off (the goal had no effect then either)
     expect(migrateCourseSettings(legacy({ goal: 'exam', examPrep: false })).examPrep).toBe(false);
     const jazz = migrateSettings(legacy({ goal: 'jazz' }));
     expect(jazz.courseTracks?.ear?.extras).toContain('jazz');
     expect(jazzFocusOn(jazz, 'ear')).toBe(true);
-    expect(courseGoal('ear', false, jazzFocusOn(jazz, 'ear'), jazz)).toBe('jazz');
     expect(migrateSettings(legacy({ goal: 'maqam' })).courseTracks?.ear?.extras).toContain('maqam');
     expect(migrateSettings(legacy({ goal: 'producer' })).courseTracks?.ear?.extras).toContain('production');
-    // sing is the voice course's first goal: nothing to write
-    expect(migrateSettings(legacy({ goal: 'sing' })).courseSet?.voice?.goal).toBeUndefined();
+    // sing / read / general: dropped, nothing written anywhere
+    for (const g of ['sing', 'read', 'general']) expect(migrateSettings(legacy({ goal: g })).courseSet, g).toBeUndefined();
     const read = migrateSettings(legacy({ goal: 'read' }));
-    for (const c of ['ear', 'keys', 'voice', 'guitar'] as const) expect(courseGoal(c, false, false, read), c).toBe('read');
-    // drums does not list 'read': its first goal
-    expect(courseGoal('drums', false, false, read)).toBe('general');
-    expect(read.courseSet?.drums?.goal).toBeUndefined();
+    // a per-course goal from an earlier build is dropped; the rest of the course's values stay
+    const kept = migrateCourseSettings({ ...DEFAULT_SETTINGS, courses: ['keys', 'ear'], courseSet: { keys: { goal: 'read', pathMode: 'choose' }, ear: { goal: 'read' } } } as unknown as Settings);
+    expect(kept.courseSet).toEqual({ keys: { pathMode: 'choose' } });
     for (const m of [exam, jazz, read]) expect(noLegacy(m)).toEqual([]);
   });
 
@@ -96,7 +92,7 @@ describe('§3.4 the global fields move into each course, once', () => {
     expect(migrateSettings(m)).toEqual(m);
     expect(migrateCourseSettings(m)).toBe(m);
     const own = migrateSettings(legacy({ goal: 'read', courseSet: { keys: { goal: 'general', pathMode: 'guide' } }, pathMode: 'choose' }));
-    expect(own.courseSet?.keys).toEqual({ goal: 'general', pathMode: 'guide' });
+    expect(own.courseSet?.keys).toEqual({ pathMode: 'guide' });
   });
 
   it('T6 delta 0: a learner with the defaults stored globally gets the same path per course as a new learner', () => {
@@ -114,9 +110,9 @@ describe('§2.5 the cloud merge', () => {
   const local = (): Settings => ({ ...DEFAULT_SETTINGS, courses: ['keys'], activeCourse: 'keys', courseStart: { keys: { welcomeAt: at('10') } } }) as unknown as Settings;
   it('a course start moves forward only (a stale copy never erases a stamp); course values join field by field', () => {
     const remote = { courseStart: { keys: { setupAt: at('11') } }, courseSet: { keys: { pathMode: 'choose' } } } as unknown as Partial<Settings>;
-    const m = mergeCloudSettings({ ...local(), courseSet: { keys: { goal: 'read' } } } as Settings, remote, undefined, PROGRESS_EPOCH);
+    const m = mergeCloudSettings({ ...local(), courseSet: { keys: { noMic: true } } } as Settings, remote, undefined, PROGRESS_EPOCH);
     expect(m.courseStart?.keys).toMatchObject({ welcomeAt: at('10'), setupAt: at('11') });
-    expect(m.courseSet?.keys).toEqual({ goal: 'read', pathMode: 'choose' });
+    expect(m.courseSet?.keys).toEqual({ noMic: true, pathMode: 'choose' });
   });
   it('the pending entry goes by time; an expired one, or one whose course is already added, is dropped', () => {
     const fresh = { kind: 'add', course: 'guitar', tracks: null, at: new Date(Date.now() - 3600_000).toISOString() };
@@ -131,7 +127,7 @@ describe('§2.5 the cloud merge', () => {
   it('an old device pushing the global fields lands them per course and never overwrites a course value', () => {
     const m = mergeCloudSettings({ ...local(), courseSet: { keys: { noMic: false } } } as Settings, { goal: 'read', noMic: true } as unknown as Partial<Settings>, undefined, PROGRESS_EPOCH);
     expect(noLegacy(m)).toEqual([]);
-    expect(courseGoal('keys', false, false, m)).toBe('read');
+    expect('goal' in (m.courseSet?.keys ?? {})).toBe(false);
     expect(m.courseSet?.keys?.noMic).toBe(false);
   });
 });

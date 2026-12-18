@@ -7,7 +7,7 @@ import { DEFAULT_DRILL_SETTINGS, type Drill, type ItemState } from '../src/engin
 
 const base: PathInput = {
   track: 'hobby',
-  goal: 'general',
+ 
   hidden: [],
   noSing: false,
   noMic: false,

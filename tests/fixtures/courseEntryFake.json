@@ -10,8 +10,7 @@
     "pick": "one",
     "extras": [],
     "defaultTracks": ["jazz"],
-    "settings": ["goal", "pathMode"],
-    "goals": ["general", "read"],
+    "settings": ["pathMode"],
     "answers": [],
     "entry": { "verb": "sing", "selfRatings": false, "levelTest": "vocal" },
     "instrument": "voice"

@@ -12,7 +12,7 @@ import { drillMinorOf } from '../engine/drills/ladder';
 import { COURSE_DEFS, COURSE_IDS, pieceInstOfCourse } from '../engine/registry';
 import { commitEntry, instrumentOfCourse, pendingTracks, REAL_REGISTRY, tracksStepShown, type CourseEntryPending } from '../engine/courseEntry';
 import { AddCourseCard, CommitNow, CourseSettingsSheet, EntryDotsContext, entryDots, StartChoiceStep, TracksStep } from './CourseEntry';
-import { storedGoal, withCourseSet } from '../engine/registry/settings';
+import { withCourseSet } from '../engine/registry/settings';
 import { FingerCoachCard } from './FingerCoachCard';
 import { courseStored } from '../engine/registry/owner';
 import { RoundEndRowContext, RoundHostView, type RoundNote } from './RoundBrief';
@@ -32,7 +32,7 @@ import { qualityOf } from '../audio/quality';
 import { techLevel, techQueue, workoutCreditsStep } from '../engine/ladderFacts';
 import { CourseContext } from './courseContext';
 import { CourseSheet } from './CourseSwitcher';
-import { COURSE_AREAS, coursePlacementSkills, courseGoal, courseOf, switchCourse, type CourseId } from '../engine/courses';
+import { COURSE_AREAS, coursePlacementSkills, courseOf, switchCourse, type CourseId } from '../engine/courses';
 import type { Scope as LtScope } from '../engine/levelTest/types';
 import { CHALLENGES } from '../engine/improvRules';
 import { InsightsScreen } from './lazyScreens';
@@ -343,7 +343,7 @@ import { AllLessons, newlyTicked, nodeTitle, stepTitle, useMasteryView, usePathV
 import { dayNumber, daysOf, daysRows, tickKey } from '../storage/testRows';
 import { unconfirmedOf } from '../engine/practice/unconfirmedOf';
 import { checkpointTech, checkTechStars, leadsTo, masteryLine, strengthenDrills, strengthenStep, unitMastery, UNIT_MASTERY_XP } from '../engine/pathMastery';
-import { THEMES, checkpointParts, checkpointSession, quickCheckLesson, quickCheckSeed, recordStep, stepSession, stepStars, testOutPassed, testOutSession, type Goal, type PathStep, type PathUnit, type UnitStep } from '../engine/path';
+import { THEMES, checkpointParts, checkpointSession, quickCheckLesson, quickCheckSeed, recordStep, stepSession, stepStars, testOutPassed, testOutSession, type PathStep, type PathUnit, type UnitStep } from '../engine/path';
 import { FriendsScreen } from './lazyScreens';
 import { useWakeLock } from './useWakeLock';
 import { clearPendingFriend, friendFromHash, pendingFriend, savePendingFriend, setFriendFlash } from '../engine/shareLinks';
@@ -869,12 +869,10 @@ export function App() {
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
-  /** E5's values for a course: its record, its course-scope settings, and the goal another setting sets (Ear). */
+  /** E5's values for a course: its record and its course-scope settings. */
   const courseSettingsValues = (c: CourseId) => {
     const st = settings ?? DEFAULT_SETTINGS;
-    const own = storedGoal(st, c) as Goal;
-    const g = courseGoal(c, !!st.examPrep, jazzFocusOn(st, c), st);
-    return { tracks: tracksOf(st, c), set: st.courseSet?.[c] ?? {}, examPrep: !!st.examPrep, goal: own, goalFrom: g === own ? null : g === 'exam' ? { goal: g, by: 'exam' as const } : { goal: g, by: 'extra' as const, extra: 'jazz' }, self: st.channelSelf?.[c] ?? {} };
+    return { tracks: tracksOf(st, c), set: st.courseSet?.[c] ?? {}, examPrep: !!st.examPrep, self: st.channelSelf?.[c] ?? {} };
   };
   /** "Rebuild the next unit": the course's last unit is dropped and built again (the active course's path, or its stored one). */
   const rebuildNextUnit = (st: Settings, c: CourseId): Partial<Settings> => {
@@ -4278,7 +4276,7 @@ export function App() {
     const techTier = course.id === 'keys' || course.id === 'guitar' || course.id === 'bass' ? matrixTierOf(s, dsW, progress.drillItems ?? {}, startsNow()) : undefined;
     // SPEC-WORKOUT-SUBAREA §8: the track record decides (no jazz track: the improvisation share is repertoire) and today's band style.
     const improvises = improvModeOf(tracksOf(s, course.id)) === 'improv';
-    const inp: SuggestInput = { need: sessionNeed, techTier, improvises, improvStyle: improvStyleOf(tracksOf(s, course.id), course.id, today), teacher: teacherTp, tilt: activeTilt(s.aiTilt, today), total: tmpl ? tmpl.reduce((a, b) => a + b.minutes, 0) : baseMinutes, goal: courseGoal(course.id, !!s.examPrep, jazzFocusOn(s, course.id), s), priorities: (s.intake as Intake | null | undefined)?.priorities ?? null, reviewsDue: new Set(dueReviews(progress.review, now0).map((r) => r.key)).size, singer: course.id === 'voice' && !leftOut(s, course.id, 'mic'), view: pathView, template: tmpl, technique: s.drills?.inWorkout !== false && (course.id === 'keys' || course.id === 'guitar' || course.id === 'bass' || course.id === 'drums'), licksDue: course.id === 'drums' || (course.id === 'ear' && !jazzOpenIn(s, 'ear')) ? 0 : dueLicks(s.lickBook?.review, now0).length - phrasesDueCount(s.lickBook, now0.toISOString()), phrasesDue: course.id === 'keys' || course.id === 'guitar' || course.id === 'bass' || course.id === 'voice' ? phrasesDueCount(s.lickBook, now0.toISOString()) : 0, piecesDue: course.id === 'ear' ? 0 : piecesDueN, repDue: course.id === 'ear' ? null : repDueKey(progress.history, course.id, today), pathMode: coursePathMode(s, course.id), course: course.id, day: today, jazz: jazzFocusOn(s, course.id) ? 'focus' : jazzOpenIn(s, course.id) ? 'on' : 'off' };
+    const inp: SuggestInput = { need: sessionNeed, techTier, improvises, improvStyle: improvStyleOf(tracksOf(s, course.id), course.id, today), teacher: teacherTp, tilt: activeTilt(s.aiTilt, today), total: tmpl ? tmpl.reduce((a, b) => a + b.minutes, 0) : baseMinutes, priorities: (s.intake as Intake | null | undefined)?.priorities ?? null, reviewsDue: new Set(dueReviews(progress.review, now0).map((r) => r.key)).size, singer: course.id === 'voice' && !leftOut(s, course.id, 'mic'), view: pathView, template: tmpl, technique: s.drills?.inWorkout !== false && (course.id === 'keys' || course.id === 'guitar' || course.id === 'bass' || course.id === 'drums'), licksDue: course.id === 'drums' || (course.id === 'ear' && !jazzOpenIn(s, 'ear')) ? 0 : dueLicks(s.lickBook?.review, now0).length - phrasesDueCount(s.lickBook, now0.toISOString()), phrasesDue: course.id === 'keys' || course.id === 'guitar' || course.id === 'bass' || course.id === 'voice' ? phrasesDueCount(s.lickBook, now0.toISOString()) : 0, piecesDue: course.id === 'ear' ? 0 : piecesDueN, repDue: course.id === 'ear' ? null : repDueKey(progress.history, course.id, today), pathMode: coursePathMode(s, course.id), course: course.id, day: today, jazz: jazzFocusOn(s, course.id) ? 'focus' : jazzOpenIn(s, course.id) ? 'on' : 'off' };
     // docs/BUILD-DA-SLICE-1.md: the new daily workout (DA v16.5) on the courses it plans, unless the learner chose the
     // classic one; every pick through the one offer gate. Any failure falls back to the classic plan.
     if (daOn(s, course.id) && !tmpl) {

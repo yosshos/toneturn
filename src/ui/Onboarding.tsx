@@ -12,14 +12,14 @@
 //   the level here), the setup is a musical moment, a taste lesson, a measured first win — no level test before music.
 import { LegalLinks } from './Legal';
 import { Toni } from './Toni';
-import { courseOf, type CourseId } from '../engine/courses';
+import type { CourseId } from '../engine/courses';
 import { copy, defaultCourse, wordmark } from '../partner';
 import { COURSE_DEFS, INSTRUMENT_DEFS } from '../engine/registry';
 import { pendingTracks, REAL_REGISTRY, tracksStepShown, type CourseEntryPending } from '../engine/courseEntry';
 import { CoursePickStep, EntryDotsContext, entryDots, TracksStep } from './CourseEntry';
 import { useEffect, useState } from 'react';
 import { intakeSettings, trackOf, type Intake, type Level4 } from '../engine/intake';
-import { defaultPacks, type Goal } from '../engine/path';
+import { defaultPacks } from '../engine/path';
 import type { Settings } from '../storage/progress';
 import type { IntakeResult } from './Intake';
 import { piano } from './services';
@@ -99,7 +99,7 @@ const draftStep = (): Step | null => {
 };
 
 /** The intake built from the three answers (the rest: defaults; the full questionnaire stays in Settings). */
-export function quickIntake(goal: Goal, inst: string, music: Level4): IntakeResult {
+export function quickIntake(inst: string, music: Level4): IntakeResult {
   const theory = music;
   const reading = (music >= 2 ? 2 : music) as 0 | 1 | 2;
   const plays = inst === 'none' ? [] : [inst];
@@ -114,8 +114,7 @@ export function quickIntake(goal: Goal, inst: string, music: Level4): IntakeResu
     priorities: null,
     motivation: 'learn',
     minutes: 10,
-    goal,
-    packs: defaultPacks(trackOf({ music, theory, reading }), plays, goal),
+    packs: defaultPacks(trackOf({ music, theory, reading }), plays),
     noSing: false,
     noMic: false,
   };
@@ -128,13 +127,12 @@ export function quickIntake(goal: Goal, inst: string, music: Level4): IntakeResu
   return { intake, patch };
 }
 
-/** The intake for a set of courses at a music level: the goal follows the first course, the instrument the first
+/** The intake for a set of courses at a music level: the instrument is the first
  *  instrument course (onboarding, and the first course's self-report that refines the level). */
 export function onboardingIntake(picked: CourseId[], music: Level4): IntakeResult {
-  const first = picked[0] ?? defaultCourse();
   // the first playing course, else a singing one (the course rows' entry verb)
   const inst = picked.find((c) => COURSE_DEFS[c].entry.verb === 'play') ?? picked.find((c) => COURSE_DEFS[c].entry.verb === 'sing') ?? 'none';
-  return quickIntake(courseOf(first).goal, inst, music);
+  return quickIntake(inst, music);
 }
 
 export function Onboarding({ lang, onDone, onSignIn, entry, onEntry }: { lang: Lang; /** Continue on Tracks: the caller commits the pending entry with this intake. */ onDone: (r: IntakeResult) => void; onSignIn: () => void; /** SPEC-COURSE-ENTRY §2.1 the pending first entry (resume after Back or reload). */ entry?: CourseEntryPending | null; onEntry: (e: CourseEntryPending | null) => void }) {

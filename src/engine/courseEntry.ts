@@ -19,7 +19,6 @@ export interface EntryCourseRow {
   readonly extras: readonly string[];
   readonly defaultTracks: readonly string[];
   readonly settings: readonly CourseSettingId[];
-  readonly goals: readonly string[];
   readonly answers: readonly ('sing' | 'mic')[];
   readonly entry: { readonly verb: 'play' | 'sing' | 'know'; readonly selfRatings: boolean; readonly levelTest: 'drills' | 'vocal' | 'ear' };
   readonly instrument: string | null;
@@ -46,7 +45,7 @@ export const REAL_REGISTRY: EntryRegistry = {
   courses: COURSE_IDS,
   row: (c) => {
     const r = COURSE_DEFS[c as CourseId];
-    return { tracks: r.tracks, pick: r.pick, extras: r.extras, defaultTracks: r.defaultTracks, settings: r.settings, goals: r.goals, answers: r.answers, entry: r.entry, instrument: r.modes[0].instrument };
+    return { tracks: r.tracks, pick: r.pick, extras: r.extras, defaultTracks: r.defaultTracks, settings: r.settings, answers: r.answers, entry: r.entry, instrument: r.modes[0].instrument };
   },
   track: (t) => (TRACK_DEFS as Record<string, TrackDef>)[t],
   tagged: TAGGED,

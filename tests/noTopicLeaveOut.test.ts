@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { areaWeights, buildPath, GOAL_WEIGHTS } from '../src/engine/path';
+import { areaWeights, buildPath } from '../src/engine/path';
 import { DEFAULT_SETTINGS, emptyProgress, migrateLeaveOut, migrateSettings, type Settings } from '../src/storage/progress';
 import { pathInputFrom } from '../src/ui/Path';
 
@@ -70,12 +70,12 @@ describe('no topic leave-out (owner 2026-12-03)', () => {
 });
 
 describe('no zero share for a basic area (owner 2026-12-03: frequency may change, never zero)', () => {
-  it('every goal, ranked or not, with or without less room, gives every area a positive weight', () => {
-    for (const goal of Object.keys(GOAL_WEIGHTS)) {
+  it('the neutral row and the exam-prep row, ranked or not, with or without less room, give every area a positive weight', () => {
+    for (const examPrep of [false, true]) {
       for (const priorities of [null, ['creative', 'pitch', 'time']]) {
         for (const lessRoom of [[], ['pitch', 'time', 'memory', 'voice', 'reading', 'creative', 'instrument']]) {
-          const w = areaWeights({ goal, priorities, lessRoom } as unknown as Parameters<typeof areaWeights>[0]);
-          for (const a of ['pitch', 'time', 'memory', 'voice', 'reading', 'creative', 'instrument']) expect(w.get(a as never) ?? 0, `${goal} ${a}`).toBeGreaterThan(0);
+          const w = areaWeights({ examPrep, priorities, lessRoom } as unknown as Parameters<typeof areaWeights>[0]);
+          for (const a of ['pitch', 'time', 'memory', 'voice', 'reading', 'creative', 'instrument']) expect(w.get(a as never) ?? 0, `${examPrep} ${a}`).toBeGreaterThan(0);
         }
       }
     }

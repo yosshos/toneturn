@@ -825,14 +825,25 @@ export function migrateLeaveOut(s: Settings): Settings {
 type LegacyCourseFields = { goal?: string; pathMode?: import('../engine/workout2').PathMode; noSing?: boolean; noMic?: boolean; pathPacks?: Pack[]; jazzFocus?: CourseId[] };
 /** The course whose extras are the path's packs and which has exam prep (its row lists examPrep: Ear). */
 const packCourse = (): CourseId => (Object.keys(COURSE_DEFS) as CourseId[]).find((c) => (COURSE_DEFS[c].settings as readonly string[]).includes('examPrep'))!;
+/** Owner 2026-12-18: drop `goal` from every course's own values (the setting is deleted). */
+function dropCourseGoals(s: Settings): Settings {
+  const cs = s.courseSet as Record<string, Record<string, unknown>> | undefined;
+  if (!cs || !Object.values(cs).some((v) => v && 'goal' in v)) return s;
+  const out: Record<string, Record<string, unknown>> = {};
+  for (const [c, v] of Object.entries(cs)) {
+    const { goal: _g, ...keep } = v ?? {};
+    if (Object.keys(keep).length) out[c] = keep;
+  }
+  return { ...s, courseSet: out as Settings['courseSet'] };
+}
 /** The Ear extra a legacy goal meant (the goal ids differ from the extra ids for the producer). */
 const GOAL_EXTRA: Record<string, Pack> = { jazz: 'jazz', maqam: 'maqam', producer: 'production' };
 
 /**
  * SPEC-COURSE-ENTRY §3.4 (v0.2), once and idempotent: the global goal, path mode, left-out modes, packs and jazz-focus list
  * become each course's own values, keeping today's effective behaviour:
- * - goal: exam → Ear exam prep (unless set); jazz / maqam / producer → that Ear extra; sing → the voice course's goal; any
- *   other → each of my courses whose row lists it (the row's first goal is the default and is not written);
+ * - goal (owner 2026-12-18: the goal setting is deleted): exam → Ear exam prep (unless set); jazz / maqam / producer →
+ *   that Ear extra (content the goal used to add); any other value is dropped. A per-course goal is dropped too;
  * - pathMode → each of my courses; noSing / noMic → each of my courses whose row lists the mode;
  * - pathPacks → the Ear extras (the jazz pack is never a lock, so it is not carried: the Ear jazz extra is jazz focus);
  *   when only a goal or the focus adds an extra, the extras start from the old background defaults so the packs stay;
@@ -840,7 +851,9 @@ const GOAL_EXTRA: Record<string, Pack> = { jazz: 'jazz', maqam: 'maqam', produce
  *   style (when none was chosen) and first among its tracks when it offers jazz.
  * A value a course already holds is never overwritten. The legacy keys are then removed.
  */
-export function migrateCourseSettings(s: Settings): Settings {
+export function migrateCourseSettings(s0: Settings): Settings {
+  // owner 2026-12-18: a per-course goal left by an earlier build of this migration is dropped
+  const s = dropCourseGoals(s0);
   const old = s as Settings & LegacyCourseFields;
   const ear = packCourse();
   const earStyle = s.styleFocus?.[ear];
@@ -857,18 +870,13 @@ export function migrateCourseSettings(s: Settings): Settings {
   const offeredExtra = (t: string) => (COURSE_DEFS[ear].extras as readonly string[]).includes(t);
   let extras: Pack[] | undefined = (tracks[ear]?.extras as Pack[] | undefined) ?? pathPacks?.filter((p) => p !== 'jazz' && offeredExtra(p));
   const addExtra = (t: Pack) => {
-    extras ??= defaultPacks(s.track ?? 'hobby', plays, (goal ?? 'general') as never).filter((p) => p !== 'jazz' && offeredExtra(p));
+    extras ??= defaultPacks(s.track ?? 'hobby', plays).filter((p) => p !== 'jazz' && offeredExtra(p));
     if (!extras.includes(t)) extras = [...extras, t];
   };
   // the goal
   if (goal === 'exam') {
     if (out.examPrep === undefined) out.examPrep = true;
   } else if (goal && GOAL_EXTRA[goal]) addExtra(GOAL_EXTRA[goal]);
-  else if (goal)
-    for (const c of mine) {
-      const gs = COURSE_DEFS[c].goals as readonly string[];
-      if (gs.includes(goal) && gs[0] !== goal) put(c, { goal });
-    }
   // the path mode and the left-out modes
   for (const c of mine) {
     const answers = COURSE_DEFS[c].answers as readonly string[];

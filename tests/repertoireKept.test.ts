@@ -20,7 +20,7 @@ const BASE: Record<string, string> = {
   'voice+jazz@1000': 'voice:blue-window voice:corner-light voice:fast-tracks voice:greensleeves voice:guide-tones voice:homeward voice:low-road-blues voice:morning-line voice:rio-gray voice:roots-i4v voice:saints-jazz voice:scat-landing voice:slow-harbor voice:swing-low-jazz',
 };
 
-const base: PathInput = { track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, packs: [], plays: [], minutes: 10, ratings: {} as PathInput['ratings'], events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-14T10:00:00Z') };
+const base: PathInput = { track: 'hobby', hidden: [], noSing: false, noMic: false, priorities: null, packs: [], plays: [], minutes: 10, ratings: {} as PathInput['ratings'], events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-14T10:00:00Z') };
 /** A rated learner who passes every step of each current unit, to the end of the path: the repertoire steps met. */
 function reps(c: CourseId, jazz: boolean, r: number): Set<string> {
   const ratings = Object.fromEntries([...SKILLS, ...COURSE_SUBS].map((k) => [k, { r, n: 40, correct: 30, recent: [] }])) as unknown as PathInput['ratings'];

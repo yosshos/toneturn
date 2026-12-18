@@ -152,41 +152,13 @@ export interface PathFacts {
   sealed?: Record<string, string>;
 }
 
-export type Goal = 'general' | 'sing' | 'jazz' | 'read' | 'guitar' | 'producer' | 'exam' | 'maqam';
-export const GOALS: Goal[] = ['general', 'sing', 'jazz', 'read', 'guitar', 'producer', 'exam', 'maqam'];
-export const GOAL_NAMES: Record<Goal, { en: string; he: string; icon: string }> = {
-  general: { en: 'A bit of everything', he: 'קצת מהכל', icon: '🎵' },
-  sing: { en: 'Sing in tune', he: 'לשיר מדויק', icon: '🎤' },
-  jazz: { en: 'An ear for jazz', he: 'אוזן לג׳אז', icon: '🎷' },
-  read: { en: 'Read & write music', he: 'לקרוא ולכתוב תווים', icon: '📖' },
-  guitar: { en: 'A guitarist’s ear', he: 'אוזן של גיטריסט', icon: '🎸' },
-  producer: { en: 'A producer’s ear', he: 'אוזן של מפיק', icon: '🎛' },
-  exam: { en: 'Exam prep (aural & theory)', he: 'הכנה לבחינה (שמיעה ותיאוריה)', icon: '🎓' },
-  maqam: { en: 'Maqam & Mizrahi music', he: 'מקאמים ומוזיקה מזרחית', icon: '🪕' },
-};
 const AREA_ORDER: DomainId[] = ['pitch', 'time', 'memory', 'voice', 'reading', 'creative', 'instrument'];
-/** Area weights per goal (spec AF §14.2), in AREA_ORDER. */
-export const GOAL_WEIGHTS: Record<Goal, number[]> = {
-  general: [3, 3, 2, 2, 2, 2, 1],
-  sing: [3, 2, 2, 5, 1, 1, 0],
-  jazz: [5, 3, 2, 1, 2, 3, 1],
-  read: [2, 3, 2, 1, 5, 1, 1],
-  guitar: [4, 3, 2, 1, 1, 2, 4],
-  producer: [3, 3, 1, 0, 1, 2, 5],
-  exam: [4, 3, 3, 2, 5, 1, 0],
-  maqam: [4, 3, 2, 3, 1, 2, 0],
-};
-export const GOAL_PACKS: Record<Goal, Pack[]> = { general: [], sing: [], jazz: ['jazz'], read: [], guitar: [], producer: ['production'], exam: [], maqam: ['maqam'] };
-export const GOAL_BOOST: Record<Goal, Partial<Record<SkillId, number>>> = {
-  general: {},
-  sing: { singing: 1.5, technique: 1.5, pitch: 1.5 },
-  jazz: { chords: 1.4, cadences: 1.4, modes: 1.4 },
-  read: { notes: 1.5, theory: 1.5, sight: 1.5, dictation: 1.5 },
-  guitar: { instrument: 1.4, chords: 1.4 },
-  producer: { timbre: 1.5, 'rhythm-dictation': 1.5 },
-  exam: { cadences: 1.3, dictation: 1.3, theory: 1.3, sight: 1.3 },
-  maqam: { modes: 1.4, 'rhythm-dictation': 1.4 },
-};
+/** Area weights in AREA_ORDER (spec AF §14.2). Owner 2026-12-18: the goal setting is deleted (a legacy layer over the 7
+ *  app-wide domains); every course uses one neutral row, and per-course weighting comes from its tracks and the
+ *  lagging-area rule. Ear's exam prep (its own toggle) keeps the row and boosts that weigh what the exams test. */
+const AREA_WEIGHTS = [3, 3, 2, 2, 2, 2, 1];
+const EXAM_PREP_WEIGHTS = [4, 3, 3, 2, 5, 1, 0];
+export const EXAM_PREP_BOOST: Partial<Record<SkillId, number>> = { cadences: 1.3, dictation: 1.3, theory: 1.3, sight: 1.3 };
 
 /** Unit themes (spec AF §14.1): each favours some sub-skills (a prefix ending in "/" = the whole skill). */
 export const THEMES: { id: string; name: { en: string; he: string }; subs: string[] }[] = [
@@ -205,8 +177,8 @@ const inTheme = (sub: string, t: (typeof THEMES)[number]) => t.subs.some((x) => 
 
 export interface PathInput {
   track: Track;
-  /** The questionnaire goal (D2). */
-  goal: Goal;
+  /** Ear exam prep (its own toggle): the exam area row and boosts. */
+  examPrep?: boolean;
   /** Engine filter for topics. The app passes [] (owner 2026-12-03: a learner cannot hide or leave out topics). */
   hidden: string[];
   /** Modes left out (D4). */
@@ -1008,8 +980,8 @@ export function momentInput<T extends Partial<Pick<PathInput, 'ladderHidden' | '
 }
 
 /** Default packs from the questionnaire (§4). */
-export function defaultPacks(track: Track, plays: string[], goal: Goal = 'general'): Pack[] {
-  const out: Pack[] = [...GOAL_PACKS[goal]];
+export function defaultPacks(track: Track, plays: string[]): Pack[] {
+  const out: Pack[] = [];
   if ((track === 'pro' || track === 'student') && !out.includes('jazz')) out.push('jazz');
   if (plays.includes('production') && !out.includes('production')) out.push('production');
   if (track === 'pro') out.push('post-tonal');
@@ -1213,11 +1185,11 @@ function ratingRules(s: PathStep, inp: PathInput, subs: Map<string, SubEvidence>
 
 // ---------------------------------------------------------------- building
 
-/** Area weights (D2): goal × rank; every area keeps a share (no zero weight). */
+/** Area weights (D2): the neutral row (exam prep: the exam row) × rank; every area keeps a share (no zero weight). */
 export function areaWeights(inp: PathInput): Map<DomainId, number> {
   const areas = DOMAINS.map((d) => d.id);
   const m = new Map<DomainId, number>();
-  const gw = GOAL_WEIGHTS[inp.goal] ?? GOAL_WEIGHTS.general;
+  const gw = inp.examPrep ? EXAM_PREP_WEIGHTS : AREA_WEIGHTS;
   const rankW = (a: DomainId) => {
     if (!inp.priorities || !inp.priorities.length) return 2;
     const i = inp.priorities.indexOf(a);
@@ -1226,7 +1198,7 @@ export function areaWeights(inp: PathInput): Map<DomainId, number> {
   for (const a of areas) {
     const g = gw[AREA_ORDER.indexOf(a)] ?? 1;
     // Owner 2026-12-03: basic areas are never left out. The default share follows how important we know the area is
-    // (the goal row); the player only shifts frequency (rank, "less room"). A goal weight of 0 counts as 1; singing
+    // (the weight row); the player only shifts frequency (rank, "less room"). A weight of 0 counts as 1; singing
     // alone can be off, and that is a mode (noSing), filtered elsewhere.
     m.set(a, Math.max(1, g) * rankW(a) * (inp.lessRoom?.includes(a) ? 0.5 : 1));
   }
@@ -1344,7 +1316,7 @@ export function buildPath(inp: PathInput): PathView {
   const seenSubs = new Set<string>([...subs.keys()].filter((k) => (subs.get(k)?.n ?? 0) > 0));
   for (const s of all) if (taken.has(s.id)) seenSubs.add(s.sub);
   const weights = areaWeights(inp);
-  const imp = (k: SkillId) => (IMPORTANCE[inp.track]?.[k] ?? 0.5) * (GOAL_BOOST[inp.goal]?.[k] ?? 1);
+  const imp = (k: SkillId) => (IMPORTANCE[inp.track]?.[k] ?? 0.5) * ((inp.examPrep ? EXAM_PREP_BOOST[k] : undefined) ?? 1);
   const themeFor = (n: number) => {
     // Rotate through the themes; skip one that has nothing open for the player now.
     for (let k = 0; k < THEMES.length; k++) {

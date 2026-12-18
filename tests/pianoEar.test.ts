@@ -119,7 +119,7 @@ describe("the pianist's ear: measured by what is played", () => {
 
 const base: PathInput = {
   track: 'hobby',
-  goal: 'general',
+ 
   hidden: [],
   noSing: false,
   noMic: false,
