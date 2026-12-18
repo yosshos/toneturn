@@ -24,6 +24,7 @@ import { KeyNames } from './keyNames';
 import '../progress-overview.css';
 import '../progress-levels.css';
 import { countNoun } from '../engine/plural';
+import { SUB_AREA } from '../engine/subAreas';
 
 /** §2.4 the hint beside a level, with its tooltip; Ear stays hidden until A-EI-3 (gradeHint returns null). */
 export function LevelHint({ course, level, lang }: { course: CourseId; level: number | null; lang: Lang }) {
@@ -52,6 +53,9 @@ function stateLine(r: AreaRow, lang: Lang): ReactNode {
   // SPEC-AREA-MEASURE §2.4: a ready tier waiting for its round names the check, never "1 exercise"
   if (r.round) return r.round.retryIn ? <LevelText k={roundBackOf(r.round.tier, r.round.retryIn).key} lang={lang} vars={roundBackOf(r.round.tier, r.round.retryIn).vars} /> : <LevelText k="roundReady" lang={lang} vars={{ n: r.round.tier }} />;
   if (r.status === 'material-top' && r.level !== null) return <LevelText k="materialTop" lang={lang} vars={{ n: r.level }} />;
+  // SPEC-ETUDES §5.4: the Études row says what counting waits for, and names the part the next level needs
+  if (r.etudes && r.status === 'opens-later') return <LevelText k="etudesAdding" lang={lang} vars={{ n: r.etudes.openTop }} />;
+  if (r.etudes?.nextPart && r.bar) return <LevelText k="etudesNext" lang={lang} vars={{ n: r.bar.next, part: SUB_AREA[r.etudes.nextPart].name[lang === 'he' ? 'he' : 'en'] }} />;
   if (r.status === 'opens-later' && r.bar) return <LevelText k="opensLater" lang={lang} vars={{ n: r.bar.next }} />;
   if (r.status === 'band-ready' && r.bar) return <LevelText k="bandReady" lang={lang} vars={{ n: r.bar.next }} />;
   if (r.level !== null && r.level >= r.top) return <LevelText k="scaleTop" lang={lang} vars={{ n: r.level }} />;
@@ -204,6 +208,11 @@ export function noLevelWords(r: Pick<AreaRow, 'status' | 'interim'>, lang: Lang)
   return lw('noLevel', lang);
 }
 
+/** SPEC-ETUDES §5.4: an Études row counts études (learned, in progress), never "exercises"; no zero is named. */
+export function etudeFacts(e: NonNullable<AreaRow['etudes']>, he: boolean): string[] {
+  return [e.learned ? (he ? `${e.learned} נלמדו` : `${e.learned} learned`) : '', e.learning ? (he ? `${e.learning} בלימוד` : `${e.learning} in progress`) : '', e.refresh ? (he ? `${e.refresh} לרענון` : `${e.refresh} to refresh`) : ''].filter(Boolean);
+}
+
 /** One area: AxisName, LevelName and hint, the bar, "Next: Level n · k exercises" / "2 of 3 exercises"; tap for more. */
 export function AreaLevelRow({ r, lang }: { r: AreaRow; lang: Lang }) {
   const he = lang === 'he';
@@ -211,13 +220,13 @@ export function AreaLevelRow({ r, lang }: { r: AreaRow; lang: Lang }) {
   const st = stateLine(r, lang);
   const left = r.bar ? Math.max(1, r.bar.need - r.bar.have) : 0;
   const keyBar = !!r.bar?.missing.includes('key') && !!r.keys?.left.left;
-  const facts = [r.played ? (he ? `${countNoun(r.played, 'תרגילים', 'he')}` : `${r.played} ${r.played === 1 ? 'exercise' : 'exercises'}`) : '', r.passed ? (he ? `${r.passed} עברו` : `${r.passed} passed`) : ''].filter(Boolean);
+  const facts = r.etudes ? etudeFacts(r.etudes, he) : [r.played ? (he ? `${countNoun(r.played, 'תרגילים', 'he')}` : `${r.played} ${r.played === 1 ? 'exercise' : 'exercises'}`) : '', r.passed ? (he ? `${r.passed} עברו` : `${r.passed} passed`) : ''].filter(Boolean);
   return (
     <li className="ar-row" data-area={r.area} data-area-level={r.level ?? ''} data-area-status={r.status}>
       <details>
         <summary>
           <span className="ar-head">
-            <AxisName course={r.course} axis={r.area} />
+            <AxisName course={r.course} axis={r.area} lang={lang === 'he' ? 'he' : 'en'} />
             {r.level !== null ? (
               <>
                 <LevelName n={r.level} lang={lang} />

@@ -18,11 +18,6 @@ import { isoRuns } from './TopicTree';
 
 type Lang = 'en' | 'he';
 
-/** The parts' names (the sub-area names, subAreas.ts) and their one-line meaning. */
-export const ETUDE_PART_NAME: Record<EtudeSub, { en: string; he: string }> = {
-  etfingers: { en: 'Finger work', he: 'עבודת אצבעות' },
-  etfigures: { en: 'Chords & hands', he: 'אקורדים וידיים' },
-};
 /** Rows shown before "Show all (N)". */
 const ROWS_SHOWN = 4;
 
