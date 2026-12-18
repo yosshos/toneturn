@@ -61,3 +61,4 @@ A brief then needs only the task, the files, what done looks like, and a hard st
 - Bugs with a plausible cause go straight to a fixer (verify, then fix); no separate investigation pass.
 - Run only the related tests, `npx tsc -b` and `npm run -s test:gate`. Slow sweeps (daGolden etc.) only when the change touches them; the full suite runs in CI.
 - Stay inside the brief's scope and hard stop; report anything else instead of doing it.
+- Engine changes (drills, tempo, levels, plans) also run the engine sweep set: practiceNoStall, keySession2.sim, ownTempoSweep, notYetAndZeroSweep, achievementSweep, areaTierSweep, progressSweep, measureSim.
