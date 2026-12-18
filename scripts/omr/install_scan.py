@@ -50,6 +50,13 @@ for k in ok:
 metas.sort(key=lambda m: (m['level'], not m['essential'], m['id']))
 
 
+# SPEC-ETUDES §2.2: every piano étude carries an explicit part; a row without one gets its family's default
+PART_OF_FAMILY = {'fingers': 'fingers', 'scales': 'fingers', 'advanced': 'fingers', 'arpeggios': 'figures', 'k-indep': 'figures', 'control': 'figures', 'accomp': 'figures'}
+for _m in metas:
+    if _m.get('type') == 'etude' and _m.get('instrument') == 'piano' and 'part' not in _m and _m.get('family') in PART_OF_FAMILY:
+        _m['part'] = PART_OF_FAMILY[_m['family']]
+
+
 def ts(x):
     if isinstance(x, dict):
         return '{ ' + ', '.join(f'{k}: {ts(y)}' for k, y in x.items()) + ' }'
