@@ -51,6 +51,15 @@ export function NoteName({ label, className }: { label: string; className?: stri
   );
 }
 
+/** A sentence with note names in it ("Saved: {low} – {high}"): each name drawn by NoteName, so a Hebrew name keeps its
+ *  octave on its right inside running text too. */
+export function fillNotes(template: string, notes: Record<string, string>): ReactNode {
+  return template.split(/(\{\w+\})/).map((part, i) => {
+    const k = /^\{(\w+)\}$/.exec(part)?.[1];
+    return k && k in notes ? <NoteName key={i} label={notes[k]} /> : part;
+  });
+}
+
 /** The tilted note head (the v2 motif) as an SVG group centred on 0,0. */
 function Head({ r = 6, className }: { r?: number; className?: string }) {
   return <ellipse className={className} rx={r} ry={r * 0.72} transform="rotate(-22)" />;

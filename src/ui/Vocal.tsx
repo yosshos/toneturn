@@ -83,7 +83,7 @@ import { localDayOf } from '../storage/coachRun';
 import { LatencyCalibrate } from './LatencyCalibrate';
 import { Glyph, DOMAIN_COLOR } from './Glyph';
 import { FAMILY_GLYPH } from './stepGlyphs';
-import { ltrLabel, NoteDetailRow, SingLane, SingMeters, SingReadout } from './SingLane';
+import { fillNotes, ltrLabel, NoteDetailRow, NoteName, SingLane, SingMeters, SingReadout } from './SingLane';
 import { SingFeed, type LaneTarget } from './singFeed';
 import { moneyNotes, noteDetail, zonePass, zoneTolerance, type VibratoGoal } from '../engine/vocalLive';
 import { SING_TX } from '../content/singLaneText';
@@ -557,14 +557,14 @@ export function VocalScreen({ t, settings, progress, onSettings, onProgress, onB
 
       <section className="set-card">
         <h2>{t.vocalRangeTitle}</h2>
-        <p className="field-hint">{settings.voiceRange ? fill(t.vocalRangeSaved, { low: noteLabel(range.low, settings), high: noteLabel(range.high, settings) }) : t.vocalRangeDefault}</p>
+        <p className="field-hint">{settings.voiceRange ? fillNotes(t.vocalRangeSaved, { low: noteLabel(range.low, settings), high: noteLabel(range.high, settings) }) : t.vocalRangeDefault}</p>
         <div className="range-row">
           <label>
             {t.vocalLow}
             <select value={range.low} onChange={(e) => onSettings({ voiceRange: { low: Number(e.target.value), high: Math.max(Number(e.target.value) + MIN_RANGE, range.high) } })}>
               {midis.map((m) => (
                 <option key={m} value={m}>
-                  {noteLabel(m, settings)}
+                  {ltrLabel(noteLabel(m, settings))}
                 </option>
               ))}
             </select>
@@ -574,7 +574,7 @@ export function VocalScreen({ t, settings, progress, onSettings, onProgress, onB
             <select value={range.high} onChange={(e) => onSettings({ voiceRange: { low: Math.min(range.low, Number(e.target.value) - MIN_RANGE), high: Number(e.target.value) } })}>
               {midis.map((m) => (
                 <option key={m} value={m}>
-                  {noteLabel(m, settings)}
+                  {ltrLabel(noteLabel(m, settings))}
                 </option>
               ))}
             </select>
@@ -634,7 +634,7 @@ export function VocalScreen({ t, settings, progress, onSettings, onProgress, onB
           <ul className="range-map">
             {rangeMap.map(({ m, s }) => (
               <li key={m} className={s >= 0.8 ? 'good' : s >= 0.5 ? 'fair' : 'weak'}>
-                <span dir="ltr">{noteLabel(m, settings)}</span>
+                <NoteName label={noteLabel(m, settings)} />
                 <span className="metric-bar" aria-hidden="true">
                   <span style={{ width: `${Math.round(s * 100)}%` }} />
                 </span>
@@ -807,7 +807,7 @@ function RangeCalibration({ t, settings, onDone }: { t: Strings; settings: Setti
       </header>
       <p className="field-hint">{t.vocalRangeHint}</p>
       <div className="range-now" aria-live="polite" dir="ltr">
-        {now !== null ? noteLabel(Math.round(now), settings) : '–'}
+        {now !== null ? <NoteName label={noteLabel(Math.round(now), settings)} /> : '–'}
       </div>
       {frames.length > 0 && <PitchTrace frames={frames} targets={[40, 84]} seconds={8} label={t.vocalRangeTitle} fold={false} />}
       {result === 'unclear' && (
@@ -815,7 +815,7 @@ function RangeCalibration({ t, settings, onDone }: { t: Strings; settings: Setti
           {t.vocalRangeUnclear}
         </p>
       )}
-      {result && result !== 'unclear' && <p className="range-result">{fill(t.vocalRangeSaved, { low: noteLabel(result.low, settings), high: noteLabel(result.high, settings) })}</p>}
+      {result && result !== 'unclear' && <p className="range-result">{fillNotes(t.vocalRangeSaved, { low: noteLabel(result.low, settings), high: noteLabel(result.high, settings) })}</p>}
       {result && result !== 'unclear' ? (
         <button className="btn primary take-btn take-btn-lg" onClick={() => onDone(result)}>
           ✓ {t.vocalDone}
@@ -1582,7 +1582,7 @@ function VocalSession({
         <p className="vib-notes" dir="ltr" aria-label={t.vocalVibMarks}>
           {targets.map((m, k) => (
             <span key={k} className={item.vibNotes?.[k] ? 'vib' : ''}>
-              <bdi>{noteLabel(m, settings)}</bdi>
+              <NoteName label={noteLabel(m, settings)} />
               {item.vibNotes?.[k] ? <Icon k="wave" /> : null}
             </span>
           ))}

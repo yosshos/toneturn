@@ -24,6 +24,7 @@ import { SIMULATED, tts } from './services';
 import { WebSpeechTranscriber } from '../speech/webspeech';
 import { AREA_WORDS, MIX_WORDS, PLAY_WORDS, matchMany, matchOption, optionsSpoken, saidAny } from '../engine/intakeVoice';
 import { noteLabel } from './Vocal';
+import { NoteName } from './SingLane';
 import { isTranslated } from '../i18n/locales';
 import { translate } from '../i18n/translate';
 import { recognizerTag } from '../engine/speechLocale';
@@ -613,7 +614,7 @@ export function IntakeScreen({ t, settings, onDone, onSkip }: { t: Strings; sett
               </p>
               {range && (
                 <p>
-                  <b>{q.planRange}</b> <span dir="ltr">{noteLabel(range.low, settings)} – {noteLabel(range.high, settings)}</span> ({q.voiceTypes[voiceTypeOf(range)]})
+                  <b>{q.planRange}</b> <span dir="ltr"><NoteName label={noteLabel(range.low, settings)} /> – <NoteName label={noteLabel(range.high, settings)} /></span> ({q.voiceTypes[voiceTypeOf(range)]})
                 </p>
               )}
               <p className="field-hint">{q.planChange}</p>
@@ -711,11 +712,11 @@ function RangeStep({ t, settings, range, onRange, onNext }: { t: Strings; settin
         {q.rangeSafety}
       </p>
       <div className="range-live" aria-live="polite" dir="ltr">
-        {live ? `${noteLabel(Math.round(lo!), settings)} … ${noteLabel(Math.round(hi!), settings)}` : now !== null ? noteLabel(Math.round(now), settings) : <Icon k="mic" />}
+        {live ? <><NoteName label={noteLabel(Math.round(lo!), settings)} /> … <NoteName label={noteLabel(Math.round(hi!), settings)} /></> : now !== null ? <NoteName label={noteLabel(Math.round(now), settings)} /> : <Icon k="mic" />}
       </div>
       {range && !on && (
         <p className="range-result" data-range="1">
-          ✓ <span dir="ltr">{noteLabel(range.low, settings)} – {noteLabel(range.high, settings)}</span> · {q.voiceTypes[voiceTypeOf(range)]} <small>({q.roughGuess})</small>
+          ✓ <span dir="ltr"><NoteName label={noteLabel(range.low, settings)} /> – <NoteName label={noteLabel(range.high, settings)} /></span> · {q.voiceTypes[voiceTypeOf(range)]} <small>({q.roughGuess})</small>
         </p>
       )}
       {unclear && (

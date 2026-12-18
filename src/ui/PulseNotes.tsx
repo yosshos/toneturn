@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { NoteEvent } from '../engine/lesson';
 import { glidePos } from '../engine/playhead';
 import { CountInTag, countInBarAt, countInBarsOf, docLangOf } from './CountInTag';
+import { NoteName } from './SingLane';
 
 /** The grid of one timed response: when each note is due (s from the first beat) and the click spacing. */
 export interface Pulse {
@@ -105,7 +106,7 @@ export function PulseNotes({ clock, labels, count, beatOnly = false, meter = 4, 
         <span className="pn-row">
           {Array.from({ length: count }, (_, k) => (
             <span key={k} className={`pn-chip${labels ? '' : ' dot'}${k === now ? ' now' : k < now ? ' done' : clock && k === now + 1 ? ' next' : ''}`}>
-              {labels ? labels[k] : ''}
+              {labels ? <NoteName label={labels[k]} /> : ''}
             </span>
           ))}
         </span>
