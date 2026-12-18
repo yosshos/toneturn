@@ -36,6 +36,13 @@ const openLevel = async (page: Page, lang: 'en' | 'he', level: string) => {
   await page.locator('[data-topic="all"]').click();
   await page.locator(`[data-family-levels="control"][data-steps~="${level}"], [data-family="control"][data-steps~="${level}"]:not([data-family-direct])`).click();
   const card = page.locator(`[data-level="${level}"]`);
+  // the family page's bands (docs/mock-drills-levels.html): Review is folded to one line, Above shows two steps and "N more";
+  // a step outside the shown ones is under its band's fold (the control steps sit in Above; Review last)
+  for (const band of ['above', 'review']) {
+    if ((await card.count()) > 0) break;
+    const fold = page.locator(`[data-band-fold="${band}"], [data-band-more="${band}"]`);
+    if ((await fold.count()) > 0) await fold.first().click();
+  }
   await card.scrollIntoViewIfNeeded();
   if ((await card.getAttribute('aria-expanded')) !== 'true') await card.click();
   await page.locator(`[data-level-start="${level}"]`).click();

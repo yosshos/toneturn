@@ -32,7 +32,19 @@ export const treeText = (n: T2, lang: Lang): string => (lang === 'he' ? isoRuns(
 /** Hebrew: each run of Latin words with its dashes and digits ("ii–V–I", "drop 2", "V–I") is ONE isolate — isoLatin
  *  isolates "ii" and "V" apart, and the RTL line then reads "V–ii". Hebrew-only text is left as it is. */
 export const isoRuns = (he: string): string =>
-  he.replace(/[A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/:–-]*(?: [A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/:–-]*)*/g, (m) => (/[A-Za-z]/.test(m) ? `${FSI}${m}${PDI}` : m));
+  he
+    .split(/(\u2068[^\u2069]*\u2069)/) // a run the data already isolated (with its word joiners) stays as it is, never nested
+    .map((part, k) => (k % 2 ? part : isoPlainRuns(part)))
+    .join('');
+
+const isoPlainRuns = (he: string): string =>
+  he.replace(/[A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/–-]*(?::[A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/–-]*)*(?: [A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/–-]*(?::[A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/–-]*)*)*/g, (m) => (/[A-Za-z♭♯]/.test(m) ? `${FSI}${m}${PDI}` : m));
+
+/** A step's title (the family page's rows, the key page's level line): Hebrew with its Latin runs (a key, a chord, a scale
+ *  name, a range) each in its own isolate, one rule with the tree's row names; English as it is. */
+export function LevelTitle({ l, lang }: { l: { title: T2 }; lang: Lang }) {
+  return lang === 'he' ? <BidiText text={isoRuns(l.title.he)} /> : <>{l.title.en}</>;
+}
 
 /** "L4–L8" / "רמה 4–8"; beyond Level 8 reads "L8+" (SPEC §2.1). Level 0 is never a number: "First steps" alone, or
  *  "First steps to L7" / "צעדים ראשונים עד רמה 7" (levelLabel's name for Level 0, the one the chips use). */
