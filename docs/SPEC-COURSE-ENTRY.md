@@ -1,6 +1,6 @@
 # SPEC-COURSE-ENTRY v0.1 (2026-12-18): one course-entry flow (first entry, add a course, a course's tracks), fully registry-driven
 
-Doc status: draft — v0.1 for the owner: one flow for the first entry, adding a course and changing a course's tracks; tracks inside each course, not in global Settings; a new course or track is data only (a registry row plus its content); spec only, no screen before its mockup is approved (2026-12-18)
+Doc status: canonical — v0.1 approved by the owner 2026-12-18 (D1–D9 per their defaults); build after the mockup is approved
 
 Builds on: SPEC-COURSE-REGISTRY.he v8 (**CR**, the course registry), SPEC-TRACKS v0.7 (**TR**), SPEC-MULTI-TRACK v0.4 (**MT**, §2.9 the picker), SPEC-WORKOUT-SUBAREA v0.2 (**WS**, §2.1 one engine, §9 item 2: a course without a track table is one track), SPEC-LEVEL-TEST-ADAPTIVE v0.4 (**LTA**, the scope sheet), SPEC-COURSE-START (**CS**), SPEC-STYLE-FOCUS (**SF**). Code read at `redesign-v2` 245f4bfc4 and the unmerged track-row branch `worktree-agent-a00c3e29bbfb17ba8` at dc7bb487d (marked **[B]**).
 
@@ -553,3 +553,6 @@ Cost: a piano-and-Ear learner adds Ear from the course sheet. Mitigation: after 
 | M1–M5 | `track` vs `courseTracks` naming; `quickIntake` goal; redundant `from`; path-mode clash; [B] citations | `goal` stays in the row; `from` dropped; D6 covers both labels; the [B] lines need re-checking after that branch merges |
 
 A second red-team round on this version is optional (the skill allows 2). After that, the next step is the owner's answers to D1–D9, then mockups.
+
+## Owner decision 2026-12-18
+- D1–D9 approved as recommended: one course at the first entry (add more later through the same flow); the default track comes from the registry, always shown preselected, never silent; piano pop & rock is an add-on; Ear packs + jazz focus become the Ear "Also" row; Goal stays in global Settings for now; "מסלולים" only for tracks ("המסלול שלי" → "הלמידה שלי"); the intake drops its duplicate steps; no teacher preselect; the level test is offered on day 1 as the second choice.
