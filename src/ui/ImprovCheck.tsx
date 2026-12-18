@@ -17,6 +17,7 @@ import { useHasMidi } from './useHasMidi';
 import { piano } from './services';
 import { Icon } from './icons';
 import { AxisName } from './AxisName';
+import { ExitLevelUp } from './session/ExitLevelUp';
 
 type Lang = 'he' | 'en';
 
@@ -126,6 +127,8 @@ export function ImprovCheck({ lang, course, t, items, rid, tier, stats, onTake, 
       )}
       {finished ? (
         <div className="is-result" data-check-result={passed ? 'pass' : 'fail'}>
+          {/* the check ends here, with no SessionFrame: the shared level-up moment (once; the session-end write runs at mount) */}
+          <ExitLevelUp lang={lang} course={course} />
           <p className={passed ? 'ok' : 'no'}>
             <Icon k={passed ? 'check' : 'close'} size={14} /> {passed ? tx.passed : tx.failed} · <bdi dir="ltr">{cleanN}/{items.length}</bdi>
           </p>

@@ -179,4 +179,33 @@ describe('5. the level a piece session raises is celebrated by the ONE session-e
     expect(readFileSync('src/ui/Pieces.tsx', 'utf8')).toMatch(/<SessionFrame\s+mode="exit"/);
     expect(readFileSync('src/ui/Pieces.tsx', 'utf8')).toMatch(/<ExitLevelUp lang=\{lang\} \/>/); // also over the learned celebration
   });
+  // owner 2026-12-18: the studios end without a SessionFrame, so their level-ups showed only at the next app start
+  it('the studios without a SessionFrame host the shared moment at their end: Back / Done leave through useExitMoment (the write, the moment, then out); a reharm run returns to a page that opens with it', () => {
+    const src = (f: string) => readFileSync(f, 'utf8');
+    const improv = src('src/ui/ImprovStudio.tsx');
+    expect(improv).toMatch(/const exit = useExitMoment\(lang, onBack, courseOf\(settings\.activeCourse\)\.id\)/);
+    expect(improv).toMatch(/\{exit\.host\}/);
+    expect(improv).toMatch(/onClick=\{\(\) => \(stop\(\), exit\.leave\(\)\)\}/);
+    expect(improv).not.toMatch(/\(stop\(\), onBack\(\)\)/); // no Back that skips the moment
+    const drum = src('src/ui/DrumImprov.tsx');
+    expect(drum).toMatch(/useExitMoment\(lang, onBack, 'drums'\)/);
+    expect(drum).toMatch(/\{exit\.host\}/);
+    expect(drum).toMatch(/onClick=\{exit\.leave\}/);
+    // the level check ends on its result card: the host mounts there, so the write runs when the check is over
+    expect(src('src/ui/ImprovCheck.tsx')).toMatch(/finished \? \(\s*<div className="is-result"[^>]*>[\s\S]*?<ExitLevelUp lang=\{lang\} course=\{course\} \/>/);
+    const reharm = src('src/ui/ReharmStudio.tsx');
+    expect(reharm).toMatch(/const exitMoment = <ExitLevelUp lang=\{lang\} \/>/);
+    expect(reharm.match(/\{exitMoment\}/g)?.length).toBe(2); // the closed button and the open panel
+    // the leaving hook settles once the write landed and no moment is open, and a write that never lands never traps the learner
+    const host = src('src/ui/session/ExitLevelUp.tsx');
+    expect(host).toMatch(/export function useExitMoment\(/);
+    expect(host).toMatch(/onSettled/);
+    expect(host).toMatch(/SETTLE_MAX_MS/);
+    // one host for every module: the files that mount it or leave through the hook are exactly these
+    const users = walk('src/ui')
+      .filter((f) => /useExitMoment\(|<ExitLevelUp/.test(readFileSync(f, 'utf8')))
+      .map((f) => f.replace(/\\/g, '/'))
+      .sort();
+    expect(users).toEqual(['src/ui/DrumImprov.tsx', 'src/ui/ImprovCheck.tsx', 'src/ui/ImprovStudio.tsx', 'src/ui/Pieces.tsx', 'src/ui/ReharmStudio.tsx', 'src/ui/RoundBrief.tsx', 'src/ui/session/ExitLevelUp.tsx', 'src/ui/session/SessionFrame.tsx']);
+  });
 });
