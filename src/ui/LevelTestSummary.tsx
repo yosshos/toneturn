@@ -9,6 +9,7 @@ import type { CourseId } from '../engine/courses';
 import { LEVEL_WORDS, placedLabel, stageLabel } from '../engine/levelLabel';
 import type { AreaLine } from '../engine/testPlacement';
 import { AxisName } from './AxisName';
+import { STRINGS } from '../i18n/strings';
 import { TEST_SITTING_MIN, type TestState as LtState } from '../engine/levelTest/run';
 import type { TestUnit as LtUnit } from '../engine/levelTest/types';
 
@@ -333,6 +334,14 @@ const unitMin = (n: number): number => Math.max(1, Math.round((n * 2.5 * 45) / 6
 
 export type SheetScope = { kind: 'course' } | { kind: 'area'; areas: readonly string[] } | { kind: 'units'; units: readonly string[] };
 
+/** A sub-area's name in the sheet: an Ear skill (its steps are `ear:` ids) by its localized name; a name with a Hebrew form in Hebrew;
+ *  any other (English) name in its own isolate. */
+function SubTitle({ u, lang }: { u: LtUnit; lang: Lang }) {
+  if (u.steps[0]?.id.startsWith('ear:')) return <>{STRINGS[lang].skillNames[u.key] ?? u.key}</>;
+  if (lang === 'he' && u.name.he !== u.name.en) return <>{u.name.he}</>;
+  return <bdi dir="ltr" lang="en" translate="no" className="notranslate">{u.name.en}</bdi>;
+}
+
 export function LevelTestScopeSheet({ lang, course, units, area, on: on0, check, onStart, onClose }: { lang: Lang; course: CourseId; units: readonly LtUnit[]; /** The option preselected (default: the tapped area). */ on?: 'course' | 'area'; /** The tapped area (preselected). */ area: string; /** Opened from a level's check: the level it leads to (the lead line), or null. */ check?: { level: number | null }; onStart: (scope: SheetScope) => void; onClose: () => void }) {
   const tx = SHEET_TX[lang];
   const tested = units.filter((u) => u.probe && !u.repertoire);
@@ -344,7 +353,7 @@ export function LevelTestScopeSheet({ lang, course, units, area, on: on0, check,
   const opts: { id: string; title: ReactNode; sub: string; scope: SheetScope }[] = [
     ...(check ? [] : [{ id: 'course', title: <>{tx.course}</>, sub: `${tx.subs(tested.length)} · ${tx.parts(courseMin, parts)} · ${tx.bonus}`, scope: { kind: 'course' } as SheetScope }]),
     { id: 'area', title: <>{check ? tx.areaWhole : tx.area}: <AxisName course={course} axis={area} /></>, sub: `${tx.subs(inArea.length)} · ${tx.min(unitMin(inArea.length))}`, scope: { kind: 'area', areas: [area] } },
-    ...subs.map((u) => ({ id: u.key, title: <>{tx.sub}: {u.name[lang]}</>, sub: tx.min(unitMin(1)), scope: { kind: 'units', units: [u.key] } as SheetScope })),
+    ...subs.map((u) => ({ id: u.key, title: <>{tx.sub}: <SubTitle u={u} lang={lang} /></>, sub: tx.min(unitMin(1)), scope: { kind: 'units', units: [u.key] } as SheetScope })),
   ];
   const pick = opts.find((o) => o.id === on) ?? opts[0];
   return (

@@ -17,6 +17,8 @@ import { ladderStepById, stepCatalogue, stepStars, VOCAL_PROGRAMS, type PathFact
 import { voiceStartNow } from './voiceFamilies';
 import { inChannel, STEP_CHANNEL, stepChannelOf, type StepChannel } from './stepChannel';
 import { courseStored } from './registry/owner';
+import { closeBelowPlaced } from './placedClosure';
+import { contentTier } from './contentTier';
 
 let DIFFS: Map<string, number> | null = null;
 /** A technique level's path rating (its placement by difficulty, levelPlacement.ts / path.ts). */
@@ -179,7 +181,8 @@ export function withLadderFacts(
     const start = opts.start[fam.id as FamilyId] ?? 1;
     // SPEC-LEVEL-TEST §6.1: levels the playing test proved are Placed (hollow; practice confirms them): below the start
     // by number, and by difficulty every level at or below the hardest of them (levels put in front later count too).
-    const tested = testedLevelIds(fam.levels, start, techDifficulty);
+    // (the steps the test played clean count as placed here: a step below them is placed too)
+    const tested = closeBelowPlaced(fam.levels.map((l) => l.id), new Set([...testedLevelIds(fam.levels, start, techDifficulty), ...fam.levels.filter((l) => opts.placedLevels?.has(`tech:${l.id}`)).map((l) => l.id)]), contentTier);
     for (const lv of fam.levels) {
       const id = `tech:${lv.id}`;
       if (tested.has(lv.id) || opts.placedLevels?.has(id)) placedBy[id] = true;
@@ -243,7 +246,7 @@ export function techQueue(levelId: string, items: Record<string, ItemState>, ord
  * at or below the hardest of those proven levels' difficulty is done too. Numbers alone would leave an easier level
  * added later "to do" for a player who passed a harder rung. Pure: `diffOf` is the level's path rating.
  */
-export function testedLevelIds(levels: readonly { id: string; level: number }[], start: number | undefined, diffOf: (id: string) => number | undefined): Set<string> {
+export function testedLevelIds(levels: readonly { id: string; level: number }[], start: number | undefined, diffOf: (id: string) => number | undefined, o: { /** Close below the highest placed step (default). False: the raw start-and-difficulty set (a tier read). */ closed?: boolean } = {}): Set<string> {
   const out = new Set<string>();
   if (!start || start <= 1) return out;
   let top = -Infinity;
@@ -257,5 +260,6 @@ export function testedLevelIds(levels: readonly { id: string; level: number }[],
     const d = diffOf(l.id);
     if (d !== undefined && d <= top) out.add(l.id);
   }
-  return out;
+  // owner 2026-12-18: a step below the highest placed step of its family is placed too, never "New" (placedClosure.ts)
+  return o.closed === false ? out : closeBelowPlaced(levels.map((l) => l.id), out, contentTier);
 }

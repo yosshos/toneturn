@@ -10,7 +10,7 @@ import type { GapTarget } from '../engine/practice/keyGaps';
 import { setGapOpener } from './gapOpen';
 import { drillMinorOf } from '../engine/drills/ladder';
 import { pieceInstOfCourse } from '../engine/registry';
-import { courseStored, PLAYING_COURSES } from '../engine/registry/owner';
+import { courseStored } from '../engine/registry/owner';
 import { RoundEndRowContext, RoundHostView, type RoundNote } from './RoundBrief';
 import { addLater, checkNow, earOfferOf, earRoundWorld, endRowOf, endRowRound, loadLater, planBlockRound, planRound, type RoundModule, type RoundWorld } from './sessionRound';
 import { roundMissText, type RoundMeas } from '../engine/roundMiss';
@@ -3863,12 +3863,9 @@ export function App() {
   const tasteTake = useRef({ acc: 0, bars: 0 });
   /** Find my level, per course: the playing test (instruments), the voice placement, the ear placement (ear / jazz). */
   const findLevel = () => {
-    // the mockup's scope sheet (lt-scope): the whole course preselected (the playing and sung courses; the Ear course tests at once)
-    const c = settings?.activeCourse;
-    if (c && PLAYING_COURSES.includes(c)) {
-      const first = ltTestUnits(c as CourseId, { tracks: tracksOf(s, c as CourseId).tracks }).find((u) => u.probe && !u.repertoire);
-      if (first) return setLtScopeSheet({ area: first.area, on: 'course' });
-    }
+    // the mockup's scope sheet (lt-scope): the whole course preselected, in every course (Ear included)
+    const first = ltTestUnits(activeC, { tracks: tracksOf(s, activeC).tracks }).find((u) => u.probe && !u.repertoire);
+    if (first) return setLtScopeSheet({ area: first.area, on: 'course' });
     openLevelTest();
   };
   /** The jazz "I play well" taste: sung by a singer, played by a pianist or bassist (owner 2026-11-11). */
@@ -6207,8 +6204,8 @@ export function App() {
       {ltScopeSheet && (
         <LevelTestScopeSheet
           lang={s.uiLang === 'he' ? 'he' : 'en'}
-          course={(s.activeCourse ?? 'keys') as CourseId}
-          units={ltTestUnits((s.activeCourse ?? 'keys') as CourseId, { tracks: tracksOf(s, (s.activeCourse ?? 'keys') as CourseId).tracks })}
+          course={activeC}
+          units={ltTestUnits(activeC, { tracks: tracksOf(s, activeC).tracks })}
           area={ltScopeSheet.area}
           {...(ltScopeSheet.on ? { on: ltScopeSheet.on } : {})}
           onClose={() => setLtScopeSheet(null)}

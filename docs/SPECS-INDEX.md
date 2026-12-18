@@ -113,6 +113,7 @@ Counts: 59 canonical, 18 draft, 30 partly superseded, 5 superseded, 5 historical
 | `SPEC-JAZZ-FOLD.md` | partly superseded | — | the Jazz course fold and its migration | STYLE-FOCUS; PM §2.3 | `SPEC-PROGRESS-MODEL.md` v12.18 |
 | `SPEC-KEY-SESSION-2.md` | partly superseded | — | the ladder inside every exercise | LT §3.1; CLIMB-SYNC §1 | `SPEC-LEVEL-TEST.md` v2.14 |
 | `SPEC-KEY-SESSION.md` | partly superseded | — | what a key session holds (content A–F) | KEY-SESSION-2; CLIMB-SYNC | — |
+| `SPEC-LESSONS-PASS.md` | canonical | v0.1 | a lesson before every new topic, one link from every exercise, `teaches` per level, tone rewrite, coverage sweep | AUDIT-LESSONS-2026-12-18 | — |
 | `SPEC-LICKS-TRANSCRIPTION.md` | partly superseded | — | lick trainer and transcription coach engines | PM §5.1; BADGES | `SPEC-PROGRESS-MODEL.md` v12.18; `SPEC-BADGES.md` v14 |
 | `SPEC-MY-SONG.md` | partly superseded | — | My song storage, analysis and measuring | PM §3A.1; SM §7 | `SPEC-PROGRESS-MODEL.md` v12.18; `SPEC-SKILL-MAP.md` v7.2 |
 | `SPEC-PATH-ROLE.md` | partly superseded | — | one job for each part (§1) | PM §5, §13 A-PR; DA §3.6 | `SPEC-PROGRESS-MODEL.md` v12.18; `SPEC-DAILY-ALLOCATION.md` v16.8 |

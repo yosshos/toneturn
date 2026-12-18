@@ -5,7 +5,8 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { shownFamilies } from '../src/engine/drills/plan';
 import { subTree } from '../src/engine/practice/subTree';
-import { isAbove, isoRuns, TopicTree } from '../src/ui/TopicTree';
+import { families } from '../src/engine/drills/plan';
+import { isAbove, isoRuns, LevelTitle, TopicTree } from '../src/ui/TopicTree';
 
 const tree = subTree(shownFamilies({ instrument: 'piano' }))!;
 const html = (lang: 'en' | 'he', level: number | null, topic = 'improv') =>
@@ -42,5 +43,33 @@ describe('TopicTree marks and legend', () => {
     expect(isoRuns('קווי ביבופ על ii–V–I וצורות')).toBe('קווי ביבופ על ⁨ii–V–I⁩ וצורות');
     expect(isoRuns('משפחת ii–V בשלדים, בלי שורש ו־drop 2')).toContain('⁨drop 2⁩');
     expect(isoRuns('1-2-3-5 בכל סדר')).toBe('1-2-3-5 בכל סדר');
+  });
+});
+
+// Owner 2026-12-18 (Drills, Harmony area, Hebrew): "C מז׳ור: …" showed its key bare at the start of a step title. In Hebrew every
+// Latin run of a row (the tree's rows and the family page's steps: chord symbols, keys, ranges, tempos) sits in a <bdi> of
+// its own, and no <bdi> holds a list (a "," ";" "·" or a label's colon). Rendered the way the screens render them.
+describe('Hebrew Harmony rows: Latin runs in isolates of their own', () => {
+  const bdis = (h: string) => [...h.matchAll(/<bdi\b[^>]*>([\s\S]*?)<\/bdi>/g)].map((m) => m[1].replace(/<[^>]+>/g, ''));
+  const outside = (h: string) => h.replace(/<bdi\b[^>]*>[\s\S]*?<\/bdi>/g, '').replace(/<[^>]+>/g, '').replace(/&#?\w+;/g, '');
+  const list = (t: string) => /[,;·]|: /.test(t) || /:$/.test(t) || /[\u2066-\u2069]/.test(t); // (an isolate mark inside an isolate: a nested or split run)
+  it('the Harmony area rows of the By topic tree', () => {
+    const h = html('he', 3, 'harmony');
+    expect(bdis(h).filter(list)).toEqual([]);
+    expect(outside(h.replace(/<small>[\s\S]*?<\/small>/g, '')).match(/[A-Za-z]/g) ?? []).toEqual([]);
+  });
+  it('every step title of every piano family, in Hebrew', () => {
+    const bad: string[] = [];
+    for (const f of families('piano'))
+      for (const l of f.levels) {
+        const h = renderToStaticMarkup(createElement(LevelTitle, { l, lang: 'he' }));
+        if (/[A-Za-z♭♯]/.test(outside(h))) bad.push(`${l.id}: Latin or an accidental outside an isolate`);
+        for (const t of bdis(h).filter(list)) bad.push(`${l.id}: isolate holds a list "${t}"`);
+      }
+    expect(bad).toEqual([]);
+  });
+  it('a key at the start of a step title is isolated', () => {
+    const h = renderToStaticMarkup(createElement(LevelTitle, { l: { title: { en: 'C major: triads on every degree', he: 'C מז׳ור: משולשים על כל דרגה' } }, lang: 'he' }));
+    expect(bdis(h)).toEqual(['C']);
   });
 });

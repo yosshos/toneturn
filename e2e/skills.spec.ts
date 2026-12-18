@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { openGames, openPath } from './practice';
-import { coursePlacementSkills } from '../src/engine/courses';
+import { earTestLesson } from '../src/engine/earLevelTest';
 
 // The first lesson of the day shows the streak screen over the recap; dismiss it whenever it is in the way.
 test.beforeEach(async ({ page }) => {
@@ -21,6 +21,8 @@ test.describe('placement, Skill Map, review, weekly puzzle', () => {
     await expect(page.locator('[data-course-hero]')).toBeVisible();
     await page.locator('.tab[data-tab="me"]').click();
     await page.locator('[data-me="placement"]').click();
+    await expect(page.locator('[data-lt-sheet="scope"] [data-lt-opt="course"]')).toHaveAttribute('aria-checked', 'true');
+    await page.locator('[data-lt-sheet-start]').click();
     await page.getByRole('button', { name: 'Use my voice & start' }).click();
     await expect(page.locator('.intro-card')).toHaveCount(0); // no intro for placement
     // Rhythm reading item: tap whatever rhythm is shown, on time (the simulator has no hands).
@@ -37,16 +39,18 @@ test.describe('placement, Skill Map, review, weekly puzzle', () => {
       }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-start'], childList: true });
     });
     // The topic strip shows what is done, now and left.
-    // The Ear course's own test measures everything the course covers (82c3ac48, owner 2026-11-19: + harmony, transposing,
-    // expression) and, the jazz pack being always open (style focus, no locks), the theory of improvising: one section each.
-    await expect(page.locator('.topic-strip .ts')).toHaveCount(coursePlacementSkills('ear', true)!.length);
-    await expect(page.locator('.topic-strip .ts.done').first()).toBeVisible({ timeout: 120_000 });
+    // The Ear course's test (the one level-test engine, registry units) has one section per skill it can probe (a skill
+    // with a ladder; Absolute pitch, Sound & production and the like are practised, not placed): the lesson's own list.
+    const sections = (earTestLesson(1) as { placementSkills?: string[] } | null)?.placementSkills ?? [];
+    expect(sections.length).toBeGreaterThan(15);
+    await expect(page.locator('.topic-strip .ts')).toHaveCount(sections.length);
+    await expect(page.locator('.topic-strip .ts.now').first()).toBeVisible();
     // The meter at the side follows the climb.
     await expect(page.locator('.placement-meter')).toBeVisible();
     // The rest (the simulator's scripted voice does not speak every new answer type). One section is skipped question by
-    // question ("Skip": the staircase moves on), Absolute pitch with "Skip this section" (left out, not measured), and every
-    // other section the same way. Until 2026-12-11 every section was skipped question by question: over 15 minutes.
-    const done = page.getByRole('heading', { name: 'Lesson complete' });
+    // question ("Skip": the staircase moves on), every other section with "Skip this section" (left out, not measured).
+    // Until 2026-12-11 every section was skipped question by question: over 15 minutes.
+    const done = page.locator('[data-sf-headline]', { hasText: 'Lesson complete' }); // the session frame's lesson end (c8a78d513)
     let skippedSection = false;
     let itemSkipped: string | null = null;
     let itemSkips = 0;
@@ -57,13 +61,7 @@ test.describe('placement, Skill Map, review, weekly puzzle', () => {
         await page.waitForTimeout(200);
         continue;
       }
-      if (now === 'absolute' && !skippedSection) {
-        await page.getByRole('button', { name: /Skip this section/ }).click();
-        skippedSection = true;
-        await expect(page.locator('.topic-strip .ts.skipped[data-skill="absolute"]')).toBeVisible();
-        continue;
-      }
-      if (now !== 'absolute' && (itemSkipped === null || itemSkipped === now)) {
+      if (itemSkipped === null || itemSkipped === now) {
         itemSkipped = now;
         const skip = page.getByRole('button', { name: 'Skip', exact: true });
         if (await skip.isVisible().catch(() => false)) {
@@ -76,6 +74,7 @@ test.describe('placement, Skill Map, review, weekly puzzle', () => {
       const sec = page.getByRole('button', { name: /Skip this section/ });
       if (await sec.isVisible().catch(() => false)) {
         await sec.click().catch(() => {});
+        skippedSection = true;
         await expect(page.locator(`.topic-strip .ts[data-skill="${now}"]`)).not.toHaveClass(/\bnow\b/, { timeout: 10_000 }).catch(() => {});
       } else await page.waitForTimeout(200);
     }
@@ -111,12 +110,14 @@ test.describe('placement, Skill Map, review, weekly puzzle', () => {
 
   // SPEC-PROGRESS-MODEL 6.5 (PM UI pass 1, 54294b440): the rating-domain list and its per-area "measure this area"
   // buttons left the Skill Map on purpose; one area is measured again only from the recalibration offer. The map keeps one
-  // Find my level row, which opens the course's own test.
+  // Find my level row, which opens the scope sheet (course preselected), then the course's own test.
   test('Skill Map: the Find my level row opens the placement', async ({ page }) => {
     await page.goto('/?sim=1&unlock=all#/skills');
     await page.locator('#ps-tab-skills').click();
     await expect(page.locator('[data-domain-list]')).toHaveCount(0);
     await page.locator('[data-sm-find]').click();
+    await expect(page.locator('[data-lt-sheet="scope"] [data-lt-opt="course"]')).toHaveAttribute('aria-checked', 'true');
+    await page.locator('[data-lt-sheet-start]').click();
     await page.getByRole('button', { name: /Use my voice & start|Buttons instead/ }).first().click();
     await expect(page.locator('.topic-strip .ts').first()).toBeVisible();
     await expect(page.locator('.placement-meter')).toBeVisible();
