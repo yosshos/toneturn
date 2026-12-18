@@ -80,8 +80,9 @@ test.describe('placement, Skill Map, review, weekly puzzle', () => {
       } else await page.waitForTimeout(200);
     }
     expect(skippedSection).toBe(true);
-    // the question-by-question section ended by itself (the staircase stops after its misses), not by a section skip
-    expect(itemSkips).toBeGreaterThan(1);
+    // the question-by-question section ended by itself: a skipped question leaves its skill out of the test (the one level-test
+    // engine, 3dd0e1158), so one "Skip" was enough; it was not the "Skip this section" button
+    expect(itemSkips).toBeGreaterThanOrEqual(1);
     await expect(page.locator(`.topic-strip .ts.skipped[data-skill="${itemSkipped}"]`)).toHaveCount(0);
     await expect(done).toBeVisible({ timeout: 60_000 });
     expect(await page.locator('.recap-row').count()).toBeGreaterThanOrEqual(11);
