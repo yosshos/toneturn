@@ -612,6 +612,18 @@ export function playOf(drill: Drill, nps: number, noQuarters = false): { per: nu
 
 
 
+/**
+ * A take of an item at its own ♩ `bpm` outside the key session's ladder (the plain coach, a Drills list run, the workout's
+ * walk): the note value and ♩ it is played and shown in - playOf at the same notes a second, never quarters (its own
+ * stages are free time and quarters) - or undefined when that is the item's own note value. THE one function the step card
+ * (levelTempo.ts), the coach (coach.ts withPlay) and the list run (ui/Drills.tsx) share.
+ */
+export function takePlay(drill: Drill, bpm: number): { per: number; bpm: number } | undefined {
+  const npb = Math.max(0.25, notesPerBeat(drill));
+  const p = playOf(drill, (bpm * npb) / 60, true);
+  return p.per === npb ? undefined : p;
+}
+
 /** The traditional metronome (Maelzel) marks: the speed stage's tempi sit on them. */
 
 // (the list lives in tempoRule.ts, a leaf the shared challenge module reads too: SPEC-PRACTICE-LOOP §3.7's own-tempo marks)

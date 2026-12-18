@@ -5,13 +5,15 @@
 //   TZ=UTC npx vitest run tests/oneTempoRule.test.ts
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
-import { families, itemTargetBpm } from '../src/engine/drills/plan';
+import { families, itemTargetBpm, levelDrills } from '../src/engine/drills/plan';
 import { coachAfter, coachStart, coachTake, takeKindOf, type CoachBackground, type CoachTake } from '../src/engine/drills/coach';
 import { applyTake, newItem } from '../src/engine/drills/ladder';
 import { withStageTake } from '../src/engine/drills/rubato';
 import { bandOfBpm, thresholds, notesPerBeat } from '../src/engine/drills/analyze';
 import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
-import { keySessionLadder, playOf } from '../src/engine/drills/stages';
+import { keySessionLadder, playOf, takePlay } from '../src/engine/drills/stages';
+import { startBpm } from '../src/engine/tempo/firstTempo';
+
 import { levelTempoOf } from '../src/engine/drills/levelTempo';
 import type { FamilyDef, LevelDef } from '../src/engine/drills/generate';
 
@@ -129,5 +131,23 @@ describe('one tempo rule: the card and every take name the same note value', () 
     const walk = takes({ ...f16, levels: [{ ...l, confirm: true }] } as FamilyDef, { noProbe: true, walk: true, resumeAt: 0, minutes: 10 }, 1);
     expect(walk[0].confirm).toBe(true);
     expect(walk[0].play?.per).toBe(2);
+  });
+
+  it('a Drills list run (a step opened from the list, no coach): the first ♩ the screen starts at (startBpm, the item’s own value) is shown in the card’s note value', () => {
+    // (steps whose whole card range sits in one note value; fingers-17 / 18 end at 16ths ♩60+, so their start (♩48) is in 8ths and the
+    // value flips at ♩60 16ths: the one rule's own boundary, playOf, reported to the owner)
+    for (const id of ['fingers-16', 'fingers-15', 'scales-3']) {
+      const { l } = levelOf(id);
+      const per = cardPer(l);
+      const ds = levelDrills(l, order);
+      expect(ds.length, id).toBeGreaterThan(0);
+      for (const d of ds) {
+        const bpm = startBpm({}, d, itemTargetBpm(d));
+        const play = takePlay(d, bpm);
+        // (an item in the card's own value says nothing: its own note value IS the card's)
+        expect(play?.per ?? notesPerBeat(d), `${id} ${d.itemId} first take ♩${bpm}`).toBe(per);
+        if (play) expect(Math.abs((play.bpm * play.per) / 60 - (bpm * notesPerBeat(d)) / 60)).toBeLessThan(play.per / 60 + 1e-9);
+      }
+    }
   });
 });
