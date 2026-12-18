@@ -1,0 +1,84 @@
+# Czerny, 30 Etudes de mécanisme Op. 849 No. 4 in C (Allegro, quarter = 144 [the mark is a quarter note]). Universal Edition, Wien-Leipzig,
+# U.E. 143, Sibley Music Library scan on archive.org (imslp-etudes-de-mcanisme-op849-czerny-carl), printed pp. 7-8 (pdf pages 7-8).
+# Read by hand: the pages were deskewed, every notehead located by a staff-position helper and checked against the printed
+# ledger lines (ledger-line notes, whole/half notes, chords and accidentals read by eye at 2-5x zoom).
+# Every beat is a quarter note (stem up) sharing its head with the first of four sixteenths (stems down, beamed): the shared
+# note is written once, in the held voice (voice 1), the other three sixteenths are voice 2 after a sixteenth rest.
+# Bar 24 has no quarter stems: eight beamed sixteenths, an eighth c5, an eighth rest and a quarter rest.
+# Accidentals carry through the bar (f#5 bars 6-7, bb in bars 13-14, c#4 bar 11 beats 1 and 4, c#4 bar 14); the printed
+# naturals at bar 9 and bar 16 are kept. Bars 1-8 repeat, bars 9-24 repeat.
+@ fifths=0 time=4/4 clef1=G clef2=F pickup=0
+1 1: c5:4 c5 c5 c5
+1 2: r:16 g4 e4 g4 r g4 e4 g4 r g4 e4 g4 r g4 e4 g4
+1 3: c3:4 g3 e3 c3
+2 1: b4:4 b4 b4 b4
+2 2: r:16 g4 f4 g4 r g4 f4 g4 r g4 f4 g4 r g4 f4 g4
+2 3: d3:1
+3 1: d5:4 d5 d5 d5
+3 2: r:16 g4 f4 g4 r g4 f4 g4 r g4 f4 g4 r g4 f4 g4
+3 3: b2:4 g3 b2 g3
+4 1: c5:4 c5 c5 c5
+4 2: r:16 g4 e4 g4 r g4 e4 g4 r g4 e4 g4 r g4 e4 g4
+4 3: c3:1
+5 1: e5:4 e5 e5 e5
+5 2: r:16 c5 g4 c5 r c5 g4 c5 r c5 g4 c5 r c5 g4 c5
+5 3: c3:4 e3 g3 c4
+6 1: f#5:4 f#5 f#5 f#5
+6 2: r:16 d5 a4 d5 r d5 a4 d5 r d5 a4 d5 r d5 a4 d5
+6 3: d3:4 c4 d4 c4
+7 1: g5:4 g5 f#5 f#5
+7 2: r:16 d5 b4 d5 r d5 b4 d5 r d5 c5 d5 r d5 c5 d5
+7 3: b3:4 g3 d4 d3
+8 1: g5:4 g5 g5 r
+8 2: r:16 d5 b4 d5 r d5 b4 d5 r:2
+8 3: g3:4 r r:2
+8 :|
+|: 9
+9 1: g4:4 g4 g4 g4
+9 2: r:16 d5 fn5 d5 r d5 f5 d5 r d5 f5 d5 r d5 f5 d5
+9 3: b3:4 g3 a3 b3
+10 1: g4:4 g4 g4 g4
+10 2: r:16 c5 e5 c5 r c5 e5 c5 r c5 e5 c5 r c5 e5 c5
+10 3: c4:1
+11 1: a4:4 a4 a4 a4
+11 2: r:16 e5 g5 e5 r e5 g5 e5 r e5 g5 e5 r e5 g5 e5
+11 3: c#4:4 a3 b3 c#4
+12 1: a4:4 a4 a4 a4
+12 2: r:16 d5 f5 d5 r d5 f5 d5 r d5 f5 d5 r d5 f5 d5
+12 3: d4:1
+13 1: c5:4 c5 c5 c5
+13 2: r:16 g5 bb5 g5 r g5 bb5 g5 r g5 bb5 g5 r g5 bb5 g5
+13 3: e4:4 c4 d4 e4
+14 1: c5:4 c5 bb4 bb4
+14 2: r:16 f5 a5 f5 r f5 a5 f5 r e5 g5 e5 r e5 g5 e5
+14 3: f4:2 c#4:2
+15 1: a4:4 a4 a4 a4
+15 2: r:16 d5 f5 d5 r d5 f5 d5 r d5 f5 d5 r c5 e5 c5
+15 3: d4:4 d3 f3 f#3
+16 1: b4:4 b4 c5 d5
+16 2: r:16 d5 b4 d5 r g5 d5 g5 r a5 e5 a5 r b5 fn5 b5
+16 3: g3:4 r:4 r:2
+17 1: e5:4 e5 e5 e5
+17 2: r:16 c6 g5 c6 r c6 g5 c6 r c6 g5 c6 r c6 g5 c6
+17 3: c2:4 e2 g2 c3
+18 1: c5:4 c5 c5 c5
+18 2: r:16 a5 f5 a5 r a5 f5 a5 r a5 f5 a5 r a5 f5 a5
+18 3: f2:2. f2:4
+19 1: f5:4 f5 f5 f5
+19 2: r:16 d6 a5 d6 r d6 a5 d6 r d6 a5 d6 r d6 a5 d6
+19 3: d2:4 f2 a2 d3
+20 1: d5:4 d5 d5 d5
+20 2: r:16 b5 g5 b5 r b5 g5 b5 r b5 g5 b5 r b5 g5 b5
+20 3: g2:2. g2:4
+21 1: g5:4 g5 g5 g5
+21 2: r:16 f6 d6 f6 r f6 d6 f6 r f6 d6 f6 r f6 d6 f6
+21 3: b2:4 d3 g2 b2
+22 1: g5:4 g5 f5 f5
+22 2: r:16 e6 c6 e6 r e6 c6 e6 r d6 a5 d6 r d6 a5 d6
+22 3: c3:4 e3 f3 d3
+23 1: e5:4 e5 d5 d5
+23 2: r:16 c6 g5 c6 r c6 g5 c6 r b5 f5 b5 r b5 f5 b5
+23 3: g3:4 g3 g2 g2
+24 1: e5:16 c6 b5 a5 g5 f5 e5 d5 c5:8 r r:4
+24 3: c3:4 r r:2
+24 :|

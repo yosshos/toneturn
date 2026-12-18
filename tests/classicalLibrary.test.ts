@@ -98,7 +98,8 @@ describe('the rights rule', () => {
 describe('études: linked to a technique family in the Technique area', () => {
   const techFams = areaDef('keys', 'technique')!.families;
   it('every étude family is a keys Technique family', () => {
-    for (const f of ETUDE_FAMILIES) expect(techFams, f).toContain(f);
+    // SPEC-ETUDES §2.2: control (voicing) and accomp (Alberti) are étude families with their own homes, not Technique families
+    for (const f of ETUDE_FAMILIES.filter((x) => x !== 'control' && x !== 'accomp')) expect(techFams, f).toContain(f);
     // SPEC-REPERTOIRE-READING §2.9 (b): Alberti feeds Solo piano (accomp) and voicing Touch (control), by the drills' own
     // homes; every other tag a Technique family
     const home: Record<string, string> = { alberti: 'accomp', voicing: 'control' };

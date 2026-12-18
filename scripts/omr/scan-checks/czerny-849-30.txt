@@ -1,0 +1,61 @@
+# Czerny, 30 Etudes de mecanisme, Op. 849, No. 30 (Molto vivace, half note = 80), C major, 4/4, 24 bars.
+# Source: Universal Edition U.E. 143 scan (archive.org imslp-etudes-de-mcanisme-op849-czerny-carl), printed pp. 54-55.
+# Repeats: bars 1-8 repeated, bars 9-24 repeated. Right hand under 8va in bars 5-8 and 21-24 (written pitch + one octave here, i.e. sounding).
+# Left hand is written in treble clef bars 3-8 and 19-22 (courtesy clef changes), bass clef elsewhere; clef is display only.
+# Left hand in bars 7-8, 23-24 is not under the 8va. Accidentals are written out on every note (key signature is not applied).
+@ fifths=0 time=4/4 clef1=G clef2=F pickup=0
+1 1: c4:16 d4 e4 f4 g4 a4 b4 c5 e4 f4 g4 a4 b4 c5 d5 e5
+1 3: c3:16 d3 e3 f3 g3 a3 b3 c4 e3 f3 g3 a3 b3 c4 d4 e4
+2 1: g4:16 a4 b4 c5 d5 e5 f5 g5 e5 g5 f5 e5 d5 f5 e5 d5
+2 3: e3:16 f3 g3 a3 b3 c4 d4 e4 c4 e4 d4 c4 b3 d4 c4 b3
+@ clef2=G
+3 1: c5:16 d5 e5 f5 g5 a5 b5 c6 e5 f5 g5 a5 b5 c6 d6 e6
+3 3: c4:16 d4 e4 f4 g4 a4 b4 c5 e4 f4 g4 a4 b4 c5 d5 e5
+4 1: g5:16 a5 b5 c6 d6 e6 f6 g6 e6 g6 f6 e6 d6 f6 e6 d6
+4 3: g4:16 a4 b4 c5 d5 e5 f5 g5 e5 g5 f5 e5 d5 f5 e5 d5
+5 1: c6:16 d6 e6 f6 g6 a6 b6 c7 b6 c7 b6 a6 g6 f6 e6 d6
+5 3: c5:16 d5 e5 f5 g5 a5 b5 c6 b5 c6 b5 a5 g5 f5 e5 d5
+6 1: c6:16 d6 e6 f6 g6 a6 b6 c7 b6 c7 b6 a6 g6 f6 e6 d6
+6 3: c5:16 d5 e5 f5 g5 a5 b5 c6 b5 c6 b5 a5 g5 f5 e5 d5
+7 1: c6:16 d6 e6 d6 c6 b5 a5 g5 f#5 g5 a5 b5 c6 d6 e6 f#6
+7 3: c5:8 r:8 [c4,e4,a4]:8 r:8 [d4,a4,c5]:8 r:8 [d4,a4,c5]:8 r:8
+8 1: g6:16 f#6 g6 a6 b6 c7 d7 b6 g6:8 r:8 r:4
+8 3: [g4,b4]:8 r:8 r:4 r:2
+8 :|
+@ clef2=F
+|: 9
+9 1: g3:16 b3 a3 g3 a3 c4 b3 a3 b3 d4 c4 b3 a3 c4 b3 a3
+9 3: g2:16 b2 a2 g2 a2 c3 b2 a2 b2 d3 c3 b2 a2 c3 b2 a2
+10 1: g3:16 a3 b3 c4 d4 e4 f#4 g4 fn4 e4 f4 e4 g4 f4 e4 d4
+10 3: g2:16 a2 b2 c3 d3 e3 f#3 g3 fn3 e3 f3 e3 g3 f3 e3 d3
+11 1: c4:16 e4 d4 c4 d4 f4 e4 d4 e4 g4 f4 e4 d4 f4 e4 d4
+11 3: c3:16 e3 d3 c3 d3 f3 e3 d3 e3 g3 f3 e3 d3 f3 e3 d3
+12 1: c4:16 d4 e4 f4 g4 a4 b4 c5 bb4 a4 bb4 a4 c5 bb4 a4 g4
+12 3: c3:16 d3 e3 f3 g3 a3 b3 c4 bb3 a3 bb3 a3 c4 bb3 a3 g3
+13 1: f4:16 g4 a4 bb4 c5 d5 e5 f5 a4 bn4 c#5 d5 e5 f5 g5 a5
+13 3: f3:16 g3 a3 bb3 c4 d4 e4 f4 a3 bn3 c#4 d4 e4 f4 g4 a4
+14 1: f5:16 a5 g5 f5 e5 g5 f5 e5 d5 f5 e5 d5 cn5 e5 d5 c5
+14 3: f4:16 a4 g4 f4 e4 g4 f4 e4 d4 f4 e4 d4 cn4 e4 d4 c4
+15 1: b4:16 d5 c5 b4 a4 c5 b4 a4 g4 b4 a4 g4 f#4 a4 g4 f#4
+15 3: b3:16 d4 c4 b3 a3 c4 b3 a3 g3 b3 a3 g3 f#3 a3 g3 f#3
+16 1: g4:16 a4 g4 a4 fn4 g4 f4 g4 e4 f4 e4 f4 d4 e4 d4 e4
+16 3: g3:16 a3 g3 a3 fn3 g3 f3 g3 e3 f3 e3 f3 d3 e3 d3 e3
+17 1: c4:16 d4 e4 f4 g4 a4 b4 c5 e4 f4 g4 a4 b4 c5 d5 e5
+17 3: c3:16 d3 e3 f3 g3 a3 b3 c4 e3 f3 g3 a3 b3 c4 d4 e4
+18 1: g4:16 a4 b4 c5 d5 e5 f5 g5 e5 g5 f5 e5 d5 f5 e5 d5
+18 3: g3:16 a3 b3 c4 d4 e4 f4 g4 e4 g4 f4 e4 d4 f4 e4 d4
+@ clef2=G
+19 1: c5:16 d5 e5 f5 g5 a5 b5 c6 e5 f5 g5 a5 b5 c6 d6 e6
+19 3: c4:16 d4 e4 f4 g4 a4 b4 c5 e4 f4 g4 a4 b4 c5 d5 e5
+20 1: g5:16 a5 b5 c6 d6 e6 f6 g6 e6 g6 f6 e6 d6 f6 e6 d6
+20 3: g4:16 a4 b4 c5 d5 e5 f5 g5 e5 g5 f5 e5 d5 f5 e5 d5
+21 1: c6:16 d6 e6 f6 g6 a6 bb6 a6 g6 f6 e6 d6 c6 bb5 a5 g5
+21 3: c5:16 d5 e5 f5 g5 a5 bb5 a5 g5 f5 e5 d5 c5 bb4 a4 g4
+22 1: f5:16 g5 a5 bb5 c6 d6 e6 f6 e6 f6 a6 g6 f6 e6 d6 c6
+22 3: f4:16 g4 a4 bb4 c5 d5 e5 f5 e5 f5 a5 g5 f5 e5 d5 c5
+@ clef2=F
+23 1: bn5:16 c6 d6 c6 b5 a5 g5 a5 b5 c6 d6 e6 f6 g6 a6 b6
+23 3: bn4:8 r:8 [g3,b3,d4,f4]:4 [g3,b3,d4,f4]:4 [g3,b3,d4,f4]:4
+24 1: c7:16 b6 c7 g6 e6 c6 g5 e5 c5:8 r:8 r:4
+24 3: [c4,e4]:4 [c3,e3,g3]:4 r:2
+24 :|

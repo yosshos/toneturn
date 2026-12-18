@@ -134,3 +134,7 @@ ROWS = [
                        'carried over. Transcription: scripts/omr/scan-checks/<id>.txt.',
          technique=['broken-chords', 'staccato'], family='arpeggios', essential=False, timing='strict', tempo=216),
 ]
+
+# SPEC-ETUDES §2.2: the explicit part of each étude
+for _r in ROWS:
+    _r.setdefault('part', 'figures' if _r.get('family') in ('arpeggios', 'k-indep', 'control', 'accomp') else 'fingers')
