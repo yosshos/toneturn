@@ -71,6 +71,9 @@ export interface SubAreaDef {
   micBlind?: boolean;
   /** §3.6 (owner-approved 2026-12-18): read from every other take of the test; dedicated takes only for `dedicated`. */
   passiveFrom?: PassiveFrom;
+  /** SPEC-PRESENTATION-MODES (owner 2026-12-18): a miss on a chord-symbol take is re-probed once, written out on the staff
+   *  (where voicing names are taught: the Harmony sub-areas). */
+  symbolReprobe?: boolean;
   /** §3.5: declared anchor chains (families); absent = the registry's default chains (testUnits.ts defaultAnchors). */
   anchors?: readonly AnchorDef[];
   /** §3.5: features or families no anchor covers, with the reason. */
@@ -122,8 +125,8 @@ export const SUB_AREAS: readonly SubAreaDef[] = [
   S('subdivision', 'time', 2, 'free', 'Subdivision', 'חלוקה וסינקופה', { passiveFrom: { measure: 'timing', gate: 'note-clean', dedicated: ['swing', 'syncopation'] } }),
   // CALIBRATION-PIANO-GRADES §8.5: 5/4, 5/8, 9/8 at L6, 7/8 at L7 (was L4)
   S('oddmeter', 'time', 6, 'free', 'Odd meters', 'משקלים אי־זוגיים', { passiveFrom: { baseline: 'area', dedicated: ['oddmeter'] } }),
-  S('build', 'harmony', 0, 'key', 'Building chords', 'בניית אקורדים'),
-  S('connect', 'harmony', 0, 'key', 'Connecting chords', 'חיבור אקורדים'),
+  S('build', 'harmony', 0, 'key', 'Building chords', 'בניית אקורדים', { symbolReprobe: true }),
+  S('connect', 'harmony', 0, 'key', 'Connecting chords', 'חיבור אקורדים', { symbolReprobe: true }),
   // SPEC Q5: from L2. SPEC-TRACKS §2: Comping is O-jazz, so a classical-only learner never needs it (the old classical
   // first level, L5, is gone with the style focus)
   S('comping', 'comping', 2, 'key', 'Comping', 'ליווי'),

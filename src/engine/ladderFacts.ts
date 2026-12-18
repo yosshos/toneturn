@@ -18,6 +18,7 @@ import { voiceStartNow } from './voiceFamilies';
 import { inChannel, STEP_CHANNEL, stepChannelOf, type StepChannel } from './stepChannel';
 import { courseStored } from './registry/owner';
 import { closeBelowPlaced } from './placedClosure';
+import { subOf } from './subAreas';
 import { contentTier } from './contentTier';
 
 let DIFFS: Map<string, number> | null = null;
@@ -182,7 +183,7 @@ export function withLadderFacts(
     // SPEC-LEVEL-TEST §6.1: levels the playing test proved are Placed (hollow; practice confirms them): below the start
     // by number, and by difficulty every level at or below the hardest of them (levels put in front later count too).
     // (the steps the test played clean count as placed here: a step below them is placed too)
-    const tested = closeBelowPlaced(fam.levels.map((l) => l.id), new Set([...testedLevelIds(fam.levels, start, techDifficulty), ...fam.levels.filter((l) => opts.placedLevels?.has(`tech:${l.id}`)).map((l) => l.id)]), contentTier);
+    const tested = closeLevelIds(fam.levels.map((l) => l.id), new Set([...testedLevelIds(fam.levels, start, techDifficulty), ...fam.levels.filter((l) => opts.placedLevels?.has(`tech:${l.id}`)).map((l) => l.id)]));
     for (const lv of fam.levels) {
       const id = `tech:${lv.id}`;
       if (tested.has(lv.id) || opts.placedLevels?.has(id)) placedBy[id] = true;
@@ -261,5 +262,11 @@ export function testedLevelIds(levels: readonly { id: string; level: number }[],
     if (d !== undefined && d <= top) out.add(l.id);
   }
   // owner 2026-12-18: a step below the highest placed step of its family is placed too, never "New" (placedClosure.ts)
-  return o.closed === false ? out : closeBelowPlaced(levels.map((l) => l.id), out, contentTier);
+  return o.closed === false ? out : closeLevelIds(levels.map((l) => l.id), out);
+}
+
+/** placedClosure.ts over a family's levels: the ladder is the step's sub-area (a family may hold several, as the improv
+ *  stages hold lines and vocabulary: a placed lines stage proves no vocabulary stage); a step of no sub-area is one ladder. */
+export function closeLevelIds(levelIds: readonly string[], placed: ReadonlySet<string>): Set<string> {
+  return closeBelowPlaced(levelIds, placed, contentTier, (id) => subOf(id) ?? '');
 }

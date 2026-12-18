@@ -10,15 +10,19 @@ import { families } from '../src/engine/drills/plan';
 import { contentTier } from '../src/engine/contentTier';
 import { techDifficulty, testedLevelIds, withLadderFacts } from '../src/engine/ladderFacts';
 import { closeBelowPlaced } from '../src/engine/placedClosure';
+import { subOf } from '../src/engine/subAreas';
 import type { PathFacts } from '../src/engine/path';
 import { closeTechIds } from '../src/ui/levelTestWrite';
 
 const INSTS = ['piano', 'guitar', 'bass', 'drums'] as const;
 const maxTier = (ids: Iterable<string>): number => Math.max(-Infinity, ...[...ids].map((id) => contentTier(id) ?? -Infinity));
-/** The steps below the highest placed one's Level that are not in the set: what the learner would see as "New". */
+/** The steps below the highest placed one's Level in their own ladder (the family's sub-area: the improv stages hold lines
+ *  and vocabulary, two ladders; a lines stage proves no vocabulary stage, improvStages B9 / B12) that are not in the set:
+ *  what the learner would see as "New". */
 const holes = (levelIds: readonly string[], placed: ReadonlySet<string>): string[] => {
-  const top = maxTier([...placed].filter((id) => levelIds.includes(id)));
-  return levelIds.filter((id) => !placed.has(id) && (contentTier(id) ?? Infinity) < top);
+  const ladder = (id: string) => subOf(id) ?? '';
+  const top = (l: string) => maxTier([...placed].filter((id) => levelIds.includes(id) && ladder(id) === l));
+  return levelIds.filter((id) => !placed.has(id) && (contentTier(id) ?? Infinity) < top(ladder(id)));
 };
 
 describe('closeBelowPlaced', () => {
@@ -28,6 +32,12 @@ describe('closeBelowPlaced', () => {
     expect([...out].sort()).toEqual(['a', 'b', 'd']);
     expect([...closeBelowPlaced(['a', 'b'], new Set(), rank)]).toEqual([]);
     expect([...closeBelowPlaced(['a', 'b'], new Set(['x']), rank)]).toEqual(['x']);
+  });
+  it('closes within a ladder only: a placed step of one ladder places no step of another', () => {
+    const rank = (x: string) => Number(x.slice(1));
+    const ladder = (x: string) => x[0];
+    const out = closeBelowPlaced(['l1', 'l2', 'l5', 'v1', 'v2', 'v3'], new Set(['l5', 'v2']), rank, ladder);
+    expect([...out].sort()).toEqual(['l1', 'l2', 'l5', 'v1', 'v2']);
   });
 });
 
