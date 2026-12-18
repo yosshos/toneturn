@@ -579,9 +579,14 @@ export function upLimit(at: number, per: number): number {
 
 
 
-/** Item families whose content IS a note value ("16th cells", a strum's subdivision, a riff's pedal, "groups of 3 across the beat"): playOf keeps their own value. */
+/**
+ * Content whose note value IS the exercise ("16th cells", a strum's subdivision, a riff's pedal, "groups of 3 across the beat",
+ * an accompaniment figure: the Alberti / broken-octave bass): playOf never re-counts it. By content kind, one rule.
+ */
 
 export const FIXED_RHYTHM: ReadonlySet<string> = new Set(['k-rhythm', 'g-meter', 'g-riff', 'k-tpair']);
+
+export const fixedRhythm = (d: Pick<Drill, 'spec'>): boolean => FIXED_RHYTHM.has(String(d.spec.family)) || (d.spec.family === 'accomp' && String(d.spec.kind).startsWith('clh:'));
 
 
 
@@ -647,7 +652,7 @@ export function playOf(drill: Drill, nps: number, noQuarters = false): { per: nu
 
   const own = Math.max(0.25, notesPerBeat(drill));
 
-  const fixed = FIXED_RHYTHM.has(String(drill.spec.family));
+  const fixed = fixedRhythm(drill);
 
   const cands = hasQuarters(drill) && !fixed ? [own, ...[4, 2, 1].filter((p) => p < own - 0.01 && Math.abs(own / p - Math.round(own / p)) < 0.01 && !(noQuarters && p === 1))] : [own];
 

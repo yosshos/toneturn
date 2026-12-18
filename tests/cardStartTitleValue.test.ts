@@ -11,7 +11,7 @@ import { coachStart, coachTake } from '../src/engine/drills/coach';
 import { notesPerBeat } from '../src/engine/drills/analyze';
 import { generate, type FamilyDef, type LevelDef } from '../src/engine/drills/generate';
 import { levelTempoOf } from '../src/engine/drills/levelTempo';
-import { FIXED_RHYTHM, keySessionLadder, playOf } from '../src/engine/drills/stages';
+import { fixedRhythm, keySessionLadder, playOf } from '../src/engine/drills/stages';
 import { hasQuarters } from '../src/engine/drills/rubato';
 import { itemTargetBpm } from '../src/engine/drills/plan';
 import { DEFAULT_DRILL_SETTINGS } from '../src/engine/drills/types';
@@ -175,6 +175,16 @@ describe('one note value per step: from the first take to the target (owner 2026
     expect(playOf(d, (50 * 4) / 60, true)).toEqual({ per: 4, bpm: 50 });
   });
 
+  it('an accompaniment figure (accomp:clh:*, "Alberti bass in 16ths") is fixed content: never re-counted in 8ths, at any ♩', () => {
+    const { l } = levelOf('accomp-35');
+    const ds = specDrills(l, 0, order);
+    expect(ds.length).toBeGreaterThan(0);
+    for (const d of ds) {
+      expect(String(d.spec.kind)).toMatch(/^clh:/);
+      for (const bpm of [30, 58, 72, 100]) expect(playOf(d, (bpm * notesPerBeat(d)) / 60, true), `♩${bpm}`).toEqual({ per: notesPerBeat(d), bpm });
+    }
+  });
+
   it('no piano level title names a note value an item is counted in by the one rule (a generated 16ths step is counted by its target; fixed rhythm is exempt)', () => {
     const bad: string[] = [];
     for (const f of families('piano')) {
@@ -182,7 +192,7 @@ describe('one note value per step: from the first take to the target (owner 2026
         if (!SIXTEENTHS.test(l.title.en + l.title.he)) continue;
         for (const s of l.specs) {
           const d = generate({ ...s, key: levelKeys(l, order)[0] });
-          if (!FIXED_RHYTHM.has(String(d.spec.family)) && hasQuarters(d) && notesPerBeat(d) >= 3.5) bad.push(`${l.id}: ${l.title.en}`);
+          if (!fixedRhythm(d) && hasQuarters(d) && notesPerBeat(d) >= 3.5) bad.push(`${l.id}: ${l.title.en}`);
         }
       }
     }
