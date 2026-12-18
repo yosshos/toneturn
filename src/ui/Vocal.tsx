@@ -9,7 +9,6 @@ import { voiceSetFrame } from '../engine/sessionFrame/summary';
 import { vocalTags } from '../engine/taxonomy';
 import type { SkillId } from '../engine/lesson';
 import { useMiniGate } from './MiniLesson';
-import { vocalUnit } from '../content/miniStore';
 import { NotesView } from './NotesView';
 import { SungStaff } from './SungStaff';
 import { melodyMarks } from '../engine/sungLine';
@@ -626,7 +625,7 @@ export function VocalScreen({ t, settings, progress, onSettings, onProgress, onB
         } catch {
           /* private mode */
         }
-      }} onLevel={(lv) => (lv === VOCAL_TOP_LEVEL ? onRuns() : gate(vocalUnit(lv), () => setView(openLevel(lv, range))))} onRuns={onRuns} />
+      }} onLevel={(lv) => (lv === VOCAL_TOP_LEVEL ? onRuns() : gate(`vocal:${lv}`, () => setView(openLevel(lv, range))))} onRuns={onRuns} />
 
       {rangeMap.length > 0 && (
         <section className="set-card">

@@ -11,7 +11,7 @@ import { clearsRun, gameXp, tierSpec, TIERS } from '../src/engine/gameTiers';
 import { GAME_STEP_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
 import { inCourse } from '../src/engine/courses';
-import { lessonForUnit } from '../src/content/minilessons';
+import { unitLesson } from './lessonOf';
 import { TOPIC_MARK } from '../src/ui/stepMarks';
 import { hasShortName, shortName } from '../src/engine/pathNames';
 
@@ -98,7 +98,7 @@ describe('Euclid connects to everything', () => {
       expect(gameXp('euclid', tier, 140, d)).toBeGreaterThan(0);
       expect(clearsRun('euclid', tier, 140, d)).toBe(true);
     }
-    expect(lessonForUnit('game:euclid')?.id).toBe('euclid-rhythms');
+    expect(unitLesson('game:euclid')?.id).toBe('euclid-rhythms');
   });
 });
 
@@ -124,7 +124,7 @@ describe('the three topics on the path', () => {
   });
   it('each opens with its own lesson, name and mark', () => {
     for (const t of ['messiaen-modes', 'twelve-tone', 'euclid-rhythms']) {
-      expect(lessonForUnit(`topic:${t}`)?.id).toBe(t);
+      expect(unitLesson(`topic:${t}`)?.id).toBe(t);
       expect(TOPIC_MARK[t]).toBeTruthy();
       expect(hasShortName(t)).toBe(true);
       expect(shortName(t, { en: '', he: '' }, 'he')).toMatch(/[א-ת]/);

@@ -149,13 +149,3 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-/** Each family's first level opens with its teaching screen (pathWiring.ts). */
-export const UNITS: Record<string, string> = {
-  'tech:k-gospel': 'style-gospel',
-  'tech:k-souljazz': 'style-souljazz',
-  'tech:g-soul': 'style-souljazz',
-  'tech:b-soul': 'style-souljazz',
-  'tech:k-nola': 'style-nola',
-  'tech:b-nola': 'style-nola',
-  'tech:k-odd': 'style-odd-jazz',
-};

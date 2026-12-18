@@ -11,7 +11,7 @@ import { generateGuitar, guitarCatalog } from '../src/engine/drills/guitar';
 import { courseInput } from '../src/engine/courses';
 import { eligible, stepCatalogue, type PathInput } from '../src/engine/path';
 import { MINI_LESSONS } from '../src/content/minilessons';
-import { UNIT_LESSON } from '../src/content/units';
+import { lessonOf } from './lessonOf';
 import { refresherFor } from '../src/content/refresher';
 
 const pc = (m: number) => ((m % 12) + 12) % 12;
@@ -359,9 +359,9 @@ describe('wiring', () => {
   });
   it('every new topic and level opens with its own lesson, and every lesson exists', () => {
     for (const t of NEW_TOPICS) {
-      expect(MINI_LESSONS[UNIT_LESSON[`topic:${t}`]], t).toBeDefined();
-      for (let l = 1; l <= TOPIC_GEN[t].levels.length; l++) expect(refresherFor(genTopic(t, 7, l, 'r'))?.id).toBe(UNIT_LESSON[`topic:${t}`]);
+      expect(MINI_LESSONS[lessonOf(`topic:${t}`) ?? ''], t).toBeDefined();
+      for (let l = 1; l <= TOPIC_GEN[t].levels.length; l++) expect(refresherFor(genTopic(t, 7, l, 'r'))?.id).toBe(lessonOf(`topic:${t}`));
     }
-    for (const id of ['k-sixdim-5', 'k-sixdim-11', 'k-sixdim-12', 'k-sixdim-13', 'k-sixdim-14', 'k-reharm-9', 'k-reharm-10', 'g-harris-7']) expect(MINI_LESSONS[UNIT_LESSON[`tech:${id}`]], id).toBeDefined();
+    for (const id of ['k-sixdim-5', 'k-sixdim-11', 'k-sixdim-12', 'k-sixdim-13', 'k-sixdim-14', 'k-reharm-9', 'k-reharm-10', 'g-harris-7']) expect(MINI_LESSONS[lessonOf(`tech:${id}`) ?? ''], id).toBeDefined();
   });
 });

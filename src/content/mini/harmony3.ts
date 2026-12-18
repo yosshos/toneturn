@@ -432,16 +432,3 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-export const UNITS: Record<string, string> = {
-  'topic:function-ear': 'function-ear',
-  'topic:modal-cadence': 'modal-cadence',
-  'topic:borrowed-ext': 'borrowed-ext',
-  'topic:jazz-dictation': 'jazz-dictation',
-  'topic:planing': 'planing',
-  'topic:form-ear': 'form-ear',
-  'topic:negative-harmony': 'negative-harmony',
-  'game:mirror': 'negative-harmony',
-  // The keys levels that play them (k-reharm 9 borrowed comping, 10 planing).
-  'tech:k-reharm-9': 'borrowed-ext',
-  'tech:k-reharm-10': 'planing',
-};

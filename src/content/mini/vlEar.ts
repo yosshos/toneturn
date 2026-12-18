@@ -79,6 +79,3 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-export const UNITS: Record<string, string> = {
-  'topic:vl-ear': 'vl-ear',
-};

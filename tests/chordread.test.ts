@@ -6,7 +6,8 @@ import { TOPIC_TAGS } from '../src/engine/taxonomy';
 import { questionTag, renderStimulus } from '../src/engine/lesson';
 import { questionFromTag } from '../src/engine/adaptive';
 import { parseNamedChoice } from '../src/engine/parser';
-import { LESSONS, UNITS } from '../src/content/mini/chordread';
+import { LESSONS } from '../src/content/mini/chordread';
+import { lessonOf } from './lessonOf';
 
 const T = TOPIC_GEN['chord-read'];
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
@@ -124,7 +125,7 @@ describe('chord-read topic', () => {
   });
 
   it('has a quick lesson', () => {
-    expect(UNITS['topic:chord-read']).toBe('chord-read');
+    expect(lessonOf('topic:chord-read')).toBe('chord-read');
     expect(LESSONS.find((l) => l.id === 'chord-read')).toBeTruthy();
   });
 });

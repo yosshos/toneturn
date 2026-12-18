@@ -280,6 +280,3 @@ export const LESSONS: MiniLesson[] = [
     ],
   },
 ];
-
-/** Unit id ("topic:<id>") → mini-lesson id. */
-export const UNITS: Record<string, string> = Object.fromEntries(LESSONS.map((l) => [`topic:${l.id}`, l.id]));

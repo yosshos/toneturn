@@ -13,7 +13,8 @@ import type { PlaceQuestion } from '../src/engine/lesson';
 import { ladderFamiliesFor } from '../src/engine/ladderFacts';
 import { FAMILY_GLYPH, GAME_STEP_GLYPH, TOPIC_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
-import { LESSONS, UNITS } from '../src/content/mini/instrument';
+import { LESSONS } from '../src/content/mini/instrument';
+import { lessonOf } from './lessonOf';
 import { humanTake } from './pianoTake';
 
 const EAR = catalog().find((f) => f.id === 'k-ear')!;
@@ -205,7 +206,7 @@ describe('the piano topics', () => {
   });
   it('each new topic has its quick lesson, without emoji', () => {
     for (const t of ['key-read', 'key-shapes', 'key-scales']) {
-      const l = LESSONS.find((x) => x.id === UNITS[`topic:${t}`]);
+      const l = LESSONS.find((x) => x.id === lessonOf(`topic:${t}`));
       expect(l, t).toBeDefined();
       expect(JSON.stringify(l)).not.toMatch(/\p{Extended_Pictographic}/u);
     }

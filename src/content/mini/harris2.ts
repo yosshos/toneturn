@@ -313,15 +313,3 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-export const UNITS: Record<string, string> = {
-  'topic:bh-three-dim': 'bh-three-dim',
-  'topic:bh-dim-roles': 'bh-dim-roles',
-  'topic:bh-m6-bass': 'bh-m6-bass',
-  // The keys and guitar levels that build on them open with the same lesson (App.tsx gate: "tech:<level id>").
-  'tech:k-sixdim-5': 'bh-dim-roles',
-  'tech:k-sixdim-11': 'bh-dim-roles',
-  'tech:k-sixdim-12': 'bh-chords-move',
-  'tech:k-sixdim-13': 'bh-m6-bass',
-  'tech:k-sixdim-14': 'bh-m6-bass',
-  'tech:g-harris-7': 'bh-guitar-sets',
-};

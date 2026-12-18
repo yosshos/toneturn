@@ -15,7 +15,7 @@ import { boardGames } from '../src/engine/gameBoard';
 import { GAME_STEP_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
 import { GAMES2, GAME_GLYPH } from '../src/ui/Arcade';
-import { UNIT_LESSON } from '../src/content/units';
+import { lessonOf } from './lessonOf';
 
 const C = { l: 0, a: 0 };
 const set = (xs: number[]) => [...new Set(xs.map((x) => ((x % 12) + 12) % 12))].sort((a, b) => a - b);
@@ -151,6 +151,6 @@ describe('Mirror connects to everything', () => {
     expect(GAME_STEP_GLYPH.mirror).toBe('mirror');
     expect(GAME_GLYPH.mirror).toBe('mirror');
     expect(GLYPHS.mirror).toBeDefined();
-    expect(UNIT_LESSON['game:mirror']).toBe('negative-harmony');
+    expect(lessonOf('game:mirror')).toBe('negative-harmony');
   });
 });

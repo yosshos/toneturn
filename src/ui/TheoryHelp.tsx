@@ -7,14 +7,14 @@
 // evidence — it writes only the lesson's existing "seen" flags (learned / miniSeen, by App's player); no XP, minutes,
 // ticks, `knows`, streak or Path ✓ (guarded by tests/theoryHelp.test.ts).
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
-import { MINI_LESSONS, ladderLessonKey, lessonForUnit, UNIT_LESSON } from '../content/miniStore';
+import { MINI_LESSONS, lessonFor, teachesOf } from '../content/miniStore';
 import type { Bi, MiniLesson } from '../content/miniTypes';
 import { TERM_BY_ID, termsIn, type Term } from '../content/glossary';
-import { CONCEPT_LESSON, DRILL_CONCEPT, TOPIC_LEVEL_CONCEPT } from '../content/theoryConcepts';
-import { levelOfDrill } from '../engine/drills/plan';
+import { CONCEPT_LESSON } from '../content/theoryConcepts';
+import { familyById, levelOfDrill } from '../engine/drills/plan';
 import { courseFamilies } from '../engine/areaMap';
 import type { CourseId } from '../engine/courses';
-import type { Drill } from '../engine/drills/types';
+import type { Drill, FamilyId } from '../engine/drills/types';
 import type { LickContext } from '../engine/licks';
 import type { Stimulus } from '../engine/lesson';
 import { renderStimulus } from '../engine/lesson';
@@ -40,11 +40,13 @@ export interface TheoryTarget {
 /** The glossary line for a lesson without a stated term: the first term its title or takeaway names. */
 const termOfLesson = (l: MiniLesson): Term | null => termsIn(`${l.title.en}. ${l.takeaway.en}`, 'en', 1)[0] ?? null;
 
-/** A concept → its target (null when neither its lesson nor its term is shown). */
+/** A concept → its target (null when neither its lesson nor its term is shown). A lesson that is its own concept
+ *  (no title in the table) shows the lesson's own title and the first term it names, keyed "lesson:<id>". */
 export function theoryForConcept(conceptId: string): TheoryTarget | null {
   const d = CONCEPT_LESSON[conceptId];
   if (!d) return null;
   const lesson = MINI_LESSONS[d.lesson] ?? null;
+  if (!d.title) return lesson ? { key: `lesson:${lesson.id}`, title: lesson.title, lesson, deep: false, term: (d.term && TERM_BY_ID[d.term]) || termOfLesson(lesson) } : null;
   const term = (d.term && TERM_BY_ID[d.term]) || (lesson ? termOfLesson(lesson) : null);
   if (!lesson && !term) return null;
   const steps = lesson ? (d.deep ? lesson.more ?? [] : lesson.steps) : [];
@@ -58,27 +60,32 @@ export function theoryForLesson(id: string | null | undefined): TheoryTarget | n
   return { key: `lesson:${lesson.id}`, title: lesson.title, lesson, deep: false, term: termOfLesson(lesson) };
 }
 
-/** A technique level: its concept (theoryConcepts.ts), else the level's or the family's own lesson. */
-export function theoryForLevel(levelId: string, family: string): TheoryTarget | null {
-  const concept = DRILL_CONCEPT[levelId];
-  if (concept) {
-    const t = theoryForConcept(concept);
-    if (t) return t;
-  }
-  const unit = ladderLessonKey('tech', { family, ref: levelId });
-  return theoryForLesson(unit ? lessonForUnit(unit)?.id : null);
+/** An item ("tech:<level>", "vocal:<level>", "topic:<topic>[:<level>]", "game:<id>", "perform:<tab>", a path lesson id)
+ *  → its target, through lessonFor (SPEC-LESSONS-PASS §2.1: the one resolver). */
+export function theoryForItem(item: string, seen?: (lessonId: string) => boolean): TheoryTarget | null {
+  const r = lessonFor(item, seen);
+  return r ? theoryForConcept(r.concept) : null;
 }
+
+/** A technique level → its target. */
+export const theoryForLevel = (levelId: string): TheoryTarget | null => theoryForItem(`tech:${levelId}`);
+
+/** A family's first level: the target of a drill that is in the family but on no level of it (a coach stage item). */
+const familyFirst = (family: string): TheoryTarget | null => {
+  const first = familyById(family as FamilyId)?.levels[0];
+  return first ? theoryForLevel(first.id) : null;
+};
 
 /** The drill being played → its level's target (null for items outside the technique catalogue: pieces, my song …). */
 export function theoryForDrill(drill: Drill): TheoryTarget | null {
   try {
     const lv = levelOfDrill(drill);
-    // A mixed level (AUDIT-SCALES scales-16: major and harmonic minor, one octave hands together) carries the minor
-    // concept; its major items (the key session's one-octave contrary step) get the family's own lesson instead.
-    if (lv && DRILL_CONCEPT[lv.id] === 'minor-scales' && !drill.spec.minor) return theoryForLesson(lessonForUnit(`tech:${drill.spec.family}`)?.id);
-    if (lv) return theoryForLevel(lv.id, drill.spec.family);
+    // A mixed level (AUDIT-SCALES scales-16: major and harmonic minor, one octave hands together) teaches the minor
+    // concept; its major items (the key session's one-octave contrary step) get the family's first lesson instead.
+    if (lv && teachesOf(`tech:${lv.id}`).includes('minor-scales') && !drill.spec.minor) return familyFirst(drill.spec.family);
+    if (lv) return theoryForLevel(lv.id);
     // a coach stage item (stages.ts: its spec carries the stage's own keys) or an item no template matches: the family
-    return theoryForLesson(lessonForUnit(`tech:${drill.spec.family}`)?.id);
+    return familyFirst(drill.spec.family);
   } catch {
     return null;
   }
@@ -101,22 +108,20 @@ export function theoryForLick(ctx: LickContext | 'free'): TheoryTarget | null {
   return (m?.concept ? theoryForConcept(m.concept) : null) ?? theoryForLesson(m?.lesson ?? 'lick-trainer');
 }
 
-/** A Path step's lesson (the step sheet's "Lesson" / "In depth"): technique by its level, vocal by its track, a topic by
- *  its level's own lesson or the topic's, a game or a hand-made lesson by its unit. */
-export function theoryForPathStep(step: { kind: string; topic?: string; level?: number; lesson?: string; game?: string; ladder?: { family: string; ref: string } }): TheoryTarget | null {
-  if (step.kind === 'tech' && step.ladder) return theoryForLevel(step.ladder.ref, step.ladder.family);
-  if (step.kind === 'vocal' && step.ladder) {
-    const unit = ladderLessonKey('vocal', step.ladder);
-    return theoryForLesson(unit ? lessonForUnit(unit)?.id : null);
-  }
-  if (step.topic) {
-    const own = step.level !== undefined ? TOPIC_LEVEL_CONCEPT[`${step.topic}:${step.level}`] : undefined;
-    if (own) return theoryForConcept(own);
-    return theoryForLesson(UNIT_LESSON[`topic:${step.topic}`]);
-  }
-  if (step.lesson) return theoryForLesson(UNIT_LESSON[step.lesson]);
-  if (step.game) return theoryForLesson(UNIT_LESSON[`game:${step.game}`]);
+/** The item key of a Path step (lessonFor): technique and vocal by level, a topic by its level, a game, a path lesson. */
+export function pathStepItem(step: { kind: string; topic?: string; level?: number; lesson?: string; game?: string; ladder?: { family: string; ref: string } }): string | null {
+  if (step.kind === 'tech' && step.ladder) return `tech:${step.ladder.ref}`;
+  if (step.kind === 'vocal' && step.ladder) return `vocal:${step.ladder.ref}`;
+  if (step.topic) return step.level !== undefined ? `topic:${step.topic}:${step.level}` : `topic:${step.topic}`;
+  if (step.lesson) return step.lesson;
+  if (step.game) return `game:${step.game}`;
   return null;
+}
+
+/** A Path step's lesson (the step sheet's "Lesson" / "In depth"). */
+export function theoryForPathStep(step: Parameters<typeof pathStepItem>[0]): TheoryTarget | null {
+  const item = pathStepItem(step);
+  return item ? theoryForItem(item) : null;
 }
 
 /** A glossary term (the command palette): the concept that names it, else the term alone with the first lesson about it. */
@@ -131,18 +136,15 @@ export function theoryForTerm(termId: string): TheoryTarget | null {
 }
 
 /**
- * The lessons of an instrument course (Lessons → "For this instrument"): every lesson its families' levels open
- * ("tech:<family>" / "tech:<family>-<n>" in UNIT_LESSON, which includes the concept lessons of theoryConcepts.ts).
+ * The lessons of an instrument course (Lessons → "For this instrument"): every lesson its families' levels open (lessonFor).
  * Null for a course without technique families (Ear, Theory, Voice): no filter.
  */
 export function lessonsForFamilies(families: ReadonlySet<string> | undefined): Set<string> | null {
   if (!families?.size) return null;
   const out = new Set<string>();
-  for (const [unit, lesson] of Object.entries(UNIT_LESSON)) {
-    if (!unit.startsWith('tech:') || !MINI_LESSONS[lesson]) continue;
-    const id = unit.slice(5);
-    const fam = families.has(id) ? id : id.replace(/-\d+$/, '');
-    if (families.has(fam)) out.add(lesson);
+  for (const id of families) for (const lv of familyById(id as FamilyId)?.levels ?? []) {
+    const l = lessonFor(`tech:${lv.id}`)?.lesson;
+    if (l) out.add(l.id);
   }
   return out;
 }

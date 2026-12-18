@@ -35,7 +35,7 @@ import { FAMILY_GLYPH } from '../src/ui/stepGlyphs';
 import { genTopic, TOPIC_GEN } from '../src/engine/topicKit';
 import { HEADS } from '../src/content/heads';
 import { MINI_LESSONS } from '../src/content/minilessons';
-import { UNIT_LESSON as UNITS } from '../src/content/units';
+import { lessonOf } from './lessonOf';
 import type { Drill, PlayedNote } from '../src/engine/drills/types';
 import { STEP_SUB } from '../src/engine/subAreas';
 import { KNOWN_EMPTY, stepsOfSub } from '../src/engine/subAreaLevels';
@@ -252,7 +252,7 @@ describe('wiring', () => {
     // sp-stride is hidden until verified (its tenths, variations and shuttle): src/engine/verifiedContent.ts
     for (const id of ['sp-registers', 'sp-mango', 'sp-shells', 'sp-shared', 'sp-comping', 'sp-phrasing']) expect(MINI_LESSONS[id], id).toBeDefined();
     expect(MINI_LESSONS['sp-stride']).toBeUndefined();
-    for (let i = 1; i <= 19; i++) expect(MINI_LESSONS[UNITS[`tech:k-lh-${i}`]], `k-lh-${i}`).toBeDefined();
+    for (let i = 1; i <= 19; i++) expect(MINI_LESSONS[lessonOf(`tech:k-lh-${i}`) ?? ''], `k-lh-${i}`).toBeDefined();
     for (const t of ['lh-tex-ear', 'solo-tex-ear', 'comp-rhythm-ear']) {
       expect(TOPIC_GEN[t], t).toBeDefined();
       for (let lv = 1; lv <= TOPIC_GEN[t].levels.length; lv++)
@@ -300,7 +300,7 @@ describe('a bass line, roots and 5ths (k-lh-19: Solo · Bass Level 1, the cell k
     expect(STEP_SUB['k-lh-19']).toBe('bass');
     expect(KNOWN_EMPTY['bass@1']).toBeUndefined();
     expect(stepsOfSub('bass')).toContain('k-lh-19');
-    expect(MINI_LESSONS[UNITS['tech:k-lh-19']]).toBeDefined();
+    expect(MINI_LESSONS[lessonOf('tech:k-lh-19') ?? '']).toBeDefined();
   });
   it('left hand alone, single notes: the chord root on 1 and its 5th on 3 (half notes) or root-5th-root-5th (quarters), I-IV-V-I, all 12 keys, every onset the bass part', () => {
     for (let key = 0; key < 12; key++)

@@ -3,7 +3,8 @@ import { TOPIC_GEN } from '../src/engine/topics';
 import { placeKey, questionSkill, renderStimulus, type PlaceQuestion } from '../src/engine/lesson';
 import { parseNamedChoice } from '../src/engine/parser';
 import { questionTags, TOPIC_TAGS } from '../src/engine/taxonomy';
-import { LESSONS, UNITS } from '../src/content/mini/instrument';
+import { LESSONS } from '../src/content/mini/instrument';
+import { lessonOf } from './lessonOf';
 import {
   CAGED,
   OPEN_CHORDS,
@@ -88,7 +89,7 @@ describe('Your instrument topics (spec AE §4.1)', () => {
       expect(TOPIC_GEN[t], t).toBeTruthy();
       expect(TOPIC_GEN[t].forPlays?.length, t).toBeGreaterThan(0);
       expect(TOPIC_TAGS[t], t).toBeTruthy();
-      const id = UNITS[`topic:${t}`];
+      const id = lessonOf(`topic:${t}`);
       expect(LESSONS.find((l) => l.id === id), t).toBeTruthy();
     }
     expect(TOPIC_GEN['play-back'].levels).toHaveLength(7);

@@ -17,7 +17,8 @@ import { CHORUS_FORMS, assembleChorus, barsOf, cellsFor, chorusChecks, defaultPl
 import { mod12, VQ_DEF } from '../src/engine/bebopVocab';
 import { FAMILY_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
-import { MINI_LESSONS, lessonForUnit } from '../src/content/minilessons';
+import { MINI_LESSONS } from '../src/content/minilessons';
+import { unitLesson } from './lessonOf';
 import type { Drill, PlayedNote } from '../src/engine/drills/types';
 
 const famOf = (id: string) => [...catalog(), ...guitarCatalog()].find((f) => f.id === id)!;
@@ -218,7 +219,7 @@ describe('wiring', () => {
   });
   it('badges for the keys and guitar families, lessons for every family', () => {
     for (const f of FAMS) {
-      expect(lessonForUnit(`tech:${f}`), f).toBeTruthy();
+      expect(unitLesson(`tech:${f}`), f).toBeTruthy();
     }
     for (const id of ['solo-rules', 'solo-duo', 'solo-chorus']) expect(/[֐-׿]/.test(MINI_LESSONS[id].title.he)).toBe(true);
   });

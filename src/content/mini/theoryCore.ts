@@ -907,25 +907,3 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-/** The topics these lessons open (units.ts spreads this after every other file, so it wins over the stop-gaps). */
-export const UNITS: Record<string, string> = {
-  'topic:compound-intervals': 'beyond-octave',
-  'topic:blues-ear': 'blues-ear',
-  'topic:voicing-type': 'voicing-type',
-  'topic:chart-analysis': 'chart-analysis',
-  'topic:jazz-chains': 'jazz-chains',
-  'topic:chorale-rn': 'chorale-rn',
-  // The technique levels that first use the shared theory open with its short lesson (the path lesson itself comes first).
-  'tech:arpeggios-4': 'sevenths',
-  'tech:arpeggios-5': 'sevenths',
-  'tech:voicings-2': 'sevenths',
-  'tech:g-chords-3': 'sevenths',
-  'tech:b-chord-6': 'sevenths',
-  'tech:cadences': 'chord-numbers',
-  'tech:k-ear-7': 'chord-numbers',
-  'tech:g-ear-6': 'chord-numbers',
-  'tech:b-ear-3': 'chord-numbers',
-  'tech:scales-19': 'mode-colours',
-  'tech:g-scales-14': 'mode-colours',
-  'tech:b-scale-4': 'mode-colours',
-};

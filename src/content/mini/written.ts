@@ -272,15 +272,3 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-/** Unit id ("topic:<id>") → mini-lesson id. */
-export const UNITS: Record<string, string> = {
-  'topic:staff-dictation': 'write-melody',
-  'topic:rhythm-build': 'build-rhythm',
-  'topic:two-part': 'two-voices',
-  'topic:bass-dictation': 'write-bass',
-  'topic:chromatic-theory': 'colour-on-paper',
-  'topic:scale-spelling': 'write-scale',
-  'topic:figured-bass': 'four-parts',
-  'topic:counterpoint': 'counterpoint',
-  'topic:ornaments': 'ornaments-paper',
-};

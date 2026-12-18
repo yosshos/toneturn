@@ -5,7 +5,7 @@ import { TOPIC_GEN, asChoice } from '../src/engine/topicKit';
 import { RN_MINOR } from '../src/engine/topicsTheory';
 import { LENIENT_BELOW, gradeTake, itemFits, itemTargets, synthMelody } from '../src/engine/vocal';
 import { NEW_LEVEL_NAMES, RUN_FULL_BPM, RUN_LEVELS, VOICE_FAMILIES, voiceLevelUnlocked, voiceStartNow } from '../src/engine/voiceFamilies';
-import { UNIT_LESSON, vocalUnit } from '../src/content/units';
+import { lessonOf } from './lessonOf';
 import { MINI_LESSONS } from '../src/content/minilessons';
 
 const pc = (m: number) => ((m % 12) + 12) % 12;
@@ -97,8 +97,7 @@ describe('v-agility: real agility levels before the two bebop lines', () => {
     expect(voiceLevelUnlocked(fam, 1604, new Set(), new Set())).toBe(false);
     expect(voiceLevelUnlocked(fam, 1604, new Set([1603]), new Set())).toBe(true);
     expect(voiceStartNow('v-agility', 2)).toBe(2);
-    for (const n of RUN_LEVELS.map((l) => l.level)) expect(vocalUnit(n)).toBe('vocal:agility');
-    expect(UNIT_LESSON['vocal:agility']).toBe('voice-agility');
+    for (const n of RUN_LEVELS.map((l) => l.level)) expect(lessonOf(`vocal:${n}`), String(n)).toBe('voice-agility');
     expect(MINI_LESSONS['voice-agility']).toBeDefined();
   });
 });

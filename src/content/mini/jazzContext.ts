@@ -334,34 +334,3 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-/** The lesson that opens each unit (family = its first level; levels where a new topic starts). */
-export const UNITS: Record<string, string> = {
-  // keys
-  'tech:k-ctx': 'ctx-brothers',
-  'tech:k-ctx-1': 'ctx-brothers',
-  'tech:k-ctx-6': 'ctx-backdoor',
-  'tech:k-ctx-7': 'ctx-backdoor',
-  'tech:k-ctx-8': 'ctx-superimpose',
-  'tech:k-ctx-9': 'ctx-superimpose',
-  'tech:k-ctx-10': 'ctx-coltrane',
-  'tech:k-ctx-11': 'ctx-intros-endings',
-  'tech:k-ctx-12': 'ctx-intros-endings',
-  'tech:k-ctx-13': 'ctx-ballad',
-  // guitar
-  'tech:g-ctx': 'ctx-brothers',
-  'tech:g-ctx-1': 'ctx-brothers',
-  'tech:g-ctx-5': 'ctx-backdoor',
-  'tech:g-ctx-6': 'ctx-superimpose',
-  'tech:g-ctx-7': 'ctx-superimpose',
-  'tech:g-ctx-8': 'ctx-coltrane',
-  'tech:g-ctx-9': 'ctx-intros-endings',
-  'tech:g-ctx-10': 'ctx-intros-endings',
-  'tech:g-ctx-11': 'ctx-ballad',
-  // bass
-  'tech:b-ctx': 'ctx-brothers',
-  'tech:b-ctx-1': 'ctx-brothers',
-  'tech:b-ctx-4': 'ctx-backdoor',
-  'tech:b-ctx-5': 'ctx-superimpose',
-  'tech:b-ctx-6': 'ctx-superimpose',
-  'tech:b-ctx-7': 'ctx-coltrane',
-};

@@ -6,7 +6,7 @@ import { courseInput, type CourseId } from '../src/engine/courses';
 import { buildPath, eligible, stepCatalogue, type PathFacts, type PathInput } from '../src/engine/path';
 import { ladderFamiliesFor, ladderHiddenFor } from '../src/engine/ladderFacts';
 import { DEFAULT_DRILL_SETTINGS } from '../src/engine/drills/types';
-import { lessonForUnit } from '../src/content/minilessons';
+import { unitLesson } from './lessonOf';
 import { shortName } from '../src/engine/pathNames';
 import { VOICE_FAMILIES } from '../src/engine/voiceFamilies';
 
@@ -144,7 +144,7 @@ describe('the beginner ear (AUDIT-CONTENT-THEORY §ז.1 item 6)', () => {
 
 describe('first steps and labels', () => {
   it('every first step opens with its quick lesson', () => {
-    for (const unit of ['tech:k-first-1', 'tech:k-first-3', 'tech:g-first-1', 'tech:g-first-6', 'tech:d-first-1', 'tech:d-first-5', 'tech:b-first-1', 'vocal:2101']) expect(lessonForUnit(unit), unit).not.toBeNull();
+    for (const unit of ['tech:k-first-1', 'tech:k-first-3', 'tech:g-first-1', 'tech:g-first-6', 'tech:d-first-1', 'tech:d-first-5', 'tech:b-first-1', 'vocal:2101']) expect(unitLesson(unit), unit).not.toBeNull();
   });
 
   it('Barry Harris 1…9 are numbered in the order the path opens them (#34)', () => {

@@ -6,7 +6,6 @@ import type { Stimulus } from '../../engine/lesson';
 import type { MiniLesson } from '../miniTypes';
 import { gated, gatedOr, isVerified } from '../../engine/verifiedContent';
 import { arpIntoScale, chromaticScale, importantArps, lick5432, phrase5432, scaleOutline, sevenDownLine, OUTLINES, threeToFlatNine } from '../../engine/harrisLines';
-import { HL_LEVEL_IDS, HL_ROWS } from '../../engine/drills/harrisLineDrills';
 
 const notes = (midis: number[], each = 0.27): Stimulus => ({ kind: 'notes', midis, each });
 const chord = (midis: number[], duration = 1): Stimulus => ({ kind: 'chord', midis, duration });
@@ -250,20 +249,3 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-/** The lesson each level opens with (App.tsx gate: "tech:<level id>"), by its kind. */
-const KIND_LESSON = (kind: string): string => (['hl-upbeat', 'hl-ands', 'hl-feel6', 'hl-walkties', 'hl-compose'].includes(kind) ? 'bh-upbeats' : kind === 'hl-chrom' ? CHROM : ['hl-rules', 'hl-triplet', 'hl-misc'].includes(kind) ? 'bh-lines' : 'bh-line-devices');
-/** The chromatic-scale lesson, or (while it is hidden until verified) the line-devices lesson. */
-const CHROM = isVerified('lesson:bh-chromatic') ? 'bh-chromatic' : 'bh-line-devices';
-export const UNITS: Record<string, string> = {
-  'topic:bh-line-ear': CHROM,
-  'tech:k-harrisline': CHROM,
-  'tech:g-harrisline': CHROM,
-  'tech:b-harrisline': CHROM,
-  ...Object.fromEntries(HL_LEVEL_IDS.keys.map((id, i) => [`tech:${id}`, KIND_LESSON(HL_ROWS[i].kind)])),
-  'tech:g-harrisline-1': CHROM,
-  'tech:b-harrisline-1': CHROM,
-  ...Object.fromEntries(['g', 'b'].flatMap((x) => [2, 3, 5, 6].map((n) => [`tech:${x}-harrisline-${n}`, 'bh-line-devices']))),
-  ...Object.fromEntries(['g', 'b'].flatMap((x) => [4, 7].map((n) => [`tech:${x}-harrisline-${n}`, 'bh-lines']))),
-  ...Object.fromEntries(['g', 'b'].flatMap((x) => [8, 9].map((n) => [`tech:${x}-harrisline-${n}`, 'bh-upbeats']))),
-  ...Object.fromEntries(['g', 'b'].map((x) => [`tech:${x}-harrisline-10`, 'bh-line-devices'])),
-};

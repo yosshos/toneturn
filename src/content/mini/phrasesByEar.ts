@@ -73,11 +73,3 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-export const UNITS: Record<string, string> = {
-  'tech:k-phrase': 'phrase-by-ear',
-  'tech:k-phrase-1': 'phrase-by-ear',
-  'tech:g-phrase': 'phrase-by-ear',
-  'tech:g-phrase-1': 'phrase-by-ear',
-  'tech:b-phrase': 'phrase-by-ear',
-  'tech:b-phrase-1': 'phrase-by-ear',
-};

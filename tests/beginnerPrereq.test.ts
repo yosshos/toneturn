@@ -8,7 +8,7 @@ import { DEFAULT_DRILL_SETTINGS } from '../src/engine/drills/types';
 import { makeLesson } from '../src/engine/lesson';
 import { isGentle } from '../src/engine/ramp';
 import { MINI_LESSONS } from '../src/content/minilessons';
-import { UNIT_LESSON } from '../src/content/units';
+import { lessonOf } from './lessonOf';
 import '../src/engine/topics';
 
 const base: PathInput = { track: 'explorer', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, packs: [], plays: [], minutes: 10, ratings: {} as PathInput['ratings'], events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-18T10:00:00Z') };
@@ -66,7 +66,7 @@ describe('a unit game waits for the step that teaches its concept', () => {
 
 describe('"What is a chord?" opens the chord steps', () => {
   it('is a path lesson with its short mini-lesson, and its practice is gentle and in the chords skill', () => {
-    expect(UNIT_LESSON['chord-intro']).toBe('chord-intro');
+    expect(lessonOf('chord-intro')).toBe('chord-intro');
     const m = MINI_LESSONS['chord-intro'];
     expect(m.steps.length).toBeGreaterThanOrEqual(3);
     expect(m.steps.length).toBeLessThanOrEqual(5);

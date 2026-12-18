@@ -99,6 +99,3 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-export const UNITS: Record<string, string> = {
-  'topic:chord-read': 'chord-read',
-};

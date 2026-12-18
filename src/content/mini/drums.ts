@@ -146,5 +146,3 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-/** The drums path opens each niche family with its quick lesson (unit "tech:<family>"). */
-export const UNITS: Record<string, string> = { 'tech:d-song': 'drum-song', 'tech:d-prog': 'drum-prog', 'tech:d-count': 'drum-count', 'tech:d-notation': 'drum-notation', 'tech:d-form': 'drum-form' };

@@ -22,7 +22,7 @@ import { JAZZ_FAMILIES } from '../src/engine/courses';
 import type { Drill } from '../src/engine/drills/types';
 import { styledBacking } from '../src/engine/styleBand';
 import { DRUM_STYLES, STYLE_POOL } from '../src/engine/topicsDrumStyle';
-import { UNIT_LESSON } from '../src/content/units';
+import { lessonOf } from './lessonOf';
 
 const FAMS = ['k-brazil', 'k-montuno', 'g-brazil', 'g-guajeo'] as const;
 const ALL = [...catalog(), ...guitarCatalog()];
@@ -274,8 +274,8 @@ describe('cha-cha-chá, mambo, bolero (STYLE-AFROCUBAN §2.5–2.7)', () => {
     expect(cc.events.some((e) => e.perc === 'rim')).toBe(false);
   });
   it('wired: the cha-cha and bolero open with their own lesson; the drum-style game asks the cha-cha with its own band', () => {
-    expect(UNIT_LESSON['tech:k-montuno-13']).toBe('style-chacha');
-    expect(UNIT_LESSON['tech:k-montuno-19']).toBe('style-bolero');
+    expect(lessonOf('tech:k-montuno-13')).toBe('style-chacha');
+    expect(lessonOf('tech:k-montuno-19')).toBe('style-bolero');
     expect(DRUM_STYLES.find((s) => s.id === 'cha')!.band).toBe('chacha');
     expect(STYLE_POOL[2]).toContain('cha');
     const levels = [...levelTestStepIds('piano'), ...levelTestStepIds('piano', ['classical'])];

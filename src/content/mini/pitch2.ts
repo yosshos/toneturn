@@ -81,5 +81,3 @@ export const LESSONS: MiniLesson[] = [
     ],
   },
 ];
-/** Unit id ("topic:<id>") → mini-lesson id. */
-export const UNITS: Record<string, string> = { 'topic:sing-intervals': 'sing-intervals' };

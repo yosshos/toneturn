@@ -222,14 +222,3 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-/** Units: the topic (topic:<id>), the first level of a voice family (vocal:<ref>), a technique level (tech:<level>). */
-export const UNITS: Record<string, string> = {
-  'topic:note-values': 'note-values',
-  'topic:interval-number': 'interval-numbers',
-  'vocal:2104': 'voice-first-more',
-  'vocal:2301': 'voice-jazz-start',
-  'vocal:2311': 'voice-impro',
-  'vocal:2321': 'voice-pop',
-  'tech:g-jblues': 'guitar-jazz-start',
-  'tech:b-walk-21': 'bass-blues-walk',
-};

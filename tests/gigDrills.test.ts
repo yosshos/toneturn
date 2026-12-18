@@ -15,7 +15,8 @@ import { RULE_CARDS, cardKept } from '../src/engine/ruleCards';
 import { mod12, VQ_DEF } from '../src/engine/bebopVocab';
 import { FAMILY_GLYPH, TOPIC_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
-import { MINI_LESSONS, lessonForUnit } from '../src/content/minilessons';
+import { MINI_LESSONS } from '../src/content/minilessons';
+import { unitLesson } from './lessonOf';
 import { levelTestFamilies } from './levelTest/reach';
 import { testFamilies } from '../src/engine/testUnits';
 import { TOPIC_GEN } from '../src/engine/topicKit';
@@ -318,7 +319,7 @@ describe('wiring (everything connects)', () => {
     expect(sk('gg-b2h')).toMatch(/chords\/voicing/);
     expect(sk('gg-end', 3)).toMatch(/cadences\/progression/);
     for (const u of ['tech:k-gig-1', 'tech:k-gig-2', 'tech:k-gig-9', 'tech:g-gig-1', 'tech:b-gig-1', 'topic:intro-ending']) {
-      const l = lessonForUnit(u);
+      const l = unitLesson(u);
       expect(l, u).toBeTruthy();
       expect(MINI_LESSONS[l!.id]?.id).toMatch(/^gig-/);
     }

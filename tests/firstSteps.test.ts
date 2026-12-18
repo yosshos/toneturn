@@ -13,7 +13,9 @@ import { echoTimeline, gradeReading, onsetBeats, countInPulses, meterOf } from '
 import { TOPIC_GEN } from '../src/engine/topics';
 import { FAMILY_GLYPH, TOPIC_GLYPH } from '../src/ui/stepGlyphs';
 import { MINI_LESSONS } from '../src/content/minilessons';
-import { UNIT_LESSON } from '../src/content/units';
+import { lessonOf } from './lessonOf';
+import { TEACHES } from '../src/content/teaches';
+import { CONCEPT_LESSON } from '../src/content/theoryConcepts';
 import { hasShortName } from '../src/engine/pathNames';
 import { hasRubato } from '../src/engine/drills/rubato';
 import type { ChoiceQuestion, RhythmReadQuestion } from '../src/engine/lesson';
@@ -350,8 +352,8 @@ describe('wiring', () => {
   });
   it('the path names, mini-lessons and level-test rungs point at real things', () => {
     for (const t of ['rhythm-echo', 'intervals-down', 'chord-member', 'melody-change']) expect(hasShortName(t), t).toBe(true);
-    for (const [unit, lesson] of Object.entries(UNIT_LESSON).filter(([u]) => /^(tech:(k-first|k-read|g-first|g-riff|b-first|d-first)|topic:(rhythm-echo|intervals-down|chord-member|melody-change))/.test(u))) {
-      expect(MINI_LESSONS[lesson], unit).toBeDefined();
+    for (const [unit, cs] of Object.entries(TEACHES).filter(([u]) => /^(tech:(k-first|k-read|g-first|g-riff|b-first|d-first)|topic:(rhythm-echo|intervals-down|chord-member|melody-change))/.test(u))) {
+      for (const c of cs) expect(MINI_LESSONS[CONCEPT_LESSON[c]?.lesson ?? ''], unit).toBeDefined();
       if (unit.startsWith('tech:')) expect(techLevel(unit.slice(5)), unit).toBeDefined();
     }
     for (const id of ['first-bass', 'first-tab', 'first-riff', 'first-keyboard', 'first-clefs', 'first-chord-symbols', 'keys-sight-reading', 'drum-paradiddle', 'drum-meters', 'drum-buzz', 'rhythm-echo', 'intervals-down', 'chord-members', 'melody-change']) {
@@ -360,8 +362,8 @@ describe('wiring', () => {
       for (const s of l.steps) expect(/[֐-׿]/.test(s.say.he) && s.say.en.length > 0, id).toBe(true);
     }
     // the guitar and drum first-steps lessons now open the measured first steps
-    expect(UNIT_LESSON['tech:g-first-1']).toBe('first-guitar');
-    expect(UNIT_LESSON['tech:d-first-1']).toBe('first-sticks');
+    expect(lessonOf('tech:g-first-1')).toBe('first-guitar');
+    expect(lessonOf('tech:d-first-1')).toBe('first-sticks');
     const rungs = (['piano', 'guitar', 'bass', 'drums'] as const).flatMap((i) => [...levelTestStepIds(i)]);
 
     for (const id of ['k-read-1', 'k-read-10', 'g-first-5', 'g-first-7', 'g-riff-2', 'b-first-3', 'b-first-5', 'b-first-7', 'd-first-2', 'd-first-6', 'd-first-7']) expect(rungs, id).toContain(id);

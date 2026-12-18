@@ -13,7 +13,8 @@ import { GLYPHS } from '../src/ui/Glyph';
 import { BASS_OPEN, makeRounds, midiHz, roundFor, toneHz } from '../src/engine/tuneUp';
 import { voiceOf } from '../src/audio/piano';
 import { courseInstrumentOf, neckTuningOf } from '../src/storage/progress';
-import { LESSONS, UNITS } from '../src/content/mini/instrument';
+import { LESSONS } from '../src/content/mini/instrument';
+import { lessonOf } from './lessonOf';
 import { courseOfResult } from '../src/engine/courseSocial';
 
 const base: PathInput = {
@@ -85,7 +86,7 @@ describe('bass path content', () => {
   });
   it('the bass topics open with their own quick lesson', () => {
     for (const t of ['bass-notes', 'bass-shapes']) {
-      expect(UNITS[`topic:${t}`]).toBe(t);
+      expect(lessonOf(`topic:${t}`)).toBe(t);
       expect(LESSONS.find((l) => l.id === t)).toBeDefined();
     }
   });

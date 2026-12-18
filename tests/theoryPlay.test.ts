@@ -17,7 +17,7 @@ import { stepCatalogue } from '../src/engine/path';
 import { FAMILY_GLYPH, TOPIC_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
 import { MINI_LESSONS } from '../src/content/minilessons';
-import { UNIT_LESSON } from '../src/content/units';
+import { lessonOf } from './lessonOf';
 import { humanTake, steadySd } from './pianoTake';
 import { guitarCatalog, rng as grng } from '../src/engine/drills/guitar';
 import { analyzeGuitarTake } from '../src/engine/drills/guitarAnalyze';
@@ -279,7 +279,7 @@ describe('wiring', () => {
   });
   it('a lesson for every topic and for the family; takes rate improvising, extensions and reharm', () => {
     for (const u of [...TOPICS.map((t) => `topic:${t}`), 'tech:k-theory']) {
-      const l = MINI_LESSONS[UNIT_LESSON[u]];
+      const l = MINI_LESSONS[lessonOf(u) ?? ''];
       expect(l, u).toBeDefined();
       expect(/\p{Extended_Pictographic}/u.test(JSON.stringify(l).replace(/𝄞/g, ''))).toBe(false);
     }
@@ -315,7 +315,7 @@ describe('g-theory: theory you play on guitar', () => {
   it('7 levels at grades 7–11 (Giant Steps at the diploma grade, STAGE C), the jazz add-on, a lesson on its first step, its own symbol', () => {
     expect(GT().levels).toHaveLength(7);
     for (const lv of GT().levels) expect(lv.grade! >= 7 && lv.grade! <= 11, lv.id).toBe(true);
-    expect(MINI_LESSONS[UNIT_LESSON['tech:g-theory']]).toBeDefined();
+    expect(MINI_LESSONS[lessonOf('tech:g-theory') ?? '']).toBeDefined();
     expect(GLYPHS[FAMILY_GLYPH['g-theory']]).toBeDefined();
     expect(stepCatalogue().find((s) => s.id === 'tech:g-theory-1')!.difficulty).toBeGreaterThan(1400);
   });

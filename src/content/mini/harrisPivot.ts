@@ -92,8 +92,3 @@ export const PIVOT_LESSON: MiniLesson = {
   ],
 };
 
-export const UNITS: Record<string, string> = {
-  'topic:bh-pivot-arp': 'bh-pivot-arp',
-  // The keys, guitar and bass levels open with the same lesson (App.tsx gate: "tech:<level id>").
-  ...Object.fromEntries(['harris-19', 'harris-20', 'harris-21', 'harris-22', 'harris-23', 'harris-24', 'g-harris-8', 'g-harris-9', 'g-harris-10', 'b-barry-7', 'b-barry-8'].map((id) => [`tech:${id}`, 'bh-pivot-arp'])),
-};

@@ -25,7 +25,7 @@ import { levelTestStepIds } from './levelTest/reach';
 import { stepCatalogue } from '../src/engine/path';
 import { JAZZ_FAMILIES } from '../src/engine/courses';
 import { MINI_LESSONS } from '../src/content/minilessons';
-import { UNITS } from '../src/content/mini/pathWiring';
+import { lessonOf } from './lessonOf';
 import type { Drill } from '../src/engine/drills/types';
 
 const ALL = [...catalog(), ...guitarCatalog()];
@@ -91,7 +91,7 @@ describe('the families', () => {
       expect(familyDesc(courseOf(f), f)?.area, f).toBeTruthy();
       expect(GLYPHS[FAMILY_GLYPH[f]], f).toBeTruthy();
       for (const lv of fam(f).levels) expect(stepCatalogue().some((s) => s.id === `tech:${lv.id}`), lv.id).toBe(true);
-      expect(MINI_LESSONS[UNITS[`tech:${f}`]], f).toBeTruthy();
+      expect(MINI_LESSONS[lessonOf(`tech:${f}`) ?? ''], f).toBeTruthy();
     }
     const levels = [...levelTestStepIds('piano'), ...levelTestStepIds('piano', ['classical']), ...levelTestStepIds('guitar'), ...levelTestStepIds('bass')];
 

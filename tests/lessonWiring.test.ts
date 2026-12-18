@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { ladderOrder, stepCatalogue, type PathStep } from '../src/engine/path';
-import { ladderLessonKey, lessonForUnit } from '../src/content/minilessons';
+import { ladderLessonKey, unitLesson } from './lessonOf';
 
 /** Technique / vocal families whose first level has no lesson yet (missing content; owner approval needed). */
 const FAMILIES_WITHOUT_LESSON = [
@@ -29,11 +29,11 @@ describe('every first path level opens with its teaching screen', () => {
   });
   it('question topics', () => {
     const tops = [...new Set(cat.filter((s) => s.kind === 'topic' && s.topic).map((s) => s.topic!))];
-    const missing = tops.filter((t) => !lessonForUnit(`topic:${t}`)).sort();
+    const missing = tops.filter((t) => !unitLesson(`topic:${t}`)).sort();
     expect(missing).toEqual(TOPICS_WITHOUT_LESSON);
   });
   it('the audits\' wiring: 7th chords, numerals, Harris, guide tones, modes, voice leading, guitar families', () => {
-    const key = (ref: string, family: string) => lessonForUnit(ladderLessonKey('tech', { family, ref }) ?? '')?.id;
+    const key = (ref: string, family: string) => unitLesson(ladderLessonKey('tech', { family, ref }) ?? '')?.id;
     // 2026-11-19: the new shared-theory lessons (mini/theoryCore.ts) open the levels that first use them.
     expect(key('voicings-2', 'voicings')).toBe('sevenths');
     expect(key('b-chord-6', 'b-chord')).toBe('sevenths');
@@ -63,8 +63,8 @@ describe('every first path level opens with its teaching screen', () => {
     expect(key('d-jazz-1', 'd-jazz')).toBe('drum-swing-ride');
     expect(key('d-latin-3', 'd-latin')).toBe('drum-clave');
     expect(key('d-mideast-1', 'd-mideast')).toBe('drum-mideast');
-    expect(lessonForUnit('topic:drum-values')?.id).toBe('drum-values');
-    expect(lessonForUnit('topic:drum-style')?.id).toBe('drum-styles-ear');
+    expect(unitLesson('topic:drum-values')?.id).toBe('drum-values');
+    expect(unitLesson('topic:drum-style')?.id).toBe('drum-styles-ear');
     // the instrument lessons of 2026-11-19 (L5–L9)
     expect(key('b-walk-1', 'b-walk')).toBe('walk-approach');
     expect(key('b-up-walk-1', 'b-up-walk')).toBe('walk-approach');
@@ -76,16 +76,16 @@ describe('every first path level opens with its teaching screen', () => {
     expect(key('b-time-1', 'b-time')).toBe('first-rhythms');
     expect(key('k-read-2', 'k-read')).toBe('first-rhythms');
     expect(key('b-walk-21', 'b-walk')).toBe('bass-blues-walk');
-    expect(lessonForUnit('topic:song-strum')?.id).toBe('song-chords');
+    expect(unitLesson('topic:song-strum')?.id).toBe('song-chords');
     // a level with its own lesson keeps it
     expect(key('k-lh-4', 'k-lh')).toBe('sp-shells');
-    expect(lessonForUnit('topic:voice-leading')?.id).toBe('four-parts');
+    expect(unitLesson('topic:voice-leading')?.id).toBe('four-parts');
     // EAR-JAZZ M3 / M5: the topics that borrowed another topic's lesson now have their own.
-    for (const t of ['blues-ear', 'voicing-type', 'chart-analysis', 'jazz-chains', 'chorale-rn']) expect(lessonForUnit(`topic:${t}`)?.id).toBe(t);
-    expect(lessonForUnit('topic:compound-intervals')?.id).toBe('beyond-octave');
+    for (const t of ['blues-ear', 'voicing-type', 'chart-analysis', 'jazz-chains', 'chorale-rn']) expect(unitLesson(`topic:${t}`)?.id).toBe(t);
+    expect(unitLesson('topic:compound-intervals')?.id).toBe('beyond-octave');
   });
   it('vocal families fall back to their track lesson', () => {
-    const v = (ref: number, family: string) => lessonForUnit(ladderLessonKey('vocal', { family, ref: String(ref) }) ?? '')?.id;
+    const v = (ref: number, family: string) => unitLesson(ladderLessonKey('vocal', { family, ref: String(ref) }) ?? '')?.id;
     expect(v(1, 'v-breath')).toBe('voice-breath');
     expect(v(101, 'v-scale')).toBe('vocal-scales');
     expect(v(1501, 'v-scat')).toBe('voice-scat');

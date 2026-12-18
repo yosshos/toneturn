@@ -145,13 +145,3 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-/** Each family's first level opens with its teaching screen (pathWiring.ts). */
-export const UNITS: Record<string, string> = {
-  'tech:k-brazil': 'style-bossa-comp',
-  'tech:g-brazil': 'style-bossa-comp',
-  'tech:k-montuno': 'style-montuno',
-  'tech:g-guajeo': 'style-montuno',
-  // 2026-11-23: the cha-cha and bolero levels open with their own screen ("tech:<level id>"); the mambo is the montuno.
-  'tech:k-montuno-13': 'style-chacha',
-  'tech:k-montuno-19': 'style-bolero',
-};

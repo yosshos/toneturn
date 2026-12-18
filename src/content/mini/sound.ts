@@ -158,13 +158,3 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-/** Unit id ("topic:<id>") → mini-lesson id. */
-export const UNITS: Record<string, string> = {
-  'topic:eq-ear': 'sound-eq',
-  'topic:filter-ear': 'sound-filter',
-  'topic:tone-hz': 'sound-hz',
-  'topic:space-ear': 'sound-space',
-  'topic:pan-ear': 'sound-pan',
-  'topic:width-ear': 'sound-pan',
-  'topic:dyn-ear': 'sound-dyn',
-};

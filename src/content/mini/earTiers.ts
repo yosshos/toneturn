@@ -147,9 +147,3 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-export const UNITS: Record<string, string> = {
-  'topic:harmonic-rhythm': 'harmonic-rhythm',
-  'topic:harmonic-sequence': 'harmonic-sequence',
-  'topic:odd-chord': 'major-minor',
-  'topic:call-answer': 'call-response',
-};

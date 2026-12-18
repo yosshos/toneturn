@@ -194,14 +194,3 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-/** The first measured level each lesson opens. */
-export const UNITS: Record<string, string> = {
-  'tech:k-first-1': 'first-piano',
-  'tech:k-first-3': 'first-thumb',
-  // AUDIT-6 Stage B: the guitar's and the drums' lessons open their measured first steps now (g-first, d-first).
-  'tech:g-first-1': 'first-guitar',
-  'tech:g-first-6': 'first-strum',
-  'tech:d-first-1': 'first-sticks',
-  'tech:d-first-5': 'first-rock',
-  'vocal:2101': 'first-voice',
-};

@@ -16,7 +16,8 @@ import { defaultTuning, noteAt, tuningById } from '../src/engine/fretboard';
 import { bassPentaBox } from '../src/engine/topicsInstrument';
 import { FAMILY_GLYPH, TOPIC_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
-import { LESSONS, UNITS } from '../src/content/mini/instrument';
+import { LESSONS } from '../src/content/mini/instrument';
+import { lessonOf } from './lessonOf';
 import { hasShortName, shortName } from '../src/engine/pathNames';
 import { courseLevel, courseLevels, courseOfResult } from '../src/engine/courseSocial';
 import { foldRatings, type RatingEvent } from '../src/engine/rating';
@@ -84,7 +85,7 @@ describe('bass neck topics (0.66)', () => {
     for (const t of ['bass-intervals', 'bass-scales']) {
       expect(bass.some((s) => s.topic === t), t).toBe(true);
       expect(guitar.some((s) => s.topic === t), t).toBe(false);
-      expect(UNITS[`topic:${t}`]).toBe(t);
+      expect(lessonOf(`topic:${t}`)).toBe(t);
       expect(LESSONS.find((l) => l.id === t)).toBeDefined();
       expect(hasShortName(t)).toBe(true);
       expect(shortName(t, { en: '', he: '' }, 'he').length).toBeLessThan(14);

@@ -9,7 +9,7 @@ import { courseInput } from '../src/engine/courses';
 import { eligible, KEYS_LEVEL_DIFF, ladderOrder, stepCatalogue, type PathInput, type PathStep } from '../src/engine/path';
 import { LEVEL_PLACEMENT } from '../src/engine/levelPlacement';
 import { MINI_LESSONS } from '../src/content/minilessons';
-import { UNIT_LESSON } from '../src/content/units';
+import { lessonOf } from './lessonOf';
 import { refresherFor } from '../src/content/refresher';
 import { hasShortName } from '../src/engine/pathNames';
 import { TOPIC_GLYPH } from '../src/ui/stepGlyphs';
@@ -125,7 +125,7 @@ describe('vl-ear: voice leading by ear', () => {
     expect(TOPIC_GROUPS.some((g) => g.topics.includes('vl-ear'))).toBe(true);
     expect(GLYPHS[TOPIC_GLYPH['vl-ear']]).toBeDefined();
     expect(hasShortName('vl-ear')).toBe(true);
-    expect(MINI_LESSONS[UNIT_LESSON['topic:vl-ear']]?.id).toBe('vl-ear');
+    expect(MINI_LESSONS[lessonOf('topic:vl-ear') ?? '']?.id).toBe('vl-ear');
     for (let l = 1; l <= 4; l++) expect(refresherFor(genTopic('vl-ear', 7, l, 'r'))?.id).toBe('vl-ear');
   });
 });

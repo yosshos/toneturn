@@ -117,7 +117,7 @@ import { WhatsNext } from './WhatsNext';
 import { closedOfPathStep } from './ClosedStep';
 import { RepTabs, repHasClassical, type RepTab } from './RepTabs';
 // load speed 2: the mini-lessons arrive in their own chunk (miniStore.ts); App re-renders when they are in
-import { ladderLessonKey, lessonForUnit, loadMini, miniLoaded, MINI_LESSONS, useMiniLoaded, vocalUnit } from '../content/miniStore';
+import { lessonFor, loadMini, miniLoaded, MINI_LESSONS, useMiniLoaded } from '../content/miniStore';
 import { guitarVoiceOf } from '../engine/drills/guitarMeta';
 import type { MiniLesson } from '../content/miniTypes';
 import { PerformScreen } from './lazyScreens';
@@ -1984,7 +1984,7 @@ export function App() {
       return;
     }
     const unit = typeof unitOf === 'function' ? unitOf() : unitOf;
-    const l = unit ? lessonForUnit(unit) : null;
+    const l = unit ? lessonFor(unit)?.lesson ?? null : null;
     const cur = settings;
     const replaced = openerReplaces.current;
     openerReplaces.current = false;
@@ -2105,7 +2105,7 @@ export function App() {
   const openModes = (level: number) => gate('modes', () => openGenerated(modesLesson(level, Date.now() >>> 0), undefined, false, { key: `modes:${level}`, title: `${t.skillNames.modes} · ${level}` }));
   const openAbsolute = (level: number) => gate('absolute-pitch', () => openGenerated(absoluteLesson(level, Date.now() >>> 0), undefined, false, { key: `absolute:${level}`, title: `${t.skillNames.absolute} · ${level}` }));
   const openTopic = (topic: string, level: number) =>
-    gate(`topic:${topic}`, () => openGenerated(topicLesson(topic, level, Date.now() >>> 0), undefined, false, { key: `topic:${topic}:${level}`, title: `${TOPIC_GEN[topic]?.title[s.uiLang] ?? topic} · ${TOPIC_GEN[topic]?.levels[level - 1]?.[s.uiLang] ?? level}`, brief: briefFor(topic, level) }));
+    gate(`topic:${topic}:${level}`, () => openGenerated(topicLesson(topic, level, Date.now() >>> 0), undefined, false, { key: `topic:${topic}:${level}`, title: `${TOPIC_GEN[topic]?.title[s.uiLang] ?? topic} · ${TOPIC_GEN[topic]?.levels[level - 1]?.[s.uiLang] ?? level}`, brief: briefFor(topic, level) }));
   /** A mock exam (Programs & exams, and Today's exam-prep card): every section in order, resumable. */
   const openMock = (e: ExamDef) => openGenerated(mockExamLesson(e), undefined, false, { key: `exam:${e.id}`, title: e.title[s.uiLang] });
   // Deep link to a topic level (#/topic/<id>/<level>): opens that practice directly — used by the e2e checks and, later,
@@ -2302,7 +2302,7 @@ export function App() {
     const m = /^vocal-(modes-|harmony-|barry-|sight-|orn-)?(\d+)$/.exec(id);
     if (m) {
       const lv = (m[1] === 'modes-' ? 100 : m[1] === 'harmony-' ? 200 : m[1] === 'barry-' ? 300 : m[1] === 'sight-' ? 400 : m[1] === 'orn-' ? 500 : 0) + Number(m[2]);
-      return gate(() => vocalUnit(lv), () => {
+      return gate(`vocal:${lv}`, () => {
         setVocalWarmup(false);
         setVocalLevel(lv);
         go('vocal');
@@ -2333,7 +2333,7 @@ export function App() {
     setVocalWarmup(false);
     setVocalLevel(ref);
     if (ref === null) return go('vocal');
-    gate(() => vocalUnit(ref), () => go('vocal'));
+    gate(`vocal:${ref}`, () => go('vocal'));
   };
   const practiceSkill = (k: SkillId) => {
     const rec = recommendFor(k, ratingsOf(progress), (id) => lessonMastered(progress, id));
@@ -2793,7 +2793,7 @@ export function App() {
       pendingStep.current = null;
       const at = routeRef.current;
       // AUDIT-THEORY-HELP-2026-12-01 (owner: a gate page, no auto-play): the level's lesson (its concept's, else its own or
-      // its family's — theoryConcepts.ts, ladderLessonKey) is OFFERED on the drill's brief as a highlighted "About" link
+      // carried forward in its family — lessonFor, teaches.ts) is OFFERED on the drill's brief as a highlighted "About" link
       // the first time; it no longer plays by itself. gate(null) keeps the unit opener's hand-off.
       return gate(null, () => {
         if (routeRef.current !== at) return;
@@ -2806,9 +2806,8 @@ export function App() {
       toolFrom.current = 'path';
       setVocalWarmup(false);
       setVocalLevel(Number(step.ladder.ref));
-      // A vocal level with its own quick lesson ("vocal:<level>", the first steps) opens with it the first time.
-      // Curriculum audit R2: else the family's track lesson (breath, pitch, scales, sight, scat …), as the Vocal screen does.
-      return gate(() => ladderLessonKey('vocal', step.ladder!), () => go('vocal'));
+      // The vocal level's lesson (lessonFor: its own `teaches`, else carried forward in its family) opens the first time.
+      return gate(`vocal:${step.ladder.ref}`, () => go('vocal'));
     }
     // A game inside the unit (0.38): its result is recorded as the step's stars when the game ends.
     if (step.kind === 'game' && step.game) {
@@ -2834,7 +2833,7 @@ export function App() {
     const how = mode === 'practice' ? 'step' : qc ? 'pquick' : x.probe ? 'probe' : x.state === 'quick' ? 'quick' : 'step';
     const def = qc ?? stepSession(step, seed, how === 'pquick' ? 'quick' : how);
     // each mode saves under its own key, built from the tick key (a unit-scoped step's names its course)
-    if (def) return gate(`topic:${step.topic}`, () => openGenerated(def, undefined, false, { key: pathStepKey(s.activeCourse ?? 'ear', step.id, how), title, sessionId: stepSessionId(how, step.id), brief: step.topic ? briefFor(step.topic, step.level ?? 1, { ...(x.state === 'tested' ? { keepStep: step.id } : {}), level: step.level ?? 1, pathStep: step.id }) : undefined }));
+    if (def) return gate(step.level !== undefined ? `topic:${step.topic}:${step.level}` : `topic:${step.topic}`, () => openGenerated(def, undefined, false, { key: pathStepKey(s.activeCourse ?? 'ear', step.id, how), title, sessionId: stepSessionId(how, step.id), brief: step.topic ? briefFor(step.topic, step.level ?? 1, { ...(x.state === 'tested' ? { keepStep: step.id } : {}), level: step.level ?? 1, pathStep: step.id }) : undefined }));
     // A step that can't build a session (0.68.1): never a dead tap — practice its skill instead.
     pendingStep.current = null;
     practiceSkill(step.skill);

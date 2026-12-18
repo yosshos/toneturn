@@ -12,7 +12,7 @@ import { noteAt, tuningById } from '../src/engine/fretboard';
 import { KEYS_LEVEL_DIFF, stepCatalogue } from '../src/engine/path';
 import { FAMILY_GLYPH } from '../src/ui/stepGlyphs';
 import { MINI_LESSONS } from '../src/content/minilessons';
-import { UNIT_LESSON } from '../src/content/units';
+import { lessonOf } from './lessonOf';
 import { TOPIC_GEN, genTopic, asChoice } from '../src/engine/topicKit';
 import '../src/engine/topics';
 import type { Drill, DrillSpec, PlayedNote, ScaleType } from '../src/engine/drills/types';
@@ -287,8 +287,8 @@ describe('wiring', () => {
     for (const f of ['k-indep', 'k-sharm', 'g-harm']) expect(FAMILY_GLYPH[f], f).toBeDefined();
     expect(new Set(['k-indep', 'k-sharm', 'g-harm'].map((f) => FAMILY_GLYPH[f])).size).toBe(3);
     for (const id of ['hand-independence', 'scale-harm', 'bh-four-dim', 'bh-borrow']) expect(MINI_LESSONS[id], id).toBeDefined();
-    expect(UNIT_LESSON['tech:k-indep-1']).toBe('hand-independence');
-    expect(UNIT_LESSON['tech:k-sharm-19']).toBe('bh-borrow');
+    expect(lessonOf('tech:k-indep-1')).toBe('hand-independence');
+    expect(lessonOf('tech:k-sharm-19')).toBe('bh-borrow');
   });
   it('every new guitar technique level runs in 12 keys inside the neck', () => {
     for (const id of ['g-scales-11', 'g-scales-12', 'g-lead-11', 'g-picking-10', 'g-rhythm-11', ...Array.from({ length: 16 }, (_, i) => `g-harm-${i + 1}`)]) {

@@ -12,7 +12,7 @@ import '../src/engine/topicsJazzEar';
 import { FAMILY_GLYPH } from '../src/ui/stepGlyphs';
 import { levelTestStepIds } from './levelTest/reach';
 import { MINI_LESSONS } from '../src/content/minilessons';
-import { UNIT_LESSON } from '../src/content/units';
+import { lessonOf } from './lessonOf';
 import { callSound, REPLAY_SLOW } from '../src/engine/drills/phraseDrills';
 import { generate } from '../src/engine/drills/generate';
 import { inBassTrack } from '../src/engine/drills/bassNiche';
@@ -154,7 +154,7 @@ describe('phrases by ear: wiring', () => {
     expect(new Set(['k-phrase', 'g-phrase', 'b-phrase'].map((f) => FAMILY_GLYPH[f])).size).toBe(3);
     const ml = MINI_LESSONS['phrase-by-ear'];
     expect(ml.title.en).toBe('Learning lines by ear');
-    for (const f of ['k-phrase', 'g-phrase', 'b-phrase']) expect(UNIT_LESSON[`tech:${f}`]).toBe('phrase-by-ear');
+    for (const f of ['k-phrase', 'g-phrase', 'b-phrase']) expect(lessonOf(`tech:${f}`)).toBe('phrase-by-ear');
     for (const inst of ['piano', 'guitar', 'bass'] as const) {
       expect([...levelTestStepIds(inst)].some((id) => id.includes('-phrase-')), inst).toBe(true);
 

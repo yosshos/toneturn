@@ -2,8 +2,8 @@
 // each opens its own mini-lesson (short + In depth, bilingual, no emoji), and the level test can place it.
 import { describe, expect, it } from 'vitest';
 import { MINI_LESSONS } from '../src/content/minilessons';
-import { UNIT_LESSON } from '../src/content/units';
-import { DRILL_CONCEPT } from '../src/content/theoryConcepts';
+import { lessonOf } from './lessonOf';
+import { teachesOf } from '../src/content/lessonKeys';
 import { testedLevelIds } from '../src/engine/ladderFacts';
 import { contentTier } from '../src/engine/contentTier';
 
@@ -23,8 +23,8 @@ const LESSON_OF: Record<string, string> = {
 describe('the new piano levels open their own lesson', () => {
   it('each level → its concept → its lesson (no off-topic family lesson)', () => {
     for (const [lv, lesson] of Object.entries(LESSON_OF)) {
-      expect(DRILL_CONCEPT[lv], lv).toBeDefined();
-      expect(UNIT_LESSON[`tech:${lv}`], lv).toBe(lesson);
+      expect(teachesOf(`tech:${lv}`)[0], lv).toBeDefined();
+      expect(lessonOf(`tech:${lv}`), lv).toBe(lesson);
     }
   });
   it('the lessons are bilingual, have an In-depth part, and carry no emoji', () => {
