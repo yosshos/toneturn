@@ -4,6 +4,7 @@
 // is sung in the real exercise screen (count-in, click and now-cue included); the screen only hands its score back.
 // The state is saved before every probe (a reload shows the same probe).
 
+import { countNoun } from '../engine/plural';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { VoiceRange } from '../engine/vocal';
 import { savedVoiceStart, verdictOf, voiceRungOf, withFirstSteps, withRelatedStarts, type VoiceRung } from '../engine/voiceTestSteps';
@@ -46,7 +47,7 @@ const TX = {
     placed: (n: number) => `Level\u00a0${n}`,
     just: 'just starting',
     agree: (n: number) => `agrees at Level\u00a0${n} — the rest placed with it`,
-    progFirst: (n: number, m: number) => `${n} areas · about ${m} min`,
+    progFirst: (n: number, m: number) => `${countNoun(n, 'areas', 'en')} · about ${m} min`,
     prog: (d: number, n: number, m: number) => `${d} done · ${n} to go · about ${m} min left`,
   },
   he: {
@@ -68,7 +69,7 @@ const TX = {
     placed: (n: number) => `רמה\u00a0${n}`,
     just: 'בהתחלה',
     agree: (n: number) => `מסכים על רמה\u00a0${n} — השאר ממוקם איתו`,
-    progFirst: (n: number, m: number) => `${n} תחומים · עוד כ-${m} דק׳`,
+    progFirst: (n: number, m: number) => `${countNoun(n, 'תחומים', 'he')} · עוד כ-${m} דק׳`,
     prog: (d: number, n: number, m: number) => `${d} נעשו · עוד ${n} · עוד כ-${m} דק׳`,
   },
 };

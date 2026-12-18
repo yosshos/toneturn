@@ -649,7 +649,7 @@
 :root:root .lt2-orient .sep { color: var(--ink-dim); font-weight: 400; }
 :root:root .lt2-orient.flash { border-color: var(--c2-acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c2-acc) 16%, transparent); }
 :root:root .lt2-lvp { font-size: 13px; font-weight: 600; color: var(--c2-acc); background: var(--c2-soft); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
-:root:root .lt2-chk { font-size: 12px; font-weight: 600; color: var(--ink-soft); border: 1px dashed var(--ink-dim); border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+:root:root .lt2-chk { font-size: 12px; font-weight: 600; color: var(--ink-soft); border: 1.5px dotted var(--ink-dim); border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
 :root:root .lt2-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 :root:root .lt2-pc { display: inline-block; white-space: nowrap; font-size: 13.5px; font-weight: 500; color: var(--ink-soft); background: var(--card); border: 1px solid var(--line-strong); border-radius: 999px; padding: 4px 11px; }
 :root:root .lt2-pc.new { background: var(--c2-soft); color: var(--c2-acc); }
@@ -717,7 +717,7 @@
 :root:root .lt2-plc.agreed::before { box-shadow: none; background: var(--ink-dim); width: 4px; height: 4px; }
 :root:root .lt2-plc.big { font-size: 13px; }
 :root:root .lt2-stag { font-size: 12.5px; color: var(--ink-dim); white-space: nowrap; }
-:root:root .lt2-rep { font-size: 14px; color: var(--ink-soft); padding: 10px 12px; border-radius: 14px; border: 1px dashed var(--line-strong); }
+:root:root .lt2-rep { font-size: 14px; color: var(--ink-soft); padding: 10px 12px; border-radius: 14px; border: 1.5px dotted var(--line-strong); }
 :root:root .lt2-legend { display: grid; gap: 6px; margin: 4px 2px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; font-size: 13px; color: var(--ink-dim); }
 :root:root .lt2-legend p { margin: 0; font-weight: 600; color: var(--ink-soft); }
 :root:root .lt2-legend div { display: flex; gap: 8px; align-items: baseline; }
@@ -1001,7 +1001,6 @@
 :root:root .lt2-auto .ring .arc { stroke-dashoffset: 63; animation: lt2-ring linear forwards; }
 :root:root .lt2-auto .sp { flex: 1; }
 :root:root .lt2-auto .pz { font-weight: 500; font-size: 14px; color: var(--c2-acc); text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; padding: 4px 2px; cursor: pointer; }
-@keyframes lt2-ring { from { stroke-dashoffset: 63; } to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { :root:root .lt2-auto .ring .arc { animation: none; stroke-dashoffset: 31; } }
 :root:root .lt2-areacard { display: grid; justify-items: center; gap: 8px; text-align: center; padding: 18px 16px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); }
 :root:root .lt2-areacard .ac-eye { font-size: 13px; color: var(--ink-dim); }

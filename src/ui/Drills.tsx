@@ -4740,8 +4740,8 @@ const LT_TX = {
     skip: 'Skip the test',
     tooHard: 'Too hard — next',
     lvl: (n: number) => `Level\u00a0${n}`,
-    prog: (d: number, g: number, m: number) => `${d === 1 ? 'One sub-area' : `${d} sub-areas`} done · ${g} to go · about ${m} min left`,
-    progFirst: (n: number, m: number) => `${n === 1 ? 'One sub-area' : `${n} sub-areas`} · about ${m} min`,
+    prog: (d: number, g: number, m: number) => `${d === 1 ? 'One sub-area' : countNoun(d, 'sub-areas', 'en')} done · ${g} to go · about ${m} min left`,
+    progFirst: (n: number, m: number) => `${n === 1 ? 'One sub-area' : countNoun(n, 'sub-areas', 'en')} · about ${m} min`,
     tempo: (n: number) => `· Level\u00a0${n} tempo`,
     major: 'major',
     minor: 'minor',
@@ -4768,19 +4768,19 @@ const LT_TX = {
     change: (a: number, b: number) => `Level\u00a0${a} → Level\u00a0${b}`,
     areaStartLine: 'is just starting',
     othersSame: 'Your other areas are unchanged.',
-    subAreas: (n: number) => (n === 1 ? 'one sub-area' : `${n} sub-areas`),
+    subAreas: (n: number) => (n === 1 ? 'one sub-area' : countNoun(n, 'sub-areas', 'en')),
     autoIn: (n: number) => `Count-in in ${n}`,
     pause: 'Pause',
     paused: 'Paused',
     goOn: 'Go on',
     saved: (n: number) => `Saved — part ${n} done`,
     // no discouraging zero: with nothing placed yet the line names only what is left
-    savedSub: (d: number, g: number) => (d === 0 ? `${g} to go` : `${d === 1 ? 'One sub-area' : `${d} sub-areas`} placed · ${g} to go`),
+    savedSub: (d: number, g: number) => (d === 0 ? `${g} to go` : `${d === 1 ? 'One sub-area' : countNoun(d, 'sub-areas', 'en')} placed · ${g} to go`),
     savedNote: 'Placed areas count from now. The rest keep their current start; nothing is locked.',
     continueNow: 'Continue now',
     done: 'Done',
     yourLevels: 'Your levels',
-    placedN: (n: number) => (n === 1 ? 'One sub-area placed' : `${n} sub-areas placed`),
+    placedN: (n: number) => (n === 1 ? 'One sub-area placed' : `${countNoun(n, 'sub-areas', 'en')} placed`),
     takes: (n: number) => (n === 1 ? 'One take' : `${n} takes`),
     xpNote: '4 a clean take, 2 almost, 1 otherwise',
     bonus: 'Test bonus',
@@ -4894,7 +4894,9 @@ const AreaName = ({ course, area }: { course: CourseId; area: string }) => (
 function passiveObsOf(m: TakeMetrics, d: Drill): LtPassiveObs {
   return { notesClean: (m.accuracy ?? 0) >= 1, notes: d.notes.length, sev: passiveSeverity(m, d.goal.articulation) };
 }
-const outcomeOf = (m: TakeMetrics): LtOutcome => (m.verdict === 'clean' ? 'clean' : m.verdict === 'almost' ? 'almost' : 'miss');
+/** analyze.ts's verdict, named as the level test names it (a test take 'not' is a 'miss'). */
+const LT_OF_VERDICT: Record<NonNullable<TakeMetrics['verdict']>, LtOutcome> = { clean: 'clean', almost: 'almost', not: 'miss' };
+const outcomeOf = (m: TakeMetrics): LtOutcome => LT_OF_VERDICT[m.verdict];
 
 /** The playing level test on the one engine (docs/SPEC-LEVEL-TEST-ADAPTIVE.md v0.4): units, bracket search, sittings. */
 function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOctave, onOctave, kit, bassTuning, noJazz, tracks, legacyStarts, report, scope, onHead }: LevelTestProps & { bassTuning?: string }) {
@@ -5301,7 +5303,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
           </h3>
           {nextArea.name.en !== axisNameText(course, nextArea.area) && (
             <p>
-              {tx.next}: <AreaName course={course} area={nextArea.area} /> › {nextArea.name[lang]}
+              {tx.next}: <AreaName course={course} area={nextArea.area} /> · {nextArea.name[lang]}
             </p>
           )}
         </div>
@@ -5312,7 +5314,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
             <Icon k="next" />
           </span>
           <span>
-            {tx.next}: <AreaName course={course} area={nextUnit.area} /> › {nextUnit.name[lang]}
+            {tx.next}: <AreaName course={course} area={nextUnit.area} /> · {nextUnit.name[lang]}
           </span>
         </p>
       )}
