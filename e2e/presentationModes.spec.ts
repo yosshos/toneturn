@@ -62,7 +62,7 @@ const CASES: Case[] = [
   {
     mode: 'staff',
     family: 'voicings',
-    level: 'voicings-13',
+    level: 'voicings-3',
     tag: 'staff',
     check: async (page) => {
       await expect(page.locator('.drill-staff').first()).toBeVisible();
@@ -73,7 +73,7 @@ const CASES: Case[] = [
   {
     mode: 'symbol',
     family: 'voicings',
-    level: 'voicings-13',
+    level: 'voicings-16',
     tag: 'symbol-chords',
     check: async (page) => {
       await expect(page.locator('[data-mode-word="symbol"]')).toBeVisible();
@@ -93,12 +93,13 @@ const CASES: Case[] = [
   {
     mode: 'diagram',
     family: 'voicings',
-    level: 'voicings-13',
+    level: 'voicings-3',
     tag: 'diagram-chords',
     check: async (page) => {
       const kd = page.locator('[data-keys-diagram]');
       await expect(kd).toBeVisible();
       await expect(page.locator('[data-strip-cells]')).toBeVisible();
+      await expect(page.locator('.kd-dot.now').first()).toBeVisible();
       await expect(page.locator('[data-diagram-legend]')).toBeVisible();
       await expect(page.locator('[data-mode-word="diagram"]')).toBeVisible();
       // one keyboard layer: no staff under the diagram

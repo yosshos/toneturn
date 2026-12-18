@@ -162,7 +162,11 @@ export function NameCard({ drill, lang, bpm, reason = false }: { drill: Drill; l
   // the item's own name (key and pattern first, then its details), as the take's header names it; the step's title
   // only when the item has none
   const title = (drill.title?.[lang] || levelOfDrill(drill)?.title[lang]) ?? '';
-  const [head, ...rest] = title.split(/:\s+| · /);
+  // "Hands together, 2 octaves: C major · parallel": the name after the colon, its details after it, the prefix last
+  const colon = title.indexOf(': ');
+  const pre = colon > 0 ? title.slice(0, colon) : null;
+  const [head, ...more] = (colon > 0 ? title.slice(colon + 2) : title).split(' · ');
+  const rest = pre ? [...more, pre] : more;
   const nps = reason ? drillShape(drill, bpm ?? drill.startBpm).nps : null;
   return (
     <div className="name-mode" data-name-card="1">
