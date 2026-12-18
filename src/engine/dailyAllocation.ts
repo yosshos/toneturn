@@ -308,7 +308,12 @@ export interface CandCell {
   placed?: boolean;
   /** Days this week it was played (the engine's week coverage); absent = 0. */
   week?: number;
+  /** SPEC-LEVEL-TEST-ADAPTIVE §6.6: an unconfirmed ("Not yet checked") step — how many unconfirmed steps its clean take
+   *  confirms (select.ts SelectCand.confirm). It stays a candidate below the placed start: a quick confirmation take. */
+  confirm?: number;
 }
+/** §6.6: a confirmation take's minutes in a block's budget (one take, its count-in and line). */
+export const CONFIRM_TAKE_MINUTES = 1;
 /** The key of the week (a product rule, SPEC-DAILY-WORKOUT): its cell gets this much extra need in the one engine. */
 export const WEEK_KEY_BONUS = 0.25;
 
@@ -325,7 +330,8 @@ export const WEEK_KEY_BONUS = 0.25;
 export function cellPool(cands: readonly CandCell[], axis: string, day?: string): CandCell[] {
   const end = day ? `${day}T23:59:59.999Z` : '';
   const ok = cands.filter((c) => c.axis === axis && c.offered && !c.cool && (c.s < 2 || (!!end && (c.due ?? '') <= end)));
-  return ok.some((c) => !c.placed) ? ok.filter((c) => !c.placed) : ok;
+  // (§6.6: an unconfirmed placed step stays — the one selector caps its confirmation takes)
+  return ok.some((c) => !c.placed) ? ok.filter((c) => !c.placed || (c.confirm ?? 0) > 0) : ok;
 }
 /** §2.9 (c): the piece links' extra need over a pool of cells (key → bonus): the closest stage of each link (select.ts). */
 export const cellPieceBonuses = (pool: readonly CandCell[], links: readonly PieceLinkLike[] | undefined): Map<string, number> =>
@@ -334,7 +340,7 @@ export const cellPieceBonuses = (pool: readonly CandCell[], links: readonly Piec
     pool.map((c) => ({ id: c.key, ...(c.fam !== undefined ? { fam: c.fam } : {}), root: c.root, minor: c.group === 'minor', ...(c.level !== undefined ? { level: c.level } : {}) })),
   );
 
-export function pickCells(cands: readonly CandCell[], axis: string, minutes: number, o: { weekRoot?: number | null; weekGroup?: 'major' | 'minor'; day?: string; /** SPEC-REPERTOIRE-READING §2.9 (c): the pieces in progress' drill links (extra need, select.ts). */ pieceLinks?: readonly PieceLinkLike[]; /** The level-gap term (owner 2026-12-17 late): each sub-area's share (practice/subGate.ts subGapShares). */ subGap?: Partial<Record<string, number>> } = {}): string[] {
+export function pickCells(cands: readonly CandCell[], axis: string, minutes: number, o: { weekRoot?: number | null; weekGroup?: 'major' | 'minor'; day?: string; /** SPEC-REPERTOIRE-READING §2.9 (c): the pieces in progress' drill links (extra need, select.ts). */ pieceLinks?: readonly PieceLinkLike[]; /** The level-gap term (owner 2026-12-17 late): each sub-area's share (practice/subGate.ts subGapShares). */ subGap?: Partial<Record<string, number>>; /** §6.6: the confirmation takes this block may still hold (the session's confirmCap less those planned). */ confirmMax?: number } = {}): string[] {
   const pool = cellPool(cands, axis, o.day);
   if (!pool.length) return [];
   const today = o.day ?? new Date().toISOString().slice(0, 10);
@@ -351,14 +357,15 @@ export function pickCells(cands: readonly CandCell[], axis: string, minutes: num
       group: c.rung,
       order: c.i,
       gap: c.s === 2 || c.placed ? 0 : Math.max(0, Math.min(1, 1 - c.share)),
-      last: c.last ? c.last.slice(0, 10) : c.placed ? today : '',
+      last: c.last ? c.last.slice(0, 10) : c.placed && !c.confirm ? today : '',
       week: c.week ?? 0,
       ready: true,
-      minutes: c.minutes,
+      minutes: c.confirm ? CONFIRM_TAKE_MINUTES : c.minutes,
+      ...(c.confirm ? { confirm: c.confirm } : {}),
       ...(bonus > 0 ? { bonus } : {}),
     };
   });
-  return pickBudget(bc, minutes, today);
+  return pickBudget(bc, minutes, today, undefined, o.confirmMax ?? 0);
 }
 
 // ---------------------------------------------------------------- the split of today's minutes (DA §3.1–§3.5)

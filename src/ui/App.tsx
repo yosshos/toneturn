@@ -337,6 +337,7 @@ import { assignRunKey, hasCoachRun, loadOpenRun, loadQueueIds } from '../storage
 import { addSessionRecord, clampDaily, dailyMinutesOf, legacyRunSlotKey, pickRun, practiceDaysOf, runSlotKey, sessionRecordOf, todayEditsFor, todayFocusFor, weeklyGoalMin, withTodayEdits, type SessionFocus } from '../engine/practiceSession';
 import { AllLessons, newlyTicked, nodeTitle, stepTitle, useMasteryView, usePathView, useTickWriter } from './Path';
 import { dayNumber, daysOf, daysRows, tickKey } from '../storage/testRows';
+import { unconfirmedOf } from '../engine/practice/unconfirmedOf';
 import { checkpointTech, checkTechStars, leadsTo, masteryLine, strengthenDrills, strengthenStep, unitMastery, UNIT_MASTERY_XP } from '../engine/pathMastery';
 import { THEMES, checkpointParts, checkpointSession, quickCheckLesson, quickCheckSeed, recordStep, stepSession, stepStars, testOutPassed, testOutSession, type PathStep, type PathUnit, type UnitStep } from '../engine/path';
 import { FriendsScreen } from './lazyScreens';
@@ -1160,6 +1161,8 @@ export function App() {
   const s = forced ? { ...s0, uiLang: baseOf(forced), outputLang: baseOf(forced), locale: forced } : s0;
   // SPEC-LEVEL-TEST §5.2: every start read goes through drillStartOf (the starts rows' fold)
   const startsNow = (p: Progress = progress) => drillStartOf(p, s);
+  // SPEC-LEVEL-TEST-ADAPTIVE §6.6: the steps the level test played clean (its `placedlv` days), for "Not yet checked"
+  const testCleanNow = useMemo(() => Object.keys(daysOf(progress.axisRows, 'placedlv')), [progress.axisRows]);
   const t = STRINGS[s.uiLang];
   const loc = localeInfo(s.locale ?? s.uiLang);
   // Report a problem: where the player is goes with a report
@@ -4215,7 +4218,7 @@ export function App() {
     // classic one; every pick through the one offer gate. Any failure falls back to the classic plan.
     if (daOn(s, course.id) && !tmpl) {
       try {
-        const da = daPlan({ s, starts: startsNow(), ds: dsW, items: progress.drillItems ?? {}, course: course.id, day: today, T: Math.max(5, baseMinutes - (teacherTp ? teacherTp.minutes - teacherTp.extend : 0)), reviewsDue: inp.reviewsDue, view: pathView, midi: !!s.midiInput, input: !!s.midiInput || !s.noMic, currentPiece: course.id === 'keys' ? curPiece : null, ledger: ledgerFromDays(dayRowsOf(progress.axisRows), course.id), ...(pieceLinks.length ? { pieceLinks } : {}), studioSessions: studioSessionsOf(axisReaders(progress.axisRows).improvLog(course.id), Object.values(progress.drillItems ?? {}).flatMap((st) => (st.history ?? []).map((h) => Date.parse(h.at)))), ...(course.id === 'voice' ? { voice: { vocal: progress.vocal, axisRows: progress.axisRows, mic: !s.noMic } } : {}), round: (claimed) => {
+        const da = daPlan({ s, starts: startsNow(), ds: dsW, items: progress.drillItems ?? {}, course: course.id, day: today, T: Math.max(5, baseMinutes - (teacherTp ? teacherTp.minutes - teacherTp.extend : 0)), reviewsDue: inp.reviewsDue, view: pathView, midi: !!s.midiInput, input: !!s.midiInput || !s.noMic, currentPiece: course.id === 'keys' ? curPiece : null, ledger: ledgerFromDays(dayRowsOf(progress.axisRows), course.id), testClean: testCleanNow, ...(pieceLinks.length ? { pieceLinks } : {}), studioSessions: studioSessionsOf(axisReaders(progress.axisRows).improvLog(course.id), Object.values(progress.drillItems ?? {}).flatMap((st) => (st.history ?? []).map((h) => Date.parse(h.at)))), ...(course.id === 'voice' ? { voice: { vocal: progress.vocal, axisRows: progress.axisRows, mic: !s.noMic } } : {}), round: (claimed) => {
           // SKILLS-FIX §1.4: the session's round after the warm-up (never its material)
           const c = planBlockRound({ ...roundWorld(course.id), claimed });
           return c ? { area: c.area, t: c.t, minutes: c.minutes } : null;
@@ -5140,13 +5143,14 @@ export function App() {
         if (q.length) queue = q.slice(0, 1);
       }
     } else if (tg.kind === 'key') {
-      if (inst) fam = keySessionLadder(families(inst), tg.root, tg.group, matrixTierOf(s, ds, items, startsNow()), items, { jazz: ds.emphasis === 'jazz', instrument: inst, ...(inst === 'piano' ? { licks: lickPool(items, s.lickBook), gates: pianoGatesOf(s, ds, items, startsNow()) } : {}), focus: focusOf(s, inst === 'piano' ? 'keys' : inst), keyRound: ds.keyRound, keyLead: ds.keyLead, closerN: ds.keyCloser?.n ?? 0 });
+      if (inst) fam = keySessionLadder(families(inst), tg.root, tg.group, matrixTierOf(s, ds, items, startsNow()), items, { jazz: ds.emphasis === 'jazz', instrument: inst, ...(inst === 'piano' ? { licks: lickPool(items, s.lickBook), gates: pianoGatesOf(s, ds, items, startsNow()) } : {}), focus: focusOf(s, inst === 'piano' ? 'keys' : inst), keyRound: ds.keyRound, keyLead: ds.keyLead, closerN: ds.keyCloser?.n ?? 0, unconfirmed: unconfirmedOf({ inst, starts: startsNow(), items, order: ds.keyOrder, testClean: testCleanNow }).covers });
     } else if (tg.kind === 'rung' && tg.cells?.length) {
       // the new daily workout's segment: the cells the offer gate allowed, in the picked order, walked as long as the block
       const byKey = new Map(cellsNow().map((c) => [cellKey(c), c]));
       const cs = tg.cells.map((k) => byKey.get(k)).filter((c): c is MatrixCell => !!c);
       if (cs.length) {
-        fam = planFamily(cs.map((cell) => ({ cell, why: 'strengthen' as const })), { en: axisName(wCourse, tg.axis ?? 'technique', 'en'), he: axisName(wCourse, tg.axis ?? 'technique', 'he') });
+        // SPEC-LEVEL-TEST-ADAPTIVE §6.6: the block's "Not yet checked" steps are quick confirmation takes (once, at the target)
+        fam = planFamily(cs.map((cell) => ({ cell, why: tg.confirm?.includes(cellKey(cell)) ? ('confirm' as const) : ('strengthen' as const) })), { en: axisName(wCourse, tg.axis ?? 'technique', 'en'), he: axisName(wCourse, tg.axis ?? 'technique', 'he') });
         walk = true;
       }
     } else if (tg.kind === 'rung' || tg.kind === 'item') {
@@ -6928,6 +6932,7 @@ export function App() {
       {route === 'drills' && (
         <Drills
           starts={startsNow()}
+          testClean={testCleanNow}
           tested={!!progress.testsDone?.[courseOfInstrument(drillSettingsOf(s).instrument)]}
           key={`${drillsKey === null ? (drillsFamily ? `drills-fam-${drillsFamily.id}` : 'drills') : `drills-key-${drillsKey}-${drillsGroup ?? ''}-${drillsLevel?.id ?? ''}`}-${drillsNonce}`}
           startCoach={drillFrom.current === 'workout' ? coachInit.current : drillFrom.current === 'assign' ? assignCoach.current : null}
@@ -7109,6 +7114,7 @@ export function App() {
       {route === 'songs' && (
         <Drills
           starts={startsNow()}
+          testClean={testCleanNow}
           tested={!!progress.testsDone?.[courseOfInstrument(drillSettingsOf(s).instrument)]}
           key="songs"
           lang={s.uiLang}

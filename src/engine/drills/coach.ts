@@ -219,6 +219,8 @@ export interface CoachState {
   pace?: number;
   /** SPEC-SPIRAL-PRACTICE §2.5: the items whose cold check (owner Q44/Q46: measuring take) was played this session (one each). */
   coldDone?: string[];
+  /** SPEC-LEVEL-TEST-ADAPTIVE §6.6: the steps whose quick confirmation take was played this session (one each). */
+  confirmDone?: string[];
   /** SPEC-WARMUP (tempo/warm.ts warmNext): the item's warm take missed — played once more at this ♩. */
   warmRedo?: number;
   /** SPEC-WARMUP: the items warmed up in this session (one warm-up per item and session, both coaches). */
@@ -315,6 +317,8 @@ export interface CoachTake {
   /** SPEC-SPIRAL-PRACTICE §2.5, owner Q44/Q46 (2026-12-06): the measuring take — the item's first take at last time's
    *  finishing tempo on a later day, right after the declared warm-up (warmUp.ts); saved with TakeOpts.measure. */
   coldCheck?: boolean;
+  /** SPEC-LEVEL-TEST-ADAPTIVE §6.6: a quick confirmation take of an unconfirmed step — one take at its target. */
+  confirm?: boolean;
   /** Owner Q42 (warmUp.ts): the declared warm-up — WARM_SHARE (80 %) of the tempo reached, said as such. */
   declared?: boolean;
   /** The warm-up a resumed run opens with (CoachState.resumeWarm): coachAfter answers it and leaves the ladder untouched. */
@@ -1133,6 +1137,8 @@ export function coachTake(fam0: FamilyDef, c: CoachState, items: Record<string, 
   }
   const level = levelOf(fam, c.steps[c.step]);
   const drill = drillOf(level, c.spec, c.keys[c.keyIdx], order);
+  // §6.6: a planned confirmation take — once, at the step's target, after the count-in (no ladder, warm-up or free time)
+  if (level.confirm && !c.confirmDone?.includes(level.id)) return { drill, level, stage: null, bpm: targetBpmOf(level, drill), demo: false, kind: 'main', spec: c.spec, confirm: true };
   // step (f): the challenge take at the end of a clean visit — its own tempo, the full click, no cap
   if (c.chal?.pending) return { drill, level, stage: null, bpm: c.chal.pending.bpm, demo: false, kind: 'main', spec: c.spec, challenge: true, ...(c.chal.pending.follow ? { follow: c.chal.pending.follow } : {}) };
   // Past the basics: straight to the item's tempo (SPEC-COACH-2 §3.3) — but an item never played clean gets one free
@@ -1403,6 +1409,23 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     return { state: c, line: { he: `${line.he} ${announce(t, 'he', take)}`.trim(), en: `${line.en} ${announce(t, 'en', take)}`.trim() }, end: false };
   };
 
+  // SPEC-LEVEL-TEST-ADAPTIVE §6.6: a quick confirmation take answers once — clean confirms the step (and what it builds on,
+  // practice/unconfirmed.ts), a miss makes it an ordinary learning step; either way the walk moves on (no level drops)
+  if (take.confirm) {
+    c.confirmDone = [...(c0.confirmDone ?? []), take.level.id];
+    c.at = undefined;
+    c.misses = 0;
+    c.almost = 0;
+    c.slower = 0;
+    c.up = 0;
+    if (!timeUp && c.step + 1 < c.steps.length) {
+      const nl = toStep(fam, c, c.step + 1, items, order);
+      c.demo = true;
+      const tail = nextTail(nl.title);
+      return next(clean ? RUN_LINES.clean(tail) : { he: `${missLine(m).he}.${tail.he}`, en: `${missLine(m).en}.${tail.en}` }, true);
+    }
+    return next(clean ? praise : { he: `${missLine(m).he}.`, en: `${missLine(m).en}.` });
+  }
   // A lead-in take (owner 2026-12-05): LEAD_CLEAN clean takes over its specs, then the level itself in the same key; the
   // tempo holds after a clean take and drops after a miss (never up); after MISSES_TO_PARK misses it gives way all the same
   if (c.lead && take.kind === 'lead') {

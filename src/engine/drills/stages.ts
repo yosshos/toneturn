@@ -97,6 +97,9 @@ export interface StageInfo {
   levelGap?: number;
   /** BYKEY-AUDIT P5: the visit is the Harmony step that opens a waiting Comping / Solo sub-area — the coach's set favours it. */
   unlock?: true;
+  /** SPEC-LEVEL-TEST-ADAPTIVE §6.6: the rung is an unconfirmed step — how many unconfirmed steps its clean take confirms
+   *  (the one selector's confirmation term, select.ts). */
+  confirm?: number;
 }
 
 // ───────────────────────────── tempo in notes per second (§3) ─────────────────────────────
@@ -665,6 +668,8 @@ export function keySessionLadder(fams: FamilyDef[], root: number, group: FacetGr
   for (const l of levels) if (l.stage?.area && round.due.includes(l.stage.area) && !l.stage.closing && !moreV.has(l.stage.visit)) l.stage = { ...l.stage, roundDue: true };
   const unlocks = new Set(p.chosenR.filter((x) => x.unlock).map((x) => x.lvl.id));
   if (unlocks.size) for (const l of levels) if (unlocks.has(l.id)) l.stage = { ...l.stage!, unlock: true };
+  // §6.6: an unconfirmed rung's visits carry its confirmation weight (the set's cap: select.ts confirmCarriers)
+  if (opts.unconfirmed?.size) for (const l of levels) if (l.stage && !l.stage.closing && !l.stage.fresh && !l.stage.closer && opts.unconfirmed.has(l.stage.rung)) l.stage = { ...l.stage, confirm: opts.unconfirmed.get(l.stage.rung)! };
   // BYKEY-AUDIT P2/P3: each sub-area's standing over all its gated rungs, for the coach's balance terms
   let keySessions: number[] | undefined;
   if (scaleArea === 'scales') {

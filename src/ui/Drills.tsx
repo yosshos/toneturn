@@ -336,7 +336,9 @@ import { countLabel, levelLabel, lw } from '../engine/levelLabel';
 import { ReportButton } from './ReportProblem';
 import { hubItemInput } from '../engine/registry/owner';
 import { rowSteps, subTree, type TreeExercise } from '../engine/practice/subTree';
-import { isoRuns, LevelPill, levelSpan, levelText, StepMeta, stepMarks, TopicTree, TreeLegend, treeText, TREE_ROWS_SHOWN as TREE_ROWS_FOLD } from './TopicTree';
+import { isoRuns, LevelPill, levelSpan, levelText, PlacedMark, StepMeta, stepMarks, TopicTree, TreeLegend, treeText, TREE_ROWS_SHOWN as TREE_ROWS_FOLD } from './TopicTree';
+import { unconfirmedOf } from '../engine/practice/unconfirmedOf';
+import type { PlacedState } from '../engine/practice/unconfirmed';
 import { keySubGates, useCourseView } from './courseProgress';
 import { stepBand, subMarksOf, type StepBand, type SubMarks } from '../engine/practice/subMarks';
 import { AreaBarCard } from './LevelBar';
@@ -574,6 +576,9 @@ function SymbolsScore({ drill, ds, result, beat, lang, live, loop, cue, prior }:
 export interface DrillsProps {
   /** SPEC-LEVEL-TEST §5.2: the level test's start per family (App's `drillStartOf(progress)`; Drills has no Progress). */
   starts: Starts;
+  /** SPEC-LEVEL-TEST-ADAPTIVE §6.6: the steps the level test played clean (`placedlv` ids): with `starts`, the placed
+   *  steps' "Not yet checked" state (practice/unconfirmedOf.ts). */
+  testClean?: readonly string[];
   /** §5.2 (rounds 7–9): Drills' own course has a finished level test (`testsDone[courseOfInstrument(ds.instrument)]`):
    *  an unplaced family gets no placement probe and starts at level 1. */
   tested?: boolean;
@@ -739,7 +744,7 @@ export function Drills(props: DrillsProps) {
     </ChartPrefsProvider>
   );
 }
-function DrillsScreen({ starts, tested = false, lang, settings, onSettings, items, onTake, onBack, queue, onQueueDone, startTest, testScope, onTestDone, onTestEnd, onTestActive, onProgress, onCustomRun, songs, onSing, onVoice, onPieces, onEtude, atTarget, today, startToday, onItem, openKey, openGroup, openFamily, onTodayScreen, openLevel, wayIn, whereOf, onWhere, onFullPractice, channel, onImproviseLick, startCoach, onPractiseThis, practiseMin, queueKey: queueKeyIn, onDiag, pieceLevels, round, roundGate }: DrillsProps) {
+function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSettings, items, onTake, onBack, queue, onQueueDone, startTest, testScope, onTestDone, onTestEnd, onTestActive, onProgress, onCustomRun, songs, onSing, onVoice, onPieces, onEtude, atTarget, today, startToday, onItem, openKey, openGroup, openFamily, onTodayScreen, openLevel, wayIn, whereOf, onWhere, onFullPractice, channel, onImproviseLick, startCoach, onPractiseThis, practiseMin, queueKey: queueKeyIn, onDiag, pieceLevels, round, roundGate }: DrillsProps) {
   /** §1.5 rule 1: a session start through the round gate (no gate, or a run resumed in its session: at once). */
   const gateRound = (m: 'by-key' | 'by-topic', resumed: boolean, start: () => void, o?: { family?: string; keyName?: string }) => (roundGate && !resumed ? roundGate(m, start, o) : start());
   const tx = T[lang];
@@ -932,6 +937,9 @@ function DrillsScreen({ starts, tested = false, lang, settings, onSettings, item
     return { ...matrixSummary(cells), cellsList: cells };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, matrixTier, ds.instrument, ds.emphasis, settings.lickBook, settings.styleFocus, pView, view.k, today?.day, planReady]);
+  // SPEC-LEVEL-TEST-ADAPTIVE §6.6: the placed steps' states ("Placed" / "Not yet checked") on this instrument
+  const ucInst = (ds.instrument ?? 'piano') as Parameters<typeof unconfirmedOf>[0]['inst'];
+  const uc = useMemo(() => (ds.instrument === 'drums' ? null : unconfirmedOf({ inst: ucInst, starts, items, order: ds.keyOrder, ...(testClean ? { testClean } : {}) })), [ucInst, ds.instrument, starts, items, ds.keyOrder, testClean]);
   // SPEC-DAILY-WORKOUT §5: "+N new exercises opened" when the tier rose (kept per instrument, shown for 3 days)
   const gainedCells = useMemo(() => {
     const mi = matrixInst(ds.instrument);
@@ -991,7 +999,7 @@ function DrillsScreen({ starts, tested = false, lang, settings, onSettings, item
     const mi = ri === 'piano' || ri === 'guitar' || ri === 'bass' ? ri : null;
     try {
       if (kind === 'fam') return familiesOf(ds.instrument ?? 'piano').find((f) => f.id === a) ?? null;
-      if (kind === 'key' && mi && (a === 'major' || a === 'minor')) return keySessionLadder(familiesOf(mi), Number(b), a, matrixTier, items, { jazz: ds.emphasis === 'jazz', instrument: mi, ...(mi === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: pianoGatesOf(settings, ds, items, starts) } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)), keyRound: ds.keyRound, keyLead: ds.keyLead, closerN: ds.keyCloser?.n ?? 0 });
+      if (kind === 'key' && mi && (a === 'major' || a === 'minor')) return keySessionLadder(familiesOf(mi), Number(b), a, matrixTier, items, { jazz: ds.emphasis === 'jazz', instrument: mi, ...(mi === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: pianoGatesOf(settings, ds, items, starts) } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)), keyRound: ds.keyRound, keyLead: ds.keyLead, closerN: ds.keyCloser?.n ?? 0, ...(uc?.covers.size ? { unconfirmed: uc.covers } : {}) });
       if (kind === 'today' && today) {
         const v = todayView(todayTech({ settings, starts, ds, items, minutes: today.minutes, day: today.day }), { k: 'hub' });
         return v && v.k === 'run' ? (v.coach ?? null) : null;
@@ -1084,7 +1092,7 @@ function DrillsScreen({ starts, tested = false, lang, settings, onSettings, item
           if (!t) return;
           const root = ((drillKeyOf(t.drill) % 12) + 12) % 12;
           const g: FacetGroup = drillMinorOf(t.drill) ? 'minor' : 'major';
-          const lad = keySessionLadder(familiesOf(mi), root, g, matrixTier, items, { jazz: ds.emphasis === 'jazz', instrument: mi, ...(mi === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: pianoGatesOf(settings, ds, items, starts) } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)), keyRound: ds.keyRound, keyLead: ds.keyLead, closerN: ds.keyCloser?.n ?? 0 });
+          const lad = keySessionLadder(familiesOf(mi), root, g, matrixTier, items, { jazz: ds.emphasis === 'jazz', instrument: mi, ...(mi === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: pianoGatesOf(settings, ds, items, starts) } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)), keyRound: ds.keyRound, keyLead: ds.keyLead, closerN: ds.keyCloser?.n ?? 0, ...(uc?.covers.size ? { unconfirmed: uc.covers } : {}) });
           if (!lad) return;
           setView({ k: 'run', queue: [], i: 0, from: left.from, coach: lad, ladder: true, rk: `key:${inst}:${g}:${root}`, back: back({ en: `Back to ${fam.title.en}`, he: `חזרה ל${isoLatin(fam.title.he)}` }) });
         },
@@ -1350,7 +1358,7 @@ function DrillsScreen({ starts, tested = false, lang, settings, onSettings, item
             {lang === 'he' ? `לתרגל את זה · ${practiseMin} דק׳` : `Practise this · ${practiseMin} min`}
           </button>
         ) : null}
-        <FamilyView row={view.row ? { sub: view.sub ?? null } : undefined} lang={lang} ds={ds} f={view.f} items={items} start={starts[view.f.id]} todayLevels={todayTopicLevels} assigned={assignedLv} pieceLevels={pieceLevels} onRun={(q, i) => setView({ k: 'run', queue: q, i, from: view })} onPage={(id, root) => setView({ k: 'keypage', root, rung: { id, wayIn: todayTopicLevels?.has(id) ? 'today' : 'practice' }, from: view })} />
+        <FamilyView placedState={uc?.state} row={view.row ? { sub: view.sub ?? null } : undefined} lang={lang} ds={ds} f={view.f} items={items} start={starts[view.f.id]} todayLevels={todayTopicLevels} assigned={assignedLv} pieceLevels={pieceLevels} onRun={(q, i) => setView({ k: 'run', queue: q, i, from: view })} onPage={(id, root) => setView({ k: 'keypage', root, rung: { id, wayIn: todayTopicLevels?.has(id) ? 'today' : 'practice' }, from: view })} />
       </main>
     );
   // Phase 2 ("one today"): the hub's default view shows the shared plan (the workout block's cells), not a private list
@@ -1426,7 +1434,7 @@ function DrillsScreen({ starts, tested = false, lang, settings, onSettings, item
       keyGrid={
         keyIdx ? (general: React.ReactNode) => <KeyGrid today={todayPlan ? { plan: todayPlan.plan, view: mv, onView: setMv, byKey: todayMarks?.byKey } : undefined} idx={keyIdx} items={items} lang={lang} ds={ds} group={kGroup} onGroup={setKGroup} advanced={keysAdvanced} weekRoot={weekKey(keyIdx, kGroup, items, ds, keyMatrixSum?.cellsList)} onWeek={(root, g) => {
           const mi = matrixInst(ds.instrument);
-          const lad = mi ? keySessionLadder(familiesOf(mi), root, g, matrixTier, items, { jazz: ds.emphasis === 'jazz', instrument: mi, ...(mi === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: pianoGatesOf(settings, ds, items, starts) } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)), keyRound: ds.keyRound, keyLead: ds.keyLead, closerN: ds.keyCloser?.n ?? 0 }) : null;
+          const lad = mi ? keySessionLadder(familiesOf(mi), root, g, matrixTier, items, { jazz: ds.emphasis === 'jazz', instrument: mi, ...(mi === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: pianoGatesOf(settings, ds, items, starts) } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)), keyRound: ds.keyRound, keyLead: ds.keyLead, closerN: ds.keyCloser?.n ?? 0, ...(uc?.covers.size ? { unconfirmed: uc.covers } : {}) }) : null;
           setView(lad ? { k: 'run', queue: [], i: 0, from: { k: 'hub' }, coach: lad, ladder: true, rk: `key:${inst}:${g}:${root}` } : { k: 'run', queue: keySession(keyIdx, root, g, items, 6, 2, (d) => gateDrills([d], 'key.tab', ds.instrument ?? 'piano', items).length > 0), i: 0, from: { k: 'hub' } });
         }} weekResumable={(root, g) => hasCoachRun(`key:${inst}:${g}:${root}`)} todayResumable={hasCoachRun(`today:${inst}`)} onToday={() => {
           // BUILD-PLAN phase 2: the same cells as today's workout technique block (one plan), resumed where it stopped;
@@ -1998,7 +2006,7 @@ function writeClosedSeen(s: ReadonlySet<string>): void {
   }
 }
 
-function FamilyView({ lang, ds, f, items, start, onRun, todayLevels, assigned, onPage, pieceLevels, row }: { /** A By topic row's step list (SPEC-PRACTICE-BY-SUBAREA §2.1): each step's level, keys and marks, with their legend; its sub-area's level and bands (docs/mock-drills-levels.html). */ row?: { sub: { name: { en: string; he: string }; marks: SubMarks | null } | null }; /** SPEC-REPERTOIRE-READING §2.9 (c): levels used in a piece in progress (level id → the piece's title). */ pieceLevels?: Map<string, string> | null; /** A level's item page (its rung on the key page; the week's key first). */ onPage?: (levelId: string, root: number) => void; lang: Lang; ds: DrillSettings; f: FamilyDef; items: Record<string, ItemState>; start?: number; onRun: (q: Drill[], i: number) => void; /** §3.4 / §5.1: the marks — part of today, assigned. */ todayLevels?: Set<string> | null; assigned?: Set<string> }) {
+function FamilyView({ lang, ds, f, items, start, onRun, todayLevels, assigned, onPage, pieceLevels, row, placedState }: { /** SPEC-LEVEL-TEST-ADAPTIVE §6.6: a placed step no take has played — confirmed ("Placed") or not yet ("Not yet checked"). */ placedState?: ReadonlyMap<string, PlacedState>; /** A By topic row's step list (SPEC-PRACTICE-BY-SUBAREA §2.1): each step's level, keys and marks, with their legend; its sub-area's level and bands (docs/mock-drills-levels.html). */ row?: { sub: { name: { en: string; he: string }; marks: SubMarks | null } | null }; /** SPEC-REPERTOIRE-READING §2.9 (c): levels used in a piece in progress (level id → the piece's title). */ pieceLevels?: Map<string, string> | null; /** A level's item page (its rung on the key page; the week's key first). */ onPage?: (levelId: string, root: number) => void; lang: Lang; ds: DrillSettings; f: FamilyDef; items: Record<string, ItemState>; start?: number; onRun: (q: Drill[], i: number) => void; /** §3.4 / §5.1: the marks — part of today, assigned. */ todayLevels?: Set<string> | null; assigned?: Set<string> }) {
   const cur = hubFamilyLevel(f, items, ds.keyOrder, start, ds.instrument ?? 'piano');
   const [open, setOpen] = useState<string>(cur.id);
   // SPEC-PRACTICE-KEYS §3: the family split by scale family (major · minor · melodic/harmonic modes · symmetric) where
@@ -2036,6 +2044,8 @@ function FamilyView({ lang, ds, f, items, start, onRun, todayLevels, assigned, o
   }, [f, closedMap]);
   const [showRev, setShowRev] = useState(false);
   const [showUp, setShowUp] = useState(false);
+  // §6.6: the placed marks on the rows drawn (a closed step keeps its lock), each with its legend entry
+  const placedShown = new Set(levels.filter((l) => !closedMap?.has(l.id)).map((l) => placedState?.get(l.id)).filter((x): x is PlacedState => !!x));
   return (
     <div className="drill-levels">
       {ds.instrument !== 'drums' && <SkillKeyMap lang={lang} ds={ds} f={f} items={items} start={start} onRun={onRun} />}
@@ -2085,9 +2095,10 @@ function FamilyView({ lang, ds, f, items, start, onRun, todayLevels, assigned, o
                 <LevelMeta l={l} lang={lang} />
                 {treeSteps?.get(l.id) && <StepMeta step={treeSteps.get(l.id)!} marks={sm} lang={lang} />}
               </span>
-              {/* BUILD-PLAN D4: the one status ladder (the five stars stay internal: badges, XP, the path's seal). */}
-              <span className="lvl-ladder" data-level-status={ladder.top}>
-                <StatusLadder ladder={ladder} lang={lang} compact />
+              {/* BUILD-PLAN D4: the one status ladder (the five stars stay internal: badges, XP, the path's seal); §6.6 a placed
+                  step no take has played shows "Placed" or "Not yet checked" in its place */}
+              <span className="lvl-ladder" data-level-status={placedState?.get(l.id) ? `placed-${placedState.get(l.id)}` : ladder.top}>
+                {placedState?.get(l.id) ? <PlacedMark state={placedState.get(l.id)!} lang={lang} /> : <StatusLadder ladder={ladder} lang={lang} compact />}
               </span>
             </button>
             {open === l.id && onPage && <LevelPageLink lang={lang} ds={ds} levelId={l.id} onPage={onPage} />}
@@ -2155,7 +2166,7 @@ function FamilyView({ lang, ds, f, items, start, onRun, todayLevels, assigned, o
         </>
       );
       })()}
-      {(treeSteps || anyClosed) && <TreeLegend marks={new Set([...(treeSteps ? stepMarks([...treeSteps.values()], sm) : []), ...(treeSteps && sm?.level != null ? (['pill'] as const) : []), ...(treeSteps && sm && sm.now !== null ? (['bandRev', 'bandNow'] as const) : []), ...(anyClosed ? (['closed'] as const) : [])])} lang={lang} />}
+      {(treeSteps || anyClosed || placedShown.size > 0) && <TreeLegend marks={new Set([...(treeSteps ? stepMarks([...treeSteps.values()], sm) : []), ...(treeSteps && sm?.level != null ? (['pill'] as const) : []), ...(treeSteps && sm && sm.now !== null ? (['bandRev', 'bandNow'] as const) : []), ...(anyClosed ? (['closed'] as const) : []), ...(placedShown.has('confirmed') ? (['placed'] as const) : []), ...(placedShown.has('unconfirmed') ? (['unchecked'] as const) : [])])} lang={lang} />}
     </div>
   );
 }

@@ -68,7 +68,8 @@ import { readingTierOf, sourcesOf } from './courseProgress';
 import { REP_REVIEW_DAYS } from '../engine/repLibrary';
 import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
 import { localDayOf } from '../engine/localDay';
-import { nextVisit, type PieceLinkLike, type VisitCand } from '../engine/drills/select';
+import { confirmCap, confirmWindow, nextVisit, type PieceLinkLike, type VisitCand } from '../engine/drills/select';
+import { unconfirmedOf } from '../engine/practice/unconfirmedOf';
 
 const COVER_KEY = 'toneturn.daCover';
 /** SKILLS-FIX §2.4: the cover log's id version (2 = area ids); a log without it was written in DA section ids. */
@@ -118,6 +119,9 @@ export interface DaPlan {
   /** SPEC-MULTI-TRACK §3.1 (MT7): the session's lead track with two or more tracks (it weighs the V and O areas' shares,
    *  leadTrack.ts); absent with one track. */
   lead?: { track: TrackId; reason: LeadReason };
+  /** SPEC-LEVEL-TEST-ADAPTIVE §6.6: the course's unconfirmed steps, the sessions their confirmation takes need at this
+   *  length's cap, and whether that stretches past CONFIRM_WINDOW (the log's flag). Absent: none. */
+  confirm?: { open: number; sessions: number; stretch: boolean };
 }
 
 /** §5.2: the context's starts (through drillStartOf; a test context with only settings reads their legacy base). */
@@ -156,6 +160,8 @@ export interface Ctx {
   /** SPEC-MULTI-TRACK §3.1: the per-track minutes ledger (leadTrack.ts ledgerFromDays over the day credit log); absent =
    *  none yet (the main track opens the rotation). */
   ledger?: readonly TrackMinutes[];
+  /** SPEC-LEVEL-TEST-ADAPTIVE §6.6: the steps the level test played clean (`placedlv` day ids); absent = none. */
+  testClean?: Iterable<string>;
 }
 
 /** An area's name for the screens: the area map's English name in every locale (SM D10, as AxisName renders it). In
@@ -331,6 +337,8 @@ export interface DaSource {
   /** The level-gap term inside a block (owner 2026-12-17 late): each measured sub-area's share (practice/subGate.ts
    *  subGapShares), read by the block's minutes budget (dailyAllocation pickCells → select.ts pickBudget). Piano only. */
   subGap?: Partial<Record<string, number>>;
+  /** SPEC-LEVEL-TEST-ADAPTIVE §6.6: how many placed steps are still unconfirmed ("Not yet checked"). */
+  unconfirmed?: number;
   /** The family doses owed today (DA rule 6), given the week's quota. */
   doses(owed: { time: boolean; touch: boolean }): { time: string[]; touch: string[] };
   /** Which doses this course owes at all this week (DA §3.4: area level ≥ 3; Touch with MIDI); absent = none. */
@@ -358,6 +366,8 @@ export function matrixSource(c: Ctx, focus: ReturnType<typeof focusOf>): DaSourc
   const inShape = new Set(cells.map((x) => { const it = cellItem(x, inst, licks); return it.kind === 'rung' ? it.levelId : ''; }));
   const { learner, areaTier } = daLearner(c, { jazz, tier, fams, inShape });
   const ctx = (selector: string, mode: OfferCtx['mode'] = 'plan'): OfferCtx => ({ selector, mode, course: c.course, day: c.day });
+  // §6.6: the placed steps no take has played yet ("Not yet checked") — quick confirmation takes through the one selector
+  const uc = unconfirmedOf({ inst, starts: startsOfCtx(c), items: c.items, order: c.ds.keyOrder, ...(c.testClean ? { testClean: c.testClean } : {}) });
   // every cell through the gate: open cells in 'plan', closed cells due for review are E4 ('retained')
   const cands: CandCell[] = cells.map((cell) => {
     const item = cellItem(cell, inst, licks);
@@ -371,8 +381,10 @@ export function matrixSource(c: Ctx, focus: ReturnType<typeof focusOf>): DaSourc
     const restStyle = cell.block === 'H' && cell.tier === 'rest';
     const home = cellAxis(c.course, cell);
     const it0 = cellItem(cell, inst, licks);
-    const placedBelow = it0.kind === 'rung' && !!learner.placed?.(`tech:${it0.levelId}`);
-    return { ...(placedBelow ? { placed: true } : {}), key: cellKey(cell), axis: home ?? '', fam: cellFam(cell), ...(it0.kind === 'rung' ? { level: it0.levelId } : {}), rung: cell.rung, root: cell.root, group: cell.group, i: cell.i, offered: v.ok && !restStyle && home !== null, s: cell.need.s, share: cell.need.share, last: cell.need.last, minutes: cell.minutes, ...(cell.need.cool ? { cool: true } : {}), ...(cell.need.due ? { due: cell.need.due } : {}) };
+    // (§6.6: a placed step played but never clean is an ordinary learning step again: not "covered")
+    const placedBelow = it0.kind === 'rung' && !!learner.placed?.(`tech:${it0.levelId}`) && !uc.learning.has(it0.levelId);
+    const confirm = it0.kind === 'rung' && placedBelow && uc.state.get(it0.levelId) === 'unconfirmed' ? uc.covers.get(it0.levelId) ?? 1 : 0;
+    return { ...(placedBelow ? { placed: true } : {}), ...(confirm ? { confirm } : {}), key: cellKey(cell), axis: home ?? '', fam: cellFam(cell), ...(it0.kind === 'rung' ? { level: it0.levelId } : {}), rung: cell.rung, root: cell.root, group: cell.group, i: cell.i, offered: v.ok && !restStyle && home !== null, s: cell.need.s, share: cell.need.share, last: cell.need.last, minutes: cell.minutes, ...(cell.need.cool ? { cool: true } : {}), ...(cell.need.due ? { due: cell.need.due } : {}) };
   });
   const cellsByKey = new Map(cells.map((x) => [cellKey(x), x]));
   const week = dayKeyIfKept(inst, `${c.day}T12:00:00`);
@@ -390,6 +402,7 @@ export function matrixSource(c: Ctx, focus: ReturnType<typeof focusOf>): DaSourc
   return {
     course: c.course,
     ...(Object.keys(subGap).length ? { subGap } : {}),
+    ...(uc.order.length ? { unconfirmed: uc.order.length } : {}),
     areaTiers: () => areaTier,
     candidates: () => cands,
     hostOf,
@@ -423,7 +436,10 @@ export function matrixSource(c: Ctx, focus: ReturnType<typeof focusOf>): DaSourc
       // (the same stage choice as the pick's bonus: the closest stage of each link in the area's pool)
       const bonus = c.pieceLinks?.length ? cellPieceBonuses(cellPool(cands, axis, c.day), c.pieceLinks) : null;
       const piece = !!bonus && ks.some((k) => (bonus.get(k) ?? 0) > 0);
-      return { target: { kind: 'rung', rung: first.rung, group: first.group, axis, cells: ks, ...(piece ? { piece: true as const } : {}) }, picked: ks, ...(split && split.studio > 0 ? { then: { target: studio, minutes: split.studio } } : {}) };
+      // §6.6: the quick confirmation takes open the block (cold checks before new material)
+      const conf = ks.filter((k) => (cands.find((x) => x.key === k)?.confirm ?? 0) > 0);
+      if (conf.length) ks.splice(0, ks.length, ...conf, ...ks.filter((k) => !conf.includes(k)));
+      return { target: { kind: 'rung', rung: first.rung, group: first.group, axis, cells: ks, ...(piece ? { piece: true as const } : {}), ...(conf.length ? { confirm: conf } : {}) }, picked: ks, ...(split && split.studio > 0 ? { then: { target: studio, minutes: split.studio } } : {}) };
     },
     input: () => c.input,
     week: week ? { root: week.root, group: week.group } : null,
@@ -636,8 +652,11 @@ function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPla
   const usedFam = new Set<string>();
   const usedRung = new Set<string>();
   const famOf = (k: string) => cands.find((x) => x.key === k)?.fam ?? '';
+  // SPEC-LEVEL-TEST-ADAPTIVE §6.6: the session's quick confirmation takes, at most confirmCap(T) over all its blocks
+  let confirmLeft = confirmCap(T);
   const pick = (axis: string, minutes: number): string[] => {
-    const ks = pickCells(cands.filter((x) => !usedRung.has(x.rung) && !usedFam.has(x.fam ?? '')), axis, minutes, { weekRoot: week?.root ?? null, weekGroup: week?.group ?? 'major', day: c.day, ...(src.subGap ? { subGap: src.subGap } : {}), ...(c.pieceLinks?.length ? { pieceLinks: c.pieceLinks } : {}) });
+    const ks = pickCells(cands.filter((x) => !usedRung.has(x.rung) && !usedFam.has(x.fam ?? '')), axis, minutes, { weekRoot: week?.root ?? null, weekGroup: week?.group ?? 'major', day: c.day, ...(src.subGap ? { subGap: src.subGap } : {}), ...(c.pieceLinks?.length ? { pieceLinks: c.pieceLinks } : {}), confirmMax: confirmLeft });
+    confirmLeft -= ks.filter((k) => (cands.find((x) => x.key === k)?.confirm ?? 0) > 0).length;
     return ks;
   };
   const claim = (ks: string[]) => {
@@ -726,7 +745,7 @@ function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPla
   }
   if (!blocks.length) return null;
   const segAxes = plan.filter((p) => p.axis).map((p) => p.axis!);
-  return { blocks, pace, group, axes: segAxes, waiting: alloc.waiting, below: belowMinimum(c.course, group, pace), minimum: recommendedMinimum(c.course, group), noInput: !src.input(), ...(tp ? { tilt: { ...tp.tilt, minutes: alloc.tilted ?? 0 } } : {}), dose: { quota, on: src.doseOn?.() ?? { time: false, touch: false } }, weekStart: ws, ...(lead ? { lead: { track: lead.lead, reason: lead.reason } } : {}) };
+  return { blocks, pace, group, axes: segAxes, waiting: alloc.waiting, below: belowMinimum(c.course, group, pace), minimum: recommendedMinimum(c.course, group), noInput: !src.input(), ...(tp ? { tilt: { ...tp.tilt, minutes: alloc.tilted ?? 0 } } : {}), dose: { quota, on: src.doseOn?.() ?? { time: false, touch: false } }, weekStart: ws, ...(lead ? { lead: { track: lead.lead, reason: lead.reason } } : {}), ...(src.unconfirmed ? { confirm: { open: src.unconfirmed, ...confirmWindow(src.unconfirmed, confirmCap(T)) } } : {}) };
 }
 
 /** The sight dose as an offer item: its REAL level (the level sightDrill reads from), so the gate checks that level

@@ -1257,6 +1257,9 @@ export type KeyLadderOpts = {
   /** Build item 6: the improvisation closers played before this session (DrillSettings.keyCloser.n): every third is
    *  the unseen stage (improv/closer.ts). */
   closerN?: number;
+  /** SPEC-LEVEL-TEST-ADAPTIVE §6.6: the unconfirmed ("Not yet checked") steps → how many unconfirmed steps a clean take
+   *  of each confirms (practice/unconfirmedOf.ts); their visits carry `confirm` for the one selector. */
+  unconfirmed?: ReadonlyMap<string, number>;
 };
 
 export function keyLadder(fams: FamilyDef[], root: number, group: FacetGroup, tier: number, items: Record<string, ItemState> = {}, opts: KeyLadderOpts = {}): FamilyDef | null {

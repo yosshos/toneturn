@@ -6893,6 +6893,9 @@ export interface LevelDef {
   style?: StyleId;
   /** SPEC-KEY-SESSION-2 §2: a stage of a rung in the key session (stages.ts) — the coach climbs a rung stage by stage. */
   stage?: import('./stages').StageInfo;
+  /** SPEC-LEVEL-TEST-ADAPTIVE §6.6: a planned quick confirmation take of an unconfirmed ("Not yet checked") step — the
+   *  coach plays it once at its target (no ladder, no warm-up, no free time), then moves on (coach.ts). */
+  confirm?: true;
 }
 
 /**

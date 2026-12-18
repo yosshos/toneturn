@@ -33,7 +33,7 @@ import { reachedOf } from './reached';
 import { drillKnobs } from '../mastery/learnerRate';
 import { frustration, FRUSTRATION, isPreciseTake, missBars, missGrade, missGradeLine, missShare, nextMissRun, stepCtx, stepVerdict, takeQuality, tempoStep, upNps, type MissGrade, type UpCtx } from '../tempo/step';
 import { barOfBeat } from './slice';
-import { needOf, pickSet, sessionSlots, type SelectCand } from './select';
+import { confirmCap, leadRotate as rotateLead, needOf, pickSet, sessionSlots, type LeadWhy, type SelectCand } from './select';
 import { freeGap, KEY_ROUND_BONUS, ROUND_SHORT_MINUTES, roundQuota, roundWindow, sessionsSince } from '../practice/keyRound';
 import { isFreeGroup } from '../practice/subGate';
 import { isPianoSub, SUB_AREA } from '../subAreas';
@@ -1057,9 +1057,11 @@ function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
     const bonus = (a.due ? KEY_ROUND_BONUS : 0) + (unlock ? UNLOCK_BONUS : 0) + (!x.scale ? balanceBonus(inf(fam.levels[visitSteps(fam, x.v)[0]]), a.due) : 0);
     // the level-gap term (owner 2026-12-17 late): the sub-area's share, capped by the set (select.ts gapCarriers)
     const lg = a.area ? inf(fam.levels[visitSteps(fam, x.v)[0]]).levelGap : undefined;
-    return { id: x.id, order: x.v, gap: gapOf(x.v), last: x.last, week: x.week, ready: ok(x.id) && ready(x) && !(noLines && a.area === 'lines'), ...(dueOf(x.v) ? { due: true } : {}), ...(x.scale && scaleMust ? { must: true } : {}), ...(bonus ? { bonus } : {}), ...(a.due ? { cover: true } : {}), ...(a.area ? { group: a.area } : {}), ...(lg ? { levelGap: lg } : {}) };
+    // SPEC-LEVEL-TEST-ADAPTIVE §6.6: an unconfirmed rung (never played) is a confirmation candidate, capped by the set
+    const cf = !x.last ? inf(fam.levels[visitSteps(fam, x.v)[0]]).confirm : undefined;
+    return { id: x.id, order: x.v, gap: gapOf(x.v), last: x.last, week: x.week, ready: ok(x.id) && ready(x) && !(noLines && a.area === 'lines'), ...(dueOf(x.v) ? { due: true } : {}), ...(x.scale && scaleMust ? { must: true } : {}), ...(bonus ? { bonus } : {}), ...(a.due ? { cover: true } : {}), ...(a.area ? { group: a.area } : {}), ...(lg ? { levelGap: lg } : {}), ...(cf ? { confirm: cf } : {}) };
   });
-  const r = pickSet(cands, sessionSlots(minutesOf(c), !c.skilled), today, drillKnobs(c.pace).newMax);
+  const r = pickSet(cands, sessionSlots(minutesOf(c), !c.skilled), today, drillKnobs(c.pace).newMax, false, confirmCap(minutesOf(c)));
   // SPEC-WARMUP Q6 (owner 2026-12-18): no fixed scale opener — the scale leads only as a prerequisite (`must`: a key's
   // scale before anything in a key not yet known); else it is a candidate like the rest and the lead rotates over all
   const lead0 = scale && scaleMust && r.set.includes(scale.id) ? scale.id : null;
@@ -1153,48 +1155,40 @@ export const SHORT_VISIT_MS = 2 * 60_000;
 /** Lead rotation's tempo-build window: the last lead may lead again while its speed stage is started and within this
  *  share of its target (one visit's climb finishes it: the one tempo rule climbs at most 10 % a take). */
 export const LEAD_TEMPO_GAP = 0.1;
-/** Why the session's lead is what it is: rotated away from the last lead; the last lead again for its tempo build (1) or
- *  because nothing else useful is open (2: the hierarchy gate); the first session in the key (or the same one started
- *  over); another exercise anyway. */
-export type LeadWhy = 'rotated' | 'tempo' | 'gate' | 'first' | 'other';
+/** Why the session's lead is what it is (select.ts LeadWhy: the one lead rule). */
+export type { LeadWhy };
 
 /**
- * Lead rotation (owner 2026-12-12, memory lead-rotation-rule): the session's lead — the first exercise after the scale —
- * is not the last session's lead in this key, even when that one still has stages to finish; it comes back after another
- * exercise. Exceptions: (1) the tempo build — the last lead's speed stage is part-way through its climb and within
- * LEAD_TEMPO_GAP of its target, so leading again finishes it; (2) the hierarchy gate — no other open exercise is useful
- * (the rest wait for a stage of this one). The new lead is the next exercise of the set in teaching order, else the
- * neediest open exercise outside it (it joins the set in front of the last lead). The scale is never a lead (it opens
- * every session). Records `ks.lead` (the rung) and `ks.leadWhy`.
+ * Lead rotation (owner 2026-12-12, memory lead-rotation-rule) through the one selector (select.ts leadRotate,
+ * SPEC-WORKOUT-SUBAREA §4.5): the session's lead — the first exercise after a must scale — is not of the last session's
+ * lead's unit in this key (BYKEY-AUDIT P4: by sub-area; the rung when the area is unknown). Exceptions: (1) the tempo
+ * build — the last lead's own rung, its speed stage part-way and within LEAD_TEMPO_GAP of its target; (2) the hierarchy
+ * gate — nothing else useful is open. Records `ks.lead` (the rung) and `ks.leadWhy`.
  */
 function leadRotate(fam: FamilyDef, c: CoachState, set0: string[], order: string[], scaleId: string | null, gapOf: (v: number) => number, started: (v: number) => boolean): string[] {
   const ks = c.ks!;
   const rungOf = (id: string) => inf(fam.levels[visitSteps(fam, Number(id))[0]]).rung;
-  // BYKEY-AUDIT P4 (owner wish 2026-12-18): the lead rotates by AREA — two consecutive leads never share a sub-area (the
-  // rung alone let "fingers" lead twice with two different rungs). The last lead's area: stored with it, else read from
-  // its rung in this ladder (a lead stored before the area was); unknown = the rung compare as before.
   const areaOfV = (id: string): string | undefined => inf(fam.levels[visitSteps(fam, Number(id))[0]]).area;
-  const lastArea = fam.lastLead?.a ?? fam.levels.find((l) => l.stage?.rung === fam.lastLead?.r && !l.stage?.closing)?.stage?.area;
-  const sameAsLast = (id: string): boolean => (lastArea !== undefined && areaOfV(id) !== undefined ? areaOfV(id) === lastArea : rungOf(id) === fam.lastLead?.r);
-  const rest = set0.filter((id) => id !== scaleId);
-  const head = set0.filter((id) => id === scaleId);
   const last = fam.lastLead;
-  const done = (id: string, why: LeadWhy, set = set0): string[] => {
-    ks.lead = rungOf(id);
-    ks.leadWhy = why;
-    return set;
-  };
-  if (!rest.length) return set0;
-  // no last lead in this key, or it led this same session (started over within the cold gap): nothing to rotate
-  if (!last || last.at > sessionStartOf(c) - COLD_GAP_MS) return done(rest[0], 'first');
-  if (!sameAsLast(rest[0])) return done(rest[0], 'other');
-  const v = Number(rest[0]);
-  const gap = gapOf(v);
-  // (the tempo build is one rung's climb: only the last lead's own rung may lead again)
-  if (rungOf(rest[0]) === last.r && gap > 0 && gap <= LEAD_TEMPO_GAP + 1e-9 && started(v)) return done(rest[0], 'tempo');
-  const alt = rest.slice(1).find((id) => !sameAsLast(id)) ?? order.find((id) => id !== scaleId && !set0.includes(id) && !sameAsLast(id));
-  if (alt === undefined) return done(rest[0], 'gate');
-  return done(alt, 'rotated', [...head, alt, ...rest.filter((id) => id !== alt)]);
+  const lastArea = last?.a ?? fam.levels.find((l) => l.stage?.rung === last?.r && !l.stage?.closing)?.stage?.area;
+  const sameAsLast = (id: string): boolean => (lastArea !== undefined && areaOfV(id) !== undefined ? areaOfV(id) === lastArea : rungOf(id) === last?.r);
+  const r = rotateLead(set0, order, {
+    head: scaleId ? [scaleId] : [],
+    // no last lead in this key, or it led this same session (started over within the cold gap): nothing to rotate
+    first: !last || last.at > sessionStartOf(c) - COLD_GAP_MS,
+    sameAsLast,
+    // (the tempo build is one rung's climb: only the last lead's own rung may lead again)
+    tempoBuild: (id) => {
+      const v = Number(id);
+      const gap = gapOf(v);
+      return rungOf(id) === last?.r && gap > 0 && gap <= LEAD_TEMPO_GAP + 1e-9 && started(v);
+    },
+  });
+  if (r.lead !== null) {
+    ks.lead = rungOf(r.lead);
+    ks.leadWhy = r.why;
+  }
+  return r.set;
 }
 
 /** The visit's minute budget (coordination stages only: SPEC-SPIRAL-PRACTICE §3; speed visits end by the spiral's takes). */
