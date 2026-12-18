@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.223.0',
+    date: '2026-12-18',
+    en: ['Pieces: a take that never starts no longer hangs. The latency check now sits at the top of the screen, a note restarts a silent take, and Toni is never cut mid-sentence.', 'Level test: one adaptive test for every course. It jumps and narrows down per sub-area, and goes down too.', 'Level test now gives league XP and fits small phones.', 'Practice: an area that lags behind your other areas gets a little more time.', 'Voicings: practise the same voicing along a route of roots.', 'Report a problem now attaches what the app saw.'],
+    he: ['קטעים: טייק שלא מתחיל כבר לא נתקע. בדיקת ההשהיה מופיעה בראש המסך, תו מתחיל מחדש טייק שקט, וטוני לא נקטע באמצע משפט.', 'מבחן רמה: מבחן אחד מסתגל לכל הקורסים. הוא קופץ ומצמצם לכל תת-תחום, ויורד גם למטה.', 'מבחן הרמה נותן עכשיו XP לליגה ומתאים לטלפונים קטנים.', 'תרגול: תחום שמפגר אחרי שאר התחומים שלך מקבל קצת יותר זמן.', 'וויסינגים: תרגול אותו וויסינג לאורך מסלול של שורשים.', 'דיווח על בעיה מצרף עכשיו את מה שהאפליקציה ראתה.'],
+  },
+  {
     version: '0.222.0',
     date: '2026-12-18',
     en: ['Pieces: the one-time keyboard timing check now shows at the top of the exercise, and a key press starts it; the coach no longer waits out of sight', 'Pieces: Toni is never cut off mid-line, and a line that never starts no longer holds the take; a note restarts a take after a silent one', 'Report a problem now attaches what the coach was doing, so a stall can be traced', 'New adaptive level test: it finds your level per area by closing in from both sides, opens with reading and ear when they are unknown, and shows each exercise in the way you read best', 'Practice gives more time to an area that lags behind your others', 'Voicing routes: chromatic, round the cycle and through a key, untimed first, then in tempo'],
