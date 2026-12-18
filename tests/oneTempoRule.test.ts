@@ -77,9 +77,9 @@ const PATHS: Record<string, CoachBackground> = {
 };
 
 describe('one tempo rule: the card and every take name the same note value', () => {
-  it('Hanon fingers-16: the card is ♩79→99 in 8ths; the first take (16ths ♩40 before) is in 8ths, on every plain path', () => {
+  it('Hanon fingers-16: the card is ♩80→99 in 8ths; the first take (16ths ♩40 before) is in 8ths, on every plain path', () => {
     const { fam, l } = levelOf('fingers-16');
-    expect(levelTempoOf(l)).toEqual([79, 99]);
+    expect(levelTempoOf(l)).toEqual([80, 99]);
     expect(cardPer(l)).toBe(2);
     const one = { ...fam, levels: [l] } as FamilyDef;
     for (const [name, bg] of Object.entries(PATHS)) {
