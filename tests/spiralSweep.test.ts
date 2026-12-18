@@ -1,6 +1,6 @@
 // Owner 2026-12-05 (one engine, two axes), the topic axis: a family run from the By topic hub keeps the exercise kind
 // and rotates the keys in visits (spiral.ts) — blocked until 2 clean takes, then visits of about 3 takes over a set of
-// 3–4 keys; a return starts a notch under where that key left off; symmetric material rotates only among its distinct
+// 3–4 keys; a return starts a notch under where that key left off (past its target: where it left); symmetric material rotates only among its distinct
 // transpositions. Simulated learners (fresh, mid, advanced) enter from the hub; every main take stays in the family
 // (lead-ins and warm-ups are announced takes of their own kind), never faster after a miss, never the same clean take
 // twice at one tempo, and the session rises.
@@ -138,7 +138,11 @@ describe('the spiral, topic axis (By topic hub)', () => {
           const k = `${r.t.level.id}:${r.t.drill.spec.key}`;
           if (k !== prev && last.has(id) && r.c.at !== undefined) {
             returns++;
-            expect(r.t.bpm, `${p}: back to ${id} at ${r.t.bpm} after ${last.get(id)}`).toBeLessThan(last.get(id)!);
+            // (2026-12-18, practiceNoStall I2: a key left past its target but under the raised tempo comes back where it
+            // left, no lower; a notch under made single-take visits fall ♩104 → 102 → 101. Under its target: a notch under.)
+            const prevAt = last.get(id)!;
+            if (prevAt > itemTargetBpm(r.t.drill) + 1e-9) expect(r.t.bpm, `${p}: back to ${id} at ${r.t.bpm} after ${prevAt} (past its target)`).toBeLessThanOrEqual(prevAt);
+            else expect(r.t.bpm, `${p}: back to ${id} at ${r.t.bpm} after ${prevAt}`).toBeLessThan(prevAt);
           }
           last.set(id, r.t.bpm);
           prev = k;

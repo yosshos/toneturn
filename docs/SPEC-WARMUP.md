@@ -42,7 +42,7 @@ Five different redo counts (0, 1, 2, "never", "regardless") and three different 
 A take gets a declared warm-up when **all** hold:
 
 1. **A known, timed item.** The item (the measured unit: an exercise in a key, `ItemState`; a piece's span; a game's tier; a sung run's level) has a tempo from an earlier session: `endTempo(st)` (last session's finishing tempo, `ItemState.endBpm`, else the tempo reached, `reachedOf`).
-2. **Cold for this item.** Its last take is at least `COLD_GAP_H` ago (`isCold`, `measureSession.ts`). An in-session return is **not** a warm-up: it starts a notch under (`RETURN_SHARE`, `tempo/start.ts`), as today.
+2. **Cold for this item.** Its last take is at least `COLD_GAP_H` ago (`isCold`, `measureSession.ts`). An in-session return is **not** a warm-up: it starts a notch under (`RETURN_SHARE`, `tempo/start.ts`), as today. A key left past its target comes back where it left, never lower (2026-12-18: a notch under each single-take visit made a clean key fall ♩104 → 102 → 101).
 3. **A plain timed take.** Not: an untimed / rubato take (new material starts untimed: memory rubato-then-tempo), a probe, a challenge take, a variation's first take (`VARY_SHARE`, its own rule), a level-test take (§2.7), a stage `quarters` / slow-block take.
 
 Every module asks `warmPlan(ctx)`; `null` means "no warm-up" with a reason (`new` / `warm-session` / `in-session` / `untimed` / `probe` / `challenge` / `variation` / `test`).
