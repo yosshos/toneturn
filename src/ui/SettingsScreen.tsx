@@ -1,19 +1,14 @@
-import { RATED_COURSES } from '../engine/channelPlan';
 import { AccountSafety } from './AccountSafety';
 import { setShareOnServer } from '../cloud/account';
 import { isCapped } from '../engine/privacy';
-import { RatingRow } from './CourseStart';
 import { APP_VERSION } from '../version';
 import { InstrumentArt } from './InstrumentArt';
 import { RecordingSettings } from './Recordings';
 import { PracticeCaptureSettings } from './PracticeCaptureSettings';
-import { Glyph, glyphForEmoji } from './Glyph';
 import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
 import { REGISTRATIONS } from '../audio/organ';
-import { defaultPacks, GOAL_NAMES, GOALS, PACKS, type Goal } from '../engine/path';
 import { type CourseId } from '../engine/courses';
-import { toggleJazzFocus } from '../engine/jazzFold';
 import { TUNINGS } from '../engine/fretboard';
 import type { libraryCredits } from '../content/classicalLibrary';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -23,7 +18,6 @@ import { KOKORO_MB, type KokoroStatus } from '../speech/kokoro/decide';
 import { useNarratorStatus, useTalk } from './TalkToggle';
 import { DEFAULT_SOUND, bassTuningOf, namingFor, type Settings } from '../storage/progress';
 import { PaceCard } from './PaceCard';
-import { FingerCoachCard } from './FingerCoachCard';
 import { clampDaily, DAILY, dailyMinutesOf, practiceDaysOf, WEEK_DAYS, weeklyGoalMin } from '../engine/practiceSession';
 import { Note } from './bits';
 import { previewText } from '../speech/voice/preview';
@@ -164,95 +158,12 @@ function kokoroLine(k: KokoroStatus, lang: 'he' | 'en'): string {
   return `${name} · ${he ? `נטען בפעם הראשונה שהוא מדבר (${size} לפי המכשיר, פעם אחת)` : `loads the first time it speaks (${size} depending on the device, once)`}`;
 }
 
-/** Settings → My path (spec AF D4): goal, areas, packs, modes, hidden topics, rebuild; stats sharing (spec AG S9). */
-function MyPath({ t, s, onChange }: { t: Strings; s: Settings; onChange: (p: Partial<Settings>) => void }) {
-  const lang = s.uiLang;
-  const q = t.intake;
-  const plays = ((s.intake as { plays?: string[] } | null | undefined)?.plays ?? []) as string[];
-  const packs = s.pathPacks ?? defaultPacks(s.track ?? 'hobby', plays, s.goal ?? 'general');
-  const L = lang === 'en' ? { title: 'My path', goal: 'Goal', rebuild: 'Rebuild my path', rebuilt: 'Your next unit will be built again.', share: 'Share my stats with friends', shareNames: { levels: 'Levels only', activity: 'Levels and activity', nothing: 'Nothing' } } : { title: 'המסלול שלי', goal: 'מטרה', rebuild: 'לבנות מחדש את המסלול', rebuilt: 'היחידה הבאה תיבנה מחדש.', share: 'לשתף את הנתונים שלי עם חברים', shareNames: { levels: 'רק רמות', activity: 'רמות ופעילות', nothing: 'כלום' } };
-  const [note, setNote] = useState<string | null>(null);
+/** SPEC-COURSE-ENTRY §5 (v0.2): "Share my stats with friends", moved unchanged from My path to the top of Privacy & data
+ *  (spec AG S9; SPEC-SOCIAL §2.1: young or unknown-age players cannot choose 'activity'; the server stores and caps it). */
+function ShareStatsCard({ lang, s, onChange }: { lang: 'he' | 'en'; s: Settings; onChange: (p: Partial<Settings>) => void }) {
+  const L = lang === 'en' ? { share: 'Share my stats with friends', shareNames: { levels: 'Levels only', activity: 'Levels and activity', nothing: 'Nothing' } } : { share: 'לשתף את הנתונים שלי עם חברים', shareNames: { levels: 'רק רמות', activity: 'רמות ופעילות', nothing: 'כלום' } };
   return (
-    <section className="k-card set-k my-path" data-my-path="1">
-      <h2>{L.title}</h2>
-      <label className="field-row">
-        <span>{L.goal}</span>
-        <select
-          value={s.goal ?? 'general'}
-          onChange={(e) => {
-            const goal = e.target.value as Goal;
-            // 0.67: the exam goal is the Ear course's exam-prep mode (on with it, off when leaving it).
-            // SPEC-JAZZ-FOLD: the jazz goal turns jazz focus on in Ear (the Jazz course is now a mode).
-            onChange({ goal, pathPacks: undefined, ...(goal === 'exam' ? { examPrep: true } : s.goal === 'exam' ? { examPrep: false } : {}), ...(goal === 'jazz' ? { jazzFocus: toggleJazzFocus(s, 'ear', true) } : {}) });
-          }}
-        >
-          {GOALS.map((g) => (
-            <option key={g} value={g}>
-              <Glyph kind={glyphForEmoji(GOAL_NAMES[g].icon)} color="#A78BFA" size={28} /> {GOAL_NAMES[g][lang]}
-            </option>
-          ))}
-        </select>
-      </label>
-      {/* SPEC-PATH-ROLE §6 Q3 (owner 2026-11-14): who picks what is new. */}
-      <div className="field-row path-mode" data-path-mode={s.pathMode ?? 'guide'}>
-        <span>{lang === 'he' ? 'מסלול' : 'Path'}</span>
-        <div className="seg" role="radiogroup" aria-label={lang === 'he' ? 'מסלול' : 'Path'}>
-          {(['guide', 'choose'] as const).map((m) => (
-            <button key={m} type="button" role="radio" aria-checked={(s.pathMode ?? 'guide') === m} className={`chip small ${(s.pathMode ?? 'guide') === m ? 'on' : ''}`} data-path-mode-opt={m} onClick={() => onChange({ pathMode: m })}>
-              {m === 'guide' ? (lang === 'he' ? 'הדריכו אותי' : 'Guide me') : lang === 'he' ? 'אני בוחר' : 'I choose'}
-            </button>
-          ))}
-        </div>
-      </div>
-      <p className="field-hint" dir="auto">
-        {(s.pathMode ?? 'guide') === 'guide'
-          ? lang === 'he'
-            ? 'האימון היומי כולל צעד חדש מהמסלול.'
-            : 'Your daily workout includes the next new step.'
-          : lang === 'he'
-            ? 'בלי בלוק חדש: חיזוק וחזרה. המסלול מתמלא ממה שאתם עושים.'
-            : 'No New block: strengthen and review. The path fills in from what you do.'}
-      </p>
-      <label className="toggle-row" data-exam-prep-setting="1">
-        <input type="checkbox" checked={!!s.examPrep} onChange={(e) => onChange({ examPrep: e.target.checked })} />
-        <span>{lang === 'he' ? 'הכנה לבגרות (בקורס שמיעה ותיאוריה)' : 'Exam prep (in the Ear & theory course)'}</span>
-      </label>
-      {/* SPEC-MULTI-TRACK §2.9 (MT2): the course settings' Tracks row — a course with tracks picks them (the ordered record,
-          first = main); the style chips stay only for courses without a track table */}
-      {/* owner 2026-12-18: the track is chosen inside its own course: only the active course's picker shows */}
-      <h3 className="intake-sub">{q.leavePacks}</h3>
-      <div className="intake-chips">
-        {PACKS.map((pk) => {
-          const on = packs.includes(pk);
-          return (
-            <button key={pk} type="button" className={`chip ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => onChange({ pathPacks: on ? packs.filter((x) => x !== pk) : [...packs, pk] })}>
-              {q.packNames[pk]}
-            </button>
-          );
-        })}
-      </div>
-      <h3 className="intake-sub">{q.leaveModes}</h3>
-      <div className="intake-chips">
-        <button type="button" className={`chip ${s.noSing ? 'on' : ''}`} aria-pressed={!!s.noSing} onClick={() => onChange({ noSing: !s.noSing })}>
-          <Icon k="mute" /> {q.noSing}
-        </button>
-        <button type="button" className={`chip ${s.noMic ? 'on' : ''}`} aria-pressed={!!s.noMic} onClick={() => onChange({ noMic: !s.noMic })}>
-          <Icon k="mic" /><Icon k="close" size={12} /> {q.noMic}
-        </button>
-      </div>
-      <button
-        type="button"
-        className="k-btn k-sm k-ghost"
-        onClick={() => {
-          const units = s.pathFacts?.units ?? [];
-          onChange({ pathFacts: { ...(s.pathFacts ?? {}), units: units.slice(0, -1) }, pathKeep: [] });
-          setNote(L.rebuilt);
-        }}
-      >
-        <Icon k="again" /> {L.rebuild}
-      </button>
-      {note && <p className="field-hint">{note}</p>}
-      {/* SPEC-SOCIAL §2.1: young or unknown-age players cannot choose 'activity'; the server stores the choice and caps it */}
+    <section className="k-card set-k" data-setting="shareStats">
       <Seg
         label={L.share}
         value={isCapped(s.birthYear) && s.shareStats === 'activity' ? 'levels' : (s.shareStats ?? 'levels')}
@@ -263,23 +174,6 @@ function MyPath({ t, s, onChange }: { t: Strings; s: Settings; onChange: (p: Par
         }}
       />
       {!s.birthYear && <p className="field-hint">{lang === 'he' ? 'הוסיפו שנת לידה כדי לשתף פעילות.' : 'Add your birth year to share activity.'}</p>}
-    </section>
-  );
-}
-
-/** Phase 6 (SPEC-EAR-AND-READING §8.3): the active instrument course's two self-ratings (by ear, from notes), 1–5. */
-function ChannelSelfCard({ lang, s, onChange }: { lang: 'he' | 'en'; s: Settings; onChange: (p: Partial<Settings>) => void }) {
-  const course = s.activeCourse;
-  if (!course || !(RATED_COURSES as readonly string[]).includes(course)) return null;
-  const he = lang === 'he';
-  const v = s.channelSelf?.[course] ?? {};
-  const set = (p: Partial<typeof v>) => onChange({ channelSelf: { ...(s.channelSelf ?? {}), [course]: { ...v, ...p } } });
-  return (
-    <section className="k-card set-k set-rates" data-channel-self={course}>
-      <h2>{he ? 'משמיעה ומתווים' : 'By ear and from notes'}</h2>
-      <p className="field-hint">{he ? 'ההערכה שלכם, 1 עד 5. המדידה מהנגינות מחליפה אותה בהדרגה.' : 'Your own estimate, 1 to 5. Measured takes replace it step by step.'}</p>
-      <RatingRow id="ear" lang={lang} label={he ? 'לנגן משמיעה' : 'Playing by ear'} value={v.ear} onPick={(ear) => set({ ear })} />
-      <RatingRow id="reading" lang={lang} label={he ? 'לנגן מתווים' : 'Playing from notes'} value={v.reading} onPick={(reading) => set({ reading })} />
     </section>
   );
 }
@@ -440,6 +334,7 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
         </Group>
 
         <Group id="privacy" icon={<SetIcon k="privacy" />} title={G.privacy.title[lang]} sub={G.privacy.sub[lang]}>
+          <ShareStatsCard lang={lang} s={s} onChange={onChange} />
           <PrivacySettings lang={lang} s={s} onChange={onChange} />
           <RecordingSettings lang={lang} s={s} onChange={onChange} />
           <PracticeCaptureSettings lang={lang} s={s} onChange={onChange} />
@@ -543,12 +438,13 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
               </button>
             </section>
           )}
-          <MyPath t={t} s={s} onChange={onChange} />
+          {/* SPEC-COURSE-ENTRY §5 (v0.2): the course's own settings live in Course settings; one pointer line here */}
+          <p className="field-hint set-pointer" data-course-settings-pointer="1">
+            {he ? 'מטרה, מסלולים, הצעד החדש ודרכי מענה נקבעים בתוך כל קורס: כפתור הקורס, ואז הגדרות הקורס.' : 'Goal, tracks, new steps and ways of answering are set inside each course: the course button, then Course settings.'}
+          </p>
           <PracticeLength lang={lang} s={s} onChange={onChange} />
           {/* L-155: the learning pace is automatic; only a reset (PaceCard) */}
           <PaceCard lang={lang} s={s} onChange={onChange} />
-          {/* SPEC-FINGERING §14.6: right after PracticeLength, only with a piano or drums course */}
-          {(s.courses ?? []).some((c) => c === 'keys' || c === 'drums') && <FingerCoachCard lang={lang} s={s} onChange={onChange} />}
           <section className="k-card set-k">
             {/* Zoom-out D #2c (owner 2026-12-01): the daily goal is minutes (Practice above); the XP goal is gone. */}
             <label className="toggle-row">
@@ -595,7 +491,6 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
                   ))}
                 </Rows>
                     <Group id="instrument" icon={<SetIcon k="instrument" />} title={t.instrumentTitle} sub={G.instrument[lang]}>
-                      <ChannelSelfCard lang={lang} s={s} onChange={onChange} />
                       <section className="k-card set-k">
                         <p className="field-hint">{t.instrumentHint}</p>
                         <Seg
@@ -881,7 +776,7 @@ const GROUPS = {
   account: { en: 'Profile, sign in, sync, my data', he: 'פרופיל, כניסה, סנכרון, הנתונים שלי' },
   privacy: { title: { en: 'Privacy', he: 'פרטיות' }, sub: { en: 'Who sees you, who can challenge you, age', he: 'מי רואה אתכם, מי יכול לאתגר, גיל' } },
   language: { title: { en: 'Language & voice', he: 'שפה וקול' }, sub: { en: 'Language, note names, narrator voice & speed', he: 'שפה, שמות תווים, קול ומהירות הקריין' } },
-  learning: { title: { en: 'My path & learning', he: 'המסלול והלמידה שלי' }, sub: { en: 'Goals, daily goal, mini lessons, hints', he: 'מטרות, יעד יומי, שיעורונים, עזרים' } },
+  learning: { title: { en: 'My practice & learning', he: 'האימון והלמידה שלי' }, sub: { en: 'Daily goal, lessons, help', he: 'יעד יומי, שיעורונים, עזרים' } },
   instrument: { en: 'Your instrument, how to answer, tuning, headphones', he: 'הכלי שלך, איך עונים, כיוון, אוזניות' },
   midi: { title: { en: 'MIDI keyboard', he: 'מקלדת MIDI' }, on: { en: 'On · device, test, octave, pedal, timing', he: 'פועל · מכשיר, בדיקה, אוקטבה, פדל, תזמון' }, off: { en: 'Off · connect a keyboard to answer and play drills', he: 'כבוי · חברו מקלדת כדי לענות ולנגן תרגילים' } },
   input: { title: MIC_ROW, sub: { en: 'Voice or buttons, which mic, tolerance, delay', he: 'קול או כפתורים, איזה מיקרופון, סבילות, השהיה' } },

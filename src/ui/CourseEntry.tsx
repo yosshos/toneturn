@@ -3,7 +3,7 @@
 // E5 Course settings (a sheet; a centred dialog on a computer) and the one-time "Add another course" card. Every screen
 // renders from the course registry (EntryRegistryContext; the real one by default). No course or track id is named here.
 
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { courseOf, type CourseId } from '../engine/courses';
 import { entrySteps, startChoices, type EntryKind, type EntryStep } from '../engine/courseEntry';
 import type { CourseTracks } from '../engine/styleFocus';
@@ -129,6 +129,17 @@ export function TracksStep({ course, lang, value, onChange, onBack, onNext }: { 
       </button>
     </main>
   );
+}
+
+/** A course with no Tracks step (nothing to pick): the entry commits at once (§2.1), once. */
+export function CommitNow({ onCommit }: { onCommit: () => void }) {
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current) return;
+    done.current = true;
+    onCommit();
+  }, [onCommit]);
+  return null;
 }
 
 // ---------------------------------------------------------------- E4 How shall we begin?
@@ -329,7 +340,7 @@ export function CourseSettingsSheet({
         <hr className="ce-sep" />
         <div className="ce-end">
           <button type="button" className="k-btn k-sm k-ghost" onClick={onFindLevel} data-course-find-level="settings">
-            <Icon k="check" /> {T.findLevel[L]}
+            <Icon k="target" /> {T.findLevel[L]}
           </button>
           <button
             type="button"

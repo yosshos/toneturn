@@ -1,6 +1,6 @@
 // The course button and the "my courses" sheet (0.61, SPEC-COURSES + SPEC-REDESIGN). One course is active; the
-// path, the daily workout and Practice follow it. Adding a course switches to it (its placement test is offered on
-// its first visit to the path).
+// path, the daily workout and Practice follow it. SPEC-COURSE-ENTRY §5: tapping a new course opens its entry (Tracks)
+// in place of adding it at once, and each course of mine has a small "Course settings" link.
 import { useState } from 'react';
 import { courseOf, type CourseId } from '../engine/courses';
 import { visibleCourses } from '../partner';
@@ -31,15 +31,15 @@ export function CourseChip({ active, lang, onOpen, variant = 'top', tracks }: { 
   );
 }
 
-export function CourseSheet({ mine, active, lang, onPick, onClose }: { mine: CourseId[]; active: CourseId; lang: Lang; onPick: (c: CourseId) => void; onClose: () => void }) {
-  const [adding, setAdding] = useState(false);
+export function CourseSheet({ mine, active, lang, onPick, onAdd, onSettings, onClose, openAdding = false }: { mine: CourseId[]; active: CourseId; lang: Lang; onPick: (c: CourseId) => void; /** A course not mine: opens its entry. */ onAdd: (c: CourseId) => void; onSettings: (c: CourseId) => void; onClose: () => void; /** The "Add another course" card opens the sheet with the new-course list open. */ openAdding?: boolean }) {
+  const [adding, setAdding] = useState(openAdding);
   const he = lang === 'he';
   const others = visibleCourses().filter((c) => !mine.includes(c.id));
   const row = (id: CourseId, isNew = false) => {
     const c = courseOf(id);
     const on = id === active;
     return (
-      <button key={id} className={`course-row ${on ? 'on' : ''}`} onClick={() => onPick(id)} aria-current={on ? 'true' : undefined} data-course={id}>
+      <button key={id} className={`course-row ${on ? 'on' : ''}`} onClick={() => (isNew ? onAdd(id) : onPick(id))} aria-current={on ? 'true' : undefined} data-course={id}>
         <Glyph kind={c.glyph} color={c.color} size={48} />
         <span className="cr-text">
           <b>
@@ -47,7 +47,7 @@ export function CourseSheet({ mine, active, lang, onPick, onClose }: { mine: Cou
             {c.beta && <span className="beta-chip">{he ? 'בטא' : 'Beta'}</span>}
           </b>
           {c.note && <small className="course-note" data-course-note={c.id}>{c.note[lang]}</small>}
-          {isNew && <small>{he ? 'מתחילים במבחן מיקום קצר, או מההתחלה' : 'Starts with a short placement test, or from the beginning'}</small>}
+          {isNew && !c.note && <small>{he ? 'מתחילים בבדיקת רמה קצרה, או מההתחלה' : 'Starts with a short level test, or from the beginning'}</small>}
         </span>
         {on && (
           <Icon k="check" size={22} />
@@ -61,7 +61,19 @@ export function CourseSheet({ mine, active, lang, onPick, onClose }: { mine: Cou
         <div className="sheet-grip" aria-hidden="true" />
         <h2>{he ? 'הקורסים שלי' : 'My courses'}</h2>
         <p className="field-hint">{he ? 'לכל קורס מסלול, אימון יומי ותרגול משלו. הרצף והנקודות משותפים.' : 'Each course has its own path, daily workout and practice. Streak and points are shared.'}</p>
-        <div className="course-list">{mine.map((id) => row(id))}</div>
+        <div className="course-list">
+          {mine.map((id) => (
+            <div key={id} className="course-mine">
+              {row(id)}
+              <div className="row-set">
+                <button type="button" className="k-btn k-sm k-ghost" onClick={() => onSettings(id)} data-course-settings-link={id}>
+                  <Icon k="settings" size={16} />
+                  {he ? 'הגדרות הקורס' : 'Course settings'}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
         {others.length > 0 &&
           (adding ? (
             <div className="course-list add">{others.map((c) => row(c.id, true))}</div>
@@ -77,23 +89,9 @@ export function CourseSheet({ mine, active, lang, onPick, onClose }: { mine: Cou
 }
 
 /** 0.67 (owner 2026-11-10): exam prep is a mode of the Ear course (was the Exams course). A small switch on the Ear
- *  course's Path and Practice headers; Settings → learning has the same switch. */
+ *  course's Path and Practice headers; Ear's Course settings has the same switch (SPEC-COURSE-ENTRY §6). */
 export const EXAM_PREP_NAME = { he: 'הכנה לבגרות', en: 'Exam prep' } as const;
 
-/** SPEC-JAZZ-FOLD §4 (owner 2026-11-19): "Jazz focus" replaces the Jazz course — a mode of Ear and of each playing
- *  course: the jazz pack opens whatever the background, and jazz comes earlier and weighs more. The same small switch
- *  as exam prep, on the Path and Practice headers; Settings → learning has it too. */
-export const JAZZ_FOCUS_NAME = { he: 'מיקוד ג׳אז', en: 'Jazz focus' } as const;
-export function JazzFocusSwitch({ on, lang, onChange }: { on: boolean; lang: Lang; onChange: (on: boolean) => void }) {
-  return (
-    <button type="button" role="switch" aria-checked={on} className={`exam-switch jazz-switch ${on ? 'on' : ''}`} onClick={() => onChange(!on)} data-jazz-focus={on ? 'on' : 'off'}>
-      <span className="es-track" aria-hidden="true">
-        <i />
-      </span>
-      <span className="es-label">{JAZZ_FOCUS_NAME[lang]}</span>
-    </button>
-  );
-}
 export function ExamPrepSwitch({ on, lang, onChange }: { on: boolean; lang: Lang; onChange: (on: boolean) => void }) {
   return (
     <button type="button" role="switch" aria-checked={on} className={`exam-switch ${on ? 'on' : ''}`} onClick={() => onChange(!on)} data-exam-prep={on ? 'on' : 'off'}>

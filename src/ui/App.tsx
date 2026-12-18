@@ -9,7 +9,11 @@ import { RoundResultLine } from './FreshRound';
 import type { GapTarget } from '../engine/practice/keyGaps';
 import { setGapOpener } from './gapOpen';
 import { drillMinorOf } from '../engine/drills/ladder';
-import { pieceInstOfCourse } from '../engine/registry';
+import { COURSE_DEFS, COURSE_IDS, pieceInstOfCourse } from '../engine/registry';
+import { commitEntry, instrumentOfCourse, pendingTracks, REAL_REGISTRY, tracksStepShown, type CourseEntryPending } from '../engine/courseEntry';
+import { AddCourseCard, CommitNow, CourseSettingsSheet, EntryDotsContext, entryDots, StartChoiceStep, TracksStep } from './CourseEntry';
+import { storedGoal, withCourseSet } from '../engine/registry/settings';
+import { FingerCoachCard } from './FingerCoachCard';
 import { courseStored } from '../engine/registry/owner';
 import { RoundEndRowContext, RoundHostView, type RoundNote } from './RoundBrief';
 import { addLater, checkNow, earOfferOf, earRoundWorld, endRowOf, endRowRound, loadLater, planBlockRound, planRound, type RoundModule, type RoundWorld } from './sessionRound';
@@ -35,7 +39,7 @@ import { InsightsScreen } from './lazyScreens';
 import { Sidebar, type NavId } from './Sidebar';
 import { navRoute, PROGRESS_LINKS, type ProgressLinkId } from './navRegistry';
 import { Onboarding, onboardingIntake } from './Onboarding';
-import { ACTIVE_PARTNER, allowedCourses, courseAllowed, defaultCourse, type DepthLink } from '../partner';
+import { ACTIVE_PARTNER, allowedCourses, courseAllowed, defaultCourse, visibleCourses, type DepthLink } from '../partner';
 import { DepthCard, DepthScreen } from '../partner/Depth';
 import { CommandPalette, type PaletteHit } from './CommandPalette';
 import { startComputerKeys } from '../speech/computerKeys';
@@ -339,14 +343,14 @@ import { AllLessons, newlyTicked, nodeTitle, stepTitle, useMasteryView, usePathV
 import { dayNumber, daysOf, daysRows, tickKey } from '../storage/testRows';
 import { unconfirmedOf } from '../engine/practice/unconfirmedOf';
 import { checkpointTech, checkTechStars, leadsTo, masteryLine, strengthenDrills, strengthenStep, unitMastery, UNIT_MASTERY_XP } from '../engine/pathMastery';
-import { THEMES, checkpointParts, checkpointSession, quickCheckLesson, quickCheckSeed, recordStep, stepSession, stepStars, testOutPassed, testOutSession, type PathStep, type PathUnit, type UnitStep } from '../engine/path';
+import { THEMES, checkpointParts, checkpointSession, quickCheckLesson, quickCheckSeed, recordStep, stepSession, stepStars, testOutPassed, testOutSession, type Goal, type PathStep, type PathUnit, type UnitStep } from '../engine/path';
 import { FriendsScreen } from './lazyScreens';
 import { useWakeLock } from './useWakeLock';
 import { clearPendingFriend, friendFromHash, pendingFriend, savePendingFriend, setFriendFlash } from '../engine/shareLinks';
 import { addFriend, enablePush, refreshPush, reportGameBest, reportRating, reportStreakCover, reportStreakDays, setProfile, uploadAvatar, type CourseLevelRec } from '../cloud/social';
 import { freshOf, loadSeen } from '../storage/classSeen';
 import { BellButton, BellSheet, useClassInbox } from './ClassBell';
-import { answerRetest, courseHasProgress, firstWeekDay, levelOfReport, levelTested, markSetup, markTasteDone, markTasteOpened, markWinSeen, migrateCourseStart, offerDue, pickProbes, reportCourse, sessionsSince, setPersonalGoal, setupNeeded, snoozeOffer, stageOf, goalById, tasteFor, type CourseStartMap, type ProgressFacts, type SelfReport } from '../engine/courseStart';
+import { answerRetest, courseHasProgress, firstWeekDay, levelOfReport, levelTested, markRatings, markSetup, markStartChoice, markTasteDone, markTasteOpened, markWinSeen, migrateCourseStart, offerDue, pickProbes, reportCourse, sessionsSince, setPersonalGoal, setupNeeded, snoozeOffer, stageOf, goalById, tasteFor, type CourseStartMap, type ProgressFacts, type SelfReport } from '../engine/courseStart';
 import { jazzFocusOn, jazzOpenIn } from '../engine/jazzFold';
 import { coursePathMode, leftOut, optedOut } from '../engine/registry/settings';
 import { improvModeOf, improvStyleOf, inJazz, logStyleMinutes, migrateCourseTracks, migrateStyleFocus, planRecordOf, recordStyles, styleWeight, tracksOf, weakAreaOf, weightedFocus } from '../engine/styleFocus';
@@ -361,7 +365,7 @@ import { RealMusicCard, xpGoalOfMinutes } from './CourseStart';
 import { Opener, type OpenerSpec } from './Opener';
 import { stepGlyphOf } from './Path';
 import { courseOpenerSeen, markCourseOpener, markUnitOpener, topUnitOf, unitOpenerDue, unitThemeOf } from '../content/openers';
-import { CourseGoalCard, CourseSetup, CourseStartHero, CourseWelcome, FirstWeekCard, FirstWin, LevelOfferCard } from './CourseStart';
+import { BEGINNER_SELF, CourseGoalCard, CourseSetup, CourseStartHero, CourseWelcome, FirstWeekCard, FirstWin, LevelOfferCard, SelfRatings } from './CourseStart';
 import { isCapped } from '../engine/privacy';
 import { AgeGate } from './AgeGate';
 import { useServerAge } from './useServerAge';
@@ -828,14 +832,65 @@ export function App() {
   const pickCourse = (c: CourseId) => {
     setCourseSheet(false);
     if (!settings) return;
-    // 0.61: technique follows the course's instrument (keys → piano drills, guitar / bass → theirs).
-    const inst = c === 'keys' ? 'piano' : c === 'guitar' || c === 'bass' || c === 'drums' ? c : null;
-    updateSettings({ ...switchCourse(settings, c), ...(inst ? { drills: { ...drillSettingsOf(settings), instrument: inst } } : {}) });
+    // 0.61: technique follows the course's instrument (the registry row's stored instrument).
+    updateSettings({ ...switchCourse(settings, c), ...instrumentPatch(settings, c) });
     // 0.64 (owner): stay where you are — the same screen of the other course (only a screen that belongs to one
     // exercise falls back to Today).
     if (!['home', 'arcade', 'skills', 'friends', 'me', 'insights'].includes(route)) go('home');
     // SPEC-COURSE-START: a course never started (and never played) opens with its own welcome card.
     if (c !== (settings.activeCourse ?? 'ear') && !settings.courseStart?.[c] && !courseHasProgress(c, courseFactsOf(settings, progress))) go('coursestart');
+  };
+  /** The drills instrument a course's technique follows (its registry row), as a settings patch. */
+  const instrumentPatch = (st: Settings, c: CourseId): Partial<Settings> => {
+    const inst = instrumentOfCourse(REAL_REGISTRY, c);
+    return inst ? { drills: { ...drillSettingsOf(st), instrument: inst as ReturnType<typeof drillSettingsOf>['instrument'] } } : {};
+  };
+  /** SPEC-COURSE-ENTRY §2.1: a course not mine opens its entry (Tracks) as a pending entry; nothing else changes yet. */
+  const addCourse = (c: CourseId) => {
+    setCourseSheet(false);
+    const e: CourseEntryPending = { kind: 'add', course: c, tracks: null, at: new Date().toISOString() };
+    updateSettings({ courseEntry: e });
+    go('coursestart');
+  };
+  /** E5: open a course's Course settings (`#/course/<id>/settings`; Back closes it). */
+  const openCourseSettings = (c: CourseId) => {
+    setCourseSheet(false);
+    setCourseSettingsFor(c);
+  };
+  const closeCourseSettings = () => {
+    setCourseSettingsFor(null);
+    if (/^#\/?course\//.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+  };
+  useEffect(() => {
+    const on = () => {
+      const c = /^#\/?course\/(\w+)\/settings/.exec(location.hash)?.[1];
+      if (c && (COURSE_IDS as readonly string[]).includes(c)) setCourseSettingsFor(c as CourseId);
+    };
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  /** E5's values for a course: its record, its course-scope settings, and the goal another setting sets (Ear). */
+  const courseSettingsValues = (c: CourseId) => {
+    const st = settings ?? DEFAULT_SETTINGS;
+    const own = storedGoal(st, c) as Goal;
+    const g = courseGoal(c, !!st.examPrep, jazzFocusOn(st, c), st);
+    return { tracks: tracksOf(st, c), set: st.courseSet?.[c] ?? {}, examPrep: !!st.examPrep, goal: own, goalFrom: g !== own ? { goal: g, by: g === 'exam' ? ('exam' as const) : ('jazz' as const) } : null, self: st.channelSelf?.[c] ?? {} };
+  };
+  /** "Rebuild the next unit": the course's last unit is dropped and built again (the active course's path, or its stored one). */
+  const rebuildNextUnit = (st: Settings, c: CourseId): Partial<Settings> => {
+    const drop = (f: Settings['pathFacts']) => ({ ...(f ?? {}), units: (f?.units ?? []).slice(0, -1) });
+    if (c === (st.activeCourse ?? 'ear')) return { pathFacts: drop(st.pathFacts), pathKeep: [] };
+    return { pathFactsBy: { ...(st.pathFactsBy ?? {}), [c]: drop(st.pathFactsBy?.[c]) }, pathKeepBy: { ...(st.pathKeepBy ?? {}), [c]: [] } };
+  };
+  /** §2.1 commit (Continue on Tracks, or at once when the course has no Tracks step): the course joins, becomes active,
+   *  gets its tracks and its start stamp, the drills instrument follows it; the pending entry is cleared. */
+  const commitCourseEntry = (st: Settings): Partial<Settings> => {
+    const e = st.courseEntry;
+    if (!e?.course) return { courseEntry: null };
+    const c = e.course;
+    const done = commitEntry(st);
+    const sw = e.kind === 'add' ? switchCourse(st, c) : {};
+    return { ...sw, ...done, ...instrumentPatch(st, c) } as Partial<Settings>;
   };
   /** First-try results per skill (the answer ladder, 0.61): the last 60 rated items of each skill, oldest first. */
   const recentBySkill = (p: Progress): Partial<Record<string, boolean[]>> => {
@@ -1247,14 +1302,16 @@ export function App() {
   }, []);
   const themeId = resolvedTheme(appearance, prefersDark);
   // Courses (0.61, SPEC-COURSES): one active course; the chrome reads it from CourseContext.
-  const [courseSheet, setCourseSheet] = useState(false);
+  const [courseSheet, setCourseSheet] = useState<false | 'mine' | 'add'>(false);
+  /** SPEC-COURSE-ENTRY E5: the course whose Course settings sheet is open (`#/course/<id>/settings`). */
+  const [courseSettingsFor, setCourseSettingsFor] = useState<CourseId | null>(() => (/^#\/?course\/(\w+)\/settings/.exec(typeof location !== 'undefined' ? location.hash : '')?.[1] as CourseId) ?? null);
   const courseCtx = useMemo(
     () => {
       const active = courseAllowed(s.activeCourse ?? 'ear') ? s.activeCourse ?? 'ear' : defaultCourse();
       return {
         active,
         mine: allowedCourses(s.courses?.length ? s.courses : ['ear' as CourseId]),
-        open: () => setCourseSheet(true),
+        open: () => setCourseSheet('mine'),
         examPrep: !!s.examPrep,
         setExamPrep: (on: boolean) => updateSettings({ examPrep: on }),
         // SPEC-JAZZ-FOLD: the jazz pack and the jazz-focus switch of the active course.
@@ -3463,7 +3520,7 @@ export function App() {
       go('drills');
       return;
     }
-    if (c === 'voice') {
+    if (c && COURSE_DEFS[c].entry.levelTest === 'vocal') {
       // the voice course: the same engine, each probe sung in the voice take screen (VoiceLevelTest in Vocal)
       levelTestScope.current = scope;
       toolFrom.current = route;
@@ -3857,7 +3914,15 @@ export function App() {
   // ---- How a course starts (docs/SPEC-COURSE-START.md): welcome → setup → taste → first win → what next ----
   const activeC: CourseId = settings?.activeCourse ?? 'ear';
   const cStart = settings?.courseStart?.[activeC];
-  const cStage = settings ? stageOf(cStart, setupNeeded(activeC, settings)) : 'done';
+  /** SPEC-COURSE-ENTRY §2.1: the facts the stage reads (the row's self-ratings, the check, a level-test result). */
+  const stageFacts = (c: CourseId, st: Settings) => ({ needsSetup: setupNeeded(c, st), selfRatings: COURSE_DEFS[c].entry.selfRatings, tested: levelTested(c, progress.testsDone, Object.keys(startsNow())) });
+  const cStage = settings ? stageOf(cStart, stageFacts(activeC, settings)) : 'done';
+  /** The pending entry (§2.1): adding a course shows its Tracks step before anything is committed. */
+  const pendingAdd = settings?.courseEntry?.kind === 'add' && settings.courseEntry.course ? settings.courseEntry : null;
+  /** After a stored step: the taste starts at once when that is the next stage (no screen in between). */
+  const afterStep = (m: CourseStartMap | undefined, c: CourseId, report?: SelfReport) => {
+    if (settings && stageOf(m?.[c], stageFacts(c, settings)) === 'taste') startTaste(report);
+  };
   const [csWelcomeAgain, setCsWelcomeAgain] = useState(false);
   /** The taste's takes (playing tastes): best note accuracy and bars played, for the measured first win. */
   const tasteTake = useRef({ acc: 0, bars: 0 });
@@ -3965,9 +4030,10 @@ export function App() {
       updateSettings({ ...ir.patch, pathFacts: unfreezeIfEarly(settings.pathFacts) });
     }
     setCsWelcomeAgain(false);
-    const next = () => {
-      if (!(setupNeeded(c, settings) && !cStart?.setupAt)) startTaste(r);
-    };
+    // Zoom-out D #6: a complete beginner on a rated course gets the lowest prior, never the 1-5 screen
+    if (r === 'new' && COURSE_DEFS[c].entry.selfRatings && !s.channelSelf?.[c]) updateSettings({ channelSelf: { ...(s.channelSelf ?? {}), [c]: BEGINNER_SELF } });
+    const after = reportCourse(settings.courseStart, c, r, new Date().toISOString());
+    const next = () => afterStep(after, c, r);
     // The course opener (owner 2026-11-18): once per course, right after the self-report and before the taste.
     if (openersOn && !courseOpenerSeen(settings.openers, c)) {
       updateSettings({ openers: markCourseOpener(settings.openers, c, new Date().toISOString()) });
@@ -3990,9 +4056,11 @@ export function App() {
   }, [progressReady, settings?.courses, settings?.activeCourse, realHistoryLen]);
   // The course-start screen shows only welcome / setup / the first win; anything else goes back to Today.
   useEffect(() => {
-    if (route === 'coursestart' && settings && !opener && (cStage === 'done' || (cStage === 'taste' && !csWelcomeAgain))) go('home');
+    if (route === 'coursestart' && settings && !opener && !pendingAdd && (cStage === 'done' || (cStage === 'taste' && !csWelcomeAgain))) go('home');
+    // E4 "Find my level": its result is the first win (the taste's first-win screen belongs to the taste)
+    if (cStage === 'win' && cStart?.startChoice === 'test' && !cStart.tasteDoneAt) updateCourseStart((m) => markWinSeen(m, activeC, new Date().toISOString()));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [route, cStage, csWelcomeAgain, opener]);
+  }, [route, cStage, csWelcomeAgain, opener, !!pendingAdd]);
 
   /** A game step of the path (0.38): stars from the game's accuracy (≥ 60 % = 1, 80 % = 2, 95 % = 3). */
   const noteGameStep = (game: string, score: number, detail: unknown) => {
@@ -5944,6 +6012,10 @@ export function App() {
           startHero={cStage !== 'done' ? <CourseStartHero course={activeC} lang={s.uiLang} stage={cStage} cs={cStart} jazz={tasteJazz(activeC)} beyond={tasteIsBeyond()} onStart={continueCourseStart} onFindLevel={findLevel} onIntro={openersOn && courseOpenerSeen(s.openers, activeC) ? () => setOpener({ spec: { kind: 'course', course: activeC, report: cStart?.report ?? 'new', replay: true, taste: tasteFor(activeC, cStart?.report, tasteJazz(activeC)).title, jazz: jazzOpenIn(s, activeC) } }) : undefined} /> : undefined}
           news={
             <>
+              {/* SPEC-COURSE-ENTRY §5: once, after the first course's first success (one course at first entry) */}
+              {(s.courses ?? []).length === 1 && cStage === 'done' && !!cStart?.winSeenAt && !s.addCourseCard && visibleCourses().some((c) => !(s.courses ?? []).includes(c.id)) && (
+                <AddCourseCard lang={s.uiLang} others={visibleCourses().filter((c) => !(s.courses ?? []).includes(c.id)).map((c) => c.name[s.uiLang])} onChoose={() => setCourseSheet('add')} onLater={() => updateSettings({ addCourseCard: 'hidden' })} />
+              )}
               <DepthCard lang={s.uiLang} onOpen={() => go('depth')} />
               {csOffer && <LevelOfferCard lang={s.uiLang} onFind={findLevel} onLater={() => updateCourseStart((m) => snoozeOffer(m, activeC, localDay(new Date())))} />}
               {ltResumeCard}
@@ -6324,9 +6396,54 @@ export function App() {
           }}
         />
       )}
-      {route === 'coursestart' &&
-        (cStage === 'welcome' || csWelcomeAgain ? (
-          <CourseWelcome key={activeC} course={activeC} lang={s.uiLang} report={cStart?.report} onReport={onCourseReport} onBack={() => (csWelcomeAgain ? setCsWelcomeAgain(false) : go('home'))} self={s.channelSelf?.[activeC]} onSelf={(v) => updateSettings({ channelSelf: { ...(s.channelSelf ?? {}), [activeC]: v } })} />
+      {route === 'coursestart' && pendingAdd && (
+        <EntryDotsContext.Provider value={entryDots(pendingAdd.course, 'add', undefined, REAL_REGISTRY)}>
+          {tracksStepShown(REAL_REGISTRY, pendingAdd.course!) ? (
+            <TracksStep
+              key={pendingAdd.course!}
+              course={pendingAdd.course!}
+              lang={s.uiLang}
+              value={pendingTracks(REAL_REGISTRY, pendingAdd)!}
+              onChange={(r) => updateSettings((cur) => (cur.courseEntry ? { courseEntry: { ...cur.courseEntry, tracks: r, at: new Date().toISOString() } } : {}))}
+              onBack={() => (updateSettings({ courseEntry: null }), go('home'))}
+              onNext={() => updateSettings((cur) => commitCourseEntry(cur))}
+            />
+          ) : (
+            <CommitNow onCommit={() => updateSettings((cur) => commitCourseEntry(cur))} />
+          )}
+        </EntryDotsContext.Provider>
+      )}
+      {route === 'coursestart' && !pendingAdd && (
+        <EntryDotsContext.Provider value={entryDots(activeC, cStart?.fromOnboarding ? 'first' : 'add', cStart?.report, REAL_REGISTRY)}>
+        {cStage === 'welcome' || csWelcomeAgain ? (
+          <CourseWelcome key={activeC} course={activeC} lang={s.uiLang} report={cStart?.report} onReport={onCourseReport} onBack={() => (csWelcomeAgain ? setCsWelcomeAgain(false) : go('home'))} />
+        ) : cStage === 'ratings' ? (
+          <SelfRatings
+            key={activeC}
+            course={activeC}
+            lang={s.uiLang}
+            self={s.channelSelf?.[activeC]}
+            onSelf={(v) => updateSettings((cur) => ({ channelSelf: { ...(cur.channelSelf ?? {}), [activeC]: v } }))}
+            onBack={() => setCsWelcomeAgain(true)}
+            onDone={() => {
+              const m = markRatings(settings?.courseStart, activeC, csNow());
+              updateCourseStart(() => m);
+              afterStep(m, activeC);
+            }}
+          />
+        ) : cStage === 'start' || cStage === 'test' ? (
+          <StartChoiceStep
+            key={activeC}
+            course={activeC}
+            lang={s.uiLang}
+            report={cStart?.report}
+            onBack={() => setCsWelcomeAgain(true)}
+            onPick={(k) => {
+              updateCourseStart((m) => markStartChoice(m, activeC, k));
+              if (k === 'test') findLevel();
+              else startTaste();
+            }}
+          />
         ) : cStage === 'setup' ? (
           <CourseSetup
             key={activeC}
@@ -6336,11 +6453,12 @@ export function App() {
             onSettings={updateSettings}
             onBack={() => setCsWelcomeAgain(true)}
             onDone={(skipped) => {
-              updateCourseStart((m) => markSetup(m, activeC, csNow(), skipped));
-              startTaste();
+              const m = markSetup(settings?.courseStart, activeC, csNow(), skipped);
+              updateCourseStart(() => m);
+              afterStep(m, activeC);
             }}
           />
-        ) : cStage === 'win' && cStart ? (
+        ) : cStage === 'win' && cStart?.tasteDoneAt ? (
           <FirstWin
             course={activeC}
             lang={s.uiLang}
@@ -6367,7 +6485,9 @@ export function App() {
               updateCourseStart((m) => setPersonalGoal(m, activeC, g ? { id: g.id, at: csNow(), weeks: g.weeks, steps: g.steps } : null));
             }}
           />
-        ) : null)}
+        ) : null}
+        </EntryDotsContext.Provider>
+      )}
       {route === 'welcome' && (
         <Onboarding
           lang={s.uiLang}
@@ -7508,7 +7628,30 @@ export function App() {
         )}
       </p>
     )}
-    {courseSheet && <CourseSheet mine={courseCtx.mine} active={courseCtx.active} lang={s.uiLang} onPick={pickCourse} onClose={() => setCourseSheet(false)} />}
+    {courseSheet && <CourseSheet mine={courseCtx.mine} active={courseCtx.active} lang={s.uiLang} onPick={pickCourse} onAdd={addCourse} onSettings={openCourseSettings} openAdding={courseSheet === 'add'} onClose={() => setCourseSheet(false)} />}
+    {courseSettingsFor && (s.courses ?? [activeC]).includes(courseSettingsFor) && (
+      <CourseSettingsSheet
+        course={courseSettingsFor}
+        lang={s.uiLang}
+        v={courseSettingsValues(courseSettingsFor)}
+        onTracks={(r) => updateSettings((cur) => ({ courseTracks: { ...(cur.courseTracks ?? {}), [courseSettingsFor]: r } }))}
+        onSet={(p) => updateSettings((cur) => ({ courseSet: withCourseSet(cur, courseSettingsFor, p) }))}
+        onExamPrep={(on) => updateSettings({ examPrep: on })}
+        onSelf={(v) => updateSettings((cur) => ({ channelSelf: { ...(cur.channelSelf ?? {}), [courseSettingsFor]: v } }))}
+        onFindLevel={() => {
+          const c = courseSettingsFor;
+          closeCourseSettings();
+          if (c === activeC) findLevel();
+          else {
+            pickCourse(c);
+            window.setTimeout(() => openLevelTest({ kind: 'course' }, c), 0);
+          }
+        }}
+        onRebuild={() => updateSettings((cur) => rebuildNextUnit(cur, courseSettingsFor))}
+        onClose={closeCourseSettings}
+        fingerCoach={<FingerCoachCard lang={s.uiLang} s={s} onChange={updateSettings} />}
+      />
+    )}
     </RoundEndRowContext.Provider>
     </TheoryHelpContext.Provider>
     </RefresherContext.Provider>

@@ -145,7 +145,7 @@ export function SkillMap({
       {multi && (
         <>
           <Card className="sm-track-card">
-            <TrackTable view={tv} lang={lang} onArea={pick} onChange={openTracksSetting} />
+            <TrackTable view={tv} lang={lang} onArea={pick} onChange={() => openTracksSetting(course)} />
           </Card>
           <Card className="sm-radar-card sm-track-radars">
             <TrackRadars view={tv} lang={lang} />
@@ -302,14 +302,14 @@ export function SkillMap({
   );
 }
 
-/** §2.1 the track header's "Change" link: the course settings' Tracks row (Settings → Learning, scrolled to the picker). */
-export function openTracksSetting(): void {
+/** §2.1 the track header's "Change" link: the course's Course settings, scrolled to Tracks (SPEC-COURSE-ENTRY E5). */
+export function openTracksSetting(course: string): void {
   try {
     sessionStorage.setItem('toneturn.openTracks', '1');
   } catch {
     /* private mode */
   }
-  location.hash = '/settings/learning';
+  location.hash = `/course/${course}/settings`;
 }
 
 /** One area row's line: the English name, a Level pill (or "Not started" once, dim), a bar to the next level, and the

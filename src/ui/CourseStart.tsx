@@ -25,7 +25,8 @@ import { medalArt } from './paper/art-scenes';
 import { PaperSvg } from './paper/Paper';
 import type { HueName } from './paper/kit';
 import { FILM } from '../content/openers';
-import { RATED_COURSES, type ChannelSelf } from '../engine/channelPlan';
+import type { ChannelSelf } from '../engine/channelPlan';
+import { useEntryDots } from './CourseEntry';
 import { clampDaily, DAILY, INTAKE_MINUTES, WEEK_DAYS } from '../engine/practiceSession';
 import { countNoun } from '../engine/plural';
 
@@ -33,13 +34,18 @@ type Lang = 'en' | 'he';
 type T2 = { en: string; he: string };
 const L = (lang: Lang, x: T2) => x[lang];
 
-const LISTENING = (c: CourseId) => c === 'ear';
 const NAMES = { en: ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'], he: ['דו', 'דו♯', 'רה', 'מי♭', 'מי', 'פה', 'פה♯', 'סול', 'לה♭', 'לה', 'סי♭', 'סי'] };
 const noteName = (m: number, lang: Lang) => NAMES[lang][((Math.round(m) % 12) + 12) % 12];
 
+/** "Where are you?" rows; the verb is the course row's (`entry.verb`: play / sing / know). */
+const VERBS = {
+  know: { he: ['יודעים קצת', 'יודעים טוב'], en: ['I know a bit', 'I know it well'] },
+  sing: { he: ['שרים קצת', 'שרים טוב'], en: ['I sing a bit', 'I sing well'] },
+  play: { he: ['מנגנים קצת', 'מנגנים טוב'], en: ['I play a bit', 'I play well'] },
+} as const;
 function reportOptions(c: CourseId, lang: Lang): { v: SelfReport; label: string; sub: string }[] {
   const he = lang === 'he';
-  const verb = LISTENING(c) ? (he ? ['יודעים קצת', 'יודעים טוב'] : ['I know a bit', 'I know it well']) : c === 'voice' ? (he ? ['שרים קצת', 'שרים טוב'] : ['I sing a bit', 'I sing well']) : he ? ['מנגנים קצת', 'מנגנים טוב'] : ['I play a bit', 'I play well'];
+  const verb = VERBS[COURSE_DEFS[c].entry.verb][lang];
   return [
     { v: 'new', label: he ? 'חדשים בזה' : 'New to this', sub: he ? 'מתחילים מהצעד הראשון' : 'Start from the first step' },
     { v: 'bit', label: verb[0], sub: he ? 'יש לי כמה בסיסים' : 'I have some basics' },
@@ -62,6 +68,9 @@ export function Ladder({ course, lang, at }: { course: CourseId; lang: Lang; at?
 }
 
 function Head({ lang, onBack, step, of }: { lang: Lang; onBack: () => void; step: number; of: number }) {
+  // SPEC-COURSE-ENTRY mockup point a: one dot per entry step of this course (the ratings share the "where" dot)
+  const d = useEntryDots()?.at(step === 0 ? 'where' : 'setup');
+  if (d) ({ step, of } = d);
   return (
     <header className="ob-head">
       <button className="icon-btn" onClick={onBack} aria-label={lang === 'he' ? 'חזרה' : 'Back'}>
@@ -84,13 +93,10 @@ export type BassTrack = 'jazz' | 'prog' | 'both';
 /** The self-ratings a complete beginner gets without being asked (the lowest prior; measurement takes over). */
 export const BEGINNER_SELF: ChannelSelf = { ear: 1, reading: 1 };
 
-export function CourseWelcome({ course, lang, report, onReport, onBack, self, onSelf }: { course: CourseId; lang: Lang; report?: SelfReport; onReport: (r: SelfReport) => void; onBack: () => void; /** Phase 6 (SPEC-EAR-AND-READING §8.3): an instrument course asks two 1–5 self-ratings after "Where are you?". */ self?: ChannelSelf; onSelf?: (s: ChannelSelf) => void; }) {
+/** E3 (SPEC-COURSE-ENTRY §5): the tap is stored at once (`onReport`); the 1–5 ratings are their own screen after it. */
+export function CourseWelcome({ course, lang, report, onReport, onBack }: { course: CourseId; lang: Lang; report?: SelfReport; onReport: (r: SelfReport) => void; onBack: () => void }) {
   const def = courseOf(course);
   const [picked, setPicked] = useState<SelfReport | null>(report ?? null);
-  const rated = !!onSelf && (RATED_COURSES as readonly string[]).includes(course);
-  const [rating, setRating] = useState(false);
-  if (rating && picked && onSelf)
-    return <SelfRatings course={course} lang={lang} self={self} onBack={() => setRating(false)} onDone={(v) => (onSelf(v), onReport(picked))} />;
   return (
     <main className="onboarding cs-screen cs-welcome" data-course-start="welcome" data-cs-course={course}>
       <Head lang={lang} onBack={onBack} step={0} of={3} />
@@ -113,9 +119,9 @@ export function CourseWelcome({ course, lang, report, onReport, onBack, self, on
             data-report={o.v}
             onClick={() => {
               setPicked(o.v);
-              // Zoom-out D #6 (2026-12-01): a complete beginner goes straight to music — no 1–5 self-ratings, no style
-              // list (the ratings default to the lowest prior, the style keeps its default; both stay in Settings).
-              window.setTimeout(() => (rated && o.v === 'new' ? (onSelf?.(BEGINNER_SELF), onReport(o.v)) : rated ? setRating(true) : onReport(o.v)), 160);
+              // Zoom-out D #6 (2026-12-01): a complete beginner goes straight to music — no 1–5 self-ratings (the caller
+              // stores the lowest prior; Course settings keeps them).
+              window.setTimeout(() => onReport(o.v), 160);
             }}
           >
             <b>{o.label}</b>
@@ -152,9 +158,10 @@ export function RatingRow({ label, value, lang, onPick, id }: { label: string; v
  * The two self-ratings of an instrument course (owner 2026-11-22): playing by ear, playing from notes — 1 to 5; and the
  * style chips (SPEC-STYLE-FOCUS §3): up to three, the first the main style, jazz pre-selected.
  */
-export function SelfRatings({ course, lang, self, onBack, onDone }: { course: CourseId; lang: Lang; self?: ChannelSelf; onBack: () => void; onDone: (v: ChannelSelf) => void }) {
+export function SelfRatings({ course, lang, self, onSelf, onBack, onDone }: { course: CourseId; lang: Lang; self?: ChannelSelf; /** Each tap is stored at once (resume after reload). */ onSelf: (v: ChannelSelf) => void; onBack: () => void; onDone: () => void }) {
   const def = courseOf(course);
-  const [v, setV] = useState<ChannelSelf>(self ?? {});
+  const v: ChannelSelf = self ?? {};
+  const setV = (f: (x: ChannelSelf) => ChannelSelf) => onSelf(f(v));
   const he = lang === 'he';
   return (
     <main className="onboarding cs-screen cs-welcome cs-ratings" data-course-start="ratings" data-cs-course={course}>
@@ -167,7 +174,7 @@ export function SelfRatings({ course, lang, self, onBack, onDone }: { course: Co
       <p className="field-hint">{he ? 'הערכה שלכם, מ־1 עד 5. האפליקציה תמדוד מכאן והלאה.' : 'Your own estimate, 1 to 5. The app measures from here on.'}</p>
       <RatingRow id="ear" lang={lang} label={he ? 'לנגן משמיעה' : 'Playing by ear'} value={v.ear} onPick={(ear) => setV((x) => ({ ...x, ear }))} />
       <RatingRow id="reading" lang={lang} label={he ? 'לנגן מתווים' : 'Playing from notes'} value={v.reading} onPick={(reading) => setV((x) => ({ ...x, reading }))} />
-      <button className="btn primary" onClick={() => onDone(v)} data-cs-ratings-done="1">
+      <button className="btn primary" onClick={onDone} data-cs-ratings-done="1">
         {he ? 'המשך' : 'Continue'}
       </button>
     </main>
