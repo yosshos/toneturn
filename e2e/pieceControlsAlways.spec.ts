@@ -39,7 +39,8 @@ for (const lang of ['he', 'en'] as const)
     await expect(page.locator('[data-piece-listen="on"]')).toBeVisible({ timeout: 10_000 });
     await page.screenshot({ path: `docs/bt-shots/controls-listen-${lang}-390.png` });
     await page.locator('[data-piece-resume]').click();
-    await expect(page.locator('html[data-taking]')).toHaveCount(1, { timeout: 60_000 });
+    // the paused screen keeps the take frame (html[data-taking]), so the flag no longer says "a take began": its Stop button does
+    await expect(page.locator('[data-drill-stop]')).toBeVisible({ timeout: 60_000 });
     await playPassage(page, { id, wrong: true });
     await expect(page.locator('[data-piece-next]')).toBeVisible({ timeout: 30_000 });
     state.between = { listen: await visible(page, LISTEN), clear: await visible(page, CLEAR) };

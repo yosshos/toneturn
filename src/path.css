@@ -2858,7 +2858,7 @@ button.chip.on {
    progress strip, the reason, the hint, the issue, the touch lines, the condition line, the listen row. An allow-list, so
    a line added above the score later cannot take room from it. Everything comes back with the result, a Pause or the end.
    The same fit at 900 px and wider: the page is the viewport while a take plays. */
-html[data-taking] .pc-practice.pc-fit > :not(.score-view):not(.pc-take):not(.pc-pausebar):not(.pc-tab):not(.pc-rest-back):not(.pc-task):not(.wait-mode):not(.mark-legend):not(.score-clear-row) { display: none; }
+html[data-taking] .pc-practice.pc-fit > :not(.score-view):not(.pc-take):not(.pc-pausebar):not(.pc-tab):not(.pc-rest-back):not(.pc-task):not(.wait-mode):not(.mark-legend):not(.score-clear-row):not(.pc-paused):not(.pl-over) { display: none; }
 /* the marks legend: the marks of a wait pass are on the staff, so its legend stays; a timed take's last marks are off it */
 html[data-taking] .pc-practice.pc-fit:not(:has(> .wait-mode)) > .mark-legend { display: none; }
 /* owner 2026-12-18: Listen and Clear stay inside the take frame WITHOUT taking height from the score (it keeps >= 85 %): the tools row
@@ -2878,6 +2878,17 @@ html[data-taking] .pc-practice.pc-fit > .pc-task > span { flex: 0 0 auto; max-wi
 html[data-taking] .pc-practice.pc-fit > .pc-pausebar { position: absolute; inset-block-start: 0; inset-inline-end: 0; z-index: 2; }
 html[data-taking] .pc-practice.pc-fit > .pc-pausebar .btn { flex: 0 0 auto; min-height: 28px; padding: 2px 12px; font-size: 0.9em; border-width: 1.5px; }
 html[data-taking] .pc-practice.pc-fit > .wait-mode .pc-coach { margin: 0; padding: 6px 10px; }
+/* owner 2026-12-18 ("Resume makes the whole top banner shrink at once, so the score jumps"): the paused screen KEEPS the take frame
+   (Pieces holds html[data-taking] from Pause until the next take takes it over). Nothing moves: Resume / End session sit in the
+   slot of the take / wait block they replace (that block's measured height, inline), so the score keeps its top and its height
+   through Pause, Listen and Resume, and stays clean to look at. */
+html[data-taking] .pc-practice.pc-fit > .pc-paused { display: flex; align-items: center; box-sizing: border-box; min-height: 44px; }
+html[data-taking] .pc-practice.pc-fit .pc-paused-slot .pc-pausebar { flex: 1 1 auto; align-items: center; gap: 10px; }
+html[data-taking] .pc-practice.pc-fit .pc-paused-slot .pc-pausebar .btn { min-height: 44px; }
+html[data-taking] .pc-practice.pc-fit .pc-paused-slot .pc-pausebar .pc-end { flex: 0 1 auto; }
+/* Listen from the paused screen: its row (the Stop button) floats under the task line instead of pushing the score down */
+html[data-taking] .pc-practice.pc-fit > .pl-over { position: absolute; inset-block-start: 32px; inset-inline: 8px; z-index: 3; margin: 0; padding: 4px 8px; justify-content: flex-end; border-radius: 10px; background: var(--card, #fff); box-shadow: 0 0 0 1px var(--line, rgba(0, 0, 0, 0.12)); }
+html[data-taking] .pc-practice.pc-fit > .pl-over > .pc-own { display: none; }
 @media (min-width: 900px) {
   html[data-taking] .pc-practice.pc-fit { height: calc(100dvh - 6px); }
   html[data-taking] .pc-practice.pc-fit > * { flex: none; min-width: 0; }

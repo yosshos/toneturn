@@ -63,6 +63,7 @@ import { endSitting, noteAudience, pieceTakeFact, recordTake } from './dayCredit
 import { SessionOffNote } from './CrossCredit';
 import { localDay, type Settings } from '../storage/progress';
 import { DrillTake } from './DrillTake';
+import { holdTaking, releaseOnNextHold } from './takeFrame';
 import { TouchLines } from './TouchLines';
 import { ScoreLegend, ScoreView } from './ScoreView';
 import { WaitMode, type WaitBoth } from './WaitMode';
@@ -1410,6 +1411,18 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   const [summary, setSummary] = useState<{ data: PieceSummaryData; frame: Frame; streak: string | null; stale?: boolean } | null>(null);
   /** Owner 2026-12-05: Pause — nothing plays, speaks or starts until Resume (or End session). */
   const [paused, setPaused] = useState(false);
+  /** Paused inside the take frame (html[data-taking]): the paused screen keeps the frame — the compact header, the score at the
+   *  same top and height — so Resume does not make the whole page jump (owner 2026-12-18). `slotH` keeps the height of the
+   *  take / wait block that the paused screen replaces. */
+  const [pausedFrame, setPausedFrame] = useState<{ slotH: number } | null>(null);
+  const frameHold = useRef<(() => void) | null>(null);
+  useEffect(() => () => frameHold.current?.(), []);
+  /** End session from the paused screen: the summary is no take, so the frame goes. */
+  const dropFrame = () => {
+    frameHold.current?.();
+    frameHold.current = null;
+    setPausedFrame(null);
+  };
   /** Between two takes (engine/piece/between.ts): the one line, said once, then the next take by itself. */
   const between = useRef<BetweenTakes | null>(null);
   const goRef = useRef<() => void>(() => {});
@@ -1506,7 +1519,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   };
   const hasTakes = () => !!extra.current.session?.takes.length;
   /** Back: the summary first when this session played anything (progress is never dropped); Back (or Done) on it leaves. */
-  const back = () => (summary || !hasTakes() ? leave() : endSession());
+  useEffect(() => (summary ? dropFrame() : undefined), [summary]); // eslint-disable-line react-hooks/exhaustive-deps
+  const back = () => (dropFrame(), summary || !hasTakes() ? leave() : endSession());
   /** Leave: the session's active minutes are booked once (the same number the summary showed) and it is closed. */
   const leave = () => {
     closeOut();
@@ -1799,6 +1813,11 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     setRunning(false);
     // owner 2026-12-18: Pause shows the clean score, so the learner can look at it and fix
     clearMarksNow();
+    if (typeof document !== 'undefined' && document.documentElement.hasAttribute('data-taking')) {
+      const slot = document.querySelector('.pc-practice.pc-fit > .pc-take, .pc-practice.pc-fit > .wait-mode');
+      setPausedFrame({ slotH: slot ? Math.round(slot.getBoundingClientRect().height) : 0 });
+      frameHold.current ??= holdTaking();
+    }
     setPaused(true);
   };
   const resume = () => {
@@ -1807,6 +1826,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     if (pausedAt.current !== null) pausedMs.current += Date.now() - pausedAt.current;
     pausedAt.current = null;
     setPaused(false);
+    setPausedFrame(null);
+    // the take that follows takes the frame over: hold it until then (no gap where the header comes back)
+    if (frameHold.current) releaseOnNextHold(frameHold.current), (frameHold.current = null);
     between.current?.resume();
   };
   // Space / Esc pause (Space resumes): computer keys only, so MIDI notes are never taken — and a focused button keeps
@@ -2262,6 +2284,27 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     );
   }
   if (entry && entryFrame && !doneNow && !summary) return <SessionFrame mode="entry" frame={entryFrame} lang={lang} onBack={leave} onStart={startEntry} />;
+  /** Pause / Resume + End session (owner 2026-12-05). Paused inside the take frame it sits in the slot the take / wait block
+   *  leaves (below); anywhere else it is the first line of the screen. */
+  const pauseBar = (
+    <div className={`pc-pausebar${paused ? ' on' : ''}`} data-piece-pausebar={paused ? 'paused' : 'running'}>
+      {paused ? (
+      <>
+        <button className="btn primary pc-resume" onClick={resume} data-piece-resume="1" autoFocus>
+          <Icon k="play" size={20} /> {he ? 'להמשיך' : 'Resume'}
+        </button>
+        {/* the summary after any take; with no take yet there is nothing to sum up (no zeros screen): leave */}
+        <button className="btn ghost pc-end" onClick={back} data-piece-end="1">
+          {he ? 'לסיים את התרגול' : 'End session'}
+        </button>
+      </>
+    ) : (
+      <button className="btn pc-pause" onClick={pause} data-piece-pause="1" aria-keyshortcuts="Space Escape">
+        <Icon k="pause" size={20} /> {he ? 'השהיה' : 'Pause'}
+      </button>
+    )}
+    </div>
+  );
   return (
     <main className={`panel-screen pieces pc-practice${task && drill && !summary && !doneNow ? ' pc-fit' : ''}`} data-piece-practice={sp.id} data-flow-stage={ft.stage}>
       {head}
@@ -2353,25 +2396,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
         <>
           {/* owner 2026-12-05: every take starts by itself, so a clear way out — a big Pause inside the exercise
               (Space / Esc too); paused: Resume (count-in again) or End session (the summary, never the main menu) */}
-          {rest === 'closed' && (
-            <div className={`pc-pausebar${paused ? ' on' : ''}`} data-piece-pausebar={paused ? 'paused' : 'running'}>
-              {paused ? (
-                <>
-                  <button className="btn primary pc-resume" onClick={resume} data-piece-resume="1" autoFocus>
-                    <Icon k="play" size={20} /> {he ? 'להמשיך' : 'Resume'}
-                  </button>
-                  {/* the summary after any take; with no take yet there is nothing to sum up (no zeros screen): leave */}
-                  <button className="btn ghost pc-end" onClick={back} data-piece-end="1">
-                    {he ? 'לסיים את התרגול' : 'End session'}
-                  </button>
-                </>
-              ) : (
-                <button className="btn pc-pause" onClick={pause} data-piece-pause="1" aria-keyshortcuts="Space Escape">
-                  <Icon k="pause" size={20} /> {he ? 'השהיה' : 'Pause'}
-                </button>
-              )}
-            </div>
-          )}
+          {rest === 'closed' && !(paused && pausedFrame) && pauseBar}
           {!paused && <div ref={setGateHost} className="pc-gate-slot" data-gate-slot="1" />}
           <div className="pc-task">
             <b>{memLabel ?? preLabel ?? kindLabel(task)}</b>
@@ -2413,7 +2438,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
             )}
           </div>
           {/* one row: the learner's own tempo and Listen (2026-12-13: the take screen keeps its height) */}
-          <div className="pl-line">
+          <div className={`pl-line${paused && pausedFrame && listening ? ' pl-over' : ''}`}>
             {/* SPEC-PRACTICE-LOOP §3.7: the learner's own tempo — always there (owner 2026-12-11): a tap during a take shows
               "next ♩88" and applies to the next take; a held stage says why */}
             {ownCtl && ownCoach > 0 && <OwnTempo lang={lang} plan={ownCtl} coach={ownCoach} steps={ownSteps} onSteps={setOwnSteps} running={running} className="pc-own" />}
@@ -2588,9 +2613,17 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
           {(last || (untimed && wait)) && !ft.memory && <ScoreLegend lang={he ? 'he' : 'en'} />}
           {paused ? (
             // paused: no take is mounted, so nothing can count in, listen or start on a note
-            <p className="pc-paused field-hint" data-piece-paused="1" aria-live="polite">
-              {he ? 'בהשהיה. להמשיך: רווח, או הכפתור למעלה.' : 'Paused. Resume with Space or the button above.'}
-            </p>
+            pausedFrame ? (
+              // inside the take frame: Resume / End session take the slot of the take / wait block (its measured height), so nothing moves
+              <div className="pc-paused pc-paused-slot" data-piece-paused="1" aria-live="polite" style={{ minHeight: pausedFrame.slotH }}>
+                {pauseBar}
+                <span className="sr-only">{he ? 'בהשהיה' : 'Paused'}</span>
+              </div>
+            ) : (
+              <p className="pc-paused field-hint" data-piece-paused="1" aria-live="polite">
+                {he ? 'בהשהיה. להמשיך: רווח, או הכפתור למעלה.' : 'Paused. Resume with Space or the button above.'}
+              </p>
+            )
           ) : untimed && wait ? (
             <WaitMode
               key={`w-${task.chunk}-${ft.pre}-${gen}`}
