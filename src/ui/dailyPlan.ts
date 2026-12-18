@@ -14,7 +14,7 @@ import { keyMatrix, cellKey, type MatrixCell } from '../engine/drills/keyMatrix'
 import { ladderRungs, laterRungs, prereqEstablished, rungIdOf, styleRungTier, type LadderInst } from '../engine/drills/keyIndex';
 import { areaName, areaOf, areasOf, daHostOf } from '../engine/areaMap';
 import { lickPool } from '../engine/vocab';
-import { improvModeOf, improvStyleOf, inJazz, planRecordOf, tracksOf } from '../engine/styleFocus';
+import { improvModeOf, improvStyleOf, inJazz, planRecordOf, tracksOf } from '../engine/trackRecord';
 import { pickOne, hasTracks, type TrackId } from '../engine/styles';
 import { leadTrackOf, leadWeights, type LeadReason, type TrackMinutes } from '../engine/leadTrack';
 import { improvSplit } from '../engine/improvEvidence';

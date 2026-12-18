@@ -13,7 +13,7 @@ import { COURSE_DEFS } from '../engine/registry';
 import { defaultPacks, type Pack } from '../engine/path';
 import { entryExpired, mergeCourseStart, mergeEntry } from '../engine/courseEntry';
 import type { CourseSet, CourseSetMap } from '../engine/registry/settings';
-import type { CourseTracks } from '../engine/styleFocus';
+import type { CourseTracks } from '../engine/trackRecord';
 import { familyOwner } from '../engine/registry/owner';
 import { earTestResults } from '../engine/earLevelTest';
 import { mergeRateBooks } from '../engine/mastery/learnerRate';
@@ -556,7 +556,7 @@ export interface Settings {
   styleFocus?: import('../engine/styleFocus').StyleFocusMap;
   /** SPEC-MULTI-TRACK §2.9, §4.2: per course with tracks, the chosen tracks in order (the first is the main track; order
    *  only) and the jazz electives. Not `track`, which is the intake path. Written once from the style focus. */
-  courseTracks?: import('../engine/styleFocus').CourseTracksMap;
+  courseTracks?: import('../engine/trackRecord').CourseTracksMap;
   /** SPEC-MULTI-TRACK §3.1: the workout's lead per course (the one-tap swap; a change of main reopens with it). */
   trackLead?: import('../engine/leadTrack').LeadMap;
   /** SPEC-STYLE-FOCUS §9: the exposure service — tastes, answers, "don't offer" until, the 6-month look. */

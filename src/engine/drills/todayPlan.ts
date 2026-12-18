@@ -6,7 +6,8 @@
 
 import type { FamilyDef } from './generate';
 import { cellItemIds, cellKey, fillMinutes, matrixOrder, type MatrixCell, type MatrixGroup, type MatrixView } from './keyMatrix';
-import { allocateSlots, drawStyle, seedOf, tierShares, type StyleFocus, type StyleTier, type WeightedFocus } from '../styleFocus';
+import { allocateSlots, drawStyle, seedOf, tierShares, type StyleFocus, type StyleTier } from '../styleFocus';
+import { type WeightedFocus } from '../trackRecord';
 import type { StyleId } from '../styles';
 
 /** Why a cell is in today's plan (SPEC-PATH-TODAY-PRACTICE §2 "why today"). */
@@ -72,7 +73,7 @@ export function pickStyleCells(cells: MatrixCell[], focus: StyleFocus, minutes: 
     const styles = [...new Set(pool.map((c) => c.style as StyleId))];
     const rot = styles.length ? Math.floor(seedOf(`${day}|${t}`) * styles.length) : 0;
     const order = [...styles.slice(rot), ...styles.slice(0, rot)];
-    // SPEC-STYLE-FOCUS §4 / §9.2: a focus carrying THE weights (styleFocus.weightedFocus → styleWeight) draws each slot's
+    // SPEC-STYLE-FOCUS §4 / §9.2: a focus carrying THE weights (trackRecord.weightedFocus → styleWeight) draws each slot's
     // style by them — the rest by taste (liked ×2, declined ×0.4) — instead of in turn
     const w = (focus as WeightedFocus).w;
     let k = 0;

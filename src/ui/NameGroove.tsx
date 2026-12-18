@@ -1,7 +1,7 @@
 // Name That Groove (0.76): two bars of a groove on the kit, name the style among four. 10 rounds; a right answer is
 // worth 10 within 2 s of the groove starting, falling to 5 at 12 s. The engine is src/engine/nameGroove.ts.
 
-import { recordStyles } from '../engine/styleFocus';
+import { recordStyles } from '../engine/trackRecord';
 import type { CourseId } from '../engine/courses';
 import '../kitread.css';
 import { useEffect, useRef, useState } from 'react';

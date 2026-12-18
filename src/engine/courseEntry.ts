@@ -9,7 +9,7 @@ import { courseOf, type CourseDef } from './courses';
 import { visibleCourses } from '../partner';
 import { COURSE_DEFS, COURSE_IDS, INSTRUMENT_DEFS, TRACK_DEFS, type CourseId, type CourseSettingId, type InstrumentId, type TrackDef } from './registry';
 import { STYLE_COURSES, TRACK_OF_FAMILY, TRACK_OF_LEVEL, TRACK_OF_STYLE, trackOfTag, type StyleId } from './styles';
-import { normTracks, type CourseTracks, type CourseTracksMap } from './styleFocus';
+import { normTracks, type CourseTracks, type CourseTracksMap } from './trackRecord';
 import type { CourseStartMap, CourseStartState, SelfReport } from './courseStart';
 
 /** One course row as the entry flow reads it (registry `COURSE_DEFS` + the main mode's instrument). */

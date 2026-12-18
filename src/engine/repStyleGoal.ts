@@ -5,7 +5,8 @@
 import type { CourseId } from './courses';
 import { repertoireFor, repGoal, repStatus, type RepBest, type RepCourse, type RepGoal, type RepItem } from './repertoire';
 import { entryStyle } from './repLibrary';
-import { heaviestStyle, type FocusSettings } from './styleFocus';
+import { type FocusSettings } from './styleFocus';
+import { heaviestStyle } from './trackRecord';
 import { STYLE_TEXT, type StyleId } from './styles';
 
 export type RepGoalAny = Omit<RepGoal, 'id'> & { id: RepGoal['id'] | `style-${StyleId}`; style?: StyleId };

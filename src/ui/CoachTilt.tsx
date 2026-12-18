@@ -22,7 +22,7 @@ import { daOn } from './dailyPlan';
 import { BidiText } from './BidiText';
 import { Button, Card } from './kit';
 import { axesOf, daTiltPlan, daTiltShareLine } from '../engine/dailyAllocation';
-import { tracksOf } from '../engine/styleFocus';
+import { tracksOf } from '../engine/trackRecord';
 import '../progress-time.css';
 import { countNoun } from '../engine/plural';
 

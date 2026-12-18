@@ -215,7 +215,7 @@ export function todaysLick(pool0: Lick[], book: LickBook | undefined, items: Rec
   // the approach cells are found in every take, never picked as today's lick
   const pool = pool0.filter((l) => !l.cell);
   if (!pool.length) return null;
-  // SPEC-STYLE-FOCUS §4: "today's lick prefers the focus styles" — with a weight (styleFocus.styleWeight of the lick's
+  // SPEC-STYLE-FOCUS §4: "today's lick prefers the focus styles" — with a weight (trackRecord.styleWeight of the lick's
   // style), the heavier style first at each step; the order inside a weight stays the need order below
   const byW = <T extends Lick>(xs: T[]): T[] => (weight ? xs.map((l, i) => ({ l, i, w: weight(l) })).sort((a, b) => b.w - a.w || a.i - b.i).map((x) => x.l) : xs);
   const due = dueLicks(book?.review, now);

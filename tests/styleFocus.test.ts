@@ -3,40 +3,8 @@
 // recognition game, and the exposure service (§9). Plus the everything-connects guards (XP, league, path, level test,
 // workout).
 import { describe, expect, it } from 'vitest';
-import {
-  addDays,
-  addStyle,
-  allocateSlots,
-  answerTaste,
-  DEFAULT_FOCUS,
-  focusFromPicks,
-  focusOf,
-  focusRef,
-  heavyStyle,
-  improvStyleOf,
-  tracksOf,
-  isStyleUnit,
-  legacyFocus,
-  logStyleMinutes,
-  migrateStyleFocus,
-  normFocus,
-  offerShown,
-  parseFocusRef,
-  pathStyleRank,
-  picksOf,
-  prefsDue,
-  seedOf,
-  styleWeight,
-  tasted,
-  tasterFor,
-  tasterRotation,
-  tasterSentence,
-  tierShares,
-  togglePick,
-  weakAreaOf,
-  type StyleFocus,
-  weightedFocus,
-} from '../src/engine/styleFocus';
+import { addDays, addStyle, allocateSlots, answerTaste, DEFAULT_FOCUS, focusFromPicks, focusOf, focusRef, heavyStyle, isStyleUnit, legacyFocus, logStyleMinutes, migrateStyleFocus, normFocus, offerShown, parseFocusRef, picksOf, prefsDue, seedOf, tasted, tasterFor, tasterRotation, tasterSentence, tierShares, togglePick, weakAreaOf, type StyleFocus } from '../src/engine/styleFocus';
+import { improvStyleOf, tracksOf, pathStyleRank, styleWeight, weightedFocus } from '../src/engine/trackRecord';
 import { MAIN_STYLES, STYLE_CHART, STYLE_COURSES, STYLE_IDS, STYLE_TEXT, styleOfFamily, styleOfLevel, stylesFor } from '../src/engine/styles';
 import { styledBacking } from '../src/engine/styleBand';
 import { parseChart } from '../src/engine/charts';

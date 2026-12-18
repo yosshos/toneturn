@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { CourseTrackChip, HeldLine, TrackNextCards, TrackRadars, TrackTable, TrackWeek, trackNextOf, trackPairsText } from '../src/ui/TrackParts';
 import { MAIN_TRACK_LINE, TrackPicker, trackChangeLine } from '../src/ui/TrackPicker';
 import { courseTrackIds, TRACK_COURSES } from '../src/engine/styles';
-import { migrateCourseTracks, normTracks } from '../src/engine/styleFocus';
+import { migrateCourseTracks, normTracks } from '../src/engine/trackRecord';
 import { sharedAreas, type TrackLevel, type TrackLevelsView } from '../src/engine/trackLevels';
 import type { AreaRow } from '../src/engine/progressView';
 

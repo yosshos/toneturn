@@ -11,7 +11,7 @@ import { families, levelMaybeDone, levelWarmSteps, passableKinds, shownFamilies 
 import { matrixShapeSteps } from '../engine/drills/keyMatrix';
 import { lickPool } from '../engine/vocab';
 import { lineLicksSteps } from '../engine/licks';
-import { inJazz, planRecordOf } from '../engine/styleFocus';
+import { inJazz, planRecordOf } from '../engine/trackRecord';
 import { courseOfInstrument } from '../engine/channelPlan';
 import { drumMicOf } from '../engine/drumKit';
 import { coreTierJob, matrixInst, matrixTierOf, pianoGatesOf, priorTier } from './todayTech';

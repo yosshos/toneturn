@@ -20,7 +20,8 @@
 
 import type { Snapshot } from './snapshot';
 import type { ModeStats } from './rotation';
-import { recordStyles, tasterRotation, declined, WEAK_STYLES, daysBetween, type FocusSettings, type WeakArea } from './styleFocus';
+import { tasterRotation, declined, WEAK_STYLES, daysBetween, type FocusSettings, type WeakArea } from './styleFocus';
+import { recordStyles } from './trackRecord';
 import type { CourseId } from './courses';
 import type { StyleId } from './styles';
 import { countNoun } from './plural';

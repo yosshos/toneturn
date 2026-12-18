@@ -39,7 +39,8 @@ import { bonusSteps, isUnitEndStep, NEIGHBOUR_MOMENTS, neighbourMoments, repStep
 import { FLOW_GAME_PREREQ, FLOW_PREREQ, LADDER_WAITS, REP_PREREQ } from './pathPrereq';
 import { REPERTOIRE, repRefs } from './repertoire';
 import { styleOfLevel, type StyleId } from './styles';
-import { isStyleUnit, pathStyleRank, type StyleFocus } from './styleFocus';
+import { isStyleUnit, type StyleFocus } from './styleFocus';
+import { pathStyleRank } from './trackRecord';
 import { familyInstrumentOf, PLAYING_COURSES as REGISTRY_PLAYING } from './registry/owner';
 import { localDayOf } from './localDay';
 import { countNoun } from './plural';

@@ -7,7 +7,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { CourseId } from '../engine/courses';
 import { offeredExtras, offeredTracks, REAL_REGISTRY, type EntryRegistry } from '../engine/courseEntry';
-import { withMainTrack, type CourseTracks } from '../engine/styleFocus';
+import { withMainTrack, type CourseTracks } from '../engine/trackRecord';
 import type { TrackId } from '../engine/styles';
 import type { Lang } from '../engine/levelLabel';
 import { trackName } from './trackName';

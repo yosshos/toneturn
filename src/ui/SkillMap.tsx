@@ -75,7 +75,7 @@ export function SkillMap({
   /** SPEC-LEVEL-TEST-ADAPTIVE §2.3 (mockup lt-entry): "Test this area" on an instrument area (opens the scope sheet). */
   onTestArea?: (area: string) => void;
   bestLeague?: number;
-  /** The "My styles" strip: the styles the track record holds (styleFocus.recordStyles; none on a one-track course). */
+  /** The "My styles" strip: the styles the track record holds (trackRecord.recordStyles; none on a one-track course). */
   styles?: StyleId[];
   /** The scale rotation's mode × function map (SPEC-RBI-ROTATION §3). */
   rotationStats?: ModeStats;

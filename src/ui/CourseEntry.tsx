@@ -6,7 +6,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { CourseId } from '../engine/courses';
 import { entrySteps, startChoices, type EntryKind, type EntryStep } from '../engine/courseEntry';
-import type { CourseTracks } from '../engine/styleFocus';
+import type { CourseTracks } from '../engine/trackRecord';
 import type { SelfReport } from '../engine/courseStart';
 import { courseSettingCards, type CourseSet } from '../engine/registry/settings';
 import { INSTRUMENT_DEFS, type InstrumentId } from '../engine/registry';

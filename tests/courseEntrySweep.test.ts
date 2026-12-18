@@ -8,12 +8,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { commitEntry, entrySteps, mergeEntry, offeredTracks, pendingTracks, REAL_REGISTRY, stageOf, startChoices, tracksStepShown, type CourseEntryPending, type EntryCourseRow, type EntryRegistry } from '../src/engine/courseEntry';
 import { markRatings, markSetup, markStartChoice, markTasteDone, markWinSeen, reportCourse, type CourseStartMap } from '../src/engine/courseStart';
-import { tagWeight, trackShares } from '../src/engine/styleFocus';
+import { tagWeight, trackShares } from '../src/engine/trackRecord';
 import { COURSE_DEFS, COURSE_IDS, TRACK_DEFS, type CourseId, type TrackDef } from '../src/engine/registry';
 import { courseOf } from '../src/engine/courses';
 import { CoursePickStep, CourseSettingsSheet, StartChoiceStep, TracksStep, type CourseSettingsValues } from '../src/ui/CourseEntry';
 import { EntryRegistryContext } from '../src/ui/TrackPicker';
-import type { CourseTracks } from '../src/engine/styleFocus';
+import type { CourseTracks } from '../src/engine/trackRecord';
 
 const FAKE = JSON.parse(readFileSync(new URL('./fixtures/courseEntryFake.json', import.meta.url), 'utf8')) as {
   course: EntryCourseRow & { id: string; name: { en: string; he: string }; short: { en: string; he: string }; color: string; glyph: string };

@@ -13,7 +13,7 @@ import type { Lang } from '../engine/levelLabel';
 import { effortByDay, kindsByWeek, kindTotals, levelChanges, legacyFirstDay, snapshotChanges, withLegacyDays, plannedSplit, PLANNED_ROWS, rangeByWeek, rangeDays, shownMinutes, KIND_ROWS } from '../engine/progressTime';
 import { dailyMinutesOf } from '../engine/practiceSession';
 import { weekStartOf } from '../engine/dailyAllocation';
-import { tracksOf } from '../engine/styleFocus';
+import { tracksOf } from '../engine/trackRecord';
 import { momentumLine, type Momentum } from '../engine/momentum';
 import { Card, Stats } from './kit';
 import { Columns, type Column } from './kit/charts/Columns';

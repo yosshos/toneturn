@@ -21,7 +21,7 @@ import { hubFamilyLevel, specRowOf } from '../src/engine/drills/offerLevel';
 import { coreTierJob, priorTier } from '../src/ui/todayTech';
 import { lineLicksSteps } from '../src/engine/licks';
 import { lickPool } from '../src/engine/vocab';
-import { inJazz, planRecordOf } from '../src/engine/styleFocus';
+import { inJazz, planRecordOf } from '../src/engine/trackRecord';
 import { drillWarmSteps } from '../src/ui/drillWarm';
 import { DEFAULT_SETTINGS, type Settings } from '../src/storage/progress';
 import type { ItemState } from '../src/engine/drills/types';

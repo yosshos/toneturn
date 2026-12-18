@@ -17,7 +17,7 @@ import { RECAL } from '../engine/placement';
 import { testUnits } from '../engine/testUnits';
 import { isTested } from '../engine/levelTest/run';
 
-import { TRACK_IDS } from '../engine/styleFocus';
+import { TRACK_IDS } from '../engine/trackRecord';
 import type { TrackId } from '../engine/styles';
 import type { VoiceRange } from '../engine/vocal';
 import { areasOf } from '../engine/areaMap';

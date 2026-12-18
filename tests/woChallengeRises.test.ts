@@ -11,7 +11,7 @@ import { contentTier } from '../src/engine/contentTier';
 import { SUB_AREAS } from '../src/engine/subAreas';
 import { stepsOfSub } from '../src/engine/subAreaLevels';
 import { GATE_STRETCH } from '../src/engine/practice/subGate';
-import { inJazz, planRecordOf } from '../src/engine/styleFocus';
+import { inJazz, planRecordOf } from '../src/engine/trackRecord';
 import { startBpm } from '../src/engine/tempo/firstTempo';
 import type { LevelDef } from '../src/engine/drills/generate';
 import type { ItemState } from '../src/engine/drills/types';

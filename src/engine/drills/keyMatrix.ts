@@ -15,7 +15,7 @@ import { reachedOf } from './reached';
 import { fsrsDue, fsrsInit, fsrsReview } from '../fsrs';
 import type { Lick } from '../licks';
 import type { StyleId } from '../styles';
-import type { CourseTracks, TrackRank } from '../styleFocus';
+import type { CourseTracks, TrackRank } from '../trackRecord';
 import { BOUNDARY_DEFAULTS } from '../registry/owner';
 import { localDayOf } from '../localDay';
 import { gatesSig, type SubGates } from '../practice/subGate';
@@ -43,7 +43,7 @@ export interface MatrixCell {
   need: { s: 0 | 1 | 2; share: number; last: string; cool?: boolean; due?: string };
   /** Estimated minutes to work the cell now (to its target or the player's limit). */
   minutes: number;
-  /** Block H: the cell's style and its rank in the learner's track record (styleFocus.trackRank). */
+  /** Block H: the cell's style and its rank in the learner's track record (trackRecord.trackRank). */
   style?: StyleId;
   tier?: TrackRank;
 }

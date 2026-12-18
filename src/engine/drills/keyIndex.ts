@@ -18,7 +18,7 @@ import { canOffer, offerSpecs, stamping, type OfferLearner } from '../offer/gate
 import { closedIndexOf, hasEdgesInto, pickMatches } from '../offer/graph';
 import { SUB_SPEC_ROWS } from '../offer/subSpecs';
 import { styleOfLevel, type StyleId } from '../styles';
-import { trackRank, type CourseTracks, type TrackRank } from '../styleFocus';
+import { trackRank, type CourseTracks, type TrackRank } from '../trackRecord';
 import { itemTrack } from '../tracks';
 import { openUntil, topRungs, LATER_MINS, type RungRows, type TopRung } from './topLadder';
 import { classifyOption, rowAdmits } from './tonality';
@@ -352,7 +352,7 @@ export interface LadderRung {
   off?: number;
   /** The rung's own title (after the mode's name); else the level's. */
   title?: { en: string; he: string };
-  /** Block H: the rung's style and its rank in the learner's track record (styleFocus.trackRank: main / also). */
+  /** Block H: the rung's style and its rank in the learner's track record (trackRecord.trackRank: main / also). */
   style?: StyleId;
   tier?: TrackRank;
   /** RESEARCH-TOP-TIERS §1.5: the area the rung counts in (family + kind + option; ladderAreas.ts). */
@@ -681,7 +681,7 @@ export type OpenKeyOpts = {
   licks?: Lick[];
   /** The instrument's ladder (default the piano's). */
   instrument?: LadderInst;
-  /** SPEC-WORKOUT-SUBAREA §8: the course's track record (styleFocus.tracksOf; absent on a course without a track table)
+  /** SPEC-WORKOUT-SUBAREA §8: the course's track record (trackRecord.tracksOf; absent on a course without a track table)
    *  — block H's ranks and the sub-area windows' tracks. */
   tracks?: CourseTracks;
   /** The player's items: the jazz track opens a rung two tiers early only once every exercise one tier up is passed. */

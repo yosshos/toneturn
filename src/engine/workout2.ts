@@ -115,10 +115,10 @@ export interface SuggestInput {
   day?: string;
   /** BUILD-PLAN phase 2 (D2): the player's technique tier (a beginner, tier ≤ 1, splits 85/15 instead of 70/30). */
   techTier?: number;
-  /** SPEC-WORKOUT-SUBAREA §8: the track record improvises (styleFocus.improvModeOf: not classical only; absent = yes).
+  /** SPEC-WORKOUT-SUBAREA §8: the track record improvises (trackRecord.improvModeOf: not classical only; absent = yes).
    *  A classical-only record plays repertoire in the improvisation share (SPEC-DAILY-WORKOUT §4). */
   improvises?: boolean;
-  /** Today's style for the improvisation share (styleFocus.improvStyleOf: by the track split). */
+  /** Today's style for the improvisation share (trackRecord.improvStyleOf: by the track split). */
   improvStyle?: StyleId;
   /** SPEC-PATH-TODAY-PRACTICE §5.1: today's share of the open class assignments (teacherToday), added first. */
   teacher?: TeacherToday | null;

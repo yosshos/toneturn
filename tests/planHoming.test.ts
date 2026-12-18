@@ -7,7 +7,7 @@ import '../src/engine/topics';
 import { families, itemTargetBpm, specDrills } from '../src/engine/drills/plan';
 import { newItem } from '../src/engine/drills/ladder';
 import { keyMatrix, cellKey, type MatrixCell } from '../src/engine/drills/keyMatrix';
-import { inJazz, planRecordOf } from '../src/engine/styleFocus';
+import { inJazz, planRecordOf } from '../src/engine/trackRecord';
 import type { LevelDef } from '../src/engine/drills/generate';
 import type { ItemState } from '../src/engine/drills/types';
 import type { PathView } from '../src/engine/path';
