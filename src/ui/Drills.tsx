@@ -330,6 +330,7 @@ import { StageStrip } from './StageStrip';
 import { keySession, pickWeekKey, type KeyIndex } from '../engine/drills/keyIndex';
 import { ensureKeyIndex, keyIndexKey, keyIndexState, subscribeKeyIndex } from './keyIndexStore';
 import { keysInOrder } from '../engine/drills/generate';
+import { levelTempoOf } from '../engine/drills/levelTempo';
 import type { FocusTarget } from '../engine/workout2';
 import { FAMILY_FACETS, type FacetGroup } from '../engine/drills/keyFacet';
 import { demoHeardRecently, recalledBriefs, rememberDemo, taskBriefOf, taskKindOf, type SiblingSpec, type TaskBrief } from '../engine/drills/taskBrief';
@@ -2209,10 +2210,17 @@ function LevelPageLink({ lang, ds, bassTuning, levelId, onPage }: { lang: Lang; 
 const GRADE_HE: Record<string, string> = { 'session: playback': 'מיומנויות סשן: חיקוי', 'session: improvising': 'מיומנויות סשן: אלתור', 'walking core': 'ליבת הבס המהלך', reading: 'קריאה', 'time & groove': 'זמן וגרוב', transcription: 'תמלול', 'pieces with a band': 'יצירות עם להקה', '2-chorus solo': 'סולו של שני סבבים', 'sight-read improvisation': 'אלתור מקריאה ראשונה', improvisation: 'אלתור', ballad: 'בלדה', blues: 'בלוז' };
 function LevelMeta({ l, lang }: { l: LevelDef; lang: Lang }) {
   const g = l as GuitarLevelDef;
-  if (!g.tempo && !g.exam?.length) return null;
+  const tempo = levelTempoOf(l);
+  if (!tempo && !g.exam?.length) return null;
   return (
-    <small className="level-meta" dir="ltr" data-level-exam={g.exam?.map((e) => `${e.board} ${e.grade}`).join(', ') || undefined}>
-      {g.tempo && <span className="lm-tempo">{g.sub?.startsWith('♪') ? '♪' : '♩'} {g.tempo[0]}→{g.tempo[1]}</span>}
+    // docs/mock-drills-levels.html: the line runs in the page's direction (Hebrew from the right), the tempo range alone
+    // in its own LTR isolate
+    <small className="level-meta" data-level-exam={g.exam?.map((e) => `${e.board} ${e.grade}`).join(', ') || undefined}>
+      {tempo && (
+        <bdi dir="ltr" className="lm-tempo">
+          {g.sub?.startsWith('♪') ? '♪' : '♩'} {tempo[0]}→{tempo[1]}
+        </bdi>
+      )}
       {g.exam?.map((e) => (
         <span key={`${e.board}${e.grade}`} className="lm-exam">
           {e.board === 'Bagrut' && lang === 'he' ? 'בגרות' : e.board} {lang === 'he' ? (GRADE_HE[e.grade] ?? e.grade) : e.grade}

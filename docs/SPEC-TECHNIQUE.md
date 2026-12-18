@@ -201,6 +201,60 @@ Levels appended at the end of each family (existing levels and item ids unchange
 | J | 5 chord scales (dorian, lydian dominant, altered, whole-tone, both diminished, bebop dorian, melodic minor, minor pentatonic, lydian) · 6 target 3rds over forms (blues, minor blues, rhythm changes A, a ii–V–I standard) · 7 guide-tone lines and chord-tone arpeggios over the forms · 8 locked hands (Shearing) · 9 Coltrane changes: 1-2-3-5 and 1-3-5-7 · 10 blues turnarounds and the ♭3→3 lick |
 | M | 5 boogie-woogie LH (5-6 shuffle, walking, broken octaves) · 6 bossa nova and montuno with tumbao · 7 pop LH 1-5-8-9-10 / 1-5-8-5 · 8 walking through changes (ii–V–I cycle, rhythm changes A) · 9 stride and walking in more keys |
 
+### 4.10 Hanon Part I is a Drills exercise, not a library piece (owner 2026-12-18)
+
+Hanon's *The Virtuoso Pianist* is a set of exercises, so it lives in Drills only. The 20 library entries
+(`hanon-vp-01` … `20`, their scores, facts, spans, reading windows and the composer row) are gone; the Joplin
+*School of Ragtime* exercises stay in the library (a separate review).
+
+**Mapping** (code: `src/engine/drills/hanon.ts`). All steps play in all 12 keys.
+
+| Library id | Drills step | Content tier (Level) |
+|---|---|---|
+| `hanon-vp-01` | `fingers-6` No. 1 in 16ths; also `fingers-2` (No. 1 in 8ths, the preparation) | 2 (fingers-2: 0) |
+| `hanon-vp-02` … `05` | `fingers-15` Nos. 2–5, hands together | 2 |
+| `hanon-vp-06` … `10` | `fingers-16` Nos. 6–10 | 4 |
+| `hanon-vp-11` … `15` | `fingers-17` Nos. 11–15 | 5 |
+| `hanon-vp-16` … `20` | `fingers-18` Nos. 16–20 (No. 20 over three octaves) | 6 |
+
+Every Part I number already had its step, so no new step was needed.
+
+**Target tempo: the shared ladder, no Hanon table** (2026-12-18, second round). A Hanon step targets its Level's
+speed on the one notes-a-second ladder every technique step reads (`PIANO_GRADE_NPS`, through the grade-speed cap),
+in the step's own note value. There is no Hanon tempo table and no Hanon exemption from the cap: that would be a
+second tempo layer.
+
+| Step | Level | Notes a second | ♩ in 16ths | Played and shown as (`playOf`) |
+|---|---|---|---|---|
+| fingers-2 (No. 1, 8ths) | 0 | 1.8 | (8ths) | ♩54 in 8ths |
+| fingers-6, fingers-15 (Nos. 1–5) | 2 | 2.2 | 33 | ♩66 in 8ths |
+| fingers-16 (Nos. 6–10) | 4 | 3.3 | 50 | ♩99 in 8ths |
+| fingers-17 (Nos. 11–15) | 5 | 4.0 | 60 | ♩60 in 16ths |
+| fingers-18 (Nos. 16–20) | 6 | 4.8 | 72 | ♩72 in 16ths |
+
+- **Why.** Hanon's edition says begin at ♩60 and work up to ♩108, in 16ths. ♩60 in 16ths is 4.0 notes a second, the
+  shared Level 5 speed, so Hanon's own starting mark arrives at Level 5 (Nos. 11–15), not at Level 2. Below Level 5
+  the steps play the Level's speed, in 8ths while the 16ths' ♩ would sit under 60 (the `playOf` rule). The owner found
+  ♩60 in 16ths hard at Level 2; the library had asked ♩108 there.
+- **The top.** ♩108 in 16ths is 7.2 notes a second. That is above the shared Level 8 speed (5.9, ♩88 in 16ths), so
+  no Drills step asks for it; Hanon's ♩108 stays the book's final goal, beyond the ladder. No extra speed-credit rungs
+  were added for Hanon.
+- **Step cards.** Every step card shows "♩ start→target" (docs/mock-drills-levels.html): a level's own ♩ range where it
+  has one, else its notes-a-second range in the note value its target is played in, 8ths or 16ths, never quarters
+  (`levelTempoOf`, `src/engine/drills/levelTempo.ts`).
+- **Pass rule.** The pass rule is unchanged (frozen).
+
+**Stored progress** (`src/storage/hanonMove.ts`).
+
+- **The row stays.** A stored piece of a retired Hanon id is kept as it is, on the device and on the server. It is
+  never deleted and never written again. No piece list shows it.
+- **Its takes count in Drills.** Its timed takes are credited to the mapped step in C, by a merge (best clean
+  tempo, the best clean tempo of each local day, the first clean take). A step in 8ths gets twice the piece's ♩.
+- **No pass.** The credit writes no pass. Piece takes were 4-bar chunks, so the step passes on its own Drills takes.
+- **When.** The credit runs on every start and after every piece save. Merges are idempotent.
+- **Example.** The owner's `hanon-vp-06` (best clean ♩65, library target ♩108) becomes fingers-16 No. 6 in C: clean
+  ♩65 (16ths), above the Level 4 target ♩50 in 16ths; the step still passes on its own takes.
+
 ---
 
 ## 5. Playing skills beyond drills (piano)

@@ -1,7 +1,7 @@
 // A library piece's target tempo (owner 2026-12-09: Behr "In May" got ♩60, "too low for this piece"). Pure.
 //
 // Where a target comes from, in order:
-//   1. the record's own tempo (LibraryItem.tempo: a marking read from the edition, e.g. the engraved excerpts, Hanon ♩108);
+//   1. the record's own tempo (LibraryItem.tempo: a marking read from the edition, e.g. the engraved excerpts);
 //   1b. the edition's printed tempo WORDS (LibraryItem.tempoMark, the jazz roots shelf: Joplin prints no metronome mark,
 //      only "Not fast", "Slow March Tempo" …). MARK_TEMPO turns the words into a tempo: the ♩ at which a piece whose
 //      common note value is `at` is usually played under those words (ragtime performance practice, from memory,
