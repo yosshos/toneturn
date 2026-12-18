@@ -551,7 +551,10 @@ function usePhoneFit(ref: React.RefObject<HTMLDivElement | null>, on: boolean, k
         }
         if (el.parentElement === main) break;
       }
-      const padMain = main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 0;
+      // (the app frame's own bottom padding too: the page scrolled by exactly that much when the staves filled the window — the
+      // level test's Comping probe at 320 x 720)
+      let padMain = 0;
+      for (let el: Element | null = main; el && el !== document.body && el !== document.documentElement; el = el.parentElement) padMain += parseFloat(getComputedStyle(el).paddingBottom) || 0;
       // the rows' margins are not in `below`: when the screen's column squeezes the box under the height it was given
       // (its content still taller), the squeezed height is the true room (320×640: 23 px short, the bass cut)
       const squeezed = fitH > 0 && b.height < fitH - 1 && box.scrollHeight > box.clientHeight + 1 ? Math.floor(b.height) : Infinity;
