@@ -12,7 +12,7 @@
 
 import type { CourseId } from './courses';
 import { COURSE_IDS, type HubInst } from './registry';
-import { courseStored } from './registry/owner';
+import { courseLick, courseStored } from './registry/owner';
 import type { FamilyId } from './drills/types';
 import { families } from './drills/plan';
 import { contentTier, countsTowardLevels } from './contentTier';
@@ -261,7 +261,8 @@ export function unitStarts(course: CourseId, run: { units: readonly { level: num
   const inst = instOfTestCourse(course);
   const placedOf = new Map<string, number>();
   for (const u of run.units) if (u.level !== null) for (const f of u.families) placedOf.set(f, Math.max(placedOf.get(f) ?? 0, u.level));
-  if (course === 'voice') {
+  if (!inst && courseLick(course)) {
+    // the one course with licks but no stored hub instrument: voice
     // a voice family starts after its leading levels at or below the placed tier (1-based places in the family)
     const out: Record<string, number> = {};
     for (const f of VOICE_FAMILIES) {

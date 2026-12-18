@@ -4740,8 +4740,8 @@ const LT_TX = {
     skip: 'Skip the test',
     tooHard: 'Too hard — next',
     lvl: (n: number) => `Level\u00a0${n}`,
-    prog: (d: number, g: number, m: number) => `${d === 1 ? 'One sub-area' : `${d} sub-areas`} done · ${g} to go · about ${m} min left`,
-    progFirst: (n: number, m: number) => `${n === 1 ? 'One sub-area' : `${n} sub-areas`} · about ${m} min`,
+    prog: (d: number, g: number, m: number) => `${d === 1 ? 'One sub-area' : countNoun(d, 'sub-areas', 'en')} done · ${g} to go · about ${m} min left`,
+    progFirst: (n: number, m: number) => `${n === 1 ? 'One sub-area' : countNoun(n, 'sub-areas', 'en')} · about ${m} min`,
     tempo: (n: number) => `· Level\u00a0${n} tempo`,
     major: 'major',
     minor: 'minor',
@@ -4768,19 +4768,19 @@ const LT_TX = {
     change: (a: number, b: number) => `Level\u00a0${a} → Level\u00a0${b}`,
     areaStartLine: 'is just starting',
     othersSame: 'Your other areas are unchanged.',
-    subAreas: (n: number) => (n === 1 ? 'one sub-area' : `${n} sub-areas`),
+    subAreas: (n: number) => (n === 1 ? 'one sub-area' : countNoun(n, 'sub-areas', 'en')),
     autoIn: (n: number) => `Count-in in ${n}`,
     pause: 'Pause',
     paused: 'Paused',
     goOn: 'Go on',
     saved: (n: number) => `Saved — part ${n} done`,
     // no discouraging zero: with nothing placed yet the line names only what is left
-    savedSub: (d: number, g: number) => (d === 0 ? `${g} to go` : `${d === 1 ? 'One sub-area' : `${d} sub-areas`} placed · ${g} to go`),
+    savedSub: (d: number, g: number) => (d === 0 ? `${g} to go` : `${d === 1 ? 'One sub-area' : countNoun(d, 'sub-areas', 'en')} placed · ${g} to go`),
     savedNote: 'Placed areas count from now. The rest keep their current start; nothing is locked.',
     continueNow: 'Continue now',
     done: 'Done',
     yourLevels: 'Your levels',
-    placedN: (n: number) => (n === 1 ? 'One sub-area placed' : `${n} sub-areas placed`),
+    placedN: (n: number) => (n === 1 ? 'One sub-area placed' : `${countNoun(n, 'sub-areas', 'en')} placed`),
     takes: (n: number) => (n === 1 ? 'One take' : `${n} takes`),
     xpNote: '4 a clean take, 2 almost, 1 otherwise',
     bonus: 'Test bonus',
@@ -4894,7 +4894,9 @@ const AreaName = ({ course, area }: { course: CourseId; area: string }) => (
 function passiveObsOf(m: TakeMetrics, d: Drill): LtPassiveObs {
   return { notesClean: (m.accuracy ?? 0) >= 1, notes: d.notes.length, sev: passiveSeverity(m, d.goal.articulation) };
 }
-const outcomeOf = (m: TakeMetrics): LtOutcome => (m.verdict === 'clean' ? 'clean' : m.verdict === 'almost' ? 'almost' : 'miss');
+/** analyze.ts's verdict, named as the level test names it (a test take 'not' is a 'miss'). */
+const LT_OF_VERDICT: Record<NonNullable<TakeMetrics['verdict']>, LtOutcome> = { clean: 'clean', almost: 'almost', not: 'miss' };
+const outcomeOf = (m: TakeMetrics): LtOutcome => LT_OF_VERDICT[m.verdict];
 
 /** The playing level test on the one engine (docs/SPEC-LEVEL-TEST-ADAPTIVE.md v0.4): units, bracket search, sittings. */
 function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOctave, onOctave, kit, bassTuning, noJazz, tracks, legacyStarts, report, scope, onHead }: LevelTestProps & { bassTuning?: string }) {
@@ -5301,7 +5303,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
           </h3>
           {nextArea.name.en !== axisNameText(course, nextArea.area) && (
             <p>
-              {tx.next}: <AreaName course={course} area={nextArea.area} /> › {nextArea.name[lang]}
+              {tx.next}: <AreaName course={course} area={nextArea.area} /> · {nextArea.name[lang]}
             </p>
           )}
         </div>
@@ -5312,7 +5314,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
             <Icon k="next" />
           </span>
           <span>
-            {tx.next}: <AreaName course={course} area={nextUnit.area} /> › {nextUnit.name[lang]}
+            {tx.next}: <AreaName course={course} area={nextUnit.area} /> · {nextUnit.name[lang]}
           </span>
         </p>
       )}
@@ -5360,33 +5362,49 @@ function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, compl
   for (const u of run.units) byArea.set(u.area, [...(byArea.get(u.area) ?? []), u]);
   const nameOf = (k: string) => units.find((u) => u.key === k)?.name[lang] ?? k;
   const placedN = run.units.filter((u) => isPlacedHow(u.how) && u.level !== null).length;
+  const wholeOf = new Map<string, { right: ReactNode; extra: ReactNode; key: string; how: string }>();
   const row = (u: UnitsRun['units'][number]) => {
     let right: ReactNode;
     let extra: ReactNode = null;
+    const rowMarks = new Set<string>(); // this row's marks: they join the legend only if the row is drawn
+    let plain = false;
     if (u.how === 'practice' || u.how === 'notMeasured') {
       right = <span className="lt2-stag">{tx.notMeasured}</span>;
-      marks.add('practice');
+      rowMarks.add('practice');
     } else if (u.how === 'notReached') {
       right = <span className="lt2-stag">{u.with?.[0] ? tx.after(nameOf(u.with[0])) : tx.afterPre}</span>;
-      marks.add('after');
+      rowMarks.add('after');
     } else if (u.level === null || u.how === 'just') {
       right = <span className="lt2-stag">{tx.areaStart}</span>;
-      marks.add('start');
+      rowMarks.add('start');
     } else if (u.how === 'agreed') {
       right = <span className="lt2-plc agreed">{tx.lvl(u.level)}</span>;
-      marks.add('agreed');
+      rowMarks.add('agreed');
+      plain = true;
     } else {
       right = <span className="lt2-plc">{tx.lvl(u.level)}</span>;
       if (u.how === 'passive' || u.how === 'passive-low') {
         extra = <small className="w">{tx.fromOther}</small>;
-        marks.add('passive');
+        rowMarks.add('passive');
       } else if (u.how === 'dedicated') {
         extra = <small className="w">{tx.ownTake}</small>;
-        marks.add('ownTake');
+        rowMarks.add('ownTake');
       } else if (u.capped) {
         extra = <small className="w">{tx.capped(u.with?.[0] ? nameOf(u.with[0]) : '…')}</small>;
-        marks.add('capped');
-      } else marks.add('placed');
+        rowMarks.add('capped');
+      } else {
+        rowMarks.add('placed');
+        plain = true;
+      }
+    }
+    // a unit that is the whole area (Sight-reading, an instrument's Technique) is already named by the area card's header
+    // and its level is the header's: its row appears only for what the header cannot say (a mark, or a state)
+    const whole = u.sub === u.area && (byArea.get(u.area)?.length ?? 0) === 1;
+    rowMarks.forEach((m) => marks.add(m));
+    if (whole) {
+      // the header carries the level (a plain placement) or the state; a mark rides under it
+      wholeOf.set(u.area, { right: plain ? null : right, extra, key: u.key, how: u.how });
+      return null;
     }
     return (
       <div key={u.key} className="lt2-srow" data-lt-unit={u.key} data-lt-how={u.how}>
@@ -5398,16 +5416,21 @@ function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, compl
       </div>
     );
   };
-  const cards = run.areas.map((a) => (
-    <div key={a.area} className="lt2-acard" data-lt-area={a.area}>
-      <div className="ah">
-        <AreaName course={course} area={a.area} />
-        {a.t !== null ? <span className="lt2-plc big">{tx.placedArea(a.t)}</span> : <span className="lt2-stag">{tx.areaStart}</span>}
-        {before && a.t !== null && (before[a.area] ?? null) !== null && before[a.area] !== a.t && <span className="lt2-chg">{tx.was(before[a.area]!)}</span>}
+  const cards = run.areas.map((a) => {
+    const rows = (byArea.get(a.area) ?? []).map(row);
+    const w = wholeOf.get(a.area);
+    return (
+      <div key={a.area} className="lt2-acard" data-lt-area={a.area} {...(w ? { 'data-lt-unit': w.key, 'data-lt-how': w.how } : {})}>
+        <div className="ah">
+          <AreaName course={course} area={a.area} />
+          {w?.right ?? (a.t !== null ? <span className="lt2-plc big">{tx.placedArea(a.t)}</span> : <span className="lt2-stag">{tx.areaStart}</span>)}
+          {before && a.t !== null && (before[a.area] ?? null) !== null && before[a.area] !== a.t && <span className="lt2-chg">{tx.was(before[a.area]!)}</span>}
+        </div>
+        {w?.extra && <p className="lt2-wmark">{w.extra}</p>}
+        {rows}
       </div>
-      {(byArea.get(a.area) ?? []).map(row)}
-    </div>
-  ));
+    );
+  });
   const legend: [string, ReactNode, string][] = [
     ['placed', <span className="lt2-plc">{tx.lvl(5)}</span>, tx.lgPlaced],
     ['agreed', <span className="lt2-plc agreed">{tx.lvl(5)}</span>, tx.lgAgreed],

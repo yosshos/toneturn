@@ -1013,3 +1013,6 @@ html[data-motion='reduced'] .phs-note { transition: none; }
 .axis-miss { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .axis-why-btn { all: unset; margin-inline-start: auto; flex: none; font-size: 13px; color: var(--ink-soft); text-decoration: underline; cursor: pointer; }
 .axis-why { flex-basis: 100%; font-size: 13px; color: var(--ink-soft); }
+
+/* the level test's auto-advance ring (its rule lives in studio-rest.css; keyframes are not rules of the studio look) */
+@keyframes lt2-ring { from { stroke-dashoffset: 63; } to { stroke-dashoffset: 0; } }

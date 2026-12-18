@@ -17,7 +17,7 @@ import { piano, SIMULATED } from './services';
 import { noteLabel } from './Vocal';
 import { loadClick, saveClick } from './PulseNotes';
 import { Icon } from './icons';
-import { LaneNote, SingLane } from './SingLane';
+import { LaneNote, NoteName, SingLane } from './SingLane';
 import { SingFeed } from './singFeed';
 import { paceFrames, SIM_RT } from './simRt';
 import { NoVoiceBanner } from './VoiceCheck';
@@ -174,7 +174,7 @@ export function SingAlongScreen({ t, settings, onBack }: { t: Strings; settings:
         <ReportButton />
       </header>
       <p className="field-hint" dir="ltr">
-        {noteLabel(tl.tonic, settings, keyPc)} · ♩ = {BPM}
+        <NoteName label={noteLabel(tl.tonic, settings, keyPc)} /> · ♩ = {BPM}
       </p>
       <div className="view-toggle" role="group" aria-label={lang === 'en' ? 'View' : 'תצוגה'}>
         {(['roll', 'staff'] as const).map((k) => (

@@ -107,14 +107,12 @@ for (const lang of ['en', 'he'] as const)
       units.push((await probe.getAttribute('data-test-unit')) ?? '');
       // the take is not blocked ("needs a MIDI keyboard") and the screen fits one phone
       await expect(page.locator('[data-piano-needs-midi]')).toHaveCount(0);
-      // every probe type fits 320 x 720 (an exercise fits one screen), checked on every probe. TODO(open 2026-12-18,
-      // measured at 320 x 720): the first Sight-reading probe (staff card + marks row, ≈ 50 px over), Building chords in
-      // the diagram mode (≈ 45 px) and Comping (chart + left-hand staff + legend, ≈ 50 px) are still over: their shared
-      // screens (DrillTake staff fit, SymbolsScore) need a short-screen layout; every other probe type must fit
+      // every probe type fits 320 x 720 (an exercise fits one screen), checked on every probe: the short-phone layout of
+      // the level test's run screen (studio-rest.css) and the staff fit that counts the app frame's padding (DrillTake)
       const o = await overflow(page);
       const u = units[units.length - 1];
       expect(o.wide, u).toBeLessThanOrEqual(2);
-      if (!/^(reading|build|comping)(@|$)/.test(u)) expect(o.tall, u).toBeLessThanOrEqual(2);
+      expect(o.tall, u).toBeLessThanOrEqual(2);
       await page.locator('[data-test-too-hard]').click();
     }
     await expect(page.locator('[data-lt-result]')).toBeVisible();

@@ -7,7 +7,7 @@
    "hits": 4,
    "check": "verbatim",
    "at": [
-    826
+    830
    ]
   },
   {
@@ -16,7 +16,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    832
+    836
    ]
   },
   {
@@ -25,7 +25,7 @@
    "hits": 2,
    "check": "verbatim",
    "at": [
-    1243
+    1249
    ]
   },
   {
@@ -34,7 +34,7 @@
    "hits": 0,
    "check": "verbatim",
    "at": [
-    1246
+    1252
    ]
   },
   {
@@ -43,7 +43,7 @@
    "hits": 0,
    "check": "verbatim",
    "at": [
-    1262
+    1268
    ]
   },
   {
@@ -52,7 +52,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    1263
+    1269
    ]
   },
   {
@@ -61,7 +61,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    1285
+    1291
    ]
   },
   {
@@ -70,7 +70,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    1320
+    1326
    ]
   },
   {
@@ -79,7 +79,7 @@
    "hits": 1,
    "check": "tour:home+midi",
    "at": [
-    1349
+    1355
    ]
   },
   {
@@ -88,7 +88,7 @@
    "hits": 1,
    "check": "tour:home+midi",
    "at": [
-    1350
+    1356
    ]
   },
   {
@@ -97,7 +97,7 @@
    "hits": 1,
    "check": "tour:home+midi",
    "at": [
-    1356
+    1362
    ]
   },
   {
@@ -106,7 +106,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    1358
+    1364
    ]
   },
   {
@@ -115,7 +115,7 @@
    "hits": 0,
    "check": "verbatim",
    "at": [
-    1475
+    1481
    ]
   },
   {
@@ -124,7 +124,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    1494
+    1500
    ]
   },
   {
@@ -133,7 +133,7 @@
    "hits": 0,
    "check": "verbatim",
    "at": [
-    1650
+    1656
    ]
   },
   {
@@ -142,7 +142,7 @@
    "hits": 0,
    "check": "not-course",
    "at": [
-    1723
+    1729
    ],
    "why": "drill origin 'keys' (the key session), not the course"
   },
@@ -152,7 +152,7 @@
    "hits": 0,
    "check": "not-course",
    "at": [
-    2017
+    2023
    ],
    "why": "answer mode (s.mode: sung or played), not a course"
   },
@@ -162,91 +162,16 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    2046
+    2052
    ]
   },
   {
-   "text": "const areas = d ? null : COURSE_AREAS[(s.activeCourse ?? 'ear') as CourseId] ?? null;",
-   "n": 1,
-   "hits": 1,
-   "check": "verbatim",
-   "at": [
-    2055
-   ]
-  },
-  {
-   "text": "const jazzOn = jazzOpenIn(s, (s.activeCourse ?? 'ear') as CourseId);",
-   "n": 1,
-   "hits": 1,
-   "check": "verbatim",
-   "at": [
-    2058
-   ]
-  },
-  {
-   "text": "const skills = coursePlacementSkills((s.activeCourse ?? 'ear') as CourseId, jazzOn);",
-   "n": 1,
-   "hits": 1,
-   "check": "verbatim",
-   "at": [
-    2059
-   ]
-  },
-  {
-   "text": "const only = skip.length ? placementSkills({ singing: s.mode === 'voice' || d === 'voice', domain: d, ...scope }).filter((k) => !skip.includes(k)) : undefined;",
-   "n": 1,
-   "hits": 0,
-   "check": "not-course",
-   "at": [
-    2067
-   ],
-   "why": "answer mode (s.mode: sung or played), not a course"
-  },
-  {
-   "text": "startPlacement(seed, placementLesson(seed, { singing: s.mode === 'voice' || d === 'voice', domain: d, ...scope, priorities: (s.intake as Intake | null | undefined)?.priorities, priors: measuredPriors(), ...(only?.length ? { only } : {}), ...(jazzOn ? {} : { noJazz: true }) }));",
-   "n": 1,
-   "hits": 0,
-   "check": "not-course",
-   "at": [
-    2068
-   ],
-   "why": "answer mode (s.mode: sung or played), not a course"
-  },
-  {
-   "text": "const jazzOn = jazzOpenIn(s, 'ear');",
+   "text": "const def = earTestLesson(seed, { scope, priors: measuredPriors(), skipped: gameTierPlacement().skip, ...(jazzOpenIn(s, 'ear') ? {} : { noJazz: true }) });",
    "n": 1,
    "hits": 0,
    "check": "verbatim",
    "at": [
-    2073
-   ]
-  },
-  {
-   "text": "const all = coursePlacementSkills('ear', jazzOn) ?? placementSkills({ singing: s.mode === 'voice' });",
-   "n": 1,
-   "hits": 0,
-   "check": "verbatim",
-   "at": [
-    2074
-   ]
-  },
-  {
-   "text": "startPlacement(seed, placementLesson(seed, { singing: s.mode === 'voice', skills: only, only, priors: measuredPriors(), ...(jazzOn ? {} : { noJazz: true }) }));",
-   "n": 1,
-   "hits": 0,
-   "check": "not-course",
-   "at": [
-    2079
-   ],
-   "why": "answer mode (s.mode: sung or played), not a course"
-  },
-  {
-   "text": "startPlacement(seed, placementLesson(seed, { singing: s.mode === 'voice', priorities: (s.intake as Intake | null | undefined)?.priorities, only, priors: measuredPriors(), ...(jazzOpenIn(s, (s.activeCourse ?? 'ear') as CourseId) ? {} : { noJazz: true }) }));",
-   "n": 1,
-   "hits": 1,
-   "check": "verbatim",
-   "at": [
-    2086
+    2066
    ]
   },
   {
@@ -255,7 +180,7 @@
    "hits": 0,
    "check": "verbatim",
    "at": [
-    2249
+    2232
    ]
   },
   {
@@ -264,7 +189,7 @@
    "hits": 0,
    "check": "verbatim",
    "at": [
-    2254
+    2237
    ]
   },
   {
@@ -273,7 +198,7 @@
    "hits": 0,
    "check": "verbatim",
    "at": [
-    2425
+    2408
    ]
   },
   {
@@ -282,7 +207,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    2653
+    2636
    ]
   },
   {
@@ -291,7 +216,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    2725
+    2708
    ]
   },
   {
@@ -300,7 +225,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    2751
+    2734
    ]
   },
   {
@@ -309,7 +234,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    2754
+    2737
    ]
   },
   {
@@ -318,7 +243,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    2756
+    2739
    ]
   },
   {
@@ -327,7 +252,7 @@
    "hits": 0,
    "check": "not-course",
    "at": [
-    2781
+    2764
    ],
    "why": "answer mode (s.mode: sung or played), not a course"
   },
@@ -337,7 +262,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    2793
+    2776
    ]
   },
   {
@@ -346,7 +271,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    2801
+    2784
    ]
   },
   {
@@ -355,7 +280,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    2804
+    2787
    ]
   },
   {
@@ -364,7 +289,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    2851
+    2834
    ]
   },
   {
@@ -373,7 +298,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    2909
+    2892
    ]
   },
   {
@@ -382,7 +307,7 @@
    "hits": 3,
    "check": "verbatim",
    "at": [
-    2915
+    2898
    ]
   },
   {
@@ -391,7 +316,7 @@
    "hits": 5,
    "check": "verbatim",
    "at": [
-    2921
+    2904
    ]
   },
   {
@@ -400,7 +325,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    2927
+    2910
    ]
   },
   {
@@ -409,7 +334,7 @@
    "hits": 3,
    "check": "verbatim",
    "at": [
-    2978
+    2961
    ]
   },
   {
@@ -418,7 +343,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    2996
+    2979
    ]
   },
   {
@@ -427,7 +352,7 @@
    "hits": 4,
    "check": "verbatim",
    "at": [
-    2997
+    2980
    ]
   },
   {
@@ -436,7 +361,7 @@
    "hits": 0,
    "check": "not-course",
    "at": [
-    3001
+    2984
    ],
    "why": "block / target kind 'keys' (the key session), not the course"
   },
@@ -446,7 +371,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    3003
+    2986
    ]
   },
   {
@@ -455,7 +380,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    3148
+    3131
    ]
   },
   {
@@ -464,7 +389,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    3189
+    3172
    ]
   },
   {
@@ -473,7 +398,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    3331
+    3314
    ]
   },
   {
@@ -482,7 +407,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    3335
+    3318
    ]
   },
   {
@@ -491,7 +416,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    3336
+    3319
    ]
   },
   {
@@ -500,7 +425,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    3337
+    3320
    ]
   },
   {
@@ -509,7 +434,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    3346
+    3329
    ]
   },
   {
@@ -518,7 +443,7 @@
    "hits": 0,
    "check": "not-course",
    "at": [
-    3351
+    3334
    ],
    "why": "placement domain / page mode, not a course"
   },
@@ -528,7 +453,7 @@
    "hits": 1,
    "check": "click:my-song",
    "at": [
-    3377
+    3360
    ]
   },
   {
@@ -537,7 +462,7 @@
    "hits": 1,
    "check": "click:my-song",
    "at": [
-    3382
+    3365
    ]
   },
   {
@@ -546,16 +471,16 @@
    "hits": 3,
    "check": "verbatim",
    "at": [
-    3462
+    3445
    ]
   },
   {
-   "text": "if (c === 'voice') return openVoiceTest();",
+   "text": "if (c === 'voice') {",
    "n": 1,
    "hits": 1,
    "check": "click:find-level",
    "at": [
-    3475
+    3460
    ]
   },
   {
@@ -564,7 +489,7 @@
    "hits": 0,
    "check": "not-course",
    "at": [
-    3733
+    3719
    ],
    "why": "drill origin 'keys' (the key session), not the course"
   },
@@ -574,7 +499,7 @@
    "hits": 0,
    "check": "not-course",
    "at": [
-    3846
+    3832
    ],
    "why": "drill origin 'keys' (the key session), not the course"
   },
@@ -584,7 +509,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    3866
+    3852
    ]
   },
   {
@@ -593,7 +518,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    3990
+    3984
    ]
   },
   {
@@ -602,7 +527,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    4013
+    4007
    ]
   },
   {
@@ -611,7 +536,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    4051
+    4045
    ]
   },
   {
@@ -620,7 +545,7 @@
    "hits": 4,
    "check": "verbatim",
    "at": [
-    4077
+    4071
    ]
   },
   {
@@ -629,7 +554,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    4089
+    4083
    ]
   },
   {
@@ -638,7 +563,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    4173
+    4167
    ]
   },
   {
@@ -647,7 +572,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    4197
+    4191
    ]
   },
   {
@@ -656,7 +581,7 @@
    "hits": 4,
    "check": "verbatim",
    "at": [
-    4198
+    4192
    ]
   },
   {
@@ -665,7 +590,7 @@
    "hits": 3,
    "check": "verbatim",
    "at": [
-    4213
+    4207
    ]
   },
   {
@@ -674,7 +599,7 @@
    "hits": 13,
    "check": "verbatim",
    "at": [
-    4216
+    4210
    ]
   },
   {
@@ -683,7 +608,7 @@
    "hits": 2,
    "check": "verbatim",
    "at": [
-    4221
+    4215
    ]
   },
   {
@@ -692,7 +617,7 @@
    "hits": 0,
    "check": "not-course",
    "at": [
-    4486
+    4480
    ],
    "why": "block / target kind 'keys' (the key session), not the course"
   },
@@ -702,7 +627,7 @@
    "hits": 0,
    "check": "not-course",
    "at": [
-    4487
+    4481
    ],
    "why": "block / target kind 'keys' (the key session), not the course"
   },
@@ -712,7 +637,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    4496
+    4490
    ]
   },
   {
@@ -721,7 +646,7 @@
    "hits": 0,
    "check": "not-course",
    "at": [
-    4500
+    4494
    ],
    "why": "block / target kind 'keys' (the key session), not the course"
   },
@@ -731,7 +656,7 @@
    "hits": 0,
    "check": "not-course",
    "at": [
-    4585
+    4579
    ],
    "why": "block target kind 'keys' (the technique share), not the course"
   },
@@ -741,7 +666,7 @@
    "hits": 0,
    "check": "not-course",
    "at": [
-    4595
+    4589
    ],
    "why": "block target kind 'keys' (the technique share), not the course"
   },
@@ -751,7 +676,7 @@
    "hits": 3,
    "check": "verbatim",
    "at": [
-    4721
+    4715
    ]
   },
   {
@@ -760,7 +685,7 @@
    "hits": 4,
    "check": "verbatim",
    "at": [
-    4861
+    4855
    ]
   },
   {
@@ -769,7 +694,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    4867
+    4861
    ]
   },
   {
@@ -778,7 +703,7 @@
    "hits": 0,
    "check": "verbatim",
    "at": [
-    4868
+    4862
    ]
   },
   {
@@ -787,7 +712,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    4928
+    4922
    ]
   },
   {
@@ -796,7 +721,7 @@
    "hits": 0,
    "check": "not-course",
    "at": [
-    4954
+    4948
    ],
    "why": "block / target kind 'keys' (the key session), not the course"
   },
@@ -806,7 +731,7 @@
    "hits": 2,
    "check": "verbatim",
    "at": [
-    5146
+    5140
    ]
   },
   {
@@ -815,7 +740,7 @@
    "hits": 0,
    "check": "not-course",
    "at": [
-    5288
+    5282
    ],
    "why": "block / target kind 'keys' (the key session), not the course"
   },
@@ -825,7 +750,7 @@
    "hits": 0,
    "check": "not-course",
    "at": [
-    5313
+    5307
    ],
    "why": "block / target kind 'keys' (the key session), not the course"
   },
@@ -835,7 +760,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    5322
+    5316
    ]
   },
   {
@@ -844,7 +769,7 @@
    "hits": 0,
    "check": "verbatim",
    "at": [
-    5325
+    5319
    ]
   },
   {
@@ -853,7 +778,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    5408
+    5402
    ]
   },
   {
@@ -862,7 +787,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    5410
+    5404
    ]
   },
   {
@@ -871,7 +796,7 @@
    "hits": 0,
    "check": "verbatim",
    "at": [
-    5417
+    5411
    ]
   },
   {
@@ -880,7 +805,7 @@
    "hits": 2,
    "check": "verbatim",
    "at": [
-    5428
+    5422
    ]
   },
   {
@@ -889,7 +814,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    5465
+    5459
    ]
   },
   {
@@ -898,7 +823,7 @@
    "hits": 2,
    "check": "verbatim",
    "at": [
-    5466
+    5460
    ]
   },
   {
@@ -907,7 +832,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    5493
+    5487
    ]
   },
   {
@@ -916,7 +841,7 @@
    "hits": 0,
    "check": "not-course",
    "at": [
-    5643
+    5660
    ],
    "why": "drill origin 'keys' (the key session), not the course"
   },
@@ -926,7 +851,7 @@
    "hits": 0,
    "check": "not-course",
    "at": [
-    5672
+    5689
    ],
    "why": "drill origin 'keys' (the key session), not the course"
   },
@@ -936,21 +861,11 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    5679
+    5696
    ]
   },
   {
    "text": "onContinue={() => (s.mode === 'voice' && !s.voiceConsent ? setConsentThen(() => () => startWorkout()) : startWorkout())}",
-   "n": 1,
-   "hits": 0,
-   "check": "not-course",
-   "at": [
-    5862
-   ],
-   "why": "answer mode (s.mode: sung or played), not a course"
-  },
-  {
-   "text": "onStart={() => (s.mode === 'voice' && !s.voiceConsent ? setConsentThen(() => () => startWorkout()) : startWorkout())}",
    "n": 1,
    "hits": 0,
    "check": "not-course",
@@ -960,12 +875,22 @@
    "why": "answer mode (s.mode: sung or played), not a course"
   },
   {
+   "text": "onStart={() => (s.mode === 'voice' && !s.voiceConsent ? setConsentThen(() => () => startWorkout()) : startWorkout())}",
+   "n": 1,
+   "hits": 0,
+   "check": "not-course",
+   "at": [
+    5896
+   ],
+   "why": "answer mode (s.mode: sung or played), not a course"
+  },
+  {
    "text": "loadSheet={wCourse === 'keys' || wCourse === 'guitar' || wCourse === 'bass' || wCourse === 'drums' ? loadFocusSheet : undefined}",
    "n": 1,
    "hits": 4,
    "check": "verbatim",
    "at": [
-    5895
+    5912
    ]
   },
   {
@@ -974,7 +899,7 @@
    "hits": 1,
    "check": "tour:home",
    "at": [
-    5920
+    5937
    ]
   },
   {
@@ -983,7 +908,7 @@
    "hits": 4,
    "check": "tour:home",
    "at": [
-    5983
+    6001
    ]
   },
   {
@@ -992,7 +917,7 @@
    "hits": 2,
    "check": "tour:arcade",
    "at": [
-    6018
+    6036
    ]
   },
   {
@@ -1001,7 +926,7 @@
    "hits": 0,
    "check": "verbatim",
    "at": [
-    6125
+    6143
    ]
   },
   {
@@ -1010,7 +935,7 @@
    "hits": 0,
    "check": "verbatim",
    "at": [
-    6135
+    6153
    ]
   },
   {
@@ -1019,7 +944,7 @@
    "hits": 0,
    "check": "verbatim",
    "at": [
-    6136
+    6154
    ]
   },
   {
@@ -1028,7 +953,7 @@
    "hits": 0,
    "check": "not-course",
    "at": [
-    6153
+    6171
    ],
    "why": "What's next replays the ACTIVE course's own opener (course: activeC) and shows its own goal line (CourseGoalLine course={activeC}); no per-course branch"
   },
@@ -1038,7 +963,7 @@
    "hits": 2,
    "check": "verbatim",
    "at": [
-    6160
+    6178
    ]
   },
   {
@@ -1047,16 +972,16 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    6166
+    6184
    ]
   },
   {
-   "text": "map={<SkillMap t={t} lang={s.uiLang} progress={progress} vocabUse={vocabInUse(progress.drillItems ?? {}, s.lickBook)} styleFocus={focusOf(s, (s.activeCourse ?? 'ear') as CourseId)} bestLeague={s.bestLeague} rotationStats={s.rotationStats} onBack={() => go('home')} onPractice={practiceSkill} onPracticeVocal={practiceVocalAxis} onPlacement={openPlacement} onCheckNow={checkNowArea} onOpenGap={openGap} />}",
+   "text": "map={<SkillMap t={t} lang={s.uiLang} progress={progress} vocabUse={vocabInUse(progress.drillItems ?? {}, s.lickBook)} styleFocus={focusOf(s, (s.activeCourse ?? 'ear') as CourseId)} bestLeague={s.bestLeague} rotationStats={s.rotationStats} onBack={() => go('home')} onPractice={practiceSkill} onPracticeVocal={practiceVocalAxis} onPlacement={(d) => (d ? openLevelTest(earScopeOf(d)) : findLevel())} onTestArea={courseStored(s.activeCourse) ? (a) => setLtScopeSheet({ area: a }) : undefined} onCheckNow={checkNowArea} onOpenGap={openGap} />}",
    "n": 1,
    "hits": 1,
    "check": "verbatim",
    "at": [
-    6175
+    6193
    ]
   },
   {
@@ -1065,7 +990,25 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    6176
+    6194
+   ]
+  },
+  {
+   "text": "course={(s.activeCourse ?? 'keys') as CourseId}",
+   "n": 1,
+   "hits": 1,
+   "check": "verbatim",
+   "at": [
+    6201
+   ]
+  },
+  {
+   "text": "units={ltTestUnits((s.activeCourse ?? 'keys') as CourseId, { tracks: tracksOf(s, (s.activeCourse ?? 'keys') as CourseId).tracks })}",
+   "n": 1,
+   "hits": 2,
+   "check": "verbatim",
+   "at": [
+    6202
    ]
   },
   {
@@ -1074,7 +1017,7 @@
    "hits": 0,
    "check": "not-course",
    "at": [
-    6434
+    6463
    ],
    "why": "answer mode (s.mode: sung or played), not a course"
   },
@@ -1084,7 +1027,7 @@
    "hits": 2,
    "check": "verbatim",
    "at": [
-    6518
+    6547
    ]
   },
   {
@@ -1093,7 +1036,7 @@
    "hits": 2,
    "check": "verbatim",
    "at": [
-    6525
+    6554
    ]
   },
   {
@@ -1102,7 +1045,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    6558
+    6587
    ]
   },
   {
@@ -1111,9 +1054,9 @@
    "hits": 1,
    "check": "tour:diary",
    "at": [
-    6589,
-    6806,
-    7022
+    6618,
+    6835,
+    7051
    ]
   },
   {
@@ -1122,7 +1065,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    6598
+    6627
    ]
   },
   {
@@ -1131,7 +1074,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    6600
+    6629
    ]
   },
   {
@@ -1140,7 +1083,7 @@
    "hits": 0,
    "check": "not-course",
    "at": [
-    6602
+    6631
    ],
    "why": "drill origin 'keys' (the key session), not the course"
   },
@@ -1150,7 +1093,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    6604
+    6633
    ]
   },
   {
@@ -1159,7 +1102,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    6685
+    6714
    ]
   },
   {
@@ -1168,7 +1111,7 @@
    "hits": 1,
    "check": "tour:improv",
    "at": [
-    6731
+    6760
    ]
   },
   {
@@ -1177,7 +1120,7 @@
    "hits": 1,
    "check": "tour:improv",
    "at": [
-    6743
+    6772
    ]
   },
   {
@@ -1186,7 +1129,7 @@
    "hits": 1,
    "check": "tour:improv",
    "at": [
-    6761
+    6790
    ]
   },
   {
@@ -1195,7 +1138,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    6765
+    6794
    ]
   },
   {
@@ -1204,7 +1147,7 @@
    "hits": 3,
    "check": "tour:improv",
    "at": [
-    6766
+    6795
    ]
   },
   {
@@ -1213,7 +1156,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    6780
+    6809
    ]
   },
   {
@@ -1222,7 +1165,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    6892
+    6921
    ]
   },
   {
@@ -1231,7 +1174,7 @@
    "hits": 4,
    "check": "verbatim",
    "at": [
-    6902
+    6931
    ]
   },
   {
@@ -1240,7 +1183,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    6904
+    6933
    ]
   },
   {
@@ -1249,7 +1192,7 @@
    "hits": 2,
    "check": "tour:repertoire",
    "at": [
-    7023
+    7052
    ]
   },
   {
@@ -1258,7 +1201,7 @@
    "hits": 1,
    "check": "tour:repertoire",
    "at": [
-    7024
+    7053
    ]
   },
   {
@@ -1267,7 +1210,7 @@
    "hits": 3,
    "check": "verbatim",
    "at": [
-    7071
+    7100
    ]
   },
   {
@@ -1276,7 +1219,7 @@
    "hits": 2,
    "check": "verbatim",
    "at": [
-    7072
+    7101
    ]
   },
   {
@@ -1285,7 +1228,7 @@
    "hits": 1,
    "check": "tour:gameboard",
    "at": [
-    7277
+    7306
    ]
   },
   {
@@ -1294,7 +1237,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    7401
+    7431
    ]
   },
   {
@@ -1303,7 +1246,7 @@
    "hits": 1,
    "check": "verbatim",
    "at": [
-    7410
+    7440
    ]
   }
  ]

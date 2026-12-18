@@ -8,6 +8,7 @@ const mem: Record<string, string> = {};
 };
 
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { applyPuzzleSolve, applyResult, emptyProgress, ProgressStore, retirePerformEvents, testResult, testXpRow, type LessonResult, type Progress } from '../src/storage/progress';
 import { kindOfRoute } from '../src/engine/practiceTime';
@@ -36,6 +37,36 @@ describe('level-test writers (§4.2 step 5)', () => {
     expect(r.firstTry).toBe(25);
     expect(r.durationMs).toBeUndefined();
     expect(testOf(testResult('guitar', 2, 1, false)!.sessionId)).toEqual({ course: 'guitar', complete: false });
+  });
+
+  it('owner 2026-12-18: the test row carries its takes\' XP (the server\'s league sums row XP), capped by the server\'s check', async () => {
+    const now = new Date('2026-12-01T10:00:00Z');
+    const paid = testResult('keys', 6, 4, false, now, { xp: 14, counted: true })!;
+    expect(paid.xp).toBe(14);
+    expect(paid.xpCounted).toBe(true);
+    expect(testResult('keys', 2, 1, false, now, { xp: 500, counted: true })!.xp).toBe(40); // xp <= total * 20
+    expect(testResult('keys', 3, 1, false, now)!.xp).toBe(0);
+    expect(testResult('keys', 3, 1, false, now, { xp: 0, counted: true })!.xpCounted).toBeUndefined();
+    // takes that already paid the device's XP (an instrument test): the row does not add it again, and it leaves the open take XP
+    const open = { ...emptyProgress(), xp: 14, openTakeXp: 14 };
+    const a = applyResult(open, paid, now);
+    expect(a.xp).toBe(14);
+    expect(a.openTakeXp).toBe(0);
+    // takes that paid nothing yet (the voice test): the row adds it
+    const voice = testResult('voice', 6, 4, false, now, { xp: 14, counted: false })!;
+    expect(voice.xpCounted).toBeUndefined();
+    expect(applyResult(emptyProgress(), voice, now).xp).toBe(14);
+    // the week's league XP is the rows' sum: a test row counts with the same weight as a practice row
+    expect([paid, voice].reduce((n, r) => n + r.xp, 0)).toBe(28);
+  });
+
+  it('every writer of a test row passes its takes\' XP', () => {
+    for (const f of ['App.tsx', 'Vocal.tsx']) {
+      const src = readFileSync(join(__dirname, '..', 'src', 'ui', f), 'utf8');
+      const calls = src.split(/\r?\n/).filter((l) => /\btestResult\('?[a-z]/.test(l) && !/^import /.test(l));
+      expect(calls.length, f).toBeGreaterThan(0);
+      for (const l of calls) expect(l, f).toMatch(/\{ xp: /);
+    }
   });
 
   it('tv-test-end-unmount-complete: a complete test sets testsDone and pays the one test-xp row; an abandoned one neither', async () => {

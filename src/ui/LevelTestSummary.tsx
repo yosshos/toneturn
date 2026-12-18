@@ -3,6 +3,7 @@
 // (the area with the most lowered families; the rest behind "More (k)"), the family starts folded behind "Details" as
 // "Stage n", and Done. Never a level reached: the shown level, rank and ✓ come only from practice.
 
+import { countNoun } from '../engine/plural';
 import { useState, type ReactNode } from 'react';
 import type { CourseId } from '../engine/courses';
 import { LEVEL_WORDS, placedLabel, stageLabel } from '../engine/levelLabel';
@@ -234,8 +235,8 @@ const RESUME_TX = {
     part: (n: number, of: number) => (of > n ? `Level test · part ${n} of ${of}` : `Level test · part ${n}`),
     go: (m: number) => `Continue the level test (about ${m} min)`,
     next: 'Next',
-    left: (p: number, g: number) => `${p === 1 ? 'One sub-area' : `${p} sub-areas`} placed · ${g} to go`,
-    leftFirst: (g: number) => `${g === 1 ? 'One sub-area' : `${g} sub-areas`} to go`,
+    left: (p: number, g: number) => `${p === 1 ? 'One sub-area' : countNoun(p, 'sub-areas', 'en')} placed · ${g} to go`,
+    leftFirst: (g: number) => `${g === 1 ? 'One sub-area' : countNoun(g, 'sub-areas', 'en')} to go`,
     later: 'Later',
     cont: 'Continue',
   },
@@ -273,7 +274,7 @@ export function TestResumeCard({ lang, course, st, units, onContinue, onLater }:
       {f.next && (
         <small>
           {tx.next}: <AxisName course={course} axis={f.next.area} />
-          {f.next.sub !== f.next.area ? <> › {f.next.name[lang]}</> : null}
+          {f.next.sub !== f.next.area ? <> · {f.next.name[lang]}</> : null}
         </small>
       )}
       <small>{f.placed ? tx.left(f.placed, f.toGo) : tx.leftFirst(f.toGo)}</small>
@@ -301,7 +302,7 @@ const SHEET_TX = {
     area: 'This area',
     areaWhole: 'The whole area',
     sub: 'One sub-area',
-    subs: (n: number) => (n === 1 ? 'one sub-area' : `${n} sub-areas`),
+    subs: (n: number) => (n === 1 ? 'one sub-area' : countNoun(n, 'sub-areas', 'en')),
     min: (m: number) => `about ${m} min`,
     parts: (m: number, p: number) => (p > 1 ? `about ${m} min in ${p} parts` : `about ${m} min`),
     bonus: 'test bonus',
@@ -332,12 +333,12 @@ const unitMin = (n: number): number => Math.max(1, Math.round((n * 2.5 * 45) / 6
 
 export type SheetScope = { kind: 'course' } | { kind: 'area'; areas: readonly string[] } | { kind: 'units'; units: readonly string[] };
 
-export function LevelTestScopeSheet({ lang, course, units, area, check, onStart, onClose }: { lang: Lang; course: CourseId; units: readonly LtUnit[]; /** The tapped area (preselected). */ area: string; /** Opened from a level's check: the level it leads to (the lead line), or null. */ check?: { level: number | null }; onStart: (scope: SheetScope) => void; onClose: () => void }) {
+export function LevelTestScopeSheet({ lang, course, units, area, on: on0, check, onStart, onClose }: { lang: Lang; course: CourseId; units: readonly LtUnit[]; /** The option preselected (default: the tapped area). */ on?: 'course' | 'area'; /** The tapped area (preselected). */ area: string; /** Opened from a level's check: the level it leads to (the lead line), or null. */ check?: { level: number | null }; onStart: (scope: SheetScope) => void; onClose: () => void }) {
   const tx = SHEET_TX[lang];
   const tested = units.filter((u) => u.probe && !u.repertoire);
   const inArea = tested.filter((u) => u.area === area);
   const subs = inArea.filter((u) => u.sub !== u.area);
-  const [on, setOn] = useState<string>('area');
+  const [on, setOn] = useState<string>(on0 ?? 'area');
   const courseMin = unitMin(tested.length);
   const parts = Math.max(1, Math.ceil(courseMin / TEST_SITTING_MIN));
   const opts: { id: string; title: ReactNode; sub: string; scope: SheetScope }[] = [

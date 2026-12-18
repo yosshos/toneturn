@@ -10,7 +10,7 @@ import { voiceSetFrame } from '../engine/sessionFrame/summary';
 import { LatencyCalibrate } from './LatencyCalibrate';
 import { piano, SIMULATED, store } from './services';
 import { noteLabel } from './Vocal';
-import { LaneNote, PhraseStrip, SingLane } from './SingLane';
+import { LaneNote, ltrLabel, PhraseStrip, SingLane } from './SingLane';
 import { SingFeed } from './singFeed';
 import { paceFrames, SIM_RT } from './simRt';
 import { NoVoiceBanner } from './VoiceCheck';
@@ -492,7 +492,7 @@ export function TimedSession({ t, settings, range, level, items, onExit, onProgr
       {item.kind === 'song' && phase !== 'result' && item.song?.read && plan && <p className="field-hint vt-foot">{fill(L(VT.readTempo), { bpm: plan.bpm })}</p>}
       {item.kind === 'song' && !item.song?.read && <p className="field-hint vt-foot">{item.song?.recital ? L(VT.recital) : item.song?.band === false ? L(VT.keyOnly) : fill(L(VT.needEvery), { p: Math.round(need * 100) })}</p>}
       {item.kind === 'scat' && <p className="field-hint vt-foot">{L(VT.notMeasured)}</p>}
-      {plan && <span className="sr-only" dir="ltr">{noteLabel(plan.tonic, settings)}</span>}
+      {plan && <span className="sr-only" dir="ltr">{ltrLabel(noteLabel(plan.tonic, settings))}</span>}
     </main>
   );
 }

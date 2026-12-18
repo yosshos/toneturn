@@ -98,16 +98,18 @@ export function returnBpm(at: number, _npb = 1, step?: number): number {
  *  step); a slot clean at its target on two visits (and not missed since) opens one step above that target (rec 4).
  *  CALIBRATION-PIANO-GRADES §8.6: with a level's own speed as its target, a key passed its target within one session and
  *  left at ♩68 past a ♩66 target; "one step above the target" (♩69) then opened the return above where the key left off.
- *  A key left past its target but under that raised tempo comes back one ♩ under where it left (still over the target). */
+ *  A key left past its target but under that raised tempo comes back where it left (still over the target). */
 export function slotReturnBpm(x: SpiralSlot): number | undefined {
   if (x.at === undefined) return undefined;
   const back = returnBpm(x.at, x.npb ?? 1, x.step);
   const t = x.tgt?.[x.spec ?? 0];
   if (!t || t.n < 2 || x.missed) return back;
-  // (left past the target but under that raised tempo: one ♩ under where it left off, still over the target; left at the
-  // target itself, rec 4 stands — the next visit opens above it)
+  // (left past the target but under that raised tempo: back where it left off, no ♩ lower — "one ♩ under" each visit made a
+  // key that was visited for a single take (the next step opening after it) fall ♩104 → ♩102 → ♩101 → … across the
+  // workout's visits, all clean, 2026-12-18: the principle sweep I2; left at the target itself, rec 4 stands — the next
+  // visit opens above it)
   if (t.over < x.at - 1e-9 || t.tg === undefined || x.at < t.tg + 1.5) return Math.max(back, t.over);
-  return Math.max(back, Math.round(x.at) - 1);
+  return Math.max(back, Math.round(x.at));
 }
 
 /**

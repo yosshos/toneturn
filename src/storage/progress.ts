@@ -2288,14 +2288,18 @@ export function capSelfDays(measured: ReadonlySet<string>, self: Iterable<string
 }
 
 /** TV §4.2 step 5: the instrument / voice level test's one `test` row — lesson `technique-test`, id
- *  `testSessionId(course, complete)`, no XP, no duration, `total = min(takes, 50)` with `firstTry` scaled to it (server
- *  CHECK total 1..50). 0 takes: no row. */
-export function testResult(course: CourseId, takes: number, clean: number, complete: boolean, now = new Date()): LessonResult | null {
+ *  `testSessionId(course, complete)`, no duration, `total = min(takes, 50)` with `firstTry` scaled to it (server
+ *  CHECK total 1..50). 0 takes: no row. Owner 2026-12-18 (SPEC-LEVEL-TEST-ADAPTIVE decision 2): the row carries the XP its
+ *  takes earned (`pay.xp`), so the server's weekly league counts a test take like a practice take; `pay.counted` = the
+ *  takes already added it to the device's XP (an instrument test's drill takes: the row only takes it out of the open take
+ *  XP); a voice test's takes pay nothing at the take, so its row adds it. The server's CHECK is xp <= total * 20. */
+export function testResult(course: CourseId, takes: number, clean: number, complete: boolean, now = new Date(), pay?: { xp: number; counted: boolean }): LessonResult | null {
   const t = Math.max(0, Math.floor(takes));
   if (t <= 0) return null;
   const total = Math.min(t, 50);
   const firstTry = Math.max(0, Math.min(total, Math.round((Math.max(0, Math.min(clean, t)) * total) / t)));
-  return { lessonId: 'technique-test', lessonVersion: 1, sessionId: testSessionId(course, complete, now.getTime()), completedAt: now.toISOString(), firstTry, total, xp: 0, missed: [], items: [], course };
+  const xp = Math.max(0, Math.min(Math.round(pay?.xp ?? 0), total * 20));
+  return { lessonId: 'technique-test', lessonVersion: 1, sessionId: testSessionId(course, complete, now.getTime()), completedAt: now.toISOString(), firstTry, total, xp, ...(xp > 0 && pay?.counted ? { xpCounted: true } : {}), missed: [], items: [], course };
 }
 
 /** BADGES D18: the fixed level-test award. */
