@@ -119,7 +119,7 @@ test('Insights: the coach proposes a tilt with its measured reason; accept (he)'
             g.onsuccess = () => {
               const all = g.result;
               const d = all?.days?.[today];
-              if (!d || !d.mixTarget) return res(false); // the app's own write is not there yet
+              if (!d || d.vocab?.learned === undefined) return res(false); // the app's own write is not there yet (the seed has no `learned`)
               const had = JSON.stringify(d.status) === JSON.stringify(status);
               all.days[today] = { ...d, status };
               st.put(all, 'all');
