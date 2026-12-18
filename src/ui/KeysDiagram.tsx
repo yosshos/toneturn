@@ -139,7 +139,9 @@ export function DiagramLegend({ lang, drill, demo = false }: { lang: Lang; drill
   const rows: ReactNode[] = [];
   if (demo) rows.push(<span key="s">{dot('sound')}{T(lang, 'sounding now (the demonstration)', 'נשמע עכשיו (ההדגמה)')}</span>);
   else {
-    rows.push(<span key="n">{dot('now')}{T(lang, 'play now; the number is the finger', 'לנגן עכשיו; המספר הוא האצבע')}</span>);
+    // the finger's number only where the item carries fingering (a voicing step may not)
+    const fingered = drill.notes.some((n) => n.finger);
+    rows.push(<span key="n">{dot('now')}{fingered ? T(lang, 'play now; the number is the finger', 'לנגן עכשיו; המספר הוא האצבע') : T(lang, 'play now', 'לנגן עכשיו')}</span>);
     if (next) {
       rows.push(<span key="x">{dot('next')}{T(lang, 'next', 'הבא')}</span>);
       if (chords) rows.push(<span key="k">{dot('keep')}{T(lang, 'keep: in both chords', 'להשאיר: בשני האקורדים')}</span>);
@@ -186,9 +188,7 @@ export function NameCard({ drill, lang, bpm, reason = false }: { drill: Drill; l
         <span className="nc-big">{head}</span>
         {rest.length > 0 && (
           <span className="nc-sub">
-            {rest.map((r, i) => (
-              <span key={i}>{r}</span>
-            ))}
+            {rest.flatMap((r, i) => [...(i ? [<span key={`s${i}`} aria-hidden="true">·</span>] : []), <span key={i}>{r}</span>])}
           </span>
         )}
       </div>

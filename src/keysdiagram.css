@@ -55,7 +55,9 @@
 :root .kd-oct {
   position: absolute;
   top: calc(100% + 3px);
-  inset-inline: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
   text-align: center;
   font: 500 9.5px/1 var(--font, inherit);
   color: var(--ink-dim, #66597d);
