@@ -1,3 +1,4 @@
+import type { StyleId } from '../src/engine/styles';
 import { describe, expect, it } from 'vitest';
 import { payloadTrackAreas, payloadTrackView } from '../src/engine/peopleTracks';
 import { trackPairsText } from '../src/ui/TrackParts';
@@ -58,10 +59,10 @@ describe('teacher course chips with tracks (SPEC-MULTI-TRACK §2.8)', () => {
     const { courseOf } = await import('../src/engine/courses');
     const { styleName } = await import('../src/engine/styles');
     const chips = courseChips({ [C]: { l: 5, a: {}, t: { [A]: { l: 5, a: {} }, [B]: { a: {} } }, o: [B, A] } }, 'en');
-    expect(chips[0].text).toBe(`${courseOf(C).short.en}: ${styleName(B, 'en')} starting · ${styleName(A, 'en')} 5`);
+    expect(chips[0].text).toBe(`${courseOf(C).short.en}: ${styleName(B as StyleId, 'en')} starting · ${styleName(A as StyleId, 'en')} 5`);
     expect(chips[0].tracks).toEqual([B, A]);
     const he = courseChips({ [C]: { l: 5, a: {}, t: { [A]: { l: 5, a: {} }, [B]: { l: 3, a: {} } }, o: [A, B] } }, 'he');
-    expect(he[0].text).toBe(`${courseOf(C).short.he}: ${styleName(A, 'he')} 5 · ${styleName(B, 'he')} 3`);
+    expect(he[0].text).toBe(`${courseOf(C).short.he}: ${styleName(A as StyleId, 'he')} 5 · ${styleName(B as StyleId, 'he')} 3`);
     const v2 = courseChips({ [C]: { l: 4, a: {} } }, 'en');
     expect(v2[0].tracks).toBeUndefined();
   });

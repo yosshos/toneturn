@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { courseInput, coursesFromProfile, inCourse, JAZZ_LADDER_FAMILIES, switchCourse, VOICE_SHARED_LESSONS, THEORY_SHARED_LESSONS, type CourseId } from '../src/engine/courses';
 import { eligible, stepCatalogue, type PathInput } from '../src/engine/path';
-import { migrateSettings, DEFAULT_SETTINGS } from '../src/storage/progress';
+import { migrateSettings, DEFAULT_SETTINGS, type Settings } from '../src/storage/progress';
 
 const base: PathInput = {
   track: 'hobby',
-  goal: 'general',
+ 
   hidden: [],
   noSing: false,
   noMic: false,
@@ -68,8 +68,8 @@ describe('courses (SPEC-COURSES)', () => {
     expect(courseInput({ ...base, packs: ['jazz'] }, 'ear').packs).toContain('jazz');
     expect(courseInput({ ...base, packs: ['jazz'] }, 'keys').packs).toContain('jazz');
     expect(courseInput({ ...base, packs: [] }, 'keys', false, true).packs).toContain('jazz');
-    expect(courseInput(base, 'ear', false, true).goal).toBe('jazz');
-    expect(courseInput(base, 'ear', true, true).goal).toBe('exam');
+    expect(courseInput(base, 'ear', false, true).jazzFocus).toBe(true);
+    expect(courseInput(base, 'ear', true, true).examPrep).toBe(true);
   });
   it('choosing the voice course undoes "no singing"', () => {
     const inp = courseInput({ ...base, noSing: true }, 'voice');
@@ -96,7 +96,7 @@ describe('courses (SPEC-COURSES)', () => {
     // SPEC-JAZZ-FOLD: the jazz goal is the Ear course in jazz focus.
     expect(coursesFromProfile('jazz', ['guitar'])).toEqual({ courses: ['ear', 'guitar'], active: 'ear', examPrep: false, jazzFocus: true });
     // 0.67: the exam goal is the Ear course in exam-prep mode.
-    const m = migrateSettings({ ...DEFAULT_SETTINGS, goal: 'exam', pathFacts: { steps: { a: { stars: 1, at: 'x' } } } });
+    const m = migrateSettings({ ...DEFAULT_SETTINGS, goal: 'exam', pathFacts: { steps: { a: { stars: 1, at: 'x' } } } } as Settings);
     expect(m.courses).toEqual(['ear']);
     expect(m.activeCourse).toBe('ear');
     expect(m.examPrep).toBe(true);

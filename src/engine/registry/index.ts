@@ -34,6 +34,7 @@ interface DefBase {
   readonly inDrillCreatorInst: boolean; // Inst (DrillCreator.tsx, SoloChorus.tsx)
   readonly inPartnerInstrument: boolean; // InstrumentId (partner/counts.ts)
   readonly piece: string | null; // PieceInstrumentId
+  readonly setup: InstrumentSetup | 'kit' | null;
 }
 export type InstrumentDef = { [K in Kind]: DefBase & { readonly kind: K; readonly itemInput: KindInput[K] } }[Kind];
 /** The settings a mode is read from (D8), each through its own reader (SETTING_READERS, step 9). 'saxType' has no mode
@@ -65,10 +66,19 @@ export interface CourseEntry {
   /** SPEC-TRACKS §7, SPEC-MULTI-TRACK §4.1 item 5, §5: the course's tracks (a learner picks 1 to N, main first); [] = a
    *  course without tracks (one implicit track). A course gains tracks by data here plus its scope table
    *  (subAreas.ts scopeTableOf): no screen or engine branch per course. */
-  readonly tracks: readonly string[];
-  /** A course without a track table (`tracks` []): its preset rows, one chosen by the learner, default first (SPEC-WORKOUT-
-   *  SUBAREA §9.2: the presets become the course's track rows; decision of 2026-12-18). Absent = one row, the course itself. */
-  readonly rows?: readonly string[];
+  readonly tracks: readonly TrackId[];
+  /** SPEC-COURSE-ENTRY §3.2: 'many' = 1..N tracks with a main one (piano); 'one' = exactly one (guitar, bass, voice). */
+  readonly pick: 'many' | 'one';
+  /** Optional add-ons (weights only, never a level of their own): off by default (§3.2, D3, D4). */
+  readonly extras: readonly TrackId[];
+  /** Preselected on the Tracks step and the record's fallback ([] for a course without tracks: the empty record). */
+  readonly defaultTracks: readonly TrackId[];
+  /** The course-scope settings this course offers (SETTING_DEFS ids, registry/settings.ts, §3.5). */
+  readonly settings: readonly CourseSettingId[];
+  /** The answer modes a learner may leave out in this course (only modes it has content for). */
+  readonly answers: readonly ('sing' | 'mic')[];
+  /** Course-start wording (play / sing / know), the 1-5 self-ratings, the level-test runner (§3.2). */
+  readonly entry: { readonly verb: 'play' | 'sing' | 'know'; readonly selfRatings: boolean; readonly levelTest: 'drills' | 'vocal' | 'ear' };
   /** SPEC-STANDARDS-LIBRARY v1.6 §14.2: the course's tunes repertoires, one `TunesTrack` each (data only; the rank, the Role
    *  cards and the chip are one engine, engine/tunes/); [] = none. */
   readonly tunes: readonly TunesTrackDef[];
@@ -101,14 +111,57 @@ export interface TunesTrackDef {
   readonly soloSubs: readonly string[];
 }
 
+/** SPEC-COURSE-ENTRY §3.1: the track rows, stored once. A row is a track or an extra only through a course row (§3.2:
+ *  `pop` is an extra on piano and a track on guitar). Key order = the one display order. A row whose id is a style id
+ *  takes its name from STYLE_TEXT (styles.ts); a row that is not a style carries `name`. `improv` is required on a row a
+ *  course lists under `tracks`; `styles` the styles whose content the track holds; `subTags` its tag suffixes
+ *  (`jazz:latin`); `electives` the sub-tags a learner may pick inside it; `electiveOfStyle` the style an elective is. */
+export interface TrackDef {
+  readonly name?: T2;
+  readonly improv?: 'improv' | 'repertoire';
+  readonly styles: readonly string[];
+  readonly subTags: readonly string[];
+  readonly electives?: readonly string[];
+  readonly electiveOfStyle?: { readonly [style: string]: string };
+}
+export const TRACK_DEFS = {
+  classical: { improv: 'repertoire', styles: ['classical'], subTags: [] },
+  jazz: { improv: 'improv', styles: ['jazz', 'brazil', 'afrocuban', 'soul', 'neworleans'], subTags: ['latin', 'soul', 'gospel', 'nola', 'blues'], electives: ['soul', 'gospel', 'nola', 'blues'], electiveOfStyle: { soul: 'soul', neworleans: 'nola' } },
+  pop: { improv: 'improv', styles: ['pop', 'prog'], subTags: [] },
+  maqam: { name: { en: 'Maqam & Middle-Eastern rhythm', he: 'מקאמים ומקצבים מזרחיים' }, styles: [], subTags: [] },
+  absolute: { name: { en: 'Absolute pitch', he: 'שמיעה מוחלטת' }, styles: [], subTags: [] },
+  production: { name: { en: 'Production ear', he: 'אוזן של הפקה' }, styles: [], subTags: [] },
+  'post-tonal': { name: { en: 'Post-tonal', he: 'פוסט־טונלי' }, styles: [], subTags: [] },
+} as const satisfies { readonly [id: string]: TrackDef };
+export type TrackId = keyof typeof TRACK_DEFS;
+/** Every track id, in the one display order (replaces SHOW_ORDER). */
+export const TRACK_IDS = Object.keys(TRACK_DEFS) as TrackId[];
+/** The sub-tag suffixes a track carries (`jazz:latin`). */
+export type SubTagOf<T extends TrackId> = (typeof TRACK_DEFS)[T]['subTags'][number];
+/** SPEC-COURSE-ENTRY §3.5: the course-scope setting ids a course row may list (SETTING_DEFS, registry/settings.ts). */
+export type CourseSettingId = 'examPrep' | 'pathMode' | 'answers' | 'channelSelf' | 'fingerCoach';
+
+/** §3.3 the instrument check's texts, stored with the instrument: the screen title, the hint, the heard line (`{n}` =
+ *  the note), the simulated note, the pitch-capture size; `cal` = the microphone timing calibration's how lines (the action
+ *  for this instrument). 'kit' = the drum kit's own setup; null = no check of its own. */
+export interface InstrumentSetup {
+  readonly title: T2;
+  readonly hint: T2;
+  readonly heard: T2;
+  readonly sim: number;
+  readonly fft?: number;
+  readonly minHz?: number;
+  readonly cal: { readonly go: T2; readonly how: T2 };
+}
+
 export const INSTRUMENT_DEFS = {
-  piano: { inTuneInst: false, inNeckInstrument: false, inHeadInstrument: true, inDrillCreatorInst: true, inPartnerInstrument: true, kind: 'keyboard', storedAs: 'piano', variantOf: null, inLadderInst: true, inKeyInstrument: true, inLickInstrument: true, piece: 'piano', itemInput: 'keys' },
-  organ: { inTuneInst: false, inNeckInstrument: false, inHeadInstrument: false, inDrillCreatorInst: false, inPartnerInstrument: false, kind: 'keyboard', storedAs: 'piano', variantOf: 'piano', inLadderInst: false, inKeyInstrument: false, inLickInstrument: false, piece: null, itemInput: 'keys' },
-  guitar: { inTuneInst: true, inNeckInstrument: true, inHeadInstrument: true, inDrillCreatorInst: true, inPartnerInstrument: true, kind: 'strings-on-neck', storedAs: 'guitar', variantOf: null, inLadderInst: true, inKeyInstrument: true, inLickInstrument: true, piece: 'guitar', itemInput: 'guitar' },
-  bass: { inTuneInst: true, inNeckInstrument: true, inHeadInstrument: false, inDrillCreatorInst: true, inPartnerInstrument: true, kind: 'strings-on-neck', storedAs: 'bass', variantOf: null, inLadderInst: true, inKeyInstrument: true, inLickInstrument: true, piece: null, itemInput: 'guitar' },
-  upright: { inTuneInst: false, inNeckInstrument: false, inHeadInstrument: false, inDrillCreatorInst: false, inPartnerInstrument: false, kind: 'strings-on-neck', storedAs: 'bass', variantOf: 'bass', inLadderInst: false, inKeyInstrument: false, inLickInstrument: false, piece: null, itemInput: 'guitar' },
-  drums: { inTuneInst: false, inNeckInstrument: false, inHeadInstrument: false, inDrillCreatorInst: false, inPartnerInstrument: true, kind: 'kit', storedAs: 'drums', variantOf: null, inLadderInst: false, inKeyInstrument: false, inLickInstrument: false, piece: null, itemInput: 'drums' },
-  voice: { inTuneInst: false, inNeckInstrument: false, inHeadInstrument: false, inDrillCreatorInst: false, inPartnerInstrument: true, kind: 'voice', storedAs: null, variantOf: null, inLadderInst: false, inKeyInstrument: true, inLickInstrument: true, piece: null, itemInput: 'sung' },
+  piano: { setup: { title: { en: 'Play any key', he: 'נגנו על קליד כלשהו' }, hint: { en: 'A MIDI keyboard or the microphone hears it, and a chord answers you.', he: 'מקלדת MIDI או המיקרופון ישמעו אותו, ואקורד יענה לכם.' }, heard: { en: 'That was {n}. Here is its chord.', he: 'שמענו {n}. הנה האקורד שלו.' }, sim: 60, cal: { go: { en: 'Tap Start, then play one key on every click.', he: 'לחצו על ״להתחיל״, ואז נגנו על קליד אחד בכל קליק.' }, how: { en: 'Play one key on every click.', he: 'נגנו על קליד אחד בכל קליק.' } } }, inTuneInst: false, inNeckInstrument: false, inHeadInstrument: true, inDrillCreatorInst: true, inPartnerInstrument: true, kind: 'keyboard', storedAs: 'piano', variantOf: null, inLadderInst: true, inKeyInstrument: true, inLickInstrument: true, piece: 'piano', itemInput: 'keys' },
+  organ: { setup: null, inTuneInst: false, inNeckInstrument: false, inHeadInstrument: false, inDrillCreatorInst: false, inPartnerInstrument: false, kind: 'keyboard', storedAs: 'piano', variantOf: 'piano', inLadderInst: false, inKeyInstrument: false, inLickInstrument: false, piece: null, itemInput: 'keys' },
+  guitar: { setup: { title: { en: 'Pluck the low string', he: 'פרטו על המיתר הנמוך' }, hint: { en: 'The tuner shows it, and the band answers.', he: 'הטיונר יראה אותו, והלהקה תענה.' }, heard: { en: '{n} — the string comes through.', he: '{n} — המיתר נשמע טוב.' }, sim: 40, cal: { go: { en: 'Tap Start, then pluck one string on every click.', he: 'לחצו על ״להתחיל״, ואז פרטו על מיתר אחד בכל קליק.' }, how: { en: 'Pluck one string on every click.', he: 'פרטו על מיתר אחד בכל קליק.' } } }, inTuneInst: true, inNeckInstrument: true, inHeadInstrument: true, inDrillCreatorInst: true, inPartnerInstrument: true, kind: 'strings-on-neck', storedAs: 'guitar', variantOf: null, inLadderInst: true, inKeyInstrument: true, inLickInstrument: true, piece: 'guitar', itemInput: 'guitar' },
+  bass: { setup: { title: { en: 'Pluck the low string', he: 'פרטו על המיתר הנמוך' }, hint: { en: 'The tuner shows it, and the band answers.', he: 'הטיונר יראה אותו, והלהקה תענה.' }, heard: { en: '{n} — the bass comes through.', he: '{n} — הבס נשמע טוב.' }, sim: 28, fft: 4096, minHz: 28, cal: { go: { en: 'Tap Start, then pluck one string on every click.', he: 'לחצו על ״להתחיל״, ואז פרטו על מיתר אחד בכל קליק.' }, how: { en: 'Pluck one string on every click.', he: 'פרטו על מיתר אחד בכל קליק.' } } }, inTuneInst: true, inNeckInstrument: true, inHeadInstrument: false, inDrillCreatorInst: true, inPartnerInstrument: true, kind: 'strings-on-neck', storedAs: 'bass', variantOf: null, inLadderInst: true, inKeyInstrument: true, inLickInstrument: true, piece: null, itemInput: 'guitar' },
+  upright: { setup: null, inTuneInst: false, inNeckInstrument: false, inHeadInstrument: false, inDrillCreatorInst: false, inPartnerInstrument: false, kind: 'strings-on-neck', storedAs: 'bass', variantOf: 'bass', inLadderInst: false, inKeyInstrument: false, inLickInstrument: false, piece: null, itemInput: 'guitar' },
+  drums: { setup: 'kit', inTuneInst: false, inNeckInstrument: false, inHeadInstrument: false, inDrillCreatorInst: false, inPartnerInstrument: true, kind: 'kit', storedAs: 'drums', variantOf: null, inLadderInst: false, inKeyInstrument: false, inLickInstrument: false, piece: null, itemInput: 'drums' },
+  voice: { setup: { title: { en: 'Sing any note', he: 'שירו צליל כלשהו' }, hint: { en: 'Hold it for a moment. Toni echoes it back.', he: 'החזיקו אותו רגע. טוני יחזיר לכם אותו.' }, heard: { en: '{n}. That is your note.', he: '{n}. זה הצליל שלכם.' }, sim: 57, cal: { go: { en: 'Tap Start, then clap on every click.', he: 'לחצו על ״להתחיל״, ואז מחאו כף בכל קליק.' }, how: { en: 'Clap on every click.', he: 'מחאו כף בכל קליק.' } } }, inTuneInst: false, inNeckInstrument: false, inHeadInstrument: false, inDrillCreatorInst: false, inPartnerInstrument: true, kind: 'voice', storedAs: null, variantOf: null, inLadderInst: false, inKeyInstrument: true, inLickInstrument: true, piece: null, itemInput: 'sung' },
 } as const satisfies { readonly [I in InstrumentId]: InstrumentDef };
 
 const T = (en: string, he: string): T2 => ({ en, he });
@@ -116,8 +169,10 @@ export const COURSE_DEFS = {
   ear: { modes: [{ id: 'ear', instrument: null, name: T('Ear', 'שמיעה'), fromSetting: null }], familyPrefixes: [], familyIds: [], testCourse: false, topTier: 8, areas: ['pitch', 'time', 'memory', 'reading'],
     placementSkills: ['degrees', 'intervals', 'pitch', 'absolute', 'chords', 'cadences', 'modes', 'rhythm-dictation', 'rhythm-reading', 'tempo', 'meter', 'sequences', 'rhythm', 'form', 'notes', 'theory', 'sight', 'dictation', 'transpose', 'expression'],
     playbackGames: false, channel: false, drills: false, tracks: [], tunes: [],
+    pick: 'one', extras: ['jazz', 'maqam', 'absolute', 'production', 'post-tonal'], defaultTracks: [], settings: ['examPrep', 'pathMode', 'answers'], answers: ['sing', 'mic'],
+    entry: { verb: 'know', selfRatings: false, levelTest: 'ear' },
   },
-  voice: { modes: [{ id: 'voice', instrument: 'voice', name: T('Voice', 'קול'), fromSetting: null }], familyPrefixes: ['v-'], familyIds: [], testCourse: true, topTier: 7, areas: ['voice'], placementSkills: null, playbackGames: false, channel: false, drills: false, tracks: [], rows: ['jazz', 'classical', 'pop'], tunes: [] },
+  voice: { modes: [{ id: 'voice', instrument: 'voice', name: T('Voice', 'קול'), fromSetting: null }], familyPrefixes: ['v-'], familyIds: [], testCourse: true, topTier: 7, areas: ['voice'], placementSkills: null, playbackGames: false, channel: false, drills: false, tracks: ['classical', 'jazz', 'pop'], pick: 'one', extras: [], defaultTracks: ['jazz'], settings: ['pathMode'], answers: [], entry: { verb: 'sing', selfRatings: false, levelTest: 'vocal' }, tunes: [] },
   keys: {
     modes: [
       { id: 'piano', instrument: 'piano', name: T('Piano', 'פסנתר'), fromSetting: null },
@@ -133,6 +188,12 @@ export const COURSE_DEFS = {
     channel: true,
     drills: true,
     tracks: ['classical', 'jazz'],
+    pick: 'many',
+    extras: ['pop'],
+    defaultTracks: ['jazz'],
+    settings: ['pathMode', 'answers', 'channelSelf', 'fingerCoach'],
+    answers: ['mic'],
+    entry: { verb: 'play', selfRatings: true, levelTest: 'drills' },
     // SPEC-STANDARDS-LIBRARY §13–§14: the jazz standards (three Roles; Solo piano is the direction Role; from memory at L8)
     tunes: [
       {
@@ -151,7 +212,7 @@ export const COURSE_DEFS = {
       },
     ],
   },
-  guitar: { modes: [{ id: 'guitar', instrument: 'guitar', name: T('Guitar', 'גיטרה'), fromSetting: null }], familyPrefixes: ['g-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument'], placementSkills: null, playbackGames: true, channel: true, drills: true, tracks: [], rows: ['jazz', 'classical', 'pop'], tunes: [] },
+  guitar: { modes: [{ id: 'guitar', instrument: 'guitar', name: T('Guitar', 'גיטרה'), fromSetting: null }], familyPrefixes: ['g-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument'], placementSkills: null, playbackGames: true, channel: true, drills: true, tracks: ['classical', 'jazz', 'pop'], pick: 'one', extras: [], defaultTracks: ['jazz'], settings: ['pathMode', 'channelSelf'], answers: [], entry: { verb: 'play', selfRatings: true, levelTest: 'drills' }, tunes: [] },
   bass: {
     modes: [
       { id: 'electric', instrument: 'bass', name: T('Electric bass', 'בס חשמלי'), fromSetting: null },
@@ -166,11 +227,16 @@ export const COURSE_DEFS = {
     playbackGames: true,
     channel: true,
     drills: true,
-    tracks: [],
-    rows: ['jazz', 'classical', 'pop'],
+    tracks: ['classical', 'jazz', 'pop'],
+    pick: 'one',
+    extras: [],
+    defaultTracks: ['jazz'],
+    settings: ['pathMode', 'channelSelf'],
+    answers: [],
+    entry: { verb: 'play', selfRatings: true, levelTest: 'drills' },
     tunes: [],
   },
-  drums: { modes: [{ id: 'kit', instrument: 'drums', name: T('Drum kit', 'מערכת תופים'), fromSetting: null }], familyPrefixes: ['d-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument', 'time'], placementSkills: null, playbackGames: false, channel: true, drills: true, tracks: [], tunes: [] },
+  drums: { modes: [{ id: 'kit', instrument: 'drums', name: T('Drum kit', 'מערכת תופים'), fromSetting: null }], familyPrefixes: ['d-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument', 'time'], placementSkills: null, playbackGames: false, channel: true, drills: true, tracks: [], pick: 'one', extras: [], defaultTracks: [], settings: ['pathMode', 'answers', 'channelSelf', 'fingerCoach'], answers: ['mic'], entry: { verb: 'play', selfRatings: true, levelTest: 'drills' }, tunes: [] },
 } as const satisfies { readonly [C in CourseId]: CourseEntry };
 
 /** Families with no owner course or instrument (D4): the player's own drills, transcriptions and the lick book. */

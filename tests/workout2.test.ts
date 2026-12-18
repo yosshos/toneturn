@@ -4,9 +4,9 @@ import { buildPath, type PathInput } from '../src/engine/path';
 import { add, addSession, canRescale, coverage, LIMITS, move, nextForBlock, preset, remove, rescale, setMinutes, startRun, suggestWorkout, total, validateTemplate, type Block } from '../src/engine/workout2';
 
 const now = new Date('2026-11-07T12:00:00Z');
-const pin: PathInput = { track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: ['time', 'pitch', 'memory', 'reading', 'voice', 'creative', 'instrument'], packs: [], plays: [], minutes: 10, ratings: {}, events: [], facts: {}, keep: [], reviewDue: 0, now };
+const pin: PathInput = { track: 'hobby', hidden: [], noSing: false, noMic: false, priorities: ['time', 'pitch', 'memory', 'reading', 'voice', 'creative', 'instrument'], packs: [], plays: [], minutes: 10, ratings: {}, events: [], facts: {}, keep: [], reviewDue: 0, now };
 const view = buildPath(pin);
-const sugg = (t: number, extra: Partial<Parameters<typeof suggestWorkout>[0]> = {}) => suggestWorkout({ total: t, goal: 'general', priorities: pin.priorities, reviewsDue: 0, singer: false, view, ...extra });
+const sugg = (t: number, extra: Partial<Parameters<typeof suggestWorkout>[0]> = {}) => suggestWorkout({ total: t, priorities: pin.priorities, reviewsDue: 0, singer: false, view, ...extra });
 
 describe("today's workout (spec AH)", () => {
   it('suggestions have the exact shapes and sum to the total (W4)', () => {

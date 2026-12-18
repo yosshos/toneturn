@@ -33,7 +33,7 @@ const { emptyProgress } = await import('../src/storage/progress');
 type CourseId = (typeof COURSE_IDS)[number];
 
 interface Mode { course: CourseId; examPrep: boolean; jazzOn: boolean; jazzFocus: boolean }
-const ctxOf = (m: Mode) => ({ active: m.course, mine: [m.course], open: () => {}, examPrep: m.examPrep, setExamPrep: () => {}, jazzOn: m.jazzOn, jazzFocus: m.jazzFocus, setJazzFocus: () => {} });
+const ctxOf = (m: Mode) => ({ active: m.course, mine: [m.course], open: () => {}, examPrep: m.examPrep, setExamPrep: () => {}, jazzOn: m.jazzOn, jazzFocus: m.jazzFocus });
 /** One render: the markup and the memo values, in call order. */
 const renderOnce = (m: Mode, el: ReactElement, keep: boolean) => {
   memo.keep = keep;

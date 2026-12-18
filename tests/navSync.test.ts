@@ -23,7 +23,7 @@ type Jazz = 'off' | 'on' | 'focus';
 const MODES: { course: CourseId; examPrep: boolean; jazz: Jazz }[] = COURSE_IDS.flatMap((course) =>
   (course === COURSE_IDS[0] ? [false, true] : [false]).flatMap((examPrep) => (['off', 'on', 'focus'] as Jazz[]).map((jazz) => ({ course, examPrep, jazz }))),
 );
-const ctxOf = (m: (typeof MODES)[number]): CourseCtx => ({ active: m.course, mine: [m.course], open: () => {}, examPrep: m.examPrep, setExamPrep: () => {}, jazzOn: m.jazz !== 'off', jazzFocus: m.jazz === 'focus', setJazzFocus: () => {} });
+const ctxOf = (m: (typeof MODES)[number]): CourseCtx => ({ active: m.course, mine: [m.course], open: () => {}, examPrep: m.examPrep, setExamPrep: () => {}, jazzOn: m.jazz !== 'off', jazzFocus: m.jazz === 'focus' });
 const render = (m: (typeof MODES)[number], el: ReactElement) => renderToStaticMarkup(createElement(CourseContext.Provider, { value: ctxOf(m) }, el));
 /** The rendered markup as a small element tree (React's server output is well formed), queried by attribute and class
  *  token — never by the order or exact spelling of attributes (review round 1: `pt-tile pt-new`, or data-hub written

@@ -60,7 +60,8 @@ import { REP_PREFIX } from './piece/repState';
 import { AREA_COMBO_SCOPE, CELL_PREFIX, cellId, comboCells, comboChecks, comboItemsOf, comboMastered, directCells, variantCells, joinChecks, slowChecks, slowItemsOf, subComboScope, type BaseResolver, type CellRecord, type ComboItem, type SlowItem } from './levelReq';
 import { AXIS_INFO, materialOf, plainOfExpr, withExpr, type ExprValue } from './drills/expr';
 import { notesPerBeat } from './drills/analyze';
-import { SUB_AREA, DEFAULT_TRACK, areaInTrack } from './subAreas';
+import { SUB_AREA, areaInTrack } from './subAreas';
+import { defaultTrackOf } from './styles';
 import { alsoPasses } from './alsoEvidence';
 import { hasTracks, itemInTrack } from './tracks';
 import { axisForTrack } from './trackStore';
@@ -433,7 +434,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
   // SPEC-TRACKS §3 (T2): the track these rows rank (the piano; none elsewhere). Its level reads only the exercises and
   // records that count in it (the S sub-areas, its own V items and `shared` ones, its O sub-areas); what the session
   // writer stores (persist) stays the whole evidence, so no record is ever lost by a track
-  const track: TrackId | null = hasTracks(course) ? (src.track ?? DEFAULT_TRACK) : null;
+  const track: TrackId | null = hasTracks(course) ? (src.track ?? defaultTrackOf(course)!) : null;
   // SPEC-MULTI-TRACK §4.1: the track's own stored high-waters (trackStore.ts)
   const stored = axisForTrack(src.axis, course, track);
   const inT = (id: string): boolean => !track || itemInTrack(id, track);
@@ -810,7 +811,7 @@ function readingRow(course: CourseId, axis: AreaDef, items: Record<string, ItemS
   // the levels whose takes can be first contact (a fresh family); a level moved home here from another family (a
   // rhythm-reading control level) is never met fresh, so it is no exercise of this rank
   // SPEC-TRACKS §3: on the piano, the track's levels only (Sight-reading V from Level 4, harmony by ear V)
-  const track: TrackId | null = hasTracks(course) ? (src.track ?? DEFAULT_TRACK) : null;
+  const track: TrackId | null = hasTracks(course) ? (src.track ?? defaultTrackOf(course)!) : null;
   const inT = (id: string): boolean => !track || itemInTrack(id, track);
   const levels = instrumentExercises(course, axis).filter((e) => spec.families.has(e.id.replace(/-\d+$/, '')) && inT(e.id));
   const byLevel = new Map(levels.map((e) => [e.id, e]));
@@ -1164,7 +1165,7 @@ function repertoireRow(course: CourseId, axis: AreaDef, src: ProgressSources, gi
   const top = topOf(course);
   const now = new Date(src.now ?? Date.now()).toISOString();
   const inp = given ?? repAreaInputs(course, src.pieces ?? [], now);
-  const stored = axisForTrack(src.axis, course, hasTracks(course) ? (src.track ?? DEFAULT_TRACK) : null);
+  const stored = axisForTrack(src.axis, course, hasTracks(course) ? (src.track ?? defaultTrackOf(course)!) : null);
   // a teacher's record is never stored (§2.10: read live, so an undo takes it away); one stored before this is dropped
   const storedPasses = (stored?.passes(course, axis.id) ?? []).filter((p) => p.exerciseId.startsWith('rep:') && p.src !== 'teacher');
   const started = inp.pieces.some((p) => p.state.bestU > 0 || p.state.tierHW !== null) || storedPasses.length > 0 || inp.passes.length > 0;
@@ -1173,7 +1174,7 @@ function repertoireRow(course: CourseId, axis: AreaDef, src: ProgressSources, gi
   // the one pipeline (tier test → round → shown level) over a set of records; `tierOf` = the piece tier the round reads
   // SPEC-TRACKS §2 (T2): Repertoire · pieces is V — the classical pieces count in Classical, the standards and the jazz
   // roots shelf (rags, stride) in Jazz; an own piece with no period counts in both. The stored records stay whole.
-  const track: TrackId | null = hasTracks(course) ? (src.track ?? DEFAULT_TRACK) : null;
+  const track: TrackId | null = hasTracks(course) ? (src.track ?? defaultTrackOf(course)!) : null;
   const repIn = (x: { src?: string; period?: string }): boolean => !track || (x.src === 'std' || x.period === 'jazz-roots' ? track === 'jazz' : !x.period || track === 'classical');
   const derive = (recs: AxisPass[], tierOf: (s: RepState) => number | null) => {
     const all = mergeRepPasses(storedPasses, recs).filter(repIn);
@@ -1326,7 +1327,7 @@ export function courseView(course: CourseId, src: ProgressSources): CourseViewMo
   const practised = areas.some((a) => a.status !== 'not-started' && a.status !== 'not-measured') || Object.values(src.items ?? {}).some((st) => st && st.takes > 0);
   const interim = areas.length > 0 && areas.every((a) => a.interim);
   // SPEC-MULTI-TRACK §4.1: one track's view (its own stored course high-water, its own level-ups and the S ones)
-  const track: TrackId | null = hasTracks(course) ? (src.track ?? DEFAULT_TRACK) : null;
+  const track: TrackId | null = hasTracks(course) ? (src.track ?? defaultTrackOf(course)!) : null;
   const stored: CourseHW | null = axisForTrack(src.axis, course, track)?.courseHW(course) ?? null;
   const counted = areas.filter((a) => isCounted({ area: a.area, status: a.status, gated: a.area === 'improv' && src.improvGated, course, outOfTrack: !!a.outOfTrack }));
   const hw: CourseHW | null = interim ? null : stored ?? (counted.length ? { l: majorityLevel(counted.map((a) => a.level), undefined, topOf(course)), nLast: counted.length } : null);

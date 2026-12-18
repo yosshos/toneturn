@@ -33,7 +33,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import '../src/engine/topics';
 import { COURSE_AREAS, COURSE_IDS, COURSE_PLACEMENT_SKILLS, courseInput, coursesFromProfile, courseOf, normCourse, type CourseId } from '../src/engine/courses';
-import { buildPath, type Goal, type PathInput } from '../src/engine/path';
+import { buildPath, type PathInput } from '../src/engine/path';
 import { instrumentOfCourse } from '../src/engine/testPlacement';
 import { testUnits } from '../src/engine/testUnits';
 import { DA_COURSES } from '../src/engine/dailyAllocation';
@@ -148,7 +148,7 @@ function part1(): Rows {
 
 // ───────────────────────────── part 2: path ─────────────────────────────
 const base: PathInput = {
-  track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null,
+  track: 'hobby', hidden: [], noSing: false, noMic: false, priorities: null,
   packs: [], plays: [], minutes: 10, ratings: {}, events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-10T10:00:00Z'),
 };
 const pathSummary = (v: PathView) => ({
@@ -188,7 +188,7 @@ function part2(): Rows {
       for (const ep of [false, true])
         for (const jf of [false, true])
           out[`path|mid${tuning ? `-${tuning}` : ''}|${c}|exam=${ep}|jazz=${jf}`] = safe(() => pathSummary(buildPath(midInput(c, ep, jf, tuning))));
-  const GOALS: (Goal | undefined)[] = [undefined, 'general', 'sing', 'jazz', 'read', 'guitar', 'producer', 'exam', 'maqam'];
+  const GOALS: (string | undefined)[] = [undefined, 'general', 'sing', 'jazz', 'read', 'guitar', 'producer', 'exam', 'maqam'];
   const PLAYS = [[], ['keys'], ['piano'], ['guitar'], ['bass'], ['drums'], ['voice'], ['keys', 'guitar', 'bass', 'drums', 'voice'], ['sax'], ['winds']];
   for (const g of GOALS) for (const p of PLAYS) out[`profile|${g ?? '-'}|${p.join('+') || '-'}`] = coursesFromProfile(g, p);
   return out;

@@ -74,7 +74,7 @@ function workoutScreen() {
   const sum = summaryOf(plan, creditDay(plan, d.log), lang, { name: (id) => blockLabel(t, byId.get(id)!.target, lang, id), goalSet: true, pieceName: (id) => NAMES[id] ?? id, full: true });
   const view = { units: [] } as unknown as PathView;
   return (
-    <CourseContext.Provider value={{ active: 'keys', mine: ['keys'], open: () => {}, examPrep: false, setExamPrep: () => {}, jazzOn: false, jazzFocus: false, setJazzFocus: () => {} }}>
+    <CourseContext.Provider value={{ active: 'keys', mine: ['keys'], open: () => {}, examPrep: false, setExamPrep: () => {}, jazzOn: false, jazzFocus: false }}>
       <WorkoutEditor t={t} lang={lang} blocks={WBLOCKS.map((b) => ({ id: b.id, target: b.target, minutes: b.minutes }))} suggested={[]} view={view} settings={{ uiLang: lang } as Settings} onSave={() => {}} onSaveDefault={() => {}} onClose={() => {}} addOptions={{ suggested: [], topics: [], games: [] }} dayDone={<CrossCreditSummary sum={sum} lang={lang} title={null} />} />
     </CourseContext.Provider>
   );

@@ -228,7 +228,7 @@ describe('a clean item at its target tempo never shows 0 on Progress (no discour
         expect(html).not.toMatch(/· 0%"/);
       }
       // the skill map: the family is in progress, never "0 / N"
-      const ctx = { active: 'keys', mine: ['keys'], open: () => {}, examPrep: false, setExamPrep: () => {}, jazzOn: false, jazzFocus: false, setJazzFocus: () => {} };
+      const ctx = { active: 'keys', mine: ['keys'], open: () => {}, examPrep: false, setExamPrep: () => {}, jazzOn: false, jazzFocus: false };
       const sm = renderToStaticMarkup(
         createElement(CourseContext.Provider, { value: ctx as never }, createElement(SkillMap, { t: { back: 'Back', skillMap: 'Skill map' } as never, lang: 'en', progress: { drillItems: items, history: [] } as never, onBack: () => {}, onPractice: () => {}, onPlacement: () => {} })),
       );

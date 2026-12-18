@@ -197,7 +197,9 @@ describe('MT1: N tracks, every course, by data (§4.1 item 5, §5)', () => {
     const { COURSE_DEFS, COURSE_IDS } = await import('../src/engine/registry');
     const { TRACK_COURSES, courseTrackIds } = await import('../src/engine/styles');
     const { scopeTableOf, SUB_SCOPE } = await import('../src/engine/subAreas');
-    expect([...TRACK_COURSES]).toEqual(COURSE_IDS.filter((c) => COURSE_DEFS[c].tracks.length > 0));
+    // SPEC-COURSE-ENTRY §3.2: a pick-one course (voice, guitar, bass) holds one track at a time, so it has no per-track
+    // levels; the tracked courses are the pick-many rows with tracks
+    expect([...TRACK_COURSES]).toEqual(COURSE_IDS.filter((c) => COURSE_DEFS[c].pick === 'many' && COURSE_DEFS[c].tracks.length > 0));
     for (const c of COURSE_IDS) expect(scopeTableOf(c) !== null, c).toBe(TRACK_COURSES.includes(c));
     // today's one table is the piano's: a second course with tracks must bring its own table (subAreas.ts scopeTableOf)
     expect(TRACK_COURSES.length, 'a second course with tracks: add its scope table to scopeTableOf').toBe(1);

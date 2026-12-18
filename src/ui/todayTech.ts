@@ -163,7 +163,7 @@ export const improvRootOf = (k: WeekKey): number => (k.group === 'minor' ? (k.ro
  * The key of the week, picking it from the matrix when this week has none kept yet (Improvise used to fall back to C).
  * Builds the matrix only then; null off the piano / guitar / bass or with nothing open.
  */
-export function ensureDayKey(settings: Pick<Settings, 'courseStart'> & Partial<Pick<Settings, 'lickBook' | 'styleFocus' | 'jazzFocus' | 'drills'>>, ds: DrillSettings, items: Record<string, ItemState>, day: string, starts: Starts): WeekKey | null {
+export function ensureDayKey(settings: Pick<Settings, 'courseStart'> & Partial<Pick<Settings, 'lickBook' | 'styleFocus' | 'drills'>>, ds: DrillSettings, items: Record<string, ItemState>, day: string, starts: Starts): WeekKey | null {
   const inst = matrixInst(ds.instrument);
   if (!inst) return null;
   const kept = dayKeyIfKept(inst, `${day}T12:00:00`);
@@ -265,7 +265,7 @@ export function techBlockRuns(course: string | undefined, instrument: string | u
  * levels' drills). Kept for the day; built again when the block's minutes, the view or the instrument change. `cells`:
  * the matrix when the caller has it.
  */
-export function todayTech(a: { settings: Pick<Settings, 'courseStart'> & Partial<Pick<Settings, 'lickBook' | 'styleFocus' | 'jazzFocus' | 'drills'>>; starts: Starts; ds: DrillSettings; items: Record<string, ItemState>; minutes: number; day: string; cells?: MatrixCell[] }): TodayTech | null {
+export function todayTech(a: { settings: Pick<Settings, 'courseStart'> & Partial<Pick<Settings, 'lickBook' | 'styleFocus' | 'drills'>>; starts: Starts; ds: DrillSettings; items: Record<string, ItemState>; minutes: number; day: string; cells?: MatrixCell[] }): TodayTech | null {
   const inst = matrixInst(a.ds.instrument);
   if (!inst || a.minutes <= 0) return null;
   const view = readMatrixView();
@@ -294,7 +294,7 @@ export function todayTech(a: { settings: Pick<Settings, 'courseStart'> & Partial
  * Phase 8 (D5): the matrix for the Progress page's measured time and projection — the same build as the key screen
  * (tier, jazz, the lick pool's block G on the piano, the focus's block H). Null off the piano / guitar / bass.
  */
-export function projectionInput(settings: Pick<Settings, 'courseStart'> & Partial<Pick<Settings, 'lickBook' | 'styleFocus' | 'jazzFocus' | 'drills'>>, ds: DrillSettings, items: Record<string, ItemState>, starts: Starts): { cells: MatrixCell[]; items: Record<string, ItemState>; weekRoot: number | null; weekGroup?: MatrixGroup } | null {
+export function projectionInput(settings: Pick<Settings, 'courseStart'> & Partial<Pick<Settings, 'lickBook' | 'styleFocus' | 'drills'>>, ds: DrillSettings, items: Record<string, ItemState>, starts: Starts): { cells: MatrixCell[]; items: Record<string, ItemState>; weekRoot: number | null; weekGroup?: MatrixGroup } | null {
   const inst = matrixInst(ds.instrument);
   if (!inst) return null;
   const cells = keyMatrix(families(inst), matrixTierOf(settings, ds, items, starts), items, { jazz: inJazz(settings, courseOfInstrument(inst)), instrument: inst, ...(inst === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: pianoGatesOf(settings, ds, items, starts) } : {}), tracks: planRecordOf(settings, courseOfInstrument(inst)) });

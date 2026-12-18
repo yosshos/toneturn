@@ -11,6 +11,10 @@ import { BrowserPitchCapture } from '../speech/pitchCapture';
 import { midi } from '../speech/midi';
 import { listenLoop } from './listenLoop';
 import { KitSetup } from './DrumViews';
+import { SetupTiming, type Via } from './SetupTiming';
+import { COURSE_DEFS, INSTRUMENT_DEFS, type InstrumentDef, type InstrumentSetup } from '../engine/registry';
+
+type InstrumentKind = InstrumentDef['kind'];
 import { Glyph } from './Glyph';
 import { Toni } from './Toni';
 import { piano, SIMULATED } from './services';
@@ -21,10 +25,8 @@ import { medalArt } from './paper/art-scenes';
 import { PaperSvg } from './paper/Paper';
 import type { HueName } from './paper/kit';
 import { FILM } from '../content/openers';
-import { RATED_COURSES, type ChannelSelf } from '../engine/channelPlan';
-import { TrackPicker } from './TrackPicker';
-import { hasRows, hasTracks } from '../engine/styles';
-import { normTracks, type CourseTracks } from '../engine/styleFocus';
+import type { ChannelSelf } from '../engine/channelPlan';
+import { useEntryDots } from './CourseEntry';
 import { clampDaily, DAILY, INTAKE_MINUTES, WEEK_DAYS } from '../engine/practiceSession';
 import { countNoun } from '../engine/plural';
 
@@ -32,13 +34,18 @@ type Lang = 'en' | 'he';
 type T2 = { en: string; he: string };
 const L = (lang: Lang, x: T2) => x[lang];
 
-const LISTENING = (c: CourseId) => c === 'ear';
 const NAMES = { en: ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'], he: ['דו', 'דו♯', 'רה', 'מי♭', 'מי', 'פה', 'פה♯', 'סול', 'לה♭', 'לה', 'סי♭', 'סי'] };
 const noteName = (m: number, lang: Lang) => NAMES[lang][((Math.round(m) % 12) + 12) % 12];
 
+/** "Where are you?" rows; the verb is the course row's (`entry.verb`: play / sing / know). */
+const VERBS = {
+  know: { he: ['יודעים קצת', 'יודעים טוב'], en: ['I know a bit', 'I know it well'] },
+  sing: { he: ['שרים קצת', 'שרים טוב'], en: ['I sing a bit', 'I sing well'] },
+  play: { he: ['מנגנים קצת', 'מנגנים טוב'], en: ['I play a bit', 'I play well'] },
+} as const;
 function reportOptions(c: CourseId, lang: Lang): { v: SelfReport; label: string; sub: string }[] {
   const he = lang === 'he';
-  const verb = LISTENING(c) ? (he ? ['יודעים קצת', 'יודעים טוב'] : ['I know a bit', 'I know it well']) : c === 'voice' ? (he ? ['שרים קצת', 'שרים טוב'] : ['I sing a bit', 'I sing well']) : he ? ['מנגנים קצת', 'מנגנים טוב'] : ['I play a bit', 'I play well'];
+  const verb = VERBS[COURSE_DEFS[c].entry.verb][lang];
   return [
     { v: 'new', label: he ? 'חדשים בזה' : 'New to this', sub: he ? 'מתחילים מהצעד הראשון' : 'Start from the first step' },
     { v: 'bit', label: verb[0], sub: he ? 'יש לי כמה בסיסים' : 'I have some basics' },
@@ -61,6 +68,9 @@ export function Ladder({ course, lang, at }: { course: CourseId; lang: Lang; at?
 }
 
 function Head({ lang, onBack, step, of }: { lang: Lang; onBack: () => void; step: number; of: number }) {
+  // SPEC-COURSE-ENTRY mockup point a: one dot per entry step of this course (the ratings share the "where" dot)
+  const d = useEntryDots()?.at(step === 0 ? 'where' : 'setup');
+  if (d) ({ step, of } = d);
   return (
     <header className="ob-head">
       <button className="icon-btn" onClick={onBack} aria-label={lang === 'he' ? 'חזרה' : 'Back'}>
@@ -77,19 +87,14 @@ function Head({ lang, onBack, step, of }: { lang: Lang; onBack: () => void; step
 }
 
 /** Step 1: what this course gets you, the ladder, and "Where are you?". */
-/** BASS_NICHE_PLAN X2 (old): the bass player's direction. SPEC-STYLE-FOCUS §6: replaced by the style chips (prog is a style). */
-export type BassTrack = 'jazz' | 'prog' | 'both';
 
 /** The self-ratings a complete beginner gets without being asked (the lowest prior; measurement takes over). */
 export const BEGINNER_SELF: ChannelSelf = { ear: 1, reading: 1 };
 
-export function CourseWelcome({ course, lang, report, onReport, onBack, self, onSelf, tracks, onTracks }: { /** SPEC-MULTI-TRACK §2.9: a course with tracks picks them here (the ordered record; first = main). */ tracks?: CourseTracks; onTracks?: (r: CourseTracks) => void; course: CourseId; lang: Lang; report?: SelfReport; onReport: (r: SelfReport) => void; onBack: () => void; /** Phase 6 (SPEC-EAR-AND-READING §8.3): an instrument course asks two 1–5 self-ratings after "Where are you?". */ self?: ChannelSelf; onSelf?: (s: ChannelSelf) => void; }) {
+/** E3 (SPEC-COURSE-ENTRY §5): the tap is stored at once (`onReport`); the 1–5 ratings are their own screen after it. */
+export function CourseWelcome({ course, lang, report, onReport, onBack }: { course: CourseId; lang: Lang; report?: SelfReport; onReport: (r: SelfReport) => void; onBack: () => void }) {
   const def = courseOf(course);
   const [picked, setPicked] = useState<SelfReport | null>(report ?? null);
-  const rated = !!onSelf && (RATED_COURSES as readonly string[]).includes(course);
-  const [rating, setRating] = useState(false);
-  if (rating && picked && onSelf)
-    return <SelfRatings course={course} lang={lang} self={self} onBack={() => setRating(false)} tracks={tracks} onDone={(v, r) => (onSelf(v), r && onTracks?.(r), onReport(picked))} />;
   return (
     <main className="onboarding cs-screen cs-welcome" data-course-start="welcome" data-cs-course={course}>
       <Head lang={lang} onBack={onBack} step={0} of={3} />
@@ -112,9 +117,9 @@ export function CourseWelcome({ course, lang, report, onReport, onBack, self, on
             data-report={o.v}
             onClick={() => {
               setPicked(o.v);
-              // Zoom-out D #6 (2026-12-01): a complete beginner goes straight to music — no 1–5 self-ratings, no style
-              // list (the ratings default to the lowest prior, the style keeps its default; both stay in Settings).
-              window.setTimeout(() => (rated && o.v === 'new' ? (onSelf?.(BEGINNER_SELF), onReport(o.v)) : rated ? setRating(true) : onReport(o.v)), 160);
+              // Zoom-out D #6 (2026-12-01): a complete beginner goes straight to music — no 1–5 self-ratings (the caller
+              // stores the lowest prior; Course settings keeps them).
+              window.setTimeout(() => onReport(o.v), 160);
             }}
           >
             <b>{o.label}</b>
@@ -151,13 +156,10 @@ export function RatingRow({ label, value, lang, onPick, id }: { label: string; v
  * The two self-ratings of an instrument course (owner 2026-11-22): playing by ear, playing from notes — 1 to 5; and the
  * style chips (SPEC-STYLE-FOCUS §3): up to three, the first the main style, jazz pre-selected.
  */
-export function SelfRatings({ course, lang, self, onBack, onDone, tracks }: { course: CourseId; lang: Lang; self?: ChannelSelf; onBack: () => void; onDone: (v: ChannelSelf, r?: CourseTracks) => void; tracks?: CourseTracks }) {
+export function SelfRatings({ course, lang, self, onSelf, onBack, onDone }: { course: CourseId; lang: Lang; self?: ChannelSelf; /** Each tap is stored at once (resume after reload). */ onSelf: (v: ChannelSelf) => void; onBack: () => void; onDone: () => void }) {
   const def = courseOf(course);
-  const [v, setV] = useState<ChannelSelf>(self ?? {});
-  // SPEC-MULTI-TRACK §2.9 (MT2): a course with tracks picks its tracks; a course without a track table is one track, so
-  // nothing to pick (SPEC-WORKOUT-SUBAREA §2.1, §8: the style chips are gone)
-  const withTracks = hasTracks(course) || hasRows(course);
-  const [r, setR] = useState<CourseTracks>(() => normTracks(tracks));
+  const v: ChannelSelf = self ?? {};
+  const setV = (f: (x: ChannelSelf) => ChannelSelf) => onSelf(f(v));
   const he = lang === 'he';
   return (
     <main className="onboarding cs-screen cs-welcome cs-ratings" data-course-start="ratings" data-cs-course={course}>
@@ -170,8 +172,7 @@ export function SelfRatings({ course, lang, self, onBack, onDone, tracks }: { co
       <p className="field-hint">{he ? 'הערכה שלכם, מ־1 עד 5. האפליקציה תמדוד מכאן והלאה.' : 'Your own estimate, 1 to 5. The app measures from here on.'}</p>
       <RatingRow id="ear" lang={lang} label={he ? 'לנגן משמיעה' : 'Playing by ear'} value={v.ear} onPick={(ear) => setV((x) => ({ ...x, ear }))} />
       <RatingRow id="reading" lang={lang} label={he ? 'לנגן מתווים' : 'Playing from notes'} value={v.reading} onPick={(reading) => setV((x) => ({ ...x, reading }))} />
-      {withTracks && <TrackPicker course={course} lang={lang} value={r} onChange={setR} />}
-      <button className="btn primary" onClick={() => (withTracks ? onDone(v, r) : onDone(v))} data-cs-ratings-done="1">
+      <button className="btn primary" onClick={onDone} data-cs-ratings-done="1">
         {he ? 'המשך' : 'Continue'}
       </button>
     </main>
@@ -240,14 +241,17 @@ const chordOn = (root: number, ints: number[], dur = 1.6) => {
     .catch(() => {});
 };
 
-const SETUP_TX: Record<'keys' | 'guitar' | 'bass' | 'voice', { title: T2; hint: T2; heard: (n: string, lang: Lang) => string; sim: number; fft?: number; minHz?: number }> = {
-  keys: { title: { en: 'Play any key', he: 'נגנו על קליד כלשהו' }, hint: { en: 'A MIDI keyboard or the microphone hears it, and a chord answers you.', he: 'מקלדת MIDI או המיקרופון ישמעו אותו, ואקורד יענה לכם.' }, heard: (n, lang) => (lang === 'he' ? `שמענו ${n}. הנה האקורד שלו.` : `That was ${n}. Here is its chord.`), sim: 60 },
-  guitar: { title: { en: 'Pluck the low string', he: 'פרטו על המיתר הנמוך' }, hint: { en: 'The tuner shows it, and the band answers.', he: 'הטיונר יראה אותו, והלהקה תענה.' }, heard: (n, lang) => (lang === 'he' ? `${n} — המיתר נשמע טוב.` : `${n} — the string comes through.`), sim: 40 },
-  bass: { title: { en: 'Pluck the low string', he: 'פרטו על המיתר הנמוך' }, hint: { en: 'The tuner shows it, and the band answers.', he: 'הטיונר יראה אותו, והלהקה תענה.' }, heard: (n, lang) => (lang === 'he' ? `${n} — הבס נשמע טוב.` : `${n} — the bass comes through.`), sim: 28, fft: 4096, minHz: 28 },
-  voice: { title: { en: 'Sing any note', he: 'שירו צליל כלשהו' }, hint: { en: 'Hold it for a moment. Toni echoes it back.', he: 'החזיקו אותו רגע. טוני יחזיר לכם אותו.' }, heard: (n, lang) => (lang === 'he' ? `${n}. זה הצליל שלכם.` : `${n}. That is your note.`), sim: 57 },
+/** The answer to the first note, by the kind of instrument: a chord on the note (a keyboard), Toni's echo (the voice),
+ *  the band's power chord (strings). */
+const answerChord = (kind: InstrumentKind, m: number) => {
+  const root = Math.round(m);
+  if (kind === 'keyboard') chordOn(root < 48 ? root + 12 : root, [0, 4, 7, 12]);
+  else if (kind === 'voice') chordOn(root, [0], 1.4);
+  else chordOn(root + 12 < 40 ? root + 24 : root + 12, [0, 7, 12]);
 };
 
-/** Step 2: the instrument check as a musical moment (skipped by the caller when already checked). */
+/** Step 2: the instrument check as a musical moment (skipped by the caller when already checked). What it asks comes
+ *  from the course's instrument row (`setup`): 'kit' the drum pads, none (Ear) the sound check, else play one note. */
 export function CourseSetup({ course, lang, settings, onSettings, onDone, onBack }: { course: CourseId; lang: Lang; settings: Settings; onSettings: (p: Partial<Settings>) => void; onDone: (skipped: boolean) => void; onBack: () => void }) {
   const he = lang === 'he';
   const skip = (
@@ -255,7 +259,9 @@ export function CourseSetup({ course, lang, settings, onSettings, onDone, onBack
       {he ? 'לדלג בינתיים' : 'Skip for now'}
     </button>
   );
-  if (course === 'drums')
+  const inst = COURSE_DEFS[course].modes[0].instrument;
+  const setup = inst ? INSTRUMENT_DEFS[inst].setup : null;
+  if (setup === 'kit')
     return (
       <main className="onboarding cs-screen cs-setup" data-course-start="setup" data-cs-course={course}>
         <Head lang={lang} onBack={onBack} step={1} of={3} />
@@ -264,62 +270,66 @@ export function CourseSetup({ course, lang, settings, onSettings, onDone, onBack
         {skip}
       </main>
     );
-  if (LISTENING(course)) return <ListenCheck lang={lang} course={course} onSettings={onSettings} onDone={onDone} onBack={onBack} skip={skip} />;
-  return <PlayCheck lang={lang} course={course as 'keys' | 'guitar' | 'bass' | 'voice'} onSettings={onSettings} onDone={onDone} onBack={onBack} skip={skip} />;
+  if (!inst || !setup) return <ListenCheck lang={lang} course={course} onSettings={onSettings} onDone={onDone} onBack={onBack} skip={skip} />;
+  const courses = [...new Set([...((settings.courses ?? []) as CourseId[]), course])];
+  return <PlayCheck lang={lang} course={course} courses={courses} setup={setup} kind={INSTRUMENT_DEFS[inst].kind} onSettings={onSettings} onDone={onDone} onBack={onBack} skip={skip} />;
 }
 
-function PlayCheck({ lang, course, onSettings, onDone, onBack, skip }: { lang: Lang; course: 'keys' | 'guitar' | 'bass' | 'voice'; onSettings: (p: Partial<Settings>) => void; onDone: (skipped: boolean) => void; onBack: () => void; skip: React.ReactNode }) {
-  const tx = SETUP_TX[course];
+function PlayCheck({ lang, course, courses, setup, kind, onSettings, onDone, onBack, skip }: { lang: Lang; course: CourseId; courses: readonly CourseId[]; setup: InstrumentSetup; kind: InstrumentKind; onSettings: (p: Partial<Settings>) => void; onDone: (skipped: boolean) => void; onBack: () => void; skip: React.ReactNode }) {
   const [on, setOn] = useState(false);
-  const [heard, setHeard] = useState<number | null>(null);
-  const { live, err } = useListen(on && heard === null, { midiFirst: course === 'keys', fft: tx.fft, minHz: tx.minHz, sim: tx.sim }, (m, via) => {
-    setHeard(m);
+  const [heard, setHeard] = useState<{ m: number; via: Via } | null>(null);
+  const { live, err } = useListen(on && heard === null, { midiFirst: kind === 'keyboard', fft: setup.fft, minHz: setup.minHz, sim: setup.sim }, (m, via) => {
+    setHeard({ m, via });
     if (via === 'midi') onSettings(midiOnPatch());
-    const root = Math.round(m);
-    // The answer: a chord on the note (keys), the band's power chord (strings), Toni's echo (voice).
-    if (course === 'keys') chordOn(root < 48 ? root + 12 : root, [0, 4, 7, 12]);
-    else if (course === 'voice') chordOn(root, [0], 1.4);
-    else chordOn(root + 12 < 40 ? root + 24 : root + 12, [0, 7, 12]);
+    answerChord(kind, m);
   });
   const he = lang === 'he';
   const cents = live !== null ? Math.round((live - Math.round(live)) * 100) : 0;
+  // SPEC-COURSE-ENTRY §5: after the first note, Back returns to the listen state (a run in progress stops; nothing is saved)
+  const back = heard !== null ? () => (setHeard(null), setOn(false)) : onBack;
   return (
-    <main className="onboarding cs-screen cs-setup" data-course-start="setup" data-cs-course={course}>
-      <Head lang={lang} onBack={onBack} step={1} of={3} />
-      <h1>{L(lang, tx.title)}</h1>
-      <p className="field-hint">{L(lang, tx.hint)}</p>
-      <div className="cs-listen">
-        <Toni state={heard !== null ? 'correct' : on ? 'listen' : 'idle'} size={110} />
-        <div className="cs-readout" aria-live="polite" data-heard={heard !== null ? Math.round(heard) : undefined}>
-          {heard !== null ? (
-            <b>{tx.heard(noteName(heard, lang), lang)}</b>
-          ) : live !== null ? (
-            <>
-              <b dir="ltr">{noteName(live, lang)}</b>
-              {course !== 'voice' && course !== 'keys' && (
-                <span className="cs-cents" style={{ ['--c' as string]: `${50 + cents / 2}%` }} aria-hidden="true">
-                  <i />
-                </span>
+    <main className="onboarding cs-screen cs-setup" data-course-start="setup" data-cs-course={course} data-cs-heard={heard?.via}>
+      <Head lang={lang} onBack={back} step={1} of={3} />
+      <h1>{L(lang, setup.title)}</h1>
+      {heard !== null ? (
+        <>
+          <div className="cs-listen cs-heard">
+            <Toni state="correct" size={64} />
+            <div className="cs-readout" aria-live="polite" data-heard={Math.round(heard.m)}>
+              <b>{L(lang, setup.heard).replace('{n}', noteName(heard.m, lang))}</b>
+            </div>
+          </div>
+          <SetupTiming lang={lang} course={course} courses={courses} via={heard.via} cal={setup.cal} onDone={onDone} />
+        </>
+      ) : (
+        <>
+          <p className="field-hint">{L(lang, setup.hint)}</p>
+          <div className="cs-listen">
+            <Toni state={on ? 'listen' : 'idle'} size={110} />
+            <div className="cs-readout" aria-live="polite">
+              {live !== null ? (
+                <>
+                  <b dir="ltr">{noteName(live, lang)}</b>
+                  {kind === 'strings-on-neck' && (
+                    <span className="cs-cents" style={{ ['--c' as string]: `${50 + cents / 2}%` }} aria-hidden="true">
+                      <i />
+                    </span>
+                  )}
+                </>
+              ) : (
+                <span>{on ? (he ? 'מקשיבים…' : 'Listening…') : ' '}</span>
               )}
-            </>
-          ) : (
-            <span>{on ? (he ? 'מקשיבים…' : 'Listening…') : ' '}</span>
-          )}
-        </div>
-        {err && <p className="cs-err">{he ? 'המיקרופון לא זמין. אפשר לדלג ולהגדיר אחר כך בהגדרות.' : 'The microphone is not available. Skip now and set it up later in Settings.'}</p>}
-      </div>
-      <div className="ob-actions cs-actions">
-        {heard !== null ? (
-          <button className="btn primary ob-cta" onClick={() => onDone(false)} data-setup-next="1">
-            {he ? 'המשך' : 'Continue'}
-          </button>
-        ) : (
-          <button className="btn primary ob-cta" disabled={on && !err} onClick={() => (void piano.unlock(), setOn(true))} data-setup-listen="1">
-            {on ? (he ? 'מקשיבים…' : 'Listening…') : he ? 'להתחיל להקשיב' : 'Start listening'}
-          </button>
-        )}
-        {skip}
-      </div>
+            </div>
+            {err && <p className="cs-err">{he ? 'המיקרופון לא זמין. אפשר לדלג ולהגדיר אחר כך בהגדרות.' : 'The microphone is not available. Skip now and set it up later in Settings.'}</p>}
+          </div>
+          <div className="ob-actions cs-actions">
+            <button className="btn primary ob-cta" disabled={on && !err} onClick={() => (void piano.unlock(), setOn(true))} data-setup-listen="1">
+              {on ? (he ? 'מקשיבים…' : 'Listening…') : he ? 'להתחיל להקשיב' : 'Start listening'}
+            </button>
+            {skip}
+          </div>
+        </>
+      )}
     </main>
   );
 }
@@ -592,6 +602,8 @@ export function CourseStartHero({ course, lang, stage, cs, jazz = false, beyond 
   const label =
     stage === 'win'
       ? he ? 'לתוצאה הראשונה שלכם' : 'See your first result'
+      : stage === 'ratings' || stage === 'start' || stage === 'test'
+        ? he ? 'להמשיך' : 'Continue'
       : !taste
         ? he ? 'להתחיל את הקורס' : 'Start the course'
         : cs?.tasteAt

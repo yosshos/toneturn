@@ -2,11 +2,12 @@
 // own path, daily workout and practice — instead of one mixed path. Pure: which step belongs to which course, the
 // path input of a course, the courses a player starts with, and switching (the active course's path facts live in
 // Settings.pathFacts so every existing caller keeps working; the others wait in pathFactsBy).
-import type { Goal, PathInput, PathStep, PathFacts, Pack } from './path';
+import type { PathInput, PathStep, PathFacts, Pack } from './path';
 import type { DomainId } from './rating';
 import type { SkillId } from './lesson';
 import { COURSE_DEFS, COURSE_IDS as REGISTRY_COURSE_IDS, INSTRUMENT_DEFS, type CourseId } from './registry';
 import { BOUNDARY_DEFAULTS } from './registry/owner';
+import { leftOut, type CourseSetSettings } from './registry/settings';
 
 /** SPEC-COURSE-REGISTRY step 2: the course ids and their order come from the registry (src/engine/registry). */
 export type { CourseId };
@@ -31,8 +32,6 @@ export interface CourseDef {
   /** Domain colour (v2 palette) and the note-head glyph. */
   color: string;
   glyph: 'ear' | 'intervals' | 'sing' | 'keys' | 'guitar' | 'bass' | 'prog' | 'theory' | 'drums' | 'jazz';
-  /** The path goal used inside the course (area weights and boosts). */
-  goal: Goal;
   /** What the course plays on (instrument-only steps). */
   plays: string[];
   /** Still being built (0.61: bass was beta until its curriculum was deepened, out of beta in 0.66; drums out of beta in 0.96). */
@@ -43,13 +42,13 @@ export interface CourseDef {
 
 /** The display fields of each course (SPEC-COURSE-REGISTRY §4.1: they stay here; ids and order come from the registry). */
 const COURSE_DISPLAY: { [C in CourseId]: Omit<CourseDef, 'id'> } = {
-  ear: { name: { he: 'שמיעה ותיאוריה', en: 'Ear & theory' }, short: { he: 'שמיעה', en: 'Ear' }, color: '#3AB8FF', glyph: 'ear', goal: 'general', plays: [] },
-  voice: { name: { he: 'שירה', en: 'Singing' }, short: { he: 'שירה', en: 'Voice' }, color: '#12C9B4', glyph: 'sing', goal: 'sing', plays: ['voice'] },
-  keys: { name: { he: 'פסנתר וקלידים', en: 'Piano & keys' }, short: { he: 'פסנתר', en: 'Piano' }, color: '#FFD43B', glyph: 'keys', goal: 'general', plays: ['keys'] },
-  guitar: { name: { he: 'גיטרה', en: 'Guitar' }, short: { he: 'גיטרה', en: 'Guitar' }, color: '#FFD43B', glyph: 'guitar', goal: 'guitar', plays: ['guitar'] },
-  bass: { name: { he: 'בס', en: 'Bass' }, short: { he: 'בס', en: 'Bass' }, color: '#FF5FA2', glyph: 'bass', goal: 'guitar', plays: ['bass'] },
+  ear: { name: { he: 'שמיעה ותיאוריה', en: 'Ear & theory' }, short: { he: 'שמיעה', en: 'Ear' }, color: '#3AB8FF', glyph: 'ear', plays: [] },
+  voice: { name: { he: 'שירה', en: 'Singing' }, short: { he: 'שירה', en: 'Voice' }, color: '#12C9B4', glyph: 'sing', plays: ['voice'] },
+  keys: { name: { he: 'פסנתר וקלידים', en: 'Piano & keys' }, short: { he: 'פסנתר', en: 'Piano' }, color: '#FFD43B', glyph: 'keys', plays: ['keys'] },
+  guitar: { name: { he: 'גיטרה', en: 'Guitar' }, short: { he: 'גיטרה', en: 'Guitar' }, color: '#FFD43B', glyph: 'guitar', plays: ['guitar'] },
+  bass: { name: { he: 'בס', en: 'Bass' }, short: { he: 'בס', en: 'Bass' }, color: '#FF5FA2', glyph: 'bass', plays: ['bass'] },
   // 0.65 (DRUMS_CURRICULUM): measured on a MIDI e-kit, or a practice pad by microphone (single-surface items only).
-  drums: { name: { he: 'תופים', en: 'Drums' }, short: { he: 'תופים', en: 'Drums' }, color: '#4CD07D', glyph: 'drums', goal: 'general', plays: ['drums'], note: { en: 'Best with an e-kit by MIDI', he: 'הכי טוב עם תופים אלקטרוניים ב-MIDI' } },
+  drums: { name: { he: 'תופים', en: 'Drums' }, short: { he: 'תופים', en: 'Drums' }, color: '#4CD07D', glyph: 'drums', plays: ['drums'], note: { en: 'Best with an e-kit by MIDI', he: 'הכי טוב עם תופים אלקטרוניים ב-MIDI' } },
 };
 export const COURSES: CourseDef[] = REGISTRY_COURSE_IDS.map((id) => ({ id, ...COURSE_DISPLAY[id] }));
 export const COURSE_IDS: CourseId[] = [...REGISTRY_COURSE_IDS];
@@ -231,37 +230,37 @@ export function inCourse(s: Pick<PathStep, 'domain' | 'sung' | 'forPlays' | 'pac
   }
 }
 
-/** The goal a course's path and workout use: the Ear course in exam-prep mode weighs what the exams test; in jazz
- *  focus (SPEC-JAZZ-FOLD §4), what jazz harmony leans on (chords, cadences, modes). Exam prep wins when both are on. */
-export const courseGoal = (c: CourseId, examPrep = false, jazzFocus = false): Goal => (c === 'ear' && examPrep ? 'exam' : c === 'ear' && jazzFocus ? 'jazz' : courseOf(c).goal);
-
 /**
- * The path input of a course: same player, same evidence, but the course's goal, instrument and packs. The jazz pack
+ * The path input of a course: same player, same evidence, but the course's instrument and packs; Ear's exam prep
+ * weighs what the exams test (owner 2026-12-18: no goal setting). The jazz pack
  * stays as the caller's packs say (background, auto-open — jazzFold.ts); jazz focus opens it and prefers jazz steps.
  */
-export function courseInput(base: PathInput, c: CourseId, examPrep = false, jazzFocus = false): PathInput {
+export function courseInput(base: PathInput, c: CourseId, examPrep = false, jazzFocus = false, s: CourseSetSettings = {}): PathInput {
   const def = courseOf(c);
   const packs: Pack[] = jazzFocus ? Array.from(new Set<Pack>([...base.packs, 'jazz'])) : base.packs;
   return {
     ...base,
     course: c,
-    goal: courseGoal(c, examPrep, jazzFocus),
+    ...((COURSE_DEFS[c].settings as readonly string[]).includes('examPrep') && examPrep ? { examPrep: true } : {}),
     plays: def.plays.length ? def.plays : base.plays,
     packs,
     ...(jazzFocus ? { jazzFocus: true } : {}),
-    noSing: c === 'voice' ? false : base.noSing,
+    // SPEC-COURSE-ENTRY §4 item 8: the course's left-out answer modes (a mode its row lists: the course's value, else
+    // the caller's; a mode it does not list: by the row's rule)
+    noSing: leftOut(s, c, 'sing', base.noSing),
+    noMic: leftOut(s, c, 'mic', base.noMic),
   };
 }
 
 /** The courses a player starts with, from the old questionnaire answers (migration and quick onboarding). The goal
  *  "an ear for jazz" is the Ear course in jazz focus (SPEC-JAZZ-FOLD), "exam prep" the Ear course in exam prep (0.67). */
-export function coursesFromProfile(goal: Goal | undefined, plays: string[]): { courses: CourseId[]; active: CourseId; examPrep: boolean; jazzFocus: boolean } {
+export function coursesFromProfile(goal: string | undefined, plays: string[]): { courses: CourseId[]; active: CourseId; examPrep: boolean; jazzFocus: boolean } {
   const out: CourseId[] = ['ear'];
   const add = (c: CourseId) => !out.includes(c) && out.push(c);
   for (const p of plays) if (INSTR[p]) add(INSTR[p]);
   if (goal === 'sing' || plays.includes('voice')) add('voice');
   if (goal === 'guitar') add('guitar');
-  const byGoal: Partial<Record<Goal, CourseId>> = { sing: 'voice', guitar: 'guitar', jazz: 'ear', exam: 'ear' };
+  const byGoal: Partial<Record<string, CourseId>> = { sing: 'voice', guitar: 'guitar', jazz: 'ear', exam: 'ear' };
   const active = (goal && byGoal[goal]) || 'ear';
   return { courses: out, active, examPrep: goal === 'exam', jazzFocus: goal === 'jazz' };
 }

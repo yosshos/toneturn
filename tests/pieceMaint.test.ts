@@ -78,7 +78,7 @@ describe('piece review in the workout', () => {
     await import('../src/engine/topics');
     const { buildPath } = await import('../src/engine/path');
     const { suggestWorkout, total } = await import('../src/engine/workout2');
-    const view = buildPath({ track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: ['time', 'pitch', 'memory', 'reading', 'voice', 'creative', 'instrument'], packs: [], plays: [], minutes: 20, ratings: {}, events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-12T12:00:00Z') });
+    const view = buildPath({ track: 'hobby', hidden: [], noSing: false, noMic: false, priorities: ['time', 'pitch', 'memory', 'reading', 'voice', 'creative', 'instrument'], packs: [], plays: [], minutes: 20, ratings: {}, events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-12T12:00:00Z') });
     const base = { total: 15, goal: 'general' as const, priorities: null, reviewsDue: 0, singer: false, view };
     const without = suggestWorkout(base);
     const withP = suggestWorkout({ ...base, piecesDue: 1 });

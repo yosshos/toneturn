@@ -30,8 +30,6 @@ export interface Intake {
   motivation: Motivation;
   /** Minutes a day (SPEC-PRACTICE-SESSION §7: asked as 10 / 20 / 30 / 45 / 60; 5 from older answers). */
   minutes: IntakeMinutes;
-  /** The path goal (spec AF D2). */
-  goal?: import('./path').Goal;
   packs?: import('./path').Pack[];
   noSing?: boolean;
   noMic?: boolean;

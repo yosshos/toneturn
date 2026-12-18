@@ -679,3 +679,7 @@ A second red-team round on this version is optional (the skill allows 2). After 
 
 ## Owner decision 2026-12-18 (mockup v0.2)
 - The v0.2 mockup (`docs/mock-course-entry.html`) is approved, including D10 (New steps per course). Build may start.
+
+## Owner decision 2026-12-18 (goal)
+
+Owner decision 2026-12-18: goal deleted (legacy), no focus control; per-course weighting comes from tracks + the lagging-area rule.

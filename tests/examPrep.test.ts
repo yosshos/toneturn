@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COURSE_IDS, COURSES, courseGoal, courseInput, mergeFacts, migrateExamCourse, normCourse, switchCourse, type CourseId } from '../src/engine/courses';
+import { COURSE_IDS, COURSES, courseInput, mergeFacts, migrateExamCourse, normCourse, switchCourse, type CourseId } from '../src/engine/courses';
 import { buildPath, stepCatalogue, type PathInput } from '../src/engine/path';
 import { DEFAULT_SETTINGS, migrateSettings, type Settings } from '../src/storage/progress';
 import { courseLevels, friendsInCourse, weeklyCourseXp } from '../src/engine/courseSocial';
@@ -12,7 +12,7 @@ import type { RatingEvent } from '../src/engine/rating';
 
 const base: PathInput = {
   track: 'hobby',
-  goal: 'general',
+ 
   hidden: [],
   noSing: false,
   noMic: false,
@@ -47,13 +47,10 @@ describe('no Exams course anywhere selectable (0.67)', () => {
 });
 
 describe('exam prep: what the mode changes', () => {
-  it('the ear path uses the exam goal; other courses ignore the mode', () => {
-    expect(courseGoal('ear', true)).toBe('exam');
-    expect(courseGoal('ear', false)).toBe('general');
-    expect(courseGoal('keys', true)).toBe('general');
-    expect(courseInput(base, 'ear', true).goal).toBe('exam');
-    expect(courseInput(base, 'ear').goal).toBe('general');
-    expect(courseInput(base, 'voice', true).goal).toBe('sing');
+  it('the ear path is marked exam prep; other courses ignore the mode (owner 2026-12-18: no goal)', () => {
+    expect(courseInput(base, 'ear', true).examPrep).toBe(true);
+    expect(courseInput(base, 'ear').examPrep).toBeUndefined();
+    expect(courseInput(base, 'voice', true).examPrep).toBeUndefined();
   });
   it('the same ear steps, exam topics weighed higher', () => {
     const on = buildPath(courseInput(base, 'ear', true));

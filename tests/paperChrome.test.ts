@@ -132,6 +132,7 @@ const ALLOW: [RegExp, RegExp][] = [
   [/ChordChart\.tsx$/, /^\s*(en|he): \{ title: |data-g="✕"/], // the chart legend names the result tab's own ✕ mark (SPEC-CHART-PLAYER §5)
   [/Instrument\.tsx$/, /^\s*✕\s*$/], // a muted string, drawn as SVG <text> on the chord box
   [/VoiceLeadScore\.tsx$/, /const MARK = /], // the score legend marks
+  [/SetupTiming\.tsx$/, /\? ' ›' : ''/], // SPEC-COURSE-ENTRY §5: the menu path's separator in the again-later line (text, not a control)
 ];
 const stripComments = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' ')).replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
 

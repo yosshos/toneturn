@@ -9,6 +9,11 @@ import { activeLocale } from '../i18n/translate';
 import { LOCALES, localeInfo, type LocaleCode } from '../i18n/locales';
 import { addGameKeyTakes, isKeyGame, keyTakesOf } from '../engine/gameKeys';
 import { coursesFromProfile, migrateExamCourse, migrateJazzCourse } from '../engine/courses';
+import { COURSE_DEFS } from '../engine/registry';
+import { defaultPacks, type Pack } from '../engine/path';
+import { entryExpired, mergeCourseStart, mergeEntry } from '../engine/courseEntry';
+import type { CourseSet, CourseSetMap } from '../engine/registry/settings';
+import type { CourseTracks } from '../engine/styleFocus';
 import { familyOwner } from '../engine/registry/owner';
 import { earTestResults } from '../engine/earLevelTest';
 import { mergeRateBooks } from '../engine/mastery/learnerRate';
@@ -496,15 +501,8 @@ export interface Settings {
   /** Tuner preset last used. */
   tunerPreset?: string;
   // ---- the learning path (spec AF): choices and facts; synced with the settings (P9) ----
-  /** The questionnaire goal. */
-  goal?: import('../engine/path').Goal;
   // Removed 2026-12-03 (owner): `pathLeaveOut` (areas left out) and `pathHidden` (topics hidden). Topics cannot be
   // left out, only modes and hardware (noSing / noMic). migrateLeaveOut retires old saved values once.
-  /** Optional content packs on (null/absent = defaults from track, plays and goal). */
-  pathPacks?: import('../engine/path').Pack[];
-  /** Modes left out. */
-  noSing?: boolean;
-  noMic?: boolean;
   /** ✓ steps the player keeps on the path. */
   pathKeep?: string[];
   /** Facts: finished steps, frozen units, test-outs. */
@@ -521,6 +519,14 @@ export interface Settings {
   /** SPEC-COURSE-START (2026-11-11): how each course started — welcome and self-report, setup, taste, first win,
    *  level-test offer, personal goal (engine/courseStart.ts). Existing players' courses are migrated as legacy. */
   courseStart?: import('../engine/courseStart').CourseStartMap;
+  /** SPEC-COURSE-ENTRY §2.1: the one pending course entry (first entry or adding a course) before its commit on Tracks;
+   *  dropped after 7 days. Back and reload resume from it. */
+  courseEntry?: import('../engine/courseEntry').CourseEntryPending | null;
+  /** SPEC-COURSE-ENTRY §3.4 (v0.2): per course, its goal, its New-steps mode and its left-out answer modes (unset = the
+   *  course row's default; read only through registry/settings.ts courseSetting). */
+  courseSet?: import('../engine/registry/settings').CourseSetMap;
+  /** SPEC-COURSE-ENTRY §5: the one-time "Add another course" card on Home was dismissed ("Not now" hides it for good). */
+  addCourseCard?: 'hidden';
   /** BUILD-PLAN-2026-11 phase 6 (SPEC-EAR-AND-READING §8.3): per instrument course, the two 1–5 self-ratings asked at
    *  its start — playing by ear, playing from notes. They seed the channel profile (channelProfile's prior). */
   channelSelf?: Partial<Record<import('../engine/courses').CourseId, import('../engine/channelPlan').ChannelSelf>>;
@@ -540,9 +546,6 @@ export interface Settings {
   fingeringOrch?: boolean;
   /** SPEC-FINGERING §14.6: answer the fingering question by voice — this device only (DEVICE_SETTINGS; default off). */
   fingeringVoice?: boolean;
-  /** SPEC-JAZZ-FOLD (owner 2026-11-19): the courses in "jazz focus" (מיקוד ג׳אז, was the separate Jazz course): the jazz
-   *  pack open whatever the background, jazz steps earlier and weighted more (path, workout, Practice). */
-  jazzFocus?: import('../engine/courses').CourseId[];
   /** SPEC-JAZZ-FOLD §3: the courses where climbing to mf opened the jazz pack by itself (never closed again). */
   jazzOpen?: import('../engine/courses').CourseId[];
   /** SPEC-JAZZ-FOLD: a one-time notice still to show — 'fold' (the Jazz course is now jazz focus) or the course whose jazz just opened. */
@@ -567,9 +570,6 @@ export interface Settings {
   styleSuggestSeen?: string[];
   /** The next step ids last shown (to tell the player when a rebuild changed them). */
   pathSeen?: string[];
-  /** SPEC-PATH-ROLE §6 Q3: "guide me" (default) — the workout has a New block from the path; "I choose" — no New
-   *  block (strengthen + review), the path fills in from what the player does. */
-  pathMode?: import('../engine/workout2').PathMode;
   /** IA 2026-12-07 (owner): concepts skipped with "Skip, I know this" in front of their lesson (step id → when). The
   *  workout never offers that lesson again (workout2.skippedSteps); no ✓ — the concept's practice still counts. Synced
   *  with the settings (every device keeps the same skips). */
@@ -722,6 +722,16 @@ export function mergeCloudSettings(local: Settings, remote: Partial<Settings>, p
     const theirs = next.courseStart?.[c as keyof NonNullable<Settings['courseStart']>]?.retestOfferAt;
     if (mine && (!theirs || mine > theirs)) next.courseStart = { ...(next.courseStart ?? {}), [c]: { ...(next.courseStart?.[c as keyof NonNullable<Settings['courseStart']>] ?? {}), retestOfferAt: mine } };
   }
+  // SPEC-COURSE-ENTRY §2.5: a course's start stamps move forward only; the pending entry goes by its time (an expired one,
+  // or one whose course is already added, is dropped); a course's own values join field by field (the cloud's value wins)
+  next.courseStart = mergeCourseStart(local.courseStart, next.courseStart);
+  const entry = mergeEntry(local.courseEntry, remote.courseEntry, next.courses);
+  next.courseEntry = entry && !entryExpired(entry, new Date()) ? entry : null;
+  if (local.courseSet || remote.courseSet) {
+    const set: CourseSetMap = { ...(local.courseSet ?? {}) };
+    for (const [c, v] of Object.entries(next.courseSet ?? {}) as [CourseId, CourseSet | undefined][]) set[c] = { ...(local.courseSet?.[c] ?? {}), ...(remote.courseSet?.[c] ?? v ?? {}) };
+    next.courseSet = set;
+  }
   // the learning-rate book joins (both devices' events), never one copy over the other (never-lose-progress)
   const rates = mergeRateBooks(local.learnerRates, remote.learnerRates);
   if (rates) next.learnerRates = rates;
@@ -795,18 +805,99 @@ export function migrateSettings(raw: Partial<Settings> | undefined): Settings {
   if (!raw.version || raw.version < 2) {
     return { ...DEFAULT_SETTINGS, mode: raw.mode ?? DEFAULT_SETTINGS.mode, voiceConsent: raw.voiceConsent ?? false, reducedMotion: raw.reducedMotion ?? null };
   }
-  const s = migrateLeaveOut(migrateMidiPref(migrateBassTuning({ ...withCourses({ ...DEFAULT_SETTINGS, ...raw, voices: { ...DEFAULT_SETTINGS.voices, ...(raw.voices ?? {}) } }) })));
+  const s = migrateCourseSettings(migrateLeaveOut(migrateMidiPref(migrateBassTuning({ ...withCourses({ ...DEFAULT_SETTINGS, ...raw, voices: { ...DEFAULT_SETTINGS.voices, ...(raw.voices ?? {}) } }) }))));
   return LOCALES.some((l) => l.code === s.inputLang) ? s : { ...s, inputLang: DEFAULT_SETTINGS.inputLang };
 }
 
+/** A stored settings object before migrateCourseSettings (the legacy global fields still on it). */
+type LegacySettings = Settings & LegacyCourseFields;
 /** SPEC-DAILY-ALLOCATION §8 / PM M9, owner 2026-12-03: topics cannot be left out, only modes and hardware. An old
  *  `pathLeaveOut` is retired once: a `voice` entry (it meant "no singing") becomes `noSing: true`, every other area
  *  entry is dropped; an old `pathHidden` (topics hidden from the path) is dropped too. Nothing else changes. */
 export function migrateLeaveOut(s: Settings): Settings {
-  const old = s as Settings & { pathLeaveOut?: unknown; pathHidden?: unknown };
+  const old = s as LegacySettings & { pathLeaveOut?: unknown; pathHidden?: unknown };
   if (old.pathLeaveOut === undefined && old.pathHidden === undefined) return s;
   const { pathLeaveOut, pathHidden: _hidden, ...rest } = old;
-  return Array.isArray(pathLeaveOut) && pathLeaveOut.includes('voice') ? { ...rest, noSing: true } : rest;
+  return (Array.isArray(pathLeaveOut) && pathLeaveOut.includes('voice') ? { ...rest, noSing: true } : rest) as Settings;
+}
+
+/** The legacy global fields SPEC-COURSE-ENTRY §3.4 (v0.2) moves into each course (read here only). */
+type LegacyCourseFields = { goal?: string; pathMode?: import('../engine/workout2').PathMode; noSing?: boolean; noMic?: boolean; pathPacks?: Pack[]; jazzFocus?: CourseId[] };
+/** The course whose extras are the path's packs and which has exam prep (its row lists examPrep: Ear). */
+const packCourse = (): CourseId => (Object.keys(COURSE_DEFS) as CourseId[]).find((c) => (COURSE_DEFS[c].settings as readonly string[]).includes('examPrep'))!;
+/** Owner 2026-12-18: drop `goal` from every course's own values (the setting is deleted). */
+function dropCourseGoals(s: Settings): Settings {
+  const cs = s.courseSet as Record<string, Record<string, unknown>> | undefined;
+  if (!cs || !Object.values(cs).some((v) => v && 'goal' in v)) return s;
+  const out: Record<string, Record<string, unknown>> = {};
+  for (const [c, v] of Object.entries(cs)) {
+    const { goal: _g, ...keep } = v ?? {};
+    if (Object.keys(keep).length) out[c] = keep;
+  }
+  return { ...s, courseSet: out as Settings['courseSet'] };
+}
+/** The Ear extra a legacy goal meant (the goal ids differ from the extra ids for the producer). */
+const GOAL_EXTRA: Record<string, Pack> = { jazz: 'jazz', maqam: 'maqam', producer: 'production' };
+
+/**
+ * SPEC-COURSE-ENTRY §3.4 (v0.2), once and idempotent: the global goal, path mode, left-out modes, packs and jazz-focus list
+ * become each course's own values, keeping today's effective behaviour:
+ * - goal (owner 2026-12-18: the goal setting is deleted): exam → Ear exam prep (unless set); jazz / maqam / producer →
+ *   that Ear extra (content the goal used to add); any other value is dropped. A per-course goal is dropped too;
+ * - pathMode → each of my courses; noSing / noMic → each of my courses whose row lists the mode;
+ * - pathPacks → the Ear extras (the jazz pack is never a lock, so it is not carried: the Ear jazz extra is jazz focus);
+ *   when only a goal or the focus adds an extra, the extras start from the old background defaults so the packs stay;
+ * - the jazz-focus list (and the Ear's old style focus): Ear → its jazz extra; another course → jazz as its chosen main
+ *   style (when none was chosen) and first among its tracks when it offers jazz.
+ * A value a course already holds is never overwritten. The legacy keys are then removed.
+ */
+export function migrateCourseSettings(s0: Settings): Settings {
+  // owner 2026-12-18: a per-course goal left by an earlier build of this migration is dropped
+  const s = dropCourseGoals(s0);
+  const old = s as Settings & LegacyCourseFields;
+  const ear = packCourse();
+  const earStyle = s.styleFocus?.[ear];
+  if (old.goal === undefined && old.pathMode === undefined && old.noSing === undefined && old.noMic === undefined && old.pathPacks === undefined && old.jazzFocus === undefined && !earStyle) return s;
+  const { goal, pathMode, noSing, noMic, pathPacks, jazzFocus, ...rest } = old;
+  const out = rest as Settings;
+  const mine = ((s.courses?.length ? s.courses : [s.activeCourse ?? ear]) as CourseId[]).filter((c) => !!COURSE_DEFS[c]);
+  const set: CourseSetMap = { ...(s.courseSet ?? {}) };
+  const put = (c: CourseId, p: CourseSet) => (set[c] = { ...p, ...(set[c] ?? {}) });
+  const tracks: Partial<Record<CourseId, CourseTracks>> = { ...(s.courseTracks ?? {}) };
+  const styleFocus = { ...(s.styleFocus ?? {}) };
+  // the Ear extras: the stored packs, else (only when something adds one) the old background defaults
+  const plays = [...((s.intake as { plays?: string[] } | null | undefined)?.plays ?? []), ...(s.midiInput ? ['keys'] : []), ...(s.instrument && !['voice', 'C', 'Bb', 'Eb', 'F'].includes(s.instrument) ? [s.instrument] : [])];
+  const offeredExtra = (t: string) => (COURSE_DEFS[ear].extras as readonly string[]).includes(t);
+  let extras: Pack[] | undefined = (tracks[ear]?.extras as Pack[] | undefined) ?? pathPacks?.filter((p) => p !== 'jazz' && offeredExtra(p));
+  const addExtra = (t: Pack) => {
+    extras ??= defaultPacks(s.track ?? 'hobby', plays).filter((p) => p !== 'jazz' && offeredExtra(p));
+    if (!extras.includes(t)) extras = [...extras, t];
+  };
+  // the goal
+  if (goal === 'exam') {
+    if (out.examPrep === undefined) out.examPrep = true;
+  } else if (goal && GOAL_EXTRA[goal]) addExtra(GOAL_EXTRA[goal]);
+  // the path mode and the left-out modes
+  for (const c of mine) {
+    const answers = COURSE_DEFS[c].answers as readonly string[];
+    put(c, { ...(pathMode ? { pathMode } : {}), ...(noSing && answers.includes('sing') ? { noSing } : {}), ...(noMic && answers.includes('mic') ? { noMic } : {}) });
+    if (set[c] && !Object.keys(set[c]!).length) delete set[c];
+  }
+  // jazz focus (as jazzFold.jazzFocusOn read it before: a stored style focus first, else the list)
+  if (earStyle ? earStyle.main === 'jazz' : !!jazzFocus?.includes(ear)) addExtra('jazz');
+  delete styleFocus[ear];
+  for (const c of jazzFocus ?? []) {
+    if (c === ear || !COURSE_DEFS[c] || styleFocus[c]) continue;
+    styleFocus[c] = { main: 'jazz', also: [] };
+    const r = tracks[c];
+    if (r && (COURSE_DEFS[c].tracks as readonly string[]).includes('jazz')) tracks[c] = { ...r, tracks: ['jazz', ...r.tracks.filter((t) => t !== 'jazz')] };
+  }
+  if (extras) tracks[ear] = { ...(tracks[ear] ?? { tracks: [], electives: [] }), extras: extras as CourseTracks['tracks'] };
+  if (Object.keys(set).length) out.courseSet = set;
+  if (Object.keys(tracks).length) out.courseTracks = tracks;
+  if (Object.keys(styleFocus).length) out.styleFocus = styleFocus;
+  else delete out.styleFocus;
+  return out;
 }
 
 /** SPEC-INPUT-SOURCE §3.1: the old MIDI on/off becomes the three-way preference once (true → auto, false → mic only,
@@ -845,13 +936,14 @@ export function courseInstrumentOf(s: Pick<Settings, 'instrument' | 'activeCours
 /** 0.61 (SPEC-COURSES): a player from before courses gets them from the goal and instruments they chose; the mixed
  *  path's facts stay with the course that matches the goal (the active one). Nothing is lost. */
 export function withCourses(s0: Settings): Settings {
+  const s1 = s0 as LegacySettings;
   // 0.67: the old "Exams" course → the Ear course with exam prep on (engine/courses.ts migrateExamCourse).
   // SPEC-JAZZ-FOLD: the old "Jazz & improv" course → Ear (and the instrument courses) in jazz focus, progress merged.
   const s = migrateExamCourse(migrateJazzCourse(s0));
   if (s.courses?.length && s.activeCourse) return s;
   const plays = [...((s.intake as { plays?: string[] } | null | undefined)?.plays ?? []), ...(s.instrument && !['voice', 'C', 'Bb', 'Eb', 'F'].includes(s.instrument) ? [s.instrument] : [])];
-  const { courses, active, examPrep, jazzFocus } = coursesFromProfile(s.goal, plays);
-  return { ...s, courses: s.courses?.length ? s.courses : courses, activeCourse: s.activeCourse ?? active, ...(examPrep && s.examPrep === undefined ? { examPrep } : {}), ...(jazzFocus && s.jazzFocus === undefined ? { jazzFocus: ['ear' as const] } : {}) };
+  const { courses, active, examPrep, jazzFocus } = coursesFromProfile(s1.goal as Parameters<typeof coursesFromProfile>[0], plays);
+  return { ...s, courses: s.courses?.length ? s.courses : courses, activeCourse: s.activeCourse ?? active, ...(examPrep && s.examPrep === undefined ? { examPrep } : {}), ...(jazzFocus && s1.jazzFocus === undefined ? { jazzFocus: ['ear' as const] } : {}) } as Settings;
 }
 
 export const emptyProgress = (): Progress => ({

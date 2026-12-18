@@ -24,7 +24,7 @@
 
 import type { CourseId } from './courses';
 import type { AxisHost } from './dailyAllocation';
-import { courseRowIds, hasTracks } from './styles';
+import { courseTrackIds } from './styles';
 import { COURSE_DEFS } from './registry';
 import { EAR_TIER } from '../content/earTier';
 import { EAR_AREA_DEFS } from './earAreas';
@@ -399,7 +399,7 @@ function daRow(course: CourseId, id: string): AreaDa {
   // SPEC-WORKOUT-SUBAREA §2.2: the shares per track — the piano's two tracks (no pop track, SPEC-TRACKS v0.3); a course
   // without a track table, its preset rows (registry `rows`, §9.2: one chosen); a course with neither, one row (its id)
   const cols: Record<string, number> = { jazz, classical, pop };
-  const rows = hasTracks(course) ? ['jazz', 'classical'] : courseRowIds(course);
+  const rows: readonly string[] = courseTrackIds(course);
   const share: Record<string, number> = rows.length ? Object.fromEntries(rows.map((r) => [r, cols[r]])) : { [course]: jazz };
   return { share, floor: id === 'repertoire' ? 4 : id === 'byear' || id === 'reading' ? 2 : 3, host, ...(dose ? { dose } : {}) };
 }

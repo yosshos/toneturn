@@ -7,7 +7,7 @@ import type { DomainId } from '../src/engine/rating';
 const now = new Date('2026-11-07T12:00:00Z');
 const base = (over: Partial<PathInput> = {}): PathInput => ({
   track: 'hobby',
-  goal: 'general',
+ 
   hidden: [],
   noSing: false,
   noMic: false,

@@ -15,7 +15,7 @@ import { ladderRungs, laterRungs, prereqEstablished, rungIdOf, styleRungTier, ty
 import { areaName, areaOf, areasOf, daHostOf } from '../engine/areaMap';
 import { lickPool } from '../engine/vocab';
 import { improvModeOf, improvStyleOf, inJazz, planRecordOf, tracksOf } from '../engine/styleFocus';
-import { hasRows, hasTracks, type TrackId } from '../engine/styles';
+import { pickOne, hasTracks, type TrackId } from '../engine/styles';
 import { leadTrackOf, leadWeights, type LeadReason, type TrackMinutes } from '../engine/leadTrack';
 import { improvSplit } from '../engine/improvEvidence';
 import { READING_FAMILY, sightForToday, sightLevelOf, type StoredSight } from '../engine/channelPlan';
@@ -64,6 +64,7 @@ import { courseAreas, courseView, type AreaRow } from '../engine/progressView';
 import { readingTierOf, sourcesOf } from './courseProgress';
 import { REP_REVIEW_DAYS } from '../engine/repLibrary';
 import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
+import { coursePathMode } from '../engine/registry/settings';
 import { localDayOf } from '../engine/localDay';
 import { confirmCap, confirmWindow, nextVisit, type PieceLinkLike, type VisitCand } from '../engine/drills/select';
 import { unconfirmedOf } from '../engine/practice/unconfirmedOf';
@@ -611,7 +612,7 @@ export function vocalSource(c: Ctx): DaSource | null {
 /** SPEC-VOICE-2 §4.4: the plan over a course's source (the code of `daPlan` before §4.4, reading only the source). */
 function planOf(c: Ctx, src: DaSource): DaPlan | null {
   // SPEC-WORKOUT-SUBAREA §9.2: a course without a track table plans its chosen preset row (its presets and shares)
-  const row = hasRows(c.course) ? tracksOf(c.s, c.course).tracks[0] : undefined;
+  const row = pickOne(c.course) ? tracksOf(c.s, c.course).tracks[0] : undefined;
   const pace = paceOf(c.s.pace, c.course, { dailyMinutes: c.s.dailyMinutes, practiceDays: c.s.practiceDays }, row);
   const T = Math.max(5, Math.min(180, Math.round(c.T)));
   const cands = src.candidates();
@@ -637,7 +638,7 @@ function planOf(c: Ctx, src: DaSource): DaPlan | null {
   const quota = doseQuota(c.course, pace.sessions, pace.minutes, weekIndexOf(c.day, ws), row);
   const owed = dosesOwed(log, c.course, c.day, quota, ws);
   const { time: timeLv, touch: touchLv } = src.doses(owed);
-  const concept = (c.s.pathMode ?? 'guide') === 'guide' ? conceptStepOf(c.view, skippedSteps([], c.s.conceptSkips)) : null;
+  const concept = coursePathMode(c.s, c.course) === 'guide' ? conceptStepOf(c.view, skippedSteps([], c.s.conceptSkips)) : null;
   const alloc = allocate({
     T,
     axes: axes.filter((a) => !a.dose).map((a) => ({ id: a.id, share: a.share, floor: src.floorOf?.(a.id, T) ?? a.floor, coverable: src.coverable(a.id, a.host), gap: lag[a.id] ?? 0, weekDone: wc.done[a.id] ?? 0, sessionsSince: wc.since[a.id] ?? 14 })),

@@ -3,15 +3,12 @@
 // clean view, the voice range (sung gently — never strained) and the player's own order of practice areas,
 // which reorders the path (src/engine/intake.ts).
 
-import { switchCourse } from '../engine/courses';
-import { toggleJazzFocus } from '../engine/jazzFold';
 import { Icon } from './icons';
 import { setTalk, talkOn } from '../speech/talk';
 import { useEffect, useRef, useState } from 'react';
 import { AREAS, intakeSettings, trackOf, voiceTypeOf, type Intake as IntakeT, type IntakeMinutes, type Level4, type Motivation } from '../engine/intake';
 import { clampDaily, DAILY, practiceDaysOf, WEEK_DAYS } from '../engine/practiceSession';
 import { personalOrder } from '../engine/intake';
-import { defaultPacks, GOAL_NAMES, GOALS, PACKS } from '../engine/path';
 import type { DomainId } from '../engine/rating';
 import { rangeFromGlide, type VoiceRange } from '../engine/vocal';
 import type { SungFrame } from '../engine/sing';
@@ -22,7 +19,7 @@ import type { Settings } from '../storage/progress';
 import { BrowserPitchCapture } from '../speech/pitchCapture';
 import { SIMULATED, tts } from './services';
 import { WebSpeechTranscriber } from '../speech/webspeech';
-import { AREA_WORDS, MIX_WORDS, PLAY_WORDS, matchMany, matchOption, optionsSpoken, saidAny } from '../engine/intakeVoice';
+import { AREA_WORDS, MIX_WORDS, matchMany, matchOption, optionsSpoken, saidAny } from '../engine/intakeVoice';
 import { noteLabel } from './Vocal';
 import { NoteName } from './SingLane';
 import { isTranslated } from '../i18n/locales';
@@ -185,19 +182,6 @@ export function IntakeScreen({ t, settings, onDone, onSkip }: { t: Strings; sett
           setNaming(v);
           window.setTimeout(() => go(1), 180);
         });
-      case 'plays':
-        return {
-          say: `${q.playsQ} ${q.voicePlays}`,
-          handle: (alts) => {
-            const vocab = Object.fromEntries(Object.entries(PLAY_WORDS[lang]).map(([k, w]) => [k, [...w, said(q.plays[k])]])) as Record<string, string[]>;
-            const found = matchMany(alts, vocab);
-            if (!found.length) return false;
-            const list = found.includes('none') && found.length > 1 ? found.filter((k) => k !== 'none') : found;
-            setA((x) => ({ ...x, plays: list }));
-            window.setTimeout(() => go(1), 600);
-            return true;
-          },
-        };
       case 'rank':
         return {
           say: `${q.rankQ} ${q.voiceRank} ${AREAS.map((x) => q.areas[x]).join(', ')}.`,
@@ -299,30 +283,13 @@ export function IntakeScreen({ t, settings, onDone, onSkip }: { t: Strings; sett
     priorities: mixed || ranked.length < AREAS.length ? (mixed ? null : [...ranked, ...AREAS.filter((x) => !ranked.includes(x))]) : ranked,
     motivation: (a.motivation ?? 'learn') as Motivation,
     minutes: (a.minutes ?? DAILY.def) as IntakeMinutes,
-    goal: a.goal ?? 'general',
-    packs: a.packs ?? defaultPacks(trackOf({ music: (a.music ?? 0) as Level4, theory: (a.theory ?? 0) as Level4, reading: (a.reading ?? 0) as 0 | 1 | 2 }), a.plays ?? [], a.goal ?? 'general'),
-    noSing: !!a.noSing,
-    noMic: !!a.noMic,
   });
   const finish = (then: 'placement' | 'basics' | 'home') => {
     const intake = full();
     const s = intakeSettings(intake);
     const patch: Partial<Settings> = { intake, track: s.track, cleanView: s.cleanView, miniLessons: s.miniLessons, ...(s.noteViews ? { noteViews: s.noteViews } : {}), ...setDated(settings, { dailyMinutes: clampDaily(intake.minutes) }), practiceDays: days };
-    // The path (spec AF D2 / D4) and the instrument (spec AE §6.1).
-    patch.goal = intake.goal;
-    // 0.67: "Exam prep" is the Ear course in exam-prep mode (the Exams course is gone): turn it on and go to Ear.
-    if (intake.goal === 'exam') Object.assign(patch, switchCourse(settings, 'ear'), { examPrep: true });
-    else if (settings.goal === 'exam') patch.examPrep = false;
-    // SPEC-JAZZ-FOLD: "An ear for jazz" is the Ear course in jazz focus (the Jazz course is gone).
-    if (intake.goal === 'jazz') Object.assign(patch, switchCourse(settings, 'ear'), { jazzFocus: toggleJazzFocus(settings, 'ear', true) });
-    patch.pathPacks = intake.packs;
-    patch.noSing = intake.noSing;
-    patch.noMic = intake.noMic;
-    const pl = intake.plays;
-    if (pl.includes('guitar')) patch.instrument = 'guitar';
-    else if (pl.includes('bass')) patch.instrument = 'bass';
-    else if (pl.includes('keys')) patch.instrument = 'keys';
-    else if (pl.includes('strings')) patch.instrument = 'strings';
+    // SPEC-COURSE-ENTRY D7: the questionnaire asks only person facts; a course's goal, packs, modes and instrument are
+    // set inside the course (its entry and Course settings).
     if (naming !== 'auto') patch.naming = naming;
     if (range) patch.voiceRange = range;
     if (used) patch.voiceConsent = true;
@@ -420,91 +387,6 @@ export function IntakeScreen({ t, settings, onDone, onSkip }: { t: Strings; sett
           <>
             <h1>{q.readQ}</h1>
             {opts('reading', OPTS.reading)}
-          </>
-        )}
-        {step === 'plays' && (
-          <>
-            <h1>{q.playsQ}</h1>
-            <p className="intake-text">{q.playsHint}</p>
-            <div className="intake-chips">
-              {(['none', 'keys', 'guitar', 'bass', 'strings', 'winds', 'drums', 'voice', 'production'] as const).map((k) => {
-                const on = (a.plays ?? []).includes(k);
-                return (
-                  <button
-                    key={k}
-                    className={`chip ${on ? 'on' : ''}`}
-                    aria-pressed={on}
-                    data-play={k}
-                    onClick={() =>
-                      setA((x) => {
-                        const cur = x.plays ?? [];
-                        if (k === 'none') return { ...x, plays: on ? [] : ['none'] };
-                        const nx = on ? cur.filter((y) => y !== k) : [...cur.filter((y) => y !== 'none'), k];
-                        return { ...x, plays: nx };
-                      })
-                    }
-                  >
-                    {q.plays[k]}
-                  </button>
-                );
-              })}
-            </div>
-            <button className="btn primary" onClick={() => go(1)}>
-              {q.next}
-            </button>
-          </>
-        )}
-        {step === 'goal' && (
-          <>
-            <h1>{q.goalQ}</h1>
-            <p className="intake-text">{q.goalHint}</p>
-            <div className="intake-opts" role="radiogroup">
-              {GOALS.map((g) => (
-                <button
-                  key={g}
-                  role="radio"
-                  aria-checked={(a.goal ?? 'general') === g}
-                  className={`intake-opt ${(a.goal ?? 'general') === g ? 'on' : ''}`}
-                  data-goal={g}
-                  onClick={() => {
-                    setA((x) => ({ ...x, goal: g, packs: undefined }));
-                    go(1);
-                  }}
-                >
-                  <span>{GOAL_NAMES[g][lang]}</span>
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-        {step === 'leave' && (
-          <>
-            <h1>{q.leaveQ}</h1>
-            <p className="intake-text">{q.leaveHint}</p>
-            <h2 className="intake-sub">{q.leavePacks}</h2>
-            <div className="intake-chips">
-              {PACKS.map((pk) => {
-                const cur = a.packs ?? defaultPacks(track, a.plays ?? [], a.goal ?? 'general');
-                const on = cur.includes(pk);
-                return (
-                  <button key={pk} className={`chip ${on ? 'on' : ''}`} aria-pressed={on} data-pack={pk} onClick={() => setA((x) => ({ ...x, packs: on ? cur.filter((y) => y !== pk) : [...cur, pk] }))}>
-                    {q.packNames[pk]}
-                  </button>
-                );
-              })}
-            </div>
-            <h2 className="intake-sub">{q.leaveModes}</h2>
-            <div className="intake-chips">
-              <button className={`chip ${a.noSing ? 'on' : ''}`} aria-pressed={!!a.noSing} data-mode="nosing" onClick={() => setA((x) => ({ ...x, noSing: !x.noSing }))}>
-                <Icon k="mute" /> {q.noSing}
-              </button>
-              <button className={`chip ${a.noMic ? 'on' : ''}`} aria-pressed={!!a.noMic} data-mode="nomic" onClick={() => setA((x) => ({ ...x, noMic: !x.noMic }))}>
-                <Icon k="mic" /><Icon k="close" size={12} /> {q.noMic}
-              </button>
-            </div>
-            <button className="btn primary" onClick={() => go(1)}>
-              {q.next}
-            </button>
           </>
         )}
         {step === 'naming' && (

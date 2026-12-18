@@ -179,7 +179,7 @@ describe('no discouraging zero: Level 0 is First steps wherever a phrase names a
     for (const lang of ['en', 'he'] as const) expect(gapsText([g], lang)).not.toMatch(ZERO_LEVEL);
   });
 
-  const ctx = (active: CourseCtx['active']): CourseCtx => ({ active, mine: [active], open: () => {}, examPrep: false, setExamPrep: () => {}, jazzOn: false, jazzFocus: false, setJazzFocus: () => {} });
+  const ctx = (active: CourseCtx['active']): CourseCtx => ({ active, mine: [active], open: () => {}, examPrep: false, setExamPrep: () => {}, jazzOn: false, jazzFocus: false });
   const prog = (items: Progress['drillItems']) => ({ lessons: {}, history: [], drillItems: items }) as unknown as Progress;
   for (const lang of ['en', 'he'] as const) {
     const set = (): Record<string, string> => {
