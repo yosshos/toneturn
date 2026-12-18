@@ -68,6 +68,17 @@ describe('Hebrew Harmony rows: Latin runs in isolates of their own', () => {
       }
     expect(bad).toEqual([]);
   });
+  it('a number range in a Hebrew step title is its own isolate (it read \"5–2\" bare), never a list', () => {
+    expect(isoRuns('האנון מס׳ 2–5, ידיים יחד')).toBe('האנון מס׳ ⁨2–5⁩, ידיים יחד');
+    expect(isoRuns('האנון מס׳ 11–15 ו־16–20')).toBe('האנון מס׳ ⁨11–15⁩ ו־⁨16–20⁩');
+    const h = renderToStaticMarkup(createElement(LevelTitle, { l: { title: { en: 'Hanon Nos. 2–5, hands together', he: 'האנון מס׳ 2–5, ידיים יחד' } }, lang: 'he' }));
+    expect(bdis(h)).toEqual(['2–5']);
+    // every Hanon step title: each range alone in its isolate
+    for (const f of families('piano'))
+      for (const l of f.levels)
+        for (const m of isoRuns(l.title.he).matchAll(/⁨([^⁩]*)⁩/g)) expect(m[1], l.id).not.toMatch(/[,،·]/);
+  });
+
   it('a key at the start of a step title is isolated', () => {
     const h = renderToStaticMarkup(createElement(LevelTitle, { l: { title: { en: 'C major: triads on every degree', he: 'C מז׳ור: משולשים על כל דרגה' } }, lang: 'he' }));
     expect(bdis(h)).toEqual(['C']);

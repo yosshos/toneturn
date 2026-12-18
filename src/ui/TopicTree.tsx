@@ -29,7 +29,9 @@ export const TREE_ROWS_SHOWN = 3;
 
 /** A name in the UI language: Hebrew with its Latin runs isolated (rendered through BidiText). */
 export const treeText = (n: T2, lang: Lang): string => (lang === 'he' ? isoRuns(n.he) : n.en);
-/** Hebrew: each run of Latin words with its dashes and digits ("ii–V–I", "drop 2", "V–I") is ONE isolate — isoLatin
+/** Hebrew: each run of Latin words with its dashes and digits ("ii–V–I", "drop 2", "V–I") is ONE isolate, and so is a
+ *  number range with an en dash ("2–5": bare in an RTL line it read "5–2", "האנון מס׳ 2–5" 2026-12-18; a hyphen
+ *  pattern "1-2-3-5" keeps its order bare) — isoLatin
  *  isolates "ii" and "V" apart, and the RTL line then reads "V–ii". Hebrew-only text is left as it is. */
 export const isoRuns = (he: string): string =>
   he
@@ -38,7 +40,7 @@ export const isoRuns = (he: string): string =>
     .join('');
 
 const isoPlainRuns = (he: string): string =>
-  he.replace(/[A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/–-]*(?::[A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/–-]*)*(?: [A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/–-]*(?::[A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/–-]*)*)*/g, (m) => (/[A-Za-z♭♯]/.test(m) ? `${FSI}${m}${PDI}` : m));
+  he.replace(/[A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/–-]*(?::[A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/–-]*)*(?: [A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/–-]*(?::[A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/–-]*)*)*/g, (m) => (/[A-Za-z♭♯]/.test(m) || /\d–\d/.test(m) ? `${FSI}${m}${PDI}` : m));
 
 /** A step's title (the family page's rows, the key page's level line): Hebrew with its Latin runs (a key, a chord, a scale
  *  name, a range) each in its own isolate, one rule with the tree's row names; English as it is. */
