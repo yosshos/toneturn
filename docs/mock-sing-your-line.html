@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: Sing Your Line (SPEC-SING-YOUR-LINE v0.1)</title>
+<!--
+  ABOUT THIS MOCKUP (read first)
+  Spec: docs/SPEC-SING-YOUR-LINE.md, approved 2026-12-18 with all 8 defaults.
+  Chrome copied from the running app at redesign-v2 a7bee2a12 (computed styles, light theme): the game setup page
+  (gs-hero, task-brief, input-check, gs-row, take-btn), the beginner-run take screen (BeginnerShell: g2-head, adv-hud,
+  bg-phrase card, ng-beats, adv-line, ng-feedback WhyLine), the games list (play-card), the Improvisation studio, the
+  side menu and the shared session frame (GameDebrief -> SessionFrame exit).
+  The full list of interpretations and differences is in the page header below (#intro), the same text as here:
+
+  SPEC POINTS THE MOCKUP HAD TO INTERPRET
+  a. The tile in the Improvise place: the Improvise place is the Improvisation studio, which has no tiles today. The tile
+     sits under the studio's keyboard with a small caption "Game", in the games list's card look. It is a link to the one
+     route (spec section 2).
+  b. Stage names, not letters: "Level 3 · In time" / "רמה 3 · בזמן" on the tile, the take screen and the levels sheet,
+     in place of the spec's "Level 3 · b". A bare a-d needs a legend wherever it shows and is Latin inside Hebrew.
+  c. The span chip at L2+ counts notes, not bars: from L2 the sung window is fixed in bars (2 or 4), so "longest line in
+     bars" would always read the window. Spec section 4.3 says bars from L2. For the owner to confirm.
+  d. The take screen's top line is split: the title in the header (as every game), then a HUD row Level · Key · Lap ·
+     Lives (the shared run's HUD with Level and Key added; "Caught" is dropped, the span chip replaces it).
+  e. The two input chips sit under the HUD on every take screen ("Mic: your voice", "Keys: MIDI"), worded from
+     singline.inputs split in two.
+  f. The phase strip is two marks (Sing, Play) above the board; in Together one lit mark "Sing + play". Their legend is
+     their own words. The turn bar lights Play with a one-beat cue before the play window.
+  g. The live pitch trace has no target lanes (spec 3.4): faint bar lines only, the chord strip under it. Its legend is
+     one line under the trace. The chord strip reuses the studio's mark "Yellow strip: the bar now" and its legend.
+  h. The play window shows a two-octave keyboard where the keys you play light up; the sung line is not shown. Legend
+     line under it.
+  i. Why? shows one staff with the sung line (note names under the heads) and the played line under it as name chips
+     with the spec's marks (● hit · ○ missed · ✕ wrong or extra) and its legend line.
+  j. A rule retry (anti-degenerate) is shown in the turn bar: the rule's line, then "Sing again" lights in the phase
+     strip. No life is lost and the HUD does not change.
+  k. The 3-retries pause is shown as the one tap screen in a run: the line and two small buttons (Shorter, Go on).
+  l. The bleed check lives on the take screen frame: three target boxes (low C, middle E, high G), each with "played"
+     from MIDI and whether the mic heard it. Hands-free: it runs at Start of every Together run.
+  m. "Bleeds": one line + one measured fact ("The mic heard 2 of 3 notes") + how to fix (headphones on the piano's own
+     jack) + Test bleed again and Back. A route with no bleed shows "No bleed: Together is open." for one bar, then the
+     count-in.
+  n. Level and stage progress is a sheet opened from the brief page's Level row (the app's stage-picker sheet look).
+     Each level row: name, one short line, four stage marks, best line. Legend at the top. Badges at the bottom of the
+     same sheet (earned one filled, the two others with what earns them).
+  o. The session summary is the shared game debrief (SessionFrame exit) with this game's stats; the progress line names
+     the measured value against the clear rule (never-bare-not-yet).
+  p. Note names follow the player's naming: letters in English, Hebrew solfège (דו, רה...) in Hebrew, as the app's other
+     games. Chord symbols stay Latin, each in its own <bdi>.
+  q. New strings not in spec section 12 (all marked here so the copy table can take them): "Game"/"משחק" (studio caption),
+     "Level"/"רמה", "Key"/"סולם", "Lap"/"סיבוב", "Lives"/"חיים" (the app's own), "Sing again"/"שרים שוב", "played"/"נוגן",
+     "the mic heard it"/"המיקרופון שמע", "The mic heard {n} of 3 notes"/"המיקרופון שמע {n} מתוך 3 צלילים", the headphones
+     how-line, "Back to At tempo", the levels sheet lines, badge hints, the debrief labels.
+
+  DIFFERENCES FROM TODAY'S SCREENS / COMPONENTS
+  1. The game glyph is new (a sung note over keys, Paper layers). The icon pass must OK it (iconUnique).
+  2. The take screen gains: Level and Key in the HUD, input chips, a phase strip, a pitch-trace board, a lit keyboard
+     board and a span chip. The Stop icon replaces the shared shell's Back arrow while a run plays (spec 3.4 "Icons").
+  3. InputCheck in MIDI mode: its "plug" hint today ends "or switch to the microphone". Here it must not offer the mic
+     (O5); the no-MIDI page shows "No MIDI device" and "Connect a keyboard" only.
+  4. The levels sheet has four stage marks per row; today's stage sheet lists one stage per row.
+  5. The tile in the studio is new (the studio has no game tiles today).
+-->
+<style>
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-hebrew-wght-normal.woff2') format('woff2'); unicode-range: U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+html, body { margin: 0; }
+body { background: #e9e4f1; font-family: 'Rubik Variable', Rubik, system-ui, 'Segoe UI', Arial, sans-serif; color: #1e1033; }
+button { font: inherit; }
+
+/* ── page chrome (not app UI), as in mock-course-entry.html */
+.bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 14px; background: #1e1033; color: #f3eeff; font-size: 14px; position: sticky; top: 0; z-index: 9; }
+.bar b { font-weight: 600; }
+.bar .sp { flex: 1; }
+.bar .grp { display: flex; gap: 4px; }
+.bar button { color: inherit; background: #33274b; border: 1px solid #44365f; border-radius: 8px; padding: 5px 12px; cursor: pointer; }
+.bar button.on { background: #6d28d9; border-color: #6d28d9; }
+.bar button.go { background: #f3eeff; color: #1e1033; border-color: #f3eeff; font-weight: 600; }
+.intro { max-width: 1100px; margin: 0 auto; padding: 16px 18px 0; font-size: 13.5px; line-height: 1.5; color: #2c2140; }
+.intro h1 { font-size: 19px; font-weight: 600; margin: 0 0 6px; }
+.intro h2 { font-size: 15px; font-weight: 600; margin: 14px 0 4px; }
+.intro ol { margin: 4px 0; padding-inline-start: 22px; }
+.intro li { margin: 2px 0; }
+.intro .he { direction: rtl; text-align: right; background: #fff; border-radius: 10px; padding: 8px 14px; }
+.stage { padding: 18px; }
+.ctx { margin: 0 0 30px; }
+.ctx h2 { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
+.ctx .why { font-size: 13px; color: #4b3d66; margin: 0 0 10px; max-width: 1100px; line-height: 1.45; }
+.thumbs { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; }
+.thumb { cursor: pointer; max-width: 420px; }
+.thumb .lab { font-size: 12px; color: #4b3d66; margin: 0 0 5px; }
+.thumb .box { overflow: hidden; border-radius: 12px; }
+.thumb:hover .box { outline: 3px solid #6d28d9; outline-offset: 2px; }
+.thumb .sc { transform-origin: 0 0; }
+.note { font-size: 12.5px; line-height: 1.45; color: #2c2140; background: #fff8d6; border: 1px solid #ecd98a; border-radius: 8px; padding: 6px 9px; margin: 6px 0 0; }
+.note[dir='rtl'] { text-align: right; }
+#viewer { position: fixed; inset: 0; background: #17102a; z-index: 50; display: none; flex-direction: column; color: #f3eeff; }
+#viewer.open { display: flex; }
+.vtop { display: flex; align-items: center; gap: 12px; padding: 10px 16px; font-size: 14px; min-height: 40px; }
+.vtop .cnt { font-variant-numeric: tabular-nums; color: #cbbfe6; flex: none; }
+.vtop .tt { font-weight: 600; flex: none; }
+.vtop .nt { color: #f3e9b0; font-size: 13px; line-height: 1.4; flex: 1; min-width: 0; }
+.vbtn { width: 40px; height: 40px; border-radius: 10px; border: 1px solid #44365f; background: #2a2040; color: #f3eeff; display: grid; place-items: center; cursor: pointer; flex: none; }
+.vbtn:hover { background: #3a2d58; }
+.vmid { flex: 1; display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 0; padding: 0 12px 14px; }
+.vframe { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.vframe .sc { transform-origin: center center; flex: none; }
+.phone { border-radius: 26px; padding: 8px; background: #2a2238; box-shadow: 0 10px 30px rgba(30,16,51,.25); width: max-content; }
+.desk { border-radius: 12px; padding: 6px; background: #2a2238; box-shadow: 0 10px 30px rgba(30,16,51,.25); width: max-content; }
+body.shot { background: #fff; }
+body.shot .phone, body.shot .desk { padding: 0; border-radius: 0; box-shadow: none; background: none; }
+
+/* ── app tokens (computed in the running app, light theme) */
+.scr { --bg: #fbf8ff; --card: #ffffff; --card-2: #f5f0fc; --ink: #1e1033; --ink-soft: #3b2a5c; --ink-dim: #66597d; --line: #ebe4f5; --line-strong: #ddd3ec;
+  --purple: #6d28d9; --c2-soft: #efe7ff; --hero: #eae2fe; --brief-edge: #a78bfa; --lemon: #ffd43b; --red: #d6304f; --mint: #0f7a55;
+  --shadow: 0 1px 2px rgba(30,16,51,.04), 0 6px 20px rgba(30,16,51,.06); --sh2: 0 1px 2px rgba(30,16,51,.06), 0 2px 8px rgba(30,16,51,.06); --ring: inset 0 0 0 1.5px rgba(109,40,217,.55);
+  position: relative; overflow: hidden; background: var(--bg); color: var(--ink); font-size: 16px; line-height: normal; display: flex; flex-direction: column; text-align: start; }
+.phone .scr { width: 390px; height: 844px; border-radius: 19px; }
+.desk .scr { width: 1280px; height: 800px; border-radius: 8px; flex-direction: row; }
+body.shot .scr { border-radius: 0; }
+bdi { unicode-bidi: isolate; }
+.scr p { margin: 0; }
+.li { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; display: block; }
+.scr[dir='rtl'] .flip { transform: scaleX(-1); }
+
+/* side menu (desktop), as in the app */
+.side { width: 248px; flex: none; border-inline-end: 1px solid var(--line); padding: 16px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; background: var(--bg); font-size: 17px; }
+.side .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; margin: 2px 6px 14px; direction: ltr; }
+.scr[dir='rtl'] .side .brand { justify-content: flex-end; }
+.side .logo { width: 32px; height: 32px; border-radius: 8px; background: #2a1650; color: var(--lemon); display: grid; place-items: center; font-weight: 800; font-size: 20px; }
+.side .cchip { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line-strong); border-radius: 14px; padding: 6px 12px; margin: 0 4px 10px; font-weight: 500; font-size: 17px; background: var(--card); }
+.side .cchip .chev { margin-inline-start: auto; color: var(--purple); }
+.side .search { display: flex; align-items: center; gap: 8px; background: var(--c2-soft); border-radius: 12px; padding: 8px 10px; margin: 0 2px 14px; color: var(--ink-soft); font-size: 15px; }
+.side .capt { font-size: 13px; color: var(--ink-dim); margin: 8px 12px 2px; }
+.side .it { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px; color: var(--ink-soft); }
+.side .it.on { background: var(--c2-soft); color: var(--purple); font-weight: 600; }
+.side .sub { display: flex; flex-direction: column; margin-inline-start: 34px; border-inline-start: 1px solid var(--line); }
+.side .sub span { padding: 7px 12px; color: var(--ink-soft); font-size: 15.5px; border-radius: 10px; }
+.side .sub span.on { background: var(--c2-soft); color: var(--purple); font-weight: 600; }
+.side hr { border: 0; border-top: 1px solid var(--line); margin: 8px 6px; }
+.main { flex: 1; min-width: 0; position: relative; display: flex; flex-direction: column; overflow: hidden; }
+.col { width: 100%; max-width: 390px; box-sizing: border-box; padding: 0 16px; margin: 0 auto; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.desk .col { max-width: 560px; padding: 6px 16px 14px; }
+.desk .col.wide { max-width: 940px; }
+
+/* head (screen-head g2-head) */
+.head { display: flex; align-items: center; gap: 10px; height: 44px; margin-top: 6px; flex: none; }
+.icon-btn { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--purple); flex: none; margin-inline-start: -8px; }
+.icon-btn.sq { border: 1px solid var(--line); background: var(--card); margin: 0; width: 36px; height: 36px; border-radius: 10px; }
+.head h1 { flex: 1; min-width: 0; margin: 0; font-size: 18px; font-weight: 600; color: var(--ink-dim); line-height: 22.5px; }
+.head h1.big { font-size: 29.7px; font-weight: 650; color: var(--ink); line-height: 1.2; }
+.hud-mini { font-weight: 700; font-size: 17.1px; white-space: nowrap; direction: ltr; }
+.flag { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); display: grid; place-items: center; color: #8b6fd6; flex: none; }
+
+/* setup page (GameSetup: gs-hero, gs-title, task-brief, gs-howto, gs-row, take-btn) */
+.gs-hero { height: 200px; border-radius: 22px; background: var(--hero); position: relative; display: grid; place-items: center; overflow: hidden; flex: none; margin-top: 10px; }
+.gs-hero .lines { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gs-hero .lines line { stroke: #cfc0f3; stroke-width: .35; }
+.gs-hero svg.glyph { position: relative; }
+.gs-title h2 { font-size: 27px; font-weight: 700; margin: 10px 0 4px; line-height: 32.4px; }
+.task-brief { background: var(--hero); border-inline-start: 3px solid var(--brief-edge); border-radius: 12px; padding: 8px 12px; display: grid; gap: 3px; }
+.tb-what { font-size: 17.1px; font-weight: 600; line-height: 1.35; }
+.tb-how { font-size: 16.2px; color: var(--ink-soft); line-height: 1.4; }
+.gs-howto { color: var(--purple); font-weight: 600; font-size: 16.2px; display: inline-flex; align-items: center; gap: 6px; margin: 10px 0 0; align-self: flex-start; }
+.gs-col { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.gs-row { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 6px 14px; box-sizing: border-box; border-radius: 14px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--sh2); font-size: 17.1px; font-weight: 500; }
+.gs-row .k { font-weight: 600; }
+.gs-row .v { margin-inline-start: auto; display: flex; align-items: baseline; gap: 8px; color: var(--ink-dim); }
+.gs-row .v b { font-size: 21.6px; font-weight: 700; color: var(--ink); }
+.gs-row .v small { font-size: 14.76px; font-weight: 500; }
+.gs-row .chev { color: var(--purple); }
+.input-check { display: flex; align-items: center; gap: 6px; min-height: 40px; box-sizing: border-box; padding: 3px 10px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-size: 13px; line-height: 15.6px; }
+.input-check .ic-icon { color: var(--purple); display: grid; }
+.ic-meter { display: inline-flex; align-items: flex-end; gap: 1px; height: 22px; direction: ltr; }
+.ic-meter i { width: 3px; background: var(--line-strong); border-radius: 1px; }
+.ic-meter i.on { background: var(--purple); }
+.input-check b { font-weight: 600; }
+.ic-note { font-weight: 700; padding: 0 6px; border-radius: 8px; border: 1px solid var(--line); }
+.ic-link { margin-inline-start: auto; color: var(--purple); font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; gap: 4px; }
+.ic-hint { font-size: 14px; color: var(--ink-soft); line-height: 1.4; }
+.take-btn { display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; border-radius: 14px; background: var(--purple); color: #fff; font-size: 18px; font-weight: 700; flex: none; white-space: nowrap; }
+.btn2 { display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); font-size: 16px; font-weight: 500; white-space: nowrap; flex: none; padding: 0 16px; }
+.k-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 16px; border-radius: 12px; font-weight: 600; font-size: 15px; background: var(--purple); color: #fff; white-space: nowrap; }
+.k-btn.ghost { background: var(--card); color: var(--ink-soft); border: 1px solid var(--line-strong); font-weight: 500; }
+.bottom { margin-top: auto; padding: 10px 0 14px; display: flex; flex-direction: column; gap: 8px; flex: none; }
+.inputs-line { display: flex; flex-wrap: wrap; gap: 6px; }
+.ichip { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-size: 14px; color: var(--ink-soft); white-space: nowrap; }
+.ichip b { color: var(--ink); font-weight: 600; }
+.ichip .li { width: 16px; height: 16px; color: var(--purple); }
+
+/* take screen (BeginnerShell) */
+.hud { display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: nowrap; height: 24px; margin-top: 8px; flex: none; }
+.hud span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.hud small { color: var(--ink-dim); font-size: 13.5px; font-weight: 500; }
+.hud b { font-size: 16.5px; font-weight: 700; }
+.lives { display: inline-flex; gap: 4px; align-items: center; align-self: center; }
+.lives i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--ink); box-sizing: border-box; }
+.lives i.on { background: var(--red); border-color: var(--red); }
+.take-top { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; flex: none; }
+.take-top .inputs-line { justify-content: center; }
+.phases { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 3px; border-radius: 12px; background: var(--card-2); }
+.phases.one { grid-template-columns: 1fr; }
+.phases span { display: flex; align-items: center; justify-content: center; gap: 6px; height: 38px; border-radius: 9px; font-weight: 600; font-size: 17px; color: var(--ink-dim); white-space: nowrap; }
+.phases span.now { background: var(--purple); color: #fff; }
+.phases span.done { background: var(--card); color: var(--purple); }
+.phases span.cue { background: var(--card); color: var(--ink); box-shadow: var(--ring); }
+.phases .li { width: 18px; height: 18px; }
+.board { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+.card { background: var(--card); border-radius: 14px; box-shadow: var(--sh2); padding: 14px 12px; display: flex; flex-direction: column; gap: 10px; }
+.cue-big { font-size: 27px; font-weight: 650; line-height: 32.4px; text-align: center; }
+.cue-sub { font-size: 15px; color: var(--ink-dim); text-align: center; }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 13px; color: var(--ink-dim); }
+.legend .sw { display: inline-block; width: 18px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-inline-end: 5px; }
+.legend .ln { display: inline-block; width: 18px; height: 3px; border-radius: 2px; background: var(--purple); vertical-align: 3px; margin-inline-end: 5px; }
+.chords { display: grid; gap: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; direction: ltr; }
+.chords div { padding: 6px 8px; border-inline-start: 1px solid var(--line); font-weight: 700; font-size: 17px; min-height: 26px; display: flex; gap: 10px; align-items: baseline; }
+.chords div:first-child { border-inline-start: 0; }
+.chords div.now { background: #fff4c2; box-shadow: inset 0 -4px 0 var(--lemon); }
+.chords sup { font-size: 11px; font-weight: 600; }
+.trace { display: block; width: 100%; height: auto; }
+.ring-wrap { display: flex; align-items: center; gap: 10px; }
+.ring-wrap .lbl { font-size: 15px; color: var(--ink-soft); }
+.kb { display: block; width: 100%; height: auto; direction: ltr; }
+.beats { display: flex; align-items: center; justify-content: center; gap: 3px; height: 14px; direction: ltr; flex: none; margin-top: 10px; }
+.beats .tag { font-size: 11px; font-weight: 600; color: var(--ink-soft); margin-inline-end: 6px; }
+.beats .cnt { display: inline-flex; gap: 2px; margin-inline-end: 6px; }
+.beats .cnt i { width: 8px; height: 8px; border-radius: 50%; border: 1px dashed var(--line-strong); box-sizing: border-box; }
+.beats .cnt i.now { background: var(--lemon); border: 1px dashed var(--ink); }
+.beats .cnt i.past { background: var(--line-strong); }
+.beats > i { width: 18px; height: 14px; border-radius: 4px; background: var(--card-2); box-shadow: var(--sh2); box-sizing: border-box; }
+.beats > i.bar { border-left: 3px solid var(--ink); box-shadow: none; }
+.beats > i.now { background: var(--lemon); outline: 1px solid var(--ink); }
+.beats .gap { width: 8px; }
+.adv-line { text-align: center; font-size: 17.1px; font-weight: 600; min-height: 22px; margin-top: 8px; flex: none; }
+.span-chip { align-self: center; display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-size: 14px; color: var(--ink-soft); margin: 10px 0 14px; white-space: nowrap; flex: none; }
+.span-chip b { color: var(--ink); font-weight: 600; }
+/* WhyLine (ng-feedback) */
+.fb { border-radius: 14px; padding: 10px 12px; display: grid; gap: 8px; margin-top: 8px; flex: none; }
+.fb.ok { background: #e3f6ee; }
+.fb.bad { background: var(--card); border: 1px solid var(--line); }
+.fb.rule { background: var(--c2-soft); }
+.fb .ln { font-size: 17.1px; font-weight: 600; line-height: 1.35; }
+.fb .ln .ng-why { margin-inline-start: 10px; }
+.fb.ok .ln { color: var(--mint); }
+.ng-why { color: var(--purple); font-weight: 600; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; }
+.fb .sm { font-size: 14px; color: var(--ink-dim); }
+.why-staff { display: block; width: 100%; height: auto; }
+.names { display: flex; gap: 4px; direction: ltr; }
+.names span { flex: 1; min-width: 0; text-align: center; font-size: 13.5px; font-weight: 600; }
+.marks-row { display: flex; align-items: center; gap: 4px; direction: ltr; }
+.marks-row .rl { width: 58px; flex: none; font-size: 12.5px; color: var(--ink-dim); text-align: start; }
+.scr[dir='rtl'] .marks-row .rl { text-align: right; order: 2; }
+.marks-row span.n { flex: 1; min-width: 0; display: grid; justify-items: center; gap: 1px; padding: 3px 0; border-radius: 8px; background: var(--card-2); font-size: 13.5px; font-weight: 600; }
+.marks-row span.n.diff { background: #fde7ec; box-shadow: inset 0 0 0 1.5px var(--red); }
+.marks-row span.n i { font-style: normal; font-size: 12px; color: var(--ink-soft); }
+.marks-row span.n.diff i { color: var(--red); }
+.pause { display: grid; gap: 12px; justify-items: center; text-align: center; padding: 20px 12px; }
+.pause .btnrow { display: flex; gap: 8px; }
+/* bleed check */
+.tri { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.scr[dir='rtl'] .tri > div { direction: rtl; }
+.tri > div { border-radius: 12px; background: var(--card-2); padding: 10px 6px; display: grid; gap: 4px; justify-items: center; text-align: center; }
+.tri > div.now { background: var(--card); box-shadow: var(--ring); }
+.tri b { font-size: 18px; font-weight: 700; }
+.tri small { font-size: 12.5px; color: var(--ink-dim); line-height: 1.3; }
+.tri .st { font-size: 13px; font-weight: 600; display: inline-flex; gap: 4px; align-items: center; }
+.tri .st.ok { color: var(--mint); }
+.tri .st.bad { color: var(--red); }
+.tri .st.wait { color: var(--ink-dim); font-weight: 500; }
+.tri .li { width: 15px; height: 15px; }
+.closed { display: grid; gap: 10px; }
+.closed .big { font-size: 21px; font-weight: 650; line-height: 1.3; }
+.hp { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: var(--card-2); font-size: 15.5px; line-height: 1.4; color: var(--ink-soft); }
+.hp .li { color: var(--purple); width: 22px; height: 22px; }
+/* games list (play-card) */
+.filters { display: flex; gap: 8px; overflow: hidden; margin: 8px -16px 10px 0; flex: none; }
+.desk .filters { margin-inline-end: 0; flex-wrap: wrap; }
+.fchip { flex: none; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-size: 16px; font-weight: 500; white-space: nowrap; }
+.fchip.on { color: var(--purple); background: var(--c2-soft); border-color: transparent; box-shadow: var(--ring); font-weight: 600; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.desk .grid { grid-template-columns: repeat(4, 1fr); }
+.pcard { background: var(--card); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); padding: 14px; display: flex; flex-direction: column; gap: 4px; min-height: 196px; box-sizing: border-box; }
+.pcard .gi { width: 40px; height: 40px; border-radius: 10px; background: var(--c2-soft); display: grid; place-items: center; margin-bottom: 8px; }
+.pcard h3 { margin: 0; font-size: 18.5px; font-weight: 700; line-height: 1.3; }
+.pcard p { font-size: 14.6px; color: var(--ink-soft); line-height: 1.4; }
+.pcard .stg { margin-top: auto; align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-weight: 700; font-size: 16px; white-space: nowrap; }
+.pcard .stg i { width: 26px; height: 4px; border-radius: 2px; background: var(--card-2); }
+.pcard .stg.need { font-weight: 500; font-size: 14px; color: var(--ink-soft); white-space: normal; border-radius: 12px; }
+.pcard .stg .li { width: 16px; height: 16px; color: var(--ink-dim); }
+.pcard .best { font-size: 13px; color: var(--ink-dim); }
+.pcard.dimc { background: #fdfcff; }
+/* improv studio (short) */
+.tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; padding: 3px; border-radius: 12px; background: var(--card-2); margin-top: 8px; flex: none; }
+.tabs span { text-align: center; padding: 8px 2px; border-radius: 9px; font-size: 15.5px; color: var(--ink-soft); white-space: nowrap; }
+.tabs span.on { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.howit { display: flex; align-items: center; gap: 6px; color: var(--ink-soft); font-size: 14.5px; margin: 12px 0 8px; }
+.howit i { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--ink-dim); display: grid; place-items: center; font-style: normal; font-size: 12px; }
+.pills { display: flex; gap: 8px; }
+.pills span { padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-size: 15.5px; white-space: nowrap; }
+.pills span.on { background: var(--c2-soft); color: var(--purple); box-shadow: var(--ring); border-color: transparent; }
+.keyrow { display: flex; align-items: center; gap: 8px; margin: 12px 0 8px; font-size: 16px; font-weight: 600; }
+.keyrow .seg { display: flex; gap: 2px; padding: 3px; background: var(--card-2); border-radius: 12px; flex: 1; }
+.keyrow .seg span { flex: 1; text-align: center; padding: 6px 0; border-radius: 9px; font-weight: 400; color: var(--ink-soft); }
+.keyrow .seg span.on { background: var(--card); font-weight: 600; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.sel { display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); font-size: 16px; }
+.capt2 { font-size: 13px; color: var(--ink-dim); margin: 14px 2px 6px; font-weight: 500; }
+.tile { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.tile .gi { width: 40px; height: 40px; border-radius: 10px; background: var(--c2-soft); display: grid; place-items: center; flex: none; }
+.tile .tx { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.tile b { font-size: 17.5px; font-weight: 700; }
+.tile small { font-size: 14.5px; color: var(--ink-soft); line-height: 1.35; }
+.tile .stg { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); font-weight: 600; font-size: 14.5px; white-space: nowrap; }
+.tile .chev { color: var(--purple); }
+/* sheet */
+.dim { position: absolute; inset: 0; background: rgba(20,22,30,.35); z-index: 3; display: flex; flex-direction: column; justify-content: flex-end; }
+.desk .dim { justify-content: center; align-items: center; }
+.main:has(.dim) { position: static; }
+.sheet { background: var(--bg); border-radius: 24px 24px 0 0; padding: 14px 16px 16px; box-shadow: 0 -8px 30px rgba(30,16,51,.12); display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; }
+.desk .sheet { width: 600px; border-radius: 16px; padding: 22px 24px; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+.grip { align-self: center; width: 48px; height: 5px; border-radius: 3px; background: var(--line-strong); flex: none; }
+.desk .grip { display: none; }
+.sheet h2 { margin: 2px 0 0; font-size: 22px; font-weight: 650; }
+.lv { display: grid; grid-template-columns: minmax(0, 1fr) repeat(4, 43px) 34px; align-items: center; gap: 2px; }
+.desk .lv { grid-template-columns: minmax(0, 1fr) repeat(4, 76px) 70px; }
+.lv.hd span { font-size: 11.5px; color: var(--ink-dim); text-align: center; line-height: 1.15; }
+.lv.hd span:first-child { text-align: start; }
+.lv.row { padding: 5px 6px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); }
+.lv.row.now { box-shadow: var(--ring); border-color: transparent; background: var(--c2-soft); }
+.lv.row.closedrow { background: transparent; border-style: dashed; }
+.lv .nm { display: grid; min-width: 0; }
+.lv .nm b { font-size: 15px; font-weight: 700; white-space: nowrap; }
+.lv .nm small { font-size: 12px; color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lv .mk { display: grid; place-items: center; }
+.lv .bst { font-size: 13px; text-align: center; color: var(--ink-soft); font-weight: 600; }
+.mk i { width: 14px; height: 14px; border-radius: 50%; box-sizing: border-box; display: block; }
+.mk i.c { background: var(--purple); }
+.mk i.n { background: linear-gradient(90deg, var(--purple) 50%, transparent 50%); border: 2px solid var(--purple); }
+.scr[dir='rtl'] .mk i.n { background: linear-gradient(270deg, var(--purple) 50%, transparent 50%); }
+.mk i.o { border: 2px solid var(--purple); }
+.mk i.x { width: 12px; height: 2px; border-radius: 1px; background: var(--line-strong); }
+.lgd { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; color: var(--ink-dim); align-items: center; }
+.lgd .mk { display: inline-grid; vertical-align: middle; margin-inline-end: 4px; }
+.lgd .mk i { width: 11px; height: 11px; }
+.lgd .mk i.x { height: 2px; }
+.badges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.bdg { border-radius: 12px; padding: 8px; display: grid; gap: 3px; justify-items: center; text-align: center; background: var(--card); border: 1px solid var(--line); }
+.bdg b { font-size: 13px; font-weight: 700; line-height: 1.2; }
+.bdg small { font-size: 11.5px; color: var(--ink-dim); line-height: 1.25; }
+.bdg.got { background: var(--c2-soft); border-color: transparent; }
+.bdg .medal { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; }
+.bdg.got .medal { background: var(--purple); color: #fff; }
+.bdg .medal { background: var(--card-2); color: var(--ink-dim); }
+/* session frame (game debrief) */
+.sf-head { display: flex; align-items: center; gap: 10px; margin: 10px 0 8px; flex: none; }
+.sf-head .icon-btn.sq { color: var(--purple); }
+.sf-head b { font-size: 18px; font-weight: 600; }
+.sf-res { background: var(--c2-soft); border-radius: 14px; padding: 12px 12px; display: grid; gap: 3px; flex: none; }
+.sf-res small { color: var(--purple); font-size: 13px; font-weight: 500; }
+.sf-res b { font-size: 17px; font-weight: 600; }
+.sf-res span { font-size: 13.5px; color: var(--ink-soft); }
+.sf-stats { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 8px; margin-top: 10px; flex: none; }
+.sf-stats div { display: grid; gap: 2px; }
+.sf-stats small { font-size: 13px; color: var(--ink-soft); }
+.sf-stats b { font-size: 19px; font-weight: 500; white-space: nowrap; }
+.sf-stats b.nb { color: var(--purple); }
+.sf-line { font-size: 15px; color: var(--ink-soft); margin: 12px 2px 0; line-height: 1.45; flex: none; }
+.sf-line b { color: var(--ink); font-weight: 600; }
+.sf-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; border-top: 1px solid var(--line); padding: 12px 0 14px; margin-top: auto; flex: none; }
+.sf-bar .btn2 { height: 44px; }
+.sf-bar .take-btn { height: 44px; font-size: 16px; font-weight: 600; border-radius: 12px; }
+.xp { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-weight: 600; font-size: 14px; margin-top: 10px; align-self: flex-start; }
+</style>
+</head>
+<body>
+<div class="bar"><b>SPEC-SING-YOUR-LINE v0.1 · mockup</b><span>Sing Your Line (piano Improvise game)</span><span class="sp"></span>
+  <span class="grp" id="fLang"><button data-v="both">Both</button><button data-v="he">עברית</button><button data-v="en">English</button></span>
+  <span class="grp" id="fDev"><button data-v="both">Both</button><button data-v="phone">Phone 390</button><button data-v="desk">Desktop 1280</button></span>
+  <button class="go" id="present">Present</button></div>
+<div class="intro" id="intro">
+  <h1>Sing Your Line: hear a line inside, sing it, then play it (MIDI keyboard only)</h1>
+  <div class="he"><b>בקצרה:</b> משחק אחד בסטודיו לאלתור וברשימת המשחקים של הפסנתר. בלי מקלדת <bdi>MIDI</bdi> הוא סגור, עם סיבה קצרה ודרך לחבר. לוחצים פעם אחת על "להתחיל": ספירה, שרים קו על הרקע, פס מעבר, מנגנים אותו על אותן תיבות, ושורת תוצאה אחת. בלי לחיצות בין הסיבובים. כלל שלא מתקיים (למשל "רק 2 צלילים שונים") מחזיר לשירה, בלי לאבד חיים. השלב "ביחד" נפתח רק אחרי בדיקת זליגה, ועם אוזניות. בסוף: הסיכום המשותף של המשחקים. הפתקים הצהובים מתחת לכל מסך מסבירים מה רואים.</div>
+  <h2>Spec points the mockup had to interpret</h2>
+  <ol type="a">
+    <li>The tile in the Improvise place: the Improvise place is the Improvisation studio, which has no tiles today. The tile sits under the studio's keyboard with a small caption "Game", in the games list's card look, and links to the one route.</li>
+    <li>Stage names, not letters: "Level 3 · In time" / "רמה 3 · בזמן" on the tile, the take screen and the levels sheet, in place of "Level 3 · b". A bare a–d would need a legend wherever it shows, and is Latin inside Hebrew.</li>
+    <li>The span chip counts notes at every level. From L2 the sung window is fixed in bars, so "longest line in bars" (spec §4.3) would always read the window size. For the owner to confirm.</li>
+    <li>The take screen's top line is split: the title in the header (as in every game), then the HUD: Level · Key · Lap · Lives. "Caught" is dropped; the span chip replaces it.</li>
+    <li>The input chips ("Mic: your voice", "Keys: MIDI") sit under the HUD on every take screen, worded from <code>singline.inputs</code> split in two.</li>
+    <li>The phase strip is two marks, Sing and Play; Together has one lit mark "Sing + play". The marks are their own legend. The turn bar shows Play with a one-beat cue before the play window.</li>
+    <li>The live pitch trace has no target lanes: faint bar lines only, the chord strip under it, a one-line legend. The chord strip reuses the studio's mark and legend "Yellow strip: the bar now".</li>
+    <li>The play window shows a two-octave keyboard where the played keys light up. The sung line is not shown. One legend line.</li>
+    <li>Why? shows one staff with the sung line (note names under the heads) and the played line under it as name chips with the spec's marks and legend; the first difference is outlined.</li>
+    <li>A rule retry shows in the turn bar: the rule's line, then "Sing again" lights in the phase strip. No life is lost; the HUD does not change.</li>
+    <li>The 3-retries pause is the one tap screen inside a run: the line and two small buttons, Shorter and Go on.</li>
+    <li>The bleed check uses the take-screen frame: three target boxes (low C, middle E, high G), each showing "played" from MIDI and what the mic heard. It runs by itself at the start of every Together run.</li>
+    <li>"Bleeds": one line, one measured fact ("The mic heard 2 of 3 notes"), how to fix (headphones in the piano's own jack), then Test bleed again and Back. A clean route shows "No bleed: Together is open." for one bar, then the count-in.</li>
+    <li>Level and stage progress is a sheet opened from the brief page's Level row (the stage sheet's frame): per level its name, one short line, four stage marks and the best line; legend at the top; the three badges at the bottom.</li>
+    <li>The session summary is the shared game debrief with this game's stats. Its progress line names the measured value against the clear rule (never a bare "not yet").</li>
+    <li>Note names follow the player's naming: letters in English, solfège in Hebrew, as in the other games. Chord symbols stay Latin, each in its own isolate.</li>
+    <li>New strings not in spec §12: "Game" / "משחק", "Level" / "רמה", "Key" / "סולם", "Lap" / "סיבוב", "Lives" / "חיים" (the app's own), "Sing again" / "שרים שוב", "played" / "נוגן", "The mic heard {n} of 3 notes", the headphones line, "Back to At tempo", the levels-sheet lines, the badge hints and the debrief labels.</li>
+  </ol>
+  <h2>Differences from today's screens and components</h2>
+  <ol>
+    <li>The game glyph is new (a sung note over keys, in Paper layers). The icon pass must OK it.</li>
+    <li>The take screen gains: Level and Key in the HUD, input chips, a phase strip, a pitch-trace board, a lit keyboard board and a span chip. A Stop icon replaces the Back arrow while a run plays (spec §3.4 "Icons").</li>
+    <li>InputCheck in MIDI mode: its "plug" hint today ends "or switch to the microphone". Here it must not offer the mic (O5): the no-MIDI page shows "No MIDI device" and "Connect a keyboard" only.</li>
+    <li>The levels sheet has four stage marks per row; today's stage sheet has one stage per row.</li>
+    <li>The tile in the studio is new (the studio has no game tiles today).</li>
+  </ol>
+</div>
+<div class="stage" id="stage"></div>
+<div id="viewer"><div class="vtop"><span class="cnt" id="vc"></span><span class="tt" id="vt"></span><span class="nt" id="vn"></span><button class="vbtn" id="vx" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="vmid"><button class="vbtn" id="vp" aria-label="Back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="vframe" id="vf"></div><button class="vbtn" id="vnx" aria-label="Next"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
+<script>
+// ───────────────────────────────── language
+let he = false;
+const T = (en, h) => (he ? h : en);
+const B = (s) => `<bdi>${s}</bdi>`;
+const qs = new URLSearchParams(location.search);
+// note names: letters in English, solfège in Hebrew (the player's naming)
+const SOL = { C: 'דו', D: 'רה', E: 'מי', F: 'פה', G: 'סול', A: 'לה', B: 'סי' };
+const N = (n) => (he ? SOL[n[0]] + n.slice(1) : n);
+const CH = (c) => B(c);                               // one chord symbol, its own isolate
+// ───────────────────────────────── icons (line icons as the app's chrome)
+const I = {
+  back: '<svg class="li flip" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke-width="2.6"/></svg>',
+  chev: '<svg class="li flip" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M9 6l6 6-6 6" stroke-width="2.4"/></svg>',
+  flag: '<svg class="li" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M6 21V4M6 4h11l-2 4 2 4H6" fill="currentColor"/></svg>',
+  stop: '<svg class="li" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/></svg>',
+  mic: '<svg class="li" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 10.5c0 4 3 6 6.5 6s6.5-2 6.5-6M12 16.5V20"/></svg>',
+  keys: '<svg class="li" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v14M12 5v14M16 5v14"/><path d="M6.5 5v7M10 5v7M14 5v7M17.5 5v7" stroke-width="2.6"/></svg>',
+  check: '<svg class="li" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke-width="2.6"/></svg>',
+  play: '<svg class="li" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg>',
+  hp: '<svg class="li" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0116 0v3"/><rect x="3" y="14" width="4.5" height="6.5" rx="1.6" fill="currentColor"/><rect x="16.5" y="14" width="4.5" height="6.5" rx="1.6" fill="currentColor"/></svg>',
+  redo: '<svg class="li flip" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M19 12a7 7 0 11-2.1-5M19 4v4h-4"/></svg>',
+  search: '<svg class="li" viewBox="0 0 24 24" style="width:16px;height:16px;color:#6d28d9"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>',
+  today: '<svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>',
+  note: '<svg class="li" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2.4"/><circle cx="17" cy="16" r="2.4"/></svg>',
+  prog: '<svg class="li" viewBox="0 0 24 24"><path d="M4 20h16M7 17V9M12 17V5M17 17v-6"/></svg>',
+  ppl: '<svg class="li" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3.5 3-5 5.5-5s4.7 1.5 5.5 5"/><circle cx="16.5" cy="9" r="2.6"/><path d="M16 14c2.4 0 4 1.3 4.6 4"/></svg>',
+  me: '<svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1-4 3.8-6 7-6s6 2 7 6"/></svg>',
+  medal: '<svg class="li" viewBox="0 0 24 24" style="width:16px;height:16px"><circle cx="12" cy="14" r="5"/><path d="M8.5 3.5l3.5 6 3.5-6"/></svg>',
+};
+// the game's glyph (new, Paper layers: a sung note over two keys; hue voice)
+const GLYPH = (w) => `<svg class="glyph" viewBox="0 0 48 48" width="${w}" height="${w * 0.8}" aria-hidden="true">
+  <rect x="5" y="27" width="38" height="17" rx="4" transform="translate(0 1.9)" fill="#ff9fc7"/><rect x="5" y="27" width="38" height="17" rx="4" fill="#ffdceb"/>
+  <rect x="13" y="27" width="5" height="10" rx="1.4" fill="#9a3b70"/><rect x="22" y="27" width="5" height="10" rx="1.4" fill="#9a3b70"/><rect x="31" y="27" width="5" height="10" rx="1.4" fill="#9a3b70"/>
+  <path d="M10 17 C 15 9, 22 9, 26 14" fill="none" stroke="#12c9b4" stroke-width="2.4" stroke-linecap="round"/>
+  <ellipse cx="31" cy="19" rx="4.6" ry="3.3" transform="translate(0 1.9) rotate(-20 31 19)" fill="#bc4781"/><ellipse cx="31" cy="19" rx="4.6" ry="3.3" transform="rotate(-20 31 19)" fill="#ff5fa2"/>
+  <line x1="35.2" y1="18" x2="35.2" y2="6" stroke="#9a3b70" stroke-width="1.8" stroke-linecap="round"/><path d="M35.2 6 C 39 7.5, 41 9.5, 40 13" fill="none" stroke="#9a3b70" stroke-width="1.8" stroke-linecap="round"/>
+</svg>`;
+const GLYPH_SM = () => GLYPH(30);
+// ───────────────────────────────── shared pieces
+const TITLE = () => T('Sing Your Line', 'שרים ומנגנים');
+const STAGE = { a: ['Free play', 'נגינה חופשית'], b: ['In time', 'בזמן'], c: ['At tempo', 'בטמפו'], d: ['Together', 'ביחד'] };
+const st = (k) => T(...STAGE[k]);
+const lvl = (n, k) => T(`Level ${n} · ${st(k)}`, `רמה ${n} · ${st(k)}`);
+function side(on) {
+  const subs = [['Repertoire', 'רפרטואר', 'rep'], ['Improvise', 'אלתור', 'improv'], ['Drills', 'תרגילים', 'drills'], ['Encore', 'הדרן', 'encore'], ['Games', 'משחקים', 'games'], ['Lessons', 'שיעורים', 'lessons'], ['Progression of the day', 'מהלך היום', 'pod']];
+  return `<aside class="side"><div class="brand"><span class="logo">7</span><span>The 7<sup style="font-size:11px">th</sup> Sense</span></div>
+    <div class="cchip"><span>${T('Piano &amp; keys', 'פסנתר וקלידים')}</span><span class="chev">${I.chev}</span></div>
+    <div class="search">${I.search}<span>${T('Search', 'חיפוש')}</span></div>
+    <div class="capt">${T('Course', 'הקורס')}</div>
+    <div class="it">${I.today}${T('Today', 'היום')}</div>
+    <div class="it on">${I.note}${T('Practice', 'תרגול')}</div>
+    <div class="sub">${subs.map(([e, h, id]) => `<span class="${id === on ? 'on' : ''}">${T(e, h)}</span>`).join('')}</div>
+    <div class="it">${I.prog}${T('Progress', 'התקדמות')}</div>
+    <div class="capt">${T('Shared', 'של כולם')}</div>
+    <div class="it">${I.ppl}${T('Community &amp; league', 'קהילה וליגה')}</div>
+    <div class="it">${I.me}${T('Me', 'אני')}</div></aside>`;
+}
+const head = (title, end = '', big = false, stop = false) => `<div class="head"><span class="icon-btn" aria-label="${stop ? T('Stop', 'עצירה') : T('Back', 'חזרה')}">${stop ? I.stop : I.back}</span><h1 class="${big ? 'big' : ''}">${title}</h1>${end}</div>`;
+const tempo = (n) => `<span class="hud-mini">♩ ${n}</span>`;
+const lives = (n) => `<span class="lives" aria-label="${n}/3">${[0, 1, 2].map((i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
+function hud(o) {
+  return `<div class="hud"><span><small>${T('Level', 'רמה')}</small><b>${o.lv}</b></span><span><small>${T('Key', 'סולם')}</small><b>${B(N(o.key))}</b></span><span><small>${T('Lap', 'סיבוב')}</small><b dir="ltr">${o.lap}/6</b></span><span><small>${T('Lives', 'חיים')}</small>${lives(o.lives ?? 3)}</span></div>`;
+}
+const inputs = () => `<div class="inputs-line"><span class="ichip">${I.mic}${T('Mic:', 'מיקרופון:')} <b>${T('your voice', 'הקול')}</b></span><span class="ichip">${I.keys}${T('Keys:', 'מקשים:')} <b>${B('MIDI')}</b></span></div>`;
+function phases(state) {
+  // state: {sing: 'now'|'done'|'', play: 'now'|'cue'|'', singLabel}
+  if (state.together) return `<div class="phases one"><span class="now">${I.mic}${T('Sing + play', 'שרים + מנגנים')}</span></div>`;
+  const s = state.sing, p = state.play;
+  return `<div class="phases"><span class="${s}">${s === 'done' ? I.check : I.mic}${state.singLabel ?? T('Sing', 'שרים')}</span><span class="${p}">${I.keys}${T('Play', 'מנגנים')}</span></div>`;
+}
+// beat dots: count-in (hollow) then the bars of the window; now index
+function beats(o) {
+  let h = '<div class="beats" aria-hidden="true">';
+  if (o.count) h += `<span class="tag">${T('Count-in', 'ספירה')}</span><span class="cnt">${[0, 1, 2, 3].map((i) => `<i class="${i === o.cnow ? 'now' : i < o.cnow ? 'past' : ''}"></i>`).join('')}</span>`;
+  for (let i = 0; i < o.n; i++) { if (i && i % 4 === 0) h += '<span class="gap"></span>'; h += `<i class="${i % 4 === 0 ? 'bar' : ''} ${i === o.now ? 'now' : ''}"></i>`; }
+  return h + '</div>';
+}
+// the backdrop's chord strip (ii-V-I in E-flat, 2 bars: Fm7 Bb7 | Ebmaj7)
+function chords(now) {
+  return `<div class="chords" style="grid-template-columns:1fr 1fr" dir="ltr"><div class="${now === 0 ? 'now' : ''}">${CH('F<sup>m7</sup>')}${CH('B♭<sup>7</sup>')}</div><div class="${now === 1 ? 'now' : ''}">${CH('E♭<sup>maj7</sup>')}</div></div>`;
+}
+const chordLegend = () => `<div class="legend"><span><i class="sw" style="background:#fff4c2;box-shadow:inset 0 -3px 0 #ffd43b"></i>${T('Yellow strip: the bar now', 'פס צהוב: התיבה עכשיו')}</span></div>`;
+// live pitch trace (no target lanes): sung plateaus with small scoops, up to x = upto
+function trace(upto, opts = {}) {
+  const W = 330, H = 150;
+  // sung line G Bb Ab C Bb G F Eb as y (higher = up), plateaus 36 px each with scoops
+  const ys = [92, 70, 80, 52, 62, 92, 102, 112];
+  let d = '', x = 10;
+  ys.forEach((y, i) => {
+    const x0 = x, x1 = x + 34;
+    if (x0 > upto) return;
+    const xe = Math.min(x1, upto);
+    d += (i === 0 ? `M${x0} ${y + 6}` : ` L${x0} ${y + 5}`) + ` Q${x0 + 4} ${y} ${x0 + 8} ${y} L${xe} ${y + (i % 2 ? 1 : -1)}`;
+    x = x1 + 5;
+  });
+  const lastY = (() => { let xx = 10, yy = ys[0]; for (const y of ys) { if (xx <= upto) yy = y; xx += 39; } return yy; })();
+  const bars = `<line x1="165" y1="8" x2="165" y2="${H - 8}" stroke="#ddd3ec" stroke-width="1.2"/>` + [51, 92, 124, 206, 247, 288].map((bx) => `<line x1="${bx}" y1="14" x2="${bx}" y2="${H - 14}" stroke="#efe9f8" stroke-width="1"/>`).join('');
+  const hand = opts.hands ? opts.hands : '';
+  return `<svg class="trace" viewBox="0 0 ${W} ${H}" aria-hidden="true">${bars}${hand}<path d="${d}" fill="none" stroke="#6d28d9" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>${upto < W ? `<circle cx="${upto}" cy="${lastY}" r="6" fill="#ffd43b" stroke="#1e1033" stroke-width="1.2"/>` : ''}</svg>`;
+}
+const ring = (lvl) => {
+  const r = 15, c = 2 * Math.PI * r;
+  return `<svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="${r}" fill="none" stroke="#ebe4f5" stroke-width="4"/><circle cx="20" cy="20" r="${r}" fill="none" stroke="#6d28d9" stroke-width="4" stroke-dasharray="${c * lvl} ${c}" transform="rotate(-90 20 20)" stroke-linecap="round"/><g transform="translate(12 11) scale(.68)" style="color:#6d28d9">${I.mic.replace('class="li"', 'class="li" width="24" height="24"')}</g></svg>`;
+};
+// a two-octave keyboard C3-B4 with lit keys (midi numbers)
+function keyboard(lit = [], now = -1) {
+  const W = 330, H = 96, wk = W / 14;
+  const whites = [0, 2, 4, 5, 7, 9, 11];
+  let h = `<svg class="kb" viewBox="0 0 ${W} ${H}" aria-hidden="true">`;
+  for (let o = 0; o < 2; o++) whites.forEach((s, i) => { const m = 48 + o * 12 + s; const x = (o * 7 + i) * wk; const on = lit.includes(m); h += `<rect x="${x + .5}" y="0.5" width="${wk - 1}" height="${H - 1}" rx="3" fill="${on ? (m === now ? '#ffd43b' : '#c9b2f5') : '#fff'}" stroke="#ddd3ec"/>`; });
+  const blacks = [[1, 1], [3, 2], [6, 4], [8, 5], [10, 6]];
+  for (let o = 0; o < 2; o++) blacks.forEach(([s, after]) => { const m = 48 + o * 12 + s; const x = (o * 7 + after) * wk - wk * 0.3; const on = lit.includes(m); h += `<rect x="${x}" y="0" width="${wk * 0.6}" height="${H * 0.6}" rx="2.5" fill="${on ? (m === now ? '#ffd43b' : '#6d28d9') : '#1e1b2e'}" stroke="${m === now ? '#1e1033' : 'none'}"/>`; });
+  return h + '</svg>';
+}
+const kbLegend = () => `<div class="legend"><span><i class="sw" style="background:#c9b2f5"></i>${T('Keys you played', 'מקשים שניגנתם')}</span><span><i class="sw" style="background:#ffd43b;outline:1px solid #1e1033"></i>${T('The key now', 'המקש עכשיו')}</span></div>`;
+const traceLegend = () => `<div class="legend"><span><i class="ln"></i>${T('Your voice, live', 'הקול שלכם, בזמן אמת')}</span><span><i class="sw" style="background:#ffd43b;border-radius:50%;width:10px;outline:1px solid #1e1033"></i>${T('Now', 'עכשיו')}</span></div>`;
+const spanChip = (x = 8, y = 9) => `<span class="span-chip">${T(`Longest line today: <b>${x} notes</b> (best ${y})`, `הקו הארוך היום: <b>${x} צלילים</b> (שיא ${y})`)}</span>`;
+// a small staff with the sung line (treble; E-flat major), heads by step from E4 (bottom line)
+function staff(notes) {
+  // notes: [letter, octave, acc]
+  const W = 330, H = 78, top = 14, gap = 8;
+  let h = `<svg class="why-staff" viewBox="0 0 ${W} ${H}" aria-hidden="true">`;
+  for (let i = 0; i < 5; i++) h += `<line x1="4" x2="${W - 4}" y1="${top + i * gap}" y2="${top + i * gap}" stroke="#66597d" stroke-width="1"/>`;
+  const L = 'CDEFGAB';
+  const step = (n, o) => L.indexOf(n) + o * 7 - (2 + 4 * 7); // 0 = E4
+  // each head at the centre of its slot: the same equal slots as the name chips under it (music runs left to right in every language)
+  const dx = W / notes.length;
+  notes.forEach(([n, o, acc], i) => {
+    const s = step(n, o), y = top + 4 * gap - s * gap / 2, x = i * dx + dx / 2;
+    if (s <= -2) h += `<line x1="${x - 9}" x2="${x + 9}" y1="${top + 5 * gap}" y2="${top + 5 * gap}" stroke="#66597d"/>`;
+    if (acc) h += `<text x="${x - 16}" y="${y + 6}" font-size="18" fill="#1e1033" font-family="Rubik Variable, Arial">${acc}</text>`;
+    h += `<ellipse cx="${x}" cy="${y}" rx="5.6" ry="4.2" transform="rotate(-20 ${x} ${y})" fill="#1e1033"/><line x1="${x + 5.2}" y1="${y - 1}" x2="${x + 5.2}" y2="${y - 24}" stroke="#1e1033" stroke-width="1.3"/>`;
+  });
+  return h + '</svg>';
+}
+const SUNG = [['G', 4], ['B', 4, '♭'], ['A', 4, '♭'], ['C', 5], ['B', 4, '♭'], ['G', 4], ['F', 4], ['E', 4, '♭']];
+const SUNG_N = ['G', 'B♭', 'A♭', 'C', 'B♭', 'G', 'F', 'E♭'];
+function whyBlock(o) {
+  const played = o.played, marks = o.marks;
+  const ml = { h: '●', m: '○', w: '✕' };
+  return `<div class="card" style="padding:10px 10px 12px;gap:6px">
+    <div class="marks-row" dir="ltr"><span class="rl">${T('Sung', 'שרתם')}</span><div style="flex:1;min-width:0">${staff(SUNG)}</div></div>
+    <div class="marks-row" dir="ltr"><span class="rl"></span>${SUNG_N.map((n) => `<span class="n" style="background:none">${B(N(n))}</span>`).join('')}</div>
+    <div class="marks-row" dir="ltr"><span class="rl">${T('Played', 'ניגנתם')}</span>${played.map((n, i) => `<span class="n ${marks[i] !== 'h' ? 'diff' : ''}">${n ? B(N(n)) : '–'}<i>${ml[marks[i]]}</i></span>`).join('')}</div>
+    <div class="legend" style="margin-top:2px">${T('● hit · ○ missed · ✕ wrong or extra', '● נכון · ○ חסר · ✕ שגוי או מיותר')}</div></div>`;
+}
+// ───────────────────────────────── screens
+const SCREENS = [];
+const add = (s) => SCREENS.push(s);
+const GROUPS = { 1: '1 · Where it lives', 2: '2 · No MIDI keyboard', 3: '3 · The brief page', 4: '4 · The take (hands-free)', 5: '5 · The verdict after a pair', 6: '6 · Together', 7: '7 · Level and stage progress', 8: '8 · Session summary' };
+
+// 1a · the tile in the Improvise place (the Improvisation studio)
+add({ id: 'tile-improv', g: 1, t: '1a · Tile in the piano Improvise place', why: 'The Improvise place is the Improvisation studio. The game tile sits under its keyboard, with the player\'s level and stage and the best line. It opens the one route.',
+  note: { en: 'MIDI keyboard connected: the tile shows "Level 3 · In time" and the best line. The studio above is today\'s, unchanged.', he: 'מקלדת MIDI מחוברת: באריח "רמה 3 · בזמן" והקו הארוך ביותר. הסטודיו למעלה כמו היום, בלי שינוי.' },
+  body: (dev) => {
+    const studio = `${head(T('Improvisation studio', 'סטודיו לאלתור'), `<span class="flag">${I.flag}</span>`, false)}
+      <div class="tabs">${[['Scales', 'סולמות'], ['Rules', 'כללים'], ['Phrase', 'משפט'], ['Vary', 'וריאציה'], ['Trade', 'חילופים']].map(([e, h], i) => `<span class="${i ? '' : 'on'}">${T(e, h)}</span>`).join('')}</div>
+      <div class="howit"><i>?</i>${T('How it works', 'איך זה עובד')}</div>
+      <div class="pills"><span class="on">${T('Scale rotation', 'מחזור סולמות')}</span><span>${T('The Barry Harris way', 'הדרך של בארי האריס')}</span></div>
+      <div class="keyrow"><span>${T('Key', 'סולם')} ${B('C')}</span><span class="seg">${[1, 2, 3, 4, 5].map((n) => `<span class="${n === 1 ? 'on' : ''}">${n}</span>`).join('')}</span></div>
+      <div class="sel"><span>${B('ii–V–I · C')}</span>${I.chev}</div>
+      <div style="margin-top:10px">${chords(-1).replace(/F<sup>m7<\/sup>/, 'D<sup>m7</sup>').replace(/B♭<sup>7<\/sup>/, 'G<sup>7</sup>').replace(/E♭<sup>maj7<\/sup>/, 'C<sup>maj7</sup>')}</div>
+      <div class="take-btn" style="margin-top:12px">${I.play}${T('Start', 'להתחיל')}</div>
+      <div style="margin-top:8px">${keyboard([])}</div>`;
+    const tile = `<p class="capt2">${T('Game', 'משחק')}</p>
+      <div class="tile"><span class="gi">${GLYPH_SM()}</span><span class="tx"><b>${TITLE()}</b><small>${T('Sing a line you hear inside, then play it.', 'שרים קו ששומעים בפנים, ואז מנגנים אותו.')}</small><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px"><span class="stg">${lvl(3, 'b')}</span><small>${T('Best line: 9 notes', 'הקו הארוך: 9 צלילים')}</small></span></span><span class="chev">${I.chev}</span></div>`;
+    return `<div class="col ${dev === 'desk' ? 'wide' : ''}">${studio}${tile}</div>`;
+  } });
+
+// 1b · the keys games list
+add({ id: 'tile-games', g: 1, t: '1b · Card in the keys games list', why: 'The same route as a card in the keys games list (Q1 default: both). Instrument filter on. The chip shows the level and stage.',
+  note: { en: 'Filter "Instrument & sound". The card chip reads the level and stage in words; the rank bar of other cards is not used (a game level has stages, not a bar).', he: 'מסנן "כלי וסאונד". על הכרטיס: הרמה והשלב במילים. בלי פס הדרגה של כרטיסים אחרים (לרמה של המשחק יש שלבים, לא פס).' },
+  body: (dev) => {
+    const cards = [
+      { g: GLYPH_SM(), t: TITLE(), p: T('Sing a line you hear inside, then play it.', 'שרים קו ששומעים בפנים, ואז מנגנים אותו.'), s: `<span class="stg" style="font-size:14.5px">${lvl(3, 'b')}</span>` },
+      { t: T('Play It Back', 'לנגן בחזרה'), p: T('Hear a phrase, play it back on your instrument.', 'שומעים משפט ומנגנים אותו בחזרה על הכלי שלכם.'), s: `<span class="stg">${T('Stage 1', 'שלב 1')}<i></i></span>` },
+      { t: T('Voicing Sprint', 'ספרינט וויסינגים'), p: T('A chord symbol appears: play the voicing. 60 seconds.', 'מופיע סימן אקורד: מנגנים את הוויסינג. 60 שניות.'), s: `<span class="stg">${T('Stage 1', 'שלב 1')}<i></i></span>` },
+      { t: T('Comp Caller', 'קורא הליווי'), p: T('Comp the called rhythm on the changes.', 'מלווים במקצב שנקרא על המהלך.'), s: `<span class="stg">${T('Stage 1', 'שלב 1')}<i></i></span>` },
+    ];
+    const ph = '<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="3" fill="#dfd0f7"/><rect x="8" y="9" width="8" height="6" rx="1.5" fill="#6d28d9"/></svg>';
+    const grid = cards.map((c) => `<div class="pcard"><span class="gi">${c.g ?? ph}</span><h3>${c.t}</h3><p>${c.p}</p>${c.s}</div>`).join('');
+    return `<div class="col ${dev === 'desk' ? 'wide' : ''}">${head(T('Games', 'משחקים'), `<span class="flag">${I.flag}</span>`, true)}
+      <div class="filters">${[['All', 'הכול'], ['Ear &amp; harmony', 'שמיעה והרמוניה'], ['Rhythm', 'קצב'], ['Memory', 'זיכרון'], ['Reading &amp; theory', 'קריאה ותיאוריה'], ['Instrument &amp; sound', 'כלי וסאונד']].map(([e, h], i) => `<span class="fchip ${i === 5 ? 'on' : ''}">${T(e, h)}</span>`).join('')}</div>
+      <div class="grid">${grid}</div></div>`;
+  } });
+
+// 2a · the card without MIDI, sorted last
+add({ id: 'nomidi-card', g: 2, t: '2a · No MIDI: the card, sorted last', why: 'Spec §2.1: without a MIDI keyboard the card stays, sorted after the playable cards, with "Needs a MIDI keyboard" in place of the level. No zero, no lock glyph.',
+  note: { en: 'The same card in the studio shows the same line. A keyboard icon, not a lock: nothing failed.', he: 'באריח שבסטודיו אותה שורה. סמל מקלדת ולא מנעול: שום דבר לא נכשל.' },
+  body: (dev) => {
+    const ph = '<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="3" fill="#dfd0f7"/><rect x="8" y="9" width="8" height="6" rx="1.5" fill="#6d28d9"/></svg>';
+    const play = [[T('Enclosure Target', 'מטרת הכיתור'), T('Enclose the chord tone, land it on the beat.', 'מכתרים את צליל האקורד ונוחתים עליו בפעמה.')], [T('Staff Runner', 'רץ החמשה'), T('Read the note at the marker, play it on its beat.', 'קוראים את התו שבסמן ומנגנים אותו על הפעמה.')], [T('Guide-Tone Runner', 'רץ הצלילים המנחים'), T('A 3rd or 7th on every change, in time.', 'טרצה או ספטימה על כל החלפה, בזמן.')]];
+    const grid = play.map(([t, p]) => `<div class="pcard"><span class="gi">${ph}</span><h3>${t}</h3><p>${p}</p><span class="stg">${T('Stage 1', 'שלב 1')}<i></i></span></div>`).join('')
+      + `<div class="pcard dimc"><span class="gi">${GLYPH_SM()}</span><h3>${TITLE()}</h3><p>${T('Sing a line you hear inside, then play it.', 'שרים קו ששומעים בפנים, ואז מנגנים אותו.')}</p><span class="stg need">${I.keys}${T('Needs a MIDI keyboard', `צריך מקלדת ${B('MIDI')}`)}</span></div>`;
+    return `<div class="col ${dev === 'desk' ? 'wide' : ''}">${head(T('Games', 'משחקים'), `<span class="flag">${I.flag}</span>`, true)}
+      <div class="filters">${[['All', 'הכול'], ['Ear &amp; harmony', 'שמיעה והרמוניה'], ['Rhythm', 'קצב'], ['Memory', 'זיכרון'], ['Reading &amp; theory', 'קריאה ותיאוריה'], ['Instrument &amp; sound', 'כלי וסאונד']].map(([e, h], i) => `<span class="fchip ${i === 5 ? 'on' : ''}">${T(e, h)}</span>`).join('')}</div>
+      <div class="grid">${grid}</div></div>`;
+  } });
+
+// 2b · opened without MIDI
+add({ id: 'nomidi-page', g: 2, t: '2b · No MIDI: the game is closed', why: 'Opening it without MIDI shows the brief page only: one line (why), the MIDI input check with "Connect a keyboard", and Back. No "use the mic instead" (O5).',
+  note: { en: 'Two controls only: Connect a keyboard, Back. The input check here never says "or switch to the microphone" (difference 3).', he: 'רק שני כפתורים: חיבור מקלדת, חזרה. בדיקת הקלט כאן לא אומרת "או עברו למיקרופון" (הבדל 3).' },
+  body: () => `<div class="col">${head('', `<span class="flag">${I.flag}</span>`)}
+    <div class="gs-hero"><svg class="lines" viewBox="0 0 100 50" preserveAspectRatio="none">${[14, 20, 26, 32, 38].map((y) => `<line x1="0" x2="100" y1="${y}" y2="${y}"/>`).join('')}</svg>${GLYPH(132)}</div>
+    <div class="gs-title"><h2>${TITLE()}</h2>
+      <div class="task-brief"><p class="tb-what">${T('This game needs a MIDI keyboard: the mic hears your voice, the keys come in by MIDI.', `המשחק צריך מקלדת ${B('MIDI')}: המיקרופון שומע את הקול, והמקשים נכנסים ב־${B('MIDI')}.`)}</p></div></div>
+    <div class="gs-col">
+      <div class="input-check"><span class="ic-icon">${I.keys}</span><span><b>${B('MIDI')}:</b> ${T('No MIDI device', `אין התקן ${B('MIDI')}`)}</span></div>
+      <p class="ic-hint">${T('Plug in your MIDI keyboard and play a note.', `חברו את מקלדת ה־${B('MIDI')} ונגנו צליל.`)}</p>
+    </div>
+    <div class="bottom"><span class="take-btn">${I.keys}${T('Connect a keyboard', 'חיבור מקלדת')}</span><span class="btn2">${T('Back', 'חזרה')}</span></div></div>` });
+
+// 3 · the brief page
+add({ id: 'brief', g: 3, t: '3 · Brief page: level, stage, inputs', why: 'The game setup page (hero, title, task brief, How to play, input check, rows, Start). The brief names the task and the inputs rule; the Level row opens the levels sheet (screen 7).',
+  note: { en: 'The input check shows the connected keyboard and the mic level. The last line of the brief states O5. One click: Start.', he: 'בדיקת הקלט מראה את המקלדת המחוברת ואת עוצמת המיקרופון. השורה האחרונה בתקציר אומרת את O5. לחיצה אחת: להתחיל.' },
+  body: () => `<div class="col">${head('', `<span class="flag">${I.flag}</span>`)}
+    <div class="gs-hero" style="height:150px"><svg class="lines" viewBox="0 0 100 50" preserveAspectRatio="none">${[14, 20, 26, 32, 38].map((y) => `<line x1="0" x2="100" y1="${y}" y2="${y}"/>`).join('')}</svg>${GLYPH(110)}</div>
+    <div class="gs-title"><h2>${TITLE()}</h2>
+      <div class="task-brief"><p class="tb-what">${T('Sing a 2-bar line, then play what you sang.', 'שירו קו של 2 תיבות, ואז נגנו את מה ששרתם.')}</p>
+      <div class="tb-how">${T('Mic: your voice only. Keys: by MIDI.', `מיקרופון: רק הקול. מקשים: ב־${B('MIDI')}.`)}</div></div></div>
+    <span class="gs-howto">${T('How to play', 'איך משחקים')}${I.chev}</span>
+    <div class="gs-col">
+      <div class="input-check"><span class="ic-icon">${I.keys}</span><span><b>${B('MIDI')}:</b> ${B('Roland ES920')}</span><span class="ic-icon" style="margin-inline-start:8px">${I.mic}</span><span class="ic-meter">${[39, 48, 56, 65, 74, 83, 91, 100].map((h, i) => `<i class="${i < 5 ? 'on' : ''}" style="height:${h}%"></i>`).join('')}</span><span class="ic-link">${I.check}</span></div>
+      <div class="gs-row"><span class="k">${T('Level', 'רמה')}</span><span class="v"><b>3</b><small>${st('b')} · ${B('ii–V–I')}</small></span><span class="chev">${I.chev}</span></div>
+      <div class="gs-row"><span class="k">${T('Best line', 'הקו הארוך')}</span><span class="v"><small>${T('9 notes', '9 צלילים')}</small></span></div>
+    </div>
+    <div class="bottom"><span class="take-btn">${T('Start', 'להתחיל')}</span></div></div>` });
+
+// 4 · the take
+const takeFrame = (o) => `<div class="col">${head(TITLE(), tempo(o.bpm ?? 84), false, true)}${hud({ lv: `3 · ${st('b')}`, key: 'E♭', lap: o.lap ?? 2, lives: o.lives ?? 3 })}
+  <div class="take-top">${inputs()}${phases(o.ph)}</div>
+  <div class="board">${o.board}</div>
+  ${o.beats}${o.line ?? ''}${o.after ?? spanChip()}</div>`;
+add({ id: 'take-count', g: 4, t: '4a · Count-in (backdrop running)', why: 'The only click was Start. The backdrop (ii–V–I in E♭, 2 bars) is already playing; one bar of count-in with the click. This bar also measures the backdrop\'s leak; any key played from here to the end of the sing window voids the round.',
+  note: { en: 'Stop is the only control. "Sing" is next. The board shows the backdrop\'s chords; the trace area is empty until the voice comes in.', he: 'עצירה היא הכפתור היחיד. הבא בתור: "שרים". על הלוח אקורדי הרקע; הקו של הקול ריק עד שהקול נכנס.' },
+  body: () => takeFrame({ ph: { sing: 'cue', play: '' }, board: `<div class="card"><p class="cue-big">${T('Get ready to sing', 'מתכוננים לשיר')}</p><p class="cue-sub">${T('2 bars, then play them', '2 תיבות, ואז מנגנים אותן')}</p>${chords(-1)}</div>`, beats: beats({ count: true, cnow: 2, n: 8, now: -1 }), line: `<p class="adv-line">${T('Count-in…', 'ספירה…')}</p>` }) });
+add({ id: 'take-sing', g: 4, t: '4b · Sing window: the live pitch trace', why: 'Sing is lit. A mic level ring and a live trace of the learner\'s own pitch; no target lanes, because there is no target. The chord strip marks the bar now. The beat dots carry the click.',
+  note: { en: 'Bar 2, beat 2 of the sing window. No keys may sound here. The legend names both marks: the voice line and the now dot.', he: 'תיבה 2, פעמה 2 בחלון השירה. אסור לנגן כאן. המקרא מסביר את שני הסימנים: קו הקול ונקודת ה"עכשיו".' },
+  body: () => takeFrame({ ph: { sing: 'now', play: '' }, board: `<div class="card"><div class="ring-wrap">${ring(0.62)}<span class="lbl">${T('Listening to your voice', 'מקשיבים לקול שלכם')}</span></div>${trace(240)}${traceLegend()}${chords(1)}${chordLegend()}</div>`, beats: beats({ n: 8, now: 5 }), line: `<p class="adv-line">${T('Sing', 'שרים')}</p>` }) });
+add({ id: 'take-turn', g: 4, t: '4c · Turn bar: "Play" cue', why: 'The backdrop holds the last chord for one bar while the sung frames become a line and the rules run. The line passed, so Play shows with a one-beat cue. Nothing of the sung line is shown.',
+  note: { en: 'Sing is done (a check). Play is cued (outlined) and lights on the next downbeat. The board shows no sung line on purpose: the learner plays from the ear.', he: '"שרים" הסתיים (וי). "מנגנים" מסומן ונדלק בפעמה הבאה. הלוח ריק בכוונה, כדי לנגן מהאוזן.' },
+  body: () => takeFrame({ ph: { sing: 'done', play: 'cue' }, board: `<div class="card"><p class="cue-big">${T('Now play it', 'עכשיו מנגנים')}</p><p class="cue-sub">${T('Same 2 bars, on the click', 'אותן 2 תיבות, על הקליק')}</p>${chords(-1)}</div>`, beats: beats({ n: 4, now: 3 }), line: `<p class="adv-line">${T('Play, on the next bar', 'מנגנים, בתיבה הבאה')}</p>` }) });
+add({ id: 'take-play', g: 4, t: '4d · Play window: the keys light up', why: 'Play is lit. The backdrop repeats the same bars (same chords, same voicings). The keys the learner plays light up; the sung line is not shown. The mic is not graded here.',
+  note: { en: 'Five notes played so far; the key now is yellow. A legend under the keyboard. The bar now is marked in the chord strip.', he: 'עד עכשיו נוגנו חמישה צלילים; המקש של עכשיו בצהוב. מקרא מתחת למקלדת. התיבה של עכשיו מסומנת ברצועת האקורדים.' },
+  body: () => takeFrame({ ph: { sing: 'done', play: 'now' }, board: `<div class="card">${keyboard([55, 56, 58, 60], 58)}${kbLegend()}${chords(1)}${chordLegend()}</div>`, beats: beats({ n: 8, now: 4 }), line: `<p class="adv-line">${T('Play', 'מנגנים')}</p>` }) });
+
+// 5 · the verdict
+add({ id: 'verdict-clean', g: 5, t: '5a · Verdict: matched', why: 'One line over the verdict bar, which is also the next lap\'s count-in. A clean lap adds tempo (♩ 84 → 88). No tap: the next sing window opens on the click.',
+  note: { en: 'The verdict bar doubles as the next count-in (the dots). The span chip grew to 8 notes.', he: 'פס התוצאה הוא גם הספירה לסיבוב הבא (הנקודות). הקו הארוך גדל ל־8 צלילים.' },
+  body: () => takeFrame({ bpm: 88, lap: 3, ph: { sing: 'cue', play: '' }, board: `<div class="card"><p class="cue-big">${T('Next line', 'הקו הבא')}</p><p class="cue-sub">${T('A new line, in the next key', 'קו חדש, בסולם הבא')}</p>${chords(-1)}</div>`, beats: beats({ count: true, cnow: 1, n: 8, now: -1 }), line: `<div class="fb ok"><p class="ln">${T('You played your line ✓', 'ניגנתם את הקו שלכם ✓')}</p><p class="sm">${T('Clean lap: a little faster', 'סיבוב נקי: קצת יותר מהר')}</p></div>`, after: spanChip(8, 9) }) });
+add({ id: 'verdict-diff', g: 5, t: '5b · Verdict: a note differed (Why? open)', why: 'The diagnostic names what differed: note 4, sung C, played D♭. Why? opens one staff with the sung line and the played line under it, the first difference outlined, with the legend.',
+  note: { en: 'Lap passed (7 of 8, at least 75 %). Why? is open here to show it; it stays shut unless tapped, and the run goes on by itself.', he: 'הסיבוב עבר (7 מתוך 8, לפחות 75%). כאן "למה?" פתוח כדי להראות אותו; בדרך כלל הוא סגור, והריצה ממשיכה לבד.' },
+  body: () => takeFrame({ bpm: 84, lap: 3, ph: { sing: 'cue', play: '' }, board: whyBlock({ played: ['G', 'B♭', 'A♭', 'D♭', 'B♭', 'G', 'F', 'E♭'], marks: ['h', 'h', 'h', 'w', 'h', 'h', 'h', 'h'] }), beats: beats({ count: true, cnow: 0, n: 8, now: -1 }), line: `<div class="fb bad"><p class="ln">${T(`Note 4: you sang ${N('C')}, played ${N('D♭')}.`, `צליל 4: שרתם ${B(N('C'))}, ניגנתם ${B(N('D♭'))}.`)}<span class="ng-why">${T('Why?', 'למה?')}</span></p><p class="sm">${T('Lap passed · 7/8', 'הסיבוב עבר · 7/8')}</p></div>`, after: spanChip(7, 9) }) });
+add({ id: 'verdict-rule', g: 5, t: '5c · Anti-degenerate retry', why: 'The sung line broke a rule (D2 at Level 3: at least 4 different notes). The play window does not open; the turn bar shows the rule\'s line, and the next bar is a new sing window. No life, no XP, never a fail.',
+  note: { en: 'Lives unchanged (3). The phase strip lights "Sing again". Why? would show the sung line with the rule marked.', he: 'החיים לא השתנו (3). פס השלבים מדליק "שרים שוב". "למה?" יראה את הקו ששרתם עם הכלל שלא התקיים.' },
+  body: () => takeFrame({ ph: { sing: 'cue', play: '', singLabel: T('Sing again', 'שרים שוב') }, board: `<div class="card"><p class="cue-big">${T('Sing a new line', 'שרים קו חדש')}</p><p class="cue-sub">${T('2 bars, then play them', '2 תיבות, ואז מנגנים אותן')}</p>${chords(-1)}</div>`, beats: beats({ n: 4, now: 2 }), line: `<div class="fb rule"><p class="ln">${T('Only 2 different notes: use at least 4.', 'רק 2 צלילים שונים: לפחות 4.')}<span class="ng-why">${T('Why?', 'למה?')}</span></p></div>` }) });
+add({ id: 'verdict-pause', g: 5, t: '5d · After 3 retries: the one pause', why: 'Three retries in a row in one lap: the run pauses on one line with two small buttons. Shorter = one level down for this run, no record change. The backdrop stops.',
+  note: { en: 'The only tap inside a run apart from a lost keyboard. Six retries in a run end it, uncounted ("Let\'s stop here: a shorter line next time").', he: 'הלחיצה היחידה בתוך ריצה, חוץ ממקלדת שהתנתקה. שש חזרות בריצה מסיימות אותה, בלי לספור אותה ("נעצור כאן: בפעם הבאה קו קצר יותר").' },
+  body: () => takeFrame({ ph: { sing: '', play: '' }, board: `<div class="card pause"><p class="cue-big" style="font-size:24px">${T('Let\'s try a shorter line?', 'ננסה קו קצר יותר?')}</p><div class="btnrow"><span class="k-btn">${T('Shorter', 'קצר יותר')}</span><span class="k-btn ghost">${T('Go on', 'ממשיכים')}</span></div></div>`, beats: '', line: '' }) });
+
+// 6 · Together
+const togFrame = (o) => `<div class="col">${head(TITLE(), o.end ?? tempo(84), false, true)}${hud({ lv: `3 · ${st('d')}`, key: 'E♭', lap: o.lap ?? 1 })}
+  <div class="take-top">${inputs()}${o.ph ?? ''}</div><div class="board">${o.board}</div>${o.beats ?? ''}${o.line ?? ''}${o.after ?? '<div style="height:14px;flex:none"></div>'}</div>`;
+const bleedIcon = `<span class="icon-btn sq" aria-label="${T('Test bleed again', 'לבדוק זליגה שוב')}" title="${T('Test bleed again', 'לבדוק זליגה שוב')}">${I.hp}</span>`;
+add({ id: 'tog-check', g: 6, t: '6a · Together: the bleed check', why: 'At the start of every Together run (not once per route): play three loud notes in three registers, without singing, with the backdrop on. MIDI gives the notes; the mic must hear none of them.',
+  note: { en: 'Low C played and not heard by the mic; middle E now. About 4 s. A legend names the two lines in each box.', he: 'דו נמוך נוגן והמיקרופון לא שמע אותו; עכשיו מי באמצע. בערך 4 שניות. המקרא מסביר את שתי השורות בכל תיבה.' },
+  body: () => togFrame({ end: '', board: `<div class="card"><p class="cue-big" style="font-size:22px;line-height:1.3">${T('Play low C, middle E, high G, loud. Don\'t sing.', 'נגנו דו נמוך, מי באמצע וסול גבוה, חזק. בלי לשיר.')}</p>
+    <div class="tri" dir="ltr"><div><b>${T('Low C', 'דו נמוך')}</b><span class="st ok">${I.check}${T('played', 'נוגן')}</span><small>${T('mic: nothing', 'מיקרופון: כלום')}</small></div><div class="now"><b>${T('Middle E', 'מי באמצע')}</b><span class="st wait">${T('now', 'עכשיו')}</span><small>&nbsp;</small></div><div><b>${T('High G', 'סול גבוה')}</b><span class="st wait">${T('next', 'הבא')}</span><small>&nbsp;</small></div></div>
+    <div class="legend">${T('Top: the key, by MIDI. Bottom: what the mic heard.', `למעלה: המקש, לפי ${B('MIDI')}. למטה: מה שהמיקרופון שמע.`)}</div></div>`, line: `<p class="adv-line">${T('Checking the mic', 'בודקים את המיקרופון')}</p>` }) });
+add({ id: 'tog-bleed', g: 6, t: '6b · Bleeds: the headphones prompt', why: 'The mic heard the piano, so Together stays closed for this run. One line, one measured fact, how to fix it, then Test bleed again or Back to At tempo.',
+  note: { en: 'Headphones in the piano\'s own jack mute its speakers (the ES920 and most digital pianos). Nothing is lost: stage c stays open.', he: 'אוזניות בשקע של הפסנתר משתיקות את הרמקולים שלו (ES920 ורוב הפסנתרים הדיגיטליים). שום דבר לא הולך לאיבוד: שלב "בטמפו" נשאר פתוח.' },
+  body: () => togFrame({ end: '', board: `<div class="card closed"><p class="big">${T('Together needs headphones: the mic hears the piano.', '"ביחד" צריך אוזניות: המיקרופון שומע את הפסנתר.')}</p>
+    <div class="tri" dir="ltr"><div><b>${T('Low C', 'דו נמוך')}</b><span class="st ok">${I.check}${T('played', 'נוגן')}</span><small>${T('mic: nothing', 'מיקרופון: כלום')}</small></div><div><b>${T('Middle E', 'מי באמצע')}</b><span class="st ok">${I.check}${T('played', 'נוגן')}</span><small style="color:#d6304f;font-weight:600">${T('mic heard it', 'המיקרופון שמע')}</small></div><div><b>${T('High G', 'סול גבוה')}</b><span class="st ok">${I.check}${T('played', 'נוגן')}</span><small style="color:#d6304f;font-weight:600">${T('mic heard it', 'המיקרופון שמע')}</small></div></div>
+    <p class="sm" style="font-size:15px;color:var(--ink-soft)">${T('The mic heard 2 of 3 notes.', 'המיקרופון שמע 2 מתוך 3 צלילים.')}</p>
+    <div class="hp">${I.hp}<span>${T('Plug headphones into the piano\'s own jack: its speakers go quiet.', 'חברו אוזניות לשקע של הפסנתר עצמו: הרמקולים שלו משתתקים.')}</span></div></div>`,
+    after: `<div class="bottom"><span class="take-btn">${I.redo}${T('Test bleed again', 'לבדוק זליגה שוב')}</span><span class="btn2">${T('Back to At tempo', 'חזרה ל"בטמפו"')}</span></div>` }) });
+add({ id: 'tog-take', g: 6, t: '6c · Together: sing and play at once', why: 'After a clean check ("No bleed: Together is open." for one bar). One lit mark, Sing + play. The keys light up and the voice trace runs over them; the voice is graded against what the hands play.',
+  note: { en: 'The verdict of the previous lap is the line: "Sung 7 of 9 with the hands." (a lap passes at 75 %). The headphones icon in the header runs the bleed test again.', he: 'שורת התוצאה של הסיבוב הקודם: "שרתם 7 מתוך 9 יחד עם הידיים." (סיבוב עובר ב־75%). סמל האוזניות בכותרת מריץ שוב את בדיקת הזליגה.' },
+  body: () => togFrame({ lap: 3, end: bleedIcon + tempo(84), ph: phases({ together: true }), board: `<div class="card"><div class="ring-wrap">${ring(0.5)}<span class="lbl">${T('Voice and keys together', 'קול ומקשים ביחד')}</span></div>${keyboard([55, 58, 56, 60], 60)}${trace(200)}<div class="legend"><span><i class="sw" style="background:#c9b2f5"></i>${T('Keys you played', 'מקשים שניגנתם')}</span><span><i class="ln"></i>${T('Your voice, live', 'הקול שלכם, בזמן אמת')}</span></div>${chords(1)}</div>`, beats: beats({ n: 8, now: 4 }), line: `<div class="fb ok"><p class="ln">${T('Sung 7 of 9 with the hands.', 'שרתם 7 מתוך 9 יחד עם הידיים.')}</p></div>`, after: '<div style="height:14px"></div>' }) });
+
+// 7 · level and stage progress
+const LV = () => [
+  [0, T('3 notes · drone', '3 צלילים · צליל ממושך'), 'cccc', '3'],
+  [1, T('5 notes · one chord', '5 צלילים · אקורד'), 'cccc', '5'],
+  [2, T('2 bars · one chord', '2 תיבות · אקורד'), 'ccco', '8'],
+  [3, T('2 bars · ii–V–I', '2 תיבות · ii–V–I'), 'cnoo', '9'],
+  [4, T('2 bars · + minor', '2 תיבות · + מינור'), 'oxxx', ''],
+  [5, T('2 bars · swing', '2 תיבות · סווינג'), 'xxxx', ''],
+  [6, T('4 bars · blues', '4 תיבות · בלוז'), 'xxxx', ''],
+  [7, T('4 bars · jazz blues', '4 תיבות · בלוז ג׳אז'), 'xxxx', ''],
+  [8, T('4 bars · standards', '4 תיבות · סטנדרטים'), 'xxxx', ''],
+];
+add({ id: 'levels', g: 7, t: '7 · Levels, stages, best line, badges', why: 'Opened from the Level row of the brief page. Each level: a short line, four stage marks (Free play, In time, At tempo, Together), the best line in notes. Legend at the top. The three badges at the bottom, with what earns them.',
+  note: { en: 'Level 3: Free play cleared, In time now. Level 4 shows "open" at Free play: one level above is allowed (§10.2). Together never gates the next level (Q4), so Level 2 is cleared with Together open.', he: 'רמה 3: "נגינה חופשית" עברה, "בזמן" עכשיו. ברמה 4 "נגינה חופשית" פתוחה: מותר רמה אחת מעל (§10.2). "ביחד" אף פעם לא חוסם את הרמה הבאה (Q4), ולכן רמה 2 עברה ו"ביחד" פתוח בה.' },
+  body: (dev) => {
+    const mk = (c) => `<span class="mk"><i class="${c}"></i></span>`;
+    const rows = LV().map(([n, d, m, b]) => `<div class="lv row ${n === 3 ? 'now' : ''} ${m === 'xxxx' ? 'closedrow' : ''}"><span class="nm"><b>${T('Level', 'רמה')} ${n}</b><small>${d.replace(/ii–V–I/, B('ii–V–I'))}</small></span>${[...m].map(mk).join('')}<span class="bst">${b}</span></div>`).join('');
+    const sheet = `<div class="sheet"><span class="grip"></span><h2>${T('Levels', 'רמות')}</h2>
+      <div class="lgd"><span>${mk('c')}${T('cleared', 'עבר')}</span><span>${mk('n')}${T('now', 'עכשיו')}</span><span>${mk('o')}${T('open', 'פתוח')}</span><span>${mk('x')}${T('not yet', 'עוד לא')}</span></div>
+      <div class="lv hd"><span></span><span>${T('Free play', 'חופשי')}</span><span>${T('In time', 'בזמן')}</span><span>${T('At tempo', 'בטמפו')}</span><span>${T('Together', 'ביחד')}</span><span>${T('Best (notes)', 'שיא (צלילים)')}</span></div>
+      ${rows}
+      <div class="badges" style="margin-top:4px"><div class="bdg got"><span class="medal">${I.medal}</span><b>${T('Sang it, played it', 'שרתי, ניגנתי')}</b><small>${T('Level 2 cleared', 'רמה 2 עברה')}</small></div><div class="bdg"><span class="medal">${I.medal}</span><b>${T('Hear it inside', 'שומעים בפנים')}</b><small>${T('Clear Level 5', 'לעבור את רמה 5')}</small></div><div class="bdg"><span class="medal">${I.medal}</span><b>${T('Together', 'ביחד')}</b><small>${T('Clear Together, Level 3 or up', 'לעבור "ביחד" מרמה 3')}</small></div></div></div>`;
+    return `<div class="col" style="opacity:.9">${head('', `<span class="flag">${I.flag}</span>`)}<div class="gs-hero" style="height:150px"></div><div class="gs-title"><h2>${TITLE()}</h2></div></div><div class="dim">${sheet}</div>`;
+  } });
+
+// 8 · session summary
+add({ id: 'debrief', g: 8, t: '8 · Session summary (shared game debrief)', why: 'The run ends in the one session frame every game uses: the result, the facts, one line on the clear rule with the measured value, XP, then Back / Play again.',
+  note: { en: 'Six laps, 5 passed. 2 of the last 3 runs at 80 % or more clears In time, so At tempo opens. No zero is shown; the record line shows the best before.', he: 'שישה סיבובים, 5 עברו. 2 מתוך 3 הריצות האחרונות ב־80% ומעלה מעבירות את "בזמן", ו"בטמפו" נפתח. אין אפס; שורת השיא מראה את השיא הקודם.' },
+  body: () => `<div class="col"><div class="sf-head"><span class="icon-btn sq">${I.back}</span><b>${TITLE()}</b></div>
+    <div class="sf-res"><small>${T('Result', 'תוצאה')}</small><b>${T('Run over · Level 3 · In time', 'הריצה נגמרה · רמה 3 · בזמן')}</b><span>${T('In time cleared: At tempo is open', '"בזמן" עבר: "בטמפו" פתוח')}</span></div>
+    <div class="sf-stats">
+      <div><small>${T('Score', 'ניקוד')}</small><b>412</b></div><div><small>${T('Best', 'שיא')}</small><b class="nb">412</b></div><div><small>${T('Notes matched', 'צלילים תואמים')}</small><b>46</b></div>
+      <div><small>${T('Different', 'שונים')}</small><b>5</b></div><div><small>${T('Laps passed', 'סיבובים שעברו')}</small><b dir="ltr">5/6</b></div><div><small>${T('Match', 'התאמה')}</small><b dir="ltr">90%</b></div>
+      <div><small>${T('Longest line', 'הקו הארוך')}</small><b>${T('9 notes', '9 צלילים')}</b></div><div><small>${T('Tempo reached', 'טמפו')}</small><b>${B('♩ 96')}</b></div><div><small>${T('Retries', 'חזרות')}</small><b>2</b></div></div>
+    <p class="sf-line">${T('<b>In time:</b> 2 of the last 3 runs at 80 % or more (this run 90 %, the one before 84 %). Next: At tempo, up to ♩ 92.', `<b>בזמן:</b> 2 מתוך 3 הריצות האחרונות ב־80% ומעלה (הריצה הזאת 90%, הקודמת 84%). הבא: "בטמפו", עד ${B('♩ 92')}.`)}</p>
+    <span class="xp">${B('+18 XP')}</span>
+    <p class="sf-line" style="font-size:14px">${T('New best score: 412 (before: 380).', 'שיא חדש: 412 (קודם: 380).')}</p>
+    <div class="sf-bar"><span class="btn2">${T('Back', 'חזרה')}</span><span class="take-btn">${T('Play again', 'לשחק שוב')}</span></div></div>` });
+
+// ───────────────────────────────── frame / stage / viewer
+function frame(s, lang, dev) {
+  he = lang === 'he';
+  const body = s.body(dev);
+  const sideOn = s.id === 'tile-improv' ? 'improv' : s.id.startsWith('tile-games') || s.id === 'nomidi-card' ? 'games' : s.id === 'debrief' ? null : 'games';
+  const inner = dev === 'desk' && sideOn ? `${side(sideOn)}<div class="main">${body}</div>` : dev === 'desk' ? `<div class="main">${body}</div>` : body;
+  return `<div class="${dev}"><div class="scr" dir="${he ? 'rtl' : 'ltr'}" lang="${lang}" >${inner}</div></div>`;
+}
+let fLang = 'both', fDev = 'both';
+function frames() {
+  const out = [];
+  for (const s of SCREENS) for (const lang of ['he', 'en']) for (const dev of ['phone', 'desk']) {
+    if (fLang !== 'both' && fLang !== lang) continue;
+    if (fDev !== 'both' && fDev !== dev) continue;
+    out.push({ s, lang, dev });
+  }
+  return out;
+}
+function renderStage() {
+  const st = document.getElementById('stage');
+  let h = '';
+  let lastG = 0;
+  const list = frames();
+  for (const s of SCREENS) {
+    const mine = list.filter((f) => f.s === s);
+    if (!mine.length) continue;
+    if (s.g !== lastG) { h += `<h2 style="font-size:18px;margin:26px 0 8px">${GROUPS[s.g]}</h2>`; lastG = s.g; }
+    h += `<div class="ctx"><h2>${s.t}</h2><p class="why">${s.why}</p><div class="thumbs">`;
+    for (const f of mine) {
+      const sc = f.dev === 'phone' ? 0.62 : 0.32;
+      const w = (f.dev === 'phone' ? 406 : 1292) * sc, ht = (f.dev === 'phone' ? 860 : 812) * sc;
+      h += `<div class="thumb" data-i="${list.indexOf(f)}" style="width:${Math.max(w, 240)}px"><p class="lab">${f.lang === 'he' ? 'עברית' : 'English'} · ${f.dev === 'phone' ? '390' : '1280'}</p>
+        <div class="box" style="width:${w}px;height:${ht}px"><div class="sc" style="transform:scale(${sc})">${frame(f.s, f.lang, f.dev)}</div></div>
+        <p class="note" dir="${f.lang === 'he' ? 'rtl' : 'ltr'}">${f.s.note[f.lang]}</p></div>`;
+    }
+    h += '</div></div>';
+  }
+  st.innerHTML = h;
+  st.querySelectorAll('.thumb').forEach((el) => el.addEventListener('click', () => openViewer(+el.dataset.i)));
+}
+// full-screen back / next viewer (memory: artifact-slideshow)
+let vi = 0;
+function showV() {
+  const list = frames();
+  const f = list[vi];
+  document.getElementById('vc').textContent = `${vi + 1} / ${list.length}`;
+  document.getElementById('vt').textContent = `${f.s.t} · ${f.lang === 'he' ? 'עברית' : 'English'} · ${f.dev === 'phone' ? '390' : '1280'}`;
+  const vn = document.getElementById('vn');
+  vn.textContent = f.s.note[f.lang];
+  vn.dir = f.lang === 'he' ? 'rtl' : 'ltr';
+  const vf = document.getElementById('vf');
+  vf.innerHTML = `<div class="sc">${frame(f.s, f.lang, f.dev)}</div>`;
+  const w = f.dev === 'phone' ? 406 : 1292, h = f.dev === 'phone' ? 860 : 812;
+  const k = Math.min(vf.clientWidth / w, vf.clientHeight / h, 1.4);
+  vf.firstChild.style.transform = `scale(${k})`;
+}
+function openViewer(i) { vi = i; document.getElementById('viewer').classList.add('open'); showV(); }
+function step(d) { const n = frames().length; vi = (vi + d + n) % n; showV(); }
+document.getElementById('vp').onclick = () => step(-1);
+document.getElementById('vnx').onclick = () => step(1);
+document.getElementById('vx').onclick = () => document.getElementById('viewer').classList.remove('open');
+document.getElementById('present').onclick = () => openViewer(0);
+document.addEventListener('keydown', (e) => {
+  if (!document.getElementById('viewer').classList.contains('open')) return;
+  if (e.key === 'Escape') document.getElementById('viewer').classList.remove('open');
+  if (e.key === 'ArrowRight') step(1);
+  if (e.key === 'ArrowLeft') step(-1);
+});
+window.addEventListener('resize', () => document.getElementById('viewer').classList.contains('open') && showV());
+function bindFilter(id, set) {
+  const g = document.getElementById(id);
+  const mark = (v) => g.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+  mark('both');
+  g.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { set(b.dataset.v); mark(b.dataset.v); renderStage(); }));
+}
+// ?shot=<id>&lang=he|en&dev=phone|desk renders one frame alone, at its own size (for the PNG renders)
+if (qs.get('shot')) {
+  document.body.className = 'shot';
+  document.querySelector('.bar').remove();
+  document.getElementById('intro').remove();
+  const s = SCREENS.find((x) => x.id === qs.get('shot'));
+  document.getElementById('stage').style.padding = '0';
+  document.getElementById('stage').innerHTML = frame(s, qs.get('lang'), qs.get('dev'));
+} else {
+  bindFilter('fLang', (v) => (fLang = v));
+  bindFilter('fDev', (v) => (fDev = v));
+  renderStage();
+}
+</script>
+</body>
+</html>
