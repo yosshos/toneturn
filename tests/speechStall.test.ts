@@ -4,7 +4,7 @@
 // `onended`; a fetch / decode / Kokoro clip with no deadline). Every wait in that path now has a deadline.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { BetweenTakes, SPEECH_CAP_MIN_MS, estimateSpeechMs, untilAbort, type BetweenPhase } from '../src/engine/piece/between';
+import { BetweenTakes, LINE_BREATH_MS, SPEECH_CAP_MIN_MS, estimateSpeechMs, untilAbort, type BetweenPhase } from '../src/engine/piece/between';
 import { browserFilesDeps, DECODE_MS, END_GRACE_MS, FETCH_MS, VoiceFiles, withDeadline, type FilesDeps } from '../src/speech/voice/files';
 import { voiceKey, VOICE_MODEL, type VoiceManifest } from '../src/speech/voice/manifest';
 import { BrowserPromptPlayer, MANIFEST_WAIT_MS, clearSpeechTrace, speechTrace, traceSpeech, type Narrator, type Recordings } from '../src/speech/tts';
@@ -43,8 +43,10 @@ describe('BetweenTakes: speech that never settles does not hold the next take', 
     expect(r.b.phase).toBe('speaking');
     await vi.advanceTimersByTimeAsync(200);
     expect(r.aborted()).toBe(true);
-    // the gap counts from the take's end, and it is long over: the take goes at once
-    await vi.advanceTimersByTimeAsync(0);
+    // the gap counts from the take's end and is long over, but a cut line still gets its breath before the count-in (owner 2026-12-18)
+    await vi.advanceTimersByTimeAsync(LINE_BREATH_MS - 100 - 1); // (the clock is 100 ms past the cut)
+    expect(r.log).toEqual(['cut']);
+    await vi.advanceTimersByTimeAsync(1);
     expect(r.log).toEqual(['cut', 'go']);
     expect(r.b.phase).toBe('idle');
   });
@@ -54,7 +56,7 @@ describe('BetweenTakes: speech that never settles does not hold the next take', 
     r.b.after([long]);
     await vi.advanceTimersByTimeAsync(31_000);
     expect(r.log).toEqual([]);
-    await vi.advanceTimersByTimeAsync(1000 + 1000);
+    await vi.advanceTimersByTimeAsync(1000 + 1000 + LINE_BREATH_MS);
     expect(r.log).toEqual(['cut', 'go']);
   });
   it('a line that ends in time is never cut, and goes once', async () => {

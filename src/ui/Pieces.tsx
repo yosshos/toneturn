@@ -3,7 +3,7 @@
 
 import { pieceInstOf, pieceInstOfInstrument } from '../engine/registry';
 import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
-import { pieceStageOf, remainingText } from './pieceStage';
+import { pieceStageOf, stageLineOf } from './pieceStage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TitleText } from './BidiText';
 import { titleLen } from './titleFit';
@@ -88,7 +88,8 @@ import { Icon } from './icons';
 import { recordHold } from '../speech/evidenceRing';
 import { HELD_EVIDENCE_MS, keepHeldEvidence, setPieceEvidence } from '../cloud/evidence';
 import { LineIcon } from './LineIcon';
-import { pieceTake } from '../engine/piece/take';
+import { pieceTake, preferNoRepeats } from '../engine/piece/take';
+import { analyzeTake } from '../engine/drills/analyze';
 import { fadeTouch, grossLine, musicStageLine, secondMarkOpen, touchFeedback, touchVerdict, watchLine, type TouchSaid } from '../engine/piece/touchLayer';
 import { MUSIC_FROM } from '../engine/piece/stages';
 import { layerGo } from './PieceDone';
@@ -1123,6 +1124,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   const [talking, setTalking] = useState(false);
   /** Owner 2026-12-03: while Toni briefs the next passage the score is already there (its range, scrolled to its start). */
   const [preview, setPreview] = useState<{ from: number; to: number } | null>(null);
+  /** Counts the takes' ends: the score scrolls to the start of the next passage (preview, or the same one again) at each, while Toni speaks. */
+  const [peek, setPeek] = useState(0);
   // owner 2026-12-13 (on-demand Listen): another range on the staff while it plays, the take held, the one-time line
   const [listenRange, setListenRange] = useState<{ from: number; to: number } | null>(null);
   const [listening, setListening] = useState(false);
@@ -1210,6 +1213,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   const p = nrOn ? nr!.piece : pFull;
   const ft: FlowTask = nrOn ? { ...ftO, task: { ...ftO.task!, from: 0, to: nr!.piece.bars.length - 1 } } : ftO;
   const task = ft.task;
+  // owner 2026-12-18: the stage line names the passage the score shows (the preview while Toni speaks, else the live task)
+  const liveBars = preview ?? (task ? { from: task.from, to: task.to } : null);
+  const stageLine = stageLineOf(stageNow, liveBars, p, lang, !!liveBars && liveBars.from === 0 && liveBars.to >= p.bars.length - 1 && (!!preview || (!ft.pre && !ft.memory)));
   // SPEC-SESSION-FRAME D1: ENTRY before the practice screen at a new session only (≥ 2 h since the last take) — after
   // the last session's summary when there is one (its Carry on opens it), never over the meet page, the promotion round's gate or a piece
   // learned on opening; within a session Back → open goes straight to practice
@@ -1733,6 +1739,10 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     pending.current = { pl, fl, auto: true, brief: short ?? brief, ahead };
     traceSpeech('take-end');
     setWaiting(true);
+    // owner 2026-12-18: at the take's end the score already shows where the next take starts (its passage, scrolled to its first
+    // bar) — during Toni's line and a rest question, not only when the count-in begins; the same passage again scrolls back too
+    if (nft.task) setPreview({ from: nft.task.from, to: nft.task.to });
+    setPeek((n) => n + 1);
     // a rest recommendation is a question: nothing plays or moves on until it is answered (Continue / Stop here);
     // review 2 N4: the count in the same line ("2 wrong notes. Take a break?")
     if (o.rest) {
@@ -1741,9 +1751,16 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
       return;
     }
     // a new kind: its brief in the same breath; the same kind on a new passage: the short "Next:" is already in the line
-    if (ahead) setPreview(ahead);
     between.current?.after([ln ?? ''].filter((x) => !!x));
   };
+  // the run read against the version without repeats (onTake above): handled once the screen is that version's
+  const redoNr = useRef<{ m: TakeMetrics; played: PlayedNote[]; frames?: readonly unknown[] } | null>(null);
+  useEffect(() => {
+    const r = redoNr.current;
+    if (!r || !nrOn) return;
+    redoNr.current = null;
+    onTake(r.m, r.played, r.frames);
+  });
   /** The rest prompt answered: Continue → the next take (its brief first when it has one); Stop here → the summary. */
   const answerRest = (a: 'continue' | 'stop') => {
     speech.current?.abort();
@@ -1923,14 +1940,30 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     // Level 4 only (W6) and the plan's repertoire cache follows every take
     const repCtx = repCtxOf({ ...sp, plan });
     // §2.8 the judge: the learner's hand span, the record's edition variants, voicing only where the piece is tagged
-    const out = pieceTake({ p, plan, flow, ft, drill, m: m0, played: played0, frames, cal, inst, src, bpm, flexible, lang, now: new Date(), day: localDay(new Date()), level: repCtx.level, repCtx, handSpan: settings.handSpan ?? null, variants: lib?.variants ?? null, voicing: !!lib?.technique.includes('voicing'), noRep: nrOn ? { map: nr!.map, to: pFull.bars.length - 1 } : null });
+    const takeIn = { p, plan, flow, ft, drill, m: m0, played: played0, frames, cal, inst, src, bpm, flexible, lang, now: new Date(), day: localDay(new Date()), level: repCtx.level, repCtx, handSpan: settings.handSpan ?? null, variants: lib?.variants ?? null, voicing: !!lib?.technique.includes('voicing'), noRep: nrOn ? { map: nr!.map, to: pFull.bars.length - 1 } : null };
+    const out = pieceTake(takeIn);
+    // owner 2026-12-18 (a whole run played without the repeats got no feedback): graded against the piece with its repeats played out
+    // it is "not played" or very poor — read it against the version without them, and when that reads it better, the run is that
+    // version's (the same path as the "without repeats" chip, take.ts preferNoRepeats). Pass rules untouched.
+    if (!nrOn && fullRun && nr && played0.length) {
+      const altDrill = inst.drill(chunkDrill(nr.piece, sp.id, 0, nr.piece.bars.length - 1, bpm, {}));
+      const altM = { ...analyzeTake(altDrill, bpm, played0, cal, { mic: m0.src === 'mic' }), ...(m0.src ? { src: m0.src } : {}) };
+      if (preferNoRepeats(out, altM)) {
+        redoNr.current = { m: altM, played: played0, frames };
+        setNoRep(true); // the next render reads the run as the full run without repeats; its take is handled there (the effect below)
+        return;
+      }
+    }
     if (out.kind === 'void') {
       // 2026-12-08: a take hardly played (a stray start) is not a take: nothing recorded, and the next one waits for the
       // player (a note or Play starts it; no count-in by itself)
-      setLine(he ? 'לא נוגן — מתחילים כשתנגנו.' : 'Not played — it starts when you play.');
+      const voidLn = he ? 'לא נוגן — מתחילים כשתנגנו.' : 'Not played — it starts when you play.';
+      setLine(voidLn);
       setIssue(null);
       setAuto(false);
       setGen((g) => g + 1);
+      // owner 2026-12-18: every take gets Toni's line, a void one too (never text alone)
+      void say([voidLn], undefined, { quick: true });
       return;
     }
     const m = out.m;
@@ -2284,13 +2317,22 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
           {task && !(task.from === 0 && task.to >= p.bars.length - 1) && <i className="pc-prog-now" style={{ left: `${((task.from / Math.max(1, p.bars.length)) * 100).toFixed(1)}%`, width: `${(((task.to - task.from + 1) / Math.max(1, p.bars.length)) * 100).toFixed(1)}%` }} />}
         </div>
       )}
-      {!summary && !doneNow && !running && stageNow && stageNow.tempo !== null && (
-        <p className="pc-stage-last field-hint" dir="auto" data-piece-last-stage={stageNow.stage}>
-          {he ? 'שלב אחרון: כל היצירה בטמפו, ' : 'Last stage: the whole piece to tempo, '}
-          <bdi dir="ltr">{`♩${stageNow.tempo}`}</bdi>
+      {/* owner 2026-12-18: the line follows the live task (what the score shows now: the next passage while Toni speaks) — "Last stage"
+          only over a real whole-piece run; a take of bars 25–28 reads "Whole piece ♩101 of ♩120 · now bars 25–28" */}
+      {!summary && !doneNow && !running && stageLine && (
+        <p className="pc-stage-last field-hint" dir="auto" data-piece-last-stage={stageLine.stage} data-stage-line={stageLine.kind}>
+          {stageLine.kind === 'last' ? (he ? 'שלב אחרון: כל היצירה בטמפו, ' : 'Last stage: the whole piece to tempo, ') : he ? 'כל היצירה ' : 'Whole piece '}
+          <bdi dir="ltr">{`♩${stageLine.tempo}`}</bdi>
           {he ? ' מתוך ' : ' of '}
-          <bdi dir="ltr">{`♩${stageNow.target}`}</bdi>
-          {remainingText(stageNow.remaining, lang) && <> · {remainingText(stageNow.remaining, lang)}</>}
+          <bdi dir="ltr">{`♩${stageLine.target}`}</bdi>
+          {stageLine.remaining && <> · {stageLine.remaining}</>}
+          {stageLine.bars && (
+            <>
+              {' · '}
+              {he ? 'עכשיו ' : 'now '}
+              {'text' in stageLine.bars ? stageLine.bars.text : <>{stageLine.bars.word} <bdi dir="ltr">{stageLine.bars.range}</bdi></>}
+            </>
+          )}
         </p>
       )}
       {donePanel ? (
@@ -2561,6 +2603,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
               rangeTo={listenRange?.to ?? preview?.to ?? task.to}
               marks={rawMarks}
               focusKey={gen}
+              scrollKey={peek}
               live={rawLive}
               played={toWritten(rawPlayed)}
               cursorSource={untimed && wait ? waitSource : cursorSource}

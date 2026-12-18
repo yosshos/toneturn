@@ -3,7 +3,7 @@
 // which starts by itself; Pause stops that in every phase; the rest question holds it; Resume starts the take again.
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { BetweenTakes, type BetweenPhase } from '../src/engine/piece/between';
+import { BetweenTakes, LINE_BREATH_MS, type BetweenPhase } from '../src/engine/piece/between';
 import { takeFeedback, takeFeedbackParts } from '../src/engine/piece/feedback';
 
 /** A fake clock and a speech that finishes when told to (or at once). */
@@ -63,18 +63,22 @@ describe('between takes: one line, said once, then the next take by itself', () 
     await r.advance(5000);
     expect(r.log).not.toContain('go'); // never under Toni's voice
     await r.finishSpeech();
-    await r.advance(900);
+    await r.advance(LINE_BREATH_MS - 100);
+    expect(r.log).not.toContain('go'); // a breath after the line first (owner 2026-12-18)
+    await r.advance(100);
     expect(r.log).toEqual(['say:2 wrong notes — again.', 'go']);
     await r.advance(5000);
     expect(r.log.filter((x) => x === 'go')).toHaveLength(1);
     expect(r.log.filter((x) => x.startsWith('say:2'))).toHaveLength(1);
   });
-  it('a long line: the count-in follows it at once (the gap counts from the take’s end)', async () => {
+  it('a long line: the count-in follows it after a breath, never at once (owner 2026-12-18; the gap alone counted from the take’s end)', async () => {
     const r = rig({ manual: true });
     r.b.after(['Passed.']);
     await r.advance(2000);
     await r.finishSpeech();
-    await r.advance(0);
+    await r.advance(LINE_BREATH_MS - 1);
+    expect(r.log).toEqual(['say:Passed.']);
+    await r.advance(1);
     expect(r.log).toEqual(['say:Passed.', 'go']);
   });
   it('every take gets a line: a clean take with no coach event says "Passed.", never nothing', () => {
@@ -97,7 +101,7 @@ describe('between takes: one line, said once, then the next take by itself', () 
     await r.flush();
     await r.finishSpeech();
     await r.finishSpeech();
-    await r.advance(900);
+    await r.advance(LINE_BREATH_MS);
     expect(r.log.filter((x) => x === 'go')).toHaveLength(1);
     expect(r.log.filter((x) => x === 'say:second')).toHaveLength(1);
   });
@@ -140,7 +144,8 @@ describe('Pause stops the auto-start in every phase', () => {
   it('during the count-in or a take (idle here: the host drops the take); Resume starts it again once', async () => {
     const r = rig();
     r.b.after(['Passed.']);
-    await r.advance(900);
+    await r.flush();
+    await r.advance(LINE_BREATH_MS);
     expect(r.log.filter((x) => x === 'go')).toHaveLength(1);
     r.b.pause();
     expect(r.b.phase).toBe('paused');
@@ -168,7 +173,7 @@ describe('Pause stops the auto-start in every phase', () => {
     r.b.continueRest(['Next: bars 5–8, tempo 60.']);
     await r.flush();
     await r.finishSpeech();
-    await r.advance(900);
+    await r.advance(LINE_BREATH_MS);
     expect(r.log).toEqual(['say:2 wrong notes. | Take a break?', 'say:Next: bars 5–8, tempo 60.', 'go']);
   });
   it('End session: nothing pending fires', async () => {

@@ -4,7 +4,8 @@
 // still opens with its brief (taskBrief.ts: the count-in waits for Ready). ONE loop for Drills, Licks and Encore (ONE-ENGINE
 // item 2, owner 2026-12-18): the line is said by the one take speaker and capped (between.ts), never waited on for ever.
 import { useEffect, useRef, useState } from 'react';
-import { BetweenTakes, untilAbort, type BetweenPhase } from '../engine/piece/between';
+import { BetweenTakes, speechCeilingMs, speechWithCap, untilAbort, type BetweenPhase } from '../engine/piece/between';
+import { SpeechProgress } from '../speech/speechProgress';
 import { speakTake } from '../speech/takeSpeech';
 import type { TakeMetrics } from '../engine/drills/types';
 import { missLine } from '../engine/drills/coach';
@@ -90,6 +91,8 @@ export interface HfLoopDeps {
   /** A host holds the next take for a moment (an open report window): given the take's start, true = the host will start it. */
   defer?: (go: () => void) => boolean;
   gapMs?: number;
+  /** The backstop cap of this class when `speak` already runs under speechWithCap (the hook below): the ceiling. */
+  capMs?: (lines: string[]) => number;
   setTimer?: (fn: () => void, ms: number) => unknown;
   clearTimer?: (id: unknown) => void;
   now?: () => number;
@@ -110,6 +113,7 @@ export class HandsFreeLoop {
     this.between = new BetweenTakes({
       speak: (lines, signal) => untilAbort(d.speak(lines.join(' '), signal), signal),
       go: () => this.fired(),
+      ...(d.capMs ? { capMs: d.capMs } : {}),
       gapMs: d.gapMs ?? HF_REVIEW_MS + 300,
       ...(d.setTimer ? { setTimer: d.setTimer } : {}),
       ...(d.clearTimer ? { clearTimer: d.clearTimer } : {}),
@@ -173,7 +177,15 @@ export function useHandsFree(lang: Lang, o: { defer?: (go: () => void) => boolea
   if (!ref.current)
     ref.current = new HandsFreeLoop({
       // Q47 (owner 2026-12-06): one spoken line, in English whatever the screen's language (the one take speaker)
-      speak: (line, signal) => speakTake(tts, 'en', signal, { feedback: [line] }).done.catch(() => {}),
+      // the same cap as the piece coach (between.ts speechWithCap): a voice that is making its clip is waited for, one that never starts is cut
+      speak: (line, signal) => {
+        const ac = new AbortController();
+        if (signal.aborted) ac.abort();
+        else signal.addEventListener('abort', () => ac.abort(), { once: true });
+        const progress = new SpeechProgress();
+        return speechWithCap(speakTake(tts, 'en', ac.signal, { feedback: [line] }, { progress }).done.catch(() => {}), ac, [line], undefined, progress);
+      },
+      capMs: speechCeilingMs, // `speak` above runs under speechWithCap; the loop's own cap is only the ceiling behind it
       onChange: () => setRev((n) => n + 1),
       defer: (go) => opts.current.defer?.(go) ?? false,
     });

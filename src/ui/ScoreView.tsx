@@ -178,6 +178,7 @@ function StaffScore({
   onBar,
   barsPerLine,
   focusKey,
+  scrollKey,
   octaveClef = false,
   live: liveProp,
   cursorSource,
@@ -209,6 +210,9 @@ function StaffScore({
   barsPerLine?: number;
   /** FIXES 2026-12-02 item 4: a new value (a new take, a restart) scrolls the score to the start of `rangeFrom`. */
   focusKey?: string | number;
+  /** A new value scrolls the score to the start of `rangeFrom` and nothing else (the marks stay): at a take's end the next passage
+   *  comes into view while Toni speaks (owner 2026-12-18: the score waited for the count-in). */
+  scrollKey?: string | number;
   /** The treble clef with an 8 below (guitar: written an octave above the sound; piece/instrument.ts). */
   octaveClef?: boolean;
   /**
@@ -432,7 +436,7 @@ function StaffScore({
     const y = (sysScrollTop(geo, g.sys, g.y0) / geo.height) * (inner?.offsetHeight || box.scrollHeight);
     scrollBox(box, Math.max(0, y - 8), true);
     // review 2 N2: again once the score narrows to fit (the y above was taken on the full-width height)
-  }, [focusKey, rangeFrom, geo, fitW]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [focusKey, scrollKey, rangeFrom, geo, fitW]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <>

@@ -2,8 +2,9 @@
 // long. Once started, the cap counts from the start (max(8 s, 2 x the estimate)); an engine that reports its clip's length or that
 // it is still talking extends it. A speaker that reports nothing is judged from the request (the old behaviour).
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SPEECH_CAP_MIN_MS, SPEECH_NEVER_STARTED_MS, estimateSpeechMs, speechDeadline, speechWithCap } from '../src/engine/piece/between';
-import { SpeechProgress } from '../src/speech/speechProgress';
+import { readFileSync } from 'node:fs';
+import { BetweenTakes, LINE_BREATH_MS, SPEECH_CAP_MIN_MS, SPEECH_NEVER_STARTED_MS, SPEECH_WORKING_GRACE_MS, afterLineGapMs, estimateSpeechMs, speechCeilingMs, speechDeadline, speechWithCap } from '../src/engine/piece/between';
+import { CLIP_GENERATION_MAX_MS, SpeechProgress } from '../src/speech/speechProgress';
 import { speakTake } from '../src/speech/takeSpeech';
 
 afterEach(() => vi.useRealTimers());
@@ -121,6 +122,98 @@ describe('speechWithCap with the engine reporting progress', () => {
     expect(released).toBe(false);
     await vi.advanceTimersByTimeAsync(2);
     expect(released).toBe(true);
+  });
+});
+
+// Owner 2026-12-18 (Czerny op.599 no.21, live 0.223): Toni silent after a take and the next take started at once. The on-device
+// voice only reports its clip after it has MADE the whole clip (a freshly composed line has no recording), so a line was cut at
+// the 3 s never-started mark while the voice was still working; the gap counts from the take's end, so the count-in began at once.
+describe('a voice that is making its clip is working, not stuck (owner 2026-12-18)', () => {
+  it('speechDeadline: working and not yet started waits for the clip bound + a grace, not 3 s', () => {
+    const p = new SpeechProgress(() => 500);
+    const base = { requestedAt: 0, estimateMs: 2000 };
+    expect(speechDeadline({ ...base, progress: p })).toBe(SPEECH_NEVER_STARTED_MS);
+    p.working();
+    expect(speechDeadline({ ...base, progress: p })).toBe(500 + CLIP_GENERATION_MAX_MS + SPEECH_WORKING_GRACE_MS);
+  });
+  it('a line whose clip takes 5 s to make is not cut at 3 s and is spoken', async () => {
+    vi.useFakeTimers();
+    const progress = new SpeechProgress();
+    const ac = new AbortController();
+    let released = false;
+    const cut = vi.fn();
+    let release: () => void = () => {};
+    const done = new Promise<void>((r) => (release = r));
+    void speechWithCap(done, ac, ['Right hand alone, bars 25 to 28.'], cut, progress).then(() => (released = true));
+    progress.working(); // the engine began making the clip at once
+    await vi.advanceTimersByTimeAsync(5000); // past the never-started mark
+    expect(released).toBe(false);
+    expect(cut).not.toHaveBeenCalled();
+    progress.length(2500); // the clip is made; it plays
+    await vi.advanceTimersByTimeAsync(2500);
+    release();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(released).toBe(true);
+    expect(cut).not.toHaveBeenCalled();
+    expect(ac.signal.aborted).toBe(false);
+  });
+  it('a clip that never comes (the engine hung) is still cut: at the clip bound + grace', async () => {
+    vi.useFakeTimers();
+    const progress = new SpeechProgress();
+    const ac = new AbortController();
+    let releasedAt: number | null = null;
+    const t0 = Date.now();
+    void speechWithCap(new Promise<void>(() => {}), ac, ['Passed.'], undefined, progress).then(() => (releasedAt = Date.now() - t0));
+    progress.working();
+    await vi.advanceTimersByTimeAsync(CLIP_GENERATION_MAX_MS + SPEECH_WORKING_GRACE_MS - 10);
+    expect(releasedAt).toBeNull();
+    await vi.advanceTimersByTimeAsync(20);
+    expect(releasedAt).toBe(CLIP_GENERATION_MAX_MS + SPEECH_WORKING_GRACE_MS);
+  });
+});
+
+describe('a breath after the line, a cut line included (owner 2026-12-18)', () => {
+  it('afterLineGapMs: the gap counts from the take’s end but never ends less than LINE_BREATH_MS after the line did; no line, no breath', () => {
+    expect(afterLineGapMs({ gapMs: 900, takeEndedAt: 0, now: 100, hadLine: true })).toBe(LINE_BREATH_MS);
+    expect(afterLineGapMs({ gapMs: 2100, takeEndedAt: 0, now: 100, hadLine: true })).toBe(2000);
+    expect(afterLineGapMs({ gapMs: 900, takeEndedAt: 0, now: 5000, hadLine: true })).toBe(LINE_BREATH_MS);
+    expect(afterLineGapMs({ gapMs: 900, takeEndedAt: 0, now: 5000, hadLine: false })).toBe(0);
+  });
+  it('real flow: a line cut at the never-started mark -> the count-in starts LINE_BREATH_MS later, not at once', async () => {
+    vi.useFakeTimers();
+    const log: { what: string; at: number }[] = [];
+    const t0 = Date.now();
+    const b = new BetweenTakes({
+      speak: (lines, signal) => {
+        const progress = new SpeechProgress();
+        const ac = new AbortController();
+        signal.addEventListener('abort', () => ac.abort(), { once: true });
+        return speechWithCap(new Promise<void>(() => {}), ac, lines, undefined, progress); // an engine that reports nothing
+      },
+      capMs: speechCeilingMs,
+      go: () => log.push({ what: 'go', at: Date.now() - t0 }),
+      gapMs: 900,
+    });
+    b.after(['Right hand alone, bars 25 to 28.']);
+    await vi.advanceTimersByTimeAsync(SPEECH_NEVER_STARTED_MS + 5000 + LINE_BREATH_MS + 50);
+    expect(log).toHaveLength(1);
+    // never started: cut at 3 s; the next take no earlier than a breath after
+    expect(log[0].at).toBeGreaterThanOrEqual(SPEECH_NEVER_STARTED_MS + LINE_BREATH_MS);
+  });
+});
+
+describe('every caller of the between-takes wait shares the cap and the breath', () => {
+  const read = (p: string) => readFileSync(p, 'utf8');
+  it('the hands-free loop (Drills, Licks, Encore) speaks under speechWithCap with a progress object', () => {
+    const h = read('src/ui/handsFree.tsx');
+    expect(h).toMatch(/new SpeechProgress\(\)/);
+    expect(h).toMatch(/speechWithCap\(/);
+    expect(h).toMatch(/capMs: speechCeilingMs/);
+  });
+  it('the drills key-session coach counts its gap through afterLineGapMs (a cut line gets its breath)', () => {
+    const d = read('src/ui/Drills.tsx');
+    expect(d.match(/afterLineGapMs\(/g)?.length).toBe(2);
+    expect(d).not.toMatch(/Math\.max\(0, HF_REVIEW_MS - \(performance\.now\(\) - t0\)\)/);
   });
 });
 

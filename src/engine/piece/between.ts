@@ -6,7 +6,7 @@
 // every phase — Toni's line, the gap, the rest question — and nothing starts while paused; Resume starts the next take
 // (with its count-in). A take that is running is the host's to stop (it unmounts it while paused).
 
-import type { SpeechProgress } from '../../speech/speechProgress';
+import { CLIP_GENERATION_MAX_MS, type SpeechProgress } from '../../speech/speechProgress';
 
 export type BetweenPhase = 'idle' | 'speaking' | 'gap' | 'rest' | 'paused';
 
@@ -18,6 +18,16 @@ export const estimateSpeechMs = (lines: readonly string[]): number => lines.join
 /** Owner 2026-12-17: a line whose speech has not STARTED this long after the request is stuck (a voice that never loads, an output
  *  that never opens): cancelled, the take goes on. A voice that starts late is not cut: the cap below counts from its start. */
 export const SPEECH_NEVER_STARTED_MS = 3000;
+/** An engine that is MAKING the line's audio (an on-device voice generates a whole clip before any of it plays) is not stuck:
+ *  the line waits for the clip's own bound (CLIP_GENERATION_MAX_MS, after which the engine gives the line up and it is read) + this grace. */
+export const SPEECH_WORKING_GRACE_MS = 1500;
+/** The breath after a line that was spoken (or cut off): the next count-in never starts under or right on the end of Toni's
+ *  line — the learner sees where to start first (owner 2026-12-18: silent line cut at 3 s, the next take began at once). */
+export const LINE_BREATH_MS = 1200;
+/** How long after a take's end the next take may start: the gap counts from the take's end, but never ends less than a breath
+ *  after the line did (a cut line included); no line, no breath. Pure (tested): BetweenTakes and the drills' key-session loop use it. */
+export const afterLineGapMs = (o: { gapMs: number; takeEndedAt: number; now: number; hadLine: boolean }): number =>
+  Math.max(o.hadLine ? LINE_BREATH_MS : 0, o.gapMs - (o.now - o.takeEndedAt));
 /** Once started: the line may take this many times its estimate (and never less than SPEECH_CAP_MIN_MS) from its start. */
 export const SPEECH_CAP_FACTOR = 2;
 /** An engine that reports progress (a boundary, a part that ended): silence this long after the last sign means stuck. */
@@ -29,13 +39,17 @@ export const speechCeilingMs = (lines: readonly string[]): number => Math.max(30
 
 /** When a line is cut: never started → SPEECH_NEVER_STARTED_MS after the request; started → from its start the longest of the
  *  cap (max(8 s, 2 x estimate)), its own reported length + a grace, and the last sign of life + a grace; never past the
- *  ceiling (max(30 s, 4 x estimate) from its start). A speaker that reports nothing (no `progress`) is judged from the request
+ *  ceiling (max(30 s, 4 x estimate) from its start). An engine that reports it is making the clip (`working`) is waited for
+ *  up to the clip's own bound + a grace, not cut at the never-started mark. A speaker that reports nothing (no `progress`) is judged from the request
  *  by the cap alone. Pure (tested). */
 export function speechDeadline(o: { requestedAt: number; estimateMs: number; progress?: SpeechProgress | undefined }): number {
   const cap = Math.max(SPEECH_CAP_MIN_MS, SPEECH_CAP_FACTOR * o.estimateMs);
   const p = o.progress;
   if (!p) return o.requestedAt + cap;
-  if (p.startedAt === null) return o.requestedAt + SPEECH_NEVER_STARTED_MS;
+  if (p.startedAt === null) {
+    if (p.workingSince !== null) return Math.max(o.requestedAt + SPEECH_NEVER_STARTED_MS, p.workingSince + CLIP_GENERATION_MAX_MS + SPEECH_WORKING_GRACE_MS);
+    return o.requestedAt + SPEECH_NEVER_STARTED_MS;
+  }
   const ceiling = p.startedAt + Math.max(30_000, 4 * o.estimateMs);
   const wanted = Math.max(p.startedAt + cap, p.knownMs ? p.startedAt + p.knownMs + SPEECH_LENGTH_GRACE_MS : 0, p.lastAt + SPEECH_PROGRESS_GRACE_MS);
   return Math.min(wanted, ceiling);
@@ -155,7 +169,7 @@ export class BetweenTakes {
       if (this.ac === ac) this.ac = null;
       if (this.phase !== 'speaking') return;
       this.set('gap');
-      const left = Math.max(0, this.d.gapMs - (this.now() - t0));
+      const left = afterLineGapMs({ gapMs: this.d.gapMs, takeEndedAt: t0, now: this.now(), hadLine: said.length > 0 });
       this.timer = setT(() => {
         this.timer = null;
         if (id === this.run && this.phase === 'gap') this.fire();
