@@ -20,7 +20,6 @@ export const RT = {
   share: { he: 'לשתף', en: 'Share' },
   tapOn: { he: 'הקשה להמשך', en: 'Tap to continue' },
   shareText: { he: 'שיא טמפו חדש ב־{t}: ♩{n}', en: 'New best tempo on {t}: ♩{n}' },
-  nextFinger: { he: 'אצבע {n}', en: 'finger {n}' },
 } satisfies Record<string, L>;
 
 export const rt = (k: keyof typeof RT, lang: 'he' | 'en', vars: Record<string, string | number> = {}) =>

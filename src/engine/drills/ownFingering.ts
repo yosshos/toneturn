@@ -58,13 +58,3 @@ export function setOwn(own: OwnFingerings | undefined, itemId: string, on: boole
 /** Clear the entered numbers, keep the mark. */
 export const resetOwn = (own: OwnFingerings | undefined, itemId: string): OwnFingerings => ({ ...(own ?? {}), [itemId]: [] });
 
-/**
- * The next notes to play and their finger, for the keyboard's small number: the notes at the first onset after `beat`
- * (the first onset before the take). Only notes with a finger; none once the last onset has passed.
- */
-export function nextFingers(d: Drill, beat: number): { pitch: number; finger: number; hand: 'R' | 'L' }[] {
-  const ons = d.notes.filter((n) => n.finger && n.beat > beat + 1e-6);
-  if (!ons.length) return [];
-  const at = Math.min(...ons.map((n) => n.beat));
-  return ons.filter((n) => Math.abs(n.beat - at) < 1e-6).map((n) => ({ pitch: n.pitch, finger: n.finger!, hand: n.hand }));
-}

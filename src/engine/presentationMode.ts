@@ -44,6 +44,8 @@ export const MODE_WEAK_MAX = 0.5;
 export const MODE_HOME_EVERY = 4;
 /** Owner decision 2026-12-18 item 4: the weak-mode lean trains these channels only. */
 export const TRAINED_MODES: readonly Mode[] = ['staff', 'ear'];
+/** §8 step 2: the ear prompt's extra plays before the count-in (guess; Q7 approved). */
+export const EAR_REPLAYS = 2;
 
 /** Which modes a sub-area allows (spec §2.1): registry data, never code in a module. */
 export interface ModesDef {

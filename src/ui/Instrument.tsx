@@ -296,24 +296,47 @@ export function DiagramView({ d: d0, settings }: { d: Diagram; settings: Setting
 
 const isBlack = (m: number) => [1, 3, 6, 8, 10].includes(((m % 12) + 12) % 12);
 
-export function KeysPad({ lo = 48, hi = 72, marks = [], onTap, label }: { lo?: number; hi?: number; marks?: { m: number; tone: string }[]; onTap?: (m: number) => void; label?: string }) {
+/** A mark drawn as a dot on a key (SPEC-PRESENTATION-MODES §7, mockup choice 4): play now, next, keep (in both), sounding
+ *  (the demonstration), a wrong key; the hand's tone and the finger in the dot. */
+export interface KeyDot {
+  m: number;
+  kind: 'now' | 'next' | 'keep' | 'sound' | 'wrong';
+  hand?: 'L' | 'R';
+  finger?: number;
+}
+
+/**
+ * THE keyboard (one component: the place surfaces, the games and the keyboard diagram). `marks` tint whole keys (an
+ * answer); `dots` draw the diagram's marks on the keys; `octaves` labels each C (C3, C4 …).
+ */
+export function KeysPad({ lo = 48, hi = 72, marks = [], onTap, label, dots, octaves = false, className = '' }: { lo?: number; hi?: number; marks?: { m: number; tone: string }[]; onTap?: (m: number) => void; label?: string; dots?: readonly KeyDot[]; octaves?: boolean; className?: string }) {
   const whites: number[] = [];
   for (let m = lo; m <= hi; m++) if (!isBlack(m)) whites.push(m);
   const W = 100 / whites.length;
   const tone = new Map(marks.map((x) => [x.m, x.tone] as const));
+  const dotsOf = new Map<number, KeyDot[]>();
+  for (const d of dots ?? []) dotsOf.set(d.m, [...(dotsOf.get(d.m) ?? []), d]);
   const key = (m: number, cls: string, style: React.CSSProperties) => (
     <button
       key={m}
       type="button"
-      className={`${cls} ${tone.get(m) ? `mk ${tone.get(m)}` : ''} ${m === 60 ? 'middle-c' : ''}`}
+      className={`${cls} ${tone.get(m) ? `mk ${tone.get(m)}` : ''} ${m === 60 && !dots ? 'middle-c' : ''}`}
       style={style}
       disabled={!onTap}
       aria-label={midiName(m)}
       onClick={() => onTap?.(m)}
-    />
+      data-key={m}
+    >
+      {(dotsOf.get(m) ?? []).map((d, i) => (
+        <span key={i} className={`kd-dot ${d.kind} ${d.hand === 'R' ? 'rh' : 'lh'}`} data-dot={d.kind}>
+          {d.finger && d.kind !== 'next' && d.kind !== 'wrong' ? d.finger : null}
+        </span>
+      ))}
+      {octaves && m % 12 === 0 && <span className="kd-oct" aria-hidden="true">{`C${m / 12 - 1}`}</span>}
+    </button>
   );
   return (
-    <div className="keys-pad" dir="ltr" role="group" aria-label={label}>
+    <div className={`keys-pad ${className}`.trim()} dir="ltr" role="group" aria-label={label}>
       {whites.map((m, i) => key(m, 'wk', { left: `${i * W}%`, width: `${W}%` }))}
       {whites.map((m, i) => (m + 1 <= hi && isBlack(m + 1) ? key(m + 1, 'bk', { left: `${(i + 1) * W - W * 0.32}%`, width: `${W * 0.64}%` }) : null))}
     </div>

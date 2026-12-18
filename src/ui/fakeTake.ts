@@ -28,6 +28,13 @@ export const devFade = (): 'rhythm' | 'name' | 'none' | null => {
   const v = (window as unknown as { __fade?: string }).__fade;
   return v === 'rhythm' || v === 'name' || v === 'none' ? v : null;
 };
+/** DEV ONLY (screenshots, e2e): `window.__mode` ('staff' | 'symbol' | 'diagram' | 'ear') forces every take's presentation
+ *  mode (SPEC-PRESENTATION-MODES: a forced mode, as a path step or the level test would). */
+export const devMode = (): 'staff' | 'symbol' | 'diagram' | 'ear' | null => {
+  if (!import.meta.env.DEV || typeof window === 'undefined') return null;
+  const v = (window as unknown as { __mode?: string }).__mode;
+  return v === 'staff' || v === 'symbol' || v === 'diagram' || v === 'ear' ? v : null;
+};
 /**
  * With `window.__fakeLive` set too, the synthesized take is played out in time (count-in, beats, the onsets arriving
  * at their moments, no audio), so the live marks and the pocket meter can be seen and tested. The value is the speed

@@ -217,7 +217,7 @@ describe('PM1 / PM2 / PM8 (parts built): the mode reaches the renderer, one keyb
   it('the keys / both setting and the lit-key guide are gone (owner Q8)', () => {
     expect(drills).not.toMatch(/pianoViewOf|pianoView\b/);
     expect(drills).not.toMatch(/FingerKeys/);
-    expect(src('src/ui/drillSettings.ts')).not.toMatch(/pianoView/);
+    expect(src('src/ui/drillSettings.ts')).not.toMatch(/pianoViewOf|'keys' \| 'both'/);
     expect(src('src/engine/drills/types.ts')).not.toMatch(/pianoView/);
     expect(src('src/ui/OwnFingering.tsx')).not.toMatch(/export function FingerKeys/);
   });

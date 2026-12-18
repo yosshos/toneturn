@@ -14,18 +14,15 @@ export function drillSettingsOf(s: Pick<Settings, 'drills' | 'instrument'> & { a
   // 0.64: an instrument course decides the technique instrument (keys → piano, guitar, bass), however the course was reached.
   const byCourse: DrillSettings['instrument'] | null = courseStored(s.activeCourse);
   // owner 2026-11-25: the old "continuous practice" switch a device may still carry is dropped (practice always flows)
-  const { continuous: _c, continuousAccuracy: _ca, ...stored } = (s.drills ?? {}) as Partial<DrillSettings>;
+  // owner 2026-12-18 (SPEC-PRESENTATION-MODES Q8): the old "Show: staff / keyboard / both" a device may carry is dropped too
+  const { continuous: _c, continuousAccuracy: _ca, pianoView: _pv, ...stored } = (s.drills ?? {}) as Partial<DrillSettings> & { pianoView?: unknown };
   void _c;
   void _ca;
+  void _pv;
   const out0: DrillSettings = { ...DEFAULT_DRILL_SETTINGS, instrument: inst as DrillSettings['instrument'], ...stored };
   // GUITAR_DEEPENING §5 (owner 2026-11-11): the guitar add-ons, migrated from the old single style when never set
   // (jazz pre-ticked for a player who also takes the Jazz course).
   // The left-handed neck (Settings → instrument) mirrors the drill's chord boxes too; never stored with the drill settings.
   const out: DrillSettings = { ...out0, guitarAddOns: guitarAddOnsOf(out0, s.courses), leftHanded: !!s.leftHanded };
   return byCourse ? { ...out, instrument: byCourse } : out;
-}
-
-/** L-091: what a piano exercise shows while it is played (default the staff). */
-export function pianoViewOf(ds: Pick<DrillSettings, 'pianoView'>): 'staff' | 'keys' | 'both' {
-  return ds.pianoView === 'keys' || ds.pianoView === 'both' ? ds.pianoView : 'staff';
 }
