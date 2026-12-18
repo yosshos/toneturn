@@ -1,6 +1,6 @@
 # SPEC-COURSE-ENTRY v0.1 (2026-12-18): one course-entry flow (first entry, add a course, a course's tracks), fully registry-driven
 
-Doc status: canonical — v0.1 approved by the owner 2026-12-18 (D1–D9 per their defaults); build after the mockup is approved
+Doc status: canonical — approved: 2026-12-18 owner; v0.1, D1–D9 with the defaults; build after the mockup is approved
 
 Builds on: SPEC-COURSE-REGISTRY.he v8 (**CR**, the course registry), SPEC-TRACKS v0.7 (**TR**), SPEC-MULTI-TRACK v0.4 (**MT**, §2.9 the picker), SPEC-WORKOUT-SUBAREA v0.2 (**WS**, §2.1 one engine, §9 item 2: a course without a track table is one track), SPEC-LEVEL-TEST-ADAPTIVE v0.4 (**LTA**, the scope sheet), SPEC-COURSE-START (**CS**), SPEC-STYLE-FOCUS (**SF**). Code read at `redesign-v2` 245f4bfc4 and the unmerged track-row branch `worktree-agent-a00c3e29bbfb17ba8` at dc7bb487d (marked **[B]**).
 
