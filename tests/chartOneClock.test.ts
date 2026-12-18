@@ -20,7 +20,7 @@ describe('one clock, one renderer for the chart take (T2)', () => {
   it('the take clock is the drill take path: playTimeline with the one count-in', () => {
     const s = src('src/ui/useTakeClock.ts');
     expect(s).toMatch(/piano\.playTimeline\(/);
-    expect(s).toMatch(/countInAt\(/);
+    expect(s).toMatch(/countInBeats\(/);
     expect(s).toMatch(/frameLead\(\)/);
   });
   it('ScoreView draws a chart piece with ChordChart and its legend', () => {

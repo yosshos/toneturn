@@ -22,6 +22,7 @@ import { damperTau, layerFor, nearestLoaded, NO_DAMPER_FROM, releaseNoiseGain, r
 import { bufferBytes, fadeGain, grandLayerSet, grandLoadOrder, latencyHintOf, liveStart, MemoryLedger, tailCut, TIERS, tierOf, type LatencyMode, type SoundQuality, type SoundTier } from './quality';
 import { guitarVoiceSamples, type GuitarVoice } from './pluck';
 import { heardAtOf, wakeLead } from './takeStart';
+import { subdivisionOf } from '../engine/drills/timeline';
 
 interface Voice {
   out: GainNode;
@@ -2223,9 +2224,10 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
   private perc(kind: PercKind, at: number, velocity = 0.8): void {
     if (this.outLog) {
       const h = this.heardAt(at);
-      this.outLog(kind === 'click' || kind === 'accent' || kind === 'wood' || kind === 'tick' ? 'click' : 'band', h, h + 150);
+      this.outLog(kind === 'click' || kind === 'accent' || kind === 'wood' || kind === 'tick' || kind === 'sub' ? 'click' : 'band', h, h + 150);
     }
     // the recorded jazz kit (0.55): every drum sound in backing tracks, grooves and rhythm items
+    if (kind === 'sub') return this.subClick(at);
     const piece = PERC_PIECE[kind];
     if (piece && this.bandDrums === 'jazz' && this.kitHit(piece, at, kind === 'snare-soft' ? velocity * 0.55 : velocity)) return;
     if (kind === 'kick' || kind === 'snare' || kind === 'snare-soft' || kind === 'hat') return this.drum(kind, at, velocity);
@@ -2308,6 +2310,25 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
     o.stop(at + 0.12);
   }
 
+  /** The soft subdivision click (owner 2026-12-18): the click's tone, lower and short, about a third of its loudness, through the cue bus. */
+  private subClick(at: number): void {
+    const ctx = this.ctx!;
+    const g = ctx.createGain();
+    g.connect(this.cueBus);
+    const o = ctx.createOscillator();
+    o.type = 'square';
+    o.frequency.value = 990;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 900;
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(0.26, at + 0.001);
+    g.gain.setTargetAtTime(0, at + 0.002, 0.015);
+    o.connect(hp).connect(g);
+    o.start(at);
+    o.stop(at + 0.09);
+  }
+
   /**
    * The audio context time of the sound reaching the ears now (owner 2026-12-05, the preview's blocks out of step): the
    * output timestamp (the sample the device is playing, and when) carried on to this moment; without one, currentTime less
@@ -2385,11 +2406,16 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
     // 0.66 (owner): the count-in sounds different from the clicks that follow (a woodblock), so you know when to start.
     // SPEC-SUNG-TIME §4.2: under a sung take every click is the pitchless 'tick' at full volume (the count-in too).
     tl.clicks.forEach((c) => !c.silent && (c.kind === 'tick' ? this.perc('tick', t0 + c.t, c.accent ? 1 : 0.8) : this.perc(c.count ? 'wood' : c.accent ? 'accent' : 'click', t0 + c.t, c.soft ? 0.4 : c.count ? 0.95 : undefined)));
-    onScheduled?.(tl.clicks.filter((c) => !c.silent).map((c) => this.heardAt(t0 + c.t)));
+    // (the soft subdivision clicks' heard times follow the clicks': a sung take blanks its microphone for them too)
+    const subs = subdivisionOf(tl);
+    onScheduled?.([...tl.clicks.filter((c) => !c.silent).map((c) => this.heardAt(t0 + c.t)), ...subs.map((x) => this.heardAt(t0 + x))]);
     tl.wood.forEach((w, i) => {
       const d = tl.drums?.[i];
       this.perc(d === 'k' ? 'kick' : d === 's' ? 'snare' : 'wood', t0 + w, 0.85);
     });
+    // owner 2026-12-18: a counted beat slower than 1 s also sounds its subdivision, softly (timeline.ts subdivisionOf: one rule for every timeline)
+    const ticks = tl.clicks.some((c) => c.kind === 'tick'); // under a sung take the subdivision is the pitchless tick too
+    for (const s of subs) this.perc(ticks ? 'tick' : 'sub', t0 + s, 0.35);
     const responsePerf = this.heardAt(t0 + tl.responseAt);
     const nowPerf = performance.now();
     const timers: ReturnType<typeof setTimeout>[] = [];

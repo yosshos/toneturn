@@ -12,7 +12,7 @@ import { midiName } from './Instrument';
 import { piano } from './services';
 import { TakeShell, type TakeCtx, type TakeGameCfg, type TakeLegend, type TakeOutcome, type TakePhase } from './TakeShell';
 import { BOUNDARY_DEFAULTS, neckCourse } from '../engine/registry/owner';
-import { countInAt } from '../engine/drills/timeline';
+import { countInBeats } from '../engine/drills/timeline';
 import { missWhy } from '../engine/diagnose/missWhy';
 import { notesSummary, verdictWord } from './TakeReview';
 
@@ -55,8 +55,8 @@ async function takeItem(c: TakeCtx<HearItem>): Promise<TakeOutcome | 'mic-error'
     const beat = 60 / save.bpm;
     const last = item.notes[item.notes.length - 1];
     const len = last.at + last.len;
-    // the one time engine's count-in (a bar, two when a beat is slower than 1 s)
-    const ci = countInAt(save.bpm);
+    // the one time engine's count-in (whole bars, at least 4 beats, the same at every tempo)
+    const ci = countInBeats();
     const clicks = Array.from({ length: ci }, (_, k) => ({ t: k * beat, accent: k % 4 === 0, count: true }));
     for (let b = 0; b < Math.ceil(len) + 1; b++) clicks.push({ t: (ci + b) * beat, accent: false, count: false });
     let origin = performance.now() + 120 + ci * beat * 1000;

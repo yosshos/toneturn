@@ -387,7 +387,7 @@ export function VariantTake({ lang, title, piece, drill, offer, cal = DEFAULT_CA
           {!last && (
             <section className="k-card pv-goal" data-pv-goal="1">
               <span dir="auto">{goal}</span>
-              <span className="pv-count">{he ? 'תיבה אחת של ספירה, קליק על כל פעמה.' : 'One bar of count-in, a click on every beat.'}</span>
+              <span className="pv-count">{he ? 'ספירה, קליק על כל פעמה.' : 'A count-in, a click on every beat.'}</span>
             </section>
           )}
           {report}

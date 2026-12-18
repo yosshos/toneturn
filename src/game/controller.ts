@@ -1224,7 +1224,7 @@ export class LessonController {
       let n = 0;
       // One time engine (owner 2026-12-09): the count-in length is the engine's (readCountIn → drills/timeline). Tempo
       // from memory has none on purpose — no reference is the exercise (tempoTimeline: countIn NO_COUNT_IN).
-      const countN = q.tempoGoal ? 0 : readCountIn(meterOf(q.rhythm), q.bpm);
+      const countN = q.tempoGoal ? 0 : readCountIn(meterOf(q.rhythm));
       // Rhythm echo (AUDIT-6): the rhythm sounds first, then the count-in — the countdown starts there.
       const echo = q.byEar && !q.tempoGoal && !q.lanes ? echoTimeline(q.rhythm, q.bpm) : null;
       const countAt = echo ? echo.countFrom : 0;
@@ -1239,8 +1239,9 @@ export class LessonController {
             const per = countInPulses(meterOf(q.rhythm));
             // The count-in (one bar, two when slow): marked, so it sounds and shows as one (0.66, owner).
             const mark = (cs: typeof tl.clicks) => cs.map((c, i) => (i < tl.countIn ? { ...c, count: true } : c));
-            if (!q.clicks) return { ...tl, clicks: mark(tl.clicks) };
-            return { ...tl, clicks: mark(applyClicks(tl.clicks, q.clicks, per, tl.countIn)) };
+            if (!q.clicks) return { ...tl, clicks: mark(tl.clicks), ...(q.silentAfterBars === undefined ? {} : { subdivide: false as const }) };
+            // a sparse pattern is an inner-clock item: its click is untouched (no subdivision, owner 2026-12-18)
+            return { ...tl, clicks: mark(applyClicks(tl.clicks, q.clicks, per, tl.countIn)), ...(q.clicks.kind === 'beats' ? {} : { subdivide: false as const }) };
           })(),
           signal,
           (i, accent) => this.patch({ beat: { i, accent, n: n++, count: i >= countAt && i < countAt + countN ? countAt + countN - i : 0 } }),

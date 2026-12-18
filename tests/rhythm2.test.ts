@@ -48,13 +48,13 @@ describe('R4–R8 generation (spec G.7)', () => {
     expect(onsetBeats({ ...r, cells: [...r.cells] }).slice(0, 4).map((x) => Math.round(x * 1000) / 1000)).toEqual([0, 0.667, 1, 1.667]);
     expect(events({ ...r, cells: [...r.cells] })[0].dur).toBe(8);
   });
-  it('6/8: clicks on the dotted-quarter pulse; count-in is one bar (2 pulses)', () => {
+  it('6/8: clicks on the dotted-quarter pulse; count-in is two bars (4 pulses: at least 4 counted beats, owner 2026-12-18)', () => {
     const r = rhythmFromKey('m6:dq.eee', 1);
     const tl = readTimeline(r, 90);
     const pulse = (60 / 90) * 1.5;
-    expect(tl.responseAt).toBeCloseTo(2 * pulse);
-    expect(tl.clicks).toHaveLength(4);
-    expect(tl.clicks.map((c) => c.accent)).toEqual([true, false, true, false]);
+    expect(tl.responseAt).toBeCloseTo(4 * pulse);
+    expect(tl.clicks).toHaveLength(6);
+    expect(tl.clicks.map((c) => c.accent)).toEqual([true, false, true, false, true, false]);
   });
   it('triplets vs straight eighths are told apart: tolerance below half their distance', () => {
     const bpm = 72;

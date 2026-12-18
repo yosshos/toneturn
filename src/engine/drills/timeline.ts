@@ -9,6 +9,7 @@
 // `bpm` always counts drill beats at the start of the take; the tempo map scales it from a bar on.
 
 import type { Drill, TakeMetrics } from './types';
+import type { NoteEvent } from '../lesson';
 import { PHRASES, type T2 } from './coachPhrases';
 import { countNoun } from '../plural';
 
@@ -300,10 +301,12 @@ export interface ClickPlan {
   clicks: Click[];
   /** Woodblock times (s): the off-beat click ('and'). */
   wood: number[];
-  /** Count-in length in drill beats (the first bar). */
+  /** Count-in length in drill beats: `bars` whole bars, and a pickup's lead-in beats on top. */
   countIn: number;
-  /** The count-in's whole bars (countInBarsFor: 1 or 2; a pickup's partial bar is on top of them). */
-  bars: 1 | 2;
+  /** The count-in's whole bars (countInBarsFor: the same on every take of the item; a pickup's partial bar is on top of them). */
+  bars: number;
+  /** Soft subdivision clicks (s from the first click): the beat's eighths when it is slower than SUBDIVIDE_BEAT_S; [] otherwise and on an inner-clock item. */
+  sub: number[];
   /** When the take starts and ends (s from the first click). */
   responseAt: number;
   responseEnd: number;
@@ -330,15 +333,26 @@ export function legacyClickHeard(drill: Pick<Drill, 'meter' | 'click' | 'gap' | 
 }
 
 /**
- * THE count-in rule (owner 2026-12-05, moved here 2026-12-09 — one time engine): a counted beat slower than 1 s gets a
- * 2-bar count-in (a slow bar is a long wait to find the pulse in), else 1 bar. Every timed drill and activity takes its
- * count-in from `clickPlan`, which applies this; no screen sets a count-in length of its own (tests/clickNoticeSweep).
+ * THE count-in rule (owner 2026-12-18, replacing the 2026-12-05 tempo rule; spec: SPEC-TIME-DEPTH §3.1a). The count-in is a
+ * fixed number of WHOLE bars, at least COUNT_IN_MIN_BEATS counted beats, whatever the tempo: 4/4 one bar, 3/4 and 2/4 two
+ * bars, 6/8 two bars (its two dotted-quarter beats), 12/8 one bar. It is the same on every take of an item and on every
+ * retake: it depends on the meter only, never on the tempo (the old rule gave two bars under ♩60 and one above, so a
+ * coach that climbed or dropped its tempo across ♩60 changed the count-in between takes). Every timed drill and activity
+ * takes its count-in from `clickPlan` / `countInBeats`, which apply this; no screen sets a count-in length of its own
+ * (tests/clickNoticeSweep).
  *
  * Owner 2026-12-14: the player's device setting `countInBars` ('auto' | 1 | 2; Settings → Sound, and the take's quick
- * toggle) is read HERE and only here, so every count-in follows it; 'auto' keeps the tempo rule above. A pickup or an
- * odd-meter partial bar stays on top of these bars (clickPlan); a NO_COUNT_IN activity never asks, so it ignores it.
+ * toggle) is read HERE and only here, so every count-in follows it; 'auto' is the rule above. A pickup or an odd-meter
+ * partial bar stays on top of these bars (clickPlan); a NO_COUNT_IN activity never asks, so it ignores it.
  */
-export const SLOW_BEAT_S = 1;
+export const COUNT_IN_MIN_BEATS = 4;
+/**
+ * Owner 2026-12-18: a counted beat slower than this (s; ♩ under 60) also sounds its subdivision — a soft click at the
+ * eighths (thirds in a compound beat) — in the count-in and in the take's click, because the inner clock cannot hold
+ * the gap between two quarter-note clicks that far apart. The visual now-cue is unchanged. Items whose purpose is the
+ * inner clock (a sparse click, the slow-tempo axis) keep their click untouched (`innerClockItem`).
+ */
+export const SUBDIVIDE_BEAT_S = 1;
 export type CountInPref = 'auto' | 1 | 2;
 let countInPrefNow: CountInPref = 'auto';
 const countInSubs = new Set<() => void>();
@@ -355,17 +369,19 @@ export function onCountInPref(f: () => void): () => void {
   countInSubs.add(f);
   return () => void countInSubs.delete(f);
 }
-/** The tempo rule alone ('auto'): two bars when the counted beat is slower than 1 s. */
-export const autoCountInBars = (beatS: number): 1 | 2 => (beatS > SLOW_BEAT_S + 1e-9 ? 2 : 1);
-export const countInBarsFor = (beatS: number): 1 | 2 => (countInPrefNow === 'auto' ? autoCountInBars(beatS) : countInPrefNow);
+/** The meter rule alone ('auto'): whole bars of `perBar` counted beats (clicks a bar), at least COUNT_IN_MIN_BEATS. */
+export const autoCountInBars = (perBar: number): number => Math.max(1, Math.ceil(COUNT_IN_MIN_BEATS / Math.max(1, Math.round(perBar)) - 1e-9));
+/** The count-in's whole bars for a bar of `perBar` counted beats (the device setting, else the meter rule). */
+export const countInBarsFor = (perBar: number): number => (countInPrefNow === 'auto' ? autoCountInBars(perBar) : countInPrefNow);
 /**
  * THE count-in length in counted beats for an activity outside the drill model (lessons, games, sung items, backings):
- * `perBar` counted beats a bar, each `beatS` seconds long → one bar, two when slow (countInBarsFor). Every module that
- * needs only the length asks here (tests/clickNoticeSweep source guard); its own click sound and pattern stay its own.
+ * `perBar` counted beats a bar → whole bars (countInBarsFor). Every module that needs only the length asks here
+ * (tests/clickNoticeSweep source guard); its own click sound and pattern stay its own. No tempo argument: the length
+ * never depends on it.
  */
-export const countInBeats = (perBar: number, beatS: number): number => Math.max(1, Math.round(perBar)) * countInBarsFor(beatS);
-/** The same in quarter-note beats at a tempo (♩ = `bpm`), `perBar` quarters a bar. */
-export const countInAt = (bpm: number, perBar = 4): number => countInBeats(perBar, 60 / Math.max(1, bpm));
+export const countInBeats = (perBar = 4): number => Math.max(1, Math.round(perBar)) * countInBarsFor(perBar);
+/** Does a counted beat of `beatS` seconds also sound its subdivision (owner 2026-12-18)? */
+export const subdividesAt = (beatS: number): boolean => beatS > SUBDIVIDE_BEAT_S + 1e-9;
 /**
  * An activity that deliberately has NO count-in of its own (a call-and-response whose prompt is the cue, a backing whose
  * caller already counted in, tempo from memory). Written `countIn: NO_COUNT_IN` with a comment saying why, so the sweep
@@ -374,34 +390,119 @@ export const countInAt = (bpm: number, perBar = 4): number => countInBeats(perBa
 export const NO_COUNT_IN = false as const;
 
 /**
- * The click plan of a take: the count-in (one bar of the first meter at the first tempo, two when slow: countInBarsFor), then a click per drill beat
+ * Soft subdivision times (s) for a run of counted beats: `beats` are the audible counted beats in order (`t` = when it
+ * sounds, `units` = how many drill beats it lasts, to the next one), `end` = when the run stops (the take's start for
+ * the count-in; the last beat has no span without it). A beat slower than SUBDIVIDE_BEAT_S splits in halves, or in
+ * thirds when it is a whole number of threes of drill beats (a compound beat: 6/8, 9/8, 12/8). Pure.
+ */
+export function subdivide(beats: readonly { t: number; units?: number }[], end?: number): number[] {
+  const out: number[] = [];
+  beats.forEach((b, i) => {
+    const next = i + 1 < beats.length ? beats[i + 1].t : end;
+    if (next === undefined || next <= b.t || !subdividesAt(next - b.t)) return;
+    const u = Math.round(b.units ?? 1);
+    const parts = u > 0 && u % 3 === 0 ? 3 : 2;
+    for (let k = 1; k < parts; k++) out.push(b.t + ((next - b.t) * k) / parts);
+  });
+  return out;
+}
+
+/** The part of a timeline the subdivision reads (piano.playTimeline's RhythmTimelineLike, structurally). */
+export interface SubTimeline {
+  clicks: readonly { t: number; silent?: boolean; count?: boolean }[];
+  responseAt: number;
+  /** The producer's own subdivision (clickPlan): used as it is. */
+  sub?: readonly number[];
+  /** The producer's click is the exercise (a sparse click, the slow-tempo axis, a calibration): no subdivision. */
+  subdivide?: false;
+}
+/**
+ * The soft subdivision clicks of a timeline, one rule for every module (owner 2026-12-18; piano.playTimeline calls it
+ * for every timeline). A producer that planned its own (`sub`, clickPlan) or opted out (`subdivide: false`) is taken as
+ * it says. Otherwise: no flagged count-in = not a take (nothing); the count-in beat is the gap of its clicks; slower than
+ * SUBDIVIDE_BEAT_S it splits, in the count-in and in every later click one beat after the last (a sparse pattern's
+ * gaps of two beats are not beats: left alone). Pure.
+ */
+export function subdivisionOf(tl: SubTimeline): number[] {
+  if (tl.subdivide === false) return [];
+  if (tl.sub) return [...tl.sub];
+  const counts = tl.clicks.filter((c) => c.count && !c.silent);
+  if (!counts.length) return [];
+  const beat = counts.length > 1 ? counts[1].t - counts[0].t : tl.responseAt - counts[0].t;
+  if (!subdividesAt(beat)) return [];
+  const out = subdivide(counts, tl.responseAt);
+  // the take's clicks: a run of audible clicks one beat apart
+  const take = tl.clicks.filter((c) => !c.count);
+  for (let i = 0; i + 1 < take.length; i++) {
+    const a = take[i];
+    const b = take[i + 1];
+    if (!a.silent && !b.silent && Math.abs(b.t - a.t - beat) <= beat * 0.08) out.push(...subdivide([{ t: a.t }], b.t));
+  }
+  return out.sort((x, y) => x - y);
+}
+
+/**
+ * The count-in as note events (the backings: charts, band styles, the Bh vamp; sung takes): `count` clicks `beat` seconds
+ * apart, the first of every `perBar` accented, and — when the beat is slower than SUBDIVIDE_BEAT_S — a soft `sub` click
+ * halfway between each (the one after the last too, so the downbeat is announced like every beat). Pure.
+ */
+export function countInEvents(count: number, beat: number, perBar = 4): NoteEvent[] {
+  const ev: NoteEvent[] = [];
+  const sub = subdividesAt(beat);
+  for (let k = 0; k < count; k++) {
+    ev.push({ midi: k % perBar === 0 ? 96 : 91, start: k * beat, duration: 0.05, velocity: 0.5, perc: k % perBar === 0 ? 'accent' : 'click' });
+    if (sub) ev.push({ midi: 91, start: (k + 0.5) * beat, duration: 0.05, velocity: 0.3, perc: 'sub' });
+  }
+  return ev;
+}
+
+/**
+ * The take's click as note events under a band (the improv screens): a soft click on every beat from `startBeat` (the
+ * count-in's length, from the backing), `total` beats, the bar's first accented — and, when the beat is slower than
+ * SUBDIVIDE_BEAT_S, a softer `sub` click halfway between each beat and the next (not after the last). Pure.
+ */
+export function takeClickEvents(startBeat: number, total: number, beat: number, perBar: number): NoteEvent[] {
+  const ev: NoteEvent[] = [];
+  const sub = subdividesAt(beat);
+  for (let k = 0; k < total; k++) {
+    ev.push({ midi: 96, start: (startBeat + k) * beat, duration: 0.04, velocity: k % perBar ? 0.16 : 0.26, perc: k % perBar ? 'click' : 'accent' });
+    if (sub && k + 1 < total) ev.push({ midi: 91, start: (startBeat + k + 0.5) * beat, duration: 0.04, velocity: 0.12, perc: 'sub' });
+  }
+  return ev;
+}
+
+/** An item whose purpose is the inner clock keeps its own click untouched (owner 2026-12-18): a sparse click mode, or the slow / click axis of the variation engine. */
+export const innerClockItem = (d: Pick<Drill, 'click' | 'gap'> & { goal?: Pick<Drill['goal'], 'expr'> }): boolean => !clickIsFull(d) || !!d.goal?.expr?.some((v) => v.axis === 'slow' || v.axis === 'click');
+
+/**
+ * The click plan of a take: the count-in (`bars` whole bars of the first meter, the same whatever the tempo: countInBarsFor;
+ * a pickup: the same bars, then the bar's beats before the pickup, so the pickup lands on the beat it is written on), then a click per drill beat
  * on the timeline. On a timeline drill the click sounds on each group start (the bar's 1 accented) and follows the
  * tempo map; the drill's click mode ('one', '24', 'gap', 'fade', 'and') is read per bar. With the band playing
  * (`drums`), the click stops after the count-in, as before.
  */
-export function clickPlan(drill: Pick<Drill, 'meter' | 'click' | 'gap' | 'groups' | 'pulse' | 'meters' | 'tempoMap' | 'beats' | 'spec'>, bpm: number, opts: { drums?: boolean } = {}): ClickPlan {
+export function clickPlan(drill: Pick<Drill, 'meter' | 'click' | 'gap' | 'groups' | 'pulse' | 'meters' | 'tempoMap' | 'beats' | 'spec'> & { goal?: Pick<Drill['goal'], 'expr'> }, bpm: number, opts: { drums?: boolean } = {}): ClickPlan {
   const drums = !!opts.drums;
   if (!hasTimeline(drill)) {
     const beatS = 60 / bpm;
-    // the counted beat: a group's length on grouped (odd-meter) drills, else the drill beat
-    const bars = countInBarsFor(beatS * (drill.groups?.[0] ?? 1));
-    const extraBars = bars - 1;
+    // the counted beats a bar: the groups on grouped (odd-meter) drills, else the drill beats
+    const bars = countInBarsFor(drill.groups?.length ?? drill.meter);
     const m = drill.meter;
-    const ci = m * (1 + extraBars);
+    const ci = m * bars;
     // the extra bars click as the count-in bar does; from the usual count-in bar on, the old rule's own index
     const heard = (i: number) => (i < ci - m ? legacyClickHeard(drill, i % m) : legacyClickHeard(drill, i - (ci - m)));
     const clicks = Array.from({ length: ci + Math.ceil(drill.beats) + 1 }, (_, i) => ({ t: i * beatS, accent: i % m === 0, silent: !heard(i) || (drums && i >= ci) }));
     const wood = drill.click === 'and' && !drums ? Array.from({ length: Math.ceil(drill.beats) }, (_, k) => (ci + k + 0.5) * beatS) : [];
-    return { clicks, wood, countIn: ci, bars, responseAt: ci * beatS, responseEnd: (ci + drill.beats + 1) * beatS, at: (b) => (ci + b) * beatS };
+    const starts = drill.groups ? legacyGroupStarts(drill.groups) : null;
+    const sub = innerClockItem(drill) ? [] : subdivide(clicks.map((c, i) => ({ c, i })).filter((x) => !x.c.silent).map((x) => ({ t: x.c.t, units: starts ? drill.groups![starts.indexOf(x.i % m)] ?? 1 : 1 })), ci * beatS);
+    return { clicks, wood, countIn: ci, bars, sub, responseAt: ci * beatS, responseEnd: (ci + drill.beats + 1) * beatS, at: (b) => (ci + b) * beatS };
   }
   const tm = timeMapOf(drill, bpm);
   // A pickup bar: count a full bar of the next meter, then the beats before the pickup.
   const pk = tm.bars[0].meter.pickup && tm.bars[1] ? tm.bars[0] : null;
   const first = pk ? tm.bars[1] : tm.bars[0];
-  const firstGroup = (first.groups[1] ?? first.beats) - (first.groups[0] ?? 0);
-  const bars = countInBarsFor((firstGroup * 60) / tm.bars[0].bpm);
-  const extraBars = bars - 1;
-  const countIn = (pk ? Math.round(2 * first.beats - pk.beats) : Math.round(first.beats)) + extraBars * Math.round(first.beats);
+  const bars = countInBarsFor(first.groups.length);
+  const countIn = Math.round(bars * first.beats) + (pk ? Math.round(first.beats - pk.beats) : 0);
   const lead = (countIn * 60) / tm.bars[0].bpm;
   const at = (b: number) => lead + tm.msAt(b) / 1000;
   const clicks: Click[] = [];
@@ -431,7 +532,10 @@ export function clickPlan(drill: Pick<Drill, 'meter' | 'click' | 'gap' | 'groups
   }
   const wood: number[] = [];
   if (drill.click === 'and' && !drums) for (let k = 0; k < Math.ceil(drill.beats); k++) wood.push(at(k + 0.5));
-  return { clicks, wood, countIn, bars, responseAt: lead, responseEnd: at(drill.beats + 1), at };
+  // the audible counted beats (the group starts) and how many drill beats each lasts to the next
+  const audible = clicks.map((c, i) => ({ c, b: i - countIn })).filter((x) => !x.c.silent);
+  const sub = innerClockItem(drill) ? [] : subdivide(audible.map((x, k) => ({ t: x.c.t, units: (audible[k + 1]?.b ?? 0) - x.b })), lead);
+  return { clicks, wood, countIn, bars, sub, responseAt: lead, responseEnd: at(drill.beats + 1), at };
 }
 
 // ───────────────────────────── the click notice ─────────────────────────────

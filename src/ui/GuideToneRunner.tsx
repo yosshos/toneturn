@@ -146,7 +146,7 @@ export function GuideToneRunner({ lang, settings, saved, onSave, onExit, onResul
     }
     const heard: Heard[] = [];
     let ended = false;
-    let origin = performance.now() + 120 + gtCountIn(tempo) * (60000 / tempo);
+    let origin = performance.now() + 120 + gtCountIn() * (60000 / tempo);
     const lat = input === 'midi' ? (settings.midiLatencyMs ?? 0) : (settings.micLatencyMs ?? 120);
     const end = (m: Miss) => {
       if (ended) return;
@@ -177,7 +177,7 @@ export function GuideToneRunner({ lang, settings, saved, onSave, onExit, onResul
       if (ended) return;
       const i = gtMissed(l, tempo, performance.now() - origin - lat - 120, got);
       if (i >= 0) end({ i, got: null });
-      const b = Math.floor((performance.now() - origin) / beatMs) + gtCountIn(tempo);
+      const b = Math.floor((performance.now() - origin) / beatMs) + gtCountIn();
       setBeatNow(b);
     }, 40);
     a.signal.addEventListener('abort', () => window.clearInterval(watch), { once: true });
@@ -289,7 +289,7 @@ export function GuideToneRunner({ lang, settings, saved, onSave, onExit, onResul
   if (!run || !lap) return null;
   const done = caught.filter(Boolean).length;
   // the change the clock is in (−1 during the count-in)
-  const countN = gtCountIn(bpm);
+  const countN = gtCountIn();
   const beatInLap = beatNow - countN;
   // one time engine: the 2-and-4 click says so before the lap and through the count-in
   const notice = clickNotice(JAZZ_CLICK);

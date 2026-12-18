@@ -1891,7 +1891,8 @@ export interface NoteEvent {
 }
 
 /** 'tick' (SPEC-SUNG-TIME §4.2): a pitchless band-passed noise click, for the clicks under a sung take. */
-export type PercKind = 'click' | 'accent' | 'wood' | 'tick' | 'kick' | 'snare' | 'snare-soft' | 'hat' | 'bell' | 'ride' | 'ride-bell' | 'hat-foot' | 'hat-open' | 'rim' | 'crash' | 'tom-hi' | 'tom-lo' | 'brush-sweep' | 'brush-tap';
+/** `sub`: the soft subdivision click of a slow beat (timeline.ts countInEvents / subdivisionOf). */
+export type PercKind = 'click' | 'accent' | 'wood' | 'tick' | 'sub' | 'kick' | 'snare' | 'snare-soft' | 'hat' | 'bell' | 'ride' | 'ride-bell' | 'hat-foot' | 'hat-open' | 'rim' | 'crash' | 'tom-hi' | 'tom-lo' | 'brush-sweep' | 'brush-tap';
 
 const ROMAN: Record<Roman, { deg: number; q: ChordQuality }> = {
   I: { deg: 0, q: 'maj' },

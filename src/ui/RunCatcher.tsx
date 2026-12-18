@@ -20,7 +20,7 @@ import { InputCheck, InputWatchdog } from './InputCheck';
 import { GameDebrief } from './session/GameDebrief';
 import { piano } from './services';
 import { TierStage, stageOfTier } from './TierStage';
-import { countInAt } from '../engine/drills/timeline';
+import { countInBeats } from '../engine/drills/timeline';
 
 type Lang = 'he' | 'en';
 type Bi = { en: string; he: string };
@@ -153,11 +153,11 @@ export function RunCatcher({ lang, settings, saved, onSave, onExit, onResult, be
     clearInterval(follow);
     setCell(-1);
     if (sig.aborted) return;
-    // 2. count-in (woodblock: the one time engine's, a bar, two when a beat is slower than 1 s), then the click under the sung run
+    // 2. count-in (woodblock: the one time engine's, whole bars, at least 4 beats, the same at every tempo), then the click under the sung run
     setPhase('count');
     const beats = rcBeats(item.notes.length);
     const clicks: { t: number; accent: boolean; count?: boolean; soft?: boolean }[] = [];
-    const ci = countInAt(bpm);
+    const ci = countInBeats();
     for (let k = 0; k < ci; k++) clicks.push({ t: k * beatSec, accent: k % 4 === 0, count: true });
     for (let k = 0; k < beats + 1; k++) clicks.push({ t: (ci + k) * beatSec, accent: k === 0, soft: k !== 0 });
     let origin = performance.now() + 120 + ci * beatSec * 1000;

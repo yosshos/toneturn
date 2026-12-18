@@ -22,8 +22,8 @@ export const B_LAPS = 6;
 export const B_LIVES = 3;
 /** Share of a lap's targets that passes it. */
 export const B_LAP_PASS = 0.75;
-/** Count-in beats before a lap: the one time engine's (a bar of the lap's meter, two when a beat is slower than 1 s). */
-export const bCountIn = (bpm: number, meter = 4): number => countInBeats(meter, 60 / bpm);
+/** Count-in beats before a lap: the one time engine's (whole bars, at least 4 beats, the same at every tempo). */
+export const bCountIn = (meter = 4): number => countInBeats(meter);
 /** Every clean lap adds this much tempo (at most B_BOOST_MAX times). */
 export const B_BOOST_BPM = 4;
 export const B_BOOST_MAX = 5;
@@ -269,7 +269,7 @@ export function bResult(s: BSave, lastBpm: number) {
 
 /** The click of a lap: the count-in (woodblock), then every beat (the downbeat accented). */
 export function lapClicks(bpm: number, beats: number, meter = 4) {
-  const countIn = bCountIn(bpm, meter);
+  const countIn = bCountIn(meter);
   const beat = 60 / bpm;
   const clicks: { t: number; accent: boolean; count?: boolean; soft?: boolean }[] = [];
   for (let k = 0; k < countIn; k++) clicks.push({ t: k * beat, accent: k % meter === 0, count: true });

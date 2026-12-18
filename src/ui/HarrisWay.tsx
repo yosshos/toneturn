@@ -23,7 +23,7 @@ import { piano } from './services';
 import { Icon } from './icons';
 import { BeatDots } from './NewGameBits';
 import { kName } from './encore/bits';
-import { countInBeats } from '../engine/drills/timeline';
+import { countInBeats, takeClickEvents } from '../engine/drills/timeline';
 import '../newgames.css';
 import '../rotation.css';
 
@@ -107,7 +107,7 @@ export function HarrisWay({ settings, lang, dayKey, tier, onTier, onTake, vocab 
     const b = chartBacking(parseChart(text), 'swing', bpm, sheet.choruses);
     // the click on every beat under the band (the count-in comes from the backing)
     const total = sheet.bars * sheet.meter * sheet.choruses;
-    const clicks: NoteEvent[] = Array.from({ length: total }, (_, k) => ({ midi: 96, start: (b.startBeat + k) * beatS, duration: 0.04, velocity: k % sheet.meter ? 0.16 : 0.26, perc: (k % sheet.meter ? 'click' : 'accent') as 'click' | 'accent' }));
+    const clicks: NoteEvent[] = takeClickEvents(b.startBeat, total, beatS, sheet.meter);
     await piano.unlock();
     notes.current = [];
     open.current.clear();
@@ -152,8 +152,8 @@ export function HarrisWay({ settings, lang, dayKey, tier, onTier, onTake, vocab 
   const nxI = beat === null ? 0 : sheet.cells.findIndex((c) => c.at > beat + 1e-6);
   const nx = nxI >= 0 ? sheet.cells[nxI] : null;
   const shown = now >= 0 ? sheet.cells[now] : (nx ?? sheet.cells[0]);
-  // the count-in as the backing counts it (chartBacking: the one time engine's, a bar of 4, two when slow)
-  const countN = countInBeats(4, beatS);
+  // the count-in as the backing counts it (chartBacking: the one time engine's, a bar of 4)
+  const countN = countInBeats(4);
   const countNow = beat === null ? -1 : beat < 0 ? Math.max(0, Math.min(countN - 1, Math.floor(beat + countN))) : countN + (Math.floor(beat) % sheet.meter);
   const pages = Math.ceil(sheet.bars / PAGE);
   const bars = Array.from({ length: Math.min(PAGE, sheet.bars - page * PAGE) }, (_, i) => page * PAGE + i);

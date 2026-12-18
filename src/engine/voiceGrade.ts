@@ -16,8 +16,8 @@ import type { PNote } from './improvPhrasing';
 import { activityClick, countInBeats, type ActivityClick } from './drills/timeline';
 import type { TimeSpec } from './vocal';
 
-/** A time item's count-in in beats: the one time engine's (a bar of its meter, two when a beat is slower than 1 s). */
-export const timeCountIn = (ts: Pick<TimeSpec, 'bpm' | 'meter'>): number => countInBeats(ts.meter, 60 / ts.bpm);
+/** A time item's count-in in beats: the one time engine's (whole bars, at least 4 beats, the same at every tempo). */
+export const timeCountIn = (ts: Pick<TimeSpec, 'bpm' | 'meter'>): number => countInBeats(ts.meter);
 /** Seconds from the first count-in click to beat 1 of a time item. */
 export const timeLead = (ts: Pick<TimeSpec, 'bpm' | 'meter'>): number => timeCountIn(ts) * (60 / ts.bpm);
 /**
@@ -351,7 +351,7 @@ export function gradeCollaSong(item: VocalItem, frames: SungFrame[], plan: SongP
   const s = item.song!;
   const { split, free, tempo } = collaParts(plan, from, to, s.freeUntil ?? 1);
   // the band's count back in (rejoinAt: the one time engine's count-in)
-  const countAt = rejoin === null ? Infinity : rejoin - countInBeats(plan.meter, plan.beat) * plan.beat;
+  const countAt = rejoin === null ? Infinity : rejoin - countInBeats(plan.meter) * plan.beat;
   const r = gradeRubato(frames.filter((f) => f.t < countAt), free.map((n) => n.midi), free.map((n) => n.phrase), songTol(item));
   const freePh: PhraseScore[] = r.phrases.map((p) => ({ i: p.i, pitch: p.score, time: null, breath: 1, score: p.score, sung: p.reached, notes: p.notes }));
   let tempoPh: PhraseScore[];

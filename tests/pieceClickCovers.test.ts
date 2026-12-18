@@ -29,10 +29,10 @@ function silentBeats(drill: Drill, bpm: number): number[] {
 }
 
 describe('piece takes: the click covers every beat', () => {
-  it('In May bars 1–4 at ♩33 (2-bar count-in) click to the end', () => {
+  it('In May bars 1–4 at ♩33 (and at ♩90: the same count-in, owner 2026-12-18) click to the end', () => {
     for (const bpm of [33, 36, 90]) {
       const d = chunkDrill(inMay, 'lib:behr-in-may', 0, 3, bpm);
-      expect(clickPlan(d, bpm).countIn / d.meter).toBe(bpm < 60 ? 2 : 1);
+      expect(clickPlan(d, bpm).countIn / d.meter).toBe(Math.max(1, Math.ceil(4 / d.meter)));
       expect(silentBeats(d, bpm), `♩${bpm}`).toEqual([]);
     }
   });

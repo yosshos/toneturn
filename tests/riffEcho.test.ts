@@ -56,10 +56,10 @@ describe('odd-meter riff echo', () => {
     expect(displaced).toBeGreaterThan(0);
   });
 
-  it('clicks: a count-in bar on its group starts, then each bar group', () => {
+  it('clicks: a count-in of whole bars (at least 4 group starts) on its group starts, then each bar group', () => {
     const r = makeRiff(9, 2, 'keys');
     const c = riffClicks(r, 100);
-    expect(c.clicks.filter((k) => k.count)).toHaveLength(r.bars[0].groups.length);
+    expect(c.clicks.filter((k) => k.count)).toHaveLength(r.bars[0].groups.length * Math.max(1, Math.ceil(4 / r.bars[0].groups.length)));
     expect(c.clicks.filter((k) => !k.count)).toHaveLength(r.bars.reduce((a, b) => a + b.groups.length, 0));
     expect(c.endAt - c.startAt).toBeCloseTo((r.eighths * eighthMs(100)) / 1000, 5);
   });

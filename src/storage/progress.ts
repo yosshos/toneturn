@@ -488,8 +488,8 @@ export interface Settings {
   headphones?: boolean;
   /** SPEC-PRACTICE-CAPTURE: record the microphone beside MIDI takes, on this device only (DEVICE_SETTINGS; default off). */
   practiceCapture?: boolean;
-  /** Owner 2026-12-14: the count-in before every timed take — 'auto' (two bars when a counted beat is slower than 1 s,
-   *  else one; the default), or always 1 / 2 bars. Read only by timeline.ts countInBarsFor. This device only (DEVICE_SETTINGS). */
+  /** Owner 2026-12-14: the count-in before every timed take — 'auto' (whole bars of the meter, at least 4 counted
+   *  beats, the same at every tempo: 4/4 one bar, 3/4 and 2/4 two; the default), or always 1 / 2 bars. Read only by timeline.ts countInBarsFor. This device only (DEVICE_SETTINGS). */
   countInBars?: 'auto' | 1 | 2;
   /** Owner 2026-12-18: the chord chart's Extensions switch (chord names with the voicing's extensions: G13, Dm9) — on or
    *  off (absent = off). This device only (DEVICE_SETTINGS). */

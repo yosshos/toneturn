@@ -219,7 +219,7 @@ export function songBacking(plan: SongPlan, o: { fromBar?: number; toBar?: numbe
   const style = plan.song.style;
   let events: NoteEvent[];
   // the one time engine's count-in (as chartBacking plays it), then a bar of the first chord, then the section
-  const ci = countInBeats(m, plan.beat);
+  const ci = countInBeats(m);
   const lead = (ci + m) * plan.beat;
   if (o.band === false) {
     const beat = plan.beat;

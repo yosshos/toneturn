@@ -16,16 +16,20 @@ const plain = (meter: number, extra: Partial<Drill> = {}) =>
   ({ itemId: 't', meter, beats: meter * 2, notes: [{ pitch: 60, beat: 0, dur: 1, hand: 'R' }], spec: { family: 'scales', kind: 'scale', hands: 'R', key: 0 }, ...extra }) as unknown as Drill;
 
 describe('clickPlan and the count-in setting', () => {
-  it('auto: the tempo rule; 1 and 2: always those bars', () => {
+  it('auto: the meter rule, the same at every tempo (owner 2026-12-18); 1 and 2: always those bars', () => {
     const d = plain(4);
     expect(clickPlan(d, 100)).toMatchObject({ countIn: 4, bars: 1 });
-    expect(clickPlan(d, 50)).toMatchObject({ countIn: 8, bars: 2 });
+    expect(clickPlan(d, 50)).toMatchObject({ countIn: 4, bars: 1 });
     setCountInPref(2);
     expect(countInPref()).toBe(2);
     expect(clickPlan(d, 100)).toMatchObject({ countIn: 8, bars: 2 });
+    setCountInPref('auto');
+    expect(clickPlan(plain(3), 100)).toMatchObject({ countIn: 6, bars: 2 });
+    setCountInPref(2);
     expect(clickPlan(d, 100).responseAt).toBeCloseTo((8 * 60) / 100, 9);
     setCountInPref(1);
     expect(clickPlan(d, 50)).toMatchObject({ countIn: 4, bars: 1 });
+    expect(clickPlan(plain(3), 100)).toMatchObject({ countIn: 3, bars: 1 }); // the setting beats the meter rule (3/4: two bars)
     expect(countInBarsFor(5)).toBe(1);
   });
 

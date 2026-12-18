@@ -12,7 +12,7 @@ import type { GameScreenProps } from './gameProps';
 import { piano } from './services';
 import { TakeShell, type TakeCtx, type TakeGameCfg, type TakeLegend, type TakeOutcome, type TakePhase } from './TakeShell';
 import { BeatDots, JAZZ_CLICK, Sym, WhyLine, bandEvents, defaultInput, instOf } from './NewGameBits';
-import { countInAt } from '../engine/drills/timeline';
+import { countInBeats } from '../engine/drills/timeline';
 import { chordEvents, freeTake, timedTake } from './ngTake';
 import { IsoMix } from './Iso';
 
@@ -75,7 +75,7 @@ const TXB = {
   rubato: { en: 'Rubato: shape first', he: 'רובאטו: קודם הצורה' },
   why: { en: 'Play:', he: 'לנגן:' },
 };
-function EncBoard({ item, save, phase, outcome, cell, lang }: { item: EncItem; save: TakeSave; phase: TakePhase; outcome: TakeOutcome | null; cell: number; lang: Lang }) {
+function EncBoard({ item, phase, outcome, cell, lang }: { item: EncItem; save: TakeSave; phase: TakePhase; outcome: TakeOutcome | null; cell: number; lang: Lang }) {
   const timed = item.time === 'strict';
   return (
     <div className="inst-board enc-board">
@@ -105,7 +105,7 @@ function EncBoard({ item, save, phase, outcome, cell, lang }: { item: EncItem; s
               </span>
             ))}
           </div>
-          <BeatDots countIn={countInAt(bpmOf(save))} beats={item.beats} now={phase === 'play' ? cell : -1} targets={item.targets.map((t) => t.beat)} />
+          <BeatDots countIn={countInBeats()} beats={item.beats} now={phase === 'play' ? cell : -1} targets={item.targets.map((t) => t.beat)} />
         </>
       ) : (
         phase !== 'review' && <p className="g2-dim c5-mode">{TXB.rubato[lang]}</p>

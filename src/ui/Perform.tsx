@@ -6,7 +6,7 @@ import { Icon } from './icons';
 import { useMiniGate } from './MiniLesson';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { clockEvents, clockPlan, clockReport, type ClockReport } from '../engine/perform';
-import { activityClick, clickNotice, countInAt, countInBeats } from '../engine/drills/timeline';
+import { activityClick, clickNotice, countInBeats } from '../engine/drills/timeline';
 import { backingPitches, backingTrack, chartBeats, CHARTS, checkVoicing, chordAt, chordSymbol, CIRCLE_KEYS, hasGuideTones, improvLine, improvReport, QUALITY, scaleEvenness, synthImprov, type ChartId, type ImprovReport, type Quality, type VoicingKind } from '../engine/perform';
 import { BleedGate } from '../engine/bleed';
 import type { SungFrame } from '../engine/sing';
@@ -155,7 +155,7 @@ function useBeatClock(bpm: number, startBeat: number, running: boolean, chart: C
 
 function Backing({ t, chart, keyPc, bpm, controls, ctl }: { t: Strings; chart: ChartId; keyPc: number; bpm: number; controls: React.ReactNode; ctl: React.MutableRefObject<AbortController | null> }) {
   const [playing, setPlaying] = useState(false);
-  const beat = useBeatClock(bpm, countInAt(bpm), playing, chart);
+  const beat = useBeatClock(bpm, countInBeats(), playing, chart);
   const play = async () => {
     ctl.current?.abort();
     const c = new AbortController();
@@ -190,7 +190,7 @@ function Improv({ t, chart, keyPc, bpm, controls, ctl, onProgress: _onProgress, 
   const [report, setReport] = useState<ImprovReport | null>(null);
   const [found, setFound] = useState<FoundUses | null>(null);
   const choruses = chart === 'blues' ? 1 : 2;
-  const beat = useBeatClock(bpm, countInAt(bpm), phase === 'playing', chart);
+  const beat = useBeatClock(bpm, countInBeats(), phase === 'playing', chart);
   const go = async () => {
     ctl.current?.abort();
     const c = new AbortController();
@@ -509,9 +509,9 @@ function GuitarTabDrill({ t, settings, ctl, onProgress: _onProgress }: { t: Stri
     const tonic = targets[0] - (item.steps?.[0] ?? 0);
     await piano.play([{ midi: tonic, start: 0, duration: 1.2, velocity: 0.75 }], 1.4, c.signal).catch(() => {});
     if (c.signal.aborted) return setPhase('idle');
-    // The count-in (one time engine: a bar, two when a beat is slower than 1 s), then the click under the take and the due note lit on the staff / tab.
+    // The count-in (one time engine: whole bars, at least 4 beats, the same at every tempo), then the click under the take and the due note lit on the staff / tab.
     const durs = item.durs ?? targets.map(() => 1);
-    const pulse: Pulse = { beat, onsets: durs.map((_, i) => durs.slice(0, i).reduce((a, b) => a + b, 0) * beat), countIn: countInBeats(4, beat), length: durs.reduce((a, b) => a + b, 0) * beat };
+    const pulse: Pulse = { beat, onsets: durs.map((_, i) => durs.slice(0, i).reduce((a, b) => a + b, 0) * beat), countIn: countInBeats(4), length: durs.reduce((a, b) => a + b, 0) * beat };
     const lead = pulse.countIn * beat;
     const clickCtl = new AbortController();
     c.signal.addEventListener('abort', () => clickCtl.abort());

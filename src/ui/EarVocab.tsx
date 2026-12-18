@@ -183,8 +183,8 @@ function FindPanel({ lang, learned, library, inst, dayKey, opts, seed, onSeed, o
   const ps = useMemo(() => (a ? passage(a, library, seed) : null), [a?.id, library, seed]); // eslint-disable-line react-hooks/exhaustive-deps
   const bpm = 92;
   const beatS = 60 / bpm;
-  // the count-in: the one time engine's (a bar of 4, two when a beat is slower than 1 s)
-  const COUNT = countInBeats(4, beatS);
+  // the count-in: the one time engine's (whole bars, at least 4 beats, the same at every tempo)
+  const COUNT = countInBeats(4);
   const [running, setRunning] = useState(false);
   const [beat, setBeat] = useState<number | null>(null);
   const [res, setRes] = useState<FindResult | null>(null);
