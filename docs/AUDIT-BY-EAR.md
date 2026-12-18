@@ -576,6 +576,8 @@ That is about 10–14 agent-hours, plus a sweep test that **every by-ear stage y
 
 ## 7. Sing first, then play: full design
 
+> **Superseded for keys, guitar and bass** by SPEC-SING-YOUR-LINE (owner 2026-12-18, O1): the hear → sing → play pair leaves the instrument courses; hear → play (§4) stays. The Ear course parts stay: see that spec §8. The body below is kept as history.
+
 ### תקציר (עברית פשוטה)
 
 1. **למה.** בהוראת הג׳אז שרים קודם ומנגנים אחר כך. כך האוזן מובילה ולא האצבעות, וכך נבנית שמיעה פנימית. ב־Open Studio ממליצים לשיר עם הסולו יום או יומיים לפני שמנגנים אותו. Bruce Arnold מבקש לשיר את הצליל מהר, בתוך הסולם. הקורסים של Berklee וקודאי בונים שמיעה פנימית דרך שירה.
