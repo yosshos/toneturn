@@ -122,15 +122,16 @@ const CASES: Case[] = [
   },
   {
     mode: 'ear',
-    // owner rule: Technique by ear only for a short pattern (EAR_MAX_NOTES): a two-octave scale stays on the staff
-    family: 'scales',
-    level: 'scales-1',
+    // owner rule: Technique by ear only for a short pattern (EAR_MAX_NOTES): a two-octave scale stays on the staff, and the
+    // short scale steps sit below the hub's band; a three-chord run is short enough
+    family: 'voicings',
+    level: 'voicings-3',
     tag: 'ear',
     check: async (page) => {
       await expect(page.locator('[data-mode-ear]')).toBeVisible();
       await expect(page.locator('[data-ear-again]')).toBeVisible();
-      // a line has no marks to explain (the boxes and the now-cue are for chord runs): no legend, the first note named
-      await expect(page.locator('[data-first-note]')).toBeVisible();
+      // a chord run: one box per chord and the now-cue, with their legend
+      await expect(page.locator('[data-ear-legend], .ear-legend').first()).toBeVisible();
       await expect(page.locator('[data-mode-word="ear"]')).toBeVisible();
       await expect(page.locator('.drill-run .drill-staff')).toHaveCount(0);
     },
