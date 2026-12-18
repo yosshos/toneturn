@@ -375,7 +375,6 @@ type Lang = 'he' | 'en';
 const T = {
   en: {
     title: 'Drills', today: 'Today', start: 'Start', families: 'Drills', mine: 'My drills', create: 'Create a drill', settings: 'Drill settings', calib: 'Calibrate', level: 'Stage', keys: 'Keys', done: 'done',
-    role: { 'warm-up': 'Warm-up', weak: 'Work on', maintenance: 'Keep fresh', variant: 'Variation', new: 'New' } as Record<string, string>,
     noMidi: 'Connect a MIDI keyboard for the full analysis (velocity, hands, legato). The microphone works for pitch and timing.',
     fingering: 'Show fingering', order: 'Key order', emphasis: 'Style', inPath: 'Drills in my path', inWorkout: 'Drills in the daily workout',
     orders: { 'fifths-up': 'Circle of fifths ↑', 'fifths-down': 'Circle of fifths ↓', 'chromatic-up': 'Chromatic ↑', 'chromatic-down': 'Chromatic ↓', difficulty: 'Easiest first', fingering: 'By fingering' } as Record<string, string>,
@@ -389,7 +388,6 @@ const T = {
   },
   he: {
     title: 'תרגילים', today: 'היום', start: 'להתחיל', families: 'תרגילים', mine: 'התרגילים שלי', create: 'ליצור תרגיל', settings: 'הגדרות תרגילים', calib: 'כיול', level: 'שלב', keys: 'סולמות', done: 'הושלם',
-    role: { 'warm-up': 'חימום', weak: 'לחזק', maintenance: 'לשמור טרי', variant: 'וריאציה', new: 'חדש' } as Record<string, string>,
     noMidi: 'חברו מקלדת MIDI לניתוח המלא (עוצמה, ידיים, לגאטו). המיקרופון מספיק לגובה ולתזמון.',
     fingering: 'להציג אצבוע', order: 'סדר הסולמות', emphasis: 'סגנון', inPath: 'תרגילים במסלול שלי', inWorkout: 'תרגילים באימון היומי',
     orders: { 'fifths-up': 'מעגל הקווינטות ↑', 'fifths-down': 'מעגל הקווינטות ↓', 'chromatic-up': 'כרומטי ↑', 'chromatic-down': 'כרומטי ↓', difficulty: 'מהקל לקשה', fingering: 'לפי אצבוע' } as Record<string, string>,
@@ -1981,7 +1979,7 @@ function FamilyLesson({ family, settings }: { family: string; settings: Settings
   );
 }
 
-/** The steps shown closed on this device (their "New" tag shows once when they open; docs/mock-closed-step.html). */
+/** The steps shown closed on this device (the step shows opened, edged in the accent, once when it opens; docs/mock-closed-step.html). */
 const CLOSED_SEEN_KEY = 'toneturn.closedSeen';
 function readClosedSeen(): Set<string> {
   try {
@@ -1998,7 +1996,7 @@ function writeClosedSeen(s: ReadonlySet<string>): void {
   }
 }
 
-function FamilyView({ lang, ds, f, items, start, onRun, todayLevels, assigned, onPage, pieceLevels, row }: { /** A By topic row's step list (SPEC-PRACTICE-BY-SUBAREA §2.1): each step's level, keys and marks, with their legend; its sub-area's level and bands (docs/mock-drills-levels.html). */ row?: { sub: { name: { en: string; he: string }; marks: SubMarks | null } | null }; /** SPEC-REPERTOIRE-READING §2.9 (c): levels used in a piece in progress (level id → the piece's title). */ pieceLevels?: Map<string, string> | null; /** A level's item page (its rung on the key page; the week's key first). */ onPage?: (levelId: string, root: number) => void; lang: Lang; ds: DrillSettings; f: FamilyDef; items: Record<string, ItemState>; start?: number; onRun: (q: Drill[], i: number) => void; /** §3.4 / §5.1: the marks — part of today, assigned. */ todayLevels?: Set<string> | null; assigned?: Set<string> }) {
+export function FamilyView({ lang, ds, f, items, start, onRun, todayLevels, assigned, onPage, pieceLevels, row }: { /** A By topic row's step list (SPEC-PRACTICE-BY-SUBAREA §2.1): each step's level, keys and marks, with their legend; its sub-area's level and bands (docs/mock-drills-levels.html). */ row?: { sub: { name: { en: string; he: string }; marks: SubMarks | null } | null }; /** SPEC-REPERTOIRE-READING §2.9 (c): levels used in a piece in progress (level id → the piece's title). */ pieceLevels?: Map<string, string> | null; /** A level's item page (its rung on the key page; the week's key first). */ onPage?: (levelId: string, root: number) => void; lang: Lang; ds: DrillSettings; f: FamilyDef; items: Record<string, ItemState>; start?: number; onRun: (q: Drill[], i: number) => void; /** §3.4 / §5.1: the marks — part of today, assigned. */ todayLevels?: Set<string> | null; assigned?: Set<string> }) {
   const cur = hubFamilyLevel(f, items, ds.keyOrder, start, ds.instrument ?? 'piano');
   const [open, setOpen] = useState<string>(cur.id);
   // SPEC-PRACTICE-KEYS §3: the family split by scale family (major · minor · melodic/harmonic modes · symmetric) where
@@ -2019,7 +2017,7 @@ function FamilyView({ lang, ds, f, items, start, onRun, todayLevels, assigned, o
   const status = useMemo(() => new Map(pool.map((l) => [l.id, { done: levelDone(l, items, ds.keyOrder), ladder: levelLadder(l, items, ds.keyOrder) }])), [pool, items, ds.keyOrder]);
   const treeSteps = useMemo(() => (row ? new Map((rowSteps(f) ?? []).map((s) => [s.id, s])) : null), [row, f, ds.instrument]);
   const sm = row?.sub?.marks ?? null;
-  // the closed steps (docs/mock-closed-step.html), the piano's only; a step shown closed here and open now gets "New" once
+  // the closed steps (docs/mock-closed-step.html), the piano's only; a step shown closed here and open now is edged once (no "New" word)
   const closedMap = closedSteps(items); // piano step ids only: another instrument's steps are never in it
   const anyClosed = !!closedMap && levels.some((l) => closedMap.has(l.id));
   const newlyOpen = useMemo(() => {
@@ -2078,7 +2076,6 @@ function FamilyView({ lang, ds, f, items, start, onRun, todayLevels, assigned, o
               <span className="n">{treeSteps ? f.levels.indexOf(l) + 1 || l.level : l.level}</span>
               <span>
                 <LevelTitle l={l} lang={lang} />
-                {fresh && <span className="cs-new">{lang === 'he' ? 'חדש' : 'New'}</span>}
                 {todayLevels?.has(l.id) && <TodayMark lang={lang} short />}
                 {assigned?.has(`level:${l.id}`) && <AssignMark lang={lang} />}
                 {pieceLevels?.has(l.id) && <PieceMark lang={lang} title={pieceLevels.get(l.id)} />}

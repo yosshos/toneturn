@@ -40,11 +40,11 @@ export function DeleteAskText({ lang, name }: { lang: Lang; name: string }) {
 }
 
 /** A piece row's progress word: "25% learned" once it rounds to 1 % or more; before that "Started" after practice,
- *  "New" before any — never "0% learned" (no discouraging zeros). */
+ *  nothing before any (owner 2026-12-18: no "New") — never "0% learned" (no discouraging zeros). */
 export function pieceMark(pct: number, started: boolean, lang: Lang): string {
   const pc = Math.round(pct * 100);
   if (pc > 0) return lang === 'he' ? `נלמד ${pc}%` : `${pc}% learned`;
-  return started ? (lang === 'he' ? 'התחלתם' : 'Started') : lang === 'he' ? 'חדשה' : 'New';
+  return started ? (lang === 'he' ? 'התחלתם' : 'Started') : '';
 }
 
 /** SPEC-AREA-MEASURE §3.12: an own piece's character class. Untagged, it fills no class of the Repertoire character

@@ -32,15 +32,15 @@ const RUNGS: Record<LadderKind, Rung[]> = {
   step: ['new', 'learning', 'almost', 'closed'],
 };
 
-export const RUNG_WORD: Record<Rung, { en: string; he: string }> = {
+/** The word of a rung. The first rung ("new") has none: a step with no takes shows its empty bars only. */
+export const RUNG_WORD: Record<Exclude<Rung, 'new'>, { en: string; he: string }> = {
   ...STATUS_WORD,
   keys12: { en: 'All 12 keys', he: 'בכל 12 הסולמות' },
   language: { en: 'In my language', he: 'בשפה שלי' },
   fingers: { en: 'In the fingers', he: 'באצבעות' },
 };
 /** The short label under a rung (the item page's full ladder). */
-export const RUNG_SHORT: Record<Rung, { en: string; he: string }> = {
-  new: { en: 'New', he: 'חדש' },
+export const RUNG_SHORT: Record<Exclude<Rung, 'new'>, { en: string; he: string }> = {
   learning: { en: 'Learning', he: 'למידה' },
   almost: { en: 'Almost', he: 'כמעט' },
   closed: { en: 'Closed', he: 'סגור' },
@@ -69,18 +69,19 @@ export function ladderOf(kind: LadderKind, base: ItemStatus, up: { keys12?: bool
   return { kind, rungs, lit, top: lit[lit.length - 1], ...(keys !== undefined ? { keys } : {}) };
 }
 
-/** The word of a ladder's top rung ("All keys" on a level with fewer than 12). */
+/** The word of a ladder's top rung ("All keys" on a level with fewer than 12); none while nothing is played. */
 export function ladderWord(l: Ladder, lang: 'en' | 'he'): string {
+  if (l.top === 'new') return '';
   if (l.top === 'keys12' && l.keys !== undefined && l.keys < 12) return lang === 'he' ? 'בכל הסולמות' : 'All keys';
   return RUNG_WORD[l.top][lang];
 }
-export function rungLabel(l: Ladder, r: Rung, lang: 'en' | 'he'): string {
+export function rungLabel(l: Ladder, r: Exclude<Rung, 'new'>, lang: 'en' | 'he'): string {
   if (r === 'keys12' && l.keys !== undefined && l.keys < 12) return lang === 'he' ? 'בכולם' : 'All keys';
   return RUNG_SHORT[r][lang];
 }
-/** The next rung to climb (null at the top). */
-export function nextRung(l: Ladder): Rung | null {
-  return l.rungs.find((r) => !l.lit.includes(r)) ?? null;
+/** The next rung to climb (null at the top; never the first rung, which is always lit). */
+export function nextRung(l: Ladder): Exclude<Rung, 'new'> | null {
+  return (l.rungs.slice(1) as Exclude<Rung, 'new'>[]).find((r) => !l.lit.includes(r)) ?? null;
 }
 
 /** Passed from memory: a clean take with nothing shown (channelPlan.memoryPassed, kept here without the import cycle). */

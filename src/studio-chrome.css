@@ -44,7 +44,6 @@
 [dir='ltr'] .c2-chev, :root[dir='ltr'] .c2-chev { transform: scaleX(-1); }
 .c2-g { border-radius: 12px; display: grid; place-items: center; flex: none; background: var(--c2-soft); color: var(--c2-acc); }
 
-.c2-badge { font-size: 0.6875rem; font-weight: 600; color: var(--c2-acc); /* §3: the accent outline, not teal */ border: 1px solid currentColor; border-radius: 99px; padding: 0 7px; margin-inline-start: 6px; vertical-align: 2px; white-space: nowrap; }
 
 /* ───────── list rows (inside a card) ───────── */
 .c2-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin: 0 0 10px; box-shadow: none; }
@@ -259,7 +258,6 @@
 .drill-level .cs-ladder { color: var(--ink-dim); display: grid; place-items: center; }
 .cs-need { display: block; margin-top: 3px; font-size: 0.8125rem; font-weight: 500; color: var(--c2-acc); line-height: 1.35; }
 :root:root:root .drill-level.cs-opened { border-color: var(--c2-acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c2-acc) 14%, transparent); }
-.cs-new { font-size: 0.6875rem; font-weight: 600; color: var(--c2-acc); border: 1px solid currentColor; border-radius: 99px; padding: 0 7px; margin-inline-start: 6px; vertical-align: 1px; white-space: nowrap; }
 .cs-lockchip { display: inline-flex; width: 22px; height: 22px; border-radius: 6px; border: 1px dashed var(--line-strong, var(--line)); align-items: center; justify-content: center; color: var(--ink-dim); }
 .tt-legend dl > div[data-legend-closed] { align-items: flex-start; }
 .lb-closed { display: flex; align-items: flex-start; gap: 8px; width: 100%; margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; border: 1px dashed var(--line-strong, var(--line)); background: color-mix(in srgb, var(--c2-soft) 35%, transparent); font: inherit; font-size: 0.8125rem; color: var(--ink-soft, var(--ink)); text-align: start; cursor: pointer; }

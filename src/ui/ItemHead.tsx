@@ -1,6 +1,6 @@
 // The top of every item page (docs/SPEC-PATH-TODAY-PRACTICE.md §2, owner 2026-11-22): the same four things whether the
 // item is a technique rung in a key, a lick, a piece or an improvisation level —
-//   1. the status ladder (BUILD-PLAN D4: new · learning · almost · closed · 12 keys · in my language · in the fingers);
+//   1. the status ladder (BUILD-PLAN D4: learning · almost · closed · 12 keys · in my language · in the fingers; a step with no takes shows its empty bars only);
 //   2. "where it sits": a chip to its path node, or "later in your path";
 //   3. "why today": a chip when it is in today's plan;
 //   4. "from your teacher": the note, the target and the channel, when it was assigned;
@@ -10,7 +10,7 @@
 import { ItemTempoChart, itemTempoPoints } from './PlaceCharts';
 import type { ItemState } from '../engine/drills/types';
 import { useState, type ReactNode } from 'react';
-import { ladderWord, nextRung, rungLabel, type Ladder } from '../engine/statusLadder';
+import { ladderWord, nextRung, rungLabel, type Ladder, type Rung } from '../engine/statusLadder';
 import type { AssignItem } from '../cloud/teacher';
 import type { TeachingClass } from '../cloud/classes';
 import { assignRefOf, type ItemRef } from '../engine/itemAssign';
@@ -28,25 +28,26 @@ type Bi = { en: string; he: string };
  * the item's kind with its short name, the lit ones filled, the upper rungs (12 keys, in my language, in the fingers)
  * marked as the summit rungs, and the next rung named.
  */
-export function StatusLadder({ ladder, lang, compact = false, word = true }: { ladder: Ladder; lang: Lang; compact?: boolean; word?: boolean }) {
+export function StatusLadder({ ladder, lang, compact = false, word: showWord = true }: { ladder: Ladder; lang: Lang; compact?: boolean; word?: boolean }) {
   const next = nextRung(ladder);
   const he = lang === 'he';
-  const label = `${ladderWord(ladder, lang)}${next ? ` · ${he ? 'הבא' : 'next'}: ${rungLabel(ladder, next, lang)}` : ''}`;
+  const word = ladderWord(ladder, lang); // empty while nothing is played: the empty bars say it (owner 2026-12-18)
+  const label = [word, next ? `${he ? 'הבא' : 'next'}: ${rungLabel(ladder, next, lang)}` : ''].filter(Boolean).join(' · ');
   if (compact)
     return (
       <span className={`sl sl-compact st-${ladder.top}`} role="img" aria-label={label} data-status={ladder.top} data-rungs={ladder.lit.length} data-ladder={ladder.kind}>
         <span className="sl-bars" dir="ltr" aria-hidden="true">
           {ladder.rungs.slice(1).map((r, i) => (
-            <i key={r} className={`${ladder.lit.includes(r) ? 'on' : ''} ${i >= 3 ? 'up' : ''}`} style={{ height: `${5 + i * 2}px` }} data-rung={r} title={rungLabel(ladder, r, lang)} />
+            <i key={r} className={`${ladder.lit.includes(r) ? 'on' : ''} ${i >= 3 ? 'up' : ''}`} style={{ height: `${5 + i * 2}px` }} data-rung={r} title={rungLabel(ladder, r as Exclude<Rung, 'new'>, lang)} />
           ))}
         </span>
-        {word && <b>{ladderWord(ladder, lang)}</b>}
+        {showWord && word && <b>{word}</b>}
       </span>
     );
   return (
     <div className={`sl sl-full st-${ladder.top}`} data-status={ladder.top} data-ladder={ladder.kind}>
       <div className="sl-head">
-        <b className="sl-word">{ladderWord(ladder, lang)}</b>
+        {word && <b className="sl-word">{word}</b>}
         {next && (
           <small className="sl-next">
             {he ? 'הבא' : 'Next'}: {rungLabel(ladder, next, lang)}
@@ -54,10 +55,10 @@ export function StatusLadder({ ladder, lang, compact = false, word = true }: { l
         )}
       </div>
       <ol className="sl-rungs" aria-label={label}>
-        {ladder.rungs.map((r, i) => (
-          <li key={r} className={`${ladder.lit.includes(r) ? 'on' : ''} ${i >= 4 ? 'up' : ''} ${r === ladder.top ? 'top' : ''}`} data-rung={r}>
+        {ladder.rungs.slice(1).map((r, i) => (
+          <li key={r} className={`${ladder.lit.includes(r) ? 'on' : ''} ${i >= 3 ? 'up' : ''} ${r === ladder.top ? 'top' : ''}`} data-rung={r}>
             <i aria-hidden="true" />
-            <small>{rungLabel(ladder, r, lang)}</small>
+            <small>{rungLabel(ladder, r as Exclude<Rung, 'new'>, lang)}</small>
           </li>
         ))}
       </ol>

@@ -120,7 +120,7 @@ const W = {
     sheet: { key: 'Practise one key', exercise: 'One exercise through the keys', family: 'One family' },
     close: 'Close',
     group: { major: 'major', minor: 'minor' },
-    state: { new: 'New', working: 'Working', closed: 'Closed', due: 'Due' } as Record<CellState, string>,
+    state: { working: 'Working', closed: 'Closed', due: 'Due' } as Record<Exclude<CellState, 'new'>, string>,
     sheetEmpty: 'Nothing open here yet',
     minorRow: 'Minor',
   },
@@ -206,7 +206,7 @@ const W = {
     sheet: { key: 'אימון בסולם אחד', exercise: 'תרגיל אחד בכל הסולמות', family: 'משפחה אחת' },
     close: 'סגירה',
     group: { major: 'מז׳ור', minor: 'מינור' },
-    state: { new: 'חדש', working: 'בעבודה', closed: 'סגור', due: 'לחזרה' } as Record<CellState, string>,
+    state: { working: 'בעבודה', closed: 'סגור', due: 'לחזרה' } as Record<Exclude<CellState, 'new'>, string>,
     sheetEmpty: 'עוד אין כאן תרגילים פתוחים',
     minorRow: 'מינור',
   },
@@ -689,11 +689,13 @@ function FocusSheetPanel({ lang, which, data, focus, onPick, onClose }: { t: Str
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const mark = (s: CellState) => (
-    <small className={`wk-sh-st st-${s}`} data-state={s}>
-      {tx.state[s]}
-    </small>
-  );
+  // owner 2026-12-18: a cell with no takes (state 'new') carries no word at all
+  const mark = (s: CellState) =>
+    s === 'new' ? null : (
+      <small className={`wk-sh-st st-${s}`} data-state={s}>
+        {tx.state[s]}
+      </small>
+    );
   let body: React.ReactNode = null;
   if (data.kind === 'families') {
     body = data.families.length ? (
@@ -729,7 +731,7 @@ function FocusSheetPanel({ lang, which, data, focus, onPick, onClose }: { t: Str
             {keys.map((k) => {
               const id = focusIdOf({ kind: 'key', root: k.root, group: k.group });
               return (
-                <button key={id} type="button" className={`wk-sh-key ${focus === id ? 'on' : ''}`} aria-pressed={focus === id} aria-label={`${keyName(k.root, k.group === 'minor')} ${tx.group[k.group]} · ${tx.state[k.state]}`} onClick={() => onPick(id)} data-sheet-key={k.root}>
+                <button key={id} type="button" className={`wk-sh-key ${focus === id ? 'on' : ''}`} aria-pressed={focus === id} aria-label={`${keyName(k.root, k.group === 'minor')} ${tx.group[k.group]}${k.state === 'new' ? '' : ` · ${tx.state[k.state]}`}`} onClick={() => onPick(id)} data-sheet-key={k.root}>
                   <b dir="ltr">{keyName(k.root, k.group === 'minor')}</b>
                   {mark(k.state)}
                 </button>

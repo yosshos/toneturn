@@ -45,7 +45,7 @@ const TX = {
     mixedEar: 'This time by ear.', mixedPage: 'This time from the page.',
     another: 'Another pair', start: 'Start', inKey: 'in', there: 'There', listenA: 'Hear the lick', again: 'Again', next: 'Another lick',
     found: 'Found it', missed: 'Not found', wrongTaps: 'taps elsewhere', heardIn: 'Heard in', playIn: 'play it in', findWhich: 'Find:',
-    known: 'recognised', isNew: 'new', part: 'Part',
+    known: 'recognised', part: 'Part',
   },
   he: {
     sentence: 'המשפט המשולב', find: 'מצאו את הליק', transpose: 'העברת סולם בשמיעה',
@@ -59,7 +59,7 @@ const TX = {
     mixedEar: 'הפעם בשמיעה.', mixedPage: 'הפעם מהדף.',
     another: 'זוג אחר', start: 'להתחיל', inKey: 'ב־', there: 'כאן', listenA: 'לשמוע את הליק', again: 'שוב', next: 'ליק אחר',
     found: 'מצאתם', missed: 'לא נמצא', wrongTaps: 'הקשות במקום אחר', heardIn: 'נשמע ב־', playIn: 'נגנו ב־', findWhich: 'מצאו:',
-    known: 'זוהה', isNew: 'חדש', part: 'חלק',
+    known: 'זוהה', part: 'חלק',
   },
 };
 
@@ -137,8 +137,8 @@ export function SentenceDebrief({ sections, lang }: { sections: { name: { en: st
           <small>
             <bdi dir="ltr">
               {r.ok}/{r.total}
-            </bdi>{' '}
-            · {r.known ? tx.known : tx.isNew}
+            </bdi>
+            {r.known ? ` · ${tx.known}` : null}
           </small>
         </li>
       ))}

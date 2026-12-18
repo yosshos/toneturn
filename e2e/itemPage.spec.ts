@@ -45,9 +45,9 @@ for (const lang of ['he', 'en'] as const) {
     const piece = page.locator('[data-rep-piece="rep:keys:blues-basic"]');
     const head = piece.locator('[data-item-head="piece"]');
     await expect(head).toBeVisible();
-    await expect(head.locator('.sl-full [data-rung]')).toHaveCount(5);
+    await expect(head.locator('.sl-full [data-rung]')).toHaveCount(4); // learning, almost, closed, fingers: no "New" rung (owner 2026-12-18)
     await expect(head.locator('[data-rung="fingers"]')).toBeVisible();
-    await expect(head.locator('.sl-word')).toHaveText(lang === 'he' ? 'חדש' : 'New');
+    await expect(head.locator('.sl-word')).toHaveCount(0); // nothing played: empty bars, no word
     await expect(piece.locator('[data-rep-main="practice"]')).toBeVisible();
     await fitsOneScreen(page);
     await noSideScroll(page);

@@ -3,7 +3,7 @@
 // One list, each level opens its takes; its status is the one ladder word (closed = the level's items closed).
 
 import { familyById, itemTargetBpm, levelDrills } from '../engine/drills/plan';
-import { itemStatus, STATUS_WORD, unitStatus, type ItemStatus } from '../engine/drills/itemStatus';
+import { itemStatus, statusWord, unitStatus, type ItemStatus } from '../engine/drills/itemStatus';
 import type { DrillSettings, ItemState } from '../engine/drills/types';
 import type { LevelDef } from '../engine/drills/generate';
 import { PlaceSpark } from './PlaceSpark';
@@ -48,7 +48,7 @@ export function DrumImprovScreen({ lang, items, order, onBack, onLevel }: { lang
                       <b>{lv.title[lang]}</b>
                     </span>
                     <span className={`rep-mark st-${st}`} data-status={st}>
-                      {st === 'new' ? '' : STATUS_WORD[st][lang]}
+                      {statusWord(st, lang)}
                     </span>
                   </button>
                 </li>

@@ -40,6 +40,14 @@ describe('the ladder (D4)', () => {
     expect(nextRung(ladderOf('piece', 'closed'))).toBe('fingers');
     expect(nextRung(ladderOf('piece', 'closed', { fingers: true }))).toBeNull();
   });
+  it('a step with no takes has no word and its next rung is the first one with a name (owner 2026-12-18: no "New")', () => {
+    for (const kind of ['technique', 'lick', 'piece', 'improv', 'step'] as const) {
+      const l = ladderOf(kind, 'new');
+      expect(ladderWord(l, 'en')).toBe('');
+      expect(ladderWord(l, 'he')).toBe('');
+      expect(nextRung(l)).toBe('learning');
+    }
+  });
   it('a technique level: best key is the base, every key closed = 12 keys, memory in every key = in the fingers', () => {
     const lv = twelveKeyLevel();
     const ds = levelDrills(lv, order);
