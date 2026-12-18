@@ -1,7 +1,7 @@
 // Owner 2026-11-19: every tester starts over once — progress goes, the person, the device and their own material stay.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { currentResults, freshStartIfNeeded, keepOnly, PROGRESS_CUTOFF, PROGRESS_EPOCH, remoteSettingsForEpoch } from '../src/storage/freshStart';
-import { DEFAULT_SETTINGS, emptyProgress, type LessonResult, type Progress, type Settings } from '../src/storage/progress';
+import { DEFAULT_SETTINGS, emptyProgress, streakDays, type LessonResult, type Progress, type Settings } from '../src/storage/progress';
 
 class MemLS {
   m = new Map<string, string>();
@@ -31,13 +31,14 @@ beforeEach(() => {
 describe('fresh start for every tester', () => {
   it('a used device drops progress and path state, keeps language, profile, calibration and own material', async () => {
     const old: Settings = { ...DEFAULT_SETTINGS, progressEpoch: undefined, uiLang: 'he', nickname: 'Yos', midiLatencyMs: 42, voiceRange: { low: 48, high: 67 } as never, mixer: { master: 0.8 } as never, theme: 'dark', firstUseAt: '2026-11-01T10:00:00Z', activeCourse: 'jazz' as never, goal: 'jazz' } as Settings;
-    const s = memStore(old, { ...emptyProgress(), history: [result('2026-11-10T10:00:00Z')], streak: { count: 9, lastDay: '2026-11-10' }, xp: 500 });
+    const s = memStore(old, { ...emptyProgress(), history: [result('2026-11-10T10:00:00Z')], stats: { days: ['2026-11-08', '2026-11-09'], goodSessions: 0, xpByDay: {} }, xp: 500 });
     ls.setItem('toneturn.resume.v2', '{}');
     ls.setItem('toneturn.headphones', '1');
     expect(await freshStartIfNeeded(s)).toBe(true);
     expect(s.st.progress.history).toEqual([]);
     // the streak stays (owner 2026-11-24): its count and its practice days, nothing else
-    expect(s.st.progress.streak).toEqual({ count: 9, lastDay: '2026-11-10' });
+    expect([...streakDays(s.st.progress)].sort()).toEqual(['2026-11-08', '2026-11-09', '2026-11-10']);
+    expect('streak' in s.st.progress).toBe(false);
     expect(s.st.progress.stats?.days).toContain('2026-11-10');
     expect(s.st.progress.xp).toBe(0);
     expect(s.st.settings.uiLang).toBe('he');

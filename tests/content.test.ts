@@ -251,7 +251,6 @@ describe('cloud sync merge', () => {
     const p = rebuildProgress(merged);
     expect(p.xp).toBe(90);
     expect(p.lessons['bflat-two-homes'].completions).toBe(3);
-    expect(p.streak.count).toBe(3);
     expect(rebuildProgress(mergeResults(merged, merged)).xp).toBe(90); // syncing again changes nothing
   });
   it('only uploads what the server lacks', () => {

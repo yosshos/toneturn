@@ -609,7 +609,7 @@ export function App() {
   useAxisSessionWriter(settings?.activeCourse, progressReady, false, setProgress);
   // 2026-12-05 (never lose progress): a technique run the app closed in the middle of writes its row now, dated at its
   // last take, with the time its takes measured — so Progress, the streak and the teacher see the session. Its streak and
-  // snapshot day is the last take's (`now` = lastAt; bumpStreak never moves back, so today is not marked practised). The
+  // snapshot day is the last take's (`now` = lastAt; the streak's day is the row's own, so today is not marked practised). The
   // run leaves the store only after the write resolved; a failed write retries at the next start (deterministic id).
   useEffect(() => {
     if (!progressReady) return;

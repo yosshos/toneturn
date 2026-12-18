@@ -142,7 +142,6 @@ export interface Progress {
   applied: string[];
   lessons: Record<string, { best: number; completions: number; lastAt: string; /** SPEC-BADGES R04: My song's best first-try share. */ share?: number }>;
   history: LessonResult[];
-  streak: { count: number; lastDay: string | null };
   review: ReviewEntry[];
   /** Longest chains on this device in the memory games. */
   games?: { melody: number; rhythm: number };
@@ -269,7 +268,7 @@ export interface FinePitchLevel {
  * rows). Type-level exhaustive: a new field cannot be left out (`tv-progress-field-map`). There is no `never` class.
  */
 export const PROGRESS_FIELD_CLASS: Record<keyof Progress, 'replace' | 'merge' | 'rebuilt'> = {
-  version: 'rebuilt', xp: 'rebuilt', applied: 'rebuilt', lessons: 'rebuilt', history: 'rebuilt', streak: 'rebuilt', review: 'rebuilt',
+  version: 'rebuilt', xp: 'rebuilt', applied: 'rebuilt', lessons: 'rebuilt', history: 'rebuilt', review: 'rebuilt',
   placementUnlocks: 'rebuilt', testsDone: 'rebuilt', testsAt: 'rebuilt', lastTestXpAt: 'rebuilt',
   earPlaced: 'rebuilt', ownAnswered: 'rebuilt', quickPassed: 'rebuilt', pquickCount: 'rebuilt',
   resultDays: 'rebuilt', resultAreas: 'rebuilt', firstRow: 'rebuilt', finePitch: 'rebuilt', badgeFacts: 'merge',
@@ -952,7 +951,6 @@ export const emptyProgress = (): Progress => ({
   applied: [],
   lessons: {},
   history: [],
-  streak: { count: 0, lastDay: null },
   review: [],
 });
 
@@ -1043,27 +1041,6 @@ export function localDay(d: Date): string {
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
-}
-
-function dayDiff(a: string, b: string): number {
-  const [ay, am, ad] = a.split('-').map(Number);
-  const [by, bm, bd] = b.split('-').map(Number);
-  return Math.round((Date.UTC(by, bm - 1, bd) - Date.UTC(ay, am - 1, ad)) / 86400000);
-}
-
-export function bumpStreak(streak: Progress['streak'], now: Date): Progress['streak'] {
-  const today = localDay(now);
-  if (!streak.lastDay) return { count: 1, lastDay: today };
-  const diff = dayDiff(streak.lastDay, today);
-  if (diff <= 0) return streak; // same day (or clock went backwards)
-  if (diff === 1) return { count: streak.count + 1, lastDay: today };
-  return { count: 1, lastDay: today };
-}
-
-/** Streak as shown today: broken if the last practice day was before yesterday. */
-export function visibleStreak(streak: Progress['streak'], now: Date): number {
-  if (!streak.lastDay) return 0;
-  return dayDiff(streak.lastDay, localDay(now)) <= 1 ? streak.count : 0;
 }
 
 /** SPEC-SUNG-TIME §16.1 / §18.1: a run sung below tempo (a tempo-ladder rung, the workshop's 60 / 80 %). */
@@ -1206,7 +1183,7 @@ export function applyResult(p: Progress, r: LessonResult, now: Date): Progress {
   // Owner 2026-12-01: a level test keeps the streak (its day counts) but adds no good session; owner 2026-12-18
   // (SPEC-LEVEL-TEST-ADAPTIVE decision 2): its answers earn the per-answer XP of any practice (an instrument test's rows
   // carry 0, their takes paid as they were played); the fixed bonus is the separate `test-xp` row.
-  const kept = isTest ? { streak: bumpStreak(p.streak, now), stats: addSessionStats(p.stats, { ...r, total: 0 }) } : { streak: bumpStreak(p.streak, now), stats: addSessionStats(p.stats, r) };
+  const kept = { stats: addSessionStats(p.stats, isTest ? { ...r, total: 0 } : r) };
   return {
     ...withEvents2,
     ...(unlocks ? { placementUnlocks: unlocks } : {}),
@@ -1605,15 +1582,17 @@ export class ProgressStore {
       const rowSelf = rows.filter((r) => streakKindOf(r) === 'self').map((r) => localDay(new Date(r.completedAt)));
       const days = [...new Set([...(kept.stats?.days ?? []), ...rowDays])].sort().slice(-800);
       const selfDays = [...new Set([...(kept.stats?.selfDays ?? []), ...rowSelf])].sort().slice(-800);
-      const next: Progress = { ...rebuilt, drillItems: {}, streak: kept.streak, stats: { days, goodSessions: rebuilt.stats?.goodSessions ?? 0, xpByDay: rebuilt.stats?.xpByDay ?? {}, ...(selfDays.length ? { selfDays } : {}) } };
+      const next: Progress = { ...rebuilt, drillItems: {}, stats: { days, goodSessions: rebuilt.stats?.goodSessions ?? 0, xpByDay: rebuilt.stats?.xpByDay ?? {}, ...(selfDays.length ? { selfDays } : {}) } };
       await this.kv.set('progress', next);
       return next;
     });
   }
 
   async loadProgress(): Promise<Progress> {
-    const p = await this.kv.get<Progress>('progress');
-    if (!p || p.version !== PROGRESS_VERSION) return emptyProgress();
+    const raw = await this.kv.get<Progress & { streak?: unknown }>('progress');
+    if (!raw || raw.version !== PROGRESS_VERSION) return emptyProgress();
+    // the stored streak counter is gone (one source: `streakDays` over the practice records); an old blob drops it
+    const p: Progress = 'streak' in raw ? (({ streak: _gone, ...rest }) => rest)(raw) : raw;
     // SPEC-SUNG-TIME review fix 2: an old slowed srun review key joins its level's full-speed key
     const review = mergeRunReviewKeys(p.review ?? []);
     return p.review && review.length === p.review.length && review.every((e, i) => e === p.review[i]) ? p : { ...p, review };

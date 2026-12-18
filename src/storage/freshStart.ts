@@ -86,7 +86,7 @@ function ls(): Storage | null {
 export function keepStreak(old: Progress): Progress {
   const p = emptyProgress();
   const days = [...streakDays(old)].sort().slice(-800);
-  return { ...p, streak: old.streak ?? p.streak, stats: { ...(p.stats ?? { goodSessions: 0, xpByDay: {} }), days, goodSessions: 0, xpByDay: {} } };
+  return { ...p, stats: { ...(p.stats ?? { goodSessions: 0, xpByDay: {} }), days, goodSessions: 0, xpByDay: {} } };
 }
 
 /** Runs once per device per epoch, before the app reads settings or progress. Returns true when it wiped. */
