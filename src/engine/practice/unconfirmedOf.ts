@@ -15,6 +15,7 @@ import { contentTier } from '../contentTier';
 import { PREREQ_EDGES } from '../offer/graph';
 import { TEACHER_OF } from '../harmonyOrder';
 import { NEEDS } from '../needs.gen';
+import { micBlindFamily } from '../testUnits';
 import { unconfirmedSteps, type ConfirmEdge, type UnconfirmedResult } from './unconfirmed';
 
 type Inst = Parameters<typeof families>[0];
@@ -64,25 +65,27 @@ function levelIdsOf(inst: Inst, order: DrillSettings['keyOrder']): { f: FamilyDe
  * The instrument's placed steps' states (§6.6). `starts`: the families' placed / tested starts (drillStartOf);
  * `testClean`: the level ids the level test played clean (`placedlv` days, `tech:` prefix allowed).
  */
-export function unconfirmedOf(o: { inst: Inst; starts: Partial<Record<string, number>> | undefined; items: Record<string, ItemState>; order: DrillSettings['keyOrder']; testClean?: Iterable<string> }): UnconfirmedResult {
+export function unconfirmedOf(o: { inst: Inst; starts: Partial<Record<string, number>> | undefined; items: Record<string, ItemState>; order: DrillSettings['keyOrder']; testClean?: Iterable<string>; /** The learner plays into a microphone: mic-blind steps are not offered. */ mic?: boolean }): UnconfirmedResult {
   const testClean = [...(o.testClean ?? [])].map((x) => x.replace(/^tech:/, '')).sort();
-  const key = [o.inst, o.starts, o.items, o.order, testClean.join('|')];
+  const key = [o.inst, o.starts, o.items, o.order, testClean.join('|'), !!o.mic];
   if (MEMO && MEMO.key.length === key.length && MEMO.key.every((x, i) => x === key[i])) return MEMO.v;
   const placed = new Map<string, number>();
   const levelOfId = new Map<string, number>();
   const played = new Set<string>();
   const clean = new Set<string>(testClean);
+  const familyOf = new Map<string, string>();
   for (const { f, rows } of levelIdsOf(o.inst, o.order)) {
     const start = o.starts?.[f.id as FamilyId];
     const below = testedLevelIds(f.levels, start, techDifficulty);
     for (const { l, lv, ids } of rows) {
       levelOfId.set(l.id, lv);
+      familyOf.set(l.id, f.id);
       if (ids.some((id) => (o.items[id]?.takes ?? 0) > 0)) played.add(l.id);
       if (ids.some((id) => cleanAtTarget(o.items[id]))) clean.add(l.id);
       if (below.has(l.id)) placed.set(l.id, lv);
     }
   }
-  const v = unconfirmedSteps({ placed, levelOf: (s) => levelOfId.get(s) ?? null, clean, played, edges: confirmEdges(), teacherOf: TEACHER_OF, usesOf });
+  const v = unconfirmedSteps({ placed, levelOf: (s) => levelOfId.get(s) ?? null, clean, played, edges: confirmEdges(), teacherOf: TEACHER_OF, usesOf, ...(o.mic ? { blind: (s: string) => micBlindFamily(familyOf.get(s) ?? '') } : {}) });
   MEMO = { key, v };
   return v;
 }

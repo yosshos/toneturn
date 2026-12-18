@@ -30,6 +30,9 @@ export interface UnconfirmedInput {
   teacherOf?: Readonly<Record<string, string>>;
   /** Step → the features it uses (NEEDS). */
   usesOf?: (step: string) => readonly string[];
+  /** Steps this input cannot measure (a mic-blind step on a microphone, §10 item 9): they stay unconfirmed and are
+   *  never offered as confirmation takes (left out of `order` and `covers`). */
+  blind?: (step: string) => boolean;
 }
 
 export type PlacedState = 'confirmed' | 'unconfirmed';
@@ -97,7 +100,7 @@ export function unconfirmedSteps(inp: UnconfirmedInput): UnconfirmedResult {
     if (inp.played.has(s)) continue;
     state.set(s, confirmed.has(s) ? 'confirmed' : 'unconfirmed');
   }
-  const open = [...state].filter(([, v]) => v === 'unconfirmed').map(([k]) => k);
+  const open = [...state].filter(([k, v]) => v === 'unconfirmed' && !inp.blind?.(k)).map(([k]) => k);
   const openSet = new Set(open);
   const covers = new Map<string, number>();
   for (const s of open) covers.set(s, 1 + [...confirmedByClean(s, inp, anc)].filter((x) => openSet.has(x) && x !== s).length);

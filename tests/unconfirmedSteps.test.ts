@@ -184,3 +184,12 @@ describe('§6.6 on the real catalogue (piano)', () => {
     expect(m.learning.has(l.id)).toBe(true);
   });
 });
+
+describe('§6.6 a step the input cannot measure (mic-blind on a microphone)', () => {
+  it('stays Not yet checked and is never offered', () => {
+    const r = unconfirmedSteps(fakeInput(4, { blind: (s) => s.startsWith('fingers-') }));
+    expect(r.state.get('fingers-a-2')).toBe('unconfirmed');
+    expect(r.order.some((s) => s.startsWith('fingers-'))).toBe(false);
+    expect(r.covers.has('fingers-a-2')).toBe(false);
+  });
+});

@@ -111,7 +111,10 @@ describe('Comping on a jazz-focus pianist (the chain runs over the matrix\'s own
     const harm = p.blocks.find((b) => b.target.kind === 'rung' && b.target.axis === 'harmony');
     for (const k of (harm?.target as { cells?: string[] } | undefined)?.cells ?? []) expect(k).not.toMatch(/:k-sharm-[1-6]$/);
     const tech = p.blocks.find((b) => b.target.kind === 'rung' && b.target.axis === 'technique');
-    for (const k of (tech?.target as { cells?: string[] } | undefined)?.cells ?? []) expect(k).not.toMatch(/:scales-[1-7]$/);
+    // below the placed start only as a quick confirmation take of a step no take has played (SPEC-LEVEL-TEST-ADAPTIVE §6.6)
+    const conf = (tech?.target as { confirm?: string[] } | undefined)?.confirm ?? [];
+    for (const k of (tech?.target as { cells?: string[] } | undefined)?.cells ?? []) if (!conf.includes(k)) expect(k).not.toMatch(/:scales-[1-7]$/);
+    expect(conf.length).toBeLessThanOrEqual(2);
   };
   it('a fresh pianist: the Comping steps wait for their Harmony steps (SPEC-LH-FOUNDATIONS v0.2 §7, 2026-12-18), so no Comping block yet; Harmony never a scale drill', () => {
     const p = plan({});

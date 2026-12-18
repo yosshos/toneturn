@@ -366,7 +366,7 @@ export function matrixSource(c: Ctx): DaSource | null {
   const { learner, areaTier } = daLearner(c, { jazz, tier, fams, inShape });
   const ctx = (selector: string, mode: OfferCtx['mode'] = 'plan'): OfferCtx => ({ selector, mode, course: c.course, day: c.day });
   // §6.6: the placed steps no take has played yet ("Not yet checked") — quick confirmation takes through the one selector
-  const uc = unconfirmedOf({ inst, starts: startsOfCtx(c), items: c.items, order: c.ds.keyOrder, ...(c.testClean ? { testClean: c.testClean } : {}) });
+  const uc = unconfirmedOf({ inst, starts: startsOfCtx(c), items: c.items, order: c.ds.keyOrder, mic: !c.midi, ...(c.testClean ? { testClean: c.testClean } : {}) });
   // every cell through the gate: open cells in 'plan', closed cells due for review are E4 ('retained')
   const cands: CandCell[] = cells.map((cell) => {
     const item = cellItem(cell, inst, licks);
@@ -383,7 +383,7 @@ export function matrixSource(c: Ctx): DaSource | null {
     const it0 = cellItem(cell, inst, licks);
     // (§6.6: a placed step played but never clean is an ordinary learning step again: not "covered")
     const placedBelow = it0.kind === 'rung' && !!learner.placed?.(`tech:${it0.levelId}`) && !uc.learning.has(it0.levelId);
-    const confirm = it0.kind === 'rung' && placedBelow && uc.state.get(it0.levelId) === 'unconfirmed' ? uc.covers.get(it0.levelId) ?? 1 : 0;
+    const confirm = it0.kind === 'rung' && placedBelow && uc.state.get(it0.levelId) === 'unconfirmed' ? uc.covers.get(it0.levelId) ?? 0 : 0;
     return { ...(placedBelow ? { placed: true } : {}), ...(confirm ? { confirm } : {}), key: cellKey(cell), axis: home ?? '', fam: cellFam(cell), ...(it0.kind === 'rung' ? { level: it0.levelId } : {}), rung: cell.rung, root: cell.root, group: cell.group, i: cell.i, offered: v.ok && !exposure && home !== null, s: cell.need.s, share: cell.need.share, last: cell.need.last, minutes: cell.minutes, ...(cell.need.cool ? { cool: true } : {}), ...(cell.need.due ? { due: cell.need.due } : {}) };
   });
   const cellsByKey = new Map(cells.map((x) => [cellKey(x), x]));

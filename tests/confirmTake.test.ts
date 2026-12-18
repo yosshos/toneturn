@@ -63,3 +63,36 @@ describe('nothing leaves the pool (owner 2026-12-18)', () => {
     expect(set).toContain('p');
   });
 });
+
+describe('§6.6 a quick confirmation take in the key session', () => {
+  it('an unconfirmed rung in the set is played once at its target; the visit then ends and the session moves on', async () => {
+    const { keySessionLadder } = await import('../src/engine/drills/stages');
+    const { itemTargetBpm } = await import('../src/engine/drills/plan');
+    const opts = { instrument: 'piano' as const, now: NOW };
+    const lad0 = keySessionLadder(fams, 0, 'major', 3, {}, opts)!;
+    const rungs = [...new Set(lad0.levels.map((l) => l.stage).filter((s) => s && s.rung !== 'scale' && !s.closing && !s.fresh && !s.closer).map((s) => s!.rung))];
+    expect(rungs.length).toBeGreaterThan(0);
+    const fam = keySessionLadder(fams, 0, 'major', 3, {}, { ...opts, unconfirmed: new Map(rungs.map((r) => [r, 1])) })!;
+    expect(fam.levels.some((l) => l.stage?.confirm)).toBe(true);
+    let c = coachStart(fam, {}, 'fifths-up', NOW, { noProbe: true, minutes: 30 });
+    let now = NOW;
+    let seen = 0;
+    for (let i = 0; i < 120 && !seen; i++) {
+      const t = coachTake(fam, c, {}, 'fifths-up');
+      now += 40_000;
+      const n = coachAfter(fam, c, t, metrics(t, false), {}, 'fifths-up', now);
+      if (t.confirm) {
+        seen++;
+        expect(t.stage).toBeNull();
+        expect(t.bpm).toBe(itemTargetBpm(t.drill));
+        // a miss: the visit is over all the same (no second confirmation take of it, no lowered start)
+        const nx = coachTake(fam, n.state, {}, 'fifths-up');
+        expect(nx.level.stage?.visit === t.level.stage?.visit && nx.confirm).toBeFalsy();
+        expect(n.state.ks?.confirmDone).toContain(t.level.stage!.visit);
+      }
+      if (n.end) break;
+      c = n.state;
+    }
+    expect(seen).toBe(1);
+  });
+});

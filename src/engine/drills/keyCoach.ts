@@ -73,6 +73,8 @@ type Pulse = { nps: number; per: number; bpm: number };
 
 /** The coach's state over a staged ladder (CoachState.ks). */
 export interface KsState {
+  /** SPEC-LEVEL-TEST-ADAPTIVE §6.6: the visits whose quick confirmation take was played this session (once each). */
+  confirmDone?: number[];
   /** Comfort per comfort kind (kind + hands) this session (nps); the scale's; the lowest per rung (a struggling hand). */
   comfort: Record<string, number>;
   scaleComfort: number;
@@ -1450,6 +1452,13 @@ export function ksTake(fam: FamilyDef, c: CoachState, _items: Record<string, Ite
   // review round 2 S-a: a known rung's warm-up and a review (warmLeft, under the best) are saved as warm takes (takeKindOf):
   // no evidence of the tempo reached, never in the pass log
   const base = { drill, level, demo: c.demo && c.spec === 0, kind: 'main' as const, spec: c.spec, stageInfo: itemStageInfo(s, level, drill0), ...(ks.probe ? { probe: true } : {}), ...(ks.chal?.pending ? { challenge: true, ...(ks.chal.follow ? { follow: ks.chal.follow } : {}) } : {}), ...(ks.stretchRun ? { stretch: true } : {}), ...(k ? { thin: k, held: true } : {}), ...(ks.coldCheck ? (ks.coldCheck.plain ? {} : { coldCheck: true }) : ks.warmLeft > 0 ? { warm: true, ...(ks.warmTo ? { declared: true } : {}) } : {}) };
+  // §6.6: an unconfirmed rung's first take is its quick confirmation take — one take at its target (no free time, no
+  // warm-up, no climb), as in the workout's walk (coach.ts); the visit ends after it, clean or not
+  if (s.confirm && !ks.confirmDone?.includes(s.visit) && !s.closing && !s.fresh && !s.closer) {
+    const tb = itemTargetBpm(drill0);
+    const npb = notesPerBeat(drill0);
+    return { drill: drill0, level, demo: false, kind: 'main', spec: c.spec, stageInfo: itemStageInfo(s, level, drill0), stage: null, bpm: tb, play: { per: npb, bpm: tb }, nps: (tb * npb) / 60, confirm: true };
+  }
   if (ks.free && freeOk(drill) && hasRubato(drill)) return { ...base, stage: 'free', bpm: drill.startBpm };
   const nps = npsOf(ks.bpm, ks.per);
   // the item's own ♩ (what the ladder logs): whole, but never rounded out of the pass band (wholeBpm)
@@ -1729,6 +1738,13 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   let dir: LinePart[] = [];
   let tempo = false;
   let leave: 'done' | 'budget' | 'visit' | null = null;
+  // §6.6: a quick confirmation take answers once; clean or not the visit is over (a miss leaves an ordinary learning step,
+  // nothing lowered) and the set moves on
+  if (take.confirm) {
+    ks.confirmDone = [...(ks0.confirmDone ?? []), s.visit];
+    leave = 'done';
+    if (!ks.finished.includes(s.visit)) ks.finished.push(s.visit);
+  }
   let headX: PhraseId | null = null;
   let limitLine: CoachLine | null = null;
   let extra: PhraseId | null = null;
