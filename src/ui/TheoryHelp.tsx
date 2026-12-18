@@ -1,4 +1,6 @@
-// Theory help from the drills (AUDIT-THEORY-HELP-2026-12-01, owner OK 2026-12-01): a learner in a drill who has forgotten
+// Theory help: what an exercise's lesson is (the targets, resolved through lessonFor, SPEC-LESSONS-PASS §2.1). The link,
+// the icon and the sheet that open it live in LessonLink.tsx (the one component, R5).
+// History — AUDIT-THEORY-HELP-2026-12-01, owner OK 2026-12-01: a learner in a drill who has forgotten
 // the theory opens, from the exercise screen, the concept's one-liner, its short lesson and its In-depth part.
 //  - an "About: <concept>" link on the take's brief card, highlighted ("New idea") the first time the concept is met;
 //  - one icon in the take's control row (a running take stops: not graded, like Stop);
@@ -6,7 +8,6 @@
 // Never auto-played: nothing opens by itself, and the count-in waits for Ready. Opening a lesson is not practice and not
 // evidence — it writes only the lesson's existing "seen" flags (learned / miniSeen, by App's player); no XP, minutes,
 // ticks, `knows`, streak or Path ✓ (guarded by tests/theoryHelp.test.ts).
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { MINI_LESSONS, lessonFor, teachesOf } from '../content/miniStore';
 import type { Bi, MiniLesson } from '../content/miniTypes';
 import { TERM_BY_ID, termsIn, type Term } from '../content/glossary';
@@ -16,12 +17,9 @@ import { courseFamilies } from '../engine/areaMap';
 import type { CourseId } from '../engine/courses';
 import type { Drill, FamilyId } from '../engine/drills/types';
 import type { LickContext } from '../engine/licks';
-import type { Stimulus } from '../engine/lesson';
-import { renderStimulus } from '../engine/lesson';
-import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
-import { piano } from './services';
-import '../theoryhelp.css';
+import { questionItem } from '../content/refresher';
+import type { Question } from '../engine/lesson';
 
 type Lang = 'en' | 'he';
 
@@ -65,6 +63,12 @@ export function theoryForLesson(id: string | null | undefined): TheoryTarget | n
 export function theoryForItem(item: string, seen?: (lessonId: string) => boolean): TheoryTarget | null {
   const r = lessonFor(item, seen);
   return r ? theoryForConcept(r.concept) : null;
+}
+
+/** A question (Ear / theory exercise) → its topic level's target, else its hand-made lesson's; none otherwise (C6). */
+export function theoryForQuestion(q: Question, lessonId?: string | null): TheoryTarget | null {
+  const item = questionItem(q);
+  return (item && theoryForItem(item)) || (lessonId ? theoryForItem(lessonId) : null);
 }
 
 /** A technique level → its target. */
@@ -160,28 +164,6 @@ export function searchLessons(lessons: MiniLesson[], q: string): MiniLesson[] {
   });
 }
 
-/** A Path step's "Lesson" / "In depth" (AUDIT-THEORY-HELP §5.2): replays the step's lesson at any time, never counted. */
-export function StepLessonRow({ step, lang }: { step: Parameters<typeof theoryForPathStep>[0]; lang: Lang }) {
-  const api = useTheoryApi();
-  const t = useMemo(() => theoryForPathStep(step), [step]);
-  if (!api || !t?.lesson) return null;
-  const lesson = t.lesson;
-  const he = lang === 'he';
-  const open = (deep: boolean) => api.open(lesson, { deep, ...(t.step !== undefined && deep === t.deep ? { step: t.step } : {}) }, () => undefined);
-  return (
-    <div className="th-step-lesson" data-step-lesson={lesson.id}>
-      <button type="button" className="btn ghost small" onClick={() => open(false)} data-step-lesson-short="1">
-        <Icon k="book" size={14} /> {he ? 'שיעור' : 'Lesson'}: <bdi>{t.title[lang]}</bdi>
-      </button>
-      {lesson.more?.length ? (
-        <button type="button" className="btn ghost small" onClick={() => open(true)} data-step-lesson-deep="1">
-          {he ? 'לעומק' : 'In depth'}
-        </button>
-      ) : null}
-    </div>
-  );
-}
-
 /** The lessons of a course's technique families (null: a course without them). */
 export const lessonsForCourse = (course: string): Set<string> | null => lessonsForFamilies(courseFamilies(course as CourseId));
 
@@ -231,136 +213,3 @@ export function lessonSeenPatch(s: { learned?: Record<string, string>; miniSeen?
   return heardAll ? { learned: { ...(s?.learned ?? {}), [lessonId]: at } } : { miniSeen: { ...(s?.miniSeen ?? {}), [lessonId]: at } };
 }
 
-/** What App gives the drills: whether a lesson was seen, and how to open it over the screen (its player). */
-export interface TheoryHelpApi {
-  seen: (lessonId: string) => boolean;
-  /** Open the lesson over the screen; `after` runs when it closes. Writes only the lesson's "seen" flags. */
-  open: (lesson: MiniLesson, opts: { deep?: boolean; step?: number }, after: () => void) => void;
-}
-export const TheoryHelpContext = createContext<TheoryHelpApi | null>(null);
-export const useTheoryApi = () => useContext(TheoryHelpContext);
-
-const TX = {
-  en: { about: 'About', newIdea: 'New idea', open: 'About this idea', short: 'Short lesson', shortHint: 'about 1 min', deep: 'In depth', deepHint: 'about 2 min', close: 'Close', play: 'Play', note: 'Reading is not practice: the take waits for you.' },
-  he: { about: 'על הנושא', newIdea: 'רעיון חדש', open: 'על הרעיון', short: 'שיעור קצר', shortHint: 'כדקה', deep: 'לעומק', deepHint: 'כ־2 דקות', close: 'סגירה', play: 'השמעה', note: 'קריאה אינה תרגול: התרגיל מחכה לכם.' },
-};
-
-const playStim = async (stim: Stimulus[]) => {
-  try {
-    await piano.unlock();
-    const r = renderStimulus(stim);
-    await piano.play(r.events, r.length, new AbortController().signal);
-  } catch {
-    /* no audio */
-  }
-};
-
-/** The sheet over the exercise: the glossary line, Short lesson, In depth. */
-export function TheorySheet({ target, lang, onClose, onLesson }: { target: TheoryTarget; lang: Lang; onClose: () => void; onLesson: (deep: boolean) => void }) {
-  const tx = TX[lang];
-  const { lesson, term } = target;
-  const id = `th-title-${target.key.replace(/[^a-z0-9-]/gi, '')}`;
-  return (
-    <div className="sheet-backdrop th-backdrop" onClick={onClose}>
-      <div className="sheet th-sheet" role="dialog" aria-modal="true" aria-labelledby={id} data-theory-sheet={target.key} onClick={(e) => e.stopPropagation()}>
-        <header className="th-head">
-          <span>
-            <small>{tx.about}</small>
-            <h2 id={id}>{target.title[lang]}</h2>
-          </span>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label={tx.close} data-theory-close="1">
-            <Icon k="close" />
-          </button>
-        </header>
-        {term ? (
-          <div className="th-term" data-theory-term={term.id}>
-            <p>
-              <b>{term.label[lang]}</b> — {term.explain[lang]}
-            </p>
-            {term.example && <p className="th-example">{term.example[lang]}</p>}
-            <button type="button" className="icon-btn th-play" onClick={() => void playStim(term.play)} aria-label={tx.play}>
-              <Icon k="speaker" />
-            </button>
-          </div>
-        ) : (
-          lesson && <p className="th-term">{lesson.takeaway[lang]}</p>
-        )}
-        {lesson && (
-          <div className="th-actions">
-            <button type="button" className="btn primary" onClick={() => onLesson(false)} data-theory-short="1">
-              <Icon k="book" /> {tx.short} <small>· {tx.shortHint}</small>
-            </button>
-            {lesson.more?.length ? (
-              <button type="button" className="btn ghost" onClick={() => onLesson(true)} data-theory-deep="1">
-                {tx.deep} <small>· {tx.deepHint}</small>
-              </button>
-            ) : null}
-          </div>
-        )}
-        <p className="th-note">{tx.note}</p>
-      </div>
-    </div>
-  );
-}
-
-/** The brief card's "About: <concept>" link; marked "New idea" while its lesson was never opened. */
-export function AboutLink({ target, fresh, lang, onOpen }: { target: TheoryTarget; fresh: boolean; lang: Lang; onOpen: () => void }) {
-  const tx = TX[lang];
-  return (
-    <button type="button" className={`link th-about ${fresh ? 'fresh' : ''}`} onClick={onOpen} data-theory-about={target.key} data-theory-fresh={fresh ? '1' : undefined}>
-      {fresh && <span className="th-new">{tx.newIdea}</span>}
-      <Icon k="book" size={14} />
-      <span>
-        {tx.about}: <bdi>{target.title[lang]}</bdi>
-      </span>
-    </button>
-  );
-}
-
-/** The control row's icon. */
-export function TheoryIcon({ target, fresh, lang, onOpen }: { target: TheoryTarget; fresh: boolean; lang: Lang; onOpen: () => void }) {
-  const tx = TX[lang];
-  return (
-    <button type="button" className={`icon-btn th-icon ${fresh ? 'fresh' : ''}`} onClick={onOpen} aria-label={`${tx.about}: ${target.title[lang]}`} title={`${tx.about}: ${target.title[lang]}`} data-theory-icon={target.key}>
-      {/* design review 2026-12-10: the header's reading-mode book (TalkToggle) sat on the same take screen — the concept's
-          "About" is the bulb, so the two never read as one control */}
-      <Icon k="tip" size={18} />
-    </button>
-  );
-}
-
-/**
- * The help of one take: the link, the icon, the sheet, and `busy` (the sheet or the lesson is open — the take must not
- * start on a note, and an auto count-in is cancelled by the caller's `onOpen`). Null target or no App provider: nothing.
- */
-export function useTheoryHelp(target: TheoryTarget | null, lang: Lang, onOpen?: () => void): { busy: boolean; link: ReactNode; icon: ReactNode; sheet: ReactNode } {
-  const api = useTheoryApi();
-  const [state, setState] = useState<'closed' | 'sheet' | 'lesson'>('closed');
-  const on = !!api && !!target;
-  const fresh = on && !!target!.lesson && !api!.seen(target!.lesson.id);
-  const open = () => {
-    onOpen?.();
-    setState('sheet');
-  };
-  if (!on) return { busy: false, link: null, icon: null, sheet: null };
-  const t = target!;
-  return {
-    busy: state !== 'closed',
-    link: <AboutLink target={t} fresh={fresh} lang={lang} onOpen={open} />,
-    icon: <TheoryIcon target={t} fresh={fresh} lang={lang} onOpen={open} />,
-    sheet:
-      state === 'sheet' ? (
-        <TheorySheet
-          target={t}
-          lang={lang}
-          onClose={() => setState('closed')}
-          onLesson={(deep) => {
-            if (!t.lesson) return;
-            setState('lesson');
-            const step = t.step !== undefined && deep === t.deep ? t.step : undefined;
-            api!.open(t.lesson, { deep, ...(step !== undefined ? { step } : {}) }, () => setState('closed'));
-          }}
-        />
-      ) : null,
-  };
-}

@@ -4,7 +4,7 @@
 // with no concept lesson shows no Recap (a wrong-topic lesson is worse than none; C6 lists the gaps).
 
 import type { Question } from '../engine/lesson';
-import { lessonFor } from './lessonKeys';
+import { lessonFor } from './miniStore'; // live: no lesson until the chunk is in (keeps the chunk out of the screens)
 import type { MiniLesson } from './miniTypes';
 
 /** The topic a question was generated from, when it carries one. */

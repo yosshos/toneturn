@@ -108,8 +108,9 @@ import { catchUp, hasCatchUp } from '../engine/catchup';
 import { CatchUpCard, ResumePlacementCard, ResumeSessionCard } from './CatchUp';
 import { intakeDraftProgress } from './intakeDraft';
 import { clearSlot, latestAnything, latestSession, setResumeCourse, clearPlacement, clearSession, loadPlacement, loadSession, PLACEMENT_KEY, placementProgressOf, saveSession, sessionProgressOf, type SavedSession } from '../storage/resume';
-import { MiniGateContext, MiniLessonPlayer, RefresherContext } from './MiniLesson';
-import { CourseLearnCard, lessonSeenPatch, TheoryHelpContext, TheorySheet, theoryForTerm, type TheoryHelpApi, type TheoryTarget } from './TheoryHelp';
+import { MiniGateContext, MiniLessonPlayer } from './MiniLesson';
+import { CourseLearnCard, lessonSeenPatch, theoryForTerm, type TheoryTarget } from './TheoryHelp';
+import { TheoryHelpContext, TheorySheet, type TheoryHelpApi } from './LessonLink';
 import { LearnedScreen, learnedCount } from './Learned';
 import { MeScreen } from './MeScreen';
 import { LessonGate, type LessonGateSpec } from './LessonGate';
@@ -1977,6 +1978,16 @@ export function App() {
   /** The unit opener just played (owner 2026-11-18): it REPLACES the first screen of what the unit opens with — the
    *  mini-lesson's first step when one is due, otherwise the exercise's brief page. Read once by the next gate(). */
   const openerReplaces = useRef(false);
+  /** A lesson the caller already put a LessonGate in front of (the workout's concept step): gate() plays it at once. */
+  const gateChosen = useRef<string | null>(null);
+  /**
+   * SPEC-LESSONS-PASS R1–R3 (owner 2026-12-18): the one lesson gate, for every kind (technique, Ear / theory topic, vocal,
+   * game, Perform, path lesson). The item's lesson (lessonFor) is NEW (never played to the end, never skipped): the
+   * LessonGate sheet first — "Start the lesson" plays its core, "Skip, I know this" marks it seen (miniSeen) and goes to
+   * practice; closing it starts nothing (Back returns to where the step was opened). A seen lesson, an item placed above
+   * by the level test (the caller passes null) or an automated run: straight to practice. Opening a lesson is never
+   * practice or evidence (lessonSeenPatch only).
+   */
   const gate = (unitOf: string | null | (() => string | null), start: () => void): void => {
     // load speed 2: a step opened before the mini-lessons chunk is in waits for it (its lesson may be due)
     if (!miniLoaded()) {
@@ -1984,24 +1995,49 @@ export function App() {
       return;
     }
     const unit = typeof unitOf === 'function' ? unitOf() : unitOf;
-    const l = unit ? lessonFor(unit)?.lesson ?? null : null;
     const cur = settings;
+    const seenId = (id: string) => !!(cur?.learned?.[id] || cur?.miniSeen?.[id]);
+    const ref = unit ? lessonFor(unit, seenId) : null;
+    const l = ref?.lesson ?? null;
     const replaced = openerReplaces.current;
     openerReplaces.current = false;
-    // Automated test runs (simulator, unlocked, WebDriver) skip them unless asked for with ?mini.
-    const automated = SIMULATED || params.has('unlock') || (typeof navigator !== 'undefined' && navigator.webdriver);
-    const auto = (cur?.miniLessons ?? true) && (!automated || params.has('mini'));
-    if (!l || !auto || cur?.learned?.[l.id] || cur?.miniSeen?.[l.id]) {
+    const startNow = () => {
       if (!replaced) return start();
       againing.current = true; // the brief page was the opener's last scene
       start();
       againing.current = false;
-      return;
+    };
+    // Automated test runs (simulator, unlocked, WebDriver) skip them unless asked for with ?mini.
+    const automated = SIMULATED || params.has('unlock') || (typeof navigator !== 'undefined' && navigator.webdriver);
+    const auto = (cur?.miniLessons ?? true) && (!automated || params.has('mini'));
+    if (!l || !auto || seenId(l.id)) return startNow();
+    const play = () => {
+      // The mini-lesson continues from its second step (the opener was its first screen), and still counts as heard.
+      if (replaced && l.steps.length > 1 && !loadSlot(`mini:${l.id}`)) saveSlot(`mini:${l.id}`, { title: l.title[s.uiLang], route: 'home', done: 1, total: l.steps.length, data: { i: 1, heard: [0] } });
+      void piano.unlock();
+      setMini({ lesson: l, then: start });
+    };
+    if (gateChosen.current === l.id) {
+      gateChosen.current = null;
+      return play();
     }
-    // The mini-lesson continues from its second step (the opener was its first screen), and still counts as heard.
-    if (replaced && l.steps.length > 1 && !loadSlot(`mini:${l.id}`)) saveSlot(`mini:${l.id}`, { title: l.title[s.uiLang], route: 'home', done: 1, total: l.steps.length, data: { i: 1, heard: [0] } });
-    void piano.unlock();
-    setMini({ lesson: l, then: start });
+    setLessonGate({
+      title: ref?.def.title?.[s.uiLang] ?? l.title[s.uiLang],
+      known: false,
+      lesson: () => {
+        setLessonGate(null);
+        play();
+      },
+      skip: () => {
+        setLessonGate(null);
+        updateSettings(lessonSeenPatch(cur, l.id, false));
+        startNow();
+      },
+      practice: () => {
+        setLessonGate(null);
+        startNow();
+      },
+    });
   };
   /** The concept refresher (owner, 2026-11-07): a mini-lesson over the exercise; the exercise continues after it. */
   const openRefresher = (lesson: MiniLesson, after: () => void, opts: { deep?: boolean; step?: number } = {}) => {
@@ -2792,10 +2828,10 @@ export function App() {
       // still the opener's (a gate dismissed by Back leaves nothing started or pending)
       pendingStep.current = null;
       const at = routeRef.current;
-      // AUDIT-THEORY-HELP-2026-12-01 (owner: a gate page, no auto-play): the level's lesson (its concept's, else its own or
-      // carried forward in its family — lessonFor, teaches.ts) is OFFERED on the drill's brief as a highlighted "About" link
-      // the first time; it no longer plays by itself. gate(null) keeps the unit opener's hand-off.
-      return gate(null, () => {
+      // SPEC-LESSONS-PASS R1 / R3 (owner 2026-12-18, Q1–Q2): a technique level's new concept gets its short lesson before
+      // the first take (the LessonGate sheet, "Skip, I know this"); a step placed above by the level test only offers it
+      // (the drill's About link and bulb), never gates.
+      return gate(x.state === 'placed' ? null : `tech:${step.ladder.ref}`, () => {
         if (routeRef.current !== at) return;
         pendingStep.current = ps;
         beginRun({ origin: 'drills', label: step.id, drillFrom: 'path', chartQueue: q, pathTech: { x, channel: stepChannelOf(step) }, stepId: step.id });
@@ -2807,7 +2843,7 @@ export function App() {
       setVocalWarmup(false);
       setVocalLevel(Number(step.ladder.ref));
       // The vocal level's lesson (lessonFor: its own `teaches`, else carried forward in its family) opens the first time.
-      return gate(`vocal:${step.ladder.ref}`, () => go('vocal'));
+      return gate(x.state === 'placed' ? null : `vocal:${step.ladder.ref}`, () => go('vocal'));
     }
     // A game inside the unit (0.38): its result is recorded as the step's stars when the game ends.
     if (step.kind === 'game' && step.game) {
@@ -2833,7 +2869,7 @@ export function App() {
     const how = mode === 'practice' ? 'step' : qc ? 'pquick' : x.probe ? 'probe' : x.state === 'quick' ? 'quick' : 'step';
     const def = qc ?? stepSession(step, seed, how === 'pquick' ? 'quick' : how);
     // each mode saves under its own key, built from the tick key (a unit-scoped step's names its course)
-    if (def) return gate(step.level !== undefined ? `topic:${step.topic}:${step.level}` : `topic:${step.topic}`, () => openGenerated(def, undefined, false, { key: pathStepKey(s.activeCourse ?? 'ear', step.id, how), title, sessionId: stepSessionId(how, step.id), brief: step.topic ? briefFor(step.topic, step.level ?? 1, { ...(x.state === 'tested' ? { keepStep: step.id } : {}), level: step.level ?? 1, pathStep: step.id }) : undefined }));
+    if (def) return gate(x.state === 'placed' ? null : step.level !== undefined ? `topic:${step.topic}:${step.level}` : `topic:${step.topic}`, () => openGenerated(def, undefined, false, { key: pathStepKey(s.activeCourse ?? 'ear', step.id, how), title, sessionId: stepSessionId(how, step.id), brief: step.topic ? briefFor(step.topic, step.level ?? 1, { ...(x.state === 'tested' ? { keepStep: step.id } : {}), level: step.level ?? 1, pathStep: step.id }) : undefined }));
     // A step that can't build a session (0.68.1): never a dead tap — practice its skill instead.
     pendingStep.current = null;
     practiceSkill(step.skill);
@@ -4976,6 +5012,8 @@ export function App() {
       known,
       lesson: () => {
         setLessonGate(null);
+        // this sheet was the gate: the step's own gate plays the lesson at once (no second sheet)
+        gateChosen.current = x.step.lesson ? (lessonFor(x.step.lesson)?.lesson.id ?? null) : null;
         openPathStep(x, unit, 'step');
       },
       // "Skip, I know this" (owner, decided): the concept's skip mark is kept (synced settings) — its lesson never returns
@@ -5757,7 +5795,6 @@ export function App() {
   return (
     <CourseContext.Provider value={courseCtx}>
     <MiniGateContext.Provider value={gate}>
-    <RefresherContext.Provider value={openRefresher}>
     <TheoryHelpContext.Provider value={theoryApi}>
     <RoundEndRowContext.Provider value={roundEndRowApi}>
     <div className={`app ${isTab ? 'has-tabs' : ''} ${withSide ? 'with-side' : ''}`}>
@@ -7510,7 +7547,6 @@ export function App() {
     {courseSheet && <CourseSheet mine={courseCtx.mine} active={courseCtx.active} lang={s.uiLang} onPick={pickCourse} onClose={() => setCourseSheet(false)} />}
     </RoundEndRowContext.Provider>
     </TheoryHelpContext.Provider>
-    </RefresherContext.Provider>
     </MiniGateContext.Provider>
     </CourseContext.Provider>
   );

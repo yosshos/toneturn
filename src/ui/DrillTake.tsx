@@ -81,7 +81,8 @@ import { noteStartsTake, startAskDue } from '../audio/takeStart';
 import { recordHold } from '../speech/evidenceRing';
 import { BRIEF_ARM_MS, BriefCard, BriefLine, type BriefProp } from './TaskBrief';
 import { briefAutoArmed } from '../engine/drills/taskBrief';
-import { theoryForDrill, useTheoryHelp, type TheoryTarget } from './TheoryHelp';
+import { theoryForDrill, type TheoryTarget } from './TheoryHelp';
+import { useLessonLink } from './LessonLink';
 import { takeCounting, takePlaying } from './takeClock';
 import { holdPracticeScreen, holdTake } from './activity';
 import { holdTaking } from './takeFrame';
@@ -1455,7 +1456,7 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
   // AUDIT-THEORY-HELP-2026-12-01: the concept's "About" link, icon and sheet. Opening it cancels an auto count-in and stops a
   // running take (not graded, as Stop); while it (or its lesson) is open the take never starts on a note — Ready only after.
   const helpTarget = useMemo(() => (help === undefined ? theoryForDrill(drill) : help), [drill, help]);
-  const theory = useTheoryHelp(helpTarget, lang, () => {
+  const theory = useLessonLink(helpTarget, lang, () => {
     if (autoTimer.current !== null) window.clearInterval(autoTimer.current);
     autoTimer.current = null;
     setAutoLeft(0);

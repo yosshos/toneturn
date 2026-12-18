@@ -161,7 +161,7 @@ describe('theory help: a lesson is never practice or evidence (guard)', () => {
   it('the help modules import nothing that records practice', () => {
     const src = (f: string) => readFileSync(join(__dirname, '..', f), 'utf-8');
     const imports = (f: string) => [...src(f).matchAll(/from '([^']+)'/g)].map((m) => m[1]);
-    for (const f of ['src/ui/TheoryHelp.tsx', 'src/content/theoryConcepts.ts']) {
+    for (const f of ['src/ui/TheoryHelp.tsx', 'src/ui/LessonLink.tsx', 'src/content/theoryConcepts.ts', 'src/content/lessonKeys.ts', 'src/content/teaches.ts']) {
       for (const i of imports(f)) expect(/storage\/(progress|sync|events)|engine\/(xp|rating|badges|streak|ladderFacts|pathMastery)|recKeep|takeClock|workoutLog/.test(i), `${f} imports ${i}`).toBe(false);
     }
     // App: the drills' API only reads the seen flags and opens the player; the player's close writes lessonSeenPatch only
@@ -173,10 +173,13 @@ describe('theory help: a lesson is never practice or evidence (guard)', () => {
     expect(fin).toContain('updateSettings(lessonSeenPatch(settings, mini.lesson.id, heardAll))');
     expect(/xp|onTake|setProgress|streak|knows|recordPractice/i.test(fin.replace(/\/\/[^\n]*/g, ''))).toBe(false);
   });
-  it('the instrument Path offers the lesson instead of playing it', () => {
+  it('SPEC-LESSONS-PASS R1 / R3: the instrument Path gates a new concept like every kind, a placed step only offers it', () => {
     const app = readFileSync(join(__dirname, '..', 'src/ui/App.tsx'), 'utf-8');
-    expect(app).not.toContain("gate(ladderLessonKey('tech', step.ladder)");
-    // TV §4.2.1: gate(null) still (no lesson plays); its `then` starts the step's run and goes to the drills
-    expect(app).toMatch(/return gate\(null, \(\) => \{[\s\S]{0,400}?go\('drills'\);/);
+    // TV §4.2.1: the gate's `then` starts the step's run and goes to the drills
+    expect(app).toMatch(/return gate\(x\.state === 'placed' \? null : `tech:\$\{step\.ladder\.ref\}`, \(\) => \{[\s\S]{0,400}?go\('drills'\);/);
+    // one gate: the LessonGate sheet ("Skip, I know this" marks the lesson seen), for every kind
+    const g = app.slice(app.indexOf('const gate = (unitOf'), app.indexOf('const openRefresher'));
+    expect(g).toContain('setLessonGate({');
+    expect(g).toContain('updateSettings(lessonSeenPatch(cur, l.id, false))');
   });
 });

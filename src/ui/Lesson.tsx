@@ -29,9 +29,8 @@ import { LessonAside } from './Asides';
 import { TOPIC_GEN } from '../engine/topics';
 import type { Ratings } from '../engine/rating';
 import { NoteViews, seqMarks } from './NoteViews';
-import { refresherFor } from '../content/refresher';
-import { useRefresher } from './MiniLesson';
-import type { MiniLesson } from '../content/miniTypes';
+import { theoryForQuestion, type TheoryTarget } from './TheoryHelp';
+import { LessonLink, useLessonLink } from './LessonLink';
 import { DiagramView, KeysPad, PlaceSurfaceView } from './Instrument';
 import { GridDictation } from './GridDictation';
 import { gridLine } from '../engine/progGrid';
@@ -293,7 +292,6 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
   const v = useSyncExternalStore(ctrl.subscribe, ctrl.getView);
   // SPEC-SUNG-TIME §4.4.4: once, while singing on the click without headphones
   const hpHint = useHeadphoneHint(!!v.singPulse && !SIMULATED);
-  const openRefresher = useRefresher();
   // The AI teacher (SPEC-AI §9): "Explain more" after a miss or on the brief, a hint before answering in practice.
   const [ai, setAi] = useState<{ kind: 'explain' | 'hint'; context: Record<string, unknown>; resume: boolean } | null>(null);
 
@@ -532,7 +530,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
                 : '♪ ?';
   const isStaircase = v.session.lesson.id === 'placement' && v.session.lesson.version >= 3;
   // The concept refresher: the mini-lesson behind this question (never inside the level test — it would measure the lesson).
-  const refresher = lesson.id === 'placement' ? null : refresherFor(q, lessonId);
+  const refresher = lesson.id === 'placement' ? null : theoryForQuestion(q, lessonId);
   const placementSkill = isStaircase ? (/^p:([a-z-]+):/.exec(q.id)?.[1] as SkillId | undefined) : undefined;
   // Hints only in practice: never in a level test, nor in a mock exam.
   const hintAllowed = !isStaircase && !noHints(lesson.id) && lesson.id !== 'placement' && !lesson.exam && !lesson.noAids;
@@ -617,7 +615,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
           </button>
         </section>
       ) : v.stage === 'starting' && brief && !briefSeen ? (
-        <ExerciseBrief brief={brief} lang={lang} input={briefInput(lesson.questions[0], v.mode === 'voice')} how={howText(lesson.questions[0]?.kind, lang)} refresher={lesson.questions[0] ? refresherFor(lesson.questions[0], lesson.id) : null} onRefresher={openRefresher} onPlay={() => void ctrl.start()} voice={v.mode === 'voice'} onKeep={onKeepStep} onFullPractice={onFullPractice} onExplain={() => openAi('explain', 'topic')} />
+        <ExerciseBrief brief={brief} lang={lang} input={briefInput(lesson.questions[0], v.mode === 'voice')} how={howText(lesson.questions[0]?.kind, lang)} refresher={lesson.questions[0] ? theoryForQuestion(lesson.questions[0], lesson.id) : null} onPlay={() => void ctrl.start()} voice={v.mode === 'voice'} onKeep={onKeepStep} onFullPractice={onFullPractice} onExplain={() => openAi('explain', 'topic')} />
       ) : v.stage === 'starting' ? (
         <section className="paused-card">
           <h2>{withNote(meta.title[lang], bb)}</h2>
@@ -862,19 +860,8 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
                 <CtlIcon k="hint" /> <span className="ctl-label">{lang === 'he' ? 'רמז' : 'Hint'}</span>
               </button>
             )}
-            {refresher && openRefresher && !lesson.noAids && (
-              <button
-                className="btn small ctl-btn refresh-concept"
-                data-refresh={refresher.id}
-                aria-label={lang === 'en' ? 'Recap the idea' : 'תזכורת לרעיון'}
-                onClick={() => {
-                  ctrl.pause();
-                  openRefresher(refresher, () => void ctrl.resume());
-                }}
-              >
-                <CtlIcon k="learn" /> <span className="ctl-label">{lang === 'en' ? 'Recap' : 'תזכורת'}</span>
-              </button>
-            )}
+            {/* SPEC-LESSONS-PASS R4 / R5: the one lesson link (was "Recap"); pauses the question, resumes on close */}
+            {refresher && !lesson.noAids && <LessonLink target={refresher} lang={lang} onOpen={() => ctrl.pause()} onClose={() => void ctrl.resume()} />}
             {isStaircase && placementSkill && (
               <button
                 className="btn small ctl-btn skip-section"
@@ -1822,7 +1809,8 @@ function briefInput(q: Question | undefined, voiceMode: boolean): InputCheckMode
 }
 
 /** The brief before a topic exercise: never starts playing on its own. */
-function ExerciseBrief({ brief, lang, input, how, refresher, onRefresher, onPlay, voice, onKeep, onExplain, onFullPractice }: { brief: { kicker: string; title: string; about: string }; lang: 'en' | 'he'; input?: InputCheckMode | null; how: string; refresher: MiniLesson | null; onRefresher: ((l: MiniLesson, after: () => void) => void) | null; onPlay: () => void; voice: boolean; onKeep?: () => void; onExplain?: () => void; onFullPractice?: () => void }) {
+function ExerciseBrief({ brief, lang, input, how, refresher, onPlay, voice, onKeep, onExplain, onFullPractice }: { brief: { kicker: string; title: string; about: string }; lang: 'en' | 'he'; input?: InputCheckMode | null; how: string; refresher: TheoryTarget | null; onPlay: () => void; voice: boolean; onKeep?: () => void; onExplain?: () => void; onFullPractice?: () => void }) {
+  const help = useLessonLink(refresher, lang);
   const he = lang === 'he';
   const [kept, setKept] = useState(false);
   useAnyNote(true, onPlay);
@@ -1839,12 +1827,9 @@ function ExerciseBrief({ brief, lang, input, how, refresher, onRefresher, onPlay
       )}
       {input && <InputCheck mode={input} lang={lang} className="ex-input" />}
       <div className="ex-actions">
-        {refresher && onRefresher && (
-          <button className="btn ghost ex-learn" onClick={() => onRefresher(refresher, () => undefined)} data-brief-learn="1">
-            <Icon k="book" size={20} />
-            {he ? 'רענון קצר' : 'Quick refresher'}
-          </button>
-        )}
+        {/* SPEC-LESSONS-PASS R5: the brief's lesson is the one link ("About: <concept>", "New idea" until seen) */}
+        {help.link}
+        {help.sheet}
         <button className="ex-play" onClick={onPlay} aria-label={he ? 'התחלה' : 'Start'} data-brief-play="1">
           <Icon k={voice ? 'mic' : 'play'} size={38} />
         </button>

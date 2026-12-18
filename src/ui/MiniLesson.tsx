@@ -29,10 +29,6 @@ export { personal };
 export const MiniGateContext = createContext<(unit: string | null, start: () => void) => void>((_, start) => start());
 export const useMiniGate = () => useContext(MiniGateContext);
 
-/** Opens a mini-lesson as a refresher over an exercise; `after` runs when it closes (provided by App). */
-export const RefresherContext = createContext<((lesson: MiniLesson, after: () => void) => void) | null>(null);
-export const useRefresher = () => useContext(RefresherContext);
-
 type Phase = 'playing' | 'paused' | 'done';
 
 /** "In depth" labels (SPEC-0.48 §L) — kept here, next to the player. */

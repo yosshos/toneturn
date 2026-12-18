@@ -1,6 +1,7 @@
 // Play & improvise (spec V.4–V.7): play-along backing tracks, guided improvisation over a chart, MIDI
 // keyboard drills (with an on-screen keyboard when there is no MIDI device), guitar from tab.
 
+import { LessonLink } from './LessonLink';
 import { Icon } from './icons';
 import { useMiniGate } from './MiniLesson';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -101,6 +102,8 @@ export function PerformScreen({ t, settings, onBack, onProgress, vocab }: { t: S
           <Icon k="back" />
         </button>
         <h1>{t.perfTitle}</h1>
+        {/* SPEC-LESSONS-PASS R4: the tab's lesson; opening it stops what plays (R6) */}
+        <LessonLink item={`perform:${tab}`} lang={settings.uiLang === 'en' ? 'en' : 'he'} onOpen={stopAll} />
         <ReportButton />
       </header>
       <div className="seg perf-tabs" role="tablist">

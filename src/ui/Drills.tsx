@@ -194,7 +194,8 @@ import { RULE_NAME } from '../engine/improvRules';
 import { SoloChorusEditor } from './SoloChorus';
 import { PART_NAME, songDrill } from '../engine/drills/songDrills';
 import { Component, Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { theoryForDrill, useTheoryHelp } from './TheoryHelp';
+import { theoryForDrill } from './TheoryHelp';
+import { useLessonLink } from './LessonLink';
 import { drillTakeMs } from './takeClock';
 import { bassTuningOf, type Settings } from '../storage/progress';
 import type { RatingEvent } from '../engine/rating';
@@ -2555,7 +2556,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   const drill = withPool(coach ? withFresh(withDraw(cTake!.drill)) : (edited[i] ?? withFresh(staged(withDraw(queue[i])))));
   // L-142 (AUDIT-THEORY-HELP): the concept's "About" on the coach's result screen too (the take screen has its own) — on a
   // wide screen the result stays up while Toni speaks, and the help was missing there. Opening it pauses the run.
-  const resHelp = useTheoryHelp(useMemo(() => (coach && drill ? theoryForDrill(drill) : null), [coach, drill?.itemId]), lang, () => {
+  const resHelp = useLessonLink(useMemo(() => (coach && drill ? theoryForDrill(drill) : null), [coach, drill?.itemId]), lang, () => {
     setCPaused(true);
     if (cTimer.current) window.clearTimeout(cTimer.current);
     cTimer.current = null;
