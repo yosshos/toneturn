@@ -2331,7 +2331,7 @@ export function testXpRow(p: Progress, r: LessonResult): LessonResult | null {
  * row day; `stats.days` (the days of applied rows older than the 100-row window, plus the take and five-answer marks);
  * the daily challenge's first plays; memory-game (`g:`) event days. The last three's local parts count on this device
  * only. Distinct from the teacher's practice day. */
-export function streakDays(p: Progress): Set<string> {
+export function streakDays(p: Progress, opts: { settledOnly?: boolean } = {}): Set<string> {
   const out = new Set<string>(p.stats?.days ?? []);
   const self = new Set<string>(p.stats?.selfDays ?? []);
   for (const h of p.history) {
@@ -2343,7 +2343,9 @@ export function streakDays(p: Progress): Set<string> {
   for (const e of p.ratingEvents ?? []) if (e.id.startsWith('g:')) out.add(localDay(new Date(e.at)));
   // the practice-activity records (owner 2026-12-07): a session still going on another device, or one whose row has
   // not arrived yet, keeps its day too
-  const act = activityDays(activityRecords(), (iso) => localDay(new Date(iso)));
+  // `settledOnly` (the streak celebration's "before"): a record still open (the session that is just ending, which its own
+  // clock and takes already count) is not yet a practice day; only a finished session's record is
+  const act = activityDays(opts.settledOnly ? activityRecords().filter((r) => r.final) : activityRecords(), (iso) => localDay(new Date(iso)));
   for (const d of act.measured) out.add(d);
   for (const d of act.self) self.add(d);
   for (const d of capSelfDays(out, self)) out.add(d);
@@ -2354,11 +2356,11 @@ export const practiceDays = streakDays;
 
 /** The streak's dated inputs (TV §4.2): a weekly target in force per day and the week a day belongs to. A plain number
  *  is HEAD's single live target on Monday weeks. */
-export type StreakInputs = number | undefined | { targetOn?: (day: string) => number; weekOf?: (day: string) => import('../engine/streak').WeekRange };
+export type StreakInputs = number | undefined | { targetOn?: (day: string) => number; weekOf?: (day: string) => import('../engine/streak').WeekRange; settledOnly?: boolean };
 
 export function streakOf(p: Progress, purchases: Purchase[], now = new Date(), inputs?: StreakInputs): StreakState {
   const opts = typeof inputs === 'object' && inputs ? inputs : inputs ? { weeklyTarget: inputs } : {};
-  return streakState(streakDays(p), purchases, localDay(now), opts);
+  return streakState(streakDays(p, { settledOnly: 'settledOnly' in opts && opts.settledOnly }), purchases, localDay(now), opts);
 }
 
 export function gemsOf(p: Progress, purchases: Purchase[], now = new Date(), inputs?: StreakInputs) {
