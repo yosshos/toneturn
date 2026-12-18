@@ -938,8 +938,8 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, matrixTier, ds.instrument, ds.emphasis, settings.lickBook, settings.styleFocus, pView, view.k, today?.day, planReady]);
   // SPEC-LEVEL-TEST-ADAPTIVE §6.6: the placed steps' states ("Placed" / "Not yet checked") on this instrument
-  const ucInst = (ds.instrument ?? 'piano') as Parameters<typeof unconfirmedOf>[0]['inst'];
-  const uc = useMemo(() => (ds.instrument === 'drums' ? null : unconfirmedOf({ inst: ucInst, starts, items, order: ds.keyOrder, ...(testClean ? { testClean } : {}) })), [ucInst, ds.instrument, starts, items, ds.keyOrder, testClean]);
+  // (the matrix instruments: piano, guitar, bass — the levels the level test places)
+  const uc = useMemo(() => (matrixMi ? unconfirmedOf({ inst: matrixMi, starts, items, order: ds.keyOrder, ...(testClean ? { testClean } : {}) }) : null), [matrixMi, starts, items, ds.keyOrder, testClean]);
   // SPEC-DAILY-WORKOUT §5: "+N new exercises opened" when the tier rose (kept per instrument, shown for 3 days)
   const gainedCells = useMemo(() => {
     const mi = matrixInst(ds.instrument);
