@@ -34,9 +34,13 @@ const onPage = (idx: KeyIndex, root: number, levelId: string): FacetGroup | null
   return null;
 };
 
+const instOf = (ds: DrillSettings) => ds.instrument ?? 'piano';
+/** The drums have no key pages. */
+const hasKeyPages = (ds: DrillSettings) => instOf(ds) !== 'drums';
+
 /** The key whose page shows a technique level's rung (the week's key first), or null (no key page: drums, key-free levels). */
 export function rungKeyOf(levelId: string, ds: DrillSettings, now: number | string = Date.now(), bassTuning?: string | null): number | null {
-  if ((ds.instrument ?? 'piano') === 'drums') return null;
+  if (!hasKeyPages(ds)) return null;
   return rungKeyIn(indexOf(ds, bassTuning), levelId, ds, now);
 }
 
@@ -45,13 +49,13 @@ export function rungKeyOf(levelId: string, ds: DrillSettings, now: number | stri
  * while the index is not there yet (the caller subscribes to keyIndexStore and asks again); null = no key page.
  */
 export function rungKeyIfBuilt(levelId: string, ds: DrillSettings, bassTuning?: string | null, now: number | string = Date.now()): number | null | undefined {
-  if ((ds.instrument ?? 'piano') === 'drums') return null;
+  if (!hasKeyPages(ds)) return null;
   const idx = sharedIndex(ds, bassTuning);
   return idx ? rungKeyIn(idx, levelId, ds, now) : undefined;
 }
 
 function rungKeyIn(idx: KeyIndex, levelId: string, ds: DrillSettings, now: number | string): number | null {
-  const inst = ds.instrument ?? 'piano';
+  const inst = instOf(ds);
   const lv = shownFamilies(ds).flatMap((f) => f.levels).find((l) => l.id === levelId);
   if (!lv) return null;
   const keys = levelKeys(lv, ds.keyOrder).map((k) => ((k % 12) + 12) % 12);

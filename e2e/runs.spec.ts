@@ -21,7 +21,7 @@ test.describe('riffs & runs', () => {
     await expect(page.locator('.run-summary').first()).toBeVisible({ timeout: 60_000 });
     await page.screenshot({ path: 'test-results/runs-contour.png' });
     await expect(lessonComplete(page)).toBeVisible({ timeout: 150_000 });
-    await expect(page.locator('[data-cel-stats]')).toContainText('4/5');
+    await expect(page.locator('[data-sf-fact="accuracy"]')).toContainText('4/5');
   });
 
   test('Runs workshop card opens a slow → fast session', async ({ page }) => {
