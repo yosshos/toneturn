@@ -51,6 +51,14 @@ export function confirmEdges(): ConfirmEdge[] {
 const usesOf = (step: string): readonly string[] => (NEEDS[step] ?? []).filter((n) => n.strength !== 'soft').map((n) => n.feature);
 
 let MEMO: { key: unknown[]; v: UnconfirmedResult } | null = null;
+/** The catalogue's levels with their item ids, per instrument and key order (static: built once). */
+const LEVEL_IDS = new Map<string, { f: FamilyDef; rows: { l: LevelDef; lv: number; ids: string[] }[] }[]>();
+function levelIdsOf(inst: Inst, order: DrillSettings['keyOrder']): { f: FamilyDef; rows: { l: LevelDef; lv: number; ids: string[] }[] }[] {
+  const k = `${inst}|${order ?? ''}`;
+  let v = LEVEL_IDS.get(k);
+  if (!v) LEVEL_IDS.set(k, (v = families(inst).map((f) => ({ f, rows: f.levels.map((l) => ({ l, lv: contentTier(l.id) ?? Math.max(0, l.level - 1), ids: itemIdsOfLevel(l, order) })) }))));
+  return v;
+}
 
 /**
  * The instrument's placed steps' states (§6.6). `starts`: the families' placed / tested starts (drillStartOf);
@@ -60,18 +68,15 @@ export function unconfirmedOf(o: { inst: Inst; starts: Partial<Record<string, nu
   const testClean = [...(o.testClean ?? [])].map((x) => x.replace(/^tech:/, '')).sort();
   const key = [o.inst, o.starts, o.items, o.order, testClean.join('|')];
   if (MEMO && MEMO.key.length === key.length && MEMO.key.every((x, i) => x === key[i])) return MEMO.v;
-  const fams: FamilyDef[] = families(o.inst);
   const placed = new Map<string, number>();
   const levelOfId = new Map<string, number>();
   const played = new Set<string>();
   const clean = new Set<string>(testClean);
-  for (const f of fams) {
+  for (const { f, rows } of levelIdsOf(o.inst, o.order)) {
     const start = o.starts?.[f.id as FamilyId];
     const below = testedLevelIds(f.levels, start, techDifficulty);
-    for (const l of f.levels) {
-      const lv = contentTier(l.id) ?? Math.max(0, l.level - 1);
+    for (const { l, lv, ids } of rows) {
       levelOfId.set(l.id, lv);
-      const ids = itemIdsOfLevel(l, o.order);
       if (ids.some((id) => (o.items[id]?.takes ?? 0) > 0)) played.add(l.id);
       if (ids.some((id) => cleanAtTarget(o.items[id]))) clean.add(l.id);
       if (below.has(l.id)) placed.set(l.id, lv);
