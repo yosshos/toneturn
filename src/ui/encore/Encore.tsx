@@ -41,6 +41,8 @@ import { saveTake } from '../../storage/recordings';
 import { PianoRoll, type RollNote } from './PianoRoll';
 import { EncoreRun, type EncoreTakeFn } from './EncoreRun';
 import { ListDebrief, exitLog, type ExitLog } from '../session/ListDebrief';
+import { useExitMoment } from '../session/ExitLevelUp';
+import { courseOf } from '../../engine/courses';
 import { isTeacherPhrase, phraseInstOf } from '../../engine/encore/assign';
 import { ShareButton } from './Challenge';
 import { CHALLENGES_ON } from '../../cloud/challenges';
@@ -108,6 +110,11 @@ export function EncoreScreen(p: EncoreProps) {
   // before the way back; a run left before its first take goes straight back
   const exit = useRef<ExitLog | null>(null);
   const [ending, setEnding] = useState<{ id: string; after: () => void } | null>(null);
+  // owner 2026-12-18: a way out that skips the debrief (a run left before its first summary, the module's own Back) still runs
+  // the session-end write and shows the shared level-up moment first (useExitMoment, as the improvisation studio)
+  const wayOut = useRef<() => void>(() => {});
+  const exitMoment = useExitMoment(lang, () => wayOut.current(), courseOf(settings.activeCourse).id);
+  const leaveVia = (after: () => void) => ((wayOut.current = after), exitMoment.leave());
   const onTake: EncoreTakeFn = (st, evs, xp, m) => {
     setLive((x) => ({ ...x, [st.itemId]: st }));
     if (m.verdict === 'skip') return p.onTake(st, [], 0, { ...m, verdict: 'not' });
@@ -175,12 +182,13 @@ export function EncoreScreen(p: EncoreProps) {
     if (l) {
       const leave = () => {
         if (exit.current?.id === l.id && exit.current.takes.length) setEnding({ id: l.id, after: () => nav(`phrase/${l.id}`) });
-        else (exit.current = null, nav(`phrase/${l.id}`));
+        else (exit.current = null, leaveVia(() => nav(`phrase/${l.id}`)));
       };
       const key = Number.isFinite(Number(k)) ? mod(Number(k)) : nextKey(l, items, INST);
       const hand = (['R', 'L', 'RL'].includes(h) ? h : handsOf(l)[0]) as Hand;
       return (
         <main className="drills-screen enc-screen" data-encore="run" data-drills="run" data-phrase={l.id}>
+          {exitMoment.host}
           {head(<Bi text={T(l.name, lang)} />, <>{he ? 'בסולם' : 'in'} <KeyB k={key} minor={!!l.minor} /></>, leave)}
           <EncoreRun
             key={`${l.id}:${key}:${hand}`}
@@ -239,6 +247,7 @@ export function EncoreScreen(p: EncoreProps) {
     );
   }
   // home
+  const leaveHome = () => leaveVia(p.onBack);
   const due = duePhrases(bookRef.current, items, 'today', undefined, INST, 2);
   const lib = library(bookRef.current, settings.customDrills, items, INST);
   const nPh = lib.filter((x) => x.kind === 'phrase');
@@ -251,10 +260,11 @@ export function EncoreScreen(p: EncoreProps) {
   );
   return (
     <main className="panel-screen enc-screen" data-encore="home">
+      {exitMoment.host}
       {p.hub ? (
-        <LicksHead lang={lang} section="mine" onBack={p.onBack} book={bookRef.current} extra={libBtn} />
+        <LicksHead lang={lang} section="mine" onBack={leaveHome} book={bookRef.current} extra={libBtn} />
       ) : (
-        head(he ? 'ליקים' : 'Licks', he ? 'המשפטים שלי' : 'My phrases', p.onBack, libBtn)
+        head(he ? 'ליקים' : 'Licks', he ? 'המשפטים שלי' : 'My phrases', leaveHome, libBtn)
       )}
       {due.length > 0 && (
         <section className="enc-block" data-enc-due={due.length}>
