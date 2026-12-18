@@ -63,6 +63,9 @@ async function setup(page: Page, course: string) {
     await fits(page, `${course} setup`);
     await page.locator('[data-setup-listen]').click();
     await expect(page.locator('[data-heard]')).toBeVisible({ timeout: 10_000 });
+    // SPEC-COURSE-ENTRY §5: a driven browser has the latency gate off (no ?latgate), so the route reads calibrated: one line, no card
+    await expect(page.locator('[data-lat-already]')).toBeVisible();
+    await fits(page, `${course} setup heard`);
     await page.locator('[data-setup-next]').click();
   }
 }
