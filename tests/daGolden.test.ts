@@ -56,6 +56,12 @@
 // edges left out (the closing alone: a closed Comping cell gives way to its Harmony step, or the Comping block waits);
 // 118 return only with both the 'needs' edges and the new steps left out (either alone moves the week's picks); none
 // returns with only the new steps left out, and none stays changed with both left out. No guitar / bass / adv case moved.
+// Re-recorded 2026-12-18 for SPEC-COURSE-ENTRY v0.2 (tracks from the registry, the goal deleted): 96 of 1,270 cases,
+// all bass pop. Cause: trackShares now gives every chosen track its share from the track rows; before, only classical
+// and jazz had a share, so pop-tagged content (the pop row's grooves) weighed 0 on the bass. Now the Time block enters
+// those plans. The `choose` variant now sets the path mode as the course setting (courseSet) it became; with the
+// legacy global field it had silently planned as 'guide' (25 cases gained a concept block until the test was fixed).
+// No keys, guitar or jazz case moved.
 // Re-recorded 2026-12-18 for SPEC-WORKOUT-SUBAREA §9.2 (decision of 2026-12-18: a course without a track table plans its
 // chosen preset row, never the piano's Jazz): 303 of 1,270 cases, guitar 207 (classical 109: the classical row's shares
 // and Repertoire are back, 77 of them equal to their plan before the style merge; pop 98: the pop row's shares and
@@ -181,7 +187,7 @@ function cases(): Case[] {
         // every length; the reviews due rotate over the lengths (each count meets short, middle and long sessions)
         TS.forEach((T, i) => out.push({ id: key(`T${T}|due${DUES[(i + STYLES.indexOf(st)) % DUES.length]}`), run: () => daPlan(ctx({ T, reviewsDue: DUES[(i + STYLES.indexOf(st)) % DUES.length] })) }));
         for (const T of VARIANT_TS[STYLES.indexOf(st)]) {
-          out.push({ id: key(`T${T}|choose`), run: () => daPlan(ctx({ T, s: { ...s0, pathMode: 'choose' } })) });
+          out.push({ id: key(`T${T}|choose`), run: () => daPlan(ctx({ T, s: { ...s0, courseSet: { [course]: { pathMode: 'choose' } } } })) }); // SPEC-COURSE-ENTRY: path mode is a course setting
           out.push({ id: key(`T${T}|noconcept`), run: () => daPlan(ctx({ T, view: emptyView })) });
           out.push({ id: key(`T${T}|nomidi`), run: () => daPlan(ctx({ T, midi: false })) });
           out.push({ id: key(`T${T}|noinput`), run: () => daPlan(ctx({ T, midi: false, input: false })) });
