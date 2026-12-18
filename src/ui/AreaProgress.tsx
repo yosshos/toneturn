@@ -6,7 +6,7 @@
 import { useMemo, type ReactNode } from 'react';
 import type { CourseId } from '../engine/courses';
 import { courseOf } from '../engine/courses';
-import { barView, BAR_DRAW_MAX } from '../engine/progressModel';
+import { barView, BAR_DRAW_MAX, isShownArea } from '../engine/progressModel';
 import { levelHint, lw, roundBackOf, HINT_TIP, type Lang } from '../engine/levelLabel';
 import type { AreaKeys, AreaRow, CourseViewModel } from '../engine/progressView';
 import { keyLabel, type KeyRef } from '../engine/practice/keySets';
@@ -273,7 +273,7 @@ export function AreaLevelRow({ r, lang }: { r: AreaRow; lang: Lang }) {
 /** §6.2 Progress by area: every course (voice and Ear included); the not-started areas named in one line. */
 export function AreaProgressCard({ view, lang }: { view: CourseViewModel; lang: Lang }) {
   const he = lang === 'he';
-  const areas = view.areas.filter((a) => a.status !== 'not-measured');
+  const areas = view.areas.filter((a) => isShownArea(a));
   const shown = areas.filter((a) => a.status !== 'not-started' || a.level !== null || a.placed !== null);
   const rest = areas.filter((a) => !shown.includes(a));
   const order = (a: AreaRow) => (a.level ?? -1) + (a.bar ? Math.min(0.95, a.bar.have / Math.max(1, a.bar.need)) : 0);

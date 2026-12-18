@@ -14,6 +14,7 @@
 //     needs (now → needed, what is left), "Already at Level N", the shared tag and its legend, the held sentence.
 
 import { Fragment, type ReactNode } from 'react';
+import { isShownArea } from '../engine/progressModel';
 import type { CourseId } from '../engine/courses';
 import { courseOf } from '../engine/courses';
 import type { TrackId } from '../engine/styles';
@@ -135,7 +136,7 @@ function tableRows(view: TrackLevelsView): { area: string; shared: boolean; cell
       shared: S.has(area),
       cells: view.tracks.map((t) => {
         const r = t.areas.find((x) => x.area === area);
-        return { track: t.track, row: r && !r.outOfTrack && r.status !== 'not-measured' ? r : null };
+        return { track: t.track, row: r && isShownArea(r) ? r : null };
       }),
     }))
     .filter((r) => r.cells.some((c) => c.row));
@@ -236,7 +237,7 @@ export function TrackRadars({ view, lang, row = false }: { view: TrackLevelsView
     <div className="trk-radars-wrap" data-track-radars={view.tracks.length}>
       <div className={`trk-radars${row ? ' row' : ''}`}>
         {view.tracks.map((t) => {
-          const areas = t.areas.filter((a) => !a.outOfTrack && a.status !== 'not-measured');
+          const areas = t.areas.filter((a) => isShownArea(a));
           const fake = { interim: false, level: { level: t.level } } as unknown as CourseViewModel;
           return (
             <div key={t.track} data-track-radar={t.track}>

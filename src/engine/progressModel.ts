@@ -121,6 +121,16 @@ export function isCounted(a: CountedInput): boolean {
   return true;
 }
 
+/**
+ * THE rule for which area rows a list of areas shows (skill map, progress radar, area card, the per-track table and
+ * radars): a measured area, in the learner's track (SPEC-TRACKS §3: an area holding only another track's O sub-areas —
+ * Comping and Improvisation for a classical learner — is not listed, as it is not counted), and not a gated
+ * Improvisation (SM §2.6). One predicate, so the screens cannot disagree.
+ */
+export function isShownArea(a: { area: string; status: AreaLevel['status']; outOfTrack?: boolean }, improvGated?: boolean): boolean {
+  return a.status !== 'not-measured' && !a.outOfTrack && !(a.area === 'improv' && !!improvGated);
+}
+
 /** `lv(a)`: the shown level, or −1 when there is none (§2.3). */
 const lvOf = (l: number | null | undefined): number => (l === null || l === undefined ? -1 : l);
 
