@@ -33,7 +33,7 @@ import { reachedOf } from './reached';
 import { drillKnobs } from '../mastery/learnerRate';
 import { frustration, FRUSTRATION, isPreciseTake, missBars, missGrade, missGradeLine, missShare, nextMissRun, stepCtx, stepVerdict, takeQuality, tempoStep, upNps, type MissGrade, type UpCtx } from '../tempo/step';
 import { barOfBeat } from './slice';
-import { confirmCap, leadRotate as rotateLead, needOf, pickSet, sessionSlots, type LeadWhy, type SelectCand } from './select';
+import { confirmCap, leadRotate as rotateLead, needOf, pickSet, pickUnits, sessionSlots, type LeadWhy, type SelectCand, type UnitCand } from './select';
 import { freeGap, KEY_ROUND_BONUS, ROUND_SHORT_MINUTES, roundQuota, roundWindow, sessionsSince } from '../practice/keyRound';
 import { isFreeGroup } from '../practice/subGate';
 import { isPianoSub, SUB_AREA } from '../subAreas';
@@ -1063,7 +1063,18 @@ function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
     const cf = !x.last ? inf(fam.levels[visitSteps(fam, x.v)[0]]).confirm : undefined;
     return { id: x.id, order: x.v, gap: gapOf(x.v), last: x.last, week: x.week, ready: ok(x.id) && ready(x) && !(noLines && a.area === 'lines'), ...(dueOf(x.v) ? { due: true } : {}), ...(x.scale && scaleMust ? { must: true } : {}), ...(bonus ? { bonus } : {}), ...(a.due ? { cover: true } : {}), ...(a.area ? { group: a.area } : {}), ...(lg ? { levelGap: lg } : {}), ...(cf ? { confirm: cf } : {}) };
   });
-  const r = pickSet(cands, sessionSlots(minutesOf(c), !c.skilled), today, drillKnobs(c.pace).newMax, false, confirmCap(minutesOf(c)));
+  // SPEC-WORKOUT-SUBAREA §4.10: the one selector picks the session's planning units first (pickUnits over the key's
+  // sub-areas: by need, a block of minutes each), then the set inside them (pickSet); a must stays whatever its unit
+  const dayN = (d: string) => Math.floor(Date.parse(`${d.slice(0, 10)}T00:00:00Z`) / 86_400_000);
+  const byUnit = new Map<string, SelectCand[]>();
+  for (const x of cands) if (x.group && (x.ready || x.must)) (byUnit.get(x.group) ?? byUnit.set(x.group, []).get(x.group)!).push(x);
+  const units: UnitCand[] = [...byUnit].map(([id, xs]) => {
+    const last = xs.map((x) => x.last.slice(0, 10)).filter(Boolean).sort().pop();
+    const since = last ? dayN(today) - dayN(last) : undefined;
+    return { id, visits: Math.max(0, ...xs.map((x) => x.week)), ...(xs.some((x) => x.due) ? { due: true } : {}), ...(since !== undefined && since <= 1 ? { recent: true } : {}), ...(since !== undefined ? { since } : {}) };
+  });
+  const chosen = units.length > 1 ? new Set(pickUnits(units, minutesOf(c)).map((u) => u.id)) : null;
+  const r = pickSet(chosen ? cands.filter((x) => !x.group || x.must || chosen.has(x.group)) : cands, sessionSlots(minutesOf(c), !c.skilled), today, drillKnobs(c.pace).newMax, false, confirmCap(minutesOf(c)));
   // SPEC-WARMUP Q6 (owner 2026-12-18): no fixed scale opener — the scale leads only as a prerequisite (`must`: a key's
   // scale before anything in a key not yet known); else it is a candidate like the rest and the lead rotates over all
   const lead0 = scale && scaleMust && r.set.includes(scale.id) ? scale.id : null;

@@ -149,6 +149,9 @@ describe('wo-one-selector (§5 S8)', () => {
   });
   it('the workout and the key session call the one selector', () => {
     expect(read('src/engine/dailyAllocation.ts')).toMatch(/import \{[^}]*\bpickBudget\b[^}]*\} from '\.\/drills\/select'/);
+    // §4.10: units first (pickUnits), then items (pickBudget / pickSet), in both modules
+    expect(read('src/engine/dailyAllocation.ts')).toMatch(/pickUnits\(/);
+    expect(read('src/engine/drills/keyCoach.ts')).toMatch(/pickUnits\(/);
     const kc = read('src/engine/drills/keyCoach.ts');
     expect(kc).toMatch(/import \{[^}]*\bpickSet\b[^}]*\} from '\.\/select'/);
     expect(kc).toMatch(/import \{[^}]*\bleadRotate as rotateLead\b[^}]*\} from '\.\/select'/);

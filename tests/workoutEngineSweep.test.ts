@@ -17,8 +17,8 @@ import { clickSay } from '../src/engine/drills/expr';
 import { bandOfBpm, notesPerBeat, thresholds } from '../src/engine/drills/analyze';
 import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
 import type { FamilyDef } from '../src/engine/drills/generate';
-import { pickBudget, pickSet, sessionSlots } from '../src/engine/drills/select';
-import { pickCells, type CandCell } from '../src/engine/dailyAllocation';
+import { pickBudget, pickSet, pickUnits, sessionSlots } from '../src/engine/drills/select';
+import { cellUnits, pickCells, type CandCell } from '../src/engine/dailyAllocation';
 import { daPlan, matrixSource, type Ctx } from '../src/ui/dailyPlan';
 import { keyMatrix, cellKey, type MatrixCell } from '../src/engine/drills/keyMatrix';
 import { planFamily } from '../src/engine/drills/todayPlan';
@@ -109,15 +109,17 @@ describe("the workout's picks equal the engine's picks for the same state", () =
       }
     }, 120_000);
 
-  it('pickCells is pickBudget over the eligible cells (the same candidates, the same answer)', () => {
+  it('pickCells is pickUnits over the eligible cells\' units, then pickBudget inside each unit (SPEC-WORKOUT-SUBAREA §4.10)', () => {
     const items = ownerItems();
     const c = ctx(items);
     const cands = matrixSource(c)!.candidates();
     for (const axis of ['technique', 'harmony', 'comping']) {
-      const ok = cands.filter((x) => x.axis === axis && x.offered && !x.cool && (x.s < 2 || (x.due ?? '') <= `${DAY}T23:59:59.999Z`));
-      const pool = ok.some((x) => !x.placed) ? ok.filter((x) => !x.placed) : ok;
-      const bc = pool.map((x) => ({ id: x.key, group: x.rung, order: x.i, gap: x.s === 2 || x.placed ? 0 : Math.max(0, Math.min(1, 1 - x.share)), last: x.last ? x.last.slice(0, 10) : x.placed ? DAY : '', week: 0, ready: true, minutes: x.minutes }));
-      expect(pickCells(cands, axis, 12, { day: DAY, weekRoot: null })).toEqual(pickBudget(bc, 12, DAY));
+      const pool = cands.filter((x) => x.axis === axis && x.offered && !x.cool && !(x.placed && !x.confirm) && (x.s < 2 || (x.due ?? '') <= `${DAY}T23:59:59.999Z`));
+      const bc = (xs: typeof pool) => xs.map((x) => ({ id: x.key, group: x.rung, order: x.i, gap: x.s === 2 || x.placed ? 0 : Math.max(0, Math.min(1, 1 - x.share)), last: x.last ? x.last.slice(0, 10) : '', week: x.week ?? 0, ready: true, minutes: x.minutes }));
+      const { byUnit, units } = cellUnits(pool, axis, DAY);
+      const want = pickUnits(units, 12).flatMap((u) => pickBudget(bc(byUnit.get(u.id)!), u.minutes, DAY, undefined, 0));
+      const got = pickCells(cands, axis, 12, { day: DAY, weekRoot: null });
+      expect(got.slice(0, want.length)).toEqual(want);
     }
   });
 

@@ -8,7 +8,7 @@ import { GAP_CAP, GAP_PER_LEVEL, gapShares } from './variation/rank';
 import type { CourseId } from './courses';
 import { areasOf, legacyAreaId } from './areaMap';
 import { reviewMinutes, warmMinutes } from './workout2';
-import { pickBudget, pieceLinkBonuses, type BudgetCand, type PieceLinkLike } from './drills/select';
+import { pickBudget, pickUnits, pieceLinkBonuses, type BudgetCand, type PieceLinkLike, type UnitCand } from './drills/select';
 import { activeTilt, TILT_MAX, type TiltAnswer } from './aiTilt';
 import { countNoun } from './plural';
 import { DEFAULT_TRACK, hasTracks } from './styles';
@@ -345,6 +345,22 @@ export const cellPieceBonuses = (pool: readonly CandCell[], links: readonly Piec
     pool.map((c) => ({ id: c.key, ...(c.fam !== undefined ? { fam: c.fam } : {}), root: c.root, minor: c.group === 'minor', ...(c.level !== undefined ? { level: c.level } : {}) })),
   );
 
+/** §4.10 an area's open cells as planning units (the sub-area; a course without a sub-area table: the area itself):
+ *  visits this window, due, played in the last session, sessions waited (days stand in until coverage is by sessions). */
+export function cellUnits(cells: readonly CandCell[], axis: string, today: string): { byUnit: Map<string, CandCell[]>; units: UnitCand[] } {
+  const unitOfCell = (c: CandCell): string => subOf(c.rung) ?? axis;
+  const byUnit = new Map<string, CandCell[]>();
+  for (const c of cells) (byUnit.get(unitOfCell(c)) ?? byUnit.set(unitOfCell(c), []).get(unitOfCell(c))!).push(c);
+  const end = `${today}T23:59:59.999Z`;
+  const dayN = (d: string) => Math.floor(Date.parse(`${d.slice(0, 10)}T00:00:00Z`) / 86_400_000);
+  const units: UnitCand[] = [...byUnit].map(([id, cs]) => {
+    const last = cs.reduce((m, c) => ((c.last ?? '').slice(0, 10) > m ? (c.last ?? '').slice(0, 10) : m), '');
+    const since = last ? dayN(today) - dayN(last) : undefined;
+    return { id, visits: Math.max(0, ...cs.map((c) => c.week ?? 0)), ...(cs.some((c) => c.s === 2 && (c.due ?? '') <= end) ? { due: true } : {}), ...(since !== undefined && since <= 1 ? { recent: true } : {}), ...(since !== undefined ? { since } : {}) };
+  });
+  return { byUnit, units };
+}
+
 export function pickCells(cands: readonly CandCell[], axis: string, minutes: number, o: { weekRoot?: number | null; weekGroup?: 'major' | 'minor'; day?: string; /** SPEC-REPERTOIRE-READING §2.9 (c): the pieces in progress' drill links (extra need, select.ts). */ pieceLinks?: readonly PieceLinkLike[]; /** The level-gap term (owner 2026-12-17 late): each sub-area's share (practice/subGate.ts subGapShares). */ subGap?: Partial<Record<string, number>>; /** §6.6: the confirmation takes this block may still hold (the session's confirmCap less those planned). */ confirmMax?: number } = {}): string[] {
   const pool = cellPool(cands, axis, o.day);
   if (!pool.length) return [];
@@ -370,10 +386,30 @@ export function pickCells(cands: readonly CandCell[], axis: string, minutes: num
       ...(bonus > 0 ? { bonus } : {}),
     };
   });
-  // the open work first (and the capped confirmation takes); the known cells below the placed start fill what is left
+  // SPEC-WORKOUT-SUBAREA §4.10: the one selector picks the area's planning units first (pickUnits: by need, a block of
+  // minutes each, the leftover to the neediest), then the items inside each unit (pickBudget). A course without a sub-area
+  // table is one unit per area (the area id). The known cells below the placed start fill what is left (nothing leaves
+  // the pool); the confirmation takes share the block's cap across its units.
   const known = new Set(pool.filter((c) => c.placed && !c.confirm).map((c) => c.key));
-  const ids = pickBudget(bc.filter((c) => !known.has(c.id)), minutes, today, undefined, o.confirmMax ?? 0);
-  const used = ids.reduce((n, id) => n + Math.max(0.5, bc.find((c) => c.id === id)!.minutes), 0);
+  const { byUnit, units } = cellUnits(pool.filter((c) => !known.has(c.key)), axis, today);
+  const byId = new Map(bc.map((c) => [c.id, c]));
+  const size = (id: string) => Math.max(0.5, byId.get(id)!.minutes);
+  const ids: string[] = [];
+  let confirmLeft = o.confirmMax ?? 0;
+  for (const u of pickUnits(units, minutes)) {
+    const got = pickBudget(byUnit.get(u.id)!.map((c) => byId.get(c.key)!), u.minutes, today, undefined, confirmLeft);
+    confirmLeft -= got.filter((id) => (byId.get(id)!.confirm ?? 0) > 0).length;
+    ids.push(...got);
+  }
+  let used = ids.reduce((n, id) => n + size(id), 0);
+  // a unit with fewer open items than its minutes leaves time: the area's other open items take it (by need, no unit
+  // twice before the rest), then the known cells
+  if (used < minutes) {
+    const taken = new Set(ids);
+    const more = pickBudget(bc.filter((c) => !known.has(c.id) && !taken.has(c.id)), minutes - used, today, undefined, Math.max(0, confirmLeft));
+    ids.push(...more);
+    used += more.reduce((n, id) => n + size(id), 0);
+  }
   return used < minutes && known.size ? [...ids, ...pickBudget(bc.filter((c) => known.has(c.id)), minutes - used, today, undefined, 0)] : ids;
 }
 
