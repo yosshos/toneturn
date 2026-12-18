@@ -114,12 +114,13 @@ export function CoursePickStep({ lang, picked, onPick, onBack, onNext }: { lang:
 // ---------------------------------------------------------------- E2 Tracks
 
 /** E2: the course's tracks (heading "Tracks", no question) and its "Also" row; each tap is stored at once by the caller. */
-export function TracksStep({ course, lang, value, onChange, onBack, onNext }: { course: CourseId; lang: Lang; value: CourseTracks; onChange: (r: CourseTracks) => void; onBack: () => void; onNext: () => void }) {
+export function TracksStep({ course, lang, value, onChange, onBack, onNext, nested = false }: { course: CourseId; lang: Lang; value: CourseTracks; onChange: (r: CourseTracks) => void; onBack: () => void; onNext: () => void; /** Inside the onboarding's own main. */ nested?: boolean }) {
   const reg = useEntryRegistry();
   const L = lang === 'he' ? 'he' : 'en';
   const hasTrackChoice = reg.row(course).tracks.length > 0;
+  const Root = nested ? 'section' : 'main';
   return (
-    <main className="onboarding cs-screen cs-tracks" data-course-start="tracks" data-cs-course={course}>
+    <Root className={nested ? 'cs-tracks' : 'onboarding cs-screen cs-tracks'} data-course-start="tracks" data-cs-course={course}>
       <EntryHead lang={lang} onBack={onBack} step="tracks" />
       <CourseLine course={course} lang={lang} />
       <h1>{hasTrackChoice ? TRACKS_TITLE[L] : ALSO_TITLE[L]}</h1>
@@ -127,7 +128,7 @@ export function TracksStep({ course, lang, value, onChange, onBack, onNext }: { 
       <button className="btn primary ob-cta" onClick={onNext} data-tracks-next="1">
         {lang === 'he' ? 'המשך' : 'Continue'}
       </button>
-    </main>
+    </Root>
   );
 }
 

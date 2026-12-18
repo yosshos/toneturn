@@ -51,7 +51,7 @@ describe('no topic leave-out (owner 2026-12-03)', () => {
   });
 
   it('the migration retires the old keys once: a "voice" entry becomes no singing, nothing else changes', () => {
-    const base: Settings = { ...DEFAULT_SETTINGS, noSing: false, noMic: true, goal: 'jazz' };
+    const base = { ...DEFAULT_SETTINGS, noSing: false, noMic: true, goal: 'jazz' } as Settings;
     const a = migrateLeaveOut({ ...base, pathLeaveOut: ['voice', 'time'], pathHidden: ['triads'] } as Settings) as unknown as Record<string, unknown>;
     expect('pathLeaveOut' in a).toBe(false);
     expect('pathHidden' in a).toBe(false);

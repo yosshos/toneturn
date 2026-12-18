@@ -48,7 +48,7 @@ describe('fresh start for every tester', () => {
     expect(s.st.settings.mixer).toEqual({ master: 0.8 });
     expect(s.st.settings.theme).toBe('dark');
     expect(s.st.settings.activeCourse).not.toBe('jazz');
-    expect(s.st.settings.goal).not.toBe('jazz');
+    expect((s.st.settings as { goal?: string }).goal).not.toBe('jazz');
     expect(s.st.settings.firstUseAt).toBe(DEFAULT_SETTINGS.firstUseAt);
     expect(s.st.settings.progressEpoch).toBe(PROGRESS_EPOCH);
     expect(ls.getItem('toneturn.resume.v2')).toBeNull();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { courseInput, coursesFromProfile, inCourse, JAZZ_LADDER_FAMILIES, switchCourse, VOICE_SHARED_LESSONS, THEORY_SHARED_LESSONS, type CourseId } from '../src/engine/courses';
 import { eligible, stepCatalogue, type PathInput } from '../src/engine/path';
-import { migrateSettings, DEFAULT_SETTINGS } from '../src/storage/progress';
+import { migrateSettings, DEFAULT_SETTINGS, type Settings } from '../src/storage/progress';
 
 const base: PathInput = {
   track: 'hobby',
@@ -96,7 +96,7 @@ describe('courses (SPEC-COURSES)', () => {
     // SPEC-JAZZ-FOLD: the jazz goal is the Ear course in jazz focus.
     expect(coursesFromProfile('jazz', ['guitar'])).toEqual({ courses: ['ear', 'guitar'], active: 'ear', examPrep: false, jazzFocus: true });
     // 0.67: the exam goal is the Ear course in exam-prep mode.
-    const m = migrateSettings({ ...DEFAULT_SETTINGS, goal: 'exam', pathFacts: { steps: { a: { stars: 1, at: 'x' } } } });
+    const m = migrateSettings({ ...DEFAULT_SETTINGS, goal: 'exam', pathFacts: { steps: { a: { stars: 1, at: 'x' } } } } as Settings);
     expect(m.courses).toEqual(['ear']);
     expect(m.activeCourse).toBe('ear');
     expect(m.examPrep).toBe(true);

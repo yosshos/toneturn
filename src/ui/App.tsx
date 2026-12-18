@@ -6492,9 +6492,12 @@ export function App() {
         <Onboarding
           lang={s.uiLang}
           onSignIn={() => void signInWithGoogle()}
+          entry={s.courseEntry}
+          onEntry={(e) => updateSettings({ courseEntry: e })}
           onDone={(res) => {
             // SPEC-COURSE-START: no level test before any music — the first course opens with its welcome card.
-            updateSettings({ ...res.patch, courseStart: { ...(s.courseStart ?? {}), ...(res.patch.courseStart ?? {}) }, pathFacts: unfreezeIfEarly(res.patch.pathFacts ?? s.pathFacts) });
+            // SPEC-COURSE-ENTRY §2.1: the pending entry commits here (the one course, its tracks, its start stamp).
+            updateSettings((cur) => ({ ...res.patch, ...commitCourseEntry(cur), pathFacts: unfreezeIfEarly(res.patch.pathFacts ?? cur.pathFacts) }));
             go('coursestart');
           }}
         />

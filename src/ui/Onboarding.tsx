@@ -5,16 +5,19 @@
 //   Opening  — src/ui/brand/Splash.tsx (once a day, over the app).
 //   Welcome  — one line of promise · Start · I already have an account.
 //   Taste    — two notes: which one was higher? (a first, real win before any question)
-//   Courses  — what to learn (everything else has sensible defaults; the full questionnaire stays in Settings).
+//   Course   — what to learn: one course (SPEC-COURSE-ENTRY D1; more are added later from the course sheet).
+//   Tracks   — the course's tracks and its "Also" row (skipped when there is nothing to pick). Both are stored in the
+//              pending entry at once (Settings.courseEntry); Continue on Tracks commits the course.
 //   Then the first course starts (SPEC-COURSE-START, 2026-11-11): its welcome card asks "Where are you?" (that also sets
 //   the level here), the setup is a musical moment, a taste lesson, a measured first win — no level test before music.
 import { LegalLinks } from './Legal';
 import { Toni } from './Toni';
 import { courseOf, type CourseId } from '../engine/courses';
-import { copy, defaultCourse, visibleCourses, wordmark } from '../partner';
-import { KIT_NOTICE } from '../engine/drumKit';
-import { Glyph } from './Glyph';
-import { useState } from 'react';
+import { copy, defaultCourse, wordmark } from '../partner';
+import { COURSE_DEFS, INSTRUMENT_DEFS } from '../engine/registry';
+import { pendingTracks, REAL_REGISTRY, tracksStepShown, type CourseEntryPending } from '../engine/courseEntry';
+import { CoursePickStep, EntryDotsContext, entryDots, TracksStep } from './CourseEntry';
+import { useEffect, useState } from 'react';
 import { intakeSettings, trackOf, type Intake, type Level4 } from '../engine/intake';
 import { defaultPacks, type Goal } from '../engine/path';
 import type { Settings } from '../storage/progress';
@@ -80,10 +83,20 @@ const TX = {
   },
 };
 
-type Step = 'welcome' | 'taste' | 'courses';
+type Step = 'welcome' | 'taste' | 'course' | 'tracks';
 // 0.61 (SPEC-COURSES): "goal" and "instrument" became one step — the courses. SPEC-COURSE-START: the level and "how to
-// begin" moved into the first course's welcome card.
-const ORDER: Step[] = ['welcome', 'taste', 'courses'];
+// begin" moved into the first course's welcome card. SPEC-COURSE-ENTRY: one course, then its Tracks.
+const ORDER: Step[] = ['welcome', 'taste', 'course', 'tracks'];
+/** §2.1: welcome and the taste are kept on this device only (nothing is stored in Settings before a course is picked). */
+export const ENTRY_DRAFT_KEY = 'toneturn.entry.draft.v1';
+const draftStep = (): Step | null => {
+  try {
+    const v = localStorage.getItem(ENTRY_DRAFT_KEY);
+    return v === 'welcome' || v === 'taste' || v === 'course' ? v : null;
+  } catch {
+    return null;
+  }
+};
 
 /** The intake built from the three answers (the rest: defaults; the full questionnaire stays in Settings). */
 export function quickIntake(goal: Goal, inst: string, music: Level4): IntakeResult {
@@ -107,8 +120,11 @@ export function quickIntake(goal: Goal, inst: string, music: Level4): IntakeResu
     noMic: false,
   };
   const s = intakeSettings(intake);
-  const patch: Partial<Settings> = { intake, track: s.track, cleanView: s.cleanView, miniLessons: s.miniLessons, ...(s.noteViews ? { noteViews: s.noteViews } : {}), goal, pathPacks: intake.packs, noSing: false, noMic: false };
-  if (inst === 'guitar' || inst === 'bass' || inst === 'keys' || inst === 'strings') patch.instrument = inst;
+  const patch: Partial<Settings> = { intake, track: s.track, cleanView: s.cleanView, miniLessons: s.miniLessons, ...(s.noteViews ? { noteViews: s.noteViews } : {}) };
+  // the answer instrument: a course whose row plays a keyboard or a neck (the registry), never a list of names
+  const row = (COURSE_DEFS as Record<string, (typeof COURSE_DEFS)[CourseId] | undefined>)[inst];
+  const kind = row?.modes[0].instrument ? INSTRUMENT_DEFS[row.modes[0].instrument].kind : null;
+  if (kind === 'keyboard' || kind === 'strings-on-neck') patch.instrument = inst as Settings['instrument'];
   return { intake, patch };
 }
 
@@ -116,28 +132,41 @@ export function quickIntake(goal: Goal, inst: string, music: Level4): IntakeResu
  *  instrument course (onboarding, and the first course's self-report that refines the level). */
 export function onboardingIntake(picked: CourseId[], music: Level4): IntakeResult {
   const first = picked[0] ?? defaultCourse();
-  const inst = picked.find((c) => c === 'keys' || c === 'guitar' || c === 'bass' || c === 'drums') ?? (picked.includes('voice') ? 'voice' : 'none');
+  // the first playing course, else a singing one (the course rows' entry verb)
+  const inst = picked.find((c) => COURSE_DEFS[c].entry.verb === 'play') ?? picked.find((c) => COURSE_DEFS[c].entry.verb === 'sing') ?? 'none';
   return quickIntake(courseOf(first).goal, inst, music);
 }
 
-export function Onboarding({ lang, onDone, onSignIn }: { lang: Lang; onDone: (r: IntakeResult) => void; onSignIn: () => void }) {
+export function Onboarding({ lang, onDone, onSignIn, entry, onEntry }: { lang: Lang; /** Continue on Tracks: the caller commits the pending entry with this intake. */ onDone: (r: IntakeResult) => void; onSignIn: () => void; /** SPEC-COURSE-ENTRY §2.1 the pending first entry (resume after Back or reload). */ entry?: CourseEntryPending | null; onEntry: (e: CourseEntryPending | null) => void }) {
   const tx = TX[lang];
   // the screen's language: a translated locale when one is on, else Hebrew / English
   const loc: LocaleCode = activeLocale() ?? lang;
-  const [step, setStep] = useState<Step>('welcome');
-  const [picked, setPicked] = useState<CourseId[]>([]);
-  const first = picked[0] ?? defaultCourse();
-  const togglePick = (c: CourseId) => setPicked((p) => (p.includes(c) ? p.filter((x) => x !== c) : [...p, c]));
-  // The first course starts with its welcome card; its "Where are you?" refines the level (0 until then).
+  const pending = entry?.kind === 'first' ? entry : null;
+  const picked = pending?.course ?? null;
+  const [step, setStep] = useState<Step>(() => (picked ? (tracksStepShown(REAL_REGISTRY, picked) ? 'tracks' : 'course') : (draftStep() ?? 'welcome')));
+  useEffect(() => {
+    try {
+      localStorage.setItem(ENTRY_DRAFT_KEY, step);
+    } catch {
+      /* private mode */
+    }
+  }, [step]);
+  const pick = (c: CourseId) => onEntry({ kind: 'first', course: c, tracks: c === picked ? (pending?.tracks ?? null) : null, at: new Date().toISOString() });
+  // The course starts with its welcome card; its "Where are you?" refines the level (0 until then).
   const finish = () => {
-    const r = onboardingIntake(picked, 0);
-    onDone({ ...r, patch: { ...r.patch, courses: picked.length ? picked : [defaultCourse()], activeCourse: first, courseStart: { [first]: { fromOnboarding: true } } } });
+    try {
+      localStorage.removeItem(ENTRY_DRAFT_KEY);
+    } catch {
+      /* private mode */
+    }
+    onDone(onboardingIntake([picked ?? defaultCourse()], 0));
   };
   // Zoom-out D #6: a miss is never the last word — the retry is a clearly wider pair (an easy first win).
   const [taste, setTaste] = useState<{ hi: 0 | 1; heard: boolean; said: 'right' | 'wrong' | null; wide?: boolean }>(() => ({ hi: Math.random() < 0.5 ? 0 : 1, heard: false, said: null }));
   const i = ORDER.indexOf(step);
   const next = () => setStep(ORDER[Math.min(ORDER.length - 1, i + 1)]);
   const back = () => setStep(ORDER[Math.max(0, i - 1)]);
+  const dots = entryDots(picked, 'first', undefined, REAL_REGISTRY);
 
   const playTaste = async () => {
     await piano.unlock();
@@ -160,24 +189,21 @@ export function Onboarding({ lang, onDone, onSignIn }: { lang: Lang; onDone: (r:
   const answerTaste = (k: 0 | 1) => setTaste((t) => ({ ...t, said: k === t.hi ? 'right' : 'wrong' }));
 
   return (
+    <EntryDotsContext.Provider value={dots}>
     <main className={`onboarding ob-${step}`} data-onboarding={step}>
-      {step !== 'welcome' && (
+      {step === 'taste' && (
         <header className="ob-head">
           <button className="icon-btn" onClick={back} aria-label={lang === 'he' ? 'חזרה' : 'Back'}>
             <Icon k="back" />
           </button>
-          <div className="ob-progress" aria-hidden="true">
-            {ORDER.slice(1).map((s, k) => (
-              <i key={s} className={k < i ? 'done' : k === i - 1 ? 'now' : ''} />
+          <div className="ob-progress" aria-hidden="true" data-dots={`${dots.at('taste').step}/${dots.at('taste').of}`}>
+            {Array.from({ length: dots.at('taste').of }, (_, k) => (
+              <i key={k} className={k === dots.at('taste').step ? 'now' : ''} />
             ))}
           </div>
-          {step === 'taste' ? (
-            <button className="link ob-skip" onClick={next}>
-              {tx.skip}
-            </button>
-          ) : (
-            <span className="ob-skip" />
-          )}
+          <button className="link ob-skip" onClick={next}>
+            {tx.skip}
+          </button>
         </header>
       )}
 
@@ -244,33 +270,11 @@ export function Onboarding({ lang, onDone, onSignIn }: { lang: Lang; onDone: (r:
         </section>
       )}
 
-      {step === 'courses' && (
-        <section>
-          <h1>{lang === 'he' ? 'מה בא לך ללמוד?' : 'What would you like to learn?'}</h1>
-          <p className="field-hint">{lang === 'he' ? 'אפשר לבחור כמה. כל קורס הוא מסלול נפרד, ומחליפים ביניהם בלחיצה.' : 'Pick as many as you like. Each course is its own path; switch with one tap.'}</p>
-          <div className="ob-course-grid" role="group">
-            {visibleCourses().map((c) => {
-              const on = picked.includes(c.id);
-              return (
-                <button key={c.id} className={`ob-course ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => togglePick(c.id)} data-ob={`course-${c.id}`}>
-                  <Glyph kind={c.glyph} color={c.color} size={44} />
-                  <b>{c.name[lang]}</b>
-                  {c.beta && <span className="beta-chip">{lang === 'he' ? 'בטא' : 'Beta'}</span>}
-                </button>
-              );
-            })}
-          </div>
-          {/* 0.66 (owner): a course's need, shown once it is picked (drums: an e-kit by MIDI is recommended). */}
-          {visibleCourses().filter((c) => c.note && picked.includes(c.id)).map((c) => (
-            <p key={c.id} className="kit-notice ob-course-note" data-course-note={c.id}>
-              <b>{c.id === 'drums' ? KIT_NOTICE[lang] : c.note![lang]}</b>
-            </p>
-          ))}
-          <button className="btn primary ob-next" disabled={!picked.length} onClick={finish} data-ob="courses-next">
-            {lang === 'he' ? 'המשך' : 'Continue'}
-          </button>
-        </section>
+      {step === 'course' && <CoursePickStep lang={lang} picked={picked} onPick={pick} onBack={back} onNext={() => (picked && tracksStepShown(REAL_REGISTRY, picked) ? next() : finish())} />}
+      {step === 'tracks' && picked && (
+        <TracksStep course={picked} lang={lang} value={pendingTracks(REAL_REGISTRY, pending)!} onChange={(r) => onEntry({ ...pending!, tracks: r, at: new Date().toISOString() })} onBack={back} onNext={finish} nested />
       )}
     </main>
+    </EntryDotsContext.Provider>
   );
 }

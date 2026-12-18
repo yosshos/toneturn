@@ -92,12 +92,6 @@ export function coursePacks(s: JazzSettings, c: CourseId): Pack[] {
   return [...(storedPacks(s) ?? backgroundPacks(s, c)).filter((p) => p !== 'jazz'), 'jazz'];
 }
 
-/** @deprecated legacy: the old global jazz-focus list; its last caller (Settings › My path) leaves with SPEC-COURSE-ENTRY §6. */
-export function toggleJazzFocus(s: { jazzFocus?: CourseId[] }, c: CourseId, on: boolean): CourseId[] {
-  const cur = s.jazzFocus ?? [];
-  return on ? Array.from(new Set([...cur, c])) : cur.filter((x) => x !== c);
-}
-
 /** Climbing no longer opens anything (nothing is closed); kept so old callers compile. */
 export function coursesToOpen(_s: JazzSettings & { courses?: CourseId[] }, _ratings: Ratings): CourseId[] {
   return [];
