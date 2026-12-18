@@ -55,3 +55,9 @@ Pick the agent by the task:
 - `content`: data and library pipelines.
 
 A brief then needs only the task, the files, what done looks like, and a hard stop.
+
+## Working efficiently (owner 2026-12-18)
+- Delete the old layer in the same change; put grep proof in the report.
+- Bugs with a plausible cause go straight to a fixer (verify, then fix); no separate investigation pass.
+- Run only the related tests, `npx tsc -b` and `npm run -s test:gate`. Slow sweeps (daGolden etc.) only when the change touches them; the full suite runs in CI.
+- Stay inside the brief's scope and hard stop; report anything else instead of doing it.
