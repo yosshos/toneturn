@@ -136,7 +136,10 @@ describe('wiring', () => {
     expect(p).toMatch(/waitBeat\.current = b === null \? null : b \+ fromStart\.current/);
     const sv = src('src/ui/ScoreView.tsx');
     // the drawing does not depend on the marks (a redraw per note played was the lag)
-    expect(sv).toMatch(/\}, \[piece, from, last, perLine, octaveClef, units, repeats\]\);/);
+    // (the one staff renderer's display options — no time signature, grand, clef, the card look, labels — may redraw; marks never)
+    const deps = /\}, \[piece, from, last, perLine, octaveClef, units, repeats([^\]]*)\]\);/.exec(sv);
+    expect(deps).not.toBeNull();
+    expect(deps![1]).not.toMatch(/mark|live|played/i);
     expect(sv).not.toMatch(/sn\.setStyle\(\{ fillStyle: MARK/);
     expect(sv).toMatch(/paint\(n, 'data-mark', marks\)/);
     // (2026-12-13: the notehead only — every stem stays ink, as on the drills' staff)

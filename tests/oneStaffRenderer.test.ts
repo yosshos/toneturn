@@ -6,9 +6,9 @@ import { describe, expect, it } from 'vitest';
 // constructs a VexFlow renderer or stave. Short lines in question cards go through LineScore (engine/notation/linePiece).
 //
 // Not yet moved (an exact count each, so the list only shrinks):
-//  - src/ui/NoteViews.tsx: NoteStaff — the drill take's staff (DrillTake / DrillStaff, StaffRunner, the take's live marks,
-//    timing ticks, cue, preview light, chord row, touch marks, tuplets, labels…), lesson aids with labels (NoteViews),
-//    TranscribeCoach, VoiceTimed, NotesView, the dev galleries; and the guitar tab (TabLine, GuitarTab: a TabStave).
+//  - src/ui/NoteViews.tsx: NoteStaff — the drill take's staff (DrillTake / DrillStaff: the take's live marks, timing
+//    ticks, cue, preview light, chord row, touch marks, tuplets, two voices, hands-together systems…) and the studio
+//    elements gallery; and the guitar tab (TabLine, GuitarTab: a TabStave).
 //  - src/ui/RhythmStaff.tsx: the one-line rhythm staff of rhythm lessons (tuplets and cross-rhythm brackets the piece
 //    layout does not write yet).
 // Out of scope: KitStaff (drums) and SingLane (the voice lane) draw their own SVG, not a VexFlow staff.
@@ -58,14 +58,21 @@ describe('one staff renderer', () => {
   });
 
   it('the moved screens draw their lines with LineScore, not NoteStaff', () => {
-    for (const p of ['src/ui/Rush.tsx', 'src/ui/TranscribeRace.tsx', 'src/ui/VoiceLeadScore.tsx']) {
+    for (const p of ['src/ui/Rush.tsx', 'src/ui/TranscribeRace.tsx', 'src/ui/VoiceLeadScore.tsx', 'src/ui/TranscribeCoach.tsx', 'src/ui/VoiceTimed.tsx', 'src/ui/NotesView.tsx', 'src/ui/StaffRunner.tsx', 'src/ui/Lesson.tsx']) {
       const t = all.find((f) => f.path === p)!.text;
       expect(t, p).toMatch(/<LineScore\b/);
       expect(t, p).not.toMatch(/\bNoteStaff\b/);
     }
     const lesson = all.find((f) => f.path === 'src/ui/Lesson.tsx')!.text;
-    // the shown line (choice questions) and the given notes (place questions, grand staff included)
+    // the shown line (choice questions), the given notes (place questions, grand staff included), the answer staffs
     expect(lesson).toMatch(/q\.show && <LineScore/);
     expect(lesson).toMatch(/<LineScore line=\{\{ notes: q\.given\.midis[^}]*grand: !!q\.given\.grand/);
+    expect(lesson.match(/<LineScore line=\{staffOf\(c\)!\} \/>/g)).toHaveLength(2);
+    // the lesson aid under a question (NoteViews' NoteViews): its staff is a LineScore too
+    const nv = all.find((f) => f.path === 'src/ui/NoteViews.tsx')!.text;
+    expect(nv).toMatch(/views\.includes\('staff'\) && <LineScore/);
+    // NoteStaff's callers: only the drill take and the studio gallery remain
+    const callers = all.filter((f) => f.path !== 'src/ui/NoteViews.tsx' && /<NoteStaff\b/.test(f.text)).map((f) => f.path).sort();
+    expect(callers).toEqual(['src/ui/DrillTake.tsx', 'src/ui/studio/ElementsGallery.tsx']);
   });
 });

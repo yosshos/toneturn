@@ -105,4 +105,11 @@ describe('linePiece: the line as a piece', () => {
       expect(s.piece.notes.every((n) => n.hand === 'R' && n.clef === undefined)).toBe(true);
     }
   });
+
+  it('each item of the line maps to the note it is drawn as (labels, marks, the played head and the cursor follow it)', () => {
+    const s = lineScore({ notes: [60, 0, 62, 62, 64], durs: [1, 1, 1, 1, 2], rests: [false, true, false, false, false], ties: [false, false, true, false, false] });
+    expect(s.noteOf).toEqual([0, null, 1, 1, 2]);
+    expect(s.starts).toEqual([0, 1, 2, 3, 4]);
+    expect(s.end).toBe(6);
+  });
 });
