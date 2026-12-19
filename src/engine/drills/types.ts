@@ -559,7 +559,10 @@ export interface Drill {
    * A piece's hands separate (owner 2026-12-03, Minuet): the other hand's written notes (beat, pitch). The other hand
    * playing along is not judged: a played note nearer its notes than the practised hand's leaves the take.
    */
-  along?: { beat: number; pitch: number }[];
+  along?: { beat: number; pitch: number; /** Its written length (a part item: SPEC-LH-FOUNDATIONS Q6, the other hand drawn greyed and heard). */ dur?: number }[];
+  /** SPEC-LH-FOUNDATIONS Q8 (owner 2026-12-19, mock-lh-foundations-pending.html): a from-symbols item's voicing
+   *  instruction at its level (typeInstruction.ts withInstruction): the mode, the type named, the A / B form per chord. */
+  instruction?: import('./typeInstruction').DrillInstruction;
   spec: DrillSpec;
   /**
    * The fields a generator rewrote on `spec` (an item played by one hand only, a chart's hands read off its notes …):
@@ -760,7 +763,7 @@ export interface DrillGoal {
   /** `chord`: the symbol's root and intervals — the voicing engine checks contradictions against it (SPEC-VOICING-ENGINE Q6). */
   /** `melody`: the written melody pcs played with the chord (the engine's ctx.melody): part of the written demand (the
    *  engine's setPcs adds them to required and allowed) and the reference of the melody-clash check (Q6). */
-  chordSets?: { chordId: number; required: number[]; allowed: number[]; chord?: { root: number; iv: number[] }; melody?: number[] }[];
+  chordSets?: { chordId: number; required: number[]; allowed: number[]; chord?: { root: number; iv: number[] }; melody?: number[]; /** Q8 exact level: the pc the chord's lowest note must be (rootless A the 3rd, B the 7th; typeInstruction.ts). */ bottom?: number }[];
   /**
    * Triad-pair voicings (tpairDrills.ts): per chordId the triad that must sit on top (its pitch classes = the three
    * highest notes played), and the lower triad's root and 5th as the two lowest notes, or the bass pitch class as the

@@ -505,15 +505,79 @@ describe('SPEC-LH-FOUNDATIONS Q2 (owner 2026-12-18): drop 2 / drop 3 under the m
 
 describe('SPEC-LH-FOUNDATIONS Q8 / Q9 (owner 2026-12-18): the instruction fades by level; keys from the staff first', () => {
   const byId = new Map(CAT.flatMap((f) => f.levels.map((l) => [l.id, l] as const)));
-  it('Q8: exact to L4 (Comping) / L5 (Solo), the family to L6 / L7, free above; Harmony steps have none', async () => {
-    const { instructionMode, INSTRUCTION_FADE } = await import('../src/engine/drills/typeInstruction');
+  it('Q8 (owner 2026-12-19, the approved mockup): one ladder, Levels 1–4 exact, 5–6 the family, 7 and up any voicing; Harmony steps have none', async () => {
+    const { modeAtTier, INSTRUCTION_FADE } = await import('../src/engine/drills/typeInstruction');
+    expect(INSTRUCTION_FADE).toEqual({ exactTo: 4, familyTo: 6 });
     for (const s of STEPS) {
-      const m = instructionMode(s.id);
-      const f = COMPING.has(s.sub) ? INSTRUCTION_FADE.comping : SOLO.has(s.sub) ? INSTRUCTION_FADE.solo : null;
-      if (!f) expect(m, s.id).toBeNull();
-      else expect(m, s.id).toBe(s.tier <= f.exactTo ? 'exact' : s.tier <= f.familyTo ? 'family' : 'free');
+      const m = modeAtTier(s.id, s.tier);
+      if (!(COMPING.has(s.sub) || SOLO.has(s.sub)) || s.sub === 'reharm') expect(m, s.id).toBeNull();
+      else expect(m, s.id).toBe(s.tier <= 4 ? 'exact' : s.tier <= 6 ? 'family' : 'free');
     }
   });
+
+  it('Q8: INSTRUCTION (instruction.gen.ts) is current: every from-symbols item of a Comping / Solo step, its step\'s mode (the lowest step serving it)', async () => {
+    const { modeAtTier, fromSymbolsAt } = await import('../src/engine/drills/typeInstruction');
+    const RANK = { exact: 0, family: 1, free: 2 } as const;
+    const table: Record<string, 'exact' | 'family' | 'free'> = {};
+    for (const s of STEPS) {
+      const m = modeAtTier(s.id, s.tier);
+      // Chord melody's melody is written: its items keep the written demand above the exact levels
+      if (!m || (s.sub === 'chordmelody' && m !== 'exact')) continue;
+      for (const sp of s.level.specs) {
+        const d = item(sp);
+        if (!d || !fromSymbolsAt(d, s.id)) continue;
+        const k = specCore(sp);
+        if (!table[k] || RANK[m] < RANK[table[k]]) table[k] = m;
+      }
+    }
+    const body = Object.keys(table).sort().map((k) => `  ${JSON.stringify(k)}: ${JSON.stringify(table[k])},`).join('\n');
+    const file = 'src/engine/drills/instruction.gen.ts';
+    const src = readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+    if (process.env.GEN_NEEDS) writeFileSync(file, src.replace(/(\/\/ <generated>)[\s\S]*?(\n\s*\/\/ <\/generated>)/, body ? `$1\n${body}$2` : '$1$2'));
+    else expect(src.includes(`// <generated>${body ? `\n${body}` : ''}\n  // </generated>`), `${file} is stale: run GEN_NEEDS=1 npx vitest run tests/lhFoundations.test.ts`).toBe(true);
+  }, 600_000);
+
+  it('Q8: the demand follows the mode — exact tags each rootless chord and checks its bottom note, family grades the written set in any position, free any voicing that fits the symbol', async () => {
+    const { analyzeTake, expTimeMs } = await import('../src/engine/drills/analyze');
+    const { guideInts } = await import('../src/engine/voicing');
+    const take = (d: Drill, f: (b: number, ps: number[]) => number[]) => {
+      const onsets = [...new Set(d.notes.map((n) => n.beat))].sort((a, b) => a - b);
+      return analyzeTake(d, 80, onsets.flatMap((b) => f(b, d.notes.filter((n) => n.beat === b).map((n) => n.pitch)).map((pitch) => ({ pitch, on: expTimeMs(d, b, 80), off: expTimeMs(d, b + 0.5, 80) - 20, vel: 70 }))));
+    };
+    // exact (voicings-14, Level 4): the chips and the bottom-note check; the written take is clean, the other form is not
+    const ex = generate({ ...byId.get('voicings-14')!.specs.find((sp) => generate({ ...sp, key: 0 } as DrillSpec).instruction?.forms)!, key: 0 } as DrillSpec);
+    expect(ex.instruction?.mode).toBe('exact');
+    expect(ex.instruction?.type).toBe('rootless');
+    expect(ex.goal.chordSets?.some((s) => s.bottom !== undefined)).toBe(true);
+    expect(take(ex, (_b, ps) => ps)).toMatchObject({ wrong: 0, missing: 0 });
+    // the same notes with the bottom note an octave up (the other form's bottom) on every tagged chord: not clean
+    const flip = take(ex, (b, ps) => {
+      const c = harmonyAt(ex.chords, b);
+      const lh = ex.notes.filter((n) => n.beat === b && n.hand === 'L').map((n) => n.pitch);
+      if (!c || lh.length < 3) return ps;
+      const lo = Math.min(...lh);
+      return ps.map((p) => (p === lo ? p + 12 : p));
+    });
+    expect(flip.wrong).toBeGreaterThan(0);
+    void guideInts;
+    // family (k-comp-17, Level 5): A and B both count — every chord graded as its written set, any position
+    const fam = generate({ ...byId.get('k-comp-17')!.specs[0], key: 0 } as DrillSpec);
+    expect(fam.instruction).toMatchObject({ mode: 'family', type: 'rootless' });
+    expect(fam.instruction?.forms).toBeUndefined();
+    expect(take(fam, (_b, ps) => ps.map((p, i) => (i === 0 ? p + 12 : p)))).toMatchObject({ wrong: 0, missing: 0 });
+    // free (k-tune-4, Level 7): any voicing that fits — the chord's root position closed triad + 7th counts
+    const free = generate({ ...byId.get('k-tune-4')!.specs[0], key: 0 } as DrillSpec);
+    expect(free.instruction?.mode).toBe('free');
+    const closed = take(free, (b, ps) => {
+      const c = harmonyAt(free.chords, b);
+      if (!c) return ps;
+      const g = guideInts(vchord(c.root, c.iv));
+      const lo = Math.min(...ps);
+      const base = lo - ((((lo - c.root) % 12) + 12) % 12);
+      return [base, ...g.map((x) => base + x)];
+    });
+    expect(closed).toMatchObject({ wrong: 0, missing: 0 });
+  }, 600_000);
 
   it('Q8 data: the form of each chord (A / B) of a rootless from-symbols item', async () => {
     const { chordFormsOf } = await import('../src/engine/drills/typeInstruction');
