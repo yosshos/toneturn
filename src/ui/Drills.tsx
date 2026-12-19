@@ -311,7 +311,7 @@ import { itemTier } from '../engine/drills/tiers';
 import { bandLine, type TakeBand } from '../engine/stretch';
 import { getGradeTier, setGradeTier } from '../engine/drills/analyze';
 import { askAi } from '../cloud/ai';
-import { defaultChannel, hiddenHeard, READ_FAMILIES } from '../engine/drills/channel';
+import { chartOnlyHidden, defaultChannel, hiddenHeard, READ_FAMILIES } from '../engine/drills/channel';
 import { aboveClosedTempo, channelOfMode, courseOfInstrument, fadeable, memoryOpenOf, READING_FAMILY, rhythmDrill, sightForToday, staffFade, type GateInput } from '../engine/channelPlan';
 import type { Fade } from '../engine/presentation'; // phase 6: channels, visible
 import { FadedScore } from './FadedScore';
@@ -459,6 +459,9 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
   if (rhythmOnly) return <DrillStaff drill={drill} rhythmOnly result={result} beat={beat} live={live} lang={lang} cue={cue} />;
   // SPEC-PRESENTATION-MODES §6: one renderer per mode, chosen by the take's mode only. After the take every mode shows
   // the staff with its marks (what happened), as the ear card's reveal always did.
+  // the bars only (an improvisation, a tune: no call to hear, no notes to read) is the chord chart in every mode; it is a
+  // symbol take (drills/takeMode.ts stepModesOf), never an ear one, and the notes stay hidden until the result
+  if (!result && chartOnlyHidden(drill)) return <EarCard drill={drill} beat={beat} lang={lang} bpm={bpm} roles={roles} />;
   if (!result && mode === 'diagram' && !isGuitarDrill(drill) && !isDrumDrill(drill)) return (
       <>
         <KeysDiagram drill={drill} beat={beat} lang={lang} live={live} labels={!!drill.chart?.length} autoDemo={autoDemo} bpm={bpm} />
@@ -471,7 +474,7 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
   // ear prompt's card. The answer stays hidden until the result.
   const m = mode ?? stepModesOf(drill)?.[0] ?? 'staff';
   if (!result && m === 'ear')
-    return drill.listen || drill.phrase || isGuitarDrill(drill) || isDrumDrill(drill) || drill.show === 'none' ? (
+    return drill.listen || drill.phrase || isGuitarDrill(drill) || isDrumDrill(drill) ? (
       <EarCard drill={drill} beat={beat} lang={lang} bpm={bpm} roles={roles} />
     ) : (
       <>
@@ -501,7 +504,7 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
   // with the Extensions and Show notes switches
   // the symbol mode of a chart item: the chord chart with Extensions and Show notes (a from-symbols step, or a written
   // Harmony item given as names: its notes start hidden)
-  if (isFromSymbols(drill) || (mode === 'symbol' && drill.chart?.length && !isGuitarDrill(drill))) return <SymbolsScore drill={drill} ds={ds} result={result} beat={beat} lang={lang} live={live} loop={loop} cue={cue} prior={prior} hidden={mode === 'symbol' && !isFromSymbols(drill)} />;
+  if (isFromSymbols(drill) || (mode === 'symbol' && drill.chart?.length && !isGuitarDrill(drill) && !chartOnlyHidden(drill))) return <SymbolsScore drill={drill} ds={ds} result={result} beat={beat} lang={lang} live={live} loop={loop} cue={cue} prior={prior} hidden={mode === 'symbol' && !isFromSymbols(drill)} />;
   // the staff (owner Q8, 2026-12-18: the keyboard under the staff is gone; the fingering shows on the staff)
   if (!isGuitarDrill(drill)) return <DrillStaff drill={drill} fingering={ds.showFingering} result={result} beat={beat} live={live} lang={lang} cue={cue} prior={prior} roles={roles} />;
   // AUDIT-6 TAB reading: show 'tab' draws TAB only, whatever the player's view.
@@ -2993,7 +2996,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   const causeEl = (d: Drill) => (causeRef.current?.id === d.itemId && causeRef.current.take === take && causeRef.current.cause ? <CauseLine cause={causeRef.current.cause} lang={lang} /> : null);
   /** §8 step 1 / §7.2 steps 1 and 4: a take that plays by itself first — an ear take of a written item (its prompt, once,
    *  before the count-in), a diagram take (the item's first in this session, or after a miss: the demonstration). */
-  const demoWanted = (d: Drill, m: Mode): boolean => (m === 'ear' ? !d.listen && !d.phrase && d.show !== 'none' : m === 'diagram' && (!diagramShown.current.has(d.itemId) || !!missedIds.current[d.itemId]));
+  const demoWanted = (d: Drill, m: Mode): boolean => (m === 'ear' ? !d.listen && !d.phrase && !chartOnlyHidden(d) : m === 'diagram' && (!diagramShown.current.has(d.itemId) || !!missedIds.current[d.itemId]));
   const autoDemoOf = (d: Drill, m: Mode): boolean => {
     const w = demoWanted(d, m);
     if (w && m === 'diagram') diagramShown.current.add(d.itemId);
@@ -5140,6 +5143,10 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
       use: { takes, last, keyTakesOf: keyTakesOf, stepTakesOf: (id) => stepKeys(id).reduce((n, k) => n + keyTakesOf(id, k), 0) || keyTakesOf(id, -1) },
       keysOf: stepKeys,
       secondsOf: () => 45,
+      stepModes: (id, key) => {
+        const d = drillFor(id, key);
+        return d ? stepModesOf(d) : null;
+      },
       // the mode rule's item size (presentationMode.ts): distinct onsets and the octave span of the probe's drill
       stepShape: (id, key) => {
         const d = drillFor(id, key);
