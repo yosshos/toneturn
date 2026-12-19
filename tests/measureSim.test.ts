@@ -1090,9 +1090,11 @@ describe('round 20 (v20): N1L, the opening rule, the real catalogue as harness i
       // technique gaps 2026-12-07: + one-hand inversions, hand-over-hand, skip arpeggios (T4), inversions HT (T6 / T7), both rows; line-jazz + the minor 6 from the 5th (T6)
       'piano/arpeggios': '0 0 0 2 9 9 14 16 9', // 0 0 0 4 8 8 7 5 4 before
       // canon wave 2 (2026-12-07): + 7th-chord inversions, open triads, drop 2&4, shells, quartal 3/4, two-hand A/B, rootless A/B, block 9ths; Harris borrowing on the minor rows, k-sixdim-3; guitar g-harm-17
-      'piano/harmony': '6 2 5 17 30 31 44 36 13', // canon waves 3–4 (2026-12-07): 6 5 5 19 20 20 32 27 13 before
-      'piano/independence': '0 2 4 7 4 3 4 6 5',
-      'piano/line-jazz': '0 0 0 0 0 12 14 15 28', // canon wave 6 (2026-12-08): scales-38 (T6), scales-39 / -40 both rows (T7); 12 14 12 26 before
+      // by-key rungs derived from the path level (owner 2026-12-18, SPEC-HARMONY-ORDER): the moved steps at their levels and the
+      // written-voicing steps k-sharm-65 … -77 (tests/topTiers.test.ts lists each); 6 2 5 17 30 31 44 36 13 before
+      'piano/harmony': '6 6 10 19 34 32 45 34 12', // canon waves 3–4 (2026-12-07): 6 5 5 19 20 20 32 27 13 before
+      'piano/independence': '0 3 4 6 4 3 4 6 5', // k-indep-7 at its level L1 (2026-12-18): 0 2 4 7 4 3 4 6 5 before
+      'piano/line-jazz': '0 0 0 0 1 11 14 15 28', // canon wave 6 (2026-12-08): scales-38 (T6), scales-39 / -40 both rows (T7); 12 14 12 26 before; harris-1 L4 (2026-12-18)
       'guitar/scales': '0 2 4 6 8 12 16 17 15',
       'guitar/arpeggios': '0 0 2 3 5 4 3 3 5',
       'guitar/harmony': '0 0 5 5 11 9 19 14 10',
