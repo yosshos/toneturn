@@ -43,6 +43,18 @@ export const TEACHES: Record<string, readonly string[]> = {
   'tech:cadences-5': ['neapolitan-aug6'],
   'tech:cadences-6': ['plagal-deceptive'],
   'tech:cadences-8': ['chord-numbers'],
+  // classical harmony gaps (owner 2026-12-19): the lessons of cadences-17…28 (mini/classicalHarmony.ts); 23 and 24 open the
+  // Neapolitan / augmented sixths lesson, which names the Italian and French chords
+  'tech:cadences-17': ['leading-tone-sevenths'],
+  'tech:cadences-18': ['secondary-dominants'],
+  'tech:cadences-20': ['leading-tone-sevenths'],
+  'tech:cadences-21': ['secondary-dominants'],
+  'tech:cadences-22': ['four-part-voicing'],
+  'tech:cadences-23': ['neapolitan-aug6'],
+  'tech:cadences-25': ['diminished-seventh-pivot'],
+  'tech:cadences-26': ['modulation-pivot'],
+  'tech:cadences-27': ['diminished-seventh-pivot'],
+  'tech:cadences-28': ['diminished-seventh-pivot'],
   'tech:fingers-1': ['fam-fingers'],
   'tech:control-1': ['fam-control'],
   'tech:control-11': ['keys-sight-reading'],

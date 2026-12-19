@@ -184,7 +184,10 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   ['k-first', { fingers: [1, 2, 5, 6], scales: [3, 4], reading: [7, 8], pieces: [9], build: [10], comping: [11] }],
   ['scales', { scales: range(1, 42) }],
   ['arpeggios', { arpeggios: range(1, 31) }],
-  ['cadences', { connect: range(1, 16) }],
+  // Building chords (classical) L6–8 and Connecting chords L8 (owner 2026-12-19, docs/AUDIT-TRACK-SUBAREAS-2026-12-19.md): cadences-17…25
+  // are the chords built in four parts (leading-tone 7ths, secondary dominants, a Roman-numeral phrase, the Italian and French
+  // 6ths, the common-tone diminished 7th); 26…28 connect them (a modulation, a chromatic bass, the diminished 7th as a pivot)
+  ['cadences', { connect: [...range(1, 16), ...range(26, 28)], build: range(17, 25) }],
   ['fingers', { fingers: [1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20], scales: [7, 8] }],
   ['control', { dynamics: [3, 4, 5, 13, 14, 15, 16, 19, 20, 21], articulation: [1, 2, 9, 17, 18], balance: [6, 7, 8, 28, 29, 30], reading: [11, 12], pedal: [10] }],
   ['advanced', { fingers: [1, 3, 4, 5, 8, 9, 10], hands: [2, 6, 7, 11], articulation: [12, 13] }],
