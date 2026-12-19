@@ -276,8 +276,12 @@ export interface RRResult {
   xferMaxPerId?: number;
   xferCells?: number;
   missing?: string[];
-  /** easy-agile: the levels of the course's other areas at the end (no drill was ever played: transfer alone). */
+  /** easy-agile: the levels of the course's drill areas at the end (no drill was ever played: transfer alone). Repertoire,
+   *  Reading and Études are the areas fed by played pieces, so they are not here (see `etudes`). */
   otherAreas?: Record<string, number | null>;
+  /** easy-agile: the Études row at the end (SPEC-ETUDES §4.2: a learned étude counts in Études at once, a piece-fed area
+   *  like Repertoire; the transfer never reaches it). */
+  etudes?: { level: number | null; learned: number };
   /** Every piece started: the practice day and its label (challenge rises without rank, §4.3). */
   starts: { day: number; level: number }[];
   /** The Repertoire level by week (the end of each week). */
@@ -505,7 +509,10 @@ export function simulateRR(l: RRLearner, o: RROpts): RRResult {
     res.xferCells = xs.length;
     res.xferMaxPerId = Math.max(0, ...per.values());
     res.missing = S.repRow?.bar?.missing ?? [];
-    res.otherAreas = Object.fromEntries(courseAreas(COURSE, src(endDay)).filter((a) => a.area !== 'repertoire' && a.area !== 'reading').map((a) => [a.area, a.level]));
+    const rows = courseAreas(COURSE, src(endDay));
+    res.otherAreas = Object.fromEntries(rows.filter((a) => a.area !== 'repertoire' && a.area !== 'reading' && a.area !== 'etudes').map((a) => [a.area, a.level]));
+    const er = rows.find((a) => a.area === 'etudes');
+    if (er) res.etudes = { level: er.level, learned: er.etudes?.learned ?? 0 };
   }
   if (process.env.RR_DEBUG) console.log(l.profile, JSON.stringify({ read: { level: S.readRow?.level, st: S.readRow?.status, fresh: S.readRow?.fresh, nItems: Object.keys(items).length, sample: Object.values(items).slice(0, 2).map((x) => JSON.stringify({ id: x.itemId, ch: (x as unknown as { channels?: unknown }).channels, takes: x.takes })).join('|'), bar: S.readRow?.bar, round: S.readRow?.round, passes: store.passes(COURSE, 'reading').map((p) => p.exerciseId + '@' + p.tier).join(' ') }, rep: { level: S.repRow?.level, st: S.repRow?.status, bar: S.repRow?.bar, round: S.repRow?.round, passes: S.repPasses.map((p) => `${p.exerciseId}@${p.tier}/${p.key}/${p.cls}/${p.period}`).join(' ') } }));
   if (l.profile === 'upload-gamer') res.uploadTier = fin.reduce<number | null>((m, p) => (p.state.tierHW === null ? m : Math.max(m ?? -1, p.state.tierHW)), null);

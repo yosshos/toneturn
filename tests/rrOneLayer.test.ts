@@ -90,11 +90,14 @@ describe('the doses follow the one engine (DA §3.4: area level ≥ 3)', () => {
 });
 
 describe('rr-one-structure (§4.2, D5): Repertoire and Reading promote through the one shared ready → round structure', () => {
-  it('progressView calls promote() once per row kind (drill areas, Reading, Repertoire); nothing else implements a round', () => {
+  it('progressView calls promote() once per row kind (drill areas, Reading, Repertoire, Études); nothing else implements a round', () => {
     const pv = readFileSync('src/engine/progressView.ts', 'utf8');
     // SPEC-AREA-MEASURE §2.4 / M1: the drill areas joined Reading and Repertoire on the one promote()
     // (SKILLS-FIX §1.3: a row's input is named `pin` where the planner's gate `roundCountsNow` reads it too)
-    expect(pv.match(/\bpromote\((\{|pin\))/g)?.length).toBe(3);
+    // SPEC-ETUDES §3.2 (owner 2026-12-18): the Études row is a fourth row kind, the same pipeline as Repertoire's (etudeAreaInputs
+    // → axisRankStageA → promote with noRound → promotedCore): no promotion round (the owner's rule), but through the one promote()
+    expect(pv.match(/\bpromote\((\{|pin\))/g)?.length).toBe(4);
+    expect(pv.match(/\bpromote\(\{[^\n]*noRound: true/g)?.length).toBe(2); // Repertoire and Études, no round of their own
     const others = srcFiles('src').filter((f) => !/progressView\.ts$|promotion\.ts$/.test(f) && /\bpromote\(\{/.test(readFileSync(f, 'utf8')));
     expect(others).toEqual([]);
   });
