@@ -1183,7 +1183,20 @@ function genChart(s: DrillSpec): Drill {
  * root-position V of a half cadence doubles its bass, the Phrygian iv6 its ♭6 or its root — W-phc, SFCM-12); `dur` the
  * chord's beats (default 2); `spell` a written name for one offset (the German 6th in major spells its ♯2, MT21c).
  */
-type CadStep = { rh: number[]; bass: number; dbl?: number[]; dur?: number; spell?: [number, number, number] };
+export type CadStep = {
+  rh: number[];
+  bass: number;
+  dbl?: number[];
+  dur?: number;
+  spell?: [number, number, number];
+  /** The chord's local leading tone (offset from the tonic; default 11): never doubled. A secondary dominant or a chord of
+   *  a new key has its own (V7/V: 6). */
+  lt?: number;
+  /** Tendency tones of this chord (offsets): each [from, to] sounding in an upper voice goes to `to` by step (at most a tone)
+   *  in the next chord: the leading tone up, a chordal 7th down (Aldwell & Schachter; Kostka-Payne). The bass is the
+   *  progression's own line. */
+  res?: [number, number][];
+};
 function cadenceProg(kind: string, minor: boolean): CadStep[] {
   const I = minor ? [0, 3, 7] : [0, 4, 7];
   const IV = minor ? [5, 8, 0] : [5, 9, 0];
@@ -1337,6 +1350,188 @@ function cadenceProg(kind: string, minor: boolean): CadStep[] {
         { rh: I, bass: 0, dur: 4 },
       ];
     }
+    // ── classical harmony gaps (owner 2026-12-19; standard texts: Aldwell & Schachter, Harmony and Voice Leading; Kostka &
+    // Payne, Tonal Harmony): four parts = the bass and the right hand's three voices; each chord's tendency tones resolve
+    // (`res`), the leading tone of the key or of the tonicised chord is never doubled (`lt`)
+    case 'cadence-vii7': {
+      // the leading-tone 7th chord to the tonic: vii°ø7 in major (B D F A), vii°7 in minor (B D F A♭); the leading tone
+      // rises, the chordal 7th falls a step, the diminished 5th falls to the 3rd; root position, 4/3 and 6/5, each to the
+      // tonic (the 6/5 to I6: the bass D rising to E, since D–A falling to C–G would be parallel 5ths) (A&S: vii°7 chords)
+      const sev = minor ? 8 : 9;
+      const vii = [11, 2, 5, sev];
+      const res: [number, number][] = [[11, 0], [sev, 7], [5, minor ? 3 : 4]];
+      const I6 = minor ? 3 : 4;
+      return [
+        { rh: I, bass: 0 },
+        { rh: vii, bass: 11, res },
+        { rh: I, bass: 0 },
+        { rh: vii, bass: 5, res },
+        { rh: I, bass: I6 },
+        { rh: vii, bass: 2, res },
+        { rh: I, bass: I6, dur: 4 },
+      ];
+    }
+    case 'cadence-v7v': {
+      // V7/V (D F♯ A C in C) in 6/5 and 4/3 to V (the root position would leave the A without a smooth way to V's 5th, the 4/2 a
+      // leap): the leading tone F♯ rises to G, the 7th C falls to B
+      const res: [number, number][] = [[6, 7], [0, 11]];
+      const V7v = [2, 6, 9, 0];
+      return [
+        { rh: I, bass: 0 },
+        { rh: V7v, bass: 6, res, lt: 6 },
+        { rh: V, bass: 7, dbl: [7] },
+        { rh: V7v, bass: 9, res, lt: 6 },
+        { rh: V, bass: 7, dbl: [7] },
+        { rh: I, bass: 0, dur: 4 },
+      ];
+    }
+    case 'cadence-secdom':
+      // V7/vi and V7/ii in inversion, each to its goal (A&S: secondary dominants): V6/5/vi (E G♯ B D) → vi, the leading
+      // tone G♯ rises to A, the 7th D falls to C; V4/3/ii (A C♯ E G) → ii, C♯ rises to D, G falls to F; then V7 → I
+      return [
+        { rh: I, bass: 0 },
+        { rh: [4, 8, 11, 2], bass: 8, lt: 8, res: [[8, 9], [2, 0]] },
+        { rh: vi, bass: 9 },
+        { rh: [9, 1, 4, 7], bass: 4, lt: 1, res: [[1, 2], [7, 5]] },
+        { rh: ii, bass: 2 },
+        { rh: V7f, bass: 7 },
+        { rh: I, bass: 0, dur: 4 },
+      ];
+    case 'cadence-vii7v': {
+      // the leading-tone 7th of V (F♯ A C E♭ in C, the same chord in major and minor): F♯ rises to G, E♭ falls to D, C falls
+      // to B; root position and 6/5
+      const res: [number, number][] = [[6, 7], [3, 2], [0, 11]];
+      const vv = [6, 9, 0, 3];
+      return [
+        { rh: I, bass: 0 },
+        { rh: vv, bass: 6, res, lt: 6 },
+        { rh: V, bass: 7, dbl: [7] },
+        { rh: vv, bass: 9, res, lt: 6 },
+        { rh: V, bass: 7, dbl: [7] },
+        { rh: I, bass: 0, dur: 4 },
+      ];
+    }
+    case 'cadence-secdom2':
+      // V7/iii (B D♯ F♯ A) → iii, the leading tone D♯ rises to E, the 7th A falls to G; V4/3/IV (C E G B♭) → IV, E rises to
+      // F, B♭ falls to A
+      return [
+        { rh: I, bass: 0 },
+        { rh: [11, 3, 6, 9], bass: 3, lt: 3, res: [[3, 4], [9, 7]] },
+        { rh: [4, 7, 11], bass: 4 },
+        { rh: [0, 4, 7, 10], bass: 7, lt: 4, res: [[4, 5], [10, 9]] },
+        { rh: IV, bass: 5 },
+        { rh: V7f, bass: 7 },
+        { rh: I, bass: 0, dur: 4 },
+      ];
+    case 'cadence-chorale':
+      // a four-part phrase from Roman numerals and figures: I–V6–vi–iii6–IV–I6–ii6/5–V–I over a bass that descends by step
+      // (minor: i–V6–VI–III6–iv–i6–ii°6/5–V–i); the 7th of ii6/5 falls to the 3rd of V
+      return minor
+        ? [
+            { rh: I, bass: 0 },
+            { rh: V, bass: 11 },
+            { rh: [8, 0, 3], bass: 8 },
+            { rh: [3, 7, 10], bass: 7 },
+            { rh: IV, bass: 5 },
+            { rh: I, bass: 3 },
+            { rh: [2, 5, 8, 0], bass: 5, res: [[0, 11]] },
+            { rh: V, bass: 7, dbl: [7] },
+            { rh: I, bass: 0, dur: 4 },
+          ]
+        : [
+            { rh: I, bass: 0 },
+            { rh: V, bass: 11 },
+            { rh: vi, bass: 9 },
+            { rh: [4, 7, 11], bass: 7 },
+            { rh: IV, bass: 5 },
+            { rh: I, bass: 4 },
+            { rh: [2, 5, 9, 0], bass: 5, res: [[0, 11]] },
+            { rh: V, bass: 7, dbl: [7] },
+            { rh: I, bass: 0, dur: 4 },
+          ];
+    case 'cadence-it6':
+      // the Italian 6th (♭6, 1, ♯4: A♭ C F♯ in C): the tonic is doubled; the two outer notes spread to 5 (A♭ and F♯ to G),
+      // to V, or to the cadential I6/4 and V (Kostka-Payne: augmented sixth chords)
+      return [
+        { rh: I, bass: 0 },
+        { rh: [8, 0, 6], bass: 8, dbl: [0], res: [[6, 7]] },
+        { rh: V, bass: 7, dbl: [7] },
+        { rh: I, bass: 0 },
+        { rh: [8, 0, 6], bass: 8, dbl: [0], res: [[6, 7]] },
+        { rh: I, bass: 7, dbl: [7] },
+        { rh: V, bass: 7, dbl: [7] },
+        { rh: I, bass: 0, dur: 4 },
+      ];
+    case 'cadence-fr6':
+      // the French 6th (♭6, 1, 2, ♯4: A♭ C D F♯): to V the ♯4 rises to 5, ♭6 falls to 5, 1 falls to 7 and 2 stays; or to I6/4 and V
+      return [
+        { rh: I, bass: 0 },
+        { rh: [8, 0, 2, 6], bass: 8, res: [[6, 7], [0, 11], [2, 2]] },
+        { rh: V, bass: 7, dbl: [7] },
+        { rh: I, bass: 0 },
+        { rh: [8, 0, 2, 6], bass: 8, res: [[6, 7]] },
+        { rh: I, bass: 7, dbl: [7] },
+        { rh: V, bass: 7, dbl: [7] },
+        { rh: I, bass: 0, dur: 4 },
+      ];
+    case 'cadence-ct7':
+      // the common-tone diminished 7th of the tonic (C E♭ F♯ A over C): the root stays in the bass, E♭ and F♯ rise to E and
+      // G, A falls to G (A&S: common-tone diminished seventh chords), then V7 – I
+      return [
+        { rh: I, bass: 0 },
+        { rh: [3, 6, 9], bass: 0, res: [[3, 4], [6, 7], [9, 7]] },
+        { rh: I, bass: 0 },
+        { rh: V7f, bass: 7 },
+        { rh: I, bass: 0, dur: 4 },
+      ];
+    case 'cadence-modd':
+      // modulation by a pivot chord to a closely related key (Kostka-Payne: common-chord modulation): major to the
+      // dominant through vi (= ii of G), then V6/5 and I of the new key, and its cadence ii–V4/3–I; minor to the relative
+      // major through iv (= ii of E♭)
+      return minor
+        ? [
+            { rh: I, bass: 0 },
+            { rh: [5, 8, 0], bass: 5 },
+            { rh: [10, 2, 5, 8], bass: 2, lt: 2, res: [[2, 3], [8, 7]] },
+            { rh: [3, 7, 10], bass: 3, lt: 2 },
+            { rh: [5, 8, 0], bass: 5, lt: 2 },
+            { rh: [10, 2, 5, 8], bass: 5, lt: 2, res: [[2, 3], [8, 7]] },
+            { rh: [3, 7, 10], bass: 3, lt: 2, dur: 4 },
+          ]
+        : [
+            { rh: I, bass: 0 },
+            { rh: vi, bass: 9 },
+            { rh: [2, 6, 9, 0], bass: 6, lt: 6, res: [[6, 7], [0, 11]] },
+            { rh: [7, 11, 2], bass: 7, lt: 6 },
+            { rh: [9, 0, 4], bass: 9, lt: 6 },
+            { rh: [2, 6, 9, 0], bass: 9, lt: 6, res: [[6, 7], [0, 11]] },
+            { rh: [7, 11, 2], bass: 7, lt: 6, dur: 4 },
+          ];
+    case 'cadence-chrom':
+      // chromatic voice leading: the leading-tone 7th of ii (C♯ E G B♭ in C) between I and ii, the bass rising C – C♯ – D;
+      // its 7th B♭ falls to A (A&S: chromatic passing chords)
+      return [
+        { rh: I, bass: 0 },
+        { rh: [1, 4, 7, 10], bass: 1, lt: 1, res: [[10, 9]] },
+        { rh: ii, bass: 2 },
+        { rh: V7f, bass: 7 },
+        { rh: I, bass: 0, dur: 4 },
+      ];
+    case 'cadence-dim7piv':
+      // the diminished 7th as a pivot: one chord, C♯ E G B♭, is the vii°7 of D (to ii: C♯ rises to D, B♭ falls to A) and,
+      // read from E, the vii°7 of F (to IV: E rises to F, B♭ falls to A, D♭ falls to C): its four notes name four leading
+      // tones (Kostka-Payne: the diminished 7th as a pivot chord)
+      return [
+        { rh: I, bass: 0 },
+        { rh: [1, 4, 7, 10], bass: 1, lt: 1, res: [[10, 9]] },
+        { rh: ii, bass: 2 },
+        { rh: V7f, bass: 7 },
+        { rh: I, bass: 0 },
+        { rh: [1, 4, 7, 10], bass: 4, lt: 4, res: [[10, 9], [1, 0]] },
+        { rh: IV, bass: 5 },
+        { rh: V7f, bass: 7 },
+        { rh: I, bass: 0, dur: 4 },
+      ];
     case 'cadence-picardy':
       // Minor key, ending on the major tonic (tierce de Picardie).
       return [
@@ -1370,6 +1565,18 @@ const CAD_T: Record<string, T2> = {
   'cadence-inv': t('Inverted V7 to the tonic: V4/3–I6, V4/2–I6, V6/5–I', 'V7 בהיפוך אל הטוניקה: V4/3–I6, V4/2–I6, V6/5–I'),
   'cadence-rcm8': t('I–IV–V6/4–5/3–I', 'I–IV–V6/4–5/3–I'),
   'cadence-rcm9': t('I–vi–IV–V6/4–V7–I (the octave falls to the 7th)', 'I–vi–IV–V6/4–V7–I (האוקטבה יורדת לספטימה)'),
+  'cadence-vii7': t('I–vii°ø7–I (root, 4/3, 6/5)', 'I–vii°ø7–I (יסודי, 4/3, 6/5)'),
+  'cadence-v7v': t('V7/V to V: 6/5 and 4/3', 'V7/V אל V: 6/5 ו-4/3'),
+  'cadence-secdom': t('V6/5/vi–vi and V4/3/ii–ii', 'V6/5/vi–vi ו-V4/3/ii–ii'),
+  'cadence-vii7v': t('vii°7/V to V: root and 6/5', 'vii°7/V אל V: יסודי ו-6/5'),
+  'cadence-secdom2': t('V6/5/iii–iii and V4/3/IV–IV', 'V6/5/iii–iii ו-V4/3/IV–IV'),
+  'cadence-chorale': t('I–V6–vi–iii6–IV–I6–ii6/5–V–I', 'I–V6–vi–iii6–IV–I6–ii6/5–V–I'),
+  'cadence-it6': t('I–It+6–V and I–It+6–I6/4–V', 'I–It+6–V ו-I–It+6–I6/4–V'),
+  'cadence-fr6': t('I–Fr+6–V and I–Fr+6–I6/4–V', 'I–Fr+6–V ו-I–Fr+6–I6/4–V'),
+  'cadence-ct7': t('I–CT°7–I–V7–I', 'I–CT°7–I–V7–I'),
+  'cadence-modd': t('I–vi (= ii)–V6/5–I of G, cadence in G', 'I–vi (= ii)–V6/5–I של G, קדנצה ב-G'),
+  'cadence-chrom': t('I–vii°7/ii–ii–V7–I (bass C–C♯–D)', 'I–vii°7/ii–ii–V7–I (בס C–C♯–D)'),
+  'cadence-dim7piv': t('vii°7 as a pivot: to ii and to IV', 'vii°7 כציר: אל ii ואל IV'),
   'cadence-octave': t('The rule of the octave (Fenaroli), up and down', 'כלל האוקטבה (פנרולי), עולה ויורד'),
 };
 /**
@@ -1392,6 +1599,13 @@ const CAD_T_MINOR: Record<string, T2> = {
   'cadence-inv': t('Inverted V7 to the tonic: V4/3–i6, V4/2–i6, V6/5–i', 'V7 בהיפוך אל הטוניקה: V4/3–i6, V4/2–i6, V6/5–i'),
   'cadence-rcm8': t('i–iv–V6/4–5/3–i', 'i–iv–V6/4–5/3–i'),
   'cadence-rcm9': t('i–VI–iv–V6/4–V7–i (the octave falls to the 7th)', 'i–VI–iv–V6/4–V7–i (האוקטבה יורדת לספטימה)'),
+  'cadence-vii7': t('i–vii°7–i (root, 4/3, 6/5)', 'i–vii°7–i (יסודי, 4/3, 6/5)'),
+  'cadence-v7v': t('V7/V to V: 6/5 and 4/3', 'V7/V אל V: 6/5 ו-4/3'),
+  'cadence-vii7v': t('vii°7/V to V: root and 6/5', 'vii°7/V אל V: יסודי ו-6/5'),
+  'cadence-chorale': t('i–V6–VI–III6–iv–i6–ii°6/5–V–i', 'i–V6–VI–III6–iv–i6–ii°6/5–V–i'),
+  'cadence-it6': t('i–It+6–V and i–It+6–i6/4–V', 'i–It+6–V ו-i–It+6–i6/4–V'),
+  'cadence-fr6': t('i–Fr+6–V and i–Fr+6–i6/4–V', 'i–Fr+6–V ו-i–Fr+6–i6/4–V'),
+  'cadence-modd': t('i–iv (= ii)–V6/5–I of E♭, cadence in E♭', 'i–iv (= ii)–V6/5–I של E♭, קדנצה ב-E♭'),
 };
 const TOP_T = [t('root on top', 'שורש למעלה'), t('3rd on top', 'טרצה למעלה'), t('5th on top', 'קווינטה למעלה')];
 
@@ -1464,9 +1678,12 @@ function cadenceBass(prog: CadStep[], key: number): number[] {
   }
   return out;
 }
+/** The classical harmony kinds (owner 2026-12-19): planned like the canon wave 3 ones, with each chord's own leading tone and
+ *  its tendency tones (CadStep.lt, .res). */
+export const CAD_TENDENCY = ['cadence-vii7', 'cadence-v7v', 'cadence-secdom', 'cadence-vii7v', 'cadence-secdom2', 'cadence-chorale', 'cadence-it6', 'cadence-fr6', 'cadence-ct7', 'cadence-modd', 'cadence-chrom', 'cadence-dim7piv'];
 /** The canon wave 3 cadence kinds: planned over the whole progression (planCadence), not chord by chord. */
 // (voice-leading ledger part 2, 2026-12-08: the deceptive cadence too - chord by chord its RH leapt a 4th into vi)
-const CAD_PLANNED = new Set(['cadence-half', 'cadence-phc', 'cadence-inv', 'cadence-rcm8', 'cadence-rcm9', 'cadence-octave', 'cadence-deceptive']);
+const CAD_PLANNED = new Set(['cadence-half', 'cadence-phc', 'cadence-inv', 'cadence-rcm8', 'cadence-rcm9', 'cadence-octave', 'cadence-deceptive', ...CAD_TENDENCY]);
 /**
  * The right hand of a whole cadence at once (canon wave 3; owner 2026-12-07, minimal motion): every 3-note placement of
  * each chord (inside an octave, the chord's tones with the bass, only the doublings the step names, never the leading
@@ -1475,8 +1692,8 @@ const CAD_PLANNED = new Set(['cadence-half', 'cadence-phc', 'cadence-inv', 'cade
  */
 function planCadence(prog: CadStep[], key: number, pos: number): number[][] {
   const line = cadenceBass(prog, key);
-  const lead = mod(key + 11, 12);
   const cands = prog.map((c, i) => {
+    const leads = [mod(key + 11, 12), mod(key + (c.lt ?? 11), 12)];
     const want = new Set(c.rh.map((p) => mod(p + key, 12)));
     const bass = line[i];
     const lo = i === 0 ? 55 : Math.max(53, bass + 3);
@@ -1490,7 +1707,7 @@ function planCadence(prog: CadStep[], key: number, pos: number): number[][] {
           if (v[2] - v[0] > 12) continue;
           const all = [...v, bass].map((p) => mod(p, 12));
           if ([...want].some((p) => !all.includes(p))) continue;
-          if ([...v, bass].filter((p) => mod(p, 12) === lead).length > 1) continue;
+          if (leads.some((lead) => [...v, bass].filter((p) => mod(p, 12) === lead).length > 1)) continue;
           const dbl = (c.dbl ?? c.rh).map((x) => mod(x + key, 12));
           if (all.some((p, k) => all.indexOf(p) !== k && !dbl.includes(p))) continue;
           if (i === 0 && mod(v[2], 12) !== mod(prog[0].rh[pos] + key, 12)) continue;
@@ -1500,10 +1717,16 @@ function planCadence(prog: CadStep[], key: number, pos: number): number[][] {
   });
   const step = (i: number, a: number[], b: number[]): number => {
     const par = parallelsBetween([line[i - 1], ...a], [line[i], ...b]);
+    // a tendency tone of the chord before goes where it must, by a step (CadStep.res): a miss costs as much as a parallel
+    let miss = 0;
+    for (const [from, to] of prog[i - 1].res ?? [])
+      a.forEach((p, k) => {
+        if (mod(p - key, 12) === from && (mod(b[k] - key, 12) !== to || Math.abs(b[k] - p) > 2)) miss++;
+      });
     return a.reduce((x, p, k) => {
       const m = Math.abs(p - b[k]);
       return x + m + (m >= 5 ? 300 : 0);
-    }, 0) + par * 1000;
+    }, 0) + par * 1000 + miss * 1000;
   };
   let cost = cands[0].map((v) => Math.abs(v[2] - 72));
   const back: number[][] = [];
@@ -1537,7 +1760,7 @@ function planCadence(prog: CadStep[], key: number, pos: number): number[][] {
  * bass pitch and its right-hand voicing — planned over the whole progression for the canon-wave-3 kinds, else chord by
  * chord with the smallest motion.
  */
-function cadenceVoices(kind: string, minor: boolean, key: number, pos: number): { prog: CadStep[]; bass: number[]; rh: number[][] } {
+export function cadenceVoices(kind: string, minor: boolean, key: number, pos: number): { prog: CadStep[]; bass: number[]; rh: number[][] } {
   const prog = cadenceProg(kind, minor);
   const plan = CAD_PLANNED.has(kind) ? planCadence(prog, key, pos) : null;
   const line = plan ? cadenceBass(prog, key) : null;
@@ -7099,6 +7322,18 @@ function generateRaw(spec: DrillSpec): Drill {
     case 'cadence-rcm8':
     case 'cadence-rcm9':
     case 'cadence-octave':
+    case 'cadence-vii7':
+    case 'cadence-v7v':
+    case 'cadence-secdom':
+    case 'cadence-vii7v':
+    case 'cadence-secdom2':
+    case 'cadence-chorale':
+    case 'cadence-it6':
+    case 'cadence-fr6':
+    case 'cadence-ct7':
+    case 'cadence-modd':
+    case 'cadence-chrom':
+    case 'cadence-dim7piv':
       return genCadence(s);
     case 'five':
       return genFive(s);
@@ -7787,6 +8022,20 @@ export function buildCatalog(): FamilyDef[] {
         // the rule of the octave with the 5th on top: the root / 3rd-on-top starts find no path in strict four voices (no
         // unison, no doubled leading tone, no parallels) without a voice leaping a 4th (the I–V6 at the top): left out
         L('cadences', 16, 'The rule of the octave (Fenaroli), up and down', 'כלל האוקטבה (פנרולי), עולה ויורד', [c('cadence-octave', { option: 2 })]),
+        // classical harmony gaps (owner 2026-12-19; docs/AUDIT-TRACK-SUBAREAS-2026-12-19.md): four parts from Roman numerals and
+        // figures, every tendency tone resolved. Building chords (classical) Levels 6-8, then Connecting chords Level 8.
+        L('cadences', 17, 'The leading-tone 7th chord to the tonic: root, 4/3, 6/5', 'ספטאקורד הצליל המוביל אל הטוניקה: יסודי, 4/3, 6/5', [c('cadence-vii7'), c('cadence-vii7', { minor: true })]),
+        L('cadences', 18, 'V7/V in four parts: 6/5 and 4/3 to V', 'V7/V בארבעה קולות: 6/5 ו-4/3 אל V', [c('cadence-v7v'), c('cadence-v7v', { minor: true })]),
+        L('cadences', 19, 'Secondary dominants of vi and ii in inversion', 'דומיננטות משניות של vi ושל ii בהיפוך', [c('cadence-secdom')]),
+        L('cadences', 20, 'The leading-tone 7th of V: root and 6/5', 'ספטאקורד הצליל המוביל של V: יסודי ו-6/5', [c('cadence-vii7v'), c('cadence-vii7v', { minor: true })]),
+        L('cadences', 21, 'Secondary dominants of iii and IV in inversion', 'דומיננטות משניות של iii ושל IV בהיפוך', [c('cadence-secdom2')]),
+        L('cadences', 22, 'A four-part phrase from Roman numerals and figures', 'משפט בארבעה קולות מספרות רומיות וספרות הבס', [c('cadence-chorale'), c('cadence-chorale', { minor: true })]),
+        L('cadences', 23, 'The Italian 6th (It+6) in four parts', 'השישית האיטלקית המוגדלת בארבעה קולות', [c('cadence-it6'), c('cadence-it6', { minor: true })]),
+        L('cadences', 24, 'The French 6th (Fr+6) in four parts', 'השישית הצרפתית המוגדלת בארבעה קולות', [c('cadence-fr6'), c('cadence-fr6', { minor: true })]),
+        L('cadences', 25, 'The common-tone diminished 7th of the tonic', 'ספטאקורד מוקטן עם צליל משותף על הטוניקה', [c('cadence-ct7', { option: 2 })]),
+        L('cadences', 26, 'Modulation by a pivot chord to a closely related key', 'מודולציה באקורד ציר אל סולם קרוב', [c('cadence-modd'), c('cadence-modd', { minor: true })]),
+        L('cadences', 27, 'Chromatic voice leading: the leading-tone 7th of ii', 'הובלת קולות כרומטית: ספטאקורד הצליל המוביל של ii', [c('cadence-chrom')]),
+        L('cadences', 28, 'The diminished 7th as a pivot: to ii and to IV', 'הספטאקורד המוקטן כציר: אל ii ואל IV', [c('cadence-dim7piv')]),
       ],
     },
     {

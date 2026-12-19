@@ -177,6 +177,8 @@ const pianoHarmony = (): TopRung[] => {
   };
   // canon wave 4 (owner 2026-12-07): one k-cadlib level, its major charts on the major rows and its minor chart on the minor
   const w4 = (n: number, min: number): E[] => [['M', `k-cadlib-${n}`, min, { pick: notMinor }], ['m', `k-cadlib-${n}`, min, { pick: isMinorSp }]];
+  // classical harmony gaps: one cadences level with a major and a minor row
+  const cl = (n: number, min: number): E[] => [['M', `cadences-${n}`, min, { pick: notMinor }], ['m', `cadences-${n}`, min, { pick: isMinorSp }]];
   const harris = (n: number, min = 6): E => ['b', `k-sharm-${n}`, min, { pick: optIs(9, 10, 11, 12), tag: 'harris', jazz: true, ...(H_TITLE[n] ? { title: H_TITLE[n] } : {}) }];
   return sec('harmony', [
     // the spine (S, every session) and the first cadences
@@ -275,6 +277,9 @@ const pianoHarmony = (): TopRung[] => {
     // canon wave 4: the ii–V to every degree rootless; the tritone ii–V and the backdoor to every degree in shells and
     // rootless (k-cadlib-34 / 36 / 37 / 39 / 40)
     ...w4(34, 6), ...w4(36, 6), ...w4(37, 6), ...w4(39, 6), ...w4(40, 6),
+    // classical harmony gaps (owner 2026-12-19, A&S / Kostka-Payne): Building chords at Level 6, four parts from Roman numerals —
+    // the leading-tone 7th to the tonic, V7/V in inversion, the secondary dominants of vi and ii
+    ...cl(17, 6), ...cl(18, 6), ['M', 'cadences-19', 6],
     ['M', 'k-sharm-19', 6], ['M', 'k-sharm-20', 6],
     // canon wave 2 (coordinator 2026-12-07): oblique motion on the minor rows — the minor 6th-diminished options of the
     // borrowing levels (option = scale × 10 + voice, scale 1 = minor 6th-dim; k-sharm-19 has none); oblique motion over a
@@ -297,6 +302,11 @@ const pianoHarmony = (): TopRung[] => {
     // canon wave 4: the four approaches to every degree in the owner's two hands (k-cadlib-32 / 35 / 38 / 41), with the
     // two-hand ii–V family (k-cadlib-20)
     ...w4(32, 7), ...w4(35, 7), ...w4(38, 7), ...w4(41, 7),
+    // classical harmony gaps, Level 7: the leading-tone 7th of V, the secondary dominants of iii and IV, a phrase from Roman numerals
+    ...cl(20, 7), ['M', 'cadences-21', 7], ...cl(22, 7),
+    // classical harmony gaps, Level 8: the Italian and French 6ths and the common-tone diminished 7th built in four parts (Building
+    // chords), then connected: a modulation by pivot chord, the chromatic bass, the diminished 7th as a pivot (Connecting chords)
+    ...cl(23, 8), ...cl(24, 8), ['M', 'cadences-25', 8], ...cl(26, 8), ['M', 'cadences-27', 8], ['M', 'cadences-28', 8],
     // T8: the 8 expressions, then in context
     ['M', 'k-sharm-26', 8], ['M', 'k-sharm-39', 8], ['M', 'k-sharm-30', L], ['M', 'k-sharm-31', 8],
     ['M', 'k-sharm-23', 8, { pick: ctx, tag: 'ctx' }], ['M', 'k-sharm-24', 8, { pick: ctx, tag: 'ctx' }], ['M', 'k-sharm-25', 8, { pick: ctx, tag: 'ctx' }],
