@@ -72,10 +72,11 @@ describe('paces, presets and the dose quota (DA §3.1, §5.1, §5.4, §8)', () =
   it('shares per track: the piano splits its tracks equally (SPEC-TRACKS §3, T3); a course without a track table is one track', () => {
     // piano, two tracks: each area is the mean of the two columns (was 70 % main + 30 % also)
     const both = axesOf('keys', ['jazz', 'classical']);
-    // SPEC-ETUDES §2.4: classical Repertoire 25 → 18, Technique 22 → 19, Études 10
-    expect(both.find((a) => a.id === 'repertoire')!.share).toBeCloseTo(0.5 * 18);
+    // SPEC-ETUDES §2.4: classical Technique 22 → 19; owner 2026-12-19: Études is Repertoire's sub-area, so its 10 folds
+    // into Repertoire (classical 18 + 10 = 28) and there is no Études share
+    expect(both.find((a) => a.id === 'repertoire')!.share).toBeCloseTo(0.5 * 28);
     expect(both.find((a) => a.id === 'technique')!.share).toBeCloseTo(0.5 * 18 + 0.5 * 19);
-    expect(both.find((a) => a.id === 'etudes')!.share).toBeCloseTo(0.5 * 10);
+    expect(both.find((a) => a.id === 'etudes')).toBeUndefined();
     expect(axesOf('keys', ['classical', 'jazz'])).toEqual(both);
     // SPEC-WORKOUT-SUBAREA §9.2: guitar has no track table — it plans ONE preset row (the first one passed, else its
     // default row): no 70 / 30 blend; the classical row has Repertoire, the jazz and pop rows Improvisation

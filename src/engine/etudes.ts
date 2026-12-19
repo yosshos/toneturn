@@ -1,6 +1,6 @@
-// The Études area of the piano's classical track (docs/SPEC-ETUDES.md v0.4, owner decisions 2026-12-18 and 2026-12-19):
-// ONE area, no sub-areas. Pure tables over the library; the area's records and rank are the one engine's
-// (repertoireArea.etudeAreaInputs → progressView.etudesRow → axisRankStageA with the `parts` condition).
+// Repertoire · Études on the piano's classical track (docs/SPEC-ETUDES.md v0.5 §14, owner decisions 2026-12-18 and
+// 2026-12-19): a sub-area of Repertoire beside Pieces. Pure tables over the library; its records and rank are the one
+// engine's (repertoireArea.etudeAreaInputs → progressView.etudesCores → axisRankStageA with the `parts` condition).
 //
 //   • The variety rule, the Repertoire way (owner 2026-12-19): Levels 0–2 ask one learned étude per level; from Level 3
 //     two per level, of contrasting kind — one 'fingers' étude and one 'figures' étude (RCM: one étude at Levels 1–2, two
@@ -33,14 +33,14 @@ export function etudePartOf(it: Pick<LibraryItem, 'type' | 'part' | 'etudeFamily
   if (!it || it.type !== 'etude' || !it.etudeFamily) return null;
   return it.part === 'fingers' || it.part === 'figures' ? it.part : null;
 }
-/** §12.2 item 7: the piece instruments whose library études form an Études area (the piano; guitar once its études reach
+/** §12.2 item 7: the piece instruments whose library études form Repertoire · Études (the piano; guitar once its études reach
  *  the floor). */
 export const ETUDE_INSTRUMENTS: ReadonlySet<string> = new Set(['piano']);
 /** The listed library record of an id (an engraved excerpt reads as its full piece: one record per music, §12.3 15 c). */
 export const listedEtudeId = (libId: string): string => fullPieceOf(libId) ?? libId;
 /** The kind of a stored library piece (by its library id), or null when it is not a piano étude. */
 export const etudePartOfLib = (libId: string | undefined | null): EtudePart | null => (libId ? etudePartOf(libraryItem(listedEtudeId(libId)) ?? libraryItem(libId)) : null);
-/** A stored library piece is a piano étude (the Études area's, never a Repertoire piece on the classical track). */
+/** A stored library piece is a piano étude (Repertoire · Études', never a piece on the classical track). */
 export const isEtudeLib = (libId: string | undefined | null): boolean => etudePartOfLib(libId) !== null;
 
 /** The piano's études, as listed (the area's list, the floor). */

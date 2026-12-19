@@ -104,6 +104,7 @@ import { afterRunLine, catalogueText, courseOfInstrument, ladderOf, levelWord, l
 import { timingOf } from '../engine/piece/teacherMarks';
 import { progressStores } from './courseProgress';
 import { pieceAreaNeeds } from '../engine/progressView';
+import { isEtudeLib } from '../engine/etudes';
 import type { PieceNeed } from '../engine/repLadder';
 import type { CourseId } from '../engine/courses';
 import { PieceNeedLine, type PieceArea } from './pieceNeed';
@@ -203,7 +204,7 @@ export function libraryPreview(items: LibraryItem[], prog: Map<string, unknown>,
 }
 /** A "My pieces" card's extra words: the composer, the stage line ("Parts 5/8", "Tempo ♩126 → ♩140") and when it was last
  *  practised. A learned piece carries its mark. */
-export type MyPieceCardRow = MyPieceRow & { composer?: string; line?: string };
+export type MyPieceCardRow = MyPieceRow & { composer?: string; line?: string; /** A library piece's catalogue number ("Op. 36 No. 1"). */ cat?: string; /** A piano library étude: the second line says "Étude" (owner 2026-12-19). */ etude?: boolean };
 /** A Continue row's words. No discouraging zeros (owner 2026-11-29): a piece just started reads "Started", never "0%"
  *  nor "0/24 bars" — the share shows once it rounds to 1 % or more, the bars once one is clean. */
 export function continueWords(r: Pick<ContinueRow, 'pct' | 'bars' | 'of'>, lang: 'en' | 'he'): { mark: string; bars: string } {
@@ -243,7 +244,10 @@ export function myPieceCards(ps: StoredPiece[], lang: 'en' | 'he', today = local
     const it = sp.libId ? libraryItem(sp.libId) : undefined;
     const composer = (it ? it.composer[lang] : sp.piece.composer)?.replace(/\s*\(.*\)\s*$/, '');
     const line = r.learned ? null : continueStageLine(sp, lang);
-    return { ...r, ...(st.alive && st.run >= 2 ? { run: st.run } : {}), ...(composer ? { composer } : {}), ...(line ? { line } : {}) };
+    // owner 2026-12-19 (docs/mock-repertoire-etudes.html): "Composer · catalogue", or "Composer · Étude" for an étude
+    const etude = isEtudeLib(sp.libId);
+    const cat = it && !etude ? catalogueText(it, lang) : '';
+    return { ...r, ...(st.alive && st.run >= 2 ? { run: st.run } : {}), ...(composer ? { composer } : {}), ...(line ? { line } : {}), ...(cat ? { cat } : {}), ...(etude ? { etude: true } : {}) };
   });
 }
 /** The pieces under way only (the Continue rows; the library opens on the level of the first). */
@@ -260,11 +264,12 @@ export const MY_PIECES_MAX = 4;
  */
 export interface PieceNeedRow {
   course: CourseId;
-  area: PieceArea;
+  sub: PieceArea;
   need: PieceNeed;
 }
-/** The "My pieces" header's need lines (owner 2026-12-19): each piece-fed area of the instrument's course, what its next
- *  level still needs (progressView pieceAreaNeeds, the one need engine). */
+/** The "My pieces" header's need lines (owner 2026-12-19): each piece-fed sub-area of the instrument's Repertoire, what its
+ *  next level still needs (progressView pieceAreaNeeds, the one need engine). The classical library shows them as its own
+ *  block with picks instead (ClassicalLibrary NeedBlock). */
 export function pieceNeedsOf(inst: string | null, pieces: readonly StoredPiece[] | null): PieceNeedRow[] {
   const course = inst ? courseOfInstrument(inst) : null;
   if (!course || !pieces) return [];
@@ -293,8 +298,8 @@ export function MyPiecesList({ rows, lang, onOpen, needs = [] }: { rows: MyPiece
         )}
       </div>
       {needs.map((n) => (
-        // owner 2026-12-19: what each area's next level still needs, named (the area name in its own isolate)
-        <PieceNeedLine key={n.area} need={n.need} lang={lang} area={n.area} className="pc-cont-need" lead={<AxisName course={n.course} axis={n.area} />} />
+        // owner 2026-12-19: what each piece-fed sub-area's next level still needs, named (the area name in its own isolate)
+        <PieceNeedLine key={n.sub} need={n.need} lang={lang} area={n.sub} className="pc-cont-need" lead={<AxisName course={n.course} axis="repertoire" />} />
       ))}
       <ul className="pc-cont-grid">
         {shown.map((r) => (
@@ -309,8 +314,9 @@ export function MyPiecesList({ rows, lang, onOpen, needs = [] }: { rows: MyPiece
                 </span>
               </span>
               {r.composer && (
-                <small className="pc-cont-comp" dir="auto">
+                <small className="pc-cont-comp" dir="auto" {...(r.etude ? { 'data-piece-mine-etude': 1 } : {})}>
                   <bdi>{r.composer}</bdi>
+                  {r.etude ? <> · {lang === 'he' ? 'אטיוד' : 'Étude'}</> : r.cat ? <> · <bdi dir="ltr">{r.cat}</bdi></> : null}
                 </small>
               )}
               {/* a learned piece is whole: its mark says so, a full bar would only repeat it */}

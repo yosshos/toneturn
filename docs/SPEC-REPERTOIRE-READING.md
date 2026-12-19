@@ -956,3 +956,9 @@ Applied from the amendment lists of SPEC-PIANO-DEPTH v1's six sections. Where a 
 - **§2.5 (a)–(b) (E §12).** Both are owner rules:
   - "learned" = one clean whole run at the target tempo ([A] 2026-12-13);
   - memorisation is optional at L1–L7 and **required at L8** in the memory sub-area ([A] 2026-12-11). It replaces "memorisation never a gate".
+
+## Amendment 2026-12-19 (owner): Études inside Repertoire on the classical track
+
+- **§2.6.** On the piano's classical track Repertoire has two sub-areas that both count: Repertoire › Pieces (the ladder above, unchanged) and Repertoire › Études (SPEC-ETUDES §13.1 / §14: one learned étude at L0–2, two of contrasting kind from L3). The Repertoire level is the lower of the two once the étude catalogue holds every level (SPEC-ETUDES §3.3 latch); until then it is the Pieces level. A learned étude counts only in Études, never toward the three pieces. The jazz track is unchanged (Pieces / Standards).
+- **§2.13.** The daily plan's Repertoire share on the classical track takes the former Études share (18 + 10 = 28).
+- The next-need line and its picks (repLadder `shelfOf` / `pieceNeedOf`) are reported per sub-area; the Repertoire row shows the one that holds the level.

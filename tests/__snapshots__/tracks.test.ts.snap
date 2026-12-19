@@ -19,10 +19,6 @@ exports[`T2: SUB_AREA shape > first levels unchanged 1`] = `
     1,
   ],
   [
-    "etudes",
-    0,
-  ],
-  [
     "dynamics",
     0,
   ],
@@ -108,6 +104,10 @@ exports[`T2: SUB_AREA shape > first levels unchanged 1`] = `
   ],
   [
     "pieces",
+    0,
+  ],
+  [
+    "etudes",
     0,
   ],
   [
