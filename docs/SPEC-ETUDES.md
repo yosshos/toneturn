@@ -1,6 +1,8 @@
-# SPEC-ETUDES v0.4 (2026-12-19): Études as the classical track's own area, one area with no sub-areas; the board evidence; the L5–L7 catalogue fill; a track filter in Drills
+# SPEC-ETUDES v0.5 (2026-12-19): Études as a sub-area of Repertoire on the classical track; the variety rule; the board evidence; the L5–L7 catalogue fill; a track filter in Drills
 
-Doc status: draft — owner accepted every default 2026-12-18; v0.4 applies the owner decisions of 2026-12-19 (one area, the Repertoire-style variety rule, the shared next-need engine); spec-check (Steps 0–1) done in v0.3, red team pending (2026-12-19)
+Doc status: draft — owner accepted every default 2026-12-18; v0.4 applies the owner decisions of 2026-12-19 (the Repertoire-style variety rule, the shared next-need engine); v0.5 builds the later decision of 2026-12-19 (Études inside Repertoire, §14); spec-check (Steps 0–1) done in v0.3, red team pending (2026-12-19)
+
+- **v0.5 (owner 2026-12-19, built)** supersedes "Études is an area" wherever this spec or v0.4 says it (§0, §2, §4, §8, §9, §13). Études is a sub-area of Repertoire on the piano's classical track (Repertoire › Pieces + Repertoire › Études); the Repertoire level needs both at each level; there is no Études area, no Études share, no Études card or topic in Drills. See **§14**.
 
 - **v0.4 (owner 2026-12-19, built)** supersedes the two sub-areas wherever this spec names them (§0, §2.2, §3.1–§3.4, §5, §12). See **§13** for the rule as built:
   - Études is ONE area with no sub-areas (its one row has the area's own id, as Comping and Sight-reading). The Finger work and Chords & hands rows, their per-part levels and the family → part default table are deleted.
@@ -883,3 +885,27 @@ All recommended defaults accepted: name Études / אטיודים; 9 areas (class
 
 ## Owner decision 2026-12-19 (Études inside Repertoire)
 - Études become a SUB-AREA of Repertoire (Repertoire › Pieces + Repertoire › Études), classical track only; no separate Études area (symmetry is not a reason). Per level: Pieces keep their count and variety rules; Études: one at L0–2, two of contrasting kind from L3. A learned étude counts only in Études, never toward the pieces. Navigation: Practice = Drills + Repertoire; the Études card/page leave Drills; Repertoire › Classical shows Pieces / Études per level. Mockup docs/mock-repertoire-etudes.html approved.
+
+## 14. v0.5 as built (owner decision 2026-12-19: Études inside Repertoire)
+
+Mockup: `docs/mock-repertoire-etudes.html` (approved with all its choices).
+
+### 14.1 Measurement
+
+- **No Études area.** `areaMap.ts` has no `etudes` row; `subAreas.ts` holds `etudes` as a sub-area of `repertoire` (beside `pieces`, `standards`, `memory`), O-classical (`SUB_SCOPE`), from Level 0, `outside`. The keys course has ten areas on every track again (classical: nine counted, Improvisation out of track).
+- **The Repertoire level on the classical track** = the lower of its two sub-areas, once Études holds the level:
+  - Repertoire › Pieces: the classical piece rules unchanged (3 learned pieces at the tier, 2 keys, character from L2, periods from L4); `libraryExercises(piano, classical)` keeps skipping études, so a learned étude never counts as a piece.
+  - Repertoire › Études: the v0.4 variety rule unchanged (one étude at L0–2; two of contrasting kind from L3, the `part` tag), one clean whole run at target, credited down, no keys, no round.
+  - **Catalogue latch kept (owner round 2, Q-D rejected):** Études holds the Repertoire level only once every level 0–8 holds its études (`etudesComplete()`; the open top is Level 3 today). Until then Repertoire = Pieces, and the Études line shows its level, its need and "Counts once every level has its études (now to Level N)". Reported to the owner as the one judgement call of this build.
+  - The jazz track: Repertoire › Standards (and Pieces) unchanged; no Études line, no étude slot.
+- **One engine.** `progressView.repertoireRow` runs the one `axisRankStageA` → `promote` → `instrumentAreaLevel` path twice (Pieces; Études with `etudeRule`) and takes the lower core when Études counts. The row carries `pieceSubs` (`PieceSubLine`: level, next, cells, need, counts) and `subs = {pieces, etudes}`. The bar to the next Repertoire level holds the piece slots and the étude slots (`repertoireBarOf`).
+- **Next need per sub-area.** `pieceNeed(course, src, 'pieces' | 'etudes')` and `pieceAreaNeeds` (Pieces first, Études second) over the one `repLadder.shelfOf`; `ui/pieceNeed.tsx` words unchanged ("Toward Level 3: one more étude of chords and moving between hands"). The Repertoire row's one need line is the sub-area that holds the level.
+- **Never lose progress.** Étude records are written with Repertoire's (`row.area`), read back from `repertoire` and from the 0.232 store key `etudes` (read only). The owner's learned Czerny étude counts in Repertoire › Études; Repertoire's high-water (Level 1) stays.
+- **Deleted:** the Études area row, its DA share (its 10 folded into Repertoire: classical 28, jazz 0), `isCounted`/`roundKindOf`/`testUnits` special cases (testUnits marks every Repertoire sub-area as a repertoire unit), the `subTree` Études extra, `levelLabel.etudesStarts`, the `AreaRow.etudes` field, `dailyPlan.currentEtude`.
+
+### 14.2 Navigation (per the mockup)
+
+- Practice: Drills and Repertoire. Drills has no Études chip, topic page or card (`EtudesCard.tsx` deleted; no pointer).
+- Repertoire › Classical: My pieces (a learned étude says "Étude" in place of its catalogue number), then the need lines (Pieces, then Études), each with its 2 first picks tagged "Fills it: …"; then the levels under one fold rule (only the current level open), each split into Pieces / Études sub-lists with their counts, 4 rows each and their own "Show all N"; a folded level names both counts. A legend under the list explains Fills it, Learned and the percent. Desktop 1280: the left column holds search and composers.
+- Skill map: one Repertoire tile with two sub-area lines (Pieces, Études), each with its level, its cells and its need; the hint "Pieces and études both count toward the next level" shows only when both count.
+- A jazz-only learner sees no étude anywhere.

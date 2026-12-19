@@ -59,6 +59,9 @@ export const TEACHES: Record<string, readonly string[]> = {
   'tech:control-1': ['fam-control'],
   'tech:control-11': ['keys-sight-reading'],
   'tech:control-12': ['fam-control'],
+  // AUDIT-PIANO-READY S4: the Touch · articulation steps at Levels 1-3 open the touch lesson (legato, staccato, slurs)
+  'tech:control-22': ['slurs-and-dots'],
+  'tech:control-31': ['slurs-and-dots'],
   'tech:advanced-1': ['fam-advanced'],
   'tech:harris-1': ['bh-scale'],
   'tech:harris-8': ['bh-brothers'],
@@ -145,6 +148,9 @@ export const TEACHES: Record<string, readonly string[]> = {
   'tech:k-ear-8': ['transpose'],
   'tech:k-ear-9': ['degrees-135'],
   'tech:k-ear-10': ['hearing-progressions'],
+  // AUDIT-PIANO-READY S4: melodic L3 echoes with the chord-tone degrees; harmonic L3-L4 hears the bass first, then the colour
+  'tech:k-ear-24': ['degrees-135'],
+  'tech:k-ear-26': ['hearing-progressions'],
   'tech:k-ear-17': ['transpose'],
   'tech:k-rhythm-1': ['click-subdivide'],
   'tech:k-rhythm-2': ['poly-tap'],
@@ -163,6 +169,7 @@ export const TEACHES: Record<string, readonly string[]> = {
   'tech:k-rhythm-16': ['basics-beat'],
   'tech:k-rhythm-21': ['click-backbeat'],
   'tech:k-rhythm-23': ['gap-click'],
+  'tech:k-rhythm-26': ['click-backbeat'], // AUDIT-PIANO-READY S4 (pulse@4; k-rhythm-27 carries it)
   'tech:k-vl-1': ['vl-triads'],
   'tech:k-vl-3': ['vl-guide'],
   'tech:k-vl-4': ['vl-sevenths'],

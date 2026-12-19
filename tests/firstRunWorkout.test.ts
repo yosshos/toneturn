@@ -1,6 +1,7 @@
 // First-run audit 2026-12-19 S8 + S12: a learner on day one sees "New" (never "Needs strengthening") on blocks that only
 // wait to be played, no two blocks read "Repertoire", the three switches have a legend, and a learner who began the course
 // from zero starts with the short level check unticked.
+import { areaDef } from '../src/engine/areaMap';
 import { describe, expect, it } from 'vitest';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -32,15 +33,10 @@ describe('day-one workout (S8)', () => {
     expect(nothingMeasured({ drillItems: { a: { takes: 1 } }, history: [] })).toBe(false);
     expect(nothingMeasured({ drillItems: {}, history: [{}] })).toBe(false);
   });
-  it('the Études block and the Repertoire block do not share a name (both languages)', () => {
+  it('owner 2026-12-19: no Études block (études are Repertoire\'s); the Repertoire block keeps its one name', () => {
     const rep: BlockTarget = { kind: 'improv', mode: 'repertoire' };
-    for (const lang of ['en', 'he'] as const) {
-      const t = STRINGS[lang];
-      const a = blockLabel(t, rep, lang, 'da-etudes');
-      const b = blockLabel(t, rep, lang, 'da-repertoire');
-      expect(a).not.toBe(b);
-      expect(blockLabel(t, rep, lang)).toBe(b);
-    }
+    for (const lang of ['en', 'he'] as const) expect(blockLabel(STRINGS[lang], rep, lang, 'da-repertoire')).toBe(blockLabel(STRINGS[lang], rep, lang));
+    expect(areaDef('keys', 'etudes')).toBeUndefined();
   });
   it('the three switches have a legend line, in both languages', () => {
     const noop = () => undefined;

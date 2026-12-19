@@ -47,6 +47,13 @@ import { HARMONY_ORDER_PLACEMENT } from './harmonyOrder';
 // ---------------------------------------------------------------- keys (AUDIT-6-LEVELS-INSTRUMENTS §1.5 pri 1)
 
 export const KEYS_PLACEMENT: Record<string, number> = {
+  // AUDIT-PIANO-READY S4: the steps that fill the Touch / By ear / Time cells a tester at Levels 1-4 meets first. Each is
+  // rated at the end of its content tier's band (tierBase(T) .. the next band), so no earlier step of that level moves
+  // (tests/ratingFromTier.test.ts): T1 790-879, T2 880-1059, T3 1060-1149, T4 1150-1239.
+  'control-31': 860, 'control-32': 862,
+  'control-22': 1030, 'control-33': 1032,
+  'control-23': 1120, 'control-34': 1122, 'k-ear-24': 1124, 'k-ear-25': 1126, 'k-ear-26': 1128, 'k-ear-27': 1130,
+  'k-ear-28': 1220, 'k-ear-29': 1222, 'k-rhythm-26': 1224, 'k-rhythm-27': 1226,
   // RSL keys G2 / ABRSM G2–G3: the chromatic scale, one octave.
   'scales-7': 900,
   // RSL keys G1–G2: C / G major pentatonic (after hands together, 840).

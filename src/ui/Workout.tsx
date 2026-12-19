@@ -240,8 +240,6 @@ export function blockLabel(t: Strings, b: BlockTarget, lang: Lang, id?: string):
       if (b.game === 'transcribe') return lang === 'he' ? 'תמלול' : 'Transcribe';
       return GAMES2.find((g) => g.id === b.game)?.[lang][0] ?? b.game;
     case 'improv':
-      // the Études block of the daily plan (axis "etudes", hosted by the repertoire mode) is named for what it is: two blocks never both read "Repertoire" (first-run audit S8)
-      if (b.mode === 'repertoire' && id && /^da-etudes(-\d+)?$/.test(id)) return axisName(courseOfLabel, 'etudes', lang);
       return b.root !== undefined ? `${tx.improv[b.mode ?? 'improv']} · ${keyName(b.root, b.group === 'minor')} ${tx.group[b.group ?? 'major']}` : tx.improv[b.mode ?? 'improv'];
     case 'key':
       return `${keyName(b.root, b.group === 'minor')} ${tx.group[b.group]}`;

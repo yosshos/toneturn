@@ -25,9 +25,9 @@ import { AXIS_INFO, type ExprAxis } from './drills/expr';
 import type { AnchorDef, PassiveFrom } from './levelTest/types';
 import type { Mode, ModesDef } from './presentationMode';
 
-/** The eleven piano areas (axes.ts `AXES.keys` ids). Area names stay English in every UI language (axisName); Études
- *  (SPEC-ETUDES §2.1, O-classical) has its Hebrew name in a Hebrew UI (§12.2 item 8). */
-export type PianoAreaId = 'technique' | 'etudes' | 'touch' | 'time' | 'harmony' | 'comping' | 'solo' | 'improv' | 'byear' | 'reading' | 'repertoire';
+/** The ten piano areas (axes.ts `AXES.keys` ids). Area names stay English in every UI language (axisName). Études is a
+ *  sub-area of Repertoire (owner 2026-12-19), not an area. */
+export type PianoAreaId = 'technique' | 'touch' | 'time' | 'harmony' | 'comping' | 'solo' | 'improv' | 'byear' | 'reading' | 'repertoire';
 
 export type PianoSubId =
   | 'scales' | 'arpeggios' | 'fingers' | 'hands'
@@ -120,10 +120,6 @@ export const SUB_AREAS: readonly SubAreaDef[] = [
   S('arpeggios', 'technique', 0, 'key', 'Arpeggios', 'ארפג׳יו'),
   S('fingers', 'technique', 0, 'key', 'Fingers', 'אצבעות'),
   S('hands', 'technique', 1, 'key', 'Hands apart', 'עצמאות ידיים'),
-  // SPEC-ETUDES v0.4 (owner 2026-12-19): Études is ONE area with no sub-areas (the one row with the area's own id, as
-  // Comping and Sight-reading). One learned étude per level at Levels 0–2, two of contrasting kind from Level 3 (etudes.ts
-  // etudeNeedAt; RCM). Library études, no drill steps; a level-test take cannot judge a whole étude (§12.3 item 12: unplaced)
-  S('etudes', 'etudes', 0, 'outside', 'Études', 'אטיודים', { probe: false }),
   // SPEC-LEVEL-TEST-ADAPTIVE §3.6 (owner 2026-12-18): Touch and Time read from every other take of the level test
   S('dynamics', 'touch', 0, 'free', 'Dynamics', 'דינמיקה', { micBlind: true, passiveFrom: { measure: 'velocity', gate: 'notes-min', dedicated: ['dyn-contrast'] } }),
   S('balance', 'touch', 1, 'free', 'Balance', 'איזון', { micBlind: true, passiveFrom: { baseline: 'area', dedicated: ['balance'] } }),
@@ -163,6 +159,11 @@ export const SUB_AREAS: readonly SubAreaDef[] = [
   // set K_R(L) (SPEC-SIGHT-READING-LADDER §3.4)
   S('reading', 'reading', 0, 'key', 'Sight-reading', 'קריאה מהדף', { fresh: true }),
   S('pieces', 'repertoire', 0, 'outside', 'Pieces', 'יצירות'),
+  // owner 2026-12-19 (SPEC-ETUDES "Études inside Repertoire"): Repertoire · Études, classical track only (O-classical).
+  // One learned étude per level at Levels 0–2, two of contrasting kind from Level 3 (etudes.ts etudeNeedAt; RCM); the
+  // Repertoire level needs Pieces and Études at each level. Library études, no drill steps; never tested or placed (a
+  // piece sub-area of Repertoire, testUnits `repertoire`)
+  S('etudes', 'repertoire', 0, 'outside', 'Études', 'אטיודים'),
   // SPEC-STANDARDS-LIBRARY §14.2 (owner 2026-12-15): jazz standards, one tune = one item, its pass = the tune chip (the
   // tunes engine, engine/tunes/); no drill steps by design (subAreaLevels.ts KNOWN_EMPTY)
   S('standards', 'repertoire', 0, 'outside', 'Standards', 'סטנדרטים'),
@@ -189,7 +190,7 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   // 6ths, the common-tone diminished 7th); 26…28 connect them (a modulation, a chromatic bass, the diminished 7th as a pivot)
   ['cadences', { connect: [...range(1, 16), ...range(26, 28)], build: range(17, 25) }],
   ['fingers', { fingers: [1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20], scales: [7, 8] }],
-  ['control', { dynamics: [3, 4, 5, 13, 14, 15, 16, 19, 20, 21], articulation: [1, 2, 9, 17, 18], balance: [6, 7, 8, 28, 29, 30], reading: [11, 12], pedal: [10] }],
+  ['control', { dynamics: [3, 4, 5, 13, 14, 15, 16, 19, 20, 21], articulation: [1, 2, 9, 17, 18, 22, 23, 31, 32, 33, 34], balance: [6, 7, 8, 28, 29, 30], reading: [11, 12], pedal: [10] }],
   ['advanced', { fingers: [1, 3, 4, 5, 8, 9, 10], hands: [2, 6, 7, 11], articulation: [12, 13] }],
   ['harris', { lines: [2, 3, 4, 5, 6, 7, 8, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 27, 28, 29], scales: [1, 25, 26], build: [9, 10], connect: [13] }],
   ['k-sixdim', { connect: [2, 3, 5, 8, 9, 10, 11, 12], build: [1, 4, 6, 7, 13, 14] }],
@@ -204,8 +205,8 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   // SOLO v0.6 §10.3: the mixed patterns (stride, walking-and-stride groups) home in LH harmony and credit Bass by component
   // (STEP_ALSO); accomp-7 (pop LH: the 1-5-8-9-10 sweep, a line that never strikes a note again: lhParts.ts) Bass, as §10.3
   ['accomp', { lhharmony: [1, 3, 4, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, ...range(30, 37)], bass: [2, 5, 7, 8, ...range(21, 29)], comping: [6] }],
-  ['k-ear', { harmonic: [5, 6, 7, 10, 11, 12, 13, 14, 15, 16], melodic: [1, 2, 3, 4, 9], transpose: [8, 17, 18, 19, 20, 21, 22, 23] }],
-  ['k-rhythm', { subdivision: [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], oddmeter: [4], pulse: range(16, 25) }],
+  ['k-ear', { harmonic: [5, 6, 7, 10, 11, 12, 13, 14, 15, 16, 26, 27, 28, 29], melodic: [1, 2, 3, 4, 9, 24, 25], transpose: [8, 17, 18, 19, 20, 21, 22, 23] }],
+  ['k-rhythm', { subdivision: [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], oddmeter: [4], pulse: range(16, 27) }],
   ['k-vl', { connect: range(1, 8) }],
   ['k-keys', { connect: range(1, 12) }],
   ['k-vocab', { lines: [2, 3, 4, 5, 6, 7, 8, 9], pulse: [1, 10] }],

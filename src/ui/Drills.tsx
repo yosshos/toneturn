@@ -11,7 +11,6 @@ import { Bar, Row, RowIcon, Rows } from './kit';
 import type { Starts } from '../storage/testRows';
 import { legacyStarts, startsMirror } from '../storage/drillStarts';
 import { reportError } from '../cloud/errlog';
-import { EtudeAreaList, EtudesCard } from './EtudesCard';
 import { areasOf, channelOfArea } from '../engine/areaMap';
 import { isOwn } from '../engine/drills/ownFingering';
 import { pianoTouch } from '../engine/drills/touch';
@@ -699,8 +698,6 @@ export interface DrillsProps {
   onVoice?: () => void;
   /** My pieces — learn a whole piece from a score (SPEC-PIECE). */
   onPieces?: () => void;
-  /** The classical library's études (keys): open one in the staged piece coach. Shown under Technique, by family. */
-  onEtude?: (libId: string) => void;
   /**
    * BUILD-PLAN phase 2 ("one today"): today's technique block — its minutes, the minutes left in it, the local day.
    * The technique screen's "part of today's workout" runs the same cells as the workout's block.
@@ -824,7 +821,7 @@ export function Drills(props: DrillsProps) {
     </ChartPrefsProvider>
   );
 }
-function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSettings, items, onTake, onBack, queue, onQueueDone, startTest, testScope, onTestDone, onTestEnd, onTestActive, onProgress, onCustomRun, songs, onSing, onVoice, onPieces, onEtude, atTarget, today, startToday, onItem, openKey, openGroup, openFamily, onTodayScreen, openLevel, wayIn, whereOf, onWhere, onFullPractice, channel, onImproviseLick, startCoach, onPractiseThis, practiseMin, queueKey: queueKeyIn, onDiag, pieceLevels, round, roundGate }: DrillsProps) {
+function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSettings, items, onTake, onBack, queue, onQueueDone, startTest, testScope, onTestDone, onTestEnd, onTestActive, onProgress, onCustomRun, songs, onSing, onVoice, onPieces, atTarget, today, startToday, onItem, openKey, openGroup, openFamily, onTodayScreen, openLevel, wayIn, whereOf, onWhere, onFullPractice, channel, onImproviseLick, startCoach, onPractiseThis, practiseMin, queueKey: queueKeyIn, onDiag, pieceLevels, round, roundGate }: DrillsProps) {
   /** §1.5 rule 1: a session start through the round gate (no gate, or a run resumed in its session: at once). */
   const gateRound = (m: 'by-key' | 'by-topic', resumed: boolean, start: () => void, o?: { family?: string; keyName?: string }) => (roundGate && !resumed ? roundGate(m, start, o) : start());
   const tx = T[lang];
@@ -1481,7 +1478,6 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
     <Hub
       starts={starts}
       lang={lang}
-      onEtude={onEtude}
       ds={ds}
       settings={settings}
       items={items}
@@ -1680,7 +1676,7 @@ function TodayPart({ lang, plan, cells, minutes, left, gained, matrix, week, onR
   );
 }
 
-function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, onFamilyPractise, onRun, onSettings, onCreate, onTest, onInstrument, onVoice, onKit, onKitSave, pView, onPView, keyGrid, todayPart, todayLevels, onEtude }: { /** SPEC-LEVEL-TEST §5.2: the starts (drillStartOf). */ starts: Starts; /** The library's études under Technique (keys). */ onEtude?: (libId: string) => void; /** Phase 2: part of today's workout (replaces the old private "Today"). */ todayPart?: React.ReactNode; /** §3.4: today's technique levels (the family cards' mark). */ todayLevels?: Set<string> | null; /** By topic / by key (SPEC-PRACTICE-KEYS). */ pView?: PracticeView; onPView?: (v: PracticeView) => void; keyGrid?: ((general: React.ReactNode) => React.ReactNode) | null; /** Phase 6: the week's channel mix and today's sight dose. */ channelStrip?: React.ReactNode; onAddOns?: (v: NonNullable<DrillSettings['guitarAddOns']>) => void; onKit?: (start?: KitKind) => void; onKitSave?: (k: NonNullable<Settings['drumKit']>) => void; onVoice?: () => void; lang: Lang; ds: DrillSettings; settings: Settings; items: Record<string, ItemState>; head: React.ReactNode; /** A family, or a By topic row (its family with the row's name and steps; `row` = its id). */ onFamily: (f: FamilyDef, row?: string, sub?: { name: { en: string; he: string }; marks: SubMarks | null }) => void; /** Owner 2026-11-25: a family whose page holds nothing beyond its levels starts at once (brief, then practice). */ onFamilyPractise?: (f: FamilyDef, row?: string) => void; onRun: (q: Drill[]) => void; onSettings: () => void; onCreate: (edit?: CustomDrill) => void; onTest: (scope?: LtScope, /** From a level's check: the level it leads to (opens the scope sheet). */ level?: number | null) => void; onInstrument: (i: 'piano' | 'guitar' | 'bass' | 'drums') => void }) {
+function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, onFamilyPractise, onRun, onSettings, onCreate, onTest, onInstrument, onVoice, onKit, onKitSave, pView, onPView, keyGrid, todayPart, todayLevels }: { /** SPEC-LEVEL-TEST §5.2: the starts (drillStartOf). */ starts: Starts; /** Phase 2: part of today's workout (replaces the old private "Today"). */ todayPart?: React.ReactNode; /** §3.4: today's technique levels (the family cards' mark). */ todayLevels?: Set<string> | null; /** By topic / by key (SPEC-PRACTICE-KEYS). */ pView?: PracticeView; onPView?: (v: PracticeView) => void; keyGrid?: ((general: React.ReactNode) => React.ReactNode) | null; /** Phase 6: the week's channel mix and today's sight dose. */ channelStrip?: React.ReactNode; onAddOns?: (v: NonNullable<DrillSettings['guitarAddOns']>) => void; onKit?: (start?: KitKind) => void; onKitSave?: (k: NonNullable<Settings['drumKit']>) => void; onVoice?: () => void; lang: Lang; ds: DrillSettings; settings: Settings; items: Record<string, ItemState>; head: React.ReactNode; /** A family, or a By topic row (its family with the row's name and steps; `row` = its id). */ onFamily: (f: FamilyDef, row?: string, sub?: { name: { en: string; he: string }; marks: SubMarks | null }) => void; /** Owner 2026-11-25: a family whose page holds nothing beyond its levels starts at once (brief, then practice). */ onFamilyPractise?: (f: FamilyDef, row?: string) => void; onRun: (q: Drill[]) => void; onSettings: () => void; onCreate: (edit?: CustomDrill) => void; onTest: (scope?: LtScope, /** From a level's check: the level it leads to (opens the scope sheet). */ level?: number | null) => void; onInstrument: (i: 'piano' | 'guitar' | 'bass' | 'drums') => void }) {
   const tx = T[lang];
   // N10: the bass tuning hides the low-B levels on a bass without a low B.
   const bassTuning = bassTuningOf(settings);
@@ -1749,15 +1745,8 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
     }
   };
   const tfFams = useMemo(() => (tf === 'all' ? ownFams : ownFams.map((f) => ({ ...f, levels: f.levels.filter((l) => trackFilterOf(l.id, tf)) })).filter((f) => f.levels.length)), [ownFams, tf]);
-  // SPEC-ETUDES v0.4: the Études area (one row: its need line and its étude list) on the classical track; a jazz-only learner
-  // keeps the plain étude list under Technique. The Jazz and Shared chips hide it (O-classical)
-  const classicalLearner = tracksOf(settings, drillCourseOf(ds.instrument)).tracks.includes('classical');
-  const tree = useMemo(() => {
-    const t = drums ? null : subTree(tfFams, myTracks);
-    if (!t || (classicalLearner && (tf === 'all' || tf === 'classical'))) return t;
-    return { ...t, areas: t.areas.filter((a) => a.id !== 'etudes') };
-  }, [tfFams, drums, ds.instrument, classicalLearner, tf, myTracks?.join()]); // eslint-disable-line react-hooks/exhaustive-deps
-  const etudesArea = !!tree?.areas.some((a) => a.id === 'etudes');
+  // owner 2026-12-19: études live in Repertoire (Classical), never in Drills: no topic, no card, no pointer
+  const tree = useMemo(() => (drums ? null : subTree(tfFams, myTracks)), [tfFams, drums, myTracks?.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const famTopics = tree ? [] : drillAreaOrder(ds.instrument).filter((k) => fams.some((f) => drillAreaOf(ds.instrument, f.id) === k));
   const treeTopics = tree ? [...tree.areas.map((a) => a.id), ...(tree.loose.length ? ['other'] : [])] : [];
   // Drums: no songbook or drill creator (melody / chords) — the course's own families only.
@@ -1977,8 +1966,6 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
             else if (k === 'phrases') location.hash = licksHash('mine');
             else if (k === 'studio') location.hash = '#/improv';
           }}
-          afterArea={(a) => (a === 'technique' && onEtude && !etudesArea && tf !== 'shared' && (topic !== 'all' || openSubs.includes('scales')) ? <EtudesCard lang={lang === 'he' ? 'he' : 'en'} familyName={(id) => fams.find((f) => f.id === id)?.title[lang === 'he' ? 'he' : 'en'] ?? id} onOpen={onEtude} /> : null)}
-          etudesOf={onEtude ? (sub) => (sub === 'etudes' ? <EtudeAreaList lang={lang === 'he' ? 'he' : 'en'} onOpen={onEtude} /> : null) : undefined}
         />
       ) : null}
       {famTopics.filter(show).map((k) => (

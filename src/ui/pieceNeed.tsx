@@ -6,12 +6,14 @@
 import type { ReactNode } from 'react';
 import type { CharClass } from '../engine/piece/repState';
 import type { PieceNeed } from '../engine/repLadder';
+import type { PieceSub } from '../engine/progressView';
 import { ETUDE_PART_NAME, type EtudePart } from '../engine/etudes';
 import { levelLabel } from '../engine/levelLabel';
 import { LevelName } from './LevelName';
 
 type Lang = 'en' | 'he';
-export type PieceArea = 'repertoire' | 'etudes';
+/** A piece-fed sub-area of Repertoire (progressView PieceSub). */
+export type PieceArea = PieceSub;
 
 /** The character classes (Repertoire §2.6). */
 export const CLS: Record<CharClass, { en: string; he: string }> = { A: { en: 'Agile', he: 'זריזה' }, B: { en: 'Lyrical', he: 'לירית' }, C: { en: 'Other style', he: 'סגנון אחר' } };
@@ -55,7 +57,7 @@ function NeedKind({ need, lang, area }: { need: PieceNeed; lang: Lang; area: Pie
 }
 
 /** The line as an element (data attributes for tests and screenshots); the same words as pieceNeedText. */
-export function PieceNeedLine({ need, lang, area, className = 'sm-hint', lead }: { need: PieceNeed | null | undefined; lang: Lang; area: PieceArea; className?: string; /** An area name before the line (the "My pieces" header names which area). */ lead?: ReactNode }) {
+export function PieceNeedLine({ need, lang, area, className = 'sm-hint', lead }: { need: PieceNeed | null | undefined; lang: Lang; area: PieceArea; className?: string; /** Words before the line. */ lead?: ReactNode }) {
   if (!need) return null;
   return (
     <small className={className} data-piece-need={area} data-piece-need-kind={need.kind} data-piece-need-target={need.target} dir="auto">

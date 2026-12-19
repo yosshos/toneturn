@@ -1,22 +1,24 @@
 // The classical library (RESEARCH-CLASSICAL-PIECES-2026-12-01; design pass 2026-12-08, docs/SPEC-DESIGN-PASS.md §8):
 // piano pieces and études in the public domain, in our own engraving. One search field, one filter bar (Level · Composer
-// · Filters, each a sheet), the composer strip (portraits), Continue, and folding level sections — the learner's level
-// open, the rest folded, remembered on the device. A composer filter shows that composer's pieces grouped by collection.
+// · Filters, each a sheet), the composer strip (portraits), My pieces, the next needs with their picks, and folding level
+// sections — the learner's level open, the rest folded. Owner 2026-12-19 (docs/mock-repertoire-etudes.html): Repertoire
+// · Classical holds Repertoire's two sub-areas, so each level splits into Pieces and Études (piano), each with its count
+// and its own Show all; a folded level names both counts. A composer filter shows that composer's pieces by collection.
 // Each row: portrait, title (2 lines), "Composer · catalogue", the stage it reached. A piece opens in the piece coach.
 // Wide: a filter column (search, composers; owner 2026-12-19: no Level list) beside the sections, rows in two columns. No emoji.
 
 import { surname } from './composerName';
-import { etudePartOf } from '../engine/etudes';
+import { ETUDE_PART_NAME, etudePartOf } from '../engine/etudes';
 import { pieceInstOf } from '../engine/registry';
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { TitleText } from './BidiText';
-import { libraryFor, libraryItem } from '../content/classicalLibrary';
+import { libraryFor, libraryIdOf, libraryItem } from '../content/classicalLibrary';
 import { pieceInstrument, type PieceInstrumentId } from '../engine/piece/instrument';
 import { browseLibrary, facetsOf, sortByStanding, type LibFilter } from '../engine/library/browse';
 import { collectionOf, composerIndex, groupByCollection, type ComposerEntry } from '../engine/library/collections';
 import { TECHNIQUE_NAME, type LibraryItem, type LibraryType, type TechniqueTag } from '../engine/library/schema';
 import { gradeHint } from '../engine/progressModel';
-import { continuePieces, libraryProgress, libraryStandings, loadPieces, myPieceCards, MyPiecesList, openLibraryPiece, pieceNeedsOf, stageName, type StoredPiece } from './Pieces';
+import { continuePieces, libraryProgress, libraryStandings, loadPieces, myPieceCards, MyPiecesList, openLibraryPiece, stageName, type StoredPiece } from './Pieces';
 import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
 import { FoldGroup, useFoldGroups } from './FoldGroup';
@@ -35,7 +37,11 @@ import { store } from './services';
 import '../classical.css';
 import { ReportButton } from './ReportProblem';
 import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
-import { catalogueText, clsName, courseOfInstrument, PERIOD, fillsLine, ladderOf, LIBRARY_VIEW_KEY, repPill, RepShelfCard } from './RepShelf';
+import { catalogueText, clsName, courseOfInstrument, PERIOD, fillsLine, ladderOf, LIBRARY_VIEW_KEY, libraryNeeds, repPill } from './RepShelf';
+import { PieceNeedLine } from './pieceNeed';
+import type { PieceNeed } from '../engine/repLadder';
+import type { PieceSub } from '../engine/progressView';
+import type { Period } from '../engine/library/schema';
 import { charClassOf } from '../engine/piece/repState';
 import { countNoun } from '../engine/plural';
 import { levelLabel } from '../engine/levelLabel';
@@ -53,6 +59,20 @@ const STATUS: Record<Status, { en: string; he: string }> = { started: { en: 'Lea
 const VIEW_KEY = LIBRARY_VIEW_KEY;
 /** An open section shows its first rows, then "Show all N". */
 const FIRST = 8;
+/** A level's Pieces and Études sub-lists show their first four rows each (docs/mock-repertoire-etudes.html). */
+const FIRST_SUB = 4;
+/** The picks under each need line. */
+const NEED_PICKS = 2;
+/** "Fills it: Romantic period" — the period a pick adds (the need line names "a piece from another period"). */
+const PERIOD_FILL: Record<Period, { en: string; he: string }> = {
+  renaissance: { en: 'Renaissance', he: 'תקופת הרנסנס' },
+  baroque: { en: 'Baroque period', he: 'תקופת הבארוק' },
+  classical: { en: 'Classical era', he: 'התקופה הקלאסית' },
+  romantic: { en: 'Romantic period', he: 'התקופה הרומנטית' },
+  impressionist: { en: 'Impressionism', he: 'האימפרסיוניזם' },
+  modern: { en: 'Early modern period', he: 'התקופה המודרנית המוקדמת' },
+  'jazz-roots': { en: 'Jazz roots', he: 'שורשי הג׳אז' },
+};
 
 interface View {
   composer: string | null;
@@ -101,7 +121,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
   const [view, setView] = useState<View>(() => readView(instrument, initial));
   const { composer, f, status, fills: fillsOn } = view;
   const [sheet, setSheet] = useState<SheetId>(null);
-  const [showAll, setShowAll] = useState<number[]>([]);
+  const [showAll, setShowAll] = useState<string[]>([]);
   const [prog, setProg] = useState<Prog>(new Map());
   const [stored, setStored] = useState<StoredPiece[]>([]);
   const [allPieces, setAllPieces] = useState<StoredPiece[] | null>(null);
@@ -155,9 +175,16 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
   // §6.1 the ladder (the one engine): the shelf, what each piece fills, each learned piece's state
   const course = courseOfInstrument(instrument);
   const [ladder, setLadder] = useState<ReturnType<typeof ladderOf>>(null);
+  // owner 2026-12-19: the next needs of Repertoire's sub-areas (Pieces, Études), each with its picks
+  const [needs, setNeeds] = useState<{ sub: PieceSub; need: PieceNeed }[]>([]);
   useEffect(() => {
     if (!allPieces || !course) return;
-    const id = setTimeout(() => setLadder(ladderOf(course, allPieces)), 0);
+    // the library is the classical track's: its shelf and needs read that track (SPEC-MULTI-TRACK §0: an item surface)
+    const track = course && hasTracks(course) ? (LIB_TRACK ?? undefined) : undefined;
+    const id = setTimeout(() => {
+      setLadder(ladderOf(course, allPieces, Date.now(), track));
+      setNeeds(libraryNeeds(course, allPieces, track));
+    }, 0);
     return () => clearTimeout(id);
   }, [allPieces, course]);
   const fillsOf = (id: string) => ladder?.shelf?.fills.get(`rep:lib:${id}`) ?? [];
@@ -225,6 +252,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
   const T = {
     level: (n: number) => levelLabel(n, he ? 'he' : 'en'),
     pieces: (n: number) => (he ? (n === 1 ? 'יצירה אחת' : `${countNoun(n, 'יצירות', 'he')}`) : `${n} ${n === 1 ? 'piece' : 'pieces'}`),
+    etudes: (n: number) => (he ? (n === 1 ? 'אטיוד אחד' : `${n} אטיודים`) : `${n} ${n === 1 ? 'étude' : 'études'}`),
     your: he ? 'הרמה שלך' : 'Your level',
   };
   // "≈ ABRSM 2–3" is an LTR island inside Hebrew (the ≈ stays before the board)
@@ -257,7 +285,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
   };
 
   // ── one piece row (§8.2.7): portrait 40, title with the essential dot (2 lines), "Composer · catalogue", the stage
-  const pieceRow = (it: LibraryItem, ctx: 'level' | 'composer' | 'search', groupedWork = false) => {
+  const pieceRow = (it: LibraryItem, ctx: 'level' | 'composer' | 'search' | 'pick', groupedWork = false, fillsIt?: string) => {
     const c = ctx === 'composer' ? collectionOf(it) : null;
     const title = c?.short && groupedWork ? c.short[lang] : it.title[lang];
     return (
@@ -275,7 +303,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
         }
         hint={
           <>
-            {ctx !== 'composer' && (
+            {ctx !== 'composer' && ctx !== 'pick' && (
               <>
                 <StepMark n={stepOf(it)} lang={lang} />{' '}
               </>
@@ -290,15 +318,35 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
             {' · '}
             <bdi dir="ltr">{catalogueText(it, lang)}</bdi>
             {ctx === 'search' && <span> · {T.level(it.level)}</span>}
-            {' · '}
             {etudePartOf(it) ? (
-              // SPEC-ETUDES v0.4: an étude says it is one (its kind is the contrast check's internal tag; the legend under the list
-              // says what it counts for)
-              <span data-library-etude="1">{he ? 'אטיוד' : 'Étude'}</span>
+              // owner 2026-12-19: in a level's Études list (its label says étude) and in a pick, the étude's kind, the words the
+              // need line speaks in; elsewhere (search, a composer's page) it says it is an étude. A pick that fills the kind
+              // names it once, in its Fills line
+              fillsIt && ctx === 'pick' ? null : ctx === 'level' || ctx === 'pick' ? (
+                <>
+                  {' · '}
+                  <span data-library-etude={etudePartOf(it)!}>{ETUDE_PART_NAME[etudePartOf(it)!][lang]}</span>
+                </>
+              ) : (
+                <>
+                  {' · '}
+                  <span data-library-etude="1">{he ? 'אטיוד' : 'Étude'}</span>
+                </>
+              )
             ) : (
-              <span data-library-cls={charClassOf(it)}>{clsName(charClassOf(it), lang, it.period)}</span>
+              <>
+                {' · '}
+                <span data-library-cls={charClassOf(it)}>{clsName(charClassOf(it), lang, it.period)}</span>
+              </>
             )}
-            {fillsOf(it.id).length > 0 && ladder?.shelf && (
+            {fillsIt ? (
+              <span className="rs-fills" data-rep-fills-it="1">
+                {he ? 'משלים: ' : 'Fills it: '}
+                {fillsIt}
+              </span>
+            ) : fillsOn && fillsOf(it.id).length > 0 && ladder?.shelf && (
+              // the "fills" view (opened from the Repertoire shelf) says why each row is listed; the level lists do not
+              // (owner 2026-12-19 mockup: the picks under the need lines carry "Fills it")
               <span className="rs-fills" data-rep-fills={fillsOf(it.id).join(' ')}>
                 {fillsLine(fillsOf(it.id), ladder.shelf.target, lang, it.period)}
               </span>
@@ -528,9 +576,38 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
     body = byLevel.length
       ? byLevel.map(([lv, xs]) => {
           const isOpen = f.level !== undefined || fold.isOpen(lv);
-          const all = showAll.includes(lv) || xs.length <= FIRST + 1;
+          const all = showAll.includes(String(lv)) || xs.length <= FIRST + 1;
           const learning = xs.filter((x) => statusOf(prog, x.id) === 'started').length;
-          const hint = dotJoin([hintOf(lv), T.pieces(xs.length), learning ? (he ? `${learning} בלמידה` : `${learning} learning`) : null]);
+          const learned = xs.filter((x) => statusOf(prog, x.id) === 'learned').length;
+          // owner 2026-12-19: on the piano a level holds Repertoire's two sub-areas, Pieces and Études, named with both counts
+          const ets = guitar ? [] : xs.filter((x) => etudePartOf(x));
+          const pcs = ets.length ? xs.filter((x) => !etudePartOf(x)) : xs;
+          const hint = dotJoin([
+            hintOf(lv),
+            T.pieces(pcs.length),
+            ets.length ? T.etudes(ets.length) : null,
+            // Hebrew as labels (a level holds pieces, feminine, and études, masculine): "בלמידה: 1", "נלמדו: 2"
+            learning ? (he ? `בלמידה: ${learning}` : `${learning} learning`) : null,
+            learned ? (he ? `נלמדו: ${learned}` : `${learned} learned`) : null,
+          ]);
+          const subList = (key: 'p' | 'e', rows: LibraryItem[], name: string, note?: string) => {
+            const k = `${lv}:${key}`;
+            const open = showAll.includes(k) || rows.length <= FIRST_SUB + 1;
+            return (
+              <Fragment key={key}>
+                <div className="lb-sub" data-library-sub={key === 'p' ? 'pieces' : 'etudes'} data-library-sub-n={rows.length}>
+                  <span>{name}</span>
+                  <small>{dotJoin([<span key="n" className="k-num">{rows.length}</span>, note ?? null])}</small>
+                </div>
+                <Rows className="lb-rows">{(open ? rows : rows.slice(0, FIRST_SUB)).map((it) => pieceRow(it, 'level'))}</Rows>
+                {rows.length > FIRST_SUB + 1 && (
+                  <Button size="sm" variant="ghost" block className="lb-more" onClick={() => setShowAll((s) => (s.includes(k) ? s.filter((x) => x !== k) : [...s, k]))} aria-expanded={open} data-library-more={k}>
+                    {open ? (he ? 'פחות' : 'Show fewer') : he ? `הצגת כל ה־${rows.length}` : `Show all ${rows.length}`}
+                  </Button>
+                )}
+              </Fragment>
+            );
+          };
           return (
             <FoldGroup
               key={lv}
@@ -546,11 +623,20 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
               }
               hint={hint}
             >
-              <Rows className="lb-rows">{(all ? xs : xs.slice(0, FIRST)).map((it) => pieceRow(it, 'level'))}</Rows>
-              {xs.length > FIRST + 1 && (
-                <Button size="sm" variant="ghost" block className="lb-more" onClick={() => setShowAll((s) => (s.includes(lv) ? s.filter((x) => x !== lv) : [...s, lv]))} aria-expanded={all} data-library-more={lv}>
-                  {all ? (he ? 'פחות' : 'Show fewer') : he ? `הצגת כל ה־${xs.length}` : `Show all ${xs.length}`}
-                </Button>
+              {ets.length ? (
+                <>
+                  {pcs.length > 0 && subList('p', pcs, he ? 'יצירות' : 'Pieces')}
+                  {subList('e', ets, he ? 'אטיודים' : 'Études', he ? 'מאמנים טכניקה אחת בתוך מוזיקה' : 'train one technique inside real music')}
+                </>
+              ) : (
+                <>
+                  <Rows className="lb-rows">{(all ? xs : xs.slice(0, FIRST)).map((it) => pieceRow(it, 'level'))}</Rows>
+                  {xs.length > FIRST + 1 && (
+                    <Button size="sm" variant="ghost" block className="lb-more" onClick={() => setShowAll((s) => (s.includes(String(lv)) ? s.filter((x) => x !== String(lv)) : [...s, String(lv)]))} aria-expanded={all} data-library-more={lv}>
+                      {all ? (he ? 'פחות' : 'Show fewer') : he ? `הצגת כל ה־${xs.length}` : `Show all ${xs.length}`}
+                    </Button>
+                  )}
+                </>
               )}
             </FoldGroup>
           );
@@ -560,8 +646,29 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
 
   // My pieces (owner 2026-12-13 as Continue, 2026-12-18): the one block (Pieces.tsx MyPiecesList), first under the header
   const mineRows = useMemo(() => (!q && !composerEntry ? myPieceCards((allPieces ?? []).filter((x) => pieceInstOf(x) === instrument), lang) : []), [allPieces, q, composerEntry, instrument, lang]);
-  const mineNeeds = useMemo(() => (mineRows.length ? pieceNeedsOf(instrument, allPieces ?? null) : []), [mineRows, instrument, allPieces]);
-  const mineCard = <MyPiecesList rows={mineRows} lang={lang} onOpen={onOpen} needs={mineNeeds} />;
+  const mineCard = <MyPiecesList rows={mineRows} lang={lang} onOpen={onOpen} />;
+  // owner 2026-12-19 (docs/mock-repertoire-etudes.html): the shared engine's next-need lines, directly under My pieces —
+  // Pieces first, Études second — each followed by its first picks tagged "Fills it" (what the pick adds)
+  const fillWord = (sub: PieceSub, n: PieceNeed, it: LibraryItem): string => {
+    if (sub === 'etudes') return n.kind === 'part' && etudePartOf(it) ? ETUDE_PART_NAME[etudePartOf(it)!][lang] : T.level(n.target);
+    if (n.kind === 'period' && it.period) return PERIOD_FILL[it.period][lang];
+    if (n.kind === 'character') return clsName(charClassOf(it), lang, it.period);
+    if (n.kind === 'key') return he ? 'סולם חדש' : 'new key';
+    return T.level(n.target);
+  };
+  const needBlock = !q && !composerEntry && needs.length > 0 && (
+    <div className="lb-needs" data-library-needs={needs.length}>
+      {needs.map(({ sub, need }) => {
+        const picks = need.picks.map((x) => libraryItem(libraryIdOf(x.replace(/^rep:/, '')) ?? '')).filter((x): x is LibraryItem => !!x).slice(0, NEED_PICKS);
+        return (
+          <div className="rn" key={sub} data-library-need={sub}>
+            <PieceNeedLine need={need} lang={lang} area={sub} className="rn-line" />
+            {picks.length > 0 && <Rows className="lb-rows">{picks.map((it) => pieceRow(it, 'pick', false, fillWord(sub, need, it)))}</Rows>}
+          </div>
+        );
+      })}
+    </div>
+  );
 
   const stripEl = !q && !composerEntry && !wide && strip.length > 1 && (
     <div className="lb-strip" role="list" aria-label={he ? 'מלחינים' : 'Composers'} data-library-strip="1">
@@ -677,35 +784,24 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
     </>
   );
 
-  const shelfEl = !q && !composerEntry && ladder && (
-    <RepShelfCard
-      ladder={ladder}
-      lang={lang}
-      filterOn={!!fillsOn}
-      onFilter={() => patch({ fills: !fillsOn, f: { ...f, level: undefined } })}
-      onOpenPiece={(libId, key) => {
-        if (key && (allPieces ?? []).some((x) => x.id === key)) return onOpen(key);
-        const it = libId ? libraryItem(libId) : key?.startsWith('lib:') ? libraryItem(key.slice(4)) : undefined;
-        if (it) open(it);
-      }}
-    />
+  // the marks under the list (every set of marks has a legend): Fills it, Learned, the percent
+  const marksNote = !q && !composerEntry && !empty && (
+    <p className="k-note lb-marks" data-library-marks-note="1">
+      <b>{he ? 'משלים:' : 'Fills it:'}</b> {he ? 'זה סוגר את הצורך שנקוב מעליו.' : 'it closes the need named above it.'} <b>{he ? 'נלמדה:' : 'Learned:'}</b> {he ? 'ריצה אחת נקייה של כל היצירה בקצב היעד.' : 'one clean whole run at the target tempo.'} {he ? 'אחוז הוא כמה התקדמת בלימוד שלה.' : 'A percent is how far you are into learning it.'}
+    </p>
   );
   const main = (
     <>
       {mineCard}
+      {needBlock}
       {filterBar}
       {activeRow}
-      {shelfEl}
       {stripEl}
       {!composerEntry && !empty && <StepLegend lang={lang} />}
       {/* the "In syllabus" tag's legend, once the list shows one */}
       {!empty && shown.some((x) => syllabusOf(x.id, x.levelSource)) && <SyllabusLegend lang={lang} />}
-      {!empty && shown.some((x) => etudePartOf(x)) && (
-        <p className="k-note lb-legend" data-etude-legend="1">
-          {he ? 'אטיוד: יצירה שמאמנת טכניקה אחת ועוזרת לה; במסלול הקלאסי נספר גם באטיודים.' : 'Étude: a piece that trains one technique and helps it; on the classical track it also counts in Études.'}
-        </p>
-      )}
       {body}
+      {marksNote}
       {/* the two marks' legend, once any piece carries one */}
       {[...prog.values()].some((x) => x.done) && !mineRows.some((r) => r.learned) && <MarksLegend lang={lang} className="lb-marks-legend" />}
     </>

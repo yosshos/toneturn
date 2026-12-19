@@ -380,6 +380,7 @@ export const LESSON_CONCEPTS: readonly string[] = [
   'tempo-react',
   'terms',
   'texture',
+  'slurs-and-dots',
   'tie',
   'touch-per-hand',
   'tpair-deep',

@@ -15,10 +15,10 @@ const shown = shownFamilies({ instrument: 'piano' }).flatMap((f) => f.levels.map
 const fam = (ns: Record<string, number[]>): string[] => Object.entries(ns).flatMap(([f, xs]) => xs.map((n) => `${f}-${n}`));
 
 describe('sub-area ids', () => {
-  it('29 sub-areas in the eleven piano areas, ids unique, names en + he (SPEC-REHARM v2: reharm; STANDARDS §14.2: standards; SOLO v0.6: four Solo rows; SPEC-ETUDES v0.4: Études is one area, its one row)', () => {
+  it('29 sub-areas in the ten piano areas, ids unique, names en + he (SPEC-REHARM v2: reharm; STANDARDS §14.2: standards; SOLO v0.6: four Solo rows; owner 2026-12-19: Études is a sub-area of Repertoire)', () => {
     expect(SUB_AREAS).toHaveLength(29);
     expect(new Set(SUB_AREAS.map((s) => s.id)).size).toBe(29);
-    expect(subsOfArea('etudes')).toEqual(['etudes']);
+    expect(subsOfArea('repertoire')).toEqual(['pieces', 'etudes', 'standards', 'memory']);
     expect(subsOfArea('solo')).toEqual(['bass', 'lhharmony', 'reharm', 'chordmelody']);
     expect(subsOfArea('harmony')).toEqual(['build', 'connect']);
     const areas = AXES.keys.map((a) => a.id);
@@ -38,7 +38,7 @@ describe('sub-area ids', () => {
     expect(SUB_AREAS.filter((s) => s.fresh).map((s) => s.id)).toEqual(['melodic', 'harmonic', 'reading']);
     expect(kind('free')).toEqual(['dynamics', 'balance', 'articulation', 'pedal', 'pulse', 'subdivision', 'oddmeter']);
     expect(kind('fresh')).toEqual(['sing']);
-    expect(kind('outside')).toEqual(['etudes', 'pieces', 'standards', 'memory']);
+    expect(kind('outside')).toEqual(['pieces', 'etudes', 'standards', 'memory']);
   });
 });
 
@@ -50,7 +50,8 @@ describe('STEP_SUB', () => {
     // + v0.2's 30 (k-sharm-71, k-comp-17/18, the RH rungs k-tex-28…46, k-comp-11/12, accomp-19/20; Q2: k-tex-26/27/55/56)
     // + SPEC-HARMONY-ORDER v0.2 §3.1's 6 stage steps (k-sharm-72…77)
     // + AUDIT-TECH-CANON §6's 12 (arpeggios-24…31, scales-41/42, fingers-19/20) and the classical left hand's 17 (accomp-21…37)
-    expect(shown).toHaveLength(850 + 42 + 9 + 23 + 30 + 6 + 12 + 17 + STAGES.length);
+    // + AUDIT-PIANO-READY S4's 14 (control-22, -23, -31…34; k-ear-24…29; k-rhythm-26, -27)
+    expect(shown).toHaveLength(850 + 42 + 9 + 23 + 30 + 6 + 12 + 17 + 14 + STAGES.length);
     const ids = shown.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(Object.keys(STEP_SUB).sort()).toEqual([...ids].sort());

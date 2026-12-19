@@ -52,9 +52,9 @@ describe('piano sub-area × level cells', () => {
   it('every gating cell has a step or is a listed known-empty cell', () => {
     const empty: string[] = [];
     for (const s of SUB_AREAS) {
-      // SPEC-ETUDES §2.2: the Études parts are library études, never drill steps — outside this drill-cell check (their
+      // owner 2026-12-19: Repertoire · Études holds library études, never drill steps — outside this drill-cell check (its
       // floor is the catalogue's, tests/etudesArea.test.ts), and no KNOWN_EMPTY rows
-      if (s.area === 'etudes') continue;
+      if (s.id === 'etudes') continue;
       const firsts = [firstLevelOf(s.id, 'jazz'), firstLevelOf(s.id, 'classical')].filter((x): x is number => x !== null);
       if (!firsts.length) continue;
       for (let l = Math.min(...firsts); l <= 8; l++) if (stepsOfSub(s.id, l).length === 0) empty.push(`${s.id}@${l}`);
@@ -67,8 +67,9 @@ describe('piano sub-area × level cells', () => {
     // and time@3 (k-rhythm-4) is odd meters below their first level L6; touch@0 → articulation@0 was refilled by B10
     const perSub: Record<string, string | null> = {};
     expect(Object.keys(perSub).sort()).toEqual(Object.keys(EMPTIED).sort());
-    // (byear@3 is refilled at the area by transposition L3, k-ear-19, B10; its harmonic@3 stays the §5.2 move's)
-    expect(KNOWN_EMPTY['harmonic@3']).toMatch(/CALIBRATION/);
+    // (byear@3 was refilled at the area by transposition L3, k-ear-19, B10; harmonic@3 by AUDIT-PIANO-READY S4: k-ear-26 / -27)
+    expect(KNOWN_EMPTY['harmonic@3']).toBeUndefined();
+    expect(stepsOfSub('harmonic', 3)).toEqual(['k-ear-26', 'k-ear-27']);
     expect(stepsOfSub('transpose', 3)).toEqual(['k-ear-19']);
     for (const cell of Object.values(perSub)) if (cell) expect(KNOWN_EMPTY[cell], cell).toMatch(/CALIBRATION/);
     expect(stepsOfSub('subdivision', 3)).toContain('k-rhythm-9');
