@@ -331,9 +331,9 @@ export function AreaLine({ a, lang, onOpenGap, steps, sessions = 0, closed }: { 
       <span className="sm-line sm-line-lb" data-area-level={a.level ?? ''} data-area-status={a.status}>
         <BarHead course={a.course} bar={a.levelBar} lang={lang} end={steps ? <span className="lb-end">{<LevelSteps pts={steps} sessions={sessions} level={a.level} />}</span> : undefined} />
         <BarSegs bar={a.levelBar} lang={lang} labels={a.levelBar.segs.length > 1} />
-        <GapLine bar={a.levelBar} lang={lang} open={onOpenGap ? { drill: onOpenGap, ...(closed ? { closed } : {}) } : undefined} />
-        {/* owner 2026-12-19: a piece-fed area names what its next level still needs (the gap line already says "add a piece") */}
-        {pieceArea(a) && a.need && a.need.kind !== 'exercise' && <PieceNeedLine need={a.need} lang={lang} area={pieceArea(a)!} />}
+        {/* owner 2026-12-19: a piece-fed area whose next level misses a named condition says WHAT (one line); with only
+            pieces missing, the gap line names them ("add a Level 4 piece", the piece under way) */}
+        {pieceArea(a) && a.need && a.need.kind !== 'exercise' ? <PieceNeedLine need={a.need} lang={lang} area={pieceArea(a)!} /> : <GapLine bar={a.levelBar} lang={lang} open={onOpenGap ? { drill: onOpenGap, ...(closed ? { closed } : {}) } : undefined} />}
         <AheadRows ahead={aheadOfRow(a)} lang={lang} />
       </span>
     );

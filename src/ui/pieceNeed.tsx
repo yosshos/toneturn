@@ -8,6 +8,7 @@ import type { CharClass } from '../engine/piece/repState';
 import type { PieceNeed } from '../engine/repLadder';
 import { ETUDE_PART_NAME, type EtudePart } from '../engine/etudes';
 import { levelLabel } from '../engine/levelLabel';
+import { LevelName } from './LevelName';
 
 type Lang = 'en' | 'he';
 export type PieceArea = 'repertoire' | 'etudes';
@@ -43,13 +44,23 @@ export function pieceNeedText(need: PieceNeed, lang: Lang, area: PieceArea): str
   return `${he ? 'לקראת' : 'Toward'} ${levelLabel(need.target, lang)}: ${needKindText(need.kind, need, lang, area)}`;
 }
 
-/** The line as an element (data attributes for tests and screenshots). */
+/** The kind in words as elements: a level it names sits in the level renderer (LevelName), as every level word does. */
+function NeedKind({ need, lang, area }: { need: PieceNeed; lang: Lang; area: PieceArea }) {
+  const he = lang === 'he';
+  const named = area === 'etudes' ? need.kind !== 'exercise' || need.target <= 0 : need.kind !== 'exercise';
+  if (named) return <>{needKindText(need.kind, need, lang, area)}</>;
+  const lv = <LevelName n={need.target} lang={lang} />;
+  if (area === 'etudes') return he ? <>אטיוד ב{lv}</> : <>an étude at {lv}</>;
+  return he ? <>{need.have > 0 ? 'עוד ' : ''}יצירה ב{lv}</> : <>{need.have > 0 ? 'one more' : 'a'} {lv} piece</>;
+}
+
+/** The line as an element (data attributes for tests and screenshots); the same words as pieceNeedText. */
 export function PieceNeedLine({ need, lang, area, className = 'sm-hint', lead }: { need: PieceNeed | null | undefined; lang: Lang; area: PieceArea; className?: string; /** An area name before the line (the "My pieces" header names which area). */ lead?: ReactNode }) {
   if (!need) return null;
   return (
     <small className={className} data-piece-need={area} data-piece-need-kind={need.kind} data-piece-need-target={need.target} dir="auto">
       {lead ? <>{lead} · </> : null}
-      {pieceNeedText(need, lang, area)}
+      {lang === 'he' ? 'לקראת' : 'Toward'} <LevelName n={need.target} lang={lang} />: <NeedKind need={need} lang={lang} area={area} />
     </small>
   );
 }

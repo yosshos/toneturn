@@ -154,7 +154,7 @@ export function areaBar(o: { area: string; level: number | null; next: number; l
  * next (its record), earliest first; then the pieces being learned at that level, nearest first (reached clean tempo
  * share); empty slots fill the rest. `exTier`: a piece exercise's tier (library label or the own piece's estimate).
  */
-export function repertoireBar(o: { level: number | null; next: number; passes: readonly { exerciseId: string; tier: number; at: number }[]; learning: readonly { key: string; u: number; tier: number | null }[] }): AreaBar {
+export function repertoireBar(o: { level: number | null; next: number; passes: readonly { exerciseId: string; tier: number; at: number }[]; learning: readonly { key: string; u: number; tier: number | null }[]; /** Owner 2026-12-19: the level misses a named condition (a period, a character, a key; repLadder pieceNeedOf): with every slot filled, one more open slot stands for the piece that fills it (no promotion check: Repertoire has no round). */ condition?: boolean }): AreaBar {
   const ready = new Map<string, number>();
   for (const p of o.passes) if (p.tier >= o.next && p.exerciseId.startsWith('rep:')) ready.set(p.exerciseId.slice(4), Math.min(ready.get(p.exerciseId.slice(4)) ?? Infinity, p.at));
   const cells: BarCell[] = [...ready.entries()]
@@ -166,6 +166,7 @@ export function repertoireBar(o: { level: number | null; next: number; passes: r
     cells.push({ id: l.key, piece: l.key, mark: 'left', at: null, u: l.u });
   }
   for (let i = cells.length; i < PIECES_PER_LEVEL; i++) cells.push({ id: `slot-${i}`, mark: 'left', at: null });
+  if (o.condition && cells.every((c) => c.mark !== 'left')) cells.push({ id: 'slot-need', mark: 'left', at: null });
   return finish('repertoire', o.level, o.next, [{ id: 'pieces', sub: 'pieces', kind: 'pieces', cells }], false);
 }
 

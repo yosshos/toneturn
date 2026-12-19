@@ -1225,12 +1225,12 @@ function repertoireRow(course: CourseId, axis: AreaDef, src: ProgressSources, gi
   const exTier = new Map(inp.exercises.map((e) => [e.id, e.tier]));
   // the level it leads to is the shelf's (repLadder.ts shelfOf): the bar's next, else Level 1 at the start
   const repNext = row.bar?.next ?? (row.level === null ? FIRST_TARGET : row.level + 1);
-  const levelBar =
-    hasKeySets(course) && !(row.level !== null && row.level >= row.top) && repNext <= 8
-      ? repertoireBar({ level: row.level, next: repNext, passes: all, learning: inp.pieces.filter((p) => p.state.state === 'learning').map((p) => ({ key: p.key, u: p.state.bestU, tier: exTier.get(REP_PREFIX + p.key) ?? null })) })
-      : undefined;
   // owner 2026-12-19: the next level's need, named (the one shelf engine, read without picks)
   const need = row.level !== null && row.level >= row.top ? null : pieceNeedOf(shelfOf(row, repExercises, all, undefined, Date.parse(now), undefined, REP_RULE, 0));
+  const levelBar =
+    hasKeySets(course) && !(row.level !== null && row.level >= row.top) && repNext <= 8
+      ? repertoireBar({ level: row.level, next: repNext, passes: all, learning: inp.pieces.filter((p) => p.state.state === 'learning').map((p) => ({ key: p.key, u: p.state.bestU, tier: exTier.get(REP_PREFIX + p.key) ?? null })), condition: !!need && need.kind !== 'exercise' })
+      : undefined;
   return { ...row, ...(levelBar ? { levelBar } : {}), need, def: axis, played: inp.pieces.filter((p) => p.state.bestU > 0).length, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: meas.core.rankHW, passes: inp.measured, ...(inp.teacher ? { shown: meas.row.level } : {}) }, waiting: 0, rep };
 }
 

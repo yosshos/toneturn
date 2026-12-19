@@ -24,7 +24,7 @@ import { KeyNames } from './keyNames';
 import '../progress-overview.css';
 import '../progress-levels.css';
 import { countNoun } from '../engine/plural';
-import { pieceNeedText } from './pieceNeed';
+import { PieceNeedLine } from './pieceNeed';
 
 /** §2.4 the hint beside a level, with its tooltip; Ear stays hidden until A-EI-3 (gradeHint returns null). */
 export function LevelHint({ course, level, lang }: { course: CourseId; level: number | null; lang: Lang }) {
@@ -56,7 +56,7 @@ function stateLine(r: AreaRow, lang: Lang): ReactNode {
   // SPEC-ETUDES §5.4: the Études row says what counting waits for
   if (r.etudes && r.status === 'opens-later') return r.level === null && !r.etudes.learned && !r.etudes.learning ? <LevelText k="etudesStarts" lang={lang} vars={{ n: 0 }} /> : <LevelText k="etudesAdding" lang={lang} vars={{ n: r.etudes.openTop }} />;
   // owner 2026-12-19: a piece-fed area (Repertoire, Études) names what its next level still needs (the one need engine)
-  if (r.need && (r.area === 'repertoire' || r.area === 'etudes')) return pieceNeedText(r.need, lang === 'he' ? 'he' : 'en', r.area);
+  if (r.need && (r.area === 'repertoire' || r.area === 'etudes')) return <PieceNeedLine need={r.need} lang={lang === 'he' ? 'he' : 'en'} area={r.area} className="ar-need" />;
   if (r.status === 'opens-later' && r.bar) return <LevelText k="opensLater" lang={lang} vars={{ n: r.bar.next }} />;
   if (r.status === 'band-ready' && r.bar) return <LevelText k="bandReady" lang={lang} vars={{ n: r.bar.next }} />;
   if (r.level !== null && r.level >= r.top) return <LevelText k="scaleTop" lang={lang} vars={{ n: r.level }} />;
