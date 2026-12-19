@@ -38,6 +38,8 @@ export interface PieceInstrument {
   musicWords: Bi;
   /** SPEC-LEVELS-BY-COMBINATION §6: a learned piece offers variants (its axes open by the keys sub-areas; piano only). */
   variants: boolean;
+  /** The two parts are two hands on one keyboard (a one-hand passage shows the other hand greyed; the guitar's melody and bass are no hands). */
+  hands: boolean;
   /** The untimed stages wait for each note (wait mode) on this input. */
   waitMode(src: TakeSrc): boolean;
   /** The input a take will most likely use (the take itself reports the real one, TakeMetrics.src). */
@@ -72,6 +74,7 @@ export const PIANO: PieceInstrument = {
   partsStage: { en: 'Hands separate', he: 'ידיים בנפרד' },
   musicGraded: (src) => src === 'midi',
   variants: true,
+  hands: true,
   musicWords: { en: 'the written dynamics, articulation and pedal', he: 'הדינמיקה, הארטיקולציה והפדל הכתובים' },
   waitMode: (src) => src === 'midi',
   srcOf: (hasMidi) => (hasMidi ? 'midi' : 'mic'),
@@ -119,6 +122,7 @@ export const GUITAR: PieceInstrument = {
   // the microphone hears notes and time; dynamics and touch on a guitar are not measured yet ("not measured", honestly)
   musicGraded: () => false,
   variants: false,
+  hands: false,
   musicWords: { en: 'the written dynamics and phrasing (not measured on guitar yet)', he: 'הדינמיקה והפיסוק הכתובים (עוד לא נמדדים בגיטרה)' },
   waitMode: () => false,
   srcOf: (hasMidi, pref) => (hasMidi && pref === 'midi' ? 'midi' : 'mic'),
