@@ -4,7 +4,8 @@
 // 5ths or octaves, no doubled leading tone (the key's or the chord's own), tendency tones resolved by step (leading tone up,
 // chordal 7th down), no leap larger than a 4th in an upper voice, every chord tone sounded.
 import { describe, expect, it } from 'vitest';
-import { CAD_TENDENCY, cadenceVoices, parallelsBetween } from '../src/engine/drills/generate';
+import { CAD_TENDENCY, cadenceVoices } from '../src/engine/drills/generate';
+import { parallelsBetween } from '../src/engine/voicing/build';
 import { families } from '../src/engine/drills/plan';
 import { STEP_SUB } from '../src/engine/subAreas';
 import { stepInTracks } from '../src/engine/tracks';
