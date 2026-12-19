@@ -390,7 +390,19 @@ export function winLine(cs: CourseStartState, lang: Lang): string {
   if (w.kind === 'lesson') return he ? `${w.right ?? 0} מתוך ${w.total ?? 0} נכונות בניסיון הראשון` : `${w.right ?? 0} of ${w.total ?? 0} right first time`;
   const parts: string[] = [];
   if (w.bars) parts.push(he ? `${countNoun(w.bars, 'תיבות', 'he')} עם הלהקה` : `${countNoun(w.bars, 'bars', 'en')} with the band`);
-  if (w.takes) parts.push(he ? `${w.clean ?? 0} מתוך ${w.takes} ניסיונות נקיים` : `${w.clean ?? 0} of ${w.takes} takes clean`);
+  // the count and its noun agree (countNoun: "ניסיון אחד", not "1 ניסיונות"); a first session with no clean take says how many takes, never "0 clean"
+  if (w.takes) {
+    const clean = w.clean ?? 0;
+    parts.push(
+      he
+        ? clean === 0 || w.takes === 1
+          ? `${countNoun(w.takes, 'ניסיונות', 'he')}${clean && w.takes === 1 ? ', נקי' : ''}`
+          : `${clean} מתוך ${countNoun(w.takes, 'ניסיונות', 'he')} נקיים`
+        : clean === 0 || w.takes === 1
+          ? `${countNoun(w.takes, 'takes', 'en')}${clean && w.takes === 1 ? ', clean' : ''}`
+          : `${clean} of ${countNoun(w.takes, 'takes', 'en')} clean`,
+    );
+  }
   if (w.acc !== undefined && w.takes) parts.push(he ? `${Math.round(w.acc * 100)}% מהצלילים מדויקים` : `${Math.round(w.acc * 100)}% of the notes right`);
   return parts.join(' · ') || (he ? 'השיעור הראשון הושלם.' : 'Your first session is done.');
 }
@@ -482,7 +494,7 @@ export function FirstWin({
         </li>
         <li>
           <b dir="ltr">{Math.max(1, streak)}</b>
-          <span>{he ? 'ימי רצף' : streak > 1 ? 'day streak' : 'day streak'}</span>
+          <span>{he ? (Math.max(1, streak) === 1 ? 'יום רצף' : 'ימי רצף') : 'day streak'}</span>
         </li>
       </ul>
       <h2 className="cs-q">{he ? 'מה עכשיו?' : 'What next?'}</h2>
