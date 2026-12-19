@@ -50,11 +50,17 @@ export interface SungOverlay {
 
 // SPEC-EAR-SUNG-CHORD §3.2.1: the shared load (a failed load is retried by the next question's staff)
 import { loadVF, type VF } from './vexflowLoad';
-import { itemPerf, layoutPerf, pedalAt, perfSpans, piecePerfKinds, type Clef2, type ItemPerf } from '../engine/perfMarks';
+import { itemPerf, layoutPerf, pedalAt, perfSpans, piecePerfKinds, type ItemPerf } from '../engine/perfMarks';
+/** A staff's clef (a lesson's line may be in the alto or tenor clef: linePiece). */
+type Clef2 = 'treble' | 'bass' | 'alto' | 'tenor';
+/** The diatonic step on the staff's top line (C4 = 4ֲ·7): F5 treble, A3 bass, G4 alto, E4 tenor. */
+const TOP_STEP: Record<Clef2, number> = { treble: 5 * 7 + 3, bass: 3 * 7 + 5, alto: 4 * 7 + 4, tenor: 4 * 7 + 2 };
 import { drawPerf, PerfLegend, vfItemGeo } from './vfMarks';
 import { clearNow, visibleMarks, visiblePlayed, type ClearedMarks } from '../engine/piece/markClear';
 import { ClearMarksButton, useClearMarksSignal } from './MarksClear';
 import type { Dyn, ExpNote } from '../engine/drills/types';
+import { lineScore, type LineClef, type StaffLine } from '../engine/notation/linePiece';
+import { staffBox } from '../engine/staffLayout';
 
 const FIFTHS_KEY = ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#'];
 const keySpecOf = (fifths: number): string => FIFTHS_KEY[Math.max(0, Math.min(14, fifths + 7))];
@@ -89,6 +95,21 @@ export type ScoreViewProps = Parameters<typeof StaffScore>[0] & {
  */
 export function ScoreView(props: ScoreViewProps) {
   return props.piece.layout === 'chart' ? <ChartScore {...props} /> : <StaffScore {...props} />;
+}
+
+/**
+ * One staff renderer (owner rule: one shared engine per concern): a short line ג€” a lesson's shown notes, a chord, a
+ * grand-staff chord, a phrase ג€” drawn by this engine through engine/notation/linePiece, in a question card. All its bars
+ * on one line, the drawing as wide as the old line staff drew it (ג‰ˆ 44 units a note), so the heads keep their size.
+ */
+export function LineScore({ line, lang }: { line: StaffLine & { clef?: LineClef }; lang?: 'en' | 'he' }) {
+  const key = JSON.stringify(line);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- key is the line's content
+  const s = useMemo(() => lineScore(line), [key]);
+  const n = line.chord || line.grand ? 1 : line.notes.length;
+  const bars = s.piece.bars.length;
+  const units = Math.max(220, 90 + n * 44) / bars;
+  return <ScoreView piece={s.piece} clef={s.clef} grand={s.grand} timeSig={false} look="card" barsPerLine={bars} units={units} lang={lang} />;
 }
 
 /** True from 900 px on (a desk screen): 16 bars a page, else 8 (§1.2 width → page). */
@@ -195,7 +216,19 @@ function StaffScore({
   legendTitled = false,
   legendExtra,
   greyHand,
+  timeSig = true,
+  grand = false,
+  look,
+  clef: staffClef,
 }: {
+  /** The upper staff's clef where the line is not in the treble clef (a lesson's line in the bass, alto or tenor clef). */
+  clef?: Clef2;
+  /** A line with no time signature (a lesson's shown notes, a chord): NoteStaff's look, now drawn here (one staff renderer). */
+  timeSig?: boolean;
+  /** Always both staves (a grand-staff chord whose left hand may be silent: its staff shows a whole rest). */
+  grand?: boolean;
+  /** 'card': a short line inside a question card ג€” no scroll box, no height cap of its own (the screen sizes it). */
+  look?: 'card';
   /** Owner 2026-12-19 (every one-hand step shows its other hand greyed): the hand a one-hand passage does NOT ask — its notes are drawn grey (marks over them keep their colours). */
   greyHand?: 'R' | 'L';
   piece: Piece;
@@ -302,7 +335,10 @@ function StaffScore({
         const el = ref.current;
         if (cancelled || !el) return;
         el.innerHTML = '';
-        const geo = drawScore(VF, el, piece, bars, perLine, octaveClef, units, repeats ? from : null);
+        const geo = drawScore(VF, el, piece, bars, perLine, octaveClef, units, repeats ? from : null, { timeSig, grand, clef: staffClef });
+        // a card's line: the box cropped to the drawn music as the line staff cropped it (staffBox: the plain box, grown to
+        // hold a far ledger note), so the heads keep their size under the screen's height cap (no overlay reads this box)
+        if (look === 'card') cropCard(el.querySelector('svg'), geo.width, grand);
         // a later run that draws clears the text fallback of an earlier failed one
         setFailed(false);
         setDrawn({ geo, piece });
@@ -321,7 +357,7 @@ function StaffScore({
     // Owner 2026-12-04 ("in the no-tempo stage the cursor lags behind what I play"): the marks used to be drawn into the
     // score, so every note played in wait mode (a new 'ok' mark) redrew the whole piece with VexFlow — the main thread
     // busy for each key, the next keys and the cursor waiting behind it. The marks are painted on the drawn notes now.
-  }, [piece, from, last, perLine, octaveClef, units, repeats]);
+  }, [piece, from, last, perLine, octaveClef, units, repeats, timeSig, grand, staffClef, look]);
 
   // Owner 2026-12-04: the system being played and the WHOLE next one fit the box (both staves of a grand staff) — the
   // drawing a little narrower (smaller) where the box is too low for two systems at full width. The follow scroll puts
@@ -455,11 +491,12 @@ function StaffScore({
 
   return (
     <>
-    <div className={`score-view${hideNotes ? ' hide-notes' : ''}${sung ? ' sung' : ''}`} ref={wrap} data-score="1" data-hide-notes={hideNotes ? '1' : undefined}>
+    <div className={`score-view${hideNotes ? ' hide-notes' : ''}${sung ? ' sung' : ''}${look === 'card' ? ` score-card${grand ? ' grand' : ''}` : ''}`} ref={wrap} data-score="1" data-hide-notes={hideNotes ? '1' : undefined}>
       <div className="score-inner" style={fitW ? { width: fitW, marginInline: 'auto' } : undefined} data-score-fit={fitW ?? undefined}>
         {geo && sung && <SungLayer geo={geo} bars={bars} piece={piece} sung={sung} marks={marks} />}
         <div ref={ref} />
         {geo &&
+          (onBar || look !== 'card') &&
           bars.map((b, i) => {
             const g = geo.bars[i];
             if (!g) return null; // a longer range, not drawn yet
@@ -684,7 +721,7 @@ function PlayedHeads({ geo, played, marks, piece }: { geo: ScoreGeometry; played
   const place = (h: NonNullable<ScoreGeometry['heads']> extends Map<number, infer H> ? H : never, m: number, i: number) => {
     const sp = spellIn(m, keyPcOf(keyOf(i)), piece.sharps);
     const step = sp.octave * 7 + STEP[sp.letter];
-    const topStep = h.bass ? 3 * 7 + 5 : 5 * 7 + 3; // A3 / F5 on the top line
+    const topStep = h.topStep ?? (h.bass ? TOP_STEP.bass : TOP_STEP.treble); // the step on the top line
     return { sp, step, topStep, y: h.top + ((topStep - step) * h.sp) / 2 };
   };
   const out: ReactElement[] = [];
@@ -851,19 +888,34 @@ function placeSigns(svg: SVGSVGElement, signs: readonly ScoreSign[], geo: ScoreG
   return 0;
 }
 
+/** A card's line (LineScore): the viewBox cropped to the drawn music ג€” one staff as the line staff's box (staffBox), a
+ *  grand staff to its two staves with a little air. */
+function cropCard(svg: SVGSVGElement | null, w: number, grand: boolean): void {
+  if (!svg || typeof svg.getBBox !== 'function') return;
+  try {
+    const bb = svg.getBBox();
+    if (!(bb.height > 0)) return;
+    const b = grand ? { y: Math.floor(bb.y - 4), height: Math.ceil(bb.height + 10) } : staffBox({ y: bb.y, height: bb.height }, false);
+    svg.setAttribute('viewBox', `0 ${b.y} ${w} ${b.height}`);
+    svg.setAttribute('data-box', `${b.y} ${b.height}`);
+  } catch {
+    /* not laid out (hidden): keep the full box */
+  }
+}
+
 /** Scroll the score's own box (smooth where the browser supports it). */
 function scrollBox(box: HTMLElement, top: number, instant = false) {
   if (typeof box.scrollTo === 'function') box.scrollTo({ top, behavior: instant ? 'instant' : 'smooth' });
   else box.scrollTop = top;
 }
 
-function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, octaveClef = false, units?: number, signsFrom: number | null = null): ScoreGeometry {
+function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, octaveClef = false, units?: number, signsFrom: number | null = null, opts: { timeSig?: boolean; grand?: boolean; clef?: Clef2 } = {}): ScoreGeometry {
   // the key in force on each bar (a key change draws its new signature where it happens; the spelling and the accidentals
   // inside a bar follow that bar's own key)
   const keys = keyByBar(piece);
   const dispKeys = bars.map((b) => keys[b.index] ?? piece.fifths);
   const keyW = (spec: string, cancel?: string) => new VF.Stave(0, 0, 300).addKeySignature(spec, cancel).getNoteStartX() - 5;
-  const hasL = bars.some((b) => b.hands.L.some((e) => e.midis.length));
+  const hasL = !!opts.grand || bars.some((b) => b.hands.L.some((e) => e.midis.length));
   // the drawing's width follows the bars a system (≈ 300 units a bar up to 900): one bar on a phone scales to ~0.9
   const W = units ? Math.max(1, perLine) * units : Math.min(900, Math.max(1, perLine) * 300);
   const sysH = hasL ? 230 : 130;
@@ -879,7 +931,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
   const signs = signsFrom !== null ? repeatBarlines(piece) : [];
   // a tie joins the lowest heads, or (a note held on in its voice while the others move) the heads `ix` names
   const ties: { a: InstanceType<VF['StaveNote']>; b: InstanceType<VF['StaveNote']> | null; ix?: [number[], number[]] }[] = [];
-  const tagged: [InstanceType<VF['StaveNote']>, readonly number[], InstanceType<VF['Stave']>, boolean, { midis: readonly number[]; hand: 'R' | 'L'; at: number }][] = [];
+  const tagged: [InstanceType<VF['StaveNote']>, readonly number[], InstanceType<VF['Stave']>, Clef2, { midis: readonly number[]; hand: 'R' | 'L'; at: number }][] = [];
   let pendingTie: Record<string, { sn: InstanceType<VF['StaveNote']>; midis: number[]; only?: number[] } | null> = {};
   // the ornament signs drawn, for their collision-free place (notation polish 2026-12-13)
   const ornSigns: ScoreSign[] = [];
@@ -895,9 +947,9 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
       cur = n.dyn;
     });
   }
-  const defClef = (h: 'R' | 'L'): Clef2 => (h === 'L' ? 'bass' : 'treble');
+  const defClef = (h: 'R' | 'L'): Clef2 => (h === 'L' ? 'bass' : (opts.clef ?? 'treble'));
   const clefOfEv = (e: LayoutEv, h: 'R' | 'L'): Clef2 | undefined => (e.refs.length ? (pn[e.refs[0]].clef ?? defClef(h)) : undefined);
-  const clefNow: Record<'R' | 'L', Clef2> = { R: 'treble', L: 'bass' };
+  const clefNow: Record<'R' | 'L', Clef2> = { R: defClef('R'), L: 'bass' };
   type PerfItem = { sn: InstanceType<VF['StaveNote']>; perf: ItemPerf; rest: boolean };
   let sysPerf: Record<'R' | 'L', PerfItem[]> = { R: [], L: [] };
   let sysStaves: Record<'R' | 'L', InstanceType<VF['Stave']>[]> = { R: [], L: [] };
@@ -986,7 +1038,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
         top.addClef(sysClef.R, 'default', octaveClef && sysClef.R === 'treble' ? '8vb' : undefined).addKeySignature(keySpec, keyCancel);
         bot?.addClef(sysClef.L).addKeySignature(keySpec, keyCancel);
         const prev = bars[li * perLine - 1];
-        if (!prev || prev.sig.join() !== b.sig.join() || li === 0) {
+        if (opts.timeSig !== false && (!prev || prev.sig.join() !== b.sig.join() || li === 0)) {
           top.addTimeSignature(`${b.sig[0]}/${b.sig[1]}`);
           bot?.addTimeSignature(`${b.sig[0]}/${b.sig[1]}`);
         }
@@ -1040,7 +1092,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
           curClef = ec;
           const clef = ec;
           // rests of two voices sit above / below the middle so they don't collide with the other voice
-          const restKey = stem === 1 ? (clef === 'bass' ? 'f/3' : 'd/5') : stem === -1 ? (clef === 'bass' ? 'f/2' : 'f/4') : clef === 'bass' ? 'd/3' : 'b/4';
+          const restKey = stem === 1 ? (clef === 'bass' ? 'f/3' : 'd/5') : stem === -1 ? (clef === 'bass' ? 'f/2' : 'f/4') : clef === 'bass' ? 'd/3' : clef === 'alto' ? 'c/4' : clef === 'tenor' ? 'a/3' : 'b/4';
           const vd = VF_DUR[e.dur] ?? { d: 'q', dots: 0 };
           const rest = !e.midis.length;
           // under an octave-shift line the head is drawn where it is written (ott semitones from the sound)
@@ -1060,7 +1112,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
           // the arpeggio sign: a wavy vertical line before the chord (rolled, as written; no direction arrow)
           if (e.arpeggiate && !rest) sn.addModifier(new VF.Stroke(VF.Stroke.Type.ARPEGGIO_DIRECTIONLESS), 0);
           if (!rest) {
-            tagged.push([sn, e.refs, hand === 'L' && bot ? bot : top, clef === 'bass', { midis: e.midis, hand, at: barStart + e.at }]);
+            tagged.push([sn, e.refs, hand === 'L' && bot ? bot : top, clef, { midis: e.midis, hand, at: barStart + e.at }]);
             // by voice, not stem: a bar of one voice and a bar of two keep voice 1's ties
             const tk = `${hand}${stem === -1 ? 2 : 1}`;
             const pt = pendingTie[tk];
@@ -1147,7 +1199,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
   pendingTie = {};
   // each drawn note carries its Piece.notes indexes, for the live marks
   geo.heads = new Map();
-  for (const [sn, refs, st, bass, ev] of tagged) {
+  for (const [sn, refs, st, clefAt, ev] of tagged) {
     const g = sn.getSVGElement();
     g?.setAttribute('data-ni', refs.join(' '));
     // owner 2026-12-13: each head of a chord carries its own notes, so each is painted with its own mark; a head tied on
@@ -1160,7 +1212,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
         if (he && per[k]?.length) he.setAttribute('data-hi', per[k].join(' '));
       });
     }
-    const h = { x: headX(sn), top: st.getYForLine(0), sp: st.getSpacingBetweenLines(), bass };
+    const h = { x: headX(sn), top: st.getYForLine(0), sp: st.getSpacingBetweenLines(), bass: clefAt === 'bass', topStep: TOP_STEP[clefAt] };
     for (const r of refs) geo.heads.set(r, h);
   }
   const svg = el.querySelector('svg');

@@ -16,7 +16,8 @@ import { lessonSections } from '../engine/placement';
 import { earTestPlan } from '../engine/earLevelTest';
 import { TalkToggle } from './TalkToggle';
 import { PlacementMeter } from './PlacementMeter';
-import { GrandStaff, NoteStaff } from './NoteViews';
+import { NoteStaff } from './NoteViews';
+import { LineScore } from './ScoreView';
 import { PulseNotes } from './PulseNotes';
 import { SungStaff } from './SungStaff';
 import { seqPulse } from '../engine/singPulse';
@@ -704,7 +705,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
                     </figure>
                   )}
                   {q.text && <p className="choice-text" dir={/[֐-׿]/.test(q.text[lang]) ? 'rtl' : 'ltr'}>{q.text[lang]}</p>}
-                  {q.show && <NoteStaff notes={q.show.midis} chord={!!q.show.chord} keyPc={q.show.key ?? null} clef={q.show.clef ?? 'treble'} durs={q.show.durs} meter={q.show.meter} />}
+                  {q.show && <LineScore line={{ notes: q.show.midis, chord: !!q.show.chord, keyPc: q.show.key ?? null, clef: q.show.clef ?? 'treble', durs: q.show.durs, meter: q.show.meter }} lang={lang} />}
                   {q.diagram && <DiagramView d={q.diagram} settings={settings} />}
                 </div>
               ) : q.kind === 'grid' ? (
@@ -722,7 +723,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
                 <div className="choice-show place-given">
                   {q.text && <p className="choice-text">{q.text[lang]}</p>}
                   {q.given && q.given.midis.length > 0 && (q.surface !== 'staff' || q.given.midis.some((m) => !q.target.includes(m))) && (
-                    q.given.grand ? <GrandStaff notes={q.given.midis} keyPc={q.given.key ?? null} /> : <NoteStaff notes={q.given.midis} chord={!!q.given.chord} keyPc={q.given.key ?? null} clef={q.given.clef ?? 'treble'} durs={q.given.durs} />
+                    <LineScore line={{ notes: q.given.midis, chord: !!q.given.chord, grand: !!q.given.grand, keyPc: q.given.key ?? null, clef: q.given.clef ?? 'treble', durs: q.given.durs }} lang={lang} />
                   )}
                   {(!q.given || !q.given.midis.length) && !q.text && q.stimulus.length > 0 && <Orb v={v} label="♪ ?" />}
                 </div>

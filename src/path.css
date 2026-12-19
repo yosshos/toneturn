@@ -1285,7 +1285,9 @@ html[data-motion='reduced'] .wk-undo {
     line-height: 1.2;
   }
   .lesson .choice-show .note-staff svg,
-  .lesson .place-given .note-staff svg {
+  .lesson .place-given .note-staff svg,
+  .lesson .choice-show .score-card svg,
+  .lesson .place-given .score-card svg {
     max-height: clamp(64px, 13vh, 160px);
   }
   .lesson .tuner {
@@ -1364,7 +1366,9 @@ html[data-motion='reduced'] .wk-undo {
     min-height: 12px;
   }
   .lesson .choice-show .note-staff svg,
-  .lesson .note-views .note-staff svg {
+  .lesson .note-views .note-staff svg,
+  .lesson .choice-show .score-card svg,
+  .lesson .place-given .score-card svg {
     max-height: 11vh;
   }
 }
@@ -2325,6 +2329,9 @@ button.chip.on {
    (ScoreView narrows the drawing to fit two systems into this height) */
 @media (min-width: 900px) { .pc-practice .score-view { max-height: max(46vh, min(64vh, calc(100vh - 330px))); } }
 .score-view .score-inner { position: relative; }
+/* one staff renderer: a short line in a question card (LineScore) ג€” the card look the line staff had, no scroll box */
+.score-view:where(.score-card) { max-height: none; overflow: visible; width: 100%; max-width: 420px; box-sizing: border-box; padding: 4px 8px 4px 12px; border-radius: 14px; background: #fff6ea; }
+.score-view:where(.score-card) svg { max-width: 100%; height: auto; margin-inline: auto; }
 .score-view svg { display: block; }
 .score-bar { all: unset; position: absolute; box-sizing: border-box; border-radius: 6px; cursor: pointer; }
 /* §6.7: the active bar in lilac 18 % (no mint, no yellow) */
@@ -2477,10 +2484,8 @@ button.chip.on {
 .drill-refs .dr-tune { font-size: 0.8rem; color: var(--ink-dim); margin: 6px 0 2px; }
 
 /* PIANO_AUDIT P3: the grand staff of a two-hand reading item stays about one and a half staves tall (one phone screen). */
-.place-given .grand-staff svg {
+.place-given .score-card.grand svg {
   max-height: 150px;
-  width: auto;
-  margin-inline: auto;
 }
 /* The player profile (SPEC-AI §8) */
 .in-sub { margin: 10px 0 0; font-size: 0.85rem; font-weight: 700; color: var(--ink-dim); letter-spacing: 0.02em; }

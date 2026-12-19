@@ -10,7 +10,7 @@ import { VL_LEVEL_LESSON } from '../content/mini/voiceLead';
 import { MiniLessonPlayer } from './MiniLesson';
 import { STRINGS } from '../i18n/strings';
 import type { Settings } from '../storage/progress';
-import { NoteStaff } from './NoteViews';
+import { LineScore } from './ScoreView';
 
 type Lang = 'en' | 'he';
 const keyPcOf = (sig: string) => (sig === 'C' ? null : { letter: sig[0] as 'C', acc: (sig.includes('b') ? -1 : sig.includes('#') ? 1 : 0) as -1 | 0 | 1 });
@@ -48,11 +48,11 @@ export function VoiceLeadScore({ drill, result, beat = -1, lang }: { drill: Dril
             {melody ? (lang === 'he' ? 'המנגינה למעלה בכל אקורד' : 'The melody on top of each chord') : lang === 'he' ? `מתחילים כאן, ואז ${typeName(g.type).he} הקרוב` : `Start here, then the nearest ${typeName(g.type).en}`}
           </small>
           {melody ? (
-            <NoteStaff notes={melody} chord={false} keyPc={keyPc} durs={melody.map(() => 1)} />
+            <LineScore line={{ notes: melody, keyPc, durs: melody.map(() => 1) }} />
           ) : (
             <div className="vl-first" dir="ltr">
-              {hi.length > 0 && <NoteStaff notes={hi} chord keyPc={keyPc} clef="treble" />}
-              {lo.length > 0 && <NoteStaff notes={lo} chord keyPc={keyPc} clef="bass" />}
+              {hi.length > 0 && <LineScore line={{ notes: hi, chord: true, keyPc, clef: 'treble' }} />}
+              {lo.length > 0 && <LineScore line={{ notes: lo, chord: true, keyPc, clef: 'bass' }} />}
             </div>
           )}
         </div>
