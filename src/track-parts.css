@@ -2,6 +2,10 @@
    course chip and the "What's next" cards. App tokens only (studio.css / studio-chrome.css / kit.css). */
 
 .trk-nw { white-space: nowrap; }
+/* AUDIT-TRACK-SUBAREAS: an area row of a both-tracks learner, one labelled line per track */
+.sm-trackrows { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.sm-trackrow { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sm-trackrow-h .tt-tag { margin-inline-start: 0; }
 .trk-pair { white-space: nowrap; }
 .trk-cap { color: var(--c2-acc); flex: none; }
 

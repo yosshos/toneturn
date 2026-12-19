@@ -38,7 +38,10 @@ import { AxisDef, AxisName, axisNameText } from './AxisName';
 import { LevelName } from './LevelName';
 import { LevelText } from './LevelText';
 import { drawnOf, etudeFacts, KeysDoneLine, KeysLeftLine, NextGapsLine, noLevelWords } from './AreaProgress';
-import { firstLevelOf, SUB_AREA } from '../engine/subAreas';
+import { areaInTrack, firstLevelOf, SUB_AREA } from '../engine/subAreas';
+import { areaRowsByTrack } from '../engine/practice/trackScope';
+import { TrackLabel } from './TopicTree';
+import type { TrackLevelsView } from '../engine/trackLevels';
 import { AheadTag } from './AheadTag';
 import { keyGaps, type GapTarget } from '../engine/practice/keyGaps';
 import '../progress-levels.css';
@@ -100,6 +103,13 @@ export function SkillMap({
   const tv = useTrackLevels(course, progress);
   const multi = isMulti(tv);
   const areas = view.areas.filter((a) => isShownArea(a, gated));
+  // AUDIT-TRACK-SUBAREAS item 10: two tracks list every area either track counts (an area of the other track's O sub-areas
+  // only is still listed, once, under its own track), each row carrying its track's name
+  const listAreas = useMemo(() => {
+    if (!multi) return areas;
+    const rows = tv.tracks.flatMap((x) => x.areas.filter((a) => areaInTrack(a.area, x.track) && isShownArea(a, gated)));
+    return [...new Map([...areas.filter((a) => rows.some((r) => r.area === a.area)), ...rows].map((a) => [a.area, a] as const)).values()];
+  }, [multi, areas, tv, gated]);
   const items = progress.drillItems ?? {};
   // docs/mock-closed-step.html: a gap whose step waits for its Harmony step shows closed (the one gate, needs.ts)
   const closedOf = (id: string) => closedSteps(items).get(id) ?? null; // piano step ids only
@@ -185,12 +195,12 @@ export function SkillMap({
       )}
       <GroupLabel>{he ? 'תחומים' : 'Areas'}</GroupLabel>
       <div className="k-rows sm-areas" role="list" aria-label={t.skillMap}>
-        {areas.map((a) => {
+        {listAreas.map((a) => {
           const go = practise(a);
           return (
             <details key={a.area} className="sm-area" role="listitem" data-section={a.area} data-area-row={a.area} open={open === a.area} onToggle={(e) => ((e.target as HTMLDetailsElement).open ? setOpen(a.area) : open === a.area && setOpen(null))}>
               <summary>
-                <AreaLine a={a} lang={lang} onOpenGap={onOpenGap} steps={steps?.get(a.area)} sessions={starts.length} closed={closedOf} />
+                {multi ? <TrackAreaLines tv={tv} a={a} lang={lang} onOpenGap={onOpenGap} steps={steps?.get(a.area)} sessions={starts.length} closed={closedOf} /> : <AreaLine a={a} lang={lang} onOpenGap={onOpenGap} steps={steps?.get(a.area)} sessions={starts.length} closed={closedOf} />}
               </summary>
               <div className="sm-more">
                 <p className="sm-def">
@@ -333,6 +343,27 @@ export function openTracksSetting(course: string): void {
     /* private mode */
   }
   location.hash = `/course/${course}/settings`;
+}
+
+/** AUDIT-TRACK-SUBAREAS items 9-10: an area as a learner of two tracks reads it. An area both tracks share (every sub-area
+ *  shared) is one line labelled Shared; every other area is one line per track that counts it, each labelled with its track:
+ *  that track's level, its bar, what it still needs for its next level and its "from Level N" sub-areas. */
+export function TrackAreaLines({ tv, a, lang, onOpenGap, steps, sessions = 0, closed }: { tv: TrackLevelsView; a: AreaRow; lang: Lang; onOpenGap?: (t: GapTarget) => void; steps?: [number, number][]; sessions?: number; closed?: (id: string) => ClosedBy | null }) {
+  const { shared, byTrack } = areaRowsByTrack(tv, a.area);
+  const parts = shared ? [{ t: 'shared' as const, row: shared }] : byTrack.map((x) => ({ t: x.track, row: x.row }));
+  if (!parts.length) return <AreaLine a={a} lang={lang} onOpenGap={onOpenGap} steps={steps} sessions={sessions} closed={closed} />;
+  return (
+    <span className="sm-trackrows" data-area-tracks={a.area}>
+      {parts.map((x, i) => (
+        <span key={x.t} className="sm-trackrow" data-area-track={x.t}>
+          <span className="sm-trackrow-h">
+            <TrackLabel t={x.t} lang={lang} />
+          </span>
+          <AreaLine a={x.row} lang={lang} onOpenGap={onOpenGap} steps={i === 0 ? steps : undefined} sessions={sessions} closed={closed} />
+        </span>
+      ))}
+    </span>
+  );
 }
 
 /** One area row's line: the English name, a Level pill (or "Not started" once, dim), a bar to the next level, and the

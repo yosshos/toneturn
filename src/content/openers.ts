@@ -480,9 +480,10 @@ const CLASSIC_CARDS = (): HookCard[] => {
   const names: [T2, string][] = [[{ he: 'מי', en: 'E' }, '3'], [{ he: 'מי', en: 'E' }, '3'], [{ he: 'פה', en: 'F' }, '4'], [{ he: 'סול', en: 'G' }, '5']];
   return ODE().map((e, i) => ({ label: names[i][0], badge: names[i][1], snd: { n: [e] } }));
 };
-export const TRACK_OPENERS: Readonly<Record<string, Partial<Record<TrackId, Pick<CourseOpenerDef, 'road' | 'rungs'> & { hook: Omit<CourseOpenerDef['hook'], 'cards'> }>>>> = {
+export const TRACK_OPENERS: Readonly<Record<string, Partial<Record<TrackId, Pick<CourseOpenerDef, 'road' | 'rungs'> & { hook: Omit<CourseOpenerDef['hook'], 'cards'>; cards: () => HookCard[] }>>>> = {
   keys: {
     classical: {
+      cards: CLASSIC_CARDS,
       hook: {
         eyebrow: { he: 'קורס פסנתר וקלידים', en: 'Piano & keys course' },
         ask: { he: 'מה הידיים של פסנתרן יודעות?', en: 'What do a pianist’s hands know?' },
@@ -523,7 +524,7 @@ export const TRACK_OPENERS: Readonly<Record<string, Partial<Record<TrackId, Pick
 export function courseOpener(c: CourseId, jazz = false, track?: TrackId | null): CourseOpenerDef {
   const d = COURSE_OPENERS[c];
   const own = track ? TRACK_OPENERS[c]?.[track] : undefined;
-  if (own && entryRow(c, track)) return { ...d, hook: { ...own.hook, cards: c === 'keys' ? CLASSIC_CARDS() : d.hook.cards }, road: own.road, rungs: own.rungs };
+  if (own && entryRow(c, track)) return { ...d, hook: { ...own.hook, cards: own.cards() }, road: own.road, rungs: own.rungs };
   const leg = jazz ? JAZZ_LEG[c] : undefined;
   if (!leg) return d;
   return { ...d, road: { ...d.road, stations: [...d.road.stations.slice(0, 4), leg.station], ...(leg.then ? { then: leg.then } : {}), ...(leg.thenSay ? { thenSay: leg.thenSay } : {}) } };
