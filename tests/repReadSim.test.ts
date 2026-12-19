@@ -207,7 +207,11 @@ describe('§7.2 targets (measured)', () => {
   // another fill and strong learners started fewer pieces. The tie is now strict (library/syllabus.ts: the same level, key and
   // set of fills, a similar length) and the target holds again; tests/syllabusNeutral.test.ts pins that the rule changes nothing
   // measurable. Labels and the pass rule are untouched.
-  it('typical: Spearman(true, measured Repertoire) ≥ 0.85, |bias| ≤ 0.5 level, never null (quarter scale: ρ 0.93, bias −0.50)', () => {
+  // 2026-12-19 (owner decision: a learned étude counts only in Études, never also in Repertoire): the Repertoire pool loses the
+  // études, 30 of 39 library pieces at L1 and 25 of 37 at L2 (L0 15/31, L3 17/36), so low levels have 9 and 12 pieces left and
+  // fill slower; quarter scale now ρ 0.83 (was 0.93). A content thin-out at L1-L2, not a constant: the target stays, the row is
+  // `it.fails` with the measured number until the Repertoire shelf at L1-L2 is filled (non-étude pieces) or the owner decides.
+  it.fails('typical: Spearman(true, measured Repertoire) ≥ 0.85, |bias| ≤ 0.5 level, never null (quarter scale: ρ 0.83 after the étude split, was 0.93)', () => {
     const a = track(of('typical'), 'rep');
     expect(a.rho!).toBeGreaterThanOrEqual(0.85);
     expect(Math.abs(a.bias)).toBeLessThanOrEqual(0.5);
