@@ -58,7 +58,8 @@ CAT_URLS = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'urls.t
     open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ccby-urls.txt')).read().split() + \
     open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'guitar-urls.txt')).read().split() + \
     open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'urls-2026-12-08.txt')).read().split() + \
-    open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'urls-2026-12-09-jazzroots.txt')).read().split()
+    open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'urls-2026-12-09-jazzroots.txt')).read().split() + \
+    open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'urls-2026-12-19.txt')).read().split()
 if GUITAR:
     MUTO.update(MUTO_GUITAR)
     check.IMPLICIT_STAFF = True

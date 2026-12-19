@@ -75,13 +75,13 @@ describe('1. the one status comparator', () => {
   });
 });
 
-describe('2. his Level 1: both learned pieces lead the group, inside the first rows, not behind "Show all 39"', () => {
+describe('2. his Level 1: both learned pieces lead the group, inside the first rows, not behind "Show all 40"', () => {
   const piano = LIBRARY.filter((x) => x.instrument === 'piano');
   const ps = [...ownerPieces(), opened('bach-applicatio-994'), opened('czerny-821-17'), opened('minuet-f-anh113')];
   for (const lang of ['en', 'he'] as const)
     it(`${lang}: library order puts them at 1 and 19 (the bug); sorted by status they are the first two`, () => {
       const l1 = browseLibrary(piano, { level: 1 }, lang);
-      expect(l1.length).toBe(39);
+      expect(l1.length).toBe(40);
       expect(l1.findIndex((x) => x.id === 'kohler-190-27')).toBeGreaterThanOrEqual(8); // the old order hid it
       const st = libraryStandings(ps);
       const sorted = sortByStanding(l1, (x) => st.get(x.id));

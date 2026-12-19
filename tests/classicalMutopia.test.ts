@@ -140,15 +140,15 @@ describe('GUARD: pieces transcribed from a scan and checked bar by bar against i
 });
 
 describe('GUARD: the PDMX pieces (MuseScore.com CC0 scores, fallback route, scripts/pdmx/)', () => {
-  it.each(PDMX_META.map((m) => [m.id, m] as const))('%s: CC0 stated per file, unverified edition, checked ABRSM label, imports', (_id, m) => {
+  it.each(PDMX_META.map((m) => [m.id, m] as const))('%s: CC0 stated per file, unverified edition, checked board label, imports', (_id, m) => {
     expect(rightsCheck(m, 2026).errors, m.id).toEqual([]);
     expect(licenceOf(m.licence), m.id).toBe('CC0');
     expect(m.editionCheck, m.id).toBe('unverified-edition');
     expect(m.sourceEdition, m.id).toMatch(/UNVERIFIED EDITION/);
-    expect(m.sourceUrl, m.id).toMatch(/^https:\/\/musescore\.com\/user\/\d+\/scores\/\d+$/);
+    expect(m.sourceUrl, m.id).toMatch(/^https:\/\/musescore\.com\/(user\/\d+\/scores|score)\/\d+$/); // 2026-12-19: rows added from the dataset's score id carry the canonical /score/<id> link (the uploader id is in the metadata archive, not fetched)
     expect(m.sourceEdition, m.id).toMatch(/zenodo\.org\/records\/15571083/);
     expect(m.qa, m.id).toBe('unchecked');
-    expect(VERIFIED_LABELS[m.id]?.kind, m.id).toBe('abrsm');
+    expect(['abrsm', 'trinity', 'rcm'], m.id).toContain(VERIFIED_LABELS[m.id]?.kind); // a board's own list, ABRSM first, then Trinity, then RCM (pieceLabels.ts)
     expect(libraryItem(m.id)?.level, m.id).toBe(VERIFIED_LABELS[m.id].level);
     const r = importLibraryScore({ xml: xmlOf(scoreFile(m)) }, m, 2026);
     expect(r.error).toBeUndefined();

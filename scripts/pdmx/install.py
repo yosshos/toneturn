@@ -1,7 +1,9 @@
 """Copy the admitted PDMX pieces into the repo: src/content/library/<id>.musicxml and src/content/library/pdmx.ts.
 Admitted = scripts/mutopia/verify.ts passed (<outDir>/_verify.json). A re-install replaces its own previous files only.
 
-usage: python -I scripts/pdmx/install.py <outDir> <repo>"""
+usage: python -I scripts/pdmx/install.py <outDir> <repo> [--add]
+--add: the records and files already installed stay as they are; the admitted pieces of <outDir> are merged in (ids never change).
+"""
 import json
 import os
 import re
@@ -9,13 +11,14 @@ import shutil
 import sys
 
 sys.stdout.reconfigure(encoding='utf-8')
-S, W = sys.argv[1:3]
+ADD = '--add' in sys.argv
+S, W = [a for a in sys.argv[1:] if not a.startswith('--')][:2]
 v = json.load(open(os.path.join(S, '_verify.json'), encoding='utf-8'))
 ok = sorted(k for k, r in v.items() if not r.get('crash') and r.get('ok') and r['roundTrip']['diff'] == 0 and r['zeroLength'] == 0
             and not r.get('ott', {}).get('diff') and not r.get('parseWarnings'))
 lib = os.path.join(W, 'src', 'content', 'library')
 prev = os.path.join(lib, 'pdmx.ts')
-if os.path.exists(prev):
+if os.path.exists(prev) and not ADD:
     for f in re.findall(r"file: '([^']+\.musicxml)'", open(prev, encoding='utf-8').read()):
         if os.path.exists(os.path.join(lib, f)):
             os.remove(os.path.join(lib, f))
@@ -26,6 +29,13 @@ for k in ok:
     shutil.copyfile(os.path.join(S, f'{k}.musicxml'), os.path.join(lib, f'{k}.musicxml'))
     metas.append(json.load(open(os.path.join(S, f'{k}.meta.json'), encoding='utf-8')))
 metas.sort(key=lambda m: (m['level'], m['composerKey'], m['id']))
+kept = []
+if ADD and os.path.exists(prev):
+    for ln in open(prev, encoding='utf-8').read().split('\n'):
+        mm = re.match(r"  \{ id: '([^']+)'.*composerKey: '([^']*)'.*?, level: (\d+),", ln)
+        if mm:
+            assert mm.group(1) not in {m['id'] for m in metas}, mm.group(1) + ' is already installed'
+            kept.append(((int(mm.group(3)), mm.group(2), mm.group(1)), ln.rstrip('\r')))
 
 
 def ts(x):
@@ -53,6 +63,7 @@ head = [
     '',
     'export const PDMX_META: LibraryMeta[] = [',
 ]
-body = ['  ' + ts(m) + ',' for m in metas]
+body = [(( m['level'], m['composerKey'], m['id']), '  ' + ts(m) + ',') for m in metas] + kept
+body = [ln for _, ln in sorted(body, key=lambda x: x[0])]
 open(prev, 'w', encoding='utf-8', newline='\n').write('\n'.join(head + body + ['];', '']))
 print(len(ok), 'pieces installed')
