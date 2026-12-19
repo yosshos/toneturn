@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.232.0',
+    date: '2026-12-19',
+    en: ['Course entry: pick a course, its tracks, then a level test or a start from zero; timing check on the first note; settings inside each course', 'Short lessons before a new step, with Skip, in a plain adult tone', 'Études: their own classical area; after one étude the app names what the next level still needs, same as Repertoire', 'Classical and jazz tracks: each learner sees only what counts for them; the course opener and start follow the track', 'Repertoire: My pieces on top, only your level open, calmer desktop layout', 'Hanon moved to Drills with your progress kept; tempo targets by level', 'Tempo drops after a timing miss are gentle; one count-in rule with eighths at slow tempos', 'Piece coach: Toni no longer goes silent, the score scrolls to the next passage, runs without repeats are graded', 'New game: Sing your line (MIDI keyboard)', 'Hebrew fixes: ranges and English words read in the right order'],
+    he: ['כניסה לקורס: בוחרים קורס ומסלולים, ואז מבחן רמה או התחלה מאפס; בדיקת תזמון בצליל הראשון; הגדרות בתוך כל קורס', 'שיעורים קצרים לפני צעד חדש, עם דילוג, בטון בוגר', 'אטיודים: תחום קלאסי משלהם; אחרי אטיוד אחד האפליקציה אומרת מה עוד חסר לרמה הבאה, כמו ברפרטואר', 'מסלולי קלאסי וג׳אז: כל לומד רואה רק מה שנחשב לו; הפתיחה וההתחלה של הקורס לפי המסלול', 'רפרטואר: היצירות שלי למעלה, רק הרמה שלך פתוחה, תצוגה רגועה במחשב', 'האנון עבר לתרגילים, וההתקדמות שלך נשמרה; טמפו יעד לפי רמה', 'ירידת טמפו אחרי פספוס בתזמון עדינה; ספירה אחת, עם שמיניות בטמפו איטי', 'מאמן היצירות: טוני לא שותק, התווים גוללים לקטע הבא, ריצה בלי חזרות נבדקת', 'משחק חדש: שרים ומנגנים (מקלדת MIDI)', 'תיקוני עברית: טווחים ומילים באנגלית בסדר הנכון'],
+  },
+  {
     version: '0.231.0',
     date: '2026-12-19',
     en: ['Every piano level now has a short lesson; it opens from every way into a new step, with Skip', 'Lessons rewritten in a plain, adult tone', 'By-key practice follows the path level; the new Harmony steps join the 12-key rotation', 'Adding new exercises no longer shifts the difficulty of earlier ones', 'One click engine for every count-in', 'Classical left hand Alberti plays the full chord'],
