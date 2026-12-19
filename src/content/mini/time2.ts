@@ -68,8 +68,9 @@ export const LESSONS: MiniLesson[] = [
     emoji: '✂️',
     title: { en: 'Subdivide the click', he: 'לחלק את הקליק' },
     takeaway: { en: 'Inside every click live smaller, even pieces: two (eighths), three (triplets), four (sixteenths). Feel them and your taps stay steady.', he: 'בתוך כל קליק חיים חלקים קטנים ושווים: שניים (שמיניות), שלושה (טריולות), ארבעה (שש־עשריות). מרגישים אותם — וההקשות נשארות יציבות.' },
+    source: { class: 'T', ref: 'standard rhythm and meter texts: subdividing the beat, the backbeat, polyrhythm, hemiola, metric modulation and odd groupings' },
     steps: [
-      { say: { en: 'Hi {name}! A click marks the beat, but inside each beat you can feel smaller, even pieces. Listen: the click, and two notes per click. Those are eighths.', he: 'היי {name}! הקליק מסמן את הפעמה, אבל בתוך כל פעמה אפשר להרגיש חלקים קטנים ושווים. הקשיבו: הקליק, ושני צלילים לכל קליק. אלה שמיניות.' }, play: [grid(80, 8, every(8, 0.5))] },
+      { say: { en: 'A click marks the beat, but inside each beat you can feel smaller, even pieces. Listen: the click, and two notes per click. Those are eighths.', he: 'הקליק מסמן את הפעמה, אבל בתוך כל פעמה אפשר להרגיש חלקים קטנים ושווים. הקשיבו: הקליק, ושני צלילים לכל קליק. אלה שמיניות.' }, play: [grid(80, 8, every(8, 0.5))] },
       { say: { en: 'Three even notes per click are triplets. Say trip-o-let, trip-o-let, with every syllable the same length.', he: 'שלושה צלילים שווים לכל קליק הם טריולה. אמרו טְרִי־אוֹ־לָה, טְרִי־אוֹ־לָה, וכל הברה באותו אורך.' }, play: [grid(72, 8, every(8, 1 / 3))] },
       { say: { en: 'Four per click are sixteenths: one-e-and-a. The click always lands on the first of the four.', he: 'ארבעה לכל קליק הם שש־עשריות: אחת־אִי־וְ־אָה. הקליק תמיד נוחת על הראשון מהארבעה.' }, play: [grid(66, 8, every(8, 0.25))] },
       { say: { en: 'Swing turns each pair into long-short. It is the triplet with the middle note left out.', he: 'סווינג הופך כל זוג לארוך־קצר. זו הטריולה בלי הצליל האמצעי.' }, play: [grid(110, 8, every(8, 1).flatMap((x) => [x, x + 2 / 3]))] },
@@ -93,8 +94,9 @@ export const LESSONS: MiniLesson[] = [
     emoji: '🔀',
     title: { en: 'When the click moves', he: 'כשהקליק זז' },
     takeaway: { en: 'A click on 2 and 4, on beat 1 only or on the "and"s is still a steady clock. Keep your own beat and use the click to check where you are.', he: 'קליק על 2 ו־4, רק על 1 או על ה״וְ״ הוא עדיין שעון יציב. שמרו על הפעמה שלכם והשתמשו בקליק כדי לבדוק איפה אתם.' },
+    source: { class: 'T', ref: 'standard rhythm and meter texts: subdividing the beat, the backbeat, polyrhythm, hemiola, metric modulation and odd groupings' },
     steps: [
-      { say: { en: 'Hi {name}! Usually the click plays every beat: one, two, three, four. Here is the plain click with a tap on every beat.', he: 'היי {name}! בדרך כלל הקליק מנגן כל פעמה: אחת, שתיים, שלוש, ארבע. הנה הקליק הרגיל עם הקשה על כל פעמה.' }, play: [grid(92, 8, every(8, 1))] },
+      { say: { en: 'Usually the click plays every beat: one, two, three, four. Here is the plain click with a tap on every beat.', he: 'בדרך כלל הקליק מנגן כל פעמה: אחת, שתיים, שלוש, ארבע. הנה הקליק הרגיל עם הקשה על כל פעמה.' }, play: [grid(92, 8, every(8, 1))] },
       { say: { en: 'Now the click plays only on two and four, the backbeat, like a snare in pop and jazz. Beats one and three fall in the silence between.', he: 'עכשיו הקליק מנגן רק על שתיים וארבע — הבקביט, כמו סנר בפופ ובג׳אז. פעמות אחת ושלוש נופלות בשקט שביניהם.' }, play: [grid(92, 8, every(8, 1), (i) => i % 2 === 1)] },
       { say: { en: 'Harder: the click only on beat one. You fill in two, three and four yourself, evenly.', he: 'קשה יותר: הקליק רק על פעמה אחת. את שתיים, שלוש וארבע אתם ממלאים לבד, באופן שווה.' }, play: [grid(92, 12, every(12, 1), (i) => i % 4 === 0)] },
       { say: { en: 'Hardest: the click moves onto the "and"s, halfway between the beats. Don\'t follow it; tap your beat against it.', he: 'הכי קשה: הקליק עובר אל ה״וְ״, באמצע בין הפעמות. אל תלכו אחריו — הקישו את הפעמה שלכם מולו.' }, play: [grid(88, 8, every(8, 1), () => true, 0.5)] },
@@ -117,11 +119,12 @@ export const LESSONS: MiniLesson[] = [
     emoji: '🕳️',
     title: { en: 'Through the gaps', he: 'דרך השקט' },
     takeaway: { en: 'The click drops out and you keep the beat alone. When it comes back you hear at once whether you rushed or dragged.', he: 'הקליק נעלם ואתם שומרים על הפעמה לבד. כשהוא חוזר שומעים מיד אם מיהרתם או נגררתם.' },
+    source: { class: 'T', ref: 'standard rhythm and meter texts: subdividing the beat, the backbeat, polyrhythm, hemiola, metric modulation and odd groupings' },
     steps: [
-      { say: { en: 'Hi {name}! A metronome helps, but real time lives inside you. Here the click plays two bars, then stops for one, while the taps keep going.', he: 'היי {name}! מטרונום עוזר, אבל הזמן האמיתי חי בתוככם. כאן הקליק מנגן שתי תיבות ואז נעלם לתיבה אחת, וההקשות ממשיכות.' }, play: [grid(100, 12, every(12, 1), (i) => Math.floor(i / 4) !== 2)] },
+      { say: { en: 'A metronome helps, but real time lives inside you. Here the click plays two bars, then stops for one, while the taps keep going.', he: 'מטרונום עוזר, אבל הזמן האמיתי חי בתוככם. כאן הקליק מנגן שתי תיבות ואז נעלם לתיבה אחת, וההקשות ממשיכות.' }, play: [grid(100, 12, every(12, 1), (i) => Math.floor(i / 4) !== 2)] },
       { say: { en: 'When the click returns you hear at once whether you rushed. Listen: these taps run ahead in the gap and clash with the click when it comes back.', he: 'כשהקליק חוזר שומעים מיד אם מיהרתם. הקשיבו: ההקשות האלה רצות קדימה בשקט ומתנגשות בקליק כשהוא חוזר.' }, play: [grid(100, 12, every(12, 1).map((x) => (x >= 8 ? x - 0.12 * (x - 7) : x)), (i) => Math.floor(i / 4) !== 1)] },
       { say: { en: 'Now two bars on and two bars off. A longer silence means more time to drift, so stay calm and even.', he: 'עכשיו שתי תיבות עם קליק ושתיים בלי. שקט ארוך יותר הוא יותר זמן לסטות, אז הישארו רגועים ושווים.' }, play: [grid(104, 16, every(16, 1), (i) => Math.floor(i / 4) % 4 < 2)] },
-      { say: { en: 'The secret is to keep counting in your head and to move a little: a nod or a foot on every beat.', he: 'הסוד: להמשיך לספור בראש ולזוז קצת — הנהון או רגל על כל פעמה.' } },
+      { say: { en: 'Keep counting in your head and move a little: a nod or a foot on every beat.', he: 'ממשיכים לספור בראש וזזים קצת — הנהון או רגל על כל פעמה.' } },
       { say: { en: 'In the exercise, tap every beat right through the gaps. You win when your taps land together with the click as it comes back.', he: 'בתרגיל, הקישו כל פעמה גם בתוך השקט. אתם מנצחים כשההקשות נוחתות יחד עם הקליק כשהוא חוזר.' } },
     ],
     more: [
@@ -165,8 +168,9 @@ export const LESSONS: MiniLesson[] = [
     emoji: '🙌',
     title: { en: 'Two hands', he: 'שתי ידיים' },
     takeaway: { en: 'Each hand keeps its own even rhythm; they meet on the beat. For 3 against 2 say "nice cup of tea".', he: 'כל יד שומרת על מקצב שווה משלה; הן נפגשות על הפעמה. ל־3 נגד 2 אמרו ״נַייס קַאפּ אוֹף טִי״.' },
+    source: { class: 'T', ref: 'standard rhythm and meter texts: subdividing the beat, the backbeat, polyrhythm, hemiola, metric modulation and odd groupings' },
     steps: [
-      { say: { en: 'Hi {name}! Drummers and pianists play a different rhythm with each hand. Listen: the low drum plays the beat, the high one plays twice as fast. That is two against one.', he: 'היי {name}! מתופפים ופסנתרנים מנגנים מקצב שונה בכל יד. הקשיבו: התוף הנמוך מנגן את הפעמה, הגבוה פי שניים מהר. זה שתיים נגד אחת.' }, play: [poly(2, 1, 0.8, 6)] },
+      { say: { en: 'Drummers and pianists play a different rhythm with each hand. Listen: the low drum plays the beat, the high one plays twice as fast. That is two against one.', he: 'מתופפים ופסנתרנים מנגנים מקצב שונה בכל יד. הקשיבו: התוף הנמוך מנגן את הפעמה, הגבוה פי שניים מהר. זה שתיים נגד אחת.' }, play: [poly(2, 1, 0.8, 6)] },
       { say: { en: 'Three against two: one hand plays two even notes, the other plays three in the same time. They meet only on the beat.', he: 'שלוש נגד שתיים: יד אחת מנגנת שני צלילים שווים, השנייה שלושה באותו זמן. הן נפגשות רק על הפעמה.' }, play: [poly(3, 2, 1.2, 5)] },
       { say: { en: 'A handy phrase for three against two is "nice cup of tea". Nice is both hands, cup the right, of the left, tea the right.', he: 'משפט שעוזר לשלוש נגד שתיים: ״נַייס קַאפּ אוֹף טִי״. נייס — שתי הידיים, קאפ — ימין, אוף — שמאל, טי — ימין.' }, play: [poly(3, 2, 1.8, 4)] },
       { say: { en: 'Four against three is the same idea, tighter: three on the left, four on the right.', he: 'ארבע נגד שלוש זה אותו רעיון, צפוף יותר: שלוש בשמאל, ארבע בימין.' }, play: [poly(4, 3, 1.5, 4)] },

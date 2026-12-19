@@ -45,6 +45,7 @@ export const LESSONS: MiniLesson[] = [
     emoji: 'sixdim',
     title: { en: "Barry Harris's four diminished scales", he: 'ארבעת סולמות המוקטן של בארי האריס' },
     takeaway: { en: 'One diminished chord, B°7, woven with four chords: C6 (major, and m7 through the relative), Cm6 (minor, m7♭5), C7 (the dominant), C7♭5 (altered, the tritone sub).', he: 'אקורד מוקטן אחד, B°7, שזור בארבעה אקורדים: C6 (מז׳ור, ו־m7 דרך הקרוב), ‏Cm6 (מינור, m7♭5), ‏C7 (הדומיננט), ‏C7♭5 (אלטרד, תחליף הטריטון).' },
+    source: { class: 'M', ref: 'docs/BARRY-HARRIS-THEORY.md: the four diminished scales' },
     steps: [
       {
         say: { en: 'Barry built four eight-note scales on the same diminished chord, B°7. Each weaves it with a different chord, so that chord’s tones land on the beats.', he: 'בארי בנה ארבעה סולמות של שמונה צלילים על אותו מוקטן, B°7. כל אחד שוזר אותו באקורד אחר, וכך צלילי האקורד נוחתים על הפעמות.' },
@@ -102,6 +103,7 @@ export const LESSONS: MiniLesson[] = [
     emoji: 'sixdim',
     title: { en: 'Barry Harris: borrowing', he: 'בארי האריס: השאלה' },
     takeaway: { en: 'Borrowing is oblique motion: in a chord of the 6th-diminished scale, one or two voices step to another chord’s note and come back while the others hold.', he: 'השאלה היא תנועה אלכסונית: באקורד של סולם השישית־מוקטן, קול אחד או שניים עוברים לצליל של אקורד אחר וחוזרים, והאחרים מחזיקים.' },
+    source: { class: 'M', ref: 'docs/BARRY-HARRIS-THEORY.md: borrowing between the 6 chord and the diminished chord' },
     steps: [
       {
         say: { en: 'Take a C6 chord: A, C, E, G. Hold three notes and let the top one step down to F, from the diminished, and back to G.', he: 'קחו אקורד C6: לה, דו, מי, סול. מחזיקים שלושה צלילים ומורידים את העליון לפה, מהמוקטן, וחזרה לסול.' },
@@ -156,6 +158,7 @@ export const LESSONS: MiniLesson[] = [
     emoji: 'indep',
     title: { en: 'Hand independence', he: 'עצמאות הידיים' },
     takeaway: { en: 'Each hand keeps its own job: a held note against moving fingers, two voices in one hand, an ostinato under a melody, different rhythms, touch and loudness per hand.', he: 'לכל יד התפקיד שלה: צליל מוחזק מול אצבעות נעות, שני קולות ביד אחת, אוסטינטו מתחת למנגינה, מקצבים שונים, מגע ועוצמה לכל יד.' },
+    source: { class: 'I', ref: 'standard piano method books: thumb crossing, black keys and positions, clefs, chord symbols, sight-reading, left-hand patterns, hand independence' },
     steps: [
       {
         say: { en: 'Hold one key down while the other fingers keep moving. The held finger stays still and relaxed, and the key stays down.', he: 'מחזיקים קליד אחד לחוץ בזמן שהאצבעות האחרות ממשיכות לנוע. האצבע המוחזקת נשארת שקטה ורפויה, והקליד נשאר למטה.' },
@@ -209,6 +212,7 @@ export const LESSONS: MiniLesson[] = [
     emoji: 'harmlad',
     title: { en: 'Harmonizing a scale', he: 'הרמוניזציה של סולם' },
     takeaway: { en: 'Stack the scale’s own 3rds on every degree: 3rds, triads, then 7th chords, arpeggiated and block, then drop 2 and drop 3 — up and down the scale.', he: 'בונים על כל דרגה את הטרצות של הסולם עצמו: טרצות, משולשים, ואז ספטאקורדים, בארפג׳יו ובבלוק, ואז דרופ 2 ודרופ 3 — לאורך הסולם, עולה ויורד.' },
+    source: { class: 'T', ref: 'standard theory texts: key signatures, seventh chords, scales and modes, harmony of the key, post-tonal modes' },
     steps: [
       {
         say: { en: 'Every scale holds its own chords. First play it note by note, up and down two octaves.', he: 'כל סולם מחזיק את האקורדים שלו. קודם מנגנים אותו צליל אחר צליל, עולה ויורד שתי אוקטבות.' },

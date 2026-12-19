@@ -32,6 +32,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'Chord tones on the strong beats, 1 and 3. On beat 4 an approach note leads into the next root: a half step, the next root’s 5th, or a scale step.',
       he: 'צלילי אקורד על הפעמות החזקות, 1 ו־3. בפעמה 4 צליל גישה מוביל אל השורש הבא: חצי טון, הקווינטה של השורש הבא, או צעד בסולם.',
     },
+    source: { class: 'J', ref: 'standard jazz theory and jazz piano texts: the topic of this lesson (triad pairs, guide tones, spread voicings, scale choice, walking lines, ii-V-I and substitutes, voicings, jazz comping)' },
     steps: [
       {
         say: { en: 'A walking line plays one note on every beat. It starts simply: the root and the 5th, two notes a bar.', he: 'בס מהלך מנגן צליל אחד בכל פעמה. מתחילים פשוט: השורש והקווינטה, שני צלילים בתיבה.' },
@@ -309,9 +310,10 @@ export const LESSONS: MiniLesson[] = [
       en: 'A quarter is one beat, two eighths share a beat, a rest is a silence you count. Count aloud: 1 & 2 &.',
       he: 'רבע הוא פעמה אחת, שתי שמיניות חולקות פעמה, הפסקה היא שקט שסופרים. סופרים בקול: 1 וְ 2 וְ.',
     },
+    source: { class: 'I', ref: 'standard piano method books: thumb crossing, black keys and positions, clefs, chord symbols, sight-reading, left-hand patterns, hand independence' },
     steps: [
       {
-        say: { en: 'Hi {name}! Rhythm starts with the beat, a steady pulse you can count. Count one, two, three, four, and play one note on each.', he: 'היי {name}! מקצב מתחיל בפעמה, דופק יציב שאפשר לספור. סופרים אחת, שתיים, שלוש, ארבע, ומנגנים צליל אחד על כל אחת.' },
+        say: { en: 'Rhythm starts with the beat, a steady pulse you can count. Count one, two, three, four, and play one note on each.', he: 'מקצב מתחיל בפעמה, דופק יציב שאפשר לספור. סופרים אחת, שתיים, שלוש, ארבע, ומנגנים צליל אחד על כל אחת.' },
         play: [hits(80, 4, [[0, 1], [1, 1], [2, 1], [3, 1]])],
         show: { notes: [60, 60, 60, 60], durs: [1, 1, 1, 1], text: { en: '1 2 3 4', he: '1 2 3 4' } },
       },
@@ -335,7 +337,7 @@ export const LESSONS: MiniLesson[] = [
         play: [hits(80, 4, [[0, 1], [1, 0.5], [1.5, 0.5], [2, 1]], 40)],
       },
       {
-        say: { en: 'Your turn: play with the click. The app measures every onset against the beat, so a clean rest counts as much as a clean note.', he: 'תורכם: מנגנים עם הקליק. האפליקציה מודדת כל כניסה מול הפעמה, אז הפסקה נקייה שווה כמו צליל נקי.' },
+        say: { en: 'In the exercise: play with the click. The app measures every onset against the beat, so a clean rest counts as much as a clean note.', he: 'בתרגיל: מנגנים עם הקליק. האפליקציה מודדת כל כניסה מול הפעמה, אז הפסקה נקייה שווה כמו צליל נקי.' },
         show: { text: { en: 'count aloud · play with the click', he: 'לספור בקול · לנגן עם הקליק' } },
       },
     ],
@@ -377,9 +379,10 @@ export const LESSONS: MiniLesson[] = [
       en: 'Root and 5th, the Alberti bass, stride, shells: four ways for one hand to give both the bass and the harmony.',
       he: 'שורש וקווינטה, בס אלברטי, סטרייד, שלדים: ארבע דרכים ליד אחת לתת גם את הבס וגם את ההרמוניה.',
     },
+    source: { class: 'I', ref: 'standard piano method books: thumb crossing, black keys and positions, clefs, chord symbols, sight-reading, left-hand patterns, hand independence' },
     steps: [
       {
-        say: { en: 'Hi {name}! Under a melody the left hand has two jobs: the bass and the harmony. The simplest way is the root and the 5th.', he: 'היי {name}! מתחת למנגינה ליד שמאל יש שתי עבודות: הבס וההרמוניה. הדרך הפשוטה ביותר היא השורש והקווינטה.' },
+        say: { en: 'Under a melody the left hand has two jobs: the bass and the harmony. The simplest way is the root and the 5th.', he: 'מתחת למנגינה ליד שמאל יש שתי עבודות: הבס וההרמוניה. הדרך הפשוטה ביותר היא השורש והקווינטה.' },
         play: [chord([36, 43], 0.9), chord([36, 43], 0.9), chord([41, 48], 0.9), chord([36, 43], 0.9)],
         show: { notes: [36, 43], chord: true, clef: 'bass', text: { en: 'R + 5', he: 'R + 5' } },
       },
@@ -399,7 +402,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'Dm7 1-7 · G7 1-3 · Cmaj7 1-7', he: 'Dm7 1-7 · G7 1-3 · Cmaj7 1-7' } },
       },
       {
-        say: { en: 'Your turn: each new pattern starts slowly, in free time where the notes are new, then climbs the tempo ladder in all twelve keys. Keep the left hand softer than the melody.', he: 'תורכם: כל תבנית חדשה מתחילה לאט, בזמן חופשי כשהצלילים חדשים, ואז מטפסת בסולם הטמפו בכל שנים־עשר הסולמות. יד שמאל שקטה יותר מהמנגינה.' },
+        say: { en: 'In the exercise: each new pattern starts slowly, in free time where the notes are new, then climbs the tempo ladder in all twelve keys. Keep the left hand softer than the melody.', he: 'בתרגיל: כל תבנית חדשה מתחילה לאט, בזמן חופשי כשהצלילים חדשים, ואז מטפסת בסולם הטמפו בכל שנים־עשר הסולמות. יד שמאל שקטה יותר מהמנגינה.' },
         show: { text: { en: 'slow · free · then the ladder', he: 'לאט · חופשי · ואז הסולם' } },
       },
     ],

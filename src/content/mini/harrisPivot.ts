@@ -25,6 +25,7 @@ export const PIVOT_LESSON: MiniLesson = {
     en: 'A pivot is an arpeggio with some notes moved an octave: same order, new contour. The classic: the root on top, then drop to the 3rd below and climb 3-5-7. Cmaj7 = C, then E G B. The drop is a minor 6th over a major 3rd, a major 6th over a minor 3rd.',
     he: 'פיבוט הוא ארפג׳ שחלק מהצלילים שלו זזו אוקטבה: אותו סדר, קו מתאר חדש. הקלאסי: השורש למעלה, אז ירידה לטרצה שמתחתיו ועלייה 3-5-7. ‏Cmaj7 = דו, ואז מי סול סי. הירידה היא סקסטה קטנה מעל טרצה גדולה, סקסטה גדולה מעל טרצה קטנה.',
   },
+  source: { class: 'M', ref: 'docs/BARRY-HARRIS-THEORY.md: the pivot arpeggio' },
   steps: [
     {
       say: { en: 'An arpeggio usually climbs straight up from the root: C, E, G, B.', he: 'ארפג׳ בדרך כלל עולה ישר מהשורש: דו, מי, סול, סי.' },
@@ -52,7 +53,7 @@ export const PIVOT_LESSON: MiniLesson = {
       show: { text: { en: 'C6 · C°7', he: 'C6 · C°7' } },
     },
     {
-      say: { en: 'Practice it in all twelve keys: first in free time, then on the click. Your turn.', he: 'מתרגלים בכל שנים־עשר הסולמות: קודם בזמן חופשי, אחר כך עם הקליק. תורכם.' },
+      say: { en: 'Practice it in all twelve keys: first in free time, then on the click, one key after another.', he: 'מתרגלים בכל שנים־עשר הסולמות: קודם בזמן חופשי, אחר כך עם הקליק, סולם אחרי סולם.' },
       play: [chord([48, 52, 55, 59], 0.8), notes(MAJ7)],
       show: { text: { en: 'top → drop → climb', he: 'למעלה ← ירידה ← עלייה' } },
     },

@@ -20,9 +20,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '𝄞',
     title: { en: 'Learning lines by ear', he: 'ללמוד קווים בשמיעה' },
     takeaway: { en: 'Sing it before you play it, find the first note against the chord, then learn the line in short chunks, each landing on a chord tone.', he: 'לשיר לפני שמנגנים, למצוא את הצליל הראשון מול האקורד, ואז ללמוד את הקו בקטעים קצרים, שכל אחד נוחת על צליל אקורד.' },
+    source: { class: 'J', ref: 'standard jazz theory and jazz piano texts: the topic of this lesson (triad pairs, guide tones, spread voicings, scale choice, walking lines, ii-V-I and substitutes, voicings, jazz comping)' },
     steps: [
       {
-        say: { en: 'Hi {name}! Here a phrase plays over its chords, and you play it back. First, sing it: if you can sing it, your hands can find it.', he: 'היי {name}! כאן משפט מתנגן מעל האקורדים שלו, ואתם מנגנים אותו בחזרה. קודם שירו אותו: אם אפשר לשיר אותו, הידיים ימצאו אותו.' },
+        say: { en: 'Here a phrase plays over its chords, and you play it back. First, sing it: if you can sing it, your hands can find it.', he: 'כאן משפט מתנגן מעל האקורדים שלו, ואתם מנגנים אותו בחזרה. קודם שירו אותו: אם אפשר לשיר אותו, הידיים ימצאו אותו.' },
         play: [chord(G7, 0.6), notes(PHRASE), chord(CMAJ7, 0.8)],
         show: { notes: PHRASE, text: { en: 'sing it first', he: 'קודם לשיר' } },
       },
@@ -42,7 +43,7 @@ export const LESSONS: MiniLesson[] = [
         show: { notes: [65, 63, 64], text: { en: 'F · D♯ → E', he: 'F · D♯ → E' } },
       },
       {
-        say: { en: 'Your turn: hear the phrase, replay it or slow it down if you need, then play it back in time. Every note counts on its own.', he: 'תורכם: שמעו את המשפט, השמיעו שוב או האטו אם צריך, ואז נגנו אותו בחזרה בזמן. כל צליל נספר בפני עצמו.' },
+        say: { en: 'In the exercise: hear the phrase, replay it or slow it down if you need, then play it back in time. Every note counts on its own.', he: 'בתרגיל: שמעו את המשפט, השמיעו שוב או האטו אם צריך, ואז נגנו אותו בחזרה בזמן. כל צליל נספר בפני עצמו.' },
       },
     ],
     more: [

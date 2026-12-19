@@ -14,9 +14,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '𝄞',
     title: { en: 'Triads to the nearest inversion', he: 'משולשים להיפוך הקרוב' },
     takeaway: { en: 'Keep the common tone, move the other voices to the nearest notes: C–E–G to C–F–A, not a jump to F–A–C.', he: 'משאירים את הצליל המשותף ומזיזים את שאר הקולות לצליל הקרוב: דו–מי–סול לדו–פה–לה, ולא קפיצה לפה–לה–דו.' },
+    source: { class: 'T', ref: 'standard harmony and voice-leading texts: nearest-inversion voice leading of triads and seventh chords' },
     steps: [
       {
-        say: { en: 'Hi {name}! Play C major, then F major, both in root position. The whole hand jumps, and it sounds like blocks.', he: 'היי {name}! נגנו דו מז׳ור ואז פה מז׳ור, שניהם במצב יסודי. כל היד קופצת, וזה נשמע כמו קוביות.' },
+        say: { en: 'Play C major, then F major, both in root position. The whole hand jumps, and it sounds like blocks.', he: 'נגנו דו מז׳ור ואז פה מז׳ור, שניהם במצב יסודי. כל היד קופצת, וזה נשמע כמו קוביות.' },
         play: [ch([60, 64, 67]), ch([65, 69, 72])],
         show: { text: { en: 'C → F', he: 'C → F' } },
       },
@@ -34,7 +35,7 @@ export const LESSONS: MiniLesson[] = [
         play: [ch([60, 65, 69], 0.9), ch([59, 62, 67], 0.9), ch([60, 64, 67])],
       },
       {
-        say: { en: 'Your turn: you see only the chord names and the first chord. Find the nearest inversion each time. The app counts how far your voices moved.', he: 'תורכם: רואים רק את שמות האקורדים ואת האקורד הראשון. מוצאים בכל פעם את ההיפוך הקרוב. האפליקציה סופרת כמה הקולות שלכם זזו.' },
+        say: { en: 'In the exercise: you see only the chord names and the first chord. Find the nearest inversion each time. The app counts how far your voices moved.', he: 'בתרגיל: רואים רק את שמות האקורדים ואת האקורד הראשון. מוצאים בכל פעם את ההיפוך הקרוב. האפליקציה סופרת כמה הקולות שלכם זזו.' },
         show: { text: { en: 'C · F · G · C', he: 'C · F · G · C' } },
       },
     ],
@@ -75,9 +76,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '𝄞',
     title: { en: 'Guide tones: the 7th falls to the 3rd', he: 'צלילים מנחים: הספטימה יורדת לטרצה' },
     takeaway: { en: 'In ii–V–I the 7th of each chord falls a step to the 3rd of the next, and the 3rd stays as the next 7th.', he: 'ב־ii–V–I הספטימה של כל אקורד יורדת בצעד לטרצה של הבא, והטרצה נשארת כספטימה של הבא.' },
+    source: { class: 'J', ref: 'standard jazz theory and jazz piano texts: the topic of this lesson (triad pairs, guide tones, spread voicings, scale choice, walking lines, ii-V-I and substitutes, voicings, jazz comping)' },
     steps: [
       {
-        say: { en: 'Hi {name}! Two notes tell a 7th chord who it is: the 3rd and the 7th. D minor 7: F and C.', he: 'היי {name}! שני צלילים אומרים לספטאקורד מי הוא: הטרצה והספטימה. רה מינור 7: פה ודו.' },
+        say: { en: 'Two notes tell a 7th chord who it is: the 3rd and the 7th. D minor 7: F and C.', he: 'שני צלילים אומרים לספטאקורד מי הוא: הטרצה והספטימה. רה מינור 7: פה ודו.' },
         play: [ch([50, 65, 72])],
         show: { notes: [65, 72], chord: true },
       },
@@ -95,7 +97,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: '7 → 3', he: '7 → 3' } },
       },
       {
-        say: { en: 'Your turn: the root in the left hand, the 3rd and 7th in the right. Start from the written pair and move one note at a time.', he: 'תורכם: השורש ביד שמאל, הטרצה והספטימה ביד ימין. מתחילים מהזוג הכתוב ומזיזים צליל אחד בכל פעם.' },
+        say: { en: 'In the exercise: the root in the left hand, the 3rd and 7th in the right. Start from the written pair and move one note at a time.', he: 'בתרגיל: השורש ביד שמאל, הטרצה והספטימה ביד ימין. מתחילים מהזוג הכתוב ומזיזים צליל אחד בכל פעם.' },
         show: { text: { en: 'Dm7 · G7 · Cmaj7', he: 'Dm7 · G7 · Cmaj7' } },
       },
     ],
@@ -136,9 +138,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '𝄞',
     title: { en: 'Close-position 7th chords', he: 'ספטאקורדים במצב צמוד' },
     takeaway: { en: 'Four notes inside an octave: ii–V–I alternates root position and second inversion, two voices moving each time.', he: 'ארבעה צלילים בתוך אוקטבה: ii–V–I מחליף בין מצב יסודי להיפוך שני, ושני קולות זזים בכל פעם.' },
+    source: { class: 'T', ref: 'standard harmony and voice-leading texts: nearest-inversion voice leading of triads and seventh chords' },
     steps: [
       {
-        say: { en: 'Hi {name}! Now all four notes of the chord, close together. D minor 7 in root position: D, F, A, C.', he: 'היי {name}! עכשיו כל ארבעת צלילי האקורד, צמודים. רה מינור 7 במצב יסודי: רה, פה, לה, דו.' },
+        say: { en: 'Now all four notes of the chord, close together. D minor 7 in root position: D, F, A, C.', he: 'עכשיו כל ארבעת צלילי האקורד, צמודים. רה מינור 7 במצב יסודי: רה, פה, לה, דו.' },
         play: [ch([62, 65, 69, 72])],
         show: { notes: [62, 65, 69, 72], chord: true },
       },
@@ -156,7 +159,7 @@ export const LESSONS: MiniLesson[] = [
         play: [ch([57, 60, 62, 65], 0.8), ch([55, 59, 62, 65], 0.8), ch([55, 59, 60, 64])],
       },
       {
-        say: { en: 'Your turn, in every key. Then around the cycle of fifths: eight chords, each a short step down, the hand staying in one place.', he: 'תורכם, בכל הסולמות. ואחר כך במעגל הקווינטות: שמונה אקורדים, כל אחד צעד קטן למטה, והיד נשארת במקום אחד.' },
+        say: { en: 'In every key. Then around the cycle of fifths: eight chords, each a short step down, the hand staying in one place.', he: 'בכל הסולמות. ואחר כך במעגל הקווינטות: שמונה אקורדים, כל אחד צעד קטן למטה, והיד נשארת במקום אחד.' },
         show: { text: { en: 'Cmaj7 · Fmaj7 · Bm7♭5 · Em7 · Am7 · Dm7 · G7 · Cmaj7', he: 'Cmaj7 · Fmaj7 · Bm7♭5 · Em7 · Am7 · Dm7 · G7 · Cmaj7' } },
       },
     ],
@@ -258,9 +261,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '𝄞',
     title: { en: 'Spread voicings and a melody on top', he: 'קולות פרוסים ומנגינה למעלה' },
     takeaway: { en: 'Left hand root and 7th, right hand 3–5–9 led by step; with a melody, the melody note is always the top voice.', he: 'ביד שמאל שורש וספטימה, ביד ימין 3–5–9 בצעדים; עם מנגינה, צליל המנגינה הוא תמיד הקול העליון.' },
+    source: { class: 'J', ref: 'standard jazz theory and jazz piano texts: the topic of this lesson (triad pairs, guide tones, spread voicings, scale choice, walking lines, ii-V-I and substitutes, voicings, jazz comping)' },
     steps: [
       {
-        say: { en: 'Hi {name}! A spread voicing uses both hands. Left hand: the root and the 7th. D and C for D minor 7.', he: 'היי {name}! קול פרוס משתמש בשתי הידיים. יד שמאל: השורש והספטימה. רה ודו לרה מינור 7.' },
+        say: { en: 'A spread voicing uses both hands. Left hand: the root and the 7th. D and C for D minor 7.', he: 'קול פרוס משתמש בשתי הידיים. יד שמאל: השורש והספטימה. רה ודו לרה מינור 7.' },
         play: [ch([50, 60])],
         show: { notes: [50, 60], chord: true, clef: 'bass' },
       },
@@ -278,7 +282,7 @@ export const LESSONS: MiniLesson[] = [
         play: [ch([50, 69, 72, 74, 77], 0.9), ch([43, 71, 74, 76, 77], 0.9), ch([48, 71, 72, 74, 76])],
       },
       {
-        say: { en: 'Your turn: chord names, and a melody when there is one. Choose voicings that carry it.', he: 'תורכם: שמות אקורדים, ומנגינה כשיש. בוחרים קולות שנושאים אותה.' },
+        say: { en: 'In the exercise: chord names, and a melody when there is one. Choose voicings that carry it.', he: 'בתרגיל: שמות אקורדים, ומנגינה כשיש. בוחרים קולות שנושאים אותה.' },
         show: { text: { en: 'Dm7 · G7 · Cmaj7', he: 'Dm7 · G7 · Cmaj7' } },
       },
     ],

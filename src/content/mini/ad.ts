@@ -353,9 +353,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '🧭',
     title: { en: 'Endings, key changes and fitting chords', he: 'סיומות, מעברי סולם ואקורדים מתאימים' },
     takeaway: { en: 'Phrases end in different ways (cadences), music can move to a new home (modulation), and every melody note suggests the chords that fit under it.', he: 'משפטים נגמרים בדרכים שונות (קדנצות), מוזיקה יכולה לעבור לבית חדש (מודולציה), וכל צליל במנגינה מרמז על האקורדים שמתאימים מתחתיו.' },
+    source: { class: 'T', ref: 'standard harmony texts: cadences, endings, key changes and chord function' },
     steps: [
       {
-        say: { en: 'Hi {name}! A cadence is how a phrase ends — like punctuation. Five to one is a full stop. Four to one is a gentle "Amen".', he: 'היי {name}! קדנצה היא הדרך שבה משפט נגמר — כמו סימן פיסוק. חמש לאחת זו נקודה. ארבע לאחת זה "אמן" עדין.' },
+        say: { en: 'A cadence is how a phrase ends — like punctuation. Five to one is a full stop. Four to one is a gentle "Amen".', he: 'קדנצה היא הדרך שבה משפט נגמר — כמו סימן פיסוק. חמש לאחת זו נקודה. ארבע לאחת זה "אמן" עדין.' },
         play: [phrase([I, IV, V, I]), rest(0.4), phrase([I, V, IV, I])],
         show: { text: { en: 'V → I · IV → I', he: 'V → I · IV → I' } },
       },
@@ -375,7 +376,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'C A F → IV', he: 'דו לה פה ← IV' } },
       },
       {
-        say: { en: 'Your turn! Name the ending, hear whether the key changed, and choose the chord that fits the tune.', he: 'תורכם! תנו שם לסיומת, שמעו אם הסולם השתנה, ובחרו את האקורד שמתאים למנגינה.' },
+        say: { en: 'In the exercise: name the ending, hear whether the key changed, and choose the chord that fits the tune.', he: 'בתרגיל: תנו שם לסיומת, שמעו אם הסולם השתנה, ובחרו את האקורד שמתאים למנגינה.' },
         show: { text: { en: 'I IV V vi', he: 'I IV V vi' } },
       },
     ],

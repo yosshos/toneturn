@@ -14,9 +14,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '𝄞',
     title: { en: 'Barry Harris chords', he: 'האקורדים של בארי האריס' },
     takeaway: { en: 'C6 and B°7 share no note and together make an 8-note scale: harmonize each scale note with whichever of the two holds it.', he: 'ל-C6 ול-B°7 אין צליל משותף, ויחד הם סולם של 8 צלילים: כל צליל בסולם מקבל את האקורד מבין השניים שמכיל אותו.' },
+    source: { class: 'M', ref: 'docs/BARRY-HARRIS-THEORY.md: the 6 chord and the diminished chord on the keys' },
     steps: [
       {
-        say: { en: 'Hi {name}! Barry Harris built his harmony on two chords. The 6th chord: C, E, G, A.', he: 'היי {name}! בארי האריס בנה את ההרמוניה שלו על שני אקורדים. אקורד השישית: דו, מי, סול, לה.' },
+        say: { en: 'Barry Harris built his harmony on two chords. The 6th chord: C, E, G, A.', he: 'בארי האריס בנה את ההרמוניה שלו על שני אקורדים. אקורד השישית: דו, מי, סול, לה.' },
         play: [chord([60, 64, 67, 69])],
         show: { notes: [60, 64, 67, 69] },
       },
@@ -34,7 +35,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([62, 65, 68, 71], 0.8), chord([64, 67, 69, 72])],
       },
       {
-        say: { en: 'Your turn: build the shapes on the keys, from the note I give.', he: 'תורכם: בנו את הצורות על הקלידים, מהצליל שאני נותן.' },
+        say: { en: 'In the exercise: build the shapes on the keys, from the note you get.', he: 'בתרגיל: בנו את הצורות על הקלידים, מהצליל שמקבלים.' },
         show: { text: { en: 'C6 · B°7 · C6', he: 'C6 · B°7 · C6' } },
       },
     ],

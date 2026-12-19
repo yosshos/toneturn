@@ -16,6 +16,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'A cadence chart is a short progression that lands on a key, written in Roman numerals: learn it once, play it in all 12 keys and in every voicing.',
       he: 'דף קדנצה הוא מהלך קצר שנוחת על סולם, כתוב בספרות רומיות: לומדים אותו פעם אחת, ומנגנים אותו בכל 12 הסולמות ובכל צורת קול.',
     },
+    source: { class: 'T', ref: 'standard harmony texts: cadences, endings, key changes and chord function' },
     steps: [
       {
         say: { en: 'A cadence chart is a short progression that lands on a key: the ii–V–I, the turnaround, the backdoor, the tritone sub. Each is written in Roman numerals, so it fits every key.', he: 'דף קדנצה הוא מהלך קצר שנוחת על סולם: ii–V–I, הטרנאראונד, הדלת האחורית, תחליף הטריטון. כל אחד כתוב בספרות רומיות, ולכן הוא מתאים לכל סולם.' },

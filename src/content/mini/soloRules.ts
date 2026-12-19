@@ -19,9 +19,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '𝄞',
     title: { en: 'Improvising by rule cards', he: 'אלתור לפי כרטיסי כללים' },
     takeaway: { en: 'You improvise; each rule card checks one thing in what you play: a guide tone on each change, an approach, Barry Harris’s rules, an enclosure, a pivot.', he: 'אתם מאלתרים; כל כרטיס כלל בודק דבר אחד במה שאתם מנגנים: צליל מנחה בכל החלפה, גישה, החוקים של בארי האריס, כיתור, פיבוט.' },
+    source: { class: 'A', ref: 'the app: how the rule cards, the comp-and-solo take and the written chorus are measured' },
     steps: [
       {
-        say: { en: 'Hi {name}! Here nothing is written. You improvise over the form, and the cards say what must be in your line.', he: 'היי {name}! כאן שום דבר לא כתוב. אתם מאלתרים על הצורה, והכרטיסים אומרים מה חייב להיות בקו שלכם.' },
+        say: { en: 'Here nothing is written. You improvise over the form, and the cards say what must be in your line.', he: 'כאן שום דבר לא כתוב. אתם מאלתרים על הצורה, והכרטיסים אומרים מה חייב להיות בקו שלכם.' },
         play: [chord(DM7, 0.8), chord(G7, 0.8), chord(CMAJ7, 1.2)],
       },
       {
@@ -39,7 +40,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord(G7, 0.6), notes([67, 65, 65, 64, 62, 60, 59, 57], 0.22)],
       },
       {
-        say: { en: 'Your turn. The band plays the form; the result shows each card with how many times you kept it. Start slow.', he: 'תורכם. הלהקה מנגנת את הצורה; התוצאה מראה כל כרטיס וכמה פעמים שמרתם עליו. מתחילים לאט.' },
+        say: { en: 'In the exercise: the band plays the form; the result shows each card with how many times you kept it. Start slow.', he: 'בתרגיל: הלהקה מנגנת את הצורה; התוצאה מראה כל כרטיס וכמה פעמים שמרתם עליו. מתחילים לאט.' },
       },
     ],
     more: [
@@ -72,9 +73,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '𝄞',
     title: { en: 'Comp and solo on one instrument', he: 'ללוות ולאלתר על כלי אחד' },
     takeaway: { en: 'Piano: the left hand comps written shells or rootless voicings, the right hand improvises under the cards. Guitar: a bar of chords, a bar of line. Bass: a bar of walking, a bar of fill.', he: 'פסנתר: יד שמאל מלווה בשלדים או בקולות בלי שורש, יד ימין מאלתרת לפי הכרטיסים. גיטרה: תיבת אקורדים, תיבת קו. בס: תיבת בס מהלך, תיבת מעבר.' },
+    source: { class: 'A', ref: 'the app: how the rule cards, the comp-and-solo take and the written chorus are measured' },
     steps: [
       {
-        say: { en: 'Hi {name}! Now you are the band and the soloist. The comping is written and graded note for note.', he: 'היי {name}! עכשיו אתם גם הלהקה וגם הסולן. הליווי כתוב ונבדק צליל אחר צליל.' },
+        say: { en: 'Now you are the band and the soloist. The comping is written and graded note for note.', he: 'עכשיו אתם גם הלהקה וגם הסולן. הליווי כתוב ונבדק צליל אחר צליל.' },
         play: [chord([43, 53, 59], 0.8), chord([48, 52, 59], 1)],
       },
       {
@@ -90,7 +92,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([43, 53, 59], 0.6), notes([62, 64, 65, 67], 0.22)],
       },
       {
-        say: { en: 'Your turn. Start slower than you think: the left hand must not wait for the right.', he: 'תורכם. התחילו לאט יותר ממה שנראה לכם: יד שמאל לא מחכה ליד ימין.' },
+        say: { en: 'Start slower than you think: the left hand must not wait for the right.', he: 'התחילו לאט יותר ממה שנראה לכם: יד שמאל לא מחכה ליד ימין.' },
       },
     ],
     more: [
@@ -122,9 +124,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '𝄞',
     title: { en: 'Write and play a solo chorus', he: 'לכתוב ולנגן כורוס סולו' },
     takeaway: { en: 'Build a chorus bar by bar from vocabulary cells and licks, check it against the rules, then play it note for note: free time first, then up the tempo ladder, in every key.', he: 'בונים כורוס תיבה אחר תיבה מתאי אוצר מילים ומליקים, בודקים אותו מול החוקים, ואז מנגנים אותו צליל אחר צליל: קודם בזמן חופשי, אחר כך בסולם הטמפו, בכל הסולמות.' },
+    source: { class: 'A', ref: 'the app: how the rule cards, the comp-and-solo take and the written chorus are measured' },
     steps: [
       {
-        say: { en: 'Hi {name}! Choose a cell for every bar: arpeggio, scale line, enclosure, guide tones, pivot, approach, a rest, or a lick.', he: 'היי {name}! בחרו תא לכל תיבה: ארפג׳יו, קו סולם, כיתור, צלילים מנחים, פיבוט, גישה, מנוחה, או ליק.' },
+        say: { en: 'Choose a cell for every bar: arpeggio, scale line, enclosure, guide tones, pivot, approach, a rest, or a lick.', he: 'בחרו תא לכל תיבה: ארפג׳יו, קו סולם, כיתור, צלילים מנחים, פיבוט, גישה, מנוחה, או ליק.' },
       },
       {
         say: { en: 'The check under the grid counts the bars that start on a chord tone and the changes you reach by a step.', he: 'הבדיקה מתחת לרשת סופרת את התיבות שמתחילות בצליל אקורד ואת ההחלפות שמגיעים אליהן בצעד.' },

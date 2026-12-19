@@ -19,6 +19,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'A key change goes through a door: a pivot chord both keys share, a ii–V of the new key, a tritone sub, the common diminished, or no door at all (direct, or the pop lift).',
       he: 'מעבר סולם עובר דרך דלת: אקורד ציר ששני הסולמות חולקים, ii–V של הסולם החדש, תחליף טריטון, המוקטן המשותף, או בלי דלת בכלל (ישירות, או ההרמה הפופית).',
     },
+    source: { class: 'J', ref: 'standard jazz theory and jazz piano texts: the topic of this lesson (triad pairs, guide tones, spread voicings, scale choice, walking lines, ii-V-I and substitutes, voicings, jazz comping)' },
     steps: [
       {
         say: { en: 'A key change needs a door: a chord that leads out of the old key into the new one. Here are the doors jazz and pop use most.', he: 'מעבר סולם צריך דלת: אקורד שמוביל מהסולם הישן אל החדש. אלה הדלתות שג׳אז ופופ משתמשים בהן הכי הרבה.' },
@@ -50,7 +51,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'C ‖ E♭ · C ‖ D♭', he: 'C ‖ E♭ · C ‖ D♭' } },
       },
       {
-        say: { en: 'Your turn: each door in all twelve keys, first in free time, then on the click. Lead every voice to the nearest note.', he: 'תורכם: כל דלת בכל שנים־עשר הסולמות, קודם בזמן חופשי, אחר כך עם המטרונום. הובילו כל קול לצליל הקרוב.' },
+        say: { en: 'In the exercise: each door in all twelve keys, first in free time, then on the click. Lead every voice to the nearest note.', he: 'בתרגיל: כל דלת בכל שנים־עשר הסולמות, קודם בזמן חופשי, אחר כך עם המטרונום. הובילו כל קול לצליל הקרוב.' },
       },
     ],
     more: [

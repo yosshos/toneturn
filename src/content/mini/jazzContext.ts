@@ -27,9 +27,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '𝄞',
     title: { en: 'The brothers', he: 'האחים' },
     takeaway: { en: 'G7, B♭7, D♭7 and E7 share one diminished chord as their 7♭9 without the root (B D F A♭), so each can stand in for the V and resolve to C.', he: 'G7, ‏B♭7, ‏D♭7 ו־E7 חולקים אקורד מוקטן אחד כ־7♭9 שלהם בלי השורש (B D F A♭), ולכן כל אחד מהם יכול לעמוד במקום ה־V ולהיפתר לדו.' },
+    source: { class: 'J', ref: 'standard jazz theory and jazz piano texts: the topic of this lesson in context (dominant substitutes, the backdoor, triad pairs, Coltrane changes, intros and endings, ballad comping)' },
     steps: [
       {
-        say: { en: 'Hi {name}! Take G7 with a flat 9 and leave out its root. What is left is a diminished chord: B, D, F and A flat.', he: 'היי {name}! קחו G7 עם נונה קטנה והשמיטו את השורש. מה שנשאר הוא אקורד מוקטן: סי, רה, פה ולה במול.' },
+        say: { en: 'Take G7 with a flat 9 and leave out its root. What is left is a diminished chord: B, D, F and A flat.', he: 'קחו G7 עם נונה קטנה והשמיטו את השורש. מה שנשאר הוא אקורד מוקטן: סי, רה, פה ולה במול.' },
         play: [chord(G7), rest(0.3), chord(DIM)],
         show: { notes: DIM, chord: true, text: { en: 'G7♭9 − G = B°7', he: 'G7♭9 בלי G = B°7' } },
       },
@@ -51,7 +52,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord(DB7, 0.6), notes([61, 65, 68, 71, 74, 71, 68, 65, 64], 0.22)],
       },
       {
-        say: { en: 'Your turn: each brother as an arpeggio into C, then inside a ii–V–I, comped, all four in turn, in a turnaround and in a blues. Lines start in free time.', he: 'תורכם: כל אח כארפג׳יו אל דו, ואז בתוך ii–V–I, בליווי, כל הארבעה בתורם, בטרנאראונד ובבלוז. קווים מתחילים בזמן חופשי.' },
+        say: { en: 'In the exercise: each brother as an arpeggio into C, then inside a ii–V–I, comped, all four in turn, in a turnaround and in a blues. Lines start in free time.', he: 'בתרגיל: כל אח כארפג׳יו אל דו, ואז בתוך ii–V–I, בליווי, כל הארבעה בתורם, בטרנאראונד ובבלוז. קווים מתחילים בזמן חופשי.' },
       },
     ],
     more: [
@@ -86,9 +87,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '𝄞',
     title: { en: 'The backdoor', he: 'הדלת האחורית' },
     takeaway: { en: 'iv7 – ♭VII7 – I: borrowed from the minor key, the ♭VII7 comes home from a whole step below.', he: 'iv7 – ♭VII7 – I: שאול מהמינור, ה־♭VII7 חוזר הביתה מטון שלם מתחת.' },
+    source: { class: 'J', ref: 'standard jazz theory and jazz piano texts: the topic of this lesson in context (dominant substitutes, the backdoor, triad pairs, Coltrane changes, intros and endings, ballad comping)' },
     steps: [
       {
-        say: { en: 'Hi {name}! The front door to C is G7. The backdoor is B flat 7, and it often comes right after F minor 7.', he: 'היי {name}! הדלת הראשית לדו היא G7. הדלת האחורית היא B♭7, והיא באה הרבה פעמים מיד אחרי Fm7.' },
+        say: { en: 'The front door to C is G7. The backdoor is B flat 7, and it often comes right after F minor 7.', he: 'הדלת הראשית לדו היא G7. הדלת האחורית היא B♭7, והיא באה הרבה פעמים מיד אחרי Fm7.' },
         play: [chord(FM7), chord(BB7), chord(CMAJ7, 1.6)],
         show: { text: { en: 'Fm7 – B♭7 – Cmaj7', he: 'Fm7 – B♭7 – Cmaj7' } },
       },
@@ -105,7 +107,7 @@ export const LESSONS: MiniLesson[] = [
         say: { en: 'Over B flat 7 a bebop line keeps chord tones on the beats and lands on a tone of C on beat one.', he: 'מעל B♭7 קו ביבופ שומר על צלילי אקורד על הפעמות ונוחת על צליל של דו בפעמה אחת.' },
       },
       {
-        say: { en: 'Your turn: comp the backdoor, play its guide tones, then a bebop line over B flat 7 into C, and the same colours inside a tune.', he: 'תורכם: לוו את הדלת האחורית, נגנו את הצלילים המנחים שלה, ואז קו ביבופ על B♭7 אל דו, ואותם צבעים בתוך שיר.' },
+        say: { en: 'In the exercise: comp the backdoor, play its guide tones, then a bebop line over B flat 7 into C, and the same colours inside a tune.', he: 'בתרגיל: לוו את הדלת האחורית, נגנו את הצלילים המנחים שלה, ואז קו ביבופ על B♭7 אל דו, ואותם צבעים בתוך שיר.' },
       },
     ],
     more: [
@@ -137,9 +139,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '𝄞',
     title: { en: 'Triad pairs and pentatonics over a form', he: 'זוגות משולשים ופנטטוניות על צורה' },
     takeaway: { en: 'Change the pair or the pentatonic with every chord: over Cmaj7 D and Em, over Dm7 F and G; over G7 the major pentatonic on A.', he: 'מחליפים את הזוג או את הפנטטוני עם כל אקורד: מעל Cmaj7 ‏D ו־Em, מעל Dm7 ‏F ו־G; מעל G7 הפנטטוני המז׳ורי על לה.' },
+    source: { class: 'J', ref: 'standard jazz theory and jazz piano texts: the topic of this lesson in context (dominant substitutes, the backdoor, triad pairs, Coltrane changes, intros and endings, ballad comping)' },
     steps: [
       {
-        say: { en: 'Hi {name}! Over a one-chord vamp, one triad pair is easy. Over a ii–V–I, every chord needs its own pair.', he: 'היי {name}! על ואמפ של אקורד אחד, זוג משולשים אחד זה קל. על ii–V–I, לכל אקורד צריך זוג משלו.' },
+        say: { en: 'Over a one-chord vamp, one triad pair is easy. Over a ii–V–I, every chord needs its own pair.', he: 'על ואמפ של אקורד אחד, זוג משולשים אחד זה קל. על ii–V–I, לכל אקורד צריך זוג משלו.' },
         play: [chord(DM7, 0.8), notes([65, 69, 72, 67, 71, 74], 0.2), chord(CMAJ7, 0.8), notes([62, 66, 69, 64, 67, 71], 0.2)],
         show: { text: { en: 'Dm7: F + G · Cmaj7: D + Em', he: 'Dm7: ‏F + G · ‏Cmaj7: ‏D + Em' } },
       },
@@ -156,7 +159,7 @@ export const LESSONS: MiniLesson[] = [
         say: { en: 'Change exactly when the chord changes. The new pair or pentatonic starts on beat one of the bar.', he: 'מחליפים בדיוק כשהאקורד מתחלף. הזוג או הפנטטוני החדש מתחיל בפעמה אחת של התיבה.' },
       },
       {
-        say: { en: 'Your turn: pairs and pentatonics through ii–V–I, a minor ii–V–i, a blues and a modal form. Each line starts in free time.', he: 'תורכם: זוגות ופנטטוניות לאורך ii–V–I, ‏ii–V–i מינורי, בלוז וצורה מודאלית. כל קו מתחיל בזמן חופשי.' },
+        say: { en: 'In the exercise: pairs and pentatonics through ii–V–I, a minor ii–V–i, a blues and a modal form. Each line starts in free time.', he: 'בתרגיל: זוגות ופנטטוניות לאורך ii–V–I, ‏ii–V–i מינורי, בלוז וצורה מודאלית. כל קו מתחיל בזמן חופשי.' },
       },
     ],
     more: [
@@ -188,9 +191,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '𝄞',
     title: { en: 'The Coltrane sub', he: 'תחליף קולטריין' },
     takeaway: { en: 'Over a ii–V–I, reach the tonic through keys a major 3rd apart: Dm7 E♭7 A♭maj7 B7 Emaj7 G7 Cmaj7.', he: 'מעל ii–V–I, מגיעים לטוניקה דרך סולמות במרחק טרצה גדולה: Dm7 E♭7 A♭maj7 B7 Emaj7 G7 Cmaj7.' },
+    source: { class: 'J', ref: 'standard jazz theory and jazz piano texts: the topic of this lesson in context (dominant substitutes, the backdoor, triad pairs, Coltrane changes, intros and endings, ballad comping)' },
     steps: [
       {
-        say: { en: 'Hi {name}! Keep the first and last chords of a ii–V–I. In between, visit A flat and E, a major third apart, each with its own V.', he: 'היי {name}! משאירים את האקורד הראשון והאחרון של ii–V–I. באמצע מבקרים בלה במול ובמי, במרחק טרצה גדולה, כל אחד עם ה־V שלו.' },
+        say: { en: 'Keep the first and last chords of a ii–V–I. In between, visit A flat and E, a major third apart, each with its own V.', he: 'משאירים את האקורד הראשון והאחרון של ii–V–I. באמצע מבקרים בלה במול ובמי, במרחק טרצה גדולה, כל אחד עם ה־V שלו.' },
         show: { text: { en: 'Dm7 E♭7 | A♭ B7 | E G7 | C', he: 'Dm7 E♭7 | A♭ B7 | E G7 | C' } },
         play: [chord(DM7, 0.6), chord([39, 55, 61, 65], 0.6), chord([44, 55, 60, 63], 0.6), chord([47, 63, 69, 73], 0.6), chord([40, 56, 59, 63], 0.6), chord(G7, 0.6), chord(CMAJ7, 1.2)],
       },
@@ -206,7 +210,7 @@ export const LESSONS: MiniLesson[] = [
         say: { en: 'In the comping, shells keep it simple: root, third and seventh on each chord.', he: 'בליווי, שלדים שומרים על פשטות: שורש, טרצה וספטימה על כל אקורד.' },
       },
       {
-        say: { en: 'Your turn: the line, then comp it in shells or drop 2. Bass players walk it. The line starts in free time.', he: 'תורכם: הקו, ואז ליווי בשלדים או בדרופ 2. נגני בס מהלכים אותו. הקו מתחיל בזמן חופשי.' },
+        say: { en: 'In the exercise you play the line, then comp it in shells or drop 2. Bass players walk it. The line starts in free time.', he: 'בתרגיל מנגנים את הקו, ואז מלווים בשלדים או בדרופ 2. נגני בס מהלכים אותו. הקו מתחיל בזמן חופשי.' },
       },
     ],
     more: [
@@ -238,9 +242,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '𝄞',
     title: { en: 'Intros and endings', he: 'פתיחות וסיומים' },
     takeaway: { en: 'Intros: the I–vi–ii–V vamp or the tune’s last four bars. Endings: the Basie tag, ♭VI7–♭II7–I, or the iii–VI–ii–V tag three times.', he: 'פתיחות: ואמפ I–vi–ii–V או ארבע התיבות האחרונות של השיר. סיומים: התג של בייסי, ‏♭VI7–♭II7–I, או תג iii–VI–ii–V שלוש פעמים.' },
+    source: { class: 'J', ref: 'standard jazz theory and jazz piano texts: the topic of this lesson in context (dominant substitutes, the backdoor, triad pairs, Coltrane changes, intros and endings, ballad comping)' },
     steps: [
       {
-        say: { en: 'Hi {name}! The simplest intro is a vamp on one, six, two, five, two beats each, until the band comes in.', he: 'היי {name}! הפתיחה הפשוטה ביותר היא ואמפ על אחת, שש, שתיים, חמש, שתי פעמות לכל אחד, עד שהלהקה נכנסת.' },
+        say: { en: 'The simplest intro is a vamp on one, six, two, five, two beats each, until the band comes in.', he: 'הפתיחה הפשוטה ביותר היא ואמפ על אחת, שש, שתיים, חמש, שתי פעמות לכל אחד, עד שהלהקה נכנסת.' },
         show: { text: { en: 'I – vi – ii – V', he: 'I – vi – ii – V' } },
         play: [chord(CMAJ7, 0.6), chord([45, 60, 64, 67], 0.6), chord(DM7, 0.6), chord(G7, 0.6), chord(CMAJ7, 1)],
       },
@@ -256,7 +261,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([40, 55, 59, 62], 0.5), chord([45, 55, 61, 64], 0.5), chord(DM7, 0.5), chord(G7, 0.5), chord(CMAJ7, 1.2)],
       },
       {
-        say: { en: 'Your turn: comp the intros and the endings, and play the Basie tag before the last hit.', he: 'תורכם: לוו את הפתיחות ואת הסיומים, ונגנו את התג של בייסי לפני המכה האחרונה.' },
+        say: { en: 'In the exercise: comp the intros and the endings, and play the Basie tag before the last hit.', he: 'בתרגיל: לוו את הפתיחות ואת הסיומים, ונגנו את התג של בייסי לפני המכה האחרונה.' },
       },
     ],
     more: [
@@ -288,9 +293,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '𝄞',
     title: { en: 'Ballad comping', he: 'ליווי בלדה' },
     takeaway: { en: 'Slow tempo, full sound: the left hand plays a 10th or a shell, the right hand four notes (3, 5, 7, 9) above it.', he: 'טמפו איטי, צליל מלא: יד שמאל מנגנת דצימה או שלד, יד ימין ארבעה צלילים (3, 5, 7, 9) מעליה.' },
+    source: { class: 'J', ref: 'standard jazz theory and jazz piano texts: the topic of this lesson in context (dominant substitutes, the backdoor, triad pairs, Coltrane changes, intros and endings, ballad comping)' },
     steps: [
       {
-        say: { en: 'Hi {name}! A ballad has room. The left hand plays the root and the tenth; the right hand a rootless chord above middle C.', he: 'היי {name}! בבלדה יש מקום. יד שמאל מנגנת שורש ודצימה; יד ימין אקורד בלי שורש מעל דו האמצעי.' },
+        say: { en: 'A ballad has room. The left hand plays the root and the tenth; the right hand a rootless chord above middle C.', he: 'בבלדה יש מקום. יד שמאל מנגנת שורש ודצימה; יד ימין אקורד בלי שורש מעל דו האמצעי.' },
         play: [chord([36, 52, 64, 67, 71, 74], 2)],
         show: { notes: [36, 52, 64, 67, 71, 74], chord: true, text: { en: 'LH 1–10 · RH 3-5-7-9', he: 'שמאל 1–10 · ימין 3-5-7-9' } },
       },
@@ -306,7 +312,7 @@ export const LESSONS: MiniLesson[] = [
         say: { en: 'Play both hands exactly together, softly, and let each chord ring for its full length before the next one.', he: 'מנגנים את שתי הידיים בדיוק יחד, ונותנים לכל אקורד להישמע לכל אורכו.' },
       },
       {
-        say: { en: 'Your turn: a ballad progression in tenths, then in shells with two chords a bar. Guitarists play it in drop 2.', he: 'תורכם: מהלך בלדה בדצימות, ואז בשלדים עם שני אקורדים בתיבה. גיטריסטים מנגנים אותו בדרופ 2.' },
+        say: { en: 'In the exercise: a ballad progression in tenths, then in shells with two chords a bar. Guitarists play it in drop 2.', he: 'בתרגיל: מהלך בלדה בדצימות, ואז בשלדים עם שני אקורדים בתיבה. גיטריסטים מנגנים אותו בדרופ 2.' },
       },
     ],
     more: [

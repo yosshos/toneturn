@@ -250,13 +250,14 @@ export const LESSONS: MiniLesson[] = [
     emoji: '🌀',
     title: { en: 'Ornaments', he: 'קישוטים' },
     takeaway: { en: 'Trill: fast alternation with the note above. Mordent: note, the one below, note. Upper mordent: note, the one above, note. Turn: above, note, below, note. Appoggiatura: a leaning note on the beat that resolves.', he: 'טריל: החלפה מהירה עם הצליל שמעל. מורדנט: הצליל, הצליל שמתחת, הצליל. מורדנט עליון: הצליל, הצליל שמעל, הצליל. גרופטו: מעל, הצליל, מתחת, הצליל. אפוג׳יאטורה: צליל נשען על הפעמה שנפתר.' },
+    source: { class: 'T', ref: 'standard notation texts: the signs and written-out forms of ornaments' },
     steps: [
       { say: { en: 'A trill shakes quickly between a note and the one above it.', he: 'טריל מתנדנד מהר בין צליל לצליל שמעליו.' }, play: [melody([74, 72, 74, 72, 74, 72, 74, 72, 72], [0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 1], 72)], playFirst: true, show: { text: { en: 'tr', he: 'tr' } } },
       { say: { en: 'A mordent is quick: the note, the one below, and back. The upper mordent goes above instead.', he: 'מורדנט הוא מהיר: הצליל, הצליל שמתחת, וחזרה. המורדנט העליון הולך למעלה במקום.' }, play: [melody([72, 71, 72], [0.25, 0.25, 1.5], 72), rest(0.3), melody([72, 74, 72], [0.25, 0.25, 1.5], 72)], show: { text: { en: 'C B C · C D C', he: 'דו סי דו · דו רה דו' } } },
       { say: { en: 'A turn circles the note: above, the note, below, the note.', he: 'גרופטו מקיף את הצליל: מעל, הצליל, מתחת, הצליל.' }, play: [melody([74, 72, 71, 72], [0.5, 0.5, 0.5, 1.5], 72)], show: { notes: [74, 72, 71, 72], key: 'C', clef: 'treble' } },
       { say: { en: 'An appoggiatura leans on the beat — a sigh — and then resolves to the real note.', he: 'אפוג׳יאטורה נשענת על הפעמה — כמו אנחה — ואז נפתרת לצליל האמיתי.' }, play: [melody([74, 72], [1, 1.5], 66)], show: { notes: [74, 72], key: 'C', clef: 'treble' } },
       { say: { en: 'On paper an ornament is often just a small sign above the note. Players read the sign and add the extra notes themselves, in the style of the music.', he: 'בכתב קישוט הוא לעיתים קרובות רק סימן קטן מעל התו. הנגנים קוראים את הסימן ומוסיפים את הצלילים בעצמם, לפי סגנון המוזיקה.' }, play: [melody([72, 74, 72, 71, 72], [0.5, 0.5, 0.5, 0.5, 2], 72)], show: { notes: [72, 74, 72, 71, 72], key: 'C', clef: 'treble' } },
-      { say: { en: 'Your turn! Look at the notes written out, count how many there are, and name the ornament.', he: 'תורכם! הסתכלו על התווים הכתובים, ספרו כמה יש, ותנו שם לקישוט.' }, show: { text: { en: 'tr · ∿ · ∽', he: 'tr · ∿ · ∽' } } },
+      { say: { en: 'In the exercise: look at the notes written out, count how many there are, and name the ornament.', he: 'בתרגיל: הסתכלו על התווים הכתובים, ספרו כמה יש, ותנו שם לקישוט.' }, show: { text: { en: 'tr · ∿ · ∽', he: 'tr · ∿ · ∽' } } },
     ],
     more: [
       { say: { en: 'Ornaments decorate a main note. They are usually written as a small sign, not in full, and the player supplies the notes — so the exact execution depends on the period and the style.', he: 'קישוטים מעטרים צליל עיקרי. בדרך כלל הם נכתבים כסימן קטן, לא במלואם, והנגן משלים את הצלילים — ולכן הביצוע המדויק תלוי בתקופה ובסגנון.' } },

@@ -46,6 +46,7 @@ export const LESSONS: MiniLesson[] = [
     emoji: 'scale',
     title: { en: 'The minor pentatonic', he: 'הפנטטוני המינורי' },
     takeaway: { en: 'Five notes: 1, flat 3, 4, 5, flat 7. The same notes as the major pentatonic a minor 3rd up.', he: 'חמישה צלילים: 1, ‏3 במול, 4, 5, ‏7 במול. אותם צלילים כמו הפנטטוני המז׳ורי טרצה קטנה מעל.' },
+    source: { class: 'T', ref: 'standard theory texts: key signatures, seventh chords, scales and modes, harmony of the key, post-tonal modes' },
     steps: [
       {
         say: { en: 'The minor pentatonic has five notes: the root, the flat 3, the 4, the 5 and the flat 7. In A minor: A, C, D, E, G.', he: 'לפנטטוני המינורי חמישה צלילים: השורש, 3 במול, 4, 5 ו־7 במול. בלה מינור: A, ‏C, ‏D, ‏E, ‏G.' },
@@ -109,6 +110,7 @@ export const LESSONS: MiniLesson[] = [
     emoji: 'jazz',
     title: { en: 'Digital patterns: 1-2-3-5', he: 'תבניות דיגיטליות: 1-2-3-5' },
     takeaway: { en: 'Four notes of the chord and its 9th, in every order, then round the cycle of 4ths, each cell from the nearest root.', he: 'ארבעה צלילים של האקורד והנונה שלו, בכל סדר, ואז לאורך מעגל הקוורטות, כל תא מהשורש הקרוב.' },
+    source: { class: 'J', ref: 'standard jazz theory and jazz piano texts: the topic of this lesson (triad pairs, guide tones, spread voicings, scale choice, walking lines, ii-V-I and substitutes, voicings, jazz comping)' },
     steps: [
       {
         say: { en: 'A digital pattern is a short cell named by its degrees. The most used is 1-2-3-5: root, 2nd, 3rd and 5th of the chord.', he: 'תבנית דיגיטלית היא תא קצר שנקרא לפי הדרגות שלו. הנפוצה ביותר היא 1-2-3-5: שורש, סקונדה, טרצה וקווינטה של האקורד.' },
@@ -171,6 +173,7 @@ export const LESSONS: MiniLesson[] = [
     emoji: 'jazz',
     title: { en: 'Jazz waltz comping', he: 'ליווי ואלס ג׳אז' },
     takeaway: { en: 'Three beats a bar, swung. Comp on 2 and 3 while the bass takes 1, or two dotted quarters across the bar.', he: 'שלוש פעמות בתיבה, בסווינג. מלווים על 2 ועל 3 כשהבס לוקח את 1, או שני רבעים מנוקדים לאורך התיבה.' },
+    source: { class: 'J', ref: 'standard jazz theory and jazz piano texts: the topic of this lesson (triad pairs, guide tones, spread voicings, scale choice, walking lines, ii-V-I and substitutes, voicings, jazz comping)' },
     steps: [
       {
         say: { en: 'A jazz waltz is in 3/4: three beats a bar, with swung 8ths. Count it: one, two, three. The left hand comps with rootless voicings, as in 4/4.', he: 'ואלס ג׳אז הוא ב־3/4: שלוש פעמות בתיבה, עם שמיניות בסווינג. סופרים: אחת, שתיים, שלוש. יד שמאל מלווה בפריסות בלי שורש, כמו ב־4/4.' },

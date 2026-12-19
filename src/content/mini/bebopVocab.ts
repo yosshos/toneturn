@@ -23,9 +23,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '𝄞',
     title: { en: 'Approach notes', he: 'צלילי גישה' },
     takeaway: { en: 'A chord tone on the beat, reached from a half step below or above, from two half steps away, or from the 5th above it (the dominant approach).', he: 'צליל אקורד על הפעמה, שמגיעים אליו מחצי טון מתחת או מעל, משני חצאי טונים, או מהקווינטה שמעליו (גישה דומיננטית).' },
+    source: { class: 'J', ref: 'standard bebop-vocabulary texts: approach notes, enclosures, chord tones on the beat, the swing click' },
     steps: [
       {
-        say: { en: 'Hi {name}! A bebop line puts a chord tone on the beat. The note just before it can come from outside the chord.', he: 'היי {name}! קו ביבופ שם צליל אקורד על הפעמה. הצליל שלפניו יכול לבוא מחוץ לאקורד.' },
+        say: { en: 'A bebop line puts a chord tone on the beat. The note just before it can come from outside the chord.', he: 'קו ביבופ שם צליל אקורד על הפעמה. הצליל שלפניו יכול לבוא מחוץ לאקורד.' },
         play: [chord(CMAJ7), notes([63, 64], 0.4)],
         show: { notes: [63, 64], text: { en: 'D♯ → E', he: 'D♯ → E' } },
       },
@@ -45,7 +46,7 @@ export const LESSONS: MiniLesson[] = [
         show: { notes: [71, 64], text: { en: '5th above → target', he: 'קווינטה מעל ← מטרה' } },
       },
       {
-        say: { en: 'Your turn: every chord tone in turn on a held chord, then the 3rds and 7ths through ii–V–I. It starts in free time.', he: 'תורכם: כל צליל באקורד בתורו על אקורד מוחזק, ואז הטרצות והספטימות לאורך ii–V–I. מתחילים בזמן חופשי.' },
+        say: { en: 'In the exercise you play every chord tone in turn on a held chord, then the 3rds and 7ths through ii–V–I. It starts in free time.', he: 'בתרגיל מנגנים כל צליל באקורד בתורו על אקורד מוחזק, ואז את הטרצות והספטימות לאורך ii–V–I. מתחילים בזמן חופשי.' },
       },
     ],
     more: [
@@ -77,9 +78,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '𝄞',
     title: { en: 'Enclosures', he: 'כיתורים' },
     takeaway: { en: 'Surround the target from both sides before it lands: half step above and below, scale step above and half step below, the 4-note bebop enclosure, the delayed resolution.', he: 'מקיפים את צליל המטרה משני הצדדים לפני שהוא נוחת: חצי טון מעל ומתחת, צעד בסולם מעל וחצי טון מתחת, כיתור הביבופ בארבעה צלילים, הפתרון המושהה.' },
+    source: { class: 'J', ref: 'standard bebop-vocabulary texts: approach notes, enclosures, chord tones on the beat, the swing click' },
     steps: [
       {
-        say: { en: 'Hi {name}! An enclosure surrounds the target. Into E: F above, D sharp below, then E on the beat.', he: 'היי {name}! כיתור מקיף את צליל המטרה. אל מי: פה מעל, רה דיאז מתחת, ואז מי על הפעמה.' },
+        say: { en: 'An enclosure surrounds the target. Into E: F above, D sharp below, then E on the beat.', he: 'כיתור מקיף את צליל המטרה. אל מי: פה מעל, רה דיאז מתחת, ואז מי על הפעמה.' },
         play: [chord(CMAJ7, 0.8), notes([65, 63, 64], 0.3)],
         show: { notes: [65, 63, 64], text: { en: 'F · D♯ · E', he: 'F · D♯ · E' } },
       },
@@ -99,7 +101,7 @@ export const LESSONS: MiniLesson[] = [
         show: { notes: [66, 65, 63, 64], text: { en: '+2 +1 −1 → target', he: '‎+2 +1 −1 ← מטרה' } },
       },
       {
-        say: { en: 'The delayed resolution circles once more: F, D sharp, D, D sharp, then E. Your turn, in free time first.', he: 'הפתרון המושהה מסתובב עוד פעם: פה, רה דיאז, רה, רה דיאז, ואז מי. תורכם, קודם בזמן חופשי.' },
+        say: { en: 'The delayed resolution circles once more: F, D sharp, D, D sharp, then E. Play it in free time first.', he: 'הפתרון המושהה מסתובב עוד פעם: פה, רה דיאז, רה, רה דיאז, ואז מי. נגנו אותו קודם בזמן חופשי.' },
         play: [notes([65, 63, 62, 63, 64], 0.26)],
         show: { notes: [65, 63, 62, 63, 64], text: { en: 'delayed', he: 'מושהה' } },
       },
@@ -133,9 +135,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '𝄞',
     title: { en: 'The click moves', he: 'הקליק זז' },
     takeaway: { en: 'Swing with the click on 2 and 4, then the click on the "and", then a click that drops out for a bar. You keep the time, the click only checks it.', he: 'סווינג עם קליק על 2 ו־4, אחר כך קליק על ה"וְ", ואז קליק שנעלם לתיבה. אתם מחזיקים את הזמן, הקליק רק בודק.' },
+    source: { class: 'J', ref: 'standard bebop-vocabulary texts: approach notes, enclosures, chord tones on the beat, the swing click' },
     steps: [
       {
-        say: { en: 'Hi {name}! In swing the drummer’s hi-hat closes on 2 and 4. Hear the click there and feel 1 and 3 yourself.', he: 'היי {name}! בסווינג ההיי־האט של המתופף נסגר על 2 ו־4. שמעו את הקליק שם, והרגישו את 1 ו־3 בעצמכם.' },
+        say: { en: 'In swing the drummer’s hi-hat closes on 2 and 4. Hear the click there and feel 1 and 3 yourself.', he: 'בסווינג ההיי־האט של המתופף נסגר על 2 ו־4. שמעו את הקליק שם, והרגישו את 1 ו־3 בעצמכם.' },
         play: [notes([60, 62, 64, 65, 67, 69, 71, 72], 0.3)],
         show: { text: { en: '1 [2] 3 [4]', he: '1 [2] 3 [4]' } },
       },
@@ -154,7 +157,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: '▮▮▮ ▯', he: '▮▮▮ ▯' } },
       },
       {
-        say: { en: 'Your turn: lines and comping with each click. The count-in and the moving cue on the staff stay with you.', he: 'תורכם: קווים וליווי עם כל קליק. הספירה לפני והסמן הנע על החמשה נשארים איתכם.' },
+        say: { en: 'In the exercise: lines and comping with each click. The count-in and the moving cue on the staff stay with you.', he: 'בתרגיל: קווים וליווי עם כל קליק. הספירה לפני והסמן הנע על החמשה נשארים איתכם.' },
       },
     ],
     more: [
@@ -185,9 +188,10 @@ export const LESSONS: MiniLesson[] = [
     takeaway: B9
       ? { en: 'Over V7 play the minor 6th a 5th above (Dm6 over G7); 3–5–7–♭9 on the V, the ♭9 falling to the 5th of I; a triplet down the scale keeps chord tones on the beats.', he: 'מעל V7 מנגנים את המינור 6 קווינטה מעל (Dm6 מעל G7); 3–5–7–♭9 על ה־V, וה־♭9 יורד לקווינטה של I; טריולה יורדת בסולם שומרת צלילי אקורד על הפעמות.' }
       : { en: 'Over V7 play the minor 6th a 5th above (Dm6 over G7); a triplet down the scale keeps chord tones on the beats.', he: 'מעל V7 מנגנים את המינור 6 קווינטה מעל (Dm6 מעל G7); טריולה יורדת בסולם שומרת צלילי אקורד על הפעמות.' },
+    source: { class: 'M', ref: 'docs/BARRY-HARRIS-THEORY.md: the minor 6 chord over a dominant' },
     steps: [
       {
-        say: { en: 'Hi {name}! Make it minor: over G7 think D minor. D minor 6 is D, F, A, B: the 5th, flat 7, 9 and 3 of G.', he: 'היי {name}! להפוך למינור: מעל G7 חושבים רה מינור. רה מינור 6 הוא רה, פה, לה, סי: הקווינטה, ה־♭7, ה־9 והטרצה של סול.' },
+        say: { en: 'Make it minor: over G7 think D minor. D minor 6 is D, F, A, B: the 5th, flat 7, 9 and 3 of G.', he: 'להפוך למינור: מעל G7 חושבים רה מינור. רה מינור 6 הוא רה, פה, לה, סי: הקווינטה, ה־♭7, ה־9 והטרצה של סול.' },
         play: [chord(G7, 0.9), notes([62, 65, 69, 71], 0.3)],
         show: { notes: [62, 65, 69, 71], text: { en: 'Dm6 / G7', he: 'Dm6 / G7' } },
       },
@@ -213,7 +217,7 @@ export const LESSONS: MiniLesson[] = [
         show: { notes: [67, 65, 64, 62], text: { en: 'G F E → D', he: 'G F E ← D' } },
       },
       {
-        say: { en: 'Your turn: each idea through ii–V–I in all twelve keys, in free time first.', he: 'תורכם: כל רעיון לאורך ii–V–I בכל שנים־עשר הסולמות, קודם בזמן חופשי.' },
+        say: { en: 'In the exercise: each idea through ii–V–I in all twelve keys, in free time first.', he: 'בתרגיל: כל רעיון לאורך ii–V–I בכל שנים־עשר הסולמות, קודם בזמן חופשי.' },
       },
     ],
     more: [
@@ -249,9 +253,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '𝄞',
     title: { en: 'Bebop lines on your instrument', he: 'קווי ביבופ בכלי שלכם' },
     takeaway: { en: 'Chord tones on the beats, scale or chromatic notes between, an approach into every change: over minor ii–V, altered dominants, the blues, rhythm changes and turnarounds.', he: 'צלילי אקורד על הפעמות, צלילי סולם או כרומטיים ביניהם, גישה לכל החלפה: על ii–V מינורי, דומיננט אלטרד, בלוז, ריתם צ׳יינג׳ס וטרנאראונדים.' },
+    source: { class: 'J', ref: 'standard bebop-vocabulary texts: approach notes, enclosures, chord tones on the beat, the swing click' },
     steps: [
       {
-        say: { en: 'Hi {name}! Every line here follows one rule: a chord tone on each beat, a passing note between.', he: 'היי {name}! כל קו כאן הולך לפי כלל אחד: צליל אקורד על כל פעמה, צליל מעבר ביניהם.' },
+        say: { en: 'Every line here follows one rule: a chord tone on each beat, a passing note between.', he: 'כל קו כאן הולך לפי כלל אחד: צליל אקורד על כל פעמה, צליל מעבר ביניהם.' },
         play: [chord(DM7, 0.6), notes([65, 64, 62, 60, 59], 0.28)],
         show: { notes: [65, 64, 62, 60, 59], text: { en: 'chord tone · passing', he: 'צליל אקורד · מעבר' } },
       },
@@ -270,7 +275,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord(CMAJ7, 0.6), notes([64, 62, 60, 59, 57, 55], 0.26)],
       },
       {
-        say: { en: 'Your turn: free time first, then the tempo ladder.', he: 'תורכם: קודם בזמן חופשי, ואז סולם הטמפו.' },
+        say: { en: 'In the exercise: free time first, then the tempo ladder.', he: 'בתרגיל: קודם בזמן חופשי, ואז סולם הטמפו.' },
       },
     ],
     more: [

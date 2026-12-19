@@ -12,9 +12,10 @@ export const EXAMPLE: MiniLesson[] = [
     emoji: '🏠',
     title: { en: 'Home, third, fifth', he: 'הבית, השלוש והחמש' },
     takeaway: { en: '1, 3 and 5 build the home chord: 1 is rest, 5 is open and strong, 3 is the warm color in between.', he: '1, 3 ו־5 בונים את אקורד הבית: 1 הוא מנוחה, 5 פתוח וחזק, 3 הוא הצבע החם שביניהם.' },
+    source: { class: 'T', ref: 'standard elementary theory texts: intervals, scale degrees, transposing and the beat' },
     steps: [
       {
-        say: { en: 'Hey {name}! Every key has a home note — we call it 1. Listen: the chords lead you there, and you can feel it land.', he: 'היי {name}! לכל סולם יש צליל בית — אנחנו קוראים לו 1. הקשיבו: האקורדים מובילים אליו, ומרגישים איך הוא נוחת.' },
+        say: { en: 'Every key has a home note — we call it 1. Listen: the chords lead you there, and you can feel it land.', he: 'לכל סולם יש צליל בית — אנחנו קוראים לו 1. הקשיבו: האקורדים מובילים אליו, ומרגישים איך הוא נוחת.' },
         play: [cadenceC, { kind: 'note', midi: 60, duration: 1.4 }],
         show: { notes: [60], key: 'C', text: { en: '1 = home', he: '1 = בית' } },
       },
@@ -39,7 +40,7 @@ export const EXAMPLE: MiniLesson[] = [
         show: { notes: [60, 64, 67], key: 'C' },
       },
       {
-        say: { en: 'A trick for the tricky pair: if you are not sure between 3 and 5, sing up from 1. Do-re-mi reaches 3; keep going to sol for 5.', he: 'טריק לזוג המבלבל: אם אתם לא בטוחים בין 3 ל־5, שירו למעלה מ־1. דו־רה־מי מגיע ל־3; ממשיכים עד סול בשביל 5.' },
+        say: { en: 'For the tricky pair: if you are not sure between 3 and 5, sing up from 1. Do-re-mi reaches 3; keep going to sol for 5.', he: 'לזוג המבלבל: אם אתם לא בטוחים בין 3 ל־5, שירו למעלה מ־1. דו־רה־מי מגיע ל־3; ממשיכים עד סול בשביל 5.' },
         play: [{ kind: 'notes', midis: [60, 62, 64, 65, 67], each: 0.45 }],
         show: { notes: [60, 62, 64, 65, 67], key: 'C', text: { en: 'do re MI fa SOL', he: 'דו רה מי פה סול' } },
       },

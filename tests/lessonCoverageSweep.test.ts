@@ -28,7 +28,7 @@ const MAX_C4 = 856; // level × glossary term: the title names it, the level's l
 const MAX_C4_MULTI = 0; // levels that teach 3+ concepts
 const MAX_C5 = 3; // exercise surfaces without the link, or components opening a lesson player on their own
 const MAX_C6 = 5; // question topics with no lesson of their own (no Recap)
-const MAX_C8 = { greeting: 223, exclaim: 238, banned: 301, name: 226, source: 391 }; // 15 piano lessons rewritten in the tone pass, 2026-12-19
+const MAX_C8 = { greeting: 166, exclaim: 179, banned: 213, name: 169, source: 271 }; // 15 + 120 piano-used lessons rewritten in the tone pass, 2026-12-19 (the rest: bass, drums, guitar, voice and ear-only)
 
 const BASE = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'lessonCoverageBaseline.json'), 'utf8')) as Record<string, string[]>;
 const src = (f: string) => readFileSync(join(__dirname, '..', f), 'utf8');

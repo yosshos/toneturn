@@ -14,9 +14,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '𝄞',
     title: { en: 'Triad pairs: lines and voicings', he: 'זוגות משולשים: קווים וקולות' },
     takeaway: { en: 'Two triads with no shared note make six notes of a chord scale. Play them as lines (1-3-5, inversions, cells) and as chords (over the root, spread, block).', he: 'שני משולשים בלי צליל משותף הם שישה צלילים של סולם האקורד. מנגנים אותם כקווים (1-3-5, היפוכים, תאים) וכאקורדים (מעל השורש, פרוש, בלוק).' },
+    source: { class: 'J', ref: 'standard jazz theory and jazz piano texts: the topic of this lesson (triad pairs, guide tones, spread voicings, scale choice, walking lines, ii-V-I and substitutes, voicings, jazz comping)' },
     steps: [
       {
-        say: { en: 'Hi {name}! A triad pair is two triads that share no note. Over C minor 7: E flat and F.', he: 'היי {name}! זוג משולשים הוא שני משולשים בלי צליל משותף. מעל דו מינור 7: מי במול ופה.' },
+        say: { en: 'A triad pair is two triads that share no note. Over C minor 7: E flat and F.', he: 'זוג משולשים הוא שני משולשים בלי צליל משותף. מעל דו מינור 7: מי במול ופה.' },
         play: [chord([48, 58], 2.2), chord([63, 67, 70], 0.9), chord([65, 69, 72], 0.9)],
         show: { text: { en: 'E♭ + F / Cm7', he: 'E♭ + F / Cm7' } },
       },
@@ -36,7 +37,7 @@ export const LESSONS: MiniLesson[] = [
         show: { notes: [48, 58, 63, 67, 70], chord: true },
       },
       {
-        say: { en: 'Your turn: pairs in every key, as lines and as chords, measured on your instrument.', he: 'תורכם: זוגות בכל הסולמות, כקווים וכאקורדים, נמדדים על הכלי שלכם.' },
+        say: { en: 'In the exercise: pairs in every key, as lines and as chords, measured on your instrument.', he: 'בתרגיל: זוגות בכל הסולמות, כקווים וכאקורדים, נמדדים על הכלי שלכם.' },
       },
     ],
     more: [
