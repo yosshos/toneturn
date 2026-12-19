@@ -1031,6 +1031,20 @@ export const TEACHES: Record<string, readonly string[]> = {
   'game:chordbuilder': ['chord-builder'],
   'game:mysong': ['my-song'],
   'game:mysong-ear': ['my-song-ear'],
+  'game:bordercontrol': ['harmony-more'], // SPEC-LESSONS-PASS W5 (piano / jazz games)
+  'game:compcaller': ['comping-rhythms'], // SPEC-LESSONS-PASS W5 (piano / jazz games)
+  'game:crossword': ['chord-read'], // SPEC-LESSONS-PASS W5 (piano / jazz games)
+  'game:darkside': ['modal-mix'], // SPEC-LESSONS-PASS W5 (piano / jazz games)
+  'game:enclosure': ['vocab-enclose'], // SPEC-LESSONS-PASS W5 (piano / jazz games)
+  'game:guidetone': ['guide-tone-lines'], // SPEC-LESSONS-PASS W5 (piano / jazz games)
+  'game:holdnote': ['ct-one-note'], // SPEC-LESSONS-PASS W5 (piano / jazz games)
+  'game:reharm': ['reharm-spot'], // SPEC-LESSONS-PASS W5 (piano / jazz games)
+  'game:rush-standard': ['jazz-changes'], // SPEC-LESSONS-PASS W5 (piano / jazz games)
+  'game:rush-voicing': ['voicing-type'], // SPEC-LESSONS-PASS W5 (piano / jazz games)
+  'game:thirdjump': ['chromatic-mediants'], // SPEC-LESSONS-PASS W5 (piano / jazz games)
+  'game:whichbrother': ['bh-brothers'], // SPEC-LESSONS-PASS W5 (piano / jazz games)
+  'game:bhtime': ['bh-lines'], // SPEC-LESSONS-PASS W5 (piano / jazz games)
+  'game:polylock': ['polyrhythm'], // SPEC-LESSONS-PASS W5 (piano / jazz games)
   // Play & improvise tabs.
   'perform:backing': ['perform-backing'],
   'perform:improv': ['perform-improv'],

@@ -23,7 +23,7 @@ import { pathStepItem } from '../src/ui/TheoryHelp';
 
 /** Baselines (2026-12-18). Only ever lowered. */
 const MAX_C1 = 19; // technique levels with no lesson (76 at W0; 21 piano levels given a lesson in W1-W2, 16 in W3, 20 in W4: C1 piano rows 0; the 19 left are bass, drums and guitar, 2026-12-19)
-const MAX_C2 = 200; // topic, vocal, game and path-lesson steps with no lesson; piece steps with no piece intro
+const MAX_C2 = 185; // topic, vocal, game and path-lesson steps with no lesson; piece steps with no piece intro (15 piano and jazz game steps re-keyed in W5, 2026-12-19)
 const MAX_C4 = 856; // level × glossary term: the title names it, the level's lesson never does (a text heuristic, noisy)
 const MAX_C4_MULTI = 0; // levels that teach 3+ concepts
 const MAX_C5 = 3; // exercise surfaces without the link, or components opening a lesson player on their own
