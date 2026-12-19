@@ -2069,7 +2069,11 @@ function genClassicLH(s: DrillSpec): Drill {
   let at = 0;
   prog.forEach((c, i) => {
     const b = line[i];
-    const pcs = new Set([...c.rh, c.bass].map((p) => mod(p + key, 12)));
+    // hands together the right hand plays the top voice, so the left hand takes the other voices only: the chord's
+    // pitch classes without that one (the leading tone on top is never sounded again below it)
+    const top = Math.max(...rh[i]);
+    const inner = rh[i].filter((_, j) => j !== rh[i].indexOf(top));
+    const pcs = new Set((s.hands === 'RL' ? [...inner, b, c.bass + key] : [...c.rh.map((p) => p + key), c.bass + key]).map((p) => mod(p, 12)));
     const upper: number[] = [];
     for (let p = b + 1; p < b + 12; p++) if (pcs.has(mod(p, 12)) && mod(p, 12) !== mod(b, 12)) upper.push(p);
     if (!upper.length) upper.push(b + 12);
@@ -2113,6 +2117,13 @@ function genClassicLH(s: DrillSpec): Drill {
     for (let k = 0; k < n; k++) buf.add(at + k / per, 1 / per, cycle[k % cycle.length]);
     at += dur;
   });
+  // hands together: the bass climbs with the key (F♯ and up lie a 5th higher), so the figure's upper tones reached the
+  // top voice (C3 PIANO_AUDIT: the hands never share a key); the right hand then takes the top voice an octave higher
+  if (s.hands === 'RL') {
+    const lhTop = Math.max(...buf.notes.filter((n) => n.hand === 'L').map((n) => n.pitch));
+    const rhNotes = buf.notes.filter((n) => n.hand === 'R');
+    if (Math.min(...rhNotes.map((n) => n.pitch)) - lhTop < 3) for (const n of rhNotes) n.pitch += 12;
+  }
   const progT = (s.minor ? CAD_T_MINOR[kind] : undefined) ?? CAD_T[kind] ?? CAD_T['cadence-1'];
   const mm = s.minor ? t('minor', 'מינור') : t('major', 'מז׳ור');
   const ttl = title([t(`${keyLabel(s)} ${mm.en}: ${CLH_T[fig].en}`, `${keyLabel(s)} ${mm.he}: ${CLH_T[fig].he}`), progT, s.hands === 'RL' ? t('the right hand holds the top voice', 'יד ימין מחזיקה את הקול העליון') : null], s);
