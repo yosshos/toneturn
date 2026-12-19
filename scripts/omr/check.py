@@ -440,6 +440,7 @@ def octave_marks(root, bars):
 def clean_xml(root, row, short):
     """The OMR MusicXML, made fit for the library: no local paths, the work's title and composer, short bars marked
     implicit, fingerings and words removed (not cross-checked)."""
+    soft = root.findtext('identification/encoding/software') or ''
     for tag in ('identification', 'credit', 'work', 'movement-number', 'movement-title'):
         for el in root.findall(tag):
             root.remove(el)
@@ -452,7 +453,7 @@ def clean_xml(root, row, short):
     rights = ET.SubElement(ident, 'rights')
     rights.text = f"Notes: IMSLP #{ED['imslp']}, edition by {ED['editor']} ({ED['year']}), {ED['licence_imslp']}"
     enc = ET.SubElement(ident, 'encoding')
-    ET.SubElement(enc, 'software').text = 'Audiveris 5.11.0 (optical music recognition), checked by scripts/omr/check.py'
+    ET.SubElement(enc, 'software').text = ((soft.split(' (read')[0] + " (read from the edition's own vector glyphs), checked by scripts/omr/check.py") if soft.startswith('ToneTurn') else 'Audiveris 5.11.0 (optical music recognition), checked by scripts/omr/check.py')
     root.insert(1, ident)
     for part in root.findall('part'):
         for i, m in enumerate(part.findall('measure')):
@@ -580,12 +581,13 @@ for row in ROWS:
         report.append(res)
         print('REJECT', eid, len(errs), errs[0][:150])
         continue
+    VEC = (root.findtext('identification/encoding/software') or '').startswith('ToneTurn')
     tags = row['tags'] or tags_from_notes(bars)
     fam = row['family'] or next((TAG_FAMILY[t] for t in tags if TAG_FAMILY.get(t)), 'fingers')
     ck = C[row['ck']]
     src = f"https://imslp.org/wiki/Special:ImagefromIndex/{ED['imslp']}"
     meta = {
-        'id': eid, 'type': 'etude', 'instrument': 'piano',
+        'id': eid, 'type': 'etude', **({'part': row['part']} if row.get('part') else {}), 'instrument': 'piano',
         'composer': {'en': ck[0], 'he': ck[1]}, 'composerKey': row['ck'],
         'title': {'en': row['en'], 'he': row['he']}, 'catalogue': row['cat'], 'level': row['level'],
         'published': ED['pub'],
@@ -593,12 +595,18 @@ for row in ROWS:
         'composerBorn': ck[2], 'composerDied': ck[3],
         'sourceUrl': src,
         'sourceEdition': f"IMSLP #{ED['imslp']}, typeset by {ED['editor']} ({ED['year']}, {ED['engraver']}; IMSLP: {ED['licence_imslp']}); "
-                         "read by optical music recognition (Audiveris 5.11) and cross-checked against the edition's own vector "
-                         "glyphs (every notehead's pitch and kind, bar by bar; onset order; ties), bar sums, key / time / clefs; "
-                         "fingering not taken over; not yet checked against a scan by a human",
+                         + ("read from the edition's own vector glyphs by scripts/omr/vecscore.py (no OMR engine: pitch from the staff position of every "
+                          "notehead, value from its stem, beams, flags, dots and rests, onsets tiled so that every voice fills its bar and notes "
+                          "struck together stand in one column), then re-read and cross-checked by check.py (bar sums, key / time / clefs, every "
+                          "notehead's pitch and kind bar by bar, onset order, ties); pitches and onsets compared bar by bar with an independent "
+                          "Audiveris 5.11 reading; fingering not taken over; not yet checked against a scan by a human"
+                          if VEC else
+                          "read by optical music recognition (Audiveris 5.11) and cross-checked against the edition's own vector "
+                          "glyphs (every notehead's pitch and kind, bar by bar; onset order; ties), bar sums, key / time / clefs; "
+                          "fingering not taken over; not yet checked against a scan by a human"),
         'licence': ED['licence'],
         **({'attribution': f"Notes from the edition by {ED['editor']} ({ED['year']}), IMSLP #{ED['imslp']} ({src}), licensed under "
-                           f"CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); read by optical music recognition and converted "
+                           f"CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); {'read from the edition' + chr(39) + 's own vector glyphs' if VEC else 'read by optical music recognition'} and converted "
                            f"to MusicXML for this app (fingering and text not taken over)"} if ED['licence'].startswith('CC BY') else {}),
         'technique': tags, 'essential': row['essential'], 'qa': 'unchecked', 'timing': row['timing'],
         'period': ck[4], 'style': 'classical', 'family': fam,
