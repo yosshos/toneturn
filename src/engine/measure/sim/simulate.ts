@@ -1319,8 +1319,20 @@ export function simulate(o: SimOptions): SimResult {
           let c: Cell | null = null;
           let cand = [...new Set(pool)];
           while (!c && cand.length) {
-            const tUp = nextTier(target);
-            const tw = (t: number) => (t === target ? X.wTarget : t === tUp ? X.wAbove : t < target ? X.wBelow : 1);
+            // A small tier (< 2 available exercises) is grouped with the next non-empty tier for rank (§1.7 fix 1); the planner
+            // weighs it with that group, or a lone exercise below the challenge point (piano/line-jazz T4: harris-1) is starved
+            // at wBelow against a crowded tier above and its rank tier can never be earned.
+            const grp = (t: number): number => {
+              let g = t;
+              for (let n = nextTier(g); n !== undefined && ex.filter((e) => e.available && e.tier === g).length < 2; n = nextTier(g)) g = n;
+              return g;
+            };
+            const gTarget = grp(target);
+            const gUp = nextTier(gTarget);
+            const tw = (t: number) => {
+              const g = grp(t);
+              return g === gTarget ? X.wTarget : g === gUp ? X.wAbove : g < gTarget ? X.wBelow : 1;
+            };
             // v18 #4: in a fixed-tempo area the weights are per TIER (shared by its exercises), so a crowded tier above the
             // challenge point (harmony: 11-17 exercises a tier) does not outweigh the target tier by its count.
             const perTier = X.ftControl && !X.tempo;
