@@ -2329,7 +2329,7 @@ button.chip.on {
    (ScoreView narrows the drawing to fit two systems into this height) */
 @media (min-width: 900px) { .pc-practice .score-view { max-height: max(46vh, min(64vh, calc(100vh - 330px))); } }
 .score-view .score-inner { position: relative; }
-/* one staff renderer: a short line in a question card (LineScore) ג€” the card look the line staff had, no scroll box */
+/* one staff renderer: a short line in a question card (LineScore) — the card look the line staff had, no scroll box */
 .score-view:where(.score-card) { max-height: none; overflow: visible; width: 100%; max-width: 420px; box-sizing: border-box; padding: 4px 8px 4px 12px; border-radius: 14px; background: #fff6ea; }
 .score-view:where(.score-card) svg { max-width: 100%; height: auto; margin-inline: auto; }
 .score-view svg { display: block; }

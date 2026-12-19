@@ -53,7 +53,7 @@ import { loadVF, type VF } from './vexflowLoad';
 import { itemPerf, layoutPerf, pedalAt, perfSpans, piecePerfKinds, type ItemPerf } from '../engine/perfMarks';
 /** A staff's clef (a lesson's line may be in the alto or tenor clef: linePiece). */
 type Clef2 = 'treble' | 'bass' | 'alto' | 'tenor';
-/** The diatonic step on the staff's top line (C4 = 4ֲ·7): F5 treble, A3 bass, G4 alto, E4 tenor. */
+/** The diatonic step on the staff's top line (C4 = 4·7): F5 treble, A3 bass, G4 alto, E4 tenor. */
 const TOP_STEP: Record<Clef2, number> = { treble: 5 * 7 + 3, bass: 3 * 7 + 5, alto: 4 * 7 + 4, tenor: 4 * 7 + 2 };
 import { drawPerf, PerfLegend, vfItemGeo } from './vfMarks';
 import { clearNow, visibleMarks, visiblePlayed, type ClearedMarks } from '../engine/piece/markClear';
@@ -99,18 +99,18 @@ export function ScoreView(props: ScoreViewProps) {
 }
 
 /**
- * One staff renderer (owner rule: one shared engine per concern): a short line ג€” a lesson's shown notes, a chord, a
- * grand-staff chord, a phrase ג€” drawn by this engine through engine/notation/linePiece, in a question card. All its bars
- * on one line, the drawing as wide as the old line staff drew it (ג‰ˆ 44 units a note), so the heads keep their size.
+ * One staff renderer (owner rule: one shared engine per concern): a short line — a lesson's shown notes, a chord, a
+ * grand-staff chord, a phrase — drawn by this engine through engine/notation/linePiece, in a question card. All its bars
+ * on one line, the drawing as wide as the old line staff drew it (≈ 44 units a note), so the heads keep their size.
  */
-export function LineScore({ line, lang, labels, marks, now, timeSig = false, spacing = 44, played }: { line: StaffLine & { clef?: LineClef }; lang?: 'en' | 'he'; /** Drawing units a note (fewer: bigger heads on the same width). */ spacing?: number; /** The note played in an item's place (a wrong note: drawn beside it). */ played?: readonly (number | null | undefined)[]; /** A label under each item's head (a lookup name, a degree). */ labels?: readonly (string | undefined)[]; /** A result mark per item. */ marks?: readonly NoteMark[]; /** The due item of a running take (fractional: glides through it; גˆ’1 none): the cursor. */ now?: number; /** Write the time signature (the first line of a passage). */ timeSig?: boolean }) {
+export function LineScore({ line, lang, labels, marks, now, timeSig = false, spacing = 44, played }: { line: StaffLine & { clef?: LineClef }; lang?: 'en' | 'he'; /** Drawing units a note (fewer: bigger heads on the same width). */ spacing?: number; /** The note played in an item's place (a wrong note: drawn beside it). */ played?: readonly (number | null | undefined)[]; /** A label under each item's head (a lookup name, a degree). */ labels?: readonly (string | undefined)[]; /** A result mark per item. */ marks?: readonly NoteMark[]; /** The due item of a running take (fractional: glides through it; −1 none): the cursor. */ now?: number; /** Write the time signature (the first line of a passage). */ timeSig?: boolean }) {
   const key = JSON.stringify(line);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- key is the line's content
   const s = useMemo(() => lineScore(line), [key]);
   const n = line.chord || line.grand ? 1 : line.notes.length;
   const bars = s.piece.bars.length;
   const units = Math.max(220, 90 + n * spacing) / bars;
-  // per item ג†’ per drawn note (a rest has none; a tied continuation keeps its note's mark, never a second label)
+  // per item → per drawn note (a rest has none; a tied continuation keeps its note's mark, never a second label)
   const byNote = <T,>(xs: readonly (T | undefined)[] | undefined, first: boolean): Map<number, T> | undefined => {
     if (!xs?.some((x) => x !== undefined && x !== '')) return undefined;
     const m = new Map<number, T>();
@@ -255,7 +255,7 @@ function StaffScore({
   timeSig?: boolean;
   /** Always both staves (a grand-staff chord whose left hand may be silent: its staff shows a whole rest). */
   grand?: boolean;
-  /** 'card': a short line inside a question card ג€” no scroll box, no height cap of its own (the screen sizes it). */
+  /** 'card': a short line inside a question card — no scroll box, no height cap of its own (the screen sizes it). */
   look?: 'card';
   /** Owner 2026-12-19 (every one-hand step shows its other hand greyed): the hand a one-hand passage does NOT ask — its notes are drawn grey (marks over them keep their colours). */
   greyHand?: 'R' | 'L';
@@ -395,7 +395,7 @@ function StaffScore({
   useEffect(() => {
     const box = wrap.current;
     // a card's line under the screen's height cap (LineScore): the drawing narrows to the width the cap leaves, so it is
-    // never letterboxed inside a wider box ג€” the cursor and the missed / played heads are placed on the box's width
+    // never letterboxed inside a wider box — the cursor and the missed / played heads are placed on the box's width
     if (box && geo && look === 'card') {
       const fitCard = () => {
         const svg = box.querySelector<SVGSVGElement>('.score-inner > div > svg');
@@ -935,7 +935,7 @@ function placeSigns(svg: SVGSVGElement, signs: readonly ScoreSign[], geo: ScoreG
   return 0;
 }
 
-/** A card's line (LineScore): the viewBox cropped to the drawn music ג€” one staff as the line staff's box (staffBox), a
+/** A card's line (LineScore): the viewBox cropped to the drawn music — one staff as the line staff's box (staffBox), a
  *  grand staff to its two staves with a little air. */
 function cropCard(svg: SVGSVGElement | null, geo: ScoreGeometry, grand: boolean): void {
   if (!svg || typeof svg.getBBox !== 'function') return;
@@ -1155,7 +1155,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
           const ek = (m: number) => vfKey(m - (e.ott ?? 0));
           const sn = new VF.StaveNote({ keys: rest ? [restKey] : e.midis.map(ek), duration: `${vd.d}${rest ? 'r' : ''}`, clef, ...(stem ? { stem_direction: stem } : {}) });
           if (vd.dots) VF.Dot.buildAndAttach([sn], { all: true });
-          // a label under the head (a lesson's degree / note name, a phrase's degrees: help, never graded) ג€” its glyphs
+          // a label under the head (a lesson's degree / note name, a phrase's degrees: help, never graded) — its glyphs
           // measured as drawn first, so a Hebrew label does not widen the bar (vfTextMetrics)
           const lab = !rest && !e.cont ? e.refs.map((r) => opts.labels?.get(r)).find(Boolean) : undefined;
           if (lab) {
