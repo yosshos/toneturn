@@ -70,9 +70,10 @@ describe('one staff renderer', () => {
     // the lesson aid under a question (NoteViews' NoteViews): its staff is a LineScore too
     const nv = all.find((f) => f.path === 'src/ui/NoteViews.tsx')!.text;
     expect(nv).toMatch(/views\.includes\('staff'\) && <LineScore/);
-    // NoteStaff's callers: only the drill take and the studio gallery remain
+    // NoteStaff's callers: only the drill take remains (the studio elements gallery draws a LineScore)
     const callers = all.filter((f) => f.path !== 'src/ui/NoteViews.tsx' && /<NoteStaff\b/.test(f.text)).map((f) => f.path).sort();
-    expect(callers).toEqual(['src/ui/DrillTake.tsx', 'src/ui/studio/ElementsGallery.tsx']);
+    expect(callers).toEqual(['src/ui/DrillTake.tsx']);
+    expect(all.find((f) => f.path === 'src/ui/studio/ElementsGallery.tsx')!.text).toMatch(/<LineScore\b/);
   });
 
   it('RhythmStaff is gone: the rhythm lessons draw RhythmScore (a ScoreView percussion line), its CSS layer with it', () => {
