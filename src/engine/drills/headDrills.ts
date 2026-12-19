@@ -1054,6 +1054,7 @@ function genSoloPiano(s: DrillSpec): Drill {
     paged: true,
     // the bars are the player's: the chord chart only
     modes: ['symbol'],
+    reveal: 'after',
     band: { style: 'swing', bass: true },
     drums: { groove: head.feel === 'ballad' ? 'ballad-brush' : 'swing' },
   };
@@ -1082,6 +1083,7 @@ function genSoloGuitar(s: DrillSpec, tu: Tuning): Drill {
     paged: true,
     // the bars are the player's: the chord chart only
     modes: ['symbol'],
+    reveal: 'after',
     band: { style: 'swing', bass: true },
     drums: { groove: head.feel === 'ballad' ? 'ballad-brush' : 'swing' },
   };

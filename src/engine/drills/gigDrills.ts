@@ -554,7 +554,7 @@ function genKeysTune(s: DrillSpec): Drill {
     chart,
     tonic: plan.hi.tonic,
     paged: true,
-    ...(section === 3 ? { modes: ['symbol'] as const } : {}),
+    ...(section === 3 ? { modes: ['symbol'] as const, reveal: 'after' as const } : {}),
     ...(timed ? SWING_BAND(true) : {}),
   };
 }
@@ -709,7 +709,7 @@ function genGuitarTune(s: DrillSpec, tu: Tuning): Drill {
     chart,
     tonic: plan.hi.tonic,
     paged: true,
-    ...(section === 3 ? { modes: ['symbol'] as const } : {}),
+    ...(section === 3 ? { modes: ['symbol'] as const, reveal: 'after' as const } : {}),
     ...(timed ? SWING_BAND(true) : {}),
   };
 }

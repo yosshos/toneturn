@@ -637,6 +637,12 @@ export interface Drill {
    */
   modes?: readonly import('../presentationMode').Mode[];
   /**
+   * With modes ['symbol']: the bars only — the drill's notes (a model, the landings) are shown only after the result,
+   * never during the take (an improvisation, a tune over the chart). Absent: a chart step whose written / model line may
+   * be shown on request during the take (Show notes). A renderer detail of the symbol mode, not a mode.
+   */
+  reveal?: 'after';
+  /**
    * Guitar / bass / drums only (tests/presentationModes.test.ts PM2: allow-listed by file, "waits for its course pass";
    * the list only shrinks). Piano and shared content declares `modes`; channel.ts declaredModes reads this as the same
    * data, and the guitar / drum renderers read 'tab' / 'staff' as their forced view. B3 / B10 / B11: notation only,

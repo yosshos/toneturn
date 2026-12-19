@@ -702,6 +702,7 @@ export function genImprovStage(s: DrillSpec): Drill {
     startBpm: s.tempo ?? st.tempo[0],
     chart,
     modes: written ? ['staff'] : listen ? ['ear'] : ['symbol'],
+    ...(!written && !listen ? { reveal: 'after' as const } : {}),
     ...(split !== undefined && !free ? { freeAbove: split } : {}),
     ...(listen ? { listen } : {}),
     ...bandOf(feel, st.code === '0a'),

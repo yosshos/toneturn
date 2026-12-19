@@ -20,7 +20,7 @@ export const D4_EAR_FAMILIES: ReadonlySet<string> = new Set([...EAR_FAMILIES, 'd
 export const READ_FAMILIES: ReadonlySet<string> = new Set(['k-read', 'g-reading', 'b-read', 'b-posread', 'b-up-read', 'd-read']);
 
 /** What the step-mode readers look at. */
-type StepData = Partial<Pick<Drill, 'modes' | 'show' | 'listen' | 'phrase'>> & { goal?: Partial<Pick<Drill['goal'], 'improv' | 'free'>> };
+type StepData = Partial<Pick<Drill, 'modes' | 'reveal' | 'show' | 'listen' | 'phrase'>>;
 
 /**
  * SPEC-PRESENTATION-MODES §2.2: the step's declared modes (data). `Drill.modes` is what piano and shared content
@@ -42,10 +42,10 @@ const onlyMode = (d: StepData, m: Mode): boolean => {
 /** A drill heard first with its notation hidden (an ear step with `listen` / `phrase`): the ONE test of it (the channel, the diagnosis's D4 input). */
 export const hiddenHeard = (d: StepData): boolean => onlyMode(d, 'ear') && !!(d.listen || d.phrase);
 
-/** The bars only (a symbol step whose notes are the learner's: an improvisation, a tune; no call to hear). Drawn as the
+/** The bars only (a symbol step revealed after the result: an improvisation, a tune; no call to hear). Drawn as the
  *  chord chart whatever the take's mode, never a hearing. (A legacy `show: 'none'` without a call is the same kind.) */
 export const chartOnlyHidden = (d: StepData): boolean =>
-  !hiddenHeard(d) && (d.modes ? onlyMode(d, 'symbol') && !!(d.goal?.improv || d.goal?.free) : d.show === 'none');
+  !hiddenHeard(d) && (d.modes ? onlyMode(d, 'symbol') && d.reveal === 'after' : d.show === 'none');
 
 /** The notation is hidden until the result: an ear step (a heard call, the learner's own recording) or the bars only. */
 export const notationHidden = (d: StepData): boolean => onlyMode(d, 'ear') || chartOnlyHidden(d);
