@@ -37,6 +37,7 @@ const ALLOWED: Record<string, { n: number; why: string }> = {
   'src/engine/badges.ts': { n: 6, why: 'family / skill names (advanced, speed, lead, vocal technique) and a badge title' },
   'src/engine/drills/bassNiche2.ts': { n: 1, why: 'family name: extended techniques' },
   'src/engine/drills/guitar.ts': { n: 1, why: 'family name: lead techniques' },
+  'src/engine/courseStart.ts': { n: 2, why: 'classical track promise and ladder rung name the Technique area itself (owner 2026-12-19 track entry), not the Drills container' },
   'src/engine/drills/guitarTop.ts': { n: 1, why: 'family name: speed technique' },
   'src/engine/topicsTheoryPlay.ts': { n: 2, why: 'Hebrew for a reharmonisation device' },
   'src/i18n/strings.ts': { n: 2, why: 'the vocal-technique skill name and the voice area hint' },
