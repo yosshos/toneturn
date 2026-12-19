@@ -3,6 +3,7 @@
 // Kenny Barron at T6+, triad pairs over the I and the bebop scale in block F, the known lick devices (3 to ♭9 switched on
 // 2026-11-23, in the drills, not as a lick), the week's two visits, the rung just passed, the key page's ceilings. Notes, spelling, 12 keys, wiring.
 
+import { pianoRating } from '../src/engine/path';
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, specDrills } from '../src/engine/drills/plan';
@@ -18,7 +19,6 @@ import { drillEvents, drillXp } from '../src/engine/drills/events';
 import { barronOffsets, soWhatOffsets } from '../src/engine/drills/chartDrills';
 import { LICKS, lickProblems } from '../src/engine/licks';
 import { isVerified } from '../src/engine/verifiedContent';
-import { KEYS_LEVEL_DIFF } from '../src/engine/path';
 import type { Drill, DrillSpec, ItemState, PlayedNote } from '../src/engine/drills/types';
 
 const C = H_SCALES[0];
@@ -96,7 +96,8 @@ describe('the new levels: 12 keys, rubato first then the tempo ladder, a perfect
       const l = lvl('piano', id);
       expect(l.keys, id).toBe('major');
       // SPEC-HARMONY-ORDER §3 (owner 2026-12-18): the triad inversions k-sharm-43 / -44 are taught at L2, rated 1000 / 1010 (S0, with the triads)
-      expect(KEYS_LEVEL_DIFF[id], id).toBeGreaterThan(id === 'k-sharm-43' || id === 'k-sharm-44' ? 990 : 1100);
+      // k-sharm-45..48 are rated in their content tier's band since 2026-12-19 (Level 3, 3, 5, 5: path.ts pianoRating)
+      expect(pianoRating(id), id).toBeGreaterThan(id === 'k-sharm-43' || id === 'k-sharm-44' ? 990 : 1100);
       for (const sp of l.specs)
         for (let key = 0; key < 12; key++) {
           const d = generate({ ...sp, key } as DrillSpec);

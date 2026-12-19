@@ -1,5 +1,7 @@
 // AUDIT-SCALES (owner 2026-11-14): the 6th-diminished scale up and down, the scale matrix, contrary motion, fingering,
 // hand independence, the harmonization ladder and Barry Harris borrowing — notes, 12 keys, grading, wiring.
+import { tierOfRating } from '../src/engine/drills/tiers';
+import { contentTier } from '../src/engine/contentTier';
 import { describe, expect, it } from 'vitest';
 import { autoFingering, catalog, generate, MAJOR_FINGERING, SCALE_INTERVALS } from '../src/engine/drills/generate';
 import { guitarCatalog } from '../src/engine/drills/guitar';
@@ -249,14 +251,16 @@ describe('the harmonization ladder (k-sharm, g-harm)', () => {
   });
   it('the path places them by difficulty: lines ~900–1100, triads / 7ths 1100–1350, drops and borrowing 1350–1650', () => {
     expect(KEYS_LEVEL_DIFF['k-sharm-1']).toBe(900);
-    for (let n = 1; n <= 25; n++) {
-      const d = KEYS_LEVEL_DIFF[`k-sharm-${n}`];
-      expect(d >= 900 && d <= 1650, `k-sharm-${n}`).toBe(true);
-    }
-    expect(KEYS_LEVEL_DIFF['k-sharm-15']).toBeGreaterThanOrEqual(1350);
     const steps = stepCatalogue();
+    // since 2026-12-19 each level's path rating sits in its content tier's band (path.ts pianoRating; docs/AUDIT-RATING-TIER.md):
+    // the triads on every degree (k-sharm-3, -4, -7, -8) are Level 0, so they are no longer rated 980–1140
+    for (let n = 1; n <= 25; n++) {
+      const d = steps.find((s) => s.id === `tech:k-sharm-${n}`)!.difficulty;
+      expect(tierOfRating(d), `k-sharm-${n}`).toBe(Math.min(8, contentTier(`k-sharm-${n}`)!));
+    }
+    expect(steps.find((s) => s.id === 'tech:k-sharm-15')!.difficulty).toBeGreaterThanOrEqual(1240);
     expect(steps.find((s) => s.id === 'tech:k-sharm-1')!.difficulty).toBe(900);
-    expect(steps.find((s) => s.id === 'tech:k-indep-1')!.difficulty).toBe(1000);
+    expect(tierOfRating(steps.find((s) => s.id === 'tech:k-indep-1')!.difficulty)).toBe(contentTier('k-indep-1'));
   });
 });
 

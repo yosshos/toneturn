@@ -31,7 +31,7 @@ import { guitarCatalog } from './drills/guitar';
 import { VOICE_FAMILIES, vocalLevelByRef } from './voiceFamilies';
 import { DRUM_STAGGER, guitarGradeBase, LEVEL_PLACEMENT, monotoneFamily, tierBase, voiceItemRating } from './levelPlacement';
 import { contentTierOf } from './contentTier';
-import { tierOfRating } from './drills/tiers';
+import { IN_TIER_OFFSET } from './inTierOffset';
 import { B_HLFAST_DIFF, B_LEVEL_DIFF, HL_LEVEL_DIFF, K_HLFAST_DIFF } from './drills/harrisLineDrills';
 import { COLOR_LEVEL_DIFF } from './drills/colorDrills';
 import { SP_LEVEL_DIFF } from './drills/soloPianoDrills';
@@ -887,44 +887,27 @@ let PIANO_AT: Map<string, { family: string; i: number; level: number }> | null =
 const pianoAt = () => (PIANO_AT ??= new Map(catalog().flatMap((f) => f.levels.map((lv, i) => [lv.id, { family: f.id as string, i, level: lv.level }] as const))));
 /**
  * A piano level's curated place on the scale: its table entry (LEVEL_PLACEMENT, KEYS_LEVEL_DIFF), else its index in the
- * family. It is the in-tier offset `pianoRating` keeps, and the rating of a level no spec gives a tier (contentTier.ts
- * `derived` reads it: a derived tier is this rating's band). Undefined for a level that is not a piano level.
+ * family. It is the rating of a level whose place lies in its tier's band, and of a level no spec gives a tier
+ * (contentTier.ts `derived` reads it: a derived tier is this rating's band). Undefined for a level that is not a piano level.
  */
 export function placedPianoRating(levelId: string): number | undefined {
   const at = pianoAt().get(levelId);
   if (!at) return undefined;
   return Math.min(PATH_CAP, LEVEL_PLACEMENT[levelId] ?? KEYS_LEVEL_DIFF[levelId] ?? indexRating(at.family, at.i, KEYS_LATER[at.family] ?? 0));
 }
-/** The rating band of a level (Level 0–8, 9 = beyond Level 8 in the Level 8 band): its first rating and its width. */
-function tierBand(tier: number): { base: number; width: number } {
-  const t = Math.max(0, Math.min(9, tier));
-  const base = tierBase(t);
-  return { base, width: t === 9 ? PATH_CAP - base : tierBase(t + 1) - base };
-}
-let PIANO_RATING: Map<string, number> | null = null;
 /**
  * A piano level's path rating, derived from its content tier (owner rule one-source-derived; SPEC-HARMONY-ORDER D1 / R5:
- * the order of record is (level, rating), the rating only orders steps inside their level). The rating is
- * `tierBase(tier) + offset`: the curated place (`placedPianoRating`) when it lies in the tier's band, else 3 points a step
- * by the level's rank among its own family's levels of the same tier, by level number (so appending a level moves no
- * other level). Beyond Level 8 (tier 9) sits in the Level 8 band, after its Level 8 steps. A level with no spec tier
- * keeps its curated place (its tier is that place's band). tests/ratingFromTier.test.ts: every piano level's rating is
- * in its tier's band.
+ * the order of record is (level, rating), the rating orders steps inside their level). The rating is
+ * `tierBase(tier) + offset`: the curated place (`placedPianoRating`), which lies in the tier's band, or for the levels whose
+ * place lay outside it (docs/AUDIT-RATING-TIER.md) the frozen offset of inTierOffset.ts, which keeps their order of record.
+ * tests/ratingFromTier.test.ts: every piano level's rating is in its tier's band.
  */
 export function pianoRating(levelId: string): number | undefined {
-  if (PIANO_RATING?.has(levelId)) return PIANO_RATING.get(levelId);
   const placed = placedPianoRating(levelId);
-  if (placed === undefined) return undefined;
+  const off = IN_TIER_OFFSET[levelId];
+  if (placed === undefined || off === undefined) return placed;
   const c = contentTierOf(levelId);
-  let r = placed;
-  if (c && c.source !== 'derived' && tierOfRating(placed) !== Math.min(8, c.tier)) {
-    const at = pianoAt().get(levelId)!;
-    const k = catalog().find((f) => f.id === at.family)!.levels.filter((lv) => lv.level < at.level && contentTierOf(lv.id)?.tier === c.tier).length;
-    const { base, width } = tierBand(c.tier);
-    r = base + Math.min(width - 1, 3 * k);
-  }
-  (PIANO_RATING ??= new Map()).set(levelId, r);
-  return r;
+  return c ? tierBase(Math.min(9, c.tier)) + off : placed;
 }
 /** Every level of every technique family and vocal program as a path step (0.61, owner: technique inside the course path). */
 function ladderSteps(): PathStep[] {

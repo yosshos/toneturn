@@ -3,7 +3,7 @@ import { barronOffsets, chartDrillData, chartKind, definingTones, fourTones, soW
 import { parseChart } from '../src/engine/charts';
 import { catalog, generate } from '../src/engine/drills/generate';
 import { keyFacet } from '../src/engine/drills/keyFacet';
-import { KEYS_LEVEL_DIFF as PATH_POS } from '../src/engine/path';
+import { pianoRating } from '../src/engine/path';
 import type { DrillSpec } from '../src/engine/drills/types';
 
 const N = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
@@ -178,6 +178,7 @@ describe('the harmonic minor formula pattern, 4 octaves (RCM Levels 9–10)', ()
       expect(d.title.he.length).toBeGreaterThan(0);
     }
     expect(keys.size).toBe(12);
-    expect(PATH_POS['scales-36']).toBeGreaterThanOrEqual(PATH_POS['scales-10']);
+    // the path rating (since 2026-12-19 derived from the content tier: scales-36 Level 6, scales-10 Level 6)
+    expect(pianoRating('scales-36')!).toBeGreaterThanOrEqual(pianoRating('scales-10')!);
   });
 });
