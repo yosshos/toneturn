@@ -40,6 +40,10 @@ GID_MAPS = {
         ('FinaleMaestro', 8): 0xE4E5, ('FinaleMaestro', 12): 0xE4E6, ('FinaleMaestro', 16): 0xE4E4, ('FinaleMaestro', 18): 0xE4E3,
         ('FinaleMaestro', 43): 0xE4E7,
         ('FinaleMaestro', 27): 0xE1E7, ('FinaleMaestro', 22): 0xE4A2, ('FinaleMaestro', 26): 0xE4A0,
+        # flags (read from the stem ends, 2026-12-19): 19 / 21 eighth up / down, 42 / 44 sixteenth up / down; 36 the italic
+        # tuplet 3; 20 the staccato dot under a head
+        ('FinaleMaestro', 19): 0xE240, ('FinaleMaestro', 21): 0xE241, ('FinaleMaestro', 42): 0xE242, ('FinaleMaestro', 44): 0xE243,
+        ('FinaleMaestro', 36): 0xE883, ('FinaleMaestro', 20): 0xE4A3, ('FinaleMaestro', 11): 0xE044,
         ('FinaleMaestro', 35): 0xE511, ('FinaleMaestro', 38): 0xE511, ('FinaleMaestro', 39): 0xE511, ('FinaleMaestro', 40): 0xE511,
     },
 }
@@ -379,11 +383,50 @@ def read_system(page, system, gl=None, vlines=None, all_staves=None, olines=None
         # right to left: an accidental is attached when its head is close (< 2.2 spaces), or further left in a stacked
         # column (< 5 spaces) when an attached accidental of the same chord lies between them
         att_x = []
+        # the key signature: the run of accidentals right after the first clef, each within 1.7 spaces of the one before, one
+        # sign (a flat standing close to the first note is a key-signature flat, not that note's accidental)
+        sig_ids, run_end, run_sign = set(), None, None
+        for a in sorted(accs, key=lambda a: a[1]):
+            if not clefs or a[1] < clefs[0][0] or (heads and a[1] > heads[0][1] - 0.2 * sp):
+                continue
+            if run_end is None:
+                if a[1] - clefs[0][0] < 6 * sp:
+                    sig_ids.add(id(a))
+                    run_end, run_sign = a[1], ACC[a[0]]
+            elif a[1] - run_end <= 1.7 * sp and ACC[a[0]] == run_sign:
+                sig_ids.add(id(a))
+                run_end = a[1]
+        # a key change in mid-system: the same kind of run right after a barline, before the next head
+        kc_runs = []
+        for (blo, bhi) in barlines:
+            if bhi <= x0 + 0.5 * sp:
+                continue
+            nxt = [h for h in heads if h[1] > bhi]
+            lim = nxt[0][1] - 0.2 * sp if nxt else x1
+            run, end_ = [], None
+            for a in sorted(accs, key=lambda a: a[1]):
+                if a[1] <= bhi or a[1] >= lim:
+                    continue
+                if not run:
+                    if a[1] - bhi < 3.5 * sp:
+                        run, end_ = [a], a[1]
+                elif a[1] - end_ <= 1.7 * sp:
+                    run.append(a)
+                    end_ = a[1]
+            if run:
+                sharps = sum(1 for a in run if ACC[a[0]] == 1)
+                flats = sum(1 for a in run if ACC[a[0]] == -1)
+                kc_runs.append((run[0][1], sharps - flats, [id(a) for a in run]))
+                sig_ids.update(id(a) for a in run)
+        kc_ids = {i_ for r_ in kc_runs for i_ in r_[2]}
         for a in sorted(accs, key=lambda a: -a[1]):
+            if id(a) in sig_ids:
+                keyish.append(a)
+                continue
             ap = pos(a[2])
             cand = [h for h in head_pos if h[1] == ap and 0 < h[0] - a[1] < 5 * sp]
             h = min(cand, key=lambda h: h[0]) if cand else None
-            ok = h is not None and (h[0] - a[1] < 2.2 * sp or any(a[1] < x < h[0] for x in att_x))
+            ok = h is not None and (h[0] - a[1] < 2.6 * sp or any(a[1] < x < h[0] for x in att_x))
             if ok:
                 attached.setdefault(id(h[2]), ACC[a[0]])
                 att_x.append(a[1])
@@ -396,14 +439,19 @@ def read_system(page, system, gl=None, vlines=None, all_staves=None, olines=None
         fifths = 0
         if start_key:
             vals = {ACC[a[0]] for a in start_key}
+            if len(vals) > 1:
+                vals.discard(0)  # naturals cancelling the key before, then the new signature
             if vals == {1}:
-                fifths = len(start_key)
+                fifths = sum(1 for a in start_key if ACC[a[0]] == 1)
             elif vals == {-1}:
-                fifths = -len(start_key)
+                fifths = -sum(1 for a in start_key if ACC[a[0]] == -1)
+            elif vals == {0}:
+                fifths = 0  # only naturals: the key cancelled to none
             else:
                 warn.append(f'staff {k + 1}: mixed key-signature accidentals')
         out['key'].append(fifths)
-        others = [a for a in keyish if a not in start_key]
+        out.setdefault('key_changes', []).append([(x_, f_) for x_, f_, _ in kc_runs])
+        others = [a for a in keyish if a not in start_key and id(a) not in kc_ids]
         # unattached accidentals elsewhere: a key change (after a barline) or a courtesy key at the end; recorded
         key_changes = []
         for a in others:
@@ -468,11 +516,19 @@ def read_system(page, system, gl=None, vlines=None, all_staves=None, olines=None
     # trailing part after the last barline (courtesy signs): only if it holds heads
     if rights and x1 - rights[-1] > 2 * sp:
         intervals.append((rights[-1], x1 + sp))
+    bar_fifths = []
     for lo, hi in intervals:
         bar = {}
         content = False
         for k, (notes, rests) in enumerate(per_staff):
             fifths = out['key'][k]
+            for kx, kf in out['key_changes'][k]:
+                if kx < lo + 0.0 or kx < hi and kx >= lo - 1.0 * sp and kx < lo + 3.5 * sp:
+                    pass
+            ks_ = [kf for kx, kf in out['key_changes'][k] if kx < hi - 0.5 * sp]
+            if ks_:
+                fifths = ks_[-1]
+            bar_fifths.append(fifths) if k == 0 else None
             carried = {}
             got = []
             for n in notes:
@@ -489,6 +545,7 @@ def read_system(page, system, gl=None, vlines=None, all_staves=None, olines=None
         if content:
             out['bars'].append(bar)
             out.setdefault('intervals', []).append((lo, hi))
+            out.setdefault('bar_keys', []).append(bar_fifths[-1] if bar_fifths else out['key'][0])
     return out
 
 

@@ -127,6 +127,12 @@ def beams_of(page):
     """Filled parallelograms with two vertical sides (beams): (xa, xb, ya, yb, thickness) — ya / yb the centre line."""
     out = []
     for d in page.get_drawings():
+        if d.get('type') == 'f' and len(d['items']) == 1 and d['items'][0][0] == 're':
+            # a flat beam drawn as one rectangle (Burgmüller Op. 100, Zhang 2024)
+            r = d['items'][0][1]
+            if r.width >= 3 and 1.0 < r.height < 4.0:
+                out.append((r.x0, r.x1, (r.y0 + r.y1) / 2, (r.y0 + r.y1) / 2, r.height))
+            continue
         if d.get('type') != 'f' or len(d['items']) != 4 or any(it[0] != 'l' for it in d['items']):
             continue
         pts = [d['items'][0][1]] + [it[2] for it in d['items']]
@@ -158,7 +164,7 @@ def stems_of(vlines, sp):
     return [(x, y0, y1) for x, y0, y1, w in vlines if w < 0.8 and y1 - y0 < 9 * sp]
 
 
-def head_value(h, kind, grace, stems, beams, flags, sp):
+def head_value(h, kind, grace, stems, beams, flags, sp, pick=None):
     """(base value, stem, beam ids) of one printed head at (x, y), or None when its stem / beams cannot be read."""
     hx, hy = h
     if kind == 'whole':
@@ -167,6 +173,8 @@ def head_value(h, kind, grace, stems, beams, flags, sp):
     w = 1.18 * sp * scale
     cand = [s for s in stems if (abs(s[0] - hx) < 0.35 * sp or abs(s[0] - (hx + w)) < 0.35 * sp)
             and s[1] - 0.6 * sp <= hy <= s[2] + 0.6 * sp]
+    if pick is not None and len(cand) > pick:
+        cand = [cand[pick]]
     if len(cand) != 1:
         return None
     sx, y0, y1 = cand[0]
@@ -221,7 +229,7 @@ class PrintReader:
 
         def staff_of(y):
             return 1 if y < mid else 2
-        rests = [(g[1], g[2], REST_VAL[g[0]], staff_of(g[2])) for g in band if g[0] in REST_VAL]
+        rests = [(g[1], g[2], REST_VAL[g[0]], staff_of(g[2]), g[3] < 8) for g in band if g[0] in REST_VAL]
         threes = [(g[1], g[2], staff_of(g[2])) for g in band if g[0] == TUPLET3]
         other_tuplets = [g for g in band if g[0] in TUPLET_DIGITS and g[0] != TUPLET3]
         bars = []
@@ -230,20 +238,26 @@ class PrintReader:
             bar = dict(heads={}, rests={}, threes={}, odd=bool([g for g in other_tuplets if lo <= g[1] < hi]))
             for k in (1, 2):
                 hs = []
+                seen = {}
                 for h in pb.get(k, []):
                     midi, kind, grace, x, y = h[:5]
                     # dots = the dot columns beside the head (a chord's heads on a line and a space share one dot)
                     nd = columns([dt[1] for dt in dots if 0.5 * sp < dt[1] - x < 4.0 * sp and abs(dt[2] - y) <= 0.8 * sp], 0.3 * sp)
                     v = head_value((x, y), kind, grace, stems, pd['beams'], flags, sp)
+                    # two voices sharing one notehead (a unison): two glyphs at one place, two stems, one each
+                    if v is None:
+                        k_ = (round(x, 1), round(y, 1))
+                        seen[k_] = seen.get(k_, 0) + 1
+                        v = head_value((x, y), kind, grace, stems, pd['beams'], flags, sp, pick=seen[k_] - 1)
                     hs.append(dict(midi=midi, kind=kind, grace=grace, x=x, y=y, dots=nd,
                                    base=v[0] if v else None, stem=v[1] if v else None, beams=v[2] if v else (),
                                    marked=bool(h[6] or h[7])))
                 bar['heads'][k] = hs
                 rs = []
-                for x, y, val, s in rests:
+                for x, y, val, s, hid in rests:
                     if s == k and lo <= x < hi:
                         nd = columns([dt[1] for dt in dots if 0.3 * sp < dt[1] - x < 3.0 * sp and abs(dt[2] - y) <= 1.5 * sp], 0.3 * sp)
-                        rs.append(dict(x=x, base=val, dots=nd))
+                        rs.append(dict(x=x, y=y, base=val, dots=nd, hidden=hid))
                 bar['rests'][k] = sorted(rs, key=lambda r_: r_['x'])
                 bar['threes'][k] = [(x, y) for x, y, s in threes if s == k and lo <= x < hi]
             bars.append(bar)

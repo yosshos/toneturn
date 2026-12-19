@@ -23,9 +23,9 @@ EDITIONS = {
 ROWS = []
 
 
-def row(set_, no, id, en, he, cat, level, ck, tags=None, family=None, essential=False, timing='strict'):
+def row(set_, no, id, en, he, cat, level, ck, tags=None, family=None, essential=False, timing='strict', part=None):
     ROWS.append(dict(set=set_, no=no, id=id, en=en, he=he, cat=cat, level=level, ck=ck, tags=tags, family=family,
-                     essential=essential, timing=timing))
+                     essential=essential, timing=timing, part=part))
 
 
 for no in range(1, 101):
@@ -35,12 +35,16 @@ for no in range(1, 101):
 for no in range(1, 31):
     row('czerny849', no, f'czerny-849-{no:02d}', f'Études de mécanisme No. {no}', f'אטיודים למכניקה מס׳ {no}',
         f'Op. 849 No. {no}', 4 if no <= 15 else 5, 'Czerny')
-for no, en, he, lv, tags, fam, ess, timing in [
-        (19, 'Ave Maria', 'אווה מריה', 3, ['voicing', 'legato', 'held-notes'], 'k-indep', False, 'flexible'),
-        (20, 'La Tarentelle (Tarantella)', 'טרנטלה', 3, ['velocity', 'staccato'], 'fingers', True, 'strict'),
-        (21, "L'Harmonie des anges (Harmony of the Angels)", 'הרמוניית המלאכים', 4, ['arpeggios', 'broken-chords', 'legato'], 'arpeggios', False, 'flexible'),
-        (22, 'Barcarolle', 'ברקרולה', 3, ['voicing', 'legato'], 'k-indep', False, 'flexible'),
-        (23, 'Le Retour (The Return)', 'השיבה', 3, ['velocity', 'staccato'], 'fingers', False, 'strict'),
-        (24, "L'Hirondelle (The Swallow)", 'הסנונית', 4, ['hand-crossing', 'velocity'], 'advanced', True, 'strict'),
-        (25, 'La Chevaleresque (Chivalrous)', 'האבירית', 4, ['staccato', 'double-notes', 'dynamics'], 'advanced', True, 'strict')]:
-    row('burgmuller100', no, f'burgmuller-100-{no:02d}', en, he, f'Op. 100 No. {no}', lv, 'Burgmüller', tags, fam, ess, timing)
+# Burgmüller Op. 100 Nos. 19–25: the level is the app level of the verified label in pieceLabels.ts (ABRSM 2025-26 Grade 5
+# for No. 20; RCM 2022 Level 5 for No. 21; Henle HN 1726 levels 1, 2, 3 for the rest, through HENLE_TO_LEVEL); the étude kind
+# ('part') is read from the notes (2026-12-19): 'fingers' = runs and passagework in one hand at a time, 'figures' = chords,
+# arpeggios, hand crossing.
+for no, en, he, lv, tags, fam, ess, timing, part in [
+        (19, 'Ave Maria', 'אווה מריה', 2, ['voicing', 'legato', 'held-notes'], 'control', False, 'flexible', 'figures'),
+        (20, 'La Tarentelle (Tarantella)', 'טרנטלה', 5, ['velocity', 'staccato', 'ornaments'], 'fingers', True, 'strict', 'fingers'),
+        (21, "L'Harmonie des anges (Harmony of the Angels)", 'הרמוניית המלאכים', 5, ['arpeggios', 'broken-chords', 'legato'], 'arpeggios', False, 'flexible', 'figures'),
+        (22, 'Barcarolle', 'ברקרולה', 3, ['voicing', 'legato'], 'control', False, 'flexible', 'figures'),
+        (23, 'Le Retour (The Return)', 'השיבה', 5, ['repeated-notes', 'double-notes', 'staccato'], 'advanced', False, 'strict', 'figures'),
+        (24, "L'Hirondelle (The Swallow)", 'הסנונית', 5, ['hand-crossing', 'velocity'], 'advanced', True, 'strict', 'figures'),
+        (25, 'La Chevaleresque (Chivalrous)', 'האבירית', 5, ['staccato', 'double-notes', 'dynamics'], 'advanced', True, 'strict', 'figures')]:
+    row('burgmuller100', no, f'burgmuller-100-{no:02d}', en, he, f'Op. 100 No. {no}', lv, 'Burgmüller', tags, fam, ess, timing, part)
