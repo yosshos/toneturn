@@ -14,7 +14,9 @@ import { creditedTier, DELTA, repStateOf, type CharClass, type RepState } from '
 import { estimateWhy, type FreeK } from '../engine/piece/pieceDifficulty';
 import { teacherLine } from '../engine/piece/teacherMarks';
 import type { Piece } from '../engine/piece/score';
-import { nextTierTempo, refreshList, shelfOf, type Fill, type LadderPiece, type Shelf } from '../engine/repLadder';
+import { nextTierTempo, pieceNeedOf, refreshList, shelfOf, type Fill, type LadderPiece, type Shelf } from '../engine/repLadder';
+import { CLS, needKindText } from './pieceNeed';
+import { ETUDE_PART_NAME } from '../engine/etudes';
 import { progressStores } from './courseProgress';
 import { loadPieces, onPiecesSaved, type StoredPiece } from '../storage/pieceStore';
 import { Button, Card, GroupLabel, IconButton, Pill, Row, RowIcon, Rows, Sheet, Num } from './kit';
@@ -37,7 +39,6 @@ export const courseOfInstrument = (inst: PieceInstrumentId | string | undefined)
 const KEY_NAMES = MAJOR_KEY_NAMES;
 export const keyName = (pc: number | null | undefined): string | null => (pc === null || pc === undefined ? null : KEY_NAMES[((pc % 12) + 12) % 12]);
 
-const CLS: Record<CharClass, { en: string; he: string }> = { A: { en: 'Agile', he: 'זריזה' }, B: { en: 'Lyrical', he: 'לירית' }, C: { en: 'Other style', he: 'סגנון אחר' } };
 /** SPEC-AREA-MEASURE §3.12: a piece with no class reads "Untagged" (it fills no class until tagged). */
 /** A library piece's catalogue line beside its title. In English a catalogue that only repeats the title ("Wall Street
  *  Rag (1909)" under "Wall Street Rag", ignoring case and punctuation) shows just the year; in Hebrew the original
@@ -76,21 +77,14 @@ export function fillName(f: Fill, target: number, lang: Lang, period?: string): 
   if (f === 'key') return he ? 'סולם חדש' : 'new key';
   if (f === 'period') return he ? 'תקופה חדשה' : 'new period';
   if (f === 'C' && period && period in PERIOD) return he ? PERIOD[period as Period].he : PERIOD[period as Period].en;
+  if (f === 'fingers' || f === 'figures') return ETUDE_PART_NAME[f][lang];
   return he ? CLS[f].he : CLS[f].en.toLowerCase();
 }
 /** "Fills: lyrical · new key" (one line); `period` is the piece's own. */
 export const fillsLine = (fills: Fill[], target: number, lang: Lang, period?: string): string => `${lang === 'he' ? 'משלימה' : 'Fills'}: ${fills.map((f) => fillName(f, target, lang, period)).join(' · ')}`;
 
-/** What is still missing at the target, in words ("a lyrical or other-style piece"). */
-function missingText(m: Shelf['missing'][number], s: Shelf, present: Set<CharClass>, lang: Lang): string {
-  const he = lang === 'he';
-  if (m === 'exercise') return he ? `יצירה ב${levelWord(s.target, lang)}` : `a ${levelWord(s.target, lang)} piece`;
-  if (m === 'key') return he ? 'יצירה בסולם שני' : 'a piece in a second key';
-  if (m === 'period') return he ? 'יצירה מתקופה אחרת' : 'a piece from another period';
-  const other = (['B', 'A', 'C'] as CharClass[]).filter((c) => !present.has(c));
-  const names = other.map((c) => (he ? CLS[c].he : CLS[c].en.toLowerCase()));
-  return he ? `יצירה ${names.join(' או ')}` : `a ${names.join(' or ')} piece`;
-}
+/** What is still missing at the target, in words (the one wording, ui/pieceNeed.tsx). */
+const missingText = (m: Shelf['missing'][number], s: Shelf, lang: Lang): string => needKindText(m, { target: s.target, parts: s.parts, have: s.have, present: s.present }, lang, 'repertoire');
 
 // ───────── the data ─────────
 
@@ -100,7 +94,6 @@ export interface Ladder {
   shelf: Shelf | null;
   refresh: LadderPiece[];
   pieces: LadderPiece[];
-  present: Set<CharClass>;
 }
 
 const essentialOrder = (exId: string): number => (libraryItem(libraryIdOf(exId.replace(/^rep:/, '')) ?? '')?.essential ? 0 : 1);
@@ -121,8 +114,7 @@ export function ladderOf(course: CourseId, pieces: readonly RepPieceLike[], now 
   const learning = new Set(lp.filter((p) => p.state.state === 'learning').map((p) => `rep:${p.key}`));
   const order = (exId: string) => (learning.has(exId) ? 0 : 1 + placeOrder(exId) + 0.001 * essentialOrder(exId));
   const shelf = shelfOf(a.row, a.inp.exercises, a.passes, order, now, learning);
-  const present = new Set<CharClass>(a.passes.filter((p) => shelf && p.tier >= shelf.target).flatMap((p) => (p.cls ? [p.cls as CharClass] : [])));
-  return { course, level: a.row.level, shelf, refresh: refreshList(lp), pieces: lp, present };
+  return { course, level: a.row.level, shelf, refresh: refreshList(lp), pieces: lp };
 }
 
 /** The stored pieces, loaded and kept current after every save. */
@@ -165,7 +157,8 @@ export function RepShelfCard({ ladder, lang, onOpenPiece, onFilter, filterOn, co
   const whyBtn = <IconButton icon={<LineIcon k="about" size={18} />} label={he ? 'למה אלה?' : 'Why these?'} onClick={() => setWhy(true)} data-rep-why-open="1" />;
 
   if (!s) return null;
-  const first = s.missing[0];
+  // owner 2026-12-19: the caption names WHAT the level still needs (the one need engine), never a bare count
+  const first = pieceNeedOf(s)?.kind;
   // never "0 of 3" (no discouraging zeros): before the first learned piece the caption names only what comes next
   // compact (no slot rows): before the first learned piece the caption says what the level takes ("3 learned pieces")
   const caption = (
@@ -183,7 +176,7 @@ export function RepShelfCard({ ladder, lang, onOpenPiece, onFilter, filterOn, co
           </>
         )
       )}
-      {first ? `${he ? 'חסרה' : 'Next'}: ${missingText(first, s, ladder.present, lang)}` : ''}
+      {first ? `${he ? 'חסרה' : 'Next'}: ${missingText(first, s, lang)}` : ''}
     </>
   );
   const pickRow = (p: Shelf['picks'][number]) => {
@@ -240,7 +233,7 @@ export function RepShelfCard({ ladder, lang, onOpenPiece, onFilter, filterOn, co
   for (const m of conds) emptyRows.push(slotRow(m, m));
   function slotRow(m: Shelf['missing'][number], k: string): ReactNode {
     const n = countFor(m);
-    const t = missingText(m, s!, ladder.present, lang);
+    const t = missingText(m, s!, lang);
     return <Row key={k} icon={<RowIcon k="find" />} name={t.charAt(0).toUpperCase() + t.slice(1)} hint={n ? (he ? `${n} יצירות משלימות` : `${countNoun(n, 'pieces', 'en')} fill it`) : undefined} onClick={n ? onFilter : undefined} data-rep-slot={m} />;
   }
   return (
@@ -403,7 +396,7 @@ export function softLine(ladder: Ladder | null, key: string, libId: string | und
   if (lp && lp.state.state !== 'learning') return null;
   const pick = s.picks.map((p) => exLib(p.exId)).find((x) => x && x.id !== libId);
   const he = lang === 'he';
-  const need = s.missing[0] === 'exercise' ? (he ? 'עוד יצירה ברמה הזו' : 'another piece at that level') : missingText(s.missing[0], s, ladder!.present, lang);
+  const need = s.missing[0] === 'exercise' ? (he ? 'עוד יצירה ברמה הזו' : 'another piece at that level') : missingText(s.missing[0], s, lang);
   const sur = pick ? pick.composer[lang].replace(/\s*\(.*\)\s*$/, '').split(/\s+/).pop() : null;
   return he ? `תרגול טוב. ל${levelWord(s.target, lang)} חסרה ${need}${pick ? `: ${sur}, ${pick.title.he}?` : '.'}` : `Good practice. ${levelWord(s.target, lang)} still needs ${need}${pick ? `: ${sur}, ${pick.title.en}?` : '.'}`;
 }

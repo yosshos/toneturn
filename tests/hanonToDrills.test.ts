@@ -13,7 +13,7 @@ import { itemTargetBpm, specDrills } from '../src/engine/drills/plan';
 import { DEFAULT_DRILL_SETTINGS, type ItemState } from '../src/engine/drills/types';
 import { rungTiersOf } from '../src/engine/techniqueAreas';
 import { LIBRARY_ALL, LIBRARY_META, libraryFor } from '../src/content/classicalLibrary';
-import { etudesOfSub } from '../src/engine/etudes';
+import { pianoEtudes } from '../src/engine/etudes';
 import { GLYPH_COMPOSERS } from '../src/content/composerPortraits';
 import { PIECE_FACTS } from '../src/content/library/pieceFacts';
 import { TECH_SPANS } from '../src/content/library/techSpans';
@@ -196,7 +196,7 @@ describe('no Hanon in any library list', () => {
     expect(LIBRARY_META.filter((x) => hanon(x.id) || x.composerKey === 'Hanon')).toEqual([]);
     expect(LIBRARY_ALL.filter((x) => hanon(x.id))).toEqual([]);
     for (const inst of ['piano', 'guitar'] as const) expect(libraryFor(inst).filter((x) => hanon(x.id) || hanon(x.composer.en))).toEqual([]);
-    for (const part of ['etfingers', 'etfigures'] as const) expect(etudesOfSub(part).filter((x) => hanon(x.id))).toEqual([]);
+    expect(pianoEtudes().filter((x) => hanon(x.id))).toEqual([]);
     expect(GLYPH_COMPOSERS).not.toContain('Hanon');
   });
   it('the generated piece tables hold no Hanon row', () => {

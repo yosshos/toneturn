@@ -38,8 +38,7 @@ import { AxisName, axisDef, axisNameText } from './AxisName';
 import { LevelName } from './LevelName';
 import { LevelText } from './LevelText';
 import { drawnOf, etudeFacts, KeysDoneLine, KeysLeftLine, NextGapsLine, noLevelWords } from './AreaProgress';
-import { firstLevelOf, SUB_AREA } from '../engine/subAreas';
-import { AheadTag } from './AheadTag';
+import { PieceNeedLine, type PieceArea } from './pieceNeed';
 import { keyGaps, type GapTarget } from '../engine/practice/keyGaps';
 import '../progress-levels.css';
 import { aheadOfRow } from '../engine/practice/levelBar';
@@ -227,20 +226,6 @@ export function SkillMap({
                     <bdi dir="ltr">{Math.round(fingers * 100)}%</bdi>
                   </p>
                 )}
-                {a.etudes && (
-                  // SPEC-ETUDES §3.3: each part's own level (its études alone); a part not yet started says where it starts
-                  <ul className="sm-fams" data-etude-parts="1">
-                    {(['etfingers', 'etfigures'] as const).map((sub) => {
-                      const lv = a.subs?.[sub] ?? null;
-                      return (
-                        <li key={sub} data-etude-part={sub} data-etude-part-level={lv ?? ''}>
-                          <span data-label-kind="topic">{SUB_AREA[sub].name[lang === 'he' ? 'he' : 'en']}</span>
-                          <small>{lv !== null ? <LevelName n={lv} lang={lang} /> : (firstLevelOf(sub, 'classical') ?? 0) > 0 ? <AheadTag first={firstLevelOf(sub, 'classical') ?? 0} lang={lang} /> : lang === 'he' ? 'עוד לא התחיל' : 'Not started'}</small>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
                 {a.area === 'improv' && vocabUse && (
                   <p className="sm-def" data-section-vocab={Math.round(vocabUse.share * 100)}>
                     {he ? 'אוצר מילים בשימוש: ' : 'Vocabulary in use: '}
@@ -333,6 +318,9 @@ export function openTracksSetting(course: string): void {
   location.hash = `/course/${course}/settings`;
 }
 
+/** The piece-fed areas (their row names the next level's need, ui/pieceNeed.tsx). */
+const pieceArea = (a: Pick<AreaRow, 'area'>): PieceArea | null => (a.area === 'repertoire' || a.area === 'etudes' ? a.area : null);
+
 /** One area row's line: the English name, a Level pill (or "Not started" once, dim), a bar to the next level, and the
  *  way there in words ("2 of 3 exercises to Level 3"). Never "0 of N", never a full bar below the top. */
 export function AreaLine({ a, lang, onOpenGap, steps, sessions = 0, closed }: { a: AreaRow; lang: Lang; onOpenGap?: (t: GapTarget) => void; steps?: [number, number][]; sessions?: number; /** The one gate (needs.ts closedSteps): a gap closed by its Harmony step. */ closed?: (levelId: string) => ClosedBy | null }) {
@@ -344,6 +332,8 @@ export function AreaLine({ a, lang, onOpenGap, steps, sessions = 0, closed }: { 
         <BarHead course={a.course} bar={a.levelBar} lang={lang} end={steps ? <span className="lb-end">{<LevelSteps pts={steps} sessions={sessions} level={a.level} />}</span> : undefined} />
         <BarSegs bar={a.levelBar} lang={lang} labels={a.levelBar.segs.length > 1} />
         <GapLine bar={a.levelBar} lang={lang} open={onOpenGap ? { drill: onOpenGap, ...(closed ? { closed } : {}) } : undefined} />
+        {/* owner 2026-12-19: a piece-fed area names what its next level still needs (the gap line already says "add a piece") */}
+        {pieceArea(a) && a.need && a.need.kind !== 'exercise' && <PieceNeedLine need={a.need} lang={lang} area={pieceArea(a)!} />}
         <AheadRows ahead={aheadOfRow(a)} lang={lang} />
       </span>
     );
@@ -371,12 +361,16 @@ export function AreaLine({ a, lang, onOpenGap, steps, sessions = 0, closed }: { 
         )}
       </span>
       {drawn !== null && b && <Bar value={Math.min(BAR_DRAW_MAX, drawn)} label={lw('nextLevel', lang, { n: b.next })} />}
-      {a.etudes && (a.status === 'opens-later' || (a.etudes.nextPart && b)) ? (
-        // SPEC-ETUDES §5.4: what counting waits for, else the part the next level needs (one line, never a zero)
-        <small className="sm-hint" data-etudes-line={a.status === 'opens-later' ? 'adding' : 'next'}>
-          {a.status === 'opens-later' ? (a.level === null && !a.etudes.learned && !a.etudes.learning ? <LevelText k="etudesStarts" lang={lang} vars={{ n: 0 }} /> : <LevelText k="etudesAdding" lang={lang} vars={{ n: a.etudes.openTop }} />) : <LevelText k="etudesNext" lang={lang} vars={{ n: b!.next, part: SUB_AREA[a.etudes.nextPart!].name[lang === 'he' ? 'he' : 'en'] }} />}
+      {a.etudes && a.status === 'opens-later' && (
+        // SPEC-ETUDES §5.4: what counting waits for (one line, never a zero); the need line follows
+        <small className="sm-hint" data-etudes-line="adding">
+          {a.level === null && !a.etudes.learned && !a.etudes.learning ? <LevelText k="etudesStarts" lang={lang} vars={{ n: 0 }} /> : <LevelText k="etudesAdding" lang={lang} vars={{ n: a.etudes.openTop }} />}
         </small>
-      ) : a.round && a.level !== null ? (
+      )}
+      {pieceArea(a) && a.need ? (
+        // owner 2026-12-19: a piece-fed area (Repertoire, Études) names WHAT its next level still needs, never a bare count
+        <PieceNeedLine need={a.need} lang={lang} area={pieceArea(a)!} />
+      ) : a.etudes && a.status === 'opens-later' ? null : a.round && a.level !== null ? (
         <small className="sm-hint" data-area-round={a.round.tier}>
           {a.round.retryIn ? <LevelText k={roundBackOf(a.round.tier, a.round.retryIn).key} lang={lang} vars={roundBackOf(a.round.tier, a.round.retryIn).vars} /> : <LevelText k="roundReady" lang={lang} vars={{ n: a.round.tier }} />}
         </small>

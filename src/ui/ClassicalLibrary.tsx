@@ -6,8 +6,7 @@
 // Wide: a filter column (search, Level, composers) beside the sections, rows in two columns. No emoji.
 
 import { surname } from './composerName';
-import { etudeSubOf } from '../engine/etudes';
-import { SUB_AREA } from '../engine/subAreas';
+import { etudePartOf } from '../engine/etudes';
 import { pieceInstOf } from '../engine/registry';
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { TitleText } from './BidiText';
@@ -17,7 +16,7 @@ import { browseLibrary, facetsOf, sortByStanding, type LibFilter } from '../engi
 import { collectionOf, composerIndex, groupByCollection, type ComposerEntry } from '../engine/library/collections';
 import { TECHNIQUE_NAME, type LibraryItem, type LibraryType, type TechniqueTag } from '../engine/library/schema';
 import { gradeHint } from '../engine/progressModel';
-import { continuePieces, libraryProgress, libraryStandings, loadPieces, myPieceCards, MyPiecesList, openLibraryPiece, stageName, type StoredPiece } from './Pieces';
+import { continuePieces, libraryProgress, libraryStandings, loadPieces, myPieceCards, MyPiecesList, openLibraryPiece, pieceNeedsOf, stageName, type StoredPiece } from './Pieces';
 import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
 import { FoldGroup, useFoldGroups } from './FoldGroup';
@@ -292,9 +291,10 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
             <bdi dir="ltr">{catalogueText(it, lang)}</bdi>
             {ctx === 'search' && <span> · {T.level(it.level)}</span>}
             {' · '}
-            {etudeSubOf(it) ? (
-              // SPEC-ETUDES §5.6: an étude names its part (the legend under the list says what it counts for)
-              <span data-library-etude-part={etudeSubOf(it)!}>{`${he ? 'אטיוד' : 'Étude'} · ${SUB_AREA[etudeSubOf(it)!].name[he ? 'he' : 'en']}`}</span>
+            {etudePartOf(it) ? (
+              // SPEC-ETUDES v0.4: an étude says it is one (its kind is the contrast check's internal tag; the legend under the list
+              // says what it counts for)
+              <span data-library-etude="1">{he ? 'אטיוד' : 'Étude'}</span>
             ) : (
               <span data-library-cls={charClassOf(it)}>{clsName(charClassOf(it), lang, it.period)}</span>
             )}
@@ -560,7 +560,8 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
 
   // My pieces (owner 2026-12-13 as Continue, 2026-12-18): the one block (Pieces.tsx MyPiecesList), first under the header
   const mineRows = useMemo(() => (!q && !composerEntry ? myPieceCards((allPieces ?? []).filter((x) => pieceInstOf(x) === instrument), lang) : []), [allPieces, q, composerEntry, instrument, lang]);
-  const mineCard = <MyPiecesList rows={mineRows} lang={lang} onOpen={onOpen} />;
+  const mineNeeds = useMemo(() => (mineRows.length ? pieceNeedsOf(instrument, allPieces ?? null) : []), [mineRows, instrument, allPieces]);
+  const mineCard = <MyPiecesList rows={mineRows} lang={lang} onOpen={onOpen} needs={mineNeeds} />;
 
   const stripEl = !q && !composerEntry && !wide && strip.length > 1 && (
     <div className="lb-strip" role="list" aria-label={he ? 'מלחינים' : 'Composers'} data-library-strip="1">
@@ -699,7 +700,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
       {!composerEntry && !empty && <StepLegend lang={lang} />}
       {/* the "In syllabus" tag's legend, once the list shows one */}
       {!empty && shown.some((x) => syllabusOf(x.id, x.levelSource)) && <SyllabusLegend lang={lang} />}
-      {!empty && shown.some((x) => etudeSubOf(x)) && (
+      {!empty && shown.some((x) => etudePartOf(x)) && (
         <p className="k-note lb-legend" data-etude-legend="1">
           {he ? 'אטיוד: יצירה שמאמנת טכניקה אחת ועוזרת לה; במסלול הקלאסי נספר גם באטיודים.' : 'Étude: a piece that trains one technique and helps it; on the classical track it also counts in Études.'}
         </p>

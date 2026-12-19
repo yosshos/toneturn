@@ -55,6 +55,8 @@
 .pc-continue { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; min-width: 0; container-type: inline-size; }
 /* owner 2026-12-13: Continue, the first block of every repertoire entry — compact cards, 3 side by side when wide */
 .pc-cont-hd { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+/* owner 2026-12-19: the header's need line per piece-fed area (ui/pieceNeed.tsx) */
+.pc-cont-need { display: block; margin: 2px 0 6px; color: var(--ink-dim, #666); font-size: 0.8125rem; line-height: 1.35; }
 .pc-cont-title { margin: 0; font-size: 0.9375rem; font-weight: 600; }
 .pc-cont-all { font-size: 0.8125rem; }
 .pc-cont-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
@@ -78,6 +80,7 @@
 .dr-etudes { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 12px; background: var(--card-2, #eee8f5); }
 .dr-etudes h3 { margin: 0; font-size: 0.9rem; }
 .dr-etudes button { justify-content: space-between; }
+.dr-etudes-need { display: grid; gap: 6px; }
 
 @media (min-width: 960px) {
   .cl-list { grid-template-columns: 1fr 1fr; }

@@ -1,7 +1,12 @@
-# SPEC-ETUDES v0.3 (2026-12-18): Études as the classical track's own area; the board evidence; the L5–L7 catalogue fill; a track filter in Drills
+# SPEC-ETUDES v0.4 (2026-12-19): Études as the classical track's own area, one area with no sub-areas; the board evidence; the L5–L7 catalogue fill; a track filter in Drills
 
-Doc status: draft — owner accepted every default 2026-12-18; spec-check (Steps 0–1) done in v0.3, red team pending (2026-12-18)
+Doc status: draft — owner accepted every default 2026-12-18; v0.4 applies the owner decisions of 2026-12-19 (one area, the Repertoire-style variety rule, the shared next-need engine); spec-check (Steps 0–1) done in v0.3, red team pending
 
+- **v0.4 (owner 2026-12-19, built)** supersedes the two sub-areas wherever this spec names them (§0, §2.2, §3.1–§3.4, §5, §12). See **§13** for the rule as built:
+  - Études is ONE area with no sub-areas (its one row has the area's own id, as Comping and Sight-reading). The Finger work and Chords & hands rows, their per-part levels and the family → part default table are deleted.
+  - The variety rule, the Repertoire way: Levels 0–2 ask one learned étude per level (any kind); from Level 3 two per level, of contrasting kind (one 'fingers', one 'figures'). The étude's `part` stays only as the internal tag of that contrast check.
+  - Pass counts and the frozen pass rules are unchanged: a clean whole run at target, like a piece; no round.
+  - The next level's need is named by ONE engine shared with Repertoire (§13.2).
 - **v0.2** made the owner's direction of 2026-12-18 the main proposal: Études is an area of its own on the classical track, separate from Repertoire and Technique, and it counts toward the classical course level. v0.1's "one of the 3 Repertoire pieces is an étude" stays as the fallback (§7). v0.2 also added the Drills track filter (§8).
 - **v0.3** is the spec-check pass (§12). It fixed 13 holes from the checklist pass and the coordinator's 21 red-team findings (§12.7), each marked "(v0.3)". The four that would have broken the build:
   - `TierChecks.need = 1` alone never gives 1: the rank's fix 1 raises it to 2, and the keys union asks for 2 keys (§3.1);
@@ -852,3 +857,26 @@ All recommended defaults accepted: name Études / אטיודים; 9 areas (class
 - Q-B, Q-C: defaults stand (no objection).
 - Q-A (half-level discount on hint labels) closed 2026-12-18 by evidence: fixing the rounding so hint labels credit one tier lower dropped level-reading accuracy in repReadSim (Spearman 0.94 → 0.78, bias −0.42 → −1.71; hint labels are not biased up, mean model error −0.03). The discount stays off (labels credit as stated); a decision under the frozen pass rules, reported to the owner.
 - §9.1 amended at build (owner rule "never lose progress" / "études already learned count right away"): études learned before release count in Études at once, read from the stored Repertoire records too; the one-new-run wait (ETUDES_FROM) is removed. Accepted consequence: a pre-release étude may sit both under the frozen Repertoire high-water mark and in Études (a one-time overlap; from release on, the classical track counts each étude in Études only).
+
+## 13. v0.4 as built (owner decisions 2026-12-19)
+
+### 13.1 One area, the variety rule
+
+- **No sub-areas.** `subAreas.ts` holds one row `etudes` (area `etudes`, from Level 0, `outside`, O-classical), as Comping (`comping`) and Sight-reading (`reading`) do. `etfingers` / `etfigures`, their `SUB_MODES` / `SUB_SCOPE` / `levelReq` rows, the per-part cores in `progressView` (`etudesCores().parts`, `subs.etfingers/etfigures`), the skill map's per-part list, the library card's part name, the Drills part lists (`EtudePartList`) and `schema.ts ETUDE_SUB` are gone.
+- **What counts at level t** (`etudes.ts etudeNeedAt`, read by the one tier test's `parts` condition):
+
+| Level | Asks | Board anchor |
+|---|---|---|
+| L0–L2 | 1 learned étude, any kind (`*`) | RCM L1–2: one étude [V] |
+| L3–L8 | 2 learned études of contrasting kind: one 'fingers', one 'figures' | RCM L3–10: "two technically contrasting etudes" [V] |
+
+- `axisRank.partsMissing` reads the any-kind token `PARTS_ANY` (a record fills one token; concrete kinds first). Two études of one kind never make Level 3; one étude of either kind makes Levels 0–2.
+- **Unchanged:** a record is one clean whole run at target (§3.1 "whole, at target, real"), credited at tier ≥ t and down, no keys, no round, the stored-record migration (§9.1), the catalogue latch (§3.3; the floor now asks ≥ 3 études for each kind a level asks, any kind at L0–L2), the daily share (§2.4).
+- The kind (`part`) is never shown as a row or a level. It appears only in the need line ("one more étude of finger work") and in a pick's "Fills" words.
+
+### 13.2 The next need, one engine with Repertoire
+
+- `repLadder.ts shelfOf` is the one shelf engine of every piece-fed area. Its rule argument (`PieceAreaRule`: conditions, tier checks, first level) is `REP_RULE` (character) for Repertoire and `etudeRule` (`parts`) for Études. A pick fills a condition when adding it removes that condition from the same tier test; for Études a pick can fill the missing kind.
+- `pieceNeedOf(shelf)` names the ONE thing the next level misses: a named condition first (period, character, key, the missing kind), else one more piece at the level; with up to 3 picks of that kind near that level (`progressView.pieceNeed(course, src, area)`). Rows carry the need without picks (`AreaRow.need`).
+- Words (one module, `ui/pieceNeed.tsx`): "Toward Level 3: one more étude of chords and moving between hands", "Toward Level 4: a piece from another period". Hebrew: לקראת רמה 3: עוד אטיוד של אקורדים ומעבר בין הידיים.
+- Shown on: the skill-map row (Études always; Repertoire's piano row under its gap line when the need is a named condition), the Progress card's area row, the Études area page (Drills → By topic → Études: the need, 2–3 études that fill it, then the one list), Repertoire's shelf caption, and the "My pieces" header (one line per piece-fed area, the area name in its own isolate).

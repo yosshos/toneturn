@@ -103,6 +103,11 @@ import { pieceNameOf } from './LevelBar';
 import { afterRunLine, catalogueText, courseOfInstrument, ladderOf, levelWord, libraryFillsView, pieceLevelNote, repPageLines, RepShelfTop, softLine } from './RepShelf';
 import { timingOf } from '../engine/piece/teacherMarks';
 import { progressStores } from './courseProgress';
+import { pieceAreaNeeds } from '../engine/progressView';
+import type { PieceNeed } from '../engine/repLadder';
+import type { CourseId } from '../engine/courses';
+import { PieceNeedLine, type PieceArea } from './pieceNeed';
+import { AxisName } from './AxisName';
 import { Button, Chip } from './kit';
 import { ExitLevelUp } from './session/ExitLevelUp';
 import { PIANO, pieceInstrument, type PieceInstrument, type PieceInstrumentId } from '../engine/piece/instrument';
@@ -253,7 +258,24 @@ export const MY_PIECES_MAX = 4;
  * under the list. Up to 4 (side by side on a wide screen, a list on a phone), then "All N". Shown whenever the learner has
  * a piece begun or learned; no piece, no block.
  */
-export function MyPiecesList({ rows, lang, onOpen }: { rows: MyPieceCardRow[]; lang: 'en' | 'he'; onOpen: (id: string) => void }) {
+export interface PieceNeedRow {
+  course: CourseId;
+  area: PieceArea;
+  need: PieceNeed;
+}
+/** The "My pieces" header's need lines (owner 2026-12-19): each piece-fed area of the instrument's course, what its next
+ *  level still needs (progressView pieceAreaNeeds, the one need engine). */
+export function pieceNeedsOf(inst: string | null, pieces: readonly StoredPiece[] | null): PieceNeedRow[] {
+  const course = inst ? courseOfInstrument(inst) : null;
+  if (!course || !pieces) return [];
+  try {
+    return pieceAreaNeeds(course, { ...progressStores(), pieces: [...pieces] }).map((n) => ({ ...n, course }));
+  } catch {
+    return [];
+  }
+}
+
+export function MyPiecesList({ rows, lang, onOpen, needs = [] }: { rows: MyPieceCardRow[]; lang: 'en' | 'he'; onOpen: (id: string) => void; /** The header's need lines (pieceNeedsOf). */ needs?: readonly PieceNeedRow[] }) {
   const [all, setAll] = useState(false);
   if (!rows.length) return null;
   const he = lang === 'he';
@@ -270,6 +292,10 @@ export function MyPiecesList({ rows, lang, onOpen }: { rows: MyPieceCardRow[]; l
           </button>
         )}
       </div>
+      {needs.map((n) => (
+        // owner 2026-12-19: what each area's next level still needs, named (the area name in its own isolate)
+        <PieceNeedLine key={n.area} need={n.need} lang={lang} area={n.area} className="pc-cont-need" lead={<AxisName course={n.course} axis={n.area} />} />
+      ))}
       <ul className="pc-cont-grid">
         {shown.map((r) => (
           <li key={r.id}>
@@ -693,6 +719,8 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
   const inst = pieceInstrument(instId);
   const lib = useMemo(() => libraryFor(instId), [instId]);
   const [pieces, setPieces] = useState<StoredPiece[] | null>(null);
+  // owner 2026-12-19: the My pieces header names each piece-fed area's next need (read once per pieces snapshot)
+  const mineNeeds = useMemo(() => pieceNeedsOf(instId, pieces), [instId, pieces]);
   // the learner profile (AUDIT-UNIFY step 7): a new piece's start prior
   const [profile, setProfile] = useState<LearnerProfile | null>(null);
   useEffect(() => {
@@ -806,7 +834,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
         <ReportButton />
       </header>
       {/* owner 2026-12-13 / 2026-12-18: My pieces is the first block, under the header (the shelf and the bar below it) */}
-      <MyPiecesList rows={myPieceCards((pieces ?? []).filter((sp) => pieceInstOf(sp) === instId), lang)} lang={lang} onOpen={setOpen} />
+      <MyPiecesList rows={myPieceCards((pieces ?? []).filter((sp) => pieceInstOf(sp) === instId), lang)} lang={lang} onOpen={setOpen} needs={mineNeeds} />
       {/* §6.1 the "Toward Level N" shelf where learners look for it (owner 2026-12-09); the library keeps the full one */}
       {/* owner 2026-12-12 (docs/mock-level-progress.html): the Repertoire bar — 3 pieces per level, the nearly passed
           first; a course without sub-area bars keeps the shelf card */}

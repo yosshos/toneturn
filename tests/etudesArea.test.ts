@@ -1,25 +1,30 @@
-// SPEC-ETUDES v0.3 + owner rounds (2026-12-18): the Études area on the piano classical track — its parts, the `parts`
-// condition inside the one tier test, the at-target-only records, never lose progress (stored Repertoire étude records count at once), the counting floor (owner round 2:
+// SPEC-ETUDES v0.4 + owner rounds (2026-12-18, 2026-12-19): the Études area on the piano classical track — ONE area with
+// no sub-areas, its variety rule (one étude at Levels 0–2, two of contrasting kind from Level 3) as the `parts` condition
+// inside the one tier test, the next need named by the one engine it shares with Repertoire, the at-target-only records, never lose progress (stored Repertoire étude records count at once), the counting floor (owner round 2:
 // counted once every level holds its études), no double count with Repertoire, no round, not in the level test, the
 // Drills track filter; and the two light §12.5 checks (course-level replay A 8 vs B 9 areas; the lucky learner).
 import { describe, expect, it } from 'vitest';
-import { ETUDE_FAMILIES } from '../src/engine/library/schema';
 import {
+  ANY_PART,
   ETUDE_CHOICE_MIN,
   ETUDE_MIN_NOTES,
   ETUDE_OPEN_TOP,
-  familySub,
   etudeFloorCounts,
+  etudeNeedAt,
   etudeOpenTop,
-  etudeRequiredAt,
+  etudePartOf,
+  etudePartOfLib,
   etudesComplete,
-  etudeSubOf,
-  etudeSubOfLib,
-  etudesOfSub,
+  pianoEtudes,
+  type EtudePart,
 } from '../src/engine/etudes';
 import { axisRankStageA, partsMissing, type AxisExercise, type AxisPass, type TierParts } from '../src/engine/axisRank';
 import { etudeAreaInputs, etudeExercises, etudesOwnArea, libraryExercises, type RepPieceLike } from '../src/engine/repertoireArea';
-import { courseAreas } from '../src/engine/progressView';
+import { courseAreas, pieceAreaNeeds, pieceNeed } from '../src/engine/progressView';
+import { SUB_AREAS, subsOfArea } from '../src/engine/subAreas';
+import { pieceNeedText } from '../src/ui/pieceNeed';
+import { libraryIdOf, libraryItem } from '../src/content/classicalLibrary';
+import { labelOf } from '../src/content/library/pieceLabels';
 import { isCounted, majorityLevel } from '../src/engine/progressModel';
 import { roundKindOf } from '../src/engine/promotion';
 import { testUnits } from '../src/engine/testUnits';
@@ -86,34 +91,30 @@ const etude = (libId: string, log: RepLog[]): RepPieceLike => ({
 const L0_FINGERS = 'czerny-599-01';
 const L0_FIGURES = 'czerny-599-05';
 
-describe('the parts (§2.2, §12 item 7)', () => {
-  it('every étude family maps to one part; the two parts are O-classical sub-areas from L0 and L3', () => {
-    for (const f of ETUDE_FAMILIES) expect(familySub(f), f).not.toBeNull();
-    expect(SUB_AREA.etfingers.first).toBe(0);
-    expect(SUB_AREA.etfigures.first).toBe(3);
-    expect(SUB_SCOPE.etfingers).toEqual({ kind: 'O', track: 'classical' });
-    expect(SUB_SCOPE.etfigures).toEqual({ kind: 'O', track: 'classical' });
-    expect([etudeRequiredAt(0), etudeRequiredAt(2), etudeRequiredAt(3), etudeRequiredAt(8)]).toEqual([
-      ['etfingers'],
-      ['etfingers'],
-      ['etfingers', 'etfigures'],
-      ['etfingers', 'etfigures'],
-    ]);
+describe('one area, no sub-areas (owner 2026-12-19)', () => {
+  it('the area is its one row (as Comping and Sight-reading): O-classical, from Level 0, no part rows', () => {
+    expect(subsOfArea('etudes')).toEqual(['etudes']);
+    expect(SUB_AREA.etudes.first).toBe(0);
+    expect(SUB_SCOPE.etudes).toEqual({ kind: 'O', track: 'classical' });
+    expect(SUB_AREAS.map((x) => x.id as string)).not.toContain('etfingers');
+    expect(SUB_AREAS.map((x) => x.id as string)).not.toContain('etfigures');
   });
-  it('an explicit part wins over the family (schema.ts ETUDE_SUB, the one default table); a piece has none', () => {
+  it('the variety rule: one étude of any kind at Levels 0–2, one of each contrasting kind from Level 3', () => {
+    expect([etudeNeedAt(0), etudeNeedAt(2), etudeNeedAt(3), etudeNeedAt(8)]).toEqual([[ANY_PART], [ANY_PART], ['fingers', 'figures'], ['fingers', 'figures']]);
+  });
+  it("the kind is the étude's explicit library tag (no family fallback); a piece and a guitar étude have none", () => {
     const base = { type: 'etude', etudeFamily: 'arpeggios' } as Pick<LibraryItem, 'type' | 'part' | 'etudeFamily'>;
-    expect(etudeSubOf(base)).toBe('etfigures');
-    expect(etudeSubOf({ ...base, part: 'fingers' })).toBe('etfingers');
-    expect(etudeSubOf({ ...base, type: 'piece' })).toBeNull();
-    expect(etudeSubOf({ type: 'etude' } as never)).toBeNull();
-    expect(etudeSubOfLib(L0_FINGERS)).toBe('etfingers');
-    expect(etudeSubOfLib(L0_FIGURES)).toBe('etfigures');
+    expect(etudePartOf(base)).toBeNull();
+    expect(etudePartOf({ ...base, part: 'fingers' })).toBe('fingers');
+    expect(etudePartOf({ ...base, part: 'fingers', type: 'piece' })).toBeNull();
+    expect(etudePartOf({ type: 'etude', part: 'figures' } as never)).toBeNull();
+    expect(etudePartOfLib(L0_FINGERS)).toBe('fingers');
+    expect(etudePartOfLib(L0_FIGURES)).toBe('figures');
   });
-  it('names: the area is English in every UI language (Études, like Touch and Time); the parts keep their Hebrew names', () => {
+  it('names: the area is English in every UI language (Études, like Touch and Time)', () => {
     const def = areaDef('keys', 'etudes')!;
     expect(def.name).toBe('Études');
     expect(Object.keys(def)).not.toContain('nameHe');
-    expect([SUB_AREA.etfingers.name.he, SUB_AREA.etfigures.name.he]).toEqual(['עבודת אצבעות', 'אקורדים וידיים']);
   });
 });
 
@@ -131,14 +132,14 @@ describe('the parts condition inside the one tier test (§3.2)', () => {
     at: 1,
   });
   const part: Record<string, string> = {
-    a: 'etfingers',
-    b: 'etfingers',
-    c: 'etfigures',
+    a: 'fingers',
+    b: 'fingers',
+    c: 'figures',
   };
-  for (let t = 0; t <= 3; t++) Object.assign(part, { [`f${t}`]: 'etfingers', [`g${t}`]: 'etfigures' });
+  for (let t = 0; t <= 3; t++) Object.assign(part, { [`f${t}`]: 'fingers', [`g${t}`]: 'figures' });
   const parts: TierParts = {
     of: (id) => part[id] ?? null,
-    requiredAt: etudeRequiredAt,
+    requiredAt: etudeNeedAt,
   };
   // the catalogue holds études at every tier (the floor); the learner's are a, b (Finger work) and c (Chords & hands)
   const exercises = [ex('a', 3), ex('b', 3), ex('c', 3), ...[0, 1, 2, 3].flatMap((t) => [ex(`f${t}`, t), ex(`g${t}`, t)])];
@@ -153,16 +154,19 @@ describe('the parts condition inside the one tier test (§3.2)', () => {
       creditDown: true,
       ...(withParts ? { conditions: ['parts'], tierChecks: { parts } } : {}),
     }).rank;
-  it('one learned étude per required part ranks the tier; credited down to the levels below', () => {
+  it('two études of contrasting kind rank Level 3; credited down to the levels below', () => {
     expect(rank([pass('a', 3), pass('c', 3)])).toBe(3);
   });
-  it('two études of the same part never make Level 3 (Chords & hands missing); they hold Level 2', () => {
+  it('two études of the same kind never make Level 3 (the contrasting kind missing); they hold Level 2', () => {
     expect(rank([pass('a', 3), pass('b', 3)])).toBe(2);
-    expect(partsMissing(parts, [pass('a', 3), pass('b', 3)], 3)).toEqual(['etfigures']);
+    expect(partsMissing(parts, [pass('a', 3), pass('b', 3)], 3)).toEqual(['figures']);
   });
-  it('below Level 3 one Finger work étude is the whole need', () => {
+  it('below Level 3 one étude of EITHER kind is the whole need', () => {
     expect(rank([pass('a', 3)])).toBe(2);
-    expect(partsMissing(parts, [pass('a', 3)], 2)).toEqual([]);
+    expect(rank([pass('c', 3)])).toBe(2);
+    expect(partsMissing(parts, [pass('c', 3)], 2)).toEqual([]);
+    expect(partsMissing(parts, [], 1)).toEqual([ANY_PART]);
+    expect(partsMissing(parts, [], 3)).toEqual(['fingers', 'figures']);
   });
 });
 
@@ -208,13 +212,14 @@ describe('never lose progress: the owner-shape learner (stored Repertoire record
     ['the stored records alone (no piece plan on this device)', [] as RepPieceLike[]],
     ['the stored records and the piece plans', Object.values(ids).map(learned)],
   ] as const)
-    it(`${label}: Repertoire stays Level 1; the Études parts credit both learned Czerny études`, () => {
+    it(`${label}: Repertoire stays Level 1; Études credits both learned Czerny études`, () => {
       const r = rows([...pieces]);
       const repRow = r.find((a) => a.area === 'repertoire')!;
       const et = r.find((a) => a.area === 'etudes')!;
       expect(repRow.level).toBe(1);
       expect(et.passed).toBe(2);
-      expect(et.subs).toEqual({ etfingers: 0, etfigures: 0 });
+      expect(et.level).toBe(0);
+      expect(et.subs).toEqual({ etudes: 0 });
       // the pieces stay Repertoire's, the études are Études' (no record counts in two areas)
       expect(et.persist?.passes.map((p) => p.exerciseId).sort() ?? []).toEqual(pieces.length ? [key(ids.czernyFingers), key(ids.czernyFigures)].sort() : []);
     });
@@ -250,13 +255,13 @@ describe('no double count (§4.1): Repertoire skips études on piano classical o
 });
 
 describe('counting (owner round 2, Q-D rejected): the area counts once every level 0–8 holds its études', () => {
-  it('the floor: ≥ 3 études per required part per level; the open top never falls below the frozen 3', () => {
+  it('the floor: ≥ 3 études for each kind a level asks (any kind at Levels 0–2); the open top never falls below the frozen 3', () => {
     const counts = etudeFloorCounts();
     expect(counts).toHaveLength(9);
     const top = ETUDE_OPEN_TOP();
     expect(top).toBe(etudeOpenTop());
     expect(top).toBeGreaterThanOrEqual(3);
-    for (let L = 0; L <= top; L++) for (const s of etudeRequiredAt(L)) expect(counts[L][s], `L${L} ${s}`).toBeGreaterThanOrEqual(ETUDE_CHOICE_MIN);
+    for (let L = 0; L <= top; L++) for (const s of etudeNeedAt(L)) expect(s === ANY_PART ? counts[L].fingers + counts[L].figures : counts[L][s as EtudePart], `L${L} ${s}`).toBeGreaterThanOrEqual(ETUDE_CHOICE_MIN);
     expect(etudesComplete()).toBe(top >= 8);
   });
   it('a synthetic full catalogue opens every level; one level short holds the top below it', () => {
@@ -270,6 +275,7 @@ describe('counting (owner round 2, Q-D rejected): the area counts once every lev
             instrument: 'piano',
             level,
             etudeFamily: fam,
+            part: fam === 'fingers' ? 'fingers' : 'figures',
             period: 'romantic',
           }) as unknown as LibraryItem,
       );
@@ -408,18 +414,20 @@ describe('§12.5 course-level replay: A (8 counted areas) vs B (9, Études count
     split: [8, 8, 8, 8, 30, 30, 30, 30],
   };
   const exs = etudeExercises();
-  const byPart = (sub: 'etfingers' | 'etfigures', tier: number) => exs.find((e) => e.sub === sub && e.tier === tier);
+  const byPart = (part: EtudePart, tier: number) => exs.find((e) => e.part === part && e.tier === tier);
   const parts: TierParts = {
-    of: (id) => exs.find((e) => e.id === id)?.sub ?? null,
-    requiredAt: etudeRequiredAt,
+    of: (id) => exs.find((e) => e.id === id)?.part ?? null,
+    requiredAt: etudeNeedAt,
   };
   const etudesAt = (s: number): number | null => {
     // one étude per part every 15 sessions, at the next open tier
     const passes: AxisPass[] = [];
     for (let k = 0; k * 15 <= s; k++) {
       const t = Math.min(ETUDE_OPEN_TOP(), k);
-      for (const sub of etudeRequiredAt(t)) {
-        const e = byPart(sub, t) ?? exs.filter((x) => x.sub === sub && x.tier <= t).sort((a, b) => b.tier - a.tier)[0];
+      // one étude per kind the level asks (the any-kind token takes a Finger work étude)
+      for (const tok of etudeNeedAt(t)) {
+        const sub: EtudePart = tok === ANY_PART ? 'fingers' : (tok as EtudePart);
+        const e = byPart(sub, t) ?? exs.filter((x) => x.part === sub && x.tier <= t).sort((a, b) => b.tier - a.tier)[0];
         if (e) passes.push({ exerciseId: e.id, tier: e.tier, key: null, at: k });
       }
     }
@@ -458,12 +466,74 @@ describe('§12.5 course-level replay: A (8 counted areas) vs B (9, Études count
     });
 });
 
-describe('the étude lists (§5.5): one list per part, the catalogue as listed', () => {
-  it('every listed étude is in exactly one part', () => {
-    const all = libraryFor('piano').filter((x) => etudeSubOf(x));
-    const a = etudesOfSub('etfingers').map((x) => x.id);
-    const b = etudesOfSub('etfigures').map((x) => x.id);
-    expect(a.length + b.length).toBe(all.length);
-    expect(a.filter((x) => b.includes(x))).toEqual([]);
+describe('the étude list (§5.5): one list, the catalogue as listed', () => {
+  it('every listed piano étude carries one kind (the contrast tag), and the list holds them all', () => {
+    const all = libraryFor('piano').filter((x) => x.type === 'etude' && x.etudeFamily);
+    expect(pianoEtudes().map((x) => x.id).sort()).toEqual(all.map((x) => x.id).sort());
+    for (const x of pianoEtudes()) expect(['fingers', 'figures'], x.id).toContain(etudePartOf(x));
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Owner 2026-12-19: the transparent next need, ONE engine for every piece-fed area (repLadder shelfOf / pieceNeedOf)
+
+describe('the next need, named (one engine with Repertoire)', () => {
+  const lib = (exId: string) => libraryItem(libraryIdOf(exId.replace(/^rep:/, '')) ?? '');
+  // a Level 3 Finger work étude learned whole at target (a real catalogue étude, label verified)
+  const L3_FINGERS = etudeExercises().find((e) => e.part === 'fingers' && e.tier === 3 && labelOf(lib(e.id)!).verified)!;
+  const l3 = (L3_FINGERS?.id ?? '').slice(8);
+  const src = (pieces: RepPieceLike[], axis?: unknown) => ({ items: {}, pieces, track: 'classical' as const, now: Date.parse(DAY(20)), ...(axis ? { axis: axis as never } : {}) });
+  it('one Level 3 étude learned: Level 2 stands, and Level 3 asks one more étude of the other kind, with picks of that kind', () => {
+    expect(L3_FINGERS).toBeTruthy();
+    const pieces = [etude(l3, [run(1, 1)])];
+    const row = courseAreas('keys', src(pieces)).find((a) => a.area === 'etudes')!;
+    expect(row.level).toBe(2);
+    expect(row.need).toMatchObject({ target: 3, kind: 'part', parts: ['figures'], picks: [] });
+    const n = pieceNeed('keys', src(pieces), 'etudes')!;
+    expect(n.kind).toBe('part');
+    expect(n.picks.length).toBeGreaterThanOrEqual(2);
+    expect(n.picks.length).toBeLessThanOrEqual(3);
+    for (const id of n.picks) {
+      expect(etudePartOf(lib(id)), id).toBe('figures');
+      expect(etudeExercises().find((e) => e.id === id)!.tier, id).toBeGreaterThanOrEqual(3);
+    }
+    expect(pieceNeedText(n, 'en', 'etudes')).toBe('Toward Level 3: one more étude of chords and moving between hands');
+    expect(pieceNeedText(n, 'he', 'etudes')).toBe('לקראת רמה 3: עוד אטיוד של אקורדים ומעבר בין הידיים');
+  });
+  it('no étude yet: the first level asks a first étude of any kind; picks are Level 0 études', () => {
+    const n = pieceNeed('keys', src([]), 'etudes')!;
+    expect(n).toMatchObject({ target: 0, kind: 'exercise' });
+    expect(n.picks.length).toBeGreaterThanOrEqual(2);
+    expect(pieceNeedText(n, 'en', 'etudes')).toBe('Toward First steps: a first étude');
+  });
+  // Repertoire: 3 pieces at Level 4 in 2 keys, 2 characters, all one period -> Level 3 stands, Level 4 misses a period
+  const recs: AxisPass[] = [
+    { exerciseId: 'rep:lib:x-a', tier: 4, key: 0, at: 1, src: 'piece', cls: 'A', period: 'baroque' },
+    { exerciseId: 'rep:lib:x-b', tier: 4, key: 7, at: 2, src: 'piece', cls: 'B', period: 'baroque' },
+    { exerciseId: 'rep:lib:x-c', tier: 4, key: 2, at: 3, src: 'piece', cls: 'A', period: 'baroque' },
+  ];
+  const axis = {
+    passes: (_c: string, area: string) => (area === 'repertoire' ? recs : []),
+    rankHW: () => null,
+    shownHW: () => null,
+    barHW: () => null,
+    placedTier: () => null,
+    courseHW: () => null,
+  };
+  it('Repertoire names WHAT is missing (a piece from another period), not a bare count; picks are of another period', () => {
+    const row = courseAreas('keys', src([], axis)).find((a) => a.area === 'repertoire')!;
+    expect(row.level).toBe(3);
+    expect(row.need).toMatchObject({ target: 4, kind: 'period' });
+    const n = pieceNeed('keys', src([], axis), 'repertoire')!;
+    expect(n.kind).toBe('period');
+    expect(n.picks.length).toBeGreaterThanOrEqual(2);
+    for (const id of n.picks) expect(lib(id)?.period, id).not.toBe('baroque');
+    expect(pieceNeedText(n, 'en', 'repertoire')).toBe('Toward Level 4: a piece from another period');
+    expect(pieceNeedText(n, 'he', 'repertoire')).toBe('לקראת רמה 4: יצירה מתקופה אחרת');
+    // the My pieces header reads the same rows
+    expect(pieceAreaNeeds('keys', src([], axis)).map((x) => [x.area, x.need.kind])).toEqual([
+      ['etudes', 'exercise'],
+      ['repertoire', 'period'],
+    ]);
   });
 });

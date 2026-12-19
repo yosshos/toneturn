@@ -11,8 +11,7 @@ import { Bar, Row, RowIcon, Rows } from './kit';
 import type { Starts } from '../storage/testRows';
 import { legacyStarts, startsMirror } from '../storage/drillStarts';
 import { reportError } from '../cloud/errlog';
-import { EtudePartList, EtudesCard } from './EtudesCard';
-import { isEtudeSub } from '../engine/etudes';
+import { EtudeAreaList, EtudesCard } from './EtudesCard';
 import { areasOf, channelOfArea } from '../engine/areaMap';
 import { isOwn } from '../engine/drills/ownFingering';
 import { pianoTouch } from '../engine/drills/touch';
@@ -1701,7 +1700,7 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
     }
   };
   const tfFams = useMemo(() => (tf === 'all' ? ownFams : ownFams.map((f) => ({ ...f, levels: f.levels.filter((l) => trackFilterOf(l.id, tf)) })).filter((f) => f.levels.length)), [ownFams, tf]);
-  // SPEC-ETUDES §5.5: the Études area (its two parts, each with its étude list) on the classical track; a jazz-only learner
+  // SPEC-ETUDES v0.4: the Études area (one row: its need line and its étude list) on the classical track; a jazz-only learner
   // keeps the plain étude list under Technique. The Jazz and Shared chips hide it (O-classical)
   const classicalLearner = tracksOf(settings, drillCourseOf(ds.instrument)).tracks.includes('classical');
   const tree = useMemo(() => {
@@ -1913,7 +1912,7 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
             else if (k === 'studio') location.hash = '#/improv';
           }}
           afterArea={(a) => (a === 'technique' && onEtude && !etudesArea && tf !== 'shared' && (topic !== 'all' || openSubs.includes('scales')) ? <EtudesCard lang={lang === 'he' ? 'he' : 'en'} familyName={(id) => fams.find((f) => f.id === id)?.title[lang === 'he' ? 'he' : 'en'] ?? id} onOpen={onEtude} /> : null)}
-          etudesOf={onEtude ? (sub) => (isEtudeSub(sub) ? <EtudePartList lang={lang === 'he' ? 'he' : 'en'} part={sub} onOpen={onEtude} /> : null) : undefined}
+          etudesOf={onEtude ? (sub) => (sub === 'etudes' ? <EtudeAreaList lang={lang === 'he' ? 'he' : 'en'} onOpen={onEtude} /> : null) : undefined}
         />
       ) : null}
       {famTopics.filter(show).map((k) => (
