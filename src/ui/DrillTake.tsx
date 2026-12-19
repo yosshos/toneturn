@@ -690,7 +690,12 @@ export function DrillStaff({ drill, fingering: fingering0 = false, result: resul
   // (staffItems.itemGroup: exactly the heads lineItems draws for the item — one voice, every note of its onset)
   const groupOf = (n: ExpNote, ns: ExpNote[]): ExpNote[] => ornGroup.get(n) ?? itemGroup(n, ns);
   // FIXES-FROM-PRACTICE 12: held notes over / under a moving line of the same hand are drawn as two voices (staffItems)
-  const voiced = inferVoices(drill.notes);
+  // SPEC-LH-FOUNDATIONS Q6 (owner 2026-12-19, mock-lh-foundations-pending.html frame 5): a one-hand (part) item draws the
+  // other hand on its own staff, greyed (NoteStaff `along`); it sounds with the take (backingEvents) and is never graded
+  // (no result or live mark reads it: the grade's notes are drill.notes)
+  const alongHand: 'L' | 'R' | null = drill.spec.part === 'L' ? 'R' : drill.spec.part === 'R' ? 'L' : null;
+  const alongNotes: ExpNote[] = alongHand && drill.along?.length ? drill.along.map((a) => ({ pitch: a.pitch, beat: a.beat, dur: a.dur ?? 1, hand: alongHand })) : [];
+  const voiced = inferVoices(alongNotes.length ? [...drill.notes, ...alongNotes].sort((a, b) => a.beat - b.beat || a.pitch - b.pitch) : drill.notes);
   const noteIndex = new Map(drill.notes.map((n, i) => [noteKey(n), i] as [string, number]));
   const rh = withOrns(voiced.filter((n) => n.hand === 'R' && (upTo === undefined || n.beat < upTo - 1e-6)));
   const timingMs = result ? markWin(result) : 0;
@@ -991,6 +996,7 @@ export function DrillStaff({ drill, fingering: fingering0 = false, result: resul
           tightLabels
           boxW={wideFit ? Math.min(room ? room.w - 20 : Infinity, (Math.max(220, sysWidth?.(li) ?? evenW ?? 90 + cols(xs) * sp) * wideFit.ss) / 10) : undefined}
           key={`${clef}${li}`}
+          along={alongNotes.length > 0 && (alongHand === 'L') === (clef === 'bass')}
           notes={items.map((x) => (x.n ? x.n.pitch + shift : (x.p ?? 71)))}
           rests={items.map((x) => !x.n && x.p === undefined)}
           extra={items.some((x) => x.extra?.length) ? items.map((x) => x.extra) : undefined}
@@ -1120,6 +1126,7 @@ export function DrillStaff({ drill, fingering: fingering0 = false, result: resul
     {result?.rbr && drill.goal.rbr ? <RbrChordRow m={result.rbr} goal={drill.goal.rbr} lang={lang === 'he' ? 'he' : 'en'} /> : null}
     {/* the marks' key: outside the scrolling score box, so its list floats over the staff and is never cut */}
     {perfOn ? <PerfLegend kinds={perfKindsAll} lang={lang} titled={!!drill.goal.expr?.length} /> : null}
+    {alongNotes.length > 0 && alongHand ? <AlongLegend other={alongHand} lang={lang} /> : null}
     {result && result.perNote.length > 0 && !rhythmOnly ? (
       <div className="score-clear-row">
         <ClearMarksButton lang={lang === 'he' ? 'he' : 'en'} onClick={() => setClearedFor(markSrc)} />
@@ -1246,6 +1253,33 @@ export function VelocityCurve({ m, lang, drill, cal }: { m: TakeMetrics; lang: L
 }
 
 /** Play a drill once: count-in, metronome, record; resolves with the analysis. */
+/** The noteheads of the two hands, as the staff draws them (the legend's swatches). */
+const Head = ({ along }: { along: boolean }) => (
+  <svg className={`al-head${along ? ' al-along' : ''}`} width="16" height="12" viewBox="0 0 16 12" aria-hidden="true">
+    <ellipse cx="8" cy="6" rx="5" ry="3.7" transform="rotate(-20 8 6)" />
+  </svg>
+);
+/** SPEC-LH-FOUNDATIONS Q6 (owner 2026-12-19): the legend of a one-hand item's two hands, and that the other one sounds. */
+function AlongLegend({ other, lang }: { other: 'L' | 'R'; lang?: Lang }) {
+  const he = lang === 'he';
+  const mine = other === 'R' ? (he ? 'יד שמאל' : 'Left hand') : he ? 'יד ימין' : 'Right hand';
+  const theirs = other === 'R' ? (he ? 'יד ימין' : 'Right hand') : he ? 'יד שמאל' : 'Left hand';
+  return (
+    <div className="al-legend" data-along-legend={other}>
+      <span className="al-t">{he ? 'סימנים' : 'Marks'}</span>
+      <span>
+        <Head along={false} />
+        {he ? `${mine}: החלק שלך, נבדק` : `${mine}: your part, graded`}
+      </span>
+      <span>
+        <Head along />
+        {he ? `${theirs}: מתנגנת איתך, לא נבדקת` : `${theirs}: plays along, not graded`}
+      </span>
+      <p>{he ? `${theirs} מתנגנת איתך; צלילים שמנגנים גם בה לא נספרים.` : `The ${theirs.toLowerCase()} sounds with you; notes you play in it too are not counted.`}</p>
+    </div>
+  );
+}
+
 /** The band part of a bass drill as audio events (B5 drums, B11 ear prompts), in seconds from the timeline's start. */
 function backingEvents(drill: Drill, beatS: number, drums: boolean, clock?: (beat: number) => number): NoteEvent[] {
   // piano.play schedules 60 ms ahead, playTimeline 120 ms: shift by the difference so both share one clock.
@@ -1263,6 +1297,9 @@ function backingEvents(drill: Drill, beatS: number, drums: boolean, clock?: (bea
   if (drums) for (const n of bandBass(drill)) out.push({ midi: n.midi, start: at(n.beat), duration: len(n.beat, n.len), velocity: n.vel, inst: 'bass' });
   // PROG_ENGINE: the band doubles the written line (a unison riff): bass on the bass, guitar / keys on the piano for now.
   if (drums) for (const n of unisonLine(drill)) out.push({ midi: n.midi, start: at(n.beat), duration: len(n.beat, n.len), velocity: n.vel, inst: n.inst === 'bass' ? 'bass' : 'piano' });
+  // SPEC-LH-FOUNDATIONS Q6 (owner 2026-12-19): a one-hand (part) item's other hand sounds with the take (heard, greyed
+  // on the staff, never graded: a note played along with it leaves the take, analyze.ts alongOff)
+  if (drill.spec.part === 'L' || drill.spec.part === 'R') for (const a of drill.along ?? []) out.push({ midi: a.pitch, start: at(a.beat), duration: len(a.beat, a.dur ?? 1), velocity: 0.42, inst: 'piano' });
   for (const n of drill.listen?.notes ?? [])
     for (const m of n.midi) out.push(n.perc ? { midi: m, start: at(n.beat), duration: len(n.beat, n.dur), velocity: n.vel ?? 0.45, perc: n.perc } : { midi: m, start: at(n.beat), duration: len(n.beat, n.dur), velocity: n.inst === 'bass' ? 0.85 : 0.5, inst: n.inst === 'bass' ? ('bass' as const) : ('piano' as const) });
   return out;

@@ -170,6 +170,19 @@
 .drills-screen[data-drills='run'] .drill-staff .note-staff svg,
 .drills-screen[data-drills='run'] .drill-tab .guitar-tab svg { max-height: none; }
 .note-staff.ahead, .guitar-tab.ahead { opacity: 0.4; transition: opacity 0.2s; }
+/* SPEC-LH-FOUNDATIONS Q6 (owner 2026-12-19, mock-lh-foundations-pending.html frame 5): a one-hand item's other hand —
+   the same shapes in a mid grey (#857aa3, 3.95:1 on white), staff lines unchanged; it plays along and is not graded */
+.note-staff.along { --along: #857aa3; }
+:root[data-theme='dark'] .note-staff.along { --along: #a79dc4; }
+.note-staff.along .vf-stavenote path, .note-staff.along .vf-stavenote rect, .note-staff.along .vf-beam path, .note-staff.along .vf-stavetie path, .note-staff.along .vf-flag path { fill: var(--along); stroke: var(--along); }
+.note-staff.along .vf-stem path { stroke: var(--along); }
+.al-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 8px 2px 0; font-size: 12.5px; color: var(--ink-soft, var(--ink)); }
+.al-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.al-legend .al-t { width: 100%; font-size: 12px; font-weight: 600; color: var(--ink-dim); }
+.al-legend p { width: 100%; margin: 2px 0 0; font-size: 13px; color: var(--ink-soft, var(--ink)); }
+.al-head ellipse { fill: var(--card, #fff); stroke: var(--ink-c, var(--ink)); stroke-width: 1.6; }
+.al-head.al-along ellipse { stroke: #857aa3; stroke-width: 1.4; }
+:root[data-theme='dark'] .al-head.al-along ellipse { stroke: #a79dc4; }
 .tab-kick { fill: var(--ink-c); }
 .drill-staff .note-staff svg text, .drill-tab .guitar-tab svg text { fill: var(--ink-c); }
 /* 2026-12-09 (a Hebrew review: "מוקדם" ran into the finger under the next head, "A4" into "מוקדם"): VexFlow places a text
