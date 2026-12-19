@@ -26,7 +26,7 @@ import { notesPerBeat } from './analyze';
 
 import { hasQuarters } from './rubato';
 
-import { levelKeys, specDrills, targetBpmOf } from './plan';
+import { itemTargetBpm, levelKeys, specDrills, targetBpmOf } from './plan';
 
 import { newItem } from './ladder';
 
@@ -580,21 +580,17 @@ export function upLimit(at: number, per: number): number {
 
 
 /**
-
- * §3.3/§3.5: how a pulse in notes per second is played — the note value and its ♩. Quarters below 2 notes a second
-
- * (eighths at ♩60 from there), the item's own value once its ♩ reaches 60; ties go to the item's own value. Without
-
- * `noQuarters` (U7: a rung that reached eighths stays in them; any step that is not a scale rung; the step card) never quarters:
- * a step names its own notes, 8ths or 16ths. THE one rule: the step card (levelTempo.ts) and every take on every path call it.
-
+ * Content whose note value IS the exercise ("16th cells", a strum's subdivision, a riff's pedal, "groups of 3 across the beat",
+ * an accompaniment figure: the Alberti / broken-octave bass): playOf never re-counts it. By content kind, one rule.
  */
 
-export function playOf(drill: Drill, nps: number, noQuarters = false): { per: number; bpm: number } {
+export const FIXED_RHYTHM: ReadonlySet<string> = new Set(['k-rhythm', 'g-meter', 'g-riff', 'k-tpair']);
 
-  const own = Math.max(0.25, notesPerBeat(drill));
+export const fixedRhythm = (d: Pick<Drill, 'spec'>): boolean => FIXED_RHYTHM.has(String(d.spec.family)) || (d.spec.family === 'accomp' && String(d.spec.kind).startsWith('clh:'));
 
-  const cands = hasQuarters(drill) ? [own, ...[4, 2, 1].filter((p) => p < own - 0.01 && Math.abs(own / p - Math.round(own / p)) < 0.01 && !(noQuarters && p === 1))] : [own];
+
+
+const pickPer = (cands: number[], nps: number): number => {
 
   const dist = (p: number) => {
 
@@ -604,11 +600,69 @@ export function playOf(drill: Drill, nps: number, noQuarters = false): { per: nu
 
   };
 
-  const per = cands.reduce((best, p) => (dist(p) < dist(best) - 1e-9 ? p : best), cands[0]);
+  return cands.reduce((best, p) => (dist(p) < dist(best) - 1e-9 ? p : best), cands[0]);
+
+};
+
+
+
+/** The step's note value, decided at the item's target pulse (cached per item: a stage copy of a drill keeps its item id). */
+
+const STEP_PER = new Map<string, number>();
+
+function stepPer(drill: Drill, cands: number[]): number {
+
+  const key = `${drill.itemId}|${cands.join(',')}|${drill.startBpm}|${drill.spec.target ?? ''}|${drill.untimed ? 1 : 0}`;
+
+  let per = STEP_PER.get(key);
+
+  if (per === undefined) STEP_PER.set(key, (per = pickPer(cands, (itemTargetBpm(drill) * notesPerBeat(drill)) / 60)));
+
+  return per;
+
+}
+
+
+
+/**
+
+ * §3.3/§3.5: how a pulse in notes per second is played — the note value and its ♩. Quarters below 2 notes a second
+
+ * (eighths at ♩60 from there), the item's own value once its ♩ reaches 60; ties go to the item's own value. Without
+
+ * `noQuarters` (U7: a rung that reached eighths stays in them; any step that is not a scale rung; the step card) never quarters:
+
+ * a step names its own notes, 8ths or 16ths. THE one rule: the step card (levelTempo.ts) and every take on every path call it.
+
+ *
+
+ * One value per step (owner 2026-12-19: a card "♩96→120" while the take at target read "♩60" in 16ths): with `noQuarters` the note
+
+ * value is decided once, at the item's TARGET pulse, and every take of the step (start, climb, target) counts in it; the speeds
+
+ * are unchanged, only the counting unit (a 16ths step whose target ♩ would sit under 60 is counted in 8ths from its first take).
+
+ * Fixed rhythm content (FIXED_RHYTHM: the cells, the meter, the riff, the triad pairs ARE a note value) is never re-counted.
+
+ */
+
+
+
+export function playOf(drill: Drill, nps: number, noQuarters = false): { per: number; bpm: number } {
+
+  const own = Math.max(0.25, notesPerBeat(drill));
+
+  const fixed = fixedRhythm(drill);
+
+  const cands = hasQuarters(drill) && !fixed ? [own, ...[4, 2, 1].filter((p) => p < own - 0.01 && Math.abs(own / p - Math.round(own / p)) < 0.01 && !(noQuarters && p === 1))] : [own];
+
+  const per = cands.length === 1 ? own : noQuarters ? stepPer(drill, cands) : pickPer(cands, nps);
 
   return { per, bpm: Math.max(20, Math.round((nps * 60) / per)) };
 
 }
+
+
 
 
 

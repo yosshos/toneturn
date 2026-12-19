@@ -19,8 +19,8 @@ export function levelTempoOf(l: LevelDef): [number, number] | undefined {
   // the first take's start: the one function the coach opens a fresh item with (no history, no learner level)
   const npb = Math.max(0.25, notesPerBeat(d));
   const startNps = (startBpm({}, d, itemTargetBpm(d)) * npb) / 60;
-  // one note value for the pair: the first take's (what it shows), the target in the same value - a ladder that later
-  // crosses from 8ths to 16ths (playOf's band) still reads as one rising line; the start is what the card promises
+  // one note value for the whole step: playOf decides it once, at the step's target (never per take), so the start, every take of
+  // the climb and the target read in the same value; the start is what the card promises
   const per = playOf(d, startNps, true).per;
   return [Math.round((startNps * 60) / per), Math.round((l.nps[1] * 60) / per)];
 }

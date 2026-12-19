@@ -53,8 +53,8 @@ describe('Hanon’s tempo is the shared notes-a-second ladder (one engine, no Ha
     'fingers-6': { tier: 2, nps: 2.2, card: [60, 66] }, // 16ths would be ♩33: played and shown in 8ths, ♩66
     'fingers-15': { tier: 2, nps: 2.2, card: [60, 66] }, // the first take: 2.0 notes a second, 8ths ♩60
     'fingers-16': { tier: 4, nps: 3.3, card: [80, 99] }, // 16ths ♩50 → 8ths ♩99
-    'fingers-17': { tier: 5, nps: 4.0, card: [96, 120] }, // Hanon’s own ♩60 in 16ths (the Level 5 speed) is ♩120 in 8ths; the first take opens in 8ths, as the card
-    'fingers-18': { tier: 6, nps: 4.8, card: [100, 144] }, // the first take in 8ths ♩100; the target ♩72 in 16ths is ♩144 in 8ths (the card is one note value)
+    'fingers-17': { tier: 5, nps: 4.0, card: [48, 60] }, // Hanon’s own ♩60 in 16ths (the Level 5 speed): one note value for the whole step, from the first take (♩48) to the target
+    'fingers-18': { tier: 6, nps: 4.8, card: [50, 72] }, // 16ths from the first take (♩50) to the target (♩72): the step's note value is the one at its target
   };
 
   it('every Hanon step targets its level’s speed on the shared ladder, in every key; none reaches ♩108 16ths', () => {

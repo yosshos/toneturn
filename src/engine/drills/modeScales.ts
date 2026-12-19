@@ -254,7 +254,7 @@ export function keysModesFamily(): FamilyDef {
   add('The modes over three octaves, hands together', 'המודוסים בשלוש אוקטבות, ידיים יחד', [O.dorian, O.phrygian, O.lydian, O.mixolydian, O.aeolian, O.locrian, O.bebopDom].map((o) => three(F, o)), [SN[3], SN[5]], 1820);
   add('All the modes on one root (parallel)', 'כל המודוסים על צליל אחד (מקבילים)', wholeFamily(F, 0, ['R', 'L', 'RL']).filter((x) => x.kind === 'mode-par'), [SN[2], SN[4]], 1860);
   add('The modes through the parent scale (derived)', 'המודוסים דרך סולם האם (נגזרים)', wholeFamily(F, 0, ['R', 'L', 'RL']).filter((x) => x.kind === 'mode-der'), [SN[2], SN[4]], 1870);
-  add('Aeolian and bebop dominant, 4 octaves hands together in 16ths', 'אאולי וביבופ דומיננטי, 4 אוקטבות בידיים יחד בשש-עשריות', [four(F, O.aeolian), four(F, O.bebopDom)], [SN[3], SN[7]], 1890);
+  add('Aeolian and bebop dominant, 4 octaves hands together', 'אאולי וביבופ דומיננטי, 4 אוקטבות בידיים יחד', [four(F, O.aeolian), four(F, O.bebopDom)], [SN[3], SN[7]], 1890);
   return { id: F, title: t('Modes on a root', 'מודוסים על צליל'), levels };
 }
 
@@ -282,8 +282,8 @@ export function keysMmhmFamily(): FamilyDef {
     }
   add('Melodic-minor modes over three octaves, hands together', 'המודוסים של מינור מלודי בשלוש אוקטבות, ידיים יחד', MM.map((o) => three(F, o)), [SN[3], SN[5]], 1840);
   add('Harmonic-minor modes over three octaves, hands together', 'המודוסים של מינור הרמוני בשלוש אוקטבות, ידיים יחד', HM.map((o) => three(F, o)), [SN[3], SN[5]], 1850);
-  add('Melodic-minor modes, 4 octaves hands together in 16ths', 'המודוסים של מינור מלודי, 4 אוקטבות בידיים יחד בשש-עשריות', MM.map((o) => four(F, o)), [SN[3], SN[7]], 1890);
-  add('Harmonic-minor modes, 4 octaves hands together in 16ths', 'המודוסים של מינור הרמוני, 4 אוקטבות בידיים יחד בשש-עשריות', HM.map((o) => four(F, o)), [SN[3], SN[7]], 1895);
+  add('Melodic-minor modes, 4 octaves hands together', 'המודוסים של מינור מלודי, 4 אוקטבות בידיים יחד', MM.map((o) => four(F, o)), [SN[3], SN[7]], 1890);
+  add('Harmonic-minor modes, 4 octaves hands together', 'המודוסים של מינור הרמוני, 4 אוקטבות בידיים יחד', HM.map((o) => four(F, o)), [SN[3], SN[7]], 1895);
   // the symmetric scales: each hand and hands together (they were right hand only), then 3 and 4 octaves
   for (const [o, d] of [[O.wholeTone, 1600], [O.dimHW, 1615], [O.dimWH, 1630]] as const)
     add(`${cap(nm(o).en)}: each hand and hands together, parallel and contrary`, `${nm(o).he}: כל יד וידיים יחד, מקביל ונגדי`, [...eachHand(F, o), ...together(F, o)], [SN[2], SN[4]], d);

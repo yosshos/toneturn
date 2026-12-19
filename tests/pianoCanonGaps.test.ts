@@ -210,10 +210,14 @@ describe('skill map: out-of-track areas are not shown (one rule)', () => {
     const out = v.areas.filter((a) => a.outOfTrack).map((a) => a.area).sort();
     expect(out).toEqual(['comping', 'improv']);
     expect(v.areas.filter((a) => isShownArea(a)).map((a) => a.area)).toContain('solo');
-    // a jazz learner keeps both
+    // Études is a classical-track area (O-classical): shown for the classical learner, in the list of areas it is not out of track
+    expect(out).not.toContain('etudes');
+    expect(v.areas.filter((a) => isShownArea(a)).map((a) => a.area)).toContain('etudes');
+    // a jazz learner keeps both Comping and Improvisation; only the classical-track Études is out of track for jazz-only
     registerProgressStores({ track: 'jazz', tracks: ['jazz'] });
     const j = courseView('keys', sourcesOf({ drillItems: {}, vocal: undefined }));
-    expect(j.areas.filter((a) => a.outOfTrack)).toEqual([]);
+    expect(j.areas.filter((a) => a.outOfTrack).map((a) => a.area)).toEqual(['etudes']);
+    expect(j.areas.filter((a) => isShownArea(a)).map((a) => a.area)).not.toContain('etudes');
   });
   it('the rendered skill map of a classical-only learner lists no Comping or Improvisation row', () => {
     registerProgressStores({ track: 'classical', tracks: ['classical'] });
