@@ -73,7 +73,8 @@ export function subWindow(sub: PianoSubId, gate: number, tracks?: readonly Track
 /**
  * A rung's level for the gate: its `min` — the step's path level (contentTier), derived where the ladder is built (owner
  * 2026-12-18: never a second table; tests/byKeyRungs.test.ts). A later rung's view (the Aeolian, melodic minor, a mode:
- * `mode`) opens with its row (LATER_MINS), never before the step's own level.
+ * `mode`) opens with its row (LATER_MINS), never before the step's own level — except the approach licks into the later
+ * rows (k-keylick-16 … 20), which the row and the lick order place (their content tier is a derived T8, BK2 lists them).
  */
 export function rungLevelOf(r: { id: string; min: number; mode?: string }): number {
   return r.min;

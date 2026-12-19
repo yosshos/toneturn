@@ -447,7 +447,9 @@ describe('key session 2: third review (2026-11-25)', () => {
 
   it('S10: the thirds never start before the scale passed A-3', () => {
     const { rows } = run({ tier: 0, player: (t) => (t.stage === 'free' ? 'tight' : (t.drill.spec as { hands: string }).hands === 'RL' ? 'miss' : 'tight') });
-    expect(rows.some((r) => r.rung.startsWith('k-sharm'))).toBe(false);
+    // the harmonised spine (3rds, triads, 7ths up the scale: k-sharm-3 / 7 / 11 and the minor 4 / 8 / 12); the written-voicing
+    // steps (SPEC-HARMONY-ORDER, k-sharm-72 6th chords at L1, the gate's stretch from Level 0) are no scale harmonisation
+    expect(rows.some((r) => /^k-sharm-(3|4|7|8|11|12)$/.test(r.rung))).toBe(false);
     expect(rows[rows.length - 1].line).toMatch(/Next time/);
   });
 });
