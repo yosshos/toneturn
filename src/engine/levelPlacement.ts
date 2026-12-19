@@ -21,6 +21,11 @@
 import { FIRST_STEPS_DIFF } from './drills/firstStepsDiff';
 
 export const G = (grade: number): number => Math.round(700 + 90 * grade);
+/**
+ * The lowest path rating of a content tier T0–T8 (tierOfRating: grade g → T0 for g ≤ 0, T1 for 1, T2 for 2–3, T(g − 1) from
+ * 4, T8 from 9): the placement of a level by its declared tier, whatever else the family holds.
+ */
+export const tierBase = (tier: number): number => (tier <= 2 ? G(tier) : G(tier + 1));
 
 /**
  * STAGE C (AUDIT-6 GA-4): a guitar grade's base rating — G(grade) to grade 8, then the diploma grades a hundred apart
@@ -96,6 +101,19 @@ export const KEYS_PLACEMENT: Record<string, number> = {
   // Contrary-motion minor, dominant and diminished 7th arpeggios: ABRSM G5; 7ths at 4 octaves hands together: ABRSM G6.
   'arpeggios-15': G(5), // 1150
   'arpeggios-16': G(6), // 1240
+  // The canon-gap levels (2026-12-19, AUDIT-TECH-CANON §6, SPEC-PIANO-DEPTH §13): each at the base of its content tier's
+  // band (tierBase), never by its index in the family — an index placement re-spaced every level of the family before
+  // it (arpeggios, accomp, scales were squeezed by their new levels). Order inside a tier: +6 a step.
+  'arpeggios-24': tierBase(5), 'arpeggios-25': tierBase(5) + 6, // RCM L5 V7 inversions, broken / blocked
+  'arpeggios-26': tierBase(6), 'arpeggios-27': tierBase(6) + 6, // RCM L6 vii°7 inversions
+  'arpeggios-28': tierBase(7), 'arpeggios-29': tierBase(7) + 6, // RCM L7 V7 / vii°7 hands together
+  'arpeggios-30': tierBase(7) + 12, // RCM L9: the left hand alone first
+  'arpeggios-31': tierBase(8), // RCM L9: hands together, 4 octaves
+  'scales-41': tierBase(5), 'scales-42': tierBase(7), // ABRSM G5 / G7: chromatic contrary motion a 3rd apart
+  // The classical left hand (Solo): the bass figures accomp-21…29 are T0…T8, the left-hand harmony figures accomp-30…37 T1…T8;
+  // a harmony figure sits 12 after the bass figure of its tier.
+  ...Object.fromEntries(Array.from({ length: 9 }, (_, t) => [`accomp-${21 + t}`, tierBase(t)])),
+  ...Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`accomp-${30 + i}`, tierBase(i + 1) + 12])),
 };
 
 // ---------------------------------------------------------------- bass (§3.5 pri 2)

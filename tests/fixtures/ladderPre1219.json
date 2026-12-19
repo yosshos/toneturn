@@ -1,0 +1,406 @@
+{
+"tech:accomp-1": [
+840,
+1
+],
+"tech:accomp-10": [
+1401,
+6
+],
+"tech:accomp-11": [
+1464,
+7
+],
+"tech:accomp-12": [
+1526,
+8
+],
+"tech:accomp-13": [
+1588,
+8
+],
+"tech:accomp-14": [
+1651,
+8
+],
+"tech:accomp-15": [
+1713,
+8
+],
+"tech:accomp-16": [
+1775,
+8
+],
+"tech:accomp-17": [
+1838,
+8
+],
+"tech:accomp-18": [
+1900,
+8
+],
+"tech:accomp-19": [
+1300,
+5
+],
+"tech:accomp-2": [
+902,
+2
+],
+"tech:accomp-20": [
+1500,
+7
+],
+"tech:accomp-3": [
+965,
+4
+],
+"tech:accomp-4": [
+1027,
+6
+],
+"tech:accomp-5": [
+1089,
+3
+],
+"tech:accomp-6": [
+1152,
+4
+],
+"tech:accomp-7": [
+1214,
+4
+],
+"tech:accomp-8": [
+1276,
+5
+],
+"tech:accomp-9": [
+1339,
+6
+],
+"tech:arpeggios-1": [
+770,
+0
+],
+"tech:arpeggios-10": [
+1368,
+7
+],
+"tech:arpeggios-11": [
+1435,
+6
+],
+"tech:arpeggios-12": [
+1501,
+4
+],
+"tech:arpeggios-13": [
+1568,
+8
+],
+"tech:arpeggios-14": [
+1300,
+5
+],
+"tech:arpeggios-15": [
+1150,
+7
+],
+"tech:arpeggios-16": [
+1240,
+6
+],
+"tech:arpeggios-17": [
+1400,
+8
+],
+"tech:arpeggios-18": [
+1380,
+6
+],
+"tech:arpeggios-19": [
+1440,
+7
+],
+"tech:arpeggios-2": [
+836,
+4
+],
+"tech:arpeggios-20": [
+1180,
+4
+],
+"tech:arpeggios-21": [
+1200,
+4
+],
+"tech:arpeggios-22": [
+1900,
+1
+],
+"tech:arpeggios-23": [
+1900,
+2
+],
+"tech:arpeggios-3": [
+903,
+3
+],
+"tech:arpeggios-4": [
+969,
+6
+],
+"tech:arpeggios-5": [
+1036,
+5
+],
+"tech:arpeggios-6": [
+1102,
+6
+],
+"tech:arpeggios-7": [
+960,
+4
+],
+"tech:arpeggios-8": [
+1235,
+3
+],
+"tech:arpeggios-9": [
+930,
+4
+],
+"tech:fingers-1": [
+700,
+0
+],
+"tech:fingers-10": [
+1330,
+6
+],
+"tech:fingers-11": [
+1400,
+6
+],
+"tech:fingers-12": [
+1470,
+7
+],
+"tech:fingers-13": [
+1540,
+7
+],
+"tech:fingers-14": [
+1610,
+8
+],
+"tech:fingers-15": [
+1240,
+2
+],
+"tech:fingers-16": [
+1270,
+4
+],
+"tech:fingers-17": [
+1300,
+5
+],
+"tech:fingers-18": [
+1330,
+6
+],
+"tech:fingers-2": [
+770,
+0
+],
+"tech:fingers-3": [
+840,
+1
+],
+"tech:fingers-4": [
+910,
+2
+],
+"tech:fingers-5": [
+980,
+2
+],
+"tech:fingers-6": [
+1050,
+2
+],
+"tech:fingers-7": [
+1120,
+3
+],
+"tech:fingers-8": [
+1190,
+4
+],
+"tech:fingers-9": [
+1260,
+5
+],
+"tech:scales-1": [
+700,
+0
+],
+"tech:scales-10": [
+1330,
+6
+],
+"tech:scales-11": [
+1400,
+3
+],
+"tech:scales-12": [
+1470,
+7
+],
+"tech:scales-13": [
+1540,
+7
+],
+"tech:scales-14": [
+1610,
+6
+],
+"tech:scales-15": [
+1020,
+2
+],
+"tech:scales-16": [
+1000,
+2
+],
+"tech:scales-17": [
+990,
+1
+],
+"tech:scales-18": [
+1060,
+2
+],
+"tech:scales-19": [
+1000,
+3
+],
+"tech:scales-2": [
+770,
+0
+],
+"tech:scales-20": [
+1060,
+3
+],
+"tech:scales-21": [
+1240,
+4
+],
+"tech:scales-22": [
+1650,
+4
+],
+"tech:scales-23": [
+1690,
+5
+],
+"tech:scales-24": [
+1730,
+5
+],
+"tech:scales-25": [
+1770,
+6
+],
+"tech:scales-26": [
+1810,
+5
+],
+"tech:scales-27": [
+1850,
+6
+],
+"tech:scales-28": [
+880,
+2
+],
+"tech:scales-29": [
+960,
+3
+],
+"tech:scales-3": [
+840,
+2
+],
+"tech:scales-30": [
+1860,
+5
+],
+"tech:scales-31": [
+1870,
+6
+],
+"tech:scales-32": [
+1885,
+6
+],
+"tech:scales-33": [
+1900,
+6
+],
+"tech:scales-34": [
+1520,
+6
+],
+"tech:scales-35": [
+1580,
+7
+],
+"tech:scales-36": [
+1560,
+6
+],
+"tech:scales-37": [
+900,
+2
+],
+"tech:scales-38": [
+1838,
+6
+],
+"tech:scales-39": [
+1869,
+7
+],
+"tech:scales-4": [
+910,
+2
+],
+"tech:scales-40": [
+1900,
+7
+],
+"tech:scales-5": [
+980,
+2
+],
+"tech:scales-6": [
+1050,
+2
+],
+"tech:scales-7": [
+900,
+2
+],
+"tech:scales-8": [
+1190,
+7
+],
+"tech:scales-9": [
+1260,
+5
+]
+}
