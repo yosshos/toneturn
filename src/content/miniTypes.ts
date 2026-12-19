@@ -42,6 +42,12 @@ export interface MiniStep {
   show?: MiniShow;
 }
 
+/** Where a lesson's facts come from (SPEC-LESSONS-PASS §5): T standard theory, J standard jazz pedagogy, M a named method (verified entries only), I instrument technique, A the app itself. */
+export interface LessonSource {
+  class: 'T' | 'J' | 'M' | 'I' | 'A';
+  ref: string;
+}
+
 export interface MiniLesson {
   id: string;
   area: AreaId;
@@ -49,6 +55,8 @@ export interface MiniLesson {
   title: Bi;
   /** One line for the collection card: the core idea. */
   takeaway: Bi;
+  /** Required on every new lesson (C8 of tests/lessonCoverageSweep.test.ts). */
+  source?: LessonSource;
   steps: MiniStep[];
   /**
    * In depth (SPEC-0.48 §L): the full topic after the short core — what it is, how it sounds, how to hear / play it,
