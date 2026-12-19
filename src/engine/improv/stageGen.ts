@@ -567,7 +567,8 @@ export function genImprovStage(s: DrillSpec): Drill {
   let listen: Drill['listen'] | undefined;
   let calls: StageGoal['calls'];
   let motif: StageGoal['motif'];
-  let show: Drill['show'] = 'none';
+  // a written stage (the notation is the content); else a call to hear (ear) or the bars only (symbol)
+  let written = false;
   const ctsAt = (b: number) => scales.find((x) => b >= x.at - 1e-6 && b < x.at + x.beats - 1e-6)?.cts ?? [key];
   if (f.kind === 'calls') {
     // four 2-bar calls (the app plays them), each answered in the next 2 bars
@@ -623,7 +624,7 @@ export function genImprovStage(s: DrillSpec): Drill {
       }
     });
     windows = [[givenBeats, beats]];
-    show = 'staff';
+    written = true;
   } else if (f.kind === 'trade') {
     // trading fours: the band's 4 bars, then yours
     windows = [];
@@ -700,7 +701,7 @@ export function genImprovStage(s: DrillSpec): Drill {
     },
     startBpm: s.tempo ?? st.tempo[0],
     chart,
-    show,
+    modes: written ? ['staff'] : listen ? ['ear'] : ['symbol'],
     ...(split !== undefined && !free ? { freeAbove: split } : {}),
     ...(listen ? { listen } : {}),
     ...bandOf(feel, st.code === '0a'),

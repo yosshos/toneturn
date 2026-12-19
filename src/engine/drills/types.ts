@@ -627,7 +627,21 @@ export interface Drill {
   drumWrite?: { kind: 'grid'; sub: number; beats: number; lanes: { voice: DrumVoice; steps: boolean[] }[] } | { kind: 'pick'; options: { en: string; he: string }[]; answer: number };
   /** Eighth-pulse meters (pulse 8): the beat groups of a bar in eighths (9/8 = 2+2+2+3); the click sounds on each group's first eighth and the staff beams by group. */
   groups?: number[];
-  /** B3 / B10 / B11: what the score shows — notation only (reading), only the chord chart (free choice; a model line is opt-in), or nothing until the result (ear); 'tab' = TAB only, whatever the player's view (AUDIT-6: TAB reading). */
+  /**
+   * SPEC-PRESENTATION-MODES §2.2 (StepDef.modes): the step's own presentation modes, data the generator declares — a
+   * narrowing of its sub-area's list (`subAreas.ts` modes). The take's mode is chosen from it by the one picker
+   * (takeMode.ts takeModeOf → presentationMode.ts pickMode); the renderer draws that mode. ['ear'] = a heard call (or the
+   * learner's own recording) played back, the notation hidden until the result; ['symbol'] = the chord chart (an
+   * improvisation or a tune with no written answer: the chart only; a written line: its notes start hidden); ['staff'] =
+   * the notation is the content (written-only).
+   */
+  modes?: readonly import('../presentationMode').Mode[];
+  /**
+   * Guitar / bass / drums only (tests/presentationModes.test.ts PM2: allow-listed by file, "waits for its course pass";
+   * the list only shrinks). Piano and shared content declares `modes`; channel.ts declaredModes reads this as the same
+   * data, and the guitar / drum renderers read 'tab' / 'staff' as their forced view. B3 / B10 / B11: notation only,
+   * only the chord chart, nothing until the result (ear); 'tab' = TAB only, whatever the player's view (AUDIT-6).
+   */
   show?: 'staff' | 'chart' | 'none' | 'tab';
   /** B3: with show 'chart', the notes before this beat are written out (written bars, then free bars). */
   freeFrom?: number;

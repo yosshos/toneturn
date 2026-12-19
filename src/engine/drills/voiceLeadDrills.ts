@@ -254,7 +254,7 @@ export function generateGuitarVL(s: DrillSpec, tu: Tuning): Drill {
   });
   const kn = keyTitle(key, false, goal.flats ?? true);
   const d = finish(s, tu, evs, { title: t(`${v.en} · ${kn}`, `${v.he} · ${kn}`), bpm: 60, evenness: false, goal: { vl: goal } });
-  return { ...d, chart: chartOf(goal), show: 'chart', freeFrom: v.per };
+  return { ...d, chart: chartOf(goal), modes: ['symbol'], freeFrom: v.per };
 }
 
 // ───────────────────────────── catalogue ─────────────────────────────

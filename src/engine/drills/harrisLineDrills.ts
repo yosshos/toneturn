@@ -599,7 +599,7 @@ function pianoCompose(s: DrillSpec, op: number): Drill {
   const kn = keyName(key);
   const d = pianoFinish(s, buf, pianoTitle([COMPOSE_T(id, kn)], s), { evenness: false, hands: false, free: { windows: [[0, total]], scale, minPerBar: 4, model: model.map((n) => ({ beat: n.beat, dur: n.dur, pitch: n.p })) } }, 90, 4, SIG[key]);
   // the click on 2 and 4: a time drill (free bars, no free-time stage), one screen on a phone
-  return { ...d, beats: total, show: 'chart', chart: chartOf(key, cs.map((c) => ({ d: c.d, q: c.q, beats: c.beats }))), click: '24' };
+  return { ...d, beats: total, modes: ['symbol'], chart: chartOf(key, cs.map((c) => ({ d: c.d, q: c.q, beats: c.beats }))), click: '24' };
 }
 
 /** Level rows: [kind, options, rating, en, he, tempo?, hands?]. One row = one level; level numbers follow the rating (none =
@@ -760,7 +760,7 @@ function guitarCompose(s: DrillSpec, tu: Tuning, op: number): Drill {
     keySig: SIG[key],
     goal: { hands: false, free: { windows: [[0, total]], scale, minPerBar: 4, model: model.map((n, i) => ({ beat: n.beat, dur: n.dur, pitch: n.p, string: pos[i].s, fret: pos[i].f })) } },
   });
-  return { ...d, notes: d.notes.map((n) => ({ ...n, land: landAt.get(n.beat) })), beats: total, show: 'chart', chart: chartOf(key, cs.map((c) => ({ d: c.d, q: c.q, beats: c.beats }))), band: { style: 'swing', bass: true }, drums: { groove: 'swing' } };
+  return { ...d, notes: d.notes.map((n) => ({ ...n, land: landAt.get(n.beat) })), beats: total, modes: ['symbol'], chart: chartOf(key, cs.map((c) => ({ d: c.d, q: c.q, beats: c.beats }))), band: { style: 'swing', bass: true }, drums: { groove: 'swing' } };
 }
 
 type LTFn = (fam: string, level: number, en: string, he: string, specs: SpecTemplate[], keys: LevelDef['keys'], tempo: [number, number], sub: string, grade: number) => GuitarLevelDef;
@@ -831,7 +831,7 @@ function bassTies(s: DrillSpec, tu: Tuning, op: number): Drill {
     else line.push({ b: b0 + 3.5, d: 0.5, p: R(key), ct: true });
   });
   const name = op === 1 ? t('Walking on the upbeats: the "and" of 2 tied, the root pushed onto the "and" of 4', 'בס מהלך על הקצב החלש: ה"וְ" של 2 קשור, השורש נדחף ל"וְ" של 4') : t('Walking with ties: each root pushed onto the "and" of 4 and tied over the bar', 'בס מהלך עם קשתות: כל שורש נדחף ל"וְ" של 4 וקשור מעבר לתיבה');
-  return drillOf(s, tu, alt(line), { ...name, chart: chartLc(cs), show: 'chart', evenness: false, drums: { groove: 'swing' } });
+  return drillOf(s, tu, alt(line), { ...name, chart: chartLc(cs), modes: ['symbol'], evenness: false, drums: { groove: 'swing' } });
 }
 
 /** D17 on the bass: free choice by the rules (a chord tone on every beat), the rules line as the model. */
@@ -845,7 +845,7 @@ function bassCompose(s: DrillSpec, tu: Tuning, op: number): Drill {
   const line: BN[] = model.map((n) => ({ b: n.beat, d: n.dur, p: n.p, ct: n.ct }));
   const kn = keyName(key);
   const tt = COMPOSE_T(id, kn);
-  return drillOf(s, tu, alt(line), { en: tt.en.replace(` in ${kn}`, ''), he: tt.he.replace(` ב־${kn}`, ''), chart: chartLc(cs), show: 'chart', evenness: false, bass: { rules: rulesFor(cs, 'downbeatCt', { every: 1 }) }, drums: { groove: 'swing' } });
+  return drillOf(s, tu, alt(line), { en: tt.en.replace(` in ${kn}`, ''), he: tt.he.replace(` ב־${kn}`, ''), chart: chartLc(cs), modes: ['symbol'], evenness: false, bass: { rules: rulesFor(cs, 'downbeatCt', { every: 1 }) }, drums: { groove: 'swing' } });
 }
 
 type BLFn = (fam: BassFamilyId, level: number, en: string, he: string, specs: SpecTemplate[], keys: GuitarLevelDef['keys'], tempo: [number, number], sub: string, genres?: GuitarStyle[]) => GuitarLevelDef;

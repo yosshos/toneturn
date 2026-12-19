@@ -314,7 +314,7 @@ import { TakeLine, type TakeTip } from './TakeLine';
 import { xpV2Live } from '../engine/xp';
 import { getGradeTier, setGradeTier } from '../engine/drills/analyze';
 import { askAi } from '../cloud/ai';
-import { chartOnlyHidden, defaultChannel, hiddenHeard, READ_FAMILIES } from '../engine/drills/channel';
+import { chartOnlyHidden, chartStep, defaultChannel, hiddenHeard, READ_FAMILIES } from '../engine/drills/channel';
 import { aboveClosedTempo, channelOfMode, courseOfInstrument, fadeable, memoryOpenOf, READING_FAMILY, rhythmDrill, sightForToday, staffFade, type GateInput } from '../engine/channelPlan';
 import type { Fade } from '../engine/presentation'; // phase 6: channels, visible
 import { FadedScore } from './FadedScore';
@@ -541,7 +541,7 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
       </>
     );
   }
-  const chartOnly = drill.show === 'chart' && !model;
+  const chartOnly = chartStep(drill) && !model;
   const upTo = chartOnly ? (drill.freeFrom ?? 0) : undefined;
   const written = upTo === undefined || upTo > 0;
   return (
@@ -549,7 +549,7 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
       {written && view !== 'staff' && <DrillTab leftHanded={ds.leftHanded} drill={drill} fingering={ds.showFingering} picking={!!ds.showPicking} result={result} beat={beat} upTo={upTo} live={live} cue={cue} prior={prior} lang={lang} />}
       {written && view !== 'tab' && <DrillStaff drill={drill} result={result} beat={beat} upTo={upTo} live={live} lang={lang} cue={cue && view === 'staff'} prior={prior} roles={roles} />}
       {chartOnly && <ChartView drill={drill} beat={beat} fromBeat={drill.freeFrom ?? 0} result={result} loop={loop} lang={lang} compact={written} roles={roles} />}
-      {drill.show === 'chart' && <NotesSwitch on={model} onChange={setModel} lang={lang} />}
+      {chartStep(drill) && <NotesSwitch on={model} onChange={setModel} lang={lang} />}
     </>
   );
 }

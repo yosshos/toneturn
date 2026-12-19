@@ -64,7 +64,7 @@ export function melodyByEar(d: Drill, bars = 2): Drill[] {
       notes: ph.map((n) => ({ ...n, beat: r6(at + n.beat - from) })),
       beats: at + len,
       ...(chart?.length ? { chart: [...chart, ...chart] } : {}),
-      show: 'none',
+      modes: ['ear'],
       listen,
       phrase: { at, level: 1 },
     });
@@ -105,7 +105,7 @@ export function hearAndContinue(d: Drill): Drill {
     ...d,
     title: { en: `By ear, continue: ${d.title.en}`, he: `בשמיעה, להמשיך: ${d.title.he}` },
     notes: d.notes.filter((n) => n.beat >= cut - 1e-6),
-    show: 'none',
+    modes: ['ear'],
     listen: { notes: call.map((n) => ({ beat: n.beat, dur: n.dur, midi: [n.pitch], inst: 'piano' as const, vel: 0.8 })), windows: [[0, Math.max(0.5, cut - 0.25)]], ask: HC_ASK },
   };
 }

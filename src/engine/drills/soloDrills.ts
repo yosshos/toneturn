@@ -398,7 +398,7 @@ export function genKeysSolo(s: DrillSpec): Drill {
     startBpm: s.tempo ?? 80,
     chart: chartOf(chords, minor ? key + 3 : key),
     // The bars are the player's: the chord chart only, the landings are not written out before the result.
-    show: 'none',
+    modes: ['symbol'],
     ...bandFor('piano'),
   };
 }
@@ -534,7 +534,7 @@ export function genGuitarSolo(s: DrillSpec, tu: Tuning): Drill {
     goal: { ...d.goal, evenness: false, hands: false, ...freeGoal(chords, [[0, beats]], it.cards, model, it.minPerBar ?? 2) },
     chart: chartOf(chords, minor ? key + 3 : key),
     // The bars are the player's: the chord chart only, the landings are not written out before the result.
-    show: 'none',
+    modes: ['symbol'],
     ...bandFor('guitar'),
   };
 }
@@ -611,7 +611,7 @@ export function genBassSolo(s: DrillSpec, tu: Tuning): Drill {
     beats,
     goal: { ...d.goal, evenness: false, hands: false, ...freeGoal(chords, [[0, beats]], it.cards, model, it.minPerBar ?? 2) },
     // The bars are the player's: the chord chart only, the landings are not written out before the result.
-    show: 'none',
+    modes: ['symbol'],
     ...bandFor('bass'),
   };
 }

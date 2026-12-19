@@ -67,7 +67,7 @@ export function realBass(s: DrillSpec, tu: Tuning): Drill | null {
       keyName: keyLabel(tonic),
       keySig: sigOf(tonic),
       chart: bars,
-      show: 'chart',
+      modes: ['symbol'],
       evenness: feel === 'walk',
       bass: { rules },
       drums: { groove: grooveOf(t.style) },

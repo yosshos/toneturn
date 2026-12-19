@@ -282,6 +282,8 @@ interface Out {
   drums?: Drill['drums'];
   /** B3 / B10: chart only (free choice / chart reading), or notation forced (reading). */
   show?: Drill['show'];
+  /** The step's own presentation modes (piano / shared content; SPEC-PRESENTATION-MODES §2.2). */
+  modes?: Drill['modes'];
   freeFrom?: number;
   /** B7: eighth-note meter (7/8). */
   pulse?: 8;
@@ -313,6 +315,7 @@ export function drillOf(s: DrillSpec, tu: Tuning, line: BN[], o: Out): Drill {
   // The harmony band (bassBand.ts): every drill with drums and a chord chart gets the band's comping in the groove's style.
   if (o.drums && d.chart?.some((c) => /[A-G]/.test(c)) && o.band !== false) d.band = { style: o.band ?? bandStyleOf(o.drums.groove) };
   if (o.show) d.show = o.show;
+  if (o.modes) d.modes = o.modes;
   if (o.freeFrom !== undefined) d.freeFrom = o.freeFrom;
   if (o.pulse) d.pulse = o.pulse;
   if (o.listen) d.listen = o.listen;

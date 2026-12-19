@@ -556,7 +556,7 @@ export function generateBassCadence(s: DrillSpec, tu: Tuning): Drill {
     keyName: keyLabel(ch.tonic),
     keySig: SIG[ch.tonic.minor ? mod(ch.tonic.key + 3, 12) : ch.tonic.key],
     chart: ch.bars,
-    show: 'chart',
+    modes: ['symbol'],
     evenness: !pedal,
     bass: { rules },
     drums: { groove: 'swing' },

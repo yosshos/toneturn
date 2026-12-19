@@ -4369,7 +4369,7 @@ function genKeysProgEar(s: DrillSpec): Drill {
     : t('Hear the progression — play it back: bass in the left hand, the chord in the right', 'שמעו את המהלך — נגנו אותו בחזרה: בס ביד שמאל, האקורד ביד ימין');
   const ttl = { en: `${nm.en} · ${progKeyName(key)}`, he: `${nm.he} · ${progKeyName(key, true)}` };
   const d = chordDrill({ ...s, key, hands: 'RL' }, evs, ttl, KEYS_EAR_TEMPO[0], {}, SIG[key]);
-  return { ...d, show: 'none', chart: ans.map((a) => a.c.sym), harmony: harmonyPlan(ans, 'chords', true), listen: { notes, windows: [[0, callLen]], ask } };
+  return { ...d, modes: ['ear'], chart: ans.map((a) => a.c.sym), harmony: harmonyPlan(ans, 'chords', true), listen: { notes, windows: [[0, callLen]], ask } };
 }
 
 function genKeysEar(s: DrillSpec): Drill {
@@ -4688,7 +4688,7 @@ function genKeysEar(s: DrillSpec): Drill {
   // (a transposition names both keys in its own title)
   const ttl = s.kind === 'transpose-k' ? name : { en: `${name.en} · ${keyName(key)}`, he: `${name.he} · ${keyName(key)}` };
   const d = chordDrill({ ...s, key }, evs, ttl, KEYS_EAR_TEMPO[0], {}, SIG[key]);
-  return { ...d, show: 'none', listen: { notes, windows, ask } };
+  return { ...d, modes: ['ear'], listen: { notes, windows, ask } };
 }
 
 // ═════════════════════════════ PIANO_JAZZ (2026-11-10) ═════════════════════════════
@@ -5908,7 +5908,8 @@ function genTrade(s: DrillSpec): Drill {
   return {
     ...d,
     beats: 64,
-    show: 'none',
+    // the band's call is heard; your four bars answer it (the chart under it)
+    modes: ['ear'],
     chart: chartOf(bars, key),
     // PIANO_JAZZ P2: under your bars the band comps (bass and comping) and the drums keep swinging — heard only with
     // MIDI or headphones (DrillTake); by microphone on a speaker it stays out there, so the mic hears only you. In its

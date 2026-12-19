@@ -154,7 +154,7 @@ function PhraseCoach({ lang, settings, level, items, onSettings, onTake, onPhras
   const phrase0 = useMemo(() => (given?.length ? given[gi % given.length] : phraseFor(level, seed)), [level, seed, given, gi]);
   const own = useMemo(() => lickFromPhrase(`tx-${phrase0.id}`, phrase0.title, phrase0.key, phrase0.notes, phrase0.chords), [phrase0]);
   // The phrase on the player's instrument (its register): the drill plays and measures it; the comparison uses its notes.
-  const drill: Drill = useMemo(() => ({ ...lickDrill(own, phrase0.key, inst, { range: settings.voiceRange ?? null }), show: 'none' as const, chart: phrase0.chords ? lickChart(own, phrase0.key) : undefined }), [own, phrase0, inst, settings.voiceRange]);
+  const drill: Drill = useMemo(() => ({ ...lickDrill(own, phrase0.key, inst, { range: settings.voiceRange ?? null }), modes: ['ear'] as const, chart: phrase0.chords ? lickChart(own, phrase0.key) : undefined }), [own, phrase0, inst, settings.voiceRange]);
   const phrase: Phrase = useMemo(() => ({ ...phrase0, notes: drill.notes.map((n) => ({ midi: n.pitch, beat: n.beat, dur: n.dur })) }), [phrase0, drill]);
   const [step, setStep] = useState(0);
   const [speed, setSpeed] = useState(level >= 6 ? 0.75 : 1);
