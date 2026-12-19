@@ -171,19 +171,29 @@ export function placements(tu: Tuning, pcs: number[], sets: number[][], shape: (
       for (let f = 1; f <= 14; f++) if (want.has(mod(noteAt(tu, s, f), 12))) fs.push(f);
       return fs;
     });
-    const rec = (i: number, acc: P[]) => {
+    // (a placement is pruned as it grows: a string's note must lie above the one before and the frets stay within a span of 4;
+    // the order of the placements that remain is the search's order, as before)
+    const acc: P[] = [];
+    const ms: number[] = [];
+    const rec = (i: number, lo: number, hi: number) => {
       if (i === strings.length) {
-        const ms = acc.map((p) => noteAt(tu, p.s, p.f));
-        if (!ms.every((m, k) => k === 0 || m > ms[k - 1])) return;
         if (new Set(ms.map((m) => mod(m, 12))).size !== want.size) return;
-        const fr = acc.map((p) => p.f);
-        if (Math.max(...fr) - Math.min(...fr) > 4 || !shape(ms)) return;
+        if (!shape(ms.slice())) return;
         out.push(acc.slice());
         return;
       }
-      for (const f of per[i]) rec(i + 1, [...acc, { s: strings[i], f }]);
+      for (const f of per[i]) {
+        const m = noteAt(tu, strings[i], f);
+        if (i > 0 && !(m > ms[i - 1])) continue;
+        const l = Math.min(lo, f);
+        const h = Math.max(hi, f);
+        if (h - l > 4) continue;
+        acc[i] = { s: strings[i], f };
+        ms[i] = m;
+        rec(i + 1, l, h);
+      }
     };
-    rec(0, []);
+    rec(0, Infinity, -Infinity);
   }
   return out;
 }

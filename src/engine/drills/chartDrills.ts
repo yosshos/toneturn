@@ -648,15 +648,25 @@ function planShells(chords: ChartChordEv[], prev0: Voiced | null, caps?: number[
     const under = caps?.[i] !== undefined ? shellCands(c, caps[i], limits) : [];
     return under.length ? under : shellCands(c, SHELL_TOP, limits);
   });
+  // (each step's price is the same in every one of the solves below, which differ only in their first row and the loop's
+  // closing step: a price is found once, by chord, previous placement and placement)
+  const prices: (Float64Array | undefined)[] = [];
+  const priceOf = (i: number, q: number, k: number): number => {
+    const n = cands[i].length;
+    const t = (prices[i] ??= new Float64Array(cands[i - 1].length * n).fill(NaN));
+    let v = t[q * n + k];
+    if (Number.isNaN(v)) t[q * n + k] = v = shellStep(cands[i - 1][q], cands[i][k], !!leapAt?.[i]);
+    return v;
+  };
   const solve = (only: number | null): { cost: number; path: number[] } => {
     let cost = cands[0].map((x, k) => (only !== null && k !== only ? Infinity : shellStep(prev0?.lh.length ? prev0 : null, x, !!leapAt?.[0])));
     const back: number[][] = [];
     for (let i = 1; i < chords.length; i++) {
-      const step = cands[i].map((x) => {
+      const step = cands[i].map((_x, k) => {
         let c = Infinity;
         let j = 0;
-        cands[i - 1].forEach((p, q) => {
-          const t = cost[q] + shellStep(p, x, !!leapAt?.[i]);
+        cands[i - 1].forEach((_p, q) => {
+          const t = cost[q] + priceOf(i, q, k);
           if (t < c) [c, j] = [t, q];
         });
         return { c, j };

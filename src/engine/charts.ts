@@ -92,6 +92,14 @@ const pcOf = (s: string): number | null => {
 
 /** Parse one chord symbol; null when it is not one. */
 export function parseChord(sym: string): { root: number; iv: number[]; bass: number } | null {
+  // a chord symbol reads the same every time (the quality table is tried in order: a chart is parsed again for each key
+  // of each item): kept by symbol, each caller handed a fresh object as before
+  let c = CHORDS.get(sym);
+  if (c === undefined) CHORDS.set(sym, (c = readChord(sym)));
+  return c && { root: c.root, iv: c.iv, bass: c.bass };
+}
+const CHORDS = new Map<string, { root: number; iv: number[]; bass: number } | null>();
+function readChord(sym: string): { root: number; iv: number[]; bass: number } | null {
   const m = /^([A-G][#♯b♭]?)([^/]*)(?:\/([A-G][#♯b♭]?))?$/.exec(sym.trim());
   if (!m) return null;
   const root = pcOf(m[1]);

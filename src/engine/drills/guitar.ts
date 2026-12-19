@@ -329,21 +329,30 @@ export function drop2Voicings(tu: Tuning, pcs: number[], strings: number[], hi =
     return fs;
   });
   const out: { s: number; f: number }[][] = [];
-  const rec = (i: number, acc: { s: number; f: number }[]) => {
+  // (pruned as it grows: a string's note lies above the one before, the frets stay within a span of 4; the order of what
+  // remains is the search's order, as before)
+  const acc: { s: number; f: number }[] = [];
+  const ms: number[] = [];
+  const rec = (i: number, lo: number, hi: number) => {
     if (i === strings.length) {
-      const ms = acc.map((p) => noteAt(tu, p.s, p.f));
-      if (!ms.every((m, k) => k === 0 || m > ms[k - 1])) return;
       if (new Set(ms.map((m) => mod(m, 12))).size !== 4) return;
-      const fr = acc.map((p) => p.f);
-      if (Math.max(...fr) - Math.min(...fr) > 4) return;
       // Drop 2: raising the lowest note an octave gives close position with it second from the top.
       if (!(ms[0] + 12 > ms[2] && ms[0] + 12 < ms[3] && ms[3] - ms[1] < 12)) return;
       out.push(acc.slice());
       return;
     }
-    for (const f of per[i]) rec(i + 1, [...acc, { s: strings[i], f }]);
+    for (const f of per[i]) {
+      const m = noteAt(tu, strings[i], f);
+      if (i > 0 && !(m > ms[i - 1])) continue;
+      const l = Math.min(lo, f);
+      const h = Math.max(hi, f);
+      if (h - l > 4) continue;
+      acc[i] = { s: strings[i], f };
+      ms[i] = m;
+      rec(i + 1, l, h);
+    }
   };
-  rec(0, []);
+  rec(0, Infinity, -Infinity);
   return out.sort((a, b) => Math.min(...a.map((p) => p.f)) - Math.min(...b.map((p) => p.f)));
 }
 
