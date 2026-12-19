@@ -146,12 +146,12 @@ function lapEvents(o: { level: number; chart: SLChord[]; key: number; tonic: num
 
 function Inputs({ lang }: { lang: Lang }) {
   return (
-    <div className="syl-inputs">
-      <span className="syl-ichip">
+    <div className="syln-inputs">
+      <span className="syln-ichip">
         <Icon k="mic" size={16} />
         {T.micChip[lang]} <b>{T.micVoice[lang]}</b>
       </span>
-      <span className="syl-ichip">
+      <span className="syln-ichip">
         <Icon k="pianokeys" size={16} />
         {T.keysChip[lang]}{' '}
         <b>
@@ -165,7 +165,7 @@ function Inputs({ lang }: { lang: Lang }) {
 function Phases({ ph, lang, together, again }: { ph: Ph; lang: Lang; together: boolean; again: boolean }) {
   if (together)
     return (
-      <div className="syl-phases one" data-sl-phases="together">
+      <div className="syln-phases one" data-sl-phases="together">
         <span className="now">
           <Icon k="mic" size={18} />
           {T.phaseTogether[lang]}
@@ -175,7 +175,7 @@ function Phases({ ph, lang, together, again }: { ph: Ph; lang: Lang; together: b
   const sing = ph === 'sing' ? 'now' : again ? 'cue' : ph === 'turn' || ph === 'play' ? 'done' : ph === 'count' || ph === 'verdict' ? 'cue' : '';
   const play = ph === 'play' ? 'now' : ph === 'turn' && !again ? 'cue' : '';
   return (
-    <div className="syl-phases" data-sl-phases={ph}>
+    <div className="syln-phases" data-sl-phases={ph}>
       <span className={sing}>
         <Icon k={sing === 'done' ? 'check' : 'mic'} size={18} />
         {again ? T.singAgain[lang] : T.phaseSing[lang]}
@@ -199,7 +199,7 @@ function Chords({ chart, keyPc, bar }: { chart: SLChord[]; keyPc: number; bar: n
     b += c.beats;
   }
   return (
-    <div className="syl-chords" dir="ltr" style={{ gridTemplateColumns: `repeat(${cells.length}, 1fr)` }}>
+    <div className="syln-chords" dir="ltr" style={{ gridTemplateColumns: `repeat(${cells.length}, 1fr)` }}>
       {cells.map((cs, i) => (
         <div key={i} className={i === bar ? 'now' : ''}>
           {cs.map((c, j) => (
@@ -213,10 +213,10 @@ function Chords({ chart, keyPc, bar }: { chart: SLChord[]; keyPc: number; bar: n
 
 function Legend({ items }: { items: { sw: 'line' | 'lit' | 'now' | 'strip' | 'dot'; text: string }[] }) {
   return (
-    <div className="syl-legend">
+    <div className="syln-legend">
       {items.map((x, i) => (
         <span key={i}>
-          <i className={`syl-sw ${x.sw}`} aria-hidden="true" />
+          <i className={`syln-sw ${x.sw}`} aria-hidden="true" />
           {x.text}
         </span>
       ))}
@@ -228,7 +228,7 @@ function Ring({ v }: { v: number }) {
   const r = 15;
   const c = 2 * Math.PI * r;
   return (
-    <svg className="syl-ringsvg" width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+    <svg className="syln-ringsvg" width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
       <circle cx="20" cy="20" r={r} className="bg" />
       <circle cx="20" cy="20" r={r} className="fg" strokeDasharray={`${c * Math.max(0, Math.min(1, v))} ${c}`} transform="rotate(-90 20 20)" />
       <g transform="translate(12 11) scale(.68)">
@@ -256,7 +256,7 @@ function Trace({ pts, beats, beatSec }: { pts: { t: number; m: number }[]; beats
   });
   const last = pts[pts.length - 1];
   return (
-    <svg className="syl-trace" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+    <svg className="syln-trace" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
       {Array.from({ length: beats + 1 }, (_, i) => (
         <line key={i} x1={x(i * beatSec)} x2={x(i * beatSec)} y1={i % 4 === 0 ? 6 : 14} y2={i % 4 === 0 ? H - 6 : H - 14} className={i % 4 === 0 ? 'bar' : 'beat'} />
       ))}
@@ -282,7 +282,7 @@ function Keys({ lit, now }: { lit: number[]; now: number | null }) {
   ];
   const cls = (m: number) => (lit.includes(m) ? (m === now ? 'now' : 'lit') : '');
   return (
-    <svg className="syl-kb" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+    <svg className="syln-kb" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
       {[0, 1].flatMap((o) => whites.map((s, i) => <rect key={`w${o}${s}`} x={(o * 7 + i) * wk + 0.5} y={0.5} width={wk - 1} height={H - 1} rx={3} className={`w ${cls(base + 12 * o + s)}`} />))}
       {[0, 1].flatMap((o) => blacks.map(([s, after]) => <rect key={`b${o}${s}`} x={(o * 7 + after) * wk - wk * 0.3} y={0} width={wk * 0.6} height={H * 0.6} rx={2.5} className={`b ${cls(base + 12 * o + s)}`} />))}
     </svg>
@@ -292,7 +292,7 @@ function Keys({ lit, now }: { lit: number[]; now: number | null }) {
 /** The beat dots: the count-in bar (hollow) or the window's beats, a bar mark every 4. */
 function Beats({ count, beats, now, lang }: { count: number | null; beats: number; now: number; lang: Lang }) {
   return (
-    <div className="syl-beats" aria-hidden="true" dir="ltr">
+    <div className="syln-beats" aria-hidden="true" dir="ltr">
       {count !== null ? (
         <>
           <span className="tag">{lang === 'he' ? 'ספירה' : 'Count-in'}</span>
@@ -317,7 +317,7 @@ function Beats({ count, beats, now, lang }: { count: number | null; beats: numbe
 /** The Why? row's marks, drawn (a text glyph is not a control symbol): hit = filled dot, missed = ring, wrong or extra = cross. */
 function SLMark({ k }: { k: 'hit' | 'miss' | 'wrong' }) {
   return (
-    <svg className={`syl-mark ${k}`} viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
+    <svg className={`syln-mark ${k}`} viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
       {k === 'hit' && <circle cx="6" cy="6" r="4.2" />}
       {k === 'miss' && <circle cx="6" cy="6" r="3.8" />}
       {k === 'wrong' && <path d="M2.6 2.6 9.4 9.4 M9.4 2.6 2.6 9.4" />}
@@ -337,10 +337,10 @@ function WhyBlock({ fb, lang, settings }: { fb: NonNullable<Feedback['why']>; la
   const LET = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
   const step = (m: number) => LET[pc(m)] + 7 * (Math.floor(m / 12) - 1) - (2 + 7 * 4);
   return (
-    <div className="syl-card syl-why" data-sl-why="1">
-      <div className="syl-mrow" dir="ltr">
+    <div className="syln-card syln-why" data-sl-why="1">
+      <div className="syln-mrow" dir="ltr">
         <span className="rl">{T.sung[lang]}</span>
-        <svg className="syl-staff" viewBox={`0 0 ${W} 72`} aria-hidden="true">
+        <svg className="syln-staff" viewBox={`0 0 ${W} 72`} aria-hidden="true">
           {[0, 1, 2, 3, 4].map((i) => (
             <line key={i} x1={4} x2={W - 4} y1={top + i * gap} y2={top + i * gap} className="st" />
           ))}
@@ -359,7 +359,7 @@ function WhyBlock({ fb, lang, settings }: { fb: NonNullable<Feedback['why']>; la
           })}
         </svg>
       </div>
-      <div className="syl-mrow" dir="ltr">
+      <div className="syln-mrow" dir="ltr">
         <span className="rl" />
         {line.map((n, i) => (
           <span key={i} className="n plain">
@@ -368,7 +368,7 @@ function WhyBlock({ fb, lang, settings }: { fb: NonNullable<Feedback['why']>; la
         ))}
       </div>
       {v && (
-        <div className="syl-mrow" dir="ltr">
+        <div className="syln-mrow" dir="ltr">
           <span className="rl">{T.played[lang]}</span>
           {line.map((_, i) => (
             <span key={i} className={`n ${v.marks[i] !== 'hit' ? 'diff' : ''}`}>
@@ -381,7 +381,7 @@ function WhyBlock({ fb, lang, settings }: { fb: NonNullable<Feedback['why']>; la
         </div>
       )}
       {v && (
-        <p className="syl-legend">
+        <p className="syln-legend">
           {(['hit', 'miss', 'wrong'] as const).map((k) => (
             <span key={k}>
               <SLMark k={k} />
@@ -411,35 +411,35 @@ export function SLLevelsSheet({ lang, ladder, start, level, stage, onPick, onClo
   }, [onClose]);
   return (
     <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet syl-sheet" role="dialog" aria-modal="true" aria-label={T.levels[lang]} onClick={(e) => e.stopPropagation()} data-sl-levels="1">
+      <div className="sheet syln-sheet" role="dialog" aria-modal="true" aria-label={T.levels[lang]} onClick={(e) => e.stopPropagation()} data-sl-levels="1">
         <div className="menu-head">
           <h2>{T.levels[lang]}</h2>
           <button type="button" className="icon-btn" onClick={onClose} aria-label={T.close[lang]}>
             <Icon k="close" />
           </button>
         </div>
-        <div className="syl-lgd">
+        <div className="syln-lgd">
           {(['c', 'n', 'o', 'x'] as const).map((m) => (
             <span key={m}>
-              <span className="syl-mk">
+              <span className="syln-mk">
                 <i className={m} />
               </span>
               {T.mark[m][lang]}
             </span>
           ))}
         </div>
-        <div className="syl-lv hd">
+        <div className="syln-lv hd">
           <span />
           {SL_STAGES.map((s) => (
             <span key={s}>{T.stageShort[s][lang]}</span>
           ))}
           <span>{T.bestNotes[lang]}</span>
         </div>
-        <div className="syl-lv-list">
+        <div className="syln-lv-list">
           {Array.from({ length: SL_LEVELS }, (_, l) => {
             const best = Math.max(0, ...SL_STAGES.map((s) => ladder?.best[rungId(l, s)] ?? 0));
             return (
-              <div key={l} className={`syl-lv row ${l === level ? 'now' : ''} ${l > open.max ? 'closedrow' : ''}`} data-sl-level={l}>
+              <div key={l} className={`syln-lv row ${l === level ? 'now' : ''} ${l > open.max ? 'closedrow' : ''}`} data-sl-level={l}>
                 <span className="nm">
                   <b>
                     {T.level[lang]} {l}
@@ -452,7 +452,7 @@ export function SLLevelsSheet({ lang, ladder, start, level, stage, onPick, onClo
                   const m = mark(l, s);
                   const can = rungOpen(ladder, start, l, s);
                   return (
-                    <button key={s} type="button" className="syl-mk" disabled={!can} aria-label={`${T.level[lang]} ${l} · ${T.stage[s][lang]} · ${T.mark[m][lang]}`} onClick={() => can && onPick(l, s)} data-sl-rung={rungId(l, s)}>
+                    <button key={s} type="button" className="syln-mk" disabled={!can} aria-label={`${T.level[lang]} ${l} · ${T.stage[s][lang]} · ${T.mark[m][lang]}`} onClick={() => can && onPick(l, s)} data-sl-rung={rungId(l, s)}>
                       <i className={m} />
                     </button>
                   );
@@ -462,9 +462,9 @@ export function SLLevelsSheet({ lang, ladder, start, level, stage, onPick, onClo
             );
           })}
         </div>
-        <div className="syl-badges">
+        <div className="syln-badges">
           {badges.map((b, i) => (
-            <div key={i} className={`syl-bdg ${b.got ? 'got' : ''}`}>
+            <div key={i} className={`syln-bdg ${b.got ? 'got' : ''}`}>
               <span className="medal" aria-hidden="true">
                 <Icon k="medal" size={16} />
               </span>
@@ -878,7 +878,7 @@ export function SingLine({ lang, settings, saved, onSave, onExit, onResult, best
     stop();
     onExit();
   };
-  const cls = `panel-screen g2 syl ${calm ? 'g2-calm' : ''}`;
+  const cls = `panel-screen g2 syln ${calm ? 'g2-calm' : ''}`;
   const title = T.title[lang];
   const stageWord = (s: SLStage) => T.stage[s][lang];
 
@@ -887,9 +887,9 @@ export function SingLine({ lang, settings, saved, onSave, onExit, onResult, best
     return (
       <main className={cls} data-game="singline" data-phase="setup" data-sl-gate="midi">
         <G2Head title={title} backLabel={T.back[lang]} onBack={back} game="singline" what={T.needsMidi} />
-        <section className="g2-card syl-setup">
+        <section className="g2-card syln-setup">
           <InputCheck mode="midi" lang={lang} midiOnly />
-          <div className="syl-bottom">
+          <div className="syln-bottom">
             <button type="button" className="btn primary take-btn" onClick={() => void midi.enable().catch(() => (location.hash = '#/settings/midi'))} data-sl-connect>
               <Icon k="pianokeys" /> {T.connect[lang]}
             </button>
@@ -906,9 +906,9 @@ export function SingLine({ lang, settings, saved, onSave, onExit, onResult, best
     return (
       <main className={cls} data-game="singline" data-phase="setup">
         <G2Head title={title} backLabel={T.back[lang]} onBack={back} game="singline" what={level === 0 ? T.brief0 : stage === 'd' ? T.briefTogether : { en: T.brief.en(slLevel(level).bars), he: T.brief.he(slLevel(level).bars) }} />
-        <section className="g2-card syl-setup">
+        <section className="g2-card syln-setup">
           <InputCheck mode="midi" lang={lang} midiOnly />
-          <button type="button" className="gs-row syl-level-row" onClick={() => setSheet(true)} aria-haspopup="dialog" data-sl-level-row={rungId(level, stage)}>
+          <button type="button" className="gs-row syln-level-row" onClick={() => setSheet(true)} aria-haspopup="dialog" data-sl-level-row={rungId(level, stage)}>
             <span className="gs-row-k">{T.level[lang]}</span>
             <span className="gs-row-v">
               <b>{level}</b>
@@ -921,14 +921,14 @@ export function SingLine({ lang, settings, saved, onSave, onExit, onResult, best
             </span>
           </button>
           {bestLine > 0 && (
-            <div className="gs-row syl-best-row">
+            <div className="gs-row syln-best-row">
               <span className="gs-row-k">{T.bestLine[lang]}</span>
               <span className="gs-row-v">
                 <small>{T.notes[lang](bestLine)}</small>
               </span>
             </div>
           )}
-          <div className="syl-bottom">
+          <div className="syln-bottom">
             {resumable ? (
               <>
                 <button className="btn primary take-btn" onClick={() => begin(true)} data-sl-resume-run>
@@ -1007,7 +1007,7 @@ export function SingLine({ lang, settings, saved, onSave, onExit, onResult, best
     const b = view.bleed ?? { played: [false, false, false], heard: [null, null, null], now: 0 };
     const names = [T.lowC[lang], T.midE[lang], T.highG[lang]];
     const boxes = (
-      <div className="syl-tri" dir="ltr">
+      <div className="syln-tri" dir="ltr">
         {names.map((n, i) => (
           <div key={i} className={b.now === i ? 'now' : ''} data-sl-bleed={i} dir={lang === 'he' ? 'rtl' : 'ltr'}>
             <b>{n}</b>
@@ -1026,34 +1026,34 @@ export function SingLine({ lang, settings, saved, onSave, onExit, onResult, best
     );
     board =
       ph === 'bleedcheck' ? (
-        <div className="syl-card">
-          <p className="syl-cue sm">{T.bleedTest[lang]}</p>
+        <div className="syln-card">
+          <p className="syln-cue sm">{T.bleedTest[lang]}</p>
           {boxes}
-          <p className="syl-note">
+          <p className="syln-note">
             <IsoMix text={T.bleedLegend[lang]} />
           </p>
         </div>
       ) : (
-        <div className="syl-card syl-closed" data-sl-bleeds="1">
+        <div className="syln-card syln-closed" data-sl-bleeds="1">
           <p className="big">{T.bleedClosed[lang]}</p>
           {boxes}
-          <p className="syl-fact">{T.micHeardN[lang](b.heard.filter(Boolean).length)}</p>
-          <div className="syl-hp">
+          <p className="syln-fact">{T.micHeardN[lang](b.heard.filter(Boolean).length)}</p>
+          <div className="syln-hp">
             <Icon k="phones" size={22} />
             <span>{T.hpHow[lang]}</span>
           </div>
         </div>
       );
-    if (ph === 'bleedcheck') line = <p className="syl-line">{T.checkingMic[lang]}</p>;
+    if (ph === 'bleedcheck') line = <p className="syln-line">{T.checkingMic[lang]}</p>;
   } else if (ph === 'pause') {
     board = (
-      <div className="syl-card syl-pause">
-        <p className="syl-cue">{T.pause[lang]}</p>
-        <div className="syl-btnrow">
-          <button type="button" className="syl-k" onClick={() => pauseRef.current?.('shorter')} data-sl-shorter>
+      <div className="syln-card syln-pause">
+        <p className="syln-cue">{T.pause[lang]}</p>
+        <div className="syln-btnrow">
+          <button type="button" className="syln-k" onClick={() => pauseRef.current?.('shorter')} data-sl-shorter>
             {T.shorter[lang]}
           </button>
-          <button type="button" className="syl-k ghost" onClick={() => pauseRef.current?.('on')} data-sl-goon>
+          <button type="button" className="syln-k ghost" onClick={() => pauseRef.current?.('on')} data-sl-goon>
             {T.goOn[lang]}
           </button>
         </div>
@@ -1061,18 +1061,18 @@ export function SingLine({ lang, settings, saved, onSave, onExit, onResult, best
     );
   } else if (ph === 'midilost') {
     board = (
-      <div className="syl-card syl-pause">
-        <p className="syl-cue">{T.midiLost[lang]}</p>
+      <div className="syln-card syln-pause">
+        <p className="syln-cue">{T.midiLost[lang]}</p>
         <InputCheck mode="midi" lang={lang} midiOnly />
-        <button type="button" className="syl-k" onClick={() => resumeRef.current?.()} disabled={!kb.on} data-sl-resume>
+        <button type="button" className="syln-k" onClick={() => resumeRef.current?.()} disabled={!kb.on} data-sl-resume>
           {T.resume[lang]}
         </button>
       </div>
     );
   } else if (ph === 'sing' || ph === 'together') {
     board = (
-      <div className="syl-card">
-        <div className="syl-ring">
+      <div className="syln-card">
+        <div className="syln-ring">
           <Ring v={view.ring} />
           <span>{together ? T.voiceAndKeys[lang] : T.listening[lang]}</span>
         </div>
@@ -1083,42 +1083,42 @@ export function SingLine({ lang, settings, saved, onSave, onExit, onResult, best
         {run.level > 0 && <Legend items={[{ sw: 'strip', text: T.stripNow[lang] }]} />}
       </div>
     );
-    if (!view.fb) line = <p className="syl-line">{together ? T.phaseTogether[lang] : T.phaseSing[lang]}</p>;
+    if (!view.fb) line = <p className="syln-line">{together ? T.phaseTogether[lang] : T.phaseSing[lang]}</p>;
   } else if (ph === 'play') {
     board = (
-      <div className="syl-card">
+      <div className="syln-card">
         <Keys lit={view.lit} now={view.nowKey} />
         <Legend items={[{ sw: 'lit', text: T.keysPlayed[lang] }, { sw: 'now', text: T.keyNow[lang] }]} />
         {run.level > 0 && <Chords chart={view.chart} keyPc={view.key} bar={view.bar} />}
         {run.level > 0 && <Legend items={[{ sw: 'strip', text: T.stripNow[lang] }]} />}
       </div>
     );
-    line = <p className="syl-line">{T.phasePlay[lang]}</p>;
+    line = <p className="syln-line">{T.phasePlay[lang]}</p>;
   } else if (ph === 'turn' && !again) {
     board = (
-      <div className="syl-card">
-        <p className="syl-cue">{T.nowPlay[lang]}</p>
-        <p className="syl-cue-sub">{stage === 'a' ? T.sameFree[lang] : T.sameBars[lang](bars)}</p>
+      <div className="syln-card">
+        <p className="syln-cue">{T.nowPlay[lang]}</p>
+        <p className="syln-cue-sub">{stage === 'a' ? T.sameFree[lang] : T.sameBars[lang](bars)}</p>
         {run.level > 0 && <Chords chart={view.chart} keyPc={view.key} bar={-1} />}
       </div>
     );
-    line = <p className="syl-line">{T.playNextBar[lang]}</p>;
+    line = <p className="syln-line">{T.playNextBar[lang]}</p>;
   } else if (whyOpen && view.fb?.why) {
     board = <WhyBlock fb={view.fb.why} lang={lang} settings={settings} />;
   } else {
     const firstLap = run.lap === 0 && !view.fb;
     board = (
-      <div className="syl-card">
-        <p className="syl-cue">{firstLap ? T.getReady[lang] : again ? T.newLine[lang] : T.nextLine[lang]}</p>
-        <p className="syl-cue-sub">{firstLap || again ? cueSub : T.nextKey[lang]}</p>
+      <div className="syln-card">
+        <p className="syln-cue">{firstLap ? T.getReady[lang] : again ? T.newLine[lang] : T.nextLine[lang]}</p>
+        <p className="syln-cue-sub">{firstLap || again ? cueSub : T.nextKey[lang]}</p>
         {run.level > 0 && <Chords chart={view.chart} keyPc={view.key} bar={-1} />}
       </div>
     );
-    if (!view.fb) line = <p className="syl-line">{T.countIn[lang]}</p>;
+    if (!view.fb) line = <p className="syln-line">{T.countIn[lang]}</p>;
   }
   if (view.fb && !testing && ph !== 'pause' && ph !== 'midilost' && ph !== 'play') {
     line = (
-      <div className={`syl-fb ${view.fb.kind}`} data-sl-fb={view.fb.kind} aria-live="polite">
+      <div className={`syln-fb ${view.fb.kind}`} data-sl-fb={view.fb.kind} aria-live="polite">
         <p className="ln">
           <IsoMix text={view.fb.line} />
           {view.fb.why && view.fb.kind !== 'ok' && (
@@ -1136,7 +1136,7 @@ export function SingLine({ lang, settings, saved, onSave, onExit, onResult, best
   const bestShown = Math.max(bestLine, cleanNow);
   return (
     <main className={cls} data-game="singline" data-phase={ph} data-sl-stage={stage}>
-      <header className="screen-head g2-head syl-head" ref={headRef}>
+      <header className="screen-head g2-head syln-head" ref={headRef}>
         <button className="icon-btn" onClick={back} aria-label={T.stop[lang]} title={T.stop[lang]} data-sl-stop>
           <Icon k="stop" />
         </button>
@@ -1147,12 +1147,12 @@ export function SingLine({ lang, settings, saved, onSave, onExit, onResult, best
           </button>
         )}
         {!testing && (
-          <span className="syl-tempo" dir="ltr">
+          <span className="syln-tempo" dir="ltr">
             ♩ {view.bpm}
           </span>
         )}
       </header>
-      <div className="syl-hud">
+      <div className="syln-hud">
         <span>
           <small>{T.level[lang]}</small>
           <b>
@@ -1173,22 +1173,22 @@ export function SingLine({ lang, settings, saved, onSave, onExit, onResult, best
         </span>
         <span>
           <small>{T.lives[lang]}</small>
-          <span className="syl-lives" aria-label={`${run.lives}/${B_LIVES}`}>
+          <span className="syln-lives" aria-label={`${run.lives}/${B_LIVES}`}>
             {Array.from({ length: B_LIVES }, (_, i) => (
               <i key={i} className={i < run.lives ? 'on' : ''} />
             ))}
           </span>
         </span>
       </div>
-      <div className="syl-top">
+      <div className="syln-top">
         <Inputs lang={lang} />
         {!testing && ph !== 'midilost' && <Phases ph={ph} lang={lang} together={together} again={again && (counting || ph === 'turn')} />}
       </div>
-      <div className="syl-board">{board}</div>
+      <div className="syln-board">{board}</div>
       {showBeats && <Beats count={counting ? Math.max(0, view.count) : null} beats={view.beats} now={view.now} lang={lang} />}
       {line}
       {ph === 'bleeds' ? (
-        <div className="syl-bottom">
+        <div className="syln-bottom">
           <button type="button" className="btn primary take-btn" onClick={() => begin(false, run.level, 'd')} data-sl-bleed-retest>
             <Icon k="again" /> {T.bleedAgain[lang]}
           </button>
@@ -1197,7 +1197,7 @@ export function SingLine({ lang, settings, saved, onSave, onExit, onResult, best
           </button>
         </div>
       ) : !testing && ph !== 'pause' && ph !== 'midilost' ? (
-        <span className="syl-span" data-sl-span={cleanNow}>
+        <span className="syln-span" data-sl-span={cleanNow}>
           {cleanNow > 0 ? (
             <>
               {T.spanLead[lang]} <b>{T.notes[lang](cleanNow)}</b> ({T.spanBest[lang]} {bestShown})
