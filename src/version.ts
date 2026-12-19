@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.231.0',
+    date: '2026-12-19',
+    en: ['Every piano level now has a short lesson; it opens from every way into a new step, with Skip', 'Lessons rewritten in a plain, adult tone', 'By-key practice follows the path level; the new Harmony steps join the 12-key rotation', 'Adding new exercises no longer shifts the difficulty of earlier ones', 'One click engine for every count-in', 'Classical left hand Alberti plays the full chord'],
+    he: ['לכל רמה בפסנתר יש עכשיו שיעור קצר; הוא נפתח מכל כניסה לשלב חדש, עם דילוג', 'השיעורים נכתבו מחדש בטון פשוט ובוגר', 'התרגול לפי סולם עוקב אחרי רמת המסלול; השלבים החדשים בהרמוניה נכנסו לסבב 12 הסולמות', 'תרגילים חדשים כבר לא מזיזים את הקושי של תרגילים קודמים', 'מנוע קליקים אחד לכל ספירה', 'אלברטי ביד שמאל הקלאסית מנגן את האקורד המלא'],
+  },
+  {
     version: '0.230.0',
     date: '2026-12-19',
     en: ['Piece coach: Toni finishes his line and you get a short breath before the next take; the score shows the next passage while he speaks', 'Pause keeps the screen still; Resume no longer jumps', 'Listen and Clear marks stay available during a take', 'Count-in: whole bars, the same on every take; eighths clicks when the tempo is slow, in every exercise and game', 'Hanon moved to Drills: targets by level, your progress carried over; a drill plays in the same note value its card shows', 'New Études area on the classical track (finger work, chords and hands); études you learned count right away', 'Drills: filter by track (All, Classical, Jazz, Shared)', 'Level-up moment in the studios and Encore too', 'New technique steps: 7th-chord arpeggios through the inversions, chromatic contrary motion, tremolo', 'Classical left hand in Solo: Alberti, waltz, broken chords, bass figures', 'Each drill keeps one note value from first take to target; titles match what you play', 'Hebrew lists read in the right order; steps outside your tracks are hidden', 'Faster by-key practice index', '12 new short piano lessons before new steps', 'Classical left hand: hands never collide, no doubled leading tone'],
