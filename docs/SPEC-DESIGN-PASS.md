@@ -621,7 +621,7 @@ Screenshots: `en-phone-library`, `en-phone-library-top`, `he-phone-library`, `en
 
 **Overflow fix:** rows `min-width: 0`, the title clamp, and the catalogue ellipsis. A sweep asserts no horizontal scroll at 320 px.
 
-**Wide:** a 260 px filter column (search, Level radios, composer portrait grid), and on the right the sections with rows in two columns.
+**Wide:** a 260 px filter column (search and the composer portrait grid only; owner 2026-12-19: no Level radio list on wide, the folding level sections on the right are the levels, one fold rule), and on the right the sections with rows in two columns. The phone keeps its "Level: all" chip and sheet. The jazz tab at wide (owner 2026-12-19): the "Pick a piece" pane shows only with the first pick; before that the list takes the width.
 
 The jazz tab gets the same level sections (its tiers Foundations · Blues & progressions · Standards · Advanced fold the same way), with no "0/n" counts before the first tune: "3 tunes" instead of "0/3".
 

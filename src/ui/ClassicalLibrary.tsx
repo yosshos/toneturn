@@ -3,7 +3,7 @@
 // · Filters, each a sheet), the composer strip (portraits), Continue, and folding level sections — the learner's level
 // open, the rest folded, remembered on the device. A composer filter shows that composer's pieces grouped by collection.
 // Each row: portrait, title (2 lines), "Composer · catalogue", the stage it reached. A piece opens in the piece coach.
-// Wide: a filter column (search, Level, composers) beside the sections, rows in two columns. No emoji.
+// Wide: a filter column (search, composers; owner 2026-12-19: no Level list) beside the sections, rows in two columns. No emoji.
 
 import { surname } from './composerName';
 import { etudeSubOf } from '../engine/etudes';
@@ -386,8 +386,8 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
     </div>
   );
 
-  // ── level radios (the sheet on a phone, the side column on wide) and the composer grid
-  const levelRadios = (after?: () => void) => (
+  // ── level radios (the phone's Level sheet only; wide has no Level list, the folding sections are the levels) and the composer grid
+  const levelRadios = (after: () => void) => (
     <div className="lb-radios" role="radiogroup" aria-label={he ? 'רמה' : 'Level'}>
       {[undefined, ...levels].map((lv) => {
         const on = f.level === lv;
@@ -401,7 +401,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
             className={`lb-radio${on ? ' on' : ''}`}
             onClick={() => {
               setF({ level: lv });
-              after?.();
+              after();
             }}
             data-library-level-pick={lv ?? 'all'}
           >
@@ -717,8 +717,6 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
         <div className="lb-wide">
           <aside className="lb-side" aria-label={he ? 'סינון' : 'Filter'}>
             {search}
-            <GroupLabel>{he ? 'רמה' : 'Level'}</GroupLabel>
-            {levelRadios()}
             <GroupLabel>{he ? 'מלחין' : 'Composer'}</GroupLabel>
             {composerGrid(strip)}
           </aside>
