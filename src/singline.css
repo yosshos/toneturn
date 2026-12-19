@@ -737,10 +737,8 @@
 }
 .syln-lv .nm small {
   font-size: 12px;
+  line-height: 1.25;
   color: var(--ink-dim);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .syln-lv .bst {
   font-size: 13px;
