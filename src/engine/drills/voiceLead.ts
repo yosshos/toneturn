@@ -354,15 +354,19 @@ export function optimalPath(g: VLGoal): number[][] {
   const mid = (g.lo + g.hi) / 2;
   let cost = cands[0].map((v) => (g.first ? 0 : Math.abs((Math.min(...v) + Math.max(...v)) / 2 - mid) * 0.01));
   const back: number[][] = [cands[0].map(() => -1)];
+  // (each candidate's measured voices are found once, not for every pair it is priced in)
+  const meas = cands.map((cs) => cs.map((u) => measuredOf(u, g.type)));
   for (let k = 1; k < cands.length; k++) {
     const nc: number[] = [];
     const bk: number[] = [];
-    for (const v of cands[k]) {
+    for (let vi = 0; vi < cands[k].length; vi++) {
       let best = Infinity;
       let arg = 0;
-      cands[k - 1].forEach((u, j) => {
+      const mv = meas[k][vi];
+      cands[k - 1].forEach((_u, j) => {
         // The model resolves 7 → 3 whenever a move within the tolerance can (the grader asks for it there).
-        const d = cost[j] + motion(measuredOf(u, g.type), measuredOf(v, g.type)).total + (breaks73(g, k, measuredOf(u, g.type), measuredOf(v, g.type)) ? g.tol + 0.5 : 0);
+        const mu = meas[k - 1][j];
+        const d = cost[j] + motion(mu, mv).total + (breaks73(g, k, mu, mv) ? g.tol + 0.5 : 0);
         if (d < best) {
           best = d;
           arg = j;

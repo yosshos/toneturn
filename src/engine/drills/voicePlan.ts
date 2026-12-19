@@ -118,11 +118,21 @@ export interface LeadOpts {
 
 type LNote = { pitch: number; beat: number; hand?: string };
 
-const OPT = new Map<string, number>();
+const OPT = new Map<number | string, number>();
+const pcm = (n: number) => ((n % 12) + 12) % 12;
 /** The smallest largest move reaching chord b's pitch classes from chord a (any assignment, any octave): the sweep's optimum. */
 export function pcOptimum(a: number[], b: number[]): number {
-  const m = (n: number) => ((n % 12) + 12) % 12;
-  const k = a.map(m).join() + '|' + b.map(m).join();
+  const m = pcm;
+  // the memo's key: the two pitch-class lists as one number (digits of base 13, a pitch class + 1, so a length shows); built
+  // without allocating (the sweep asks this of every pair of candidate voicings, 14 s of a build as strings)
+  let k: number | string;
+  if (a.length + b.length <= 13) {
+    let n = 0;
+    for (let i = 0; i < a.length; i++) n = n * 13 + m(a[i]) + 1;
+    n *= 13;
+    for (let i = 0; i < b.length; i++) n = n * 13 + m(b[i]) + 1;
+    k = n;
+  } else k = a.map(m).join() + '|' + b.map(m).join();
   const hit = OPT.get(k);
   if (hit !== undefined) return hit;
   const cd = (x: number, y: number) => Math.min(m(x - y), m(y - x));
@@ -171,7 +181,9 @@ function leadCost(a: number[], b: number[], leapOk = false): number {
     t += d;
     mx = Math.max(mx, d);
   }
-  return t + (!leapOk && mx >= 5 && mx > pcOptimum(a, b) ? 40 : 0);
+  // (two voicings of one size never need a move over a tritone: the best assignment's largest move is at most 6, so a voice
+  // that moved 7 or more leaps without asking)
+  return t + (!leapOk && mx >= 5 && (mx > 6 && a.length === b.length ? true : mx > pcOptimum(a, b)) ? 40 : 0);
 }
 
 /** Options for dedupeNotes (the shared no-doubling pass). */
@@ -395,18 +407,29 @@ export function leadNotes<N extends LNote>(notes: N[], o: LeadOpts = {}): N[] {
     if (evs.length < 2) continue;
     // the other hand at this onset, and every note still sounding from before it (a voice never lands on a held pitch)
     // (the hand's own held notes that it strikes again as written are no obstacle: a re-struck common tone)
-    const others = (beat: number, own: number[]) =>
-      notes
-        .filter((n) => (handOf(n) !== hand && key(n.beat) === beat) || (key(n.beat) < beat && n.beat + ((n as { dur?: number }).dur ?? 0) > beat + 1e-6 && !(handOf(n) === hand && own.includes(n.pitch))))
-        .map((n) => n.pitch);
-    type C = { v: number[]; m: number[]; i: number };
+    // (each note's hand, onset key and end are found once for the hand's pass: they were found again at every onset)
+    const nHand = notes.map(handOf);
+    const nKey = notes.map((n) => key(n.beat));
+    const nEnd = notes.map((n) => n.beat + ((n as { dur?: number }).dur ?? 0));
+    const others = (beat: number, own: number[]) => {
+      const out: number[] = [];
+      for (let q = 0; q < notes.length; q++) {
+        const n = notes[q];
+        if ((nHand[q] !== hand && nKey[q] === beat) || (nKey[q] < beat && nEnd[q] > beat + 1e-6 && !(nHand[q] === hand && own.includes(n.pitch)))) out.push(n.pitch);
+      }
+      return out;
+    };
+    // (`d`: the candidate's distance from the written chord, `x`: the voices measured; both read in every price of the plan,
+    // so each is found once)
+    type C = { v: number[]; m: number[]; i: number; d?: number; x?: number[] };
     // 'auto': the top is the melody when the hand also plays single notes (a line with chords under some of its notes)
     const all = [...byBeat.values()].map((ns) => new Set(ns.map((n) => pcOf(n.pitch))).size);
     const keepTop = o.keepTop === 'auto' ? all.filter((x) => x === 1).length >= 0.25 * all.length : !!o.keepTop;
     const info = evs.map((e, i) => {
       const ps = e.ps;
       const oth = others(e.beat, ps);
-      const opp = notes.filter((n) => handOf(n) !== hand && key(n.beat) === e.beat).map((n) => n.pitch);
+      const opp: number[] = [];
+      for (let q = 0; q < notes.length; q++) if (nHand[q] !== hand && nKey[q] === e.beat) opp.push(notes[q].pitch);
       const lo = hand === 'L' ? (o.lhLo ?? 33) : Math.max(43, ...opp.map((p) => p + 1));
       const hi = hand === 'L' ? Math.min(o.lhHi ?? 74, ...opp.map((p) => p - 1)) : 88;
       const bassLed = hand === 'L' && !o.noBass && (ps.length >= 3 || ps[1] - ps[0] >= 7);
@@ -423,37 +446,62 @@ export function leadNotes<N extends LNote>(notes: N[], o: LeadOpts = {}): N[] {
         }
       } else {
         const shifts = ps.map((_, j) => (fixTop && j === ps.length - 1 ? [0] : [-12, 0, 12]));
-        const rec = (j: number, acc: number[]) => {
+        const acc: number[] = [];
+        const rec = (j: number) => {
           if (j === ps.length) {
+            // (the checks that read only the lowest and the highest voice come before the sorted copy is made)
+            let min = acc[0];
+            let max = acc[0];
+            for (let q = 1; q < acc.length; q++) {
+              if (acc[q] < min) min = acc[q];
+              if (acc[q] > max) max = acc[q];
+            }
+            if (bassLed && min !== acc[0]) return; // the bass stays the lowest note
+            if (bassLed && acc.length === 2 && max - min < 7) return;
+            if (fixTop && max !== acc[acc.length - 1]) return;
+            // one hand's reach: a LH two-note grip (root–7th / root–10th) a 10th at most, unless it came wider
+            if (max - min > (hand === 'L' && acc.length === 2 ? Math.max(span, 16) : Math.max(span, 12) + (bassLed ? 12 : 0))) return;
             const v = [...acc].sort((a, b) => a - b);
             if (new Set(v).size !== v.length) return;
             if (v[0] < lo || v[v.length - 1] > hi) return;
-            if (bassLed && v[0] !== acc[0]) return; // the bass stays the lowest note
-            if (bassLed && v.length === 2 && v[1] - v[0] < 7) return;
-            if (fixTop && v[v.length - 1] !== acc[acc.length - 1]) return;
-            // one hand's reach: a LH two-note grip (root–7th / root–10th) a 10th at most, unless it came wider
-            if (v[v.length - 1] - v[0] > (hand === 'L' && v.length === 2 ? Math.max(span, 16) : Math.max(span, 12) + (bassLed ? 12 : 0))) return;
             if (v.some((p) => oth.includes(p))) return;
             if (hand === 'L' && o.lowLimits && keepLow && !lowIntervalsOk(v)) return;
             out.push({ v, m: [...acc], i });
             return;
           }
-          for (const s of shifts[j]) rec(j + 1, [...acc, ps[j] + s]);
+          for (const s of shifts[j]) {
+            const p = ps[j] + s;
+            // (no leaf below can pass: a voice outside the hand's range, on a pitch the other hand holds, or taken already)
+            if (p < lo || p > hi || oth.includes(p)) continue;
+            let taken = false;
+            for (let q = 0; q < j; q++) if (acc[q] === p) taken = true;
+            if (taken) continue;
+            acc[j] = p;
+            rec(j + 1);
+          }
         };
-        rec(0, []);
+        rec(0);
       }
-      const dist = (c: C) => c.m.reduce((t, p, j) => t + Math.abs(p - ps[j]), 0);
+      const dist = (c: C) => (c.d ??= c.m.reduce((t, p, j) => t + Math.abs(p - ps[j]), 0));
       const seen = new Set<string>();
-      const list = out.filter((c) => !seen.has(c.v.join()) && !!seen.add(c.v.join())).sort((a, b) => dist(a) - dist(b)).slice(0, 20);
+      const list = out.filter((c) => {
+        const k = c.v.join();
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      }).sort((a, b) => dist(a) - dist(b)).slice(0, 20);
       return { list: list.length ? list : [{ v: ps, m: ps, i }], bassLed, dist };
     });
     // the measured voices: the bass is free when it leads (as the sweep measures), the melody on top is free
     const meas = (c: C) => {
+      if (c.x) return c.x;
       let x = c.v;
       if (info[c.i].bassLed && !(o.wholeHands ? o.wholeHands.includes(hand) : o.whole)) x = x.slice(1);
       if (hand === 'R' && keepTop && x.length >= 2) x = x.slice(0, -1);
-      return x;
+      return (c.x = x);
     };
+    // (a phrase opening: asked once of each onset, not of each pair of candidates)
+    const opens = evs.map((e) => hand === 'L' && !!o.openAt?.(e.beat));
     const plan = planAll<C>(
       info.map((x) => x.list),
       (a, b) => {
@@ -463,7 +511,7 @@ export function leadNotes<N extends LNote>(notes: N[], o: LeadOpts = {}): N[] {
         const mb = meas(b);
         const bass = info[b.i].bassLed ? 0.25 * Math.abs(a.v[0] - b.v[0]) : 0;
         // (one grip bass-led and the other not — a 5th, then a 4th: both measured above their lowest note)
-        const ok = hand === 'L' && !!o.openAt?.(evs[b.i].beat);
+        const ok = opens[b.i];
         return (ma.length === mb.length ? leadCost(ma, mb, ok) : leadCost(a.v.slice(1), b.v.slice(1), ok)) + bass + drift;
       },
       (c) => (hand === 'L' ? DRIFT : 0.15) * info[c.i].dist(c),

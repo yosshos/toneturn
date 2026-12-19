@@ -1191,6 +1191,8 @@ export function voiceChord(c: RbChord, m: number, top: boolean): number[] {
 }
 
 const NODE_BUDGET = 60000;
+/** What a sequence check that never reads the voicings is handed in their place. */
+const NO_VOICES: number[][] = [];
 const rot = <X>(xs: X[]): X[] => (xs.length > 1 ? [...xs.slice(1), xs[0]] : xs);
 /**
  * One valid answer as voicings, or null (the material's solvability filter). Depth-first over each slot's candidates
@@ -1218,21 +1220,45 @@ export function solveRule(rule0: RbRule, x0: RbCtx, opt: { alt?: boolean } = {})
   const voicesOf = (cs: RbChord[]): number[][] | null =>
     rule.id === 'rb-satb' ? (++satbTries > 40 || freeModFail(cs, x) ? null : satbVoices(cs, x)) : cs.map((c, k) => voiceChord(c, x.slots[k].m, x.top));
   let answer: number[][] | null = null;
+  // a pair check that reads only (a, b, x, i) (a declared arity under 5: no `cs`) is the same answer whichever path reached
+  // `a`, so it is asked once per (slot, previous candidate, candidate): the search revisits a pair thousands of times, and a
+  // failing check builds its message lines each time (the verdict is all the search reads)
+  const pairPure = !!rule.pair && rule.pair.length < 5;
+  const seqBlind = !!rule.seq && rule.seq.length < 3 && rule.id !== 'rb-satb';
   const tryWith = (forced: Map<number, RbChord>): RbChord[] | null => {
     let nodes = 0;
     const pick: RbChord[] = [];
+    const pickAt: number[] = [];
+    const lists: RbChord[][] = [];
+    const listOf = (i: number): RbChord[] => (lists[i] ??= forced.has(i) ? [forced.get(i)!] : cands[i]);
+    const seen: Int8Array[] = [];
+    /** The pair verdicts of slot i (1 = it holds, 2 = it is refused; 0 = not asked yet), by the candidates' places in their lists. */
+    const tableOf = (i: number): Int8Array => (seen[i] ??= new Int8Array(listOf(i - 1).length * listOf(i).length));
     const dfs = (i: number): boolean => {
       if (++nodes > NODE_BUDGET) return false;
       if (i === n) {
+        // a sequence check that does not read the voicings (a declared arity under 3) is asked first: a failing leaf then
+        // voices nothing (rb-satb keeps its order: its voicing is counted)
+        if (seqBlind && rule.seq!(pick, x, NO_VOICES)) return false;
         const vs = voicesOf(pick);
-        if (!vs || (rule.seq && rule.seq(pick, x, vs))) return false;
+        if (!vs || (rule.seq && !seqBlind && rule.seq(pick, x, vs))) return false;
         answer = vs;
         return true;
       }
-      const list = forced.has(i) ? [forced.get(i)!] : cands[i];
-      for (const c of list) {
-        if (i > 0 && rule.pair && rule.pair(pick[i - 1], c, x, i, pick)) continue;
+      const list = listOf(i);
+      const tab = i > 0 && pairPure ? tableOf(i) : null;
+      const row = tab ? pickAt[i - 1] * list.length : 0;
+      for (let ci = 0; ci < list.length; ci++) {
+        const c = list[ci];
+        if (i > 0 && rule.pair) {
+          if (tab) {
+            let v = tab[row + ci];
+            if (!v) tab[row + ci] = v = rule.pair(pick[i - 1], c, x, i, pick) ? 2 : 1;
+            if (v === 2) continue;
+          } else if (rule.pair(pick[i - 1], c, x, i, pick)) continue;
+        }
         pick[i] = c;
+        pickAt[i] = ci;
         if (dfs(i + 1)) return true;
       }
       pick.length = i;
