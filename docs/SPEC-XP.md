@@ -744,3 +744,7 @@ A second round runs before build, after the owner's answers.
    - start on a Monday at 00:00 UTC, so no league week mixes old and new XP;
    - old XP stays as it is;
    - first two weeks of hidden parallel computing to calibrate.
+
+## Owner decision (2026-12-19)
+
+Approved: the formula, the bonus table and all six recommended defaults (Q1 half unit + 45/min ceiling; Q2 per passage; Q3 questions and games join as sets of 5; Q4 bonus amounts, re-checked 2027-01-08; Q5 delete the Momentum +10% and the games 100/day cap; Q6 Monday 00:00 UTC switch, old XP kept, two weeks shadow first).
