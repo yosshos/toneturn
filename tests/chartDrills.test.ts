@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { RHYTHMS, STRIDES, VOICINGS, chartKind, voice } from '../src/engine/drills/chartDrills';
+import { RHYTHMS, STRIDES, VOICINGS, chartKind } from '../src/engine/drills/chartDrills';
+import { voice } from '../src/engine/voicing/build';
 import { generate } from '../src/engine/drills/generate';
 import { parseChart } from '../src/engine/charts';
 import { IMPROV_LEVELS } from '../src/engine/charts';

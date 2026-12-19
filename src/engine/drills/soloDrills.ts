@@ -22,7 +22,7 @@ import type { Tuning } from '../fretboard';
 import type { GuitarFamilyDef, GuitarLevelDef, GuitarStyle, Ev } from './guitar';
 import { drop2Voicings, finish as gFinish, nearestVoicing, place } from './guitar';
 import { drillOf, alt, type BN } from './bass';
-import { voice } from './chartDrills';
+import { voice } from '../voicing/build';
 import type { ChartChordEv } from '../charts';
 import { VQ_DEF, arpPath, chartOf, leadIn, mod12, nearestPc, type LeadId, type VChord, type VN, type VQ } from '../bebopVocab';
 import { LICKS } from '../licks';

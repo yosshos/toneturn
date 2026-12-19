@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { barronOffsets, chartDrillData, chartKind, definingTones, fourTones, soWhatOffsets, voice, type ChartVoicing } from '../src/engine/drills/chartDrills';
+import { chartDrillData, chartKind, type ChartVoicing } from '../src/engine/drills/chartDrills';
+import { barronOffsets, definingTones, fourTones, soWhatOffsets, voice } from '../src/engine/voicing/build';
 import { parseChart } from '../src/engine/charts';
 import { catalog, generate } from '../src/engine/drills/generate';
 import { keyFacet } from '../src/engine/drills/keyFacet';

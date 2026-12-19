@@ -3,7 +3,8 @@
 // voicing of the chart engine that has A / B forms (rootless, rootless starting on A / B, the owner's two-handed pair),
 // in all 12 keys. (The k-sharm-61 / 62 ladder steps walk the scale by step, not by 4ths: their A / B pairs are per degree.)
 import { describe, expect, it } from 'vitest';
-import { voice, VOICING_NAME, type ChartVoicing, type Voiced } from '../src/engine/drills/chartDrills';
+import { VOICING_NAME, type ChartVoicing } from '../src/engine/drills/chartDrills';
+import { voice, type Voiced } from '../src/engine/voicing/build';
 import { parseChart } from '../src/engine/charts';
 import { generate } from '../src/engine/drills/generate';
 

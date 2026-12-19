@@ -17,7 +17,8 @@ import { notesPerBeat } from './analyze';
 import { hasQuarters } from './rubato';
 import { applyGradeSpeeds } from './gradeSpeeds'; // CALIBRATION-PIANO-GRADES §8.2: the Drills-menu speed caps
 import { capStartNps } from '../tempo/start'; // the ladder start of a level whose target is its tier's grade speed
-import { chartDrillData, chartIsStraight, roles, SHELL_ROOT_LO } from './chartDrills';
+import { chartDrillData, chartIsStraight } from './chartDrills';
+import { roles, SHELL_ROOT_LO } from '../voicing/build';
 import { rootGuideShells } from '../voicing/build';
 import { applyForm, type FormPlan, type FormSection } from './roadmap';
 import { parseChart } from '../charts';

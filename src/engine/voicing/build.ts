@@ -5,6 +5,10 @@
 // default: every led builder picks the placement with the least motion from the chord before. Pure.
 // Guard: tests/voicing/oneBuilder.test.ts (no piano voicing-construction function outside src/engine/voicing/).
 
+import { stackUp } from './buildChart';
+
+export * from './buildChart';
+
 const pc = (m: number) => ((m % 12) + 12) % 12;
 /** A chord given as root + intervals (a chart chord event, a lick chord): all the builders below need. */
 export interface RootIv {
@@ -168,17 +172,6 @@ export function closeTopNear(pcs: readonly number[], aim: number, lo = 67, hi = 
 
 // ---------------------------------------------------------------- stacked and led close chords
 
-/** Pitch classes `root + offs` stacked upward in the given order: the first at or above `from`, each next above the last. */
-export function stackUp(root: number, offs: readonly number[], from: number): number[] {
-  const out: number[] = [];
-  let at = from;
-  for (const o of offs) {
-    const p = at + pc(root + o - at);
-    out.push(p);
-    at = p + 1;
-  }
-  return out;
-}
 /** A chord's tones (root + ints, each pitch class once, in that order) stacked close from `low` up: the plain comping
  *  voicing of the ear games (the root from C3–B3 by default, the rest above it). */
 export function chordStack(root: number, ints: readonly number[], low = 48): number[] {

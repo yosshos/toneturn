@@ -24,7 +24,8 @@ import type { Drill, DrillGoal, DrillSpec, ExpNote, FamilyId, Hand } from './typ
 import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
 import { generate, itemIdOf } from './generate';
 import { genHeadPiano, SERVED, decodeHead, pianoHarmFamily } from './headDrills';
-import { chartIsStraight, chartKind, twoHandGrips, type ChartVoicing, type CompRhythm } from './chartDrills';
+import { chartIsStraight, chartKind, type ChartVoicing, type CompRhythm } from './chartDrills';
+import { twoHandGrips } from '../voicing/build';
 import { candidates, type VLChord } from './voiceLead';
 import { HEADS, type Head } from '../../content/heads';
 import { chordKind, chordUnder, headIn, harmEvents, HARM_STYLES, phraseCount, type HeadIn, type HNote } from '../heads';

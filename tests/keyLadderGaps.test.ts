@@ -16,7 +16,7 @@ import { STAGE_FAMILY } from '../src/engine/improv/stageLadder';
 import { analyzeTake, expTimeMs } from '../src/engine/drills/analyze';
 import { hasRubato } from '../src/engine/drills/rubato';
 import { drillEvents, drillXp } from '../src/engine/drills/events';
-import { barronOffsets, soWhatOffsets } from '../src/engine/drills/chartDrills';
+import { barronOffsets, soWhatOffsets } from '../src/engine/voicing/build';
 import { LICKS, lickProblems } from '../src/engine/licks';
 import { isVerified } from '../src/engine/verifiedContent';
 import type { Drill, DrillSpec, ItemState, PlayedNote } from '../src/engine/drills/types';
