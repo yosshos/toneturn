@@ -106,8 +106,8 @@ describe('§4.2.2 writers no other spec owns', () => {
     expect(rows[0].durationMs).toBeUndefined();
     expect(applyPuzzleSolve(p1, 5, 'ear', NOW)).toBe(p1);
     expect(applyPuzzleSolve(emptyProgress(), 0, 'keys', NOW).history).toHaveLength(0);
-    const capped: Progress = { ...emptyProgress(), gameXpDays: { '2026-12-01': 10_000 } };
-    expect(applyPuzzleSolve(capped, 4, 'keys', NOW)).toBe(capped);
+    // SPEC-XP Q5: no games cap — a day with many game runs still pays the puzzle
+    expect(applyPuzzleSolve(emptyProgress(), 4, 'keys', NOW).history).toHaveLength(1);
     expect(kindOfRoute('puzzle')).toBe('game');
   });
 

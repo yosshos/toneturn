@@ -72,7 +72,7 @@ export const RATE_CAP = 0.75;
 export const RATE_WINDOW_S = 120;
 /** The largest take: 5 × 4 × 2 × 1.5. */
 export const MAX_TAKE_XP = XP_BASE * T_MAX * D_OF_BAND.stretch * R_OF_RESULT.clean;
-/** Elo band thresholds for items without a tempo (§1.3; today's answerFactor numbers, moved). */
+/** Elo band thresholds for items without a tempo (§1.3; the old answer thresholds, moved here). */
 export const ELO_COMFORT = 0.95;
 export const ELO_STRETCH = 0.6;
 /** A question set (§2.1). */

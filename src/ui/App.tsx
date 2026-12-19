@@ -423,7 +423,11 @@ import { kindOfRoute, measuredMsOn, weekStart } from '../engine/practiceTime';
 import { instrumentAreaOfKind, instrumentAreaStretch, takeInWeakerArea } from '../engine/areaStretch';
 import { DAY_SHARES } from '../engine/workout2';
 import { addBandMs, bumpTake, stretchXp, takeBand, type TakeBand, type TakeCounts, type T2 } from '../engine/stretch';
-import { boostFor, cellBonus, dayRecordBonus, keyBonus, sessionBonus, type Bonus } from '../engine/momentum';
+import { cellBonus, dayRecordBonus, keyBonus, sessionBonus, type Bonus } from '../engine/momentum';
+import { MIN_GRADED, repeatKey, slowCapMs, untimedCapMs, xpV2Live, type XpResult } from '../engine/xp';
+import { bookTake as bookXpTake, xp2DetailSink } from '../storage/xpShadow';
+import { lastTakePlayMs } from './takeClock';
+import type { TakeTip } from './TakeLine';
 import { hm, milestoneText, sessionReward, type SessionReward } from '../engine/sessionReward';
 import { installSnapshotRecorder, noteImprovTake } from '../storage/snapshots';
 import { drumStyleBlock, DRUM_GROOVE_MINUTES } from '../engine/drills/drumStyleBlock';
@@ -571,7 +575,7 @@ const maxIso = (a: string, b: string): string => (a > b ? a : b);
 const challengeValue = (p: Progress, month: string): number => challengeMonth(p, month).value;
 
 // Per-take detail rows from the engines (piece coach, sung notes, drills) go to the upload queue (cloud/calibUpload.ts).
-setDetailSink(noteTakeDetail);
+setDetailSink(xp2DetailSink(noteTakeDetail));
 
 export function App() {
   useMiniLoaded();
@@ -3037,7 +3041,7 @@ export function App() {
     return channelXp(xp, ch, profileOf(items, settings?.channelSelf?.[c], courseFamilies(c)), clean);
   };
   /** A take's facts (Drills.tsx TakeInfo): the verdict, plus what only the drill knows for the stretch band. */
-  type TakeM = { verdict: string; hands: string; cv: number | null; improvLine?: ImprovLine; bpm?: number; stage?: 'rubato' | 'slow' | 'tempo'; status?: ItemStatus; tier?: number; easy?: boolean; test?: boolean; comp?: TakeComponents };
+  type TakeM = { verdict: string; hands: string; cv: number | null; /** SPEC-XP §1.8: notes right ÷ graded, notes graded, the take's beats. */ acc?: number; graded?: number; beats?: number; improvLine?: ImprovLine; bpm?: number; stage?: 'rubato' | 'slow' | 'tempo'; status?: ItemStatus; tier?: number; easy?: boolean; test?: boolean; comp?: TakeComponents };
   /** SPEC-PRACTICE-SESSION §11.3: today's takes per item (the daily cap), ahead of the stored copy (writes are async). */
   const takeCounts = useRef<TakeCounts | undefined>(undefined);
   /** §11.3: easy takes in a row on one item (the 4th is comfort). */
@@ -3112,9 +3116,28 @@ export function App() {
    */
   /** The XP the level test's takes earned (paid take by take; the test's row carries it to the server's league). */
   const testXp = useRef(0);
-  const take = (st: ItemState, evs: Parameters<typeof store.recordDrill>[1], xp: number, m?: TakeM, chained = false): TakeBand => {
+  /**
+   * SPEC-XP §1.8: the take booked through the one XP writer (storage/xpShadow bookTake) — in shadow while the switch is
+   * off (kept beside the old XP, stamped on the take's detail row), the take's XP once it is on. The play part of the
+   * take's time (takeClock), its notes, accuracy and band; the slow-tempo / rubato caps (§1.2); the item's repeat key.
+   */
+  const xpOfTake = (st: ItemState, m: TakeM | undefined, prev: ItemState | undefined, band: TakeBand['band'], old: number, module: string): XpResult | undefined => {
+    try {
+      const playMs = lastTakePlayMs() ?? Math.max(0, (st.activeMs ?? 0) - (prev?.activeMs ?? 0));
+      const graded = m?.graded ?? MIN_GRADED;
+      const working = prev?.cleanBpm || m?.bpm || 0;
+      const capMs = m?.stage === 'rubato' ? untimedCapMs(graded) : m?.beats ? slowCapMs(m.beats, working) : undefined;
+      return bookXpTake({ playMs, verdict: m?.verdict, acc: m?.acc ?? null, graded, ended: true, band, key: repeatKey({ kind: 'item', itemId: st.itemId }), module, old, detailId: st.itemId, ...(capMs ? { capMs } : {}) });
+    } catch {
+      return undefined;
+    }
+  };
+  const take = (st: ItemState, evs: Parameters<typeof store.recordDrill>[1], xpOld: number, m?: TakeM, chained = false): TakeTip => {
     const items = progress?.drillItems ?? {};
     const prev = items[st.itemId];
+    // SPEC-XP §1.6: a level-test take earns the formula at D = work with the normal repeat rule
+    const testV2 = m?.test ? xpOfTake(st, m, prev, 'work', xpOld, 'test') : undefined;
+    const xp = m?.test && testV2 && xpV2Live() ? testV2.xp : xpOld;
     // A-PM-3 step 3: a level-test take books no take count, session tally, band time, channel note or bonus: only the
     // item's test tally, its test-flagged events and (owner 2026-12-18, SPEC-LEVEL-TEST-ADAPTIVE) the per-take XP
     if (m?.test) {
@@ -3122,7 +3145,7 @@ export function App() {
       const write = () => store.recordDrill(st, evs, xp, m, { test: true });
       if (chained) void (drillWrites.current = drillWrites.current.then(write).then(setProgress).catch(() => {}));
       else void write().then(setProgress);
-      return { band: 'work', factor: 0, reason: 'working' };
+      return { band: 'work', factor: 0, reason: 'working', ...(testV2 ? { xp2: testV2 } : {}) };
     }
     const day = localDay(new Date());
     const ch = takeChannelOf(prev?.channels, st.channels);
@@ -3132,8 +3155,11 @@ export function App() {
     takeCounts.current = tc;
     const clean = m?.verdict === 'clean';
     noteTuneTake(st, clean, m);
-    const paid = stretchXp(xp, band, nth, boostFor(momentumNow.last));
-    const final = paid + (paid > 0 && clean && ch && channelGroup(ch) === 'memory' ? MEMORY_XP : 0);
+    const paid = stretchXp(xp, band, nth);
+    const old = paid + (paid > 0 && clean && ch && channelGroup(ch) === 'memory' ? MEMORY_XP : 0);
+    // SPEC-XP (owner Q6): the new XP in shadow; it replaces the old number only from the switch Monday
+    const v2 = xpOfTake(st, m, prev, band.band, old, 'drill');
+    const final = v2 && xpV2Live() ? v2.xp : old;
     noteTake(final, m?.verdict, m?.test);
     // Session history: what the run practised — the daily workout, then the drill families in the order played
     if (techSeg.current) {
@@ -3150,7 +3176,7 @@ export function App() {
     const write = () => store.recordDrill(st, evs, final, m, { takeCounts: tc }).then((p) => afterTake(p, prev, st));
     if (chained) void (drillWrites.current = drillWrites.current.then(write).then(setProgress).catch(() => {}));
     else void write().then(setProgress);
-    return band;
+    return v2 ? { ...band, xp2: v2 } : band;
   };
   /** §11.4 after a take is saved: a new tempo record (+5), a cell closed (+20) and a key filled (+50) — each paid once,
    *  with the week's gains (cells, keys) for Momentum. */

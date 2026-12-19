@@ -2,7 +2,7 @@
 // score, one line. Props only.
 import type { ReactNode } from 'react';
 import type { Momentum } from '../engine/momentum';
-import { BOOST_AT, momentumLine } from '../engine/momentum';
+import { MOMENTUM_HIGH, momentumLine } from '../engine/momentum';
 
 type Lang = 'he' | 'en';
 const S = {
@@ -41,7 +41,7 @@ export function MomentumTile({ m, lang, onOpen }: { m: Momentum; lang: Lang; onO
       </Ring>
       <span className="st-momentum-txt">
         <small>{S.momentum[lang]}</small>
-        <span className={`st-xs ${m.score >= BOOST_AT ? 'se-boost' : ''}`}>{momentumLine(m)[lang]}</span>
+        <span className={`st-xs ${m.score >= MOMENTUM_HIGH ? 'se-boost' : ''}`}>{momentumLine(m)[lang]}</span>
       </span>
     </button>
   );

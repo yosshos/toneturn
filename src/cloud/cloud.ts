@@ -7,6 +7,8 @@ import { mergeResults, pendingUploads, rebuildProgress, serverItems, serverSessi
 import { deviceOwner } from '../storage/resultsDirty';
 import { currentResults, PROGRESS_CUTOFF } from '../storage/freshStart';
 import { clearBadgeQueues } from '../storage/badgeEvidence';
+import { rowXpPerItem } from '../engine/xpCarry';
+import { xpScaleTag } from '../engine/xp';
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -114,6 +116,8 @@ interface ResultRow {
   items?: LessonResult['items'];
   duration_ms?: number | null;
   note?: string | null;
+  /** SPEC-XP §6: the scale tag (2 = the new XP), only on rows completed after the switch. */
+  xp_v?: 2;
 }
 
 /**
@@ -125,7 +129,7 @@ export function rowCounts(r: Pick<LessonResult, 'total' | 'firstTry' | 'xp'>): {
   const total = Math.min(50, Math.max(1, Math.round(r.total || 0)));
   const ratio = r.total > 0 ? Math.min(1, Math.max(0, r.firstTry / r.total)) : 0;
   const first_try = Math.min(total, Math.round(ratio * total));
-  const xp = Math.min(total * 20, Math.max(0, Math.round(r.xp || 0)));
+  const xp = Math.min(total * rowXpPerItem(), Math.max(0, Math.round(r.xp || 0)));
   return { total, first_try, xp };
 }
 /** The server copy of a result: a shortened id when the full one is too long, at most 50 items (sync.ts). */
@@ -138,6 +142,7 @@ export const toRow = (r: LessonResult): ResultRow => ({
   completed_at: r.completedAt,
   items: serverItems(r.items),
   ...(RESULT_EXTRAS_SYNCED ? { duration_ms: r.durationMs ? Math.round(r.durationMs) : null, note: r.note ? r.note.slice(0, 500) : null } : {}),
+  ...(xpScaleTag(new Date(r.completedAt)) ? { xp_v: 2 as const } : {}),
 });
 const fromRow = (x: ResultRow, uid?: string): LessonResult => ({
   sessionId: x.session_id,

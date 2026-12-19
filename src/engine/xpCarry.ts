@@ -5,10 +5,13 @@
 // items, no duration, the main row's course and time, `xpCounted: true` (the takes already added the XP here). Pure.
 
 import { xpcSessionId } from './sessionIds';
+import { MAX_TAKE_XP, xpV2Live } from './xp';
 
 /** The server's row bounds (CHECK total 1..50, xp ≤ 20 × total). */
 export const ROW_TOTAL_MAX = 50;
 export const XP_PER_ITEM = 20;
+/** SPEC-XP §12: from the switch Monday the row bound is MAX_TAKE_XP (60) per item (migration 20270117000000 first). */
+export const rowXpPerItem = (v2 = xpV2Live()): number => (v2 ? MAX_TAKE_XP : XP_PER_ITEM);
 /** A `rep-*` row's cap (§4.2.1). */
 export const REP_ROW_XP_CAP = 200;
 /** One companion row carries at most this much (50 × 20). */
@@ -34,7 +37,7 @@ interface RowLike {
 /** The XP a row can carry to the server. */
 export function rowXpCap(r: Pick<RowLike, 'lessonId' | 'total'>): number {
   const total = Math.min(ROW_TOTAL_MAX, Math.max(1, Math.round(r.total || 0)));
-  const cap = total * XP_PER_ITEM;
+  const cap = total * rowXpPerItem();
   return r.lessonId.startsWith('rep-') ? Math.min(cap, REP_ROW_XP_CAP) : cap;
 }
 

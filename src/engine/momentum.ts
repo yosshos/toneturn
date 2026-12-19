@@ -85,12 +85,9 @@ export function momentum(x: MomentumInput): Momentum {
   return { score: Math.round(persistence + progress), persistence: p, progress: q, pace };
 }
 
-/** Momentum at or above this ends the week with the boost. */
-export const BOOST_AT = 80;
-export const BOOST = 0.1;
-/** The stretch-XP boost for this week: +10 % when LAST week's Momentum was ≥ 80. Read from last week only — never
- *  compounding (a boosted week does not raise the next boost). */
-export const boostFor = (lastWeekScore: number | null | undefined): number => ((lastWeekScore ?? 0) >= BOOST_AT ? BOOST : 0);
+/** Momentum at or above this is "high" (the ring's own word). SPEC-XP Q5 (owner 2026-12-19): the +10 % stretch-XP
+ *  boost that used to follow a high week is deleted; time now limits XP. */
+export const MOMENTUM_HIGH = 80;
 
 // ---------------------------------------------------------------- the bonuses (§11.4)
 
@@ -190,7 +187,7 @@ export function mergePaid(a: readonly PaidBonus[] | undefined, b: readonly PaidB
 /** Momentum's short line (he + en): on the workout's end screen beside the number, on Today beside the small ring, on
  *  Progress. It names what moves the number, so it never points at a drawing that may not be on the screen. */
 export function momentumLine(m: Momentum): { he: string; en: string } {
-  if (m.score >= BOOST_AT) return { he: 'גבוה: +10% נקודות מתיחה בשבוע הבא', en: 'High: +10% stretch XP next week' };
+  if (m.score >= MOMENTUM_HIGH) return { he: 'גבוה: מעל הקצב שלך', en: 'High: above your own pace' };
   if (m.persistence < 25) return { he: 'עוד ימי אימון בשבוע יעלו את המומנטום', en: 'More practice days this week raise Momentum' };
   return { he: 'נמדד מול השבועות שלך', en: 'Measured against your own weeks' };
 }

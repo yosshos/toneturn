@@ -1,6 +1,6 @@
 // SPEC-PRACTICE-SESSION §11.4: Momentum (persistence + progress against the player's own pace) and its bonuses, paid once.
 import { describe, expect, it } from 'vitest';
-import { boostFor, cellBonus, DEFAULT_PACE, fourWeeksBonus, gainPoints, keyBonus, mergePaid, MIN_PACE, momentum, ownPace, payBonuses, promotionBonus, recordBonus, sessionBonus, weekGoalBonus, WEEKLY_LIMIT } from '../src/engine/momentum';
+import { cellBonus, DEFAULT_PACE, fourWeeksBonus, gainPoints, keyBonus, mergePaid, MIN_PACE, momentum, ownPace, payBonuses, promotionBonus, recordBonus, sessionBonus, weekGoalBonus, WEEKLY_LIMIT } from '../src/engine/momentum';
 
 const W = '2026-11-23';
 
@@ -33,11 +33,10 @@ describe('momentum', () => {
     expect(m.score).toBe(100);
     expect(momentum({ days: 0, daysGoal: 5, minutes: 0, minutesGoal: 150, gains: {}, trailing: [] }).score).toBe(0);
   });
-  it('the boost: +10 % after a week at ≥ 80, read from last week only (never compounding)', () => {
-    expect(boostFor(80)).toBe(0.1);
-    expect(boostFor(79)).toBe(0);
-    expect(boostFor(null)).toBe(0);
-    expect(boostFor(100)).toBe(0.1);
+  it('SPEC-XP Q5: no XP boost after a high week (the ring keeps its own words)', async () => {
+    const mod = await import('../src/engine/momentum');
+    expect('boostFor' in mod).toBe(false);
+    expect('BOOST' in mod).toBe(false);
   });
 });
 
