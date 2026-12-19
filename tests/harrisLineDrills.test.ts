@@ -22,7 +22,8 @@ describe('k-harrisline, g-harrisline, b-harrisline drills', () => {
     expect(harrisLineFamily().levels.length).toBe(36);
     expect(keysFam.levels.length).toBe(KEYS_SHOWN);
     expect(HL_ROWS.length).toBe(36);
-    const r = HL_ROWS.slice(0, 32).map((x) => x.rating);
+    // rows 2 and 3 carry no rating since 2026-12-19: they are placed by their content tier (path.ts pianoRating)
+    const r = HL_ROWS.slice(0, 32).flatMap((x) => (x.rating === undefined ? [] : [x.rating]));
     expect(r).toEqual([...r].sort((a, b) => a - b));
     expect(r[0]).toBe(1100);
     expect(r[r.length - 1]).toBe(1750);

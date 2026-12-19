@@ -1,5 +1,6 @@
 // AUDIT-CONTENT-THEORY §ה.2 / §ד.3 / §ב.3 / §ב.4: voice leading by ear (vl-ear), bass 5:3 (b-time 13), the g-meter
 // probe in the level test, and guitar levels in grade order on the path.
+import { IN_TIER_OFFSET } from '../src/engine/inTierOffset';
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { TOPIC_GEN, asChoice, genTopic } from '../src/engine/topicKit';
@@ -188,7 +189,8 @@ describe('guitar levels follow their grade on the path (§ב.3)', () => {
   });
   it('other instruments keep their level order (except piano levels placed by KEYS_LEVEL_DIFF, e.g. BH-G harris 19–22)', () => {
     // (AUDIT-6: and levels placed at their grade by levelPlacement.ts; vocal families follow their teaching order.)
-    const cat = stepCatalogue().filter((s) => s.ladder && s.ladder.instrument !== 'guitar' && KEYS_LEVEL_DIFF[s.ladder.ref] === undefined && LEVEL_PLACEMENT[s.ladder.ref] === undefined && LEVEL_PLACEMENT[`vocal:${s.ladder.ref}`] === undefined);
+    // (2026-12-19: and piano levels rated in their content tier's band by inTierOffset.ts, path.ts pianoRating)
+    const cat = stepCatalogue().filter((s) => s.ladder && s.ladder.instrument !== 'guitar' && KEYS_LEVEL_DIFF[s.ladder.ref] === undefined && IN_TIER_OFFSET[s.ladder.ref] === undefined && LEVEL_PLACEMENT[s.ladder.ref] === undefined && LEVEL_PLACEMENT[`vocal:${s.ladder.ref}`] === undefined);
     const byFam = new Map<string, PathStep[]>();
     for (const s of cat) byFam.set(s.ladder!.family, [...(byFam.get(s.ladder!.family) ?? []), s]);
     for (const [f, xs] of byFam) {

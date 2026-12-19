@@ -6,7 +6,6 @@
 
 export const TPAIR_PLACEMENT: Record<string, number> = {
   // keys (k-tpair): patterns 1350–1580, voicings 1420–1700, lines over changes 1600–1800, advanced 1760–1840
-  'k-tpair-1': 1350, // root position
   'k-tpair-2': 1400, // the other permutations
   'k-tpair-3': 1420, // close triads over the shell
   'k-tpair-4': 1450, // alternating inversions

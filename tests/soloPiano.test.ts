@@ -266,12 +266,15 @@ describe('wiring', () => {
 });
 
 describe('jazz waltz comping (k-comp, zoom-out A J6)', () => {
-  it('a new id: free comping stays k-comp-7, the waltz is k-comp-8, placed between the two-bar patterns and free comping', () => {
+  it('a new id: free comping stays k-comp-7, the waltz is k-comp-8, placed after the two-bar patterns and free comping', () => {
     const d = (id: string) => stepCatalogue().find((s) => s.id === `tech:${id}`)!.difficulty;
     expect(COMP_ROWS[6].kind).toBe('cp-free');
     expect(COMP_ROWS[7].kind).toBe('cp-waltz');
-    expect(d('k-comp-8')).toBeLessThan(d('k-comp-7'));
-    expect(d('k-comp-8')).toBeGreaterThan(d('k-comp-6'));
+    // since 2026-12-19 the path follows the order of record, (level, rating) (path.ts pianoRating): the two-bar patterns
+    // (Level 4) and free comping (Level 5) come before the waltz (rated 1520, Level 8); levelTestOwnLevels has free comping
+    // a lower Level than the waltz too
+    expect(d('k-comp-8')).toBeGreaterThan(d('k-comp-7'));
+    expect(d('k-comp-7')).toBeGreaterThan(d('k-comp-6'));
   });
   it('3/4, 16 bars, rootless voicings on 2 and 3 or two dotted quarters, all 12 keys, untimed first', () => {
     for (let key = 0; key < 12; key++)

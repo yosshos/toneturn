@@ -226,10 +226,11 @@ const list = (opts: number[], lang: 'en' | 'he'): string => opts.map((o) => nm(o
  * Path difficulty of every level (path.ts KEYS_LEVEL_DIFF), by level number: the major modes after scales 19–27 (from
  * 1540); the symmetric scales hands together from 1600, the melodic / harmonic minor modes from 1640, all under PATH_CAP.
  */
-const K_MODES_DIFF = [1540, 1580, 1620, 1660, 1700, 1740, 1780, 1820, 1860, 1870, 1890];
+// null = placed by its content tier (path.ts pianoRating)
+const K_MODES_DIFF = [null, null, null, null, 1700, 1740, 1780, 1820, 1860, 1870, 1890];
 const K_MMHM_DIFF = [1640, 1660, 1680, 1700, 1720, 1740, 1650, 1670, 1690, 1710, 1730, 1750, 1780, 1800, 1790, 1810, 1840, 1850, 1890, 1895, 1600, 1615, 1630, 1880, 1860, 1870];
 export const MODE_LEVEL_DIFF: Record<string, number> = Object.fromEntries([
-  ...K_MODES_DIFF.map((d, i) => [`k-modes-${i + 1}`, d]),
+  ...K_MODES_DIFF.flatMap((d, i) => (d === null ? [] : [[`k-modes-${i + 1}`, d]])),
   ...K_MMHM_DIFF.map((d, i) => [`k-mmhm-${i + 1}`, d]),
 ]);
 
@@ -238,16 +239,16 @@ export function keysModesFamily(): FamilyDef {
   const O = MODE_OPT;
   const SN = EXAM_NPS.scales;
   const levels: LevelDef[] = [];
-  const add = (en: string, he: string, specs: SpecTemplate[], nps: [number, number], diff: number) => {
+  const add = (en: string, he: string, specs: SpecTemplate[], nps: [number, number], diff: number | null) => {
     const l = lv(F, levels.length + 1, en, he, specs, nps);
-    // the static table is what the path reads; the number here only documents the level's place
-    if (MODE_LEVEL_DIFF[l.id] !== diff) throw new Error(`MODE_LEVEL_DIFF out of step at ${l.id}`);
+    // the static table is what the path reads; the number here only documents the level's place (null: its content tier)
+    if ((MODE_LEVEL_DIFF[l.id] ?? null) !== diff) throw new Error(`MODE_LEVEL_DIFF out of step at ${l.id}`);
     levels.push(l);
   };
-  add('Aeolian: each hand, one and two octaves', 'אאולי: כל יד, אוקטבה ושתיים', eachHand(F, O.aeolian), [SN[2], SN[4]], 1540);
-  add('Aeolian: hands together, parallel and contrary', 'אאולי: ידיים יחד, מקביל ונגדי', together(F, O.aeolian), [SN[2], SN[4]], 1580);
-  add('Bebop dominant: each hand, one and two octaves', 'ביבופ דומיננטי: כל יד, אוקטבה ושתיים', eachHand(F, O.bebopDom), [SN[2], SN[4]], 1620);
-  add('Bebop dominant: hands together, parallel and contrary', 'ביבופ דומיננטי: ידיים יחד, מקביל ונגדי', together(F, O.bebopDom), [SN[2], SN[4]], 1660);
+  add('Aeolian: each hand, one and two octaves', 'אאולי: כל יד, אוקטבה ושתיים', eachHand(F, O.aeolian), [SN[2], SN[4]], null);
+  add('Aeolian: hands together, parallel and contrary', 'אאולי: ידיים יחד, מקביל ונגדי', together(F, O.aeolian), [SN[2], SN[4]], null);
+  add('Bebop dominant: each hand, one and two octaves', 'ביבופ דומיננטי: כל יד, אוקטבה ושתיים', eachHand(F, O.bebopDom), [SN[2], SN[4]], null);
+  add('Bebop dominant: hands together, parallel and contrary', 'ביבופ דומיננטי: ידיים יחד, מקביל ונגדי', together(F, O.bebopDom), [SN[2], SN[4]], null);
   add('Dorian and mixolydian a 3rd, 6th and 10th apart', 'דורי ומיקסולידי בהפרש טרצה, סקסטה ודצימה', [...apart(F, O.dorian), ...apart(F, O.mixolydian)], [SN[2], SN[4]], 1700);
   add('Lydian and phrygian a 3rd, 6th and 10th apart', 'לידי ופריגי בהפרש טרצה, סקסטה ודצימה', [...apart(F, O.lydian), ...apart(F, O.phrygian)], [SN[2], SN[4]], 1740);
   add('Aeolian and locrian a 3rd, 6th and 10th apart', 'אאולי ולוקרי בהפרש טרצה, סקסטה ודצימה', [...apart(F, O.aeolian), ...apart(F, O.locrian)], [SN[2], SN[4]], 1780);

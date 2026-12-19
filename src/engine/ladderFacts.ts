@@ -246,7 +246,8 @@ export function techQueue(levelId: string, items: Record<string, ItemState>, ord
  * The levels of a family a saved start marks done by test. A start N proves the levels numbered below N; and since
  * levels are placed by difficulty, not by number (b-walk 19–21 and g-scales 13–15 were put in front later), every level
  * at or below the hardest of those proven levels' difficulty is done too. Numbers alone would leave an easier level
- * added later "to do" for a player who passed a harder rung. Pure: `diffOf` is the level's path rating.
+ * added later "to do" for a player who passed a harder rung. Pure: `diffOf` is the level's path rating (a piano level's
+ * is derived from its content tier, path.ts pianoRating: it proves by level first, then by the order of record inside it).
  */
 export function testedLevelIds(levels: readonly { id: string; level: number }[], start: number | undefined, diffOf: (id: string) => number | undefined, o: { /** Close below the highest placed step (default). False: the raw start-and-difficulty set (a tier read). */ closed?: boolean } = {}): Set<string> {
   const out = new Set<string>();

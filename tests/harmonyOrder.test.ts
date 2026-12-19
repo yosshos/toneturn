@@ -1,6 +1,7 @@
 // SPEC-HARMONY-ORDER v0.2 §11: the Harmony order sweeps. HO1 Harmony inside itself, HO2 every tag sounded by its step,
 // HO3 colour ↔ scale, HO4 the stage order, HO5 the two-hand fixtures, CT the placements, SA the new steps, plus the one
 // colour limit (§18 R1). Generated items only, read by the one feature reader (tests/helpers/harmonyFeatures.ts).
+import { tierBase } from '../src/engine/levelPlacement';
 import { describe, expect, it } from 'vitest';
 import { COLOUR_SCALE, HARMONY_ORDER_PLACEMENT, HARMONY_ORDER_TIER, HARMONY_TEACHES, TEACHER_OF } from '../src/engine/harmonyOrder';
 import { contentTier } from '../src/engine/contentTier';
@@ -106,10 +107,16 @@ describe('SPEC-HARMONY-ORDER §1, §3: the order', () => {
       ['k-sharm-69', 4, 1330], ['k-cadlib-42', 4, 1335], ['k-sharm-67', 5, 1320], ['k-sharm-68', 6, 1370], ['voicings-18', 3, 1065], ['harris-1', 4, 1000],
       ['k-sharm-72', 1, 830], ['k-sharm-73', 2, 935], ['k-sharm-74', 2, 945], ['k-sharm-75', 3, 1080], ['k-sharm-76', 5, 1290], ['k-sharm-77', 5, 1310],
     ];
+    // since 2026-12-19 a rating outside its level's band is carried into the band in its order (path.ts pianoRating,
+    // inTierOffset.ts): a rating in the band stays as set; inside one level the set order holds
+    const band = (t: number) => [tierBase(t), tierBase(t + 1)];
     for (const [id, t, r] of own) {
       expect(contentTier(id), id).toBe(t);
-      expect(DIFF.get(id), id).toBe(r);
+      const [lo, hi] = band(t);
+      if (r >= lo && r < hi) expect(DIFF.get(id), id).toBe(r);
+      else expect(DIFF.get(id)! >= lo && DIFF.get(id)! < hi, id).toBe(true);
     }
+    for (const [a, ta, ra] of own) for (const [b, tb, rb] of own) if (ta === tb && ra < rb) expect(DIFF.get(a)!, `${a} before ${b}`).toBeLessThan(DIFF.get(b)!);
   });
 });
 

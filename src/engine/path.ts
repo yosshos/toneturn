@@ -29,7 +29,9 @@ import { stepTier, tierSpec } from './gameTiers';
 import { catalog } from './drills/generate';
 import { guitarCatalog } from './drills/guitar';
 import { VOICE_FAMILIES, vocalLevelByRef } from './voiceFamilies';
-import { DRUM_STAGGER, guitarGradeBase, LEVEL_PLACEMENT, monotoneFamily, voiceItemRating } from './levelPlacement';
+import { DRUM_STAGGER, guitarGradeBase, LEVEL_PLACEMENT, monotoneFamily, tierBase, voiceItemRating } from './levelPlacement';
+import { contentTierOf } from './contentTier';
+import { IN_TIER_OFFSET } from './inTierOffset';
 import { B_HLFAST_DIFF, B_LEVEL_DIFF, HL_LEVEL_DIFF, K_HLFAST_DIFF } from './drills/harrisLineDrills';
 import { COLOR_LEVEL_DIFF } from './drills/colorDrills';
 import { SP_LEVEL_DIFF } from './drills/soloPianoDrills';
@@ -663,25 +665,21 @@ const KEYS_JAZZ_LATER: Record<string, number> = { 'k-sixdim': 9, 'k-bebop': 6, '
  */
 export const TOP_TIER_DIFF: Record<string, number> = {
   ...K_HLFAST_DIFF, ...B_HLFAST_DIFF,
-  'arpeggios-17': 1400, 'advanced-10': 1450,
+  'advanced-10': 1450,
   // technique gaps 2026-12-07 (topLadder pianoArps): hand-over-hand and the skip arpeggio (T4), the inversions hands
   // together over 2 octaves (T6) and 4 octaves (T7)
-  'arpeggios-20': 1180, 'arpeggios-21': 1200, 'arpeggios-18': 1380, 'arpeggios-19': 1440, 'advanced-11': 1560, 'k-indep-13': 1560, 'k-indep-14': 1010, 'k-bebop-11': 1760, 'b-walk-22': 1760, 'b-walk-23': 1820,
+  'arpeggios-20': 1180, 'arpeggios-21': 1200, 'arpeggios-18': 1380, 'arpeggios-19': 1440, 'advanced-11': 1560, 'k-indep-13': 1560, 'k-bebop-11': 1760, 'b-walk-22': 1760, 'b-walk-23': 1820,
   // SPEC-LH-FOUNDATIONS v0.2 §12.5 A: the stride rungs R2 at their own ratings (out of the accomp spread, so no other
   // accomp level moves)
   'accomp-19': 1300, 'accomp-20': 1500,
-  // tremolo (AUDIT-TECH-CANON §3, contentTier T6 / T7), after Hanon 11–15 on the grade scale (G(6) = 1240, G(7) = 1330):
-  // two levels added to the end of `fingers` re-spaced every level before them (fingers-3 fell from 840 to 826, below
-  // PAST_FIRST_STEPS), so they are placed by their own band and never squeeze the index spread
-  'fingers-19': 1320, 'fingers-20': 1360,
-  // these three levels sat at the path's cap only because the index rating ran past it and was clamped: pinned
-  // at the cap they now say so (indexRating never runs past the cap, tests/ladderStable.test.ts)
-  'arpeggios-22': 1900, 'arpeggios-23': 1900, 'advanced-13': 1900,
+  // advanced-13 sat at the path's cap only because the index rating ran past it and was clamped: pinned at the cap it
+  // now says so (indexRating never runs past the cap, tests/ladderStable.test.ts)
+  'advanced-13': 1900,
 };
 export const KEYS_LEVEL_DIFF: Record<string, number> = {
   // AUDIT-DEPTH-3 §0: the Harris levels sat at 980–2170 by index, and the half-step rules (h14) and ii–V–I by the rules
   // (h15) came after the pivot levels that use them. Now the whole family sits inside 980–1760 with the rules first.
-  'harris-1': 1000, 'harris-2': 1020, 'harris-3': 1060, 'harris-4': 1100, 'harris-5': 1140, 'harris-6': 1180, 'harris-7': 1220,
+  'harris-2': 1020, 'harris-3': 1060, 'harris-4': 1100, 'harris-5': 1140, 'harris-7': 1220,
   'harris-8': 1240, 'harris-9': 1260, 'harris-10': 1280, 'harris-11': 1320, 'harris-12': 1340, 'harris-13': 1360,
   'harris-14': 1390, 'harris-15': 1420,
   'harris-19': 1440, 'harris-20': 1480, 'harris-21': 1520, 'harris-22': 1560, 'harris-23': 1600, 'harris-24': 1650,
@@ -689,31 +687,17 @@ export const KEYS_LEVEL_DIFF: Record<string, number> = {
   // SPEC-SCALE-SWITCHING §2.1 (P4): HS1 (the 12 dominants and their important minors), HS2 (the family of dominants),
   // HS3 (the family of minor 6ths), after harris-16 / -18 and the minor 6th-dim scale (harris-25)
   'harris-27': 1790, 'harris-28': 1820, 'harris-29': 1850,
-  // SPEC-SCALE-SWITCHING §2.1, §6.4 (P2): switching scales at their tiers (rating grade (r − 700) / 90: SW0 T2, SW1–SW2
-  // T3, SW3–SW4 T4, SW5 T5, SW6 T6), after the major scales each hand (scales-1, 700; LADDER_WAITS)
-  'k-switch-1': 900, 'k-switch-2': 980, 'k-switch-3': 1010, 'k-switch-4': 1070, 'k-switch-5': 1110, 'k-switch-6': 1170, 'k-switch-7': 1260,
-  // AUDIT-SCALES (owner 2026-11-14): the scale matrix (one-octave hands together and minor scales early, the modes after
-  // the jazz scales, 4 octaves last, under PATH_CAP), the Harris diminished scales up and down, hand independence, the
-  // scale-harmonization ladder (lines / 3rds ~900–1100, triads / 7ths 1100–1350, drops, borrowing, Harris 1350–1700).
-  // scales 1–15 keep their places (700 + 70 a level), so the 18 new levels don't squeeze them under PATH_CAP.
-  ...Object.fromEntries(Array.from({ length: 15 }, (_, i) => [`scales-${i + 1}`, 700 + 70 * i])),
-  // Curriculum flow (Instruments audit K6): harmonic minor hands together after harmonic minor hands separately
-  // (scales-5, 980) and natural minor (scales-17, 990).
-  'scales-16': 1000, 'scales-17': 990, 'scales-18': 1060,
-  // K1: maj7 / m7 / ø7 arpeggios before the 7th-chord voicings and shells that use them (voicings-2, k-lh-4 wait for it).
-  'arpeggios-7': 960,
-  'scales-19': 1530, 'scales-20': 1570, 'scales-21': 1610, 'scales-22': 1650, 'scales-23': 1690, 'scales-24': 1730, 'scales-25': 1770, 'scales-26': 1810, 'scales-27': 1850,
-  'scales-28': 1490, 'scales-29': 1510, 'scales-30': 1860, 'scales-31': 1870, 'scales-32': 1885, 'scales-33': 1900,
-  // TECHNIQUE-COVERAGE-AUDIT §4.6: bebop scales LH / hands together after the RH (scales-12, 1470); melodic minor a
-  // 3rd / 6th / 10th apart after harmonic minor's (scales-13, 1540).
-  'scales-34': 1520, 'scales-35': 1580,
-  // RCM Levels 9–10: the harmonic minor formula pattern, 4 octaves — after the 4-octave scales (scales-10, 1330) and
-  // harmonic minor in contrary motion (scales-13, 1540).
-  'scales-36': 1560,
-  'harris-25': 1020, 'harris-26': 1100,
+  // SPEC-SCALE-SWITCHING §2.1, §6.4 (P2): SW0 after the major scales each hand (scales-1, 700; LADDER_WAITS); SW1–SW6 are
+  // placed by their content tier (pianoRating)
+  'k-switch-1': 900,
+  // AUDIT-SCALES (owner 2026-11-14): the scale matrix keeps the places it had (700 + 70 a level) where they lie in the
+  // level's band; every other scales level is placed by its content tier (pianoRating, AUDIT-RATING-TIER 2026-12-19).
+  'scales-1': 700, 'scales-2': 770, 'scales-4': 910, 'scales-5': 980, 'scales-6': 1050, 'scales-9': 1260, 'scales-10': 1330, 'scales-12': 1470,
+  // Curriculum flow (Instruments audit K6): harmonic minor hands together after harmonic minor hands separately (scales-5, 980).
+  'scales-16': 1000,
   // Colours of the diminished (dimColours.ts): after Harris's diminished moves (harris-13, 1360) — the half-step moves
   // first, then the whole-step and two-note colours, drop 2 and the whole run.
-  'k-dimcol-1': 1380, 'k-dimcol-2': 1400, 'k-dimcol-3': 1440, 'k-dimcol-4': 1480, 'k-dimcol-5': 1520, 'k-dimcol-6': 1570, 'k-dimcol-7': 1630,
+  'k-dimcol-2': 1400, 'k-dimcol-3': 1440, 'k-dimcol-4': 1480, 'k-dimcol-5': 1520, 'k-dimcol-6': 1570, 'k-dimcol-7': 1630,
   ...K_INDEP_DIFF,
   // SPEC-PRACTICE-KEYS §6: the modes as full scales (major modes 1540–1890; symmetric 1600–1880, melodic / harmonic
   // minor modes 1640–1895).
@@ -737,8 +721,9 @@ export const KEYS_LEVEL_DIFF: Record<string, number> = {
   ...TOP_TIER_DIFF,
   // HARMONY-REHARM (colorDrills.ts): one note many chords, mediants, organ, k-reharm 11–22 and b-counter, ~1050–1800.
   ...COLOR_LEVEL_DIFF,
-  // k-reharm 1–10 keep their places (700 + 70 × (6 + i)); the family is placed level by level now (11–22 interleave).
-  ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`k-reharm-${i + 1}`, 700 + 70 * (6 + i)])),
+  // k-reharm 3–10 keep their places (700 + 70 × (6 + i)); the family is placed level by level now (11–22 interleave);
+  // k-reharm 1–2 sit at their Harmony-order level (harmonyOrder.ts HARMONY_ORDER_PLACEMENT).
+  ...Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`k-reharm-${i + 3}`, 700 + 70 * (8 + i)])),
   // The borrowed-chord reharm of a head (k-tune 10): before the Coltrane level, under the cap.
   'k-tune-10': 1700,
   // AUDIT-DEPTH-3 C2: embellish the head — approach 1350, enclose 1420, pivots 1500, free 1600 (the doc's 1350–1650).
@@ -761,7 +746,7 @@ export const KEYS_LEVEL_DIFF: Record<string, number> = {
   'k-harm-9': 1450, 'k-harm-10': 1520, 'k-harm-11': 1600, 'k-harm-12': 1680, 'k-harm-13': 1250,
   // Zoom-out A J1–J2: the digital patterns (k-theory 8–10, T5–T6) sit before the theory levels they feed; levels 1–7
   // keep the places their index gave them (1400 + 70 a level).
-  'k-theory-1': 1400, 'k-theory-2': 1470, 'k-theory-3': 1540, 'k-theory-4': 1610, 'k-theory-5': 1680, 'k-theory-6': 1750, 'k-theory-7': 1820,
+  'k-theory-1': 1400, 'k-theory-2': 1470, 'k-theory-3': 1540, 'k-theory-4': 1610, 'k-theory-6': 1750, 'k-theory-7': 1820,
   'k-theory-8': 1180, 'k-theory-9': 1250, 'k-theory-10': 1330,
 };
 /**
@@ -898,13 +883,39 @@ export const ladderOrder = (a: PathStep, b: PathStep): number => a.difficulty - 
 export { guitarGradeBase };
 /** A guitar level's path difficulty from its grade (0 = Debut … 8, 9–11 = diploma): the grade's base + 8·rank (rank ≤ 10, so a grade always outranks the rank). */
 export const guitarPathDifficulty = (family: string, grade: number): number => guitarGradeBase(grade) + 8 * (GUITAR_RANK[family] ?? 5);
+let PIANO_AT: Map<string, { family: string; i: number; level: number }> | null = null;
+const pianoAt = () => (PIANO_AT ??= new Map(catalog().flatMap((f) => f.levels.map((lv, i) => [lv.id, { family: f.id as string, i, level: lv.level }] as const))));
+/**
+ * A piano level's curated place on the scale: its table entry (LEVEL_PLACEMENT, KEYS_LEVEL_DIFF), else its index in the
+ * family. It is the rating of a level whose place lies in its tier's band, and of a level no spec gives a tier
+ * (contentTier.ts `derived` reads it: a derived tier is this rating's band). Undefined for a level that is not a piano level.
+ */
+export function placedPianoRating(levelId: string): number | undefined {
+  const at = pianoAt().get(levelId);
+  if (!at) return undefined;
+  return Math.min(PATH_CAP, LEVEL_PLACEMENT[levelId] ?? KEYS_LEVEL_DIFF[levelId] ?? indexRating(at.family, at.i, KEYS_LATER[at.family] ?? 0));
+}
+/**
+ * A piano level's path rating, derived from its content tier (owner rule one-source-derived; SPEC-HARMONY-ORDER D1 / R5:
+ * the order of record is (level, rating), the rating orders steps inside their level). The rating is
+ * `tierBase(tier) + offset`: the curated place (`placedPianoRating`), which lies in the tier's band, or for the levels whose
+ * place lay outside it (docs/AUDIT-RATING-TIER.md) the frozen offset of inTierOffset.ts, which keeps their order of record.
+ * tests/ratingFromTier.test.ts: every piano level's rating is in its tier's band.
+ */
+export function pianoRating(levelId: string): number | undefined {
+  const placed = placedPianoRating(levelId);
+  const off = IN_TIER_OFFSET[levelId];
+  if (placed === undefined || off === undefined) return placed;
+  const c = contentTierOf(levelId);
+  return c ? tierBase(Math.min(9, c.tier)) + off : placed;
+}
 /** Every level of every technique family and vocal program as a path step (0.61, owner: technique inside the course path). */
 function ladderSteps(): PathStep[] {
   const out: PathStep[] = [];
   const diff = (i: number) => 700 + i * 70;
   for (const f of catalog())
-    f.levels.forEach((lv, i) =>
-      out.push({ id: `tech:${lv.id}`, kind: 'tech', ladder: { family: f.id, level: lv.level, ref: lv.id, instrument: 'piano' }, skill: 'instrument', sub: 'instrument/piano-tech', domain: 'instrument', difficulty: Math.min(PATH_CAP, LEVEL_PLACEMENT[lv.id] ?? KEYS_LEVEL_DIFF[lv.id] ?? indexRating(f.id, i, KEYS_LATER[f.id] ?? 0)), choices: 0, forPlays: ['keys', 'piano'], title: { en: `${f.title.en} · ${lv.title.en}`, he: `${f.title.he} · ${lv.title.he}` } }),
+    f.levels.forEach((lv) =>
+      out.push({ id: `tech:${lv.id}`, kind: 'tech', ladder: { family: f.id, level: lv.level, ref: lv.id, instrument: 'piano' }, skill: 'instrument', sub: 'instrument/piano-tech', domain: 'instrument', difficulty: pianoRating(lv.id)!, choices: 0, forPlays: ['keys', 'piano'], title: { en: `${f.title.en} · ${lv.title.en}`, he: `${f.title.he} · ${lv.title.he}` } }),
     );
   for (const f of guitarCatalog()) {
     // Drums (0.65): the drum families are path steps of the drums course (forPlays 'drums' → inCourse).

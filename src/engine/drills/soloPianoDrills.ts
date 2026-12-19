@@ -1094,11 +1094,12 @@ export function genSoloPiano(s0: DrillSpec): Drill {
 
 // ───────────────────────────── catalogue ─────────────────────────────
 
-/** A level row: kind, options, rating (path difficulty), tempo; items with other kinds via `items`. */
+/** A level row: kind, options, rating (path difficulty; none = placed by its content tier, path.ts pianoRating), tempo;
+ *  items with other kinds via `items`. */
 type Row = {
   kind: string;
   ops: number[];
-  rating: number;
+  rating?: number;
   tempo: [number, number];
   items?: [string, number][];
   /** SPEC-LH-FOUNDATIONS §3: every item of the row is that hand's part of its two-hand item (the part filter). */
@@ -1197,28 +1198,28 @@ export const TEX_ROWS: Row[] = [
   // S2: the bass in 2 under the shuttle and the drape
   { kind: 'tx-shuttle', ops: [SWING[0] * 16], rating: 1410, tempo: [60, 120], part: 'L', items: [['tx-drape', SWING[1] * 16]], title: t('Bass in 2 under the head, LH alone', 'בס בשתיים מתחת לשיר, יד שמאל לבד') },
   // S3: the melody an octave below (the LH of closed position / locked hands)
-  { kind: 'tx-closed', ops: two(SWING, 1), rating: 1440, tempo: [60, 112], part: 'L', title: t('The melody an octave below (locked hands), LH alone', 'המנגינה אוקטבה מתחת (ידיים נעולות), יד שמאל לבד') },
+  { kind: 'tx-closed', ops: two(SWING, 1), tempo: [60, 112], part: 'L', title: t('The melody an octave below (locked hands), LH alone', 'המנגינה אוקטבה מתחת (ידיים נעולות), יד שמאל לבד') },
   // S4: So What's lower two (a 4th), root–5th where no block falls
-  { kind: 'tx-sowhat', ops: [MINOR * 16, MINOR * 16 + 1], rating: 1590, tempo: [60, 112], part: 'L', title: t('So What: the lower two notes, LH alone', 'סו וואט: שני הצלילים התחתונים, יד שמאל לבד') },
+  { kind: 'tx-sowhat', ops: [MINOR * 16, MINOR * 16 + 1], tempo: [60, 112], part: 'L', title: t('So What: the lower two notes, LH alone', 'סו וואט: שני הצלילים התחתונים, יד שמאל לבד') },
   // S5: the shared-hands LH (the bass and the two lowest shared notes); new ids, the 0.214 ids untouched (sharedFrozen.ts)
-  { kind: 'tx-shared', ops: [], rating: 1640, tempo: [48, 72], part: 'L', lazy: () => denseLH(SERVED.filter((h) => ['pd-worldwide', 'pd-folk'].includes(HEADS[h].licence.kind)).flatMap((h) => [h * 16, h * 16 + 1]).map((o): [string, number] => ['tx-shared', o])).slice(0, 4), title: t('Shared-hands voicings: the LH part alone', 'פריסות לשתי ידיים: החלק של יד שמאל לבד') },
+  { kind: 'tx-shared', ops: [], tempo: [48, 72], part: 'L', lazy: () => denseLH(SERVED.filter((h) => ['pd-worldwide', 'pd-folk'].includes(HEADS[h].licence.kind)).flatMap((h) => [h * 16, h * 16 + 1]).map((o): [string, number] => ['tx-shared', o])).slice(0, 4), title: t('Shared-hands voicings: the LH part alone', 'פריסות לשתי ידיים: החלק של יד שמאל לבד') },
   // SPEC-LH-FOUNDATIONS v0.2 §12.5 A (owner 2026-12-18, Q5 compressed): the RH ladder over each Solo LH pattern, append
   // only (explicit numbers; k-tex-26, 27 are the drop 2 / drop 3 LH parts of Q2). The first two patterns of a sub-area
   // get R1, R2, R3; later ones R2 (Chord melody's R3 is the head's line over the LH part, 'L+top').
   // Bass · bass in 2 (k-tex-1's LH)
   { kind: 'tx-bass', ops: two(SWING, 0), rating: 860, tempo: [60, 100], n: 28, rung: 1, title: t('Bass in 2, RH: one guide tone a chord', 'בס בשתיים, יד ימין: צליל מנחה אחד לכל אקורד') },
-  { kind: 'tx-bass', ops: two(SWING, 0), rating: 880, tempo: [60, 100], n: 29, rung: 2, rungOps: [0, 1], title: t('Bass in 2, RH: guide tones in rhythm', 'בס בשתיים, יד ימין: צלילים מנחים בקצב') },
+  { kind: 'tx-bass', ops: two(SWING, 0), tempo: [60, 100], n: 29, rung: 2, rungOps: [0, 1], title: t('Bass in 2, RH: guide tones in rhythm', 'בס בשתיים, יד ימין: צלילים מנחים בקצב') },
   { kind: 'tx-bass', ops: two(SWING, 0), rating: 990, tempo: [60, 110], n: 30, rung: 3, title: t('Bass in 2, RH: a short line', 'בס בשתיים, יד ימין: קו קצר') },
   // LH harmony · two-note shells (k-tex-2's LH)
   { kind: 'tx-bp', ops: two(SWING, 0), rating: 930, tempo: [60, 100], n: 31, rung: 1, title: t('Two-note shells, RH: one guide tone a chord', 'שלדים בשני צלילים, יד ימין: צליל מנחה אחד לכל אקורד') },
   { kind: 'tx-bp', ops: two(SWING, 0), rating: 950, tempo: [60, 100], n: 32, rung: 2, rungOps: [0, 1], title: t('Two-note shells, RH: guide tones in rhythm', 'שלדים בשני צלילים, יד ימין: צלילים מנחים בקצב') },
   { kind: 'tx-bp', ops: two(SWING, 0), rating: 1060, tempo: [60, 110], n: 33, rung: 3, title: t('Two-note shells, RH: a short line', 'שלדים בשני צלילים, יד ימין: קו קצר') },
   // LH harmony · bass shells 1-3-7 / 1-7-10 (k-tex-3's LH)
-  { kind: 'tx-shell', ops: two(SWING, 1), rating: 1260, tempo: [60, 100], n: 34, rung: 1, title: t('Bass shells, RH: one guide tone a chord', 'שלדים עם בס, יד ימין: צליל מנחה אחד לכל אקורד') },
-  { kind: 'tx-shell', ops: [...two(SWING, 1), two(SWING, 1)[0]], rating: 1280, tempo: [60, 100], n: 35, rung: 2, title: t('Bass shells, RH: guide tones in rhythm', 'שלדים עם בס, יד ימין: צלילים מנחים בקצב') },
-  { kind: 'tx-shell', ops: two(SWING, 1), rating: 1150, tempo: [60, 110], n: 36, rung: 3, title: t('Bass shells, RH: a short line', 'שלדים עם בס, יד ימין: קו קצר') },
+  { kind: 'tx-shell', ops: two(SWING, 1), tempo: [60, 100], n: 34, rung: 1, title: t('Bass shells, RH: one guide tone a chord', 'שלדים עם בס, יד ימין: צליל מנחה אחד לכל אקורד') },
+  { kind: 'tx-shell', ops: [...two(SWING, 1), two(SWING, 1)[0]], tempo: [60, 100], n: 35, rung: 2, title: t('Bass shells, RH: guide tones in rhythm', 'שלדים עם בס, יד ימין: צלילים מנחים בקצב') },
+  { kind: 'tx-shell', ops: two(SWING, 1), tempo: [60, 110], n: 36, rung: 3, title: t('Bass shells, RH: a short line', 'שלדים עם בס, יד ימין: קו קצר') },
   // LH harmony · shell stride (k-tex-5's LH): R2
-  { kind: 'tx-sstride', ops: [...two(SWING, 1), two(SWING, 1)[0]], rating: 1250, tempo: [60, 110], n: 37, rung: 2, title: t('Shell stride, RH: guide tones in rhythm', 'סטרייד בשלדים, יד ימין: צלילים מנחים בקצב') },
+  { kind: 'tx-sstride', ops: [...two(SWING, 1), two(SWING, 1)[0]], tempo: [60, 110], n: 37, rung: 2, title: t('Shell stride, RH: guide tones in rhythm', 'סטרייד בשלדים, יד ימין: צלילים מנחים בקצב') },
   // Chord melody · the bass with the melody blocks (k-harm-13's LH)
   { kind: 'hm-close', ops: [], rating: 1243, tempo: [60, 100], n: 38, rung: 1, lazy: () => denseLH(harmPhraseItems(['k-harm-13', 'k-harm-3'])).slice(0, 2), title: t('The bass under the blocks, RH: one guide tone a chord', 'הבס מתחת לבלוקים, יד ימין: צליל מנחה אחד לכל אקורד') },
   { kind: 'hm-close', ops: [], rating: 1246, tempo: [60, 100], n: 39, rung: 2, lazy: () => denseLH(harmPhraseItems(['k-harm-13', 'k-harm-3'])).slice(0, 3), title: t('The bass under the blocks, RH: guide tones in rhythm', 'הבס מתחת לבלוקים, יד ימין: צלילים מנחים בקצב') },
@@ -1226,44 +1227,44 @@ export const TEX_ROWS: Row[] = [
   // Chord melody · bass in 2 under the head (k-tex-7, 9's LH)
   { kind: 'tx-shuttle', ops: [SWING[0] * 16], rating: 1412, tempo: [60, 110], n: 41, rung: 1, items: [['tx-drape', SWING[1] * 16]], title: t('Bass in 2 under the head, RH: one guide tone a chord', 'בס בשתיים מתחת לשיר, יד ימין: צליל מנחה אחד לכל אקורד') },
   { kind: 'tx-shuttle', ops: [SWING[0] * 16], rating: 1415, tempo: [60, 110], n: 42, rung: 2, items: [['tx-drape', SWING[1] * 16], ['tx-shuttle', SWING[0] * 16]], title: t('Bass in 2 under the head, RH: guide tones in rhythm', 'בס בשתיים מתחת לשיר, יד ימין: צלילים מנחים בקצב') },
-  { kind: 'tx-shuttle', ops: [SWING[0] * 16], rating: 1418, tempo: [60, 110], n: 43, part: 'L+top', items: [['tx-drape', SWING[1] * 16]], title: t('Bass in 2 under the head, with the melody line', 'בס בשתיים מתחת לשיר, עם קו המנגינה') },
+  { kind: 'tx-shuttle', ops: [SWING[0] * 16], tempo: [60, 110], n: 43, part: 'L+top', items: [['tx-drape', SWING[1] * 16]], title: t('Bass in 2 under the head, with the melody line', 'בס בשתיים מתחת לשיר, עם קו המנגינה') },
   // Chord melody · locked hands, So What, shared hands: R2
-  { kind: 'tx-closed', ops: [...two(SWING, 1), two(SWING, 1)[0]], rating: 1450, tempo: [60, 110], n: 44, rung: 2, title: t('Locked hands LH, RH: guide tones in rhythm', 'יד שמאל של ידיים נעולות, יד ימין: צלילים מנחים בקצב') },
-  { kind: 'tx-sowhat', ops: [MINOR * 16, MINOR * 16 + 1], rating: 1595, tempo: [60, 110], n: 45, rung: 2, title: t('So What LH, RH: guide tones in rhythm', 'יד שמאל של סו וואט, יד ימין: צלילים מנחים בקצב') },
+  { kind: 'tx-closed', ops: [...two(SWING, 1), two(SWING, 1)[0]], tempo: [60, 110], n: 44, rung: 2, title: t('Locked hands LH, RH: guide tones in rhythm', 'יד שמאל של ידיים נעולות, יד ימין: צלילים מנחים בקצב') },
+  { kind: 'tx-sowhat', ops: [MINOR * 16, MINOR * 16 + 1], tempo: [60, 110], n: 45, rung: 2, title: t('So What LH, RH: guide tones in rhythm', 'יד שמאל של סו וואט, יד ימין: צלילים מנחים בקצב') },
   // Q2 (owner 2026-12-18): drop 2 / drop 3 under the melody split as the sources teach (headDrills.ts); S6 / S7 the LH part
   // (bass + the dropped voice) alone, then the RH rung R2 over it (§12.5 D)
   { kind: 'hm-drop2', ops: [], rating: 1500, tempo: [60, 100], n: 26, part: 'L', lazy: () => harmPhraseItems(['k-harm-4', 'k-harm-6']).slice(0, 3), title: t('Drop 2: the bass and the dropped voice, LH alone', 'דרופ 2: הבס והקול המונמך, יד שמאל לבד') },
   { kind: 'hm-drop3', ops: [], rating: 1590, tempo: [60, 100], n: 27, part: 'L', lazy: () => harmPhraseItems(['k-harm-5', 'k-harm-7']).slice(0, 3), title: t('Drop 3: the bass and the dropped voice, LH alone', 'דרופ 3: הבס והקול המונמך, יד שמאל לבד') },
-  { kind: 'hm-drop2', ops: [], rating: 1510, tempo: [60, 100], n: 55, rung: 2, lazy: () => harmPhraseItems(['k-harm-4', 'k-harm-6']).slice(0, 3), title: t('Drop 2 LH, RH: guide tones in rhythm', 'יד שמאל של דרופ 2, יד ימין: צלילים מנחים בקצב') },
+  { kind: 'hm-drop2', ops: [], tempo: [60, 100], n: 55, rung: 2, lazy: () => harmPhraseItems(['k-harm-4', 'k-harm-6']).slice(0, 3), title: t('Drop 2 LH, RH: guide tones in rhythm', 'יד שמאל של דרופ 2, יד ימין: צלילים מנחים בקצב') },
   { kind: 'hm-drop3', ops: [], rating: 1600, tempo: [60, 100], n: 56, rung: 2, lazy: () => harmPhraseItems(['k-harm-5', 'k-harm-7']).slice(0, 3), title: t('Drop 3 LH, RH: guide tones in rhythm', 'יד שמאל של דרופ 3, יד ימין: צלילים מנחים בקצב') },
-  { kind: 'tx-shared', ops: [], rating: 1645, tempo: [48, 72], n: 46, rung: 2, lazy: () => denseLH(SERVED.filter((h) => ['pd-worldwide', 'pd-folk'].includes(HEADS[h].licence.kind)).flatMap((h) => [h * 16, h * 16 + 1]).map((o): [string, number] => ['tx-shared', o])).slice(0, 3), title: t('Shared-hands LH, RH: guide tones in rhythm', 'יד שמאל של פריסות לשתי ידיים, יד ימין: צלילים מנחים בקצב') },
+  { kind: 'tx-shared', ops: [], tempo: [48, 72], n: 46, rung: 2, lazy: () => denseLH(SERVED.filter((h) => ['pd-worldwide', 'pd-folk'].includes(HEADS[h].licence.kind)).flatMap((h) => [h * 16, h * 16 + 1]).map((o): [string, number] => ['tx-shared', o])).slice(0, 3), title: t('Shared-hands LH, RH: guide tones in rhythm', 'יד שמאל של פריסות לשתי ידיים, יד ימין: צלילים מנחים בקצב') },
 ];
 export const COMP_ROWS: Row[] = [
-  { kind: 'cp-beat3', ops: [0, 1], rating: 1250, tempo: [90, 160] },
-  { kind: 'cp-leadin', ops: [0, 1, 2], rating: 1300, tempo: [90, 160] },
+  { kind: 'cp-beat3', ops: [0, 1], tempo: [90, 160] },
+  { kind: 'cp-leadin', ops: [0, 1, 2], tempo: [90, 160] },
   { kind: 'cp-basie', ops: [0, 1], rating: 1350, tempo: [90, 160] },
   { kind: 'cp-pushoff', ops: [0, 1], rating: 1400, tempo: [90, 160] },
   { kind: 'cp-accent', ops: [0, 1], rating: 1450, tempo: [80, 150] },
-  { kind: 'cp-twobar', ops: [0, 1], rating: 1500, tempo: [90, 160] },
-  { kind: 'cp-free', ops: [0, 1], rating: 1650, tempo: [90, 160] },
+  { kind: 'cp-twobar', ops: [0, 1], tempo: [90, 160] },
+  { kind: 'cp-free', ops: [0, 1], tempo: [90, 160] },
   // Zoom-out A J6 (RESEARCH-EXERCISE-GAPS-PIANO): the jazz waltz in 3/4 — a new id (k-comp-8, ids never move), placed
   // by its rating after the two-bar patterns and before free comping (k-comp is out of number order on the path).
   { kind: 'cp-waltz', ops: [0, 1], rating: 1520, tempo: [100, 180] },
   // SPEC-LH-FOUNDATIONS §4.2 S8 (k-comp-9): three-note shells in the plain comp rhythms (on 1 and 3; Charleston), LH from
   // the chart — the shells-in-rhythm stage before the rootless rows (k-comp-1, 2, voicings-11)
-  { kind: 'cp-shell', ops: [0, 1], rating: 1100, tempo: [80, 140] },
+  { kind: 'cp-shell', ops: [0, 1], tempo: [80, 140] },
   // §4.3 C1 (k-comp-10): the two-hand grip of k-sharm-61 alone in the comp rhythms (Charleston, reverse, anticipations),
   // from the chart, no band — before the Comping steps that put it under a band (k-gig-6, 8; k-ctx-13; k-tpair-12)
-  { kind: 'cp-2hand', ops: [0, 1, 2], rating: 1560, tempo: [80, 150] },
+  { kind: 'cp-2hand', ops: [0, 1, 2], tempo: [80, 150] },
   // SPEC-LH-FOUNDATIONS v0.2 §13.3 F-B2 (k-comp-17, 18; k-comp-13…16 stay reserved for the full ladder): Comping L5 was
   // the thinnest level. Rootless A / B from a standard's chart in the Charleston and the reverse Charleston, no band; drop 2
   // in the Charleston through ii–V–I and a blues. The chart engine's cells (one comping engine; voicings-14's standards
   // with the other rhythm each, so new items)
   // §12.5 A: the RH rung R2 over the LH comp rhythms (shells; rootless), from the chart
-  { kind: 'cp-shell', ops: [0, 1, 0], rating: 1150, tempo: [80, 130], n: 11, rung: 2, title: t('Shells in the comp rhythms, RH: guide tones in rhythm', 'שלדים במקצבי ליווי, יד ימין: צלילים מנחים בקצב') },
-  { kind: 'cp-beat3', ops: [0], rating: 1660, tempo: [90, 140], n: 12, rung: 2, items: [['cp-leadin', 0], ['cp-beat3', 1]], title: t('Rootless comp rhythms, RH: guide tones in rhythm', 'מקצבי ליווי בלי שורש, יד ימין: צלילים מנחים בקצב') },
-  { kind: 'chart', ops: [], rating: 1610, tempo: [80, 140], n: 17, title: t('Rootless A / B on a standard: Charleston and reverse', 'בלי שורש A / B על סטנדרט: צ׳רלסטון וצ׳רלסטון הפוך'), specs: () => [chartCell('std:autumn', 'rootless', 'reverse'), chartCell('std:fly', 'rootless', 'charleston')] },
-  { kind: 'chart', ops: [], rating: 1640, tempo: [80, 140], n: 18, title: t('Drop 2 comping in the Charleston: ii–V–I and a blues', 'ליווי בדרופ 2 בצ׳רלסטון: ii–V–I ובלוז'), specs: () => [chartCell('lv:two-five-one', 'drop2', 'charleston'), chartCell('lv:blues', 'drop2', 'charleston')] },
+  { kind: 'cp-shell', ops: [0, 1, 0], tempo: [80, 130], n: 11, rung: 2, title: t('Shells in the comp rhythms, RH: guide tones in rhythm', 'שלדים במקצבי ליווי, יד ימין: צלילים מנחים בקצב') },
+  { kind: 'cp-beat3', ops: [0], tempo: [90, 140], n: 12, rung: 2, items: [['cp-leadin', 0], ['cp-beat3', 1]], title: t('Rootless comp rhythms, RH: guide tones in rhythm', 'מקצבי ליווי בלי שורש, יד ימין: צלילים מנחים בקצב') },
+  { kind: 'chart', ops: [], tempo: [80, 140], n: 17, title: t('Rootless A / B on a standard: Charleston and reverse', 'בלי שורש A / B על סטנדרט: צ׳רלסטון וצ׳רלסטון הפוך'), specs: () => [chartCell('std:autumn', 'rootless', 'reverse'), chartCell('std:fly', 'rootless', 'charleston')] },
+  { kind: 'chart', ops: [], tempo: [80, 140], n: 18, title: t('Drop 2 comping in the Charleston: ii–V–I and a blues', 'ליווי בדרופ 2 בצ׳רלסטון: ii–V–I ובלוז'), specs: () => [chartCell('lv:two-five-one', 'drop2', 'charleston'), chartCell('lv:blues', 'drop2', 'charleston')] },
 ];
 /** A chart-engine cell as a step item (k-comp, k-tex rows: the one comping engine, chartDrills.ts). */
 function chartCell(ref: string, v: ChartVoicing, r: CompRhythm): SpecTemplate {
@@ -1274,10 +1275,10 @@ export const IMPRO_ROWS: Row[] = [
   { kind: 'im-drone', ops: [0], rating: 780, tempo: [72, 120] },
   { kind: 'im-drone2', ops: [0], rating: 840, tempo: [72, 120] },
   { kind: 'im-drone-dor', ops: [0], rating: 900, tempo: [72, 120] },
-  { kind: 'im-p1r1', ops: [0, 1], rating: 1150, tempo: [90, 160] },
-  { kind: 'im-p2r2', ops: [0, 1], rating: 1180, tempo: [90, 160] },
-  { kind: 'im-hands', ops: [0, 1], rating: 1200, tempo: [90, 160] },
-  { kind: 'im-p2r1', ops: [0, 1], rating: 1230, tempo: [90, 160] },
+  { kind: 'im-p1r1', ops: [0, 1], tempo: [90, 160] },
+  { kind: 'im-p2r2', ops: [0, 1], tempo: [90, 160] },
+  { kind: 'im-hands', ops: [0, 1], tempo: [90, 160] },
+  { kind: 'im-p2r1', ops: [0, 1], tempo: [90, 160] },
 ];
 const TITLES: Record<string, Record<string, T2>> = { 'k-lh': LH_TITLE, 'k-tex': TEX_TITLE, 'k-comp': COMP_TITLE, 'k-impro': IMPRO_TITLE };
 /** The hands an item is played with (its template; the drill's spec follows its notes). */
@@ -1309,6 +1310,6 @@ export const soloTexFamily = (): FamilyDef => famDef('k-tex');
 export const compVocabFamily = (): FamilyDef => famDef('k-comp');
 export const improHabitsFamily = (): FamilyDef => famDef('k-impro');
 /** Path difficulty of every level (path.ts KEYS_LEVEL_DIFF): each at its own rating, all under PATH_CAP. */
-export const SP_LEVEL_DIFF: Record<string, number> = Object.fromEntries(SP_FAMILIES.flatMap((f) => ROWS[f].map((r, i) => [`${f}-${r.n ?? i + 1}`, r.rating])));
+export const SP_LEVEL_DIFF: Record<string, number> = Object.fromEntries(SP_FAMILIES.flatMap((f) => ROWS[f].flatMap((r, i) => (r.rating === undefined ? [] : [[`${f}-${r.n ?? i + 1}`, r.rating]]))));
 /** Every item kind of each family (tests, lessons). */
 export const SP_KINDS: Record<string, string[]> = Object.fromEntries(SP_FAMILIES.map((f) => [f, [...new Set(ROWS[f].filter((r) => !r.specs).flatMap((r) => [r.kind, ...(r.items ?? []).map((x) => x[0])]))]]));

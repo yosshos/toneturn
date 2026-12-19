@@ -2,7 +2,8 @@
 // level's rating depended on the family's live level count, so appending a level re-spaced every level before it:
 // fingers-3 fell from 840 to 826 (under PAST_FIRST_STEPS) when tremolo was added, and arpeggios, accomp and scales were
 // squeezed by their canon-gap levels. The pins below are the ratings and tiers the four families had before those merges
-// (commit 251cbc217, the parent of the canon-gap merge 2634b9c8d).
+// (commit 251cbc217, the parent of the canon-gap merge 2634b9c8d). Re-pinned 2026-12-19 (docs/AUDIT-RATING-TIER.md): the 47
+// levels whose rating lay outside their content tier's band now sit in it (path.ts pianoRating); every tier is unchanged.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { catalog } from '../src/engine/drills/generate';
 import { guitarCatalog } from '../src/engine/drills/guitar';
@@ -14,6 +15,7 @@ import { familyInstrumentOf } from '../src/engine/registry/owner';
 import { tierOfRating } from '../src/engine/drills/tiers';
 import PRE from './fixtures/ladderPre1219.json';
 
+const catalogIds = new Set(catalog().flatMap((f) => f.levels.map((l) => l.id)));
 const ratings = (): Record<string, number> => Object.fromEntries(stepCatalogue().filter((s) => s.ladder).map((s) => [s.id, s.difficulty]));
 
 describe('a level\'s rating does not depend on the levels added after it', () => {
@@ -35,10 +37,12 @@ describe('a level\'s rating does not depend on the levels added after it', () =>
     expect(moved).toEqual([]);
   }, 60000);
 
-  it('no level is placed by its index past the cap: a level that would be gets its own rating (KEYS_PLACEMENT, by its tier band)', () => {
+  it('no level is placed by its index past the cap: a level that would be gets its own rating (its tier band)', () => {
     const over: string[] = [];
     const check = (id: string, family: string, i: number, later: number, stagger: number, guitarGrade: boolean) => {
       if (LEVEL_PLACEMENT[id] !== undefined || KEYS_LEVEL_DIFF[id] !== undefined || guitarGrade) return;
+      // a piano level with a spec tier is placed by that tier (path.ts pianoRating; an index past the cap is no place there)
+      if (catalogIds.has(id) && contentTierOf(id)?.source !== 'derived') return;
       const raw = indexRating(family, i, later) + stagger;
       if (raw > PATH_CAP) over.push(`${id} (${raw})`);
     };
@@ -69,8 +73,6 @@ describe('the scales, arpeggios, accompaniment and fingers levels keep their pre
     expect(fresh.length).toBe(8 + 2 + 17 + 2);
     for (const id of fresh) {
       const tier = contentTierOf(id.slice(5))!.tier;
-      // tierOfRating reads the grade scale; the tremolo levels were placed (earlier today) by the grade table one step below it
-      if (id.startsWith('tech:fingers-')) continue;
       expect(tierOfRating(now[id]), id).toBe(tier);
       expect(now[id], id).toBeGreaterThanOrEqual(tierBase(tier));
     }

@@ -517,7 +517,7 @@ describe('B12: the light Barry Harris intro at Level 5 (5e, appended)', () => {
   });
   it('the path rates 5e last of L5 (after 5u, before 6a)', () => {
     const d = (code: string) => techDifficulty(stageStepId(idx(code)))!;
-    expect(STAGE_PLACEMENT['k-istage-59']).toBe(d('5e'));
+    // 5e, 6f, 6g are rated inside their level's band since 2026-12-19 (path.ts pianoRating, inTierOffset.ts): the order below is the spec
     expect(d('5e')).toBeGreaterThan(d('5u'));
     expect(d('5e')).toBeLessThan(d('6a'));
   });
@@ -531,7 +531,9 @@ describe('B9 / B12: the level test places the stages one level below the lines s
     for (const s of STAGES) if (s.sub === 'lines' && s.level <= 5) expect(p.has(s.code), s.code).toBe(true);
     expect(p.has('6a') && p.has('6b')).toBe(true);
     expect(p.has('6c')).toBe(false);
-    for (const s of STAGES) if (s.level >= 7 || s.sub === 'vocabulary') expect(p.has(s.code), s.code).toBe(false);
+    // the vocabulary stages are rated in their own level's band since 2026-12-19 (docs/AUDIT-RATING-TIER.md; before, the
+    // index put them at 1700–1809): a start that proves L6 proves the vocabulary stages of L0–L5 too, by the order of record
+    for (const s of STAGES) if (s.level >= 7 || (s.sub === 'vocabulary' && s.level >= 6)) expect(p.has(s.code), s.code).toBe(false);
   });
   it('a T6 step (27) leaves all of L5 open, 5e too; a T5 step (21) leaves L4 open', () => {
     const p6 = proven(27);
@@ -627,7 +629,7 @@ describe('B10: the new stages, appended (4e a modal tune at L4, 6f a ballad in t
   it('the path rates 4e inside L4 (after 4q, before 4u: a T6 start proves it with L4) and 6f last of L6 (after 6u, before 7a)', () => {
     const d = (code: string) => techDifficulty(stageStepId(idx(code)))!;
     expect(STAGE_PLACEMENT['k-istage-60']).toBe(d('4e'));
-    expect(STAGE_PLACEMENT['k-istage-61']).toBe(d('6f'));
+    // 5e, 6f, 6g are rated inside their level's band since 2026-12-19 (path.ts pianoRating, inTierOffset.ts): the order below is the spec
     expect(d('4e')).toBeGreaterThan(d('4q'));
     expect(d('4e')).toBeLessThan(d('4u'));
     expect(d('6f')).toBeGreaterThan(d('6u'));
@@ -800,7 +802,7 @@ describe('Q18 option B (owner 2026-12-14): 6g AABA at L6 with the form check, 8f
   });
   it('the path rates 6g after 6f, last of L6 (before 7a), and 8f last of L8 (after 8u)', () => {
     const d = (code: string) => techDifficulty(stageStepId(idx(code)))!;
-    expect(STAGE_PLACEMENT['k-istage-62']).toBe(d('6g'));
+    // 5e, 6f, 6g are rated inside their level's band since 2026-12-19 (path.ts pianoRating, inTierOffset.ts): the order below is the spec
     expect(STAGE_PLACEMENT['k-istage-63']).toBe(d('8f'));
     expect(d('6g')).toBeGreaterThan(d('6f'));
     expect(d('6f')).toBeGreaterThan(d('6u'));

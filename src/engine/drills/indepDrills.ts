@@ -305,7 +305,8 @@ export function genIndep(s: DrillSpec): Drill {
 
 /** Path difficulty per level (path.ts KEYS_LEVEL_DIFF). */
 // 9–12: the minor forms of 1, 3, 6, 7 (the key ladder's D2 in a minor row), each just above its major level.
-export const K_INDEP_DIFF: Record<string, number> = Object.fromEntries([1000, 1060, 1120, 1180, 1240, 1290, 1330, 1400, 1030, 1150, 1310, 1350].map((d, i) => [`k-indep-${i + 1}`, d]).concat([['k-indep-13', 1560], ['k-indep-14', 1010]]));
+// null = placed by its content tier (path.ts pianoRating).
+export const K_INDEP_DIFF: Record<string, number> = Object.fromEntries([null, 1060, null, 1180, 1240, null, null, 1400, null, null, null, null, 1560].flatMap((d, i) => (d === null ? [] : [[`k-indep-${i + 1}`, d]])));
 
 export function indepFamily(): FamilyDef {
   const levels: LevelDef[] = [];

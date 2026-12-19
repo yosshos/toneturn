@@ -23,7 +23,6 @@ export const AUDIT7_PLACEMENT: Record<string, number> = {
   'k-pop-6': G(6) + 10, // 1250: a lead sheet, tune and accompaniment (G6)
   'k-pedal-1': G(3) + 50, // 1020: legato pedal through broken chords (after control-10, 940)
   'k-pedal-2': G(5), // 1150: syncopated pedal, with the harmony (G5)
-  'k-pedal-3': G(6) + 60, // 1300: half-pedal over a held bass (G6–G7)
   // piano-depth fills (SPEC-PEDAL §5.3): the path follows the level number here, so each sits a notch after the one before it
   'k-pedal-4': G(6) + 70, // 1310: the pedal changes twice a bar on block chords
   'k-pedal-5': G(6) + 80, // 1320: twice a bar over a moving bass
