@@ -20,6 +20,8 @@ import { gradeHint } from '../engine/progressModel';
 import { continuePieces, libraryProgress, libraryStandings, loadPieces, myPieceCards, MyPiecesList, openLibraryPiece, stageName, type StoredPiece } from './Pieces';
 import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
+import { FoldGroup, useFoldGroups } from './FoldGroup';
+import { currentLevelGroup, nearestLevel } from '../engine/library/foldRule';
 import { Button, Card, Chip, GroupLabel, IconButton, Pill, Row, Rows, Sheet } from './kit';
 import { ComposerPortrait } from './ComposerPortrait';
 import { StepLegend, StepMark } from './StepMark';
@@ -50,8 +52,6 @@ const STATUS: Record<Status, { en: string; he: string }> = { started: { en: 'Lea
 
 /** The view survives opening a piece and coming back (never lose progress): composer, search, filters. */
 const VIEW_KEY = LIBRARY_VIEW_KEY;
-/** §8.2.6: which level sections are open, per device and instrument; absent = the learner's level only. */
-const OPEN_KEY = 'toneturn.libLevelsOpen';
 /** An open section shows its first rows, then "Show all N". */
 const FIRST = 8;
 
@@ -72,23 +72,6 @@ function readView(instrument: string, initial?: LibFilter): View {
     return base;
   }
 }
-function readOpen(instrument: string): number[] | null {
-  try {
-    const v = (JSON.parse(localStorage.getItem(OPEN_KEY) ?? '{}') as Record<string, unknown>)[instrument];
-    return Array.isArray(v) ? v.filter((x): x is number => typeof x === 'number') : null;
-  } catch {
-    return null;
-  }
-}
-function writeOpen(instrument: string, levels: number[]): void {
-  try {
-    const all = JSON.parse(localStorage.getItem(OPEN_KEY) ?? '{}') as Record<string, unknown>;
-    localStorage.setItem(OPEN_KEY, JSON.stringify({ ...(all && typeof all === 'object' ? all : {}), [instrument]: levels }));
-  } catch {
-    /* private mode: the sections simply start from the default */
-  }
-}
-
 const statusOf = (prog: Prog, id: string): Status | null => {
   const p = prog.get(id);
   return !p?.stage ? null : p.done ? 'learned' : 'started';
@@ -119,7 +102,6 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
   const [view, setView] = useState<View>(() => readView(instrument, initial));
   const { composer, f, status, fills: fillsOn } = view;
   const [sheet, setSheet] = useState<SheetId>(null);
-  const [openSaved, setOpenSaved] = useState<number[] | null>(() => readOpen(instrument));
   const [showAll, setShowAll] = useState<number[]>([]);
   const [prog, setProg] = useState<Prog>(new Map());
   const [stored, setStored] = useState<StoredPiece[]>([]);
@@ -209,17 +191,12 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
   // the learner's level among the library's levels (the nearest one that has pieces); before any level: the level of
   // the piece under way, else the first level
   const levels = facets.levels;
-  const nearest = (lv: number) => [...levels].sort((a, b) => Math.abs(a - lv) - Math.abs(b - lv) || a - b)[0];
   const continuing = useMemo(() => continuePieces(stored, lang), [stored, lang]);
   const contLevel = continuing.length ? libraryItem(stored.find((s) => s.id === continuing[0].id)?.libId ?? '')?.level : undefined;
-  const yourLevel = myLevel !== null && levels.length ? nearest(myLevel) : null;
-  const defaultOpen = yourLevel ?? (contLevel !== undefined ? contLevel : openAt !== null && levels.length ? nearest(openAt) : levels[0] ?? 0);
-  const openLevels = openSaved ?? [defaultOpen];
-  const toggleLevel = (lv: number) => {
-    const next = openLevels.includes(lv) ? openLevels.filter((x) => x !== lv) : [...openLevels, lv];
-    setOpenSaved(next);
-    writeOpen(instrument, next);
-  };
+  const yourLevel = myLevel !== null && levels.length ? nearestLevel(levels, myLevel)! : null;
+  const defaultOpen = currentLevelGroup({ levels, myLevel, underWay: contLevel, shared: openAt });
+  // owner 2026-12-19: every level group is folded but the learner's own (one fold rule for every list: ui/FoldGroup.tsx)
+  const fold = useFoldGroups(`library.${instrument}`, defaultOpen);
 
   // the composer strip: most pieces at this level first (the Level filter, else the learner's level), then overall
   const refLevel = f.level ?? defaultOpen;
@@ -550,29 +527,32 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
   } else {
     body = byLevel.length
       ? byLevel.map(([lv, xs]) => {
-          const isOpen = f.level !== undefined || openLevels.includes(lv);
+          const isOpen = f.level !== undefined || fold.isOpen(lv);
           const all = showAll.includes(lv) || xs.length <= FIRST + 1;
           const learning = xs.filter((x) => statusOf(prog, x.id) === 'started').length;
           const hint = dotJoin([hintOf(lv), T.pieces(xs.length), learning ? (he ? `${learning} בלמידה` : `${learning} learning`) : null]);
           return (
-            <section key={lv} className={`k-card k-flush lb-lv${isOpen ? ' open' : ''}`} data-library-level-group={lv}>
-              <button type="button" className="lb-lv-h" aria-expanded={isOpen} onClick={() => (f.level !== undefined ? setF({ level: undefined }) : toggleLevel(lv))} data-library-lv-toggle={lv}>
-                <span className="lb-lv-tx">
-                  <b>
-                    {T.level(lv)}
-                    {lv === yourLevel && <Pill data-your-level={yourLevel ?? undefined}>{T.your}</Pill>}
-                  </b>
-                  <small>{hint}</small>
-                </span>
-                <LineIcon k="chev" size={16} className="lb-lv-chev" />
-              </button>
-              {isOpen && <Rows className="lb-rows">{(all ? xs : xs.slice(0, FIRST)).map((it) => pieceRow(it, 'level'))}</Rows>}
-              {isOpen && xs.length > FIRST + 1 && (
+            <FoldGroup
+              key={lv}
+              open={isOpen}
+              onToggle={() => (f.level !== undefined ? setF({ level: undefined }) : fold.toggle(lv))}
+              attrs={{ 'data-library-level-group': lv }}
+              headAttrs={{ 'data-library-lv-toggle': lv }}
+              title={
+                <>
+                  {T.level(lv)}
+                  {lv === yourLevel && <Pill data-your-level={yourLevel ?? undefined}>{T.your}</Pill>}
+                </>
+              }
+              hint={hint}
+            >
+              <Rows className="lb-rows">{(all ? xs : xs.slice(0, FIRST)).map((it) => pieceRow(it, 'level'))}</Rows>
+              {xs.length > FIRST + 1 && (
                 <Button size="sm" variant="ghost" block className="lb-more" onClick={() => setShowAll((s) => (s.includes(lv) ? s.filter((x) => x !== lv) : [...s, lv]))} aria-expanded={all} data-library-more={lv}>
                   {all ? (he ? 'פחות' : 'Show fewer') : he ? `הצגת כל ה־${xs.length}` : `Show all ${xs.length}`}
                 </Button>
               )}
-            </section>
+            </FoldGroup>
           );
         })
       : noResults;

@@ -606,7 +606,7 @@ Screenshots: `en-phone-library`, `en-phone-library-top`, `he-phone-library`, `en
 6. **Level sections**, each a `Card` that folds:
    - head: "Level 2 · Your level", the hint "≈ ABRSM 2–3 · 18 pieces · 2 learning", and a chevron;
    - tap to open or close;
-   - default: the learner's level open, the others closed; the state is remembered on the device (`toneturn.libLevelsOpen`, the same pattern as the Drills hub groups);
+   - default: the learner's level open, every other group closed. Owner 2026-12-19: one fold rule for every list of pieces by level (the classical and guitar libraries, Études, Repertoire's tiers): `engine/library/foldRule.ts`, `ui/FoldGroup.tsx`. What the learner opens by hand lasts the browser session only (never the device), and moving up a level opens the new level's group alone;
    - an open section shows the first 8 rows, then "Show all 18";
    - when a Level filter is set, only that section shows, open.
 7. **Piece row:**
@@ -714,7 +714,7 @@ The library has 30 composer keys, from the content files, with piece counts:
 6. **Progress tabs.** Four tabs (Overview · Skills · Time · Badges) instead of five; Activity joins Time, and the skill charts join Skills. *Default: yes.*
 7. **Composers without a real portrait** (Petzold, Horetzky, Kníže, Sanz, Milán, Anonymous, Traditional). Show the same Paper note-glyph rather than a title page or woodcut. *Default: glyph.*
 8. **Giuliani and Carcassi.** Their Commons portraits are marked public domain but name no artist or date. Use the glyph until I confirm the source? *Default: glyph for now.*
-9. **Library levels.** Open only your own level, with the others folded? *Default: yes, remembered per device.*
+9. **Library levels.** Open only your own level, with the others folded? *Decided: yes. 2026-12-19: nothing is remembered per device; a hand-opened group lasts the browser session.*
 10. **Minutes a day as columns, not a line.** *Default: columns.*
 11. **Piano tools.** The tuner and drone leave the piano strip but stay in "All tools". *Default: yes.*
 12. **Level shows "after your first exercises" after weeks of practice.** The level view needs drill results the snapshots don't carry. Should the build also make Overview fall back to "Level 0, practising" with the effort line, so it never reads as empty? *Default: yes, and a separate engine check that real practice feeds the levels.*
