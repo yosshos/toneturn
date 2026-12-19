@@ -2,6 +2,7 @@
 // ladder.ts can tally channels without an import cycle. Pure.
 
 import type { Drill, ItemState } from './types';
+import type { Mode } from '../presentationMode';
 
 // ───────────────────────────── channels ─────────────────────────────
 
@@ -13,24 +14,51 @@ export const CHANNELS: Channel[] = ['page-sight', 'page-known', 'ear-fresh', 'ea
 /** Families whose takes are heard, not read (hear it and play it). */
 export const EAR_FAMILIES: ReadonlySet<string> = new Set(['k-ear', 'k-phrase', 'g-ear', 'g-phrase', 'b-ear', 'b-phrase']);
 /** SPEC-DIAGNOSTIC-FEEDBACK D4: the ear families plus d-ear, named explicitly (its drills are ear takes through
- *  `show: 'none'` + `listen`, so defaultChannel needs no entry; a family-level check does). */
+ *  an ear step + `listen`, so defaultChannel needs no entry; a family-level check does). */
 export const D4_EAR_FAMILIES: ReadonlySet<string> = new Set([...EAR_FAMILIES, 'd-ear']);
 /** Families of fresh reading material (sight-reading). */
 export const READ_FAMILIES: ReadonlySet<string> = new Set(['k-read', 'g-reading', 'b-read', 'b-posread', 'b-up-read', 'd-read']);
 
-/** A drill heard first with its notation hidden (`show: 'none'` with `listen` / `phrase`): the ONE test of it (the channel, the diagnosis's D4 input). */
-export const hiddenHeard = (d: Partial<Pick<Drill, 'show' | 'listen' | 'phrase'>>): boolean => d.show === 'none' && !!(d.listen || d.phrase);
+/** What the step-mode readers look at. */
+type StepData = Partial<Pick<Drill, 'modes' | 'reveal' | 'show' | 'listen' | 'phrase'>>;
 
-/** The bars only (`show: 'none'` and no call to hear): the learner supplies the notes (an improvisation, a tune). Drawn as
- *  the chord chart whatever the take's mode, never a hearing: the complement of hiddenHeard among `show: 'none'` drills. */
-export const chartOnlyHidden = (d: Partial<Pick<Drill, 'show' | 'listen' | 'phrase'>>): boolean => d.show === 'none' && !hiddenHeard(d);
+/**
+ * SPEC-PRESENTATION-MODES §2.2: the step's declared modes (data). `Drill.modes` is what piano and shared content
+ * declares; the guitar / bass / drums content that still writes `show` (PM2 allow-list: waits for its course pass) is
+ * read here as the same data — the ONE adapter, so no reader branches on `show`. `undefined` = the sub-area decides.
+ */
+export function declaredModes(d: StepData): readonly Mode[] | undefined {
+  if (d.modes) return d.modes;
+  if (d.show === 'none') return d.listen || d.phrase ? ['ear'] : ['symbol'];
+  if (d.show === 'chart') return ['symbol'];
+  if (d.show === 'staff' || d.show === 'tab') return ['staff'];
+  return undefined;
+}
+const onlyMode = (d: StepData, m: Mode): boolean => {
+  const x = declaredModes(d);
+  return x?.length === 1 && x[0] === m;
+};
+
+/** A drill heard first with its notation hidden (an ear step with `listen` / `phrase`): the ONE test of it (the channel, the diagnosis's D4 input). */
+export const hiddenHeard = (d: StepData): boolean => onlyMode(d, 'ear') && !!(d.listen || d.phrase);
+
+/** The bars only (a symbol step revealed after the result: an improvisation, a tune; no call to hear). Drawn as the
+ *  chord chart whatever the take's mode, never a hearing. (A legacy `show: 'none'` without a call is the same kind.) */
+export const chartOnlyHidden = (d: StepData): boolean =>
+  !hiddenHeard(d) && (d.modes ? onlyMode(d, 'symbol') && d.reveal === 'after' : d.show === 'none');
+
+/** The notation is hidden until the result: an ear step (a heard call, the learner's own recording) or the bars only. */
+export const notationHidden = (d: StepData): boolean => onlyMode(d, 'ear') || chartOnlyHidden(d);
+
+/** A written line under a chord chart (a symbol step that is not the bars only): the chart, its notes behind a switch. */
+export const chartStep = (d: StepData): boolean => onlyMode(d, 'symbol') && !chartOnlyHidden(d);
 
 /**
  * The channel of a take when the caller does not say: an ear family is ear (fresh on the item's first take), a reading
  * family is read at sight on its first take; everything else is played with its notation on screen after a demo, so
  * it is "page, known" — never sight (BUILD-PLAN §0.2: a coached take after a demo is not sight reading).
  */
-export function defaultChannel(drill: Pick<Drill, 'spec'> & Partial<Pick<Drill, 'show' | 'listen' | 'phrase'>>, st: ItemState | undefined, looked = false): Channel {
+export function defaultChannel(drill: Pick<Drill, 'spec'> & StepData, st: ItemState | undefined, looked = false): Channel {
   // SPEC-DIAGNOSTIC-FEEDBACK §6.1: a void, Show me or Listen first (the looked mark) makes the next take never fresh
   // B3b: a salted take (storage/freshCall.ts) is new material every time — fresh unless looked at since the last take
   const salted = !!(drill.spec as { salt?: string }).salt;

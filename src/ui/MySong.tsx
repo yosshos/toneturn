@@ -700,7 +700,7 @@ function TranscribeMine({ lang, settings, course, o, session, onSession, onFinis
   const sr = buffer.sampleRate;
   const inst = lickInstrumentOf(settings);
   const phrase0 = useMemo(() => (P ? phraseOfMine(P, key, bpm, `ms-${o.song.id}-${i}`, songKey.minor) : null), [P, key, bpm, o.song.id, i, songKey.minor]);
-  const drill = useMemo(() => (phrase0 ? { ...lickDrill(lickFromPhrase(phrase0.id, phrase0.title, key, phrase0.notes, null), key, inst, { range: settings.voiceRange ?? null }), show: 'none' as const } : null), [phrase0, key, inst, settings.voiceRange]);
+  const drill = useMemo(() => (phrase0 ? { ...lickDrill(lickFromPhrase(phrase0.id, phrase0.title, key, phrase0.notes, null), key, inst, { range: settings.voiceRange ?? null }), modes: ['ear'] as const } : null), [phrase0, key, inst, settings.voiceRange]);
   const phrase = useMemo(() => (phrase0 && drill ? { ...phrase0, notes: drill.notes.map((n) => ({ midi: n.pitch, beat: n.beat, dur: n.dur })) } : null), [phrase0, drill]);
   const [step, setStep] = useState<'hear' | 'back' | 'result' | 'write'>('hear');
   const [res, setRes] = useState<PhraseResult | null>(null);

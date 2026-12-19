@@ -12,7 +12,7 @@
 //     the test design asks for a cold read (`cold`) — WHAT the task is is never hidden.
 // Pure (no React).
 
-import { defaultChannel } from './channel';
+import { defaultChannel, notationHidden } from './channel';
 import type { Drill, DrillSpec } from './types';
 
 type T2 = { en: string; he: string };
@@ -364,6 +364,6 @@ export function taskBriefOf(drill: Drill, ctx: TaskCtx = {}): TaskBrief {
   const how: T2 = { en: fresh.map((p) => p.en).join(' · '), he: fresh.map((p) => p.he).join(' · ') };
   const glyph = drill.sung ? undefined : glyphOf(drill.spec, ctx.prev, ctx.per);
   // a play-along: the app plays through the whole take (no call-and-response windows) while the player's part is shown
-  const plays = drill.listen && !drill.listen.windows.length && drill.show !== 'none' ? drill.listen.ask : undefined;
+  const plays = drill.listen && !drill.listen.windows.length && !notationHidden(drill) ? drill.listen.ask : undefined;
   return { kind: taskKindOf(drill, ctx), mode, what, how, hideMaterial: mode === 'read' && !!ctx.cold, ...(glyph ? { glyph } : {}), ...(plays ? { plays: { en: plays.en, he: plays.he } } : {}), ...(ctx.why && !ctx.free ? { why: { en: ctx.why.en, he: ctx.why.he } } : {}), ...(ctx.needs ? { needs: { en: ctx.needs.en, he: ctx.needs.he } } : {}) };
 }

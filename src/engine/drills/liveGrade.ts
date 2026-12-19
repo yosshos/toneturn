@@ -11,6 +11,7 @@
 import { markOf, type NoteMark } from '../noteMarks';
 import { expTimeMs, tempoBand, thresholds, isImprovised } from './analyze';
 import type { Drill, Limb, NoteResult, TakeMetrics } from './types';
+import { notationHidden } from './channel';
 
 /** ms after an onset before its mark shows (the analysis needs the onset; the eye needs a beat to read it). */
 export const LIVE_LAG_MS = 80;
@@ -54,7 +55,7 @@ export interface LiveTake {
 
 /** Can the drill's notes be marked one by one while it is played? (Improvised, phrase, voicing-choice and ear items: no.) */
 export function liveMarkable(drill: Drill): boolean {
-  if (drill.untimed || drill.show === 'none' || drill.phrase) return false;
+  if (drill.untimed || notationHidden(drill) || drill.phrase) return false;
   if (drill.goal.vl || drill.goal.ct || drill.goal.freeComp) return false;
   if (isImprovised(drill) || drill.listen) return false;
   return drill.notes.length > 0;

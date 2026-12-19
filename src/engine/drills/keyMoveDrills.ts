@@ -297,7 +297,7 @@ export function generateGuitarKeyMove(s: DrillSpec, tu: Tuning): Drill {
     return { beat: goal.at[k], dur: it.chords[k].beats, notes: fit.map((x) => ({ s: x.s, f: x.f, tech: 'strum-down' as const, stroke: 'D' as const })) };
   });
   const d = finish(s, tu, evs, { title: titleOf(A, it), bpm: 60, evenness: false, goal: { vl: goal }, keySig: SIGS[A] });
-  return { ...d, chart: kmChart(it.chords), show: 'chart', freeFrom: it.chords[0].beats };
+  return { ...d, chart: kmChart(it.chords), modes: ['symbol'], freeFrom: it.chords[0].beats };
 }
 
 /** Place a line inside a hand position around `center`, shifting only when a note is out of reach. */

@@ -8,7 +8,7 @@
 // Pure.
 
 import type { Drill, DrillSettings, FamilyId, ItemState } from './drills/types';
-import { CHANNELS, channelProfile, defaultChannel, type Channel } from './drills/channel';
+import { CHANNELS, channelProfile, declaredModes, defaultChannel, type Channel } from './drills/channel';
 import { itemStatus } from './drills/itemStatus';
 import { itemPass } from './drills/ladder';
 import { generate, type FamilyDef, type LevelDef } from './drills/generate';
@@ -55,7 +55,7 @@ const OWN_PRESENTATION = new Set(['k-ear', 'k-phrase', 'g-ear', 'g-phrase', 'b-e
 export function fadeable(d: Drill): boolean {
   const fam = String(d.spec.family);
   if (OWN_PRESENTATION.has(fam)) return false;
-  if (d.show || d.sung || d.write || d.drumWrite || d.untimed || d.listen || d.phrase || d.goal.improv || d.goal.free || d.chart?.length || d.form) return false;
+  if (declaredModes(d) || d.sung || d.write || d.drumWrite || d.untimed || d.listen || d.phrase || d.goal.improv || d.goal.free || d.chart?.length || d.form) return false;
   if (specStoredAs(d.spec, 'drums')) return false;
   return d.notes.length > 0;
 }

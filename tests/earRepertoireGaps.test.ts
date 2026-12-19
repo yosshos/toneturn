@@ -4,7 +4,7 @@
 // Transcribe a phrase), the licks that fit a piece, and "now improvise with it" after a lick closes in the key.
 import { describe, expect, it } from 'vitest';
 import { channelGroup, channelXp, MEMORY_XP, noteChannelWeek, takeChannelOf, weekOfDay, weekShares } from '../src/engine/channelPlan';
-import { defaultChannel } from '../src/engine/drills/channel';
+import { declaredModes, defaultChannel } from '../src/engine/drills/channel';
 import { hearAndContinue, melodyByEar, melodyDrillOf, patternPeriod } from '../src/engine/repMelody';
 import { catalog, generate, itemIdOf } from '../src/engine/drills/generate';
 import { ladderRungs, openKeyRungs } from '../src/engine/drills/keyIndex';
@@ -56,7 +56,7 @@ describe('a melody by ear or from the page (§3.3)', () => {
   it('by ear: two-bar phrases, each heard then played back, the notation hidden; an ear take', () => {
     const ear = melodyByEar(page);
     expect(ear).toHaveLength(2);
-    expect(ear[0]).toMatchObject({ show: 'none', phrase: { at: 8, level: 1 } });
+    expect(ear[0]).toMatchObject({ modes: ['ear'], phrase: { at: 8, level: 1 } });
     expect(ear[0].listen!.notes).toHaveLength(8);
     expect(ear[0].notes[0].beat).toBe(8);
     expect(new Set(ear.map((d) => d.itemId)).size).toBe(2);
@@ -73,7 +73,7 @@ describe('hear and continue, call and response in the key session (§3.1)', () =
   });
   it('the first two segments are the call; the rest is played by ear, the notation hidden', () => {
     const hc = hearAndContinue(triads);
-    expect(hc.show).toBe('none');
+    expect(declaredModes(hc)).toEqual(['ear']);
     expect(hc.listen!.notes).toHaveLength(6);
     expect(hc.notes.length).toBe(triads.notes.length - 6);
     expect(defaultChannel(hc, undefined)).toBe('ear-fresh');
@@ -83,7 +83,7 @@ describe('hear and continue, call and response in the key session (§3.1)', () =
     const d = generate(spec);
     expect(d.itemId).toBe(itemIdOf(spec));
     expect(d.itemId).not.toBe(triads.itemId);
-    expect(d.show).toBe('none');
+    expect(declaredModes(d)).toEqual(['ear']);
   });
   it('block R: call and response on every instrument, hear and continue on the piano; built in the key', () => {
     for (const inst of ['piano', 'guitar', 'bass'] as const) {

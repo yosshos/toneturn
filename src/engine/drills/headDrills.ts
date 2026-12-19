@@ -908,7 +908,7 @@ function genTuneBass(s: DrillSpec, tu: Tuning): Drill {
     keyName: keyLabel(hi.tonic),
     keySig: sigOf(hi.tonic),
     chart: chartOf(bars),
-    show: 'chart',
+    modes: ['symbol'],
     evenness: walk,
     goal: { chordTonesOnBeats: true },
     ...(rules ? { bass: { rules } } : {}),
@@ -1052,7 +1052,9 @@ function genSoloPiano(s: DrillSpec): Drill {
     chart: chartOf(sp.bars),
     tonic: hi.tonic,
     paged: true,
-    show: 'none',
+    // the bars are the player's: the chord chart only
+    modes: ['symbol'],
+    reveal: 'after',
     band: { style: 'swing', bass: true },
     drums: { groove: head.feel === 'ballad' ? 'ballad-brush' : 'swing' },
   };
@@ -1079,7 +1081,9 @@ function genSoloGuitar(s: DrillSpec, tu: Tuning): Drill {
     chart: chartOf(sp.bars),
     tonic: hi.tonic,
     paged: true,
-    show: 'none',
+    // the bars are the player's: the chord chart only
+    modes: ['symbol'],
+    reveal: 'after',
     band: { style: 'swing', bass: true },
     drums: { groove: head.feel === 'ballad' ? 'ballad-brush' : 'swing' },
   };

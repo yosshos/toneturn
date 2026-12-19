@@ -17,6 +17,7 @@ import { lessonOf } from './lessonOf';
 import { humanTake, steadySd } from './pianoTake';
 import { drillBandHits } from '../src/engine/drills/bandTimeline';
 import { bandBass } from '../src/engine/drills/bassBand';
+import { declaredModes } from '../src/engine/drills/channel';
 
 const CAT = catalog();
 const NEW = ['k-sixdim', 'k-bebop', 'k-reharm'] as const;
@@ -97,7 +98,7 @@ describe('trading fours: landings in your bars', () => {
     expect(d.listen!.notes.every((n) => d.listen!.windows.some(([a, b]) => n.beat >= a && n.beat + n.dur <= b + 1e-6))).toBe(true);
     expect(d.notes).toHaveLength(16);
     expect(d.notes.every((n) => n.land && n.land.includes(pc(n.pitch)) && n.beat % 2 === 0 && (n.beat >= 16 && n.beat < 32 || n.beat >= 48))).toBe(true);
-    expect(d.show).toBe('none');
+    expect(declaredModes(d)).toEqual(['ear']);
     expect(d.chart).toHaveLength(16);
   });
   it('the band comps and the drums swing under your bars (MIDI / headphones); it rests in its own bars, where its phrase plays', () => {
