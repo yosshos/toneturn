@@ -125,18 +125,15 @@ function voicingDrill(s: DrillSpec, key: number, evs: VEv[], ttl: T2, sig: strin
   const pv: PV[] = evs.map((e, k) => ({ chordId: k + 1, top: set(e.top), ...(e.low ? { low: set(e.low) } : {}), ...(e.bass !== undefined ? { bass: mod12(e.bass) } : {}) }));
   return { ...d, goal: { ...d.goal, pairVoicing: pv }, ...more };
 }
-/** The LH shell under a pair: the root and the 7th (maj7 family: major 7th) above it, in the bass register. */
-/** The LH under the pair: the root alone (owner 2026-12-08: the pair triads hold the 7th, so the LH no longer plays it —
+/** The LH under a pair: the root alone (owner 2026-12-08: the pair triads hold the 7th, so the LH no longer plays it —
  * no pitch class twice; a triad holding the root sounds the bass pitch class once more, accepted). */
-function shell(_c: CorePair, key: number): number[] {
-  return [pin(key, 36)];
-}
+const lhRoot = (key: number): number[] => [pin(key, 36)];
 
 function genClose(s: DrillSpec, key: number): Drill {
   // Close triads alternating over the LH root (upper-structure use): A, B, A, B … two beats each, voice-led, 4 bars.
   const { c } = tpDec(s.option ?? 0);
   const [A, B] = coreTriads(c, key);
-  const lh = shell(c, key);
+  const lh = lhRoot(key);
   const evs: VEv[] = [];
   let prev = closeTriadNear(A, 72, 60, 79);
   for (let k = 0; k < 8; k++) {
@@ -229,7 +226,7 @@ function genComp(s: DrillSpec, key: number): Drill {
   let bar = 0;
   for (const b of bs) {
     const [A, B] = coreTriads(b.c, b.r);
-    const lh = shell(b.c, b.r);
+    const lh = lhRoot(b.r);
     for (let k = 0; k < b.bars; k++) {
       const vA: number[] = prev ? closeTriadLed(A, prev, 60, 79) : closeTriadNear(A, 72, 60, 79);
       const vB = closeTriadLed(B, vA, 60, 79);

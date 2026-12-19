@@ -1,7 +1,8 @@
 // Jazz in context (AUDIT-DEPTH-3 #5, #6): k-ctx, g-ctx, b-ctx — every level in all 12 keys, the brothers by
 // docs/BARRY-HARRIS-THEORY.md §2, chord tones on the beats where flagged, titles en + he.
 import { describe, expect, it } from 'vitest';
-import { BROTHERS, CTX_KEYS, brotherArp, bassCtxFamily, ctxItem, genBassCtx, genGuitarCtx, genKeysCtx, guitarCtxFamily, keysCtxFamily, pentFor, rootless7b9, sharedDim, walkLine } from '../src/engine/drills/ctxDrills';
+import { BROTHERS, CTX_KEYS, brotherArp, bassCtxFamily, ctxItem, genBassCtx, genGuitarCtx, genKeysCtx, guitarCtxFamily, keysCtxFamily, pentFor, sharedDim, walkLine } from '../src/engine/drills/ctxDrills';
+import { rootless7b9 } from '../src/engine/voicing/build';
 import { tuningById } from '../src/engine/fretboard';
 import type { DrillSpec } from '../src/engine/drills/types';
 import type { SpecTemplate } from '../src/engine/drills/generate';

@@ -3,7 +3,8 @@
 // §10.8.8), the sharer's +5 bonus (§11.5) and the phrase on Today (§12, §17).
 import { describe, expect, it } from 'vitest';
 import { stepCost, suggestFingers } from '../src/engine/encore/fingering';
-import { canShell, shellLh, shellsFor, withShells } from '../src/engine/encore/shells';
+import { canShell, lickGuides, shellLh, withShells } from '../src/engine/encore/shells';
+import { ledShells } from '../src/engine/voicing/build';
 import { finalHand, handsOf, phraseDrill, phraseFingers, phraseItemId, setOwnFinger, tonic4 } from '../src/engine/encore/phrase';
 import { METERS, meterLabel, withMeter, type TrimState } from '../src/engine/encore/library';
 import { phraseMusicXml } from '../src/engine/encore/musicxml';
@@ -85,7 +86,7 @@ describe('suggested piano fingering (§5.6)', () => {
 
 describe('LH shells (§7.5): 1-3-7 / 1-7-3 only, by voice leading', () => {
   it('ii–V–I in C: D–F–C, G–F–B, C–E–B (the classic alternation)', () => {
-    const s = shellsFor(II_V_I, 0);
+    const s = ledShells(lickGuides(II_V_I, 0));
     expect(s.map((x) => x.pitches)).toEqual([
       [50, 53, 60],
       [43, 53, 59],
@@ -102,7 +103,7 @@ describe('LH shells (§7.5): 1-3-7 / 1-7-3 only, by voice leading', () => {
     const q: Record<string, [number, number | null]> = { maj7: [4, 11], m7: [3, 10], '7': [4, 10], hd7: [3, 10], dim7: [3, 9], alt: [4, 10], '6': [4, null], m6: [3, null] };
     for (const [quality, [third, seventh]] of Object.entries(q))
       for (let root = 0; root < 12; root++) {
-        const [sh] = shellsFor([[root, quality, 4]], 0);
+        const [sh] = ledShells(lickGuides([[root, quality, 4]], 0));
         const pcs = sh.pitches.map((p) => (((p - sh.pitches[0]) % 12) + 12) % 12).sort((a, b) => a - b);
         expect(sh.pitches[0] % 12, `${quality} root`).toBe(root);
         expect(pcs, quality).toEqual(seventh === null ? [0, third] : [0, third, seventh].sort((a, b) => a - b));

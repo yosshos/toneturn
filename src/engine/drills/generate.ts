@@ -18,6 +18,7 @@ import { hasQuarters } from './rubato';
 import { applyGradeSpeeds } from './gradeSpeeds'; // CALIBRATION-PIANO-GRADES §8.2: the Drills-menu speed caps
 import { capStartNps } from '../tempo/start'; // the ladder start of a level whose target is its tier's grade speed
 import { chartDrillData, chartIsStraight, roles, SHELL_ROOT_LO } from './chartDrills';
+import { rootGuideShells } from '../voicing/build';
 import { applyForm, type FormPlan, type FormSection } from './roadmap';
 import { parseChart } from '../charts';
 import { genKeysRhythm, keysRhythmFamily } from './keysRhythm'; // AUDIT-CONTENT-THEORY R-1/R-2/R-5
@@ -5925,20 +5926,7 @@ const formChords = (bars: [number, string][][], key: number): LChord[] => bars.f
 const chartOf = (bars: [number, string][][], key: number, minor = false): string[] => bars.map((bar) => bar.map(([d, q]) => keyName(key + d, minor && d === 0) + SYM[q]).join(' '));
 
 /** LH shells (root + 3rd or 7th, the one nearer the last) on each chord's first beat, under a line (C2–B3). */
-function shellsFor(chords: LChord[]): { beat: number; dur: number; v: number[] }[] {
-  const out: { beat: number; dur: number; v: number[] }[] = [];
-  let beat = 0;
-  let prevTop = 52;
-  for (const c of chords) {
-    const root = pitchIn(c.r, 36);
-    const g = LINE_Q[c.q].guide.map((x) => root + x);
-    const top = g.reduce((a, b) => (Math.abs(b - prevTop) < Math.abs(a - prevTop) ? b : a));
-    out.push({ beat, dur: c.beats, v: [root, top] });
-    prevTop = top;
-    beat += c.beats;
-  }
-  return out;
-}
+const lineShells = (chords: LChord[]) => rootGuideShells(chords.map((c) => ({ root: c.r, guide: LINE_Q[c.q].guide, beats: c.beats })));
 
 function genBebop(s: DrillSpec): Drill {
   const key = mod(s.key, 12);
@@ -5962,7 +5950,7 @@ function genBebop(s: DrillSpec): Drill {
     const line = bebopLine(chords, `bb-hands:${key}:${op}`, { lo: 62, hi: 84, start: 74 });
     const buf = new Buf();
     for (const n of line) buf.add(n.beat, n.dur, [{ pitch: n.p, hand: 'R', chordTone: n.ct }]);
-    for (const sh of shellsFor(chords)) buf.add(sh.beat, sh.dur, sh.v.map((p) => ({ pitch: p, hand: 'L' as Hand, chordTone: true })));
+    for (const sh of lineShells(chords)) buf.add(sh.beat, sh.dur, sh.v.map((p) => ({ pitch: p, hand: 'L' as Hand, chordTone: true })));
     const hs: DrillSpec = { ...sp, hands: 'RL' };
     const d = finish(hs, buf, title([t(`Left-hand shells, right-hand bebop line: ${form.name.en} in ${keyName(key)}`, `שלדים ביד שמאל, קו ביבופ ביד ימין: ${form.name.he} ב-${keyName(key)}`)], hs), { evenness: false, hands: true, chordTonesOnBeats: true }, 70, 4, SIG[key]);
     return { ...d, chart: chartOf(form.bars, key) };
@@ -6109,7 +6097,7 @@ function genTrade(s: DrillSpec): Drill {
   const bandLine = model.filter((n) => !mine(n.beat) && mod(n.beat, 16) < 15 - 1e-6);
   const listen: NonNullable<Drill['listen']>['notes'] = [
     ...bandLine.map((n) => ({ beat: n.beat, dur: Math.min(n.dur, 0.5), midi: [n.p], inst: 'piano' as const })),
-    ...shellsFor(chords)
+    ...lineShells(chords)
       .filter((sh) => !mine(sh.beat))
       .map((sh) => ({ beat: sh.beat, dur: Math.min(sh.dur, 15 - mod(sh.beat, 16)), midi: sh.v, inst: 'piano' as const })),
   ];

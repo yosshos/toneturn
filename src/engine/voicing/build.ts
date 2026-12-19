@@ -165,3 +165,127 @@ export function closeTopNear(pcs: readonly number[], aim: number, lo = 67, hi = 
   for (let p = top - 1; v.length < 4; p--) if (pcs.includes(pc(p))) v.push(p);
   return v.sort((a, b) => a - b);
 }
+
+// ---------------------------------------------------------------- stacked and led close chords
+
+/** Pitch classes `root + offs` stacked upward in the given order: the first at or above `from`, each next above the last. */
+export function stackUp(root: number, offs: readonly number[], from: number): number[] {
+  const out: number[] = [];
+  let at = from;
+  for (const o of offs) {
+    const p = at + pc(root + o - at);
+    out.push(p);
+    at = p + 1;
+  }
+  return out;
+}
+/** A chord's tones (root + ints, each pitch class once, in that order) stacked close from `low` up: the plain comping
+ *  voicing of the ear games (the root from C3–B3 by default, the rest above it). */
+export function chordStack(root: number, ints: readonly number[], low = 48): number[] {
+  const pcs: number[] = [];
+  for (const i of ints) if (!pcs.includes(pc(root + i))) pcs.push(pc(root + i));
+  return stackUp(0, pcs, low);
+}
+/** A close voicing of a chord's colour tones (3rd, 7th / 6th, upper tones; a triad whole) around middle C: the chart
+ *  backing's piano. */
+export function colourClose(c: RootIv): number[] {
+  const tones = c.iv.length >= 4 ? c.iv.slice(1) : c.iv;
+  const out = tones.map((x) => 53 + pc(c.root + x - 53)).sort((a, b) => a - b);
+  return [...new Set(out)].slice(0, 4);
+}
+/** Close triads (pitch-class sets, one per chord) inside a window, each as near as possible to the one before (smooth
+ *  block chords); the first with its bottom nearest middle C. */
+export function ledTriads(triads: readonly number[][], lo = 55, hi = 74): number[][] {
+  const out: number[][] = [];
+  let prev: number[] | null = null;
+  for (const pcs of triads) {
+    const cands: number[][] = [];
+    for (let inv = 0; inv < 3; inv++)
+      for (let oct = 36; oct <= 84; oct += 12) {
+        const ord = [...pcs.slice(inv), ...pcs.slice(0, inv)];
+        const v: number[] = [];
+        let last = oct - 1;
+        for (const x of ord) {
+          let p = oct + pc(x - oct);
+          while (p <= last) p += 12;
+          v.push(p);
+          last = p;
+        }
+        if (v[0] >= lo && v[2] <= hi) cands.push(v);
+      }
+    const cost = (v: number[]) => (prev ? v.reduce((a, p, i) => a + Math.abs(p - prev![i]), 0) : Math.abs(v[0] - 60));
+    cands.sort((a, b) => cost(a) - cost(b) || a[0] - b[0]);
+    prev = cands[0];
+    out.push(prev);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- shells
+
+/** A 1-7-3 shell (root, 7th, the 3rd an octave up), the root in [lo, lo + 11]: the bebop time items' comping. */
+export function shell173(root: number, third: number, seventh: number, lo: number): number[] {
+  const r = lo + pc(root - lo);
+  return [r, r + seventh, r + 12 + third];
+}
+/** Two-note shells under a line, one per chord: the root (C2–B2) and the guide tone (offsets `guide`) nearest the last
+ *  one's (starting near E3). */
+export function rootGuideShells(chords: readonly { root: number; guide: readonly number[]; beats: number }[]): { beat: number; dur: number; v: number[] }[] {
+  const out: { beat: number; dur: number; v: number[] }[] = [];
+  let beat = 0;
+  let prevTop = 52;
+  for (const c of chords) {
+    const root = 36 + pc(c.root - 36);
+    const g = c.guide.map((x) => root + x);
+    const top = g.reduce((a, b) => (Math.abs(b - prevTop) < Math.abs(a - prevTop) ? b : a));
+    out.push({ beat, dur: c.beats, v: [root, top] });
+    prevTop = top;
+    beat += c.beats;
+  }
+  return out;
+}
+export type ShellForm = '1-3-7' | '1-7-3' | '1-3';
+/**
+ * Held shells for a chart, one per chord (Encore's "LH plays the shell voicings"): the root E2–E♭3, then 1-3-7 or 1-7-3
+ * (the 3rd an octave up), whichever moves the upper notes least from the chord before (the first: the top nearest G3,
+ * kept below about E4); a chord without a 7th gets root and 3rd only.
+ */
+export function ledShells(chords: readonly { root: number; third: number; seventh: number | null; beats: number }[]): { beat: number; dur: number; pitches: number[]; voicing: ShellForm }[] {
+  const out: { beat: number; dur: number; pitches: number[]; voicing: ShellForm }[] = [];
+  let beat = 0;
+  let prevUpper: number[] | null = null;
+  for (const c of chords) {
+    const root = 40 + pc(c.root - 4);
+    if (c.seventh === null) {
+      out.push({ beat, dur: c.beats, pitches: [root, root + c.third], voicing: '1-3' });
+      prevUpper = [root + c.third];
+    } else {
+      const a = [root + c.third, root + c.seventh]; // 1-3-7
+      const b = [root + c.seventh, root + c.third + 12]; // 1-7-3
+      const move = (u: number[]) => (prevUpper ? Math.abs(u[0] - prevUpper[0]) + Math.abs(u[u.length - 1] - prevUpper[prevUpper.length - 1]) : 0);
+      const score = (u: number[]) => (prevUpper ? move(u) : Math.abs(u[u.length - 1] - 55)) + Math.max(0, u[u.length - 1] - 64) * 2;
+      const pick = score(b) < score(a) ? b : a;
+      out.push({ beat, dur: c.beats, pitches: [root, ...pick], voicing: pick === a ? '1-3-7' : '1-7-3' });
+      prevUpper = pick;
+    }
+    beat += c.beats;
+  }
+  return out;
+}
+
+/** A dominant's 7♭9 without its root (3, 5, ♭7, ♭9), pitch classes: one diminished 7th, shared by the four brothers. */
+export const rootless7b9 = (root: number): number[] => [4, 7, 10, 1].map((x) => pc(root + x));
+/** The rootless 7♭9 (dim) voicing in the left hand: its four inversions from D3 up, the one nearest the last (voice by
+ *  voice); the first inversion with nothing before. */
+export function ledRootless7b9(root: number, prev: number[] | null): number[] {
+  const pcs = rootless7b9(root);
+  const cands = [0, 1, 2, 3].map((k) => {
+    const base = 50 + pc(pcs[k] - 50);
+    const out: number[] = [];
+    for (let q = base; out.length < 4; q++) if (pcs.includes(pc(q))) out.push(q);
+    return out;
+  });
+  if (!prev) return cands[0];
+  const cost = (v: number[]) => v.reduce((a, m, i) => a + Math.abs(m - prev[Math.min(i, prev.length - 1)]), 0);
+  return cands.reduce((a, b) => (cost(b) < cost(a) ? b : a));
+}

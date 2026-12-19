@@ -2,7 +2,9 @@
 // piano comping and the click (on 2 and 4 from mp). Mic onsets (bass register) or MIDI; per beat: a note in time, and on
 // the rule beats a note that keeps the tier's rule (root / fifth / chord tone / an approach into the next chord).
 
-import { chartBeats, compVoicing, gradeWalk, takeSeed, walkChart, walkRule, walkTargets, type Played, type TakeSave, type WalkChart } from '../engine/instGames';
+import { chartBeats, gradeWalk, takeSeed, walkChart, walkRule, walkTargets, type Played, type TakeSave, type WalkChart } from '../engine/instGames';
+import { chordStack } from '../engine/voicing/build';
+import { QUALITY_INTS } from '../engine/chordRecognize';
 import { chordParts } from '../engine/chordFinder';
 import { chordLabel } from '../engine/drills/chartCells';
 import { missWhy } from '../engine/diagnose/missWhy';
@@ -23,7 +25,7 @@ function compEvents(c: WalkChart, bpm: number, t0: number): NoteEvent[] {
   const ev: NoteEvent[] = [];
   let t = t0;
   for (const ch of c.chords) {
-    for (const m of compVoicing(ch, 52)) ev.push({ midi: m, start: t, duration: Math.min(ch.beats, 2) * beat * 0.7, velocity: 0.42 });
+    for (const m of chordStack(ch.root, QUALITY_INTS[ch.quality], 52)) ev.push({ midi: m, start: t, duration: Math.min(ch.beats, 2) * beat * 0.7, velocity: 0.42 });
     t += ch.beats * beat;
   }
   return ev;

@@ -23,6 +23,7 @@ import type { GuitarFamilyDef, GuitarLevelDef, GuitarStyle, Ev, GN } from './gui
 import { drop2Voicings, finish as gFinish, nearestVoicing, place } from './guitar';
 import { drillOf, alt, type BN } from './bass';
 import { voice, type Voiced } from './chartDrills';
+import { ledRootless7b9 } from '../voicing/build';
 import type { ChartChordEv } from '../charts';
 import { VQ_DEF, chartOf, nearestPc, mod12, type VChord, type VQ, type VN } from '../bebopVocab';
 import { keyShortName } from '../keyNames';
@@ -64,8 +65,6 @@ export const BROTHER_NAME: T2[] = [
 ];
 /** The brothers' shared 7♭9 rootless chord: the V's 3rd, 5th, ♭7 and ♭9 — one diminished 7th (in C: B D F A♭). */
 export const sharedDim = (key: number): number[] => [11, 2, 5, 8].map((x) => mod12(key + x));
-/** A dominant's 7♭9 without its root (3, 5, ♭7, ♭9), pitch classes. */
-export const rootless7b9 = (root: number): number[] => [4, 7, 10, 1].map((x) => mod12(root + x));
 
 const TURN_BRO: D[] = [[0, 'maj7', 2], [3, '7', 2], [2, 'm7', 2], [1, '7', 2], [0, 'maj7', 2], [3, '7', 2], [2, 'm7', 2], [1, '7', 2], [0, '6', 4]];
 /** A jazz blues with brothers in bars 4 (G♭7 for C7), 8 (E♭7 for A7), 10 (B♭7 for G7) and 12 (D♭7 for G7). */
@@ -411,18 +410,6 @@ interface PEv {
   rh: number[];
   c: VChord;
 }
-/** A dim (rootless 7♭9) voicing in the left hand, the inversion nearest the last. */
-function dimVoicing(root: number, prev: number[] | null): number[] {
-  const pcs = rootless7b9(root);
-  const cands = [0, 1, 2, 3].map((k) => {
-    const lowPc = pcs[k];
-    const base = 50 + mod12(lowPc - 50);
-    return upFrom(pcs, base, 4);
-  });
-  if (!prev) return cands[0];
-  const cost = (v: number[]) => v.reduce((a, m, i) => a + Math.abs(m - prev[Math.min(i, prev.length - 1)]), 0);
-  return cands.reduce((a, b) => (cost(b) < cost(a) ? b : a));
-}
 function pianoComp(it: Item): PEv[] {
   const out: PEv[] = [];
   let beat = 0;
@@ -433,7 +420,7 @@ function pianoComp(it: Item): PEv[] {
     let lh: number[];
     let rh: number[] = [];
     if (it.what === 'dim' && c.q === '7b9') {
-      lh = dimVoicing(c.r, prev?.lh ?? null);
+      lh = ledRootless7b9(c.r, prev?.lh ?? null);
       ab = {};
     }
     else if (it.what === 'ballad' || it.what === 'ballad2') {
