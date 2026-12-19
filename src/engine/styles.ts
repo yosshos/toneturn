@@ -308,11 +308,12 @@ export const TRACK_OF_LEVEL: Readonly<Record<string, TrackTag>> = Object.fromEnt
   ...each('accomp', [1, ...Array.from({ length: 17 }, (_, i) => 21 + i)], 'classical'),
   // the Latin form in the improvisation ladder (stage 5c, feel 'latin')
   ...each('k-istage', [29], 'jazz:latin'),
-  // Pop (§1, no pop track): the L0–2 on-ramp is shared (k-first-11, pop accompaniment at L2, is shared with its family;
-  // k-pop-7, k-pop-2's left hand alone, is tier 2 like it);
-  // the rest is jazz Comping until the owner's re-check (POP_REVIEW)
-  ...each('k-pop', [1, 2, 7], 'shared'),
-  ...each('k-pop', [3, 4, 5, 6], 'jazz'),
+  // Pop (§1: not offered by default in either track, no pop track): all of it is jazz material, the on-ramp too (owner walk
+  // 2026-12-19: a classical learner's Drills listed "Pop accompaniment"; k-pop-7 sits in Solo · bass, a sub-area both tracks read).
+  // k-first-11 is the pop accompaniment step of the first-steps family; the steps above the on-ramp wait for the owner's
+  // re-check (POP_REVIEW)
+  ...each('k-first', [11], 'jazz'),
+  ...each('k-pop', [1, 2, 3, 4, 5, 6, 7], 'jazz'),
   // Harmony · harmonize / reharm is V (SPEC-HARMONIZE v0.3 §7, owner 2026-12-15): k-rbr is jazz by its family row; the
   // shared base (L0–L4, with the inversions shared in v0.3) and the classical ladder are tagged by step
   ...each('k-rbr', [1, 2, 3, 4, 5, 6, 7, 10, 14, 20, 23, 44], 'shared'),

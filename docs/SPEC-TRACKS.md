@@ -45,7 +45,8 @@ Facts: docs/AUDIT-COMPING-SOLO-STYLE-2026-12-15.md (AUD). Superseded in part: SP
 | Solo · Harmonize a given melody (`reharm`, moved from Harmony, owner 2026-12-16) | V | functional harmonization of a melody (chorale style) | reharmonization; ladders in SPEC-HARMONIZE |
 | Solo · Chord melody (`chordmelody`, from L5) | V | a singing line voiced inside chords, `melacc` | block-chord melody, locked hands, shared hands |
 | Improvisation | O | — | yes |
-| By ear · melodic, transposition | S | | |
+| By ear · melodic | V | melodies by ear (k-ear) | call-and-response jazz phrases (k-phrase: chord tones, approaches, enclosures, bebop, ii–V, altered), 2026-12-19 |
+| By ear · transposition | S | | |
 | By ear · harmonic | V | functional progressions | ii–V, blues |
 | Sight-reading | S; V from L4 | score reading | + lead sheets |
 | Repertoire · pieces / tunes | V | pieces (period variety) | standards (STANDARDS §12; Latin tunes) |

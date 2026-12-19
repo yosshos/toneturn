@@ -8,11 +8,14 @@ import { PaperSvg } from './paper/Paper';
 import { useCourse } from './courseContext';
 import { ExamPrepSwitch } from './CourseSwitcher';
 import { COURSE_GAMES, COURSE_ROWS, courseGames, courseRows } from './courseRows';
+import { drillsBlurb } from './drillAreas';
+import { hasTracks, soleTrack } from '../engine/tracks';
 import { lastPlace, lastPlaceTitle } from './continuePlace';
 import { navCtxOf, practiceGroupOf, practicePlaces, practiceTools, PRACTICE_GROUPS, type NavId } from './navRegistry';
 import '../practice3.css';
 export { COURSE_GAMES, COURSE_ROWS, courseRows };
 import type { CourseId } from '../engine/courses';
+import type { TrackId } from '../engine/styles';
 import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -313,6 +316,14 @@ const BASS_BLURB: Record<string, { en: string; he: string }> = {
   'rush-note': { en: 'Read bass-clef notes as fast as you can.', he: 'קראו תווים במפתח פה הכי מהר שאפשר.' },
   tuneup: { en: 'Tune the four bass strings by ear.', he: 'מכוונים את ארבעת מיתרי הבס בשמיעה.' },
 };
+/** A game card's one line for this course and learner: the course's own words, and for a piano learner with ONE track the Drills card
+ *  names that track's material (the shared text is the piano's: Hanon, Barry Harris, MIDI; owner 2026-12-19). */
+export function gameBlurb(g: { id: string; en: readonly [string, string]; he: readonly [string, string] }, course: CourseId, tracks: readonly TrackId[] | undefined, lang: 'he' | 'en'): string {
+  if (g.id === 'drills' && hasTracks(course) && soleTrack(tracks)) return drillsBlurb('keys', tracks)[lang];
+  if (course === 'drums' && DRUMS_BLURB[g.id]) return DRUMS_BLURB[g.id][lang];
+  if (course === 'bass' && BASS_BLURB[g.id]) return BASS_BLURB[g.id][lang];
+  return COURSE_BLURB[course]?.[g.id]?.[lang] ?? g[lang][1];
+}
 /** The weekly puzzle and the live quiz rooms are ear & theory things. */
 const COURSE_SOCIAL: CourseId[] = ['ear'];
 /** The games list opens on the course's own category. */
@@ -399,7 +410,7 @@ export function PlayScreen({ t, progress, onGame, onTrueFalse, onDuel, onOnline,
     { key: 'rhythm', hue: 'var(--hue-time)', title: t.beatEcho, blurb: t.beatEchoBlurb, extra: best(progress.games?.rhythm), onClick: () => onGame('rhythm') },
     { key: 'truefalse', hue: 'var(--hue-pitch)', title: t.trueFalse, blurb: t.tfBlurb, extra: progress.tfBest && Object.keys(progress.tfBest).length ? best(Math.max(...Object.values(progress.tfBest))) : undefined, onClick: onTrueFalse },
     { key: 'ghost', hue: 'var(--hue-creative)', title: t.ghostRace, blurb: t.ghostBlurb, onClick: onGhost },
-    ...(onGame2 ? GAMES2.map((g) => ({ key: g.id, cat: g.cat, hue: g.hue, title: g[lang][0], blurb: course === 'drums' && DRUMS_BLURB[g.id] ? DRUMS_BLURB[g.id][lang] : course === 'bass' && BASS_BLURB[g.id] ? BASS_BLURB[g.id][lang] : (COURSE_BLURB[course]?.[g.id]?.[lang] ?? g[lang][1]), extra: progress.bests?.[g.id] && g.id !== 'singline' ? best(progress.bests[g.id]) : undefined, onClick: () => onGame2(g.id) })) : []),
+    ...(onGame2 ? GAMES2.map((g) => ({ key: g.id, cat: g.cat, hue: g.hue, title: g[lang][0], blurb: gameBlurb(g, course, ownTracks, lang), extra: progress.bests?.[g.id] && g.id !== 'singline' ? best(progress.bests[g.id]) : undefined, onClick: () => onGame2(g.id) })) : []),
     // The groove trainer (fading click, pocket, swing) is a drums-course game too (0.65).
     ...(hub ? [{ key: 'groove', cat: 'rhythm' as GameCat, hue: 'var(--hue-time)', title: lang === 'he' ? 'מאמן הגרוב' : 'Groove trainer', blurb: lang === 'he' ? 'קליק שנעלם, כיס וסווינג — האם הזמן נשאר שלכם?' : 'A fading click, the pocket, swing — does the time stay yours?', onClick: () => hub('groove') }] : []),
     { key: 'duel', hue: 'var(--hue-voice)', title: t.duel, blurb: t.duelBlurb, onClick: onDuel },

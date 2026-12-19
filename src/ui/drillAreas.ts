@@ -8,7 +8,7 @@ import { areaName, areaOf, areasOf } from '../engine/areaMap';
 import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
 import type { CourseWith, HubInst } from '../engine/registry';
 import type { TrackId } from '../engine/styles';
-import { soleTrack } from '../engine/tracks';
+import { hasTracks, soleTrack } from '../engine/tracks';
 
 type L = { en: string; he: string };
 export type DrillInst = HubInst;
@@ -31,7 +31,7 @@ const DRILLS_BLURB_TRACK: Partial<Record<TrackId, L>> = {
 };
 /** A course's Drills line, for the learner's tracks (the piano's one-track learner reads their track's line). */
 export const drillsBlurb = (course: DrillCourse | 'voice', tracks?: readonly TrackId[]): L => {
-  const only = course === 'keys' ? soleTrack(tracks) : null;
+  const only = hasTracks(course) ? soleTrack(tracks) : null;
   return (only && DRILLS_BLURB_TRACK[only]) || DRILLS_BLURB[course];
 };
 

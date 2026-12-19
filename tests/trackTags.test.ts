@@ -82,12 +82,12 @@ describe('SPEC-TRACKS T1: one track tag on every piano step', () => {
     }
   });
 
-  it('pop: the L0–2 on-ramp is shared, every pop item above it is on the review list', () => {
+  it('pop: every pop step is jazz material (not offered by default in either track), the ones above the on-ramp are on the review list', () => {
     const pop = steps.filter((x) => styleOfLevel(x.l, x.f) === 'pop' || POP_REVIEW.includes(x.l.id) || x.l.id === 'k-first-11');
     for (const x of pop) {
       const t = contentTier(x.l.id) ?? 0;
-      if (t <= 2) expect(tagOf(x), x.l.id).toBe('shared');
-      else expect(POP_REVIEW, x.l.id).toContain(x.l.id);
+      expect(tagOf(x), x.l.id).toBe('jazz');
+      if (t > 2) expect(POP_REVIEW, x.l.id).toContain(x.l.id);
     }
     expect(POP_REVIEW.every((id) => steps.some((x) => x.l.id === id))).toBe(true);
   });

@@ -20,8 +20,6 @@ import { TrackAreaLines } from '../src/ui/SkillMap';
 vi.setConfig({ testTimeout: 180_000 });
 
 const ALL = SUB_AREAS.map((s) => s.id);
-/** The pop accompaniment on-ramp steps in Comping (O-jazz): shared by the owner's rule (no pop track, L0-2). */
-const POP_ON_RAMP = ['k-first-11', 'k-pop-1', 'k-pop-2'];
 const stepsOf = (sub: PianoSubId): string[] => Object.keys(STEP_SUB).filter((id) => STEP_SUB[id] === sub);
 
 describe('every sub-area x every track (engine)', () => {
@@ -55,8 +53,7 @@ describe('every sub-area x every track (engine)', () => {
       const own = onlyTrackOf(sub);
       if (!own || !stepsOf(sub).length) continue;
       expect(subHasStepsIn(sub, [own]), `${sub} has nothing for ${own}`).toBe(true);
-      // the pop on-ramp (SPEC-TRACKS §1, no pop track: the L0-2 pop accompaniment is shared, styles.ts TRACK_OF_LEVEL) is the one named exception
-      const visible = stepsOf(sub).filter((id) => TRACK_IDS.filter((t) => t !== own).some((o) => stepInTracks(id, [o])) && !POP_ON_RAMP.includes(id));
+      const visible = stepsOf(sub).filter((id) => TRACK_IDS.filter((t) => t !== own).some((o) => stepInTracks(id, [o])));
       expect(visible, `${sub}: steps shared-tagged inside a one-track sub-area`).toEqual([]);
     }
   });

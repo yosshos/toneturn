@@ -51,7 +51,8 @@ describe('STEP_SUB', () => {
     // + SPEC-HARMONY-ORDER v0.2 §3.1's 6 stage steps (k-sharm-72…77)
     // + AUDIT-TECH-CANON §6's 12 (arpeggios-24…31, scales-41/42, fingers-19/20) and the classical left hand's 17 (accomp-21…37)
     // + AUDIT-PIANO-READY S4's 14 (control-22, -23, -31…34; k-ear-24…29; k-rhythm-26, -27)
-    expect(shown).toHaveLength(850 + 42 + 9 + 23 + 30 + 6 + 12 + 17 + 14 + STAGES.length);
+    // + the classical harmony gaps' 12 (cadences-17…28: Building chords L6–8, Connecting chords L8)
+    expect(shown).toHaveLength(850 + 42 + 9 + 23 + 30 + 6 + 12 + 17 + 14 + 12 + STAGES.length);
     const ids = shown.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(Object.keys(STEP_SUB).sort()).toEqual([...ids].sort());

@@ -17,6 +17,7 @@ import { JAZZ_GAMES } from '../src/engine/courses';
 import { gameInTracks, gameTrackOf } from '../src/engine/gameTrack';
 import { drillsBlurb } from '../src/ui/drillAreas';
 import { courseGames } from '../src/ui/courseRows';
+import { GAMES2, gameBlurb } from '../src/ui/Arcade';
 import { navCtxOf, practicePlaces } from '../src/ui/navRegistry';
 import { workoutGame } from '../src/engine/workout2';
 import { entryGaps, entryTrackOf, goalsOf, ladderOf, promiseOf, realMusicFor, tasteFor, TRACK_ENTRY, type SelfReport } from '../src/engine/courseStart';
@@ -72,6 +73,19 @@ describe.each(LEARNERS)('$name learner: no surface lists the other track\'s cont
     const places = practicePlaces(navCtxOf({ active: 'keys', examPrep: false, jazzOn: true, jazzFocus: false, tracks }));
     for (const p of places) for (const w of [p.label.en, p.label.he, p.blurb?.en ?? '', p.blurb?.he ?? '']) expect(w, `${p.hub} ${w}`).not.toMatch(jazzWords);
     for (const lg of ['en', 'he'] as const) expect(drillsBlurb('keys', tracks)[lg], lg).not.toMatch(jazzWords);
+    // the Drills card in Play / Practice games says the track's material, not the shared piano line (Hanon, Barry Harris, voicings)
+    const drillsGame = GAMES2.find((g) => g.id === 'drills')!;
+    for (const lg of ['en', 'he'] as const) expect(gameBlurb(drillsGame, 'keys', tracks, lg), lg).not.toMatch(/jazz|Harris|voicing|ג׳אז|האריס|וויסינג/i);
+    // (owner walk 2026-12-19: "Pop accompaniment" in a classical learner's Drills; pop is not offered by default in either track)
+    for (const r of rows) expect(r, r).not.toMatch(/\bpop\b|פופ/i);
+  });
+
+  it('words: the Drills card of a jazz-only learner names no classical material', () => {
+    if (other !== 'classical') return;
+    const drillsGame = GAMES2.find((g) => g.id === 'drills')!;
+    for (const lg of ['en', 'he'] as const) expect(gameBlurb(drillsGame, 'keys', tracks, lg), lg).not.toMatch(/Hanon|étude|etude|האנון|אטיוד/i);
+    // the one-track card is not the shared line; a learner of both tracks keeps the shared one
+    expect(gameBlurb(drillsGame, 'keys', ['classical', 'jazz'], 'en')).toBe(drillsGame.en[1]);
   });
 
   it('Drills by topic: a row name is said once (a narrowed row is not named by a family title shown under two sub-areas)', () => {
