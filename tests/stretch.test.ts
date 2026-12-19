@@ -108,8 +108,8 @@ describe('the daily cap, the answer factor, the XP', () => {
       expect(l.en).toBeTruthy();
       expect(l.en + l.he).not.toMatch(/!/);
     }
-    expect(bandLine(band({ takeBpm: 104 })).en).toBe('Stretch ×1.5');
+    expect(bandLine(band({ takeBpm: 104 })).en).toBe('Stretch: ×1.5 XP');
     // (Hebrew: the factor stays "×1.5" inside an LTR isolate, never drawn "1.5×")
-    expect(bandLine(band({ takeBpm: 104 })).he).toBe('מתיחה ⁦×1.5⁩');
+    expect(bandLine(band({ takeBpm: 104 })).he).toBe('מתיחה: ⁦×1.5⁩ נקודות');
   });
 });

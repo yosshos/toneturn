@@ -13,7 +13,7 @@ export const LESSONS: MiniLesson[] = [
     area: 'play',
     emoji: '𝄞',
     title: { en: 'Barry Harris chords', he: 'האקורדים של בארי האריס' },
-    takeaway: { en: 'C6 and B°7 share no note and together make an 8-note scale: harmonize each scale note with whichever of the two holds it.', he: 'ל-C6 ול-B°7 אין צליל משותף, ויחד הם סולם של 8 צלילים: כל צליל בסולם מקבל את האקורד מבין השניים שמכיל אותו.' },
+    takeaway: { en: 'C6 and B°7 share no note and together make an 8-note scale: harmonize each scale note with whichever of the two holds it.', he: 'ל־C6 ול-B°7 אין צליל משותף, ויחד הם סולם של 8 צלילים: כל צליל בסולם מקבל את האקורד מבין השניים שמכיל אותו.' },
     source: { class: 'M', ref: 'docs/BARRY-HARRIS-THEORY.md: the 6 chord and the diminished chord on the keys' },
     steps: [
       {
@@ -67,7 +67,7 @@ export const LESSONS: MiniLesson[] = [
     area: 'play',
     emoji: '𝄞',
     title: { en: 'Jazz chords', he: 'אקורדי ג׳אז' },
-    takeaway: { en: 'Jazz pianists leave the root to the bass and play the 3rd, 7th and colours: rootless A and B, upper structures, 4ths.', he: 'פסנתרני ג׳אז משאירים את השורש לבס ומנגנים טרצה, ספטימה וצבעים: בלי שורש A ו-B, מבנים עליונים, קוורטות.' },
+    takeaway: { en: 'Jazz pianists leave the root to the bass and play the 3rd, 7th and colours: rootless A and B, upper structures, 4ths.', he: 'פסנתרני ג׳אז משאירים את השורש לבס ומנגנים טרצה, ספטימה וצבעים: בלי שורש A ו־B, מבנים עליונים, קוורטות.' },
     steps: [
       {
         say: { en: 'Hi {name}! The bass plays the root, so the piano can drop it. D minor 9 without D: F, A, C, E. That is the A form, the 3rd at the bottom.', he: 'היי {name}! הבס מנגן את השורש, אז הפסנתר יכול לוותר עליו. רה מינור 9 בלי רה: פה, לה, דו, מי. זו צורה A, הטרצה למטה.' },
@@ -75,7 +75,7 @@ export const LESSONS: MiniLesson[] = [
         show: { notes: [53, 57, 60, 64] },
       },
       {
-        say: { en: 'Move to G13 and only one note moves: F, A, B, E. Then C major 9: E, G, B, D. The hand barely travels.', he: 'עוברים ל-G13 ורק צליל אחד זז: פה, לה, סי, מי. ואז דו מז׳ור 9: מי, סול, סי, רה. היד כמעט לא זזה.' },
+        say: { en: 'Move to G13 and only one note moves: F, A, B, E. Then C major 9: E, G, B, D. The hand barely travels.', he: 'עוברים ל־G13 ורק צליל אחד זז: פה, לה, סי, מי. ואז דו מז׳ור 9: מי, סול, סי, רה. היד כמעט לא זזה.' },
         play: [chord([53, 57, 60, 64], 0.9), chord([53, 57, 59, 64], 0.9), chord([52, 55, 59, 62])],
       },
       {

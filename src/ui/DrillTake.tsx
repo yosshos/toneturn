@@ -96,6 +96,7 @@ import { specStoredAs } from '../engine/registry/owner';
 import { noteReplay, pendingCall } from '../storage/freshCall';
 import { hearingAllowance, hearingLine } from '../engine/practice/hearings';
 import { RbrChordRow } from './RbrChordRow';
+import { aria } from './ariaWords';
 
 /** The live marks of a running take, by note (slice 5): the same mark rule as the review, on the settled notes only. */
 function liveIndex(live: LiveTake | null | undefined): Map<string, NoteResult> | null {
@@ -187,7 +188,7 @@ const qOf = (d: Drill): number => (d.pulse === 8 ? 0.5 : 1);
  *  as the run's "1/12" items): bars when each line is one bar, else lines. */
 export type PagerUnit = { lang: 'en' | 'he'; bars: boolean };
 const PAGER_WORD = { en: { bars: ['Bar', 'Bars'], lines: ['Line', 'Lines'] }, he: { bars: ['תיבה', 'תיבות'], lines: ['שורה', 'שורות'] } } as const;
-export function useLineWindow(lines: number, beat: number, perLine: number, focus: number, size = 2, unit?: PagerUnit): { from: number; pager: React.ReactNode } {
+export function useLineWindow(lines: number, beat: number, perLine: number, focus: number, size = 2, unit?: PagerUnit, lang?: 'he' | 'en'): { from: number; pager: React.ReactNode } {
   const [page, setPage] = useState(0);
   const [lastFocus, setLastFocus] = useState(focus);
   if (focus !== lastFocus) {
@@ -199,7 +200,7 @@ export function useLineWindow(lines: number, beat: number, perLine: number, focu
   const pager =
     lines > size && follow === null ? (
       <div className="tab-pager" dir="ltr">
-        <button className="icon-btn" aria-label="Previous lines" disabled={from === 0} onClick={() => setPage(Math.max(0, from - size))}>
+        <button className="icon-btn" aria-label={aria('prevLines', unit?.lang ?? lang)} disabled={from === 0} onClick={() => setPage(Math.max(0, from - size))}>
           <Icon k="back" />
         </button>
         <small dir={unit?.lang === 'he' ? 'rtl' : 'ltr'} data-pager-unit={unit ? (unit.bars ? 'bars' : 'lines') : undefined}>
@@ -208,7 +209,7 @@ export function useLineWindow(lines: number, beat: number, perLine: number, focu
             {size > 1 ? `${from + 1}–${Math.min(lines, from + size)}` : from + 1} / {lines}
           </bdi>
         </small>
-        <button className="icon-btn" aria-label="Next lines" disabled={from + size >= lines} onClick={() => setPage(Math.min(lines - size, from + size))}>
+        <button className="icon-btn" aria-label={aria('nextLines', unit?.lang ?? lang)} disabled={from + size >= lines} onClick={() => setPage(Math.min(lines - size, from + size))}>
           <Icon k="fwd" />
         </button>
       </div>
@@ -290,7 +291,7 @@ export function DrillTab({ drill, fingering = false, picking = false, result, be
   // T5: strummed chords (three strings or more) — the chord now and the next one as small boxes with fingers; the tab
   // then shows one line at a time so the screen still fits a phone.
   const chordGroups = useMemo(() => strummedChords(ns), [drill, upTo]); // eslint-disable-line react-hooks/exhaustive-deps
-  const { from, pager } = useLineWindow(lines.length, lineBeat, perLine, Math.max(0, firstBad), chordGroups.length ? 1 : 2);
+  const { from, pager } = useLineWindow(lines.length, lineBeat, perLine, Math.max(0, firstBad), chordGroups.length ? 1 : 2, undefined, lang);
   const ci = chordGroups.length ? Math.max(0, chordGroups.reduce((k, g, i) => (g.beat <= beat + 0.02 ? i : k), 0)) : -1;
   const nextCi = ci >= 0 ? chordGroups.findIndex((g, i) => i > ci && g.sig !== chordGroups[ci].sig) : -1;
   const fingerLabel = !picking && fingering && cols.some((c) => c.bottom) ? GT.fingerRow[lang] : undefined;
@@ -1269,7 +1270,7 @@ const Head = ({ along }: { along: boolean }) => (
   </svg>
 );
 /** SPEC-LH-FOUNDATIONS Q6 (owner 2026-12-19): the legend of a one-hand item's two hands, and that the other one sounds. */
-export function AlongLegend({ other, lang, graded = false, sounds = true, compact = false }: { other: 'L' | 'R'; lang?: Lang; /** The keyboard heard that hand too: it was graded, with the same marks (bothHands.ts). */ graded?: boolean; /** The other hand sounds with the take (a timed take); a no-tempo wait pass does not play it. */ sounds?: boolean; /** The legend's key only, no sentence under it (the piece coach's one screen). */ compact?: boolean }) {
+export function AlongLegend({ other, lang, graded = false, sounds = true }: { other: 'L' | 'R'; lang?: Lang; /** The keyboard heard that hand too: it was graded, with the same marks (bothHands.ts). */ graded?: boolean; /** The other hand sounds with the take (a timed take); a no-tempo wait pass does not play it. */ sounds?: boolean; }) {
   const he = lang === 'he';
   const mine = other === 'R' ? (he ? 'יד שמאל' : 'Left hand') : he ? 'יד ימין' : 'Right hand';
   const theirs = other === 'R' ? (he ? 'יד ימין' : 'Right hand') : he ? 'יד שמאל' : 'Left hand';
@@ -1284,7 +1285,6 @@ export function AlongLegend({ other, lang, graded = false, sounds = true, compac
         <Head along />
         {graded ? (he ? `${theirs}: ניגנתם גם אותה, נבדקת` : `${theirs}: you played it too, graded`) : sounds ? (he ? `${theirs}: מתנגנת איתך, לא נבדקת` : `${theirs}: plays along, not graded`) : he ? `${theirs}: להצגה, לא נבדקת` : `${theirs}: shown, not graded`}
       </span>
-      {compact || graded ? null : <p>{sounds ? (he ? `${theirs} מתנגנת איתך; צלילים שמנגנים גם בה לא נספרים.` : `The ${theirs.toLowerCase()} sounds with you; notes you play in it too are not counted.`) : he ? `${theirs} מופיעה לעיון; צלילים שמנגנים גם בה לא נספרים.` : `The ${theirs.toLowerCase()} is shown for reference; notes you play in it too are not counted.`}</p>}
     </div>
   );
 }
@@ -2296,6 +2296,10 @@ export function withSource(m: TakeMetrics, src: 'midi' | 'mic', notComparable: b
   return out;
 }
 
+/** The line under a clean heading: the heading already says "Clean", so "Clean at ♩ = 72" shows only what it adds, the tempo
+ *  (owner walk 2026-12-19: the banner, the heading and this line each said "clean"). Any other line is shown whole. */
+export const whyLine = (m: TakeMetrics, lang: Lang): string => (m.verdict === 'clean' ? m.why[lang].replace(/^(?:Clean at |נקי ב־)/, '') : m.why[lang]);
+
 /** The analysis shown after a take. */
 export function TakeResult({ m, lang, onAgain, onSlower, onNext, onFree, free = false, extra }: { /** A small extra action in the actions row (the share after a clean tempo, owner 2026-11-22). */ extra?: ReactNode; m: TakeMetrics; lang: Lang; onAgain: () => void; onSlower: () => void; onNext?: () => void; /** A badly missed timed take: one take in free time (rubato.ts). */ onFree?: () => void; /** A free-time take: notes only, no timing numbers. */ free?: boolean }) {
   const tx = TX[lang];
@@ -2312,7 +2316,7 @@ export function TakeResult({ m, lang, onAgain, onSlower, onNext, onFree, free = 
     <section className={`drill-result v-${m.verdict}`} aria-live="polite">
       <h2>{verdictText}</h2>
       {/* owner rule 2026-12-11: a take that did not pass names what was measured and its target (the one diagnosis) */}
-      {axisSays ? null : <p className="drill-why" data-miss-why={why ? '1' : undefined} {...(m.both ? { 'data-both-hands': m.both.clean ? 'clean' : 'miss' } : {})}>{why ? why[lang] : m.both?.clean ? m.both.line[lang] : m.why[lang]}</p>}
+      {axisSays ? null : <p className="drill-why" data-miss-why={why ? '1' : undefined} {...(m.both ? { 'data-both-hands': m.both.clean ? 'clean' : 'miss' } : {})}>{why ? why[lang] : m.both?.clean ? m.both.line[lang] : whyLine(m, lang)}</p>}
       {/* SPEC-VARIATIONS v2 §5.3: a combination take — one line per missed axis, then the met ones */}
       {m.axes?.length ? <AxisLines axes={m.axes} lang={lang} /> : null}
       {m.drum && (

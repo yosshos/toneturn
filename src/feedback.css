@@ -179,7 +179,6 @@
 .al-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 8px 2px 0; font-size: 12.5px; color: var(--ink-soft, var(--ink)); }
 .al-legend > span { display: inline-flex; align-items: center; gap: 6px; }
 .al-legend .al-t { width: 100%; font-size: 12px; font-weight: 600; color: var(--ink-dim); }
-.al-legend p { width: 100%; margin: 2px 0 0; font-size: 13px; color: var(--ink-soft, var(--ink)); }
 .al-head ellipse { fill: var(--card, #fff); stroke: var(--ink-c, var(--ink)); stroke-width: 1.6; }
 .al-head.al-along ellipse { stroke: #857aa3; stroke-width: 1.4; }
 :root[data-theme='dark'] .al-head.al-along ellipse { stroke: #a79dc4; }
@@ -426,8 +425,13 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
   .drills-screen[data-drills='run'] :is(.drill-staff.ht, .drill-staff.graced) .note-staff { padding-inline: 3px; }
 }
 .drills-screen[data-drills='run'] .drill-staff.ht { gap: 4px; }
-.drills-screen[data-drills='run'] .drill-staff.ht .tab-pager { min-height: 36px; }
-.drills-screen[data-drills='run'] .drill-staff.ht .tab-pager .icon-btn { width: 36px; height: 36px; }
+/* a paged staff (two systems and the arrows) is shown whole on a 390 x 844 phone: the arrows are 36 px and the box's cap
+   makes room for them, so the second system is not left half under the sticky arrows (owner walk 2026-12-19: the jazz
+   left-hand blues ran 7 px past the screen). A shorter phone still shrinks the box and scrolls it (studio-screens.css). */
+.drills-screen[data-drills='run'] .drill-staff .tab-pager { min-height: 36px; }
+.drills-screen[data-drills='run'] .drill-staff .tab-pager .icon-btn { width: 36px; height: 36px; }
+.drills-screen[data-drills='run'] .drill-staff:has(> .tab-pager) { max-height: calc(46vh + 44px); gap: 3px; }
+.drills-screen[data-drills='run'] .drill-staff:has(> .tab-pager) > .note-staff.with-chords { padding-block: 22px 2px; }
 
 /* ================================================================ slice 7: ear replay pair, keyboard lights, ✓/✕
    COURSE-FEEDBACK-UI §4.6. Flat fills under ink glyphs; never colour alone; no glow. */

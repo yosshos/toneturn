@@ -27,6 +27,7 @@ import { kName } from './encore/bits';
 import { countInBeats, takeClickEvents } from '../engine/drills/timeline';
 import '../newgames.css';
 import '../rotation.css';
+import { aria } from './ariaWords';
 
 type Lang = 'en' | 'he';
 const NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
@@ -255,7 +256,7 @@ export function HarrisWay({ settings, lang, dayKey, tier, onTier, onTake, vocab 
           </div>
         )}
         {sheet.choruses > 1 && !running && (
-          <div className="seg rs-chorus" role="tablist" aria-label="Chorus">
+          <div className="seg rs-chorus" role="tablist" aria-label={aria('chorus', lang)}>
             {Array.from({ length: sheet.choruses }, (_, k) => (
               <button key={k} role="tab" aria-selected={chorus === k} className={chorus === k ? 'on' : ''} onClick={() => setChorus(k)} aria-label={`${k + 1}`}>
                 <bdi dir="ltr">{k + 1}</bdi>

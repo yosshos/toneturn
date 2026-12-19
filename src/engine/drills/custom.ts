@@ -564,11 +564,11 @@ export function customProblems(c: CustomDrill): T2[] {
     const b = build(c, k);
     const kn = keyName(k, !!c.minor);
     if (b.unplayable) {
-      err.push(t2(`Doesn’t fit on the neck in ${kn}: some notes are out of reach — try another root string, more strings or fewer octaves.`, `לא נכנס על הצוואר ב-${kn}: חלק מהתווים מחוץ להישג יד — נסו מיתר טוניקה אחר, יותר מיתרים או פחות אוקטבות.`));
+      err.push(t2(`Doesn’t fit on the neck in ${kn}: some notes are out of reach — try another root string, more strings or fewer octaves.`, `לא נכנס על הצוואר ב־${kn}: חלק מהתווים מחוץ להישג יד — נסו מיתר טוניקה אחר, יותר מיתרים או פחות אוקטבות.`));
       break;
     }
     if (!isGuitarCustom(c) && b.drill.notes.some((n) => n.pitch < 21 || n.pitch > 108)) {
-      err.push(t2(`Goes off the keyboard in ${kn}: shorten the sequence or use fewer octaves.`, `יוצא מהמקלדת ב-${kn}: קצרו את הסקוונצה או הפחיתו אוקטבות.`));
+      err.push(t2(`Goes off the keyboard in ${kn}: shorten the sequence or use fewer octaves.`, `יוצא מהמקלדת ב־${kn}: קצרו את הסקוונצה או הפחיתו אוקטבות.`));
       break;
     }
   }

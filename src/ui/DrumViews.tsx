@@ -120,7 +120,7 @@ export function DrumScore({ drill, view, result, beat = -1, lang, live, cue = fa
   const cueBeat = cue && !result && drill.notes.length ? Math.min(...drill.notes.map((n) => n.beat)) : null;
   const firstBad = result ? drill.notes.findIndex((n) => (marks.get(noteKey(n)) ?? 'ok') !== 'ok') : -1;
   // The window follows the line the take is in (lines may differ in length on a timeline drill).
-  const { from, pager } = useLineWindow(lines, beat >= 0 ? lineOf(beat) : -1, 1, firstBad >= 0 ? lineOf(drill.notes[firstBad].beat) : 0);
+  const { from, pager } = useLineWindow(lines, beat >= 0 ? lineOf(beat) : -1, 1, firstBad >= 0 ? lineOf(drill.notes[firstBad].beat) : 0, 2, undefined, lang);
   // The review needs the room (error map, chips): taller lanes show one line there, the pager pages the rest.
   const shown = Array.from({ length: Math.min(result && view === 'lanes' ? 1 : 2, lines - from) }, (_, i) => from + i);
   const notes = shownNotes(drill);

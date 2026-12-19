@@ -300,7 +300,7 @@ export function AllLessons({ lang, naming, onLesson }: { lang: Lang; naming: Set
   if (!UNLOCK_ALL) return null;
   const name = (id: LessonId) => withNoteText(LESSON_META[id].title[lang], displayNote(pc('Bb'), namingFor(naming, lang), lang));
   return (
-    <section className="all-lessons" aria-label="All lessons">
+    <section className="all-lessons" aria-label={aria('allLessons', lang)}>
       <ol>
         {LESSON_ORDER.map((id, i) => (
           <li key={id}>
@@ -349,6 +349,7 @@ import { KEY_LABEL } from '../engine/analysis/keyMastery';
 import { stepsInWorkout } from './workoutLog';
 import { StepLessonRow } from './LessonLink';
 import { countNoun } from '../engine/plural';
+import { aria } from './ariaWords';
 
 /** A step's own Paper symbol on the road (undefined: it shows a plain node icon). Also used by the unit opener. */
 export function stepGlyphOf(step: PathStep): GlyphKind | null {

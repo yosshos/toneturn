@@ -63,7 +63,7 @@ TOPIC_GEN['key-sixdim'] = {
       const v = [top];
       for (let p = top - 1; v.length < 4; p--) if (pcs.includes(mod12(p))) v.push(p);
       const which = deg % 2 === 0 ? `${k.en}6` : `${pcName(key + 11)}°7`;
-      return placeQ({ ...base, ask: { en: `In ${k.en}6 / ${pcName(key + 11)}°7: put ${which} under the melody note given, close.`, he: `ב-${k.en}6 / ${pcName(key + 11)}°7: שימו ${which} מתחת לצליל המנגינה הנתון, צמוד.` }, target: v.sort((a, b) => a - b), given: { midis: [top], key: null } });
+      return placeQ({ ...base, ask: { en: `In ${k.en}6 / ${pcName(key + 11)}°7: put ${which} under the melody note given, close.`, he: `ב־${k.en}6 / ${pcName(key + 11)}°7: שימו ${which} מתחת לצליל המנגינה הנתון, צמוד.` }, target: v.sort((a, b) => a - b), given: { midis: [top], key: null } });
     }
     if (level === 4) {
       // One voice of the 6th chord (root position) moves a half step to the diminished: root → 7, 3rd → 4th, 5th → ♭6, 6th → ♭6.

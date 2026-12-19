@@ -237,7 +237,8 @@ export const TRACK_OF_FAMILY: Readonly<Record<string, TrackTag>> = {
   'k-pedal': 'shared',
   'k-rhythm': 'shared',
   'k-odd': 'shared',
-  'k-phrase': 'shared',
+  // call-and-response phrases over a comp: chord tones, approaches, enclosures, bebop, ii–V, altered, solo, form (PHRASE_KINDS) = jazz lines
+  'k-phrase': 'jazz',
   'k-ear': 'shared',
   'k-read': 'shared',
   // Harmony · connecting is V: functional cadences are classical (§2: "a classical learner learns functional cadences

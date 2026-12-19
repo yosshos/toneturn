@@ -7,6 +7,8 @@ import type { CourseId } from '../engine/courses';
 import { areaName, areaOf, areasOf } from '../engine/areaMap';
 import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
 import type { CourseWith, HubInst } from '../engine/registry';
+import type { TrackId } from '../engine/styles';
+import { soleTrack } from '../engine/tracks';
 
 type L = { en: string; he: string };
 export type DrillInst = HubInst;
@@ -19,6 +21,18 @@ export const DRILLS_BLURB: Record<DrillCourse | 'voice', L> = {
   bass: { en: 'Plucking, grooves, walking lines, reading — measured on your bass', he: 'פריטה, גרובים, בס מהלך, קריאה — במדידה על הבס' },
   drums: { en: 'Rudiments, grooves, fills, reading — measured on your kit', he: 'רודימנטים, גרובים, מעברים, קריאה — במדידה על המערכת' },
   voice: { en: 'Pitch, range, scat, harmony, sight-singing', he: 'גובה, מנעד, סקאט, הרמוניה, שירה מהדף' },
+};
+
+/** The same line for a learner with ONE track on the piano (owner 2026-12-19, AUDIT-FIRSTRUN S5/S6): the line names that
+ *  track's material only, the shared one stays for two tracks. */
+const DRILLS_BLURB_TRACK: Partial<Record<TrackId, L>> = {
+  classical: { en: 'Scales, arpeggios, études, reading — measured on the keys', he: 'סולמות, ארפג׳ים, אטיודים, קריאה — במדידה על הקלידים' },
+  jazz: { en: 'Scales, voicings, comping, lines — measured on the keys', he: 'סולמות, וויסינגים, ליווי, קווים — במדידה על הקלידים' },
+};
+/** A course's Drills line, for the learner's tracks (the piano's one-track learner reads their track's line). */
+export const drillsBlurb = (course: DrillCourse | 'voice', tracks?: readonly TrackId[]): L => {
+  const only = course === 'keys' ? soleTrack(tracks) : null;
+  return (only && DRILLS_BLURB_TRACK[only]) || DRILLS_BLURB[course];
 };
 
 const COURSE_OF: Record<DrillInst, DrillCourse> = { piano: 'keys', guitar: 'guitar', bass: 'bass', drums: 'drums' };

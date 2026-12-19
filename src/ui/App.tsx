@@ -264,7 +264,7 @@ import { dayKeyIfKept, ensureDayKey, improvRootOf, keptPlan, matrixInst, matrixT
 import { drillXp } from '../engine/drills/events';
 import { axisName, blockAxis, daOn, daPlan, loadCover, saveCover, sessionStamp, practisedAxes, vocalBlockRef, type DaPlan } from './dailyPlan';
 import { READING_FAMILY, sightForToday } from '../engine/channelPlan';
-import { axesOf, daTiltLine, noteCover, presetPace, streakTargetOf, weeklyCountOf } from '../engine/dailyAllocation';
+import { axesOf, daTiltLine, noteCover, paceOf, presetPace, streakTargetOf, weeklyCountOf } from '../engine/dailyAllocation';
 import { weekStripOf } from '../engine/weekStrip';
 import { WeekStrip } from './WeekStrip';
 import { logAreaDay, readAreaLog, readDayCtx, saveDayCtx, waitAsked, setWaitAsked, noteStepInWorkout, type DayCtx } from './workoutLog';
@@ -365,7 +365,7 @@ import { Sheet as KitSheet } from './kit';
 import { focusSuggestions, myAssignments } from '../cloud/teacher';
 import { tasteDrills, tasteLesson } from '../engine/tasteLessons';
 import { realDrills } from '../engine/tasteLessons';
-import { entryTrackOf, markRealDone, markRealOpened, markRealSeen, realMusicCard, realMusicFor, skipReal } from '../engine/courseStart';
+import { bandBars, entryTrackOf, markRealDone, markRealOpened, markRealSeen, realMusicCard, realMusicFor, skipReal } from '../engine/courseStart';
 import { RealMusicCard, xpGoalOfMinutes } from './CourseStart';
 import { Opener, type OpenerSpec } from './Opener';
 import { stepGlyphOf } from './Path';
@@ -4092,7 +4092,7 @@ export function App() {
     // The course opener (owner 2026-11-18): once per course, right after the self-report and before the taste.
     if (openersOn && !courseOpenerSeen(settings.openers, c)) {
       updateSettings({ openers: markCourseOpener(settings.openers, c, new Date().toISOString()) });
-      setOpener({ spec: { kind: 'course', course: c, report: r, replay: false, taste: tasteFor(c, r, tasteJazz(c), entryTrack(c)).title, jazz: jazzOpenIn(s, c), track: entryTrack(c) }, then: next });
+      setOpener({ spec: { kind: 'course', course: c, report: r, replay: false, taste: tasteFor(c, r, tasteJazz(c), entryTrack(c)).title, jazz: jazzOpenIn(s, c), track: entryTrack(c), minutes: paceOf(s.pace, c, s).minutes }, then: next });
       return;
     }
     next();
@@ -7176,7 +7176,8 @@ export function App() {
             if (drillFrom.current === 'taste') {
               // The taste's measured win: best note accuracy and the bars played with the band.
               const d = chartQueue.current?.find((x) => x.itemId === st.itemId) ?? chartQueue.current?.[0];
-              tasteTake.current = { acc: Math.max(tasteTake.current.acc, st.ewma.acc), bars: tasteTake.current.bars + (d ? Math.round(d.beats / (d.meter || 4)) : 0) };
+              // (only a take played to the band's click counts its bars: the free-time and quarter-note takes had no band, courseStart bandBars)
+              tasteTake.current = { acc: Math.max(tasteTake.current.acc, st.ewma.acc), bars: tasteTake.current.bars + (d ? bandBars(Math.round(d.beats / (d.meter || 4)), m?.stage) : 0) };
             }
             return take(st, evs, xp, m, true);
           }}

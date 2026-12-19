@@ -11,7 +11,8 @@ import { courseOf, type CourseId } from '../engine/courses';
 import type { SelfReport } from '../engine/courseStart';
 import type { TrackId } from '../engine/styles';
 import { THEMES, type PathStep, type Section } from '../engine/path';
-import { courseOpener, openerLadder, DAY, FILM, GO, START, UNIT_TX, UNIT_THEMES, fill, rungOfReport, sndEvents, themeGlyph, unitCopy, unitMinutes, type LanePass, type Snd, type Station, type T2, type TopUnit } from '../content/openers';
+import { paceOf } from '../engine/dailyAllocation';
+import { courseOpener, dayTitle, openerLadder, DAY, FILM, GO, START, UNIT_TX, UNIT_THEMES, fill, rungOfReport, sndEvents, themeGlyph, unitCopy, unitMinutes, type LanePass, type Snd, type Station, type T2, type TopUnit } from '../content/openers';
 import { FAMILY_GLYPH, TOPIC_GLYPH } from './stepGlyphs';
 import { GLYPHS, PaperGlyph, type GlyphKind } from './Glyph';
 import { Toni, type ToniMood } from './Toni';
@@ -26,7 +27,7 @@ import { isTypingTarget } from './typingTarget';
 type Lang = 'he' | 'en';
 
 export type OpenerSpec =
-  | { kind: 'course'; course: CourseId; report: SelfReport; replay: boolean; taste: T2; /** The jazz pack is open in the course (SPEC-JAZZ-FOLD). */ jazz?: boolean; /** The learner's course track (courseStart entryTrackOf): the hook, the road and the ladder are the track's own. */ track?: TrackId | null }
+  | { kind: 'course'; course: CourseId; report: SelfReport; replay: boolean; taste: T2; /** The jazz pack is open in the course (SPEC-JAZZ-FOLD). */ jazz?: boolean; /** The learner's course track (courseStart entryTrackOf): the hook, the road and the ladder are the track's own. */ track?: TrackId | null; /** The learner's daily minutes (dailyAllocation paceOf, the one setting Today reads): the day scene says this number, never its own. */ minutes?: number }
   | {
       kind: 'unit';
       course: CourseId;
@@ -440,6 +441,8 @@ const HOW: SceneDef = {
   },
 };
 
+/** The minutes the day scene shows: the app's daily-minutes setting (paceOf), the course's preset until the learner chose. */
+const dayMinutes = (spec: OpenerSpec): number => (spec.kind === 'course' && spec.minutes) || paceOf(undefined, spec.course).minutes;
 const DAYS_HE = 'אבגדהוש';
 const DAYS_EN = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const DAYSC: SceneDef = {
@@ -447,14 +450,15 @@ const DAYSC: SceneDef = {
   name: FILM.courseScenes[3],
   dur: 11,
   toni: 'proud',
-  Body: ({ lang, wide }) => {
+  Body: ({ lang, wide, spec }) => {
     const xp = [412, 390, 340, 301];
+    const mins = dayMinutes(spec);
     const rh = wide ? 37 : 32;
     return (
       <>
         <div className="o-txt">
           <p className="o-eyebrow a">{LT(lang, DAY.eyebrow)}</p>
-          <h2 className="o-hl a">{LT(lang, DAY.title)}</h2>
+          <h2 className="o-hl a">{LT(lang, dayTitle(mins))}</h2>
           {wide && <p className="o-lead a">{LT(lang, DAY.lead)}</p>}
         </div>
         <div className="o-vis o-day">
@@ -463,7 +467,7 @@ const DAYSC: SceneDef = {
               <circle className="bgc" cx="32" cy="32" r="28" fill="none" strokeWidth="7" />
               <circle className="fg" cx="32" cy="32" r="28" fill="none" strokeWidth="7" strokeLinecap="round" transform="rotate(-90 32 32)" />
               <text x="32" y="38" textAnchor="middle">
-                5′
+                {mins}′
               </text>
             </svg>
             <div>
@@ -510,9 +514,8 @@ const DAYSC: SceneDef = {
     c.toni('proud');
     await c.wait(300);
     c.on('.o-ring');
-    await c.say(DAY.says[0]);
     c.on('[data-t="1"]');
-    const s2 = c.say(DAY.says[1]);
+    const s2 = c.say(DAY.says[0]);
     for (let i = 0; i < 7; i++) {
       await c.wait(230);
       c.on(`[data-d="${i}"]`);
@@ -536,7 +539,7 @@ const DAYSC: SceneDef = {
     }
     if (me) me.textContent = '455';
     c.play({ n: [[72, 0, 0.15, 0.4], [76, 0.1, 0.15, 0.4], [79, 0.2, 0.4, 0.45]] });
-    await c.say(DAY.says[2]);
+    await c.say(DAY.says[1]);
   },
 };
 

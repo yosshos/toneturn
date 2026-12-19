@@ -18,7 +18,7 @@ import { areaName as axisName } from '../areaMap';
 import { contentTier } from '../contentTier';
 import { stepCatalogue } from '../path';
 import { familySubs, STEP_SUB, SUB_AREAS, type PianoSubId, type SubKeyKind } from '../subAreas';
-import { EXERCISE_NAME, type ExerciseName } from './exerciseNames';
+import { EXERCISE_NAME, EXERCISE_NAME_NARROW, type ExerciseName } from './exerciseNames';
 
 export type T2 = ExerciseName;
 /** Beyond Level 8 (SPEC §0: "L8+", practice and badges only). */
@@ -87,6 +87,9 @@ export interface TreeSource {
    *  record is level, then rating). Absent = the family's own order inside a level. */
   stepRating?: (levelId: string) => number | undefined;
   rowName: (family: string, sub: string) => T2 | undefined;
+  /** The name of a row the learner's one track narrowed (some of its steps are the other track's): a name written for the
+   *  whole row no longer fits, and the family title says nothing (and repeats under two sub-areas). Absent = the family title. */
+  narrowName?: (family: string, sub: string, tracks: readonly TrackId[]) => T2 | undefined;
   /** The learner's tracks (owner 2026-12-19): a sub-area that is another track's O sub-area is not theirs. Absent = all. */
   inTracks?: (sub: string, tracks: readonly TrackId[]) => boolean;
   /** How many steps of the family in the sub-area the learner's tracks leave out: a row so narrowed no longer is what its
@@ -126,7 +129,7 @@ export function buildTree(src: TreeSource, shown: readonly FamilyDef[], tracks?:
       let row = map.get(id);
       if (!row) {
         const narrowed = !!own && sub !== undefined && (src.dropped?.(f.id, sub, own) ?? 0) > 0;
-        const name = sub === undefined || narrowed ? f.title : (src.rowName(f.id, sub) ?? f.title);
+        const name = sub === undefined ? f.title : narrowed ? (src.narrowName?.(f.id, sub, own!) ?? f.title) : (src.rowName(f.id, sub) ?? f.title);
         row = { id, family: f.id, sub: sub ?? '', name, lo: null, hi: null, keys: free ? 'free' : 0, steps: [], order: fi };
         map.set(id, row);
       }
@@ -174,6 +177,7 @@ export const PIANO_TREE: TreeSource = {
   stepLevel: (id) => contentTier(id),
   stepRating: ratingOf,
   rowName: (family, sub) => EXERCISE_NAME[`${family}@${sub}`],
+  narrowName: (family, sub, tracks) => (tracks.length === 1 ? EXERCISE_NAME_NARROW[`${family}@${sub}:${tracks[0]}`] : undefined),
   inTracks: (sub, tracks) => subInTracks(sub as PianoSubId, tracks),
   dropped: (family, sub, tracks) => (catalog().find((x) => x.id === family)?.levels ?? []).filter((l) => STEP_SUB[l.id] === sub && !stepInTracks(l.id, tracks)).length,
   extra: PIANO_EXTRA,

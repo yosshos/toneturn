@@ -15,6 +15,7 @@ import { STEP_SUB, SUB_SCOPE, type PianoSubId } from '../src/engine/subAreas';
 import { trackOfTag, type TrackId } from '../src/engine/styles';
 import { JAZZ_GAMES } from '../src/engine/courses';
 import { gameInTracks, gameTrackOf } from '../src/engine/gameTrack';
+import { drillsBlurb } from '../src/ui/drillAreas';
 import { courseGames } from '../src/ui/courseRows';
 import { navCtxOf, practicePlaces } from '../src/ui/navRegistry';
 import { workoutGame } from '../src/engine/workout2';
@@ -56,6 +57,42 @@ describe.each(LEARNERS)('$name learner: no surface lists the other track\'s cont
     }
     for (const ex of tree.loose) for (const st of ex.steps) expect(ownedBy(st.id), st.id).not.toBe(other);
     expect(seen.length).toBeGreaterThan(0);
+  });
+
+  // owner 2026-12-19 (walk 2): the WORDS a screen shows follow the same rule as the steps it lists. A classical-only learner reads
+  // no jazz vocabulary (Drills rows, the Practice line, the Drills line); a jazz-only learner's course start names no pop.
+  it('words: a classical-only learner reads no jazz vocabulary on Drills, Practice or the Drills line', () => {
+    if (other !== 'jazz') return;
+    const jazzWords = /jazz|\blicks?\b|comping|voicing|bebop|standard|ג׳אז|(?<![א-ת])ליקים?(?![א-ת])|וויסינג|סטנדרט/i; // (ליווי is accompaniment: a classical word too)
+    const tree = subTree(FAMS, tracks)!;
+    const rows: string[] = [];
+    for (const a of tree.areas) for (const s of a.subs) for (const ex of s.exercises) rows.push(ex.name.en, ex.name.he);
+    for (const ex of tree.loose) rows.push(ex.name.en, ex.name.he);
+    for (const r of rows) expect(r, r).not.toMatch(jazzWords);
+    const places = practicePlaces(navCtxOf({ active: 'keys', examPrep: false, jazzOn: true, jazzFocus: false, tracks }));
+    for (const p of places) for (const w of [p.label.en, p.label.he, p.blurb?.en ?? '', p.blurb?.he ?? '']) expect(w, `${p.hub} ${w}`).not.toMatch(jazzWords);
+    for (const lg of ['en', 'he'] as const) expect(drillsBlurb('keys', tracks)[lg], lg).not.toMatch(jazzWords);
+  });
+
+  it('Drills by topic: a row name is said once (a narrowed row is not named by a family title shown under two sub-areas)', () => {
+    const seen = new Map<string, string>();
+    const tree = subTree(FAMS, tracks)!;
+    for (const a of tree.areas) for (const s of a.subs) for (const ex of s.exercises) for (const w of [ex.name.en, ex.name.he]) {
+      expect(seen.get(w) ?? `${a.id}/${s.id}`, `"${w}" under ${a.id}/${s.id}`).toBe(`${a.id}/${s.id}`);
+      seen.set(w, `${a.id}/${s.id}`);
+    }
+  });
+
+  it('words: a jazz-only learner\'s course start names no pop', () => {
+    if (other !== 'classical') return;
+    const t = entryTrackOf('keys', tracks);
+    const popWords = /\bpop\b|3\+3\+2|פופ/i;
+    const words: string[] = [JSON.stringify(promiseOf('keys', t)), JSON.stringify(ladderOf('keys', t)), JSON.stringify(goalsOf('keys', t))];
+    for (const r of ['new', 'bit', 'well'] as SelfReport[]) for (const d of [tasteFor('keys', r, false, t), tasteFor('keys', r, true, t), realMusicFor('keys', r, t)]) {
+      words.push(JSON.stringify(d.title), JSON.stringify(d.blurb));
+      if (d.run.kind === 'drills') for (const p of d.run.picks) { expect(p.level, d.id).not.toMatch(/^k-pop/); expect(p.band?.style ?? '', d.id).not.toBe('pop'); }
+    }
+    for (const w of words) expect(w, w).not.toMatch(popWords);
   });
 
   it('Drills by key: every entry and every general family step is in the learner\'s tracks', () => {

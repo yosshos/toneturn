@@ -147,3 +147,22 @@ describe('task brief: auto start in a flowing run', () => {
     for (const k of ['hold', 'paused', 'noAuto', 'blocked'] as const) expect(briefAutoArmed({ ...base, [k]: true })).toBe(false);
   });
 });
+
+// owner walk 2026-12-19: a one-hand item's title already ends "· יד ימין" / "· RH"; the brief's second line said it again
+// ("… · יד ימין · יד ימין · בקצב חופשי"). The hand is said once, in the title or on the how line.
+describe('task brief: the hand is said once', () => {
+  it('a title that names the hand does not get it again on the how line', () => {
+    for (const id of ['k-first-1', 'fingers-1']) {
+      const d = drillOf(id);
+      const b = taskBriefOf(d, { free: true });
+      const heHands = (t: { he: string }) => (t.he.match(/יד ימין|יד שמאל|שתי ידיים/g) ?? []).length;
+      expect(heHands(b.what) + heHands(b.how), id).toBe(1);
+      expect(heHands(b.how), id).toBe(1); // the hands are line 2's
+    }
+  });
+  it('a title that does not name the hand still gets it on the how line', () => {
+    const d = drillOf('scales-1');
+    const b = taskBriefOf(d, { free: true });
+    if (!/יד ימין|יד שמאל|שתי ידיים/.test(d.title.he)) expect(b.how.he).toMatch(/יד ימין|יד שמאל|שתי ידיים/);
+  });
+});

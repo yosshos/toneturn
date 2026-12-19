@@ -92,7 +92,7 @@ const chartOnly = (pd?: { composers: { name: string; died: number }[]; published
 // AABA, 32 bars, F major, medium swing.
 const CORNER_BENCH: Head = {
   id: 'corner-bench',
-  title: { en: 'AABA chart in F', he: 'טופס AABA בפה' },
+  title: { en: 'AABA chart in F', he: 'טופס AABA ב־F' },
   form: 'AABA',
   sections: [A8('A'), A8('A'), A8('B'), A8('A')],
   home: { key: 5 },
@@ -110,7 +110,7 @@ const CORNER_BENCH: Head = {
 // ABAC, 32 bars, G major, medium swing.
 const LONG_WAY: Head = {
   id: 'long-way-round',
-  title: { en: 'ABAC chart in G', he: 'טופס ABAC בסול' },
+  title: { en: 'ABAC chart in G', he: 'טופס ABAC ב־G' },
   form: 'ABAC',
   sections: [A8('A'), A8('B'), A8('A'), A8('C')],
   home: { key: 7 },
@@ -129,7 +129,7 @@ const LONG_WAY: Head = {
 // (docs/RESEARCH-BLUES-FORMS-2026-12-14.md, row 3).
 const BACK_PORCH: Head = {
   id: 'back-porch',
-  title: { en: 'Jazz blues in F', he: 'בלוז ג׳אז בפה' },
+  title: { en: 'Jazz blues in F', he: 'בלוז ג׳אז ב־F' },
   form: 'blues',
   sections: [{ label: 'Blues', bars: 12 }],
   home: { key: 5 },
@@ -142,7 +142,7 @@ const BACK_PORCH: Head = {
 // A minor tune form, 16 bars (A B), C minor.
 const NIGHT_FERRY: Head = {
   id: 'night-ferry',
-  title: { en: '16-bar minor chart in C', he: 'טופס מינורי של 16 תיבות בדו' },
+  title: { en: '16-bar minor chart in C', he: 'טופס מינורי של 16 תיבות ב־C' },
   form: 'minor',
   sections: [A8('A'), A8('B')],
   home: { key: 0, minor: true },

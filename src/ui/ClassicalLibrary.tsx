@@ -800,6 +800,8 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
       {!composerEntry && !empty && <StepLegend lang={lang} />}
       {/* the "In syllabus" tag's legend, once the list shows one */}
       {!empty && shown.some((x) => syllabusOf(x.id, x.levelSource)) && <SyllabusLegend lang={lang} />}
+      {/* the purple dot's legend on the screen that shows it (walk 2026-12-19), not only in the filter and info sheets */}
+      {!empty && shown.some((x) => x.essential) && essentialNote}
       {body}
       {marksNote}
       {/* the two marks' legend, once any piece carries one */}
