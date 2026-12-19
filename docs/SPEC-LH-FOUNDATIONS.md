@@ -753,3 +753,6 @@ Each feature is read from the generated items, against the chord symbol, never f
 - **Q2:** `hm-drop2` / `hm-drop3` put the block's lowest note (the dropped voice) in the LH with the bass; ids unchanged. `k-tex-26`, `-27` (LH alone) and the R2 rungs `k-tex-55`, `-56` are built.
 - **Q9** is in the gate: a keyed `needs` edge is met in a key where the Harmony step has a clean take, and in every key once the item is clean in 3 keys.
 - **Allow-lists:** none added.
+
+## Owner decision 2026-12-19 (mockup)
+- docs/mock-lh-foundations-pending.html approved: the closed look (Drills list row, skill map, path, tap to the Harmony brief), Q6 the other hand greyed and heard, the per-chord A / B chip, the faded instruction ladder (L1–4 exact type with chips, L5–6 family, L7+ any voicing). Build note: "A/B" is one term in one isolate so it reads A/B in Hebrew. Supersedes the drafts docs/mock-closed-step.html and the Q6/Q8/A-B frames of docs/mock-from-symbols.html.
