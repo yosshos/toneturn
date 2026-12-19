@@ -26,7 +26,6 @@ const LF1_ALLOW: Record<string, string> = {
   'k-gospel-1': HELD,
   'k-gospel-4': HELD,
   'k-gospel-6': HELD,
-  'k-gospel-8': HELD,
   'k-tex-8': '[check] its LH plays 3-note fourths in 2 under the filled octaves; k-tex-24 (So What, LH alone) holds 2 of them',
 };
 /** LF2 known exceptions: step → reason. Only shrinks. */
