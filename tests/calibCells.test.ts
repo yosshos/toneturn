@@ -67,8 +67,9 @@ describe('piano sub-area × level cells', () => {
     // and time@3 (k-rhythm-4) is odd meters below their first level L6; touch@0 → articulation@0 was refilled by B10
     const perSub: Record<string, string | null> = {};
     expect(Object.keys(perSub).sort()).toEqual(Object.keys(EMPTIED).sort());
-    // (byear@3 is refilled at the area by transposition L3, k-ear-19, B10; its harmonic@3 stays the §5.2 move's)
-    expect(KNOWN_EMPTY['harmonic@3']).toMatch(/CALIBRATION/);
+    // (byear@3 was refilled at the area by transposition L3, k-ear-19, B10; harmonic@3 by AUDIT-PIANO-READY S4: k-ear-26 / -27)
+    expect(KNOWN_EMPTY['harmonic@3']).toBeUndefined();
+    expect(stepsOfSub('harmonic', 3)).toEqual(['k-ear-26', 'k-ear-27']);
     expect(stepsOfSub('transpose', 3)).toEqual(['k-ear-19']);
     for (const cell of Object.values(perSub)) if (cell) expect(KNOWN_EMPTY[cell], cell).toMatch(/CALIBRATION/);
     expect(stepsOfSub('subdivision', 3)).toContain('k-rhythm-9');

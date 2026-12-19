@@ -186,7 +186,7 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   ['arpeggios', { arpeggios: range(1, 31) }],
   ['cadences', { connect: range(1, 16) }],
   ['fingers', { fingers: [1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20], scales: [7, 8] }],
-  ['control', { dynamics: [3, 4, 5, 13, 14, 15, 16, 19, 20, 21], articulation: [1, 2, 9, 17, 18], balance: [6, 7, 8, 28, 29, 30], reading: [11, 12], pedal: [10] }],
+  ['control', { dynamics: [3, 4, 5, 13, 14, 15, 16, 19, 20, 21], articulation: [1, 2, 9, 17, 18, 22, 23, 31, 32, 33, 34], balance: [6, 7, 8, 28, 29, 30], reading: [11, 12], pedal: [10] }],
   ['advanced', { fingers: [1, 3, 4, 5, 8, 9, 10], hands: [2, 6, 7, 11], articulation: [12, 13] }],
   ['harris', { lines: [2, 3, 4, 5, 6, 7, 8, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 27, 28, 29], scales: [1, 25, 26], build: [9, 10], connect: [13] }],
   ['k-sixdim', { connect: [2, 3, 5, 8, 9, 10, 11, 12], build: [1, 4, 6, 7, 13, 14] }],
@@ -201,8 +201,8 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   // SOLO v0.6 §10.3: the mixed patterns (stride, walking-and-stride groups) home in LH harmony and credit Bass by component
   // (STEP_ALSO); accomp-7 (pop LH: the 1-5-8-9-10 sweep, a line that never strikes a note again: lhParts.ts) Bass, as §10.3
   ['accomp', { lhharmony: [1, 3, 4, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, ...range(30, 37)], bass: [2, 5, 7, 8, ...range(21, 29)], comping: [6] }],
-  ['k-ear', { harmonic: [5, 6, 7, 10, 11, 12, 13, 14, 15, 16], melodic: [1, 2, 3, 4, 9], transpose: [8, 17, 18, 19, 20, 21, 22, 23] }],
-  ['k-rhythm', { subdivision: [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], oddmeter: [4], pulse: range(16, 25) }],
+  ['k-ear', { harmonic: [5, 6, 7, 10, 11, 12, 13, 14, 15, 16, 26, 27, 28, 29], melodic: [1, 2, 3, 4, 9, 24, 25], transpose: [8, 17, 18, 19, 20, 21, 22, 23] }],
+  ['k-rhythm', { subdivision: [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], oddmeter: [4], pulse: range(16, 27) }],
   ['k-vl', { connect: range(1, 8) }],
   ['k-keys', { connect: range(1, 12) }],
   ['k-vocab', { lines: [2, 3, 4, 5, 6, 7, 8, 9], pulse: [1, 10] }],

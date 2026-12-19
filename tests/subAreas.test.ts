@@ -50,7 +50,8 @@ describe('STEP_SUB', () => {
     // + v0.2's 30 (k-sharm-71, k-comp-17/18, the RH rungs k-tex-28…46, k-comp-11/12, accomp-19/20; Q2: k-tex-26/27/55/56)
     // + SPEC-HARMONY-ORDER v0.2 §3.1's 6 stage steps (k-sharm-72…77)
     // + AUDIT-TECH-CANON §6's 12 (arpeggios-24…31, scales-41/42, fingers-19/20) and the classical left hand's 17 (accomp-21…37)
-    expect(shown).toHaveLength(850 + 42 + 9 + 23 + 30 + 6 + 12 + 17 + STAGES.length);
+    // + AUDIT-PIANO-READY S4's 14 (control-22, -23, -31…34; k-ear-24…29; k-rhythm-26, -27)
+    expect(shown).toHaveLength(850 + 42 + 9 + 23 + 30 + 6 + 12 + 17 + 14 + STAGES.length);
     const ids = shown.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(Object.keys(STEP_SUB).sort()).toEqual([...ids].sort());

@@ -93,6 +93,11 @@ const SPARSE: readonly { click: ThinClick; bars: number }[] = [
   { click: 'gap', bars: 16 },
   { click: 'bar2', bars: 16 },
   { click: 'bar4', bars: 16 },
+  // AUDIT-PIANO-READY S4, Pulse L4 (P4.1, the fermata, still waits for its split): the same scale in 8ths with the click on
+  // 1 and 3, then on 2 and 4 (Trinity G4 scales from ♩60 in 8ths, SPEC-TIME-DEPTH §3.3): the step between the half-note
+  // chords with that click (L3) and the click on 1 only (L5)
+  { click: '13', bars: 8 },
+  { click: '24', bars: 8 },
 ];
 /** Written tempo changes as per-bar step ratios (the `TempoChange` the click follows; §5.3): 0 a rit. over the last 2 of 8
  *  bars (P5.2); 1 rit. (bars 3–4), a tempo (bar 5), accel. (bars 7–8) (P7.2). [I] ratios. */
@@ -430,11 +435,11 @@ export function genKeysRhythm(s: DrillSpec): Drill {
       const degs = [...prog.degs, ...prog.degs];
       const rhs = voiceTriads(key, [...degs, 0]);
       const root = (d: number) => 40 + mod(key + MAJ[mod(d, 7)] - 40, 12);
+      // op 2 / 3 of kr-prog (Pulse L4, AUDIT-PIANO-READY S4): the chords in quarters, the root in half notes under them
+      const quarters = s.kind === 'kr-prog' && op >= 2;
       degs.forEach((d, bar) => {
-        for (const h of [0, 2]) {
-          n.add(bar * 4 + h, 2, 'L', [root(d)]);
-          n.add(bar * 4 + h, 2, 'R', rhs[bar]);
-        }
+        for (const h of [0, 2]) n.add(bar * 4 + h, 2, 'L', [root(d)]);
+        for (const h of quarters ? [0, 1, 2, 3] : [0, 2]) n.add(bar * 4 + h, quarters ? 1 : 2, 'R', rhs[bar]);
       });
       n.add(degs.length * 4, 4, 'L', [root(0)]);
       n.add(degs.length * 4, 4, 'R', rhs[degs.length]);
@@ -443,7 +448,8 @@ export function genKeysRhythm(s: DrillSpec): Drill {
         const nm = k === '24' ? t('click on 2 and 4', 'קליק על 2 ו־4') : t('click on 1 and 3', 'קליק על 1 ו־3');
         // (the progression never breaks at its dashes: word joiners keep "I–vi–IV–V" on one line)
         const pn = prog.name.replace(/–/g, '\u2060–\u2060');
-        const d = done(s, n, tk(`Half-note chords, ${nm.en}: ${pn}`, `אקורדים בחצאים, ${nm.he}: ${pn}`, key), 60, { evenness: true, hands: true });
+        const kd = quarters ? t('Quarter-note chords', 'אקורדים ברבעים') : t('Half-note chords', 'אקורדים בחצאים');
+        const d = done(s, n, tk(`${kd.en}, ${nm.en}: ${pn}`, `${kd.he}, ${nm.he}: ${pn}`, key), 60, { evenness: true, hands: true });
         return withClick(d, k);
       }
       const nm = op % 2 ? t('rit., a tempo, accel.', 'האטה, חזרה לטמפו, האצה') : t('a rit. at the end', 'האטה בסוף');
@@ -461,7 +467,7 @@ export function genKeysRhythm(s: DrillSpec): Drill {
       }
       n.add(sp.bars * 4, 4, 'R', [T]);
       n.add(sp.bars * 4, 4, 'L', [B]);
-      const say = { one: t('click on 1 only', 'קליק רק על 1'), gap: t('click every other bar', 'קליק בתיבה כן, בתיבה לא'), bar2: t('click on 1 every 2\u00a0bars', 'קליק על 1 כל 2\u00a0תיבות'), bar4: t('click on 1 every 4\u00a0bars', 'קליק על 1 כל 4\u00a0תיבות') }[sp.click as 'one' | 'gap' | 'bar2' | 'bar4'];
+      const say = { '13': t('click on 1 and 3', 'קליק על 1 ו־3'), '24': t('click on 2 and 4', 'קליק על 2 ו־4'), one: t('click on 1 only', 'קליק רק על 1'), gap: t('click every other bar', 'קליק בתיבה כן, בתיבה לא'), bar2: t('click on 1 every 2\u00a0bars', 'קליק על 1 כל 2\u00a0תיבות'), bar4: t('click on 1 every 4\u00a0bars', 'קליק על 1 כל 4\u00a0תיבות') }[sp.click as '13' | '24' | 'one' | 'gap' | 'bar2' | 'bar4'];
       const d = done(s, n, tk(`Scale in 8ths, ${say.en}`, `סולם בשמיניות, ${say.he}`, key), 60, { evenness: true, hands: true });
       return withClick(d.beats > 32 ? { ...d, paged: true } : d, sp.click);
     }
@@ -521,6 +527,9 @@ export function keysRhythmFamily(): FamilyDef {
       L(23, 'A bar with the click, a bar without', 'תיבה עם קליק ותיבה בלי', [K('kr-sparse', 1, 72)], [0, 7, 5, 2], [72, 120]),
       L(24, 'The click every 2 bars; rit., a tempo, accel.', 'קליק כל 2 תיבות; האטה, חזרה לטמפו, האצה', [K('kr-sparse', 2, 72), K('kr-tempo', 1, 60)], [0, 7, 5, 2], [72, 130]),
       L(25, 'The click every 4 bars', 'קליק כל 4 תיבות', [K('kr-sparse', 3, 72)], [0, 7, 5, 2], [72, 140]),
+      // AUDIT-PIANO-READY S4, Pulse L4: a scale in 8ths and the pop chords in quarters, the click on 1 and 3 or on 2 and 4
+      L(26, 'Steady 8ths with the click on 1 and 3, or on 2 and 4', 'שמיניות יציבות עם קליק על 1 ו־3, או על 2 ו־4', [K('kr-sparse', 4, 60), K('kr-sparse', 5, 60)], [0, 7, 5, 2], [60, 100]),
+      L(27, 'Pop changes on every beat, the click on 1 and 3, or on 2 and 4', 'מהלך פופ על כל פעמה, קליק על 1 ו־3, או על 2 ו־4', [K('kr-prog', 2, 60), K('kr-prog', 3, 60)], [0, 7, 5, 2], [60, 100]),
     ],
   };
 }
