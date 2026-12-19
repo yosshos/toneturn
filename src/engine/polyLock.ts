@@ -4,7 +4,7 @@
 // Pure: patterns, windows, grading, the run state.
 
 import type { DynName } from './courseSocial';
-import { countInBeats } from './drills/timeline';
+import { countInBeats, countInClicks } from './drills/timeline';
 
 export type Lane = 'L' | 'R';
 export interface PolyRound {
@@ -128,9 +128,8 @@ export interface PolyBacking {
 export function polyBacking(r: PolyRound, bpm: number, bars = POLY_BARS): PolyBacking {
   const beat = 60 / bpm;
   const bb = barBeatsOf(r);
-  const clicks: PolyBacking['clicks'] = [];
   const ci = countInBeats(bb);
-  for (let i = 0; i < ci; i++) clicks.push({ t: i * beat, accent: i % bb === 0, count: true });
+  const clicks: PolyBacking['clicks'] = countInClicks(ci, beat, bb);
   const responseAt = ci * beat;
   const wood: number[] = [];
   const drums: ('k' | 's')[] = [];

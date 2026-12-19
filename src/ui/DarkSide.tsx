@@ -16,6 +16,7 @@ import { TierChips } from './TierChips';
 import { GameDebrief } from './session/GameDebrief';
 import { IsoMix } from './Iso';
 import { BeatDots, Sym, WhyLine } from './NewGameBits';
+import { beatClicks, countInClicks } from '../engine/drills/timeline';
 
 const TX = {
   en: {
@@ -83,10 +84,8 @@ function loopEvents(item: DarkItem, bpm: number, t0: number): NoteEvent[] {
 /** Count-in (woodblock) then a click on every beat, the downbeats accented. */
 function loopTimeline(bpm: number) {
   const beat = 60 / bpm;
-  const clicks: { t: number; accent: boolean; count?: boolean; soft?: boolean }[] = [];
   const n = darkCountIn();
-  for (let k = 0; k < n; k++) clicks.push({ t: k * beat, accent: k % 4 === 0, count: true });
-  for (let b = 0; b < DARK_BARS * 4; b++) clicks.push({ t: (n + b) * beat, accent: b % 4 === 0, soft: b % 4 !== 0 });
+  const clicks = [...countInClicks(n, beat), ...beatClicks(DARK_BARS * 4, n, beat)];
   return { clicks, wood: [] as number[], responseAt: n * beat, responseEnd: (n + DARK_BARS * 4) * beat + 0.2 };
 }
 

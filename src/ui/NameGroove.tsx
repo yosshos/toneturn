@@ -61,9 +61,10 @@ export function NameGroove({ lang, settings, saved, onSave, onExit, onResult, be
     try {
       await piano.unlock();
       const snd = grooveSound(roundOf(s));
-      // the answer clock starts with the first sound (the first time only)
-      if (t0.current === null) t0.current = performance.now() + 60;
-      await piano.play(snd.events, snd.length, ac.signal);
+      // the answer clock starts with the first sound, when it is HEARD (the first time only)
+      await piano.play(snd.events, snd.length, ac.signal, (heard) => {
+        if (t0.current === null) t0.current = heard;
+      });
     } catch {
       /* stopped or no audio */
     }

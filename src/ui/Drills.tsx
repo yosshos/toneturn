@@ -311,7 +311,7 @@ import { itemTier } from '../engine/drills/tiers';
 import { bandLine, type TakeBand } from '../engine/stretch';
 import { getGradeTier, setGradeTier } from '../engine/drills/analyze';
 import { askAi } from '../cloud/ai';
-import { defaultChannel, READ_FAMILIES } from '../engine/drills/channel';
+import { defaultChannel, hiddenHeard, READ_FAMILIES } from '../engine/drills/channel';
 import { aboveClosedTempo, channelOfMode, courseOfInstrument, fadeable, memoryOpenOf, READING_FAMILY, rhythmDrill, sightForToday, staffFade, type GateInput } from '../engine/channelPlan';
 import type { Fade } from '../engine/presentation'; // phase 6: channels, visible
 import { FadedScore } from './FadedScore';
@@ -2855,7 +2855,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       const cs = coachRef.current;
       const rot = cs && !cs.ks && cs.keyIdx > 0 ? cs.keys[cs.keyIdx - 1] : null;
       const st0 = stateOf(d);
-      return diagnose({ site: o.site, drill: d, takeDrill: td, played, verdict: m.verdict, src: m.src ?? inputSource(d).src, clickBpm: o.clickBpm, timed: o.timed, prevSpec: diagPrev.current.id === d.itemId ? diagPrev.current.prev : null, rotationKey: rot, d4: { channel: channelOf(d, st0), hiddenHeard: d.show === 'none' && !!(d.listen || d.phrase), briefNamesHands: noteMatcherScope(d.spec) }, ...(o.frames ? { frames: o.frames } : {}) });
+      return diagnose({ site: o.site, drill: d, takeDrill: td, played, verdict: m.verdict, src: m.src ?? inputSource(d).src, clickBpm: o.clickBpm, timed: o.timed, prevSpec: diagPrev.current.id === d.itemId ? diagPrev.current.prev : null, rotationKey: rot, d4: { channel: channelOf(d, st0), hiddenHeard: hiddenHeard(d), briefNamesHands: noteMatcherScope(d.spec) }, ...(o.frames ? { frames: o.frames } : {}) });
     } catch {
       return null;
     }
@@ -2884,7 +2884,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
         site: 'drill',
         prevSpec: diagPrev.current.id === d.itemId ? diagPrev.current.prev : null,
         rotationKey: rot,
-        d4: { channel: channelOf(d, st0), hiddenHeard: d.show === 'none' && !!(d.listen || d.phrase), briefNamesHands: noteMatcherScope(d.spec) },
+        d4: { channel: channelOf(d, st0), hiddenHeard: hiddenHeard(d), briefNamesHands: noteMatcherScope(d.spec) },
         heard: src === 'mic' ? heardShare(takeDrill, o.clickBpm, o.frames) : null,
         hasState: (id) => !!(local.current[id] ?? items[id]),
         ...pol,
@@ -5185,7 +5185,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
     try {
       const src = m.src ?? inputSource(d).src;
       const t0 = performance.now();
-      const out = fastPath({ drill: d, m, played, per: npbOf(d), clickBpm: d.startBpm, cal, src, timed: !d.untimed && !d.rubatoOnly, site: 'level', d4: { channel, measuredSection: measured, hiddenHeard: d.show === 'none' && !!(d.listen || d.phrase), briefNamesHands: noteMatcherScope(d.spec) }, hasState: (id) => !!items[id], micLive: true, now: () => performance.now(), deadline: t0 + 50 });
+      const out = fastPath({ drill: d, m, played, per: npbOf(d), clickBpm: d.startBpm, cal, src, timed: !d.untimed && !d.rubatoOnly, site: 'level', d4: { channel, measuredSection: measured, hiddenHeard: hiddenHeard(d), briefNamesHands: noteMatcherScope(d.spec) }, hasState: (id) => !!items[id], micLive: true, now: () => performance.now(), deadline: t0 + 50 });
       const fo = fastOutcome(out, d.itemId, src);
       if (!fo) return null;
       if (fo.fire && fo.soundTo) {

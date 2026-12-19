@@ -11,7 +11,7 @@
 
 import type { DynName } from './courseSocial';
 import { rng } from './newGamesKit';
-import { countInBeats } from './drills/timeline';
+import { beatClicks, countInBeats, countInClicks } from './drills/timeline';
 import { MAJOR_KEY_NAMES } from './keyNames';
 
 export type BGame = 'staffrunner' | 'rootcatch' | 'strumchange' | 'rebound' | 'singback';
@@ -271,8 +271,6 @@ export function bResult(s: BSave, lastBpm: number) {
 export function lapClicks(bpm: number, beats: number, meter = 4) {
   const countIn = bCountIn(meter);
   const beat = 60 / bpm;
-  const clicks: { t: number; accent: boolean; count?: boolean; soft?: boolean }[] = [];
-  for (let k = 0; k < countIn; k++) clicks.push({ t: k * beat, accent: k % meter === 0, count: true });
-  for (let b = 0; b < beats; b++) clicks.push({ t: (countIn + b) * beat, accent: b % meter === 0, soft: b % meter !== 0 });
+  const clicks = [...countInClicks(countIn, beat, meter), ...beatClicks(beats, countIn, beat, meter)];
   return { clicks, wood: [] as number[], countIn, responseAt: countIn * beat, responseEnd: (countIn + beats) * beat + 0.25 };
 }

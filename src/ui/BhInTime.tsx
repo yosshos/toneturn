@@ -32,6 +32,7 @@ import { midi as midiInput } from '../speech/midi';
 import { G2Head, prefersCalm } from './Flight';
 import type { GameScreenProps } from './gameProps';
 import { piano } from './services';
+import { useTakeClock } from './useTakeClock';
 import { TierChips } from './TierChips';
 import { InputCheck } from './InputCheck';
 import { GameDebrief } from './session/GameDebrief';
@@ -136,6 +137,7 @@ export function BhInTime({ lang, settings, saved, onSave, onExit, onResult, best
     };
   }, []);
 
+  const clock = useTakeClock();
   const stop = () => {
     acRef.current?.abort();
     acRef.current = null;
@@ -207,16 +209,13 @@ export function BhInTime({ lang, settings, saved, onSave, onExit, onResult, best
       /* audio may still start */
     }
     const b = backing(take);
-    // piano.play schedules 60 ms ahead; beat 1 of bar 1 comes after the count-in.
-    origin.current = performance.now() + 60 + b.startSec * 1000;
     playing.current = true;
     setBar(-1);
     setPhase('play');
-    try {
-      await piano.play(b.events, b.length, ac.signal);
-    } catch {
-      return; // left the screen
-    }
+    ac.signal.addEventListener('abort', clock.stop, { once: true });
+    // the one take clock: beat 1 of bar 1 (after the count-in) is when it is HEARD
+    const zero = await clock.play({ bpm: take.bpm, events: b.events, length: b.length, zeroBeat: (b.startSec * take.bpm) / 60, beats: take.bars.length * 4, onZero: (perf) => (origin.current = perf) });
+    if (zero === null) return; // left the screen
     if (acRef.current !== ac) return;
     playing.current = false;
     const lat = run.input === 'midi' ? (settings.midiLatencyMs ?? 0) : (settings.tapLatencyMs ?? 0);

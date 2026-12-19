@@ -6,7 +6,7 @@
 // time engine): beat 0 is when the band's `zeroBeat` is heard. Screens own no timer: `useClockBeat` re-renders them.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { countInBeats } from '../engine/drills/timeline';
+import { beatClicks, countInBeats, countInClicks } from '../engine/drills/timeline';
 import { frameLead } from '../engine/playhead';
 import type { NoteEvent } from '../engine/lesson';
 import { piano } from './services';
@@ -116,9 +116,7 @@ export function useTakeClock(): {
     zero.current = null;
     // the one time engine's count-in (whole bars, at least 4 beats, the same at every tempo)
     const ci = o.countIn === false ? 0 : countInBeats(o.meter);
-    const clicks: { t: number; accent: boolean; count?: boolean; soft?: boolean; silent?: boolean }[] = [];
-    for (let k = 0; k < ci; k++) clicks.push({ t: k * beatSec, accent: k % o.meter === 0, count: true });
-    for (let k = 0; k < Math.ceil(o.beats - 1e-6); k++) clicks.push({ t: (ci + k) * beatSec, accent: k % o.meter === 0, soft: k % o.meter !== 0, ...(o.noClick ? { silent: true } : {}) });
+    const clicks = [...countInClicks(ci, beatSec, o.meter), ...beatClicks(Math.ceil(o.beats - 1e-6), ci, beatSec, o.meter, !!o.noClick)];
     setRunning(true);
     setCounting(ci);
     let z: number | null = null;

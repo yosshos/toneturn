@@ -15,6 +15,7 @@ import type { CourseId } from '../engine/courses';
 import { midi } from '../speech/midi';
 import { useHasMidi } from './useHasMidi';
 import { piano } from './services';
+import { useTakeClock } from './useTakeClock';
 import { Icon } from './icons';
 import { AxisName } from './AxisName';
 import { ExitLevelUp } from './session/ExitLevelUp';
@@ -39,6 +40,7 @@ export function ImprovCheck({ lang, course, t, items, rid, tier, stats, onTake, 
   const bpm = Math.min(L.bpm, tier === 1 ? 92 : tier === 2 ? 104 : 116);
   const beatS = 60 / bpm;
   const ctl = useRef<AbortController | null>(null);
+  const clock = useTakeClock();
   const t0 = useRef(0);
   const notes = useRef<PlayedNote[]>([]);
   const open = useRef(new Map<number, number>());
@@ -76,8 +78,9 @@ export function ImprovCheck({ lang, course, t, items, rid, tier, stats, onTake, 
     await piano.unlock();
     notes.current = [];
     open.current.clear();
-    t0.current = performance.now() + 60 + b.startBeat * beatS * 1000;
-    await piano.play([...b.events, ...clicks], b.length, c.signal).catch(() => {});
+    c.signal.addEventListener('abort', clock.stop, { once: true });
+    // the one take clock: beat 0 is when the band's downbeat is HEARD
+    await clock.play({ bpm, events: [...b.events, ...clicks], length: b.length, zeroBeat: b.startBeat, beats: total, onZero: (perf) => (t0.current = perf) });
     const done = !c.signal.aborted;
     c.abort();
     t0.current = 0;

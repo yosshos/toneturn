@@ -18,6 +18,9 @@ export const D4_EAR_FAMILIES: ReadonlySet<string> = new Set([...EAR_FAMILIES, 'd
 /** Families of fresh reading material (sight-reading). */
 export const READ_FAMILIES: ReadonlySet<string> = new Set(['k-read', 'g-reading', 'b-read', 'b-posread', 'b-up-read', 'd-read']);
 
+/** A drill heard first with its notation hidden (`show: 'none'` with `listen` / `phrase`): the ONE test of it (the channel, the diagnosis's D4 input). */
+export const hiddenHeard = (d: Partial<Pick<Drill, 'show' | 'listen' | 'phrase'>>): boolean => d.show === 'none' && !!(d.listen || d.phrase);
+
 /**
  * The channel of a take when the caller does not say: an ear family is ear (fresh on the item's first take), a reading
  * family is read at sight on its first take; everything else is played with its notation on screen after a demo, so
@@ -31,7 +34,7 @@ export function defaultChannel(drill: Pick<Drill, 'spec'> & Partial<Pick<Drill, 
   const fam = drill.spec.family as string;
   if (EAR_FAMILIES.has(fam)) return first ? 'ear-fresh' : 'ear-known';
   // a drill heard first with its notation hidden (a melody by ear, hear and continue — repMelody.ts) is an ear take
-  if (drill.show === 'none' && (drill.listen || drill.phrase)) return first ? 'ear-fresh' : 'ear-known';
+  if (hiddenHeard(drill)) return first ? 'ear-fresh' : 'ear-known';
   if (READ_FAMILIES.has(fam)) return first ? 'page-sight' : 'page-known';
   return 'page-known';
 }
