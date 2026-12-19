@@ -2072,8 +2072,17 @@ function genClassicLH(s: DrillSpec): Drill {
     // hands together the right hand plays the top voice, so the left hand takes the other voices only: the chord's
     // pitch classes without that one (the leading tone on top is never sounded again below it)
     const top = Math.max(...rh[i]);
-    const inner = rh[i].filter((_, j) => j !== rh[i].indexOf(top));
-    const pcs = new Set((s.hands === 'RL' ? [...inner, b, c.bass + key] : [...c.rh.map((p) => p + key), c.bass + key]).map((p) => mod(p, 12)));
+    const pcs = new Set([...c.rh.map((p) => p + key), c.bass + key].map((p) => mod(p, 12)));
+    if (s.hands === 'RL') {
+      // the left hand takes every chord tone but the top voice's (a note the right hand sounds is not doubled below it); a
+      // figure needs three tones, so when that leaves only a dyad the top's pitch class goes back in (a triad under its 5th),
+      // except the leading tone, never sounded again below it: there the bass's 5th joins (the V7 whose voicing left it out).
+      // Else the Alberti and the broken chords degenerate to a bass note and one repeated tone, which reads as a bass line.
+      const topPc = mod(top, 12);
+      pcs.delete(topPc);
+      pcs.add(mod(b, 12));
+      if (pcs.size < 3) pcs.add(mod(topPc - key, 12) !== 11 ? topPc : mod(b + 7, 12));
+    }
     const upper: number[] = [];
     for (let p = b + 1; p < b + 12; p++) if (pcs.has(mod(p, 12)) && mod(p, 12) !== mod(b, 12)) upper.push(p);
     if (!upper.length) upper.push(b + 12);
