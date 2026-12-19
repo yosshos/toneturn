@@ -480,11 +480,6 @@
   color: var(--sl-dim);
   text-align: start;
 }
-.sl:dir(rtl) .sl-mrow .rl,
-[dir='rtl'] .sl .sl-mrow .rl {
-  text-align: right;
-  order: 2;
-}
 .sl .sl-mrow .n {
   flex: 1;
   min-inline-size: 0;
@@ -511,6 +506,29 @@
 }
 .sl .sl-mrow .n.diff i {
   color: var(--red);
+}
+.sl .sl-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.sl .sl-mark {
+  display: inline-block;
+  vertical-align: middle;
+}
+.sl .sl-mark.hit {
+  fill: currentColor;
+}
+.sl .sl-mark.miss {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+.sl .sl-mark.wrong {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
 }
 .sl .sl-staff line.st {
   stroke: #66597d;

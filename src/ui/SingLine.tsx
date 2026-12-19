@@ -26,14 +26,15 @@ import { BrowserPitchCapture } from '../speech/pitchCapture';
 import { midi } from '../speech/midi';
 import type { Settings } from '../storage/progress';
 import type { GameScreenProps } from './gameProps';
-import { piano, SIMULATED } from './services';
+import { piano } from './services';
 import { G2Head, prefersCalm } from './Flight';
 import { InputCheck } from './InputCheck';
 import { GameDebrief } from './session/GameDebrief';
 import { IsoMix } from './Iso';
 import { Icon } from './icons';
 import { noteNameIn } from './BeginnerShell';
-import { useMidiKeyboard } from './midiKeyboard';
+import { designReview, useMidiKeyboard } from './midiKeyboard';
+import { useStudioFrame } from './GameCover';
 import { startLevel } from './SingLineTile';
 import { chordName, SL_TX, slRetryLine, slVerdictText, type Lang } from './singLineText';
 
@@ -313,6 +314,17 @@ function Beats({ count, beats, now, lang }: { count: number | null; beats: numbe
   );
 }
 
+/** The Why? row's marks, drawn (a text glyph is not a control symbol): hit = filled dot, missed = ring, wrong or extra = cross. */
+function SLMark({ k }: { k: 'hit' | 'miss' | 'wrong' }) {
+  return (
+    <svg className={`sl-mark ${k}`} viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
+      {k === 'hit' && <circle cx="6" cy="6" r="4.2" />}
+      {k === 'miss' && <circle cx="6" cy="6" r="3.8" />}
+      {k === 'wrong' && <path d="M2.6 2.6 9.4 9.4 M9.4 2.6 2.6 9.4" />}
+    </svg>
+  );
+}
+
 /** Why?: the sung line on one staff (names under it) and the played line under it, with the marks and their legend. */
 function WhyBlock({ fb, lang, settings }: { fb: NonNullable<Feedback['why']>; lang: Lang; settings: Settings }) {
   const { line, v, keyPc } = fb;
@@ -324,7 +336,6 @@ function WhyBlock({ fb, lang, settings }: { fb: NonNullable<Feedback['why']>; la
   // treble staff; a staff step = half a gap; 0 = E4 (the bottom line)
   const LET = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
   const step = (m: number) => LET[pc(m)] + 7 * (Math.floor(m / 12) - 1) - (2 + 7 * 4);
-  const mk = { hit: '●', miss: '○', wrong: '✕' } as const;
   return (
     <div className="sl-card sl-why" data-sl-why="1">
       <div className="sl-mrow" dir="ltr">
@@ -362,12 +373,23 @@ function WhyBlock({ fb, lang, settings }: { fb: NonNullable<Feedback['why']>; la
           {line.map((_, i) => (
             <span key={i} className={`n ${v.marks[i] !== 'hit' ? 'diff' : ''}`}>
               {v.got[i] !== null ? <bdi>{name(v.got[i]!)}</bdi> : '–'}
-              <i>{mk[v.marks[i]]}</i>
+              <i>
+                <SLMark k={v.marks[i]} />
+              </i>
             </span>
           ))}
         </div>
       )}
-      {v && <p className="sl-legend">{T.legend[lang]}</p>}
+      {v && (
+        <p className="sl-legend">
+          {(['hit', 'miss', 'wrong'] as const).map((k) => (
+            <span key={k}>
+              <SLMark k={k} />
+              {T.markWord[k][lang]}
+            </span>
+          ))}
+        </p>
+      )}
     </div>
   );
 }
@@ -458,8 +480,8 @@ export function SLLevelsSheet({ lang, ladder, start, level, stage, onPick, onClo
 
 // ------------------------------------------------------------------------------------------------ demo states
 
-/** The labelled simulator's take states (?sim=1&sldemo=…), for the design-review screenshots only. */
-const demoOf = (): string | null => (SIMULATED && typeof location !== 'undefined' ? new URLSearchParams(location.search).get('sldemo') : null);
+/** The labelled simulator's take states (?sim=1&sldemo=…; automated runs too), for the design-review screenshots only. */
+const demoOf = (): string | null => (designReview() && typeof location !== 'undefined' ? new URLSearchParams(location.search).get('sldemo') : null);
 const DEMO_CHART: SLChord[] = [
   { root: 2, q: 'm7', beats: 2 },
   { root: 7, q: '7', beats: 2 },
@@ -513,6 +535,9 @@ function demoState(d: string, settings: Settings, lang: Lang): { view: View; sta
 export function SingLine({ lang, settings, saved, onSave, onExit, onResult, best, tier, ladder }: GameScreenProps & { ladder?: LadderState }) {
   const calm = prefersCalm(settings);
   const kb = useMidiKeyboard();
+  // the take keeps its own header: the shared studio game frame (data-gframe) still styles it
+  const headRef = useRef<HTMLElement>(null);
+  useStudioFrame(headRef);
   const resumable = isSLSave(saved) ? saved : null;
   const start = useMemo(() => startLevel(tier), [tier]);
   const open0 = ladderOpen(ladder, start);
@@ -1110,7 +1135,7 @@ export function SingLine({ lang, settings, saved, onSave, onExit, onResult, best
   const bestShown = Math.max(bestLine, cleanNow);
   return (
     <main className={cls} data-game="singline" data-phase={ph} data-sl-stage={stage}>
-      <header className="screen-head g2-head sl-head">
+      <header className="screen-head g2-head sl-head" ref={headRef}>
         <button className="icon-btn" onClick={back} aria-label={T.stop[lang]} title={T.stop[lang]} data-sl-stop>
           <Icon k="stop" />
         </button>

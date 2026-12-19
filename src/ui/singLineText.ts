@@ -4,6 +4,7 @@
 import type { SLChord, SLLine, SLRetry, SLStage } from '../engine/singLine';
 import type { Settings } from '../storage/progress';
 import { noteNameIn } from './BeginnerShell';
+import { countNoun } from '../engine/plural';
 
 export type Lang = 'he' | 'en';
 type L2 = Record<Lang, string>;
@@ -29,7 +30,7 @@ export const SL_TX = {
   title: t('Sing Your Line', 'שרים ומנגנים'),
   blurb: t('Sing a line you hear inside, then play it.', 'שרים קו ששומעים בפנים, ואז מנגנים אותו.'),
   brief0: t('Sing 3 notes over the drone, then play them.', 'שירו 3 צלילים מעל הצליל הממושך, ואז נגנו אותם.'),
-  brief: { en: (n: number) => `Sing a ${n}-bar line, then play what you sang.`, he: (n: number) => `שירו קו של ${n} תיבות, ואז נגנו את מה ששרתם.` },
+  brief: { en: (n: number) => `Sing a ${n}-bar line, then play what you sang.`, he: (n: number) => `שירו קו של ${countNoun(n, 'תיבות', 'he')}, ואז נגנו את מה ששרתם.` },
   briefTogether: t('Sing and play the line together.', 'שירו ונגנו את הקו ביחד.'),
   needsMidi: t('This game needs a MIDI keyboard: the mic hears your voice, the keys come in by MIDI.', 'המשחק צריך מקלדת MIDI: המיקרופון שומע את הקול, והמקשים נכנסים ב־MIDI.'),
   needsMidiShort: t('Needs a MIDI keyboard', 'צריך מקלדת MIDI'),
@@ -78,7 +79,7 @@ export const SL_TX = {
   phaseTogether: t('Sing + play', 'שרים + מנגנים'),
   singAgain: t('Sing again', 'שרים שוב'),
   getReady: t('Get ready to sing', 'מתכוננים לשיר'),
-  barsThenPlay: { en: (n: number) => `${n} bars, then play them`, he: (n: number) => `${n} תיבות, ואז מנגנים אותן` },
+  barsThenPlay: { en: (n: number) => `${countNoun(n, 'bars', 'en')}, then play them`, he: (n: number) => `${countNoun(n, 'תיבות', 'he')}, ואז מנגנים אותן` },
   notesThenPlay: { en: (n: number) => `${n} notes, then play them`, he: (n: number) => `${n} צלילים, ואז מנגנים אותם` },
   countIn: t('Count-in…', 'ספירה…'),
   listening: t('Listening to your voice', 'מקשיבים לקול שלכם'),
@@ -87,7 +88,7 @@ export const SL_TX = {
   nowDot: t('Now', 'עכשיו'),
   stripNow: t('Yellow strip: the bar now', 'פס צהוב: התיבה עכשיו'),
   nowPlay: t('Now play it', 'עכשיו מנגנים'),
-  sameBars: { en: (n: number) => `Same ${n} bars, on the click`, he: (n: number) => `אותן ${n} תיבות, על הקליק` },
+  sameBars: { en: (n: number) => `Same ${countNoun(n, 'bars', 'en')}, on the click`, he: (n: number) => `אותן ${countNoun(n, 'תיבות', 'he')}, על הקליק` },
   sameFree: t('In your own time', 'בקצב שלכם'),
   playNextBar: t('Play, on the next bar', 'מנגנים, בתיבה הבאה'),
   keysPlayed: t('Keys you played', 'מקשים שניגנתם'),
@@ -106,7 +107,7 @@ export const SL_TX = {
   why: t('Why?', 'למה?'),
   sung: t('Sung', 'שרתם'),
   played: t('Played', 'ניגנתם'),
-  legend: t('● hit · ○ missed · ✕ wrong or extra', '● נכון · ○ חסר · ✕ שגוי או מיותר'),
+  markWord: { hit: t('hit', 'נכון'), miss: t('missed', 'חסר'), wrong: t('wrong or extra', 'שגוי או מיותר') },
   vTogether: { en: (n: number, m: number) => `Sung ${n} of ${m} with the hands.`, he: (n: number, m: number) => `שרתם ${n} מתוך ${m} יחד עם הידיים.` },
   pause: t("Let's try a shorter line?", 'ננסה קו קצר יותר?'),
   shorter: t('Shorter', 'קצר יותר'),
@@ -162,7 +163,7 @@ export function slRetryLine(r: SLRetry, lang: Lang, settings: Settings, key: num
     held: t('Lift the keys and the pedal before singing.', 'הרימו את הידיים ואת הפדל לפני השירה.'),
     unclear: t('Some notes were unclear: sing a little steadier.', 'חלק מהצלילים לא היו ברורים: שירו קצת יותר יציב.'),
     'd1.short': t(`Too short: ${n} notes, the line needs ${m}.`, `קצר מדי: ${n} צלילים, הקו צריך ${m}.`),
-    'd1.long': t(`Too long: fit it in ${n} bars.`, `ארוך מדי: התאימו אותו ל־${n} תיבות.`),
+    'd1.long': t(`Too long: fit it in ${countNoun(n, 'bars', 'en')}.`, `ארוך מדי: התאימו אותו ${countNoun(n, 'תיבות', 'he', 'ל')}.`),
     d2: t(`Only ${n} different notes: use at least ${m}.`, `רק ${n} צלילים שונים: לפחות ${m}.`),
     d3: t(`One note ${n} times in a row: move after 3.`, `אותו צליל ${n} פעמים ברצף: זוזו אחרי 3.`),
     'd4.up': t('The line only goes up: turn at least once.', 'הקו רק עולה: שנו כיוון לפחות פעם אחת.'),

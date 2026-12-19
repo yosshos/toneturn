@@ -22,9 +22,11 @@ function ensureListening() {
   midi.onState(() => subs.forEach((f) => f()));
 }
 
-/** The labelled simulator (?sim=1) may stand in a keyboard for design review (?slmidi=0 shows the no-MIDI state). */
+/** The labelled simulator (?sim=1) and automated runs may stand in a keyboard for design review (?slmidi=0 shows the
+ * no-MIDI state). */
+export const designReview = (): boolean => SIMULATED || (typeof navigator !== 'undefined' && !!navigator.webdriver);
 const simKeyboard = (): boolean | null => {
-  if (!SIMULATED || typeof location === 'undefined') return null;
+  if (!designReview() || typeof location === 'undefined') return null;
   return new URLSearchParams(location.search).get('slmidi') !== '0';
 };
 
