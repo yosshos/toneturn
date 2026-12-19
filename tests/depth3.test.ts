@@ -40,17 +40,41 @@ describe('path difficulty order (AUDIT-DEPTH-3 §0)', () => {
   });
   // Owner 2026-12-19 (docs/AUDIT-RATING-TIER.md, SPEC-HARMONY-ORDER order of record = (level, rating)): a piano level's path
   // rating is derived from its content tier (path.ts pianoRating = tierBase(tier) + in-tier offset), so inside a family the
-  // difficulty follows the tier, not the level number. A drop with the level number is then right only where the content
-  // tier itself drops (rbr, keyx, ear ...: listed in the 2026-12-19 report as a content question, counted below so it can
-  // only shrink); at an equal or higher tier the rating may not fall by a point or more (a fraction is the frozen offset).
-  // Guitar and bass keep the old rule (never down with the level number).
-  const TIER_DROPS_MAX = 22;
+  // difficulty follows the tier, not the level number (ladderOrder sorts by rating; the number is only an id). A drop with
+  // the level number is right only where the content tier itself drops, and each such level is listed here with the reason
+  // (docs/AUDIT-TIER-DROPS-2026-12-19.md): a separate strand appended after a harder one, or an owner / calibration
+  // placement. The cap is now zero: a new tier drop fails until it is fixed (tier or order) or listed with its reason, and
+  // a listed level that stops dropping fails too (stale entry). Guitar and bass keep the old rule (never down with the number).
+  const TIER_DROP_OK: Record<string, string> = {
+    'k-ear-8': 'the transposition strand (byear / transposition) after "harmonize a melody by ear" (RCM L10, calibration)',
+    'k-ear-17': 'the transposition ladder L1-L8 (AUDIT-BY-EAR 4.4) starts its own strand after the playback levels',
+    'k-rbr-16': 'rule step of its own rule (rb-iiV, L5, SPEC-REHARM 4): the step number is the rule catalogue order',
+    'k-rbr-21': 'rule step of its own rule (rb-pdim, L5, SPEC-REHARM 4)',
+    'k-rbr-25': 'rule step of its own rule (rb-rotate, L5, SPEC-REHARM 4)',
+    'k-rbr-29': 'rule step of its own rule (rb-backcycle, L6, SPEC-REHARM 4)',
+    'k-rbr-34': 'rule step of its own rule (rb-colour-fix, L8, SPEC-REHARM 4), after the beyond-L8 planing',
+    'k-rbr-35': 'rule step of its own rule (rb-dimsub, L6, SPEC-REHARM 4)',
+    'k-rbr-38': 'rule step of its own rule (rb-free-mod, L7, SPEC-REHARM 4)',
+    'k-rbr-44': 'the voice-leading strand (steps 44-52) starts again at L4 after the beyond-L8 sight step',
+    'k-rbr-47': 'rule step of its own rule (rb-nct, L5, SPEC-REHARM 4)',
+    'k-rbr-52': 'rule step of its own rule (rb-func-sub, L4), appended last',
+    'k-nola-5': 'a stride variant appended after the tenths (k-nola-4, advanced, calibration G7+); tier of record from Appendix B',
+    'k-pedal-4': 'the SPEC-PEDAL ladder P5-P6 (levels 4-7) after the half-pedal repertoire step (calibration G7-8)',
+    'k-ctone-6': 'owner decision (SPEC-HARMONIZE 4.3): the counter-line sits at L7 right before its rule rb-bass-chrom',
+    'k-keyx-2': 'a texture menu (broken octaves, leaps, canon, ostinato): each strand has its own tier, not one ladder',
+    'k-keyx-3': 'a texture menu: the canon strand',
+    'k-keyx-5': 'a texture menu: the ostinato strand',
+    'k-keyx-7': 'a texture menu: harmonic-minor canon and ostinato are easier than the broken octaves before them',
+    'k-keys-7': 'the common-diminished modulation strand (keys 7-12) starts at its rung home tier after the pivot-chord steps',
+    'k-odd-3': 'calibration: 9/8 is ABRSM G6, 7/8 is G7, so the 9/8 strand sits below the 7/8 one',
+  };
+  const TIER_DROPS_MAX = Object.keys(TIER_DROP_OK).length;
   it('(c) inside a family, difficulty never goes down with the level number (unless allow-listed; piano: unless its content tier goes down)', () => {
     const allow = new Set([...NON_MONOTONE_FAMILIES, ...BY_GRADE]);
     const by = new Map<string, { lv: number; d: number; ref: string; piano: boolean }[]>();
     for (const s of tech) by.set(s.ladder!.family, [...(by.get(s.ladder!.family) ?? []), { lv: s.ladder!.level, d: s.difficulty, ref: s.ladder!.ref!, piano: s.ladder!.instrument === 'piano' }]);
     const bad: string[] = [];
-    let tierDrops = 0;
+    const dropped = new Set<string>();
     for (const [f, xs] of by) {
       if (allow.has(f)) continue;
       xs.sort((a, b) => a.lv - b.lv);
@@ -58,14 +82,15 @@ describe('path difficulty order (AUDIT-DEPTH-3 §0)', () => {
         const prev = xs[i - 1];
         if (!prev || x.d >= prev.d) return;
         if (x.piano) {
-          if ((contentTierOf(x.ref)?.tier ?? 0) < (contentTierOf(prev.ref)?.tier ?? 0)) return void tierDrops++;
+          if ((contentTierOf(x.ref)?.tier ?? 0) < (contentTierOf(prev.ref)?.tier ?? 0)) { if (!TIER_DROP_OK[x.ref]) bad.push(`${x.ref}: tier drop without a reason (${x.d} < ${prev.d})`); return void dropped.add(x.ref); }
           if (prev.d - x.d < 1) return;
         }
         bad.push(`${f}-${x.lv}: ${x.d} < ${prev.d}`);
       });
     }
     expect(bad).toEqual([]);
-    expect(tierDrops).toBeLessThanOrEqual(TIER_DROPS_MAX);
+    expect([...dropped].sort(), 'a listed level that no longer drops is a stale entry').toEqual(Object.keys(TIER_DROP_OK).sort());
+    expect(dropped.size).toBeLessThanOrEqual(TIER_DROPS_MAX);
   });
   it('the long families are squeezed inside the scale, integers, and the new families sit at ~1190–PATH_CAP', () => {
     // (a piano level's rating is tierBase + an in-tier offset, so it may be fractional; guitar and bass stay integers)
