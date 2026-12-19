@@ -16,7 +16,6 @@ import { lessonSections } from '../engine/placement';
 import { earTestPlan } from '../engine/earLevelTest';
 import { TalkToggle } from './TalkToggle';
 import { PlacementMeter } from './PlacementMeter';
-import { NoteStaff } from './NoteViews';
 import { LineScore } from './ScoreView';
 import { PulseNotes } from './PulseNotes';
 import { SungStaff } from './SungStaff';
@@ -793,7 +792,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
                       <RhythmCircle n={q.cycle.n} pattern={String(c)} size={72} />
                     ) : fmt === 'staff' && staffOf(c) ? (
                       <span className="answer-staff" dir="ltr">
-                        <NoteStaff {...staffOf(c)!} />
+                        <LineScore line={staffOf(c)!} />
                       </span>
                     ) : (
                       // EAR_THEORY_AUDIT: a label with no Hebrew letters ("♭7 1 2 3", "7–3–7", "♭9") reads left to right
@@ -803,7 +802,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
                     {fmt !== 'staff' && <small dir={lb.small && !/[֐-׿]/.test(lb.small) ? 'ltr' : undefined}>{noHyphenBreak(lb.small)}</small>}
                     {fmt === 'hint' && staffOf(c) && (
                       <span className="answer-hint" dir="ltr" aria-hidden="true">
-                        <NoteStaff {...staffOf(c)!} />
+                        <LineScore line={staffOf(c)!} />
                       </span>
                     )}
                     {/* Slice 7: never colour alone — the right answer carries ✓, the chosen wrong one ✕ (ink glyphs). */}

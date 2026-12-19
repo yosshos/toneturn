@@ -61,6 +61,7 @@ import { ClearMarksButton, useClearMarksSignal } from './MarksClear';
 import type { Dyn, ExpNote } from '../engine/drills/types';
 import { lineScore, type LineClef, type StaffLine } from '../engine/notation/linePiece';
 import { staffBox } from '../engine/staffLayout';
+import { measureLabelGlyphs, type VfTextFormatterApi } from './vfTextMetrics';
 
 const FIFTHS_KEY = ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#'];
 const keySpecOf = (fifths: number): string => FIFTHS_KEY[Math.max(0, Math.min(14, fifths + 7))];
@@ -102,14 +103,38 @@ export function ScoreView(props: ScoreViewProps) {
  * grand-staff chord, a phrase ג€” drawn by this engine through engine/notation/linePiece, in a question card. All its bars
  * on one line, the drawing as wide as the old line staff drew it (ג‰ˆ 44 units a note), so the heads keep their size.
  */
-export function LineScore({ line, lang }: { line: StaffLine & { clef?: LineClef }; lang?: 'en' | 'he' }) {
+export function LineScore({ line, lang, labels, marks, now, timeSig = false, spacing = 44, played }: { line: StaffLine & { clef?: LineClef }; lang?: 'en' | 'he'; /** Drawing units a note (fewer: bigger heads on the same width). */ spacing?: number; /** The note played in an item's place (a wrong note: drawn beside it). */ played?: readonly (number | null | undefined)[]; /** A label under each item's head (a lookup name, a degree). */ labels?: readonly (string | undefined)[]; /** A result mark per item. */ marks?: readonly NoteMark[]; /** The due item of a running take (fractional: glides through it; גˆ’1 none): the cursor. */ now?: number; /** Write the time signature (the first line of a passage). */ timeSig?: boolean }) {
   const key = JSON.stringify(line);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- key is the line's content
   const s = useMemo(() => lineScore(line), [key]);
   const n = line.chord || line.grand ? 1 : line.notes.length;
   const bars = s.piece.bars.length;
-  const units = Math.max(220, 90 + n * 44) / bars;
-  return <ScoreView piece={s.piece} clef={s.clef} grand={s.grand} timeSig={false} look="card" barsPerLine={bars} units={units} lang={lang} />;
+  const units = Math.max(220, 90 + n * spacing) / bars;
+  // per item ג†’ per drawn note (a rest has none; a tied continuation keeps its note's mark, never a second label)
+  const byNote = <T,>(xs: readonly (T | undefined)[] | undefined, first: boolean): Map<number, T> | undefined => {
+    if (!xs?.some((x) => x !== undefined && x !== '')) return undefined;
+    const m = new Map<number, T>();
+    xs.forEach((x, i) => {
+      const k = s.noteOf[i];
+      if (k === null || k === undefined || x === undefined || x === '' || (first && m.has(k))) return;
+      m.set(k, x);
+    });
+    return m;
+  };
+  const labelMap = useMemo(() => byNote(labels, true), [s, (labels ?? []).join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
+  const markMap = useMemo(() => byNote(marks, false), [s, (marks ?? []).join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
+  const playedMap = useMemo(() => {
+    const m = byNote(played?.map((x) => (x === null ? undefined : x)), true);
+    return m ? new Map([...m].map(([k, v]) => [k, [v]])) : undefined;
+  }, [s, (played ?? []).join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
+  let cursorBeat: number | null = null;
+  if (now !== undefined && now >= 0 && s.starts.length) {
+    const k = Math.min(Math.floor(now + 1e-9), s.starts.length - 1);
+    const a = s.starts[k];
+    const b = s.starts[k + 1] ?? s.end;
+    cursorBeat = a + (now - k) * (b - a);
+  }
+  return <ScoreView piece={s.piece} clef={s.clef} grand={s.grand} timeSig={timeSig} look="card" barsPerLine={bars} units={units} lang={lang} labels={labelMap} marks={markMap} played={playedMap} cursorBeat={cursorBeat} />;
 }
 
 /** True from 900 px on (a desk screen): 16 bars a page, else 8 (§1.2 width → page). */
@@ -220,7 +245,10 @@ function StaffScore({
   grand = false,
   look,
   clef: staffClef,
+  labels,
 }: {
+  /** A label under a note's head, by Piece.notes index (a lesson's lookup names, a phrase's degrees): help, never graded. */
+  labels?: ReadonlyMap<number, string>;
   /** The upper staff's clef where the line is not in the treble clef (a lesson's line in the bass, alto or tenor clef). */
   clef?: Clef2;
   /** A line with no time signature (a lesson's shown notes, a chord): NoteStaff's look, now drawn here (one staff renderer). */
@@ -313,6 +341,7 @@ function StaffScore({
   }, [sizeNow]);
   useEffect(() => setCleared(null), [focusKey]);
   const marksShown = (marks?.size ?? 0) + (live?.size ?? 0) + (played?.size ?? 0) > 0;
+  const labelKey = labels ? [...labels.entries()].map(([k, v]) => `${k}:${v}`).join(',') : '';
   const layout = useMemo(() => layoutPiece(piece), [piece]);
   const last = Math.min(layout.length - 1, to ?? layout.length - 1);
   const bars = layout.slice(from, last + 1);
@@ -335,10 +364,10 @@ function StaffScore({
         const el = ref.current;
         if (cancelled || !el) return;
         el.innerHTML = '';
-        const geo = drawScore(VF, el, piece, bars, perLine, octaveClef, units, repeats ? from : null, { timeSig, grand, clef: staffClef });
+        const geo = drawScore(VF, el, piece, bars, perLine, octaveClef, units, repeats ? from : null, { timeSig, grand, clef: staffClef, labels });
         // a card's line: the box cropped to the drawn music as the line staff cropped it (staffBox: the plain box, grown to
         // hold a far ledger note), so the heads keep their size under the screen's height cap (no overlay reads this box)
-        if (look === 'card') cropCard(el.querySelector('svg'), geo.width, grand);
+        if (look === 'card') cropCard(el.querySelector('svg'), geo, grand);
         // a later run that draws clears the text fallback of an earlier failed one
         setFailed(false);
         setDrawn({ geo, piece });
@@ -357,7 +386,7 @@ function StaffScore({
     // Owner 2026-12-04 ("in the no-tempo stage the cursor lags behind what I play"): the marks used to be drawn into the
     // score, so every note played in wait mode (a new 'ok' mark) redrew the whole piece with VexFlow — the main thread
     // busy for each key, the next keys and the cursor waiting behind it. The marks are painted on the drawn notes now.
-  }, [piece, from, last, perLine, octaveClef, units, repeats, timeSig, grand, staffClef, look]);
+  }, [piece, from, last, perLine, octaveClef, units, repeats, timeSig, grand, staffClef, look, labelKey]);
 
   // Owner 2026-12-04: the system being played and the WHOLE next one fit the box (both staves of a grand staff) — the
   // drawing a little narrower (smaller) where the box is too low for two systems at full width. The follow scroll puts
@@ -365,6 +394,24 @@ function StaffScore({
   const [fitW, setFitW] = useState<number | null>(null);
   useEffect(() => {
     const box = wrap.current;
+    // a card's line under the screen's height cap (LineScore): the drawing narrows to the width the cap leaves, so it is
+    // never letterboxed inside a wider box ג€” the cursor and the missed / played heads are placed on the box's width
+    if (box && geo && look === 'card') {
+      const fitCard = () => {
+        const svg = box.querySelector<SVGSVGElement>('.score-inner > div > svg');
+        const vb = svg?.viewBox?.baseVal;
+        if (!svg || !vb || !(vb.width > 0 && vb.height > 0)) return;
+        const cs = getComputedStyle(box);
+        const availW = box.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+        const cap = parseFloat(getComputedStyle(svg).maxHeight);
+        const w = Number.isFinite(cap) && availW > 0 && (availW * vb.height) / vb.width > cap + 0.5 ? Math.floor((cap * vb.width) / vb.height) : null;
+        setFitW((x) => (x === w ? x : w));
+      };
+      fitCard();
+      const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fitCard);
+      ro?.observe(box);
+      return () => ro?.disconnect();
+    }
     // only where asked (the piece coach), never the sung staff (it sizes its own staff from SPACE_PX)
     if (!box || !geo || !fitNext || sung) return setFitW(null);
     const s0 = geo.bars.find((g) => g.sys === 0);
@@ -390,7 +437,7 @@ function StaffScore({
       ro?.disconnect();
       window.removeEventListener('resize', fit);
     };
-  }, [geo, fitNext, !!sung]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [geo, fitNext, !!sung, look]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // cursor position (percent of the drawn width / height)
   const cur = geo && cursorBeat !== null && cursorBeat !== undefined ? cursorPos(geo, bars, cursorBeat) : null;
@@ -525,7 +572,7 @@ function StaffScore({
       </div>
       {failed && <p className="staff-fallback">{piece.title}</p>}
     </div>
-    {(marksShown || toolsAlways) && !hideNotes && !sung ? (
+    {(marksShown || toolsAlways) && !hideNotes && !sung && (look !== 'card' || toolsAlways) ? (
       <div className={`score-clear-row${marksShown ? '' : ' is-idle'}`} data-score-tools={toolsAlways ? '1' : undefined}>
         {toolsExtra}
         <ClearMarksButton lang={lang} onClick={clearHere} idle={!marksShown} />
@@ -890,14 +937,23 @@ function placeSigns(svg: SVGSVGElement, signs: readonly ScoreSign[], geo: ScoreG
 
 /** A card's line (LineScore): the viewBox cropped to the drawn music ג€” one staff as the line staff's box (staffBox), a
  *  grand staff to its two staves with a little air. */
-function cropCard(svg: SVGSVGElement | null, w: number, grand: boolean): void {
+function cropCard(svg: SVGSVGElement | null, geo: ScoreGeometry, grand: boolean): void {
   if (!svg || typeof svg.getBBox !== 'function') return;
   try {
     const bb = svg.getBBox();
     if (!(bb.height > 0)) return;
     const b = grand ? { y: Math.floor(bb.y - 4), height: Math.ceil(bb.height + 10) } : staffBox({ y: bb.y, height: bb.height }, false);
-    svg.setAttribute('viewBox', `0 ${b.y} ${w} ${b.height}`);
+    // the overlays (cursor, missed heads) read the geometry in the box's units: moved with the box's top
+    const d = b.y - (svg.viewBox?.baseVal?.y ?? 0);
+    svg.setAttribute('viewBox', `0 ${b.y} ${geo.width} ${b.height}`);
     svg.setAttribute('data-box', `${b.y} ${b.height}`);
+    geo.height = b.height;
+    for (const g of geo.bars) {
+      g.y0 -= d;
+      g.y1 -= d;
+    }
+    const seen = new Set<object>();
+    for (const h of geo.heads?.values() ?? []) if (!seen.has(h)) (seen.add(h), (h.top -= d));
   } catch {
     /* not laid out (hidden): keep the full box */
   }
@@ -909,7 +965,7 @@ function scrollBox(box: HTMLElement, top: number, instant = false) {
   else box.scrollTop = top;
 }
 
-function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, octaveClef = false, units?: number, signsFrom: number | null = null, opts: { timeSig?: boolean; grand?: boolean; clef?: Clef2 } = {}): ScoreGeometry {
+function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, octaveClef = false, units?: number, signsFrom: number | null = null, opts: { timeSig?: boolean; grand?: boolean; clef?: Clef2; labels?: ReadonlyMap<number, string> } = {}): ScoreGeometry {
   // the key in force on each bar (a key change draws its new signature where it happens; the spelling and the accidentals
   // inside a bar follow that bar's own key)
   const keys = keyByBar(piece);
@@ -1099,6 +1155,13 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
           const ek = (m: number) => vfKey(m - (e.ott ?? 0));
           const sn = new VF.StaveNote({ keys: rest ? [restKey] : e.midis.map(ek), duration: `${vd.d}${rest ? 'r' : ''}`, clef, ...(stem ? { stem_direction: stem } : {}) });
           if (vd.dots) VF.Dot.buildAndAttach([sn], { all: true });
+          // a label under the head (a lesson's degree / note name, a phrase's degrees: help, never graded) ג€” its glyphs
+          // measured as drawn first, so a Hebrew label does not widen the bar (vfTextMetrics)
+          const lab = !rest && !e.cont ? e.refs.map((r) => opts.labels?.get(r)).find(Boolean) : undefined;
+          if (lab) {
+            measureLabelGlyphs(VF.TextFormatter as unknown as VfTextFormatterApi, lab);
+            sn.addModifier(new VF.Annotation(lab).setVerticalJustification(VF.Annotation.VerticalJustify.BOTTOM), 0);
+          }
           // an ornament sign (the notes it stands for are the take's notes)
           if (e.orn && !rest) {
             const o = new VF.Ornament(VF_ORNAMENT[e.orn]);

@@ -1965,7 +1965,7 @@ p, h1, h2, h3, li, button, small, b, label { overflow-wrap: break-word; hyphens:
   .singalong .keyboard {
     height: clamp(38px, 6.5vh, 78px);
   }
-  .singalong .note-staff svg {
+  .singalong :is(.note-staff, .score-card) svg {
     max-height: clamp(60px, 12vh, 160px);
   }
   .singalong .vocal-cue {

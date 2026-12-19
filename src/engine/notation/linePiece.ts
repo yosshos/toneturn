@@ -36,13 +36,21 @@ export function fifthsOfKey(k: PitchClass | null | undefined): number {
 
 const r6 = (x: number) => Math.round(x * 1e6) / 1e6;
 
-/** ScoreView's props for a line: the piece, and the upper staff's clef (ScoreView `clef`). */
-export function lineScore(l: StaffLine & { clef?: LineClef }): { piece: Piece; clef: LineClef; grand: boolean } {
-  return { piece: linePiece(l), clef: l.grand ? 'treble' : (l.clef ?? 'treble'), grand: !!l.grand };
+/** ScoreView's props for a line: the piece, the upper staff's clef (ScoreView `clef`), and per item of the line the
+ *  Piece.notes index it is drawn as (null: a rest; a tied continuation: the note it continues) and its start in beats. */
+export function lineScore(l: StaffLine & { clef?: LineClef }): { piece: Piece; clef: LineClef; grand: boolean; noteOf: (number | null)[]; starts: number[]; end: number } {
+  const b = build(l);
+  return { piece: b.piece, clef: l.grand ? 'treble' : (l.clef ?? 'treble'), grand: !!l.grand, noteOf: b.noteOf, starts: b.starts, end: b.end };
 }
 
 /** The line as a Piece (one hand, or two on a grand staff); bars of `meter` beats, the last one as long as what is left. */
 export function linePiece(l: StaffLine): Piece {
+  return build(l).piece;
+}
+
+function build(l: StaffLine): { piece: Piece; noteOf: (number | null)[]; starts: number[]; end: number } {
+  const noteOf: (number | null)[] = [];
+  const starts: number[] = [];
   const notes: PieceNote[] = [];
   let total: number;
   if (l.chord || l.grand) {
@@ -51,19 +59,24 @@ export function linePiece(l: StaffLine): Piece {
       const hand = l.grand && m < 60 ? 'L' : 'R';
       notes.push({ midi: m, start: 0, dur: 4, bar: 0, hand });
     }
+    l.notes.forEach(() => (noteOf.push(null), starts.push(0)));
   } else {
     let at = 0;
     let open: PieceNote | null = null;
     l.notes.forEach((m, i) => {
       const d = l.durs?.[i] ?? 1;
+      starts.push(r6(at));
       if (l.rests?.[i]) {
         open = null;
+        noteOf.push(null);
       } else if (open && open.midi === m) {
         // the note before is tied into this one: one written note
         open.dur = r6(open.dur + d);
+        noteOf.push(notes.length - 1);
       } else {
         open = { midi: m, start: r6(at), dur: d, bar: 0, hand: 'R' };
         notes.push(open);
+        noteOf.push(notes.length - 1);
       }
       if (!l.ties?.[i]) open = null;
       at = r6(at + d);
@@ -78,7 +91,7 @@ export function linePiece(l: StaffLine): Piece {
     return { number: String(k + 1), start, beats: l.meter ? beats : per, sig: [l.meter ?? per, 4] as [number, number] };
   });
   for (const n of notes) n.bar = Math.max(0, Math.min(count - 1, Math.floor(n.start / per + 1e-6)));
-  return {
+  const piece: Piece = {
     title: '',
     source: 'midi',
     fifths: fifthsOfKey(l.keyPc),
@@ -86,4 +99,5 @@ export function linePiece(l: StaffLine): Piece {
     notes,
     ...(l.sharps?.length ? { sharps: [...l.sharps] } : {}),
   };
+  return { piece, noteOf, starts, end: total };
 }

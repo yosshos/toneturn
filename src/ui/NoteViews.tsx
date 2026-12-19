@@ -10,6 +10,7 @@ import type { PitchClass } from '../engine/pitch';
 import { ChordBox, KeysPad, Neck } from './Instrument';
 import { TUNINGS } from '../engine/fretboard';
 import { TAB_RHYTHM_MAX_COLS, tabRhythm, type TabRhythm } from '../engine/tabRhythm';
+import { LineScore } from './ScoreView';
 
 /** Strings for a chord, one note per string (clashes move to the next lower string). */
 function chordPositions(notes: number[]): { str: number; fret: number }[] {
@@ -947,7 +948,7 @@ export function NoteViews({ q, views, answered, keysLive, leftHanded, marks }: {
           aid={!answered && aid ? { notes: aid.notes, labels: aid.labels, tonic: aid.kind !== 'target' ? aid.notes[0] : undefined } : undefined}
         />
       )}
-      {shown && views.includes('staff') && <NoteStaff notes={shown.notes} chord={shown.chord} keyPc={key} labels={labels} marks={content && marks?.length === shown.notes.length ? marks : undefined} />}
+      {shown && views.includes('staff') && <LineScore line={{ notes: shown.notes, chord: shown.chord, keyPc: key }} labels={shown.chord ? undefined : labels} marks={content && !shown.chord && marks?.length === shown.notes.length ? marks : undefined} />}
       {shown && views.includes('tab') && <GuitarView notes={shown.notes} chord={shown.chord} leftHanded={leftHanded} />}
     </div>
   );
