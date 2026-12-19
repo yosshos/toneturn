@@ -110,3 +110,23 @@ describe('the route never moves the Path, a level or a rating (§7)', () => {
     expect(app).toMatch(/gameTile=\{COURSE_GAMES\[wCourse\]\.includes\('singline'\) \? <SingLineTile[^\n]*go\('singline'\)/);
   });
 });
+
+describe('musical time runs left to right in both languages (the staff, the trace, the strip, the beats)', () => {
+  const src = readFileSync('src/ui/SingLine.tsx', 'utf8').replace(/\r\n/g, '\n');
+  it('every time-axis element is an LTR box: chord strip, beat row, Why? rows, bleed-test notes', () => {
+    expect(src).toMatch(/className="syln-chords" dir="ltr"/);
+    expect(src).toMatch(/<span className="row" dir="ltr"/);
+    expect(src.match(/className="syln-mrow" dir="ltr"/g)?.length).toBe(3);
+    expect(src).toMatch(/className="syln-tri" dir="ltr"/);
+    expect(src).not.toMatch(/className="syln-mrow"(?! dir="ltr")/);
+  });
+  it('the live run puts the bar now and the beat now on one window clock (the strip lights the bar under the trace)', () => {
+    expect(src).toMatch(/now: ph === 'turn' \? Math\.floor\(b - turnAt\) : ph === 'count' \|\| ph === 'verdict' \? -1 : Math\.floor\(b - winStart\)/);
+    expect(src).toMatch(/bar: ph === 'sing' \|\| ph === 'play' \|\| ph === 'together' \? Math\.floor\(\(\(b - winStart\) % N\) \/ 4\) : -1/);
+  });
+  it('the beat row is plain marks with its legend (no bar glyph), and the active pill paints its symbol for the purple surface', () => {
+    expect(src).toContain('{T.beatNow[lang]}');
+    expect(SL_TX.beatNow.he).toBe('הפעמה עכשיו');
+    expect(src.match(/pp-on-purple/g)?.length).toBeGreaterThanOrEqual(3);
+  });
+});

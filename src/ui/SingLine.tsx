@@ -166,8 +166,8 @@ function Phases({ ph, lang, together, again }: { ph: Ph; lang: Lang; together: b
   if (together)
     return (
       <div className="syln-phases one" data-sl-phases="together">
-        <span className="now">
-          <Icon k="mic" size={18} />
+        <span className="now pp-on-purple">
+          <Icon k="mic" size={20} />
           {T.phaseTogether[lang]}
         </span>
       </div>
@@ -176,12 +176,12 @@ function Phases({ ph, lang, together, again }: { ph: Ph; lang: Lang; together: b
   const play = ph === 'play' ? 'now' : ph === 'turn' && !again ? 'cue' : '';
   return (
     <div className="syln-phases" data-sl-phases={ph}>
-      <span className={sing}>
-        <Icon k={sing === 'done' ? 'check' : 'mic'} size={18} />
+      <span className={`${sing}${sing === 'now' ? ' pp-on-purple' : ''}`}>
+        <Icon k={sing === 'done' ? 'check' : 'mic'} size={20} />
         {again ? T.singAgain[lang] : T.phaseSing[lang]}
       </span>
-      <span className={play}>
-        <Icon k="pianokeys" size={18} />
+      <span className={`${play}${play === 'now' ? ' pp-on-purple' : ''}`}>
+        <Icon k="pianokeys" size={20} />
         {T.phasePlay[lang]}
       </span>
     </div>
@@ -289,27 +289,23 @@ function Keys({ lit, now }: { lit: number[]; now: number | null }) {
   );
 }
 
-/** The beat dots: the count-in bar (hollow) or the window's beats, a bar mark every 4. */
+/** The beat row (time runs left to right in both languages): the count-in's 4 dots, or the window's beats as plain
+ *  boxes grouped by bar with a gap; the beat now in yellow, named by its legend. */
 function Beats({ count, beats, now, lang }: { count: number | null; beats: number; now: number; lang: Lang }) {
+  const marks =
+    count !== null
+      ? [0, 1, 2, 3].map((i) => <i key={i} className={`dot ${i === count ? 'now' : i < count ? 'past' : ''}`} />)
+      : Array.from({ length: beats }, (_, i) => <i key={i} className={`box ${i > 0 && i % 4 === 0 ? 'bar' : ''} ${i === now ? 'now' : i < now ? 'past' : ''}`} />);
   return (
-    <div className="syln-beats" aria-hidden="true" dir="ltr">
-      {count !== null ? (
-        <>
-          <span className="tag">{lang === 'he' ? 'ספירה' : 'Count-in'}</span>
-          <span className="cnt">
-            {[0, 1, 2, 3].map((i) => (
-              <i key={i} className={i === count ? 'now' : i < count ? 'past' : ''} />
-            ))}
-          </span>
-        </>
-      ) : (
-        Array.from({ length: beats }, (_, i) => (
-          <span key={i} className="bt">
-            {i > 0 && i % 4 === 0 && <span className="gap" />}
-            <i className={`${i % 4 === 0 ? 'bar' : ''} ${i === now ? 'now' : ''}`} />
-          </span>
-        ))
-      )}
+    <div className="syln-beats" data-sl-beats={count !== null ? 'count' : 'window'}>
+      <span className="row" dir="ltr" aria-hidden="true">
+        {count !== null && <span className="tag">{T.countTag[lang]}</span>}
+        {marks}
+      </span>
+      <span className="lg">
+        <i className="syln-sw now" aria-hidden="true" />
+        {T.beatNow[lang]}
+      </span>
     </div>
   );
 }
@@ -504,7 +500,7 @@ function demoState(d: string, settings: Settings, lang: Lang): { view: View; sta
     case 'count':
       return v({}, 'b', 0, 0);
     case 'sing':
-      return v({ ph: 'sing', now: 5, count: -1, bar: 1, trace: demoTrace(1.9), ring: 0.62 });
+      return v({ ph: 'sing', now: 2, count: -1, bar: 0, trace: demoTrace(1.9), ring: 0.62 });
     case 'turn':
       return v({ ph: 'turn', beats: 4, now: 3, count: -1 });
     case 'play':
@@ -523,7 +519,7 @@ function demoState(d: string, settings: Settings, lang: Lang): { view: View; sta
     case 'bleeds':
       return v({ ph: 'bleeds', count: -1, bleed: { played: [true, true, true], heard: [false, true, true], now: -1 } }, 'd', 0);
     case 'together':
-      return v({ ph: 'together', now: 4, count: -1, bar: 1, trace: demoTrace(1.6), lit: [55, 58, 56, 60], nowKey: 60, ring: 0.5, fb: { kind: 'ok', line: T.vTogether[lang](7, 9) } }, 'd', 2);
+      return v({ ph: 'together', now: 2, count: -1, bar: 0, trace: demoTrace(1.6), lit: [55, 58, 56, 60], nowKey: 60, ring: 0.5, fb: { kind: 'ok', line: T.vTogether[lang](7, 9) } }, 'd', 2);
     case 'midilost':
       return v({ ph: 'midilost', count: -1 });
   }

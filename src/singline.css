@@ -343,58 +343,56 @@
 /* beats, line, span */
 .syln .syln-beats {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  block-size: 14px;
+  gap: 4px 14px;
   margin-block-start: 10px;
 }
+.syln .syln-beats .row {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
 .syln .syln-beats .tag {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--sl-soft);
-  margin-inline-end: 6px;
+  margin-inline-end: 4px;
 }
-.syln .syln-beats .cnt {
-  display: inline-flex;
-  gap: 2px;
-}
-.syln .syln-beats .cnt i {
-  inline-size: 8px;
-  block-size: 8px;
-  border-radius: 50%;
-  border: 1px dashed var(--sl-strong);
+.syln .syln-beats i {
+  display: block;
   box-sizing: border-box;
-}
-.syln .syln-beats .cnt i.now {
-  background: var(--sl-lemon);
-  border-color: var(--sl-ink);
-}
-.syln .syln-beats .cnt i.past {
-  background: var(--sl-strong);
-}
-.syln .syln-beats .bt {
-  display: inline-flex;
-  gap: 3px;
-}
-.syln .syln-beats .bt i {
-  inline-size: 18px;
-  block-size: 14px;
-  border-radius: 4px;
   background: var(--card-2);
-  box-shadow: var(--sl-sh);
-  box-sizing: border-box;
+  border: 1px solid var(--line);
 }
-.syln .syln-beats .bt i.bar {
-  border-inline-start: 3px solid var(--sl-ink);
-  box-shadow: none;
+.syln .syln-beats i.dot {
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 50%;
 }
-.syln .syln-beats .bt i.now {
+.syln .syln-beats i.box {
+  inline-size: 16px;
+  block-size: 12px;
+  border-radius: 3px;
+}
+/* a new bar: a wider space before its first beat, no extra mark */
+.syln .syln-beats i.box.bar {
+  margin-inline-start: 8px;
+}
+.syln .syln-beats i.past {
+  background: var(--sl-strong);
+  border-color: var(--sl-strong);
+}
+.syln .syln-beats i.now {
   background: var(--sl-lemon);
-  outline: 1px solid var(--sl-ink);
+  border-color: #1e1033;
 }
-.syln .syln-beats .gap {
-  inline-size: 5px;
+.syln .syln-beats .lg {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12.5px;
+  color: var(--sl-dim);
 }
 .syln .syln-line {
   text-align: center;

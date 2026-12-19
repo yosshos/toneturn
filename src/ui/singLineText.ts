@@ -93,6 +93,8 @@ export const SL_TX = {
   playNextBar: t('Play, on the next bar', 'מנגנים, בתיבה הבאה'),
   keysPlayed: t('Keys you played', 'מקשים שניגנתם'),
   keyNow: t('The key now', 'המקש עכשיו'),
+  beatNow: t('The beat now', 'הפעמה עכשיו'),
+  countTag: t('Count-in', 'ספירה'),
   nextLine: t('Next line', 'הקו הבא'),
   nextKey: t('A new line, in the next key', 'קו חדש, בסולם הבא'),
   newLine: t('Sing a new line', 'שרים קו חדש'),
