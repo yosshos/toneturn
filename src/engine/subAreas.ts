@@ -402,11 +402,14 @@ export const SUB_SCOPE: Readonly<Record<PianoSubId, SubScope>> = {
   build: { kind: 'V', sBelow: 3 },
   connect: { kind: 'V' },
   comping: { kind: 'O', track: 'jazz' },
-  // SOLO v0.6 §10.6 item 1: the four Solo sub-areas are V (a level per track from that track's items)
+  // SOLO v0.6 §10.6 item 1: Bass, Left-hand harmony and Harmonize a melody are V (a level per track from that track's items)
   bass: { kind: 'V' },
   lhharmony: { kind: 'V' },
   reharm: { kind: 'V' }, // v0.3 (owner 2026-12-15): harmonize a melody — classical functional / chorale, jazz reharm (SPEC-HARMONIZE)
-  chordmelody: { kind: 'V' },
+  // owner 2026-12-19: Chord melody is jazz-only (a melody on top of jazz voicings; no classical counterpart). It was V with
+  // no classical step at any level; as O-jazz a classical learner never sees it and never needs it (firstLevelOf null), and
+  // the gates, the lists and the sweeps all read it from this one row.
+  chordmelody: { kind: 'O', track: 'jazz' },
   vocabulary: { kind: 'O', track: 'jazz' },
   lines: { kind: 'O', track: 'jazz' },
   melodic: { kind: 'S' },
