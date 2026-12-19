@@ -13,6 +13,7 @@ import { allowedPcs, classifyVoicing, guideInts, mod12, vchord, type VChord, typ
 import { harmonyAt } from './chordSymbols';
 import { chordOfSym } from './chartCells';
 import { specOnNeck } from '../registry/owner';
+import { pcsOfPitches } from '../chordPcs';
 import type { Drill } from './types';
 
 type T2 = { en: string; he: string };
@@ -117,7 +118,6 @@ export interface DrillInstruction {
 }
 
 type ChordSet = NonNullable<Drill['goal']['chordSets']>[number];
-const pcsOf = (ps: readonly number[]) => [...new Set(ps.map(mod12))].sort((a, b) => a - b);
 
 /**
  * The item with its instruction and the demand that goes with it (generate(), once, after the colour limit):
@@ -161,8 +161,8 @@ export function withInstruction(d: Drill, mode: InstructionMode | undefined): Dr
   const notes = d.notes.map((n) => ({ ...n }));
   const freeSet = (s: ChordSet, written: number[]): ChordSet => {
     const vc = vchord(s.chord!.root, s.chord!.iv);
-    const guide = pcsOf(guideInts(vc).map((x) => vc.root + x));
-    return { ...s, required: guide, allowed: pcsOf([...allowedPcs(vc), ...written.filter((p) => guide.includes(p) || p === mod12(vc.root))]) };
+    const guide = pcsOfPitches(guideInts(vc).map((x) => vc.root + x));
+    return { ...s, required: guide, allowed: pcsOfPitches([...allowedPcs(vc), ...written.filter((p) => guide.includes(p) || p === mod12(vc.root))]) };
   };
   const out = new Map((sets0 ?? []).map((s) => [s.chordId, s] as const));
   const rewritten = new Set<number>();
@@ -170,7 +170,7 @@ export function withInstruction(d: Drill, mode: InstructionMode | undefined): Dr
     const beat = notes[idx[0]].beat;
     const h = harmonyAt(d.chords, beat);
     if (!h) continue;
-    const written = pcsOf(idx.map((i) => notes[i].pitch));
+    const written = pcsOfPitches(idx.map((i) => notes[i].pitch));
     // a group already graded as a set keeps it (its melody, its chord); free widens it once
     const had = idx.map((i) => notes[i].chordId).find((c) => c !== undefined && out.has(c));
     if (had !== undefined) {
