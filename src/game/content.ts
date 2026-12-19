@@ -143,7 +143,7 @@ export const LESSON_META: Record<LessonId, LessonMeta> = {
     title: { en: 'Home, third, fifth', he: 'הבית, השלוש והחמש' },
     blurb: { en: 'The three notes of the home chord, in any key.', he: 'שלושת הצלילים של אקורד הבית, בכל סולם.' },
     icon: 'steps',
-    tip: { en: 'Sing 1–3–5 up and down in any key you like. Your ear learns the shape.', he: 'שירו 1–3–5 למעלה ולמטה בכל סולם. האוזן לומדת את הצורה.' },
+    tip: { en: 'Sing 1–3–5 up and down in any key you like. Your ear learns the shape.', he: 'שירו ⁨1–3–5⁩ למעלה ולמטה בכל סולם. האוזן לומדת את הצורה.' },
   },
   'major-minor': {
     title: { en: 'Major or minor?', he: "מז׳ור או מינור?" },
@@ -185,7 +185,7 @@ export const LESSON_META: Record<LessonId, LessonMeta> = {
     title: { en: 'Sing the degrees', he: 'לשיר לפי מספרים' },
     blurb: { en: 'Hear “five three one” — sing those notes in order.', he: 'שומעים "חמש שלוש אחת" — שרים את הצלילים לפי הסדר.' },
     icon: 'mic',
-    tip: { en: 'Sing 1–2–3–2–1 in a new key every day.', he: 'שירו 1–2–3–2–1 בסולם חדש כל יום.' },
+    tip: { en: 'Sing 1–2–3–2–1 in a new key every day.', he: 'שירו ⁨1–2–3–2–1⁩ בסולם חדש כל יום.' },
   },
   'rhythm-r1': {
     title: { en: 'Rhythm 1: quarters and halves', he: 'קצב 1: רבעים וחצאים' },

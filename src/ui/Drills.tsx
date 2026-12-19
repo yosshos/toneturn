@@ -247,7 +247,7 @@ import { STRINGS } from '../i18n/strings';
 import { isGuitarDrill } from '../engine/drills/events';
 import { drillEvents, drillXp } from '../engine/drills/events';
 import { ChartView, DrillStaff, DrillTab, DrillTake, EarCard, MarkLegend } from './DrillTake';
-import { BidiText, plainText } from './BidiText';
+import { BidiText, HeText, plainText } from './BidiText';
 import { OwnTempo, useOwnSteps } from './OwnTempo';
 import { missWhy } from '../engine/diagnose/missWhy';
 import { roundMeasOf, type RoundMeas } from '../engine/roundMiss';
@@ -1985,7 +1985,9 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
       )}
       {!(pView === 'key' && keyGrid) && channelStrip}
       <p className="c2-note drills-sub" dir="auto" data-drills-sub="1">{DRILLS_BLURB[drillCourseOf(ds.instrument)][lang]}</p>
-      {inputSource('keys').src !== 'midi' && (ds.instrument ?? 'piano') === 'piano' && <p className="c2-note">{tx.noMidi}</p>}
+      {inputSource('keys').src !== 'midi' && (ds.instrument ?? 'piano') === 'piano' && <p className="c2-note">
+          <HeText text={tx.noMidi} lang={lang} />
+        </p>}
       <div className="drill-actions">
         <button className="btn ghost" onClick={onSettings} data-drills-settings="1">
           {tx.settings}

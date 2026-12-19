@@ -63,11 +63,26 @@ const keyWord = (k: KeyRef, lang: Lang): ReactNode => (
     <bdi dir="ltr">{keyLabel(k).replace(/m$/, '')}</bdi> {k.minor ? T(lang, 'minor', 'מינור') : T(lang, 'major', 'מז׳ור')}
   </>
 );
-const subBdi = (sub: string, full = false) => (
-  <bdi dir="ltr" translate="no" data-axis={`sub:${sub}`}>
-    {full ? subChipName(sub) : subShortName(sub)}
-  </bdi>
-);
+const subBdi = (sub: string, full = false) => {
+  // a chip name can hold two parts ("Technique · scales"): each its own isolate, the dot outside (no isolate holds a list)
+  const parts = (full ? subChipName(sub) : subShortName(sub)).split(' · ');
+  return parts.length === 1 ? (
+    <bdi dir="ltr" translate="no" data-axis={`sub:${sub}`}>
+      {parts[0]}
+    </bdi>
+  ) : (
+    <>
+      {parts.map((x, i) => (
+        <span key={i}>
+          {i > 0 && ' · '}
+          <bdi dir="ltr" translate="no" {...(i === 0 ? { 'data-axis': `sub:${sub}` } : {})}>
+            {x}
+          </bdi>
+        </span>
+      ))}
+    </>
+  );
+};
 /** A sub-area in a chip or a line: Hebrew = its Hebrew name (plain text in the line), English = the chip name in its own
  *  isolate (owner 2026-12-14: no English sub-area names on the Hebrew key entry and exit). */
 const subWord = (sub: string, lang: Lang, full = false) => (lang === 'he' && isPianoSub(sub) ? <span data-axis={`sub:${sub}`}>{SUB_AREA[sub].name.he}</span> : subBdi(sub, full));

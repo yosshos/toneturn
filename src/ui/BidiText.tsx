@@ -1,11 +1,13 @@
 // A content string whose Latin runs are wrapped in Unicode isolates (FSI … PDI, generate.ts isoLatin) rendered with
 // each isolated run as a <bdi dir="ltr"> element: the same isolation, and the screens' "no Latin outside <bdi>" check
 // can see it.
-import { glueTempo, isoKeyNames, isoListSeps, isoTempos, isoTitle, rtlPage } from '../engine/drills/isoLatin';
+import { glueTempo, isoDashRanges, isoKeyNames, isoListSeps, isoRuns, isoTempos, isoTitle, rtlPage } from '../engine/drills/isoLatin';
 
 const RUN = /⁨([^⁩]*)⁩/g;
 
-export function BidiText({ text: raw }: { text: string }) {
+export function BidiText({ text: raw0 }: { text: string }) {
+  // a number range with an en dash in a Hebrew text is one isolate wherever the text comes from (isoDashRanges)
+  const raw = isoDashRanges(raw0);
   // a key name with its sign ("G♭") in a Hebrew text is one LTR run wherever it comes from (isoKeyNames)
   const text = isoListSeps(isoKeyNames(raw));
   // a tempo that came without its isolate ("♩92" bare in a Hebrew line showed "92♩") gets it here (isoTempos); then a tempo
@@ -35,3 +37,9 @@ export function TitleText({ text }: { text: string }) {
 
 /** The text without the isolate marks (a tooltip, an aria-label). */
 export const plainText = (text: string): string => text.replace(/[⁠⁦-⁩]/g, '');
+
+/** A plain Hebrew text with Latin words in it ("חברו מקלדת MIDI ...", "אקורדי סאס ו־maj7♯5"): every Latin run and number range an
+ *  isolate (isoRuns), shown through BidiText; English text as it is. The one way a screen shows a raw content string. */
+export function HeText({ text, lang }: { text: string; lang: 'en' | 'he' }) {
+  return lang === 'he' ? <BidiText text={isoRuns(text)} /> : <>{text}</>;
+}

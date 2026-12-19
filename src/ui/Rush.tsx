@@ -111,7 +111,7 @@ const T = {
   find: { en: 'Find', he: 'מצאו את' },
   onStrings: { en: 'strings', he: 'מיתרים' },
   onString: { en: 'string', he: 'מיתר' },
-  keysHint: { en: 'Keys 1–4 answer.', he: 'מקשים 1–4 עונים.' },
+  keysHint: { en: 'Keys 1–4 answer.', he: 'מקשים ⁨1–4⁩ עונים.' },
   earHint: { en: 'Space plays it again.', he: 'רווח משמיע שוב.' },
   timedRules: { en: '60 seconds. 5 right in a row: ×1.5, 10 in a row: ×2. A wrong answer costs 2 seconds.', he: '60 שניות. 5 נכונות ברצף: ×1.5, ‏10 ברצף: ×2. תשובה שגויה עולה 2 שניות.' },
   roundsRules: { en: '10 rounds, no clock. The faster you answer, the more it scores.', he: '10 סיבובים, בלי שעון. ככל שעונים מהר יותר, הניקוד גבוה יותר.' },

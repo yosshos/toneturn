@@ -260,7 +260,7 @@ export const CATALOGUE: readonly { case: CaseId; en: string; he: string }[] = [
   { case: 'read-octave', en: 'You read it an octave low. Count the ledger lines.', he: 'קראתם אוקטבה נמוכה מדי. ספרו את קווי העזר.' },
   { case: 'read-clef', en: 'You read it as treble clef. This one is bass clef.', he: 'קראתם במפתח סול. כאן — מפתח פה.' },
   { case: 'read-accidental', en: 'You played F. The key has F♯.', he: 'ניגנתם F. בסולם יש F♯.' },
-  { case: 'section', en: 'You played bars 9–12. This chunk is bars 5–8.', he: 'ניגנתם תיבות 9–12. כאן — תיבות 5–8.' },
+  { case: 'section', en: 'You played bars 9–12. This chunk is bars 5–8.', he: 'ניגנתם תיבות ⁨9–12⁩. כאן — תיבות ⁨5–8⁩.' },
   // guitar, bass, voice
   { case: 'string', en: 'Right notes, other string. This one is on B.', he: 'הצלילים נכונים, מיתר אחר. כאן — מיתר B.' },
   { case: 'position', en: 'You played in position 2. This one is position 5.', he: 'ניגנתם במצב 2. כאן — מצב 5.' },

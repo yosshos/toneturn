@@ -104,7 +104,7 @@ export function BluetoothWarning({ lang, sinkId }: { lang: Lang; sinkId: string 
   return (
     <p className="field-hint warn" role="status" data-bt-warning="1">
       {he
-        ? `נראה שהצליל יוצא לאוזניות או רמקול בלוטות׳${o.totalMs !== null ? ` (השהיה מדווחת ${Math.round(o.totalMs)}ms)` : ''}. בלוטות׳ מוסיף 150–300ms — הקלידים יישמעו באיחור. לנגינה חיה חברו אוזניות בכבל או את הרמקולים של המכשיר.`
+        ? `נראה שהצליל יוצא לאוזניות או רמקול בלוטות׳${o.totalMs !== null ? ` (השהיה מדווחת ${Math.round(o.totalMs)}ms)` : ''}. בלוטות׳ מוסיף ⁨150–300⁩ms — הקלידים יישמעו באיחור. לנגינה חיה חברו אוזניות בכבל או את הרמקולים של המכשיר.`
         : `The sound seems to go to Bluetooth headphones or a speaker${o.totalMs !== null ? ` (reported delay ${Math.round(o.totalMs)} ms)` : ''}. Bluetooth adds 150–300 ms, so your keys will sound late. For live playing, use wired headphones or the device's own speakers.`}
     </p>
   );

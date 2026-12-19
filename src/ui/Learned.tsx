@@ -1,6 +1,7 @@
 // "Topics I learned" (spec X): every mini-lesson heard to the end, by area — with the ones still to
 // discover shown as silhouettes. Any lesson can be replayed from here.
 
+import { HeText } from './BidiText';
 import { useState } from 'react';
 import { MINI_LESSONS } from '../content/miniStore';
 import type { AreaId, MiniLesson } from '../content/miniTypes';
@@ -131,8 +132,14 @@ export function LearnedScreen({ t, settings, name, onLearned, onBack }: { t: Str
                             {has ? '✓' : ''}
                           </span>
                           <span className="ls-text">
-                            <b>{l.title[lang]}</b>
-                            {has && <small>{l.takeaway[lang]}</small>}
+                            <b>
+                              <HeText text={l.title[lang]} lang={lang} />
+                            </b>
+                            {has && (
+                              <small>
+                                <HeText text={l.takeaway[lang]} lang={lang} />
+                              </small>
+                            )}
                           </span>
                           <span className="ls-go" aria-hidden="true">
                             <Icon k="fwd" />

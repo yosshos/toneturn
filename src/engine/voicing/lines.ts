@@ -25,7 +25,7 @@ export const VTYPE_NAME: Record<VType, string> = {
 };
 /** Hebrew names (the glossary's words: שלד, בלי שורש, דרופ 2 / דרופ 3, קוורטלי). */
 export const VTYPE_NAME_HE: Record<VType, string> = {
-  'shell-13': 'שלד 1–3', 'shell-17': 'שלד 1–7', 'shell-137': 'שלד 1–3–7', 'shell-173': 'שלד 1–7–3', guide: 'צלילים מנחים',
+  'shell-13': 'שלד ⁨1–3⁩', 'shell-17': 'שלד ⁨1–7⁩', 'shell-137': 'שלד ⁨1–3–7⁩', 'shell-173': 'שלד ⁨1–7–3⁩', guide: 'צלילים מנחים',
   'rootless-A': 'בלי שורש A', 'rootless-B': 'בלי שורש B', 'two-hand-A': 'שתי ידיים A', 'two-hand-B': 'שתי ידיים B',
   close: 'צפוף', drop2: 'דרופ 2', drop3: 'דרופ 3', quartal: 'קוורטלי', 'so-what': 'So What', sus: 'sus',
   ust: 'מבנה עליון', spread: 'פתוח', 'tritone-sub': 'תחליף טריטון', cluster: 'אשכול',
