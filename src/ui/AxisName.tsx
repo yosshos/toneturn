@@ -2,6 +2,7 @@
 // `<bdi dir="ltr" lang="en" translate="no" data-axis="<course>:<axis>">`, in every locale (the screen translator never
 // touches it). The only reader of the axis table's `name` (G6). `def` renders the one-line definition instead.
 
+import { HeText } from './BidiText';
 import { areaDef } from '../engine/areaMap';
 import type { CourseId } from '../engine/courses';
 import { HAND_WORDS, subWithHand } from '../engine/practice/keyGaps';
@@ -20,6 +21,11 @@ export function AxisName({ course, axis, className }: { course: CourseId; axis: 
 /** The axis's definition (en / he; other locales translate it at the screen). */
 export function axisDef(course: CourseId, axis: string, lang: 'he' | 'en'): string {
   return areaDef(course, axis)?.def[lang] ?? '';
+}
+
+/** The definition on a screen: its Latin words and ranges in isolates in Hebrew (HeText). */
+export function AxisDef({ course, axis, lang }: { course: CourseId; axis: string; lang: 'he' | 'en' }) {
+  return <HeText text={axisDef(course, axis, lang)} lang={lang} />;
 }
 
 /** The English name as plain text, for places a <bdi> cannot go (an SVG <text>, an aria-label). Never translated. */

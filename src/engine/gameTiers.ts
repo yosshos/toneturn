@@ -298,13 +298,13 @@ export const GAME_TIERS: Record<string, GameTierSpec> = {
     source: () => 'pitch',
     clear: 'accuracy',
     tiers: {
-      pp: { label: L('Far out: 30–50 cents', 'רחוק: 30–50 סנט'), params: { lo: 30, hi: 50 }, target: 85 },
-      p: { label: L('20–30 cents', '20–30 סנט'), params: { lo: 20, hi: 30 }, target: 85 },
-      mp: { label: L('15–25 cents', '15–25 סנט'), params: { lo: 15, hi: 25 }, target: 85 },
-      mf: { label: L('10–15 cents', '10–15 סנט'), params: { lo: 10, hi: 15 }, target: 85 },
-      f: { label: L('6–10 cents', '6–10 סנט'), params: { lo: 6, hi: 10 }, target: 88 },
+      pp: { label: L('Far out: 30–50 cents', 'רחוק: ⁨30–50⁩ סנט'), params: { lo: 30, hi: 50 }, target: 85 },
+      p: { label: L('20–30 cents', '⁨20–30⁩ סנט'), params: { lo: 20, hi: 30 }, target: 85 },
+      mp: { label: L('15–25 cents', '⁨15–25⁩ סנט'), params: { lo: 15, hi: 25 }, target: 85 },
+      mf: { label: L('10–15 cents', '⁨10–15⁩ סנט'), params: { lo: 10, hi: 15 }, target: 85 },
+      f: { label: L('6–10 cents', '⁨6–10⁩ סנט'), params: { lo: 6, hi: 10 }, target: 88 },
       // 0.75: against a sounding chord, no unison reference (tuneUp.ts chordRound)
-      ff: { label: L('4–6 cents, against a sounding chord', '4–6 סנט, מול אקורד שמצלצל'), params: { lo: 4, hi: 6, chord: true }, target: 90 },
+      ff: { label: L('4–6 cents, against a sounding chord', '⁨4–6⁩ סנט, מול אקורד שמצלצל'), params: { lo: 4, hi: 6, chord: true }, target: 90 },
     },
   },
   pitchmemory: {
@@ -344,8 +344,8 @@ export const GAME_TIERS: Record<string, GameTierSpec> = {
     source: () => 'instrument/drum-tech',
     clear: 'accuracy',
     tiers: {
-      pp: { label: L('1- and 2-beat fills, ♩70, ±30 ms', 'מעברים של 1–2 פעמות, ⁦♩70⁩, ±30 מ״ש'), params: { bpm: 70, ms: 30 }, target: 80 },
-      p: { label: L('1- and 2-beat fills, ♩80, ±27 ms', 'מעברים של 1–2 פעמות, ⁦♩80⁩, ±27 מ״ש'), params: { bpm: 80, ms: 27 }, target: 80 },
+      pp: { label: L('1- and 2-beat fills, ♩70, ±30 ms', 'מעברים של ⁨1–2⁩ פעמות, ⁦♩70⁩, ±30 מ״ש'), params: { bpm: 70, ms: 30 }, target: 80 },
+      p: { label: L('1- and 2-beat fills, ♩80, ±27 ms', 'מעברים של ⁨1–2⁩ פעמות, ⁦♩80⁩, ±27 מ״ש'), params: { bpm: 80, ms: 27 }, target: 80 },
       mp: { label: L('+ a whole-bar fill, ♩90', '+ מעבר של תיבה, ⁦♩90⁩'), params: { bpm: 90, ms: 24 }, target: 80 },
       mf: { label: L('16th hi-hat groove, ♩100', 'גרוב היי־האט בשש-עשריות, ⁦♩100⁩'), params: { bpm: 100, ms: 22 }, target: 80 },
       f: { label: L('Long fills, ♩110, ±20 ms', 'מעברים ארוכים, ⁦♩110⁩, ±20 מ״ש'), params: { bpm: 110, ms: 20 }, target: 80 },
@@ -384,10 +384,10 @@ export const GAME_TIERS: Record<string, GameTierSpec> = {
     source: () => 'instrument/drum-tech',
     clear: 'accuracy',
     tiers: {
-      pp: { label: L('1–2 silent bars, ♩70, ±30 ms', '1–2 תיבות שקטות, ⁦♩70⁩, ±30 מ״ש'), params: { bpm: 70, ms: 30 }, target: 80 },
-      p: { label: L('2–4 silent bars, ♩80, ±26 ms', '2–4 תיבות שקטות, ⁦♩80⁩, ±26 מ״ש'), params: { bpm: 80, ms: 26 }, target: 80 },
+      pp: { label: L('1–2 silent bars, ♩70, ±30 ms', '⁨1–2⁩ תיבות שקטות, ⁦♩70⁩, ±30 מ״ש'), params: { bpm: 70, ms: 30 }, target: 80 },
+      p: { label: L('2–4 silent bars, ♩80, ±26 ms', '⁨2–4⁩ תיבות שקטות, ⁦♩80⁩, ±26 מ״ש'), params: { bpm: 80, ms: 26 }, target: 80 },
       mp: { label: L('4 silent bars, ♩90, ±22 ms', '4 תיבות שקטות, ⁦♩90⁩, ±22 מ״ש'), params: { bpm: 90, ms: 22 }, target: 80 },
-      mf: { label: L('4–8 silent bars, 16ths, ±20 ms', '4–8 תיבות שקטות, שש-עשריות, ±20 מ״ש'), params: { bpm: 95, ms: 20 }, target: 80 },
+      mf: { label: L('4–8 silent bars, 16ths, ±20 ms', '⁨4–8⁩ תיבות שקטות, שש-עשריות, ±20 מ״ש'), params: { bpm: 95, ms: 20 }, target: 80 },
       f: { label: L('8 silent bars, ♩100, ±18 ms', '8 תיבות שקטות, ⁦♩100⁩, ±18 מ״ש'), params: { bpm: 100, ms: 18 }, target: 80 },
       ff: { label: L('8 silent bars, ♩110, ±15 ms', '8 תיבות שקטות, ⁦♩110⁩, ±15 מ״ש'), params: { bpm: 110, ms: 15 }, target: 80 },
     },
@@ -767,11 +767,11 @@ GAME_TIERS.elevator = {
   source: (c) => (c === 'keys' ? 'instrument/piano-tech' : c === 'guitar' ? 'instrument/guitar-tech' : 'chords'),
   clear: 'streak',
   tiers: {
-    pp: { label: L('Floors 2–3 in the 6-dim scale', 'קומות 2–3 בסולם 6־דים'), levels: [1], params: { cases: 8, run: 10 } },
+    pp: { label: L('Floors 2–3 in the 6-dim scale', 'קומות ⁨2–3⁩ בסולם 6־דים'), levels: [1], params: { cases: 8, run: 10 } },
     p: { label: L('Up a floor: contrary motion', 'קומה למעלה: תנועה נגדית'), levels: [2], params: { cases: 8, run: 10 } },
     mp: { label: L('The minor 6-dim scale', 'סולם m6־דים'), levels: [3], params: { cases: 8, run: 10 } },
-    mf: { label: L('The whole ride: floors 3–9', 'כל הנסיעה: קומות 3–9'), levels: [4], params: { cases: 8, run: 10 } },
-    f: { label: L('Borrowing: 1–3 voices', 'שאילה: 1–3 קולות'), levels: [5], params: { cases: 8, run: 10 } },
+    mf: { label: L('The whole ride: floors 3–9', 'כל הנסיעה: קומות ⁨3–9⁩'), levels: [4], params: { cases: 8, run: 10 } },
+    f: { label: L('Borrowing: 1–3 voices', 'שאילה: ⁨1–3⁩ קולות'), levels: [5], params: { cases: 8, run: 10 } },
     ff: { label: L('All four scales, floors to 9', 'כל ארבעת הסולמות, עד קומה 9'), levels: [6], params: { cases: 8, run: 10 } },
   },
 };
@@ -1011,10 +1011,10 @@ GAME_TIERS.singline = {
   ladder: { levels: 9, stages: ['a', 'b', 'c', 'd'] },
   tiers: {
     pp: { label: L('Level 0: 3 notes over a drone', 'רמה 0: 3 צלילים מעל צליל ממושך'), levels: [0], target: 80 },
-    p: { label: L('Levels 1–2: one chord', 'רמות 1–2: אקורד אחד'), levels: [1, 2], target: 80 },
+    p: { label: L('Levels 1–2: one chord', 'רמות ⁨1–2⁩: אקורד אחד'), levels: [1, 2], target: 80 },
     mp: { label: L('Level 3: ii–V–I', 'רמה 3: ii–V–I'), levels: [3], target: 80 },
-    mf: { label: L('Levels 4–5: approach notes, swing', 'רמות 4–5: צלילי גישה, סווינג'), levels: [4, 5], target: 80 },
-    f: { label: L('Levels 6–7: the blues', 'רמות 6–7: בלוז'), levels: [6, 7], target: 80 },
+    mf: { label: L('Levels 4–5: approach notes, swing', 'רמות ⁨4–5⁩: צלילי גישה, סווינג'), levels: [4, 5], target: 80 },
+    f: { label: L('Levels 6–7: the blues', 'רמות ⁨6–7⁩: בלוז'), levels: [6, 7], target: 80 },
     ff: { label: L('Level 8: a standard’s changes', 'רמה 8: הרמוניה של סטנדרט'), levels: [8], target: 80 },
   },
 };
@@ -1446,7 +1446,7 @@ export const DAILY_BANDS: DailyBand[] = ['soft', 'mid', 'loud'];
 export const bandOfTier = (t: DynName): DailyBand => (tierIndex(t) <= 1 ? 'soft' : tierIndex(t) <= 3 ? 'mid' : 'loud');
 /** The two tiers of a band (rounds alternate between them). */
 export const bandTiers = (b: DailyBand): [DynName, DynName] => (b === 'soft' ? ['pp', 'p'] : b === 'mid' ? ['mp', 'mf'] : ['f', 'ff']);
-export const BAND_NAMES: Record<DailyBand, Bi> = { soft: L('Stages 1–2', 'שלבים 1–2'), mid: L('Stages 3–4', 'שלבים 3–4'), loud: L('Stages 5–6', 'שלבים 5–6') };
+export const BAND_NAMES: Record<DailyBand, Bi> = { soft: L('Stages 1–2', 'שלבים ⁨1–2⁩'), mid: L('Stages 3–4', 'שלבים ⁨3–4⁩'), loud: L('Stages 5–6', 'שלבים ⁨5–6⁩') };
 /** The bands a player may play: their own and one above. */
 export const bandsOpen = (own: DailyBand): DailyBand[] => DAILY_BANDS.slice(0, Math.min(3, DAILY_BANDS.indexOf(own) + 2));
 

@@ -403,6 +403,8 @@ export interface CoachBackground {
   from?: number;
   /** Skip the placement probe (the intro's "No check"); a family already played never probes. */
   noProbe?: boolean;
+  /** The learner began this course from zero: the intro's short level check starts unticked (first-run audit S12). Not read by the coach itself. */
+  fromZero?: boolean;
   /** The session's length (minutes): today's workout block's minutes (default SESSION_MIN). */
   minutes?: number;
   /**

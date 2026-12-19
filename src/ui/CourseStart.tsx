@@ -1,6 +1,7 @@
 // How a course starts (docs/SPEC-COURSE-START.md): the welcome card, the instrument check as a musical moment, the
 // measured first win with the three next choices — and the small cards Home and Path show around it (the first-run
 // hero "Start: <taste>", the level-test offer, the first-week card, the goal line). One phone screen each, no emoji.
+import { testLengthLine, type TestLength } from '../engine/levelTest/estimateText';
 import { midiOnPatch } from '../speech/inputSource';
 import { useEffect, useRef, useState } from 'react';
 import { courseOf, type CourseId } from '../engine/courses';
@@ -390,7 +391,19 @@ export function winLine(cs: CourseStartState, lang: Lang): string {
   if (w.kind === 'lesson') return he ? `${w.right ?? 0} מתוך ${w.total ?? 0} נכונות בניסיון הראשון` : `${w.right ?? 0} of ${w.total ?? 0} right first time`;
   const parts: string[] = [];
   if (w.bars) parts.push(he ? `${countNoun(w.bars, 'תיבות', 'he')} עם הלהקה` : `${countNoun(w.bars, 'bars', 'en')} with the band`);
-  if (w.takes) parts.push(he ? `${w.clean ?? 0} מתוך ${w.takes} ניסיונות נקיים` : `${w.clean ?? 0} of ${w.takes} takes clean`);
+  // the count and its noun agree (countNoun: "ניסיון אחד", not "1 ניסיונות"); a first session with no clean take says how many takes, never "0 clean"
+  if (w.takes) {
+    const clean = w.clean ?? 0;
+    parts.push(
+      he
+        ? clean === 0 || w.takes === 1
+          ? `${countNoun(w.takes, 'ניסיונות', 'he')}${clean && w.takes === 1 ? ', נקי' : ''}`
+          : `${clean} מתוך ${countNoun(w.takes, 'ניסיונות', 'he')} נקיים`
+        : clean === 0 || w.takes === 1
+          ? `${countNoun(w.takes, 'takes', 'en')}${clean && w.takes === 1 ? ', clean' : ''}`
+          : `${clean} of ${countNoun(w.takes, 'takes', 'en')} clean`,
+    );
+  }
   if (w.acc !== undefined && w.takes) parts.push(he ? `${Math.round(w.acc * 100)}% מהצלילים מדויקים` : `${Math.round(w.acc * 100)}% of the notes right`);
   return parts.join(' · ') || (he ? 'השיעור הראשון הושלם.' : 'Your first session is done.');
 }
@@ -417,6 +430,7 @@ export function FirstWin({
   dailyMinutes,
   practiceDays,
   reminderHour,
+  testLength,
   onPath,
   onFindLevel,
   onDailyGoal,
@@ -433,6 +447,8 @@ export function FirstWin({
   dailyMinutes?: number;
   practiceDays?: number;
   reminderHour: number;
+  /** The whole-course test's length (the one estimate). */
+  testLength: TestLength;
   onPath: () => void;
   onFindLevel: () => void;
   /** The daily length and practice days a week (the weekly goal = minutes × days). */
@@ -459,7 +475,7 @@ export function FirstWin({
   );
   const nexts = [
     choice('path', he ? 'להמשיך במסלול' : 'Continue the path', he ? 'הצעד הבא בקורס' : 'The next step of the course', !well, onPath),
-    choice('level', he ? 'בדיקת רמה' : 'Find my level', he ? '3–6 דקות, והמסלול זז למקום שלכם' : '3–6 minutes; the path moves to where you are', well, onFindLevel),
+    choice('level', he ? 'בדיקת רמה' : 'Find my level', `${testLengthLine(lang, testLength)}. ${he ? 'המסלול זז למקום שלכם.' : 'The path moves to where you are.'}`, well, onFindLevel),
     choice('daily', savedDaily ? (he ? `יעד יומי: ${goalMin} דק׳ · ${countNoun(goalDays, 'ימים', 'he')} בשבוע` : `Daily goal: ${goalMin} min · ${countNoun(goalDays, 'days', 'en')} a week`) : he ? 'יעד יומי ותזכורת' : 'Set a daily goal', he ? 'כמה דקות ביום, ומתי להזכיר' : 'Minutes a day, and when to remind you', false, () => setSheet('daily')),
   ];
   return (
@@ -482,7 +498,7 @@ export function FirstWin({
         </li>
         <li>
           <b dir="ltr">{Math.max(1, streak)}</b>
-          <span>{he ? 'ימי רצף' : streak > 1 ? 'day streak' : 'day streak'}</span>
+          <span>{he ? (Math.max(1, streak) === 1 ? 'יום רצף' : 'ימי רצף') : 'day streak'}</span>
         </li>
       </ul>
       <h2 className="cs-q">{he ? 'מה עכשיו?' : 'What next?'}</h2>
@@ -647,13 +663,13 @@ export function CourseStartHero({ course, track, lang, stage, cs, jazz = false, 
 }
 
 /** The explicit level test, offered (never forced) after the first session for "well", after session 3 for the rest. */
-export function LevelOfferCard({ lang, onFind, onLater }: { lang: Lang; onFind: () => void; onLater: () => void }) {
+export function LevelOfferCard({ lang, length, onFind, onLater }: { lang: Lang; length: TestLength; onFind: () => void; onLater: () => void }) {
   const he = lang === 'he';
   return (
     <div className="cs-card cs-offer" data-level-offer="1">
       <span>
         <b>{he ? 'מוכנים לבדיקת רמה?' : 'Ready to find your level?'}</b>
-        <small>{he ? '3–6 דקות, אפשר לעצור ולהמשיך. המסלול זז למקום שלכם.' : '3–6 minutes, stop any time. The path moves to where you are.'}</small>
+        <small>{`${testLengthLine(lang, length)}. ${he ? 'המסלול זז למקום שלכם.' : 'The path moves to where you are.'}`}</small>
       </span>
       <div className="row">
         <button className="btn primary small" onClick={onFind}>

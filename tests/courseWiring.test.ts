@@ -679,6 +679,9 @@ const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [
   { ratchet: 'partialRecord', file: 'storage/progress.ts', to: 1, why: 'SPEC-COURSE-ENTRY §3.4-3.5: a per-course settings map type (courseTracks / styleFocus / courseSet), keyed by course; no course is named' },
   { ratchet: 'partialRecord', file: 'engine/registry/settings.ts', to: 1, why: 'SPEC-COURSE-ENTRY §3.4-3.5: a per-course settings map type (courseTracks / styleFocus / courseSet), keyed by course; no course is named' },
   { ratchet: 'instCompare', file: 'engine/library/schema.ts', to: 5, why: 'SPEC-ETUDES §2.2/§12: a piano étude must carry an explicit part (fingers / figures); the Études area is piano-only by spec, not a course switch' },
+  { ratchet: 'instCompare', file: 'ui/levelTestUnits.ts', to: 4, why: 'S3 (first-run audit 2026-12-19): the level test\'s unit list moved here from ui/Drills.tsx (38 → 34) so the start choice, the scope sheet and the probe header share one list; a move, no new check' },
+  { ratchet: 'nullishDefault', file: 'ui/levelTestUnits.ts', to: 1, why: 'S3: the same move (ds.instrument defaults to piano, as in Drills.tsx where it was)' },
+  { ratchet: 'courseCompare', file: 'ui/levelTestUnits.ts', to: 6, why: 'S3: the one estimate function reads the course the level test is for (ear / voice use their own unit lists, keys / instruments the drill list); the unit-list move from Drills.tsx plus that dispatch, one place' },
   { ratchet: 'courseCompare', file: 'engine/styleFocus.ts', to: 9, why: 'SPEC-WORKOUT-SUBAREA §8: the old per-instrument jazz settings read (legacyJazzInstrument) moved here from engine/jazzFold.ts (3 → 0), a migration read; no new check' },
 ];
 

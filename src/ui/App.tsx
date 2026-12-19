@@ -221,6 +221,7 @@ import { EAR_AREA_IDS } from '../engine/earAreas';
 import { LevelTestScopeSheet, RetestCard, TestResumeCard } from './LevelTestSummary';
 import { loadSavedTest } from './levelTestSaved';
 import { testUnits as ltTestUnits } from '../engine/testUnits';
+import { levelTestEstimateFromSettings, levelTestUnitsFromSettings } from './levelTestUnits';
 import { levelTestMigrationDue, levelTestMigrationRows, markLevelTestMigrated, markTickSeeded, tickSeedDue, tickSeedRows } from './levelTestMigrate';
 import { ensureVoiceLegacy } from './voiceLegacy';
 import { PLACEMENT_ORDER, ratingDrift, recalibration } from '../engine/placement';
@@ -246,7 +247,7 @@ import { clearFactsQueue, queueFacts } from '../storage/factsOutbox';
 import { useCoachQuiet } from './coachQuiet';
 import { familyById, itemTargetBpm } from '../engine/drills/plan';
 import { hubTodayDrills, improvOffered, inKeyDrills, lickOffered, tasteBeyond } from '../engine/drills/offerLevel';
-import { blockLabel, setLabelCourse, WorkoutCard, WorkoutEditor, WorkoutRunScreen, type DaCardInfo } from './Workout';
+import { blockLabel, FreshWorkoutContext, nothingMeasured, setLabelCourse, WorkoutCard, WorkoutEditor, WorkoutRunScreen, type DaCardInfo } from './Workout';
 import type { WorkoutDebriefProps } from './session/WorkoutDebrief';
 import { addSession, creditLive, skippedSteps, withConceptSkip, plusFive, areaMinutes, betweenNow, blockLeftMs, canRescale, clearBetween, contextSwap, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, workedToday, servedLesson, unitRemaining, unserved, validateTemplate, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type SuggestInput, type WorkoutRun } from '../engine/workout2';
 import { closeness, improvCloseOf, slippingItems, weekAreaMinutes } from '../engine/sessionNeed';
@@ -5885,6 +5886,7 @@ export function App() {
 
   return (
     <CourseContext.Provider value={courseCtx}>
+    <FreshWorkoutContext.Provider value={nothingMeasured(progress)}>
     <MiniGateContext.Provider value={gate}>
     <TheoryHelpContext.Provider value={theoryApi}>
     <RoundEndRowContext.Provider value={roundEndRowApi}>
@@ -6076,7 +6078,7 @@ export function App() {
                 <AddCourseCard lang={s.uiLang} others={visibleCourses().filter((c) => !(s.courses ?? []).includes(c.id)).map((c) => c.name[s.uiLang])} onChoose={() => setCourseSheet('add')} onLater={() => updateSettings({ addCourseCard: 'hidden' })} />
               )}
               <DepthCard lang={s.uiLang} onOpen={() => go('depth')} />
-              {csOffer && <LevelOfferCard lang={s.uiLang} onFind={findLevel} onLater={() => updateCourseStart((m) => snoozeOffer(m, activeC, localDay(new Date())))} />}
+              {csOffer && <LevelOfferCard lang={s.uiLang} length={levelTestEstimateFromSettings(s, activeC)} onFind={findLevel} onLater={() => updateCourseStart((m) => snoozeOffer(m, activeC, localDay(new Date())))} />}
               {ltResumeCard}
               {retestCard}
               {csReal && cStage === 'done' && (
@@ -6337,7 +6339,7 @@ export function App() {
         <LevelTestScopeSheet
           lang={s.uiLang === 'he' ? 'he' : 'en'}
           course={activeC}
-          units={ltTestUnits(activeC, { tracks: tracksOf(s, activeC).tracks })}
+          units={levelTestUnitsFromSettings(s, activeC)}
           area={ltScopeSheet.area}
           {...(ltScopeSheet.on ? { on: ltScopeSheet.on } : {})}
           onClose={() => setLtScopeSheet(null)}
@@ -6497,6 +6499,7 @@ export function App() {
             course={activeC}
             lang={s.uiLang}
             report={cStart?.report}
+            length={levelTestEstimateFromSettings(s, activeC)}
             onBack={() => setCsWelcomeAgain(true)}
             onPick={(k) => {
               updateCourseStart((m) => markStartChoice(m, activeC, k));
@@ -6528,6 +6531,7 @@ export function App() {
             dailyMinutes={s.dailyMinutes}
             practiceDays={s.practiceDays}
             reminderHour={s.reminderHour}
+            testLength={levelTestEstimateFromSettings(s, activeC)}
             onPath={() => leaveWin(() => go('path'))}
             onFindLevel={() => leaveWin(findLevel)}
             onDailyGoal={({ minutes, days }) => updateSettings((cur) => setDated(cur, { dailyMinutes: clampDaily(minutes), practiceDays: days, dailyGoal: xpGoalOfMinutes(minutes) }))}
@@ -7745,6 +7749,7 @@ export function App() {
     </RoundEndRowContext.Provider>
     </TheoryHelpContext.Provider>
     </MiniGateContext.Provider>
+    </FreshWorkoutContext.Provider>
     </CourseContext.Provider>
   );
 }

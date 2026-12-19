@@ -594,13 +594,13 @@ export const REAL_MUSIC: Record<CourseId, Record<SelfReport, TasteDef>> = {
   },
   guitar: {
     new: R('guitar', 'new', 'Strum a whole progression', 'לפרוט מהלך שלם', 'G C D G in quarter-note downstrokes, top to end, with the band.', 'סול דו רה סול ברבעים כלפי מטה, מההתחלה ועד הסוף, עם הלהקה.', { kind: 'drills', picks: [{ level: 'g-rhythm-1', items: [0], band: { style: 'pop', chart: ['G', 'C', 'D', 'G'], bass: true, drums: 'rock-8' } }] }),
-    bit: R('guitar', 'bit', 'A blues chorus', 'סבב בלוז', 'The 5–6 shuffle through all 12 bars of a blues in A, with the band.', 'שאפל 5–6 לאורך כל 12 התיבות של בלוז בלה, עם הלהקה.', { kind: 'drills', picks: [{ level: 'g-rhythm-3', items: [0], band: { style: 'shuffle', chart: ['A7', 'D7', 'A7', 'A7', 'D7', 'D7', 'A7', 'A7', 'E7', 'D7', 'A7', 'E7'], bass: true, drums: 'shuffle' } }] }),
+    bit: R('guitar', 'bit', 'A blues chorus', 'סבב בלוז', 'The 5–6 shuffle through all 12 bars of a blues in A, with the band.', 'שאפל ⁨5–6⁩ לאורך כל 12 התיבות של בלוז בלה, עם הלהקה.', { kind: 'drills', picks: [{ level: 'g-rhythm-3', items: [0], band: { style: 'shuffle', chart: ['A7', 'D7', 'A7', 'A7', 'D7', 'D7', 'A7', 'A7', 'E7', 'D7', 'A7', 'E7'], bass: true, drums: 'shuffle' } }] }),
     well: R('guitar', 'well', 'A blues chorus', 'סבב בלוז', 'The shuffle through a whole 12-bar chorus in E, locked with the band.', 'השאפל לאורך סבב שלם של 12 תיבות במי, נעול עם הלהקה.', { kind: 'drills', picks: [{ level: 'g-rhythm-3', items: [2], band: { style: 'shuffle', chart: BLUES_E, bass: true, drums: 'shuffle' } }] }),
   },
   bass: {
     new: R('bass', 'new', 'Walk a blues chorus', 'ללכת סבב בלוז', 'Roots and fifths in quarters through all 12 bars, with the band.', 'שורשים וקווינטות ברבעים לאורך כל 12 התיבות, עם הלהקה.', { kind: 'drills', picks: [{ level: 'b-walk-2', items: [0], band: { style: 'swing', chart: BLUES_E, drums: 'swing' } }] }),
     bit: R('bass', 'bit', 'A shuffle chorus', 'סבב שאפל', 'Boogie shapes through a whole 12-bar blues, with the band.', 'צורות בוגי לאורך בלוז שלם של 12 תיבות, עם הלהקה.', { kind: 'drills', picks: [{ level: 'b-styles-4', items: [0] }] }),
-    well: R('bass', 'well', 'Walk a blues chorus', 'ללכת סבב בלוז', 'A walking line, R–3–5–6, through all 12 bars, with the band.', 'קו בס מהלך, R–3–5–6, לאורך כל 12 התיבות, עם הלהקה.', { kind: 'drills', picks: [{ level: 'b-walk-3', items: [1], band: { style: 'swing', chart: BLUES_C, drums: 'swing' } }] }),
+    well: R('bass', 'well', 'Walk a blues chorus', 'ללכת סבב בלוז', 'A walking line, R–3–5–6, through all 12 bars, with the band.', 'קו בס מהלך, R–⁨3–5–6⁩, לאורך כל 12 התיבות, עם הלהקה.', { kind: 'drills', picks: [{ level: 'b-walk-3', items: [1], band: { style: 'swing', chart: BLUES_C, drums: 'swing' } }] }),
   },
   drums: {
     new: R('drums', 'new', 'Verse to chorus', 'מבית לפזמון', 'Hold the verse groove, fill on the cue and lift into the chorus, with the band.', 'להחזיק את הגרוב של הבית, מעבר ברמז ולעלות לפזמון, עם הלהקה.', { kind: 'drills', picks: [{ level: 'd-song-1', items: [0] }] }),

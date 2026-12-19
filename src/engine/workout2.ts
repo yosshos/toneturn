@@ -666,11 +666,13 @@ export function targetFocusBlocks(t: FocusTarget, totalMin: number, o: { course?
 
 // ---------------------------------------------------------------- why today (SPEC-PATH-TODAY-PRACTICE §2, §3.4)
 
-export type Why = 'path' | 'teacher' | 'strengthen' | 'review' | 'week' | 'piece';
+export type Why = 'path' | 'teacher' | 'strengthen' | 'review' | 'week' | 'piece' | 'fresh';
 export const WHY_WORD: Record<Why, { en: string; he: string }> = {
   path: { en: 'New from the path', he: 'חדש מהמסלול' },
   teacher: { en: 'From your teacher', he: 'מהמורה' },
   strengthen: { en: 'Needs strengthening', he: 'צריך חיזוק' },
+  /** Day one: nothing is measured yet, so no block "needs strengthening" — it is new (first-run audit S8, 2026-12-19). */
+  fresh: { en: 'New', he: 'חדש' },
   review: { en: 'Review', he: 'חזרה' },
   week: { en: 'Key of the week', he: 'סולם השבוע' },
   piece: { en: 'Used in your piece', he: 'מופיע ביצירה שלך' },

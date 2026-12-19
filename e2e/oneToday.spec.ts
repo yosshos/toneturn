@@ -79,7 +79,8 @@ test('today’s workout lists the technique block with its reason and the key of
   await page.goto('/?unlock=all#/workout');
   const keys = page.locator('.wk-block[data-block="keys"]');
   await expect(keys).toBeVisible();
-  await expect(keys.locator('[data-why="strengthen"]')).toHaveText('צריך חיזוק');
+  // nothing measured yet (a learner on day one): the block is new, never "needs strengthening" (first-run audit S8)
+  await expect(keys.locator('[data-why="fresh"]')).toHaveText('חדש');
   await expect(keys).toContainText('סולם השבוע');
   await expect(page.locator('.wk-block[data-block="path"] [data-why="path"]')).toHaveText('חדש מהמסלול');
   await expect(page.locator('.wk-block[data-block="improv"] [data-why="week"]')).toBeVisible();

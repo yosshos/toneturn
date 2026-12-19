@@ -10,7 +10,8 @@ import { LEVEL_WORDS, placedLabel, stageLabel } from '../engine/levelLabel';
 import type { AreaLine } from '../engine/testPlacement';
 import { AxisName } from './AxisName';
 import { STRINGS } from '../i18n/strings';
-import { TEST_SITTING_MIN, type TestState as LtState } from '../engine/levelTest/run';
+import { testShortLine } from '../engine/levelTest/estimateText';
+import { isTested, TEST_SITTING_MIN, testEstimate, testEstimateOfSec, TAKES_PER_UNIT, TAKE_SEC, type TestState as LtState } from '../engine/levelTest/run';
 import type { TestUnit as LtUnit } from '../engine/levelTest/types';
 
 type Lang = 'he' | 'en';
@@ -256,11 +257,11 @@ const RESUME_TX = {
 export function resumeFacts(st: LtState, units: readonly LtUnit[]): { part: number; parts: number; minutes: number; placed: number; toGo: number; next: LtUnit | null } {
   const left = st.queue.filter((k) => !st.units[k]?.result);
   const placed = st.queue.filter((k) => st.units[k]?.result && st.units[k].result!.how !== 'notReached').length;
-  // §5.1: ≈ 2.5 takes per unit at the runner's 45 s a take; a part is at most TEST_SITTING_MIN
-  const estMin = Math.max(1, Math.round((left.length * 2.5 * 45) / 60));
+  // one estimate (run.ts testEstimate): ≈ 2.5 takes per unit at the runner's 45 s a take, a part at most TEST_SITTING_MIN
+  const e = testEstimateOfSec(left.length * TAKES_PER_UNIT * TAKE_SEC);
   const part = st.sitting.ended ? st.sitting.n + 1 : st.sitting.n;
-  const minutes = Math.min(TEST_SITTING_MIN, estMin);
-  const parts = part - 1 + Math.max(1, Math.ceil(estMin / TEST_SITTING_MIN));
+  const minutes = Math.min(TEST_SITTING_MIN, e.minutes); // the next part
+  const parts = part - 1 + e.parts;
   return { part, parts, minutes, placed, toGo: left.length, next: units.find((u) => u.key === left[0]) ?? null };
 }
 
@@ -305,7 +306,7 @@ const SHEET_TX = {
     sub: 'One sub-area',
     subs: (n: number) => (n === 1 ? 'one sub-area' : countNoun(n, 'sub-areas', 'en')),
     min: (m: number) => `about ${m} min`,
-    parts: (m: number, p: number) => (p > 1 ? `about ${m} min in ${p} parts` : `about ${m} min`),
+    parts: (m: number, p: number) => testShortLine('en', { minutes: m, parts: p }),
     bonus: 'test bonus',
     note: 'Every take earns XP, as in practice.',
     notNow: 'Not now',
@@ -321,7 +322,7 @@ const SHEET_TX = {
     sub: 'תת־תחום',
     subs: (n: number) => (n === 1 ? 'תת־תחום אחד' : `${n} תת־תחומים`),
     min: (m: number) => `כ־${m} דק׳`,
-    parts: (m: number, p: number) => (p === 2 ? `כ־${m} דק׳ בשני חלקים` : p > 2 ? `כ־${m} דק׳ ב־${p} חלקים` : `כ־${m} דק׳`),
+    parts: (m: number, p: number) => testShortLine('he', { minutes: m, parts: p }),
     bonus: 'בונוס מבחן',
     note: 'כל ניסיון מזכה בנקודות XP, כמו בתרגול.',
     notNow: 'לא עכשיו',
@@ -329,8 +330,7 @@ const SHEET_TX = {
   },
 } as const;
 
-/** §5.1 sketch: ≈ 2.5 takes of ≈ 45 s per unit. */
-const unitMin = (n: number): number => Math.max(1, Math.round((n * 2.5 * 45) / 60));
+const unitMin = (n: number): number => testEstimate(n).minutes;
 
 export type SheetScope = { kind: 'course' } | { kind: 'area'; areas: readonly string[] } | { kind: 'units'; units: readonly string[] };
 
@@ -344,12 +344,11 @@ function SubTitle({ u, lang }: { u: LtUnit; lang: Lang }) {
 
 export function LevelTestScopeSheet({ lang, course, units, area, on: on0, check, onStart, onClose }: { lang: Lang; course: CourseId; units: readonly LtUnit[]; /** The option preselected (default: the tapped area). */ on?: 'course' | 'area'; /** The tapped area (preselected). */ area: string; /** Opened from a level's check: the level it leads to (the lead line), or null. */ check?: { level: number | null }; onStart: (scope: SheetScope) => void; onClose: () => void }) {
   const tx = SHEET_TX[lang];
-  const tested = units.filter((u) => u.probe && !u.repertoire);
+  const tested = units.filter(isTested);
   const inArea = tested.filter((u) => u.area === area);
   const subs = inArea.filter((u) => u.sub !== u.area);
   const [on, setOn] = useState<string>(on0 ?? 'area');
-  const courseMin = unitMin(tested.length);
-  const parts = Math.max(1, Math.ceil(courseMin / TEST_SITTING_MIN));
+  const { minutes: courseMin, parts } = testEstimate(tested.length);
   const opts: { id: string; title: ReactNode; sub: string; scope: SheetScope }[] = [
     ...(check ? [] : [{ id: 'course', title: <>{tx.course}</>, sub: `${tx.subs(tested.length)} · ${tx.parts(courseMin, parts)} · ${tx.bonus}`, scope: { kind: 'course' } as SheetScope }]),
     { id: 'area', title: <>{check ? tx.areaWhole : tx.area}: <AxisName course={course} axis={area} /></>, sub: `${tx.subs(inArea.length)} · ${tx.min(unitMin(inArea.length))}`, scope: { kind: 'area', areas: [area] } },

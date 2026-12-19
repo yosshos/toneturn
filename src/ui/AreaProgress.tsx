@@ -16,7 +16,7 @@ import { msByDay, type PracticeLedger } from '../engine/practiceTime';
 import { maxByDay, resultMsByDay } from '../engine/resultMinutes';
 import { intlTag } from '../i18n/translate';
 import { localDay } from '../storage/progress';
-import { AxisName, SubName, axisDef } from './AxisName';
+import { AxisDef, AxisName, SubName } from './AxisName';
 import { LevelMark } from './LevelMark';
 import { LevelName } from './LevelName';
 import { LevelText } from './LevelText';
@@ -268,7 +268,9 @@ export function AreaLevelRow({ r, lang }: { r: AreaRow; lang: Lang }) {
           ) : null}
         </summary>
         <div className="ar-more">
-          <span>{axisDef(r.course, r.area, lang)}</span>
+          <span>
+            <AxisDef course={r.course} axis={r.area} lang={lang} />
+          </span>
           {facts.length > 0 && <span>{facts.join(' · ')}</span>}
           {r.provisional && r.level !== null && <LevelText k="provisional" lang={lang} />}
           {r.keys && !keyBar && <KeysLeftLine k={r.keys} lang={lang} />}

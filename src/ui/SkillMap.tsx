@@ -34,7 +34,7 @@ import { localDay } from '../storage/progress';
 import { matrixGained } from './todayTech';
 import { instrumentOfCourse } from '../engine/testPlacement';
 import { useCourseView } from './courseProgress';
-import { AxisName, axisDef, axisNameText } from './AxisName';
+import { AxisDef, AxisName, axisNameText } from './AxisName';
 import { LevelName } from './LevelName';
 import { LevelText } from './LevelText';
 import { drawnOf, etudeFacts, KeysDoneLine, KeysLeftLine, NextGapsLine, noLevelWords } from './AreaProgress';
@@ -193,7 +193,9 @@ export function SkillMap({
                 <AreaLine a={a} lang={lang} onOpenGap={onOpenGap} steps={steps?.get(a.area)} sessions={starts.length} closed={closedOf} />
               </summary>
               <div className="sm-more">
-                <p className="sm-def">{axisDef(course, a.area, lang)}</p>
+                <p className="sm-def">
+                  <AxisDef course={course} axis={a.area} lang={lang} />
+                </p>
                 {a.round && a.level !== null && (
                   <p className="sm-def" data-section-round={a.area}>
                     {roundWords(a.round, a.round.tier, lang)}
@@ -459,7 +461,7 @@ export function roundWords(r: AreaRow['round'] | null, tier: number, lang: Lang)
   if (kind === 'cold-takes') return he ? `רמה ${tier} מוכנה · בדיקה של 3 דקות מאשרת אותה: 3 תרגילים שעברתם, כל אחד אחרי חימום קל, בתחילת תרגול.` : `Level ${tier} ready · a 3-minute check confirms it: 3 passed exercises, each after a light warm-up, at the start of a session.`;
   // SPEC-SKILLS-FIX §3.1 rule 6: the improvisation round, 3 solos over level charts in keys never practised
   if (kind === 'unseen-blocks') return he ? `רמה ${tier} מוכנה · בדיקה קצרה מאשרת אותה: 3 סולואים על מהלכים, בסולמות שלא תרגלתם.` : `Level ${tier} ready · a short check confirms it: 3 solos over changes, in keys you have not practised.`;
-  if (kind === 'fresh-items') return he ? `רמה ${tier} מוכנה · בדיקה של 2 דקות מאשרת אותה: קטע חדש אחד בכל אחד מ־2–3 סולמות, בטמפו היעד.` : `Level ${tier} ready · a 2-minute check confirms it: one new passage in each of 2–3 keys, at the target tempo.`;
+  if (kind === 'fresh-items') return he ? `רמה ${tier} מוכנה · בדיקה של 2 דקות מאשרת אותה: קטע חדש אחד בכל אחד מ־⁨2–3⁩ סולמות, בטמפו היעד.` : `Level ${tier} ready · a 2-minute check confirms it: one new passage in each of 2–3 keys, at the target tempo.`;
   // the Ear round (its own screen, earLevel.ts): the check is named, its content is the Ear screen's
   return he ? `רמה ${tier} מוכנה · בדיקה קצרה מאשרת אותה.` : `Level ${tier} ready · a short check confirms it.`;
 }

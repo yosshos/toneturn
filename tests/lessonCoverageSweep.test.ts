@@ -214,6 +214,18 @@ describe('lesson coverage sweep (SPEC-LESSONS-PASS §6)', () => {
     expect(firstTakeLessonKey(undefined, 'custom', ctx)).toBeNull();
   });
 
+  it('C7b the first level of every piano family gates on a first meeting, and its lesson resolves (first-run audit S10)', () => {
+    const bad: string[] = [];
+    for (const f of families('piano')) {
+      const lv = f.levels[0];
+      const d = levelDrills(lv, 'fifths-up')[0];
+      const key = firstTakeLessonKey(levelOfDrill(d), String(d.spec.family), { starts: {}, items: {}, order: 'fifths-up' });
+      if (key !== `tech:${lv.id}`) bad.push(`${f.id}: no gate key (${key})`);
+      else if (!lessonFor(key)?.lesson) bad.push(`${f.id}: ${key} has no lesson`);
+    }
+    expect(bad).toEqual([]);
+  });
+
   it('C8 lesson text: no greeting, no "!", no banned words, no {name}, a source class', () => {
     const all = Object.values(MINI_LESSONS);
     const core = (l: MiniLesson) => [...l.steps, ...(l.more ?? [])].flatMap((s) => [s.say.en, s.say.he]);
