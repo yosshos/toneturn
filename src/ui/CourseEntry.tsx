@@ -3,6 +3,7 @@
 // E5 Course settings (a sheet; a centred dialog on a computer) and the one-time "Add another course" card. Every screen
 // renders from the course registry (EntryRegistryContext; the real one by default). No course or track id is named here.
 
+import { testLengthLine, type TestLength } from '../engine/levelTest/estimateText';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { CourseId } from '../engine/courses';
 import { entrySteps, startChoices, type EntryKind, type EntryStep } from '../engine/courseEntry';
@@ -150,10 +151,10 @@ export function CommitNow({ onCommit }: { onCommit: () => void }) {
 // ---------------------------------------------------------------- E4 How shall we begin?
 
 /** E4: the level test or from the beginning; a tap acts (no Continue). "I play well" lists the test first (D9). */
-export function StartChoiceStep({ course, lang, report, onPick, onBack }: { course: CourseId; lang: Lang; report?: SelfReport; onPick: (c: 'test' | 'zero') => void; onBack: () => void }) {
+export function StartChoiceStep({ course, lang, report, length, onPick, onBack }: { course: CourseId; lang: Lang; report?: SelfReport; /** The whole-course test's length: the same estimate as the scope sheet and the probe header (levelTestEstimateFromSettings). */ length: TestLength; onPick: (c: 'test' | 'zero') => void; onBack: () => void }) {
   const he = lang === 'he';
   const rows = {
-    test: { b: he ? 'בדיקת רמה' : 'Find my level', s: he ? <><bdi>3–6</bdi> דקות, והמסלול זז למקום שלכם</> : '3–6 minutes; the path moves to where you are' },
+    test: { b: he ? 'בדיקת רמה' : 'Find my level', s: `${testLengthLine(lang, length)}. ${he ? 'המסלול זז למקום שלכם.' : 'The path moves to where you are.'}` },
     zero: { b: he ? 'להתחיל מההתחלה' : 'Start from the beginning', s: he ? 'השיעור הראשון, עכשיו.' : 'The first lesson, right now.' },
   };
   return (

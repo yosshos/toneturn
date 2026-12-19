@@ -227,14 +227,15 @@ import { LevelTestScopeSheet } from './LevelTestSummary';
 import { nextProbe as ltNextProbe, nextSitting as ltNextSitting, onCatalogue as ltOnCatalogue, openLevelTest, progressOf as ltProgress, recordTake as ltRecordTake, resultsOf as ltResults, stopHere as ltStopHere, testSeed as ltSeed, type Move as LtMove, type PassiveObs as LtPassiveObs, type TestCtx as LtCtx, type TestState as LtState } from '../engine/levelTest/run';
 import type { Outcome as LtOutcome, Scope as LtScope, TestUnit as LtUnit } from '../engine/levelTest/types';
 import { isPlacedHow, unitsRun, type UnitsRun } from '../engine/levelTest/write';
-import { stepKeys, testEdges, testUnits, unitStarts } from '../engine/testUnits';
+import { stepKeys, testEdges, unitStarts } from '../engine/testUnits';
 import { testProbeBpm } from '../engine/tempo/start';
 import { placedT } from '../engine/placedRec';
 import { TEST_XP, testBonusDue } from '../storage/progress';
 import { micUnmeasurable, sightVerdict } from '../engine/drills/analyze';
-import { pathPianoLevels } from '../engine/ladderFacts';
+import { testShortLine } from '../engine/levelTest/estimateText';
+import { levelTestUnitsFromSettings, levelTestUnitsOf, stepDrillOf } from './levelTestUnits';
 import { type GuitarLevelDef } from '../engine/drills/guitar';
-import { inJazz, planRecordOf, TRACK_IDS, tracksOf } from '../engine/trackRecord';
+import { inJazz, planRecordOf, tracksOf } from '../engine/trackRecord';
 import { levelsInTracks, TRACK_FILTERS, trackFilterOf, type TrackFilter } from '../engine/tracks';
 import { hasTracks } from '../engine/styles';
 import type { TrackId } from '../engine/styles';
@@ -287,7 +288,6 @@ import { inputLatency } from '../engine/latency';
 import { LatencyCalibrate } from './LatencyCalibrate';
 import { DrumSongCard } from './DrumSongCard';
 import { DrumScore, KitCard, KitSetup } from './DrumViews';
-import { isJazzStep } from '../engine/courses';
 import { jazzOpenIn } from '../engine/jazzFold';
 import { drumMicOf, type KitKind } from '../engine/drumKit';
 import { isDrumDrill } from '../engine/drills/events';
@@ -1421,7 +1421,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
         <LevelTestScopeSheet
           lang={lang}
           course={courseOfInstrument(ds.instrument)}
-          units={testUnits(courseOfInstrument(ds.instrument), { tracks: tracksOf(settings, courseOfInstrument(ds.instrument)).tracks })}
+          units={levelTestUnitsFromSettings(settings)}
           area={ltSheet.area}
           check={{ level: ltSheet.level }}
           onClose={() => setLtSheet(null)}
@@ -4903,7 +4903,7 @@ const LT_TX = {
     tooHard: 'Too hard — next',
     lvl: (n: number) => `Level\u00a0${n}`,
     prog: (d: number, g: number, m: number) => `${d === 1 ? 'One sub-area' : countNoun(d, 'sub-areas', 'en')} done · ${g} to go · about ${m} min left`,
-    progFirst: (n: number, m: number) => `${n === 1 ? 'One sub-area' : countNoun(n, 'sub-areas', 'en')} · about ${m} min`,
+    progFirst: (n: number, m: number, p: number) => `${n === 1 ? 'One sub-area' : countNoun(n, 'sub-areas', 'en')} · ${testShortLine('en', { minutes: m, parts: p })}`,
     tempo: (n: number) => `· Level\u00a0${n} tempo`,
     major: 'major',
     minor: 'minor',
@@ -4978,7 +4978,7 @@ const LT_TX = {
     tooHard: 'קשה מדי — הלאה',
     lvl: (n: number) => `רמה\u00a0${n}`,
     prog: (d: number, g: number, m: number) => `${d === 1 ? 'תת־תחום אחד נעשה' : `${d} תת־תחומים נעשו`} · עוד ${g} · עוד כ־${m} דק׳`,
-    progFirst: (n: number, m: number) => `${n === 1 ? 'תת־תחום אחד' : `${n} תת־תחומים`} · כ־${m} דק׳`,
+    progFirst: (n: number, m: number, p: number) => `${n === 1 ? 'תת־תחום אחד' : `${n} תת־תחומים`} · ${testShortLine('he', { minutes: m, parts: p })}`,
     tempo: (n: number) => `· קצב של רמה\u00a0${n}`,
     major: 'מז׳ור',
     minor: 'מינור',
@@ -5082,17 +5082,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
   const levelById = useMemo(() => new Map(cat.flatMap((f) => f.levels.map((l) => [l.id, { lv: l, fam: f }] as const))), [cat]);
   // the steps this player's setup shows (add-ons, the bass track and tuning, a pad or acoustic kit, the jazz pack, by
   // microphone only what a microphone can measure): the registry's stepOk
-  const drillFor = (id: string, key?: number | null): Drill | null => {
-    const x = levelById.get(id);
-    if (!x) return null;
-    const lv = x.lv;
-    const k = key ?? (Array.isArray(lv.keys) ? lv.keys[0] : 0);
-    const sp0 = { ...lv.specs[0], key: Array.isArray(lv.keys) && !lv.keys.includes(k) ? lv.keys[0] : k };
-    // AUDIT-BY-EAR G1: a by-ear step's call is the day's own
-    const d0 = withBassTuning([generate(isFreshCall(sp0) ? { ...sp0, salt: `lt-${localDayOf()}` } : sp0)], bassTuning)[0];
-    // one phone screen: a long one-hand scale shows two lines at a time
-    return inst === 'piano' && d0.notes.length > 16 && !d0.paged ? { ...d0, paged: true } : d0;
-  };
+  const drillFor = (id: string, key?: number | null): Drill | null => stepDrillOf(levelById, inst, bassTuning, id, key);
   // §3.5 the learner's record per step x key (the item the step's spec makes in that key; -1: the keyless step)
   const keyTakesOf = (id: string, key: number): number => {
     const lv = levelById.get(id)?.lv;
@@ -5100,23 +5090,11 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
     const k = key < 0 ? (Array.isArray(lv.keys) ? lv.keys[0] : 0) : key;
     return items[itemIdOf({ ...lv.specs[0], key: k })]?.takes ?? 0;
   };
-  const units = useMemo(() => {
-    const drumMic = inst === 'drums' ? drumMicOf(kit) : undefined;
-    const shown = new Set(shownFamilies({ ...ds, bassTuning, drumMic }).flatMap((f) => f.levels.map((l) => l.id)));
-    if (inst === 'piano') for (const id of pathPianoLevels(ds)) shown.add(id);
-    const stepOk = (id: string): boolean => {
-      if (!shown.has(id)) return false;
-      const fam = levelById.get(id)?.fam;
-      if (noJazz && fam && isJazzStep({ ladder: { family: fam.id, ref: id } as never })) return false;
-      if (inst === 'piano' && byMic) {
-        const d = drillFor(id);
-        if (!d || micUnmeasurable(d).length) return false;
-      }
-      return true;
-    };
-    return testUnits(course, { tracks: tracks ?? TRACK_IDS, stepOk, mic: byMic });
+  const units = useMemo(
+    () => levelTestUnitsOf({ ds, bassTuning, kit, noJazz: !!noJazz, tracks, byMic }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cat, inst, tracks, bassTuning, kit, noJazz]);
+    [cat, inst, tracks, bassTuning, kit, noJazz],
+  );
   const edges = useMemo(() => testEdges(units), [units]);
   const catalogue = useMemo(() => String(units.reduce((h, u) => (h * 31 + u.steps.length + u.levels.length * 7) >>> 0, units.length)), [units]);
   const ctx = useRef<LtCtx | null>(null);
@@ -5309,7 +5287,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
   const headLine = (() => {
     if (!probe || !c || !st || result) return null;
     const pr = ltProgress(review ?? view?.state ?? st, c);
-    return pr.first || pr.done === 0 ? tx.progFirst(pr.toGo, pr.minLeft) : tx.prog(pr.done, pr.toGo, pr.minLeft);
+    return pr.first || pr.done === 0 ? tx.progFirst(pr.toGo, pr.minLeft, pr.parts) : tx.prog(pr.done, pr.toGo, pr.minLeft);
   })();
   useEffect(() => {
     onHead?.(headLine);

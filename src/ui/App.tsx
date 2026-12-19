@@ -221,6 +221,7 @@ import { EAR_AREA_IDS } from '../engine/earAreas';
 import { LevelTestScopeSheet, RetestCard, TestResumeCard } from './LevelTestSummary';
 import { loadSavedTest } from './levelTestSaved';
 import { testUnits as ltTestUnits } from '../engine/testUnits';
+import { levelTestEstimateFromSettings, levelTestUnitsFromSettings } from './levelTestUnits';
 import { levelTestMigrationDue, levelTestMigrationRows, markLevelTestMigrated, markTickSeeded, tickSeedDue, tickSeedRows } from './levelTestMigrate';
 import { ensureVoiceLegacy } from './voiceLegacy';
 import { PLACEMENT_ORDER, ratingDrift, recalibration } from '../engine/placement';
@@ -6070,7 +6071,7 @@ export function App() {
                 <AddCourseCard lang={s.uiLang} others={visibleCourses().filter((c) => !(s.courses ?? []).includes(c.id)).map((c) => c.name[s.uiLang])} onChoose={() => setCourseSheet('add')} onLater={() => updateSettings({ addCourseCard: 'hidden' })} />
               )}
               <DepthCard lang={s.uiLang} onOpen={() => go('depth')} />
-              {csOffer && <LevelOfferCard lang={s.uiLang} onFind={findLevel} onLater={() => updateCourseStart((m) => snoozeOffer(m, activeC, localDay(new Date())))} />}
+              {csOffer && <LevelOfferCard lang={s.uiLang} length={levelTestEstimateFromSettings(s, activeC)} onFind={findLevel} onLater={() => updateCourseStart((m) => snoozeOffer(m, activeC, localDay(new Date())))} />}
               {ltResumeCard}
               {retestCard}
               {csReal && cStage === 'done' && (
@@ -6330,7 +6331,7 @@ export function App() {
         <LevelTestScopeSheet
           lang={s.uiLang === 'he' ? 'he' : 'en'}
           course={activeC}
-          units={ltTestUnits(activeC, { tracks: tracksOf(s, activeC).tracks })}
+          units={levelTestUnitsFromSettings(s, activeC)}
           area={ltScopeSheet.area}
           {...(ltScopeSheet.on ? { on: ltScopeSheet.on } : {})}
           onClose={() => setLtScopeSheet(null)}
@@ -6490,6 +6491,7 @@ export function App() {
             course={activeC}
             lang={s.uiLang}
             report={cStart?.report}
+            length={levelTestEstimateFromSettings(s, activeC)}
             onBack={() => setCsWelcomeAgain(true)}
             onPick={(k) => {
               updateCourseStart((m) => markStartChoice(m, activeC, k));
@@ -6520,6 +6522,7 @@ export function App() {
             dailyMinutes={s.dailyMinutes}
             practiceDays={s.practiceDays}
             reminderHour={s.reminderHour}
+            testLength={levelTestEstimateFromSettings(s, activeC)}
             onPath={() => leaveWin(() => go('path'))}
             onFindLevel={() => leaveWin(findLevel)}
             onDailyGoal={({ minutes, days }) => updateSettings((cur) => setDated(cur, { dailyMinutes: clampDaily(minutes), practiceDays: days, dailyGoal: xpGoalOfMinutes(minutes) }))}

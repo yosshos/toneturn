@@ -1,6 +1,7 @@
 // How a course starts (docs/SPEC-COURSE-START.md): the welcome card, the instrument check as a musical moment, the
 // measured first win with the three next choices — and the small cards Home and Path show around it (the first-run
 // hero "Start: <taste>", the level-test offer, the first-week card, the goal line). One phone screen each, no emoji.
+import { testLengthLine, type TestLength } from '../engine/levelTest/estimateText';
 import { midiOnPatch } from '../speech/inputSource';
 import { useEffect, useRef, useState } from 'react';
 import { courseOf, type CourseId } from '../engine/courses';
@@ -415,6 +416,7 @@ export function FirstWin({
   dailyMinutes,
   practiceDays,
   reminderHour,
+  testLength,
   onPath,
   onFindLevel,
   onDailyGoal,
@@ -429,6 +431,8 @@ export function FirstWin({
   dailyMinutes?: number;
   practiceDays?: number;
   reminderHour: number;
+  /** The whole-course test's length (the one estimate). */
+  testLength: TestLength;
   onPath: () => void;
   onFindLevel: () => void;
   /** The daily length and practice days a week (the weekly goal = minutes × days). */
@@ -455,7 +459,7 @@ export function FirstWin({
   );
   const nexts = [
     choice('path', he ? 'להמשיך במסלול' : 'Continue the path', he ? 'הצעד הבא בקורס' : 'The next step of the course', !well, onPath),
-    choice('level', he ? 'בדיקת רמה' : 'Find my level', he ? '3–6 דקות, והמסלול זז למקום שלכם' : '3–6 minutes; the path moves to where you are', well, onFindLevel),
+    choice('level', he ? 'בדיקת רמה' : 'Find my level', `${testLengthLine(lang, testLength)}. ${he ? 'המסלול זז למקום שלכם.' : 'The path moves to where you are.'}`, well, onFindLevel),
     choice('daily', savedDaily ? (he ? `יעד יומי: ${goalMin} דק׳ · ${countNoun(goalDays, 'ימים', 'he')} בשבוע` : `Daily goal: ${goalMin} min · ${countNoun(goalDays, 'days', 'en')} a week`) : he ? 'יעד יומי ותזכורת' : 'Set a daily goal', he ? 'כמה דקות ביום, ומתי להזכיר' : 'Minutes a day, and when to remind you', false, () => setSheet('daily')),
   ];
   return (
@@ -643,13 +647,13 @@ export function CourseStartHero({ course, lang, stage, cs, jazz = false, beyond 
 }
 
 /** The explicit level test, offered (never forced) after the first session for "well", after session 3 for the rest. */
-export function LevelOfferCard({ lang, onFind, onLater }: { lang: Lang; onFind: () => void; onLater: () => void }) {
+export function LevelOfferCard({ lang, length, onFind, onLater }: { lang: Lang; length: TestLength; onFind: () => void; onLater: () => void }) {
   const he = lang === 'he';
   return (
     <div className="cs-card cs-offer" data-level-offer="1">
       <span>
         <b>{he ? 'מוכנים לבדיקת רמה?' : 'Ready to find your level?'}</b>
-        <small>{he ? '3–6 דקות, אפשר לעצור ולהמשיך. המסלול זז למקום שלכם.' : '3–6 minutes, stop any time. The path moves to where you are.'}</small>
+        <small>{`${testLengthLine(lang, length)}. ${he ? 'המסלול זז למקום שלכם.' : 'The path moves to where you are.'}`}</small>
       </span>
       <div className="row">
         <button className="btn primary small" onClick={onFind}>
