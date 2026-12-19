@@ -136,6 +136,7 @@ export const SL_TX = {
   lapsPassed: t('Laps passed', 'סיבובים שעברו'),
   match: t('Match', 'התאמה'),
   longest: t('Longest line', 'הקו הארוך'),
+  longestNotes: t('Longest line (notes)', 'הקו הארוך (צלילים)'),
   tempo: t('Tempo reached', 'טמפו'),
   retries: t('Retries', 'חזרות'),
   clearLine: {

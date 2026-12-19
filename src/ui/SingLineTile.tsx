@@ -19,7 +19,9 @@ export function SingLineChip({ lang, ladder, tier, midiOn, size = 'tile' }: { la
     return (
       <span className="sl-stg need" data-sl-chip="needs-midi">
         <Icon k="pianokeys" size={16} />
-        <IsoMix text={SL_TX.needsMidiShort[lang]} />
+        <span>
+          <IsoMix text={SL_TX.needsMidiShort[lang]} />
+        </span>
       </span>
     );
   const o = ladderOpen(ladder, startLevel(tier));

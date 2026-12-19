@@ -980,7 +980,8 @@ export function SingLine({ lang, settings, saved, onSave, onExit, onResult, best
         stats={[
           { label: T.lapsPassed[lang], value: `${d.passed}/${d.laps}` },
           { label: T.match[lang], value: `${d.accuracy}%` },
-          ...(d.line > 0 ? [{ label: T.longest[lang], value: T.notes[lang](d.line) }] : []),
+          // the shared debrief sets values left to right, so the unit goes in the label
+          ...(d.line > 0 ? [{ label: T.longestNotes[lang], value: String(d.line) }] : []),
           { label: T.tempo[lang], value: `♩ ${d.bpm}` },
           ...(d.retries > 0 ? [{ label: T.retries[lang], value: String(d.retries) }] : []),
         ]}
@@ -1028,7 +1029,7 @@ export function SingLine({ lang, settings, saved, onSave, onExit, onResult, best
         <div className="sl-card">
           <p className="sl-cue sm">{T.bleedTest[lang]}</p>
           {boxes}
-          <p className="sl-legend">
+          <p className="sl-note">
             <IsoMix text={T.bleedLegend[lang]} />
           </p>
         </div>
@@ -1077,9 +1078,9 @@ export function SingLine({ lang, settings, saved, onSave, onExit, onResult, best
         </div>
         {together && <Keys lit={view.lit} now={view.nowKey} />}
         <Trace pts={view.trace} beats={view.beats} beatSec={beatSec} />
-        <Legend items={together ? [{ sw: 'lit', text: T.keysPlayed[lang] }, { sw: 'line', text: T.voiceLive[lang] }] : [{ sw: 'line', text: T.voiceLive[lang] }, { sw: 'dot', text: T.nowDot[lang] }]} />
+        <Legend items={together ? [{ sw: 'lit', text: T.keysPlayed[lang] }, { sw: 'now', text: T.keyNow[lang] }, { sw: 'line', text: T.voiceLive[lang] }, { sw: 'dot', text: T.nowDot[lang] }] : [{ sw: 'line', text: T.voiceLive[lang] }, { sw: 'dot', text: T.nowDot[lang] }]} />
         {run.level > 0 && <Chords chart={view.chart} keyPc={view.key} bar={view.bar} />}
-        {run.level > 0 && !together && <Legend items={[{ sw: 'strip', text: T.stripNow[lang] }]} />}
+        {run.level > 0 && <Legend items={[{ sw: 'strip', text: T.stripNow[lang] }]} />}
       </div>
     );
     if (!view.fb) line = <p className="sl-line">{together ? T.phaseTogether[lang] : T.phaseSing[lang]}</p>;
