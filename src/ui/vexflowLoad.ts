@@ -1,4 +1,4 @@
-// SPEC-EAR-SUNG-CHORD §3.2.1: one shared VexFlow load for every staff (ScoreView, NoteViews, RhythmStaff).
+// SPEC-EAR-SUNG-CHORD §3.2.1: one shared VexFlow load for every staff (ScoreView, NoteViews).
 // A failed load is not kept: the next caller (the next question's staff) tries again, so one network error no longer
 // leaves every staff on its stand-in for the rest of the session. `vexflowReady()` says, synchronously, whether the
 // module is in (the sung staff shows its stand-in only while it is not).

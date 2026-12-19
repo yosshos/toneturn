@@ -6,7 +6,7 @@
 //   * The player may pick any lower tier (warm-up) and ONE tier above the open one (rated, counts toward clearing it).
 //   * A tier is cleared when 2 of its last 3 runs meet the game's rule. No demotion: a cleared tier stays cleared.
 //   * Rated difficulty follows the tier's band, so an ff run is ff evidence.
-//   * Games give XP: per right answer (or per 10 % accuracy), × the tier's factor, at most 25 a game and 100 a day.
+//   * Games give XP: per right answer (or per 10 % accuracy), × the tier's factor, at most 25 a game (SPEC-XP Q5: the 100-a-day cap is deleted).
 // Pure: tables + functions; the state lives in progress.gameTiers (src/storage/progress.ts).
 
 import { courseRating, type DynName } from './courseSocial';
@@ -46,7 +46,6 @@ export function tierDifficulty(t: DynName, i = 0, n = 1): number {
 /** XP factor of a tier (pp 1.0 … ff 1.5). */
 export const tierFactor = (t: DynName) => 1 + 0.1 * tierIndex(t);
 export const GAME_XP_MAX = 25;
-export const GAME_XP_DAY = 100;
 
 // ---------------------------------------------------------------- per-game tier tables
 
@@ -1363,7 +1362,7 @@ export function clearsRun(game: string, tier: DynName, score: number, detail: un
 
 // ---------------------------------------------------------------- XP
 
-/** XP of one finished game at a tier (before the 100-a-day cap). */
+/** XP of one finished game at a tier. */
 export function gameXp(game: string, tier: DynName, score: number, detail: unknown): number {
   const d = (detail && typeof detail === 'object' ? detail : {}) as Record<string, unknown>;
   const right = num(d, 'right');
@@ -1377,8 +1376,6 @@ export function gameXp(game: string, tier: DynName, score: number, detail: unkno
   return Math.max(0, Math.min(GAME_XP_MAX, Math.round(base * tierFactor(tier))));
 }
 
-/** XP left today from games, given what games already gave today. */
-export const gameXpLeft = (today: number) => Math.max(0, GAME_XP_DAY - Math.max(0, today));
 
 // ---------------------------------------------------------------- badges and path
 

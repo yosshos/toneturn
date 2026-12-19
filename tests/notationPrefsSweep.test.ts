@@ -11,7 +11,7 @@ const SRC = join(__dirname, '..', 'src');
 const read = (p: string) => readFileSync(join(SRC, p), 'utf8');
 
 /** The notation views (staff, score, tab, drum notation, rhythm staff; the sung staff draws through ScoreView). */
-const VIEWS = ['ui/NoteViews.tsx', 'ui/ScoreView.tsx', 'ui/DrumViews.tsx', 'ui/RhythmStaff.tsx', 'ui/DrillTake.tsx', 'ui/SungStaff.tsx'];
+const VIEWS = ['ui/NoteViews.tsx', 'ui/ScoreView.tsx', 'ui/DrumViews.tsx', 'ui/DrillTake.tsx', 'ui/SungStaff.tsx'];
 /** A cursor element: a class naming a now-cue / cursor drawn over the music. */
 const CURSOR_CLASS = /className="((?:staff|tab-col)-now|score-cursor|dn-cursor)"/g;
 

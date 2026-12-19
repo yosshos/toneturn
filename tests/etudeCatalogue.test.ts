@@ -21,10 +21,10 @@ export function etudeCounts(): Record<EtudePart, number[]> {
   return out;
 }
 
-// The counts reached on 2026-12-18 (batch 3: Czerny Op. 139 No. 51, Chords & hands L5) (levels 0-8). A retired or relabelled étude must be replaced: counts never fall.
+// The counts reached on 2026-12-20 (re-counted with the real catalogue code: Chords & hands L5 is 6, not 4) (levels 0-8). A retired or relabelled étude must be replaced: counts never fall.
 const FROZEN: Record<EtudePart, number[]> = {
   fingers: [10, 27, 15, 9, 1, 0, 3, 2, 3],
-  figures: [5, 3, 10, 8, 3, 4, 2, 0, 3],
+  figures: [5, 3, 10, 8, 3, 6, 2, 0, 3],
 };
 
 describe('Études catalogue floor', () => {
@@ -38,7 +38,7 @@ describe('Études catalogue floor', () => {
       expect(ETUDE_FAMILIES, m.id).toContain(etudeFamilyOf(m));
     }
   });
-  // OPEN GAPS (2026-12-18, after batch 3): Finger work L4 (1), L5 (0), L7 (2); Chords & hands L6 (2), L7 (0). Enable when filled.
+  // OPEN GAPS (2026-12-20): Finger work L4 (1), L5 (0), L7 (2); Chords & hands L6 (2), L7 (0). Enable when filled.
   it.skip('at least 3 études for each kind a level asks (any kind at Levels 0-2, each kind from Level 3)', () => {
     const c = etudeCounts();
     for (let l = 0; l <= 8; l++) {

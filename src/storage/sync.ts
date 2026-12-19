@@ -121,9 +121,8 @@ export function rebuildProgress(results: LessonResult[], local?: Progress): Prog
     // the `ax:` rows are not results: kept as this device holds them (SM §4.8; they sync with the drill items)
     axisRows: local.axisRows,
     gameKeys: local.gameKeys,
-    // Game tiers and the game-XP cap are local (the XP itself is in the results and comes back with them).
+    // Game tiers are local (the XP itself is in the results and comes back with them).
     gameTiers: local.gameTiers,
-    gameXpDays: local.gameXpDays,
     tierRuns: local.tierRuns,
     // SPEC-PRACTICE-SESSION §8: the session records and their totals live on this device until the DB stores them.
     sessions: mergeSessions(local.sessions, rebuilt.sessions),

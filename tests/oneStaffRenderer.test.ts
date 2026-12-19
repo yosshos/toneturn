@@ -9,8 +9,8 @@ import { describe, expect, it } from 'vitest';
 //  - src/ui/NoteViews.tsx: NoteStaff — the drill take's staff (DrillTake / DrillStaff: the take's live marks, timing
 //    ticks, cue, preview light, chord row, touch marks, tuplets, two voices, hands-together systems…) and the studio
 //    elements gallery; and the guitar tab (TabLine, GuitarTab: a TabStave).
-//  - src/ui/RhythmStaff.tsx: the one-line rhythm staff of rhythm lessons (tuplets and cross-rhythm brackets the piece
-//    layout does not write yet).
+// Moved: the rhythm lessons' one-line rhythm staff (RhythmStaff) is RhythmScore → LineScore `perc`, its triplets and
+// cross-rhythm brackets real tuplets of the shared layout (engine/piece/layout `tup`).
 // Out of scope: KitStaff (drums) and SingLane (the voice lane) draw their own SVG, not a VexFlow staff.
 
 const SRC = join(__dirname, '..', 'src');
@@ -25,7 +25,6 @@ const CONSTRUCT = /new\s+VF\.(Renderer|Stave|TabStave)\s*\(/g;
 const ALLOWED: Record<string, number | 'engine'> = {
   'src/ui/ScoreView.tsx': 'engine',
   'src/ui/NoteViews.tsx': 6,
-  'src/ui/RhythmStaff.tsx': 2,
 };
 
 describe('one staff renderer', () => {
@@ -71,8 +70,19 @@ describe('one staff renderer', () => {
     // the lesson aid under a question (NoteViews' NoteViews): its staff is a LineScore too
     const nv = all.find((f) => f.path === 'src/ui/NoteViews.tsx')!.text;
     expect(nv).toMatch(/views\.includes\('staff'\) && <LineScore/);
-    // NoteStaff's callers: only the drill take and the studio gallery remain
+    // NoteStaff's callers: only the drill take remains (the studio elements gallery draws a LineScore)
     const callers = all.filter((f) => f.path !== 'src/ui/NoteViews.tsx' && /<NoteStaff\b/.test(f.text)).map((f) => f.path).sort();
-    expect(callers).toEqual(['src/ui/DrillTake.tsx', 'src/ui/studio/ElementsGallery.tsx']);
+    expect(callers).toEqual(['src/ui/DrillTake.tsx']);
+    expect(all.find((f) => f.path === 'src/ui/studio/ElementsGallery.tsx')!.text).toMatch(/<LineScore\b/);
+  });
+
+  it('RhythmStaff is gone: the rhythm lessons draw RhythmScore (a ScoreView percussion line), its CSS layer with it', () => {
+    expect(all.filter((f) => /\bRhythmStaff\b|\bLiveRhythmStaff\b|from '\.\/RhythmStaff'/.test(f.text)).map((f) => f.path)).toEqual([]);
+    for (const p of ['src/ui/Lesson.tsx', 'src/ui/MiniLesson.tsx']) expect(all.find((f) => f.path === p)!.text, p).toMatch(/<RhythmScore\b/);
+    const rs = all.find((f) => f.path === 'src/ui/RhythmScore.tsx')!.text;
+    expect(rs).toMatch(/<LineScore line=\{line\} perc=\{look\}/);
+    // the old drawing's colour override (every SVG node in the ink colour) is gone with it
+    const css = readdirSync(SRC).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(SRC, f), 'utf8')).join('\n');
+    expect(css).not.toMatch(/\.rhythm-staff svg \*/);
   });
 });

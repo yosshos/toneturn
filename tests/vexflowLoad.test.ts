@@ -48,7 +48,7 @@ describe('vexflowLoad', () => {
 
   it('every staff uses the shared load (no private copy of the import left)', async () => {
     const { readFileSync } = await import('node:fs');
-    for (const f of ['src/ui/ScoreView.tsx', 'src/ui/NoteViews.tsx', 'src/ui/RhythmStaff.tsx']) {
+    for (const f of ['src/ui/ScoreView.tsx', 'src/ui/NoteViews.tsx']) {
       const src = readFileSync(f, 'utf8');
       expect(src, f).not.toMatch(/import\(\s*'vexflow\/bravura'\s*\)/);
       expect(src, f).toMatch(/from '\.\/vexflowLoad'/);

@@ -220,7 +220,7 @@ const NOT_TAKES: Record<string, string> = {
   statsHours: 'aggregates', peaks: 'aggregates', counts: 'aggregates', records: 'personal records', awards: 'awards', ranks: 'ranks', badges: 'badges',
   badgeFacts: 'badge facts', resultDays: 'per-day sums', resultAreas: 'per-area sums', firstRow: 'first row per course', finePitch: 'pitch level per skill',
   ratingBase: 'rating memo', bests: 'bests', pitchMemory: 'one daily probe (day, cents), no item take', gameTiers: 'tier state',
-  gameXpDays: 'xp per day', lastTierClear: 'last clear', tierRuns: 'a game run per tier (pass/fail), not an item take: a later adapter',
+  lastTierClear: 'last clear', tierRuns: 'a game run per tier (pass/fail), not an item take: a later adapter',
   sessions: 'practice session records', sessionTotals: 'totals', paidBonuses: 'bonuses', takeCounts: 'counts', weekGains: 'aggregates',
   momentumWeeks: 'aggregates', raiseAskedOn: 'prompt', sessionEnd: 'open session id', openTakeXp: 'xp', axisRows: 'rank rows (derived records)',
   testsDone: 'flags', testsAt: 'flags', lastTestXpAt: 'flags', earPlaced: 'placement result', ownAnswered: 'answers', quickPassed: 'flags', pquickCount: 'counts',

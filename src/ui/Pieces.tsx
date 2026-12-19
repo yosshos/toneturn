@@ -47,6 +47,8 @@ import { compareStanding, sortByStanding, type PieceStanding } from '../engine/l
 import type { PlayedNote, TakeMetrics } from '../engine/drills/types';
 import { shadowDiag } from './diagSite';
 import { emitDetail, pieceDetailOf, waitDetailOf, type PieceCtx, type WaitLog } from '../engine/takeDetail';
+import { repeatKey, untimedCapMs } from '../engine/xp';
+import { bookTake as bookXpTake, passageBand } from '../storage/xpShadow';
 import { defaultChannel } from '../engine/drills/channel';
 import { tts } from './services';
 import { planWithPrior, priorLine } from '../engine/takes/piecePrior';
@@ -2000,7 +2002,16 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   const noteDetail = (m: TakeMetrics, played: PlayedNote[], res: PieceCtx['res'], clean: boolean, why: string | null, tempo: number, ax?: Record<string, unknown> | null) => {
     if (!task) return;
     try {
-      emitDetail(pieceDetailOf({ pieceId: sp.id, ...(sp.libId ? { libId: sp.libId } : {}), chunk: task.chunk, from: task.from, to: task.to, stage: ft.stage, task: task.kind, pre: ft.pre ?? null, memory: ft.memory ?? null, ...(hand ? { hand } : {}), tempo, target: plan.target, flexible, res, clean, why, ...(ax ? { ax } : {}) }, m, played, drill));
+      const det = pieceDetailOf({ pieceId: sp.id, ...(sp.libId ? { libId: sp.libId } : {}), chunk: task.chunk, from: task.from, to: task.to, stage: ft.stage, task: task.kind, pre: ft.pre ?? null, memory: ft.memory ?? null, ...(hand ? { hand } : {}), tempo, target: plan.target, flexible, res, clean, why, ...(ax ? { ax } : {}) }, m, played, drill);
+      // SPEC-XP §1.8 (shadow, Q6): the piece take through the one XP writer — piece × passage (Q2), the play length,
+      // the untimed cap on the untimed passes; stamped on this detail row as d.xp2
+      if (det) {
+        const key = repeatKey({ kind: 'piece', pieceId: sp.id, fromBar: task.from });
+        const graded = drill?.notes.length ?? 0;
+        const stage = ft.pre ? 'rubato' : undefined;
+        bookXpTake({ playMs: Number(det.d.dur) || 0, verdict: det.verdict, acc: res.acc, graded, ended: !res.stopped && why !== 'left before the end', band: passageBand(key, tempo, clean, stage), key, module: 'piece', detailId: det.id, ...(stage ? { capMs: untimedCapMs(graded) } : {}) });
+      }
+      emitDetail(det);
     } catch {
       /* never in the way of the take */
     }

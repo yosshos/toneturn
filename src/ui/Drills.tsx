@@ -310,7 +310,8 @@ import type { CourseId } from '../engine/courses';
 import { courseHasLicks } from './courseRows';
 import { licksHash } from './licksHub';
 import { itemTier } from '../engine/drills/tiers';
-import { bandLine, type TakeBand } from '../engine/stretch';
+import { TakeLine, type TakeTip } from './TakeLine';
+import { xpV2Live } from '../engine/xp';
 import { getGradeTier, setGradeTier } from '../engine/drills/analyze';
 import { askAi } from '../cloud/ai';
 import { chartOnlyHidden, defaultChannel, hiddenHeard, READ_FAMILIES } from '../engine/drills/channel';
@@ -428,7 +429,7 @@ const T = {
 const takeInfo = (d: Drill, m: TakeMetrics, band?: Omit<TakeFacts, 'bpm'>): TakeInfo => {
   const cvs = [m.cvR, m.cvL].filter((x): x is number => x !== null);
   // SPEC-STANDARDS-LIBRARY §13.5: a take's components (LH, RH melody or improvisation) from this one measurement
-  return { verdict: m.verdict, hands: d.spec.hands, cv: cvs.length ? Math.max(...cvs) : null, ...(m.improvLine ? { improvLine: m.improvLine } : {}), ...(m.bpm ? { bpm: m.bpm } : {}), ...(band ?? {}), ...(m.perNote ? { comp: takeComponents(d, m) } : {}) };
+  return { verdict: m.verdict, hands: d.spec.hands, cv: cvs.length ? Math.max(...cvs) : null, ...(m.improvLine ? { improvLine: m.improvLine } : {}), ...(m.bpm ? { bpm: m.bpm } : {}), ...(band ?? {}), ...(m.perNote ? { comp: takeComponents(d, m) } : {}), acc: m.accuracy, graded: d.notes?.length ?? 0, beats: d.beats };
 };
 /** SPEC-PRACTICE-SESSION §11.3: what the take's stretch band reads that only the drill knows (the rest is in the item). */
 export interface TakeFacts {
@@ -443,7 +444,7 @@ export interface TakeFacts {
   /** coach.ts easyTake: clean with room to spare. */
   easy?: boolean;
 }
-export type TakeInfo = { verdict: string; hands: string; cv: number | null; improvLine?: TakeMetrics['improvLine']; /** §13.5 the take's components (a tune Role take reads them). */ comp?: TakeComponents; /** A level-test take (A-PM-3 step 3): no XP, no session tally, booked under clock kind `test`. */ test?: boolean } & TakeFacts;
+export type TakeInfo = { verdict: string; hands: string; cv: number | null; /** SPEC-XP §1.8: notes right ÷ graded, the notes graded and the take's beats (the slow-tempo cap). */ acc?: number; graded?: number; beats?: number; improvLine?: TakeMetrics['improvLine']; /** §13.5 the take's components (a tune Role take reads them). */ comp?: TakeComponents; /** A level-test take (A-PM-3 step 3): no XP, no session tally, booked under clock kind `test`. */ test?: boolean } & TakeFacts;
 /** The band facts of a take at tempo. */
 const tempoFacts = (d: Drill, st0: ItemState, m: TakeMetrics): Omit<TakeFacts, 'bpm'> => ({ stage: 'tempo', status: itemStatus(st0.takes ? st0 : undefined, d.startBpm, itemTargetBpm(d)), tier: itemTier(d), easy: easyTake(m, d) });
 /** The drill calibration with the input's calibrated delay (MIDI when a keyboard is connected, else the microphone). */
@@ -670,7 +671,7 @@ export interface DrillsProps {
   items: Record<string, ItemState>;
   /** One take: the item's new state, its rated events and XP. */
   /** A take: its state, rating events, base XP and facts. Returns the take's stretch band (§11.3) to show in one line. */
-  onTake: (state: ItemState, evs: RatingEvent[], xp: number, m?: TakeInfo) => TakeBand | void;
+  onTake: (state: ItemState, evs: RatingEvent[], xp: number, m?: TakeInfo) => TakeTip | void;
   onBack: () => void;
   /** Start straight in a run (path step / workout block). */
   queue?: Drill[];
@@ -3074,7 +3075,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   const [oneFree, setOneFree] = useState(false);
   const [stageRes, setStageRes] = useState<{ m: TakeMetrics; stage: RubatoStage; shown?: TakeMetrics } | null>(null);
   /** §11.3: the last take's stretch band — one small line under the verdict (never hidden; comfort says how to stretch). */
-  const [bandTip, setBandTip] = useState<TakeBand | null>(null);
+  const [bandTip, setBandTip] = useState<TakeTip | null>(null);
   // SPEC-FINGERING §8.2 / §3.4 (calibration accounts only): the report line under the verdict, or the slip watch, or the
   // slip mark's end-line clause with Undo
   const fgEl = fgAsk ? (
@@ -3110,11 +3111,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       </button>
     </p>
   ) : null;
-  const bandEl = bandTip ? (
-    <p className={`drill-band b-${bandTip.band}`} data-band={bandTip.band} data-band-reason={bandTip.reason}>
-      {bandLine(bandTip)[lang]}
-    </p>
-  ) : null;
+  const bandEl = bandTip ? <TakeLine tip={bandTip} live={xpV2Live()} lang={lang} /> : null;
   // Loop the spot (COURSE-FEEDBACK-UI slice 3): bars picked on the error map, played at −10 % until 2 clean passes.
   // Loop takes are practice: they never move the item's ladder or level.
   const [sel, setSel] = useState<[number, number] | null>(null);
