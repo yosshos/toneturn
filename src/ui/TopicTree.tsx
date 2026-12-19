@@ -19,7 +19,7 @@ import type { ItemState } from '../engine/drills/types';
 import type { LevelProgress } from '../engine/drills/plan';
 import { rowBar } from '../engine/practice/rowBar';
 import { rowIsNow, type SubMarks } from '../engine/practice/subMarks';
-import { ClosedLegendRow } from './ClosedStep';
+import { ClosedLegendRow, OpenLegendRows } from './ClosedStep';
 import { stepTrackMark } from '../engine/tracks';
 import { onlyTrackOf, subTrackLines, subTrackNotes, type SubTrackLine, type SubTrackNote } from '../engine/practice/trackScope';
 import { SUB_SCOPE } from '../engine/subAreas';
@@ -310,6 +310,7 @@ export function TreeLegend({ marks, lang }: { marks: ReadonlySet<TreeMark>; lang
         </div>
       )}
       {marks.has('closed') && <ClosedLegendRow lang={lang} />}
+      {marks.has('closed') && <OpenLegendRows lang={lang} />}
       {marks.has('placed') && (
         <div>
           <dt>

@@ -151,6 +151,9 @@ describe('SPEC-LH-FOUNDATIONS new steps', () => {
         const mine = src.notes.filter((n) => n.hand === sp.part).map((n) => `${n.beat}:${n.pitch}`).sort();
         expect(d.notes.map((n) => `${n.beat}:${n.pitch}`).sort(), id).toEqual(mine);
         expect((d.along ?? []).length, id).toBe(src.notes.length - mine.length);
+        // Q6 (owner 2026-12-19): the other hand keeps its lengths, so the staff draws it and the take sounds it as written
+        const theirs = new Map(src.notes.filter((n) => n.hand !== sp.part).map((n) => [`${n.beat}:${n.pitch}`, n.dur]));
+        expect((d.along ?? []).every((a) => a.dur !== undefined && a.dur === theirs.get(`${a.beat}:${a.pitch}`)), id).toBe(true);
         // the source item is unchanged by the filter
         expect(generate({ ...sp, part: undefined, hands: 'RL', key: 3 } as DrillSpec).notes).toEqual(src.notes);
       }

@@ -272,6 +272,8 @@
 :root:root:root .drill-level.cs-closed, :root:root:root .drill-level.cs-closed .n { color: var(--ink-dim); }
 .drill-level .cs-ladder { color: var(--ink-dim); display: grid; place-items: center; }
 .cs-need { display: block; margin-top: 3px; font-size: 0.8125rem; font-weight: 500; color: var(--c2-acc); line-height: 1.35; }
+.cs-need .cs-chev { display: inline-block; vertical-align: -1px; margin-inline-start: 3px; }
+[dir='rtl'] .cs-need .cs-chev { transform: scaleX(-1); }
 :root:root:root .drill-level.cs-opened { border-color: var(--c2-acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c2-acc) 14%, transparent); }
 .cs-lockchip { display: inline-flex; width: 22px; height: 22px; border-radius: 6px; border: 1px dashed var(--line-strong, var(--line)); align-items: center; justify-content: center; color: var(--ink-dim); }
 .tt-legend dl > div[data-legend-closed] { align-items: flex-start; }
