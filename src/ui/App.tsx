@@ -2063,12 +2063,13 @@ export function App() {
    * LessonGate sheet first — "Start the lesson" plays its core, "Skip, I know this" marks it seen (miniSeen) and goes to
    * practice; closing it starts nothing (Back returns to where the step was opened). A seen lesson, an item placed above
    * by the level test (the caller passes null) or an automated run: straight to practice. Opening a lesson is never
-   * practice or evidence (lessonSeenPatch only).
+   * practice or evidence (lessonSeenPatch only). `cancel`: what closing the sheet does for a caller that is already on
+   * its own screen (a DrillRun's session start: its entry stays, or its Back); without it, the workout's cleanup.
    */
-  const gate = (unitOf: string | null | (() => string | null), start: () => void): void => {
+  const gate = (unitOf: string | null | (() => string | null), start: () => void, cancel?: () => void): void => {
     // load speed 2: a step opened before the mini-lessons chunk is in waits for it (its lesson may be due)
     if (!miniLoaded()) {
-      void loadMini().then(() => gate(unitOf, start));
+      void loadMini().then(() => gate(unitOf, start, cancel));
       return;
     }
     const unit = typeof unitOf === 'function' ? unitOf() : unitOf;
@@ -2114,6 +2115,7 @@ export function App() {
         setLessonGate(null);
         startNow();
       },
+      ...(cancel ? { close: () => (setLessonGate(null), cancel()) } : {}),
     });
   };
   /** The concept refresher (owner, 2026-11-07): a mini-lesson over the exercise; the exercise continues after it. */
@@ -2901,19 +2903,11 @@ export function App() {
       // a minor week (T2+) passes its group too: a major level leads with the relative major (the key page the step's
       // "full practice" opens, itemRoutes.rungKeyOf), a minor level with the week's minor key
       const q = techQueue(step.ladder.ref, progress.drillItems ?? {}, drillSettingsOf(settings).keyOrder, 5, inst === 'drums' ? null : weekKeyForLevel(dayKeyIfKept(inst), techLevel(step.ladder.ref)?.keys === 'minor'));
-      // TV §4.2.1: a tech step's run and its pendingStep start only in the gate's `then`, and only while the route is
-      // still the opener's (a gate dismissed by Back leaves nothing started or pending)
-      pendingStep.current = null;
-      const at = routeRef.current;
-      // SPEC-LESSONS-PASS R1 / R3 (owner 2026-12-18, Q1–Q2): a technique level's new concept gets its short lesson before
-      // the first take (the LessonGate sheet, "Skip, I know this"); a step placed above by the level test only offers it
-      // (the drill's About link and bulb), never gates.
-      return gate(x.state === 'placed' ? null : `tech:${step.ladder.ref}`, () => {
-        if (routeRef.current !== at) return;
-        pendingStep.current = ps;
-        beginRun({ origin: 'drills', label: step.id, drillFrom: 'path', chartQueue: q, pathTech: { x, channel: stepChannelOf(step) }, stepId: step.id });
-        go('drills');
-      });
+      // SPEC-LESSONS-PASS R1 / R3: the level's lesson before its first take is the run's own (DrillRun's session start,
+      // engine/drills/firstTakeLesson.ts), as for every other way into a technique run; a gate closed by Back leaves the run.
+      pendingStep.current = ps;
+      beginRun({ origin: 'drills', label: step.id, drillFrom: 'path', chartQueue: q, pathTech: { x, channel: stepChannelOf(step) }, stepId: step.id });
+      return go('drills');
     }
     if (step.kind === 'vocal' && step.ladder) {
       toolFrom.current = 'path';
@@ -7668,7 +7662,7 @@ export function App() {
       {reportTab && <ReportTab lang={s.uiLang} />}
       <ReportHost lang={s.uiLang} />
     </div>
-    {lessonGate && <LessonGate lang={s.uiLang} spec={lessonGate} onClose={closeLessonGate} />}
+    {lessonGate && <LessonGate lang={s.uiLang} spec={lessonGate} onClose={lessonGate.close ?? closeLessonGate} />}
     {runNote && (
       <p className="tier-toast" role="status" data-run-note="1" dir="auto">
         {runNote}

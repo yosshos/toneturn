@@ -241,6 +241,7 @@ import type { TrackId } from '../engine/styles';
 import { FAMILY_LESSON } from '../content/mini/guitar';
 import { MINI_LESSONS } from '../content/miniStore';
 import { MiniLessonPlayer, useMiniGate } from './MiniLesson';
+import { firstTakeLessonKey } from '../engine/drills/firstTakeLesson';
 import { STRINGS } from '../i18n/strings';
 import { isGuitarDrill } from '../engine/drills/events';
 import { drillEvents, drillXp } from '../engine/drills/events';
@@ -1200,6 +1201,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
           own={settings.ownFingering}
           onOwn={(ownFingering) => (onSettings({ ownFingering }), void syncOwnFingering(ownFingering))}
           round={round}
+          lessonFirst={(lv, fam, go, cancel) => miniGate(firstTakeLessonKey(lv, fam, { starts, testClean, items, order: ds.keyOrder, check: !!round || !!atTarget }), go, cancel)}
         />
         </RunGuard>
       </main>
@@ -1380,13 +1382,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
             {lang === 'he' ? `לתרגל את זה · ${practiseMin} דק׳` : `Practise this · ${practiseMin} min`}
           </button>
         ) : null}
-        <FamilyView placedState={uc?.state} row={view.row ? { sub: view.sub ?? null } : undefined} lang={lang} ds={ds} f={view.f} items={items} start={starts[view.f.id]} todayLevels={todayTopicLevels} assigned={assignedLv} pieceLevels={pieceLevels} bassTuning={bassTuning} onRun={(q, i) => {
-          // SPEC-LESSONS-PASS R1 / R3: a level whose concept is new gets the LessonGate before its first take; a level below
-          // the start the level test placed this family at only offers it (the brief's About link)
-          const lv = q[i] ? levelOfDrill(q[i]) : null;
-          const placed = !!lv && (starts[view.f.id] ?? 0) > lv.level;
-          miniGate(lv && !placed ? `tech:${lv.id}` : null, () => setView({ k: 'run', queue: q, i, from: view }));
-        }} onPage={(id, root) => setView({ k: 'keypage', root, rung: { id, wayIn: todayTopicLevels?.has(id) ? 'today' : 'practice' }, from: view })} />
+        <FamilyView placedState={uc?.state} row={view.row ? { sub: view.sub ?? null } : undefined} lang={lang} ds={ds} f={view.f} items={items} start={starts[view.f.id]} todayLevels={todayTopicLevels} assigned={assignedLv} pieceLevels={pieceLevels} bassTuning={bassTuning} onRun={(q, i) => setView({ k: 'run', queue: q, i, from: view })} onPage={(id, root) => setView({ k: 'keypage', root, rung: { id, wayIn: todayTopicLevels?.has(id) ? 'today' : 'practice' }, from: view })} />
       </main>
     );
   // Phase 2 ("one today"): the hub's default view shows the shared plan (the workout block's cells), not a private list
@@ -2453,7 +2449,7 @@ function CoachClock({ startedAt, minutes, takes, clean, lang }: { startedAt: num
   );
 }
 
-function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, onEnd, headphones, onHeadphones, kit, onIndex, atTarget, fgOffer = true, onCalRefine, own, onOwn, coach: coachIn, coachBg, onKeyOrder, onTitle, onCoachStep, onItem, onDiag, chan, resumeKey, queueKey, autoEnd, freshCoach, teacherNote, jump, backTo, onKeyLead, onCloser, lickIds, onLeave, round }: { /** SPEC-PRESENTATION-MODES: the running take's mode (the header's mode word; 'name' = a pattern's name, no chord). */ onMode?: (m: Mode | 'name' | null) => void; /** The tempo engine: the learner's working level per piano sub-area (a fresh item's first timed tempo reads it). */ subW?: CoachBackground['subW']; /** SKILLS-FIX §1.4 (K7): a promotion round's step. */ round?: RoundTakeStep | null; /** Build item 6: a key session's improvisation closer was played — the screen counts it (every third is unseen). */ onCloser?: (at: number) => void; /** SPEC-SESSION-FRAME: the frame's Back before the first take (the screen's own Back: its header is hidden under the frame). */ onLeave?: () => void; /** Lead rotation (owner 2026-12-12): a key session's planned lead was played — the screen stores it as the key's last lead. */ onKeyLead?: (rung: string, at: number, area?: string) => void; /** B5 W5: the learner's lick pool (ids) for the improvisation stages' lick cards. */ lickIds?: readonly string[]; /** Owner 2026-12-10 (jump between axes): the small icon button on a By key / By topic session that opens the other
+function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, onEnd, headphones, onHeadphones, kit, onIndex, atTarget, fgOffer = true, onCalRefine, own, onOwn, coach: coachIn, coachBg, onKeyOrder, onTitle, onCoachStep, onItem, onDiag, chan, resumeKey, queueKey, autoEnd, freshCoach, teacherNote, jump, backTo, onKeyLead, onCloser, lickIds, onLeave, round, lessonFirst }: { /** SPEC-LESSONS-PASS R1 (bug 2026-12-19): the run's one lesson gate before its session's first take (DrillsScreen: firstTakeLessonKey → App's gate). */ lessonFirst?: (lv: LevelDef | undefined, family: string, go: () => void, cancel: () => void) => void; /** SPEC-PRESENTATION-MODES: the running take's mode (the header's mode word; 'name' = a pattern's name, no chord). */ onMode?: (m: Mode | 'name' | null) => void; /** The tempo engine: the learner's working level per piano sub-area (a fresh item's first timed tempo reads it). */ subW?: CoachBackground['subW']; /** SKILLS-FIX §1.4 (K7): a promotion round's step. */ round?: RoundTakeStep | null; /** Build item 6: a key session's improvisation closer was played — the screen counts it (every third is unseen). */ onCloser?: (at: number) => void; /** SPEC-SESSION-FRAME: the frame's Back before the first take (the screen's own Back: its header is hidden under the frame). */ onLeave?: () => void; /** Lead rotation (owner 2026-12-12): a key session's planned lead was played — the screen stores it as the key's last lead. */ onKeyLead?: (rung: string, at: number, area?: string) => void; /** B5 W5: the learner's lick pool (ids) for the improvisation stages' lick cards. */ lickIds?: readonly string[]; /** Owner 2026-12-10 (jump between axes): the small icon button on a By key / By topic session that opens the other
    *  axis for the take's exercise / key (the session left is kept where it stopped). */ jump?: DrillJump; /** The session
    *  this one was jumped to from: the "Back to …" chip resumes it exactly. */ backTo?: { label: { en: string; he: string }; go: () => void }; /** SPEC-FINGERING (0.182): Settings → Fingering coach → Suggest fingering work (the in-run stop and train run). */ fgOffer?: boolean; /** SPEC-DIAGNOSTIC-FEEDBACK §5.3 / §5.5: the store's diagnosis writes. */ onDiag?: (op: DiagOp) => void; /** A teacher's assignment note (owner 2026-11-27: the homework's instructions were nowhere in the session). */ teacherNote?: string; /** Owner 2026-11-25 (storage/coachRun.ts): the run's place kept for the day — the coach's state after every take, a list's item; opening it again the same day continues it. */ resumeKey?: string; queueKey?: string; /** The run's ladder built afresh (a run reopened after a reload holds the saved one): Start over, or a save that can no longer be played. */ freshCoach?: () => FamilyDef | null; /** Inside the daily session: the coach's natural end goes back to the session by itself (no tap; the between-blocks card follows). */ autoEnd?: boolean; /** BUILD-PLAN phase 6: presentation by mastery (channelPlan.ts) — the strong channel, this week's mix, the day. */ chan?: RunChan; /** The coach moved to a step (today's plan keeps it: resume at the cell). */ onCoachStep?: (step: number) => void; /** An item changed without a take (the plateau's ceiling). */ onItem?: (st: ItemState) => void; /** The order of keys in a topic session (owner 2026-11-21: chromatic, or the circle of fifths up / down). */ onKeyOrder?: (o: KeyOrder) => void; /** SPEC-COACH-2 §3: where the player stands (self-report, level test) — the coach's start. */ coachBg?: CoachBackground; /** The practice coach (coach.ts): one family as a continuous, climbing, hands-free session; `queue` is unused. */ coach?: FamilyDef; /** The coach reports the item being played (the screen's title). */ onTitle?: (t: string) => void; /** "I use a different fingering": the player's own numbers per item, and the change. */ own?: OwnFingerings; onOwn?: (o: OwnFingerings) => void; /** B7: the velocity range widened from a real MIDI take. */ onCalRefine?: (c: DrillCalibration) => void; atTarget?: boolean; onIndex?: (i: number) => void; lang: Lang; ds: DrillSettings; cal: DrillCalibration; queue: Drill[]; start: number; items: Record<string, ItemState>; onTake: DrillsProps['onTake']; onEnd: (takes: number, clean: number) => void; headphones?: boolean; onHeadphones?: (h: boolean) => void; kit?: Settings['drumKit'] }) {
   const [beat, setBeat] = useState(-1);
@@ -3151,6 +3147,15 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   // Owner 2026-11-24 (taskBrief.ts): a new task kind (another family, level, hand, reading / ear) opens with a short brief and
   // its count-in waits for Ready — the coach's next take no longer counts in by itself after a line read for ≤ 3 s.
   // FIXES-FROM-PRACTICE 18: a run opened again for the same exercise (the daily session's next block) flows on
+  /** SPEC-LESSONS-PASS R1–R3 (bug 2026-12-19): every technique run, however it was opened (a path step, a family level,
+   *  a By topic row, a key session, today's plan, a workout block), puts the level's new lesson in front of its session's
+   *  first take here, and only here: a coach run on its Start, a list run before its first item shows. */
+  const lessonGate1 = (d: Drill | undefined, go: () => void, cancel: () => void) => (lessonFirst && d ? lessonFirst(levelOfDrill(d), String(d.spec.family), go, cancel) : go());
+  const [lessonHeld, setLessonHeld] = useState(() => !coachIn && !!lessonFirst && !!queue[start]);
+  useLayoutEffect(() => {
+    if (lessonHeld) lessonGate1(queue[start], () => setLessonHeld(false), () => (onLeave ? onLeave() : onEnd(0, 0)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const gate = useBriefGate(null, { recall: true });
   useAnyNote(!drill, () => onEnd(count.current.takes, count.current.clean));
   // The coach's one press (start) and its end page: a note does it too.
@@ -3160,6 +3165,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   useAnyNote(!coach && !!drill && !!res && (!hf || hfPaused) && fgAsk?.mode !== 'shadow', () => (res?.voided ? (hfStop(), setRes(null), setAgain(true), setTake((t) => t + 1)) : go(i + 1, true)), undefined, { skip: (n) => !!fgAsk && zoneOf(n, fgAsk.zones) !== null });
   // the list run's end on the one session frame (engine unification wave 1): "All keys done" and the run's takes; a
   // calibration account's review is its block
+  if (lessonHeld) return <div className="drill-run" data-lesson-hold="1" />;
   if (!drill || listEnd) {
     const end = () => onEnd(count.current.takes, count.current.clean);
     const done = tx.keyDone.replace(/!$/, '');
@@ -4046,7 +4052,8 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     // opens the sound. A run stopped earlier today continues where it stopped (owner 2026-11-25), its time left named.
     if (!cStarted) {
       const leftMin = saved0 && cs.minutes ? Math.max(1, Math.round((cs.minutes * 60_000 - Math.max(0, saved0.savedAt - saved0.state.startedAt)) / 60_000)) : null;
-      const startSession = () => {
+      const startSession = () => lessonGate1(cTake.drill, startNow, () => undefined);
+      const startNow = () => {
           void piano.unlock();
           tts.unlock();
           // a resumed run: the time on the intro is not counted either (its clocks move on to now)

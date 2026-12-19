@@ -6,6 +6,9 @@
 //  W2  two-voices-one-hand (k-indep-3, k-indep-10), read-position-shifts (k-read-3), read-melody-held (k-read-4),
 //      tie (k-rhythm-8), pop-accompaniment (k-first-11), charleston-shells (k-sharm-66), sus-chords (k-sharm-73),
 //      shell-extensions (k-sharm-74).
+//  W3  ostinato (k-indep-4), hands-three-two (k-indep-5), touch-per-hand (k-indep-6, k-indep-11), read-moving-bass
+//      (k-read-5), read-minor-keys (k-read-7), read-lh-chords (k-read-8), six-nine-chords (k-sharm-67, k-sharm-75),
+//      sharp-eleven (k-sharm-77).
 // Tone (SPEC-LESSONS-PASS §4): no greeting, no name, no exclamation mark, one idea a step, what the take measures in one line.
 // Sources (§5): T standard theory text, J standard jazz pedagogy, I instrument technique, A the app itself.
 // Examples are scales, chords, voicings and rhythm cells written as notes (theory illustrations, §5), never a tune.
@@ -40,6 +43,64 @@ const CMAJ7_SHELL = [48, 52, 59];
 const BEAT = 0.6;
 const charleston = (shell: number[], bar: number): NoteEvent[] =>
   [0, 1.5].flatMap((b) => shell.map((m) => nt(m, (bar * 4 + b) * BEAT, BEAT * 0.45, 0.62)));
+
+// ---- W3 examples (scales, chords, voicings and rhythm cells written as notes; the levels' own figures)
+/** The k-indep-4 ostinato in C: 1-5-8-5 in the left hand. */
+const OST_158 = [48, 55, 60, 55];
+/** Two bars: the ostinato in eighths under the C scale's first notes in half notes. */
+const OST_UNDER: NoteEvent[] = [
+  ...Array.from({ length: 16 }, (_, k) => nt(OST_158[k % 4], k * 0.28, 0.28, 0.45)),
+  ...[60, 62, 64, 65].map((m, k) => nt(m + 12, k * 1.12, 1.1, 0.62)),
+];
+/** The syncopated bass of k-indep-4: a dotted quarter on the root, an eighth on the fifth, a half note on the octave. */
+const SYNC_BASS: NoteEvent[] = [nt(48, 0, 0.84), nt(55, 0.84, 0.28), nt(60, 1.12, 1.12)];
+/** C D E F G F E D, the k-indep-5 scale line, in semitones. */
+const C_LINE = [0, 2, 4, 5, 7, 5, 4, 2];
+/** `r` even notes a beat in the right hand against `l` in the left (0 = that hand rests), on the scale line. */
+const poly = (r: number, l: number, beats: number, beat = 1, end = true): NoteEvent[] => {
+  const out: NoteEvent[] = [];
+  for (let b = 0; b < beats; b++) {
+    for (let k = 0; k < r; k++) out.push(nt(60 + C_LINE[(b * r + k) % 8], (b + k / r) * beat, (beat / r) * 0.9, 0.58));
+    for (let k = 0; k < l; k++) out.push(nt(48 + C_LINE[(b * l + k) % 8], (b + k / l) * beat, (beat / l) * 0.9, 0.5));
+  }
+  if (end) out.push(nt(60, beats * beat, 0.5), nt(48, beats * beat, 0.5));
+  return out;
+};
+const POLY_32 = poly(3, 2, 3);
+const POLY_23 = poly(2, 3, 3);
+const POLY_43 = poly(4, 3, 3);
+const POLY_R3 = poly(3, 0, 2, 0.8, false);
+const POLY_L2 = poly(0, 2, 2, 0.8, false);
+/** Staccato: the C position, each note short. */
+const STACC_RH: NoteEvent[] = RH_C.map((m, k) => nt(m, k * 0.3, 0.1));
+/** k-indep-6: right hand legato up and down, left hand staccato in contrary motion, in eighths. */
+const TOUCH_RL: NoteEvent[] = C_LINE.flatMap((d, k) => [nt(60 + d, k * 0.3, 0.3, 0.55), nt(55 - d, k * 0.3, 0.1, 0.55)]);
+/** k-read-5's bass: root, fifth, third, fifth of I, IV and V in C. */
+const BASS_C = [48, 55, 52, 55];
+const BASS_F = [41, 48, 45, 48];
+const BASS_G = [43, 50, 47, 50];
+/** Two bars: the bass in quarter notes, a chord tone held above each bar. */
+const MEL_OVER_BASS: NoteEvent[] = [...[...BASS_C, ...BASS_G].map((m, k) => nt(m, k * 0.6, 0.55, 0.5)), nt(64, 0, 2.4, 0.62), nt(62, 2.4, 2.4, 0.62)];
+/** The natural minor scale on A. */
+const A_MINOR_UP = [57, 59, 60, 62, 64, 65, 67, 69];
+/** k-read-8's left-hand chords: root-position triads of I, IV and V below middle C. */
+const LH_CHORD_C = [48, 52, 55];
+const LH_CHORD_F = [41, 45, 48];
+const LH_CHORD_G = [43, 47, 50];
+/** Two bars of half-note chords (C C, then G G) under chord tones of each (E G, then D B), then C. */
+const MEL_OVER_CHORDS: NoteEvent[] = [
+  ...[LH_CHORD_C, LH_CHORD_C, LH_CHORD_G, LH_CHORD_G].flatMap((c, k) => c.map((m) => nt(m, k * 1.0, 0.95, 0.45))),
+  ...[64, 67, 74, 71].map((m, k) => nt(m, k * 1.0, 0.95, 0.62)),
+  ...[...LH_CHORD_C, 72].map((m) => nt(m, 4.0, 1.0, 0.55)),
+];
+/** C6/9 and its two grips: 1-3-6-9 (left hand) and 3-6-9-5 over the root (each note a 4th above the last). */
+const C69 = [48, 52, 55, 57, 62];
+const GRIP_1369 = [48, 52, 57, 62];
+const GRIP_3695 = [48, 64, 69, 74, 79];
+/** C Lydian, Cmaj7♯11 (root, then 3-7-♯11) and D♭7♯11 (root, then 3-♭7-♯11). */
+const LYDIAN_C = [60, 62, 64, 66, 67, 69, 71, 72];
+const CMAJ7S11 = [48, 64, 71, 78];
+const DB7S11 = [49, 65, 71, 79];
 
 export const LESSONS: MiniLesson[] = [
   // ---------------------------------------------------------------- W1
@@ -317,6 +378,189 @@ export const LESSONS: MiniLesson[] = [
       { say: { en: 'Keep the added note lighter than the shell, so that it colours the chord and does not hide the 3rd and 7th.', he: 'שומרים על הצליל הנוסף קל יותר מהשלד, כך שהוא צובע את האקורד ולא מסתיר את הטרצה והספטימה.' } },
       { say: { en: 'Try the added note in the right hand and keep the shell in the left. The hands then share the chord, and the right hand stays free to follow a melody.', he: 'מנסים את הצליל הנוסף ביד ימין ושומרים על השלד ביד שמאל. הידיים חולקות את האקורד, ויד ימין נשארת חופשית לעקוב אחרי מנגינה.' } },
       { say: { en: 'Recap: a shell plus one; the 9th on Dm7 and Cmaj7, the 13th on G7; the top note stays on E and falls to D.', he: 'לסיכום: שלד ועוד צליל אחד; נונה על רה מינור 7 ועל דו מז׳ור 7, טרצדצימה על סול 7; הצליל העליון נשאר על מי ויורד לרה.' } },
+    ],
+  },
+  // ---------------------------------------------------------------- W3
+  {
+    id: 'ostinato',
+    area: 'play',
+    emoji: '',
+    title: { en: 'An ostinato under a melody', he: 'אוסטינטו מתחת למנגינה' },
+    takeaway: { en: 'An ostinato is a short figure repeated without change. Make it run by itself in the left hand, then add the right-hand line on top.', he: 'אוסטינטו הוא דמות קצרה שחוזרת בלי שינוי. נותנים לה לרוץ לבד ביד שמאל, ואז מוסיפים מעליה את הקו של יד ימין.' },
+    source: { class: 'I', ref: 'standard piano method books: left-hand ostinato and accompaniment figures under a melody' },
+    steps: [
+      { say: { en: 'An ostinato is a short figure repeated over and over. Here the left hand plays C, G, C, G in eighth notes: the root, the fifth, the octave and the fifth again.', he: 'אוסטינטו הוא דמות קצרה שחוזרת שוב ושוב. כאן יד שמאל מנגנת דו, סול, דו, סול בשמיניות: השורש, הקווינטה, האוקטבה ושוב הקווינטה.' }, play: [notes(OST_158, 0.28), notes(OST_158, 0.28)], show: { notes: OST_158, clef: 'bass' } },
+      { say: { en: 'The figure has to run by itself before the melody comes in. Play it alone until it is even and quiet, and you could talk over it.', he: 'הדמות צריכה לרוץ לבד לפני שהמנגינה נכנסת. מנגנים אותה לבד עד שהיא אחידה ושקטה, ואפשר לדבר מעליה.' }, play: [notes([...OST_158, ...OST_158], 0.28)] },
+      { say: { en: 'Then the right hand plays a line on top. Now the hands keep different rhythms: the left hand in steady eighths, the right hand in longer notes.', he: 'ואז יד ימין מנגנת קו מעליה. עכשיו לכל יד קצב משלה: יד שמאל בשמיניות קבועות, יד ימין בצלילים ארוכים יותר.' }, play: [ev(OST_UNDER, 4.6)] },
+      { say: { en: 'A three-note figure in eighths, the root, the fifth and the tenth, does not fill four beats evenly. Its first note falls in a different place in each bar, so count the bar, not the figure.', he: 'דמות של שלושה צלילים בשמיניות, השורש, הקווינטה והדצימה, לא ממלאת ארבע פעמות באופן שווה. הצליל הראשון שלה נופל במקום אחר בכל תיבה, ולכן סופרים את התיבה ולא את הדמות.' }, play: [notes([48, 55, 64, 48, 55, 64, 48, 55], 0.28)], show: { notes: [48, 55, 64], clef: 'bass' } },
+      { say: { en: 'Play it: the left hand alone first, then add the right hand. The app listens for the right notes in both hands and for their timing.', he: 'נגנו: קודם יד שמאל לבד, ואז מוסיפים את יד ימין. האפליקציה מקשיבה לצלילים הנכונים בשתי הידיים ולתזמון שלהם.' } },
+    ],
+    more: [
+      { say: { en: 'Keep the left hand softer than the right. The ostinato is the floor; the melody stands on it.', he: 'שומרים על יד שמאל רכה מיד ימין. האוסטינטו הוא הרצפה; המנגינה עומדת עליה.' }, play: [ev(OST_UNDER, 4.6)] },
+      { say: { en: 'The third figure in the exercise is a syncopated bass: a dotted quarter on the root, an eighth on the fifth, then a half note on the octave.', he: 'הדמות השלישית בתרגיל היא בס מסונקופ: רבע עם נקודה על השורש, שמינית על הקווינטה, ואז חצי על האוקטבה.' }, play: [ev(SYNC_BASS, 2.4)], show: { rhythm: 'q.eh' } },
+      { say: { en: 'Practise one bar on a loop. When it runs without thought, add the right hand note by note, at a tempo where nothing breaks.', he: 'מתרגלים תיבה אחת בלולאה. כשהיא רצה בלי מחשבה, מוסיפים את יד ימין צליל אחר צליל, בטמפו שבו שום דבר לא נשבר.' } },
+      { say: { en: 'A common slip: the left hand copies the right hand’s rhythm and stops where the melody holds a long note. The ostinato never waits: keep it going through the long notes and the rests.', he: 'טעות נפוצה: יד שמאל מעתיקה את הקצב של יד ימין ונעצרת כשהמנגינה מחזיקה צליל ארוך. האוסטינטו אף פעם לא מחכה: ממשיכים אותו דרך הצלילים הארוכים ודרך ההפסקות.' } },
+      { say: { en: 'Repeated left-hand figures are everywhere at the piano: the broken-chord Alberti bass in classical music, the repeated bass lines of boogie-woogie, and the vamp under a pop song.', he: 'דמויות חוזרות ביד שמאל נמצאות בכל מקום בפסנתר: בס אלברטי של אקורד שבור במוזיקה הקלאסית, קווי הבס החוזרים של בוגי־ווגי, והוואמפ מתחת לשיר פופ.' }, play: [notes([48, 55, 52, 55, 48, 55, 52, 55], 0.25)] },
+      { say: { en: 'Recap: a short figure repeated, the left hand alone first, softer than the melody, counted by the bar, and it never waits.', he: 'לסיכום: דמות קצרה שחוזרת, קודם יד שמאל לבד, רכה מהמנגינה, סופרים לפי התיבה, והיא אף פעם לא מחכה.' } },
+    ],
+  },
+  {
+    id: 'hands-three-two',
+    area: 'play',
+    emoji: '',
+    title: { en: 'Three against two between the hands', he: 'שלוש נגד שתיים בין הידיים' },
+    takeaway: { en: 'In one beat one hand plays three even notes and the other two. They meet on the beat; in between the order is right, left, right. Four against three works the same way.', he: 'בפעמה אחת יד אחת מנגנת שלושה צלילים שווים והשנייה שניים. הן נפגשות על הפעמה; ביניהן הסדר הוא ימין, שמאל, ימין. ארבע נגד שלוש עובד באותה דרך.' },
+    source: { class: 'T', ref: 'standard rhythm texts: polyrhythm, 3 against 2 and 4 against 3 by the common subdivision' },
+    steps: [
+      { say: { en: 'Three against two: in the time of one beat, one hand plays three even notes and the other plays two. Both hands start together on the beat.', he: 'שלוש נגד שתיים: בזמן של פעמה אחת, יד אחת מנגנת שלושה צלילים שווים והשנייה שניים. שתי הידיים מתחילות יחד על הפעמה.' }, play: [ev(POLY_32, 3.6)], show: { text: { en: '3 : 2', he: `${i('3')} נגד ${i('2')}` } } },
+      { say: { en: 'Between the beats the notes alternate: together, then right, then left, then right. The phrase nice cup of tea fits it, one word for each note.', he: 'בין הפעמות הצלילים מתחלפים: יחד, ואז ימין, ואז שמאל, ואז ימין. משפט קצר בארבע הברות, הברה לכל צליל, עוזר להרגיש את זה.' }, play: [ev(POLY_32, 3.6)] },
+      { say: { en: 'Each hand stays even on its own. Do not let the two-note hand lean toward the three, or the three crowd toward the two.', he: 'כל יד נשארת אחידה בפני עצמה. לא נותנים ליד של השניים להימשך אל השלושה, ולא לשלושה להידחק אל השניים.' }, play: [ev(POLY_R3, 1.7), rest(0.3), ev(POLY_L2, 1.7)] },
+      { say: { en: 'Four against three is the same idea, busier: four notes in one hand against three in the other, meeting only on the beat.', he: 'ארבע נגד שלוש הוא אותו רעיון, צפוף יותר: ארבעה צלילים ביד אחת נגד שלושה בשנייה, והן נפגשות רק על הפעמה.' }, play: [ev(POLY_43, 3.6)], show: { text: { en: '4 : 3', he: `${i('4')} נגד ${i('3')}` } } },
+      { say: { en: 'Play it: slow, each hand alone, then together. The app checks that each hand stays even and that the hands meet on the beat.', he: 'נגנו: לאט, כל יד לחוד, ואז יחד. האפליקציה בודקת שכל יד נשארת אחידה ושהידיים נפגשות על הפעמה.' } },
+    ],
+    more: [
+      { say: { en: 'Why it works: split the beat into six. Three notes fall on parts 1, 3 and 5; two notes on parts 1 and 4. Together they make the pattern together, right, left, right.', he: 'למה זה עובד: מחלקים את הפעמה לשש. שלושה צלילים נופלים על חלקים 1, 3 ו־5; שניים על חלקים 1 ו־4. יחד הם יוצרים את הסדר יחד, ימין, שמאל, ימין.' }, show: { text: { en: '1 2 3 4 5 6', he: `${i('1')} ${i('2')} ${i('3')} ${i('4')} ${i('5')} ${i('6')}` } } },
+      { say: { en: 'The exercise also turns it round: two in the right hand, three in the left. The order between the beats becomes left, right, left.', he: 'התרגיל גם הופך את זה: שניים ביד ימין, שלושה ביד שמאל. הסדר בין הפעמות הופך לשמאל, ימין, שמאל.' }, play: [ev(POLY_23, 3.6)] },
+      { say: { en: 'Tap it on a table before you play it: both hands on the beat, then the order between. When the taps are even, move to the keys.', he: 'מתופפים את זה על השולחן לפני שמנגנים: שתי הידיים על הפעמה, ואז הסדר שביניהן. כשההקשות אחידות, עוברים לקלידים.' } },
+      { say: { en: 'For four against three, split the beat into twelve. Four notes fall on 1, 4, 7 and 10; three on 1, 5 and 9. Pass the golden butter is the usual phrase for it.', he: 'לארבע נגד שלוש מחלקים את הפעמה לשתים־עשרה. ארבעה צלילים נופלים על 1, 4, 7 ו־10; שלושה על 1, 5 ו־9. גם כאן משפט קצר, הברה לכל צליל, עוזר.' }, play: [ev(POLY_43, 3.6)] },
+      { say: { en: 'A common mistake is to play the pattern but lose the evenness: the three becomes long, short, short. Listen to each hand alone inside the pattern.', he: 'טעות נפוצה היא לנגן את הסדר אבל לאבד את האחידות: השלושה הופכים לארוך, קצר, קצר. מקשיבים לכל יד לבד בתוך הסדר.' } },
+      { say: { en: 'Recap: three against two meet on the beat; between, right, left, right; each hand even; four against three by twelve parts.', he: 'לסיכום: שלוש נגד שתיים נפגשים על הפעמה; ביניהם ימין, שמאל, ימין; כל יד אחידה; ארבע נגד שלוש לפי שתים־עשרה חלקים.' } },
+    ],
+  },
+  {
+    id: 'touch-per-hand',
+    area: 'play',
+    emoji: '',
+    title: { en: 'Legato in one hand, staccato in the other', he: 'לגאטו ביד אחת, סטקטו בשנייה' },
+    takeaway: { en: 'Each hand keeps its own touch: one joins the notes, the other separates them. Staccato is a quick release, not a harder attack.', he: 'לכל יד מגע משלה: אחת מחברת את הצלילים, השנייה מפרידה ביניהם. סטקטו הוא שחרור מהיר, לא הקשה חזקה יותר.' },
+    source: { class: 'I', ref: 'standard piano technique texts: legato and staccato touch, hand independence' },
+    steps: [
+      { say: { en: 'Legato joins the notes: each key comes up as the next goes down, with no gap. Staccato makes them short and separate.', he: 'לגאטו מחבר את הצלילים: כל קליד עולה כשהבא יורד, בלי רווח. סטקטו הופך אותם לקצרים ונפרדים.' }, play: [notes(RH_C, 0.3), rest(0.3), ev(STACC_RH, 1.6)] },
+      { say: { en: 'Here each hand has its own touch: the right hand legato, the left hand staccato, then the other way round. Both play eighth notes in contrary motion.', he: 'כאן לכל יד מגע משלה: יד ימין לגאטו, יד שמאל סטקטו, ואז להפך. שתיהן מנגנות שמיניות בתנועה נגדית.' }, play: [ev(TOUCH_RL, 2.6)] },
+      { say: { en: 'Staccato comes from a quick release, not a hard attack. Let the key come up at once, and keep the staccato hand as loud as the legato hand.', he: 'סטקטו בא משחרור מהיר, לא מהקשה חזקה. נותנים לקליד לעלות מיד, ושומרים על יד הסטקטו חזקה בדיוק כמו יד הלגאטו.' }, play: [ev(TOUCH_RL, 2.6)] },
+      { say: { en: 'The usual slip: one hand copies the other. The staccato hand smears, or the legato hand turns short. Play each hand alone and listen to where every note ends.', he: 'הטעות הרגילה: יד אחת מעתיקה את השנייה. יד הסטקטו נמרחת, או שיד הלגאטו מתקצרת. מנגנים כל יד לחוד ומקשיבים איפה כל צליל נגמר.' } },
+      { say: { en: 'Play it: slow first, then on the tempo ladder. A MIDI keyboard measures how long each key is held in each hand; the microphone hears less of it.', he: `נגנו: קודם לאט, ואז בסולם הטמפו. מקלדת ${i('MIDI')} מודדת כמה זמן כל קליד מוחזק בכל יד; המיקרופון שומע פחות מזה.` } },
+    ],
+    more: [
+      { say: { en: 'Legato is a hand-over: the finger that plays the next note goes down at the moment the last one comes up. Too early and the notes blur; too late and there is a gap.', he: 'לגאטו הוא מסירה: האצבע של הצליל הבא יורדת ברגע שהקודמת עולה. מוקדם מדי והצלילים נמרחים; מאוחר מדי ויש רווח.' }, play: [notes(RH_C, 0.35)] },
+      { say: { en: 'Staccato on the piano is played from the fingers and wrist with the arm relaxed. Keep the fingers close to the keys so the next note is ready.', he: 'סטקטו בפסנתר מנוגן מהאצבעות ומשורש כף היד, כשהזרוע משוחררת. שומרים את האצבעות קרוב לקלידים כדי שהצליל הבא יהיה מוכן.' }, play: [ev(STACC_RH, 1.6)] },
+      { say: { en: 'Start with the touch you find harder in the weaker hand. For most players that is staccato in the left hand under a legato right hand.', he: 'מתחילים עם המגע הקשה יותר ביד החלשה. אצל רוב הנגנים זה סטקטו ביד שמאל מתחת ליד ימין בלגאטו.' } },
+      { say: { en: 'The harmonic minor level asks the same thing in minor keys, so the hands also meet the augmented second between the 6th and the 7th.', he: 'הרמה של מינור הרמוני מבקשת את אותו הדבר בסולמות מינוריים, כך שהידיים פוגשות גם את הסקונדה המוגדלת בין הדרגה השישית לשביעית.' }, play: [notes([69, 71, 72, 74, 76, 77, 80, 81], 0.3)] },
+      { say: { en: 'In real music this is a singing melody over a detached accompaniment, or a legato bass under short chords in the right hand.', he: 'במוזיקה אמיתית זו מנגינה שרה מעל ליווי מנותק, או בס בלגאטו מתחת לאקורדים קצרים ביד ימין.' } },
+      { say: { en: 'Recap: legato joins, staccato separates; staccato is a quick release; each hand keeps its touch; listen to where the notes end.', he: 'לסיכום: לגאטו מחבר, סטקטו מפריד; סטקטו הוא שחרור מהיר; כל יד שומרת על המגע שלה; מקשיבים איפה הצלילים נגמרים.' } },
+    ],
+  },
+  {
+    id: 'read-moving-bass',
+    area: 'play',
+    emoji: '',
+    title: { en: 'Reading a melody over a moving bass', he: 'קריאת מנגינה מעל בס נע' },
+    takeaway: { en: 'The left hand reads a bass line in the bass clef, one note a beat, outlining the bar’s chord: root, fifth, third. Read the two staves together, beat by beat.', he: 'יד שמאל קוראת קו בס במפתח פה, צליל לכל פעמה, שמתאר את האקורד של התיבה: שורש, קווינטה, טרצה. קוראים את שני החמשירים יחד, פעמה אחר פעמה.' },
+    source: { class: 'I', ref: 'standard piano sight-reading methods: grand staff reading, bass lines outlining I, IV and V' },
+    steps: [
+      { say: { en: 'Now both hands read. The right hand has the melody in the treble clef; the left hand has a bass line in the bass clef, one note on each beat.', he: 'עכשיו שתי הידיים קוראות. ליד ימין המנגינה במפתח סול; ליד שמאל קו בס במפתח פה, צליל על כל פעמה.' }, play: [notes(BASS_C, 0.45)], show: { notes: BASS_C, clef: 'bass' } },
+      { say: { en: 'The bass outlines the chord of the bar: the root, then the fifth and the third. In C, a C bar reads C, G, E, G.', he: 'הבס מתאר את האקורד של התיבה: השורש, ואז הקווינטה והטרצה. בדו מז׳ור, תיבה של דו נקראת דו, סול, מי, סול.' }, play: [notes(BASS_C, 0.4), notes(BASS_F, 0.4), notes(BASS_G, 0.4)], show: { notes: [...BASS_C, ...BASS_F, ...BASS_G], clef: 'bass' } },
+      { say: { en: 'Read the staves together, beat by beat: notes that line up on the page sound together.', he: 'קוראים את החמשירים יחד, פעמה אחר פעמה: צלילים שעומדים זה מעל זה בדף נשמעים יחד.' }, play: [ev(MEL_OVER_BASS, 5.0)] },
+      { say: { en: 'Keep your eyes a little ahead of your hands. Read the bass by its shape, steps and leaps, up and down, more than by its note names.', he: 'העיניים קצת לפני הידיים. קוראים את הבס לפי הצורה שלו, צעדים וקפיצות, למעלה ולמטה, יותר מאשר לפי שמות הצלילים.' } },
+      { say: { en: 'Play it: four bars, both hands. Keep the beat going after a slip. The app checks the notes and their timing in both hands.', he: 'נגנו: ארבע תיבות, שתי ידיים. ממשיכים בפעמה גם אחרי טעות. האפליקציה בודקת את הצלילים ואת התזמון שלהם בשתי הידיים.' } },
+    ],
+    more: [
+      { say: { en: 'The bass clef is also called the F clef: its two dots sit around the F line, the F below middle C. Read from that note by steps.', he: 'מפתח פה נקרא כך כי שתי הנקודות שלו מקיפות את הקו של פה, הפה שמתחת לדו האמצעי. קוראים מהצליל הזה בצעדים.' }, play: [notes([53], 0.8)], show: { notes: [53], clef: 'bass' } },
+      { say: { en: 'Only three chords come in these pieces: I, IV and V. In C those are C, F and G. Once you know the bass of each, you know half the page.', he: `ביצירות האלה מופיעים רק שלושה אקורדים: ${i('I')}, ${i('IV')} ו־${i('V')}. בדו מז׳ור אלה דו, פה וסול. מי שמכיר את הבס של כל אחד מכיר חצי מהדף.` }, play: [notes(BASS_C, 0.35), notes(BASS_F, 0.35), notes(BASS_G, 0.35)] },
+      { say: { en: 'In 3/4 the bass plays root, fifth, third; in 6/8 it plays the root and the fifth on the two big beats. The last bar returns to the root of the key.', he: `במשקל ${i('3/4')} הבס מנגן שורש, קווינטה, טרצה; במשקל ${i('6/8')} הוא מנגן את השורש ואת הקווינטה על שתי הפעמות הגדולות. התיבה האחרונה חוזרת לשורש של הסולם.` }, play: [notes([48, 55, 52], 0.45)] },
+      { say: { en: 'First read the bass alone through the four bars, then the melody alone, then both. A short look at each staff before you start, naming the chord of each bar, saves many stops.', he: 'קודם קוראים את הבס לבד לאורך ארבע התיבות, אחר כך את המנגינה לבד, ואז את שתיהן. מבט קצר בכל חמשיר לפני ההתחלה, עם שם האקורד של כל תיבה, חוסך הרבה עצירות.' } },
+      { say: { en: 'Recap: bass clef, one bass note a beat, root, fifth and third of I, IV or V, read both staves beat by beat, and keep the beat going.', he: 'לסיכום: מפתח פה, צליל בס לכל פעמה, שורש, קווינטה וטרצה של האקורדים הראשי, הרביעי והחמישי, קוראים את שני החמשירים פעמה אחר פעמה, וממשיכים בפעמה.' } },
+    ],
+  },
+  {
+    id: 'read-minor-keys',
+    area: 'play',
+    emoji: '',
+    title: { en: 'Reading in a minor key', he: 'קריאה בסולם מינורי' },
+    takeaway: { en: 'A minor key shares its key signature with its relative major, a minor third higher. The raised 7th, written as an accidental, and the last bass note tell you it is minor.', he: 'סולם מינורי חולק את סימני ההיתק שלו עם המז׳ור המקביל, טרצה קטנה מעליו. הדרגה השביעית המוגבהת, שנכתבת כסימן מקרי, וצליל הבס האחרון מגלים שזה מינור.' },
+    source: { class: 'T', ref: 'standard theory texts: relative keys, harmonic minor, accidentals within the bar' },
+    steps: [
+      { say: { en: 'A key signature belongs to two keys: a major key and its relative minor, a minor third lower. No sharps or flats means C major or A minor.', he: 'סימני היתק שייכים לשני סולמות: סולם מז׳ור והמינור המקביל לו, טרצה קטנה מתחתיו. בלי דיאזים ובלי במולים זה דו מז׳ור או לה מינור.' }, play: [notes(A_MINOR_UP, 0.3)], show: { notes: A_MINOR_UP } },
+      { say: { en: 'In minor the 7th is often raised by an accidental: G sharp in A minor. It makes the dominant chord major, and that chord pulls home.', he: 'במינור הדרגה השביעית מוגבהת לעיתים קרובות בסימן מקרי: סול דיאז בלה מינור. היא הופכת את אקורד הדומיננטה למז׳ורי, והאקורד הזה מושך הביתה.' }, play: [chord([52, 56, 59], 0.9), chord([45, 57, 60, 64], 1.2)], show: { notes: [52, 56, 59], chord: true } },
+      { say: { en: 'An accidental holds to the end of its bar. Read it once and keep it for the same note later in the bar; the bar line cancels it.', he: 'סימן מקרי תקף עד סוף התיבה שלו. קוראים אותו פעם אחת ושומרים עליו לאותו צליל בהמשך התיבה; קו התיבה מבטל אותו.' }, play: [notes([69, 68, 69, 71, 68, 69], 0.35)] },
+      { say: { en: 'To tell major from minor, look at the end: a piece in A minor usually ends on A, over an A in the bass. The left hand here holds the bass note of each bar.', he: 'כדי להבחין בין מז׳ור למינור מסתכלים על הסוף: יצירה בלה מינור נגמרת בדרך כלל על לה, מעל לה בבס. יד שמאל כאן מחזיקה את צליל הבס של כל תיבה.' }, play: [chord([45, 57], 1.2)] },
+      { say: { en: 'Play it: a short piece in a minor key, both hands. A minor, E minor and D minor come first. The app checks the notes and their timing.', he: 'נגנו: יצירה קצרה בסולם מינורי, בשתי ידיים. קודם לה מינור, מי מינור ורה מינור. האפליקציה בודקת את הצלילים ואת התזמון שלהם.' } },
+    ],
+    more: [
+      { say: { en: 'One sharp is G major or E minor; the raised 7th in E minor is D sharp. One flat is F major or D minor; its raised 7th is C sharp.', he: 'דיאז אחד הוא סול מז׳ור או מי מינור; הדרגה השביעית המוגבהת במי מינור היא רה דיאז. במול אחד הוא פה מז׳ור או רה מינור; השביעית המוגבהת שלו היא דו דיאז.' }, play: [notes([64, 66, 67, 69, 71, 72, 75, 76], 0.28)] },
+      { say: { en: 'The relative minor starts on the 6th degree of the major scale. Count up six notes in C major and you reach A; count down three half steps from C and you reach A as well.', he: 'המינור המקביל מתחיל על הדרגה השישית של סולם המז׳ור. סופרים שישה צלילים למעלה בדו מז׳ור ומגיעים ללה; סופרים שלושה חצאי טון למטה מדו ומגיעים גם ללה.' }, play: [notes([60, 62, 64, 65, 67, 69], 0.3)] },
+      { say: { en: 'The scale in these pieces is harmonic minor: natural minor with the 7th raised. Between the 6th and the raised 7th there is a step and a half, F to G sharp in A minor.', he: 'הסולם ביצירות האלה הוא מינור הרמוני: מינור טבעי עם דרגה שביעית מוגבהת. בין הדרגה השישית לשביעית המוגבהת יש טון וחצי, פה עד סול דיאז בלה מינור.' }, play: [notes([65, 68], 0.6)] },
+      { say: { en: 'A common slip is to play the raised 7th once and then forget it a beat later in the same bar. Mark it with your eyes before you start.', he: 'טעות נפוצה היא לנגן את השביעית המוגבהת פעם אחת ולשכוח אותה פעמה אחר כך באותה תיבה. מסמנים אותה בעיניים לפני שמתחילים.' } },
+      { say: { en: 'Recap: one signature, two keys; the relative minor a minor third lower; the raised 7th as an accidental; it holds to the bar line; the last bass note names the key.', he: 'לסיכום: סימני היתק אחד, שני סולמות; המינור המקביל טרצה קטנה מתחת; השביעית המוגבהת כסימן מקרי; הוא תקף עד קו התיבה; צליל הבס האחרון קובע את הסולם.' } },
+    ],
+  },
+  {
+    id: 'read-lh-chords',
+    area: 'play',
+    emoji: '',
+    title: { en: 'Reading chords in the left hand', he: 'קריאת אקורדים ביד שמאל' },
+    takeaway: { en: 'Read a left-hand chord as a shape: three notes stacked on lines or in spaces are a root-position triad. Find the root, and the chord follows the melody: I, IV or V.', he: 'קוראים אקורד ביד שמאל כצורה: שלושה צלילים מוערמים על קווים או ברווחים הם משולש במצב יסודי. מוצאים את השורש, והאקורד הולך אחרי המנגינה: הראשי, הרביעי או החמישי.' },
+    source: { class: 'I', ref: 'standard piano reading methods: root-position triads read by shape, I, IV and V accompaniment' },
+    steps: [
+      { say: { en: 'Now the left hand plays chords: three notes stacked on the staff, read and played together.', he: 'עכשיו יד שמאל מנגנת אקורדים: שלושה צלילים מוערמים על החמשיר, נקראים ומנוגנים יחד.' }, play: [chord(LH_CHORD_C, 1.0)], show: { notes: LH_CHORD_C, chord: true, clef: 'bass' } },
+      { say: { en: 'Read a chord as one shape, not three names. Three notes on three neighbouring lines, or in three neighbouring spaces, are a triad in root position.', he: 'קוראים אקורד כצורה אחת, לא כשלושה שמות. שלושה צלילים על שלושה קווים סמוכים, או בשלושה רווחים סמוכים, הם משולש במצב יסודי.' }, play: [chord(LH_CHORD_C, 0.8), chord(LH_CHORD_F, 0.8)] },
+      { say: { en: 'Find the lowest note, the root, and the shape gives the rest. In C the three chords are C, F and G: C E G, F A C and G B D.', he: 'מוצאים את הצליל הנמוך, השורש, והצורה נותנת את השאר. בדו מז׳ור שלושת האקורדים הם דו, פה וסול: דו מי סול, פה לה דו וסול סי רה.' }, play: [chord(LH_CHORD_C, 0.7), chord(LH_CHORD_F, 0.7), chord(LH_CHORD_G, 0.7), chord(LH_CHORD_C, 1.0)], show: { notes: [...LH_CHORD_C, ...LH_CHORD_F, ...LH_CHORD_G], clef: 'bass' } },
+      { say: { en: 'The chord follows the melody: in each bar the left hand plays, in two half notes, the chord whose notes the melody uses there.', he: 'האקורד הולך אחרי המנגינה: בכל תיבה יד שמאל מנגנת, בשני חצאים, את האקורד שהמנגינה משתמשת בצלילים שלו.' }, play: [ev(MEL_OVER_CHORDS, 5.2)] },
+      { say: { en: 'Play it: the melody in the right hand, half-note chords in the left. The app checks the notes and their timing in both hands.', he: 'נגנו: המנגינה ביד ימין, אקורדים בחצאים ביד שמאל. האפליקציה בודקת את הצלילים ואת התזמון שלהם בשתי הידיים.' } },
+    ],
+    more: [
+      { say: { en: 'Finger a left-hand root-position triad 5, 3, 1: the little finger on the root, the middle finger on the third, the thumb on the fifth.', he: `מאצבעים משולש במצב יסודי ביד שמאל ${i('5')}, ${i('3')}, ${i('1')}: הזרת על השורש, האצבע האמצעית על הטרצה, האגודל על הקווינטה.` }, play: [chord(LH_CHORD_C, 1.0)] },
+      { say: { en: 'From C to F the whole hand moves down a fourth and keeps its shape. From C to G it moves down a fifth. Let the hand travel as one block.', he: 'מדו לפה כל היד יורדת קוורטה ושומרת על הצורה. מדו לסול היא יורדת קווינטה. נותנים ליד לנוע כגוש אחד.' }, play: [chord(LH_CHORD_C, 0.7), chord(LH_CHORD_F, 0.7), chord(LH_CHORD_C, 0.7), chord(LH_CHORD_G, 0.7)] },
+      { say: { en: 'Read the chord before the bar starts, while the right hand still plays the bar before. The left hand then lands on time.', he: 'קוראים את האקורד לפני שהתיבה מתחילה, בזמן שיד ימין עוד מנגנת את התיבה הקודמת. כך יד שמאל נוחתת בזמן.' } },
+      { say: { en: 'Chords can also be turned around: an inversion puts the 3rd or the 5th at the bottom, and the shape on the staff changes. Here every chord stands on its root.', he: 'אפשר גם להפוך אקורדים: היפוך שם את הטרצה או את הקווינטה למטה, והצורה על החמשיר משתנה. כאן כל אקורד עומד על השורש שלו.' }, play: [chord(LH_CHORD_C, 0.8), chord([52, 55, 60], 0.8)] },
+      { say: { en: 'Keep the chords softer than the melody, all three notes together. A chord that rolls from bottom to top is a broken chord, which is a different sign.', he: 'שומרים על האקורדים רכים מהמנגינה, שלושת הצלילים יחד. אקורד שמתגלגל מלמטה למעלה הוא אקורד שבור, וזה סימון אחר.' } },
+      { say: { en: 'Recap: a stack of three lines or three spaces is a root-position triad; read the root; C, F and G; 5, 3, 1; the chord follows the melody.', he: `לסיכום: ערימה של שלושה קווים או שלושה רווחים היא משולש במצב יסודי; קוראים את השורש; דו, פה וסול; אצבעות ${i('5')}, ${i('3')}, ${i('1')}; האקורד הולך אחרי המנגינה.` } },
+    ],
+  },
+  {
+    id: 'six-nine-chords',
+    area: 'jazz',
+    emoji: '',
+    title: { en: '6/9 chords', he: `אקורדי ${i('6/9')}` },
+    takeaway: { en: 'A 6/9 chord is a major triad with the 6th and the 9th and no 7th; its five notes are the major pentatonic. Two grips: 1-3-6-9, and 3-6-9-5 over the root.', he: `אקורד ${i('6/9')} הוא משולש מז׳ורי עם סקסטה ונונה ובלי ספטימה; חמשת הצלילים שלו הם הפנטטוני המז׳ורי. שתי אחיזות: ${i('1-3-6-9')}, ו־${i('3-6-9-5')} מעל השורש.` },
+    source: { class: 'J', ref: 'Levine, The Jazz Piano Book (6/9 as a major-chord colour); standard jazz piano voicing texts' },
+    steps: [
+      { say: { en: 'A 6/9 chord is a major triad with the 6th and the 9th added, and no 7th. C6/9 is C, E, G, A and D.', he: `אקורד ${i('6/9')} הוא משולש מז׳ורי שנוספו לו סקסטה ונונה, בלי ספטימה. ${i('C6/9')} הוא דו, מי, סול, לה ורה.` }, play: [chord(C69, 1.4)], show: { notes: C69, chord: true } },
+      { say: { en: 'It is a tonic colour: like Cmaj7 it rests, but it sounds open. Its five notes, C D E G A, are the major pentatonic scale, so there is no half step inside.', he: `זה צבע של טוניקה: כמו ${i('Cmaj7')} הוא נח, אבל נשמע פתוח. חמשת הצלילים שלו, דו רה מי סול לה, הם הסולם הפנטטוני המז׳ורי, ולכן אין בתוכו חצי טון.` }, play: [notes([60, 62, 64, 67, 69], 0.3), chord(C69, 1.2)] },
+      { say: { en: 'Grip one, in the left hand: 1-3-6-9, here C, E, A and D. The 5th is left out.', he: `אחיזה ראשונה, ביד שמאל: ${i('1-3-6-9')}, כאן דו, מי, לה ורה. הקווינטה נשמטת.` }, play: [chord(GRIP_1369, 1.3)], show: { notes: GRIP_1369, chord: true, clef: 'bass' } },
+      { say: { en: 'Grip two, over the root: 3-6-9-5, here E, A, D and G above a low C. Each note of the grip is a fourth above the one below it.', he: `אחיזה שנייה, מעל השורש: ${i('3-6-9-5')}, כאן מי, לה, רה וסול מעל דו נמוך. כל צליל באחיזה נמצא קוורטה מעל זה שמתחתיו.` }, play: [chord(GRIP_3695, 1.4)], show: { notes: GRIP_3695, chord: true } },
+      { say: { en: 'Minor works too: lower the 3rd and keep the major 6th. Cm6/9 is C, E flat, G, A and D. Play both grips on I and IV in each key; the app checks every note.', he: `גם במינור: מנמיכים את הטרצה ומשאירים את הסקסטה הגדולה. ${i('Cm6/9')} הוא דו, מי במול, סול, לה ורה. מנגנים את שתי האחיזות על ${i('I')} ועל ${i('IV')} בכל סולם; האפליקציה בודקת כל צליל.` }, play: [chord([48, 51, 57, 62], 1.3)] },
+    ],
+    more: [
+      { say: { en: 'On a major tonic the 6th can stand in for the major 7th: C6 and Cmaj7 do the same job. The 6/9 adds the 9th on top of that.', he: `על טוניקה מז׳ורית הסקסטה יכולה לבוא במקום הספטימה הגדולה: ${i('C6')} ו־${i('Cmaj7')} עושים את אותה עבודה. ה־${i('6/9')} מוסיף על זה את הנונה.` }, play: [chord([48, 52, 55, 57], 1.0), chord([48, 52, 55, 59], 1.0)] },
+      { say: { en: 'Grip two has the same notes as a fourths voicing of Dm7: E, A, D and G are the 9, 5, root and 11 of D minor. One shape, two chords.', he: `לאחיזה השנייה אותם צלילים כמו לפריסת קוורטות של ${i('Dm7')}: מי, לה, רה וסול הם הנונה, הקווינטה, השורש והאחת־עשרה של רה מינור. צורה אחת, שני אקורדים.` }, play: [chord([50, 64, 69, 74, 79], 1.3)] },
+      { say: { en: 'In the first 6/9 level, I and IV take the 6/9 grip and ii and V take fourths stacks: on G7 that is F, B, E and A, the 7th, 3rd, 13th and 9th.', he: `ברמה הראשונה של ${i('6/9')}, האקורדים הראשי והרביעי מקבלים את אחיזת ה־${i('6/9')}, והשני והחמישי מקבלים ערימות קוורטות: על ${i('G7')} זה פה, סי, מי ולה, הספטימה, הטרצה, הטרצדצימה והנונה.` }, play: [chord([43, 53, 59, 64, 69], 1.3), chord(GRIP_3695, 1.3)] },
+      { say: { en: 'Keep the hand close from chord to chord: each grip can move up or down an octave, so choose the one nearest to the last.', he: 'שומרים על היד קרובה מאקורד לאקורד: כל אחיזה יכולה לזוז אוקטבה למעלה או למטה, ובוחרים את זו הקרובה ביותר לקודמת.' } },
+      { say: { en: 'The 6/9 is often the last chord of a tune, a resting place with no pull. In a minor key, the minor 6/9 does the same on the tonic.', he: `אקורד ${i('6/9')} הוא לעיתים קרובות האקורד האחרון של שיר, מקום מנוחה בלי משיכה. בסולם מינורי, ה־${i('m6/9')} עושה את אותו הדבר על הטוניקה.` } },
+      { say: { en: 'Recap: triad plus 6 and 9, no 7th; the major pentatonic as a chord; 1-3-6-9 and 3-6-9-5; minor keeps the major 6th.', he: `לסיכום: משולש ועוד סקסטה ונונה, בלי ספטימה; הפנטטוני המז׳ורי כאקורד; ${i('1-3-6-9')} ו־${i('3-6-9-5')}; במינור נשארת הסקסטה הגדולה.` } },
+    ],
+  },
+  {
+    id: 'sharp-eleven',
+    area: 'jazz',
+    emoji: '',
+    title: { en: '♯11 chords: Lydian and Lydian dominant', he: `אקורדי ${i('♯11')}: לידי ולידי דומיננטי` },
+    takeaway: { en: 'The natural 11th clashes with a major 3rd, so it is raised: maj7♯11 comes from the Lydian mode, 7♯11 from the Lydian dominant. Voice them root in the left hand, 3, 7 and ♯11 in the right.', he: `האחת־עשרה הטבעית מתנגשת בטרצה גדולה, ולכן מגביהים אותה: ${i('maj7♯11')} בא מהמודוס הלידי, ${i('7♯11')} מהלידי הדומיננטי. השורש ביד שמאל, ${i('3')}, ${i('7')} ו־${i('♯11')} ביד ימין.` },
+    source: { class: 'J', ref: 'Nettles and Graf, The Chord Scale Theory and Jazz Harmony (Lydian, Lydian dominant, the tritone substitute); Levine, The Jazz Piano Book' },
+    steps: [
+      { say: { en: 'On a major chord the natural 11th clashes with the 3rd: F sits a half step above E. Raise the 11th a half step and it rings. That is the sharp 11.', he: `באקורד מז׳ורי האחת־עשרה הטבעית מתנגשת בטרצה: פה יושב חצי טון מעל מי. מגביהים את האחת־עשרה בחצי טון והיא מצלצלת. זו ה־${i('♯11')}.` }, play: [chord([48, 64, 71, 77], 1.0), chord([48, 64, 71, 78], 1.3)] },
+      { say: { en: 'Cmaj7 sharp 11 is C, E, G, B and F sharp. Its scale is Lydian: the major scale with a raised 4th.', he: `${i('Cmaj7♯11')} הוא דו, מי, סול, סי ופה דיאז. הסולם שלו הוא לידי: סולם מז׳ור עם דרגה רביעית מוגבהת.` }, play: [notes(LYDIAN_C, 0.28), chord(CMAJ7S11, 1.3)], show: { notes: LYDIAN_C } },
+      { say: { en: 'In a major key the IV chord is Lydian already. In C, Fmaj7 sharp 11 uses only white keys: F, A, C, E and B.', he: `בסולם מז׳ור האקורד הרביעי כבר לידי. בדו מז׳ור, ${i('Fmaj7♯11')} משתמש רק בקלידים לבנים: פה, לה, דו, מי וסי.` }, play: [chord([41, 57, 64, 71], 1.3)] },
+      { say: { en: 'On a dominant chord the sharp 11 gives the Lydian dominant sound, 7 sharp 11. It fits the tritone substitute: D flat 7 sharp 11 into C.', he: `באקורד דומיננטי ה־${i('♯11')} נותנת את הצליל הלידי הדומיננטי, ${i('7♯11')}. היא מתאימה לתחליף הטריטון: ${i('D♭7♯11')} אל דו.` }, play: [chord(DB7S11, 1.1), chord([48, 64, 71, 74], 1.4)] },
+      { say: { en: 'Play it: the root in the left hand, the 3rd, 7th and sharp 11 in the right, through each chord in every key. The app checks every note of each voicing.', he: `נגנו: השורש ביד שמאל, הטרצה, הספטימה וה־${i('♯11')} ביד ימין, דרך כל אקורד בכל סולם. האפליקציה בודקת כל צליל בכל פריסה.` } },
+    ],
+    more: [
+      { say: { en: 'Lydian dominant is the 4th mode of melodic minor. D flat Lydian dominant has the notes of A flat melodic minor.', he: `הלידי הדומיננטי הוא המודוס הרביעי של מינור מלודי. ל־${i('D♭')} לידי דומיננטי יש את הצלילים של ${i('A♭')} מינור מלודי.` }, play: [notes([49, 51, 53, 55, 56, 58, 59, 61], 0.28)] },
+      { say: { en: 'The level also plays D7 sharp 11, the dominant of the dominant, on its way to G7 and C. Its sharp 11 is G sharp.', he: `הרמה מנגנת גם ${i('D7♯11')}, הדומיננטה של הדומיננטה, בדרך ל־${i('G7')} ולדו. ה־${i('♯11')} שלו היא סול דיאז.` }, play: [chord([50, 66, 72, 80], 1.1), chord([43, 65, 71, 76], 1.1), chord([48, 64, 71, 74], 1.3)] },
+      { say: { en: 'The sharp 11 sounds like a flat 5, but the chord is different: in 7 sharp 11 the natural 5th may still be there, and the sharp 11 sits above it as a colour.', he: `ה־${i('♯11')} נשמעת כמו קווינטה מוקטנת, אבל האקורד שונה: ב־${i('7♯11')} הקווינטה הטבעית יכולה להישאר, וה־${i('♯11')} יושבת מעליה כצבע.` } },
+      { say: { en: 'You will see it written as maj7 sharp 11, with the 11 in brackets, or with a triangle for maj7. The sharp 11 is always the raised 4th, an octave up.', he: `רואים את זה כתוב כ־${i('maj7♯11')}, לפעמים עם ה־${i('11')} בסוגריים, או עם משולש במקום ${i('maj7')}. ה־${i('♯11')} היא תמיד הדרגה הרביעית המוגבהת, אוקטבה למעלה.` } },
+      { say: { en: 'In the voicing the sharp 11 is on top, so it is heard first. Keep it a little lighter than the 3rd and 7th, which carry the chord.', he: `בפריסה ה־${i('♯11')} למעלה, ולכן היא נשמעת ראשונה. שומרים עליה קלה מעט יותר מהטרצה ומהספטימה, שנושאות את האקורד.` }, play: [chord(CMAJ7S11, 1.3)] },
+      { say: { en: 'Recap: the natural 11 clashes, the sharp 11 rings; maj7 sharp 11 is Lydian, also on IV; 7 sharp 11 is Lydian dominant, on the tritone sub and on II7.', he: `לסיכום: האחת־עשרה הטבעית מתנגשת, ה־${i('♯11')} מצלצלת; ${i('maj7♯11')} הוא לידי, גם על הרביעי; ${i('7♯11')} הוא לידי דומיננטי, על תחליף הטריטון ועל ${i('II7')}.` } },
     ],
   },
 ];

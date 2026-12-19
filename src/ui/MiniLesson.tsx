@@ -26,7 +26,7 @@ import { PaperSheets } from './paper/Sheets';
 export { personal };
 
 /** Opens a unit's mini-lesson first when it has not been learned yet (provided by App). */
-export const MiniGateContext = createContext<(unit: string | null, start: () => void) => void>((_, start) => start());
+export const MiniGateContext = createContext<(unit: string | null, start: () => void, cancel?: () => void) => void>((_, start) => start());
 export const useMiniGate = () => useContext(MiniGateContext);
 
 type Phase = 'playing' | 'paused' | 'done';
