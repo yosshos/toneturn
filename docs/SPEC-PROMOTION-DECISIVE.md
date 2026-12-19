@@ -271,3 +271,6 @@ New, before the build (the v0.1 numbers behind Q1 are withdrawn):
    - (c) Build the per-drill window (§6 variant): fires for 3–37 % of p ≥ 0.97 learners and never for lucky ones, but one bad key can age out by playing the other keys.
 
    **Default: (a) freeze.** It costs nothing, and the owner loses at most one 2-minute check per level. If the owner still wants the feeling "the app believes me", take (b): it is the only version without a known hole.
+
+## Owner decision 2026-12-19 (Q6)
+- (a) Freeze. The realistic-breadth sim shows the strict rule almost never fires and saves at most one 2-minute round per level; rounds stay as today. Not built.
