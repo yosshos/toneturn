@@ -162,7 +162,9 @@ export function withInstruction(d: Drill, mode: InstructionMode | undefined): Dr
   const freeSet = (s: ChordSet, written: number[]): ChordSet => {
     const vc = vchord(s.chord!.root, s.chord!.iv);
     const guide = pcsOfPitches(guideInts(vc).map((x) => vc.root + x));
-    return { ...s, required: guide, allowed: pcsOfPitches([...allowedPcs(vc), ...written.filter((p) => guide.includes(p) || p === mod12(vc.root))]) };
+    // The item's own written notes are always a valid answer (a stride group's 6th, a tenth's root and 3rd): free asks the 3rd and
+    // 7th only where the item's own voicing sounds them (a tenth carries no 7th; asking it would make the model itself fail).
+    return { ...s, required: guide.filter((p) => written.includes(p)), allowed: pcsOfPitches([...allowedPcs(vc), ...written]) };
   };
   const out = new Map((sets0 ?? []).map((s) => [s.chordId, s] as const));
   const rewritten = new Set<number>();
@@ -176,7 +178,7 @@ export function withInstruction(d: Drill, mode: InstructionMode | undefined): Dr
     if (had !== undefined) {
       if (mode === 'free' && !rewritten.has(had)) {
         const s = out.get(had)!;
-        out.set(had, freeSet({ ...s, chord: s.chord ?? { root: h.root, iv: [...h.iv] } }, written));
+        out.set(had, freeSet({ ...s, chord: s.chord ?? { root: h.root, iv: [...h.iv] } }, pcsOfPitches(notes.filter((n) => n.chordId === had).map((n) => n.pitch))));
         rewritten.add(had);
       }
       continue;

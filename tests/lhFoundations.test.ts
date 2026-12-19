@@ -582,6 +582,21 @@ describe('SPEC-LH-FOUNDATIONS Q8 / Q9 (owner 2026-12-18): the instruction fades 
     expect(closed).toMatchObject({ wrong: 0, missing: 0 });
   }, 600_000);
 
+  it('Q8: the item\'s own written notes are always a valid answer — a free set asks the 3rd / 7th only where its own voicing sounds them, and allows every written pc (a stride tenth carries no 7th)', () => {
+    const pcs = (d: Drill, id: number) => new Set(d.notes.filter((n) => n.chordId === id).map((n) => n.pitch % 12));
+    for (const id of ['accomp-11', 'k-cadlib-11', 'k-tune-4', 'k-comp-17', 'voicings-14']) {
+      for (const sp of byId.get(id)!.specs.slice(0, 12)) {
+        const d = generate({ ...sp, key: 0 } as DrillSpec);
+        for (const s of d.goal.chordSets ?? []) {
+          const w = pcs(d, s.chordId);
+          if (!w.size) continue;
+          expect([...s.required].filter((p) => !w.has(p)), `${d.itemId} chord ${s.chordId} requires a pc the item does not write`).toEqual([]);
+          expect([...w].filter((p) => !s.allowed.includes(p)), `${d.itemId} chord ${s.chordId} forbids a pc the item writes`).toEqual([]);
+        }
+      }
+    }
+  });
+
   it('Q8 data: the form of each chord (A / B) of a rootless from-symbols item', async () => {
     const { chordFormsOf } = await import('../src/engine/drills/typeInstruction');
     const sp = byId.get('k-comp-17')!.specs[0];
