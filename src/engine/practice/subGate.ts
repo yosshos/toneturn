@@ -8,8 +8,9 @@
 //     stays offered for review down to gate − 2. Empty levels are skipped (red team #15): when level gate + 1 has no
 //     content in the sub-area, the next level that has content is the top of the window. A sub-area below its first
 //     level opens once gate + 1 reaches the first level (the area level reaches first − 1).
-//   • a rung's level: its content tier, never below the rung's own `min` (an nps speed step of one level, a Harris
-//     view of a lower level: the rung's min is its real level). This replaces `rung.min` alone and `styleRungTier`.
+//   • a rung's level: its `min`, which is its step's content tier (owner 2026-12-18: derived where the ladder is built —
+//     topLadder.ts rungLevel, the sub-area rungs, the licks, the piano style rungs; tests/byKeyRungs.test.ts BK2), or
+//     for an nps speed step / a view its own written tier.
 //   • `rungSubOf`: the rung's sub-area (STEP_SUB); the player's licks (block G) are vocabulary; a rung outside STEP_SUB
 //     (guitar, bass) groups by its block, so the one picker runs on every instrument.
 //   • Block R (the by-ear call in the key) is the fresh slot's place (B3b): it keeps its own tier rule and is never in
@@ -70,15 +71,13 @@ export function subWindow(sub: PianoSubId, gate: number, tracks?: readonly Track
 }
 
 /**
- * A rung's level for the gate: its content tier, never below its own min. A later rung's view (the Aeolian, melodic
- * minor, a mode: `mode`) is its own min — the view is another scale than the level's own, placed by SPEC-SCALE-SWITCHING's
- * rung tables (LATER_MINS); the level's content tier does not describe it (the mode licks k-keylick-16…20 have only a
- * derived T8 from their path rating, which would shut the Aeolian / mode lick cells below Level 8).
+ * A rung's level for the gate: its `min` — the step's path level (contentTier), derived where the ladder is built (owner
+ * 2026-12-18: never a second table; tests/byKeyRungs.test.ts). A later rung's view (the Aeolian, melodic minor, a mode:
+ * `mode`) opens with its row (LATER_MINS), never before the step's own level — except the approach licks into the later
+ * rows (k-keylick-16 … 20), which the row and the lick order place (their content tier is a derived T8, BK2 lists them).
  */
 export function rungLevelOf(r: { id: string; min: number; mode?: string }): number {
-  if (r.mode) return r.min;
-  const ct = contentTier(r.id);
-  return Math.max(r.min, ct ?? r.min);
+  return r.min;
 }
 
 /** The group of block R (the by-ear call): the fresh slot's hook (B3b), never in the key round. */

@@ -34,7 +34,7 @@ const WIRED: [string, Row[], number, number | undefined][] = [
   ['aug6:cadences-5', ['minor'], 7, undefined],
   ['k-cadlib-1', ['major', 'minor'], 3, undefined],
   ['k-cadlib-2', ['major', 'minor'], 3, undefined],
-  ['k-cadlib-17', ['major', 'minor'], 7, undefined],
+  ['k-cadlib-17', ['major', 'minor'], 4, undefined], // SPEC-HARMONY-ORDER §3 S5: L4 (owner 2026-12-18)
   ['k-cadlib-20', ['major', 'minor'], 7, undefined],
   ['k-cadlib-7', ['major', 'minor'], 5, undefined],
   ['k-cadlib-10', ['major', 'minor'], 5, undefined],
@@ -136,11 +136,9 @@ describe('every wired rung: at its tier, on its rows, closed where it ends', () 
     for (const [rid, , min] of WIRED) {
       const id = rid.replace(/^[^:]+:/, '');
       if (rid.includes(':')) continue; // tagged rungs of a level placed lower
-      // SPEC-HARMONY-ORDER §3 (owner 2026-12-18): the Harmony order sets the level of the steps it moves (k-cadlib-17 L7 → L4); the rung home
-      // stays where the key ladder opens it, and never before the step's own level
-      const ordered = HARMONY_ORDER_TIER.find(([x]) => x === id)?.[1];
-      expect(contentTier(id), id).toBe(ordered ?? min);
-      if (ordered !== undefined) expect(min, id).toBeGreaterThanOrEqual(ordered);
+      // owner 2026-12-18: a step's by-key rung is derived from its path level (k-cadlib-17: SPEC-HARMONY-ORDER L4), so the two agree
+      expect(contentTier(id), id).toBe(HARMONY_ORDER_TIER.find(([x]) => x === id)?.[1] ?? min);
+      expect(contentTier(id), id).toBe(min);
     }
   });
   it('every topLadder rung with an end tier ends at or after its home tier', () => {

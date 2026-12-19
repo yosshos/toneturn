@@ -12,6 +12,7 @@
 import { generate } from './generate';
 import { H_SCALES } from './harmLadder';
 import { RULE_OPTS } from './harrisLineDrills';
+import { ORDER_STEPS } from './harmonyOrderSteps';
 import type { DrillSpec } from './types';
 
 export type TonalityClass = string;
@@ -170,6 +171,9 @@ function classifyRaw(fam: string, sp: SpecLike, useDecided: boolean): { cls: Ton
   const tonic = d.tonic ? d.tonic.key : 0;
   if (d.tonic?.minor || sp.minor) return { cls: 'minor', title };
   // declared scale data: H_SCALES (the harmonised-scale ladders), RULE_OPTS (the Harris rules), the scale id
+  // SPEC-HARMONY-ORDER §3.1: the new stage steps play the tonic's own chord, not a mode's scale (harmonyOrderSteps.ts
+  // orderStepEvents: the dorian option is the tonic minor, Cm6 / Cm6/9 in C), so the minor option goes to the minor rows
+  if (fam === 'k-sharm' && (ORDER_STEPS as readonly string[]).includes(base.replace(/^hl-/, ''))) return { cls: H_SCALES[o]?.minor ? 'minor' : 'major', title };
   if ((fam === 'k-sharm' || fam === 'g-harm') && /^hl-/.test(base)) {
     const c = fromHScale(o);
     if (c) return { cls: c, title };

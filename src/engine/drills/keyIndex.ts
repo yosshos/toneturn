@@ -376,6 +376,12 @@ export interface LadderRung {
 
 /** SPEC-STYLE-FOCUS §5: a styled level opens as a style rung at this technique tier (beginner style rungs from T0). */
 export const styleRungTier = (l: Pick<LevelDef, 'level'>): number => Math.max(0, Math.min(5, Math.floor((l.level - 1) / 3)));
+/** A piano style rung's level: its step's path level (contentTier), the position rule only for a level with none. */
+const STYLE_LEVEL = new Map<string, number>();
+export const pianoStyleLevel = (l: Pick<LevelDef, 'id' | 'level'>): number => {
+  if (!STYLE_LEVEL.has(l.id)) STYLE_LEVEL.set(l.id, contentTier(l.id) ?? styleRungTier(l));
+  return STYLE_LEVEL.get(l.id)!;
+};
 /** Style rungs per style in a key: the two closest to the player's tier (the matrix stays a manageable size). */
 export const STYLE_RUNGS_PER_STYLE = 2;
 /**
@@ -392,7 +398,7 @@ const keyable = (l: LevelDef, root?: number): boolean => l.keys === 'major' || l
  * style the record gives no weight is left out (its content stays open in Practice; the taster brings it). Without a
  * record (a course without a track table: one track holding all its content) every style ranks 'main'.
  */
-export function styleRungs(fams: FamilyDef[], tier: number, tracks?: CourseTracks, o: { /** Only levels practised in this key. */ root?: number; /** B3 (SPEC-PRACTICE-BY-SUBAREA §3.3): the sub-area gate decides instead of styleRungTier ≤ tier. */ admit?: (l: LevelDef) => boolean } = {}): LadderRung[] {
+export function styleRungs(fams: FamilyDef[], tier: number, tracks?: CourseTracks, o: { /** Only levels practised in this key. */ root?: number; /** B3 (SPEC-PRACTICE-BY-SUBAREA §3.3): the sub-area gate decides instead of styleRungTier ≤ tier. */ admit?: (l: LevelDef) => boolean; /** The rung's level (the piano: the level's content tier, owner 2026-12-18); default styleRungTier. */ levelOf?: (l: LevelDef) => number } = {}): LadderRung[] {
   const t = Math.max(0, tier);
   const by = new Map<StyleId, { f: FamilyDef; l: LevelDef }[]>();
   for (const f of fams)
@@ -413,7 +419,7 @@ export function styleRungs(fams: FamilyDef[], tier: number, tracks?: CourseTrack
       const open = sorted.filter(({ l }) => !subGated(l)).at(-1);
       if (open) top.unshift(open);
     }
-    for (const { f, l } of top) out.push({ fam: f.id, id: l.id, min: styleRungTier(l), block: 'H', style: st, tier: tracks ? trackRank(tracks, st)! : 'main' });
+    for (const { f, l } of top) out.push({ fam: f.id, id: l.id, min: (o.levelOf ?? styleRungTier)(l), block: 'H', style: st, tier: tracks ? trackRank(tracks, st)! : 'main' });
   }
   return out;
 }
@@ -578,6 +584,25 @@ function phraseEarRungs(minor: boolean, ctOpt: (sp: Spec) => boolean, title: { e
   });
 }
 
+/** The approach licks the key ladder serves (block C), in teaching order. */
+const KEY_LICKS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] as const;
+const LICK_TIER = new Map<number, number>();
+const lickTier = (n: number): number => {
+  if (!LICK_TIER.has(n)) LICK_TIER.set(n, contentTier(`k-keylick-${n}`) ?? 0);
+  return LICK_TIER.get(n)!;
+};
+let SUB_RUNGS: LadderRung[] | null = null;
+/** B3a's sub-area rungs, each at its level's content tier (derived, never written: owner 2026-12-18). */
+function pianoSubRungs(): LadderRung[] {
+  if (SUB_RUNGS) return SUB_RUNGS;
+  SUB_RUNGS = PIANO_SUB_RUNGS.map(([id, block]): LadderRung => {
+    const min = contentTier(id);
+    if (min === null) throw new Error(`subRungs: ${id} has no content tier`);
+    return { fam: id.replace(/-\d+$/, ''), id, min, block, rows: 'b', keyOnly: true };
+  });
+  return SUB_RUNGS;
+}
+
 function ladderRungsOf(group: 'major' | 'minor', inst: LadderInst): LadderRung[] {
   const area = topRungs(inst).filter((r) => !r.mode && !r.credit && onRow(r, group)).map(asRung);
   if (inst !== 'piano') return area;
@@ -586,10 +611,11 @@ function ladderRungsOf(group: 'major' | 'minor', inst: LadderInst): LadderRung[]
   const isMinor = (sp: LevelDef['specs'][number]) => !!(sp as { minor?: boolean }).minor;
   // the owner's approach licks (k-keylick, SPEC-KEY-SESSION §C): lick 1, 2, 3 into the scale degrees, 3rds, triads and
   // 7ths (each hand), then hands together — block C, outside the area ladders (memorised material)
-  const licks = ([[1, 0], [2, 1], [3, 1], [4, 2], [5, 2], [6, 3], [7, 3], [8, 3], [9, 4], [10, 4], [11, 4], [12, 4], [13, 5], [14, 5], [15, 6]] as const).map(([n, min]): LadderRung => ({ fam: 'k-keylick', id: `k-keylick-${n}`, min, pick: minor ? isMinor : notMinor, block: 'C' }));
+  // each at its level's content tier (derived, owner 2026-12-18; the sub-area gate already read it: rungLevelOf)
+  const licks = KEY_LICKS.map((n): LadderRung => ({ fam: 'k-keylick', id: `k-keylick-${n}`, min: lickTier(n), pick: minor ? isMinor : notMinor, block: 'C' }));
   // SPEC-PRACTICE-BY-SUBAREA §10 B3a: the sub-areas outside the area ladders (melody with chords, left hand L0–L1 /
   // L7–L8, the native Touch / Time steps) — subRungs.ts; both rows, the row filter admits each option by its tonality
-  const sub = PIANO_SUB_RUNGS.map(([id, min, block]): LadderRung => ({ fam: id.replace(/-\d+$/, ''), id, min, block, rows: 'b', keyOnly: true }));
+  const sub = pianoSubRungs();
   // B5 (SPEC-PRACTICE-BY-SUBAREA §5): the improvisation ladder's lines stages in the key — block F, opened by the
   // Improvisation · lines gate (pianoRungGate: the stage's content tier against the sub-area's window); the row picks the
   // stage's mode (an "either" stage plays its minor twin in a minor row). The vocabulary "use it" stages enter By key as
@@ -845,7 +871,8 @@ export function openKeyRungs(fams: FamilyDef[], root: number, group: 'major' | '
   // block H, the style block (SPEC-STYLE-FOCUS §5): comping patterns / grooves of the styles in this key (major rows)
   if (!minor)
     // B3: the piano's style rungs open by their sub-area gate (comping, left hand, odd meters …), not styleRungTier
-    for (const r of styleRungs(fams, t, opts.tracks, { root, ...(piano ? { admit: (l: LevelDef) => { const g = pianoRungGate({ fam: '', id: l.id, min: styleRungTier(l), block: 'H' }, t, opts.gates, true, opts.tracks); return g === null ? styleRungTier(l) <= t : g >= 0; } } : {}) })) {
+    // (owner 2026-12-18: a piano style rung's level is its step's path level, contentTier — never a second rule)
+    for (const r of styleRungs(fams, t, opts.tracks, { root, ...(piano ? { levelOf: pianoStyleLevel, admit: (l: LevelDef) => { const g = pianoRungGate({ fam: '', id: l.id, min: pianoStyleLevel(l), block: 'H' }, t, opts.gates, true, opts.tracks); return g === null ? pianoStyleLevel(l) <= t : g >= 0; } } : {}) })) {
       const lvl = make(r.fam, r.id);
       if (lvl) built.push({ i: open.length + built.length, rung: r, lvl });
     }
