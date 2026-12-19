@@ -26,7 +26,8 @@ const inWin = (d: Drill, beat: number) => d.listen!.windows.some(([a, b]) => bea
 describe("the pianist's ear: content", () => {
   it('has 23 levels (10–16: progressions by ear, 17–23: transposition) and its items (kind × option), each with a call, hidden answers and calm tempo', () => {
     // B10 (AUDIT-BY-EAR §4.4) added the transposition ladder k-ear-17…23 (transpose L1–L3, L5–L8): 16 → 23
-    expect(EAR.levels.length).toBe(23);
+    // + AUDIT-PIANO-READY S4: k-ear-24…29 (melodic L3 24-25, harmonic L3-L4 26-29), the gating cells that had no step: 23 → 29
+    expect(EAR.levels.length).toBe(29);
     for (const d of ear()) {
       expect(declaredModes(d)).toEqual(['ear']);
       expect(d.listen!.notes.length).toBeGreaterThan(0);
