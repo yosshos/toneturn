@@ -89,6 +89,15 @@
 // Re-recorded 2026-12-17 for the level-gap term inside a block (the block's minutes budget, select.ts pickBudget, reads each
 // measured sub-area's share): 27 of 1,270 cases, all keys `adv` (the only profile with measured sub-area levels apart);
 // the same blocks and minutes in every one, the cells inside a block changed (a lagging sub-area's cell enters). No other cause.
+// Re-recorded 2026-12-19 for the Études area on the piano's classical track (SPEC-ETUDES §2.4, owner approved 2026-12-18; CI of 0.228):
+// 209 of 1,270 cases, every one keys on the classical track alone or beside jazz (keys classical 113, keys jazz+classical 96; no jazz-only,
+// pop, guitar or bass case moves). The one cause: the classical column re-based (Études 10, Repertoire 25 → 18, Technique 22 → 19) and the
+// Études block (host: the piece coach, floor one coach stage) joining the plan: 'etudes' in the axes or waiting list, the da-etudes block
+// added (4 min) where the minutes fit, and the minutes it and the new weights move inside the same day (the cells inside a block follow
+// their minutes; where the day is full an optional block gives way: the concept line, By ear, Harmony, or the improvisation studio).
+// Checked: the content minutes of every changed day are equal before and after; the set of step and rung ids the plans name is the same across the
+// whole fixture (the one-note-value rule, Hanon in Drills, the classical left hand and the canon gaps change no daily plan: their ids sit
+// outside the matrix profiles; c5ca319b5 stepInTracks and the Hebrew list separators are UI-only, the fixture is unchanged by them); no other cause.
 // Regenerate (only before a refactor, never to make a change pass): DA_GOLDEN_WRITE=1 npx vitest run tests/daGolden.test.ts
 import { describe, expect, it } from 'vitest';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';

@@ -461,6 +461,14 @@ function readPart(part: XNode, warnings: string[] = [], plan?: { skip: Set<numbe
   // 0.178: octave-shift lines, per staff and number
   const spans: ShiftSpan[] = [];
   const openShift = new Map<string, ShiftSpan>();
+  // A position is a whole number of divisions over `divisions`: summed as floats, 18 sixteenth triplets (8/48 each) and the
+  // <backup> to the bar's start left -8.9e-16, and the upload's `start >= 0` check dropped the second voice's first chord
+  // (CI 0.228, Czerny Op. 849 No. 20). A value off the grid (divisions changed inside the bar) is left as it is.
+  const onGrid = (x: number): number => {
+    const u = x * divisions;
+    const r = Math.round(u);
+    return Math.abs(u - r) < 1e-6 ? r / divisions + 0 : x;
+  };
   for (const m of kids(part, 'measure')) {
     subAt = null;
     let pos = 0;
@@ -490,8 +498,8 @@ function readPart(part: XNode, warnings: string[] = [], plan?: { skip: Set<numbe
           bar.fifths = soundingFifths(Number(txt(k, 'fifths')), transOf(1));
           if (out.length) bar.boundary = true;
         }
-      } else if (el.name === 'backup') pos -= Number(txt(el, 'duration') ?? 0) / divisions;
-      else if (el.name === 'forward') pos += Number(txt(el, 'duration') ?? 0) / divisions;
+      } else if (el.name === 'backup') pos = onGrid(pos - Number(txt(el, 'duration') ?? 0) / divisions);
+      else if (el.name === 'forward') pos = onGrid(pos + Number(txt(el, 'duration') ?? 0) / divisions);
       else if (el.name === 'direction') {
         const snd = find(el, 'sound');
         if (snd?.attrs.tempo) bar.tempo = Number(snd.attrs.tempo);
@@ -596,7 +604,7 @@ function readPart(part: XNode, warnings: string[] = [], plan?: { skip: Set<numbe
         const start = chord ? lastStart : pos;
         if (!chord) {
           lastStart = pos;
-          pos += dur;
+          pos = onGrid(pos + dur);
         }
         maxPos = Math.max(maxPos, pos);
         const p = kid(el, 'pitch');

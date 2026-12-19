@@ -447,3 +447,17 @@ describe('the concentration rule: a take works the bars the errors sat in', () =
     void end;
   });
 });
+
+// CI 0.228 (uploadGroundTruth, Czerny Op. 849 No. 20): a bar of 18 sixteenth triplets (duration 8 of 48 divisions) then a
+// <backup> to its start summed to 2.999999999999999, so the left hand's first chord started at -8.9e-16 and the upload's
+// `start >= 0` check dropped it. Positions are now exact multiples of 1/divisions: the bar's second voice starts at 0.
+describe('MusicXML positions stay exact (no float drift across a bar of triplets and a backup)', () => {
+  const tri = (step: string, oct: number) => `<note><pitch><step>${step}</step><octave>${oct}</octave></pitch><duration>8</duration><voice>1</voice><type>16th</type><time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification><staff>1</staff></note>`;
+  const xml = `<?xml version="1.0"?><score-partwise version="3.1"><part-list><score-part id="P1"><part-name>P</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>48</divisions><key><fifths>0</fifths></key><time><beats>6</beats><beat-type>8</beat-type></time><staves>2</staves></attributes>${Array.from({ length: 18 }, () => tri('C', 6)).join('')}<backup><duration>144</duration></backup><note><pitch><step>F</step><octave>4</octave></pitch><duration>24</duration><voice>2</voice><staff>2</staff></note><note><chord/><pitch><step>A</step><octave>4</octave></pitch><duration>24</duration><voice>2</voice><staff>2</staff></note></measure></part></score-partwise>`;
+  it('the second voice after a backup starts at exactly 0, and no note starts before 0', () => {
+    const p = parseMusicXml(xml);
+    expect(p.notes.filter((n) => n.start < 0)).toEqual([]);
+    expect(p.notes.filter((n) => n.midi === 65 || n.midi === 69).map((n) => n.start)).toEqual([0, 0]);
+    expect(p.notes).toHaveLength(20);
+  });
+});

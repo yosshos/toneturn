@@ -161,6 +161,12 @@ describe('§7.2 engine invariants (hard: a failure here is a bug, fixed at its r
   it('fast easy pieces only: Technique and the other areas get no level from transfer alone (transfer cap)', () => {
     for (const r of of('easy-agile')) expect(Object.values(r.otherAreas ?? {}).every((x) => x === null)).toBe(true);
   });
+  // SPEC-ETUDES §4.2 (owner 2026-12-18): Études is a piece-fed area beside Repertoire. A learned étude counts in it at once
+  // (it is the learner's own played music, not a transfer record: progressView.etudesRow reads no transfer), so the cap above
+  // holds for it as for every drill area, and its level exists only where an étude was learned.
+  it('fast easy pieces only: the Études level comes from a learned étude, never from transfer alone', () => {
+    for (const r of of('easy-agile')) if (r.etudes && r.etudes.level !== null) expect(r.etudes.learned).toBeGreaterThan(0);
+  });
   it('teacher override (§2.10, §7.2): the rank follows the marks; undo restores the level and the stored high-water', () => {
     const te = of('teacher').filter((r) => r.teach && r.teach.nMarked > 0);
     expect(te.length).toBeGreaterThan(0);
