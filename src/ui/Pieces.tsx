@@ -2009,7 +2009,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
         const key = repeatKey({ kind: 'piece', pieceId: sp.id, fromBar: task.from });
         const graded = drill?.notes.length ?? 0;
         const stage = ft.pre ? 'rubato' : undefined;
-        bookXpTake({ playMs: Number(det.d.dur) || 0, verdict: clean ? 'clean' : 'not', acc: res.acc, graded, ended: !res.stopped && why !== 'left before the end', band: passageBand(key, tempo, clean, stage), key, module: 'piece', detailId: det.id, ...(stage ? { capMs: untimedCapMs(graded) } : {}) });
+        bookXpTake({ playMs: Number(det.d.dur) || 0, verdict: det.verdict, acc: res.acc, graded, ended: !res.stopped && why !== 'left before the end', band: passageBand(key, tempo, clean, stage), key, module: 'piece', detailId: det.id, ...(stage ? { capMs: untimedCapMs(graded) } : {}) });
       }
       emitDetail(det);
     } catch {
