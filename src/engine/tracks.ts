@@ -14,7 +14,7 @@
 import { catalog } from './drills/generate';
 import { contentTier } from './contentTier';
 import { TRACK_COURSES, TRACK_OF_FAMILY, TRACK_OF_STYLE, styleOfFamily, trackOfLevel, trackOfTag, type TrackId, type TrackTag } from './styles';
-import { scopeOf, subOf, SUB_SCOPE, type PianoSubId } from './subAreas';
+import { areaInTrack, scopeOf, STEP_SUB, subInTrack, subOf, SUB_SCOPE, type PianoSubId } from './subAreas';
 import { tracksOf, type TrackSettings } from './trackRecord';
 
 // the course record and the weights live in trackRecord.ts, re-exported here
@@ -129,6 +129,28 @@ export function stepInTracks(levelId: string, tracks: readonly TrackId[] | undef
 /** A family's steps in the learner's tracks (a family with none left is not listed by its callers). */
 export function levelsInTracks<L extends { id: string }>(levels: readonly L[], tracks: readonly TrackId[] | undefined): L[] {
   return tracks?.length ? levels.filter((l) => stepInTracks(l.id, tracks)) : [...levels];
+}
+/** The one track a single-track learner follows (the track the course's own text, games and lists lean on); null = none
+ *  recorded or two or more (the course's default preset). */
+export const soleTrack = (tracks: readonly TrackId[] | undefined): TrackId | null => (tracks?.length === 1 ? tracks[0] : null);
+/** The sub-area as the learner's tracks see it (SPEC-TRACKS §3): an O sub-area of a track the learner did not pick is not
+ *  theirs (Comping and Improvisation for a classical-only learner, the Études parts for a jazz-only one). No tracks
+ *  recorded = every sub-area. The sub-area counterpart of `stepInTracks`: one rule, every list asks it. */
+export const subInTracks = (sub: PianoSubId, tracks: readonly TrackId[] | undefined): boolean => !tracks?.length || tracks.some((t) => subInTrack(sub, t));
+/** The area counterpart (an area counts if one of the learner's tracks counts it, subAreas.ts areaInTrack). */
+export const areaInTracks = (area: string, tracks: readonly TrackId[] | undefined): boolean => !tracks?.length || tracks.some((t) => areaInTrack(area, t));
+let SUB_STEPS: Map<string, string[]> | null = null;
+/** Does the sub-area have anything to practise for the learner's tracks? A sub-area made of drill steps none of which is
+ *  tagged for the learner's tracks (Chord melody, for a classical-only learner) has nothing: no list names it. A sub-area
+ *  with no drill step at all (pieces, standards, memory: other content) is not judged here. */
+export function subHasStepsIn(sub: PianoSubId, tracks: readonly TrackId[] | undefined): boolean {
+  if (!tracks?.length) return true;
+  if (!SUB_STEPS) {
+    SUB_STEPS = new Map();
+    for (const [id, s] of Object.entries(STEP_SUB)) (SUB_STEPS.get(s) ?? SUB_STEPS.set(s, []).get(s)!).push(id);
+  }
+  const ids = SUB_STEPS.get(sub);
+  return !ids?.length || ids.some((id) => stepInTracks(id, tracks));
 }
 /** A step's track mark in Drills (§8.2 item 4): 'classical' or 'jazz' for a track-specific step, null for a shared one. */
 export function stepTrackMark(levelId: string): 'classical' | 'jazz' | null {

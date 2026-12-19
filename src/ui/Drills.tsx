@@ -331,7 +331,7 @@ import { KS_MINUTES, ksPlan, stageView, startLine } from '../engine/drills/keyCo
 import { nextTail, RUN_LINES, UNIT } from '../engine/drills/coachPhrases';
 import { setCoachQuiet } from './coachQuiet';
 import { StageStrip } from './StageStrip';
-import { keySession, pickWeekKey, type KeyIndex } from '../engine/drills/keyIndex';
+import { keySession, narrowKeyIndex, pickWeekKey, type KeyIndex } from '../engine/drills/keyIndex';
 import { ensureKeyIndex, keyIndexKey, keyIndexState, subscribeKeyIndex } from './keyIndexStore';
 import { keysInOrder } from '../engine/drills/generate';
 import { levelTempoOf } from '../engine/drills/levelTempo';
@@ -1015,7 +1015,9 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keyIdxKey, keyIdxWanted, keyIdxShown]);
   const keyIdxBuilt = useSyncExternalStore(subscribeKeyIndex, () => keyIndexState(keyIdxKey)?.idx ?? null);
-  const keyIdx: KeyIndex | null = keyIdxKey && keyIdxShown ? keyIdxBuilt : null;
+  // owner 2026-12-19: the learner's own tracks decide the key pages too (keyIndex.ts narrowKeyIndex, the rule of By topic)
+  const ownTracks = hasTracks(drillCourseOf(ds.instrument)) ? tracksOf(settings, drillCourseOf(ds.instrument)).tracks : undefined;
+  const keyIdx: KeyIndex | null = keyIdxKey && keyIdxShown ? narrowKeyIndex(keyIdxBuilt, ownTracks) : null;
   const keyIdxLoading = !!keyIdxKey && !keyIdx && keyIdxShown;
   // a layout effect: the reset runs before the run's own effects report the item (a resumed list run's title, the coach's)
   useLayoutEffect(() => (setRunIdx(null), setCoachTitle(null)), [view]);
@@ -1703,10 +1705,10 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
   // keeps the plain étude list under Technique. The Jazz and Shared chips hide it (O-classical)
   const classicalLearner = tracksOf(settings, drillCourseOf(ds.instrument)).tracks.includes('classical');
   const tree = useMemo(() => {
-    const t = drums ? null : subTree(tfFams);
+    const t = drums ? null : subTree(tfFams, myTracks);
     if (!t || (classicalLearner && (tf === 'all' || tf === 'classical'))) return t;
     return { ...t, areas: t.areas.filter((a) => a.id !== 'etudes') };
-  }, [tfFams, drums, ds.instrument, classicalLearner, tf]);
+  }, [tfFams, drums, ds.instrument, classicalLearner, tf, myTracks?.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const etudesArea = !!tree?.areas.some((a) => a.id === 'etudes');
   const famTopics = tree ? [] : drillAreaOrder(ds.instrument).filter((k) => fams.some((f) => drillAreaOf(ds.instrument, f.id) === k));
   const treeTopics = tree ? [...tree.areas.map((a) => a.id), ...(tree.loose.length ? ['other'] : [])] : [];
