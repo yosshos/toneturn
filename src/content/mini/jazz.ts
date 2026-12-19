@@ -798,9 +798,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '🧩',
     title: { en: 'Barry Harris: which 6 chord over it?', he: 'בארי האריס: איזה אקורד 6 מעליו?' },
     takeaway: { en: 'maj7 → the 6 on its root; m7 → the major 6 a minor third up; 7 → the minor 6 on its 5th (and more for ø7, alt, sus).', he: 'maj7 → ה־6 על השורש; m7 → מז׳ור 6 טרצה קטנה למעלה; 7 → מינור 6 על הקווינטה (ועוד לחצי־מוקטן, אלטרד וסאס).' },
+    source: { class: 'M', ref: 'docs/BARRY-HARRIS-THEORY.md: the 6 chord over each chord type, the two 6th-diminished scales' },
     steps: [
       {
-        say: { en: 'Hey {name}! Barry Harris taught that almost any chord can be played as a 6 chord — major 6 or minor 6. Learn a few 6 chords, and you can play over everything.', he: 'היי {name}! בארי האריס לימד שכמעט כל אקורד אפשר לנגן כאקורד 6 — מז׳ור 6 או מינור 6. לומדים כמה אקורדי 6, ויכולים לנגן מעל הכול.' },
+        say: { en: 'Barry Harris taught that almost any chord can be played as a 6 chord — major 6 or minor 6. Learn a few 6 chords, and you can play over everything.', he: 'בארי האריס לימד שכמעט כל אקורד אפשר לנגן כאקורד 6 — מז׳ור 6 או מינור 6. לומדים כמה אקורדי 6, ויכולים לנגן מעל הכול.' },
         play: [chord(C6, 1, true), chord([48, 64, 67, 69, 72], 1.4)],
         show: { notes: C6, chord: true, key: 'C', text: { en: '6 + 6 + 6 = everything', he: '6 + 6 + 6 = הכול' } },
       },
@@ -810,7 +811,7 @@ export const LESSONS: MiniLesson[] = [
         show: { notes: [48, 64, 67, 69, 72], chord: true, key: 'C', text: { en: 'Cmaj7 → C6', he: 'Cmaj7 → C6' } },
       },
       {
-        say: { en: 'Over a minor 7, go up a minor third. Dm7 is D, F, A, C; F6 is F, A, C, D — the very same notes!', he: 'מעל מינור 7 עולים טרצה קטנה. Dm7 הוא רה, פה, לה, דו; F6 הוא פה, לה, דו, רה — בדיוק אותם צלילים!' },
+        say: { en: 'Over a minor 7, go up a minor third. Dm7 is D, F, A, C; F6 is F, A, C, D — the very same notes.', he: 'מעל מינור 7 עולים טרצה קטנה. Dm7 הוא רה, פה, לה, דו; F6 הוא פה, לה, דו, רה — בדיוק אותם צלילים.' },
         play: [chord([50, 65, 69, 72, 74], 1.6)],
         show: { notes: [50, 65, 69, 72, 74], chord: true, key: 'C', text: { en: 'Dm7 → F6', he: 'Dm7 → F6' } },
       },
@@ -830,7 +831,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'Dø → Fm6 · G7alt → A♭m6 · G7sus → F6', he: 'Dø → Fm6 · G7alt → A♭m6 · G7sus → F6' } },
       },
       {
-        say: { en: 'Your turn! I name a chord, like G7 or Dm7, and you pick the 6 chord Barry plays over it. On the last level you only hear it: the chord, then four 6 chords over its bass.', he: 'תורכם! אני אומר שם של אקורד, כמו G7 או Dm7, ואתם בוחרים את אקורד ה־6 שבארי מנגן מעליו. ברמה האחרונה רק שומעים: את האקורד, ואז ארבעה אקורדי 6 מעל הבס שלו.' },
+        say: { en: 'In the exercise you get a chord, like G7 or Dm7, and pick the 6 chord Barry plays over it. On the last level you only hear it: the chord, then four 6 chords over its bass.', he: 'בתרגיל מקבלים שם של אקורד, כמו G7 או Dm7, ובוחרים את אקורד ה־6 שבארי מנגן מעליו. ברמה האחרונה רק שומעים: את האקורד, ואז ארבעה אקורדי 6 מעל הבס שלו.' },
         play: [chord([43, 59, 65, 69], 1.3), rest(0.3), chord([43, 62, 65, 69, 71], 1.5)],
         show: { text: { en: 'G7 → ?6', he: 'G7 → ?6' } },
       },
@@ -1087,9 +1088,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '👬',
     title: { en: 'Barry Harris: brother dominants', he: 'בארי האריס: דומיננטים אחים' },
     takeaway: { en: 'G7, B♭7, D♭7 and E7 share one diminished chord (their ♭9), so they can stand in for each other; G7 ↔ D♭7 is the tritone sub.', he: 'G7, B♭7, D♭7 ו־E7 חולקים מוקטן אחד (ה־♭9 שלהם), ולכן יכולים להחליף זה את זה; G7 ↔ D♭7 הוא תחליף הטריטון.' },
+    source: { class: 'M', ref: 'docs/BARRY-HARRIS-THEORY.md: brother dominants, the diminished chord shared by four dominant 7♭9 chords' },
     steps: [
       {
-        say: { en: 'Hey {name}! Put G in the bass under B diminished, and you get G7♭9 — a dominant with a spicy flat nine.', he: 'היי {name}! שמים סול בבס מתחת לסי מוקטן, ומקבלים G7♭9 — דומיננט עם ♭9 חריף.' },
+        say: { en: 'Put G in the bass under B diminished, and you get G7♭9 — a dominant with a flat nine.', he: 'שמים סול בבס מתחת לסי מוקטן, ומקבלים G7♭9 — דומיננט עם ♭9.' },
         play: [chord(B_DIM, 1), rest(0.2), chord([43, ...B_DIM], 1.6)],
         show: { notes: [43, ...B_DIM], chord: true, key: 'C', text: { en: 'G + B°7 = G7♭9', he: 'G + B°7 = G7♭9' } },
       },
@@ -1114,7 +1116,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'G7 → B♭7 ✓ · G7 → A7 ✗', he: 'G7 → B♭7 ✓ · G7 → A7 ✗' } },
       },
       {
-        say: { en: 'Your turn! Two dominant chords: brothers from the same diminished family, or not? Later, name the brother: a minor third up, a minor third down, or the tritone sub.', he: 'תורכם! שני אקורדי דומיננט: אחים מאותה משפחת מוקטן, או לא? בהמשך תזהו איזה אח: טרצה קטנה למעלה, טרצה קטנה למטה, או תחליף הטריטון.' },
+        say: { en: 'In the exercise, two dominant chords: brothers from the same diminished family, or not? Later, name the brother: a minor third up, a minor third down, or the tritone sub.', he: 'בתרגיל, שני אקורדי דומיננט: אחים מאותה משפחת מוקטן, או לא? בהמשך תזהו איזה אח: טרצה קטנה למעלה, טרצה קטנה למטה, או תחליף הטריטון.' },
         play: [chord([55, 65, 71, 74], 1), rest(0.2), chord([52, 62, 68, 71], 1.4)],
         show: { text: { en: 'brothers?', he: 'אחים?' } },
       },

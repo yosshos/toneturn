@@ -9,6 +9,9 @@
 //  W3  ostinato (k-indep-4), hands-three-two (k-indep-5), touch-per-hand (k-indep-6, k-indep-11), read-moving-bass
 //      (k-read-5), read-minor-keys (k-read-7), read-lh-chords (k-read-8), six-nine-chords (k-sharm-67, k-sharm-75),
 //      sharp-eleven (k-sharm-77).
+//  W4  first-piece (k-first-9), read-double-notes (k-read-9), quick-study (k-read-10, k-read-15), read-four-voices (k-read-11),
+//      read-changing-metres (k-read-13), read-lead-hits (k-read-14), modal-comping (k-reharm-5), solo-bass-roles (k-reharm-7),
+//      rit-a-tempo (k-rhythm-14), duplets-cut-time (k-rhythm-15), drop-two-four (k-sharm-35), filled-octaves (k-sharm-68).
 // Tone (SPEC-LESSONS-PASS §4): no greeting, no name, no exclamation mark, one idea a step, what the take measures in one line.
 // Sources (§5): T standard theory text, J standard jazz pedagogy, I instrument technique, A the app itself.
 // Examples are scales, chords, voicings and rhythm cells written as notes (theory illustrations, §5), never a tune.
@@ -101,6 +104,81 @@ const GRIP_3695 = [48, 64, 69, 74, 79];
 const LYDIAN_C = [60, 62, 64, 66, 67, 69, 71, 72];
 const CMAJ7S11 = [48, 64, 71, 78];
 const DB7S11 = [49, 65, 71, 79];
+
+// ---- W4 examples (scales, chords, voicings and rhythm cells written as notes; the levels' own figures)
+/** Four voices of C major (bass, tenor, alto, soprano) and of G major after it, each voice moving as little as it can. */
+const FOUR_C = [48, 55, 64, 72];
+const FOUR_G = [43, 55, 62, 71];
+/** A bar of `beats` quarter notes at `bar` bars in: beat 1 low and strong, the others lighter. */
+const metreBar = (beats: number, bar0: number): NoteEvent[] =>
+  Array.from({ length: beats }, (_, k) => nt(k === 0 ? 48 : 60, (bar0 + k) * 0.5, 0.4, k === 0 ? 0.8 : 0.5));
+/** 4/4, 3/4, 2/4 in turn (the pulse stays the same, the bar changes length). */
+const CHANGING: NoteEvent[] = [...metreBar(4, 0), ...metreBar(3, 4), ...metreBar(2, 7), ...metreBar(4, 9)];
+/** The sixteenths of k-rhythm-14: four to the beat, each beat a little longer through the rit., then back a tempo. */
+const RIT_STEPS = [0.15, 0.15, 0.15, 0.15, 0.17, 0.2, 0.23, 0.23, 0.15, 0.15];
+const RIT_LINE: NoteEvent[] = (() => {
+  const out: NoteEvent[] = [];
+  let at = 0;
+  RIT_STEPS.forEach((len, b) => {
+    for (let k = 0; k < 4; k++) {
+      out.push(nt(60 + [0, 2, 4, 5][k], at, len * 0.9, b % 4 === 0 && k === 0 ? 0.75 : 0.55));
+      at += len;
+    }
+  });
+  return out;
+})();
+/** One 6/8 half-bar of three eighths (0.2 s each): straight, then as a duplet (two notes in the same time). */
+const THREE_EIGHTHS: NoteEvent[] = [0, 1, 2].map((k) => nt(60 + k * 2, k * 0.2, 0.18));
+const DUPLET: NoteEvent[] = [0, 1].map((k) => nt(60 + k * 4, k * 0.3, 0.27));
+/** One 2/4 beat as two eighths, then as a triplet (three notes in the same time). */
+const TWO_EIGHTHS: NoteEvent[] = [0, 1].map((k) => nt(60 + k * 2, k * 0.25, 0.22));
+const TRIPLET: NoteEvent[] = [0, 1, 2].map((k) => nt(60 + k * 2, (k * 0.5) / 3, 0.15));
+/** Bars of 4 and 3, 3 and 2, 4 and 2 quarter notes (the same pulse). */
+const M43: NoteEvent[] = [...metreBar(4, 0), ...metreBar(3, 4)];
+const M32: NoteEvent[] = [...metreBar(3, 0), ...metreBar(2, 3)];
+const M42: NoteEvent[] = [...metreBar(4, 0), ...metreBar(2, 4)];
+/** One bar of 3/4 (three quarters) and one of 6/8 (two groups of three eighths). */
+const QS_34: NoteEvent[] = metreBar(3, 0);
+const QS_68: NoteEvent[] = Array.from({ length: 6 }, (_, k) => nt(k % 3 === 0 ? 48 : 60, k * 0.25, 0.22, k % 3 === 0 ? 0.8 : 0.5));
+/** A dotted quarter and an eighth, one rhythm cell. */
+const CELL_DOTTED: NoteEvent[] = [nt(60, 0, 0.84), nt(62, 0.84, 0.28)];
+/** Alto E held two seconds while the soprano passes C B A G above it. */
+const HELD_ALTO: NoteEvent[] = [nt(64, 0, 2, 0.5), ...[72, 71, 69, 67].map((m, k) => nt(m, k * 0.5, 0.45, 0.62))];
+/** Pieces of the rit. line: the slowing (beats 0-5) and the return (beats 6-9); and an accelerando. */
+const RIT_SLOW: NoteEvent[] = RIT_LINE.slice(0, 24);
+const RIT_BACK: NoteEvent[] = RIT_LINE.slice(24).map((e) => ({ ...e, start: e.start - RIT_LINE[24].start }));
+const ACCEL: NoteEvent[] = (() => {
+  const out: NoteEvent[] = [];
+  let at = 0;
+  [0.24, 0.2, 0.17, 0.14, 0.12].forEach((len) => {
+    for (let k = 0; k < 4; k++) {
+      out.push(nt(60 + [0, 2, 4, 5][k], at, len * 0.9, 0.55));
+      at += len;
+    }
+  });
+  return out;
+})();
+/** Three eighths in the left hand against a duplet in the right (6/8, one beat). */
+const DUPLET_VS: NoteEvent[] = [...[0, 1, 2].map((k) => nt(48, k * 0.2, 0.18, 0.5)), ...DUPLET];
+/** 2/2: two half-note beats in one bar. */
+const HALF2: NoteEvent[] = [nt(48, 0, 0.95, 0.8), nt(55, 1, 0.95, 0.55)];
+/** Cmaj7 close position (C E G B) and in drop 2 and 4: the 2nd voice from the top (G) and the lowest (C) an octave lower. */
+const CMAJ7_CLOSE = [60, 64, 67, 71];
+const CMAJ7_D24 = [48, 55, 64, 71];
+/** Walking, tenths and a two-feel under Dm7 (D F A C), one bar each. */
+const WALK_DM7: NoteEvent[] = [50, 53, 57, 54].map((m, k) => nt(m, k * 0.5, 0.45, 0.6));
+const TENTHS_DM7: NoteEvent[] = [0, 1].flatMap((k) => [nt(38, k * 1.0, 0.95, 0.6), nt(53, k * 1.0, 0.95, 0.6)]);
+const TWOFEEL_DM7: NoteEvent[] = [nt(38, 0, 0.95, 0.6), ...[53, 57, 60].map((m) => nt(m, 0.5, 0.45, 0.5)), nt(45, 1, 0.95, 0.6), ...[53, 57, 60].map((m) => nt(m, 1.5, 0.45, 0.5))];
+/** D dorian, the pedal D and A, and two quartal stacks from the mode: D G C and E A D. */
+const D_DORIAN = [62, 64, 65, 67, 69, 71, 72, 74];
+const PEDAL_D = [38, 45];
+const QUARTAL_D = [62, 67, 72];
+const QUARTAL_E = [64, 69, 74];
+/** The ii–V–I of the filled-octave lesson: a rootless left hand (three or four notes) and the right-hand octave with one chord tone inside. */
+const FILL_DM7 = { lh: [48, 50, 53, 57], rh: [65, 72, 77] };
+const FILL_G7 = { lh: [47, 50, 53, 57], rh: [62, 71, 74] };
+const FILL_CMAJ7 = { lh: [47, 50, 52, 55], rh: [64, 71, 76] };
+/** The Charleston on a shell, bar 0 (the rhythm of a written hit on 1 and the "and" of 2). */
 
 export const LESSONS: MiniLesson[] = [
   // ---------------------------------------------------------------- W1
@@ -561,6 +639,283 @@ export const LESSONS: MiniLesson[] = [
       { say: { en: 'You will see it written as maj7 sharp 11, with the 11 in brackets, or with a triangle for maj7. The sharp 11 is always the raised 4th, an octave up.', he: `רואים את זה כתוב כ־${i('maj7♯11')}, לפעמים עם ה־${i('11')} בסוגריים, או עם משולש במקום ${i('maj7')}. ה־${i('♯11')} היא תמיד הדרגה הרביעית המוגבהת, אוקטבה למעלה.` } },
       { say: { en: 'In the voicing the sharp 11 is on top, so it is heard first. Keep it a little lighter than the 3rd and 7th, which carry the chord.', he: `בפריסה ה־${i('♯11')} למעלה, ולכן היא נשמעת ראשונה. שומרים עליה קלה מעט יותר מהטרצה ומהספטימה, שנושאות את האקורד.` }, play: [chord(CMAJ7S11, 1.3)] },
       { say: { en: 'Recap: the natural 11 clashes, the sharp 11 rings; maj7 sharp 11 is Lydian, also on IV; 7 sharp 11 is Lydian dominant, on the tritone sub and on II7.', he: `לסיכום: האחת־עשרה הטבעית מתנגשת, ה־${i('♯11')} מצלצלת; ${i('maj7♯11')} הוא לידי, גם על הרביעי; ${i('7♯11')} הוא לידי דומיננטי, על תחליף הטריטון ועל ${i('II7')}.` } },
+    ],
+  },
+  // ---------------------------------------------------------------- W4
+  {
+    id: 'first-piece',
+    area: 'play',
+    emoji: '',
+    title: { en: 'Learning a first piece', he: 'לומדים יצירה ראשונה' },
+    takeaway: { en: 'Read it through before you play: clefs, hand positions, metre, the places where a hand moves. Each hand alone and slow, then together, with a steady pulse.', he: 'קוראים אותה מההתחלה ועד הסוף לפני שמנגנים: מפתחות, עמדות הידיים, משקל, והמקומות שבהם יד זזה. כל יד לחוד ולאט, ואז יחד, בקצב יציב.' },
+    source: { class: 'I', ref: 'standard first-year piano method books: read through first, hands separately, then together at a steady slow pulse' },
+    steps: [
+      { say: { en: 'A first piece uses the positions you already know, C, G and F, written for both hands. Before you play a note, read it through once without sound.', he: `יצירה ראשונה משתמשת בעמדות שכבר מכירים, דו, סול ופה, כתובות לשתי ידיים. לפני שמנגנים צליל, קוראים אותה פעם אחת בלי קול.` }, play: [notes(RH_C, 0.35), rest(0.3), notes(LH_C, 0.35)] },
+      { say: { en: 'Check four things: the clef of each hand, where each hand starts, the time signature, and the places where a hand has to move to a new position.', he: 'בודקים ארבעה דברים: המפתח של כל יד, מאיפה כל יד מתחילה, המשקל, והמקומות שבהם יד צריכה לעבור לעמדה חדשה.' } },
+      { say: { en: 'Play each hand alone, slowly, with the click. A hand that is uneven alone will not become even when the other joins it.', he: 'מנגנים כל יד לחוד, לאט, עם הקליק. יד שאינה אחידה לבד לא תהיה אחידה כשהשנייה מצטרפת.' }, play: [notes(RH_C, 0.5), rest(0.4), notes(LH_C, 0.5)] },
+      { say: { en: 'Then both hands together, still slow. Keep the pulse going and let a small slip pass. A steady slow take is worth more than a fast one that stops.', he: 'אחר כך שתי הידיים יחד, עדיין לאט. שומרים על הדופק ונותנים לטעות קטנה לעבור. הקלטה איטית ויציבה שווה יותר מהירה שנעצרת.' }, play: [chord([48, 60], 0.5), chord([50, 62], 0.5), chord([52, 64], 0.5), chord([53, 65], 0.5)] },
+      { say: { en: 'Play it: the whole piece, both hands, with the click. The app listens for the right notes in both hands and for even timing. The tempo rises only after a clean take.', he: 'נגנו: כל היצירה, בשתי ידיים, עם הקליק. האפליקציה מקשיבה לצלילים הנכונים בשתי הידיים ולתזמון אחיד. הקצב עולה רק אחרי הקלטה נקייה.' } },
+    ],
+    more: [
+      { say: { en: 'Work in short pieces, one or two bars at a time. When a bar goes wrong, play just that bar a few times, then join it to the bar before.', he: 'עובדים בקטעים קצרים, תיבה או שתיים בכל פעם. כשתיבה משתבשת, מנגנים רק אותה כמה פעמים, ואז מחברים אותה לתיבה שלפניה.' }, play: [notes(RH_C.slice(0, 4), 0.4)] },
+      { say: { en: 'Keep one fingering and repeat it every time. A fingering that changes between takes is another thing to remember, and the hand learns the first one it plays.', he: 'שומרים על אצבוע אחד וחוזרים עליו בכל פעם. אצבוע שמשתנה בין הקלטות הוא עוד דבר לזכור, והיד לומדת את מה שניגנה ראשון.' } },
+      { say: { en: 'Look ahead. The eyes should be on the next bar while the hands play this one, and a position change is easiest when you have seen it coming.', he: 'מסתכלים קדימה. העיניים צריכות להיות בתיבה הבאה בזמן שהידיים מנגנות את הנוכחית, ומעבר עמדה קל יותר כשרואים אותו מגיע.' } },
+      { say: { en: 'Notice the shape of the piece: a phrase often returns, the same or a little changed. A repeated phrase is half the work already done.', he: 'שמים לב לצורה של היצירה: משפט חוזר לעיתים קרובות, זהה או משונה מעט. משפט חוזר הוא חצי מהעבודה שכבר נעשתה.' }, play: [notes(RH_C.slice(0, 3), 0.35), notes(RH_C.slice(0, 3), 0.35)] },
+      { say: { en: 'If a bar keeps failing, slow it down until it is right, even much slower than the rest of the piece. The hand remembers what it does, right or wrong, so a slow right take is the one worth repeating.', he: 'אם תיבה ממשיכה להיכשל, מאטים אותה עד שהיא נכונה, גם הרבה יותר לאט משאר היצירה. היד זוכרת את מה שהיא עושה, נכון או שגוי, ולכן הקלטה איטית ונכונה היא זו ששווה לחזור עליה.' } },
+      { say: { en: 'Recap: read it through first, each hand alone, then together, short pieces, one fingering, eyes ahead, steady before fast.', he: 'לסיכום: קוראים קודם עד הסוף, כל יד לחוד, ואז יחד, קטעים קצרים, אצבוע אחד, עיניים קדימה, יציב לפני מהר.' } },
+    ],
+  },
+  {
+    id: 'read-double-notes',
+    area: 'play',
+    emoji: '',
+    title: { en: 'Reading double notes in the right hand', he: 'קריאת צלילים כפולים ביד ימין' },
+    takeaway: { en: 'A double note is two notes struck together by one hand, here mostly thirds. A third lies on two neighbouring lines or two neighbouring spaces, with one line or space between.', he: 'צליל כפול הוא שני צלילים שיד אחת מקישה יחד, כאן לרוב טרצות. טרצה יושבת על שני קווים סמוכים או שני רווחים סמוכים, עם קו או רווח אחד ביניהם.' },
+    source: { class: 'T', ref: 'standard piano reading methods: intervals read by shape on the staff, thirds on adjacent lines or spaces' },
+    steps: [
+      { say: { en: 'Now the right hand plays two notes at once, over a left-hand bass. Read the pair as one shape, not as two separate notes.', he: 'עכשיו יד ימין מנגנת שני צלילים בבת אחת, מעל בס ביד שמאל. קוראים את הזוג כצורה אחת, לא כשני צלילים נפרדים.' }, play: [chord([64, 67], 1.0), chord([62, 65], 1.0)] },
+      { say: { en: 'Most of these pairs are thirds. A third sits on two neighbouring lines, or two neighbouring spaces, with one space or line between them. C and E are a third; so are D and F.', he: 'רוב הזוגות האלה הם טרצות. טרצה יושבת על שני קווים סמוכים, או שני רווחים סמוכים, עם רווח או קו אחד ביניהם. דו ומי הם טרצה; וכך גם רה ופה.' }, play: [chord([60, 64], 0.9), chord([62, 65], 0.9)] },
+      { say: { en: 'Read the lower note, and the upper note follows: a third above it. The key signature tells you whether it is a major third or a minor one, so look at it first.', he: 'קוראים את הצליל התחתון, והעליון בא אחריו: טרצה מעליו. סימני ההיתק אומרים אם זו טרצה גדולה או קטנה, ולכן מסתכלים עליהם קודם.' }, play: [chord([60, 64], 0.8), chord([62, 65], 0.8)] },
+      { say: { en: 'Strike both notes together. If you hear a small gap between them, one finger is late. Fingers 1 and 3, 2 and 4, or 3 and 5 make a third.', he: `מקישים את שני הצלילים יחד. אם שומעים רווח קטן ביניהם, אצבע אחת מאחרת. האצבעות ${i('1')} ו־${i('3')}, ${i('2')} ו־${i('4')}, או ${i('3')} ו־${i('5')} עושות טרצה.` } },
+      { say: { en: 'Play it: the melody in thirds in the right hand, a bass note in the left. The app checks both notes of every pair and the timing.', he: 'נגנו: המנגינה בטרצות ביד ימין, צליל בס ביד שמאל. האפליקציה בודקת את שני הצלילים בכל זוג ואת התזמון.' } },
+    ],
+    more: [
+      { say: { en: 'The thirds of the C major scale go C-E, D-F, E-G, F-A, G-B, A-C, B-D. Four are minor and three are major; the pattern repeats in every major key.', he: `הטרצות של סולם דו מז׳ור הן דו־מי, רה־פה, מי־סול, פה־לה, סול־סי, לה־דו, סי־רה. ארבע קטנות ושלוש גדולות; התבנית חוזרת בכל סולם מז׳ור.` }, play: [chord([60, 64], 0.5), chord([62, 65], 0.5), chord([64, 67], 0.5), chord([65, 69], 0.5), chord([67, 71], 0.5), chord([69, 72], 0.5), chord([71, 74], 0.5)] },
+      { say: { en: 'A major third is four half steps and a minor third is three. In the scale, the major thirds start on C, F and G.', he: 'טרצה גדולה היא ארבעה חצאי טון וטרצה קטנה היא שלושה. בסולם, הטרצות הגדולות מתחילות על דו, פה וסול.' }, play: [chord([60, 64], 0.9), chord([62, 65], 0.9)] },
+      { say: { en: 'The melody is usually the upper note. Press it a little more than the lower one, so the pair sings as a line.', he: 'המנגינה היא בדרך כלל הצליל העליון. לוחצים עליו מעט יותר מהתחתון, כך שהזוג שר כקו.' } },
+      { say: { en: 'Read the next pair as a step from the last: the thirds usually move by step. If the lower note rises a step, the upper one does too.', he: 'קוראים את הזוג הבא כצעד מהקודם: הטרצות נעות בדרך כלל בצעדים. אם הצליל התחתון עולה צעד, גם העליון עולה.' } },
+      { say: { en: 'Keep the hand shape fixed when the interval repeats. If every pair is a third, the hand moves as one block, and you do not have to place two fingers again each time.', he: 'שומרים על צורת היד קבועה כשהמרווח חוזר. אם כל זוג הוא טרצה, היד זזה כגוש אחד, ולא צריך להניח שתי אצבעות מחדש בכל פעם.' } },
+      { say: { en: 'Recap: two notes struck together, read as one shape, thirds on neighbouring lines or spaces, the key signature decides major or minor, fingers 1-3, 2-4, 3-5.', he: `לסיכום: שני צלילים שמוקשים יחד, נקראים כצורה אחת, טרצות על קווים או רווחים סמוכים, סימני ההיתק קובעים גדולה או קטנה, אצבעות ${i('1-3')}, ${i('2-4')}, ${i('3-5')}.` } },
+    ],
+  },
+  {
+    id: 'quick-study',
+    area: 'play',
+    emoji: '',
+    title: { en: 'A quick study: thirty seconds to look', he: 'לימוד מהיר: שלושים שניות של הצצה' },
+    takeaway: { en: 'Use the look to find the key, the metre, the rhythm of the hardest bar, the accidentals and the last bar. Then play at a pulse you can keep to the end, and do not stop.', he: 'משתמשים בהצצה כדי למצוא את הסולם, המשקל, את הקצב של התיבה הקשה, את סימני השינוי ואת התיבה האחרונה. ואז מנגנים בדופק שאפשר לשמור עד הסוף, ולא עוצרים.' },
+    source: { class: 'I', ref: 'graded piano exam practice: a short preparation time for an unseen piece, then one continuous playing' },
+    steps: [
+      { say: { en: 'A quick study is a piece you have never seen. You get thirty seconds to look, without playing, and then you play it once.', he: 'לימוד מהיר הוא יצירה שמעולם לא ראיתם. מקבלים שלושים שניות להסתכל, בלי לנגן, ואז מנגנים אותה פעם אחת.' } },
+      { say: { en: 'Spend the look in an order. First the key signature and the time signature. Then the first note and where each hand sits.', he: 'מנצלים את ההצצה לפי סדר. קודם סימני ההיתק והמשקל. אחר כך הצליל הראשון והמקום של כל יד.' }, play: [notes([62, 64, 66, 67, 69, 71, 73, 74], 0.25)] },
+      { say: { en: 'Then find the hard places: a rhythm you do not know yet, an accidental, a jump, a change of position. Tap the rhythm of the hardest bar on your knee and finger it silently.', he: 'אחר כך מחפשים את המקומות הקשים: קצב שעוד לא מכירים, סימן שינוי, קפיצה, החלפת עמדה. מקישים על הברך את הקצב של התיבה הקשה ומאצבעים אותה בשקט.' }, play: [{ kind: 'events', events: CELL_DOTTED, length: 1.2 }] },
+      { say: { en: 'Look at the last bar too. A piece nearly always ends on the key note, which confirms the key.', he: 'מסתכלים גם על התיבה האחרונה. יצירה כמעט תמיד נגמרת על צליל הבית, וזה מאשר את הסולם.' }, play: [notes([67, 69, 71, 72], 0.35)] },
+      { say: { en: 'Play it: choose a pulse you can keep to the end. If you slip, go on with the beat. A wrong note passes in a moment; a stop breaks the music.', he: 'נגנו: בוחרים דופק שאפשר לשמור עד הסוף. אם טועים, ממשיכים עם הפעמה. צליל שגוי עובר ברגע; עצירה שוברת את המוזיקה.' } },
+    ],
+    more: [
+      { say: { en: 'The count-in sets the pulse. Take the speed of your hardest bar, not of your easiest one, and keep it for the whole piece.', he: 'ההכנה בספירה קובעת את הדופק. לוקחים את המהירות של התיבה הקשה ביותר, לא של הקלה ביותר, ושומרים עליה לאורך כל היצירה.' } },
+      { say: { en: 'In 3/4 count three to a bar; in 6/8 feel two big beats, each split in three. Decide which one it is before you play.', he: `ב־${i('3/4')} סופרים שלוש בתיבה; ב־${i('6/8')} מרגישים שתי פעמות גדולות, כל אחת מתחלקת לשלוש. מחליטים מה זה לפני שמנגנים.` }, play: [{ kind: 'events', events: QS_34, length: 1.6 }, rest(0.3), { kind: 'events', events: QS_68, length: 1.6 }] },
+      { say: { en: 'Read ahead while you play. Your eyes stay one bar in front of your hands, and a pause to think costs more than a wrong note.', he: 'קוראים קדימה בזמן הנגינה. העיניים נשארות תיבה לפני הידיים, ועצירה לחשיבה עולה יותר מצליל שגוי.' } },
+      { say: { en: 'Carry the key signature in your head. Say it in the look, for example two sharps, F and C, and then you will not meet a sharp as a surprise.', he: 'נושאים את סימני ההיתק בראש. אומרים אותם בהצצה, למשל שני דיאזים, פה ודו, ואז לא פוגשים דיאז כהפתעה.' }, play: [notes([66, 61], 0.5)] },
+      { say: { en: 'A quick study is for the first reading: what you see in the look, you play once. Train it with many short ones, a little every day, at a level that feels slightly easy.', he: 'לימוד מהיר הוא לקריאה הראשונה: מה שרואים בהצצה, מנגנים פעם אחת. מתאמנים עליו עם הרבה לימודים קצרים, מעט בכל יום, ברמה שמרגישה קלה במקצת.' } },
+      { say: { en: 'Recap: key and metre, hardest rhythm, accidentals, last bar, a pulse you can hold, and go on through a slip.', he: 'לסיכום: סולם ומשקל, הקצב הקשה, סימני שינוי, התיבה האחרונה, דופק שאפשר להחזיק, וממשיכים דרך טעות.' } },
+    ],
+  },
+  {
+    id: 'read-four-voices',
+    area: 'play',
+    emoji: '',
+    title: { en: 'Reading four voices: a chorale texture', he: 'קריאת ארבעה קולות: מרקם של כוראל' },
+    takeaway: { en: 'Soprano and alto are in the right hand, tenor and bass in the left, two voices to a staff: stems up for the upper voice, stems down for the lower. Read each chord down, and each voice along.', he: 'סופרן ואלט ביד ימין, טנור ובס ביד שמאל, שני קולות בכל חמשה: זנבות כלפי מעלה לקול העליון, כלפי מטה לתחתון. קוראים כל אקורד מלמעלה למטה, וכל קול לאורכו.' },
+    source: { class: 'T', ref: 'standard keyboard-harmony and chorale texts: four-part writing on two staves, stems by voice, common tones held' },
+    steps: [
+      { say: { en: 'A chorale has four voices: soprano, alto, tenor and bass. On the piano the right hand takes the two upper voices and the left hand the two lower ones.', he: 'לכוראל ארבעה קולות: סופרן, אלט, טנור ובס. בפסנתר יד ימין לוקחת את שני הקולות העליונים ויד שמאל את שני התחתונים.' }, play: [chord(FOUR_C, 1.4)] },
+      { say: { en: 'Two voices share each staff. The upper voice has its stems up and the lower voice has its stems down, so you can tell them apart even when the notes are close.', he: 'שני קולות חולקים כל חמשה. לקול העליון זנבות כלפי מעלה ולקול התחתון זנבות כלפי מטה, ולכן אפשר להבדיל ביניהם גם כשהצלילים קרובים.' } },
+      { say: { en: 'Read each chord from the bottom up, four notes, and then follow one voice along. Here C major goes to G major.', he: 'קוראים כל אקורד מלמטה למעלה, ארבעה צלילים, ואז עוקבים אחרי קול אחד לאורכו. כאן דו מז׳ור הולך לסול מז׳ור.' }, play: [chord(FOUR_C, 1.1), chord(FOUR_G, 1.4)] },
+      { say: { en: 'The voices move as little as they can. The tenor keeps its G, the common tone. The soprano and the alto each move down a step.', he: 'הקולות זזים כמה שפחות. הטנור שומר על הסול שלו, הצליל המשותף. הסופרן והאלט זזים כל אחד צעד למטה.' }, play: [chord(FOUR_C, 1.0), chord(FOUR_G, 1.4)] },
+      { say: { en: 'Play it: four voices, two hands. Hold a note that is common to two chords, and let the others move. The app checks every note of the four voices.', he: 'נגנו: ארבעה קולות, שתי ידיים. מחזיקים צליל שמשותף לשני אקורדים, ונותנים לאחרים לזוז. האפליקציה בודקת כל צליל בארבעת הקולות.' } },
+    ],
+    more: [
+      { say: { en: 'When one voice holds a note while another passes, the stems show it: the held alto has its stem down while the soprano runs on above it.', he: 'כשקול אחד מחזיק צליל וקול אחר עובר, הזנבות מראים זאת: האלט המוחזק עם זנב כלפי מטה בזמן שהסופרן רץ מעליו.' }, play: [{ kind: 'events', events: HELD_ALTO, length: 2.2 }] },
+      { say: { en: 'The right hand covers two voices with five fingers. Plan the fingering before you play, because a hand that has to hold one note and move another needs the fingers set in advance.', he: 'יד ימין מכסה שני קולות בחמש אצבעות. מתכננים את האצבוע לפני הנגינה, כי יד שצריכה להחזיק צליל אחד ולהזיז אחר צריכה את האצבעות מוכנות מראש.' } },
+      { say: { en: 'Keep the upper three voices close together, within an octave between soprano and alto, and between alto and tenor. The bass may lie further below.', he: 'שומרים על שלושת הקולות העליונים קרובים, בתוך אוקטבה בין סופרן לאלט, ובין אלט לטנור. הבס יכול לשכון רחוק יותר למטה.' }, play: [chord(FOUR_C, 1.3)] },
+      { say: { en: 'Listen to the soprano as the tune and the bass as the foundation. The inner voices are quieter; they fill the chord, and you should hear them without hearing them first.', he: 'מקשיבים לסופרן כמנגינה ולבס כבסיס. הקולות הפנימיים שקטים יותר; הם ממלאים את האקורד, ושומעים אותם בלי ששומעים אותם ראשונים.' } },
+      { say: { en: 'Practise the voices in pairs first: the soprano with the bass, then the alto with the tenor. The two outer voices carry most of what you hear, so they should be secure before the inner ones.', he: 'מתרגלים את הקולות קודם בזוגות: הסופרן עם הבס, ואחר כך האלט עם הטנור. שני הקולות החיצוניים נושאים את רוב מה ששומעים, ולכן הם צריכים להיות בטוחים לפני הפנימיים.' } },
+      { say: { en: 'Recap: soprano and alto in the right hand, tenor and bass in the left; stems up and down by voice; read chords down and voices along; keep common tones.', he: 'לסיכום: סופרן ואלט ביד ימין, טנור ובס ביד שמאל; זנבות למעלה ולמטה לפי הקול; קוראים אקורדים מלמעלה למטה וקולות לאורכם; שומרים על צלילים משותפים.' } },
+    ],
+  },
+  {
+    id: 'read-changing-metres',
+    area: 'rhythm',
+    emoji: '',
+    title: { en: 'Changing metres: 4/4, 3/4 and 2/4', he: `משקלים מתחלפים: ${i('4/4')}, ${i('3/4')} ו־${i('2/4')}` },
+    takeaway: { en: 'When the time signature changes, the beat stays the same and only the number of beats in the bar changes. Look for the new signature before the bar line and count from 1 again.', he: 'כשהמשקל משתנה, הפעמה נשארת אותה פעמה ורק מספר הפעמות בתיבה משתנה. מחפשים את המשקל החדש לפני קו התיבה וסופרים מ־1 מחדש.' },
+    source: { class: 'T', ref: 'standard theory texts: time signatures, a change of signature mid-piece, beat unchanged' },
+    steps: [
+      { say: { en: 'A piece can change its time signature in the middle. Here the bars have four beats, then three, then two, and the signature is written again at each change.', he: 'יצירה יכולה לשנות משקל באמצע. כאן בתיבות יש ארבע פעמות, אחר כך שלוש, אחר כך שתיים, והמשקל נכתב שוב בכל שינוי.' }, play: [{ kind: 'events', events: CHANGING, length: 6.6 }] },
+      { say: { en: 'The quarter note stays the same speed. Only the length of the bar changes, so the pulse does not slow down or speed up when the signature does.', he: 'רבע נשאר באותה מהירות. רק אורך התיבה משתנה, ולכן הדופק לא מאט ולא מאיץ כשהמשקל משתנה.' }, play: [{ kind: 'events', events: M43, length: 3.6 }] },
+      { say: { en: 'Each bar starts with its strong beat. Count 1 2 3 4, then 1 2 3, then 1 2, and feel the first beat of every bar a little heavier.', he: 'כל תיבה מתחילה בפעמה החזקה שלה. סופרים 1 2 3 4, אחר כך 1 2 3, אחר כך 1 2, ומרגישים את הפעמה הראשונה בכל תיבה מעט כבדה יותר.' }, play: [{ kind: 'events', events: M32, length: 2.6 }] },
+      { say: { en: 'Read ahead. While you play the last beat of a bar, your eyes are already on the next signature, so you know how many beats are coming.', he: 'קוראים קדימה. בזמן שמנגנים את הפעמה האחרונה בתיבה, העיניים כבר על המשקל הבא, וכך יודעים כמה פעמות באות.' } },
+      { say: { en: 'Play it: the bars change length through the piece. The app follows the written metres and checks the notes and the timing in each bar.', he: 'נגנו: אורך התיבות משתנה לאורך היצירה. האפליקציה עוקבת אחרי המשקלים הכתובים ובודקת את הצלילים ואת התזמון בכל תיבה.' } },
+    ],
+    more: [
+      { say: { en: 'The usual slip is to keep counting to four after a 3/4 bar has begun, so the next bar is late by a beat. The bar line resets the count.', he: `הטעות הנפוצה היא להמשיך לספור עד ארבע אחרי שתיבת ${i('3/4')} התחילה, כך שהתיבה הבאה מאחרת בפעמה. קו התיבה מאפס את הספירה.` } },
+      { say: { en: 'A bar of 2/4 is short. It can feel like a hurry after a long bar; keep the same beat and it comes out right.', he: `תיבה של ${i('2/4')} קצרה. היא יכולה להרגיש כמו מהירות אחרי תיבה ארוכה; שומרים על אותה פעמה והיא יוצאת נכון.` }, play: [{ kind: 'events', events: M42, length: 3.1 }] },
+      { say: { en: 'Written as a list the changes are easy to see: 4/4, 4/4, 3/4, 2/4, 4/4. Scan the page for them before you start, as you scan for the key signature.', he: `כשמפרטים אותם קל לראות את השינויים: ${i('4/4')}, ${i('4/4')}, ${i('3/4')}, ${i('2/4')}, ${i('4/4')}. סורקים את הדף אחריהם לפני שמתחילים, כמו שסורקים את סימני ההיתק.` }, play: [{ kind: 'events', events: CHANGING, length: 6.6 }] },
+      { say: { en: 'Folk songs, hymns and many modern pieces change metre where the words or the phrase need it. The beat carries on while the bar changes.', he: 'שירי עם, מזמורים ויצירות מודרניות רבות משנים משקל במקום שהמילים או המשפט צריכים. הפעמה ממשיכה בזמן שהתיבה משתנה.' } },
+      { say: { en: 'Before you play, tap the pulse and say the count: 1 2 3 4, 1 2 3, 1 2. The count is the map, and the notes sit on it.', he: 'לפני שמנגנים, מקישים את הדופק ואומרים את הספירה: 1 2 3 4, 1 2 3, 1 2. הספירה היא המפה, והצלילים יושבים עליה.' } },
+      { say: { en: 'Recap: the beat stays, the bar changes; the signature is rewritten at each change; count from 1 at every bar line; read ahead.', he: 'לסיכום: הפעמה נשארת, התיבה משתנה; המשקל נכתב מחדש בכל שינוי; סופרים מ־1 בכל קו תיבה; קוראים קדימה.' } },
+    ],
+  },
+  {
+    id: 'read-lead-hits',
+    area: 'jazz',
+    emoji: '',
+    title: { en: 'A lead sheet with band hits', he: 'דף אקורדים עם מכות להקה' },
+    takeaway: { en: 'A lead sheet gives the tune and the chord symbols. A hit is a written rhythm where the whole band plays the chord together. Here the left hand plays a two-note shell on each hit, and the right hand plays the tune.', he: 'דף אקורדים נותן את המנגינה ואת סימני האקורדים. מכה היא קצב כתוב שבו כל הלהקה מנגנת את האקורד יחד. כאן יד שמאל מנגנת שלד של שני צלילים בכל מכה, ויד ימין מנגנת את המנגינה.' },
+    source: { class: 'J', ref: 'standard lead-sheet and ensemble-chart reading: chord symbols with written rhythmic figures; shells as root plus 3rd or 7th (Levine, The Jazz Piano Book)' },
+    steps: [
+      { say: { en: 'A lead sheet has the melody on the staff and a chord symbol over each bar. The band plays the chords; you decide how.', he: 'בדף אקורדים המנגינה על החמשה ומעל כל תיבה סימן אקורד. הלהקה מנגנת את האקורדים; אתם מחליטים איך.' } },
+      { say: { en: 'A hit is a figure written in the chart. The band plays the chord together on exactly those beats, and rests between them. Look at where it falls in the bar: on 1, on the and of 2, on 4.', he: 'מכה היא דגם שכתוב בדף. הלהקה מנגנת את האקורד יחד בדיוק בפעמות האלה, ונחה ביניהן. מסתכלים איפה היא נופלת בתיבה: על 1, על ה־וְ של 2, על 4.' }, play: [{ kind: 'events', events: charleston(DM7_SHELL.slice(0, 2), 0), length: 2.6 }] },
+      { say: { en: 'The left hand plays a shell on each hit: the root and the 7th, or the root and the 3rd. Here is Dm7, then G7, hit on 1 and the and of 2.', he: `יד שמאל מנגנת שלד בכל מכה: השורש והספטימה, או השורש והטרצה. כאן ${i('Dm7')}, אחר כך ${i('G7')}, מכה על 1 ועל ה־וְ של 2.` }, play: [{ kind: 'events', events: [...charleston(DM7_SHELL.slice(0, 2), 0), ...charleston([43, 53], 1)], length: 5.0 }] },
+      { say: { en: 'Each shell rings until the next hit, for at most two beats. The right hand keeps the tune going through them, so keep the tune steady and let the hits land in the gaps.', he: 'כל שלד מצלצל עד המכה הבאה, שתי פעמות לכל היותר. יד ימין ממשיכה את המנגינה דרכן, ולכן שומרים על המנגינה יציבה ונותנים למכות לנחות בפערים.' }, play: [chord([50, 60], 1.0), chord([43, 53], 1.0)] },
+      { say: { en: 'Play it: the tune in the right hand, shells on the written hits in the left. The app checks the notes and where the hits land.', he: 'נגנו: המנגינה ביד ימין, שלדים על המכות הכתובות ביד שמאל. האפליקציה בודקת את הצלילים ואת המקום שבו המכות נוחתות.' } },
+    ],
+    more: [
+      { say: { en: 'Read the rhythm of the hits before the notes. Tap it on your knee for one bar: hit, rest, rest, hit. The pitch part is then easy.', he: 'קוראים את הקצב של המכות לפני הצלילים. מקישים אותו על הברך לתיבה אחת: מכה, שקט, שקט, מכה. חלק הגובה אז קל.' } },
+      { say: { en: 'A hit on the and of 2 is an off-beat. Count 1 and 2 and, and play on the second and. Keep the beat in your foot so the hit sits where it is written.', he: 'מכה על ה־וְ של 2 היא מכה בחלק החלש. סופרים 1 וְ 2 וְ, ומנגנים על ה־וְ השני. שומרים את הפעמה ברגל כדי שהמכה תשב איפה שכתוב.' }, play: [{ kind: 'events', events: charleston(DM7_SHELL.slice(0, 2), 0), length: 2.6 }] },
+      { say: { en: 'The last bar of a chart usually has a single hit on 1, the final chord. The shell rings out for its two beats.', he: 'התיבה האחרונה בדף כוללת בדרך כלל מכה אחת על 1, האקורד האחרון. השלד מצלצל שתי פעמות.' } },
+      { say: { en: 'The shell is the root with the 7th or the 3rd. These two notes already say what kind of chord it is; the right hand and the band add the rest.', he: 'השלד הוא השורש עם הספטימה או עם הטרצה. שני הצלילים האלה כבר אומרים איזה אקורד זה; יד ימין והלהקה מוסיפות את השאר.' }, play: [chord([50, 60], 1.0), chord([43, 53], 1.0)] },
+      { say: { en: 'If the hit rhythm is hard, play the left hand alone first, then add the tune. The two hands have different rhythms, so each must be secure before they meet.', he: 'אם קצב המכות קשה, מנגנים קודם את יד שמאל לבד, ואז מוסיפים את המנגינה. לשתי הידיים קצבים שונים, ולכן כל אחת צריכה להיות בטוחה לפני שהן נפגשות.' } },
+      { say: { en: 'Recap: tune on the staff, chord symbols above, a hit is a written rhythm, a shell on each hit, steady tune through the gaps.', he: 'לסיכום: מנגינה על החמשה, סימני אקורד מעליה, מכה היא קצב כתוב, שלד בכל מכה, מנגינה יציבה דרך הפערים.' } },
+    ],
+  },
+  {
+    id: 'modal-comping',
+    area: 'jazz',
+    emoji: '',
+    title: { en: 'Modal comping over a pedal', he: 'ליווי מודאלי מעל פדל' },
+    takeaway: { en: 'A modal tune stays in one scale over a held bass. Hold the root and 5th in the left hand; in the right hand play stacked fourths or triads taken from the mode, so every chord fits the pedal.', he: 'שיר מודאלי נשאר בסולם אחד מעל בס מוחזק. מחזיקים שורש וקווינטה ביד שמאל; ביד ימין מנגנים קוורטות מוערמות או משולשים מתוך המודוס, כך שכל אקורד מתאים לפדל.' },
+    source: { class: 'J', ref: 'standard jazz piano texts: modal comping, quartal voicings and the dorian mode (Levine, The Jazz Piano Book; Nettles and Graf, The Chord Scale Theory and Jazz Harmony)' },
+    steps: [
+      { say: { en: 'In a modal tune the harmony stays on one scale for many bars. Comping there colours the scale, rather than moving from chord to chord.', he: 'בשיר מודאלי ההרמוניה נשארת על סולם אחד לאורך תיבות רבות. ליווי כאן צובע את הסולם, במקום לעבור מאקורד לאקורד.' } },
+      { say: { en: 'The left hand holds a pedal: the root and the 5th of the mode. Here D and A, and they stay while the right hand changes.', he: 'יד שמאל מחזיקה פדל: השורש והקווינטה של המודוס. כאן רה ולה, והם נשארים בזמן שיד ימין משתנה.' }, play: [chord(PEDAL_D, 1.6)] },
+      { say: { en: 'The mode is D dorian: D E F G A B C, the white keys from D. It is a minor scale with a major 6th, which gives it a lighter sound than natural minor.', he: 'המודוס הוא רה דורי: רה מי פה סול לה סי דו, הקלידים הלבנים מרה. זה סולם מינורי עם סקסטה גדולה, וזה נותן לו צליל קל יותר ממינור טבעי.' }, play: [notes(D_DORIAN, 0.3)] },
+      { say: { en: 'Right hand, first way: three notes a fourth apart, taken from the scale. D G C, then E A D. Quartal stacks have no pull toward one chord, so they sit well on a modal pedal.', he: 'יד ימין, דרך ראשונה: שלושה צלילים במרחק קוורטה, מתוך הסולם. רה סול דו, ואחר כך מי לה רה. לערימות קוורטליות אין משיכה לאקורד אחד, ולכן הן יושבות היטב על פדל מודאלי.' }, play: [chord(QUARTAL_D, 1.1), chord(QUARTAL_E, 1.1)] },
+      { say: { en: 'Play it: the pedal in the left hand, the stacks in the right on 1, the and of 2, and 4. The second way is triads of the mode. The app checks every note.', he: 'נגנו: הפדל ביד שמאל, הערימות ביד ימין על 1, על ה־וְ של 2 ועל 4. הדרך השנייה היא משולשים של המודוס. האפליקציה בודקת כל צליל.' } },
+    ],
+    more: [
+      { say: { en: 'The second way uses the triads of the mode over the same pedal: F, G, A minor, E minor and C, the chords on the 3rd, 4th, 5th, 2nd and 7th degrees of D dorian.', he: `הדרך השנייה משתמשת במשולשים של המודוס מעל אותו פדל: ${i('F')}, ${i('G')}, ${i('Am')}, ${i('Em')} ו־${i('C')}, האקורדים על הדרגות השלישית, הרביעית, החמישית, השנייה והשביעית של רה דורי.` }, play: [chord([65, 69, 72], 0.9), chord([67, 71, 74], 0.9), chord([69, 72, 76], 0.9)] },
+      { say: { en: 'Because every note belongs to D dorian, every triad fits the D and A below it. F over D is Dm7, G over D adds the 4th and the 6th above the root.', he: `מכיוון שכל צליל שייך לרה דורי, כל משולש מתאים לרה ולה שמתחתיו. ${i('F')} מעל רה הוא ${i('Dm7')}, ${i('G')} מעל רה מוסיף את הקוורטה ואת הסקסטה מעל השורש.` }, play: [chord([...PEDAL_D, 65, 69, 72], 1.3), chord([...PEDAL_D, 67, 71, 74], 1.3)] },
+      { say: { en: 'The comping rhythm leaves room: the beat, the and of 2, and 4. Silence between the chords is part of the sound, so do not fill it.', he: 'קצב הליווי משאיר מקום: הפעמה, ה־וְ של 2, ופעמה 4. השקט בין האקורדים הוא חלק מהצליל, ולכן לא ממלאים אותו.' } },
+      { say: { en: 'This is the sound of So What from Kind of Blue (1959), which moves between D dorian and E flat dorian. Play the same level in every key.', he: `זה הצליל של ${i('So What')} מהאלבום ${i('Kind of Blue')} (${i('1959')}), שעובר בין רה דורי למי במול דורי. מנגנים את אותה רמה בכל סולם.` } },
+      { say: { en: 'Keep the right hand around middle C and above. Stacks played too low sound muddy against the pedal, and the pedal needs room below them.', he: 'שומרים על יד ימין סביב דו האמצעי ומעלה. ערימות שמנוגנות נמוך מדי נשמעות עכורות מול הפדל, והפדל צריך מקום מתחתיהן.' } },
+      { say: { en: 'Recap: one scale, a held root and 5th, quartal stacks or mode triads on a sparse rhythm.', he: 'לסיכום: סולם אחד, שורש וקווינטה מוחזקים, ערימות קוורטליות או משולשים של המודוס בקצב דליל.' } },
+    ],
+  },
+  {
+    id: 'solo-bass-roles',
+    area: 'jazz',
+    emoji: '',
+    title: { en: 'Solo piano: three jobs for the left hand', he: 'פסנתר סולו: שלושה תפקידים ליד שמאל' },
+    takeaway: { en: 'With no bass player the left hand is the bass. Three ways: a walking line, one note a beat; tenths, the root with the 3rd an octave up; a two-feel, root on 1 and 5th on 3.', he: 'בלי בסיסט יד שמאל היא הבס. שלוש דרכים: קו מהלך, צליל בכל פעמה; דצימות, השורש עם הטרצה אוקטבה למעלה; בשניים, שורש בפעמה 1 וקווינטה בפעמה 3.' },
+    source: { class: 'J', ref: 'standard jazz solo-piano texts: walking, tenths and a two-feel in the left hand; guide tones in the right (Levine, The Jazz Piano Book)' },
+    steps: [
+      { say: { en: 'In solo piano there is no bassist, so the left hand plays the bass and the right hand plays the harmony. The left hand has three common jobs.', he: 'בפסנתר סולו אין בסיסט, ולכן יד שמאל מנגנת את הבס ויד ימין מנגנת את ההרמוניה. ליד שמאל שלושה תפקידים נפוצים.' } },
+      { say: { en: 'First, walking: one note on every beat. The root, then chord tones, then a half step into the next root. Over Dm7: D, F, A, F sharp, into G.', he: `ראשון, הליכה: צליל בכל פעמה. השורש, אחר כך צלילי אקורד, ואז חצי טון אל השורש הבא. מעל ${i('Dm7')}: רה, פה, לה, פה דיאז, אל סול.` }, play: [{ kind: 'events', events: WALK_DM7, length: 2.2 }] },
+      { say: { en: 'Second, tenths: the root and the 3rd an octave higher, together, on beats 1 and 3. Over Dm7 that is D and F. It is wide and full, and it sounds like a bass and an inner voice at once.', he: `שני, דצימות: השורש והטרצה אוקטבה למעלה, יחד, בפעמות 1 ו־3. מעל ${i('Dm7')} אלה רה ופה. זה רחב ומלא, ונשמע כמו בס וקול פנימי בבת אחת.` }, play: [{ kind: 'events', events: TENTHS_DM7, length: 2.0 }] },
+      { say: { en: 'Third, a two-feel: the root on 1 and the 5th on 3, half notes, with the right hand answering on 2 and 4. It is the lightest of the three.', he: 'שלישי, בשניים: השורש בפעמה 1 והקווינטה בפעמה 3, חצאים, כשיד ימין עונה בפעמות 2 ו־4. זה הקל מבין השלושה.' }, play: [{ kind: 'events', events: TWOFEEL_DM7, length: 2.2 }] },
+      { say: { en: 'Play it: each job through the same chord progression, the left hand as the bass and the right hand on guide tones or chord tones. The app checks both hands.', he: 'נגנו: כל תפקיד דרך אותו מהלך אקורדים, יד שמאל כבס ויד ימין על צלילים מנחים או צלילי אקורד. האפליקציה בודקת את שתי הידיים.' } },
+    ],
+    more: [
+      { say: { en: 'Walking suits swing and a steady groove. Every beat is a note, so the pulse is clear and the right hand can play sparse guide tones: the 3rd and the 7th.', he: 'הליכה מתאימה לסווינג ולגרוב יציב. כל פעמה היא צליל, ולכן הדופק ברור ויד ימין יכולה לנגן צלילים מנחים דלילים: הטרצה והספטימה.' }, play: [{ kind: 'events', events: WALK_DM7, length: 2.2 }] },
+      { say: { en: 'Tenths need a large hand. If you cannot reach a tenth, roll it, playing the root just before the 3rd; the sound is still a bass with its 3rd above.', he: 'דצימות דורשות יד גדולה. אם אי אפשר להגיע לדצימה, מגלגלים אותה ומנגנים את השורש רגע לפני הטרצה; הצליל עדיין בס עם טרצה מעליו.' } },
+      { say: { en: 'The two-feel leaves the most room for the right hand. It fits ballads and slower tunes, and it can go into a walk when the music wants to move.', he: 'הצליל בשניים משאיר הכי הרבה מקום ליד ימין. הוא מתאים לבלדות ולשירים איטיים, ויכול לעבור להליכה כשהמוזיקה רוצה לנוע.' }, play: [{ kind: 'events', events: TWOFEEL_DM7, length: 2.2 }] },
+      { say: { en: 'Choose a job for a whole chorus, then change at the next one. Switching every bar sounds like three players rather than one.', he: 'בוחרים תפקיד לכל חזרה שלמה, ומחליפים בחזרה הבאה. החלפה בכל תיבה נשמעת כמו שלושה נגנים ולא אחד.' } },
+      { say: { en: 'Practise each job on one chord first, say Dm7, before the whole progression. Once the left hand does its job without looking, the right hand can add the guide tones.', he: `מתרגלים כל תפקיד קודם על אקורד אחד, למשל ${i('Dm7')}, לפני המהלך כולו. כשיד שמאל עושה את התפקיד בלי להסתכל, יד ימין יכולה להוסיף את הצלילים המנחים.` } },
+      { say: { en: 'Recap: walking, tenths and a two-feel; the left hand is the bass; the right hand keeps guide tones or chord tones; one job for a chorus.', he: 'לסיכום: הליכה, דצימות ובשניים; יד שמאל היא הבס; יד ימין שומרת על צלילים מנחים או צלילי אקורד; תפקיד אחד לחזרה.' } },
+    ],
+  },
+  {
+    id: 'rit-a-tempo',
+    area: 'rhythm',
+    emoji: '',
+    title: { en: 'Ritardando and a tempo', he: `${i('rit.')} ו־${i('a tempo')}` },
+    takeaway: { en: 'A written rit. slows the beat gradually; a tempo returns to the first speed. The sixteenths stay even with each other: they stretch together with the beat, and snap back together.', he: `${i('rit.')} כתוב מאט את הפעמה בהדרגה; ${i('a tempo')} חוזר למהירות הראשונה. השש־עשריות נשארות אחידות זו לזו: הן מתארכות יחד עם הפעמה, וחוזרות יחד.` },
+    source: { class: 'T', ref: 'standard theory and performance texts: ritardando, a tempo, tempo and the subdivision of the beat' },
+    steps: [
+      { say: { en: 'Ritardando, written rit., means slowing down gradually. A tempo means going back to the speed you had before. Both are written in the score, above the staff.', he: `${i('ritardando')}, שנכתב ${i('rit.')}, פירושו האטה הדרגתית. ${i('a tempo')} פירושו חזרה למהירות שהייתה קודם. שניהם כתובים בתווים, מעל החמשה.` }, play: [{ kind: 'events', events: RIT_SLOW, length: 5.0 }] },
+      { say: { en: 'Listen: sixteenth notes, four to a beat, slow down over two bars and then return. The beat gets longer, and every sixteenth gets longer with it.', he: 'הקשיבו: שש־עשריות, ארבע בפעמה, מאטות לאורך שתי תיבות ואז חוזרות. הפעמה מתארכת, וכל שש־עשרית מתארכת איתה.' }, play: [{ kind: 'events', events: RIT_LINE, length: 6.0 }] },
+      { say: { en: 'Keep the four notes of a beat even among themselves. A rit. changes the length of the beat, never the evenness inside it.', he: `${i('rit.')} משנה את אורך הפעמה, אף פעם לא את האחידות שבתוכה. שומרים על ארבעת הצלילים של הפעמה אחידים זה לזה.` }, play: [notes([60, 62, 64, 65], 0.15)] },
+      { say: { en: 'Slow with the music, not before it. If you slow early, the left hand and the right hand part. At a tempo, return all at once, on the bar the score says.', he: `מאטים עם המוזיקה, לא לפניה. אם מאטים מוקדם, שתי הידיים נפרדות. ב־${i('a tempo')} חוזרים בבת אחת, בתיבה שהתווים אומרים.` }, play: [{ kind: 'events', events: RIT_BACK, length: 1.4 }] },
+      { say: { en: 'Play it: sixteenths through a written rit. and the a tempo. The app moves the click with the music, and checks the notes and the evenness against it.', he: `נגנו: שש־עשריות דרך ${i('rit.')} כתוב וה־${i('a tempo')}. האפליקציה מזיזה את הקליק עם המוזיקה, ובודקת את הצלילים ואת האחידות מולו.` } },
+    ],
+    more: [
+      { say: { en: 'A rit. usually sits at the end of a phrase or a piece, where the music relaxes. A word such as molto adds more, and poco a poco means little by little.', he: `${i('rit.')} נמצא בדרך כלל בסוף משפט או יצירה, במקום שבו המוזיקה נרגעת. מילה כמו ${i('molto')} מוסיפה עוד, ו־${i('poco a poco')} פירושו מעט מעט.` } },
+      { say: { en: 'The opposite is accelerando, written accel., which speeds the beat up gradually. It is also cancelled by a tempo.', he: `ההפך הוא ${i('accelerando')}, שנכתב ${i('accel.')}, שמאיץ את הפעמה בהדרגה. גם אותו מבטל ${i('a tempo')}.` }, play: [{ kind: 'events', events: ACCEL, length: 3.2 }] },
+      { say: { en: 'Do not mix it up with a fermata. A fermata holds one note or rest for longer than written, and the beat then restarts; a rit. stretches a stretch of bars.', he: `לא מתבלבלים עם פרמטה. פרמטה מחזיקה צליל או הפסקה אחת יותר מהכתוב, והפעמה מתחילה מחדש; ${i('rit.')} מותח קטע של תיבות.` } },
+      { say: { en: 'To practise, play the passage at the slowest speed first, so the fingers are sure, then add the change of speed.', he: 'כדי לתרגל, מנגנים את הקטע קודם במהירות הנמוכה ביותר, כדי שהאצבעות יהיו בטוחות, ואז מוסיפים את שינוי המהירות.' }, play: [notes([60, 62, 64, 65], 0.3), notes([60, 62, 64, 65], 0.15)] },
+      { say: { en: 'Practise the slowing in steps. Play the two bars at the written tempo, then each beat a little longer than the last, and listen that the four notes in a beat stay equal.', he: 'מתרגלים את ההאטה בשלבים. מנגנים את שתי התיבות בקצב הכתוב, ואז כל פעמה מעט ארוכה מקודמתה, ומקשיבים שארבעת הצלילים בפעמה נשארים שווים.' } },
+      { say: { en: 'Recap: rit. slows gradually, a tempo goes back, the beat stretches and the notes inside it stay even, slow with the music and return together.', he: `לסיכום: ${i('rit.')} מאט בהדרגה, ${i('a tempo')} חוזר, הפעמה מתארכת והצלילים שבתוכה נשארים אחידים, מאטים עם המוזיקה וחוזרים יחד.` } },
+    ],
+  },
+  {
+    id: 'duplets-cut-time',
+    area: 'rhythm',
+    emoji: '',
+    title: { en: 'Duplets, triplets and cut time', he: `דופלות, טריולות ו־${i('2/2')}` },
+    takeaway: { en: 'A duplet puts two even notes in the time of three, in a compound metre. A triplet puts three in the time of two, in a simple metre. In 2/2 there are two half-note beats in a bar.', he: `דופלה שמה שני צלילים אחידים בזמן של שלושה, במשקל מורכב. טריולה שמה שלושה בזמן של שניים, במשקל פשוט. ב־${i('2/2')} יש שתי פעמות של חצי בתיבה.` },
+    source: { class: 'T', ref: 'standard theory texts: tuplets (duplet in compound time, triplet in simple time), compound metre, 2/2 alla breve' },
+    steps: [
+      { say: { en: 'In 6/8 every beat is a dotted quarter, split into three eighths. A duplet puts two even notes in the place of those three. First three eighths, then the duplet.', he: `ב־${i('6/8')} כל פעמה היא רבע מנוקד, מחולק לשלוש שמיניות. דופלה שמה שני צלילים אחידים במקום השלושה. קודם שלוש שמיניות, ואז הדופלה.` }, play: [{ kind: 'events', events: THREE_EIGHTHS, length: 0.8 }, rest(0.3), { kind: 'events', events: DUPLET, length: 0.8 }] },
+      { say: { en: 'In 2/4 every beat is a quarter, split into two eighths. A triplet puts three even notes in the place of those two. First two eighths, then the triplet.', he: `ב־${i('2/4')} כל פעמה היא רבע, מחולק לשתי שמיניות. טריולה שמה שלושה צלילים אחידים במקום השניים. קודם שתי שמיניות, ואז הטריולה.` }, play: [{ kind: 'events', events: TWO_EIGHTHS, length: 0.6 }, rest(0.3), { kind: 'events', events: TRIPLET, length: 0.6 }] },
+      { say: { en: 'They are mirrors. A duplet is two in the time of three, a triplet is three in the time of two. Either way the beat does not move; only its slices change.', he: 'הן הפכים. דופלה היא שניים בזמן של שלושה, טריולה היא שלושה בזמן של שניים. בכל מקרה הפעמה לא זזה; רק החלוקה שלה משתנה.' } },
+      { say: { en: 'Two more bars of the level. 12/8 is four beats a bar, each a dotted quarter. 2/2 has two beats a bar, each a half note, and is also called cut time or alla breve.', he: `עוד שני משקלים ברמה. ${i('12/8')} הוא ארבע פעמות בתיבה, כל אחת רבע מנוקד. ל־${i('2/2')} שתי פעמות בתיבה, כל אחת חצי, והוא נקרא גם ${i('cut time')} או ${i('alla breve')}.` }, play: [{ kind: 'events', events: HALF2, length: 2.0 }] },
+      { say: { en: 'Play it: duplets and triplets among the straight notes, then 12/8 and 2/2. The app checks that the odd groups are even and fall inside their beat.', he: `נגנו: דופלות וטריולות בין הצלילים הישרים, ואז ${i('12/8')} ו־${i('2/2')}. האפליקציה בודקת שהקבוצות החריגות אחידות ושהן נופלות בתוך הפעמה שלהן.` } },
+    ],
+    more: [
+      { say: { en: 'A tuplet is written with a number over a bracket or a beam: 2 for a duplet, 3 for a triplet. The number says how many notes take the place of the usual group.', he: 'טופלט נכתב עם מספר מעל סוגר או קורה: 2 לדופלה, 3 לטריולה. המספר אומר כמה צלילים תופסים את המקום של הקבוצה הרגילה.' } },
+      { say: { en: 'Count a duplet against the three: say 1 2 3 in the left hand and play two notes on 1 and on 2 and a half. The duplet notes fall between the counts.', he: 'סופרים דופלה מול שלוש: אומרים 1 2 3 ביד שמאל ומנגנים שני צלילים על 1 ועל 2 וחצי. צלילי הדופלה נופלים בין הספירות.' }, play: [{ kind: 'events', events: DUPLET_VS, length: 0.8 }] },
+      { say: { en: 'The usual slip is to play a duplet as two straight eighths, which is too short, or a triplet as a dotted figure. Hold the left hand steady and fit the notes under it.', he: 'הטעות הנפוצה היא לנגן דופלה כשתי שמיניות ישרות, וזה קצר מדי, או טריולה כדגם מנוקד. מחזיקים את יד שמאל יציבה ומתאימים את הצלילים מתחתיה.' } },
+      { say: { en: 'In 2/2 the half note gets the beat, so a bar of 2/2 lasts as long as a bar of 4/4 at the same note speed, but it is felt as two.', he: `ב־${i('2/2')} החצי מקבל את הפעמה, ולכן תיבת ${i('2/2')} נמשכת כמו תיבת ${i('4/4')} באותה מהירות צלילים, אבל מרגישים אותה בשניים.` }, play: [{ kind: 'events', events: HALF2, length: 2.0 }] },
+      { say: { en: 'Practise a duplet alone first. Tap three with the left hand, saying 1 2 3, and play two notes with the right: one on the 1 and one midway between 2 and 3.', he: 'מתרגלים דופלה קודם לבד. מקישים שלוש ביד שמאל, אומרים 1 2 3, ומנגנים שני צלילים ביד ימין: אחד על 1 ואחד באמצע בין 2 ל־3.' } },
+      { say: { en: 'Recap: duplet is two in the time of three, triplet is three in the time of two, 12/8 is four dotted beats, 2/2 is two half-note beats.', he: `לסיכום: דופלה היא שניים בזמן של שלושה, טריולה היא שלושה בזמן של שניים, ${i('12/8')} הוא ארבע פעמות מנוקדות, ${i('2/2')} הוא שתי פעמות של חצי.` } },
+    ],
+  },
+  {
+    id: 'drop-two-four',
+    area: 'jazz',
+    emoji: '',
+    title: { en: 'Drop 2 and 4', he: 'דרופ 2 ו־4' },
+    takeaway: { en: 'Number the four notes of a close-position chord from the top. Drop 2 and 4 lowers the second and the fourth voice by an octave. In root position that puts the root and 5th below, the 3rd and 7th above.', he: 'מספרים את ארבעת הצלילים של אקורד במצב צמוד מלמעלה. דרופ 2 ו־4 מוריד את הקול השני והרביעי באוקטבה. במצב יסודי זה שם את השורש והקווינטה למטה, את הטרצה והספטימה למעלה.' },
+    source: { class: 'J', ref: 'standard jazz voicing and arranging texts: close position, drop 2, drop 2 and 4 spreads of a four-note chord' },
+    steps: [
+      { say: { en: 'Start with a four-note chord in close position, all four notes within an octave. Cmaj7: C, E, G, B.', he: `מתחילים באקורד של ארבעה צלילים במצב צמוד, כל הארבעה בתוך אוקטבה. ${i('Cmaj7')}: דו, מי, סול, סי.` }, play: [chord(CMAJ7_CLOSE, 1.4)] },
+      { say: { en: 'Number the voices from the top: B is 1, G is 2, E is 3, C is 4. Drop 2 would lower only G by an octave.', he: 'מספרים את הקולות מלמעלה: סי הוא 1, סול הוא 2, מי הוא 3, דו הוא 4. דרופ 2 היה מוריד רק את הסול באוקטבה.' } },
+      { say: { en: 'Drop 2 and 4 lowers voice 2 and voice 4: G and C each go down an octave. The chord is now C, G, E, B from the bottom, a wide shape.', he: 'דרופ 2 ו־4 מוריד את קול 2 ואת קול 4: סול ודו יורדים כל אחד אוקטבה. האקורד הוא עכשיו דו, סול, מי, סי מלמטה, צורה רחבה.' }, play: [chord(CMAJ7_D24, 1.6)], show: { notes: CMAJ7_D24, chord: true } },
+      { say: { en: 'Split it between the hands. The left hand takes the root and the 5th, the right hand takes the 3rd and the 7th, the notes that say what the chord is.', he: 'מחלקים בין הידיים. יד שמאל לוקחת את השורש ואת הקווינטה, יד ימין לוקחת את הטרצה ואת הספטימה, הצלילים שאומרים איזה אקורד זה.' }, play: [chord([48, 55], 1.0), chord([64, 71], 1.0)] },
+      { say: { en: 'Play it: seventh chords in drop 2 and 4, up and down the scales of the level, with the left hand on the two lowest notes. The app checks every note.', he: 'נגנו: ספטאקורדים בדרופ 2 ו־4, למעלה ולמטה על הסולמות של הרמה, כשיד שמאל על שני הצלילים הנמוכים. האפליקציה בודקת כל צליל.' } },
+    ],
+    more: [
+      { say: { en: 'The voicing is the same idea as drop 2, taken one step further. Drop 2 keeps the chord within less than an octave and a half; drop 2 and 4 spreads it over nearly two octaves.', he: 'הפריסה היא אותו רעיון כמו דרופ 2, צעד אחד הלאה. דרופ 2 שומר על האקורד בפחות מאוקטבה וחצי; דרופ 2 ו־4 פורס אותו על כמעט שתי אוקטבות.' } },
+      { say: { en: 'The spread leaves room in the middle. With the root and 5th low and the 3rd and 7th above, the chord is clear and not muddy, even low on the keyboard.', he: 'הפריסה משאירה מקום באמצע. כשהשורש והקווינטה נמוכים והטרצה והספטימה מעליהם, האקורד ברור ולא מעורפל, גם נמוך על המקלדת.' }, play: [chord([55, 60, 64, 71], 1.3), chord(CMAJ7_D24, 1.5)] },
+      { say: { en: 'Inverted chords are numbered the same way. Start from the close position of the inversion, number from the top, and lower voices 2 and 4.', he: 'אקורדים הפוכים ממוספרים באותה דרך. מתחילים מהמצב הצמוד של ההיפוך, מספרים מלמעלה, ומורידים את קולות 2 ו־4.' }, play: [chord([64, 67, 71, 72], 1.2), chord([52, 59, 67, 72], 1.4)] },
+      { say: { en: 'The level uses the chords of the four key scales, so the shape moves with the scale. Learn the shape once and it follows the harmony.', he: 'הרמה משתמשת באקורדים של ארבעת סולמות המפתח, ולכן הצורה זזה עם הסולם. לומדים את הצורה פעם אחת והיא הולכת אחרי ההרמוניה.' } },
+      { say: { en: 'Practise with the left hand alone, root and 5th, then the right hand alone, 3rd and 7th, then together. Each hand holds a simple two-note shape and the chord comes out clean.', he: 'מתרגלים עם יד שמאל לבד, שורש וקווינטה, אחר כך יד ימין לבד, טרצה וספטימה, ואז יחד. כל יד מחזיקה צורה פשוטה של שני צלילים והאקורד יוצא נקי.' } },
+      { say: { en: 'Recap: close position, number from the top, lower voices 2 and 4 an octave, root and 5th in the left hand, 3rd and 7th in the right.', he: 'לסיכום: מצב צמוד, מספרים מלמעלה, מורידים את קולות 2 ו־4 באוקטבה, שורש וקווינטה ביד שמאל, טרצה וספטימה ביד ימין.' } },
+    ],
+  },
+  {
+    id: 'filled-octaves',
+    area: 'jazz',
+    emoji: '',
+    title: { en: 'Filled octaves over a rootless left hand', he: 'אוקטבות ממולאות מעל יד שמאל בלי שורש' },
+    takeaway: { en: 'An octave melody doubles a note an octave below with one hand; filled, a chord tone sits between the two. The left hand plays a rootless voicing underneath, so the chord is complete without a bass note.', he: 'מנגינה באוקטבות מכפילה צליל באוקטבה למטה ביד אחת; ממולאת, צליל אקורד יושב בין השניים. יד שמאל מנגנת מתחת פריסה בלי שורש, כך שהאקורד שלם גם בלי צליל בס.' },
+    source: { class: 'J', ref: 'standard jazz piano texts: octave melody with chord tones filled between the octave, rootless left-hand voicings (Levine, The Jazz Piano Book)' },
+    steps: [
+      { say: { en: 'An octave melody is one hand playing a note and the same note an octave below it, thumb and little finger. It makes a line louder and bigger.', he: 'מנגינה באוקטבות היא יד אחת שמנגנת צליל ואת אותו צליל אוקטבה מתחתיו, אגודל וזרת. היא עושה קו חזק וגדול יותר.' }, play: [chord([60, 72], 1.0)] },
+      { say: { en: 'To fill it, add a chord tone between the two. On C major: C, E, then C an octave up. The octave is the outline, the inner note gives it the chord.', he: 'כדי למלא אותה, מוסיפים צליל אקורד בין השניים. על דו מז׳ור: דו, מי, ואז דו אוקטבה למעלה. האוקטבה היא המתאר, והצליל הפנימי נותן לה את האקורד.' }, play: [chord([60, 72], 0.9), chord([60, 64, 72], 1.2)] },
+      { say: { en: 'Under it the left hand plays a rootless voicing: the 3rd, 5th, 7th and 9th, or the 7th, 9th, 3rd and 5th, with no root. This is Dm7 in the left hand.', he: `מתחת יד שמאל מנגנת פריסה בלי שורש: טרצה, קווינטה, ספטימה ונונה, או ספטימה, נונה, טרצה וקווינטה, בלי שורש. זה ${i('Dm7')} ביד שמאל.` }, play: [chord(FILL_DM7.lh, 1.4)] },
+      { say: { en: 'Put them together over ii-V-I. Dm7, G7, Cmaj7: a rootless voicing below, an octave with one chord tone inside above. The left hand moves by step.', he: `מחברים אותם על ${i('ii-V-I')}. ${i('Dm7')}, ${i('G7')}, ${i('Cmaj7')}: פריסה בלי שורש למטה, אוקטבה עם צליל אקורד אחד בפנים למעלה. יד שמאל זזה בצעדים.` }, play: [chord([...FILL_DM7.lh, ...FILL_DM7.rh], 1.4), chord([...FILL_G7.lh, ...FILL_G7.rh], 1.4), chord([...FILL_CMAJ7.lh, ...FILL_CMAJ7.rh], 1.8)] },
+      { say: { en: 'Play it: the octave with one inner chord tone in the right hand, the rootless voicing in the left, through ii-V-I. The app checks every note of both hands.', he: `נגנו: האוקטבה עם צליל אקורד אחד בפנים ביד ימין, הפריסה בלי שורש ביד שמאל, דרך ${i('ii-V-I')}. האפליקציה בודקת כל צליל בשתי הידיים.` } },
+    ],
+    more: [
+      { say: { en: 'The octave notes are the strong ones and the inner note is lighter. Press the thumb and little finger, and let the middle finger touch its note softly.', he: 'צלילי האוקטבה חזקים והצליל הפנימי קל יותר. לוחצים באגודל ובזרת, ונותנים לאצבע האמצעית לגעת בצליל שלה ברכות.' } },
+      { say: { en: 'Choose the inner tone from the chord: the 3rd, 5th or 7th. Pick the one that keeps the inner voice moving by the smallest step from chord to chord.', he: 'בוחרים את הצליל הפנימי מתוך האקורד: הטרצה, הקווינטה או הספטימה. בוחרים את זה ששומר על הקול הפנימי בצעד הקטן ביותר מאקורד לאקורד.' }, play: [chord([60, 72], 0.9), chord([60, 64, 72], 1.0), chord([60, 67, 72], 1.0)] },
+      { say: { en: 'Rootless voicings leave out the root because the bass, or the listener, supplies it. In solo piano the filled octave is a big sound, so use it for a climax, not all through.', he: 'פריסות בלי שורש משמיטות את השורש כי הבס, או המאזין, משלים אותו. בפסנתר סולו האוקטבה הממולאת היא צליל גדול, ולכן משתמשים בה לשיא, לא לאורך כל הדרך.' } },
+      { say: { en: 'The two left-hand types alternate: the one with the 3rd at the bottom, then the one with the 7th at the bottom, so the left hand moves little from chord to chord.', he: 'שני סוגי יד שמאל מתחלפים: זה עם הטרצה למטה, ואחר כך זה עם הספטימה למטה, כך שיד שמאל זזה מעט מאקורד לאקורד.' }, play: [chord(FILL_DM7.lh, 1.1), chord(FILL_G7.lh, 1.1), chord(FILL_CMAJ7.lh, 1.4)] },
+      { say: { en: 'Keep the wrist loose and the octave relaxed; an octave held with a tight hand tires quickly. Let the hand span the octave and let the fingers rest on the keys.', he: 'שומרים על שורש כף היד רפוי ועל האוקטבה רגועה; אוקטבה שמוחזקת ביד מתוחה מתעייפת מהר. נותנים ליד לפרוש את האוקטבה ולאצבעות לנוח על המקשים.' } },
+      { say: { en: 'Recap: octave in the right hand, a chord tone inside, a rootless voicing in the left, move by step through ii-V-I.', he: `לסיכום: אוקטבה ביד ימין, צליל אקורד בפנים, פריסה בלי שורש ביד שמאל, זזים בצעדים דרך ${i('ii-V-I')}.` } },
     ],
   },
 ];

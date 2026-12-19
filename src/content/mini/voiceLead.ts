@@ -197,9 +197,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '𝄞',
     title: { en: 'Drop 2 and drop 3', he: 'דרופ 2 ודרופ 3' },
     takeaway: { en: 'Take a close voicing and drop its second (or third) voice from the top an octave: wider, warmer, and still led by step.', he: 'לוקחים קול צמוד ומורידים את הקול השני (או השלישי) מלמעלה באוקטבה: רחב יותר, חם יותר, ועדיין מובל בצעדים.' },
+    source: { class: 'J', ref: 'standard jazz voicing texts: close position and drop 2' },
     steps: [
       {
-        say: { en: 'Hi {name}! C major 7 close: C, E, G, B. Take the second note from the top, G, and drop it an octave.', he: 'היי {name}! דו מז׳ור 7 צמוד: דו, מי, סול, סי. לוקחים את הצליל השני מלמעלה, סול, ומורידים אותו אוקטבה.' },
+        say: { en: 'C major 7 close: C, E, G, B. Take the second note from the top, G, and drop it an octave.', he: 'דו מז׳ור 7 צמוד: דו, מי, סול, סי. לוקחים את הצליל השני מלמעלה, סול, ומורידים אותו אוקטבה.' },
         play: [ch([60, 64, 67, 71]), ch([55, 60, 64, 71])],
         show: { notes: [55, 60, 64, 71], chord: true },
       },
@@ -216,7 +217,7 @@ export const LESSONS: MiniLesson[] = [
         play: [ch([60, 64, 67, 71]), ch([52, 60, 67, 71])],
       },
       {
-        say: { en: 'Your turn: the first voicing is written, its top note changes from item to item. Keep the top voice moving by step.', he: 'תורכם: הקול הראשון כתוב, והצליל העליון שלו מתחלף מתרגיל לתרגיל. שומרים על הקול העליון בצעדים.' },
+        say: { en: 'Play it: the first voicing is written, its top note changes from item to item. Keep the top voice moving by step.', he: 'נגנו: הקול הראשון כתוב, והצליל העליון שלו מתחלף מתרגיל לתרגיל. שומרים על הקול העליון בצעדים.' },
         show: { text: { en: 'Dm7 · G7 · Cmaj7', he: 'Dm7 · G7 · Cmaj7' } },
       },
     ],

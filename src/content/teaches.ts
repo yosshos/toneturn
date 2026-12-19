@@ -14,7 +14,7 @@ export const TEACHES: Record<string, readonly string[]> = {
   'tech:k-first-6': ['first-hands-together'],
   'tech:k-first-7': ['first-clefs'],
   'tech:k-first-8': ['bass-clef'],
-  'tech:k-first-9': [], // no lesson yet (W3+): stops the carry-forward of the lesson above
+  'tech:k-first-9': ['first-piece'], // SPEC-LESSONS-PASS W4
   'tech:k-first-10': ['first-chord-symbols'],
   'tech:k-first-11': ['pop-accompaniment'],
   'tech:scales-1': ['key-scales'],
@@ -85,9 +85,9 @@ export const TEACHES: Record<string, readonly string[]> = {
   'tech:k-reharm-2': ['minor-ii-v'],
   'tech:k-reharm-3': ['ctx-ballad'], // SPEC-LESSONS-PASS W3
   'tech:k-reharm-4': ['tritone-sub'],
-  'tech:k-reharm-5': [],
+  'tech:k-reharm-5': ['modal-comping'], // SPEC-LESSONS-PASS W4
   'tech:k-reharm-6': ['backdoor-chains'],
-  'tech:k-reharm-7': [],
+  'tech:k-reharm-7': ['solo-bass-roles'], // SPEC-LESSONS-PASS W4
   'tech:k-reharm-8': ['upper-structures'],
   'tech:k-reharm-9': ['borrowed-ext'],
   'tech:k-reharm-10': ['planing'],
@@ -144,9 +144,10 @@ export const TEACHES: Record<string, readonly string[]> = {
   'tech:k-rhythm-9': ['rhythm-r4'], // SPEC-LESSONS-PASS W3
   'tech:k-rhythm-10': ['rhythm-r7'],
   'tech:k-rhythm-11': ['rhythm-r5'],
-  'tech:k-rhythm-12': [], // no lesson yet (W3+): stops the carry-forward of the lesson above
+  'tech:k-rhythm-12': ['rhythm-r6'], // SPEC-LESSONS-PASS W4
   'tech:k-rhythm-13': ['rhythm-r7'],
-  'tech:k-rhythm-14': [], // no lesson yet (W3+): stops the carry-forward of the lesson above
+  'tech:k-rhythm-14': ['rit-a-tempo'], // SPEC-LESSONS-PASS W4
+  'tech:k-rhythm-15': ['duplets-cut-time'], // SPEC-LESSONS-PASS W4
   'tech:k-rhythm-16': ['basics-beat'],
   'tech:k-rhythm-21': ['click-backbeat'],
   'tech:k-rhythm-23': ['gap-click'],
@@ -170,12 +171,12 @@ export const TEACHES: Record<string, readonly string[]> = {
   'tech:k-indep-5': ['hands-three-two'], // SPEC-LESSONS-PASS W3
   'tech:k-indep-6': ['touch-per-hand'], // SPEC-LESSONS-PASS W3
   'tech:k-indep-7': ['hand-balance'],
-  'tech:k-indep-8': [], // no lesson yet (W3+): stops the carry-forward of the lesson above
+  'tech:k-indep-8': ['touch-per-hand', 'hands-three-two'], // SPEC-LESSONS-PASS W4
   'tech:k-indep-9': ['hand-independence', 'minor-scales'],
   'tech:k-indep-10': ['two-voices-one-hand'],
   'tech:k-indep-11': ['touch-per-hand'], // SPEC-LESSONS-PASS W3
   'tech:k-indep-12': ['hand-balance'],
-  'tech:k-indep-13': [], // no lesson yet (W3+): stops the carry-forward of the lesson above
+  'tech:k-indep-13': ['walking-bass'], // SPEC-LESSONS-PASS W4
   'tech:k-indep-14': ['hand-independence'],
   'tech:k-sharm-1': ['scale-harm'],
   'tech:k-sharm-2': ['bh-four-dim'],
@@ -184,18 +185,19 @@ export const TEACHES: Record<string, readonly string[]> = {
   'tech:k-sharm-26': ['bh-six-over'],
   'tech:k-sharm-27': ['bh-brothers'],
   'tech:k-sharm-28': ['bh-six-over'],
-  'tech:k-sharm-29': [],
+  'tech:k-sharm-29': ['bh-brothers', 'bh-six-over'], // SPEC-LESSONS-PASS W4
+  'tech:k-sharm-30': ['bh-brothers'], // SPEC-LESSONS-PASS W4
   'tech:k-sharm-31': ['bh-borrow'],
   'tech:k-sharm-32': ['bh-six-over'],
   'tech:k-sharm-33': ['bh-block'],
   'tech:k-sharm-34': ['bh-four-dim'],
-  'tech:k-sharm-35': [],
+  'tech:k-sharm-35': ['drop-two-four'], // SPEC-LESSONS-PASS W4
   'tech:k-sharm-36': ['bh-six-over'],
   'tech:k-sharm-37': ['bh-convert'],
   'tech:k-sharm-38': ['bh-borrow'],
   'tech:k-sharm-39': ['bh-brothers'],
   'tech:k-sharm-40': ['bh-block'],
-  'tech:k-sharm-41': [],
+  'tech:k-sharm-41': ['vl-drop', 'bh-block'], // SPEC-LESSONS-PASS W4
   'tech:k-sharm-42': ['bh-brothers'],
   'tech:k-sharm-43': ['diatonic-harmony'],
   'tech:k-sharm-55': ['drop-voicings'],
@@ -207,7 +209,7 @@ export const TEACHES: Record<string, readonly string[]> = {
   'tech:k-sharm-65': ['sp-shells'],
   'tech:k-sharm-66': ['charleston-shells'],
   'tech:k-sharm-67': ['six-nine-chords', 'quartal'], // SPEC-LESSONS-PASS W3
-  'tech:k-sharm-68': [], // no lesson yet (W4): stops the carry-forward of the lesson above
+  'tech:k-sharm-68': ['filled-octaves'], // SPEC-LESSONS-PASS W4
   'tech:k-sharm-69': ['locked-hands'], // SPEC-LESSONS-PASS W3
   'tech:k-sharm-71': ['sp-shells'],
   'tech:k-sharm-72': ['scale-harm'],
@@ -302,7 +304,13 @@ export const TEACHES: Record<string, readonly string[]> = {
   'tech:k-read-6': ['key-signatures'], // SPEC-LESSONS-PASS W3
   'tech:k-read-7': ['read-minor-keys'], // SPEC-LESSONS-PASS W3
   'tech:k-read-8': ['read-lh-chords'], // SPEC-LESSONS-PASS W3
-  'tech:k-read-9': [], // no lesson yet (W4): stops the carry-forward of the lesson above
+  'tech:k-read-9': ['read-double-notes'], // SPEC-LESSONS-PASS W4
+  'tech:k-read-10': ['quick-study'], // SPEC-LESSONS-PASS W4
+  'tech:k-read-11': ['read-four-voices'], // SPEC-LESSONS-PASS W4
+  'tech:k-read-12': ['ornaments-paper'], // SPEC-LESSONS-PASS W4
+  'tech:k-read-13': ['read-changing-metres'], // SPEC-LESSONS-PASS W4
+  'tech:k-read-14': ['read-lead-hits'], // SPEC-LESSONS-PASS W4
+  'tech:k-read-15': ['quick-study'], // SPEC-LESSONS-PASS W4
   'tech:k-pop-1': ['first-chord-symbols'],
   'tech:k-brazil-1': ['style-bossa-comp'],
   'tech:k-montuno-1': ['style-montuno'],
@@ -1023,6 +1031,20 @@ export const TEACHES: Record<string, readonly string[]> = {
   'game:chordbuilder': ['chord-builder'],
   'game:mysong': ['my-song'],
   'game:mysong-ear': ['my-song-ear'],
+  'game:bordercontrol': ['harmony-more'], // SPEC-LESSONS-PASS W5 (piano / jazz games)
+  'game:compcaller': ['comping-rhythms'], // SPEC-LESSONS-PASS W5 (piano / jazz games)
+  'game:crossword': ['chord-read'], // SPEC-LESSONS-PASS W5 (piano / jazz games)
+  'game:darkside': ['modal-mix'], // SPEC-LESSONS-PASS W5 (piano / jazz games)
+  'game:enclosure': ['vocab-enclose'], // SPEC-LESSONS-PASS W5 (piano / jazz games)
+  'game:guidetone': ['guide-tone-lines'], // SPEC-LESSONS-PASS W5 (piano / jazz games)
+  'game:holdnote': ['ct-one-note'], // SPEC-LESSONS-PASS W5 (piano / jazz games)
+  'game:reharm': ['reharm-spot'], // SPEC-LESSONS-PASS W5 (piano / jazz games)
+  'game:rush-standard': ['jazz-changes'], // SPEC-LESSONS-PASS W5 (piano / jazz games)
+  'game:rush-voicing': ['voicing-type'], // SPEC-LESSONS-PASS W5 (piano / jazz games)
+  'game:thirdjump': ['chromatic-mediants'], // SPEC-LESSONS-PASS W5 (piano / jazz games)
+  'game:whichbrother': ['bh-brothers'], // SPEC-LESSONS-PASS W5 (piano / jazz games)
+  'game:bhtime': ['bh-lines'], // SPEC-LESSONS-PASS W5 (piano / jazz games)
+  'game:polylock': ['polyrhythm'], // SPEC-LESSONS-PASS W5 (piano / jazz games)
   // Play & improvise tabs.
   'perform:backing': ['perform-backing'],
   'perform:improv': ['perform-improv'],
