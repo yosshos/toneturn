@@ -17,7 +17,7 @@ export const startLevel = (tier?: TierInfo): number => (tier ? Math.floor((tierI
 export function SingLineChip({ lang, ladder, tier, midiOn, size = 'tile' }: { lang: Lang; ladder?: LadderState; tier?: TierInfo; midiOn: boolean; size?: 'tile' | 'card' }) {
   if (!midiOn)
     return (
-      <span className="sl-stg need" data-sl-chip="needs-midi">
+      <span className="syl-stg need" data-sl-chip="needs-midi">
         <Icon k="pianokeys" size={16} />
         <span>
           <IsoMix text={SL_TX.needsMidiShort[lang]} />
@@ -27,7 +27,7 @@ export function SingLineChip({ lang, ladder, tier, midiOn, size = 'tile' }: { la
   const o = ladderOpen(ladder, startLevel(tier));
   const fresh = !ladder?.cleared.length && !Object.keys(ladder?.recent ?? {}).length && o.level === 0;
   return (
-    <span className="sl-stg" data-sl-chip={`${o.level}${o.stage}`} style={size === 'card' ? { fontSize: '14.5px' } : undefined}>
+    <span className="syl-stg" data-sl-chip={`${o.level}${o.stage}`} style={size === 'card' ? { fontSize: '14.5px' } : undefined}>
       {fresh ? SL_TX.tileStart[lang] : SL_TX.tileLevel[lang](o.level, o.stage)}
     </span>
   );
@@ -38,9 +38,9 @@ export function SingLineTile({ lang, ladder, tier, onOpen }: { lang: Lang; ladde
   const kb = useMidiKeyboard();
   const best = Math.max(0, ...Object.values(ladder?.best ?? {}));
   return (
-    <section className="sl-tile-wrap" aria-label={SL_TX.game[lang]}>
-      <p className="sl-tile-capt">{SL_TX.game[lang]}</p>
-      <button type="button" className="sl-tile" onClick={onOpen} data-sl-tile="improv">
+    <section className="syl-tile-wrap" aria-label={SL_TX.game[lang]}>
+      <p className="syl-tile-capt">{SL_TX.game[lang]}</p>
+      <button type="button" className="syl-tile" onClick={onOpen} data-sl-tile="improv">
         <span className="gi" aria-hidden="true">
           <Glyph kind="singline" size={30} />
         </span>
@@ -52,7 +52,7 @@ export function SingLineTile({ lang, ladder, tier, onOpen }: { lang: Lang; ladde
             {kb.on && best > 0 && <small>{SL_TX.tileBest[lang](best)}</small>}
           </span>
         </span>
-        <Icon k="fwd" size={16} className="sl-chev" />
+        <Icon k="fwd" size={16} className="syl-chev" />
       </button>
     </section>
   );
