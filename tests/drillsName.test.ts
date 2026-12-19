@@ -24,7 +24,6 @@ const ALLOWED: Record<string, { n: number; why: string }> = {
   'src/engine/areaMap.ts': { n: 3, why: 'the narrow skill-map area name (SPEC-SKILL-MAP v7 axes, the one area map)' },
   'src/ui/ProgressOverTime.tsx': { n: 2, why: 'the Technique area series of the over-time chart' },
   'src/ui/ClassicalLibrary.tsx': { n: 4, why: 'the library\'s technique tag filter (what a piece trains), not the container' },
-  'src/ui/EtudesCard.tsx': { n: 4, why: 'études map to a technique family (the narrow area); a row says it carries into the Technique area (SPEC-ETUDES §5.5)' },
   'src/ui/Pieces.tsx': { n: 3, why: 'the library browses by technique tag (the narrow area); P4 "Technique in this piece" lists the piece\'s technique figures (scales, arpeggios… each a technique drill), the narrow area' },
   'src/ui/TeacherRep.tsx': { n: 2, why: 'P7: the fallback name of a technique family a piece feeds (the narrow area)' },
   'src/content/openers.ts': { n: 8, why: 'unit openers naming the skill (technique, ear and reading); +2 classical-track opener lines (owner 2026-12-19)' },

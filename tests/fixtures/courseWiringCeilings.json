@@ -155,7 +155,7 @@
    "engine/workout2.ts": 1,
    "game/controller.ts": 2,
    "storage/progress.ts": 4,
-   "ui/App.tsx": 87,
+   "ui/App.tsx": 86,
    "ui/Arcade.tsx": 6,
    "ui/axisWriters.ts": 4,
    "ui/ChordBuilder.tsx": 3,

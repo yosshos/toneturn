@@ -344,7 +344,9 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
                 {he ? 'משלים: ' : 'Fills it: '}
                 {fillsIt}
               </span>
-            ) : fillsOf(it.id).length > 0 && ladder?.shelf && (
+            ) : fillsOn && fillsOf(it.id).length > 0 && ladder?.shelf && (
+              // the "fills" view (opened from the Repertoire shelf) says why each row is listed; the level lists do not
+              // (owner 2026-12-19 mockup: the picks under the need lines carry "Fills it")
               <span className="rs-fills" data-rep-fills={fillsOf(it.id).join(' ')}>
                 {fillsLine(fillsOf(it.id), ladder.shelf.target, lang, it.period)}
               </span>
@@ -783,7 +785,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
 
   // the marks under the list (every set of marks has a legend): Fills it, Learned, the percent
   const marksNote = !q && !composerEntry && !empty && (
-    <p className="k-note lb-legend" data-library-marks-note="1">
+    <p className="k-note lb-marks" data-library-marks-note="1">
       <b>{he ? 'משלים:' : 'Fills it:'}</b> {he ? 'זה סוגר את הצורך שנקוב מעליו.' : 'it closes the need named above it.'} <b>{he ? 'נלמדה:' : 'Learned:'}</b> {he ? 'ריצה אחת נקייה של כל היצירה בקצב היעד.' : 'one clean whole run at the target tempo.'} {he ? 'אחוז הוא כמה התקדמת בלימוד שלה.' : 'A percent is how far you are into learning it.'}
     </p>
   );

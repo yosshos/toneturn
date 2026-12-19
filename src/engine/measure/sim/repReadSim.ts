@@ -179,8 +179,8 @@ function lib(): Map<string, LibPiece> {
   // this learner does not practise it (its records would never reach the Classical level the truth is compared with)
   for (const it of libraryFor('piano')) {
     if (it.period === 'jazz-roots') continue;
-    // owner decision 2026-12-19: on the classical piano track a learned étude counts only in Études, never in Repertoire,
-    // so this Repertoire learner's pool has none (the engine's own pool, repertoireArea.libraryExercises, skips them too)
+    // owner decision 2026-12-19: on the classical piano track a learned étude counts only in Repertoire · Études, never as a
+    // piece, so this Pieces learner's pool has none (the engine's own pool, repertoireArea.libraryExercises, skips them too)
     if (repertoireSkipsEtudes('piano', 'classical') && etudePartOf(it)) continue;
     const f = PIECE_FACTS[it.id];
     if (!f) continue;

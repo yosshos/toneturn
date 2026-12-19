@@ -375,6 +375,7 @@ export function PieceSubLines({ a, lang }: { a: AreaRow; lang: Lang }) {
           <PieceNeedLine need={l.need} lang={lang} area={l.sub} />
         </span>
       ))}
+      {subs.some((l) => l.cells.length > 0) && <PieceSubLegend lang={lang} />}
     </span>
   );
 }
@@ -382,13 +383,13 @@ export function PieceSubLines({ a, lang }: { a: AreaRow; lang: Lang }) {
 export function PieceSubLegend({ lang }: { lang: Lang }) {
   const he = lang === 'he';
   return (
-    <p className="k-note sm-cells-legend" data-piece-sub-legend="1">
+    <small className="k-note sm-cells-legend" data-piece-sub-legend="1">
       <span className="sm-cells sm-cells-key" aria-hidden="true">
         <i className="f" />
         <i />
       </span>
       {he ? 'תא מלא הוא משהו שכבר נעשה לקראת הרמה הבאה; תא ריק עוד חסר.' : 'A filled cell is something already done toward the next level; an empty one is still needed.'}
-    </p>
+    </small>
   );
 }
 /** AUDIT-TRACK-SUBAREAS items 9-10: an area as a learner of two tracks reads it. An area both tracks share (every sub-area

@@ -119,7 +119,7 @@ export const TAG_FAMILY: Partial<Record<TechniqueTag, FamilyId>> = {
 /** The technique families an étude may be linked to (keys course, Technique area). */
 export const ETUDE_FAMILIES: FamilyId[] = ['fingers', 'scales', 'arpeggios', 'advanced', 'k-indep', 'control', 'accomp'];
 
-/** SPEC-ETUDES v0.4 (owner 2026-12-19): an étude's kind, the internal tag of the Études area's contrast check (from Level 3 two
+/** SPEC-ETUDES v0.4 (owner 2026-12-19): an étude's kind, the internal tag of Repertoire · Études' contrast check (from Level 3 two
  *  études, one of each kind). Never a sub-area. */
 export type EtudePart = 'fingers' | 'figures';
 

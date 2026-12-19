@@ -38,7 +38,7 @@ export interface AreaDef {
   families: string[];
   /** Coverage families (SKILLS-FIX §2.2 rule 2): their minutes count here, they never rank; derived from FAMILIES. */
   coverage?: string[];
-  /** A piece area (Repertoire; SPEC-ETUDES the Études area): its evidence is learned pieces, never drill steps — no level
+  /** A piece area (Repertoire, with its Pieces, Études and Standards): its evidence is learned pieces, never drill steps — no level
    *  test, no placement, no round. Where a piece source exists it counts like any area (progressModel.isCounted). */
   repertoire?: true;
   /** Improvisation's display gate applies (SM §2.6: Voice, Ear and classical-focus instruments). */

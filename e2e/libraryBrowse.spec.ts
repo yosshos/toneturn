@@ -13,12 +13,14 @@ for (const lang of ['en', 'he'] as const)
     await expect(page.locator('[data-library-bar] .k-chip')).toHaveCount(3);
     await expect(page.locator('[data-library-filters]')).toHaveCount(0);
 
-    // one level section open (the first, before any level), its first 8 rows, then "Show all"
+    // one level section open (the first, before any level); owner 2026-12-19: its Pieces and Études sub-lists, the first 4
+    // rows each, then each sub-list's own "Show all"
     const open = page.locator('[data-library-level-group] [aria-expanded="true"]');
     await expect(open).toHaveCount(1);
     const lv0 = page.locator('[data-library-level-group="0"]');
+    await expect(lv0.locator('[data-library-sub]')).toHaveCount(2);
     expect(await lv0.locator('[data-library-item]').count()).toBeLessThanOrEqual(8);
-    await lv0.locator('[data-library-more="0"]').click();
+    await lv0.locator('[data-library-more="0:p"]').click();
     expect(await lv0.locator('[data-library-item]').count()).toBeGreaterThan(8);
     // open Level 1: remembered after a reload
     await page.locator('[data-library-lv-toggle="1"]').click();

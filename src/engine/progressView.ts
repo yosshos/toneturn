@@ -1175,7 +1175,7 @@ export function repertoireArea(course: CourseId, src: ProgressSources): { row: A
 }
 
 /** SPEC-ETUDES §4.1 / §9.1 (M8: a record counts only in the area it counts in now): on the piano's classical track a
- *  stored Repertoire record of a library étude is the Études area's, never Repertoire's (no record is rewritten). */
+ *  stored Repertoire record of a library étude is Repertoire · Études', never a piece's (no record is rewritten). */
 function etudeRecordOut(course: CourseId, track: TrackId | null, exerciseId: string): boolean {
   if (!repertoireSkipsEtudes(pieceInstOfCourse(course), track) || !exerciseId.startsWith(REP_PREFIX)) return false;
   return isEtudeLib(libraryIdOf(exerciseId.slice(REP_PREFIX.length)));
