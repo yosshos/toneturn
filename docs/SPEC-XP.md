@@ -1,6 +1,6 @@
-# SPEC-XP v0.1 (2026-12-19): one XP formula for every take, and one bonus table
+# SPEC-XP v0.2 (2026-12-19): one XP formula for every take, and one bonus table
 
-Doc status: draft — one XP formula for every take in every module (5 × time × difficulty × result, floor 5), questions and games folded in as sets, the repeat rule, one bonus table replacing the Momentum, Encore, unit, test and puzzle bonuses; calibrated on the owner's last 14 days; 6 owner questions open (2026-12-19)
+Doc status: draft — one XP formula for every take in every module (5 × time × difficulty × result, floor 5), questions and games folded in as sets, the repeat rule, one bonus table replacing the Momentum, Encore, unit, test and puzzle bonuses; calibrated on the owner's last 14 days; red-team round 1 applied (v0.2: one take writer for every module, rate ceiling, league thresholds, permanent bonus keys, scale tag); 6 owner questions open (2026-12-19)
 
 **Owner direction (2026-12-19).** One XP formula for every take in every module, replacing today's calculators. The owner proposed: XP = 5 × time × difficulty × result, rounded, never below 5 after real playing. Time is the real playing seconds ÷ 30, from ×1 to ×4. Difficulty is the learner-relative band (×1 / ×1.5 / ×2). Result is clean ×1.5, almost ×1.2, not yet ×1. The daily repeat rule stays. The owner also asked for **bonus XP events**, designed after comparing apps that give XP for learning.
 
@@ -27,16 +27,20 @@ A take is **real playing** when all four hold:
 - it was graded (it has a verdict);
 - it reached its end; a take stopped with "left before the end" is not real playing;
 - at least 4 notes or hits were graded;
-- the material is not flagged `trivial` (Encore's existing flag, `difficulty.ts` `d.f.trivial`).
+- the material is not flagged `trivial`. Encore already has this flag (`difficulty.ts` `d.f.trivial`, 6 notes or fewer). Drills and My song sections set it for material under 4 notes;
+- it has at least 3 creditable playing seconds (§1.2).
 
-A take that is not real playing earns **0 XP**. It still counts toward the streak by the streak row rule; the owner decided that on 2026-12-01.
+A take that is not real playing:
+- earns no XP;
+- does not move the repeat counter (`bumpTake`);
+- shows no XP part on its line, only the take's own line ("Stopped early" and so on), so there is never a "0 XP". It still counts toward the streak by the streak row rule; the owner decided that on 2026-12-01.
 
 **Accuracy gate.** A real take with less than half of its notes right (`acc < 0.5`) earns only the floor, 5 XP. T and D are not applied to it. This closes the "long, sloppy stretch take" loophole (§8, F2).
 
 ### 1.2 T: time
 
 `T = clamp(s / 30, T_MIN, 4)`. Here `s` is the take's **creditable playing seconds**:
-- **What counts:** only the play part of `takeActiveMs` (`activeTime.ts:34`), from the first expected note to the stop.
+- **What counts:** only the play part of `takeActiveMs` (`activeTime.ts:34`), from the first expected note to the stop. `takeActiveMs` today returns play plus setup. The build splits it into `{ play, setup }`, and XP reads `play` only. Takes with no measured start (untimed takes, the synthesised e2e take) use the model length, as today.
 - **What does not count:** the count-in, the setup between takes, loading, and the feedback screen. Gaps with no input are capped at `IDLE_MS` (15 s), as the W3 rule already does.
 - **Wait mode** (the piece coach waits for each note): the same idle cap, so waiting on a hard chord does not pay.
 - **Slow-tempo cap:** `s ≤` the length of the take's notes at **half the item's working tempo** (its clean best, or its start tempo when it has none). Playing at a crawl cannot multiply XP (§8, F4).
@@ -65,6 +69,12 @@ The tier rules read `drills/tiers.ts` `itemTier` (a notes-per-second tier) again
 - compared against the learner's **level in that sub-area**, as `promote()` computes it.
 
 So placement, the tempo engine and XP compare the same two numbers. The tempo rules stay as they are; they are the tempo engine's own comparison.
+
+**This changes `takeBand` itself** (red team R5). Two things move with it:
+- the band minutes (§11.6 `bandMs`) and the take line;
+- the calibration: §5 could not apply the tier rules, so the shadow period (§9) re-measures the band mix before the switch.
+
+**Encore** has a tempo ladder but no level id. Its tier rule reads the phrase's content difficulty instead: `D0` against the learner's instrument rating, as an Elo expected score with the thresholds below. The tempo rules apply as for drills.
 
 **Items without a tempo** use the Elo expected score `p = expected(learnerRating(skill), item.difficulty)` (`rating.ts:102`). These are answers, games, transcription and Ear items:
 - `p ≥ 0.95` → comfort;
@@ -98,7 +108,7 @@ Mapping from other result kinds:
 
 ### 1.5 Repeat: the daily repeat rule (anti-farming)
 
-The take's place today on its **repeat key** is `n` (`bumpTake`, local day, the same counter as today):
+The take's place today on its **repeat key** is `n` (`bumpTake`, local day, the same counter as today). Two devices merge `takeCounts` **by the larger count per key**. Today `mergeRewards` lets the local copy win (`progress.ts:2288`), which resets the counter on a second device.
 
 | n | repeat |
 |---|---|
@@ -113,7 +123,7 @@ This is today's `dailyRepeatFactor`. One change, from the owner: after 15 takes 
 | Module | Key |
 |---|---|
 | Drills, licks, key session, daily workout, by-topic | the item id (`ItemState.itemId`, as today) |
-| Piece coach | **piece × passage** (the coach's chunk). The coach keeps a learner on trouble bars by design (piece spot-fix rule). See Q2 |
+| Piece coach | **piece × passage**, keyed by the passage's first bar, so a passage that grows keeps its count. The coach keeps a learner on trouble bars by design (piece spot-fix rule). See Q2 |
 | Encore | the phrase's **fingerprint** (`encore/difficulty.ts` `fingerprint`). A transposed or re-tempoed duplicate shares one count. This replaces the `novelty` factor |
 | My song | song × section |
 | Questions | lesson or topic id × set |
@@ -123,7 +133,7 @@ This is today's `dailyRepeatFactor`. One change, from the owner: after 15 takes 
 
 Level-test takes earn the same formula. The owner decided on 2026-12-18 that a test's answers earn the per-take XP of any practice, as the code comment in `storage/progress.ts:1184` records. Two inputs are fixed:
 - **D = work** (×1.5), because the test chooses the material and the band is not the learner's choice;
-- **no repeat rule**.
+- **the normal repeat rule**, keyed by item, so a re-take on the same day earns less.
 
 The fixed finish bonus is X13 (§3).
 
@@ -137,6 +147,35 @@ The fixed finish bonus is X13 (§3).
 | a page | 60 s | 2 | **23** |
 | a full run | 2 min or more | 4 | **45** |
 | largest possible take | 2 min, stretch, clean | 4 | 5 × 4 × 2 × 1.5 = **60** (`MAX_TAKE_XP`) |
+
+### 1.8 The inputs and the one writer (red team R1, R2)
+
+Every module books every real take through **one writer**, `bookTake(x: XpTake)`. This is today's `App.take()`, generalised, and it calls `xp.ts`. The take's XP is computed at take time and kept with the take, in `openTakeXp` (never lose progress).
+
+Session rows then carry `xpCounted: true`, as drill rows already do. **The piece coach, My song, Voice and Improvisation stop booking XP at session end.** The piece row's `xpOfChannel(min(30, 2·clean))`, My song's `sessionResult` XP, and Voice's `min(20·items, …)` are deleted (§11).
+
+`XpTake` fields and where each module gets them:
+
+| Field | Drills, licks, key session, workout | Piece coach | Encore | My song | Voice, Sing Your Line | Improvisation | Questions, games |
+|---|---|---|---|---|---|---|---|
+| `playMs` | `takePlaying` / `takeActiveMs.play` | the take's `dur` (already in `take_details`), idle-capped | `takePlaying` (extend to Encore) | `takePlaying` (extend) | `takePlaying` (extend) | `takePlaying` (extend) | set or run active ms (`InputLog.activeSince`) |
+| `verdict` | `TakeMetrics.verdict` | the take's verdict | verdict | stars → R (§1.4) | verdict | verdict | set or run rule (§2) |
+| `acc` | `TakeMetrics` notes right ÷ graded | `acc` | `acc` | `score` | pitch hit share | `acc` | n/a |
+| `graded` notes | `m.n` | `notes` / `played` | phrase notes | section notes | sung notes | notes | answers |
+| `ended` | not stopped | `why ≠ left before the end` | not stopped | not stopped | not stopped | not stopped | set complete |
+| `trivial` | under 4 notes | no | `d.f.trivial` | under 4 notes | no | no | no |
+| band input | `takeBand` (§1.3) | `takeBand` on piece × passage | `takeBand` + `D0` tier rule | tempo vs own best (`takeBand` tempo rules); no tier rule | Elo (pitch items) or `takeBand` (timed items) | rule-card drills: `takeBand`; free improvisation: Elo on the rule's difficulty | Elo |
+| repeat key | §1.5 | §1.5 | §1.5 | §1.5 | item | item | §1.5 |
+
+`TakeM` (`App.tsx:3040`) gains `playMs`, `acc`, `graded`, `ended` and `trivial`. Callers stop passing a precomputed `xp` argument.
+
+### 1.9 The rate ceiling (red team R6)
+
+A take's XP is at most `RATE_CAP × w`, where `w` is the wall seconds from the end of the previous booked take (or the session's start) to the end of this take, this take included, capped at 120. On the owner's shortest clean passages (3.5 s plus a 4 s gap) the ceiling is 5.6, so a stretch take there earns 5 instead of 8. `RATE_CAP` = 0.75 XP per second, which is 45 a minute, about 2× the honest rate (**guess**).
+
+**The floor yields to this ceiling.** That is the one exception to "never below 5", and it binds only when real takes come faster than about one every 7 s. The case is hands-free loops of 2–3 s takes, which would otherwise pay up to 80 XP a minute.
+
+The owner's own takes are never cut by it: a 7 s take with an 8 s gap is capped at 11 XP and earns 6–8.
 
 ---
 
@@ -218,31 +257,34 @@ The table was collected on 2026-12-19. Status labels:
 ### 3.2 The bonus table (one table, one payer)
 
 Every event is paid **once per idempotency key**, with a **weekly limit per kind**. This is today's `payBonuses` mechanism (`momentum.ts`), moved into `xp.ts`.
+- **Permanent keys** (X1–X8, X13): kept in the unbounded `granted` map. `paidBonuses` (`KEEP_PAID` 800, pruned) keeps only the weekly counts, so a once-ever key can never be paid twice after pruning (red team R8).
+- **Overflow:** an event over its weekly limit waits for the next week; it is never dropped.
+- **Cascade:** one take can close a cell, a group and a level at once (X1 + X3 + X4 + X5 + X6, up to 1,025). This is allowed. It is rare, and each part is a real milestone.
 - Bonus rows are `reward` rows. They count in week XP and League XP, never toward the streak (TV §4.2).
 - **Badges still pay no XP** (BADGES O2). A bonus is an XP event, never a badge.
 - Amounts are in "take units": a typical take is 6–11 XP, and an honest practice minute is about 22 XP (§5).
 
 | # | Event | XP | Key / limit | Replaces |
 |---|---|---|---|---|
-| X1 | **Key passed:** an exercise, lick or phrase passes its pass rule in a key (a cell closes; the frozen pass rule, unchanged) | 25 | item × key, once ever; 10 a week | `cellBonus` 20; Encore `keyBonus` 3·base/√n |
-| X2 | **All 12 keys** of one exercise, lick or phrase (`keys12`) | 150 | item, once ever | Encore `completionBonus` 6·base |
+| X1 | **Key passed:** an exercise, lick or phrase passes its pass rule in a key (a cell closes; the frozen pass rule, unchanged) | 25 | item × key, once ever; 10 a week; an Encore phrase only above `trivial` and in the work or stretch band | `cellBonus` 20; Encore `keyBonus` 3·base/√n |
+| X2 | **All 12 keys** of one exercise, lick or phrase (`keys12`) | 150 | item, once ever; 2 a week (red team R11) | Encore `completionBonus` 6·base |
 | X3 | **Group finished:** every exercise of a sub-area level closed in one key ("key filled"), or a Path unit sealed (§5.3 seal) | 100 | group, once ever; 4 a week | `keyBonus` 50; `UNIT_MASTERY_XP` 50 |
-| X4 | **Sub-area level-up** (Level ≥ 1; a Level 0 rise pays nothing, PM D5) | 150 | sub-area × level, once ever; 3 a week | new |
-| X5 | **Area level-up** | 250 | area × level, once ever; 2 a week | `levelUpBonus` / `LEVEL_UP_XP` 100 |
+| X4 | **Sub-area level-up** (Level ≥ 1; a Level 0 rise pays nothing, PM D5). Only practice and promotion rounds pay it: a placement-seeded level (`axisWrite` `seeded`) pays nothing, because the level test pays X13 | 150 | sub-area × level, once ever; 3 a week, any overflow paid the next week | new |
+| X5 | **Area level-up** (same seeded rule) | 250 | the existing `levelup:<id>` key (`axisWrite.ts:195`), so nothing is paid twice after a rebuild; 2 a week, overflow next week | `levelUpBonus` / `LEVEL_UP_XP` 100 (today paid through `recordBonusXp` with no server row: from now on it writes a reward row, so the league counts it) |
 | X6 | **Course level-up** | 500 | course × level (× mode for bass, COURSE-REGISTRY §5.6), once ever | new |
 | X7 | **Piece learned:** one clean whole run at the target tempo (owner 2026-12-13). **Fully learned**, with ornaments: +100 more (owner 2026-12-13, two marks) | 250 (+100) | piece (× mode), once each | new |
-| X8 | **Staying with it:** the same item or piece practised on 3, 7 and 14 local days in a row. A day counts when it has 5 active minutes or one clean take on the element: the per-piece day rule of SPEC-SESSION-SUMMARY §9, made general. Calendar days are allowed here because this is a streak (spec-check item 2) | 20 / 50 / 100 | element × run × rung; 5 a week | new (generalises the P06 day run; badges stay XP-free) |
-| X9 | **Tempo record** from an earlier day (`dayRecordBonus`, unchanged rule) | 10 | item × day; 20 a week | `record` 5 |
-| X10 | **Session at its planned length** | 25 | day × course; 7 a week | `session` 10 |
-| X11 | **Weekly goal** (days and minutes) | 250 | week | `weekGoal` 100 |
-| X12 | **Four full weeks** | 500 | per 4-week run | `fourWeeks` 200 |
+| X8 | **Staying with it:** the same element practised (an element is an exercise level with all its keys, a lick, a piece, an Encore phrase or a My song) on 3, 7 and 14 local days in a row. A day counts when it has 5 active minutes or one clean take on the element: the per-piece day rule of SPEC-SESSION-SUMMARY §9, made general. Calendar days are allowed here because this is a streak (spec-check item 2) | 20 / 50 / 100 | element × run × rung; 5 a week | new (generalises the P06 day run; badges stay XP-free) |
+| X9 | *(dropped in v0.2, red team R16: a record take is already a stretch take, ×2)* | — | — | `record` 5 deleted |
+| X10 | **Session at its planned length**, only when the plan is at least 15 minutes (red team R10; the minimum setting is 5) | 25 | day × course; 7 a week | `session` 10 |
+| X11 | **Weekly goal** (days and minutes), only when the weekly minutes goal is at least 60 | 250 | week | `weekGoal` 100 |
+| X12 | **Four full weeks** (same 60-minute rule) | 500 | per 4-week run | `fourWeeks` 200 |
 | X13 | **Level test finished** | 50 | course, once in any 30 days (BADGES D18 rule, amount raised) | `TEST_XP` 20 |
 | X14 | **Weekly puzzle** | 50 | week | `PUZZLE_XP` 20 |
-| X15 | **Social gifts:** Encore sharer, dedication | 10 / 50 | as today | `SHARER_BONUS_XP` 5, `DEDICATION_XP` 20 |
+| X15 | **Social gifts:** Encore sharer, dedication. Paid through the bonus payer as reward rows; today's dedication path writes no row (`App.tsx:1672`) | 10 / 50 | as today | `SHARER_BONUS_XP` 5, `DEDICATION_XP` 20 |
 
 **Scale reason.** Take XP grows about 5.5× (§5). Bonuses grow 2–2.5×, so a bonus stays a moment and practice minutes stay most of the league number. The target is 10–25% of a week's XP (§6). Every amount is a **guess** with the calibration plan in §9.
 
-**Bonus moments.** No new celebration screen. Level-ups and piece-learned already have moments: the badge-layer card queue and `pieceCele`. Their card adds an XP chip, "+150 XP". X1, X3, X8 and X9 appear as one line each in the session end's XP block (§10). X10–X14 appear in the session end, or as a Today line when paid off-session.
+**Bonus moments.** No new celebration screen. Level-ups and piece-learned already have moments: the badge-layer card queue and `pieceCele`. Their card adds an XP chip, "+150 XP". X1, X3 and X8 appear as one line each in the session end's XP block (§10). X10–X14 appear in the session end, or as a Today line when paid off-session.
 
 ---
 
@@ -347,7 +389,7 @@ Every course uses the same formula. Only the inputs to `takeBand` / `expected` d
 ### 5.4 Calibration notes
 
 - **Scale:** B is about 5.5× today's take XP. Bonuses scale 2–2.5×.
-- **Stretch is the norm with today's band.** 71% of the owner's takes are stretch: an item being climbed is "at or above the previous clean tempo" on most takes. So D = 2 is the usual factor, and the comfort/stretch spread mostly separates closed items from items being climbed. This is reported, not changed: `takeBand` is the tempo engine's comparison, and re-tuning it is a separate decision (spec-check step 0).
+- **Stretch is the norm with today's band.** 71% of the owner's takes are stretch: an item being climbed is "at or above the previous clean tempo" on most takes. So D = 2 is the usual factor, and the comfort/stretch spread mostly separates closed items from items being climbed. The push rule is reported, not changed. Re-tuning the tempo engine's tempo rules is a separate decision (spec-check step 0). Only the tier rules' source changes (§1.3), and the shadow period re-measures the mix.
 - **The repeat rule barely binds** with passage keys: 80 of 469 piece takes were the 7th–15th of a day, 3 were the 16th or later. With whole-piece keys, 30% of the owner's XP is cut (B vs B-piece), all of it from coach-directed passage work.
 
 ---
@@ -365,14 +407,20 @@ League XP = week XP in the UTC week (SOCIAL §2.3, unchanged). The league remain
 | Short sessions, 10 min × 7 days | 70 | 1,510 | X10 175 + X11 250 = 425 | **1,935** | 22% |
 | Long sessions, 45 min × 2 days (goal 5 days: no X11) | 90 | 1,945 | X10 50 = 50 | **1,995** | 3% |
 | Piece-only learner, 15 min × 5 | 75 | 1,620 (today: ≈ 340) | X10 125 + X11 250 + X8 70 = 445 | **2,065** | 22% |
+| Minimum goals, 5 min × 3 days (red team R10) | 15 | 325 | none (X10 needs a 15-min plan, X11 a 60-min week) | **325** | 0% |
 
 **Reading:**
 - **Level does not decide XP.** D is relative, so a beginner's stretch take and a master's stretch take earn the same. The remaining gap is level-up bonuses, which come faster at low levels: 425 XP a week here, about 20 minutes of practice. The weekly limits (X4 3, X5 2) bound it. Duolingo has the same gap for new learners (unit bonuses).
 - **Short vs long sessions:** per minute they are equal. The daily learner gains the week goal (250, about 12 minutes' worth). Consistency is rewarded moderately, not overwhelmingly.
 - **Module choice no longer decides XP.** Today a drill-heavy week out-earns a piece-heavy week of the same minutes about 5:1. Under B they are equal.
 - **Cohorts** (30, SOCIAL §3.2) are unchanged. The league keeps ranking effort.
+- **Promotion thresholds must scale** (red team R4). `LADDER.minXp` (`league.ts:28–29`, the twin of the server's `toneturn_league_move`) asks 500 XP to promote out of tier 5 and 900 out of tier 6. On the new scale those numbers take less than an hour of play. They become **2,500** and **5,000** (about ×5.5, rounded; **guess**). That is about 2 and 4 hours of practice a week. The change goes in the same migration as §12, with the client twin updated.
 
-**The switch week.** League XP must not mix two scales in one week. The new formula starts at **00:00 UTC on a Monday**. Old rows keep their XP, with no back-conversion. Week XP and the teacher roster show the new scale from that week on (Q6).
+**The switch week.** League XP must not mix two scales in one week.
+- The new formula starts at **00:00 UTC on a Monday**. Old rows keep their XP, with no back-conversion.
+- **Every new row carries a scale tag:** a new nullable column `xp_v smallint`, set to 2 by the new client (migration, dry run first).
+- League XP and week XP for the switch week **sum only rows with `xp_v = 2`**. This covers players whose local week straddles the UTC Monday, and old cached clients that still write old-scale rows. Those clients also get the existing update prompt.
+- Week XP and the teacher roster show the new scale from that week on (Q6).
 
 ---
 
@@ -397,8 +445,8 @@ League XP = week XP in the UTC week (SOCIAL §2.3, unchanged). The league remain
   - The level test pays per take (work) plus X13.
 - **Teacher view.** The roster shows `week_xp` (TV §9.2) on the new scale from the switch Monday. Its comparison column is relative within the class, so one scale change for everyone is fair. No new teacher surface.
 - **Offline, reload, device switch.**
-  - Take XP is computed and booked in `App.take()` as today, and stored with the take (`openTakeXp`).
-  - The repeat counter `takeCounts` is synced.
+  - Take XP is computed and booked per take by the one writer `bookTake` (§1.8), and stored with the take (`openTakeXp`). Before, pieces, My song, Voice and Improvisation booked at session end.
+  - The repeat counter `takeCounts` is synced and merged by the larger count per key (§1.5).
   - Bonus idempotency keys (`paidBonuses`, `KEEP_PAID`) prevent double payment across devices.
   - Never-lose-progress holds: a reload mid-session keeps the booked takes.
 
@@ -412,7 +460,7 @@ League XP = week XP in the UTC week (SOCIAL §2.3, unchanged). The league remain
 |---|---|---|---|
 | F1 | Repeat a closed 10 s item (comfort, clean) | 5 per take, the floor | ≈ 17 |
 | F2 | Long sloppy takes on stretch material, under 50% right | accuracy gate: floor only, 5 per 2 min | ≈ 2.3 |
-| F3 | Many tiny takes | needs ≥ 4 graded notes, non-trivial material, end reached. The coach, not the learner, sets passage length. Residual: 3 s coach passages pay 5 per 11 s | ≤ 27, accepted, calibrate |
+| F3 | Many tiny takes, including hands-free loops | needs ≥ 4 graded notes, ≥ 3 s, non-trivial material, end reached; then the rate ceiling (§1.9) | ≤ 45, only while playing non-stop |
 | F4 | Play slowly to stretch the seconds | slow → comfort (×1), and s is capped at half the working tempo | ≤ honest |
 | F5 | Rotate 3 easy items to dodge the repeat rule | each pays comfort; total bounded by minutes | ≈ 17 |
 | F6 | Tap through easy questions | sets of 5, comfort, floor per set | ≈ 15 |
@@ -420,11 +468,13 @@ League XP = week XP in the UTC week (SOCIAL §2.3, unchanged). The league remain
 | F8 | Re-take the level test | X13 once per course in 30 days; test takes earn work with no repeat rule, but a test is long and placement-gated | ≤ honest |
 | F9 | Capture trivial or duplicate Encore phrases | `trivial` = not real playing; transposed duplicates share a fingerprint repeat key | 0 to ≤ honest |
 | F10 | Leave the screen running | no input → no playing seconds (`IDLE_MS`) | 0 |
-| F11 | Multi-device double booking | server row bound `xp ≤ MAX_TAKE_XP × total` (§12); bonus keys idempotent | — |
+| F11 | Multi-device double booking | server row bound `xp ≤ MAX_TAKE_XP × total` (§12); bonus keys idempotent (permanent keys in `granted`); `takeCounts` merged by max | — |
+| F14 | Self-set minimum goals for the goal bonuses | X10 needs a plan of at least 15 min; X11 and X12 need at least 60 min a week | — |
+| F15 | Encore: capture a 7-note pattern and pass 12 keys | X1 needs work or stretch band material; X2 is limited to 2 a week; the fingerprint repeat key | bounded |
 | F12 | Change the device zone to reset `takeCounts` | possible, once a day; bounded by F1 (the floor) | ≈ 17 |
 | F13 | Lucky clean take | R 1.5 vs 1 on one take; no level effect (XP never moves a level) | — |
 
-**The worst-case farm is about 80% of honest practice per minute, and only while actually playing.** XP measures effort, not skill (PM §4; the Melodics model), so this bound is the design goal. Blocking all of it would punish real repetition.
+**The worst-case farm is bounded by real playing time.** Repetition farms (F1, F5, F6) earn about 80% of honest practice per minute. The fastest legal loop (F3) is capped at about 2× honest by the rate ceiling. XP measures effort, not skill (PM §4; the Melodics model), so this bound is the design goal. Blocking all of it would punish real repetition.
 
 **Wrongly held back:**
 
@@ -461,6 +511,11 @@ League XP = week XP in the UTC week (SOCIAL §2.3, unchanged). The league remain
 | Set R | 90% / 70% | **guess**; 90% sits just above the Ear secured EWMA 0.85, 70% matches the game "almost" |
 | `MAX_TAKE_XP` | 60 | derived: 5 × 4 × 2 × 1.5 |
 | Bonus amounts and limits X1–X15 | — | **guess**; scale reason §3.2 |
+| Real-playing seconds | 3 s | **guess**; keeps the owner's short passages (median 3.5 s for the shortest clean ones) |
+| `RATE_CAP` | 0.75 XP/s | **guess**; about 2× honest |
+| League `minXp` | 2,500 / 5,000 | **guess**; ×5.5 of 500 / 900 |
+| Goal-bonus minimums | 15 min plan, 60 min a week | **guess**; the defaults |
+| Gems goal day | the day's minutes goal met | follows PM P2 (minutes are the goal) |
 
 **Calibration plan:**
 1. **Shadow.** For 2 weeks before the switch, the client computes the new XP beside the old one and stores it in `take_details.d.xp2`, with no display. That gives real T, D and R, which §5 had to approximate.
@@ -535,9 +590,16 @@ League XP = week XP in the UTC week (SOCIAL §2.3, unchanged). The league remain
 | `App.tsx` | `xpOfChannel` (`:3034`); the piece `min(30, cleanReps * 2)` (`:6766`, `:6771`); `stretchXp` + `MEMORY_XP` in `take()` (`:3135–3136`) |
 | `Drills.tsx:3871, :3877` | `Math.max(1, Math.floor(drillXp(m) / 2))` |
 | `practiceLog.ts` | `logXp`: kept as the constant 0 rule, moved into `xp.ts` as "log = 0" |
+| `Vocal.tsx:1333`, `VoiceTimed.tsx:206`, `VoiceLevelTest` `summary.xp` | `min(20·items, round(Σscore·10) + (passed ? 10 : 0))` and its kin (red team R3) |
+| `rotationSheet.ts:294`, `App.tsx:6973`, `:7002` | `ImprovTake.xp` |
+| `EarVocab` `onFound(evs, xp)`, `LicksFound`, Charts `onUses`, `App.tsx:3021` (`improv-vocab`) | their XP arguments |
+| `session.ts:210`, `:216` | the `itemXp` calls; every `xpPerCorrect` amount (38 uses) becomes the "pays XP" flag |
+| `momentum.ts` `momentumLine` | the "+10% stretch XP next week" text, reworded to the ring's own words |
+| `CourseStart.tsx:414` `xpGoalOfMinutes`, `Settings.dailyGoal` (`progress.ts:449`) | the old XP daily goal (PM P2 already moved the goal to minutes) |
+| `storage/progress.ts:2460` `goalDays` (`xpByDay ≥ 30`) | a gems goal day becomes "the day's minutes goal met"; 30 XP is 1.5 minutes on the new scale |
 
 **Grep proof** (the build report must show it empty outside `xp.ts` and tests):
-`grep -rnE "drillXp|lickXp|byEarXp|stretchXp|answerXp|answerFactor|channelXp|MEMORY_XP|gameXp|GAME_XP|phraseXp|usesXp|VARIETY_XP|xpFor\(|BONUS_XP|boostFor|UNIT_MASTERY_XP|LEVEL_UP_XP|PUZZLE_XP|TEST_XP|AID_XP_FACTOR|BINGO_XP|completionBonus|dailyCap\(|capXp\(|xpPerCorrect: [1-9]" src`
+`grep -rnE "drillXp|lickXp|byEarXp|stretchXp|answerXp|answerFactor|channelXp|MEMORY_XP|gameXp|GAME_XP|phraseXp|usesXp|VARIETY_XP|xpFor\(|BONUS_XP|boostFor|UNIT_MASTERY_XP|LEVEL_UP_XP|PUZZLE_XP|TEST_XP|AID_XP_FACTOR|BINGO_XP|completionBonus|dailyCap\(|capXp\(|xpPerCorrect: [1-9]|xpGoalOfMinutes|xpOfChannel" src`, plus a structural check in `oneXpSource`: no `xp:` property may be set from arithmetic (`xp:\s*Math\.` or `xp:\s*\d`) outside `xp.ts`, the row writers that copy `xp.ts` results, and tests.
 
 **Tests touched:** 27 test files name an XP calculator or constant (counted with grep on 2026-12-19), including `stretch`, `momentum`, `encoreDifficulty`, `gameTiers`, `scoring`, `vocab` and `licksEveryTake`. They move to `tests/xp.test.ts`, which references the constants and never hardcodes values (spec-check step 0, rule 4). A new guard, `oneXpSource`, fails on any of the grep names above.
 
@@ -548,7 +610,10 @@ League XP = week XP in the UTC week (SOCIAL §2.3, unchanged). The league remain
 - **Row bound.** The server refuses a row over `xp ≤ 20 × total` (TV §4.2.1, `XP_PER_ITEM` 20). A session of long takes would exceed that (up to 60 per take). The migration changes the CHECK and the client twin to `xp ≤ MAX_TAKE_XP × total` (60). Run it as a dry run first (`begin; … rollback;`), and land it before the client release.
   - Bonus rows: X6 at 500 needs `total ≥ 9`. Bonus rows already use the `xp-carry` shape: `total = ceil(xp / 60)`.
   - `XP_CARRY_LIVE` can stay off once the bound is 60, because a normal session fits.
-- **League, week XP, `toneturn_league()`:** no change. They sum `xp`.
+- **All row writers** use `total ≥ ceil(xp / 60)`, capped at 50, so one row carries up to 3,000 XP. That covers the `rep-*` rows (`REP_ROW_XP_CAP` 200 → 600), game rows, and a bonus cascade. The first client release that writes new-scale rows must come after the migration.
+- **`xp_v smallint`** on `toneturn_lesson_results` (§6, the switch week).
+- **League thresholds:** `toneturn_league_move` `minXp` 500 / 900 → 2,500 / 5,000 (§6).
+- **League, week XP, `toneturn_league()`:** they sum `xp`, and only `xp_v = 2` rows in the switch week.
 - **`toneturn_take_details.d.xp2`** (shadow, §9): client-written, no schema change (it is jsonb).
 
 ---
@@ -559,8 +624,8 @@ League XP = week XP in the UTC week (SOCIAL §2.3, unchanged). The league remain
 |---|---|
 | SPEC-PRACTICE-SESSION §11.3 | band factors 1.5 / 1 / 0.3 → D 2 / 1.5 / 1; the cap → the repeat rule with the floor; lessons → sets (§2.1); "the same rule everywhere" now holds. **§11.4:** the bonus table → SPEC-XP §3; the +10% boost deleted (Q5). Momentum's score and ring stay |
 | SPEC-PROGRESS-MODEL §4 Effort | XP amounts point to SPEC-XP. `levelUpBonus` +100 → X5 250, plus X4 and X6. "XP is never a goal" and "Does not change your level" unchanged |
-| SPEC-BADGES | **O2 unchanged:** badges pay no XP. D18 level-test XP 20 → X13 50 (same once-per-30-days rule). L family header "+100 XP stays with the level-up event" → "the level-up XP (SPEC-XP X4–X6) stays with the event". P06 Steady Piece stays a badge; X8 pays the day run separately. S02 (league tier) unchanged |
-| SPEC-SOCIAL §2.2–§2.3 | definitions unchanged. Note: from the switch Monday, rows carry SPEC-XP amounts. The row bound 20 → 60 (with TV) |
+| SPEC-BADGES | **O2 unchanged:** badges pay no XP. D18 level-test XP 20 → X13 50 (same once-per-30-days rule); D18's "the test row stays xp 0" is replaced: the test row carries its takes' formula XP (owner 2026-12-18). L family header "+100 XP stays with the level-up event" → "the level-up XP (SPEC-XP X4–X6) stays with the event". P06 Steady Piece stays a badge; X8 pays the day run separately. S02 (league tier) unchanged |
+| SPEC-SOCIAL §2.2–§2.3, §3.2 | definitions unchanged; the switch week sums only `xp_v = 2` rows. §3.2: `toneturn_league_move` `minXp` 500 / 900 → 2,500 / 5,000 (client twin `league.ts`). The row bound 20 → 60 (with TV) |
 | SPEC-TEACHER-VIEW §4.2.1 | `XP_PER_ITEM` 20 → `MAX_TAKE_XP` 60. The roster `week_xp` changes scale at the switch week |
 | SPEC-LEVEL-TEST-ADAPTIVE | resolves the v0.4 text "no per-take XP" (§300) against the owner's 2026-12-18 decision 2 (per-take XP, as built): test takes earn the formula at D = work with no repeat rule; 20 XP → X13 50 |
 | SPEC-SESSION-SUMMARY.he §XP | the piece XP = the sum of its takes' formula XP (no `min(30, 2·clean)`). The per-piece day streak also feeds X8 |
@@ -570,6 +635,8 @@ League XP = week XP in the UTC week (SOCIAL §2.3, unchanged). The league remain
 | SPEC-SESSION-FRAME (its line "XP stays on `SessionEnd`") | `XpLine` gains bonus rows (§10) |
 | Streak rule (owner 2026-12-01) | unchanged: every row but `reward`; the log earns 0 XP; the level test makes a streak day |
 | Leagues per course (owner 2026-11-09) | unchanged: one league, per-course breakdown |
+| SPEC-PRACTICE-SESSION §11.6 | the band minutes follow the changed `takeBand` tier source (§1.3) |
+| Gems (streak shop) | a goal day = the day's minutes goal met, no longer 30 XP |
 | SPEC-DAILY-ALLOCATION | n/a: its goal is minutes, never XP (PM P2) |
 
 ---
@@ -578,7 +645,7 @@ League XP = week XP in the UTC week (SOCIAL §2.3, unchanged). The league remain
 
 **Step 0, the resolution gate:**
 - **Learner-facing delta:** none on levels, tempo or days, because XP moves neither. Displayed XP grows about 5.5×. A piece minute is worth about 8× more relative to today, a drill minute about 1.5×.
-- **Cost:** about 1 builder day (6–8 agent hours), 27 test files, 1 migration.
+- **Cost:** about 1.5 builder days (10–12 agent hours: the one take writer touches the piece coach, My song, Voice and Improvisation), 27 or more test files, 1 migration (row bound, `xp_v`, league thresholds).
 - **Safety net:** yes. XP is effort only and changes no level. Errors are cosmetic plus league order, and the shadow review on 2027-01-08 catches them.
 - `churn.py 7`: no constant was re-tuned twice. Its "diminishing returns" verdict concerns other rules; this is a new owner-directed rule, not a re-tune.
 
@@ -614,7 +681,7 @@ League XP = week XP in the UTC week (SOCIAL §2.3, unchanged). The league remain
 
 ## 15. Build order (after the owner's answers)
 
-1. **Migration, dry run:** the row bound becomes 60.
+1. **Migration, dry run:** the row bound becomes 60; `xp_v` is added; the league `minXp` becomes 2,500 / 5,000 (applied at the switch).
 2. **`xp.ts`** and its tests, with the constants referenced, never hardcoded.
 3. **Shadow:** `d.xp2` on every take, for 2 weeks.
 4. **Switch Monday:**
@@ -626,9 +693,42 @@ League XP = week XP in the UTC week (SOCIAL §2.3, unchanged). The league remain
 
 ---
 
+## 15a. Red-team log
+
+**Round 1** (fresh-context reviewer, 2026-12-19): 4 blockers, 11 majors, 10 minors. All are applied in v0.2:
+
+| Finding | Where it is fixed |
+|---|---|
+| R1–R2: the inputs were missing at take time; four modules booked XP at session end | §1.8, the one writer |
+| R3: XP writers missing from the delete list | §11 |
+| R4: league promotion thresholds | §6, §12, §13 |
+| R5: the `takeBand` change was not stated | §1.3 |
+| R6: micro-take loops | §1.1, §1.9 |
+| R7: the floor after 15 takes | bounded by §1.9; no separate cap |
+| R8: permanent bonus keys | §3.2 |
+| R9: level-up keys, seeded levels, overflow | X4, X5 |
+| R10: goal-bonus farm | X10–X12, §6 |
+| R11: Encore bonuses | X1, X2 |
+| R12: gems | §11, §13 |
+| R13: the switch week, and old clients | `xp_v`, §6 |
+| R14: `takeCounts` merge | §1.5 |
+| R15: row bounds | §12 |
+| R16: X9 double count | X9 dropped |
+| R17: Momentum line | §11 |
+| R18: D18 text | §13 |
+| R19: test re-takes | §1.6 |
+| R20: non-real takes | §1.1 |
+| R21: passage key | §1.5 |
+| R22: modules without a ladder | §1.8 table |
+| R23: element undefined | X8 |
+| R24: X15 rows | X15 |
+| R25: the XP daily-goal setting | §11 |
+
+A second round runs before build, after the owner's answers.
+
 ## 16. Questions for the owner
 
-1. **Short takes.** With a ×1 minimum, a 7-second take earns as much as a 30-second one, so short drills pay about 1.6× per minute. With a ×0.5 minimum, drills and pieces pay the same per minute (35 vs 35 on your own takes). The cost: on short takes, effort counts a little less. **Recommended: ×0.5.**
+1. **Short takes.** With a ×1 minimum, a 7-second take earns as much as a 30-second one, so short drills pay about 1.6× per minute. With a ×0.5 minimum, drills and pieces pay the same per minute (35 vs 35 on your own takes). The cost: on short takes, effort counts a little less. A speed ceiling of 45 XP a minute applies as well, against loops of very short takes. **Recommended: ×0.5, with the ceiling.**
 2. **How repeats are counted in a piece.** Should repeats count per passage or per whole piece? Per whole piece, the coach's normal passage work hits the cap: 30% less XP on your own 14 days. **Recommended: per passage.**
 3. **Questions and games.** Should they join the same formula, as "a set of 5 answers = one take", or keep a small separate scale? A separate scale with a minimum of 5 per answer would pay about 3.5× more per minute than playing. **Recommended: join the formula as sets.**
 4. **Bonus amounts:**
