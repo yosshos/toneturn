@@ -8,9 +8,10 @@
 import '../opener.css';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { courseOf, type CourseId } from '../engine/courses';
-import { LADDER, type SelfReport } from '../engine/courseStart';
+import type { SelfReport } from '../engine/courseStart';
+import type { TrackId } from '../engine/styles';
 import { THEMES, type PathStep, type Section } from '../engine/path';
-import { courseOpener, DAY, FILM, GO, START, UNIT_TX, UNIT_THEMES, fill, rungOfReport, sndEvents, themeGlyph, unitCopy, unitMinutes, type LanePass, type Snd, type Station, type T2, type TopUnit } from '../content/openers';
+import { courseOpener, openerLadder, DAY, FILM, GO, START, UNIT_TX, UNIT_THEMES, fill, rungOfReport, sndEvents, themeGlyph, unitCopy, unitMinutes, type LanePass, type Snd, type Station, type T2, type TopUnit } from '../content/openers';
 import { FAMILY_GLYPH, TOPIC_GLYPH } from './stepGlyphs';
 import { GLYPHS, PaperGlyph, type GlyphKind } from './Glyph';
 import { Toni, type ToniMood } from './Toni';
@@ -25,7 +26,7 @@ import { isTypingTarget } from './typingTarget';
 type Lang = 'he' | 'en';
 
 export type OpenerSpec =
-  | { kind: 'course'; course: CourseId; report: SelfReport; replay: boolean; taste: T2; /** The jazz pack is open in the course (SPEC-JAZZ-FOLD). */ jazz?: boolean }
+  | { kind: 'course'; course: CourseId; report: SelfReport; replay: boolean; taste: T2; /** The jazz pack is open in the course (SPEC-JAZZ-FOLD). */ jazz?: boolean; /** The learner's course track (courseStart entryTrackOf): the hook, the road and the ladder are the track's own. */ track?: TrackId | null }
   | {
       kind: 'unit';
       course: CourseId;
@@ -152,7 +153,7 @@ const ToniSlot = ({ mood, size, className = '', style }: { mood: ToniMood; size:
 );
 const stationGlyph = (s: Station): GlyphKind | null => s.glyph ?? (s.ref.family ? FAMILY_GLYPH[s.ref.family] : s.ref.topic ? TOPIC_GLYPH[s.ref.topic] : s.ref.theme ? themeGlyph(s.ref.theme) : null) ?? null;
 // SPEC-JAZZ-FOLD: with the jazz pack open, the road ends at the course's jazz station.
-const courseDef = (spec: OpenerSpec) => courseOpener(spec.course, spec.kind === 'course' && !!spec.jazz);
+const courseDef = (spec: OpenerSpec) => courseOpener(spec.course, spec.kind === 'course' && !!spec.jazz, spec.kind === 'course' ? spec.track : undefined);
 
 // ---------------------------------------------------------------- course scenes
 
@@ -559,7 +560,7 @@ const STARTSC: SceneDef = {
           </div>
         </div>
         <div className="o-vis o-ladder">
-          {LADDER[spec.course].map((r, i) => (
+          {openerLadder(spec.course, spec.track).map((r, i) => (
             <div key={i} className="o-rung a" data-g={i}>
               <b>{LT(lang, r)}</b>
               <span>{LT(lang, rungs[i])}</span>
