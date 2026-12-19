@@ -98,6 +98,15 @@
 // Checked: the content minutes of every changed day are equal before and after; the set of step and rung ids the plans name is the same across the
 // whole fixture (the one-note-value rule, Hanon in Drills, the classical left hand and the canon gaps change no daily plan: their ids sit
 // outside the matrix profiles; c5ca319b5 stepInTracks and the Hebrew list separators are UI-only, the fixture is unchanged by them); no other cause.
+// Re-recorded 2026-12-19 for the by-key rungs derived from the path level (owner 2026-12-18, SPEC-HARMONY-ORDER: a rung's level
+// is its step's contentTier, never a second table; the moved steps k-sharm-43 / -44 L2, -49 / -50 and harris-1 L4, k-cadlib-17 L4,
+// k-reharm-4 L6, k-indep-7 L1, and new rungs for k-sharm-65 ... -77): 128 of 1,270 cases, all keys (`gen` 126, `adv` jazz 2); no
+// `new` / `tested`, guitar or bass case moved. Classified: 18 name a moved or new rung in the changed blocks (`gen` pop / jazz: Harmony
+// leads with k-sharm-43 at L2 instead of k-sharm-7; `adv` jazz: harris-1 at L4 joins the improvisation cells, and one Harmony cell
+// list orders major and minor cells differently because the inserted rungs shift the rows' positions); the other 110 are `gen`
+// only: the generated learner closes ~6 % of keyMatrix's cells by a seeded draw in matrix order, and the matrix now holds the new
+// cells, so the draw closes other levels (a different learner: k-sharm-4 / k-cadlib-27 cells where scales-29 / k-sharm-7 were).
+// The cases all pass on the parent commit (362e18d7a). No other cause.
 // Regenerate (only before a refactor, never to make a change pass): DA_GOLDEN_WRITE=1 npx vitest run tests/daGolden.test.ts
 import { describe, expect, it } from 'vitest';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
