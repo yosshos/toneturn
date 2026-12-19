@@ -87,6 +87,7 @@ import { drillCells, noteRoles, rulesKept } from '../engine/drills/chartCells';
 import { ChartLegend, ChordChart } from './ChordChart';
 import { ChartPrefsProvider, ExtSwitch, NotesSwitch, useChartExt, useShowNotes } from './ChartPrefs';
 import { isFreeRole, isFromSymbols, showNotesDefault, stepOfDrill, symbolCells } from '../engine/drills/symbolsView';
+import { INSTRUCTION_FADE, instructionText, type DrillInstruction } from '../engine/drills/typeInstruction';
 import { BACK_TO_RUBATO, hasRubato, QUARTERS_BPM, quartersDrill, RUBATO_CLEAN, rubatoStage, skipRubato, withStageTake, type RubatoStage } from '../engine/drills/rubato';
 import { RubatoTake } from './RubatoTake';
 import { RUBATO_OFF } from './rubatoOff';
@@ -583,6 +584,15 @@ function SymbolsScore({ drill, ds, result, beat, lang, live, loop, cue, prior, h
   }, [done, free, result, drill]);
   return (
     <div className="symbols-view" data-symbols-view={free ? 'free' : 'written'}>
+      {/* SPEC-LH-FOUNDATIONS Q8 (owner 2026-12-19): the voicing the take grades, faded by the level */}
+      {drill.instruction && (
+        <p className="sv-voicing" data-instruction={drill.instruction.mode}>
+          {lang === 'he' ? 'פריסה: ' : 'Voicing: '}
+          <b>
+            <BidiText text={instructionText(drill.instruction)[lang]} />
+          </b>
+        </p>
+      )}
       <ExtSwitch lang={lang} />
       <ChordChart cells={cells} meter={meter} beat={done ? -1 : beat} lang={lang} maxRows={4} nums wide loop={loop} attrs={{ 'data-chart-only': 1 }} />
       {lh && <NotesSwitch on={shown} onChange={done ? setAfter : setNotes} lang={lang} lh />}
@@ -603,7 +613,41 @@ function SymbolsScore({ drill, ds, result, beat, lang, live, loop, cue, prior, h
             {free && <p className="cap">{lang === 'he' ? 'דוגמה. כל פריסה שמתאימה לאקורד נחשבת.' : 'A model. Any voicing that fits the chord counts.'}</p>}
           </>
         ))}
-      <ChartLegend cells={cells} lang={lang} exact={!free} noNow={done} />
+      <ChartLegend cells={cells} lang={lang} exact={!free} noNow={done} formType={drill.instruction?.mode === 'exact' ? drill.instruction.forms?.[0]?.type : undefined} />
+      {drill.instruction && <FadeLadder ins={drill.instruction} lang={lang} />}
+    </div>
+  );
+}
+
+/** SPEC-LH-FOUNDATIONS Q8 (owner 2026-12-19, mock-lh-foundations-pending.html): how the instruction fades with the level,
+ *  the take's own row lit (a wide screen; a phone has the Voicing line). */
+function FadeLadder({ ins, lang }: { ins: DrillInstruction; lang: Lang }) {
+  const he = lang === 'he';
+  const ab = !!ins.forms?.length || ins.type === 'rootless' || ins.type === 'two-hand';
+  const { exactTo: e, familyTo: f } = INSTRUCTION_FADE;
+  const rows: [DrillInstruction['mode'], string, string, string][] = [
+    ['exact', he ? `רמות \u2068${1}–${e}\u2069` : `Levels 1–${e}`, he ? 'כל אקורד מציין את הפריסה שלו' : 'Each chord names its voicing', ab ? (he ? '\u2068A\u2069 או \u2068B\u2069 מעל האקורד' : 'A or B over the chord') : he ? 'הסוג שהשלב מציין' : 'The type the step names'],
+    ['family', he ? `רמות \u2068${e + 1}–${f}\u2069` : `Levels ${e + 1}–${f}`, he ? 'רק המשפחה' : 'The family only', ab ? (he ? '\u2068A\u2069 וגם \u2068B\u2069 נחשבות' : 'A and B both count') : he ? 'כל מיקום של הסוג נחשב' : 'Any position of the type counts'],
+    ['free', he ? `רמה \u2068${f + 1}\u2069 ומעלה` : `Level ${f + 1} and up`, he ? 'כל פריסה' : 'Any voicing', he ? 'כל פריסה נכונה נחשבת' : 'Any correct voicing counts'],
+  ];
+  return (
+    <div className="sv-fade" data-fade={ins.mode}>
+      <p>{he ? 'איך ההנחיה מתרופפת עם הרמה' : 'How the instruction fades with the level'}</p>
+      <ul>
+        {rows.map(([m, a, b, c]) => (
+          <li key={m} className={m === ins.mode ? 'on' : ''} data-fade-row={m}>
+            <b>
+              <BidiText text={a} />
+            </b>
+            <span>
+              {b}
+              <small>
+                <BidiText text={c} />
+              </small>
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

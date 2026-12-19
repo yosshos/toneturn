@@ -121,11 +121,15 @@ export function symbolCells(d: Drill, result: Pick<TakeMetrics, 'perNote' | 'ext
       if (!ns.length) return;
       tabs[i] = ns.every((r) => r.ok) && !(result.extras ?? []).some((e) => inSpan(e.beat)) ? 'ok' : 'no';
     });
+  // Q8 exact level (owner 2026-12-19): the form tagged over each chord (the drill's instruction, read in generate())
+  const forms = d.instruction?.mode === 'exact' ? (d.instruction.forms ?? []) : [];
+  const formOf = (s: (typeof spans)[number]) => forms.find((f) => f.beat >= s.start - 1e-6 && f.beat < s.end - 1e-6)?.form ?? null;
   return cells.map((c, bar) => {
     const mine = spans.map((s, i) => ({ s, i })).filter(({ s }) => s.bar === bar);
     if (!mine.length) return c;
     const shown = mine.map(({ i }) => names[i]);
     const marks = mine.map(({ i }) => tabs[i] ?? null);
-    return { ...c, chord: shown.join(' '), ...(marks.some(Boolean) ? { marks } : {}) };
+    const fs = mine.map(({ s }) => formOf(s));
+    return { ...c, chord: shown.join(' '), ...(marks.some(Boolean) ? { marks } : {}), ...(fs.some(Boolean) ? { forms: fs } : {}) };
   });
 }

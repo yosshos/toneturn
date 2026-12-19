@@ -79,7 +79,12 @@ function waitMarks(p: Piece, from: number, to: number): Map<number, NoteMark> {
 function SymbolsPart() {
   const kind = q.get('kind') ?? 'cp-free';
   const st = q.get('state') ?? 'count';
-  const [drill] = useState(() => generate({ family: 'k-comp', kind, key: 0, hands: 'L', option: 0 } as Parameters<typeof generate>[0]));
+  // &lstep=<level id>&i=<spec index>: that step's item in C (SPEC-LH-FOUNDATIONS Q8 frames: exact / family / free)
+  const [drill] = useState(() => {
+    const lv = q.get('lstep') ? catalog().flatMap((f) => f.levels).find((l) => l.id === q.get('lstep')) : undefined;
+    const sp = lv?.specs[Number(q.get('i') ?? 0)];
+    return generate((sp ? { ...sp, key: 0 } : { family: 'k-comp', kind, key: 0, hands: 'L', option: 0 }) as Parameters<typeof generate>[0]);
+  });
   const step = stepOfDrill(drill) ?? '';
   // line=1: the review after a take played with the left-hand notes shown (void, one line: counted for Harmony)
   const withLine = q.get('line') === '1';

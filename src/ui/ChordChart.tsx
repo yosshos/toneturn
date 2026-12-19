@@ -12,6 +12,8 @@
 import { Fragment } from 'react';
 import type { ChartCell, ChordTab } from '../engine/drills/chartCells';
 import { prettyChord, TAB_GLYPH } from '../engine/drills/chartCells';
+import { formLegend } from '../engine/drills/typeInstruction';
+import { BidiText } from './BidiText';
 
 type Lang = 'he' | 'en';
 
@@ -88,7 +90,7 @@ export function ChordChart({ cells, meter, beat = -1, first = 0, maxRows = 4, si
             const now = i === cur;
             const inLoop = !!loop && i >= loop[0] && i <= loop[1];
             const chords = c.chord ? c.chord.split(/\s+/).filter(Boolean) : [];
-            const label = `${c.chord ? chords.map(prettyChord).join(' ') : c.chord === undefined ? '' : '%'} · ${he ? 'תיבה' : 'bar'} ${first + i + 1}${c.role === 'band' ? (he ? ', הקשבה' : ', listen') : ''}${c.tab ? (c.tab.kind === 'ok' ? (he ? ', נשמר' : ', kept') : c.tab.kind === 'changed' ? (he ? ', שונה' : ', changed') : he ? ', נשבר' : ', broken') : ''}${c.changed && c.tab?.kind !== 'changed' ? (he ? ', אקורד ששונה' : ', chord changed') : ''}${c.lick === 'found' ? (he ? ', ליק שלכם' : ', a lick of yours') : c.lick === 'fits' ? (he ? ', כאן הליק של היום מתאים' : ", today's lick fits here") : ''}${c.marks?.some(Boolean) ? `, ${c.marks.map((m) => (m ? TAB_WORD[lang][m] : '')).filter(Boolean).join(', ')}` : ''}`;
+            const label = `${c.chord ? chords.map(prettyChord).join(' ') : c.chord === undefined ? '' : '%'} · ${he ? 'תיבה' : 'bar'} ${first + i + 1}${c.role === 'band' ? (he ? ', הקשבה' : ', listen') : ''}${c.tab ? (c.tab.kind === 'ok' ? (he ? ', נשמר' : ', kept') : c.tab.kind === 'changed' ? (he ? ', שונה' : ', changed') : he ? ', נשבר' : ', broken') : ''}${c.changed && c.tab?.kind !== 'changed' ? (he ? ', אקורד ששונה' : ', chord changed') : ''}${c.lick === 'found' ? (he ? ', ליק שלכם' : ', a lick of yours') : c.lick === 'fits' ? (he ? ', כאן הליק של היום מתאים' : ", today's lick fits here") : ''}${c.marks?.some(Boolean) ? `, ${c.marks.map((m) => (m ? TAB_WORD[lang][m] : '')).filter(Boolean).join(', ')}` : ''}${c.forms?.some(Boolean) ? `, ${c.forms.filter(Boolean).join(' ')}` : ''}`;
             const tap = onBar
               ? {
                   role: 'button',
@@ -99,7 +101,7 @@ export function ChordChart({ cells, meter, beat = -1, first = 0, maxRows = 4, si
                 }
               : {};
             return (
-              <li key={i} className={`cc-bar ${now ? 'now' : ''} ${inLoop ? 'loop' : ''} ${sel === i ? 'sel' : ''} ${chords.length > 1 ? 'multi' : ''} ${chords.length > 2 ? 'multi3' : ''} ${c.role ?? ''}${c.marks?.some(Boolean) ? ' marked' : ''}`} data-bar={first + i} aria-label={label} aria-current={now ? 'true' : undefined} {...tap}>
+              <li key={i} className={`cc-bar ${now ? 'now' : ''} ${inLoop ? 'loop' : ''} ${sel === i ? 'sel' : ''} ${chords.length > 1 ? 'multi' : ''} ${chords.length > 2 ? 'multi3' : ''} ${c.role ?? ''}${c.marks?.some(Boolean) ? ' marked' : ''}${c.forms?.some(Boolean) ? ' typed' : ''}`} data-bar={first + i} aria-label={label} aria-current={now ? 'true' : undefined} {...tap}>
                 {c.tab && (
                   <span className={`cc-tab ${c.tab.kind}`} aria-hidden="true" data-tab={c.tab.kind}>
                     {c.tab.kind === 'ok' ? '✓' : c.tab.kind === 'changed' ? '' : c.tab.rules.join('·') || '✕'}
@@ -110,7 +112,13 @@ export function ChordChart({ cells, meter, beat = -1, first = 0, maxRows = 4, si
                   <bdi className="cc-chord" dir="ltr">
                     {c.chord
                       ? chords.map((x, k) => (
-                          <span key={k} className="cc-one">
+                          <span key={k} className={`cc-one${c.forms?.[k] ? ' typed' : ''}`}>
+                            {/* SPEC-LH-FOUNDATIONS Q8 (owner 2026-12-19): the voicing form asked on this chord, a chip above it */}
+                            {c.forms?.[k] && (
+                              <span className="cc-type" aria-hidden="true" data-form={c.forms[k]!}>
+                                {c.forms[k]}
+                              </span>
+                            )}
                             {/* the per-chord tab sits above its own chord (owner 2026-12-18) */}
                             {c.marks?.[k] && (
                               <span className={`cc-mk t-${c.marks[k]}`} aria-hidden="true" data-mark={c.marks[k]!}>
@@ -177,7 +185,7 @@ const LEGEND: Record<Lang, { title: string; now: string; loop: string; changed: 
 
 /** SPEC-CHART-PLAYER §5 item 3 (memory symbol-legend): the chart's marks in use, each with its swatch. The cursor strip
  *  is always named (it is the take's now-cue); the loop, the purple corner and the result tabs only when on screen. */
-export function ChartLegend({ cells, loop, lang, okLabel, exact = false, noNow = false }: { cells: readonly ChartCell[]; loop?: [number, number] | null; lang: Lang; /** What the ✓ tab means on this chart (the scale rotation: a colour note played). */ okLabel?: string; /** Per-chord ✓ of a written role: the chord exact. */ exact?: boolean; /** After the take (no bar is being played): the now-strip is not named. */ noNow?: boolean }) {
+export function ChartLegend({ cells, loop, lang, okLabel, exact = false, noNow = false, formType }: { cells: readonly ChartCell[]; loop?: [number, number] | null; lang: Lang; /** What the ✓ tab means on this chart (the scale rotation: a colour note played). */ okLabel?: string; /** Per-chord ✓ of a written role: the chord exact. */ exact?: boolean; /** After the take (no bar is being played): the now-strip is not named. */ noNow?: boolean; /** SPEC-LH-FOUNDATIONS Q8: the voicing type whose A / B chips are on the chart (each letter named). */ formType?: 'rootless' | 'two-hand' }) {
   const t = { ...LEGEND[lang], ...(okLabel ? { ok: okLabel } : {}) };
   const changed = cells.some((c) => c.changed || c.tab?.kind === 'changed');
   const ok = cells.some((c) => c.tab?.kind === 'ok');
@@ -209,6 +217,17 @@ export function ChartLegend({ cells, loop, lang, okLabel, exact = false, noNow =
           </span>
         </span>
       ))}
+      {formType &&
+        (['A', 'B'] as const)
+          .filter((f) => cells.some((c) => c.forms?.includes(f)))
+          .map((f) => (
+            <span key={f} data-legend-form={f}>
+              <i className="cc-type lg" aria-hidden="true">{f}</i>
+              <span>
+                <BidiText text={formLegend(formType, f)[lang]} />
+              </span>
+            </span>
+          ))}
       {loop && <span><i className="cc-sw loop" aria-hidden="true" />{t.loop}</span>}
       {changed && <span><i className="cc-sw cc-swt changed" aria-hidden="true" />{t.changed}</span>}
       {ok && <span><i className="cc-sw cc-swt ok" data-g="✓" aria-hidden="true" />{t.ok}</span>}

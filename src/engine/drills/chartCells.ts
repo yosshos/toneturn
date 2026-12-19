@@ -44,6 +44,9 @@ export interface ChartCell {
   /** After a take, one tab per chord of the bar (parallel to the chord symbols; null = none): a written role's ✓ / ✕ or a
    *  free role's class (symbolsView.ts, owner 2026-12-18). Drawn above its own chord. */
   marks?: (ChordTab | null)[];
+  /** SPEC-LH-FOUNDATIONS Q8 exact level (owner 2026-12-19): the voicing form tagged over each chord of the bar (parallel
+   *  to the chord symbols; null = none), a small chip above its chord (symbolsView.ts from the drill's instruction). */
+  forms?: (string | null)[];
 }
 
 /** A per-chord tab: a written role's ✓ / ✕ (exact or not: 'ok' / 'no'), or a free role's six classes (the voicing
