@@ -352,6 +352,12 @@ function align(drill: Drill, bpm: number, played: PlayedNote[]): Align {
     // another sounding version of its degree (♮9 with ♭9, 13 with ♭13: Q6) in the voicing or against the written
     // melody (ctx.melody), is wrong
     const verdict = judgeSet(members.map((j) => played[j].pitch), { required: set.required, allowed: set.allowed, ...(set.melody ? { melody: set.melody } : {}), ...(set.chord ? { chord: vchord(set.chord.root, set.chord.iv) } : {}) });
+    // SPEC-LH-FOUNDATIONS Q8 exact level (owner 2026-12-19): the form tagged over the chord, by its lowest note (rootless
+    // A the 3rd, B the 7th): the other form's lowest note is wrong (pass rules unchanged)
+    if (set.bottom !== undefined && members.length) {
+      const low = members.reduce((a, j, k) => (played[j].pitch < played[members[a]].pitch ? k : a), 0);
+      if (mod12(played[members[low]].pitch) !== set.bottom) verdict.wrong[low] = true;
+    }
     let bad = 0;
     members.forEach((j, k) => {
       used.add(j);

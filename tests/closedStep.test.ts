@@ -67,6 +67,7 @@ describe('the surfaces', () => {
       expect(h).toContain(`data-closed-open="${c.open}"`);
       expect(h).toContain(lang === 'he' ? 'צריך קודם:' : 'Needs:');
       expect(h).toContain('data-icon="lock"');
+      expect(h).toContain('cs-chev'); // the Needs line ends in a chevron (frame 1)
       // passed: the same line is a plain gap again
       const open = renderToStaticMarkup(createElement(GapLine, { bar: bar(target), lang, open: { drill: () => {}, closed: () => null } }));
       expect(open).not.toContain('data-lb-closed');
@@ -76,6 +77,10 @@ describe('the surfaces', () => {
       expect(h).toContain('data-legend-closed');
       expect(h).not.toMatch(/nothing is locked|שום דבר לא נעול/);
       expect(h).toContain(lang === 'he' ? 'פתוח תמיד.' : 'Open any time.');
+      // mock-lh-foundations-pending.html frame 1: beside the lock, the empty bars (new) and the filled bars (clean)
+      expect(h).toContain('data-legend-open="new"');
+      expect(h).toContain('data-legend-open="clean"');
+      expect(h).toContain(lang === 'he' ? 'חדש: עוד לא נוגן. פתוח בכל עת.' : 'New: not played yet. Open any time.');
     });
   }
   it('a tap opens the Harmony step through the one drill route (its brief page)', () => {

@@ -34,7 +34,42 @@ export function NeedsLine({ c, lang, className = '' }: { c: ClosedBy; lang: Lang
   return (
     <small className={`cs-need ${className}`} dir="auto" data-closed-by={c.open}>
       <BidiText text={c.line[lang]} />
+      {/* mock-lh-foundations-pending.html frame 1: the line ends in a chevron (it opens the step), flipped in RTL */}
+      <svg className="cs-chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+        <path d="M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
     </small>
+  );
+}
+
+/** The status bars as a legend swatch (the same markup as StatusLadder compact): none lit = new, all lit = clean. */
+const Bars = ({ on }: { on: boolean }) => (
+  <span className={`sl sl-compact st-${on ? 'clean' : 'new'}`} aria-hidden="true">
+    <span className="sl-bars" dir="ltr">
+      {[0, 1, 2].map((i) => (
+        <i key={i} className={on ? 'on' : ''} style={{ height: `${5 + i * 2}px` }} />
+      ))}
+    </span>
+  </span>
+);
+/** mock-lh-foundations-pending.html frame 1: beside the lock, the two states an open step shows in the list. */
+export function OpenLegendRows({ lang }: { lang: Lang }) {
+  const he = lang === 'he';
+  return (
+    <>
+      <div data-legend-open="new">
+        <dt>
+          <Bars on={false} />
+        </dt>
+        <dd>{he ? 'חדש: עוד לא נוגן. פתוח בכל עת.' : 'New: not played yet. Open any time.'}</dd>
+      </div>
+      <div data-legend-open="clean">
+        <dt>
+          <Bars on />
+        </dt>
+        <dd>{he ? 'נקי: נוגן נקי.' : 'Clean: played clean.'}</dd>
+      </div>
+    </>
   );
 }
 
