@@ -182,20 +182,14 @@ const subWOf = (g: import('../engine/practice/subGate').SubGates | undefined): P
 export function coachBackground(settings: Settings, ds: DrillSettings, fam: FamilyId, tier = -1, starts: Starts = {}, tested = false): CoachBackground {
   const inst = ds.instrument ?? 'piano';
   const course = inst === 'piano' ? 'keys' : inst;
-  const report = (settings.courseStart as Record<string, { report?: string } | undefined> | undefined)?.[course]?.report;
+  const startOf = (settings.courseStart as Record<string, { report?: string; startChoice?: string } | undefined> | undefined)?.[course];
+  // a learner who began from zero ("New to this", or "From the beginning") has no level to find: the intro's level check starts unticked (first-run audit S12)
+  const { report, startChoice } = startOf ?? {};
   const from = starts[fam];
   // SPEC-LEVEL-TEST §5.2: after a test a family it did not place has no start — no probe, level 1 (never the self-report's)
   if (from === undefined && tested) return { skilled: report === 'bit' || report === 'well' || tier >= 2, from: 1, noProbe: true };
-  return { skilled: report === 'bit' || report === 'well' || tier >= 2, from, ...(startedFromZero(settings, ds) ? { fromZero: true } : {}) };
+  return { skilled: report === 'bit' || report === 'well' || tier >= 2, from, ...(report === 'new' || startChoice === 'zero' ? { fromZero: true } : {}) };
 }
-
-/** A learner who began the course from zero ("New to this", or "From the beginning" at How shall we begin) has no level to find:
- *  the first drill's short level check starts unticked for them (first-run audit S12); they can still tick it. */
-export const startedFromZero = (settings: Settings, ds: DrillSettings): boolean => {
-  const inst = ds.instrument ?? 'piano';
-  const cs = (settings.courseStart as Record<string, { report?: string; startChoice?: string } | undefined> | undefined)?.[inst === 'piano' ? 'keys' : inst];
-  return cs?.report === 'new' || cs?.startChoice === 'zero';
-};
 import { levelRecord } from '../engine/drumRecords';
 import { drillPaceOf } from '../engine/mastery/rateEvents';
 import { areaOf as itemAreaOf } from '../engine/snapshot';
