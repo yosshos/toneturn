@@ -25,41 +25,11 @@ import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
 import { generate, itemIdOf } from './generate';
 import { genHeadPiano, SERVED, decodeHead, pianoHarmFamily } from './headDrills';
 import { chartIsStraight, chartKind, type ChartVoicing, type CompRhythm } from './chartDrills';
-import { twoHandGrips } from '../voicing/build';
 import { candidates, type VLChord } from './voiceLead';
 import { HEADS, type Head } from '../../content/heads';
 import { chordKind, chordUnder, headIn, harmEvents, HARM_STYLES, phraseCount, type HeadIn, type HNote } from '../heads';
-import {
-  bassNote,
-  bpAlternate,
-  bpShell,
-  chordAt,
-  compHits,
-  guideShell,
-  nearestTo,
-  pitchIn,
-  rolledBass,
-  rootless,
-  sharedHands,
-  sharedVoicing,
-  shellA,
-  shellB,
-  shuttle,
-  sixPlaces,
-  SQI,
-  stridePattern,
-  strideComp,
-  thumbOf,
-  walkingTenths,
-  withFifthBass,
-  withTritoneBass,
-  type CompRhythmId,
-  type LEv,
-  type SQ,
-  type SscPat,
-  type StridePat,
-  type TChord,
-} from '../soloPiano';
+import { chordAt, compHits, rolledBass, shuttle, stridePattern, strideComp, thumbOf, type CompRhythmId, type LEv, type SscPat, type StridePat } from '../soloPiano';
+import { compVoicings, QIV, bassNote, bpAlternate, bpShell, guideShell, nearestTo, pitchIn, rootless, sharedHands, sharedVoicing, shellA, shellB, sixPlaces, SQI, walkingTenths, withFifthBass, withTritoneBass, type SQ, type TChord } from '../voicing/build';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
@@ -71,7 +41,6 @@ const SHARP = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A�
 const KEY_NAME = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
 /** All 12 keys, round the cycle of 4ths from C (the owner's 12-key rule). */
 export const SP_KEYS = [0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7];
-const QIV: Record<SQ, number[]> = { maj7: [0, 4, 7, 11], '7': [0, 4, 7, 10], m7: [0, 3, 7, 10], m7b5: [0, 3, 6, 10], dim7: [0, 3, 6, 9], '6': [0, 4, 7, 9], m6: [0, 3, 7, 9] };
 
 // ───────────────────────────── progressions (degrees above the key) ─────────────────────────────
 
@@ -189,7 +158,7 @@ const PROG_T: Record<string, T2> = {
 // ───────────────────────────── k-lh: the left hand for solo piano ─────────────────────────────
 
 /** Chord events of a whole-bar-per-chord shell ladder: each chord a voicing, held for its length. */
-function heldVoicings(cs: TChord[], v: (c: TChord, i: number, prev: number[] | null) => number[]): LEv[] {
+function heldChords(cs: TChord[], v: (c: TChord, i: number, prev: number[] | null) => number[]): LEv[] {
   let prev: number[] | null = null;
   // each voicing struck on 1 and 3 while its chord lasts (a half note at a time: a steady pulse to time against)
   return cs.flatMap((c, i) => {
@@ -293,7 +262,7 @@ function genLh(s: DrillSpec): Drill {
       // two-note shells with the 3rd (D3+F3, G2+B2, C3+E3), then the 10th (C2+E3), then the 9th under the thumb.
       const ch = lhChart(0, key, true);
       const form = op === 0 ? '3' : '10';
-      n.lh(heldVoicings(ch.cs, (c) => bpShell(c, form, op === 2)));
+      n.lh(heldChords(ch.cs, (c) => bpShell(c, form, op === 2)));
       const more = op === 0 ? t('root + 3rd', 'שורש + טרצה') : op === 1 ? t('root + 10th', 'שורש + דצימה') : t('the 9th under the thumb', 'הנונה מתחת לאגודל');
       return mk(s, n, { title: ttl(what, key, more), bpm: 72, chart: ch.chart, tonic: ch.tonic });
     }
@@ -301,20 +270,20 @@ function genLh(s: DrillSpec): Drill {
       // alternating 3rd and 7th for the voice leading (Ex. B.3; the 7th-first form is the doc's voicing — verify).
       const ch = op === 2 ? lhChart(1, key) : lhChart(0, key, true);
       const vs = bpAlternate(ch.cs, op === 1 ? '7' : '3');
-      n.lh(heldVoicings(ch.cs, (_c, i) => vs[i]));
+      n.lh(heldChords(ch.cs, (_c, i) => vs[i]));
       const more = op === 0 ? t('3rd first', 'מתחילים בטרצה') : op === 1 ? t('7th first', 'מתחילים בספטימה') : PROG_T.blues;
       return mk(s, n, { title: ttl(what, key, more), bpm: 72, chart: ch.chart, tonic: ch.tonic });
     }
     case 'lh-shA': {
       const ch = lhChart(op, key);
-      n.lh(heldVoicings(ch.cs, (c) => shellA(c)));
+      n.lh(heldChords(ch.cs, (c) => shellA(c)));
       return mk(s, n, { title: ttl(what, key, ch.name), bpm: 72, chart: ch.chart, tonic: ch.tonic });
     }
     case 'lh-shB': {
       // Type B; the 9th under the thumb; the 5th for the root; the tritone for the root on the V (ii and I in Type A).
       const ch = lhChart(0, key, true);
       const v = (c: TChord): number[] => (op === 1 ? shellB(c, true) : op === 2 ? withFifthBass(shellB(c), c) : op === 3 ? (c.q === '7' ? withTritoneBass(c) : shellA(c)) : shellB(c));
-      n.lh(heldVoicings(ch.cs, v));
+      n.lh(heldChords(ch.cs, v));
       const more = [t('1-7-10', '1-7-10'), t('the 9th under the thumb', 'הנונה מתחת לאגודל'), t('the 5th for the root', 'הקווינטה במקום השורש'), t('the tritone for the root', 'הטריטון במקום השורש')][op];
       return mk(s, n, { title: ttl(what, key, more), bpm: 72, chart: ch.chart, tonic: ch.tonic });
     }
@@ -881,32 +850,6 @@ export const COMP_TITLE: Record<string, T2> = {
 };
 const COMP_ID: Record<string, CompRhythmId> = { 'cp-beat3': 'beat3', 'cp-basie': 'basie', 'cp-pushoff': 'pushoff', 'cp-twobar': 'twobar' };
 
-/** The comping voicing types (SPEC-LH-FOUNDATIONS §8 build item 2: one function, a type parameter). */
-type CompVType = 'rootless' | 'shell' | 'two-hand';
-/**
- * The comping voicing, led smoothly: rootless A / B in the middle register (C3–G4) [PSJP-B]; the three-note shells 1-3-7
- * and 1-7-3 (soloPiano shellA / shellB, the grips of k-sharm-57); the two-hand A / B (the grip of k-sharm-61, chartDrills
- * twoHandGrips): `L` the left hand's notes, `R` the right hand's (empty for the one-hand types).
- */
-function compVoicings(cs: TChord[], type: CompVType = 'rootless'): Map<TChord, { L: number[]; R: number[] }> {
-  const m = new Map<TChord, { L: number[]; R: number[] }>();
-  let prev: number[] | null = null;
-  for (const c of cs) {
-    if (type === 'two-hand') {
-      const gs = twoHandGrips(c.root, QIV[c.q]);
-      const all = gs.map((g) => [...g.lh, ...g.rh]);
-      const v: number[] = nearestTo(all, prev, 60);
-      const g = gs[all.indexOf(v)] ?? gs[0];
-      prev = v;
-      m.set(c, { L: g.lh, R: g.rh });
-      continue;
-    }
-    const v: number[] = type === 'shell' ? nearestTo([shellA(c), shellB(c)], prev, 48) : nearestTo([rootless(c, 'A'), rootless(c, 'B')], prev, 57);
-    prev = v;
-    m.set(c, { L: v, R: [] });
-  }
-  return m;
-}
 /**
  * Zoom-out A J6: jazz-waltz comping in 3/4 — ii–V–I–VI, two bars a chord, twice (16 bars), the rootless voicings led
  * as in the 4/4 patterns. Option 0: on 2 and 3 (the bass takes 1); option 1: two dotted quarters a bar, on 1 and the

@@ -14,7 +14,8 @@ import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, nm } from './topicKit';
 import { TOPIC_TAGS, tg } from './taxonomy';
 import { servedHeads } from '../content/heads';
 import { headIn, chordKind } from './heads';
-import { bpShell, chordAt, guideShell, pitchIn, sharedVoicing, shellA, shuttle, SQI, stridePattern, thumbOf, walkingTenths, type LEv, type SQ, type TChord } from './soloPiano';
+import { chordAt, shuttle, stridePattern, thumbOf, type LEv } from './soloPiano';
+import { bpShell, guideShell, pitchIn, sharedVoicing, shellA, SQI, walkingTenths, type SQ, type TChord } from './voicing/build';
 
 type Names = ChoiceQuestion['names'];
 type Ev = { midi: number; start: number; duration: number; velocity: number };

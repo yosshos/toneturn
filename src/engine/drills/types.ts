@@ -800,7 +800,7 @@ export interface DrillGoal {
    * hands-together limits × this factor (≥ 1), and a hesitation only past 1.5 × √factor of its share. Pitch rules stay.
    */
   timingTolerance?: number;
-  freeComp?: { chords: { beat: number; beats: number; root: number; q: import('../soloPiano').SQ }[]; bars: number };
+  freeComp?: { chords: { beat: number; beats: number; root: number; q: import('../voicing/build').SQ }[]; bars: number };
   /** Voice leading (k-vl / g-vl, voiceLead.ts): the learner chooses each voicing from chord symbols; graded by type + smallest motion. */
   vl?: import('./voiceLead').VLGoal;
   /**

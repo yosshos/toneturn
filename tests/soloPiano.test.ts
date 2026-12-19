@@ -1,28 +1,8 @@
 // Solo jazz piano after Jeremy Siskind (docs/research/SISKIND-SOLO-PIANO.md): the music (soloPiano.ts) in C, the four
 // families (soloPianoDrills.ts) in all 12 keys, the shared-hands style, free comping, the ear topics and the wiring.
 import { describe, expect, it } from 'vitest';
-import {
-  bpAlternate,
-  bpShell,
-  compHits,
-  freeCompCheck,
-  guideShell,
-  registerCheck,
-  rootless,
-  sharedCandidates,
-  sharedRules,
-  sharedVoicing,
-  shellA,
-  shellB,
-  sixPlaces,
-  stridePattern,
-  strideComp,
-  thumbNinthOk,
-  walkingTenths,
-  withFifthBass,
-  withTritoneBass,
-  type TChord,
-} from '../src/engine/soloPiano';
+import { compHits, freeCompCheck, registerCheck, stridePattern, strideComp } from '../src/engine/soloPiano';
+import { bpAlternate, bpShell, guideShell, rootless, sharedCandidates, sharedRules, sharedVoicing, shellA, shellB, sixPlaces, thumbNinthOk, walkingTenths, withFifthBass, withTritoneBass, type TChord } from '../src/engine/voicing/build';
 import { catalog, generate } from '../src/engine/drills/generate';
 import { COMP_ROWS, IMPRO_ROWS, LH_ROWS, SP_FAMILIES, SP_LEVEL_DIFF, TEX_ROWS } from '../src/engine/drills/soloPianoDrills';
 import { HARM_STYLES, builtStyles } from '../src/engine/heads';

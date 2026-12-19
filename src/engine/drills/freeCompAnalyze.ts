@@ -4,7 +4,8 @@
 // that are voicings of the chord. The written notes are only a model shown on the staff. Pure.
 
 import type { Drill, PlayedNote, TakeMetrics } from './types';
-import { freeCompCheck, type TChord } from '../soloPiano';
+import { freeCompCheck } from '../soloPiano';
+import { type TChord } from '../voicing/build';
 import { CLUSTER_MS, eventsOf, vxLine } from '../voicing';
 
 /** Played notes struck together (one voicing event: the voicing engine's CLUSTER_MS) are one comping hit; the hit's beat on the take's clock (swung "ands" at 2/3). */

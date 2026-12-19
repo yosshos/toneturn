@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { classifyVoicing, readUst, vchord } from '../../src/engine/voicing';
-import { sharedCandidates } from '../../src/engine/soloPiano';
+import { sharedCandidates } from '../../src/engine/voicing/build';
 
 const maj7 = (r: number) => vchord(r, [0, 4, 7, 11]);
 const m7 = (r: number) => vchord(r, [0, 3, 7, 10]);

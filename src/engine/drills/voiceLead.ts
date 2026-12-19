@@ -9,7 +9,7 @@
 import type { Verdict } from './types';
 import { tuningById } from '../fretboard';
 import { classifyVoicing, isClose, isDrop2, isDrop3, tensionsOf, vchord, type NoteClass, type VType } from '../voicing';
-import { sharedCandidates, sharedPalette, sharedRules, splitShared, type SQ } from '../soloPiano';
+import { sharedCandidates, sharedPalette, sharedRules, splitShared, type SQ } from '../voicing/build';
 
 const mod12 = (n: number): number => ((n % 12) + 12) % 12;
 

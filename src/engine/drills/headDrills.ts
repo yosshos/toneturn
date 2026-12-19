@@ -39,7 +39,7 @@ import { applyPlan, autoPlan, parsePlan, type Device } from '../reharm';
 import { embellish, keyScale, type EmbKind } from '../embellish';
 import { VQ_DEF, chartVChord, nearestPc } from '../bebopVocab';
 import { modelLine } from './soloDrills';
-import { sharedHandLeaps, sharedHands, splitShared } from '../soloPiano';
+import { sharedHandLeaps, sharedHands, splitShared } from '../voicing/build';
 import { writtenStartBpm } from '../tempo/start';
 
 type T2 = { en: string; he: string };

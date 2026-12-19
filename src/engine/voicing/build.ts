@@ -10,6 +10,7 @@ import { stackUp } from './buildChart';
 export * from './buildChart';
 export * from './buildClose';
 export * from './buildCadence';
+export * from './buildSolo';
 
 const pc = (m: number) => ((m % 12) + 12) % 12;
 /** A chord given as root + intervals (a chart chord event, a lick chord): all the builders below need. */
