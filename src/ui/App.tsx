@@ -309,6 +309,8 @@ import { RootCatcher } from './lazyScreens';
 import { StrumChanges } from './lazyScreens';
 import { ReboundBall } from './lazyScreens';
 import { SingBack } from './lazyScreens';
+import { SingLine } from './lazyScreens';
+import { SingLineTile } from './SingLineTile';
 import { Call5432 } from './lazyScreens';
 import { EnclosureTarget } from './lazyScreens';
 import { ChangesCrossword } from './lazyScreens';
@@ -473,7 +475,7 @@ const BAND_ROUTES = new Set<string>(['charts', 'improv', 'groove', 'metronome', 
 /** Screens where an offer sheet (jump-ahead test) may open: never during practice, a run or a game. */
 const RECAL_CALM = new Set<string>(['home', 'path', 'skills', 'insights', 'me']);
 
-type Route = 'intake' | 'home' | 'path' | 'arcade' | 'lesson' | 'settings' | 'diagnostics' | 'games' | 'game' | 'friends' | 'skills' | 'daily' | 'duel' | 'duelplay' | 'online' | 'drone' | 'classes' | 'ghost' | 'truefalse' | 'vocal' | 'singalong' | 'perform' | 'learned' | 'tuner' | 'metronome' | 'songs' | 'repertoire' | 'drills' | 'workout' | 'workoutrun' | 'peakhunter' | 'rush-chord' | 'rush-note' | 'rush-fretboard' | 'rush-interval' | 'rush-keysig' | 'rush-progression' | 'rush-voicing' | 'rush-scale' | 'rush-standard' | 'reharm' | 'transcribe' | 'bhtime' | 'riffecho' | 'polylock' | 'gameboard' | 'flight' | 'pitchmemory' | 'nametune' | 'tuneup' | 'highway' | 'melodypuzzle' | 'charts' | 'slowdown' | 'pieces' | 'mixer' | 'insights' | 'groove' | 'welcome' | 'coursestart' | 'puzzle' | 'improv' | 'exams' | 'plans' | 'admin' | 'land' | 'groove-echo' | 'odd-echo' | 'time-lock' | 'ghost-control' | 'rudiment-rush' | 'groove-off' | 'licks' | 'transcribe-coach' | 'chordfinder' | 'mysong' | 'chordbuilder' | 'playback' | 'voicingsprint' | 'changerace' | 'walkchanges' | 'rootsear' | 'harmonyhold' | 'singinterval' | 'kitread' | 'namegroove' | 'depth' | 'guidetone' | 'call5432' | 'enclosure' | 'crossword' | 'holdnote' | 'bordercontrol' | 'whichbrother' | 'runcatcher' | 'compcaller' | 'elevator' | 'diary' | 'staffrunner' | 'rootcatch' | 'strumchange' | 'rebound' | 'singback' | 'thirdjump' | 'darkside' | 'recordings' | 'encore' | 'whichpair' | 'mirror' | 'tonnetz' | 'teach' | 'challenges' | 'euclid' | 'classical' | 'earround' | 'me' | 'alltools';
+type Route = 'intake' | 'home' | 'path' | 'arcade' | 'lesson' | 'settings' | 'diagnostics' | 'games' | 'game' | 'friends' | 'skills' | 'daily' | 'duel' | 'duelplay' | 'online' | 'drone' | 'classes' | 'ghost' | 'truefalse' | 'vocal' | 'singalong' | 'perform' | 'learned' | 'tuner' | 'metronome' | 'songs' | 'repertoire' | 'drills' | 'workout' | 'workoutrun' | 'peakhunter' | 'rush-chord' | 'rush-note' | 'rush-fretboard' | 'rush-interval' | 'rush-keysig' | 'rush-progression' | 'rush-voicing' | 'rush-scale' | 'rush-standard' | 'reharm' | 'transcribe' | 'bhtime' | 'riffecho' | 'polylock' | 'gameboard' | 'flight' | 'pitchmemory' | 'nametune' | 'tuneup' | 'highway' | 'melodypuzzle' | 'charts' | 'slowdown' | 'pieces' | 'mixer' | 'insights' | 'groove' | 'welcome' | 'coursestart' | 'puzzle' | 'improv' | 'exams' | 'plans' | 'admin' | 'land' | 'groove-echo' | 'odd-echo' | 'time-lock' | 'ghost-control' | 'rudiment-rush' | 'groove-off' | 'licks' | 'transcribe-coach' | 'chordfinder' | 'mysong' | 'chordbuilder' | 'playback' | 'voicingsprint' | 'changerace' | 'walkchanges' | 'rootsear' | 'harmonyhold' | 'singinterval' | 'kitread' | 'namegroove' | 'depth' | 'guidetone' | 'call5432' | 'enclosure' | 'crossword' | 'holdnote' | 'bordercontrol' | 'whichbrother' | 'runcatcher' | 'compcaller' | 'elevator' | 'diary' | 'staffrunner' | 'rootcatch' | 'strumchange' | 'rebound' | 'singback' | 'singline' | 'thirdjump' | 'darkside' | 'recordings' | 'encore' | 'whichpair' | 'mirror' | 'tonnetz' | 'teach' | 'challenges' | 'euclid' | 'classical' | 'earround' | 'me' | 'alltools';
 /** Invite links: #/online/CODE */
 const onlineCodeFromHash = () => (/^#\/?online\/(\w+)/.exec(location.hash)?.[1] ?? '');
 const PLAY_HASH = 'play';
@@ -513,7 +515,7 @@ const routeFromHash = (): Route => {
     return 'skills';
   }
   const h = location.hash.replace(/^#\/?/, '').replace(/^licks\/.*$/, 'licks').replace(/^online\/.*$/, 'online').replace(/^settings\/.*$/, 'settings').replace(/^recordings\/.*$/, 'recordings').replace(/^encore[/?].*$/, 'encore').replace(/^teach\/.*$/, 'teach').replace(/^challenges[/?].*$/, 'challenges').replace(/^friends\/class\/.*$/, 'friends').replace(/^classes\/.*$/, 'classes');
-  return (['path', 'arcade', 'settings', 'diagnostics', 'games', 'friends', 'skills', 'daily', 'duel', 'online', 'drone', 'classes', 'ghost', 'truefalse', 'vocal', 'singalong', 'perform', 'learned', 'intake', 'tuner', 'metronome', 'songs', 'repertoire', 'drills', 'workout', 'workoutrun', 'peakhunter', 'rush-chord', 'rush-note', 'rush-fretboard', 'rush-interval', 'rush-keysig', 'rush-progression', 'rush-voicing', 'rush-scale', 'rush-standard', 'reharm', 'transcribe', 'bhtime', 'riffecho', 'polylock', 'gameboard', 'flight', 'pitchmemory', 'nametune', 'tuneup', 'highway', 'melodypuzzle', 'charts', 'slowdown', 'pieces', 'mixer', 'insights', 'groove', 'welcome', 'coursestart', 'puzzle', 'improv', 'exams', 'plans', 'admin', 'land', 'groove-echo', 'odd-echo', 'time-lock', 'ghost-control', 'rudiment-rush', 'groove-off', 'licks', 'transcribe-coach', 'chordfinder', 'mysong', 'chordbuilder', 'playback', 'voicingsprint', 'changerace', 'walkchanges', 'rootsear', 'harmonyhold', 'singinterval', 'kitread', 'namegroove', 'depth', 'bordercontrol', 'whichbrother', 'runcatcher', 'compcaller', 'elevator', 'guidetone', 'call5432', 'enclosure', 'crossword', 'holdnote', 'diary', 'staffrunner', 'rootcatch', 'strumchange', 'rebound', 'singback', 'thirdjump', 'darkside', 'recordings', 'encore', 'whichpair', 'euclid', 'mirror', 'tonnetz', 'teach', 'challenges', 'classical', 'earround', 'me', 'alltools'] as Route[]).includes(h as Route) ? (h as Route) : 'home';
+  return (['path', 'arcade', 'settings', 'diagnostics', 'games', 'friends', 'skills', 'daily', 'duel', 'online', 'drone', 'classes', 'ghost', 'truefalse', 'vocal', 'singalong', 'perform', 'learned', 'intake', 'tuner', 'metronome', 'songs', 'repertoire', 'drills', 'workout', 'workoutrun', 'peakhunter', 'rush-chord', 'rush-note', 'rush-fretboard', 'rush-interval', 'rush-keysig', 'rush-progression', 'rush-voicing', 'rush-scale', 'rush-standard', 'reharm', 'transcribe', 'bhtime', 'riffecho', 'polylock', 'gameboard', 'flight', 'pitchmemory', 'nametune', 'tuneup', 'highway', 'melodypuzzle', 'charts', 'slowdown', 'pieces', 'mixer', 'insights', 'groove', 'welcome', 'coursestart', 'puzzle', 'improv', 'exams', 'plans', 'admin', 'land', 'groove-echo', 'odd-echo', 'time-lock', 'ghost-control', 'rudiment-rush', 'groove-off', 'licks', 'transcribe-coach', 'chordfinder', 'mysong', 'chordbuilder', 'playback', 'voicingsprint', 'changerace', 'walkchanges', 'rootsear', 'harmonyhold', 'singinterval', 'kitread', 'namegroove', 'depth', 'bordercontrol', 'whichbrother', 'runcatcher', 'compcaller', 'elevator', 'guidetone', 'call5432', 'enclosure', 'crossword', 'holdnote', 'diary', 'staffrunner', 'rootcatch', 'strumchange', 'rebound', 'singback', 'singline', 'thirdjump', 'darkside', 'recordings', 'encore', 'whichpair', 'euclid', 'mirror', 'tonnetz', 'teach', 'challenges', 'classical', 'earround', 'me', 'alltools'] as Route[]).includes(h as Route) ? (h as Route) : 'home';
 };
 
 /** The level a generated modes lesson was made at (from its first question's pool size). */
@@ -6954,6 +6956,7 @@ export function App() {
           key={improvCheck.current ? `improv-check-${improvCheck.current.rid}` : (improvInit.current?.id ?? (improvLevelOpen.current ? `improv-lv-${improvLevelOpen.current.n}` : 'improv'))}
           check={improvCheck.current}
           improvLog={axisReaders(progress.axisRows).improvLog(wCourse)}
+          gameTile={COURSE_GAMES[wCourse].includes('singline') ? <SingLineTile lang={s.uiLang} ladder={progress.gameTiers?.[tierKey('singline')]?.ladder} tier={tierFor('singline')} onOpen={() => go('singline')} /> : null}
           onCheckTake={async (t) => {
             // the check's takes are rated results too (XP, league, rating), then the one block writer with the round id
             const e = t.event;
@@ -7482,6 +7485,30 @@ export function App() {
         if (g === 'rebound') return <ReboundBall key={g} {...props} />;
         return <SingBack key={g} {...props} />;
       })}
+      {route === 'singline' &&
+        (() => {
+          // SPEC-SING-YOUR-LINE: one route (the Improvise tile and the games card open it). XP, the game board, badges and
+          // its own ladder (gameTiers) follow the run; it never moves the Path, a level or a rating (no noteGameStep).
+          const g = 'singline';
+          const key = `game:${g}`;
+          const title = GAMES2.find((x) => x.id === g)![s.uiLang][0];
+          return (
+            <SingLine
+              lang={s.uiLang}
+              settings={s}
+              saved={loadSlot<unknown>(key)?.data ?? null}
+              onSave={(st: unknown | null) => (st ? saveSlot(key, { title, route: g, done: 0, total: 0, data: st }) : clearSlot(key))}
+              onExit={() => go('arcade')}
+              onResult={(r: { score: number; detail?: unknown }) => {
+                void store.recordGame2(g, r.score, undefined, (r.detail ?? {}) as Record<string, unknown>).then(setProgress);
+                noteGameBest(g, r.score, r.detail);
+              }}
+              best={progress.bests?.[g]}
+              tier={tierFor(g)}
+              ladder={progress.gameTiers?.[tierKey(g)]?.ladder}
+            />
+          );
+        })()}
       {route === 'gameboard' && (
         <GameBoard
           lang={s.uiLang}

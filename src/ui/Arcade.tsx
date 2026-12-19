@@ -27,6 +27,8 @@ import { tierCard, tierInfo, tierKey, tierSpec } from '../engine/gameTiers';
 import { TierBadge } from './TierChips';
 import { isTypingTarget } from './typingTarget';
 import { ReportButton } from './ReportProblem';
+import { SingLineChip } from './SingLineTile';
+import { useMidiKeyboard } from './midiKeyboard';
 
 const fill = (s: string, v: Record<string, string | number>) => Object.entries(v).reduce((a, [k, x]) => a.replaceAll(`{${k}}`, String(x)), s);
 
@@ -201,7 +203,7 @@ export const GAME_CATS: { id: GameCat; en: string; he: string }[] = [
   { id: 'instrument', en: 'Instrument & sound', he: 'כלי וסאונד' },
   { id: 'social', en: 'Against others', he: 'מול אחרים' },
 ];
-export const GAMES2: { id: 'drills' | 'highway' | 'flight' | 'melodypuzzle' | 'nametune' | 'tuneup' | 'pitchmemory' | 'rush-chord' | 'rush-note' | 'rush-fretboard' | 'rush-interval' | 'rush-keysig' | 'rush-progression' | 'peakhunter' | 'rush-voicing' | 'rush-scale' | 'rush-standard' | 'reharm' | 'transcribe' | 'bhtime' | 'riffecho' | 'polylock' | 'land' | 'groove-echo' | 'odd-echo' | 'time-lock' | 'ghost-control' | 'rudiment-rush' | 'groove-off' | 'playback' | 'voicingsprint' | 'changerace' | 'walkchanges' | 'rootsear' | 'harmonyhold' | 'singinterval' | 'kitread' | 'namegroove' | 'guidetone' | 'call5432' | 'enclosure' | 'crossword' | 'holdnote' | 'bordercontrol' | 'whichbrother' | 'runcatcher' | 'compcaller' | 'elevator' | 'staffrunner' | 'rootcatch' | 'strumchange' | 'rebound' | 'singback' | 'thirdjump' | 'darkside' | 'whichpair' | 'euclid' | 'mirror' | 'tonnetz'; hue: string; cat: GameCat; en: [string, string]; he: [string, string] }[] = [
+export const GAMES2: { id: 'drills' | 'highway' | 'flight' | 'melodypuzzle' | 'nametune' | 'tuneup' | 'pitchmemory' | 'rush-chord' | 'rush-note' | 'rush-fretboard' | 'rush-interval' | 'rush-keysig' | 'rush-progression' | 'peakhunter' | 'rush-voicing' | 'rush-scale' | 'rush-standard' | 'reharm' | 'transcribe' | 'bhtime' | 'riffecho' | 'polylock' | 'land' | 'groove-echo' | 'odd-echo' | 'time-lock' | 'ghost-control' | 'rudiment-rush' | 'groove-off' | 'playback' | 'voicingsprint' | 'changerace' | 'walkchanges' | 'rootsear' | 'harmonyhold' | 'singinterval' | 'kitread' | 'namegroove' | 'guidetone' | 'call5432' | 'enclosure' | 'crossword' | 'holdnote' | 'bordercontrol' | 'whichbrother' | 'runcatcher' | 'compcaller' | 'elevator' | 'staffrunner' | 'rootcatch' | 'strumchange' | 'rebound' | 'singback' | 'thirdjump' | 'darkside' | 'whichpair' | 'euclid' | 'mirror' | 'tonnetz' | 'singline'; hue: string; cat: GameCat; en: [string, string]; he: [string, string] }[] = [
   { id: 'rush-chord', hue: 'var(--hue-pitch)', cat: 'read', en: ['Chord Rush', 'Name chords on the neck, keys or staff — 60 seconds.'], he: ['מרוץ אקורדים', 'זהו אקורדים על הצוואר, הקלידים או החמשה — 60 שניות.'] },
   { id: 'rush-note', hue: 'var(--hue-reading)', cat: 'read', en: ['Note Rush', 'Read notes off the staff as fast as you can.'], he: ['מרוץ תווים', 'קראו תווים מהחמשה הכי מהר שאפשר.'] },
   { id: 'rush-keysig', hue: 'var(--hue-reading)', cat: 'read', en: ['Key Signature Rush', 'Sharps and flats → the key, fast.'], he: ['מרוץ סימני מפתח', 'דיאזים ובמולים → הסולם, מהר.'] },
@@ -273,6 +275,8 @@ export const GAMES2: { id: 'drills' | 'highway' | 'flight' | 'melodypuzzle' | 'n
   { id: 'mirror', hue: 'var(--hue-pitch)', cat: 'ear', en: ['Mirror', 'Tap the mirror of a note or chord around the key’s axis — fast.'], he: ['מראה', 'מקישים על ההשתקפות של צליל או אקורד סביב הציר — מהר.'] },
   // Symmetry unit.
   { id: 'tonnetz', hue: 'var(--hue-pitch)', cat: 'ear', en: ['Tonnetz', 'Walk the triad grid with P, L, R to the target in the fewest moves.'], he: ['טונץ', 'הולכים ברשת המשולשים, צליל אחד זז בכל מהלך, אל היעד בכמה שפחות מהלכים.'] },
+  // SPEC-SING-YOUR-LINE (owner 2026-12-18): sing a line you hear inside, then play it; MIDI keyboard only.
+  { id: 'singline', hue: 'var(--hue-voice)', cat: 'instrument', en: ['Sing Your Line', 'Sing a line you hear inside, then play it.'], he: ['שרים ומנגנים', 'שרים קו ששומעים בפנים, ואז מנגנים אותו.'] },
 ];
 
 /** The games list's head and the tools strip's name (the places' and tools' words live in navRegistry.ts). */
@@ -325,6 +329,7 @@ export const GAME_GLYPH: Record<string, GlyphKind> = {
   guidetone: 'guidetone', call5432: 'call5432', enclosure: 'enclosure', crossword: 'crossword', holdnote: 'holdnote',
   staffrunner: 'staffrunner', rootcatch: 'rootcatch', strumchange: 'strumchange', rebound: 'rebound', singback: 'singback',
   thirdjump: 'thirdjump', darkside: 'darkside', whichpair: 'whichpair', euclid: 'euclid', mirror: 'mirror',
+  singline: 'singline',
 };
 const CAT_COLOR: Record<string, string> = { ear: DOMAIN_COLOR.ear, rhythm: DOMAIN_COLOR.rhythm, memory: DOMAIN_COLOR.harmony, read: DOMAIN_COLOR.theory, voice: DOMAIN_COLOR.voice, instrument: DOMAIN_COLOR.play, social: '#EDE6F7' };
 
@@ -379,7 +384,11 @@ export function PlayScreen({ t, progress, onGame, onTrueFalse, onDuel, onOnline,
   // "Your level · next" on every game card (GAMES_TIERS_PLAN §2.2); social sets use the course level instead.
   const { mine } = useCourse();
   const ratingsNow = ratingsOf(progress);
+  // SPEC-SING-YOUR-LINE §2.1: its card shows its own level and stage (a ladder, not a tier bar), or "Needs a MIDI
+  // keyboard" without one, and then sits after the playable cards.
+  const kb = useMidiKeyboard();
   const tierChip = (key: string) => {
+    if (key === 'singline') return <SingLineChip lang={lang} ladder={progress.gameTiers?.[tierKey(key)]?.ladder} tier={tierInfo(key, ratingsNow, progress.gameTiers?.[tierKey(key)], course, mine)} midiOn={kb.on} size="card" />;
     if (!tierSpec(key) || key === 'duel' || key === 'daily' || key === 'ghost') return null;
     const st = progress.gameTiers?.[tierKey(key)];
     const c = tierCard(tierInfo(key, ratingsNow, st, course, mine), st);
@@ -390,7 +399,7 @@ export function PlayScreen({ t, progress, onGame, onTrueFalse, onDuel, onOnline,
     { key: 'rhythm', hue: 'var(--hue-time)', title: t.beatEcho, blurb: t.beatEchoBlurb, extra: best(progress.games?.rhythm), onClick: () => onGame('rhythm') },
     { key: 'truefalse', hue: 'var(--hue-pitch)', title: t.trueFalse, blurb: t.tfBlurb, extra: progress.tfBest && Object.keys(progress.tfBest).length ? best(Math.max(...Object.values(progress.tfBest))) : undefined, onClick: onTrueFalse },
     { key: 'ghost', hue: 'var(--hue-creative)', title: t.ghostRace, blurb: t.ghostBlurb, onClick: onGhost },
-    ...(onGame2 ? GAMES2.map((g) => ({ key: g.id, cat: g.cat, hue: g.hue, title: g[lang][0], blurb: course === 'drums' && DRUMS_BLURB[g.id] ? DRUMS_BLURB[g.id][lang] : course === 'bass' && BASS_BLURB[g.id] ? BASS_BLURB[g.id][lang] : (COURSE_BLURB[course]?.[g.id]?.[lang] ?? g[lang][1]), extra: progress.bests?.[g.id] ? best(progress.bests[g.id]) : undefined, onClick: () => onGame2(g.id) })) : []),
+    ...(onGame2 ? GAMES2.map((g) => ({ key: g.id, cat: g.cat, hue: g.hue, title: g[lang][0], blurb: course === 'drums' && DRUMS_BLURB[g.id] ? DRUMS_BLURB[g.id][lang] : course === 'bass' && BASS_BLURB[g.id] ? BASS_BLURB[g.id][lang] : (COURSE_BLURB[course]?.[g.id]?.[lang] ?? g[lang][1]), extra: progress.bests?.[g.id] && g.id !== 'singline' ? best(progress.bests[g.id]) : undefined, onClick: () => onGame2(g.id) })) : []),
     // The groove trainer (fading click, pocket, swing) is a drums-course game too (0.65).
     ...(hub ? [{ key: 'groove', cat: 'rhythm' as GameCat, hue: 'var(--hue-time)', title: lang === 'he' ? 'מאמן הגרוב' : 'Groove trainer', blurb: lang === 'he' ? 'קליק שנעלם, כיס וסווינג — האם הזמן נשאר שלכם?' : 'A fading click, the pocket, swing — does the time stay yours?', onClick: () => hub('groove') }] : []),
     { key: 'duel', hue: 'var(--hue-voice)', title: t.duel, blurb: t.duelBlurb, onClick: onDuel },
@@ -524,7 +533,7 @@ export function PlayScreen({ t, progress, onGame, onTrueFalse, onDuel, onOnline,
         ))}
       </div>
       {GAME_CATS.filter((c) => catNow === 'all' || catNow === c.id).map((gc) => {
-        const list = cards.filter((c) => (c.cat ?? CAT_OF[c.key] ?? 'social') === gc.id);
+        const list = cards.filter((c) => (c.cat ?? CAT_OF[c.key] ?? 'social') === gc.id).sort((x, y) => (kb.on ? 0 : Number(x.key === 'singline') - Number(y.key === 'singline')));
         if (!list.length) return null;
         return (
           <section key={gc.id} className="play-section" aria-label={gc[lang]}>

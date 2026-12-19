@@ -1946,6 +1946,16 @@ Object.assign(GLYPHS, {
       {head(18, 8, 5.2, 3.9)}
     </>
   ),
+  // Sing Your Line (SPEC-SING-YOUR-LINE): a sung note over three keys, an arc from the voice to the head.
+  singline: (
+    <>
+      <path d="M-26 6 H26 V24 H-26 Z" {...sw} strokeWidth={2} />
+      <path d="M-12 6 V16 M0 6 V16 M12 6 V16" {...sw} strokeWidth={3.2} />
+      <path d="M-22 -6 Q-12 -20 -2 -10" {...sw} strokeWidth={2.2} />
+      {head(8, -6, 5.2, 3.9)}
+      <path d="M13 -7 V-26 Q19 -23 19 -16" {...sw} strokeWidth={1.8} />
+    </>
+  ),
 });
 // HARMONY-REHARM still-open games, one drawn symbol each.
 Object.assign(GLYPHS, {

@@ -100,8 +100,13 @@ export interface SungNote {
  */
 export function segmentNotes(
   frames: SungFrame[],
-  { minConfidence = 0.8, jump = 0.7, hold = 3, minSec = 0.14, gapFrames = 2 } = {},
+  { minConfidence = 0.8, jump = 0.7, hold = 3, minSec = 0.14, gapFrames = 2, splitOnAttack = false } = {},
 ): SungNote[] {
+  // SPEC-SING-YOUR-LINE §6.1 (R6): with splitOnAttack a new note also starts at the same pitch on an energy re-attack
+  // (+6 dB within 60 ms over the quietest frame of the note so far), so "da-da-da" is three notes. Off by default.
+  const ATTACK_DB = 6;
+  const ATTACK_SEC = 0.06;
+  let low: { t: number; rms: number } | null = null;
   const med = (xs: number[]) => {
     const s = xs.slice().sort((a, b) => a - b);
     const m = s.length >> 1;
@@ -132,7 +137,17 @@ export function segmentNotes(
     const m = hzToMidi(f.hz!);
     if (!cur) {
       cur = { start: f.t, end: f.t, midis: [m] };
+      low = { t: f.t, rms: f.rms };
       continue;
+    }
+    if (splitOnAttack && low) {
+      if (f.rms > 0 && low.rms > 0 && 20 * Math.log10(f.rms / low.rms) >= ATTACK_DB && f.t - low.t <= ATTACK_SEC + 1e-6) {
+        close();
+        cur = { start: f.t, end: f.t, midis: [m] };
+        low = { t: f.t, rms: f.rms };
+        continue;
+      }
+      if (f.rms <= low.rms || f.t - low.t > ATTACK_SEC) low = { t: f.t, rms: f.rms };
     }
     const center = med(cur.midis.length > 4 ? cur.midis.slice(2) : cur.midis);
     if (Math.abs(m - center) > jump) {

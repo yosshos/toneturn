@@ -115,7 +115,7 @@ export const GAME_STEP_GLYPH: Record<string, GlyphKind> = {
   // AUDIT-GAMES §4.2 new games (their Arcade symbols).
   guidetone: 'guidetone', call5432: 'call5432', enclosure: 'enclosure', crossword: 'crossword', holdnote: 'holdnote',
   // AUDIT-7 hole #14: the beginner game per instrument.
-  staffrunner: 'staffrunner', rootcatch: 'rootcatch', strumchange: 'strumchange', rebound: 'rebound', singback: 'singback',
+  staffrunner: 'staffrunner', rootcatch: 'rootcatch', strumchange: 'strumchange', rebound: 'rebound', singback: 'singback', singline: 'singline',
   // HARMONY-REHARM still-open games.
   thirdjump: 'thirdjump', darkside: 'darkside',
   // Triad pairs, deep: the Which Pair? game.

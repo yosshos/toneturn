@@ -100,6 +100,8 @@ const HOW: Record<string, Src> = {
   singinterval: { how: t('90 seconds. A right note scores; a wrong note or a long silence costs 3 s.', '90 שניות. צליל נכון מזכה בניקוד; צליל שגוי או שתיקה ארוכה עולים 3 שניות.') },
   runcatcher: { how: t('Three lives. A badly missed run costs one.', 'שלושה חיים. ראן שהוחטא בגדול עולה בחיים.') },
   singback: { how: beginnerHow() },
+  // SPEC-SING-YOUR-LINE (mockup screen 3): the inputs rule (O5) is the how-line (the Why? row's marks carry their legend on the take screen)
+  singline: { how: t('Mic: your voice only. Keys: by MIDI.', 'מיקרופון: רק הקול. מקשים: מהמקלדת המחוברת.') },
   // instrument
   voicingsprint: { how: t('A voicing counts once all its notes are down; a wrong one costs 2 seconds.', 'וויסינג נספר כשכל הצלילים שלו לחוצים; שגוי עולה 2 שניות.') },
   compcaller: { how: t('Four takes, three lives. Each is graded on the called rhythm, switched on the bar.', 'ארבע הקלטות, שלושה חיים. כל אחת נבדקת לפי המקצב שנקרא, עם החלפה על התיבה.') },

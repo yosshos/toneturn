@@ -72,3 +72,5 @@ import './level-bar.css';
 import './ui/session/frame.css';
 // the take's presentation modes: the keyboard diagram, the name card, the ear card (KeysDiagram.tsx)
 import './keysdiagram.css';
+// Sing Your Line: the take, the levels sheet, its Improvise tile and games-card chip (SingLine.tsx, SingLineTile.tsx)
+import './singline.css';
