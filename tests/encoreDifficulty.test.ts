@@ -1,15 +1,14 @@
 // Encore difficulty and XP (SPEC-PHRASE-STUDIO §10): the worked examples, the property tests, and the calibration
-// against the placed difficulty of built-in technique levels (LEVEL_PLACEMENT, grade-cited).
+// against the placed difficulty of built-in technique levels (the frozen grade-cited reference, encoreCalibrationSet.ts).
 import { describe, expect, it } from 'vitest';
 import { baseXp, badge, capXp, completionBonus, dailyCap, difficultyOf, drillInput, effectiveLength, fingerprint, gradeOf, keyBonus, novelty, phraseDifficulty, similarity, takeXp, whyLine, xpPreview, PHRASE_DIFF_V, type DNote } from '../src/engine/encore/difficulty';
 import { keyOrder, planOf } from '../src/engine/encore/phrase';
 import { catalog } from '../src/engine/drills/generate';
 import { itemTargetBpm, levelDrills } from '../src/engine/drills/plan';
-import { LEVEL_PLACEMENT } from '../src/engine/levelPlacement';
-import { HARMONY_ORDER_PLACEMENT } from '../src/engine/harmonyOrder';
 import { LICKS } from '../src/engine/licks';
 import { lickToPhrase } from '../src/engine/encore/library';
 import { BEBOP, BEBOP2, CDE, CDE16, phrase } from './encoreFixtures';
+import { ENCORE_CALIBRATION } from './encoreCalibrationSet';
 
 const cleanAt = (l: ReturnType<typeof BEBOP>, key = l.homeKey ?? 0, bpm = planOf(l).goalBpm) => {
   const d = phraseDifficulty(l, key, bpm);
@@ -150,18 +149,20 @@ describe('XP rules (§10.5, §10.7)', () => {
 
 describe('calibration against the built-in levels (§10.8)', () => {
   // A level's model difficulty = the median D of its items (every key, every variant) at their target tempo; the placed
-  // difficulty = LEVEL_PLACEMENT (grade-cited). Levels placed by a skill the notes don't show stay out (owner-approved,
+  // difficulty = ENCORE_CALIBRATION (grade-cited, frozen). Levels placed by a skill the notes don't show stay out (owner-approved,
   // §10.8.7): improvisation, pedalling and gig skills (accompanying, stamina), the sight-reading quick-study levels
   // (k-read 13–15: changing metres at sight, a lead sheet with band hits, any key with a 30-second look) and every level
   // played with the band (the k-tpair vamp / ii–V / comping / blues / form levels).
   // The cadence chart library (k-cadlib) is placed by the voicing it asks for, not by its notes' difficulty: left out.
-  // So are the steps SPEC-HARMONY-ORDER §4.2 / §18 re-rates after the step that teaches their voicing (HARMONY_ORDER_PLACEMENT: rootless,
-  // quartal, upper structures, the 6th-chord shells): placed by the teaching order, not by a grade or by the notes.
+  // The set and its placed values are the frozen reference in encoreCalibrationSet.ts (71 levels, the grade-cited placements of
+  // 0.230): the path rating is now derived from the content tier, so neither a new level nor a re-derived rating moves it.
+  // The steps SPEC-HARMONY-ORDER §4.2 / §18 re-rates after the voicing they teach (rootless, quartal, upper structures, the 6th-chord
+  // shells) are placed by the teaching order, not by a grade or the notes: they were never in the set.
   const rows: { id: string; fam: string; placed: number; D: number }[] = [];
   for (const fam of catalog())
     for (const lv of fam.levels) {
-      const placed = LEVEL_PLACEMENT[lv.id];
-      if (!placed || HARMONY_ORDER_PLACEMENT[lv.id] !== undefined || /impro|pedal|gig|cadlib/.test(lv.id) || /^k-read-1[3-5]$/.test(lv.id) || /^control-1[3-6]$/.test(lv.id)) continue; // control-13…16: touch/dynamics levels (MEASUREMENT-AUDIT E1–E4), placed by what the notes can't show
+      const placed = ENCORE_CALIBRATION[lv.id];
+      if (!placed || /impro|pedal|gig|cadlib/.test(lv.id) || /^k-read-1[3-5]$/.test(lv.id) || /^control-1[3-6]$/.test(lv.id)) continue; // control-13…16: touch/dynamics levels (MEASUREMENT-AUDIT E1–E4), placed by what the notes can't show
       let ds;
       try {
         ds = levelDrills(lv, 'fifths-up');
