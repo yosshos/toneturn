@@ -85,7 +85,7 @@ function standardLine(course: CourseId, level: number, lang: Lang): string | nul
 }
 
 /** §6.11 the moment for a set of records (one session's): null when none is a moment (Level 0 only, course only). */
-export function LevelUpMoment({ records, lang, onContinue, alsoBadges = [] }: { records: readonly LevelUp[]; lang: Lang; onContinue: () => void; /** SPEC-BADGES §6.2 row 3 / §6.4: the session's badge names on the same "Also" line, after the extra level-ups (the caller keeps it to 2 names in all). */ alsoBadges?: readonly string[] }) {
+export function LevelUpMoment({ records, lang, onContinue, alsoBadges = [], xp }: { records: readonly LevelUp[]; lang: Lang; onContinue: () => void; /** SPEC-XP §3.2 bonus moments: the level-up's XP chip ("+250 XP"), only once the XP switch is on (absent = no chip). */ xp?: number; /** SPEC-BADGES §6.2 row 3 / §6.4: the session's badge names on the same "Also" line, after the extra level-ups (the caller keeps it to 2 names in all). */ alsoBadges?: readonly string[] }) {
   const quiet = useCoachQuiet();
   const rw = levelUpRewards(records);
   if (quiet || !rw.moments.length) return null;
@@ -123,6 +123,11 @@ export function LevelUpMoment({ records, lang, onContinue, alsoBadges = [] }: { 
         <h2 className="lu-title" id="lu-title">
           <LevelText k="reached" lang={lang} vars={{ n: lead.to }} />
         </h2>
+        {xp !== undefined && xp > 0 && (
+          <p className="lu-xp" data-lu-xp={xp}>
+            <bdi dir="ltr">+{xp} XP</bdi>
+          </p>
+        )}
         {leadN && 'shared' in leadN && (
           <p className="lu-line" data-rise-shared="1">
             {lang === 'he' ? 'נספר בכל המסלולים.' : 'Counts in every track.'}

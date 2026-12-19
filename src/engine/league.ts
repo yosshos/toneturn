@@ -2,6 +2,8 @@
 // stacked from middle C (C13♯11, the chord of the overtone series). The same rules as the server
 // (migration 20, toneturn_league_move). Pure.
 
+import { LEAGUE_MIN_XP_V2, xpV2Live } from './xp';
+
 export interface LeagueTier {
   tier: number;
   /** The note this tier adds to the chord (MIDI, from middle C). */
@@ -32,19 +34,21 @@ export const LADDER: LeagueTier[] = [
 export const TOP_TIER = LADDER.length;
 export const NINTH_TIER = 5;
 export const tierOf = (tier: number) => LADDER[Math.max(1, Math.min(TOP_TIER, tier)) - 1];
+/** The weekly XP a tier asks to promote: the old scale, or SPEC-XP's new one from the switch Monday (xp.ts). */
+export const minXpOf = (tier: number, v2 = xpV2Live()): number => (v2 ? (LEAGUE_MIN_XP_V2[tierOf(tier).tier] ?? tierOf(tier).minXp) : tierOf(tier).minXp);
 
 /** The move at the end of the week (+1 / −1 / 0): the server's rule. */
-export function leagueMove(tier: number, rank: number, n: number, xp: number): -1 | 0 | 1 {
+export function leagueMove(tier: number, rank: number, n: number, xp: number, v2 = xpV2Live()): -1 | 0 | 1 {
   const T = tierOf(tier);
-  if (xp > 0 && tier < TOP_TIER && rank <= T.promote && xp >= T.minXp) return 1;
+  if (xp > 0 && tier < TOP_TIER && rank <= T.promote && xp >= minXpOf(tier, v2)) return 1;
   if (n >= 10 && tier > 1 && rank > n - T.relegate) return -1;
   return 0;
 }
 
 /** Zone of a place for the live table: 'up' also needs the weekly XP the tier asks for. */
-export function leagueZone(place: number, n: number, tier: number, xp = Infinity): 'up' | 'up-needs-xp' | 'down' | 'stay' {
+export function leagueZone(place: number, n: number, tier: number, xp = Infinity, v2 = xpV2Live()): 'up' | 'up-needs-xp' | 'down' | 'stay' {
   const T = tierOf(tier);
-  if (tier < TOP_TIER && place <= T.promote) return xp >= T.minXp ? 'up' : 'up-needs-xp';
+  if (tier < TOP_TIER && place <= T.promote) return xp >= minXpOf(tier, v2) ? 'up' : 'up-needs-xp';
   if (n >= 10 && tier > 1 && place > n - T.relegate) return 'down';
   return 'stay';
 }

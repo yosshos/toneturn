@@ -13,7 +13,7 @@ import { Icon, type IconKey } from '../icons';
 import { PracticeCalendar } from '../OverTimeCharts';
 import { SmallLine } from '../ProgressOverTime';
 import type { Momentum } from '../../engine/momentum';
-import { BOOST_AT, momentumLine } from '../../engine/momentum';
+import { MOMENTUM_HIGH, momentumLine } from '../../engine/momentum';
 import { levelUpRewards, type LevelUp } from '../../engine/progressModel';
 import { badgeName, shelfLine } from '../../engine/badgeText';
 import { levelUpAlsoBadges, shelfRest, type SessionBadges } from '../../engine/badgeMoment';
@@ -256,7 +256,7 @@ export function WorkoutDebrief({ lang, reward: r, momentum, feedback, onShare, o
               ))}
             </ul>
           )}
-          {momentum && <p className={`k-note se-mline${momentum.score >= BOOST_AT ? ' se-boost' : ''}`}>{momentumLine(momentum)[lang]}</p>}
+          {momentum && <p className={`k-note se-mline${momentum.score >= MOMENTUM_HIGH ? ' se-boost' : ''}`}>{momentumLine(momentum)[lang]}</p>}
           {r.stretch && <p className="se-stretch">{stretchText(r.stretch)[lang]}</p>}
           {/* SKILLS-FIX §1.5 rule 3: a round put off this session, in an area not worked since */}
           <RoundEndRowSlot course={course} lang={lang} />

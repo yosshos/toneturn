@@ -47,7 +47,7 @@ export const compactTags = (tags: Tag[]): Tag[] | undefined => (tags.length ? ta
 import { ratingGain, SKILLS, type RatingEvent, type Ratings } from '../engine/rating';
 import { bumpCount, foldFromMemo, mergeBase, mergeCounts, mergePeaks, mergeRecords, mergeStatsDays, mergeStatsHours, statsAfterEvents, statsAfterResult, trimIntoBase } from '../engine/stats';
 import { gameEvents } from '../engine/gameRating';
-import { afterRun, clearsRun, gameXp, gameXpLeft, isTier, ladderAfterRun, LADDER_STAGES, TIERS, tierDifficulty, tierKey, tierSpec, type DailyBand, type DynName, type GameTiers, type LadderStage } from '../engine/gameTiers';
+import { afterRun, clearsRun, gameXp, isTier, ladderAfterRun, LADDER_STAGES, TIERS, tierDifficulty, tierKey, tierSpec, type DailyBand, type DynName, type GameTiers, type LadderStage } from '../engine/gameTiers';
 import { medalFor, weekId, type Medal } from '../engine/adaptive';
 import type { Naming } from '../engine/pitch';
 import type { KV } from './kv';
@@ -199,8 +199,6 @@ export interface Progress {
   gameKeys?: Record<string, import('../engine/drills/types').ItemState>;
   /** Game tiers (GAMES_TIERS_PLAN): cleared tier, last runs and bests per tier, per game. */
   gameTiers?: GameTiers;
-  /** XP games gave per local day (the 100-a-day cap). */
-  gameXpDays?: Record<string, number>;
   /** The last tier a run cleared (the one-line message on the next screen). */
   lastTierClear?: { game: string; tier: DynName; at: string };
   /** Recent tiered runs (quests read today's; badges read the cleared state). */
@@ -273,7 +271,7 @@ export const PROGRESS_FIELD_CLASS: Record<keyof Progress, 'replace' | 'merge' | 
   earPlaced: 'rebuilt', ownAnswered: 'rebuilt', quickPassed: 'rebuilt', pquickCount: 'rebuilt',
   resultDays: 'rebuilt', resultAreas: 'rebuilt', firstRow: 'rebuilt', finePitch: 'rebuilt', badgeFacts: 'merge',
   games: 'replace', daily: 'replace', ghosts: 'replace', tfBest: 'replace', bests: 'replace', vocal: 'replace', lastTierClear: 'replace',
-  pitchMemory: 'replace', gameKeys: 'replace', gameTiers: 'replace', gameXpDays: 'replace', tierRuns: 'replace', granted: 'replace', openTakeXp: 'replace',
+  pitchMemory: 'replace', gameKeys: 'replace', gameTiers: 'replace', tierRuns: 'replace', granted: 'replace', openTakeXp: 'replace',
   ratingEvents: 'merge', drillItems: 'merge', axisRows: 'merge', snapshots: 'merge', puzzles: 'merge', stats: 'merge', statsDays: 'merge', statsHours: 'merge', peaks: 'merge',
   counts: 'merge', records: 'merge', awards: 'replace', ranks: 'merge', badges: 'merge', ratingBase: 'merge', sessions: 'merge', sessionTotals: 'merge',
   paidBonuses: 'merge', takeCounts: 'merge', weekGains: 'merge', momentumWeeks: 'merge', raiseAskedOn: 'merge', sessionEnd: 'merge',
@@ -1225,7 +1223,7 @@ export const isGameResult = (lessonId: string) => lessonId.startsWith(GAME_RESUL
 
 /**
  * A finished game at a tier (GAMES_TIERS_PLAN P1): the tier state moves (2 of the last 3 runs clear it, no
- * demotion), and the game's XP (× tier, at most 25, at most 100 a day from games) is recorded as a result with the
+ * demotion), and the game's XP (× tier, at most 25; SPEC-XP Q5: no daily cap) is recorded as a result with the
  * course, so the weekly league, the daily goal ring and the per-course split see games. Pure and idempotent by `runId`.
  */
 /** A ladder game's run (GameTierSpec.ladder): its level, stage and line from the run detail, else null. */
@@ -1256,13 +1254,10 @@ export function applyGameRun(
         return { state: { ...cur, best: { ...cur.best, [run.tier]: Math.max(cur.best[run.tier] ?? 0, run.score) }, runs: cur.runs + 1, at, ladder: l.state }, newlyCleared: null };
       })()
     : afterRun(p.gameTiers?.[key], run.tier, pass, run.score, at, { part: runPart, needParts: tierSpec(run.game)?.tiers[run.tier]?.distinctParts });
-  const day = localDay(now);
-  const today = p.gameXpDays?.[day] ?? 0;
-  const xp = Math.min(gameXp(run.game, run.tier, run.score, run.detail), gameXpLeft(today));
-  const days = { ...(p.gameXpDays ?? {}), [day]: today + xp };
-  for (const k of Object.keys(days).sort().slice(0, -60)) delete days[k];
+  // SPEC-XP Q5 (owner 2026-12-19): the 100-a-day games cap is deleted; time and the repeat rule limit games
+  const xp = gameXp(run.game, run.tier, run.score, run.detail);
   const tierRuns = [...(p.tierRuns ?? []), { game: key, tier: run.tier, pass, ...(newlyCleared ? { cleared: true } : {}), at, ...(run.course ? { course: run.course } : {}) }].slice(-60);
-  let next: Progress = { ...p, gameTiers: { ...(p.gameTiers ?? {}), [key]: state }, gameXpDays: days, tierRuns, ...(newlyCleared ? { lastTierClear: { game: key, tier: newlyCleared, at } } : {}) };
+  let next: Progress = { ...p, gameTiers: { ...(p.gameTiers ?? {}), [key]: state }, tierRuns, ...(newlyCleared ? { lastTierClear: { game: key, tier: newlyCleared, at } } : {}) };
   if (xp > 0) {
     const d = (run.detail && typeof run.detail === 'object' ? run.detail : {}) as Record<string, unknown>;
     const answered = (typeof d.right === 'number' ? d.right : 0) + (typeof d.wrong === 'number' ? d.wrong : 0);
@@ -1292,13 +1287,9 @@ export function applyPuzzleSolve(p: Progress, pts: number, course: import('../en
   const day = localDay(now);
   const sessionId = `game:prog-puzzle:${day.replace(/-/g, '')}`;
   if (p.applied.includes(`complete:${sessionId}`)) return p;
-  const today = p.gameXpDays?.[day] ?? 0;
-  const xp = Math.min(PUZZLE_XP, gameXpLeft(today));
-  if (xp <= 0) return p;
-  const days = { ...(p.gameXpDays ?? {}), [day]: today + xp };
-  for (const k of Object.keys(days).sort().slice(0, -60)) delete days[k];
+  const xp = PUZZLE_XP;
   const r: LessonResult = { lessonId: `${GAME_RESULT_PREFIX}prog-puzzle`, lessonVersion: 1, sessionId, ...resultTag(), completedAt: now.toISOString(), firstTry: 0, total: 2, xp, missed: [], items: [], ...(course ? { course } : {}) };
-  return applyResult({ ...p, gameXpDays: days }, r, now);
+  return applyResult(p, r, now);
 }
 
 /** SPEC-BADGES F10: the chorus share that writes `chorus:<level>`. */
@@ -1386,7 +1377,7 @@ export function mergeSyncedPure(reRead: Progress, out: { rows: readonly LessonRe
     // 3a. true device-local copies
     games: reRead.games, daily: reRead.daily, ghosts: reRead.ghosts, tfBest: reRead.tfBest, bests: reRead.bests, vocal: reRead.vocal,
     lastTierClear: reRead.lastTierClear, pitchMemory: reRead.pitchMemory, gameKeys: reRead.gameKeys, gameTiers: reRead.gameTiers,
-    gameXpDays: reRead.gameXpDays, tierRuns: reRead.tierRuns, granted: reRead.granted, openTakeXp: reRead.openTakeXp,
+    tierRuns: reRead.tierRuns, granted: reRead.granted, openTakeXp: reRead.openTakeXp,
     // 3b.
     statsDays: mergeStatsDays(reRead.statsDays, m.statsDays),
     statsHours: mergeStatsHours(reRead.statsHours, m.statsHours),

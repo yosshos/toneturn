@@ -114,7 +114,7 @@ describe('game tiers', () => {
     }
   });
 
-  it('game XP goes into a result with the course, capped at 100 a day', () => {
+  it('game XP goes into a result with the course; SPEC-XP Q5: no 100-a-day cap', () => {
     let p = emptyProgress();
     const now = new Date('2026-11-10T10:00:00');
     let total = 0;
@@ -123,8 +123,8 @@ describe('game tiers', () => {
       p = r.progress;
       total += r.xp;
     }
-    expect(total).toBe(100);
-    expect(p.xp).toBe(100);
+    expect(total).toBeGreaterThan(100);
+    expect(p.xp).toBe(total);
     const games = p.history.filter((h) => h.lessonId === 'game-rush-chord');
     expect(games.every((h) => h.course === 'keys' && h.total >= 2 && h.xp <= h.total * 20)).toBe(true);
     expect(p.gameTiers?.['rush-chord'].cleared).toBe('ff');

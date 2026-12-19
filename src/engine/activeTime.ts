@@ -31,8 +31,11 @@ export const SETUP_CAP_MS = 2 * 60_000;
  * (the count-in excluded), plus the setup time in the item since the previous take (active time only, the count-in
  * taken out). Without a measured start (an untimed take, the synthesized e2e take) the model's length stands in.
  */
+/** SPEC-XP §1.2: the play part alone (from the first expected note to the stop; the model length without a measured
+ *  start). XP reads only this part; the setup counts for minutes, never for XP. */
+export const takePlayMs = (o: { model: number; firstNoteAt: number | null; stopAt: number }): number => (o.firstNoteAt !== null && o.stopAt > o.firstNoteAt ? Math.min(TAKE_CAP_MS, o.stopAt - o.firstNoteAt) : o.model);
 export function takeActiveMs(o: { model: number; firstNoteAt: number | null; stopAt: number; setupMs?: number; countInMs?: number }): number {
-  const play = o.firstNoteAt !== null && o.stopAt > o.firstNoteAt ? Math.min(TAKE_CAP_MS, o.stopAt - o.firstNoteAt) : o.model;
+  const play = takePlayMs(o);
   const setup = Math.min(SETUP_CAP_MS, Math.max(0, (o.setupMs ?? 0) - (o.countInMs ?? 0)));
   return Math.max(1, Math.round(play + setup));
 }

@@ -4,7 +4,7 @@
 // chord), a move down is never a card, only a line on the league card.
 
 import { LeagueBadge, LeagueLadder } from './LeagueBadge';
-import { tierOf, TOP_TIER } from '../engine/league';
+import { minXpOf, tierOf, TOP_TIER } from '../engine/league';
 import { useCallback, useEffect, useState } from 'react';
 import { seedTier, tierSeed, type DynName } from '../engine/gameTiers';
 import { createDuel, leagueZone, myDuels, myLeague, submitDuel, type DuelKind, type DuelRow, type League } from '../cloud/compete';
@@ -50,7 +50,7 @@ export function LeagueCard({ t, lang, onBestTier, lastSeen, onSeen, history }: {
           <p className="field-hint" data-league-week="1">{LX.week}</p>
           {move && move.to < move.from && <p className="field-hint" data-league-down="1">{fill(LX.down, { tier: tierName })}</p>}
           {history && <CourseXpLine history={history} endsAt={league.endsAt} lang={lang} serverXp={league.members.find((m) => m.me)?.xp ?? null} />}
-          <p className="league-goal">{league.tier < TOP_TIER ? fill(tierOf(league.tier).minXp > 1 ? t.leagueGoalXp : t.leagueGoal, { n: tierOf(league.tier).promote, xp: tierOf(league.tier).minXp, next: t.leagueTiers[league.tier] }) : t.leagueTop}</p>
+          <p className="league-goal">{league.tier < TOP_TIER ? fill(minXpOf(league.tier) > 1 ? t.leagueGoalXp : t.leagueGoal, { n: tierOf(league.tier).promote, xp: minXpOf(league.tier), next: t.leagueTiers[league.tier] }) : t.leagueTop}</p>
         </div>
       </div>
       <LeagueLadder tier={league.tier} names={t.leagueTiers} />
