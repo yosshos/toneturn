@@ -161,7 +161,7 @@
 :root:root .em-cell i { border: 1px solid var(--line-strong); } /* feedback.css */
 :root:root .loop-passes i { border: 1px solid var(--line-strong); } /* feedback.css */
 :root:root .rule-chips li { border: 1px solid var(--line-strong); } /* feedback.css */
-:root:root .cc-row { border-left: 1px solid var(--line-strong); } /* feedback.css */
+:root:root .cc-row { border: 1px solid var(--line-strong); border-right: 0; margin-block: -1px; } /* feedback.css; the closing top and bottom edge sits in the gap between rows: the chart keeps its height */
 :root:root .cc-bar { border-right: 1px solid var(--line-strong); } /* feedback.css */
 :root:root .ans-glyph { border: 1px solid var(--line-strong); } /* feedback.css */
 :root:root .replay-chip { font-weight: 700; border: 1px solid var(--line-strong); } /* feedback.css */

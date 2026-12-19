@@ -56,6 +56,29 @@ const overflow = (page: Page) =>
     return { tall: document.scrollingElement!.scrollHeight - innerHeight, wide: document.documentElement.scrollWidth - document.documentElement.clientWidth };
   });
 
+/** Chord-chart strips (Listen / You, a chart of chords) that spill out of their card, clip a word inside a bar, or have no top / bottom edge. */
+const stripProblems = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const bad: string[] = [];
+    for (const c of document.querySelectorAll<HTMLElement>('.chord-chart')) {
+      const box = c.getBoundingClientRect();
+      const host = (c.parentElement as HTMLElement).getBoundingClientRect();
+      if (box.right > host.right + 1 || box.left < host.left - 1) bad.push(`chart ${Math.round(box.left)}-${Math.round(box.right)} outside its card ${Math.round(host.left)}-${Math.round(host.right)}`);
+      for (const row of c.querySelectorAll<HTMLElement>('.cc-row')) {
+        const cs = getComputedStyle(row);
+        if (parseFloat(cs.borderTopWidth) < 1 || parseFloat(cs.borderBottomWidth) < 1) bad.push('a chart row has no top or bottom edge');
+      }
+      for (const bar of c.querySelectorAll<HTMLElement>('.cc-bar')) {
+        const b = bar.getBoundingClientRect();
+        for (const k of bar.querySelectorAll<HTMLElement>('*')) {
+          const r = k.getBoundingClientRect();
+          if (r.width > 0 && (r.right > b.right + 0.5 || k.scrollWidth > k.clientWidth + 1)) bad.push(`a word in a bar is clipped: ${k.textContent}`);
+        }
+      }
+    }
+    return bad;
+  });
+
 for (const lang of ['en', 'he'] as const) {
   for (const level of ['control-4', 'control-13', 'control-14', 'control-15', 'control-16'])
     test(`${level} fits one screen (${lang})`, async ({ page }) => {
@@ -120,6 +143,9 @@ for (const lang of ['en', 'he'] as const)
       const u = units[units.length - 1];
       expect(o.wide, u).toBeLessThanOrEqual(2);
       expect(o.tall, u).toBeLessThanOrEqual(2);
+      // every strip on the probe (the Listen / You lane of a by-ear call, a chord chart) sits inside its card at this width, is a closed
+      // strip (its rows have a top and a bottom edge) and clips none of its words (first-run audit S4, 2026-12-19)
+      expect(await stripProblems(page), `${u}: a strip is clipped or open`).toEqual([]);
       await page.locator('[data-test-too-hard]').click();
     }
     await expect(page.locator('[data-lt-result]')).toBeVisible();
