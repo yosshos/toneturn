@@ -45,6 +45,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'Hold the melody note and change what it means: the root, the 3rd, the 5th, the 7th, or a tension of a new chord.',
       he: 'מחזיקים את צליל המנגינה ומשנים את המשמעות שלו: שורש, טרצה, קווינטה, ספטימה, או טנשן של אקורד חדש.',
     },
+    source: { class: 'J', ref: 'standard jazz theory and reharmonization texts: borrowed chords, planing, pedal point, chromatic mediants, sus chords and the organ trio sound' },
     steps: [
       {
         say: { en: 'Keep one note on top and put different chords under it. The note stays; its meaning changes.', he: 'משאירים צליל אחד למעלה ומניחים מתחתיו אקורדים שונים. הצליל נשאר; המשמעות שלו משתנה.' },
@@ -67,7 +68,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'E♭9 (9) · B7♯11 (E♯) · D7♯9 (E♯)', he: 'E♭9 (9) · B7♯11 (E♯) · D7♯9 (E♯)' } },
       },
       {
-        say: { en: 'Practice it in all twelve keys: free time first, the note always on top, each chord moving to the nearest voicing. Your turn.', he: 'מתרגלים בכל שנים־עשר הסולמות: קודם בזמן חופשי, הצליל תמיד למעלה, וכל אקורד עובר לקול הקרוב. תורכם.' },
+        say: { en: 'Practice it in all twelve keys: free time first, the note always on top, each chord moving to the nearest voicing.', he: 'מתרגלים בכל שנים־עשר הסולמות: קודם בזמן חופשי, הצליל תמיד למעלה, וכל אקורד עובר לקול הקרוב.' },
       },
     ],
     more: [
@@ -108,6 +109,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'The melody holds; the bass walks down by step; each bass note makes a new chord: C, Cmaj7/B, C7/B♭, Am7, A♭maj7, G7sus4.',
       he: 'המנגינה נשארת; הבס יורד בצעדים; כל צליל בס יוצר אקורד חדש: C, ‏Cmaj7/B, ‏C7/B♭, ‏Am7, ‏A♭maj7, ‏G7sus4.',
     },
+    source: { class: 'J', ref: 'standard jazz theory and reharmonization texts: borrowed chords, planing, pedal point, chromatic mediants, sus chords and the organ trio sound' },
     steps: [
       {
         say: { en: 'Hold C on top. Now walk the bass down a half step at a time.', he: 'מחזיקים דו למעלה. עכשיו הבס יורד חצי טון בכל פעם.' },
@@ -133,7 +135,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([43, 62, 65, 72], 0.9), chord([36, 64, 67, 72], 1.1)],
       },
       {
-        say: { en: 'Play it in all twelve keys: free time first, then on the click. Your turn.', he: 'מנגנים בכל שנים־עשר הסולמות: קודם בזמן חופשי, ואחר כך עם הקליק. תורכם.' },
+        say: { en: 'Play it in all twelve keys: free time first, then on the click.', he: 'מנגנים בכל שנים־עשר הסולמות: קודם בזמן חופשי, ואחר כך עם הקליק.' },
       },
     ],
     more: [
@@ -172,6 +174,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'Two major (or two minor) chords a 3rd apart share one note: C to E keeps E, C to A♭ keeps C. The film sound.',
       he: 'שני אקורדים מז׳וריים (או מינוריים) במרחק טרצה חולקים צליל אחד: C אל E שומר על E, ‏C אל A♭ שומר על C. הצליל של הסרטים.',
     },
+    source: { class: 'J', ref: 'standard jazz theory and reharmonization texts: borrowed chords, planing, pedal point, chromatic mediants, sus chords and the organ trio sound' },
     steps: [
       {
         say: { en: 'A chromatic mediant is a chord of the same quality a 3rd away. C goes to E, A flat, A or E flat.', he: 'מדיאנטה כרומטית היא אקורד באותה איכות במרחק טרצה. C הולך אל E, ‏A♭, ‏A או E♭.' },
@@ -193,7 +196,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'C – A♭ – E = C E G♯', he: 'C – A♭ – E = C E G♯' } },
       },
       {
-        say: { en: 'Play them voice-led in all twelve keys: the common tone stays in the same voice. Your turn.', he: 'מנגנים אותן בהובלת קולות בכל שנים־עשר הסולמות: הצליל המשותף נשאר באותו קול. תורכם.' },
+        say: { en: 'Play them voice-led in all twelve keys: the common tone stays in the same voice.', he: 'מנגנים אותן בהובלת קולות בכל שנים־עשר הסולמות: הצליל המשותף נשאר באותו קול.' },
       },
     ],
     more: [
@@ -233,6 +236,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'Borrow chords from the parallel minor: iv(m6), ♭VI, ♭VII7, iiø7, ♭III, ♭II. Minor plagal goes straight to I; in minor the borrowing reverses.',
       he: 'שואלים אקורדים מהמינור המקביל: iv(m6), ‏♭VI, ‏♭VII7, ‏iiø7, ‏♭III, ‏♭II. הפלגלית המינורית הולכת ישר אל I; במינור ההשאלה מתהפכת.',
     },
+    source: { class: 'J', ref: 'standard jazz theory and reharmonization texts: borrowed chords, planing, pedal point, chromatic mediants, sus chords and the organ trio sound' },
     steps: [
       {
         say: { en: 'In C major, borrow F minor from C minor: I, IV, iv, I. The A flat darkens the IV for a moment.', he: 'בדו מז׳ור שואלים את פה מינור מדו מינור: I, ‏IV, ‏iv, ‏I. הלה במול מחשיך את ה־IV לרגע.' },
@@ -257,7 +261,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord(IV, 0.8), chord(IVM6, 0.8), chord(I, 1)],
       },
       {
-        say: { en: 'Comp each borrowing in all twelve keys, then use them inside a tune in the reharm studio. Your turn.', he: 'מלווים כל השאלה בכל שנים־עשר הסולמות, ואז משתמשים בהן בתוך שיר בסטודיו ההרמון. תורכם.' },
+        say: { en: 'Comp each borrowing in all twelve keys, then use them inside a tune in the reharm studio.', he: 'מלווים כל השאלה בכל שנים־עשר הסולמות, ואז משתמשים בהן בתוך שיר בסטודיו ההרמון.' },
       },
     ],
     more: [
@@ -300,6 +304,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'The bass holds one note, the tonic or the dominant, while the chords above it change: Dm7/G – F/G – A♭/G – G7.',
       he: 'הבס מחזיק צליל אחד, הטוניקה או הדומיננטה, והאקורדים מעליו משתנים: Dm7/G – F/G – A♭/G – G7.',
     },
+    source: { class: 'J', ref: 'standard jazz theory and reharmonization texts: borrowed chords, planing, pedal point, chromatic mediants, sus chords and the organ trio sound' },
     steps: [
       {
         say: { en: 'A pedal is a bass note that stays while the harmony moves above it.', he: 'פדל הוא צליל בס שנשאר בזמן שההרמוניה זזה מעליו.' },
@@ -324,7 +329,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([36, 60, 65, 69], 0.9), chord([43, 62, 65, 71], 0.9), chord([36, 60, 64, 67], 1)],
       },
       {
-        say: { en: 'Play both pedals in all twelve keys. Your turn.', he: 'מנגנים את שני הפדלים בכל שנים־עשר הסולמות. תורכם.' },
+        say: { en: 'Play both pedals in all twelve keys.', he: 'מנגנים את שני הפדלים בכל שנים־עשר הסולמות.' },
       },
     ],
     more: [
@@ -363,6 +368,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'One chord shape under every melody note, moved in parallel: the melody picks the chord. Exact planing keeps the quality; diatonic keeps the key.',
       he: 'צורת אקורד אחת מתחת לכל צליל במנגינה, בתנועה מקבילה: המנגינה בוחרת את האקורד. פליינינג מדויק שומר על האיכות; דיאטוני שומר על הסולם.',
     },
+    source: { class: 'J', ref: 'standard jazz theory and reharmonization texts: borrowed chords, planing, pedal point, chromatic mediants, sus chords and the organ trio sound' },
     steps: [
       {
         say: { en: 'Take one shape, a major 7 in drop 2 with the root on top, and slide it under each note of a melody.', he: 'לוקחים צורה אחת, maj7 בדרופ 2 עם השורש למעלה, ומחליקים אותה מתחת לכל צליל במנגינה.' },
@@ -386,7 +392,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([56, 61, 64, 69], 0.7), chord([59, 64, 67, 72], 0.9)],
       },
       {
-        say: { en: 'Free time first, the melody always on top, in all twelve keys. Your turn.', he: 'קודם בזמן חופשי, המנגינה תמיד למעלה, בכל שנים־עשר הסולמות. תורכם.' },
+        say: { en: 'Free time first, the melody always on top, in all twelve keys.', he: 'קודם בזמן חופשי, המנגינה תמיד למעלה, בכל שנים־עשר הסולמות.' },
       },
     ],
     more: [
@@ -428,6 +434,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'Approach a chord from its own voicing a half step above or below (D♭maj7 → Cmaj7); side-slip a half step out and back on purpose.',
       he: 'מגיעים לאקורד מהקול שלו חצי טון מעל או מתחת (D♭maj7 → Cmaj7); מחליקים חצי טון החוצה וחזרה בכוונה.',
     },
+    source: { class: 'J', ref: 'standard jazz theory and reharmonization texts: borrowed chords, planing, pedal point, chromatic mediants, sus chords and the organ trio sound' },
     steps: [
       {
         say: { en: 'Play the target chord’s exact voicing a half step above, just before it. That is a planed approach.', he: 'מנגנים את הקול המדויק של אקורד היעד חצי טון מעליו, ממש לפניו. זו גישה מקבילה.' },
@@ -451,7 +458,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([49, 65, 68, 72], 0.5), chord([48, 64, 67, 71], 1)],
       },
       {
-        say: { en: 'Play both in all twelve keys, free time first. Your turn.', he: 'מנגנים את שניהם בכל שנים־עשר הסולמות, קודם בזמן חופשי. תורכם.' },
+        say: { en: 'Play both in all twelve keys, free time first.', he: 'מנגנים את שניהם בכל שנים־עשר הסולמות, קודם בזמן חופשי.' },
       },
     ],
     more: [
@@ -490,6 +497,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'Replace ii–V with one sus chord (F/G = G9sus4); string sus or maj7 chords without function; colour the tonic with maj7♯5.',
       he: 'מחליפים ii–V באקורד סאס אחד (F/G = G9sus4); משרשרים אקורדי סאס או maj7 בלי פונקציה; צובעים את הטוניקה ב־maj7♯5.',
     },
+    source: { class: 'J', ref: 'standard jazz theory and reharmonization texts: borrowed chords, planing, pedal point, chromatic mediants, sus chords and the organ trio sound' },
     steps: [
       {
         say: { en: 'A ii–V can become one chord: F over G. It holds the ii’s notes over the V’s bass, a G9sus4.', he: 'ii–V יכול להפוך לאקורד אחד: F מעל G. הוא מחזיק את הצלילים של ה־ii מעל הבס של ה־V, ‏G9sus4.' },
@@ -514,7 +522,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([43, 60, 65, 69], 1), chord([46, 63, 68, 72], 1)],
       },
       {
-        say: { en: 'Play them in all twelve keys. Your turn.', he: 'מנגנים אותם בכל שנים־עשר הסולמות. תורכם.' },
+        say: { en: 'Play them in all twelve keys.', he: 'מנגנים אותם בכל שנים־עשר הסולמות.' },
       },
     ],
     more: [
@@ -554,6 +562,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'The left hand walks the bass, the right hand holds a pad. Move one inner voice, thin the texture under a soloist, fill it out at the climax.',
       he: 'יד שמאל מהלכת בבס, יד ימין מחזיקה משטח. מזיזים קול פנימי אחד, מדללים את המרקם מתחת לסולן, וממלאים אותו בשיא.',
     },
+    source: { class: 'J', ref: 'standard jazz theory and reharmonization texts: borrowed chords, planing, pedal point, chromatic mediants, sus chords and the organ trio sound' },
     steps: [
       {
         say: { en: 'On the organ the left hand is the bass player. It walks: half notes first, then quarters.', he: 'באורגן יד שמאל היא נגן הבס. היא מהלכת: קודם חצאים, ואחר כך רבעים.' },
@@ -578,7 +587,7 @@ export const LESSONS: MiniLesson[] = [
         play: [notes([41, 45, 48, 50, 46], 0.4)],
       },
       {
-        say: { en: 'The levels play on the tonewheel organ, in all twelve keys. Your turn.', he: 'השלבים מתנגנים באורגן גלגלי הצליל, בכל שנים־עשר הסולמות. תורכם.' },
+        say: { en: 'The levels play on the tonewheel organ, in all twelve keys.', he: 'השלבים מתנגנים באורגן גלגלי הצליל, בכל שנים־עשר הסולמות.' },
       },
     ],
     more: [
@@ -617,6 +626,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'A reharm rule says what the melody note must be in each new chord. Any chord that keeps the rule is right.',
       he: 'כלל הרמון אומר מה צליל המנגינה חייב להיות בכל אקורד חדש. כל אקורד ששומר על הכלל נכון.',
     },
+    source: { class: 'A', ref: 'the app: the take is checked against the rule on the card, not a fixed answer' },
     steps: [
       {
         say: { en: 'A rule is a promise about the new chords, not one fixed answer. Any chord that keeps the rule is right.', he: 'כלל הוא הבטחה לגבי האקורדים החדשים, לא תשובה אחת קבועה. כל אקורד ששומר על הכלל נכון.' },
@@ -641,7 +651,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([48, 60, 64, 67], 0.9), chord([44, 56, 60, 63], 0.9), chord([41, 53, 57, 60], 1)],
       },
       {
-        say: { en: 'The app checks the rule you were given, not a fixed answer. Play any chord that keeps it. Your turn.', he: 'האפליקציה בודקת את הכלל שקיבלתם, לא תשובה קבועה. נגנו כל אקורד ששומר עליו. תורכם.' },
+        say: { en: 'The app checks the rule you were given, not a fixed answer. Play any chord that keeps it.', he: 'האפליקציה בודקת את הכלל שקיבלתם, לא תשובה קבועה. נגנו כל אקורד ששומר עליו.' },
       },
     ],
     more: [

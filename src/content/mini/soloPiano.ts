@@ -42,6 +42,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'Bass as low as possible; the chord’s 3rd and 7th between C3 and G4; the melody in the two octaves above middle C.',
       he: 'בס נמוך ככל האפשר; הטרצה והספטימה של האקורד בין C3 ל־G4; המנגינה בשתי האוקטבות שמעל דו האמצעי.',
     },
+    source: { class: 'J', ref: 'standard solo-piano and jazz piano texts: registers, bass shells, shared hands, comping and phrasing' },
     steps: [
       { say: { en: 'Solo piano has three jobs: bass, chords and melody. Each has its own register.', he: 'לפסנתר סולו שלוש עבודות: בס, אקורדים ומנגינה. לכל אחת רגיסטר משלה.' } },
       { say: { en: 'The bass sits as low as you can: a root, or a root and a 5th.', he: 'הבס יושב נמוך ככל שאפשר: שורש, או שורש וקווינטה.' }, play: [chord([36], 0.9), rest(), chord([36, 43], 1)] },
@@ -56,7 +57,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([36], 0.7), chord(bpShell(CMAJ, '3'), 0.7), chord(shellA(CMAJ), 0.7), chord(shellB(CMAJ), 0.7), chord(rootless(CMAJ, 'A'), 0.7), chord(rootless(CMAJ, 'B'), 0.9)],
       },
       { say: { en: 'Check yourself by ear: if a chord sounds thick and grey, the 3rd and 7th sit too low; move them up into the middle.', he: 'בדקו את עצמכם בשמיעה: אם אקורד נשמע עבה ואפור, הטרצה והספטימה יושבות נמוך מדי; העלו אותן לאמצע.' }, play: [chord([36, 40, 46], 0.9), rest(), chord([36, 52, 58], 1)] },
-      { say: { en: 'Every take is measured in all twelve keys: free time first, then in time on the tempo ladder. Your turn — slowly, and listen to each register.', he: 'כל ניסיון נמדד בכל שנים־עשר הסולמות: קודם בלי קצב, ואז בזמן על סולם הטמפו. תורכם — לאט, ולהקשיב לכל רגיסטר.' } },
+      { say: { en: 'Every take is measured in all twelve keys: free time first, then in time on the tempo ladder. Go slowly and listen to each register.', he: 'כל ניסיון נמדד בכל שנים־עשר הסולמות: קודם בלי קצב, ואז בזמן על סולם הטמפו. מנגנים לאט ומקשיבים לכל רגיסטר.' } },
     ],
     more: [
       { say: { en: 'The lowest A, B♭ and B are rarely used: they blur. Octaves in the bass are an effect, not the default.', he: 'הלה, הסי♭ והסי הנמוכים כמעט לא בשימוש: הם מטשטשים. אוקטבות בבס הן אפקט, לא ברירת מחדל.' } },
@@ -77,6 +78,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'Three mangos — bass, chords, melody — and two hands: two in the LH, two in the RH, one shared, drop one, or juggle.',
       he: 'שלושה מנגו — בס, אקורדים, מנגינה — ושתי ידיים: שניים בשמאל, שניים בימין, אחד משותף, מפילים אחד, או ג׳אגלינג.',
     },
+    source: { class: 'J', ref: 'standard solo-piano and jazz piano texts: registers, bass shells, shared hands, comping and phrasing' },
     steps: [
       { say: { en: 'Three mangos, two hands. Siskind’s five answers are the whole map of solo piano.', he: 'שלושה מנגו, שתי ידיים. חמש התשובות של סיסקינד הן כל המפה של פסנתר סולו.' } },
       { say: { en: 'One: two in the left hand. Stride, bass shells, shell stride.', he: 'אחת: שניים ביד שמאל. סטרייד, שלדי בס, סטרייד שלדים.' }, play: [SHELL_STRIDE] },
@@ -84,7 +86,7 @@ export const LESSONS: MiniLesson[] = [
       { say: { en: 'Three: one in each hand, the third shared — shared-hands voicings, mostly for ballads.', he: 'שלוש: אחד בכל יד, השלישי משותף — וויסינג בשתי ידיים, בעיקר לבלדות.' }, play: [chord([...SHARED, 64], 1.6)] },
       { say: { en: 'Four: drop a mango — most often the bass: closed position, drop 2. Five: juggle, and switch as you go.', he: 'ארבע: מפילים מנגו — לרוב את הבס: מצב צמוד, דרופ 2. חמש: ג׳אגלינג, ומחליפים תוך כדי.' }, play: [chord([60, 64, 67, 72], 0.9), chord([48, 72], 0.9)] },
       { say: { en: 'Each solution has its own sound, and the textures ladder walks through them one at a time, on the same original tunes.', he: 'לכל פתרון צליל משלו, וסולם המרקמים עובר ביניהם אחד אחרי השני, על אותם שירים מקוריים.' } },
-      { say: { en: 'Every take is measured in all twelve keys: free time first, then in time on the tempo ladder. Your turn — slowly, and listen to each register.', he: 'כל ניסיון נמדד בכל שנים־עשר הסולמות: קודם בלי קצב, ואז בזמן על סולם הטמפו. תורכם — לאט, ולהקשיב לכל רגיסטר.' } },
+      { say: { en: 'Every take is measured in all twelve keys: free time first, then in time on the tempo ladder. Go slowly and listen to each register.', he: 'כל ניסיון נמדד בכל שנים־עשר הסולמות: קודם בלי קצב, ואז בזמן על סולם הטמפו. מנגנים לאט ומקשיבים לכל רגיסטר.' } },
     ],
     more: [
       { say: { en: 'The great pianists mix freely. Dave McKenna called his version the third hand.', he: 'הפסנתרנים הגדולים מערבבים בחופשיות. דייב מקנה קרא לגרסה שלו היד השלישית.' } },
@@ -105,6 +107,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'Root + one essential tone (3rd, 10th or 7th); Type A 1-3-7, Type B 1-7-10; the 9th under the thumb; the 5th or the tritone for the root.',
       he: 'שורש + צליל מהותי אחד (טרצה, דצימה או ספטימה); A זה 1-3-7, B זה 1-7-10; הנונה מתחת לאגודל; הקווינטה או הטריטון במקום השורש.',
     },
+    source: { class: 'J', ref: 'standard solo-piano and jazz piano texts: registers, bass shells, shared hands, comping and phrasing' },
     steps: [
       { say: { en: 'Two-note bass shells — Bud Powell voicings: the root and one essential tone.', he: 'שלדי בס בשני צלילים — הוויסינג של באד פאוול: השורש וצליל מהותי אחד.' }, play: [chord(bpShell(CMAJ, '3'), 0.8), chord(bpShell(CMAJ, '10'), 0.8), chord(bpShell(CMAJ, '7'), 0.9)], show: { text: { en: '1+3 · 1+10 · 1+7', he: '1+3 · 1+10 · 1+7' } } },
       { say: { en: 'Alternate 3rd and 7th through a ii–V–I and the voices barely move.', he: 'מחליפים טרצה וספטימה לאורך ii–V–I והקולות כמעט לא זזים.' }, play: bpAlternate(IIVI.slice(0, 3), '3').map((v) => chord(v, 0.9)) },
@@ -112,7 +115,7 @@ export const LESSONS: MiniLesson[] = [
       { say: { en: 'Can’t reach a 10th? Add the 9th and take 9 and 10 with the thumb, when both keys share a colour.', he: 'לא מגיעים לדצימה? מוסיפים את הנונה ולוקחים 9 ו־10 באגודל, כששני הקלידים באותו צבע.' }, play: [chord(bpShell(CMAJ, '10', true), 1)] },
       { say: { en: 'The 5th can replace the root; on a dominant the tritone can — a built-in tritone sub.', he: 'הקווינטה יכולה להחליף את השורש; בדומיננט גם הטריטון — תחליף טריטון מובנה.' }, play: [chord(withTritoneBass({ root: 7, q: '7' }), 1.1)] },
       { say: { en: 'Then shell stride: the bass on 1 and 3, the shell on 2 and 4.', he: 'ואז סטרייד שלדים: הבס על 1 ו־3, השלד על 2 ו־4.' }, play: [SHELL_STRIDE] },
-      { say: { en: 'Every take is measured in all twelve keys: free time first, then in time on the tempo ladder. Your turn — slowly, and listen to each register.', he: 'כל ניסיון נמדד בכל שנים־עשר הסולמות: קודם בלי קצב, ואז בזמן על סולם הטמפו. תורכם — לאט, ולהקשיב לכל רגיסטר.' } },
+      { say: { en: 'Every take is measured in all twelve keys: free time first, then in time on the tempo ladder. Go slowly and listen to each register.', he: 'כל ניסיון נמדד בכל שנים־עשר הסולמות: קודם בלי קצב, ואז בזמן על סולם הטמפו. מנגנים לאט ומקשיבים לכל רגיסטר.' } },
     ],
     more: [
       { say: { en: 'Not at once: roll the bass an eighth early and land the shell on the beat; at medium and fast tempos leave the bass out.', he: 'לא ביחד: מגלגלים את הבס שמינית מוקדם ומנחיתים את השלד על הפעמה; בטמפו בינוני ומהיר משמיטים את הבס.' } },
@@ -160,6 +163,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'Melody on top, bass at the bottom, the thumbs and index fingers share the chord. Four rules: 3 and 7, no doubling, even spacing, no minor 9ths.',
       he: 'מנגינה למעלה, בס למטה, האגודלים והאצבעות המורות חולקים את האקורד. ארבעה כללים: 3 ו־7, בלי הכפלות, ריווח שווה, בלי נונות קטנות.',
     },
+    source: { class: 'J', ref: 'standard solo-piano and jazz piano texts: registers, bass shells, shared hands, comping and phrasing' },
     steps: [
       { say: { en: 'Shared hands: the right hand holds the melody, the left the bass, and both hands share the chord between.', he: 'ידיים משותפות: יד ימין מחזיקה את המנגינה, שמאל את הבס, ושתיהן חולקות את האקורד באמצע.' }, play: [chord([...SHARED, 64], 1.8)] },
       { say: { en: 'Four rules: include the 3rd and 7th; don’t double; space the notes evenly; avoid minor 9ths.', he: 'ארבעה כללים: לכלול טרצה וספטימה; לא להכפיל; לרווח באופן שווה; להימנע מנונות קטנות.' }, show: { text: { en: '3·7 · ×2 · ↔ · ♭9', he: '3·7 · ×2 · ↔ · ♭9' } } },
@@ -167,7 +171,7 @@ export const LESSONS: MiniLesson[] = [
       { say: { en: 'Repeated quarters: hold the voicing and repeat the left-hand thumb as a quiet timekeeper.', he: 'רבעים חוזרים: מחזיקים את הוויסינג וחוזרים על האגודל של יד שמאל כשומר זמן שקט.' }, play: [chord([...SHARED, 64], 0.7), chord([SHARED[2] ?? 50], 0.7), chord([SHARED[2] ?? 50], 0.7), chord([SHARED[2] ?? 50], 0.7)] },
       { say: { en: 'Stride ballad: swung stride at a ballad tempo. Then move an inner voice on long melody notes.', he: 'בלדת סטרייד: סטרייד מסווינג בטמפו של בלדה. ואחר כך מזיזים קול פנימי על צלילי מנגינה ארוכים.' } },
       { say: { en: 'Let the melody sing out over the chord: the top fingers a little louder, the thumbs soft.', he: 'תנו למנגינה לשיר מעל האקורד: האצבעות העליונות קצת חזק יותר, האגודלים בשקט.' } },
-      { say: { en: 'Every take is measured in all twelve keys: free time first, then in time on the tempo ladder. Your turn — slowly, and listen to each register.', he: 'כל ניסיון נמדד בכל שנים־עשר הסולמות: קודם בלי קצב, ואז בזמן על סולם הטמפו. תורכם — לאט, ולהקשיב לכל רגיסטר.' } },
+      { say: { en: 'Every take is measured in all twelve keys: free time first, then in time on the tempo ladder. Go slowly and listen to each register.', he: 'כל ניסיון נמדד בכל שנים־עשר הסולמות: קודם בלי קצב, ואז בזמן על סולם הטמפו. מנגנים לאט ומקשיבים לכל רגיסטר.' } },
     ],
     more: [
       { say: { en: 'The corner thumb: one thumb takes two neighbouring keys, so four shared notes fit two hands.', he: 'האגודל הפינתי: אגודל אחד לוקח שני קלידים שכנים, וכך ארבעה צלילים משותפים נכנסים בשתי ידיים.' } },
@@ -191,6 +195,7 @@ export const LESSONS: MiniLesson[] = [
       he: 'צ׳רלסטון מ־3, כניסות מקדימות, קאונט בייסי, פוש־אוף, ליווי על ההדגשות, תבניות של שתי תיבות — ואז ליווי חופשי לפי כללים.',
     }
       : { en: 'Lead-ins and two-bar patterns — then free comping by rule.', he: 'כניסות מקדימות ותבניות של שתי תיבות — ואז ליווי חופשי לפי כללים.' },
+    source: { class: 'J', ref: 'standard solo-piano and jazz piano texts: registers, bass shells, shared hands, comping and phrasing' },
     steps: [
       { say: { en: 'Comping is mostly off the beat — short jabs, like a boxer.', he: 'ליווי הוא בעיקר מחוץ לפעמה — מכות קצרות, כמו מתאגרף.' } },
       ...gatedOr('sp-comp-rhythms', { say: { en: 'The Beat-3 Charleston starts the Charleston on 3: room for a melody in the first half of the bar.', he: 'הצ׳רלסטון מ־3 מתחיל את הצ׳רלסטון על 3: מקום למנגינה בחצי הראשון של התיבה.' }, play: [rest(0.9), chord(rootless({ root: 2, q: 'm7' }, 'A'), 0.4), rest(0.35), chord(rootless({ root: 7, q: '7' }, 'B'), 0.5)] }, [{ say: { en: 'The Charleston: a chord on 1 and on the and of 2. Short, like a jab, then wait for the next bar.', he: 'הצ׳רלסטון: אקורד על 1 ועל ה"וְ" של 2. קצר, כמו מכה, ואז מחכים לתיבה הבאה.' }, play: [chord([48, 52, 55, 58], 0.2), rest(0.55), chord([48, 52, 55, 58], 0.2)] }]),
@@ -198,7 +203,7 @@ export const LESSONS: MiniLesson[] = [
       ...gatedOr('sp-comp-rhythms', { say: { en: 'A push-off repeats a chord on a beat and the offbeat after it — a lift to the Count Basie rhythm.', he: 'פוש־אוף חוזר על אקורד בפעמה ובחלק החלש שאחריה — הרמה לקצב של קאונט בייסי.' }, play: [rest(0.5), chord(rootless({ root: 2, q: 'm7' }, 'A'), 0.25), rest(0.75), chord(rootless({ root: 2, q: 'm7' }, 'A'), 0.25), chord(rootless({ root: 2, q: 'm7' }, 'A'), 0.25)] }, [{ say: { en: 'A two-bar pattern: the Charleston in the first bar, a lead-in on 4 in the second, so the comp breathes across two bars.', he: 'תבנית של שתי תיבות: צ׳רלסטון בתיבה הראשונה, כניסה מקדימה על 4 בשנייה, כך שהליווי נושם על פני שתי תיבות.' }, play: [chord([48, 52, 55, 58], 0.2), rest(0.55), chord([48, 52, 55, 58], 0.2), rest(1.6), chord([53, 57, 60, 63], 0.3)] }]),
       { say: { en: 'Free comping by rule: one to four hits a bar, at least three rhythms, never three bars the same, anticipations that sound the next chord.', he: 'ליווי חופשי לפי כללים: אחת עד ארבע מכות בתיבה, לפחות שלושה מקצבים, אף פעם לא שלוש תיבות זהות, הקדמות שמשמיעות את האקורד הבא.' } },
       { say: { en: 'Keep every chord short and light, and let the click on 2 and 4 hold the time for you.', he: 'כל אקורד קצר וקליל, והקליק על 2 ו־4 מחזיק בשבילכם את הזמן.' } },
-      { say: { en: 'Every take is measured in all twelve keys: free time first, then in time on the tempo ladder. Your turn — slowly, and listen to each register.', he: 'כל ניסיון נמדד בכל שנים־עשר הסולמות: קודם בלי קצב, ואז בזמן על סולם הטמפו. תורכם — לאט, ולהקשיב לכל רגיסטר.' } },
+      { say: { en: 'Every take is measured in all twelve keys: free time first, then in time on the tempo ladder. Go slowly and listen to each register.', he: 'כל ניסיון נמדד בכל שנים־עשר הסולמות: קודם בלי קצב, ואז בזמן על סולם הטמפו. מנגנים לאט ומקשיבים לכל רגיסטר.' } },
     ],
     more: [
       ...gatedOr('sp-comp-rhythms', { say: { en: 'Accent comping is a coordination device: the left hand lands exactly with the right hand’s accents.', he: 'ליווי על ההדגשות הוא תרגיל קואורדינציה: יד שמאל נוחתת בדיוק עם ההדגשות של יד ימין.' } }, [{ say: { en: 'Two-bar patterns: a rhythm that takes two bars to come round, so the comp does not repeat every bar and the soloist hears a phrase, not a loop. Start with a lead-in in the second bar, then move it.', he: 'תבניות של שתי תיבות: מקצב שלוקח שתי תיבות להשלים סיבוב, כך שהליווי לא חוזר על עצמו בכל תיבה והסולן שומע משפט ולא לופ. מתחילים בכניסה מקדימה בתיבה השנייה, ואז מזיזים אותה.' }, play: [chord([48, 52, 55, 58], 0.2), rest(0.55), chord([48, 52, 55, 58], 0.2), rest(1.6), chord([53, 57, 60, 63], 0.3)] }]),
@@ -219,13 +224,14 @@ export const LESSONS: MiniLesson[] = [
       en: 'Real phrases with rests between, varied starts and lengths, tied to the form: organized and varied, never monotonous or random.',
       he: 'משפטים אמיתיים עם מנוחות ביניהם, התחלות ואורכים מגוונים, קשורים לצורה: מאורגן ומגוון, אף פעם לא מונוטוני או אקראי.',
     },
+    source: { class: 'J', ref: 'standard solo-piano and jazz piano texts: registers, bass shells, shared hands, comping and phrasing' },
     steps: [
       { say: { en: 'Siskind’s rubric hears phrasing on a scale: monotonous, organized, varied, random. The two ends don’t work.', he: 'הסולם של סיסקינד שומע משפטים על ציר: מונוטוני, מאורגן, מגוון, אקראי. שני הקצוות לא עובדים.' }, show: { text: { en: 'monotonous · organized · varied · random', he: 'מונוטוני · מאורגן · מגוון · אקראי' } } },
       { say: { en: 'Start over a drone: an open 5th in the left hand, short melodies on the major scale, with rests.', he: 'מתחילים מעל דרון: קווינטה פתוחה ביד שמאל, מנגינות קצרות על הסולם המז׳ורי, עם מנוחות.' }, play: [chord([36, 43], 0.6), notes([60, 62, 64, 65, 64], 0.28), rest(0.6), notes([67, 65, 64, 62], 0.28)] },
       { say: { en: 'Play one, rest one: a bar of melody, a bar of silence. Then play two, rest two.', he: 'תיבה מנגנים, תיבה נחים: תיבה של מנגינה, תיבה של שקט. ואז שתיים ושתיים.' }, play: [notes([64, 67, 69, 67], 0.25), rest(1), notes([65, 69, 72, 71], 0.25)] },
       { say: { en: 'Then trade with yourself: the right hand asks, the left hand answers.', he: 'ואז מחליפים עם עצמכם: יד ימין שואלת, יד שמאל עונה.' }, play: [notes([72, 71, 69, 67], 0.25), rest(0.2), chord([50, 53, 57], 0.4), chord([50, 53, 57], 0.4)] },
       { say: { en: 'The result now shows your phrasing: organized or varied is the goal; monotonous or random gets a tip.', he: 'התוצאה מראה עכשיו את המשפטים שלכם: מאורגן או מגוון זו המטרה; מונוטוני או אקראי מקבל טיפ.' } },
-      { say: { en: 'Every take is measured in all twelve keys: free time first, then in time on the tempo ladder. Your turn — slowly, and listen to each register.', he: 'כל ניסיון נמדד בכל שנים־עשר הסולמות: קודם בלי קצב, ואז בזמן על סולם הטמפו. תורכם — לאט, ולהקשיב לכל רגיסטר.' } },
+      { say: { en: 'Every take is measured in all twelve keys: free time first, then in time on the tempo ladder. Go slowly and listen to each register.', he: 'כל ניסיון נמדד בכל שנים־עשר הסולמות: קודם בלי קצב, ואז בזמן על סולם הטמפו. מנגנים לאט ומקשיבים לכל רגיסטר.' } },
     ],
     more: [
       { say: { en: 'Note choice has its own scale: bland, colourful, arbitrary. Arpeggios with chromatic neighbours move a bland line toward colour.', he: 'לבחירת הצלילים ציר משלה: תפל, צבעוני, שרירותי. ארפג׳ים עם שכנים כרומטיים מזיזים קו תפל לכיוון צבע.' } },

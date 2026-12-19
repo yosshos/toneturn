@@ -25,6 +25,7 @@ export const LESSONS: MiniLesson[] = [
     emoji: 'scale',
     title: { en: 'Switching scales mid-line', he: 'מעבר בין סולמות באמצע קו' },
     takeaway: { en: 'At the switch, keep going: the next note of the new scale, the same direction. Never restart on the root.', he: 'בהחלפה ממשיכים: הצליל הבא של הסולם החדש, באותו כיוון. לא מתחילים מחדש מהשורש.' },
+    source: { class: 'J', ref: 'standard jazz theory and jazz piano texts: the topic of this lesson (triad pairs, guide tones, spread voicings, scale choice, walking lines, ii-V-I and substitutes, voicings, jazz comping)' },
     steps: [
       {
         say: { en: 'A scale can start on any of its notes. Here is C major from its 3rd: E up to E, and back.', he: 'אפשר להתחיל סולם מכל צליל שלו. הנה דו מז׳ור מהדרגה השלישית: ממי עד מי, וחזרה.' },

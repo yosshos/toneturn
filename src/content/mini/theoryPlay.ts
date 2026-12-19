@@ -241,9 +241,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '𝄞',
     title: { en: 'Theory you play', he: 'תאוריה בביצוע' },
     takeaway: { en: 'The colours you learned by ear, under the hands: pentatonics and triad pairs over a vamp, upper structures, line clichés and your own reharm.', he: 'הצבעים שלמדתם באוזן, מתחת לידיים: פנטטוניים וזוגות משולשים מעל וואמפ, מבנים עליונים, ליין קלישה וריהרמון משלכם.' },
+    source: { class: 'T', ref: 'standard theory texts: key signatures, seventh chords, scales and modes, harmony of the key, post-tonal modes' },
     steps: [
       {
-        say: { en: 'Hi {name}! Here the theory goes into the hands. First a pentatonic over a vamp, in groups of four.', he: 'היי {name}! כאן התאוריה עוברת לידיים. קודם פנטטוני מעל וואמפ, בקבוצות של ארבעה.' },
+        say: { en: 'Here the theory goes into the hands. First a pentatonic over a vamp, in groups of four.', he: 'כאן התאוריה עוברת לידיים. קודם פנטטוני מעל וואמפ, בקבוצות של ארבעה.' },
         play: [chord([48, 64, 67, 71], 1), notes([62, 64, 66, 69, 64, 66, 69, 71], 0.22)],
       },
       {

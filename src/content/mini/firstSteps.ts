@@ -67,12 +67,13 @@ export const LESSONS: MiniLesson[] = [
     emoji: '',
     title: { en: 'The thumb passes under', he: 'האגודל עובר מתחת' },
     takeaway: { en: 'A scale has more notes than fingers: after finger 3 the thumb slides under to the next note, and the hand moves on without a bump.', he: 'בסולם יש יותר צלילים מאצבעות: אחרי אצבע 3 האגודל מחליק מתחת לצליל הבא, והיד ממשיכה בלי קפיצה.' },
+    source: { class: 'I', ref: 'standard piano method books: thumb crossing, black keys and positions, clefs, chord symbols, sight-reading, left-hand patterns, hand independence' },
     steps: [
-      { say: { en: 'Five fingers, but a scale has eight notes. The trick is the thumb: it passes under the hand to reach the next note.', he: 'יש חמש אצבעות, אבל בסולם שמונה צלילים. הטריק הוא האגודל: הוא עובר מתחת ליד כדי להגיע לצליל הבא.' }, play: [notes([60, 62, 64, 65, 67, 69, 71, 72], 0.4)] },
+      { say: { en: 'Five fingers, but a scale has eight notes. The thumb does the work: it passes under the hand to reach the next note.', he: 'יש חמש אצבעות, אבל בסולם שמונה צלילים. האגודל עושה את העבודה: הוא עובר מתחת ליד כדי להגיע לצליל הבא.' }, play: [notes([60, 62, 64, 65, 67, 69, 71, 72], 0.4)] },
       { say: { en: 'In C, the right hand plays C D E with 1 2 3. Then the thumb slides under to F, and 1 2 3 4 5 finish the octave.', he: 'בדו, יד ימין מנגנת דו רה מי ב־1 2 3. אז האגודל מחליק מתחת לפה, ו־1 2 3 4 5 משלימות את האוקטבה.' }, play: [notes([60, 62, 64], 0.55), notes([65], 0.8)], show: { notes: [60, 62, 64, 65], text: { en: '1 2 3 → 1', he: '1 2 3 ← 1' } } },
       { say: { en: 'Move the thumb early. While finger 3 plays E, the thumb is already travelling under, so F comes on time and as loud as the others.', he: 'מזיזים את האגודל מוקדם. בזמן שאצבע 3 מנגנת מי, האגודל כבר בדרך מתחת, כך שפה מגיע בזמן ובאותה עוצמה.' }, play: [notes([62, 64, 65, 67], 0.5)] },
       { say: { en: 'Coming down, finger 3 crosses over the thumb: F with the thumb, then 3 lands on E.', he: 'בירידה, אצבע 3 עוברת מעל האגודל: פה באגודל, ואז 3 נוחתת על מי.' }, play: [notes([67, 65, 64, 62, 60], 0.5)], show: { notes: [65, 64], text: { en: '1 → 3', he: '1 ← 3' } } },
-      { say: { en: 'Your turn: the short pattern up and back, each hand alone, slow with the click. Keep the elbow quiet; only the thumb moves.', he: 'תורכם: התבנית הקצרה למעלה ובחזרה, כל יד לחוד, לאט עם הקליק. המרפק שקט; רק האגודל זז.' }, play: [notes([60, 62, 64, 65, 64, 62, 60], 0.5)] },
+      { say: { en: 'In the exercise: the short pattern up and back, each hand alone, slow with the click. Keep the elbow quiet; only the thumb moves.', he: 'בתרגיל: התבנית הקצרה למעלה ובחזרה, כל יד לחוד, לאט עם הקליק. המרפק שקט; רק האגודל זז.' }, play: [notes([60, 62, 64, 65, 64, 62, 60], 0.5)] },
     ],
     more: [
       { say: { en: 'Listen for the bump. If the note after the thumb comes late or loud, the thumb moved too late. Practice just the pair E to F, slowly, until it sounds like any other step.', he: 'הקשיבו לקפיצה. אם הצליל שאחרי האגודל מאחר או חזק מדי, האגודל זז מאוחר מדי. מתרגלים רק את הזוג מי־פה, לאט, עד שזה נשמע כמו כל צעד אחר.' }, play: [notes([64, 65, 64, 65], 0.6)] },

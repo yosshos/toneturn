@@ -85,6 +85,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'Passing: the bass moves by half steps into a new chord (I6–♯I°7–ii7, I6/3–♭III°7–ii7). Auxiliary: the bass holds and the chord comes back (C6–C°7–C6; over a C bass ♯IV°7 has the same notes). Dominant: vii°7 stands for V and goes home.',
       he: 'עובר: הבס זז בחצאי טונים אל אקורד חדש (I6–♯I°7–ii7, ‏I6/3–♭III°7–ii7). עזר: הבס נשאר והאקורד חוזר (C6–C°7–C6; מעל בס דו ל־♯IV°7 יש אותם צלילים). דומיננטי: vii°7 במקום V, והביתה.',
     },
+    source: { class: 'M', ref: 'docs/BARRY-HARRIS-THEORY.md: the diminished chord as passing, auxiliary and dominant' },
     steps: [
       {
         say: { en: 'The bass climbs by half steps: C6, C♯°7, Dm7. The diminished passes between two chords a whole step apart.', he: 'הבס עולה בחצאי טונים: C6, ‏C♯°7, ‏Dm7. המוקטן עובר בין שני אקורדים שרחוקים טון זה מזה.' },
@@ -107,7 +108,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'ii7 – vii°7 – I6', he: 'ii7 – vii°7 – I6' } },
       },
       {
-        say: { en: 'Bass by half steps into a new chord: passing. Bass holds and the chord returns: auxiliary. Instead of V: dominant. Your turn.', he: 'בס בחצאי טונים אל אקורד חדש: עובר. בס נשאר והאקורד חוזר: עזר. במקום V: דומיננטי. תורכם.' },
+        say: { en: 'Bass by half steps into a new chord: passing. Bass holds and the chord returns: auxiliary. Instead of V: dominant.', he: 'בס בחצאי טונים אל אקורד חדש: עובר. בס נשאר והאקורד חוזר: עזר. במקום V: דומיננטי.' },
         show: { text: { en: 'passing · auxiliary · dominant', he: 'עובר · עזר · דומיננטי' } },
       },
     ],
@@ -144,6 +145,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'Every 6th chord has a diminished neighbour on each side in the 6th-diminished scale: all four voices step to it and back (C6 → D F A♭ B → C6 → B D F A♭ → C6), from every inversion, with the bass moving too.',
       he: 'לכל אקורד 6 יש שכן מוקטן מכל צד בסולם 6־מוקטן: כל ארבעת הקולות צועדים אליו וחוזרים (C6 → D F A♭ B → C6 → B D F A♭ → C6), מכל היפוך, וגם הבס זז.',
     },
+    source: { class: 'M', ref: 'docs/BARRY-HARRIS-THEORY.md: chords moving to chords by small steps' },
     steps: [
       {
         say: { en: 'Barry Harris liked to say that chords move to chords. A 6th chord steps up to the diminished, and back.', he: 'בארי האריס אהב לומר שאקורדים זזים לאקורדים. אקורד 6 צועד למעלה אל המוקטן, וחוזר.' },
@@ -166,7 +168,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'Cm6 → °7 → Cm6', he: 'Cm6 → °7 → Cm6' } },
       },
       {
-        say: { en: 'The voice-leading meter counts how far each voice moves: here never more than a whole step. Your turn on the keys.', he: 'מד הובלת הקולות סופר כמה כל קול זז: כאן אף פעם לא יותר מטון. תורכם בקלידים.' },
+        say: { en: 'The voice-leading meter counts how far each voice moves: here never more than a whole step.', he: 'מד הובלת הקולות סופר כמה כל קול זז: כאן אף פעם לא יותר מטון.' },
         show: { text: { en: '≤ 2 semitones a voice', he: '≤ 2 חצאי טון לקול' } },
       },
     ],
@@ -202,6 +204,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'Cm6 (C E♭ G A) over A is Am7♭5; over F it is F9 — the m6 is the 9 chord without its root (3, 5, ♭7, 9 of F). An m6 on its root, a m7♭5 a minor 3rd below, a 9 chord a 5th below.',
       he: 'Cm6 (דו מי במול סול לה) מעל לה הוא Am7♭5; מעל פה הוא F9 — ה־m6 הוא אקורד ה־9 בלי השורש (3, ‏5, ‏♭7, ‏9 של פה). m6 על השורש, ‏m7♭5 טרצה קטנה מתחת, אקורד 9 קווינטה מתחת.',
     },
+    source: { class: 'M', ref: 'docs/BARRY-HARRIS-THEORY.md: one minor 6 chord over three basses' },
     steps: [
       {
         say: { en: 'Cm6: C, E♭, G, A. Put A under it, and the same notes are Am7♭5.', he: 'Cm6: דו, מי במול, סול, לה. שמים לה מתחת, ואותם צלילים הם Am7♭5.' },
@@ -224,7 +227,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'F9 → B♭6', he: 'F9 → B♭6' } },
       },
       {
-        say: { en: 'In a ii–V–I in C: Dm7 is F6, and G7 is Dm6, the 9 chord without its root. Listen to the bass. Your turn.', he: 'ב־ii–V–I ב־C: ‏Dm7 הוא F6, ו־G7 הוא Dm6, אקורד ה־9 בלי השורש. הקשיבו לבס. תורכם.' },
+        say: { en: 'In a ii–V–I in C: Dm7 is F6, and G7 is Dm6, the 9 chord without its root. Listen to the bass.', he: 'ב־ii–V–I ב־C: ‏Dm7 הוא F6, ו־G7 הוא Dm6, אקורד ה־9 בלי השורש. הקשיבו לבס.' },
         play: [chord([50, 65, 69, 72, 74], 1), chord([43, 62, 65, 69, 71], 1), chord([48, ...C6], 1.4)],
         show: { text: { en: 'F6/D · Dm6/G · C6', he: 'F6/D · Dm6/G · C6' } },
       },

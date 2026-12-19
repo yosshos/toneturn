@@ -61,6 +61,7 @@ export const LESSONS: MiniLesson[] = [
     emoji: 'chords',
     title: { en: 'Seventh chords', he: 'ספטאקורדים' },
     takeaway: { en: 'A triad plus a seventh above the root: maj7 (major triad, major 7th), 7 (major triad, minor 7th), m7, ø7 and °7.', he: 'משולש ועוד ספטימה מעל השורש: maj7 (משולש מז׳ור, ספטימה גדולה), 7 (משולש מז׳ור, ספטימה קטנה), m7, ‏ø7 ו־°7.' },
+    source: { class: 'T', ref: 'standard theory texts: key signatures, seventh chords, scales and modes, harmony of the key, post-tonal modes' },
     steps: [
       {
         say: { en: 'Stack one more third on a triad and you get a seventh chord: four notes.', he: 'מוסיפים עוד טרצה מעל משולש ומקבלים ספטאקורד: ארבעה צלילים.' },
@@ -132,6 +133,7 @@ export const LESSONS: MiniLesson[] = [
     emoji: 'chords',
     title: { en: 'Chords of the key', he: 'האקורדים של הסולם' },
     takeaway: { en: 'A chord on every step of the scale, named by its step: I ii iii IV V vi vii°. Capital = major, small = minor. V7 pulls home to I.', he: 'אקורד על כל דרגה בסולם, בשם של הדרגה: I ii iii IV V vi vii°. אות גדולה = מז׳ור, קטנה = מינור. V7 מושך הביתה ל־I.' },
+    source: { class: 'T', ref: 'standard theory texts: key signatures, seventh chords, scales and modes, harmony of the key, post-tonal modes' },
     steps: [
       {
         say: { en: 'Build a chord on every note of the scale, using only the scale’s notes.', he: 'בונים אקורד על כל צליל בסולם, רק מהצלילים של הסולם.' },
@@ -209,6 +211,7 @@ export const LESSONS: MiniLesson[] = [
     emoji: 'scale',
     title: { en: 'Major and minor scales', he: 'סולם מז׳ור וסולם מינור' },
     takeaway: { en: 'Major: whole, whole, half, whole, whole, whole, half. Natural minor lowers 3, 6 and 7. Its relative major shares its notes. Harmonic minor raises the 7th back, so V7 can pull home.', he: 'מז׳ור: טון, טון, חצי, טון, טון, טון, חצי. מינור טבעי מנמיך את 3, ‏6 ו־7. לסולם המקביל במז׳ור יש אותם צלילים. מינור הרמוני מגביה שוב את 7, כדי ש־V7 ימשוך הביתה.' },
+    source: { class: 'T', ref: 'standard theory texts: key signatures, seventh chords, scales and modes, harmony of the key, post-tonal modes' },
     steps: [
       {
         say: { en: 'A major scale climbs in whole and half steps: W W H W W W H.', he: 'סולם מז׳ור עולה בטונים שלמים ובחצאי טונים: ט ט ח ט ט ט ח.' },
@@ -281,6 +284,7 @@ export const LESSONS: MiniLesson[] = [
     emoji: 'scale',
     title: { en: 'Modes: colours of one scale', he: 'מודוסים: צבעים של סולם אחד' },
     takeaway: { en: 'A mode is the major scale from another step. On one tonic, each is major or minor with one note changed: Lydian ♯4, Mixolydian ♭7, Dorian 6, Phrygian ♭2.', he: 'מודוס הוא סולם המז׳ור מדרגה אחרת. על אותה טוניקה, כל אחד הוא מז׳ור או מינור עם צליל אחד שונה: לידי ♯4, מיקסולידי ♭7, דורי 6, פריגי ♭2.' },
+    source: { class: 'T', ref: 'standard theory texts: key signatures, seventh chords, scales and modes, harmony of the key, post-tonal modes' },
     steps: [
       {
         say: { en: 'Play C major’s notes, but start and end on D. Same notes, a new home.', he: 'מנגנים את הצלילים של דו מז׳ור, אבל מתחילים ומסיימים ברה. אותם צלילים, בית חדש.' },
@@ -778,6 +782,7 @@ export const LESSONS: MiniLesson[] = [
     emoji: 'jazz',
     title: { en: 'Backdoor, chains, Coltrane cycles', he: 'דלת אחורית, שרשראות, מעגלי קולטריין' },
     takeaway: { en: 'Other roads home: the backdoor iv–♭VII7–I, the tritone sub ii–♭II7–I, ii–Vs chained step by step, and Coltrane’s key centres a major third apart.', he: 'דרכים אחרות הביתה: הדלת האחורית iv–♭VII7–I, תחליף הטריטון ii–♭II7–I, שרשראות ii–V צעד אחר צעד, והמרכזים של קולטריין במרחק טרצה גדולה.' },
+    source: { class: 'J', ref: 'standard jazz theory and jazz piano texts: the topic of this lesson (triad pairs, guide tones, spread voicings, scale choice, walking lines, ii-V-I and substitutes, voicings, jazz comping)' },
     steps: [
       {
         say: { en: 'The plain road home: ii–V–I. D minor 7, G7, C major 7.', he: 'הדרך הרגילה הביתה: ii–V–I. ‏Dm7, ‏G7, ‏Cmaj7.' },

@@ -38,6 +38,7 @@ export const LESSONS: MiniLesson[] = [
     emoji: 'scales',
     title: { en: "Messiaen's modes of limited transposition", he: 'המודוסים של מסיאן: טרנספוזיציה מוגבלת' },
     takeaway: { en: 'Seven scales that land back on their own notes when moved: the repeating block in semitones = the number of transpositions (2, 3, 4, then 6).', he: 'שבעה סולמות שחוזרים לאותם צלילים כשמזיזים אותם: גודל הבלוק החוזר בחצאי טונים = מספר הטרנספוזיציות (2, 3, 4, ואז 6).' },
+    source: { class: 'T', ref: 'standard theory texts: key signatures, seventh chords, scales and modes, harmony of the key, post-tonal modes' },
     steps: [
       {
         say: { en: 'Olivier Messiaen built his harmony on seven special scales, the modes of limited transposition. Move one up a little, and it lands back on its own notes.', he: 'אוליבייה מסיאן בנה את ההרמוניה שלו על שבעה סולמות מיוחדים: המודוסים בטרנספוזיציה מוגבלת. מזיזים אחד מהם קצת למעלה, והוא נוחת שוב על אותם צלילים.' },
@@ -68,7 +69,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: '4: 1 1 3 1 ×2 · 5: 1 4 1 ×2 · 6: 2 2 1 1 ×2 · 7: 1 1 1 2 1 ×2', he: '4: 1 1 3 1 ×2 · 5: 1 4 1 ×2 · 6: 2 2 1 1 ×2 · 7: 1 1 1 2 1 ×2' } },
       },
       {
-        say: { en: 'Your turn! Count notes and transpositions, then tell modes 1, 2 and 3 apart by ear: whole steps only, half and whole, or whole, half, half.', he: 'תורכם! סופרים צלילים וטרנספוזיציות, ואז מבחינים בשמיעה בין מודוסים 1, 2 ו־3: רק טונים שלמים, חצי ושלם, או שלם, חצי, חצי.' },
+        say: { en: 'In the exercise: count notes and transpositions, then tell modes 1, 2 and 3 apart by ear: whole steps only, half and whole, or whole, half, half.', he: 'בתרגיל: סופרים צלילים וטרנספוזיציות, ואז מבחינים בשמיעה בין מודוסים 1, 2 ו־3: רק טונים שלמים, חצי ושלם, או שלם, חצי, חצי.' },
         play: [ns(M1, 0.24), rest(0.3), ns(M2, 0.24), rest(0.3), ns(M3, 0.24)],
         show: { text: { en: '2 · 1 2 · 2 1 1', he: '2 · 1 2 · 2 1 1' } },
       },

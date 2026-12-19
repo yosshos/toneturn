@@ -810,9 +810,10 @@ LESSONS.push(
     emoji: '𝄞',
     title: { en: 'Chords as shapes', he: 'אקורדים כצורות' },
     takeaway: { en: 'A triad is two thirds stacked. Major: 4 then 3 half steps; minor: 3 then 4. Inversions move the bottom note to the top.', he: 'משולש הוא שתי טרצות זו על זו. מז׳ור: 4 ואז 3 חצאי טונים; מינור: 3 ואז 4. היפוך מעביר את הצליל התחתון למעלה.' },
+    source: { class: 'T', ref: 'standard first-year keyboard method books: chord shapes and scale fingering on the keys' },
     steps: [
       {
-        say: { en: 'Hi {name}! A major triad: root, four half steps up, three more. On C: C, E, G.', he: 'היי {name}! משולש מז׳ורי: שורש, ארבעה חצאי טונים למעלה, ועוד שלושה. על דו: דו, מי, סול.' },
+        say: { en: 'A major triad: root, four half steps up, three more. On C: C, E, G.', he: 'משולש מז׳ורי: שורש, ארבעה חצאי טונים למעלה, ועוד שלושה. על דו: דו, מי, סול.' },
         play: [chord([60, 64, 67])],
         show: { notes: [60, 64, 67] },
       },
@@ -829,7 +830,7 @@ LESSONS.push(
         play: [chord([52, 60, 67])],
       },
       {
-        say: { en: 'Your turn: I give the bottom note and the chord, you build it on the keys.', he: 'תורכם: אני נותן את הצליל התחתון ואת האקורד, ואתם בונים אותו על הקלידים.' },
+        say: { en: 'In the exercise you get the bottom note and the chord, and build it on the keys.', he: 'בתרגיל מקבלים את הצליל התחתון ואת האקורד, ובונים אותו על הקלידים.' },
         show: { text: { en: '4 + 3 = major · 3 + 4 = minor', he: '4 + 3 = מז׳ור · 3 + 4 = מינור' } },
       },
     ],
@@ -865,9 +866,10 @@ LESSONS.push(
     emoji: '𝄞',
     title: { en: 'Scales as shapes', he: 'סולמות כצורות' },
     takeaway: { en: 'A major scale is whole, whole, half, whole, whole, whole, half. Every key has its own pattern of black and white.', he: 'סולם מז׳ור הוא טון, טון, חצי, טון, טון, טון, חצי. לכל סולם תבנית משלו של שחורים ולבנים.' },
+    source: { class: 'T', ref: 'standard first-year keyboard method books: chord shapes and scale fingering on the keys' },
     steps: [
       {
-        say: { en: 'Hi {name}! C major uses only white keys. Notice the two half steps, where no black key sits between: E to F, and B to C. Everywhere else the scale moves by a whole step.', he: 'היי {name}! דו מז׳ור משתמש רק בקלידים לבנים. שימו לב לשני חצאי הטונים, במקום שאין ביניהם קליד שחור: מי לפה, וסי לדו. בכל מקום אחר הסולם זז בטון שלם.' },
+        say: { en: 'C major uses only white keys. Notice the two half steps, where no black key sits between: E to F, and B to C. Everywhere else the scale moves by a whole step.', he: 'דו מז׳ור משתמש רק בקלידים לבנים. שימו לב לשני חצאי הטונים, במקום שאין ביניהם קליד שחור: מי לפה, וסי לדו. בכל מקום אחר הסולם זז בטון שלם.' },
         play: [notes([60, 62, 64, 65, 67, 69, 71, 72], 0.35)],
         show: { notes: [60, 62, 64, 65, 67, 69, 71, 72] },
       },
@@ -884,7 +886,7 @@ LESSONS.push(
         play: [notes([62, 64, 66, 67, 69, 71, 73, 74], 0.35)],
       },
       {
-        say: { en: 'Your turn: I give the first note, you play the whole octave up, in order.', he: 'תורכם: אני נותן את הצליל הראשון, ואתם מנגנים את כל האוקטבה למעלה, לפי הסדר.' },
+        say: { en: 'In the exercise you get the first note and play the whole octave up, in order.', he: 'בתרגיל מקבלים את הצליל הראשון ומנגנים את כל האוקטבה למעלה, לפי הסדר.' },
         show: { text: { en: 'T T ½ T T T ½', he: 'ט ט ½ ט ט ט ½' } },
       },
     ],

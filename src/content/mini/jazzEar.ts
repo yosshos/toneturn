@@ -390,6 +390,7 @@ LESSONS.push({
     en: 'A rootless voicing leaves the root to the bass: A has the 3rd at the bottom, B the 7th, and they alternate through a ii–V–I. An upper-structure triad is a major triad over the 3rd and ♭7 of a dominant: II gives the bright tensions (9, ♯11, 13); VI mixes 13 with ♭9; ♭III, ♭V and ♭VI give the dark ones (♯9, ♭9, ♭13).',
     he: 'וויסינג בלי שורש משאיר את השורש לבס: ב־A הטרצה למטה, ב־B הספטימה, והם מתחלפים לאורך ii–V–I. מבנה עליון הוא משולש מז׳ורי מעל הטרצה וה־♭7 של דומיננט: II נותן את המתחים הבהירים (9, ‏♯11, ‏13); VI מערבב 13 עם ♭9; ‏♭III, ‏♭V ו־♭VI נותנים את הכהים (♯9, ‏♭9, ‏♭13).',
   },
+  source: { class: 'J', ref: 'standard jazz piano texts: rootless voicings and upper structures' },
   steps: [
     {
       say: { en: 'Pianists in a band leave the root to the bass player. The hands play the colour: the 3rd, the 7th and a tension or two.', he: 'פסנתרנים בלהקה משאירים את השורש לבסיסט. הידיים מנגנות את הצבע: הטרצה, הספטימה ומתח אחד או שניים.' },
@@ -412,7 +413,7 @@ LESSONS.push({
       show: { text: { en: 'G7 + A triad = 9 ♯11 13', he: 'G7 + משולש לה = 9 ♯11 13' } },
     },
     {
-      say: { en: 'A triad a minor 6th up, ♭VI, gives ♭13, the root and ♯9 — dark, altered. These two are the most played. Your turn.', he: 'משולש סקסטה קטנה מעל, ♭VI, נותן ♭13, שורש ו־♯9 — כהה, אלטרד. השניים האלה הכי מנוגנים. תורכם.' },
+      say: { en: 'A triad a minor 6th up, ♭VI, gives ♭13, the root and ♯9 — dark, altered. These two are the most played.', he: 'משולש סקסטה קטנה מעל, ♭VI, נותן ♭13, שורש ו־♯9 — כהה, אלטרד. השניים האלה הכי מנוגנים.' },
       play: [ustStim(7, 2), rest(), ustStim(7, 8)],
       show: { text: { en: 'II bright · ♭VI dark', he: 'II בהיר · ♭VI כהה' } },
     },

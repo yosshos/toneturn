@@ -27,6 +27,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'Scale degrees on the beats, a chromatic note between. At a half step, skip to the note above and come back: C C♯ D D♯ E G F F♯ G G♯ A A♯ B D C.',
       he: 'דרגות הסולם על הפעמות, צליל כרומטי ביניהן. בחצי טון מדלגים לצליל שמעל וחוזרים: C C♯ D D♯ E G F F♯ G G♯ A A♯ B D C.',
     },
+    source: { class: 'M', ref: 'docs/BARRY-HARRIS-THEORY.md: the chromatic scale with scale degrees on the beat' },
     steps: [
       {
         say: { en: 'Barry’s chromatic scale keeps every scale degree on a beat. Between two degrees a whole step apart goes the chromatic note.', he: 'בסולם הכרומטי של בארי כל דרגה של הסולם נמצאת על פעמה. בין שתי דרגות שרחוקות טון שלם בא הצליל הכרומטי.' },
@@ -49,7 +50,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'C7: … A C B♭ B C', he: 'C7: … A C B♭ B C' } },
       },
       {
-        say: { en: 'Practice it in all twelve keys: free time first, then on the click, with every scale degree landing on the beat. Your turn.', he: 'מתרגלים בכל שנים־עשר הסולמות: קודם בזמן חופשי, אחר כך עם הקליק, וכל דרגה של הסולם נוחתת על הפעמה. תורכם.' },
+        say: { en: 'Practice it slowly, in all twelve keys: free time first, then on the click, with every scale degree landing on the beat.', he: 'מתרגלים לאט, בכל שנים־עשר הסולמות: קודם בזמן חופשי, אחר כך עם הקליק, וכל דרגה של הסולם נוחתת על הפעמה.' },
       },
     ],
     more: [
@@ -93,6 +94,7 @@ export const LESSONS: MiniLesson[] = [
           en: 'A scale outline gives each bar its scale, up from the root. On a dominant: the three important arpeggios, then the scale down by the rule.',
           he: 'מתאר סולמות נותן לכל תיבה את הסולם שלה, מהשורש למעלה. על דומיננט: שלושת הארפג׳ים החשובים, ואז הסולם למטה לפי החוק.',
         },
+    source: { class: 'M', ref: 'docs/BARRY-HARRIS-THEORY.md: line devices on a scale outline' },
     steps: [
       {
         say: { en: 'The scale outline of a tune: each bar its scale from the root up, chord tones on the beats. A chord that lasts two bars comes back down.', he: 'מתאר הסולמות של שיר: בכל תיבה הסולם שלה מהשורש למעלה, צלילי אקורד על הפעמות. אקורד שנמשך שתי תיבות חוזר למטה.' },
@@ -127,7 +129,7 @@ export const LESSONS: MiniLesson[] = [
         },
       ]),
       {
-        say: { en: 'Learn each device in all twelve keys, then put it into a scale outline. Your turn.', he: 'לומדים כל כלי בכל שנים־עשר הסולמות, ואז שמים אותו בתוך מתאר סולמות. תורכם.' },
+        say: { en: 'Learn each device in all twelve keys, then put it into a scale outline.', he: 'לומדים כל כלי בכל שנים־עשר הסולמות, ואז שמים אותו בתוך מתאר סולמות.' },
       },
     ],
     more: [
@@ -179,6 +181,7 @@ export const LESSONS: MiniLesson[] = [
           en: 'Feel the "and": comp on 2+ and 4+, push the bass onto the "and" of 4.',
           he: 'להרגיש את ה"וְ": ללוות על 2+ ו־4+, לדחוף את הבס ל"וְ" של 4.',
         },
+    source: { class: 'M', ref: 'docs/BARRY-HARRIS-THEORY.md: chord tones and upbeats in a line' },
     steps: [
       {
         say: { en: 'Barry taught feeling the "and". Comp a short chord on the "and" of 2 and of 4, and let the drums keep the beat.', he: 'בארי לימד להרגיש את ה"וְ". מלווים באקורד קצר על ה"וְ" של 2 ושל 4, והתופים שומרים על הפעמה.' },
@@ -211,7 +214,7 @@ export const LESSONS: MiniLesson[] = [
         play: [notes([36, 40, 43, 41], 0.45), chord([41], 1)],
       },
       {
-        say: { en: 'Every take is measured against the click, in all twelve keys. Your turn.', he: 'כל ניסיון נמדד מול הקליק, בכל שנים־עשר הסולמות. תורכם.' },
+        say: { en: 'Every take is measured against the click, in all twelve keys.', he: 'כל ניסיון נמדד מול הקליק, בכל שנים־עשר הסולמות.' },
       },
     ],
     more: [

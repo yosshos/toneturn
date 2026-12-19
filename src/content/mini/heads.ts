@@ -84,6 +84,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'The melody stays on top; under each strong melody note goes a voicing of the bar’s chord that contains it: shells, then four-way close, drop 2, drop 3.',
       he: 'המנגינה נשארת למעלה; מתחת לכל צליל חזק במנגינה בא קול של האקורד של התיבה שמכיל אותו: שלדים, ואז ארבעה קולות צמודים, דרופ 2, דרופ 3.',
     },
+    source: { class: 'J', ref: 'standard jazz theory and reharmonization texts: borrowed chords, planing, pedal point, chromatic mediants, sus chords and the organ trio sound' },
     steps: [
       { say: { en: 'First the melody alone. Learn it until you can sing it, because every chord you add will sit under it.', he: 'קודם המנגינה לבד. למדו אותה עד שתוכלו לשיר אותה, כי כל אקורד שתוסיפו יישב מתחתיה.' }, play: melodyStim() },
       {
@@ -100,7 +101,7 @@ export const LESSONS: MiniLesson[] = [
         play: harmStim('drop2'),
         show: { text: { en: 'drop 2 · drop 3', he: 'דרופ 2 · דרופ 3' } },
       },
-      { say: { en: 'Your turn: phrase by phrase, in all twelve keys. Free time first, then the click. Move each inner voice to the nearest note.', he: 'תורכם: משפט אחר משפט, בכל שנים־עשר הסולמות. קודם בזמן חופשי, אחר כך עם המטרונום. הזיזו כל קול פנימי לצליל הקרוב.' } },
+      { say: { en: 'In the exercise: phrase by phrase, in all twelve keys. Free time first, then the click. Move each inner voice to the nearest note.', he: 'בתרגיל: משפט אחר משפט, בכל שנים־עשר הסולמות. קודם בזמן חופשי, אחר כך עם המטרונום. הזיזו כל קול פנימי לצליל הקרוב.' } },
     ],
     more: [
       { say: { en: 'Only the notes on beats one and three, and the notes where a chord starts, get a chord. The notes between them pass by on their own.', he: 'רק הצלילים על פעמה אחת ושלוש, והצלילים שבהם אקורד מתחיל, מקבלים אקורד. הצלילים שביניהם עוברים לבד.' }, play: melodyStim(80) },
@@ -148,6 +149,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'Learn the head’s changes step by step, then swap chords bar by bar: tritone sub, extra ii–V, backdoor, passing dim, line cliché, Coltrane. The melody must still fit each new chord.',
       he: 'לומדים את ההרמוניה של השיר שלב אחר שלב, ואז מחליפים אקורדים תיבה אחר תיבה: טריטון, ii–V נוסף, דלת אחורית, מוקטן עובר, קו קלישאה, קולטריין. המנגינה חייבת להתאים לכל אקורד חדש.',
     },
+    source: { class: 'J', ref: 'standard jazz theory and reharmonization texts: borrowed chords, planing, pedal point, chromatic mediants, sus chords and the organ trio sound' },
     steps: [
       { say: { en: 'Comp the head as written first: roots, guide tones, shells, rootless, drop 2, and then the melody over your own comp.', he: 'קודם מלווים את השיר כפי שהוא כתוב: שורשים, צלילים מנחים, שלדים, בלי שורש, דרופ 2, ואז המנגינה מעל הליווי שלכם.' }, play: compStim(null) },
       {

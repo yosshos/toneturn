@@ -34,6 +34,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'A dominant 7th can be replaced by the dominant 7th a tritone away: G7 and D♭7 share their 3rd and 7th, so ii–♭II7–I pulls home like ii–V–I while the bass slides down by half steps.',
       he: 'אפשר להחליף ספטאקורד דומיננטי בספטאקורד הדומיננטי שבמרחק טריטון: ל־G7 ול־D♭7 אותן טרצה וספטימה, ולכן ii–♭II7–I מושך הביתה כמו ii–V–I, והבס גולש למטה בחצאי טונים.',
     },
+    source: { class: 'J', ref: 'standard jazz theory and jazz piano texts: the topic of this lesson (triad pairs, guide tones, spread voicings, scale choice, walking lines, ii-V-I and substitutes, voicings, jazz comping)' },
     steps: [
       {
         say: { en: 'In a ii–V–I the V7 can be replaced by the dominant 7th a tritone away. In C: D minor 7, D flat 7, C major 7.', he: 'ב־ii–V–I אפשר להחליף את V7 בספטאקורד הדומיננטי שבמרחק טריטון. בדו: Dm7, ‏D♭7, ‏Cmaj7.' },
@@ -60,7 +61,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'D♭ = ♭5 of G · A♭ = ♭9 of G', he: 'D♭ = ♭5 של G · A♭ = ♭9 של G' } },
       },
       {
-        say: { en: 'Your turn: play ii, flat II7, I in each key the drill gives, and listen for the bass sliding home.', he: 'תורכם: נגנו ii, ‏♭II7, ‏I בכל סולם שהתרגיל נותן, והקשיבו לבס שגולש הביתה.' },
+        say: { en: 'In the exercise: play ii, flat II7, I in each key the drill gives, and listen for the bass sliding home.', he: 'בתרגיל: נגנו ii, ‏♭II7, ‏I בכל סולם שהתרגיל נותן, והקשיבו לבס שגולש הביתה.' },
       },
     ],
     more: [
@@ -107,6 +108,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'In minor the ii is half-diminished (iiø7), the V is a dominant 7th with a flat 9 (V7♭9), and the tonic is minor: Dø7 – G7♭9 – Cm6 in C minor.',
       he: 'במינור ה־ii חצי־מוקטן (iiø7), ה־V הוא ספטאקורד דומיננטי עם נונה מונמכת (V7♭9), והטוניקה מינורית: Dø7 – G7♭9 – Cm6 בדו מינור.',
     },
+    source: { class: 'J', ref: 'standard jazz theory and jazz piano texts: the topic of this lesson (triad pairs, guide tones, spread voicings, scale choice, walking lines, ii-V-I and substitutes, voicings, jazz comping)' },
     steps: [
       {
         say: { en: 'In a minor key the ii–V–i has chords of its own: D half-diminished 7, G7 flat 9, C minor.', he: 'בסולם מינורי ל־ii–V–i יש אקורדים משלו: Dø7, ‏G7♭9, ‏C מינור.' },
@@ -133,7 +135,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([53, 60], 1), chord([53, 59], 1), chord([51, 59], 1.4)],
       },
       {
-        say: { en: 'Your turn: play the minor ii–V–i in each key of the drill, and hear the darker colour at every chord.', he: 'תורכם: נגנו את ה־ii–V–i המינורי בכל סולם של התרגיל, ושמעו את הצבע הכהה יותר בכל אקורד.' },
+        say: { en: 'In the exercise: play the minor ii–V–i in each key of the drill, and hear the darker colour at every chord.', he: 'בתרגיל: נגנו את ה־ii–V–i המינורי בכל סולם של התרגיל, ושמעו את הצבע הכהה יותר בכל אקורד.' },
       },
     ],
     more: [
@@ -176,6 +178,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'A 7alt chord keeps the 3rd and ♭7 and alters the 5th and 9th (♭9, ♯9, ♭5, ♯5 / ♭13). Its scale is the altered scale, mode 7 of melodic minor: G altered = A♭ melodic minor from G.',
       he: 'אקורד 7alt שומר על הטרצה ועל ה־♭7 ומשנה את הקווינטה והנונה (♭9, ♯9, ♭5, ♯5 / ♭13). הסולם שלו הוא הסולם האלטרד, המודוס השביעי של מינור מלודי: סול אלטרד = לה♭ מינור מלודי מסול.',
     },
+    source: { class: 'J', ref: 'standard jazz theory and jazz piano texts: the topic of this lesson (triad pairs, guide tones, spread voicings, scale choice, walking lines, ii-V-I and substitutes, voicings, jazz comping)' },
     steps: [
       {
         say: { en: 'An altered dominant keeps the 3rd and the flat 7, and alters the 5th and the 9th: flat 9, sharp 9, flat 5, sharp 5. The symbol is 7alt.', he: 'דומיננטה אלטרד שומרת על הטרצה ועל ה־♭7, ומשנה את הקווינטה והנונה: ♭9, ‏♯9, ‏♭5, ‏♯5. הסימן הוא 7alt.' },
@@ -199,7 +202,7 @@ export const LESSONS: MiniLesson[] = [
         say: { en: 'Each altered note sits a half step from a note of the C chord: A flat above G, E flat below E, D flat above C.', he: 'כל צליל אלטרד יושב חצי טון מצליל של אקורד דו: לה♭ מעל סול, מי♭ מתחת למי, רה♭ מעל דו.' },
       },
       {
-        say: { en: 'Your turn: play the altered dominant into its resolution in each key, and land on the next chord.', he: 'תורכם: נגנו את הדומיננטה האלטרד אל הפתרון שלה בכל סולם, ונחתו על האקורד הבא.' },
+        say: { en: 'In the exercise: play the altered dominant into its resolution in each key, and land on the next chord.', he: 'בתרגיל: נגנו את הדומיננטה האלטרד אל הפתרון שלה בכל סולם, ונחתו על האקורד הבא.' },
       },
     ],
     more: [
@@ -240,6 +243,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'Jazz melodic minor (C D E♭ F G A B, the same both ways) has seven modes. The everyday three: mode 4 lydian dominant (7♯11), mode 6 locrian ♮2 (ø7), mode 7 altered (7alt).',
       he: 'מינור מלודי של ג׳אז (C D E♭ F G A B, זהה בשני הכיוונים) הוא בעל שבעה מודוסים. השלושה היומיומיים: מודוס 4 לידי דומיננטי (7♯11), מודוס 6 לוקרי ♮2 ‏(ø7), מודוס 7 אלטרד (7alt).',
     },
+    source: { class: 'J', ref: 'standard jazz theory and jazz piano texts: the topic of this lesson (triad pairs, guide tones, spread voicings, scale choice, walking lines, ii-V-I and substitutes, voicings, jazz comping)' },
     steps: [
       {
         say: { en: 'Jazz melodic minor is minor at the bottom and major at the top, the same up and down: C, D, E flat, F, G, A, B.', he: 'מינור מלודי של ג׳אז מינורי למטה ומז׳ורי למעלה, זהה בעלייה ובירידה: דו, רה, מי♭, פה, סול, לה, סי.' },
@@ -269,7 +273,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([48, 51, 55, 59], 1.4)],
       },
       {
-        say: { en: 'Your turn: play each mode from its own root, and hear the chord it belongs to.', he: 'תורכם: נגנו כל מודוס מהשורש שלו, ושמעו לאיזה אקורד הוא שייך.' },
+        say: { en: 'In the exercise: play each mode from its own root, and hear the chord it belongs to.', he: 'בתרגיל: נגנו כל מודוס מהשורש שלו, ושמעו לאיזה אקורד הוא שייך.' },
       },
     ],
     more: [
@@ -318,6 +322,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'Harmonic minor (C D E♭ F G A♭ B) raises the 7th so V is a dominant. Its best-known mode is the 5th, phrygian dominant, for V7♭9 in minor; its 7th mode holds a diminished 7th chord.',
       he: 'מינור הרמוני (C D E♭ F G A♭ B) מגביה את הדרגה השביעית כדי ש־V יהיה דומיננטה. המודוס המוכר ביותר שלו הוא החמישי, פריגי דומיננטי, ל־V7♭9 במינור; המודוס השביעי מחזיק ספטאקורד מוקטן.',
     },
+    source: { class: 'T', ref: 'standard theory texts: key signatures, seventh chords, scales and modes, harmony of the key, post-tonal modes' },
     steps: [
       {
         say: { en: 'Harmonic minor is natural minor with a raised 7th: C, D, E flat, F, G, A flat, B. From A flat to B is an augmented 2nd, three half steps.', he: 'מינור הרמוני הוא מינור טבעי עם דרגה שביעית מוגבהת: דו, רה, מי♭, פה, סול, לה♭, סי. מלה♭ לסי יש סקונדה מוגדלת, שלושה חצאי טונים.' },
@@ -342,7 +347,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([48, 51, 55, 59], 1.4)],
       },
       {
-        say: { en: 'Your turn: play each mode from its own root, and listen for where the augmented 2nd falls.', he: 'תורכם: נגנו כל מודוס מהשורש שלו, והקשיבו איפה נופלת הסקונדה המוגדלת.' },
+        say: { en: 'In the exercise: play each mode from its own root, and listen for where the augmented 2nd falls.', he: 'בתרגיל: נגנו כל מודוס מהשורש שלו, והקשיבו איפה נופלת הסקונדה המוגדלת.' },
       },
     ],
     more: [
@@ -390,6 +395,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'Four-way close: the melody on top and the next three chord tones right under it, inside an octave. Locked hands: that shape in the right hand, the melody doubled an octave lower in the left; a passing melody note gets a diminished 7th chord.',
       he: 'ארבעה קולות צמודים: המנגינה למעלה ושלושת צלילי האקורד הבאים מיד מתחתיה, בתוך אוקטבה. ידיים נעולות: הצורה הזאת ביד ימין, והמנגינה מוכפלת אוקטבה נמוך יותר ביד שמאל; צליל מנגינה עובר מקבל ספטאקורד מוקטן.',
     },
+    source: { class: 'J', ref: 'standard jazz theory and jazz piano texts: the topic of this lesson (triad pairs, guide tones, spread voicings, scale choice, walking lines, ii-V-I and substitutes, voicings, jazz comping)' },
     steps: [
       {
         say: { en: 'Four-way close: the melody on top, and the next three chord tones right under it, all inside one octave.', he: 'ארבעה קולות צמודים: המנגינה למעלה, ושלושת צלילי האקורד הבאים מיד מתחתיה, כולם בתוך אוקטבה אחת.' },
@@ -413,7 +419,7 @@ export const LESSONS: MiniLesson[] = [
         say: { en: 'Milt Buckner played block chords this way, and George Shearing made locked hands his signature sound.', he: 'מילט באקנר ניגן אקורדי בלוק כך, וג׳ורג׳ שירינג הפך את הידיים הנעולות לצליל המזוהה שלו.' },
       },
       {
-        say: { en: 'Your turn: the levels voice each chord of the chart with its melody note on top. Keep the three lower notes close under it.', he: 'תורכם: השלבים פורסים כל אקורד בדף עם צליל המנגינה שלו למעלה. שמרו על שלושת הצלילים התחתונים צמודים מתחתיו.' },
+        say: { en: 'In the exercise: the levels voice each chord of the chart with its melody note on top. Keep the three lower notes close under it.', he: 'בתרגיל: השלבים פורסים כל אקורד בדף עם צליל המנגינה שלו למעלה. שמרו על שלושת הצלילים התחתונים צמודים מתחתיו.' },
       },
     ],
     more: [
@@ -457,6 +463,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'Both lead to V. The Neapolitan sixth is a major chord on ♭2 with its 3rd in the bass (D♭/F in C minor). Augmented sixths put ♭6 in the bass and ♯4 above (A♭ and F♯), which spread out to G: Italian, French and German.',
       he: 'שניהם מובילים אל V. הסקסטה הנפוליטנית היא אקורד מז׳ור על ♭2 עם הטרצה בבס (D♭/F בדו מינור). הסקסטות המוגדלות שמות ♭6 בבס ו־♯4 מעליה (לה♭ ופה♯), והן נפתחות החוצה אל סול: איטלקית, צרפתית וגרמנית.',
     },
+    source: { class: 'T', ref: 'standard theory texts: key signatures, seventh chords, scales and modes, harmony of the key, post-tonal modes' },
     steps: [
       {
         say: { en: 'Two chords that lead to the dominant with a strong pull: the Neapolitan sixth and the augmented sixth.', he: 'שני אקורדים שמובילים אל הדומיננטה במשיכה חזקה: הסקסטה הנפוליטנית והסקסטה המוגדלת.' },
@@ -481,7 +488,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'It+6 · Fr+6 · Ger+6', he: 'It+6 · Fr+6 · Ger+6' } },
       },
       {
-        say: { en: 'Your turn: play each chord into V in the keys the level gives, and follow the voices that move by half step.', he: 'תורכם: נגנו כל אקורד אל V בסולמות שהשלב נותן, ועקבו אחרי הקולות שזזים בחצי טון.' },
+        say: { en: 'In the exercise: play each chord into V in the keys the level gives, and follow the voices that move by half step.', he: 'בתרגיל: נגנו כל אקורד אל V בסולמות שהשלב נותן, ועקבו אחרי הקולות שזזים בחצי טון.' },
       },
     ],
     more: [
@@ -525,6 +532,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'A six-note minor 11 chord in two hands, each hand a stack of perfect fifths: left 1-5-9, right ♭3-♭7-11. On D minor: D A E / F C G.',
       he: 'אקורד מינור 11 בן שישה צלילים בשתי ידיים, כל יד ערימה של קווינטות זכות: שמאל 1-5-9, ימין ♭3-♭7-11. על רה מינור: D A E / F C G.',
     },
+    source: { class: 'J', ref: 'standard jazz theory and jazz piano texts: the topic of this lesson (triad pairs, guide tones, spread voicings, scale choice, walking lines, ii-V-I and substitutes, voicings, jazz comping)' },
     steps: [
       {
         say: { en: 'The Kenny Barron voicing is a six-note minor 11 chord in two hands: root, 5th and 9th in the left, flat 3rd, flat 7th and 11th in the right.', he: 'הקול של קני בארון הוא אקורד מינור 11 בן שישה צלילים בשתי ידיים: שורש, קווינטה ונונה ביד שמאל, טרצה קטנה, ספטימה קטנה ו־11 ביד ימין.' },
@@ -546,7 +554,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([38, 45, 52, 53, 60, 67], 1.3), chord([43, 50, 57, 58, 65, 72], 1.6)],
       },
       {
-        say: { en: 'Your turn: build the shape on each minor chord the level gives, both hands at once, and keep it the same as it moves.', he: 'תורכם: בנו את הצורה על כל אקורד מינורי שהשלב נותן, בשתי הידיים יחד, ושמרו עליה זהה כשהיא זזה.' },
+        say: { en: 'In the exercise: build the shape on each minor chord the level gives, both hands at once, and keep it the same as it moves.', he: 'בתרגיל: בנו את הצורה על כל אקורד מינורי שהשלב נותן, בשתי הידיים יחד, ושמרו עליה זהה כשהיא זזה.' },
       },
     ],
     more: [

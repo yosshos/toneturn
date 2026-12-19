@@ -93,12 +93,13 @@ export const LESSONS: MiniLesson[] = [
     emoji: '',
     title: { en: 'Black keys and five-finger positions', he: 'קלידים שחורים ועמדות חמש אצבעות' },
     takeaway: { en: 'Find C left of every two black keys and F left of every three; a five-finger position puts the thumb on the key note and one finger on each note above it.', he: 'דו נמצא משמאל לכל שני שחורים, ופה משמאל לכל שלושה; בעמדת חמש אצבעות האגודל על צליל הסולם ואצבע אחת על כל צליל מעליו.' },
+    source: { class: 'I', ref: 'standard piano method books: thumb crossing, black keys and positions, clefs, chord symbols, sight-reading, left-hand patterns, hand independence' },
     steps: [
       { say: { en: 'The black keys come in groups of two and three, all the way up the keyboard. They are its map.', he: 'הקלידים השחורים באים בקבוצות של שניים ושלושה, לאורך כל המקלדת. הם המפה שלה.' }, play: [notes([61, 63], 0.5), rest(0.3), notes([66, 68, 70], 0.5)] },
       { say: { en: 'C is the white key just left of every group of two. F is just left of every group of three.', he: 'דו הוא הקליד הלבן מיד משמאל לכל קבוצה של שניים. פה נמצא מיד משמאל לכל קבוצה של שלושה.' }, play: [notes([60, 65], 0.8)], show: { notes: [60, 65] } },
       { say: { en: 'Play the black groups with fingers two and three, then two, three and four. Stay on the fingertips, close to the black keys.', he: 'מנגנים את הקבוצות השחורות באצבעות שתיים ושלוש, ואז שתיים, שלוש וארבע. נשארים על קצות האצבעות, קרוב לקלידים השחורים.' }, play: [notes([61, 63, 66, 68, 70], 0.4)] },
       { say: { en: 'A five-finger position: the thumb on the key note, one finger on each of the next four notes of the scale. In G every note is white; in F the fourth finger plays B flat.', he: 'עמדת חמש אצבעות: האגודל על צליל הסולם, אצבע אחת על כל אחד מארבעת הצלילים הבאים בסולם. בסול כל הצלילים לבנים; בפה האצבע הרביעית מנגנת סי במול.' }, play: [notes([55, 57, 59, 60, 62], 0.4), rest(0.3), notes([53, 55, 57, 58, 60], 0.4)], show: { notes: [53, 55, 57, 58, 60] } },
-      { say: { en: 'Your turn: the black groups, then tunes in C, G and F, then every other key. Free time first, then with the click.', he: 'תורכם: הקבוצות השחורות, אחר כך מנגינות בדו, סול ופה, ואז בכל שאר הסולמות. קודם בלי קצב, אחר כך עם הקליק.' } },
+      { say: { en: 'In the exercise: the black groups, then tunes in C, G and F, then every other key. Free time first, then with the click.', he: 'בתרגיל: הקבוצות השחורות, אחר כך מנגינות בדו, סול ופה, ואז בכל שאר הסולמות. קודם בלי קצב, אחר כך עם הקליק.' } },
     ],
     more: [
       { say: { en: 'Find every C on the keyboard with your eyes closed, by touch: feel for the two black keys and slide left. Then do the same for F and the three black keys.', he: 'מצאו כל דו על המקלדת בעיניים עצומות, במגע: מרגישים את שני הקלידים השחורים ומחליקים שמאלה. אחר כך אותו דבר עם פה ושלושת השחורים.' } },
@@ -115,12 +116,13 @@ export const LESSONS: MiniLesson[] = [
     emoji: '',
     title: { en: 'Treble and bass clef', he: 'מפתח סול ומפתח פה' },
     takeaway: { en: 'The treble clef circles the G line, the bass clef’s dots sit around the F line, and middle C sits on a short line between the two staves.', he: 'מפתח סול מקיף את קו הסול, הנקודות של מפתח פה יושבות סביב קו הפה, והדו האמצעי יושב על קו קצר בין שתי החמשות.' },
+    source: { class: 'I', ref: 'standard piano method books: thumb crossing, black keys and positions, clefs, chord symbols, sight-reading, left-hand patterns, hand independence' },
     steps: [
       { say: { en: 'The right hand usually reads the treble clef. Its curl wraps around the second line from the bottom: that line is G.', he: 'יד ימין קוראת בדרך כלל במפתח סול. הסלסול שלו מקיף את הקו השני מלמטה: הקו הזה הוא סול.' }, play: [notes([67], 1)], show: { notes: [67], clef: 'treble' } },
       { say: { en: 'The left hand reads the bass clef. Its two dots sit around the fourth line from the bottom: that line is F.', he: 'יד שמאל קוראת במפתח פה. שתי הנקודות שלו יושבות סביב הקו הרביעי מלמטה: הקו הזה הוא פה.' }, play: [notes([53], 1)], show: { notes: [53], clef: 'bass' } },
       { say: { en: 'Middle C sits on a short extra line, just below the treble staff and just above the bass staff.', he: 'הדו האמצעי יושב על קו עזר קצר, מיד מתחת לחמשת סול ומיד מעל חמשת פה.' }, play: [notes([60], 1)], show: { notes: [60], clef: 'treble' } },
       { say: { en: 'From a line to the next space is a step, one note up. From a line to the next line is a skip. Read the direction first, then the distance.', he: 'מקו לרווח הבא זה צעד, צליל אחד למעלה. מקו לקו הבא זה דילוג. קוראים קודם את הכיוון, ואז את המרחק.' }, play: [notes([60, 62, 64, 62, 60], 0.45)], show: { notes: [60, 62, 64, 62, 60], clef: 'treble' } },
-      { say: { en: 'Your turn: short melodies in one clef at a time, steps only, first in C, G and F, then every key.', he: 'תורכם: מנגינות קצרות במפתח אחד בכל פעם, רק צעדים, קודם בדו, סול ופה, ואז בכל סולם.' } },
+      { say: { en: 'In the exercise: short melodies in one clef at a time, steps only, first in C, G and F, then every key.', he: 'בתרגיל: מנגינות קצרות במפתח אחד בכל פעם, רק צעדים, קודם בדו, סול ופה, ואז בכל סולם.' } },
     ],
     more: [
       { say: { en: 'Read slowly at first and say each note name out loud as you play it; the names stick faster when the eyes, the voice and the hand work together.', he: 'קוראים לאט בהתחלה ואומרים בקול את שם כל צליל בזמן שמנגנים אותו; השמות נקלטים מהר יותר כשהעיניים, הקול והיד עובדים יחד.' } },
@@ -138,12 +140,13 @@ export const LESSONS: MiniLesson[] = [
     emoji: '',
     title: { en: 'Playing from chord symbols', he: 'נגינה מסימני אקורדים' },
     takeaway: { en: 'The letter is the root and "m" makes it minor; play root, 3rd and 5th, move each chord to the nearest shape, and let the left hand take the root.', he: 'האות היא השורש ו־"m" הופכת למינור; מנגנים שורש, טרצה וקווינטה, מעבירים כל אקורד לצורה הקרובה, ונותנים ליד שמאל את השורש.' },
+    source: { class: 'I', ref: 'standard piano method books: thumb crossing, black keys and positions, clefs, chord symbols, sight-reading, left-hand patterns, hand independence' },
     steps: [
       { say: { en: 'A chord symbol names the root: C, G, A, F. A small m makes it minor, as in A m. Play the root, the 3rd and the 5th together: a block chord.', he: 'סימן אקורד נותן את השורש: C, G, A, F. אות m קטנה הופכת אותו למינור, כמו Am. מנגנים יחד שורש, טרצה וקווינטה: אקורד חסום.' }, play: [chord([60, 64, 67], 1.2), chord([57, 60, 64], 1.2)], show: { text: { en: 'C · Am', he: 'C · Am' } } },
       { say: { en: 'Do not jump between chords: keep the notes they share and move the others the shortest way.', he: 'לא קופצים בין אקורדים: שומרים את הצלילים המשותפים ומזיזים את האחרים בדרך הקצרה.' }, play: [chord([60, 64, 67], 1), chord([59, 62, 67], 1)] },
       { say: { en: 'That way C, G, A minor and F all stay inside one hand position, and the music moves smoothly.', he: 'כך C, G, לה מינור ו־F נשארים כולם בתוך עמדת יד אחת, והמוזיקה זזה בצורה חלקה.' }, play: [chord([60, 64, 67], 1), chord([59, 62, 67], 1), chord([60, 64, 69], 1), chord([60, 65, 69], 1)], show: { text: { en: 'C – G – Am – F', he: 'C – G – Am – F' } } },
       { say: { en: 'Pop accompaniment: the left hand plays the root low, the right hand the triad. One, five, six, four is the progression under countless songs.', he: 'ליווי פופ: יד שמאל מנגנת את השורש נמוך, יד ימין את המשולש. אחת, חמש, שש, ארבע הוא המהלך שמתחת לאינספור שירים.' }, play: [chord([48, 60, 64, 67], 1), chord([43, 59, 62, 67], 1), chord([45, 60, 64, 69], 1), chord([41, 60, 65, 69], 1)] },
-      { say: { en: 'Your turn, in every key: block chords first, then the left-hand root with the right-hand triad in halves and in quarters.', he: 'תורכם, בכל סולם: קודם אקורדים חסומים, אחר כך שורש ביד שמאל עם המשולש ביד ימין בחצאים וברבעים.' } },
+      { say: { en: 'In every key: block chords first, then the left-hand root with the right-hand triad in halves and in quarters.', he: 'בכל סולם: קודם אקורדים חסומים, אחר כך שורש ביד שמאל עם המשולש ביד ימין בחצאים וברבעים.' } },
     ],
     more: [
       { say: { en: 'Try the same four chords in a new key each day. The shapes stay close, the names change, and soon you read the symbols without thinking.', he: 'נסו את אותם ארבעה אקורדים בסולם חדש כל יום. הצורות נשארות קרובות, השמות משתנים, ובקרוב קוראים את הסימנים בלי לחשוב.' } },
@@ -161,6 +164,7 @@ export const LESSONS: MiniLesson[] = [
     emoji: '',
     title: { en: 'Sight-reading at the piano', he: 'קריאה מהדף בפסנתר' },
     takeaway: { en: 'Look before you play — key, time, hand position, the highest and lowest note — then keep the pulse and read ahead; never stop to fix a note.', he: 'מסתכלים לפני שמנגנים — סולם, משקל, עמדת יד, הצליל הגבוה והנמוך — ואז שומרים על הפעמה וקוראים קדימה; לא עוצרים לתקן צליל.' },
+    source: { class: 'I', ref: 'standard piano method books: thumb crossing, black keys and positions, clefs, chord symbols, sight-reading, left-hand patterns, hand independence' },
     steps: [
       { say: { en: 'Before you play, look: the key signature, the time signature, where the hand starts, and the highest and lowest note.', he: 'לפני שמנגנים, מסתכלים: סימני ההיתק, המשקל, איפה היד מתחילה, והצליל הגבוה והנמוך.' }, show: { text: { en: 'key · time · position · range', he: 'סולם · משקל · עמדה · טווח' } } },
       { say: { en: 'Then keep the pulse. A wrong note passes in a moment; a stop breaks the music. Keep going, slower if you need.', he: 'ואז שומרים על הפעמה. צליל שגוי חולף ברגע; עצירה שוברת את המוזיקה. ממשיכים, לאט יותר אם צריך.' }, play: [notes([60, 62, 64, 65, 67, 65, 64, 62, 60], 0.45)] },

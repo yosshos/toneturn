@@ -33,9 +33,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '𝄞',
     title: { en: 'More intros and endings', he: 'עוד פתיחות וסיומים' },
     takeaway: { en: 'Intros: the iii–VI7–ii–V7 vamp or a blues’s last four bars. Endings: ♭VI–♭II–I in maj7 or 7, the tag ×3, the Dameron turnaround, the diminished walk-down.', he: 'פתיחות: ואמפ iii–VI7–ii–V7 או ארבע התיבות האחרונות של בלוז. סיומים: ♭VI–♭II–I במז׳ור 7 או בדומיננט, התג ×3, הטרנאראונד של דיימרון, ירידת המוקטן.' },
+    source: { class: 'J', ref: 'standard jazz piano and gig practice: intros, endings, ballad comping and a tune from start to finish' },
     steps: [
       {
-        say: { en: 'Hi {name}! An intro can vamp on three, six, two, five: E minor 7, A7, D minor 7, G7, then the tune starts on C.', he: 'היי {name}! פתיחה יכולה לחזור על שלוש, שש, שתיים, חמש: Em7, ‏A7, ‏Dm7, ‏G7, ואז השיר מתחיל בדו.' },
+        say: { en: 'An intro can vamp on three, six, two, five: E minor 7, A7, D minor 7, G7, then the tune starts on C.', he: 'פתיחה יכולה לחזור על שלוש, שש, שתיים, חמש: Em7, ‏A7, ‏Dm7, ‏G7, ואז השיר מתחיל בדו.' },
         show: { text: { en: 'iii – VI7 – ii – V7 → I', he: 'iii – VI7 – ii – V7 → I' } },
         play: [chord(EM7, 0.5), chord(A7, 0.5), chord(DM7, 0.5), chord(G7, 0.5), chord(CMAJ7, 1)],
       },
@@ -88,9 +89,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '𝄞',
     title: { en: 'The ballad: 10ths and four notes', he: 'הבלדה: דצימות וארבעה צלילים' },
     takeaway: { en: 'Left hand: the root and the 3rd an octave up (a 10th). Right hand: a four-note rootless voicing above it, each moving to the nearest next one.', he: 'יד שמאל: השורש והטרצה אוקטבה מעליו (דצימה). יד ימין: קול של ארבעה צלילים בלי שורש מעליה, וכל אחד זז לקרוב ביותר שאחריו.' },
+    source: { class: 'J', ref: 'standard jazz piano and gig practice: intros, endings, ballad comping and a tune from start to finish' },
     steps: [
       {
-        say: { en: 'Hi {name}! A ballad is slow and even: straight eighths, a chord or two a bar. “Evening Lamp” is our own sixteen bars of ballad changes.', he: 'היי {name}! בלדה היא איטית ושקטה: שמיניות ישרות, אקורד או שניים בתיבה. ״מנורת ערב״ הן שש־עשרה תיבות בלדה משלנו.' },
+        say: { en: 'A ballad is slow and even: straight eighths, a chord or two a bar. “Evening Lamp” is our own sixteen bars of ballad changes.', he: 'בלדה היא איטית ושקטה: שמיניות ישרות, אקורד או שניים בתיבה. ״מנורת ערב״ הן שש־עשרה תיבות בלדה משלנו.' },
       },
       {
         say: { en: 'The left hand plays a 10th: C low, and the E a 10th above it. If it is too wide, roll it from the bottom.', he: 'יד שמאל מנגנת דצימה: דו נמוך, והמי דצימה מעליו. אם זה רחב מדי, מגלגלים מלמטה.' },
@@ -141,9 +143,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '𝄞',
     title: { en: 'A whole tune, start to finish', he: 'שיר שלם, מההתחלה עד הסוף' },
     takeaway: { en: 'Intro (the last four bars) → the head → one solo chorus → the head again → an ending. Each part is graded on its own.', he: 'פתיחה (ארבע התיבות האחרונות) ← הנושא ← סבב סולו אחד ← הנושא שוב ← סיום. כל חלק נבדק בנפרד.' },
+    source: { class: 'J', ref: 'standard jazz piano and gig practice: intros, endings, ballad comping and a tune from start to finish' },
     steps: [
       {
-        say: { en: 'Hi {name}! On a gig a tune has a road map: an intro, the head, the solos, the head out, an ending.', he: 'היי {name}! בהופעה לשיר יש מפת דרכים: פתיחה, הנושא, הסולואים, הנושא בחזרה, וסיום.' },
+        say: { en: 'On a gig a tune has a road map: an intro, the head, the solos, the head out, an ending.', he: 'בהופעה לשיר יש מפת דרכים: פתיחה, הנושא, הסולואים, הנושא בחזרה, וסיום.' },
         show: { text: { en: 'Intro → Head → Solo → Head → Ending', he: 'פתיחה ← נושא ← סולו ← נושא ← סיום' } },
       },
       {

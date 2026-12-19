@@ -264,9 +264,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '🕵️',
     title: { en: 'Cadence detective', he: 'בלש הסיומות' },
     takeaway: { en: 'A phrase that ends V → I is resolved, like a full stop; one that stops on V is open, like a question.', he: 'משפט שנגמר ב־V → I הוא נפתר, כמו נקודה; משפט שנעצר על V הוא פתוח, כמו שאלה.' },
+    source: { class: 'T', ref: 'standard harmony texts: cadences, endings, key changes and chord function' },
     steps: [
       {
-        say: { en: 'Hey {name}! Music talks in sentences called phrases. The chords at the end are the punctuation — we call that a cadence.', he: 'היי {name}! מוזיקה מדברת במשפטים. האקורדים בסוף הם סימני הפיסוק — לזה קוראים קדנצה.' },
+        say: { en: 'Music talks in sentences called phrases. The chords at the end are the punctuation — we call that a cadence.', he: 'מוזיקה מדברת במשפטים. האקורדים בסוף הם סימני הפיסוק — לזה קוראים קדנצה.' },
         show: { text: { en: 'cadence = musical punctuation', he: 'קדנצה = סימן פיסוק מוזיקלי' } },
       },
       {
@@ -290,7 +291,7 @@ export const LESSONS: MiniLesson[] = [
         show: { notes: [67], key: 'G', text: { en: '? → home', he: '? → בית' } },
       },
       {
-        say: { en: 'Your turn, detective! The key changes each round, so listen to the whole phrase and tell me "resolved" or "open". The last chord is your clue.', he: 'תורכם, בלשים! הסולם משתנה בכל סיבוב, אז הקשיבו לכל המשפט ותגידו "נפתר" או "פתוח". האקורד האחרון הוא הרמז.' },
+        say: { en: 'In the exercise the key changes each round, so listen to the whole phrase and say "resolved" or "open". The last chord is your clue.', he: 'בתרגיל הסולם משתנה בכל סיבוב, אז הקשיבו לכל המשפט ואמרו "נפתר" או "פתוח". האקורד האחרון הוא הרמז.' },
         play: [{ kind: 'phrase', key: F, chords: ['I', 'IV', 'V7', 'I'] }],
         show: { text: { en: 'resolved or open?', he: 'נפתר או פתוח?' } },
       },
@@ -425,9 +426,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '📏',
     title: { en: 'Thirds, fifths, octaves', he: 'מרווחים: כמה רחוק?' },
     takeaway: { en: 'Major third = 4 half steps, sweet; perfect fifth = 7, open and hollow; octave = 12, the same note higher.', he: 'טרצה גדולה = 4 חצאי טונים, מתוקה; קווינטה זכה = 7, פתוחה וחלולה; אוקטבה = 12, אותו צליל גבוה יותר.' },
+    source: { class: 'T', ref: 'standard elementary theory texts: intervals, scale degrees, transposing and the beat' },
     steps: [
       {
-        say: { en: 'Hey {name}! An interval is the distance between two notes. Today you meet three big ones: the third, the fifth and the octave.', he: 'היי {name}! מרווח הוא המרחק בין שני צלילים. היום תכירו שלושה חשובים: הטרצה, הקווינטה והאוקטבה.' },
+        say: { en: 'An interval is the distance between two notes. Today you meet three big ones: the third, the fifth and the octave.', he: 'מרווח הוא המרחק בין שני צלילים. היום תכירו שלושה חשובים: הטרצה, הקווינטה והאוקטבה.' },
         play: [notes([60, 64, 67, 72], 0.6)],
         show: { notes: [60, 64, 67, 72], key: 'C', text: { en: 'C → E · G · C', he: 'דו → מי · סול · דו' } },
       },
@@ -452,7 +454,7 @@ export const LESSONS: MiniLesson[] = [
         show: { notes: [60, 64, 67, 72], text: { en: 'warm · hollow · one', he: 'חמה · חלולה · אחד' } },
       },
       {
-        say: { en: 'Your turn. First the notes come one after the other, then together. Say "third", "fifth" or "octave".', he: 'תורכם. קודם הצלילים מגיעים בזה אחר זה, ואז ביחד. תגידו "טרצה", "קווינטה" או "אוקטבה".' },
+        say: { en: 'In the exercise: first the notes come one after the other, then together. Say "third", "fifth" or "octave".', he: 'בתרגיל: קודם הצלילים מגיעים בזה אחר זה, ואז ביחד. תגידו "טרצה", "קווינטה" או "אוקטבה".' },
         play: [notes([57, 64], 0.9)],
         show: { text: { en: 'third, fifth or octave?', he: 'טרצה, קווינטה או אוקטבה?' } },
       },

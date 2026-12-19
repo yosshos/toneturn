@@ -29,6 +29,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'Write every root first, from the bass, as a degree of the key. Then each chord’s colour: minor or major 3rd, which 7th, then the top note (9, 13, ♭9, alt). A bass that is not the root is a slash chord.',
       he: 'קודם כותבים כל שורש, מהבס, כדרגה בסולם. אחר כך הצבע של כל אקורד: טרצה קטנה או גדולה, איזו ספטימה, ואז הצליל העליון (9, ‏13, ‏♭9, ‏alt). בס שאינו השורש הוא אקורד סלאש.',
     },
+    source: { class: 'T', ref: 'standard harmony texts: cadences, endings, key changes and chord function' },
     steps: [
       {
         say: { en: 'A progression has two layers: where the roots move, and the colour of each chord. Hear them one at a time.', he: 'למהלך יש שתי שכבות: לאן השורשים זזים, והצבע של כל אקורד. שומעים אותן אחת־אחת.' },
@@ -56,7 +57,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'G13 · G7♭9 · G7alt', he: 'G13 · G7♭9 · G7alt' } },
       },
       {
-        say: { en: 'Your turn: the roots of every bar first, then the colours. A right root already earns half.', he: 'תורכם: קודם השורשים של כל התיבות, ואז הצבעים. שורש נכון כבר שווה חצי.' },
+        say: { en: 'In the exercise: the roots of every bar first, then the colours. A right root already earns half.', he: 'בתרגיל: קודם השורשים של כל התיבות, ואז הצבעים. שורש נכון כבר שווה חצי.' },
       },
     ],
     more: [

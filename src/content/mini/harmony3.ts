@@ -146,6 +146,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'From the minor side jazz borrows ivm7, ivm6, ♭VImaj7, ♭VII7, ♭IIImaj7 and ♭IImaj7. On the way home: ♭VImaj7–♭VII7–I, the backdoor ivm7–♭VII7–I, and Tadd Dameron’s ♭IIImaj7–♭VImaj7–♭IImaj7–Imaj7.',
       he: 'מהצד המינורי הג׳אז שואל ivm7, ‏ivm6, ‏♭VImaj7, ‏♭VII7, ‏♭IIImaj7 ו־♭IImaj7. בדרך הביתה: ♭VImaj7–♭VII7–I, הדלת האחורית ivm7–♭VII7–I, והסיום של טאד דמרון ♭IIImaj7–♭VImaj7–♭IImaj7–Imaj7.',
     },
+    source: { class: 'J', ref: 'standard jazz theory and reharmonization texts: borrowed chords, planing, pedal point, chromatic mediants, sus chords and the organ trio sound' },
     steps: [
       {
         say: { en: 'From the parallel minor and its modes, jazz borrows major-7th colours: ♭VImaj7, ♭IIImaj7, ♭IImaj7 — and ivm7.', he: 'מהמינור המקביל והמודוסים שלו, הג׳אז שואל צבעים של מז׳ור 7: ♭VImaj7, ‏♭IIImaj7, ‏♭IImaj7 — ו־ivm7.' },
@@ -167,7 +168,7 @@ export const LESSONS: MiniLesson[] = [
         play: [jazzProgStim(0, [[0, 'maj7', 4], [3, 'maj7', 2], [8, 'maj7', 2], [1, 'maj7', 4], [0, 'maj7', 4]], 108)],
       },
       {
-        say: { en: 'To name them, follow the bass: ♭II sits a half step above home, ♭III a minor 3rd above, ♭VI a major 3rd below, ♭VII a whole step below, and iv a 4th above. Then check the colour: major 7th or minor. Your turn.', he: 'כדי לתת שם, עוקבים אחרי הבס: ♭II יושב חצי טון מעל הבית, ‏♭III טרצה קטנה מעל, ‏♭VI טרצה גדולה מתחת, ‏♭VII טון מתחת, ו־iv קוורטה מעל. ואז בודקים את הצבע: מז׳ור 7 או מינור. תורכם.' },
+        say: { en: 'To name them, follow the bass: ♭II sits a half step above home, ♭III a minor 3rd above, ♭VI a major 3rd below, ♭VII a whole step below, and iv a 4th above. Then check the colour: major 7th or minor.', he: 'כדי לתת שם, עוקבים אחרי הבס: ♭II יושב חצי טון מעל הבית, ‏♭III טרצה קטנה מעל, ‏♭VI טרצה גדולה מתחת, ‏♭VII טון מתחת, ו־iv קוורטה מעל. ואז בודקים את הצבע: מז׳ור 7 או מינור.' },
       },
     ],
     more: [
@@ -261,6 +262,7 @@ export const LESSONS: MiniLesson[] = [
       en: 'Planing moves one chord shape in parallel: diatonic planing stays in the key, so the qualities change; exact planing keeps one quality. Constant structure puts one quality on roots that move without a key. Voice leading is the opposite: notes stay, the rest moves by small steps.',
       he: 'בפליינינג צורה אחת של אקורד זזה במקביל: פליינינג דיאטוני נשאר בסולם, ולכן האיכויות משתנות; פליינינג מדויק שומר על איכות אחת. במבנה קבוע יש איכות אחת על שורשים שזזים בלי סולם. הובלת קולות היא ההפך: צלילים נשארים, והשאר זז בצעדים קטנים.',
     },
+    source: { class: 'J', ref: 'standard jazz theory and reharmonization texts: borrowed chords, planing, pedal point, chromatic mediants, sus chords and the organ trio sound' },
     steps: [
       {
         say: { en: 'Planing: one shape moved in parallel under a melody. Every voice moves the same way.', he: 'פליינינג: צורה אחת שזזה במקביל מתחת למנגינה. כל הקולות זזים באותו כיוון.' },
@@ -283,7 +285,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'E A D G B → D G C F A', he: 'E A D G B → D G C F A' } },
       },
       {
-        say: { en: 'Voice leading is the opposite: common tones stay where they are, and the other voices move by the smallest steps they can. Listen for which of the two you hear. Your turn.', he: 'הובלת קולות היא ההפך: צלילים משותפים נשארים במקומם, והקולות האחרים זזים בצעדים הכי קטנים שאפשר. הקשיבו איזה מהשניים אתם שומעים. תורכם.' },
+        say: { en: 'Voice leading is the opposite: common tones stay where they are, and the other voices move by the smallest steps they can. Listen for which of the two you hear.', he: 'הובלת קולות היא ההפך: צלילים משותפים נשארים במקומם, והקולות האחרים זזים בצעדים הכי קטנים שאפשר. הקשיבו איזה מהשניים אתם שומעים.' },
         play: [chord([60, 64, 67, 71], 0.8), chord([60, 64, 69, 72], 0.8), chord([60, 65, 69, 74], 1.2)],
       },
     ],

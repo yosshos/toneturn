@@ -168,9 +168,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '💓',
     title: { en: 'Feel the beat', he: 'להרגיש את הפעמה' },
     takeaway: { en: 'The beat is the steady pulse under the music — what you tap your foot to. Tempo is how fast that beat goes.', he: 'הפעמה היא הדופק היציב מתחת למוזיקה — מה שמקישים לו ברגל. טמפו זה כמה מהר הפעמה הזאת.' },
+    source: { class: 'T', ref: 'standard elementary theory texts: intervals, scale degrees, transposing and the beat' },
     steps: [
       {
-        say: { en: 'Hi {name}! Under almost every song there is a beat — a steady pulse, like a heartbeat. It is what your foot taps to.', he: 'היי {name}! מתחת כמעט לכל שיר יש פעמה — דופק יציב, כמו דופק של לב. לזה הרגל שלכם מקישה.' },
+        say: { en: 'Under almost every song there is a beat — a steady pulse, like a heartbeat. It is what your foot taps to.', he: 'מתחת כמעט לכל שיר יש פעמה — דופק יציב, כמו דופק של לב. לזה הרגל שלכם מקישה.' },
         play: [clicks(even(96, 8))],
         show: { text: { en: '♩ ♩ ♩ ♩', he: '♩ ♩ ♩ ♩' } },
       },
@@ -190,7 +191,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: '1 2 3 4 · 1 2 3 4', he: '1 2 3 4 · 1 2 3 4' } },
       },
       {
-        say: { en: 'Your turn! Is the beat steady or wobbly, faster or slower? Tap along on your knee — it makes it much easier.', he: 'תורכם! הפעמה יציבה או מתנדנדת, מהירה או איטית? הקישו יחד על הברך — זה עושה את זה הרבה יותר קל.' },
+        say: { en: 'In the exercise: is the beat steady or wobbly, faster or slower? Tap along on your knee — it makes it much easier.', he: 'בתרגיל: הפעמה יציבה או מתנדנדת, מהירה או איטית? הקישו יחד על הברך — זה עושה את זה הרבה יותר קל.' },
         show: { text: { en: 'steady? faster?', he: 'יציבה? מהירה?' } },
       },
     ],
@@ -313,14 +314,15 @@ export const LESSONS: MiniLesson[] = [
     emoji: '🔀',
     title: { en: 'Same tune, new key', he: 'אותה מנגינה, סולם אחר' },
     takeaway: { en: 'A key is the "home" a melody sits in. Transposing keeps every step of the tune and moves the home: same degrees, new note names.', he: 'סולם הוא ה"בית" שבו מנגינה יושבת. טרנספוזיציה שומרת כל צעד במנגינה ומזיזה את הבית: אותן דרגות, שמות תווים חדשים.' },
+    source: { class: 'T', ref: 'standard elementary theory texts: intervals, scale degrees, transposing and the beat' },
     steps: [
       {
-        say: { en: 'Hi {name}! You can start "Happy Birthday" on any note and it is still the same song. That is transposing — same tune, new starting place.', he: 'היי {name}! אפשר להתחיל שיר יום הולדת מכל צליל, והוא עדיין אותו שיר. זו טרנספוזיציה — אותה מנגינה, נקודת התחלה חדשה.' },
+        say: { en: 'You can start "Happy Birthday" on any note and it is still the same song. That is transposing — same tune, new starting place.', he: 'אפשר להתחיל שיר יום הולדת מכל צליל, והוא עדיין אותו שיר. זו טרנספוזיציה — אותה מנגינה, נקודת התחלה חדשה.' },
         play: [notes([60, 62, 64], 0.5), rest(0.6), notes([67, 69, 71], 0.5)],
         show: { notes: [60, 62, 64, 67, 69, 71], text: { en: 'C D E → G A B', he: 'דו רה מי → סול לה סי' } },
       },
       {
-        say: { en: 'The trick is degrees: count from home. C D E in C major is 1 2 3. In G major, 1 2 3 is G A B. Same numbers, new names.', he: 'הטריק הוא דרגות: סופרים מהבית. דו רה מי בדו מז׳ור זה 1 2 3. בסול מז׳ור, 1 2 3 זה סול לה סי. אותם מספרים, שמות חדשים.' },
+        say: { en: 'Use degrees: count from home. C D E in C major is 1 2 3. In G major, 1 2 3 is G A B. Same numbers, new names.', he: 'משתמשים בדרגות: סופרים מהבית. דו רה מי בדו מז׳ור זה 1 2 3. בסול מז׳ור, 1 2 3 זה סול לה סי. אותם מספרים, שמות חדשים.' },
         play: [{ kind: 'cadence', key: { letter: 'G', acc: 0 } }, notes([67, 69, 71], 0.5)],
         show: { notes: [67, 69, 71], key: 'G', text: { en: '1 2 3 = G A B', he: '1 2 3 = סול לה סי' } },
       },
@@ -335,7 +337,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'C → F: same song', he: 'דו → פה: אותו שיר' } },
       },
       {
-        say: { en: 'Your turn! Pick the same tune in a new key, move it by an interval, say the new names — and finally sing it there.', he: 'תורכם! בחרו את אותה מנגינה בסולם חדש, הזיזו אותה במרווח, אמרו את השמות החדשים — ובסוף שירו אותה שם.' },
+        say: { en: 'In the exercise: pick the same tune in a new key, move it by an interval, say the new names — and finally sing it there.', he: 'בתרגיל: בחרו את אותה מנגינה בסולם חדש, הזיזו אותה במרווח, אמרו את השמות החדשים — ובסוף שירו אותה שם.' },
         show: { text: { en: 'same tune, new home', he: 'אותה מנגינה, בית חדש' } },
       },
     ],

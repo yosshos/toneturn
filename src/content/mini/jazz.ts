@@ -429,9 +429,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '🎹',
     title: { en: 'Barry Harris: the 6th-diminished scale', he: 'בארי האריס: סולם 6 מוקטן' },
     takeaway: { en: 'C6 (C E G A) and B°7 (B D F A♭) take turns: C D E F G A♭ A B — eight notes, rest and tension alternating.', he: 'C6 (דו מי סול לה) ו־B°7 (סי רה פה לה במול) מתחלפים: דו רה מי פה סול לה במול לה סי — שמונה צלילים, מנוחה ומתח לסירוגין.' },
+    source: { class: 'M', ref: 'docs/BARRY-HARRIS-THEORY.md: the 6th-diminished scale and the 6 chord / diminished chord pair' },
     steps: [
       {
-        say: { en: 'Hey {name}! Barry Harris — the bebop pianist and much-loved teacher — built his harmony from just two chords, moving together.', he: 'היי {name}! בארי האריס — פסנתרן הביבופ והמורה האהוב — בנה את כל ההרמוניה שלו משני אקורדים בלבד, שזזים יחד.' },
+        say: { en: 'Barry Harris — the bebop pianist and much-loved teacher — built his harmony from just two chords, moving together.', he: 'בארי האריס — פסנתרן הביבופ והמורה האהוב — בנה את כל ההרמוניה שלו משני אקורדים בלבד, שזזים יחד.' },
         play: [chord(C6, 1.2), chord(B_DIM, 1.2), chord(C6, 1.6)],
         show: { text: { en: 'C6 + B°7', he: 'C6 + B°7' } },
       },
@@ -452,7 +453,7 @@ export const LESSONS: MiniLesson[] = [
       },
       ...BH_UP_DOWN,
       {
-        say: { en: 'Here is the magic: give every scale note its chord, and they alternate — 6 chord, diminished, 6 chord. Rest, tension, rest.', he: 'וזה הקסם: נותנים לכל צליל בסולם את האקורד שלו, והם מתחלפים — אקורד 6, מוקטן, אקורד 6. מנוחה, מתח, מנוחה.' },
+        say: { en: 'Give every scale note its chord and the chords alternate: 6 chord, diminished, 6 chord. Rest, tension, rest.', he: 'נותנים לכל צליל בסולם את האקורד שלו, והאקורדים מתחלפים: אקורד 6, מוקטן, אקורד 6. מנוחה, מתח, מנוחה.' },
         play: HARMONISED.map((c, i) => chord(c, i === HARMONISED.length - 1 ? 1.4 : 0.7)),
         show: { notes: [60, 62, 64, 65, 67], key: 'C', text: { en: '6 · ° · 6 · ° · 6', he: '6 · ° · 6 · ° · 6' } },
       },
@@ -467,7 +468,7 @@ export const LESSONS: MiniLesson[] = [
         show: { notes: [67, 68, 69, 71, 72], key: 'C', text: { en: 'G A♭ A B', he: 'G A♭ A B' } },
       },
       {
-        say: { en: 'Your turn! Hear a scale up and down: is it the 6th-diminished scale or another? Count the notes — the others have seven. Sometimes you hear one note: does it live in the 6 chord or the diminished?', he: 'תורכם! תשמעו סולם עולה ויורד: האם זה סולם 6 מוקטן או סולם אחר? ספרו את הצלילים — לאחרים יש שבעה. לפעמים תשמעו צליל אחד: הוא גר באקורד ה־6 או במוקטן?' },
+        say: { en: 'In the exercise you hear a scale up and down: is it the 6th-diminished scale or another? Count the notes: the others have seven. Sometimes you hear one note: does it live in the 6 chord or the diminished?', he: 'בתרגיל תשמעו סולם עולה ויורד: האם זה סולם 6 מוקטן או סולם אחר? ספרו את הצלילים — לאחרים יש שבעה. לפעמים תשמעו צליל אחד: הוא גר באקורד ה־6 או במוקטן?' },
         play: [notes([65, 67, 69, 70, 72, 73, 74, 76, 77], 0.28)],
         show: { text: { en: '6 or °?', he: '6 או °?' } },
       },
@@ -528,9 +529,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '🪄',
     title: { en: 'Barry Harris: the diminished chord changes', he: 'בארי האריס: המוקטן משנה צורה' },
     takeaway: { en: 'Lower one note of a dim7 a half step → a dominant 7 on that note. Raise one → a minor 6 a fourth above it.', he: 'מורידים צליל אחד במוקטן בחצי טון → דומיננט 7 על הצליל הזה. מעלים צליל אחד → מינור 6 קוורטה מעליו.' },
+    source: { class: 'M', ref: 'docs/BARRY-HARRIS-THEORY.md: turning a diminished chord into a dominant 7 or a minor 6 by moving one note' },
     steps: [
       {
-        say: { en: 'Hey {name}! Time for a Barry Harris magic trick. Start with a diminished chord: B, D, F, A♭.', he: 'היי {name}! הגיע הזמן לטריק קסם של בארי האריס. מתחילים באקורד מוקטן: סי, רה, פה, לה במול.' },
+        say: { en: 'Here is a Barry Harris move. Start with a diminished chord: B, D, F, A♭.', he: 'הנה מהלך של בארי האריס. מתחילים באקורד מוקטן: סי, רה, פה, לה במול.' },
         play: [chord(B_DIM, 1.1, true), chord(B_DIM, 1.4)],
         show: { notes: B_DIM, chord: true, key: 'C', text: { en: 'B°7', he: 'B°7' } },
       },
@@ -560,7 +562,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: '↓ = 7 · ↑ = m6', he: '↓ = 7 · ↑ = m6' } },
       },
       {
-        say: { en: 'Your turn! You hear the diminished chord, then one note moves. Dominant 7 or minor 6? Later, find which note moved, and name the chord.', he: 'תורכם! תשמעו את המוקטן, ואז צליל אחד זז. דומיננט 7 או מינור 6? בהמשך תמצאו איזה צליל זז, ותתנו לאקורד שם.' },
+        say: { en: 'In the exercise you hear the diminished chord, then one note moves. Dominant 7 or minor 6? Later, find which note moved, and name the chord.', he: 'בתרגיל תשמעו את המוקטן, ואז צליל אחד זז. דומיננט 7 או מינור 6? בהמשך תמצאו איזה צליל זז, ותתנו לאקורד שם.' },
         play: [chord([60, 63, 66, 69], 1), rest(0.2), chord([60, 63, 66, 68], 1.6)],
         show: { text: { en: '7 or m6?', he: '7 או m6?' } },
       },
@@ -706,9 +708,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '🗝️',
     title: { en: 'Barry Harris: one diminished, four keys', he: 'בארי האריס: מוקטן אחד, ארבעה סולמות' },
     takeaway: { en: 'B°7 makes G7, B♭7, D♭7 and E7 — doors to C, E♭, G♭ and A, four keys a minor third apart.', he: 'B°7 יוצר G7, B♭7, D♭7 ו־E7 — דלתות לדו, מי במול, סול במול ולה, ארבעה סולמות במרחק טרצה קטנה.' },
+    source: { class: 'M', ref: 'docs/BARRY-HARRIS-THEORY.md: one diminished chord, four dominant keys' },
     steps: [
       {
-        say: { en: 'Hey {name}! You can turn a diminished chord into a dominant. Now follow it home. Lower A♭ to G: G7, which resolves to C.', he: 'היי {name}! אתם כבר יודעים להפוך מוקטן לדומיננט. עכשיו נלך איתו הביתה. מורידים את לה במול לסול: סול 7, שנפתר לדו.' },
+        say: { en: 'You can turn a diminished chord into a dominant. Now follow it home. Lower A♭ to G: G7, which resolves to C.', he: 'אתם כבר יודעים להפוך מוקטן לדומיננט. עכשיו נלך איתו הביתה. מורידים את לה במול לסול: סול 7, שנפתר לדו.' },
         play: [chord(B_DIM, 0.9), chord(G7, 0.9), chord([60, 72, 76, 79], 1.4)],
         show: { text: { en: 'B°7 → G7 → C', he: 'B°7 → G7 → C' } },
       },
@@ -738,7 +741,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'same · ↑3 · ↓3 · tritone', he: 'אותו · ↑3 · ↓3 · טריטון' } },
       },
       {
-        say: { en: 'Your turn! First the reference: diminished, G7, C. Then the same diminished chord goes somewhere else. Same key, a minor third up, a minor third down, or a tritone away?', he: 'תורכם! קודם הדוגמה: מוקטן, סול 7, דו. ואז אותו מוקטן הולך למקום אחר. אותו סולם, טרצה קטנה למעלה, טרצה קטנה למטה, או טריטון?' },
+        say: { en: 'In the exercise, first the reference: diminished, G7, C. Then the same diminished chord goes somewhere else. Same key, a minor third up, a minor third down, or a tritone away?', he: 'בתרגיל, קודם הדוגמה: מוקטן, סול 7, דו. ואז אותו מוקטן הולך למקום אחר. אותו סולם, טרצה קטנה למעלה, טרצה קטנה למטה, או טריטון?' },
         play: [chord(B_DIM, 0.9), chord(G7, 0.9), chord([60, 72, 76, 79], 1.4)],
         show: { text: { en: 'same · ↑m3 · ↓m3 · tritone', he: 'אותו · ↑3 · ↓3 · טריטון' } },
       },
@@ -755,7 +758,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'C°7 · C♯°7 · D°7', he: 'C°7 · C♯°7 · D°7' } },
       },
       {
-        say: { en: 'So three diminished chords, four keys each, cover all twelve keys. Learn the trick on B°7 and you hold the map to a third of all keys.', he: 'אז שלושה מוקטנים, ארבעה סולמות לכל אחד, מכסים את כל שנים־עשר הסולמות. לומדים את הטריק על B°7 ומחזיקים מפה לשליש מכל הסולמות.' },
+        say: { en: 'So three diminished chords, four keys each, cover all twelve keys. Learn the move on B°7 and you hold the map to a third of all keys.', he: 'אז שלושה מוקטנים, ארבעה סולמות לכל אחד, מכסים את כל שנים־עשר הסולמות. לומדים את המהלך על B°7 ומחזיקים מפה לשליש מכל הסולמות.' },
       },
       {
         say: { en: 'The diminished chord can also skip the dominant and resolve straight home, every note moving by step: B to C, F to E, A♭ to G. Hear it go to C, then to A.', he: 'המוקטן יכול גם לדלג על הדומיננט ולהיפתר ישר הביתה, כשכל צליל זז בצעד: סי לדו, פה למי, לה במול לסול. שמעו אותו הולך לדו, ואחר כך ללה.' },
@@ -897,9 +900,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '〰️',
     title: { en: 'Barry Harris: half steps in dominant lines', he: 'בארי האריס: חצאי טונים בקווי דומיננט' },
     takeaway: { en: 'Down the dominant scale, add half steps so chord tones land on the beat: one between 1 and ♭7; from 3, 5, 7 up to three; from 2, 4, 6 none, or two.', he: 'בירידה בסולם הדומיננט מוסיפים חצאי טונים כדי שצלילי האקורד ינחתו על הפעמה: אחד בין 1 ל־♭7; מ־3, 5, 7 עד שלושה; מ־2, 4, 6 אפס, או שניים.' },
+    source: { class: 'M', ref: 'docs/BARRY-HARRIS-THEORY.md: the added half step in dominant bebop lines' },
     steps: [
       {
-        say: { en: 'Hey {name}! Bebop lines sound smooth because the chord tones land on the beats. Barry Harris had clear rules for it, on the dominant scale.', he: 'היי {name}! קווי ביבופ נשמעים חלק כי צלילי האקורד נוחתים על הפעמות. לבארי האריס היו כללים ברורים לזה, על סולם הדומיננט.' },
+        say: { en: 'Bebop lines sound smooth because the chord tones land on the beats. Barry Harris had clear rules for it, on the dominant scale.', he: 'קווי ביבופ נשמעים חלק כי צלילי האקורד נוחתים על הפעמות. לבארי האריס היו כללים ברורים לזה, על סולם הדומיננט.' },
         play: [chord(C7, 1.2, true), chord(C7, 1)],
         show: { notes: C7, chord: true, key: 'C', text: { en: 'C7: 1 3 5 ♭7', he: 'C7: 1 3 5 ♭7' } },
       },
@@ -929,7 +933,7 @@ export const LESSONS: MiniLesson[] = [
         show: { notes: FROM_2_TWO, key: 'C', text: { en: '2–1 · 1–♭7', he: '2–1 · 1–♭7' } },
       },
       {
-        say: { en: 'Your turn! You hear a dominant chord, then a line falling down its scale. Was the half step between 1 and ♭7 added? Later, count the extra half steps, and check that chord tones hit the beats.', he: 'תורכם! תשמעו אקורד דומיננט, ואז קו שיורד בסולם שלו. האם נוסף חצי הטון בין 1 ל־♭7? בהמשך תספרו את חצאי הטונים הנוספים, ותבדקו שצלילי האקורד נוחתים על הפעמות.' },
+        say: { en: 'In the exercise you hear a dominant chord, then a line falling down its scale. Was the half step between 1 and ♭7 added? Later, count the extra half steps, and check that chord tones hit the beats.', he: 'בתרגיל תשמעו אקורד דומיננט, ואז קו שיורד בסולם שלו. האם נוסף חצי הטון בין 1 ל־♭7? בהמשך תספרו את חצאי הטונים הנוספים, ותבדקו שצלילי האקורד נוחתים על הפעמות.' },
         play: [chord([55, 59, 62, 65], 0.8), rest(0.2), line([67, 65, 64, 62, 60, 59, 57, 55])],
         show: { text: { en: 'with or without?', he: 'עם או בלי?' } },
       },
@@ -1176,9 +1180,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '🧷',
     title: { en: 'Where is the added half step?', he: 'איפה נוסף חצי הטון?' },
     takeaway: { en: 'Jazz lines squeeze a half step into a whole-step gap of the scale — like Barry Harris’s 6th-diminished scale (A♭ between G and A).', he: 'קווי ג׳אז דוחסים חצי טון לתוך מרווח של טון שלם בסולם — כמו סולם 6 מוקטן של בארי האריס (לה במול בין סול ללה).' },
+    source: { class: 'J', ref: 'standard jazz-line texts: the added chromatic passing note in a scale (bebop scale)' },
     steps: [
       {
-        say: { en: 'Hey {name}! Jazz players love to squeeze an extra half step into a scale. The line slides, and the strong notes stay on the beat.', he: 'היי {name}! נגני ג׳אז אוהבים לדחוס חצי טון נוסף לתוך סולם. הקו מחליק, והצלילים החזקים נשארים על הפעמה.' },
+        say: { en: 'Jazz players love to squeeze an extra half step into a scale. The line slides, and the strong notes stay on the beat.', he: 'נגני ג׳אז אוהבים לדחוס חצי טון נוסף לתוך סולם. הקו מחליק, והצלילים החזקים נשארים על הפעמה.' },
         play: [line([72, 71, 70, 69, 67, 65, 64, 62, 60], 120)],
         show: { text: { en: '+ ½', he: '+ ½' } },
       },
@@ -1203,12 +1208,12 @@ export const LESSONS: MiniLesson[] = [
         show: { notes: [72, 71, 70, 69, 67, 65, 64, 62, 60], key: 'C', text: { en: '1 ♮ 2 3 4 5 6 7 8', he: '1 ♮ 2 3 4 5 6 7 8' } },
       },
       {
-        say: { en: 'The trick: count only the scale notes. The extra one is the tiny slide that gets no number — which two numbers does it squeeze between?', he: 'הטריק: ספרו רק את צלילי הסולם. הנוסף הוא ההחלקה הקטנה שלא מקבלת מספר — בין אילו שני מספרים הוא נדחס?' },
+        say: { en: 'Count only the scale notes. The extra one is the tiny slide that gets no number — which two numbers does it squeeze between?', he: 'ספרו רק את צלילי הסולם. הנוסף הוא ההחלקה הקטנה שלא מקבלת מספר — בין אילו שני מספרים הוא נדחס?' },
         play: [notes([60, 62, 64, 65, 66, 67, 69, 71, 72])],
         show: { notes: [60, 62, 64, 65, 66, 67, 69, 71, 72], key: 'C', text: { en: '1 2 3 4 ♯ 5 6 7 8', he: '1 2 3 4 ♯ 5 6 7 8' } },
       },
       {
-        say: { en: 'Your turn! You hear a scale with one extra half step. Where is it — between which two notes? First the major scale going up; later the dominant scale coming down.', he: 'תורכם! תשמעו סולם עם חצי טון אחד נוסף. איפה הוא — בין אילו שני צלילים? קודם סולם מז׳ור בעלייה; אחר כך סולם הדומיננט בירידה.' },
+        say: { en: 'In the exercise you hear a scale with one extra half step. Where is it — between which two notes? First the major scale going up; later the dominant scale coming down.', he: 'בתרגיל תשמעו סולם עם חצי טון אחד נוסף. איפה הוא — בין אילו שני צלילים? קודם סולם מז׳ור בעלייה; אחר כך סולם הדומיננט בירידה.' },
         play: [notes([65, 67, 68, 69, 70, 72, 74, 76, 77])],
         show: { text: { en: 'between … and …?', he: 'בין … ל־…?' } },
       },
@@ -1713,6 +1718,7 @@ export const LESSONS: MiniLesson[] = [
     emoji: '🧱',
     title: { en: 'Barry Harris: block chords', he: 'בארי האריס: אקורדי בלוק' },
     takeaway: { en: 'Harmonize the 6th-diminished scale in Drop 2: 1, 3, 5, 6 get the 6 chord; 2, 4, ♭6, 7 get the diminished chord.', he: 'מהרמנים את סולם 6 מוקטן ב־Drop 2: דרגות 1, 3, 5, 6 מקבלות את אקורד ה־6; דרגות 2, 4, ♭6, 7 מקבלות את המוקטן.' },
+    source: { class: 'M', ref: 'docs/BARRY-HARRIS-THEORY.md: block chords on the 6th-diminished scale' },
     steps: [
       {
         say: { en: 'Barry Harris block chords put a full chord under every note of the 6th-diminished scale — four voices moving together. Listen to C, all the way up.', he: 'אקורדי הבלוק של בארי האריס שמים אקורד מלא מתחת לכל צליל בסולם 6 מוקטן — ארבעה קולות שזזים יחד. הקשיבו לדו, לאורך כל האוקטבה.' },
@@ -1745,7 +1751,7 @@ export const LESSONS: MiniLesson[] = [
         show: { notes: [76, 74, 72], key: 'C', text: { en: 'E D C', he: 'מי רה דו' } },
       },
       {
-        say: { en: 'Your turn. Is a block chord a 6 chord or diminished? Where did a run stop? Major or minor? And in a short melody, how many diminished chords?', he: 'תורכם. האם אקורד בלוק הוא אקורד 6 או מוקטן? איפה נעצרה ריצה? מז׳ורי או מינורי? ובמלודיה קצרה — כמה אקורדי מוקטן?' },
+        say: { en: 'In the exercise: is a block chord a 6 chord or diminished? Where did a run stop? Major or minor? And in a short melody, how many diminished chords?', he: 'בתרגיל: האם אקורד בלוק הוא אקורד 6 או מוקטן? איפה נעצרה ריצה? מז׳ורי או מינורי? ובמלודיה קצרה — כמה אקורדי מוקטן?' },
         play: [chord(BLK[0], 1), rest(0.4), chord(BLK[5], 1.4)],
         show: { text: { en: '6 or °?', he: '6 או °?' } },
       },
@@ -1806,6 +1812,7 @@ export const LESSONS: MiniLesson[] = [
     emoji: '🎶',
     title: { en: 'Comping rhythms', he: 'מקצבי ליווי (קומפינג)' },
     takeaway: { en: 'Comping = short chords in the gaps: Charleston (1, and of 2), reverse (and of 1, 3), Red Garland (and of 2, and of 4), anticipation, four to the bar.', he: 'קומפינג = אקורדים קצרים ברווחים: צ׳רלסטון (1, ו־2), צ׳רלסטון הפוך (ו־1, 3), רד גרלנד (ו־2, ו־4), הקדמה, ארבע לתיבה.' },
+    source: { class: 'J', ref: 'standard jazz piano texts: comping rhythms against bass and drums' },
     steps: [
       {
         say: { en: 'Comping is how a pianist or guitarist accompanies in jazz: short chords placed in the gaps, while bass and drums keep the time. A few rhythms come up again and again.', he: 'קומפינג הוא הדרך שבה פסנתרן או גיטריסט מלווים בג׳אז: אקורדים קצרים שממוקמים ברווחים, בזמן שהבס והתופים שומרים על הזמן. כמה מקצבים חוזרים שוב ושוב.' },
@@ -1838,7 +1845,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: '1 2 3 4', he: '1 2 3 4' } },
       },
       {
-        say: { en: 'Your turn. Bass and hi-hat keep the time — which rhythm is the piano playing? Ask first: does the first chord land on the beat, or just after it?', he: 'תורכם. הבס וההיי־האט שומרים על הזמן — באיזה מקצב הפסנתר מנגן? שאלו קודם: האקורד הראשון נוחת על הפעמה, או רגע אחריה?' },
+        say: { en: 'In the exercise: bass and hi-hat keep the time — which rhythm is the piano playing? Ask first: does the first chord land on the beat, or just after it?', he: 'בתרגיל: הבס וההיי־האט שומרים על הזמן — באיזה מקצב הפסנתר מנגן? שאלו קודם: האקורד הראשון נוחת על הפעמה, או רגע אחריה?' },
         show: { text: { en: 'on the beat or after?', he: 'על הפעמה או אחריה?' } },
       },
     ],
@@ -1979,6 +1986,7 @@ export const LESSONS: MiniLesson[] = [
     emoji: '🧭',
     title: { en: 'Guide-tone lines', he: 'קווי צלילים מנחים' },
     takeaway: { en: 'The 3rd and 7th move by step through ii–V–I: 7 falls to 3, 3 holds as 7 — two lines, 7–3–7 and 3–7–3.', he: 'הטרצה והספטימה זזות בצעדים לאורך ii–V–I: 7 יורדת ל־3, 3 נשארת ונהיית 7 — שני קווים, 7–3–7 ו־3–7–3.' },
+    source: { class: 'J', ref: 'standard jazz theory texts: guide-tone (3rd and 7th) lines through ii-V-I' },
     steps: [
       {
         say: { en: 'The 3rd and 7th of a chord are its guide tones. They decide its quality — major or minor, dominant or major 7. In Dm7 they are F and C.', he: 'הטרצה והספטימה של אקורד הן הצלילים המנחים שלו (Guide tones). הן קובעות את האיכות שלו — מז׳ור או מינור, דומיננט או מז׳ור 7. ב־Dm7 אלה פה ודו.' },
@@ -2006,7 +2014,7 @@ export const LESSONS: MiniLesson[] = [
         show: { notes: [72, 69, 67, 65, 71, 69, 67, 65, 64], key: 'C', text: { en: 'Dm7 · G7 · Cmaj7', he: 'Dm7 · G7 · Cmaj7' } },
       },
       {
-        say: { en: 'Your turn. You hear a ii–V–I in shells — which line is on top? Follow the highest note: does it fall first and then hold, or hold first and then fall?', he: 'תורכם. תשמעו ii–V–I ב־Shell — איזה קו למעלה? עקבו אחרי הצליל הגבוה: הוא קודם יורד ואחר כך נשאר, או קודם נשאר ואחר כך יורד?' },
+        say: { en: 'In the exercise you hear a ii–V–I in shells — which line is on top? Follow the highest note: does it fall first and then hold, or hold first and then fall?', he: 'בתרגיל תשמעו ii–V–I ב־Shell — איזה קו למעלה? עקבו אחרי הצליל הגבוה: הוא קודם יורד ואחר כך נשאר, או קודם נשאר ואחר כך יורד?' },
         show: { text: { en: '7–3–7 or 3–7–3?', he: '7–3–7 או 3–7–3?' } },
       },
     ],

@@ -715,9 +715,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '🗝️',
     title: { en: 'Key signatures', he: 'סימני היתק' },
     takeaway: { en: 'Sharp keys: the last sharp plus a semitone. Flat keys: the second-to-last flat (one flat = F). The relative minor is a minor third down.', he: 'סולמות דיאזים: הדיאז האחרון ועוד חצי טון. סולמות במולים: הבמול הלפני אחרון (במול אחד = פה). המינור המקביל נמצא טרצה קטנה למטה.' },
+    source: { class: 'T', ref: 'standard theory texts: key signatures, seventh chords, scales and modes, harmony of the key, post-tonal modes' },
     steps: [
       {
-        say: { en: 'Hi {name}! The sharps or flats right after the clef are the key signature. They hold for the whole piece. In D major, every F and C is sharp.', he: 'היי {name}! הדיאזים או הבמולים שמיד אחרי המפתח הם סימני ההיתק. הם תקפים לאורך כל היצירה. ברה מז׳ור, כל פה וכל דו הם דיאז.' },
+        say: { en: 'The sharps or flats right after the clef are the key signature. They hold for the whole piece. In D major, every F and C is sharp.', he: 'הדיאזים או הבמולים שמיד אחרי המפתח הם סימני ההיתק. הם תקפים לאורך כל היצירה. ברה מז׳ור, כל פה וכל דו הם דיאז.' },
         play: [cad('D'), ns([62, 64, 66, 67, 69, 71, 73, 74], 0.3)],
         show: { notes: [62, 64, 66, 67, 69, 71, 73, 74], key: 'D', text: { en: 'D major: F♯ C♯', he: 'רה מז׳ור: פה♯ דו♯' } },
       },
@@ -741,7 +742,7 @@ export const LESSONS: MiniLesson[] = [
         show: { notes: [59, 62, 66], chord: true, key: 'D', text: { en: 'D major = B minor', he: 'רה מז׳ור = סי מינור' } },
       },
       {
-        say: { en: 'Your turn! You will see a key signature on the staff. Count the sharps or flats and pick the major key — at the top level, sometimes its relative minor. This one is all eyes, no ears.', he: 'תורכם! תראו סימן היתק על החמשה. ספרו את הדיאזים או הבמולים ובחרו את סולם המז׳ור — ובשלב העליון, לפעמים את המינור המקביל. הפעם הכול בעיניים, בלי אוזניים.' },
+        say: { en: 'In the exercise you will see a key signature on the staff. Count the sharps or flats and pick the major key — at the top level, sometimes its relative minor. This one is all eyes, no ears.', he: 'בתרגיל תראו סימן היתק על החמשה. ספרו את הדיאזים או הבמולים ובחרו את סולם המז׳ור — ובשלב העליון, לפעמים את המינור המקביל. הפעם הכול בעיניים, בלי אוזניים.' },
         play: [cad('A')],
         show: { notes: [69], key: 'A', text: { en: '3♯ = ?', he: '3♯ = ?' } },
       },
@@ -767,7 +768,7 @@ export const LESSONS: MiniLesson[] = [
         show: { notes: [57, 59, 60, 62, 64, 65, 68, 69], key: 'C', text: { en: 'A harmonic minor: G♯ as accidental', he: 'לה מינור הרמוני: סול♯ כסימן מקרי' } },
       },
       {
-        say: { en: 'So how do you tell a major key from its relative minor? Look at the first and last bass notes and chords, and hunt for that raised 7th. No signature plus G♯ everywhere points to A minor.', he: 'אז איך מבחינים בין סולם מז׳ור למינור המקביל שלו? מסתכלים על צלילי הבס והאקורדים בהתחלה ובסוף, ומחפשים את דרגה 7 המוגבהת. בלי סימני היתק ועם סול דיאז בכל מקום — זה לה מינור.' },
+        say: { en: 'So how do you tell a major key from its relative minor? Look at the first and last bass notes and chords, and look for that raised 7th. No signature plus G♯ everywhere points to A minor.', he: 'אז איך מבחינים בין סולם מז׳ור למינור המקביל שלו? מסתכלים על צלילי הבס והאקורדים בהתחלה ובסוף, ומחפשים את דרגה 7 המוגבהת. בלי סימני היתק ועם סול דיאז בכל מקום — זה לה מינור.' },
         play: [ch([52, 56, 59, 62], 1), ch([45, 57, 60, 64], 1.5)],
         show: { notes: [52, 56, 59, 62], chord: true, key: 'C', text: { en: 'E7 → Am: G♯ gives it away', he: 'E7 → Am: הסול♯ מסגיר' } },
       },
