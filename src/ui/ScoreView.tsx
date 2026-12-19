@@ -194,7 +194,10 @@ function StaffScore({
   onStatus,
   legendTitled = false,
   legendExtra,
+  greyHand,
 }: {
+  /** Owner 2026-12-19 (every one-hand step shows its other hand greyed): the hand a one-hand passage does NOT ask — its notes are drawn grey (marks over them keep their colours). */
+  greyHand?: 'R' | 'L';
   piece: Piece;
   /** Bars shown (default all). */
   from?: number;
@@ -425,8 +428,14 @@ function StaffScore({
     el.querySelectorAll<SVGElement>('[data-ni], [data-hi]').forEach((n) => {
       paint(n, 'data-mark', marks);
       paint(n, 'data-live', live);
+      // the other hand of a one-hand passage: grey (every head of the element belongs to that hand)
+      const own = (n.dataset.hi ?? (n.dataset.niHeads ? '' : (n.dataset.ni ?? ''))).split(' ').filter(Boolean).map(Number);
+      const grey = !!greyHand && own.length > 0 && own.every((i) => piece.notes[i]?.hand === greyHand);
+      if (grey) {
+        if (n.dataset.along !== '1') n.dataset.along = '1';
+      } else if (n.dataset.along) delete n.dataset.along;
     });
-  }, [markKey, liveKey, geo]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [markKey, liveKey, geo, greyHand]); // eslint-disable-line react-hooks/exhaustive-deps
   // a new take or a restart: back to the start of the practiced range (owner: on restart the score stayed at the end)
   // 2026-12-11 screenshot review ("bars 9–10" in the header, bars 1–2 on the score): at once, before the frame is painted
   // — a smooth glide started at the top of the piece and showed its first bars under a header naming others (on opening,

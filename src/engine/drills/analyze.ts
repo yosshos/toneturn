@@ -713,6 +713,15 @@ export function alongOff<T extends { pitch: number; on: number }>(drill: Drill, 
     const own = drill.notes.filter((n) => Math.abs(n.beat - b) <= bar).map((n) => n.pitch);
     if (own.includes(p.pitch) && !o.includes(p.pitch)) return true;
     if (o.includes(p.pitch) && !own.includes(p.pitch)) return false;
+    // a pitch both hands write within a bar (a scale's octave doubling, a tied unison): the hand whose note of that pitch
+    // is nearer in time owns it (a tie at the same beat stays the practised hand's)
+    if (o.includes(p.pitch) && own.includes(p.pitch)) {
+      const gap = (xs: readonly { beat: number; pitch: number }[]) => xs.reduce((d, n) => (n.pitch === p.pitch ? Math.min(d, Math.abs(n.beat - b)) : d), Infinity);
+      const og = gap(along);
+      const mg = gap(drill.notes);
+      if (og < mg - 1e-6) return false;
+      if (mg < og - 1e-6) return true;
+    }
     return !(dist(p.pitch, oth) < dist(p.pitch, own.length ? own : drill.notes.map((n) => n.pitch)));
   });
 }

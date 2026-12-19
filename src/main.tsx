@@ -99,6 +99,9 @@ if (import.meta.env.DEV && location.hash.startsWith('#/dev/glyphs')) {
 } else if (import.meta.env.DEV && location.hash.startsWith('#/dev/marks')) {
   // Dev-only: the performance marks on the shared staff with their legend (#/dev/marks), for screenshots.
   void import('./ui/dev/MarksGallery').then(({ MarksGallery }) => createRoot(document.getElementById('root')!).render(<MarksGallery />));
+} else if (import.meta.env.DEV && location.hash.startsWith('#/dev/along')) {
+  // Dev-only: the other hand of a one-hand step, greyed — a scale and a hand-separate piece passage (#/dev/along), for screenshots (owner 2026-12-19).
+  void import('./ui/dev/AlongGallery').then(({ AlongGallery }) => createRoot(document.getElementById('root')!).render(<AlongGallery />));
 } else if (import.meta.env.DEV && location.hash.startsWith('#/dev/variants')) {
   // Dev-only: a learned piece's variant offer, its take and report on the real Minuet (#/dev/variants), for screenshots (LBC §6.4).
   void import('./ui/dev/VariantGallery').then(({ VariantGallery }) => createRoot(document.getElementById('root')!).render(<VariantGallery />));

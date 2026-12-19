@@ -105,6 +105,7 @@ import type { IconKey } from './icons';
 import type { Progress } from '../storage/progress';
 import { gateDrills, hubFamilyLevel, inKeyDrills } from '../engine/drills/offerLevel';
 import { takeSiblings } from '../engine/drills/bothHands';
+import { withOtherHand } from '../engine/drills/otherHand';
 import { SESSION_MIN, sessionStartOf, announce, shownCoachTake, takeCondition, coachable, coachAfter, coachFamOf, coachOwnTake, easyTake, missLine, coachStage, coachStart, coachTake, rubatoDoneByCoach, summary as coachSummary, takeKindOf, measureOf, coldOkOf, type CoachBackground, type CoachState, type CoachTake } from '../engine/drills/coach';
 /** SPEC-COACH-2 §3: the course self-report ("some" / "a lot") or a level-test start past level 1 → past the basics. */
 /** Rule-card items: the rules of the take as numbered chips (the number also marks a bar that broke the rule on the chart, slice 8). */
@@ -3268,7 +3269,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   };
   /** Owner 2026-12-05: a missed take read again for display (takeSpots) — null for a clean one. */
   // (owner 2026-12-06: an octave-only take has its one line — never dozens of marks for notes played right an octave off)
-  const readSpots = (m: TakeMetrics, played: readonly PlayedNote[], clickBpm: number): TakeSpots | null => (m.verdict === 'clean' || m.octave?.only || isDrumDrill(takeDrill) || takeDrill.sung || !spotsApply(takeDrill) ? null : takeSpots(takeDrill, m, played, clickBpm));
+  const readSpots = (m: TakeMetrics, played: readonly PlayedNote[], clickBpm: number): TakeSpots | null => (m.verdict === 'clean' || m.octave?.only || isDrumDrill(takeDrill) || takeDrill.sung || !spotsApply(takeDrill) ? null : takeSpots(withOtherHand(takeDrill), m, played, clickBpm));
   /** The take with its first fault named (display only: missLine and the coach's line read it). */
   const withMistake = (m: TakeMetrics, sp: TakeSpots | null, clickBpm: number): TakeMetrics => {
     const l = sp ? spotLine(takeDrill, sp.spots, clickBpm) : null;

@@ -11,7 +11,7 @@ import { chalLabel, chalLine, overTargetLine, ownAfterLine, ownReachedLine, ownR
 import { setCaptureContext } from '../speech/practiceCapture';
 import { recordTakeAnalysis } from '../storage/analysis';
 import { refreshProfile } from '../storage/profile';
-import type { Piece } from '../engine/piece/score';
+import { notesIn, type Piece } from '../engine/piece/score';
 import { bothHandsFeedback, bothHandsLine } from '../engine/drills/bothHandsCore';
 import { clearMarksNow } from './MarksClear';
 import { pickedPiece, ScoreUpload, type ScorePick } from './ScoreUpload';
@@ -62,7 +62,7 @@ import { normCourse } from '../engine/courses';
 import { endSitting, noteAudience, pieceTakeFact, recordTake } from './dayCreditStore';
 import { SessionOffNote } from './CrossCredit';
 import { localDay, type Settings } from '../storage/progress';
-import { DrillTake } from './DrillTake';
+import { AlongLegend, DrillTake } from './DrillTake';
 import { holdTaking, releaseOnNextHold } from './takeFrame';
 import { TouchLines } from './TouchLines';
 import { ScoreLegend, ScoreView } from './ScoreView';
@@ -1414,6 +1414,10 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   const whole = useMemo(() => inst.drill(chunkDrill(p, sp.id, 0, p.bars.length - 1, plan.target)), [p, sp.id, plan.target]); // eslint-disable-line react-hooks/exhaustive-deps
   // the score as drawn on this instrument (guitar: one treble staff an octave above the sound; marks keep their indexes)
   const view = useMemo(() => inst.view(p), [p]); // eslint-disable-line react-hooks/exhaustive-deps
+  // owner 2026-12-19: a hand-separate passage shows the other hand greyed (the one rule for every one-hand step; the piano's hands only — a guitar's parts are no hands)
+  const alongHand: 'R' | 'L' | null = inst.hands && hand && task && notesIn(p, task.from, task.to).some((n) => n.hand !== hand) ? (hand === 'R' ? 'L' : 'R') : null;
+  // ... and its notes carry the marks too once the keyboard heard that hand (WaitMode's second judge)
+  const alongGraded = !!alongHand && !!marks && [...marks.keys()].some((i) => p.notes[i]?.hand === alongHand);
   const mastery = useMemo(() => barMastery(plan, p.bars.length), [plan, p.bars.length]);
   /** The share of the piece's written bars that is playable (a played-out repeat counts once; owner 2026-12-09). */
   const playable = useMemo(() => playableOf(mastery, writtenMap(plan, p.bars.length)), [mastery, plan, p.bars.length]);
@@ -2635,9 +2639,11 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
               fitNext
               repeats={repeatStyleFor(lib?.level)}
               lang={lang}
+              {...(alongHand ? { greyHand: alongHand } : {})}
             />
           )}
           {inst.notation.tab && !ft.memory && <PieceTab piece={p} from={task.from} to={task.to} lang={lang} />}
+          {alongHand && !ft.memory ? <AlongLegend other={alongHand} lang={lang} sounds={!(untimed && wait)} graded={alongGraded} compact /> : null}
           {(last || (untimed && wait)) && !ft.memory && <ScoreLegend lang={he ? 'he' : 'en'} />}
           {paused ? (
             // paused: no take is mounted, so nothing can count in, listen or start on a note

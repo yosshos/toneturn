@@ -2345,6 +2345,9 @@ button.chip.on {
    ink, as on the drills' staff. A chord's stem is shared by heads with different marks, and a beamed note's stem is drawn
    by its beam: one rule (every stem black) reads the same everywhere. A one-head note carries the mark on its group, a
    chord's head on the head itself. */
+/* owner 2026-12-19: the other hand of a one-hand passage, grey (the marks below are more specific and keep their colours) */
+.score-view [data-along='1'] path { fill: #857aa3; stroke: #857aa3; }
+:root[data-theme='dark'] .score-view [data-along='1'] path { fill: #a79dc4; stroke: #a79dc4; }
 .score-view [data-mark='ok'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='ok'] > path:first-of-type { fill: #0b7a6d; stroke: #0b7a6d; }
 .score-view [data-mark='early'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='early'] > path:first-of-type { fill: #c25a12; stroke: #c25a12; }
 .score-view [data-mark='late'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='late'] > path:first-of-type { fill: #6d28d9; stroke: #6d28d9; }

@@ -229,6 +229,9 @@ export function waitPartial(j: WaitJudge, now: number): { acc: number; stops: nu
 
 export function WaitMode({ piece, from, to, hand, lang, bpm = 50, quiet = false, onCursor, onMarks, onDone, onLeft }: { piece: Piece; from: number; to: number; /** The stage's slow tempo: a stop is measured against the written gap at it. */ bpm?: number; /** One hand only (hands separate). */ hand?: 'R' | 'L'; /** No last result is on screen waiting to be read: the take frame shrinks the chrome now, not at the pass's first key (takeFrame.ts). */ quiet?: boolean; lang: 'en' | 'he'; onCursor: (beat: number | null) => void; /** The marks; `played` = the key pressed where a written note was wrong (Piece.notes index → MIDI). */ onMarks: (m: Map<number, NoteMark>, played?: Map<number, number[]>) => void; /** The passage played: accuracy, and the stops (a wait longer than WAIT_STOP_MS). */ onDone: (acc: number, stops: number, miss: WaitMiss, log: WaitLog, both?: WaitBoth) => void; /** A pass begun and left before its end (unmounted: pause, a new task, leaving): still a take. */ onLeft?: (acc: number, stops: number, miss: WaitMiss, log: WaitLog) => void }) {
   const judge = useMemo(() => new WaitJudge(piece, from, to, hand, bpm), [piece, from, to, hand, bpm]);
+  // owner 2026-12-19 (every one-hand step shows its other hand greyed): the same judge for the other hand, fed the same keys —
+  // when the keyboard heard that hand too (waitBoth's own threshold), its notes carry the same ok / miss marks as the asked hand's
+  const otherJudge = useMemo(() => (hand ? new WaitJudge(piece, from, to, OPP[hand], bpm) : null), [piece, from, to, hand, bpm]);
   const groups = judge.groups;
   const [i, setI] = useState(0);
   const [wrong, setWrong] = useState(0);
@@ -259,6 +262,9 @@ export function WaitMode({ piece, from, to, hand, lang, bpm = 50, quiet = false,
       keys.push({ m, on, now });
       const fresh = judge.t0 === null;
       const e = judge.note(m, on, now);
+      const oe = otherJudge ? otherJudge.note(m, on, now) : 'none';
+      const heardOther = !!otherJudge && otherJudge.groups.length > 0 && judge.others >= Math.max(2, Math.ceil(otherJudge.groups.length / 2));
+      const emit = () => onMarks(new Map([...judge.marks, ...(heardOther ? otherJudge!.marks : [])]), new Map([...judge.playedAt, ...(heardOther ? otherJudge!.playedAt : [])]));
       if (judge.t0 !== null) setBegun(true);
       // off the MIDI path: the take is set up after this key's listeners (its own event comes from the capture's ring)
       if (fresh && judge.t0 !== null && !cap) {
@@ -268,12 +274,12 @@ export function WaitMode({ piece, from, to, hand, lang, bpm = 50, quiet = false,
         });
       }
       // the pass's first key: the last pass's marks go
-      if (fresh && judge.t0 !== null && e !== 'wrong') onMarks(new Map(judge.marks), new Map(judge.playedAt));
+      if (fresh && judge.t0 !== null && e !== 'wrong') emit();
       if (e === 'wrong') {
         setWrong(judge.wrongs);
-        onMarks(new Map(judge.marks), new Map(judge.playedAt));
+        emit();
       } else if (e === 'next' || e === 'done') {
-        onMarks(new Map(judge.marks), new Map(judge.playedAt));
+        emit();
         setI(judge.i);
         if (e === 'done') {
           setEnded(true);
@@ -283,7 +289,7 @@ export function WaitMode({ piece, from, to, hand, lang, bpm = 50, quiet = false,
           onCursor(null);
           onDone(judge.acc, judge.stops, judge.miss, { acc: judge.acc, notes: groups.length, durMs: now - (judge.t0 ?? now), ...judge.log, ...(freeTempo(judge.onsets) ? { bpm: freeTempo(judge.onsets)! } : {}) }, waitBoth(piece, from, to, hand, bpm, keys, judge) ?? undefined);
         } else onCursor(groups[judge.i].at);
-      }
+      } else if (heardOther && (oe === 'wrong' || oe === 'next' || oe === 'done')) emit();
     }, { tag: 'wait' });
     return () => {
       gone = true;
@@ -293,7 +299,7 @@ export function WaitMode({ piece, from, to, hand, lang, bpm = 50, quiet = false,
       if (left) leftRef.current?.(left.acc, left.stops, left.miss, left.log);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [judge]);
+  }, [judge, otherJudge]);
   const he = lang === 'he';
   return (
     <div className="wait-mode" data-wait-mode="1">

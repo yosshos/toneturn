@@ -54,7 +54,7 @@ export function chunkDrill(p: Piece, pieceId: string, from: number, to: number, 
     // Owner 2026-12-09 (In May went silent in bar 3): no click mode here. A flexible piece once took the inner-clock
     // drill's 'fade' (two bars, then the 1 only, then nothing), unannounced. Every piece take clicks to its end; a
     // flexible piece is still judged on the player's own tempo (take.ts → rubato.ts).
-    ...(o.hand ? { along: notesIn(p, from, to).filter((n) => n.hand !== o.hand).map((n) => ({ beat: n.start, pitch: n.midi })) } : {}),
+    ...(o.hand ? { along: notesIn(p, from, to).filter((n) => n.hand !== o.hand).map((n) => ({ beat: n.start, pitch: n.midi, dur: n.dur })) } : {}),
     startBpm: bpm,
     barBase: Number(p.bars[from]?.number) || from + 1,
     ...(pedalMarks.length && !o.hand ? { pedalMarks } : {}),
