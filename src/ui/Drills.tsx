@@ -346,7 +346,9 @@ import { countLabel, levelLabel, lw } from '../engine/levelLabel';
 import { ReportButton } from './ReportProblem';
 import { hubItemInput } from '../engine/registry/owner';
 import { rowSteps, subTree, type TreeExercise } from '../engine/practice/subTree';
-import { isoRuns, LevelPill, LevelTitle, levelSpan, levelText, PlacedMark, StepMeta, stepMarks, TopicTree, TreeLegend, treeText, TREE_ROWS_SHOWN as TREE_ROWS_FOLD } from './TopicTree';
+import { isoRuns, LevelPill, LevelTitle, levelSpan, levelText, PlacedMark, StepMeta, stepMarks, TopicTree, TrackLabel, TreeLegend, treeText, TREE_ROWS_SHOWN as TREE_ROWS_FOLD } from './TopicTree';
+import { areaRowsByTrack } from '../engine/practice/trackScope';
+import { trackLevelsOf } from './courseProgress';
 import { unconfirmedOf } from '../engine/practice/unconfirmedOf';
 import type { PlacedState } from '../engine/practice/unconfirmed';
 import { keySubGates, useCourseView } from './courseProgress';
@@ -1753,6 +1755,10 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
     if (on && typeof on.scrollIntoView === 'function') on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [topic]);
   const areaRow = tree && topic !== 'all' ? cview.areas.find((r) => r.def.id === topic && r.levelBar) : undefined;
+  // AUDIT-TRACK-SUBAREAS items 9-10: a learner of two tracks reads each track's own ranks (the tree's per-track lines, the area page's
+  // card per track); one track reads the course view as before
+  const trackView = useMemo(() => (tree && tfShown ? trackLevelsOf(drillCourseOf(ds.instrument), { drillItems: items, vocal: undefined }) : null), [tree, tfShown, items, ds.instrument]); // eslint-disable-line react-hooks/exhaustive-deps
+  const areaCards = areaRow && trackView ? areaRowsByTrack(trackView, areaRow.def.id) : null;
   /** A row as a family the screens already run: the family's id (its lessons, its coach), the row's name, its steps. */
   const rowFamily = (r: TreeExercise): FamilyDef => ({ ...famById.get(r.family as FamilyId)!, title: { en: r.name.en, he: isoRuns(r.name.he) }, levels: r.steps.map((s) => s.def) });
   const famCard = (f: FamilyDef) => {
@@ -1884,10 +1890,23 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
       </div>
       {topic === 'all' && todayPart}
       {/* one area's tab: its level bar (the approved card, ui/LevelBar.tsx), never on "All" */}
-      {areaRow && <AreaBarCard row={areaRow} lang={lang} open={{ drill: openGapTarget, closed: (id) => closedSteps(items).get(id) ?? null }} onCheck={() => onTest({ kind: 'area', areas: [areaRow.def.id] }, areaRow.bar?.next ?? null)} />}
+      {areaRow && !areaCards && <AreaBarCard row={areaRow} lang={lang} open={{ drill: openGapTarget, closed: (id) => closedSteps(items).get(id) ?? null }} onCheck={() => onTest({ kind: 'area', areas: [areaRow.def.id] }, areaRow.bar?.next ?? null)} />}
+      {areaRow && areaCards && (
+        <div className="tt-trackcards" data-area-track-cards={areaRow.def.id}>
+          {[...(areaCards.shared ? [{ track: 'shared' as const, row: areaCards.shared }] : []), ...areaCards.byTrack].filter((x) => x.row.levelBar).map((x) => (
+            <div key={x.track} className="tt-trackcard" data-area-track-card={x.track}>
+              <p className="tt-trackcard-h">
+                <TrackLabel t={x.track} lang={lang} />
+              </p>
+              <AreaBarCard row={x.row} lang={lang} open={{ drill: openGapTarget, closed: (id) => closedSteps(items).get(id) ?? null }} onCheck={() => onTest({ kind: 'area', areas: [x.row.def.id] }, x.row.bar?.next ?? null)} />
+            </div>
+          ))}
+        </div>
+      )}
       {tree && (topic === 'all' || treeTopics.includes(topic)) ? (
         <TopicTree
           tree={tree}
+          trackView={trackView}
           lang={lang}
           topic={topic}
           items={items}

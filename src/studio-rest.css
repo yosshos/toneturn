@@ -606,9 +606,10 @@
 /* 320 x 720 (SPEC-LEVEL-TEST-ADAPTIVE §10, owner 2026-12-18): every probe type fits one screen, also with the move line
    shown ("Level 1 missed, down to Level 0") and a two-line name: the head and the area row on one line, the move line
    and the take rows tighter, the staves a little smaller, the marks legend inline. */
-/* a short phone: no tab bar under a running exercise, so the app frame's 24 px under it goes (an exercise fits one screen) */
+/* a short phone: no tab bar under a running exercise, so the app frame's 24 px under it goes, and the 12 px over it shrinks to 4
+   (an exercise fits one screen: the reading and comping probes of the level test were 6-8 px over at 320 x 720) */
 @media (max-height: 760px) {
-  :root:root .app:has(.drills-screen:is([data-drills='test'], [data-drills='run'])) { padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+  :root:root .app:has(.drills-screen:is([data-drills='test'], [data-drills='run'])) { padding-top: 4px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 360px) and (max-height: 760px) {
   :root:root .drills-screen[data-drills='test'] { gap: 4px; }

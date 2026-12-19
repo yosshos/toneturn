@@ -21,6 +21,11 @@ import { rowBar } from '../engine/practice/rowBar';
 import { rowIsNow, type SubMarks } from '../engine/practice/subMarks';
 import { ClosedLegendRow } from './ClosedStep';
 import { stepTrackMark } from '../engine/tracks';
+import { onlyTrackOf, subTrackLines, subTrackNotes, type SubTrackLine, type SubTrackNote } from '../engine/practice/trackScope';
+import { SUB_SCOPE } from '../engine/subAreas';
+import type { TrackLevelsView } from '../engine/trackLevels';
+import type { TrackId } from '../engine/styles';
+import { trackName } from './trackName';
 
 type Lang = 'en' | 'he';
 type T2 = { en: string; he: string };
@@ -157,6 +162,97 @@ export function TrackTag({ t, lang }: { t: 'classical' | 'jazz'; lang: Lang }) {
   );
 }
 
+/** Which track a rank on screen belongs to (AUDIT-TRACK-SUBAREAS items 9-10): a both-tracks learner's area rows and area
+ *  page carry the track's name; a shared area (every sub-area shared) says so once. */
+export function TrackLabel({ t, lang }: { t: TrackId | 'shared'; lang: Lang }) {
+  const mark = t === 'shared' ? null : trackMark(t);
+  if (mark) return <TrackTag t={mark} lang={lang} />;
+  return (
+    <span className="tt-tag tt-tag-track" data-tree-tag="shared">
+      {lang === 'he' ? '\u05de\u05e9\u05d5\u05ea\u05e3' : 'Shared'}
+    </span>
+  );
+}
+
+/** A track id as the tag's two values (a track the tag has no wording for draws nothing). */
+const trackMark = (t: TrackId | null): 'classical' | 'jazz' | null => (t === 'classical' || t === 'jazz' ? t : null);
+
+/** Owner 2026-12-19 (AUDIT-TRACK-SUBAREAS item 9): a sub-area both tracks read has one short line per track: that track's
+ *  level in it and what it still needs for its next level, or "from Level N" when it is not required yet. */
+export function SubTrackLinesView({ sub, lines, lang }: { sub: string; lines: readonly SubTrackLine[]; lang: Lang }) {
+  const he = lang === 'he';
+  if (!lines.length) return null;
+  return (
+    <ul className="tt-tracklines" data-tree-tracklines={sub}>
+      {lines.map((l) => (
+        <li key={l.track} data-tree-trackline={l.track}>
+          <b>{trackName(l.track, lang)}</b>
+          {l.level !== null && (
+            <>
+              {' · '}
+              {levelLabel(l.level, lang)}
+            </>
+          )}
+          {l.ahead !== null ? (
+            <>
+              {' · '}
+              {he ? 'מרמה ' : 'from Level '}
+              <bdi dir="ltr">{l.ahead}</bdi>
+            </>
+          ) : l.next !== null ? (
+            <>
+              {' · '}
+              {l.left > 0 ? (
+                he ? (
+                  <>
+                    עוד <bdi dir="ltr">{l.left}</bdi> לרמה <bdi dir="ltr">{l.next}</bdi>
+                  </>
+                ) : (
+                  <>
+                    <bdi dir="ltr">{l.left}</bdi> more for Level <bdi dir="ltr">{l.next}</bdi>
+                  </>
+                )
+              ) : he ? (
+                <>
+                  הכול מוכן לרמה <bdi dir="ltr">{l.next}</bdi>
+                </>
+              ) : (
+                <>
+                  all ready for Level <bdi dir="ltr">{l.next}</bdi>
+                </>
+              )}
+            </>
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A Hebrew track name with its article (the classical track: הקלאסי). */
+const heDef = (n: string): string => `ה${n}`;
+
+/** AUDIT-TRACK-SUBAREAS item 11: a sub-area with nothing for one of the learner's tracks says so in one line (never a silent
+ *  gap); neither case holds that track's level (SPEC-TRACKS Q15, an empty cell is not required). */
+export function SubTrackNoteView({ sub, notes, lang }: { sub: string; notes: readonly SubTrackNote[]; lang: Lang }) {
+  const he = lang === 'he';
+  return (
+    <>
+      {notes.map((n) => (
+        <p key={n.track} className="tt-tracknote c2-note" data-tree-tracknote={`${sub}:${n.track}`} dir="auto">
+          {n.kind === 'none'
+            ? he
+              ? `אין כאן עדיין שלבים במסלול ${heDef(trackName(n.track, lang))}. זה לא מעכב את הרמה שלו.`
+              : `No steps here yet in the ${trackName(n.track, lang)} track. It does not hold that track's level.`
+            : he
+              ? `אין עדיין שלבים במסלול ${heDef(trackName(n.track, lang))} ברמה ${n.level}. זה לא מעכב את הרמה שלו.`
+              : `No steps at Level ${n.level} yet in the ${trackName(n.track, lang)} track. It does not hold that track's level.`}
+        </p>
+      ))}
+    </>
+  );
+}
+
 export function Tag({ k, lang }: { k: 'above' | 'beyond'; lang: Lang }) {
   return (
     <span className={`tt-tag ${k === 'above' ? 'tt-tag-above' : 'tt-tag-beyond'}`} data-tree-tag={k}>
@@ -262,7 +358,7 @@ export function TreeLegend({ marks, lang }: { marks: ReadonlySet<TreeMark>; lang
           <dt>
             <TrackTag t="classical" lang={lang} />
           </dt>
-          <dd>{he ? 'שלב של המסלול הקלאסי בלבד. שלב משותף לשני המסלולים בלי סימן.' : 'A step of the classical track only. A step both tracks share has no mark.'}</dd>
+          <dd>{he ? 'שלב או תת־תחום של המסלול הקלאסי בלבד. מה ששני המסלולים חולקים בלי סימן.' : 'A step or sub-area of the classical track only. What both tracks share has no mark.'}</dd>
         </div>
       )}
       {marks.has('tJazz') && (
@@ -270,7 +366,7 @@ export function TreeLegend({ marks, lang }: { marks: ReadonlySet<TreeMark>; lang
           <dt>
             <TrackTag t="jazz" lang={lang} />
           </dt>
-          <dd>{he ? 'שלב של מסלול הג׳אז בלבד. שלב משותף לשני המסלולים בלי סימן.' : 'A step of the jazz track only. A step both tracks share has no mark.'}</dd>
+          <dd>{he ? 'שלב או תת־תחום של מסלול הג׳אז בלבד. מה ששני המסלולים חולקים בלי סימן.' : 'A step or sub-area of the jazz track only. What both tracks share has no mark.'}</dd>
         </div>
       )}
       {marks.has('ahead') && (
@@ -323,6 +419,9 @@ export interface TopicTreeProps {
   afterArea?: (area: string) => ReactNode;
   /** SPEC-ETUDES v0.4: the Études area's list of library études (its one row's slot); absent = not drawn. */
   etudesOf?: (sub: string) => ReactNode;
+  /** A learner of two tracks (AUDIT-TRACK-SUBAREAS items 9-12): each track's own levels, for the per-track line of a sub-area
+   *  both tracks read. Absent / one track = no track marks at all (nothing to tell apart). */
+  trackView?: TrackLevelsView | null;
 }
 
 export function TopicTree(p: TopicTreeProps) {
@@ -420,6 +519,14 @@ export function TopicTree(p: TopicTreeProps) {
     const st = progressStores();
     const ahead = learner === null ? null : aheadOf(s.id as PianoSubId, learner + 1, subTrackFor(s.id as PianoSubId, st.tracks ?? (st.track ? [st.track] : undefined)));
     if (ahead !== null) marks.add('ahead');
+    // AUDIT-TRACK-SUBAREAS: two tracks — the sub-area of one track says so, the sub-area both read has a line per track and a
+    // note where a track has nothing in it (one track: none of it)
+    const twoTracks = (st.tracks?.length ?? 0) > 1;
+    const ownTrack = twoTracks ? trackMark(onlyTrackOf(s.id)) : null;
+    if (ownTrack) marks.add(ownTrack === 'classical' ? 'tClassical' : 'tJazz');
+    const both = twoTracks && !onlyTrackOf(s.id) && (SUB_SCOPE as Record<string, { kind: string }>)[s.id]?.kind === 'V';
+    const tLines = both && p.trackView ? subTrackLines(p.trackView, s.id as PianoSubId) : [];
+    const tNotes = twoTracks ? subTrackNotes(s.id, s.exercises.flatMap((r) => r.steps), st.tracks, m?.now ?? null) : [];
     if (m?.level != null) marks.add('pill');
     // a sub-area with no level yet: where to start (the gate's lowest open level), never a "0"; not on one not needed yet
     const start = m && m.level === null && ahead === null ? m.start : null;
@@ -433,10 +540,13 @@ export function TopicTree(p: TopicTreeProps) {
               <BidiText text={treeText(s.name, lang)} />
             </span>
           )}
-          {m?.level != null && <LevelPill n={m.level} lang={lang} />}
+          {ownTrack && <TrackTag t={ownTrack} lang={lang} />}
+          {m?.level != null && tLines.length === 0 && <LevelPill n={m.level} lang={lang} />}
           {ahead !== null && <AheadTag first={ahead} lang={lang} />}
           {s.exercises.length > 0 && <small>{rowsLabel(s.exercises.length, lang)}</small>}
         </h3>
+        {tLines.length > 0 && <SubTrackLinesView sub={s.id} lines={tLines} lang={lang} />}
+        {tNotes.length > 0 && <SubTrackNoteView sub={s.id} notes={tNotes} lang={lang} />}
         {start !== null && (
           <p className="tt-start" data-tree-start={start}>
             {he ? 'להתחיל כאן: ' : 'Start here: '}

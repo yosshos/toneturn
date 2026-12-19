@@ -8,7 +8,9 @@
 import type { CourseId } from '../engine/courses';
 import type { PercKind, NoteEvent } from '../engine/lesson';
 import type { Section } from '../engine/path';
-import type { SelfReport } from '../engine/courseStart';
+import { ladderOf, entryRow, type SelfReport } from '../engine/courseStart';
+import type { TrackId } from '../engine/styles';
+import { pdNotes, pdPiece } from './classicalPD';
 import type { GlyphKind } from '../ui/Glyph';
 import { TOPIC_GROUPS } from '../engine/topicGroups';
 
@@ -462,14 +464,74 @@ export const JAZZ_LEG: Record<CourseId, JazzLeg> = {
   },
 };
 
-/** A course's opener for this player: with the jazz pack open, the road ends at the course's jazz station. */
-export function courseOpener(c: CourseId, jazz = false): CourseOpenerDef {
+/**
+ * The opener of a course for a learner of one track whose own text is not the course's default (owner 2026-12-19: the
+ * classical-only pianist was shown the jazz blues hook and the jazz ladder). Same shape as the default opener; the road,
+ * the hook and the rung lines are the track's, the ladder NAMES are `ladderOf(course, track)` (courseStart TRACK_ENTRY,
+ * the one source), and the jazz leg never applies (it is the jazz track's own station). The classical hook is the real
+ * theme of Beethoven's Ode to Joy, read from the app's own public-domain score (classicalPD), never a composed tune.
+ */
+const ODE = (): Ev[] => {
+  const p = pdPiece('ode-to-joy');
+  const rh = p ? pdNotes(p).filter((n) => n.hand === 'R').slice(0, 4) : [];
+  return rh.map((n, i): Ev => [n.midi, 0, 0.6, 0.62 - i * 0.02]);
+};
+const CLASSIC_CARDS = (): HookCard[] => {
+  const names: [T2, string][] = [[{ he: 'מי', en: 'E' }, '3'], [{ he: 'מי', en: 'E' }, '3'], [{ he: 'פה', en: 'F' }, '4'], [{ he: 'סול', en: 'G' }, '5']];
+  return ODE().map((e, i) => ({ label: names[i][0], badge: names[i][1], snd: { n: [e] } }));
+};
+export const TRACK_OPENERS: Readonly<Record<string, Partial<Record<TrackId, Pick<CourseOpenerDef, 'road' | 'rungs'> & { hook: Omit<CourseOpenerDef['hook'], 'cards'>; cards: () => HookCard[] }>>>> = {
+  keys: {
+    classical: {
+      cards: CLASSIC_CARDS,
+      hook: {
+        eyebrow: { he: 'קורס פסנתר וקלידים', en: 'Piano & keys course' },
+        ask: { he: 'מה הידיים של פסנתרן יודעות?', en: 'What do a pianist’s hands know?' },
+        promise: { he: 'בסוף הקורס, גם שלכם.', en: 'By the end of this course, so will yours.' },
+        lead: { he: 'מנגינה אמיתית של בטהובן, בשתי ידיים ובזמן.', en: 'A real melody by Beethoven, with clean hands and in time.' },
+        say1: { he: 'פסנתרן מנגן את הנושא של אודה לשמחה: ארבעה צלילים שכולם מכירים, נקיים ובזמן.', en: 'A pianist plays the theme of Ode to Joy: four notes everyone knows, clean and in time.' },
+        say2: { he: 'בקורס הזה, גם אתם תנגנו יצירות כאלה.', en: 'In this course, you will play pieces like it too.' },
+      },
+      road: {
+        title: { he: 'חמש תחנות, ואז רחוק יותר', en: 'Five stops, then further' },
+        lead: { he: 'כל יחידה: טכניקה, קריאה ויצירה, קצת מכל אחד.', en: 'Every unit: technique, reading and a piece, a little of each.' },
+        say: { he: 'הדרך בנויה מתחנות.', en: 'The road is built from stops.' },
+        then: { he: 'ומשם: סולמות בכל 12 הסולמות, מגע ודוושה, וקטעים מהספרייה הקלאסית עד רפרטואר מתקדם', en: 'Then scales in all 12 keys, touch and pedal, and pieces from the classical library up to advanced repertoire' },
+        thenSay: { he: 'ומשם, סולמות בכל שנים־עשר הסולמות, מגע ודוושה, וקטעים מהספרייה הקלאסית עד רפרטואר מתקדם.', en: 'And from there, scales in all twelve keys, touch and pedal, and pieces from the classical library up to advanced repertoire.' },
+        stations: [
+          { ref: { family: 'k-first' }, name: { he: 'צעדים ראשונים', en: 'First steps' }, desc: { he: 'ישיבה, אצבעות, חמש אצבעות בדו', en: 'Posture and five fingers in C' }, say: { he: 'מתחילים בצעדים ראשונים ליד הפסנתר.', en: 'You start with first steps at the piano.' }, snd: { n: line([60, 62, 64, 65, 67], 0.16, 0.25) } },
+          { ref: { family: 'fingers' }, name: { he: 'עצמאות אצבעות', en: 'Finger independence' }, desc: { he: 'כל אצבע לבד', en: 'Every finger on its own' }, say: { he: 'עצמאות אצבעות.', en: 'Finger independence.' }, snd: { n: line([60, 64, 62, 65, 64, 67], 0.13, 0.2) } },
+          { ref: { family: 'scales' }, name: { he: 'סולמות וארפג׳ים', en: 'Scales & arpeggios' }, desc: { he: 'בכל שנים־עשר הסולמות', en: 'In all twelve keys' }, say: { he: 'סולמות, בכל שנים־עשר הסולמות.', en: 'Scales, in all twelve keys.' }, snd: { n: line([60, 62, 64, 65, 67, 69, 71, 72], 0.1, 0.18) } },
+          { ref: { family: 'k-read' }, name: { he: 'קריאת תווים', en: 'Reading the page' }, desc: { he: 'מהתו אל המקש', en: 'From the note to the key' }, say: { he: 'קריאת תווים.', en: 'Reading the page.' }, snd: { n: line([64, 62, 60, 62, 64, 64, 64], 0.2, 0.25) } },
+          { ref: { family: 'k-classic' }, name: { he: 'יצירות', en: 'Pieces' }, desc: { he: 'יצירות קלאסיות מהספרייה', en: 'Classical pieces from the library' }, say: { he: 'וביצירות קלאסיות מהספרייה.', en: 'And classical pieces from the library.' }, snd: { n: ODE() } },
+        ],
+      },
+      rungs: [
+        { he: 'ידיים, אצבעות, קריאה', en: 'Hands, fingers, reading' },
+        { he: 'סולמות וטכניקה בכל הסולמות', en: 'Scales and technique in every key' },
+        { he: 'יצירות מהספרייה הקלאסית', en: 'Pieces from the classical library' },
+        { he: 'רפרטואר מתקדם', en: 'Advanced repertoire' },
+      ],
+    },
+  },
+};
+
+/**
+ * A course's opener for this player. A track with its own opener row (`TRACK_OPENERS`: the classical pianist) reads that,
+ * with the jazz pack never on its road; the course's default track reads the course's own: with the jazz pack open, the
+ * road ends at the course's jazz station.
+ */
+export function courseOpener(c: CourseId, jazz = false, track?: TrackId | null): CourseOpenerDef {
   const d = COURSE_OPENERS[c];
+  const own = track ? TRACK_OPENERS[c]?.[track] : undefined;
+  if (own && entryRow(c, track)) return { ...d, hook: { ...own.hook, cards: own.cards() }, road: own.road, rungs: own.rungs };
   const leg = jazz ? JAZZ_LEG[c] : undefined;
   if (!leg) return d;
   return { ...d, road: { ...d.road, stations: [...d.road.stations.slice(0, 4), leg.station], ...(leg.then ? { then: leg.then } : {}), ...(leg.thenSay ? { thenSay: leg.thenSay } : {}) } };
 }
 
+/** The destination ladder an opener shows (the track's rung names: courseStart ladderOf, the one source). */
+export const openerLadder = (c: CourseId, track?: TrackId | null): T2[] => ladderOf(c, track);
 
 // ---------------------------------------------------------------- shared scenes: the day, where you start, the start
 
@@ -1072,6 +1134,7 @@ export function openerLines(lang: 'he' | 'en', tasteTitles: T2[]): string[] {
   for (const d of Object.values(COURSE_OPENERS)) {
     out.push(d.hook.say1, d.hook.say2, d.road.say, d.road.thenSay, ...d.road.stations.map((s) => s.say), ...d.how.says);
   }
+  for (const row of Object.values(TRACK_OPENERS)) for (const o of Object.values(row)) if (o) out.push(o.hook.say1, o.hook.say2, o.road.say, o.road.thenSay, ...o.road.stations.map((x) => x.say));
   for (const leg of Object.values(JAZZ_LEG)) if (leg) out.push(leg.station.say, ...(leg.thenSay ? [leg.thenSay] : []));
   out.push(...DAY.says, ...Object.values(START.say), START.skipSay, GO.sayReplay, ...tasteTitles.map(GO.say));
   for (const t of Object.values(UNIT_THEMES)) out.push(t.whatSay, t.whySay, t.goalSay);
