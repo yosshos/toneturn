@@ -4,7 +4,8 @@
 import { midiOnPatch } from '../speech/inputSource';
 import { useEffect, useRef, useState } from 'react';
 import { courseOf, type CourseId } from '../engine/courses';
-import { LADDER, PERSONAL_GOALS, PROMISE, goalById, goalProgress, rungOf, tasteFor, type CourseStartState, type SelfReport, type Stage, type TasteDef } from '../engine/courseStart';
+import type { TrackId } from '../engine/styles';
+import { goalById, goalsOf, ladderOf, promiseOf, goalProgress, rungOf, tasteFor, type CourseStartState, type SelfReport, type Stage, type TasteDef } from '../engine/courseStart';
 import type { PathFacts, PathUnit, UnitStep } from '../engine/path';
 import type { Settings } from '../storage/progress';
 import { BrowserPitchCapture } from '../speech/pitchCapture';
@@ -54,10 +55,10 @@ function reportOptions(c: CourseId, lang: Lang): { v: SelfReport; label: string;
 }
 
 /** The destination ladder: four rungs, the current one marked (no "you are here" before the player says where). */
-export function Ladder({ course, lang, at }: { course: CourseId; lang: Lang; at?: number }) {
+export function Ladder({ course, lang, at, track }: { course: CourseId; lang: Lang; at?: number; track?: TrackId | null }) {
   return (
     <ol className="cs-ladder" aria-label={lang === 'he' ? 'לאן הקורס מוביל' : 'Where the course leads'}>
-      {LADDER[course].map((r, i) => (
+      {ladderOf(course, track).map((r, i) => (
         <li key={r.en} className={at === undefined ? '' : i < at ? 'past' : i === at ? 'now' : ''} aria-current={i === at ? 'step' : undefined}>
           <i aria-hidden="true" />
           <span>{L(lang, r)}</span>
@@ -92,7 +93,7 @@ function Head({ lang, onBack, step, of }: { lang: Lang; onBack: () => void; step
 export const BEGINNER_SELF: ChannelSelf = { ear: 1, reading: 1 };
 
 /** E3 (SPEC-COURSE-ENTRY §5): the tap is stored at once (`onReport`); the 1–5 ratings are their own screen after it. */
-export function CourseWelcome({ course, lang, report, onReport, onBack }: { course: CourseId; lang: Lang; report?: SelfReport; onReport: (r: SelfReport) => void; onBack: () => void }) {
+export function CourseWelcome({ course, track, lang, report, onReport, onBack }: { course: CourseId; /** The learner's entry track (courseStart.ts entryTrackOf). */ track?: TrackId | null; lang: Lang; report?: SelfReport; onReport: (r: SelfReport) => void; onBack: () => void }) {
   const def = courseOf(course);
   const [picked, setPicked] = useState<SelfReport | null>(report ?? null);
   return (
@@ -103,8 +104,8 @@ export function CourseWelcome({ course, lang, report, onReport, onBack }: { cour
         <b>{def.name[lang]}</b>
         <Toni state="draw" size={64} />
       </div>
-      <h1>{L(lang, PROMISE[course])}</h1>
-      <Ladder course={course} lang={lang} />
+      <h1>{L(lang, promiseOf(course, track))}</h1>
+      <Ladder course={course} lang={lang} track={track} />
       {/* Owner 2026-11-20: the question names its course — each course is asked on its own. */}
       <h2 className="cs-q" data-cs-q={course}>{lang === 'he' ? `איפה אתם ב${def.name.he}?` : `Where are you in ${def.name.en}?`}</h2>
       <div className="ob-choices" role="radiogroup">
@@ -409,6 +410,7 @@ export function weekTotalLine(minutes: number, days: number, lang: Lang): string
 /** Steps 4–5: the measured first win, then the three choices (one highlighted by the self-report). */
 export function FirstWin({
   course,
+  track,
   lang,
   cs,
   streak,
@@ -422,6 +424,8 @@ export function FirstWin({
   onPersonalGoal,
 }: {
   course: CourseId;
+  /** The learner's entry track (courseStart.ts entryTrackOf): the personal goals are its own. */
+  track?: TrackId | null;
   lang: Lang;
   cs: CourseStartState;
   streak: number;
@@ -564,7 +568,7 @@ export function FirstWin({
             <h2 id="cs-goal-title">{he ? 'מטרה אישית' : 'A personal goal'}</h2>
             <p className="field-hint">{he ? 'המסלול יראה את ההתקדמות אליה.' : 'The path shows your progress toward it.'}</p>
             <div className="ob-choices">
-              {PERSONAL_GOALS[course].map((g) => (
+              {goalsOf(course, track).map((g) => (
                 <button
                   key={g.id}
                   className={`ob-choice ${cs.goal?.id === g.id ? 'on' : ''}`}
@@ -595,10 +599,10 @@ export function FirstWin({
 }
 
 /** Home / Path first run: "Start: <taste>" (Find my level second for "I play well"), the course and its ladder. */
-export function CourseStartHero({ course, lang, stage, cs, jazz = false, beyond = false, onStart, onFindLevel, onIntro, compact = false }: { /** PM §15.2 E3 (Q-OG-6): a catalogue pick of the taste is beyond the gate — the card is a labelled sample. */ beyond?: boolean; course: CourseId; lang: Lang; stage: Stage; cs?: CourseStartState; /** Jazz focus on in this course (its jazz taste). */ jazz?: boolean; onStart: () => void; onFindLevel: () => void; /** Replay the course opener ("About this course"), once it has been seen. */ onIntro?: () => void; compact?: boolean }) {
+export function CourseStartHero({ course, track, lang, stage, cs, jazz = false, beyond = false, onStart, onFindLevel, onIntro, compact = false }: { /** PM §15.2 E3 (Q-OG-6): a catalogue pick of the taste is beyond the gate — the card is a labelled sample. */ beyond?: boolean; course: CourseId; track?: TrackId | null; lang: Lang; stage: Stage; cs?: CourseStartState; /** Jazz focus on in this course (its jazz taste). */ jazz?: boolean; onStart: () => void; onFindLevel: () => void; /** Replay the course opener ("About this course"), once it has been seen. */ onIntro?: () => void; compact?: boolean }) {
   const he = lang === 'he';
   const def = courseOf(course);
-  const taste: TasteDef | null = cs?.report ? tasteFor(course, cs.report, jazz) : null;
+  const taste: TasteDef | null = cs?.report ? tasteFor(course, cs.report, jazz, track) : null;
   const label =
     stage === 'win'
       ? he ? 'לתוצאה הראשונה שלכם' : 'See your first result'
@@ -616,8 +620,8 @@ export function CourseStartHero({ course, lang, stage, cs, jazz = false, beyond 
         <Glyph kind={def.glyph} color={def.color} size={26} />
         <b>{def.name[lang]}</b>
       </div>
-      <H>{L(lang, PROMISE[course])}</H>
-      {!compact && <Ladder course={course} lang={lang} at={0} />}
+      <H>{L(lang, promiseOf(course, track))}</H>
+      {!compact && <Ladder course={course} lang={lang} at={0} track={track} />}
       {taste && stage !== 'win' && <p className="blurb">{L(lang, taste.blurb)}</p>}
       {taste && stage !== 'win' && beyond && (
         <p className="muted cs-taste-ahead" data-taste-ahead="1">
@@ -686,7 +690,7 @@ export function FirstWeekCard({ lang, day, picks, onOpen }: { lang: Lang; day: 2
 
 /** Progress › Overview: the goal line in the page's own language (a group label and a card, as Level and Areas above
  *  it); nothing when the line has nothing to say (no goal and the ladder's top rung reached). */
-export function CourseGoalCard(p: { course: CourseId; lang: Lang; cs?: CourseStartState; facts?: PathFacts; section?: string }) {
+export function CourseGoalCard(p: { course: CourseId; track?: TrackId | null; lang: Lang; cs?: CourseStartState; facts?: PathFacts; section?: string }) {
   const g = p.cs?.goal;
   if (!(g && goalById(p.course, g.id)) && rungOf(p.section) >= 3) return null;
   return (
@@ -700,7 +704,7 @@ export function CourseGoalCard(p: { course: CourseId; lang: Lang; cs?: CourseSta
 }
 
 /** The path header line: the personal goal's progress, else the next rung of the destination ladder. */
-export function CourseGoalLine({ course, lang, cs, facts, section }: { course: CourseId; lang: Lang; cs?: CourseStartState; facts?: PathFacts; section?: string }) {
+export function CourseGoalLine({ course, track, lang, cs, facts, section }: { course: CourseId; track?: TrackId | null; lang: Lang; cs?: CourseStartState; facts?: PathFacts; section?: string }) {
   const he = lang === 'he';
   const g = cs?.goal;
   const def = g ? goalById(course, g.id) : undefined;
@@ -719,7 +723,7 @@ export function CourseGoalLine({ course, lang, cs, facts, section }: { course: C
     );
   }
   const at = rungOf(section);
-  const next = LADDER[course][Math.min(3, at + 1)];
+  const next = ladderOf(course, track)[Math.min(3, at + 1)];
   if (at >= 3) return null;
   return (
     <div className="cs-goal-line" data-goal-line="ladder">

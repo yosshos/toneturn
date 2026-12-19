@@ -121,7 +121,7 @@ import { MeScreen } from './MeScreen';
 import { LessonGate, type LessonGateSpec } from './LessonGate';
 import { WhatsNext } from './WhatsNext';
 import { closedOfPathStep } from './ClosedStep';
-import { RepTabs, repHasClassical, type RepTab } from './RepTabs';
+import { RepTabs, ReplaceHash, repHasClassical, type RepTab } from './RepTabs';
 // load speed 2: the mini-lessons arrive in their own chunk (miniStore.ts); App re-renders when they are in
 import { lessonFor, loadMini, miniLoaded, MINI_LESSONS, useMiniLoaded } from '../content/miniStore';
 import { guitarVoiceOf } from '../engine/drills/guitarMeta';
@@ -143,7 +143,7 @@ import type { SessionState } from '../engine/session';
 import type { DomainId } from '../engine/rating';
 import { adaptEarTest, earTestLesson, puzzleBand, reviewLesson, weekId, weeklyPuzzle } from '../engine/adaptive';
 import { loadRunRungs } from './runRungStore';
-import { SkillMap } from './SkillMap';
+import { SkillMap, openTracksSetting } from './SkillMap';
 import { courseLevelsOf, courseLevelsPayloadOf, improvAreaOf, readingTierOf, trackLevelsOf } from './courseProgress';
 import { courseTrackViewsOf } from './CourseLevels';
 import { NickPrompt } from './Profile';
@@ -332,7 +332,7 @@ import { Elevator } from './lazyScreens';
 import { PolyLock } from './lazyScreens';
 import { GameBoard } from './lazyScreens';
 import { GAME_TITLES } from '../engine/gameBoard';
-import { COURSE_GAMES } from './courseRows';
+import { COURSE_GAMES, courseGames } from './courseRows';
 // The social round (SPEC-SOCIAL §8, 2026-11-12): milestone posts, challenge links.
 import { ChallengeSheet } from './lazyScreens';
 import { clearPendingChallenge, openChallenge, pendingChallenge, postMilestones, savePendingChallenge, type OpenedChallenge } from '../cloud/community';
@@ -359,13 +359,13 @@ import { jazzFocusOn, jazzOpenIn } from '../engine/jazzFold';
 import { coursePathMode, leftOut, optedOut } from '../engine/registry/settings';
 import { logStyleMinutes, migrateStyleFocus, weakAreaOf } from '../engine/styleFocus';
 import { improvModeOf, improvStyleOf, inJazz, migrateCourseTracks, planRecordOf, recordStyles, styleWeight, tracksOf, weightedFocus } from '../engine/trackRecord';
-import { pickOne, type StyleId } from '../engine/styles';
+import { pickOne, type StyleId, type TrackId } from '../engine/styles';
 import { StyleCards, styleRowLine } from './StyleTaster';
 import { Sheet as KitSheet } from './kit';
 import { focusSuggestions, myAssignments } from '../cloud/teacher';
 import { tasteDrills, tasteLesson } from '../engine/tasteLessons';
 import { realDrills } from '../engine/tasteLessons';
-import { markRealDone, markRealOpened, markRealSeen, realMusicCard, realMusicFor, skipReal } from '../engine/courseStart';
+import { entryTrackOf, markRealDone, markRealOpened, markRealSeen, realMusicCard, realMusicFor, skipReal } from '../engine/courseStart';
 import { RealMusicCard, xpGoalOfMinutes } from './CourseStart';
 import { Opener, type OpenerSpec } from './Opener';
 import { stepGlyphOf } from './Path';
@@ -1340,6 +1340,8 @@ export function App() {
         // SPEC-JAZZ-FOLD: the jazz pack and the jazz-focus switch of the active course.
         jazzOn: jazzOpenIn(s, active),
         jazzFocus: jazzFocusOn(s, active),
+        // owner 2026-12-19: the learner's own tracks on the active course (tracks.ts): the one input of every track list
+        tracks: hasTracks(active) ? tracksOf(s, active).tracks : undefined,
       };
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2999,7 +3001,7 @@ export function App() {
   /** PM §15.2 E3 (Q-OG-6): the course-start taste card is a labelled sample when one of its catalogue picks is beyond the gate. */
   const tasteIsBeyond = (): boolean => {
     if (!cStart?.report) return false;
-    const tdef = tasteFor(activeC, cStart.report, tasteJazz(activeC));
+    const tdef = tasteFor(activeC, cStart.report, tasteJazz(activeC), entryTrack(activeC));
     return tdef.run.kind === 'drills' && tasteBeyond(tdef.run.picks, drillSettingsOf(s).instrument ?? 'piano', progress.drillItems ?? {});
   };
   const vocabCtx = (): VocabCtx => {
@@ -3987,12 +3989,14 @@ export function App() {
   /** The jazz "I play well" taste: sung by a singer, played by a pianist or bassist (owner 2026-11-11). */
   // SPEC-JAZZ-FOLD: a course in jazz focus opens with its jazz taste.
   const tasteJazz = (c: CourseId) => jazzFocusOn(s, c);
+  // SPEC-COURSE-ENTRY L17: what the course says to this learner follows their track (a classical-only pianist reads no jazz blues)
+  const entryTrack = (c: CourseId): TrackId | null => entryTrackOf(c, hasTracks(c) ? tracksOf(s, c).tracks : undefined);
   /** A sung taste in progress (the vocal level's result is its first win). */
   const tasteVocal = useRef<{ course: CourseId; level: number; since: string } | null>(null);
   const startTaste = (report?: SelfReport) => {
     if (!settings) return;
     const c = activeC;
-    const def = tasteFor(c, report ?? cStart?.report, tasteJazz(c));
+    const def = tasteFor(c, report ?? cStart?.report, tasteJazz(c), entryTrack(c));
     updateCourseStart((m) => markTasteOpened(m, c, new Date().toISOString()));
     setCsWelcomeAgain(false);
     if (def.run.kind === 'vocal') {
@@ -4018,7 +4022,7 @@ export function App() {
   const startReal = () => {
     if (!settings) return;
     const c = activeC;
-    const def = realMusicFor(c, cStart?.report);
+    const def = realMusicFor(c, cStart?.report, entryTrack(c));
     updateCourseStart((m) => markRealOpened(m, c, new Date().toISOString()));
     if (def.run.kind === 'vocal') {
       realVocal.current = { course: c, level: def.run.level, since: new Date().toISOString() };
@@ -4088,7 +4092,7 @@ export function App() {
     // The course opener (owner 2026-11-18): once per course, right after the self-report and before the taste.
     if (openersOn && !courseOpenerSeen(settings.openers, c)) {
       updateSettings({ openers: markCourseOpener(settings.openers, c, new Date().toISOString()) });
-      setOpener({ spec: { kind: 'course', course: c, report: r, replay: false, taste: tasteFor(c, r, tasteJazz(c)).title, jazz: jazzOpenIn(s, c) }, then: next });
+      setOpener({ spec: { kind: 'course', course: c, report: r, replay: false, taste: tasteFor(c, r, tasteJazz(c), entryTrack(c)).title, jazz: jazzOpenIn(s, c) }, then: next });
       return;
     }
     next();
@@ -4330,7 +4334,7 @@ export function App() {
     const techTier = course.id === 'keys' || course.id === 'guitar' || course.id === 'bass' ? matrixTierOf(s, dsW, progress.drillItems ?? {}, startsNow()) : undefined;
     // SPEC-WORKOUT-SUBAREA §8: the track record decides (no jazz track: the improvisation share is repertoire) and today's band style.
     const improvises = improvModeOf(tracksOf(s, course.id)) === 'improv';
-    const inp: SuggestInput = { need: sessionNeed, techTier, improvises, improvStyle: improvStyleOf(tracksOf(s, course.id), course.id, today), teacher: teacherTp, tilt: activeTilt(s.aiTilt, today), total: tmpl ? tmpl.reduce((a, b) => a + b.minutes, 0) : baseMinutes, priorities: (s.intake as Intake | null | undefined)?.priorities ?? null, reviewsDue: new Set(dueReviews(progress.review, now0).map((r) => r.key)).size, singer: course.id === 'voice' && !leftOut(s, course.id, 'mic'), view: pathView, template: tmpl, technique: s.drills?.inWorkout !== false && (course.id === 'keys' || course.id === 'guitar' || course.id === 'bass' || course.id === 'drums'), licksDue: course.id === 'drums' || (course.id === 'ear' && !jazzOpenIn(s, 'ear')) ? 0 : dueLicks(s.lickBook?.review, now0).length - phrasesDueCount(s.lickBook, now0.toISOString()), phrasesDue: course.id === 'keys' || course.id === 'guitar' || course.id === 'bass' || course.id === 'voice' ? phrasesDueCount(s.lickBook, now0.toISOString()) : 0, piecesDue: course.id === 'ear' ? 0 : piecesDueN, repDue: course.id === 'ear' ? null : repDueKey(progress.history, course.id, today), pathMode: coursePathMode(s, course.id), course: course.id, day: today, jazz: jazzFocusOn(s, course.id) ? 'focus' : jazzOpenIn(s, course.id) ? 'on' : 'off' };
+    const inp: SuggestInput = { need: sessionNeed, techTier, improvises, ...(hasTracks(course.id) ? { tracks: tracksOf(s, course.id).tracks } : {}), improvStyle: improvStyleOf(tracksOf(s, course.id), course.id, today), teacher: teacherTp, tilt: activeTilt(s.aiTilt, today), total: tmpl ? tmpl.reduce((a, b) => a + b.minutes, 0) : baseMinutes, priorities: (s.intake as Intake | null | undefined)?.priorities ?? null, reviewsDue: new Set(dueReviews(progress.review, now0).map((r) => r.key)).size, singer: course.id === 'voice' && !leftOut(s, course.id, 'mic'), view: pathView, template: tmpl, technique: s.drills?.inWorkout !== false && (course.id === 'keys' || course.id === 'guitar' || course.id === 'bass' || course.id === 'drums'), licksDue: course.id === 'drums' || (course.id === 'ear' && !jazzOpenIn(s, 'ear')) ? 0 : dueLicks(s.lickBook?.review, now0).length - phrasesDueCount(s.lickBook, now0.toISOString()), phrasesDue: course.id === 'keys' || course.id === 'guitar' || course.id === 'bass' || course.id === 'voice' ? phrasesDueCount(s.lickBook, now0.toISOString()) : 0, piecesDue: course.id === 'ear' ? 0 : piecesDueN, repDue: course.id === 'ear' ? null : repDueKey(progress.history, course.id, today), pathMode: coursePathMode(s, course.id), course: course.id, day: today, jazz: jazzFocusOn(s, course.id) ? 'focus' : jazzOpenIn(s, course.id) ? 'on' : 'off' };
     // docs/BUILD-DA-SLICE-1.md: the new daily workout (DA v16.5) on the courses it plans, unless the learner chose the
     // classic one; every pick through the one offer gate. Any failure falls back to the classic plan.
     if (daOn(s, course.id) && !tmpl) {
@@ -5738,8 +5742,10 @@ export function App() {
   };
   /** Repertoire's Jazz / Classical tabs (IA 2026-12-07): in the courses with a classical library, ordered by the style focus. */
   const repClassicalFirst = () => !!s.activeCourse && repHasClassical(s.activeCourse) && tracksOf(s, s.activeCourse).tracks[0] === 'classical';
+  // owner 2026-12-19: a classical-only learner's Repertoire is the classical library (the address `#/repertoire` is the jazz list)
+  const repClassicalOnly = !!s.activeCourse && repHasClassical(s.activeCourse) && courseCtx.tracks?.length === 1 && courseCtx.tracks[0] === 'classical';
   const repTabs = (on: RepTab) =>
-    repHasClassical(s.activeCourse) ? <RepTabs lang={s.uiLang} on={on} classicalFirst={repClassicalFirst()} onPick={(t) => location.replace(t === 'classical' ? '#/classical' : `#${repHash({})}`)} /> : undefined;
+    repHasClassical(s.activeCourse) ? <RepTabs lang={s.uiLang} on={on} classicalFirst={repClassicalFirst()} tracks={courseCtx.tracks} onAdd={() => openTracksSetting(courseCtx.active)} onPick={(t) => location.replace(t === 'classical' ? '#/classical' : `#${repHash({})}`)} /> : undefined;
   const sideNav = (id: NavId) => {
     // Per course (owner 2026-11-13): an instrument course's level test is played, not a multiple-choice ear quiz.
     if (id === 'placement') return findLevel();
@@ -6062,7 +6068,7 @@ export function App() {
           onMenu={() => setMenuOpen(true)}
           assigned={user && assignHere.length ? <AssignedCard t={t} items={assignHere} lang={s.uiLang} fresh={assignFresh} onOpen={(a) => (setNextMark(false), openAssignItem(a))} next={nextMark} /> : null}
           startLessonLink={activeC === 'ear' && cStage === 'welcome'}
-          startHero={cStage !== 'done' ? <CourseStartHero course={activeC} lang={s.uiLang} stage={cStage} cs={cStart} jazz={tasteJazz(activeC)} beyond={tasteIsBeyond()} onStart={continueCourseStart} onFindLevel={findLevel} onIntro={openersOn && courseOpenerSeen(s.openers, activeC) ? () => setOpener({ spec: { kind: 'course', course: activeC, report: cStart?.report ?? 'new', replay: true, taste: tasteFor(activeC, cStart?.report, tasteJazz(activeC)).title, jazz: jazzOpenIn(s, activeC) } }) : undefined} /> : undefined}
+          startHero={cStage !== 'done' ? <CourseStartHero course={activeC} track={entryTrack(activeC)} lang={s.uiLang} stage={cStage} cs={cStart} jazz={tasteJazz(activeC)} beyond={tasteIsBeyond()} onStart={continueCourseStart} onFindLevel={findLevel} onIntro={openersOn && courseOpenerSeen(s.openers, activeC) ? () => setOpener({ spec: { kind: 'course', course: activeC, report: cStart?.report ?? 'new', replay: true, taste: tasteFor(activeC, cStart?.report, tasteJazz(activeC), entryTrack(activeC)).title, jazz: jazzOpenIn(s, activeC) } }) : undefined} /> : undefined}
           news={
             <>
               {/* SPEC-COURSE-ENTRY §5: once, after the first course's first success (one course at first entry) */}
@@ -6077,7 +6083,7 @@ export function App() {
                 <RealMusicCard
                   lang={s.uiLang}
                   mode={csReal}
-                  def={realMusicFor(activeC, cStart?.report)}
+                  def={realMusicFor(activeC, cStart?.report, entryTrack(activeC))}
                   cs={cStart}
                   onStart={startReal}
                   onLater={() => updateCourseStart((m) => skipReal(m, activeC, csNow(), csSessions, localDay(new Date())))}
@@ -6146,7 +6152,8 @@ export function App() {
         <PlayScreen
           key={arcadeKey}
           playExtra={(() => {
-            const line = styleRowLine({ settings: s, lang: s.uiLang, course: courseCtx.active, today: localDay(new Date()), weak: weakAreaOf(ratingsOf(progress)), suggestion: focusSuggest });
+            // owner 2026-12-19: the styles card suggests the jazz electives, so a learner with tracks and no jazz track has none
+            const line = courseCtx.tracks?.length && !courseCtx.tracks.includes('jazz') ? null : styleRowLine({ settings: s, lang: s.uiLang, course: courseCtx.active, today: localDay(new Date()), weak: weakAreaOf(ratingsOf(progress)), suggestion: focusSuggest });
             return line ? (
               <button type="button" className="c2-tile c2-place" onClick={() => setStylesOpen(true)} data-styles-row="1">
                 <span className="c2-g">
@@ -6299,7 +6306,7 @@ export function App() {
           lang={s.uiLang}
           progress={vp}
           // IA 2026-12-07: the Ear course's "Level N ready" check sits under its areas (instrument areas say it in their rows)
-          next={<>{cStage === 'done' && <CourseGoalCard course={activeC} lang={s.uiLang} cs={cStart} facts={s.pathFacts} section={pathView.units.find((u) => u.status === 'current')?.section} />}<WhatsNext lang={s.uiLang} bare={tracksMulti} units={cStage === 'done' && !tracksMulti ? mview.units : []} title={(x) => nodeTitle(x.step, s, s.uiLang)} onOpen={(x, unit) => openFromPath(x, unit, 'step')} closed={(x) => closedOfPathStep(x, progress.drillItems ?? {})} skips={s.conceptSkips} onAboutUnit={openersOn ? (u) => setOpener({ spec: unitOpenerSpec(u, true) }) : undefined} onAboutCourse={openersOn && courseOpenerSeen(s.openers, activeC) ? () => setOpener({ spec: { kind: 'course', course: activeC, report: cStart?.report ?? 'new', replay: true, taste: tasteFor(activeC, cStart?.report, tasteJazz(activeC)).title, jazz: jazzOpenIn(s, activeC) } }) : undefined} rooms={<PathExtras t={t} progress={progress} view={pathView} lang={s.uiLang} onTopic={openTopic} onModes={openModes} onWrongNotes={openWrongNotes} onAbsolute={openAbsolute} onReview={() => openReview()} onRuns={openRuns} onDrone={() => go('drone')} onLearned={() => go('learned')} learnedCount={learnedCount(s)} onDrills={() => go('drills')} onVocal={(warm) => (setVocalWarmup(warm), go('vocal'))} />} /><AllLessons lang={s.uiLang} naming={s.naming} onLesson={(id) => (s.mode === 'voice' && !s.voiceConsent ? setConsentThen(() => () => openLesson(id)) : openLesson(id))} /></>}
+          next={<>{cStage === 'done' && <CourseGoalCard course={activeC} track={entryTrack(activeC)} lang={s.uiLang} cs={cStart} facts={s.pathFacts} section={pathView.units.find((u) => u.status === 'current')?.section} />}<WhatsNext lang={s.uiLang} bare={tracksMulti} units={cStage === 'done' && !tracksMulti ? mview.units : []} title={(x) => nodeTitle(x.step, s, s.uiLang)} onOpen={(x, unit) => openFromPath(x, unit, 'step')} closed={(x) => closedOfPathStep(x, progress.drillItems ?? {})} skips={s.conceptSkips} onAboutUnit={openersOn ? (u) => setOpener({ spec: unitOpenerSpec(u, true) }) : undefined} onAboutCourse={openersOn && courseOpenerSeen(s.openers, activeC) ? () => setOpener({ spec: { kind: 'course', course: activeC, report: cStart?.report ?? 'new', replay: true, taste: tasteFor(activeC, cStart?.report, tasteJazz(activeC), entryTrack(activeC)).title, jazz: jazzOpenIn(s, activeC) } }) : undefined} rooms={<PathExtras t={t} progress={progress} view={pathView} lang={s.uiLang} onTopic={openTopic} onModes={openModes} onWrongNotes={openWrongNotes} onAbsolute={openAbsolute} onReview={() => openReview()} onRuns={openRuns} onDrone={() => go('drone')} onLearned={() => go('learned')} learnedCount={learnedCount(s)} onDrills={() => go('drills')} onVocal={(warm) => (setVocalWarmup(warm), go('vocal'))} />} /><AllLessons lang={s.uiLang} naming={s.naming} onLesson={(id) => (s.mode === 'voice' && !s.voiceConsent ? setConsentThen(() => () => openLesson(id)) : openLesson(id))} /></>}
           links={
             // 2026-11-29: one list with one icon column (the diary's big "16 s" squeezed its row, the log row had no icon).
             // 2026-12-04: the rows and their order are the registry's (the side menu's Progress lists the same).
@@ -6469,7 +6476,7 @@ export function App() {
       {route === 'coursestart' && !pendingAdd && (
         <EntryDotsContext.Provider value={entryDots(activeC, cStart?.fromOnboarding ? 'first' : 'add', cStart?.report, REAL_REGISTRY)}>
         {cStage === 'welcome' || csWelcomeAgain ? (
-          <CourseWelcome key={activeC} course={activeC} lang={s.uiLang} report={cStart?.report} onReport={onCourseReport} onBack={() => (csWelcomeAgain ? setCsWelcomeAgain(false) : go('home'))} />
+          <CourseWelcome key={activeC} course={activeC} track={entryTrack(activeC)} lang={s.uiLang} report={cStart?.report} onReport={onCourseReport} onBack={() => (csWelcomeAgain ? setCsWelcomeAgain(false) : go('home'))} />
         ) : cStage === 'ratings' ? (
           <SelfRatings
             key={activeC}
@@ -6514,6 +6521,7 @@ export function App() {
         ) : cStage === 'win' && cStart?.tasteDoneAt ? (
           <FirstWin
             course={activeC}
+            track={entryTrack(activeC)}
             lang={s.uiLang}
             cs={cStart}
             streak={gems.streak.count}
@@ -7229,7 +7237,8 @@ export function App() {
           }}
         />
       )}
-      {route === 'repertoire' && (
+      {route === 'repertoire' && repClassicalOnly && <ReplaceHash to="#/classical" />}
+      {route === 'repertoire' && !repClassicalOnly && (
         <RepertoireScreen
           tabs={repTabs('jazz')}
           lang={s.uiLang}
@@ -7513,7 +7522,7 @@ export function App() {
         <GameBoard
           lang={s.uiLang}
           progress={progress}
-          games={COURSE_GAMES[s.activeCourse ?? 'ear']}
+          games={courseGames((s.activeCourse ?? 'ear') as CourseId, true, courseCtx.tracks)}
           titleOf={(g) => GAMES2.find((x) => x.id === g)?.[s.uiLang][0] ?? GAME_TITLES[g]?.[s.uiLang] ?? g}
           tierFor={tierFor}
           signedIn={!!user}

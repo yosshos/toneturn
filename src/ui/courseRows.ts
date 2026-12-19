@@ -2,6 +2,8 @@
 // read them without the UI).
 import { JAZZ_GAMES, type CourseId } from '../engine/courses';
 import { gameVerified } from '../engine/verifiedContent';
+import { gamesInTracks } from '../engine/gameTrack';
+import type { TrackId } from '../engine/styles';
 import { mapCourses } from '../engine/registry/owner';
 
 /** The games each course offers (0.64, owner: every bottom-tab screen is the course's — no guitar game in piano).
@@ -23,8 +25,9 @@ const ALL_COURSE_GAMES: Record<CourseId, string[]> = {
 };
 /** The games on show: hidden-until-verified games (verifiedContent.ts) left out; their routes and saved progress stay. */
 export const COURSE_GAMES: Record<CourseId, string[]> = mapCourses(ALL_COURSE_GAMES, (gs) => gs.filter(gameVerified));
-/** SPEC-JAZZ-FOLD: a course's games for a player — the jazz games only while the jazz pack is open there. */
-export const courseGames = (course: CourseId, jazzOn: boolean): string[] => (jazzOn ? COURSE_GAMES[course] : COURSE_GAMES[course].filter((g) => !JAZZ_GAMES.includes(g)));
+/** SPEC-JAZZ-FOLD: a course's games for a player — the jazz games only while the jazz pack is open there; the learner's own
+ *  tracks (gameTrack.ts) leave out another track's games (a classical-only learner has no Comp Caller). */
+export const courseGames = (course: CourseId, jazzOn: boolean, tracks?: readonly TrackId[]): string[] => gamesInTracks(jazzOn ? COURSE_GAMES[course] : COURSE_GAMES[course].filter((g) => !JAZZ_GAMES.includes(g)), tracks);
 /**
  * What Practice shows in each course: its places (BUILD-PLAN-2026-11 phase 3, SPEC-PRACTICE-IA-3 §2 and §8, owner
  * 2026-11-22). Four places in the playing courses — Technique, Licks, Repertoire, Improvise — then the games; Charts &

@@ -20,6 +20,7 @@
 
 import { aheadOf, aheadSubs, firstLevelOf, SUB_AREA, SUB_AREAS, type TrackLike, type PianoSubId } from '../subAreas';
 import { KNOWN_EMPTY } from '../subAreaLevels';
+import { subHasStepsIn } from '../tracks';
 import { contentAt, keyMissingHand, keyPassedAt, keyState, requiredKeys, stepInfo, type KeyLearner, type PassLike } from './keyState';
 import type { OneHand } from './passHand';
 import { gapTarget, type GapTarget } from './keyGaps';
@@ -73,13 +74,18 @@ export interface AreaBar {
 
 const PIECES_PER_LEVEL = 3;
 
+/** The ahead sub-areas a learner of this track lists: one whose drill steps are all another track's has nothing to practise
+ *  here, so no list names it (Chord melody "from Level 5" for a classical-only learner; owner 2026-12-19, AUDIT S11). */
+export const aheadIn = (area: string, next: number, track?: TrackLike): { sub: PianoSubId; first: number }[] =>
+  aheadSubs(area, next, track).filter((a) => !track || subHasStepsIn(a.sub, [track]));
+
 /** The ahead sub-areas of an area row, with or without a level bar (a started area whose next level has no required
  *  segment yet has no bar, but its sub-areas are still listed): the next level = the waiting round's tier, else level + 1.
  *  Empty for a course without sub-areas (`subs` absent), an area not started yet (no bar to hang rows on) and at the top level. */
 export function aheadOfRow(row: { area: string; level: number | null; status?: string; round?: { tier: number } | null; subs?: unknown; levelBar?: { ahead: { sub: PianoSubId; first: number }[] } }, track?: TrackLike): { sub: PianoSubId; first: number }[] {
   if (row.levelBar) return row.levelBar.ahead;
   if (!row.subs || row.status === 'not-started') return [];
-  return aheadSubs(row.area, row.round?.tier ?? (row.level ?? -1) + 1, track);
+  return aheadIn(row.area, row.round?.tier ?? (row.level ?? -1) + 1, track);
 }
 
 /** The sub-areas of an area the next level requires, in SUB_AREAS order (Q15 empty cells and key-less content out). */
@@ -115,7 +121,7 @@ const count = (segs: readonly BarSeg[], m: BarMark) => segs.reduce((n, s) => n +
 function finish(area: string, level: number | null, next: number, segs: BarSeg[], round: boolean, track?: TrackLike): AreaBar {
   // never full below the top: everything ready and the level not there yet → the check stays open
   if (segs.length && segs.every((s) => s.cells.every((c) => c.mark !== 'left')) && (level ?? -1) < next) segs.push({ id: 'check', sub: null, kind: 'check', why: round ? 'round' : 'more', cells: [{ id: 'check', mark: 'left', at: null }] });
-  return { area, level, next, segs, ahead: aheadSubs(area, next, track), left: count(segs, 'left'), fading: count(segs, 'fading'), cells: segs.reduce((n, s) => n + s.cells.length, 0) };
+  return { area, level, next, segs, ahead: aheadIn(area, next, track), left: count(segs, 'left'), fading: count(segs, 'fading'), cells: segs.reduce((n, s) => n + s.cells.length, 0) };
 }
 
 /**

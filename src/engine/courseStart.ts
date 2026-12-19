@@ -8,6 +8,8 @@
 // content tables (taste lessons, ladders, personal goals). The runnable taste sessions are built in tasteLessons.ts.
 import { normCourse, type CourseId } from './courses';
 import { familyOwner } from './registry/owner';
+import { courseTrackIds, defaultTrackOf, hasTracks, TRACK_COURSES, type TrackId } from './styles';
+import { soleTrack } from './tracks';
 import { isXpOnly } from './xpOnly';
 import { TEST_LESSON_IDS } from './resultKind';
 import type { PathFacts, PathUnit, UnitStep } from './path';
@@ -339,7 +341,7 @@ export const PERSONAL_GOALS: Record<CourseId, { id: string; title: T2; weeks: nu
   ],
 };
 
-export const goalById = (c: CourseId, id: string) => PERSONAL_GOALS[c].find((g) => g.id === id) ?? Object.values(PERSONAL_GOALS).flat().find((g) => g.id === id);
+export const goalById = (c: CourseId, id: string) => PERSONAL_GOALS[c].find((g) => g.id === id) ?? [...Object.values(PERSONAL_GOALS).flat(), ...Object.values(TRACK_ENTRY).flatMap((r) => Object.values(r ?? {}).flatMap((e) => e?.goals ?? []))].find((g) => g.id === id);
 
 /** Progress toward the personal goal: path steps of the course first finished since it was set, and the weeks left. */
 export function goalProgress(g: PersonalGoal, facts: PathFacts | undefined, now: Date): { done: number; total: number; weeksLeft: number } {
@@ -403,9 +405,11 @@ export const TASTES: Record<CourseId, Record<SelfReport, TasteDef>> = {
   },
   keys: {
     new: T('keys', 'new', 'Your first melody', 'המנגינה הראשונה שלכם', 'Four notes, C D E G, over a soft band. The keys light up.', 'ארבעה צלילים, דו רה מי סול, מעל להקה רכה. הקלידים נדלקים.', { kind: 'melody' }),
-    bit: T('keys', 'bit', 'I–IV–V with both hands', 'I–IV–V בשתי ידיים', 'Left-hand roots, right-hand triads, three top notes, with the band.', 'שורשים ביד שמאל, משולשים ביד ימין, שלושה צלילים עליונים, עם הלהקה.', {
+    // owner 2026-12-19 (AUDIT-FIRSTRUN B1): the pop on-ramp step (k-pop-1, shared by SPEC-TRACKS §1), not the classical cadence
+    // step cadences-1, so this default text names no step of the other track; the classical track's own row keeps the cadence
+    bit: T('keys', 'bit', 'Pop chords with both hands', 'אקורדי פופ בשתי ידיים', 'Left-hand roots, right-hand triads, the pop rhythm, with the band.', 'שורשים ביד שמאל, משולשים ביד ימין, בקצב פופ, עם הלהקה.', {
       kind: 'drills',
-      picks: [{ level: 'cadences-1', items: [0, 1, 2], band: { style: 'pop', chart: ['C F', 'G C'] } }],
+      picks: [{ level: 'k-pop-1', items: [0, 1, 2], band: { style: 'pop', chart: ['C G', 'Am F'] } }],
     }),
     well: T('keys', 'well', 'Shells on a blues in F', 'שלדים על בלוז בפה', 'Left-hand shell voicings through a 12-bar blues with the band.', 'קולות שלד ביד שמאל לאורך בלוז של 12 תיבות עם הלהקה.', {
       kind: 'drills',
@@ -494,13 +498,15 @@ const JAZZ_WELL: Record<CourseId, TasteDef | null> = {
 };
 /** SPEC-JAZZ-FOLD: a course's first taste — in jazz focus, the jazz one (Ear: hear swing / guide tones / the changes;
  *  a playing course at "I play well": trade fours on the instrument, scat on the voice). */
-export const tasteFor = (c: CourseId, r: SelfReport | undefined, jazz = false): TasteDef => {
+export const tasteFor = (c: CourseId, r: SelfReport | undefined, jazz = false, track?: TrackId | null): TasteDef => {
+  const own = entryRow(c, track)?.tastes?.[r ?? 'new'];
+  if (own) return own;
   if (jazz && c === 'ear') return JAZZ_TASTES[r ?? 'new'];
   if (jazz && r === 'well' && JAZZ_WELL[c]) return JAZZ_WELL[c]!;
   return TASTES[c][r ?? 'new'];
 };
 /** Every taste there is (narration lines). */
-export const ALL_TASTES = (): TasteDef[] => [...Object.values(TASTES).flatMap((x) => Object.values(x)), ...Object.values(JAZZ_TASTES), ...Object.values(JAZZ_WELL).filter((x): x is TasteDef => !!x)];
+export const ALL_TASTES = (): TasteDef[] => [...Object.values(TASTES).flatMap((x) => Object.values(x)), ...Object.values(TRACK_ENTRY).flatMap((r) => Object.values(r ?? {}).flatMap((e) => (e ? [...Object.values(e.tastes ?? {}), ...Object.values(e.real ?? {})] : []))), ...Object.values(JAZZ_TASTES), ...Object.values(JAZZ_WELL).filter((x): x is TasteDef => !!x)];
 /** The quick questionnaire's music level for a self-report (onboarding's first course). */
 export const levelOfReport = (r: SelfReport): 0 | 1 | 2 => (r === 'new' ? 0 : r === 'bit' ? 1 : 2);
 
@@ -612,4 +618,71 @@ export const REAL_MUSIC: Record<CourseId, Record<SelfReport, TasteDef>> = {
     well: R('ear', 'well', 'Follow a whole chorus', 'לעקוב אחרי סבב שלם', 'Where are we in an AABA tune, and which blues is it?', 'איפה אנחנו בשיר AABA, ואיזה בלוז זה?', { kind: 'lesson', items: [{ topic: 'song-form', level: 4, n: 2 }, { topic: 'jazz-form', level: 1, n: 2 }] }),
   },
 };
-export const realMusicFor = (c: CourseId, r: SelfReport | undefined): TasteDef => REAL_MUSIC[c][r ?? 'new'];
+export const realMusicFor = (c: CourseId, r: SelfReport | undefined, track?: TrackId | null): TasteDef => entryRow(c, track)?.real?.[r ?? 'new'] ?? REAL_MUSIC[c][r ?? 'new'];
+
+// ---------------------------------------------------------------- the entry text of a track (SPEC-COURSE-ENTRY L17, amended 2026-12-19)
+
+/**
+ * What a course says about itself to a learner of one track: the welcome promise, the destination ladder, the personal
+ * goals, the first taste and the day-3 moment, per self-report. SPEC-COURSE-ENTRY L17 first left these as content tables
+ * keyed by course only; a classical-only piano learner then read "Comp a jazz blues" and played a 12-bar blues as the
+ * first take (AUDIT-FIRSTRUN B1). They are keyed by (course, track): the course row says which tracks it has
+ * (registry `tracks`), and a track with no row here is a named gap (tests/courseEntrySweep.test.ts), never a fallback to
+ * another track's text. A learner of two tracks reads the course's default track (registry `defaultTracks`).
+ */
+export interface TrackEntryText {
+  promise: T2;
+  ladder: T2[];
+  goals: { id: string; title: T2; weeks: number; steps: number }[];
+  /** Absent = the course's own taste logic (TASTES, JAZZ_TASTES, JAZZ_WELL: its default track's, jazz-focus aware). */
+  tastes?: Record<SelfReport, TasteDef>;
+  real?: Record<SelfReport, TasteDef>;
+}
+/** The default tables of a course as one row (the course's own text, today the jazz track's on the piano). */
+const COURSE_ENTRY = (c: CourseId): TrackEntryText => ({ promise: PROMISE[c], ladder: LADDER[c], goals: PERSONAL_GOALS[c] });
+const TC = (report: SelfReport, en: string, he: string, ben: string, bhe: string, run: TasteRun): TasteDef => ({ ...T('keys', report, en, he, ben, bhe, run), id: `keys-classical-${report}` });
+const RC = (report: SelfReport, en: string, he: string, ben: string, bhe: string, run: TasteRun): TasteDef => ({ ...R('keys', report, en, he, ben, bhe, run), id: `keys-classical-${report}-real` });
+export const TRACK_ENTRY: Readonly<Record<string, Partial<Record<TrackId, TrackEntryText>>>> = {
+  keys: {
+    // the piano's first track is the course's own text (the jazz comping and standards the tables above hold)
+    jazz: COURSE_ENTRY('keys'),
+    classical: {
+      promise: { en: 'Build real piano technique, then play classical pieces and études.', he: 'לבנות טכניקת פסנתר אמיתית, ואז לנגן יצירות קלאסיות ואטיודים.' },
+      ladder: [
+        { en: 'Foundations', he: 'שורשים' },
+        { en: 'Scales & technique', he: 'סולמות וטכניקה' },
+        { en: 'Pieces & études', he: 'יצירות ואטיודים' },
+        { en: 'Advanced repertoire', he: 'רפרטואר מתקדם' },
+      ],
+      goals: [
+        { id: 'keys-cl-piece', title: { en: 'Play your first piece with both hands in 6 weeks', he: 'לנגן יצירה ראשונה בשתי ידיים בתוך 6 שבועות' }, weeks: 6, steps: 36 },
+        { id: 'keys-cl-scales', title: { en: 'Play the major scales hands together in 10 weeks', he: 'לנגן את סולמות המז׳ור בשתי ידיים יחד בתוך 10 שבועות' }, weeks: 10, steps: 60 },
+      ],
+      tastes: {
+        // the first is the neutral four-note melody; the cadences are the classical track's own steps, not a blues
+        new: TASTES.keys.new,
+        bit: TC('bit', 'I–IV–V with both hands', 'I–IV–V בשתי ידיים', 'Left-hand roots, right-hand triads, three top notes, with the band.', 'שורשים ביד שמאל, משולשים ביד ימין, שלושה צלילים עליונים, עם הלהקה.', { kind: 'drills', picks: [{ level: 'cadences-1', items: [0, 1, 2], band: { style: 'pop', chart: ['C F', 'G C'] } }] }),
+        well: TC('well', 'A full cadence, three top positions', 'קדנצה שלמה, שלוש עמדות עליונות', 'Both hands through I–IV–I 6/4–V7–I, the top note on the root, the 3rd and the 5th.', 'בשתי ידיים: I–IV–I 6/4–V7–I, הצליל העליון על השורש, על הטרצה ועל הקווינטה.', { kind: 'drills', picks: [{ level: 'cadences-2', items: [0] }] }),
+      },
+      real: {
+        new: RC('new', 'A first piece: Ode to Joy', 'יצירה ראשונה: אודה לשמחה', 'The theme of Beethoven’s Ode to Joy, bars 1 to 4, from start to end.', 'הנושא של אודה לשמחה מאת בטהובן, תיבות 1 עד 4, מההתחלה ועד הסוף.', { kind: 'drills', picks: [{ level: 'k-classic-1', items: [0] }] }),
+        bit: RC('bit', 'A short piece: La Candeur', 'יצירה קצרה: La Candeur', 'Burgmüller’s La Candeur, bars 1 to 4, both hands.', 'La Candeur של בורגמילר, תיבות 1 עד 4, בשתי ידיים.', { kind: 'drills', picks: [{ level: 'k-classic-3', items: [0] }] }),
+        well: RC('well', 'A sonatina movement', 'פרק של סונטינה', 'The first eight bars of Clementi’s Sonatina in C.', 'שמונה התיבות הראשונות של הסונטינה בדו מאת קלמנטי.', { kind: 'drills', picks: [{ level: 'k-classic-5', items: [0] }] }),
+      },
+    },
+  },
+};
+
+/** The track a learner's course text follows: their only track on a course with tracks; with two (or none recorded) the
+ *  course's default track (registry `defaultTracks`); null on a course without tracks. */
+export const entryTrackOf = (course: CourseId, tracks: readonly TrackId[] | undefined): TrackId | null => (hasTracks(course) ? soleTrack(tracks) ?? defaultTrackOf(course) : null);
+/** The entry text of (course, track); undefined on a course without tracks (its own tables apply) and on a gap. */
+export const entryRow = (course: CourseId, track: TrackId | null | undefined): TrackEntryText | undefined => (track ? TRACK_ENTRY[course]?.[track] : undefined);
+/** The tracks a course with a track set (registry `pick: 'many'`) has and no entry text for: each a named gap (a test fails
+ *  on any). The pick-one courses (guitar, bass, voice) keep their own tables for their one track until they get theirs. */
+export const entryGaps = (): { course: CourseId; track: TrackId }[] =>
+  TRACK_COURSES.flatMap((course) => courseTrackIds(course).filter((track) => !TRACK_ENTRY[course]?.[track]).map((track) => ({ course, track })));
+const textOf = (course: CourseId, track: TrackId | null | undefined): TrackEntryText => entryRow(course, track) ?? COURSE_ENTRY(course);
+export const promiseOf = (course: CourseId, track?: TrackId | null): T2 => textOf(course, track).promise;
+export const ladderOf = (course: CourseId, track?: TrackId | null): T2[] => textOf(course, track).ladder;
+export const goalsOf = (course: CourseId, track?: TrackId | null): TrackEntryText['goals'] => textOf(course, track).goals;

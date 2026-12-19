@@ -11,7 +11,9 @@
 // Levels are the content tiers as built (contentTier: 0-8, 9 = beyond Level 8), as subAreaLevels.ts reads them; the
 // CALIBRATION remap (B0a) changes the numbers, not this model.
 
-import type { FamilyDef, LevelDef } from '../drills/generate';
+import { catalog, type FamilyDef, type LevelDef } from '../drills/generate';
+import type { TrackId } from '../styles';
+import { stepInTracks, subInTracks } from '../tracks';
 import { areaName as axisName } from '../areaMap';
 import { contentTier } from '../contentTier';
 import { stepCatalogue } from '../path';
@@ -87,6 +89,11 @@ export interface TreeSource {
    *  record is level, then rating). Absent = the family's own order inside a level. */
   stepRating?: (levelId: string) => number | undefined;
   rowName: (family: string, sub: string) => T2 | undefined;
+  /** The learner's tracks (owner 2026-12-19): a sub-area that is another track's O sub-area is not theirs. Absent = all. */
+  inTracks?: (sub: string, tracks: readonly TrackId[]) => boolean;
+  /** How many steps of the family in the sub-area the learner's tracks leave out: a row so narrowed no longer is what its
+   *  name says (a name written for the whole family), so it is named by its family. */
+  dropped?: (family: string, sub: string, tracks: readonly TrackId[]) => number;
   extra?: Readonly<Record<string, readonly TreeExtra[]>>;
 }
 
@@ -101,13 +108,16 @@ const ratingOf = (id: string): number | undefined => {
 
 /** Build the tree of the shown families (their order = the menu order). Rows sort by lowest level, then menu order;
  *  steps by level, then rating (where the source rates), then their place in the family. A sub-area with no row and no extra is left out; so is an area. */
-export function buildTree(src: TreeSource, shown: readonly FamilyDef[]): Tree {
+export function buildTree(src: TreeSource, shown: readonly FamilyDef[], tracks?: readonly TrackId[]): Tree {
+  const own = tracks?.length ? tracks : undefined;
   const kind = new Map(src.subs.map((s) => [s.id, s.keyKind]));
   const rows = new Map<string, TreeExercise & { order: number }>();
   const loose = new Map<string, TreeExercise & { order: number }>();
   shown.forEach((f, fi) => {
     f.levels.forEach((l) => {
       const sub = src.stepSub(l.id);
+      if (own && !stepInTracks(l.id, own)) return;
+      if (own && sub !== undefined && src.inTracks && !src.inTracks(sub, own)) return;
       const level = src.stepLevel(l.id);
       // key-free and fresh sub-areas take no key; a piece (outside) keeps its own key count
       const k = sub === undefined ? undefined : kind.get(sub);
@@ -117,7 +127,8 @@ export function buildTree(src: TreeSource, shown: readonly FamilyDef[]): Tree {
       const id = `${f.id}@${sub ?? ''}`;
       let row = map.get(id);
       if (!row) {
-        const name = sub === undefined ? f.title : (src.rowName(f.id, sub) ?? f.title);
+        const narrowed = !!own && sub !== undefined && (src.dropped?.(f.id, sub, own) ?? 0) > 0;
+        const name = sub === undefined || narrowed ? f.title : (src.rowName(f.id, sub) ?? f.title);
         row = { id, family: f.id, sub: sub ?? '', name, lo: null, hi: null, keys: free ? 'free' : 0, steps: [], order: fi };
         map.set(id, row);
       }
@@ -139,6 +150,7 @@ export function buildTree(src: TreeSource, shown: readonly FamilyDef[]): Tree {
   const all = [...rows.values()].map(finish);
   const areas: TreeArea[] = [];
   for (const s of src.subs) {
+    if (own && src.inTracks && !src.inTracks(s.id, own)) continue;
     const exercises = all.filter((r) => r.sub === s.id).sort(byOrder).map(strip);
     const extra = [...(src.extra?.[s.id] ?? [])];
     if (!exercises.length && !extra.length) continue;
@@ -164,6 +176,8 @@ export const PIANO_TREE: TreeSource = {
   stepLevel: (id) => contentTier(id),
   stepRating: ratingOf,
   rowName: (family, sub) => EXERCISE_NAME[`${family}@${sub}`],
+  inTracks: (sub, tracks) => subInTracks(sub as PianoSubId, tracks),
+  dropped: (family, sub, tracks) => (catalog().find((x) => x.id === family)?.levels ?? []).filter((l) => STEP_SUB[l.id] === sub && !stepInTracks(l.id, tracks)).length,
   extra: PIANO_EXTRA,
 };
 
@@ -176,9 +190,9 @@ export function treeSourceOf(shown: readonly FamilyDef[]): TreeSource | null {
 }
 
 /** The tree of the shown families (one course's menu); null = their course has no tree source yet. */
-export function subTree(shown: readonly FamilyDef[]): Tree | null {
+export function subTree(shown: readonly FamilyDef[], tracks?: readonly TrackId[]): Tree | null {
   const src = treeSourceOf(shown);
-  return src ? buildTree(src, shown) : null;
+  return src ? buildTree(src, shown, tracks) : null;
 }
 
 /** The tree steps of a row given as a family (the step list of a By topic row), in the row's order; null = no source. */
