@@ -36,10 +36,7 @@ export function TakeLine({ tip, live, lang, defaultOpen = false }: { tip: TakeTi
       {open && why.length > 0 && (
         <p className="ng-detail take-why">
           {why.map((w, i) => (
-            <span key={i}>
-              {i > 0 ? ' · ' : ''}
-              {lang === 'he' ? <Bidi text={w.he} /> : w.en}
-            </span>
+            <span key={i}>{lang === 'he' ? <Bidi text={w.he} /> : w.en}</span>
           ))}
         </p>
       )}

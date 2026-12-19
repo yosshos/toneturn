@@ -1860,6 +1860,10 @@ html[data-motion='reduced'] .wk-sh { animation: none; }
 }
 :root:root .drill-band.b-stretch { color: var(--ss-done); }
 :root:root .coach-bar .drill-band { margin: 0; }
+/* SPEC-XP §10: the take line with the XP switch on — the Why? chip clear of the words, its rows one per factor */
+:root:root .take-line .drill-band { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+:root:root .take-line .ng-why { block-size: 24px; padding: 0 10px; font-size: 0.75rem; border-width: 1px; }
+:root:root .take-line .take-why { display: grid; gap: 2px; margin: 4px 0 0; padding: 6px 10px; font: 500 0.78rem/1.35 var(--font); color: var(--ss-muted); text-align: start; }
 /* §11.4 on Today: the Momentum tile (a small ring beside the week's) */
 :root:root :is(.today-screen, .c2-week) .tc-card.st-momentum {
   grid-column: 1 / -1;
