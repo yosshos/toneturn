@@ -2428,7 +2428,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
           {!paused && <div ref={setGateHost} className="pc-gate-slot" data-gate-slot="1" />}
           <div className="pc-task">
             <b>{memLabel ?? preLabel ?? kindLabel(task)}</b>
-            {/* 2026-12-10: the line takes the language's direction (an LTR span read "96 / 115 = ♩ • 17–16 תיבות" in
+            {/* 2026-12-10: the line takes the language's direction (an LTR span read "96 / 115 = ♩ • ⁨17–16⁩ תיבות" in
                 Hebrew: the numbers after a Hebrew word ran right to left); the range and the tempo are isolated runs */}
             <span dir={he ? 'rtl' : 'ltr'}>
               {/* owner 2026-12-04/05: a played-out repeat is named in playing order ("bars 13–16, then back to 1–5",

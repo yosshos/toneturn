@@ -1072,7 +1072,7 @@ const he: Strings = {
   lastMonth: 'לפני 4 שבועות',
   now: 'עכשיו',
   skillDiag: {
-    degrees: 'לשמוע איפה צליל יושב בסולם. הבא: דרגות 1–3–5, ואז כל הסולם.',
+    degrees: 'לשמוע איפה צליל יושב בסולם. הבא: דרגות ⁨1–3–5⁩, ואז כל הסולם.',
     notes: 'לתת שם לתו שנשמע אחרי צליל ייחוס, ולהמיר בין שמות תווים לדרגות. הבא: תווים ודרגות.',
     'rhythm-reading': 'לבצע קצב שרואים או ששומעים את תיאורו, על המטרונום. הבא: קצב 1 ← 2 ← 3.',
     'rhythm-dictation': 'לשמוע קצב ולתת לו שם או לרשום אותו. הבא: קצב 1 ← 2 ← 3.',
@@ -1694,7 +1694,7 @@ const he: Strings = {
   vocalHoldGame: "הקול היציב ביותר",
   vocalHoldPrompt: "החזיקו את הצליל על \"אה\" 3 שניות — הקול היציב ביותר מנצח.",
   soundTitle: "צליל",
-  soundHint: "הכלי שמנגן בכל התרגילים. כלים מוקלטים יורדים פעם אחת (כ־1–2MB) ואז עובדים גם בלי רשת.",
+  soundHint: "הכלי שמנגן בכל התרגילים. כלים מוקלטים יורדים פעם אחת (כ־⁨1–2⁩MB) ואז עובדים גם בלי רשת.",
   soundNames: {"classic": "פסנתר סינתטי (קל)", "grand": "פסנתר כנף (ברירת מחדל)", "upright": "פסנתר עומד", "harpsichord": "צ׳מבלו", "harp": "נבל", "marimba": "מרימבה", "vibraphone": "ויברפון", "organ": "עוגב"} as Record<string, string>,
   soundFailed: "לא הצלחנו לטעון את הצליל — נשארים עם הנוכחי. בדקו את החיבור ונסו שוב.",
   soundCredits: "פסנתר כנף: Salamander Grand Piano V3 מאת Alexander Holm (CC BY 3.0; נערך וקודד מחדש). קונטרבס: D. Smolken (CC0). שאר הכלים: Versilian Community Sample Library מאת Versilian Studios (CC0).",

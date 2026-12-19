@@ -80,8 +80,9 @@ describe('T1: a fake course and a fake track are data only', () => {
     expect((out.courseStart as Record<string, object>)[K]).toEqual({});
   });
   it('E4 and E5 render the fake course; E5 shows "Tracks", New steps, no Goal and no question', () => {
-    const e4 = render(reg, h(StartChoiceStep, { course: K as CourseId, lang: 'en', report: 'well', onPick: noop, onBack: noop }));
+    const e4 = render(reg, h(StartChoiceStep, { course: K as CourseId, lang: 'en', report: 'well', length: { minutes: 40, parts: 3 }, onPick: noop, onBack: noop }));
     expect(e4).toContain('How shall we begin?');
+    expect(e4).toContain('About 40 minutes in 3 parts; stop after any part');
     expect(e4.indexOf('data-start-choice="test"')).toBeLessThan(e4.indexOf('data-start-choice="zero"'));
     const e5 = render(reg, h(CourseSettingsSheet, { course: K as CourseId, lang: 'en', v: values({ tracks: ['jazz'], electives: [] }), onTracks: noop, onSet: noop, onExamPrep: noop, onSelf: noop, onFindLevel: noop, onRebuild: noop, onClose: noop }));
     expect(e5).toContain('>Tracks</h3>');

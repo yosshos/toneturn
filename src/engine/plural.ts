@@ -38,6 +38,8 @@ const NOUNS: readonly [string, string, Gender, string, string][] = [
   ['משחקים', 'משחק', 'm', 'games', 'game'],
   ['קורסים', 'קורס', 'm', 'courses', 'course'],
   ['נקודות', 'נקודה', 'f', 'points', 'point'],
+  ['חלקים', 'חלק', 'm', 'parts', 'part'],
+  ['ניסיונות', 'ניסיון', 'm', 'takes', 'take'],
 ];
 
 const HE_ONE = (gender: Gender): string => (gender === 'f' ? 'אחת' : 'אחד');

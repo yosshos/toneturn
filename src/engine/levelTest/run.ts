@@ -16,6 +16,20 @@ import type { TakeMetrics } from '../drills/types';
 
 /** §5.4: a sitting ends after the unit in progress once this many minutes are used (owner-approved). */
 export const TEST_SITTING_MIN = 20;
+/** SPEC-LEVEL-TEST-ADAPTIVE §5.1: ≈ 2.5 takes of ≈ 45 s per unit. */
+export const TAKES_PER_UNIT = 2.5;
+export const TAKE_SEC = 45;
+/**
+ * The ONE estimate of how long a test is (first-run audit S3, 2026-12-19: the start choice said 3–6 minutes, the scope sheet
+ * 41 and the first probe 20): the minutes of `totalSec` of testing and the sittings ("parts") they fill. Every line that says
+ * a test's length (the start-choice line, the scope sheet, the resume card, the probe header) reads it.
+ */
+export function testEstimateOfSec(totalSec: number): { minutes: number; parts: number } {
+  const minutes = Math.max(1, Math.round(totalSec / 60));
+  return { minutes, parts: Math.max(1, Math.ceil(minutes / TEST_SITTING_MIN)) };
+}
+/** The estimate of `units` units at the registry's take length (`takeSec`: the voice test's takes are shorter). */
+export const testEstimate = (units: number, takeSec = TAKE_SEC): { minutes: number; parts: number } => testEstimateOfSec(units * TAKES_PER_UNIT * takeSec);
 /** §4.6: two probed units of an area at one level place the rest of it (owner-approved). */
 export const AREA_AGREE = 2;
 /** §3.6: outcomes that place a passive unit. **guess** */
@@ -632,13 +646,13 @@ export function onCatalogue(st: TestState, catalogue: string): TestState {
 }
 
 /** Units placed, still to go (in this scope's queue), and the minutes left of the sitting (§6.3 progress line). */
-export function progressOf(st: TestState, ctx: TestCtx): { done: number; toGo: number; minLeft: number; first: boolean } {
+export function progressOf(st: TestState, ctx: TestCtx): { done: number; toGo: number; minLeft: number; parts: number; first: boolean } {
   const um = unitMap(ctx);
   const done = st.queue.filter((k) => st.units[k]?.result && st.units[k].result!.how !== 'notReached').length;
   const toGo = st.queue.filter((k) => !st.units[k]?.result).length;
-  const est = st.queue.filter((k) => !st.units[k]?.result).reduce((n, k) => n + 2.5 * ctx.secondsOf(um.get(k)!), 0);
-  const left = Math.max(0, Math.min(sittingSec() - st.sitting.usedSec, est));
-  return { done, toGo, minLeft: Math.round(left / 60), first: st.takes === 0 };
+  const est = st.queue.filter((k) => !st.units[k]?.result).reduce((n, k) => n + TAKES_PER_UNIT * ctx.secondsOf(um.get(k)!), 0);
+  const e = toGo ? testEstimateOfSec(est) : { minutes: 0, parts: 1 };
+  return { done, toGo, minLeft: e.minutes, parts: e.parts, first: st.takes === 0 };
 }
 
 /** Every unit's result for the result screen: the probed, the fixed (practice / not measured) and the not reached. */

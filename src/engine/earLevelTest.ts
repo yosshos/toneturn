@@ -37,7 +37,7 @@ const parse = (q: Question): { skill: SkillId; rung: number } | null => {
 };
 
 /** The Ear units that can be probed here: a skill with a ladder (else "measured in practice"). */
-function earTestUnits(): TestUnit[] {
+export function earTestUnits(): TestUnit[] {
   return testUnits('ear').map((u) => (LADDERS[u.sub as SkillId] ? u : { ...u, probe: false }));
 }
 

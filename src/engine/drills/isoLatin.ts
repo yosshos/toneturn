@@ -122,3 +122,30 @@ export const isoMeta = (he: string): string =>
  *  otherwise flips "65–90" to "90–65". Already-isolated runs are left alone. */
 export const isoRanges = (he: string): string =>
   he.replace(/(?<![⁦⁨\d])[±+\-−]?\d+(?:[.,]\d+)?(?:\s?[–\-−]\s?[±+\-−]?\d+(?:[.,]\d+)?)+%?/g, (m) => (/[–\-−]/.test(m.replace(/^[±+\-−]/, '')) ? `${LRI}${m}${PDI}` : m));
+
+/**
+ * Every number range with an EN DASH ("3–6", "2–5", "4–8.5": the dash is a neutral character, so in a right-to-left line the
+ * second number came first, "3–6 דקות" read "6–3 דקות", first-run audit S1 2026-12-19) of a Hebrew string as one FSI isolate. A
+ * hyphen pattern ("1-2-3-5") keeps its order bare and is left alone. Runs already isolated are left alone, so it is idempotent;
+ * text without Hebrew letters is not touched. <BidiText> applies it to every text it shows.
+ */
+export const isoDashRanges = (he: string): string =>
+  /[֐-׿]/.test(he) && /\d–\d/.test(he)
+    ? he
+        .split(/([⁦⁧⁨][^⁩]*⁩)/)
+        .map((part, i) => (i % 2 ? part : part.replace(/(?<![\d.])\d+(?:\.\d+)?(?:–\d+(?:\.\d+)?)+(?!\d|\.\d)/g, (m) => `${FSI}${m}${PDI}`)))
+        .join('')
+    : he;
+
+/** Hebrew: each run of Latin words with its dashes and digits ("ii–V–I", "drop 2", "V–I") is ONE isolate, and so is a
+ *  number range with an en dash ("2–5": bare in an RTL line it read "5–2", "האנון מס׳ 2–5" 2026-12-18; a hyphen
+ *  pattern "1-2-3-5" keeps its order bare) — isoLatin
+ *  isolates "ii" and "V" apart, and the RTL line then reads "V–ii". Hebrew-only text is left as it is. */
+export const isoRuns = (he: string): string =>
+  he
+    .split(/(\u2068[^\u2069]*\u2069)/) // a run the data already isolated (with its word joiners) stays as it is, never nested
+    .map((part, k) => (k % 2 ? part : isoPlainRuns(part)))
+    .join('');
+
+const isoPlainRuns = (he: string): string =>
+  he.replace(/[A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/–-]*(?::[A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/–-]*)*(?: [A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/–-]*(?::[A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/–-]*)*)*/g, (m) => (/[A-Za-z♭♯]/.test(m) || /\d–\d/.test(m) ? `${FSI}${m}${PDI}` : m));

@@ -5,6 +5,7 @@ import type { SLChord, SLLine, SLRetry, SLStage } from '../engine/singLine';
 import type { Settings } from '../storage/progress';
 import { noteNameIn } from './BeginnerShell';
 import { countNoun } from '../engine/plural';
+import { chordLabel } from '../engine/drills/chartCells';
 
 export type Lang = 'he' | 'en';
 type L2 = Record<Lang, string>;
@@ -149,9 +150,8 @@ export const SL_TX = {
 
 const KEY_LETTERS = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
 const CHORD_Q: Record<SLChord['q'], string> = { maj: '', min: 'm', maj7: 'maj7', m7: 'm7', '7': '7', m7b5: 'm7♭5', dim7: '°7' };
-const pc = (n: number) => ((Math.round(n) % 12) + 12) % 12;
 /** A chord symbol in the key (letters in every language: chord symbols are not translated). */
-export const chordName = (key: number, c: SLChord): string => `${KEY_LETTERS[pc(key + c.root)]}${CHORD_Q[c.q]}`;
+export const slChordLabel = (key: number, c: SLChord): string => chordLabel({ root: key + c.root, suffix: CHORD_Q[c.q], names: KEY_LETTERS });
 
 /** A retry's one line (§3.3, §4.2), by its cause. */
 export function slRetryLine(r: SLRetry, lang: Lang, settings: Settings, key: number): string {
@@ -159,7 +159,7 @@ export function slRetryLine(r: SLRetry, lang: Lang, settings: Settings, key: num
   const m = r.m ?? 0;
   const k = r.k ?? 1;
   const keyName = noteNameIn(60 + (r.key ?? key), r.key ?? key, settings, lang);
-  const chord = r.chord ? chordName(key, r.chord) : '';
+  const chord = r.chord ? slChordLabel(key, r.chord) : '';
   const LINES: Record<SLRetry['cause'], L2> = {
     voice: t('No voice heard: sing a little louder.', 'לא נשמע קול: שירו קצת יותר חזק.'),
     keys: t('Keys were played: sing first, then play.', 'נוגנו מקשים: קודם שרים, אחר כך מנגנים.'),
