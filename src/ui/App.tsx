@@ -4092,7 +4092,7 @@ export function App() {
     // The course opener (owner 2026-11-18): once per course, right after the self-report and before the taste.
     if (openersOn && !courseOpenerSeen(settings.openers, c)) {
       updateSettings({ openers: markCourseOpener(settings.openers, c, new Date().toISOString()) });
-      setOpener({ spec: { kind: 'course', course: c, report: r, replay: false, taste: tasteFor(c, r, tasteJazz(c), entryTrack(c)).title, jazz: jazzOpenIn(s, c), track: entryTrack(c), minutes: paceOf(s.pace, c, { dailyMinutes: s.dailyMinutes, practiceDays: s.practiceDays }).minutes }, then: next });
+      setOpener({ spec: { kind: 'course', course: c, report: r, replay: false, taste: tasteFor(c, r, tasteJazz(c), entryTrack(c)).title, jazz: jazzOpenIn(s, c), track: entryTrack(c), minutes: paceOf(s.pace, c, s).minutes }, then: next });
       return;
     }
     next();

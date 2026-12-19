@@ -323,7 +323,7 @@ export function taskBriefOf(drill: Drill, ctx: TaskCtx = {}): TaskBrief {
       : mode === 'ear'
         ? { en: `By ear: listen, then play it back · ${title.en}`, he: `משמיעה: מקשיבים ומנגנים בחזרה · ${title.he}` }
         : mode === 'memory' && !ctx.stage
-          ? memoryWhat(ctx.fade ?? 'none', title)
+          ? memoryWhat(ctx.fade ?? 'none', t0) /* (pinned by fadedViewSweep: the memory line carries the whole title) */
           : ctx.stage
           ? ctx.stage.what
           : { en: `Play: ${title.en}`, he: `לנגן: ${title.he}` };

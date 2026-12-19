@@ -20,7 +20,7 @@ describe('item 4: the opener says the learner\'s own daily minutes', () => {
     const ui = readFileSync('src/ui/Opener.tsx', 'utf8');
     expect(ui).toMatch(/paceOf\(undefined, spec\.course\)\.minutes/);
     expect(ui).not.toMatch(/>\s*5′\s*</);
-    expect(readFileSync('src/ui/App.tsx', 'utf8')).toMatch(/minutes: paceOf\(s\.pace, c, \{ dailyMinutes: s\.dailyMinutes/);
+    expect(readFileSync('src/ui/App.tsx', 'utf8')).toMatch(/minutes: paceOf\(s\.pace, c, s\)\.minutes/);
     expect(paceOf(undefined, 'keys', { dailyMinutes: 15 }).minutes).toBe(15);
   });
 });
