@@ -280,6 +280,7 @@ The parts' shown levels come from `subAreaCore` on one part's records with `part
   - `etudesRow` reads them from there: a stored `rep:` record whose library item is an étude.
   - `repertoireRow` drops them in the classical track (the M8 rule: a record counts only in the area it counts in now).
   - No record is rewritten.
+- (Owner decision 2026-12-19, closed) **Does a learned classical étude also count in Repertoire? No.** One home per piece (like ABRSM): a learned étude counts only in Études. The Repertoire level stops counting it; the "My pieces" list still shows it. The temporary switch `REPERTOIRE_KEEPS_ETUDES` is removed; `repertoireSkipsEtudes` is the only behaviour.
 - Repertoire stays: 3 pieces, ≥ 2 keys, character from L2, periods from L4, no round.
 
 ### 4.2 Technique: one path, no double gate

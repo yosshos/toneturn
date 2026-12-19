@@ -4,7 +4,10 @@
 //      first; then the list's own order. Every list of pieces uses it.
 //   2. "My pieces" at the top of Repertoire and of the classical library: learned first, then in progress.
 //   3. Owner decision 2026-12-18: the Repertoire level needs no promotion round (3 learned pieces at tier ≥ t in ≥ 2 keys =
-//      level t at once); his four learned pieces make him Repertoire Level 1.
+//      level t at once); his four learned pieces made him Repertoire Level 1.
+//   4. Owner decision 2026-12-19: a learned étude counts ONLY in the Études area, never also in Repertoire. His Czerny 599-21
+//      is an étude, so it moved to Études; the other three pieces (tiers 0, 1, 2) are Repertoire Level 0 until a third piece
+//      at tier 1 is learned. The "My pieces" list still shows every learned piece, études included.
 // The data below are the four rows of his toneturn_piece_state (tiers 0, 1, 1, 2, all learned) and the two he opened.
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -47,6 +50,9 @@ const ownerPieces = (): StoredPiece[] => OWNER.map((o) => stored(o.lib, planOf([
 /** Opened (staged) but never played: no log, no chunks. */
 const opened = (lib: string) => stored(lib, planOf([], false), '2026-12-10T09:00:00.000Z');
 const inProgress = (lib: string, at: string) => stored(lib, planOf([run(at, 0.5, { to: 3, chunk: 'c0' })], false));
+/** Owner decision 2026-12-19: his Czerny 599-21 (an étude) counts in Études only, so Repertoire needs a third tier-1 piece. */
+const bach = (at: string) => stored('bach-applicatio-994', planOf([run(at, 1)], true));
+const third = (): StoredPiece[] => [...ownerPieces(), bach('2026-12-17T07:00:00.000Z')];
 
 describe('1. the one status comparator', () => {
   const L: PieceStanding = { status: 'learned', at: '2026-12-15T10:00:00Z' };
@@ -120,14 +126,24 @@ describe('3. My pieces: the cards', () => {
   });
 });
 
-describe('4. owner decision 2026-12-18: no Repertoire promotion round; his four learned pieces are Level 1', () => {
+describe('4. owner decision 2026-12-18: no Repertoire promotion round; 3 learned pieces at a tier in 2 keys are that level at once (études count in Études only, owner decision 2026-12-19)', () => {
   const rep = (ps: StoredPiece[], now = '2026-12-18T20:00:00Z') => courseAreas('keys', { items: {}, pieces: ps as unknown as RepPieceLike[], track: 'classical', now: Date.parse(now) }).find((a) => a.area === 'repertoire')!;
   it('the seeded rows credit tiers 0, 1, 1, 2 (the DB rows)', () => {
     const tiers = ownerPieces().map((sp) => repStateOf(sp.plan, { level: libraryItem(sp.libId!)!.level, verified: true, now: '2026-12-18T20:00:00Z' }).tier);
     expect(tiers).toEqual([0, 1, 1, 2]);
   });
-  it('Repertoire is Level 1 now: no round waits, nothing is "ready" behind a check', () => {
-    const row = rep(ownerPieces());
+  // owner decision 2026-12-19: his Czerny 599-21 (an étude) counts in Études only, so Repertoire has 3 pieces left (tiers 0, 1, 2)
+  it('owner decision 2026-12-19: the learned étude is an Études piece, not a Repertoire one; the other three leave Repertoire at Level 0', () => {
+    // (the real étude is long: Études counts only a real étude, ≥ 150 notes, so the fixture's czerny gets a long score)
+    const long = { ...P, notes: Array.from({ length: 200 }, (_, i) => ({ midi: 40 + (i % 30), start: i, dur: 1, hand: 'R', bar: Math.floor(i / 8) })) } as unknown as Piece;
+    const owner = ownerPieces().map((sp) => (sp.libId === 'czerny-599-21' ? { ...sp, piece: long } : sp));
+    const areas = courseAreas('keys', { items: {}, pieces: owner as unknown as RepPieceLike[], track: 'classical', now: Date.parse('2026-12-18T20:00:00Z') });
+    expect(areas.find((a) => a.area === 'repertoire')!.level).toBe(0);
+    expect(areas.find((a) => a.area === 'etudes')!.persist?.passes.map((p) => p.exerciseId)).toEqual([`rep:${libraryPieceId('czerny-599-21')}`]);
+    expect(myPieces(ownerPieces()).map((r) => r.id)).toContain(libraryPieceId('czerny-599-21')); // still listed under "My pieces"
+  });
+  it('Repertoire is Level 1 once a third piece at tier 1 is learned: no round waits, nothing is "ready" behind a check', () => {
+    const row = rep(third());
     expect(row.level).toBe(1);
     expect(row.round).toBeUndefined();
     expect(row.bar?.missing ?? []).not.toContain('round');
@@ -135,8 +151,8 @@ describe('4. owner decision 2026-12-18: no Repertoire promotion round; his four 
   });
   it('two pieces at a tier are not enough, and the level is the learner\'s even in the very session the third was learned', () => {
     expect(rep(ownerPieces().slice(0, 2)).level).not.toBe(1);
-    // the third piece learned a minute ago: still Level 1 at once
-    const fresh = ownerPieces().map((sp, i) => (i === 2 ? { ...sp, plan: planOf([run('2026-12-18T19:59:00.000Z', 1)], true) } : sp));
+    // the third piece at tier 1 learned a minute ago: Level 1 at once
+    const fresh = [...ownerPieces().filter((sp) => sp.libId !== 'czerny-599-21'), bach('2026-12-18T19:59:00.000Z')];
     expect(rep(fresh, '2026-12-18T20:00:00Z').level).toBe(1);
   });
 });
@@ -152,12 +168,12 @@ describe('5. the level a piece session raises is celebrated by the ONE session-e
     const first = write(undefined, two, 0);
     expect(first.seeded).toBe(true);
     expect(first.ups).toEqual([]);
-    // the session that learns the third and fourth piece: Repertoire Level 1 at once (no round), recorded with its XP
-    const next = write(first.rows, ownerPieces(), 1);
+    // the session that learns the third piece at tier 1 (the étude counts in Études): Repertoire Level 1 at once (no round), recorded with its XP
+    const next = write(first.rows, third(), 1);
     const rep = next.ups.filter((u) => u.area === 'repertoire');
     expect(rep.map((u) => u.to)).toEqual([1]);
     // written once: the same pieces again make no second record
-    expect(write(next.rows, ownerPieces(), 1).ups.filter((u) => u.area === 'repertoire')).toEqual([]);
+    expect(write(next.rows, third(), 1).ups.filter((u) => u.area === 'repertoire')).toEqual([]);
   });
 
   const walk = (dir: string): string[] => readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : /\.tsx$/.test(f) ? [join(dir, f)] : []));

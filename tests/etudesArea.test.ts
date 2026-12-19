@@ -18,7 +18,7 @@ import {
   etudesOfSub,
 } from '../src/engine/etudes';
 import { axisRankStageA, partsMissing, type AxisExercise, type AxisPass, type TierParts } from '../src/engine/axisRank';
-import { etudeAreaInputs, etudeExercises, etudesOwnArea, libraryExercises, REPERTOIRE_KEEPS_ETUDES, type RepPieceLike } from '../src/engine/repertoireArea';
+import { etudeAreaInputs, etudeExercises, etudesOwnArea, libraryExercises, type RepPieceLike } from '../src/engine/repertoireArea';
 import { courseAreas } from '../src/engine/progressView';
 import { isCounted, majorityLevel } from '../src/engine/progressModel';
 import { roundKindOf } from '../src/engine/promotion';
@@ -221,8 +221,8 @@ describe('never lose progress: the owner-shape learner (stored Repertoire record
 });
 
 describe('no double count (§4.1): Repertoire skips études on piano classical only', () => {
-  // owner question pending (REPERTOIRE_KEEPS_ETUDES): the skip tests run only when Repertoire leaves études to Études
-  it.skipIf(REPERTOIRE_KEEPS_ETUDES)('libraryExercises keys the cache by track', () => {
+  // owner decision 2026-12-19: a learned étude counts only in Études, never also in Repertoire
+  it('libraryExercises keys the cache by track', () => {
     const cl = libraryExercises('piano', 'classical').map((e) => e.id);
     const jz = libraryExercises('piano', 'jazz').map((e) => e.id);
     const id = `rep:${libraryPieceId(L0_FINGERS)}`;
@@ -230,7 +230,7 @@ describe('no double count (§4.1): Repertoire skips études on piano classical o
     expect(jz).toContain(id);
     expect(etudeExercises().map((e) => e.id)).toContain(id);
   });
-  it.skipIf(REPERTOIRE_KEEPS_ETUDES)('a learned étude feeds Études on classical and never Repertoire there; on jazz Études is out of track', () => {
+  it('a learned étude feeds Études on classical and never Repertoire there; on jazz Études is out of track', () => {
     const pieces = [etude(L0_FINGERS, [run(3, 1)])];
     const rows = (track: 'classical' | 'jazz') =>
       courseAreas('keys', {
