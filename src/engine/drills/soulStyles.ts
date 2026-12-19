@@ -740,6 +740,7 @@ export function bassSoulFamily(L0: BLFn, fam: BFamFn): GuitarFamilyDef {
 
 /** Path places (KEYS_LEVEL_DIFF): no gates — every style open from the start, difficulty by level. */
 export const SOUL_LEVEL_DIFF: Record<string, number> = {
-  ...Object.fromEntries(Array.from({ length: 14 }, (_, i) => [`k-gospel-${i + 1}`, 880 + 45 * i])),
+  // 880 + 45 a level; k-gospel-5 sits at its Harmony-order level (harmonyOrder.ts HARMONY_ORDER_PLACEMENT)
+  ...Object.fromEntries([1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((n) => [`k-gospel-${n}`, 880 + 45 * (n - 1)])),
   ...Object.fromEntries(Array.from({ length: 7 }, (_, i) => [`k-souljazz-${i + 1}`, 1050 + 60 * i])),
 };

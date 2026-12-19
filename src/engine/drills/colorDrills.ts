@@ -766,7 +766,7 @@ export function genColor(s: DrillSpec): Drill {
 
 // ───────────────────────────── keys catalogue ─────────────────────────────
 
-type Row = { kind: string; ops: number[]; rating: number; en: string; he: string; tempo?: [number, number]; hands?: 'R' | 'RL' };
+type Row = { kind: string; ops: number[]; /** none = placed by its content tier (path.ts pianoRating) */ rating?: number; en: string; he: string; tempo?: [number, number]; hands?: 'R' | 'RL' };
 const T60: [number, number] = [60, 100];
 export const CT_ROWS: Row[] = [
   { kind: 'ct-tri', ops: [0, 1], rating: 1050, en: 'One note, six triads: root, 3rd, 5th', he: 'צליל אחד, שישה משולשים: שורש, טרצה, קווינטה' },
@@ -774,7 +774,7 @@ export const CT_ROWS: Row[] = [
   { kind: 'ct-drop2', ops: [0, 1], rating: 1350, en: 'Drop 2 with the note on top, voice-led', he: 'דרופ 2 עם הצליל למעלה, בהובלת קולות' },
   { kind: 'ct-tens', ops: [0, 1], rating: 1500, en: 'The note as a tension: 9, 11, 13, ♭9, ♯11, ♭13, ♯9', he: 'הצליל כטנשן: 9, 11, 13, ♭9, ♯11, ♭13, ♯9' },
   { kind: 'ct-phrase', ops: [0, 1, 2], rating: 1650, en: 'A common-tone phrase in tempo', he: 'משפט בצליל משותף בטמפו' },
-  { kind: 'ct-counter', ops: [0], rating: 1660, en: 'The counter-line: the bass walks, the note stays', he: 'הקו הנגדי: הבס הולך, הצליל נשאר' },
+  { kind: 'ct-counter', ops: [0], en: 'The counter-line: the bass walks, the note stays', he: 'הקו הנגדי: הבס הולך, הצליל נשאר' },
   { kind: 'ct-free', ops: [0], rating: 1800, en: 'Your choice: harmonize the note eight ways', he: 'הבחירה שלכם: שמונה הרמוניות לצליל אחד' },
 ];
 export const MD_ROWS: Row[] = [
@@ -1398,12 +1398,14 @@ export function bassCounterFamily(L: BLFn, fam: BFamFn): GuitarFamilyDef {
 
 // ───────────────────────────── path ─────────────────────────────
 
+/** The rated rows as level id → rating (a row with no rating is placed by its content tier, path.ts pianoRating). */
+const rated = (rows: readonly Row[], id: (i: number) => string): Record<string, number> => Object.fromEntries(rows.flatMap((r, i) => (r.rating === undefined ? [] : [[id(i), r.rating]])));
 /** Path difficulty of every new keys and bass level (path.ts KEYS_LEVEL_DIFF). Guitar levels sit by grade. */
 export const COLOR_LEVEL_DIFF: Record<string, number> = {
-  ...Object.fromEntries(CT_ROWS.map((r, i) => [`k-ctone-${i + 1}`, r.rating])),
-  ...Object.fromEntries(MD_ROWS.map((r, i) => [`k-mediant-${i + 1}`, r.rating])),
-  ...Object.fromEntries(ORG_ROWS.map((r, i) => [`k-organ-${i + 1}`, r.rating])),
-  ...Object.fromEntries(RH_ROWS.map((r, i) => [`k-reharm-${RH_FIRST + i}`, r.rating])),
+  ...rated(CT_ROWS, (i) => `k-ctone-${i + 1}`),
+  ...rated(MD_ROWS, (i) => `k-mediant-${i + 1}`),
+  ...rated(ORG_ROWS, (i) => `k-organ-${i + 1}`),
+  ...rated(RH_ROWS, (i) => `k-reharm-${RH_FIRST + i}`),
   ...Object.fromEntries(BC_ROWS.map((r, i) => [`b-counter-${i + 1}`, r.rating])),
 };
 /** Every new level id by instrument (lessons, tests, e2e). */

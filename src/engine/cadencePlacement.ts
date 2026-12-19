@@ -6,38 +6,19 @@
 
 export const CADENCE_PLACEMENT: Record<string, number> = {
   // keys (k-cadlib)
-  'k-cadlib-1': 1250, // shells · ii–V family
-  'k-cadlib-2': 1280, // guide tones · ii–V family
-  'k-cadlib-3': 1330, // shells · substitutes
   'k-cadlib-4': 1360, // guide tones · substitutes
   'k-cadlib-5': 1400, // shells and guide tones · longer progressions
-  'k-cadlib-6': 1440, // rootless · ii–V family
-  'k-cadlib-7': 1460, // walking left hand · ii–V family
   'k-cadlib-8': 1490, // rootless · substitutes
   'k-cadlib-9': 1530, // rootless · longer
-  'k-cadlib-10': 1560, // drop 2 · ii–V family
   'k-cadlib-11': 1580, // stride with tenths · ii–V family
   'k-cadlib-12': 1600, // drop 2 · substitutes
   'k-cadlib-13': 1620, // walking left hand · substitutes
-  'k-cadlib-14': 1630, // drop 3 · ii–V family
   'k-cadlib-15': 1660, // drop 3 · substitutes
   'k-cadlib-16': 1700, // drop 2 and drop 3 · longer
-  'k-cadlib-17': 1325, // four-way close · ii–V family (SPEC-HARMONY-ORDER S5: L4, before locked hands and drop 2)
-  'k-cadlib-18': 1750, // four-way close · substitutes
   'k-cadlib-19': 1760, // walking left hand and stride · longer
-  'k-cadlib-20': 1770, // two hands · ii–V family
-  'k-cadlib-21': 1800, // two hands · substitutes
   'k-cadlib-22': 1840, // four-way close and two hands · longer
-  'k-cadlib-23': 1850, // quartal (So What) ii–V–I · variation 1
-  'k-cadlib-24': 1860, // quartal (So What) ii–V–I · variation 2
   'k-cadlib-25': 1870, // Kenny Barron voicing on every m7
-  'k-cadlib-26': 1880, // Kenny Barron voicing · ii–V–I
-  // AUDIT-KEY-SESSION-FLOW #5: the plain ii–V–I flow, appended to the family (ids stable) but placed before the voicings
-  'k-cadlib-27': 1150, // ii–V–I with triads, root position
-  'k-cadlib-28': 1190, // ii7–V7–Imaj7, root position
-  'k-cadlib-29': 1220, // ii–V–I in inversions, voice-led
-  // SPEC-LH-FOUNDATIONS §4.1 H5: drop 2 ii–V–I written, before k-souljazz-4 (1230, the same tier)
-  'k-cadlib-42': 1335, // SPEC-HARMONY-ORDER S6: drop 2 after the close forms (L4)
+  // (the other k-cadlib levels are placed by their content tier: path.ts pianoRating)
   // guitar (g-cadlib; the rest sit by grade): AUDIT-KEY-SESSION-FLOW #5's plain ii–V–I, appended (ids stable) but
   // placed inside their grade bands (the guitar path is grade-monotone: grade 4 = 1060–1140, grade 5 = 1150–1230):
   // the grade 4 triads and grips before the grade 4 shells (g-jazz-1 at G(4) + 32 = 1092), the grade 5 inversions at

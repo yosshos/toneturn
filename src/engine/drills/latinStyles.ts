@@ -971,7 +971,8 @@ export function guitarGuajeoFamily(LT: LTFn, fam: GFamFn): GuitarFamilyDef {
 
 /** Path places (KEYS_LEVEL_DIFF; guitar levels sit by grade): no gates — every style open from the start, difficulty by level. */
 export const LATIN_LEVEL_DIFF: Record<string, number> = {
-  ...Object.fromEntries(Array.from({ length: 14 }, (_, i) => [`k-brazil-${i + 1}`, 900 + 40 * i])),
+  // 900 + 40 a level; k-brazil-3, -4 and -7 sit at their Harmony-order level (harmonyOrder.ts HARMONY_ORDER_PLACEMENT)
+  ...Object.fromEntries([1, 2, 5, 6, 8, 9, 10, 11, 12, 13, 14].map((n) => [`k-brazil-${n}`, 900 + 40 * (n - 1)])),
   ...Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`k-montuno-${i + 1}`, 980 + 50 * i])),
   // the ponchando ii–V–I (SPEC-STYLE-FOCUS §9's neighbour moment): after the family's last level, in the family's order
   'k-montuno-12': 1500,
@@ -986,12 +987,9 @@ export const LATIN_LEVEL_DIFF: Record<string, number> = {
   'k-montuno-18': 1520,
   'k-montuno-19': 1000,
   'k-montuno-20': 1200,
-  // SPEC-LH-FOUNDATIONS §4.2 S10, S11, S12: each LH-alone step just before the first step it prepares
-  'k-brazil-15': 1050,
+  // SPEC-LH-FOUNDATIONS §4.2 S10, S11, S12: each LH-alone step just before the first step it prepares (k-brazil-15,
+  // k-montuno-30, -31, -33 are placed by their content tier: path.ts pianoRating)
   'k-montuno-40': 1100,
-  'k-montuno-30': 1300,
-  'k-montuno-31': 1340,
-  'k-montuno-33': 1350,
   'k-montuno-34': 1380,
   'k-montuno-32': 1420,
 };

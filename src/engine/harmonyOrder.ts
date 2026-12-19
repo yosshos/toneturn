@@ -84,7 +84,6 @@ export const HARMONY_ORDER_PLACEMENT: Record<string, number> = {
   'k-brazil-3': 1066, // after voicings-18 (1065)
   'k-brazil-4': 1067,
   'k-brazil-5': 1070,
-  'k-souljazz-4': 1340, // after k-cadlib-42 (drop 2, 1335)
   'k-tex-36': 1265, // after harris-9 (drop 3, L5 · 1260)
   'k-brazil-7': 1302, // after voicings-7 (quartal, L5 · 1300)
   'k-gospel-5': 1304,

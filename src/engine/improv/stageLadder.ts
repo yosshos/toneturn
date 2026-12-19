@@ -254,7 +254,7 @@ export const STAGES: readonly ImprovStage[] = [
  * checks every place. The level test reads these ratings too (testedLevelIds: a start proves every level rated at or below
  * the hardest one it proves by number).
  */
-export const STAGE_PLACEMENT: Readonly<Record<string, number>> = { 'k-istage-35': 1890, 'k-istage-59': 1344, 'k-istage-60': 1216, 'k-istage-61': 1450, 'k-istage-62': 1456, 'k-istage-63': 1690 };
+export const STAGE_PLACEMENT: Readonly<Record<string, number>> = { 'k-istage-35': 1890, 'k-istage-60': 1216, 'k-istage-63': 1690 };
 
 /** The family of the stages (one step per stage). */
 export const STAGE_FAMILY = 'k-istage';

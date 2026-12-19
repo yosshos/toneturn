@@ -308,7 +308,8 @@ export function genKeyLicks(s: DrillSpec): Drill {
 
 /** Path difficulty (path.ts KEYS_LEVEL_DIFF): after the harmonised scale's arpeggios (k-sharm 7ths ~1230–1340). */
 export const K_KEYLICK_DIFF: Record<string, number> = Object.fromEntries([1100, 1150, 1210, 1270, 1290, 1330, 1370, 1410, 1430, 1470, 1510, 1550, 1580, 1610, 1640, 1650, 1670, 1690, 1720, 1740].map((d, i) => [`k-keylick-${i + 1}`, d]));
-export const K_KEYX_DIFF: Record<string, number> = Object.fromEntries([1180, 1220, 1260, 1300, 1340, 1360, 1380, 1460].map((d, i) => [`k-keyx-${i + 1}`, d]));
+/** k-keyx by level number; null = placed by its content tier (path.ts pianoRating). */
+export const K_KEYX_DIFF: Record<string, number> = Object.fromEntries([null, 1220, null, null, null, null, null, 1460].flatMap((d, i) => (d === null ? [] : [[`k-keyx-${i + 1}`, d]])));
 
 export function keyLickFamily(): FamilyDef {
   const levels: LevelDef[] = [];

@@ -30,7 +30,7 @@ import { guitarCatalog } from './drills/guitar';
 import { itemTier, tierOfRating } from './drills/tiers';
 import { APART_MOVES, LATER_MINS, PIANO_RUNG_MOVES, topRungs, type TopRung } from './drills/topLadder';
 import { techDifficulty } from './ladderFacts';
-import { stepCatalogue } from './path';
+import { placedPianoRating, stepCatalogue } from './path';
 import { VOICE_FAMILIES } from './voiceFamilies';
 import { voiceBasisTier, voiceTierOf, VOICE_TIER } from './voiceTier';
 import { EAR_TIER } from '../content/earTier';
@@ -358,7 +358,7 @@ export function legacyLevelTier(levelId: string): number | null {
   if (LEGACY.has(levelId)) return LEGACY.get(levelId)!;
   let t: number | null = null;
   try {
-    const r = techDifficulty(levelId);
+    const r = seedRating(levelId);
     if (r !== undefined) t = tierOfRating(r);
     else {
       const e = levelIndex().get(levelId);
@@ -374,8 +374,11 @@ export function legacyLevelTier(levelId: string): number | null {
 
 const clamp = (t: number, r?: readonly [number, number]): number => (r ? Math.max(r[0], Math.min(r[1], t)) : t);
 
+/** The rating a level's derived tier reads: a piano level's curated place (path.ts `placedPianoRating`; its path rating is
+ *  derived from this tier, so reading that would be circular), another instrument's path rating. */
+const seedRating = (levelId: string): number | undefined => placedPianoRating(levelId) ?? techDifficulty(levelId);
 function derived(levelId: string): ContentTier | null {
-  const r = techDifficulty(levelId);
+  const r = seedRating(levelId);
   if (r !== undefined) return { tier: tierOfRating(r), source: 'derived', ref: 'path rating', reason: `no spec row; path rating ${Math.round(r)} → T${tierOfRating(r)}` };
   const t = legacyLevelTier(levelId);
   return t === null ? null : { tier: t, source: 'derived', ref: 'item tempo tier', reason: 'no spec row and no path rating; the item tempo tier' };
