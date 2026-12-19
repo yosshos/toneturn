@@ -110,7 +110,7 @@ describe('k-rhythm (keys) and g-meter (guitar)', () => {
   const KR = catalog().find((f) => f.id === 'k-rhythm')!;
   const GM = guitarCatalog().find((f) => f.id === 'g-meter')!;
   it('every item generates with notes, both families have a step glyph, a path step and a skill tag', () => {
-    expect(KR.levels.length).toBe(25); // 1–7 the audit's, 8–15 SPEC-TIME-DEPTH §3.3 (the Subdivision steps), 16–25 its Pulse steps
+    expect(KR.levels.length).toBe(27); // 1–7 the audit's, 8–15 SPEC-TIME-DEPTH §3.3 (the Subdivision steps), 16–25 its Pulse steps, 26–27 the Pulse steps AUDIT-PIANO-READY S4 added
     expect(GM.levels.length).toBe(6);
     for (const lv of KR.levels) expect(trackOfLevel(lv, KR), lv.id).toBe('shared');
     expect((GM as { addOn?: string }).addOn).toBeUndefined();
