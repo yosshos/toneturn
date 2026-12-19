@@ -133,13 +133,16 @@ describe('4. owner decision 2026-12-18: no Repertoire promotion round; 3 learned
     expect(tiers).toEqual([0, 1, 1, 2]);
   });
   // owner decision 2026-12-19: his Czerny 599-21 (an étude) counts in Études only, so Repertoire has 3 pieces left (tiers 0, 1, 2)
-  it('owner decision 2026-12-19: the learned étude is an Études piece, not a Repertoire one; the other three leave Repertoire at Level 0', () => {
+  it('owner decision 2026-12-19: the learned étude counts in Repertoire · Études, never as a piece; the other three leave Repertoire at Level 0', () => {
     // (the real étude is long: Études counts only a real étude, ≥ 150 notes, so the fixture's czerny gets a long score)
     const long = { ...P, notes: Array.from({ length: 200 }, (_, i) => ({ midi: 40 + (i % 30), start: i, dur: 1, hand: 'R', bar: Math.floor(i / 8) })) } as unknown as Piece;
     const owner = ownerPieces().map((sp) => (sp.libId === 'czerny-599-21' ? { ...sp, piece: long } : sp));
     const areas = courseAreas('keys', { items: {}, pieces: owner as unknown as RepPieceLike[], track: 'classical', now: Date.parse('2026-12-18T20:00:00Z') });
     expect(areas.find((a) => a.area === 'repertoire')!.level).toBe(0);
-    expect(areas.find((a) => a.area === 'etudes')!.persist?.passes.map((p) => p.exerciseId)).toEqual([`rep:${libraryPieceId('czerny-599-21')}`]);
+    const rep0 = areas.find((a) => a.area === 'repertoire')!;
+    // the étude is Études' (its line has a level), and its record is stored with Repertoire's (Pieces skips it on this track)
+    expect(rep0.pieceSubs!.find((l) => l.sub === 'etudes')!.level).not.toBeNull();
+    expect(rep0.persist?.passes.map((p) => p.exerciseId)).toContain(`rep:${libraryPieceId('czerny-599-21')}`);
     expect(myPieces(ownerPieces()).map((r) => r.id)).toContain(libraryPieceId('czerny-599-21')); // still listed under "My pieces"
   });
   it('Repertoire is Level 1 once a third piece at tier 1 is learned: no round waits, nothing is "ready" behind a check', () => {

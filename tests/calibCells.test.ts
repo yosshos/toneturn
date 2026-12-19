@@ -52,9 +52,9 @@ describe('piano sub-area × level cells', () => {
   it('every gating cell has a step or is a listed known-empty cell', () => {
     const empty: string[] = [];
     for (const s of SUB_AREAS) {
-      // SPEC-ETUDES §2.2: the Études parts are library études, never drill steps — outside this drill-cell check (their
+      // owner 2026-12-19: Repertoire · Études holds library études, never drill steps — outside this drill-cell check (its
       // floor is the catalogue's, tests/etudesArea.test.ts), and no KNOWN_EMPTY rows
-      if (s.area === 'etudes') continue;
+      if (s.id === 'etudes') continue;
       const firsts = [firstLevelOf(s.id, 'jazz'), firstLevelOf(s.id, 'classical')].filter((x): x is number => x !== null);
       if (!firsts.length) continue;
       for (let l = Math.min(...firsts); l <= 8; l++) if (stepsOfSub(s.id, l).length === 0) empty.push(`${s.id}@${l}`);

@@ -8,7 +8,9 @@ import { TitleText } from './BidiText';
 import { libraryItem, libraryIdOf } from '../content/classicalLibrary';
 import { posInLevel } from '../engine/library/levelStep';
 import { COURSE_IDS, type CourseId } from '../engine/courses';
-import { repertoireArea } from '../engine/progressView';
+import { pieceNeed, piecesRowOf, repertoireArea, type PieceSub } from '../engine/progressView';
+import type { PieceNeed } from '../engine/repLadder';
+import type { TrackId } from '../engine/styles';
 import { pieceInstOfCourse, pieceKeyOf, repCtxOf, type RepPieceLike } from '../engine/repertoireArea';
 import { creditedTier, DELTA, repStateOf, type CharClass, type RepState } from '../engine/piece/repState';
 import { estimateWhy, type FreeK } from '../engine/piece/pieceDifficulty';
@@ -84,7 +86,7 @@ export function fillName(f: Fill, target: number, lang: Lang, period?: string): 
 export const fillsLine = (fills: Fill[], target: number, lang: Lang, period?: string): string => `${lang === 'he' ? 'משלימה' : 'Fills'}: ${fills.map((f) => fillName(f, target, lang, period)).join(' · ')}`;
 
 /** What is still missing at the target, in words (the one wording, ui/pieceNeed.tsx). */
-const missingText = (m: Shelf['missing'][number], s: Shelf, lang: Lang): string => needKindText(m, { target: s.target, parts: s.parts, have: s.have, present: s.present }, lang, 'repertoire');
+const missingText = (m: Shelf['missing'][number], s: Shelf, lang: Lang): string => needKindText(m, { target: s.target, parts: s.parts, have: s.have, present: s.present }, lang, 'pieces');
 
 // ───────── the data ─────────
 
@@ -104,8 +106,8 @@ const placeOrder = (exId: string): number => {
 };
 
 /** The ladder of a course from the stored pieces (the one engine; the synced records from the axis store). */
-export function ladderOf(course: CourseId, pieces: readonly RepPieceLike[], now = Date.now()): Ladder | null {
-  const a = repertoireArea(course, { ...progressStores(), pieces, now });
+export function ladderOf(course: CourseId, pieces: readonly RepPieceLike[], now = Date.now(), track?: TrackId): Ladder | null {
+  const a = repertoireArea(course, { ...progressStores(), pieces, now, ...(track ? { track } : {}) });
   if (!a) return null;
   const lastAt = new Map(pieces.map((sp) => [pieceKeyOf(sp), sp.plan.log?.length ? sp.plan.log[sp.plan.log.length - 1].at : null]));
   const lp: LadderPiece[] = a.inp.pieces.map((p) => ({ key: p.key, ...(p.libId ? { libId: p.libId } : {}), state: p.state, lastAt: lastAt.get(p.key) ?? null }));
@@ -113,8 +115,23 @@ export function ladderOf(course: CourseId, pieces: readonly RepPieceLike[], now 
   // the one that will fill the slot), then the easier piece of its level (owner 2026-12-13), then the essential ones
   const learning = new Set(lp.filter((p) => p.state.state === 'learning').map((p) => `rep:${p.key}`));
   const order = (exId: string) => (learning.has(exId) ? 0 : 1 + placeOrder(exId) + 0.001 * essentialOrder(exId));
-  const shelf = shelfOf(a.row, a.inp.exercises, a.passes, order, now, learning);
+  // the Pieces sub-area's shelf (on the classical track Repertoire also needs Études: its own line, libraryNeeds)
+  const shelf = shelfOf(piecesRowOf(a.row), a.inp.exercises, a.passes, order, now, learning);
   return { course, level: a.row.level, shelf, refresh: refreshList(lp), pieces: lp };
+}
+
+/** Owner 2026-12-19 (docs/mock-repertoire-etudes.html): the library's need lines, Pieces then Études (the one need engine,
+ *  progressView `pieceNeed`), each with its picks in the ladder's order: a piece under way first, the easier piece of its
+ *  level, the essential ones. */
+export function libraryNeeds(course: CourseId, pieces: readonly StoredPiece[], track?: TrackId, now = Date.now()): { sub: PieceSub; need: PieceNeed }[] {
+  const src = { ...progressStores(), pieces, now, ...(track ? { track } : {}) };
+  // a piece or étude under way (begun, not learned) leads the picks it fills
+  const learning = new Set(pieces.filter((sp) => (sp.plan.log?.length ?? 0) > 0 && !sp.plan.done).map((sp) => `rep:${pieceKeyOf(sp)}`));
+  const order = (exId: string) => (learning.has(exId) ? 0 : 1 + placeOrder(exId) + 0.001 * essentialOrder(exId));
+  return (['pieces', 'etudes'] as const).flatMap((sub) => {
+    const need = pieceNeed(course, src, sub, order, learning);
+    return need ? [{ sub, need }] : [];
+  });
 }
 
 /** The stored pieces, loaded and kept current after every save. */

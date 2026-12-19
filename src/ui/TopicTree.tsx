@@ -388,8 +388,6 @@ const EXTRA: Record<TreeExtra, { name: T2; hint: T2 }> = {
   studio: { name: { en: 'Over a band', he: 'עם להקה' }, hint: { en: 'Phrasing, vary it, trading fours, over the band', he: 'פרייזינג, וריאציות וחילופי ארבע, עם הלהקה' } },
   // B5 (the improvisation ladder engine) adds the row; until then the source never lists it
   stages: { name: { en: 'Improvisation stages', he: 'שלבי אלתור' }, hint: { en: 'Level by level', he: 'רמה אחר רמה' } },
-  // SPEC-ETUDES v0.4: drawn by the hub (`etudesOf`: the area's need line and étude list), never as a link row
-  etudes: { name: { en: 'Études', he: 'אטיודים' }, hint: { en: 'Library études', he: 'אטיודים מהספרייה' } },
 };
 
 export interface TopicTreeProps {
@@ -415,10 +413,6 @@ export interface TopicTreeProps {
   /** Tap a row: practise it (or open its page when it cannot start at once); `steps` = open the step list. */
   onRow: (row: TreeExercise, steps: boolean) => void;
   onExtra: (k: TreeExtra) => void;
-  /** Extra content after an area's sub-areas (the jazz track's études under Technique). */
-  afterArea?: (area: string) => ReactNode;
-  /** SPEC-ETUDES v0.4: the Études area's list of library études (its one row's slot); absent = not drawn. */
-  etudesOf?: (sub: string) => ReactNode;
   /** A learner of two tracks (AUDIT-TRACK-SUBAREAS items 9-12): each track's own levels, for the per-track line of a sub-area
    *  both tracks read. Absent / one track = no track marks at all (nothing to tell apart). */
   trackView?: TrackLevelsView | null;
@@ -559,7 +553,7 @@ export function TopicTree(p: TopicTreeProps) {
           </p>
         )}
         <div className="drill-families">
-          {s.extra.filter((k) => k !== 'stages').map((k) => (k === 'etudes' ? <div key={k} data-tree-etudes={s.id}>{p.etudesOf?.(s.id)}</div> : extraRow(k)))}
+          {s.extra.filter((k) => k !== 'stages').map((k) => extraRow(k))}
           {shown.map((r) => row(r, m))}
         </div>
         {folded && (
@@ -583,7 +577,6 @@ export function TopicTree(p: TopicTreeProps) {
             </h2>
           )}
           {a.subs.map((s) => subBlock(s, a.subs.length === 1))}
-          {p.afterArea?.(a.id)}
         </section>
       ))}
       {(all || topic === 'other') && tree.loose.length > 0 && (

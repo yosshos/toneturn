@@ -15,10 +15,10 @@ const shown = shownFamilies({ instrument: 'piano' }).flatMap((f) => f.levels.map
 const fam = (ns: Record<string, number[]>): string[] => Object.entries(ns).flatMap(([f, xs]) => xs.map((n) => `${f}-${n}`));
 
 describe('sub-area ids', () => {
-  it('29 sub-areas in the eleven piano areas, ids unique, names en + he (SPEC-REHARM v2: reharm; STANDARDS §14.2: standards; SOLO v0.6: four Solo rows; SPEC-ETUDES v0.4: Études is one area, its one row)', () => {
+  it('29 sub-areas in the ten piano areas, ids unique, names en + he (SPEC-REHARM v2: reharm; STANDARDS §14.2: standards; SOLO v0.6: four Solo rows; owner 2026-12-19: Études is a sub-area of Repertoire)', () => {
     expect(SUB_AREAS).toHaveLength(29);
     expect(new Set(SUB_AREAS.map((s) => s.id)).size).toBe(29);
-    expect(subsOfArea('etudes')).toEqual(['etudes']);
+    expect(subsOfArea('repertoire')).toEqual(['pieces', 'etudes', 'standards', 'memory']);
     expect(subsOfArea('solo')).toEqual(['bass', 'lhharmony', 'reharm', 'chordmelody']);
     expect(subsOfArea('harmony')).toEqual(['build', 'connect']);
     const areas = AXES.keys.map((a) => a.id);
@@ -38,7 +38,7 @@ describe('sub-area ids', () => {
     expect(SUB_AREAS.filter((s) => s.fresh).map((s) => s.id)).toEqual(['melodic', 'harmonic', 'reading']);
     expect(kind('free')).toEqual(['dynamics', 'balance', 'articulation', 'pedal', 'pulse', 'subdivision', 'oddmeter']);
     expect(kind('fresh')).toEqual(['sing']);
-    expect(kind('outside')).toEqual(['etudes', 'pieces', 'standards', 'memory']);
+    expect(kind('outside')).toEqual(['pieces', 'etudes', 'standards', 'memory']);
   });
 });
 

@@ -27,7 +27,7 @@ import { weakestLine } from '../engine/rotationSheet';
 import type { ModeStats } from '../engine/rotation';
 import { EAR_AXIS_SKILLS } from '../engine/areaMap';
 import { BAR_DRAW_MAX, isShownArea } from '../engine/progressModel';
-import { lw, roundBackLabel, roundBackOf, type Lang } from '../engine/levelLabel';
+import { levelLabel, lw, roundBackLabel, roundBackOf, type Lang } from '../engine/levelLabel';
 import type { AreaRow, CourseViewModel } from '../engine/progressView';
 import { RoundNextNote } from './RoundBrief';
 import { localDay } from '../storage/progress';
@@ -37,7 +37,7 @@ import { useCourseView } from './courseProgress';
 import { AxisDef, AxisName, axisNameText } from './AxisName';
 import { LevelName } from './LevelName';
 import { LevelText } from './LevelText';
-import { drawnOf, etudeFacts, KeysDoneLine, KeysLeftLine, NextGapsLine, noLevelWords } from './AreaProgress';
+import { drawnOf, KeysDoneLine, KeysLeftLine, NextGapsLine, noLevelWords } from './AreaProgress';
 import { PieceNeedLine, type PieceArea } from './pieceNeed';
 import { areaInTrack } from '../engine/subAreas';
 import { areaRowsByTrack } from '../engine/practice/trackScope';
@@ -331,8 +331,66 @@ export function openTracksSetting(course: string): void {
   location.hash = `/course/${course}/settings`;
 }
 
-/** The piece-fed areas (their row names the next level's need, ui/pieceNeed.tsx). */
-const pieceArea = (a: Pick<AreaRow, 'area'>): PieceArea | null => (a.area === 'repertoire' || a.area === 'etudes' ? a.area : null);
+/** Repertoire, fed by pieces (its row names the next level's need, ui/pieceNeed.tsx): the Pieces need. */
+const pieceArea = (a: Pick<AreaRow, 'area'>): PieceArea | null => (a.area === 'repertoire' ? 'pieces' : null);
+
+/** Owner 2026-12-19 (docs/mock-repertoire-etudes.html, skill map): Repertoire on the classical track as one tile with two
+ *  sub-area lines, Pieces and Études (English names in their own isolate), each with its level pill, its cells toward its
+ *  next level and its need line; a legend names the cells. */
+export function PieceSubLines({ a, lang }: { a: AreaRow; lang: Lang }) {
+  const he = lang === 'he';
+  const subs = a.pieceSubs ?? [];
+  if (!subs.length) return null;
+  const all = subs.every((l) => l.counts);
+  return (
+    <span className="sm-psubs" data-piece-subs={subs.length}>
+      {all && <small className="sm-hint sm-psubs-note">{he ? 'יצירות ואטיודים נספרים יחד לקראת הרמה הבאה.' : 'Pieces and études both count toward the next level.'}</small>}
+      {subs.map((l) => (
+        <span key={l.sub} className="sm-psub" data-piece-sub={l.sub} data-piece-sub-level={l.level ?? ''} data-piece-sub-counts={l.counts ? 1 : 0}>
+          <span className="sm-psub-hd">
+            <b>
+              <bdi>{l.sub === 'pieces' ? 'Pieces' : 'Études'}</bdi>
+            </b>
+            {l.level !== null ? (
+              <span className="k-pill">
+                <LevelName n={l.level} lang={lang} />
+              </span>
+            ) : (
+              <small className="sm-state">{he ? 'עוד לא התחיל' : 'Not started'}</small>
+            )}
+          </span>
+          {l.cells.length > 0 && l.next !== null && (
+            <span className="sm-cells" role="img" aria-label={he ? `${l.cells.filter((c) => c.mark !== 'left').length} מתוך ${l.cells.length} לקראת ${levelLabel(l.next, 'he')}` : `${l.cells.filter((c) => c.mark !== 'left').length} of ${l.cells.length} toward ${levelLabel(l.next, 'en')}`}>
+              {l.cells.map((c) => (
+                <i key={c.id} className={c.mark !== 'left' ? 'f' : ''} />
+              ))}
+            </span>
+          )}
+          {!l.counts && l.openTop !== undefined && (
+            // owner round 2 (2026-12-18): Études holds the Repertoire level once every level has its études
+            <small className="sm-hint" data-etudes-line="adding">
+              <LevelText k="etudesAdding" lang={lang} vars={{ n: l.openTop }} />
+            </small>
+          )}
+          <PieceNeedLine need={l.need} lang={lang} area={l.sub} />
+        </span>
+      ))}
+    </span>
+  );
+}
+/** The cells' legend under a list that shows sub-area lines (every set of marks has a legend). */
+export function PieceSubLegend({ lang }: { lang: Lang }) {
+  const he = lang === 'he';
+  return (
+    <p className="k-note sm-cells-legend" data-piece-sub-legend="1">
+      <span className="sm-cells sm-cells-key" aria-hidden="true">
+        <i className="f" />
+        <i />
+      </span>
+      {he ? 'תא מלא הוא משהו שכבר נעשה לקראת הרמה הבאה; תא ריק עוד חסר.' : 'A filled cell is something already done toward the next level; an empty one is still needed.'}
+    </p>
+  );
+}
 /** AUDIT-TRACK-SUBAREAS items 9-10: an area as a learner of two tracks reads it. An area both tracks share (every sub-area
  *  shared) is one line labelled Shared; every other area is one line per track that counts it, each labelled with its track:
  *  that track's level, its bar, what it still needs for its next level and its "from Level N" sub-areas. */
@@ -363,16 +421,22 @@ export function AreaLine({ a, lang, onOpenGap, steps, sessions = 0, closed }: { 
     return (
       <span className="sm-line sm-line-lb" data-area-level={a.level ?? ''} data-area-status={a.status}>
         <BarHead course={a.course} bar={a.levelBar} lang={lang} end={steps ? <span className="lb-end">{<LevelSteps pts={steps} sessions={sessions} level={a.level} />}</span> : undefined} />
-        <BarSegs bar={a.levelBar} lang={lang} labels={a.levelBar.segs.length > 1} />
-        {/* owner 2026-12-19: a piece-fed area whose next level misses a named condition says WHAT (one line); with only
-            pieces missing, the gap line names them ("add a Level 4 piece", the piece under way) */}
-        {pieceArea(a) && a.need && a.need.kind !== 'exercise' ? <PieceNeedLine need={a.need} lang={lang} area={pieceArea(a)!} /> : <GapLine bar={a.levelBar} lang={lang} open={onOpenGap ? { drill: onOpenGap, ...(closed ? { closed } : {}) } : undefined} />}
+        {a.pieceSubs ? (
+          // owner 2026-12-19: Repertoire · Pieces and Repertoire · Études, one line each (no separate Études row)
+          <PieceSubLines a={a} lang={lang} />
+        ) : (
+          <>
+            <BarSegs bar={a.levelBar} lang={lang} labels={a.levelBar.segs.length > 1} />
+            {/* owner 2026-12-19: a piece-fed area whose next level misses a named condition says WHAT (one line); with only
+                pieces missing, the gap line names them ("add a Level 4 piece", the piece under way) */}
+            {pieceArea(a) && a.need && a.need.kind !== 'exercise' ? <PieceNeedLine need={a.need} lang={lang} area={pieceArea(a)!} /> : <GapLine bar={a.levelBar} lang={lang} open={onOpenGap ? { drill: onOpenGap, ...(closed ? { closed } : {}) } : undefined} />}
+          </>
+        )}
         <AheadRows ahead={aheadOfRow(a)} lang={lang} />
       </span>
     );
   const drawn = drawnOf(a.bar, a.level !== null && a.level >= a.top);
-  const et = a.etudes ? etudeFacts(a.etudes, lang === 'he') : [];
-  const st = a.level === null ? (et.length ? et.join(' · ') : startedWords(a, lang)) : null;
+  const st = a.level === null ? startedWords(a, lang) : null;
   const b = a.bar;
   const left = b ? Math.max(1, b.need - b.have) : 0;
   // owner 2026-12-12: the keys the next level still needs, named: the whole hint when only keys hold the level, else
@@ -394,16 +458,12 @@ export function AreaLine({ a, lang, onOpenGap, steps, sessions = 0, closed }: { 
         )}
       </span>
       {drawn !== null && b && <Bar value={Math.min(BAR_DRAW_MAX, drawn)} label={lw('nextLevel', lang, { n: b.next })} />}
-      {a.etudes && a.status === 'opens-later' && (
-        // SPEC-ETUDES §5.4: what counting waits for (one line, never a zero); the need line follows
-        <small className="sm-hint" data-etudes-line="adding">
-          {a.level === null && !a.etudes.learned && !a.etudes.learning ? <LevelText k="etudesStarts" lang={lang} vars={{ n: 0 }} /> : <LevelText k="etudesAdding" lang={lang} vars={{ n: a.etudes.openTop }} />}
-        </small>
-      )}
-      {pieceArea(a) && a.need ? (
-        // owner 2026-12-19: a piece-fed area (Repertoire, Études) names WHAT its next level still needs, never a bare count
+      {a.pieceSubs ? (
+        <PieceSubLines a={a} lang={lang} />
+      ) : pieceArea(a) && a.need ? (
+        // owner 2026-12-19: Repertoire names WHAT its next level still needs, never a bare count
         <PieceNeedLine need={a.need} lang={lang} area={pieceArea(a)!} />
-      ) : a.etudes && a.status === 'opens-later' ? null : a.round && a.level !== null ? (
+      ) : a.round && a.level !== null ? (
         <small className="sm-hint" data-area-round={a.round.tier}>
           {a.round.retryIn ? <LevelText k={roundBackOf(a.round.tier, a.round.retryIn).key} lang={lang} vars={roundBackOf(a.round.tier, a.round.retryIn).vars} /> : <LevelText k="roundReady" lang={lang} vars={{ n: a.round.tier }} />}
         </small>

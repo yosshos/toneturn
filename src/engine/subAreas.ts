@@ -25,9 +25,9 @@ import { AXIS_INFO, type ExprAxis } from './drills/expr';
 import type { AnchorDef, PassiveFrom } from './levelTest/types';
 import type { Mode, ModesDef } from './presentationMode';
 
-/** The eleven piano areas (axes.ts `AXES.keys` ids). Area names stay English in every UI language (axisName); Études
- *  (SPEC-ETUDES §2.1, O-classical) has its Hebrew name in a Hebrew UI (§12.2 item 8). */
-export type PianoAreaId = 'technique' | 'etudes' | 'touch' | 'time' | 'harmony' | 'comping' | 'solo' | 'improv' | 'byear' | 'reading' | 'repertoire';
+/** The ten piano areas (axes.ts `AXES.keys` ids). Area names stay English in every UI language (axisName). Études is a
+ *  sub-area of Repertoire (owner 2026-12-19), not an area. */
+export type PianoAreaId = 'technique' | 'touch' | 'time' | 'harmony' | 'comping' | 'solo' | 'improv' | 'byear' | 'reading' | 'repertoire';
 
 export type PianoSubId =
   | 'scales' | 'arpeggios' | 'fingers' | 'hands'
@@ -120,10 +120,6 @@ export const SUB_AREAS: readonly SubAreaDef[] = [
   S('arpeggios', 'technique', 0, 'key', 'Arpeggios', 'ארפג׳יו'),
   S('fingers', 'technique', 0, 'key', 'Fingers', 'אצבעות'),
   S('hands', 'technique', 1, 'key', 'Hands apart', 'עצמאות ידיים'),
-  // SPEC-ETUDES v0.4 (owner 2026-12-19): Études is ONE area with no sub-areas (the one row with the area's own id, as
-  // Comping and Sight-reading). One learned étude per level at Levels 0–2, two of contrasting kind from Level 3 (etudes.ts
-  // etudeNeedAt; RCM). Library études, no drill steps; a level-test take cannot judge a whole étude (§12.3 item 12: unplaced)
-  S('etudes', 'etudes', 0, 'outside', 'Études', 'אטיודים', { probe: false }),
   // SPEC-LEVEL-TEST-ADAPTIVE §3.6 (owner 2026-12-18): Touch and Time read from every other take of the level test
   S('dynamics', 'touch', 0, 'free', 'Dynamics', 'דינמיקה', { micBlind: true, passiveFrom: { measure: 'velocity', gate: 'notes-min', dedicated: ['dyn-contrast'] } }),
   S('balance', 'touch', 1, 'free', 'Balance', 'איזון', { micBlind: true, passiveFrom: { baseline: 'area', dedicated: ['balance'] } }),
@@ -163,6 +159,11 @@ export const SUB_AREAS: readonly SubAreaDef[] = [
   // set K_R(L) (SPEC-SIGHT-READING-LADDER §3.4)
   S('reading', 'reading', 0, 'key', 'Sight-reading', 'קריאה מהדף', { fresh: true }),
   S('pieces', 'repertoire', 0, 'outside', 'Pieces', 'יצירות'),
+  // owner 2026-12-19 (SPEC-ETUDES "Études inside Repertoire"): Repertoire · Études, classical track only (O-classical).
+  // One learned étude per level at Levels 0–2, two of contrasting kind from Level 3 (etudes.ts etudeNeedAt; RCM); the
+  // Repertoire level needs Pieces and Études at each level. Library études, no drill steps; never tested or placed (a
+  // piece sub-area of Repertoire, testUnits `repertoire`)
+  S('etudes', 'repertoire', 0, 'outside', 'Études', 'אטיודים'),
   // SPEC-STANDARDS-LIBRARY §14.2 (owner 2026-12-15): jazz standards, one tune = one item, its pass = the tune chip (the
   // tunes engine, engine/tunes/); no drill steps by design (subAreaLevels.ts KNOWN_EMPTY)
   S('standards', 'repertoire', 0, 'outside', 'Standards', 'סטנדרטים'),

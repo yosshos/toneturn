@@ -170,6 +170,12 @@ export function repertoireBar(o: { level: number | null; next: number; passes: r
   return finish('repertoire', o.level, o.next, [{ id: 'pieces', sub: 'pieces', kind: 'pieces', cells }], false);
 }
 
+/** Owner 2026-12-19: the Repertoire bar from its sub-areas' cell sets (Pieces, and Études on the classical track while it
+ *  holds the level): one bar, never full below the top. */
+export function repertoireBarOf(level: number | null, next: number, segs: BarSeg[]): AreaBar {
+  return finish('repertoire', level, next, segs, false);
+}
+
 /** The cells this session closed: ready (or fading) now, and ready since `since` (ms). */
 export function closedSince(bar: AreaBar, since: number): { seg: BarSeg; cell: BarCell }[] {
   const out: { seg: BarSeg; cell: BarCell }[] = [];

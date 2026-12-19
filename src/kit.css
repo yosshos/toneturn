@@ -517,3 +517,15 @@
 .own-bpm-tap { background: none; border: 0; padding: 2px 4px; color: inherit; font: inherit; font-weight: 600; cursor: text; text-decoration: underline dotted; text-underline-offset: 3px; }
 .own-type { width: 64px; padding: 2px 4px; border: 1px solid var(--c2-line, currentColor); border-radius: 6px; background: transparent; color: inherit; }
 .own-note { font-size: 12px; color: var(--ink-soft, var(--ink)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+/* owner 2026-12-19 (docs/mock-repertoire-etudes.html): Repertoire's sub-area lines on the skill map, Pieces and Études */
+.sm-psubs { display: grid; margin-top: 2px; }
+.sm-psubs-note { display: block; }
+.sm-psub { padding: 8px 0; border-top: 1px solid var(--line); display: grid; gap: 5px; min-width: 0; }
+.sm-psub-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.sm-psub-hd b { font-weight: 500; font-size: 0.875rem; color: var(--ink); }
+.sm-cells { display: flex; gap: 4px; }
+.sm-cells i { flex: 1; height: 5px; border-radius: 3px; background: var(--line); }
+.sm-cells i.f { background: var(--c2-acc); }
+.sm-cells-legend { display: flex; align-items: center; gap: 8px; }
+.sm-cells-key { flex: none; width: 26px; }

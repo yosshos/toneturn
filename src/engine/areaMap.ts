@@ -80,8 +80,6 @@ const IMPROV_HE = 'קווים על מהלכי אקורדים, לפי כללים 
 const AREA_ROWS: Record<CourseId, AreaRow[]> = {
   keys: [
     A('technique', 'Technique', 'Scales, arpeggios, fingers and both hands, at speed', 'סולמות, ארפג׳יו, אצבעות ושתי ידיים, במהירות'),
-    // SPEC-ETUDES §2.1 (owner 2026-12-18): the classical track's own area (O-classical, subAreas.ts), library études only
-    A('etudes', 'Études', 'Studies that train one technique inside real music', 'יצירות שמאמנות מיומנות אחת בתוך מוזיקה', { repertoire: true }),
     A('touch', 'Touch', 'Loud and soft, balance, articulation, the top voice, pedal', 'חזק וחלש, איזון, ארטיקולציה, הבלטת הקול העליון, פדל'),
     A('time', 'Time', 'Steady pulse and subdivision, with less and less click', 'דופק וחלוקה יציבים, עם פחות ופחות קליק'),
     A('harmony', 'Harmony & voicings', 'Building and connecting chords: shells to rootless, drop 2, 6th-diminished', 'בניית אקורדים וחיבורם: משלדים ועד rootless, drop 2 ו־6th-diminished'),
@@ -379,8 +377,9 @@ export const FAMILIES: Readonly<Record<CourseId, Readonly<Record<string, FamilyD
  */
 type Shares = Record<string, [number, number, number]>;
 const DA_SHARES: Record<CourseId, Shares> = {
-  // SPEC-ETUDES §2.4: Études 10 in the classical column (Repertoire 25 → 18, Technique 22 → 19; the column total unchanged)
-  keys: { technique: [18, 19, 18], etudes: [0, 10, 0], touch: [4, 12, 4], time: [6, 4, 10], harmony: [14, 8, 14], comping: [14, 0, 20], solo: [6, 6, 8], improv: [20, 0, 10], byear: [12, 8, 10], reading: [6, 13, 6], repertoire: [0, 18, 0] },
+  // SPEC-ETUDES §2.4 / owner 2026-12-19: Études is a sub-area of Repertoire, so its 10 folds back into Repertoire's classical
+  // share (18 + 10 = 28; Technique stays 19; the column total unchanged)
+  keys: { technique: [18, 19, 18], touch: [4, 12, 4], time: [6, 4, 10], harmony: [14, 8, 14], comping: [14, 0, 20], solo: [6, 6, 8], improv: [20, 0, 10], byear: [12, 8, 10], reading: [6, 13, 6], repertoire: [0, 28, 0] },
   guitar: { technique: [18, 28, 22], time: [8, 8, 12], harmony: [15, 10, 12], comping: [15, 2, 22], chordmelody: [8, 10, 2], improv: [20, 0, 16], byear: [10, 10, 10], reading: [6, 17, 4], repertoire: [0, 15, 0] },
   bass: { technique: [15, 18, 18], time: [20, 35, 35], lines: [30, 20, 20], improv: [15, 10, 10], byear: [12, 12, 12], reading: [8, 5, 5] },
   drums: { technique: [15, 18, 18], coord: [20, 18, 18], grooves: [30, 34, 34], form: [17, 14, 14], byear: [10, 8, 8], reading: [8, 8, 8] },
@@ -399,8 +398,7 @@ const DA_DOSE: Record<CourseId, Record<string, 'time' | 'touch'>> = {
 function daRow(course: CourseId, id: string): AreaDa {
   const [jazz, classical, pop] = DA_SHARES[course][id] ?? [0, 0, 0];
   const dose = DA_DOSE[course][id];
-  // SPEC-ETUDES §2.4: the Études block is hosted by the piece coach, as Repertoire (no new host)
-  const piece = id === 'repertoire' || id === 'etudes';
+  const piece = id === 'repertoire';
   const host: AxisHost = dose ? 'family' : id === 'improv' ? 'improv' : piece ? 'repertoire' : id === 'reading' ? 'sight' : 'matrix';
   // SPEC-WORKOUT-SUBAREA §2.2: the shares per track — the piano's two tracks (no pop track, SPEC-TRACKS v0.3); a course
   // without a track table, its preset rows (registry `rows`, §9.2: one chosen); a course with neither, one row (its id)
