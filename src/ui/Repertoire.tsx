@@ -46,6 +46,7 @@ import { isTypingTarget } from './typingTarget';
 import { ReportButton } from './ReportProblem';
 import { Button, Chip } from './kit';
 import { LineIcon } from './LineIcon';
+import { FoldGroup, useFoldGroups } from './FoldGroup';
 import { localDayOf } from '../engine/localDay';
 import { countNoun } from '../engine/plural';
 
@@ -124,23 +125,6 @@ function useWide(): boolean {
     return () => m.removeEventListener('change', on);
   }, []);
   return w;
-}
-const TIERS_KEY = 'toneturn.repTiersOpen';
-function readTiersOpen(course: string): RepTab[] | null {
-  try {
-    const v = (JSON.parse(localStorage.getItem(TIERS_KEY) ?? '{}') as Record<string, unknown>)[course];
-    return Array.isArray(v) ? v.filter((x): x is RepTab => x === 'mine' || (typeof x === 'number' && x >= 1 && x <= 4)) : null;
-  } catch {
-    return null;
-  }
-}
-function writeTiersOpen(course: string, tiers: RepTab[]): void {
-  try {
-    const all = JSON.parse(localStorage.getItem(TIERS_KEY) ?? '{}') as Record<string, unknown>;
-    localStorage.setItem(TIERS_KEY, JSON.stringify({ ...(all && typeof all === 'object' ? all : {}), [course]: tiers }));
-  } catch {
-    /* private mode */
-  }
 }
 /** A piece opened from the list sits on its own history entry, so Back returns to the list. */
 let openedFromList = false;
@@ -222,17 +206,18 @@ export function RepertoireScreen(p: RepertoireProps) {
   };
   const byStanding = (xs: LibEntry[]): LibEntry[] => sortByStanding(xs, standingOfEntry);
   const tab: RepTab = view.tab ?? goal.next?.tier ?? 1;
-  // §8.2: which tiers are open, per device and course; the tier the address names opens by itself
-  const [openTiers, setOpenTiers] = useState<RepTab[]>(() => readTiersOpen(course) ?? [tab]);
+  // owner 2026-12-19 (the one fold rule of every list, ui/FoldGroup.tsx): only the tier the learner is on starts open;
+  // what they open by hand lasts the browser session; a tier the address names (a piece, My pieces after an add) opens
+  const fold = useFoldGroups<RepTab>(`repertoire.${course}`, goal.next?.tier ?? 1);
   useEffect(() => {
-    if (view.tab !== undefined) setOpenTiers((xs) => (xs.includes(view.tab!) ? xs : [...xs, view.tab!]));
+    if (view.tab !== undefined && !fold.isOpen(view.tab)) fold.toggle(view.tab);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view.tab]);
   const [tierAll, setTierAll] = useState<RepTab[]>([]);
   const toggleTier = (t: RepTab) => {
-    const next = openTiers.includes(t) ? openTiers.filter((x) => x !== t) : [...openTiers, t];
-    setOpenTiers(next);
-    writeTiersOpen(course, next);
-    if (!openTiers.includes(t)) setView({ tab: t, ...(t === 'mine' && view.mine ? { mine: view.mine } : {}) });
+    const wasOpen = fold.isOpen(t);
+    fold.toggle(t);
+    if (!wasOpen) setView({ tab: t, ...(t === 'mine' && view.mine ? { mine: view.mine } : {}) });
   };
   // SPEC-STYLE-FOCUS §4: the style filter opens on the first of my styles that has pieces here (else all styles) —
   // "here" = the tier the page opens on, so the first view is never an empty list (Foundations has no jazz pieces).
@@ -428,23 +413,27 @@ export function RepertoireScreen(p: RepertoireProps) {
         REP_TABS.map((t) => {
           const inTab = t === 'mine' ? mine : byStanding(lib.filter((x) => x.tab === t && byStyle(x)));
           const closed = t === 'mine' ? 0 : inTab.filter((x) => statusOf(x) === 'closed').length;
-          const isOpen = openTiers.includes(t);
+          const isOpen = fold.isOpen(t);
           const list = t === 'mine' ? byStanding(mine.filter((e) => mineMatches(e, mineF))) : inTab;
           const count = t === 'mine' ? (!inTab.length ? (he ? 'דף אקורדים, תווים או הקלטה שלכם' : 'Your own charts, scores and recordings') : he ? (inTab.length === 1 ? 'יצירה אחת' : `${countNoun(inTab.length, 'יצירות', 'he')}`) : `${inTab.length} ${inTab.length === 1 ? 'piece' : 'pieces'}`) : he ? (inTab.length === 1 ? 'שיר אחד' : `${inTab.length} שירים`) : `${inTab.length} ${inTab.length === 1 ? 'tune' : 'tunes'}`;
           return (
-            <section key={String(t)} className={`k-card k-flush lb-lv rep-lv${isOpen ? ' open' : ''}`} data-rep-section={String(t)}>
-              <button type="button" className="lb-lv-h" aria-expanded={isOpen} onClick={() => toggleTier(t)} data-rep-tier={String(t)}>
-                <span className="lb-lv-tx">
-                  <b>{tabName(t)[lang]}</b>
-                  <small>
-                    {t !== 'mine' ? `${REP_TIERS[(t as number) - 1].blurb[lang]} · ` : ''}
-                    {count}
-                    {closed > 0 && (he ? ` · ${closed} נלמדו` : ` · ${closed} learned`)}
-                  </small>
-                </span>
-                <LineIcon k="chev" size={16} className="lb-lv-chev" />
-              </button>
-              {isOpen && t === 'mine' && (
+            <FoldGroup
+              key={String(t)}
+              open={isOpen}
+              onToggle={() => toggleTier(t)}
+              className="rep-lv"
+              attrs={{ 'data-rep-section': String(t) }}
+              headAttrs={{ 'data-rep-tier': String(t) }}
+              title={tabName(t)[lang]}
+              hint={
+                <>
+                  {t !== 'mine' ? `${REP_TIERS[(t as number) - 1].blurb[lang]} · ` : ''}
+                  {count}
+                  {closed > 0 && (he ? ` · ${closed} נלמדו` : ` · ${closed} learned`)}
+                </>
+              }
+            >
+              {t === 'mine' && (
                 <div className="lb-chipwrap rep-mine-f" role="group" aria-label={he ? 'סוג' : 'Kind'}>
                   {(['all', 'charts', 'mysong'] as MineFilter[]).map((f) => (
                     <Chip key={f} on={mineF === f} onClick={() => setView({ tab: 'mine', mine: f })} data-rep-mine={f}>
@@ -453,28 +442,27 @@ export function RepertoireScreen(p: RepertoireProps) {
                   ))}
                 </div>
               )}
-              {isOpen &&
-                (list.length ? (
-                  <>
-                    <ul className="rep-list">{(tierAll.includes(t) || list.length <= 9 ? list : list.slice(0, 8)).map(row)}</ul>
-                    {list.length > 9 && (
-                      <Button size="sm" variant="ghost" block className="lb-more" onClick={() => setTierAll((xs) => (xs.includes(t) ? xs.filter((x) => x !== t) : [...xs, t]))} aria-expanded={tierAll.includes(t)} data-rep-more={String(t)}>
-                        {tierAll.includes(t) ? (he ? 'פחות' : 'Show fewer') : he ? `הצגת כל ה־${list.length}` : `Show all ${list.length}`}
-                      </Button>
-                    )}
-                  </>
-                ) : (
-                  // A first step instead of an empty list (SPEC-PRACTICE-IA-3 §8).
-                  <div className="rep-empty" data-rep-empty="1">
-                    <p>{t === 'mine' ? (he ? 'עוד לא הוספתם יצירה. דף אקורדים, תווים, הקלטה שלכם או אקורדים בהקלדה.' : 'Nothing added yet. A lead sheet, a score, your own recording or typed chords.') : he ? 'לא נמצאה יצירה.' : 'No piece found.'}</p>
-                    {t === 'mine' && (
-                      <Button size="md" variant="primary" onClick={() => setAdding(true)} data-rep-add-first="1">
-                        {he ? 'להוסיף יצירה' : 'Add a piece'}
-                      </Button>
-                    )}
-                  </div>
-                ))}
-            </section>
+              {list.length ? (
+                <>
+                  <ul className="rep-list">{(tierAll.includes(t) || list.length <= 9 ? list : list.slice(0, 8)).map(row)}</ul>
+                  {list.length > 9 && (
+                    <Button size="sm" variant="ghost" block className="lb-more" onClick={() => setTierAll((xs) => (xs.includes(t) ? xs.filter((x) => x !== t) : [...xs, t]))} aria-expanded={tierAll.includes(t)} data-rep-more={String(t)}>
+                      {tierAll.includes(t) ? (he ? 'פחות' : 'Show fewer') : he ? `הצגת כל ה־${list.length}` : `Show all ${list.length}`}
+                    </Button>
+                  )}
+                </>
+              ) : (
+                // A first step instead of an empty list (SPEC-PRACTICE-IA-3 §8).
+                <div className="rep-empty" data-rep-empty="1">
+                  <p>{t === 'mine' ? (he ? 'עוד לא הוספתם יצירה. דף אקורדים, תווים, הקלטה שלכם או אקורדים בהקלדה.' : 'Nothing added yet. A lead sheet, a score, your own recording or typed chords.') : he ? 'לא נמצאה יצירה.' : 'No piece found.'}</p>
+                  {t === 'mine' && (
+                    <Button size="md" variant="primary" onClick={() => setAdding(true)} data-rep-add-first="1">
+                      {he ? 'להוסיף יצירה' : 'Add a piece'}
+                    </Button>
+                  )}
+                </div>
+              )}
+            </FoldGroup>
           );
         })
       )}
