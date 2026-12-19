@@ -8,6 +8,8 @@
 .level-name.first { background: var(--card-2, color-mix(in srgb, var(--ink) 8%, var(--card))); color: var(--ink-soft, var(--ink)); }
 .level-name[data-level-kind='placed'] { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
 .level-name[data-level-kind='form'] { background: transparent; color: var(--ink-dim); font-weight: 600; padding: 0; }
+/* the need line of a piece-fed area (ui/pieceNeed.tsx): the level reads as words inside the sentence, not a pill */
+[data-piece-need] .level-name { background: none; padding: 0; color: inherit; font: inherit; border-radius: 0; }
 .level-hint { color: var(--ink-dim); font-size: 0.74rem; white-space: nowrap; }
 
 /* ---- §6.1 the course card */
