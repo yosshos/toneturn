@@ -302,6 +302,85 @@ describe('PM1 / PM2 / PM8 (parts built): the mode reaches the renderer, one keyb
 const srcFiles = (dir = 'src'): string[] =>
   readdirSync(join(__dirname, '..', dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? srcFiles(`${dir}/${e.name}`) : /\.tsx?$/.test(e.name) ? [`${dir}/${e.name}`] : []));
 
+describe('PM2: no module hard-codes a mode — piano and shared content declares its step modes, never `show`', () => {
+  // Guitar / bass / drums content still writes `Drill.show` (channel.ts declaredModes reads it as the same step data).
+  // Allow-listed by file with its count of literals; the list only shrinks: convert a file in its course pass, then
+  // lower or delete its row. Piano and shared generators (generate, harrisLineDrills, soloDrills, phraseDrills, headDrills,
+  // colorDrills, gigDrills, repMelody, stageGen, MySong, TranscribeCoach …) declare `modes` instead.
+  const WAITS = 'waits for its course pass';
+  const SHOW_LITERALS: Record<string, { n: number; why: string }> = {
+    // bass (49)
+    'src/engine/drills/bass.ts': { n: 28, why: WAITS },
+    'src/engine/drills/bassEar.ts': { n: 4, why: WAITS },
+    'src/engine/drills/bassFirst.ts': { n: 2, why: WAITS },
+    'src/engine/drills/bassNiche.ts': { n: 8, why: WAITS },
+    'src/engine/drills/bassNiche2.ts': { n: 4, why: WAITS },
+    'src/engine/drills/upright.ts': { n: 3, why: WAITS },
+    // drums (32)
+    'src/engine/drills/drumEar.ts': { n: 1, why: WAITS },
+    'src/engine/drills/drumFirst.ts': { n: 2, why: WAITS },
+    'src/engine/drills/drumMore.ts': { n: 4, why: WAITS },
+    'src/engine/drills/drumTheory.ts': { n: 16, why: WAITS },
+    'src/engine/drills/drums.ts': { n: 5, why: WAITS },
+    'src/engine/drumGames.ts': { n: 3, why: WAITS },
+    'src/engine/rudimentRush.ts': { n: 1, why: WAITS },
+    // guitar (10)
+    'src/engine/drills/guitar.ts': { n: 1, why: WAITS },
+    'src/engine/drills/guitarCore2.ts': { n: 3, why: WAITS },
+    'src/engine/drills/guitarEar.ts': { n: 2, why: WAITS },
+    'src/engine/drills/guitarFirst.ts': { n: 2, why: WAITS },
+    'src/engine/drills/guitarJazz.ts': { n: 1, why: WAITS },
+    'src/engine/drills/guitarProg.ts': { n: 1, why: WAITS },
+  };
+  // Code lines only (a comment may name the old field).
+  const codeLines = (f: string) =>
+    src(f)
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => !/^(\/\/|\*|\/\*)/.test(l))
+      .map((l) => l.replace(/\s\/\/.*$/, ''));
+  it('no `show:` literal outside the allow-list; each allow-listed file holds exactly its count (the list only shrinks)', () => {
+    const lit = /\bshow\s*[:=]\s*['"](staff|chart|none|tab)['"]/g;
+    const got: Record<string, number> = {};
+    for (const f of srcFiles()) {
+      const n = codeLines(f).reduce((a, l) => a + (l.match(lit)?.length ?? 0), 0);
+      if (n) got[f] = n;
+    }
+    const stray = Object.keys(got).filter((f) => !SHOW_LITERALS[f]);
+    expect(stray, 'piano / shared content declares `modes` (StepDef.modes), never `show`').toEqual([]);
+    for (const [f, { n, why }] of Object.entries(SHOW_LITERALS)) {
+      expect(why).toBe(WAITS);
+      expect(got[f] ?? 0, `${f}: ${got[f] ?? 0} show literals, the list says ${n} (converted some? lower the row, or delete it at 0)`).toBe(n);
+    }
+  });
+  it('no reader branches on Drill.show outside the one adapter and the guitar / drum renderer details', () => {
+    const READERS: Record<string, { n: number; why: string }> = {
+      'src/engine/drills/channel.ts': { n: 4, why: 'declaredModes / chartOnlyHidden: the one adapter, legacy show read as step modes' },
+      'src/ui/Drills.tsx': { n: 2, why: 'the drum staff and the guitar TAB / staff forced view (renderer details of allow-listed courses)' },
+      'src/engine/drills/events.ts': { n: 1, why: 'drums d-indep from the staff is a rhythm-reading take' },
+      'src/engine/drills/bass.ts': { n: 1, why: 'the fretted builder copies its options (bass / guitar content)' },
+      'src/engine/drills/drums.ts': { n: 1, why: 'the drum builder copies its options' },
+      'src/ui/brand/Splash.tsx': { n: 1, why: 'not a drill: the splash decision' },
+    };
+    const rd = /\b(drill|d|o)\.show\b/;
+    const got: Record<string, number> = {};
+    for (const f of srcFiles()) {
+      const n = codeLines(f).filter((l) => rd.test(l)).length;
+      if (n) got[f] = n;
+    }
+    expect(Object.keys(got).filter((f) => !READERS[f])).toEqual([]);
+    for (const [f, { n }] of Object.entries(READERS)) expect(got[f] ?? 0, f).toBe(n);
+    // the step's modes reach every reader through channel.ts (declaredModes, hiddenHeard, chartOnlyHidden, notationHidden, chartStep)
+    expect(src('src/engine/drills/takeMode.ts')).not.toMatch(/\.show\b/);
+    expect(src('src/engine/drills/liveGrade.ts')).toMatch(/notationHidden\(drill\)/);
+    expect(src('src/engine/drills/taskBrief.ts')).toMatch(/!notationHidden\(drill\)/);
+  });
+  it('every converted generator declares its modes as data', () => {
+    for (const f of ['src/engine/drills/generate.ts', 'src/engine/drills/harrisLineDrills.ts', 'src/engine/drills/soloDrills.ts', 'src/engine/drills/phraseDrills.ts', 'src/engine/drills/headDrills.ts', 'src/engine/drills/colorDrills.ts', 'src/engine/drills/gigDrills.ts', 'src/engine/repMelody.ts', 'src/engine/improv/stageGen.ts', 'src/ui/MySong.tsx', 'src/ui/TranscribeCoach.tsx'])
+      expect(src(f), f).toMatch(/modes: (\[|written)/);
+  });
+});
+
 describe('PM8: one chord label (no two layers)', () => {
   it('no chordName function outside the one label module (chartCells.ts chordLabel)', () => {
     const def = /\b(?:function\s+chordName\b|(?:const|let|var)\s+chordName\s*=)/;

@@ -11,6 +11,7 @@ import { B6B2_DOM, B6B2_MAJ, BLUES_LAST4, DAMERON, GIG_KEYS, TAG3, TURN_INTRO, W
 import { degSemis } from '../src/engine/progGrid';
 import { drillEvents } from '../src/engine/drills/events';
 import type { Drill } from '../src/engine/drills/types';
+import { declaredModes } from '../src/engine/drills/channel';
 
 const VQ_TO_GQ: Record<string, string> = { maj7: 'maj7', '6': '6', m7: 'm7', m6: 'm6', '7': '7', hd7: 'm7b5', dim7: 'dim7' };
 const asD = (ch: { deg: string; q: string; beats: number }[]) => ch.map((c) => `${degSemis(c.deg)}${c.q}/${c.beats}`);
@@ -39,7 +40,7 @@ describe('intros and endings by ear', () => {
       const seen = new Set<string>();
       for (const d of ds) {
         expect(d.listen?.notes.length).toBeGreaterThan(0);
-        expect(d.show).toBe('none');
+        expect(declaredModes(d)).toEqual(['ear']);
         expect(d.harmony?.chords.length).toBeGreaterThan(2);
         // the answer comes after the call
         const callEnd = Math.max(...d.listen!.windows.map((w) => w[1]));

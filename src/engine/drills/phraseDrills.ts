@@ -102,7 +102,7 @@ export function genKeysPhrase(s0: DrillSpec): Drill {
     goal: { evenness: false, hands: false },
     startBpm: s.tempo ?? PHRASE_TEMPO[levelOfKind(s.kind) - 1][0],
     chart: [...chart, ...chart],
-    show: 'none',
+    modes: ['ear'],
     listen: { notes: c.notes, windows: c.windows, ask: ASK },
     phrase: { at: c.at, level: levelOfKind(s.kind) },
   };
@@ -149,7 +149,7 @@ export function genGuitarPhrase(s0: DrillSpec, tu: Tuning): Drill {
   const lv = levelOfKind(s.kind);
   const d = gFinish(s, tu, evs, { title: titleOf(p, key), bpm: s.tempo ?? PHRASE_TEMPO[lv - 1][0], evenness: false, keySig: keySigOf(p, key) });
   const chart = phraseChart(p, c.bars);
-  return { ...d, beats: Math.max(d.beats, c.at + c.bars * 4), chart: [...chart, ...chart], show: 'none', listen: { notes: c.notes, windows: c.windows, ask: ASK }, phrase: { at: c.at, level: lv } };
+  return { ...d, beats: Math.max(d.beats, c.at + c.bars * 4), chart: [...chart, ...chart], modes: ['ear'], listen: { notes: c.notes, windows: c.windows, ask: ASK }, phrase: { at: c.at, level: lv } };
 }
 
 type LTFn = (fam: string, level: number, en: string, he: string, specs: SpecTemplate[], keys: LevelDef['keys'], tempo: [number, number], sub: string, grade: number) => GuitarLevelDef;
@@ -181,7 +181,7 @@ export function genBassPhrase(s0: DrillSpec, tu: Tuning): Drill {
     he: p.name.he,
     chart: [...chart, ...chart],
     evenness: false,
-    show: 'none',
+    modes: ['ear'],
     listen: { notes: c.notes, windows: c.windows, ask: ASK },
     keySig: keySigOf(p, key),
     ...(p.minor ? { keyName: phraseKeyLabel(key, true) } : { keyName: phraseKeyLabel(key) }),

@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { families, firstSpecDrill } from '../src/engine/drills/plan';
 import { modeHash, stepModesOf, takeModeOf } from '../src/engine/drills/takeMode';
-import { chartOnlyHidden, hiddenHeard } from '../src/engine/drills/channel';
+import { chartOnlyHidden, chartStep, declaredModes, hiddenHeard, notationHidden } from '../src/engine/drills/channel';
 import { DEFAULT_DRILL_SETTINGS, type Drill } from '../src/engine/drills/types';
 import { channelOfMode } from '../src/engine/channelPlan';
 import { openLevelTest, presentationFor } from '../src/engine/levelTest/run';
@@ -40,14 +40,14 @@ const kinds = {
 };
 const src = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8');
 
-describe('show: none is three kinds, each with its own modes (every instrument)', () => {
+describe('a hidden-notation step is a heard call or the bars only, each with its own modes (every instrument)', () => {
   it('the catalogue holds all the kinds on piano, guitar and bass', () => {
     for (const inst of ['piano', 'guitar', 'bass'] as const) {
       expect(kinds.heard.filter((x) => x.inst === inst).length, `${inst} heard`).toBeGreaterThan(10);
       expect(kinds.chartOnly.filter((x) => x.inst === inst).length, `${inst} chart-only`).toBeGreaterThan(5);
     }
     expect(kinds.heard.filter((x) => x.inst === 'drums').length).toBeGreaterThan(5);
-    expect(kinds.heard.length + kinds.chartOnly.length).toBe(catalogue.filter((x) => x.d.show === 'none').length);
+    expect(kinds.heard.length + kinds.chartOnly.length).toBe(catalogue.filter((x) => notationHidden(x.d)).length);
   });
   it('a heard call (listen / phrase) is an ear step', () => {
     for (const { inst, step, d } of kinds.heard) expect(stepModesOf(d), `${inst} ${step}`).toEqual(['ear']);
@@ -61,15 +61,16 @@ describe('show: none is three kinds, each with its own modes (every instrument)'
   it('the chart-only kind is the improvisations and the tunes (the learner supplies the notes)', () => {
     for (const { inst, step, d } of kinds.chartOnly) expect(!!(d.goal.improv || d.goal.free), `${inst} ${step}`).toBe(true);
   });
-  it('show chart is symbol; show staff / tab is staff; every other guitar / bass / drums step is staff', () => {
+  it('a declared chart step is symbol; a declared staff step is staff; every other guitar / bass / drums step is staff', () => {
     for (const { inst, step, d } of catalogue) {
-      if (d.show === 'chart') expect(stepModesOf(d), `${inst} ${step}`).toEqual(['symbol']);
-      if (d.show === 'staff' || d.show === 'tab') expect(stepModesOf(d), `${inst} ${step}`).toEqual(['staff']);
-      if (inst !== 'piano' && d.show !== 'none' && d.show !== 'chart') expect(stepModesOf(d), `${inst} ${step}`).toEqual(['staff']);
+      const dm = declaredModes(d);
+      if (chartStep(d)) expect(stepModesOf(d), `${inst} ${step}`).toEqual(['symbol']);
+      if (dm?.length === 1 && dm[0] === 'staff') expect(stepModesOf(d), `${inst} ${step}`).toEqual(['staff']);
+      if (inst !== 'piano' && !notationHidden(d) && !chartStep(d)) expect(stepModesOf(d), `${inst} ${step}`).toEqual(['staff']);
     }
   });
   it('every step has a list or the sub-area decides: a step that shows nothing and says nothing does not exist', () => {
-    for (const { inst, step, d } of catalogue) if (d.show === 'none') expect(stepModesOf(d), `${inst} ${step}`).not.toBeNull();
+    for (const { inst, step, d } of catalogue) if (notationHidden(d)) expect(stepModesOf(d), `${inst} ${step}`).not.toBeNull();
   });
 });
 

@@ -10,6 +10,7 @@ import { inferVoices, lineItems } from '../src/engine/staffItems';
 import { hasTimeline, staffLines } from '../src/engine/drills/timeline';
 import { isDrumDrill } from '../src/engine/drills/events';
 import type { Drill, ExpNote } from '../src/engine/drills/types';
+import { notationHidden } from '../src/engine/drills/channel';
 
 describe('chartChords: a bar shares its length among its symbols', () => {
   const at = (k: number) => k * 4;
@@ -50,7 +51,7 @@ describe('lineChordSpots: a symbol stands on the drawn item at its onset', () =>
 });
 
 /** The drills DrillStaff draws with chord symbols over the staff (DrillScore: a staff, a chart; not drums, an ear card, a voice-leading score). */
-const onStaff = (d: Drill): boolean => !!d.chart?.length && d.notes.length > 0 && !isDrumDrill(d) && d.show !== 'none' && !d.goal.vl;
+const onStaff = (d: Drill): boolean => !!d.chart?.length && d.notes.length > 0 && !isDrumDrill(d) && !notationHidden(d) && !d.goal.vl;
 const firstOfChord = (ns: ExpNote[]) => ns.filter((n, i) => n.chordId === undefined || ns.findIndex((m) => m.chordId === n.chordId) === i);
 
 /**

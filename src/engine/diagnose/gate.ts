@@ -114,7 +114,7 @@ export interface D4In {
   family: string;
   /** The channel the call site records (channelOf in drill runs, the level test strand's defaultChannel, the checks'). */
   channel?: string;
-  /** A drill heard first with its notation hidden (`show: 'none'` with `listen` / `phrase`). */
+  /** A drill heard first with its notation hidden (an ear step with `listen` / `phrase`: channel.ts hiddenHeard). */
   hiddenHeard?: boolean;
   /** The level test's reading or ear section, or a channel check. */
   measuredSection?: boolean;

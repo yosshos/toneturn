@@ -106,7 +106,7 @@ export function trainDrill(d: Drill, stop: Pick<FingerStop, 'hand' | 'sitePc' | 
     const { finger: _f, ...rest } = x;
     return f ? { ...rest, finger: f } : rest;
   });
-  return { ...c.drill, notes, spec: { ...d.spec, hands: stop.hand }, show: undefined };
+  return { ...c.drill, notes, spec: { ...d.spec, hands: stop.hand }, modes: undefined };
 }
 
 export interface TrainState {

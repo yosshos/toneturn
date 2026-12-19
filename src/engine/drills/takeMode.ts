@@ -3,19 +3,20 @@
 // mode it is given. The step's own list is data read from the generated drill (stepModesOf: ear families, from-symbols
 // steps and written-only content), never a module's choice. Pure.
 //
-// ONE rule for every instrument reads a step's modes, from what the take shows (no per-instrument field):
+// ONE rule for every instrument reads a step's modes: the generator's declared list (`Drill.modes`; channel.ts
+// declaredModes, which also reads the allow-listed courses' legacy `show`), else what the content is:
 //   a heard call (`listen` / `phrase`, notation hidden)   -> ear
-//   the bars only (`show: 'none'`, a chord chart, no call) -> symbol  (the learner supplies the notes: an improvisation,
+//   the bars only (a chord chart, no call, no answer)      -> symbol  (the learner supplies the notes: an improvisation,
 //                                                                      a tune; reading the chart, never hearing)
-//   a from-symbols step / `show: 'chart'`                  -> symbol
-//   `show: 'staff' | 'tab'` and written-only content       -> staff
+//   a from-symbols step / a declared chart step            -> symbol
+//   a declared staff step and written-only content         -> staff
 
 import type { Drill, ItemState } from './types';
 import { candidateModes, modeEvidence, pickMode, type Mode, type ModeCtx, type ModesDef } from '../presentationMode';
 import { SUB_AREA, STEP_SUB, type PianoSubId } from '../subAreas';
 import { isFromSymbols, stepClean, stepOfDrill, voicingClassOf, HARMONY_STEPS } from './symbolsView';
 import { isDrumDrill, isGuitarDrill } from './events';
-import { chartOnlyHidden, hiddenHeard } from './channel';
+import { chartOnlyHidden, declaredModes, hiddenHeard } from './channel';
 import { levelOfDrill } from './plan';
 import { contentTier } from '../contentTier';
 import { drillShape } from './diagramSteps';
@@ -26,8 +27,9 @@ export function stepModesOf(d: Drill): Mode[] | null {
   if (hiddenHeard(d)) return ['ear'];
   // the bars only, no call: the chord chart is read, the notes are the learner's (never an ear take)
   if (chartOnlyHidden(d)) return d.chart?.length ? ['symbol'] : null;
-  if (isFromSymbols(d) || d.show === 'chart') return ['symbol'];
-  if (d.show === 'staff' || d.show === 'tab') return ['staff'];
+  if (isFromSymbols(d)) return ['symbol'];
+  const declared = declaredModes(d);
+  if (declared) return [...declared];
   // guitar / bass / drums / voice: the drill's own notation is the mode
   if (isGuitarDrill(d) || isDrumDrill(d) || d.sung) return ['staff'];
   // written-only content: an improvisation, a trade, a piece part, a rhythm subject (§7.5)

@@ -145,7 +145,7 @@ function vlGuitar(s: DrillSpec, tu: Tuning, it: VLItem): Drill {
     return { beat: goal.at[k], dur: it.per, notes: fit.map((x) => ({ s: x.s, f: x.f, tech: 'strum-down' as const, stroke: 'D' as const })) };
   });
   const d = gFinish({ ...s, key: mod12(s.key) }, tu, evs, { title: it.title, bpm: 60, evenness: false, goal: { vl: goal }, keySig: it.keySig });
-  return { ...d, chart: chartOfAt(goal.chords.map(nameOfVL), goal.at), show: 'chart', freeFrom: it.per };
+  return { ...d, chart: chartOfAt(goal.chords.map(nameOfVL), goal.at), modes: ['symbol'], freeFrom: it.per };
 }
 
 // ───────────────────────────── written voicings (chord sets) ─────────────────────────────
@@ -346,7 +346,7 @@ function genCtone(s: DrillSpec): Drill {
         return { root: c.root, q, beats: 4, name: c.sym, top: H, ...(TENSION_RH[q] ? { shape: TENSION_RH[q] } : {}) };
       });
       const d = comp(s, ccs, { title: t(`Harmonize ${hn} eight ways: ${hn} on top, no chord twice`, `${hn} בשמונה דרכים: ${hn} למעלה, אף אקורד לא פעמיים`), keySig: SIG[key] });
-      return { ...d, goal: { ...d.goal, chordSets: undefined, ct: { held: H, count: 8, at: ccs.map((_, i) => i * 4), tol: 4 } }, chart: Array.from({ length: 8 }, () => '?'), show: 'chart' };
+      return { ...d, goal: { ...d.goal, chordSets: undefined, ct: { held: H, count: 8, at: ccs.map((_, i) => i * 4), tol: 4 } }, chart: Array.from({ length: 8 }, () => '?'), modes: ['symbol'] };
     }
     case 'ct-counter': {
       // The counter-line (C.8): the held note stays on top (the key's tonic), the bass walks down by half steps,
@@ -940,7 +940,7 @@ function genGCtone(s: DrillSpec, tu: Tuning): Drill {
         // The player's own eight chords (k-ctone 7 on the neck): the model is one answer; any eight different chords
         // that hold the note pass (ctFreeAnalyze.ts, loose: the held note anywhere in the strum).
         const d = gFinish({ ...s, key }, tu, evs, { title: t(`Harmonize ${hn} eight ways on the neck: ${hn} in every chord, no chord twice`, `${hn} בשמונה דרכים על הצוואר: ${hn} בכל אקורד, אף אקורד לא פעמיים`), bpm: 60, evenness: false, keySig: SIG[key], goal: { ct: { held: Hat, count: 8, at: evs.map((e) => e.beat), tol: 4, loose: true } } });
-        return { ...d, chart: Array.from({ length: 8 }, () => '?'), show: 'chart' };
+        return { ...d, chart: Array.from({ length: 8 }, () => '?'), modes: ['symbol'] };
       }
       const ttl = s.kind === 'gct-tens' ? t(`${hn} as a tension on the neck: ${names.join(', ')}`, `${hn} כטנשן על הצוואר: ${names.join(', ')}`) : t(`A common-tone phrase on the neck: ${names.join(' – ')}`, `משפט בצליל משותף על הצוואר: ${names.join(' – ')}`);
       const d = gFinish({ ...s, key }, tu, evs, { title: ttl, bpm: 60, evenness: false, keySig: SIG[key] });
