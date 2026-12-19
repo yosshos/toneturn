@@ -9,6 +9,8 @@ import type { CourseId } from '../engine/courses';
 import type { TabId } from './Arcade';
 import { COURSE_NAV, courseRows, type ToolId } from './courseRows';
 import { DRILLS_BLURB } from './drillAreas';
+import { hasTracks, trackImprov, type TrackId } from '../engine/styles';
+import { soleTrack } from '../engine/tracks';
 
 export type { ToolId };
 export type NavId =
@@ -27,8 +29,10 @@ export interface NavCtx {
   course: CourseId;
   examPrep?: boolean;
   jazz?: 'off' | 'on' | 'focus';
+  /** The learner's own tracks on the course (tracks.ts): the places and their lines follow them. Absent = a course without tracks. */
+  tracks?: readonly TrackId[];
 }
-export const navCtxOf = (c: { active: CourseId; examPrep: boolean; jazzOn: boolean; jazzFocus: boolean }): NavCtx => ({ course: c.active, examPrep: c.examPrep, jazz: c.jazzFocus ? 'focus' : c.jazzOn ? 'on' : 'off' });
+export const navCtxOf = (c: { active: CourseId; examPrep: boolean; jazzOn: boolean; jazzFocus: boolean; tracks?: readonly TrackId[] }): NavCtx => ({ course: c.active, examPrep: c.examPrep, jazz: c.jazzFocus ? 'focus' : c.jazzOn ? 'on' : 'off', ...(c.tracks?.length ? { tracks: c.tracks } : {}) });
 
 export interface NavEntry {
   id: NavId;
@@ -97,8 +101,20 @@ const PLACE_SEARCH: Partial<Record<NavId, Tx>> = {
   classical: { en: 'Library · pieces, études, jazz roots', he: 'ספרייה · יצירות, אטיודים, שורשי ג׳אז' },
 };
 
-const placeEntry = (row: string, course: CourseId): NavEntry | null => {
-  const tx = COURSE_PLACE_TX[course][row] ?? PLACE_TX[row];
+/** A place's line for a learner with ONE track on a course with tracks (owner 2026-12-19, AUDIT-FIRSTRUN S5): the line names
+ *  that track's content only; two tracks keep the shared line. */
+const TRACK_PLACE_TX: Partial<Record<TrackId, Record<string, Tx2>>> = {
+  classical: {
+    repertoire: { en: ['Repertoire', 'Classical pieces and études'], he: ['רפרטואר', 'יצירות קלאסיות ואטיודים'] },
+    classical: { en: ['Library', 'Pieces and études by level'], he: ['ספרייה', 'יצירות ואטיודים לפי רמה'] },
+  },
+  jazz: {
+    repertoire: { en: ['Repertoire', 'Jazz standards, charts and my pieces'], he: ['רפרטואר', 'סטנדרטים של ג׳אז, צ׳ארטים והיצירות שלי'] },
+  },
+};
+const placeEntry = (row: string, course: CourseId, tracks?: readonly TrackId[]): NavEntry | null => {
+  const only = hasTracks(course) ? soleTrack(tracks) : null;
+  const tx = (only && !COURSE_PLACE_TX[course][row] ? TRACK_PLACE_TX[only]?.[row] : undefined) ?? COURSE_PLACE_TX[course][row] ?? PLACE_TX[row];
   const id = PLACE_ID[row];
   if (!tx || !id) return null;
   // A course's own name for a place still answers to the shared name in search (review 2026-12-04: the voice's
@@ -113,14 +129,17 @@ const placeEntry = (row: string, course: CourseId): NavEntry | null => {
  * the course's extra places (the classical library), then Games. The side menu's Practice lists exactly these.
  */
 export function practicePlaces(ctx: NavCtx): NavEntry[] {
-  const rows = courseRows(ctx.course, !!ctx.examPrep, ctx.jazz ?? 'off');
+  // owner 2026-12-19: a place the learner's tracks have no mode for is not listed (a classical-only learner has repertoire,
+  // not improvisation: trackRecord.improvModeOf, the same rule as the daily workout's improvisation share)
+  const noImprov = hasTracks(ctx.course) && !!ctx.tracks?.length && ctx.tracks.every((t) => trackImprov(t) === 'repertoire');
+  const rows = courseRows(ctx.course, !!ctx.examPrep, ctx.jazz ?? 'off').filter((r) => !(noImprov && r === 'improv'));
   const keys = [...rows.filter((r) => r !== 'games'), ...COURSE_NAV[ctx.course].extras, ...(rows.includes('games') ? ['games'] : [])];
   // IA 2026-12-07: the Practice page shows its places in three quiet groups (Play / Train / Study); the side menu keeps
   // the same order (a stable sort by group, the rows' own order inside a group). Exam prep keeps Exams first: Study leads.
   const groupOrder: string[] = ctx.examPrep ? ['study', 'play', 'train'] : ['play', 'train', 'study'];
   const order = (r: string) => groupOrder.indexOf(practiceGroupOf(r));
   const grouped = keys.map((r, i) => ({ r, i })).sort((a, b) => order(a.r) - order(b.r) || a.i - b.i).map((x) => x.r);
-  return grouped.map((r) => placeEntry(r, ctx.course)).filter((e): e is NavEntry => !!e);
+  return grouped.map((r) => placeEntry(r, ctx.course, ctx.tracks)).filter((e): e is NavEntry => !!e);
 }
 
 /** The Practice page's groups (IA 2026-12-07, owner): quiet labels over the place tiles. A row in no list is a Train place. */

@@ -19,7 +19,8 @@ import { closedIndexOf, hasEdgesInto, pickMatches } from '../offer/graph';
 import { SUB_SPEC_ROWS } from '../offer/subSpecs';
 import { styleOfLevel, type StyleId } from '../styles';
 import { trackRank, type CourseTracks, type TrackRank } from '../trackRecord';
-import { itemTrack } from '../tracks';
+import { itemTrack, levelsInTracks, stepInTracks } from '../tracks';
+import type { TrackId } from '../styles';
 import { openUntil, topRungs, LATER_MINS, type RungRows, type TopRung } from './topLadder';
 import { classifyOption, rowAdmits } from './tonality';
 import { BASS_STD } from './bass';
@@ -105,6 +106,38 @@ export function buildKeyIndex(fams: FamilyDef[], order: Order): KeyIndex {
     }
   }
   return { pages, general };
+}
+
+/**
+ * A learner's own tracks decide what a key page lists (owner 2026-12-19, tracks.ts stepInTracks, the rule By topic and the
+ * skill map use): the built index with every entry whose step is tagged only for a track the learner did not pick left
+ * out (a classical-only learner's key page holds no Barry Harris or ii–V row). The index itself stays whole and shared
+ * (the device's save, the background job); this is the view of it. No tracks recorded = the index itself. One view per
+ * (index, tracks), so the screens keep a stable object.
+ */
+const NARROWED = new WeakMap<KeyIndex, Map<string, KeyIndex>>();
+export function narrowKeyIndex(idx: KeyIndex, tracks: readonly TrackId[] | undefined): KeyIndex;
+export function narrowKeyIndex(idx: KeyIndex | null, tracks: readonly TrackId[] | undefined): KeyIndex | null;
+export function narrowKeyIndex(idx: KeyIndex | null, tracks: readonly TrackId[] | undefined): KeyIndex | null {
+  if (!idx || !tracks?.length) return idx;
+  const key = tracks.join();
+  const seen = NARROWED.get(idx);
+  const hit = seen?.get(key);
+  if (hit) return hit;
+  const pages: KeyIndex['pages'] = {};
+  for (const r of Object.keys(idx.pages)) {
+    const root = Number(r);
+    pages[root] = { major: {}, minor: {}, mmhm: {}, symmetric: {} };
+    for (const g of Object.keys(idx.pages[root]) as FacetGroup[]) {
+      for (const [role, es] of Object.entries(idx.pages[root][g]) as [FacetRole, KeyEntry[] | undefined][]) {
+        const kept = (es ?? []).filter((e) => stepInTracks(e.level.id, tracks));
+        if (kept.length) pages[root][g][role] = kept;
+      }
+    }
+  }
+  const out: KeyIndex = { pages, general: idx.general.filter((f) => levelsInTracks(f.levels, tracks).length > 0) };
+  (seen ?? NARROWED.set(idx, new Map()).get(idx)!).set(key, out);
+  return out;
 }
 
 /**

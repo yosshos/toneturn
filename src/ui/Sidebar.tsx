@@ -73,7 +73,7 @@ export function Sidebar({ route, lang, onNav, badges, me, extra }: { route: stri
     });
   };
   const course = useCourse();
-  const tree = useMemo(() => navTree(navCtxOf(course)), [course.active, course.examPrep, course.jazzOn, course.jazzFocus]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tree = useMemo(() => navTree(navCtxOf(course)), [course.active, course.examPrep, course.jazzOn, course.jazzFocus, course.tracks?.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const badge = (id: NavId) => {
     const b = badges?.[id];
     if (!b) return null;
