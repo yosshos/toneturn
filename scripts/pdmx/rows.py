@@ -32,6 +32,21 @@ ROWS = [
          published=1899, basis='Bach-Gesellschaft edition (1851–1899): the latest possible year',
          tags=['counterpoint', 'velocity', 'independence'], essential=False, timing='strict', tempoMark=None,
          extra='no tempo in the file; 2 fermatas as the file carries them'),
+    # Round 2026-12-19 (Repertoire at Levels 1-2, owner decision 2026-12-19): non-etude pieces with a checked board label; each has an exact work identity
+    # (composer + catalogue number in the work's own title) and, where a second upload exists, an independent reading that agrees bar by bar.
+    dict(id='beethoven-107-3-ukrainian-folk-song', file='ukr_b', ms='https://musescore.com/score/5914916', who='an uploader (MuseScore score 5914916)',
+         composer='Beethoven', title=('Ukrainian Folk Song (theme), Op. 107 No. 3', 'שיר עם אוקראיני (הנושא), אופוס 107 מס׳ 3'), cat='Op. 107 No. 3', level=1, period='classical',
+         label=('trinity', 1, 'item 4 (Beethoven, Russian Folk Song, no. 3 from 10 National Airs with Variations, Op. 107)', 'RCM 2022 Level 1 (Ukrainian Folk Song, op. 107, no. 3 [theme]) -> 1, agrees'),
+         published=1827, basis='Op. 107 carries an opus number below 135, and Beethoven\'s opus numbers up to 135 were printed in his lifetime (he died in 1827): the latest possible year',
+         second='a second score of the same song by another upload exists and agrees bar by bar (see below)',
+         tags=['repeated-notes', 'independence'], essential=False, timing='strict', tempoMark='Vivace',
+         extra='a second score of the same song (MuseScore 5883105, a different upload) agrees in all 16 bars (scripts/pdmx/compare.py); the file marks quarter = 172 (the uploader) next to the word Vivace; the theme only, not the variations'),
+    dict(id='mozart-minuet-d-k7', file='k7', ms='https://musescore.com/score/5974823', who='an uploader (MuseScore score 5974823)',
+         composer='Mozart', title=('Minuet in D, K. 7', 'מינואט ברה מז׳ור, K. 7'), cat='K. 7', level=2, period='classical',
+         label=('abrsm', 2, 'A11 (Mozart, Minuet in D, K. 7)', 'RCM 2022 Level 3 (Minuet in D Major, K 7) -> 2, agrees'),
+         published=1764, basis='the Paris sonatas for keyboard with violin K. 6 to 9 were printed in 1764 as Op. 1 and Op. 2, so K. 7 is Op. 1 No. 2; the minuet is its keyboard part',
+         tags=['broken-chords', 'independence'], essential=False, timing='strict', tempoMark='Menuet',
+         extra='the file marks quarter = 114 (the uploader) next to the word Menuet'),
 ]
 COMPOSERS = {
     'Beethoven': ('Ludwig van Beethoven', 'לודוויג ון בטהובן', 1770, 1827),

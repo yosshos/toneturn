@@ -341,6 +341,10 @@ export const VERIFIED_LABELS: Readonly<Record<string, VerifiedLabel>> = {
   'mendelssohn-19-1': again(abrsm(7, 'B11 (Mendelssohn, Song without Words, Op. 19 No. 1)')),
   'bach-french-suite-3-gigue': again(abrsm(7, 'A5 (J. S. Bach, Gigue, 7th movt from French Suite No. 3 in B minor, BWV 814)')),
   'mozart-331-iii-alla-turca': again(abrsm(8, 'A1 (Mozart, Alla Turca, 3rd movt from Sonata in A, K. 331)')),
+  // Research pass 2026-12-19, PDMX fill for Levels 1-2 (scripts/pdmx/rows.py, scripts/mutopia/manifest_round12.py): each row read off the board's own list, matched to the record's own work and number
+  'beethoven-107-3-ukrainian-folk-song': { ...trinity(1, 'item 4 (Beethoven, Russian Folk Song, no. 3 from 10 National Airs with Variations, op. 107)', 'RCM 2022 Level 1 (Ukrainian Folk Song, op. 107, no. 3 [theme]) → 1, agrees'), checked: '2026-12-19' },
+  'mozart-minuet-d-k7': { ...abrsm(2, 'A11 (Mozart, Minuet in D, K. 7)', 'RCM 2022 Level 3 (Minuet in D Major, K 7) → 2, agrees'), checked: '2026-12-19' },
+  'handel-gavotte-g-hwv491': { ...rcm('L3', 'Handel, Gavotte in G Major, HWV 491'), checked: '2026-12-19' },
   // Research pass 2026-12-13, label conflicts (REPERTOIRE-GAPS-2026-12-13 §8): the checked board listing replaces an unchecked hint
   'clementi-36-2-i': again(trinity(4, 'Clementi, Allegretto (1st movt from Sonatina in G, op. 36 no. 2)')),
   'bach-little-prelude-bwv934': again(rcm('L6', 'Bach, Little Prelude in C Minor, BWV 934')),
