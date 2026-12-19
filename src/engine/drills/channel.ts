@@ -21,6 +21,10 @@ export const READ_FAMILIES: ReadonlySet<string> = new Set(['k-read', 'g-reading'
 /** A drill heard first with its notation hidden (`show: 'none'` with `listen` / `phrase`): the ONE test of it (the channel, the diagnosis's D4 input). */
 export const hiddenHeard = (d: Partial<Pick<Drill, 'show' | 'listen' | 'phrase'>>): boolean => d.show === 'none' && !!(d.listen || d.phrase);
 
+/** The bars only (`show: 'none'` and no call to hear): the learner supplies the notes (an improvisation, a tune). Drawn as
+ *  the chord chart whatever the take's mode, never a hearing: the complement of hiddenHeard among `show: 'none'` drills. */
+export const chartOnlyHidden = (d: Partial<Pick<Drill, 'show' | 'listen' | 'phrase'>>): boolean => d.show === 'none' && !hiddenHeard(d);
+
 /**
  * The channel of a take when the caller does not say: an ear family is ear (fresh on the item's first take), a reading
  * family is read at sight on its first take; everything else is played with its notation on screen after a demo, so

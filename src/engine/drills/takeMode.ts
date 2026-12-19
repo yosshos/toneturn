@@ -2,24 +2,34 @@
 // session, by topic, workout blocks, list runs) calls takeModeOf; the renderer (Drills.tsx DrillScore) only draws the
 // mode it is given. The step's own list is data read from the generated drill (stepModesOf: ear families, from-symbols
 // steps and written-only content), never a module's choice. Pure.
+//
+// ONE rule for every instrument reads a step's modes, from what the take shows (no per-instrument field):
+//   a heard call (`listen` / `phrase`, notation hidden)   -> ear
+//   the bars only (`show: 'none'`, a chord chart, no call) -> symbol  (the learner supplies the notes: an improvisation,
+//                                                                      a tune; reading the chart, never hearing)
+//   a from-symbols step / `show: 'chart'`                  -> symbol
+//   `show: 'staff' | 'tab'` and written-only content       -> staff
 
 import type { Drill, ItemState } from './types';
 import { candidateModes, modeEvidence, pickMode, type Mode, type ModeCtx, type ModesDef } from '../presentationMode';
 import { SUB_AREA, STEP_SUB, type PianoSubId } from '../subAreas';
 import { isFromSymbols, stepClean, stepOfDrill, voicingClassOf, HARMONY_STEPS } from './symbolsView';
 import { isDrumDrill, isGuitarDrill } from './events';
+import { chartOnlyHidden, hiddenHeard } from './channel';
 import { levelOfDrill } from './plan';
 import { contentTier } from '../contentTier';
 import { drillShape } from './diagramSteps';
 
 /** The step's own modes (spec §2.2, StepDef.modes), read from the drill's data: null = the sub-area's list. */
 export function stepModesOf(d: Drill): Mode[] | null {
-  // not a piano take (guitar / bass / drums / voice): their tables land later; the drill's own notation is the mode
-  if (isGuitarDrill(d) || isDrumDrill(d) || d.sung) return d.show === 'none' ? ['ear'] : ['staff'];
-  if (d.show === 'none') return ['ear'];
-  if (isFromSymbols(d)) return ['symbol'];
-  if (d.show === 'chart') return ['symbol'];
+  // a call to hear with the notation hidden: by ear
+  if (hiddenHeard(d)) return ['ear'];
+  // the bars only, no call: the chord chart is read, the notes are the learner's (never an ear take)
+  if (chartOnlyHidden(d)) return d.chart?.length ? ['symbol'] : null;
+  if (isFromSymbols(d) || d.show === 'chart') return ['symbol'];
   if (d.show === 'staff' || d.show === 'tab') return ['staff'];
+  // guitar / bass / drums / voice: the drill's own notation is the mode
+  if (isGuitarDrill(d) || isDrumDrill(d) || d.sung) return ['staff'];
   // written-only content: an improvisation, a trade, a piece part, a rhythm subject (§7.5)
   if (d.goal.improv || d.goal.free || d.goal.freeComp || d.spec.part) return ['staff'];
   return null;
@@ -31,8 +41,13 @@ export function subOfDrill(d: Drill): PianoSubId | undefined {
   return step ? STEP_SUB[step] : undefined;
 }
 
-/** A sub-area's modes, or the staff alone outside the piano table. */
-export const modesOfSub = (sub: PianoSubId | undefined): ModesDef => (sub ? SUB_AREA[sub].modes : { allow: ['staff'], home: 'staff', rotate: false });
+/** A sub-area's modes. Outside the piano table (guitar / bass / drums / voice have no registry row yet) the step's own
+ *  list is the only data: it is the take's mode, nothing narrows it to the staff. */
+export const modesOfSub = (sub: PianoSubId | undefined, step?: readonly Mode[] | null): ModesDef => {
+  if (sub) return SUB_AREA[sub].modes;
+  const allow: Mode[] = step?.length ? [...step] : ['staff'];
+  return { allow, home: allow[0], rotate: false };
+};
 
 /** The item's level (its step's content tier; the level's number when the step has none). */
 export function itemLevelOf(d: Drill): number {
@@ -75,8 +90,8 @@ export interface TakeModeRun {
 /** The take's mode: the sub-area's data, the step's list, the learner's channels and the one picker. */
 export function takeModeOf(d: Drill, run: TakeModeRun): Mode {
   const sub = subOfDrill(d);
-  const def = modesOfSub(sub);
   const step = stepModesOf(d);
+  const def = modesOfSub(sub, step);
   const cands = candidateModes(def, step);
   if (cands.length === 1 && !run.force && !run.requested) return cands[0];
   const chordy = sub ? HARMONY_SUBS.has(sub) : false;

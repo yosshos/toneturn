@@ -38,6 +38,7 @@ import { SUB_AREAS, SUB_AREA, STEP_SUB } from '../src/engine/subAreas';
 import { diagramRange, diagramSteps, drillShape, marksAt } from '../src/engine/drills/diagramSteps';
 import { modeHash, stepModesOf, takeModeOf } from '../src/engine/drills/takeMode';
 import { isFromSymbols } from '../src/engine/drills/symbolsView';
+import { hiddenHeard } from '../src/engine/drills/channel';
 
 const src = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8');
 
@@ -287,7 +288,8 @@ describe('PM1 / PM2 / PM8 (parts built): the mode reaches the renderer, one keyb
         const d = firstSpecDrill(l, 0, 'fifths-up');
         if (!d) continue;
         if (isFromSymbols(d)) expect(stepModesOf(d)).toEqual(['symbol']);
-        if (d.show === 'none') expect(stepModesOf(d)).toEqual(['ear']);
+        // show 'none' is a heard call (ear) or the bars only (symbol): tests/stepModes.test.ts holds the three kinds
+        if (hiddenHeard(d)) expect(stepModesOf(d)).toEqual(['ear']);
       }
   });
   it('technique by ear only for short patterns (mockup question 1)', () => {

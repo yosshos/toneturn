@@ -9,7 +9,7 @@
 import { bracketOf, isClean, newGame, nextMove, recordOutcome, skipConfirm, type UnitGame } from './game';
 import { chooseProbe, hashOf, pickAnchor, pickKey } from './probe';
 import { candidateOf, prereqUnits, unitOrder } from './order';
-import { strongestMode, symbolReprobeMode } from '../presentationMode';
+import { strongestMode, symbolReprobeMode, type Mode } from '../presentationMode';
 import type { Outcome, Presentation, Scope, StepEdge, TestUnit, UseData } from './types';
 import { drillXp } from '../drills/events';
 import type { TakeMetrics } from '../drills/types';
@@ -44,6 +44,9 @@ export interface TestCtx {
   secondsOf: (u: TestUnit) => number;
   /** The size of a step in a key (notes, octaves), for the mode rule (presentationMode.ts); absent = unknown. */
   stepShape?: (stepId: string, key: number | null) => { notes: number; octaves: number } | null;
+  /** The step's own presentation modes (drills/takeMode.ts stepModesOf; null / absent = any): a probe is never shown in a
+   *  mode its step cannot be (the bars of an improvisation are read, never heard; a heard call is not put on the staff). */
+  stepModes?: (stepId: string, key: number | null) => readonly Mode[] | null;
   /** §5.4: an area flagged for re-test (practice ≥ 2 levels from its placed level); flagged areas lead a re-test. */
   retest?: (area: string) => boolean;
 }
@@ -307,7 +310,9 @@ function channelLevel(st: TestState, ctx: TestCtx, ch: 'reading' | 'byear'): num
  *  (presentationMode.ts strongestMode) over the channel levels measured so far. The runner draws it through DrillScore's
  *  `mode` (SPEC-PRESENTATION-MODES §9): the staff, the keyboard diagram, the name or chord symbols, or by ear. */
 export function presentationFor(st: TestState, ctx: TestCtx, u: TestUnit, level: number, step: string, key: number | null): Presentation {
-  return strongestMode({ level, reading: channelLevel(st, ctx, 'reading'), byEar: channelLevel(st, ctx, 'byear'), shape: ctx.stepShape?.(step, key) ?? null, channel: u.channel ?? null });
+  const m = strongestMode({ level, reading: channelLevel(st, ctx, 'reading'), byEar: channelLevel(st, ctx, 'byear'), shape: ctx.stepShape?.(step, key) ?? null, channel: u.channel ?? null });
+  const own = ctx.stepModes?.(step, key)?.filter((x): x is Presentation => x !== 'memory');
+  return own?.length && !own.includes(m) ? own[0] : m;
 }
 
 /** What a take shows the passive units (§3.6): notes clean, notes played, each measure's severity (1 = at its limit,
