@@ -19,3 +19,9 @@ export function testShortLine(lang: 'en' | 'he', e: TestLength): string {
   if (lang === 'he') return e.parts > 1 ? `כ־${e.minutes} דק׳ ב${e.parts === 2 ? 'שני' : `־${e.parts}`} חלקים` : `כ־${e.minutes} דק׳`;
   return e.parts > 1 ? `about ${e.minutes} min in ${e.parts} parts` : `about ${e.minutes} min`;
 }
+
+/** The header's form of the same estimate, short enough for one line at 320 px next to the sub-area count ("51 min"; with parts: "51 min · 3 parts"). The header shows the minutes only: the parts are on the scope sheet. */
+export function testHeaderLine(lang: 'en' | 'he', e: TestLength): string {
+  if (lang === 'he') return e.parts > 1 ? `${e.minutes} דק׳ · ${countNoun(e.parts, 'חלקים', 'he')}` : `${e.minutes} דק׳`;
+  return e.parts > 1 ? `${e.minutes} min · ${countNoun(e.parts, 'parts', 'en')}` : `${e.minutes} min`;
+}

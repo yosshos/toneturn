@@ -5,7 +5,7 @@ import { LineIcon } from './LineIcon';
 import { Iso } from './Iso';
 import { Icon } from './icons';
 import { WorkoutDebrief, type WorkoutDebriefProps } from './session/WorkoutDebrief';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { Strings } from '../i18n/strings';
 import type { Settings } from '../storage/progress';
 import type { PathView } from '../engine/path';
@@ -67,6 +67,8 @@ const W = {
     done: 'Done',
     presets: { suggested: 'Suggested', ear: 'Ear focus', rhythm: 'Rhythm focus', reading: 'Reading focus', voice: 'Voice focus', instrument: 'Instrument focus', quick5: 'Quick 5', mistakes: 'Fix my mistakes', 'four-slot': 'Four-slot session' } as Record<Preset, string>,
     ctx: { nomic: 'No mic', quiet: 'Quiet place', noinst: 'No instrument' },
+    // the legend of the three switches (every set of marks has one): what each changes (contextSwap)
+    ctxNote: 'Tap what is true today: the plan swaps out what that rules out (singing, the game, the instrument).',
     // SPEC-PATH-ROLE §3: three blocks — New (the path), Strengthen (depth on what is opened), Review.
     kinds: { path: 'New', warmup: 'Review', vocal: 'Vocal warm-up', practice: 'My instrument', mistakes: 'Fix my mistakes', strengthen: 'Strengthen', keys: 'Key work', teacher: 'From the teacher', rubato: 'Warm-up', key: 'Key', rung: 'One exercise', item: 'One item', family: 'Family' } as Record<string, string>,
     improv: { improv: 'Improvise', repertoire: 'Repertoire', grooves: 'Grooves, fills and trading' } as Record<string, string>,
@@ -157,6 +159,7 @@ const W = {
     done: 'סיום',
     presets: { suggested: 'מוצע', ear: 'דגש על שמיעה', rhythm: 'דגש על קצב', reading: 'דגש על קריאה', voice: 'דגש על קול', instrument: 'דגש על הכלי', quick5: 'חמש דקות מהירות', mistakes: 'לתקן טעויות', 'four-slot': 'אימון בארבעה חלקים' } as Record<Preset, string>,
     ctx: { nomic: 'בלי מיקרופון', quiet: 'מקום שקט', noinst: 'בלי כלי' },
+    ctxNote: 'לחצו על מה שנכון להיום: התוכנית מחליפה את מה שזה שולל (שירה, המשחק, הכלי).',
     kinds: { path: 'חדש', warmup: 'חזרה', vocal: 'חימום קולי', practice: 'הכלי שלי', mistakes: 'לתקן טעויות', strengthen: 'חיזוק', keys: 'עבודה בסולם', teacher: 'מהמורה', rubato: 'חימום', key: 'סולם', rung: 'תרגיל אחד', item: 'פריט אחד', family: 'משפחה' } as Record<string, string>,
     improv: { improv: 'אלתור', repertoire: 'רפרטואר', grooves: 'גרובים, מעברים וחילופים' } as Record<string, string>,
     blockSub: { path: 'הצעדים החדשים הבאים', warmup: 'חזרה מרווחת', strengthen: 'צעדים שנפתחו, הסולמות החלשים קודם', keys: 'חצי בסולם השבוע, השאר מהחלש', teacher: 'המשימות מהכיתה', improv: 'בסולם השבוע', rubato: 'לאט ובזמן חופשי: הפתיחה של הפריט המרכזי של היום', key: 'כל התרגילים הפתוחים בסולם', rung: 'בכל 12 הסולמות, החלש קודם', item: 'במעלה סולם הטמפו, ואחר כך בסולמות האחרים', family: 'השלבים של המשפחה ברמה שלכם' } as Record<string, string>,
@@ -237,6 +240,8 @@ export function blockLabel(t: Strings, b: BlockTarget, lang: Lang, id?: string):
       if (b.game === 'transcribe') return lang === 'he' ? 'תמלול' : 'Transcribe';
       return GAMES2.find((g) => g.id === b.game)?.[lang][0] ?? b.game;
     case 'improv':
+      // the Études block of the daily plan (axis "etudes", hosted by the repertoire mode) is named for what it is: two blocks never both read "Repertoire" (first-run audit S8)
+      if (b.mode === 'repertoire' && id && /^da-etudes(-\d+)?$/.test(id)) return axisName(courseOfLabel, 'etudes', lang);
       return b.root !== undefined ? `${tx.improv[b.mode ?? 'improv']} · ${keyName(b.root, b.group === 'minor')} ${tx.group[b.group ?? 'major']}` : tx.improv[b.mode ?? 'improv'];
     case 'key':
       return `${keyName(b.root, b.group === 'minor')} ${tx.group[b.group]}`;
@@ -277,9 +282,16 @@ function BlockBar({ blocks, run }: { blocks: Block[]; run?: WorkoutRun | null })
   );
 }
 
+/** True while nothing the learner played is measured yet (a new learner, day one): no block "needs strengthening" then. */
+export const FreshWorkoutContext = createContext(false);
+/** Nothing measured: no take of any item, no history (the progress record of a new learner). */
+export const nothingMeasured = (p: { drillItems?: Record<string, { takes?: number }>; history?: unknown[] } | null | undefined): boolean =>
+  !p || ((p.history?.length ?? 0) === 0 && !Object.values(p.drillItems ?? {}).some((x) => (x.takes ?? 0) > 0));
 /** "Why today" (SPEC-PATH-TODAY-PRACTICE §2): a small chip on a block — new from the path, from your teacher, … */
 export function WhyChip({ target, lang }: { target: BlockTarget; lang: Lang }) {
-  const w = whyOf(target);
+  const fresh = useContext(FreshWorkoutContext);
+  const w0 = whyOf(target);
+  const w = w0 === 'strengthen' && fresh ? 'fresh' : w0;
   if (!w) return null;
   return (
     <span className={`wk-why why-${w}`} data-why={w}>
@@ -289,13 +301,14 @@ export function WhyChip({ target, lang }: { target: BlockTarget; lang: Lang }) {
 }
 /** A block's second line: what the caller knows about it (the key of the week, the teacher …), else the kind's line. */
 const subOf = (tx: (typeof W)['en'], b: BlockTarget, leadsTo?: string | null, subs?: Partial<Record<string, string>>): string | undefined =>
-  (b.kind === 'rung' && b.axis) || (b.kind === 'family' && b.axis) ? undefined : b.kind === 'strengthen' && leadsTo ? leadsTo : b.kind === 'rubato' && b.items?.length ? tx.slipped : b.kind === 'improv' && b.root !== undefined ? undefined : (subs?.[b.kind] ?? tx.blockSub[b.kind]);
+  (b.kind === 'rung' && b.axis) || (b.kind === 'family' && b.axis) || (b.kind === 'improv' && b.root === undefined && b.mode && b.mode !== 'improv') ? undefined : b.kind === 'strengthen' && leadsTo ? leadsTo : b.kind === 'rubato' && b.items?.length ? tx.slipped : b.kind === 'improv' && b.root !== undefined ? undefined : (subs?.[b.kind] ?? tx.blockSub[b.kind]);
 
 /** W10: where you are today (no mic / quiet place / no instrument) — kept for the day; on Today and in the editor. */
 export type WorkoutCtx = { nomic: boolean; quiet: boolean; noinst: boolean };
 export function WorkoutCtxChips({ ctx, onCtx, lang }: { ctx: WorkoutCtx; onCtx: (c: WorkoutCtx) => void; lang: Lang }) {
   const tx = W[lang];
   return (
+    <>
     <div className="wk-ctx" role="group" aria-label={lang === 'he' ? 'איפה אתם היום' : 'Where you are today'} data-wk-ctx="1">
       {(['nomic', 'quiet', 'noinst'] as const).map((k) => (
         <button key={k} type="button" className={`chip small ${ctx[k] ? 'on' : ''}`} aria-pressed={ctx[k]} onClick={() => onCtx({ ...ctx, [k]: !ctx[k] })} data-wk-ctx-k={k}>
@@ -304,6 +317,10 @@ export function WorkoutCtxChips({ ctx, onCtx, lang }: { ctx: WorkoutCtx; onCtx: 
         </button>
       ))}
     </div>
+    <small className="wk-ctx-note" dir="auto" data-wk-ctx-note="1">
+      {tx.ctxNote}
+    </small>
+    </>
   );
 }
 /** W6: a default over 30 days old asks once whether to keep it or refresh it (on Today and in the editor). */

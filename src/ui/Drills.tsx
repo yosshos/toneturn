@@ -186,8 +186,16 @@ export function coachBackground(settings: Settings, ds: DrillSettings, fam: Fami
   const from = starts[fam];
   // SPEC-LEVEL-TEST §5.2: after a test a family it did not place has no start — no probe, level 1 (never the self-report's)
   if (from === undefined && tested) return { skilled: report === 'bit' || report === 'well' || tier >= 2, from: 1, noProbe: true };
-  return { skilled: report === 'bit' || report === 'well' || tier >= 2, from };
+  return { skilled: report === 'bit' || report === 'well' || tier >= 2, from, ...(startedFromZero(settings, ds) ? { fromZero: true } : {}) };
 }
+
+/** A learner who began the course from zero ("New to this", or "From the beginning" at How shall we begin) has no level to find:
+ *  the first drill's short level check starts unticked for them (first-run audit S12); they can still tick it. */
+export const startedFromZero = (settings: Settings, ds: DrillSettings): boolean => {
+  const inst = ds.instrument ?? 'piano';
+  const cs = (settings.courseStart as Record<string, { report?: string; startChoice?: string } | undefined> | undefined)?.[inst === 'piano' ? 'keys' : inst];
+  return cs?.report === 'new' || cs?.startChoice === 'zero';
+};
 import { levelRecord } from '../engine/drumRecords';
 import { drillPaceOf } from '../engine/mastery/rateEvents';
 import { areaOf as itemAreaOf } from '../engine/snapshot';
@@ -232,7 +240,7 @@ import { testProbeBpm } from '../engine/tempo/start';
 import { placedT } from '../engine/placedRec';
 import { TEST_XP, testBonusDue } from '../storage/progress';
 import { micUnmeasurable, sightVerdict } from '../engine/drills/analyze';
-import { testShortLine } from '../engine/levelTest/estimateText';
+import { testHeaderLine } from '../engine/levelTest/estimateText';
 import { levelTestUnitsFromSettings, levelTestUnitsOf, stepDrillOf } from './levelTestUnits';
 import { type GuitarLevelDef } from '../engine/drills/guitar';
 import { inJazz, planRecordOf, tracksOf } from '../engine/trackRecord';
@@ -2514,7 +2522,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   const [cBriefing, setCBriefing] = useState(false);
   // The key order picked on the intro: the session is laid out again (before it starts only).
   // SPEC-COACH-2 §3.2: the placement probe on a first session — the intro can skip it.
-  const [noProbe, setNoProbe] = useState(false);
+  const [noProbe, setNoProbe] = useState(() => !!coachBg?.fromZero);
   useEffect(() => {
     // a resumed run keeps its laid-out session (the intro hides the order and the check)
     if (!coach || cStarted || saved0) return;
@@ -4904,8 +4912,8 @@ const LT_TX = {
     skip: 'Skip the test',
     tooHard: 'Too hard — next',
     lvl: (n: number) => `Level\u00a0${n}`,
-    prog: (d: number, g: number, m: number) => `${d === 1 ? 'One sub-area' : countNoun(d, 'sub-areas', 'en')} done · ${g} to go · about ${m} min left`,
-    progFirst: (n: number, m: number, p: number) => `${n === 1 ? 'One sub-area' : countNoun(n, 'sub-areas', 'en')} · ${testShortLine('en', { minutes: m, parts: p })}`,
+    prog: (d: number, g: number, m: number) => `${d === 1 ? 'One sub-area' : countNoun(d, 'sub-areas', 'en')} done · ${g} to go · ${m} min left`,
+    progFirst: (n: number, m: number) => `${n === 1 ? 'One sub-area' : countNoun(n, 'sub-areas', 'en')} · ${testHeaderLine('en', { minutes: m, parts: 1 })}`,
     tempo: (n: number) => `· Level\u00a0${n} tempo`,
     major: 'major',
     minor: 'minor',
@@ -4979,8 +4987,8 @@ const LT_TX = {
     skip: 'לדלג על המבחן',
     tooHard: 'קשה מדי — הלאה',
     lvl: (n: number) => `רמה\u00a0${n}`,
-    prog: (d: number, g: number, m: number) => `${d === 1 ? 'תת־תחום אחד נעשה' : `${d} תת־תחומים נעשו`} · עוד ${g} · עוד כ־${m} דק׳`,
-    progFirst: (n: number, m: number, p: number) => `${n === 1 ? 'תת־תחום אחד' : `${n} תת־תחומים`} · ${testShortLine('he', { minutes: m, parts: p })}`,
+    prog: (d: number, g: number, m: number) => `${d === 1 ? 'תת־תחום אחד נעשה' : `${d} תת־תחומים נעשו`} · עוד ${g} · עוד ${m} דק׳`,
+    progFirst: (n: number, m: number) => `${n === 1 ? 'תת־תחום אחד' : `${n} תת־תחומים`} · ${testHeaderLine('he', { minutes: m, parts: 1 })}`,
     tempo: (n: number) => `· קצב של רמה\u00a0${n}`,
     major: 'מז׳ור',
     minor: 'מינור',
@@ -5289,7 +5297,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
   const headLine = (() => {
     if (!probe || !c || !st || result) return null;
     const pr = ltProgress(review ?? view?.state ?? st, c);
-    return pr.first || pr.done === 0 ? tx.progFirst(pr.toGo, pr.minLeft, pr.parts) : tx.prog(pr.done, pr.toGo, pr.minLeft);
+    return pr.first || pr.done === 0 ? tx.progFirst(pr.toGo, pr.minLeft) : tx.prog(pr.done, pr.toGo, pr.minLeft);
   })();
   useEffect(() => {
     onHead?.(headLine);
