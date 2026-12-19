@@ -139,7 +139,9 @@ describe('wired into the ladder of every key (piano, guitar, bass)', () => {
     expect(ids('piano', 'major', 2)).toEqual(expect.arrayContaining(['k-indep-3']));
     expect(ids('piano', 'major', 1)).not.toContain('k-sharm-45');
     expect(ids('piano', 'major', 2)).toContain('k-sharm-45');
-    expect(ids('piano', 'major', 2)).not.toContain('k-sharm-43');
+    // (SPEC-HARMONY-ORDER §3 S0, owner 2026-12-18: the triad inversions k-sharm-43 / -44 at L2, so from gate 1 with the stretch)
+    expect(ids('piano', 'major', 0)).not.toContain('k-sharm-43');
+    expect(ids('piano', 'major', 1)).toContain('k-sharm-43');
     expect(ids('piano', 'major', 3)).toEqual(expect.arrayContaining(['k-sharm-43', 'k-sharm-45']));
     expect(ids('piano', 'major', 5)).toEqual(expect.arrayContaining(['k-sharm-47', 'fingers-17']));
     expect(ids('piano', 'major', 4)).not.toContain('fingers-18');

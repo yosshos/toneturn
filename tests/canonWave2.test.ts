@@ -41,9 +41,10 @@ const WIRED: [string, Row[], number][] = [
   // (k-sharm-57 / -58 at Level 4 since CALIBRATION-PIANO-GRADES §5.2, 2026-12-12)
   ['k-sharm-57', ['major'], 4], ['k-sharm-58', ['minor'], 4],
   ['k-sharm-53', ['major'], 4], ['k-sharm-54', ['minor'], 4],
-  ['k-sharm-49', ['major'], 5], ['k-sharm-50', ['minor'], 5], ['k-sharm-51', ['major'], 5], ['k-sharm-52', ['minor'], 5],
+  ['k-sharm-49', ['major'], 4], ['k-sharm-50', ['minor'], 4], // SPEC-HARMONY-ORDER §3 S5: L4 (owner 2026-12-18)
+  ['k-sharm-51', ['major'], 5], ['k-sharm-52', ['minor'], 5],
   ['k-sharm-62', ['major'], 5], ['k-sharm-59', ['major'], 5],
-  ['harris:k-sharm-50', ['major', 'minor'], 6],
+  ['harris:k-sharm-50', ['major', 'minor'], 4], // with its step (the rung reads k-sharm-50's path level)
   ['k-sharm-55', ['major'], 6], ['k-sharm-56', ['minor'], 6], ['k-sharm-60', ['major'], 6], ['k-sharm-61', ['major'], 6],
   ['k-sharm-63', ['major'], 6], ['k-sharm-64', ['minor'], 6],
 ];
@@ -284,11 +285,9 @@ describe('the wiring: tiers, rows, edges', () => {
   it('the content tier is the rung home tier', () => {
     for (const [rid, , min] of WIRED) {
       if (rid.includes(':')) continue;
-      // SPEC-HARMONY-ORDER §3 (owner 2026-12-18): the order sets the level of the steps it moves (k-sharm-49 / -50 L5 → L4); the rung home
-      // stays where the key ladder opens it, and never before the step's own level
-      const ordered = HARMONY_ORDER_TIER.find(([x]) => x === rid)?.[1];
-      expect(contentTier(rid), rid).toBe(ordered ?? min);
-      if (ordered !== undefined) expect(min, rid).toBeGreaterThanOrEqual(ordered);
+      // owner 2026-12-18: a step's by-key rung is derived from its path level (k-sharm-49 / -50: SPEC-HARMONY-ORDER L4)
+      expect(contentTier(rid), rid).toBe(HARMONY_ORDER_TIER.find(([x]) => x === rid)?.[1] ?? min);
+      expect(contentTier(rid), rid).toBe(min);
     }
   });
   it('each step waits for its source on the same scale', () => {

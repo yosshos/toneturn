@@ -142,7 +142,8 @@ describe('the key session ladder (owner 2026-11-22)', () => {
     // (the Level 5 warm-up is the 2-octave scale: scales-8, a 3rd apart, is Level 7 since CALIBRATION-PIANO-GRADES)
     expect(adv).toContain('key-0-scales-3');
     expect(adv).not.toContain('key-0-scales-8');
-    expect(adv.some((i) => /k-sharm-(5|9|13|15|43|45|47)$|k-cadlib-\d+$/.test(i))).toBe(true);
+    // (SPEC-HARMONY-ORDER, owner 2026-12-18: the written-voicing steps k-sharm-65 … -77 are harmonised forms of the ladder too)
+    expect(adv.some((i) => /k-sharm-(5|9|13|15|43|45|47|49|50|6[5-9]|7[1-7])$|k-cadlib-\d+$/.test(i))).toBe(true);
     expect(keyLadder(families('piano'), 0, 'major', 0)!.levels[0].id).toBe('key-0-scales-1');
   });
   it('priority by need: a form played up to its target gives way to one never played; the slowest comes before the faster', async () => {
@@ -159,12 +160,12 @@ describe('the key session ladder (owner 2026-11-22)', () => {
     expect(base.levels.map((l) => l.id)).toContain('key-2-k-cadlib-27');
     // SPEC-PRACTICE-BY-SUBAREA §3.3: one candidate per sub-area, the neediest in it — the harmonised form of Harmony ·
     // building (beyond the spine) played clean at its target in D gives way to another form of the same sub-area
-    const first = base.levels.find((l) => /k-sharm-(5|9|13|15|43|47)$/.test(l.id) && STEP_SUB[l.id.replace(/^key-2-/, '')] === 'build')!;
+    const first = base.levels.find((l) => /k-sharm-(5|9|13|15|43|47|6[5-9]|7[1-7])$/.test(l.id) && STEP_SUB[l.id.replace(/^key-2-/, '')] === 'build')!;
     // the first harmonised form is played clean at its target in D: the next session picks another form
     for (let k = 0; k < first.specs.length; k++) for (const d of specDrills(first, k, 'fifths-up')) items[d.itemId] = { ...blank(d), takes: 4, cleanBpm: itemTargetBpm(d), last: '2026-11-20' };
     const next = keyLadder(families('piano'), 2, 'major', 4, items)!.levels.map((l) => l.id);
     expect(next).not.toContain(first.id);
-    expect(next.some((i) => i !== first.id && /k-sharm-(9|13|15|43|47)$/.test(i))).toBe(true);
+    expect(next.some((i) => i !== first.id && /k-sharm-(9|13|15|43|47|6[5-9]|7[1-7])$/.test(i))).toBe(true);
     // a minor key ladder stays in harmonic minor and has its own spine
     // (Level 4: the minor 7ths on every degree, k-sharm-12, moved there with the major ones — CALIBRATION-PIANO-GRADES §5.2)
     const am = keyLadder(families('piano'), 9, 'minor', 4)!.levels.map((l) => l.id);

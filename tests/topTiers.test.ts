@@ -306,7 +306,11 @@ describe('§4 catalogue (realCatalogue, the harness input)', () => {
     // rootless (T6), the four in two hands (T7). Technique gaps 2026-12-07: the one-hand inversions, hand-over-hand and the
     // skip arpeggio (T4, nps rungs to T6 / T8), the inversions hands together (T6 / T7, to T8), both rows; the minor 6 from
     // the 5th of the V (line-jazz T6)
-    'piano/scales': [0, 1, 5, 6, 6, 5, 8, 7, 11], 'piano/arpeggios': [0, 0, 0, 2, 9, 9, 14, 16, 9], 'piano/harmony': [6, 2, 5, 17, 30, 31, 44, 36, 13], 'piano/independence': [0, 2, 4, 7, 4, 3, 4, 6, 5], 'piano/line-jazz': [0, 0, 0, 0, 0, 12, 14, 15, 28] /* canon wave 6: scales-38 (T6), scales-39 / -40 both rows (T7) */,
+    // by-key rungs derived from the path level (SPEC-HARMONY-ORDER, owner 2026-12-18): harmony L1 + k-sharm-72 (both rows),
+    // -65, -71; L2 + k-sharm-43, -44 (from T4), -66, -73, -74; L3 + k-sharm-75 (both rows); L4 + k-sharm-49, -50 (from T5),
+    // the Harris options of -50 (from T6), -69, k-cadlib-17 both rows (from T7); L5 + k-sharm-76, -77, -67; L6 + k-sharm-68,
+    // k-reharm-4 (from T8); independence k-indep-7 T3 → L1; line-jazz harris-1 T5 → L4
+    'piano/scales': [0, 1, 5, 6, 6, 5, 8, 7, 11], 'piano/arpeggios': [0, 0, 0, 2, 9, 9, 14, 16, 9], 'piano/harmony': [6, 6, 10, 19, 34, 32, 45, 34, 12], 'piano/independence': [0, 3, 4, 6, 4, 3, 4, 6, 5], 'piano/line-jazz': [0, 0, 0, 0, 1, 11, 14, 15, 28] /* canon wave 6: scales-38 (T6), scales-39 / -40 both rows (T7) */,
     'guitar/scales': [0, 2, 4, 6, 8, 12, 16, 17, 15], 'guitar/arpeggios': [0, 0, 2, 3, 5, 4, 3, 3, 5], 'guitar/harmony': [0, 0, 5, 5, 11, 9, 19, 14, 10], 'guitar/independence': [0, 2, 5, 3, 3, 3, 2, 3, 3], 'guitar/line-jazz': [0, 0, 0, 0, 0, 5, 5, 8, 14],
     'bass/scales': [5, 4, 8, 9, 5, 13, 10, 11, 13], 'bass/arpeggios': [4, 3, 5, 6, 5, 8, 5, 4, 8], 'bass/walking': [3, 3, 4, 3, 4, 4, 5, 5, 3],
   };
@@ -316,7 +320,9 @@ describe('§4 catalogue (realCatalogue, the harness input)', () => {
   });
   // piano scales T1 holds 1 (the Aeolian from the 6th, scales-17): inherited and unchanged in §4 ("38 (T1, unchanged)"),
   // which §4's floor list leaves out; every tier the plan adds meets the floor.
-  const INHERITED_LONE = new Set(['piano/scales T1']);
+  // piano line-jazz L4 holds 1: the 6th-diminished scale (harris-1), placed at L4 with locked hands by the owner's Harmony
+  // order (SPEC-HARMONY-ORDER §5.2, 2026-12-18); the rest of the line ladder starts at L5.
+  const INHERITED_LONE = new Set(['piano/scales T1', 'piano/line-jazz T4']);
   it('the floor rule: every non-empty tier >= 2, no lone 1-exercise bottom tier; the tiers below 3 are the listed ones', () => {
     const below3: string[] = [];
     for (const c of cats) {
@@ -332,7 +338,8 @@ describe('§4 catalogue (realCatalogue, the harness input)', () => {
     // §4 lists the five plan tiers at the floor; guitar scales T1 and piano scales T2 (2 each) sit there too (§4's own
     // counts: the list omits them)
     // (CALIBRATION-PIANO-GRADES 2026-12-12: the §5.2 moves leave piano/harmony T1 the minor cadence pair and piano/arpeggios T3 two)
-    expect(below3.sort()).toEqual(['guitar/arpeggios T2', 'guitar/independence T1', 'guitar/independence T6', 'piano/independence T1', 'guitar/scales T1', 'piano/harmony T1', 'piano/arpeggios T3'].sort());
+    // (SPEC-HARMONY-ORDER 2026-12-18: the written-voicing steps lift piano/harmony T1 to 6; k-indep-7 lifts piano/independence T1 to 3)
+    expect(below3.sort()).toEqual(['guitar/arpeggios T2', 'guitar/independence T1', 'guitar/independence T6', 'guitar/scales T1', 'piano/arpeggios T3'].sort());
   });
   it('every area reaches T8; every exercise is core and in 12 keys', () => {
     for (const c of cats) {
@@ -366,15 +373,15 @@ describe('warm-up, jazz cap, prerequisites, style gate', () => {
   // every level; a jazz rung outside a jazz focus opens only at the gate itself (no stretch)
   it('piano: the jazz focus opens a jazz rung one level early (the stretch), never two; outside a jazz focus at its own level', () => {
     const ids = (t: number) => openKeyRungs(FAMS.piano, 0, 'major', t, { jazz: true, tracks: { tracks: ['jazz' as const], electives: [] }, items: {} }).built.map((b) => rungIdOf(b.rung));
-    expect(ids(4)).toContain('harris-1'); // L5 jazz rung at gate 4 (+1)
-    expect(ids(3)).not.toContain('harris-1'); // never + 2
+    expect(ids(3)).toContain('harris-1'); // L4 jazz rung (SPEC-HARMONY-ORDER §5.2) at gate 3 (+1)
+    expect(ids(2)).not.toContain('harris-1'); // never + 2
     expect(ids(4)).not.toContain('harris-26'); // L6 at gate 5 (+1), not 4
     expect(ids(5)).toContain('harris-26');
     expect(ids(6)).not.toContain('k-hlfast-1');
     expect(ids(7)).toContain('k-hlfast-1');
     const plain = (t: number) => openKeyRungs(FAMS.piano, 0, 'major', t, {}).built.map((b) => rungIdOf(b.rung));
-    expect(plain(4)).not.toContain('harris-1');
-    expect(plain(5)).toContain('harris-1');
+    expect(plain(3)).not.toContain('harris-1');
+    expect(plain(4)).toContain('harris-1');
   });
 
   it('the Harris harmonisation waits for its scale (planner skip, never a lock: the rung stays open)', () => {
