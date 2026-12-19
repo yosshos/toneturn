@@ -81,7 +81,10 @@ describe('the scale matrix (docs/AUDIT-SCALES.md)', () => {
           const R = d.notes.filter((n) => n.hand === 'R');
           const L = d.notes.filter((n) => n.hand === 'L');
           expect(R.length, d.itemId).toBe(L.length);
-          expect(R[0].pitch, d.itemId).toBe(L[0].pitch);
+          // the item's own start interval: the chromatic contrary scale from a major / minor 3rd apart (ABRSM G5 / G7,
+          // spec.option 4 / 3) starts the RH that far above the LH; every other contrary item starts both hands on one note
+          const apart = sp.scale === 'chromatic' && (sp.option === 3 || sp.option === 4) ? sp.option : 0;
+          expect(R[0].pitch - L[0].pitch, d.itemId).toBe(apart);
           const steps = [...new Set([...R, ...L].map((n) => n.pitch))].sort((a, b) => a - b);
           const idx = (p: number) => steps.indexOf(p);
           for (let i = 0; i < R.length; i++) {
@@ -90,6 +93,15 @@ describe('the scale matrix (docs/AUDIT-SCALES.md)', () => {
             if (sp.scale !== 'melodic') expect(idx(R[i].pitch) - idx(R[0].pitch), `${d.itemId} #${i}`).toBe(idx(L[0].pitch) - idx(L[i].pitch));
           }
         }
+  });
+  it('a chromatic contrary item without a start interval still starts both hands on one note (the 3rd-apart items are the option 3 / 4 form only)', () => {
+    for (const key of [0, 3, 6, 11]) {
+      const d = generate({ family: 'scales', kind: 'scale', key, hands: 'RL', scale: 'chromatic', octaves: 2, motion: 'contrary' } as DrillSpec);
+      const R = d.notes.filter((n) => n.hand === 'R');
+      const L = d.notes.filter((n) => n.hand === 'L');
+      expect(R[0].pitch, d.itemId).toBe(L[0].pitch);
+      for (let i = 0; i < R.length; i++) expect(R[i].pitch - R[0].pitch, `${d.itemId} #${i}`).toBe(L[0].pitch - L[i].pitch);
+    }
   });
   it('every new scales level runs through 12 keys', () => {
     for (let n = 16; n <= 33; n++) {

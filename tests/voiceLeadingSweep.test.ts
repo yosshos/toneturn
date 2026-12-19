@@ -317,10 +317,16 @@ const TAGS: Record<string, Tag> = {
   'k-rhythm': { leap: 'rhythm reading on plain triads: the rhythm is the content', doubles: 'rhythm reading on plain triads over their root (not a jazz voicing)' },
   'fingers:velocity': { doubles: 'a touch / velocity exercise on a plain chord, not a voicing' },
   'arpeggios:blocked': { leap: INV, doubles: 'blocked arpeggio over two octaves: the chord tones repeat by definition' },
+  'arpeggios:blocked-7': { doubles: 'blocked 7th-chord arpeggio over two octaves (every inversion): the chord tones repeat by definition' },
   'jazz:blues-lick': { leap: 'a blues lick: the double stops are the line itself (a melody in 3rds / 4ths), not a voicing' },
   'jazz:locked': { doubles: 'locked hands: the melody doubled an octave below by definition (Shearing)' },
   // classical 4-part / triad textures
   cadences: { doubles: CLASSICAL_DBL },
+  // the classical left hand (accomp:clh:<cadence>, SPEC-PIANO-DEPTH §6) is the same cadence texture: with the right hand on the top voice the final tonic sounds its root twice (bass and top), by rule; the leading tone never (checked)
+  'accomp:clh': { doubles: CLASSICAL_DBL },
+  // block chords (the chordal accompaniment, clh figure 4) follow the bass line in root position, so over I–IV the bass moves a 4th and the chord moves with it (5 semitones where a smaller move would need an inversion, i.e. another bass); the voice-led motion of the cadence lives in the right hand's top voice. Every other figure is single notes.
+  'accomp:clh:cadence-1': { leap: 'classical block chords follow the bass in root position (the chord moves with the bass over I–IV); the figure itself' },
+  'accomp:clh:cadence-64': { leap: 'classical block chords follow the bass in root position (the chord moves with the bass over I–IV); the figure itself' },
   'k-classic': { leap: PIECE, doubles: PIECE },
 };
 
@@ -462,7 +468,7 @@ export function itemKey(s: { family: string; kind: string }): string {
 }
 function tagOf(s: { family: string; kind: string }): Tag {
   const v = s.kind.startsWith('chart~') ? `chart:${s.kind.split('~')[2]}` : s.kind.startsWith('cad~') ? `cad:${s.kind.split('~').slice(-1)[0]}` : '';
-  return { ...TAGS[s.family], ...(v ? TAGS[v] : {}), ...TAGS[`${s.family}:${s.kind}`], ...TAGS[itemKey(s)] };
+  return { ...TAGS[s.family], ...(v ? TAGS[v] : {}), ...(s.kind.startsWith('clh:') ? TAGS[`${s.family}:clh`] : {}), ...TAGS[`${s.family}:${s.kind}`], ...TAGS[itemKey(s)] };
 }
 function items(): Item[] {
   const fams = [...catalog(), ...(guitarCatalog() as unknown as ReturnType<typeof catalog>)];

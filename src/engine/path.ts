@@ -670,6 +670,10 @@ export const TOP_TIER_DIFF: Record<string, number> = {
   // SPEC-LH-FOUNDATIONS v0.2 §12.5 A: the stride rungs R2 at their own ratings (out of the accomp spread, so no other
   // accomp level moves)
   'accomp-19': 1300, 'accomp-20': 1500,
+  // tremolo (AUDIT-TECH-CANON §3, contentTier T6 / T7), after Hanon 11–15 on the grade scale (G(6) = 1240, G(7) = 1330):
+  // two levels added to the end of `fingers` re-spaced every level before them (fingers-3 fell from 840 to 826, below
+  // PAST_FIRST_STEPS), so they are placed by their own band and never squeeze the index spread
+  'fingers-19': 1320, 'fingers-20': 1360,
 };
 const spreadCount = (levels: { id: string }[]): number => levels.filter((l) => !(l.id in TOP_TIER_DIFF)).length;
 export const KEYS_LEVEL_DIFF: Record<string, number> = {
