@@ -78,6 +78,13 @@ export const isoLatin = (he: string): string => he.replace(/[A-Za-z][A-Za-z0-9�
  *  the drill titles' builder (a standard's title, a key, "A/B" each its own isolate, never one isolate over a "·" list).
  *  Idempotent. */
 export const isoLatinRest = (he: string): string => he.split(/([⁦⁧⁨][^⁩]*⁩)/).map((p, i) => (i % 2 ? p : isoLatin(p))).join('');
+/**
+ * A list of Latin items in a Hebrew line ("I, V7, vii°7", "C, G, F": each item its own isolate, the separator outside them)
+ * joined by a middle dot, as <KeyNames> joins keys (keyNames.tsx, owner 2026-12-16): a comma between two isolates in a
+ * right-to-left line sits at the left of the item before it ("F ,G ,C"), a middle dot is the same on either side. Only a
+ * comma between two item isolates (FSI runs, not a tempo's LRI) changes; a comma next to Hebrew words stays. Idempotent.
+ */
+export const isoListSeps = (he: string): string => he.replace(/(\u2068[^\u2069]*\u2069)[,\u060C][ \u200f\u2060]*(?=\u2068)/g, '$1 \u00b7 ');
 /** A form label inside a title's parentheses, never nested: "כל הצורה (AABA)" → "כל הצורה, AABA" (English the same). */
 export const flatPartHe = (he: string): string => he.replace(/\s*\(([^()]*)\)\s*$/, ', $1');
 

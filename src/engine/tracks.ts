@@ -118,6 +118,18 @@ export function trackFilterOf(levelId: string, f: TrackFilter): boolean {
   if (f === 'shared') return t === null;
   return t === null || t === f;
 }
+/** The learner's own tracks as the one rule for what is shown (owner 2026-12-19): a step tagged with a track the learner
+ *  did not pick (a classical-only learner's stride steps) is not listed; a shared or untagged step always is. The same tag
+ *  read as `trackFilterOf`, over the learner's record instead of a chip. No tracks recorded = everything. */
+export function stepInTracks(levelId: string, tracks: readonly TrackId[] | undefined): boolean {
+  if (!tracks?.length) return true;
+  const t = tagTrack(levelId);
+  return t === undefined || t === null || tracks.includes(t);
+}
+/** A family's steps in the learner's tracks (a family with none left is not listed by its callers). */
+export function levelsInTracks<L extends { id: string }>(levels: readonly L[], tracks: readonly TrackId[] | undefined): L[] {
+  return tracks?.length ? levels.filter((l) => stepInTracks(l.id, tracks)) : [...levels];
+}
 /** A step's track mark in Drills (§8.2 item 4): 'classical' or 'jazz' for a track-specific step, null for a shared one. */
 export function stepTrackMark(levelId: string): 'classical' | 'jazz' | null {
   const t = tagTrack(levelId);

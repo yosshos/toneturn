@@ -159,6 +159,6 @@ describe('4. a key name with its sign is one LTR run in Hebrew', () => {
     expect(isoKeyNames(`F♯m מינור ב-⁦♩80⁩`)).toBe(`${FSI}F♯m${PDI} מינור ב-⁦♩80⁩`);
   });
   it('every Hebrew text shown through <BidiText> passes through it (the drill title, its subtitle parts)', () => {
-    expect(src('src/ui/BidiText.tsx')).toMatch(/const text = isoKeyNames\(raw\);/);
+    expect(src('src/ui/BidiText.tsx')).toMatch(/const text = isoListSeps\(isoKeyNames\(raw\)\);/);
   });
 });

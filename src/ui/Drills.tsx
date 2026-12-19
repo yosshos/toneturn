@@ -235,7 +235,7 @@ import { micUnmeasurable, sightVerdict } from '../engine/drills/analyze';
 import { pathPianoLevels } from '../engine/ladderFacts';
 import { type GuitarLevelDef } from '../engine/drills/guitar';
 import { inJazz, planRecordOf, TRACK_IDS, tracksOf } from '../engine/trackRecord';
-import { TRACK_FILTERS, trackFilterOf, type TrackFilter } from '../engine/tracks';
+import { levelsInTracks, TRACK_FILTERS, trackFilterOf, type TrackFilter } from '../engine/tracks';
 import { hasTracks } from '../engine/styles';
 import type { TrackId } from '../engine/styles';
 import { FAMILY_LESSON } from '../content/mini/guitar';
@@ -1676,7 +1676,12 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
   // family groups until it gets its tree (SPEC §9). One layer per course: never both.
   // SPEC-ETUDES §8.2: the track filter (All · Classical · Jazz · Shared) over the steps' tags, one function for the By topic
   // tree and the step lists; per device, default All; it narrows what is offered and never locks anything
-  const tfShown = !drums && hasTracks(drillCourseOf(ds.instrument));
+  // owner 2026-12-19: a learner's own tracks come first (tracks.ts stepInTracks, the same step tags): a classical-only learner's
+  // lists hold no jazz step, and with one track there is nothing to choose between, so the chips show for two tracks
+  const trackCourse = !drums && hasTracks(drillCourseOf(ds.instrument));
+  const myTracks = trackCourse ? tracksOf(settings, drillCourseOf(ds.instrument)).tracks : undefined;
+  const tfShown = trackCourse && (myTracks?.length ?? 0) > 1;
+  const ownFams = useMemo(() => (myTracks?.length ? fams.map((f) => ({ ...f, levels: levelsInTracks(f.levels, myTracks) })).filter((f) => f.levels.length) : fams), [fams, myTracks?.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const [tfRaw, setTfState] = useState<TrackFilter>(() => {
     try {
       const v = localStorage.getItem(DRILL_TRACK_KEY) as TrackFilter | null;
@@ -1694,7 +1699,7 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
       /* fine */
     }
   };
-  const tfFams = useMemo(() => (tf === 'all' ? fams : fams.map((f) => ({ ...f, levels: f.levels.filter((l) => trackFilterOf(l.id, tf)) })).filter((f) => f.levels.length)), [fams, tf]);
+  const tfFams = useMemo(() => (tf === 'all' ? ownFams : ownFams.map((f) => ({ ...f, levels: f.levels.filter((l) => trackFilterOf(l.id, tf)) })).filter((f) => f.levels.length)), [ownFams, tf]);
   // SPEC-ETUDES §5.5: the Études area (its two parts, each with its étude list) on the classical track; a jazz-only learner
   // keeps the plain étude list under Technique. The Jazz and Shared chips hide it (O-classical)
   const classicalLearner = tracksOf(settings, drillCourseOf(ds.instrument)).tracks.includes('classical');

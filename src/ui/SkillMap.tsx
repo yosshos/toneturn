@@ -46,6 +46,7 @@ import { aheadOfRow } from '../engine/practice/levelBar';
 import { closedSteps, type ClosedBy } from '../engine/needs';
 import { AheadRows, barHasAhead, barHasClosed, barHasHand, BarHead, BarLegend, BarSegs, CourseBarCard, GapLine, LevelSteps, PaceLine, sessionStartsOf, stepsOf } from './LevelBar';
 import { progressStores, useTrackLevels } from './courseProgress';
+import { hasTracks, levelsInTracks } from '../engine/tracks';
 import { isMulti, TrackRadars, TrackTable } from './TrackParts';
 
 /** Progress → Skills for the active course (SPEC-DESIGN-PASS §5.8 + the 2026-12-08 amendment): the full radar with
@@ -273,8 +274,12 @@ export function SkillMap({
                 {a.def.families.length > 0 && course !== 'voice' && (
                   <ul className="sm-fams">
                     {a.def.families.map((id) => {
-                      const f = familyById(id as FamilyId);
-                      if (!f) return null;
+                      const fam = familyById(id as FamilyId);
+                      if (!fam) return null;
+                      // the learner's tracks decide which steps a family lists (tracks.ts stepInTracks): a classical-only learner's
+                      // accompaniment row has no stride steps, and a family that is all another track's is not listed at all
+                      const f = hasTracks(course) ? { ...fam, levels: levelsInTracks(fam.levels, progressStores().tracks) } : fam;
+                      if (!f.levels.length) return null;
                       const done = f.levels.filter((l) => techStars(l, items, DEFAULT_DRILL_SETTINGS.keyOrder) >= TECH_DONE_STARS).length;
                       // 2026-12-05 (owner: no discouraging zeros; SM §4.5 never "0 of N"): a family practised with no stage
                       // closed yet names the stages in progress; an unplayed one shows its stage count only
