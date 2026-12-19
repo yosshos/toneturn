@@ -34,7 +34,7 @@ export const LESSONS: MiniLesson[] = [
     },
     steps: [
       {
-        say: { en: 'Hi {name}! A walking line plays one note on every beat. It starts simply: the root and the 5th, two notes a bar.', he: 'היי {name}! בס מהלך מנגן צליל אחד בכל פעמה. מתחילים פשוט: השורש והקווינטה, שני צלילים בתיבה.' },
+        say: { en: 'A walking line plays one note on every beat. It starts simply: the root and the 5th, two notes a bar.', he: 'בס מהלך מנגן צליל אחד בכל פעמה. מתחילים פשוט: השורש והקווינטה, שני צלילים בתיבה.' },
         play: [notes([36, 31, 41, 36], 0.9)],
         show: { text: { en: 'C: R · 5 | F: R · 5', he: 'C: R · 5 | F: R · 5' } },
       },
@@ -59,7 +59,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'scale step: G → F', he: 'צעד בסולם: G ← F' } },
       },
       {
-        say: { en: 'Your turn: walk with the band, in every key. On the piano the left hand plays the same line. Every note is measured: chord tones on one and three, an approach on four, even quarters.', he: 'תורכם: בס מהלך עם הלהקה, בכל הסולמות. בפסנתר יד שמאל מנגנת אותו קו. כל צליל נמדד: צלילי אקורד באחת ובשלוש, גישה בארבע, רבעים שווים.' },
+        say: { en: 'Play it: walk with the band, in every key. On the piano the left hand plays the same line. Every note is measured: chord tones on one and three, an approach on four, even quarters.', he: 'נגנו: בס מהלך עם הלהקה, בכל הסולמות. בפסנתר יד שמאל מנגנת אותו קו. כל צליל נמדד: צלילי אקורד באחת ובשלוש, גישה בארבע, רבעים שווים.' },
         show: { text: { en: '1 · 3 chord tones → 4 approach', he: '1 · 3 צלילי אקורד ← 4 גישה' } },
       },
     ],
