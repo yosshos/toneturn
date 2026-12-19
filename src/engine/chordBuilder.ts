@@ -9,6 +9,7 @@
 
 import { QUALITY_INTS, type ChordCandidate, type ChordQuality } from './chordRecognize';
 import { chordSymbol, shapesFor, type ChordShape } from './chordFinder';
+import { closeVoicings } from './voicing/build';
 
 type Bi = { en: string; he: string };
 const pc12 = (n: number): number => ((Math.round(n) % 12) + 12) % 12;
@@ -97,23 +98,6 @@ export interface CadenceChord {
   upper: number[];
   /** The guitar shape nearest the previous one (null when the chord has none in standard tuning). */
   shape: ChordShape | null;
-}
-
-/** Close-position voicings of a chord's pitch classes with the lowest note in [lo, lo + 11]. */
-export function closeVoicings(pcs: number[], lo = 55): number[][] {
-  const set = [...new Set(pcs.map(pc12))];
-  const out: number[][] = [];
-  for (let start = lo; start < lo + 12; start++) {
-    if (!set.includes(pc12(start))) continue;
-    const v = [start];
-    for (let k = 1; k < set.length; k++) {
-      let m = v[k - 1] + 1;
-      while (!set.includes(pc12(m)) || v.some((x) => pc12(x) === pc12(m))) m++;
-      v.push(m);
-    }
-    out.push(v);
-  }
-  return out;
 }
 
 /** How far the voices move (each new voice from the nearest old one, both ways). */

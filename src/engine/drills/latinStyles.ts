@@ -31,7 +31,7 @@ import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
 import { itemIdOf } from './generate';
 import { all12 } from './keys12';
 import type { ChartChordEv } from '../charts';
-import { closeVoicings, rootless, voiceLead } from '../band';
+import { latinVoicings, rootlessForms, voiceLead, type LatinVoicingKind } from '../voicing/build';
 import type { StyleId } from '../styles';
 import type { Tuning } from '../fretboard';
 import { noteAt } from '../fretboard';
@@ -164,41 +164,6 @@ class Notes {
   }
 }
 
-/** Right-hand voicings, as candidate lists (voice-led by voiceLead). */
-type VoicingKind = 'shell' | 'rootless' | 'color' | 'close';
-/** Every octave placement of a set of intervals (bottom to top, above the root) with its lowest note in [lo, hi]. */
-function placements(c: ChartChordEv, ivs: number[], lo: number, hi: number): number[][] {
-  const out: number[][] = [];
-  for (let base = lo; base <= hi; base++) {
-    if (mod(base - c.root - ivs[0], 12) !== 0) continue;
-    out.push(ivs.map((x) => base + x - ivs[0]));
-  }
-  return out;
-}
-/**
- * shell: 3 and 7 (6 on a 6th chord), either on top ([C] the shell); rootless: the 4-way close A / B forms (band.ts,
- * [C] Levine); color: 3–6–9 on a major chord (6/9), the stacks of 4ths from the chord-scale — m7 E A D G over D (9–5–1–11),
- * 7 F B E A over G (♭7–3–13–9) — STYLE-BRAZIL §1(b) [C] Levine, the table's own degrees; close: close triads / 7ths.
- */
-function voicings(c: ChartChordEv, kind: VoicingKind): number[][] {
-  const all = voicings0(c, kind);
-  const high = all.filter((v) => Math.min(...v) >= 53);
-  return high.length ? high : all.map((v) => v.map((m) => m + 12));
-}
-function voicings0(c: ChartChordEv, kind: VoicingKind): number[][] {
-  const has = (x: number) => c.iv.some((y) => mod(y, 12) === x);
-  const third = has(4) ? 4 : 3;
-  const sev = has(10) ? 10 : has(11) ? 11 : 9;
-  if (kind === 'shell') return [...placements(c, [third, sev], 52, 64), ...placements(c, [sev, third + 12], 52, 64)];
-  if (kind === 'close') return closeVoicings(c);
-  if (kind === 'color') {
-    if (has(4) && !has(10)) return placements(c, [4, 9, 14], 52, 64);
-    if (has(3) && has(10) && has(7)) return placements(c, [2, 7, 12, 17], 52, 64);
-    if (has(4) && has(10) && has(7) && !c.iv.includes(13) && !c.iv.includes(18)) return placements(c, [10, 16, 21, 26], 50, 62);
-  }
-  return rootless(c);
-}
-
 const KEYS = all12([0, 7, 5]);
 const titleOf = (en: string, he: string, prog: string, key: number, minor?: boolean): T2 => {
   const k = keyShortName(key, minor);
@@ -230,11 +195,11 @@ function pianoDone(s: DrillSpec, n: Notes, title: T2, meter: number, goal: Parti
 }
 
 /** The right hand over a list of hits: each takes the chord sounding `ant` later, voiced nearest the last. */
-function rightHand(n: Notes, hits: [number, number][], segs: Seg[], kind: VoicingKind, ant: number): void {
+function rightHand(n: Notes, hits: [number, number][], segs: Seg[], kind: LatinVoicingKind, ant: number): void {
   let prev: number[] | null = null;
   for (const [b, len] of hits) {
     const c = segAt(segs, b + ant);
-    const v = voiceLead(voicings(c, kind), prev);
+    const v = voiceLead(latinVoicings(c, kind), prev);
     prev = v;
     n.add(b, len, v, 'R');
   }
@@ -304,7 +269,7 @@ function genBrazilPiano(s: DrillSpec): Drill {
     const tonic: Seg = { ...segsOf(key, { name: '', chords: [[0, 'maj7', 2]] }, 2, 2)[0], start: bars * 2 };
     const end = (rh: boolean) => {
       n.add(bars * 2, 2, [lhRoot(key)], 'L');
-      if (rh) n.add(bars * 2, 2, voiceLead(rootless(tonic), null), 'R');
+      if (rh) n.add(bars * 2, 2, voiceLead(rootlessForms(tonic), null), 'R');
     };
     switch (s.kind) {
       case 'sb-surdo': {
@@ -345,9 +310,9 @@ function genBrazilPiano(s: DrillSpec): Drill {
   const n = new Notes();
   const chart = [...chartOf(segs, bars, 4), NAMES[key] + '6'];
   const tonic: Seg = { ...segsOf(key, { name: '', chords: [[0, '6', 4]] }, 4, 4)[0], start: bars * 4 };
-  const close = (kind: VoicingKind) => {
+  const close = (kind: LatinVoicingKind) => {
     n.add(bars * 4, 4, [lhRoot(key)], 'L');
-    if (kind) n.add(bars * 4, 4, voiceLead(voicings(tonic, kind === 'shell' ? 'shell' : kind), null), 'R');
+    if (kind) n.add(bars * 4, 4, voiceLead(latinVoicings(tonic, kind === 'shell' ? 'shell' : kind), null), 'R');
   };
   const cells = (pick: (bar: number) => Cell): [number, number][] => {
     const out: [number, number][] = [];
@@ -487,11 +452,11 @@ function genMontuno(s: DrillSpec): Drill {
     // cells are [?] and are not written.
     let prev: number[] | null = null;
     for (let b = 0; b < bars * 4; b++) {
-      const v = voiceLead(voicings(segAt(segs, b), 'close'), prev);
+      const v = voiceLead(latinVoicings(segAt(segs, b), 'close'), prev);
       prev = v;
       n.add(b, 0.5, v, 'R', { accent: b % 4 === 0 });
     }
-    n.add(bars * 4, 2, voiceLead(voicings(final, 'close'), prev), 'R');
+    n.add(bars * 4, 2, voiceLead(latinVoicings(final, 'close'), prev), 'R');
     return pianoDone(s, n, titleOf('Songo: the right hand on the four beats', 'סונגו: יד ימין על ארבע הפעמות', prog.name, key, prog.minor), 4, { evenness: true }, { chart });
   }
   // Cha-cha-chá (STYLE-AFROCUBAN §2.5): the same figure, every bar on the beats — Jorrín's music kept "as little
@@ -516,7 +481,7 @@ function genMontuno(s: DrillSpec): Drill {
     const c = at >= bars * 4 - 1e-6 ? final : segAt(segs, at);
     if (s.kind === 'mt-ponch' || s.kind === 'cc-beats') {
       // Ponchando (§2.1 [V]): block chords on the attack points.
-      prevV = voiceLead(voicings(c, 'close'), prevV);
+      prevV = voiceLead(latinVoicings(c, 'close'), prevV);
       n.add(b, 0.5, prevV, 'R');
     } else if (k % 2 === 0) {
       // outer (the octave) on the 1st and 3rd attack of every bar, inner on the 2nd and 4th
@@ -528,7 +493,7 @@ function genMontuno(s: DrillSpec): Drill {
     }
   });
   // the closing chord on the next 1
-  if (s.kind === 'mt-ponch' || s.kind === 'cc-beats') n.add(bars * 4, 2, voiceLead(voicings(final, 'close'), prevV), 'R');
+  if (s.kind === 'mt-ponch' || s.kind === 'cc-beats') n.add(bars * 4, 2, voiceLead(latinVoicings(final, 'close'), prevV), 'R');
   else {
     const l = lineFor(final);
     n.add(bars * 4, 2, [l - 12, ...innerTones(final, l), l], 'R');
@@ -585,7 +550,7 @@ function genBolero(s: DrillSpec, prog: Prog, segs: Seg[], bars: number, chart: s
     for (let b = 0; b < bars * 4; b += 0.5) {
       const c = segAt(segs, b);
       if (c !== last) {
-        prev = voiceLead(voicings(c, 'close'), prev);
+        prev = voiceLead(latinVoicings(c, 'close'), prev);
         const v = [...prev].sort((x, y) => x - y);
         up = [...v, ...v.slice(1, -1).reverse()];
         last = c;
@@ -594,7 +559,7 @@ function genBolero(s: DrillSpec, prog: Prog, segs: Seg[], bars: number, chart: s
       n.add(b, 0.5, [up[k++ % up.length]], 'R', { accent: b % 4 === 0 });
     }
     const tonic: Seg = { ...segsOf(key, { name: '', chords: [[0, 'maj7', 4]] }, 4, 4)[0], start: bars * 4 };
-    n.add(bars * 4, 4, voiceLead(voicings(tonic, 'close'), prev), 'R');
+    n.add(bars * 4, 4, voiceLead(latinVoicings(tonic, 'close'), prev), 'R');
   }
   const title = s.kind === 'bo-lh' ? titleOf('Bolero left hand: the bass on 1 and 3', 'יד שמאל בבולרו: הבס על 1 ו־3', prog.name, key) : titleOf('Bolero: the chord broken in 8ths over the bass', 'בולרו: האקורד שבור בשמיניות מעל הבס', prog.name, key);
   return pianoDone(s, n, title, 4, { evenness: s.kind === 'bo-lh' }, { chart });

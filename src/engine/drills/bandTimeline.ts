@@ -8,7 +8,8 @@
 import type { Drill } from './types';
 import { GROOVES } from '../grooves';
 import { buildTimeMap, hasTimeline, timeMapOf, type MeterSpec } from './timeline';
-import { bandComping, closeVoicings, hashOf, voiceLead, type BandStyle, type CompHit } from '../band';
+import { bandComping, hashOf, type BandStyle, type CompHit } from '../band';
+import { closeVoicingsOf, voiceLead } from '../voicing/build';
 import { parseChart } from '../charts';
 import { bandHits, bandOptsOf, chartText } from './bassBand';
 import { specStoredAs } from '../registry/owner';
@@ -145,14 +146,14 @@ export function drillBandHits(drill: Pick<Drill, 'band' | 'chart' | 'meter' | 'b
         if (st === 'stop') {
           run.forEach((b, j) => {
             const c = [...p.chords].filter((x) => x.bar <= j).pop() ?? p.chords[0];
-            const v = voiceLead(closeVoicings(c), prev);
+            const v = voiceLead(closeVoicingsOf(c), prev);
             prev = v;
             out.push({ beat: b.start, len: 0.4, notes: v, vel: 0.42 });
           });
         } else if (odd) {
           for (const g of run[0].groups) {
             const c = [...p.chords].filter((x) => x.at <= g + 1e-6).pop() ?? p.chords[0];
-            const v = voiceLead(closeVoicings(c), prev);
+            const v = voiceLead(closeVoicingsOf(c), prev);
             prev = v;
             const next = run[0].groups.find((x) => x > g + 1e-6) ?? len;
             out.push({ beat: run[0].start + g, len: Math.max(0.3, (next - g) * 0.85), notes: v, vel: g === 0 ? 0.36 : 0.3 });

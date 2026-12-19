@@ -27,7 +27,7 @@ import type { Drill, DrillGoal, DrillSpec, ExpNote, FamilyId } from './types';
 import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
 import { generate, itemIdOf } from './generate';
 import { all12 } from './keys12';
-import { closeVoicings, rootless, voiceLead } from '../band';
+import { closeVoicingsOf, rootlessForms, voiceLead } from '../voicing/build';
 import { parseChart, type ChartChordEv } from '../charts';
 import { chartKind } from './chartDrills';
 import { motion as planMotion } from './voicePlan';
@@ -108,7 +108,7 @@ function rhOf(key: number, c: Ch, prev: number[] | null, kind: 'triad' | 'rootle
   const e = evOf(key, c);
   if (kind === 'rootless') {
     // every placement with the bottom at F3 or above (voice-led among them, not raised an octave after the choice)
-    const cs = rootless(e).flatMap((v) => [v, v.map((m) => m + 12)]).filter((v) => Math.min(...v) >= 53 && Math.max(...v) <= 79);
+    const cs = rootlessForms(e).flatMap((v) => [v, v.map((m) => m + 12)]).filter((v) => Math.min(...v) >= 53 && Math.max(...v) <= 79);
     return leadNear(cs, prev);
   }
   return leadNear(nine ? triads([2, ...c.iv.slice(1, 3)].map((x) => e.root + x), 52, 67) : triads(c.iv.slice(0, 3).map((x) => e.root + x), prev ? 52 : 55, 67), prev);
@@ -347,7 +347,7 @@ function genGospel(s: DrillSpec): Drill {
       steps.forEach(([c, b], i) => {
         // the °7 over its own root: the RH leaves the bass's pitch out (no pitch class twice, owner 2026-12-07)
         const bpc = mod(key + (c.bass ?? c.root));
-        const v = c.suf === '°7' ? voiceLead(closeVoicings(evOf(key, c)), prev).filter((m) => mod(m) !== bpc) : nine(rhFor(c, bpc), c, bpc);
+        const v = c.suf === '°7' ? voiceLead(closeVoicingsOf(evOf(key, c)), prev).filter((m) => mod(m) !== bpc) : nine(rhFor(c, bpc), c, bpc);
         prev = v;
         n.add(at, b, v, 'R');
         const lhOf = op ? lhLow : lhNote;

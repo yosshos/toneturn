@@ -12,7 +12,8 @@ import { guitarCatalog } from '../src/engine/drills/guitar';
 import { levelDrills } from '../src/engine/drills/plan';
 import { techLevel } from '../src/engine/ladderFacts';
 import { hasRubato } from '../src/engine/drills/rubato';
-import { bandComping, funkBass, guideTones, twoFeelBass } from '../src/engine/band';
+import { bandComping, funkBass, twoFeelBass } from '../src/engine/band';
+import { guideTonePairs } from '../src/engine/voicing/build';
 import { parseChart } from '../src/engine/charts';
 import { bandBass, bandHits, bandStyleOf } from '../src/engine/drills/bassBand';
 import { styledBacking } from '../src/engine/styleBand';
@@ -319,7 +320,7 @@ describe('the band (band.ts): soul-jazz, gospel 12/8, funk-jazz, trad, the secon
     expect(bar(h, 7)).toEqual([0, 2]);
     for (const x of h) expect(x.notes.length).toBe(2);
     expect(h.filter((x) => x.beat < 4).every((x) => new Set(x.notes.map(pc)).size === 2 && x.notes.every((m) => [4, 10].includes(pc(m))))).toBe(true);
-    expect(guideTones(p.chords[0]).length).toBeGreaterThan(1);
+    expect(guideTonePairs(p.chords[0]).length).toBeGreaterThan(1);
   });
   it('gospel68: a triad on every triplet 8th, the beats accented; funkjazz: every beat, the one accented; trad: 2 and 4; secondline: no piano', () => {
     const g = bandComping(p, 4, 32, 'gospel68', 5);

@@ -19,6 +19,7 @@ import type { ChartChordEv, ParsedChart } from './charts';
 import { chordAtBeat } from './charts';
 import { MODE_STEPS } from './modes';
 import { chordScales } from './voicing';
+import { closeVoicingsOf, guideTonePairs, rootlessForms, voiceLead } from './voicing/build';
 import { GROOVES } from './grooves';
 
 /** A small seeded random generator (mulberry32). */
@@ -122,46 +123,6 @@ export function walkingBass(p: ParsedChart, meter: number, total: number, seed: 
   return out;
 }
 
-/** Rootless voicing candidates for a chord: both forms, in every octave placement inside D3–A4. */
-export function rootless(c: ChartChordEv): number[][] {
-  const iv = c.iv.map((x) => x % 12);
-  const has = (x: number) => iv.includes(x);
-  const third = has(4) ? 4 : has(3) ? 3 : has(5) ? 5 : 4;
-  const seventh = has(10) ? 10 : has(11) ? 11 : has(9) ? 9 : null;
-  const fifth = has(7) ? 7 : has(6) ? 6 : has(8) ? 8 : 7;
-  const ninth = c.iv.find((x) => x === 13 || x === 15) !== undefined ? c.iv.find((x) => x === 13 || x === 15)! % 12 : c.iv.includes(14) || seventh !== null ? 2 : null;
-  const thirteenth = c.iv.includes(21) ? 9 : null;
-  const upper = thirteenth ?? fifth;
-  const forms: number[][] = seventh === null ? [[third, fifth, 0], [0, third, fifth], [fifth, 0, third]] : [[third, upper, seventh, ninth ?? 0], [seventh, ninth ?? 0, third, upper]];
-  const out: number[][] = [];
-  for (const f of forms) {
-    for (let base = 50; base <= 62; base++) {
-      if (pc(base) !== pc(c.root + f[0])) continue;
-      const v = [base];
-      for (const x of f.slice(1)) {
-        let m = v[v.length - 1] + 1;
-        while (pc(m) !== pc(c.root + x)) m++;
-        v.push(m);
-      }
-      if (v[v.length - 1] <= 70) out.push(v);
-    }
-  }
-  return out.length ? out : [[60, 64, 67]];
-}
-
-/** The candidate nearest the previous voicing (least total movement, then the top voice nearest). */
-export function voiceLead(cands: number[][], prev: number[] | null): number[] {
-  if (!prev) return cands.sort((a, b) => Math.abs(a[0] - 55) - Math.abs(b[0] - 55))[0];
-  const cost = (v: number[]) => {
-    const a = [...v].sort((x, y) => x - y);
-    const b = [...prev].sort((x, y) => x - y);
-    let s = 0;
-    for (let i = 0; i < Math.max(a.length, b.length); i++) s += Math.abs((a[Math.min(i, a.length - 1)] ?? 0) - (b[Math.min(i, b.length - 1)] ?? 0));
-    return s + 0.5 * Math.abs(a[a.length - 1] - b[b.length - 1]);
-  };
-  return [...cands].sort((a, b) => cost(a) - cost(b))[0];
-}
-
 export interface CompHit {
   /** Beat from the chart's start (may be before a bar line: an anticipation). */
   beat: number;
@@ -192,7 +153,7 @@ export function comping(p: ParsedChart, meter: number, total: number, style: 'sw
   let repeat = 0;
   const sw = 2 / 3;
   const voice = (c: ChartChordEv) => {
-    const v = voiceLead(rootless(c), prev);
+    const v = voiceLead(rootlessForms(c), prev);
     prev = v;
     return v;
   };
@@ -243,32 +204,6 @@ export function comping(p: ParsedChart, meter: number, total: number, style: 'sw
   }
   return out.filter((h) => h.beat >= 0 && h.beat < total);
 }
-
-/** Close triads / 7ths in the middle register (G3 … about C5) for pop, rock, funk and Latin comping (no rootless forms). */
-export function closeVoicings(c: ChartChordEv): number[][] {
-  const iv = Array.from(new Set(c.iv.map((x) => x % 12))).filter((x) => x !== 0);
-  const third = iv.find((x) => x === 3 || x === 4 || x === 5 || x === 2) ?? 4;
-  const fifth = iv.find((x) => x === 6 || x === 7 || x === 8) ?? 7;
-  const sev = iv.find((x) => x === 9 || x === 10 || x === 11);
-  const tones = [0, third, fifth, ...(sev !== undefined ? [sev] : [])];
-  const out: number[][] = [];
-  // every inversion, its lowest note between G3 and F4
-  for (let inv = 0; inv < tones.length; inv++) {
-    const order = [...tones.slice(inv), ...tones.slice(0, inv)];
-    for (let base = 55; base <= 65; base++) {
-      if (pc(base) !== pc(c.root + order[0])) continue;
-      const v = [base];
-      for (const x of order.slice(1)) {
-        let m = v[v.length - 1] + 1;
-        while (pc(m) !== pc(c.root + x)) m++;
-        v.push(m);
-      }
-      out.push(v);
-    }
-  }
-  return out.length ? out : [[60, 64, 67]];
-}
-
 /** Comping styles of the harmony band under bass drills (BASS_VALIDATION §3: styles, riffs, pieces with a band). */
 export type BandStyle =
   | 'swing' | 'bossa' | 'ballad' | 'waltz' | 'pop' | 'rock' | 'funk' | 'reggae' | 'latin' | 'shuffle' | 'hold'
@@ -340,7 +275,7 @@ export function bandComping(p: ParsedChart, meter: number, total: number, style:
   const out: CompHit[] = [];
   let prev: number[] | null = null;
   const voice = (c: ChartChordEv) => {
-    const v = voiceLead(closeVoicings(c), prev);
+    const v = voiceLead(closeVoicingsOf(c), prev);
     prev = v;
     return v;
   };
@@ -486,7 +421,7 @@ function bossaComping(p: ParsedChart, meter: number, total: number, seed: number
   for (const h of hits) {
     const c = chordAtBeat(p, meter, h.beat + (meter === 4 ? 0.5 : 0) + 1e-6);
     if (!c) continue;
-    const v = voiceLead(rootless(c), prev);
+    const v = voiceLead(rootlessForms(c), prev);
     prev = v;
     out.push({ ...h, notes: v });
   }
@@ -522,7 +457,7 @@ function brazilComping(p: ParsedChart, meter: number, total: number, style: 'sam
   for (const h of hits) {
     const c = chordAtBeat(p, meter, h.beat + (style === 'samba' ? 0.25 : 0) + 1e-6);
     if (!c) continue;
-    const v = voiceLead(style === 'samba' ? rootless(c) : closeVoicings(c), prev);
+    const v = voiceLead(style === 'samba' ? rootlessForms(c) : closeVoicingsOf(c), prev);
     prev = v;
     out.push({ ...h, notes: v });
   }
@@ -582,7 +517,7 @@ function latinComping(p: ParsedChart, meter: number, total: number, style: Exclu
     const c = chordAtBeat(p, meter, h.beat + (offbeat && style !== 'bolero' ? 0.5 : 0) + 1e-6);
     if (!c) continue;
     if (c !== lastC || prev === null) {
-      prev = voiceLead(closeVoicings(c), prev);
+      prev = voiceLead(closeVoicingsOf(c), prev);
       arp = 0;
       lastC = c;
     }
@@ -605,21 +540,6 @@ function latinComping(p: ParsedChart, meter: number, total: number, style: Exclu
 // ---------------------------------------------------------------- soul-jazz, gospel, funk-jazz, New Orleans
 // SPEC-JAZZ-NEIGHBOURS §4, §5, written only from docs/research/STYLE-SOUL.md and STYLE-NEW-ORLEANS.md ([V] / well-
 // sourced [C]). The boogaloo is a groove style (CELLS), hidden with its grid (STYLE-SOUL §2.2).
-
-/** Guide tones (3 and 7, either on top) of a chord, every placement between D3 and about A4 ([V] Purcell, STYLE-SOUL §2.3). */
-export function guideTones(c: ChartChordEv): number[][] {
-  const iv = c.iv.map((x) => x % 12);
-  const has = (x: number) => iv.includes(x);
-  const third = has(4) ? 4 : has(3) ? 3 : has(5) ? 5 : 4;
-  const sev = has(10) ? 10 : has(11) ? 11 : has(9) ? 9 : 10;
-  const out: number[][] = [];
-  for (let base = 50; base <= 64; base++) {
-    if (pc(base) === pc(c.root + third)) out.push([base, base + pc(sev - third)]);
-    if (pc(base) === pc(c.root + sev)) out.push([base, base + pc(third - sev)]);
-  }
-  return out.filter((v) => v[1] > v[0]);
-}
-
 /** The chord's plain triad (root, 3rd, 5th) as a chord event: gospel right-hand triads (STYLE-SOUL §1.4). */
 const triadOf = (c: ChartChordEv): ChartChordEv => {
   const iv = c.iv.map((x) => x % 12);
@@ -672,8 +592,8 @@ function soulNolaComping(p: ParsedChart, meter: number, total: number, style: So
   let prev: number[] | null = null;
   const out: CompHit[] = [];
   for (const h of hits) {
-    const cands = style === 'souljazz' ? guideTones(h.c) : style === 'gospel68' ? closeVoicings(triadOf(h.c)) : style === 'funkjazz' ? rootless(h.c) : closeVoicings(h.c);
-    const v = voiceLead(cands.length ? cands : closeVoicings(h.c), prev);
+    const cands = style === 'souljazz' ? guideTonePairs(h.c) : style === 'gospel68' ? closeVoicingsOf(triadOf(h.c)) : style === 'funkjazz' ? rootlessForms(h.c) : closeVoicingsOf(h.c);
+    const v = voiceLead(cands.length ? cands : closeVoicingsOf(h.c), prev);
     prev = v;
     out.push({ beat: h.beat, len: h.len, notes: v, vel: h.vel });
   }

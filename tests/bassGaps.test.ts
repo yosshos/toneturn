@@ -7,7 +7,8 @@ import { guitarCatalog, type GuitarLevelDef } from '../src/engine/drills/guitar'
 import { levelDrills, levelKeys } from '../src/engine/drills/plan';
 import { drumHits } from '../src/engine/drills/bass';
 import { bandHits, bandStyleOf, chartText } from '../src/engine/drills/bassBand';
-import { bandComping, closeVoicings } from '../src/engine/band';
+import { bandComping } from '../src/engine/band';
+import { closeVoicingsOf } from '../src/engine/voicing/build';
 import { parseChart } from '../src/engine/charts';
 import { gradeWritten, withWritten } from '../src/engine/drills/bassEar';
 import { DEFAULT_DRILL_SETTINGS, type Drill, type TakeMetrics } from '../src/engine/drills/types';
@@ -47,7 +48,7 @@ describe('harmony band under the take', () => {
 
   it('close voicings hold the chord tones in the middle register; groove comping leads voices by step', () => {
     const p = parseChart('C | Am | F | G7');
-    for (const c of p.chords) for (const v of closeVoicings(c)) for (const m of v) expect([...c.iv.map((x) => (c.root + x) % 12)]).toContain(m % 12);
+    for (const c of p.chords) for (const v of closeVoicingsOf(c)) for (const m of v) expect([...c.iv.map((x) => (c.root + x) % 12)]).toContain(m % 12);
     for (const style of ['pop', 'rock', 'funk', 'reggae', 'shuffle', 'hold'] as const) {
       const hits = bandComping(p, 4, 16, style, 7);
       expect(hits.length, style).toBeGreaterThanOrEqual(4);
