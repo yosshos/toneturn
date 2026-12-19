@@ -14,6 +14,7 @@ import { sungRule } from './sungRule';
 import { gradeSungWindows, type WindowGrade } from './sungWindows';
 import { comparePhrase, type HeardNote, type Phrase } from './transcribe';
 import { hzToMidi } from './pitch';
+import { pcsAbove } from './chordPcs';
 import { K_I } from './practice/keySets';
 import type { SungFrame } from './sing';
 import type { LadderStage } from './gameTiers';
@@ -111,8 +112,8 @@ export interface SLChord {
   /** Beats it lasts. */
   beats: number;
 }
-const Q_TONES: Record<ChordQ, number[]> = { maj: [0, 4, 7], min: [0, 3, 7], maj7: [0, 4, 7, 11], m7: [0, 3, 7, 10], '7': [0, 4, 7, 10], m7b5: [0, 3, 6, 10], dim7: [0, 3, 6, 9] };
-export const chordTones = (key: number, c: SLChord): number[] => Q_TONES[c.q].map((x) => pc(key + c.root + x));
+/** Each quality's intervals above its root (the one table; the pitch classes come from chordPcs.ts pcsAbove). */
+export const SL_CHORD_IV: Record<ChordQ, number[]> = { maj: [0, 4, 7], min: [0, 3, 7], maj7: [0, 4, 7, 11], m7: [0, 3, 7, 10], '7': [0, 4, 7, 10], m7b5: [0, 3, 6, 10], dim7: [0, 3, 6, 9] };
 const ch = (root: number, q: ChordQ, beats: number): SLChord => ({ root, q, beats });
 
 /** The chart of a lap: the level's form (roman numerals only), one window long; `minor` for a minor-key chart. */
@@ -243,7 +244,7 @@ export interface LineCtx {
 }
 
 /** Scale steps of the key (major or natural minor; the minor V7's leading tone is a chord tone, so it passes D5). */
-const scaleOf = (key: number, minor: boolean) => (minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11]).map((x) => pc(key + x));
+const scaleOf = (key: number, minor: boolean) => pcsAbove(key, minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11]);
 
 /** The beat of a sung note's onset, snapped to the level's grid (rules and the Why? staff only, §6.2 step 5). */
 export const snapBeat = (t: number, beat: number, grid: number): number => Math.max(0, Math.round(t / beat / grid) * grid);
@@ -253,7 +254,7 @@ function isApproach(line: SLNote[], i: number, ctx: LineCtx): boolean {
   const nx = line[i + 1];
   if (!nx) return false;
   const c = chordAt(ctx.chart, snapBeat(nx.t, ctx.beat, slLevel(ctx.level).grid));
-  const ct = chordTones(ctx.key, c);
+  const ct = pcsAbove(ctx.key + c.root, SL_CHORD_IV[c.q]);
   return Math.abs(nx.midi - line[i].midi) === 1 && nx.pcs.some((p) => ct.includes(p));
 }
 /** Enclosure: a note a step from a chord tone that the line reaches within the next two notes, from the other side. */
@@ -262,7 +263,7 @@ function isEnclosure(line: SLNote[], i: number, ctx: LineCtx): boolean {
     const tgt = line[j];
     if (!tgt) continue;
     const c = chordAt(ctx.chart, snapBeat(tgt.t, ctx.beat, slLevel(ctx.level).grid));
-    const ct = chordTones(ctx.key, c);
+    const ct = pcsAbove(ctx.key + c.root, SL_CHORD_IV[c.q]);
     const d = line[i].midi - tgt.midi;
     if (Math.abs(d) >= 1 && Math.abs(d) <= 2 && tgt.pcs.some((p) => ct.includes(p))) {
       if (j === i + 2 && Math.sign(line[i + 1].midi - tgt.midi) === Math.sign(d)) continue;
@@ -283,10 +284,10 @@ function inSet(line: SLNote[], i: number, ctx: LineCtx): boolean {
   const L = slLevel(ctx.level);
   const n = line[i];
   const c = chordAt(ctx.chart, snapBeat(n.t, ctx.beat, L.grid));
-  const ct = chordTones(ctx.key, c);
+  const ct = pcsAbove(ctx.key + c.root, SL_CHORD_IV[c.q]);
   const sc = scaleOf(ctx.key, ctx.minor);
   const ok = (p: number): boolean => {
-    if (L.notes === 'deg5') return [0, 2, 4, 5, 7].map((x) => pc(ctx.key + x)).includes(p);
+    if (L.notes === 'deg5') return pcsAbove(ctx.key, [0, 2, 4, 5, 7]).includes(p);
     if (sc.includes(p) || ct.includes(p)) return true;
     if (L.notes === 'scale') return false;
     if ((L.notes === 'blue' || L.notes === 'tension' || L.notes === 'altered') && c.q === '7' && [3, 6, 10].includes(pc(p - ctx.key - c.root))) return true;
@@ -365,7 +366,7 @@ export function checkLine(line: SLNote[], ctx: LineCtx): SLRetry | null {
   // D7 (L5+): the last note is a chord tone of the last chord
   if (ctx.level >= 5) {
     const last = ctx.chart[ctx.chart.length - 1];
-    if (!line[n - 1].pcs.some((p) => chordTones(ctx.key, last).includes(p))) return { cause: 'd7', chord: last };
+    if (!line[n - 1].pcs.some((p) => pcsAbove(ctx.key + last.root, SL_CHORD_IV[last.q]).includes(p))) return { cause: 'd7', chord: last };
   }
   // D8
   const h = lineHash(line, ctx.key, ctx.beat, L.grid);

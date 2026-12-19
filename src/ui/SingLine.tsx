@@ -12,8 +12,8 @@
 
 import '../singline.css';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { afterLap, B_LAPS, B_LIVES, B_LAP_PASS, isBSave, lapClicks, lapKey, newBSave, runOver, type BSave } from '../engine/beginnerRun';
-import { afterRetry, BLEED_NOTES, bleedVerdict, checkLine, gradeTogether, lapChart, levelKeys, lineFromFrames, lineHash, referenceLine, singPhaseVoid, SL_LEVELS, SL_STAGES, slLevel, slResult, stageBpm, verdictLine, verdictOf, windowFramesOf, type BleedNote, type PlayedNote, type SingPhaseEvent, type SLChord, type SLNote, type SLRetry, type SLStage, type SLVerdict } from '../engine/singLine';
+import { afterLap, bCountIn, B_LAPS, B_LIVES, B_LAP_PASS, isBSave, lapClicks, lapKey, newBSave, runOver, type BSave } from '../engine/beginnerRun';
+import { afterRetry, BLEED_NOTES, bleedVerdict, checkLine, gradeTogether, lapChart, levelKeys, lineFromFrames, lineHash, referenceLine, singPhaseVoid, SL_CHORD_IV, SL_LEVELS, SL_STAGES, slLevel, slResult, stageBpm, verdictLine, verdictOf, windowFramesOf, type BleedNote, type PlayedNote, type SingPhaseEvent, type SLChord, type SLNote, type SLRetry, type SLStage, type SLVerdict } from '../engine/singLine';
 import { ladderOpen, ladderTier, rungId, rungOpen, type LadderState } from '../engine/gameTiers';
 import { BleedGate } from '../engine/bleed';
 import { singTonic } from '../engine/singBack';
@@ -35,8 +35,9 @@ import { Icon } from './icons';
 import { noteNameIn } from './BeginnerShell';
 import { designReview, useMidiKeyboard } from './midiKeyboard';
 import { useStudioFrame } from './GameCover';
+import { isTypingTarget } from './typingTarget';
 import { startLevel } from './SingLineTile';
-import { chordName, SL_TX, slRetryLine, slVerdictText, type Lang } from './singLineText';
+import { slChordLabel, SL_TX, slRetryLine, slVerdictText, type Lang } from './singLineText';
 
 const T = SL_TX;
 const pc = (n: number) => ((Math.round(n) % 12) + 12) % 12;
@@ -88,7 +89,7 @@ function chartText(key: number, chart: SLChord[]): string {
   let b = 0;
   for (const c of chart) {
     const bar = Math.floor(b / 4);
-    (bars[bar] ??= []).push(chordName(key, c).replace('♭', 'b').replace('°7', 'dim7'));
+    (bars[bar] ??= []).push(slChordLabel(key, c).replace('♭', 'b').replace('°7', 'dim7'));
     for (let k = 4; k < c.beats; k += 4) bars[bar + k / 4] = ['%'];
     b += c.beats;
   }
@@ -100,7 +101,6 @@ const below = (m: number, low: number) => {
   while (x >= low - 2 && x - 12 >= 36) x -= 12;
   return x;
 };
-const Q_IV: Record<SLChord['q'], number[]> = { maj: [0, 4, 7], min: [0, 3, 7], maj7: [0, 4, 7, 11], m7: [0, 3, 7, 10], '7': [0, 4, 7, 10], m7b5: [0, 3, 6, 10], dim7: [0, 3, 6, 9] };
 /**
  * One lap's sound: the click (timeline.ts via lapClicks; a sung take's pitchless tick, the count-in's woodblock) and
  * the backdrop — L0 the tonic and 5th held, L1+ the shared band's comping (and the walking bass from L3) — for the sing
@@ -116,7 +116,7 @@ function lapEvents(o: { level: number; chart: SLChord[]; key: number; tonic: num
     sounding.add(x);
     ev.push({ midi: x, start: b * beat, duration: len * beat, velocity: vel });
   };
-  const { clicks } = lapClicks(o.bpm, o.endAt - 4);
+  const { clicks } = lapClicks(o.bpm, o.endAt - o.singAt);
   for (const c of clicks) {
     if (c.silent) continue;
     if (o.free && c.t >= o.playAt * beat - 1e-6) continue; // free play: the played half has no click
@@ -132,8 +132,8 @@ function lapEvents(o: { level: number; chart: SLChord[]; key: number; tonic: num
   const p = parseChart(chartText(o.key, o.chart));
   const comp = bandComping(p, 4, N, o.level >= 5 ? 'swing' : 'ballad', o.seed);
   const bass = o.level >= 3 ? walkingBass(p, 4, N, o.seed) : [];
-  const hold = (c: SLChord, at: number) => Q_IV[c.q].forEach((x) => note(o.key + 48 + c.root + x, at, 4, 0.28));
-  hold(o.chart[0], 0);
+  const hold = (c: SLChord, at: number) => SL_CHORD_IV[c.q].forEach((x) => note(o.key + 48 + c.root + x, at, 4, 0.28));
+  for (let b = 0; b < o.singAt; b += 4) hold(o.chart[0], b);
   for (const at of [o.singAt, ...(o.playAt !== o.singAt ? [o.playAt] : []), ...(o.free ? [o.playAt + N] : [])]) {
     for (const h of comp) for (const m of h.notes) note(m, at + h.beat, h.len, h.vel * 0.5);
     for (const b of bass) note(b.midi, at + b.beat, 1, b.ghost ? 0.2 : 0.4);
@@ -203,7 +203,7 @@ function Chords({ chart, keyPc, bar }: { chart: SLChord[]; keyPc: number; bar: n
       {cells.map((cs, i) => (
         <div key={i} className={i === bar ? 'now' : ''}>
           {cs.map((c, j) => (
-            <bdi key={j}>{chordName(keyPc, c)}</bdi>
+            <bdi key={j}>{slChordLabel(keyPc, c)}</bdi>
           ))}
         </div>
       ))}
@@ -289,12 +289,12 @@ function Keys({ lit, now }: { lit: number[]; now: number | null }) {
   );
 }
 
-/** The beat row (time runs left to right in both languages): the count-in's 4 dots, or the window's beats as plain
+/** The beat row (time runs left to right in both languages): the count-in's dots (the engine's length), or the window's beats as plain
  *  boxes grouped by bar with a gap; the beat now in yellow, named by its legend. */
 function Beats({ count, beats, now, lang }: { count: number | null; beats: number; now: number; lang: Lang }) {
   const marks =
     count !== null
-      ? [0, 1, 2, 3].map((i) => <i key={i} className={`dot ${i === count ? 'now' : i < count ? 'past' : ''}`} />)
+      ? Array.from({ length: bCountIn(4) }, (_, i) => <i key={i} className={`dot ${i === count ? 'now' : i < count ? 'past' : ''}`} />)
       : Array.from({ length: beats }, (_, i) => <i key={i} className={`box ${i > 0 && i % 4 === 0 ? 'bar' : ''} ${i === now ? 'now' : i < now ? 'past' : ''}`} />);
   return (
     <div className="syln-beats" data-sl-beats={count !== null ? 'count' : 'window'}>
@@ -401,7 +401,10 @@ export function SLLevelsSheet({ lang, ladder, start, level, stage, onPick, onClo
     { got: [3, 4, 5, 6, 7, 8].some((l) => ladder?.cleared.includes(rungId(l, 'd'))), name: T.badge3[lang], how: T.badge3How[lang], gotHow: T.badge3Got[lang] },
   ];
   useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const k = (e: KeyboardEvent) => {
+      if (isTypingTarget(e)) return;
+      if (e.key === 'Escape') onClose();
+    };
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
   }, [onClose]);
@@ -699,7 +702,7 @@ export function SingLine({ lang, settings, saved, onSave, onExit, onResult, best
       const free = st === 'a';
       const tonic = singTonic(key, range.low, range.high, 7);
       // the lap in beats: [bar 0][sing N (Together: sing + play N)][turn 4][play N, or 2N in free play]
-      const singAt = 4;
+      const singAt = bCountIn(4); // the one time engine's count-in (whole bars, at least 4 beats)
       const turnAt = singAt + N;
       const playAt = together ? singAt : turnAt + 4;
       const playBeats = free ? 2 * N : N;
