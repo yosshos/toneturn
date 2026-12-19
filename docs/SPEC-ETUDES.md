@@ -1,6 +1,6 @@
 # SPEC-ETUDES v0.4 (2026-12-19): Études as the classical track's own area, one area with no sub-areas; the board evidence; the L5–L7 catalogue fill; a track filter in Drills
 
-Doc status: draft — owner accepted every default 2026-12-18; v0.4 applies the owner decisions of 2026-12-19 (one area, the Repertoire-style variety rule, the shared next-need engine); spec-check (Steps 0–1) done in v0.3, red team pending
+Doc status: draft — owner accepted every default 2026-12-18; v0.4 applies the owner decisions of 2026-12-19 (one area, the Repertoire-style variety rule, the shared next-need engine); spec-check (Steps 0–1) done in v0.3, red team pending (2026-12-19)
 
 - **v0.4 (owner 2026-12-19, built)** supersedes the two sub-areas wherever this spec names them (§0, §2.2, §3.1–§3.4, §5, §12). See **§13** for the rule as built:
   - Études is ONE area with no sub-areas (its one row has the area's own id, as Comping and Sight-reading). The Finger work and Chords & hands rows, their per-part levels and the family → part default table are deleted.
