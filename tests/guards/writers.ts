@@ -38,7 +38,7 @@ export const WRITER_SITES: WriterSite[] = [
   { name: 'recordRatingEvents', file: 'src/ui/App.tsx', count: 2, what: 'Licks onUsed and onLickUsed events (lick-use)' },
   { name: 'recordGameRounds', file: 'src/ui/Games.tsx', count: 1, what: 'memory-game rounds (g:*), tiered rows through applyGameRun' },
   { name: 'recordTrueFalse', file: 'src/ui/TrueFalse.tsx', count: 1, what: 'True or false events' },
-  { name: 'recordGame2', file: 'src/ui/App.tsx', count: 13, what: 'single-player games (game events, tiered rows through applyGameRun), the groove, groove-off, duel, pitch memory; the cadence builder with src: tool (§4.2.2: tagged events and the best only)' },
+  { name: 'recordGame2', file: 'src/ui/App.tsx', count: 14, what: 'single-player games (game events, tiered rows through applyGameRun), the groove, groove-off, duel, pitch memory, Sing Your Line (no rating events: gameRating has no entry for it, pinned in singLine.test.ts); the cadence builder with src: tool (§4.2.2: tagged events and the best only)' },
   { name: 'markPracticeDay', file: 'src/ui/App.tsx', count: 2, what: 'the measured-day listener, the five-answer mark' },
 ];
 

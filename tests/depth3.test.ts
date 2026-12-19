@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { stepCatalogue, NON_MONOTONE_FAMILIES, PATH_CAP } from '../src/engine/path';
 import { catalog, generate } from '../src/engine/drills/generate';
 import { guitarCatalog } from '../src/engine/drills/guitar';
+import { contentTierOf } from '../src/engine/contentTier';
 import { levelDrills } from '../src/engine/drills/plan';
 import { analyzeTake, expTimeMs } from '../src/engine/drills/analyze';
 import { drillEvents } from '../src/engine/drills/events';
@@ -37,20 +38,38 @@ describe('path difficulty order (AUDIT-DEPTH-3 §0)', () => {
     for (const pre of ['harris-14', 'harris-15']) for (let n = 19; n <= 24; n++) expect(d(pre), `${pre} < harris-${n}`).toBeLessThan(d(`harris-${n}`));
     expect(d('harris-1')).toBeGreaterThanOrEqual(700);
   });
-  it('(c) inside a family, difficulty never goes down with the level number (unless allow-listed)', () => {
+  // Owner 2026-12-19 (docs/AUDIT-RATING-TIER.md, SPEC-HARMONY-ORDER order of record = (level, rating)): a piano level's path
+  // rating is derived from its content tier (path.ts pianoRating = tierBase(tier) + in-tier offset), so inside a family the
+  // difficulty follows the tier, not the level number. A drop with the level number is then right only where the content
+  // tier itself drops (rbr, keyx, ear ...: listed in the 2026-12-19 report as a content question, counted below so it can
+  // only shrink); at an equal or higher tier the rating may not fall by a point or more (a fraction is the frozen offset).
+  // Guitar and bass keep the old rule (never down with the level number).
+  const TIER_DROPS_MAX = 22;
+  it('(c) inside a family, difficulty never goes down with the level number (unless allow-listed; piano: unless its content tier goes down)', () => {
     const allow = new Set([...NON_MONOTONE_FAMILIES, ...BY_GRADE]);
-    const by = new Map<string, { lv: number; d: number }[]>();
-    for (const s of tech) by.set(s.ladder!.family, [...(by.get(s.ladder!.family) ?? []), { lv: s.ladder!.level, d: s.difficulty }]);
+    const by = new Map<string, { lv: number; d: number; ref: string; piano: boolean }[]>();
+    for (const s of tech) by.set(s.ladder!.family, [...(by.get(s.ladder!.family) ?? []), { lv: s.ladder!.level, d: s.difficulty, ref: s.ladder!.ref!, piano: s.ladder!.instrument === 'piano' }]);
     const bad: string[] = [];
+    let tierDrops = 0;
     for (const [f, xs] of by) {
       if (allow.has(f)) continue;
       xs.sort((a, b) => a.lv - b.lv);
-      xs.forEach((x, i) => i && x.d < xs[i - 1].d && bad.push(`${f}-${x.lv}: ${x.d} < ${xs[i - 1].d}`));
+      xs.forEach((x, i) => {
+        const prev = xs[i - 1];
+        if (!prev || x.d >= prev.d) return;
+        if (x.piano) {
+          if ((contentTierOf(x.ref)?.tier ?? 0) < (contentTierOf(prev.ref)?.tier ?? 0)) return void tierDrops++;
+          if (prev.d - x.d < 1) return;
+        }
+        bad.push(`${f}-${x.lv}: ${x.d} < ${prev.d}`);
+      });
     }
     expect(bad).toEqual([]);
+    expect(tierDrops).toBeLessThanOrEqual(TIER_DROPS_MAX);
   });
   it('the long families are squeezed inside the scale, integers, and the new families sit at ~1190–PATH_CAP', () => {
-    expect(tech.every((s) => Number.isInteger(s.difficulty))).toBe(true);
+    // (a piano level's rating is tierBase + an in-tier offset, so it may be fractional; guitar and bass stay integers)
+    expect(tech.filter((s) => s.ladder!.instrument !== 'piano').every((s) => Number.isInteger(s.difficulty))).toBe(true);
     const d = (id: string) => tech.find((s) => s.id === `tech:${id}`)!.difficulty;
     expect(d('accomp-18')).toBeLessThanOrEqual(PATH_CAP);
     expect(d('voicings-17')).toBeLessThanOrEqual(PATH_CAP);
