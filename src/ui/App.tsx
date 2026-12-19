@@ -264,7 +264,7 @@ import { dayKeyIfKept, ensureDayKey, improvRootOf, keptPlan, matrixInst, matrixT
 import { drillXp } from '../engine/drills/events';
 import { axisName, blockAxis, daOn, daPlan, loadCover, saveCover, sessionStamp, practisedAxes, vocalBlockRef, type DaPlan } from './dailyPlan';
 import { READING_FAMILY, sightForToday } from '../engine/channelPlan';
-import { axesOf, daTiltLine, noteCover, presetPace, streakTargetOf, weeklyCountOf } from '../engine/dailyAllocation';
+import { axesOf, daTiltLine, noteCover, paceOf, presetPace, streakTargetOf, weeklyCountOf } from '../engine/dailyAllocation';
 import { weekStripOf } from '../engine/weekStrip';
 import { WeekStrip } from './WeekStrip';
 import { logAreaDay, readAreaLog, readDayCtx, saveDayCtx, waitAsked, setWaitAsked, noteStepInWorkout, type DayCtx } from './workoutLog';
@@ -4092,7 +4092,7 @@ export function App() {
     // The course opener (owner 2026-11-18): once per course, right after the self-report and before the taste.
     if (openersOn && !courseOpenerSeen(settings.openers, c)) {
       updateSettings({ openers: markCourseOpener(settings.openers, c, new Date().toISOString()) });
-      setOpener({ spec: { kind: 'course', course: c, report: r, replay: false, taste: tasteFor(c, r, tasteJazz(c), entryTrack(c)).title, jazz: jazzOpenIn(s, c), track: entryTrack(c) }, then: next });
+      setOpener({ spec: { kind: 'course', course: c, report: r, replay: false, taste: tasteFor(c, r, tasteJazz(c), entryTrack(c)).title, jazz: jazzOpenIn(s, c), track: entryTrack(c), minutes: paceOf(s.pace, c, { dailyMinutes: s.dailyMinutes, practiceDays: s.practiceDays }).minutes }, then: next });
       return;
     }
     next();

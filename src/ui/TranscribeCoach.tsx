@@ -21,6 +21,7 @@ import { Icon } from './icons';
 import { LicksHead } from './LicksHead';
 import { ReportButton } from './ReportProblem';
 import { NO_COUNT_IN } from '../engine/drills/timeline';
+import { aria } from './ariaWords';
 
 type Lang = 'he' | 'en';
 const TX = {
@@ -73,7 +74,7 @@ export function TranscribeCoachScreen({ lang, settings, items, onSettings, onTak
   };
   const head = (title: string, back: () => void) => (
     <header className="screen-head">
-      <button className="icon-btn" onClick={back} aria-label="Back">
+      <button className="icon-btn" onClick={back} aria-label={aria('back', lang)}>
         <Icon k="back" />
       </button>
       <h1>{title}</h1>

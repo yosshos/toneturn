@@ -8,7 +8,7 @@ import { useState, type ReactNode } from 'react';
 import type { CourseId } from '../engine/courses';
 import { LEVEL_WORDS, placedLabel, stageLabel } from '../engine/levelLabel';
 import type { AreaLine } from '../engine/testPlacement';
-import { AxisName } from './AxisName';
+import { AxisName, SubName, subNameText } from './AxisName';
 import { STRINGS } from '../i18n/strings';
 import { testShortLine } from '../engine/levelTest/estimateText';
 import { isTested, TEST_SITTING_MIN, testEstimate, testEstimateOfSec, TAKES_PER_UNIT, TAKE_SEC, type TestState as LtState } from '../engine/levelTest/run';
@@ -338,7 +338,8 @@ export type SheetScope = { kind: 'course' } | { kind: 'area'; areas: readonly st
  *  any other (English) name in its own isolate. */
 function SubTitle({ u, lang }: { u: LtUnit; lang: Lang }) {
   if (u.steps[0]?.id.startsWith('ear:')) return <>{STRINGS[lang].skillNames[u.key] ?? u.key}</>;
-  if (lang === 'he' && u.name.he !== u.name.en) return <>{u.name.he}</>;
+  // G6 (owner 2026-12-19): a sub-area's name is English in every language — the one source is AxisName's SubName
+  if (subNameText(u.sub) !== u.sub) return <SubName sub={u.sub} lang={lang} />;
   return <bdi dir="ltr" lang="en" translate="no" className="notranslate">{u.name.en}</bdi>;
 }
 

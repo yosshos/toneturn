@@ -102,7 +102,9 @@ export const LEVEL_WORDS = {
   opensLater: { en: 'Starts at Level {n} · opens later', he: 'מתחיל ברמה {n} · נפתח בהמשך' },
   // SPEC-ETUDES owner round 2: Repertoire · Études holds the Repertoire level once every level holds its études; until then
   // its progress shows, never "0"
-  etudesAdding: { en: 'Counts once every level has its études (now to Level {n})', he: 'ייספר כשלכל רמה יהיו אטיודים (כרגע עד רמה {n})' },
+  // (the numbers are etudes.ts's: ETUDE_CHOICE_MIN a level must hold, ETUDE_OPEN_TOP the levels that do — not "études exist only to Level n": the Repertoire lists the études of every level)
+  etudesAdding: { en: 'Counts once every level holds {k} études to choose from (Levels 0–{n} do)', he: 'ייספר כשבכל רמה יהיו {k} אטיודים לבחירה (רמות 0–{n} כבר כך)' },
+  etudesAdding0: { en: 'Counts once every level holds {k} études to choose from', he: 'ייספר כשבכל רמה יהיו {k} אטיודים לבחירה' },
   bandReady: { en: 'Level {n} ready · one take with the band confirms it', he: 'רמה {n} מוכנה · נגינה אחת עם הלהקה מאשרת' },
   // SPEC-AREA-MEASURE §2.4: a ready tier waits for its short promotion round; after a failed one, no count, no "failed"
   // SKILLS-FIX §1.4: one protocol (a light warm-up before each known item), about 3 minutes

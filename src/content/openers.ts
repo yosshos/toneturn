@@ -535,9 +535,10 @@ export const openerLadder = (c: CourseId, track?: TrackId | null): T2[] => ladde
 
 // ---------------------------------------------------------------- shared scenes: the day, where you start, the start
 
+/** The day scene's title: the learner's own daily minutes (one setting, dailyAllocation paceOf), not a number of its own. */
+export const dayTitle = (minutes: number): T2 => ({ he: `${minutes} דקות ביום`, en: `${minutes} minutes a day` });
 export const DAY = {
   eyebrow: { he: 'הקצב שלכם', en: 'Your pace' },
-  title: { he: 'חמש דקות ביום', en: 'Five minutes a day' },
   lead: { he: 'קצר מספיק כדי לא לוותר. ארוך מספיק כדי להשתפר.', en: 'Short enough to keep going. Long enough to get better.' },
   goal: { he: 'היעד היומי', en: 'Daily goal' },
   goalSub: { he: 'שיעור אחד קצר', en: 'One short lesson' },
@@ -546,7 +547,6 @@ export const DAY = {
   league: { he: 'הליגה השבועית', en: 'Weekly league' },
   names: [{ he: 'נועה', en: 'Noa' }, { he: 'איתי', en: 'Itai' }, { he: 'אתם', en: 'You' }, { he: 'מאיה', en: 'Maya' }],
   says: [
-    { he: 'חמש דקות ביום מספיקות.', en: 'Five minutes a day is enough.' },
     { he: 'הרצף נבנה מיום ליום,', en: 'Your streak grows day by day,' },
     { he: 'ובליגה השבועית מתחרים עם חברים.', en: 'and in the weekly league you play against friends.' },
   ] as T2[],
@@ -601,7 +601,7 @@ export const FILM = {
     { he: 'מה תשמעו', en: 'The promise' },
     { he: 'הדרך', en: 'The road' },
     { he: 'איך תרגיל נראה', en: 'How a question works' },
-    { he: 'חמש דקות ביום', en: 'Five minutes a day' },
+    { he: 'הקצב שלכם', en: 'Your pace' },
     { he: 'איפה מתחילים', en: 'Where you start' },
     { he: 'מתחילים', en: 'Start' },
   ] as T2[],

@@ -363,6 +363,7 @@ import { SessionFrame } from './session/SessionFrame';
 import { summaryFrame } from '../engine/sessionFrame/summary';
 import { drillFrame, keyCells, keyPlanLead, keySessionSub, keyTitle, keyTitleIso, topicCells } from '../engine/sessionFrame/drills';
 import { isPianoSub, SUB_AREA, subOf as subOfStep, type PianoSubId } from '../engine/subAreas';
+import { aria } from './ariaWords';
 /** The sub-area a By topic session practises: its row's steps' sub-area (the most steps; a warm-up take is not it). */
 const mainSubOf = (f: FamilyDef | undefined): PianoSubId | null => {
   const n = new Map<PianoSubId, number>();
@@ -1095,7 +1096,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
   const modeW = view.k === 'run' && runMode ? <ModeWord mode={runMode} lang={lang} /> : null;
   const head = (title: React.ReactNode, back: () => void, spark?: React.ReactNode) => (
     <header className="screen-head">
-      <button className="icon-btn" onClick={back} aria-label="Back">
+      <button className="icon-btn" onClick={back} aria-label={aria('back', lang)}>
         <Icon k="back" />
       </button>
       <h1 title={typeof title === 'string' ? plainText(title) : undefined}>{view.k === 'run' && typeof title === 'string' && title.includes(' · ') ? (<><span className="st-title fit-title" data-title-len={titleLen(title.slice(0, title.indexOf(' · ')), RUN_TITLE_STEPS)}><BidiText text={title.slice(0, title.indexOf(' · '))} /></span><small className="st-sub"><RunSub text={title.slice(title.indexOf(' · ') + 3)} />{modeW && <span className="mode-word-tail">{modeW}</span>}</small></>) : view.k === 'run' && typeof title === 'string' ? (

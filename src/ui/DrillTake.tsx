@@ -96,6 +96,7 @@ import { specStoredAs } from '../engine/registry/owner';
 import { noteReplay, pendingCall } from '../storage/freshCall';
 import { hearingAllowance, hearingLine } from '../engine/practice/hearings';
 import { RbrChordRow } from './RbrChordRow';
+import { aria } from './ariaWords';
 
 /** The live marks of a running take, by note (slice 5): the same mark rule as the review, on the settled notes only. */
 function liveIndex(live: LiveTake | null | undefined): Map<string, NoteResult> | null {
@@ -187,7 +188,7 @@ const qOf = (d: Drill): number => (d.pulse === 8 ? 0.5 : 1);
  *  as the run's "1/12" items): bars when each line is one bar, else lines. */
 export type PagerUnit = { lang: 'en' | 'he'; bars: boolean };
 const PAGER_WORD = { en: { bars: ['Bar', 'Bars'], lines: ['Line', 'Lines'] }, he: { bars: ['תיבה', 'תיבות'], lines: ['שורה', 'שורות'] } } as const;
-export function useLineWindow(lines: number, beat: number, perLine: number, focus: number, size = 2, unit?: PagerUnit): { from: number; pager: React.ReactNode } {
+export function useLineWindow(lines: number, beat: number, perLine: number, focus: number, size = 2, unit?: PagerUnit, lang?: 'he' | 'en'): { from: number; pager: React.ReactNode } {
   const [page, setPage] = useState(0);
   const [lastFocus, setLastFocus] = useState(focus);
   if (focus !== lastFocus) {
@@ -199,7 +200,7 @@ export function useLineWindow(lines: number, beat: number, perLine: number, focu
   const pager =
     lines > size && follow === null ? (
       <div className="tab-pager" dir="ltr">
-        <button className="icon-btn" aria-label="Previous lines" disabled={from === 0} onClick={() => setPage(Math.max(0, from - size))}>
+        <button className="icon-btn" aria-label={aria('prevLines', unit?.lang ?? lang)} disabled={from === 0} onClick={() => setPage(Math.max(0, from - size))}>
           <Icon k="back" />
         </button>
         <small dir={unit?.lang === 'he' ? 'rtl' : 'ltr'} data-pager-unit={unit ? (unit.bars ? 'bars' : 'lines') : undefined}>
@@ -208,7 +209,7 @@ export function useLineWindow(lines: number, beat: number, perLine: number, focu
             {size > 1 ? `${from + 1}–${Math.min(lines, from + size)}` : from + 1} / {lines}
           </bdi>
         </small>
-        <button className="icon-btn" aria-label="Next lines" disabled={from + size >= lines} onClick={() => setPage(Math.min(lines - size, from + size))}>
+        <button className="icon-btn" aria-label={aria('nextLines', unit?.lang ?? lang)} disabled={from + size >= lines} onClick={() => setPage(Math.min(lines - size, from + size))}>
           <Icon k="fwd" />
         </button>
       </div>
@@ -290,7 +291,7 @@ export function DrillTab({ drill, fingering = false, picking = false, result, be
   // T5: strummed chords (three strings or more) — the chord now and the next one as small boxes with fingers; the tab
   // then shows one line at a time so the screen still fits a phone.
   const chordGroups = useMemo(() => strummedChords(ns), [drill, upTo]); // eslint-disable-line react-hooks/exhaustive-deps
-  const { from, pager } = useLineWindow(lines.length, lineBeat, perLine, Math.max(0, firstBad), chordGroups.length ? 1 : 2);
+  const { from, pager } = useLineWindow(lines.length, lineBeat, perLine, Math.max(0, firstBad), chordGroups.length ? 1 : 2, undefined, lang);
   const ci = chordGroups.length ? Math.max(0, chordGroups.reduce((k, g, i) => (g.beat <= beat + 0.02 ? i : k), 0)) : -1;
   const nextCi = ci >= 0 ? chordGroups.findIndex((g, i) => i > ci && g.sig !== chordGroups[ci].sig) : -1;
   const fingerLabel = !picking && fingering && cols.some((c) => c.bottom) ? GT.fingerRow[lang] : undefined;

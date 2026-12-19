@@ -86,6 +86,7 @@ import { ListDebrief, exitLog, sumTakeOf, type ExitLog } from './session/ListDeb
 import type { DrillSumTake } from '../engine/drills/sessionEnd';
 import { localDayOf } from '../engine/localDay';
 import { standardById, chartText } from '../engine/standardsLib';
+import { aria } from './ariaWords';
 
 type Lang = 'he' | 'en';
 export type TakeFn = (state: ItemState, evs: RatingEvent[], xp: number, m?: { verdict: string; hands: string; cv: number | null }) => void;
@@ -629,7 +630,7 @@ export function LickTrainerScreen({ lang, settings, items, onSettings, onTake, o
   };
   const head = (title: string, back: () => void) => (
     <header className="screen-head">
-      <button className="icon-btn" onClick={back} aria-label="Back">
+      <button className="icon-btn" onClick={back} aria-label={aria('back', lang)}>
         <Icon k="back" />
       </button>
       <h1>{title}</h1>

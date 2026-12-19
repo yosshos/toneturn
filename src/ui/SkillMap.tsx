@@ -50,6 +50,7 @@ import { closedSteps, type ClosedBy } from '../engine/needs';
 import { AheadRows, barHasAhead, barHasClosed, barHasHand, BarHead, BarLegend, BarSegs, CourseBarCard, GapLine, LevelSteps, PaceLine, sessionStartsOf, stepsOf } from './LevelBar';
 import { progressStores, useTrackLevels } from './courseProgress';
 import { hasTracks, levelsInTracks } from '../engine/tracks';
+import { ETUDE_CHOICE_MIN } from '../engine/etudes';
 import { isMulti, TrackRadars, TrackTable } from './TrackParts';
 
 /** Progress → Skills for the active course (SPEC-DESIGN-PASS §5.8 + the 2026-12-08 amendment): the full radar with
@@ -369,7 +370,7 @@ export function PieceSubLines({ a, lang }: { a: AreaRow; lang: Lang }) {
           {!l.counts && l.openTop !== undefined && (
             // owner round 2 (2026-12-18): Études holds the Repertoire level once every level has its études
             <small className="sm-hint" data-etudes-line="adding">
-              <LevelText k="etudesAdding" lang={lang} vars={{ n: l.openTop }} />
+              <LevelText k={l.openTop >= 0 ? 'etudesAdding' : 'etudesAdding0'} lang={lang} vars={{ n: l.openTop, k: ETUDE_CHOICE_MIN }} />
             </small>
           )}
           <PieceNeedLine need={l.need} lang={lang} area={l.sub} />

@@ -18,6 +18,7 @@ import { ChordChart } from './ChordChart';
 import '../reharm.css';
 import { Icon } from './icons';
 import { ExitLevelUp } from './session/ExitLevelUp';
+import { aria } from './ariaWords';
 
 type Lang = 'en' | 'he';
 const FAMS: FamilyId[] = ['k-tune', 'g-tune', 'b-tune'];
@@ -109,13 +110,13 @@ export function ReharmStudio({ family, lang, onRun }: { family: FamilyId; lang: 
           ))}
         </select>
         <div className="tab-pager" dir="ltr">
-          <button className="icon-btn" aria-label="Previous bars" disabled={page === 0} onClick={() => setPage(page - 1)}>
+          <button className="icon-btn" aria-label={aria('prevBars', lang)} disabled={page === 0} onClick={() => setPage(page - 1)}>
             <Icon k="back" />
           </button>
           <small>
             {first + 1}–{Math.min(hi.bars.length, first + PER)} / {hi.bars.length}
           </small>
-          <button className="icon-btn" aria-label="Next bars" disabled={page >= pages - 1} onClick={() => setPage(page + 1)}>
+          <button className="icon-btn" aria-label={aria('nextBars', lang)} disabled={page >= pages - 1} onClick={() => setPage(page + 1)}>
             <Icon k="fwd" />
           </button>
         </div>
