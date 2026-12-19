@@ -59,6 +59,15 @@ describe('level bar', () => {
     expect(repertoireBar({ level: 3, next: 4, passes: [], learning: [] }).segs[0].cells.every((c) => c.mark === 'left' && !c.piece)).toBe(true);
   });
 
+  it('Repertoire: three pieces learned but a named condition missing: one more open slot, never a promotion check (no round, owner 2026-12-19)', () => {
+    const three = ['a', 'b', 'c'].map((x) => ({ exerciseId: `rep:${x}`, tier: 4, at: T0 }));
+    const b = repertoireBar({ level: 3, next: 4, passes: three, learning: [], condition: true });
+    expect(b.segs.map((s) => s.kind)).toEqual(['pieces']);
+    expect(b.segs[0].cells.map((c) => c.mark)).toEqual(['ready', 'ready', 'ready', 'left']);
+    // without the condition flag the old guard keeps a bar below its level from being full (the check cell)
+    expect(repertoireBar({ level: 3, next: 4, passes: three, learning: [] }).segs.map((s) => s.kind)).toEqual(['pieces', 'check']);
+  });
+
   it('the engine already asks 3 pieces per level: the piano library holds ≥ 3 pieces at every tier 0–8', () => {
     const ex = libraryExercises('piano');
     for (let t = 0; t <= 8; t++) expect(ex.filter((e) => e.tier >= t).length, `tier ${t}`).toBeGreaterThanOrEqual(3);

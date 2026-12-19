@@ -95,20 +95,33 @@ export interface TierChecks {
   /** v1.8 §14.12 how many Solo sub-areas are open at t (the `solos` condition applies where ≥ 2 are). */
   soloSubsOpen?: (t: number) => number;
   /** SPEC-ETUDES §3.1 (the `parts` condition, beside character and memory): an area whose level t asks one item per
-   *  required part (Études: one learned étude per part). When set, at tier t the need is `requiredAt(t).length`, no key
-   *  condition, the tier keeps its own range (no ≥ 2 grouping), and each required part needs a non-transfer record of
-   *  that part at ≥ t. Absent = today's rule. */
+   *  required kind (Études, owner 2026-12-19: one étude of any kind at Levels 0–2, then one of each of two contrasting
+   *  kinds). When set, at tier t the need is `requiredAt(t).length`, no key condition, the tier keeps its own range (no
+   *  ≥ 2 grouping), and each required kind needs its own non-transfer record at ≥ t. Absent = today's rule. */
   parts?: TierParts;
 }
 export interface TierParts {
   /** The part an exercise or record id belongs to (null: none). */
   of: (exerciseId: string) => string | null;
-  /** The parts level t requires, in order. */
+  /** The kinds level t requires, in order; `PARTS_ANY` = a record of any kind. */
   requiredAt: (t: number) => string[];
 }
-/** SPEC-ETUDES §3.1 the required parts that no non-transfer record at ≥ t fills (the bar names the first). */
+/** A `requiredAt` token that any kind fills (Études Levels 0–2: one étude of any kind). */
+export const PARTS_ANY = '*';
+/** SPEC-ETUDES §3.1 the required kinds that no non-transfer record at ≥ t fills (the need line names them). Each record
+ *  fills one token: a concrete kind first, the any-kind token with what is left. */
 export function partsMissing(parts: TierParts, passes: readonly AxisPass[], t: number): string[] {
-  return parts.requiredAt(t).filter((p) => !passes.some((r) => !r.transfer && r.countsForRank !== false && r.tier >= t && parts.of(r.exerciseId) === p));
+  const kinds = passes.filter((r) => !r.transfer && r.countsForRank !== false && r.tier >= t).map((r) => parts.of(r.exerciseId)).filter((k): k is string => k !== null);
+  const req = parts.requiredAt(t);
+  const pool = [...kinds];
+  const left: string[] = [];
+  for (const p of req.filter((x) => x !== PARTS_ANY)) {
+    const i = pool.indexOf(p);
+    if (i < 0) left.push(p);
+    else pool.splice(i, 1);
+  }
+  for (const p of req.filter((x) => x === PARTS_ANY)) if (!pool.splice(0, 1).length) left.push(p);
+  return left;
 }
 
 /** v1.8 §14.5 over any 2 consecutive levels all 3 classes, from this level. */

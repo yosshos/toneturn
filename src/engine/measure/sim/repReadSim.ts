@@ -22,7 +22,7 @@ import { PIECE_FACTS } from '../../../content/library/pieceFacts';
 import { charClassOf, withRep } from '../../piece/repState';
 import { modelOfTable, modelOf, estimateLevel } from '../../piece/pieceDifficulty';
 import { repCtxOf, repertoireSkipsEtudes, transferPasses, type RepPieceLike } from '../../repertoireArea';
-import { etudeSubOf } from '../../etudes';
+import { etudePartOf } from '../../etudes';
 import type { PlanState, RepLog } from '../../piece/coach';
 import { newBpsState } from '../../piece/bps';
 import type { Piece } from '../../piece/score';
@@ -181,7 +181,7 @@ function lib(): Map<string, LibPiece> {
     if (it.period === 'jazz-roots') continue;
     // owner decision 2026-12-19: on the classical piano track a learned étude counts only in Études, never in Repertoire,
     // so this Repertoire learner's pool has none (the engine's own pool, repertoireArea.libraryExercises, skips them too)
-    if (repertoireSkipsEtudes('piano', 'classical') && etudeSubOf(it)) continue;
+    if (repertoireSkipsEtudes('piano', 'classical') && etudePartOf(it)) continue;
     const f = PIECE_FACTS[it.id];
     if (!f) continue;
     LIB.set(libraryPieceId(it.id), { id: it.id, exId: 'rep:' + libraryPieceId(it.id), level: labelOf(it).level, cls: charClassOf(it), bars: Math.max(1, f.b), model: modelOfTable(f.d) });

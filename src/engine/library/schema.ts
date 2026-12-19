@@ -119,10 +119,9 @@ export const TAG_FAMILY: Partial<Record<TechniqueTag, FamilyId>> = {
 /** The technique families an étude may be linked to (keys course, Technique area). */
 export const ETUDE_FAMILIES: FamilyId[] = ['fingers', 'scales', 'arpeggios', 'advanced', 'k-indep', 'control', 'accomp'];
 
-/** SPEC-ETUDES §2.2: the two parts of the Études area (Finger work from Level 0, Chords & hands from Level 3). */
+/** SPEC-ETUDES v0.4 (owner 2026-12-19): an étude's kind, the internal tag of the Études area's contrast check (from Level 3 two
+ *  études, one of each kind). Never a sub-area. */
 export type EtudePart = 'fingers' | 'figures';
-/** The default part of a family (a new étude's proposal; each piano étude carries its own explicit `part`). */
-export const ETUDE_SUB: Partial<Record<FamilyId, EtudePart>> = { fingers: 'fingers', scales: 'fingers', advanced: 'fingers', arpeggios: 'figures', 'k-indep': 'figures', control: 'figures', accomp: 'figures' };
 
 /** Where an item's notes come from: a seed excerpt in our own engraving, or a library score file (MusicXML / MIDI). */
 export type NoteSource = { kind: 'pd'; id: string } | { kind: 'score'; file: string };
@@ -183,7 +182,7 @@ export interface LibraryMeta {
   tempoMark?: string;
   /** Études: the technique family (default: the first tag that maps into a technique family). */
   family?: FamilyId;
-  /** SPEC-ETUDES §2.2: the Études part this piano étude trains (explicit, hand-set; not derived from tag order). */
+  /** SPEC-ETUDES §2.2: the kind this piano étude trains (explicit, hand-set; not derived from tag order): the contrast tag. */
   part?: EtudePart;
   /** SPEC-REPERTOIRE-READING §2.9 (a) / §5: hand-checked technique passages (piece bar indexes, performance order). They
    *  override the detector's spans (content/library/techSpans.ts, generated) where both exist; `by` and `at` say who

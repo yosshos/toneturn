@@ -1,4 +1,4 @@
-import { etudeSubOfLib } from '../engine/etudes';
+import { isEtudeLib } from '../engine/etudes';
 import { courseFamilies } from '../engine/areaMap';
 import { countNoun } from '../engine/plural';
 import { challengeFor } from '../engine/ranks';
@@ -4299,7 +4299,7 @@ export function App() {
     let live = true;
     // the light store (storage/pieceStore.ts), not the Pieces screen chunk: Today never waits for the piece coach
     void loadStoredPieces()
-      .then((ps) => live && (setPiecesDueN(piecesDue(ps, today).length), setCurPiece(currentLibraryPiece(ps)?.id ?? null), setCurEtude(currentLibraryPiece(ps.filter((sp) => !!etudeSubOfLib(sp.libId)))?.id ?? null), setStoredPieces(ps)))
+      .then((ps) => live && (setPiecesDueN(piecesDue(ps, today).length), setCurPiece(currentLibraryPiece(ps)?.id ?? null), setCurEtude(currentLibraryPiece(ps.filter((sp) => isEtudeLib(sp.libId)))?.id ?? null), setStoredPieces(ps)))
       .catch(() => {});
     return () => {
       live = false;

@@ -28,7 +28,7 @@ import { cellId, PIECE_CELL_VALUE, type DirectUnit } from './levelReq';
 import { touchEvidence, touchLineSub, touchSubAxis } from './piece/touchLayer';
 import type { PianoSubId } from './subAreas';
 import type { TrackId } from './styles';
-import { ETUDE_INSTRUMENTS, ETUDE_MIN_BARS, ETUDE_MIN_NOTES, etudeLongEnough, etudeSubOf, etudeSubOfLib, etudeTier, listedEtudeId, type EtudeSub } from './etudes';
+import { ETUDE_INSTRUMENTS, ETUDE_MIN_BARS, ETUDE_MIN_NOTES, etudeLongEnough, etudePartOf, etudePartOfLib, etudeTier, isEtudeLib, listedEtudeId, type EtudePart } from './etudes';
 
 export { pieceInstOfCourse };
 
@@ -70,7 +70,7 @@ export function libraryExercises(inst: PieceInstrumentId, track: TrackId | null 
   const out: AxisExercise[] = [];
   const skipEtudes = repertoireSkipsEtudes(inst, track);
   for (const it of libraryFor(inst)) {
-    if (skipEtudes && etudeSubOf(it)) continue;
+    if (skipEtudes && etudePartOf(it)) continue;
     const tier = libTier(it.id);
     if (tier === null) continue;
     const t = PIECE_FACTS[it.id]?.t ?? null;
@@ -218,7 +218,7 @@ export function repAreaInputs(course: CourseId, pieces: readonly RepPieceLike[],
   const inst = pieceInstOfCourse(course);
   if (!inst) return { exercises: [], passes: [], measured: [], pieces: [], days: [], sessions: [], teacher: false };
   const skipEtudes = repertoireSkipsEtudes(inst, track);
-  const mine = pieces.filter((sp) => pieceInstrument(sp.instrument).id === inst && !(skipEtudes && etudeSubOfLib(sp.libId)));
+  const mine = pieces.filter((sp) => pieceInstrument(sp.instrument).id === inst && !(skipEtudes && isEtudeLib(sp.libId)));
   const lib = libraryExercises(inst, track);
   const own: AxisExercise[] = [];
   const passes: AxisPass[] = [];
@@ -251,27 +251,27 @@ export function repAreaInputs(course: CourseId, pieces: readonly RepPieceLike[],
 // ---------------------------------------------------------------- the Études area (SPEC-ETUDES §3.1, §4.1, §9.1)
 
 export interface EtudeAreaInputs {
-  /** The piano's library études at their tier (`rep:lib:<id>`), each with its part. */
+  /** The piano's library études at their tier (`rep:lib:<id>`), each with its kind (the contrast tag). */
   exercises: AxisExercise[];
   /** One record per étude learned whole at its target tempo (never a half-learned or slower run). */
   passes: AxisPass[];
-  /** The part of an exercise or record id. */
-  partOf: (exerciseId: string) => EtudeSub | null;
-  /** Per stored étude: its part and repertoire state (the list, the "learning" line). */
-  pieces: { key: string; libId: string; sub: EtudeSub; state: RepState }[];
+  /** The kind of an exercise or record id (the contrast check's tag). */
+  partOf: (exerciseId: string) => EtudePart | null;
+  /** Per stored étude: its kind and repertoire state (the list, the "learning" line). */
+  pieces: { key: string; libId: string; part: EtudePart; state: RepState }[];
   sessions: Session[];
 }
 
-const ETUDE_EX = new Map<string, AxisExercise & { sub: EtudeSub }>();
+const ETUDE_EX = new Map<string, AxisExercise & { part: EtudePart }>();
 /** The library études as the area's exercises (cached: the library is bundled). */
-export function etudeExercises(): (AxisExercise & { sub: EtudeSub })[] {
+export function etudeExercises(): (AxisExercise & { part: EtudePart })[] {
   if (!ETUDE_EX.size)
     for (const it of libraryFor('piano')) {
-      const sub = etudeSubOf(it);
-      if (!sub || !etudeLongEnough(it.id)) continue;
+      const part = etudePartOf(it);
+      if (!part || !etudeLongEnough(it.id)) continue;
       const t = PIECE_FACTS[it.id]?.t ?? null;
       const id = REP_PREFIX + libraryPieceId(it.id);
-      ETUDE_EX.set(id, { id, tier: etudeTier(it), available: true, keys: t === null ? 0 : 1, ...(t === null ? {} : { keySet: [t] }), period: it.period, sub });
+      ETUDE_EX.set(id, { id, tier: etudeTier(it), available: true, keys: t === null ? 0 : 1, ...(t === null ? {} : { keySet: [t] }), period: it.period, part });
     }
   return [...ETUDE_EX.values()];
 }
@@ -300,19 +300,19 @@ export function etudeAreaInputs(course: CourseId, pieces: readonly RepPieceLike[
   const inst = pieceInstOfCourse(course);
   const own = !!inst && ETUDE_INSTRUMENTS.has(inst);
   const exs = own ? etudeExercises() : [];
-  const subOfEx = new Map(exs.map((e) => [e.id, e.sub]));
-  const partOf = (id: string): EtudeSub | null => subOfEx.get(id) ?? null;
+  const partOfEx = new Map(exs.map((e) => [e.id, e.part]));
+  const partOf = (id: string): EtudePart | null => partOfEx.get(id) ?? null;
   if (!own) return { exercises: [], passes: [], partOf, pieces: [], sessions: [] };
-  const mine = pieces.filter((sp) => pieceInstrument(sp.instrument).id === inst && sp.libId && etudeSubOfLib(sp.libId));
+  const mine = pieces.filter((sp) => pieceInstrument(sp.instrument).id === inst && sp.libId && isEtudeLib(sp.libId));
   const best = new Map<string, AxisPass>();
   const out: EtudeAreaInputs['pieces'] = [];
   for (const sp of mine) {
     const libId = listedEtudeId(sp.libId!);
-    const sub = etudeSubOfLib(libId)!;
+    const part = etudePartOfLib(libId)!;
     const key = libraryPieceId(libId);
     const ctx = repCtxOf(sp, now);
     const state = repStateOf(sp.plan, ctx);
-    out.push({ key, libId, sub, state });
+    out.push({ key, libId, part, state });
     if (state.u === null) continue;
     const tm = sp.plan.rep?.teacher;
     const byMark = !!tm?.learned;

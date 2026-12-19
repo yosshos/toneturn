@@ -37,7 +37,8 @@ const run = (d: number, bars: number, cold: boolean): RepLog => ({ at: at(d), ch
 /** Three level-1 library pieces of three classes / keys, each learned (two clean runs on two days, cold) and played cold
  *  clean again later (the performance round's evidence). */
 function learnedPieces(): RepPieceLike[] {
-  const lib = libraryFor('piano').filter((it) => labelOf(it).level === 1 && PIECE_FACTS[it.id]);
+  // pieces, not études: on the classical track a learned étude counts only in Études (owner 2026-12-19)
+  const lib = libraryFor('piano').filter((it) => labelOf(it).level === 1 && PIECE_FACTS[it.id] && it.type !== 'etude');
   const picks: typeof lib = [];
   for (const it of lib) if (!picks.some((p) => PIECE_FACTS[p.id].t === PIECE_FACTS[it.id].t || p.technique?.[0] === it.technique?.[0])) picks.push(it);
   return picks.slice(0, 3).map((it) => {

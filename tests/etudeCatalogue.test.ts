@@ -1,10 +1,11 @@
-// SPEC-ETUDES §3.3 / owner round 2 (2026-12-18): every level 0-8 holds at least 3 études in each part of the Études
-// area (Finger work from Level 0, Chords & hands from Level 3). Counted with the real functions (the library's admitted
+// SPEC-ETUDES §3.3 / owner round 2 (2026-12-18) and v0.4 (2026-12-19, one area, no sub-areas): every level 0-8 holds at
+// least 3 études for each kind the level asks (any kind at Levels 0-2; from Level 3 each of the two contrasting kinds,
+// 'fingers' and 'figures', the étude's internal `part` tag). Counted with the real functions (the library's admitted
 // items, the repertoire tiers), classical études only (no Joplin, no Hanon: Hanon lives in Drills).
 import { describe, expect, it } from 'vitest';
 import { libraryFor } from '../src/content/classicalLibrary';
 import { libraryExercises } from '../src/engine/repertoireArea';
-import { ETUDE_FAMILIES, ETUDE_SUB, etudeFamilyOf, type EtudePart } from '../src/engine/library/schema';
+import { ETUDE_FAMILIES, etudeFamilyOf, type EtudePart } from '../src/engine/library/schema';
 
 const ETUDES = libraryFor('piano').filter((m) => m.type === 'etude' && m.period !== 'jazz-roots' && !/^hanon/.test(m.id));
 const tiers = new Map(libraryExercises('piano').map((e) => [e.id.replace(/^rep:/, ''), e.tier]));
@@ -36,14 +37,13 @@ describe('Études catalogue floor', () => {
       expect(m.part, m.id).toMatch(/^(fingers|figures)$/);
       expect(ETUDE_FAMILIES, m.id).toContain(etudeFamilyOf(m));
     }
-    expect(Object.keys(ETUDE_SUB).sort()).toEqual([...ETUDE_FAMILIES].sort());
   });
   // OPEN GAPS (2026-12-18, after batch 3): Finger work L4 (1), L5 (0), L7 (2); Chords & hands L6 (2), L7 (0). Enable when filled.
-  it.skip('at least 3 études per part at every level (Chords & hands from Level 3)', () => {
+  it.skip('at least 3 études for each kind a level asks (any kind at Levels 0-2, each kind from Level 3)', () => {
     const c = etudeCounts();
     for (let l = 0; l <= 8; l++) {
-      expect(c.fingers[l], `Finger work L${l}`).toBeGreaterThanOrEqual(3);
-      if (l >= 3) expect(c.figures[l], `Chords & hands L${l}`).toBeGreaterThanOrEqual(3);
+      if (l < 3) expect(c.fingers[l] + c.figures[l], `any kind L${l}`).toBeGreaterThanOrEqual(3);
+      else for (const k of ['fingers', 'figures'] as const) expect(c[k][l], `${k} L${l}`).toBeGreaterThanOrEqual(3);
     }
   });
 });

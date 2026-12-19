@@ -30,7 +30,7 @@ import { realTuneById, rightsTier, type RealTune } from '../content/realMusic';
 import { LeadSheetImport } from './ImprovRules';
 import { loadMemo, memoProgress, MEMO_STEPS, moveTune, saveMemo, toggleMemoStep, TUNE_LISTS, tunesIn, type MemoState, type TuneList } from '../engine/practiceMethod';
 import { repHash, repViewOf, type RepView, type WayIn } from './practiceRoutes';
-import { myPieceCards, MyPiecesList, DELETE_ASK, DeleteAskText, deleteStoredPiece, loadPieces, openShelfPiece, type StoredPiece } from './Pieces';
+import { myPieceCards, MyPiecesList, pieceNeedsOf, DELETE_ASK, DeleteAskText, deleteStoredPiece, loadPieces, openShelfPiece, type StoredPiece } from './Pieces';
 import { libraryFillsView, RepShelfTop } from './RepShelf';
 import { pieceInstOfCourse } from '../engine/repertoireArea';
 import { planProgress } from '../engine/piece/coach';
@@ -148,6 +148,8 @@ export function RepertoireScreen(p: RepertoireProps) {
   const [scoresRev, setScoresRev] = useState(0);
   /** Owner 2026-12-13: the stored pieces, for the Continue block (the one source, Pieces.tsx myPieceCards). */
   const [stored, setStored] = useState<StoredPiece[]>([]);
+  // owner 2026-12-19: the My pieces header names each piece-fed area's next need (read once per pieces snapshot)
+  const mineNeeds = useMemo(() => pieceNeedsOf(pieceInstOfCourse(course), stored), [course, stored]);
   // owner 2026-12-13: entering Repertoire lands at the top (never at the scroll of the screen before it)
   useEffect(() => {
     if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') window.scrollTo(0, 0);
@@ -326,7 +328,7 @@ export function RepertoireScreen(p: RepertoireProps) {
       {p.tabs}
       {/* owner 2026-12-13 / 2026-12-18: My pieces first, under the header — above the search, the bar and the shelf */}
       {!q.trim() && p.onShelfPiece && pieceInstOfCourse(course) && (
-        <MyPiecesList rows={myPieceCards(stored.filter((x) => pieceInstOf(x) === pieceInstOfCourse(course)), lang)} lang={lang} onOpen={(id) => p.onShelfPiece!(id)} />
+        <MyPiecesList rows={myPieceCards(stored.filter((x) => pieceInstOf(x) === pieceInstOfCourse(course)), lang)} lang={lang} onOpen={(id) => p.onShelfPiece!(id)} needs={mineNeeds} />
       )}
       <label className="lb-search">
         <LineIcon k="search" size={18} />

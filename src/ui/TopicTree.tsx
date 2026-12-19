@@ -292,8 +292,8 @@ const EXTRA: Record<TreeExtra, { name: T2; hint: T2 }> = {
   studio: { name: { en: 'Over a band', he: 'עם להקה' }, hint: { en: 'Phrasing, vary it, trading fours, over the band', he: 'פרייזינג, וריאציות וחילופי ארבע, עם הלהקה' } },
   // B5 (the improvisation ladder engine) adds the row; until then the source never lists it
   stages: { name: { en: 'Improvisation stages', he: 'שלבי אלתור' }, hint: { en: 'Level by level', he: 'רמה אחר רמה' } },
-  // SPEC-ETUDES: drawn by the hub (`etudesOf`: the part's étude list), never as a link row
-  etudes: { name: { en: 'Études', he: 'אטיודים' }, hint: { en: 'Library études for this part', he: 'אטיודים מהספרייה לחלק הזה' } },
+  // SPEC-ETUDES v0.4: drawn by the hub (`etudesOf`: the area's need line and étude list), never as a link row
+  etudes: { name: { en: 'Études', he: 'אטיודים' }, hint: { en: 'Library études', he: 'אטיודים מהספרייה' } },
 };
 
 export interface TopicTreeProps {
@@ -321,7 +321,7 @@ export interface TopicTreeProps {
   onExtra: (k: TreeExtra) => void;
   /** Extra content after an area's sub-areas (the jazz track's études under Technique). */
   afterArea?: (area: string) => ReactNode;
-  /** SPEC-ETUDES §5.5: an Études part's list of library études (its sub-area's slot); absent = not drawn. */
+  /** SPEC-ETUDES v0.4: the Études area's list of library études (its one row's slot); absent = not drawn. */
   etudesOf?: (sub: string) => ReactNode;
 }
 
