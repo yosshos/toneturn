@@ -602,11 +602,12 @@ function pianoCompose(s: DrillSpec, op: number): Drill {
   return { ...d, beats: total, show: 'chart', chart: chartOf(key, cs.map((c) => ({ d: c.d, q: c.q, beats: c.beats }))), click: '24' };
 }
 
-/** Level rows: [kind, options, rating, en, he, tempo?, hands?]. One row = one level; level numbers follow the rating. */
+/** Level rows: [kind, options, rating, en, he, tempo?, hands?]. One row = one level; level numbers follow the rating (none =
+ *  placed by its content tier, path.ts pianoRating). */
 type Row = {
   kind: string;
   ops: number[];
-  rating: number;
+  rating?: number;
   en: string;
   he: string;
   tempo?: [number, number];
@@ -618,8 +619,8 @@ type Row = {
 };
 export const HL_ROWS: Row[] = [
   { kind: 'hl-arps-down', ops: [0, 1, 2], rating: 1100, en: 'Major arpeggios chromatically down', he: 'ארפג׳ים מז׳וריים בירידה כרומטית' },
-  { kind: 'hl-abc', ops: [0, 1, 2, 3], rating: 1180, en: 'The ABCs: note by note, in 3rds, a half step below each 3rd', he: 'האלף־בית: צליל אחר צליל, בטרצות, חצי טון מתחת לכל טרצה' },
-  { kind: 'hl-eight', ops: [0, 1, 3, 5, 7, 9, 11], rating: 1230, en: 'The dominant rule from every degree: one, or none', he: 'חוק הדומיננט מכל דרגה: אחד, או אף אחד' },
+  { kind: 'hl-abc', ops: [0, 1, 2, 3], en: 'The ABCs: note by note, in 3rds, a half step below each 3rd', he: 'האלף־בית: צליל אחר צליל, בטרצות, חצי טון מתחת לכל טרצה' },
+  { kind: 'hl-eight', ops: [0, 1, 3, 5, 7, 9, 11], en: 'The dominant rule from every degree: one, or none', he: 'חוק הדומיננט מכל דרגה: אחד, או אף אחד' },
   { kind: 'hl-imp-arps', ops: [0, 1, 2], rating: 1250, en: 'The three important arpeggios', he: 'שלושת הארפג׳ים החשובים' },
   { kind: 'hl-outline', ops: [0], rating: 1260, en: 'Scale outline: the blues', he: 'מתאר סולמות: הבלוז' },
   { kind: 'hl-chrom', ops: [0], rating: 1300, en: "Barry's chromatic scale: major", he: 'הסולם הכרומטי של בארי: מז׳ור', extra: [{ hands: 'L' }] },
@@ -661,7 +662,7 @@ export const HL_ROWS: Row[] = [
 /** A row's level number (its own, else its place). */
 const hlNum = (r: Row, i: number): number => r.n ?? i + 1;
 /** Path difficulty of each k-harrisline level (path.ts KEYS_LEVEL_DIFF). */
-export const HL_LEVEL_DIFF: Record<string, number> = Object.fromEntries(HL_ROWS.map((r, i) => [`k-harrisline-${hlNum(r, i)}`, r.rating]));
+export const HL_LEVEL_DIFF: Record<string, number> = Object.fromEntries(HL_ROWS.flatMap((r, i) => (r.rating === undefined ? [] : [[`k-harrisline-${hlNum(r, i)}`, r.rating]])));
 
 /** The keys family: 35 levels, ~1100 (arpeggios chromatically down) to ~1750 (your line in a tune). */
 export function harrisLineFamily(): FamilyDef {

@@ -136,5 +136,6 @@ export function bassNolaFamily(L0: BLFn, fam: BFamFn): GuitarFamilyDef {
   };
 }
 
-/** Path places (KEYS_LEVEL_DIFF): no gates, difficulty by level. */
-export const NOLA_LEVEL_DIFF: Record<string, number> = Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`k-nola-${i + 1}`, 900 + 55 * i]));
+/** Path places (KEYS_LEVEL_DIFF): no gates, difficulty by level (900 + 55 a level); k-nola-1, -2 and -4 are placed by
+ *  their content tier (path.ts pianoRating). */
+export const NOLA_LEVEL_DIFF: Record<string, number> = Object.fromEntries([3, 5, 6, 7, 8, 9].map((n) => [`k-nola-${n}`, 900 + 55 * (n - 1)]));

@@ -259,14 +259,16 @@ describe('k-tpair: the keys family', () => {
     for (const id of [...TPAIR_LEVEL_IDS.keys, ...TPAIR_LEVEL_IDS.guitar, ...TPAIR_LEVEL_IDS.bass]) {
       const st = steps.find((s) => s.id === `tech:${id}`);
       expect(st, id).toBeDefined();
-      expect(st!.difficulty, id).toBe(TPAIR_PLACEMENT[id]);
-      expect(st!.difficulty).toBeGreaterThanOrEqual(1350);
+      // k-tpair-1 (Level 5, rung home tier) is rated in its band since 2026-12-19 (path.ts pianoRating): first of the family
+      if (id === 'k-tpair-1') expect(st!.difficulty).toBeLessThan(TPAIR_PLACEMENT['k-tpair-2']);
+      else expect(st!.difficulty, id).toBe(TPAIR_PLACEMENT[id]);
+      expect(st!.difficulty).toBeGreaterThanOrEqual(id === 'k-tpair-1' ? 1240 : 1350);
       expect(st!.difficulty).toBeLessThanOrEqual(Math.min(1850, PATH_CAP));
     }
     // levels 1–16 rise in level order; the L-022 voice-leading rows (17–18) were appended (ids never move), so like the other
     // appended levels (scales-37, arpeggios-15) they sit at their place on the voicing strand: 17 after alternating inversions
     // (k-tpair-4), 18 after block chords (k-tpair-10), still rising between themselves (encoreDifficulty k-tpair ρ)
-    const main = KTP_ROWS.slice(0, 16).map((r) => r.rating);
+    const main = KTP_ROWS.slice(1, 16).map((r) => r.rating!);
     expect(main).toEqual([...main].sort((a, b) => a - b));
     expect(TPAIR_PLACEMENT['k-tpair-4']).toBeLessThan(TPAIR_PLACEMENT['k-tpair-17']);
     expect(TPAIR_PLACEMENT['k-tpair-17']).toBeLessThan(TPAIR_PLACEMENT['k-tpair-5']);

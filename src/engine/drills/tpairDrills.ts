@@ -435,10 +435,10 @@ export function genTpairKeys(s: DrillSpec): Drill {
 
 // ───────────────────────────── keys catalogue ─────────────────────────────
 
-type Row = { kind: string; ops: number[]; rating: number; en: string; he: string; tempo: [number, number]; hands?: 'R' | 'RL' };
+type Row = { kind: string; ops: number[]; /** none = placed by its content tier (path.ts pianoRating) */ rating?: number; en: string; he: string; tempo: [number, number]; hands?: 'R' | 'RL' };
 const o = tpOp;
 export const KTP_ROWS: Row[] = [
-  { kind: 'tpk-pat', ops: [o('dorian', 0), o('lydian', 0), o('mixo-no11', 0)], rating: 1350, en: 'Pairs in root position, 1-3-5 up and back', he: 'זוגות במצב יסודי, 1-3-5 למעלה ובחזרה', tempo: [60, 120], hands: 'R' },
+  { kind: 'tpk-pat', ops: [o('dorian', 0), o('lydian', 0), o('mixo-no11', 0)], en: 'Pairs in root position, 1-3-5 up and back', he: 'זוגות במצב יסודי, 1-3-5 למעלה ובחזרה', tempo: [60, 120], hands: 'R' },
   { kind: 'tpk-pat', ops: [o('dorian', 1), o('ionian', 2), o('aeolian', 1), o('mixo-no11', 2)], rating: 1400, en: 'The other permutations: 3-5-1 and 5-1-3', he: 'הפרמוטציות האחרות: 3-5-1 ו־5-1-3', tempo: [60, 120], hands: 'R' },
   { kind: 'tpk-close', ops: [o('dorian'), o('lydian'), o('mixolydian'), o('altered')], rating: 1420, en: 'Pair triads over the root', he: 'משולשי הזוג מעל השורש', tempo: [60, 100], hands: 'RL' },
   { kind: 'tpk-pat', ops: [o('lydian-dom', 3), o('half-dim', 3), o('lydian', 3)], rating: 1450, en: 'Alternating inversions', he: 'היפוכים מתחלפים', tempo: [60, 120], hands: 'R' },
@@ -714,7 +714,7 @@ export function bassTpairFamily(L: BLFn, fam: BFamFn): GuitarFamilyDef {
 
 /** The rows' ratings by level id (must equal ../tpairPlacement.ts, which the path reads; tests check it). */
 export const TPAIR_ROW_RATINGS: Record<string, number> = {
-  ...Object.fromEntries(KTP_ROWS.map((r, i) => [`k-tpair-${i + 1}`, r.rating])),
+  ...Object.fromEntries(KTP_ROWS.flatMap((r, i) => (r.rating === undefined ? [] : [[`k-tpair-${i + 1}`, r.rating]]))),
   ...Object.fromEntries(GTP_ROWS.map((r, i) => [`g-tpair-${i + 1}`, r.rating])),
   ...Object.fromEntries(BTP_ROWS.map((r, i) => [`b-tpair-${i + 1}`, r.rating])),
 };

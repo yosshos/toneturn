@@ -123,10 +123,13 @@ describe('the known misplacements now sit in their grade band (AUDIT-6)', () => 
     // keys
     ['tech:control-11', G(0), G(1) + 20], // five-finger sight-reading: Initial–G1
     ['tech:scales-28', G(1), G(2) + 20], // major pentatonic: RSL G1–G2
-    ['tech:scales-29', G(2), G(3)], // blues: RSL G3
-    ['tech:scales-19', G(2), G(4)], // Dorian: RSL G1–G2 (each hand), within a grade or two
+    // scales-29 (blues), scales-19 (Dorian each hand) and arpeggios-9 (minor inversions each hand) are placed by their content
+    // tier since 2026-12-19 (path.ts pianoRating; docs/AUDIT-RATING-TIER.md): Level 3, 3 and 4 (SPEC-PIANO-DEPTH §12,
+    // canon-gap A16), the band of each level
+    ['tech:scales-29', 1060, 1149], // Level 3
+    ['tech:scales-19', 1060, 1149], // Level 3
     ['tech:scales-7', G(2), G(3)], // chromatic: ABRSM G2–G3
-    ['tech:arpeggios-9', 900, 960], // curriculum flow K7: after the minor triads hands together (arpeggios-3, 910)
+    ['tech:arpeggios-9', 1150, 1239], // Level 4; still after the minor triads hands together (arpeggios-3, Level 3: K7)
     ['tech:control-10', G(2), G(3)], // pedal: RCM G2–G3
     ['tech:scales-15', 990, 1060],
     ['tech:k-rhythm-2', G(4), G(6)], // 3:2, 4:3: ABRSM G5–G6

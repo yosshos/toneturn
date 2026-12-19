@@ -1076,12 +1076,13 @@ function genBorrowGuitar(s: DrillSpec, tu: Tuning, key: number): Drill {
 
 // ───────────────────────────── catalogues ─────────────────────────────
 
-/** Path difficulty of the piano levels (path.ts KEYS_LEVEL_DIFF): lines and 3rds ~900–1100, triads and 7ths 1100–1350, drops and borrowing 1350–1650. */
-export const K_HARM_DIFF: Record<string, number> = Object.fromEntries([900, 940, 980, 1010, 1050, 1090, 1110, 1140, 1170, 1200, 1230, 1260, 1300, 1340, 1380, 1450, 1520, 1600, 1360, 1400, 1440, 1480, 1540, 1600, 1650, 1560, 1580, 1600, 1620, 1640, 1670, 1700, 1450, 1500, 1620, 1460, 1500, 1520, 1680, 1480, 1420, 1690, 1000, 1010, 1150, 1180, 1400, 1430,
+/** Path difficulty of the piano levels (path.ts KEYS_LEVEL_DIFF) by level number: lines and 3rds ~900–1100, triads and 7ths
+ *  1100–1350, drops and borrowing 1350–1650; null = placed by its content tier (path.ts pianoRating). */
+export const K_HARM_DIFF: Record<string, number> = Object.fromEntries([900, 940, null, null, null, 1090, null, null, null, null, 1230, null, null, null, null, null, null, null, 1360, 1400, 1440, 1480, null, null, null, 1560, 1580, null, 1620, 1640, 1670, 1700, 1450, 1500, null, 1460, 1500, null, 1680, 1480, 1420, 1690, 1000, 1010, null, null, null, null,
   // canon wave 2 (k-sharm-49 … -64): as pianoScaleHarmFamily's diff arguments
-  1310, 1320, 1500, 1520, 1380, 1400, 1620, 1640, 1250, 1270, 1440, 1560, 1600, 1460, 1580, 1600,
+  null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
   // SPEC-LH-FOUNDATIONS §4.1 (k-sharm-65 … -69): each below the first step that plays its voicing
-  850, 925, 1320, 1370, 1330].map((d, i): [string, number] => [`k-sharm-${i + 1}`, d]).concat([
+  850, 925, 1320, 1370, null].flatMap((d, i): [string, number][] => (d === null ? [] : [[`k-sharm-${i + 1}`, d]])).concat([
   // SPEC-LH-FOUNDATIONS v0.2 §14.3 V1: k-sharm-71 (k-sharm-70 stays reserved for H8), before k-lh-3 (860)
   ['k-sharm-71', 855],
   // SPEC-HARMONY-ORDER v0.2 §3.1 (the moved k-sharm rows above: 43, 44, 49, 50, 67, 68, 69): the six new stage steps

@@ -154,4 +154,5 @@ export function keysOddFamily(): FamilyDef {
   };
 }
 
-export const ODD_LEVEL_DIFF: Record<string, number> = Object.fromEntries(Array.from({ length: 7 }, (_, i) => [`k-odd-${i + 1}`, 1150 + 60 * i]));
+/** Path places (KEYS_LEVEL_DIFF): 1150 + 60 a level; k-odd-1, -2, -3 and -5 are placed by their content tier (path.ts pianoRating). */
+export const ODD_LEVEL_DIFF: Record<string, number> = Object.fromEntries([4, 6, 7].map((n) => [`k-odd-${n}`, 1150 + 60 * (n - 1)]));

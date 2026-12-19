@@ -99,7 +99,8 @@ describe('the new top-tier levels', () => {
     const tierOf = (r: number) => Math.min(8, Math.max(0, Math.floor((r - 700) / 90) - 1));
     for (const id of ['k-hlfast-1', 'k-hlfast-4', 'advanced-11', 'k-indep-13', 'k-bebop-11']) expect(tierOf(diff(id)), id).toBe(8);
     expect(tierOf(diff('advanced-10'))).toBe(7);
-    expect(tierOf(diff('arpeggios-17'))).toBe(6);
+    // arpeggios-17's content tier is Level 8 (topLadder rung home tier); its rating follows it since 2026-12-19 (path.ts pianoRating)
+    expect(tierOf(diff('arpeggios-17'))).toBe(8);
     for (const [id, g] of [['g-picking-11', 4], ['g-legato-9', 6], ['g-picking-12', 7], ['g-legato-10', 8], ['g-picking-13', 8]] as const) expect((level(id) as { grade?: number }).grade, id).toBe(g);
   });
 });

@@ -51,22 +51,13 @@ export const KEYS_PLACEMENT: Record<string, number> = {
   'scales-7': 900,
   // RSL keys G1–G2: C / G major pentatonic (after hands together, 840).
   'scales-28': G(2), // 880
-  // RSL keys G3: C blues.
-  'scales-29': G(3) - 10, // 960
   // Zoom-out A J13: the minor pentatonic in minor keys, after the major pentatonic and before the blues scale.
   'scales-37': G(2) + 20, // 900
-  // RSL keys G1–G2: A Dorian — each hand, then hands together (a grade later). The other modes keep the owner's
-  // AUDIT-SCALES order after the jazz scales; Mixolydian moves to G6 with Dorian's hands-together level ahead of it.
-  'scales-19': 1000,
+  // A Dorian hands together (RSL keys G3–G4).
   'scales-20': G(4), // 1060
-  'scales-21': G(6), // 1240
   // Melodic and natural minor, each hand (two octaves): the step before minor hands together (scales-6, 1050) — it
   // sat at 1680, after scales-6 / scales-18 had taught the same.
   'scales-15': 1020,
-  // Minor triads in inversions, each hand: right after the major inversions (arpeggios-2, 840), not at 1330.
-  // Curriculum flow (Instruments audit K7): after the major and minor triads hands together (arpeggios-3, 910), so minor
-  // triads are played in root position before their inversions.
-  'arpeggios-9': 930,
   // Minor broken and blocked chords: with the broken chords through the inversions (arpeggios-8, 1260).
   'arpeggios-14': 1300,
   // RCM G2–G3 pieces: direct and legato pedal (the only pedal level sat at 1400).
@@ -75,14 +66,12 @@ export const KEYS_PLACEMENT: Record<string, number> = {
   'control-11': 780,
   // ABRSM G3: wider range, mixed rhythms, hands together.
   'control-12': 1000,
-  // MEASUREMENT-AUDIT §7 (dynamics as shapes): ABRSM / Trinity ask for a crescendo / diminuendo through a scale from
-  // G3–G4; contrary motion with dynamics G4; the chromatic scale with dynamics G5; p at speed in 16ths G6.
-  'control-13': G(4), // 1060: diminuendo up, crescendo down (against the scale's pull)
+  // MEASUREMENT-AUDIT §7 (dynamics as shapes): contrary motion with dynamics G4; the chromatic scale with dynamics G5; p at
+  // speed in 16ths G6.
   'control-14': 1100, // contrary motion: louder out, softer in
   'control-15': G(5), // 1150: chromatic with dynamics (cresc / terraced)
   'control-16': G(6), // 1240: soft at speed (p, pp in 16ths)
-  // Theory G2–G5: plagal and deceptive cadences before the Neapolitan and augmented 6th (G7–G8).
-  'cadences-6': 1050,
+  // Theory G7–G8: the Neapolitan and the augmented 6th.
   'cadences-5': G(7), // 1330
   // ABRSM G5–G6: 3 against 2 and 4 against 3 (the same content as advanced-2, 1190) — not at 980.
   'k-rhythm-2': 1150,
@@ -92,15 +81,10 @@ export const KEYS_PLACEMENT: Record<string, number> = {
   'k-impro-5': 1000,
   'k-impro-6': 1080,
   'k-impro-7': 1120,
-  // TECHNIQUE-COVERAGE-AUDIT §4.6. Hanon Part I in all 12 keys, hands together in 16ths at up to ♩ = 80: ABRSM / Trinity
-  // G6–G7 study speed, after Hanon No. 1 in 16ths (fingers-6); the notes' difficulty agrees (encore model ~1270–1320).
-  'fingers-15': G(6), // 1240
-  'fingers-16': G(6) + 30, // 1270
+  // TECHNIQUE-COVERAGE-AUDIT §4.6. Hanon Part I Nos. 11–20 in all 12 keys, hands together in 16ths at up to ♩ = 80:
+  // ABRSM / Trinity G6–G7 study speed; the notes' difficulty agrees (encore model ~1270–1320).
   'fingers-17': G(6) + 60, // 1300
   'fingers-18': G(7), // 1330
-  // Contrary-motion minor, dominant and diminished 7th arpeggios: ABRSM G5; 7ths at 4 octaves hands together: ABRSM G6.
-  'arpeggios-15': G(5), // 1150
-  'arpeggios-16': G(6), // 1240
   // The canon-gap levels (2026-12-19, AUDIT-TECH-CANON §6, SPEC-PIANO-DEPTH §13): each at the base of its content tier's
   // band (tierBase), never by its index in the family — an index placement re-spaced every level of the family before
   // it (arpeggios, accomp, scales were squeezed by their new levels). Order inside a tier: +6 a step.
