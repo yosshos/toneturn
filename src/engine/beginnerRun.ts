@@ -14,9 +14,13 @@ import { rng } from './newGamesKit';
 import { beatClicks, countInBeats, countInClicks } from './drills/timeline';
 import { MAJOR_KEY_NAMES } from './keyNames';
 
-export type BGame = 'staffrunner' | 'rootcatch' | 'strumchange' | 'rebound' | 'singback';
+export type BGame = 'staffrunner' | 'rootcatch' | 'strumchange' | 'rebound' | 'singback' | 'singline';
+/** The five beginner games (path, workout, boards). Sing Your Line (SPEC-SING-YOUR-LINE) runs on the same run frame
+ *  but is a ladder game outside the path and the workout, so it is a BGame and not in this list. */
 export const B_GAMES: BGame[] = ['staffrunner', 'rootcatch', 'strumchange', 'rebound', 'singback'];
-export const isBGame = (g: string): g is BGame => (B_GAMES as string[]).includes(g);
+export const isBGame = (g: string): g is BGame => (B_GAMES as string[]).includes(g) || g === 'singline';
+/** A run's level range: the beginner games' six tiers (1–6), a ladder game's levels 0–8 (SPEC-SING-YOUR-LINE §6.1). */
+export const levelRange = (game?: BGame): [number, number] => (game === 'singline' ? [0, 8] : [1, 6]);
 
 export const B_LAPS = 6;
 export const B_LIVES = 3;
@@ -31,7 +35,11 @@ export const B_BOOST_MAX = 5;
 export const B_CLEAR = 80;
 
 export const bLevel = (t: DynName): number => ({ pp: 1, p: 2, mp: 3, mf: 4, f: 5, ff: 6 })[t];
-export const clampLevel = (lv: number): number => Math.max(1, Math.min(6, Math.round(lv) || 1));
+export const clampLevel = (lv: number, game?: BGame): number => {
+  const [lo, hi] = levelRange(game);
+  const r = Math.round(lv);
+  return Math.max(lo, Math.min(hi, Number.isFinite(r) ? r : lo));
+};
 
 /** One thing to play in a lap. */
 export interface BTarget {
@@ -64,6 +72,8 @@ export interface BCall {
 
 export interface BLap {
   game: BGame;
+  /** A ladder game's stage (SPEC-SING-YOUR-LINE §4.3). */
+  stage?: 'a' | 'b' | 'c' | 'd';
   level: number;
   /** Lap index in the run (0-based). */
   lap: number;
@@ -95,13 +105,13 @@ export type BMark = 'hit' | 'wrong' | 'miss';
 export type BJudge = (t: BTarget, e: BEvent) => 'right' | 'wrong' | 'skip';
 
 /** The window (ms) round a target: early / late, never more than 45 % of the gap to the next target. */
-export function bWindow(lap: Pick<BLap, 'targets' | 'bpm' | 'level'>, slack = 1): { early: number; late: number } {
+export function bWindow(lap: Pick<BLap, 'targets' | 'bpm' | 'level'> & { game?: BGame }, slack = 1): { early: number; late: number } {
   const beat = 60000 / lap.bpm;
   let gap = Infinity;
   const bs = lap.targets.map((t) => t.beat).sort((a, b) => a - b);
   for (let i = 1; i < bs.length; i++) gap = Math.min(gap, bs[i] - bs[i - 1]);
   const cap = Number.isFinite(gap) ? 0.45 * gap * beat : Infinity;
-  const lv = clampLevel(lap.level);
+  const lv = clampLevel(lap.level, (lap as Partial<BLap>).game);
   // beginner windows: generous at pp, tighter up the tiers (ms, before the cap)
   const late = Math.min(cap, slack * (lv <= 2 ? 0.45 : lv <= 4 ? 0.38 : 0.3) * beat, slack * 320);
   const early = Math.min(cap, slack * (lv <= 2 ? 0.35 : 0.3) * beat, slack * 260);
@@ -207,6 +217,8 @@ export interface BSave {
   seed: number;
   tier?: DynName;
   level: number;
+  /** A ladder game's stage (SPEC-SING-YOUR-LINE §6.1: BSave gains the stage). */
+  stage?: 'a' | 'b' | 'c' | 'd';
   /** The next lap to play (= laps played). */
   lap: number;
   lives: number;
@@ -221,7 +233,7 @@ export interface BSave {
   /** Laps passed. */
   passed: number;
 }
-export const newBSave = (game: BGame, seed: number, level: number, input: 'mic' | 'midi', tier?: DynName): BSave => ({ v: 1, game, seed: seed >>> 0, level: clampLevel(level), lap: 0, lives: B_LIVES, hits: 0, total: 0, boost: 0, input, keys: [], passed: 0, ...(tier ? { tier } : {}) });
+export const newBSave = (game: BGame, seed: number, level: number, input: 'mic' | 'midi', tier?: DynName, stage?: BSave['stage']): BSave => ({ v: 1, game, seed: seed >>> 0, level: clampLevel(level, game), lap: 0, lives: B_LIVES, hits: 0, total: 0, boost: 0, input, keys: [], passed: 0, ...(tier ? { tier } : {}), ...(stage ? { stage } : {}) });
 export function isBSave(x: unknown, game: BGame): x is BSave {
   const s = x as BSave | null;
   return !!s && s.v === 1 && s.game === game && typeof s.seed === 'number' && typeof s.lap === 'number' && typeof s.lives === 'number' && Array.isArray(s.keys);
@@ -243,14 +255,14 @@ export function afterLap(s: BSave, lap: Pick<BLap, 'key' | 'bpm'>, o: BLapOutcom
 }
 export const runOver = (s: Pick<BSave, 'lap' | 'lives'>): boolean => s.lives <= 0 || s.lap >= B_LAPS;
 /** Points per target caught (harder tiers more). */
-export const bPoints = (level: number): number => 4 + clampLevel(level);
+export const bPoints = (level: number, game?: BGame): number => 4 + clampLevel(level, game);
 
 /** The finished run for XP, tiers, ratings, boards and key mastery. */
 export function bResult(s: BSave, lastBpm: number) {
   const accuracy = Math.round((100 * s.hits) / Math.max(1, s.total));
   return {
     game: s.game,
-    score: s.hits * bPoints(s.level),
+    score: s.hits * bPoints(s.level, s.game),
     detail: {
       right: s.hits,
       wrong: Math.max(0, s.total - s.hits),
@@ -259,8 +271,9 @@ export function bResult(s: BSave, lastBpm: number) {
       passed: s.passed,
       rounds: s.lap,
       bpm: lastBpm,
-      level: s.level,
+      level: clampLevel(s.level, s.game),
       input: s.input,
+      ...(s.stage ? { stage: s.stage } : {}),
       ...(s.tier ? { tier: s.tier } : {}),
       ...(s.keys.length ? { keyTakes: s.keys } : {}),
     },

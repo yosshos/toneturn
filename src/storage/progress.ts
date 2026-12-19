@@ -47,7 +47,7 @@ export const compactTags = (tags: Tag[]): Tag[] | undefined => (tags.length ? ta
 import { ratingGain, SKILLS, type RatingEvent, type Ratings } from '../engine/rating';
 import { bumpCount, foldFromMemo, mergeBase, mergeCounts, mergePeaks, mergeRecords, mergeStatsDays, mergeStatsHours, statsAfterEvents, statsAfterResult, trimIntoBase } from '../engine/stats';
 import { gameEvents } from '../engine/gameRating';
-import { afterRun, clearsRun, gameXp, gameXpLeft, isTier, TIERS, tierDifficulty, tierKey, tierSpec, type DailyBand, type DynName, type GameTiers } from '../engine/gameTiers';
+import { afterRun, clearsRun, gameXp, gameXpLeft, isTier, ladderAfterRun, LADDER_STAGES, TIERS, tierDifficulty, tierKey, tierSpec, type DailyBand, type DynName, type GameTiers, type LadderStage } from '../engine/gameTiers';
 import { medalFor, weekId, type Medal } from '../engine/adaptive';
 import type { Naming } from '../engine/pitch';
 import type { KV } from './kv';
@@ -1228,6 +1228,14 @@ export const isGameResult = (lessonId: string) => lessonId.startsWith(GAME_RESUL
  * demotion), and the game's XP (× tier, at most 25, at most 100 a day from games) is recorded as a result with the
  * course, so the weekly league, the daily goal ring and the per-course split see games. Pure and idempotent by `runId`.
  */
+/** A ladder game's run (GameTierSpec.ladder): its level, stage and line from the run detail, else null. */
+function ladderRun(game: string, detail: unknown): { level: number; stage: LadderStage; line: number } | null {
+  const spec = tierSpec(game);
+  const d = (detail && typeof detail === 'object' ? detail : {}) as Record<string, unknown>;
+  if (!spec?.ladder || typeof d.level !== 'number' || !LADDER_STAGES.includes(d.stage as LadderStage)) return null;
+  return { level: d.level, stage: d.stage as LadderStage, line: typeof d.line === 'number' ? d.line : 0 };
+}
+
 export function applyGameRun(
   p: Progress,
   run: { game: string; tier: DynName; score: number; detail?: unknown; runId: string; course?: import('../engine/courses').CourseId; pass?: boolean },
@@ -1239,7 +1247,15 @@ export function applyGameRun(
   const pass = run.pass ?? clearsRun(run.game, run.tier, run.score, run.detail);
   const at = now.toISOString();
   const runPart = run.detail && typeof run.detail === 'object' && typeof (run.detail as { part?: unknown }).part === 'string' ? (run.detail as { part: string }).part : undefined;
-  const { state, newlyCleared } = afterRun(p.gameTiers?.[key], run.tier, pass, run.score, at, { part: runPart, needParts: tierSpec(run.game)?.tiers[run.tier]?.distinctParts });
+  const ladderOf = ladderRun(run.game, run.detail);
+  // SPEC-SING-YOUR-LINE Q2: a ladder game's run moves its own levels and stages on the same record, never a pp–ff tier
+  const { state, newlyCleared } = ladderOf
+    ? (() => {
+        const cur = p.gameTiers?.[key] ?? { cleared: null, recent: {}, best: {}, runs: 0 };
+        const l = ladderAfterRun(cur.ladder, ladderOf.level, ladderOf.stage, pass, ladderOf.line);
+        return { state: { ...cur, best: { ...cur.best, [run.tier]: Math.max(cur.best[run.tier] ?? 0, run.score) }, runs: cur.runs + 1, at, ladder: l.state }, newlyCleared: null };
+      })()
+    : afterRun(p.gameTiers?.[key], run.tier, pass, run.score, at, { part: runPart, needParts: tierSpec(run.game)?.tiers[run.tier]?.distinctParts });
   const day = localDay(now);
   const today = p.gameXpDays?.[day] ?? 0;
   const xp = Math.min(gameXp(run.game, run.tier, run.score, run.detail), gameXpLeft(today));

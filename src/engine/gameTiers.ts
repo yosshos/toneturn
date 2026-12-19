@@ -86,6 +86,12 @@ export interface GameTierSpec {
   tiers: Record<DynName, TierDef>;
   /** Advanced games open at this tier (lower ones are shown as "opens at mp"). */
   minTier?: DynName;
+  /**
+   * A game with its own ladder (SPEC-SING-YOUR-LINE Q2): levels 0..levels−1, each with these stages, kept on the same
+   * tier record (GameTierState.ladder). The clear rule (2 of the last 3 runs) and the XP rule are the tiers' own; the
+   * tiers above only give the XP factor of a level (ladderTier).
+   */
+  ladder?: { levels: number; stages: readonly LadderStage[] };
 }
 
 const r = (topic: string, ...levels: number[]): RungRef[] => levels.map((level) => ({ topic, level }));
@@ -997,6 +1003,22 @@ GAME_TIERS.rebound = {
   },
 };
 
+/** Sing Your Line (SPEC-SING-YOUR-LINE): a ladder game, levels 0–8 × stages; the tiers give only the XP factor. */
+GAME_TIERS.singline = {
+  game: 'singline',
+  source: () => 'improv',
+  clear: 'accuracy',
+  ladder: { levels: 9, stages: ['a', 'b', 'c', 'd'] },
+  tiers: {
+    pp: { label: L('Level 0: 3 notes over a drone', 'רמה 0: 3 צלילים מעל צליל ממושך'), levels: [0], target: 80 },
+    p: { label: L('Levels 1–2: one chord', 'רמות 1–2: אקורד אחד'), levels: [1, 2], target: 80 },
+    mp: { label: L('Level 3: ii–V–I', 'רמה 3: ii–V–I'), levels: [3], target: 80 },
+    mf: { label: L('Levels 4–5: approach notes, swing', 'רמות 4–5: צלילי גישה, סווינג'), levels: [4, 5], target: 80 },
+    f: { label: L('Levels 6–7: the blues', 'רמות 6–7: בלוז'), levels: [6, 7], target: 80 },
+    ff: { label: L('Level 8: a standard’s changes', 'רמה 8: הרמוניה של סטנדרט'), levels: [8], target: 80 },
+  },
+};
+
 /** Sing It Back (voice): a phrase played, then sung back in time in the next bar. */
 GAME_TIERS.singback = {
   game: 'singback',
@@ -1028,7 +1050,7 @@ GAME_TIERS.euclid = {
 };
 
 /** Games whose on-screen (touch) input is practice only: it never clears a tier. */
-export const MEASURED_ONLY = new Set(['bhtime', 'riffecho', 'playback', 'voicingsprint', 'changerace', 'walkchanges', 'rootsear', 'harmonyhold', 'singinterval', 'whichbrother', 'compcaller', 'staffrunner', 'rootcatch', 'strumchange', 'rebound', 'singback']);
+export const MEASURED_ONLY = new Set(['singline', 'bhtime', 'riffecho', 'playback', 'voicingsprint', 'changerace', 'walkchanges', 'rootsear', 'harmonyhold', 'singinterval', 'whichbrother', 'compcaller', 'staffrunner', 'rootcatch', 'strumchange', 'rebound', 'singback']);
 
 // Social sets (duel, ghost, rooms, daily): the tier picks the items (engine/tournament.ts tournamentItem).
 const SOCIAL_LABEL: Record<DynName, Bi> = {
@@ -1070,6 +1092,71 @@ export interface GameTierState {
   at?: string;
   /** Tiers made of parts (TierDef.distinctParts): the parts with a passing run, per tier. */
   parts?: Partial<Record<DynName, string[]>>;
+  /** A ladder game's own levels and stages (GameTierSpec.ladder): the same record, not a second store. */
+  ladder?: LadderState;
+}
+
+// ---------------------------------------------------------------- own ladders (SPEC-SING-YOUR-LINE Q2)
+
+export type LadderStage = 'a' | 'b' | 'c' | 'd';
+export const LADDER_STAGES: LadderStage[] = ['a', 'b', 'c', 'd'];
+/** A rung of a ladder: "3b" = level 3, stage b. */
+export const rungId = (level: number, stage: LadderStage): string => `${level}${stage}`;
+export interface LadderState {
+  /** Rungs cleared ("0a", "0b" …). A cleared rung stays cleared (no demotion). */
+  cleared: string[];
+  /** Last runs per rung: 1 = met the rule (newest last, at most 3). */
+  recent: Record<string, (0 | 1)[]>;
+  /** Best line (notes) per rung. */
+  best: Record<string, number>;
+}
+export const EMPTY_LADDER: LadderState = { cleared: [], recent: {}, best: {} };
+/** The XP factor's tier of a ladder level: tierAt(L × 5 / 8) — L0 = pp (1.0) … L8 = ff (1.5), the span of pp–ff. */
+export const ladderTier = (level: number, levels = 9): DynName => tierAt((Math.max(0, Math.min(levels - 1, level)) * 5) / (levels - 1));
+/** Highest level whose last main stage (c) is cleared, −1 none. */
+export function ladderTop(st: LadderState | undefined, levels = 9): number {
+  let top = -1;
+  for (let l = 0; l < levels; l++) if (st?.cleared.includes(rungId(l, 'c'))) top = l;
+  return top;
+}
+/** Record a run on a rung: cleared when 2 of its last 3 runs met the rule; clearing c clears the level. */
+export function ladderAfterRun(st: LadderState | undefined, level: number, stage: LadderStage, pass: boolean, line: number): { state: LadderState; newlyCleared: string | null } {
+  const cur = st ?? EMPTY_LADDER;
+  const id = rungId(level, stage);
+  const recent = [...(cur.recent[id] ?? []), pass ? 1 : 0].slice(-3) as (0 | 1)[];
+  const clears = !cur.cleared.includes(id) && recent.reduce<number>((a, b) => a + b, 0) >= 2;
+  return {
+    state: { cleared: clears ? [...cur.cleared, id] : cur.cleared, recent: { ...cur.recent, [id]: recent }, best: { ...cur.best, [id]: Math.max(cur.best[id] ?? 0, line) } },
+    newlyCleared: clears ? id : null,
+  };
+}
+/**
+ * Which rungs are open (§4.3): a level is reached when the level below cleared c (or it is at or below the start level);
+ * inside a level, a opens with the level, b after a, c after b, d after c (and a non-bleeding route, checked at run time).
+ * One level above the reached one may be picked (§10.2).
+ */
+export function ladderOpen(st: LadderState | undefined, start: number, levels = 9): { level: number; stage: LadderStage; max: number } {
+  const reached = Math.min(levels - 1, Math.max(start, ladderTop(st, levels) + 1));
+  const has = (s: LadderStage) => st?.cleared.includes(rungId(reached, s));
+  const stage: LadderStage = !has('a') ? 'a' : !has('b') ? 'b' : !has('c') ? 'c' : 'd';
+  return { level: reached, stage, max: Math.min(levels - 1, reached + 1) };
+}
+/** May this rung be played now? (any level up to max; inside a level only the stages its clears opened). */
+export function rungOpen(st: LadderState | undefined, start: number, level: number, stage: LadderStage, levels = 9): boolean {
+  const o = ladderOpen(st, start, levels);
+  if (level > o.max || level < 0) return false;
+  if (stage === 'a') return true;
+  const prev = LADDER_STAGES[LADDER_STAGES.indexOf(stage) - 1];
+  return !!st?.cleared.includes(rungId(level, prev)) || (level < o.level && stage !== 'd');
+}
+export function mergeLadder(a: LadderState | undefined, b: LadderState | undefined): LadderState | undefined {
+  if (!a) return b;
+  if (!b) return a;
+  const best = { ...a.best };
+  for (const [k, v] of Object.entries(b.best)) best[k] = Math.max(best[k] ?? 0, v);
+  const recent = { ...a.recent };
+  for (const [k, v] of Object.entries(b.recent)) if ((v?.length ?? 0) > (recent[k]?.length ?? 0)) recent[k] = v;
+  return { cleared: [...new Set([...a.cleared, ...b.cleared])], recent, best };
 }
 export type GameTiers = Record<string, GameTierState>;
 const EMPTY: GameTierState = { cleared: null, recent: {}, best: {}, runs: 0 };
@@ -1117,7 +1204,8 @@ export function mergeGameTiers(a: GameTiers | undefined, b: GameTiers | undefine
     for (const [t, v] of Object.entries(y.best) as [DynName, number][]) best[t] = Math.max(best[t] ?? 0, v);
     const parts: GameTierState['parts'] = { ...(x.parts ?? {}) };
     for (const [t, v] of Object.entries(y.parts ?? {}) as [DynName, string[]][]) parts[t] = [...new Set([...(parts[t] ?? []), ...v])];
-    out[k] = { cleared, recent: x.runs >= y.runs ? x.recent : y.recent, best, runs: Math.max(x.runs, y.runs), at: (x.at ?? '') > (y.at ?? '') ? x.at : y.at, ...(Object.keys(parts).length ? { parts } : {}) };
+    const ladder = mergeLadder(x.ladder, y.ladder);
+    out[k] = { cleared, recent: x.runs >= y.runs ? x.recent : y.recent, best, runs: Math.max(x.runs, y.runs), at: (x.at ?? '') > (y.at ?? '') ? x.at : y.at, ...(Object.keys(parts).length ? { parts } : {}), ...(ladder ? { ladder } : {}) };
   }
   return out;
 }
@@ -1219,6 +1307,8 @@ export function clearsRun(game: string, tier: DynName, score: number, detail: un
   const d = (detail && typeof detail === 'object' ? detail : {}) as Record<string, unknown>;
   const target = def.target ?? 0;
   if (d.input === 'touch' && MEASURED_ONLY.has(spec.game)) return false;
+  // SPEC-SING-YOUR-LINE §3.3 / §4.3: a run ended by retries is not counted; stage c clears only at the target tempo
+  if (d.uncounted === true || d.atTarget === false) return false;
   // Third Jump ff is the played tier: on-screen taps there are practice.
   if (game === 'thirdjump' && tier === 'ff' && d.input !== 'midi') return false;
   // Which Pair? ff is the played tier too.

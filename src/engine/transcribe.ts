@@ -13,6 +13,8 @@ import { passesScore, verdictOf, verdictOfScore } from './drills/analyze';
 type T2 = { en: string; he: string };
 export interface PNote {
   midi: number;
+  /** SPEC-SING-YOUR-LINE §6.2: an ambiguous sung note's second name (either counts). */
+  alt?: number;
   /** Onset in beats from the phrase's first note's bar start. */
   beat: number;
   dur: number;
@@ -237,10 +239,14 @@ export interface PhraseResult {
  * tempo), so a steady player who is a little slower is not wrong. A note is right within ±40 ¢ (±0.4 semitone) and
  * within a quarter of a beat (an eighth at level 1–2).
  */
-export function comparePhrase(p: Phrase, heard0: HeardNote[], bpm = p.bpm, o: { pitchTol?: number; beatTol?: number } = {}): PhraseResult {
+export function comparePhrase(p: Phrase, heard0: HeardNote[], bpm = p.bpm, o: { pitchTol?: number; beatTol?: number; octaveFree?: boolean } = {}): PhraseResult {
   const T = p.notes;
   const heard = heard0.filter((h) => Number.isFinite(h.midi)).sort((a, b) => a.start - b.start);
   const pitchTol = o.pitchTol ?? 0.4;
+  // SPEC-SING-YOUR-LINE §6.1: octaveFree = the note name counts in any octave (per note, not one shift for the take);
+  // a target with an `alt` (an ambiguous sung note, §6.2) counts with either of its two names.
+  const fold = (x: number) => (o.octaveFree ? ((((x + 6) % 12) + 12) % 12) - 6 : x);
+  const off1 = (h: HeardNote, m: number) => fold(h.midi - 12 * octave - m);
   const beatTol = o.beatTol ?? (p.level <= 2 ? 0.35 : 0.26);
   // The take's octave: the octave shift that makes most notes' pitch classes line up in order.
   let octave = 0;
@@ -253,7 +259,12 @@ export function comparePhrase(p: Phrase, heard0: HeardNote[], bpm = p.bpm, o: { 
     }
     octave = [...votes.entries()].sort((a, b) => b[1] - a[1] || Math.abs(a[0]) - Math.abs(b[0]))[0][0];
   }
-  const off = (h: HeardNote, t: PNote) => h.midi - 12 * octave - t.midi;
+  const off = (h: HeardNote, t: PNote) => {
+    const a = off1(h, t.midi);
+    if (t.alt === undefined) return a;
+    const b = off1(h, t.alt);
+    return Math.abs(b) < Math.abs(a) ? b : a;
+  };
   // DP alignment on pitch: cost 0 for a match within tolerance, 0.6 for a wrong pitch, 1 for a skip.
   const n = T.length;
   const m = heard.length;
