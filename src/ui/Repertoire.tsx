@@ -492,20 +492,13 @@ export function RepertoireScreen(p: RepertoireProps) {
       }} />}
     </main>
   );
-  if (!wide) return list;
+  // Owner 2026-12-19: on a wide screen the pane appears with the first pick; before that the list takes the width.
+  if (!wide || !piecePage) return list;
   return (
     <div className="rep-split" data-rep-split="1">
       {list}
       <section className="rep-pane" aria-live="polite">
-        {piecePage ?? (
-          <div className="rep-pane-empty" data-rep-pane-empty="1">
-            <span className="rpe-ico" aria-hidden="true">
-              <Icon k="book" size={40} />
-            </span>
-            <b>{he ? 'בחרו יצירה מהרשימה' : 'Pick a piece from the list'}</b>
-            <p>{he ? 'כאן ייפתחו הדרכים ללמוד אותה, הקצב והסטטוס שלה.' : 'Its ways in, tempo and status open here.'}</p>
-          </div>
-        )}
+        {piecePage}
       </section>
     </div>
   );

@@ -83,8 +83,8 @@ test.describe('phone', () => {
       await expect(page.locator('[data-rep-key]').first()).toBeVisible();
       await page.locator('[data-rep-search]').fill('');
       // a piece page: status word, main button "Practise", only its own actions; Back returns to the list
-      await page.locator('[data-rep-tier="2"]').click();
-      await page.locator('[data-rep-item="blues-basic"]').click();
+      // a road item opens in the pane (a verified tune opens its own page, alone)
+      await page.locator('[data-rep-item]').first().click();
       const piece = page.locator('[data-rep-piece="rep:keys:blues-basic"]');
       await expect(piece).toBeVisible();
       await expect(piece.locator('[data-item-head] [data-status="new"]')).toBeVisible();
@@ -219,10 +219,13 @@ test.describe('wide', () => {
       await expect(nav.locator('[data-nav="log"]')).toHaveCount(0);
       await page.screenshot({ path: `test-results/phase3-practice-wide-${lang}.png` });
       await nav.locator('.sn-sub [data-nav="repertoire"]').click();
-      await expect(page.locator('[data-rep-split]')).toBeVisible({ timeout: 45_000 });
-      await page.locator('[data-rep-tier="2"]').click();
-      await page.locator('[data-rep-item="blues-basic"]').click();
-      await expect(page.locator('.rep-pane [data-rep-piece="rep:keys:blues-basic"]')).toBeVisible();
+      // owner 2026-12-19: before the first pick the list takes the width (no empty pane); the pane comes with the pick
+      await expect(page.locator('[data-rep-tier="2"]')).toBeVisible({ timeout: 45_000 });
+      await expect(page.locator('[data-rep-pane-empty]')).toHaveCount(0);
+      // a road item opens in the pane (a verified tune opens its own page, alone)
+      await page.locator('[data-rep-item]').first().click();
+      await expect(page.locator('[data-rep-split]')).toBeVisible();
+      await expect(page.locator('.rep-pane [data-rep-piece]')).toBeVisible();
       await expect(page.locator('[data-repertoire="keys"]')).toBeVisible();
       await page.screenshot({ path: `test-results/phase3-repertoire-wide-${lang}.png` });
     });

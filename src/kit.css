@@ -363,6 +363,8 @@
   .lb-wide { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 28px; align-items: start; }
   .lb-side { position: sticky; top: 12px; max-height: calc(100dvh - 24px); overflow-y: auto; scrollbar-width: thin; }
   .lb-side > .k-gt:first-of-type { margin-top: 6px; }
+  /* the 260 px column: the longest placeholder ("Search a piece or composer") fits whole */
+  :root:root .lb-side .lb-search input { font-size: 0.875rem; }
   .lb-side .lb-cgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .lb-main .lb-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
   :root:root .lb-main .lb-rows > .k-row:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
