@@ -529,3 +529,4 @@
 .sm-cells i.f { background: var(--c2-acc); }
 .sm-cells-legend { display: flex; align-items: center; gap: 8px; }
 .sm-cells-key { flex: none; width: 26px; }
+.sm-psub .sm-hint, .sm-psub .sm-state, .sm-psubs .sm-hint { font-size: 0.8125rem; color: var(--ink-dim); line-height: 1.35; }

@@ -586,8 +586,9 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
             hintOf(lv),
             T.pieces(pcs.length),
             ets.length ? T.etudes(ets.length) : null,
-            learning ? (he ? (learning === 1 ? 'אחת בלמידה' : `${learning} בלמידה`) : `${learning} learning`) : null,
-            learned ? (he ? (learned === 1 ? 'אחת נלמדה' : `${learned} נלמדו`) : `${learned} learned`) : null,
+            // Hebrew as labels (a level holds pieces, feminine, and études, masculine): "בלמידה: 1", "נלמדו: 2"
+            learning ? (he ? `בלמידה: ${learning}` : `${learning} learning`) : null,
+            learned ? (he ? `נלמדו: ${learned}` : `${learned} learned`) : null,
           ]);
           const subList = (key: 'p' | 'e', rows: LibraryItem[], name: string, note?: string) => {
             const k = `${lv}:${key}`;

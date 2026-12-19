@@ -759,6 +759,9 @@
 .skillmap [data-section] > summary { grid-template-columns: 1fr auto; grid-template-areas: 'name n' 'bar bar'; gap: 6px 10px; }
 .skillmap [data-section] > summary b { grid-area: name; }
 .skillmap [data-section] > summary small { grid-area: n; color: var(--ink-soft); font-size: 0.8rem; }
+/* owner 2026-12-19: Repertoire's sub-area lines (Pieces, Études) stack one under another inside the summary */
+.skillmap [data-section] > summary .sm-psub { grid-template-columns: minmax(0, 1fr); }
+.skillmap [data-section] > summary .sm-psubs > *, .skillmap [data-section] > summary .sm-psub > * { grid-area: auto; }
 .skillmap [data-section] .sm-bar { grid-area: bar; }
 .skillmap [data-section] .sm-bar i { display: block; height: 100%; border-radius: 99px; background: var(--purple); }
 .skillmap [data-section] > .field-hint { margin: 0 14px 8px; font-size: 0.85rem; }
