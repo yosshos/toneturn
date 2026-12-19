@@ -306,10 +306,17 @@ export function variantParts(s: DrillSpec, siblings: readonly SiblingSpec[], per
 const READ_PREFIX_EN = /^(?:sight[- ]read(?:ing)?|unseen|at sight):\s*/i;
 const READ_PREFIX_HE = /^קריאה מהדף:\s*/;
 
+/** A hand a drill title ends with ("… · יד ימין", "… · RH"): the how line names the hands, so the what line drops it
+ *  (owner walk 2026-12-19: "· יד ימין · יד ימין · בקצב חופשי"; the one place that says the hands is line 2). */
+const TITLE_HAND_HE = /\s*[·•]\s*(?:יד ימין|יד שמאל|שתי ידיים)\s*$/;
+const TITLE_HAND_EN = /\s*[·•]\s*(?:RH|LH|right hand|left hand|hands together|both hands)\s*$/i;
+
 /** The brief of a task: two short lines (Hebrew and English), the kind, and whether the material waits for Ready. */
 export function taskBriefOf(drill: Drill, ctx: TaskCtx = {}): TaskBrief {
   const mode = taskModeOf(drill, ctx);
-  const title = drill.title;
+  // (a piano item's hands are said on line 2; a title ending in them is not said twice)
+  const t0 = drill.title;
+  const title: T2 = (drill.spec.instrument ?? 'piano') === 'piano' && !drill.sung && HANDS[drill.spec.hands] ? { en: t0.en.replace(TITLE_HAND_EN, ''), he: t0.he.replace(TITLE_HAND_HE, '') } : t0;
   const what: T2 =
     mode === 'read'
       ? { en: `Sight-read: ${title.en.replace(READ_PREFIX_EN, '')}`, he: `קריאה מהדף: ${title.he.replace(READ_PREFIX_HE, '')}` }

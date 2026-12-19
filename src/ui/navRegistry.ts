@@ -78,11 +78,11 @@ export const COURSE_PLACE_TX: Record<CourseId, Record<string, Tx2>> = {
     improv: { en: ['Improvise', 'Scat over a progression'], he: ['אלתור', 'סקאט על מהלך'] },
   },
   // IA 2026-12-07: the instruments' Drills hold the licks too (one hint line: by exercise or by key, licks included)
-  keys: { drills: PLACE_TX.drills },
   guitar: {
     drills: INSTR_DRILLS_TX,
     classical: { en: ['Classical guitar', 'Pieces by difficulty · Beta'], he: ['גיטרה קלאסית', 'יצירות לפי קושי · בטא'] },
   },
+  keys: {},
   bass: { drills: PLACE_TX.drills },
   drums: {
     drills: { en: ['Drills', DRILLS_BLURB.drums.en], he: ['תרגילים', DRILLS_BLURB.drums.he] },
@@ -107,6 +107,8 @@ const TRACK_PLACE_TX: Partial<Record<TrackId, Record<string, Tx2>>> = {
   classical: {
     repertoire: { en: ['Repertoire', 'Classical pieces and études'], he: ['רפרטואר', 'יצירות קלאסיות ואטיודים'] },
     classical: { en: ['Library', 'Pieces and études by level'], he: ['ספרייה', 'יצירות ואטיודים לפי רמה'] },
+    // the shared line says "licks included": the licks are the jazz track's
+    drills: { en: ['Drills', 'By exercise or by key'], he: ['תרגילים', 'לפי תרגיל או לפי סולם'] },
   },
   jazz: {
     repertoire: { en: ['Repertoire', 'Jazz standards, charts and my pieces'], he: ['רפרטואר', 'סטנדרטים של ג׳אז, צ׳ארטים והיצירות שלי'] },

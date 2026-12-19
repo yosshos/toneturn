@@ -70,7 +70,7 @@ export function AlongGallery() {
         <div className="pc-practice" style={{ display: 'grid', gap: 8 }}>
           <h2 style={{ margin: 0, fontSize: 17 }}>{piece.title} · {he ? 'יד ימין לבד' : 'right hand alone'}</h2>
           <ScoreView piece={piece} from={0} to={3} cursorBeat={null} activeBar={null} rangeFrom={0} rangeTo={3} marks={pc.marks} fitNext greyHand="L" lang={lang} />
-          <AlongLegend other="L" lang={lang} sounds={false} graded={pc.heard} compact />
+          <AlongLegend other="L" lang={lang} sounds={false} graded={pc.heard} />
           <ScoreLegend lang={lang} />
         </div>
       )}

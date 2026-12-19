@@ -13,6 +13,21 @@ export type ExerciseName = { en: string; he: string };
 
 const N = (en: string, he: string): ExerciseName => ({ en, he });
 
+/**
+ * The rows a one-track learner's track narrows (stepInTracks drops some of the row's steps): `${family}@${sub}:${track}`.
+ * Without a name here such a row is called by its family title, which says nothing about what is left and repeats under two
+ * sub-areas (owner walk 2026-12-19: "LH voicings and changes" twice, and a jazz word in a classical learner's Drills).
+ * Guard: tests/trackLeakSweep.test.ts (no repeated row name in one learner's Drills, no other-track word).
+ */
+export const EXERCISE_NAME_NARROW: Readonly<Record<string, ExerciseName>> = {
+  'voicings@build:classical': N('Seventh chords and ii–V–I shapes', 'ספטאקורדים וצורות ii–V–I'),
+  'voicings@connect:classical': N('Triads I–IV–V, smooth', 'משולשים I–IV–V, חלק'),
+  'accomp@bass:classical': N('Classical bass lines in the cadences', 'קווי בס קלאסיים בקדנצות'),
+  'accomp@lhharmony:classical': N('Block chords, Alberti and waltz left hands', 'אקורדים סגורים, אלברטי וואלס ביד שמאל'),
+  'accomp@bass:jazz': N('Walking, boogie and pop bass', 'בס מהלך, בוגי ופופ'),
+  'accomp@lhharmony:jazz': N('Stride left hands', 'יד שמאל בסטרייד'),
+};
+
 export const EXERCISE_NAME: Readonly<Record<string, ExerciseName>> = {
   'scales@scales': N('Major, minor, chromatic and pentatonic scales', 'סולמות מז׳ור, מינור, כרומטי ופנטטוני'),
   'k-sharm@scales': N('Scales in 3rds and 1-2-3-5 cells', 'סולמות בטרצות ובתאי 1-2-3-5'),
@@ -54,6 +69,7 @@ export const EXERCISE_NAME: Readonly<Record<string, ExerciseName>> = {
   'harris@build': N('6th-diminished block chords', 'אקורדי בלוק סקסטה מוקטן'),
   'k-sixdim@build': N('Chords of the 6th-diminished scale', 'האקורדים של סולם סקסטה מוקטן'),
   'k-theory@build': N('Upper structures and the V\'s colour', 'מבנים עליונים והצבע של ה־V'),
+  'cadences@build': N('Secondary dominants and augmented 6ths', 'דומיננטות משניות ושישיות מוגדלות'),
   'cadences@connect': N('Classical cadences and progressions', 'קדנצות ומהלכים קלאסיים'),
   'k-cadlib@connect': N('ii–V family in shells, rootless and drop 2', 'משפחת ii–V בשלדים, בלי שורש ו־drop 2'),
   'k-vl@connect': N('Voice leading to the nearest note', 'הובלת קולות לצליל הקרוב'),

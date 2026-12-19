@@ -342,7 +342,7 @@ import { FAMILY_FACETS, type FacetGroup } from '../engine/drills/keyFacet';
 import { demoHeardRecently, recalledBriefs, rememberDemo, taskBriefOf, taskKindOf, type SiblingSpec, type TaskBrief } from '../engine/drills/taskBrief';
 import { BriefLine, useBriefGate, type BriefProp } from './TaskBrief';
 import { axisNameText } from './AxisName';
-import { DRILLS_BLURB, drillAreaName, drillAreaOf, drillAreaOrder, drillCourseOf, type DrillInst } from './drillAreas';
+import { drillsBlurb, drillAreaName, drillAreaOf, drillAreaOrder, drillCourseOf, type DrillInst } from './drillAreas';
 import { countLabel, levelLabel, lw } from '../engine/levelLabel';
 import { ReportButton } from './ReportProblem';
 import { hubItemInput } from '../engine/registry/owner';
@@ -2038,7 +2038,7 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
       </>
       )}
       {!(pView === 'key' && keyGrid) && channelStrip}
-      <p className="c2-note drills-sub" dir="auto" data-drills-sub="1">{DRILLS_BLURB[drillCourseOf(ds.instrument)][lang]}</p>
+      <p className="c2-note drills-sub" dir="auto" data-drills-sub="1">{drillsBlurb(drillCourseOf(ds.instrument), myTracks)[lang]}</p>
       {inputSource('keys').src !== 'midi' && (ds.instrument ?? 'piano') === 'piano' && <p className="c2-note">
           <HeText text={tx.noMidi} lang={lang} />
         </p>}

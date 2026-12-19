@@ -1269,7 +1269,7 @@ const Head = ({ along }: { along: boolean }) => (
   </svg>
 );
 /** SPEC-LH-FOUNDATIONS Q6 (owner 2026-12-19): the legend of a one-hand item's two hands, and that the other one sounds. */
-export function AlongLegend({ other, lang, graded = false, sounds = true, compact = false }: { other: 'L' | 'R'; lang?: Lang; /** The keyboard heard that hand too: it was graded, with the same marks (bothHands.ts). */ graded?: boolean; /** The other hand sounds with the take (a timed take); a no-tempo wait pass does not play it. */ sounds?: boolean; /** The legend's key only, no sentence under it (the piece coach's one screen). */ compact?: boolean }) {
+export function AlongLegend({ other, lang, graded = false, sounds = true }: { other: 'L' | 'R'; lang?: Lang; /** The keyboard heard that hand too: it was graded, with the same marks (bothHands.ts). */ graded?: boolean; /** The other hand sounds with the take (a timed take); a no-tempo wait pass does not play it. */ sounds?: boolean; }) {
   const he = lang === 'he';
   const mine = other === 'R' ? (he ? 'יד שמאל' : 'Left hand') : he ? 'יד ימין' : 'Right hand';
   const theirs = other === 'R' ? (he ? 'יד ימין' : 'Right hand') : he ? 'יד שמאל' : 'Left hand';
@@ -1284,7 +1284,6 @@ export function AlongLegend({ other, lang, graded = false, sounds = true, compac
         <Head along />
         {graded ? (he ? `${theirs}: ניגנתם גם אותה, נבדקת` : `${theirs}: you played it too, graded`) : sounds ? (he ? `${theirs}: מתנגנת איתך, לא נבדקת` : `${theirs}: plays along, not graded`) : he ? `${theirs}: להצגה, לא נבדקת` : `${theirs}: shown, not graded`}
       </span>
-      {compact || graded ? null : <p>{sounds ? (he ? `${theirs} מתנגנת איתך; צלילים שמנגנים גם בה לא נספרים.` : `The ${theirs.toLowerCase()} sounds with you; notes you play in it too are not counted.`) : he ? `${theirs} מופיעה לעיון; צלילים שמנגנים גם בה לא נספרים.` : `The ${theirs.toLowerCase()} is shown for reference; notes you play in it too are not counted.`}</p>}
     </div>
   );
 }

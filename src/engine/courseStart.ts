@@ -635,17 +635,29 @@ export interface TrackEntryText {
   ladder: T2[];
   goals: { id: string; title: T2; weeks: number; steps: number }[];
   /** Absent = the course's own taste logic (TASTES, JAZZ_TASTES, JAZZ_WELL: its default track's, jazz-focus aware). */
-  tastes?: Record<SelfReport, TasteDef>;
+  tastes?: Partial<Record<SelfReport, TasteDef>>;
   real?: Record<SelfReport, TasteDef>;
 }
 /** The default tables of a course as one row (the course's own text, today the jazz track's on the piano). */
 const COURSE_ENTRY = (c: CourseId): TrackEntryText => ({ promise: PROMISE[c], ladder: LADDER[c], goals: PERSONAL_GOALS[c] });
 const TC = (report: SelfReport, en: string, he: string, ben: string, bhe: string, run: TasteRun): TasteDef => ({ ...T('keys', report, en, he, ben, bhe, run), id: `keys-classical-${report}` });
+const TJZ = (report: SelfReport, en: string, he: string, ben: string, bhe: string, run: TasteRun): TasteDef => ({ ...T('keys', report, en, he, ben, bhe, run), id: `keys-jazz-${report}` });
 const RC = (report: SelfReport, en: string, he: string, ben: string, bhe: string, run: TasteRun): TasteDef => ({ ...R('keys', report, en, he, ben, bhe, run), id: `keys-classical-${report}-real` });
 export const TRACK_ENTRY: Readonly<Record<string, Partial<Record<TrackId, TrackEntryText>>>> = {
   keys: {
-    // the piano's first track is the course's own text (the jazz comping and standards the tables above hold)
-    jazz: COURSE_ENTRY('keys'),
+    // the piano's first track is the course's own text (the jazz comping and standards the tables above hold); owner 2026-12-19:
+    // a jazz-only learner starts on blues and shells for every rating, never on the pop on-ramp (TASTES.keys.bit is pop chords:
+    // that default text stays for the courses without a track row). "new" keeps the neutral first melody; "well" keeps TASTES.keys.well
+    // (shells on a blues in F), so only the rating that fell to pop is given its own row here.
+    jazz: {
+      ...COURSE_ENTRY('keys'),
+      tastes: {
+        bit: TJZ('bit', 'Shells on a ii–V–I', 'שלדים על ii–V–I', 'The 3rd and the 7th of each chord in the left hand, ii–V–I, with the band: the voicings a blues is comped with.', 'הטרצה והספטימה של כל אקורד ביד שמאל, ii–V–I, עם הלהקה: הקולות שמלווים בהם בלוז.', {
+          kind: 'drills',
+          picks: [{ level: 'voicings-3', items: [0], band: { style: 'swing', chart: ['Dm7', 'G7', 'Cmaj7', 'Cmaj7'], bass: true, drums: 'swing' } }],
+        }),
+      },
+    },
     classical: {
       promise: { en: 'Build real piano technique, then play classical pieces and études.', he: 'לבנות טכניקת פסנתר אמיתית, ואז לנגן יצירות קלאסיות ואטיודים.' },
       ladder: [
