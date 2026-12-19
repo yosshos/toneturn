@@ -34,7 +34,7 @@ import { renderStimulus, type Stimulus } from '../engine/lesson';
 import { noteAt, tuningById } from '../engine/fretboard';
 import { neckTuningOf, type Settings } from '../storage/progress';
 import { DiagramView, Neck, type NeckDot } from './Instrument';
-import { NoteStaff } from './NoteViews';
+import { LineScore } from './ScoreView';
 import { G2Head, prefersCalm } from './Flight';
 import { piano } from './services';
 import { TierChips } from './TierChips';
@@ -598,7 +598,7 @@ function ChoicePrompt({ item, mode, lang, settings, onReplay }: { item: Extract<
         </p>
       )}
       <div className="rush-pic" dir="ltr">
-        {q.show && <NoteStaff notes={q.show.midis} chord={!!q.show.chord} keyPc={q.show.key ?? null} clef={q.show.clef ?? 'treble'} />}
+        {q.show && <LineScore line={{ notes: q.show.midis, chord: !!q.show.chord, keyPc: q.show.key ?? null, clef: q.show.clef ?? 'treble' }} />}
         {/* chord-read guitar pictures are built in standard tuning */}
         {q.diagram && <DiagramView d={q.diagram} settings={mode === 'chord' ? { ...settings, tuning: 'standard' } : settings} />}
       </div>

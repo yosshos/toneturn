@@ -590,7 +590,7 @@
   gap: 8px;
   margin: 8px 0;
 }
-.notes-view .note-staff,
+.notes-view :is(.note-staff, .score-card),
 .notes-view .guitar-tab {
   background: #fff;
   border-radius: 12px;
@@ -626,7 +626,7 @@
   color: var(--ink);
   margin: 0;
 }
-.choice-show .note-staff {
+.choice-show :is(.note-staff, .score-card) {
   background: #fff;
   border-radius: 12px;
   width: 100%;

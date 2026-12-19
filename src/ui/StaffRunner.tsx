@@ -8,7 +8,7 @@ import { staffDurs, staffJudge, staffLap } from '../engine/staffRunner';
 import type { NoteMark } from '../engine/noteMarks';
 import type { GameScreenProps } from './gameProps';
 import { BeginnerShell, noteNameIn, type BeginnerCfg } from './BeginnerShell';
-import { NoteStaff } from './NoteViews';
+import { LineScore } from './ScoreView';
 import { Sym } from './NewGameBits';
 
 const LETTERS = 'CDEFGAB';
@@ -81,18 +81,13 @@ function StaffBoard({ lap, marks, got, now, lang }: { lap: BLap; marks?: (string
         <span className="ng-chip">{lang === 'he' ? (clef === 'treble' ? 'מפתח סול' : 'מפתח פה') : clef === 'treble' ? 'Treble clef' : 'Bass clef'}</span>
       </p>
       <div dir="ltr">
-        <NoteStaff
-          notes={lap.targets.map((t) => t.midi!)}
-          chord={false}
-          keyPc={pcOf(KEY_NAME[key])}
-          clef={clef}
-          durs={staffDurs(lap)}
-          meter={lap.meter}
+        <LineScore
+          line={{ notes: lap.targets.map((t) => t.midi!), keyPc: pcOf(KEY_NAME[key]), clef, durs: staffDurs(lap), meter: lap.meter }}
           timeSig
           spacing={lap.targets.length <= 4 ? 34 : lap.targets.length <= 8 ? 26 : 20}
           now={now}
           marks={marks?.map((x) => (x ? MARK[x] : undefined))}
-          ghosts={marks?.map((x, i) => (x === 'wrong' ? (got?.[i] ?? null) : null))}
+          played={marks?.map((x, i) => (x === 'wrong' ? (got?.[i] ?? null) : null))}
         />
       </div>
     </div>

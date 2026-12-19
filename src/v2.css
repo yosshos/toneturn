@@ -934,7 +934,7 @@
   background: var(--mint-deep);
   box-shadow: inset 0 0 0 2px var(--mint);
 }
-:root[data-theme] .note-staff {
+:root[data-theme] :is(.note-staff, .score-card) {
   background: #ffffff;
   border: var(--stroke) solid var(--outline);
   border-radius: 18px;
@@ -1143,7 +1143,9 @@
   line-height: 0;
 }
 .answer .answer-staff .note-staff,
-.answer .answer-hint .note-staff {
+.answer .answer-hint .note-staff,
+.answer .answer-staff .score-card,
+.answer .answer-hint .score-card {
   border: 0;
   background: transparent;
   margin: 0;
@@ -1502,7 +1504,7 @@
 }
 @media (max-width: 360px) {
   :root[data-theme] main.lesson .choice-text { font-size: 0.88rem; line-height: 1.25; }
-  :root[data-theme] main.lesson .choice-show .note-staff svg { max-height: 76px; }
+  :root[data-theme] main.lesson .choice-show :is(.note-staff, .score-card) svg { max-height: 76px; }
 }
 
 /* Instrument course (0.61): "Already playing?" — the playing test that sets the start of each technique family */

@@ -29,7 +29,7 @@ import { familyOfRef, NEW_LEVEL_NAMES, sparsePassOk, vocalLevelByRef, voiceItemT
 import { ACTIVITY_CLEAN_SCORE, activityInnerClock, clickNotice, NO_COUNT_IN, withInnerClock } from '../engine/drills/timeline';
 import { Follower, paceOf, rejoinAt, restAdvice, stretchSegment, sungLine, synthColla, synthRubato, synthTrade, tradeOpening, tradeReply, type RestTake } from '../engine/voiceP2';
 import type { PNote } from '../engine/improvPhrasing';
-import { NoteStaff } from './NoteViews';
+import { LineScore } from './ScoreView';
 import { MySongPick } from './VoiceMySong';
 import { noteSongScore } from './MySong';
 import { pc } from '../engine/pitch';
@@ -1098,7 +1098,7 @@ function ReadSheet({ plan, span, lead, clef, lang }: { plan: SongPlan; span: { f
               })}
             </ol>
           )}
-          <NoteStaff notes={ln.map((n) => n.midi)} chord={false} keyPc={pc(keyName)} durs={ln.map((n) => n.beats)} rests={ln.map((n) => n.rest)} ties={ln.map((n, i) => n.tie && i < ln.length - 1)} meter={plan.meter} timeSig={k === 0} clef={clef} />
+          <LineScore line={{ notes: ln.map((n) => n.midi), keyPc: pc(keyName), durs: ln.map((n) => n.beats), rests: ln.map((n) => n.rest), ties: ln.map((n, i) => n.tie && i < ln.length - 1), meter: plan.meter, clef }} timeSig={k === 0} />
         </div>
       ))}
     </div>

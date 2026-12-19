@@ -29,7 +29,7 @@ import { Icon } from './icons';
 import type { GameScreenProps } from './gameProps';
 import { G2Head, prefersCalm } from './Flight';
 import { KeysPad } from './Instrument';
-import { NoteStaff } from './NoteViews';
+import { LineScore } from './ScoreView';
 import { TierChips } from './TierChips';
 import { piano } from './services';
 import { TierStage } from './TierStage';
@@ -333,7 +333,7 @@ export function TranscribeRace({ lang, settings, saved, onSave, onExit, onResult
       </div>
 
       <div className="tr-staff" dir="ltr" aria-label={done ? tx.answer : tx.write}>
-        {staffNotes.length ? <NoteStaff notes={staffNotes} chord={false} keyPc={null} /> : <p className="g2-dim tr-empty">{tx.write}</p>}
+        {staffNotes.length ? <LineScore line={{ notes: staffNotes, keyPc: null }} /> : <p className="g2-dim tr-empty">{tx.write}</p>}
       </div>
       <p className={`adv-line ${done ? (last && last.ok === n && (last.rOk === null || last.rOk === last.rN) ? 'ok' : 'bad') : ''}`} aria-live="polite">
         {done && last ? `${tx.got(last.ok, n, last.points)}${last.rOk !== null && last.rN > 1 ? ` · ${tx.rhythm(last.rOk, last.rN)}` : ''}` : tx.notes(entered.length, n)}

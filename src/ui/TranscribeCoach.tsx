@@ -10,7 +10,8 @@ import type { RatingEvent } from '../engine/rating';
 import type { NoteEvent } from '../engine/lesson';
 import { piano } from './services';
 import { DrillTake } from './DrillTake';
-import { NoteStaff, type NoteMark } from './NoteViews';
+import { type NoteMark } from './NoteViews';
+import { LineScore } from './ScoreView';
 import { chartBacking, parseChart } from '../engine/charts';
 import { keyName } from '../engine/drills/generate';
 import { LICK_KEYS, lickChart, lickDrill, lickFromPhrase, type LickBook } from '../engine/licks';
@@ -254,7 +255,7 @@ function PhraseCoach({ lang, settings, level, items, onSettings, onTake, onPhras
       </p>
       {showNotes ? (
         <div className="tx-staff">
-          <NoteStaff notes={phrase.notes.map((n) => n.midi)} chord={false} keyPc={null} durs={phrase.notes.map((n) => n.dur)} marks={step === 1 ? marks : undefined} labels={phraseDegrees(phrase)} clef={clef} meter={4} />
+          <LineScore line={{ notes: phrase.notes.map((n) => n.midi), keyPc: null, durs: phrase.notes.map((n) => n.dur), clef, meter: 4 }} marks={step === 1 ? marks : undefined} labels={phraseDegrees(phrase)} />
         </div>
       ) : (
         <div className="tx-hidden" aria-hidden="true">

@@ -16,6 +16,7 @@ import { alongOff, analyzeTake, improvNotes, micUnmeasurable, verdictOf, VERDICT
 import type { Dyn, ExpNote, NoteResult, TouchMark } from '../engine/drills/types';
 import { sungMidi, sungTolOf } from '../engine/drills/sungPitch';
 import { glidePos, NoteStaff, TabLine, type HeadMark, type NoteMark, type StaffChord } from './NoteViews';
+import { LineScore } from './ScoreView';
 import { chartChords, lineChordSpots } from '../engine/chordSpots';
 import { extraIndex, headResults, markOf, markWin, worstMark } from '../engine/noteMarks';
 import { analyzeGuitarTake, captureOptsFor, detectOnsets, onsetOptsFor, untimedPitch, type GFrame } from '../engine/drills/guitarAnalyze';
@@ -2500,7 +2501,7 @@ function UntimedTake({ drill, lang, cal, onDone }: { drill: Drill; lang: Lang; c
           <p className="drill-goal" dir="ltr">
             {i + 1} / {notes.length}
           </p>
-          <NoteStaff notes={[cur.pitch + 12]} chord={false} keyPc={k} clef="bass" />
+          <LineScore line={{ notes: [cur.pitch + 12], keyPc: k, clef: 'bass' }} />
           <p className="field-hint">{lang === 'he' ? 'מצאו את התו הזה על הבס ונגנו אותו' : 'Find this note on your bass and play it'}</p>
           <div className="take-start">
             <TakeButton state={{ k: 'stop' }} lang={lang === 'he' ? 'he' : 'en'} onClick={() => (ac.current?.abort(), setI(-1))} data-drill-stop="1" />
