@@ -2,7 +2,9 @@
 // changes two beats a chord. The microphone hears each strum (a loudness jump, chroma frames after it): the closed-set
 // recognizer (chordFinder.judgeStrum) says whether it was the chord, the onset says how close to the beat it came.
 
-import { changeChords, changeKeyOf, compVoicing, gradeChanges, slotOf, takeSeed, type Chord, type StrumHit, type TakeSave } from '../engine/instGames';
+import { changeChords, changeKeyOf, gradeChanges, slotOf, takeSeed, type Chord, type StrumHit, type TakeSave } from '../engine/instGames';
+import { chordStack } from '../engine/voicing/build';
+import { QUALITY_INTS } from '../engine/chordRecognize';
 import { chordParts } from '../engine/chordFinder';
 import { chordLabel } from '../engine/drills/chartCells';
 import { judgeStrum, type StrumFrame } from '../engine/chordFinder';
@@ -51,7 +53,7 @@ async function hear(c: { item: Chord[]; save: TakeSave; signal: AbortSignal; set
   let t = 0.06;
   for (const ch of c.item) {
     // a strum: the voicing rolled low to high
-    compVoicing(ch, 43).forEach((m, i) => ev.push({ midi: m, start: t + i * 0.025, duration: ch.beats * beat * 0.9, velocity: 0.55 }));
+    chordStack(ch.root, QUALITY_INTS[ch.quality], 43).forEach((m, i) => ev.push({ midi: m, start: t + i * 0.025, duration: ch.beats * beat * 0.9, velocity: 0.55 }));
     t += ch.beats * beat;
   }
   let origin = performance.now() + 120;

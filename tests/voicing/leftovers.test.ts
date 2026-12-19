@@ -13,7 +13,8 @@ import { spotLine, spotWhy, takeSpots } from '../../src/engine/drills/takeSpots'
 import { normalizeGuitarTake, strumEvent } from '../../src/engine/drills/guitarAnalyze';
 import { CLUSTER_MS, MIN_PCS, judgeSet, setPcs, vchord } from '../../src/engine/voicing';
 import type { Drill, PlayedNote } from '../../src/engine/drills/types';
-import { freeCompCheck, rootless, type TChord } from '../../src/engine/soloPiano';
+import { freeCompCheck } from '../../src/engine/soloPiano';
+import { rootless, type TChord } from '../../src/engine/voicing/build';
 
 const mod = (n: number) => ((n % 12) + 12) % 12;
 const exact = (d: Drill, bpm: number): PlayedNote[] => d.notes.map((n) => {

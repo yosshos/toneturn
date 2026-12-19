@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { comping, rootless, voiceLead, walkingBass } from '../src/engine/band';
+import { comping, walkingBass } from '../src/engine/band';
+import { rootlessForms, voiceLead } from '../src/engine/voicing/build';
 import { chartBacking, chordAtBeat, parseChart } from '../src/engine/charts';
 
 const charts = ['Dm7 | G7 | Cmaj7 | Cmaj7', 'F7 | Bb7 | F7 | F7 | Bb7 | Bb7 | F7 | D7 | Gm7 | C7 | F7 D7 | Gm7 C7', 'Cmaj7 Am7 | Dm7 G7 | Em7 A7 | Dm7 G7', 'Bmaj7 D7 | Gmaj7 Bb7 | Ebmaj7 | Am7 D7'];
@@ -46,7 +47,7 @@ describe('walking bass', () => {
 describe('comping', () => {
   it('rootless voicings hold the 3rd and 7th, between D3 and A4', () => {
     const p = parseChart('G7');
-    for (const v of rootless(p.chords[0])) {
+    for (const v of rootlessForms(p.chords[0])) {
       expect(v.map(pc)).toContain(11); // B, the 3rd
       expect(v.map(pc)).toContain(5); // F, the 7th
       expect(Math.min(...v)).toBeGreaterThanOrEqual(50);
@@ -57,7 +58,7 @@ describe('comping', () => {
     const p = parseChart('Dm7 | G7 | Cmaj7');
     let prev: number[] | null = null;
     for (const c of p.chords) {
-      const v = voiceLead(rootless(c), prev);
+      const v = voiceLead(rootlessForms(c), prev);
       if (prev) {
         const a = [...v].sort((x, y) => x - y);
         const b = [...prev].sort((x, y) => x - y);

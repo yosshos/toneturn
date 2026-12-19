@@ -11,7 +11,8 @@ import { stepCatalogue } from '../src/engine/path';
 import { TOPIC_GLYPH } from '../src/ui/stepGlyphs';
 import { families, levelDrills } from '../src/engine/drills/plan';
 import type { Drill, ItemState, TakeMetrics } from '../src/engine/drills/types';
-import { buildChord, cadenceMotion, cadenceRunDetail, CADENCES, checkHeld, closeVoicings, voiceCadence } from '../src/engine/chordBuilder';
+import { buildChord, cadenceMotion, cadenceRunDetail, CADENCES, checkHeld, voiceCadence } from '../src/engine/chordBuilder';
+import { closeVoicings } from '../src/engine/voicing/build';
 import { OPEN_QUALITIES } from '../src/engine/chordFinder';
 
 

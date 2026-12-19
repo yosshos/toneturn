@@ -28,7 +28,7 @@ import type { Tuning } from '../fretboard';
 import type { GuitarFamilyDef, GuitarLevelDef, GuitarStyle, Ev, GN } from './guitar';
 import { drop2Voicings, finish as gFinish, nearestVoicing, place } from './guitar';
 import { drillOf, alt, type BN } from './bass';
-import { voice } from './chartDrills';
+import { voice } from '../voicing/build';
 import type { ChartChordEv } from '../charts';
 import { VQ_DEF, chartOf, chartVChord, nearestPc, mod12, type VChord, type VQ, type VN } from '../bebopVocab';
 import { HEADS, type Head } from '../../content/heads';

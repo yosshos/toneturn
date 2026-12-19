@@ -22,6 +22,7 @@ import { K_READ_LEVEL, phraseMarks, readMarksGoal, stageBars } from '../reading/
 import { targetBpmOf } from './targetTempo';
 import { keyShortName } from '../keyNames';
 import { chordLabel } from './chartCells';
+import { ledTriads } from '../voicing/build';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
@@ -112,33 +113,6 @@ export const FIRST_PIECES: { en: string; he: string; rh: [number, number][]; lh:
 const POP = [0, 4, 5, 3];
 const triadPcs = (key: number, d: number): number[] => [0, 2, 4].map((x) => mod(key + MAJ[mod(d + x, 7)], 12));
 const popLabel = (key: number, d: number): string => chordLabel({ root: key + MAJ[d], suffix: d === 1 || d === 2 || d === 5 ? 'm' : '', names: NAMES });
-/** Close triads inside a window, each as near as possible to the one before (smooth block chords). */
-export function popVoicings(key: number, lo = 55, hi = 74): number[][] {
-  const out: number[][] = [];
-  let prev: number[] | null = null;
-  for (const d of POP) {
-    const pcs = triadPcs(key, d);
-    const cands: number[][] = [];
-    for (let inv = 0; inv < 3; inv++)
-      for (let oct = 36; oct <= 84; oct += 12) {
-        const ord = [...pcs.slice(inv), ...pcs.slice(0, inv)];
-        const v: number[] = [];
-        let last = oct - 1;
-        for (const pc of ord) {
-          let p = oct + mod(pc - oct, 12);
-          while (p <= last) p += 12;
-          v.push(p);
-          last = p;
-        }
-        if (v[0] >= lo && v[2] <= hi) cands.push(v);
-      }
-    const cost = (v: number[]) => (prev ? v.reduce((a, p, i) => a + Math.abs(p - prev![i]), 0) : Math.abs(v[0] - 60));
-    cands.sort((a, b) => cost(a) - cost(b) || a[0] - b[0]);
-    prev = cands[0];
-    out.push(prev);
-  }
-  return out;
-}
 
 function genFirst(s: DrillSpec): Drill {
   const key = mod(s.key, 12);
@@ -214,7 +188,7 @@ function genFirst(s: DrillSpec): Drill {
     }
     case 'kf-block': {
       // Chord symbols as block chords in the right hand: I–V–vi–IV twice, each chord near the one before.
-      const vs = popVoicings(key);
+      const vs = ledTriads(POP.map((d) => triadPcs(key, d)));
       const per = op === 1 ? 2 : 4;
       for (let bar = 0; bar < 8; bar++) for (let k = 0; k < 4 / per; k++) n.add(bar * 4 + k * per, per, vs[bar % 4].map((p) => ({ p, hand: 'R' as const })));
       n.add(32, 4, vs[0].map((p) => ({ p, hand: 'R' as const })));
@@ -224,7 +198,7 @@ function genFirst(s: DrillSpec): Drill {
     }
     case 'kf-pop': {
       // Pop accompaniment: the left hand's root, the right hand's triad (halves, then quarters) over I–V–vi–IV.
-      const vs = popVoicings(key, 57, 76);
+      const vs = ledTriads(POP.map((d) => triadPcs(key, d)), 57, 76);
       const per = op === 1 ? 1 : 2;
       for (let bar = 0; bar < 8; bar++) {
         const d = POP[bar % 4];

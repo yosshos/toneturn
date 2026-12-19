@@ -15,7 +15,7 @@ import type { Drill, DrillSpec, ExpNote, FamilyId } from './types';
 import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
 import { itemIdOf } from './generate';
 import { all12 } from './keys12';
-import { guideTones, voiceLead } from '../band';
+import { guideTonePairs, voiceLead } from '../voicing/build';
 import { withBarPlan } from './timeline';
 import { noteNameIn } from '../stdKey';
 import type { ChartChordEv } from '../charts';
@@ -52,7 +52,7 @@ function genOdd(s: DrillSpec): Drill {
   const chart: string[] = [];
   let prev: number[] | null = null;
   const voice = (c: ChartChordEv) => {
-    const v = voiceLead(guideTones(c), prev);
+    const v = voiceLead(guideTonePairs(c), prev);
     prev = v;
     return v;
   };

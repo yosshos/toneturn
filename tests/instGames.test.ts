@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addTakeScore, alignPcs, hearDrill, takePassed, changeChords, compVoicing, gradeChanges, gradeSequence, gradeWalk, isTakeSave, judgeVoicing, keepsRule, newTakeSave, newVoicingRun, playbackItem, rootsItem, slotOf, swungBeat, takeRunOver, takeRunResult,
+  addTakeScore, alignPcs, hearDrill, takePassed, changeChords, gradeChanges, gradeSequence, gradeWalk, isTakeSave, judgeVoicing, keepsRule, newTakeSave, newVoicingRun, playbackItem, rootsItem, slotOf, swungBeat, takeRunOver, takeRunResult,
   TAKES_PER_RUN, voicingAnswer, voicingExample, voicingItem, voicingResult, voicingSize, walkChart, walkTargets, type Played,
 } from '../src/engine/instGames';
 import { pcsAbove } from '../src/engine/chordPcs';
 import { QUALITY_INTS } from '../src/engine/chordRecognize';
+import { chordStack } from '../src/engine/voicing/build';
 import { DYN_NAMES, GAME_TIERS, MEASURED_ONLY, clearsRun, gameXp, tierDef } from '../src/engine/gameTiers';
 import { gameEvents } from '../src/engine/gameRating';
 import { COURSE_GAMES } from '../src/ui/courseRows';
@@ -229,7 +230,7 @@ describe('take runs', () => {
     expect(isTakeSave({ v: 1, game: 'walkchanges', seed: 1, level: 1, bpm: 80, takes: [50], lives: 2 }, 'walkchanges')).toBe(false);
   });
   it('the tiers and the comping voicing', () => {
-    expect(compVoicing({ root: 0, quality: 'maj7' })).toEqual([48, 52, 55, 59]);
+    expect(chordStack(0, QUALITY_INTS.maj7)).toEqual([48, 52, 55, 59]);
     expect(tierDef('walkchanges', 'ff')?.levels).toEqual([6]);
   });
 });

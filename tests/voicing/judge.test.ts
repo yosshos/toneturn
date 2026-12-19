@@ -3,7 +3,8 @@ import {
   ANTICIPATION_BEATS, CLUSTER_MS, LATE_BEATS, MIN_PCS, approachKind, assignSpan, contradictionsOf, demandLine, eventsOf, isApproachNote, judgeEvent,
   judgeSet, noteLine, spanDemand, vchord, vxLine, whyOf, type VSpan,
 } from '../../src/engine/voicing';
-import { freeCompCheck, rootless, type TChord } from '../../src/engine/soloPiano';
+import { freeCompCheck } from '../../src/engine/soloPiano';
+import { rootless, type TChord } from '../../src/engine/voicing/build';
 import { CATALOGUE } from '../../src/engine/diagnose/lines';
 
 const maj7 = (r: number) => vchord(r, [0, 4, 7, 11]);

@@ -5,7 +5,7 @@ import { judgeSet, setPcs, vchord } from '../voicing';
 import { tempoMark } from './isoLatin';
 import { absorbGraces, type GraceAbsorb } from './grace';
 import type { Drill, DrillCalibration, DynamicsGoal, ExpNote, Hand, NoteResult, PlayedNote, TakeMetrics, Verdict } from './types';
-import { vlDistance } from './generate';
+import { vlDistance } from '../voicing/build';
 import { drillInst, tierOfNps, tierTiming } from './tierBounds';
 import { hasTimeline, timeMapOf, timelineMs } from './timeline';
 import { analyzeVoiceLeadTake } from './voiceLeadAnalyze';

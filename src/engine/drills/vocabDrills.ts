@@ -20,7 +20,7 @@ import { finish as gFinish, place } from './guitar';
 import { fitStrings } from './guitarJazz';
 import { drillOf, alt, type BN } from './bass';
 import {
-  LEAD_ITEMS, TIME_GAP, TIME_ITEMS, DIGIT_NAMES, cell3b9, compShells, digitalLine, formLine, leadItemLine, leadItemName, makeItMinor, mod12, swingOnRamp, timeLine, tripletLine, type VLine,
+  LEAD_ITEMS, TIME_GAP, TIME_ITEMS, DIGIT_NAMES, cell3b9, timeComp, digitalLine, formLine, leadItemLine, leadItemName, makeItMinor, mod12, swingOnRamp, timeLine, tripletLine, type VLine,
 } from '../bebopVocab';
 import { RANGES } from '../instrumentRanges';
 import { keyShortName } from '../keyNames';
@@ -98,7 +98,7 @@ export function genKeysVocab(s: DrillSpec): Drill {
   if (isComp(s)) {
     // LH shells in the Charleston rhythm (root, 7th, 3rd an octave up).
     let cid = 0;
-    for (const c of compShells(key, 40, (s.option ?? 0) - 5)) {
+    for (const c of timeComp(key, 40, (s.option ?? 0) - 5)) {
       cid++;
       for (const p of c.v) notes.push({ pitch: p, beat: r6(c.beat), dur: r6(c.dur), hand: 'L', chordId: cid, chordTone: true });
     }
@@ -178,7 +178,7 @@ export function genGuitarVocab(s: DrillSpec, tu: Tuning): Drill {
   if (isComp(s)) {
     // Shells (root, 7th, 3rd) on strings 6-4-3 / 5-4-3, Charleston rhythm, the grip nearest the last.
     let near = 5;
-    evs = compShells(key, 40, (s.option ?? 0) - 5).map((c) => {
+    evs = timeComp(key, 40, (s.option ?? 0) - 5).map((c) => {
       const v = fitStrings(tu, c.v, near, [6, 5, 4, 3], 4) ?? fitStrings(tu, c.v, near, [6, 5, 4, 3, 2], 5)!;
       near = Math.min(...v.map((p) => p.f).filter((f) => f > 0).concat([near]));
       return { beat: c.beat, dur: c.dur, notes: v.map((p) => ({ ...p, stroke: 'D' as const, tech: 'strum-down' as const, ct: true })) };

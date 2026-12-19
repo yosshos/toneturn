@@ -17,6 +17,7 @@
 import { bebopLine } from './drills/generate';
 import { tonesOf } from './ruleCards';
 import { pcsAbove } from './chordPcs';
+import { shell173 } from './voicing/build';
 import { chordLabel } from './drills/chartCells';
 
 type T2 = { en: string; he: string };
@@ -556,12 +557,11 @@ const COMP_RHYTHMS: [number, number][][] = [
  * Comping shells over 8 bars of ii–V–I: root, 7th, 3rd an octave up (each root within lo–(lo + 11)), in a rhythm:
  * 0 Charleston, 1 four to the bar, 2 half notes.
  */
-export function compShells(key: number, lo: number, rhythm = 0): { beat: number; dur: number; v: number[] }[] {
+export function timeComp(key: number, lo: number, rhythm = 0): { beat: number; dur: number; v: number[] }[] {
   const out: { beat: number; dur: number; v: number[] }[] = [];
   TIME_CHORDS(key).forEach((c, i) => {
     const ct = VQ_DEF[c.q].ct;
-    const root = lo + mod12(c.r - lo);
-    const v = [root, root + ct[3], root + 12 + ct[1]];
+    const v = shell173(c.r, ct[1], ct[3], lo);
     for (const [b, d] of COMP_RHYTHMS[rhythm % COMP_RHYTHMS.length]) out.push({ beat: i * 4 + b, dur: d, v });
   });
   return out;

@@ -2,7 +2,8 @@
 // titles, and the take analysis with realistic human takes (jitter, velocity noise) at every level's target tempo.
 import { micTouchGoal } from '../src/engine/drills/micTouch';
 import { describe, expect, it, vi } from 'vitest';
-import { catalog, EXAM_NPS, generate, parallelsBetween, type LevelDef } from '../src/engine/drills/generate';
+import { catalog, EXAM_NPS, generate, type LevelDef } from '../src/engine/drills/generate';
+import { parallelsBetween } from '../src/engine/voicing/build';
 import { analyzeTake, micUnmeasurable, notesPerBeat, npsOf, tempoBand, thresholds } from '../src/engine/drills/analyze';
 import { levelDrills, targetBpmOf } from '../src/engine/drills/plan';
 import { rungTargetNps } from '../src/engine/drills/stages';

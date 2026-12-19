@@ -27,7 +27,8 @@ import type { Tuning } from '../fretboard';
 import { noteAt } from '../fretboard';
 import { candidates, fitOnSet, gradeVoicings, measuredOf, motion, optimalPath, typePcs, type VLChord, type VLGoal } from './voiceLead';
 import { leapFreeExists, leaps } from './voicePlan';
-import { leapAtOf, phraseStartBars, sectionBarsOfRef, SHELL_ROOT_LO, shellLeaps, voiceAll, type Voiced } from './chartDrills';
+import { leapAtOf, phraseStartBars, sectionBarsOfRef } from './chartDrills';
+import { SHELL_ROOT_LO, shellLeaps, voiceAll, type Voiced } from '../voicing/build';
 import { parseChart, type ChartChordEv } from '../charts';
 import { pcsOfChord } from '../chordPcs';
 import { keyLabel, sharpKey, type Home } from '../stdKey';
@@ -38,7 +39,7 @@ import { applyPlan, autoPlan, parsePlan, type Device } from '../reharm';
 import { embellish, keyScale, type EmbKind } from '../embellish';
 import { VQ_DEF, chartVChord, nearestPc } from '../bebopVocab';
 import { modelLine } from './soloDrills';
-import { sharedHandLeaps, sharedHands, splitShared } from '../soloPiano';
+import { sharedHandLeaps, sharedHands, splitShared } from '../voicing/build';
 import { writtenStartBpm } from '../tempo/start';
 
 type T2 = { en: string; he: string };

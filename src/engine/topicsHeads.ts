@@ -16,7 +16,7 @@ import { headIn, harmEvents, HARM_STYLES, sixDimUnder } from './heads';
 import { optimalPath, type VLGoal } from './drills/voiceLead';
 import { applyPlan, autoPlan, deviceBars, barsOf, roleOf, DEVICE_NAME, type Device, type Role } from './reharm';
 import { parseChart } from './charts';
-import { voice, type Voiced } from './drills/chartDrills';
+import { voice, type Voiced } from './voicing/build';
 
 type Names = ChoiceQuestion['names'];
 const mod12 = (n: number) => ((n % 12) + 12) % 12;

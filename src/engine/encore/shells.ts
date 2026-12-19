@@ -7,6 +7,7 @@
 // the difficulty model and the measured take treat it as any two-hand phrase. Turning them off removes that hand.
 
 import type { Lick, LickChord, LickNote } from '../licks';
+import { ledShells } from '../voicing/build';
 
 const mod = (n: number, m = 12) => ((n % m) + m) % m;
 
@@ -24,48 +25,20 @@ export const SHELL_TONES: Record<string, { third: number; seventh: number | null
   m6: { third: 3, seventh: null },
 };
 
-/** The root's MIDI pitch: E2 (40) … E♭3 (51) — low enough for a bass note, high enough to stay clear. */
-export const shellRoot = (pc: number): number => 40 + mod(pc - 4);
-
-export type ShellVoicing = '1-3-7' | '1-7-3';
-export interface Shell {
-  beat: number;
-  dur: number;
-  pitches: number[];
-  voicing: ShellVoicing | '1-3';
-}
-
-/** The shells for a chart in a key (tonic pitch class): one held shell per chord, voicings chosen by voice leading. */
-export function shellsFor(chords: readonly LickChord[], tonic: number): Shell[] {
-  const out: Shell[] = [];
-  let beat = 0;
-  let prevUpper: number[] | null = null;
-  for (const [rel, q, len] of chords) {
+/** A lick chart's chords as root + 3rd + 7th (the tonic a pitch class), the input of voicing/build ledShells: one held
+ *  shell per chord (the root E2–E♭3), voicings chosen by voice leading. */
+export function lickGuides(chords: readonly LickChord[], tonic: number): Parameters<typeof ledShells>[0] {
+  return chords.map(([rel, q, len]) => {
     const t = SHELL_TONES[q] ?? SHELL_TONES['7'];
-    const root = shellRoot(tonic + rel);
-    if (t.seventh === null) {
-      out.push({ beat, dur: len, pitches: [root, root + t.third], voicing: '1-3' });
-      prevUpper = [root + t.third];
-    } else {
-      const a = [root + t.third, root + t.seventh]; // 1-3-7
-      const b = [root + t.seventh, root + t.third + 12]; // 1-7-3
-      const move = (u: number[]) => (prevUpper ? Math.abs(u[0] - prevUpper[0]) + Math.abs(u[u.length - 1] - prevUpper[prevUpper.length - 1]) : 0);
-      // the first chord: the voicing that keeps the top nearest G3 (55), the middle of the left hand's comfortable zone
-      const score = (u: number[]) => (prevUpper ? move(u) : Math.abs(u[u.length - 1] - 55)) + Math.max(0, u[u.length - 1] - 64) * 2;
-      const pick = score(b) < score(a) ? b : a;
-      out.push({ beat, dur: len, pitches: [root, ...pick], voicing: pick === a ? '1-3-7' : '1-7-3' });
-      prevUpper = pick;
-    }
-    beat += len;
-  }
-  return out;
+    return { root: tonic + rel, third: t.third, seventh: t.seventh, beats: len };
+  });
 }
 
 /** The shells as a phrase's left hand: semitones from the home tonic an octave below (Lick.lh's reference). */
 export function shellLh(l: Pick<Lick, 'chords' | 'homeKey'>): LickNote[] {
   const home = mod(l.homeKey ?? 0);
   const ref = 60 + home - (home > 5 ? 12 : 0) - 12; // tonic4(home) − 12
-  return shellsFor(l.chords, home).flatMap((s) => s.pitches.map((p) => [p - ref, s.beat, s.dur] as LickNote));
+  return ledShells(lickGuides(l.chords, home)).flatMap((s) => s.pitches.map((p) => [p - ref, s.beat, s.dur] as LickNote));
 }
 
 /** Whether "LH shells" can be offered: a piano phrase in one hand (or already with shells) over a chart. */

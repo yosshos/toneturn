@@ -6,7 +6,7 @@ import type { MiniLesson } from '../miniTypes';
 import { servedHeads } from '../heads';
 import { chordAt, harmEvents, headIn, HARM_STYLES } from '../../engine/heads';
 import { optimalPath, type VLGoal } from '../../engine/drills/voiceLead';
-import { voice, type Voiced } from '../../engine/drills/chartDrills';
+import { voice, type Voiced } from '../../engine/voicing/build';
 import { parseChart } from '../../engine/charts';
 import { applyPlan, autoPlan, type Device } from '../../engine/reharm';
 

@@ -7,6 +7,7 @@
 import type { NoteEvent } from './lesson';
 import { comping, hashOf, walkingBass } from './band';
 import { countInBeats, countInEvents } from './drills/timeline';
+import { colourClose } from './voicing/build';
 
 export interface ChartChordEv {
   /** Root pitch class 0–11. */
@@ -235,12 +236,6 @@ const lowBass = (pc: number) => {
   const m = 36 + pc;
   return m < 40 ? m + 12 : m;
 };
-/** A close voicing of the chord's colour tones (3rd, 7th / 6th, upper tones) around middle C. */
-function voicing(c: ChartChordEv): number[] {
-  const tones = c.iv.length >= 4 ? c.iv.slice(1) : c.iv;
-  const out = tones.map((x) => 53 + ((c.root + x - 53 + 120) % 12)).sort((a, b) => a - b);
-  return [...new Set(out)].slice(0, 4);
-}
 
 export interface Backing {
   events: NoteEvent[];
@@ -269,7 +264,7 @@ export function chartBacking(p: ParsedChart, style: ChartStyle, bpm: number, loo
     const pos = b % meter;
     const isNew = c.bar * meter + c.at === b % (p.bars * meter);
     const root = lowBass(c.bass);
-    const v = voicing(c);
+    const v = colourClose(c);
     const fifth = lowBass((c.root + 7) % 12);
     switch (style) {
       case 'swing': {

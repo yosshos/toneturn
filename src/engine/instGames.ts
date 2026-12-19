@@ -13,6 +13,7 @@ import { BOUNDARY_DEFAULTS, familyNeckStored, keyFamilyPrefix } from './registry
 import type { KeyInstrument } from './analysis/keyMastery';
 import { QUALITY_INTS, type ChordQuality } from './chordRecognize';
 import { pcsAbove } from './chordPcs';
+import { chordStack } from './voicing/build';
 import { chordSymbol } from './chordFinder';
 import { rng } from './topicKit';
 import { earPhrase, phraseComp } from './phraseEar';
@@ -31,16 +32,6 @@ export interface Chord {
   quality: ChordQuality;
   /** Beats it lasts. */
   beats: number;
-}
-/** A comping voicing in the middle register (no low bass): the root from C3–B3 (or from `low`), the rest stacked above. */
-export function compVoicing(c: Pick<Chord, 'root' | 'quality'>, low = 48): number[] {
-  const pcs = pcsAbove(c.root, QUALITY_INTS[c.quality]);
-  const out = [low + pc12(pcs[0] - low)];
-  for (const p of pcs.slice(1)) {
-    const prev = out[out.length - 1];
-    out.push(prev + 1 + pc12(p - prev - 1));
-  }
-  return out;
 }
 
 /** A Roman numeral step in a key: semitones from the tonic and the quality. */
@@ -134,7 +125,7 @@ function basePlayback(seed: number, level: number): HearItem {
   const lv = clampLv(level);
   const key = pick(rnd, PB_KEYS);
   const tonic = 60 + (key > 6 ? key - 12 : key);
-  const cue = compVoicing({ root: key, quality: 'M' }, tonic - 12);
+  const cue = chordStack(key, QUALITY_INTS.M, tonic - 12);
   const deg = (d: number) => tonic + (d >= 0 ? MAJOR[d] : MAJOR[d + 7] - 12);
   let degs: number[] = [];
   let notes: PhraseNote[];
@@ -216,7 +207,7 @@ export function hearEvents(it: HearItem, bpm: number, t0 = 0, bass = false): { e
   }
   if (it.game === 'rootsear' && it.chords) {
     for (const c of it.chords) {
-      for (const m of compVoicing(c)) ev.push({ midi: m, start: t, duration: c.beats * beat * 0.92, velocity: 0.55 });
+      for (const m of chordStack(c.root, QUALITY_INTS[c.quality])) ev.push({ midi: m, start: t, duration: c.beats * beat * 0.92, velocity: 0.55 });
       t += c.beats * beat;
     }
     return { events: ev, end: t };
@@ -224,7 +215,7 @@ export function hearEvents(it: HearItem, bpm: number, t0 = 0, bass = false): { e
   if (it.chords && it.game === 'playback') {
     // the bass line under its chords
     it.chords.forEach((c, i) => {
-      for (const m of compVoicing(c)) ev.push({ midi: m, start: t + i * c.beats * beat, duration: c.beats * beat * 0.9, velocity: 0.38 });
+      for (const m of chordStack(c.root, QUALITY_INTS[c.quality])) ev.push({ midi: m, start: t + i * c.beats * beat, duration: c.beats * beat * 0.9, velocity: 0.38 });
       ev.push({ midi: it.notes[i].midi, start: t + i * c.beats * beat, duration: c.beats * beat * 0.9, velocity: 0.75, ...(bass ? { inst: 'bass' as const } : {}) });
     });
     return { events: ev, end: t + it.chords.reduce((a, c) => a + c.beats * beat, 0) };

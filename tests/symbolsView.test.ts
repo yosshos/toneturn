@@ -2,7 +2,8 @@
 // Extensions switch). The per-chord marks come from the engine's verdicts; the names from its extension reader.
 import { describe, expect, it } from 'vitest';
 import { chordMarkOf, CHORD_MARKS, type JudgedNote } from '../src/engine/voicing';
-import { freeCompCheck, type TChord } from '../src/engine/soloPiano';
+import { freeCompCheck } from '../src/engine/soloPiano';
+import { type TChord } from '../src/engine/voicing/build';
 import { generate } from '../src/engine/drills/generate';
 import type { DrillSpec, ItemState } from '../src/engine/drills/types';
 import { HARMONY_STEPS, TAB_GLYPH, isFromSymbols, showNotesDefault, symbolCells, voicingClassOf } from '../src/engine/drills/symbolsView';

@@ -26,6 +26,7 @@ import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
 import { autoFingering, itemIdOf, rhBase, sixLinePair } from './generate';
 import { noteAt, type Tuning } from '../fretboard';
 import { formsMotion, planAll } from './voicePlan';
+import { closeTopNear, dropVoicing } from '../voicing/build';
 import { ORDER_STEPS, orderStepEvents, type OrderStep } from './harmonyOrderSteps';
 import { chartKind } from './chartDrills';
 import { finish as gFinish, guitarItemId, MAX_FRET, type Ev, type GN, type GuitarLevelDef } from './guitar';
@@ -1264,24 +1265,6 @@ interface SfEv {
   pcs?: number[];
   ct?: boolean;
 }
-/** A close 4-note chord of `pcs` with its top voice the chord tone nearest `aim` (inside lo…hi). */
-function closeNear(pcs: number[], aim: number, lo = 67, hi = 79): number[] {
-  let top = aim;
-  for (let d = 0; d <= 12; d++) {
-    if (aim - d >= lo && pcs.includes(mod(aim - d, 12))) {
-      top = aim - d;
-      break;
-    }
-    if (aim + d <= hi && pcs.includes(mod(aim + d, 12))) {
-      top = aim + d;
-      break;
-    }
-  }
-  const v = [top];
-  for (let p = top - 1; v.length < 4; p--) if (pcs.includes(mod(p, 12))) v.push(p);
-  return v.sort((a, b) => a - b);
-}
-const drop2Of = (v: number[]) => [v[2] - 12, v[0], v[1], v[3]].sort((a, b) => a - b);
 /**
  * The hands of a run of chords over a bass (Harris 6th / diminished drills; owner 2026-12-07): no LH root under a chord
  * that holds it — when any chord of the run holds its own bass, the whole run is spread as drop 2 over the hands (each
@@ -1299,7 +1282,7 @@ export function dropHands(evs: { ps: number[]; bass?: number; lh?: number }[]): 
   if (!evs.some(holds)) return evs.map(fixed);
   return evs.map((e) => {
     // one drop for the whole run (a drop 3 here and a drop 2 there would make the voices leap between the hands)
-    const v = e.ps.length === 4 && e.ps[3] - e.ps[0] < 12 ? drop2Of(e.ps) : e.ps.slice();
+    const v = e.ps.length === 4 && e.ps[3] - e.ps[0] < 12 ? dropVoicing(e.ps, 2) : e.ps.slice();
     const bass = e.bass !== undefined && !holds(e) ? [e.bass] : [];
     return { L: [...bass, v[0]], R: v.slice(1) };
   });
@@ -1381,9 +1364,9 @@ export function sfEvents(key: number, kind: string, option: number): { evs: SfEv
     let aim = 74;
     let b = 0;
     for (const c of seq) {
-      let v = closeNear(c.pcs, aim);
+      let v = closeTopNear(c.pcs, aim);
       aim = v[3];
-      if (drop) v = drop2Of(v);
+      if (drop) v = dropVoicing(v, 2);
       out.push({ beat: b, dur: c.dur, ps: v, bass: c.bass, pcs: [...new Set([...c.pcs, mod(c.bass, 12)])].sort((x, y) => x - y) });
       b += c.dur;
     }
@@ -1534,7 +1517,7 @@ export function genSixFiveGuitar(s: DrillSpec, tu: Tuning): Drill {
     // the upper voices as drop 2 on strings 4-3-2-1 (the bass left to the bass player)
     let center = 6;
     for (const e of r.evs) {
-      const v = drop2Of(e.ps);
+      const v = dropVoicing(e.ps, 2);
       const pl = placeOnSet(tu, v, G_SETS.d2[0], center) ?? placeOnSet(tu, v, G_SETS.d2[0], center, 5);
       if (!pl) continue;
       center = pl.places.reduce((a, q) => a + q.f, 0) / 4;
@@ -1650,7 +1633,7 @@ export function partDEvents(key: number, kind: string, option: number): { evs: D
     let aim = 74;
     let b = 0;
     return seq.map((c) => {
-      const v = c.v ?? closeNear(c.pcs, aim);
+      const v = c.v ?? closeTopNear(c.pcs, aim);
       aim = v[v.length - 1];
       const e: DEv = { beat: b, dur: c.dur ?? 2, ps: v, ...(c.bass !== undefined ? { bass: bassOf(c.bass) } : {}), pcs: [...new Set([...c.pcs, ...(c.bass !== undefined ? [mod(c.bass, 12)] : [])])].sort((x, y) => x - y) };
       b += e.dur;
@@ -1680,8 +1663,8 @@ export function partDEvents(key: number, kind: string, option: number): { evs: D
     const evs = withBass(ladderEvents(V, sc, step, pitchIn(V, 58), 1), V);
     const last = evs[evs.length - 1];
     const I6 = pcsAbove(k, [0, 4, 7, 9]);
-    let v = closeNear(I6, last.ps[last.ps.length - 1]);
-    v = step === 'd2' ? drop2Of(v) : [v[1] - 12, v[0], v[2], v[3]].sort((a, c) => a - c);
+    let v = closeTopNear(I6, last.ps[last.ps.length - 1]);
+    v = dropVoicing(v, step === 'd2' ? 2 : 3);
     evs.push({ beat: last.beat + last.dur, dur: 2, ps: v, bass: bassOf(k), pcs: [...new Set([...I6])].sort((a, c) => a - c) });
     const nm = `${MAJ_N[V]}${sc.chordSym}`;
     return { evs, title: t(`${nm} ${sc.name.en} scale of chords in drop ${step === 'd2' ? 2 : 3} over ${MAJ_N[V]}7 → ${MAJ_N[k]}6`, `סולם האקורדים של ${nm} (${sc.name.he}) בדרופ ${step === 'd2' ? 2 : 3} על ${MAJ_N[V]}7 ← ${MAJ_N[k]}6`), sig: 0 };
@@ -1698,10 +1681,10 @@ export function partDEvents(key: number, kind: string, option: number): { evs: D
     // twice: the second time from the m6 nearest the 6 chord it ends on (no register jump between the two)
     let aim = 74;
     for (let pass = 0; pass < 2; pass++) {
-      const m6 = closeNear(pcsAbove(k + 2, [0, 3, 7, 9]), aim);
+      const m6 = closeTopNear(pcsAbove(k + 2, [0, 3, 7, 9]), aim);
       const dim = m6.map((p) => (mod(p, 12) === mod(k + 9, 12) ? p - 1 : p));
       const dom = dim.map((p) => (mod(p, 12) === mod(k + 8, 12) ? p - 1 : p));
-      const six = closeNear(pcsAbove(k, [0, 4, 7, 9]), dom[3]);
+      const six = closeTopNear(pcsAbove(k, [0, 4, 7, 9]), dom[3]);
       aim = six[3];
       const chs: [number[], number][] = [[m6, k + 2], [dim, k + 11], [dom, V], [six, k]];
       for (const [v, bass] of chs) {
@@ -1713,7 +1696,7 @@ export function partDEvents(key: number, kind: string, option: number): { evs: D
   }
   if (kind === 'mv-next') {
     // the dim on the key's root; each pair of neighbouring voices up a half step (a 6 chord), back, down (another 6), back
-    const dim = closeNear(pcsAbove(k, [0, 3, 6, 9]), 72);
+    const dim = closeTopNear(pcsAbove(k, [0, 3, 6, 9]), 72);
     const seq: { pcs: number[]; v: number[] }[] = [];
     // start with the pair whose raise gives the 6 chord a minor 3rd above the key (E♭6 in C), so keys a minor 3rd
     // apart (the same dim) play the pairs in a different order
@@ -1817,7 +1800,7 @@ export function partDEvents(key: number, kind: string, option: number): { evs: D
     let b = 0;
     const evs: DEv[] = order.map((x) => {
       const pcs = pcsAbove(V + x, [0, 4, 7, 10]);
-      const v = closeNear(pcs, aim + (x === 0 ? 0 : 1), 67, 82);
+      const v = closeTopNear(pcs, aim + (x === 0 ? 0 : 1), 67, 82);
       aim = v[3];
       const e: DEv = { beat: b, dur: 2, lh: 2, ps: [...shell, ...free(v, shell)], pcs: [...new Set([...pcs, V, mod(V + 10, 12)])].sort((p, q) => p - q) };
       b += 2;
@@ -1842,7 +1825,7 @@ export function partDEvents(key: number, kind: string, option: number): { evs: D
   const evs = withBass(ladderEvents(r, sc, '7b', pitchIn(r, 62), 1).slice(0, 5), V);
   const last = evs[evs.length - 1];
   const I6 = pcsAbove(k, [0, 4, 7, 9]);
-  const v = closeNear(I6, last.ps[last.ps.length - 1] - 1);
+  const v = closeTopNear(I6, last.ps[last.ps.length - 1] - 1);
   evs.push({ beat: last.beat + last.dur, dur: 2, ps: v, bass: bassOf(k), pcs: [...new Set([...I6, k])].sort((p, q) => p - q) });
   return { evs, title: t(`The tritone's minor: ${MAJ_N[r]}m6 over ${MAJ_N[V]}, moving up its scale of chords, to ${MAJ_N[k]}6`, `המינור של הטריטון: ${MAJ_N[r]}m6 מעל ${MAJ_N[V]}, עולה בסולם האקורדים שלו, אל ${MAJ_N[k]}6`), sig: 0 };
 }
@@ -1915,7 +1898,7 @@ export function genPartDGuitar(s: DrillSpec, tu: Tuning): Drill {
     let ps = e.ps.length > 4 ? [e.ps[0], ...e.ps.slice(-3)] : e.ps;
     if (s.kind === 'shell4') ps = e.ps.slice(2);
     // a close 4-note chord is played as drop 2 on the neck when the close shape does not fit four frets
-    const tries = ps.length === 4 && ps[3] - ps[0] < 12 ? [ps, drop2Of(ps)] : [ps];
+    const tries = ps.length === 4 && ps[3] - ps[0] < 12 ? [ps, dropVoicing(ps, 2)] : [ps];
     let pl: P[] | null = null;
     for (const x of tries) if (!pl) pl = placeAny(tu, x, center);
     if (!pl) continue;

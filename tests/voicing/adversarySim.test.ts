@@ -2,7 +2,8 @@
 // never pass; all twelve pcs, a drone, colour spam, approach farming and one chord late throughout fail; a genuine
 // comper (rootless A / B, altered dominants, re-voicings, approach chords) passes ≥ 95 %.
 import { describe, expect, it } from 'vitest';
-import { freeCompCheck, rootless, type SQ, type TChord } from '../../src/engine/soloPiano';
+import { freeCompCheck } from '../../src/engine/soloPiano';
+import { rootless, type SQ, type TChord } from '../../src/engine/voicing/build';
 
 function rng(seed: number) {
   let a = seed >>> 0;

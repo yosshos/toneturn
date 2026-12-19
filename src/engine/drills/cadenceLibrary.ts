@@ -14,7 +14,8 @@
 
 import type { Drill, DrillSpec, FamilyId } from './types';
 import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
-import { CHART_SETS, chartKind, fourTones, roles, WAVE4_DEGREES, WAVE4_KINDS, WAVE4_MINOR_V, type ChartVoicing, type CompRhythm, type Wave4Kind } from './chartDrills';
+import { CHART_SETS, chartKind, WAVE4_DEGREES, WAVE4_KINDS, WAVE4_MINOR_V, type ChartVoicing, type CompRhythm, type Wave4Kind } from './chartDrills';
+import { fourTones, roles } from '../voicing/build';
 import { finish, mod, SIG, type Ev, type GN, type GuitarFamilyDef, type GuitarLevelDef } from './guitar';
 import { alt, drillOf, refWalk, rootOf, lowest, rulesFromText, type BN } from './bass';
 import { ruleSafe } from './bassRuleSafe';

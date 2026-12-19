@@ -6,7 +6,8 @@
 import { gated, gatedOr, isVerified } from '../../engine/verifiedContent';
 import type { Stimulus } from '../../engine/lesson';
 import type { MiniLesson } from '../miniTypes';
-import { bpAlternate, bpShell, rootless, sharedVoicing, shellA, shellB, stridePattern, walkingTenths, withTritoneBass, type TChord } from '../../engine/soloPiano';
+import { stridePattern } from '../../engine/soloPiano';
+import { bpAlternate, bpShell, rootless, sharedVoicing, shellA, shellB, walkingTenths, withTritoneBass, type TChord } from '../../engine/voicing/build';
 
 const notes = (midis: number[], each = 0.32): Stimulus => ({ kind: 'notes', midis, each });
 const chord = (midis: number[], duration = 1.1): Stimulus => ({ kind: 'chord', midis, duration });
