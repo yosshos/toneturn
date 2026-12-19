@@ -176,3 +176,6 @@ Real data: the DB has **no instrument round records at all** (0 rows `ax:*:log:r
 3. **Keep the round in Sight-reading, By ear and unseen improvisation?** Their round tests new material, which practice cannot show. **Default: keep.**
 4. **Sub-areas:** they already rise without a round on piano. Should guitar, bass and drums sub-areas follow the same rule when they get shown levels? **Default: yes.**
 5. **Show how a level was earned** ("On practice" / "By check" tag in the level history, with a legend, plus one line in the level-up moment)? **Default: yes.**
+
+## Owner decision 2026-12-19
+- Approved (Q1–Q5 defaults): build the decisive path (last 6 session checks clean, ≥ 2 sessions, every passed exercise at the level), rounds kept for Sight-reading, By ear and unseen improvisation, same rule later for guitar/bass/drums, level history shows On practice / By check with a legend. Red team runs before the build.
