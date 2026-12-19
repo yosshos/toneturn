@@ -1,7 +1,10 @@
 // Dev-only (#/dev/staff?lang=he|en): the short lines the one score engine draws in question cards (LineScore through
 // engine/notation/linePiece) — a lesson's shown line, an alto-clef line, a chord, a grand-staff chord with a silent left
-// hand, a Rush note in the bass clef, a voice-leading chord pair. For screenshots; not in the app's flow.
+// hand, a Rush note in the bass clef, a voice-leading chord pair; and a rhythm lesson's percussion lines (RhythmScore: real
+// triplets, a 5:4, 6/8, a cell alone, the playhead). For screenshots; not in the app's flow.
 import { LineScore } from '../ScoreView';
+import { RhythmScore } from '../RhythmScore';
+import type { Rhythm } from '../../engine/rhythm';
 import type { StaffLine, LineClef } from '../../engine/notation/linePiece';
 import type { NoteMark } from '../../engine/noteMarks';
 
@@ -25,9 +28,28 @@ const CASES: Case[] = [
   { title: { he: 'הובלת קולות', en: 'Voice leading' }, cls: 'vl-first', lines: [{ notes: [64, 67, 71], chord: true, keyPc: null, clef: 'treble' }, { notes: [48, 55], chord: true, keyPc: null, clef: 'bass' }] },
 ];
 
+// a rhythm lesson's lines (RhythmScore: the percussion staff, real tuplets), as the lesson shows them
+type RCase = { title: { he: string; en: string }; rhythm: Rhythm; compact?: boolean; bare?: boolean; now?: number };
+const RCASES: RCase[] = [
+  { title: { he: 'טריולות (שמיניות ורבעים)', en: 'Triplets (eighths and quarters)' }, rhythm: { beatsPerBar: 4, bars: 2, cells: ['q', 'trip', 'ee', 'q', 'qtrip', 'h'] } },
+  { title: { he: 'קריאה רצה (סמן)', en: 'Reading run (playhead)' }, rhythm: { beatsPerBar: 4, bars: 1, cells: ['ee', 'trip', 'qr', 'q'] }, compact: true, now: 2.5 },
+  { title: { he: 'מקצב צולב 5:4', en: 'Cross-rhythm 5:4' }, rhythm: { beatsPerBar: 4, bars: 1, cells: ['q5'] }, compact: true },
+  { title: { he: 'שש־שמיניות, הפסקות', en: '6/8 with rests' }, rhythm: { beatsPerBar: 3, bars: 2, meter: '6/8', cells: ['eee', 'dq', 'qe', 'dqr'] } },
+  { title: { he: 'שש־עשריות וסווינג', en: 'Sixteenths and swing' }, rhythm: { beatsPerBar: 4, bars: 1, swing: true, cells: ['ssss', 'es', 'ee', 'se'] } },
+  { title: { he: 'תא בודד (כפתור)', en: 'A cell alone (button)' }, rhythm: { beatsPerBar: 4, bars: 1, cells: ['trip'] }, bare: true },
+];
+
 export function StaffGallery() {
   return (
     <div dir={he ? 'rtl' : 'ltr'} lang={lang} style={{ padding: 12, display: 'grid', gap: 14, maxWidth: 900, margin: '0 auto' }} className="lesson">
+      {RCASES.map((c, i) => (
+        <section key={`r${i}`} className="stage question" style={{ display: 'grid', gap: 4 }} data-rhythm-case={i}>
+          <h3 style={{ margin: 0, fontSize: '0.95rem' }}>{c.title[lang]}</h3>
+          <div className="read-prompt" dir="ltr" style={c.bare ? { maxWidth: 120 } : undefined}>
+            <RhythmScore rhythm={c.rhythm} label={c.title[lang]} compact={c.compact || c.bare} bare={c.bare} now={c.now} />
+          </div>
+        </section>
+      ))}
       {CASES.map((c, i) => (
         <section key={i} className="stage question" style={{ display: 'grid', gap: 4 }}>
           <h3 style={{ margin: 0, fontSize: '0.95rem' }}>{c.title[lang]}</h3>

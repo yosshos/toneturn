@@ -362,17 +362,12 @@
   max-width: 560px;
   color: var(--ink);
 }
-.rhythm-staff svg * {
-  fill: currentColor;
-  stroke: currentColor;
-}
-.rhythm-staff svg path[fill='none'],
-.rhythm-staff svg rect[fill='none'] {
-  fill: none;
-}
-.rhythm-staff.compact {
-  color: #2a1747;
-}
+/* one staff renderer: the rhythm is a ScoreView line (RhythmScore) — no card of its own, its height as the old line had it
+   (the drawing narrows to keep its shape: ScoreView fitCard) */
+.rhythm-staff .score-view.score-card { background: transparent; padding: 0; max-width: none; margin-inline: auto; }
+.rhythm-staff .score-view.score-card svg { max-height: 96px; }
+.rhythm-staff.compact .score-view.score-card svg { max-height: 80px; }
+.rhythm-staff.bare .score-view.score-card svg { max-height: 56px; }
 .staff-fallback {
   margin: 0;
   font-weight: 700;

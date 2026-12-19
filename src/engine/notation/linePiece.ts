@@ -24,6 +24,10 @@ export interface StaffLine {
   grand?: boolean;
   /** Pitch classes written as sharps. */
   sharps?: readonly number[];
+  /** The time signature when it is not `meter`/4 (6/8: three quarters a bar written [6, 8]). */
+  sig?: readonly [number, number];
+  /** The words shown where the staff cannot be drawn (a rhythm's names). */
+  title?: string;
 }
 
 /** The major key a staff's key signature is written for (NoteStaff's keySpec: the tonic letter as a major key), in fifths. */
@@ -88,11 +92,11 @@ function build(l: StaffLine): { piece: Piece; noteOf: (number | null)[]; starts:
   const bars = Array.from({ length: count }, (_, k) => {
     const start = k * per;
     const beats = k === count - 1 ? Math.max(0.25, r6(Math.max(total, per * (count - 1) + 0.25) - start)) : per;
-    return { number: String(k + 1), start, beats: l.meter ? beats : per, sig: [l.meter ?? per, 4] as [number, number] };
+    return { number: String(k + 1), start, beats: l.meter ? beats : per, sig: (l.sig ? [l.sig[0], l.sig[1]] : [l.meter ?? per, 4]) as [number, number] };
   });
   for (const n of notes) n.bar = Math.max(0, Math.min(count - 1, Math.floor(n.start / per + 1e-6)));
   const piece: Piece = {
-    title: '',
+    title: l.title ?? '',
     source: 'midi',
     fifths: fifthsOfKey(l.keyPc),
     bars,
