@@ -81,6 +81,7 @@ const ITEM_MAIN: Record<WayIn, { en: string; he: string }> = {
 import { lickImprovChart, lickInRepertoire, TODAYS_LICK_RULES } from '../engine/lickImprov';
 import type { MyChart, VocabCtx } from './Charts';
 import { ReportButton } from './ReportProblem';
+import { useClockBeat, useTakeClock } from './useTakeClock';
 import { ListDebrief, exitLog, sumTakeOf, type ExitLog } from './session/ListDebrief';
 import type { DrillSumTake } from '../engine/drills/sessionEnd';
 import { localDayOf } from '../engine/localDay';
@@ -396,7 +397,9 @@ export function UseIt({ lang, settings, lick, inst, onResult, vocab }: { lang: L
   const chart = useMemo(() => useItChart(lick, key), [lick, key]);
   const bpm = Math.max(72, Math.min(132, Math.round(lickTempos(lick)[1])));
   const [running, setRunning] = useState(false);
-  const [beatNow, setBeatNow] = useState(-1);
+  // the one take clock (useTakeClock): beat 0 is when the band's downbeat is HEARD, the bar cue reads the same clock
+  const clock = useTakeClock();
+  const beatNow = useClockBeat(running ? clock.cursorSource : null, 1) ?? -1;
   const [res, setRes] = useState<ReturnType<typeof findLick> | null>(null);
   const ctl = useRef<AbortController | null>(null);
   const t0 = useRef(0);
@@ -424,10 +427,11 @@ export function UseIt({ lang, settings, lick, inst, onResult, vocab }: { lang: L
     ctl.current = c;
     setRes(null);
     setRunning(true);
+    c.signal.addEventListener('abort', clock.stop, { once: true });
     await piano.unlock();
     const b = chartBacking(parseChart(chart.text), 'swing', bpm, 1);
     notes.current = [];
-    t0.current = performance.now() + 60 + b.startBeat * beatS * 1000;
+    t0.current = 0;
     // The microphone for the instruments without MIDI: a stable new pitch is a new note.
     if (!midiOn && inst !== 'piano') {
       let cand: number | null = null;
@@ -452,10 +456,7 @@ export function UseIt({ lang, settings, lick, inst, onResult, vocab }: { lang: L
         }
       }, undefined, inst === 'bass' ? { minHz: 28, fftSize: 4096 } : {});
     }
-    const tick = window.setInterval(() => setBeatNow(Math.floor((performance.now() - t0.current) / 1000 / beatS)), 120);
-    await piano.play(b.events, b.length, c.signal).catch(() => {});
-    window.clearInterval(tick);
-    setBeatNow(-1);
+    await clock.play({ bpm, events: b.events, length: b.length, zeroBeat: b.startBeat, beats: chart.beats, onZero: (perf) => (t0.current = perf) });
     const aborted = c.signal.aborted;
     c.abort();
     setRunning(false);

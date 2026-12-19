@@ -20,6 +20,7 @@ import type { NoteEvent } from '../engine/lesson';
 import type { Settings } from '../storage/progress';
 import { midi } from '../speech/midi';
 import { piano } from './services';
+import { useTakeClock } from './useTakeClock';
 import { Icon } from './icons';
 import { BeatDots } from './NewGameBits';
 import { kName } from './encore/bits';
@@ -66,6 +67,7 @@ export function HarrisWay({ settings, lang, dayKey, tier, onTier, onTake, vocab 
   const notes = useRef<HNote[]>([]);
   const open = useRef(new Map<number, number>());
   const raf = useRef(0);
+  const clock = useTakeClock();
   const beatS = 60 / bpm;
   useEffect(() => (setGrade(null), setFound(null), setChorus(0), setPage(0)), [tier, dayKey]);
   useEffect(
@@ -111,7 +113,7 @@ export function HarrisWay({ settings, lang, dayKey, tier, onTier, onTake, vocab 
     await piano.unlock();
     notes.current = [];
     open.current.clear();
-    t0.current = performance.now() + 60 + b.startBeat * beatS * 1000;
+    c.signal.addEventListener('abort', clock.stop, { once: true });
     const tick = () => {
       const now = (performance.now() - t0.current) / 1000 / beatS;
       setBeat(now);
@@ -122,8 +124,8 @@ export function HarrisWay({ settings, lang, dayKey, tier, onTier, onTake, vocab 
       }
       if (!c.signal.aborted) raf.current = requestAnimationFrame(tick);
     };
-    raf.current = requestAnimationFrame(tick);
-    await piano.play([...b.events, ...clicks], b.length, c.signal).catch(() => {});
+    // the one take clock: beat 0 is when the band's downbeat is HEARD (the cue and the notes' beats read the same zero)
+    await clock.play({ bpm, events: [...b.events, ...clicks], length: b.length, zeroBeat: b.startBeat, beats: total, onZero: (perf) => ((t0.current = perf), (raf.current = requestAnimationFrame(tick))) });
     cancelAnimationFrame(raf.current);
     const done = !c.signal.aborted;
     c.abort();

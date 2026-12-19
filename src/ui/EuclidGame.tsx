@@ -14,6 +14,7 @@ import { TierChips } from './TierChips';
 import { GameDebrief } from './session/GameDebrief';
 import { IsoMix } from './Iso';
 import { BeatDots, WhyLine } from './NewGameBits';
+import { countInClicks } from '../engine/drills/timeline';
 import { RhythmCircle, type SlotMark } from './RhythmCircle';
 import { Icon } from './icons';
 
@@ -76,8 +77,7 @@ function circleTimeline(item: EuclidItem, ppm: number, withHits: boolean) {
   const pulse = 60 / ppm;
   const n = euclidCountIn();
   const lead = n * 2 * pulse;
-  const clicks: { t: number; accent: boolean; count?: boolean; soft?: boolean }[] = [];
-  for (let k = 0; k < n; k++) clicks.push({ t: k * 2 * pulse, accent: k % 4 === 0, count: true });
+  const clicks: { t: number; accent: boolean; count?: boolean; soft?: boolean }[] = countInClicks(n, 2 * pulse);
   const wood: number[] = [];
   const drums: ('k' | 's')[] = [];
   const on = onsetsOf(item.pattern);

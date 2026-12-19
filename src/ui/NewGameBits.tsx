@@ -11,7 +11,7 @@ import type { KeyInstrument } from '../engine/analysis/keyMastery';
 import type { Settings } from '../storage/progress';
 import type { MeasuredInput } from './instCapture';
 import { IsoMix } from './Iso';
-import { countInBeats } from '../engine/drills/timeline';
+import { countInBeats, countInClicks } from '../engine/drills/timeline';
 import { CountInTag, countInBarAt, countInBarsOf, docLangOf } from './CountInTag';
 
 type Lang = 'he' | 'en';
@@ -111,8 +111,7 @@ export { JAZZ_CLICK };
 export function clickTimeline(bpm: number, beats: number) {
   const beat = 60 / bpm;
   const countIn = countInBeats();
-  const clicks: { t: number; accent: boolean; count?: boolean; soft?: boolean }[] = [];
-  for (let k = 0; k < countIn; k++) clicks.push({ t: k * beat, accent: k % 4 === 0, count: true });
+  const clicks: { t: number; accent: boolean; count?: boolean; soft?: boolean }[] = countInClicks(countIn, beat);
   for (let b = 0; b < beats; b++) if (b % 2 === 1) clicks.push({ t: (countIn + b) * beat, accent: false, soft: true });
   return { clicks, wood: [] as number[], countIn, responseAt: countIn * beat, responseEnd: (countIn + beats) * beat + 0.3 };
 }

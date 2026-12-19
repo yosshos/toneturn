@@ -527,6 +527,30 @@ export const countInEvents = (count: number, beat: number, perBar = 4): NoteEven
  */
 export const takeClickEvents = (startBeat: number, total: number, beat: number, perBar: number): NoteEvent[] => clickRun({ beat, perBar, through: total, takeFrom: startBeat, midi: 96, dur: 0.04, take: [0.26, 0.16], sub: { midi: 91, vel: 0.12 } });
 
+/** One click of a counted run as `piano.playTimeline` takes it (game/adapters.ts RhythmTimelineLike.clicks). */
+export interface TimelineClick {
+  t: number;
+  accent: boolean;
+  soft?: boolean;
+  silent?: boolean;
+  count?: boolean;
+}
+
+/**
+ * THE count-in clicks of a timeline (the playTimeline's twin of `countInEvents`; the length is `countInBeats`, never a number
+ * of the caller's own): `count` clicks `beat` seconds apart from `from` (s), the first of every `perBar` the accent, each
+ * flagged `count` (the woodblock). Every producer of a `piano.playTimeline` click list calls this and `beatClicks` (tests/takeClockOne). Pure.
+ */
+export const countInClicks = (count: number, beat: number, perBar = 4, from = 0): TimelineClick[] =>
+  Array.from({ length: count }, (_, k) => ({ t: from + k * beat, accent: k % perBar === 0, count: true }));
+
+/**
+ * The take's clicks of a timeline: `n` clicks `beat` seconds apart from `after` counted beats (the count-in's length), the
+ * first of every `perBar` the accent and the others soft (`silent`: the take's click stays unheard, the beat still counts).
+ */
+export const beatClicks = (n: number, after: number, beat: number, perBar = 4, silent = false): TimelineClick[] =>
+  Array.from({ length: n }, (_, k) => ({ t: (after + k) * beat, accent: k % perBar === 0, soft: k % perBar !== 0, ...(silent ? { silent: true } : {}) }));
+
 /** An item whose purpose is the inner clock keeps its own click untouched (owner 2026-12-18): a sparse click mode, or the slow / click axis of the variation engine. */
 export const innerClockItem = (d: Pick<Drill, 'click' | 'gap'> & { goal?: Pick<Drill['goal'], 'expr'> }): boolean => !clickIsFull(d) || !!d.goal?.expr?.some((v) => v.axis === 'slow' || v.axis === 'click');
 

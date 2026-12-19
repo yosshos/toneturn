@@ -13,17 +13,16 @@ import { piano } from './services';
 import { missWhy } from '../engine/diagnose/missWhy';
 import { notesSummary, verdictWord } from './TakeReview';
 import { TakeShell, type TakeCtx, type TakeGameCfg, type TakeLegend, type TakeOutcome, type TakePhase } from './TakeShell';
-import { countInBeats } from '../engine/drills/timeline';
+import { countInBeats, countInClicks } from '../engine/drills/timeline';
 
 type Lang = 'he' | 'en';
 const beatsOf = (s: TakeSave) => (s.level >= 6 ? 2 : 4);
 
 function clicks(cs: Chord[], bpm: number) {
   const beat = 60 / bpm;
-  const out: { t: number; accent: boolean; count?: boolean; soft?: boolean }[] = [];
   // the one time engine's count-in (whole bars, at least 4 beats, the same at every tempo)
   const n = countInBeats();
-  for (let k = 0; k < n; k++) out.push({ t: k * beat, accent: k % 4 === 0, count: true });
+  const out: { t: number; accent: boolean; count?: boolean; soft?: boolean }[] = countInClicks(n, beat);
   let b = 0;
   for (const c of cs) {
     for (let k = 0; k < c.beats; k++) out.push({ t: (n + b + k) * beat, accent: k === 0, soft: k !== 0 });
