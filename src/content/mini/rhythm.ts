@@ -254,9 +254,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '🥁',
     title: { en: 'The dotted quarter', he: 'הרבע המנוקד' },
     takeaway: { en: 'A dot adds half the note\'s length: a dotted quarter is 1½ beats, usually followed by an eighth: long, short.', he: 'נקודה מוסיפה חצי מאורך התו: רבע מנוקד הוא פעמה וחצי, ובדרך כלל אחריו שמינית: ארוך, קצר.' },
+    source: { class: 'T', ref: 'standard rhythm texts: the dot adds half the value, the dotted quarter with an eighth' },
     steps: [
       {
-        say: { en: 'Hey {name}! A dot after a note adds half its length. A quarter is one beat, so a dotted quarter lasts one and a half.', he: 'היי {name}! נקודה אחרי תו מוסיפה חצי מהאורך שלו. רבע הוא פעמה אחת, אז רבע מנוקד נמשך פעמה וחצי.' },
+        say: { en: 'A dot after a note adds half its length. A quarter is one beat, so a dotted quarter lasts one and a half.', he: 'נקודה אחרי תו מוסיפה חצי מהאורך שלו. רבע הוא פעמה אחת, אז רבע מנוקד נמשך פעמה וחצי.' },
         play: [R('dqe.h', 80)],
         show: { text: { en: '♩. = 1 + ½ beat', he: '♩. = 1 + ½ פעמה' } },
       },
@@ -281,7 +282,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: '1 (& 2) &  3 &  4', he: '1 (ו 2) ו  3 ו  4' } },
       },
       {
-        say: { en: 'Your turn! Tap what you read: hold the long note, then a quick tap on the "and". Then hear a bar and pick its notation.', he: 'תורכם! הקישו את מה שאתם קוראים: החזיקו את הצליל הארוך, ואז הקשה קצרה על ה"ו". אחר כך שמעו תיבה ובחרו את התווים שלה.' },
+        say: { en: 'Tap what you read: hold the long note, then a quick tap on the "and". Then hear a bar and pick its notation.', he: 'הקישו את מה שאתם קוראים: החזיקו את הצליל הארוך, ואז הקשה קצרה על ה"ו". אחר כך שמעו תיבה ובחרו את התווים שלה.' },
         show: { text: { en: '♩. ♪ = 1½ + ½', he: '♩. ♪ = 1½ + ½' } },
       },
     ],
@@ -301,7 +302,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: '1 2 &  |  3 (& 4) &', he: '1 2 ו  |  3 (ו 4) ו' } },
       },
       {
-        say: { en: 'The secret is subdividing. Count eighths: "1 & 2 &". Start the long note on 1, hold it through "& 2", and play the short one on the last "&". The pair can start on any beat — here it begins on beat 2.', he: 'הסוד הוא חלוקה פנימית. ספרו שמיניות: "1 ו 2 ו". התחילו את הצליל הארוך על 1, החזיקו אותו דרך "ו 2", ונגנו את הקצר על ה"ו" האחרון. הזוג יכול להתחיל בכל פעמה — כאן הוא מתחיל על פעמה 2.' },
+        say: { en: 'The method is subdividing. Count eighths: "1 & 2 &". Start the long note on 1, hold it through "& 2", and play the short one on the last "&". The pair can start on any beat — here it begins on beat 2.', he: 'השיטה היא חלוקה פנימית. ספרו שמיניות: "1 ו 2 ו". התחילו את הצליל הארוך על 1, החזיקו אותו דרך "ו 2", ונגנו את הקצר על ה"ו" האחרון. הזוג יכול להתחיל בכל פעמה — כאן הוא מתחיל על פעמה 2.' },
         play: [R('q.dqe.q', 80)],
         show: { text: { en: '1  2 (& 3) &  4', he: '1  2 (ו 3) ו  4' } },
       },
@@ -326,9 +327,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '🥁',
     title: { en: 'Sixteenth notes', he: 'שש־עשריות' },
     takeaway: { en: 'Four sixteenths fill one beat; glue two into an eighth for eighth–two sixteenths or two sixteenths–eighth.', he: 'ארבע שש־עשריות ממלאות פעמה אחת; מדביקים שתיים לשמינית ומקבלים שמינית ושתי שש־עשריות, או שתי שש־עשריות ושמינית.' },
+    source: { class: 'T', ref: 'standard rhythm texts: sixteenth notes, four to a beat, their groupings' },
     steps: [
       {
-        say: { en: 'Hi {name}! Split one beat into four equal parts and you get sixteenth notes.', he: 'היי {name}! מחלקים פעמה אחת לארבעה חלקים שווים ומקבלים שש־עשריות.' },
+        say: { en: 'Split one beat into four equal parts and you get sixteenth notes.', he: 'מחלקים פעמה אחת לארבעה חלקים שווים ומקבלים שש־עשריות.' },
         play: [R('ssss.q.ssss.q', 66)],
         show: { text: { en: '♬♬ ♩ ♬♬ ♩  ·  1 e & a 2  3 e & a 4', he: '♬♬ ♩ ♬♬ ♩  ·  ארבע שש־עשריות, רבע' } },
       },
@@ -353,7 +355,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: '1 beat = 4 × ♬', he: 'פעמה = 4 שש־עשריות' } },
       },
       {
-        say: { en: 'Your turn! Tap what you read, then hear a bar and choose it. In the last round you build the bar yourself from blocks: four sixteenths, eighth–two sixteenths, two sixteenths–eighth.', he: 'תורכם! הקישו את מה שאתם קוראים, ואז שמעו תיבה ובחרו אותה. בסיבוב האחרון אתם בונים את התיבה בעצמכם מקוביות: ארבע שש־עשריות, שמינית ושתי שש־עשריות, שתי שש־עשריות ושמינית.' },
+        say: { en: 'Tap what you read, then hear a bar and choose it. In the last round you build the bar yourself from blocks: four sixteenths, eighth–two sixteenths, two sixteenths–eighth.', he: 'הקישו את מה שאתם קוראים, ואז שמעו תיבה ובחרו אותה. בסיבוב האחרון אתם בונים את התיבה בעצמכם מקוביות: ארבע שש־עשריות, שמינית ושתי שש־עשריות, שתי שש־עשריות ושמינית.' },
         show: { text: { en: '1 e & a · 1 & a · 1 e &', he: 'ארבע שש־עשריות · ארוך-קצר-קצר · קצר-קצר-ארוך' } },
       },
     ],
@@ -397,9 +399,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '🥁',
     title: { en: 'Syncopation', he: 'סינקופה' },
     takeaway: { en: 'Syncopation puts the note on the "and" instead of the beat: syn-co-pa (eighth, quarter, eighth) and the lone "and" (eighth rest, eighth).', he: 'סינקופה שמה את הצליל על ה"ו" במקום על הפעמה: סין-קו-פה (שמינית, רבע, שמינית) וה"ו" הבודד (הפסקת שמינית, שמינית).' },
+    source: { class: 'T', ref: 'standard rhythm texts: syncopation, the anticipation, the off-beat eighth' },
     steps: [
       {
-        say: { en: 'Hey {name}! Most notes like to land on the beat. Syncopation is when a note jumps in on the "and" between beats.', he: 'היי {name}! רוב הצלילים אוהבים לנחות על הפעמה. סינקופה היא כשצליל קופץ פנימה על ה"ו" שבין הפעמות.' },
+        say: { en: 'Most notes like to land on the beat. Syncopation is when a note jumps in on the "and" between beats.', he: 'רוב הצלילים אוהבים לנחות על הפעמה. סינקופה היא כשצליל קופץ פנימה על ה"ו" שבין הפעמות.' },
         play: [R('syn.syn', 84)],
         show: { text: { en: '1 & 2 &  ·  on the "&"', he: '1 ו 2 ו  ·  על ה"ו"' } },
       },
@@ -414,7 +417,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: '1 & 2 &  |  syn-co-pa', he: '1 ו 2 ו  |  סין-קו-פה' } },
       },
       {
-        say: { en: 'The eighth rest is the other off-beat trick: silence on the beat, a note on the "and" — a lone "and".', he: 'הפסקת השמינית היא הטריק השני: שקט על הפעמה, צליל על ה"ו" — "ו" לבד.' },
+        say: { en: 'The eighth rest is the other off-beat figure: silence on the beat, a note on the "and" — a lone "and".', he: 'הפסקת השמינית היא הדגם השני: שקט על הפעמה, צליל על ה"ו" — "ו" לבד.' },
         play: [R('q.ere.q.ere', 84)],
         show: { text: { en: '𝄾 ♪  ·  1 (2) &  3 (4) &', he: '𝄾 ♪  ·  1 (2) ו  3 (4) ו' } },
       },
@@ -424,7 +427,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'syn-co-pa  (3) &  4', he: 'סין-קו-פה  (3) ו  4' } },
       },
       {
-        say: { en: 'Your turn! Tap what you read — notes on the "and" get a tap, the beat under them doesn\'t. Then hear a bar and choose or build it.', he: 'תורכם! הקישו את מה שאתם קוראים — צליל על ה"ו" מקבל הקשה, הפעמה שמתחתיו לא. אחר כך שמעו תיבה ובחרו או בנו אותה.' },
+        say: { en: 'Tap what you read — notes on the "and" get a tap, the beat under them doesn\'t. Then hear a bar and choose or build it.', he: 'הקישו את מה שאתם קוראים — צליל על ה"ו" מקבל הקשה, הפעמה שמתחתיו לא. אחר כך שמעו תיבה ובחרו או בנו אותה.' },
         show: { text: { en: 'syn-co-pa · (1) &', he: 'סין-קו-פה · (1) ו' } },
       },
     ],
@@ -471,9 +474,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '🥁',
     title: { en: 'Triplets', he: 'טריולות' },
     takeaway: { en: 'A triplet splits one beat into three equal notes (tri-o-la) instead of two.', he: 'טריולה מחלקת פעמה אחת לשלושה צלילים שווים (טרי-או-לה) במקום לשניים.' },
+    source: { class: 'T', ref: 'standard rhythm texts: the triplet as three notes in the time of two' },
     steps: [
       {
-        say: { en: 'Hi {name}! So far you split beats into two and four. A triplet splits one beat into three equal notes: tri-o-la.', he: 'היי {name}! עד עכשיו חילקתם פעמות לשתיים ולארבע. טריולה מחלקת פעמה אחת לשלושה צלילים שווים: טרי-או-לה.' },
+        say: { en: 'So far you split beats into two and four. A triplet splits one beat into three equal notes: tri-o-la.', he: 'עד עכשיו חילקתם פעמות לשתיים ולארבע. טריולה מחלקת פעמה אחת לשלושה צלילים שווים: טרי-או-לה.' },
         play: [R('trip.trip.trip.trip', 72)],
         show: { text: { en: '³♪♪♪  ·  tri-o-la', he: '³♪♪♪  ·  טרי-או-לה' } },
       },
@@ -483,7 +487,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: '1 &  tri-o-la  3 &  tri-o-la', he: '1 ו  טרי-או-לה  3 ו  טרי-או-לה' } },
       },
       {
-        say: { en: 'A word trick: "ap-ple" for two, "straw-ber-ry" for three. Say them over the beat.', he: 'טריק של מילים: "תַּ-פּוּז" לשתיים, "תַּ-פּוּ-זִים" לשלוש. אמרו אותן על הפעמה.' },
+        say: { en: 'A way to say it: "ap-ple" for two, "straw-ber-ry" for three. Say them over the beat.', he: 'דרך לומר את זה: "תַּ-פּוּז" לשתיים, "תַּ-פּוּ-זִים" לשלוש. אמרו אותן על הפעמה.' },
         play: [R('ee.ee.trip.trip', 72)],
         show: { text: { en: 'ap-ple · straw-ber-ry', he: 'תַּ-פּוּז · תַּ-פּוּ-זִים' } },
       },
@@ -498,7 +502,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: '1  tri-o-la  3 (4)', he: '1  טרי-או-לה  3 (4)' } },
       },
       {
-        say: { en: 'Your turn! Tap what you read — three even taps inside one beat. Then hear a bar: two or three per beat? Choose it, or build it from blocks.', he: 'תורכם! הקישו את מה שאתם קוראים — שלוש הקשות שוות בתוך פעמה אחת. אחר כך שמעו תיבה: שתיים או שלוש בפעמה? בחרו אותה, או בנו אותה מקוביות.' },
+        say: { en: 'Tap what you read — three even taps inside one beat. Then hear a bar: two or three per beat? Choose it, or build it from blocks.', he: 'הקישו את מה שאתם קוראים — שלוש הקשות שוות בתוך פעמה אחת. אחר כך שמעו תיבה: שתיים או שלוש בפעמה? בחרו אותה, או בנו אותה מקוביות.' },
         show: { text: { en: '2 or 3 per beat?', he: '2 או 3 בפעמה?' } },
       },
     ],
@@ -541,9 +545,10 @@ export const LESSONS: MiniLesson[] = [
     emoji: '🥁',
     title: { en: '3/4, 6/8 and 12/8', he: '3/4, 6/8 ו־12/8' },
     takeaway: { en: '3/4 has three beats per bar; 6/8 and 12/8 have big dotted-quarter beats, each split into three eighths.', he: 'ב־3/4 יש שלוש פעמות בתיבה; ב־6/8 וב־12/8 יש פעמות גדולות של רבע מנוקד, כל אחת מחולקת לשלוש שמיניות.' },
+    source: { class: 'T', ref: 'standard theory texts: simple and compound metre, 3/4, 6/8 and 12/8' },
     steps: [
       {
-        say: { en: 'Hey {name}! Not every bar has four beats. In 3/4 there are three: ONE two three — the waltz.', he: 'היי {name}! לא בכל תיבה יש ארבע פעמות. ב־3/4 יש שלוש: אחת שתיים שלוש — הוואלס.' },
+        say: { en: 'Not every bar has four beats. In 3/4 there are three: ONE two three — the waltz.', he: 'לא בכל תיבה יש ארבע פעמות. ב־3/4 יש שלוש: אחת שתיים שלוש — הוואלס.' },
         play: [R('m3:h.q.q.q.q', 84, 2)],
         show: { text: { en: '3/4  ·  ONE two three', he: '3/4  ·  אחת שתיים שלוש' } },
       },
@@ -573,7 +578,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: '12/8  ·  123 456 789 10-11-12', he: '12/8  ·  123 456 789 10-11-12' } },
       },
       {
-        say: { en: 'Your turn! Check the meter first. In 6/8 and 12/8, feel the big beats and the three inside each. Tap what you read, then hear a bar and choose or build it.', he: 'תורכם! קודם בדקו את המשקל. ב־6/8 וב־12/8 הרגישו את הפעמות הגדולות ואת השלוש שבתוך כל אחת. הקישו את מה שאתם קוראים, ואז שמעו תיבה ובחרו או בנו אותה.' },
+        say: { en: 'Check the meter first. In 6/8 and 12/8, feel the big beats and the three inside each. Tap what you read, then hear a bar and choose or build it.', he: 'קודם בדקו את המשקל. ב־6/8 וב־12/8 הרגישו את הפעמות הגדולות ואת השלוש שבתוך כל אחת. הקישו את מה שאתם קוראים, ואז שמעו תיבה ובחרו או בנו אותה.' },
         show: { text: { en: '3/4 · 6/8 · 12/8', he: '3/4 · 6/8 · 12/8' } },
       },
     ],
