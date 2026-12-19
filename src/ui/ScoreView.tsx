@@ -4,7 +4,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import type { Piece } from '../engine/piece/score';
-import { layoutPiece, VF_DUR, type LayoutBar, type LayoutEv } from '../engine/piece/layout';
+import { compoundBar, layoutPiece, VF_DUR, type LayoutBar, type LayoutEv } from '../engine/piece/layout';
 import { spellIn } from '../engine/aids';
 import { keyByBar, keyChangeAt } from '../engine/piece/keySig';
 import type { PitchClass } from '../engine/pitch';
@@ -51,6 +51,9 @@ export interface SungOverlay {
 // SPEC-EAR-SUNG-CHORD §3.2.1: the shared load (a failed load is retried by the next question's staff)
 import { loadVF, type VF } from './vexflowLoad';
 import { itemPerf, layoutPerf, pedalAt, perfSpans, piecePerfKinds, type ItemPerf } from '../engine/perfMarks';
+/** A one-line percussion staff (a rhythm lesson's line): 'full' with the percussion clef, 'compact' without a clef, 'bare' a
+ *  cell alone (no clef, no time signature, no bar lines). Every head on the middle line, stems up; pitch is never shown. */
+export type PercLook = 'full' | 'compact' | 'bare';
 /** A staff's clef (a lesson's line may be in the alto or tenor clef: linePiece). */
 type Clef2 = 'treble' | 'bass' | 'alto' | 'tenor';
 /** The diatonic step on the staff's top line (C4 = 4·7): F5 treble, A3 bass, G4 alto, E4 tenor. */
@@ -103,7 +106,7 @@ export function ScoreView(props: ScoreViewProps) {
  * grand-staff chord, a phrase — drawn by this engine through engine/notation/linePiece, in a question card. All its bars
  * on one line, the drawing as wide as the old line staff drew it (≈ 44 units a note), so the heads keep their size.
  */
-export function LineScore({ line, lang, labels, marks, now, timeSig = false, spacing = 44, played }: { line: StaffLine & { clef?: LineClef }; lang?: 'en' | 'he'; /** Drawing units a note (fewer: bigger heads on the same width). */ spacing?: number; /** The note played in an item's place (a wrong note: drawn beside it). */ played?: readonly (number | null | undefined)[]; /** A label under each item's head (a lookup name, a degree). */ labels?: readonly (string | undefined)[]; /** A result mark per item. */ marks?: readonly NoteMark[]; /** The due item of a running take (fractional: glides through it; −1 none): the cursor. */ now?: number; /** Write the time signature (the first line of a passage). */ timeSig?: boolean }) {
+export function LineScore({ line, lang, labels, marks, now, timeSig = false, spacing = 44, played, perc }: { line: StaffLine & { clef?: LineClef }; lang?: 'en' | 'he'; /** A one-line percussion staff (a rhythm, PercLook). */ perc?: PercLook; /** Drawing units a note (fewer: bigger heads on the same width). */ spacing?: number; /** The note played in an item's place (a wrong note: drawn beside it). */ played?: readonly (number | null | undefined)[]; /** A label under each item's head (a lookup name, a degree). */ labels?: readonly (string | undefined)[]; /** A result mark per item. */ marks?: readonly NoteMark[]; /** The due item of a running take (fractional: glides through it; −1 none): the cursor. */ now?: number; /** Write the time signature (the first line of a passage). */ timeSig?: boolean }) {
   const key = JSON.stringify(line);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- key is the line's content
   const s = useMemo(() => lineScore(line), [key]);
@@ -134,7 +137,7 @@ export function LineScore({ line, lang, labels, marks, now, timeSig = false, spa
     const b = s.starts[k + 1] ?? s.end;
     cursorBeat = a + (now - k) * (b - a);
   }
-  return <ScoreView piece={s.piece} clef={s.clef} grand={s.grand} timeSig={timeSig} look="card" barsPerLine={bars} units={units} lang={lang} labels={labelMap} marks={markMap} played={playedMap} cursorBeat={cursorBeat} />;
+  return <ScoreView piece={s.piece} clef={s.clef} grand={s.grand} timeSig={timeSig} look="card" barsPerLine={bars} units={units} lang={lang} labels={labelMap} marks={markMap} played={playedMap} cursorBeat={cursorBeat} perc={perc} />;
 }
 
 /** True from 900 px on (a desk screen): 16 bars a page, else 8 (§1.2 width → page). */
@@ -246,7 +249,10 @@ function StaffScore({
   look,
   clef: staffClef,
   labels,
+  perc,
 }: {
+  /** A one-line percussion staff (PercLook): a rhythm lesson's line. */
+  perc?: PercLook;
   /** A label under a note's head, by Piece.notes index (a lesson's lookup names, a phrase's degrees): help, never graded. */
   labels?: ReadonlyMap<number, string>;
   /** The upper staff's clef where the line is not in the treble clef (a lesson's line in the bass, alto or tenor clef). */
@@ -364,7 +370,7 @@ function StaffScore({
         const el = ref.current;
         if (cancelled || !el) return;
         el.innerHTML = '';
-        const geo = drawScore(VF, el, piece, bars, perLine, octaveClef, units, repeats ? from : null, { timeSig, grand, clef: staffClef, labels });
+        const geo = drawScore(VF, el, piece, bars, perLine, octaveClef, units, repeats ? from : null, { timeSig, grand, clef: staffClef, labels, perc });
         // a card's line: the box cropped to the drawn music as the line staff cropped it (staffBox: the plain box, grown to
         // hold a far ledger note), so the heads keep their size under the screen's height cap (no overlay reads this box)
         if (look === 'card') cropCard(el.querySelector('svg'), geo, grand);
@@ -386,7 +392,7 @@ function StaffScore({
     // Owner 2026-12-04 ("in the no-tempo stage the cursor lags behind what I play"): the marks used to be drawn into the
     // score, so every note played in wait mode (a new 'ok' mark) redrew the whole piece with VexFlow — the main thread
     // busy for each key, the next keys and the cursor waiting behind it. The marks are painted on the drawn notes now.
-  }, [piece, from, last, perLine, octaveClef, units, repeats, timeSig, grand, staffClef, look, labelKey]);
+  }, [piece, from, last, perLine, octaveClef, units, repeats, timeSig, grand, staffClef, look, labelKey, perc]);
 
   // Owner 2026-12-04: the system being played and the WHOLE next one fit the box (both staves of a grand staff) — the
   // drawing a little narrower (smaller) where the box is too low for two systems at full width. The follow scroll puts
@@ -965,7 +971,8 @@ function scrollBox(box: HTMLElement, top: number, instant = false) {
   else box.scrollTop = top;
 }
 
-function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, octaveClef = false, units?: number, signsFrom: number | null = null, opts: { timeSig?: boolean; grand?: boolean; clef?: Clef2; labels?: ReadonlyMap<number, string> } = {}): ScoreGeometry {
+function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, octaveClef = false, units?: number, signsFrom: number | null = null, opts: { timeSig?: boolean; grand?: boolean; clef?: Clef2; labels?: ReadonlyMap<number, string>; perc?: PercLook } = {}): ScoreGeometry {
+  const perc = opts.perc;
   // the key in force on each bar (a key change draws its new signature where it happens; the spelling and the accidentals
   // inside a bar follow that bar's own key)
   const keys = keyByBar(piece);
@@ -1058,7 +1065,8 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
   for (let li = 0; li < lines; li++) {
     const row = bars.slice(li * perLine, li * perLine + perLine);
     const y = 10 + ottTop + li * sysH;
-    const firstExtra = 70; // clef + key + time on the first bar of a system
+    // clef + key + time on the first bar of a system (a percussion line: its clef and time, the time alone, or nothing)
+    const firstExtra = perc === 'bare' ? 10 : perc === 'compact' ? 34 : perc ? 60 : 70;
     const totalBeats = row.reduce((a, b) => a + b.beats, 0);
     // the room each bar's key signature takes beyond the plain bar: a key change (the new signature, with the naturals
     // that cancel the old one), or at a system's start the naturals of a change on its first bar
@@ -1077,6 +1085,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
       const { ch: keyChange, spec: keySpec, cancel: keyCancel } = keyOfBar(k);
       const keyPc = keyPcOf(dispKeys[li * perLine + k] ?? piece.fifths);
       const vfKey = (m: number) => {
+        if (perc) return 'b/4';
         const s = spellIn(m, keyPc, piece.sharps);
         return `${s.letter.toLowerCase()}${s.acc === -1 ? 'b' : s.acc === 1 ? '#' : ''}/${s.octave}`;
       };
@@ -1091,10 +1100,15 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
       if (k === 0) {
         clefNow.R = sysClef.R;
         clefNow.L = sysClef.L;
-        top.addClef(sysClef.R, 'default', octaveClef && sysClef.R === 'treble' ? '8vb' : undefined).addKeySignature(keySpec, keyCancel);
-        bot?.addClef(sysClef.L).addKeySignature(keySpec, keyCancel);
+        if (perc) {
+          // a percussion line: its clef only in the full look, never a key signature
+          if (perc === 'full') top.addClef('percussion');
+        } else {
+          top.addClef(sysClef.R, 'default', octaveClef && sysClef.R === 'treble' ? '8vb' : undefined).addKeySignature(keySpec, keyCancel);
+          bot?.addClef(sysClef.L).addKeySignature(keySpec, keyCancel);
+        }
         const prev = bars[li * perLine - 1];
-        if (opts.timeSig !== false && (!prev || prev.sig.join() !== b.sig.join() || li === 0)) {
+        if (opts.timeSig !== false && perc !== 'bare' && (!prev || prev.sig.join() !== b.sig.join() || li === 0)) {
           top.addTimeSignature(`${b.sig[0]}/${b.sig[1]}`);
           bot?.addTimeSignature(`${b.sig[0]}/${b.sig[1]}`);
         }
@@ -1124,6 +1138,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
           top.setVoltaType(a && z ? T.BEGIN_END : a ? T.BEGIN : z ? T.END : T.MID, a ? `${end.join(', ')}.` : '', -6);
         }
       }
+      if (perc === 'bare') top.setBegBarType(VF.Barline.type.NONE).setEndBarType(VF.Barline.type.NONE);
       top.setContext(ctx).draw();
       bot?.setContext(ctx).draw();
       sysStaves.R.push(top);
@@ -1148,12 +1163,12 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
           curClef = ec;
           const clef = ec;
           // rests of two voices sit above / below the middle so they don't collide with the other voice
-          const restKey = stem === 1 ? (clef === 'bass' ? 'f/3' : 'd/5') : stem === -1 ? (clef === 'bass' ? 'f/2' : 'f/4') : clef === 'bass' ? 'd/3' : clef === 'alto' ? 'c/4' : clef === 'tenor' ? 'a/3' : 'b/4';
+          const restKey = perc ? 'b/4' : stem === 1 ? (clef === 'bass' ? 'f/3' : 'd/5') : stem === -1 ? (clef === 'bass' ? 'f/2' : 'f/4') : clef === 'bass' ? 'd/3' : clef === 'alto' ? 'c/4' : clef === 'tenor' ? 'a/3' : 'b/4';
           const vd = VF_DUR[e.dur] ?? { d: 'q', dots: 0 };
           const rest = !e.midis.length;
           // under an octave-shift line the head is drawn where it is written (ott semitones from the sound)
           const ek = (m: number) => vfKey(m - (e.ott ?? 0));
-          const sn = new VF.StaveNote({ keys: rest ? [restKey] : e.midis.map(ek), duration: `${vd.d}${rest ? 'r' : ''}`, clef, ...(stem ? { stem_direction: stem } : {}) });
+          const sn = new VF.StaveNote({ keys: rest ? [restKey] : e.midis.map(ek), duration: `${vd.d}${rest ? 'r' : ''}`, clef, ...(stem || perc ? { stem_direction: stem || 1 } : {}) });
           if (vd.dots) VF.Dot.buildAndAttach([sn], { all: true });
           // a label under the head (a lesson's degree / note name, a phrase's degrees: help, never graded) — its glyphs
           // measured as drawn first, so a Hebrew label does not widen the bar (vfTextMetrics)
@@ -1205,9 +1220,24 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
           return sn;
         });
         if (stem !== -1) clefNow[hand] = curClef;
+        // real tuplets (layout: `tup`): one bracket per group — "3" for a triplet, "5:4" for a cross-rhythm — made before
+        // the voice is formatted (it sets the notes' ticks), drawn after
+        const tups: InstanceType<VF['Tuplet']>[] = [];
+        for (let j = 0; j < evs.length; ) {
+          const t = evs[j].tup;
+          if (!t) {
+            j++;
+            continue;
+          }
+          let z = j;
+          while (z + 1 < evs.length && evs[z + 1].tup?.id === t.id) z++;
+          const ns = notes.slice(j, z + 1);
+          if (ns.length) tups.push(new VF.Tuplet(ns, { num_notes: t.n, notes_occupied: t.m, ratioed: !(t.n === 3 && t.m === 2), ...(stem === -1 ? { location: VF.Tuplet.LOCATION_BOTTOM } : {}) }));
+          j = z + 1;
+        }
         const v = new VF.Voice({ num_beats: Math.max(1, Math.round(b.beats * 4)), beat_value: 16 }).setMode(VF.Voice.Mode.SOFT);
         v.addTickables(ticks);
-        return { v, notes, stem, evs };
+        return { v, notes, stem, evs, tups };
       };
       // each staff: its one voice, or two (voice 1 stems up, voice 2 stems down), formatted together
       const staffVoices = (h: 'R' | 'L', clef: 'treble' | 'bass') => {
@@ -1224,7 +1254,9 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
       voices.push(...tv.map((x) => x.v), ...bvs.map((x) => x.v));
       // Beams before formatting and drawing (0.99): a beamed note then draws no flag of its own (the old order drew
       // 16ths with a flag AND a beam), rests kept in the list so groups stay on the beat, each voice of two keeps its stems.
-      const beam = (x: { notes: InstanceType<VF['StaveNote']>[]; stem: number }) => VF.Beam.generateBeams(x.notes, x.stem ? { stem_direction: x.stem, maintain_stem_directions: true } : {});
+      // (a percussion line keeps its stems up; a compound bar beams by the dotted quarter)
+      const groups = compoundBar(b.sig) ? { groups: [new VF.Fraction(3, 8)] } : {};
+      const beam = (x: { notes: InstanceType<VF['StaveNote']>[]; stem: number }) => VF.Beam.generateBeams(x.notes, x.stem || perc ? { stem_direction: x.stem || 1, maintain_stem_directions: true, ...groups } : groups);
       const beams = [...tv, ...bvs].flatMap(beam);
       const fmt = new VF.Formatter();
       fmt.joinVoices(tv.map((x) => x.v));
@@ -1233,6 +1265,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
       for (const x of tv) x.v.draw(ctx, top);
       if (bot) for (const x of bvs) x.v.draw(ctx, bot);
       beams.forEach((bm) => bm.setContext(ctx).draw());
+      for (const x of [...tv, ...bvs]) x.tups.forEach((tp) => tp.setContext(ctx).draw());
       const t = tv[0];
       const bv = bvs[0] ?? null;
       const noteX0 = top.getNoteStartX();

@@ -1,6 +1,7 @@
 // Score layout (0.49, PLAN §2.1): a Piece as engraving-ready bars — per bar and hand, chords and rests in standard
 // note values (whole … sixteenth, dotted), long notes split with ties, gaps filled with rests. Pure; the ScoreView
-// draws it with VexFlow. Onsets are quantised to a 16th (triplets are rounded — later).
+// draws it with VexFlow. Onsets are quantised to a 16th, except inside a tuplet: a span whose notes fall on thirds (or
+// fifths, sevenths) of it is written as a real tuplet (3:2, 5:4, 5:3, 7:4 …) — `at` the real onset, `dur` the written value.
 
 import type { Piece, PieceHand, PieceNote } from './score';
 import type { OrnKind } from '../ornaments';
@@ -31,6 +32,9 @@ export interface LayoutEv {
   arpeggiate?: boolean;
   /** Under an octave-shift line (PieceNote.ott): drawn `ott` semitones below the sounding `midis`, with the mark. */
   ott?: number;
+  /** Inside a tuplet: n written values in the time of m (3:2 a triplet, 5:4, 5:3, 7:4); `dur` is the written value, `at`
+   *  the real onset; `id` = the span's start (in the bar), shared by the group's events (rests included). */
+  tup?: { n: number; m: number; id: number };
 }
 export interface LayoutBar {
   index: number;
@@ -57,18 +61,25 @@ export const VF_DUR: Record<number, { d: string; dots: number }> = {
   0.5: { d: '8', dots: 0 },
   0.375: { d: '16', dots: 1 },
   0.25: { d: '16', dots: 0 },
+  // (inside a tuplet only: a 16th triplet's half is a 32nd)
+  0.125: { d: '32', dots: 0 },
 };
 
 /** Split a length into standard values, aligned so that a value never crosses a beat it should not (simple rule:
  * greedy longest that fits and keeps the position on a grid of that value's own size when ≥ 1 beat). */
-export function splitDur(at: number, len: number): number[] {
+/** A compound bar (6/8, 9/8, 12/8): its beat is a dotted quarter. */
+export const compoundBar = (sig: readonly [number, number] | undefined): boolean => !!sig && sig[1] === 8 && sig[0] > 3 && sig[0] % 3 === 0;
+export function splitDur(at: number, len: number, compound = false): number[] {
   const out: number[] = [];
   let pos = at;
   let left = q(len);
   let guard = 0;
   while (left > 1e-6 && guard++ < 64) {
     // values shorter than a beat do not cross the beat; longer ones start on a beat
-    const fits = (x: number) => (x < 1 ? Math.floor(pos + 1e-6) === Math.floor(pos + x - 1e-6) : Math.abs(pos - Math.round(pos)) < 1e-6 && (x <= 2 || x === 3 || Math.abs(pos / 2 - Math.round(pos / 2)) < 1e-6 || x === 4 && pos === 0));
+    // a compound bar: nothing crosses a dotted-quarter beat; longer values are the dotted quarter and dotted half on their beats
+    const on = (g: number) => Math.abs(pos / g - Math.round(pos / g)) < 1e-6;
+    const fitsC = (x: number) => (x < 1.5 ? Math.floor(pos / 1.5 + 1e-6) === Math.floor((pos + x) / 1.5 - 1e-6) : (x === 1.5 && on(1.5)) || (x === 3 && on(3)));
+    const fits = (x: number) => compound ? fitsC(x) : (x < 1 ? Math.floor(pos + 1e-6) === Math.floor(pos + x - 1e-6) : Math.abs(pos - Math.round(pos)) < 1e-6 && (x <= 2 || x === 3 || Math.abs(pos / 2 - Math.round(pos / 2)) < 1e-6 || x === 4 && pos === 0));
     const v = VALUES.find((x) => x <= left + 1e-6 && fits(x)) ?? Q;
     out.push(v);
     pos += v;
@@ -109,10 +120,122 @@ export function layoutPiece(p: Piece): LayoutBar[] {
   });
 }
 
+/** Tuplet kinds tried, smallest span first (quarter beats): triplets of 16ths, 8ths, quarters; quintuplets and septuplets
+ *  of 16ths in a beat, of quarters over three or four beats (the cross-rhythms 5:3, 5:4, 7:4). */
+const TUP_TRY: readonly { n: number; L: number }[] = [
+  { n: 3, L: 0.5 },
+  { n: 3, L: 1 },
+  { n: 3, L: 2 },
+  { n: 5, L: 1 },
+  { n: 7, L: 1 },
+  { n: 5, L: 3 },
+  { n: 5, L: 4 },
+  { n: 7, L: 4 },
+];
+/** The written value w and m for n notes in a span of L beats: m = L / w, a power-of-two value with m < n <= 2m. */
+export function tupletValue(n: number, L: number): { m: number; w: number } | null {
+  for (const w of [4, 2, 1, 0.5, 0.25, 0.125]) {
+    const m = L / w;
+    if (Math.abs(m - Math.round(m)) < 1e-9 && m < n && n <= 2 * m) return { m: Math.round(m), w };
+  }
+  return null;
+}
+type TupGroup = { midis: number[]; refs: number[]; end: number; orn?: OrnKind; graces?: Grace[]; arp?: boolean; ott?: number };
+type TupSpan = { from: number; to: number; evs: LayoutEv[]; members: Set<number> };
+/**
+ * The tuplet spans of one voice in one bar: wherever a note starts or ends off the 16th grid, the smallest span (aligned
+ * in the bar, or starting on a beat) whose notes all start and end on its n-th parts, with nothing sounding into it, is
+ * written as a tuplet — its notes and the rests between them in whole n-th parts, each a standard written value. Pure.
+ */
+function tupletSpans(b: Piece['bars'][number], idx: readonly { n: PieceNote; refs: number[]; orn?: OrnKind }[]): TupSpan[] {
+  const off = (x: number) => Math.abs(x - q(x)) > 1e-3;
+  const rel = idx.map(({ n }) => ({ a: n.start - b.start, e: Math.min(b.beats, n.start + n.dur - b.start) }));
+  const spans: TupSpan[] = [];
+  const taken = (k: number) => spans.some((s) => s.members.has(k));
+  const trySpan = (n: number, L: number, from: number): TupSpan | null => {
+    const tv = tupletValue(n, L);
+    const to = from + L;
+    if (!tv || from < -1e-6 || to > b.beats + 1e-6) return null;
+    const slot = L / n;
+    const onSlot = (x: number) => Math.abs((x - from) / slot - Math.round((x - from) / slot)) < 1e-3;
+    const inside: number[] = [];
+    for (let j = 0; j < rel.length; j++) {
+      const x = rel[j];
+      if (x.a >= from - 1e-6 && x.a < to - 1e-6) {
+        if (taken(j) || !onSlot(x.a) || !onSlot(x.e) || x.e > to + 1e-6) return null;
+        inside.push(j);
+      } else if (x.a < from - 1e-6 && x.e > from + 1e-6) return null; // a note sounding into the span
+    }
+    // (a span holds at least one note off the 16th grid: on-grid notes alone are never bracketed)
+    if (!inside.some((j) => off(rel[j].a) || off(rel[j].e))) return null;
+    // onset groups (chords) by slot; each item from its slot to the next onset (or its end: a rest fills the gap)
+    const groups = new Map<number, TupGroup>();
+    for (const j of inside) {
+      const { n: pn, refs, orn } = idx[j];
+      const k = Math.round((rel[j].a - from) / slot);
+      const g = groups.get(k) ?? { midis: [], refs: [], end: 0 };
+      if (!g.midis.includes(pn.midi)) g.midis.push(pn.midi);
+      g.refs.push(...refs);
+      if (orn) g.orn = orn;
+      if (pn.graces?.length) g.graces = [...(g.graces ?? []), ...pn.graces];
+      if (pn.arpeggiate) g.arp = true;
+      if (pn.ott) g.ott = pn.ott;
+      g.end = Math.max(g.end, Math.round((rel[j].e - from) / slot));
+      groups.set(k, g);
+    }
+    const ks = [...groups.keys()].sort((x, y) => x - y);
+    // every onset on an even part and every note two parts long: the same notes are a tuplet of the span twice as long
+    // (a triplet of eighths with a rest, never a 16th triplet of quarters' halves)
+    if (ks.every((k) => k % 2 === 0 && (groups.get(k)!.end - k) % 2 === 0)) return null;
+    const evs: LayoutEv[] = [];
+    const tup = { n, m: tv.m, id: Math.round(from * 1e6) / 1e6 };
+    const item = (k0: number, k1: number, g?: TupGroup): boolean => {
+      const dur = (k1 - k0) * tv.w;
+      if (!VF_DUR[dur]) return false;
+      const at = Math.round((from + k0 * slot) * 1e6) / 1e6;
+      evs.push(
+        g
+          ? { at, dur, midis: [...g.midis].sort((x, y) => x - y), refs: g.refs, tie: false, tup, ...(g.orn ? { orn: g.orn } : {}), ...(g.graces ? { graces: g.graces } : {}), ...(g.arp && g.midis.length > 1 ? { arpeggiate: true } : {}), ...(g.ott ? { ott: g.ott } : {}) }
+          : { at, dur, midis: [], refs: [], tie: false, tup },
+      );
+      return true;
+    };
+    let pos = 0;
+    for (let i = 0; i < ks.length; i++) {
+      const g = groups.get(ks[i])!;
+      if (ks[i] > pos && !item(pos, ks[i])) return null;
+      const end = Math.min(Math.max(g.end, ks[i] + 1), ks[i + 1] ?? n);
+      if (!item(ks[i], end, g)) return null;
+      pos = end;
+    }
+    if (pos < n && !item(pos, n)) return null;
+    return { from, to, evs, members: new Set(inside) };
+  };
+  rel.forEach((r, k) => {
+    if (taken(k) || r.a < -1e-6 || !(off(r.a) || off(r.e))) return;
+    for (const { n, L } of TUP_TRY) {
+      // the span aligned in the bar, else one starting on a beat at or before the note (a 5:3 from beat 2)
+      const froms = [Math.floor(r.a / L + 1e-6) * L];
+      for (let f = Math.floor(r.a + 1e-6); f > r.a - L + 1e-6 && f >= 0; f--) if (!froms.some((x) => Math.abs(x - f) < 1e-6)) froms.push(f);
+      for (const from of froms) {
+        const sp = trySpan(n, L, from);
+        if (sp) {
+          spans.push(sp);
+          return;
+        }
+      }
+    }
+  });
+  return spans.sort((x, y) => x.from - y.from);
+}
+
 /** One voice of one hand in one bar: chords by onset, standard values, ties over values and the bar line, rests. */
 function voiceEvs(b: Piece['bars'][number], vn: { n: PieceNote; refs: number[]; orn?: OrnKind }[]): LayoutEv[] {
   // notes sounding in this bar: starting here, or held over from earlier bars
-  const idx = vn.filter(({ n }) => n.start < b.start + b.beats - 1e-6 && n.start + n.dur > b.start + 1e-6);
+  const idx0 = vn.filter(({ n }) => n.start < b.start + b.beats - 1e-6 && n.start + n.dur > b.start + 1e-6);
+  // real tuplets: their notes are written by the span, the rest of the bar as before
+  const spans = tupletSpans(b, idx0);
+  const idx = spans.length ? idx0.filter((_, k) => !spans.some((s) => s.members.has(k))) : idx0;
   // onset groups (chords) by quantised start inside the bar; held-over notes start at 0 as a continuation
   const groups = new Map<number, { midis: number[]; refs: number[]; end: number; cont: boolean; orn?: OrnKind; graces?: Grace[]; arp?: boolean; ott?: number }>();
   for (const { n, refs, orn } of idx) {
@@ -131,11 +254,13 @@ function voiceEvs(b: Piece['bars'][number], vn: { n: PieceNote; refs: number[]; 
     g.cont = g.cont && held;
     groups.set(at, g);
   }
-  const starts = [...groups.keys()].sort((a, c) => a - c);
+  for (const sp of spans) groups.delete(sp.from);
+  const spanAt = new Map(spans.map((sp) => [sp.from, sp] as const));
+  const starts = [...groups.keys(), ...spanAt.keys()].sort((a, c) => a - c);
   let pos = 0;
   const evs: LayoutEv[] = [];
   const pushRest = (from: number, to: number) => {
-    for (const v of splitDur(from, to - from)) {
+    for (const v of splitDur(from, to - from, compoundBar(b.sig))) {
       evs.push({ at: from, dur: v, midis: [], refs: [], tie: false });
       from += v;
     }
@@ -154,6 +279,14 @@ function voiceEvs(b: Piece['bars'][number], vn: { n: PieceNote; refs: number[]; 
   }
   starts.forEach((at, k) => {
     if (at < pos - 1e-6) return; // overlapping onset inside a held chord: drawn with the earlier one
+    const sp = spanAt.get(at);
+    if (sp) {
+      if (at > pos + 1e-6) pushRest(pos, at);
+      evs.push(...sp.evs);
+      carry = [];
+      pos = sp.to;
+      return;
+    }
     // held heads that end before this onset leave a gap (a rest) as before; a re-struck pitch is a new attack
     const g = groups.get(at)!;
     const held = carry.filter((c) => c.end > at + 1e-6 && !g.midis.includes(c.midi));
@@ -170,7 +303,7 @@ function voiceEvs(b: Piece['bars'][number], vn: { n: PieceNote; refs: number[]; 
     const midis = [...new Set(heads.map((c) => c.midi))].sort((x, y) => x - y);
     const outTie = crossesBar ? midis : goesOn.map((c) => c.midi);
     const allTie = outTie.length > 0 && midis.every((m) => outTie.includes(m));
-    const parts = splitDur(at, end - at);
+    const parts = splitDur(at, end - at, compoundBar(b.sig));
     let p0 = at;
     parts.forEach((v, j) => {
       const last = j === parts.length - 1;

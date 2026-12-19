@@ -60,7 +60,7 @@ import { StrumChoice } from './StrumChoice';
 import { ChordPlayChoice } from './ChordPlayChoice';
 import { LessonDebrief } from './session/LessonDebrief';
 import { AiExplain } from './AiExplain';
-import { LiveRhythmStaff, RhythmStaff, useRhythmNow } from './RhythmStaff';
+import { LiveRhythmScore, RhythmScore, useRhythmNow } from './RhythmScore';
 import { readClick } from '../engine/clicks';
 import { clickNotice } from '../engine/drills/timeline';
 import { buildPalette, CELLS, describe as describeRhythm, meterOf, onsetBeats, rhythmFromKey, rhythmKey, sameRhythm, totalBeats, type CellId, type Rhythm } from '../engine/rhythm';
@@ -787,7 +787,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
                     data-answer={String(c)}
                   >
                     {q.kind === 'rhythm-dict' ? (
-                      <RhythmStaff rhythm={rhythmFromKey(String(c), q.rhythm.bars)} label={lb.small} compact height={80} />
+                      <RhythmScore rhythm={rhythmFromKey(String(c), q.rhythm.bars)} label={lb.small} compact />
                     ) : q.kind === 'choice' && q.cycle?.choices ? (
                       <RhythmCircle n={q.cycle.n} pattern={String(c)} size={72} />
                     ) : fmt === 'staff' && staffOf(c) ? (
@@ -999,7 +999,7 @@ function IntroCardView({ card, state, t, lang, nm }: { card: IntroCard; state: s
     case 'rhythm':
       return (
         <div className={`intro-card wide ${state}`}>
-          <RhythmStaff rhythm={rhythmFromKey(card.rhythm)} label={describeRhythm(rhythmFromKey(card.rhythm), 'names', lang)} />
+          <RhythmScore rhythm={rhythmFromKey(card.rhythm)} label={describeRhythm(rhythmFromKey(card.rhythm), 'names', lang)} />
           <span className="intro-deg" dir="auto">
             {describeRhythm(rhythmFromKey(card.rhythm), 'names', lang)}
           </span>
@@ -1582,7 +1582,7 @@ function RhythmBuilder({ q, lang, t, disabled, onSubmit }: { q: Extract<Question
   return (
     <div className="rhythm-builder">
       <div className="builder-bar" data-beats={have} data-need={need}>
-        {cells.length ? <RhythmStaff rhythm={{ ...built, bars: Math.max(1, Math.ceil(have / built.beatsPerBar - 1e-9)) }} label={describeRhythm(built, 'names', lang)} compact height={80} /> : <p className="field-hint">{t.buildHint}</p>}
+        {cells.length ? <RhythmScore rhythm={{ ...built, bars: Math.max(1, Math.ceil(have / built.beatsPerBar - 1e-9)) }} label={describeRhythm(built, 'names', lang)} compact /> : <p className="field-hint">{t.buildHint}</p>}
         <span className="builder-count" dir="ltr">
           {Math.round(have * 2) / 2}/{need}
         </span>
@@ -1597,7 +1597,7 @@ function RhythmBuilder({ q, lang, t, disabled, onSubmit }: { q: Extract<Question
             onClick={() => setCells((xs) => [...xs, c])}
             aria-label={describeRhythm({ ...q.rhythm, cells: [c], bars: 1 }, 'names', lang).replace(/^[^:]*: /, '')}
           >
-            <RhythmStaff rhythm={{ ...q.rhythm, cells: [c], bars: 1 }} label="" compact bare height={70} />
+            <RhythmScore rhythm={{ ...q.rhythm, cells: [c], bars: 1 }} label="" compact bare />
           </button>
         ))}
       </div>
@@ -1655,7 +1655,7 @@ function ReadPrompt({ q, v, lang, onTap, onRelease, t, onLane }: { q: Extract<Qu
         {q.lanes.map((ln, i) => (
           <div key={i} className="lane-row">
             <span className="lane-name">{ln.name[lang]}</span>
-            {q.show === 'notation' ? <LiveRhythmStaff rhythm={ln.rhythm} label={describeRhythm(ln.rhythm, 'names', lang)} compact height={70} bpm={q.bpm} startPerf={v.readStartPerf} live={v.phase === 'listening'} /> : <span className="read-words">{describeRhythm(ln.rhythm, 'names', lang)}</span>}
+            {q.show === 'notation' ? <LiveRhythmScore rhythm={ln.rhythm} label={describeRhythm(ln.rhythm, 'names', lang)} compact bpm={q.bpm} startPerf={v.readStartPerf} live={v.phase === 'listening'} /> : <span className="read-words">{describeRhythm(ln.rhythm, 'names', lang)}</span>}
           </div>
         ))}
         <div className={`beat-light ${v.beat?.accent ? 'accent' : ''}`} key={v.beat?.n ?? -1} aria-hidden="true" />
@@ -1701,7 +1701,7 @@ function ReadPrompt({ q, v, lang, onTap, onRelease, t, onLane }: { q: Extract<Qu
           {v.readStartPerf ? (lang === 'he' ? 'עכשיו אתם: הקישו את מה ששמעתם' : 'Your turn: tap what you heard') : lang === 'he' ? 'הקשיבו לקצב — אחרי הספירה, הקישו אותו בחזרה' : 'Listen — after the count-in, tap it back'}
         </p>
       ) : q.show === 'notation' ? (
-        <RhythmStaff rhythm={q.shown ?? q.rhythm} label={q.shown ? describeRhythm(q.shown, 'names', lang) : names} now={nowMain} />
+        <RhythmScore rhythm={q.shown ?? q.rhythm} label={q.shown ? describeRhythm(q.shown, 'names', lang) : names} now={nowMain} />
       ) : (
         <p className="read-words" dir="auto">
           {names}

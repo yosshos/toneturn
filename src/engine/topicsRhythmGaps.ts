@@ -5,7 +5,7 @@
 //                  3+3+2 across the bar line
 // The poly-tap ladder now runs 2:1 → 3:2 → 4:3 → swap → 5:4 → 5:3 → 7:4 (the gap: it stopped at 4:3), and the
 // metric-modulation ear step (prog-meter L5) gets a tapping stage. Every item is a rhythm-read tap item: count-in,
-// click, the written rhythm with its playhead (LiveRhythmStaff per lane), graded by onsets (gradeReading / gradeLanes).
+// click, the written rhythm with its playhead (LiveRhythmScore per lane), graded by onsets (gradeReading / gradeLanes).
 // Pure and seeded.
 
 import './topicsTime2';
