@@ -14,7 +14,7 @@ export const CHANNELS: Channel[] = ['page-sight', 'page-known', 'ear-fresh', 'ea
 /** Families whose takes are heard, not read (hear it and play it). */
 export const EAR_FAMILIES: ReadonlySet<string> = new Set(['k-ear', 'k-phrase', 'g-ear', 'g-phrase', 'b-ear', 'b-phrase']);
 /** SPEC-DIAGNOSTIC-FEEDBACK D4: the ear families plus d-ear, named explicitly (its drills are ear takes through
- *  `show: 'none'` + `listen`, so defaultChannel needs no entry; a family-level check does). */
+ *  an ear step + `listen`, so defaultChannel needs no entry; a family-level check does). */
 export const D4_EAR_FAMILIES: ReadonlySet<string> = new Set([...EAR_FAMILIES, 'd-ear']);
 /** Families of fresh reading material (sight-reading). */
 export const READ_FAMILIES: ReadonlySet<string> = new Set(['k-read', 'g-reading', 'b-read', 'b-posread', 'b-up-read', 'd-read']);

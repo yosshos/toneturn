@@ -8,6 +8,7 @@ import { catalog, generate } from '../src/engine/drills/generate';
 import { generateGuitar, guitarCatalog } from '../src/engine/drills/guitar';
 import { levelDrills } from '../src/engine/drills/plan';
 import type { Drill, PlayedNote } from '../src/engine/drills/types';
+import { declaredModes } from '../src/engine/drills/channel';
 
 // Voice leading as a performed skill (AUDIT-CONTENT-THEORY §ה.2): the grader accepts any voicing of the right type
 // that moves at most `tol` semitones more than the smallest possible move.
@@ -269,7 +270,7 @@ describe('every voice-leading item', () => {
 
   it('guitar by microphone: the model path is judged like any chord drill (no voicing grade)', () => {
     const d = generateGuitar({ family: 'g-vl', kind: 'gvl-drop2', key: 0, hands: 'R', option: 0, instrument: 'guitar', tempo: 60 });
-    expect(d.show).toBe('chart');
+    expect(declaredModes(d)).toEqual(['symbol']);
     expect(micUnmeasurable(d)).not.toContain('voicing');
     const m = analyzeGuitarTake(d, 60, [], undefined, [{ t: 0, hz: null, rms: 0 }]);
     expect(m.vl).toBeUndefined();

@@ -9,6 +9,7 @@ import { PHRASE_KEYS, PHRASE_REG, phraseOf } from '../src/engine/drills/phraseDr
 import { ENCLOSURES, PHRASE_KINDS, PHRASE_OPTIONS, earPhrase } from '../src/engine/phraseEar';
 import { VQ_DEF, leadIn, mod12 } from '../src/engine/bebopVocab';
 import type { Drill, DrillSpec, PlayedNote } from '../src/engine/drills/types';
+import { declaredModes } from '../src/engine/drills/channel';
 
 const FAMS = { piano: 'k-phrase', guitar: 'g-phrase', bass: 'b-phrase' } as const;
 type Inst = keyof typeof FAMS;
@@ -46,7 +47,7 @@ describe('phrases by ear: the ladder', () => {
       for (const s of specs(inst)) {
         const d = gen(s);
         const tag = d.itemId;
-        expect(d.show, tag).toBe('none');
+        expect(declaredModes(d), tag).toEqual(['ear']);
         expect(d.phrase, tag).toBeDefined();
         expect(d.spec.key, tag).toBe(mod12(s.key));
         // The key is in the item id (key mastery).

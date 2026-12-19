@@ -41,6 +41,7 @@ import { levelDrills } from '../src/engine/drills/plan';
 import { expTimeMs } from '../src/engine/drills/analyze';
 import { evidenceFromChroma, evidenceFromNotes, gradeHarmony, withHarmony } from '../src/engine/drills/harmonyGrade';
 import type { Drill, TakeMetrics } from '../src/engine/drills/types';
+import { declaredModes } from '../src/engine/drills/channel';
 
 const NOTE_PC: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 /** Pitch class of a spelled note at the start of a symbol ("B♭maj7" → 10, "F♯°7" → 6). */
@@ -240,7 +241,7 @@ describe('instrument playback ladders: every new level in all 12 keys', () => {
           expect(d.harmony?.chords.length, d.itemId).toBeGreaterThan(0);
           expect(d.listen?.notes.length, d.itemId).toBeGreaterThan(0);
           expect(d.notes.length, d.itemId).toBeGreaterThan(0);
-          expect(d.show).toBe('none');
+          expect(declaredModes(d)).toEqual(['ear']);
           // The answer starts after the call: every plan chord after the call's window.
           const end = Math.max(...d.listen!.windows.map((w) => w[1]));
           expect(Math.min(...d.harmony!.chords.map((c) => c.beat))).toBeGreaterThanOrEqual(end);

@@ -16,6 +16,7 @@ import { GLYPHS } from '../src/ui/Glyph';
 import { LESSONS } from '../src/content/mini/instrument';
 import { lessonOf } from './lessonOf';
 import { humanTake } from './pianoTake';
+import { declaredModes } from '../src/engine/drills/channel';
 
 const EAR = catalog().find((f) => f.id === 'k-ear')!;
 const ear = (): Drill[] => EAR.levels.flatMap((lv) => levelDrills(lv, 'fifths-up'));
@@ -27,7 +28,7 @@ describe("the pianist's ear: content", () => {
     // B10 (AUDIT-BY-EAR §4.4) added the transposition ladder k-ear-17…23 (transpose L1–L3, L5–L8): 16 → 23
     expect(EAR.levels.length).toBe(23);
     for (const d of ear()) {
-      expect(d.show).toBe('none');
+      expect(declaredModes(d)).toEqual(['ear']);
       expect(d.listen!.notes.length).toBeGreaterThan(0);
       // the transposition levels (B10) start at their own row's tempo (AUDIT-BY-EAR §4.4 TRANSPOSE_TEMPO); the rest at the calm k-ear tempo
       expect(d.startBpm, d.itemId).toBe(d.spec.kind === 'transpose-k' ? TRANSPOSE_TEMPO[(d.spec.option ?? 1) - 1][0] : KEYS_EAR_TEMPO[0]);

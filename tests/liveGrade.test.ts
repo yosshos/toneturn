@@ -87,7 +87,8 @@ describe('liveGrade', () => {
   it('what can be marked live: written items yes; improvised, phrase-by-ear and voicing-choice items no', () => {
     expect(liveMarkable(keys)).toBe(true);
     expect(liveMarkable({ ...keys, phrase: {} as never })).toBe(false);
-    expect(liveMarkable({ ...keys, show: 'none' })).toBe(false);
+    expect(liveMarkable({ ...keys, modes: ['ear'] })).toBe(false);
+    expect(liveMarkable({ ...keys, show: 'none' })).toBe(false); // a guitar / bass / drums step not yet converted (PM2 allow-list)
     expect(liveMarkable({ ...keys, goal: { ...keys.goal, vl: {} as never } })).toBe(false);
   });
 
