@@ -40,9 +40,13 @@ describe("a step's topic chip matches its sub-area", () => {
     const got = Object.fromEntries(Array.from({ length: 10 }, (_, i) => 16 + i).map((n) => [n, lessonOf('k-rhythm', `k-rhythm-${n}`)]));
     expect(got).toEqual({ 16: 'basics-beat', 17: 'basics-beat', 18: 'basics-beat', 19: 'basics-beat', 20: 'basics-beat', 21: 'click-backbeat', 22: 'click-backbeat', 23: 'gap-click', 24: 'gap-click', 25: 'gap-click' });
   });
-  it('the cross-rhythm lesson opens only the cross-rhythm step; a k-rhythm step without its own lesson has no chip', () => {
+  it('the cross-rhythm lesson opens only the cross-rhythm step; each other step opens its own topic lesson (k-rhythm-14 is the rit. / a tempo step, SPEC-LESSONS-PASS W4)', () => {
     expect(lessonOf('k-rhythm', 'k-rhythm-6')).toBe('cross-rhythm');
-    expect(lessonOf('k-rhythm', 'k-rhythm-14')).toBeNull();
+    // Lessons pass W4 (0.231) gave every k-rhythm step its own lesson; the old "no lesson, no chip" example is gone.
+    expect(lessonOf('k-rhythm', 'k-rhythm-14')).toBe('rit-a-tempo');
+    expect(lessonOf('k-rhythm', 'k-rhythm-15')).toBe('duplets-cut-time');
+    const cross = families('piano').find((f) => f.id === 'k-rhythm')!.levels.filter((l) => lessonOf('k-rhythm', l.id) === 'cross-rhythm');
+    expect(cross.map((l) => l.id)).toEqual(['k-rhythm-6']);
   });
 });
 
