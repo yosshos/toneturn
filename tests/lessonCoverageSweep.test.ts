@@ -14,7 +14,8 @@ import { TEACHES } from '../src/content/teaches';
 import { coversOf, lessonFor, teachesOf } from '../src/content/lessonKeys';
 import { refresherFor } from '../src/content/refresher';
 import { GLOSSARY } from '../src/content/glossary';
-import { families } from '../src/engine/drills/plan';
+import { families, levelDrills, levelOfDrill } from '../src/engine/drills/plan';
+import { firstTakeLessonKey } from '../src/engine/drills/firstTakeLesson';
 import { stepCatalogue } from '../src/engine/path';
 import { TOPIC_GEN } from '../src/engine/topics';
 import { VOICE_FAMILIES } from '../src/engine/voiceFamilies';
@@ -148,14 +149,69 @@ describe('lesson coverage sweep (SPEC-LESSONS-PASS §6)', () => {
     expect(g).toContain('setLessonGate({');
     expect(g).toContain('updateSettings(lessonSeenPatch(cur, l.id, false))'); // Skip = seen (miniSeen)
     expect(g).toMatch(/if \(!l \|\| !auto \|\| seenId\(l\.id\)\) return startNow\(\);/); // seen: never gates again
-    // technique, vocal and topic steps: gated when new, only offered when placed by the level test (R3)
-    expect(app).toContain("gate(x.state === 'placed' ? null : `tech:${step.ladder.ref}`");
+    // vocal and topic steps: gated when new, only offered when placed by the level test (R3); technique: below
     expect(app).toContain("gate(x.state === 'placed' ? null : `vocal:${step.ladder.ref}`");
     expect(app).toMatch(/gate\(x\.state === 'placed' \? null : step\.level !== undefined \? `topic:/);
     // mid-take (R6): the link stops the take ungraded and returns to it
     expect(src('src/ui/Vocal.tsx')).toMatch(/!test && typeof level === 'number' && <LessonLink[^\n]*onOpen=\{\(\) => \(ctl\.current\?\.abort\(\), piano\.stopDrone\(\), setPhase\('ready'\)\)\}/);
     expect(src('src/ui/Lesson.tsx')).toContain("onOpen={() => ctrl.pause()} onClose={() => void ctrl.resume()}");
     expect(src('src/studio-games.css')).toMatch(/data-gphase='play'\] > \.g2-head \.th-link \{\s*display: none;/);
+  });
+
+  // Bug 2026-12-19: the lesson fired only from the Path step sheet and a FamilyView level, never from a By topic row's
+  // Start (k-indep@balance went straight to the take), a key session, today's plan or a workout block. Every technique
+  // start path is a Drills run view rendered by the ONE DrillRun, and DrillRun's session start is the one gate.
+  it('C7 every technique start path reaches the one first-take gate (DrillRun), and no screen gates on its own', () => {
+    const app = src('src/ui/App.tsx');
+    const drills = src('src/ui/Drills.tsx');
+    // no per-screen technique gate is left: no `tech:` lesson key is gated in App, Drills gates only through DrillRun
+    expect(app).not.toMatch(/gate\([^\n]*`tech:/);
+    expect(drills).not.toMatch(/miniGate\([^\n]*`tech:/);
+    expect(drills.match(/miniGate\(/g)?.length).toBe(1);
+    expect(drills).toContain('lessonFirst={(lv, fam, go, cancel) => miniGate(firstTakeLessonKey(lv, fam, { starts, testClean, items, order: ds.keyOrder, check: !!round || !!atTarget }), go, cancel)}');
+    // every start path opens a `k: 'run'` view, and the run view renders the one DrillRun (no second runner)
+    expect(drills.match(/<DrillRun\b/g)?.length).toBe(1);
+    const START_PATHS: Record<string, RegExp> = {
+      'Path step / workout queue (App beginRun → Drills queue)': /\? \{ k: 'run', queue, i: 0, from: \{ k: 'hub' \} \}/,
+      'FamilyView level Start': /onRun=\{\(q, i\) => setView\(\{ k: 'run', queue: q, i, from: view \}\)\}/,
+      'By topic exercise row Start (k-indep@balance)': /onFamilyPractise=\{\(f, row\) => gateRound\('by-topic'[^\n]*setView\(\{ k: 'run', queue: \[\], i: 0, from: \{ k: 'hub' \}, coach: f,/,
+      'family page Practise': /data-coach-open=\{view\.f\.id\}/,
+      'key session (key page)': /onCoach=\{\(f, g\) => gateRound\('by-key'[^\n]*setView\(\{ k: 'run', queue: \[\], i: 0, from: view, coach: f, ladder: true/,
+      "today's plan": /today: \{ at: tt\.at, minutes:/,
+      'workout block (startCoach)': /block: \{ minutes: startCoach\.minutes/,
+      'jump between axes': /startKey: k, back: back\(/,
+    };
+    for (const [name, re] of Object.entries(START_PATHS)) expect(re.test(drills), name).toBe(true);
+    // the one gate: a coach run's Start and a list run's first item, both through lessonGate1
+    const run = drills.slice(drills.indexOf('function DrillRun('), drills.indexOf('function DrillRun(') + 400_000);
+    expect(run).toMatch(/const lessonGate1 = \(d: Drill \| undefined, go: \(\) => void, cancel: \(\) => void\) => \(lessonFirst && d \? lessonFirst\(levelOfDrill\(d\), String\(d\.spec\.family\), go, cancel\) : go\(\)\);/);
+    expect(run).toContain('const startSession = () => lessonGate1(cTake.drill, startNow, () => undefined);');
+    expect(run).toContain('if (lessonHeld) lessonGate1(queue[start], () => setLessonHeld(false), () => (onLeave ? onLeave() : onEnd(0, 0)));');
+    expect(run).toContain('if (lessonHeld) return <div className="drill-run" data-lesson-hold="1" />;');
+    // the gate's close is the caller's own (the run's entry stays; a list run leaves), not the workout's cleanup
+    expect(app).toContain('...(cancel ? { close: () => (setLessonGate(null), cancel()) } : {}),');
+    expect(app).toContain('onClose={lessonGate.close ?? closeLessonGate}');
+  });
+
+  it('C7 the first-take rule: a new level gates, a placed, played or check level does not, and its lesson resolves', () => {
+    const fam = families('piano').find((f) => f.id === 'k-indep')!;
+    const lv = fam.levels.find((l) => l.id === 'k-indep-7')!;
+    const d = levelDrills(lv, 'fifths-up')[0];
+    expect(levelOfDrill(d)?.id).toBe('k-indep-7');
+    const ctx = { starts: {}, items: {}, order: 'fifths-up' as const };
+    const key = firstTakeLessonKey(levelOfDrill(d), String(d.spec.family), ctx);
+    expect(key).toBe('tech:k-indep-7');
+    expect(lessonFor(key!)?.lesson.id).toBe('hand-balance');
+    // placed above by the level test (family start past the level, or the step played clean in the test): offered only
+    expect(firstTakeLessonKey(lv, 'k-indep', { ...ctx, starts: { 'k-indep': lv.level + 1 } })).toBeNull();
+    expect(firstTakeLessonKey(lv, 'k-indep', { ...ctx, testClean: ['tech:k-indep-7'] })).toBeNull();
+    // the level's start equals the placed start: still a first meeting
+    expect(firstTakeLessonKey(lv, 'k-indep', { ...ctx, starts: { 'k-indep': lv.level } })).toBe('tech:k-indep-7');
+    // already met (an item of the level played): not a first meeting
+    expect(firstTakeLessonKey(lv, 'k-indep', { ...ctx, items: { [d.itemId]: { takes: 1 } as never } })).toBeNull();
+    // inside a check (promotion round, checkpoint at target) and with no level: nothing in front
+    expect(firstTakeLessonKey(lv, 'k-indep', { ...ctx, check: true })).toBeNull();
+    expect(firstTakeLessonKey(undefined, 'custom', ctx)).toBeNull();
   });
 
   it('C8 lesson text: no greeting, no "!", no banned words, no {name}, a source class', () => {
