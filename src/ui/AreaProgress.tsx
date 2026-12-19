@@ -54,7 +54,7 @@ function stateLine(r: AreaRow, lang: Lang): ReactNode {
   if (r.round) return r.round.retryIn ? <LevelText k={roundBackOf(r.round.tier, r.round.retryIn).key} lang={lang} vars={roundBackOf(r.round.tier, r.round.retryIn).vars} /> : <LevelText k="roundReady" lang={lang} vars={{ n: r.round.tier }} />;
   if (r.status === 'material-top' && r.level !== null) return <LevelText k="materialTop" lang={lang} vars={{ n: r.level }} />;
   // SPEC-ETUDES §5.4: the Études row says what counting waits for, and names the part the next level needs
-  if (r.etudes && r.status === 'opens-later') return <LevelText k="etudesAdding" lang={lang} vars={{ n: r.etudes.openTop }} />;
+  if (r.etudes && r.status === 'opens-later') return r.level === null && !r.etudes.learned && !r.etudes.learning ? <LevelText k="etudesStarts" lang={lang} vars={{ n: 0 }} /> : <LevelText k="etudesAdding" lang={lang} vars={{ n: r.etudes.openTop }} />;
   if (r.etudes?.nextPart && r.bar) return <LevelText k="etudesNext" lang={lang} vars={{ n: r.bar.next, part: SUB_AREA[r.etudes.nextPart].name[lang === 'he' ? 'he' : 'en'] }} />;
   if (r.status === 'opens-later' && r.bar) return <LevelText k="opensLater" lang={lang} vars={{ n: r.bar.next }} />;
   if (r.status === 'band-ready' && r.bar) return <LevelText k="bandReady" lang={lang} vars={{ n: r.bar.next }} />;

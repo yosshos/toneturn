@@ -335,13 +335,13 @@ const CAT_COLOR: Record<string, string> = { ear: DOMAIN_COLOR.ear, rhythm: DOMAI
 
 export function PlayScreen({ t, progress, onGame, onTrueFalse, onDuel, onOnline, onGhost, onDaily, onPuzzle, onGame2, onBoard, lang = 'en', hub, playExtra }: { /** §6.2: the Styles row, last under Play (App builds it; absent when the style card has nothing). */ playExtra?: React.ReactNode; onBoard?: () => void; status?: Partial<Record<string, string>>; t: Strings; progress: Progress; onGame: (k: GameKind) => void; onTrueFalse: () => void; onDuel: () => void; onOnline: () => void; onGhost: () => void; onDaily: () => void; onPuzzle: () => void; onGame2?: (id: (typeof GAMES2)[number]['id']) => void; lang?: 'he' | 'en'; /** The Practice hub (owner 2026-11-08): opens a place or a tool by its registry id (App's navOpen, the side menu's opener too); without it the page is the games list only. */ hub?: (id: NavId) => void }) {
   const courseNow = useCourse();
-  const { active: course, examPrep, setExamPrep, jazzOn } = courseNow;
+  const { active: course, examPrep, setExamPrep, jazzOn, tracks: ownTracks } = courseNow;
   // 2026-12-04: the places and tools come from the navigation registry, the side menu's own lists.
-  const navCtx = useMemo(() => navCtxOf(courseNow), [courseNow.active, courseNow.examPrep, courseNow.jazzOn, courseNow.jazzFocus]); // eslint-disable-line react-hooks/exhaustive-deps
+  const navCtx = useMemo(() => navCtxOf(courseNow), [courseNow.active, courseNow.examPrep, courseNow.jazzOn, courseNow.jazzFocus, courseNow.tracks?.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const places = useMemo(() => practicePlaces(navCtx), [navCtx]);
   const tools = useMemo(() => practiceTools(navCtx), [navCtx]);
   // SPEC-JAZZ-FOLD: the jazz games only while the jazz pack is open in the course.
-  const gamesHere = courseGames(course, jazzOn);
+  const gamesHere = courseGames(course, jazzOn, ownTracks);
   // Status of the weekly puzzle and the daily challenge (moved here from the old Home tools, 0.41).
   const daily = progress.daily?.[localDay(new Date())];
   const pz = progress.puzzles?.[weekId(new Date())];

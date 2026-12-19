@@ -10,7 +10,8 @@ import { drillSettingsOf } from './drillSettings';
 import { Iso } from './Iso';
 import { courseInput } from '../engine/courses';
 import { coursePacks, jazzFocusOn, jazzStartLevel } from '../engine/jazzFold';
-import { recordStyles } from '../engine/trackRecord';
+import { recordStyles, tracksOf } from '../engine/trackRecord';
+import { hasTracks } from '../engine/styles';
 import { useCourse } from './courseContext';
 import { ExamPrepSwitch } from './CourseSwitcher';
 import { Icon } from './icons';
@@ -172,6 +173,7 @@ export function pathInputFrom(s: Settings, p: Progress, now = new Date()): PathI
     priorities: intake?.priorities ?? null,
     lessRoom: s.pathLessRoom ?? [],
     packs: coursePacks(s, course),
+    ...(hasTracks(course) ? { tracks: tracksOf(s, course).tracks } : {}),
     plays,
     minutes: intake?.minutes ?? 10,
     ratings: ratingsOf(p),

@@ -40,7 +40,8 @@ import { GUITAR_TOP_RANK } from './drills/guitarTop';
 import { bonusSteps, isUnitEndStep, NEIGHBOUR_MOMENTS, neighbourMoments, repSteps, unitEndSteps } from './pathBonus';
 import { FLOW_GAME_PREREQ, FLOW_PREREQ, LADDER_WAITS, REP_PREREQ } from './pathPrereq';
 import { REPERTOIRE, repRefs } from './repertoire';
-import { styleOfLevel, type StyleId } from './styles';
+import { styleOfLevel, type StyleId, type TrackId } from './styles';
+import { gameInTracks } from './gameTrack';
 import { isStyleUnit, type StyleFocus } from './styleFocus';
 import { pathStyleRank } from './trackRecord';
 import { familyInstrumentOf, PLAYING_COURSES as REGISTRY_PLAYING } from './registry/owner';
@@ -194,6 +195,9 @@ export interface PathInput {
   /** SPEC-WORKOUT §9.4 "Less room": areas whose weight in each unit halves (the "keeps waiting" question). */
   lessRoom?: DomainId[];
   packs: Pack[];
+  /** The learner's own tracks on the course (tracks.ts; absent = a course without tracks): a game of another track is not
+   *  offered (gameTrack.ts). */
+  tracks?: TrackId[];
   plays: string[];
   /** Technique drills left out of the path (drill settings, spec AI owner Q7). */
   noDrills?: boolean;
@@ -2062,7 +2066,7 @@ const AREA_GAMES: Record<DomainId, string[]> = {
   instrument: ['drills', 'rush-fretboard', 'peakhunter', 'land', 'groove-echo', 'odd-echo', 'time-lock', 'ghost-control', 'rudiment-rush', 'tuneup', 'changerace', 'kitread', 'rootsear', 'playback', 'namegroove', 'walkchanges', 'voicingsprint', 'whichbrother', 'compcaller', 'elevator', 'guidetone', 'enclosure', 'call5432', 'staffrunner', 'rootcatch', 'strumchange', 'rebound'],
 };
 /** The game for a unit's leading area (rotating by unit number; mic / instrument / pack rules apply). */
-export function gameForArea(area: DomainId, n: number, inp: Pick<PathInput, 'noMic' | 'noSing' | 'plays' | 'packs'> & { noDrills?: boolean; course?: CourseId }, diff = Infinity, ready: (game: string) => boolean = () => true): string | null {
+export function gameForArea(area: DomainId, n: number, inp: Pick<PathInput, 'noMic' | 'noSing' | 'plays' | 'packs' | 'tracks'> & { noDrills?: boolean; course?: CourseId }, diff = Infinity, ready: (game: string) => boolean = () => true): string | null {
   const ok = AREA_GAMES[area].filter((g) => {
     if (!gameVerified(g)) return false;
     // GAME_PREREQ: not before the step that teaches the game's concept (the caller knows the player's path).
@@ -2077,6 +2081,7 @@ export function gameForArea(area: DomainId, n: number, inp: Pick<PathInput, 'noM
     if (g === 'peakhunter' && !inp.packs.includes('production')) return false;
     // SPEC-JAZZ-FOLD: the jazz games only with the jazz pack.
     if (JAZZ_GAMES.includes(g) && !inp.packs.includes('jazz')) return false;
+    if (!gameInTracks(g, inp.tracks)) return false;
     return true;
   });
   // AUDIT-7 hole #14: in the beginner band every other unit plays the course's beginner game.

@@ -376,7 +376,7 @@ export function AreaLine({ a, lang, onOpenGap, steps, sessions = 0, closed }: { 
       {a.etudes && (a.status === 'opens-later' || (a.etudes.nextPart && b)) ? (
         // SPEC-ETUDES §5.4: what counting waits for, else the part the next level needs (one line, never a zero)
         <small className="sm-hint" data-etudes-line={a.status === 'opens-later' ? 'adding' : 'next'}>
-          {a.status === 'opens-later' ? <LevelText k="etudesAdding" lang={lang} vars={{ n: a.etudes.openTop }} /> : <LevelText k="etudesNext" lang={lang} vars={{ n: b!.next, part: SUB_AREA[a.etudes.nextPart!].name[lang === 'he' ? 'he' : 'en'] }} />}
+          {a.status === 'opens-later' ? (a.level === null && !a.etudes.learned && !a.etudes.learning ? <LevelText k="etudesStarts" lang={lang} vars={{ n: 0 }} /> : <LevelText k="etudesAdding" lang={lang} vars={{ n: a.etudes.openTop }} />) : <LevelText k="etudesNext" lang={lang} vars={{ n: b!.next, part: SUB_AREA[a.etudes.nextPart!].name[lang === 'he' ? 'he' : 'en'] }} />}
         </small>
       ) : a.round && a.level !== null ? (
         <small className="sm-hint" data-area-round={a.round.tier}>

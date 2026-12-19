@@ -78,3 +78,6 @@ Blocker: style recognition needs real recordings. The taxonomy marks it "P3, nee
 2. **Where do period-contrast items live?** Default: count only in Style; Touch keeps its generic drills. Alternative: no new area, add the items to Touch and Repertoire (no symmetry).
 3. **Style by ear without recordings?** Default: written and synthesised items first (labelled as written style); real recordings only after a PD audit.
 4. **Strictness?** Default: contrast bands and stated conventions only; pieces keep the lenient ornament and pedal rules, so the pass rules stay frozen.
+
+## Owner decision 2026-12-19
+- No second classical-only area: symmetry is not a reason to add an area. Style and interpretation are learned under Repertoire (two periods from L4, ornaments rule). Classical stays at 9 areas. A Style sub-area inside Repertoire may be proposed later; not before the beta.

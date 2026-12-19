@@ -2,7 +2,7 @@
 // theirs to edit — total time, minutes per block, order, remove / add / swap, presets, today-only or default.
 // The path is WHAT to learn, the workout is HOW MUCH TODAY (§9): blocks serve path steps first. Pure.
 
-import type { StyleId } from './styles';
+import type { StyleId, TrackId } from './styles';
 import { studioLevelOf } from './improvEvidence';
 import { gameVerified } from './verifiedContent';
 import type { DomainId } from './rating';
@@ -10,6 +10,7 @@ import type { SkillId } from './lesson';
 import { pendingChecks, STEP_PREREQ, type PathStep, type PathView, type UnitStep } from './path';
 import { canOffer, plainLearner, type OfferLearner } from './offer/gate';
 import { JAZZ_GAMES, type CourseId } from './courses';
+import { gamesInTracks } from './gameTrack';
 
 export type BlockTarget =
   /** `gated` (the new daily workout's concept line, DA §3.6): only a concept step of the current unit that the one
@@ -112,6 +113,8 @@ export interface SuggestInput {
   course?: CourseId;
   /** SPEC-JAZZ-FOLD: the course's jazz pack — closed, open, or in jazz focus (the game rotation follows). */
   jazz?: 'off' | 'on' | 'focus';
+  /** The learner's own tracks on the course (tracks.ts): the day's game is of a track they follow (gameTrack.ts). */
+  tracks?: TrackId[];
   day?: string;
   /** BUILD-PLAN phase 2 (D2): the player's technique tier (a beginner, tier ≤ 1, splits 85/15 instead of 70/30). */
   techTier?: number;
@@ -155,10 +158,10 @@ export const JAZZ_WORKOUT_GAMES: Record<CourseId, string[] | null> = {
 };
 /** The day's game for a course (deterministic per local day; Highway without a course). `jazz`: the jazz pack is
  *  closed ('off': no jazz games), open ('on': its jazz games join the rotation) or in focus ('focus': jazz games only). */
-export function workoutGame(course?: CourseId, day?: string, jazz: 'off' | 'on' | 'focus' = 'off'): string {
+export function workoutGame(course?: CourseId, day?: string, jazz: 'off' | 'on' | 'focus' = 'off', tracks?: readonly TrackId[]): string {
   const base = course ? WORKOUT_GAMES[course].filter((g) => jazz !== 'off' || !JAZZ_GAMES.includes(g)) : null;
   const jz = course && jazz !== 'off' ? JAZZ_WORKOUT_GAMES[course] ?? [] : [];
-  const pool = jazz === 'focus' && jz.length ? jz : [...(base ?? []), ...jz.filter((g) => !base?.includes(g))];
+  const pool = gamesInTracks(jazz === 'focus' && jz.length ? jz : [...(base ?? []), ...jz.filter((g) => !base?.includes(g))], tracks);
   // PM §15.4 workout.game: each game's opening through the one offer gate (no game Stage carries an edge or a ceiling
   // before OG-2b's GAME_STAGE_TIER: a no-op today, wired so an audited Stage tier applies here)
   const xs = course ? pool.filter(gameVerified).filter((g) => canOffer({ kind: 'game', game: g, stage: 1 }, plainLearner(course), { selector: 'workout.game', mode: 'plan', course, day: day ?? '' }).ok) : null;
@@ -410,7 +413,7 @@ function suggestEar(inp: SuggestInput, T: number): Block[] {
   const review: ShapePart = { target: { kind: 'warmup' }, w: sh.review, pos: 1 };
   const path: ShapePart = { target: { kind: 'path' }, w: sh.new, pos: 2 };
   const str: ShapePart = { target: { kind: 'strengthen' }, w: sh.strengthen, pos: 3 };
-  const ending: ShapePart = { target: { kind: 'game', game: workoutGame(inp.course, inp.day, inp.jazz) }, w: 0.1, pos: 6 };
+  const ending: ShapePart = { target: { kind: 'game', game: workoutGame(inp.course, inp.day, inp.jazz, inp.tracks) }, w: 0.1, pos: 6 };
   const main = str.w >= path.w ? str : path;
   const other = main === str ? path : str;
   const cands: ShapePart[] = [main];
@@ -468,7 +471,7 @@ function suggestInstrument(inp: SuggestInput, T: number): Block[] {
   const path: ShapePart = { target: { kind: 'path' }, w: wPath, pos: 2 };
   const tech: ShapePart = { target: { kind: 'keys' }, w: wTech, pos: 3 };
   const imp: ShapePart = { target: { kind: 'improv', mode, ...(inp.improvStyle ? { style: inp.improvStyle } : {}) }, w: wImp, pos: 8 };
-  const game: ShapePart = { target: { kind: 'game', game: workoutGame(inp.course, inp.day, inp.jazz) }, w: 0.08, pos: 6 };
+  const game: ShapePart = { target: { kind: 'game', game: workoutGame(inp.course, inp.day, inp.jazz, inp.tracks) }, w: 0.08, pos: 6 };
   // §3.3 at 60: "play a tune" — repertoire beside the improvisation (a learner without the jazz track already ends on repertoire;
   // the drums have no tunes)
   const tune: ShapePart | null = mode === 'improv' ? { target: { kind: 'improv', mode: 'repertoire' }, w: 0.12, pos: 7 } : null;

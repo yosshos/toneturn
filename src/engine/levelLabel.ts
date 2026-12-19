@@ -102,6 +102,8 @@ export const LEVEL_WORDS = {
   opensLater: { en: 'Starts at Level {n} · opens later', he: 'מתחיל ברמה {n} · נפתח בהמשך' },
   // SPEC-ETUDES owner round 2: the area counts once every level holds its études; until then progress shows, never "0"
   etudesAdding: { en: 'Counts once every level has its études (now to Level {n})', he: 'ייספר כשלכל רמה יהיו אטיודים (כרגע עד רמה {n})' },
+  // SPEC-ETUDES §12.3 item 10: a first-day learner reads where the area starts, not what counting waits for
+  etudesStarts: { en: 'Starts at Level {n}', he: 'מתחיל ברמה {n}' },
   etudesNext: { en: 'Next: Level {n} · an étude for {part}', he: 'הבא: רמה {n} · אטיוד ל{part}' },
   bandReady: { en: 'Level {n} ready · one take with the band confirms it', he: 'רמה {n} מוכנה · נגינה אחת עם הלהקה מאשרת' },
   // SPEC-AREA-MEASURE §2.4: a ready tier waits for its short promotion round; after a failed one, no count, no "failed"
