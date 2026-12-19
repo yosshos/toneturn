@@ -83,7 +83,7 @@ export const TEACHES: Record<string, readonly string[]> = {
   'tech:voicings-17': ['vl-triads'],
   'tech:k-reharm-1': ['altered-dominant'],
   'tech:k-reharm-2': ['minor-ii-v'],
-  'tech:k-reharm-3': [],
+  'tech:k-reharm-3': ['ctx-ballad'], // SPEC-LESSONS-PASS W3
   'tech:k-reharm-4': ['tritone-sub'],
   'tech:k-reharm-5': [],
   'tech:k-reharm-6': ['backdoor-chains'],
@@ -141,7 +141,7 @@ export const TEACHES: Record<string, readonly string[]> = {
   'tech:k-rhythm-6': ['cross-rhythm'],
   'tech:k-rhythm-7': ['metric-tap'],
   'tech:k-rhythm-8': ['rhythm-r3', 'tie'],
-  'tech:k-rhythm-9': [], // no lesson yet (W3+): stops the carry-forward of the lesson above
+  'tech:k-rhythm-9': ['rhythm-r4'], // SPEC-LESSONS-PASS W3
   'tech:k-rhythm-10': ['rhythm-r7'],
   'tech:k-rhythm-11': ['rhythm-r5'],
   'tech:k-rhythm-12': [], // no lesson yet (W3+): stops the carry-forward of the lesson above
@@ -164,14 +164,16 @@ export const TEACHES: Record<string, readonly string[]> = {
   'tech:k-vocab-8': ['vocab-harris'],
   'tech:k-vocab-10': ['vocab-time'],
   'tech:k-indep-1': ['hand-independence'],
-  'tech:k-indep-2': [],
+  'tech:k-indep-2': ['hand-independence'], // SPEC-LESSONS-PASS W3
   'tech:k-indep-3': ['two-voices-one-hand'],
-  'tech:k-indep-4': [], // no lesson yet (W3+): stops the carry-forward of the lesson above
+  'tech:k-indep-4': ['ostinato'], // SPEC-LESSONS-PASS W3
+  'tech:k-indep-5': ['hands-three-two'], // SPEC-LESSONS-PASS W3
+  'tech:k-indep-6': ['touch-per-hand'], // SPEC-LESSONS-PASS W3
   'tech:k-indep-7': ['hand-balance'],
   'tech:k-indep-8': [], // no lesson yet (W3+): stops the carry-forward of the lesson above
   'tech:k-indep-9': ['hand-independence', 'minor-scales'],
   'tech:k-indep-10': ['two-voices-one-hand'],
-  'tech:k-indep-11': [], // no lesson yet (W3+): stops the carry-forward of the lesson above
+  'tech:k-indep-11': ['touch-per-hand'], // SPEC-LESSONS-PASS W3
   'tech:k-indep-12': ['hand-balance'],
   'tech:k-indep-13': [], // no lesson yet (W3+): stops the carry-forward of the lesson above
   'tech:k-indep-14': ['hand-independence'],
@@ -204,12 +206,16 @@ export const TEACHES: Record<string, readonly string[]> = {
   'tech:k-sharm-63': ['diatonic-harmony'],
   'tech:k-sharm-65': ['sp-shells'],
   'tech:k-sharm-66': ['charleston-shells'],
-  'tech:k-sharm-67': [], // no lesson yet (W3+): stops the carry-forward of the lesson above
+  'tech:k-sharm-67': ['six-nine-chords', 'quartal'], // SPEC-LESSONS-PASS W3
+  'tech:k-sharm-68': [], // no lesson yet (W4): stops the carry-forward of the lesson above
+  'tech:k-sharm-69': ['locked-hands'], // SPEC-LESSONS-PASS W3
   'tech:k-sharm-71': ['sp-shells'],
   'tech:k-sharm-72': ['scale-harm'],
   'tech:k-sharm-73': ['sus-chords'],
   'tech:k-sharm-74': ['shell-extensions'],
-  'tech:k-sharm-75': [], // no lesson yet (W3+): stops the carry-forward of the lesson above
+  'tech:k-sharm-75': ['six-nine-chords'], // SPEC-LESSONS-PASS W3
+  'tech:k-sharm-76': ['altered-dominant'], // SPEC-LESSONS-PASS W3
+  'tech:k-sharm-77': ['sharp-eleven'], // SPEC-LESSONS-PASS W3
   'tech:k-phrase-1': ['phrase-by-ear'],
   'tech:k-phrase-4': ['bebop-scales'],
   'tech:k-phrase-5': ['phrase-by-ear'],
@@ -292,7 +298,11 @@ export const TEACHES: Record<string, readonly string[]> = {
   'tech:k-read-2': ['first-rhythms'],
   'tech:k-read-3': ['read-position-shifts'],
   'tech:k-read-4': ['read-melody-held'],
-  'tech:k-read-5': [], // no lesson yet (W3+): stops the carry-forward of the lesson above
+  'tech:k-read-5': ['read-moving-bass'], // SPEC-LESSONS-PASS W3
+  'tech:k-read-6': ['key-signatures'], // SPEC-LESSONS-PASS W3
+  'tech:k-read-7': ['read-minor-keys'], // SPEC-LESSONS-PASS W3
+  'tech:k-read-8': ['read-lh-chords'], // SPEC-LESSONS-PASS W3
+  'tech:k-read-9': [], // no lesson yet (W4): stops the carry-forward of the lesson above
   'tech:k-pop-1': ['first-chord-symbols'],
   'tech:k-brazil-1': ['style-bossa-comp'],
   'tech:k-montuno-1': ['style-montuno'],

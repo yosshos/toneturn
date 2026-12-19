@@ -62,8 +62,10 @@ describe('the coach speaks the session’s brief on Start (source guard, item 9)
   it('Start speaks the first take’s announce line before the first take; the intro warms the voice', () => {
     // SPEC-SESSION-FRAME chunk 3: the session's ENTRY is the one frame for By key and By topic; its Start runs the one
     // start handler (startSession), so the guard reads that handler and checks the frame's Start is wired to it
-    const start = src.slice(src.indexOf('const startSession = () => {'), src.indexOf("startData={{ 'data-coach-start': '1' }}"));
+    const start = src.slice(src.indexOf('const startSession = () => lessonGate1(cTake.drill, startNow,'), src.indexOf("startData={{ 'data-coach-start': '1' }}"));
     expect(start).toContain('onStart={startSession}');
+    // SPEC-LESSONS-PASS R1: the level's new lesson goes in front first (the one gate), then the start handler (startNow)
+    expect(start).toContain('const startNow = () => {');
     // Q47 (owner 2026-12-06): one English utterance (tts.speakOne), then the first take
     expect(start).toMatch(/tts[\s\S]{0,20}\.speakOne\(startBrief\(announce\(cTake, 'en'\)\), sp\.signal\)[\s\S]*go1\(\)/);
     expect(src).toMatch(/useEffect\(\(\) => void \(coach && tts\.warm\(lang\)\), \[coach, lang\]\)/);

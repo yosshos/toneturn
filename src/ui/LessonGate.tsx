@@ -13,6 +13,8 @@ export interface LessonGateSpec {
   practice: () => void;
   /** "Skip, I know this" on a new concept: saves the skip mark (the lesson never comes back), then practice. */
   skip?: () => void;
+  /** Closing the sheet (Back, Escape, the backdrop) for a caller on its own screen (a DrillRun's start); else the host's. */
+  close?: () => void;
 }
 
 const TX = {

@@ -175,8 +175,8 @@ describe('theory help: a lesson is never practice or evidence (guard)', () => {
   });
   it('SPEC-LESSONS-PASS R1 / R3: the instrument Path gates a new concept like every kind, a placed step only offers it', () => {
     const app = readFileSync(join(__dirname, '..', 'src/ui/App.tsx'), 'utf-8');
-    // TV §4.2.1: the gate's `then` starts the step's run and goes to the drills
-    expect(app).toMatch(/return gate\(x\.state === 'placed' \? null : `tech:\$\{step\.ladder\.ref\}`, \(\) => \{[\s\S]{0,400}?go\('drills'\);/);
+    // bug 2026-12-19: a technique step opens its run; the run's session start is the one gate (C7, lessonCoverageSweep)
+    expect(app).toMatch(/beginRun\(\{ origin: 'drills', label: step\.id, drillFrom: 'path', chartQueue: q,[^\n]*\);\s*return go\('drills'\);/);
     // one gate: the LessonGate sheet ("Skip, I know this" marks the lesson seen), for every kind
     const g = app.slice(app.indexOf('const gate = (unitOf'), app.indexOf('const openRefresher'));
     expect(g).toContain('setLessonGate({');
