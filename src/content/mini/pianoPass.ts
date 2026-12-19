@@ -38,6 +38,12 @@ const LH_G = [43, 45, 47, 48, 50];
 /** A note of `len` seconds starting at `at`. */
 const nt = (midi: number, at: number, len: number, velocity = 0.6): NoteEvent => ({ midi, start: at, duration: len, velocity });
 
+/** Slurs and dots as the notes sound: a joined run (each note holds to the next), a dotted run (each note short). */
+const SLUR_RUN: NoteEvent[] = [60, 62, 64, 65, 67].map((m, k) => nt(m, k * 0.4, 0.42));
+const DOT_RUN: NoteEvent[] = [60, 62, 64, 65, 67].map((m, k) => nt(m, k * 0.4, 0.1));
+const PAIRS: NoteEvent[] = [60, 62, 64, 65, 67, 69, 71, 72].map((m, k) => nt(m, k * 0.3 + (k >> 1) * 0.12, k % 2 ? 0.2 : 0.32));
+const TWO_TWO: NoteEvent[] = [60, 62, 64, 65, 67, 69, 71, 72].map((m, k) => nt(m, k * 0.3, k % 4 < 2 ? 0.32 : 0.1));
+
 /** ii–V–I in C as left-hand shells: Dm7 (1-3-7), G7 (1-7-3, the 3rd a tenth above the root), Cmaj7 (1-3-7). */
 const DM7_SHELL = [50, 53, 60];
 const G7_SHELL = [43, 53, 59];
@@ -916,6 +922,27 @@ export const LESSONS: MiniLesson[] = [
       { say: { en: 'The two left-hand types alternate: the one with the 3rd at the bottom, then the one with the 7th at the bottom, so the left hand moves little from chord to chord.', he: 'שני סוגי יד שמאל מתחלפים: זה עם הטרצה למטה, ואחר כך זה עם הספטימה למטה, כך שיד שמאל זזה מעט מאקורד לאקורד.' }, play: [chord(FILL_DM7.lh, 1.1), chord(FILL_G7.lh, 1.1), chord(FILL_CMAJ7.lh, 1.4)] },
       { say: { en: 'Keep the wrist loose and the octave relaxed; an octave held with a tight hand tires quickly. Let the hand span the octave and let the fingers rest on the keys.', he: 'שומרים על שורש כף היד רפוי ועל האוקטבה רגועה; אוקטבה שמוחזקת ביד מתוחה מתעייפת מהר. נותנים ליד לפרוש את האוקטבה ולאצבעות לנוח על המקשים.' } },
       { say: { en: 'Recap: octave in the right hand, a chord tone inside, a rootless voicing in the left, move by step through ii-V-I.', he: `לסיכום: אוקטבה ביד ימין, צליל אקורד בפנים, פריסה בלי שורש ביד שמאל, זזים בצעדים דרך ${i('ii-V-I')}.` } },
+    ],
+  },
+  // AUDIT-PIANO-READY S4: the Touch · articulation steps at Levels 1-3 (control-22, -23, -31…34)
+  {
+    id: 'slurs-and-dots',
+    area: 'play',
+    emoji: '',
+    title: { en: 'Slurs and staccato dots', he: 'קשתות ונקודות סטקטו' },
+    takeaway: { en: 'A curved line joins the notes under it; a dot over a note makes it short. The touch stays the same in every key, major or minor.', he: 'קו מעוגל מחבר את הצלילים שמתחתיו; נקודה מעל צליל הופכת אותו לקצר. המגע נשאר זהה בכל סולם, מז׳ור או מינור.' },
+    source: { class: 'I', ref: 'standard piano technique and notation texts: slurs, staccato dots, legato and staccato touch over a scale' },
+    steps: [
+      { say: { en: 'A curved line over notes is a slur: play them joined, each key coming up as the next goes down. A dot over a note is staccato: short and light, and the key comes up at once.', he: 'קו מעוגל מעל צלילים הוא קשת: מנגנים אותם מחוברים, כל קליד עולה כשהבא יורד. נקודה מעל צליל פירושה סטקטו: קצר וקל, והקליד עולה מיד.' }, play: [ev(SLUR_RUN, 2.4), rest(0.3), ev(DOT_RUN, 2.0)], show: { text: { en: 'slur = joined · dot = short', he: 'קשת = מחובר · נקודה = קצר' } } },
+      { say: { en: 'A two-note slur joins a pair. Play the first note, join it to the second, and lift gently at the end of the second before the next pair starts.', he: 'קשת של שני צלילים מחברת זוג. מנגנים את הצליל הראשון, מחברים אותו לשני, ומרימים בעדינות בסוף השני לפני שהזוג הבא מתחיל.' }, play: [ev(PAIRS, 2.4)] },
+      { say: { en: 'In a group of four the touch can change inside the group: two joined and two with dots, or three joined and one dot. Read the marks before you play.', he: 'בקבוצה של ארבעה המגע יכול להשתנות בתוך הקבוצה: שניים מחוברים ושניים עם נקודות, או שלושה מחוברים ונקודה אחת. קוראים את הסימנים לפני שמנגנים.' }, play: [ev(TWO_TWO, 2.6)] },
+      { say: { en: 'One octave is eight notes, with the same touch going up and coming down. In a minor key the notes change and the touch stays the same.', he: 'אוקטבה אחת היא שמונה צלילים, באותו מגע בעלייה ובירידה. בסולם מינורי הצלילים משתנים והמגע נשאר זהה.' }, play: [notes([60, 62, 63, 65, 67, 68, 71, 72], 0.3)] },
+      { say: { en: 'Play it: slow first, then on the tempo ladder. A MIDI keyboard measures how long each key is held: joined notes stay down until the next one starts, notes with dots are released quickly.', he: `נגנו: קודם לאט, ואז בסולם הטמפו. מקלדת ${i('MIDI')} מודדת כמה זמן כל קליד מוחזק: צלילים מחוברים נשארים למטה עד שהבא מתחיל, צלילים עם נקודות משתחררים מהר.` } },
+    ],
+    more: [
+      { say: { en: 'The lift at the end of a slur is part of the phrase, like a breath. The last note of the slur is a little lighter than the first.', he: 'ההרמה בסוף קשת היא חלק מהמשפט, כמו נשימה. הצליל האחרון בקשת קל מעט מהראשון.' }, play: [ev(PAIRS, 2.4)] },
+      { say: { en: 'The usual slip is a dot played as long as a joined note, or a slur that breaks in the middle. Play the group slowly and listen to where each note ends.', he: 'הטעות הרגילה היא נקודה שמנוגנת ארוכה כמו צליל מחובר, או קשת שנשברת באמצע. מנגנים את הקבוצה לאט ומקשיבים איפה כל צליל נגמר.' } },
+      { say: { en: 'Recap: a curve joins, a dot shortens; a pair is joined and lifted; a group of four can mix both; the touch is the same in major and minor.', he: 'לסיכום: קו מחבר, נקודה מקצרת; זוג מחובר ומורם; קבוצה של ארבעה יכולה לשלב את שניהם; המגע זהה במז׳ור ובמינור.' } },
     ],
   },
 ];

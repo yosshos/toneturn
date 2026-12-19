@@ -61,6 +61,12 @@ export const PIANO_SUB_RUNGS: readonly SubRung[] = [
   ['k-tex-13', 'E'],
   // Touch · dynamics / balance / articulation / pedal and Time · pulse / subdivision: the native steps, by level
   ['control-17', 'D'],
+  ['control-31', 'D'],
+  ['control-32', 'D'],
+  ['control-22', 'D'],
+  ['control-33', 'D'],
+  ['control-23', 'D'],
+  ['control-34', 'D'],
   ['control-19', 'D'],
   ['control-20', 'D'],
   ['control-3', 'D'],

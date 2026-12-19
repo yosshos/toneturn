@@ -1629,6 +1629,35 @@ function genFive(s: DrillSpec): Drill {
   return finish(s, buf, ttl, goalOf(s, true), bpmFor(2.2, perBeat));
 }
 
+/**
+ * SPEC-PIANO-DEPTH B2.2 A2.1-A3.3 (Touch · articulation, Levels 1-3): the written slurs and staccato dots of the
+ * grades' first pieces, on the app's own technical figures (the five-finger pattern or a scale), no generated tune.
+ * Option 0: two-note slurs (pairs joined, released between pairs); 1: two slurred, two staccato, in groups of four;
+ * 2: three slurred, one staccato. The notes carry `slur` / `stac`, the staff draws them and `goal.marks = 'artic'` is
+ * the one existing reader (touch.ts articulationOf: a dot released within 60 % of the gap, a slur joined to the next
+ * note). With `octaves` the figure is a scale, else the five-finger pattern; each hand's notes are grouped on their own.
+ */
+const ART_GROUP_T: readonly T2[] = [t('two-note slurs', 'קשתות של שני צלילים'), t('two slurred, two staccato', 'שניים בקשת, שניים בסטקטו'), t('three slurred, one staccato', 'שלושה בקשת, אחד בסטקטו')];
+function genArtGroup(s: DrillSpec): Drill {
+  const op = Math.max(0, Math.min(2, s.option ?? 0));
+  const base = s.octaves ? genScale({ ...s, kind: 'scale', option: undefined }) : genFive({ ...s, kind: 'five', option: undefined });
+  const size = op === 0 ? 2 : 4;
+  const notes: ExpNote[] = base.notes.map((n) => ({ ...n }));
+  let slurId = 1;
+  for (const h of ['R', 'L'] as const) {
+    const idx = notes.map((n, i) => ({ n, i })).filter((x) => x.n.hand === h).sort((a, b) => a.n.beat - b.n.beat || a.i - b.i);
+    for (let g = 0; g + size <= idx.length; g += size) {
+      const grp = idx.slice(g, g + size);
+      const joined = op === 0 ? grp : op === 1 ? grp.slice(0, 2) : grp.slice(0, 3);
+      const sid = slurId++;
+      for (const x of joined) notes[x.i].slur = sid;
+      if (op > 0) for (const x of grp.slice(joined.length)) notes[x.i].stac = true;
+    }
+  }
+  const say = ART_GROUP_T[op];
+  return { ...base, itemId: itemIdOf(s), spec: { ...base.spec, kind: s.kind, option: s.option }, notes, title: { en: `${base.title.en} · ${say.en}`, he: `${base.title.he} · ${say.he}` }, goal: { ...base.goal, marks: 'artic' } };
+}
+
 /** Hanon No. 1 (Part I), the one pattern encoded exactly: C-E-F-G-A-G-F-E up by step, mirrored down. */
 export const HANON_1 = [0, 2, 3, 4, 5, 4, 3, 2];
 /** Hanon-style sequential 5-finger patterns (not Hanon's own numbers). */
@@ -4185,6 +4214,27 @@ const EAR_RHYTHMS = [
   [0, 1, 1.5, 2, 3, 4, 6],
   [0, 1, 2, 3, 4, 5, 5.5, 6],
 ];
+/** AUDIT-BY-EAR §4.4 melodic L3 / harmonic L3-L4 (AUDIT-PIANO-READY S4): the rhythms with a dotted quarter (two bars) and
+ *  the progressions the new steps draw from — only I, IV, V (L3); then + ii and vi, a V7 at the end of a chord round (L4). */
+const EAR_RHYTHMS_DOT = [
+  [0, 1.5, 2, 3, 4, 5.5, 6, 7],
+  [0, 1, 2.5, 3, 4, 5, 6.5, 7],
+  [0, 1.5, 2, 4, 5.5, 6, 7],
+];
+const EAR_PROGS_145 = [
+  [0, 3, 4, 0],
+  [0, 4, 3, 0],
+  [0, 3, 0, 4],
+  [0, 0, 3, 4],
+  [0, 4, 4, 0],
+];
+const EAR_PROGS_L4 = [
+  [0, 5, 1, 4],
+  [0, 1, 4, 0],
+  [0, 5, 3, 4],
+  [5, 1, 4, 0],
+  [0, 3, 1, 4],
+];
 
 /**
  * B3b / AUDIT-BY-EAR §4.4 `transpose` rows L1–L8 (index = level − 1): the play-back material of the level below, at
@@ -4368,6 +4418,38 @@ function genKeysEar(s: DrillSpec): Drill {
       name = op === 1 ? t('A two-bar melody with leaps', 'מנגינה של שתי תיבות עם קפיצות') : t('A two-bar melody', 'מנגינה של שתי תיבות');
       break;
     }
+    case 'echo-tones': {
+      // AUDIT-BY-EAR §4.4 melodic L3 (AUDIT-PIANO-READY S4; RCM L4 playback of 5-6 notes): the key, then two rounds of a
+      // two-bar melody over the full octave, built on the chords of I / IV / V (a chord tone on the beat, a passing step
+      // between) with a dotted quarter in the rhythm. Op 1 plays it in the left hand's register, an octave lower.
+      cadenceBar(0);
+      const low = op === 1;
+      const tones = (c: number) => [0, 1, 2, 3, 4, 5, 6, 7].filter((x) => [0, 2, 4].includes(mod(x - c, 7)));
+      for (let r = 0; r < 2; r++) {
+        const b0 = 4 + r * 16;
+        const rh = pick([EAR_RHYTHMS[0], EAR_RHYTHMS[2], ...EAR_RHYTHMS_DOT]);
+        const chords = [pick([0, 3]), pick([4, 0])];
+        let d = pick(tones(chords[0]).filter((x) => x <= 4));
+        rh.forEach((at, i) => {
+          const dur = (rh[i + 1] ?? 8) - at;
+          const c = chords[at >= 4 ? 1 : 0];
+          if (i === rh.length - 1) d = pick(tones(0));
+          else if (i > 0) {
+            if (Number.isInteger(at)) {
+              const near = tones(c).filter((x) => x !== d && Math.abs(x - d) <= 4);
+              d = pick(near.length ? near : tones(c));
+            } else d = Math.max(0, Math.min(7, d + pick([-1, 1])));
+          }
+          const p = deg(d) - (low ? 12 : 0);
+          call(b0 + at, Math.min(dur, 2) * 0.9, [p]);
+          ans(b0 + 8 + at, dur, [p], low ? 'L' : 'R');
+        });
+        windows.push([b0, b0 + 8]);
+      }
+      ask = t('Hear two bars — play them back', 'שמעו שתי תיבות — נגנו אותן בחזרה');
+      name = low ? t('A two-bar melody in the left hand', 'מנגינה של שתי תיבות ביד שמאל') : t('A two-bar melody with leaps in the chords', 'מנגינה של שתי תיבות עם קפיצות באקורדים');
+      break;
+    }
     case 'intervals': {
       // Four rounds: two notes (melodic, op 0 up; op 1 up or down; op 2 together) — play both.
       for (let r = 0; r < 4; r++) {
@@ -4395,7 +4477,8 @@ function genKeysEar(s: DrillSpec): Drill {
     }
     case 'bass-line': {
       // Four chords (op 1: with inversions, the bass moving by step) — then play their bass notes with the LH.
-      const prog = pick(EAR_PROGS);
+      // AUDIT-PIANO-READY S4, harmonic L3 / L4: op 2 the roots of I, IV, V only; op 3 + ii and vi (AUDIT-BY-EAR §4.4)
+      const prog = pick(op === 2 ? EAR_PROGS_145 : op === 3 ? EAR_PROGS_L4 : EAR_PROGS);
       const inv = op === 1 ? [0, 2, 0, 1] : [0, 0, 0, 0];
       prog.forEach((d, i) => {
         const b = bassOf(d + inv[i]);
@@ -4404,16 +4487,16 @@ function genKeysEar(s: DrillSpec): Drill {
       });
       windows.push([0, 16]);
       ask = t('Hear four chords — play their bass notes with the left hand', 'שמעו ארבעה אקורדים — נגנו את צלילי הבס ביד שמאל');
-      name = op === 1 ? t('The bass line, with inversions', 'קו הבס, עם היפוכים') : t('The bass line of four chords', 'קו הבס של ארבעה אקורדים');
+      name = op === 1 ? t('The bass line, with inversions', 'קו הבס, עם היפוכים') : op === 2 ? t('The bass line of I, IV and V', 'קו הבס של הדרגות 1, 4 ו־5') : op === 3 ? t('The bass line with ii and vi', 'קו הבס עם הדרגות 2 ו־6') : t('The bass line of four chords', 'קו הבס של ארבעה אקורדים');
       break;
     }
     case 'chords': {
       // Two rounds: four chords in half notes (op 1: with V7 and ii7) — play them back, any voicing.
       for (let r = 0; r < 2; r++) {
         const b0 = r * 16;
-        const prog = pick(EAR_PROGS);
+        const prog = pick(op === 2 ? EAR_PROGS_145 : op === 3 ? EAR_PROGS_L4 : EAR_PROGS);
         prog.forEach((d, i) => {
-          const seventh = op === 1 && (d === 4 || d === 1);
+          const seventh = (op === 1 && (d === 4 || d === 1)) || (op === 3 && d === 4);
           const pcs = seventh ? [...triad(d), pitchIn(deg(d + 6), 55)] : triad(d);
           call(b0 + i * 2, 1.8, [bassOf(d), ...pcs]);
           ans(b0 + 8 + i * 2, 2, voiceNear(pcs, null, 55, 72), 'R', [...pcs, bassOf(d)]);
@@ -4421,7 +4504,7 @@ function genKeysEar(s: DrillSpec): Drill {
         windows.push([b0, b0 + 8]);
       }
       ask = t('Hear four chords — play them back (any voicing)', 'שמעו ארבעה אקורדים — נגנו אותם בחזרה (בכל קול)');
-      name = op === 1 ? t('A progression with 7th chords', 'מהלך עם ספטאקורדים') : t('A progression of triads', 'מהלך של משולשים');
+      name = op === 1 ? t('A progression with 7th chords', 'מהלך עם ספטאקורדים') : op === 2 ? t('A progression of I, IV and V', 'מהלך של הדרגות 1, 4 ו־5') : op === 3 ? t('A progression with ii, vi and V7', 'מהלך עם הדרגות 2 ו־6 וספטאקורד דומיננטי') : t('A progression of triads', 'מהלך של משולשים');
       break;
     }
     case 'harmonise': {
@@ -7019,6 +7102,8 @@ function generateRaw(spec: DrillSpec): Drill {
       return genCadence(s);
     case 'five':
       return genFive(s);
+    case 'art-group':
+      return genArtGroup(s);
     case 'hanon-1':
     case 'hanon-style':
       return genHanon(s);
@@ -7974,6 +8059,49 @@ export function buildCatalog(): FamilyDef[] {
           k({ kind: 'balance-lh', hands: 'RL', octaves: undefined, option: 0 }),
           k({ kind: 'balance-lh', hands: 'RL', octaves: undefined, option: 1 }),
         ], ALL12, [1.4, 1.8]),
+        // AUDIT-PIANO-READY S4 (Touch · articulation at Levels 1-3, the first cells a tester meets), SPEC-PIANO-DEPTH B2.2:
+        // the app's own technical figures, every key. A new step per ABRSM / Trinity grade that asks for the touch:
+        // - L1 (control-31, -32): legato and staccato over one octave, each hand, major then harmonic minor (ABRSM G1 and
+        //   Trinity G1 one-octave scales, ABRSM G1 sight-reading legato / staccato; B2.2 L1 "1 octave, each hand");
+        // - L2 (control-22, -33): two-note slurs, on the five-finger pattern and on one octave, each hand (ABRSM G2 slurs and
+        //   ties in the sight-reading, B2.2 A2.1-A2.2);
+        // - L3 (control-23, -34): two slurred and two staccato in a group, one octave each hand; three slurred and one
+        //   staccato; the 2 + 2 group hands together over two octaves (Trinity G3 sight-reading slurs, B2.2 A3.1-A3.3).
+        L('control', 22, 'Two-note slurs: the five-finger pattern', 'קשתות של שני צלילים: תבנית חמש האצבעות', [
+          k({ kind: 'art-group', octaves: undefined, option: 0 }),
+          k({ kind: 'art-group', hands: 'L', octaves: undefined, option: 0 }),
+          k({ kind: 'art-group', octaves: undefined, option: 0, minor: true }),
+          k({ kind: 'art-group', hands: 'L', octaves: undefined, option: 0, minor: true }),
+        ], ALL12, [SN[0], SN[1]]),
+        L('control', 23, 'Two slurred, two staccato: eight notes, each hand', 'שניים בקשת, שניים בסטקטו: שמונה צלילים, כל יד', [
+          k({ kind: 'art-group', octaves: 1, option: 1 }),
+          k({ kind: 'art-group', hands: 'L', octaves: 1, option: 1 }),
+          k({ kind: 'art-group', octaves: 1, option: 1, scale: 'harmonic', minor: true }),
+          k({ kind: 'art-group', hands: 'L', octaves: 1, option: 1, scale: 'harmonic', minor: true }),
+        ], ALL12, [SN[1], SN[2]]),
+        L('control', 31, 'Legato and staccato: eight notes, each hand', 'לגאטו וסטקטו: שמונה צלילים, כל יד', [
+          k({ octaves: 1, articulation: 'legato' }),
+          k({ octaves: 1, articulation: 'staccato' }),
+          k({ hands: 'L', octaves: 1, articulation: 'legato' }),
+          k({ hands: 'L', octaves: 1, articulation: 'staccato' }),
+        ], ALL12, [1.6, SN[0]]),
+        L('control', 32, 'Legato and staccato: eight notes, harmonic form', 'לגאטו וסטקטו: שמונה צלילים, צורה הרמונית', [
+          k({ octaves: 1, articulation: 'legato', scale: 'harmonic', minor: true }),
+          k({ octaves: 1, articulation: 'staccato', scale: 'harmonic', minor: true }),
+          k({ hands: 'L', octaves: 1, articulation: 'legato', scale: 'harmonic', minor: true }),
+          k({ hands: 'L', octaves: 1, articulation: 'staccato', scale: 'harmonic', minor: true }),
+        ], ALL12, [1.6, SN[0]]),
+        L('control', 33, 'Two-note slurs: eight notes, each hand', 'קשתות של שני צלילים: שמונה צלילים, כל יד', [
+          k({ kind: 'art-group', octaves: 1, option: 0 }),
+          k({ kind: 'art-group', hands: 'L', octaves: 1, option: 0 }),
+          k({ kind: 'art-group', octaves: 1, option: 0, scale: 'harmonic', minor: true }),
+          k({ kind: 'art-group', hands: 'L', octaves: 1, option: 0, scale: 'harmonic', minor: true }),
+        ], ALL12, [SN[0], SN[1]]),
+        L('control', 34, 'Slur three, staccato one; two and two hands together', 'שלושה בקשת ואחד בסטקטו; שניים ושניים בשתי הידיים', [
+          k({ kind: 'art-group', octaves: 1, option: 2 }),
+          k({ kind: 'art-group', hands: 'L', octaves: 1, option: 2 }),
+          k({ kind: 'art-group', hands: 'RL', octaves: 2, option: 1 }),
+        ], ALL12, [SN[1], SN[2]]),
       ],
     },
     {
@@ -8398,6 +8526,15 @@ export function buildCatalog(): FamilyDef[] {
         ET(21, 6, 'Transpose a two-bar melody with wider leaps', 'טרנספוזיציה של מנגינה בת שתי תיבות עם קפיצות רחבות'),
         ET(22, 7, 'Transpose eight notes with leaps of a 5th', 'טרנספוזיציה של שמונה צלילים עם קפיצות של קווינטה'),
         ET(23, 8, 'Transpose eight notes over a tenth', 'טרנספוזיציה של שמונה צלילים במרחב של דצימה'),
+        // AUDIT-PIANO-READY S4 (By ear · melodic L3, harmonic L3 and L4; AUDIT-BY-EAR §4.4): the first rows a tester meets
+        // after the transposition steps. All on the existing play-back graders (note-by-note melody, `harmonyGrade` for the
+        // chords, the bass line by pitch): the call is generated fresh from I / IV / V (and ii, vi, V7 at L4), never composed.
+        E(24, 'A short melody with leaps inside the chords', 'מנגינה קצרה עם קפיצות בתוך האקורדים', [ke('echo-tones'), { ...ke('echo-tones'), minor: true }], [0, 7, 5, 2, 10, 3]),
+        E(25, 'A short melody in the left hand', 'מנגינה קצרה ביד שמאל', [{ ...ke('echo-tones', 1), hands: 'L' }, { ...ke('echo-tones', 1), hands: 'L', minor: true }], [0, 7, 5, 2, 10, 3]),
+        E(26, 'The bass line of I, IV and V', 'קו הבס של הדרגות 1, 4 ו־5', [{ ...ke('bass-line', 2), hands: 'L' }, { ...ke('bass-line', 2), hands: 'L', minor: true }], [0, 7, 5, 2, 10, 3]),
+        E(27, 'A progression of I, IV and V by ear', 'מהלך בשמיעה: הדרגות 1, 4 ו־5', [ke('chords', 2), { ...ke('chords', 2), minor: true }], [0, 7, 5, 2, 10, 3]),
+        E(28, 'The bass line with ii and vi', 'קו הבס עם הדרגות 2 ו־6', [{ ...ke('bass-line', 3), hands: 'L' }, { ...ke('bass-line', 3), hands: 'L', minor: true }], [0, 7, 5, 2, 10, 3, 9]),
+        E(29, 'A progression with ii, vi and V7 by ear', 'מהלך בשמיעה: הדרגות 2 ו־6 וספטאקורד דומיננטי', [ke('chords', 3), { ...ke('chords', 3), minor: true }], [0, 7, 5, 2, 10, 3, 9]),
       ],
     },
     // AUDIT-CONTENT-THEORY R-1/R-2/R-5: rhythm & meter on the keys, for either track (keysRhythm.ts).

@@ -43,13 +43,13 @@ export function stepsOfSub(sub: PianoSubId, level?: number): string[] {
     .map((s) => s.id);
 }
 
-const CALIB = 'CALIBRATION-PIANO-GRADES §8.3 move';
 const GAP = 'content gap, PIANO-SUBAREAS §5';
 const STD = 'one tune = one item, its pass the tune chip (SPEC-STANDARDS-LIBRARY §14.2, engine/tunes/): no drill steps by design';
 /** Gating cells (first level ≤ L ≤ 8, in a jazz or a classical focus) that hold no drill step, with the reason. The
- *  CALIBRATION moves left are §8.4's emptied area cells seen per sub-area: byear@3 = harmonic@3, time@5 = subdivision@5,
- *  plus pedal@5 that the area view hid. Its harmony@1 is not empty here (`k-first-10` block chords count in Harmony ·
- *  building), and its time@3 (`k-rhythm-4`) is odd meters below L6. SPEC-PRACTICE-BY-SUBAREA §10 B10 filled 9 cells
+ *  CALIBRATION §8.4's emptied cells are all refilled. Harmony@1 is not empty here (`k-first-10` block chords count in
+ *  Harmony · building), and time@3 (`k-rhythm-4`) is odd meters below L6. AUDIT-PIANO-READY S4 filled the 7 cells a tester
+ *  at Levels 1–4 meets first (articulation@1–3: control-31 / -32 / -22 / -33 / -23 / -34; melodic@3: k-ear-24 / -25;
+ *  harmonic@3–4: k-ear-26…29; pulse@4: k-rhythm-26 / -27). SPEC-PRACTICE-BY-SUBAREA §10 B10 filled 9 cells
  *  (arpeggios@1–2, articulation@0 / 4 / 7 / 8, dynamics@0 / 1 / 7: arpeggios-22 / -23, control-17…21, advanced-12 / -13) and the transposition ladder
  *  (transpose@1–3, @5–8: k-ear-17…23, AUDIT-BY-EAR §4.4);
  *  the spec's §10 "awaiting verified content" list names the source that would settle each cell left here. */
@@ -59,14 +59,7 @@ export const KNOWN_EMPTY: Readonly<Record<string, string>> = {
   'balance@6': GAP,
   'balance@7': GAP,
   'balance@8': GAP,
-  'articulation@1': 'SPEC-LEVELS-BY-COMBINATION R2: control-2 (portato) re-tiered to L5; the L1 one-octave legato / staccato step is new content (piano-depth B §A1)',
-  'articulation@2': GAP,
-  'articulation@3': GAP,
   'pedal@8': 'SPEC-PEDAL §5.4 library check (2026-12-15): 12 public-domain L8 pieces carry engraved pedal, all qa unchecked; a piece-section step waits for the checked marks (P8.1)',
-  'pulse@4': 'SPEC-TIME-DEPTH §3.3 P4.1 (a pause, then a tempo) waits for the fermata split and the re-anchored segment (§5.3)',
-  'melodic@3': `${GAP} (melodic L3 row, AUDIT-BY-EAR §4.4)`,
-  'harmonic@3': `${CALIB}: k-ear-7 (harmonize by ear) → L8; the L3 bass-line row is new (AUDIT-BY-EAR §4.4)`,
-  'harmonic@4': `${GAP} (k-ear-5 sits at L5; the L4 row is new, AUDIT-BY-EAR §4.4)`,
   'pieces@8': 'the k-classic drill set ends at L7; the library has L8 pieces (CLASSICAL-CATALOGUE)',
   'memory@8': 'a run mode of pieces: no drill steps by design (SPEC §6.2)',
   'standards@0': STD,
