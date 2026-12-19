@@ -199,7 +199,8 @@
   "holdnote",
   "staffrunner",
   "thirdjump",
-  "whichpair"
+  "whichpair",
+  "singline"
  ],
  "COURSE_GAME_CAT|keys": "instrument",
  "courseRows|guitar|false|off": [

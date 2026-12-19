@@ -394,6 +394,18 @@ export const ART_VOICE: Record<string, Art> = {
     H(20, 33, 4.4, 'body'),
     det(L(13.9, 37, 13.9, 28, 'inkline', 1.6), L(23.9, 32, 23.9, 27, 'inkline', 1.6)),
   ),
+  /** Sing Your Line: a sung note over two-tone keys, the voice's arc rising into it (mockup glyph). */
+  singline: art(
+    'pink',
+    'teal',
+    R(5, 27, 38, 17, 4, 'light'),
+    R(13, 27, 5, 10, 1.4, 'ink'),
+    R(22, 27, 5, 10, 1.4, 'ink'),
+    R(31, 27, 5, 10, 1.4, 'ink'),
+    P('M10 17 C 15 9, 22 9, 26 14', 'wire', 2.4),
+    H(31, 19, 4.6, 'accent'),
+    det(L(35.2, 18, 35.2, 6, 'inkline', 1.8), P('M35.2 6 C 39 7.5, 41 9.5, 40 13', 'inkline', 1.8)),
+  ),
   /** Third Jump: two triads a 3rd apart, an arc between, the shared tone lit in both. */
   thirdjump: art(
     'lilac',

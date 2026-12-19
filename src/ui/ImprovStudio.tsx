@@ -4,7 +4,7 @@
 //   Vary it      — a short phrase plays; play it back changed as asked (moved in time, ornamented, transposed, answered).
 //   Trading 4s   — you play four bars, the app answers with your idea developed; three rounds.
 // Input: a MIDI keyboard, or the on-screen keys.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTakeClock } from './useTakeClock';
 import { IMPROV_LEVELS, parseChart } from '../engine/charts';
 import { styledBacking } from '../engine/styleBand';
@@ -174,7 +174,7 @@ export function TodayLickCard({ lick, dayKey, lang, onOpen, workout = true }: { 
   );
 }
 
-export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, initialChart, title, vocab, tier = 1, dayKey = 0, onTier, onHarrisTier, onTake, workout = false, styleToday, onStyleMinutes, openLevel = null, todayLevel = null, check = null, onCheckTake, improvLog = [] }: { /** SPEC-SKILLS-FIX §3.3: the studio's block takes (a level page's current form, SM §4.6). */ improvLog?: readonly ImprovLogEntry[]; /** SPEC-SKILLS-FIX §3.4: the announced improvisation round — the studio opens in its check mode (fixed charts and keys,
+export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, initialChart, title, vocab, tier = 1, dayKey = 0, onTier, onHarrisTier, onTake, workout = false, styleToday, onStyleMinutes, openLevel = null, todayLevel = null, check = null, onCheckTake, improvLog = [], gameTile = null }: { /** SPEC-SING-YOUR-LINE §2: the game's tile under the studio (keys only; App builds it). */ gameTile?: ReactNode; /** SPEC-SKILLS-FIX §3.3: the studio's block takes (a level page's current form, SM §4.6). */ improvLog?: readonly ImprovLogEntry[]; /** SPEC-SKILLS-FIX §3.4: the announced improvisation round — the studio opens in its check mode (fixed charts and keys,
   no mode tabs). */ check?: { t: number; items: BlockItem[]; rid: string } | null; /** A check take through the one block writer: its log entry, or null when it did not count. */ onCheckTake?: (t: ImprovTake) => Promise<ImprovLogEntry | null>; /** Opened on a level's page (an assignment: "The assignment" as its main button). */ openLevel?: { n: number; wayIn: WayIn } | null; /** §3.4: the level that is part of today's workout (marked in the list, "why today" on its page). */ todayLevel?: number | null; /** Phase 8: the Barry Harris way's tier (H-1…H-5), chosen by the player. */ onHarrisTier?: (t: HarrisTier) => void; /** SPEC-STYLE-FOCUS §4: the style the band plays first (today's workout share; default the main style). */ styleToday?: StyleId; /** Minutes improvised over a style's band (§9.4's time per style). */ onStyleMinutes?: (style: StyleId, minutes: number) => void; /** The scale-rotation tier (T1–5, rotationSheet.rbiTier). */ tier?: RbiTier; /** The key of the day (the key session's key of the week). */ dayKey?: number; onTier?: (t: RbiTier) => void; /** Every take as one rated result (XP, league, rating, the mode × function stats). */ onTake?: (t: ImprovTake & { /** SPEC-PROGRESS-CHARTS §1: the take's in-scale share (the snapshot's in-scale rate). */ inSet?: number }, /** How it was played (trading by ear: ear-fresh; else the lead sheet in view). */ channel?: Channel) => void; /** Opened from the workout's improvisation block: the scales first, with today's lick on top. */ workout?: boolean; /** The lick pool and today's lick (phase 4: the Lick mode is "today's lick"). */ vocab?: VocabCtx; settings: Settings; onBack: () => void; onOpenChart?: (c: MyChart) => void; /** "Use it" with one of my licks (SPEC-LICKS-TRANSCRIPTION): its rated event and XP. */ onLickUsed?: (evs: RatingEvent[], xp: number) => void; /** Opened from a piece (Repertoire's "Improvise on it"): the rules start on this chart. */ initialChart?: MyChart | null; /** Beside the title (the place's sparkline). */ title?: React.ReactNode }) {
   const lang: Lang = settings.uiLang;
   // no SessionFrame here: Back runs the session-end write and shows a level-up the takes raised, then leaves
@@ -787,6 +787,7 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
         </>
       )}
       {result}
+      {!running && gameTile}
     </main>
   );
 }

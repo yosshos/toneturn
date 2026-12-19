@@ -121,7 +121,7 @@ export function MicProblem({ lang, error, onRetry, onBack, onTouch }: { lang: 'h
   );
 }
 
-export function G2Head({ title, backLabel, onBack, children, game: gameId }: { title: string; backLabel: string; onBack: () => void; children?: ReactNode; /** The game id for the cover (when the title or <main data-game> does not name it). */ game?: string }) {
+export function G2Head({ title, backLabel, onBack, children, game: gameId, what }: { title: string; backLabel: string; onBack: () => void; children?: ReactNode; /** The game id for the cover (when the title or <main data-game> does not name it). */ game?: string; /** The brief's goal line for this setup (a level-specific task), in place of the registry blurb. */ what?: { en: string; he: string } }) {
   // The header doubles as the thin HUD row (segmented progress from its "n/m", src/studio-games.css), and the setup
   // phase gets the shared game cover under it.
   const ref = useRef<HTMLElement>(null);
@@ -140,7 +140,7 @@ export function G2Head({ title, backLabel, onBack, children, game: gameId }: { t
             round is never interrupted (R6) */}
         {(gameId ?? game) && <LessonLink item={`game:${gameId ?? game}`} lang={lang === 'he' ? 'he' : 'en'} />}
       </header>
-      <CoverHero title={title} game={game} pinned={gameId} lang={lang} frameRef={ref} />
+      <CoverHero title={title} game={game} pinned={gameId} lang={lang} frameRef={ref} what={what} />
     </>
   );
 }

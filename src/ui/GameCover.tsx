@@ -97,11 +97,11 @@ export function HudSegs({ from, lang }: { from: ReactNode; lang: Lang }) {
 }
 
 /** The cover's top: glyph panel, name, one-line goal, "How to play" (shows the setup's own paragraph). */
-export function CoverHero({ title, game, pinned, lang, frameRef }: { title: string; game: string | null; /** The game id given by the screen itself (wins over the title). */ pinned?: string; lang: Lang; frameRef: RefObject<HTMLElement | null> }) {
+export function CoverHero({ title, game, pinned, lang, frameRef, what: whatOver }: { title: string; game: string | null; /** The game id given by the screen itself (wins over the title). */ pinned?: string; lang: Lang; frameRef: RefObject<HTMLElement | null>; /** The goal line for this setup, in place of the registry blurb (SPEC-SING-YOUR-LINE: the level's task). */ what?: { en: string; he: string } }) {
   const id = pinned ?? idFromTitle(title) ?? game;
   const entry = id ? GAMES2.find((x) => x.id === id) : undefined;
   // the ONE brief (ONE-ENGINE-AUDIT item 4): what the game is, how it is graded, the legend of its marks
-  const what = entry ? { en: entry.en[1], he: entry.he[1] } : id ? EXTRA_WHAT[id] : undefined;
+  const what = whatOver ?? (entry ? { en: entry.en[1], he: entry.he[1] } : id ? EXTRA_WHAT[id] : undefined);
   const brief = id && what ? gameBriefOf(id, what) : null;
   const glyph: GlyphKind | undefined = id ? (GAME_GLYPH[id] ?? EXTRA_GLYPH[id]) : undefined;
   const [how, setHow] = useState(false);

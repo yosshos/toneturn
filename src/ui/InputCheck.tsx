@@ -55,6 +55,7 @@ const TX = {
     midiWhy: 'Turn on MIDI for the full analysis: the microphone hears pitch and timing only.',
     notHeard: 'We don’t hear you',
     fix: 'Fix it',
+    plugOnly: 'Plug in your MIDI keyboard and play a note.',
   },
   he: {
     listening: 'מקשיבים…',
@@ -80,6 +81,7 @@ const TX = {
     midiWhy: 'הדליקו MIDI לניתוח המלא: המיקרופון שומע רק גובה ותזמון.',
     notHeard: 'אנחנו לא שומעים אתכם',
     fix: 'לתקן',
+    plugOnly: 'חברו את מקלדת ה־MIDI ונגנו צליל.',
   },
 };
 
@@ -294,9 +296,9 @@ function Links({ mode, lang, alsoMidi, onConnect }: { mode: InputCheckMode; lang
  * piano item: MIDI gives the full analysis). `onConnect`: that MIDI link asks for the keyboard at once instead. Always
  * one row — and on a take screen the ONE input line (it names the source: "MIDI: <device>", or the microphone).
  */
-export function InputCheck({ mode, lang, alsoMidi = false, className = '', noteName, onConnect }: { mode: InputCheckMode; lang: Lang; alsoMidi?: boolean; className?: string; /** MIDI: names the last note (a kit's pad) instead of the note name. */ noteName?: (midi: number) => string; onConnect?: () => void }) {
+export function InputCheck({ mode, lang, alsoMidi = false, className = '', noteName, onConnect, midiOnly = false }: { mode: InputCheckMode; lang: Lang; alsoMidi?: boolean; className?: string; /** MIDI: names the last note (a kit's pad) instead of the note name. */ noteName?: (midi: number) => string; onConnect?: () => void; /** A MIDI-only game (SPEC-SING-YOUR-LINE O5): the plug hint never offers the microphone. */ midiOnly?: boolean }) {
   const midiMode = isMidiMode(mode);
-  return midiMode ? <MidiStrip mode={mode} lang={lang} className={className} noteName={noteName} /> : <MicStrip mode={mode} lang={lang} alsoMidi={alsoMidi} className={className} onConnect={onConnect} />;
+  return midiMode ? <MidiStrip mode={mode} lang={lang} className={className} noteName={noteName} midiOnly={midiOnly} /> : <MicStrip mode={mode} lang={lang} alsoMidi={alsoMidi} className={className} onConnect={onConnect} />;
 }
 
 function MicStrip({ mode, lang, alsoMidi, className, onConnect }: { mode: InputCheckMode; lang: Lang; alsoMidi: boolean; className: string; onConnect?: () => void }) {
@@ -344,7 +346,7 @@ function MicStrip({ mode, lang, alsoMidi, className, onConnect }: { mode: InputC
   );
 }
 
-function MidiStrip({ mode, lang, className, noteName }: { mode: InputCheckMode; lang: Lang; className: string; noteName?: (midi: number) => string }) {
+function MidiStrip({ mode, lang, className, noteName, midiOnly = false }: { mode: InputCheckMode; lang: Lang; className: string; noteName?: (midi: number) => string; midiOnly?: boolean }) {
   const tx = TX[lang];
   const m = useMidiCheck(true);
   const gotIt = !!m.last;
@@ -379,7 +381,7 @@ function MidiStrip({ mode, lang, className, noteName }: { mode: InputCheckMode; 
           </>
         ) : hint ? (
           <span className="ic-hint" data-ic-hint={hint}>
-            <HintText text={tx.hints[hint]} />
+            <HintText text={midiOnly && hint === 'plug' ? tx.plugOnly : tx.hints[hint]} />
           </span>
         ) : (
           <span className="ic-dim">{tx.listening}</span>

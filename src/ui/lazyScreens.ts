@@ -167,6 +167,8 @@ const loadReboundBall = () => import('./ReboundBall');
 export const ReboundBall = lazyNamed(loadReboundBall, 'ReboundBall');
 const loadSingBack = () => import('./SingBack');
 export const SingBack = lazyNamed(loadSingBack, 'SingBack');
+const loadSingLine = () => import('./SingLine');
+export const SingLine = lazyNamed(loadSingLine, 'SingLine');
 const loadCall5432 = () => import('./Call5432');
 export const Call5432 = lazyNamed(loadCall5432, 'Call5432');
 const loadEnclosureTarget = () => import('./EnclosureTarget');

@@ -622,10 +622,7 @@ export function bleedVerdict(frames: SungFrame[], notes: BleedNote[]): { heard: 
 
 // ---------------------------------------------------------------- the gates (O5)
 
-/** A MIDI keyboard is connected: an active input (not a drum kit) that sent a note-on in 21–108 since it connected. */
-export function midiKeyboardOn(o: { devices: readonly string[]; touched: boolean; kit?: boolean }): boolean {
-  return o.devices.length > 0 && o.touched && !o.kit;
-}
+export { midiKeyboardOn } from './midiKeyboard';
 export type SLGate = 'open' | 'needs-midi' | 'needs-mic';
 /** The whole game opens only with a MIDI keyboard (every stage); then the mic must be allowed. */
 export function singlineGate(o: { midi: boolean; mic: 'ok' | 'denied' | 'unknown' }): SLGate {
