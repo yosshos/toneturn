@@ -365,7 +365,7 @@ import { Sheet as KitSheet } from './kit';
 import { focusSuggestions, myAssignments } from '../cloud/teacher';
 import { tasteDrills, tasteLesson } from '../engine/tasteLessons';
 import { realDrills } from '../engine/tasteLessons';
-import { entryTrackOf, markRealDone, markRealOpened, markRealSeen, realMusicCard, realMusicFor, skipReal } from '../engine/courseStart';
+import { bandBars, entryTrackOf, markRealDone, markRealOpened, markRealSeen, realMusicCard, realMusicFor, skipReal } from '../engine/courseStart';
 import { RealMusicCard, xpGoalOfMinutes } from './CourseStart';
 import { Opener, type OpenerSpec } from './Opener';
 import { stepGlyphOf } from './Path';
@@ -7176,7 +7176,8 @@ export function App() {
             if (drillFrom.current === 'taste') {
               // The taste's measured win: best note accuracy and the bars played with the band.
               const d = chartQueue.current?.find((x) => x.itemId === st.itemId) ?? chartQueue.current?.[0];
-              tasteTake.current = { acc: Math.max(tasteTake.current.acc, st.ewma.acc), bars: tasteTake.current.bars + (d ? Math.round(d.beats / (d.meter || 4)) : 0) };
+              // (only a take played to the band's click counts its bars: the free-time and quarter-note takes had no band, courseStart bandBars)
+              tasteTake.current = { acc: Math.max(tasteTake.current.acc, st.ewma.acc), bars: tasteTake.current.bars + (d ? bandBars(Math.round(d.beats / (d.meter || 4)), m?.stage) : 0) };
             }
             return take(st, evs, xp, m, true);
           }}

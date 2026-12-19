@@ -2296,6 +2296,10 @@ export function withSource(m: TakeMetrics, src: 'midi' | 'mic', notComparable: b
   return out;
 }
 
+/** The line under a clean heading: the heading already says "Clean", so "Clean at ♩ = 72" shows only what it adds, the tempo
+ *  (owner walk 2026-12-19: the banner, the heading and this line each said "clean"). Any other line is shown whole. */
+export const whyLine = (m: TakeMetrics, lang: Lang): string => (m.verdict === 'clean' ? m.why[lang].replace(/^(?:Clean at |נקי ב־)/, '') : m.why[lang]);
+
 /** The analysis shown after a take. */
 export function TakeResult({ m, lang, onAgain, onSlower, onNext, onFree, free = false, extra }: { /** A small extra action in the actions row (the share after a clean tempo, owner 2026-11-22). */ extra?: ReactNode; m: TakeMetrics; lang: Lang; onAgain: () => void; onSlower: () => void; onNext?: () => void; /** A badly missed timed take: one take in free time (rubato.ts). */ onFree?: () => void; /** A free-time take: notes only, no timing numbers. */ free?: boolean }) {
   const tx = TX[lang];
@@ -2312,7 +2316,7 @@ export function TakeResult({ m, lang, onAgain, onSlower, onNext, onFree, free = 
     <section className={`drill-result v-${m.verdict}`} aria-live="polite">
       <h2>{verdictText}</h2>
       {/* owner rule 2026-12-11: a take that did not pass names what was measured and its target (the one diagnosis) */}
-      {axisSays ? null : <p className="drill-why" data-miss-why={why ? '1' : undefined} {...(m.both ? { 'data-both-hands': m.both.clean ? 'clean' : 'miss' } : {})}>{why ? why[lang] : m.both?.clean ? m.both.line[lang] : m.why[lang]}</p>}
+      {axisSays ? null : <p className="drill-why" data-miss-why={why ? '1' : undefined} {...(m.both ? { 'data-both-hands': m.both.clean ? 'clean' : 'miss' } : {})}>{why ? why[lang] : m.both?.clean ? m.both.line[lang] : whyLine(m, lang)}</p>}
       {/* SPEC-VARIATIONS v2 §5.3: a combination take — one line per missed axis, then the met ones */}
       {m.axes?.length ? <AxisLines axes={m.axes} lang={lang} /> : null}
       {m.drum && (

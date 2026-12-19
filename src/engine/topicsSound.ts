@@ -97,7 +97,7 @@ function eqGen(seed: number, level: number, id: string): ChoiceQuestion {
   const T = 'eq-ear';
   const pinkB: Base = { source: 'pink', seed: seedOf(rnd) };
   const loopB = (): Base => ({ source: 'loop', seed: seedOf(rnd), bpm: bpmOf(rnd) });
-  const askAB: Bi = { en: 'A is the plain sound, B has an EQ boost. Where is the boost?', he: 'A הוא הסאונד הנקי, ב-B יש הגברה באקולייזר. איפה ההגברה?' };
+  const askAB: Bi = { en: 'A is the plain sound, B has an EQ boost. Where is the boost?', he: 'A הוא הסאונד הנקי, ב־B יש הגברה באקולייזר. איפה ההגברה?' };
   if (level === 1) {
     const choices = ['low', 'mid', 'high'];
     const answer = pickR(rnd, choices);
@@ -138,7 +138,7 @@ function eqGen(seed: number, level: number, id: string): ChoiceQuestion {
     const g = pickR(rnd, gains);
     const names: Names = Object.fromEntries(gains.map((x) => [`g${x}`, nm(`+${x} dB`, `‎+${x} דציבל`, `${x} db`, `${x} decibels`)]));
     const base = pickR(rnd, [pinkB, loopB()]);
-    return make(T, id, seed, level, 1550, abItem({ en: `A is plain, B has a boost at ${hz(f)}. How big is the boost?`, he: `A נקי, ב-B יש הגברה ב-${hzHe(f)}. כמה גדולה ההגברה?` }, names, gains.map((x) => `g${x}`), `g${g}`, S(base, {}), (c) => S(base, { eq: [peak(f, +c.slice(1), 1.4)] }), text));
+    return make(T, id, seed, level, 1550, abItem({ en: `A is plain, B has a boost at ${hz(f)}. How big is the boost?`, he: `A נקי, ב־B יש הגברה ב-${hzHe(f)}. כמה גדולה ההגברה?` }, names, gains.map((x) => `g${x}`), `g${g}`, S(base, {}), (c) => S(base, { eq: [peak(f, +c.slice(1), 1.4)] }), text));
   }
   // L7 — match it: a target sound; the settings are the options (a slider later).
   const gains = [2, 4, 6, 8, 10];
@@ -269,7 +269,7 @@ TOPIC_GEN['space-ear'] = {
       const A: FxChain = { reverb: { decay, mix: m } };
       const ver: Record<string, FxChain> = { more: { reverb: { decay, mix: Math.round(m * 2 * 100) / 100 } }, less: { reverb: { decay, mix: Math.round((m / 2.2) * 100) / 100 } } };
       const names: Names = { more: nm('More reverb', 'יותר ריוורב', 'more'), less: nm('Less reverb', 'פחות ריוורב', 'less') };
-      return make(T, id, seed, level, 1300, abItem({ en: 'Does B have more or less reverb than A?', he: 'ב-B יש יותר או פחות ריוורב מאשר ב-A?' }, names, ['more', 'less'], rnd() < 0.5 ? 'more' : 'less', S(voice, A), (c) => S(voice, ver[c], A)));
+      return make(T, id, seed, level, 1300, abItem({ en: 'Does B have more or less reverb than A?', he: 'ב־B יש יותר או פחות ריוורב מאשר ב־A?' }, names, ['more', 'less'], rnd() < 0.5 ? 'more' : 'less', S(voice, A), (c) => S(voice, ver[c], A)));
     }
     if (level === 5) {
       const d = pickR(rnd, [1, 1.3, 1.6]);

@@ -2642,7 +2642,7 @@ export function buildGuitarCatalog(): GuitarFamilyDef[] {
       L('g-scales', 1, 'Minor pentatonic, box 1', 'פנטטוני מינור, תיבה 1', [S('penta', { position: 1, minor: true })], 'minor'),
       L('g-scales', 2, 'Pentatonic boxes 2–5', 'תיבות פנטטוני 2–5', [2, 3, 4, 5].map((b) => S('penta', { position: b, minor: true })), 'minor'),
       L('g-scales', 3, 'Blues scale and major pentatonic', 'סולם בלוז ופנטטוני מז׳ור', [S('blues'), S('penta', { position: 1, minor: false })], 'major'),
-      L('g-scales', 4, 'Major scale: E and A shape positions', 'סולם מז׳ור: מצבי צורות E ו-A', [S('caged', { position: 0 }), S('caged', { position: 3 })], 'major'),
+      L('g-scales', 4, 'Major scale: E and A shape positions', 'סולם מז׳ור: מצבי צורות E ו־A', [S('caged', { position: 0 }), S('caged', { position: 3 })], 'major'),
       L('g-scales', 5, 'Major scale in all 5 CAGED positions', 'סולם מז׳ור בכל 5 מצבי CAGED', [1, 2, 4].map((p) => S('caged', { position: p })), 'major'),
       L('g-scales', 6, '3 notes per string (7 patterns) and one-string scales', '3 צלילים במיתר (7 תבניות) וסולם על מיתר אחד', [...range(7).map((p) => S('3nps', { position: p, stretch: true })), S('one-string', { position: 3 }), S('one-string', { position: 5 })], 'major'),
       // AUDIT-7 #7: harmonic minor (RSL G5), Dorian / Mixolydian (G6), Lydian / Phrygian / melodic minor (G7) moved to
@@ -2673,7 +2673,7 @@ export function buildGuitarCatalog(): GuitarFamilyDef[] {
       L('g-chords', 2, 'One-minute changes (1 strum per bar)', 'החלפות בדקה (פריטה אחת לתיבה)', range(10).map((o) => C('one-minute', { option: o, perBeat: 0.25 })), [0]),
       L('g-chords', 3, 'Faster changes; 7th, sus and add9 chords', 'החלפות מהירות; ספטאקורדים, sus ו-add9', [...range(5).map((o) => C('one-minute', { option: o, perBeat: 0.5 })), ...range(11).map((o) => C('chord-check', { option: o, position: 7 })), ...range(6).map((o) => C('chord-check', { option: o, position: 4 }))], [0]),
       L('g-chords', 4, 'Power chords, palm-muted', 'אקורדי פאוור, מושתקים', [C('power')], [4, 9, 7, 2, 0, 5], ['rock', 'metal', 'blues', 'pop']),
-      L('g-chords', 5, 'Barre chords (E and A shapes, major and minor)', 'אקורדי ברה (צורות E ו-A, מז׳ור ומינור)', [C('barre-check', { position: 6 }), C('barre-check', { position: 5 }), C('barre-check', { position: 6, minor: true }), C('barre-check', { position: 5, minor: true }), ...[0, 1, 2].flatMap((o) => [C('barre-check', { position: 6, option: o }), C('barre-check', { position: 5, option: o })])], [5, 7, 9, 10, 0, 2]),
+      L('g-chords', 5, 'Barre chords (E and A shapes, major and minor)', 'אקורדי ברה (צורות E ו־A, מז׳ור ומינור)', [C('barre-check', { position: 6 }), C('barre-check', { position: 5 }), C('barre-check', { position: 6, minor: true }), C('barre-check', { position: 5, minor: true }), ...[0, 1, 2].flatMap((o) => [C('barre-check', { position: 6, option: o }), C('barre-check', { position: 5, option: o })])], [5, 7, 9, 10, 0, 2]),
       L('g-chords', 6, 'Barre changes and triad inversions', 'החלפות ברה והיפוכי משולש', [C('barre-changes'), C('triad-inv'), C('triad-inv', { minor: true })], GKEYS_MAJOR),
       L('g-chords', 7, 'CAGED chords up the neck', 'אקורדי CAGED במעלה הצוואר', [C('caged-chords')], GKEYS_MAJOR),
     ]),

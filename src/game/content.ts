@@ -165,7 +165,7 @@ export const LESSON_META: Record<LessonId, LessonMeta> = {
   },
   inversions: {
     title: { en: 'Which note is in the bass?', he: 'איזה צליל בבס?' },
-    blurb: { en: 'Same chord, different bass: C, C/E and C/G.', he: 'אותו אקורד, בס אחר: C,‏ C/E ו-C/G.' },
+    blurb: { en: 'Same chord, different bass: C, C/E and C/G.', he: 'אותו אקורד, בס אחר: C,‏ C/E ו־C/G.' },
     icon: 'chord',
     tip: { en: 'Listen to bass lines today: is the bass on the chord’s root, or somewhere else?', he: 'הקשיבו היום לקווי בס: האם הבס על שורש האקורד, או במקום אחר?' },
   },

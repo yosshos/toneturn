@@ -25,7 +25,7 @@ export function ClearMarksButton({ lang, onClick, idle }: { lang: 'en' | 'he'; o
   const he = lang === 'he';
   return (
     <button type="button" className={`ml-clear${idle ? ' idle' : ''}`} onClick={idle ? undefined : onClick} aria-disabled={idle || undefined} data-score-clear="1" aria-label={he ? 'ניקוי הסימונים מהתווים' : 'Clear the marks from the staff'}>
-      {he ? 'ניקוי' : 'Clear'}
+      {he ? 'ניקוי סימונים' : 'Clear marks'}
     </button>
   );
 }

@@ -81,11 +81,11 @@ export const LESSONS: MiniLesson[] = [
         play: [notes([43, 41, 40, 38, 36, 35, 33, 31], 0.35)],
       },
       {
-        say: { en: 'Run down the G7 scale from G in eighths and the chord tones fall on the off-beats by the second beat. Something has to give.', he: 'יורדים בסולם של G7 מ-G בשמיניות, וכבר בפעמה השנייה צלילי האקורד נופלים בין הפעמות. משהו צריך לזוז.' },
+        say: { en: 'Run down the G7 scale from G in eighths and the chord tones fall on the off-beats by the second beat. Something has to give.', he: 'יורדים בסולם של G7 מ־G בשמיניות, וכבר בפעמה השנייה צלילי האקורד נופלים בין הפעמות. משהו צריך לזוז.' },
         show: { text: { en: 'G F E D C B A G', he: 'G F E D C B A G' } },
       },
       {
-        say: { en: 'The fix is one extra half step, between the root and the flat seven. Now G, F, D and B sit on the beats.', he: 'התיקון הוא חצי טון אחד נוסף, בין השורש לספטימה הקטנה. עכשיו G, F, D ו-B יושבים על הפעמות.' },
+        say: { en: 'The fix is one extra half step, between the root and the flat seven. Now G, F, D and B sit on the beats.', he: 'התיקון הוא חצי טון אחד נוסף, בין השורש לספטימה הקטנה. עכשיו G, F, D ו־B יושבים על הפעמות.' },
         play: [notes([43, 42, 41, 40, 38, 36, 35, 33, 31], 0.33)],
         show: { text: { en: 'G F♯ F E D C B A G', he: 'G F♯ F E D C B A G' } },
       },

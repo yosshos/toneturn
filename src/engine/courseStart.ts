@@ -114,6 +114,9 @@ export const markStartChoice = (m: CourseStartMap | undefined, c: CourseId, choi
 export const markSetup = (m: CourseStartMap | undefined, c: CourseId, now: string, skipped = false): CourseStartMap => put(m, c, { setupAt: now, ...(skipped ? { setupSkipped: true } : {}) });
 export const markTasteOpened = (m: CourseStartMap | undefined, c: CourseId, now: string): CourseStartMap => (m?.[c]?.tasteAt ? (m ?? {}) : put(m, c, { tasteAt: now }));
 /** The taste finished: the first win is kept once (a replay never overwrites it). */
+/** The bars of a first-session take that were played WITH THE BAND: a free-time (rubato) or quarter-note take had no band, so its
+ *  bars are not counted (walk 2026-12-19: "12 bars with the band" after one free and one timed take). */
+export const bandBars = (bars: number, stage?: 'rubato' | 'slow' | 'tempo'): number => (stage === 'rubato' || stage === 'slow' ? 0 : bars);
 export const markTasteDone = (m: CourseStartMap | undefined, c: CourseId, win: FirstWin, now: string): CourseStartMap => (m?.[c]?.tasteDoneAt ? (m ?? {}) : put(m, c, { tasteDoneAt: now, win, tasteAt: m?.[c]?.tasteAt ?? now }));
 export const markWinSeen = (m: CourseStartMap | undefined, c: CourseId, now: string): CourseStartMap => (m?.[c]?.winSeenAt ? (m ?? {}) : put(m, c, { winSeenAt: now }));
 export const snoozeOffer = (m: CourseStartMap | undefined, c: CourseId, today: string, days = 3): CourseStartMap => put(m, c, { offerSnoozeUntil: addDays(today, days) });
@@ -320,7 +323,7 @@ export const PERSONAL_GOALS: Record<CourseId, { id: string; title: T2; weeks: nu
     { id: 'jazz-changes', title: { en: 'Hear the changes of a standard in 10 weeks', he: 'לשמוע את המהלכים של סטנדרט בתוך 10 שבועות' }, weeks: 10, steps: 60 },
   ],
   keys: [
-    { id: 'keys-blues', title: { en: 'Comp a jazz blues in F in 6 weeks', he: 'ללוות בלוז ג׳אז בפה בתוך 6 שבועות' }, weeks: 6, steps: 36 },
+    { id: 'keys-blues', title: { en: 'Comp a jazz blues in F in 6 weeks', he: 'ללוות בלוז ג׳אז ב־F בתוך 6 שבועות' }, weeks: 6, steps: 36 },
     { id: 'keys-standard', title: { en: 'Play your first standard with the band in 10 weeks', he: 'לנגן את הסטנדרט הראשון עם הלהקה בתוך 10 שבועות' }, weeks: 10, steps: 60 },
   ],
   guitar: [
@@ -411,7 +414,7 @@ export const TASTES: Record<CourseId, Record<SelfReport, TasteDef>> = {
       kind: 'drills',
       picks: [{ level: 'k-pop-1', items: [0, 1, 2], band: { style: 'pop', chart: ['C G', 'Am F'] } }],
     }),
-    well: T('keys', 'well', 'Shells on a blues in F', 'שלדים על בלוז בפה', 'Left-hand shell voicings through a 12-bar blues with the band.', 'קולות שלד ביד שמאל לאורך בלוז של 12 תיבות עם הלהקה.', {
+    well: T('keys', 'well', 'Shells on a blues in F', 'שלדים על בלוז ב־F', 'Left-hand shell voicings through a 12-bar blues with the band.', 'קולות שלד ביד שמאל לאורך בלוז של 12 תיבות עם הלהקה.', {
       kind: 'drills',
       picks: [{ level: 'voicings-6', match: ':5:', band: { style: 'swing', chart: ['F7', 'Bb7', 'F7', 'F7', 'Bb7', 'Bb7', 'F7', 'D7', 'Gm7', 'C7', 'F7', 'C7'], bass: true, drums: 'swing' } }],
     }),
@@ -436,7 +439,7 @@ export const TASTES: Record<CourseId, Record<SelfReport, TasteDef>> = {
       kind: 'drills',
       picks: [{ level: 'b-chord-2', items: [0], band: { style: 'rock', chart: ['C', 'Am', 'F', 'G'], drums: 'rock-8' } }],
     }),
-    well: T('bass', 'well', 'Walk a blues', 'ללכת בבלוז', 'An arpeggio walk through a blues in C, with the band.', 'הליכה בארפג׳ים לאורך בלוז בדו, עם הלהקה.', {
+    well: T('bass', 'well', 'Walk a blues', 'ללכת בבלוז', 'An arpeggio walk through a blues in C, with the band.', 'הליכה בארפג׳ים לאורך בלוז ב־C, עם הלהקה.', {
       kind: 'drills',
       picks: [{ level: 'b-walk-3', items: [0], band: { style: 'swing', chart: ['C7', 'F7', 'C7', 'C7', 'F7', 'F7', 'C7', 'C7', 'G7', 'F7', 'C7', 'G7'], drums: 'swing' } }],
     }),
@@ -589,12 +592,12 @@ const SWING_BAND = { style: 'swing' as const, chart: BLUES_C, bass: true, drums:
 export const REAL_MUSIC: Record<CourseId, Record<SelfReport, TasteDef>> = {
   keys: {
     new: R('keys', 'new', 'Roots of a blues chorus', 'השורשים של סבב בלוז', 'The left hand plays each bar’s root through all 12 bars, with the band.', 'יד שמאל מנגנת את השורש של כל תיבה לאורך כל 12 התיבות, עם הלהקה.', { kind: 'drills', picks: [{ level: 'real:blues-roots', band: SWING_BAND }] }),
-    bit: R('keys', 'bit', 'Comp a blues chorus', 'ללוות סבב בלוז', 'Guide tones, one voicing a chord, through a 12-bar blues in F with the band.', 'צלילים מנחים, קול אחד לכל אקורד, לאורך בלוז של 12 תיבות בפה עם הלהקה.', { kind: 'drills', picks: [{ level: 'real:chart~tpl:blues-f~guide~whole~comp', band: SWING_BAND }] }),
-    well: R('keys', 'well', 'Comp a blues chorus', 'ללוות סבב בלוז', 'Shells in a Charleston rhythm through a 12-bar blues in F with the band.', 'שלדים במקצב צ׳רלסטון לאורך בלוז של 12 תיבות בפה עם הלהקה.', { kind: 'drills', picks: [{ level: 'real:chart~tpl:blues-f~shell~charleston~comp', band: SWING_BAND }] }),
+    bit: R('keys', 'bit', 'Comp a blues chorus', 'ללוות סבב בלוז', 'Guide tones, one voicing a chord, through a 12-bar blues in F with the band.', 'צלילים מנחים, קול אחד לכל אקורד, לאורך בלוז של 12 תיבות ב־F עם הלהקה.', { kind: 'drills', picks: [{ level: 'real:chart~tpl:blues-f~guide~whole~comp', band: SWING_BAND }] }),
+    well: R('keys', 'well', 'Comp a blues chorus', 'ללוות סבב בלוז', 'Shells in a Charleston rhythm through a 12-bar blues in F with the band.', 'שלדים במקצב צ׳רלסטון לאורך בלוז של 12 תיבות ב־F עם הלהקה.', { kind: 'drills', picks: [{ level: 'real:chart~tpl:blues-f~shell~charleston~comp', band: SWING_BAND }] }),
   },
   guitar: {
     new: R('guitar', 'new', 'Strum a whole progression', 'לפרוט מהלך שלם', 'G C D G in quarter-note downstrokes, top to end, with the band.', 'סול דו רה סול ברבעים כלפי מטה, מההתחלה ועד הסוף, עם הלהקה.', { kind: 'drills', picks: [{ level: 'g-rhythm-1', items: [0], band: { style: 'pop', chart: ['G', 'C', 'D', 'G'], bass: true, drums: 'rock-8' } }] }),
-    bit: R('guitar', 'bit', 'A blues chorus', 'סבב בלוז', 'The 5–6 shuffle through all 12 bars of a blues in A, with the band.', 'שאפל ⁨5–6⁩ לאורך כל 12 התיבות של בלוז בלה, עם הלהקה.', { kind: 'drills', picks: [{ level: 'g-rhythm-3', items: [0], band: { style: 'shuffle', chart: ['A7', 'D7', 'A7', 'A7', 'D7', 'D7', 'A7', 'A7', 'E7', 'D7', 'A7', 'E7'], bass: true, drums: 'shuffle' } }] }),
+    bit: R('guitar', 'bit', 'A blues chorus', 'סבב בלוז', 'The 5–6 shuffle through all 12 bars of a blues in A, with the band.', 'שאפל ⁨5–6⁩ לאורך כל 12 התיבות של בלוז ב־A, עם הלהקה.', { kind: 'drills', picks: [{ level: 'g-rhythm-3', items: [0], band: { style: 'shuffle', chart: ['A7', 'D7', 'A7', 'A7', 'D7', 'D7', 'A7', 'A7', 'E7', 'D7', 'A7', 'E7'], bass: true, drums: 'shuffle' } }] }),
     well: R('guitar', 'well', 'A blues chorus', 'סבב בלוז', 'The shuffle through a whole 12-bar chorus in E, locked with the band.', 'השאפל לאורך סבב שלם של 12 תיבות במי, נעול עם הלהקה.', { kind: 'drills', picks: [{ level: 'g-rhythm-3', items: [2], band: { style: 'shuffle', chart: BLUES_E, bass: true, drums: 'shuffle' } }] }),
   },
   bass: {
@@ -679,7 +682,7 @@ export const TRACK_ENTRY: Readonly<Record<string, Partial<Record<TrackId, TrackE
       real: {
         new: RC('new', 'A first piece: Ode to Joy', 'יצירה ראשונה: אודה לשמחה', 'The theme of Beethoven’s Ode to Joy, bars 1 to 4, from start to end.', 'הנושא של אודה לשמחה מאת בטהובן, תיבות 1 עד 4, מההתחלה ועד הסוף.', { kind: 'drills', picks: [{ level: 'k-classic-1', items: [0] }] }),
         bit: RC('bit', 'A short piece: La Candeur', 'יצירה קצרה: La Candeur', 'Burgmüller’s La Candeur, bars 1 to 4, both hands.', 'La Candeur של בורגמילר, תיבות 1 עד 4, בשתי ידיים.', { kind: 'drills', picks: [{ level: 'k-classic-3', items: [0] }] }),
-        well: RC('well', 'A sonatina movement', 'פרק של סונטינה', 'The first eight bars of Clementi’s Sonatina in C.', 'שמונה התיבות הראשונות של הסונטינה בדו מאת קלמנטי.', { kind: 'drills', picks: [{ level: 'k-classic-5', items: [0] }] }),
+        well: RC('well', 'A sonatina movement', 'פרק של סונטינה', 'The first eight bars of Clementi’s Sonatina in C.', 'שמונה התיבות הראשונות של הסונטינה ב־C מאת קלמנטי.', { kind: 'drills', picks: [{ level: 'k-classic-5', items: [0] }] }),
       },
     },
   },

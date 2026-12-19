@@ -316,7 +316,7 @@ export const COURSE_OPENERS: Record<CourseId, CourseOpenerDef> = {
     },
     rungs: [
       { he: 'שורשים, זמן, כיס', en: 'Roots, time, pocket' },
-      { he: 'גרובים ובלוז', en: 'Grooves and the blues' },
+      { he: 'גרובים ובלוז לאורך הסבב', en: 'Grooves and the blues' },
       { he: 'בס מהלך על מהלכים', en: 'Walking through changes' },
       { he: 'סולו, מעברים, סטנדרטים', en: 'Solos, fills, standards' },
     ],
@@ -368,7 +368,7 @@ export const COURSE_OPENERS: Record<CourseId, CourseOpenerDef> = {
     rungs: [
       { he: 'אחיזה, זמן, הקצב הבסיסי', en: 'Grip, time, the basic beat' },
       { he: 'מעברים, שאפל, פאנק', en: 'Fills, shuffle, funk' },
-      { he: 'משקלים אי־זוגיים', en: 'Odd meters' },
+      { he: 'שבע, חמש ותיבות מעורבות', en: 'Sevens, fives and mixed bars' },
       { he: 'ג׳אז, פולי־ריתם, סולו', en: 'Jazz, polyrhythm, solos' },
     ],
   },
@@ -419,8 +419,8 @@ export const COURSE_OPENERS: Record<CourseId, CourseOpenerDef> = {
     rungs: [
       { he: 'צליל מדויק, נשימה', en: 'In tune, breath' },
       { he: 'שירים עם להקה', en: 'Songs with a band' },
-      { he: 'סטנדרטים והרמוניה', en: 'Standards and harmony' },
-      { he: 'סקאט ואלתור', en: 'Scat and improvising' },
+      { he: 'סטנדרטים וההרמוניה שמאחוריהם', en: 'Standards and harmony' },
+      { he: 'סקאט ואלתור בקול', en: 'Scat and improvising' },
     ],
   },
 };
@@ -510,7 +510,7 @@ export const TRACK_OPENERS: Readonly<Record<string, Partial<Record<TrackId, Pick
         { he: 'ידיים, אצבעות, קריאה', en: 'Hands, fingers, reading' },
         { he: 'סולמות וטכניקה בכל הסולמות', en: 'Scales and technique in every key' },
         { he: 'יצירות מהספרייה הקלאסית', en: 'Pieces from the classical library' },
-        { he: 'רפרטואר מתקדם', en: 'Advanced repertoire' },
+        { he: 'יצירות ארוכות יותר, רמה אחרי רמה', en: 'Longer pieces, level by level' },
       ],
     },
   },
@@ -541,7 +541,7 @@ export const DAY = {
   eyebrow: { he: 'הקצב שלכם', en: 'Your pace' },
   lead: { he: 'קצר מספיק כדי לא לוותר. ארוך מספיק כדי להשתפר.', en: 'Short enough to keep going. Long enough to get better.' },
   goal: { he: 'היעד היומי', en: 'Daily goal' },
-  goalSub: { he: 'שיעור אחד קצר', en: 'One short lesson' },
+  goalSub: { he: 'אפשר לשנות בכל עת במסך היום', en: 'Change it any time on Today' },
   streak: { he: 'רצף', en: 'Streak' },
   streakSub: { he: 'יום אחרי יום', en: 'Day after day' },
   league: { he: 'הליגה השבועית', en: 'Weekly league' },
