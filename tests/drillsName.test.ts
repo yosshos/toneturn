@@ -27,7 +27,7 @@ const ALLOWED: Record<string, { n: number; why: string }> = {
   'src/ui/EtudesCard.tsx': { n: 4, why: 'études map to a technique family (the narrow area); a row says it carries into the Technique area (SPEC-ETUDES §5.5)' },
   'src/ui/Pieces.tsx': { n: 3, why: 'the library browses by technique tag (the narrow area); P4 "Technique in this piece" lists the piece\'s technique figures (scales, arpeggios… each a technique drill), the narrow area' },
   'src/ui/TeacherRep.tsx': { n: 2, why: 'P7: the fallback name of a technique family a piece feeds (the narrow area)' },
-  'src/content/openers.ts': { n: 6, why: 'unit openers naming the skill (technique, ear and reading)' },
+  'src/content/openers.ts': { n: 8, why: 'unit openers naming the skill (technique, ear and reading); +2 classical-track opener lines (owner 2026-12-19)' },
   'src/content/mini/bassNiche2.ts': { n: 2, why: 'lesson text: extended techniques on the bass' },
   'src/content/mini/drumsMore.ts': { n: 1, why: 'lesson text: the slide technique' },
   'src/content/mini/familyBass.ts': { n: 1, why: 'lesson text: each playing technique' },
