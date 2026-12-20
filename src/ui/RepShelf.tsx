@@ -115,7 +115,7 @@ export function ladderOf(course: CourseId, pieces: readonly RepPieceLike[], now 
   // the one that will fill the slot), then the easier piece of its level (owner 2026-12-13), then the essential ones
   const learning = new Set(lp.filter((p) => p.state.state === 'learning').map((p) => `rep:${p.key}`));
   const order = (exId: string) => (learning.has(exId) ? 0 : 1 + placeOrder(exId) + 0.001 * essentialOrder(exId));
-  // the Pieces sub-area's shelf (on the classical track Repertoire also needs Études: its own line, libraryNeeds)
+  // the Pieces sub-area's shelf (on the classical track Repertoire also needs Études: its own row, repTabLevels)
   const shelf = shelfOf(piecesRowOf(a.row), a.inp.exercises, a.passes, order, now, learning);
   return { course, level: a.row.level, shelf, refresh: refreshList(lp), pieces: lp };
 }
