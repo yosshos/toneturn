@@ -2,20 +2,19 @@
 // replaces (tests/pieceNoStall.test.ts, tests/drillsNoStall.test.ts) are its drivers now — tests/noStall/piece.ts drives
 // the piece coach through its app entry points (initPlan → adoptBalanced → startDay → nextTask → recordRep /
 // recordSpotFree, the line from balancedGate / gateLine), tests/noStall/drills.ts drives By key, By topic, the daily
-// workout, the axis jump, Licks and Encore through the functions their screens call (coachStart / coachTake / coachAfter,
-// applyListTake + listOpen + hfStep). One learner set for both (Profile): clean, mostly, ceiling, returning, expert (I25),
+// workout and the axis jump through the functions their screens call (coachStart / coachTake / coachAfter; Licks and
+// Encore run on the same Drills run). One learner set for both (Profile): clean, mostly, ceiling, returning, expert (I25),
 // beginner (a reach from 55 % of the target, +10 % a session) and struggling (lucky-sloppy, p = 0.5); the own-tempo
 // learners (O1–O6) and the challenge checks (I9, I10, I17–I24) run over the same drivers. K and SAME_MAX come from each
-// context's constants (piece spotExit + 1 + runStreak; coaches VISIT_TAKES + VISIT_EXTRA + 1; lists LIST_RAISE_AFTER + 1).
+// context's constants (piece spotExit + 1 + runStreak; coaches VISIT_TAKES + VISIT_EXTRA + 1).
 //
 // Where every invariant of the two old sweeps is now (none dropped):
 //   piece  I1 I2 I3 I4 I5 I6 I7 I8 I9 I10 I12 I13 I25, I26 (the floor rule, 2026-12-11), O1–O5, the In May morning replay, the In May 12-10 replays (I12,
 //          I13, the plan migration)                                           → pieceSuites (tests/noStall/piece.ts)
 //   drills I1 I2 I3 I4 I5 I17 I18 I21 I24 I25, P6 (loop words), recs 3–6, the flat-item and treadmill checks, the
 //          A-major replay (fixtures/drillReplay1209.json), O1–O6                → drillSuites (tests/noStall/drills.ts)
-//   new    the beginner and struggling learners on every driver; Licks opened through listOpen (the untimed first stage,
-//          the warm-up and the measuring take, P8); I11 (run lag answered), I13 across modules, I15 (one action, one
-//          transition: the list and voice rows), I16 (a listen changes no tempo)            → below
+//   new    the beginner and struggling learners on every driver; I11 (run lag answered), I13 across modules, I15 (one action, one
+//          transition: the retry-step and voice rows), I16 (a listen changes no tempo)            → below
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { pieceSuites } from './noStall/piece';
@@ -25,7 +24,6 @@ import { families, specDrills } from '../src/engine/drills/plan';
 import { COMFORT_ALIAS, matItemId } from '../src/engine/practice/materialAlias';
 import { FRUSTRATION, gridLadder, retryStep, type MissGrade } from '../src/engine/tempo/step';
 import { RUNGS, type Rung } from '../src/engine/runRung';
-import { listChalStart, listOpen } from '../src/engine/drills/exerciseGroup';
 import { libraryFor, loadLibraryPiece } from '../src/content/classicalLibrary';
 import { libraryTarget } from '../src/engine/piece/libraryTarget';
 import { initPlan, nextTask } from '../src/engine/piece/coach';
@@ -60,7 +58,7 @@ describe('the one sweep: across modules (P9)', () => {
     }
   });
 
-  it('I15: one learner action, one transition — the list run and the voice run rows of the table', () => {
+  it('I15: one learner action, one transition — the retry-step (FRUSTRATION.list) and voice run rows of the table', () => {
     const d = specDrills(families('piano').find((f) => f.id === 'scales')!.levels[0], 0, 'fifths-up')[0];
     const one = { grade: 'one' } as MissGrade;
     // a counted miss drops; the MOVE_ON-th not-clean take in a row moves on; a clean take clears the run
@@ -83,8 +81,6 @@ describe('the one sweep: across modules (P9)', () => {
     for (let k = 0; k < FRUSTRATION.grid.down; k++) g = gridLadder<Rung>(RUNGS, g.at, 'miss', g.misses);
     expect(g.at).toBe(0.6);
     expect(gridLadder<Rung>(RUNGS, 0.6, 'miss', 5).at).toBe(0.6);
-    // a list run opens a never-played item untimed (P8)
-    expect(listOpen(listChalStart(Date.UTC(2026, 11, 10)), undefined, d, { now: Date.UTC(2026, 11, 10), ask: 70 }).kind).toBe('meet');
   });
 
   it('I16: a listen changes no tempo — the next take is the planned take; before the first read it costs the credit only', async () => {

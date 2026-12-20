@@ -1,7 +1,7 @@
 // One challenge take app-wide (owner 2026-12-10: "one shared app-wide mechanism, not a piece-only copy"). A principle
 // sweep (memory principle-sweep-tests): every module that climbs a tempo is driven through its real entry point —
 //   key session (keyCoach via coachStart), By topic and the daily workout's list runs (the family coach's two spiral axes),
-//   Encore's tempo stage (exerciseGroup applyListTake, as EncoreRun calls it; Vocabulary's licks run on Drills' run since 2026-12-19), the piece coach
+//   (Encore and Vocabulary's licks run on Drills' run, so they are the same drivers), the piece coach
 //   (nextTask → recordRep) —
 // and for each one three things are checked:
 //   C1  a learner who is always clean is offered a challenge;
@@ -12,22 +12,19 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, itemTargetBpm } from '../src/engine/drills/plan';
-import { coachAfter, coachOwnTake, coachStart, coachTake, coldOkOf, measureOf, takeKindOf, SESSION_MIN, type CoachBackground, type CoachState } from '../src/engine/drills/coach';
-import { LIST_RAISE_AFTER, newItem } from '../src/engine/drills/ladder';
+import { coachAfter, coachOwnTake, coachStart, coachTake, coldOkOf, measureOf, takeKindOf, type CoachBackground, type CoachState } from '../src/engine/drills/coach';
+import { newItem } from '../src/engine/drills/ladder';
 import { withStageTake, QUARTERS_BPM } from '../src/engine/drills/rubato';
 import { bandOfBpm, notesPerBeat, thresholds } from '../src/engine/drills/analyze';
 import { DEFAULT_DRILL_SETTINGS, type Drill, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
 import type { FamilyDef } from '../src/engine/drills/generate';
 import { keySessionLadder } from '../src/engine/drills/stages';
-import { applyDrillTake, applyListTake, listChalStart, ownListTake } from '../src/engine/drills/exerciseGroup';
+import { applyDrillTake } from '../src/engine/drills/exerciseGroup';
 import { withCeiling } from '../src/engine/drills/itemStatus';
 import { planFamily } from '../src/engine/drills/todayPlan';
 import { keyMatrix, cellKey, type MatrixCell } from '../src/engine/drills/keyMatrix';
 import { daPlan, type Ctx } from '../src/ui/dailyPlan';
 import { matrixTierOf } from '../src/ui/todayTech';
-import { lickTarget } from '../src/engine/licks';
-import { phraseDrill, planOf } from '../src/engine/encore/phrase';
-import { BEBOP } from './encoreFixtures';
 import { localDayOf } from '../src/engine/localDay';
 import type { PathView } from '../src/engine/path';
 import type { Settings } from '../src/storage/progress';
@@ -38,7 +35,7 @@ import { libraryTarget } from '../src/engine/piece/libraryTarget';
 import { initPlan, nextTask, recordRep, recordSpotFree, startDay } from '../src/engine/piece/coach';
 import { adoptBalanced, isBalanced, pieceOwnTask } from '../src/engine/piece/balanced';
 
-type Mod = 'keySession' | 'topic' | 'workout' | 'encore' | 'piece';
+type Mod = 'keySession' | 'topic' | 'workout' | 'piece';
 /** SPEC-PRACTICE-LOOP §3.7: the learner's own tempo for the runs (marks off the coach's ask; null = the screens' control untouched). */
 let OWN: number | null = null;
 /** The learner: always clean, or clean except every challenge (missed). */
@@ -49,7 +46,7 @@ interface Ask {
   bpm: number;
   chal: boolean;
 }
-const TRACE_OF: Record<Mod, ChalModule> = { keySession: 'keySession', topic: 'topic', workout: 'workout', encore: 'list', piece: 'piece' };
+const TRACE_OF: Record<Mod, ChalModule> = { keySession: 'keySession', topic: 'topic', workout: 'workout', piece: 'piece' };
 
 const order = 'fifths-up' as const;
 const P = families('piano');
@@ -123,41 +120,6 @@ function runDrills(mod: 'keySession' | 'topic' | 'workout', who: Who, sessions: 
   return asks;
 }
 
-/** Encore's tempo stage, as EncoreRun drives applyListTake (hands-free: the next take follows). */
-function runList(who: Who, sessions: number): Ask[] {
-  const items: Record<string, ItemState> = {};
-  const asks: Ask[] = [];
-  const lick = BEBOP();
-  const plan = planOf(lick);
-  const d = phraseDrill(lick, 0);
-  const target = (plan ? plan.goalBpm : lickTarget(lick)) || itemTargetBpm(d);
-  const clampE = (b: number) => (plan ? Math.max(d.startBpm, Math.min(plan.goalBpm, b)) : b);
-  for (let s = 0; s < sessions; s++) {
-    let now = Date.UTC(2026, 11, 10 + s, 8, 0, 0);
-    let chal = listChalStart(now);
-    let chalNow = false;
-    let bpm = clampE((items[d.itemId] ?? newItem(d)).goalBpm || d.startBpm);
-    for (let n = 0; n < 40; n++) {
-      const clean = who === 'clean' || !chalNow;
-      asks.push({ item: d.itemId, bpm, chal: chalNow });
-      const st0 = items[d.itemId] ?? newItem(d);
-      // §3.7: EncoreRun — the take at the learner's own tempo through the one resolver
-      const arm = OWN !== null ? ownListTake(chal, { drill: d, ask: bpm, steps: OWN, target, ...(plan ? { cap: plan.goalBpm } : {}), st: st0, now }) : null;
-      const ownK = arm && (arm.plan.kind === 'fast' || arm.plan.kind === 'slow') ? arm.plan.kind : null;
-      const ask = bpm;
-      if (ownK) bpm = arm!.plan.bpm;
-      const nps = (bpm * notesPerBeat(d)) / 60;
-      const r = applyListTake(items, st0, metrics(d, bpm, nps, clean, false), bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: target, slower: false, raiseAfter: LIST_RAISE_AFTER, ...(ownK === 'slow' ? { own: 'slow' as const } : {}) }, arm ? arm.chal : chal, { npb: notesPerBeat(d), minutes: SESSION_MIN, now, ...(plan ? { cap: plan.goalBpm } : {}), ...(arm ? { ask } : {}) });
-      chal = r.chal;
-      items[d.itemId] = r.lad.state;
-      chalNow = r.next.challenge;
-      bpm = r.next.challenge ? r.next.bpm : clampE(r.next.bpm);
-      now += (((d.beats + 4) * 60) / bpm) * 1000 + 6000;
-    }
-  }
-  return asks;
-}
-
 /** The piece coach (nextTask → recordRep, as Pieces.tsx PiecePractice), Behr "In May", 25-minute sessions. */
 let pieceCache: { p: Awaited<ReturnType<typeof loadLibraryPiece>>; target: number } | null = null;
 function runPiece(who: Who, sessions: number): Ask[] {
@@ -196,12 +158,11 @@ function runPiece(who: Who, sessions: number): Ask[] {
 function run(mod: Mod, who: Who): Ask[] {
   // each run is its own learner: the shared challenge memory (β, the cross-module gap, the log) starts empty
   chalMemSet(null);
-  if (mod === 'encore') return runList(who, 3);
   if (mod === 'piece') return runPiece(who, 4);
   return runDrills(mod, who, 4);
 }
 
-const MODS: Mod[] = ['keySession', 'topic', 'workout', 'encore', 'piece'];
+const MODS: Mod[] = ['keySession', 'topic', 'workout', 'piece'];
 
 describe('one challenge take app-wide (every module that climbs a tempo)', async () => {
   const item = libraryFor('piano').find((x) => x.id === 'behr-in-may')!;
@@ -244,21 +205,20 @@ describe('one challenge take app-wide (every module that climbs a tempo)', async
 
 // SPEC-PRACTICE-LOOP §3.7 (owner 2026-12-10): the learner's own tempo — ONE control and ONE engine path in every module:
 //   C4  every screen that climbs a tempo shows the shared control (OwnTempo) and asks the one resolver through its
-//       module's helper (Drills.tsx coachOwnTake, the list engine's ownListTake (no screen since 2026-12-20), Pieces.tsx pieceOwnTask), and every
+//       module's helper (Drills.tsx coachOwnTake, Pieces.tsx pieceOwnTask), and every
 //       helper decides through ownResolve;
 //   C5  driven through the helper, a learner above the coach plays self-announced episodes logged in the one memory's own
 //       log under the module's name, and β (the calibration hook) moves, bounded; a learner below the coach is logged as
 //       practice ('slow') and plays no challenge of their own.
 describe('own tempo: one control, one resolver, every module (§3.7)', () => {
-  // (Encore's phrase runs are Drills runs since 2026-12-20: the list engine has no screen of its own; its helper still decides through ownResolve)
-  const SCREEN: Record<Mod, [string | null, string]> = {
+  // (Encore's phrase runs and Vocabulary's licks are Drills runs: no list engine of their own)
+  const SCREEN: Record<Mod, [string, string]> = {
     keySession: ['src/ui/Drills.tsx', 'coachOwnTake'],
     topic: ['src/ui/Drills.tsx', 'coachOwnTake'],
     workout: ['src/ui/Drills.tsx', 'coachOwnTake'],
-    encore: [null, 'ownListTake'],
     piece: ['src/ui/Pieces.tsx', 'pieceOwnTask'],
   };
-  const HELPER: Record<string, string> = { coachOwnTake: 'src/engine/drills/coach.ts', ownListTake: 'src/engine/drills/exerciseGroup.ts', pieceOwnTask: 'src/engine/piece/balanced.ts' };
+  const HELPER: Record<string, string> = { coachOwnTake: 'src/engine/drills/coach.ts', pieceOwnTask: 'src/engine/piece/balanced.ts' };
   afterEach(() => {
     OWN = null;
   });
@@ -266,12 +226,10 @@ describe('own tempo: one control, one resolver, every module (§3.7)', () => {
     describe(mod, () => {
       it('C4: the screen shows the shared control and asks the one resolver', () => {
         const [file, helper] = SCREEN[mod];
-        if (file) {
-          const src = readFileSync(file, 'utf8');
-          expect(src).toMatch(/import \{ OwnTempo, useOwnSteps \} from '\.\.?\/(\.\.\/)?OwnTempo'|from '\.\/OwnTempo'|from '\.\.\/OwnTempo'/);
-          expect(src).toContain('<OwnTempo ');
-          expect(src).toContain(`${helper}(`);
-        }
+        const src = readFileSync(file, 'utf8');
+        expect(src).toMatch(/import \{ OwnTempo, useOwnSteps \} from '\.\.?\/(\.\.\/)?OwnTempo'|from '\.\/OwnTempo'|from '\.\.\/OwnTempo'/);
+        expect(src).toContain('<OwnTempo ');
+        expect(src).toContain(`${helper}(`);
         const h = readFileSync(HELPER[helper], 'utf8');
         const body = h.slice(h.indexOf(`export function ${helper}(`));
         expect(body.slice(0, body.indexOf('\n}'))).toContain('ownResolve(');

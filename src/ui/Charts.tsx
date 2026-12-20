@@ -29,7 +29,7 @@ import { ListenIcons, ListenOriginal } from './ListenOriginal';
 import { OfficialEmbed } from './OfficialEmbed';
 import { POP_STARTER, PD_TUNES } from '../content/realMusic';
 import { tuneChart, tuneIdOfChart } from '../engine/realTunes';
-import { referenceOf } from '../content/references';
+import { keyUp, referenceOf } from '../content/references';
 import { ScoreView } from './ScoreView';
 import { ChartPrefsProvider } from './ChartPrefs';
 import { chartPieceOfBars } from '../engine/drills/chartCells';
@@ -582,7 +582,7 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
   const stdText = stdEntry ? chartText(stdEntry) : undefined;
   const r0 = stdText ? firstRootPc(stdText) : null;
   const r1 = firstRootPc(text);
-  const practiceKey = stdRef ? { ...stdRef.appKey, pc: r0 !== null && r1 !== null ? (((stdRef.appKey.pc + r1 - r0) % 12) + 12) % 12 : stdRef.appKey.pc } : undefined;
+  const practiceKey = stdRef ? (r0 !== null && r1 !== null ? keyUp(stdRef.appKey, r1 - r0) : stdRef.appKey) : undefined;
   const barChords = Array.from({ length: parsed.bars }, (_, i) => parsed.chords.filter((c) => c.bar === i));
   // the chart as a chart piece: the bar grid ScoreView draws and times (the parsed chart's chords a bar)
   const jamPiece = chartPieceOfBars(barChords.map((cs) => cs.map((c) => c.sym).join(' ')), meter);

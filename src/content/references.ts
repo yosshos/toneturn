@@ -189,5 +189,8 @@ export function keyLabel(k: RecKey, lang: 'en' | 'he'): string {
 }
 /** The note name of a pitch class (for "practice in E♭"). */
 export const keyName = (pc: number): string => KEY_EN[pcMod(pc)];
+/** The key moved to the tonic `pc` (or up by `semis`): the one place a recording / chart key is transposed (mode and minor kept). */
+export const keyAt = (k: RecKey, pc: number): RecKey => ({ ...k, pc: pcMod(pc) });
+export const keyUp = (k: RecKey, semis: number): RecKey => keyAt(k, k.pc + semis);
 /** Same tonic (major / minor / mode don't count: the reference is the same tune). */
 export const sameKey = (a: RecKey, b: RecKey): boolean => pcMod(a.pc) === pcMod(b.pc);

@@ -110,7 +110,6 @@ describe('the ONE off-plan note at every module\'s session end', () => {
   it('drills, the piece coach, Licks and Encore, Ear and path lessons render the shared SessionOffNote (no per-module copy)', () => {
     expect(src('src/ui/Drills.tsx')).toMatch(/<SessionOffNote module="drills"/);
     expect(src('src/ui/Pieces.tsx')).toMatch(/<SessionOffNote module="piece"/);
-    expect(src('src/ui/session/ListDebrief.tsx')).toMatch(/<SessionOffNote module="licks"/);
     expect(src('src/ui/session/LessonDebrief.tsx')).toMatch(/<SessionOffNote module="ear"/);
     // every sitting the note reads is one a take writes
     const all = src('src/ui/App.tsx') + src('src/ui/dayCreditStore.ts');
@@ -118,7 +117,7 @@ describe('the ONE off-plan note at every module\'s session end', () => {
     // no second note component
     expect(src('src/ui/CrossCredit.tsx').match(/export function \w*Note\b/g)).toEqual(['export function OffPlanNote', 'export function SessionOffNote']);
   });
-  it('licks and Encore takes are their own sitting (their ListDebrief shows their note)', () => {
+  it('licks and Encore takes are their own sitting (the shared Drills run shows their note)', () => {
     expect(src('src/ui/App.tsx')).toMatch(/const lick = !inRun && \(dayHost\.current\.route === 'encore' \|\| \(dayHost\.current\.route === 'drills' && runRef\.current\?\.label === 'licks'\)\)/);
   });
   it('"Go to D♭ major": the action calls the app\'s go-to with the line, and the note is closed first', async () => {

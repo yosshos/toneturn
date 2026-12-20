@@ -17,7 +17,6 @@ import { keySessionLadder } from '../src/engine/drills/stages';
 import { achieved, reachedBpm } from '../src/engine/drills/achievement';
 import { reachedOf } from '../src/engine/drills/reached';
 import { isMeasuringTake, measureBpm, measureDue } from '../src/engine/drills/measure';
-import { applyListTake, listOpen, type ListChal } from '../src/engine/drills/exerciseGroup';
 import { startRun } from '../src/engine/roundRun';
 import type { RoundCand } from '../src/engine/roundPlan';
 import { isCold } from '../src/engine/measureSession';
@@ -114,41 +113,6 @@ describe('the policy (tempo/warm.ts warmPlan / warmNext)', () => {
 });
 
 describe('W1 the module sweep: every family\'s first step', () => {
-  it(`list runs (Drills lists, Licks, Encore): the first take in a new session is the warm-up, then exactly the measuring take (${STEPS.length} families)`, () => {
-    let warmed = 0;
-    for (const { fam, d } of STEPS) {
-      const st = known(d);
-      const T = itemTargetBpm(d);
-      const ch = { startedAt: T0 + DAY, takes: 0, fails: {}, ceil: {} } as unknown as ListChal;
-      // an in-session return: no warm-up; never played: none
-      expect(listOpen(ch, st, d, { now: T0 + H, ask: T }).kind, `${fam.id} in session`).not.toBe('warm');
-      expect(listOpen(ch, undefined, d, { now: T0 + DAY, ask: T }).kind, `${fam.id} new`).not.toBe('warm');
-      const now = T0 + DAY;
-      const o = listOpen(ch, st, d, { now, ask: T, meet: false });
-      if (!measureDue(st, now)) continue;
-      expect(o.kind, fam.id).toBe('warm');
-      if (o.kind !== 'warm') continue;
-      warmed++;
-      const mb = measureBpm(st, now);
-      expect(o.then, fam.id).toBe(Math.max(30, mb));
-      expect(o.bpm, fam.id).toBe((warmPlan({ st, next: o.then, now }) as WarmOn).bpm);
-      expect(o.bpm, fam.id).toBeLessThanOrEqual(cap(o.then));
-      // a miss: once more, lower; a second miss: hand back to the measuring take at last time's tempo
-      const npb = notesPerBeat(d);
-      const r1 = applyListTake({ [d.itemId]: st }, st, metrics({ drill: d, bpm: o.bpm }, 'not'), o.bpm, iso(now), DEFAULT_DRILL_SETTINGS, { targetBpm: T }, ch, { npb, minutes: 20, now, open: o });
-      expect(r1.next.bpm, `${fam.id} redo`).toBeLessThanOrEqual(o.bpm);
-      const s1 = r1.lad.state;
-      const o2 = listOpen(r1.chal, s1, d, { now, ask: T, meet: false });
-      expect(o2.kind, `${fam.id} redo kind`).toBe('warm');
-      const r2 = applyListTake({ [d.itemId]: s1 }, s1, metrics({ drill: d, bpm: o2.kind === 'warm' ? o2.bpm : 0 }, 'not'), o2.kind === 'warm' ? o2.bpm : 0, iso(now + 60_000), DEFAULT_DRILL_SETTINGS, { targetBpm: T }, r1.chal, { npb, minutes: 20, now, open: o2 });
-      expect(r2.next.bpm, `${fam.id} hand-back`).toBe(o.then);
-      expect(listOpen(r2.chal, r2.lad.state, d, { now, ask: T, meet: false }), `${fam.id} no third`).toEqual({ kind: 'measure', bpm: o.then });
-      // W6: the warm-up never makes the measuring take after it look warm
-      expect(isMeasuringTake(r2.lad.state, o.then, now + 2 * 60_000), `${fam.id} W6`).toBe(isMeasuringTake(st, o.then, now + 2 * 60_000));
-    }
-    expect(warmed).toBeGreaterThan(STEPS.length / 2);
-  });
-
   it('the promotion round: one light warm take per known item (WARM_MAX_ROUND), none in session or never played', () => {
     for (const { fam, d } of STEPS) {
       const st = known(d);
@@ -245,6 +209,9 @@ describe('W1 the module sweep: every family\'s first step', () => {
     expect(after.endBpm).toEqual(b.endBpm);
     expect(after.cleanBpm).toBeGreaterThanOrEqual(b.cleanBpm ?? 0);
     expect((after.passLog ?? []).length).toBeGreaterThanOrEqual((b.passLog ?? []).length);
+    // W6: the warm-up never makes the measuring take after it look warm
+    const mb = Math.max(30, measureBpm(b, T0 + DAY));
+    expect(isMeasuringTake(after, mb, T0 + DAY + 2 * 60_000)).toBe(isMeasuringTake(b, mb, T0 + DAY + 2 * 60_000));
   });
 
   it('the key session: a known rung\'s first take in a new session is the declared warm-up; the scale is no fixed opener (Q6)', () => {

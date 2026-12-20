@@ -3,7 +3,7 @@
 //   bass solo chorus "std-solo" (STD_SOLO, own key) · bass Latin jazz "latin-jazz" (own key) · bass rhythm-changes
 //   lines (uptempo / bebop odd options, rhythm-solo: moved to the spec key) · guitar comping "comp-std" and chord-scale
 //   lines "chord-scale" (written key + spec key).
-import { referenceOf, type RecKey, type StandardRef } from '../../content/references';
+import { keyAt, keyUp, referenceOf, type RecKey, type StandardRef } from '../../content/references';
 import { BASS_STD } from './bass';
 import { STD_SOLO } from './bassNiche';
 import { JAZZ_STANDARDS, decodeGuitarStd } from './guitarJazz';
@@ -14,7 +14,6 @@ import { standardById } from '../standardsLib';
 
 type SpecLike = Pick<DrillSpec, 'family' | 'kind' | 'option'>;
 const at = <T,>(xs: T[], i: number): T | undefined => (xs.length ? xs[((i % xs.length) + xs.length) % xs.length] : undefined);
-const pcMod = (n: number) => ((n % 12) + 12) % 12;
 
 /** How the drill's key relates to the standard: 'own' = the tune's key always; 'shift' = written key + spec key; 'abs' = the spec key is the tonic. */
 type KeyMode = 'own' | 'shift' | 'abs';
@@ -54,6 +53,6 @@ export function standardOfSpec(s: SpecLike & Pick<DrillSpec, 'key'>): { ref: Sta
   const ref = referenceOf(r?.id);
   if (!r || !ref) return null;
   if (r.mode === 'own') return { ref, key: ref.appKey };
-  if (r.mode === 'abs') return { ref, key: { ...ref.appKey, pc: pcMod(s.key ?? ref.appKey.pc) } };
-  return { ref, key: { ...ref.appKey, pc: pcMod(ref.appKey.pc + (s.key ?? 0)) } };
+  if (r.mode === 'abs') return { ref, key: keyAt(ref.appKey, s.key ?? ref.appKey.pc) };
+  return { ref, key: keyUp(ref.appKey, s.key ?? 0) };
 }

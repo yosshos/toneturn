@@ -74,9 +74,6 @@ export interface TakeOpts {
   /** SPEC-REPERTOIRE-READING §3.3 (P5): a reading excerpt's tier, onsets per beat and whether it is timed
    *  (measure/readingTier.ts readFactsOf): the first page-sight take stores its tier and credited R beside t0. */
   read?: ReadFacts;
-  /** Owner 2026-12-10 (drills no-stall rec 5): clean takes at one tempo before the goal rises — list runs (licks, Encore)
-   *  pass LIST_RAISE_AFTER; absent = CLEAN_IN_A_ROW. */
-  raiseAfter?: number;
   /** SKILLS-FIX §1.4 / §1.6: the announced round (its record id `rid`) this take belongs to — its light own warm-up
    *  (`kind: 'warm'`) or its counted take (`coldOk`). The counted take's cold / checks entry carries it; the round's
    *  warm-up is never redone (warmUp.ts `warmRedoOf`). */
@@ -426,8 +423,6 @@ function oneDayPass(st: ItemState, all: readonly { at: string; bpm: number; cold
 
 const ALPHA = 0.3;
 export const CLEAN_IN_A_ROW = 3;
-/** Owner 2026-12-10 (drills no-stall rec 5): licks and Encore raise after 2 clean takes at one tempo, not 3. */
-export const LIST_RAISE_AFTER = 2;
 const FAILS_TO_LOWER = 2;
 const MIN_BPM = 30;
 
@@ -737,7 +732,7 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
     delete s.failsAt;
     if (atGoal) {
       s.streak += 1;
-      const need = Math.max(1, opts.raiseAfter ?? CLEAN_IN_A_ROW);
+      const need = CLEAN_IN_A_ROW;
       if (s.streak >= need && target && goal0 >= target && !noCeiling(s.itemId)) {
         // The level's tempo: stay here (3 clean on 2 days pass the item).
         s.streak = 0;

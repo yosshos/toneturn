@@ -23,6 +23,12 @@ describe('no second phrase runner', () => {
     const e = src('ui/encore/Encore.tsx');
     expect(e).not.toMatch(/<DrillTake\b|<RubatoTake\b|applyDrillTake\(|applyListTake\(|<ListDebrief\b|<TakeReview\b|EncoreTakeFn/);
   });
+  it('the list engine (applyListTake, listOpen, ownListTake, listChalStart, ListDebrief, listCells, OwnTempo heldBy, the ladder\'s raiseAfter) is gone: licks and Encore take through the Drills run', () => {
+    expect(existsSync(join(SRC, 'ui', 'session', 'ListDebrief.tsx'))).toBe(false);
+    const names = /\b(applyListTake|listOpen|ownListTake|listChalStart|ListChal|ListOpen|ListDebrief|listCells|LIST_RAISE_AFTER|raiseAfter)\b/;
+    expect(ALL.filter((f) => names.test(f.text)).map((f) => f.rel)).toEqual([]);
+    expect(ALL.filter((f) => /export function heldBy\b/.test(f.text)).map((f) => f.rel)).toEqual([]);
+  });
   it('the old run address hands over to the shared run; the app opens Drills on the phrase', () => {
     expect(src('ui/encore/Encore.tsx')).toMatch(/<RunBridge\b[\s\S]{0,200}p\.onRun\(\{ lick: l\.id/);
     expect(src('ui/App.tsx')).toMatch(/onRun=\{\(r\) => openVocab\(\{ run: r \}\)\}/);

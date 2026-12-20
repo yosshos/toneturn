@@ -7,7 +7,7 @@ import { libraryTarget } from '../src/engine/piece/libraryTarget';
 import { initPlan, nextTask, recordRep } from '../src/engine/piece/coach';
 import { adoptBalanced, balancedFirst, loopStateOf, pieceDecision } from '../src/engine/piece/balanced';
 import { Bps, BPS_TUNED, cloneBps } from '../src/engine/piece/bps';
-import { BRANCH_ORDER, drillDecision, listDecision, roleOfWhy, stateOfWhy } from '../src/engine/practice/loop';
+import { BRANCH_ORDER, drillDecision, roleOfWhy, stateOfWhy } from '../src/engine/practice/loop';
 
 describe('the loop vocabulary', () => {
   it('reasons map onto §1.2 states and §3.2 roles', () => {
@@ -26,13 +26,12 @@ describe('the loop vocabulary', () => {
     expect(roleOfWhy('cold')).toBe('cold');
     expect(BRANCH_ORDER.next[0]).toBe('N0');
   });
-  it('drills and list runs', () => {
+  it('drills', () => {
     expect(drillDecision({ kind: 'main', stage: 'free', bpm: 60 })).toMatchObject({ state: 'meet', branch: 'N4' });
     expect(drillDecision({ kind: 'main', stage: null, bpm: 90, challenge: true })).toMatchObject({ state: 'challenge', branch: 'N1' });
     expect(drillDecision({ kind: 'warmup', stage: null, bpm: 70 })).toMatchObject({ state: 'review', role: 'warm' });
     expect(drillDecision({ kind: 'main', stage: null, bpm: 80, coldCheck: true })).toMatchObject({ state: 'review', role: 'cold' });
     expect(drillDecision({ kind: 'main', stage: null, bpm: 80 })).toMatchObject({ state: 'even', role: 'climb', branch: 'N5' });
-    expect(listDecision({ bpm: 100, follow: 1 })).toMatchObject({ state: 'challenge' });
   });
 });
 
