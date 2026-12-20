@@ -17,7 +17,7 @@ import { areaName, areaOf, areasOf, daHostOf } from '../engine/areaMap';
 import { lickPool } from '../engine/vocab';
 import { improvModeOf, improvStyleOf, inJazz, planRecordOf, tracksOf } from '../engine/trackRecord';
 import { pickOne, hasTracks, type TrackId } from '../engine/styles';
-import { leadTrackOf, leadWeights, type LeadReason, type TrackMinutes } from '../engine/leadTrack';
+import { leadTrackOf, sessionTrackWeights, type LeadReason, type TrackMinutes } from '../engine/leadTrack';
 import { improvSplit } from '../engine/improvEvidence';
 import { READING_FAMILY, sightForToday, sightLevelOf, type StoredSight } from '../engine/channelPlan';
 import { canOffer, offerFilter, plainLearner, type OfferCtx, type OfferItem, type OfferLearner } from '../engine/offer/gate';
@@ -761,10 +761,11 @@ function planOf(c: Ctx, src: DaSource): DaPlan | null {
   // the coach's accepted tilt for this week (owner 2026-12-11): moves share between Technique and Improvisation, then
   // expires with its week (daTiltOf → aiTilt.activeTilt)
   // SPEC-MULTI-TRACK §3.1: with two or more tracks one leads the session and takes ~70 % of the V and O minutes
+  // (SPEC-WORKOUT-PICKER §12.1: all of them when the learner chose that one track for today)
   const tracks = hasTracks(c.course) || row ? tracksOf(c.s, c.course).tracks : [];
   const lead = tracks.length > 1 ? leadTrackOf({ course: c.course, tracks, session: c.day, state: c.s.trackLead?.[c.course], ledger: c.ledger }) : null;
   // SPEC-WORKOUT-SUBAREA §3 item 2: the area shares per track (a course without a track table is one track)
-  const axes = axesOf(c.course, tracks, (id) => src.hostOf(id), lead ? leadWeights(tracks, lead.lead) : undefined);
+  const axes = axesOf(c.course, tracks, (id) => src.hostOf(id), lead ? sessionTrackWeights(tracks, lead) : undefined);
   const tw = daTiltOf(c.s.aiTilt, c.day);
   const tp = daTiltPlan(axes.filter((a) => !a.dose), tw.tilt, tw.reason);
   // the level-gap term (owner 2026-12-17 late): one share per area, behind the learner's other areas (variation/rank.ts)

@@ -418,8 +418,9 @@ export interface DaCardInfo {
   waiting: string[];
   weekly: number;
   noInput: boolean;
-  /** SPEC-MULTI-TRACK §2.2, §3.1: two or more tracks — today's lead track, the shared core minutes, the one-tap swap. */
-  lead?: { track: TrackId; shared: number; onSwap: () => void };
+  /** SPEC-MULTI-TRACK §2.2, §3.1: two or more tracks — today's lead track, the shared core minutes, and the button that
+   *  steps today's track filter (SPEC-WORKOUT-PICKER §12.1, leadTrack.ts nextTrackChoice). */
+  lead?: { track: TrackId; shared: number; onNextTrack: () => void };
   onPace: (label: Exclude<PaceLabel, 'custom'>) => void;
   onClassic: () => void;
 }
@@ -500,7 +501,7 @@ function LeadLine({ lead, lang }: { lead: NonNullable<DaCardInfo['lead']>; lang:
           <span>{he ? `ליבה משותפת ${lead.shared} דק׳` : `shared core ${lead.shared} min`}</span>
         </>
       )}
-      <button type="button" className="trk-swap" onClick={lead.onSwap} data-lead-swap="1">
+      <button type="button" className="trk-swap" onClick={lead.onNextTrack} data-lead-swap="1">
         {he ? 'להחליף' : 'Swap'}
       </button>
       <span className="trk-lg" style={{ margin: 0, width: '100%' }}>

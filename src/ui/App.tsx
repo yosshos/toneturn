@@ -183,7 +183,7 @@ import { summaryOf } from './crossCreditModel';
 import { atOf, itemShape, SITTING_GAP_MS, SKILL_ITEM, usedOf, type DayPlan, type OffLine, type PlanBlock, type TakeFact } from '../engine/dayCredit';
 import { progressStores, registerProgressStores, sourcesOf } from './courseProgress';
 import { hasTracks, shownTracks } from '../engine/tracks';
-import { dayRowsOf, ledgerFromDays, swapLead } from '../engine/leadTrack';
+import { dayRowsOf, ledgerFromDays, nextTrackChoice, withTrackChoice } from '../engine/leadTrack';
 import { sharedAreas } from '../engine/trackLevels';
 import { blockRoundItems, levelKeyOfText, type BlockItem, studioSessionsOf } from '../engine/improvEvidence';
 import { axisReaders } from '../storage/axisRows';
@@ -4904,16 +4904,22 @@ export function App() {
       waiting: da.waiting,
       weekly: da.pace.label === 'daily' ? 7 : da.pace.label === '3x' ? 3 : da.pace.label === '1x' ? 1 : da.pace.sessions,
       noInput: da.noInput,
-      // SPEC-MULTI-TRACK §2.2, §3.1: the lead track's one line (two or more tracks), its one-tap swap, the shared core minutes
+      // SPEC-MULTI-TRACK §2.2, §3.1: the lead track's one line (two or more tracks), the shared core minutes; its button
+      // steps today's track filter (SPEC-WORKOUT-PICKER §12.1: All → the next track alone → … → All) until the chips'
+      // mockup replaces it
       ...(da.lead
         ? {
             lead: {
               track: da.lead.track,
               shared: da.blocks.filter((b) => sharedAreas().includes((b.target as { axis?: string }).axis ?? '')).reduce((m, b) => m + b.minutes, 0),
-              onSwap: () => {
+              onNextTrack: () => {
                 const lead = da.lead!.track;
                 dropIdleRun();
-                updateSettings((cur) => ({ trackLead: { ...(cur.trackLead ?? {}), [wCourse]: swapLead(cur.trackLead?.[wCourse], tracksOf(cur, wCourse as CourseId).tracks, today, lead) } }));
+                updateSettings((cur) => {
+                  const ts = tracksOf(cur, wCourse as CourseId).tracks;
+                  const st = cur.trackLead?.[wCourse];
+                  return { trackLead: { ...(cur.trackLead ?? {}), [wCourse]: withTrackChoice(st, ts, today, nextTrackChoice(st, ts, today, lead)) } };
+                });
               },
             },
           }
