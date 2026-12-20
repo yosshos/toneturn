@@ -1300,7 +1300,7 @@ export function AlongLegend({ other, lang, graded = false }: { other: 'L' | 'R';
 }
 
 /** The band part of a bass drill as audio events (B5 drums, B11 ear prompts), in seconds from the timeline's start. */
-function backingEvents(drill: Drill, beatS: number, drums: boolean, clock?: (beat: number) => number): NoteEvent[] {
+export function backingEvents(drill: Drill, beatS: number, drums: boolean, clock?: (beat: number) => number): NoteEvent[] {
   // piano.play schedules 60 ms ahead, playTimeline 120 ms: shift by the difference so both share one clock.
   // Timeline drills (mixed meters, a tempo map): the click plan's clock; lengths in beats at the local tempo.
   const at = (b: number) => 0.06 + (clock ? clock(b) : (drill.meter + b) * beatS);
@@ -1367,7 +1367,8 @@ export function DrillTake({ drill: drillIn, bpm, lang, onDone, onBeat, drumsOk, 
   // Velocity bars (§4.1): only for an item with a loudness, accent or velocity-evenness goal.
   const velOn = useMemo(() => velBarsShown(drill), [drill]);
   // Note roles (§4.7): rule-card items report the improvised notes heard so far.
-  const hearRoles = !!onHeard && !!drill.goal.improv?.spans.length && !!drill.chart?.length;
+  // rule-card items (note roles) and an improvisation stage (its live lead sheet: owner 2026-12-21) hear the notes as played
+  const hearRoles = !!onHeard && (!!drill.goal.improv?.spans.length || !!drill.goal.stage) && !!drill.chart?.length;
   useEffect(() => {
     onCount?.(phase === 'count');
     onTaking?.(phase !== 'ready');

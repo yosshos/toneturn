@@ -285,11 +285,12 @@ export function stageLine(g: StageGoal, bpm: number, played: readonly PlayedNote
 /**
  * SPEC-IMPROV-FOLD (owner 2026-12-20): every note of a take as captured — pitch, onset and length in beats from the form's
  * first beat (the raw clock, swing not straightened), velocity, the hand (below the take's split: the left hand; a take
- * with no split: 'unknown') — with what the take's rules say of it. Kept on the take's result for the played-line
- * transcript (its screen comes after its own mockup) and the two-hand takes (a left hand playing voicings: a harder
- * improvisation take and a solo-piano take). Owner 2026-12-20, two verdicts only:
+ * with no split: inferred by register, improv/transcript.ts inferHands) — with what the take's rules say of it. Kept on the
+ * take's result for the played-line transcript (docs/mockups/improv-transcript.html, owner 2026-12-21) and the two-hand
+ * takes. Owner 2026-12-20, two verdicts only:
  *   rule 'in'   by this take's rules (the note pool in force: a 3rd-and-7th or chord-tone pool, a chart's chord-tone rule,
- *               else the scale shown over the chord);
+ *               else the scale shown over the chord — where a chromatic note resolving by a half step into the pool within a
+ *               beat is inside too, `appr`, as the stage's own in-scale measure counts it);
  *   rule 'out'  not by the rules (shown red; nothing in between).
  * `elsewhere` is information for a "Why?" line only, never a third state: an 'out' note that is sound jazz in general (a
  * chromatic approach resolving by a half step into an allowed note within a beat, or a note of the chord's scale under a
@@ -304,31 +305,69 @@ export interface CapturedNote {
   hand: 'L' | 'R' | 'unknown';
   rule: 'in' | 'out';
   elsewhere?: true;
+  /** A chromatic approach resolved by a half step into the pool within a beat, where the rules allow approach notes (the
+   *  scale pool): 'in', drawn with an arc to its target. */
+  appr?: true;
   ct: boolean;
+}
+/** The note pool a take's rules allow: a 3rd-and-7th pool, chord tones only, or the scale shown over each chord. */
+export type PoolKind = '37' | 'ct' | 'scale';
+export function poolKindOf(g: Pick<StageGoal, 'constraints' | 'block'>): PoolKind {
+  const ids = new Set((g.constraints ?? []).map((c) => c.id));
+  if (ids.has('pool-37')) return '37';
+  if (ids.has('pool-ct') || (g.block?.rules ?? []).includes('chord-tones')) return 'ct';
+  return 'scale';
+}
+/** One note on the form's beat clock (a take's raw notes, or the live notes heard so far). */
+export interface BeatNoteIn {
+  beat: number;
+  dur: number;
+  midi: number;
+  vel?: number;
+  hand?: 'L' | 'R' | 'unknown';
+}
+/**
+ * The left / right hand of notes with no hand: by register — two clusters of pitch with a gap of a 4th or more between
+ * them and at least three notes each, the lower one the left hand; else every note is the right hand. Pure.
+ */
+export function inferHands<T extends { midi: number }>(ns: readonly T[]): ('L' | 'R')[] {
+  if (ns.length < 6) return ns.map(() => 'R');
+  const ps = [...new Set(ns.map((n) => n.midi))].sort((a, b) => a - b);
+  let best: { gap: number; at: number } | null = null;
+  for (let k = 1; k < ps.length; k++) {
+    const gap = ps[k] - ps[k - 1];
+    const lo = ns.filter((n) => n.midi < ps[k]).length;
+    const hi = ns.length - lo;
+    if (gap >= 5 && lo >= 3 && hi >= 3 && ps[k] <= 67 && (!best || gap > best.gap)) best = { gap, at: ps[k] };
+  }
+  return ns.map((n) => (best && n.midi < best.at ? 'L' : 'R'));
 }
 export function capturedNotes(g: StageGoal, bpm: number, played: readonly PlayedNote[]): CapturedNote[] {
   const beatMs = 60000 / Math.max(1, bpm);
   const ns = [...played]
-    .map((p) => ({ beat: p.on / beatMs, dur: Math.max(0.05, (p.off !== null && p.off > p.on ? p.off - p.on : 0.45 * beatMs) / beatMs), midi: p.pitch, vel: p.vel, hand: g.split === undefined ? ('unknown' as const) : p.pitch >= g.split ? ('R' as const) : ('L' as const) }))
+    .map((p) => ({ beat: p.on / beatMs, dur: Math.max(0.05, (p.off !== null && p.off > p.on ? p.off - p.on : 0.45 * beatMs) / beatMs), midi: p.pitch, vel: p.vel, ...(g.split === undefined ? {} : { hand: p.pitch >= g.split ? ('R' as const) : ('L' as const) }) }))
     .sort((a, b) => a.beat - b.beat || a.midi - b.midi);
-  const ids = new Set((g.constraints ?? []).map((c) => c.id));
-  const chartRule = g.block?.rules ?? [];
-  const poolOf = (sc: StageGoal['scales'][number]): number[] => {
-    if (ids.has('pool-37')) return sc.cts.filter((pc) => [3, 4, 10, 11].includes(mod12(pc - sc.root)));
-    if (ids.has('pool-ct') || chartRule.includes('chord-tones')) return sc.cts;
-    return sc.pcs;
-  };
+  return classifyNotes(g, ns);
+}
+/** What the take's rules say of each note (capturedNotes' verdicts) — the take's notes, or the live notes heard so far. */
+export function classifyNotes(g: StageGoal, notes: readonly BeatNoteIn[]): CapturedNote[] {
+  const inferred = inferHands(notes);
+  const ns = notes.map((n, k) => ({ beat: n.beat, dur: n.dur, midi: n.midi, ...(Number.isFinite(n.vel) ? { vel: n.vel } : {}), hand: n.hand && n.hand !== 'unknown' ? n.hand : inferred[k] }));
+  const kind = poolKindOf(g);
+  const poolOf = (sc: StageGoal['scales'][number]): number[] => (kind === '37' ? sc.cts.filter((pc) => [3, 4, 10, 11].includes(mod12(pc - sc.root))) : kind === 'ct' ? sc.cts : sc.pcs);
   return ns.map((n, k) => {
     const sc = scaleAt(g, n.beat + 0.01);
     const pc = mod12(n.midi);
-    const base = { beat: n.beat, dur: n.dur, midi: n.midi, ...(Number.isFinite(n.vel) ? { vel: n.vel } : {}), hand: n.hand, ct: !!sc && sc.cts.includes(pc) };
+    const base = { ...n, ct: !!sc && sc.cts.includes(pc) };
     if (!sc) return { ...base, rule: 'in' as const };
-    // the left hand comps: its notes are read against the chord's scale (its own rules come with the two-hand takes)
+    // the left hand comps: its notes are read against the chord's scale (a voicing's colour tones are its own)
+    const scalePool = n.hand === 'L' || kind === 'scale';
     const pool = n.hand === 'L' ? sc.pcs : poolOf(sc);
     if (pool.includes(pc)) return { ...base, rule: 'in' as const };
     const nx = ns.slice(k + 1).find((x) => x.hand === n.hand && x.beat > n.beat + 0.01);
     const sc2 = nx ? scaleAt(g, nx.beat + 0.01) : null;
     const resolves = !!nx && !!sc2 && nx.beat - n.beat <= 1.05 && Math.abs(nx.midi - n.midi) === 1 && (n.hand === 'L' ? sc2.pcs : poolOf(sc2)).includes(mod12(nx.midi));
+    if (resolves && scalePool) return { ...base, rule: 'in' as const, appr: true as const };
     return { ...base, rule: 'out' as const, ...(resolves || sc.pcs.includes(pc) ? { elsewhere: true as const } : {}) };
   });
 }
