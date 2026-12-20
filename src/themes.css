@@ -181,7 +181,7 @@
   color: #ffffff;
 }
 /* Selected chips, segments and switches: the accent with white text (they used light-on-dark ink). */
-:root[data-theme='light'] :is(.chip.on, .mode-switch button.on, .ps-seg button.on, .seg button.on, .drill-inst .chip.on, .latency-cal .chip.on) {
+:root[data-theme='light'] :is(.chip.on, .mode-switch button.on, .ps-seg button.on, .seg button.on, .drill-inst .chip.on) {
   background: var(--mint);
   border-color: var(--mint);
   color: #ffffff;

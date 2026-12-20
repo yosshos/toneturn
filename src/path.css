@@ -2395,6 +2395,8 @@ html[data-taking] .pc-practice.pc-fit > .pc-task > :not(b):not(span) { display: 
 html[data-taking] .pc-practice.pc-fit > .pc-task > b { flex: 0 4 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html[data-taking] .pc-practice.pc-fit > .pc-task > span { flex: 0 0 auto; max-width: none; overflow: visible; }
 html[data-taking] .pc-practice.pc-fit > .pc-pausebar { position: absolute; inset-block-start: 0; inset-inline-end: 0; z-index: 2; }
+/* the Pause pill floats over the top corner: the timing check's title (it is the first line of the slot) keeps clear of it */
+html[data-taking] .pc-practice.pc-fit .pc-gate-slot .lc-title { padding-inline-end: 6rem; }
 html[data-taking] .pc-practice.pc-fit > .pc-pausebar .btn { flex: 0 0 auto; min-height: 28px; padding: 2px 12px; font-size: 0.9em; border-width: 1.5px; }
 html[data-taking] .pc-practice.pc-fit > .wait-mode .pc-coach { margin: 0; padding: 6px 10px; }
 /* owner 2026-12-18 ("Resume makes the whole top banner shrink at once, so the score jumps"): the paused screen KEEPS the take frame

@@ -33,6 +33,7 @@ const subs = new Set<() => void>();
 /** App: this device's settings for the gate (called during App's render: it never notifies — saves here do). */
 export function setLatencyEnv(e: LatencyEnv | null): void {
   env = e;
+  if (!e) latches.clear();
 }
 /** A change of the records (a calibration or a skip saved): the gates re-render. */
 export function onLatencyEnv(f: () => void): () => void {
@@ -52,10 +53,44 @@ const outputMs = (): number | null => {
   }
 };
 
-/** The route a take on `source` uses now (`midiName`: the MIDI input in use, for a MIDI take). */
-export function liveRoute(source: LatencySource, midiName?: string | null): RouteParts | null {
+/** The route as the device is right now (the output side read live: the device behind "default", the reported delay). */
+function rawRoute(source: LatencySource, midiName?: string | null): RouteParts | null {
   if (!env) return null;
   return { source, input: source === 'midi' ? midiName || 'MIDI' : source === 'mic' ? env.micId : '', output: env.outId, outputMs: outputMs(), physical: defaultOutputNow() };
+}
+
+/**
+ * Owner 2026-12-20 (the check popped up several times in the middle of the piece coach): a route is asked once, and never
+ * again because the output side flickered. The device behind "default" and the reported output delay come and go while a
+ * Bluetooth link settles, reconnects or re-reports (each reading was another route key: every new key asked again). So the
+ * output side of an input's route is LATCHED once the route has been answered (calibrated or skipped) and while the
+ * player keeps practising on it: every graded take renews the latch. After LATCH_IDLE_MS with no timed take (a new
+ * session), or on a chosen output (Settings) that differs, the live device is read again: a really different speaker or
+ * headphones then asks once, at the start. A calibration, a skip or "calibrate again" made on the screen always reads the
+ * live device (the player is there, with this device on).
+ */
+export const LATCH_IDLE_MS = 20 * 60_000;
+interface Latch {
+  output: string;
+  physical: string | null | undefined;
+  outputMs: number | null;
+  at: number;
+}
+const latches = new Map<string, Latch>();
+const inputOf = (p: Pick<RouteParts, 'source' | 'input'>): string => `${p.source}:${p.input}`;
+const fresh = (l: Latch | undefined, output: string): l is Latch => !!l && l.output === output && Date.now() - l.at < LATCH_IDLE_MS;
+const setLatch = (p: RouteParts): void => void latches.set(inputOf(p), { output: p.output, physical: p.physical, outputMs: p.outputMs, at: Date.now() });
+/** Tests and a device-settings reset: forget every latch. */
+export function resetRouteLatches(): void {
+  latches.clear();
+}
+
+/** The route a take on `source` uses now (`midiName`: the MIDI input in use, for a MIDI take): the latched output side while the route is in use. */
+export function liveRoute(source: LatencySource, midiName?: string | null): RouteParts | null {
+  const raw = rawRoute(source, midiName);
+  if (!raw) return null;
+  const l = latches.get(inputOf(raw));
+  return fresh(l, raw.output) ? { ...raw, physical: l.physical, outputMs: l.outputMs } : raw;
 }
 
 /** The status of the route a take uses now ('calibrated' when the gate is off). */
@@ -63,7 +98,10 @@ export function liveRouteStatus(source: LatencySource, midiName?: string | null)
   if (automated()) return 'calibrated';
   const p = liveRoute(source, midiName);
   if (!p || !env) return 'calibrated';
-  return routeStatus(env.routes, p, env.flat[source]);
+  const st = routeStatus(env.routes, p, env.flat[source]);
+  // an answered route starts its practice window (an unanswered one is asked: the latch follows the answer)
+  if (st !== 'needed' && !fresh(latches.get(inputOf(p)), p.output)) setLatch(p);
+  return st;
 }
 
 /** The route's status, re-read when a calibration or a skip is saved anywhere. */
@@ -83,14 +121,20 @@ export function liveRouteMs(source: LatencySource, midiName?: string | null): nu
 
 const FLAT: Record<LatencySource, 'micLatencyMs' | 'midiLatencyMs' | 'tapLatencyMs'> = { mic: 'micLatencyMs', midi: 'midiLatencyMs', tap: 'tapLatencyMs' };
 
-/** A calibration saved for the route in use (and as the flat value of the device in use). */
-export function saveRouteCalibration(source: LatencySource, midiName: string | null | undefined, ms: number): void {
-  const p = liveRoute(source, midiName);
-  if (!p || !env) return;
+function saveFor(p: RouteParts, source: LatencySource, ms: number): void {
+  if (!env) return;
   const routes = withCalibrated(base(env), routeKey(p), ms, Date.now());
   env = { ...env, routes };
   env.patch({ latencyRoutes: routes, [FLAT[source]]: ms });
   subs.forEach((f) => f());
+}
+
+/** A calibration saved for the route in use on the device now (and as the flat value of the device in use). */
+export function saveRouteCalibration(source: LatencySource, midiName: string | null | undefined, ms: number): void {
+  const p = rawRoute(source, midiName);
+  if (!p || !env) return;
+  setLatch(p);
+  saveFor(p, source, ms);
 }
 
 /** Owner 2026-12-13 (adaptive calibration): each route's last steady take (this visit only). */
@@ -104,6 +148,8 @@ const lastSteady = new Map<string, SteadyTake>();
 export function adaptRouteCalibration(source: LatencySource, midiName: string | null | undefined, m: Parameters<typeof adaptStep>[1], latencyMs: number): { ms: number; from: number; to: number } | null {
   const p = liveRoute(source, midiName);
   if (!p || !env) return null;
+  // a graded timed take keeps the practice window of its route open (the latch: see LATCH_IDLE_MS)
+  setLatch(p);
   // SPEC-VARIATION-STEPS §10.5 guard 3: a time-feel or baseline take is skipped (the last steady take stays the record)
   if (m.feelRule) return null;
   const k = routeKey(p);
@@ -111,14 +157,16 @@ export function adaptRouteCalibration(source: LatencySource, midiName: string | 
   if (st.keep) lastSteady.set(k, st.keep);
   else lastSteady.delete(k);
   if (st.latencyMs === null) return null;
-  saveRouteCalibration(source, midiName, st.latencyMs);
+  // the nudge belongs to the route the take was graded with (the latched one), not to a flickering reading of the device
+  saveFor(p, source, st.latencyMs);
   return { ms: st.latencyMs - Math.round(latencyMs), from: Math.round(latencyMs), to: st.latencyMs };
 }
 
 /** "Skip": the route is graded leniently ("timing may be off") until calibrated. */
 export function skipRouteCalibration(source: LatencySource, midiName?: string | null): void {
-  const p = liveRoute(source, midiName);
+  const p = rawRoute(source, midiName);
   if (!p || !env) return;
+  setLatch(p);
   const routes = withSkipped(base(env), routeKey(p), Date.now());
   env = { ...env, routes };
   env.patch({ latencyRoutes: routes });
@@ -127,12 +175,17 @@ export function skipRouteCalibration(source: LatencySource, midiName?: string | 
 
 /** "Calibrate" after a skip: the route asks again (its skip record is dropped). */
 export function reopenRouteCalibration(source: LatencySource, midiName?: string | null): void {
-  const p = liveRoute(source, midiName);
+  const used = liveRoute(source, midiName);
+  const p = rawRoute(source, midiName);
   if (!p || !env) return;
-  const k = routeKey(p);
+  latches.delete(inputOf(p));
   const routes = { ...base(env) };
-  delete routes[k];
-  delete routes[`${k}~bt`];
+  // the record the route had in use and the one of the device now: both ask again
+  for (const q of used ? [used, p] : [p]) {
+    const k = routeKey(q);
+    delete routes[k];
+    delete routes[k.endsWith('~bt') ? k.slice(0, -3) : `${k}~bt`];
+  }
   env = { ...env, routes };
   env.patch({ latencyRoutes: routes });
   subs.forEach((f) => f());
@@ -140,7 +193,8 @@ export function reopenRouteCalibration(source: LatencySource, midiName?: string 
 
 /** The calibration from Settings (any source; the MIDI input in use): recorded for its route too. */
 export function recordSettingsCalibration(source: LatencySource, midiName: string | null | undefined, ms: number): LatencyRoutes | null {
-  const p = liveRoute(source, midiName);
+  const p = rawRoute(source, midiName);
   if (!p || !env) return null;
+  setLatch(p);
   return withCalibrated(base(env), routeKey(p), ms, Date.now());
 }
