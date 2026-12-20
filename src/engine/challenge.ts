@@ -1,7 +1,7 @@
 // The adaptive challenge, one policy for every module that climbs a tempo (SPEC-PRACTICE-LOOP §3.6, v1.2; owner
 // 2026-12-10, all 13 questions of §11.2 approved). Its users: the key session (drills/keyCoach.ts), the family coach on both
-// spiral axes — By topic and the daily workout's list runs (drills/coach.ts), the list ladder of Licks and Encore
-// (drills/exerciseGroup.ts applyListTake) and the piece coach (piece/bps.ts, the whole run included). Level tests,
+// spiral axes — By topic and the daily workout's list runs (drills/coach.ts; Licks and Encore run on the same Drills run)
+// and the piece coach (piece/bps.ts, the whole run included). Level tests,
 // promotion rounds and voice never get one (a test measures).
 //
 // A challenge is a MEASUREMENT: one announced take above the working tempo, where the evidence says the learner might just

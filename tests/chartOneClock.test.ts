@@ -44,6 +44,13 @@ describe('one clock, one renderer for the chart take (T2)', () => {
     const left = files('src/ui').filter((f) => !REST.has(f) && /<ChordChart\b/.test(src(f)));
     expect(left).toEqual([]);
   });
+  it('a recorded / chart key is moved by the one helper (references keyAt / keyUp): no hand-rolled appKey.pc arithmetic', () => {
+    const files = (dir: string): string[] => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? files(join(dir, n)) : /\.tsx?$/.test(n) ? [join(dir, n).replace(/\\/g, '/')] : []));
+    const left = files('src').filter((f) => /appKey\.pc\s*[-+]|appKey,\s*pc:/.test(src(f)));
+    expect(left).toEqual([]);
+    expect(src('src/engine/drills/standardRef.ts')).toMatch(/keyUp\(ref\.appKey/);
+    expect(src('src/ui/Charts.tsx')).toMatch(/keyUp\(stdRef\.appKey/);
+  });
   it('no two layers (§1.9): the rotation lead sheet, the id key table, Jam credit and the free stepper on a credited chart are gone', () => {
     const rot = src('src/ui/ScaleRotation.tsx');
     expect(rot).not.toMatch(/function LeadSheet|function sheetPage|setBpm\(\(x\) => Math\.(max|min)/);

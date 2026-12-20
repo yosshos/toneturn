@@ -1,6 +1,6 @@
 // Engine unification wave 1 (OPEN-WORK-2026-12-15 B0.9, memory unified-debrief): ONE session debrief. Every module ends
 // on the shared SessionFrame EXIT (src/ui/session/SessionFrame.tsx), fed by an engine adapter (src/engine/sessionFrame/:
-// piece, drills, listCells for licks / Encore, summary.ts for the workout, a lesson, a game). The retired end screens are
+// piece, drills (licks and Encore end on the Drills run), summary.ts for the workout, a lesson, a game). The retired end screens are
 // gone, and no screen outside the frame draws a session end. LEFT is the allow-list of end screens not converted yet: it
 // may only shrink, and it must end empty.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -34,7 +34,7 @@ describe('one session debrief (wave 1)', () => {
     expect(LEFT.size).toBe(0);
   });
   it('every module adapter renders the one frame', () => {
-    for (const f of ['src/ui/session/GameDebrief.tsx', 'src/ui/session/LessonDebrief.tsx', 'src/ui/session/ListDebrief.tsx', 'src/ui/session/WorkoutDebrief.tsx']) {
+    for (const f of ['src/ui/session/GameDebrief.tsx', 'src/ui/session/LessonDebrief.tsx', 'src/ui/session/WorkoutDebrief.tsx']) {
       const s = src(f);
       expect(s, f).toMatch(/<SessionFrame\b/);
       expect(s, f).toMatch(/mode="exit"/);
@@ -42,7 +42,7 @@ describe('one session debrief (wave 1)', () => {
     expect(src('src/ui/Workout.tsx')).toMatch(/<WorkoutDebrief\b/);
     expect(src('src/ui/Lesson.tsx')).toMatch(/<LessonDebrief\b/);
     // Encore phrase runs end in Drills' shared run (SessionFrame below), not in a debrief of their own
-    expect(src('src/ui/encore/Encore.tsx')).not.toMatch(/<ListDebrief\b/);
+    expect(existsSync('src/ui/session/ListDebrief.tsx')).toBe(false);
     expect(src('src/ui/Pieces.tsx')).toMatch(/<SessionFrame\b/);
     expect(src('src/ui/Drills.tsx')).toMatch(/<SessionFrame\b/);
   });

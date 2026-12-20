@@ -3,8 +3,7 @@
 // the learner can change tempo whenever they want. A tap during a take applies to the NEXT take and shows "next ♩N" at
 // once; a choice that cannot apply says why in one short line; only the grid's ends stop a button, and then with a reason.
 // Sweep over every module state of the practice loop: the key session and the topic coach (every take, both before it
-// starts and while it runs), the list runs (licks, Encore: a coach's challenge waiting, the opening's untimed / warm-up /
-// measuring take), and the piece coach's held stages (the promotion round, an untimed pass, a review run).
+// starts and while it runs), and the piece coach's held stages (the promotion round, an untimed pass, a review run).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -16,9 +15,8 @@ import { coachAfter, coachOwnTake, coachStart, coachTake, type CoachState } from
 import { applyTake, newItem } from '../src/engine/drills/ladder';
 import { withStageTake } from '../src/engine/drills/rubato';
 import { keySessionLadder, subDrill } from '../src/engine/drills/stages';
-import { ownListTake, listChalStart } from '../src/engine/drills/exerciseGroup';
 import { ownResolve, type OwnHold, type OwnPlan } from '../src/engine/challenge';
-import { heldBy, ownView } from '../src/ui/OwnTempo';
+import { ownView } from '../src/ui/OwnTempo';
 import { DEFAULT_DRILL_SETTINGS, type Drill, type ItemState, type PlayedNote } from '../src/engine/drills/types';
 import type { FamilyDef } from '../src/engine/drills/generate';
 
@@ -92,21 +90,6 @@ describe('owner 2026-12-11: the own-tempo control is enabled in every module sta
     for (const id of ['scales', 'arpeggios']) {
       const fam = catalog().find((f) => f.id === id);
       if (fam) run(fam, out, id, 24);
-    }
-    expect(out).toEqual([]);
-  });
-  it('list runs: plain, a coach challenge waiting, and the opening (untimed, warm-up, measuring)', () => {
-    const out: string[] = [];
-    const fam = catalog().find((f) => f.id === 'scales')!;
-    const chal = listChalStart(T0);
-    const drill = coachTake(fam, coachStart(fam, {}, 'fifths-up', T0, { noProbe: true }), {}, 'fifths-up', () => true).drill;
-    for (const steps of [-3, 3, 50]) {
-      const p = ownListTake(chal, { drill, ask: 80, steps, target: 100, now: T0 }).plan;
-      check(p, 80, steps, `list plain ${steps}`, out);
-      const waiting = ownListTake({ ...chal, pending: { itemId: drill.itemId, bpm: 92, back: 80 } } as never, { drill, ask: 80, steps, target: 100, now: T0 }).plan;
-      check(waiting, 80, steps, `list challenge ${steps}`, out);
-      if (steps !== 0 && waiting.hold !== 'challenge') out.push('a waiting challenge is not named');
-      for (const kind of ['meet', 'warm', 'measure']) check(heldBy(p, { kind }), 80, steps, `list ${kind} ${steps}`, out);
     }
     expect(out).toEqual([]);
   });
