@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.240.0',
+    date: '2026-12-20',
+    en: ['Daily workout reaches higher: at least half the takes are from the next level, reviews take at most about a third', 'A sub-area you are ahead in gets exercises at its own level', 'Area level is the lowest required sub-area; the level test starts at your known level when it is recent', '8va lines in 33 more pieces, notes unchanged', 'Hebrew: catalogue numbers and decimals stay in order; Jazz next goal counts learned standards'],
+    he: ['האימון היומי מושך למעלה: לפחות חצי מהטייקים מהרמה הבאה, וחזרות לכל היותר כשליש', 'תת-תחום שבו אתם מתקדמים יותר מקבל תרגילים ברמה שלו', 'רמת התחום היא תת-התחום הנדרש הנמוך; מבחן הרמה מתחיל ברמה הידועה כשהיא עדכנית', 'סימני 8va ב-33 יצירות נוספות, התווים ללא שינוי', 'עברית: מספרי קטלוג ומספרים עשרוניים בסדר הנכון; היעד הבא בג׳אז סופר סטנדרטים שנלמדו'],
+  },
+  {
     version: '0.239.1',
     date: '2026-12-20',
     en: ['Scores: octave lines (8va) now show clearly above the right bars and continue as (8va) on the next line, in every piece'],
