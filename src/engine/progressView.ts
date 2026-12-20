@@ -489,7 +489,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
   // can measure it, a step exists at t) to hold its own level ≥ t; a required one never touched counts as unmet. The stored
   // high-water and the shown rank never drop (axisRankStageA), so this only holds the area's next rise.
   const subMinChecks = (area: string): { conditions?: AxisCondition[]; tierChecks?: TierChecks } => {
-    if (course !== 'keys') return {};
+    if (!hasKeySets(course)) return {};
     const asks = (t: number): PianoSubId[] =>
       SUB_AREAS.filter((s) => s.area === area && s.gates && !skipSub(s.id) && subMeasurable(s.id, !!src.micOnly) && (firstLevelOf(s.id, track ?? undefined) ?? 99) <= t && stepsOfSub(s.id, t).length > 0).map((s) => s.id);
     if (!SUB_AREAS.some((s) => s.area === area && s.gates)) return {};
@@ -702,7 +702,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     // §2.8 Touch is measured on MIDI only: a microphone learner with no Touch level shows no number and is not counted
     const notMeasured = !!axis.repertoire || (axis.id === 'touch' && !!src.micOnly && row.level === null);
     const levelBar = notMeasured ? undefined : levelBarOf(course, row, pr?.waiting ?? null, { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now() }, track);
-    return { ...row, ...(levelBar ? { levelBar } : {}), status: notMeasured ? 'not-measured' : row.status, counted: row.counted && !notMeasured && !outOfTrack, ...(outOfTrack ? { outOfTrack: true as const } : {}), def: axis, played: playedEx.size, passed: new Set(passes.filter((p) => !p.exerciseId.startsWith(BLOCK_PREFIX)).map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes: persistPasses }, waiting, ...(pr && pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id, { t: pr.waiting, blockRoute: !!src.blockRoute })!, retryIn: pr.retryIn, ...roundOf } } : {}), ...(keys ? { keys } : {}), ...(subsOf(axis.id) ? { subs: subsOf(axis.id) } : {}), ...(course === 'keys' && placedSubsOf(axis.id) ? { placedSubs: placedSubsOf(axis.id) } : {}) };
+    return { ...row, ...(levelBar ? { levelBar } : {}), status: notMeasured ? 'not-measured' : row.status, counted: row.counted && !notMeasured && !outOfTrack, ...(outOfTrack ? { outOfTrack: true as const } : {}), def: axis, played: playedEx.size, passed: new Set(passes.filter((p) => !p.exerciseId.startsWith(BLOCK_PREFIX)).map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes: persistPasses }, waiting, ...(pr && pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id, { t: pr.waiting, blockRoute: !!src.blockRoute })!, retryIn: pr.retryIn, ...roundOf } } : {}), ...(keys ? { keys } : {}), ...(subsOf(axis.id) ? { subs: subsOf(axis.id) } : {}), ...(hasKeySets(course) && placedSubsOf(axis.id) ? { placedSubs: placedSubsOf(axis.id) } : {}) };
   });
   // B8: the one key learner of the course (the By key grid and entry read the same records the gate read)
   if (hasKeySets(course)) ROWS_LEARNER.set(rows, { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now(), ...(track ? { track } : {}) });

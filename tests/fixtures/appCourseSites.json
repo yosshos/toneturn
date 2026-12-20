@@ -1078,7 +1078,7 @@
    ]
   },
   {
-   "text": "todayLevel={improvLevelToday(IMPROV_LEVELS, improvAreaOf(wCourse, progress)?.level ?? null, wBlocks, (id) => improvOffered(id, drillSettingsOf(s).instrument ?? 'piano', progress.drillItems ?? {}))}",
+   "text": "todayLevel={improvLevelToday(IMPROV_LEVELS, studioSubLevel(improvAreaOf(wCourse, progress)), wBlocks, (id) => improvOffered(id, drillSettingsOf(s).instrument ?? 'piano', progress.drillItems ?? {}))}",
    "n": 1,
    "hits": 1,
    "check": "verbatim",
