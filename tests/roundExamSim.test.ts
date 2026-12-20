@@ -14,7 +14,13 @@ import { closedRecords, promote, recordTries, retryBasis, roundCountsNow, roundP
 import { COLD_GAP_MS, sessionsOf } from '../src/engine/measure/sessionsAdapter';
 import type { Verdict } from '../src/engine/drills/types';
 
-const VARIANT_B = process.env.ROUND_SIM_B === '1';
+/** Sim-only variants for the owner's decision (none is an engine rule; the engine is the default, A):
+ *  B  = the retry waits until every failed item came back clean in practice;
+ *  C  = a gently growing wait: 2, 3, 4 sessions (cap 4) since the failed round, with the 20 h floor;
+ *  CB = C and B;
+ *  D  = fixed 2, and from the SECOND retry on (never the first) every failed item needs one clean COLD practice take since the round;
+ *  Ap = default': a kept item counts only if it was played clean in practice since the round, else it is re-tested. */
+const VARIANT = process.env.ROUND_SIM_VARIANT ?? (process.env.ROUND_SIM_B === '1' ? 'B' : 'A');
 const H = 3600_000;
 const MIN = 60_000;
 const T = 3;
@@ -67,6 +73,9 @@ export function simulate(L: Learner, seed: number): Out {
   // practice takes that were clean (exercise → times): variant B's gate (measured here only, never in the engine)
   const cleans = new Map<string, number[]>();
   const missedSince = (id: string, since: number) => (misses.get(id) ?? []).some((at) => at > since);
+  // practice takes that were clean and cold (the exercise not played in the last COLD_GAP): variant D's gate
+  const coldCleans = new Map<string, number[]>();
+  const since = (log: Map<string, number[]>, id: string, t: number) => (log.get(id) ?? []).some((at) => at > t);
   const passed = new Map(Array.from({ length: EXS }, (_, e) => [`ex${e}`, T] as [string, number]));
   let readyAt: number | null = null;
   let rounds = 0;
@@ -93,11 +102,20 @@ export function simulate(L: Learner, seed: number): Out {
     const i = pin(now);
     if (!roundCountsNow(i, T, now)) return now;
     const sessions = sessionsOf(takes.map((at) => ({ at })));
-    const basis = retryBasis(closedRecords(records, sessions, now), T, missedSince);
-    // variant B (harness only, ROUND_SIM_B=1): the retry waits until every failed item came back clean in practice
-    if (VARIANT_B && basis) {
+    let basis = retryBasis(closedRecords(records, sessions, now), T, missedSince);
+    if (basis) {
       const lastAt = records[records.length - 1].takes.at(-1)?.at ?? 0;
-      if (!basis.failed.every((id) => (cleans.get(id) ?? []).some((at) => at > lastAt))) return now;
+      const fails = records.filter((x) => x.status === 'failed').length;
+      // C, CB: 2, 3, 4 completed sessions since the failed round (the engine already holds 2 and the 20 h floor)
+      const done = sessions.filter((x) => x.start > lastAt && x.start < sessStart).length;
+      if ((VARIANT === 'C' || VARIANT === 'CB') && done < Math.min(fails + 1, 4)) return now;
+      if ((VARIANT === 'B' || VARIANT === 'CB') && !basis.failed.every((id) => since(cleans, id, lastAt))) return now;
+      if (VARIANT === 'D' && fails >= 2 && !basis.failed.every((id) => since(coldCleans, id, lastAt))) return now;
+      if (VARIANT === 'Ap') {
+        const b = basis;
+        const unplayed = b.kept.filter((x) => !since(cleans, x.exerciseId, lastAt));
+        basis = { ...b, kept: b.kept.filter((x) => !unplayed.includes(x)), failed: [...b.failed, ...unplayed.map((x) => x.exerciseId)], keys: { ...b.keys, ...Object.fromEntries(unplayed.map((x) => [x.exerciseId, x.key])) } };
+      }
     }
     const got = composeColdRound(cands(now), T, { passed, keyed: true, seed: roundSeed(`sim|${sim.seed}|${sessStart}`), ...(basis ? { kept: basis.kept, prefer: Object.fromEntries(basis.failed.map((x) => [x, basis.keys[x] ?? null])) } : {}) });
     if (!got) return now;
@@ -130,12 +148,14 @@ export function simulate(L: Learner, seed: number): Out {
       now += 2 * MIN;
       const e = pool[Math.floor(r() * pool.length)];
       const k = Math.floor(r() * KEYS);
+      const wasCold = (exLast.get(e) ?? -Infinity) <= now - COLD_GAP_MS;
       takes.push(now);
       last.set(`${e}:${k}`, now);
       exLast.set(e, now);
       const pv = verdict(L.p(e, day), r);
       const log = pv === 'clean' ? cleans : misses;
       log.set(`ex${e}`, [...(log.get(`ex${e}`) ?? []), now]);
+      if (pv === 'clean' && wasCold) coldCleans.set(`ex${e}`, [...(coldCleans.get(`ex${e}`) ?? []), now]);
       if (day === 0 && n === 9) {
         readyAt = now;
         // the same session, once ready: offered at once when a cold round draws
@@ -182,6 +202,7 @@ describe('round exam sims (spec-check §2)', () => {
     const fresh35 = run('fresh-material control p=0.35', flat(0.35));
     run('returner (away days 1-21, p 0.9 -> 0.5 on return)', { p: (_, d) => (d === 0 ? 0.9 : 0.5), away: (d) => d >= 1 && d <= 21 });
     const strong = run('genuine strong p=0.9', flat(0.9));
+    if (VARIANT !== 'A') return;
     expect(lucky3.firstPass).toBeLessThan(0.4);
     expect(lucky5.firstPass).toBeGreaterThan(0);
     expect(mem.firstPass).toBeLessThanOrEqual(fresh35.firstPass + 0.1);
