@@ -85,9 +85,6 @@
 :root:root .enc-map th.k { font-family: var(--font); font-weight: 650; } /* encore.css */
 :root:root .enc-key { font-family: var(--font); font-weight: 650; } /* encore.css */
 :root:root .enc-yours-h { font-family: var(--font); font-weight: 650; } /* encore.css */
-:root:root .take-review .tr-verdict { font-family: var(--font); font-weight: 650; } /* feedback.css */
-:root:root .tr-chips b { font-family: var(--font); font-weight: 650; } /* feedback.css */
-:root:root .loop-bar b { font-family: var(--font); font-weight: 650; } /* feedback.css */
 :root:root .pocket .pm-lead { font-family: var(--font); font-weight: 650; } /* feedback.css */
 :root:root .cc-chord { font-family: var(--font); font-weight: 650; } /* feedback.css */
 :root:root .rh-sheet-head h2 bdi { font-family: var(--font); font-weight: 650; } /* feedback.css */

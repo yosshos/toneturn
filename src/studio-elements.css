@@ -2,49 +2,6 @@
    Every rule is scoped to :root:root (see src/studio.css); the base tokens live in studio.css (another file). Paper language:
    flat sheets with a darker edge under them, no outlines. Never yellow text on white. */
 
-/* ================================================================ 1. feedback colours + shape cues */
-:root:root {
-  --wrong: #e23a5a;
-  --wrong-edge: #9c1d3a;
-  --bad: var(--wrong);
-  --bad-soft: #fde3e8;
-  --fb-early: #ff8a3d;
-  --fb-late: #7c3aed;
-  --fb-ok: #12c9b4;
-}
-:root:root[data-theme='dark'] {
-  --wrong: #ff5d7a;
-  --bad-soft: #4a1424;
-}
-/* the per-note marks on the staff / tab */
-:root:root .mk .mk-head { fill: var(--fb-ok); stroke: none; }
-:root:root .mk.wrong .mk-head { fill: var(--card, #fff); stroke: var(--ink-c, #1e1033); stroke-width: 1.6; }
-:root:root .mk.missed .mk-head { fill: var(--card, #fff); stroke: var(--ink-c, #1e1033); }
-:root:root .mk .mk-ghost { fill: var(--wrong); stroke: var(--wrong-edge); stroke-width: 1; }
-:root:root .mk .mk-ghost-acc { fill: var(--wrong); }
-:root:root .mk-tick { stroke: none; }
-:root:root .mk-tick.early { fill: var(--fb-early); }
-:root:root .mk-tick.late { fill: var(--fb-late); }
-:root:root .mk-shape.early { fill: var(--fb-early); }
-:root:root .mk-shape.late { fill: var(--fb-late); }
-:root:root .mk-shape.wrong { fill: none; stroke: var(--wrong); stroke-width: 2.4; stroke-linecap: round; }
-:root:root .dn.wrong .dn-head,
-:root:root .dl-hit.wrong,
-:root:root .drum-lanes .dl-hit.wrong,
-:root:root .drum-lanes .dl-kick.wrong,
-:root:root .drum-lanes .dl-xbg.wrong { fill: var(--wrong); }
-:root:root .dn.wrong .dn-x { stroke: var(--wrong); }
-:root:root .em-cell.wrong i,
-:root:root .hw-wrong { background: var(--wrong); }
-:root:root .keys-pad .mk.wrong,
-:root:root[data-theme] .keys-pad .mk.wrong { background: var(--wrong); }
-:root:root .neck-dot.wrong circle { fill: var(--wrong); }
-:root:root .staff-pad .snote.wrong .head,
-:root:root .staff-pad .snote.wrong .stem { stroke: var(--wrong); }
-:root:root .staff-pad .snote.wrong .head.filled { fill: var(--wrong); }
-:root:root[data-theme] .answers .answer.is-wrong { background: var(--wrong); color: #ffffff; }
-:root:root[data-theme] .answers .answer.is-wrong :is(b, small) { color: #ffffff; }
-
 /* ================================================================ 2. leagues, ranks, badges */
 :root:root .league-tile { overflow: visible; }
 :root:root .league-tile .lb-new ellipse { animation: none; }

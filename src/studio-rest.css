@@ -155,19 +155,6 @@
 :root:root .topic-group summary { font-weight: 700; } /* vocal.css */
 :root:root .choice-text { font-weight: 700; } /* vocal.css */
 :root:root .clock-pad { font-weight: 700; } /* vocal.css */
-:root:root .tr-medal { border: 1px solid var(--line-strong); } /* feedback.css */
-:root:root .tr-chips li { border: 1px solid var(--line-strong); } /* feedback.css */
-:root:root .tr-tip { border: 1px solid var(--line-strong); } /* feedback.css */
-:root:root .em-cell i { border: 1px solid var(--line-strong); } /* feedback.css */
-:root:root .loop-passes i { border: 1px solid var(--line-strong); } /* feedback.css */
-:root:root .rule-chips li { border: 1px solid var(--line-strong); } /* feedback.css */
-:root:root .cc-row { border: 1px solid var(--line-strong); border-right: 0; margin-block: -1px; } /* feedback.css; the closing top and bottom edge sits in the gap between rows: the chart keeps its height */
-:root:root .cc-bar { border-right: 1px solid var(--line-strong); } /* feedback.css */
-:root:root .ans-glyph { border: 1px solid var(--line-strong); } /* feedback.css */
-:root:root .replay-chip { font-weight: 700; border: 1px solid var(--line-strong); } /* feedback.css */
-:root:root .limb-chips li { border: 1px solid var(--line-strong); } /* feedback2.css */
-:root:root[data-theme] .recap-row .recap-mark { border: 1px solid var(--line-strong); } /* feedback2.css */
-:root:root[data-theme] .recap .coach-insight.pair { border: 1px solid var(--line-strong); } /* feedback2.css */
 :root:root .drill-family .lvl { font-weight: 700; } /* drills.css */
 :root:root .ear-card { border: 1px solid var(--line-strong); } /* drills.css */
 :root:root .ear-bars li { border: 1px solid var(--line-strong); } /* drills.css */
@@ -631,9 +618,6 @@
   background: var(--st-surface-2);
   box-shadow: none;
   color: var(--ink-soft);
-}
-:root:root[data-theme] .recap-row .recap-mark {
-  border: 0;
 }
 :root:root .recap-pts {
   font-weight: 700;

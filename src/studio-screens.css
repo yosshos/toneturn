@@ -608,49 +608,6 @@
   font: 500 0.78rem/1 var(--font);
   color: var(--ss-muted);
 }
-:root:root .drill-run .tl-chips {
-  display: flex;
-  align-items: center;
-  gap: 0;
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-:root:root .drill-run .tl-chip {
-  border: 1px solid var(--ss-line);
-  background: var(--ss-surface);
-  color: var(--ss-muted);
-  font: 600 0.82rem/1.3 var(--font);
-  padding: 4px 12px;
-  position: relative;
-}
-:root:root .drill-run .tl-chip + .tl-chip {
-  margin-inline-start: 18px;
-}
-:root:root .drill-run .tl-chip + .tl-chip::before {
-  content: '';
-  position: absolute;
-  inset-inline-end: calc(100% + 3px);
-  top: 50%;
-  width: 12px;
-  height: 1.5px;
-  background: var(--line-strong);
-}
-:root:root .drill-run .tl-chip.cur {
-  background: var(--ink-c);
-  border-color: var(--ink-c);
-  color: #ffffff;
-}
-:root:root[data-theme='dark'] .drill-run .tl-chip.cur {
-  background: var(--lilac);
-  border-color: var(--lilac);
-  color: var(--ink-c);
-}
-:root:root .drill-run .tl-chip.passed {
-  background: var(--ss-done-soft);
-  border-color: transparent;
-  color: var(--ss-done);
-}
 :root:root .drill-run .drill-stage {
   font: 400 0.85rem/1.4 var(--font);
   color: var(--ss-muted);

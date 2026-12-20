@@ -194,10 +194,14 @@
 /* the tempo ladder: the count, then the steps as chips */
 .tempo-ladder { display: flex; align-items: center; gap: var(--space-4); margin: 0; flex-wrap: nowrap; min-width: 0; }
 .tl-count { font-size: 0.85rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; flex: none; }
-.tl-chips { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--space-2); min-width: 0; overflow: hidden; }
-.tl-chip { padding: var(--space-1) 9px; border: 2px solid var(--line-strong); border-radius: var(--radius-pill); font-size: 0.8rem; line-height: 1.4; color: var(--ink-soft); background: var(--card); white-space: nowrap; }
-.tl-chip.cur { border-color: var(--ink-c); background: var(--ink-c); color: var(--paper); font-weight: 700; }
-.tl-chip.passed { border-color: var(--outline); background: var(--fb-right); color: var(--fb-right-on); }
+.tl-chips { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; gap: 0; min-width: 0; overflow: hidden; }
+/* the steps joined by a short line; the current one in ink, the passed ones in the right state's soft tint */
+.tl-chip { position: relative; padding: var(--space-2) var(--space-6); border: 1px solid var(--line); border-radius: var(--radius-pill); font-size: 0.82rem; font-weight: 600; line-height: 1.3; color: var(--ink-dim); background: var(--card); white-space: nowrap; }
+.tl-chip + .tl-chip { margin-inline-start: calc(var(--space-8) + var(--space-1)); }
+.tl-chip + .tl-chip::before { content: ''; position: absolute; inset-inline-end: calc(100% + 3px); top: 50%; width: 12px; height: 1.5px; background: var(--line-strong); }
+.tl-chip.cur { border-color: var(--ink-c); background: var(--ink-c); color: var(--card); }
+:root[data-theme='dark'] .tl-chip.cur { border-color: var(--lilac); background: var(--lilac); color: var(--ink-c); }
+.tl-chip.passed { border-color: transparent; background: var(--fb-right-soft); color: var(--fb-right-text); }
 /* rule-card items: the rules on screen. The chips wrap onto a second row instead of scrolling sideways (a stage with two
    long rules, Hebrew or English, overflowed a 390 px phone: the second chip was cut); a chip itself stays whole. */
 .rule-chips { list-style: none; margin: 0; padding: 0 0 var(--space-1); display: flex; flex-wrap: wrap; gap: var(--space-2); }
@@ -773,6 +777,51 @@ html[data-motion='reduced'] .hw-wrong { animation: none; opacity: 0.9; }
 :root[data-theme] .gd-n { color: var(--ink-soft); }
 
 /* ================================================================ (was feedback-colours.css) */
+/* ================================================================ (folded from the studio sheets, stage 2)
+   The marks on the staff / tab and the other feedback shapes (was studio-elements.css §1), the quiet 1 px lines of the
+   review's chips and cells (was studio-rest.css), the review's weights (was studio.css). At this section's weight
+   (:root:root:root; no later sheet sets these properties on these elements); the colours are the --fb-* tokens (src/tokens.css). */
+/* the per-note marks on the staff / tab */
+:root:root:root .mk .mk-head { fill: var(--fb-right); stroke: none; }
+:root:root:root .mk.wrong .mk-head { fill: var(--card); stroke: var(--ink-c); stroke-width: 1.6; }
+:root:root:root .mk.missed .mk-head { fill: var(--card); stroke: var(--ink-c); }
+:root:root:root .mk .mk-ghost { fill: var(--fb-wrong); stroke: var(--fb-wrong-edge); stroke-width: 1; }
+:root:root:root .mk .mk-ghost-acc { fill: var(--fb-wrong); }
+:root:root:root .mk-tick { stroke: none; }
+:root:root:root .mk-tick.early { fill: var(--fb-early); }
+:root:root:root .mk-tick.late { fill: var(--fb-late); }
+:root:root:root .mk-shape.early { fill: var(--fb-early); }
+:root:root:root .mk-shape.late { fill: var(--fb-late); }
+:root:root:root .mk-shape.wrong { fill: none; stroke: var(--fb-wrong); stroke-width: 2.4; stroke-linecap: round; }
+:root:root:root .dn.wrong .dn-head,
+:root:root:root .dl-hit.wrong,
+:root:root:root .drum-lanes .dl-hit.wrong,
+:root:root:root .drum-lanes .dl-kick.wrong,
+:root:root:root .drum-lanes .dl-xbg.wrong { fill: var(--fb-wrong); }
+:root:root:root .dn.wrong .dn-x { stroke: var(--fb-wrong); }
+:root:root:root .em-cell.wrong i,
+:root:root:root .hw-wrong { background: var(--fb-wrong); }
+:root:root:root .keys-pad .mk.wrong,
+:root:root:root[data-theme] .keys-pad .mk.wrong { background: var(--fb-wrong); }
+:root:root:root .neck-dot.wrong circle { fill: var(--fb-wrong); }
+:root:root:root .staff-pad .snote.wrong .head,
+:root:root:root .staff-pad .snote.wrong .stem { stroke: var(--fb-wrong); }
+:root:root:root .staff-pad .snote.wrong .head.filled { fill: var(--fb-wrong); }
+:root:root:root .tr-medal { border: 1px solid var(--line-strong); }
+:root:root:root .tr-chips li { border: 1px solid var(--line-strong); }
+:root:root:root .tr-tip { border: 1px solid var(--line-strong); }
+:root:root:root .em-cell i { border: 1px solid var(--line-strong); }
+:root:root:root .loop-passes i { border: 1px solid var(--line-strong); }
+:root:root:root .rule-chips li { border: 1px solid var(--line-strong); }
+:root:root:root .cc-row { border: 1px solid var(--line-strong); border-right: 0; margin-block: -1px; } /* the closing top and bottom edge sits in the gap between rows: the chart keeps its height */
+:root:root:root .cc-bar { border-right: 1px solid var(--line-strong); }
+:root:root:root .ans-glyph { border: 1px solid var(--line-strong); }
+:root:root:root .replay-chip { font-weight: 700; border: 1px solid var(--line-strong); }
+:root:root:root .limb-chips li { border: 1px solid var(--line-strong); }
+:root:root:root[data-theme] .recap-row .recap-mark { border: 0; }
+:root:root:root .take-review .tr-verdict { font-family: var(--font); font-weight: 650; }
+:root:root:root .tr-chips b { font-family: var(--font); font-weight: 650; }
+:root:root:root .loop-bar b { font-family: var(--font); font-weight: 650; }
 /* Feedback colours (zoom-out D #9, 2026-12-01): ONE set of right / wrong / almost tokens for every exercise screen.
    Its rules carry :root:root:root (src/main.tsx imports it beside feedback.css), so the older names below (--ok, --bad, --wrong, --near, --fb-ok, --good) all resolve to
    these and the many layered sheets (styles, arcade, mature, v2, feedback, studio, studio-elements) paint the same.
