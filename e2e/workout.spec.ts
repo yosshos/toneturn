@@ -79,7 +79,7 @@ test.describe('the session end screen', () => {
     await expect(end.locator('[data-momentum]')).toBeVisible();
     await expect(end.locator('[data-feedback="right"]')).toBeVisible();
     await end.locator('[data-feedback="right"]').click();
-    await expect(end.locator('[data-feedback="right"]')).toHaveAttribute('aria-checked', 'true');
+    await expect(end.locator('[data-feedback="right"] button')).toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(376);
     await end.locator('[data-se-done]').click();
     await expect(page.locator('main[data-session-end]')).toHaveCount(0);

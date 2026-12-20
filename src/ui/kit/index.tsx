@@ -234,5 +234,22 @@ export const Num = ({ children }: { children: ReactNode }) => (
   </bdi>
 );
 
+// ───────── Tap and Slider (Stage 1): the kit's plain pressable surface and its range ─────────
+
+/** A pressable surface that is not a button to look at (a bar segment, a legend item, a list cell, a line that opens a
+ *  sheet): the kit owns the control (type, reset, focus ring, 44 px rows are the caller's), the screen's class draws it
+ *  on tokens. Everything that reads as a button is a `Button`, `IconButton`, `Chip` or `Segmented`. */
+export function Tap({ className, children, ...rest }: { children?: ReactNode } & ButtonHTMLAttributes<HTMLButtonElement> & Record<`data-${string}`, string | number | undefined>) {
+  return (
+    <button type="button" {...rest} className={`k-tap${className ? ` ${className}` : ''}`}>
+      {children}
+    </button>
+  );
+}
+/** A range input (a metronome's tempo …): the accent track, a 44 px hit height. */
+export function Slider({ value, min, max, step, onChange, label, className, ...data }: { value: number; min: number; max: number; step?: number; onChange: (v: number) => void; label: string; className?: string } & Record<`data-${string}`, string | number | undefined>) {
+  return <input type="range" className={`k-slider${className ? ` ${className}` : ''}`} value={value} min={min} max={max} step={step} aria-label={label} onChange={(e) => onChange(Number(e.target.value))} {...data} />;
+}
+
 // Stage 0 (docs/AUDIT-DESIGN-CONFORMANCE-2026-12-20.md): the form controls and exercise parts, one import path for all.
 export { Toggle, Field, AnswerTile, AnswerGrid, TakeButton, Legend, Swatch, FeedbackLine, type FieldOption, type TileState, type LegendItem } from './exercise';

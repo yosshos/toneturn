@@ -3,9 +3,9 @@
 // automatic plan — the block editor and saved defaults are gone.
 
 import { Icon } from './icons';
-import { Sheet } from './kit';
+import { Button, Chip, IconButton, Segmented, Sheet, Slider, Tap, Toggle } from './kit';
 import { WorkoutDebrief, type WorkoutDebriefProps } from './session/WorkoutDebrief';
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import type { Strings } from '../i18n/strings';
 import type { PathView } from '../engine/path';
 import { TOPIC_GEN } from '../engine/topicKit';
@@ -25,7 +25,6 @@ import { studioText, sfill } from '../i18n/studioText';
 import { axisName } from './dailyPlan';
 import { lw } from '../engine/levelLabel';
 import type { Pace, PaceLabel } from '../engine/dailyAllocation';
-import { isTypingTarget } from './typingTarget';
 import { BidiText, HeText } from './BidiText';
 import type { TrackId } from '../engine/styles';
 import { trackName } from './trackName';
@@ -251,10 +250,10 @@ export function WorkoutCtxChips({ ctx, onCtx, lang }: { ctx: WorkoutCtx; onCtx: 
     <>
     <div className="wk-ctx" role="group" aria-label={lang === 'he' ? 'איפה אתם היום' : 'Where you are today'} data-wk-ctx="1">
       {(['nomic', 'quiet', 'noinst'] as const).map((k) => (
-        <button key={k} type="button" className={`chip small ${ctx[k] ? 'on' : ''}`} aria-pressed={ctx[k]} onClick={() => onCtx({ ...ctx, [k]: !ctx[k] })} data-wk-ctx-k={k}>
+        <Chip key={k} on={ctx[k]} onClick={() => onCtx({ ...ctx, [k]: !ctx[k] })} data-wk-ctx-k={k}>
           <Icon k={k === 'nomic' ? 'mute' : k === 'quiet' ? 'phones' : 'pads'} size={16} />
           {tx.ctx[k]}
-        </button>
+        </Chip>
       ))}
     </div>
     <small className="wk-ctx-note" dir="auto" data-wk-ctx-note="1">
@@ -389,7 +388,7 @@ function DaPanel({ da, lang, open, setOpen }: { da: DaCardInfo; lang: Lang; open
             const p = da.presets[l];
             const line = fill(l === 'daily' ? tx.rowDaily : l === '3x' ? tx.row3 : tx.row1, { T: p.minutes, d: p.sessions });
             return (
-              <button key={l} type="button" role="radio" aria-checked={da.pace.label === l} className={`wk-da-row ${da.pace.label === l ? 'on' : ''}`} onClick={() => (da.onPace(l), setOpen(false))} data-da-row={l}>
+              <Tap key={l} role="radio" aria-checked={da.pace.label === l} className={`wk-da-row ${da.pace.label === l ? 'on' : ''}`} onClick={() => (da.onPace(l), setOpen(false))} data-da-row={l}>
                 <span dir="auto">{name(l)}</span>
                 <small dir="auto">{line}</small>
                 {l === '1x' && (
@@ -397,12 +396,12 @@ function DaPanel({ da, lang, open, setOpen }: { da: DaCardInfo; lang: Lang; open
                     {minLine}
                   </small>
                 )}
-              </button>
+              </Tap>
             );
           })}
-          <button type="button" className="link st-tlink" onClick={da.onClassic} data-da-classic="1">
+          <Button size="sm" variant="ghost" className="wk-da-classic" onClick={da.onClassic} data-da-classic="1">
             {tx.classic}
-          </button>
+          </Button>
         </div>
       )}
     </div>
@@ -448,29 +447,22 @@ function LengthSheet({ lang, minutes, onLength, onClose }: { lang: Lang; minutes
   const [keep, setKeep] = useState(false);
   const set = (m: number) => onLength(Math.max(LIMITS.minTotal, Math.min(LIMITS.maxTotal, m)), keep);
   return (
-    <Sheet lang={lang} onClose={onClose} title={he ? 'כמה זמן היום?' : 'How long today?'} data-wk-len-sheet={minutes} actions={<button type="button" className="btn primary" onClick={onClose} data-wk-len-done="1">{he ? 'סיום' : 'Done'}</button>}>
+    <Sheet lang={lang} onClose={onClose} title={he ? 'כמה זמן היום?' : 'How long today?'} data-wk-len-sheet={minutes} actions={<Button size="lg" variant="primary" block onClick={onClose} data-wk-len-done="1">{he ? 'סיום' : 'Done'}</Button>}>
       <div className="wk-len-presets" role="radiogroup" aria-label={tx.length}>
         {LEN_PRESETS.map((m) => (
-          <button key={m} type="button" role="radio" aria-checked={minutes === m} className={minutes === m ? 'on' : ''} onClick={() => set(m)} data-wk-len-preset={m}>
+          <Tap key={m} role="radio" aria-checked={minutes === m} className={`wk-len-preset${minutes === m ? ' on' : ''}`} onClick={() => set(m)} data-wk-len-preset={m}>
             <bdi dir="ltr">{m}</bdi> {tx.min}
-          </button>
+          </Tap>
         ))}
       </div>
       <div className="wk-len-other" role="group" aria-label={tx.length} dir="ltr">
-        <button type="button" className="icon-btn" onClick={() => set(minutes - 5)} disabled={minutes <= LIMITS.minTotal} aria-label={tx.shorter} data-len-step="-1">
-          <Icon k="minus" size={14} />
-        </button>
+        <IconButton boxed icon={<Icon k="minus" size={14} />} label={tx.shorter} onClick={() => set(minutes - 5)} disabled={minutes <= LIMITS.minTotal} data-len-step="-1" />
         <b dir="auto">
           {minutes} {tx.min}
         </b>
-        <button type="button" className="icon-btn" onClick={() => set(minutes + 5)} disabled={minutes >= LIMITS.maxTotal} aria-label={tx.longer} data-len-step="1">
-          <Icon k="plus" size={14} />
-        </button>
+        <IconButton boxed icon={<Icon k="plus" size={14} />} label={tx.longer} onClick={() => set(minutes + 5)} disabled={minutes >= LIMITS.maxTotal} data-len-step="1" />
       </div>
-      <label className="wk-len-keep" dir="auto">
-        <input type="checkbox" checked={keep} onChange={(e) => (setKeep(e.target.checked), e.target.checked && onLength(minutes, true))} data-wk-len-keep="1" />
-        <span>{he ? 'גם כאורך היומי שלי' : 'Also make this my daily length'}</span>
-      </label>
+      <Toggle className="wk-len-keep" checked={keep} onChange={(on) => (setKeep(on), on && onLength(minutes, true))} label={he ? 'גם כאורך היומי שלי' : 'Also make this my daily length'} data-wk-len-keep="1" />
     </Sheet>
   );
 }
@@ -517,34 +509,32 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onReset, leadsTo
   const ctxOn = !!ctx && (ctx.nomic || ctx.quiet || ctx.noinst);
   const ctxNames = ctx ? (['nomic', 'quiet', 'noinst'] as const).filter((k) => ctx[k]).map((k) => tx.ctx[k]) : [];
   const legendItem = (b: Block) => (
-    <button key={b.id} type="button" className={`wk-split-item ${sel === b.id ? 'on' : ''}`} style={{ ['--hue' as string]: hueOf(b.target) }} onClick={() => setSel(sel === b.id ? null : b.id)} aria-pressed={sel === b.id}>
+    <Tap key={b.id} className={`wk-split-item ${sel === b.id ? 'on' : ''}`} style={{ ['--hue' as string]: hueOf(b.target) }} onClick={() => setSel(sel === b.id ? null : b.id)} aria-pressed={sel === b.id}>
       <i aria-hidden="true" />
       {blockLabel(t, b.target, lang, b.id)} <bdi dir="ltr">{b.minutes}</bdi>
-    </button>
+    </Tap>
   );
   return (
     <section className="wk-card wk-hero st-plan wk-plan2" aria-label={tx.practiceToday} data-plan-card="1">
       <div className="st-plan-h">
         <span className="st-eyebrow">{tx.practiceToday}</span>
         {/* owner 2026-12-20: the minutes chip opens today's length (presets, a stepper, "also my daily length") */}
-        <button type="button" className="wk-min-chip" onClick={() => setLenOpen(true)} aria-label={`${tx.length}: ${T} ${tx.min}`} aria-haspopup="dialog" data-wk-len={T}>
+        <Tap className="wk-min-chip" onClick={() => setLenOpen(true)} aria-label={`${tx.length}: ${T} ${tx.min}`} aria-haspopup="dialog" data-wk-len={T}>
           <Icon k="clock" size={15} />
           <bdi dir="ltr">{T}</bdi> {tx.min}
           <Icon k="down" size={12} className="wk-min-ed" />
-        </button>
+        </Tap>
         {ctx && onCtx && (
-          <button type="button" className={`icon-btn wk-ctx-btn ${ctxOn ? 'on' : ''}`} aria-expanded={ctxOpen} aria-label={tx.where} title={tx.where} onClick={() => setCtxOpen((x) => !x)} data-wk-ctx-open="1">
-            <Icon k="settings" size={16} />
-          </button>
+          <IconButton boxed className={`wk-ctx-btn ${ctxOn ? 'on' : ''}`} aria-expanded={ctxOpen} icon={<Icon k="settings" size={16} />} label={tx.where} onClick={() => setCtxOpen((x) => !x)} data-wk-ctx-open="1" />
         )}
       </div>
       {trackChips && trackChips.chips.length > 1 && (
         <>
-          <div className="trk-chips" role="radiogroup" aria-label={lang === 'he' ? 'מסלולים היום' : 'Tracks today'} data-trk-chips={trackChips.on}>
+          <div className="trk-chips" role="group" aria-label={lang === 'he' ? 'מסלולים היום' : 'Tracks today'} data-trk-chips={trackChips.on}>
             {trackChips.chips.map((c) => (
-              <button key={c.id} type="button" role="radio" aria-checked={trackChips.on === c.id} className={trackChips.on === c.id ? 'on' : ''} onClick={() => trackChips.onPick(c.id)} data-trk-chip={c.id}>
+              <Chip key={c.id} on={trackChips.on === c.id} onClick={() => trackChips.onPick(c.id)} data-trk-chip={c.id}>
                 {c.label}
-              </button>
+              </Chip>
             ))}
           </div>
           {trackChips.on !== 'all' && (
@@ -574,40 +564,40 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onReset, leadsTo
       {(adjust || focus !== 'plan') && (
       <div className="wk-ctl-row" data-wk-adjust-row="1">
         {hasFocus && (
-          <button type="button" className={`wk-pill wk-ctl-pill ${focus !== 'plan' ? 'on' : ''}`} aria-expanded={focusOpen} onClick={() => (setFocusOpen((x) => !x), setPaceOpen(false))} data-focus-open={focus}>
+          <Chip on={focus !== 'plan'} onClick={() => (setFocusOpen((x) => !x), setPaceOpen(false))} data-focus-open={focus}>
             <span dir="auto">{focusName}</span> <Icon k="down" size={12} />
-          </button>
+          </Chip>
         )}
         {da && (
-          <button type="button" className="wk-pill wk-ctl-pill wk-da-pace" aria-expanded={paceOpen} onClick={() => (setPaceOpen((x) => !x), setFocusOpen(false))} data-da-pace={da.pace.label}>
+          <Chip on={paceOpen} onClick={() => (setPaceOpen((x) => !x), setFocusOpen(false))} data-da-pace={da.pace.label}>
             <span dir="auto">
               {DA_TX[lang].pace}: {paceName}
             </span>{' '}
             <Icon k="down" size={12} />
-          </button>
+          </Chip>
         )}
       </div>
       )}
       {da && <DaPanel da={da} lang={lang} open={paceOpen} setOpen={setPaceOpen} />}
       {hasFocus && focusOpen && (
-        <div className="wk-focus" role="radiogroup" aria-label={tx.focus} data-wk-focus={focus}>
+        <div className="wk-focus" role="group" aria-label={tx.focus} data-wk-focus={focus}>
           {(['plan', ...focusAreas] as ('plan' | DomainId)[]).map((f) => (
-            <button key={f} type="button" role="radio" aria-checked={focus === f} className={`wk-pill ${focus === f ? 'on' : ''}`} onClick={() => pick(f)} data-focus={f}>
+            <Chip key={f} on={focus === f} onClick={() => pick(f)} data-focus={f}>
               {f === 'plan' ? tx.myPlan : domainTopic(f, lang)}
-            </button>
+            </Chip>
           ))}
           {focusModes.map((m) => {
             const id = focusIdOf({ kind: 'mode', mode: m });
             return (
-              <button key={id} type="button" role="radio" aria-checked={focus === id} className={`wk-pill ${focus === id ? 'on' : ''}`} onClick={() => pick(id)} data-focus={id}>
+              <Chip key={id} on={focus === id} onClick={() => pick(id)} data-focus={id}>
                 {tx.modeName[m]}
-              </button>
+              </Chip>
             );
           })}
           {sheets.map((w) => (
-            <button key={w} type="button" role="radio" aria-checked={curSheet === w} aria-haspopup="dialog" className={`wk-pill wk-pill-sheet ${curSheet === w ? 'on' : ''}`} onClick={() => openSheet(w)} data-focus-sheet={w}>
-              <span>{curSheet === w && focusLabel ? focusLabel : tx.pick[w]}</span>
-            </button>
+            <Chip key={w} on={curSheet === w} onClick={() => openSheet(w)} data-focus-sheet={w}>
+              <span className="wk-pill-sheet">{curSheet === w && focusLabel ? focusLabel : tx.pick[w]}</span>
+            </Chip>
           ))}
         </div>
       )}
@@ -615,13 +605,13 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onReset, leadsTo
       <div className="wk-split" role="group" aria-label={tx.split}>
         <div className="wk-split-bar">
           {blocks.map((b) => (
-            <button key={b.id} type="button" className={`wk-split-seg ${sel === b.id ? 'on' : ''}`} style={{ flexGrow: b.minutes / T1, ['--hue' as string]: hueOf(b.target) }} onClick={() => setSel(sel === b.id ? null : b.id)} aria-pressed={sel === b.id} aria-label={`${blockLabel(t, b.target, lang, b.id)} · ${b.minutes} ${tx.min}`} data-seg={b.target.kind} data-min={b.minutes} />
+            <Tap key={b.id} className={`wk-split-seg ${sel === b.id ? 'on' : ''}`} style={{ flexGrow: b.minutes / T1, ['--hue' as string]: hueOf(b.target) }} onClick={() => setSel(sel === b.id ? null : b.id)} aria-pressed={sel === b.id} aria-label={`${blockLabel(t, b.target, lang, b.id)} · ${b.minutes} ${tx.min}`} data-seg={b.target.kind} data-min={b.minutes} />
           ))}
         </div>
         {/* the legend folds under one caption ("Today covers all 7 skills + Review, New on the path"); a tap opens it */}
-        <button type="button" className="wk-split-cap" aria-expanded={legend} onClick={() => setLegend((x) => !x)} data-da-status={da ? '1' : undefined} data-split-cap="1">
+        <Tap className="wk-split-cap" aria-expanded={legend} onClick={() => setLegend((x) => !x)} data-da-status={da ? '1' : undefined} data-split-cap="1">
           <span dir="auto">{caption}</span> <Icon k="down" size={12} />
-        </button>
+        </Tap>
         {legend && (
           <p className="wk-split-legend" dir="auto" data-split-legend="1">
             {skillBs.map(legendItem)}
@@ -643,7 +633,7 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onReset, leadsTo
       </div>
       {rep && (
         <div className="wk-rep" data-wk-rep={rep.item ? 'set' : 'ask'}>
-          <button type="button" className="wk-rep-tx" onClick={rep.onOpen} data-wk-rep-open="1">
+          <Tap className="wk-rep-tx" onClick={rep.onOpen} data-wk-rep-open="1">
             <b dir="auto">{rep.label}</b>
             {rep.item ? (
               <small dir="auto">
@@ -660,11 +650,11 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onReset, leadsTo
                 <Icon k="fwd" size={14} />
               </small>
             )}
-          </button>
+          </Tap>
           {rep.item && rep.onChange && (
-            <button type="button" className="wk-rep-chg" onClick={rep.onChange} data-wk-rep-change="1">
+            <Button size="sm" variant="ghost" onClick={rep.onChange} data-wk-rep-change="1">
               {lang === 'he' ? 'להחליף' : 'Change'}
-            </button>
+            </Button>
           )}
           <span className="wk-rep-min">
             {rep.minutes} {tx.min}
@@ -672,26 +662,25 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onReset, leadsTo
         </div>
       )}
       {extra}
-      <button className="btn primary wk-start st-cta" data-continue="1" onClick={onStart}>
-        <Icon k="play" size={18} />
-        <span>{fill(tx.startN, { m: T })}</span>
-      </button>
+      <Button size="lg" variant="primary" block className="wk-start" data-continue="1" onClick={onStart} icon={<Icon k="play" size={18} />}>
+        {fill(tx.startN, { m: T })}
+      </Button>
       {onElse && (
-        <button type="button" className="wk-else" onClick={onElse} data-wk-else="1">
-          <span>{lang === 'he' ? 'לתרגל משהו אחר' : 'Practise something else'}</span>
+        <Button size="md" variant="ghost" className="wk-else" onClick={onElse} data-wk-else="1">
+          {lang === 'he' ? 'לתרגל משהו אחר' : 'Practise something else'}
           <Icon k="fwd" size={16} />
-        </button>
+        </Button>
       )}
       {lenOpen && <LengthSheet lang={lang} minutes={T} onLength={onLength} onClose={() => setLenOpen(false)} />}
       <div className="wk-plan-foot">
         {edited && (
-          <button className="link wk-edited st-tlink" onClick={onReset}>
+          <Button size="sm" variant="ghost" className="wk-edited" onClick={onReset}>
             {tx.edited} · {tx.reset}
-          </button>
+          </Button>
         )}
-        <button type="button" className="link st-tlink wk-adjust-link" aria-expanded={adjust || focus !== 'plan'} onClick={() => (setAdjust((x) => !x), setFocusOpen(false), setPaceOpen(false))} data-wk-adjust="1">
+        <Button size="sm" variant="ghost" className="wk-adjust-link" aria-expanded={adjust || focus !== 'plan'} onClick={() => (setAdjust((x) => !x), setFocusOpen(false), setPaceOpen(false))} data-wk-adjust="1">
           {tx.adjust}
-        </button>
+        </Button>
       </div>
     </section>
   );
@@ -704,16 +693,9 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onReset, leadsTo
  */
 function FocusSheetPanel({ lang, which, data, focus, onPick, onClose }: { t: Strings; lang: Lang; which: SheetWhich; data: SheetData; focus: string; onPick: (f: string) => void; onClose: () => void }) {
   const tx = W[lang];
-  const closeRef = useRef<HTMLButtonElement>(null);
   const cur = parseFocus(focus);
   const groups = data.kind === 'matrix' ? data.data.groups : [];
   const [group, setGroup] = useState<'major' | 'minor'>(() => (cur?.kind === 'key' && groups.includes(cur.group) ? cur.group : groups[0] ?? 'major'));
-  useEffect(() => {
-    closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => !isTypingTarget(e) && e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // owner 2026-12-18: a cell with no takes (state 'new') carries no word at all
   const mark = (s: CellState) =>
     s === 'new' ? null : (
@@ -729,10 +711,10 @@ function FocusSheetPanel({ lang, which, data, focus, onPick, onClose }: { t: Str
           const id = focusIdOf({ kind: 'family', family: f.id });
           return (
             <li key={f.id}>
-              <button type="button" className={`wk-sh-row ${focus === id ? 'on' : ''}`} aria-pressed={focus === id} onClick={() => onPick(id)} data-sheet-family={f.id}>
+              <Tap className={`wk-sh-row ${focus === id ? 'on' : ''}`} aria-pressed={focus === id} onClick={() => onPick(id)} data-sheet-family={f.id}>
                 <span dir="auto">{f.title[lang]}</span>
                 {mark(f.state)}
-              </button>
+              </Tap>
             </li>
           );
         })}
@@ -742,24 +724,16 @@ function FocusSheetPanel({ lang, which, data, focus, onPick, onClose }: { t: Str
     const keys = data.data.keys.filter((k) => k.group === group);
     body = (
       <>
-        {groups.length > 1 && (
-          <div className="wk-sh-groups" role="radiogroup" aria-label={tx.sheet.key}>
-            {groups.map((g) => (
-              <button key={g} type="button" role="radio" aria-checked={group === g} className={`wk-pill ${group === g ? 'on' : ''}`} onClick={() => setGroup(g)} data-sheet-group={g}>
-                {tx.group[g]}
-              </button>
-            ))}
-          </div>
-        )}
+        {groups.length > 1 && <Segmented size="sm" value={group} options={groups.map((g) => ({ id: g, label: tx.group[g] }))} onChange={setGroup} label={tx.sheet.key} data-sheet-groups="1" />}
         {keys.length > 0 && (
-          <div className="wk-sh-keys">
+          <div className="wk-sh-grid">
             {keys.map((k) => {
               const id = focusIdOf({ kind: 'key', root: k.root, group: k.group });
               return (
-                <button key={id} type="button" className={`wk-sh-key ${focus === id ? 'on' : ''}`} aria-pressed={focus === id} aria-label={`${keyName(k.root, k.group === 'minor')} ${tx.group[k.group]}${k.state === 'new' ? '' : ` · ${tx.state[k.state]}`}`} onClick={() => onPick(id)} data-sheet-key={k.root}>
+                <Tap key={id} className={`wk-sh-key ${focus === id ? 'on' : ''}`} aria-pressed={focus === id} aria-label={`${keyName(k.root, k.group === 'minor')} ${tx.group[k.group]}${k.state === 'new' ? '' : ` · ${tx.state[k.state]}`}`} onClick={() => onPick(id)} data-sheet-key={k.root}>
                   <b dir="ltr">{keyName(k.root, k.group === 'minor')}</b>
                   {mark(k.state)}
-                </button>
+                </Tap>
               );
             })}
           </div>
@@ -787,10 +761,10 @@ function FocusSheetPanel({ lang, which, data, focus, onPick, onClose }: { t: Str
                 const id = focusIdOf({ kind: 'rung', rung: r.rung, group: r.group });
                 return (
                   <li key={id}>
-                    <button type="button" className={`wk-sh-row ${curRung === id ? 'on' : ''}`} aria-pressed={curRung === id} onClick={() => onPick(id)} data-sheet-rung={r.rung}>
+                    <Tap className={`wk-sh-row ${curRung === id ? 'on' : ''}`} aria-pressed={curRung === id} onClick={() => onPick(id)} data-sheet-rung={r.rung}>
                       <span dir="auto">{r.title[lang]}</span>
                       {mark(r.state)}
-                    </button>
+                    </Tap>
                   </li>
                 );
               })}
@@ -801,17 +775,9 @@ function FocusSheetPanel({ lang, which, data, focus, onPick, onClose }: { t: Str
     ) : null;
   }
   return (
-    <div className="wk-sh-back" onClick={(e) => e.target === e.currentTarget && onClose()} data-focus-sheet-open={which}>
-      <section className="wk-sh" role="dialog" aria-modal="true" aria-label={tx.sheet[which]}>
-        <header className="wk-sh-h">
-          <h3 dir="auto">{tx.sheet[which]}</h3>
-          <button ref={closeRef} type="button" className="icon-btn" onClick={onClose} aria-label={tx.close}>
-            <Icon k="close" size={18} />
-          </button>
-        </header>
-        {body ?? <p className="field-hint">{tx.sheetEmpty}</p>}
-      </section>
-    </div>
+    <Sheet lang={lang} onClose={onClose} title={tx.sheet[which]} data-focus-sheet-open={which}>
+      <div className="wk-sh">{body ?? <p className="field-hint">{tx.sheetEmpty}</p>}</div>
+    </Sheet>
   );
 }
 
@@ -870,14 +836,13 @@ function StudioWorkoutCard({ t, lang, blocks, run, nextLine, edited, onStart, on
         <i style={{ width: `${usedPct}%` }} />
       </div>
       {extra}
-      <button className="btn primary wk-start st-cta" data-continue="1" onClick={onStart}>
-        <Icon k="play" size={18} />
-        <span>{curLabel ? `${active ? sx.cont : sx.start} · ${curLabel}` : active ? sx.cont : sx.start}</span>
-      </button>
+      <Button size="lg" variant="primary" block className="wk-start" data-continue="1" onClick={onStart} icon={<Icon k="play" size={18} />}>
+        {curLabel ? `${active ? sx.cont : sx.start} · ${curLabel}` : active ? sx.cont : sx.start}
+      </Button>
       {edited && (
-        <button className="link wk-edited st-tlink" onClick={onReset}>
+        <Button size="sm" variant="ghost" className="wk-edited" onClick={onReset}>
           {tx.edited} · {tx.reset}
-        </button>
+        </Button>
       )}
     </section>
   );
@@ -924,12 +889,12 @@ function BetweenBlocks({ t, lang, run, onNext, onMore, onEnd, pieceName }: { t: 
       </p>
       <Handoff lang={lang} area={blockLabel(t, next.target, lang, next.id)} sub={blockSubName(next.target, lang, pieceName)} paused={paused} onGo={onNext} />
       <div className="wk-run-actions">
-        <button className="btn small ghost" onClick={onMore} data-more="1">
+        <Button size="sm" variant="ghost" onClick={onMore} data-more="1">
           {tx.more}
-        </button>
-        <button className="btn small ghost" onClick={onEnd}>
+        </Button>
+        <Button size="sm" variant="ghost" onClick={onEnd}>
           {tx.end}
-        </button>
+        </Button>
       </div>
     </main>
   );
@@ -942,11 +907,11 @@ function FeedbackChips({ lang, onFeedback }: { lang: Lang; onFeedback: (f: 'easy
   return (
     <div className="wk-howwas">
       <h2>{tx.howWas}</h2>
-      <div className="intake-chips" role="radiogroup" aria-label={tx.howWas}>
+      <div className="wk-howwas-chips" role="group" aria-label={tx.howWas}>
         {(['easy', 'right', 'hard', 'long'] as const).map((f) => (
-          <button key={f} type="button" role="radio" aria-checked={picked === f} className={`chip ${picked === f ? 'on' : ''}`} onClick={() => (setPicked(f), onFeedback(f))} data-feedback={f}>
+          <Chip key={f} on={picked === f} onClick={() => (setPicked(f), onFeedback(f))} data-feedback={f}>
             {tx.fb[f]}
-          </button>
+          </Chip>
         ))}
       </div>
     </div>
@@ -1000,13 +965,13 @@ export function WorkoutRunScreen({ t, lang, run, onGo, onBlockDone, onSkip, onEn
             {fill(tx.plusSub, { b: blockLabel(t, nextB.target, lang, nextB.id) })}
           </p>
         )}
-        <button className="btn primary" onClick={() => onPlusFive(nextB?.id ?? '')} data-plus5="1">
-          <Icon k="play" /> {tx.plusYes}
-        </button>
+        <Button size="lg" variant="primary" onClick={() => onPlusFive(nextB?.id ?? '')} data-plus5="1" icon={<Icon k="play" />}>
+          {tx.plusYes}
+        </Button>
         <div className="wk-run-actions">
-          <button className="btn small ghost" onClick={onFinish} data-plus5-no="1">
+          <Button size="sm" variant="ghost" onClick={onFinish} data-plus5-no="1">
             {tx.plusNo}
-          </button>
+          </Button>
         </div>
       </main>
     );
@@ -1063,32 +1028,35 @@ export function WorkoutRunScreen({ t, lang, run, onGo, onBlockDone, onSkip, onEn
           )}
           {!b.id.startsWith('listen-') && (
             <>
-          <label className="toggle-row">
-            <input type="checkbox" checked={metro} onChange={(e) => setMetro(e.target.checked)} />
-            <span>
-              {tx.metronome} <b dir="ltr">♩ = {bpm}</b>
-            </span>
-          </label>
-          <input type="range" min={40} max={200} value={bpm} onChange={(e) => setBpm(Number(e.target.value))} aria-label={tx.metronome} />
+          <Toggle
+            checked={metro}
+            onChange={setMetro}
+            label={
+              <>
+                {tx.metronome} <bdi dir="ltr">♩ = {bpm}</bdi>
+              </>
+            }
+          />
+          <Slider min={40} max={200} value={bpm} onChange={setBpm} label={tx.metronome} />
             </>
           )}
           <textarea className="wk-note" placeholder={tx.note} value={note} onChange={(e) => setNote(e.target.value)} rows={3} />
-          <button className="btn primary" onClick={() => onBlockDone(now - t0, note.trim() || undefined)}>
-            ✓ {tx.blockDone}
-          </button>
+          <Button size="lg" variant="primary" onClick={() => onBlockDone(now - t0, note.trim() || undefined)} icon={<Icon k="check" size={18} />}>
+            {tx.blockDone}
+          </Button>
         </>
       ) : (
-        <button className="btn primary" onClick={onGo} data-wk-go={resumable ? 'resume' : 'go'}>
-          <Icon k="play" /> {resumable ? (lang === 'he' ? 'להמשיך מאיפה שעצרתם' : 'Continue where you stopped') : tx.go}
-        </button>
+        <Button size="lg" variant="primary" onClick={onGo} data-wk-go={resumable ? 'resume' : 'go'} icon={<Icon k="play" />}>
+          {resumable ? (lang === 'he' ? 'להמשיך מאיפה שעצרתם' : 'Continue where you stopped') : tx.go}
+        </Button>
       )}
       <div className="wk-run-actions">
-        <button className="btn small ghost" onClick={onSkip}>
-          ⇥ {tx.skipBlock}
-        </button>
-        <button className="btn small ghost" onClick={onEnd}>
+        <Button size="sm" variant="ghost" onClick={onSkip} icon={<Icon k="skip" size={14} />}>
+          {tx.skipBlock}
+        </Button>
+        <Button size="sm" variant="ghost" onClick={onEnd}>
           {tx.end}
-        </button>
+        </Button>
       </div>
     </main>
   );

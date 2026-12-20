@@ -8,7 +8,7 @@
 // exclamation marks.
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { Button } from '../kit';
+import { Button, Tap } from '../kit';
 import { Icon, type IconKey } from '../icons';
 import { PracticeCalendar } from '../OverTimeCharts';
 import { SmallLine } from '../ProgressOverTime';
@@ -110,7 +110,7 @@ function MinutesBars({ g, lang }: { g: Extract<GraphChoice, { kind: 'minutes' }>
 
 function Graph({ g, lang }: { g: GraphChoice; lang: Lang }) {
   // §6.6: the calendar and lines in accent tints (never a course hue that may be yellow)
-  const color = 'var(--c2-acc, #6250d6)';
+  const color = 'var(--c2-acc)';
   const title = graphTitle(g)[lang];
   return (
     <section className="sf-card sf-block se-graph" data-graph-kind={g.kind}>
@@ -266,14 +266,14 @@ export function WorkoutDebrief({ lang, reward: r, momentum, feedback, onShare, o
         <>
           {/* each number once: the week is the facts card's; the month and the year show only when they hold more */}
           {totals.length > 0 && (
-            <button type="button" className="sf-card se-totals" onClick={onTotals} disabled={!onTotals} aria-label={S.totals[lang]} data-se-totals={totals.map((c) => c.k).join(' ')}>
+            <Tap className="sf-card se-totals" onClick={onTotals} disabled={!onTotals} aria-label={S.totals[lang]} data-se-totals={totals.map((c) => c.k).join(' ')}>
               {totals.map(({ k, ms }) => (
                 <span key={k}>
                   <small>{S[k][lang]}</small>
                   <b>{hm(ms, lang)}</b>
                 </span>
               ))}
-            </button>
+            </Tap>
           )}
           <Graph g={r.graph} lang={lang} />
           {r.raiseGoal && onRaiseGoal && !raised && (

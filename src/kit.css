@@ -547,6 +547,14 @@
 :root:root .k-switch:disabled { opacity: 0.5; cursor: default; }
 :root:root .k-switch:focus-visible { outline: 3px solid var(--c2-acc); outline-offset: 2px; }
 
+/* Tap (Stage 1): a plain pressable surface; the screen's class draws it on tokens */
+/* (plain weight on purpose: any screen class on the surface draws over the reset) */
+.k-tap { appearance: none; -webkit-appearance: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; min-width: 0; }
+.k-tap:focus-visible { outline: 3px solid var(--c2-acc); outline-offset: 2px; }
+.k-tap:disabled { cursor: default; }
+/* Slider: the range on the accent */
+:root:root .k-slider { width: 100%; min-height: 44px; margin: 0; accent-color: var(--c2-acc); background: none; cursor: pointer; }
+
 /* Field: a label, one control (input or select), one quiet line */
 :root:root .k-field { display: grid; gap: var(--space-2); margin: 0 0 var(--space-6); min-width: 0; }
 :root:root .k-field-l { font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--ink-soft); }
