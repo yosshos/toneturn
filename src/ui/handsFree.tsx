@@ -15,6 +15,7 @@ import { tts } from './services';
 import { Icon } from './icons';
 import { glueTempo } from '../engine/drills/isoLatin';
 import { clearMarksNow } from './MarksClear';
+import { blockOver, expireBlock, pauseActivity, resumeActivity } from './activity';
 
 type Lang = 'he' | 'en';
 type T2 = { en: string; he: string };
@@ -101,6 +102,12 @@ export interface HfLoopDeps {
   onChange(): void;
   /** A host holds the next take for a moment (an open report window): given the take's start, true = the host will start it. */
   defer?: (go: () => void) => boolean;
+  /**
+   * The workout's block time is up (activity.ts blockOver): the next take belongs to the next block, so none starts and
+   * `onTimeUp` hands over (walk 2026-12-20: a fresh reading item drew another passage for ~3 min after its block's time).
+   */
+  timeUp?: () => boolean;
+  onTimeUp?: () => void;
   gapMs?: number;
   /** The backstop cap of this class when `speak` already runs under speechWithCap (the hook below): the ceiling. */
   capMs?: (lines: string[]) => number;
@@ -145,7 +152,9 @@ export class HandsFreeLoop {
     this.act = null;
     this.show = null;
     this.d.onChange();
-    if (a && !this.d.defer?.(a)) a?.();
+    if (!a) return;
+    if (this.d.timeUp?.()) return this.d.onTimeUp?.();
+    if (!this.d.defer?.(a)) a();
   }
   /** After a take: show and say `line`, then run `act` (the next take). `rest`: a break is suggested — held until Resume. */
   schedule(line: T2, clean: boolean | null, act: () => void, o: { ahead?: boolean; rest?: boolean } = {}) {
@@ -199,6 +208,8 @@ export function useHandsFree(lang: Lang, o: { defer?: (go: () => void) => boolea
       capMs: speechCeilingMs, // `speak` above runs under speechWithCap; the loop's own cap is only the ceiling behind it
       onChange: () => setRev((n) => n + 1),
       defer: (go) => opts.current.defer?.(go) ?? false,
+      timeUp: blockOver,
+      onTimeUp: expireBlock,
     });
   const loop = ref.current;
   useEffect(() => () => loop.stop(), [loop]);
@@ -206,6 +217,12 @@ export function useHandsFree(lang: Lang, o: { defer?: (go: () => void) => boolea
   const he = lang === 'he';
   const hf = loop.show;
   const paused = loop.paused;
+  // a pause (or a suggested rest) is no active time: the block's clock stops with it, the 15 s input grace included
+  useEffect(() => {
+    if (!paused) return;
+    pauseActivity();
+    return () => resumeActivity();
+  }, [paused]);
   /** The bar over a review; `lineAttrs` rides on its line (Drills: the diagnosis line marker). */
   const barWith = (lineAttrs?: Record<string, string>) =>
     hf ? (

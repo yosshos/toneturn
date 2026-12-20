@@ -4,6 +4,7 @@
 // families go to "General technique". Pure: the screen asks for one page; mastery reuses keyMastery's item measure.
 
 import type { Drill, DrillSettings, ItemState } from './types';
+import { countNoun } from '../plural';
 import type { FamilyDef, LevelDef } from './generate';
 import { itemTargetBpm, levelDone, specDrills } from './plan';
 import { coolingDown, itemStatus } from './itemStatus';
@@ -283,8 +284,8 @@ export function keyLine(m: Pick<Measure, 'takes' | 'cleanTakes' | 'activeMs' | '
   const min = Math.round(m.activeMs / 60000);
   const mins = min >= 1 ? (he ? ` · ${min} דק׳` : ` · ${min} min`) : '';
   if (m.clean > 0) return (he ? `${m.clean} עברו` : `${m.clean} passed`) + mins;
-  if (m.cleanTakes > 0) return (he ? `${m.cleanTakes} נקיות` : `${m.cleanTakes} clean`) + mins;
-  return (he ? `${m.takes} נגינות` : `${m.takes} ${m.takes === 1 ? 'take' : 'takes'}`) + mins;
+  if (m.cleanTakes > 0) return (he ? countNoun(m.cleanTakes, 'נקיות', 'he') : `${m.cleanTakes} clean`) + mins;
+  return (he ? countNoun(m.takes, 'נגינות', 'he') : countNoun(m.takes, 'takes', 'en')) + mins;
 }
 
 /** Every drill on a page tab (technique rows only, or with the application rows). */

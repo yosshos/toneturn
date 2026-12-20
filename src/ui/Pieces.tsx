@@ -59,7 +59,7 @@ import { courseOfPiece } from '../engine/takes/read';
 import { isImport, loadPieces, savePieces, type StoredPiece } from '../storage/pieceStore';
 import { scoreRecords, requestPersist } from '../storage/myScores';
 import { activityStore } from '../storage/activity';
-import { holdTake } from './activity';
+import { holdTake, pauseActivity, resumeActivity } from './activity';
 import { pieceSessionId } from '../engine/activity';
 import { noteSubject } from '../storage/sessionSubjects';
 import { normCourse } from '../engine/courses';
@@ -1455,6 +1455,12 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   const [summary, setSummary] = useState<{ data: PieceSummaryData; frame: Frame; streak: string | null; stale?: boolean } | null>(null);
   /** Owner 2026-12-05: Pause — nothing plays, speaks or starts until Resume (or End session). */
   const [paused, setPaused] = useState(false);
+  // a pause is no active time for the workout's block (the 15 s input grace included)
+  useEffect(() => {
+    if (!paused) return;
+    pauseActivity();
+    return () => resumeActivity();
+  }, [paused]);
   /** Owner 2026-12-20: the whole take screen is the take frame (html[data-taking], takeFrame.ts useTakeFrame) — the count-in, a
    *  take, the gap with Toni's line, a Pause, the rest question: one compact line + the score, the same top and height all the
    *  way, so nothing jumps between two takes or on Resume. Only the exit / entry / learned screens and a variant take leave it. */

@@ -8,20 +8,10 @@
 // item's own passage has (so the screen keeps its size), else keeps its own generated passage (the gap filler).
 
 import type { Drill } from '../drills/types';
-import { familyById, itemTargetBpm, seedItemTarget } from '../drills/plan';
-import { contentTier } from '../contentTier';
-import { pickLadderExcerpt, stageBars, type LadderIn, type Stage } from './ladder';
+import { itemTargetBpm, seedItemTarget } from '../drills/plan';
+import { pickLadderExcerpt, readingLevelOfKind, stageBars, type LadderIn, type Stage } from './ladder';
 
-const LEVEL_OF_KIND = new Map<string, number | null>();
-/** The reading level (content tier) of a k-read kind; null = not a graded reading step. */
-export function readingLevelOfKind(kind: string): number | null {
-  if (LEVEL_OF_KIND.has(kind)) return LEVEL_OF_KIND.get(kind)!;
-  // looked up in the k-read family itself (no kind-prefix check: courseWiring CR-PREFIX-2); memoized per kind
-  const lv = familyById('k-read')?.levels.find((l) => l.specs.some((s) => s.kind === kind));
-  const t = lv ? contentTier(lv.id) : null;
-  LEVEL_OF_KIND.set(kind, t);
-  return t;
-}
+export { readingLevelOfKind };
 
 /** The ladder stage whose length is the largest that fits in the item's own passage (a shorter passage: stage a). */
 export function stageOfLength(level: number, bars: number): Stage {

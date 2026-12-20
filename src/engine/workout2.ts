@@ -1079,6 +1079,27 @@ export function roundSig(items: readonly unknown[]): string {
 export const repeatsRound = (r: WorkoutRun, blockId: string, sig: string): boolean => r.rounds?.[blockId] === sig;
 export const noteRound = (r: WorkoutRun, blockId: string, sig: string): WorkoutRun => (r.rounds?.[blockId] === sig ? r : { ...r, rounds: { ...(r.rounds ?? {}), [blockId]: sig } });
 export const blockLeftMs = (r: WorkoutRun, i = r.at) => (r.blocks[i] ? Math.max(0, r.blocks[i].minutes * 60000 - (r.used[r.blocks[i].id] ?? 0)) : 0);
+/**
+ * SPEC-WORKOUT-PICKER §5: what the Repertoire block opens. Its own piece or tune when it was planned with one; else the one in
+ * progress NOW (today's plan, built through the offer gate): a run saved before a piece was chosen still opens it straight
+ * away. Neither = the picker (walk 2026-12-20: show it only when nothing is in progress). A piece wins over a tune.
+ */
+export type RepPick = { piece?: string; tune?: { id: string; role: string } };
+export function repertoireOpens(own: RepPick, planned: RepPick | null | undefined): RepPick {
+  if (own.piece || own.tune) return own;
+  if (planned?.piece) return { piece: planned.piece };
+  return planned?.tune ? { tune: planned.tune } : {};
+}
+/**
+ * What is left of block `i` while a live screen runs it: the run's own number less the active time played there and not
+ * booked yet (App's live clock books it every 5 s). <= 0: the block's time is up — the next take belongs to the next block.
+ */
+export const liveLeftMs = (r: WorkoutRun, i: number, activeTotal: number, credited: number): number => blockLeftMs(r, i) - Math.max(0, activeTotal - credited);
+/**
+ * Whole minutes for a time left, the way the plan counts them (a plan's blocks are whole minutes, the block summary rounds):
+ * to the nearest, never 0 while time remains. Walk 2026-12-20: 541 s left was shown as "10 min" (rounded up) for a 9-min block.
+ */
+export const minutesOf = (ms: number): number => (ms > 0 ? Math.max(1, Math.round(ms / 60000)) : 0);
 export const runLeftMs = (r: WorkoutRun) => r.blocks.slice(r.at).reduce((a, _b, k) => a + blockLeftMs(r, r.at + k), 0);
 /** Count a session's active time (capped at 60 s per item: pauses and wandering off don't count). */
 export function addSession(r: WorkoutRun, ms: number, items: number, right: number, stepId?: string, blockId?: string): WorkoutRun {

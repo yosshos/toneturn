@@ -10,17 +10,24 @@ export const IDLE_MS = 15_000;
  * consecutive moments (the start, each input, the end) counts up to `idle`. With no input at all only the first
  * `idle` ms count (the player looked at the screen and left).
  */
-export function activeSpan(inputs: readonly number[], from: number, to: number, idle = IDLE_MS): number {
+export function activeSpan(inputs: readonly number[], from: number, to: number, idle = IDLE_MS, paused: readonly PausedSpan[] = []): number {
   if (to <= from) return 0;
   const pts = inputs.filter((t) => t > from && t < to).sort((a, b) => a - b);
   let last = from;
   let sum = 0;
   for (const t of [...pts, to]) {
-    sum += Math.min(idle, t - last);
+    const a = last;
+    const b = last + Math.min(idle, t - last);
+    // the counted stretch of this gap, less what the player had paused (a pause is not activity, the grace included)
+    let len = b - a;
+    for (const [p0, p1] of paused) len -= Math.max(0, Math.min(b, p1) - Math.max(a, p0));
+    sum += Math.max(0, len);
     last = t;
   }
   return sum;
 }
+/** A pause: from its start to its end (Infinity while it is still on). */
+export type PausedSpan = readonly [from: number, to: number];
 
 /** A take's own time is capped here (a take left running counts no further). */
 export const TAKE_CAP_MS = 10 * 60_000;
@@ -43,6 +50,7 @@ export function takeActiveMs(o: { model: number; firstNoteAt: number | null; sto
 /** A small store of input times (newest last), at most one per `minGap` ms and at most `max` kept. */
 export class InputLog {
   private ts: number[] = [];
+  private paused: [number, number][] = [];
   constructor(
     private readonly max = 4000,
     private readonly minGap = 200,
@@ -53,9 +61,23 @@ export class InputLog {
     this.ts.push(t);
     if (this.ts.length > this.max) this.ts.splice(0, this.ts.length - this.max);
   }
-  /** Active ms since `from` (to `now`) by the W3 rule. */
+  /** The player paused (the run's Pause, a suggested rest): no active time counts until `resume`, the 15 s grace included. */
+  pause(t: number): void {
+    if (this.paused.length && this.paused[this.paused.length - 1][1] === Infinity) return;
+    this.paused.push([t, Infinity]);
+    if (this.paused.length > 400) this.paused.splice(0, this.paused.length - 400);
+  }
+  resume(t: number): void {
+    const last = this.paused[this.paused.length - 1];
+    if (last && last[1] === Infinity) last[1] = Math.max(last[0], t);
+  }
+  get isPaused(): boolean {
+    const last = this.paused[this.paused.length - 1];
+    return !!last && last[1] === Infinity;
+  }
+  /** Active ms since `from` (to `now`) by the W3 rule, pauses taken out. */
   activeSince(from: number, now: number, idle = IDLE_MS): number {
-    return activeSpan(this.ts, from, now, idle);
+    return activeSpan(this.ts, from, now, idle, this.paused);
   }
   /** The latest input time (null: none yet). */
   lastAt(): number | null {

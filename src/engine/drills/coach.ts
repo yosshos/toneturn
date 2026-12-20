@@ -448,6 +448,18 @@ function firstTogether(fam: FamilyDef): number {
 export const sessionStartOf = (c: Pick<CoachState, 'startedAt' | 'clockShift' | 'seed'>): number =>
   c.clockShift !== undefined ? c.startedAt - c.clockShift : c.seed ?? c.startedAt;
 
+/**
+ * The session's clocks moved on by `ms` of time not played (a saved run resumed after a break: storage/coachRun.ts
+ * resumedState; the player's Pause: Drills): its length, the visit's budget and the closing count the time played. Only
+ * `startedAt` and the visit's start move; `sessionStartOf` still tells the real start. A copy.
+ */
+export function shiftedBy(c: CoachState, ms: number): CoachState {
+  if (!(ms > 0)) return c;
+  const s: CoachState = { ...c, clockShift: (c.clockShift ?? (c.seed !== undefined ? c.startedAt - c.seed : 0)) + ms, startedAt: c.startedAt + ms };
+  if (c.ks) s.ks = { ...c.ks, visitAt: c.ks.visitAt + ms };
+  return s;
+}
+
 /** The family's first level the player is not yet solid in, from their background (no background → the first level). */
 export function coachStart(fam0: FamilyDef, items: Record<string, ItemState>, order: Order, now = Date.now(), bg: CoachBackground = {}): CoachState {
   // SPEC-VARIATION-STEPS §2.6: the step-down returns left owed in an earlier session come back with their items
