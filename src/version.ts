@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.233.1',
+    date: '2026-12-20',
+    en: ['Piece practice: a clean screen during the whole take (only Pause, Listen and Clear marks), feedback in a small floating line; nothing comes back after Resume', 'MIDI: the take no longer ends before the last notes of a passage', 'One more étude: Czerny Op. 299 No. 6'],
+    he: ['תרגול יצירה: מסך נקי לאורך כל הטייק (רק השהיה, הקשבה וניקוי סימונים), משוב בשורה צפה קטנה; שום דבר לא חוזר אחרי המשך', 'MIDI: הטייק כבר לא נגמר לפני התווים האחרונים של קטע', 'עוד אטיוד: צ׳רני אופוס 299 מס׳ 6'],
+  },
+  {
     version: '0.233.0',
     date: '2026-12-20',
     en: ['Licks now live inside Drills > Improvisation > Vocabulary; your lick progress is kept', 'By-ear practice: notes stay hidden until you play them right; hear a phrase in one key, play it in another', 'Encore phrases run on the shared practice screen', 'Etudes are part of Repertoire, beside Pieces; five new Czerny Op. 849 etudes', 'Classical harmony steps at levels 6-8 and 14 new steps at levels 1-4', 'The other hand shows in grey on every one-hand exercise and is graded if you play it', 'Triplets and 6/8 are written correctly on the staff', 'The daily workout plans Ear and Drums by all their areas', 'Jazz-only learners start on blues and shells; no pop or jazz items on the classical track', 'No jump when you resume after a pause'],
