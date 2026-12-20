@@ -201,8 +201,8 @@
    marks on the staff). Checked in tests/feedbackColours.test.ts: on-fill text ≥ 4.5:1, page text ≥ 4.5:1 on the card,
    and the three fills stay apart under deuteranopia / protanopia / tritanopia. */
 :root:root:root {
-  --fb-right: #0b8f80; /* owner 2026-12-20 (session-graph mockup): ONE right colour, app-wide */
-  --fb-right-on: #1e1033;
+  --fb-right: #088577; /* owner 2026-12-20 mockup #0b8f80, one step darker so white on it reaches 4.53:1 */
+  --fb-right-on: #ffffff;
   --fb-right-text: #0a6e63;
   --fb-right-soft: #e3f7f4;
   --fb-wrong: #d6304f; /* owner 2026-12-20 (unchanged) */
@@ -229,6 +229,8 @@
 }
 /* dark and high-contrast: the fills stay (the wrong one a step lighter, with ink on it); words on the page go light */
 :root:root:root:is([data-theme='dark'], [data-theme='contrast']) {
+  --fb-right: #14a796; /* dark: a lighter step of the same teal, ink on it; keeps right/wrong apart under protanopia */
+  --fb-right-on: #1e1033;
   --fb-wrong: #e8466a;
   --fb-wrong-on: #1e1033;
   --fb-right-text: #3fe0cc;

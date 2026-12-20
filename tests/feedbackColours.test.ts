@@ -128,11 +128,11 @@ describe('feedback colours: one set of tokens', () => {
     expect(sels.length).toBeGreaterThan(10);
     for (const s of sels) for (const one of s.split(/,(?![^(]*\))/)) expect(one.trim(), one).toMatch(/^:root:root:root|^\.fb-mark|^\.feedback > \.fb-mark/);
   });
-  // Owner 2026-12-20 (docs/mockups/session-graph.html): ONE right colour app-wide, #0b8f80; almost #c27c00, wrong #d6304f.
+  // Owner 2026-12-20 (docs/mockups/session-graph.html): ONE right colour app-wide, #0b8f80 taken one step darker (#088577) so white text on it passes 4.5:1; almost #c27c00, wrong #d6304f.
   // The owner's right fill reaches 4.46:1 with the ink on it (white 4.0:1), so its on-fill floor is 4.4 (the words on a
   // right fill are large: an answer tile's label, a mark's glyph); every other pair keeps 4.5.
   it('the fills are the owner-chosen ones (2026-12-20)', () => {
-    expect([light['--fb-right'], light['--fb-almost'], light['--fb-wrong']]).toEqual(['#0b8f80', '#c27c00', '#d6304f']);
+    expect([light['--fb-right'], light['--fb-almost'], light['--fb-wrong']]).toEqual(['#088577', '#c27c00', '#d6304f']);
   });
   for (const [theme, page] of [['light', '#ffffff'], ['dark', '#1f1533']] as const)
     it(`every fill is a readable mark on the ${theme} card (≥ 3:1, non-text)`, () => {
@@ -142,7 +142,7 @@ describe('feedback colours: one set of tokens', () => {
   for (const [theme, t, page] of [['light', light, '#ffffff'], ['dark', dark, '#1e1033']] as const)
     it(`readable in ${theme}: text on each fill and each state's words on the page ≥ 4.5:1`, () => {
       for (const s of STATES) {
-        expect(contrast(t[`--fb-${s}`], t[`--fb-${s}-on`]), `${s} on-fill`).toBeGreaterThanOrEqual(s === 'right' ? 4.4 : 4.5);
+        expect(contrast(t[`--fb-${s}`], t[`--fb-${s}-on`]), `${s} on-fill`).toBeGreaterThanOrEqual(4.5);
         expect(contrast(t[`--fb-${s}-text`], page), `${s} text`).toBeGreaterThanOrEqual(4.5);
       }
     });
