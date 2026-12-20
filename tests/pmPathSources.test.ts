@@ -43,7 +43,7 @@ describe('§5.0 sections', () => {
 });
 
 describe('§5.1 step status (order and closing rules)', () => {
-  const f = (o: Partial<StepFacts>): StepFacts => ({ kind: 'topic', opened: true, stars: 0, secured: false, tier: 2, areaLevel: null, ...o });
+  const f = (o: Partial<StepFacts>): StepFacts => ({ kind: 'topic', opened: true, stars: 0, secured: false, tier: 2, subLevel: null, ...o });
   it('normal rules on the 3-star scale', () => {
     expect(pathStepStatus(f({ opened: false })).status).toBe('new');
     expect(pathStepStatus(f({ stars: 2 })).status).toBe('learning');
@@ -51,7 +51,7 @@ describe('§5.1 step status (order and closing rules)', () => {
     expect(pathStepStatus(f({ stars: 5, secured: true }))).toEqual({ status: 'closed', tick: true, refresh: false });
   });
   it('closed once the area level ≥ the step tier; ✓ kept with refresh; the quick-check ✓; Placed is hollow', () => {
-    expect(pathStepStatus(f({ areaLevel: 2 })).status).toBe('closed');
+    expect(pathStepStatus(f({ subLevel: 2 })).status).toBe('closed');
     expect(pathStepStatus(f({ stars: 1, everTicked: true }))).toEqual({ status: 'learning', tick: true, refresh: true });
     expect(pathStepStatus(f({ stars: 1, quickPassed: true, placed: true })).tick).toBe(true);
     expect(pathStepStatus(f({ placed: true, stars: 3 })).status).toBe('placed'); // topic: until an own ✓
@@ -60,7 +60,7 @@ describe('§5.1 step status (order and closing rules)', () => {
     expect(pathStepStatus(f({ kind: 'technique', placed: true, stars: 1 })).status).toBe('placed');
   });
   it('games never close by play (introduced); checkpoints close only by their round / take; known by evidence', () => {
-    expect(pathStepStatus(f({ kind: 'game', played: true, stars: 3, secured: true, areaLevel: 8 }))).toEqual({ status: 'introduced', tick: false, refresh: false });
+    expect(pathStepStatus(f({ kind: 'game', played: true, stars: 3, secured: true, subLevel: 8 }))).toEqual({ status: 'introduced', tick: false, refresh: false });
     expect(pathStepStatus(f({ kind: 'checkpoint', stars: 3, secured: true })).status).toBe('learning');
     expect(pathStepStatus(f({ kind: 'checkpoint', checkpointPassed: true })).status).toBe('closed');
     expect(pathStepStatus(f({ kind: 'concept', opened: false, knownByEvidence: true })).status).toBe('known');

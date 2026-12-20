@@ -116,7 +116,7 @@ export function stepStatusOf(x: UnitStep, ms = x.mstars ?? 0): PathStatus {
     stars: ms >= MASTER_STARS ? PATH_STARS_MAX : Math.min(PATH_STARS_MAX, ms),
     secured: ms >= MASTER_STARS,
     tier: null,
-    areaLevel: null,
+    subLevel: null,
     played: opened,
     checkpointPassed: x.step.kind === 'check' && opened,
   }).status;

@@ -333,7 +333,7 @@ import { keyMatrix, matrixShapeSteps, matrixSummary, type MatrixCell, type Matri
 import { planFamily, rungMinutes, weekKeyFromMatrix, whyCounts, type PlanCell } from '../engine/drills/todayPlan';
 import { learnerAt, startBpm } from '../engine/tempo/firstTempo';
 import { floorBpm, missBars, missBpm, missGrade, missGradeLine, nextMissRun, retryStep, slowerBpm, slowerOffer, type MissGrade, type MissRun, type RetryRun } from '../engine/tempo/step';
-import { coreTier, coreTierJob, dayKeyIfKept, provisionalTier, improvRootOf, keptWeekKey, matrixInst, pianoGatesOf, priorTier, noteMatrixSeen, readMatrixView, saveMatrixView, setPlanAt, todayTech, type TodayTech } from './todayTech';
+import { coreTier, coreTierJob, dayKeyIfKept, provisionalTier, improvRootOf, keptWeekKey, matrixInst, pianoGatesOf, priorTier, selfTier, noteMatrixSeen, readMatrixView, saveMatrixView, setPlanAt, todayTech, type TodayTech } from './todayTech';
 import { coolingDown, heatLevel, itemStatus, withCeiling, type ItemStatus } from '../engine/drills/itemStatus';
 import { keySessionLadder, subDrill, takePlay } from '../engine/drills/stages';
 import { withKeyLead, withKeyRound } from '../engine/practice/keyRound';
@@ -1534,7 +1534,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
     return (
       <main className="drills-screen" data-drills="keypage">
         {head(keyHeadTitle(view.root, kGroup, lang), () => (view.from ? setView(view.from) : opened ? onBack() : setView({ k: 'hub' })))}
-        <KeyPage gained={gainedCells} onRung={(id) => setView({ k: 'keypage', root: view.root, rung: { id, wayIn: view.rung?.wayIn === 'today' ? 'today' : 'practice' }, ...(view.from ? { from: view.from } : {}) })} rung={view.rung ? { id: view.rung.id, wayIn: view.rung.wayIn, where: whereOf?.(view.rung.id) ?? null, onWhere } : undefined} tracks={planRecordOf(settings, courseOfInstrument(ds.instrument))} jazz={inJazz(settings, courseOfInstrument(ds.instrument))} today={todayMarks ? { n: todayMarks.byKey.get(`${kGroup}-${view.root}`) ?? 0, ids: todayMarks.ids } : undefined} matrix={keyMatrixSum} idx={keyIdx} root={view.root} group={kGroup} items={items} lang={lang} ds={ds} onGroup={setKGroup} advanced={keysAdvanced} onOpenKey={(root, g) => (setKGroup(g), setView({ k: 'keypage', root }))} tier={techTier} prior={priorTier(settings, ds, starts)} onCoach={(f, g) => gateRound('by-key', hasCoachRun(`key:${inst}:${g}:${view.root}`), () => setView({ k: 'run', queue: [], i: 0, from: view, coach: f, ladder: true, rk: `key:${inst}:${g}:${view.root}` }), { keyName: keyPageTitle(view.root, g, lang) })} resumable={(g) => hasCoachRun(`key:${inst}:${g}:${view.root}`)} onRun={(q) => setView({ k: 'run', queue: q, i: 0, from: view })} licks={lickPool(items, settings.lickBook)} onImproviseLick={onImproviseLick} onPractise={onPractiseThis} practiseMin={practiseMin} />
+        <KeyPage gained={gainedCells} onRung={(id) => setView({ k: 'keypage', root: view.root, rung: { id, wayIn: view.rung?.wayIn === 'today' ? 'today' : 'practice' }, ...(view.from ? { from: view.from } : {}) })} rung={view.rung ? { id: view.rung.id, wayIn: view.rung.wayIn, where: whereOf?.(view.rung.id) ?? null, onWhere } : undefined} tracks={planRecordOf(settings, courseOfInstrument(ds.instrument))} jazz={inJazz(settings, courseOfInstrument(ds.instrument))} today={todayMarks ? { n: todayMarks.byKey.get(`${kGroup}-${view.root}`) ?? 0, ids: todayMarks.ids } : undefined} matrix={keyMatrixSum} idx={keyIdx} root={view.root} group={kGroup} items={items} lang={lang} ds={ds} onGroup={setKGroup} advanced={keysAdvanced} onOpenKey={(root, g) => (setKGroup(g), setView({ k: 'keypage', root }))} tier={techTier} prior={priorTier(settings, ds, starts)} gatePrior={selfTier(settings, ds)} onCoach={(f, g) => gateRound('by-key', hasCoachRun(`key:${inst}:${g}:${view.root}`), () => setView({ k: 'run', queue: [], i: 0, from: view, coach: f, ladder: true, rk: `key:${inst}:${g}:${view.root}` }), { keyName: keyPageTitle(view.root, g, lang) })} resumable={(g) => hasCoachRun(`key:${inst}:${g}:${view.root}`)} onRun={(q) => setView({ k: 'run', queue: q, i: 0, from: view })} licks={lickPool(items, settings.lickBook)} onImproviseLick={onImproviseLick} onPractise={onPractiseThis} practiseMin={practiseMin} />
       </main>
     );
   if (view.k === 'family')
@@ -1916,9 +1916,9 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
   // docs/mock-drills-levels.html (owner 2026-12-18): each sub-area's own level (progressView subLevel, the area rows' subs)
   // and the session gate's level (keySubGates): the pill, "Now", "above your level", the row bar and the step bands
   const pianoTree = !!tree; // the sub-area ids are the piano's (isPianoSub below): another tree reads no marks
-  const gates = useMemo(() => (pianoTree ? keySubGates(items, priorTier(settings, ds, starts)) : undefined), [pianoTree, items, settings, ds, starts]);
+  const gates = useMemo(() => (pianoTree ? keySubGates(items, selfTier(settings, ds)) : undefined), [pianoTree, items, settings, ds, starts]);
   const subLv = useMemo(() => new Map(cview.areas.flatMap((r) => Object.entries(r.subs ?? {}))), [cview]);
-  const subMarks = (sub: string): SubMarks | null => (pianoTree && isPianoSub(sub) ? subMarksOf(sub, gates?.[sub] ?? Math.max(0, (areaLevel(SUB_AREA[sub].area) ?? 0) - 1), subLv.get(sub) ?? null) : null);
+  const subMarks = (sub: string): SubMarks | null => (pianoTree && gates && isPianoSub(sub) ? subMarksOf(sub, gates[sub] ?? 0, subLv.get(sub) ?? null) : null);
   // the selected area chip in view (Hebrew: a chip past the frame's edge stayed hidden)
   const chipsRef = useRef<HTMLDivElement>(null);
   useEffect(() => {

@@ -126,7 +126,8 @@ export interface StepFacts {
   secured: boolean;
   /** The step's content tier and the area's shown level (closed once level ≥ tier). */
   tier: number | null;
-  areaLevel: number | null;
+  /** Owner 2026-12-20 (area-level-min-rule): the learner's level in the step's own sub-area (never its area's minimum). */
+  subLevel: number | null;
   /** In `ax:all:ticked:8:<k>` (by `tickKey`). */
   everTicked?: boolean;
   /** A `pquick` check passed (all first-try right, ≥ 2 items). */
@@ -170,7 +171,7 @@ export function pathStepStatus(f: StepFacts): StepStatus {
   }
   if (f.kind === 'checkpoint') return f.checkpointPassed ? { status: 'closed', tick: true, refresh: false } : { status: f.opened ? 'learning' : 'new', tick: false, refresh: false };
   const normal = normalStatus(f);
-  const byLevel = f.tier !== null && f.areaLevel !== null && f.areaLevel >= f.tier;
+  const byLevel = f.tier !== null && f.subLevel !== null && f.subLevel >= f.tier;
   if (normal === 'closed' || byLevel) return { status: 'closed', tick: true, refresh: false };
   if (f.everTicked) return { status: normal === 'new' ? 'learning' : normal, tick: true, refresh: true };
   if (f.quickPassed) return { status: normal === 'new' ? 'learning' : normal, tick: true, refresh: false };

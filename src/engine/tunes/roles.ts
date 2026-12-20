@@ -48,7 +48,8 @@ export interface RoleTake {
   clean: boolean;
   /** The level of what the take asked. */
   level: number;
-  /** The learner's level in the Role's area when the take was played (null: none yet). */
+  /** The learner's level in the Role's own sub-area (its key table's: TunesRoleDef.keySub; the area's where that has no level
+   *  yet) when the take was played (null: none yet). Owner 2026-12-20: never the area's minimum. The stored field keeps its name. */
   areaLevel: number | null;
   /** The direction Role only: its choruses, each with its own grade. */
   choruses?: TuneChorus[];

@@ -148,17 +148,21 @@ export function rungSubOf(r: { id: string; block: string; mode?: string; fam?: s
 export const isKeyBasedSub = (g: string): g is PianoSubId => g in SUB_AREA && SUB_AREA[g as PianoSubId].keyKind === 'key' && !SUB_AREA[g as PianoSubId].fresh && !SUB_AREA[g as PianoSubId].roundFree;
 
 /**
- * The gate per sub-area from the progress view (§3.3): the sub-area's level when it has evidence, else one under its
- * area's level or the placement, whichever is higher (0 at the least).
+ * The gate per sub-area from the progress view (§3.3): the sub-area's own level (its practice level or the level the test
+ * placed it at, the higher), else one under its area's level or the self-report, whichever is higher (0 at the least).
  */
-export function subGatesFrom(o: { subLevel: (sub: PianoSubId) => number | null | undefined; areaLevel: (area: PianoAreaId) => number | null | undefined; placed?: number | null }): SubGates {
+export function subGatesFrom(o: { subLevel: (sub: PianoSubId) => number | null | undefined; areaLevel: (area: PianoAreaId) => number | null | undefined; /** The sub-area's own placed level (the level test, `AreaRow.placedSubs`). */ placedSub?: (sub: PianoSubId) => number | null | undefined; /** The floor for a sub-area with neither a level nor a placement: the self-report's tier (todayTech selfTier). */ placed?: number | null }): SubGates {
   const out: SubGates = {};
   const levels: Partial<Record<PianoSubId, number>> = {};
   for (const s of SUB_AREAS) {
     const own = o.subLevel(s.id);
     const area = o.areaLevel(s.area);
-    out[s.id] = own !== null && own !== undefined ? own : Math.max(0, (area ?? 0) - 1, o.placed ?? 0);
-    if (own !== null && own !== undefined) levels[s.id] = own;
+    const placedSub = o.placedSub?.(s.id);
+    const has = (x: number | null | undefined): x is number => x !== null && x !== undefined;
+    // owner 2026-12-20 (area-level-min-rule §4): a sub-area above its area uses its OWN level — its practice level, or the
+    // level the test placed it at, whichever is higher (a placement is where practice enters; it never lowers a level)
+    out[s.id] = has(own) || has(placedSub) ? Math.max(own ?? 0, placedSub ?? 0) : Math.max(0, (area ?? 0) - 1, o.placed ?? 0);
+    if (has(own) || has(placedSub)) levels[s.id] = out[s.id] as number;
   }
   if (Object.keys(levels).length) out.levels = levels;
   return out;

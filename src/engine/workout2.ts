@@ -750,9 +750,9 @@ export function teacherPick<A extends { id: string; lessonId: string }>(as: read
  * workout, the studio level of the improvisation area's level (improvEvidence.ts `studioLevelOf`: owner Q2 2026-12-13,
  * the area measure, never the retired best scores); null without one.
  */
-export function improvLevelToday(levels: readonly { id: string; n: number }[], areaLevel: number | null, blocks: readonly Block[], /** PM §15.4 improv.level: the levels the one offer gate allows (the blues level after the blues scale). */ allow?: (id: string) => boolean): number | null {
+export function improvLevelToday(levels: readonly { id: string; n: number }[], level: number | null, blocks: readonly Block[], /** PM §15.4 improv.level: the levels the one offer gate allows (the blues level after the blues scale). */ allow?: (id: string) => boolean): number | null {
   if (!blocks.some((b) => b.target.kind === 'improv' && (b.target.mode ?? 'improv') === 'improv')) return null;
-  const want = studioLevelOf(areaLevel);
+  const want = studioLevelOf(level);
   const n0 = levels.find((l) => l.n === want)?.n ?? levels[0]?.n ?? null;
   if (!allow || n0 === null) return n0;
   // the highest allowed level at or below today's; none → the first allowed one

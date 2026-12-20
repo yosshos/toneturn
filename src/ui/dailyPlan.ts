@@ -60,6 +60,7 @@ import {
 import { weekStartOn } from '../engine/datedLog';
 import { matrixInst, matrixTierOf, dayKeyIfKept, pianoGatesOf } from './todayTech';
 import { stepOverGate, subCeilingOf, subGapShares, unitLevels, type SubGates } from '../engine/practice/subGate';
+import { SUB_AREAS } from '../engine/subAreas';
 import { closedIndexOf, pickMatches } from '../engine/offer/graph';
 import { legacyStarts, voiceDone, voiceKeptOpen, voicePlaced, voiceStickyRefs } from '../storage/drillStarts';
 import type { Progress } from '../storage/progress';
@@ -425,7 +426,10 @@ export function matrixSource(c: Ctx): DaSource | null {
   // a dose is owed only from area level 3 (Touch: with MIDI); its levels are the family's gated levels up to the current one
   const doseLevels = (kind: 'time' | 'touch'): string[] => doseLevelsOf(fams, DOSE_FAMILY[kind], c.items, c.ds.keyOrder, startsOfCtx(c), learner, c.course, c.day);
   const improvMode = improvModeOf(tracksOf(c.s, c.course));
-  const doseOn = { time: c.course === 'keys' && (areaTier.time ?? -1) >= 3, touch: c.course === 'keys' && c.midi && (areaTier.touch ?? -1) >= 3 };
+  // owner 2026-12-20 (area-level-min-rule §1): a dose is owed from Level 3 in the area or in any sub-area it feeds (Time: Pulse,
+  // Subdivision, Odd meters; Touch: Dynamics, Balance, Articulation, Pedal) — a strong sub-area is not held back by the area's minimum
+  const doseLevel = (area: 'time' | 'touch'): number => Math.max(areaTier[area] ?? -1, ...SUB_AREAS.filter((x) => x.area === area).map((x) => gates?.levels?.[x.id] ?? -1));
+  const doseOn = { time: c.course === 'keys' && doseLevel('time') >= 3, touch: c.course === 'keys' && c.midi && doseLevel('touch') >= 3 };
   // owner 2026-12-20: a learner whose Repertoire is standards only (every track has a tunes repertoire: the jazz-only piano) is planned a
   // Repertoire block from Level 1 (the matrix tier); at Level 0 the area waits. A learner with a pieces track (classical, pop) has the block from the start.
   const repTracks = tracksOf(c.s, c.course).tracks;

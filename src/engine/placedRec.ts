@@ -17,6 +17,10 @@ export interface LiveRec {
   base?: string;
   /** Technique sub-areas placed into (H2 §1.7a; §4.4 `intoAfter`). */
   into?: string[];
+  /** Owner 2026-12-20 (area-level-min-rule §4): the level each sub-area of the area was placed at, by the test's own
+   *  probes (a unit's placed level; never an inferred one without evidence). The sub-area's own gate reads it where it has
+   *  no practice level of its own, or a lower one — a sub-area above its area uses its own level. */
+  subs?: Record<string, number>;
 }
 export interface GoneRec {
   gone: true;

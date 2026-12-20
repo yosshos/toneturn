@@ -143,7 +143,7 @@ import type { DomainId } from '../engine/rating';
 import { adaptEarTest, earTestLesson, puzzleBand, reviewLesson, weekId, weeklyPuzzle } from '../engine/adaptive';
 import { loadRunRungs } from './runRungStore';
 import { SkillMap, openTracksSetting } from './SkillMap';
-import { courseLevelsOf, courseLevelsPayloadOf, improvAreaOf, readingTierOf, trackLevelsOf } from './courseProgress';
+import { courseLevelsOf, courseLevelsPayloadOf, improvAreaOf, readingTierOf, studioSubLevel, trackLevelsOf } from './courseProgress';
 import { courseTrackViewsOf } from './CourseLevels';
 import { NickPrompt } from './Profile';
 import { shortName } from '../engine/pathNames';
@@ -3429,7 +3429,9 @@ export function App() {
     const areas = trackLevelsOf(tt.course, progress).tracks.find((x) => x.track === tt.track)?.areas;
     const areaOfRole = (r: string | undefined) => {
       const def = r ? tt.roles.find((x) => x.id === r) : undefined;
-      return def ? (areas?.find((a) => a.area === def.area)?.level ?? null) : null;
+      // owner 2026-12-20: the Role's own sub-area level (its key table's sub-area), the area's only where the sub-area has no level yet
+      const row = def ? areas?.find((a) => a.area === def.area) : undefined;
+      return def ? ((row?.subs as Record<string, number | null> | undefined)?.[def.keySub] ?? row?.level ?? null) : null;
     };
     const areaLevel = areaOfRole(tr.role);
     // §13.5 a realisation take is graded by its components (the LH, the RH melody or improvisation), each from the one
@@ -7106,7 +7108,7 @@ export function App() {
           vocab={vocabCtx()}
           workout={improvWorkout.current}
           openLevel={improvLevelOpen.current}
-          todayLevel={improvLevelToday(IMPROV_LEVELS, improvAreaOf(wCourse, progress)?.level ?? null, wBlocks, (id) => improvOffered(id, drillSettingsOf(s).instrument ?? 'piano', progress.drillItems ?? {}))}
+          todayLevel={improvLevelToday(IMPROV_LEVELS, studioSubLevel(improvAreaOf(wCourse, progress)), wBlocks, (id) => improvOffered(id, drillSettingsOf(s).instrument ?? 'piano', progress.drillItems ?? {}))}
           tier={rbiTier(s.activeCourse === 'keys' || s.activeCourse === 'guitar' || s.activeCourse === 'bass' ? matrixTierOf(s, drillSettingsOf(s), progress.drillItems ?? {}, startsNow()) : 1, s.rotationTier)}
           dayKey={improvDayKey}
           onTier={(t) => updateSettings({ rotationTier: t })}
