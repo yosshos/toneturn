@@ -102,9 +102,7 @@ import { layerGo } from './PieceDone';
 import type { TouchLine } from '../engine/drills/types';
 import { pieceKeyOf, repCtxOf } from '../engine/repertoireArea';
 import { repStateOf } from '../engine/piece/repState';
-import { RepertoireBar } from './LevelBarContexts';
-import { pieceNameOf } from './LevelBar';
-import { afterRunLine, catalogueText, courseOfInstrument, ladderOf, levelWord, libraryFillsView, pieceLevelNote, repPageLines, RepShelfTop, softLine } from './RepShelf';
+import { afterRunLine, catalogueText, courseOfInstrument, ladderOf, levelWord, pieceLevelNote, repPageLines, softLine } from './RepShelf';
 import { timingOf } from '../engine/piece/teacherMarks';
 import { progressStores } from './courseProgress';
 import { isEtudeLib } from '../engine/etudes';
@@ -859,37 +857,9 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
         <h1>{tx.title}</h1>
         <ReportButton />
       </header>
-      {/* owner 2026-12-13 / 2026-12-18: My pieces is the first block, under the header (the shelf and the bar below it) */}
+      {/* owner 2026-12-13 / 2026-12-18: My pieces is the first block, under the header */}
       <MyPiecesList rows={myPieceCards((pieces ?? []).filter((sp) => pieceInstOf(sp) === instId), lang)} lang={lang} onOpen={setOpen} />
-      {/* §6.1 the "Toward Level N" shelf where learners look for it (owner 2026-12-09); the library keeps the full one */}
-      {/* owner 2026-12-12 (docs/mock-level-progress.html): the Repertoire bar — 3 pieces per level, the nearly passed
-          first; a course without sub-area bars keeps the shelf card */}
-      {courseOfInstrument(instId) && (
-        <RepertoireBar
-          course={courseOfInstrument(instId)!}
-          lang={lang}
-          pieceName={(k) => pieceNameOf(k, lang, pieces ?? [])}
-          onPiece={(key) => {
-            if (key === null) {
-              libraryFillsView(instId);
-              if (onLibrary) onLibrary();
-              return;
-            }
-            void openShelfPiece(null, key, lang).then((id) => (id ? loadPieces().then((ps) => (setPieces(ps), setOpen(id))) : undefined));
-          }}
-          fallback={
-            <RepShelfTop
-              lang={lang}
-              course={courseOfInstrument(instId)!}
-              onOpenPiece={(libId, key) => void openShelfPiece(libId, key, lang).then((id) => (id ? loadPieces().then((ps) => (setPieces(ps), setOpen(id))) : undefined))}
-              onFilter={() => {
-                libraryFillsView(instId);
-                if (onLibrary) onLibrary();
-              }}
-            />
-          }
-        />
-      )}
+      {/* owner 2026-12-20: no level shelf here — this page sits under Repertoire, whose tabs show the level and its sub-areas */}
       {/* SPEC-MYSONG-IMPORT P2 (owner answer 4): the learner's own scores live in My song, with its one import button */}
       {onMySong && (
         <div className="pc-mine" data-pieces-mysong="1">

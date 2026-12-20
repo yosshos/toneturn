@@ -656,6 +656,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
     if (n.kind === 'key') return he ? 'סולם חדש' : 'new key';
     return T.level(n.target);
   };
+  // owner 2026-12-20: the Repertoire level and its sub-areas come first in the column, then My pieces
   const levelsEl = !q && !composerEntry && repLv && (
     <RepLevels
       course={course!}
@@ -793,8 +794,8 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
   );
   const main = (
     <>
-      {mineCard}
       {levelsEl}
+      {mineCard}
       {filterBar}
       {activeRow}
       {stripEl}

@@ -331,20 +331,6 @@ export function RepShelfCard({ ladder, lang, onOpenPiece, onFilter, filterOn, co
   );
 }
 
-/** The shelf where learners look for it (owner 2026-12-09): the top of Repertoire and of the Pieces screen, compact,
- *  from the stored pieces. Nothing for a course without a piece source. The same card as the library's. */
-export function RepShelfTop({ lang, course, onOpenPiece, onFilter }: { lang: Lang; course: CourseId; onOpenPiece: (libId: string | null, key: string | null) => void; onFilter: () => void }) {
-  const ps = useStoredPieces();
-  const [lad, setLad] = useState<Ladder | null>(null);
-  useEffect(() => {
-    if (!ps || !pieceInstOfCourse(course)) return;
-    const id = setTimeout(() => setLad(ladderOf(course, ps)), 0);
-    return () => clearTimeout(id);
-  }, [ps, course]);
-  if (!lad) return null;
-  return <RepShelfCard ladder={lad} lang={lang} compact filterOn={false} onFilter={onFilter} onOpenPiece={onOpenPiece} />;
-}
-
 /** Open the classical library on the pieces that fill something toward the next level (its §6.1 filter). */
 export function libraryFillsView(instrument: PieceInstrumentId): void {
   try {

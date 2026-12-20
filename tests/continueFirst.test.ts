@@ -16,27 +16,27 @@ const at = (s: string, re: RegExp, from = 0) => {
 };
 
 describe('My pieces renders before the shelf on each entry', () => {
-  it('My pieces (Pieces.tsx): MyPiecesList before RepertoireBar / RepShelfTop', () => {
+  it('My pieces (Pieces.tsx): MyPiecesList first; no level shelf or bar on the page (owner 2026-12-20: the level is on the Repertoire tabs)', () => {
     const s = src('src/ui/Pieces.tsx');
     const main = s.indexOf('data-pieces="1"');
-    const c = at(s, /<MyPiecesList /, main);
-    expect(c).toBeGreaterThan(main);
-    expect(c).toBeLessThan(at(s, /<RepertoireBar/, main));
-    expect(c).toBeLessThan(at(s, /<RepShelfTop/, main));
+    expect(at(s, /<MyPiecesList /, main)).toBeGreaterThan(main);
+    expect(s).not.toMatch(/<RepertoireBar|<RepShelfTop/);
   });
-  it('Repertoire (Repertoire.tsx, owner 2026-12-20 mockup frame `mine`): the search, then MyPiecesList, then the level rows', () => {
+  it('Repertoire (Repertoire.tsx, owner 2026-12-20): the search, then the level card, then MyPiecesList', () => {
     const s = src('src/ui/Repertoire.tsx');
     const head = s.indexOf('{p.tabs}');
     const c = at(s, /<MyPiecesList /, head);
-    expect(at(s, /className="lb-search"/, head)).toBeLessThan(c);
-    for (const re of [/<RepLevels/, /className="rep-goal"/]) expect(c).toBeLessThan(at(s, re, head));
+    const lv = at(s, /<RepLevels/, head);
+    expect(at(s, /className="lb-search"/, head)).toBeLessThan(lv);
+    expect(lv).toBeLessThan(c);
+    expect(c).toBeLessThan(at(s, /className="rep-goal"/, head));
     // the old "Toward Level N" shelf and bar are gone from Repertoire
     expect(s).not.toMatch(/<RepertoireBar|<RepShelfTop|PieceNeedLine/);
   });
   it('the library (ClassicalLibrary.tsx): the My pieces block leads the main column, before the shelf', () => {
     const s = src('src/ui/ClassicalLibrary.tsx');
     // the next-needs block (with its picks) replaced the old shelf (Études sub-area, 2026-12-19); My pieces still leads
-    expect(s).toMatch(/const main = \(\s*<>\s*\{mineCard\}\s*\{levelsEl\}\s*\{filterBar\}[\s\S]*?\{body\}/);
+    expect(s).toMatch(/const main = \(\s*<>\s*\{levelsEl\}\s*\{mineCard\}\s*\{filterBar\}[\s\S]*?\{body\}/);
     expect(s).not.toMatch(/needBlock|PieceNeedLine|libraryNeeds/);
     expect(s).not.toMatch(/shelfEl/);
     expect(s).toMatch(/const mineCard = [^\n]*<MyPiecesList /);

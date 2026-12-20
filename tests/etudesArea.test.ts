@@ -29,7 +29,7 @@ import { isCounted, majorityLevel } from '../src/engine/progressModel';
 import { roundKindOf } from '../src/engine/promotion';
 import { testUnits } from '../src/engine/testUnits';
 import { SUB_AREA, SUB_SCOPE } from '../src/engine/subAreas';
-import { areaDef } from '../src/engine/areaMap';
+import { areaDef, DA_SHARES } from '../src/engine/areaMap';
 import { TRACK_FILTERS, trackFilterOf } from '../src/engine/tracks';
 import { libraryFor, libraryPieceId } from '../src/content/classicalLibrary';
 import { learnedU, runOk } from '../src/engine/piece/repState';
@@ -321,8 +321,9 @@ describe('no round, not tested, its daily share (Repertoire\'s)', () => {
     const us = testUnits('keys').filter((u) => u.sub === 'etudes');
     for (const u of us) expect([u.area, u.repertoire], u.key).toEqual(['repertoire', true]);
   });
-  it('DA: the Études 10 folds into Repertoire (classical 28); jazz none; no Études share', () => {
-    expect(areaDef('keys', 'repertoire')!.da).toMatchObject({ share: { jazz: 0, classical: 28 }, host: 'repertoire', floor: 4 });
+  // the jazz column's Repertoire share is the owner's (2026-12-20: a standards block for jazz-only learners), read from the table
+  it('DA: the Études 10 folds into Repertoire (classical 28); jazz reads the table; no Études share', () => {
+    expect(areaDef('keys', 'repertoire')!.da).toMatchObject({ share: { jazz: DA_SHARES.keys.repertoire[0], classical: 28 }, host: 'repertoire', floor: 4 });
   });
 });
 

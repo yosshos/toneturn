@@ -341,11 +341,7 @@ export function RepertoireScreen(p: RepertoireProps) {
         <LineIcon k="search" size={18} />
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={he ? 'חיפוש יצירה' : 'Search a piece'} aria-label={he ? 'חיפוש יצירה' : 'Search a piece'} data-rep-search="1" />
       </label>
-      {/* owner 2026-12-20 (docs/mock-repertoire-etudes.html frame `mine`): My pieces under the search — this tab's pieces only */}
-      {!q.trim() && p.onShelfPiece && pieceInstOfCourse(course) && (
-        <MyPiecesList rows={myPieceCards(piecesInTrack(stored.filter((x) => pieceInstOf(x) === pieceInstOfCourse(course)), tabTrack), lang)} lang={lang} onOpen={(id) => p.onShelfPiece!(id)} />
-      )}
-      {/* owner 2026-12-20: the Repertoire level of this tab's track and its sub-area rows (they replace the "Toward Level N" lines) */}
+      {/* owner 2026-12-20: the Repertoire level of this tab's track and its sub-area rows first (owner 2026-12-20: "at the top, my level in repertoire, then the sub-areas"; they replace the "Toward Level N" lines) */}
       {!q.trim() && levels && (
         <RepLevels
           course={course}
@@ -374,6 +370,10 @@ export function RepertoireScreen(p: RepertoireProps) {
             </Rows>
           )}
         />
+      )}
+      {/* owner 2026-12-20 (docs/mock-repertoire-etudes.html frame `mine`): My pieces under the level card — this tab's pieces only */}
+      {!q.trim() && p.onShelfPiece && pieceInstOfCourse(course) && (
+        <MyPiecesList rows={myPieceCards(piecesInTrack(stored.filter((x) => pieceInstOf(x) === pieceInstOfCourse(course)), tabTrack), lang)} lang={lang} onOpen={(id) => p.onShelfPiece!(id)} />
       )}
       {!q.trim() && tab !== 'mine' && (
         <button className="rep-goal" onClick={() => goal.next && openPiece(`rep:${goalCourse}:${goal.next.id}`)} data-rep-goal={goal.id} disabled={!goal.next}>
