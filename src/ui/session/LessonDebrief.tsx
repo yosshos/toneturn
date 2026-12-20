@@ -29,7 +29,7 @@ import { median } from '../../engine/scoring';
 import { AnyNoteHint, useAnyNote } from '../anyNote';
 import { itemPoints, paceTarget, sectionScore } from '../../engine/fluency';
 import { countNoun } from '../../engine/plural';
-import { lessonFrame, lessonTakes } from '../../engine/sessionFrame/summary';
+import { lessonFrame, lessonTakes, paceGoalLine } from '../../engine/sessionFrame/summary';
 import { SessionOffNote } from '../CrossCredit';
 import { endSitting, noteAudience } from '../dayCreditStore';
 import { SessionFrame } from './SessionFrame';
@@ -126,7 +126,7 @@ export function LessonDebrief({ t, view, settings, onReplay, onCompare, onAgain,
   }
   // the pace line: the frame's small line (the goal and how many were on pace; what lacked)
   const paceSmall = [
-    goalMs !== null && paced && fl.onPace > 0 ? `${t.paceGoal} ${(goalMs / 1000).toFixed(1)}s · ${fl.onPace}/${fl.total} ${L === 'he' ? 'בקצב' : 'on pace'}` : '',
+    goalMs !== null && paced && fl.onPace > 0 ? paceGoalLine(t.paceGoal, goalMs, fl.onPace, fl.total, L === 'he') : '',
     lacks.length ? `${t.lackPrefix} ${lacks.join(' · ')}` : '',
   ]
     .filter(Boolean)

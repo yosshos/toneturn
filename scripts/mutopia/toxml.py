@@ -395,6 +395,35 @@ def build(tl, evs, tempo_qpm, title, staves=2):
             down = False
     for t, typ in pd:
         dirs.append((t, 0 if typ == 'stop' else 4, 2, f'<pedal type="{typ}"/>'))
+    # octave lines (\ottava): <octave-shift> per staff, as the MusicXML reader draws them (src/engine/piece/score.ts). The
+    # pitches stay the sounding ones as typed; only the notes under a line are marked (e.ott, drawn -> sounding semitones).
+    last_end = bars[-1][0] + bars[-1][1]
+    ott_changes = {}  # staff index -> [(t, shift in force from t)]
+    for s_i in sidx.values():
+        by_t = {}  # several words at one time: the last one wins
+        for (t, st, th, k, v) in sorted(marks, key=lambda m: m[0]):
+            if k == 'ott' and sidx.get(st) == s_i:
+                by_t[t] = v
+        cur = 0
+        for t in sorted(by_t):
+            v = by_t[t]
+            if v == cur:
+                continue
+            if cur:
+                dirs.append((t, 0, s_i, _ott_xml('stop', cur)))
+            if v:
+                dirs.append((t, 4, s_i, _ott_xml('start', v)))
+            ott_changes.setdefault(s_i, []).append((t, v))
+            cur = v
+        if cur:  # a line never closed runs to the end of the piece
+            dirs.append((last_end, 0, s_i, _ott_xml('stop', cur)))
+    for e in evs:
+        e.ott = None
+        for t, v in ott_changes.get(sidx[e.staff], []):
+            if t <= e.t:
+                e.ott = v or None
+            else:
+                break
 
     # ---------------------------------------------------------------- measures
     out = ['<?xml version="1.0" encoding="UTF-8"?>',
@@ -553,7 +582,8 @@ def build(tl, evs, tempo_qpm, title, staves=2):
     out.append('</part></score-partwise>')
     info.update({'bars': len(bars), 'divisions': D, 'notes': len(mains), 'graces': len(graces),
                  'dyn': sum(1 for d in dirs if '<dynamics>' in d[3]), 'hairpins': sum(1 for d in dirs if 'crescendo' in d[3] or 'diminuendo' in d[3]),
-                 'pedal': len(pd), 'fingered': sum(1 for e in mains if any(p[0] == 'fing' for p in e.posts)),
+                 'pedal': len(pd), 'octaveLines': sum(1 for d in dirs if '<octave-shift type="down"' in d[3] or '<octave-shift type="up"' in d[3]),
+                 'fingered': sum(1 for e in mains if any(p[0] == 'fing' for p in e.posts)),
                  'staccato': sum(1 for e in mains if any(p == ('art', 'staccato') for p in e.posts)),
                  'voices': len({(c['staff'], c['voice']) for c in assigned}), 'fifths': fifths0,
                  'sigs': sorted({b[2] for b in bars})})
@@ -633,6 +663,12 @@ def _copy(e):
     for k in Ev.__slots__:
         setattr(c, k, getattr(e, k))
     return c
+
+
+def _ott_xml(kind, v):
+    """LilyPond \\ottava 1 / 2 / -1 / -2 (8va / 15ma / 8vb / 15mb) as a MusicXML octave-shift: 'down' = drawn below the sound."""
+    size = 8 if abs(v) == 1 else 15
+    return f'<octave-shift type="{"stop" if kind == "stop" else "down" if v > 0 else "up"}" number="1" size="{size}"/>'
 
 
 def _pitch(p):

@@ -141,7 +141,7 @@ def transpose_node(n, a, b):
 
 
 class Ev:
-    __slots__ = ('t', 'dur', 'p', 'staff', 'thread', 'role', 'grace', 'tie', 'posts', 'gidx', 'merged', 'id', 'open_tie', 'tie_open', 'home')
+    __slots__ = ('t', 'dur', 'p', 'staff', 'thread', 'role', 'grace', 'tie', 'posts', 'gidx', 'merged', 'id', 'open_tie', 'tie_open', 'home', 'ott')
 
     def __init__(self, **kw):
         for k in self.__slots__:
@@ -302,6 +302,13 @@ class Timeline:
             return t
         if k == 'mpos':
             self.partials.append((t, ('mpos', n[1])))
+            return t
+        if k == 'ottava':
+            # a Staff property: the octave line of the staff this voice is in (printed only, never a pitch change)
+            staff = self.staff_of(ctx['thread'])
+            if staff is None:
+                raise LyError('\\ottava outside any staff')
+            self.marks.append((t, staff, ctx['thread'], 'ott', n[1]))
             return t
         if k == 'key':
             self.keys.append((t, key_fifths(n[1], n[2])))

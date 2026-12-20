@@ -4,6 +4,7 @@
 // (pieceNeed.tsx), one primary button. Words only here; nothing is ranked or computed. No emoji, never a zero.
 
 import { useState } from 'react';
+import { TitleText } from './BidiText';
 import { libraryItem } from '../content/classicalLibrary';
 import { standardById } from '../engine/standardsLib';
 import { hasPdMelody } from '../engine/tunes/rank';
@@ -127,7 +128,7 @@ export function RepPicker({ lang, view, roles, realisation, current, onTab, onCh
         <span className="rp-radio" aria-hidden="true" />
         {portrait}
         <span className="rp-tx">
-          <b dir={he ? 'rtl' : 'ltr'}>{p.ref.kind === 'tune' ? <bdi>{title}</bdi> : title}</b>
+          <b dir={he ? 'rtl' : 'ltr'}>{p.ref.kind === 'tune' ? <bdi>{title}</bdi> : <TitleText text={title} />}</b>
           {hint && <small dir={he ? 'rtl' : 'ltr'}>{hint}</small>}
           {p.fills.length > 0 && (
             <small className="rp-fills" dir="auto">

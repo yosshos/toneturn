@@ -72,7 +72,7 @@ export const isoTokens = (he: string): string =>
         .map((part, i) => (i % 2 ? part : part.replace(/(?<![♩=] ?|[A-Za-z0-9♭♯#°ø+/–\-])[A-Za-z0-9♭♯#°ø+𝄫𝄪](?:[A-Za-z0-9♭♯#°ø+/–\-𝄫𝄪]*[A-Za-z0-9♭♯#°ø+𝄫𝄪])?/gu, (m) => `${FSI}${m.replace(/([–\-/])(?!\u2060)/g, '$1\u2060')}${PDI}`)))
         .join('')
     : he;
-export const isoLatin = (he: string): string => he.replace(/[A-Za-z][A-Za-z0-9♭♯#°ø+/]*(?: (?!\d+[-–]\d)[A-Za-z0-9♭♯#][A-Za-z0-9♭♯#°ø+/]*)*/g, (m) => `${FSI}${m}${PDI}`);
+export const isoLatin = (he: string): string => he.replace(/[A-Za-z][A-Za-z0-9♭♯#°ø+/]*(?:(?:\.(?= [A-Z\d]))? (?!\d+[-–]\d)[A-Za-z0-9♭♯#][A-Za-z0-9♭♯#°ø+/]*)*/g, (m) => `${FSI}${m}${PDI}`);
 
 /** Every Latin run of a Hebrew string that is not inside an isolate yet, isolated (isoLatin on the plain parts only):
  *  the drill titles' builder (a standard's title, a key, "A/B" each its own isolate, never one isolate over a "·" list).
@@ -155,5 +155,10 @@ export const isoRuns = (he: string): string =>
     .map((part, k) => (k % 2 ? part : isoPlainRuns(part)))
     .join('');
 
+// A token of a Latin run: letters, digits, signs, and a decimal point between digits ("2.5s", "0.5": the point is no
+// separator, so a number with its unit stays one isolate, never "5s.2"). A catalogue designation is one run too: an
+// abbreviation's period before a number or a capital ("BWV Anh. 114", "Op. 10 No. 2", "K. 331", "Hob. XVI:50", "No. III").
+const RUN_TOK = '[A-Za-z0-9♭♯](?:[A-Za-z0-9♭♯#°ø+/–-]|(?<=\\d)\\.(?=\\d))*(?::[A-Za-z0-9♭♯](?:[A-Za-z0-9♭♯#°ø+/–-]|(?<=\\d)\\.(?=\\d))*)*';
+const RUN_RE = new RegExp(`(?:(?<![A-Za-z0-9♭♯#°ø+/–%-])[+−](?=\\d))?${RUN_TOK}(?:(?:\\.(?= [A-Z\\d]))? ${RUN_TOK})*%?`, 'g');
 const isoPlainRuns = (he: string): string =>
-  he.replace(/(?:(?<![A-Za-z0-9♭♯#°ø+/–%-])[+−](?=\d))?[A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/–-]*(?::[A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/–-]*)*(?: [A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/–-]*(?::[A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/–-]*)*)*%?/g, (m) => (/[A-Za-z♭♯]/.test(m) || /\d–\d/.test(m) || /^[+−]|%$/.test(m) ? `${FSI}${m}${PDI}` : m));
+  he.replace(RUN_RE, (m) => (/[A-Za-z♭♯]/.test(m) || /\d–\d/.test(m) || /^[+−]|%$/.test(m) ? `${FSI}${m}${PDI}` : m));

@@ -30,6 +30,7 @@ import { Chip, GroupLabel, Pill, Row, Rows, Segmented } from './kit';
 import { ProgressOverview } from './ProgressOverview';
 import { ProgressTime } from './ProgressTime';
 import type { Momentum } from '../engine/momentum';
+import { TitleText } from './BidiText';
 import { fmtDay, FrameChips, useStatsFrame } from './Trends';
 import { learnerWeekStart } from '../engine/progressTime';
 import { useLedger } from './useLedger';
@@ -88,11 +89,9 @@ export function fmtDuration(ms: number, lang: Lang) {
   return lang === 'he' ? `${h} ש׳ ${m % 60} דק׳` : `${h} h ${m % 60} min`;
 }
 const N = ({ children }: { children: ReactNode }) => <bdi dir="ltr">{children}</bdi>;
-/** Latin runs in a name (a piece's catalogue number, "ii–V–I") isolated left to right, so a Hebrew line keeps their order. */
-export const LatinRuns = ({ text }: { text: string }) => {
-  const parts = text.split(/(\+?[A-Za-z0-9][A-Za-z0-9♭♯#'’.\-–/]*(?:[ ,]+[A-Za-z0-9♭♯#'’.\-–/]+)*)/);
-  return <>{parts.map((x, i) => (i % 2 ? <bdi key={i} dir="ltr">{x}</bdi> : x))}</>;
-};
+/** A name that may carry a piece's catalogue number ("BWV Anh. 114", "Hob. XVI:50"): the one shared title renderer (TitleText),
+ *  so a Hebrew line keeps the Latin runs whole and in order; a name without Hebrew letters is left as it is. */
+export const LatinRuns = ({ text }: { text: string }) => <TitleText text={text} />;
 /** The one empty-value pattern (UI review 0.145.12): a muted "Not yet" instead of a big dash. */
 export const NotYet = ({ t }: { t: Pick<Strings, 'notYet'> }) => <span className="not-yet">{t.notYet}</span>;
 /**

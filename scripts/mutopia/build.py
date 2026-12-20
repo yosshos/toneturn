@@ -287,6 +287,9 @@ def run_item(it):
     else:
         exp = [(x.t, x) for x in evs if not x.grace]
     names = [s for s in tl.staves if s in {e.staff for e in evs}]
+    # octave lines (\ottava): the notes under a line, for verify.ts's drawn-octave check (start, sounding MIDI, drawn -> sounding semitones)
+    ott_semis = {1: 12, 2: 24, -1: -12, -2: -24}
+    ott_expected = sorted([[str(t * 4), x.p.midi(), ott_semis[x.ott]] for t, x in exp if x.ott], key=lambda r: (F(r[0]), r[1]))
     expected = sorted([[str(t * 4), x.p.midi(), str(x.dur * 4), 1 if x.staff == names[0] else 2] for t, x in exp], key=lambda r: (F(r[0]), r[1]))
     url = source_url(it, ly)
     ck = C[it['ck']]
@@ -347,6 +350,8 @@ def run_item(it):
         res['row'] = it['row']
     open(os.path.join(OUT, f"{it['id']}.musicxml"), 'w', encoding='utf-8', newline='\n').write(xml)
     json.dump(expected, open(os.path.join(OUT, f"{it['id']}.expected.json"), 'w'))
+    if ott_expected:
+        json.dump(ott_expected, open(os.path.join(OUT, f"{it['id']}.ott.json"), 'w'))
     json.dump(meta, open(os.path.join(OUT, f"{it['id']}.meta.json"), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     res['ok'] = True
     return res

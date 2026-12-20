@@ -11,7 +11,7 @@ import { pieceInstOf } from '../engine/registry';
 import { repGoalFor } from '../engine/repStyleGoal';
 import { TitleText } from './BidiText';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { REP_TIERS, repItem, repLeadsFrom, repLessonId, repResults, tierName, wayLabel, type RepCourse } from '../engine/repertoire';
+import { REP_TIERS, repItem, repLeadsFrom, repLessonId, tierName, wayLabel, type RepCourse } from '../engine/repertoire';
 import { sortByStanding, type PieceStanding } from '../engine/library/browse';
 import { standingOf } from '../engine/piece/continue';
 import { STYLE_TEXT, type StyleId } from '../engine/styles';
@@ -29,7 +29,7 @@ import { LeadSheetImport } from './ImprovRules';
 import { loadMemo, memoProgress, MEMO_STEPS, moveTune, saveMemo, toggleMemoStep, TUNE_LISTS, tunesIn, type MemoState, type TuneList } from '../engine/practiceMethod';
 import { repHash, repViewOf, type RepView, type WayIn } from './practiceRoutes';
 import { myPieceCards, MyPiecesList, piecesInTrack, DELETE_ASK, DeleteAskText, deleteStoredPiece, loadPieces, openShelfPiece, type StoredPiece } from './Pieces';
-import { fillsLine, repTabLevels, standardsMine } from './RepShelf';
+import { fillsLine, repGoalResults, repTabLevels, standardsMine } from './RepShelf';
 import { LevelName } from './LevelName';
 import { RepLevels } from './RepLevels';
 import { Row, Rows } from './kit';
@@ -141,9 +141,10 @@ export function RepertoireScreen(p: RepertoireProps) {
   const view = useRepView();
   const wide = useWide();
   const goalCourse: RepCourse = course;
-  const res = repResults(lessons, goalCourse);
   // SPEC-STYLE-FOCUS §4: the next-goal card follows the main style ("your third Brazilian piece"); jazz keeps the road
-  const goal = repGoalFor(goalCourse, res, p.styles?.length ? { styleFocus: { [course]: { main: p.styles[0], also: p.styles.slice(1) } } } : {});
+  // the standards learned on the Jazz tab (the tunes store) count, so a learned standard never leaves "Your first standard" up
+  const learnedStd = repGoalResults(course, lessons, goalCourse);
+  const goal = repGoalFor(goalCourse, learnedStd.res, p.styles?.length ? { styleFocus: { [course]: { main: p.styles[0], also: p.styles.slice(1) } } } : {}, undefined, learnedStd.extra);
   const lib = useMemo(() => libraryFor(course, jazz), [course, jazz]);
   // Mine: my charts (settings), my scores and recordings (IndexedDB on this device).
   const [scores, setScores] = useState<{ id: string; title: string; composer?: string; progress: number; done: boolean }[]>([]);

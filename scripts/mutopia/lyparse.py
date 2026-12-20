@@ -1038,8 +1038,23 @@ class Parser:
             self.skip_tweak()
             return None
         if v == 'ottava':
-            self.next()
-            return None
+            # \ottava #1 (8va) / #2 (15ma) / #-1 (8vb) / #-2 (15mb) / #0 (off): a Staff property. Only the octave line is
+            # printed; the notes' pitches are the sounding ones as typed and never move (MusicXML: <octave-shift>).
+            t = self.next()
+            neg = False
+            if t.k == 'SYM' and t.v == '-':
+                neg = True
+                t = self.next()
+            if t.k == 'NUM':
+                n = t.v
+            elif t.k == 'SCM' and re.fullmatch(r'#\s*-?\d+', t.v):
+                n = int(t.v[1:])
+            else:
+                raise LyError(f'\\ottava {t.v!r}')
+            n = -n if neg else n
+            if n not in (-2, -1, 0, 1, 2):
+                raise LyError(f'\\ottava {n}')
+            return ('ottava', n)
         if v == 'skip':
             d = self.parse_dur_opt(set_default=False)
             return ('skip', d, [])

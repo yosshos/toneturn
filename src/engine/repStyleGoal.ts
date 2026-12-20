@@ -27,16 +27,16 @@ export function styleGoalTitle(style: StyleId, n: number): { en: string; he: str
 export const repItemStyle = (it: RepItem): StyleId | null => entryStyle({ item: it });
 
 /** The course's next repertoire goal, following its main style (by styleWeight) when that style has pieces to learn. */
-export function repGoalFor(course: RepCourse, res: Record<string, RepBest>, s: FocusSettings, today?: string): RepGoalAny {
+export function repGoalFor(course: RepCourse, res: Record<string, RepBest>, s: FocusSettings, today?: string, extraStandards = 0): RepGoalAny {
   const items = repertoireFor(course);
   const fcourse: CourseId = course === 'jazz' ? 'ear' : course;
   const styles = [...new Set(items.map(repItemStyle).filter((x): x is StyleId => !!x))];
   const style = heaviestStyle(s, fcourse, styles, today);
-  if (!style || style === 'jazz') return repGoal(course, res);
+  if (!style || style === 'jazz') return repGoal(course, res, extraStandards);
   const mine = items.filter((it) => repItemStyle(it) === style);
   const learned = mine.filter((it) => repStatus(res[it.id]) === 'learned').length;
   const open = mine.filter((it) => repStatus(res[it.id]) !== 'learned').sort((a, b) => a.tier - b.tier);
-  if (!open.length) return repGoal(course, res);
+  if (!open.length) return repGoal(course, res, extraStandards);
   const next = open.find((it) => repStatus(res[it.id]) === 'started') ?? open[0];
   return { id: `style-${style}`, style, title: styleGoalTitle(style, learned + 1), now: learned, target: learned + 1, next };
 }
