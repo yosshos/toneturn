@@ -906,6 +906,8 @@ export function constraintName(sc: Pick<StageConstraintGoal, 'id' | 'card' | 'ev
   const n = RULE_CARDS[sc.card]?.name ?? { en: sc.id, he: sc.id };
   if (sc.every !== undefined) {
     const e = EVERY_TXT(sc.every);
+    // (the lick card's own name carries "every 4 bars": the duty names its own N once, "A lick every 8 bars")
+    if (sc.card === 'lick-every-4') return { en: `A lick ${e.en}`, he: `ליק ${e.he}` };
     return { en: `${n.en}, ${e.en}`, he: `${n.he}, ${e.he}` };
   }
   if (sc.density?.block === 2) return { en: `${n.en}, two and two`, he: `${n.he}, שתיים ושתיים` };

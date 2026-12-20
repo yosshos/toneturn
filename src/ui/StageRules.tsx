@@ -113,6 +113,8 @@ function RulePicker({ d, lang, pick, licks, opts, onPick, onClose }: { d: Drill;
   const level = d.goal.stage?.level ?? 0;
   // every rule open at the level is listed; the lick duty shows off (with its reason) until a lick was practised
   const ids = pickableRules(d, opts);
+  const [ex, setEx] = useState<ConId | null>(null);
+  const takeKey = d.tonic?.key ?? Number(d.spec.key ?? 0);
   const cur = pick?.ids ?? [];
   const fits = (id: ConId) => cur.every((x) => x === id || conFits(conById(x), conById(id)));
   const set = (ids2: ConId[], lick = pick?.lick) => onPick({ ids: ids2, ...(ids2.includes('duty-lick') && lick ? { lick } : {}) });
@@ -130,7 +132,12 @@ function RulePicker({ d, lang, pick, licks, opts, onPick, onClose }: { d: Drill;
             return (
               <div key={id} data-rule-opt={id}>
                 <Toggle checked={on} disabled={noLick || (!on && !fits(id))} onChange={(v) => set(v ? [...cur, id] : cur.filter((x) => x !== id), v && id === 'duty-lick' ? (pick.lick ?? licks[0]?.id) : pick.lick)} label={name} hint={noLick ? RULE_TX.noLick[lang] : RULE_CARDS[c.card]?.how[lang]} />
-                {!noLick && <RuleExamplePanel card={c.card} takeKey={d.tonic?.key ?? Number(d.spec.key ?? 0)} lang={lang} />}
+                {!noLick && ruleExample(c.card, takeKey) && (
+                  <Button size="sm" variant="ghost" onClick={() => setEx((x) => (x === id ? null : id))} aria-pressed={ex === id} data-rule-example-open={c.card}>
+                    {RULE_TX.example[lang]}
+                  </Button>
+                )}
+                {ex === id && <RuleExamplePanel card={c.card} takeKey={takeKey} lang={lang} />}
                 {on && id === 'duty-lick' && licks.length > 0 && <Field label={RULE_TX.lick[lang]} options={licks.map((l) => ({ id: l.id, label: l.name[lang] }))} value={pick.lick ?? licks[0].id} onChange={(e) => set(cur, (e.target as HTMLSelectElement).value)} data-rule-lick="1" />}
               </div>
             );
@@ -142,11 +149,11 @@ function RulePicker({ d, lang, pick, licks, opts, onPick, onClose }: { d: Drill;
 }
 
 /** The brief's two groups: the rule that counts, this take's extra rules with the picker (fixed while a take runs). */
-export function StageRulesBrief({ d, lang, pick, onPick, licks, fixed, opts }: { d: Drill; lang: Lang; pick: RulePick | null; onPick: (p: RulePick | null) => void; licks: readonly { id: string; name: T2 }[]; fixed?: boolean; opts: { licks: boolean; acquired?: boolean } }) {
-  const [open, setOpen] = useState(false);
+export function StageRulesBrief({ d, lang, pick, onPick, licks, fixed, opts, start }: { d: Drill; lang: Lang; pick: RulePick | null; onPick: (p: RulePick | null) => void; licks: readonly { id: string; name: T2 }[]; fixed?: boolean; opts: { licks: boolean; acquired?: boolean }; /** Dev galleries only: the first state (the how lines, an example, the picker open). */ start?: { how?: boolean; ex?: string; picker?: boolean } }) {
+  const [open, setOpen] = useState(!!start?.picker);
   // each rule's how line: open on a wide screen; folded on a phone, so the take still fits one screen
-  const [how, setHow] = useState(() => typeof matchMedia !== 'undefined' && matchMedia('(min-width: 1024px)').matches);
-  const [exCard, setExCard] = useState<string | null>(null);
+  const [how, setHow] = useState(() => start?.how ?? (typeof matchMedia !== 'undefined' && matchMedia('(min-width: 1024px)').matches));
+  const [exCard, setExCard] = useState<string | null>(start?.ex ?? null);
   const takeKey = d.tonic?.key ?? Number(d.spec.key ?? 0);
   const exBtn = (card: string | undefined) =>
     how && card && ruleExample(card, takeKey) ? (
@@ -197,16 +204,19 @@ const VERDICT_TX: Record<ChartVerdict['verdict'], T2> = {
 /** A ladder chart take's result under "The rule": the block verdict and, in the announced round, the round so far. */
 export function ChartRuleResult({ v, lang }: { v: ChartVerdict; lang: Lang }) {
   const r = v.round;
+  const he = lang === 'he';
+  const roundLine = r ? (
+    <span data-round-result={r.result ?? 'open'}>
+      {he ? 'סבב אלתור' : 'Improvisation round'}: <bdi dir="ltr">{r.played}/{r.of}</bdi>
+      {r.result === 'passed' ? (he ? ' · הבדיקה עברה' : ' · check passed') : r.result === 'failed' ? (he ? ' · צריך 2 נקיים מתוך 3, הרמה מחכה לבדיקה הבאה' : ' · 2 of 3 clean are needed, the level waits for the next check') : ''}
+    </span>
+  ) : undefined;
   return (
     <div className="round-rules" data-chart-verdict={v.verdict}>
       <small className="round-rules-label">{RULE_TX.ruleShort[lang]}</small>
-      <p className={v.verdict === 'clean' ? 'ok' : 'no'}>{VERDICT_TX[v.verdict][lang]}</p>
-      {r && (
-        <p className={r.result === 'passed' ? 'ok' : 'field-hint'} data-round-result={r.result ?? 'open'}>
-          {lang === 'he' ? 'סבב אלתור' : 'Improvisation round'}: <bdi dir="ltr">{r.played}/{r.of}</bdi>
-          {r.result === 'passed' ? (lang === 'he' ? ' · הבדיקה עברה' : ' · check passed') : r.result === 'failed' ? (lang === 'he' ? ' · צריך 2 נקיים מתוך 3, הרמה מחכה לבדיקה הבאה' : ' · 2 of 3 clean are needed, the level waits for the next check') : ''}
-        </p>
-      )}
+      <Rows label={RULE_TX.ruleShort[lang]}>
+        <Row name={VERDICT_TX[v.verdict][lang]} hint={roundLine} />
+      </Rows>
     </div>
   );
 }

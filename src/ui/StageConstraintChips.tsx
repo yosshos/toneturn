@@ -7,6 +7,11 @@ import { STEP_OFF_LEGEND } from '../engine/stepLine';
 import { RULE_CARDS } from '../engine/ruleCards';
 import { Row, Rows } from './kit';
 
+/** A rule's one-line how; a duty's says its own N (the lick card's text is written for 4 bars). */
+const howOf = (c: { card: string; every?: number | 'chord' }, lang: 'en' | 'he'): string | undefined => {
+  const h = RULE_CARDS[c.card]?.how[lang];
+  return h && c.card === 'lick-every-4' && typeof c.every === 'number' ? h.replace(/\b4\b/, String(c.every)) : h;
+};
 /** SPEC-IMPROV-FOLD §2 (owner 2026-12-20, mockup frame 2): one heading for the extra rules on the brief and the result
  *  (CONSTRAINT_LEGEND); each rule a row with its one-line how. `none` names an empty set on the brief (the picker can
  *  still add rules); `lick` the one lick of the lick duty. */
@@ -32,7 +37,7 @@ export function StageConstraintEntry({ g, lang, none, lick, how = true, end }: {
                 ) : null}
               </>
             }
-            hint={how ? RULE_CARDS[c.card]?.how[lang] : undefined}
+            hint={how ? howOf(c, lang) : undefined}
             end={end?.(c.card)}
           />
         ))}
