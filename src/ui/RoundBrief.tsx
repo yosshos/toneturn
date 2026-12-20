@@ -23,6 +23,8 @@ import { BRIEF_ARM_MS } from './TaskBrief';
 import { useAnyNote } from './anyNote';
 import { Icon } from './icons';
 import { ExitLevelUp } from './session/ExitLevelUp';
+import { RetryOnlyLine } from './SkillMap';
+import { titleHead } from '../engine/drills/coach';
 
 type Lang = 'en' | 'he';
 
@@ -95,7 +97,11 @@ export function RoundEndCard({ cand, status, lang, onContinue, line, record, ret
       ) : (
         !passed &&
         (status === 'failed' ? (
-          <RoundMissLine cand={cand} record={record ?? null} retryIn={retryIn ?? null} lang={lang} />
+          <>
+            <RoundMissLine cand={cand} record={record ?? null} retryIn={retryIn ?? null} lang={lang} />
+            {/* owner 2026-12-20: the retry tests only what missed; the clean ones stay passed */}
+            {record && <RetryOnlyEnd cand={cand} record={record} lang={lang} />}
+          </>
         ) : (
           <p className="tb-how">
             <LevelText k="roundStopped" lang={lang} />
@@ -109,6 +115,23 @@ export function RoundEndCard({ cand, status, lang, onContinue, line, record, ret
       </div>
     </div>
   );
+}
+
+/** Owner 2026-12-20: a failed round's end names what the retry tests (the takes that were not clean, and served items never
+ *  played), when some take stays passed; nothing when no take was clean (the retry is then the whole round again). */
+function RetryOnlyEnd({ cand, record, lang }: { cand: RoundCand; record: Pick<RoundRecord, 'takes'> & Partial<Pick<RoundRecord, 'kept'>>; lang: Lang }) {
+  const all = [...(record.kept ?? []), ...record.takes];
+  if (!all.some((x) => x.verdict === 'clean')) return null;
+  const ok = new Set(all.filter((x) => x.verdict === 'clean').map((x) => x.exerciseId));
+  const names: string[] = [];
+  for (const it of [...cand.items, ...cand.spares]) {
+    if (it.kind !== 'drill' && it.kind !== 'fresh') continue;
+    const id = it.kind === 'drill' ? it.exerciseId : it.drill.itemId;
+    const played = all.some((x) => x.exerciseId === id);
+    if (ok.has(id) || (!played && !cand.items.includes(it))) continue;
+    names.push(titleHead(it.drill.title[lang]));
+  }
+  return names.length ? <RetryOnlyLine names={names} lang={lang} /> : null;
 }
 
 /** The brief or the end as one screen over the app (the take screen in between is the normal one). */

@@ -5,6 +5,7 @@
 // the Ear chord card, the rating trend, the rating-domain list and its "measure this area" buttons, and the
 // rating-driven "Recommended next" / "For your level" (§6.5, G1-d).
 
+import { isoTitle } from '../engine/drills/isoLatin';
 import { countNoun } from '../engine/plural';
 import type { CourseId } from '../engine/courses';
 import { inFingersShare } from '../engine/channelPlan';
@@ -542,43 +543,40 @@ export function startedWords(a: Pick<AreaRow, 'status' | 'interim' | 'passed' | 
   return parts.join(' · ');
 }
 
-/** The way to the first level in plain words: the second-day takes, then what the bar still misses. */
-/** §2.4 the promotion round in one line ("Level 3 ready · …"); after a failed round, when the check comes back (never a bare not-yet). */
-/** Owner 2026-12-20: "The check tests only: <exercise> (<key>) · <exercise> (<key>). The rest stay passed." Each item in its
- *  own isolate (no list inside one). The names: the served pool's titles, else the step's short name. */
+/** Owner 2026-12-20: "The check tests only: <exercise> · <exercise>. The rest stay passed."
+ *  Named as the miss line names an exercise: Hebrew isolates each Latin run (isoTitle), never a whole name (a name may
+ *  hold a comma, and no isolate may hold a list). The names: the served pool's drill titles (they name their key), else the step's short name with
+ *  its key. One line for the Skill map and the failed round's end card (RetryOnlyLine). */
 export function RetryItemsLine({ round, lang }: { round: NonNullable<AreaRow['round']>; lang: Lang }) {
   const b = round.retry!;
-  const nameOf = (id: string): string => {
+  const names = b.failed.map((id) => {
     const c = round.pool?.cands.find((x) => x.exerciseId === id);
     if (c) return titleHead(c.drill.title[lang]);
     const lv = levelOfExercise(id);
-    return stepShortName(lv)?.[lang] ?? lv;
-  };
+    const k = b.keys[id];
+    const n = stepShortName(lv)?.[lang] ?? lv;
+    return k !== undefined && k !== null ? `${n} (${keyShortName(k)})` : n;
+  });
+  return <RetryOnlyLine names={names} lang={lang} />;
+}
+
+export function RetryOnlyLine({ names, lang }: { names: readonly string[]; lang: Lang }) {
   return (
-    <p className="sm-def" data-section-retry={b.failed.length}>
+    <p className="sm-def" data-section-retry={names.length}>
       <LevelText k="roundRetryOnly" lang={lang} />{' '}
-      {b.failed.map((id, i) => {
-        const k = b.keys[id];
-        return (
-          <span key={id} data-retry-item={id}>
-            {i > 0 ? ' · ' : ''}
-            <bdi>{nameOf(id)}</bdi>
-            {k !== undefined && k !== null ? (
-              <>
-                {' ('}
-                <bdi dir="ltr">{keyShortName(k)}</bdi>
-                {')'}
-              </>
-            ) : null}
-          </span>
-        );
-      })}
+      {names.map((n, i) => (
+        <span key={i} data-retry-item={i}>
+          {`${i > 0 ? ' · ' : ''}${lang === 'he' && !n.includes('\u2068') ? isoTitle(n) : n}`}
+        </span>
+      ))}
       {'. '}
       <LevelText k="roundRetryKept" lang={lang} />
     </p>
   );
 }
 
+/** The way to the first level in plain words: the second-day takes, then what the bar still misses. */
+/** §2.4 the promotion round in one line ("Level 3 ready · …"); after a failed round, when the check comes back (never a bare not-yet). */
 export function roundWords(r: AreaRow['round'] | null, tier: number, lang: Lang): string {
   const he = lang === 'he';
   const kind = r?.kind;

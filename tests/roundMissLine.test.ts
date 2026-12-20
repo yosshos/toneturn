@@ -13,6 +13,7 @@ import { roundMeasOf, roundMiss, roundMissText } from '../src/engine/roundMiss';
 import { nextRound, type RoundCand, type RoundCtx, type RoundItem } from '../src/engine/roundPlan';
 import { runLeave, runPlayed, runStart, runStep, startRun, type RoundRun } from '../src/engine/roundRun';
 import { RoundEndCard, RoundHostView } from '../src/ui/RoundBrief';
+import { RetryItemsLine } from '../src/ui/SkillMap';
 import { PIANO_ITEMS, roundStore } from './pmFixtures';
 
 const T0 = Date.parse('2026-11-25T10:00:00Z');
@@ -155,6 +156,39 @@ describe('sweep: no failed round end card renders without a measure and a target
     expect(html).toContain('data-round-end="failed"');
     expect(html).toContain('data-round-miss="technique"');
     expect(html).toContain('after 3 practice sessions');
+  });
+
+  it('owner 2026-12-20: the failed round end names only what the retry tests; the clean ones stay passed (Latin runs isolated, no whole-name isolate)', () => {
+    const c = served();
+    const run = play(c, ['clean', 'not', 'clean']);
+    const missed = run.record!.takes.find((x) => x.verdict === 'not')!;
+    const name = c.items.find((x) => x.kind === 'drill' && x.exerciseId === missed.exerciseId)!;
+    for (const lang of ['en', 'he'] as const) {
+      const html = renderToStaticMarkup(createElement(RoundHostView, { host: { run, step: 0, note: null }, lang, drills: () => null, onStart: () => {}, onLater: () => {}, onTook: () => {}, onNext: () => {}, onDone: () => {}, retryIn: 2 }));
+      expect(html).toContain('data-section-retry="1"');
+      expect(textOf(html)).toContain(lang === 'en' ? 'The check tests only:' : 'הבדיקה בודקת רק:');
+      expect(textOf(html)).toContain(lang === 'en' ? 'The rest stay passed.' : 'השאר נשארים עוברים.');
+      const bdis = [...html.matchAll(/data-retry-item="\d+">([^<]*)<\/span>/g)].map((m) => m[1].replace(/^ · /, '').replace(/[\u2068\u2069]/g, ''));
+      expect(bdis.length).toBe(1);
+      expect(name.kind === 'drill' && name.drill.title[lang].startsWith(bdis[0].replace(/&#x27;/g, "'").replace(/&amp;/g, '&'))).toBe(true);
+    }
+  });
+
+  it('the Skill map names the failed items of the last round by step and key when the pool does not hold them', () => {
+    const round = { tier: 3, kind: 'cold-takes', retryIn: 2, retry: { of: 'r', kind: 'cold-takes', kept: [], failed: ['scales-3', 'scales-4'], keys: { 'scales-3': 7, 'scales-4': null } } } as unknown as Parameters<typeof RetryItemsLine>[0]['round'];
+    const en = textOf(renderToStaticMarkup(createElement(RetryItemsLine, { round, lang: 'en' })));
+    expect(en).toBe('The check tests only: Hands together, 2 octaves (G) · Contrary motion. The rest stay passed.');
+    const he = renderToStaticMarkup(createElement(RetryItemsLine, { round, lang: 'he' }));
+    expect(he).toContain('data-section-retry="2"');
+    expect(he).not.toContain('<bdi');
+    expect(textOf(he)).toContain('תנועה נגדית');
+  });
+
+  it('no clean take: the retry is the whole round again, so no "tests only" line', () => {
+    const run = play(served(), ['not', 'almost', 'not']);
+    const html = renderToStaticMarkup(createElement(RoundHostView, { host: { run, step: 0, note: null }, lang: 'en', drills: () => null, onStart: () => {}, onLater: () => {}, onTook: () => {}, onNext: () => {}, onDone: () => {}, retryIn: 2 }));
+    expect(html).toContain('data-round-end="failed"');
+    expect(html).not.toContain('data-section-retry');
   });
 
   it('a stopped (abandoned) round is not a failure: it keeps its own line', () => {
