@@ -13,7 +13,7 @@ const PLACE: Record<C, { place: string; hash: string }> = {
   ear: { place: 'lessons', hash: '#/learned' },
   voice: { place: 'technique', hash: '#/drills' },
   keys: { place: 'repertoire', hash: '#/repertoire' },
-  guitar: { place: 'licks', hash: '#/licks' },
+  guitar: { place: 'licks', hash: '#/encore' },
   bass: { place: 'improv', hash: '#/improv' },
   drums: { place: 'games', hash: '#/arcade' },
 };

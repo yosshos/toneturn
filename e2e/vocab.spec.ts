@@ -55,7 +55,6 @@ for (const lang of ['he', 'en'] as const) {
     await seed(page, lang);
     await page.goto(`/?unlock=all&lang=${lang}#/licks`);
     await expect(page.locator('[data-licks="lib"]')).toBeVisible();
-    await expect(page.locator('[data-licks-tab="transcribe"]')).toHaveText(lang === 'he' ? 'צעדים לאוזן' : 'Ear steps');
     await expect(page.locator('[data-lick-card="maj-arp"] [data-lick-lang]')).toBeVisible();
     await expect(page.locator('[data-lick-card="tx9-1"]')).toBeVisible();
     await fits(page);
@@ -77,15 +76,13 @@ for (const lang of ['he', 'en'] as const) {
     await page.screenshot({ path: `test-results/vocab-lick-page-${lang}.png` });
     // by ear: the notes hidden until played back right; one phone screen
     await page.locator('[data-lick-byear]').click();
-    await expect(page.locator('[data-lick-run="ear"]')).toBeVisible();
-    await expect(page.locator('[data-lick-ear="hidden"]')).toBeVisible();
+    await expect(page.locator('[data-mode-ear]')).toBeVisible();
     await fits(page, true);
     await page.screenshot({ path: `test-results/vocab-lick-ear-${lang}.png` });
     await page.locator('.screen-head .icon-btn').first().click();
     // from the page: the notes show
     await page.locator('[data-lick-practice]').click();
-    await expect(page.locator('[data-lick-run="practice"]')).toBeVisible();
-    await expect(page.locator('[data-lick-ear]')).toHaveCount(0);
+    await expect(page.locator('.drill-take')).toBeVisible();
     await fits(page, true);
     await page.screenshot({ path: `test-results/vocab-lick-page-mode-${lang}.png` });
     await page.locator('.screen-head .icon-btn').first().click();

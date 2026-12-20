@@ -15,7 +15,7 @@ import { soleTrack } from '../engine/tracks';
 export type { ToolId };
 export type NavId =
   | TabId
-  | 'songs' | 'repertoire' | 'drills' | 'learned' | 'classical' | 'improv' | 'licks' | 'encore' | 'puzzle' | 'exams' | 'gamelist'
+  | 'songs' | 'repertoire' | 'drills' | 'learned' | 'classical' | 'improv' | 'encore' | 'puzzle' | 'exams' | 'gamelist'
   | 'insights' | 'badges' | 'diary' | 'recordings' | 'log'
   | ToolId
   | 'alltools'
