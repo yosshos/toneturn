@@ -18,6 +18,18 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.243.0',
+    date: '2026-12-21',
+    en: ['Drill screens in the unified design: chips, buttons, sheets and switches from one kit', 'The staff after a take has a legend for every mark shown', 'A disabled take button now looks clearly disabled'],
+    he: ['מסכי התרגילים בעיצוב האחיד: צ׳יפים, כפתורים, גיליונות ומתגים מערכה אחת', 'לחמשה אחרי טייק יש מקרא לכל סימן שמוצג', 'כפתור טייק לא פעיל נראה עכשיו בבירור לא פעיל'],
+  },
+  {
+    version: '0.242.0',
+    date: '2026-12-21',
+    en: ['Improvisation lives in Drills: one take engine for progressions, vamps, blues and the Solo role on standards; the old studio is gone on the piano', 'Choose extra rules for a take, from the rules open at your level; each rule has a short example you can see and hear', 'A lick every N bars: pick which practised lick', 'Play-along with the band is in Tools, without grading'],
+    he: ['האלתור עבר לתרגילים: מנוע טייק אחד למהלכים, ומפים, בלוז ותפקיד הסולו בסטנדרטים; הסטודיו הישן הוסר בפסנתר', 'בחירת כללים נוספים לטייק מתוך הכללים הפתוחים ברמה שלכם; לכל כלל דוגמה קצרה לראות ולשמוע', 'ליק כל כמה תיבות: בוחרים איזה ליק שתרגלתם', 'נגינה עם להקה נמצאת בכלים, בלי ציון'],
+  },
+  {
     version: '0.241.0',
     date: '2026-12-20',
     en: ['MIDI timing check: asked once per keyboard and speaker, never in the middle of practice; a count-in before the clicks; new look', 'One take button and one set of feedback colours in every exercise and game'],

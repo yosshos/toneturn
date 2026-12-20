@@ -71,6 +71,12 @@ export function Field({ label, hint, error, options, className, ...rest }: { lab
   );
 }
 
+/** A bare input on the field look, for an inline edit with no label row (a tempo typed in place): `aria-label` names it.
+ *  `size` 'sm' fits a text line (the tempo stepper's number). */
+export function Input({ size = 'md', className, ...rest }: { size?: 'md' | 'sm' } & Omit<InputHTMLAttributes<HTMLInputElement>, 'size'>) {
+  return <input type="text" {...rest} className={`k-input${size === 'sm' ? ' k-input-sm' : ''}${className ? ` ${className}` : ''}`} />;
+}
+
 // ───────── AnswerTile: the answer button of lessons and games ─────────
 
 export type TileState = 'idle' | 'right' | 'wrong' | 'dim';

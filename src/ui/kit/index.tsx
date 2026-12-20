@@ -106,10 +106,10 @@ export const GroupLabel = ({ children }: { children: ReactNode }) => <div classN
 // ───────── 4.3 Chips ─────────
 
 /** §4.3: filters only; 32 high, a 1 px strong line; on = tonal fill and accent text. */
-export function Chip({ on, children, onClick, onRemove, lang, ...data }: { on?: boolean; children: ReactNode; onClick?: () => void; /** An active filter with an X. */ onRemove?: () => void; lang?: Lang } & Record<`data-${string}`, string | number | undefined>) {
+export function Chip({ on, children, onClick, onRemove, lang, role, disabled, title, label, className, ...data }: { on?: boolean; children: ReactNode; onClick?: () => void; /** An active filter with an X. */ onRemove?: () => void; lang?: Lang; /** One of a radiogroup / tablist the caller's wrapper names: aria-checked / aria-selected instead of aria-pressed. */ role?: 'radio' | 'tab'; disabled?: boolean; title?: string; /** The accessible name when the words are shortened. */ label?: string; className?: string } & Record<`data-${string}`, string | number | undefined>) {
   return (
-    <span className={`k-chip${on ? ' on' : ''}`} {...data}>
-      <button type="button" aria-pressed={onClick ? !!on : undefined} onClick={onClick ?? onRemove}>
+    <span className={`k-chip${on ? ' on' : ''}${className ? ` ${className}` : ''}`} {...data}>
+      <button type="button" role={role} aria-pressed={!role && onClick ? !!on : undefined} aria-checked={role === 'radio' ? !!on : undefined} aria-selected={role === 'tab' ? !!on : undefined} disabled={disabled} title={title} aria-label={label} onClick={onClick ?? onRemove}>
         {children}
       </button>
       {onRemove && (
@@ -252,4 +252,4 @@ export function Slider({ value, min, max, step, onChange, label, className, ...d
 }
 
 // Stage 0 (docs/AUDIT-DESIGN-CONFORMANCE-2026-12-20.md): the form controls and exercise parts, one import path for all.
-export { Toggle, Field, AnswerTile, AnswerGrid, TakeButton, takeBtnLabel, Legend, Swatch, FeedbackLine, type FieldOption, type TileState, type LegendItem, type TakeBtnState } from './exercise';
+export { Toggle, Field, Input, AnswerTile, AnswerGrid, TakeButton, takeBtnLabel, Legend, Swatch, FeedbackLine, type FieldOption, type TileState, type LegendItem, type TakeBtnState } from './exercise';

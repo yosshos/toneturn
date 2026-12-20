@@ -155,19 +155,6 @@
 :root:root .topic-group summary { font-weight: 700; } /* vocal.css */
 :root:root .choice-text { font-weight: 700; } /* vocal.css */
 :root:root .clock-pad { font-weight: 700; } /* vocal.css */
-:root:root .tr-medal { border: 1px solid var(--line-strong); } /* feedback.css */
-:root:root .tr-chips li { border: 1px solid var(--line-strong); } /* feedback.css */
-:root:root .tr-tip { border: 1px solid var(--line-strong); } /* feedback.css */
-:root:root .em-cell i { border: 1px solid var(--line-strong); } /* feedback.css */
-:root:root .loop-passes i { border: 1px solid var(--line-strong); } /* feedback.css */
-:root:root .rule-chips li { border: 1px solid var(--line-strong); } /* feedback.css */
-:root:root .cc-row { border: 1px solid var(--line-strong); border-right: 0; margin-block: -1px; } /* feedback.css; the closing top and bottom edge sits in the gap between rows: the chart keeps its height */
-:root:root .cc-bar { border-right: 1px solid var(--line-strong); } /* feedback.css */
-:root:root .ans-glyph { border: 1px solid var(--line-strong); } /* feedback.css */
-:root:root .replay-chip { font-weight: 700; border: 1px solid var(--line-strong); } /* feedback.css */
-:root:root .limb-chips li { border: 1px solid var(--line-strong); } /* feedback2.css */
-:root:root[data-theme] .recap-row .recap-mark { border: 1px solid var(--line-strong); } /* feedback2.css */
-:root:root[data-theme] .recap .coach-insight.pair { border: 1px solid var(--line-strong); } /* feedback2.css */
 :root:root .drill-family .lvl { font-weight: 700; } /* drills.css */
 :root:root .ear-card { border: 1px solid var(--line-strong); } /* drills.css */
 :root:root .ear-bars li { border: 1px solid var(--line-strong); } /* drills.css */
@@ -295,82 +282,9 @@
 }
 
 /* ================================================================ features: own fingering, next-key finger, new best */
-/* "Other fingering?": a quiet text action in the review's Why row */
-:root:root .own-fing-link {
-  font: 500 0.85rem/1.2 var(--font);
-  color: var(--ink-dim);
-  background: none;
-  border: 0;
-  padding: 6px 2px;
-  text-decoration: none;
-}
-:root:root .own-fing-link.on {
-  color: var(--st-tonal-ink);
-}
 :root:root .tr-why-row {
   flex-wrap: wrap;
   row-gap: 0;
-}
-:root:root .own-fing-sheet {
-  display: grid;
-  gap: 12px;
-  max-height: 86vh;
-  overflow-y: auto;
-}
-:root:root .own-fing-sheet .own-fing-on {
-  padding: 10px 14px;
-  border-radius: 14px;
-  background: var(--st-surface-2);
-}
-:root:root .own-fing-hint {
-  margin: 0;
-  color: var(--ink-dim);
-}
-:root:root .own-fing-hand {
-  display: grid;
-  gap: 6px;
-}
-:root:root .own-fing-h {
-  color: var(--ink-dim);
-  font-weight: 500;
-}
-:root:root .own-fing-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
-  gap: 6px;
-}
-:root:root .own-fing-cell {
-  display: grid;
-  justify-items: center;
-  gap: 1px;
-  min-height: 48px;
-  padding: 5px 2px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--card);
-  color: var(--ink);
-  cursor: pointer;
-}
-:root:root .own-fing-cell small {
-  font-size: 0.68rem;
-  color: var(--ink-dim);
-}
-:root:root .own-fing-cell b {
-  font-size: 1.05rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-:root:root .own-fing-cell.mine {
-  border-color: transparent;
-  background: var(--st-tonal);
-  color: var(--st-tonal-ink);
-}
-:root:root .own-fing-reset {
-  justify-self: center;
-  font-weight: 500;
-}
-:root:root .own-fing-reset:disabled {
-  opacity: 0.4;
 }
 
 /* SPEC-PLAYBACK-VISUAL §2.2: the heads sounding in a preview, filled in the hand's tone with a thin ink line */
@@ -622,7 +536,7 @@
   :root:root .lt2-move .mi { width: 22px; height: 22px; }
   :root:root .lt2 .drill-staff .note-staff svg { max-height: 100px; }
   :root:root .lt2 .tab-pager { min-height: 36px; }
-  :root:root .lt2 .tab-pager .icon-btn { width: 36px; height: 36px; }
+  :root:root .lt2 .tab-pager .k-ib { width: 36px; height: 36px; }
   :root:root .lt2 .cc-legend { margin-top: 2px; gap: 2px 10px; font-size: 12px; }
   :root:root .lt2 .cc-legend .cc-lg-title { width: auto; }
   :root:root .lt2 .switch-row { margin-top: 2px; }
@@ -704,9 +618,6 @@
   background: var(--st-surface-2);
   box-shadow: none;
   color: var(--ink-soft);
-}
-:root:root[data-theme] .recap-row .recap-mark {
-  border: 0;
 }
 :root:root .recap-pts {
   font-weight: 700;
@@ -945,7 +856,6 @@
 :root:root .lt2-auto .ring { width: 26px; height: 26px; flex: none; }
 :root:root .lt2-auto .ring .arc { stroke-dashoffset: 63; animation: lt2-ring linear forwards; }
 :root:root .lt2-auto .sp { flex: 1; }
-:root:root .lt2-auto .pz { font-weight: 500; font-size: 14px; color: var(--c2-acc); text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; padding: 4px 2px; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { :root:root .lt2-auto .ring .arc { animation: none; stroke-dashoffset: 31; } }
 :root:root .lt2-areacard { display: grid; justify-items: center; gap: 8px; text-align: center; padding: 18px 16px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); }
 :root:root .lt2-areacard .ac-eye { font-size: 13px; color: var(--ink-dim); }

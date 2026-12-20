@@ -25,7 +25,7 @@ import { drumLimbLine } from '../engine/drills/drumAnalyze';
 import { EvennessStrip, MarkLegend, VelocityCurve } from './DrillTake';
 import { isFromSymbols } from '../engine/drills/symbolsView';
 import { KeepButton } from './encore/bits';
-import { Icon } from './icons';
+import { Button, Chip, Sheet } from './kit';
 import { RecLink } from './Recordings'; // My recordings: every take is kept (SPEC-PHRASE-STUDIO §6.3)
 import { TouchLines } from './TouchLines';
 import { honestLines, UNCAL_LINE } from '../engine/drills/notMeasured';
@@ -209,15 +209,15 @@ export function TakeReview({
         {tx.wait}
       </span>
     ) : r.suggestion === 'slower' && onSlower && slowerBpm !== null ? (
-      <button className="btn small ghost tr-tip-btn" onClick={onSlower} data-slower="1">
+      <Button size="sm" variant="ghost" className="tr-tip-btn" onClick={onSlower} data-slower="1">
         {lang === 'he' ? 'לנסות ב־' : 'Try at '}
         <bdi dir="ltr">♩ {slowerBpm}</bdi>
         {lang === 'he' ? '' : '?'}
-      </button>
+      </Button>
     ) : (r.suggestion === 'free' || (r.suggestion === 'slower' && easier && 'free' in easier)) && onFree ? (
-      <button className="btn small ghost tr-tip-btn" onClick={onFree} data-to-rubato="1">
+      <Button size="sm" variant="ghost" className="tr-tip-btn" onClick={onFree} data-to-rubato="1">
         {tx.free}
-      </button>
+      </Button>
     ) : null;
   return (
     <section className={`drill-result take-review v-${voided ? 'void' : m.verdict} ${r.soft ? 'soft' : ''}`} data-review={voided ? 'void' : m.verdict} data-soft={r.soft ? '1' : '0'}>
@@ -323,18 +323,18 @@ export function TakeReview({
       {!voided && <OutputLagLine m={m} device={inputSource(drill).device} lang={lang} />}
       {suggestion && <p className="tr-suggest">{suggestion}</p>}
       <div className="tr-actions">
-        <button className="btn" onClick={onAgain} data-again="1">
+        <Button size="md" variant="tonal" onClick={onAgain} data-again="1">
           {tx.again}
-        </button>
+        </Button>
         {onLoop && (
-          <button className="btn ghost" onClick={onLoop} data-loop-start="1">
+          <Button size="md" variant="ghost" onClick={onLoop} data-loop-start="1">
             {tx.loop} <bdi dir="ltr">{loopLabel}</bdi>
-          </button>
+          </Button>
         )}
         {onNext && (
-          <button className="btn primary" onClick={onNext} data-next="1">
+          <Button size="md" variant="primary" onClick={onNext} data-next="1">
             {nextLabel ?? tx.next}
-          </button>
+          </Button>
         )}
         {onKeep && <KeepButton lang={lang} onKeep={onKeep} />}
         {share}
@@ -342,32 +342,24 @@ export function TakeReview({
       {voided ? null : lastTake || fingering ? (
         // The take overlay (§4.1): the previous take's ticks, faded, under this one's — on the same notes.
         <div className="tr-why-row">
-          <button className="link tr-why" onClick={() => setWhy(true)} aria-haspopup="dialog" data-why="1">
+          <Button size="sm" variant="ghost" className="tr-why" onClick={() => setWhy(true)} aria-haspopup="dialog" data-why="1">
             {tx.why}
-          </button>
+          </Button>
           {fingering}
           {lastTake && (
-            <button className={`chip tr-last ${lastTake.on ? 'on' : ''}`} aria-pressed={lastTake.on} onClick={lastTake.onToggle} data-last-take={lastTake.on ? 'on' : 'off'}>
+            <Chip on={lastTake.on} onClick={lastTake.onToggle} data-last-take={lastTake.on ? 'on' : 'off'}>
               {lang === 'he' ? 'הנגינה הקודמת' : 'Last take'}
-            </button>
+            </Chip>
           )}
         </div>
       ) : (
-        <button className="link tr-why" onClick={() => setWhy(true)} aria-haspopup="dialog" data-why="1">
+        <Button size="sm" variant="ghost" className="tr-why" onClick={() => setWhy(true)} aria-haspopup="dialog" data-why="1">
           {tx.why}
-        </button>
+        </Button>
       )}
       {why && (
-        <div className="sheet-backdrop" onClick={() => setWhy(false)}>
-          <div className="sheet tr-sheet" role="dialog" aria-modal="true" aria-label={tx.why} onClick={(e) => e.stopPropagation()} data-why-sheet="1">
-            <header className="tr-sheet-head">
-              <h2 dir={lang === 'he' ? 'rtl' : 'ltr'} data-sheet-title="1">
-                <bdi>{isoTempo(sheetTitle(m, word, voided, lang))}</bdi>
-              </h2>
-              <button className="icon-btn" onClick={() => setWhy(false)} aria-label={tx.close}>
-                <Icon k="close" />
-              </button>
-            </header>
+        <Sheet title={<bdi data-sheet-title="1">{isoTempo(sheetTitle(m, word, voided, lang))}</bdi>} onClose={() => setWhy(false)} lang={lang} data-why-sheet="1">
+          <div className="tr-why-body">
             {next && (
               <p className="tr-next drill-ladder" dir={lang === 'he' ? 'rtl' : 'ltr'}>
                 {isoTempo(next)}
@@ -416,7 +408,7 @@ export function TakeReview({
             ))}
             <RecLink lang={lang} />
           </div>
-        </div>
+        </Sheet>
       )}
     </section>
   );

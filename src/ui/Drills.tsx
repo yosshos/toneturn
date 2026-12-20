@@ -7,7 +7,7 @@ import { SessionOffNote } from './CrossCredit';
 import { endSitting, lastSoundingOf, noteAudience } from './dayCreditStore';
 import { glueTempo, tempoMark } from '../engine/drills/isoLatin';
 import { RUN_TITLE_STEPS, titleLen } from './titleFit';
-import { Bar, Row, RowIcon, Rows } from './kit';
+import { Bar, Button, Chip, IconButton, Row, RowIcon, Rows, Tap, Toggle } from './kit';
 import type { Starts } from '../storage/testRows';
 import { legacyStarts, startsMirror } from '../storage/drillStarts';
 import { reportError } from '../cloud/errlog';
@@ -544,9 +544,9 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
     return (
       <>
         {model ? <DrillStaff drill={{ ...drill, notes: tradeModel.map((n) => ({ pitch: n.pitch, beat: n.beat, dur: n.dur, hand: 'R' as const })) }} lang={lang} /> : (ruleChart ?? <DrillStaff drill={drill} fingering={ds.showFingering} result={result} lang={lang} />)}
-        <button className="link model-toggle" onClick={() => setModel(!model)} aria-pressed={model} data-model-line={model ? 'on' : 'off'}>
+        <Button size="sm" variant="ghost" className="model-toggle" onClick={() => setModel(!model)} aria-pressed={model} data-model-line={model ? 'on' : 'off'}>
           {model ? (lang === 'he' ? 'בחזרה לנחיתות שלכם' : 'Back to your landings') : lang === 'he' ? 'להציג קו לדוגמה' : 'Show a model line'}
-        </button>
+        </Button>
       </>
     );
   if (!isGuitarDrill(drill) && drill.goal.vl) return <VoiceLeadScore drill={drill} result={result} beat={beat} lang={lang} />;
@@ -579,9 +579,9 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
             </>
           ))
         )}
-        <button className="link model-toggle" onClick={() => setModel(!model)} aria-pressed={model} data-model-line={model ? 'on' : 'off'}>
+        <Button size="sm" variant="ghost" className="model-toggle" onClick={() => setModel(!model)} aria-pressed={model} data-model-line={model ? 'on' : 'off'}>
           {model ? (lang === 'he' ? 'בחזרה לנחיתות שלכם' : 'Back to your landings') : lang === 'he' ? 'להציג קו לדוגמה' : 'Show a model line'}
-        </button>
+        </Button>
       </>
     );
   }
@@ -1204,9 +1204,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
   const modeW = view.k === 'run' && runMode ? <ModeWord mode={runMode} lang={lang} /> : null;
   const head = (title: React.ReactNode, back: () => void, spark?: React.ReactNode) => (
     <header className="screen-head">
-      <button className="icon-btn" onClick={back} aria-label={aria('back', lang)}>
-        <Icon k="back" />
-      </button>
+      <IconButton icon={<Icon k="back" />} label={aria('back', lang)} onClick={back} />
       <h1 title={typeof title === 'string' ? plainText(title) : undefined}>{view.k === 'run' && typeof title === 'string' && title.includes(' · ') ? (<><span className="st-title fit-title" data-title-len={titleLen(title.slice(0, title.indexOf(' · ')), RUN_TITLE_STEPS)}><BidiText text={title.slice(0, title.indexOf(' · '))} /></span><small className="st-sub"><RunSub text={title.slice(title.indexOf(' · ') + 3)} />{modeW && <span className="mode-word-tail">{modeW}</span>}</small></>) : view.k === 'run' && typeof title === 'string' ? (
         // one-screen fit: a run title with no subtitle is clamped to two lines too (the h1 is a flex column in the studio
         // look, so the h1's own line clamp never held — k-sharm-41's four-line name took 129 px at 320×720)
@@ -1371,9 +1369,9 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
         {!view.coach && <RunOpens key={`opens:${view.queue[view.i]?.itemId ?? ''}`} items={items} stepId={(() => { const d = runQueue[runIdx ?? view.i] ?? view.queue[view.i]; return d ? stepOfItem(d.spec) : null; })()} lang={lang} />}
         {onFullPractice && !view.coach && (
           // SPEC-PATH-TODAY-PRACTICE §3.1: a technique step's full practice — the key page with this rung lit
-          <button className="link ex-full drill-full" onClick={onFullPractice} data-brief-full="tech">
+          <Button size="sm" variant="ghost" className="ex-full drill-full" onClick={onFullPractice} data-brief-full="tech">
             {lang === 'he' ? 'התרגול המלא של הצעד' : 'The full practice of the step'}
-          </button>
+          </Button>
         )}
         {channel && (
           <p className="step-channel" data-step-channel={channel}>
@@ -1443,15 +1441,15 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
         {head(lang === 'he' ? 'שירים' : 'Songs', onBack)}
         <p className="field-hint">{lang === 'he' ? 'שירים מוכרים מנחלת הכלל: לנגן את המנגינה, את האקורדים או את שניהם — או לשיר.' : 'Well-known public-domain songs: play the melody, the chords or both — or sing.'}</p>
         {onPieces && (
-          <button className="pc-entry" onClick={onPieces} data-pieces-open="1">
+          <Tap className="pc-entry" onClick={onPieces} data-pieces-open="1">
             <b>{lang === 'he' ? 'השיר שלי' : 'My song'}</b>
             <small>{lang === 'he' ? 'הביאו תווים או הקלטה משלכם, והאפליקציה תבנה תוכנית אימון' : 'Bring your own score or recording, and the app builds the practice plan'}</small>
-          </button>
+          </Tap>
         )}
         {onSing && (
-          <button className="btn songs-sing" onClick={onSing} data-song-sing="1">
+          <Button size="md" variant="tonal" className="songs-sing" onClick={onSing} data-song-sing="1">
             {lang === 'he' ? 'לשיר שיר' : 'Sing a song'}
-          </button>
+          </Button>
         )}
         <SongList lang={lang} ds={ds} onRun={(q) => setView({ k: 'run', queue: q, i: 0, from: { k: 'songs' } })} known={settings.knownChords} onKnown={(k) => onSettings({ knownChords: k })} />
       </main>
@@ -1594,13 +1592,13 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
           const rk = `fam:${inst}:${view.row ?? view.f.id}`;
           const again = hasCoachRun(rk);
           return (
-            <button className="coach-entry" onClick={() => gateRound('by-topic', again, () => setView({ k: 'run', queue: [], i: 0, from: view, coach: view.f, rk }), { family: view.f.id })} data-coach-open={view.f.id} data-coach-resume={again ? '1' : undefined}>
+            <Tap className="coach-entry" onClick={() => gateRound('by-topic', again, () => setView({ k: 'run', queue: [], i: 0, from: view, coach: view.f, rk }), { family: view.f.id })} data-coach-open={view.f.id} data-coach-resume={again ? '1' : undefined}>
               <Icon k="play" size={20} />
               <span>
                 <b>{again ? (lang === 'he' ? 'להמשיך מאיפה שעצרתם' : 'Continue where you stopped') : lang === 'he' ? 'לתרגל' : 'Practise'}</b>
                 <small>{lang === 'he' ? 'מתחילים איפה שאתם והקושי עולה; כל נגינה ממשיכה לבד לבאה' : 'From where you are, climbing; each take flows into the next by itself'}</small>
               </span>
-            </button>
+            </Tap>
           );
         })()}
         <FamilyLesson family={view.f.id} settings={settings} />
@@ -1609,9 +1607,9 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
         <TuneLadder family={view.f.id} lang={lang} items={items} onRun={(q) => setView({ k: 'run', queue: q, i: 0, from: view })} />
         {onPractiseThis && practiseMin ? (
           // SPEC-PRACTICE-SESSION §12: today's session on this family, at the daily length
-          <button type="button" className="link practise-this" onClick={() => onPractiseThis({ kind: 'family', family: view.f.id })} data-practise-this="family">
+          <Button size="sm" variant="ghost" className="practise-this" onClick={() => onPractiseThis({ kind: 'family', family: view.f.id })} data-practise-this="family">
             {lang === 'he' ? `לתרגל את זה · ${practiseMin} דק׳` : `Practise this · ${practiseMin} min`}
-          </button>
+          </Button>
         ) : null}
         <FamilyView placedState={uc?.state} row={view.row ? { sub: view.sub ?? null } : undefined} lang={lang} ds={ds} f={view.f} items={items} start={starts[view.f.id]} todayLevels={todayTopicLevels} assigned={assignedLv} pieceLevels={pieceLevels} bassTuning={bassTuning} onRun={(q, i) => setView({ k: 'run', queue: q, i, from: view })} onPage={(id, root) => setView({ k: 'keypage', root, rung: { id, wayIn: todayTopicLevels?.has(id) ? 'today' : 'practice' }, from: view })} />
       </main>
@@ -1799,9 +1797,7 @@ function TodayPart({ lang, plan, cells, minutes, left, gained, matrix, week, onR
       <div className="drills-head">
         <h2>{he ? 'חלק מהאימון של היום' : "Part of today's workout"}</h2>
         {onToday && (
-          <button className="icon-btn" onClick={onToday} aria-label={he ? 'להיום' : 'To Today'} title={he ? 'להיום' : 'To Today'} data-to-today="1">
-            <Icon k="fwd" size={18} />
-          </button>
+          <IconButton icon={<Icon k="fwd" size={18} />} label={he ? 'להיום' : 'To Today'} onClick={onToday} data-to-today="1" />
         )}
       </div>
       <p className="field-hint" dir="auto">
@@ -1829,7 +1825,7 @@ function TodayPart({ lang, plan, cells, minutes, left, gained, matrix, week, onR
               const through = cells ? Math.round(rungMinutes(cells, p.cell.rung, p.cell.group)) : null;
               return (
                 <li key={`${p.cell.group}:${p.cell.root}:${p.cell.rung}`} data-today-cell={p.why}>
-                  <button type="button" className="drill-level today-cell-open" onClick={() => onCell?.(p)} disabled={!onCell} data-today-cell-open={p.cell.rung}>
+                  <Tap className="drill-level today-cell-open" onClick={() => onCell?.(p)} disabled={!onCell} data-today-cell-open={p.cell.rung}>
                     <span className="n">
                       <bdi dir="ltr">{`${keyName(p.cell.root, p.cell.group === 'minor')}${p.cell.group === 'minor' ? 'm' : ''}`}</bdi>
                     </span>
@@ -1839,21 +1835,21 @@ function TodayPart({ lang, plan, cells, minutes, left, gained, matrix, week, onR
                         {he ? `ב־12 הסולמות ≈ ${through} דק׳` : `12 keys ≈ ${through} min`}
                       </small>
                     )}
-                  </button>
+                  </Tap>
                 </li>
               );
             })}
           </ol>
-          <button className="btn primary" onClick={onRun} data-today-part-run="1" data-coach-resume={resumable ? '1' : undefined}>
+          <Button size="md" variant="primary" onClick={onRun} data-today-part-run="1" data-coach-resume={resumable ? '1' : undefined}>
             <Icon k="play" /> {resumable ? (he ? 'להמשיך מאיפה שעצרתם' : 'Continue where you stopped') : he ? 'להתחיל' : 'Start'}
-          </button>
+          </Button>
         </>
       )}
       {matrix && !plan && <small className="field-hint">…</small>}
       {!matrix && onToday && (
-        <button className="btn primary" onClick={onToday} data-today-part-run="1">
+        <Button size="md" variant="primary" onClick={onToday} data-today-part-run="1">
           <Icon k="play" /> {he ? 'לאימון של היום' : "To today's workout"}
-        </button>
+        </Button>
       )}
     </section>
   );
@@ -1968,7 +1964,7 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
   // the selected area chip in view (Hebrew: a chip past the frame's edge stayed hidden)
   const chipsRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const on = chipsRef.current?.querySelector<HTMLElement>('.chip.on');
+    const on = chipsRef.current?.querySelector<HTMLElement>('.k-chip.on');
     if (on && typeof on.scrollIntoView === 'function') on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [topic]);
   const areaRow = tree && topic !== 'all' ? cview.areas.find((r) => r.def.id === topic && r.levelBar) : undefined;
@@ -2001,7 +1997,7 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
       const keysOk = !drums && lv > 0 ? (cd.cells ?? []).filter((c) => c.status === 'ok' || c.status === 'strong').length : 0;
       const doneN = (cd.done ?? []).filter(Boolean).length;
       const card = (
-        <button key={f.id} className="drill-family c2-fam" onClick={tap} data-family={f.id} data-steps={f.levels.map((l) => l.id).join(' ')} data-family-direct={direct ? '1' : loading ? 'pending' : undefined} data-family-loading={loading ? '1' : undefined} aria-busy={loading || undefined}>
+        <Tap key={f.id} className="drill-family c2-fam" onClick={tap} data-family={f.id} data-steps={f.levels.map((l) => l.id).join(' ')} data-family-direct={direct ? '1' : loading ? 'pending' : undefined} data-family-loading={loading ? '1' : undefined} aria-busy={loading || undefined}>
           <span className="c2-txt">
             <b title={f.title[lang]} dir="auto">
               {f.title[lang]}
@@ -2022,15 +2018,15 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
           </span>
           {direct && <span className="sr-only">{lang === 'he' ? 'מתחיל תרגול' : 'Starts practice'}</span>}
           {!direct && <LineIcon k="chev" size={16} className="c2-chev" />}
-        </button>
+        </Tap>
       );
       if (!direct) return card;
       return (
         <div key={f.id} className="drill-family-wrap c2-fam-wrap">
           {card}
-          <button type="button" className="drill-family-levels c2-fam-levels" onClick={() => onFamily(f)} aria-label={lang === 'he' ? `השלבים של ${f.title[lang]}` : `${f.title[lang]}: stages`} title={lang === 'he' ? 'השלבים' : 'Stages'} data-family-levels={f.id} data-steps={f.levels.map((l) => l.id).join(' ')}>
+          <Tap className="drill-family-levels c2-fam-levels" onClick={() => onFamily(f)} aria-label={lang === 'he' ? `השלבים של ${f.title[lang]}` : `${f.title[lang]}: stages`} title={lang === 'he' ? 'השלבים' : 'Stages'} data-family-levels={f.id} data-steps={f.levels.map((l) => l.id).join(' ')}>
             <LineIcon k="level" size={18} />
-          </button>
+          </Tap>
         </div>
       );
     }
@@ -2047,14 +2043,14 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
       {!['keys', 'guitar', 'bass', 'drums'].includes(settings.activeCourse ?? 'ear') && (
       <div className="chips drill-inst" role="radiogroup" aria-label={tx.instrument}>
         {(['piano', 'guitar', 'bass', 'drums'] as const).map((i) => (
-          <button key={i} role="radio" aria-checked={(ds.instrument ?? 'piano') === i} className={`chip ${(ds.instrument ?? 'piano') === i ? 'on' : ''}`} onClick={() => onInstrument(i)} data-inst={i}>
+          <Chip role="radio" key={i} on={(ds.instrument ?? 'piano') === i} onClick={() => onInstrument(i)} data-inst={i}>
             {tx.insts[i]}
-          </button>
+          </Chip>
         ))}
         {onVoice && (
-          <button role="radio" aria-checked={false} className="btn ghost small" onClick={onVoice} data-inst="voice">
+          <Button size="sm" variant="ghost" role="radio" aria-checked={false} onClick={onVoice} data-inst="voice">
             {lang === 'he' ? 'קול' : 'Voice'}
-          </button>
+          </Button>
         )}
       </div>
       )}
@@ -2073,9 +2069,9 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
           </span>
           <div className="chips drill-tracks" role="radiogroup" aria-labelledby="drill-track-label" data-drill-track-filter={tf}>
             {TRACK_FILTERS.map((x) => (
-              <button key={x} type="button" role="radio" aria-checked={tf === x} className={`chip ${tf === x ? 'on' : ''}`} onClick={() => setTf(x)} data-track-filter={x}>
+              <Chip role="radio" key={x} on={tf === x} onClick={() => setTf(x)} data-track-filter={x}>
                 {TRACK_FILTER_NAME[x][lang === 'he' ? 'he' : 'en']}
-              </button>
+              </Chip>
             ))}
           </div>
         </div>
@@ -2088,7 +2084,7 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
       )}
       <div ref={chipsRef} className="chips drill-topics" role="tablist" {...(tfShown && tree ? { 'aria-labelledby': 'drill-topic-label' } : { 'aria-label': lang === 'he' ? 'נושאים' : 'Topics' })}>
         {topics.map((x) => (
-          <button key={x} role="tab" aria-selected={topic === x} className={`chip ${topic === x ? 'on' : ''}`} onClick={() => setTopic(x)} data-topic={x}>
+          <Chip role="tab" key={x} on={topic === x} onClick={() => setTopic(x)} data-topic={x}>
             {tree && x !== 'other' && treeTopics.includes(x) ? (
               // an area name stays English in every language (owner 2026-11-29), Repertoire and Études included
               <>
@@ -2101,7 +2097,7 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
             ) : (
               <TopicLabel k={x} inst={ds.instrument} lang={lang} />
             )}
-          </button>
+          </Chip>
         ))}
       </div>
       </div>
@@ -2159,9 +2155,9 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
           )}
           <div className="drill-families">{shownOf(k).map(famCard)}</div>
           {folded(k) && (
-            <button type="button" className="c2-link c2-more" onClick={() => openGroup(k)} data-topic-more={k}>
+            <Tap className="c2-link c2-more" onClick={() => openGroup(k)} data-topic-more={k}>
               {lang === 'he' ? `להציג הכל (${groupFams(k).length})` : `Show all (${groupFams(k).length})`}
-            </button>
+            </Tap>
           )}
         </section>
       ))}
@@ -2171,23 +2167,23 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
         <section className="drill-topic drill-licks" data-drill-topic="licks">
           <h2 className="c2-gt">{lang === 'he' ? 'ליקים' : 'Licks'}</h2>
           <div className="drill-families">
-            <button className="drill-family drill-songs-link" onClick={() => onVocab?.('all')} data-topic-link="licks">
+            <Tap className="drill-family drill-songs-link" onClick={() => onVocab?.('all')} data-topic-link="licks">
               <b>{lang === 'he' ? 'ליקים' : 'Licks'}</b>
               <small>{lang === 'he' ? <>ליקי גישה, כיתורים, ליקים על <bdi dir="ltr">ii–V</bdi></> : 'Approach licks, enclosures, licks over ii–V'}</small>
-            </button>
-            <button className="drill-family drill-songs-link" onClick={() => onVocab?.('phrases')} data-topic-link="phrases">
+            </Tap>
+            <Tap className="drill-family drill-songs-link" onClick={() => onVocab?.('phrases')} data-topic-link="phrases">
               <b>{lang === 'he' ? 'הפראזות שלי' : 'My phrases'}</b>
               <small>{lang === 'he' ? 'מה שתפסת בהדרן' : 'What you captured in Encore'}</small>
-            </button>
+            </Tap>
           </div>
         </section>
       )}
       {/* Songs (owner 2026-11-07): public-domain songs to play — the melody, the chords, or both hands. */}
       {topic === 'all' && !drums && (
-        <button className="drill-family drill-songs-link" onClick={() => setTopic('songs')} data-topic-link="songs">
+        <Tap className="drill-family drill-songs-link" onClick={() => setTopic('songs')} data-topic-link="songs">
           <b>{TOPIC_NAME.songs[lang]}</b>
           <small>{lang === 'he' ? `${SONGBOOK.length} שירים מוכרים — מנגינה ואקורדים` : `${SONGBOOK.length} well-known songs — melody and chords`}</small>
-        </button>
+        </Tap>
       )}
       {topic === 'songs' && (
         <section className="drill-songs" data-drill-songs="1">
@@ -2203,17 +2199,17 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
         {(settings.customDrills ?? []).filter((c) => (c.instrument ?? 'piano') === (ds.instrument ?? 'piano')).map((c) => (
           <div key={c.id} className="drill-level">
             <span className="n">✎</span>
-            <button className="link" onClick={() => onCreate(c)}>
+            <Button size="sm" variant="ghost" onClick={() => onCreate(c)}>
               {c.name}
-            </button>
-            <button className="btn small" onClick={() => onRun(customKeys(c, ds.keyOrder).map((k) => customToDrill(c, k)))}>
+            </Button>
+            <Button size="sm" variant="tonal" onClick={() => onRun(customKeys(c, ds.keyOrder).map((k) => customToDrill(c, k)))}>
               <Icon k="play" /> {tx.allKeys}
-            </button>
+            </Button>
           </div>
         ))}
-        <button className="btn ghost" onClick={() => onCreate()} data-drills-create="1">
+        <Button size="md" variant="ghost" onClick={() => onCreate()} data-drills-create="1">
           <Icon k="plus" /> {tx.create}
-        </button>
+        </Button>
           </div>
         </>
       )}
@@ -2225,9 +2221,9 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
           <HeText text={tx.noMidi} lang={lang} />
         </p>}
       <div className="drill-actions">
-        <button className="btn ghost" onClick={onSettings} data-drills-settings="1">
+        <Button size="md" variant="ghost" onClick={onSettings} data-drills-settings="1">
           {tx.settings}
-        </button>
+        </Button>
       </div>
       {/* SPEC-DESIGN-PASS §6.4: the level test is a quiet row at the end (Me holds its main door), never a full-width primary */}
       <Rows className="drills-test-row">
@@ -2302,9 +2298,9 @@ function FamilyLesson({ family, settings }: { family: string; settings: Settings
   const lang = settings.uiLang;
   return (
     <>
-      <button className="btn ghost family-lesson" onClick={() => setOpen(true)} data-family-lesson={lesson.id}>
+      <Button size="md" variant="ghost" className="family-lesson" onClick={() => setOpen(true)} data-family-lesson={lesson.id}>
         {lang === 'he' ? 'שיעור קצר' : 'Quick lesson'}: {lesson.title[lang]}
-      </button>
+      </Button>
       {open && <MiniLessonPlayer t={STRINGS[lang]} settings={settings} lesson={lesson} name={null} onFinish={() => setOpen(false)} />}
     </>
   );
@@ -2373,9 +2369,9 @@ export function FamilyView({ lang, ds, bassTuning, f, items, start, onRun, today
       {famGroups.length > 1 && (
         <div className="chips key-groups" role="tablist" aria-label={lang === 'he' ? 'משפחת סולמות' : 'Scale family'}>
           {(['all', ...famGroups] as const).map((g) => (
-            <button key={g} type="button" role="tab" aria-selected={grp === g} className={`chip ${grp === g ? 'on' : ''}`} onClick={() => setGrp(g)} data-family-group={g}>
+            <Chip role="tab" key={g} on={grp === g} onClick={() => setGrp(g)} data-family-group={g}>
               {g === 'all' ? (lang === 'he' ? 'הכל' : 'All') : GROUP_NAME[g][lang]}
-            </button>
+            </Chip>
           ))}
         </div>
       )}
@@ -2388,7 +2384,7 @@ export function FamilyView({ lang, ds, bassTuning, f, items, start, onRun, today
         if (c)
           return (
             <div key={l.id} className="drill-level-block">
-              <button type="button" className={`drill-level cs-closed ${band === 'now' ? 'tt-now' : ''}`} onClick={() => openStep(c.open)} data-level={l.id} data-step-band={band} data-closed-open={c.open}>
+              <Tap className={`drill-level cs-closed ${band === 'now' ? 'tt-now' : ''}`} onClick={() => openStep(c.open)} data-level={l.id} data-step-band={band} data-closed-open={c.open}>
                 <span className="n">{treeSteps ? f.levels.indexOf(l) + 1 || l.level : l.level}</span>
                 <span>
                   <LevelTitle l={l} lang={lang} />
@@ -2399,13 +2395,13 @@ export function FamilyView({ lang, ds, bassTuning, f, items, start, onRun, today
                 <span className="lvl-ladder cs-ladder" aria-label={lang === 'he' ? 'סגור' : 'closed'}>
                   <LockIcon />
                 </span>
-              </button>
+              </Tap>
             </div>
           );
         const fresh = newlyOpen.has(l.id);
         return (
           <div key={l.id} className="drill-level-block">
-            <button className={`drill-level ${done ? 'done' : ''} ${l.id === cur.id ? 'current' : ''} ${band === 'now' ? 'tt-now' : ''} ${fresh ? 'cs-opened' : ''}`} onClick={() => setOpen(open === l.id ? '' : l.id)} aria-expanded={open === l.id} data-level={l.id} data-step-band={band} data-opened-new={fresh ? '1' : undefined}>
+            <Tap className={`drill-level ${done ? 'done' : ''} ${l.id === cur.id ? 'current' : ''} ${band === 'now' ? 'tt-now' : ''} ${fresh ? 'cs-opened' : ''}`} onClick={() => setOpen(open === l.id ? '' : l.id)} aria-expanded={open === l.id} data-level={l.id} data-step-band={band} data-opened-new={fresh ? '1' : undefined}>
               <span className="n">{treeSteps ? f.levels.indexOf(l) + 1 || l.level : l.level}</span>
               <span>
                 <LevelTitle l={l} lang={lang} />
@@ -2420,7 +2416,7 @@ export function FamilyView({ lang, ds, bassTuning, f, items, start, onRun, today
               <span className="lvl-ladder" data-level-status={placedState?.get(l.id) ? `placed-${placedState.get(l.id)}` : ladder.top}>
                 {placedState?.get(l.id) ? <PlacedMark state={placedState.get(l.id)!} lang={lang} /> : <StatusLadder ladder={ladder} lang={lang} compact />}
               </span>
-            </button>
+            </Tap>
             {open === l.id && onPage && <LevelPageLink lang={lang} ds={ds} bassTuning={bassTuning} levelId={l.id} onPage={onPage} />}
             {open === l.id && <LevelGrid lang={lang} ds={ds} level={l} items={items} onRun={onRun} />}
           </div>
@@ -2455,14 +2451,14 @@ export function FamilyView({ lang, ds, bassTuning, f, items, start, onRun, today
               {showRev ? (
                 rev.map((l) => levelRow(l, 'review'))
               ) : (
-                <button type="button" className="tt-fold" onClick={() => setShowRev(true)} data-band-fold="review">
+                <Tap className="tt-fold" onClick={() => setShowRev(true)} data-band-fold="review">
                   <span>
                     {levelSpan(revLo, revHi, lang)}
                     {` · ${he ? (rev.length === 1 ? 'שלב אחד' : countNoun(rev.length, 'שלבים', 'he')) : rev.length === 1 ? '1 step' : countNoun(rev.length, 'steps', 'en')}`}
                   </span>
                   <span className="tt-fold-go">{he ? 'להציג' : 'Show'}</span>
                   <LineIcon k="down" size={16} />
-                </button>
+                </Tap>
               )}
             </>
           )}
@@ -2477,9 +2473,9 @@ export function FamilyView({ lang, ds, bassTuning, f, items, start, onRun, today
               <div className="tt-band" data-band="above"><b>{he ? 'מעל הרמה שלך' : 'Above your level'}</b></div>
               {upShown.map((l) => levelRow(l, 'above'))}
               {up.length > upShown.length && (
-                <button type="button" className="c2-link c2-more" onClick={() => setShowUp(true)} data-band-more="above">
+                <Tap className="c2-link c2-more" onClick={() => setShowUp(true)} data-band-more="above">
                   {he ? `עוד ${countNoun(up.length - upShown.length, 'שלבים', 'he')}` : up.length - upShown.length === 1 ? '1 more step' : `${up.length - upShown.length} more steps`}
-                </button>
+                </Tap>
               )}
             </>
           )}
@@ -2504,9 +2500,9 @@ function LevelPageLink({ lang, ds, bassTuning, levelId, onPage }: { lang: Lang; 
   const root = ready ? rungKeyIfBuilt(levelId, ds, bassTuning) : null;
   if (root === null || root === undefined) return null;
   return (
-    <button type="button" className="link level-page-open" onClick={() => onPage(levelId, root)} data-level-page={levelId}>
+    <Button size="sm" variant="ghost" className="level-page-open" onClick={() => onPage(levelId, root)} data-level-page={levelId}>
       {lang === 'he' ? 'הדף של השלב' : "The stage's page"}
-    </button>
+    </Button>
   );
 }
 
@@ -2550,9 +2546,9 @@ function LevelGrid({ lang, ds, level, items, onRun }: { lang: Lang; ds: DrillSet
     const rec = levelRecord(row, items, itemTargetBpm);
     return (
       <div className="drill-opts">
-        <button className="btn primary" onClick={() => onRun(row, 0)} data-level-start={level.id}>
+        <Button size="md" variant="primary" onClick={() => onRun(row, 0)} data-level-start={level.id}>
           <Icon k="play" /> {lang === 'he' ? 'כל הווריאציות' : 'All variations'}
-        </button>
+        </Button>
         <small className="field-hint drum-record" data-drum-record={rec?.bpm ?? 0}>
           {rec ? (
             <>
@@ -2582,9 +2578,9 @@ function LevelGrid({ lang, ds, level, items, onRun }: { lang: Lang; ds: DrillSet
             const st = items[d.itemId];
             const lvl = heatLevel(st);
             return (
-              <button key={d.itemId} className={`heat-cell l${lvl}`} onClick={() => onRun(row, i)} title={d.title[lang]} aria-label={`${d.title[lang]} ${st?.cleanBpm ? `♩${st.cleanBpm}` : ''}`} data-variant={i + 1}>
+              <Tap key={d.itemId} className={`heat-cell l${lvl}`} onClick={() => onRun(row, i)} title={d.title[lang]} aria-label={`${d.title[lang]} ${st?.cleanBpm ? `♩${st.cleanBpm}` : ''}`} data-variant={i + 1}>
                 {i + 1}
-              </button>
+              </Tap>
             );
           })}
         </div>
@@ -2593,9 +2589,9 @@ function LevelGrid({ lang, ds, level, items, onRun }: { lang: Lang; ds: DrillSet
   }
   return (
     <div className="drill-opts">
-      <button className="btn primary" onClick={() => onRun(levelDrills(level, ds.keyOrder), 0)} data-level-start={level.id}>
+      <Button size="md" variant="primary" onClick={() => onRun(levelDrills(level, ds.keyOrder), 0)} data-level-start={level.id}>
         <Icon k="play" /> {tx.allKeys}
-      </button>
+      </Button>
       <LevelRefs level={level} lang={lang} />
       <div className="heat" dir="ltr">
         {level.specs.map((s, si) => {
@@ -2610,9 +2606,9 @@ function LevelGrid({ lang, ds, level, items, onRun }: { lang: Lang; ds: DrillSet
                 const st = items[d.itemId];
                 const lvl = heatLevel(st);
                 return (
-                  <button key={d.itemId} className={`heat-cell l${lvl}`} onClick={() => onRun(row, i)} aria-label={`${d.title[lang]} ${st?.cleanBpm ? `♩${st.cleanBpm}` : ''}`}>
+                  <Tap key={d.itemId} className={`heat-cell l${lvl}`} onClick={() => onRun(row, i)} aria-label={`${d.title[lang]} ${st?.cleanBpm ? `♩${st.cleanBpm}` : ''}`}>
                     {keyName(drillKeyOf(d), drillMinorOf(d) || facetGroup(d) === 'minor').replace('b', '♭').replace('#', '♯')}
-                  </button>
+                  </Tap>
                 );
               })}
             </div>
@@ -3344,9 +3340,8 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   ) : fgNote ? (
     <p className="fg-note" data-fg-note="1">
       <span>{fgNote.line[lang]}</span>{' '}
-      <button
-        type="button"
-        className="btn ghost small"
+      <Button size="sm" variant="ghost"
+        
         onClick={() => {
           const t = fgNote.trace;
           patchFgDay((d) => ({ ...d, marks: { ...d.marks, [t.cell ?? '']: false } }));
@@ -3359,7 +3354,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
         data-fg-undo="1"
       >
         {LINE.undo[lang]}
-      </button>
+      </Button>
     </p>
   ) : null;
   const bandEl = bandTip ? <TakeLine tip={bandTip} live={xpV2Live()} lang={lang} /> : null;
@@ -4197,9 +4192,9 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
                   <i key={k} className={k < loop.passes ? 'on' : ''} />
                 ))}
               </span>
-              <button className="link" onClick={exitLoop} data-loop-exit="1">
+              <Button size="sm" variant="ghost" onClick={exitLoop} data-loop-exit="1">
                 {whole}
-              </button>
+              </Button>
             </p>
             <DrillScore drill={ld} ds={ds} result={loopRes} beat={loopRes ? -1 : beat} lang={lang} bpm={lb} live={loopRes ? null : live} cue={!loopRes && counting} />
             {!loopRes && (
@@ -4258,7 +4253,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       go();
     };
     const backEl = backTo ? (
-      <button type="button" className="chip coach-back-to" disabled={cStarted && !switchOk} onClick={() => leaveFor(backTo.go)} title={plainText(backTo.label[lang])} data-coach-back-to="1">
+      <Chip className="coach-back-to" disabled={cStarted && !switchOk} onClick={() => leaveFor(backTo.go)} title={plainText(backTo.label[lang])} data-coach-back-to="1">
         <Icon k="back" size={14} />
         {(() => {
           // the verb ("Back to", "חזרה ל־") apart from the place: a narrow phone keeps the chevron and the place only, so
@@ -4273,13 +4268,13 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
             <span><BidiText text={backTo.label[lang]} /></span>
           );
         })()}
-      </button>
+      </Chip>
     ) : null;
     const jumpEl =
       jump && jump.can(cTake) ? (
-        <button type="button" className="chip coach-jump" disabled={!switchOk} onClick={() => leaveFor(() => jump.go(cTake))} aria-label={jump.label[lang]} title={jump.label[lang]} data-coach-jump={jump.kind}>
+        <Chip className="coach-jump" disabled={!switchOk} onClick={() => leaveFor(() => jump.go(cTake))} label={jump.label[lang]} title={jump.label[lang]} data-coach-jump={jump.kind}>
           <span><BidiText text={jump.short(cTake)[lang]} /></span>
-        </button>
+        </Chip>
       ) : null;
     const endNow = () => {
       if (cTimer.current) window.clearTimeout(cTimer.current);
@@ -4427,9 +4422,8 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
             });
       };
       const freshBtn = saved0 ? (
-  <button
-          type="button"
-          className="link coach-fresh"
+  <Button size="sm" variant="ghost"
+          className="coach-fresh"
           onClick={() => {
             // start over today: a new session from where the player stands now (the stages passed stay on their items)
             if (resumeKey) clearCoachRun(resumeKey);
@@ -4451,7 +4445,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
           data-coach-fresh="1"
         >
           {he ? 'להתחיל מחדש' : 'Start over'}
-        </button>
+        </Button>
       ) : null;
       // B8 (SPEC-PRACTICE-BY-SUBAREA §3.8, mockups p4 / d3): a key session's entry lists its plan, the key round and
       // what the key means for the learner's level; Start under it
@@ -4460,10 +4454,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       const kRef = { pc: drillKeyOf(cTake.drill), minor: drillMinorOf(cTake.drill) };
       const probeRow =
         !saved0 && !probeFixed && (coachRef.current?.probe || noProbe) ? (
-          <label className="check coach-probe" data-coach-probe={noProbe ? 'off' : 'on'}>
-            <input type="checkbox" checked={!noProbe} onChange={(e) => setNoProbe(!e.target.checked)} />
-            <span>{he ? 'בדיקת רמה קצרה בהתחלה (כ־4 נגינות)' : 'A short level check first (about 4 takes)'}</span>
-          </label>
+          <Toggle className="coach-probe" checked={!noProbe} onChange={(on) => setNoProbe(!on)} label={he ? 'בדיקת רמה קצרה בהתחלה (כ־4 נגינות)' : 'A short level check first (about 4 takes)'} data-coach-probe={noProbe ? 'off' : 'on'} />
         ) : null;
       // SPEC-SESSION-FRAME chunk 3: the session's ENTRY is the frame (its lead is the brief gate: nothing plays until
       // Start, or a note after 2.5 s); the key round (B8) and the session's options sit under the map
@@ -4510,9 +4501,9 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
               {onKeyOrder && !cs.ks && !saved0 && (
                 <div className="chips coach-order" role="radiogroup" aria-label={he ? 'סדר הסולמות' : 'Key order'}>
                   {(['fifths-up', 'fifths-down', 'chromatic-up', 'chromatic-down', 'fingering'] as KeyOrder[]).map((o) => (
-                    <button key={o} type="button" role="radio" aria-checked={ds.keyOrder === o} className={`chip ${ds.keyOrder === o ? 'on' : ''}`} onClick={() => onKeyOrder(o)} data-coach-order={o}>
+                    <Chip role="radio" key={o} on={ds.keyOrder === o} onClick={() => onKeyOrder(o)} data-coach-order={o}>
                       {tx.orders[o]}
-                    </button>
+                    </Chip>
                   ))}
                 </div>
               )}
@@ -4537,14 +4528,14 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       <span className="coach-aside" data-coach-aside="1">
         {/* S-100: at the item's start tempo nothing is slower — no "Slower" that would loop the same tempo */}
         {slowerOffer(playBpm, npbOf(takeDrill), drill.startBpm) !== null && (
-          <button type="button" className="link" onClick={() => startCoachLoop(0, cBars - 1)} data-coach-slower="1">
+          <Button size="sm" variant="ghost" onClick={() => startCoachLoop(0, cBars - 1)} data-coach-slower="1">
             {he ? 'לאט יותר' : 'Slower'}
-          </button>
+          </Button>
         )}
         {cWorst !== null && (
-          <button type="button" className="link" onClick={() => startCoachLoop(cWorst, cWorst)} data-coach-loop={cWorst}>
+          <Button size="sm" variant="ghost" onClick={() => startCoachLoop(cWorst, cWorst)} data-coach-loop={cWorst}>
             {he ? `לולאה: תיבה ${cWorst + 1}` : `Loop bar ${cWorst + 1}`}
-          </button>
+          </Button>
         )}
       </span>
     ) : null;
@@ -4585,9 +4576,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
         <span className="coach-btns">
           {cLine && !cLine.end && resHelp.icon}
           {cLine && !cLine.end && (
-            <button
-              type="button"
-              className="icon-btn"
+            <IconButton
               onClick={() => {
                 if (cPaused) {
                   setCPaused(false);
@@ -4599,17 +4588,14 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
                   cSpeech.current?.abort();
                 }
               }}
-              aria-label={cPaused ? (he ? 'להמשיך' : 'Resume') : he ? 'השהיה' : 'Pause'}
+              label={cPaused ? (he ? 'להמשיך' : 'Resume') : he ? 'השהיה' : 'Pause'}
               data-coach-pause={cPaused ? 'paused' : 'running'}
-            >
-              <Icon k={cPaused ? 'play' : 'pause'} size={18} />
-            </button>
+              icon={<Icon k={cPaused ? 'play' : 'pause'} size={18} />}
+            />
           )}
           <span className="coach-take-slot" ref={setCtlSlot} data-coach-take-slot="1" />
-          <button type="button" className="icon-btn" onClick={endNow} aria-label={he ? 'לסיים את הסשן' : 'End session'} data-coach-stop="1">
-            {/* × — the take's own Stop (TakeButton, beside it in this row) keeps the square */}
-            <Icon k="close" size={18} />
-          </button>
+          {/* × — the take's own Stop (TakeButton, beside it in this row) keeps the square */}
+          <IconButton icon={<Icon k="close" size={18} />} label={he ? 'לסיים את הסשן' : 'End session'} onClick={endNow} data-coach-stop="1" />
         </span>
         <CoachClock paused={cPaused} startedAt={cs.startedAt} minutes={cs.minutes ?? (cs.ks ? KS_MINUTES : SESSION_MIN)} takes={cs.takes} clean={cs.clean} lang={lang} />
       </div>
@@ -4713,9 +4699,9 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
           <span>
             <bdi dir="ltr">{free ? TRAIN.free[lang] : `♩ ${st.bpm}`}</bdi> · <bdi dir="ltr">{`♩ ${st.stop.stopBpm}`}</bdi>
           </span>
-          <button className="link" onClick={() => (hfStop(), closeTrain(st.stop))} data-fg-train-exit="1">
+          <Button size="sm" variant="ghost" onClick={() => (hfStop(), closeTrain(st.stop))} data-fg-train-exit="1">
             {TRAIN.back[lang]}
-          </button>
+          </Button>
         </p>
         <DrillScore drill={td} ds={{ ...ds, showFingering: true }} result={hf ? tm : null} beat={hf ? -1 : beat} lang={lang} bpm={free ? undefined : st.bpm} live={hf ? null : live} cue={!hf && counting} />
         {!hf && free && <RubatoTake key={`${td.itemId}:fgfree:${take}`} autoStart={again} brief={tBrief} briefAutoMs={COACH_BRIEF_MS} drill={td} lang={lang} cal={cal} onDone={(m) => (setBeat(-1), trainDone(m))} onBeat={setBeat} hear={false} help={null} />}
@@ -4737,9 +4723,8 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       {res && !hf && fgOfferStop?.itemId === drill.itemId && (
         <p className="fg-note" data-fg-stop="1">
           <span>{stopLineManual(fgOfferStop.sitePc, fgOfferStop.down, fgOfferStop.hand, fgOfferStop.stopBpm)[lang]}</span>{' '}
-          <button
-            type="button"
-            className="btn ghost small"
+          <Button size="sm" variant="ghost"
+            
             onClick={() => {
               const td = trainDrill(drill, fgOfferStop, isOwn(own, drill.itemId) ? own?.[drill.itemId] : null);
               if (td) openTrain(fgOfferStop, td);
@@ -4747,7 +4732,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
             data-fg-train-open="1"
           >
             {TRAIN.button[lang]}
-          </button>
+          </Button>
         </p>
       )}
       {res && diagEl}
@@ -4792,8 +4777,8 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
         <p className="drill-stage" data-rubato-stage={stage}>
           <b>{stageTx}</b>
           {!oneFree && !rubatoOnly && (
-            <button
-              className="link"
+            <Button size="sm" variant="ghost"
+              
               onClick={() => {
                 const next = skipRubato(stateOf(drill));
                 local.current[drill.itemId] = next;
@@ -4803,16 +4788,16 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
               data-rubato-skip="1"
             >
               {he ? 'לדלג לטמפו' : 'Skip to tempo'}
-            </button>
+            </Button>
           )}
         </p>
       )}
       {faded(<DrillScore drill={shownDrill(takeDrill, own)} ds={ds} result={res?.voided ? null : (res?.shown ?? res?.m)} beat={res && !showing ? -1 : beat} lang={lang} bpm={playBpm} live={res ? null : live} loop={res ? loopSel : null} cue={!res && counting} prior={res && ghost ? prior : null} heard={res ? null : heard} mode={fadedOn ? undefined : viewMode} onReveal={onReveal} autoDemo={!res && listDemo} tx={txActs(false)} />, { result: !!res, clean: res?.m.verdict === 'clean' })}
       {drill.spec.kind === 'sl-chorus' && !res && (
         <p className="drill-stage">
-          <button className="btn small ghost" onClick={() => setChorusEd(true)} data-chorus-open="1">
+          <Button size="sm" variant="ghost" onClick={() => setChorusEd(true)} data-chorus-open="1">
             {he ? 'לכתוב את הכורוס' : 'Write your chorus'}
-          </button>
+          </Button>
         </p>
       )}
       {chorusEd && (
@@ -4986,9 +4971,9 @@ function CoachDemo({ drill, brief, bpm, lang, onBeat, onDone }: { drill: Drill; 
   return (
     <div className="drill-take coach-demo" data-coach-demo="1" data-demo-item={drill.itemId}>
       {brief && <BriefLine brief={brief} lang={lang} />}
-      <button type="button" className="link" onClick={() => skip.current()} data-coach-skip-demo="1">
+      <Button size="sm" variant="ghost" onClick={() => skip.current()} data-coach-skip-demo="1">
         {lang === 'he' ? 'לדלג ולנגן' : 'Skip and play'}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -4998,16 +4983,14 @@ function DrillSettingsView({ lang, ds, onChange, onCalib, notation }: { lang: La
   const seg = <K extends keyof DrillSettings>(key: K, opts: Record<string, string>) => (
     <div className="chips" role="radiogroup">
       {Object.entries(opts).map(([v, label]) => (
-        <button key={v} role="radio" aria-checked={ds[key] === v} className={`chip ${ds[key] === v ? 'on' : ''}`} onClick={() => onChange({ [key]: v } as Partial<DrillSettings>)}>
+        <Chip role="radio" key={v} on={ds[key] === v} onClick={() => onChange({ [key]: v } as Partial<DrillSettings>)}>
           {label}
-        </button>
+        </Chip>
       ))}
     </div>
   );
   const toggle = (key: 'showFingering' | 'inPath' | 'inWorkout', label: string) => (
-    <label className="row">
-      <input type="checkbox" checked={ds[key]} onChange={(e) => onChange({ [key]: e.target.checked })} /> {label}
-    </label>
+    <Toggle checked={ds[key]} onChange={(on) => onChange({ [key]: on })} label={label} />
   );
   if (ds.instrument === 'drums')
     return (
@@ -5016,9 +4999,9 @@ function DrillSettingsView({ lang, ds, onChange, onCalib, notation }: { lang: La
           <span>{lang === 'he' ? 'תצוגה' : 'Show'}</span>
           <div className="chips" role="radiogroup">
             {(['staff', 'lanes'] as const).map((v) => (
-              <button key={v} role="radio" aria-checked={(ds.drumView ?? 'staff') === v} className={`chip ${(ds.drumView ?? 'staff') === v ? 'on' : ''}`} onClick={() => onChange({ drumView: v })} data-drum-view-pick={v}>
+              <Chip role="radio" key={v} on={(ds.drumView ?? 'staff') === v} onClick={() => onChange({ drumView: v })} data-drum-view-pick={v}>
                 {v === 'staff' ? (lang === 'he' ? 'תווים' : 'Notation') : lang === 'he' ? 'מסלולים' : 'Lanes'}
-              </button>
+              </Chip>
             ))}
           </div>
         </div>
@@ -5026,18 +5009,18 @@ function DrillSettingsView({ lang, ds, onChange, onCalib, notation }: { lang: La
           <span>{lang === 'he' ? 'סימונים בזמן הנגינה' : 'Live marks'}</span>
           <div className="chips" role="radiogroup">
             {(['always', 'learning', 'never'] as LiveMarksPref[]).map((v) => (
-              <button key={v} role="radio" aria-checked={(ds.liveMarks ?? 'learning') === v} className={`chip ${(ds.liveMarks ?? 'learning') === v ? 'on' : ''}`} onClick={() => onChange({ liveMarks: v })} data-live-marks={v}>
+              <Chip role="radio" key={v} on={(ds.liveMarks ?? 'learning') === v} onClick={() => onChange({ liveMarks: v })} data-live-marks={v}>
                 {v === 'always' ? (lang === 'he' ? 'תמיד' : 'Always') : v === 'learning' ? (lang === 'he' ? 'בזמן הלמידה' : 'While learning') : lang === 'he' ? 'אף פעם' : 'Never'}
-              </button>
+              </Chip>
             ))}
           </div>
         </div>
         {notation}
         {toggle('inPath', tx.inPath)}
         {toggle('inWorkout', tx.inWorkout)}
-        <button className="btn ghost" onClick={onCalib} data-kit-open="1">
+        <Button size="md" variant="ghost" onClick={onCalib} data-kit-open="1">
           {lang === 'he' ? 'המערכת: מיפוי, עוצמות, השהיה' : 'Kit: mapping, velocity, latency'}
-        </button>
+        </Button>
       </div>
     );
   return (
@@ -5064,39 +5047,30 @@ function DrillSettingsView({ lang, ds, onChange, onCalib, notation }: { lang: La
             <span>{tx.gView}</span>
             {seg('guitarView', tx.gViews)}
           </div>
-          <label className="row">
-            <input type="checkbox" checked={!!ds.showPicking} onChange={(e) => onChange({ showPicking: e.target.checked })} /> {tx.picking}
-          </label>
+          <Toggle checked={!!ds.showPicking} onChange={(on) => onChange({ showPicking: on })} label={tx.picking} />
         </>
       )}
       {ds.instrument === 'piano' && (
         // 0.67 (owner): a keyboard without MIDI — hide the levels the microphone can't measure.
-        <label className="row" data-piano-mic-only="1">
-          <input type="checkbox" checked={!!ds.pianoMicOnly} onChange={(e) => onChange({ pianoMicOnly: e.target.checked })} />{' '}
-          {lang === 'he' ? 'מיקרופון בלבד (בלי MIDI): להסתיר שלבים שצריכים MIDI' : 'Microphone only (no MIDI): hide stages that need MIDI'}
-        </label>
+        <Toggle checked={!!ds.pianoMicOnly} onChange={(on) => onChange({ pianoMicOnly: on })} label={lang === 'he' ? <>מיקרופון בלבד (בלי <bdi>MIDI</bdi>): להסתיר שלבים שצריכים <bdi>MIDI</bdi></> : 'Microphone only (no MIDI): hide stages that need MIDI'} data-piano-mic-only="1" />
       )}
       <div className="row" data-live-marks-row="1">
         <span>{lang === 'he' ? 'סימונים בזמן הנגינה' : 'Live marks'}</span>
         <div className="chips" role="radiogroup">
           {(['always', 'learning', 'never'] as LiveMarksPref[]).map((v) => (
-            <button key={v} role="radio" aria-checked={(ds.liveMarks ?? 'learning') === v} className={`chip ${(ds.liveMarks ?? 'learning') === v ? 'on' : ''}`} onClick={() => onChange({ liveMarks: v })} data-live-marks={v}>
+            <Chip role="radio" key={v} on={(ds.liveMarks ?? 'learning') === v} onClick={() => onChange({ liveMarks: v })} data-live-marks={v}>
               {v === 'always' ? (lang === 'he' ? 'תמיד' : 'Always') : v === 'learning' ? (lang === 'he' ? 'בזמן הלמידה' : 'While learning') : lang === 'he' ? 'אף פעם' : 'Never'}
-            </button>
+            </Chip>
           ))}
         </div>
       </div>
       {toggle('inPath', tx.inPath)}
       {toggle('inWorkout', tx.inWorkout)}
-      <label className="row" data-focus-weak-keys="1">
-        <input type="checkbox" checked={ds.focusWeakKeys !== false} onChange={(e) => onChange({ focusWeakKeys: e.target.checked })} /> {lang === 'he' ? 'דגש על סולמות חלשים' : 'Focus on weak keys'}
-      </label>
-      <label className="row" data-variations="1">
-        <input type="checkbox" checked={ds.variations !== false} onChange={(e) => onChange({ variations: e.target.checked })} /> {lang === 'he' ? 'וריאציות (דינמיקה, ליקים)' : 'Variations (dynamics, licks)'}
-      </label>
-      <button className="btn ghost" onClick={onCalib}>
+      <Toggle checked={ds.focusWeakKeys !== false} onChange={(on) => onChange({ focusWeakKeys: on })} label={lang === 'he' ? 'דגש על סולמות חלשים' : 'Focus on weak keys'} data-focus-weak-keys="1" />
+      <Toggle checked={ds.variations !== false} onChange={(on) => onChange({ variations: on })} label={lang === 'he' ? 'וריאציות (דינמיקה, ליקים)' : 'Variations (dynamics, licks)'} data-variations="1" />
+      <Button size="md" variant="ghost" onClick={onCalib}>
         {tx.calib}
-      </button>
+      </Button>
       {/* SPEC-PRESENTATION-MODES (owner Q8, mock set-after): the "Show: Staff / Keyboard / Both" row is gone */}
       {(ds.instrument ?? 'piano') === 'piano' && (
         <p className="secnote drill-opts-note" data-keyboard-mode-note="1">
@@ -5148,31 +5122,31 @@ function Calibration({ lang, cal, onSave }: { lang: Lang; cal: DrillCalibration;
       </div>
       <p className="field-hint">{MT.velHow[lang]}</p>
       <div className="row">
-        <button className={`btn ${listen === 'min' ? 'primary' : ''}`} onClick={() => capture('min')} data-cal-soft={got.min.length}>
+        <Button size="md" variant={listen === 'min' ? 'primary' : 'tonal'} onClick={() => capture('min')} data-cal-soft={got.min.length}>
           {tx.softest} <bdi dir="ltr">{got.min.length}/{CAL_PRESSES}</bdi>
-        </button>
-        <button className={`btn ${listen === 'max' ? 'primary' : ''}`} onClick={() => capture('max')} data-cal-loud={got.max.length}>
+        </Button>
+        <Button size="md" variant={listen === 'max' ? 'primary' : 'tonal'} onClick={() => capture('max')} data-cal-loud={got.max.length}>
           {tx.loudest} <bdi dir="ltr">{got.max.length}/{CAL_PRESSES}</bdi>
-        </button>
+        </Button>
       </div>
       {range && (
         <>
           <p className="field-hint">{MT.velCheck[lang]}</p>
           <div className="row">
             {(['p', 'mf', 'f'] as const).map((l) => (
-              <button key={l} className={`btn small ${listen === l ? 'primary' : 'ghost'}`} onClick={() => capture(l)} data-cal-level={l}>
+              <Button key={l} size="sm" variant={listen === l ? 'primary' : 'ghost'} onClick={() => capture(l)} data-cal-level={l}>
                 <bdi dir="ltr">
                   {l} {got[l].length}/{CAL_PRESSES}
                 </bdi>
-              </button>
+              </Button>
             ))}
           </div>
           {chk && <p className={`field-hint ${chk.apart ? '' : 'warn'}`} data-cal-check={chk.apart ? 'ok' : 'bad'}>{(chk.apart ? MT.velCheckOk : MT.velCheckBad)[lang]}</p>}
         </>
       )}
-      <button className="btn primary" onClick={() => (off.current?.(), onSave({ ...cur, velMax: Math.max(cur.velMax, cur.velMin + 10) }))}>
+      <Button size="md" variant="primary" onClick={() => (off.current?.(), onSave({ ...cur, velMax: Math.max(cur.velMax, cur.velMin + 10) }))}>
         {tx.save}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -5662,16 +5636,16 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
         <p>{tx.intro}</p>
         <div className="drill-actions">
           {saved && (
-            <button className="btn primary" onClick={() => begin(true)} data-test-resume="1">
+            <Button size="md" variant="primary" onClick={() => begin(true)} data-test-resume="1">
               <Icon k="play" /> {tx.resume}
-            </button>
+            </Button>
           )}
-          <button className={`btn ${saved ? 'ghost' : 'primary'}`} onClick={() => begin(false)} data-test-start="1">
-            <Icon k="play" /> {tx.start}
-          </button>
-          <button className="btn ghost" onClick={() => onDone(null)}>
+          <Button size="md" variant={saved ? 'ghost' : 'primary'} icon={<Icon k="play" />} onClick={() => begin(false)} data-test-start="1">
+            {tx.start}
+          </Button>
+          <Button size="md" variant="ghost" onClick={() => onDone(null)}>
             {tx.skip}
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -5701,12 +5675,12 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
         </div>
         <p className="lt2-note">{tx.savedNote}</p>
         <div className="drill-actions">
-          <button className="btn ghost" onClick={() => setSt(ltNextSitting(nx.state))} data-test-continue="1">
+          <Button size="md" variant="ghost" onClick={() => setSt(ltNextSitting(nx.state))} data-test-continue="1">
             {tx.continueNow}
-          </button>
-          <button className="btn primary" onClick={() => finish(nx.state, false)} data-test-part-done="1">
+          </Button>
+          <Button size="md" variant="primary" onClick={() => finish(nx.state, false)} data-test-part-done="1">
             {tx.done}
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -5839,25 +5813,25 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
           <span>{paused ? tx.paused : tx.autoIn(autoLeft ?? 1)}</span>
           <span className="sp" />
           {paused ? (
-            <button className="link pz" onClick={() => advanceTo(review)} data-lt-go="1">
+            <Button size="sm" variant="ghost" className="pz" onClick={() => advanceTo(review)} data-lt-go="1">
               {tx.goOn}
-            </button>
+            </Button>
           ) : (
-            <button className="link pz" onClick={() => (window.clearTimeout(timer.current), setPaused(true))} data-lt-pause="1">
+            <Button size="sm" variant="ghost" className="pz" onClick={() => (window.clearTimeout(timer.current), setPaused(true))} data-lt-pause="1">
               {tx.pause}
-            </button>
+            </Button>
           )}
         </div>
       )}
       <div className="drill-actions">
         {!last && (
-          <button className="btn ghost" onClick={() => { const s2 = record('miss'); if (s2) advanceTo(s2); }} data-test-too-hard="1">
+          <Button size="md" variant="ghost" onClick={() => { const s2 = record('miss'); if (s2) advanceTo(s2); }} data-test-too-hard="1">
             {tx.tooHard}
-          </button>
+          </Button>
         )}
-        <button className="btn ghost" onClick={() => (window.clearTimeout(timer.current), finish(ltStopHere(review ?? view?.state ?? st), false))} data-test-stop="1">
+        <Button size="md" variant="ghost" onClick={() => (window.clearTimeout(timer.current), finish(ltStopHere(review ?? view?.state ?? st), false))} data-test-stop="1">
           {tx.stop}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -6025,9 +5999,9 @@ function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, compl
           ))}
       </dl>
       <div className="drill-actions">
-        <button className="btn primary" onClick={onDone} data-test-done="1">
+        <Button size="md" variant="primary" onClick={onDone} data-test-done="1">
           {tx.practise}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -6051,9 +6025,9 @@ function OctaveFix({ lang, shift, current, onFix }: { lang: Lang; shift: number;
   const next = Math.max(-2, Math.min(2, current - Math.round(shift / 12)));
   if (done) return <p className="field-hint">{lang === 'he' ? 'המקלדת הוזזה — נסו שוב.' : 'Keyboard shifted — try again.'}</p>;
   return (
-    <button className="btn primary small octave-fix" onClick={() => (onFix(next), setDone(true))} data-octave-fix={next}>
+    <Button size="sm" variant="primary" className="octave-fix" onClick={() => (onFix(next), setDone(true))} data-octave-fix={next}>
       {lang === 'he' ? `להזיז את המקלדת אוקטבה ${shift < 0 ? 'למעלה' : 'למטה'}` : `Shift my keyboard an octave ${shift < 0 ? 'up' : 'down'}`}
-    </button>
+    </Button>
   );
 }
 
@@ -6075,23 +6049,20 @@ function SongList({ lang, ds, onRun, known, onKnown }: { lang: Lang; ds: DrillSe
       {onKnown && (
         <div className="known-chords" data-known-chords="1">
           <div className="kc-row">
-            <button className="btn ghost small" onClick={() => setPick(!pick)} aria-expanded={pick}>
+            <Button size="sm" variant="ghost" onClick={() => setPick(!pick)} aria-expanded={pick}>
               {he ? 'האקורדים שאני מכיר' : 'Chords I know'}
               {kn.size ? ` (${kn.size})` : ''}
-            </button>
+            </Button>
             {kn.size > 0 && (
-              <label className="toggle-row">
-                <input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} data-only-mine="1" />
-                <span>{he ? 'רק שירים שאני יכול לנגן' : 'Only songs I can play'}</span>
-              </label>
+              <Toggle checked={onlyMine} onChange={setOnlyMine} label={he ? 'רק שירים שאני יכול לנגן' : 'Only songs I can play'} data-only-mine="1" />
             )}
           </div>
           {pick && (
             <div className="chips kc-chips" dir="ltr">
               {pool.map((c) => (
-                <button key={c} className={`chip ${kn.has(c) ? 'on' : ''}`} aria-pressed={kn.has(c)} onClick={() => onKnown(kn.has(c) ? [...kn].filter((x) => x !== c) : [...kn, c])} data-known={c}>
+                <Chip key={c} on={kn.has(c)} onClick={() => onKnown(kn.has(c) ? [...kn].filter((x) => x !== c) : [...kn, c])} data-known={c}>
                   {c}
-                </button>
+                </Chip>
               ))}
             </div>
           )}
@@ -6117,9 +6088,9 @@ function SongList({ lang, ds, onRun, known, onKnown }: { lang: Lang; ds: DrillSe
               </span>
               <span className="sd-parts">
                 {parts.map((p) => (
-                  <button key={p} className="btn ghost small" data-song={sg.id} data-part={p} onClick={() => onRun([songDrill(song, p, inst)])}>
+                  <Button size="sm" variant="ghost" key={p} data-song={sg.id} data-part={p} onClick={() => onRun([songDrill(song, p, inst)])}>
                     {PART_NAME[p][lang]}
-                  </button>
+                  </Button>
                 ))}
               </span>
             </li>

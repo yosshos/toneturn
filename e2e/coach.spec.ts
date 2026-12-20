@@ -154,9 +154,9 @@ test('coach intro: the key order is picked before the session (chromatic, circle
   await page.goto('/?unlock=all#/drills');
   await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').click();
   await page.locator('[data-coach-open="scales"]').click();
-  await expect(page.locator('[data-coach-order="fifths-up"]')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('[data-coach-order="fifths-up"] button')).toHaveAttribute('aria-checked', 'true');
   await page.locator('[data-coach-order="chromatic-up"]').click();
-  await expect(page.locator('[data-coach-order="chromatic-up"]')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('[data-coach-order="chromatic-up"] button')).toHaveAttribute('aria-checked', 'true');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: 'test-results/coach-order.png' });
 });

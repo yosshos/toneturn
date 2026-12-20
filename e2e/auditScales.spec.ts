@@ -57,8 +57,8 @@ const RUNS: ['keys' | 'guitar', string, string[]][] = [
 for (const lang of ['en', 'he'] as const) {
   test(`borrowing, the eight expressions and the moves by ear fit one screen (${lang})`, async ({ page }) => {
     test.setTimeout(150_000);
-    await page.addLocatorHandler(page.locator('.sheet-backdrop .sheet'), async () => {
-      await page.locator('.sheet-backdrop .btn.ghost').first().click();
+    await page.addLocatorHandler(page.locator(':is(.sheet-backdrop .sheet, [data-drums-gate])'), async () => {
+      await page.locator(':is(.sheet-backdrop .btn.ghost, [data-drums-choice="speaker"])').first().click();
     });
     const bad: string[] = [];
     for (const [topic, n] of [['bh-borrow', 3], ['bh-sixfive', 4], ['bh-moves', 3], ['bh-tesseract', 3]] as const)
