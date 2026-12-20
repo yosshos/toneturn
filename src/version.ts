@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.243.1',
+    date: '2026-12-21',
+    en: ['Classical melody by ear now has exercises at every level: excerpts from Bach, Schumann, Clementi and Mozart, played back in chunks'],
+    he: ['למנגינה בשמיעה בקלאסי יש עכשיו תרגילים בכל רמה: קטעים מבאך, שומאן, קלמנטי ומוצרט, מושמעים בחלקים'],
+  },
+  {
     version: '0.243.0',
     date: '2026-12-21',
     en: ['Drill screens in the unified design: chips, buttons, sheets and switches from one kit', 'The staff after a take has a legend for every mark shown', 'A disabled take button now looks clearly disabled'],
