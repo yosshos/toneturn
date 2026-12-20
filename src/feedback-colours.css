@@ -99,8 +99,7 @@
 :root:root:root[data-theme] .rounds .pill:is(.revealed, .skipped) { background: var(--fb-wrong); }
 
 /* ---------------------------------------------------------------- rapid-fire items (one note at a time): the flash only */
-:root:root:root[data-theme] .feedback.rapid { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 40px; padding: 6px 12px; animation: rapid-flash 0.28s ease-out; }
+:root:root:root[data-theme] .feedback.rapid { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 40px; padding: 6px 12px; animation: count-pop 0.28s ease-out; }
 :root:root:root[data-theme] .feedback.rapid > .fb-mark { margin-inline-end: 0; }
 :root:root:root[data-theme] .feedback.rapid b { font-size: 1.15rem; }
-@keyframes rapid-flash { from { transform: scale(0.96); opacity: 0.4; } to { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { :root:root:root[data-theme] .feedback.rapid { animation: none; } }
