@@ -7,7 +7,6 @@ import type { NoteEvent } from '../engine/lesson';
 import { debrief } from '../engine/improvCoach';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { RHYTHMS, RHYTHM_NAME, STRIDES, VOICINGS, VOICING_NAME, chartKind, type ChartMode, type ChartVoicing, type CompRhythm } from '../engine/drills/chartDrills';
-import { IMPROV_LEVELS } from '../engine/charts';
 import { CHART_STYLES, CHART_TEMPLATES, STYLE_NAME, chartBacking, chordAtBeat, parseChart, sliceChart, transposeChart, type ChartStyle } from '../engine/charts';
 import type { Settings } from '../storage/progress';
 import { piano, SIMULATED } from './services';
@@ -94,8 +93,8 @@ const IMP = {
 };
 
 const TX = {
-  en: { title: 'Charts', mine: 'My charts', templates: 'Start from a progression', new: 'New chart', name: 'Name', chords: 'Chords — bars split by |, e.g. Dm7 G7 | Cmaj7 | %', bad: 'Not a chord:', play: 'Play', stop: 'Stop', save: 'Save', del: 'Delete', back: 'Back', key: 'Key', tempo: 'Tempo', drums: 'Drums', untitled: 'My chart', empty: 'No charts yet — start from a progression or a new chart.' },
-  he: { title: 'מהלכי אקורדים', mine: 'המהלכים שלי', templates: 'להתחיל ממהלך מוכר', new: 'מהלך חדש', name: 'שם', chords: 'אקורדים — תיבות מופרדות ב־|, למשל Dm7 G7 | Cmaj7 | %', bad: 'לא אקורד:', play: 'לנגן', stop: 'עצירה', save: 'שמירה', del: 'מחיקה', back: 'חזרה', key: 'סולם', tempo: 'טמפו', drums: 'תופים', untitled: 'המהלך שלי', empty: 'עדיין אין מהלכים — התחילו ממהלך מוכר או ממהלך חדש.' },
+  en: { title: 'Play-along', mine: 'My charts', templates: 'Start from a progression', new: 'New chart', name: 'Name', chords: 'Chords — bars split by |, e.g. Dm7 G7 | Cmaj7 | %', bad: 'Not a chord:', play: 'Play', stop: 'Stop', save: 'Save', del: 'Delete', back: 'Back', key: 'Key', tempo: 'Tempo', drums: 'Drums', untitled: 'My chart', empty: 'No charts yet — start from a progression or a new chart.' },
+  he: { title: 'נגינה עם להקה', mine: 'המהלכים שלי', templates: 'להתחיל ממהלך מוכר', new: 'מהלך חדש', name: 'שם', chords: 'אקורדים — תיבות מופרדות ב־|, למשל Dm7 G7 | Cmaj7 | %', bad: 'לא אקורד:', play: 'לנגן', stop: 'עצירה', save: 'שמירה', del: 'מחיקה', back: 'חזרה', key: 'סולם', tempo: 'טמפו', drums: 'תופים', untitled: 'המהלך שלי', empty: 'עדיין אין מהלכים — התחילו ממהלך מוכר או ממהלך חדש.' },
 };
 
 const newId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
@@ -159,6 +158,11 @@ export function ChartsScreen({ settings, onChange, onBack, onImprov, onDrill, on
         )}
         <ReportButton />
       </header>
+      {/* SPEC-IMPROV-FOLD §4 (owner 2026-12-20): free play with the band, ungraded; one line says where graded improvisation lives */}
+      <p className="field-hint" data-playalong-note="1">
+        <Icon k="tip" size={16} />{' '}
+        <span>{lang === 'he' ? 'נגינה חופשית. כאן אין ציון ושום דבר לא נספר לרמה. לאלתור עם ציון: תרגילים, או תפקיד אלתור של שיר.' : 'Free play. Nothing here is graded or counted toward your level. For graded improvisation, use Drills or a tune’s Improvise role.'}</span>
+      </p>
       <section className="set-card">
         <div className="ch-head">
           <h2>{tx.mine}</h2>
@@ -182,31 +186,6 @@ export function ChartsScreen({ settings, onChange, onBack, onImprov, onDrill, on
         )}
       </section>
       <LeadSheetImport lang={lang} onAdd={addSheets} />
-      <section className="set-card" data-improv-levels="1">
-        <h2>{lang === 'he' ? 'אלתור — שלבים' : 'Improvise — stages'}</h2>
-        <p className="field-hint">{lang === 'he' ? 'מהלכים שהולכים ונהיים קשים: מאקורד אחד ועד תחליפי טריטון, אלטרד וקולטריין. לכל שלב כללים מומלצים.' : 'Progressions that get harder: from one chord to tritone subs, altered dominants and Coltrane changes. Each stage suggests rules.'}</p>
-        <ol className="ch-list ch-levels">
-          {IMPROV_LEVELS.map((l) => {
-            return (
-              <li key={l.id}>
-                <button
-                  className="ch-row"
-                  onClick={() => setOpen({ id: newId(), title: l.title[lang], text: l.text, style: l.style, bpm: l.bpm, rules: l.rules, level: l.id })}
-                  data-improv-level={l.n}
-                >
-                  <span className="lv-n" dir="ltr">
-                    {l.n}
-                  </span>
-                  <span className="lv-text">
-                    <b>{l.title[lang]}</b>
-                    <small>{l.focus[lang]}</small>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-      </section>
       <section className="set-card" data-standards="1">
         <h2>{lang === 'he' ? 'מהלכים של סטנדרטים' : 'Standards’ changes'}</h2>
         <p className="field-hint">{lang === 'he' ? `${STANDARDS.length} מהלכים מוכנים, רובם בצורה המלאה. כל סטנדרט אחר נכנס דרך ייבוא דף אקורדים (למשל רשימות של iReal Pro).` : `${STANDARDS.length} ready changes, most as the whole form. Any other standard comes in through Import a lead sheet (for example an iReal Pro playlist).`}</p>

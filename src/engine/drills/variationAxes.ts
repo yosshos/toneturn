@@ -283,6 +283,42 @@ export function stageConstraint(id: ConId, level: number): StageConstraint {
   const p = conParams(level);
   return { id, card: c.card, ...(c.slot === 'duty' ? { every: p.every } : {}), ...(c.slot === 'density' && c.card === 'density-contrast' ? { density: p.density } : {}), ...(c.min !== undefined ? { min: c.min } : {}) };
 }
+/** SPEC-IMPROV-FOLD §2 (owner 2026-12-20): a stage take without its extra rules — the plain stage the engine varies. */
+export function plainStageDrill(d: Drill): Drill {
+  const g = d.goal.stage;
+  if (!g?.constraints?.length) return d;
+  const { constraints: _c, restGap: _r, ...rest } = g;
+  void _c;
+  void _r;
+  const keepRest = d.goal.improv?.cards.includes('rest-bar') ?? false;
+  const stage = keepRest ? rest : (({ restBars: _b, ...x }) => (void _b, x))(rest);
+  return { ...d, itemId: d.itemId.replace(/(:con-[a-z0-9-]+)+$/, ''), goal: { ...d.goal, stage } };
+}
+/** The extra rules the learner may pick on this take: the ones the engine would draw from (open at the stage's level). */
+export function pickableRules(d: Drill, o: { licks: boolean; acquired?: boolean } & ConInputs): ConId[] {
+  const p = plainStageDrill(d);
+  const g = p.goal.stage;
+  if (!g) return [];
+  const harris = p.goal.improv?.cards.includes('harris') ?? false;
+  return constraintsFor(g, { ...o, harris, bpm: o.bpm ?? p.startBpm }).map((c) => c.id);
+}
+/** The learner's pick (owner 2026-12-20: the rule that counts is the stage's; the learner chooses the extra rules only):
+ *  the plain stage under exactly these constraints, kept only where open and fitting together (in the picked order). */
+export function pickedRulesDrill(d: Drill, ids: readonly ConId[], o: { licks: boolean; acquired?: boolean } & ConInputs): Drill {
+  const open = new Set(pickableRules(d, o));
+  let x = plainStageDrill(d);
+  const kept: Constraint[] = [];
+  for (const id of ids) {
+    const c = conById(id);
+    if (!open.has(id) || !kept.every((k) => conFits(k, c))) continue;
+    const y = axisDrill(x, { kind: 'con', id });
+    if (y) {
+      x = y;
+      kept.push(c);
+    }
+  }
+  return x;
+}
 /** A constraint's name as the take shows it ("Steps only"; a duty with its N: "Enclose a chord tone, every 8 bars"). */
 export const conName = (sc: StageConstraint): T2 => constraintName(sc);
 

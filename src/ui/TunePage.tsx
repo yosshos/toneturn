@@ -144,7 +144,7 @@ function roleList(rs: string[], lang: Lang): ReactNode {
   return rs.map((r, i) => (
     <span key={r}>
       {i > 0 && (i === rs.length - 1 ? T(lang, ' and ', ' ו־') : ', ')}
-      {A(roleName(r))}
+      {A(roleName(r, lang))}
     </span>
   ));
 }
@@ -159,7 +159,7 @@ function Rows({ v, r, lang }: { v: TunePageView; r: RoleView; lang: Lang }) {
           <b>{K(keyLabel(row.key))}</b>
           <span className="pv">
             {variantText(row, lang, r.role === 'solo')}
-            {row.fromRole && <span className="tag soft">{T(lang, <>in {A(roleName(row.fromRole))}</>, <>ב־{A(roleName(row.fromRole))}</>)}</span>}
+            {row.fromRole && <span className="tag soft">{T(lang, <>in {A(roleName(row.fromRole, lang))}</>, <>ב־{A(roleName(row.fromRole, lang))}</>)}</span>}
             {row.counted.length > 0 && <span className="tag ct">{T(lang, `Counted for Level ${Math.max(...row.counted)}`, `נספר לרמה ${Math.max(...row.counted)}`)}</span>}
           </span>
           {row.level !== null && <span className="pl">{LV(row.level, lang)}</span>}
@@ -177,7 +177,7 @@ function RoleCard({ v, r, lang, minor, melody }: { v: TunePageView; r: RoleView;
     <div className={`card rc${r.low ? ' low' : ''}`} data-role={r.role} data-required={r.required ? '1' : undefined}>
       <div className="hd">
         <div className="t">
-          <b>{A(roleName(r.role))}</b>
+          <b>{A(roleName(r.role, lang))}</b>
           <small>{DOES(r.role, melody, lang)}</small>
         </div>
         {r.level !== null && (
@@ -394,7 +394,7 @@ export function PickCard({ v, lang, minor, onPick, subs, sub, onSub, melody }: {
       <p className="kl kh">
         <b>{T(lang, 'Key for this take', 'הסולם לביצוע הזה')}</b>
         <span className="tgt">
-          {A(roleName(v.takeRole))} · {T(lang, 'target', 'יעד')} {TP(v.roles.find((r) => r.role === v.takeRole)?.target ?? 0)}
+          {A(roleName(v.takeRole, lang))} · {T(lang, 'target', 'יעד')} {TP(v.roles.find((r) => r.role === v.takeRole)?.target ?? 0)}
         </span>
       </p>
       <KeyTiles tiles={null} minor={minor} lang={lang} tune={v.pickTiles} sel={v.sel?.pc ?? null} onKey={(pc) => onPick({ pc, minor })} />
@@ -493,7 +493,7 @@ export function TunePage({ lang, record, ctx, inPane, onBack }: { lang: Lang; re
               {T(lang, `Tune level ${v.chip}. Not counted yet: it counts in one key that counts now, ${req.length === 3 ? 'all three Roles' : req.length === 2 ? 'both Roles' : 'the Role'} clean.`, `רמת השיר ${v.chip}. השיר עוד לא נספר: הוא נספר בסולם אחד מהמודגשים, כש${req.length === 3 ? 'שלושת התפקידים נקיים' : req.length === 2 ? 'שני התפקידים נקיים' : 'התפקיד נקי'} בו.`)}
             </span>
             {v.suggested && v.leftIn.length === 1 && v.leftIn.length < req.length && (
-              <span className="blk">{T(lang, <>In {keyWord(v.suggested, lang)} only {A(roleName(v.leftIn[0]))} is left.</>, <>{inKey(v.suggested, lang)} נשאר רק {A(roleName(v.leftIn[0]))}.</>)}</span>
+              <span className="blk">{T(lang, <>In {keyWord(v.suggested, lang)} only {A(roleName(v.leftIn[0], lang))} is left.</>, <>{inKey(v.suggested, lang)} נשאר רק {A(roleName(v.leftIn[0], lang))}.</>)}</span>
             )}
           </>
         )}
@@ -503,7 +503,7 @@ export function TunePage({ lang, record, ctx, inPane, onBack }: { lang: Lang; re
   const youLine = v.you !== null ? <p className="line tp-you">{T(lang, `Jazz · your level ${v.you}`, `ג׳אז · הרמה שלכם ${v.you}`)}</p> : null;
   const goBtn = picking ? (
     <button type="button" className="btn tp-go" onClick={start} disabled={!v.sel} data-tune-go={v.takeRole}>
-      <span>{v.sel ? T(lang, <>Practise {A(roleName(v.takeRole))} in {keyWord(v.sel, lang)}</>, <>לתרגל {A(roleName(v.takeRole))} {inKey(v.sel, lang)}</>) : T(lang, <>Practise {A(roleName(v.takeRole))}</>, <>לתרגל {A(roleName(v.takeRole))}</>)}</span>
+      <span>{v.sel ? T(lang, <>Practise {A(roleName(v.takeRole, lang))} in {keyWord(v.sel, lang)}</>, <>לתרגל {A(roleName(v.takeRole, lang))} {inKey(v.sel, lang)}</>) : T(lang, <>Practise {A(roleName(v.takeRole, lang))}</>, <>לתרגל {A(roleName(v.takeRole, lang))}</>)}</span>
     </button>
   ) : below ? (
     <>
@@ -517,7 +517,7 @@ export function TunePage({ lang, record, ctx, inPane, onBack }: { lang: Lang; re
     </>
   ) : (
     <button type="button" className="btn tp-go" onClick={() => setPicking(true)} data-tune-go={v.takeRole}>
-      <span>{T(lang, <>Practise {A(roleName(v.takeRole))}</>, <>לתרגל {A(roleName(v.takeRole))}</>)}</span>
+      <span>{T(lang, <>Practise {A(roleName(v.takeRole, lang))}</>, <>לתרגל {A(roleName(v.takeRole, lang))}</>)}</span>
     </button>
   );
   return (

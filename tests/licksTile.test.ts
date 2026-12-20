@@ -30,7 +30,9 @@ describe('Licks tile', () => {
     }
     expect(PRACTICE_GROUPS.flatMap((g) => g.items)).not.toContain('encore');
     // phase 3: the four places, in order
-    expect(courseRows('keys', false, 'on').slice(0, 4)).toEqual(['drills', 'licks', 'repertoire', 'improv']);
+    expect(courseRows('keys', false, 'on').slice(0, 3)).toEqual(['drills', 'licks', 'repertoire']);
+    // SPEC-IMPROV-FOLD D5: no Improvise place on the piano (guitar keeps it)
+    expect(courseRows('guitar', false, 'on').slice(0, 4)).toEqual(['drills', 'licks', 'repertoire', 'improv']);
   });
   it('the sidebar has no Encore item; Encore and challenge screens light Practice', () => {
     expect(sectionOf('encore')).toBe('arcade');

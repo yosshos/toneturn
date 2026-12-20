@@ -100,8 +100,10 @@ describe('no lock: jazz is open in every course (SPEC-STYLE-FOCUS §2, §8.1 —
     expect(courseRows('ear', false, 'off')).not.toContain('standards');
     expect(courseRows('ear', false, 'on')).toEqual(courseRows('ear', false, 'off'));
     expect(courseRows('ear', false, 'focus')[0]).toBe('lessons');
-    expect(courseRows('keys', false, 'on')).toContain('improv');
-    expect(courseRows('keys', false, 'off')).toContain('improv');
+    // SPEC-IMPROV-FOLD D5: the piano's improvisation is inside Drills (no place); guitar keeps its place either way
+    expect(courseRows('keys', false, 'on')).not.toContain('improv');
+    expect(courseRows('guitar', false, 'on')).toContain('improv');
+    expect(courseRows('guitar', false, 'off')).toContain('improv');
     expect(courseRows('voice', false, 'off')).not.toContain('improv');
     expect(courseRows('voice', false, 'on')).toContain('improv');
     expect(courseRows('ear', true, 'focus')[0]).toBe('exams');

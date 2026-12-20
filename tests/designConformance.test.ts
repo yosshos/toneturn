@@ -50,7 +50,7 @@ export const MIGRATED = ['src/ui/kit/exercise.tsx', 'src/ui/dev/KitGallery.tsx',
 const NO_RETIRED = ['src/ui/kit/index.tsx', 'src/ui/CoachTilt.tsx', 'src/ui/kit/charts/Columns.tsx', 'src/ui/kit/charts/Line.tsx', 'src/ui/ProgressOverview.tsx', 'src/ui/ProgressTime.tsx', 'src/ui/SkillMap.tsx', 'src/ui/MeScreen.tsx', 'src/ui/SettingsScreen.tsx', 'src/ui/Diagnostics.tsx', 'src/ui/DeviceCard.tsx', 'src/ui/SoundQuality.tsx'];
 
 /** Reviewed raises above main's ceilings (empty: none). */
-const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [{ ratchet: 'fontPx', file: 'src/feedback.css', to: 74, why: 'design stage 2: feedback2.css (its one font px, the drum lanes\' other-drum label) folded in; the two sheets\' total is unchanged and feedback2.css is gone' }];
+const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [];
 /** Reviewed new ratchets main does not have yet (stale once main has them). */
 const NEW_RATCHETS: { ratchet: string; why: string }[] = [];
 /** Reviewed changes of a ratchet's counting rule (its id) against main (stale once main has the new id). */

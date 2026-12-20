@@ -1200,6 +1200,9 @@ export interface TakeMetrics {
   playRest?: { ok: number; total: number };
   /** SPEC-PRACTICE-BY-SUBAREA §5.2 (B5): an improvisation stage's measures — what was played against the target. */
   stage?: import('../improv/stageMeasure').StageMeasure;
+  /** SPEC-IMPROV-FOLD (owner 2026-12-20): an improvisation take's every note as captured, with its rule verdict (stageMeasure
+   *  capturedNotes): the played-line transcript and the two-hand takes read it; no grade does. */
+  captured?: import('../improv/stageMeasure').CapturedNote[];
   /** Piano by microphone (PIANO_AUDIT A2): what the goal needs that the mic can't measure — the take doesn't count. */
   unmeasured?: ('dynamics' | 'articulation' | 'pedal' | 'voicing')[];
   bpm: number;

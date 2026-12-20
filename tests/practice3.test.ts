@@ -17,12 +17,14 @@ import { STANDARDS } from '../src/engine/standardsLib';
 
 describe('the places per course (owner 2026-11-22)', () => {
   const places = (c: CourseId, jazz: 'off' | 'on' = 'off') => courseRows(c, false, jazz).filter((r) => r !== 'games');
-  it('keys, guitar and bass: Technique, Licks, Repertoire, Improvise — with or without the jazz pack', () => {
+  it('keys, guitar and bass: Technique, Licks, Repertoire, Improvise (not on keys) — with or without the jazz pack', () => {
     for (const c of ['keys', 'guitar', 'bass'] as const) {
       // IA 2026-12-07 (owner): the piano's Practice adds a Study group (lessons, the progression of the day)
       const study = c === 'keys' ? ['lessons', 'puzzle'] : [];
-      expect(places(c)).toEqual(['drills', 'licks', 'repertoire', 'improv', ...study]);
-      expect(places(c, 'on')).toEqual(['drills', 'licks', 'repertoire', 'improv', ...study]);
+      // SPEC-IMPROV-FOLD D5 (owner 2026-12-20): the piano's improvisation is inside Drills — no Improvise place
+      const improv = c === 'keys' ? [] : ['improv'];
+      expect(places(c)).toEqual(['drills', 'licks', 'repertoire', ...improv, ...study]);
+      expect(places(c, 'on')).toEqual(['drills', 'licks', 'repertoire', ...improv, ...study]);
       expect(courseRows(c)).toContain('games');
     }
   });

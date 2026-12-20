@@ -386,7 +386,6 @@ export function TreeLegend({ marks, lang }: { marks: ReadonlySet<TreeMark>; lang
 const EXTRA: Record<TreeExtra, { name: T2; hint: T2 }> = {
   licks: { name: { en: 'Licks', he: 'ליקים' }, hint: { en: 'Approach licks, enclosures, licks over ii–V', he: 'ליקי גישה, כיתורים, ליקים על ii–V' } },
   phrases: { name: { en: 'My phrases', he: 'הפראזות שלי' }, hint: { en: 'What you captured in Encore, in every key', he: 'מה שתפסת בהדרן, בכל הסולמות' } },
-  studio: { name: { en: 'Over a band', he: 'עם להקה' }, hint: { en: 'Phrasing, vary it, trading fours, over the band', he: 'פרייזינג, וריאציות וחילופי ארבע, עם הלהקה' } },
   // B5 (the improvisation ladder engine) adds the row; until then the source never lists it
   stages: { name: { en: 'Improvisation stages', he: 'שלבי אלתור' }, hint: { en: 'Level by level', he: 'רמה אחר רמה' } },
 };
