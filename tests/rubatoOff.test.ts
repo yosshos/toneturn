@@ -17,11 +17,10 @@ describe('rubato first under a driven browser', () => {
     expect(rubatoOffFor(undefined, '?sim=1')).toBe(false);
   });
   it('every module that opens a new item in free time reads that one switch, none holds a copy', () => {
-    for (const f of ['src/ui/Drills.tsx', 'src/ui/LickTrainer.tsx']) {
+    for (const f of ['src/ui/Drills.tsx']) {
       const src = readFileSync(f, 'utf8');
       expect(src, f).toContain("from './rubatoOff'");
       expect(src, f).not.toMatch(/const RUBATO_OFF\b/);
     }
-    expect(readFileSync('src/ui/LickTrainer.tsx', 'utf8')).toMatch(/meet: !drill\.sung && !RUBATO_OFF/);
   });
 });

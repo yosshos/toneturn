@@ -122,6 +122,18 @@ export const writtenStartBpm = (refBpm: number, share: number, grid = 1): number
 export const LICK_START_SHARE = 0.8;
 export const lickPlannedFrom = (goalBpm: number): number => goalBpm * LICK_START_SHARE;
 
+/** A library lick's written start (♩), the catalogue fallback of its items (owner 2026-12-19: licks are Improvisation ›
+ *  Vocabulary content; their old four-rung ladder, licks.ts lickTempos, is gone): faster figures (shorter than an eighth)
+ *  start lower, a lick of only long notes higher, and every level a little faster. */
+export function lickWrittenStart(o: { level: number; fast: boolean; long: boolean }): number {
+  return Math.max(56, (o.fast ? 72 : 84) + (o.level - 1) * 4 + (o.long ? 12 : 0));
+}
+/** A library lick's target: its written start times the level's climb (the target it is closed at). */
+export const LICK_CLIMB = { low: 1.6, high: 1.75 } as const;
+export const lickWrittenTarget = (start: number, level: number): number => Math.round(start * (level >= 4 ? LICK_CLIMB.high : LICK_CLIMB.low));
+/** The band's tempo for a lick in improvisation ("Use it", "Improvise with it"): a third of the way from start to target. */
+export const lickBandBpm = (start: number, target: number): number => Math.round(start + (target - start) / 3);
+
 // ───────────────────────────── more piece and combination starts ─────────────────────────────
 
 /** A new piece starts at this share of what similar pieces reached (evidence from similar items: a first reading is

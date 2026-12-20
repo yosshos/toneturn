@@ -1,31 +1,40 @@
-// The Licks tile (owner 2026-11-22, SPEC-DAILY-WORKOUT §6.2): Encore moved inside Licks, so everything about licks sits
-// together. One route (#/licks) with three sections: the library (#/licks), my phrases — what Encore was —
-// (#/licks/mine) and the challenges (#/licks/challenges). Encore's own deeper screens keep their addresses
-// (#/encore/plan/…, #/challenges/p/…); only the old homes (#/encore, #/challenges) now land on their section.
+// The Encore tile's two sections and where the old Licks addresses land (owner 2026-12-19: licks are not a module — they
+// are Drills › Improvisation › Vocabulary content, so the Licks route is gone). Encore (IA 2026-12-07: what the Licks tile
+// became) keeps its two homes: My phrases' capture (#/encore) and the challenges gallery (#/challenges); Encore's deeper
+// screens keep their addresses (#/encore/plan/…, #/challenges/p/…). The ear steps (the graded transcription coach) live
+// at #/ear-steps (practiceRoutes.ts).
 
-// Phase 3 (SPEC-PRACTICE-IA-3 §2): Transcribe — the graded transcription coach, since phase 4 "Steps for the ear" — is the fourth section (#/licks/transcribe;
-// the old #/transcribe-coach lands there). It is its own route in App ('transcribe-coach'), so LicksRoute never renders it.
-export type LicksSection = 'library' | 'mine' | 'challenges' | 'transcribe';
-export const LICKS_SECTIONS: LicksSection[] = ['library', 'mine', 'challenges', 'transcribe'];
+export type EncoreSection = 'mine' | 'challenges';
+export const ENCORE_SECTIONS: EncoreSection[] = ['mine', 'challenges'];
 
-/** The address of a section (without the leading '#'). */
-export const licksHash = (s: LicksSection): string => (s === 'library' ? '/licks' : `/licks/${s}`);
+/** The address of an Encore section (without the leading '#'). */
+export const encoreHash = (s: EncoreSection): string => (s === 'mine' ? '/encore' : '/challenges');
 
-const pathOf = (hash: string) => hash.replace(/^#\/?/, '').split('?')[0];
+const pathOf = (hash: string) => hash.replace(/^#\/?/, '').split('?')[0].replace(/\/+$/, '');
 
-/** An old Encore home address → the Licks section that replaced it (for a redirect); null when the hash is not one. */
-export function legacyLicksHash(hash: string): string | null {
-  const p = pathOf(hash).replace(/\/+$/, '');
-  if (p === 'encore') return licksHash('mine');
-  if (p === 'challenges') return licksHash('challenges');
+/** The Encore section a hash opens (#/challenges → the challenges, everything else → My phrases' home). */
+export const encoreSectionOf = (hash: string): EncoreSection => (pathOf(hash) === 'challenges' ? 'challenges' : 'mine');
+
+/**
+ * An old Licks address → its new place, or null when the hash is not one: the library (#/licks) → Drills, opened on
+ * Improvisation › Vocabulary (`vocab`); My phrases (#/licks/mine) → Encore; the challenges → #/challenges; the ear steps
+ * (#/licks/transcribe) → #/ear-steps. Rewritten in place, so Back never lands on the old address.
+ */
+export function legacyLicksHash(hash: string): { hash: string; vocab?: true } | null {
+  const p = pathOf(hash);
+  if (p === 'licks' || p.startsWith('licks/library')) return { hash: '/drills', vocab: true };
+  if (p === 'licks/mine') return { hash: '/encore' };
+  if (p === 'licks/challenges') return { hash: '/challenges' };
+  if (p === 'licks/transcribe') return { hash: '/ear-steps' };
+  if (p.startsWith('licks/')) return { hash: '/drills', vocab: true };
   return null;
 }
 
-/** The section a hash opens (old Encore homes included). */
-export function licksSectionOf(hash: string): LicksSection {
-  const p = pathOf(hash).replace(/\/+$/, '');
-  if (p === 'licks/mine' || p === 'encore') return 'mine';
-  if (p === 'licks/challenges' || p === 'challenges') return 'challenges';
-  if (p === 'licks/transcribe' || p === 'transcribe-coach') return 'transcribe';
-  return 'library';
+/** An old #/licks address opened Vocabulary: the next Drills screen opens on it (read once). */
+let pendingVocab = false;
+export const notePendingVocab = (): void => void (pendingVocab = true);
+export function takePendingVocab(): boolean {
+  const v = pendingVocab;
+  pendingVocab = false;
+  return v;
 }

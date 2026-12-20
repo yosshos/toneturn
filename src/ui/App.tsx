@@ -45,10 +45,10 @@ import { CommandPalette, type PaletteHit } from './CommandPalette';
 import { startComputerKeys } from '../speech/computerKeys';
 import { ProgPuzzleScreen } from './lazyScreens';
 import { ImprovStudioScreen } from './lazyScreens';
-import { LickTrainerScreen } from './lazyScreens';
-import { LicksRoute, licksDue } from './LicksHead';
-import { legacyLicksHash, licksHash, licksSectionOf } from './licksHub';
-import { creditWorkout, detachRun, drillsGameStars, dropRunStep, endRunPlan, onLicksSection, onRoute as runOnRoute, relabel, runRow, startRun as newActiveRun, type ActiveRun, type LicksSection, type OwnedRef, type PendingResult, type TakeRoute } from '../engine/activeRun';
+import { licksDue } from './EncoreHead';
+import { encoreSectionOf, legacyLicksHash, notePendingVocab, takePendingVocab } from './licksHub';
+import type { VocabOpen } from './Drills';
+import { creditWorkout, detachRun, drillsGameStars, dropRunStep, endRunPlan, onRoute as runOnRoute, relabel, runRow, startRun as newActiveRun, type ActiveRun, type OwnedRef, type PendingResult, type TakeRoute } from '../engine/activeRun';
 import { EncoreScreen } from './lazyScreens';
 import { ChallengeScreen, PhrasePublicScreen } from './lazyScreens';
 import { CHALLENGES_ON, challengesMockOn, mockSignedOut, sharerBonusesDue, syncChallengeResults } from '../cloud/challenges';
@@ -474,12 +474,12 @@ function loadBadgeLookups(items: Record<string, unknown> | undefined): void {
 
 /** Screens that play the band (0.69: its sets load here, and only here on Lite / Standard). */
 /** The Repertoire review block's screens (SPEC-PRACTICE-IA-3 §5): the piece and the practice opened from it. */
-const REP_REVIEW_ROUTES = ['repertoire', 'drills', 'charts', 'vocal', 'pieces', 'mysong', 'transcribe', 'transcribe-coach', 'improv', 'licks', 'singalong', 'perform', 'lesson', 'game', 'slowdown', 'mixer'] as const;
+const REP_REVIEW_ROUTES = ['repertoire', 'drills', 'charts', 'vocal', 'pieces', 'mysong', 'transcribe', 'transcribe-coach', 'improv', 'singalong', 'perform', 'lesson', 'game', 'slowdown', 'mixer'] as const;
 const BAND_ROUTES = new Set<string>(['charts', 'improv', 'groove', 'metronome', 'mixer', 'slowdown', 'perform', 'highway', 'drills', 'workoutrun', 'land', 'groove-echo', 'odd-echo', 'time-lock', 'ghost-control', 'rudiment-rush', 'groove-off']);
 /** Screens where an offer sheet (jump-ahead test) may open: never during practice, a run or a game. */
 const RECAL_CALM = new Set<string>(['home', 'path', 'skills', 'insights', 'me']);
 
-type Route = 'intake' | 'home' | 'path' | 'arcade' | 'lesson' | 'settings' | 'diagnostics' | 'games' | 'game' | 'friends' | 'skills' | 'daily' | 'duel' | 'duelplay' | 'online' | 'drone' | 'classes' | 'ghost' | 'truefalse' | 'vocal' | 'singalong' | 'perform' | 'learned' | 'tuner' | 'metronome' | 'songs' | 'repertoire' | 'drills' | 'workout' | 'workoutrun' | 'peakhunter' | 'rush-chord' | 'rush-note' | 'rush-fretboard' | 'rush-interval' | 'rush-keysig' | 'rush-progression' | 'rush-voicing' | 'rush-scale' | 'rush-standard' | 'reharm' | 'transcribe' | 'bhtime' | 'riffecho' | 'polylock' | 'gameboard' | 'flight' | 'pitchmemory' | 'nametune' | 'tuneup' | 'highway' | 'melodypuzzle' | 'charts' | 'slowdown' | 'pieces' | 'mixer' | 'insights' | 'groove' | 'welcome' | 'coursestart' | 'puzzle' | 'improv' | 'exams' | 'plans' | 'admin' | 'land' | 'groove-echo' | 'odd-echo' | 'time-lock' | 'ghost-control' | 'rudiment-rush' | 'groove-off' | 'licks' | 'transcribe-coach' | 'chordfinder' | 'mysong' | 'chordbuilder' | 'playback' | 'voicingsprint' | 'changerace' | 'walkchanges' | 'rootsear' | 'harmonyhold' | 'singinterval' | 'kitread' | 'namegroove' | 'depth' | 'guidetone' | 'call5432' | 'enclosure' | 'crossword' | 'holdnote' | 'bordercontrol' | 'whichbrother' | 'runcatcher' | 'compcaller' | 'elevator' | 'diary' | 'staffrunner' | 'rootcatch' | 'strumchange' | 'rebound' | 'singback' | 'singline' | 'thirdjump' | 'darkside' | 'recordings' | 'encore' | 'whichpair' | 'mirror' | 'tonnetz' | 'teach' | 'challenges' | 'euclid' | 'classical' | 'earround' | 'me' | 'alltools';
+type Route = 'intake' | 'home' | 'path' | 'arcade' | 'lesson' | 'settings' | 'diagnostics' | 'games' | 'game' | 'friends' | 'skills' | 'daily' | 'duel' | 'duelplay' | 'online' | 'drone' | 'classes' | 'ghost' | 'truefalse' | 'vocal' | 'singalong' | 'perform' | 'learned' | 'tuner' | 'metronome' | 'songs' | 'repertoire' | 'drills' | 'workout' | 'workoutrun' | 'peakhunter' | 'rush-chord' | 'rush-note' | 'rush-fretboard' | 'rush-interval' | 'rush-keysig' | 'rush-progression' | 'rush-voicing' | 'rush-scale' | 'rush-standard' | 'reharm' | 'transcribe' | 'bhtime' | 'riffecho' | 'polylock' | 'gameboard' | 'flight' | 'pitchmemory' | 'nametune' | 'tuneup' | 'highway' | 'melodypuzzle' | 'charts' | 'slowdown' | 'pieces' | 'mixer' | 'insights' | 'groove' | 'welcome' | 'coursestart' | 'puzzle' | 'improv' | 'exams' | 'plans' | 'admin' | 'land' | 'groove-echo' | 'odd-echo' | 'time-lock' | 'ghost-control' | 'rudiment-rush' | 'groove-off' | 'transcribe-coach' | 'chordfinder' | 'mysong' | 'chordbuilder' | 'playback' | 'voicingsprint' | 'changerace' | 'walkchanges' | 'rootsear' | 'harmonyhold' | 'singinterval' | 'kitread' | 'namegroove' | 'depth' | 'guidetone' | 'call5432' | 'enclosure' | 'crossword' | 'holdnote' | 'bordercontrol' | 'whichbrother' | 'runcatcher' | 'compcaller' | 'elevator' | 'diary' | 'staffrunner' | 'rootcatch' | 'strumchange' | 'rebound' | 'singback' | 'singline' | 'thirdjump' | 'darkside' | 'recordings' | 'encore' | 'whichpair' | 'mirror' | 'tonnetz' | 'teach' | 'challenges' | 'euclid' | 'classical' | 'earround' | 'me' | 'alltools';
 /** Invite links: #/online/CODE */
 const onlineCodeFromHash = () => (/^#\/?online\/(\w+)/.exec(location.hash)?.[1] ?? '');
 const PLAY_HASH = 'play';
@@ -492,10 +492,13 @@ const enterPlay = () => {
   if (location.hash.replace(/^#\/?/, '') !== PLAY_HASH) location.hash = `/${PLAY_HASH}`;
 };
 const routeFromHash = (): Route => {
-  // Owner 2026-11-22: Encore moved inside the Licks tile — its old homes (#/encore, #/challenges) open the tile's
-  // section (Mine, Challenges); the address is rewritten in place, so Back never lands on the old one.
+  // Owner 2026-12-19: licks are Drills › Improvisation › Vocabulary content — the old Licks addresses land in their new
+  // places (the library on Drills' Vocabulary, Mine on Encore, the ear steps on #/ear-steps), rewritten in place.
   const legacy = legacyLicksHash(location.hash);
-  if (legacy) history.replaceState(history.state, '', `#${legacy}`);
+  if (legacy) {
+    history.replaceState(history.state, '', `#${legacy.hash}`);
+    if (legacy.vocab) notePendingVocab();
+  }
   // Phase 3 (SPEC-PRACTICE-IA-3 §5): Charts, My pieces, My song and the songbook live in Repertoire, the transcription
   // coach in Licks › Transcribe — their old homes land there (practiceRoutes.ts).
   const legacyP = legacyPracticeHash(location.hash);
@@ -518,8 +521,8 @@ const routeFromHash = (): Route => {
     }
     return 'skills';
   }
-  const h = location.hash.replace(/^#\/?/, '').replace(/^licks\/.*$/, 'licks').replace(/^online\/.*$/, 'online').replace(/^settings\/.*$/, 'settings').replace(/^recordings\/.*$/, 'recordings').replace(/^encore[/?].*$/, 'encore').replace(/^teach\/.*$/, 'teach').replace(/^challenges[/?].*$/, 'challenges').replace(/^friends\/class\/.*$/, 'friends').replace(/^classes\/.*$/, 'classes');
-  return (['path', 'arcade', 'settings', 'diagnostics', 'games', 'friends', 'skills', 'daily', 'duel', 'online', 'drone', 'classes', 'ghost', 'truefalse', 'vocal', 'singalong', 'perform', 'learned', 'intake', 'tuner', 'metronome', 'songs', 'repertoire', 'drills', 'workout', 'workoutrun', 'peakhunter', 'rush-chord', 'rush-note', 'rush-fretboard', 'rush-interval', 'rush-keysig', 'rush-progression', 'rush-voicing', 'rush-scale', 'rush-standard', 'reharm', 'transcribe', 'bhtime', 'riffecho', 'polylock', 'gameboard', 'flight', 'pitchmemory', 'nametune', 'tuneup', 'highway', 'melodypuzzle', 'charts', 'slowdown', 'pieces', 'mixer', 'insights', 'groove', 'welcome', 'coursestart', 'puzzle', 'improv', 'exams', 'plans', 'admin', 'land', 'groove-echo', 'odd-echo', 'time-lock', 'ghost-control', 'rudiment-rush', 'groove-off', 'licks', 'transcribe-coach', 'chordfinder', 'mysong', 'chordbuilder', 'playback', 'voicingsprint', 'changerace', 'walkchanges', 'rootsear', 'harmonyhold', 'singinterval', 'kitread', 'namegroove', 'depth', 'bordercontrol', 'whichbrother', 'runcatcher', 'compcaller', 'elevator', 'guidetone', 'call5432', 'enclosure', 'crossword', 'holdnote', 'diary', 'staffrunner', 'rootcatch', 'strumchange', 'rebound', 'singback', 'singline', 'thirdjump', 'darkside', 'recordings', 'encore', 'whichpair', 'euclid', 'mirror', 'tonnetz', 'teach', 'challenges', 'classical', 'earround', 'me', 'alltools'] as Route[]).includes(h as Route) ? (h as Route) : 'home';
+  const h = location.hash.replace(/^#\/?/, '').replace(/^online\/.*$/, 'online').replace(/^settings\/.*$/, 'settings').replace(/^recordings\/.*$/, 'recordings').replace(/^encore[/?].*$/, 'encore').replace(/^teach\/.*$/, 'teach').replace(/^challenges[/?].*$/, 'challenges').replace(/^friends\/class\/.*$/, 'friends').replace(/^classes\/.*$/, 'classes');
+  return (['path', 'arcade', 'settings', 'diagnostics', 'games', 'friends', 'skills', 'daily', 'duel', 'online', 'drone', 'classes', 'ghost', 'truefalse', 'vocal', 'singalong', 'perform', 'learned', 'intake', 'tuner', 'metronome', 'songs', 'repertoire', 'drills', 'workout', 'workoutrun', 'peakhunter', 'rush-chord', 'rush-note', 'rush-fretboard', 'rush-interval', 'rush-keysig', 'rush-progression', 'rush-voicing', 'rush-scale', 'rush-standard', 'reharm', 'transcribe', 'bhtime', 'riffecho', 'polylock', 'gameboard', 'flight', 'pitchmemory', 'nametune', 'tuneup', 'highway', 'melodypuzzle', 'charts', 'slowdown', 'pieces', 'mixer', 'insights', 'groove', 'welcome', 'coursestart', 'puzzle', 'improv', 'exams', 'plans', 'admin', 'land', 'groove-echo', 'odd-echo', 'time-lock', 'ghost-control', 'rudiment-rush', 'groove-off', 'transcribe-coach', 'chordfinder', 'mysong', 'chordbuilder', 'playback', 'voicingsprint', 'changerace', 'walkchanges', 'rootsear', 'harmonyhold', 'singinterval', 'kitread', 'namegroove', 'depth', 'bordercontrol', 'whichbrother', 'runcatcher', 'compcaller', 'elevator', 'guidetone', 'call5432', 'enclosure', 'crossword', 'holdnote', 'diary', 'staffrunner', 'rootcatch', 'strumchange', 'rebound', 'singback', 'singline', 'thirdjump', 'darkside', 'recordings', 'encore', 'whichpair', 'euclid', 'mirror', 'tonnetz', 'teach', 'challenges', 'classical', 'earround', 'me', 'alltools'] as Route[]).includes(h as Route) ? (h as Route) : 'home';
 };
 
 /** The level a generated modes lesson was made at (from its first question's pool size). */
@@ -1829,7 +1832,6 @@ export function App() {
   const pendingRef = useRef<PendingT>({ pendingStep: null, checkTech: null, repOpen: null });
   /** The route the run rule last saw (go, onHashRoute and the route effect keep it in step). */
   const routeRef = useRef<Route | null>(null);
-  const licksSectionRef = useRef<LicksSection | null>(null);
   const runField = <K extends 'drillFrom' | 'chartQueue' | 'pathTech' | 'measuredStep'>(k: K) => ({
     get current(): AppRun[K] | null {
       return runRef.current ? runRef.current[k] : null;
@@ -1863,20 +1865,18 @@ export function App() {
   /** Repertoire (SPEC-REPERTOIRE): the piece whose session / chart result is recorded when it ends. */
   const repOpen = pendField('repOpen');
   /** Take-screen UI refs and the run that set them (`startedAt`; null = set with no run, adopted by the next default run). */
-  type UiRef = 'transcribePiece' | 'lickReview' | 'lickOpen';
-  const uiOwner = useRef<Record<UiRef, number | null>>({ transcribePiece: null, lickReview: null, lickOpen: null });
+  type UiRef = 'transcribePiece' | 'vocabOpen';
+  const uiOwner = useRef<Record<UiRef, number | null>>({ transcribePiece: null, vocabOpen: null });
   const ownUi = (k: UiRef) => {
     uiOwner.current[k] = runRef.current?.startedAt ?? null;
   };
   const uiRefs = (): Record<UiRef, OwnedRef<unknown> | null> => ({
     transcribePiece: transcribePiece.current ? { value: transcribePiece.current, owner: uiOwner.current.transcribePiece } : null,
-    lickReview: lickReview.current ? { value: true, owner: uiOwner.current.lickReview } : null,
-    lickOpen: lickOpen.current ? { value: lickOpen.current, owner: uiOwner.current.lickOpen } : null,
+    vocabOpen: vocabOpen.current ? { value: vocabOpen.current, owner: uiOwner.current.vocabOpen } : null,
   });
   const clearUiRef = (k: string) => {
     if (k === 'transcribePiece') transcribePiece.current = null;
-    else if (k === 'lickReview') lickReview.current = false;
-    else if (k === 'lickOpen') lickOpen.current = null;
+    else if (k === 'vocabOpen') vocabOpen.current = null;
   };
   /** The row a run's tally writes (the repertoire branch iff `drillFrom === 'repertoire'` and `rep`; else its label). */
   const writeRunRow = (run: AppRun, takes = 0, clean = 0): Promise<Progress> | null => {
@@ -1920,29 +1920,12 @@ export function App() {
     pendingRef.current = d.pending as PendingT;
     return { run: d.run as unknown as AppRun | null, step: d.step };
   };
-  /** The route rule, once per route change (and per Licks section switch). Never inside a state updater; idempotent. */
+  /** The route rule, once per route change. Never inside a state updater; idempotent. */
   const onRouteApp = (next: Route) => {
     const prev = routeRef.current;
     routeRef.current = next;
-    const section: LicksSection | null = next === 'licks' ? licksSectionOf(location.hash) : null;
-    const prevSection = licksSectionRef.current;
-    licksSectionRef.current = section;
     const run = runRef.current;
-    // Licks' section switch: library ↔ Mine writes the tally so far under the old label (Challenges / Ear steps: no change)
-    if (prev === 'licks' && next === 'licks' && run && prevSection && section && prevSection !== section) {
-      const sw = onLicksSection(run as unknown as ActiveRun, prevSection, section);
-      if (sw) {
-        if (sw.writeOld) void writeRunRow(run)?.then(setProgress);
-        runRef.current = { ...run, ...(relabel(run as unknown as ActiveRun, run.origin, sw.label) as unknown as AppRun), drillFrom: run.drillFrom };
-      }
-      return;
-    }
-    const d = runOnRoute(run as unknown as ActiveRun | null, prev, next, { section });
-    if (d.pairedMove && run) {
-      void writeRunRow(run)?.then(setProgress);
-      runRef.current = { ...run, ...(relabel(run as unknown as ActiveRun, d.pairedMove.origin, d.pairedMove.label) as unknown as AppRun), drillFrom: run.drillFrom };
-      return;
-    }
+    const d = runOnRoute(run as unknown as ActiveRun | null, prev, next);
     if (d.end) endRun();
     if (d.create && !runRef.current) {
       const nr: AppRun = { ...(d.create as unknown as AppRun), drillFrom: null };
@@ -1963,8 +1946,31 @@ export function App() {
   };
   /** §3.1: after a step's run, the path opens on its closing sheet ("The step is open … Keep practising now"). */
   const pathSheetFor = useRef<string | null>(null);
-  /** The Licks tile opened on one lick's page (an assignment, a lick step's full practice) and how it was reached. */
-  const lickOpen = useRef<{ id: string; wayIn: WayIn } | null>(null);
+  /** Owner 2026-12-19: Drills opened on Improvisation › Vocabulary's licks (a lick's page — an assignment, a lick step's
+   *  full practice —, today's review, a style's licks, an old #/licks address) and how it was reached. */
+  const vocabOpen = useRef<VocabOpen | null>(takePendingVocab() ? {} : null);
+  /** Opens Drills on Vocabulary (a fresh Drills screen, so it starts there). */
+  const openVocab = (o: VocabOpen) => {
+    // a lick session's takes are their own row (`licks`), as the lick screen's were; a path step's run keeps its own
+    if (!runRef.current?.measuredStep && runRef.current?.label !== 'licks') beginRun({ origin: 'drills', label: 'licks' });
+    vocabOpen.current = o;
+    ownUi('vocabOpen');
+    setDrillsKey(null);
+    setDrillsFamily(null);
+    setDrillsLevel(null);
+    setDrillsNonce((n) => n + 1);
+    go('drills');
+  };
+  /** Drills entered or left Vocabulary's licks from its own hub: the run's tally so far is written under the old label and
+   *  the run goes on under the new one (`licks` ↔ `technique`), as the Licks tile's section switch did. */
+  const onVocabMode = (on: boolean) => {
+    const run = runRef.current;
+    if (!run || run.measuredStep || run.drillFrom || run.origin !== 'drills') return;
+    const label = on ? 'licks' : 'technique';
+    if (run.label === label || (run.label !== 'licks' && run.label !== 'technique')) return;
+    void writeRunRow(run)?.then(setProgress);
+    runRef.current = { ...run, ...(relabel(run as unknown as ActiveRun, 'drills', label) as unknown as AppRun), drillFrom: run.drillFrom };
+  };
   /** "Where it sits" for an item page: its path node, by step id. */
   const whereOfStep = (id: string) => whereInPath(pathView, id);
   const go = (r0: Route) => {
@@ -1983,15 +1989,9 @@ export function App() {
       onRouteApp('settings');
       return setRoute('settings');
     }
-    // the style taster's lick start is for the next Licks screen only
-    if (r !== 'licks') lickStart.current = null;
-    // The Licks tile (owner 2026-11-22): Encore's home is its "Mine" section, the challenges gallery its "Challenges".
-    if (r === 'encore' || r === 'challenges') {
-      location.hash = licksHash(r === 'encore' ? 'mine' : 'challenges');
-      onRouteApp('licks');
-      return setRoute('licks');
-    }
-    if ((r === 'tuner' || r === 'metronome' || r === 'drone' || r === 'charts' || r === 'slowdown' || r === 'groove' || r === 'vocal' || r === 'learned' || r === 'chordfinder' || r === 'chordbuilder') && route !== r && route !== 'lesson' && route !== 'singalong' && route !== 'mixer') toolFrom.current = route === 'arcade' || route === 'path' || route === 'drills' || route === 'insights' || route === 'improv' || route === 'friends' || route === 'exams' || route === 'repertoire' || route === 'licks' || route === 'alltools' ? route : 'home';
+    // Vocabulary's open request is for the next Drills screen only
+    if (r !== 'drills') vocabOpen.current = null;
+    if ((r === 'tuner' || r === 'metronome' || r === 'drone' || r === 'charts' || r === 'slowdown' || r === 'groove' || r === 'vocal' || r === 'learned' || r === 'chordfinder' || r === 'chordbuilder') && route !== r && route !== 'lesson' && route !== 'singalong' && route !== 'mixer') toolFrom.current = route === 'arcade' || route === 'path' || route === 'drills' || route === 'insights' || route === 'improv' || route === 'friends' || route === 'exams' || route === 'repertoire' || route === 'alltools' ? route : 'home';
     // Phase 3: the engines Repertoire / Licks reuse open at their new addresses (with the piece they show, for a reload).
     const arg = engineArgNext.current;
     engineArgNext.current = null;
@@ -2307,9 +2307,7 @@ export function App() {
     const it = itemOfAssign(a);
     if (it?.k === 'lick') {
       endRun();
-      lickOpen.current = { id: it.id, wayIn: 'teacher' };
-      ownUi('lickOpen');
-      go('licks');
+      openVocab({ at: { tab: 'all', lick: it.id }, wayIn: 'teacher' });
       return true;
     }
     if (it?.k === 'piece') return openRep({ piece: it.key, from: 'teacher' }), true;
@@ -2938,8 +2936,10 @@ export function App() {
       // (A bonus step with game 'transcribe' is the Transcription Race, not the coach.)
       if ((step.game === 'licks' || step.game === 'transcribe') && !step.bonus) {
         const tx = step.game === 'transcribe';
-        beginRun({ origin: tx ? 'transcribe-coach' : 'licks', label: tx ? 'transcribe' : 'licks', measuredStep: { id: step.id, level: step.level ?? 1 }, stepId: step.id });
+        beginRun({ origin: tx ? 'transcribe-coach' : 'drills', label: tx ? 'transcribe' : 'licks', measuredStep: { id: step.id, level: step.level ?? 1 }, stepId: step.id });
       }
+      // owner 2026-12-19: a lick step opens Drills › Improvisation › Vocabulary on its level
+      if (step.game === 'licks') return openVocab(step.bonus ? {} : { pathLevel: step.level ?? 1, wayIn: 'path' });
       return go((step.game === 'transcribe' && !step.bonus ? 'transcribe-coach' : step.game) as Route);
     }
     // SPEC-LEVEL-TEST §6.2: a placed step opens its quick check (`pquick`, built fitted, the seed from the step's own
@@ -2979,14 +2979,12 @@ export function App() {
       .then(() => (op.k === 'void' ? store.recordVoid(op.id, op.at) : op.k === 'sound' ? store.markSound(op.ids, op.at) : store.markLooked(op.id, op.at)))
       .then(setProgress)
       .catch(() => {}));
-  /** The workout's lick-review block (a take-screen UI ref owned by its run). */
-  const lickReview = useRef(false);
   /** Leaving the licks / transcription screens: one result for the session (streak, XP per course), the path step's stars. */
   const leaveMeasured = (kind: 'licks' | 'transcribe', stars: number | null) => {
     // TV §4.2.1: an own exit — detach once, record the measured stars, credit only the workout (creditWorkout)
     const { run, step } = detach();
     const ms = run?.measuredStep ?? null;
-    lickReview.current = false;
+    vocabOpen.current = null;
     const done = techResult(run?.label ?? kind, 0, 0, run);
     const credited = !!ms && stars !== null && stars > 0;
     if (ms && credited && settings) updateSettings({ pathFacts: recordStep(settings.pathFacts ?? {}, ms.id, stars, new Date().toISOString()) });
@@ -2997,7 +2995,11 @@ export function App() {
       if (credited && to === 'path') pathSheetFor.current = ms.id;
       return go(to);
     }
-    // IA 2026-12-07: the licks library and the ear steps live in Drills › Licks, so their Back returns to Drills.
+    // IA 2026-12-07 / owner 2026-12-19: the licks and the ear steps are Drills content, so their Back returns to Drills
+    if (kind === 'licks' && !workoutPending.current) {
+      setDrillsNonce((n) => n + 1);
+      return go('drills');
+    }
     go(workoutPending.current ? 'workoutrun' : 'drills');
   };
   /** SPEC-LICKS-IN-IMPROV (phase 4): the lick pool, today's lick and the usage log for Improvise; a take's uses are booked
@@ -3265,8 +3267,6 @@ export function App() {
   };
   /** SPEC-STYLE-FOCUS §3 / §9: the one style card (teacher's suggestion, the > 20 % trigger, the 6-month look or the
    *  taster) — on Today and, §9.1, at the end of a session (the workout's finished screen). */
-  /** The style taster's lick part: the Licks library opens on this style (and lick), once. */
-  const lickStart = useRef<{ style: StyleId; lick: string | null } | null>(null);
   const styleCardEl = () => {
     if (!settings) return null;
     const s = settings;
@@ -3287,10 +3287,9 @@ export function App() {
           go('drills');
         }}
         onLick={(lick, st) => {
-          // §9.1: the style's lick, or the Licks library opened on the style (never a dead tap)
-          lickStart.current = { style: st, lick };
+          // §9.1: the style's lick, or Vocabulary's licks opened on the style (never a dead tap)
           setStylesOpen(false);
-          go('licks');
+          openVocab({ at: { tab: 'all', style: st, ...(lick ? { lick } : {}) } });
         }}
         onBand={(st) => {
           setStylesOpen(false);
@@ -3566,12 +3565,10 @@ export function App() {
       const id = settings ? stepLickOf(st.level ?? 1, settings, progress.drillItems ?? {}) : null;
       return () => {
         endRun();
-        if (id) lickOpen.current = { id, wayIn: 'path' };
-        ownUi('lickOpen');
-        go('licks');
+        openVocab({ at: { tab: 'all', ...(id ? { lick: id } : {}) }, wayIn: 'path' });
       };
     }
-    if (st.game === 'licks') return () => go('licks');
+    if (st.game === 'licks') return () => openVocab({});
     if (st.game === 'transcribe' && !st.bonus) return () => go('transcribe-coach');
     if (st.topic) return () => openTopic(st.topic!, st.level ?? 1);
     return null;
@@ -3800,17 +3797,16 @@ export function App() {
     openRoundHost(r.cand, 'check-now', () => undefined);
     return true;
   };
-  // §1.5 rule 1: Licks and Encore open with the round (its brief over the screen just entered); an assignment's lick is the
-  // teacher's (rule 5: never before it), the challenges gallery and transcription are games; a section switch inside
-  // Licks is no new start
+  // §1.5 rule 1: Encore and Vocabulary's licks open with the round (its brief over the screen just entered); an assignment's
+  // lick is the teacher's (rule 5: never before it), the challenges gallery is a game; a switch between Encore's two tabs is
+  // no new start
   const roundPrevRoute = useRef(route);
   useEffect(() => {
     const prev = roundPrevRoute.current;
     roundPrevRoute.current = route;
-    if (route !== 'licks' || prev === 'licks') return;
-    const sec = licksSectionOf(location.hash);
-    const m: RoundModule = lickOpen.current?.wayIn === 'teacher' ? 'assignment' : sec === 'challenges' ? 'game' : sec === 'transcribe' ? 'game' : sec === 'mine' ? 'encore' : 'licks';
-    roundFirst(m, () => undefined);
+    const encoreTile = (r: Route | null) => r === 'encore' || r === 'challenges';
+    if (encoreTile(route) && !encoreTile(prev)) return roundFirst(encoreSectionOf(location.hash) === 'challenges' ? 'game' : 'encore', () => undefined);
+    if (route === 'drills' && prev !== 'drills' && vocabOpen.current) roundFirst(vocabOpen.current.wayIn === 'teacher' ? 'assignment' : 'licks', () => undefined);
   }, [route]); // eslint-disable-line react-hooks/exhaustive-deps
   /** §1.5 rule 3: the module end screens' row (only when the deferred area had no take this session). */
   const roundEndRowApi = {
@@ -4692,8 +4688,8 @@ export function App() {
     const ms = lastPlanTake.current && now - lastPlanTake.current < SITTING_GAP_MS ? Math.max(own, activeSince(lastPlanTake.current, now)) : own;
     lastPlanTake.current = now;
     const inRun = drillFrom.current === 'workout';
-    // Licks and Encore run through the same take path; their own session end (ListDebrief, the one session frame) shows their note
-    const lick = !inRun && (dayHost.current.route === 'licks' || dayHost.current.route === 'encore');
+    // Vocabulary's licks (a `licks` run in Drills) and Encore run through the same take path
+    const lick = !inRun && (dayHost.current.route === 'encore' || (dayHost.current.route === 'drills' && runRef.current?.label === 'licks'));
     // a reading family's take read at sight (its first contact) is a Reading take: it fills the sight block (§2.3); its
     // session end is still the Drills one, so it keeps the drills sitting
     const sight = !inRun && !lick && takeChannelOf(progressRef.current.drillItems?.[st.itemId]?.channels, st.channels) === 'page-sight';
@@ -5511,8 +5507,7 @@ export function App() {
       }
       if (b.target.game === 'licks') {
         endRun();
-        lickReview.current = true;
-        ownUi('lickReview');
+        return openVocab({ today: true, wayIn: 'today' });
       }
       if (b.target.game === 'drills') beginRun({ origin: 'drills', label: 'technique', drillFrom: 'workout', chartQueue: tunesQ });
       go(b.target.game as Route);
@@ -5781,7 +5776,7 @@ export function App() {
     if (id === 'classical') return openClassical();
     // Owner 2026-11-22: one Licks tile; GUITAR_DEEPENING §6.3: the chord finder and builder open by their quick lesson
     // the first time.
-    if (id === 'licks' || id === 'chordfinder' || id === 'chordbuilder') return gate(`game:${id}`, () => go(id));
+    if (id === 'chordfinder' || id === 'chordbuilder') return gate(`game:${id}`, () => go(id));
     if (id === 'gamelist') {
       try {
         sessionStorage.setItem('toneturn.practice', 'games');
@@ -6815,6 +6810,7 @@ export function App() {
       {CHALLENGES_ON() && challengeSignedIn && <TogetherChip lang={s.uiLang} />}
       {route === 'challenges' && (
         <ChallengeScreen
+          hub
           lang={s.uiLang}
           settings={s}
           items={progress.drillItems ?? {}}
@@ -6872,74 +6868,11 @@ export function App() {
           }}
         />
       )}
-      {/* The Licks tile (owner 2026-11-22): the library, my phrases (what Encore was) and the challenges, as sections. */}
-      {route === 'licks' && (
-        <LicksRoute>
-          {(section) =>
-            section === 'mine' ? (
-              <EncoreScreen
-                hub
-                lang={s.uiLang}
-                settings={s}
-                items={progress.drillItems ?? {}}
-                onSettings={updateSettings}
-                onTake={(st, evs, xp, m) => take(st, evs, xp, m)}
-                onBack={() => {
-                  const { run } = detach();
-                  if (run) void writeRunRow(run)?.then(setProgress);
-                  go(workoutPending.current ? 'workoutrun' : 'arcade');
-                }}
-                onDrills={() => go('drills')}
-              />
-            ) : section === 'challenges' ? (
-              <ChallengeScreen
-                hub
-                lang={s.uiLang}
-                settings={s}
-                items={progress.drillItems ?? {}}
-                signedIn={challengeSignedIn}
-                onSettings={updateSettings}
-                onBack={() => (history.length > 1 ? history.back() : go('friends'))}
-                onSignIn={() => (cloudConfigured ? void signInWithGoogle() : go('settings'))}
-              />
-            ) : (
-              <LickTrainerScreen
-                hub
-                {...(lickStart.current ? { startStyle: lickStart.current.style, ...(lickStart.current.lick ? { startLick: lickStart.current.lick } : {}) } : {})}
-                lang={s.uiLang}
-                settings={s}
-                items={progress.drillItems ?? {}}
-                onSettings={updateSettings}
-                onTake={(st, evs, xp, m) => take(st, evs, xp, m)}
-                onUsed={(evs, xp) => {
-                  if (!runRef.current) onRouteApp('licks');
-                  const run = runRef.current;
-                  if (run) runRef.current = { ...run, tally: { ...run.tally, xp: run.tally.xp + xp } };
-                  // TV §4.2.1: the device XP and openTakeXp rise with the tally, so the session row's subtraction matches
-                  void store.recordTakeXp(xp).then(() => store.recordRatingEvents(evs.map((e) => ({ ...e, src: 'lick-use' })))).then(setProgress);
-                }}
-                startReview={lickReview.current}
-                vocab={vocabCtx()}
-                onImprovise={(c) => {
-                  // "use it in improvisation" (SPEC-LICKS-IN-IMPROV §5): the chart player with today's lick; Back returns to Licks
-                  chartInit.current = c;
-                  toolFrom.current = 'licks';
-                  go('charts');
-                }}
-                pathLevel={measuredStep.current?.level}
-                openLick={lickOpen.current?.id}
-                wayIn={lickOpen.current?.wayIn}
-                whereOf={(level) => (['jazz', 'keys', 'guitar', 'bass', 'voice'] as const).map((c) => whereOfStep(`licks:${c}:${level}`)).find(Boolean) ?? null}
-                onWhere={() => go('path')}
-                onPathDone={(stars) => leaveMeasured('licks', stars)}
-                onBack={() => leaveMeasured('licks', null)}
-              />
-            )
-          }
-        </LicksRoute>
-      )}
+      {/* The Encore tile (IA 2026-12-07; owner 2026-12-19: the lick library is Drills › Improvisation › Vocabulary): My
+          phrases' home here, the challenges at route 'challenges' (#/challenges), with the tile's two tabs. */}
       {route === 'encore' && (
         <EncoreScreen
+          hub
           lang={s.uiLang}
           settings={s}
           items={progress.drillItems ?? {}}
@@ -6957,12 +6890,11 @@ export function App() {
         <TranscribeCoachScreen
           key={transcribePiece.current ? `tx-piece-${transcribePiece.current.title}` : 'tx'}
           piece={transcribePiece.current}
-          hub
           lang={s.uiLang}
           settings={s}
           items={progress.drillItems ?? {}}
           onSettings={updateSettings}
-          onTake={(st, evs, xp, m) => take(st, evs, xp, m)}
+          onKeys={measuredStep.current?.level ? undefined : (id) => openVocab({ at: { tab: 'mine', lick: id } })}
           onPhrase={(st, evs, xp, stars) => void take(st, evs, xp, { verdict: verdictOfStars(stars), hands: 'R', cv: null })}
           pathLevel={measuredStep.current?.level}
           onPathDone={(stars) => leaveMeasured('transcribe', stars)}
@@ -7152,6 +7084,25 @@ export function App() {
           practiseMin={baseMinutes}
           openKey={drillsKey}
           openGroup={drillsKey === null ? null : drillsGroup}
+          openVocab={vocabOpen.current}
+          onVocabBack={(stars) => leaveMeasured('licks', stars)}
+          onVocabMode={onVocabMode}
+          onLickUsed={(evs, xp) => {
+            const run = runRef.current;
+            if (run) runRef.current = { ...run, tally: { ...run.tally, xp: run.tally.xp + xp } };
+            // TV §4.2.1: the device XP and openTakeXp rise with the tally, so the session row's subtraction matches
+            void store.recordTakeXp(xp).then(() => store.recordRatingEvents(evs.map((e) => ({ ...e, src: 'lick-use' })))).then(setProgress);
+          }}
+          vocabCtx={vocabCtx}
+          onVocabImprovise={(c) => {
+            // "use it in improvisation" (SPEC-LICKS-IN-IMPROV §5): the chart player with today's lick; Back returns to Drills
+            chartInit.current = c;
+            toolFrom.current = 'drills';
+            go('charts');
+          }}
+          lickWhereOf={(level) => (['jazz', 'keys', 'guitar', 'bass', 'voice'] as const).map((c) => whereOfStep(`licks:${c}:${level}`)).find(Boolean) ?? null}
+          onEncore={() => go('encore')}
+          onPhrase={(id) => (location.hash = `/encore/phrase/${encodeURIComponent(id)}`)}
           onImproviseLick={(l, key) => {
             // SPEC-LICKS-IN-IMPROV §5.4: the lick's progression in the key, today's lick = this lick
             const c = lickImprovChart(l, key);

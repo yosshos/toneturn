@@ -5,8 +5,13 @@ import { DEFAULT_DRILL_SETTINGS } from '../engine/drills/types';
 import { guitarAddOnsOf } from '../engine/drills/guitarMeta';
 import type { Settings } from '../storage/progress';
 import { BOUNDARY_DEFAULTS, courseStored, neckStored } from '../engine/registry/owner';
+import { inputLatency } from '../engine/latency';
+import { inputSource } from '../speech/inputSource';
 
 export const DEFAULT_CAL: DrillCalibration = { latencyMs: 0, velMin: 20, velMax: 120 };
+/** THE drill calibration of a take (every drill-take screen: Drills, Vocabulary's licks, Encore, My song, the ear steps):
+ *  the saved velocity range and the course's input route latency. */
+export const calOf = (s: Settings): DrillCalibration => ({ ...DEFAULT_CAL, ...(s.drillCal ?? {}), latencyMs: inputLatency(s, inputSource(s.activeCourse === 'guitar' || s.activeCourse === 'bass' ? 'guitar' : 'keys').src) });
 
 /** Drill settings with the instrument defaulting to the player's (guitar / bass players get guitar drills). */
 export function drillSettingsOf(s: Pick<Settings, 'drills' | 'instrument'> & { activeCourse?: Settings['activeCourse']; courses?: Settings['courses']; leftHanded?: boolean }): DrillSettings {

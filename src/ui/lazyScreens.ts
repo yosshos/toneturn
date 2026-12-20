@@ -16,8 +16,6 @@ const loadProgPuzzle = () => import('./ProgPuzzle');
 export const ProgPuzzleScreen = lazyNamed(loadProgPuzzle, 'ProgPuzzleScreen');
 const loadImprovStudio = () => import('./ImprovStudio');
 export const ImprovStudioScreen = lazyNamed(loadImprovStudio, 'ImprovStudioScreen');
-const loadLickTrainer = () => import('./LickTrainer');
-export const LickTrainerScreen = lazyNamed(loadLickTrainer, 'LickTrainerScreen');
 const loadencoreEncore = () => import('./encore/Encore');
 export const EncoreScreen = lazyNamed(loadencoreEncore, 'EncoreScreen');
 const loadencoreTogether = () => import('./encore/Together');

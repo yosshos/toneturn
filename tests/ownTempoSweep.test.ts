@@ -125,7 +125,7 @@ describe('owner 2026-12-11: the own-tempo control is enabled in every module sta
     expect(own).not.toMatch(/disabled=\{running/);
     expect(own).not.toMatch(/disabled=\{[^}]*running/);
     // the call sites render the control unconditionally on the take's state (no `!chalNext &&` / `!stage &&` / `!paused &&`)
-    for (const f of ['LickTrainer.tsx', 'encore/EncoreRun.tsx', 'Pieces.tsx']) {
+    for (const f of ['encore/EncoreRun.tsx', 'Pieces.tsx']) {
       const s = src(f);
       const at = s.indexOf('<OwnTempo');
       const before = s.slice(Math.max(0, s.lastIndexOf('\n', at - 1)), at);

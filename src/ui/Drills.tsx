@@ -204,7 +204,7 @@ import { bassTuningOf, type Settings } from '../storage/progress';
 import type { RatingEvent } from '../engine/rating';
 import type { CustomDrill, Drill, DrillCalibration, DrillSettings, DrillSpec, FamilyId, ItemState, KeyOrder, PlayedNote, TakeMetrics } from '../engine/drills/types';
 // load speed 2: the settings helpers live in drillSettings.ts (Today and the path need them without this screen)
-import { DEFAULT_CAL, drillSettingsOf } from './drillSettings';
+import { calOf, DEFAULT_CAL, drillSettingsOf } from './drillSettings';
 export { DEFAULT_CAL, drillSettingsOf };
 import { keyName } from '../engine/drills/generate';
 import { isoLatin } from '../engine/drills/isoLatin';
@@ -286,7 +286,6 @@ import { withWritten } from '../engine/drills/bassEar';
 import { midi } from '../speech/midi';
 import { inputSource, midiOnPatch, type ItemInput } from '../speech/inputSource';
 import { keepPhrase } from '../engine/encore/takeSource';
-import { inputLatency } from '../engine/latency';
 import { LatencyCalibrate } from './LatencyCalibrate';
 import { DrumSongCard } from './DrumSongCard';
 import { DrumScore, KitCard, KitSetup } from './DrumViews';
@@ -308,7 +307,12 @@ import { lineLicksSteps } from '../engine/licks';
 import { PlaceSpark } from './PlaceSpark';
 import type { CourseId } from '../engine/courses';
 import { courseHasLicks } from './courseRows';
-import { licksHash } from './licksHub';
+import { VocabLicks, vocabRunEnd, type VocabAt, type VocabRun } from './VocabLicks';
+import { bookAfterTake, lickById, lickStars, type Lick } from '../engine/licks';
+import { lickInstrumentOf } from './lickInstrument';
+import type { MyChart, VocabCtx } from './Charts';
+import type { WhereChip as VocabWhere } from './ItemHead';
+import type { RatingEvent as VocabEvent } from '../engine/rating';
 import { itemTier } from '../engine/drills/tiers';
 import { TakeLine, type TakeTip } from './TakeLine';
 import { xpV2Live } from '../engine/xp';
@@ -449,7 +453,6 @@ export type TakeInfo = { verdict: string; hands: string; cv: number | null; /** 
 const tempoFacts = (d: Drill, st0: ItemState, m: TakeMetrics): Omit<TakeFacts, 'bpm'> => ({ stage: 'tempo', status: itemStatus(st0.takes ? st0 : undefined, d.startBpm, itemTargetBpm(d)), tier: itemTier(d), easy: easyTake(m, d) });
 /** The drill calibration with the input's calibrated delay (MIDI when a keyboard is connected, else the microphone). */
 // B7: in the guitar / bass course with the microphone chosen over a connected MIDI device, the mic's latency applies.
-const calOf = (s: Settings): DrillCalibration => ({ ...DEFAULT_CAL, ...(s.drillCal ?? {}), latencyMs: inputLatency(s, inputSource(s.activeCourse === 'guitar' || s.activeCourse === 'bass' ? 'guitar' : 'keys').src) });
 /** SPEC-INPUT-SOURCE: an instrument's input kind for the one input decision. */
 const inputKindOf = (inst: string | undefined): ItemInput => hubItemInput(inst);
 const HANDS_TX: Record<Lang, Record<string, string>> = { en: { R: 'RH', L: 'LH', RL: 'HT' }, he: { R: 'ימין', L: 'שמאל', RL: 'ביחד' } };
@@ -654,6 +657,14 @@ function FadeLadder({ ins, lang }: { ins: DrillInstruction; lang: Lang }) {
   );
 }
 
+/** Where Vocabulary opens from outside Drills (App's lick links: an assignment, a path step, today's review, a style). */
+export interface VocabOpen {
+  at?: Partial<VocabAt>;
+  pathLevel?: number;
+  wayIn?: WayIn;
+  today?: boolean;
+}
+
 export interface DrillsProps {
   /** SPEC-LEVEL-TEST §5.2: the level test's start per family (App's `drillStartOf(progress)`; Drills has no Progress). */
   starts: Starts;
@@ -665,6 +676,25 @@ export interface DrillsProps {
   tested?: boolean;
   /** SPEC-LICKS-IN-IMPROV §5.4: the key page's "now improvise with it" after a lick closes in the key. */
   onImproviseLick?: (l: import('../engine/licks').Lick, key: number) => void;
+  /** Owner 2026-12-19: open on Improvisation › Vocabulary's licks (a lick's page, the review, a path step's level, a
+   *  teacher's assignment) — licks have no screen of their own. */
+  openVocab?: VocabOpen | null;
+  /** Leaving Vocabulary when it was opened from outside Drills (a path step's stars). */
+  onVocabBack?: (stars: number | null) => void;
+  /** Vocabulary's ear challenges: a recognition result (rated events + XP). */
+  onLickUsed?: (evs: VocabEvent[], xp: number) => void;
+  /** The usage log and today's lick (SPEC-LICKS-IN-IMPROV). */
+  vocabCtx?: () => VocabCtx;
+  /** "Use it in improvisation": the chart player with the lick. */
+  onVocabImprovise?: (c: MyChart) => void;
+  /** "Where it sits" of a lick level. */
+  lickWhereOf?: (level: number) => VocabWhere | null;
+  /** The Encore tile (capture a phrase). */
+  onEncore?: () => void;
+  /** A captured phrase's page in Encore (My phrases). */
+  onPhrase?: (id: string) => void;
+  /** Vocabulary's licks are on show (the pane or one of its runs): App labels the session's takes `licks`. */
+  onVocabMode?: (on: boolean) => void;
   lang: Lang;
   settings: Settings;
   onSettings: (p: Partial<Settings>) => void;
@@ -795,7 +825,7 @@ const JUMP_LABEL = {
   key: { en: 'More in this key', he: 'עוד בסולם הזה' },
 } as const;
 
-type View = { k: 'test'; /** §2.3: an area or sub-area test (the level card's Level check). */ scope?: LtScope } | { k: 'hub' } | { k: 'songs' } | { k: 'family'; f: FamilyDef; /** A By topic row (SPEC-PRACTICE-BY-SUBAREA §2): `f` holds only its steps, under its name. */ row?: string; /** The row's sub-area: its name and its marks then (subMarks.ts: the step list's bands and "above your level"). */ sub?: { name: { en: string; he: string }; marks: SubMarks | null } } | { k: 'run'; queue: Drill[]; i: number; from: View; /** The practice coach on this family (coach.ts). */ coach?: FamilyDef; /** The coach over a key's ladder (no placement probe). */ ladder?: boolean; /** §12: a workout block's coach run — its minutes, and walked step by step in order. */ block?: { minutes: number; walk?: boolean; assign?: boolean; note?: string; exact?: boolean }; /** Today's technique plan (walked cell by cell, resumed where it stopped, as long as the block). */ today?: { at: number; minutes: number }; /** Owner 2026-11-25: the run's key for the day (storage/coachRun.ts) — stopped, it continues there. */ rk?: string; /** Reopened after a reload: `coach` is the saved ladder (Start over builds it afresh). */ reopened?: boolean; /** Owner 2026-12-10 (jump between axes): the session this run was jumped to from (its run key, saved where it stopped) — the "Back to …" chip resumes it. */ back?: RunBack; /** By topic opened from a key session: the run starts in that key. */ startKey?: number } | { k: 'settings' } | { k: 'calib' } | { k: 'creator'; edit?: CustomDrill } | { k: 'kit'; then?: 'test'; start?: KitKind } | { k: 'keypage'; root: number; /** SPEC-PATH-TODAY-PRACTICE §2: the rung's item page lit on the key page, and how it was reached. */ rung?: { id: string; wayIn: WayIn }; /** Where Back goes (a family's level row, Today's cells). */ from?: View };
+type View = { k: 'test'; /** §2.3: an area or sub-area test (the level card's Level check). */ scope?: LtScope } | { k: 'hub' } | { k: 'songs' } | { k: 'family'; f: FamilyDef; /** A By topic row (SPEC-PRACTICE-BY-SUBAREA §2): `f` holds only its steps, under its name. */ row?: string; /** The row's sub-area: its name and its marks then (subMarks.ts: the step list's bands and "above your level"). */ sub?: { name: { en: string; he: string }; marks: SubMarks | null } } | { k: 'run'; queue: Drill[]; i: number; from: View; /** The practice coach on this family (coach.ts). */ coach?: FamilyDef; /** The coach over a key's ladder (no placement probe). */ ladder?: boolean; /** §12: a workout block's coach run — its minutes, and walked step by step in order. */ block?: { minutes: number; walk?: boolean; assign?: boolean; note?: string; exact?: boolean }; /** Today's technique plan (walked cell by cell, resumed where it stopped, as long as the block). */ today?: { at: number; minutes: number }; /** Owner 2026-11-25: the run's key for the day (storage/coachRun.ts) — stopped, it continues there. */ rk?: string; /** Reopened after a reload: `coach` is the saved ladder (Start over builds it afresh). */ reopened?: boolean; /** Owner 2026-12-10 (jump between axes): the session this run was jumped to from (its run key, saved where it stopped) — the "Back to …" chip resumes it. */ back?: RunBack; /** By topic opened from a key session: the run starts in that key. */ startKey?: number; /** Owner 2026-12-19: a run of Improvisation › Vocabulary's licks (their ids, a review, by ear): its end books the lick review. */ vocab?: VocabRun } | { k: 'vocab'; at: VocabAt; /** Opened from outside Drills (Back leaves Drills). */ ext?: boolean } | { k: 'settings' } | { k: 'calib' } | { k: 'creator'; edit?: CustomDrill } | { k: 'kit'; then?: 'test'; start?: KitKind } | { k: 'keypage'; root: number; /** SPEC-PATH-TODAY-PRACTICE §2: the rung's item page lit on the key page, and how it was reached. */ rung?: { id: string; wayIn: WayIn }; /** Where Back goes (a family's level row, Today's cells). */ from?: View };
 
 /**
  * L-024: the key pages are still being built (in slices, keyIndexStore.ts): how far the build is, as a bar and a
@@ -823,7 +853,7 @@ export function Drills(props: DrillsProps) {
     </ChartPrefsProvider>
   );
 }
-function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSettings, items, onTake, onBack, queue, onQueueDone, startTest, testScope, onTestDone, onTestEnd, onTestActive, onProgress, onCustomRun, songs, onSing, onVoice, onPieces, atTarget, today, startToday, onItem, openKey, openGroup, openFamily, onTodayScreen, openLevel, wayIn, whereOf, onWhere, onFullPractice, channel, onImproviseLick, startCoach, onPractiseThis, practiseMin, queueKey: queueKeyIn, onDiag, pieceLevels, round, roundGate }: DrillsProps) {
+function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSettings, items, onTake, onBack, queue, onQueueDone, startTest, testScope, onTestDone, onTestEnd, onTestActive, onProgress, onCustomRun, songs, onSing, onVoice, onPieces, atTarget, today, startToday, onItem, openKey, openGroup, openFamily, onTodayScreen, openLevel, wayIn, whereOf, onWhere, onFullPractice, channel, onImproviseLick, startCoach, onPractiseThis, practiseMin, queueKey: queueKeyIn, onDiag, pieceLevels, round, roundGate, openVocab, onVocabBack, onLickUsed, vocabCtx, onVocabImprovise, lickWhereOf, onEncore, onPhrase, onVocabMode }: DrillsProps) {
   /** §1.5 rule 1: a session start through the round gate (no gate, or a run resumed in its session: at once). */
   const gateRound = (m: 'by-key' | 'by-topic', resumed: boolean, start: () => void, o?: { family?: string; keyName?: string }) => (roundGate && !resumed ? roundGate(m, start, o) : start());
   const tx = T[lang];
@@ -847,6 +877,8 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
         ? (todayView(todayTech({ settings, starts, ds, items, minutes: today.minutes, day: today.day }), { k: 'hub' }) ?? (queue?.length ? { k: 'run', queue, i: 0, from: { k: 'hub' } } : { k: 'hub' }))
         : queue?.length
           ? { k: 'run', queue, i: 0, from: { k: 'hub' } }
+          : openVocab
+            ? { k: 'vocab', at: { tab: openVocab.today ? 'review' : 'all', ...openVocab.at }, ext: true }
           : songs
             ? { k: 'songs' }
             : typeof openKey === 'number'
@@ -859,6 +891,10 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
   // top — a key picked low in the key grid opened its key page scrolled half-way, its Practise button out of sight. Back
   // to the hub lands where the hub was left.
   const viewScroll = useRef<{ k: View['k']; hubY: number }>({ k: view.k, hubY: 0 });
+  // Owner 2026-12-19: a Vocabulary run's takes per lick (clean or not), for its end (the lick review, vocabRunEnd)
+  const vocabTakes = useRef<Record<string, boolean>>({});
+  const vocabOn = view.k === 'vocab' || (view.k === 'run' && !!view.vocab);
+  useEffect(() => onVocabMode?.(vocabOn), [vocabOn]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const was = viewScroll.current;
     if (was.k === 'hub' && view.k !== 'hub') was.hubY = window.scrollY;
@@ -1185,6 +1221,53 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
     setView({ k: 'run', queue: [], i: 0, from: view.from, coach, rk: b.rk, ...(b.ladder ? { ladder: true } : {}), ...(saved ? { reopened: true } : {}) });
   };
 
+  // Owner 2026-12-19: Improvisation › Vocabulary's licks (no lick screen of their own): the pane; its runs are this screen's
+  // shared run below (DrillRun: the shared drill take, the session frame, the one tempo engine)
+  if (view.k === 'vocab') {
+    const v = view;
+    return (
+      <VocabLicks
+        lang={lang}
+        settings={settings}
+        items={items}
+        onSettings={onSettings}
+        at={v.at}
+        onAt={(at) => setView({ ...v, at })}
+        onBack={(stars) => (v.ext && onVocabBack ? onVocabBack(stars) : setView({ k: 'hub' }))}
+        onRun={(r) => ((vocabTakes.current = {}), setView({ k: 'run', queue: r.queue, i: 0, from: v, vocab: r }))}
+        onUsed={(evs, xp) => onLickUsed?.(evs, xp)}
+        vocab={vocabCtx?.()}
+        onImprovise={onVocabImprovise}
+        pathLevel={v.ext ? openVocab?.pathLevel : undefined}
+        wayIn={v.ext ? openVocab?.wayIn : undefined}
+        today={v.ext ? openVocab?.today : undefined}
+        whereOf={lickWhereOf}
+        onWhere={onWhere}
+        onEncore={onEncore}
+        onPhrase={onPhrase}
+      />
+    );
+  }
+  /** A Vocabulary run's take: noted per lick (its review), then the shared take path. */
+  const vocabTake = (r: VocabRun): DrillsProps['onTake'] => (st, evs, xp, m) => {
+    const id = r.ids.find((x) => st.itemId.startsWith(`lick:${x}:`)) ?? (r.ids.length === 1 ? r.ids[0] : null);
+    if (id && m?.verdict) vocabTakes.current[id] = !!vocabTakes.current[id] || m.verdict === 'clean';
+    return onTake(st, evs, xp, m);
+  };
+  /** A Vocabulary run's end: the lick review booked (a review's passes, a lick now known), then back to the pane. */
+  const vocabEnd = (r: VocabRun, from: View) => {
+    const inst = lickInstrumentOf(settings);
+    const own = settings.lickBook?.own ?? [];
+    const known = (id: string) => {
+      const l: Lick | undefined = lickById(id, own);
+      return !!l && lickStars(l, inst, items) >= 3;
+    };
+    const played = vocabTakes.current;
+    vocabTakes.current = {};
+    if (Object.keys(played).length || r.ids.some(known)) onSettings({ lickBook: vocabRunEnd(settings.lickBook, r, played, known, bookAfterTake) });
+    setView(from);
+  };
+
   if (view.k === 'run')
     return (
       <main className="drills-screen" data-drills="run" data-run-item={(runQueue[runIdx ?? view.i] ?? view.queue[view.i])?.itemId}>
@@ -1235,7 +1318,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
           onTitle={setCoachTitle}
           onMode={setRunMode}
           onIndex={setRunIdx}
-          chan={chan}
+          chan={view.vocab?.ear ? { ...chan, force: 'ear' } : chan}
           lang={lang}
           ds={ds}
           headphones={settings.headphones}
@@ -1248,8 +1331,8 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
           items={items}
           atTarget={atTarget}
           fgOffer={settings.fingeringOffer !== false}
-          onTake={onTake}
-          onEnd={(takes, clean) => (onQueueDone && (queue?.length || (startToday && view.today) || view.block) ? onQueueDone(takes, clean) : setView(view.from))}
+          onTake={view.vocab ? vocabTake(view.vocab) : onTake}
+          onEnd={(takes, clean) => (view.vocab ? vocabEnd(view.vocab, view.from) : onQueueDone && (queue?.length || (startToday && view.today) || view.block) ? onQueueDone(takes, clean) : setView(view.from))}
           own={settings.ownFingering}
           onOwn={(ownFingering) => (onSettings({ ownFingering }), void syncOwnFingering(ownFingering))}
           round={round}
@@ -1478,6 +1561,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
         />
       )}
     <Hub
+      onVocab={(tab) => setView({ k: 'vocab', at: { tab } })}
       starts={starts}
       lang={lang}
       ds={ds}
@@ -1678,7 +1762,7 @@ function TodayPart({ lang, plan, cells, minutes, left, gained, matrix, week, onR
   );
 }
 
-function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, onFamilyPractise, onRun, onSettings, onCreate, onTest, onInstrument, onVoice, onKit, onKitSave, pView, onPView, keyGrid, todayPart, todayLevels }: { /** SPEC-LEVEL-TEST §5.2: the starts (drillStartOf). */ starts: Starts; /** Phase 2: part of today's workout (replaces the old private "Today"). */ todayPart?: React.ReactNode; /** §3.4: today's technique levels (the family cards' mark). */ todayLevels?: Set<string> | null; /** By topic / by key (SPEC-PRACTICE-KEYS). */ pView?: PracticeView; onPView?: (v: PracticeView) => void; keyGrid?: ((general: React.ReactNode) => React.ReactNode) | null; /** Phase 6: the week's channel mix and today's sight dose. */ channelStrip?: React.ReactNode; onAddOns?: (v: NonNullable<DrillSettings['guitarAddOns']>) => void; onKit?: (start?: KitKind) => void; onKitSave?: (k: NonNullable<Settings['drumKit']>) => void; onVoice?: () => void; lang: Lang; ds: DrillSettings; settings: Settings; items: Record<string, ItemState>; head: React.ReactNode; /** A family, or a By topic row (its family with the row's name and steps; `row` = its id). */ onFamily: (f: FamilyDef, row?: string, sub?: { name: { en: string; he: string }; marks: SubMarks | null }) => void; /** Owner 2026-11-25: a family whose page holds nothing beyond its levels starts at once (brief, then practice). */ onFamilyPractise?: (f: FamilyDef, row?: string) => void; onRun: (q: Drill[]) => void; onSettings: () => void; onCreate: (edit?: CustomDrill) => void; onTest: (scope?: LtScope, /** From a level's check: the level it leads to (opens the scope sheet). */ level?: number | null) => void; onInstrument: (i: 'piano' | 'guitar' | 'bass' | 'drums') => void }) {
+function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, onFamilyPractise, onRun, onSettings, onCreate, onTest, onInstrument, onVoice, onKit, onKitSave, pView, onPView, keyGrid, todayPart, todayLevels, onVocab }: { /** Owner 2026-12-19: open Improvisation › Vocabulary's licks (its Licks or My phrases tab). */ onVocab?: (tab: 'all' | 'phrases') => void; /** SPEC-LEVEL-TEST §5.2: the starts (drillStartOf). */ starts: Starts; /** Phase 2: part of today's workout (replaces the old private "Today"). */ todayPart?: React.ReactNode; /** §3.4: today's technique levels (the family cards' mark). */ todayLevels?: Set<string> | null; /** By topic / by key (SPEC-PRACTICE-KEYS). */ pView?: PracticeView; onPView?: (v: PracticeView) => void; keyGrid?: ((general: React.ReactNode) => React.ReactNode) | null; /** Phase 6: the week's channel mix and today's sight dose. */ channelStrip?: React.ReactNode; onAddOns?: (v: NonNullable<DrillSettings['guitarAddOns']>) => void; onKit?: (start?: KitKind) => void; onKitSave?: (k: NonNullable<Settings['drumKit']>) => void; onVoice?: () => void; lang: Lang; ds: DrillSettings; settings: Settings; items: Record<string, ItemState>; head: React.ReactNode; /** A family, or a By topic row (its family with the row's name and steps; `row` = its id). */ onFamily: (f: FamilyDef, row?: string, sub?: { name: { en: string; he: string }; marks: SubMarks | null }) => void; /** Owner 2026-11-25: a family whose page holds nothing beyond its levels starts at once (brief, then practice). */ onFamilyPractise?: (f: FamilyDef, row?: string) => void; onRun: (q: Drill[]) => void; onSettings: () => void; onCreate: (edit?: CustomDrill) => void; onTest: (scope?: LtScope, /** From a level's check: the level it leads to (opens the scope sheet). */ level?: number | null) => void; onInstrument: (i: 'piano' | 'guitar' | 'bass' | 'drums') => void }) {
   const tx = T[lang];
   // N10: the bass tuning hides the low-B levels on a bass without a low B.
   const bassTuning = bassTuningOf(settings);
@@ -1964,8 +2048,8 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
             }
           }}
           onExtra={(k) => {
-            if (k === 'licks') location.hash = licksHash('library');
-            else if (k === 'phrases') location.hash = licksHash('mine');
+            if (k === 'licks') onVocab?.('all');
+            else if (k === 'phrases') onVocab?.('phrases');
             else if (k === 'studio') location.hash = '#/improv';
           }}
         />
@@ -1985,17 +2069,17 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
           )}
         </section>
       ))}
-      {/* IA 2026-12-07 (owner): licks fold into Drills — the Licks topic (the library, the ear steps) and My phrases (what
-          was captured in Encore), each opening its own section of the licks route. Navigation only. */}
+      {/* IA 2026-12-07 / owner 2026-12-19: licks are Drills content (Improvisation › Vocabulary) — the Licks topic and My
+          phrases (what was captured in Encore) open the Vocabulary pane here; a course without the topic tree lists them here. */}
       {topic === 'all' && !drums && !tree && !!settings.activeCourse && courseHasLicks(settings.activeCourse) && (
         <section className="drill-topic drill-licks" data-drill-topic="licks">
           <h2 className="c2-gt">{lang === 'he' ? 'ליקים' : 'Licks'}</h2>
           <div className="drill-families">
-            <button className="drill-family drill-songs-link" onClick={() => (location.hash = licksHash('library'))} data-topic-link="licks">
+            <button className="drill-family drill-songs-link" onClick={() => onVocab?.('all')} data-topic-link="licks">
               <b>{lang === 'he' ? 'ליקים' : 'Licks'}</b>
               <small>{lang === 'he' ? 'ליקי גישה, כיתורים, ליקים על ii–V' : 'Approach licks, enclosures, licks over ii–V'}</small>
             </button>
-            <button className="drill-family drill-songs-link" onClick={() => (location.hash = licksHash('mine'))} data-topic-link="phrases">
+            <button className="drill-family drill-songs-link" onClick={() => onVocab?.('phrases')} data-topic-link="phrases">
               <b>{lang === 'he' ? 'הפראזות שלי' : 'My phrases'}</b>
               <small>{lang === 'he' ? 'מה שתפסת בהדרן' : 'What you captured in Encore'}</small>
             </button>

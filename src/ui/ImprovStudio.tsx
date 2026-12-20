@@ -26,7 +26,7 @@ import { cardKept, checkCard, spansOfChart } from '../engine/ruleCards';
 import { RULE_NAME } from '../engine/improvRules';
 import type { ParsedChart } from '../engine/charts';
 import type { Channel } from '../engine/drills/channel';
-import { UseIt, lickInstrumentOf } from './LickTrainer';
+import { UseIt, lickInstrumentOf } from './lickShared';
 import { lickById, type Lick } from '../engine/licks';
 import { lickImprovChart, TODAYS_LICK_RULES } from '../engine/lickImprov';
 import { kName } from './encore/bits';

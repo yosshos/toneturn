@@ -115,8 +115,8 @@ describe('lesson coverage sweep (SPEC-LESSONS-PASS §6)', () => {
     const gaps = Object.entries(SURFACES)
       .filter(([, f]) => !/\b(LessonLink|useLessonLink|StepLessonRow)\b/.test(src(f)))
       .map(([k]) => `surface:${k}`);
-    // the lick trainer reaches the link through DrillTake / RubatoTake's `help`
-    expect(src('src/ui/LickTrainer.tsx')).toContain('help={theoryForLick(');
+    // a lick take (Drills › Vocabulary, Encore) reaches the link through DrillTake's own help (theoryForDrill → theoryForLick)
+    expect(src('src/ui/TheoryHelp.tsx')).toContain("=== 'licks') return theoryForLick(");
     // one implementation: only LessonLink.tsx renders TheorySheet's markup; a lesson player only from App (the gate,
     // the link's player) — the family pages that still open one directly are listed
     const ui = ['src/ui/Drills.tsx', 'src/ui/VoiceLeadScore.tsx', 'src/ui/Lesson.tsx', 'src/ui/Vocal.tsx', 'src/ui/Perform.tsx', 'src/ui/DrillTake.tsx', 'src/ui/RubatoTake.tsx', 'src/ui/Flight.tsx', 'src/ui/Path.tsx'];

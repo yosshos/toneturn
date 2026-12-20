@@ -14,11 +14,10 @@ import { type NoteMark } from './NoteViews';
 import { LineScore } from './ScoreView';
 import { chartBacking, parseChart } from '../engine/charts';
 import { keyName } from '../engine/drills/generate';
-import { LICK_KEYS, lickChart, lickDrill, lickFromPhrase, type LickBook } from '../engine/licks';
+import { lickChart, lickDrill, lickFromPhrase, type LickBook } from '../engine/licks';
 import { comparePhrase, DEGREE_NAMES, gradeDegrees, heardOfPlayed, phraseBeats, phraseDegrees, phraseEvents, phraseFor, phraseStars, phraseXp, TX_LEVELS, type Phrase, type PhraseResult } from '../engine/transcribe';
-import { calOf, LickRun, lickInstrumentOf, Stars, type TakeFn } from './LickTrainer';
+import { calOf, lickInstrumentOf, Stars } from './lickShared';
 import { Icon } from './icons';
-import { LicksHead } from './LicksHead';
 import { ReportButton } from './ReportProblem';
 import { NO_COUNT_IN } from '../engine/drills/timeline';
 import { aria } from './ariaWords';
@@ -50,20 +49,19 @@ export interface TranscribeProps {
   settings: Settings;
   items: Record<string, ItemState>;
   onSettings: (p: Partial<Settings>) => void;
-  /** 12-key takes (lick items). */
-  onTake: TakeFn;
   /** One phrase finished: the level's item state, its rated event, XP. */
   onPhrase: (state: ItemState, evs: RatingEvent[], xp: number, stars: number) => void;
   onBack: () => void;
   pathLevel?: number;
   onPathDone?: (stars: number) => void;
-  /** Licks › Transcribe (phase 3): the levels list wears the Licks header and its tabs. */
-  hub?: boolean;
+  /** Step 4 (12 keys): the phrase, kept in my licks, opens in Drills › Improvisation › Vocabulary — its 12 keys run on the
+   *  shared drill take and tempo engine there (owner 2026-12-19: no second lick runner). */
+  onKeys?: (lickId: string) => void;
   /** "Transcribe a phrase" from a piece's page (SPEC-PRACTICE-IA-3 §7): the coach opens on that piece's phrases. */
   piece?: { title: string; phrases: Phrase[] } | null;
 }
 
-export function TranscribeCoachScreen({ lang, settings, items, onSettings, onTake, onPhrase, onBack, pathLevel, onPathDone, hub, piece }: TranscribeProps) {
+export function TranscribeCoachScreen({ lang, settings, items, onSettings, onPhrase, onBack, pathLevel, onPathDone, onKeys, piece }: TranscribeProps) {
   const tx = TX[lang];
   const [live, setLive] = useState<Record<string, ItemState>>({});
   const itemsNow = { ...items, ...live };
@@ -92,7 +90,7 @@ export function TranscribeCoachScreen({ lang, settings, items, onSettings, onTak
           given={piece.phrases}
           items={itemsNow}
           onSettings={onSettings}
-          onTake={onTake}
+          onKeys={onKeys}
           onPhrase={(st, evs, xp, stars) => {
             setLive((x) => ({ ...x, [st.itemId]: st }));
             onPhrase(st, evs, xp, stars);
@@ -111,7 +109,7 @@ export function TranscribeCoachScreen({ lang, settings, items, onSettings, onTak
           level={level}
           items={itemsNow}
           onSettings={onSettings}
-          onTake={onTake}
+          onKeys={onKeys}
           onPhrase={(st, evs, xp, stars) => {
             setLive((x) => ({ ...x, [st.itemId]: st }));
             onPhrase(st, evs, xp, stars);
@@ -122,7 +120,7 @@ export function TranscribeCoachScreen({ lang, settings, items, onSettings, onTak
   const open = (lv: number) => lv === 1 || txLevelStars(itemsNow, lv - 1) >= 3 || (itemsNow[levelItem(lv)]?.takes ?? 0) > 0;
   return (
     <main className="panel-screen lk-screen tx-screen" data-transcribe="levels">
-      {hub && !pathLevel ? <LicksHead lang={lang} section="transcribe" onBack={leave} book={settings.lickBook} /> : head(tx.title, leave)}
+      {head(tx.title, leave)}
       <ul className="lk-list">
         {TX_LEVELS.map((l) => (
           <li key={l.level}>
@@ -146,7 +144,7 @@ export function TranscribeCoachScreen({ lang, settings, items, onSettings, onTak
 
 const SPEEDS = [0.5, 0.75, 1];
 
-function PhraseCoach({ lang, settings, level, items, onSettings, onTake, onPhrase, given }: { lang: Lang; settings: Settings; level: number; items: Record<string, ItemState>; onSettings: (p: Partial<Settings>) => void; onTake: TakeFn; onPhrase: TranscribeProps['onPhrase']; /** A piece's own phrases, in order (instead of the level's generated ones). */ given?: Phrase[] }) {
+function PhraseCoach({ lang, settings, level, items, onSettings, onKeys, onPhrase, given }: { lang: Lang; settings: Settings; level: number; items: Record<string, ItemState>; onSettings: (p: Partial<Settings>) => void; onKeys?: (lickId: string) => void; onPhrase: TranscribeProps['onPhrase']; /** A piece's own phrases, in order (instead of the level's generated ones). */ given?: Phrase[] }) {
   const tx = TX[lang];
   const inst = lickInstrumentOf(settings);
   const [seed, setSeed] = useState(() => ((Date.now() >>> 10) ^ ((items[levelItem(level)]?.takes ?? 0) * 977)) % 100000);
@@ -426,17 +424,23 @@ function PhraseCoach({ lang, settings, level, items, onSettings, onTake, onPhras
           >
             {saved ? tx.kept : tx.keep}
           </button>
-          <LickRun
-            lang={lang}
-            settings={settings}
-            l={() => own}
-            inst={inst}
-            sub="transcribe"
-            queue={[...LICK_KEYS.slice(LICK_KEYS.indexOf(phrase.key)), ...LICK_KEYS.slice(0, LICK_KEYS.indexOf(phrase.key))].map((k) => lickDrill(own, k, inst, { range: settings.voiceRange ?? null }))}
-            items={items}
-            onTake={onTake}
-            onEnd={next}
-          />
+          {onKeys && (
+            <button
+              className="btn primary"
+              onClick={() => {
+                // the 12 keys are a lick run in Drills › Vocabulary: the phrase goes into my licks first (its page lives there)
+                if (!saved) onSettings({ lickBook: { ...book, own: [...(book.own ?? []).filter((l) => l.id !== own.id), own].slice(-60), mine: [...new Set([...(book.mine ?? []), own.id])] } });
+                setSaved(true);
+                onKeys(own.id);
+              }}
+              data-tx-keys-open="1"
+            >
+              {tx.to12}
+            </button>
+          )}
+          <button className="btn ghost" onClick={next} data-tx-next="1">
+            {tx.newPhrase}
+          </button>
         </>
       )}
     </section>

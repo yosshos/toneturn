@@ -121,3 +121,11 @@
 @media (max-width: 360px) {
   :root:root:root .lk-seg button { padding-inline: 7px; font-size: 0.8rem; }
 }
+/* Drills › Improvisation › Vocabulary (owner 2026-12-19): a lick's 12 keys on Drills' heat row, the legend's swatches */
+.vk-keys .heat-row > span { font-size: 0.62rem; color: var(--ink-dim); }
+.vk-keys .heat-cell { font-size: 0.68rem; padding: 0; min-width: 0; }
+.vk-legend { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }
+.vk-swatch { display: inline-block; width: 12px; height: 10px; border-radius: 3px; vertical-align: middle; }
+.lk-heat-sw.r1 { background: #cdeee8; }
+.lk-heat-sw.r2 { background: #8fdccd; }
+.lk-heat-sw.r3 { background: var(--teal); }

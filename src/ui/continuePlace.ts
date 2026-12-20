@@ -5,7 +5,7 @@
 import { chartOfPiece, parsePieceKey, type MyChartLike } from '../engine/repLibrary';
 import { repItem } from '../engine/repertoire';
 import { engineArg, repViewOf } from './practiceRoutes';
-import { licksSectionOf } from './licksHub';
+import { encoreSectionOf } from './licksHub';
 
 export type PlaceId = 'technique' | 'licks' | 'repertoire' | 'improv' | 'games' | 'lessons';
 export interface LastPlace {
@@ -27,8 +27,9 @@ const MAX_AGE_MS = 14 * 86400000;
 
 /** The place a route belongs to (null = not a place's screen). */
 export function placeOfRoute(route: string): PlaceId | null {
-  if (route === 'drills' || route === 'vocal') return 'technique';
-  if (route === 'licks' || route === 'transcribe-coach') return 'licks';
+  // owner 2026-12-19: the licks and the ear steps are Drills content; the `licks` place is the Encore tile (its row id)
+  if (route === 'drills' || route === 'vocal' || route === 'transcribe-coach') return 'technique';
+  if (route === 'encore' || route === 'challenges') return 'licks';
   if (route === 'repertoire' || route === 'charts' || route === 'pieces' || route === 'classical' || route === 'mysong' || route === 'songs') return 'repertoire';
   if (route === 'improv') return 'improv';
   if (route === 'learned') return 'lessons';
@@ -45,13 +46,13 @@ export function rememberPlace(p: Omit<LastPlace, 'at' | 'course'> & { course: st
 
 const PLACE_NAME: Record<PlaceId, { en: string; he: string }> = {
   technique: { en: 'Drills', he: 'תרגילים' },
-  licks: { en: 'Licks', he: 'ליקים' },
+  licks: { en: 'Encore', he: 'הדרן' },
   repertoire: { en: 'Repertoire', he: 'רפרטואר' },
   improv: { en: 'Improvise', he: 'אלתור' },
   games: { en: 'Games', he: 'משחקים' },
   lessons: { en: 'Lessons', he: 'שיעורים' },
 };
-const LICKS_SEC = { library: { en: 'Library', he: 'הספרייה' }, mine: { en: 'Mine', he: 'שלי' }, challenges: { en: 'Challenges', he: 'אתגרים' }, transcribe: { en: 'Transcribe', he: 'תמלול' } } as const;
+const ENCORE_SEC = { mine: { en: 'My phrases', he: 'הפראזות שלי' }, challenges: { en: 'Challenges', he: 'אתגרים' } } as const;
 
 /** The card's name for a place's address: "Repertoire · Autumn Leaves", "Licks · Transcribe", "Improvise". */
 export function placeTitle(route: string, hash: string, lang: 'en' | 'he', myCharts?: MyChartLike[]): string {
@@ -64,7 +65,8 @@ export function placeTitle(route: string, hash: string, lang: 'en' | 'he', myCha
     else if (ref) name = chartOfPiece(ref, lang, myCharts)?.title ?? null;
     return name ? `${base} · ${name}` : base;
   }
-  if (place === 'licks') return `${base} · ${LICKS_SEC[licksSectionOf(hash)][lang]}`;
+  if (place === 'licks') return `${base} · ${ENCORE_SEC[encoreSectionOf(hash)][lang]}`;
+  if (route === 'transcribe-coach') return `${base} · ${lang === 'he' ? 'צעדים לאוזן' : 'Ear steps'}`;
   return base;
 }
 

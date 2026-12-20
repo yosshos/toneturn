@@ -2,7 +2,7 @@
 // steps for the ear's phrases in the library, today's lick and where it fits, the lick cards in Improvise.
 import { describe, expect, it } from 'vitest';
 import { generate, catalog } from '../src/engine/drills/generate';
-import { LICKS, lickById, lickDrill, lickItemId, lickOfDrill, lickTempos, lineLicks, LINE_FAMILIES, reviewStart, type Lick } from '../src/engine/licks';
+import { LICKS, lickById, lickDrill, lickItemId, lickOfDrill, lickStart, lickTarget, lineLicks, LINE_FAMILIES, reviewStart, type Lick } from '../src/engine/licks';
 import { inMyLanguage, lickFits, lickPool, todaysLick, usesOf, type LickUse } from '../src/engine/vocab';
 import { keyLadder, openKeyRungs } from '../src/engine/drills/keyIndex';
 import { cellItemIds, keyMatrix } from '../src/engine/drills/keyMatrix';
@@ -39,8 +39,8 @@ describe('the line families as lick sources (BUILD-PLAN §0.2)', () => {
     }
     // its tempo ladder is the level's
     const d = generate({ ...(l.src!.spec as object), key: 0 } as never);
-    expect(lickTempos(l)[0]).toBe(d.startBpm);
-    expect(lickTempos(l)[3]).toBe(itemTargetBpm(d));
+    expect(lickStart(l)).toBe(d.startBpm);
+    expect(lickTarget(l)).toBe(itemTargetBpm(d));
     // another instrument plays it as a lick drill
     expect(lickDrill(l, 0, 'guitar').itemId).toBe('lick:ln-k-bebop-1-0:guitar:0');
   });
@@ -70,7 +70,7 @@ describe('language in the key: block G (SPEC-DAILY-WORKOUT §6)', () => {
       expect(g.map((b) => b.rung.id)).toEqual(['lick-maj-arp']);
       const ds = specDrills(g[0].lvl, 0, 'fifths-up');
       expect(ds.map((d) => d.itemId)).toEqual([`lick:maj-arp:piano:${root}`]);
-      expect(itemTargetBpm(ds[0])).toBe(lickTempos(lick)[3]);
+      expect(itemTargetBpm(ds[0])).toBe(lickTarget(lick));
     }
     const m = openKeyRungs(fams, 9, 'minor', 3, { licks: [lick, minor] }).built.filter((b) => b.rung.block === 'G');
     expect(m.map((b) => b.rung.id)).toEqual(['lick-min-arp']);

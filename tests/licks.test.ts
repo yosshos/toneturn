@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { bookAfterTake, chordAt, CONTEXTS, dueLicks, LICK_KEYS, lickBeats, lickChart, lickDrill, lickEvents, lickFromPhrase, lickGrid, lickItemId, lickPitches, lickProblems, LICK_Q, LICKS, lickStars, lickTempos, nextLickKey, parseLine, placeOnNeck, reviewAfter, reviewKey, reviewStart, windowOf, lickCard } from '../src/engine/licks';
+import { bookAfterTake, chordAt, CONTEXTS, dueLicks, LICK_KEYS, lickBeats, lickChart, lickDrill, lickFromPhrase, lickGrid, lickItemId, lickPitches, lickProblems, LICK_Q, LICKS, lickStars, lickStart, lickTarget, nextLickKey, parseLine, placeOnNeck, reviewAfter, reviewKey, reviewStart, windowOf, lickCard } from '../src/engine/licks';
 import { findLick, useItChart, useItPassed, qualityOfIntervals, type ImpNote } from '../src/engine/lickDetect';
 import { parseChart, parseChord } from '../src/engine/charts';
 import { analyzeTake } from '../src/engine/drills/analyze';
 import { tuningById } from '../src/engine/fretboard';
 import type { ItemState, PlayedNote, TakeMetrics } from '../src/engine/drills/types';
+import { drillEvents } from '../src/engine/drills/events';
 
 const mod = (n: number) => ((n % 12) + 12) % 12;
 
@@ -91,7 +92,7 @@ describe('transposing', () => {
     expect(d.chart).toEqual(['Fm7', 'Bb7', 'Ebmaj7']);
     expect(d.notes.every((n) => n.string && n.fret !== undefined)).toBe(true);
     expect(d.notes.filter((n) => n.chordTone).length).toBe(d.notes.length);
-    expect(d.startBpm).toBe(lickTempos(l)[0]);
+    expect(d.startBpm).toBe(lickStart(l));
     expect(lickDrill(l, 3, 'voice').itemId).toContain(':voice:');
   });
   it('a clean, in-time take of the drill passes the drills analysis', () => {
@@ -114,9 +115,9 @@ const item = (id: string, bpms: number[], days = 2): ItemState => ({
 
 describe('grid, stars, next key', () => {
   const l = LICKS.find((x) => x.id === 'dom-bebop')!;
-  const t = lickTempos(l);
-  it('four rising tempos', () => {
-    expect(t).toHaveLength(4);
+  // owner 2026-12-19: a start and a target; the steps between are the shared tempo engine's (no lick ladder of its own)
+  const t = [lickStart(l), 0, 0, lickTarget(l)];
+  it('a start and a higher target', () => {
     expect(t[3]).toBeGreaterThan(t[0]);
   });
   it('rungs and the five-star scale come only from measured clean takes', () => {
@@ -124,10 +125,10 @@ describe('grid, stars, next key', () => {
     expect(lickStars(l, 'piano', items)).toBe(0);
     for (const k of [0, 5, 10]) items[lickItemId(l, 'piano', k)] = item(lickItemId(l, 'piano', k), [t[0]]);
     expect(lickStars(l, 'piano', items)).toBe(1);
-    expect(lickGrid(l, 'piano', items)[0].rung).toBe(1);
+    expect(lickGrid(l, 'piano', items)[0]).toMatchObject({ heat: 1, passed: false });
     items[lickItemId(l, 'piano', 0)] = item('x', [t[3], t[3], t[3]]);
     expect(lickStars(l, 'piano', items)).toBe(2);
-    expect(lickGrid(l, 'piano', items)[0]).toMatchObject({ rung: 4, passed: true });
+    expect(lickGrid(l, 'piano', items)[0]).toMatchObject({ heat: 3, passed: true });
     expect(nextLickKey(l, 'piano', items)).toBe(5);
     for (const k of [5, 10]) items[lickItemId(l, 'piano', k)] = item('x', [t[3], t[3], t[3]]);
     expect(lickStars(l, 'piano', items)).toBe(3);
@@ -136,14 +137,13 @@ describe('grid, stars, next key', () => {
     // One day only: never a pass.
     expect(lickStars(l, 'guitar', Object.fromEntries(LICK_KEYS.map((k) => [lickItemId(l, 'guitar', k), item('x', [t[3], t[3], t[3]], 1)])))).toBe(1);
   });
-  it('rated events: vocabulary first, the instrument or voice second', () => {
-    const m = { verdict: 'clean', accuracy: 1 } as TakeMetrics;
-    const [e] = lickEvents(l, 'guitar', m, t[3], '2026-11-11T00:00:00Z', 's', 0);
-    expect(e.skill).toBe('improv');
-    expect(e.tags?.[0].sub).toBe('improv/vocab');
-    expect(e.tags?.[1].sub).toBe('instrument/guitar-tech');
-    expect(lickEvents(l, 'voice', m, t[0], 'x', 's', 1)[0].tags?.[1].skill).toBe('singing');
-    expect(lickEvents(l, 'piano', m, t[3], 'x', 's', 1)[0].difficulty).toBeGreaterThan(lickEvents(l, 'piano', m, t[0], 'x', 's', 1)[0].difficulty);
+  it('rated events (the drills\' one producer): the instrument or voice, and improvising vocabulary', () => {
+    const m = { verdict: 'clean', accuracy: 1, nps: 4, cvR: 0.02, cvL: null, bpm: t[3] } as unknown as TakeMetrics;
+    const [e] = drillEvents(lickDrill(l, 0, 'guitar'), m, '2026-11-11T00:00:00Z', 's', 0);
+    expect(e.tags?.map((x) => x.sub)).toEqual(['instrument/guitar-tech', 'improv/vocab']);
+    expect(e.tags?.[1].w).toBe(0.6);
+    expect(drillEvents(lickDrill(l, 0, 'voice'), m, 'x', 's', 1)[0].tags?.[0].skill).toBe('singing');
+    expect(drillEvents(lickDrill(l, 0, 'piano'), { ...m, nps: 8 }, 'x', 's', 1)[0].difficulty).toBeGreaterThan(drillEvents(lickDrill(l, 0, 'piano'), m, 'x', 's', 1)[0].difficulty);
   });
 });
 

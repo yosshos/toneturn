@@ -34,7 +34,7 @@ import { TakeReview } from '../TakeReview';
 import { DiagLine } from '../DiagLine';
 import { lineShown } from '../../engine/diagnose/cases';
 import { DrillScore, drillSettingsOf } from '../Drills';
-import { calOf } from '../LickTrainer';
+import { calOf } from '../lickShared';
 import { barMarks, worstBar } from '../ErrorMap';
 import { KeyB, Tempo, kName, type Lang } from './bits';
 import { LickShareButton } from '../LickShare';

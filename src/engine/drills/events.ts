@@ -46,6 +46,9 @@ function secondTag(drill: Drill): Tags[number] | null {
   // → when the click moves, the gap → through the gaps), Harris lines the Barry sub, the rest improvising vocabulary.
   // Phrases by ear: melodic dictation, answered on the instrument.
   if (f === 'k-phrase' || f === 'g-phrase' || f === 'b-phrase') return { skill: 'dictation', sub: 'dictation/transcribe', w: 0.5 };
+  // Owner 2026-12-19: licks are Improvisation › Vocabulary content (the library, my phrases, a
+  // lick take rates improvising vocabulary first (as the lick trainer's own events did: 0.6), the instrument second.
+  if (f === 'licks') return { skill: 'improv', sub: 'improv/vocab', w: 0.6 };
   if (f === 'k-vocab' || f === 'g-bebop' || f === 'b-bebop') {
     if (drill.click === '24' || drill.click === 'and') return { skill: 'timing', sub: 'timing/backbeat', w: 0.4 };
     if (drill.click === 'gap') return { skill: 'timing', sub: 'timing/gap', w: 0.4 };
@@ -241,8 +244,10 @@ export function drillEvents(drill: Drill, m: TakeMetrics, at: string, sessionId:
   // area's inner clock (timing/gap) — whatever the family, unless its own second tag already is that skill.
   const inner: Tags[number] | null = two?.sub !== 'timing/gap' && innerClockHeld(drill, m) ? { skill: 'timing', sub: 'timing/gap', w: 0.2 } : null;
   const rest = [two, inner].filter((x): x is Tags[number] => !!x);
-  const tags: Tags = [{ skill: 'instrument', sub, w: Math.round((1 - rest.reduce((a, x) => a + x.w, 0)) * 10) / 10 }, ...rest];
-  return [{ id: `g:drill:${sessionId}:${index}`, skill: 'instrument', difficulty: drillDifficulty(drill, m), correct: m.verdict === 'clean', score: drillScore(drill, m), tags, at }];
+  // a sung lick (the voice course's vocabulary) rates singing a sequence, not a keyboard technique (as the lick trainer did)
+  const lead = drill.sung && (drill.spec.family as string) === 'licks' ? { skill: 'singing' as const, sub: 'singing/sequence' } : { skill: 'instrument' as const, sub };
+  const tags: Tags = [{ ...lead, w: Math.round((1 - rest.reduce((a, x) => a + x.w, 0)) * 10) / 10 }, ...rest];
+  return [{ id: `g:drill:${sessionId}:${index}`, skill: lead.skill, difficulty: drillDifficulty(drill, m), correct: m.verdict === 'clean', score: drillScore(drill, m), tags, at }];
 }
 
 /** XP of a take (league effort): clean 4, almost 2, not yet 1. */

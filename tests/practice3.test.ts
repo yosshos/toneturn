@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COURSE_ROWS, courseRows } from '../src/ui/courseRows';
 import { engineArg, engineHash, ENGINE_HASH, legacyPracticeHash, practiceRouteOf, repHash, repViewOf } from '../src/ui/practiceRoutes';
-import { legacyLicksHash, licksSectionOf } from '../src/ui/licksHub';
+import { encoreSectionOf, legacyLicksHash } from '../src/ui/licksHub';
 import { sectionOf } from '../src/ui/Sidebar';
 import { placeOfRoute, placeTitle } from '../src/ui/continuePlace';
 import { chartOfPiece, libraryFor, mineEntries, mineMatches, parsePieceKey, pieceActions, pieceKey, pieceStatus, searchLib, stdTier, whereInPath, type LibEntry } from '../src/engine/repLibrary';
@@ -45,12 +45,12 @@ describe('the places per course (owner 2026-11-22)', () => {
 });
 
 describe('old routes land in the new places', () => {
-  it('#/charts, #/pieces, #/mysong → Repertoire › Mine; #/songs → Foundations; #/transcribe-coach → Licks › Transcribe', () => {
+  it('#/charts, #/pieces, #/mysong → Repertoire › Mine; #/songs → Foundations; #/transcribe-coach → the ear steps', () => {
     expect(legacyPracticeHash('#/charts')).toBe('/repertoire/mine/charts');
     expect(legacyPracticeHash('#/pieces')).toBe('/repertoire/mine/mysong');
     expect(legacyPracticeHash('#/mysong')).toBe('/repertoire/mine/mysong');
     expect(legacyPracticeHash('#/songs')).toBe('/repertoire/t/1');
-    expect(legacyPracticeHash('#/transcribe-coach')).toBe('/licks/transcribe');
+    expect(legacyPracticeHash('#/transcribe-coach')).toBe('/ear-steps');
     expect(legacyPracticeHash('#charts/')).toBe('/repertoire/mine/charts');
     for (const h of ['#/transcribe', '#/repertoire', '#/licks', '#/arcade', '#/repertoire/chart', '#/improv', '#/encore']) expect(legacyPracticeHash(h), h).toBeNull();
   });
@@ -68,16 +68,24 @@ describe('old routes land in the new places', () => {
     expect(repViewOf('#/repertoire/t/1')).toEqual({ tab: 1 });
     // the game #/transcribe stays the race (not a Practice address)
     expect(practiceRouteOf('#/transcribe')).toBeNull();
-    // the Encore redirects are untouched
-    expect(legacyLicksHash('#/encore')).toBe('/licks/mine');
-    expect(licksSectionOf('#/licks/transcribe')).toBe('transcribe');
+    // owner 2026-12-19: no Licks route — its old addresses land in the new places; Encore keeps its two homes
+    expect(legacyLicksHash('#/encore')).toBeNull();
+    expect(legacyLicksHash('#/licks')).toEqual({ hash: '/drills', vocab: true });
+    expect(legacyLicksHash('#/licks/library')).toEqual({ hash: '/drills', vocab: true });
+    expect(legacyLicksHash('#/licks/mine')).toEqual({ hash: '/encore' });
+    expect(legacyLicksHash('#/licks/challenges')).toEqual({ hash: '/challenges' });
+    expect(legacyLicksHash('#/licks/transcribe')).toEqual({ hash: '/ear-steps' });
+    expect(practiceRouteOf(`#${legacyLicksHash('#/licks/transcribe')!.hash}`)).toBe('transcribe-coach');
+    expect(encoreSectionOf('#/challenges')).toBe('challenges');
+    expect(encoreSectionOf('#/encore')).toBe('mine');
   });
   it('the engines keep their screens under the new places, with the piece in the address', () => {
     expect(practiceRouteOf('#/repertoire/chart')).toBe('charts');
     expect(practiceRouteOf('#/repertoire/score/abc')).toBe('pieces');
     expect(practiceRouteOf('#/repertoire/recording/r1')).toBe('mysong');
     expect(practiceRouteOf('#/repertoire/songbook')).toBe('songs');
-    expect(practiceRouteOf('#/licks/transcribe')).toBe('transcribe-coach');
+    expect(practiceRouteOf('#/ear-steps')).toBe('transcribe-coach');
+    expect(practiceRouteOf('#/licks/transcribe')).toBeNull();
     expect(practiceRouteOf('#/repertoire/p/rep%3Akeys%3Aautumn')).toBe('repertoire');
     for (const r of Object.keys(ENGINE_HASH) as (keyof typeof ENGINE_HASH)[]) expect(practiceRouteOf(`#${engineHash(r, 'x')}`)).toBe(r);
     const h = engineHash('charts', 'rep:keys:autumn-leaves');
@@ -88,7 +96,7 @@ describe('old routes land in the new places', () => {
     for (const v of [{}, { tab: 2 as const }, { tab: 'mine' as const }, { tab: 'mine' as const, mine: 'mysong' as const }, { tab: 3 as const, piece: 'rep:keys:autumn-leaves', from: 'path' as const }, { piece: 'chart:1234-abcd', from: 'today' as const }]) expect(repViewOf(`#${repHash(v)}`)).toEqual(v);
   });
   it('the sidebar lights Practice on every place and engine screen', () => {
-    for (const r of ['repertoire', 'charts', 'pieces', 'mysong', 'songs', 'licks', 'transcribe-coach', 'improv', 'drills', 'learned', 'puzzle', 'exams']) expect(sectionOf(r), r).toBe('arcade');
+    for (const r of ['repertoire', 'charts', 'pieces', 'mysong', 'songs', 'encore', 'challenges', 'transcribe-coach', 'improv', 'drills', 'learned', 'puzzle', 'exams']) expect(sectionOf(r), r).toBe('arcade');
     expect(sectionOf('diary')).toBe('skills');
     expect(sectionOf('tuner')).toBe('tools');
   });
@@ -224,11 +232,14 @@ describe('a place\'s sparkline reads the daily snapshots', () => {
 describe('continue where I stopped', () => {
   it('a place per screen, and a name for the card', () => {
     expect(placeOfRoute('charts')).toBe('repertoire');
-    expect(placeOfRoute('transcribe-coach')).toBe('licks');
+    expect(placeOfRoute('transcribe-coach')).toBe('technique');
+    expect(placeOfRoute('encore')).toBe('licks');
+    expect(placeOfRoute('licks')).toBeNull();
     expect(placeOfRoute('arcade')).toBeNull();
     const k = libraryFor('keys')[0];
     expect(placeTitle('repertoire', `#${repHash({ piece: k.key })}`, 'en')).toBe(`Repertoire · ${k.title.en}`);
-    expect(placeTitle('transcribe-coach', '#/licks/transcribe', 'he')).toBe('ליקים · תמלול');
+    expect(placeTitle('transcribe-coach', '#/ear-steps', 'he')).toBe('תרגילים · צעדים לאוזן');
+    expect(placeTitle('challenges', '#/challenges', 'en')).toBe('Encore · Challenges');
     expect(placeTitle('improv', '#/improv', 'en')).toBe('Improvise');
   });
 });

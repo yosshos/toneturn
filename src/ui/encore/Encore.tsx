@@ -26,7 +26,7 @@ import { badge, whyLine, xpPreview, gradeOf } from '../../engine/encore/difficul
 import { StageName } from '../StageName';
 import { barSpanBeats, phraseBars, phraseFingers, phrasePitches, setOwnFinger, bestTempo, daysPractised, finalHand, forInstrument, handsOf, keyOrder, keysInRange, keysNeeded, makePhrase, nextKey, overCeiling, passedKeys, phraseDrill, phraseMap, phraseNeck, phraseRank, phraseRungs, planOf, promotion, RANK_NAME, roundToLadder, twoHands, type Hand } from '../../engine/encore/phrase';
 import { setInstrumentCtx, singerRange } from '../../engine/encore/placement';
-import { lickInstrumentOf } from '../LickTrainer';
+import { lickInstrumentOf } from '../lickShared';
 import { bassTuningOf } from '../../storage/progress';
 import { AudioRecordMode, TapTempo, audioTakeNote } from './AudioRecord';
 import { duePhrases } from '../../engine/encore/connect';
@@ -51,7 +51,7 @@ import { DEDICATION_XP } from '../../engine/encore/gifts';
 import { Bi, Conf, DiffBadge, StageMark, EncoreGlyph, KeyB, KeyMap, KeyStrip, Seg, T, Tempo, kName, type Lang } from './bits';
 import { Icon } from '../icons';
 import { EmptyState } from '../EmptyState';
-import { LicksHead } from '../LicksHead';
+import { EncoreHead } from '../EncoreHead';
 import { intlTag } from '../../i18n/translate';
 import { BOUNDARY_DEFAULTS } from '../../engine/registry/owner';
 import { INSTRUMENT_NAME } from '../../engine/instrumentRanges';
@@ -262,7 +262,7 @@ export function EncoreScreen(p: EncoreProps) {
     <main className="panel-screen enc-screen" data-encore="home">
       {exitMoment.host}
       {p.hub ? (
-        <LicksHead lang={lang} section="mine" onBack={leaveHome} book={bookRef.current} extra={libBtn} />
+        <EncoreHead lang={lang} section="mine" onBack={leaveHome} book={bookRef.current} extra={libBtn} />
       ) : (
         head(he ? 'ליקים' : 'Licks', he ? 'המשפטים שלי' : 'My phrases', leaveHome, libBtn)
       )}

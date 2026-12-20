@@ -16,7 +16,7 @@ import { familyById, levelOfDrill } from '../engine/drills/plan';
 import { courseFamilies } from '../engine/areaMap';
 import type { CourseId } from '../engine/courses';
 import type { Drill, FamilyId } from '../engine/drills/types';
-import type { LickContext } from '../engine/licks';
+import { lickOfDrill, type LickContext } from '../engine/licks';
 import { LineIcon } from './LineIcon';
 import { questionItem } from '../content/refresher';
 import type { Question } from '../engine/lesson';
@@ -83,6 +83,8 @@ const familyFirst = (family: string): TheoryTarget | null => {
 /** The drill being played → its level's target (null for items outside the technique catalogue: pieces, my song …). */
 export function theoryForDrill(drill: Drill): TheoryTarget | null {
   try {
+    // a lick (Drills › Improvisation › Vocabulary, Encore's phrases): the concept behind its context
+    if ((drill.spec.family as string) === 'licks') return theoryForLick(lickOfDrill(drill)?.ctx ?? 'free');
     const lv = levelOfDrill(drill);
     // A mixed level (AUDIT-SCALES scales-16: major and harmonic minor, one octave hands together) teaches the minor
     // concept; its major items (the key session's one-octave contrary step) get the family's first lesson instead.
