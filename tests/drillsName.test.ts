@@ -40,6 +40,7 @@ const ALLOWED: Record<string, { n: number; why: string }> = {
   'src/engine/drills/guitarTop.ts': { n: 1, why: 'family name: speed technique' },
   'src/engine/topicsTheoryPlay.ts': { n: 2, why: 'Hebrew for a reharmonisation device' },
   'src/i18n/strings.ts': { n: 2, why: 'the vocal-technique skill name and the voice area hint' },
+  'src/ui/dev/XpGallery.tsx': { n: 2, why: 'dev sample: a level-up line for the Technique area itself (keys:technique), not the Drills container' },
   'src/ui/DrillCreator.tsx': { n: 2, why: 'a note’s playing technique (hammer-on, slide…)' },
 };
 

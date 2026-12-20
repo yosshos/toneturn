@@ -785,7 +785,7 @@ export interface DrillsProps {
   /** SKILLS-FIX §1.5 rule 1 (K7): a By key / By topic session start asks for the session's round first (App's
    *  `roundFirst`): a served round opens with its brief, then `start` runs; none: `start` at once. A run resumed in its
    *  session (RESUME_POLICY) is no session start: it continues without asking. */
-  roundGate?: (module: 'by-key' | 'by-topic', start: () => void, o?: { family?: string; keyName?: string }) => void;
+  roundGate?: (module: 'by-key' | 'by-topic' | 'licks', start: () => void, o?: { family?: string; keyName?: string }) => void;
 }
 
 /** SKILLS-FIX §1.4 (K7): a promotion round's step as the take screen plays it (App's round host, roundRun.ts). */
@@ -863,7 +863,7 @@ export function Drills(props: DrillsProps) {
 }
 function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSettings, items, onTake, onBack, queue, onQueueDone, startTest, testScope, onTestDone, onTestEnd, onTestActive, onProgress, onCustomRun, songs, onSing, onVoice, onPieces, atTarget, today, startToday, onItem, openKey, openGroup, openFamily, onTodayScreen, openLevel, wayIn, whereOf, onWhere, onFullPractice, channel, onImproviseLick, startCoach, onPractiseThis, practiseMin, queueKey: queueKeyIn, onDiag, pieceLevels, round, roundGate, openVocab, onVocabBack, onLickUsed, vocabCtx, onVocabImprovise, lickWhereOf, onEncore, onPhrase, onVocabMode }: DrillsProps) {
   /** §1.5 rule 1: a session start through the round gate (no gate, or a run resumed in its session: at once). */
-  const gateRound = (m: 'by-key' | 'by-topic', resumed: boolean, start: () => void, o?: { family?: string; keyName?: string }) => (roundGate && !resumed ? roundGate(m, start, o) : start());
+  const gateRound = (m: 'by-key' | 'by-topic' | 'licks', resumed: boolean, start: () => void, o?: { family?: string; keyName?: string }) => (roundGate && !resumed ? roundGate(m, start, o) : start());
   const tx = T[lang];
   const ds = drillSettingsOf(settings);
   const inst = ds.instrument ?? 'piano';
@@ -1609,7 +1609,8 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
         />
       )}
     <Hub
-      onVocab={(tab) => setView({ k: 'vocab', at: { tab } })}
+      // Vocabulary's licks are a module start like the Licks tile was (§1.5 rule 1): the served round first, then the pane
+      onVocab={(tab) => gateRound('licks', false, () => setView({ k: 'vocab', at: { tab } }))}
       starts={starts}
       lang={lang}
       ds={ds}

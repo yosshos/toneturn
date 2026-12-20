@@ -131,6 +131,8 @@ export const READ_WINDOWS: Readonly<Record<string, string>> = {
   'burgmuller-100-16': '0.3.4 16.19.5 0.15.6',
   'burgmuller-100-17': '0.3.5 4.7.8',
   'burgmuller-100-18': '40.43.3 0.3.8',
+  'burgmuller-100-21': '0.3.6 4.7.8',
+  'burgmuller-100-23': '0.3.5 0.15.6 24.27.8',
   'carcassi-59-prelude-1': '0.3.4',
   'carcassi-59-prelude-2': '0.3.5',
   'carcassi-60-01': '36.39.1 0.3.4 0.11.5 0.15.6',

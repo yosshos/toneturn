@@ -33,7 +33,9 @@ describe('My pieces renders before the shelf on each entry', () => {
   });
   it('the library (ClassicalLibrary.tsx): the My pieces block leads the main column, before the shelf', () => {
     const s = src('src/ui/ClassicalLibrary.tsx');
-    expect(s).toMatch(/const main = \(\s*<>\s*\{mineCard\}\s*\{filterBar\}[\s\S]*?\{shelfEl\}/);
+    // the next-needs block (with its picks) replaced the old shelf (Études sub-area, 2026-12-19); My pieces still leads
+    expect(s).toMatch(/const main = \(\s*<>\s*\{mineCard\}\s*\{needBlock\}\s*\{filterBar\}[\s\S]*?\{body\}/);
+    expect(s).not.toMatch(/shelfEl/);
     expect(s).toMatch(/const mineCard = [^\n]*<MyPiecesList /);
     // one source: no second list of its own
     expect(s).not.toMatch(/lb-continue/);

@@ -54,6 +54,11 @@ export const KEYS_PLACEMENT: Record<string, number> = {
   'control-22': 1030, 'control-33': 1032,
   'control-23': 1120, 'control-34': 1122, 'k-ear-24': 1124, 'k-ear-25': 1126, 'k-ear-26': 1128, 'k-ear-27': 1130,
   'k-ear-28': 1220, 'k-ear-29': 1222, 'k-rhythm-26': 1224, 'k-rhythm-27': 1226,
+  // Classical harmony gaps (owner 2026-12-19, cadences-17…28): the index would rate the new steps 1890-1900, outside their
+  // content tier's band (T6 1330-1419, T7 1420-1509); each sits at the end of its band, in the order of the ladder (topLadder).
+  // Level 8's cadences-23…28 are rated in the Level 8 band by the index.
+  'cadences-17': 1410, 'cadences-18': 1412, 'cadences-19': 1414,
+  'cadences-20': 1500, 'cadences-21': 1502, 'cadences-22': 1504,
   // RSL keys G2 / ABRSM G2–G3: the chromatic scale, one octave.
   'scales-7': 900,
   // RSL keys G1–G2: C / G major pentatonic (after hands together, 840).

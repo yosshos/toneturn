@@ -310,7 +310,8 @@ describe('§4 catalogue (realCatalogue, the harness input)', () => {
     // -65, -71; L2 + k-sharm-43, -44 (from T4), -66, -73, -74; L3 + k-sharm-75 (both rows); L4 + k-sharm-49, -50 (from T5),
     // the Harris options of -50 (from T6), -69, k-cadlib-17 both rows (from T7); L5 + k-sharm-76, -77, -67; L6 + k-sharm-68,
     // k-reharm-4 (from T8); independence k-indep-7 T3 → L1; line-jazz harris-1 T5 → L4
-    'piano/scales': [0, 1, 5, 6, 6, 5, 8, 7, 11], 'piano/arpeggios': [0, 0, 0, 2, 9, 9, 14, 16, 9], 'piano/harmony': [6, 6, 10, 19, 34, 32, 45, 34, 12], 'piano/independence': [0, 3, 4, 6, 4, 3, 4, 6, 5], 'piano/line-jazz': [0, 0, 0, 0, 1, 11, 14, 15, 28] /* canon wave 6: scales-38 (T6), scales-39 / -40 both rows (T7) */,
+    // classical harmony gaps (owner 2026-12-19, topLadder cl()): cadences-17…28 on both rows add piano/harmony +5 at T6, +5 at T7, +9 at T8
+    'piano/scales': [0, 1, 5, 6, 6, 5, 8, 7, 11], 'piano/arpeggios': [0, 0, 0, 2, 9, 9, 14, 16, 9], 'piano/harmony': [6, 6, 10, 19, 34, 32, 50, 39, 21], 'piano/independence': [0, 3, 4, 6, 4, 3, 4, 6, 5], 'piano/line-jazz': [0, 0, 0, 0, 1, 11, 14, 15, 28] /* canon wave 6: scales-38 (T6), scales-39 / -40 both rows (T7) */,
     'guitar/scales': [0, 2, 4, 6, 8, 12, 16, 17, 15], 'guitar/arpeggios': [0, 0, 2, 3, 5, 4, 3, 3, 5], 'guitar/harmony': [0, 0, 5, 5, 11, 9, 19, 14, 10], 'guitar/independence': [0, 2, 5, 3, 3, 3, 2, 3, 3], 'guitar/line-jazz': [0, 0, 0, 0, 0, 5, 5, 8, 14],
     'bass/scales': [5, 4, 8, 9, 5, 13, 10, 11, 13], 'bass/arpeggios': [4, 3, 5, 6, 5, 8, 5, 4, 8], 'bass/walking': [3, 3, 4, 3, 4, 4, 5, 5, 3],
   };

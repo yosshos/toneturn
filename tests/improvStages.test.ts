@@ -1,6 +1,7 @@
 // B5 (docs/SPEC-PRACTICE-BY-SUBAREA.md v2 §5): the improvisation ladder — the stage table per level, the generator in
 // every key and mode, and the measures on synthetic takes (a good line, wrong chord tones, rushed time, a broken line,
 // a repeated chorus, calls, the motif, swung eighths in a straight feel).
+import { declaredModes } from '../src/engine/drills/channel';
 import { describe, expect, it } from 'vitest';
 import { STAGES, ladderOf, stageOfStep, stageRunsIn, cardsFor } from '../src/engine/improv/stageLadder';
 import { genImprovStage, improvStageFamily, stageForm, unseenChart, stream, degreeWalk } from '../src/engine/improv/stageGen';
@@ -191,7 +192,7 @@ describe('the generator (every stage, every key, both modes)', () => {
     const q = genImprovStage(spec(idx('3q'), 0, false, 'q'));
     expect(q.notes.filter((n) => n.hand === 'R').length).toBeGreaterThan(4);
     expect(q.goal.stage!.windows[0][0]).toBe(16);
-    expect(q.show).toBe('staff');
+    expect(declaredModes(q)).toEqual(['staff']);
     // range of a 6th (9 semitones) in 3q's given bars
     const ps = q.notes.filter((n) => n.hand === 'R').map((n) => n.pitch);
     expect(Math.max(...ps) - Math.min(...ps)).toBeLessThanOrEqual(9);
