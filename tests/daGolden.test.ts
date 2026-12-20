@@ -108,6 +108,11 @@
 // cells, so the draw closes other levels (a different learner: k-sharm-4 / k-cadlib-27 cells where scales-29 / k-sharm-7 were).
 // The cases all pass on the parent commit (362e18d7a). No other cause.
 // Regenerate (only before a refactor, never to make a change pass): DA_GOLDEN_WRITE=1 npx vitest run tests/daGolden.test.ts
+// Re-pinned 2026-12-20, one case only: keys|adv|jazz|T120|due0. Cause: the 12 classical harmony steps cadences-17..28
+// (9993bb24e, merged 4feb53968 after the last pin 5db40bc79). The advanced learner (levels 1-8 of every family closed) now
+// has cadences-17 open in Harmony; with the block's minutes unchanged (29) its picks shift: cadences-17 joins, voicings-8,
+// k-reharm-8 and k-dimcol-1 leave; the other 23 cells keep their order. The same single diff before and after the one-planner
+// merge (ea4ac1336^1 and ea4ac1336) and on the branch without the k-pop retag; not clock-dependent (2026-12-14, -19, -20).
 import { describe, expect, it } from 'vitest';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
