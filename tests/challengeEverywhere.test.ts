@@ -244,17 +244,18 @@ describe('one challenge take app-wide (every module that climbs a tempo)', async
 
 // SPEC-PRACTICE-LOOP §3.7 (owner 2026-12-10): the learner's own tempo — ONE control and ONE engine path in every module:
 //   C4  every screen that climbs a tempo shows the shared control (OwnTempo) and asks the one resolver through its
-//       module's helper (Drills.tsx coachOwnTake, LickTrainer / EncoreRun ownListTake, Pieces.tsx pieceOwnTask), and every
+//       module's helper (Drills.tsx coachOwnTake, the list engine's ownListTake (no screen since 2026-12-20), Pieces.tsx pieceOwnTask), and every
 //       helper decides through ownResolve;
 //   C5  driven through the helper, a learner above the coach plays self-announced episodes logged in the one memory's own
 //       log under the module's name, and β (the calibration hook) moves, bounded; a learner below the coach is logged as
 //       practice ('slow') and plays no challenge of their own.
 describe('own tempo: one control, one resolver, every module (§3.7)', () => {
-  const SCREEN: Record<Mod, [string, string]> = {
+  // (Encore's phrase runs are Drills runs since 2026-12-20: the list engine has no screen of its own; its helper still decides through ownResolve)
+  const SCREEN: Record<Mod, [string | null, string]> = {
     keySession: ['src/ui/Drills.tsx', 'coachOwnTake'],
     topic: ['src/ui/Drills.tsx', 'coachOwnTake'],
     workout: ['src/ui/Drills.tsx', 'coachOwnTake'],
-    encore: ['src/ui/encore/EncoreRun.tsx', 'ownListTake'],
+    encore: [null, 'ownListTake'],
     piece: ['src/ui/Pieces.tsx', 'pieceOwnTask'],
   };
   const HELPER: Record<string, string> = { coachOwnTake: 'src/engine/drills/coach.ts', ownListTake: 'src/engine/drills/exerciseGroup.ts', pieceOwnTask: 'src/engine/piece/balanced.ts' };
@@ -265,10 +266,12 @@ describe('own tempo: one control, one resolver, every module (§3.7)', () => {
     describe(mod, () => {
       it('C4: the screen shows the shared control and asks the one resolver', () => {
         const [file, helper] = SCREEN[mod];
-        const src = readFileSync(file, 'utf8');
-        expect(src).toMatch(/import \{ OwnTempo, useOwnSteps \} from '\.\.?\/(\.\.\/)?OwnTempo'|from '\.\/OwnTempo'|from '\.\.\/OwnTempo'/);
-        expect(src).toContain('<OwnTempo ');
-        expect(src).toContain(`${helper}(`);
+        if (file) {
+          const src = readFileSync(file, 'utf8');
+          expect(src).toMatch(/import \{ OwnTempo, useOwnSteps \} from '\.\.?\/(\.\.\/)?OwnTempo'|from '\.\/OwnTempo'|from '\.\.\/OwnTempo'/);
+          expect(src).toContain('<OwnTempo ');
+          expect(src).toContain(`${helper}(`);
+        }
         const h = readFileSync(HELPER[helper], 'utf8');
         const body = h.slice(h.indexOf(`export function ${helper}(`));
         expect(body.slice(0, body.indexOf('\n}'))).toContain('ownResolve(');

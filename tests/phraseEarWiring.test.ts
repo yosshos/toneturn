@@ -86,7 +86,7 @@ describe('the lick trainer by ear', () => {
   const m = (verdict: TakeMetrics['verdict'], accuracy: number) => ({ verdict, accuracy }) as TakeMetrics;
   it('owner 2026-12-19: a lick by ear is a Drills run in the shared ear mode (no by-ear credit of its own)', () => {
     expect(readFileSync('src/ui/VocabLicks.tsx', 'utf8')).toContain("ear: true, title:");
-    expect(readFileSync('src/ui/Drills.tsx', 'utf8')).toContain("chan={view.vocab?.ear ? { ...chan, force: 'ear' } : chan}");
+    expect(readFileSync('src/ui/Drills.tsx', 'utf8')).toContain('r.ear ? r.queue.map(byEarDrill) : r.queue');
     void m;
   });
   it('"Hear it" plays the lick’s notes (slower on request)', () => {

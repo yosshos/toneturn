@@ -17,6 +17,7 @@ import { KeysPad, midiName, type KeyDot } from './Instrument';
 import { LineIcon } from './LineIcon';
 import { useDemoProgress, useDemoSounding } from './demoStore';
 import { piano } from './services';
+import { kName } from './encore/bits';
 import { playDrill } from './HearDrill';
 import { levelOfDrill } from '../engine/drills/plan';
 import type { ModeCause } from '../engine/modeCause';
@@ -212,7 +213,11 @@ export function NameCard({ drill, lang, bpm, reason = false }: { drill: Drill; l
 
 /** The ear prompt of a written item (spec §8 step 1): a single chord block, broken from the bottom, block; else the
  *  notes at the take's tempo. */
-export function earPromptEvents(d: Drill, bpm: number): { events: { midi: number; start: number; duration: number; velocity: number }[]; length: number } {
+/** What the ear prompt plays of an item: the item itself, or (transpose by ear, Drill.heardIn) it in the key it is heard in. */
+export const heardOf = (d: Drill): Drill => (d.heardIn ? { ...d, notes: d.heardIn.notes } : d);
+
+export function earPromptEvents(d0: Drill, bpm: number): { events: { midi: number; start: number; duration: number; velocity: number }[]; length: number } {
+  const d = heardOf(d0);
   const steps = diagramSteps(d);
   const beatS = 60 / Math.max(20, bpm);
   if (steps.length === 1 && steps[0].notes.length > 1) {
@@ -233,14 +238,14 @@ export function earPromptEvents(d: Drill, bpm: number): { events: { midi: number
 export function earPromptDrill(d: Drill, bpm: number): Drill {
   const p = earPromptEvents(d, bpm);
   const beatS = 60 / Math.max(20, bpm);
-  const handOf = new Map(d.notes.map((n) => [n.pitch, n.hand] as const));
+  const handOf = new Map(heardOf(d).notes.map((n) => [n.pitch, n.hand] as const));
   const notes = p.events.map((e) => ({ pitch: e.midi, beat: e.start / beatS, dur: e.duration / beatS, hand: handOf.get(e.midi) ?? ('R' as const) }));
   return { ...d, notes, beats: p.length / beatS };
 }
 
 /** The ear mode on the drill take (mockup b-ear1–3): the prompt's state, Hear again (EAR_REPLAYS, before the count-in
  *  only), the first note for a line, one empty box per chord with the now-cue. */
-export function ModeEarCard({ drill, beat = -1, lang, bpm, autoPlay = false }: { drill: Drill; beat?: number; lang: Lang; bpm?: number; /** §8 step 1 (a list run; the coach plays it as its demo): the prompt once on open, before the count-in (not one of the replays). */ autoPlay?: boolean }) {
+export function ModeEarCard({ drill, beat = -1, lang, bpm, autoPlay = false, onReveal }: { drill: Drill; beat?: number; lang: Lang; bpm?: number; /** Owner 2026-11-14 (by ear, every drill): "Show the notes" before the take — the take is then a staff take that counts less (events.ts EAR_REVEAL_CREDIT). */ onReveal?: () => void; /** §8 step 1 (a list run; the coach plays it as its demo): the prompt once on open, before the count-in (not one of the replays). */ autoPlay?: boolean }) {
   const steps = useMemo(() => diagramSteps(drill), [drill]);
   const demo = !!useDemoSounding(drill.itemId);
   const [playing, setPlaying] = useState(false);
@@ -284,7 +289,7 @@ export function ModeEarCard({ drill, beat = -1, lang, bpm, autoPlay = false }: {
         : T(lang, 'One line.', 'קו אחד.');
   // a line's first note (mockup: "First note: F♯ in both hands"); hands an octave apart share its name
   const firstNames = line && steps[0] ? [...new Set(steps[0].notes.map((n) => midiName(n.m).replace(/-?\d+$/, '')))] : [];
-  const first = firstNames.length ? steps[0].notes[0].m : null;
+  const first = firstNames.length && !drill.heardIn ? steps[0].notes[0].m : null;
   const bothHands = hands && firstNames.length === 1 && new Set(steps[0].notes.map((n) => n.hand)).size > 1;
   return (
     <div className="mode-ear" data-mode-ear={sounding ? 'listen' : counting ? 'play' : 'ready'}>
@@ -294,6 +299,14 @@ export function ModeEarCard({ drill, beat = -1, lang, bpm, autoPlay = false }: {
         </span>
         <span className="st">{sounding ? T(lang, 'Playing it once', 'מתנגן פעם אחת') : counting ? T(lang, 'Your turn: play it back', 'תורך: לנגן בחזרה') : T(lang, 'Your turn after the count-in', 'תורך אחרי הספירה')}</span>
         <span className="how">{how}</span>
+        {drill.heardIn && (
+          <span className="fnote" data-heard-in={`${drill.heardIn.from}>${drill.heardIn.to}`}>
+            {T(lang, 'Heard in ', 'נשמע ב־')}
+            <bdi dir="ltr">{kName(drill.heardIn.from, drill.heardIn.minor)}</bdi>
+            {T(lang, ' · play it in ', ' · נגנו ב־')}
+            <bdi dir="ltr">{kName(drill.heardIn.to, drill.heardIn.minor)}</bdi>
+          </span>
+        )}
         {first !== null && (
           <span className="fnote" data-first-note={first}>
             {T(lang, 'First note: ', 'הצליל הראשון: ')}
@@ -310,6 +323,11 @@ export function ModeEarCard({ drill, beat = -1, lang, bpm, autoPlay = false }: {
           <LineIcon k="encore" size={16} />
           {counting ? T(lang, 'Hear again: before the count-in only', 'לשמוע שוב: רק לפני הספירה') : T(lang, `Hear again · ${left} left`, `לשמוע שוב · עוד ${left}`)}
         </button>
+        {onReveal && !counting && (
+          <button type="button" className="link ear-reveal" onClick={onReveal} data-ear-reveal="1">
+            {T(lang, 'Show the notes (less credit)', 'להציג את התווים (פחות ניקוד)')}
+          </button>
+        )}
       </div>
       {chords && <Strip steps={steps} at={counting ? Math.max(0, stepAt(steps, beat)) : -1} labels={false} pulse={counting} next={false} empty beat={beat} />}
     </div>

@@ -39,8 +39,6 @@ import { midi } from '../../speech/midi';
 import { inputState, keysByMidi } from '../../speech/inputSource';
 import { saveTake } from '../../storage/recordings';
 import { PianoRoll, type RollNote } from './PianoRoll';
-import { EncoreRun, type EncoreTakeFn } from './EncoreRun';
-import { ListDebrief, exitLog, type ExitLog } from '../session/ListDebrief';
 import { useExitMoment } from '../session/ExitLevelUp';
 import { courseOf } from '../../engine/courses';
 import { isTeacherPhrase, phraseInstOf } from '../../engine/encore/assign';
@@ -63,7 +61,8 @@ export interface EncoreProps {
   settings: Settings;
   items: Record<string, ItemState>;
   onSettings: (p: Partial<Settings>) => void;
-  onTake: EncoreTakeFn;
+  /** Open a phrase's run: Drills' shared run (App: openVocab with the phrase). */
+  onRun: (r: { lick: string; key?: number; hand: Hand; inst: LickInstrument }) => void;
   onBack: () => void;
   /** Patterns practice as before, in the technique hub. */
   onDrills: () => void;
@@ -76,6 +75,17 @@ const INST_NAME: Record<LickInstrument, { en: string; he: string }> = INSTRUMENT
 const nav = (path: string) => {
   location.hash = `/encore${path ? `/${path}` : ''}`;
 };
+
+/** The old run address: hands over to the shared run once (a render-less screen). */
+function RunBridge({ go }: { go: () => void }) {
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current) return;
+    done.current = true;
+    go();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
 
 export function EncoreScreen(p: EncoreProps) {
   const { lang, settings } = p;
@@ -102,22 +112,12 @@ export function EncoreScreen(p: EncoreProps) {
     bookRef.current = b;
     p.onSettings({ lickBook: b });
   };
-  const [live, setLive] = useState<Record<string, ItemState>>({});
-  const items = useMemo(() => ({ ...p.items, ...live }), [p.items, live]);
-  // the session's end screen (owner 2026-12-11, SPEC-SESSION-FRAME): a phrase's takes across its keys, then "Session done"
-  // before the way back; a run left before its first take goes straight back
-  const exit = useRef<ExitLog | null>(null);
-  const [ending, setEnding] = useState<{ id: string; after: () => void } | null>(null);
-  // owner 2026-12-18: a way out that skips the debrief (a run left before its first summary, the module's own Back) still runs
-  // the session-end write and shows the shared level-up moment first (useExitMoment, as the improvisation studio)
+  const items = p.items;
+  // owner 2026-12-18: the module's own Back still runs the session-end write and shows the shared level-up moment first
+  // (useExitMoment, as the improvisation studio)
   const wayOut = useRef<() => void>(() => {});
   const exitMoment = useExitMoment(lang, () => wayOut.current(), courseOf(settings.activeCourse).id);
   const leaveVia = (after: () => void) => ((wayOut.current = after), exitMoment.leave());
-  const onTake: EncoreTakeFn = (st, evs, xp, m) => {
-    setLive((x) => ({ ...x, [st.itemId]: st }));
-    if (m.verdict === 'skip') return p.onTake(st, [], 0, { ...m, verdict: 'not' });
-    p.onTake(st, evs, xp, m);
-  };
   // off the piano a two-hand phrase is practiced as its main line (forInstrument); saving never drops its left hand
   const byId = (id?: string) => {
     const l = id ? (bookRef.current.own ?? []).find((x) => x.id === id) : undefined;
@@ -163,53 +163,16 @@ export function EncoreScreen(p: EncoreProps) {
     const l = byId(r.id);
     if (l) return <PhraseView lang={lang} head={head} l={l} items={items} book={bookRef.current} onDelete={() => (deletePhrase(l.id), nav('library'))} />;
   }
-  // (left another way — the browser's Back: the next run starts a new log)
-  if (r.view !== 'run' && exit.current && !ending) exit.current = null;
+  // Owner 2026-12-20: a phrase's run is a Drills run (the shared take, session frame and tempo engine) — Encore keeps the tile, the
+  // capture and the phrase's pages; its old run addresses (#/encore/run/<id>~<key>~<hand>: Today, the plan, a teacher's phrase)
+  // hand over to the shared run and leave the phrase's page in the history
   if (r.view === 'run' && r.id) {
     const [id, k, h] = r.id.split('~');
     const l = byId(id);
-    if (l && ending && ending.id === l.id && exit.current?.takes.length) {
-      const done = () => {
-        const a = ending.after;
-        exit.current = null;
-        setEnding(null);
-        a();
-      };
-      return <ListDebrief lang={lang} title={{ en: T(l.name, 'en'), he: T(l.name, 'he') }} log={exit.current} course={INST === 'piano' ? 'keys' : null} items={items} sub={INST === 'piano' ? 'vocabulary' : null} onDone={done} module="encore" data={{ 'data-encore': 'end', 'data-phrase': l.id }} />;
-    }
     if (l) {
-      const leave = () => {
-        if (exit.current?.id === l.id && exit.current.takes.length) setEnding({ id: l.id, after: () => nav(`phrase/${l.id}`) });
-        else (exit.current = null, leaveVia(() => nav(`phrase/${l.id}`)));
-      };
-      const key = Number.isFinite(Number(k)) ? mod(Number(k)) : nextKey(l, items, INST);
       const hand = (['R', 'L', 'RL'].includes(h) ? h : handsOf(l)[0]) as Hand;
-      return (
-        <main className="drills-screen enc-screen" data-encore="run" data-drills="run" data-phrase={l.id}>
-          {exitMoment.host}
-          {head(<Bi text={T(l.name, lang)} />, <>{he ? 'בסולם' : 'in'} <KeyB k={key} minor={!!l.minor} /></>, leave)}
-          <EncoreRun
-            key={`${l.id}:${key}:${hand}`}
-            lang={lang}
-            settings={settings}
-            l={l}
-            keyPc={key}
-            hand={hand}
-            inst={INST}
-            items={items}
-            onTake={onTake}
-            onBook={setBook}
-            onYours={() => nav(`yours/${l.id}`)}
-            onNextKey={(nk, nh) => nav(`run/${l.id}~${nk}~${nh}`)}
-            onSum={(t, xp) => {
-              if (!exit.current || exit.current.id !== l.id) exit.current = exitLog(l.id);
-              exit.current.takes.push(t);
-              exit.current.xp += xp;
-            }}
-            onClose={leave}
-          />
-        </main>
-      );
+      const key = Number.isFinite(Number(k)) && k !== '' ? mod(Number(k)) : undefined;
+      return <RunBridge key={r.id} go={() => (history.replaceState(null, '', `#/encore/phrase/${encodeURIComponent(l.id)}`), p.onRun({ lick: l.id, ...(key !== undefined ? { key } : {}), hand, inst: INST }))} />;
     }
   }
   if (r.view === 'yours') {

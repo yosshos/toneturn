@@ -39,6 +39,8 @@ describe('no second lick layer (owner 2026-12-19)', () => {
   });
   it('no lick tempo ladder, lick events or lick XP of its own: the shared tempo engine, drillEvents and drillXp', () => {
     const bad = ALL.filter((f) => /\b(lickTempos|lickEvents|lickXp|byEarXp|byEarCredit|BY_EAR_REVEAL)\b/.test(f.text)).map((f) => f.rel);
+    // the by-ear credit rules live once, in the shared event producer (drills/events.ts), for every drill taken by ear
+    expect(src('engine/drills/events.ts')).toMatch(/EAR_REVEAL_CREDIT = 0\.6/);
     expect(bad).toEqual([]);
     // the lick's start and target are tempo-engine numbers (engine/tempo/start.ts), not a ladder in licks.ts
     expect(src('engine/licks.ts')).toMatch(/from '\.\/tempo\/start'/);
@@ -47,7 +49,8 @@ describe('no second lick layer (owner 2026-12-19)', () => {
     const d = src('ui/Drills.tsx');
     expect(d).toMatch(/view\.k === 'vocab'/);
     expect(d).toMatch(/<VocabLicks\b/);
-    expect(d).toContain("chan={view.vocab?.ear ? { ...chan, force: 'ear' } : chan}");
+    // by ear = the same drills declared by ear (channel.ts byEarDrill): the shared ear mode, rated as dictation (events.ts)
+    expect(d).toContain('r.ear ? r.queue.map(byEarDrill) : r.queue');
     expect(src('ui/VocabLicks.tsx')).not.toMatch(/<DrillTake\b|<RubatoTake\b|applyDrillTake\(|applyListTake\(/);
   });
 });

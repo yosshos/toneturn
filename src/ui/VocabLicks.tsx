@@ -16,7 +16,8 @@ import type { Drill, ItemState } from '../engine/drills/types';
 import type { RatingEvent } from '../engine/rating';
 import { keyName } from '../engine/drills/generate';
 import { vocabDrill } from '../engine/drills/lickRungs';
-import { CONTEXTS, contextOf, dueLicks, isMinorLick, LICK_KEYS, LICK_KNOWN_STARS, lickById, lickGrid, lickStars, lickTempoItem, LICKS, lineLicks, nextLickKey, reviewKey, type Lick, type LickBook, type LickContext } from '../engine/licks';
+import type { Hand } from '../engine/encore/phrase';
+import { CONTEXTS, contextOf, dueLicks, isMinorLick, LICK_KEYS, LICK_KNOWN_STARS, lickById, lickGrid, lickStars, lickTempoItem, LICKS, lineLicks, nextLickKey, reviewKey, type Lick, type LickBook, type LickContext, type LickInstrument } from '../engine/licks';
 import { canComplete, completeStep, LICK_CONCEPTS, LICK_STEPS, loadLickFlows, newLickFlow, saveLickFlows, stepCards, withKeyStars, type LickConcept, type LickFlow, type LickStepN } from '../engine/practiceMethod';
 import { RULE_NAME } from '../engine/improvRules';
 import { courseOfInstrument, profileOf, strongOf } from '../engine/channelPlan';
@@ -55,6 +56,9 @@ export interface VocabRun {
   ids: string[];
   review?: boolean;
   ear?: boolean;
+  /** An Encore phrase's run (its plan, its key order): each take books through phraseTake (engine/encore/connect.ts) — the
+   *  phrase's own XP, its cap, its rank and review — on the same shared run. */
+  phrase?: { id: string; hand: Hand; inst: LickInstrument };
   title: string;
 }
 
@@ -311,7 +315,8 @@ export function VocabLicks({ lang, settings, items, onSettings, at, onAt, onBack
     const ls = due.map((id) => find(id)!).filter(Boolean);
     if (ls.length) onRun({ queue: ls.map((l) => drillOf(l, reviewKey(l, day))), ids: ls.map((l) => l.id), review: true, title: tx.review });
   };
-  const earRun = (r: EarRun) => onRun({ queue: [r.drill], ids: [r.lick.id], ear: r.kind === 'transpose' || r.byEar, title: r.lick.name[lang] });
+  // transpose by ear: the drill is the lick in the key to play; what the ear prompt plays is the lick in the key it is heard in (Drill.heardIn)
+  const earRun = (r: EarRun) => onRun({ queue: [r.kind === 'transpose' ? { ...r.drill, heardIn: { notes: r.hear.notes, from: r.from, to: r.to, ...(r.lick.minor ? { minor: true } : {}) } } : r.drill], ids: [r.lick.id], ear: r.kind === 'transpose' || r.byEar, title: r.lick.name[lang] });
   const tabs: VocabTab[] = ['all', 'review', 'mine', 'phrases', 'ear'];
   const tabName = (k: VocabTab) => (k === 'ear' ? tx.earTab : k === 'all' || k === 'review' || k === 'mine' || k === 'phrases' ? tx[k] : '');
   return (

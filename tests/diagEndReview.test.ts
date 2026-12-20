@@ -254,10 +254,3 @@ describe('review note 2: no rhythm fire after the notes matcher timed out', () =
   });
 });
 
-describe('review note 3: the EncoreRun channel comment says what defaultChannel gives', () => {
-  it('no claim of an ear channel for Encore phrases', () => {
-    const src = readFileSync('src/ui/encore/EncoreRun.tsx', 'utf8');
-    expect(src).not.toContain('an ear channel for a phrase heard with its notation hidden');
-    expect(src).toContain("this is 'page-known'");
-  });
-});

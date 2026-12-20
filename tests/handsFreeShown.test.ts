@@ -61,13 +61,7 @@ describe('hfShown: the one next-item preview of every hands-free list run', () =
     expect(stays).toBeGreaterThanOrEqual(2);
   });
 
-  it('every hands-free list run reads the one rule: it schedules the next item as ahead and shows it through hfShown', () => {
-    for (const f of ['src/ui/encore/EncoreRun.tsx']) {
-      const src = readFileSync(f, 'utf8');
-      expect(src, f).toMatch(/hfShown\(/);
-      expect(src, f).toMatch(/\{ ahead: p\.step === 'next' \}/);
-    }
-    // (no second copy of the rule: the list runs call the helper, never compare `step === 'next'` for the view themselves)
+  it('the one rule lives in handsFree.tsx (Encore\'s own list run is gone: its phrases run on Drills\' shared run)', () => {
     const hf = readFileSync('src/ui/handsFree.tsx', 'utf8');
     expect(hf).toMatch(/export function hfShown/);
     expect(hf).toMatch(/const ahead = !!hf\?\.ahead && !paused/);

@@ -102,8 +102,8 @@ describe('one take path: no screen applies a drill take or stamps retention by i
     const bad = files.filter((f) => !own.has(f) && /\b(applyTake|retentionFor)\(/.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(path.resolve(__dirname, '..'), f));
     expect(bad).toEqual([]);
   });
-  it('the drill list / coach (Vocabulary\'s licks too) and Encore each take through applyDrillTake', () => {
-    for (const f of ['ui/Drills.tsx', 'ui/encore/EncoreRun.tsx']) expect(fs.readFileSync(path.resolve(__dirname, '../src', f), 'utf8')).toMatch(/applyDrillTake\(|applyListTake\(/);
+  it('the drill list / coach (Vocabulary\'s licks too) (Encore phrase runs too) take through applyDrillTake', () => {
+    for (const f of ['ui/Drills.tsx']) expect(fs.readFileSync(path.resolve(__dirname, '../src', f), 'utf8')).toMatch(/applyDrillTake\(|applyListTake\(/);
     // applyListTake (2026-12-10, the shared challenge) is applyDrillTake plus the challenge rule: still the one take path
     expect(fs.readFileSync(path.resolve(__dirname, '../src/engine/drills/exerciseGroup.ts'), 'utf8')).toMatch(/export function applyListTake[\s\S]{0,8000}?applyDrillTake\(/);
   });

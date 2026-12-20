@@ -4,6 +4,7 @@
 import type { RatingEvent } from '../rating';
 import type { Drill, TakeMetrics } from './types';
 import { tempoBand } from './analyze';
+import { D4_EAR_FAMILIES } from './channel';
 import { innerClockHeld } from './timeline';
 import { isKitFamily, specOnNeck, specStoredAs } from '../registry/owner';
 
@@ -237,9 +238,11 @@ function secondTag(drill: Drill): Tags[number] | null {
  * for bass drills — plus a timing / harmony share, see secondTag).
  * Ids use the 'g:drill:<session>:<i>' shape so the path groups a drill session like a game session.
  */
-export function drillEvents(drill: Drill, m: TakeMetrics, at: string, sessionId: string, index: number): RatingEvent[] {
+export function drillEvents(drill: Drill, m: TakeMetrics, at: string, sessionId: string, index: number, ear?: EarTake): RatingEvent[] {
   const sub = isDrumDrill(drill) ? 'instrument/drum-tech' : isBassTechDrill(drill) ? 'instrument/bass-tech' : isGuitarDrill(drill) ? 'instrument/guitar-tech' : 'instrument/piano-tech';
-  const two = secondTag(drill);
+  // By ear (the shared ear mode, owner 2026-11-14): a take of a written item heard first is a dictation take — it
+  // rates dictation in the place of the item's second share (a lick's improvising vocabulary), the technique stays
+  const two = ear ? { skill: 'dictation' as const, sub: 'dictation/transcribe', w: secondTag(drill)?.w ?? 0.5 } : secondTag(drill);
   // Owner 2026-12-09 (one time engine): a clean take through the silence of a click that isn't full credits the Time
   // area's inner clock (timing/gap) — whatever the family, unless its own second tag already is that skill.
   const inner: Tags[number] | null = two?.sub !== 'timing/gap' && innerClockHeld(drill, m) ? { skill: 'timing', sub: 'timing/gap', w: 0.2 } : null;
@@ -249,8 +252,28 @@ export function drillEvents(drill: Drill, m: TakeMetrics, at: string, sessionId:
   const tags: Tags = [{ ...lead, w: Math.round((1 - rest.reduce((a, x) => a + x.w, 0)) * 10) / 10 }, ...rest];
   // a lick take keeps its own event kind (`g:lick:`, read by the clean-licks quest) — same producer, same tags
   const kind = (drill.spec.family as string) === 'licks' ? 'lick' : 'drill';
-  return [{ id: `g:${kind}:${sessionId}:${index}`, skill: lead.skill, difficulty: drillDifficulty(drill, m), correct: m.verdict === 'clean', score: drillScore(drill, m), tags, at }];
+  // notes unseen is harder than reading them (+80); revealed early the take is scored x EAR_REVEAL_CREDIT and is never "correct"
+  const seen = !!ear?.revealed;
+  const score = Math.round(drillScore(drill, m) * (seen ? EAR_REVEAL_CREDIT : 1) * 1000) / 1000;
+  return [{ id: `g:${kind}:${sessionId}:${index}`, skill: lead.skill, difficulty: drillDifficulty(drill, m) + (ear && !seen ? EAR_BLIND_BONUS : 0), correct: m.verdict === 'clean' && !seen, score, tags, at }];
 }
 
-/** XP of a take (league effort): clean 4, almost 2, not yet 1. */
-export const drillXp = (m: TakeMetrics): number => (m.verdict === 'clean' ? 4 : m.verdict === 'almost' ? 2 : 1);
+/**
+ * A take in the shared ear mode of a written item (the notes hidden, heard first): `revealed` = the notes were shown
+ * before the take (Show the notes). Owner 2026-11-14 (the by-ear rule, now for every drill that can be taken by ear).
+ */
+export interface EarTake {
+  revealed: boolean;
+}
+/** The credit factor of a by-ear take whose notes were revealed before it. */
+export const EAR_REVEAL_CREDIT = 0.6;
+/** What the notes unseen add to the take's difficulty (rating scale). */
+export const EAR_BLIND_BONUS = 80;
+/**
+ * Does a take in the ear mode of this drill rate as a by-ear dictation take? A written item heard first (a lick, a line);
+ * a heard call (the ear families, a phrase by ear, a drummer's ear) already rates what it is.
+ */
+export const earRated = (drill: Drill): boolean => !drill.listen && !drill.phrase && !D4_EAR_FAMILIES.has(String(drill.spec.family));
+
+/** XP of a take (league effort): clean 4, almost 2, not yet 1; a clean take with the notes unseen +2. */
+export const drillXp = (m: TakeMetrics, ear?: EarTake): number => (m.verdict === 'clean' ? 4 : m.verdict === 'almost' ? 2 : 1) + (ear && !ear.revealed && m.verdict === 'clean' ? 2 : 0);

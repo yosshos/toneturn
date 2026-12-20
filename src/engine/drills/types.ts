@@ -532,6 +532,12 @@ export interface Drill {
    * lead sheet, so old item ids stay). `tonic` is the key the drill is really in, for key mastery and key labels.
    */
   tonic?: { key: number; minor?: boolean };
+  /**
+   * Transpose by ear (owner 2026-11-14, phase 8): the ear prompt of this item is it heard in another key — `notes` as
+   * heard, `from` / `to` the heard and the played key (pitch classes; `minor` names them) — and the player plays it in
+   * the item's own key. Read by the shared ear mode only (KeysDiagram heardOf); the item itself is unchanged.
+   */
+  heardIn?: { notes: ExpNote[]; from: number; to: number; minor?: boolean };
   /** Sung, not played (licks on the voice course): the microphone hears a voice, graded with the voice's timing tolerance (VOICE_TIMING). */
   sung?: boolean;
   /** A sung drill's pitch pass band (± cents; default vocal.passCents()): sungPitch.ts. Encore sets the phrase's own. */
