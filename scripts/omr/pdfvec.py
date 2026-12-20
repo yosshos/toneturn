@@ -30,6 +30,7 @@ STEPS = 'CDEFGAB'
 # contact sheet of every id's first occurrence (Burgmüller Op. 100, Zhang 2024, FinaleMaestro + Bravura subsets,
 # PDF pages 25–37). Ids not listed (flags, dynamics, articulations, dots, brace …) are not needed here.
 GID_MAPS = {
+    'czerny849': {},  # MuseScore 3.5 (MScore font): SMuFL code points in the text layer, no glyph-id map needed
     'burgmuller100': {
         ('FinaleMaestro', 2): 0xE0A4, ('FinaleMaestro', 3): 0xE0A2, ('FinaleMaestro', 10): 0xE0A3,
         ('FinaleMaestro', 5): 0xE062, ('FinaleMaestro', 6): 0xE050,
@@ -229,7 +230,7 @@ def dashed_lines(page):
             a, b = it[1], it[2]
             if dashed and abs(a.y - b.y) < 0.25 and abs(a.x - b.x) > 2:
                 hs.append((a.y, min(a.x, b.x), max(a.x, b.x)))
-            elif not dashed and abs(a.x - b.x) < 0.25 and 2 < abs(a.y - b.y) < 12:
+            elif abs(a.x - b.x) < 0.25 and 2 < abs(a.y - b.y) < 12:
                 vs.append((a.x, min(a.y, b.y), max(a.y, b.y)))
     return hs, vs
 
@@ -359,6 +360,7 @@ def read_system(page, system, gl=None, vlines=None, all_staves=None, olines=None
         mine = [g for g in band if g[0] in OTTAVA and staff_of(g[2]) != -1]
         out['ottavas'] = ottava_spans(system, mine, dashed_lines(page) if olines is None else olines, sp, x1, warn)
     per_staff = []
+    acc_x = [[g[1] for g in band if g[0] in ACC and staff_of(g[2]) == j] for j in range(len(system))]
     for k, s in enumerate(system):
         mine = [g for g in band if staff_of(g[2]) == k]
         clefs = sorted([(g[1], 'G' if g[0] == CLEF_G else 'F', g[2]) for g in mine if g[0] in (CLEF_G, CLEF_F)])
@@ -388,6 +390,10 @@ def read_system(page, system, gl=None, vlines=None, all_staves=None, olines=None
         sig_ids, run_end, run_sign = set(), None, None
         for a in sorted(accs, key=lambda a: a[1]):
             if not clefs or a[1] < clefs[0][0] or (heads and a[1] > heads[0][1] - 0.2 * sp):
+                continue
+            # a key signature stands in the same column on every staff of the system: an accidental with no partner on the
+            # other staff is a note's accidental (a first note right after the clef), not part of the signature
+            if len(system) > 1 and not any(abs(a[1] - x_) < 0.8 * sp for j, xs in enumerate(acc_x) if j != k for x_ in xs):
                 continue
             if run_end is None:
                 if a[1] - clefs[0][0] < 6 * sp:
