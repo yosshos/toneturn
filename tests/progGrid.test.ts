@@ -257,7 +257,8 @@ describe('instrument playback ladders: every new level in all 12 keys', () => {
   it('updated counts: k-ear 23 levels, g-ear 13, b-ear 24 (+ borrowed chords by ear)', () => {
     // B10 (AUDIT-BY-EAR §4.4): k-ear-17…23 (the transposition ladder) took k-ear from 16 to 23
     // + AUDIT-PIANO-READY S4: k-ear-24…29, the by-ear gating cells that had no step (23 → 29)
-    expect(fam('k-ear').levels).toHaveLength(29);
+    // + the classical melody rows k-ear-30…33 (content/earExcerpts.ts): 29 → 33
+    expect(fam('k-ear').levels).toHaveLength(33);
     expect(fam('g-ear').levels).toHaveLength(13);
     expect(fam('b-ear').levels).toHaveLength(24);
   });
