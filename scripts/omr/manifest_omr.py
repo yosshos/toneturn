@@ -36,7 +36,7 @@ for no in range(1, 101):
 # études already in the library (Nos. 1-2 and 4 level 4, 13 level 5, 20 level 6, 29-30 level 7): Nos. 1-9 level 4, 10-19 level 5,
 # 20-26 level 6, 27-30 level 7. The étude kind ('part') is read from the notes: 'fingers' = runs and passagework, 'figures' = chords,
 # arpeggios, hand crossing; named only for the numbers that are read (PART849).
-PART849 = {3: 'fingers', 8: 'fingers', 12: 'fingers', 14: 'fingers'}
+PART849 = {3: 'fingers', 8: 'fingers', 12: 'fingers', 14: 'fingers', 16: 'figures', 21: 'fingers'}
 for no in range(1, 31):
     row('czerny849', no, f'czerny-849-{no:02d}', f'Études de mécanisme No. {no}', f'אטיודים למכניקה מס׳ {no}',
         f'Op. 849 No. {no}', 4 if no <= 9 else 5 if no <= 19 else 6 if no <= 26 else 7, 'Czerny', part=PART849.get(no))

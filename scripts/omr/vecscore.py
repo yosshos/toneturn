@@ -453,16 +453,30 @@ def read_etude(eid, systems, doc, gidmap):
 # ------------------------------------------------------------------------------------------------ ties
 def add_ties(out, bars):
     """Mark ties: same pitch, next note of the same voice, a tie-like curve between the two heads."""
-    seq = {}  # (staff, voice index) -> list of (barindex, event)
-    for gi, (info, o1, o2) in enumerate(out):
-        for k, o in ((1, o1), (2, o2)):
-            for vi, v in enumerate(o):
+    # a tie joins a note to the event of its staff that starts exactly when it ends, in whatever voice that event sits
+    # (a whole-note chord of one voice can be tied to a note that the next bar writes in its second voice)
+    starts = []
+    acc = F(0)
+    for info, _, _ in out:
+        starts.append(acc)
+        acc += info['L']
+    pairs = []
+    for k in (1, 2):
+        evs = []
+        for gi, (info, o1, o2) in enumerate(out):
+            for v in (o1 if k == 1 else o2):
                 for e in v:
                     if e['kind'] == 'n':
-                        seq.setdefault((k, vi), []).append((gi, e))
+                        evs.append((starts[gi] + e['t'], gi, e))
+        by_start = {}
+        for s_, gi, e in evs:
+            by_start.setdefault(s_, []).append((gi, e))
+        for s_, gi, e in evs:
+            for g2, e2 in by_start.get(s_ + e['dur'], []):
+                pairs.append(((gi, e), (g2, e2)))
     nties = 0
-    for key, lst in seq.items():
-        for (g1, e1), (g2, e2) in zip(lst, lst[1:]):
+    for (g1, e1), (g2, e2) in pairs:
+        if True:
             for n1 in e1['notes']:
                 for n2 in e2['notes']:
                     if n1[0] != n2[0]:
@@ -590,10 +604,12 @@ def to_xml(eid, out, title, composer, rights, software):
         for k in (1, 2):
             cc = info['clefchg'][k]
             first_x = min((e['x'] for v in (o1 if k == 1 else o2) for e in v if e['x'] is not None), default=0)
+            eff = cur['clef'][k]  # the clef in force after the changes listed so far
             for x, c in cc:
-                if cur['clef'][k] == c:
+                if eff == c:
                     continue
-                if x <= first_x - 0.0 or gi == 0 or x < info['lo'] + 3 * info['sp']:
+                eff = c
+                if x <= first_x - 0.0 or x < info['lo'] + 3 * info['sp']:
                     cl = ET.SubElement(att, 'clef', number=str(k))
                     ET.SubElement(cl, 'sign').text = c
                     ET.SubElement(cl, 'line').text = str(CLEF_LINE[c])

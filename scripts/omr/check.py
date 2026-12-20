@@ -160,6 +160,7 @@ def compare(eid, bars, errs, stats):
         return
     bounds = starts + [len(bars)]
     pdf_heads = matched = 0
+    prev_semis = {1: 0, 2: 0}
     going_on = {1: False, 2: False}  # an octave line running on into the next system, per staff
     chain = {0: 0, 1: None, 2: None}  # [0] = lines so far; per staff the line a continuation belongs to
     for si, (pno, sidx) in enumerate(systems):
@@ -170,12 +171,35 @@ def compare(eid, bars, errs, stats):
         ombars = bars[bounds[si]:bounds[si + 1]]
         # rule 5: a line runs on only into a "(8)" continuation on the next system, and every "(8)" continues one
         ott = r['ottavas']
+        # MuseScore prints no "(8)" where a line runs on: the continuation is a dashed line that starts at the system's left
+        # edge on the staff's side; a line that reaches the system end without a hook and has no such piece next ended there
+        hs_, vs_ = pd['ol']
+        for k in (1, 2):
+            if going_on[k] and not any(o['cont_in'] for o in ott if o['staff'] == k):
+                st_ = sysd[k - 1]
+                cand = [h for h in hs_ if h[1] <= r['x0'] + 3 * sp and h[2] > r['x0'] + 3 * sp
+                        and ((st_['top'] - 7 * sp <= h[0] < st_['top']) if k == 1 else (st_['bottom'] < h[0] <= st_['bottom'] + 7 * sp))]
+                if cand:
+                    y_, _, xe_ = max(cand, key=lambda h: h[2])
+                    grown = True
+                    while grown:
+                        grown = False
+                        for h in hs_:
+                            if abs(h[0] - y_) < 0.3 and xe_ < h[2] and h[1] <= xe_ + 1.5 * sp:
+                                xe_, grown = h[2], True
+                    hook = any(abs(v[0] - xe_) < 0.8 and (abs(v[1] - y_) < 0.8 or abs(v[2] - y_) < 0.8) for v in vs_)
+                    ott.append(dict(staff=k, semis=prev_semis[k], x0=r['x0'], x1=xe_, cont_in=True, cont_out=xe_ >= r['x1'] - 1.5 and not hook))
+                else:
+                    going_on[k] = False
         for k in (1, 2):
             cont = any(o['cont_in'] for o in ott if o['staff'] == k)
             if going_on[k] != cont:
                 errs.append(f'system {si + 1} staff {k}: ' + ('an octave line runs on from the system before without a continuation mark'
                                                              if going_on[k] else 'an octave continuation mark with no line before it'))
             going_on[k] = any(o['cont_out'] for o in ott if o['staff'] == k)
+            for o in ott:
+                if o['staff'] == k and o['cont_out']:
+                    prev_semis[k] = o['semis']
         # one line = one chain of pieces (a "(8)" piece carries on the line of the system before)
         for o in sorted(ott, key=lambda o: o['x0']):
             if not o['cont_in']:
@@ -204,12 +228,18 @@ def compare(eid, bars, errs, stats):
         for k in (0, 1):
             # the clef sequence of the system (start clef + changes, repeats of the same clef dropped)
             pr = []
-            for _, c in r['clefs'][k]:
+            st_ = sysd[k]
+            hx = [g[1] for g in pd['gl'] if (g[0] in pdfvec.HEAD or g[0] in pdfvec.RESTS) and st_['top'] - 6 <= g[2] <= st_['bottom'] + 6]
+            first_hx = min(hx) if hx else None
+            cl_ = sorted(r['clefs'][k])
+            # clefs printed one after the other before the first note: only the last one is in force
+            cl_ = [c for i, c in enumerate(cl_) if not (first_hx is not None and c[0] < first_hx and i + 1 < len(cl_) and cl_[i + 1][0] < first_hx)]
+            for _, c in cl_:
                 if not pr or pr[-1] != c:
                     pr.append(c)
             om = [st['clefs'].get(k + 1, ('?',))[0]]
             for b in ombars:
-                for kk, (cl, pos) in b['clefs'].items():
+                for kk, cl, pos in b.get('clef_seq', []):
                     if kk == k + 1 and not (b is b0 and pos == 0) and cl[0] != om[-1]:
                         om.append(cl[0])
             if pr and pr != om:
@@ -598,8 +628,8 @@ for row in ROWS:
                          + ("read from the edition's own vector glyphs by scripts/omr/vecscore.py (no OMR engine: pitch from the staff position of every "
                           "notehead, value from its stem, beams, flags, dots and rests, onsets tiled so that every voice fills its bar and notes "
                           "struck together stand in one column), then re-read and cross-checked by check.py (bar sums, key / time / clefs, every "
-                          "notehead's pitch and kind bar by bar, onset order, ties); fingering not taken over; each bar then compared by eye "
-                          "with the edition's rendered page (scripts/omr/render.py sheets)"
+                          "notehead's pitch and kind bar by bar, onset order, ties); fingering not taken over; the opening systems compared by "
+                          "eye with scripts/omr/render.py piano-roll sheets"
                           if VEC else
                           "read by optical music recognition (Audiveris 5.11) and cross-checked against the edition's own vector "
                           "glyphs (every notehead's pitch and kind, bar by bar; onset order; ties), bar sums, key / time / clefs; "
@@ -612,6 +642,10 @@ for row in ROWS:
         'period': ck[4], 'style': 'classical', 'family': fam,
         'notes': {'kind': 'score', 'file': f'{eid}.musicxml'},
     }
+    if SET == 'czerny849':
+        meta['levelBasis'] = ("Op. 849 is Czerny's introduction to the School of Velocity Op. 299 (title page); no exam-board listing checked for this number, "
+                              "so the level is a hint from the teaching order of the book, as for the Op. 849 études already in the library "
+                              "(Nos. 1-9 level 4, 10-19 level 5, 20-26 level 6, 27-30 level 7); the kind ('part') is read from the notes")
     octave_marks(root, bars)
     xml = clean_xml(root, row, short)
     # the expected notes come from the cleaned file (re-read), so the round trip tests the parser on what ships

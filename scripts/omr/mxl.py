@@ -118,6 +118,7 @@ def read_part(part):
                     n = _int(c.get('number'), 1)
                     clefs[n] = (c.findtext('sign'), _int(c.findtext('line')), _int(c.findtext('clef-octave-change')))
                     bar['clefs'][n] = (clefs[n], pos)
+                    bar.setdefault('clef_seq', []).append((n, clefs[n], pos))  # every change of the bar, in order (clefs keeps the last)
             elif tag == 'backup':
                 pos -= F(int(el.findtext('duration')), divisions)
             elif tag == 'forward':
