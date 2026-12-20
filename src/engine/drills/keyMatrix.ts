@@ -7,7 +7,7 @@
 import type { FamilyDef, LevelDef } from './generate';
 import type { ItemState } from './types';
 import { itemTargetBpm, specDrills, specWarmSteps } from './plan';
-import { openKeyRungs, rungClassSteps, rungIdOf, rungReady, type KeySelector, type KeyMode, type LadderInst, type LadderRung, type PrereqMemo } from './keyIndex';
+import { isEarCallRung, openKeyRungs, rungClassSteps, rungIdOf, rungReady, type KeySelector, type KeyMode, type LadderInst, type LadderRung, type PrereqMemo } from './keyIndex';
 import { coolingDown } from './itemStatus';
 import { itemStatusIn } from '../practice/passUnion';
 import { PASS_SHARE } from './ladder';
@@ -166,7 +166,8 @@ function* shapeBuild(fams: FamilyDef[], tier: number, opts: ShapeOpts, key: stri
       // SPEC-SCALE-SWITCHING §6.1 (P2): block K (the key linked to its neighbours) is served by the key session's rotation
       // only; it joins the matrix (and the daily workout's Technique segment) with SPEC-DAILY-ALLOCATION's key-session phase
       // SPEC-PRACTICE-BY-SUBAREA §10 B3a: the sub-area rungs outside the area ladders (subRungs.ts) are the key session's only
-      for (const b of built.filter((x) => !x.warm && x.rung.block !== 'K' && !x.rung.keyOnly)) {
+      // owner 2026-12-20: the piano's by-ear call is the key session's fresh slot only (keyIndex isEarCallRung), never a matrix cell
+      for (const b of built.filter((x) => !x.warm && x.rung.block !== 'K' && !x.rung.keyOnly && !isEarCallRung(x.rung, opts.instrument ?? LADDER_DEFAULT))) {
         yield* specSteps(b.lvl);
         yield () => void out.push({ ...cell(b.lvl, rungIdOf(b.rung), b.rung.block, b.i, b.rung.mode), src: b.rung,...(b.rung.style ? { style: b.rung.style } : {}), ...(b.rung.tier ? { tier: b.rung.tier } : {}) });
       }

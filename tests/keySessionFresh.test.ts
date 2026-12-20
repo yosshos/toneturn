@@ -173,6 +173,9 @@ describe('B3b: the fresh slot in By key', () => {
     expect(earPrereqMet('k-phrase-1', 0, false, items)).toBe(false);
     items['voicings:v-sevenths:5:R'] = played('voicings:v-sevenths:5:R', 'voicings', 5, T0, { pass: true });
     expect(itemPass(items['voicings:v-sevenths:5:R'], 100, 100).target).toBe(true);
+    // owner 2026-12-20: and the by-ear melody level just below it (the T3 melody echoes) played back clean
+    expect(earPrereqMet('k-phrase-1', 0, false, items)).toBe(false);
+    items['k-ear:echo-tones:0:R'] = played('k-ear:echo-tones:0:R', 'k-ear', 0, T0);
     expect(earPrereqMet('k-phrase-1', 0, false, items)).toBe(true);
     // rootless calls wait for rootless voicings, whatever the level
     expect(earPrereqMet('k-ear-11', 0, false, items)).toBe(false);

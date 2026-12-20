@@ -337,6 +337,7 @@ import { coolingDown, heatLevel, itemStatus, withCeiling, type ItemStatus } from
 import { keySessionLadder, subDrill, takePlay } from '../engine/drills/stages';
 import { withKeyLead, withKeyRound } from '../engine/practice/keyRound';
 import { hearingAllowance, overHearings } from '../engine/practice/hearings';
+import { chunkedFor, isChunkTake } from '../engine/drills/earChunks';
 import { keyPreferOf } from './courseProgress';
 import { linkOpenSides } from '../engine/drills/switchFamily';
 import { KS_MINUTES, ksPlan, stageView, startLine } from '../engine/drills/keyCoach';
@@ -2822,6 +2823,9 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       if (rp.source) noteSeen(rp.source, salt);
       d = rp.drill;
     }
+    // owner 2026-12-20 (earChunks.ts, AUDIT-BY-EAR §7.4): a long by-ear call grows in chunks — the first notes, then one or two
+    // more per clean take, the whole call last; a checkpoint at the target tempo is always the whole call
+    if (!atTarget) d = chunkedFor(d, { ...items, ...local.current }[d.itemId]);
     freshFreeze.current = { k, base, d };
     return d;
   };
@@ -3438,7 +3442,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   const done = (m00: TakeMetrics, _played: PlayedNote[], frames?: TakeFrames, diagPlayed?: PlayedNote[]) => {
     // AUDIT-BY-EAR G1 / G3: the take used up its fresh call (the next take draws a new one) and keeps its hearings and salt
     const fc = drill.spec.salt ? consumeFreshCall(drill.itemId) : null;
-    const m0: TakeMetrics = drill.spec.salt ? { ...m00, salt: drill.spec.salt, hearings: fc && fc.salt === drill.spec.salt ? fc.hearings : 1 } : m00;
+    const m0: TakeMetrics = drill.spec.salt ? { ...m00, salt: drill.spec.salt, hearings: fc && fc.salt === drill.spec.salt ? fc.hearings : 1, ...(drill.chunk ? { ck: drill.chunk.len } : {}) } : m00;
     // SPEC-AREA-MEASURE §3.11: a take read at sight (its item's first contact) is judged by the sight profile, so the
     // fresh attempt the Sight-reading rank reads (ladder.ts c0) is REP §3.4's clean, not a drill's 100 %
     const sightTake = channelOf(drill, stateOf(drill)) === 'page-sight';
@@ -3611,7 +3615,8 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     // SPEC-REPERTOIRE-READING §3.3 (P5): a fresh reading take stores its excerpt's tier and the credited R (tempo factor)
     const chNow = channelOf(drill, st0, !!m.notesShown);
     // AUDIT-BY-EAR §6.1 Q4 (owner 2026-12-12): a by-ear take over its stage's hearings allowance is practice, never measuring
-    const hearOver = !!drill.spec.salt && overHearings(m.hearings, hearingAllowance(drill.spec));
+    // owner 2026-12-20: a take of a shortened call (a chunk) is practice too: only the whole call is a measuring take
+    const hearOver = !!drill.spec.salt && (overHearings(m.hearings, hearingAllowance(drill.spec)) || isChunkTake(drill));
     const readF = chNow === 'page-sight' && READ_FAMILIES.has(String(drill.spec.family)) ? { read: readFactsOf(drill, ds.instrument ?? 'piano') } : {};
     // SPEC-PRESENTATION-MODES §3.1: the take's mode (Show notes at any moment makes it a staff take: what was read)
     const takeMode: Mode = m.notesShown || shownNow ? 'staff' : (mode ?? 'staff');

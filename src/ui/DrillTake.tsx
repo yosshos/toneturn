@@ -96,6 +96,7 @@ import { barColumns, evenBars, fitBars, staffUnitsFor, WIDE_FIT_SS, type FitOut 
 import { specStoredAs } from '../engine/registry/owner';
 import { noteReplay, pendingCall } from '../storage/freshCall';
 import { hearingAllowance, hearingLine } from '../engine/practice/hearings';
+import { chunkLine } from '../engine/drills/earChunks';
 import { RbrChordRow } from './RbrChordRow';
 import { aria } from './ariaWords';
 
@@ -391,6 +392,12 @@ export function EarCard({ drill, beat = -1, lang, bpm, roles }: { drill: Drill; 
   return (
     <div className="ear-card" data-ear-card="1">
       <p className="ear-ask">{drill.listen?.ask[lang]}</p>
+      {/* owner 2026-12-20 (earChunks.ts): a long call grows in chunks — which part is heard now, and that only the whole call counts */}
+      {drill.chunk && beat < 0 && (
+        <p className={`ear-chunk${drill.chunk.len < drill.chunk.of ? ' practice' : ''}`} data-chunk={`${drill.chunk.len}/${drill.chunk.of}`} role="status" dir="auto">
+          {chunkLine(drill.chunk)[lang === 'he' ? 'he' : 'en']}
+        </p>
+      )}
       {(drill.phrase || allow !== null) && beat < 0 && (
         <div className="ear-replay" data-phrase-replay="1">
           <button className={`btn small ${playing === 'call' ? 'primary' : 'ghost'}`} onClick={() => void replay(1, 'call')} data-replay="call">

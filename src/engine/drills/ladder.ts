@@ -547,7 +547,7 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
     const ms = opts.activeMs && opts.activeMs > 0 ? Math.round(opts.activeMs) : 0;
     const p = opts.practice;
     // AUDIT-BY-EAR G1 / G3: a by-ear take keeps its hearings and its call's salt with it (recorded only)
-    const ear = { ...(metrics.hearings ? { h: metrics.hearings } : {}), ...(metrics.salt ? { sd: metrics.salt } : {}) };
+    const ear = { ...(metrics.hearings ? { h: metrics.hearings } : {}), ...(metrics.salt ? { sd: metrics.salt } : {}), ...(metrics.ck ? { ck: metrics.ck, ko: (metrics.verdict === 'clean' ? 1 : 0) as 0 | 1 } : {}) };
     // B3b (owner 2026-12-12): a salted take met fresh is new material every time — its own fresh attempt (readingRank.ts
     // freshReadingAttempts), so reading and by ear count every fresh-slot take, not only the item's first
     const fch = opts.channel === 'page-sight' || opts.channel === 'ear-fresh';

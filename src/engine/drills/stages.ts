@@ -30,7 +30,7 @@ import { itemTargetBpm, levelKeys, specDrills, targetBpmOf } from './plan';
 
 import { newItem } from './ladder';
 
-import { keyLadderPicks, rungNeed, stageKeyLevel, type KeyLadderOpts } from './keyIndex';
+import { isEarCallRung, keyLadderPicks, rungNeed, stageKeyLevel, type KeyLadderOpts } from './keyIndex';
 import { closerStage, type CloserKind } from '../improv/closer';
 import { STAGES } from '../improv/stageLadder';
 import { gateOf, isKeyBasedSub, subGapShares, subWindow } from '../practice/subGate';
@@ -1210,7 +1210,7 @@ export function keySessionLadder(fams: FamilyDef[], root: number, group: FacetGr
 
   // B3b: the by-ear call in the key is the fresh slot's (one owner, nothing counts twice); hear-and-continue stays a rung
 
-  const earCall = (r: { block: string; ear?: string }) => r.block === 'R' && !r.ear && inst === 'piano';
+  const earCall = (r: { block: string; ear?: string }) => isEarCallRung(r, inst);
 
   const others = p.chosenR.filter((x) => !(x.rung.block === 'S' || (x.rung.block === 'A' && x.rung.id === 'scales-4' && !x.rung.tag) || (!x.rung.mode && covered(x.lvl)) || earCall(x.rung)));
 
