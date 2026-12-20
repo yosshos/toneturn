@@ -101,13 +101,6 @@ export function useOwnSteps(scope: string, anchor?: string | null, running = fal
   return [steps, set];
 }
 
-/** A list run's opening (listOpen: an untimed meet, the warm-up, the measuring take) keeps the coach's tempo: the plan
- *  says why (owner 2026-12-11: never a silently ignored choice). */
-export function heldBy(plan: OwnPlan, open: { kind: string } | null | undefined): OwnPlan {
-  const h = !open ? null : open.kind === 'meet' ? 'untimed' : open.kind === 'warm' ? 'warm' : open.kind === 'measure' ? 'measure' : null;
-  return h ? { ...plan, bpm: plan.bpm, kind: h === 'measure' ? 'measure' : 'coach', hold: h } : plan;
-}
-
 /** Owner 2026-12-11: the marks the running take started with — a tap during a take changes the control at once ("next
  *  ♩88") but the take on the screen keeps its tempo; the new marks apply when the next take starts. */
 export function useStepsAtTake(steps: number, running: boolean): number {

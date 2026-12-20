@@ -124,33 +124,6 @@ export function topicCells(level: LevelDef): { cells: DrillCell[]; rows: string[
   return { cells, rows, rowLabels, cols, colLabels, drillOf, stepOf };
 }
 
-/**
- * §3.3 licks and Encore (engine unification wave 1): a list run's map from the session's own takes — one cell per item
- * played, rows = what was practised (the lick, the phrase: the title's head), columns = the rest of its title (the key),
- * in the order played. Its target is the take's level target (the item's own when the take did not carry one).
- */
-export function listCells(takes: readonly DrillSumTake[], items: Record<string, ItemState>): ReturnType<typeof keyCells> {
-  const cells: DrillCell[] = [];
-  const rows: string[] = [];
-  const rowLabels: Bi[] = [];
-  const cols: string[] = [];
-  const colLabels: Bi[] = [];
-  const seen = new Set<string>();
-  for (const t of takes) {
-    if (seen.has(t.unit)) continue;
-    seen.add(t.unit);
-    const [rEn, ...cEn] = t.title.en.split(' · ');
-    const [rHe, ...cHe] = t.title.he.split(' · ');
-    const row = rEn;
-    const col = cEn.join(' · ') || t.unit;
-    if (!rows.includes(row)) (rows.push(row), rowLabels.push({ en: rEn, he: rHe }));
-    if (!cols.includes(col)) (cols.push(col), colLabels.push({ en: cEn.join(' · ') || col, he: cHe.join(' · ') || col }));
-    const target = t.target && t.target > 0 ? t.target : (items[t.unit]?.targetBpm ?? 0);
-    cells.push({ id: `${row}|${col}`, row, col, items: [{ id: t.unit, target: target > 0 ? target : Math.max(1, items[t.unit]?.goalBpm ?? 1) }] });
-  }
-  return { cells, rows, rowLabels, cols, colLabels, drillOf: new Map() };
-}
-
 // ---------------------------------------------------------------- shares and states
 
 const cellShare = (c: DrillCell, best: (id: string) => number): number => c.items.reduce((a, it) => a + (best(it.id) > 0 ? tempoShare(best(it.id), it.target) : 0), 0) / Math.max(1, c.items.length);

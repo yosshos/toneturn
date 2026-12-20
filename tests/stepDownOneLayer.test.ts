@@ -24,7 +24,7 @@ describe('the step-down is one layer', () => {
   });
   it('every module that climbs a tempo writes the one run and asks the one stepDue or chalDue on it', () => {
     const src = (f: string) => readFileSync(f, 'utf8');
-    for (const f of ['src/engine/drills/keyCoach.ts', 'src/engine/drills/coach.ts', 'src/engine/drills/exerciseGroup.ts', 'src/engine/piece/bps.ts']) expect(src(f), f).toMatch(/runNext\(/);
+    for (const f of ['src/engine/drills/keyCoach.ts', 'src/engine/drills/coach.ts', 'src/engine/piece/bps.ts']) expect(src(f), f).toMatch(/runNext\(/);
     for (const f of ['src/engine/drills/keyCoach.ts', 'src/engine/piece/bps.ts']) expect(src(f), f).toMatch(/stepDue\(/);
   });
 });

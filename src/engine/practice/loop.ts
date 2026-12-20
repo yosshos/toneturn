@@ -77,12 +77,6 @@ export function drillDecision(t: DrillTakeLike): LoopDecision {
   return { state: 'even', role: 'climb', branch: 'N5', bpm: t.bpm };
 }
 
-/** A list run's take (licks, Encore: drills/exerciseGroup.ts) named: a challenge, or the ladder's climb. */
-export function listDecision(t: { challenge?: boolean; follow?: number; bpm: number }): LoopDecision {
-  if (t.challenge || t.follow) return { state: 'challenge', role: 'challenge', branch: 'N1', bpm: t.bpm };
-  return { state: 'even', role: 'climb', branch: 'N5', bpm: t.bpm };
-}
-
 /** The role a take of that reason is asked for (§3.2). */
 export function roleOfWhy(why: string | undefined, o: { untimed?: boolean; zoom?: boolean; whole?: boolean } = {}): LoopRole {
   if (o.untimed || why === 'untimed') return 'untimed';
