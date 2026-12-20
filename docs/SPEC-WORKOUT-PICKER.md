@@ -1,6 +1,6 @@
 # SPEC-WORKOUT-PICKER v0.1 (2026-12-20): a picker inside the daily workout's Repertoire block
 
-Doc status: draft — v0.1 for the owner (direction approved 2026-12-20; mockup approved by the owner 2026-12-20); mockup `docs/mockups/workout-picker.html` (17 views, Hebrew and English at 390, three at 1280); not yet through spec-check's red-team round; 8 open questions (§11), each with a default; no app code written.
+Doc status: canonical — v0.1 approved by the owner (direction, §11 defaults and the mockup `docs/mockups/workout-picker.html`, §12 frames 'chipsall' and 'chipsjazz', plus the minutes sheet); built on redesign-v2 (2026-12-20)
 
 Docs only. Code read on `redesign-v2` (commit `2b92955e2`): `src/ui/dailyPlan.ts` 427-439 (the repertoire host), `src/ui/App.tsx` 4307-4322 (`curPiece`), 5442-5455 (the improv block's run), 3361-3376 (`openTuneRole`), `src/storage/pieceStore.ts` 187 (`currentLibraryPiece`), `src/engine/repLadder.ts` (the shelf), `src/ui/Workout.tsx` 224-330, 825-870 (plan rows), SPEC-REPERTOIRE-READING §6.1 + the 2026-12-19 amendment, SPEC-ETUDES §13-14, SPEC-STANDARDS-LIBRARY §13-14.
 
