@@ -58,11 +58,13 @@ describe('celebrations: no confetti, no particle bursts', () => {
 });
 
 // ---------------------------------------------------------------- the tokens
+// the rules that use them (src/feedback-colours.css); the tokens themselves live in the one token source (src/tokens.css)
 const css = readFileSync('src/feedback-colours.css', 'utf8');
+const tokensCss = readFileSync('src/tokens.css', 'utf8');
 const block = (sel: RegExp) => {
-  const m = css.match(sel);
+  const m = tokensCss.match(sel);
   if (!m) throw new Error(`no block ${sel}`);
-  const body = css.slice(m.index! + m[0].length, css.indexOf('}', m.index!));
+  const body = tokensCss.slice(m.index! + m[0].length, tokensCss.indexOf('}', m.index!));
   return Object.fromEntries([...body.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((x) => [x[1], x[2].trim()]));
 };
 const light = block(/:root:root:root \{/);

@@ -43,7 +43,6 @@ exports[`no partner: the normal app is unchanged > keeps the v2 light tokens (sn
   "--paper": "#fbf7ff",
   "--pink": "#ff5fa2",
   "--purple": "#6d28d9",
-  "--radius": "20px",
   "--red": "var(--pink)",
   "--shadow": "var(--sx) 4px 0 var(--outline)",
   "--shadow-s": "calc(var(--sx) * 0.75) 3px 0 var(--outline)",

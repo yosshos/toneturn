@@ -52,7 +52,6 @@
   --hue-instrument: var(--lemon);
 
   --stroke: 2.5px;
-  --radius: 20px;
   --sx: -4px; /* hard shadow toward inline-start (left in RTL) */
   --shadow: var(--sx) 4px 0 var(--outline);
   --shadow-s: calc(var(--sx) * 0.75) 3px 0 var(--outline);

@@ -1,0 +1,238 @@
+/* The ONE design-token source (owner 2026-12-20: one design language from one source; a token change reaches the whole
+   app, games included). docs/AUDIT-DESIGN-CONFORMANCE-2026-12-20.md, Stage 0.
+
+   What lives here:
+   - the scales: radius, type (size, weight, line height), space, shadow and elevation, motion. Their values are the ones
+     the approved redesign uses today (src/kit.css, studio*.css), so introducing them changed nothing on screen;
+   - the redesign's theme colours (light, dark, high contrast): the surface, ink, line and tonal tokens that were in
+     studio.css, the chrome accent (--c2-*, was studio-chrome.css) and the right / wrong / almost feedback set (--fb-*,
+     was feedback-colours.css). Values unchanged;
+   - the older names as aliases of the new ones (--radius, --st-*, --shadow, --shadow-s): never a second value.
+
+   Still defined elsewhere until Stage 10 collapses the layers (each is overridden here where the redesign set a value):
+   the v2 palette and its light/dark/contrast fallbacks (v2.css: --purple, --lemon, --teal …; its block is snapshotted by
+   tests/partner.test.ts), the arcade base (styles.css :root) and the dormant theme sets (themes.css).
+
+   main.tsx imports this file once, right before studio.css: exactly where the studio tokens sat, so the cascade is the
+   one it was. Selectors keep their weight (:root:root and up) so the base sheets' :root[data-theme] rules still lose.
+   tests/designConformance.test.ts counts colour and px literals everywhere else; this file is exempt. */
+
+/* ================================================================ scales (every theme) */
+:root:root {
+  /* radius: the steps the kit and the studio sheets use */
+  --radius-xs: 3px; /* marks, legend swatches */
+  --radius-sm: 8px; /* small inner tiles */
+  --radius-md: 10px; /* sm button, icon button, row icon */
+  --radius-lg: 12px; /* md button, segmented control */
+  --radius-xl: 14px; /* lg button, take button, field */
+  --radius-2xl: 16px; /* xl button, card, rows, answer tile */
+  --radius-3xl: 20px; /* large panels (the older --radius) */
+  --radius-sheet: 22px; /* sheet top corners */
+  --radius-pill: 999px; /* chips, pills, bars */
+
+  /* type: sizes (rem on a 16 px root) */
+  --fs-2xs: 0.6875rem; /* 11 */
+  --fs-xs: 0.75rem; /* 12 */
+  --fs-caption: 0.8rem; /* 12.8: the studio caption */
+  --fs-sm: 0.8125rem; /* 13 */
+  --fs-md: 0.875rem; /* 14 */
+  --fs-base: 0.9375rem; /* 15: body */
+  --fs-lg: 1rem; /* 16 */
+  --fs-xl: 1.125rem; /* 18: card title, xl button */
+  --fs-2xl: 1.25rem; /* 20: stat value */
+  --fs-title: 1.65rem; /* ≈ 26.5: screen title */
+  --fs-3xl: 2.125rem; /* 34: an answer tile's label */
+  /* type: weights */
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-title: 650; /* Rubik at the display face's weight */
+  --fw-bold: 700;
+  /* type: line heights */
+  --lh-none: 1;
+  --lh-tight: 1.2;
+  --lh-snug: 1.3;
+  --lh-normal: 1.35;
+  --lh-relaxed: 1.45;
+
+  /* space: the 2 px grid the kit and the studio sheets use */
+  --space-0: 0;
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 6px;
+  --space-4: 8px;
+  --space-5: 10px;
+  --space-6: 12px;
+  --space-7: 14px;
+  --space-8: 16px;
+  --space-9: 20px;
+  --space-10: 24px;
+  --space-11: 28px;
+
+  /* shadow: the theme-independent ones (the card and raised shadows are per theme, below) */
+  --shadow-none: none;
+  --shadow-thumb: 0 1px 3px rgba(0, 0, 0, 0.12); /* the on segment of a segmented control */
+  --shadow-knob: 0 1px 3px rgba(30, 16, 51, 0.25); /* a switch's knob */
+  --shadow-pop: 0 12px 40px rgba(30, 16, 51, 0.18); /* a popover over the page */
+
+  /* motion */
+  --dur-instant: 80ms; /* press scale */
+  --dur-fast: 120ms; /* colour and border changes */
+  --dur-base: 150ms; /* a switch's knob, small moves */
+  --dur-slow: 260ms; /* panels, pops */
+  --dur-slower: 420ms; /* entrances */
+  --ease-standard: ease;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.3, 1);
+  --ease-in-out: ease-in-out;
+  --ease-spring: cubic-bezier(0.2, 1.4, 0.4, 1);
+
+  /* colour, every theme */
+  --knob: #ffffff; /* a switch's knob */
+  --switch-on: var(--purple, #6d28d9); /* a switch that is on (high contrast: below) */
+
+  /* the older names: aliases, never a second value */
+  --stroke: 1px;
+  --radius: var(--radius-3xl);
+  --display: 'Rubik Variable', 'Rubik', system-ui, 'Segoe UI', Arial, sans-serif;
+  --st-title: var(--fs-title);
+  --st-card-title: var(--fs-xl);
+  --st-body: var(--fs-base);
+  --st-caption: var(--fs-caption);
+  /* the ink outline the main action (and instruments) keep */
+  --ink-line: #1e1033;
+  --cta-edge: #1e1033;
+  --st-ink-line: var(--ink-line);
+  --st-cta-edge: var(--cta-edge);
+}
+
+/* ================================================================ colour: light (also before the theme is resolved) */
+:root:root:not([data-theme='dark']):not([data-theme='contrast']) {
+  --bg: #fbf8ff;
+  --bg-2: #f5f0fc;
+  --card: #ffffff;
+  --card-2: #f5f0fc;
+  --ink: #1e1033;
+  --ink-soft: #3b2a5c;
+  --ink-dim: #66597d;
+  --outline: #ebe4f5;
+  --line: #ebe4f5;
+  --line-strong: #ddd3ec;
+  --tonal: #efe7ff;
+  --tonal-ink: #6d28d9;
+  --surface-2: #f5f0fc;
+  --shadow-card: 0 1px 2px rgba(30, 16, 51, 0.04), 0 6px 20px rgba(30, 16, 51, 0.06);
+  --shadow-raised: 0 1px 2px rgba(30, 16, 51, 0.05), 0 2px 8px rgba(30, 16, 51, 0.05);
+  --shadow-press: 0 1px 2px rgba(30, 16, 51, 0.08);
+  --staff-line: #e2d8f4;
+  --st-tonal: var(--tonal);
+  --st-tonal-ink: var(--tonal-ink);
+  --st-surface-2: var(--surface-2);
+  --shadow: var(--shadow-card);
+  --shadow-s: var(--shadow-raised);
+  --st-press: var(--shadow-press);
+}
+/* ================================================================ colour: dark */
+:root:root[data-theme='dark'] {
+  --bg: #140c22;
+  --bg-2: #1f1533;
+  --card: #1f1533;
+  --card-2: #2a1f42;
+  --ink: #f3eeff;
+  --ink-soft: #ddd3f5;
+  --ink-dim: #b3a6cf;
+  --outline: #33274b;
+  --line: #33274b;
+  --line-strong: #44365f;
+  --accent: #c4a8ff;
+  --accent-ink: #1e1033;
+  --tonal: #2f2250;
+  --tonal-ink: #c4a8ff;
+  --surface-2: #2a1f42;
+  --ink-line: #07030f;
+  --cta-edge: #0b0613;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 20px rgba(0, 0, 0, 0.25);
+  --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(0, 0, 0, 0.2);
+  --shadow-press: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --st-tonal: var(--tonal);
+  --st-tonal-ink: var(--tonal-ink);
+  --st-surface-2: var(--surface-2);
+  --shadow: var(--shadow-card);
+  --shadow-s: var(--shadow-raised);
+  --st-press: var(--shadow-press);
+}
+/* ================================================================ colour: high contrast (v2's white outlines, no shadows) */
+:root:root[data-theme='contrast'] {
+  --stroke: 1.5px;
+  --switch-on: #ffe600;
+  --tonal: #111111;
+  --tonal-ink: #ffe600;
+  --surface-2: #111111;
+  --ink-line: #ffffff;
+  --shadow-card: none;
+  --shadow-raised: none;
+  --shadow-press: none;
+  --st-tonal: var(--tonal);
+  --st-tonal-ink: var(--tonal-ink);
+  --st-surface-2: var(--surface-2);
+  --st-press: var(--shadow-press);
+}
+
+/* ================================================================ colour: the chrome accent (IA 2026-12-07) */
+:root:root {
+  --c2-acc: var(--st-tonal-ink, #6d28d9);
+  --c2-acc-ink: #ffffff;
+  --c2-soft: var(--st-tonal, #efe7ff);
+  --c2-new: #0b7a6d;
+}
+:root:root[data-theme='dark'] {
+  --c2-acc-ink: #1e1033;
+  --c2-new: #5eead4;
+}
+:root:root[data-theme='contrast'] {
+  --c2-acc-ink: #000000;
+  --c2-new: #ffe600;
+}
+
+/* ================================================================ colour: right / wrong / almost (zoom-out D #9)
+   ONE set for every exercise screen; :root:root:root so the older names (--ok, --bad, --wrong, --near, --fb-ok, --good)
+   resolve to these over every layer. Never colour alone: every state also carries a shape (.fb-mark, .ans-glyph, the
+   marks on the staff). Checked in tests/feedbackColours.test.ts: on-fill text ≥ 4.5:1, page text ≥ 4.5:1 on the card,
+   and the three fills stay apart under deuteranopia / protanopia / tritanopia. */
+:root:root:root {
+  --fb-right: #12c9b4;
+  --fb-right-on: #1e1033;
+  --fb-right-text: #0a6e63;
+  --fb-right-soft: #e3f7f4;
+  --fb-wrong: #d6304f;
+  --fb-wrong-on: #ffffff;
+  --fb-wrong-text: #b4213f;
+  --fb-wrong-soft: #fbe4e8;
+  --fb-wrong-edge: #8f1a33;
+  --fb-almost: #f5b83d;
+  --fb-almost-on: #1e1033;
+  --fb-almost-text: #8a5200;
+  --fb-almost-soft: #fdf0d6;
+  /* the older names: one source now */
+  --ok: var(--fb-right);
+  --good: var(--fb-right);
+  --fb-ok: var(--fb-right);
+  --bad: var(--fb-wrong);
+  --wrong: var(--fb-wrong);
+  --wrong-edge: var(--fb-wrong-edge);
+  --near: var(--fb-almost);
+  /* the shared danger / Delete button: the wrong fill with its own on-fill text (white in light 4.78:1, ink in dark
+     4.69:1); never the fixed ink on the light red (3.7:1, below the 4.5:1 rule) */
+  --danger: var(--fb-wrong);
+  --danger-on: var(--fb-wrong-on);
+}
+/* dark and high-contrast: the fills stay (the wrong one a step lighter, with ink on it); words on the page go light */
+:root:root:root:is([data-theme='dark'], [data-theme='contrast']) {
+  --fb-wrong: #e8466a;
+  --fb-wrong-on: #1e1033;
+  --fb-right-text: #3fe0cc;
+  --fb-wrong-text: #ff8fa3;
+  --fb-almost-text: #ffc65c;
+  --fb-right-soft: color-mix(in srgb, var(--fb-right) 18%, var(--card, #1e1033));
+  --fb-wrong-soft: color-mix(in srgb, var(--fb-wrong) 20%, var(--card, #1e1033));
+  --fb-almost-soft: color-mix(in srgb, var(--fb-almost) 18%, var(--card, #1e1033));
+}

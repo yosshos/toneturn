@@ -3,20 +3,7 @@
    chips but a single "new" tag; quiet group labels; one primary button per screen. Exercise screens never use these
    classes (they keep their own language). Tokens come from the studio layer (studio.css), so every theme works. */
 
-:root:root {
-  --c2-acc: var(--st-tonal-ink, #6d28d9);
-  --c2-acc-ink: #ffffff;
-  --c2-soft: var(--st-tonal, #efe7ff);
-  --c2-new: #0b7a6d;
-}
-:root:root[data-theme='dark'] {
-  --c2-acc-ink: #1e1033;
-  --c2-new: #5eead4;
-}
-:root:root[data-theme='contrast'] {
-  --c2-acc-ink: #000000;
-  --c2-new: #ffe600;
-}
+/* the chrome accent tokens (--c2-*) live in src/tokens.css */
 
 /* ───────── screen frame ───────── */
 .c2-screen { display: flex; flex-direction: column; gap: 0; padding-bottom: 12px; }

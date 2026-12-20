@@ -46,6 +46,8 @@ import { prefetchLikelyScreens } from './ui/lazyScreens';
 import { BrandSplash } from './ui/brand/Splash';
 // The legal pages (privacy, terms, children's notice): one layer above the app, opened from any screen (Legal.tsx).
 import { LegalLayer } from './ui/Legal';
+// The one design-token source (scales, theme colours, the older names as aliases): where the studio tokens sat.
+import './tokens.css';
 // The studio layer (redesign stage 1): after every other stylesheet, including those App's modules import.
 import './studio.css';
 import { initPwa } from './pwa';
@@ -129,6 +131,9 @@ if (import.meta.env.DEV && location.hash.startsWith('#/dev/glyphs')) {
 } else if (import.meta.env.DEV && location.hash.startsWith('#/dev/lesson')) {
   // Dev-only: the real lesson screen on one item (#/dev/lesson?s=play|count|low|flat|rapid&course=keys&lang=he), for screenshots.
   void import('./ui/dev/LessonGallery').then(({ LessonGallery }) => createRoot(document.getElementById('root')!).render(<LessonGallery />));
+} else if (import.meta.env.DEV && location.hash.startsWith('#/dev/kit')) {
+  // Dev-only: the kit's Stage 0 pieces in every state (#/dev/kit?lang=he|en&theme=light|dark), for screenshots.
+  void import('./ui/dev/KitGallery').then(({ KitGallery }) => createRoot(document.getElementById('root')!).render(<KitGallery />));
 } else if (import.meta.env.DEV && location.hash.startsWith('#/dev/elements')) {
   // Dev-only: the studio design elements (#/dev/elements), for screenshots.
   void import('./ui/studio/ElementsGallery').then(({ ElementsGallery }) => createRoot(document.getElementById('root')!).render(<ElementsGallery />));

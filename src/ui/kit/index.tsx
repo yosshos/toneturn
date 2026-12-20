@@ -1,6 +1,6 @@
 // The design pass's one component set (docs/SPEC-DESIGN-PASS.md §4.1–4.7, 4.10). Every chrome screen uses these; the
 // retired classes (set-card, pt-card, ov-card, ps-tile, pgt-tile, diag-card, ss-ic, the retired yellow mega button) are swept
-// by tests/retiredClasses.test.ts. Styles live in src/kit.css (classes `k-*`), on the chrome's tokens.
+// by tests/designConformance.test.ts (legacyClass). Styles live in src/kit.css (classes `k-*`), on src/tokens.css.
 
 import { isTypingTarget } from '../typingTarget';
 import { useEffect, useId, useRef, type ReactNode, type ButtonHTMLAttributes } from 'react';
@@ -233,3 +233,6 @@ export const Num = ({ children }: { children: ReactNode }) => (
     {children}
   </bdi>
 );
+
+// Stage 0 (docs/AUDIT-DESIGN-CONFORMANCE-2026-12-20.md): the form controls and exercise parts, one import path for all.
+export { Toggle, Field, AnswerTile, AnswerGrid, TakeButton, Legend, Swatch, FeedbackLine, type FieldOption, type TileState, type LegendItem } from './exercise';
