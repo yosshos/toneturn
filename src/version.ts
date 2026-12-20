@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.236.0',
+    date: '2026-12-20',
+    en: ['Piano and other instrument courses: questions whose answer is notes are answered by playing them (e.g. the 3rd, 2nd and 1st degrees of D major: play F sharp, E, D)', 'Lesson controls in the new design'],
+    he: ['קורס פסנתר ושאר קורסי הכלים: שאלות שהתשובה עליהן היא תווים עונים בנגינה (למשל הדרגה השלישית, השנייה והראשונה ברה מז׳ור: לנגן פה דיאז, מי, רה)', 'כפתורי השיעור בעיצוב החדש'],
+  },
+  {
     version: '0.235.1',
     date: '2026-12-20',
     en: ['Long-short (dotted) patterns: the app names the real fault (about 2:1 instead of 3:1) and holds the tempo instead of dropping it', 'Triplet exercises: the last beat stays a triplet with a tie, no more stray 16ths', 'Sight-reading: the next passage starts by itself, no Play press between passages'],
