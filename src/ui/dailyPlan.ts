@@ -73,6 +73,7 @@ import { coursePathMode } from '../engine/registry/settings';
 import { localDayOf } from '../engine/localDay';
 import { confirmCap, confirmWindow, nextVisit, type PieceLinkLike, type VisitCand } from '../engine/drills/select';
 import { unconfirmedOf } from '../engine/practice/unconfirmedOf';
+import { instrumentOfCourse } from '../engine/testPlacement';
 
 const COVER_KEY = 'toneturn.daCover';
 /** SKILLS-FIX §2.4: the cover log's id version (2 = area ids); a log without it was written in DA section ids. */
@@ -473,16 +474,17 @@ export function matrixSource(c: Ctx): DaSource | null {
  * d-notation, d-ear): no sight dose on the kit.
  */
 export function drumsSource(c: Ctx): DaSource | null {
-  if (c.course !== 'drums') return null;
-  const fams = families('drums');
+  const inst = instrumentOfCourse(c.course);
+  if (!inst) return null;
+  const fams = families(inst);
   const starts = startsOfCtx(c) as Partial<Record<string, number>>;
   const { learner, areaTier } = daLearner(c, { jazz: false, tier: 0, fams });
-  const ctx = (selector: string, mode: OfferCtx['mode'] = 'plan'): OfferCtx => ({ selector, mode, course: 'drums', day: c.day });
+  const ctx = (selector: string, mode: OfferCtx['mode'] = 'plan'): OfferCtx => ({ selector, mode, course: c.course, day: c.day });
   const cands: CandCell[] = [];
   fams.forEach((f, i) => {
     const cur = currentLevel(f, c.items, c.ds.keyOrder, starts[f.id]);
     if (!cur) return;
-    const axis = areaOf('drums', f.id, cur.id) ?? '';
+    const axis = areaOf(c.course, f.id, cur.id) ?? '';
     let ids = new Set<string>();
     try {
       ids = new Set(levelDrills(cur, c.ds.keyOrder).map((d) => d.itemId));
@@ -498,7 +500,7 @@ export function drumsSource(c: Ctx): DaSource | null {
   });
   const famOfKey = (k: string) => k.replace(/^fam:/, '');
   return {
-    course: 'drums',
+    course: c.course,
     areaTiers: () => areaTier,
     candidates: () => cands,
     hostOf: () => 'matrix',
@@ -509,7 +511,7 @@ export function drumsSource(c: Ctx): DaSource | null {
       const ks = pick(axis, Math.min(m, DRUM_FAMILY_MINUTES)).slice(0, 1);
       if (!ks.length) return null;
       const fam = famOfKey(ks[0]);
-      const levels = doseLevelsOf(fams, fam, c.items, c.ds.keyOrder, starts, learner, 'drums', c.day);
+      const levels = doseLevelsOf(fams, fam, c.items, c.ds.keyOrder, starts, learner, c.course, c.day);
       return levels.length ? { target: { kind: 'family', family: fam, levels, axis }, picked: ks } : null;
     },
     input: () => c.input,
@@ -522,7 +524,7 @@ const DRUM_FAMILY_MINUTES = 5;
 
 /**
  * The Ear course's source (owner 2026-12-20, one planner for every course): a cell per placed Ear exercise (EAR_TIER,
- * a topic level shown to learners), homed in its Ear area, through the one offer gate (kind 'ear'; the tier is the
+ * a topic level shown to learners), homed in its Ear area, through the one offer gate (an Ear item; the tier is the
  * table's, the ceiling one tier above the measured course level — the next tier is the work). A level at or below its
  * area's measured level is known (counted as covered). Exercises of one tier take turns by day (no per-level evidence
  * reaches the plan yet). A segment is one topic level of its area; the day's game (the course rotation: the Ear jazz
@@ -530,9 +532,8 @@ const DRUM_FAMILY_MINUTES = 5;
  * stays a mode of the path: it shapes the path, so the concept line, not the area shares.
  */
 export function earSource(c: Ctx): DaSource | null {
-  if (c.course !== 'ear') return null;
   const now = Date.parse(`${c.day}T12:00:00Z`);
-  const view = courseView('ear', { ...sourcesOf({ drillItems: c.items }), now });
+  const view = courseView(c.course, { ...sourcesOf({ drillItems: c.items }), now });
   const areaTier: Record<string, number | null> = {};
   for (const r of view.areas) areaTier[r.area] = r.level;
   const report = (c.s.courseStart as Record<string, { report?: string } | undefined> | undefined)?.ear?.report;
@@ -541,16 +542,16 @@ export function earSource(c: Ctx): DaSource | null {
   const areas: OfferLearner['areas'] = {};
   for (const r of view.areas) areas[r.area] = { level: r.level, placed: r.placed, ceiling };
   const learner: OfferLearner = {
-    course: 'ear',
+    course: c.course,
     areas,
     items: c.items,
     ticked: new Set(),
     available: () => true,
     memo: new Map(),
-    tierOf: (it: OfferItem) => (it.kind === 'ear' ? EAR_TIER[`${it.topic}:${it.level}`]?.t ?? 0 : 0),
-    areaOf: (it: OfferItem) => (it.kind === 'ear' ? EAR_TIER[`${it.topic}:${it.level}`]?.area ?? '' : ''),
+    tierOf: (it: OfferItem) => ('topic' in it ? EAR_TIER[`${it.topic}:${it.level}`]?.t ?? 0 : 0),
+    areaOf: (it: OfferItem) => ('topic' in it ? EAR_TIER[`${it.topic}:${it.level}`]?.area ?? '' : ''),
   };
-  const ctx: OfferCtx = { selector: 'da.coverage', mode: 'plan', course: 'ear', day: c.day };
+  const ctx: OfferCtx = { selector: 'da.coverage', mode: 'plan', course: c.course, day: c.day };
   const dayNo = Math.floor(now / 86_400_000);
   const turn = (k: string) => {
     let h = dayNo | 0;
@@ -570,9 +571,9 @@ export function earSource(c: Ctx): DaSource | null {
       const ok = canOffer({ kind: 'ear', topic, level: Number(lv) }, learner, ctx).ok;
       return { ...(known ? { placed: true } : {}), key: `ear:${k}`, axis: e.area, fam: topic, rung: k, root: -1, group: 'major', i, offered: ok, s: 0, share: 0, last: '', minutes: EAR_LEVEL_MINUTES };
     });
-  const game = workoutGame('ear', c.day, jazzFocusOn(c.s, 'ear') ? 'focus' : 'on');
+  const game = workoutGame(c.course, c.day, jazzFocusOn(c.s, c.course) ? 'focus' : 'on');
   return {
-    course: 'ear',
+    course: c.course,
     areaTiers: () => areaTier,
     candidates: () => cands,
     hostOf: () => 'matrix',
@@ -594,10 +595,13 @@ export function earSource(c: Ctx): DaSource | null {
 /** An Ear exercise's part: a set of questions at one topic level, about three minutes. */
 const EAR_LEVEL_MINUTES = 3;
 
+/** Each course's candidate source (one table: no course check in the plan). */
+const SOURCE_OF: Record<CourseId, (c: Ctx) => DaSource | null> = { keys: matrixSource, guitar: matrixSource, bass: matrixSource, voice: vocalSource, drums: drumsSource, ear: earSource };
+
 /** The new daily workout's blocks for today (null when the course is not one the slice plans). */
 export function daPlan(c: Ctx): DaPlan | null {
   if (!daSupported(c.course)) return null;
-  const src = c.course === 'voice' ? vocalSource(c) : c.course === 'drums' ? drumsSource(c) : c.course === 'ear' ? earSource(c) : matrixSource(c);
+  const src = SOURCE_OF[c.course](c);
   if (!src) return null;
   return planOf(c, src);
 }
