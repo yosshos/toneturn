@@ -30,6 +30,7 @@ import {
 } from '../engine/lesson';
 import { intervalOctaveOk, evaluateSung, type SungResult } from '../engine/sing';
 import { seqPulse, seqTiming, type SeqPulse } from '../engine/singPulse';
+import { beatClicks, countInClicks } from '../engine/drills/timeline';
 import { earNoteInfo, earSeqInfo, earSeqMiss, sungNoteCounts, sungRule, type SungRule } from '../engine/sungRule';
 import { centsOctave, emitDetail, sungDetailOf, sungNotes, type SungCtx } from '../engine/takeDetail';
 import type { CourseId } from '../engine/courses';
@@ -140,7 +141,7 @@ export interface LessonView {
   } | null;
   /** Metronome light while a rhythm is being performed. */
   /** `count`: beats left in the count-in (4, 3, 2, 1), 0 once the passage starts. */
-  beat: { i: number; accent: boolean; n: number; count?: number } | null;
+  beat: { i: number; accent: boolean; n: number; count?: number; /** the count-in's beats in all (count counts down from it) */ of?: number } | null;
   /** 0.70 (owner): what is playing now — its total length and the sounding parts (s, e in seconds), for a running marker. */
   listen: { id: number; total: number; parts: { s: number; e: number }[] } | null;
   /** Taps / "ta" onsets registered so far in the current performance. */
@@ -1103,10 +1104,8 @@ export class LessonController {
             // SPEC-SUNG-TIME §4.2 / §15.4: the mic is open for singing, so every click (the count-in too) is the pitchless
             // 'tick' at full volume.
             const tl = {
-              clicks: [
-                ...Array.from({ length: pulse.countIn }, (_, k) => ({ t: k * pulse.beat, accent: k % 4 === 0, count: true, kind: 'tick' as const })),
-                ...Array.from({ length: beats }, (_, b) => ({ t: lead + b * pulse.beat, accent: b % 4 === 0, kind: 'tick' as const })),
-              ],
+              // the one count-in / take-click builders (timeline.ts), with the pitchless voice
+              clicks: [...countInClicks(pulse.countIn, pulse.beat), ...beatClicks(beats, pulse.countIn, pulse.beat)].map((c) => ({ ...c, kind: 'tick' as const })),
               wood: [],
               responseAt: lead,
               responseEnd: lead + beats * pulse.beat,
@@ -1116,7 +1115,7 @@ export class LessonController {
               .playTimeline(
                 tl,
                 clicks.signal,
-                (i, accent) => this.patch({ beat: { i, accent, n: n++, count: i < pulse.countIn ? pulse.countIn - i : 0 } }),
+                (i, accent) => this.patch({ beat: { i, accent, n: n++, count: i < pulse.countIn ? pulse.countIn - i : 0, of: pulse.countIn } }),
                 (perf) => {
                   zeroPerf = perf;
                   if (line) line.zero = (perf - capT0 + lat) / 1000;
@@ -1268,7 +1267,7 @@ export class LessonController {
             return { ...tl, clicks: mark(applyClicks(tl.clicks, q.clicks, per, tl.countIn)), ...(q.clicks.kind === 'beats' ? {} : { subdivide: false as const }) };
           })(),
           signal,
-          (i, accent) => this.patch({ beat: { i, accent, n: n++, count: i >= countAt && i < countAt + countN ? countAt + countN - i : 0 } }),
+          (i, accent) => this.patch({ beat: { i, accent, n: n++, count: i >= countAt && i < countAt + countN ? countAt + countN - i : 0, of: countN } }),
           (perf) => {
             this.readStart = perf;
             this.patch({ readStartPerf: perf });

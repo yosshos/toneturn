@@ -17,7 +17,7 @@ import { earTestPlan } from '../engine/earLevelTest';
 import { TalkToggle } from './TalkToggle';
 import { PlacementMeter } from './PlacementMeter';
 import { LineScore } from './ScoreView';
-import { PulseNotes } from './PulseNotes';
+import { CountInBeat, PulseNotes } from './PulseNotes';
 import { SungStaff } from './SungStaff';
 import { seqPulse } from '../engine/singPulse';
 import type { SungFrame } from '../engine/sing';
@@ -1671,11 +1671,7 @@ function ReadPrompt({ q, v, lang, onTap, onRelease, t, onLane }: { q: Extract<Qu
           </div>
         ))}
         <div className={`beat-light ${v.beat?.accent ? 'accent' : ''}`} key={v.beat?.n ?? -1} aria-hidden="true" />
-        {v.beat?.count ? (
-          <p className="lane-countdown" key={`c${v.beat.count}`} aria-live="assertive">
-            {v.beat.count}
-          </p>
-        ) : null}
+        {v.beat?.count ? <CountInBeat left={v.beat.count} total={v.beat.of ?? v.beat.count} lang={lang} /> : null}
         <div className="lane-pads" dir="ltr">
           {q.lanes.map((ln, i) => (
             <button
@@ -1701,7 +1697,7 @@ function ReadPrompt({ q, v, lang, onTap, onRelease, t, onLane }: { q: Extract<Qu
         <p className="tempo-target" dir="ltr">♩ = {q.tempoGoal.bpm}</p>
         <ReadClickNotice q={q} v={v} lang={lang} />
         <div className={`beat-light ${v.beat?.accent ? 'accent' : ''}`} key={v.beat?.n ?? -1} aria-hidden="true" />
-        <TapPad live={v.phase === 'listening'} count={v.readTaps ?? 0} label={t.tapHere} hint={t.tapPadHint} beat={v.beat?.n ?? -1} accent={!!v.beat?.accent} onTap={onTap} onRelease={onRelease} countdown={v.beat?.count} />
+        <TapPad live={v.phase === 'listening'} count={v.readTaps ?? 0} label={t.tapHere} hint={t.tapPadHint} beat={v.beat?.n ?? -1} accent={!!v.beat?.accent} onTap={onTap} onRelease={onRelease} countdown={v.beat?.count ? { left: v.beat.count, total: v.beat.of ?? v.beat.count } : undefined} lang={lang} />
       </div>
     );
   }
@@ -1721,7 +1717,7 @@ function ReadPrompt({ q, v, lang, onTap, onRelease, t, onLane }: { q: Extract<Qu
       )}
       <ReadClickNotice q={q} v={v} lang={lang} />
       <div className={`beat-light ${v.beat?.accent ? 'accent' : ''}`} key={v.beat?.n ?? -1} aria-hidden="true" />
-      <TapPad live={v.phase === 'listening'} count={v.readTaps ?? 0} label={t.tapHere} hint={t.tapPadHint} beat={v.beat?.n ?? -1} accent={!!v.beat?.accent} onTap={onTap} onRelease={onRelease} countdown={v.beat?.count} />
+      <TapPad live={v.phase === 'listening'} count={v.readTaps ?? 0} label={t.tapHere} hint={t.tapPadHint} beat={v.beat?.n ?? -1} accent={!!v.beat?.accent} onTap={onTap} onRelease={onRelease} countdown={v.beat?.count ? { left: v.beat.count, total: v.beat.of ?? v.beat.count } : undefined} lang={lang} />
     </div>
   );
 }
@@ -1751,7 +1747,7 @@ function ReadStrip({ hits, extra, t }: { hits: (number | null)[]; extra: number;
  * The big tap pad for rhythmic input (product owner): full width, tall, a ripple on every tap and a glow
  * on every metronome beat. Pointer and Space both count; hold for long notes.
  */
-export function TapPad({ live, count, label, hint, beat, accent, onTap, onRelease, countdown }: { live: boolean; count: number; label: string; hint?: string; beat: number; accent: boolean; onTap: (ms: number) => void; onRelease?: (ms: number) => void; /** 0.66: the count-in, shown big (4, 3, 2, 1). */ countdown?: number }) {
+export function TapPad({ live, count, label, hint, beat, accent, onTap, onRelease, countdown, lang }: { live: boolean; count: number; label: string; hint?: string; beat: number; accent: boolean; onTap: (ms: number) => void; onRelease?: (ms: number) => void; /** The count-in beats left of all (the shared CountInBeat). */ countdown?: { left: number; total: number }; lang?: 'he' | 'en' }) {
   const [ripples, setRipples] = useState<{ id: number; x: number; y: number }[]>([]);
   return (
     <button
@@ -1773,9 +1769,7 @@ export function TapPad({ live, count, label, hint, beat, accent, onTap, onReleas
         <span key={p.id} className="tap-ripple" style={{ left: p.x, top: p.y }} aria-hidden="true" />
       ))}
       {countdown ? (
-        <span className="tap-countdown" key={`c${countdown}`} aria-live="assertive">
-          {countdown}
-        </span>
+        <CountInBeat left={countdown.left} total={countdown.total} lang={lang} />
       ) : (
         <span className="tap-label">{label}</span>
       )}
