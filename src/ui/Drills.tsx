@@ -95,7 +95,7 @@ import { devBpm, devFade, devMode } from './fakeTake';
 import { useAnyNote } from './anyNote';
 import { piano, store, tts } from './services';
 import { speakTake } from '../speech/takeSpeech';
-import { HF_OFF, HF_REVIEW_MS, useHandsFree } from './handsFree';
+import { HF_OFF, HF_REVIEW_MS, listTail, useHandsFree } from './handsFree';
 import { afterLineGapMs, speechWithCap } from '../engine/piece/between';
 import { SpeechProgress } from '../speech/speechProgress';
 import { testFacts, writeLevelTest, placedRecsOf, retestAreasOf, type LevelTestResult } from './levelTestWrite';
@@ -340,7 +340,7 @@ import { hearingAllowance, overHearings } from '../engine/practice/hearings';
 import { keyPreferOf } from './courseProgress';
 import { linkOpenSides } from '../engine/drills/switchFamily';
 import { KS_MINUTES, ksPlan, stageView, startLine } from '../engine/drills/keyCoach';
-import { nextTail, RUN_LINES, UNIT } from '../engine/drills/coachPhrases';
+import { RUN_LINES, UNIT } from '../engine/drills/coachPhrases';
 import { setCoachQuiet } from './coachQuiet';
 import { StageStrip } from './StageStrip';
 import { keySession, narrowKeyIndex, pickWeekKey, type KeyIndex } from '../engine/drills/keyIndex';
@@ -3696,7 +3696,16 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     if (fgStop && !hfOn) setFgOfferStop(fgTd ? fgStop : null);
     if (hfOn) {
       const nextD = queue[i + 1];
-      const nextTx = nextTail(nextD?.title, true);
+      // owner 2026-12-20: a fresh item at the end of its list goes on with a new passage by itself (listTail), no end-of-list line
+      const { tail: nextTx, passage } = listTail(nextD?.title, isFreshCall(drill.spec));
+      const goNext = () => {
+        if (!passage) return go(i + 1, true);
+        hfMiss.current = 0;
+        hfRun.current = null;
+        setRes(null);
+        setAgain(true);
+        setTake((t) => t + 1);
+      };
       // SPEC-FINGERING (0.182): it caught at a crossing — one line, then the train run counts in by itself (no click)
       if (fgStop && fgTd) {
         hfMiss.current = 0;
@@ -3716,7 +3725,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
         // practice flows by default (owner 2026-11-25: no "continuous" switch): the ladder's raise climbs at once
         if (lad.next.action === 'raise')
           return hfSchedule(RUN_LINES.faster(lad.next.bpm), true, () => (setRes(null), setBpm(lad.next.bpm), setAgain(true), setTake((t) => t + 1)));
-        return hfSchedule(RUN_LINES.clean(nextTx), true, () => go(i + 1, true));
+        return hfSchedule(RUN_LINES.clean(nextTx), true, goNext);
       }
       // the one retry rule (tempoRule retryStep, as in Licks and Encore): a counted miss drops by its grade, a hold plays
       // again and the third hold at one tempo steps back one mark, the third not-clean take in a row moves on; a spot fix
@@ -3733,7 +3742,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       const gl = rg ? missGradeLine(rg, rr?.bpm) : null;
       // a break suggested: the run pauses before the next count-in (Resume continues)
       if (!rr || rr.step !== 'next') return hfSchedule(rr?.step === 'back' ? RUN_LINES.littleSlower(ml) : almost ? RUN_LINES.almostAgain(ml) : gl ? RUN_LINES.graded(ml, gl) : hold ? RUN_LINES.again(ml) : rg?.grade === 'one' ? RUN_LINES.littleSlower(ml) : RUN_LINES.slower(ml), false, () => (setRes(null), setAgain(true), setBpm(rr ? rr.bpm : bpm), setTake((t) => t + 1)), { rest: !!rg?.rest });
-      return hfSchedule(RUN_LINES.comeBack(nextTx), false, () => go(i + 1, true));
+      return hfSchedule(RUN_LINES.comeBack(nextTx), false, goNext);
     }
     // (the same rule by hand: a clean take never lowers the tempo, a miss drops by the measured amount, "almost" holds)
     setBpm((b) => (m.verdict === 'clean' ? clampToStop(drill.itemId, Math.max(b, lad.next.bpm), fgStops.current) : rNext(b)));
