@@ -51,27 +51,27 @@
 .cl-row-text small { color: var(--ink-dim, #6b6380); font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cl-stage { flex: none; font-size: 0.75rem; font-weight: 700; padding: 3px 9px; border-radius: 12px; background: var(--card-2, #eee8f5); }
 .cl-stage.learned { background: var(--teal, #12c9b4); color: #08332d; }
-/* FIXES 2026-12-02 item 14: "Continue" — the pieces under way first, each with its progress */
-.pc-continue { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; min-width: 0; container-type: inline-size; }
-/* owner 2026-12-13: Continue, the first block of every repertoire entry — compact cards, 3 side by side when wide */
-.pc-cont-hd { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-/* owner 2026-12-19: the header's need line per piece-fed area (ui/pieceNeed.tsx) */
-.pc-cont-need { display: block; margin: 2px 0 6px; color: var(--ink-dim, #666); font-size: 0.8125rem; line-height: 1.35; }
-.pc-cont-title { margin: 0; font-size: 0.9375rem; font-weight: 600; }
-.pc-cont-all { font-size: 0.8125rem; }
-.pc-cont-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-/* side by side only where the block itself is wide (Repertoire's list column stays a list beside the piece pane) */
-@container (min-width: 600px) { .pc-cont-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.pc-cont-grid > li { min-width: 0; display: flex; }
-.pc-cont-card { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 10px 12px; text-align: start; border: 1px solid var(--line, rgba(30, 16, 51, 0.14)); border-radius: 14px; background: var(--card, #fff); color: inherit; font: inherit; cursor: pointer; }
-.pc-cont-card:hover { border-color: color-mix(in srgb, var(--accent, #6b4bd8) 45%, transparent); }
-.pc-cont-top { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-/* owner 2026-12-18: a long title ("Practical Method for Beginners, Exercise No. 21") keeps its distinguishing end: up to two lines, then the ellipsis */
-.pc-cont-name { flex: 1; min-width: 0; font-weight: 500; font-size: 0.9375rem; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
-.pc-cont-mark { flex: none; font-size: 0.75rem; color: var(--ink-dim, #6b6380); }
-.pc-cont-comp, .pc-cont-line { font-size: 0.8125rem; line-height: 1.35; color: var(--ink-dim, #6b6380); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pc-cont-bar { display: block; width: 100%; height: 6px; margin: 4px 0 2px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--ink, #1d1530) 10%, transparent); }
-.pc-cont-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent, var(--mint, #12c9b4)); }
+/* owner 2026-12-20 (docs/mock-repertoire-etudes.html frame `mine`): My pieces, two lists (In progress, Learned) of the kit's
+   rows; a row under way carries its x beside it (the row opens the piece) */
+.mp { margin: var(--space-3) 0 var(--space-7); min-width: 0; }
+.mp-h { margin: var(--space-2) 0 var(--space-4); font-size: var(--fs-xl); font-weight: var(--fw-semibold); line-height: var(--lh-tight); }
+.mp-sub { display: flex; align-items: baseline; gap: var(--space-4); margin: var(--space-5) 0 var(--space-3); font-size: var(--fs-base); font-weight: var(--fw-semibold); }
+.mp-sub small { font-weight: var(--fw-regular); font-size: var(--fs-sm); color: var(--ink-dim); }
+.mp .k-rows { margin: 0; }
+.mp-row { display: flex; align-items: center; gap: var(--space-2); border-bottom: 1px solid var(--line); }
+.mp-row:last-child { border-bottom: 0; }
+:root:root .mp-row > .k-row { flex: 1; min-width: 0; border-bottom: 0; }
+.mp-row > .mp-x { flex: none; color: var(--ink-dim); }
+.mp-end { flex: none; font-size: var(--fs-sm); color: var(--ink-dim); white-space: nowrap; }
+.mp-ok, .mp-ok .pm-mark { color: var(--ok); }
+.mp-more { margin: var(--space-1) 0 0; }
+.mp-note { margin-top: var(--space-4); }
+/* a narrow list: the share and the day go under the title (the title keeps the row's width) */
+.mp { container-type: inline-size; }
+@container (max-width: 520px) {
+  :root:root .mp .k-row { flex-wrap: wrap; row-gap: var(--space-1); }
+  .mp .mp-end { flex-basis: 100%; padding-inline-start: calc(var(--space-11) + var(--space-10)); } /* the portrait (40) + the row's gap (12) */
+}
 
 /* Practice: the library's slim entry under the places */
 .pt-lib { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--stroke, #d9d2e6); background: var(--card, #fff); color: var(--ink, #1d1530); font: inherit; text-align: start; cursor: pointer; }
@@ -148,10 +148,7 @@
 .pl-line > .pc-own { margin: 0; }
 .pl-line > .pl-row { margin: 0; flex: 1 1 auto; justify-content: flex-end; }
 
-/* owner 2026-12-19 (docs/mock-repertoire-etudes.html): the next-need lines with their picks under My pieces, and a level's
-   Pieces / Études sub-lists (the Drills sub-area heading look) */
-.lb-needs { display: grid; gap: 6px; margin: 4px 0 10px; }
-.lb-needs .rn-line { display: block; margin: 0 2px 4px; font-size: 0.8125rem; line-height: 1.35; color: var(--ink-soft); font-weight: 500; }
+/* owner 2026-12-19 (docs/mock-repertoire-etudes.html): a level's Pieces / Études sub-lists (the Drills sub-area heading look) */
 .lb-sub { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; margin: 12px 14px 2px; font: 600 0.875rem/1.3 var(--font, inherit); color: var(--ink); }
 .lb-sub small { font-weight: 400; font-size: 0.8125rem; color: var(--ink-dim); }
 .lb-lv .lb-sub:first-child { margin-top: 10px; }

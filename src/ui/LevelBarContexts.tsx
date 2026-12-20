@@ -7,9 +7,8 @@
 //   • DrillExitBar: one line on what the session advanced, then the area bar (By topic) or the course bar with
 //     "By area" open (By key); cells closed this session carry the triangle. By key's exit shows the line on the face
 //     and the course bar with "By area" behind the frame's "Details" (`part`, owner Q6 2026-12-14: no scroll at 390).
-//   • RepertoireBar: the piece coach's entry ("2 more pieces for Level 4", the pieces nearly passed first).
 
-import { useMemo, type ReactNode } from 'react';
+import { useMemo } from 'react';
 import type { CourseId } from '../engine/courses';
 import type { Lang } from '../engine/levelLabel';
 import type { ItemState } from '../engine/drills/types';
@@ -18,7 +17,6 @@ import type { KeyRef } from '../engine/practice/keySets';
 import { SUB_AREA, type PianoSubId } from '../engine/subAreas';
 import { useCourseView } from './courseProgress';
 import { AdvanceLine, AreaBarCard, ByAreaRows, CourseBarCard, CourseLine } from './LevelBar';
-import { LevelText } from './LevelText';
 import { openGapTarget } from './gapOpen';
 
 import { closedSteps } from '../engine/needs';
@@ -85,24 +83,4 @@ export function DrillExitBar({ course, items, lang, sub, inKey, since, stamp, pa
   );
 }
 
-/** The piece coach's entry: the Repertoire bar, "2 more pieces for Level 4", the pieces in progress nearest first. */
-export function RepertoireBar({ course, lang, pieceName, onPiece, fallback = null }: { course: CourseId; lang: Lang; pieceName: (key: string) => string; onPiece: (key: string | null) => void; /** Shown instead when the course has no bar. */ fallback?: ReactNode }) {
-  const view = useCourseView(course, { drillItems: undefined, vocal: undefined });
-  const row = view.areas.find((r) => r.area === 'repertoire' && r.levelBar);
-  if (!row) return <>{fallback}</>;
-  const bar = row.levelBar!;
-  const left = bar.segs[0]?.cells.filter((c) => c.mark === 'left').length ?? 0;
-  return (
-    <div className="lb-ctx" data-lb-ctx="pieces">
-      <AreaBarCard
-        row={row}
-        lang={lang}
-        open={{ piece: onPiece }}
-        pieceName={pieceName}
-        big={left > 0 && bar.segs[0]?.kind === 'pieces' ? <p className="lb-big">{left === 1 ? <LevelText k="piecesFor1" lang={lang} vars={{ n: bar.next }} /> : <LevelText k="piecesFor" lang={lang} vars={{ k: left, n: bar.next }} />}</p> : undefined}
-        unit={<LevelText k="pieceLevel" lang={lang} vars={{ n: bar.next }} />}
-      />
-    </div>
-  );
-}
 

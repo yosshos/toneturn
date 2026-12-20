@@ -89,6 +89,8 @@ export function mergeStoredPiece<P extends StoredPiece | PieceState>(a: P, b: P)
     days: maxPerDay(a.days, b.days, (x, y) => ({ ms: Math.max(x.ms, y.ms), clean: Math.max(x.clean, y.clean) })),
     bestRun: Math.max(a.bestRun ?? 0, b.bestRun ?? 0) || undefined,
     nudgedOn: [a.nudgedOn, b.nudgedOn].filter(Boolean).sort().at(-1),
+    // owner 2026-12-20: taken off "In progress" on either device: the later time holds (a take after it brings it back)
+    hiddenAt: [a.hiddenAt, b.hiddenAt].filter(Boolean).sort().at(-1),
   } as P;
   // owner 2026-12-13 (ornaments: two marks): "fully learned" is never lost to the other copy — the earlier mark of the two
   const fa = a.plan?.full;

@@ -189,17 +189,6 @@ for (const lang of ['en', 'he'] as const) {
         }
         expect(errors).toEqual([]);
       });
-
-      test(`${tag}: piece coach entry — the Repertoire bar, three cells for the next level`, async ({ page }) => {
-        await seed(page, lang);
-        await page.goto(`/?unlock=all&rubato=1&lang=${lang}#/pieces`);
-        const card = page.locator('[data-lb-ctx="pieces"] [data-level-bar="repertoire"]');
-        await expect(card).toBeVisible({ timeout: 30_000 });
-        await expect(card.locator('.lb-segs .lb-c')).toHaveCount(3);
-        await expect(card.locator('.lb-big')).toBeVisible();
-        await expect(card.locator('[data-lb-legend]')).toBeVisible();
-        await shot(page, `5-pieces-${tag}`, '[data-lb-ctx="pieces"]');
-      });
     });
   }
 }

@@ -8,8 +8,13 @@ import { TitleText } from './BidiText';
 import { libraryItem, libraryIdOf } from '../content/classicalLibrary';
 import { posInLevel } from '../engine/library/levelStep';
 import { COURSE_IDS, type CourseId } from '../engine/courses';
-import { pieceNeed, piecesRowOf, repertoireArea, type PieceSub } from '../engine/progressView';
-import type { PieceNeed } from '../engine/repLadder';
+import { pieceShelf, piecesRowOf, repertoireArea, standardsLevel, type PieceSub } from '../engine/progressView';
+import { tunesTracks } from '../engine/tunes/tunesTrack';
+import { tunePassId, tuneStates } from '../engine/tunes/rank';
+import { tuneIdOf } from '../engine/tunes/roles';
+import { tuneStoreKey } from '../engine/tunes/takeStore';
+import { standardById } from '../engine/standardsLib';
+import { myStandards, type MyPieceRow } from '../engine/piece/continue';
 import type { TrackId } from '../engine/styles';
 import { pieceInstOfCourse, pieceKeyOf, repCtxOf, type RepPieceLike } from '../engine/repertoireArea';
 import { creditedTier, DELTA, repStateOf, type CharClass, type RepState } from '../engine/piece/repState';
@@ -116,21 +121,69 @@ export function ladderOf(course: CourseId, pieces: readonly RepPieceLike[], now 
   // the one that will fill the slot), then the easier piece of its level (owner 2026-12-13), then the essential ones
   const learning = new Set(lp.filter((p) => p.state.state === 'learning').map((p) => `rep:${p.key}`));
   const order = (exId: string) => (learning.has(exId) ? 0 : 1 + placeOrder(exId) + 0.001 * essentialOrder(exId));
-  // the Pieces sub-area's shelf (on the classical track Repertoire also needs Études: its own line, libraryNeeds)
+  // the Pieces sub-area's shelf (on the classical track Repertoire also needs Études: its own row, repTabLevels)
   const shelf = shelfOf(piecesRowOf(a.row), a.inp.exercises, a.passes, order, now, learning);
   return { course, level: a.row.level, shelf, refresh: refreshList(lp), pieces: lp };
 }
 
-/** Owner 2026-12-19 (docs/mock-repertoire-etudes.html): the library's need lines, Pieces then Études (the one need engine,
- *  progressView `pieceNeed`), each with its picks in the ladder's order: a piece under way first, the easier piece of its
- *  level, the essential ones. */
-export function libraryNeeds(course: CourseId, pieces: readonly StoredPiece[], track?: TrackId, now = Date.now()): { sub: PieceSub; need: PieceNeed }[] {
+/** A slot of a sub-area's bar toward its next level (owner 2026-12-20): a learned piece counted at the level, a piece
+ *  under way that fills a slot, a slot still missing. */
+export type RepSlot = 'done' | 'progress' | 'missing';
+/** One sub-area row of a Repertoire tab: its level, its shelf toward the next level (repLadder shelfOf, with its picks) and
+ *  the bar's slots read from that shelf. */
+export interface RepSubRow {
+  sub: PieceSub | 'standards';
+  level: number | null;
+  shelf: Shelf | null;
+  slots: RepSlot[];
+}
+/** The slots of a shelf (no level logic of its own: the shelf's done / have / need / picks): one per piece the next level
+ *  takes; green = learned and counted (a piece above the target counts in its slot), accent = a pick the learner is already
+ *  learning, grey = still missing. A level whose count is met but which still misses a named condition (a period, a kind)
+ *  shows one more grey slot: the piece that fills it. */
+export function slotsOf(shelf: Shelf | null, learning: ReadonlySet<string>): RepSlot[] {
+  if (!shelf) return [];
+  const need = Math.max(shelf.need, shelf.have) + (shelf.have >= shelf.need && shelf.missing.length ? 1 : 0);
+  const have = Math.min(shelf.have, need);
+  const prog = Math.min(shelf.picks.filter((p) => learning.has(p.exId)).length, need - have);
+  return [...Array<RepSlot>(have).fill('done'), ...Array<RepSlot>(prog).fill('progress'), ...Array<RepSlot>(need - have - prog).fill('missing')];
+}
+/**
+ * Owner 2026-12-20: a Repertoire tab's level header and sub-area rows — the learner's Repertoire level in the tab's track,
+ * then each sub-area (Classical: Pieces and Études; Jazz: Standards) with its level and its shelf (the one need engine,
+ * progressView `pieceShelf`, picks in the library's order). Null for a course without a piece source.
+ */
+export function repTabLevels(course: CourseId, pieces: readonly StoredPiece[], track: TrackId | null, now = Date.now()): { level: number | null; subs: RepSubRow[] } | null {
   const src = { ...progressStores(), pieces, now, ...(track ? { track } : {}) };
+  const a = repertoireArea(course, src);
+  if (!a) return null;
   const { learning, order } = libraryOrderOf(pieces);
-  return (['pieces', 'etudes'] as const).flatMap((sub) => {
-    const need = pieceNeed(course, src, sub, order, learning);
-    return need ? [{ sub, need }] : [];
-  });
+  const row = (sub: PieceSub | 'standards', level: number | null): RepSubRow => {
+    const shelf = pieceShelf(course, src, sub, order, learning);
+    return { sub, level, shelf, slots: slotsOf(shelf, learning) };
+  };
+  // owner 2026-12-20: the Jazz tab's Repertoire is standards only — one row, Standards, and the level is the standards' level;
+  // a standard under way (takes, no count yet) is its accent slot
+  if (track === 'jazz') {
+    const tt = jazzTunes(course);
+    const lv = standardsLevel(src, tt);
+    const going = new Set(tt ? standardsMine(course, src.now).filter((r) => !r.learned).map((r) => tunePassId(tt, r.id.slice(4))) : []);
+    const shelf = pieceShelf(course, src, 'standards', order, going);
+    return { level: lv, subs: [{ sub: 'standards', level: lv, shelf, slots: slotsOf(shelf, going) }] };
+  }
+  const et = a.row.pieceSubs?.find((l) => l.sub === 'etudes');
+  return { level: a.row.level, subs: [row('pieces', piecesRowOf(a.row).level), ...(et ? [row('etudes', et.level)] : [])] };
+}
+
+const jazzTunes = (course: CourseId) => tunesTracks().find((t) => t.course === course && t.track === 'jazz') ?? null;
+/** Owner 2026-12-20: the Jazz tab's "My pieces" — the learner's standards (the tunes store), under way first, then learned
+ *  (engine/piece/continue.ts myStandards, the one order); ids are `std:<tuneId>`. Empty without a jazz tunes track. */
+export function standardsMine(course: CourseId, now = Date.now()): MyPieceRow[] {
+  const tt = jazzTunes(course);
+  const store = tt ? progressStores().tunes?.[tuneStoreKey(tt)] : undefined;
+  if (!tt || !store) return [];
+  const states = tuneStates(tt, store.takes, { byId: standardById, level: null, counts: store.counts, now: new Date(now) });
+  return myStandards(states, store.takes, (id) => tuneIdOf(id, standardById), (id) => standardById(id)?.title.en);
 }
 
 /** The library's order of its picks (one order: the need lines, the daily workout's picker): a piece or étude under way
@@ -295,20 +348,6 @@ export function RepShelfCard({ ladder, lang, onOpenPiece, onFilter, filterOn, co
       {whySheet}
     </Card>
   );
-}
-
-/** The shelf where learners look for it (owner 2026-12-09): the top of Repertoire and of the Pieces screen, compact,
- *  from the stored pieces. Nothing for a course without a piece source. The same card as the library's. */
-export function RepShelfTop({ lang, course, onOpenPiece, onFilter }: { lang: Lang; course: CourseId; onOpenPiece: (libId: string | null, key: string | null) => void; onFilter: () => void }) {
-  const ps = useStoredPieces();
-  const [lad, setLad] = useState<Ladder | null>(null);
-  useEffect(() => {
-    if (!ps || !pieceInstOfCourse(course)) return;
-    const id = setTimeout(() => setLad(ladderOf(course, ps)), 0);
-    return () => clearTimeout(id);
-  }, [ps, course]);
-  if (!lad) return null;
-  return <RepShelfCard ladder={lad} lang={lang} compact filterOn={false} onFilter={onFilter} onOpenPiece={onOpenPiece} />;
 }
 
 /** Open the classical library on the pieces that fill something toward the next level (its §6.1 filter). */
