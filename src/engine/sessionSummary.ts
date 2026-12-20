@@ -1,6 +1,8 @@
 // The end-of-session summary, the parts every take-based course shares (docs/SPEC-SESSION-SUMMARY.he.md §2.2, §3):
 // active minutes, the clean count with "closest" instead of a zero, accuracy first → last on repeated units, the
-// per-take line and the no-claims rule for microphone takes. Pure. The piece coach's adapter is engine/piece/summary.ts.
+// per-take results (the session graph) and the no-claims rule for microphone takes. Pure. The piece coach's adapter is engine/piece/summary.ts.
+
+import type { FrameTake } from './sessionFrame/model';
 
 /** One take as the summary keeps it (common fields; an adapter adds its own). */
 export interface CoreTake {
@@ -16,6 +18,8 @@ export interface CoreTake {
   clean: boolean;
   /** Share of notes right; null on the microphone (no note claims, §2.7). */
   acc: number | null;
+  /** The take's verdict was "almost" (a module that grades one: drills). */
+  almost?: boolean;
 }
 
 /** A pause between two takes longer than this is a break, not practice (§2.2). */
@@ -61,19 +65,13 @@ export function closest(takes: readonly CoreTake[]): number | null {
   return xs.length ? Math.max(...xs) : null;
 }
 
-export interface SparkPoint {
-  v: number;
-  clean: boolean;
-}
-/** The per-take line: accuracy on MIDI; tempo when every take was on the microphone; fewer than 3 points: none. */
-export function sparkOf(takes: readonly CoreTake[]): { kind: 'acc' | 'tempo'; pts: SparkPoint[] } | null {
-  const midi = takes.filter((t) => t.src === 'midi' && t.acc !== null);
-  if (midi.length >= 3) return { kind: 'acc', pts: midi.map((t) => ({ v: t.acc!, clean: t.clean })) };
-  if (midi.length === 0) {
-    const timed = takes.filter((t) => t.tempo > 0);
-    if (timed.length >= 3) return { kind: 'tempo', pts: timed.map((t) => ({ v: t.tempo, clean: t.clean })) };
-  }
-  return null;
+/** The session graph's takes (owner 2026-12-20): each take's result — clean, almost (the module's own "almost" verdict,
+ *  or a MIDI accuracy at `almostAt`, the module's profile line) or not yet — and its tempo (0 = untimed). */
+export function takeStrip(takes: readonly CoreTake[], o: { almostAt?: number } = {}): FrameTake[] {
+  return takes.map((t) => ({
+    res: t.clean ? 'clean' : t.almost || (o.almostAt !== undefined && t.src === 'midi' && t.acc !== null && t.acc >= o.almostAt) ? 'almost' : 'miss',
+    tempo: Math.max(0, Math.round(t.tempo)),
+  }));
 }
 
 /** The median of a list (null when empty). */

@@ -251,8 +251,8 @@ import { clearFactsQueue, queueFacts } from '../storage/factsOutbox';
 import { useCoachQuiet } from './coachQuiet';
 import { familyById, itemTargetBpm } from '../engine/drills/plan';
 import { hubTodayDrills, improvOffered, inKeyDrills, lickOffered, tasteBeyond } from '../engine/drills/offerLevel';
-import { blockLabel, blockSubName, FreshWorkoutContext, nothingMeasured, setLabelCourse, WorkoutCard, WorkoutRunScreen, type DaCardInfo } from './Workout';
-import { WorkoutStrip } from './handoff';
+import { blockLabel, blockSubName, FreshWorkoutContext, mapBlocksOf, nothingMeasured, setLabelCourse, WorkoutCard, WorkoutRunScreen, type DaCardInfo } from './Workout';
+import { WorkoutMap } from './WorkoutMap';
 import type { WorkoutDebriefProps } from './session/WorkoutDebrief';
 import { addSession, creditLive, markTried, noteRound, repeatsRound, roundSig, servedSteps, withConceptSkip, plusFive, areaMinutes, betweenNow, blockLeftMs, liveLeftMs, minutesOf, repertoireOpens, canRescale, clearBetween, contextSwap, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, workedToday, servedLesson, unitRemaining, unserved, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type RepPick, type SuggestInput, type WorkoutRun } from '../engine/workout2';
 import { closeness, improvCloseOf, slippingItems, weekAreaMinutes } from '../engine/sessionNeed';
@@ -6089,7 +6089,7 @@ export function App() {
     <MiniGateContext.Provider value={gate}>
     <TheoryHelpContext.Provider value={theoryApi}>
     <RoundEndRowContext.Provider value={roundEndRowApi}>
-    <div className={`app ${isTab ? 'has-tabs' : ''} ${withSide ? 'with-side' : ''} ${stripBlock ? 'has-wk-strip' : ''}`}>
+    <div className={`app ${isTab ? 'has-tabs' : ''} ${withSide ? 'with-side' : ''}`}>
       {withSide && <CommandPalette lang={s.uiLang} onPick={onPalette} />}
       {repPick && repPickView && (
         <RepPicker
@@ -6105,10 +6105,11 @@ export function App() {
         />
       )}
       {SIMULATED && <div className="sim-banner">{t.simulated}</div>}
-      {stripBlock && (
-        <WorkoutStrip
+      {stripBlock && wrun && (
+        <WorkoutMap
           lang={s.uiLang === 'he' ? 'he' : 'en'}
-          name={[blockLabel(t, stripBlock.target, s.uiLang, stripBlock.id), blockSubName(stripBlock.target, s.uiLang, (id) => pieceTitle(id, s.uiLang))].filter(Boolean).join(' — ')}
+          blocks={mapBlocksOf(t, wrun, s.uiLang, (id) => pieceTitle(id, s.uiLang))}
+          at={wrun.blocks.findIndex((b) => b.id === stripBlock.id)}
           plannedMs={stripBlock.minutes * 60000}
           leftMs={() => {
             const r = wrunRef.current;

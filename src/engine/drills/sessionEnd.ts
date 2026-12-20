@@ -4,7 +4,8 @@
 // per item), what passed, what needs work next time, the minutes, and accuracy take by take. Never a zero after real
 // practice (owner 2026-11-29). Pure: the core parts (minutes, "closest", the per-take line) are engine/sessionSummary.ts.
 
-import { activeInc, activeMinutes, closest, sparkOf, type CoreTake, type SparkPoint } from '../sessionSummary';
+import { activeInc, activeMinutes, closest, takeStrip, type CoreTake } from '../sessionSummary';
+import type { FrameTake } from '../sessionFrame/model';
 import { FSI, LRI, PDI, isoTitle } from './isoLatin';
 import { countNoun } from '../plural';
 import type { TakeTrace } from './tendency';
@@ -56,7 +57,8 @@ export interface DrillSummary {
   clean: number;
   /** The best accuracy when no take was clean (MIDI; null otherwise): shown instead of a zero. */
   closest: number | null;
-  spark: { kind: 'acc' | 'tempo'; pts: SparkPoint[] } | null;
+  /** The session graph: each take's result (the drill's own verdict) and tempo (0 = untimed). */
+  strip: FrameTake[];
 }
 
 /** An item's title, short enough for one line of the summary: its first three parts ("C major · 1 oct · RH"), so two
@@ -107,7 +109,7 @@ export function drillSummary(takes: readonly DrillSumTake[]): DrillSummary {
     takes: takes.length,
     clean: takes.filter((t) => t.clean).length,
     closest: closest(takes),
-    spark: sparkOf(takes),
+    strip: takeStrip(takes),
   };
 }
 

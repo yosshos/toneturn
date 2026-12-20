@@ -18,6 +18,18 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.239.1',
+    date: '2026-12-20',
+    en: ['Scores: octave lines (8va) now show clearly above the right bars and continue as (8va) on the next line, in every piece'],
+    he: ['תווים: סימני אוקטבה (8va) מוצגים בבירור מעל התיבות הנכונות וממשיכים כ-(8va) בשורה הבאה, בכל היצירות'],
+  },
+  {
+    version: '0.239.0',
+    date: '2026-12-20',
+    en: ['Session summary: switch between This session (bars opened, tempo, result of each take) and Across days', 'Daily workout: one map line at the top; tap it to see every area and sub-area, done, now and next', 'One clearer colour set for right, almost and not yet, across the app'],
+    he: ['סיכום הסשן: מעבר בין הסשן הזה (תיבות שנפתחו, טמפו, תוצאת כל טייק) לבין לאורך הימים', 'האימון היומי: שורת מפה אחת למעלה; נגיעה מציגה כל תחום ותת-תחום, מה בוצע, מה עכשיו ומה בהמשך', 'צבעים ברורים אחידים לנכון, כמעט ועוד לא בכל האפליקציה'],
+  },
+  {
     version: '0.238.0',
     date: '2026-12-20',
     en: ['Repertoire: your level and each sub-area first, with a bar of slots (learned, in progress, missing)', 'My pieces: in progress then learned, newest first; remove a piece from In progress with the x, progress kept', 'Jazz tab is standards only; ragtime pieces count as classical pieces; Classical opens first', 'Today screen and daily workout controls in the unified design'],
