@@ -1,6 +1,6 @@
-# SPEC — One measure for every skill-map area (v1.4, 2026-12-14)
+# SPEC — One measure for every skill-map area (v1.5, 2026-12-20)
 Doc status: canonical — draft 1 accepted by the owner 2026-12-09 with the session rule; v1.1 freshness decay (§1.2), v1.2 per-learner memory (§1.3), v1.3 red-team round 2 fixes (§0.3), 2 owner questions open (2026-12-09)
-Version: v1.4 (v1.4, 2026-12-14: the piano-depth amendments to §3.6–§3.8, last section. v1 = draft 1, accepted with the session rule: measurement counts sessions ≥ 2 h apart, never calendar days; days matter only for the streak. v1.1, owner request 2026-12-09: a re-read, re-heard or re-played item counts partly by freshness w = 1 − R(elapsed gap), §1.2; owner answered Q-F1–Q-F3 the same day. v1.2: Q-F1 yes (count from the release); Q-F2 and Q-F3 replaced by a learned per-learner memory model, §1.3; owner questions Q-M1, Q-M2 in §8. v1.3: red-team round 2, the coordinator's decisions applied, §0.3). Model: docs/SPEC-REPERTOIRE-READING.md v1 (REP), whose engine this spec extends to every area.
+Version: v1.5 (v1.5, 2026-12-20: owner decision on the promotion round, §2.4 and §2.5 notes: an exam, cold + random, the same session once ready, folded into the next session when too few cold items; a fixed retry wait; the retry tests only the failed items. v1.4, 2026-12-14: the piano-depth amendments to §3.6–§3.8, last section. v1 = draft 1, accepted with the session rule: measurement counts sessions ≥ 2 h apart, never calendar days; days matter only for the streak. v1.1, owner request 2026-12-09: a re-read, re-heard or re-played item counts partly by freshness w = 1 − R(elapsed gap), §1.2; owner answered Q-F1–Q-F3 the same day. v1.2: Q-F1 yes (count from the release); Q-F2 and Q-F3 replaced by a learned per-learner memory model, §1.3; owner questions Q-M1, Q-M2 in §8. v1.3: red-team round 2, the coordinator's decisions applied, §0.3). Model: docs/SPEC-REPERTOIRE-READING.md v1 (REP), whose engine this spec extends to every area.
 
 **Scope.** Every skill-map area in every course that is not yet specified to REP's standard: Technique and the
 drill-content areas (Harmony & voicings, Comping, Solo piano, Chord-melody, Lines & harmony, Coordination, Grooves,
@@ -667,6 +667,17 @@ sets only the hollow Placed marker and the entry ceiling). Ear replaces items 1�
 
 ### 2.4 Ready → round → level (one module)
 
+> **Owner decision 2026-12-20 (supersedes the later-session rule and "at the start of a session" below).** A promotion
+> round is an EXAM: cold + random. It may be offered the SAME day or session once the tier is ready: its items are a
+> random draw (seeded by device, area, tier and session, so a reload shows the same round) from the level's items not
+> played in the last COLD_GAP (2 h; the exercise in no key and the item itself). A round counts when it begins after the
+> tier became ready. If too few cold items exist, the round is folded into the next session as its first cold takes: no
+> separate brief screen (`RoundCand.folded`, the runner starts at once, the take's brief says "These first takes are your
+> Level n check"); those takes ARE the round, graded by the round rule unchanged. Built: promotion.ts `tryGate`,
+> `triedTier`, `recordTries`; areaRound.ts `composeColdRound` (`seed`); roundPlan.ts `roundItems`, `roundQueue`;
+> roundRun.ts `startRun`. Deleted: the ready-session check in `tryGate`, the "no exercise with a take this session"
+> filter and `RoundCtx.areaTakenThisSession` (Check now and the end row now go through the cold draw).
+
 `promote()` (promotion.ts) becomes the only path from ready to level, for every area:
 
 ```ts
@@ -688,6 +699,34 @@ export interface RoundRecord { id: string; course: CourseId; area: string; t: nu
   Keep practising and the check comes back." Never "failed", never a lower number.
 
 ### 2.5 One retry rule
+
+> **Owner decision 2026-12-20 (supersedes the growing wait below; pass rules otherwise unchanged).** After a failed round:
+> a FIXED wait of `RETRY_SESSIONS` = 2 qualifying sessions in the area and `RETRY_FLOOR_H` = 20 h, no doubling; the same
+> for the Ear course's retry (earLevel.ts `roundView` reads the one `retryWait`). The retry tests ONLY the items that
+> failed (not clean, or served and never played): the passed ones stay passed, carried on the retry's record
+> (`RoundRecord.kept`, `retryBasis`), and the round rule judges kept + new takes together, unchanged (≥ 2 of 3 clean, none
+> `not`). The Skill map names the items the retry tests ("The check tests only: … The rest stay passed."). Fresh
+> evidence and the tier-below rule stay. Not built yet: the practice planner's focus on the failed items between attempts
+> (the hook is drills/select.ts `bonus`, as PIECE_TROUBLE_BONUS).
+>
+> spec-check §2 sims on the real engine (tests/roundExamSim.test.ts; 600 learners each, one 40-minute session a day, ready
+> at Level 3 on day 0; before = the rule up to 0.240):
+>
+> | Learner | First round passes (before → after) | Level within 30 days | Median hours ready → level | Rounds to pass |
+> |---|---|---|---|---|
+> | lucky p=0.3 | 15 % → 16 % | 45 % → 100 % | 120 → 144 | 2.25 → 3.22 |
+> | lucky p=0.5 | 36 % → 37 % | 81 % → 100 % | 120 → 72 | 1.95 → 2.02 |
+> | lucky p=0.7 | 61 % → 62 % | 98 % → 100 % | 24 → 0 | 1.54 → 1.47 |
+> | memoriser (0.95 on 3 rehearsed, 0.35 else) | 45 % → 20 % | 68 % → 100 % | 24 → 144 | 1.66 → 2.81 |
+> | fresh-material control p=0.35 | 22 % → 20 % | 55 % → 100 % | 120 → 144 | 2.13 → 2.81 |
+> | returner (away days 1-21, p 0.9 -> 0.5 on return) | 36 % → 88 % | 57 % → 99 % | 528 → 0 | 1.37 → 1.14 |
+> | genuine strong p=0.9 | 89 % → 89 % | 100 % → 100 % | 24 → 0 | 1.12 → 1.11 |
+>
+> Reading: a single round is as hard as before (first-round pass rates unchanged), and a memoriser gains nothing (a
+> retry re-tests the same failed items; he equals the fresh-material control). The strong learner is promoted the same
+> session. **But the retry that keeps passed items lets a lucky-sloppy player accumulate clean takes across attempts:**
+> at p = 0.3, 99.5 % reach the level within 30 days (45 % before). The spec-check gate "p = 0.3 passes at most about 0.4
+> of the time" holds per round, not over a month. Flagged to the owner with the build report.
 
 After the k-th failed (or closed-while-losing, Ear) round at (area, t), a new round at t counts only when both hold:
 - **Wait:** 3·2^(k−1) **qualifying practice sessions in that area** (3, 6, 12, 24, …) since the failed round (§1), **and ≥ 20 h of elapsed time since it** (v1.3, a floor against tiny-session farming; listed in `am-sessions` as an allowed time read). `retryWait(k)` moves
