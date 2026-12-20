@@ -59,7 +59,7 @@ import {
 } from '../engine/dailyAllocation';
 import { weekStartOn } from '../engine/datedLog';
 import { matrixInst, matrixTierOf, dayKeyIfKept, pianoGatesOf } from './todayTech';
-import { subGapShares } from '../engine/practice/subGate';
+import { stepOverGate, subCeilingOf, subGapShares, unitLevels, type SubGates } from '../engine/practice/subGate';
 import { closedIndexOf, pickMatches } from '../engine/offer/graph';
 import { legacyStarts, voiceDone, voiceKeptOpen, voicePlaced, voiceStickyRefs } from '../storage/drillStarts';
 import type { Progress } from '../storage/progress';
@@ -204,7 +204,7 @@ export function daAreaTiers(rows: readonly Pick<AreaRow, 'area' | 'level'>[], ax
  * variants, all kept in the matrix shape); the default chain reaches one tier down; every edge is met only by the
  * source item's own evidence (its closed state in this key or 2 other keys).
  */
-export function daLearner(c: Pick<Ctx, 's' | 'ds' | 'items' | 'course' | 'starts'> & { day?: string }, opts: { jazz: boolean; tier: number; fams: FamilyDef[]; /** The levels the selector's catalogue holds (the matrix shape): the chain skips levels not in it (§15.3.1 "available"). */ inShape?: ReadonlySet<string> }): { learner: OfferLearner; areaTier: Record<string, number | null> } {
+export function daLearner(c: Pick<Ctx, 's' | 'ds' | 'items' | 'course' | 'starts'> & { day?: string }, opts: { jazz: boolean; tier: number; fams: FamilyDef[]; /** The levels the selector's catalogue holds (the matrix shape): the chain skips levels not in it (§15.3.1 "available"). */ inShape?: ReadonlySet<string>; /** The piano's gate per sub-area (practice/subGate.ts): every sub-area's offer ceiling is its own gate + the stretch, not the course tier. */ gates?: SubGates }): { learner: OfferLearner; areaTier: Record<string, number | null> } {
   const inst = CHAIN_INSTS[c.course] ?? BOUNDARY_DEFAULTS.chainInstDefault;
   const ids = areasOf(c.course).map((a) => a.id);
   const rows = courseAreas(c.course, { ...sourcesOf({ drillItems: c.items }), ...(c.day ? { now: Date.parse(`${c.day}T12:00:00Z`) } : {}) });
@@ -234,6 +234,7 @@ export function daLearner(c: Pick<Ctx, 's' | 'ds' | 'items' | 'course' | 'starts
     // the sight dose) gets no new ceiling — it keeps its family's existing floor (the current level), so areaOf is ''
     tierOf: (it: OfferItem) => (it.kind === 'rung' ? levelTier(it.fam, it.levelId) : it.kind === 'lick' ? Math.max(0, (it.level ?? 1)) : 0),
     areaOf: (it: OfferItem) => (it.kind === 'rung' ? areaOfFam(it.fam, it.levelId) : it.kind === 'lick' ? 'improv' : ''),
+    ...(opts.gates ? { ceilingOf: (it: OfferItem) => subCeilingOf(it, opts.gates, opts.tier) } : {}),
     // §15.3.1 default chain: the nearest lower level of the family that is available here (in the selector's
     // catalogue: the matrix shape), with tier ≥ this one's − 1; a level whose lower levels are all outside it is a root
     chainOf: (it: OfferItem) => {
@@ -356,6 +357,8 @@ export interface DaSource {
   /** The level-gap term inside a block (owner 2026-12-17 late): each measured sub-area's share (practice/subGate.ts
    *  subGapShares), read by the block's minutes budget (dailyAllocation pickCells → select.ts pickBudget). Piano only. */
   subGap?: Partial<Record<string, number>>;
+  /** §4.1's level term inside a block: each sub-area's level and its area's next level (practice/subGate.ts unitLevels). Piano only. */
+  unitLevels?: Readonly<Partial<Record<string, { level: number; next: number }>>>;
   /** SPEC-LEVEL-TEST-ADAPTIVE §6.6: how many placed steps are still unconfirmed ("Not yet checked"). */
   unconfirmed?: number;
   /** The family doses owed today (DA rule 6), given the week's quota. */
@@ -385,7 +388,8 @@ export function matrixSource(c: Ctx): DaSource | null {
   const cells = keyMatrix(fams, tier, c.items, { jazz, day: c.day, instrument: inst, ...(gates ? { licks, gates } : {}), ...(rec ? { tracks: rec } : {}) });
   const subGap = gates ? subGapShares(gates) : {};
   const inShape = new Set(cells.map((x) => { const it = cellItem(x, inst, licks); return it.kind === 'rung' ? it.levelId : ''; }));
-  const { learner, areaTier } = daLearner(c, { jazz, tier, fams, inShape });
+  const { learner, areaTier } = daLearner(c, { jazz, tier, fams, inShape, ...(gates ? { gates } : {}) });
+  const unitLv = gates ? unitLevels(gates, tier, (a) => areaTier[a] ?? null) : {};
   const ctx = (selector: string, mode: OfferCtx['mode'] = 'plan'): OfferCtx => ({ selector, mode, course: c.course, day: c.day });
   // §6.6: the placed steps no take has played yet ("Not yet checked") — quick confirmation takes through the one selector
   const uc = unconfirmedOf({ inst, starts: startsOfCtx(c), items: c.items, order: c.ds.keyOrder, mic: !c.midi, ...(c.testClean ? { testClean: c.testClean } : {}) });
@@ -406,7 +410,9 @@ export function matrixSource(c: Ctx): DaSource | null {
     // (§6.6: a placed step played but never clean is an ordinary learning step again: not "covered")
     const placedBelow = it0.kind === 'rung' && !!learner.placed?.(`tech:${it0.levelId}`) && !uc.learning.has(it0.levelId);
     const confirm = it0.kind === 'rung' && placedBelow && uc.state.get(it0.levelId) === 'unconfirmed' ? uc.covers.get(it0.levelId) ?? 0 : 0;
-    return { ...(placedBelow ? { placed: true } : {}), ...(confirm ? { confirm } : {}), key: cellKey(cell), axis: home ?? '', fam: cellFam(cell), ...(it0.kind === 'rung' ? { level: it0.levelId } : {}), rung: cell.rung, root: cell.root, group: cell.group, i: cell.i, offered: v.ok && !exposure && home !== null, s: cell.need.s, share: cell.need.share, last: cell.need.last, minutes: cell.minutes, ...(cell.need.cool ? { cool: true } : {}), ...(cell.need.due ? { due: cell.need.due } : {}) };
+    // the frontier (src/engine/dailyAllocation.ts isFrontier): the cell's content level against its sub-area's gate
+    const lvl = gates ? (it0.kind === 'rung' ? stepOverGate(it0.levelId, gates, tier) : it0.kind === 'lick' ? stepOverGate(null, gates, tier, { sub: 'vocabulary', tier: it0.level ?? 1 }) : undefined) : undefined;
+    return { ...(placedBelow ? { placed: true } : {}), ...(confirm ? { confirm } : {}), ...(lvl !== undefined ? { lvl } : {}), key: cellKey(cell), axis: home ?? '', fam: cellFam(cell), ...(it0.kind === 'rung' ? { level: it0.levelId } : {}), rung: cell.rung, root: cell.root, group: cell.group, i: cell.i, offered: v.ok && !exposure && home !== null, s: cell.need.s, share: cell.need.share, last: cell.need.last, minutes: cell.minutes, ...(cell.need.cool ? { cool: true } : {}), ...(cell.need.due ? { due: cell.need.due } : {}) };
   });
   const cellsByKey = new Map(cells.map((x) => [cellKey(x), x]));
   const week = dayKeyIfKept(inst, `${c.day}T12:00:00`);
@@ -428,6 +434,7 @@ export function matrixSource(c: Ctx): DaSource | null {
   return {
     course: c.course,
     ...(Object.keys(subGap).length ? { subGap } : {}),
+    ...(Object.keys(unitLv).length ? { unitLevels: unitLv } : {}),
     ...(uc.order.length ? { unconfirmed: uc.order.length } : {}),
     areaTiers: () => areaTier,
     candidates: () => cands,
@@ -823,7 +830,7 @@ function planOf(c: Ctx, src: DaSource): DaPlan | null {
   // SPEC-LEVEL-TEST-ADAPTIVE §6.6: the session's quick confirmation takes, at most confirmCap(T) over all its blocks
   let confirmLeft = confirmCap(T);
   const pick = (axis: string, minutes: number): string[] => {
-    const ks = pickCells(cands.filter((x) => !usedRung.has(x.rung) && !usedFam.has(x.fam ?? '')), axis, minutes, { weekRoot: week?.root ?? null, weekGroup: week?.group ?? 'major', day: c.day, ...(src.subGap ? { subGap: src.subGap } : {}), ...(c.pieceLinks?.length ? { pieceLinks: c.pieceLinks } : {}), confirmMax: confirmLeft });
+    const ks = pickCells(cands.filter((x) => !usedRung.has(x.rung) && !usedFam.has(x.fam ?? '')), axis, minutes, { weekRoot: week?.root ?? null, weekGroup: week?.group ?? 'major', day: c.day, ...(src.subGap ? { subGap: src.subGap } : {}), ...(src.unitLevels ? { unitLevels: src.unitLevels } : {}), ...(c.pieceLinks?.length ? { pieceLinks: c.pieceLinks } : {}), confirmMax: confirmLeft });
     confirmLeft -= ks.filter((k) => (cands.find((x) => x.key === k)?.confirm ?? 0) > 0).length;
     return ks;
   };

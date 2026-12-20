@@ -39,6 +39,46 @@ export const GATE_REVIEW = 2;
 /** The gate level of a sub-area: the gates' value (a V item's: its track's), else the caller's tier. */
 export const gateOf = (gates: SubGates | undefined, sub: PianoSubId, tier: number, track?: TrackId | null): number => Math.max(0, (track ? gates?.byTrack?.[track]?.[sub] : undefined) ?? gates?.[sub] ?? tier);
 
+/**
+ * The frontier rule's level of a step: its content level against its sub-area's gate (1 = the frontier, the sub-area's
+ * level + 1; 0 = at the level; below 0 = a review). `at`: a step outside STEP_SUB named by its sub-area and level (a lick
+ * of the library: Vocabulary). Undefined when the step has no sub-area or no content level.
+ */
+export function stepOverGate(levelId: string | null, gates: SubGates | undefined, tier: number, at?: { sub: PianoSubId; tier: number }): number | undefined {
+  const sub = at?.sub ?? (levelId ? STEP_SUB[levelId] : undefined);
+  const t = at?.tier ?? (levelId ? contentTier(levelId) : null);
+  if (!sub || t === null || t === undefined) return undefined;
+  return t - gateOf(gates, sub, tier);
+}
+
+/**
+ * The offer ceiling of a step (owner 2026-12-20, AUDIT-AREA-LEVEL-FRONTIER A1): its sub-area's own — the top of the
+ * sub-area's window (gate + the stretch, a content-less level skipped), never the course's core tier. A library lick is
+ * offered up to the sub-area's gate (Vocabulary). Undefined for a step outside every sub-area (the area's ceiling stands).
+ */
+export function subCeilingOf(it: { kind: string; levelId?: string }, gates: SubGates | undefined, tier: number): number | undefined {
+  if (it.kind === 'lick') return gateOf(gates, 'vocabulary', tier);
+  const sub = it.kind === 'rung' && it.levelId ? STEP_SUB[it.levelId] : undefined;
+  if (!sub) return undefined;
+  const g = gateOf(gates, sub, tier);
+  return subWindow(sub, g)?.hi ?? g + GATE_STRETCH;
+}
+
+/**
+ * §4.1's level term per sub-area (SPEC-WORKOUT-SUBAREA): the unit's level L_u (its gate: its own level or its placement)
+ * and its area's next level (area level + 1). A unit behind what its area needs next is weak (select.ts unitWeak); one
+ * ahead of it is not. A sub-area whose area has no level yet: no term.
+ */
+export function unitLevels(gates: SubGates | undefined, tier: number, areaLevel: (area: PianoAreaId) => number | null | undefined): Partial<Record<PianoSubId, { level: number; next: number }>> {
+  const out: Partial<Record<PianoSubId, { level: number; next: number }>> = {};
+  for (const s of SUB_AREAS) {
+    const a = areaLevel(s.area);
+    if (a === null || a === undefined) continue;
+    out[s.id] = { level: gateOf(gates, s.id, tier), next: a + 1 };
+  }
+  return out;
+}
+
 /** The content levels a sub-area has (0–8, 9 = beyond Level 8), ascending. */
 const LEVELS = new Map<PianoSubId, number[]>();
 export function contentLevelsOf(sub: PianoSubId): number[] {

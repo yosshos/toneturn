@@ -323,9 +323,30 @@ export interface CandCell {
   /** SPEC-LEVEL-TEST-ADAPTIVE §6.6: an unconfirmed ("Not yet checked") step — how many unconfirmed steps its clean take
    *  confirms (select.ts SelectCand.confirm). It stays a candidate below the placed start: a quick confirmation take. */
   confirm?: number;
+  /** The cell's content level against its sub-area's gate (tier − gate; src/ui/dailyPlan.ts): 1 = the frontier (the
+   *  sub-area's level + 1), 0 = at the level, < 0 below it. Absent: a course or cell with no sub-area gate. */
+  lvl?: number;
 }
+/** The frontier: an offered open cell (never played or in progress) above its sub-area's level. */
+export const isFrontier = (c: Pick<CandCell, 'offered' | 's' | 'lvl' | 'cool'>): boolean => c.offered && !c.cool && c.s < 2 && (c.lvl ?? 0) >= 1;
 /** §6.6: a confirmation take's minutes in a block's budget (one take, its count-in and line). */
 export const CONFIRM_TAKE_MINUTES = 1;
+/**
+ * The frontier rules (owner 2026-12-20, "never hold back an advanced player"; docs/AUDIT-AREA-LEVEL-FRONTIER-2026-12-20.md §C).
+ * The items served to move a learner up come from the frontier of each sub-area: its open cells at the sub-area's level + 1
+ * (`CandCell.lvl` ≥ 1). While a block's pool holds any:
+ *  - due reviews of closed cells take at most REVIEW_SHARE_WITH_FRONTIER of the block's minutes. Spaced review still
+ *    happens (a third is more than the retention need of a closed cell, which is one take a few weeks apart), only not instead
+ *    of progress: an earned-L3 learner was served 91 % below his level, every cell a due review;
+ *  - the placed-known filler (cells below the tested start, known) is KNOWN_FILL_WITH_FRONTIER minutes: none;
+ *  - a frontier cell's need rises by FRONTIER_NEED (about the gap between a never-played cell, ~1.0, and a due closed
+ *    cell, ~0.55, so the frontier outranks the review inside the open group).
+ * Leftover minutes (the pool's open cells exhausted) still go to the reviews, so a block is never short. Guesses, calibrated
+ * with the frontier test (tests/dailyFrontier.test.ts), never a pass rule.
+ */
+export const REVIEW_SHARE_WITH_FRONTIER = 0.3;
+export const KNOWN_FILL_WITH_FRONTIER = 0;
+export const FRONTIER_NEED = 0.3;
 /** The key of the week (a product rule, SPEC-DAILY-WORKOUT): its cell gets this much extra need in the one engine. */
 export const WEEK_KEY_BONUS = 0.25;
 
@@ -354,7 +375,7 @@ export const cellPieceBonuses = (pool: readonly CandCell[], links: readonly Piec
 
 /** §4.10 an area's open cells as planning units (the sub-area; a course without a sub-area table: the area itself):
  *  visits this window, due, played in the last session, sessions waited (days stand in until coverage is by sessions). */
-export function cellUnits(cells: readonly CandCell[], axis: string, today: string): { byUnit: Map<string, CandCell[]>; units: UnitCand[] } {
+export function cellUnits(cells: readonly CandCell[], axis: string, today: string, levels?: Readonly<Partial<Record<string, { level: number; next: number }>>>): { byUnit: Map<string, CandCell[]>; units: UnitCand[] } {
   const unitOfCell = (c: CandCell): string => subOf(c.rung) ?? axis;
   const byUnit = new Map<string, CandCell[]>();
   for (const c of cells) (byUnit.get(unitOfCell(c)) ?? byUnit.set(unitOfCell(c), []).get(unitOfCell(c))!).push(c);
@@ -363,12 +384,15 @@ export function cellUnits(cells: readonly CandCell[], axis: string, today: strin
   const units: UnitCand[] = [...byUnit].map(([id, cs]) => {
     const last = cs.reduce((m, c) => ((c.last ?? '').slice(0, 10) > m ? (c.last ?? '').slice(0, 10) : m), '');
     const since = last ? dayN(today) - dayN(last) : undefined;
-    return { id, visits: Math.max(0, ...cs.map((c) => c.week ?? 0)), ...(cs.some((c) => c.s === 2 && (c.due ?? '') <= end) ? { due: true } : {}), ...(since !== undefined && since <= 1 ? { recent: true } : {}), ...(since !== undefined ? { since } : {}) };
+    // §4.1's level term: the unit's level L_u and its area's next level (src/ui/dailyPlan.ts `unitLevels`): a unit behind
+    // what its area needs next is weak, one ahead of it is not
+    const lv = levels?.[id];
+    return { id, ...(lv ? { level: lv.level, next: lv.next } : {}), visits: Math.max(0, ...cs.map((c) => c.week ?? 0)), ...(cs.some((c) => c.s === 2 && (c.due ?? '') <= end) ? { due: true } : {}), ...(since !== undefined && since <= 1 ? { recent: true } : {}), ...(since !== undefined ? { since } : {}) };
   });
   return { byUnit, units };
 }
 
-export function pickCells(cands: readonly CandCell[], axis: string, minutes: number, o: { weekRoot?: number | null; weekGroup?: 'major' | 'minor'; day?: string; /** SPEC-REPERTOIRE-READING §2.9 (c): the pieces in progress' drill links (extra need, select.ts). */ pieceLinks?: readonly PieceLinkLike[]; /** The level-gap term (owner 2026-12-17 late): each sub-area's share (practice/subGate.ts subGapShares). */ subGap?: Partial<Record<string, number>>; /** §6.6: the confirmation takes this block may still hold (the session's confirmCap less those planned). */ confirmMax?: number } = {}): string[] {
+export function pickCells(cands: readonly CandCell[], axis: string, minutes: number, o: { weekRoot?: number | null; weekGroup?: 'major' | 'minor'; day?: string; /** SPEC-REPERTOIRE-READING §2.9 (c): the pieces in progress' drill links (extra need, select.ts). */ pieceLinks?: readonly PieceLinkLike[]; /** The level-gap term (owner 2026-12-17 late): each sub-area's share (practice/subGate.ts subGapShares). */ subGap?: Partial<Record<string, number>>; /** §6.6: the confirmation takes this block may still hold (the session's confirmCap less those planned). */ confirmMax?: number; /** §4.1's level term: each sub-area's level L_u and its area's next level (src/ui/dailyPlan.ts unitLevels). */ unitLevels?: Readonly<Partial<Record<string, { level: number; next: number }>>> } = {}): string[] {
   const pool = cellPool(cands, axis, o.day);
   if (!pool.length) return [];
   const today = o.day ?? new Date().toISOString().slice(0, 10);
@@ -376,7 +400,8 @@ export function pickCells(cands: readonly CandCell[], axis: string, minutes: num
   const isWeek = (c: CandCell) => c.root >= 0 && o.weekRoot !== null && o.weekRoot !== undefined && c.root === o.weekRoot && c.group === (o.weekGroup ?? 'major');
   const piece = cellPieceBonuses(pool, o.pieceLinks);
   const bc: BudgetCand[] = pool.map((c) => {
-    const bonus = (isWeek(c) ? WEEK_KEY_BONUS : 0) + (piece.get(c.key) ?? 0);
+    // the frontier rules (REVIEW_SHARE_WITH_FRONTIER): an open cell above its sub-area's level carries FRONTIER_NEED
+    const bonus = (isWeek(c) ? WEEK_KEY_BONUS : 0) + (piece.get(c.key) ?? 0) + (isFrontier(c) ? FRONTIER_NEED : 0);
     const sub = o.subGap ? subOf(c.rung) : undefined;
     const lg = sub ? o.subGap?.[sub] ?? 0 : 0;
     return {
@@ -393,31 +418,62 @@ export function pickCells(cands: readonly CandCell[], axis: string, minutes: num
       ...(bonus > 0 ? { bonus } : {}),
     };
   });
+  const byId = new Map(bc.map((c) => [c.id, c]));
+  const size = (id: string) => Math.max(0.5, byId.get(id)!.minutes);
+  // the frontier rules: while the pool holds a frontier cell, the due reviews of closed cells are capped to a share of the
+  // block (its minutes and its cells: a review is a short take, so by minutes alone it would still be most of the cells the
+  // learner meets) and the known filler is none; the pool's open cells come first, the leftover after
+  const front = pool.some(isFrontier);
+  // a closed cell below the placed start is the known filler (nothing to review in it), not a due review
+  const isKnown = (c: CandCell) => !!c.placed && !c.confirm;
+  const isReview = (c: CandCell) => c.s === 2 && !isKnown(c);
+  const reviews = front ? pool.filter(isReview) : [];
+  const main = front ? pool.filter((c) => !isReview(c)) : pool;
+  const ids: string[] = [];
+  let used = 0;
+  const add = (more: readonly string[]) => {
+    ids.push(...more);
+    used += more.reduce((n, id) => n + size(id), 0);
+  };
+  const revMinutes = front && reviews.length ? Math.round(REVIEW_SHARE_WITH_FRONTIER * minutes) : 0;
+  const left0 = minutes - revMinutes;
   // SPEC-WORKOUT-SUBAREA §4.10: the one selector picks the area's planning units first (pickUnits: by need, a block of
   // minutes each, the leftover to the neediest), then the items inside each unit (pickBudget). A course without a sub-area
   // table is one unit per area (the area id). The known cells below the placed start fill what is left (nothing leaves
   // the pool); the confirmation takes share the block's cap across its units.
-  const known = new Set(pool.filter((c) => c.placed && !c.confirm).map((c) => c.key));
-  const { byUnit, units } = cellUnits(pool.filter((c) => !known.has(c.key)), axis, today);
-  const byId = new Map(bc.map((c) => [c.id, c]));
-  const size = (id: string) => Math.max(0.5, byId.get(id)!.minutes);
-  const ids: string[] = [];
+  const known = new Set(main.filter(isKnown).map((c) => c.key));
+  const { byUnit, units } = cellUnits(main.filter((c) => !known.has(c.key)), axis, today, o.unitLevels);
   let confirmLeft = o.confirmMax ?? 0;
-  for (const u of pickUnits(units, minutes)) {
-    const got = pickBudget(byUnit.get(u.id)!.map((c) => byId.get(c.key)!), u.minutes, today, undefined, confirmLeft);
-    confirmLeft -= got.filter((id) => (byId.get(id)!.confirm ?? 0) > 0).length;
-    ids.push(...got);
+  if (units.length) {
+    for (const u of pickUnits(units, left0)) {
+      const got = pickBudget(byUnit.get(u.id)!.map((c) => byId.get(c.key)!), u.minutes, today, undefined, confirmLeft);
+      confirmLeft -= got.filter((id) => (byId.get(id)!.confirm ?? 0) > 0).length;
+      add(got);
+    }
   }
-  let used = ids.reduce((n, id) => n + size(id), 0);
   // a unit with fewer open items than its minutes leaves time: the area's other open items take it (by need, no unit
-  // twice before the rest), then the known cells
-  if (used < minutes) {
+  // twice before the rest)
+  const openLeft = () => {
     const taken = new Set(ids);
-    const more = pickBudget(bc.filter((c) => !known.has(c.id) && !taken.has(c.id)), minutes - used, today, undefined, Math.max(0, confirmLeft));
-    ids.push(...more);
-    used += more.reduce((n, id) => n + size(id), 0);
+    return main.filter((c) => !known.has(c.key) && !taken.has(c.key)).map((c) => byId.get(c.key)!);
+  };
+  if (used < left0) add(pickBudget(openLeft(), left0 - used, today, undefined, Math.max(0, confirmLeft)));
+  if (front) {
+    // the reviews: their minutes' share, and at most REVIEW_SHARE_WITH_FRONTIER of the block's cells
+    const share = REVIEW_SHARE_WITH_FRONTIER;
+    const room = Math.ceil((share / (1 - share)) * ids.length - 1e-9);
+    const revs = revMinutes > 0 ? pickBudget(reviews.map((c) => byId.get(c.key)!), revMinutes, today, undefined, 0).slice(0, Math.max(0, room)) : [];
+    add(revs);
+    // the block's minutes the cap left: more open cells while any, then (nothing open left) more reviews, so it is never short
+    if (used < minutes) add(pickBudget(openLeft(), minutes - used, today, undefined, Math.max(0, confirmLeft)));
+    if (used < minutes) {
+      const taken = new Set(ids);
+      add(pickBudget(reviews.filter((c) => !taken.has(c.key)).map((c) => byId.get(c.key)!), minutes - used, today, undefined, 0));
+    }
   }
-  return used < minutes && known.size ? [...ids, ...pickBudget(bc.filter((c) => known.has(c.id)), minutes - used, today, undefined, 0)] : ids;
+  // the known filler: none while the pool holds a frontier cell (KNOWN_FILL_WITH_FRONTIER)
+  const knownRoom = front ? Math.min(KNOWN_FILL_WITH_FRONTIER, minutes - used) : minutes - used;
+  return knownRoom > 0 && known.size ? [...ids, ...pickBudget([...known].map((k) => byId.get(k)!), knownRoom, today, undefined, 0)] : ids;
 }
 
 // ---------------------------------------------------------------- the split of today's minutes (DA §3.1–§3.5)
