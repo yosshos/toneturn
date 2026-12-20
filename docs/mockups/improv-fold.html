@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: the improvisation studio folds into one engine</title>
+<style>
+
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../../node_modules/@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../../node_modules/@fontsource-variable/rubik/files/rubik-hebrew-wght-normal.woff2') format('woff2'); unicode-range: U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+html, body { margin: 0; height: 100%; }
+body { background: #17102a; font-family: 'Rubik Variable', Rubik, system-ui, 'Segoe UI', Arial, sans-serif; color: #1e1033; overflow: hidden; }
+button { font: inherit; color: inherit; }
+bdi { unicode-bidi: isolate; }
+.nw { white-space: nowrap; }
+
+/* ===== page chrome (viewer; not app UI) ===== */
+#viewer { position: fixed; inset: 0; display: flex; flex-direction: column; color: #f3eeff; }
+.vtop { display: flex; align-items: center; gap: 10px; padding: 8px 14px; min-height: 44px; font-size: 14px; flex-wrap: wrap; background: #1e1033; }
+.vtop .cnt { font-variant-numeric: tabular-nums; color: #cbbfe6; flex: none; }
+.vtop select { font: inherit; background: #33274b; color: inherit; border: 1px solid #44365f; border-radius: 8px; padding: 4px 8px; max-width: 46vw; }
+.vbtn { height: 36px; min-width: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid #44365f; background: #2a2040; color: #f3eeff; display: inline-grid; place-items: center; cursor: pointer; flex: none; }
+.vbtn:hover { background: #3a2d58; }
+.vbtn:disabled { opacity: .4; cursor: default; }
+.sp { flex: 1; }
+.vcap { padding: 8px 16px; font-size: 13.5px; line-height: 1.45; color: #d9cff0; background: #221840; min-height: 20px; }
+.vcap b { color: #fff; font-weight: 600; }
+.vmid { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #17102a; position: relative; }
+#fit { transform-origin: center center; flex: none; }
+#doc { position: absolute; inset: 0; background: #e9e4f1; color: #1e1033; overflow: auto; padding: 18px; display: none; z-index: 5; }
+#doc.open { display: block; }
+#doc .in { max-width: 1100px; margin: 0 auto; font-size: 13.5px; line-height: 1.5; color: #2c2140; }
+#doc h1 { font-size: 19px; font-weight: 600; margin: 0 0 6px; }
+#doc h2 { font-size: 16px; margin: 18px 0 6px; }
+#doc table { border-collapse: collapse; width: 100%; background: #fff; border-radius: 10px; overflow: hidden; }
+#doc td, #doc th { text-align: start; padding: 6px 10px; border-bottom: 1px solid #ebe4f5; vertical-align: top; }
+#doc th { font-weight: 600; background: #f4effb; }
+#doc td:first-child { white-space: nowrap; color: #66597d; font-weight: 600; }
+#doc td.rec { color: #2c2140; }
+#doc ul { margin: 0; padding-inline-start: 22px; }
+#doc li { margin: 0 0 4px; }
+#doc code { font-size: 12.5px; background: #f3eeff; padding: 0 4px; border-radius: 4px; }
+body.shot { background: #fff; overflow: visible; height: auto; }
+body.shot #viewer { position: static; display: block; }
+body.shot .vtop, body.shot .vcap { display: none; }
+body.shot .vmid { display: block; background: none; overflow: visible; }
+
+/* ===== app tokens: src/studio.css + studio-chrome.css (c2) + feedback.css, light theme ===== */
+.scr { --bg: #fbf8ff; --card: #ffffff; --card-2: #f5f0fc; --ink: #1e1033; --ink-c: #1e1033; --ink-soft: #3b2a5c; --ink-dim: #66597d; --line: #ebe4f5; --line-strong: #ddd3ec;
+  --acc: #6d28d9; --soft: #efe7ff; --ok: #15803d; --now: #ffd43b; --teal: #12c9b4; --pink: #ff5fa2; --lilac: #a78bfa;
+  --along: #857aa3;
+  position: relative; overflow: hidden; background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.35; display: flex; flex-direction: column; text-align: start; box-sizing: border-box; }
+.phone { border-radius: 26px; padding: 8px; background: #2a2238; box-shadow: 0 10px 30px rgba(0,0,0,.35); width: max-content; }
+.phone .scr { width: 390px; height: 844px; border-radius: 19px; }
+.desk { border-radius: 12px; padding: 6px; background: #2a2238; box-shadow: 0 10px 30px rgba(0,0,0,.35); width: max-content; }
+.desk .scr { width: 1280px; height: 800px; border-radius: 8px; flex-direction: row; }
+svg.li { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* ----- app chrome: side menu (1280), bottom nav (390), header ----- */
+.side { width: 226px; flex: none; border-inline-end: 1px solid var(--line); padding: 20px 14px; display: flex; flex-direction: column; gap: 2px; background: var(--bg); }
+.side .brand { font-weight: 600; font-size: 15px; margin: 4px 10px 18px; }
+.side a { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 10px; color: var(--ink-soft); font-size: 15px; }
+.side a.on { background: var(--soft); color: var(--acc); font-weight: 600; }
+.side .grp { font-size: 13px; color: var(--ink-dim); margin: 14px 10px 4px; }
+.main { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+.col { width: 100%; max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+.col.wide { max-width: 1000px; }
+.nav { display: flex; border-top: 1px solid var(--line); background: var(--card); padding: 8px 0 14px; flex: none; }
+.nav a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px; color: var(--ink-dim); }
+.nav a.on { color: var(--acc); font-weight: 600; }
+.hd { display: flex; align-items: center; gap: 8px; padding: 14px 14px 6px; flex: none; }
+.ib { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--acc); box-sizing: border-box; }
+.ib.plain { border: 0; background: none; }
+.hd h2 { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.15; flex: 1; min-width: 0; }
+.hd h2.sm { font-size: 17px; }
+.lbody { padding: 2px 14px 12px; display: flex; flex-direction: column; flex: 1; overflow: hidden; gap: 8px; }
+.lbody > * { flex-shrink: 0; }
+.sm-title { font-size: 22px; font-weight: 600; margin: 16px 16px 6px; }
+
+/* ----- Drills step list (Drills.tsx FamilyView .drill-level rows) with the CLOSED row ----- */
+.pcard { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: var(--soft); border: 1px solid #d9c9fb; }
+.pcard b { display: block; font-weight: 600; }
+.pcard small { color: var(--ink-soft); font-size: 13px; }
+.pcard .play { color: var(--acc); margin-top: 3px; }
+.list { display: grid; gap: 8px; }
+.lv { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--card-2); text-align: start; position: relative; }
+.lv .n { font-weight: 650; font-size: 18px; color: #8a6d1d; width: 14px; text-align: center; }
+.lv .tt { display: block; font-size: 15px; }
+.lv small.m { display: block; color: var(--ink-dim); font-size: 13px; line-height: 1.35; margin-top: 2px; }
+.lv.cur { border-color: var(--acc); }
+.lv.done { border-color: color-mix(in srgb, var(--ok) 50%, transparent); }
+.lad { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ink-soft); white-space: nowrap; }
+.bars { display: inline-flex; gap: 2px; align-items: flex-end; height: 12px; }
+.bars i { width: 3px; background: #d8d0e6; border-radius: 1px; }
+.bars i.f { background: var(--acc); }
+/* the closed look, as built (docs/mock-closed-step.html): same card, dim ink (not opacity), dashed edge, lock in the ladder's slot, one Needs line in the accent */
+.lv.closed { background: #fcfaff; border-style: dashed; border-color: #d6cbe8; }
+.lv.closed .n, .lv.closed .tt, .lv.closed .lad { color: var(--ink-dim); }
+.need { display: flex; align-items: flex-start; gap: 3px; margin-top: 4px; font-size: 13px; font-weight: 500; color: var(--acc); line-height: 1.3; }
+.need svg { width: 14px; height: 14px; margin-top: 1px; stroke-width: 2.2; }
+.scr[dir='rtl'] .need svg { transform: scaleX(-1); }
+.lockchip { display: inline-flex; width: 22px; height: 22px; border-radius: 6px; border: 1px dashed #d6cbe8; align-items: center; justify-content: center; color: var(--ink-dim); background: #fcfaff; flex: none; }
+.lockchip svg { width: 15px; height: 15px; }
+.llegend { display: grid; gap: 6px; margin: 4px 2px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; font-size: 13px; color: var(--ink-dim); }
+.llegend p { margin: 0; font-weight: 600; color: var(--ink-soft); }
+.llegend div { display: flex; gap: 8px; align-items: flex-start; }
+.llegend dt { flex: none; margin: 0; min-width: 24px; display: flex; justify-content: center; padding-top: 1px; }
+.llegend dd { margin: 0; flex: 1; }
+.llegend .ring { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #8b5cf6; display: block; box-sizing: border-box; }
+.llegend .halo { width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px #ede4ff; display: block; }
+
+/* ----- skill-map area tile (SkillMap.tsx AreaLine) ----- */
+.tiles { display: grid; gap: 10px; }
+.tiles.two { grid-template-columns: 1fr 1fr; }
+.tile { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; display: grid; gap: 8px; position: relative; align-content: start; }
+.tile .th { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.tile .th b { font-weight: 600; font-size: 15px; }
+.kpill { background: var(--soft); color: var(--acc); font-weight: 600; font-size: 12.5px; border-radius: 99px; padding: 2px 9px; white-space: nowrap; }
+.segs { display: flex; gap: 4px; }
+.segs i { flex: 1; height: 8px; border-radius: 4px; background: #ece6f5; position: relative; overflow: hidden; }
+.segs i b { position: absolute; inset-block: 0; inset-inline-start: 0; background: var(--acc); border-radius: 4px; }
+.seglab { display: flex; gap: 4px; font-size: 11.5px; color: var(--ink-dim); }
+.seglab span { flex: 1; }
+.gap { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: 10px; background: #f8f5fd; font-size: 13px; color: var(--ink-soft); position: relative; }
+.gap .lk { color: var(--ink-dim); margin-top: 1px; flex: none; }
+.gap .lk svg { width: 16px; height: 16px; }
+.gap b { font-weight: 500; color: var(--ink-dim); }
+.gap.openish b { color: var(--ink); }
+.tabs { display: flex; gap: 6px; margin: 0 2px 4px; }
+.tabs span { font-size: 13px; padding: 5px 12px; border-radius: 99px; border: 1px solid var(--line); color: var(--ink-soft); background: var(--card); }
+.tabs span.on { background: var(--soft); border-color: #d9c9fb; color: var(--acc); font-weight: 600; }
+
+/* ----- path (Path.tsx) ----- */
+.unit { border-radius: 16px; padding: 12px 14px; background: #e9e0fb; display: flex; align-items: center; gap: 12px; }
+.unit .ub { width: 40px; height: 40px; border-radius: 10px; background: #6d28d9; color: #fff; display: grid; place-items: center; font-weight: 700; }
+.unit b { display: block; font-size: 17px; font-weight: 600; }
+.unit small { color: var(--ink-soft); font-size: 12.5px; }
+.pstaff { position: relative; height: 158px; margin: 8px 0; flex: none; }
+.pstaff .ln { position: absolute; inset-inline: 0; height: 1px; background: #ddd3ec; }
+.pstaff .bl { position: absolute; top: 34px; width: 3px; height: 41px; background: #1e1033; }
+.node { position: absolute; width: 132px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.node .tl { width: 54px; height: 54px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(60,30,110,.14); display: grid; place-items: center; position: relative; }
+.node .tl svg.gl { width: 30px; height: 30px; color: #6d28d9; }
+.node .nm { font-size: 13px; color: var(--ink-soft); line-height: 1.2; background: rgba(251,248,255,.92); padding: 0 3px; border-radius: 4px; }
+.node .nd { font-size: 12px; font-weight: 500; color: var(--acc); line-height: 1.2; background: rgba(251,248,255,.92); padding: 0 3px; border-radius: 4px; }
+.node.done .tl::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid #8b5cf6; }
+.node.closed .tl { background: #f6f2fb; box-shadow: none; border: 1.5px dashed #cbbde3; }
+.node.closed .tl svg.gl { color: #8a7fa6; }
+.node.closed .nm { color: var(--ink-dim); }
+.node .badge { position: absolute; inset-inline-end: -4px; bottom: -4px; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 1px solid #d6cbe8; display: grid; place-items: center; color: var(--ink-dim); }
+.node .badge svg { width: 13px; height: 13px; stroke-width: 2; }
+.node.cur .tl { box-shadow: 0 0 0 6px #ede4ff, 0 2px 8px rgba(60,30,110,.14); }
+
+/* ----- the Harmony step's brief page (the gate page every exercise opens with) ----- */
+.tpill { display: inline-flex; align-items: center; gap: 4px; background: #1e1033; color: #fff; border-radius: 99px; padding: 3px 10px; font-size: 13px; font-weight: 600; }
+.ctx { font-size: 13px; color: var(--ink-dim); margin: 0 2px; }
+.ctx b { font-weight: 500; color: var(--ink-soft); }
+.score { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+.brief { border-inline-start: 3px solid var(--acc); background: #f1ecf8; border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+.brief b { font-weight: 600; }
+.brief small { display: block; color: var(--ink-dim); font-size: 12.5px; margin-top: 4px; }
+.row2 { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.lbtn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 14px; padding: 12px 18px; font-weight: 600; font-size: 16px; border: 0; white-space: nowrap; }
+.lbtn.pri { background: var(--acc); color: #fff; flex: 1; }
+.lbtn.gh { background: none; color: var(--acc); text-decoration: underline; text-underline-offset: 3px; padding-inline: 6px; }
+.seg { display: inline-flex; gap: 4px; font-size: 13px; color: var(--ink-dim); align-items: center; }
+.seg span { padding: 3px 9px; border-radius: 8px; background: #f1ecf8; }
+.seg span.on { background: #cfc0f3; color: var(--ink); font-weight: 600; }
+.inrow { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; border-radius: 12px; background: #f4f0fa; font-size: 13px; color: var(--ink-soft); }
+
+/* mockup-only annotations (not app UI) */
+.tap { position: absolute; inset: -4px; border-radius: 17px; border: 2px solid #f59e0b; pointer-events: none; }
+.anno { position: absolute; background: #1e1033; color: #fff; font-size: 12px; line-height: 1.35; padding: 6px 9px; border-radius: 8px; max-width: 230px; z-index: 3; pointer-events: none; }
+
+/* ===== kit pieces used here (src/kit.css, repertoire.css, classical.css, drills.css, studio-chrome.css), light theme ===== */
+.scr { --c2-acc: var(--acc); --c2-soft: var(--soft); }
+.desk .scr { height: 1330px; }
+.side a.on0 { color: var(--acc); font-weight: 600; }
+.desk .main { min-width: 0; }
+.desk .col.wide { max-width: 1120px; padding: 0 28px; box-sizing: border-box; overflow: hidden; }
+.pg { padding: 2px 14px 14px; display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+.desk .pg { padding: 0 0 14px; }
+.pg > * { flex-shrink: 0; }
+.hd .addb { height: 36px; padding: 0 12px 0 8px; display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); font-size: 13.6px; font-weight: 700; white-space: nowrap; flex: none; box-sizing: border-box; }
+.scr[dir='rtl'] .hd .addb { padding: 0 8px 0 12px; }
+.addb svg { width: 16px; height: 16px; color: var(--acc); stroke-width: 2.4; }
+.desk .hd { padding: 20px 0 8px; }
+.desk .hd h2 { font-size: 26px; flex: 0 1 auto; margin-inline-end: auto; }
+/* k-seg (kit.css) */
+.k-seg { display: flex; background: var(--soft); border-radius: 12px; padding: 3px; gap: 2px; margin: 0 0 12px; min-width: 0; }
+.k-seg span { flex: 1 1 auto; min-width: 0; height: 34px; border-radius: 9px; display: grid; place-items: center; font: 500 14px 'Rubik Variable', sans-serif; color: var(--ink-dim); white-space: nowrap; }
+.k-seg span.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.desk .k-seg { max-width: 360px; }
+.link { color: var(--acc); font-size: 13.6px; text-decoration: underline; text-underline-offset: 3px; }
+/* lb-search */
+.lb-search { display: flex; align-items: center; gap: 8px; min-height: 44px; padding-inline: 12px 4px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--card); color: var(--ink-dim); margin: 0 0 10px; box-sizing: border-box; font-size: 16px; }
+.desk .lb-search { font-size: 14px; }
+/* portraits (placeholder: the library's own note disc; real portraits in the app) */
+.cpt { border-radius: 50%; background: var(--soft); color: var(--acc); display: grid; place-items: center; flex: none; }
+.cpt svg { width: 52%; height: 52%; stroke: none; fill: currentColor; }
+/* composers: the strip (390) and the grid (1280) */
+.lb-strip { display: flex; gap: 8px; padding: 4px 2px 8px; margin: 0 0 6px; overflow: hidden; }
+.lb-sc { flex: none; width: 62px; display: grid; justify-items: center; gap: 4px; font-size: 11px; line-height: 1.25; color: var(--ink-soft); }
+.k-gt { font: 600 13px 'Rubik Variable', sans-serif; color: var(--ink-soft); margin: 6px 2px 4px; }
+.lb-cgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 4px 0 10px; }
+.lb-cpick { display: grid; justify-items: center; align-content: start; gap: 3px; padding: 6px 2px; font-size: 12px; line-height: 1.25; color: var(--ink); }
+.lb-cpick small { color: var(--ink-dim); font-size: 11px; }
+.lb-wide { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 28px; align-items: start; }
+/* My pieces (classical.css / Pieces.tsx MyPiecesList) */
+.pc-continue { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; min-width: 0; }
+.pc-cont-hd { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.pc-cont-title { margin: 0; font-size: 15px; font-weight: 600; }
+.pc-cont-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.desk .pc-cont-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pc-cont-card { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); min-width: 0; }
+.pc-cont-top { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.pc-cont-name { flex: 1; min-width: 0; font-weight: 500; font-size: 15px; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.pc-cont-mark { flex: none; font-size: 12px; color: var(--ink-dim); }
+.pc-cont-comp, .pc-cont-line { font-size: 13px; line-height: 1.35; color: var(--ink-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-cont-bar { display: block; width: 100%; height: 6px; margin: 4px 0 2px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.pc-cont-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--acc); }
+/* the need lines (pieceNeed.tsx, class pc-cont-need) with their picks */
+.rn { margin: 2px 0 0; }
+.rn-line { display: block; margin: 0 0 4px; font-size: 13px; line-height: 1.35; color: var(--ink-soft); font-weight: 500; }
+/* k-card / folding level group (kit.css lb-lv) */
+.k-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin: 0 0 10px; min-width: 0; }
+.k-card.lb-lv { padding: 0; overflow: hidden; }
+.k-card.k-flush { padding: 2px 12px; }
+.lb-lv-h { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 58px; padding: 12px 14px; box-sizing: border-box; }
+.lb-lv-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.lb-lv-tx b { font: 500 16px/1.3 'Rubik Variable', sans-serif; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lb-lv-tx small { font-size: 13px; color: var(--ink-dim); line-height: 1.35; }
+.lb-lv-chev { color: var(--ink-dim); flex: none; transform: rotate(-90deg); width: 16px; height: 16px; }
+.lb-lv.open .lb-lv-chev { transform: rotate(90deg); }
+.lb-lv-body { border-top: 1px solid var(--line); padding: 0 12px 4px; }
+.k-pill { font-size: 12px; font-weight: 500; color: var(--acc); background: var(--soft); border-radius: 99px; padding: 2px 9px; white-space: nowrap; line-height: 1.4; }
+.k-rows { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 2px 12px; margin: 0 0 10px; }
+.lb-lv-body .k-rows, .rn .k-rows { }
+.rn .k-rows { margin: 0 0 8px; }
+.lb-lv-body .k-rows { border: 0; padding: 0; margin: 0; background: none; border-radius: 0; }
+.desk .lb-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
+.k-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 2px; border-bottom: 1px solid var(--line); box-sizing: border-box; text-align: start; }
+.k-row:last-child { border-bottom: 0; }
+.desk .lb-rows .k-row:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
+.k-row-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.k-row-tx b { font-weight: 500; font-size: 15px; line-height: 1.3; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.k-row-tx small { color: var(--ink-dim); font-size: 12px; line-height: 1.35; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.k-row-tx small .rs-fills { display: block; color: var(--acc); font-weight: 500; }
+.k-row-mk { flex: none; font-size: 12px; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+.k-row-mk.ok { color: var(--ok); font-weight: 600; }
+.lb-more { display: grid; place-items: center; height: 44px; border-top: 1px solid var(--line); margin: 0 -12px; color: var(--acc); font-weight: 600; font-size: 14px; }
+/* NEW: the two labelled sub-lists inside the open level (same look as the Drills sub-area heading, tt-sub-h) */
+.lb-sub { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; margin: 12px 2px 2px; font: 600 14px/1.3 'Rubik Variable', sans-serif; color: var(--ink); }
+.lb-sub small { font: 400 13px/1.3 'Rubik Variable', sans-serif; color: var(--ink-dim); }
+.lb-sub + .k-rows { border-top: 0; }
+.lb-lv-body .lb-sub:first-child { margin-top: 10px; }
+.k-note { margin: 4px 2px 0; font-size: 12.5px; line-height: 1.4; color: var(--ink-dim); }
+.k-note b { color: var(--ink-soft); font-weight: 600; }
+.k-note .dotm { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--acc); margin-inline-end: 6px; }
+.mine-dot { color: var(--acc); }
+/* jazz list rows (no portrait) */
+.jrow { display: flex; flex-direction: column; gap: 2px; padding: 10px 2px; border-bottom: 1px solid var(--line); min-height: 52px; box-sizing: border-box; justify-content: center; }
+.jrow:last-child { border-bottom: 0; }
+.jrow b { font-weight: 500; font-size: 15px; line-height: 1.3; }
+.jrow small { color: var(--ink-dim); font-size: 12.5px; }
+.goalc { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; margin: 0 0 10px; display: grid; gap: 2px; }
+.goalc small { font-weight: 600; color: var(--ink-dim); font-size: 13px; }
+.goalc b { font-size: 18px; font-weight: 600; }
+.goalc span { color: var(--ink-dim); font-size: 13px; text-align: end; }
+/* Drills topic page (studio-chrome.css c2-drills / tt-*) */
+.k-chips { display: flex; gap: 5px; margin: 0 0 10px; overflow: hidden; }
+.k-chip { display: inline-flex; align-items: center; height: 32px; padding: 0 9px; border: 1px solid var(--line-strong); border-radius: 99px; background: var(--card); color: var(--ink-soft); font-size: 14px; white-space: nowrap; flex: none; }
+.k-chip.on { background: var(--soft); border-color: transparent; color: var(--acc); font-weight: 500; }
+.tt-sub-h { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; font: 600 15px/1.3 'Rubik Variable', sans-serif; color: var(--ink); margin: 6px 4px 8px; }
+.tt-sub-h small { font: 400 13px/1.3 'Rubik Variable', sans-serif; color: var(--ink-dim); }
+.dr-etudes { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 12px; background: var(--card-2); }
+.dr-etudes h3 { margin: 0; font-size: 14.4px; font-weight: 600; }
+.dr-etudes .field-hint { display: block; font-size: 13px; color: var(--ink-dim); line-height: 1.35; }
+.dr-fam { display: grid; gap: 4px; text-align: start; padding: 12px 14px; border-radius: 18px; border: 1px solid var(--card-2); background: var(--card); border-inline-start: 6px solid var(--teal); }
+.dr-fam b { font-size: 16px; font-weight: 500; }
+.dr-fam small { color: var(--ink-soft); font-size: 12px; }
+.dr-fam small .fl { color: var(--acc); font-weight: 600; }
+.c2-link { color: var(--acc); font-weight: 600; font-size: 14px; padding: 6px 2px; }
+.ghost { position: relative; }
+.ring { position: absolute; inset: -5px; border: 2px dashed #f59e0b; border-radius: 14px; pointer-events: none; }
+.ringlab { position: absolute; inset-block-start: -11px; inset-inline-end: 8px; background: #1e1033; color: #fff; font-size: 11.5px; padding: 2px 8px; border-radius: 8px; z-index: 2; white-space: nowrap; }
+.empty-note { border: 1px dashed var(--line-strong); border-radius: 12px; padding: 10px 12px; color: var(--ink-dim); font-size: 12.5px; }
+.pill-prop { display: inline-block; background: #1e1033; color: #fff; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 99px; margin: 0 0 8px; align-self: flex-start; }
+/* skill map: Repertoire with two sub-area lines (SkillMap.tsx sm-subs) */
+.sm-subs { display: grid; margin-top: 2px; }
+.sm-sub { padding: 8px 0; border-top: 1px solid var(--line); display: grid; gap: 5px; }
+.sm-sub .r { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sm-sub .r b { font-weight: 500; font-size: 14px; }
+.sm-bar { display: flex; gap: 4px; }
+.sm-bar i { flex: 1; height: 5px; border-radius: 3px; background: #ece6f5; }
+.sm-bar i.f { background: var(--acc); }
+.sm-nd { font-size: 13px; line-height: 1.35; color: var(--ink-soft); }
+.tile.dim b { color: var(--ink-soft); }
+.tile.dim .kpill { background: #f1ecf8; color: var(--ink-soft); }
+.tile.dim .sub { font-size: 12.5px; color: var(--ink-dim); }
+
+/* ===== shared extra pieces for the two 2026-12-20 mockups (tokens as above) ===== */
+.desk .scr { height: 800px; }
+.scr { --acc-ink: #fff; }
+.hd .sub { display: block; font-size: 12.5px; font-weight: 400; color: var(--ink-dim); margin-top: 2px; }
+
+/* ----- Today (Workout.tsx plan card: .st-plan, .st-steps; studio-chrome c2-today) ----- */
+.tbody { padding: 6px 14px 14px; display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; overflow: hidden; }
+.desk .tbody { padding: 0 0 14px; }
+.thead { padding: 16px 16px 2px; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex: none; }
+.desk .thead { padding: 22px 0 6px; }
+.thead h1 { margin: 0; font-size: 24px; font-weight: 600; }
+.thead small { color: var(--ink-dim); font-size: 13px; }
+.plan { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.plan-h { display: flex; align-items: center; gap: 8px; }
+.eyebrow { font: 500 13px/1.2 'Rubik Variable', sans-serif; color: var(--acc); flex: 1; min-width: 0; }
+.chipc { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--ink-dim); white-space: nowrap; }
+.chipc svg { width: 15px; height: 15px; }
+.plan h2 { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.25; }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.steps li { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); min-width: 0; position: relative; }
+.steps li:last-child { border-bottom: 0; }
+.sn { width: 28px; height: 28px; border-radius: 50%; background: var(--soft); color: var(--acc); display: grid; place-items: center; font: 700 13.5px/1 'Rubik Variable', sans-serif; flex: none; }
+.steps li.cur .sn { background: var(--acc); color: var(--acc-ink); }
+.stx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.stx b { font: 600 15.2px/1.3 'Rubik Variable', sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stx small { font-size: 12.5px; line-height: 1.3; color: var(--ink-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stx small.ask { color: var(--acc); font-weight: 500; display: flex; align-items: center; gap: 2px; }
+.stx small.ask svg { width: 14px; height: 14px; stroke-width: 2.2; flex: none; }
+.scr[dir='rtl'] .stx small.ask svg { transform: scaleX(-1); }
+.minu { font: 500 13px/1 'Rubik Variable', sans-serif; color: var(--ink-dim); font-variant-numeric: tabular-nums; flex: none; direction: ltr; unicode-bidi: isolate; }
+.chg { flex: none; font-size: 13px; font-weight: 500; color: var(--acc); padding: 8px 6px; margin-inline: -2px; white-space: nowrap; }
+.cta { border: 0; display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 50px; border-radius: 14px; background: var(--acc); color: var(--acc-ink); font: 500 17px/1.2 'Rubik Variable', sans-serif; padding: 8px 14px; width: 100%; box-sizing: border-box; margin-top: 4px; overflow: hidden; }
+.cta span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cta svg { width: 18px; height: 18px; flex: none; }
+.pbar { height: 6px; border-radius: 3px; background: #ece6f5; overflow: hidden; margin-top: 2px; }
+.pbar i { display: block; height: 100%; background: var(--acc); }
+.dim-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; font-size: 13.5px; color: var(--ink-dim); display: flex; align-items: center; gap: 10px; }
+.dim-card b { color: var(--ink-soft); font-weight: 500; }
+
+/* ----- sheet (390) and dialog (1280) ----- */
+.scrim { position: absolute; inset: 0; background: rgba(30,16,51,.46); z-index: 4; }
+.sheet { position: absolute; inset-inline: 0; bottom: 0; z-index: 5; background: var(--bg); border-radius: 20px 20px 0 0; padding: 8px 14px 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 -8px 30px rgba(30,16,51,.25); box-sizing: border-box; }
+.sheet .grab { width: 38px; height: 4px; border-radius: 2px; background: var(--line-strong); align-self: center; margin-bottom: 2px; }
+.dlg { position: absolute; z-index: 5; inset-block-start: 70px; inset-inline-start: calc(50% - 280px + 113px); width: 560px; background: var(--bg); border-radius: 18px; padding: 18px 20px 18px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 18px 50px rgba(30,16,51,.35); box-sizing: border-box; }
+.scr[dir='rtl'] .dlg { inset-inline-start: auto; inset-inline-end: calc(50% - 280px - 113px); }
+.sh-h { display: flex; align-items: flex-start; gap: 8px; }
+.sh-h .t { flex: 1; min-width: 0; }
+.sh-h h3 { margin: 0; font-size: 19px; font-weight: 600; line-height: 1.25; }
+.sh-h small { color: var(--ink-dim); font-size: 13px; }
+.xb { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; color: var(--ink-soft); flex: none; margin: -4px; }
+.needbar { display: flex; align-items: flex-start; gap: 8px; padding: 9px 12px; border-radius: 12px; background: var(--soft); color: var(--acc); font-size: 13.8px; font-weight: 500; line-height: 1.35; }
+.needbar svg { width: 17px; height: 17px; flex: none; margin-top: 1px; }
+.needbar.calm { background: #f4f0fa; color: var(--ink-soft); }
+.cands { display: flex; flex-direction: column; gap: 8px; }
+.cand { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); min-width: 0; position: relative; }
+.cand.sel { border-color: var(--acc); box-shadow: 0 0 0 1px var(--acc) inset; background: #fbf8ff; }
+.cand .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cand .tx b { font-weight: 500; font-size: 15px; line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.cand .tx small { color: var(--ink-dim); font-size: 12.5px; line-height: 1.35; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.cand .tx small.fills { color: var(--acc); font-weight: 500; }
+.cand .lvm { flex: none; font-size: 12px; color: var(--ink-dim); white-space: nowrap; }
+.radio { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line-strong); flex: none; box-sizing: border-box; display: grid; place-items: center; }
+.cand.sel .radio { border-color: var(--acc); }
+.cand.sel .radio::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--acc); }
+.roles { display: flex; flex-direction: column; gap: 6px; }
+.roles .lab { font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+.rchips { display: flex; gap: 6px; }
+.rchip { flex: 1 1 0; min-width: 0; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); display: grid; place-items: center; font-size: 13.6px; color: var(--ink-soft); white-space: nowrap; }
+.rchip.on { background: var(--soft); border-color: #d9c9fb; color: var(--acc); font-weight: 600; }
+.rhint { font-size: 12.8px; color: var(--ink-dim); line-height: 1.4; }
+.sfoot { display: flex; flex-direction: column; gap: 6px; margin-top: 2px; }
+.sfoot .note { font-size: 12.5px; color: var(--ink-dim); line-height: 1.4; text-align: center; }
+.sfoot .lnk { text-align: center; color: var(--acc); font-size: 14px; font-weight: 500; padding: 6px; }
+.leg { font-size: 12.5px; color: var(--ink-dim); line-height: 1.4; display: flex; gap: 6px; align-items: flex-start; }
+.leg b { color: var(--acc); font-weight: 600; flex: none; }
+.leg.box { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; background: var(--card); flex-direction: column; gap: 4px; }
+.leg.box div { display: flex; gap: 8px; align-items: flex-start; }
+.leg.box .k { flex: none; min-width: 104px; font-weight: 600; color: var(--ink-soft); }
+
+/* ----- tags used on the map frame ----- */
+.tag { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 99px; font-size: 11.5px; font-weight: 600; white-space: nowrap; flex: none; }
+.tag.gone { background: #fde8ee; color: #9f1239; }
+.tag.same { background: var(--soft); color: var(--acc); }
+.tag.new { background: #dcf5ee; color: #0f6a57; }
+.tag.chg { background: #fff1c7; color: #6b4a00; }
+
+/* ----- the improvisation take brief (the one engine's gate page) ----- */
+.bbody { padding: 2px 14px 14px; display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; overflow: hidden; }
+.desk .bbody { padding: 0 0 14px; }
+.bbody > * { flex-shrink: 0; }
+.bhd { display: flex; align-items: center; gap: 10px; padding: 14px 14px 6px; flex: none; }
+.desk .bhd { padding: 20px 0 8px; }
+.bhd .ttl { flex: 1; min-width: 0; }
+.bhd h2 { margin: 0; font-size: 18px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bhd small { color: var(--ink-dim); font-size: 12.5px; display: block; }
+.bhd .tmp { font-size: 14px; color: var(--ink-soft); white-space: nowrap; flex: none; }
+.cardx { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.cardx > h4 { margin: 0; font-size: 13.5px; font-weight: 600; color: var(--ink-soft); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cardx > h4 small { font-weight: 400; color: var(--ink-dim); font-size: 12.5px; }
+.chart { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line-strong); border-radius: 10px; overflow: hidden; direction: ltr; background: #fff; }
+.chart span { padding: 8px 4px; text-align: center; font-size: 14.5px; font-weight: 500; border-inline-end: 1px solid var(--line); border-block-end: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.chart span:nth-child(4n) { border-inline-end: 0; }
+.chart span.mk { background: #fff4c6; }
+.chart.tune span { font-size: 13.5px; }
+.chart .sec { grid-column: 1 / -1; text-align: start; font-size: 11.5px; color: var(--ink-dim); background: #f6f2fb; padding: 3px 8px; border-inline-end: 0; font-weight: 600; letter-spacing: .02em; }
+.rule { display: flex; align-items: flex-start; gap: 10px; }
+.rule .ri { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border-radius: 7px; background: var(--soft); color: var(--acc); }
+.rule .ri svg { width: 14px; height: 14px; stroke-width: 2.2; }
+.rule .rt { flex: 1; min-width: 0; font-size: 14px; line-height: 1.35; }
+.rule .rt b { font-weight: 500; display: block; }
+.rule .rt small { color: var(--ink-dim); font-size: 12.5px; }
+.rule.duty .ri { background: #fff1c7; color: #6b4a00; }
+.rule.cons .ri { background: #dcf5ee; color: #0f6a57; }
+.hint { font-size: 12.5px; color: var(--ink-dim); line-height: 1.4; }
+.res { display: flex; align-items: flex-start; gap: 9px; font-size: 14px; line-height: 1.35; }
+.res .mk { width: 20px; height: 20px; flex: none; display: grid; place-items: center; border-radius: 50%; margin-top: 1px; }
+.res .mk svg { width: 12px; height: 12px; stroke-width: 3; }
+.res .mk.ok { background: #d9f2e1; color: var(--ok); }
+.res .mk.no { background: #fde8d0; color: #9a4b00; }
+.res small { display: block; color: var(--ink-dim); font-size: 12.5px; }
+.verdict { display: flex; align-items: center; gap: 10px; }
+.verdict .big { font-size: 30px; font-weight: 600; color: var(--ink); line-height: 1; }
+.verdict .vt { font-size: 14px; color: var(--ink-soft); line-height: 1.35; }
+.rows2 .rw { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); background: var(--card); }
+.rows2 { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.rows2 .rw:last-child { border-bottom: 0; }
+.rows2 .rw .ico { width: 36px; height: 36px; border-radius: 10px; background: var(--soft); color: var(--acc); display: grid; place-items: center; flex: none; }
+.rows2 .rw .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.rows2 .rw .tx b { font-weight: 500; font-size: 15px; }
+.rows2 .rw .tx small { color: var(--ink-dim); font-size: 12.5px; line-height: 1.35; }
+.rows2 .rw.hl { background: #fbf8ff; box-shadow: 0 0 0 1.5px var(--acc) inset; }
+.grp2 { font-size: 13px; font-weight: 600; color: var(--ink-soft); margin: 6px 2px -2px; }
+.bandrow { display: flex; gap: 8px; }
+.bandrow .bx { flex: 1 1 0; min-width: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: 8px 10px; display: flex; flex-direction: column; gap: 1px; }
+.bandrow .bx small { color: var(--ink-dim); font-size: 11.5px; }
+.bandrow .bx b { font-weight: 500; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.free { display: flex; align-items: flex-start; gap: 8px; padding: 9px 12px; border-radius: 12px; background: #f4f0fa; color: var(--ink-soft); font-size: 13.5px; line-height: 1.4; }
+.free svg { width: 17px; height: 17px; flex: none; margin-top: 1px; color: var(--ink-dim); }
+.twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+.cmp { display: flex; flex-direction: column; gap: 8px; }
+.cmp > h4 { margin: 0; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+
+.leg.box .k.s { min-width: 22px; }
+
+</style>
+</head>
+<body>
+<div id="viewer">
+  <div class="vtop">
+    <button class="vbtn" id="prev" title="Back (left arrow)">&larr; Back</button>
+    <span class="cnt" id="pos"></span>
+    <button class="vbtn" id="next" title="Next (right arrow)">Next &rarr;</button>
+    <select id="jump" aria-label="Jump to a frame"></select>
+    <span class="sp"></span>
+    <button class="vbtn" id="docbtn">Choices and differences</button>
+    <button class="vbtn" id="fs">Full screen</button>
+  </div>
+  <div class="vcap" id="cap"></div>
+  <div class="vmid"><div id="fit"></div>
+    <div id="doc"><div class="in">
+      <h1>The improvisation studio folds into one engine (proposal, 2026-12-20)</h1>
+      <p>One file, 16 views. Back / Next or the arrow keys step through them: Hebrew (7 frames), English (7 frames), then the take brief at 1280 (Hebrew, English). Light theme. Mockup only. Spec: <code>docs/SPEC-IMPROV-FOLD.md</code>.</p>
+      <h2>Choices to approve</h2>
+      <table>
+        <tr><th>Choice</th><th>What the mockup does</th></tr>
+        <tr><td>1. One take, two homes</td><td class="rec">The improvisation take (band, grading, rules, licks) is the stage take that Drills &rsaquo; Improvisation and a tune's Improvise role already share. Frames 2 and 3 are the same screen with a different form.</td></tr>
+        <tr><td>2. The studio leaves</td><td class="rec">The studio screen and its tile in Practice &rsaquo; Play go (frame 7). Its rotation, Harris, phrasing, vary, trade, rules and lick modes live on as stage forms, rules and constraints of the one take.</td></tr>
+        <tr><td>3. Rules are rotating constraints</td><td class="rec">The stage rule counts; extra rules (right hand in 3rds, a lick every 4 bars) rotate each take, are shown and measured, and never change the result (the trial legend, as built).</td></tr>
+        <tr><td>4. Free play is a tool</td><td class="rec">Tools &rsaquo; Time &rsaquo; Play-along: a band over any progression, standard or chart, with no grading and a line that says where graded improvisation lives.</td></tr>
+        <tr><td>5. Today</td><td class="rec">The improvisation block runs takes only; the studio part after them goes. Nothing to draw on Today beyond the rows already there, so no frame.</td></tr>
+      </table>
+      <h2>Differences from anything built or approved</h2>
+      <ul>
+        <li>New: the take brief draws the rule and the extra rules as two titled groups; today the gate page shows the stage's cards in one list.</li>
+        <li>New: the Play-along tool and its screen (the nearest built screen is Charts, which stays where it is).</li>
+        <li>The key in frame 3 and the tempo are illustrative (the tune page suggests a fresh key).</li>
+        <li>The map frame and the legend boxes are mockup notes, not app screens. The Practice page is drawn as plain rows.</li>
+      </ul>
+      <h2>Legend</h2>
+      <ul><li>Tags on the map: Gone, One engine, New, Changed (legend on the frame). Green mark = kept; amber dash = aim not reached (never changes the result).</li></ul>
+
+    </div></div>
+  </div>
+</div>
+<script>
+const q = new URLSearchParams(location.search);
+let L = 'en';
+const T = (en, he) => (L === 'he' ? he : en);
+const A = (s) => `<bdi>${s}</bdi>`;
+const C = (s) => `<bdi dir="ltr" class="nw">${s}</bdi>`;
+const AB = (x) => `${A('A')} / ${A('B')}`;
+const ICON = {
+  back: '<path d="M15 5l-7 7 7 7"/>', fwd: '<path d="M9 5l7 7-7 7"/>',
+  chev: '<path d="M9 6l6 6-6 6"/>',
+  sound: '<path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16.5 9a4 4 0 0 1 0 6"/>', flag: '<path d="M6 21V4h10l-2 4 2 4H6"/>',
+  book: '<path d="M4 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4z"/><path d="M20 5h-7a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h7z"/>',
+  play: '<path d="M8 5v14l11-7z" fill="currentColor"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  today: '<path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4"/>',
+  practice: '<path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/>',
+  progress: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+  rep: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><circle cx="10.5" cy="16.5" r="1.8" fill="currentColor"/><path d="M12.3 16.5V10l3 1"/>',
+  drills: '<circle cx="4.5" cy="19" r="2" fill="currentColor"/><circle cx="9.5" cy="14.7" r="2" fill="currentColor"/><circle cx="14.5" cy="10.4" r="2" fill="currentColor"/><circle cx="19.5" cy="6" r="2" fill="currentColor"/><path d="M3 22h18"/>',
+  games: '<rect x="3" y="8" width="18" height="10" rx="4"/><path d="M8 11v4M6 13h4"/><circle cx="16" cy="12" r="1" fill="currentColor"/><circle cx="18" cy="14" r="1" fill="currentColor"/>',
+  encore: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M17.8 3v3.8H14"/><circle cx="10.8" cy="15" r="1.9" fill="currentColor"/><path d="M12.7 15V8.8"/>',
+  metronome: '<path d="M9 3h6l3 18H6z"/><path d="M12 16l5-9M8.5 16h7"/>',
+  chord: '<path d="M4 6h16M4 10h16M4 14h16M4 18h16" stroke-width="1"/><ellipse cx="12" cy="16" rx="2.4" ry="1.7" fill="currentColor"/><ellipse cx="12" cy="12" rx="2.4" ry="1.7" fill="currentColor"/><ellipse cx="12" cy="8" rx="2.4" ry="1.7" fill="currentColor"/>',
+  rhythm: '<path d="M7 17V6M17 15V4M7 6l10-2"/><ellipse cx="5.3" cy="17" rx="2.2" ry="1.6" fill="currentColor"/><ellipse cx="15.3" cy="15" rx="2.2" ry="1.6" fill="currentColor"/>',
+  line: '<path d="M3 16c3-6 5-8 8-4s5 2 10-6"/><circle cx="3" cy="16" r="1.6" fill="currentColor"/><circle cx="21" cy="6" r="1.6" fill="currentColor"/>',
+};
+const ic = (k, cls = 'li', style = '') => `<svg class="${cls}" viewBox="0 0 24 24" ${style ? `style="${style}"` : ''} aria-hidden="true">${ICON[k]}</svg>`;
+const dir = () => (L === 'he' ? 'rtl' : 'ltr');
+const lvl = (n) => T(`Level ${n}`, `רמה ${n}`);
+const needs = () => T('Needs:', 'צריך קודם:');
+
+// ---------- chrome ----------
+function nav(on) {
+  const ks = ['today', 'practice', 'progress', 'me'], tx = T(['Today', 'Practice', 'Progress', 'Me'].join('|'), ['היום', 'תרגול', 'התקדמות', 'אני'].join('|')).split('|');
+  return `<div class="nav">${ks.map((k, i) => `<a class="${i === on ? 'on' : ''}">${ic(k)}<span>${tx[i]}</span></a>`).join('')}</div>`;
+}
+function side(on) {
+  const ks = ['today', 'practice', 'drills', 'rep', 'games', 'progress', 'me'];
+  const tx = T('Today|Practice|Drills|Repertoire|Games|Progress|Me', 'היום|תרגול|תרגילים|רפרטואר|משחקים|התקדמות|אני').split('|');
+  return `<nav class="side"><div class="brand">The 7th Sense</div>${ks.map((k, i) => `<a class="${i === on ? 'on' : ''}">${ic(k)}${tx[i]}</a>`).join('')}<div class="grp">${T('Tools', 'כלים')}</div><a>${ic('encore')}${T('Encore', 'הדרן')}</a><a>${ic('metronome')}${T('Metronome', 'מטרונום')}</a></nav>`;
+}
+function head(title, small = false, icons = ['sound', 'flag']) {
+  return `<div class="hd"><span class="ib plain">${ic(L === 'he' ? 'fwd' : 'back')}</span><h2 class="${small ? 'sm' : ''}">${title}</h2>${icons.map((k) => `<span class="ib">${ic(k, 'li', 'width:18px;height:18px')}</span>`).join('')}</div>`;
+}
+function wrap(size, inner, o = {}) {
+  if (size === 390) return `<div class="phone"><div class="scr" dir="${dir()}" lang="${L}">${inner}${o.nav !== undefined ? nav(o.nav) : ''}</div></div>`;
+  return `<div class="desk"><div class="scr" dir="${dir()}" lang="${L}">${side(o.side ?? 2)}<div class="main"><div class="col ${o.wide ? 'wide' : ''}">${inner}</div></div></div></div>`;
+}
+const needLine = (name) => `<span class="need"><span>${needs()} ${name()}</span>${ic('chev')}</span>`;
+const bars = (k) => `<span class="bars">${[4, 6, 8, 10, 12].map((h, i) => `<i class="${i < k ? 'f' : ''}" style="height:${h}px"></i>`).join('')}</span>`;
+const lock = () => `<span class="lad" aria-label="${T('closed', 'סגור')}">${ic('lock')}</span>`;
+
+
+const NOTE = '<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.6"/><circle cx="17.5" cy="16" r="2.6"/></svg>';
+const portrait = (s) => `<span class="cpt" style="width:${s}px;height:${s}px">${NOTE}</span>`;
+const plus = '<svg class="li" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
+const chev = (cls = 'lb-lv-chev') => `<svg class="li ${cls}" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>`;
+const searchIc = '<svg class="li" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>';
+
+// ---------- real library records (catalogue: src/content/classicalLibrary.ts, classicalPD.ts) ----------
+// kind of an étude, in the need line's words (etudes.ts ETUDE_PART_NAME)
+const KIND = { fingers: ['finger work', 'עבודת אצבעות'], figures: ['chords and moving between hands', 'אקורדים ומעבר בין הידיים'] };
+const R = {
+  minuetG:  { t: ['Minuet in G', 'מינואט בסול מז׳ור'], c: ['Petzold', 'פצולד'], cat: 'BWV Anh. 114', cls: ['Lyrical', 'לירית'], lv: 2 },
+  musette:  { t: ['Musette in D', 'מוזט ברה מז׳ור'], c: ['Anna Magdalena Notebook', 'המחברת לאנה מגדלנה'], cat: 'BWV Anh. 126', cls: ['Agile', 'זריזה'], lv: 2 },
+  clementi: { t: ['Sonatina in C, 1st movement (Allegro)', 'סונטינה בדו מז׳ור, פרק ראשון (אלגרו)'], c: ['Clementi', 'קלמנטי'], cat: 'Op. 36 No. 1', cls: ['Agile', 'זריזה'], lv: 2 },
+  candeur:  { t: ['La Candeur (Sincerity)', 'כנות'], c: ['Burgmüller', 'בורגמילר'], cat: 'Op. 100 No. 1', kind: 'figures', lv: 2 },
+  arabesque:{ t: ['Arabesque', 'ערבסקה'], c: ['Burgmüller', 'בורגמילר'], cat: 'Op. 100 No. 2', kind: 'fingers', lv: 2 },
+  pastorale:{ t: ['Pastorale', 'פסטורל'], c: ['Burgmüller', 'בורגמילר'], cat: 'Op. 100 No. 3', kind: 'fingers', lv: 2 },
+  progres:  { t: ['Progrès (Progress)', 'התקדמות'], c: ['Burgmüller', 'בורגמילר'], cat: 'Op. 100 No. 6', kind: 'fingers', lv: 3 },
+  beeth:    { t: ['Sonatina in G, first movement', 'סונטינה בסול מז׳ור, פרק ראשון'], c: ['Beethoven', 'בטהובן'], cat: 'Anh. 5 No. 1', cls: ['Lyrical', 'לירית'], lv: 2 },
+  melodic1: { t: ['Melodic Study No. 1', 'אטיוד מלודי מס׳ 1'], c: ['Czerny', 'צ׳רני'], cat: 'Op. 840 No. 1', kind: 'figures', lv: 2 },
+  horseman: { t: ['The Wild Horseman (Album for the Young, No. 8)', 'הפרש הפראי (אלבום לנוער, מס׳ 8)'], c: ['Schumann', 'שומאן'], cat: 'Op. 68 No. 8', cls: ['Agile', 'זריזה'], per: ['Romantic', 'רומנטית'], lv: 3 },
+  bartok:   { t: ['Romanian Folk Dance No. 2 (Brâul)', 'ריקוד עם רומני מס׳ 2 (בראול)'], c: ['Bartók', 'ברטוק'], cat: 'Sz. 56 No. 2', cls: ['Other style', 'סגנון אחר'], per: ['Modern', 'מודרנית'], lv: 3 },
+  adieu:    { t: ["L'Adieu (Farewell)", 'הפרידה'], c: ['Burgmüller', 'בורגמילר'], cat: 'Op. 100 No. 12', kind: 'figures', lv: 3 },
+  consol:   { t: ['Consolation', 'נחמה'], c: ['Burgmüller', 'בורגמילר'], cat: 'Op. 100 No. 13', kind: 'figures', lv: 3 },
+};
+const ti = (r) => r.t[L === 'he' ? 1 : 0];
+const cm = (r) => A(r.c[L === 'he' ? 1 : 0]);
+const kind = (r) => KIND[r.kind][L === 'he' ? 1 : 0];
+
+Object.assign(ICON, {
+  x: '<path d="M6 6l12 12M18 6L6 18"/>', clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.01"/>',
+  target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
+  dash: '<path d="M7 12h10"/>', hands: '<path d="M4 17V9M9 17V5M14 17v-8M19 17V7"/>', repeat: '<path d="M17 4l3 3-3 3"/><path d="M4 11V9a2 2 0 0 1 2-2h14"/><path d="M7 20l-3-3 3-3"/><path d="M20 13v2a2 2 0 0 1-2 2H4"/>',
+  tuner: '<path d="M12 4v8"/><path d="M5 14a7 7 0 0 1 14 0"/><circle cx="12" cy="14" r="1.6" fill="currentColor"/>', drone: '<path d="M3 12h3l2-6 3 12 3-9 2 3h5"/>',
+  mixer: '<path d="M6 4v16M12 4v16M18 4v16"/><circle cx="6" cy="9" r="2" fill="#fff"/><circle cx="12" cy="15" r="2" fill="#fff"/><circle cx="18" cy="8" r="2" fill="#fff"/>',
+  slow: '<path d="M4 12h12"/><path d="M12 7l5 5-5 5"/><path d="M20 6v12"/>',
+});
+const bd = (s) => `<bdi>${s}</bdi>`;
+const lvW = (n) => T(`Level ${n}`, `רמה ${n}`);
+function wrap2(size, inner, o = {}) {
+  if (size === 390) return `<div class="phone"><div class="scr" dir="${dir()}" lang="${L}">${inner}${o.nav === null ? '' : nav(o.nav ?? 1)}</div></div>`;
+  return `<div class="desk"><div class="scr" dir="${dir()}" lang="${L}">${side(o.side ?? 2)}<div class="main"><div class="col ${o.wide ? 'wide' : ''}">${inner}</div></div></div></div>`;
+}
+const hdr = (title, sub, right = '') => `<div class="bhd"><span class="ib plain">${ic(L === 'he' ? 'fwd' : 'back')}</span><div class="ttl"><h2>${title}</h2><small>${sub}</small></div>${right}</div>`;
+
+// ---------- the one improvisation take brief ----------
+const CHART = {
+  blues: [['F7', 'B♭7', 'F7', 'F7'], ['B♭7', 'B♭7', 'F7', 'D7'], ['Gm7', 'C7', 'F7 D7', 'Gm7 C7']],
+  autumn: [['Cm7', 'F7', 'B♭maj7', 'E♭maj7'], ['Am7♭5', 'D7', 'Gm', 'Gm']],
+};
+const chartHtml = (rows, mark, cls = '') => `<div class="chart ${cls}">${rows.flat().map((c, i) => `<span class="${mark === i ? 'mk' : ''}">${c}</span>`).join('')}</div>`;
+const rule = (kindK, icon, name, small) => `<div class="rule ${kindK}"><span class="ri">${ic(icon)}</span><span class="rt"><b>${name}</b>${small ? `<small>${small}</small>` : ''}</span></div>`;
+function brief(size, tune) {
+  const wide = size === 1280;
+  const title = tune ? bd('Autumn Leaves') : T('Blues, two choruses', 'בלוז, שני סבבים');
+  const sub = tune ? T(`${bd('Improvise')} role · ${lvW(3)} · in G minor`, `תפקיד ${bd('Improvise')} · ${lvW(3)} · בסול מינור`) : T(`Drills · Improvisation · ${lvW(3)}`, `תרגילים · אלתור · ${lvW(3)}`);
+  const tempo = tune ? '♩ 120' : '♩ 96';
+  const form = `<div class="cardx"><h4>${tune ? T('The form', 'הצורה') : T('The form: 12 bars in F', 'הצורה: 12 תיבות ב־F')}<small>${tune ? T('Section A · bars 1–8 of 32', 'חלק A · תיבות 1–8 מתוך 32') : T('2 choruses', 'שני סבבים')}</small></h4>${chartHtml(tune ? CHART.autumn : CHART.blues, null, tune ? 'tune' : '')}${tune ? `<div class="hint">${T('Your own take on the tune: its changes only. The app never serves this melody.', 'הנגינה שלכם על השיר: רק האקורדים שלו. האפליקציה לא מגישה את המנגינה הזאת.')}</div>` : ''}</div>`;
+  const band = `<div class="bandrow"><div class="bx"><small>${T('Band', 'להקה')}</small><b>${T('Swing', 'סווינג')}</b></div><div class="bx"><small>${T('Tempo', 'טמפו')}</small><b><bdi dir="ltr">${tempo}</bdi></b></div><div class="bx"><small>${T('Count-in', 'ספירה')}</small><b>${T('2 bars', 'שתי תיבות')}</b></div></div>`;
+  const rules = `<div class="cardx"><h4>${T('The rule (counts toward your level)', 'הכלל (נספר לרמה)')}</h4>${rule('', 'target', T('Guide tone on each change', 'צליל מנחה בכל החלפה'), T('Land on the 3rd or 7th of every new chord.', 'לנחות על הטרצה או הספטימה של כל אקורד חדש.'))}
+    <h4 style="margin-top:4px">${T('This take’s extra rules (trial, not graded)', 'כללים נוספים לטייק הזה (ניסיון, לא משפיע על התוצאה)')}</h4>${rule('cons', 'hands', T('Right hand in 3rds', 'יד ימין בטרצות'), T('Every onset two notes a 3rd apart.', 'כל הקשה שני צלילים במרחק טרצה.'))}${rule('duty', 'repeat', T('A lick every 4 bars', 'ליק כל 4 תיבות'), T('One of your Blues licks, due for review. Any key.', 'אחד מליקי הבלוז שלכם, שהגיע זמנו לחזרה. בכל סולם.'))}
+    <div class="hint">${T('The extra rules rotate every take: the ones you used least and missed most come first, never the same set twice in a row.', 'הכללים הנוספים מתחלפים בכל טייק: קודם אלה שהכי פחות תרגלתם והחטאתם, ואף פעם לא אותה קבוצה פעמיים ברצף.')}</div></div>`;
+  const credit = tune ? `<div class="free">${ic('info')}<span>${T(`Counts toward ${bd('Improvisation')} and this tune’s ${bd('Improvise')} card, each once.`, `נספר לאלתור ולכרטיס ${bd('Improvise')} של השיר, כל אחד פעם אחת.`)}</span></div>` : '';
+  const go = `<button class="cta">${ic('play')}<span>${T('Start', 'להתחיל')}</span></button>`;
+  const body = wide ? `<div class="bbody"><div class="twocol"><div class="cmp">${form}${band}${credit}</div><div class="cmp">${rules}${go}</div></div></div>` : `<div class="bbody">${form}${band}${rules}${credit}${go}</div>`;
+  return wrap2(size, hdr(title, sub, `<span class="tmp"><bdi dir="ltr">${tempo}</bdi></span>`) + body, { nav: tune ? 1 : 1, side: tune ? 3 : 2, wide });
+}
+
+// ---------- the result ----------
+function resultRow(ok, name, detail) { return `<div class="res"><span class="mk ${ok ? 'ok' : 'no'}">${ic(ok ? 'check' : 'dash')}</span><span>${name}<small>${detail}</small></span></div>`; }
+function debrief(size) {
+  const body = `<div class="bbody"><div class="cardx"><div class="verdict"><span class="big">${T('Clean', 'נקי')}</span><span class="vt">${T('Whole form at ', 'כל הצורה ב־')}<bdi dir="ltr">♩ 120</bdi>${T(', steady.', ', בקצב יציב.')}</span></div></div>
+    <div class="cardx"><h4>${T('The rule', 'הכלל')}</h4>${resultRow(true, T('Guide tone on each change', 'צליל מנחה בכל החלפה'), T(`Kept, ${bd('22')} of ${bd('24')}`, `נשמר, ${bd('22')} מתוך ${bd('24')}`))}
+    <h4 style="margin-top:6px">${T('This round’s rules (trial, not graded):', 'הכללים של הסבב (ניסיון, לא משפיע על התוצאה):')}</h4>${resultRow(true, T('Right hand in 3rds', 'יד ימין בטרצות'), T(`Kept, ${bd('19')} of ${bd('20')}`, `נשמר, ${bd('19')} מתוך ${bd('20')}`))}${resultRow(false, T('A lick every 4 bars', 'ליק כל 4 תיבות'), T(`${bd('2')} of ${bd('3')} windows, aim ${bd('75%')}. Bars 17–20 had no lick.`, `${bd('2')} מתוך ${bd('3')} חלונות, היעד ${bd('75%')}. בתיבות 17–20 לא היה ליק.`))}
+    <div class="leg box"><div><span class="k s">${ic('check', 'li', 'width:14px;height:14px;color:#15803d')}</span><span>${T('kept', 'נשמר')}</span></div><div><span class="k s">${ic('dash', 'li', 'width:14px;height:14px;color:#9a4b00')}</span><span>${T('aim not reached; it never changes the result', 'היעד לא הושג; זה אף פעם לא משנה את התוצאה')}</span></div></div></div>
+    <div class="free">${ic('info')}<span>${T(`Counts toward ${bd('Improvisation')} · ${lvW(3)} and this tune’s ${bd('Improvise')} card.`, `נספר לאלתור · ${lvW(3)} ולכרטיס ${bd('Improvise')} של השיר.`)}</span></div>
+    <div class="free" style="background:var(--soft);color:var(--acc)">${ic('target')}<span>${T('Next take: ', 'הטייק הבא: ')}<bdi dir="ltr">♩ 124</bdi>${T(', and a lick every 2 bars.', ', וליק כל 2 תיבות.')}</span></div>
+    <button class="cta">${ic('play')}<span>${T('Next take', 'הטייק הבא')}</span></button></div>`;
+  return wrap2(size, hdr(bd('Autumn Leaves'), T(`${bd('Improvise')} role · ${lvW(3)}`, `תפקיד ${bd('Improvise')} · ${lvW(3)}`)) + body, { side: 3 });
+}
+
+// ---------- Tools: the list and Play-along ----------
+const trow = (ico, name, line, hl, tag) => `<div class="rw ${hl ? 'hl' : ''}"><span class="ico">${ic(ico)}</span><span class="tx"><b>${name}</b>${line ? `<small>${line}</small>` : ''}</span>${tag ? `<span class="tag ${tag[0]}">${tag[1]}</span>` : ic('chev', 'li', 'width:16px;height:16px;color:var(--ink-dim)')}</div>`;
+function tools(size) {
+  const body = `<div class="bbody"><div class="grp2">${T('Pitch', 'גובה')}</div><div class="rows2">${trow('tuner', T('Tuner', 'טיונר'))}${trow('drone', T('Drone', 'צליל רקע'))}${trow('chord', T('Chord finder', 'מאתר אקורדים'))}${trow('chord', T('Chord builder', 'בונה אקורדים'))}</div>
+    <div class="grp2">${T('Time', 'זמן')}</div><div class="rows2">${trow('metronome', T('Metronome', 'מטרונום'))}${trow('rhythm', T('Groove trainer', 'מאמן גרוב'))}${trow('line', T('Play-along', 'נגינה עם להקה'), T('Free play with a band, over any progression or chart. Not graded.', 'נגינה חופשית עם להקה, על כל מהלך או צ׳ארט. בלי ציון.'), true, ['new', T('New', 'חדש')])}</div>
+    <div class="grp2">${T('Listen', 'האזנה')}</div><div class="rows2">${trow('slow', T('Slow down', 'האטה'))}${trow('mixer', T('Mixer', 'מיקסר'))}</div>
+    <div class="leg"><b>${T('New', 'חדש')}</b><span>${T('the only change on this page.', 'השינוי היחיד בעמוד הזה.')}</span></div></div>`;
+  return wrap2(size, hdr(T('All tools', 'כל הכלים'), '') + body, { nav: 1 });
+}
+function along(size) {
+  const prog = (n, c, sel) => `<div class="cand ${sel ? 'sel' : ''}"><span class="radio"></span><div class="tx"><b>${n}</b><small><bdi dir="ltr">${c}</bdi></small></div></div>`;
+  const body = `<div class="bbody"><div class="k-seg" style="margin-bottom:0"><span class="on">${T('Progression', 'מהלך')}</span><span>${T('Standard', 'סטנדרט')}</span><span>${T('My chart', 'הצ׳ארט שלי')}</span></div>
+    <div class="cands">${prog(T('Jazz blues', 'בלוז ג׳אזי'), 'F7 | B♭7 | F7 | F7', true)}${prog(`<bdi dir="ltr">ii–V–I</bdi>`, 'Dm7 | G7 | Cmaj7 | Cmaj7', false)}${prog(T('Rhythm changes', 'רית׳ם צ׳יינג׳ס'), 'B♭ | G7 | Cm7 | F7', false)}</div>
+    <div class="bandrow"><div class="bx"><small>${T('Band', 'להקה')}</small><b>${T('Swing', 'סווינג')}</b></div><div class="bx"><small>${T('Tempo', 'טמפו')}</small><b><bdi dir="ltr">♩ 96</bdi></b></div><div class="bx"><small>${T('Key', 'סולם')}</small><b><bdi dir="ltr">F</bdi></b></div></div>
+    <div class="free">${ic('info')}<span>${T('Free play. Nothing here is graded or counted toward your level. For graded improvisation, use Drills or a tune’s Improvise role.', 'נגינה חופשית. כאן אין ציון ושום דבר לא נספר לרמה. לאלתור עם ציון: תרגילים, או תפקיד Improvise של שיר.')}</span></div>
+    <button class="cta">${ic('play')}<span>${T('Play', 'לנגן')}</span></button></div>`;
+  return wrap2(size, hdr(T('Play-along', 'נגינה עם להקה'), T('Tools · Time', 'כלים · זמן')) + body, { nav: 1 });
+}
+
+// ---------- Practice page, after ----------
+const prow = (ico, name, line, tag) => `<div class="rw"><span class="ico">${ic(ico)}</span><span class="tx"><b>${name}</b><small>${line}</small></span>${tag ? `<span class="tag ${tag[0]}">${tag[1]}</span>` : ic('chev', 'li', 'width:16px;height:16px;color:var(--ink-dim)')}</div>`;
+function practice(size) {
+  const body = `<div class="bbody"><div class="grp2">${T('Play', 'לנגן')}</div><div class="rows2">${prow('rep', T('Repertoire', 'רפרטואר'), T('Jazz and classical: standards, pieces and études', 'ג׳אז וקלאסי: סטנדרטים, יצירות ואטיודים'))}${prow('book', T('Library', 'ספרייה'), T('Pieces, études and jazz roots by level', 'יצירות, אטיודים ושורשי ג׳אז לפי רמה'))}</div>
+    <div class="grp2">${T('Train', 'להתאמן')}</div><div class="rows2">${prow('drills', T('Drills', 'תרגילים'), T('By exercise or by key · licks and improvisation included', 'לפי תרגיל או לפי סולם · כולל ליקים ואלתור'), ['chg', T('Text', 'טקסט')])}${prow('encore', T('Encore', 'הדרן'), T('Capture a phrase and practise it in every key', 'לתפוס פראזה ולתרגל אותה בכל הסולמות'))}${prow('games', T('Games', 'משחקים'), T('Ear, reading, rhythm', 'אוזן, קריאה, קצב'))}</div>
+    <div class="grp2">${T('Study', 'ללמוד')}</div><div class="rows2">${prow('book', T('Lessons', 'שיעורים'), T('A short explanation, then you play', 'הסבר קצר, ואז מנגנים'))}</div>
+    <div class="leg box"><div><span class="k"><span class="tag chg">${T('Text', 'טקסט')}</span></span><span>${T('one line of copy changed; the tile "Improvise" no longer exists.', 'שורת טקסט אחת השתנתה; האריח "אלתור" כבר לא קיים.')}</span></div></div></div>`;
+  return wrap2(size, hdr(T('Practice', 'תרגול'), T('Piano · Jazz', 'פסנתר · ג׳אז')) + body, { nav: 1 });
+}
+
+// ---------- the map ----------
+const mrow = (name, line, tag) => `<div class="rw"><span class="tx"><b>${name}</b><small>${line}</small></span><span class="tag ${tag[0]}">${tag[1]}</span></div>`;
+function map(size) {
+  const body = `<div class="bbody"><div class="rows2">
+    ${mrow(T('Practice · Play · Improvise', 'תרגול · לנגן · אלתור'), T('The studio: Scales, Rules, Phrase, Vary, Trade, Lick.', 'הסטודיו: סולמות, כללים, משפט, וריאציה, חילופים, ליק.'), ['gone', T('Gone', 'יוצא')])}
+    ${mrow(T('Drills · Improvisation', 'תרגילים · אלתור'), T('The one take: stages, rules, licks, the studio’s forms as stages.', 'הטייק האחד: שלבים, כללים, ליקים, הצורות של הסטודיו כשלבים.'), ['same', T('One engine', 'מנוע אחד')])}
+    ${mrow(T('Repertoire · Standards · Improvise', 'רפרטואר · סטנדרטים · Improvise'), T('The same take on the tune’s own changes.', 'אותו טייק על האקורדים של השיר.'), ['same', T('One engine', 'מנוע אחד')])}
+    ${mrow(T('Tools · Play-along', 'כלים · נגינה עם להקה'), T('Free play over a chart or progression. Not graded.', 'נגינה חופשית על צ׳ארט או מהלך. בלי ציון.'), ['new', T('New', 'חדש')])}
+    ${mrow(T('Today · Improvisation block', 'היום · בלוק אלתור'), T('Takes only; the studio part after them goes.', 'טייקים בלבד; חלק הסטודיו שאחריהם יוצא.'), ['chg', T('Changed', 'משתנה')])}
+    ${mrow(T('Improvisation round', 'סבב אלתור'), T('Run by the same take, in held-out keys.', 'מופעל על ידי אותו טייק, בסולמות שמורים.'), ['chg', T('Changed', 'משתנה')])}
+  </div>
+  <div class="leg box"><div><span class="k"><span class="tag gone">${T('Gone', 'יוצא')}</span></span><span>${T('the screen is deleted', 'המסך נמחק')}</span></div><div><span class="k"><span class="tag same">${T('One engine', 'מנוע אחד')}</span></span><span>${T('stays, now the only improvisation take', 'נשאר, והוא עכשיו טייק האלתור היחיד')}</span></div><div><span class="k"><span class="tag new">${T('New', 'חדש')}</span></span><span>${T('a new place', 'מקום חדש')}</span></div><div><span class="k"><span class="tag chg">${T('Changed', 'משתנה')}</span></span><span>${T('same place, different content', 'אותו מקום, תוכן אחר')}</span></div></div>
+  <div class="free">${ic('info')}<span>${T('Measurement is unchanged: every take still credits Improvisation (and the tune card), by the same pass rules.', 'המדידה לא משתנה: כל טייק עדיין נספר לאלתור (ולכרטיס השיר), באותם כללי מעבר.')}</span></div></div>`;
+  return wrap2(size, hdr(T('Where improvisation lives', 'איפה האלתור גר'), T('Mockup map, not an app screen', 'מפה לשרטוט, לא מסך באפליקציה')) + body, { nav: null });
+}
+
+const FRAMES = [
+  { id: 'map', t: 'Map: what moves where', cap: 'Not an app screen: the six places that change, each tagged (legend under the list). One improvisation take stays, in two homes; the studio screen goes; free play gets a Tools place.', f: map },
+  { id: 'drills', t: 'Drills › Improvisation: the take brief', cap: 'The gate page every exercise opens with, for an Improvisation stage. The rule counts (the stage card); the extra rules are the studio\'s constraints and lick duties, shown and measured, never changing the result (trial legend, as built). Today\'s B11 constraint engine, now the only one.', f: (s) => brief(s, false) },
+  { id: 'tune', t: 'Repertoire › Autumn Leaves › Improvise: same brief', cap: 'Same screen, same rules, same band; only the form is the tune\'s own changes and a credit line says each area is credited once. The key shown is illustrative (the tune page suggests a fresh key).', f: (s) => brief(s, true) },
+  { id: 'debrief', t: 'The result: rules named, never a bare not-yet', cap: 'Clean on the stage rule; the lick duty missed its aim and says so with numbers, under the trial legend. Next take names its next step (tempo, and the duty tightens).', f: debrief },
+  { id: 'tools', t: 'All tools: Play-along joins Time', cap: 'The only change on the page: one new row in the Time group, tagged New (legend under the list).', f: tools },
+  { id: 'along', t: 'Tools › Play-along: ungraded free play', cap: 'Pick a progression, a standard or one of my charts; the band, tempo and key; the note says plainly that nothing is graded and where graded improvisation lives. No result screen, no rules.', f: along },
+  { id: 'practice', t: 'Practice page after: the Improvise tile is gone', cap: 'Play keeps Repertoire and Library. Drills\' line gains "and improvisation". Practice page drawn as plain rows; the built tile look stands.', f: practice },
+];
+const VIEWS = [
+  ...['he', 'en'].flatMap((l) => ['map', 'drills', 'tune', 'debrief', 'tools', 'along', 'practice'].map((f) => ({ f, l, s: 390 }))),
+  { f: 'drills', l: 'he', s: 1280 }, { f: 'drills', l: 'en', s: 1280 },
+].map((v) => ({ ...v, f: FRAMES.find((x) => x.id === v.f) }));
+
+
+function render(v) { L = v.l; return v.f.f(v.s); }
+if (q.get('shot')) {
+  const [id, l, s] = q.get('shot').split('-');
+  document.body.classList.add('shot');
+  const v = VIEWS.find((x) => x.f.id === id && x.l === l && x.s === +s);
+  document.getElementById('fit').innerHTML = render(v);
+} else {
+  let i = 0;
+  const $ = (id) => document.getElementById(id);
+  VIEWS.forEach((v, k) => { const o = document.createElement('option'); o.value = k; o.textContent = `${k + 1}. ${v.f.t} · ${v.l.toUpperCase()} ${v.s}`; $('jump').appendChild(o); });
+  const show = () => {
+    const v = VIEWS[i];
+    $('fit').innerHTML = render(v);
+    $('cap').innerHTML = `<b>${v.f.t}</b> · ${v.l === 'he' ? 'Hebrew' : 'English'} ${v.s} px<br>${v.f.cap}`;
+    $('pos').textContent = `${i + 1} / ${VIEWS.length}`;
+    $('prev').disabled = i === 0; $('next').disabled = i === VIEWS.length - 1; $('jump').value = i;
+    const mid = document.querySelector('.vmid'), el = $('fit').firstElementChild;
+    const w = el.offsetWidth, h = el.offsetHeight;
+    const sc = Math.min((mid.clientWidth - 20) / w, (mid.clientHeight - 20) / h, 1);
+    $('fit').style.transform = `scale(${sc})`;
+    history.replaceState(null, '', `#${i + 1}`);
+  };
+  $('prev').onclick = () => { if (i > 0) { i--; show(); } };
+  $('next').onclick = () => { if (i < VIEWS.length - 1) { i++; show(); } };
+  $('jump').onchange = () => { i = +$('jump').value; show(); };
+  $('docbtn').onclick = () => { $('doc').classList.toggle('open'); };
+  $('fs').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); };
+  addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { if (i < VIEWS.length - 1) { i++; show(); } }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { if (i > 0) { i--; show(); } }
+    else if (e.key === 'Escape') $('doc').classList.remove('open');
+  });
+  addEventListener('resize', show);
+  const h = parseInt(location.hash.slice(1), 10); if (h >= 1 && h <= VIEWS.length) i = h - 1;
+  show();
+}
+
+</script>
+</body>
+</html>

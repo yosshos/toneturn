@@ -347,8 +347,8 @@
   font-weight: 500;
   box-shadow: none;
 }
-:root:root :is(.chip.on, button.chip.on, .chip[aria-pressed='true'], .chip[aria-selected='true'], .drill-inst .chip.on, .drill-opts .chip.on, .latency-cal .chip.on, .slot-row .chip.on, .intake-chips .chip.on, .tf-topics .chip.on, .panel-screen.settings .chip.on, .enc-screen .ch.on, .tier-chip.on),
-:root:root:root[data-theme] :is(.chip.on, button.chip.on, .chip[aria-pressed='true'], .chip[aria-selected='true'], .drill-inst .chip.on, .drill-opts .chip.on, .latency-cal .chip.on, .slot-row .chip.on, .intake-chips .chip.on, .tf-topics .chip.on, .panel-screen.settings .chip.on) {
+:root:root :is(.chip.on, button.chip.on, .chip[aria-pressed='true'], .chip[aria-selected='true'], .drill-inst .chip.on, .drill-opts .chip.on, .slot-row .chip.on, .intake-chips .chip.on, .tf-topics .chip.on, .panel-screen.settings .chip.on, .enc-screen .ch.on, .tier-chip.on),
+:root:root:root[data-theme] :is(.chip.on, button.chip.on, .chip[aria-pressed='true'], .chip[aria-selected='true'], .drill-inst .chip.on, .drill-opts .chip.on, .slot-row .chip.on, .intake-chips .chip.on, .tf-topics .chip.on, .panel-screen.settings .chip.on) {
   background: var(--st-tonal);
   color: var(--st-tonal-ink);
   border-color: transparent;

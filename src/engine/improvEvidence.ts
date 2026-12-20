@@ -34,9 +34,10 @@ import type { Verdict } from './drills/types';
 
 // ---------------------------------------------------------------------------------------------------- block tiers
 
-/** SM §4.6 the block tier of each improvisation level (charts.ts n). 14 is a tempo sub-band of 13: one tier. T7 is empty
- *  (grouped upward: a round at T7 takes T8 charts). */
-export const BLOCK_TIER: Readonly<Record<number, number>> = { 1: 1, 2: 1, 3: 2, 4: 2, 5: 3, 6: 3, 7: 4, 8: 4, 10: 4, 11: 5, 9: 6, 12: 6, 13: 8, 14: 8 };
+/** SM §4.6 the block tier of each improvisation chart (charts.ts n): since SPEC-IMPROV-FOLD Q7 (owner 2026-12-20) the
+ *  chart's place on the one ladder (`IMPROV_LEVELS[].level`, Level 0–8), the same numbers the table held (14 is a tempo
+ *  sub-band of 13: one tier; T7 is empty, grouped upward: a round at T7 takes T8 charts). */
+export const BLOCK_TIER: Readonly<Record<number, number>> = Object.fromEntries(IMPROV_LEVELS.map((l) => [l.n, l.level]));
 export const blockTierOf = (n: number): number | null => BLOCK_TIER[n] ?? null;
 export const levelOf = (n: number): ImprovLevel | undefined => IMPROV_LEVELS.find((l) => l.n === n);
 

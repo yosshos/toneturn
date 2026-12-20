@@ -124,8 +124,8 @@ describe('T9: the timing calibration in the instrument check', () => {
     expect(againShown('run')).toBe(false);
     // ready: why, Start, Skip
     const ready = body('idle');
-    expect(ready).toContain('Start (16 clicks)');
-    expect(ready).toContain('16 clicks, about 12 seconds');
+    expect(ready).toContain('data-lat-start="1"');
+    expect(ready).toContain('A count-in, then 16 clicks, about 15 seconds');
   });
 
   it('Skip records skipped for the route (the take gate does not ask again)', () => {

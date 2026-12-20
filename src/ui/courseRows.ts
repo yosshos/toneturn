@@ -41,7 +41,8 @@ export const COURSE_ROWS: Record<CourseId, string[]> = {
   ear: ['lessons', 'repertoire', 'puzzle', 'games'],
   voice: ['drills', 'licks', 'repertoire', 'games'],
   // IA 2026-12-07 (owner preview): keys also studies — Lessons and the Progression of the day under "Study".
-  keys: ['drills', 'licks', 'repertoire', 'improv', 'games', 'lessons', 'puzzle'],
+  // SPEC-IMPROV-FOLD D5 (owner 2026-12-20): no Improvise place on the piano — its one take lives in Drills › Improvisation
+  keys: ['drills', 'licks', 'repertoire', 'games', 'lessons', 'puzzle'],
   guitar: ['drills', 'licks', 'repertoire', 'improv', 'games'],
   bass: ['drills', 'licks', 'repertoire', 'improv', 'games'],
   drums: ['drills', 'repertoire', 'games', 'improv'],
@@ -59,7 +60,7 @@ export const JAZZ_ROWS: Record<CourseId, string[] | null> = {
 };
 /** The tools a course's strip shows, in their order (navRegistry.ts: the Practice tools strip, the side menu and the menu
  *  sheet all read this, then "All tools"). The kit has no pitch to tune or drone under. */
-export type ToolId = 'tuner' | 'chordfinder' | 'chordbuilder' | 'metronome' | 'drone' | 'groove' | 'slowdown' | 'mixer';
+export type ToolId = 'tuner' | 'chordfinder' | 'chordbuilder' | 'metronome' | 'drone' | 'groove' | 'slowdown' | 'mixer' | 'charts';
 /** A course's own navigation (owner 2026-12-04: the side menu always matches the screens' menus): its tools, the places
  *  it adds after its rows (none since IA 2026-12-07: the classical library is Repertoire's Classical tab, RepTabs.tsx), and the screen its Drills
  *  place opens (the voice's drills are the vocal programs). */
@@ -69,17 +70,23 @@ export interface CourseNav {
   drills: 'drills' | 'vocal';
   /** Repertoire has a Classical tab (the classical library exists for the instrument; RepTabs.tsx). */
   classicalTab: boolean;
+  /** SPEC-IMPROV-FOLD D5/D8 (owner 2026-12-20): the improvisation is one take inside Drills (the stage ladder) — no
+   *  Improvise place, no studio in the daily plan; the course's studio doors open Drills › Improvisation. The piano only:
+   *  guitar, bass, voice and ear keep the studio until each has its own ladder. */
+  improvInDrills?: true;
 }
 export const COURSE_NAV: Record<CourseId, CourseNav> = {
   // SPEC-DESIGN-PASS §6.3: the strip (at most 3 + "All tools"): drone and pitch tools in voice and ear; the tuner in
   // guitar, bass and voice, never piano or drums; the metronome everywhere. Every tool stays on the All tools page.
   ear: { tools: ['drone', 'metronome', 'slowdown'], extras: [], drills: 'drills', classicalTab: false },
   voice: { tools: ['tuner', 'drone', 'metronome'], extras: [], drills: 'vocal', classicalTab: false },
-  keys: { tools: ['metronome', 'chordbuilder', 'slowdown'], extras: [], drills: 'drills', classicalTab: true },
+  keys: { tools: ['metronome', 'chordbuilder', 'slowdown'], extras: [], drills: 'drills', classicalTab: true, improvInDrills: true },
   guitar: { tools: ['tuner', 'metronome', 'chordfinder'], extras: [], drills: 'drills', classicalTab: true },
   bass: { tools: ['tuner', 'metronome', 'groove'], extras: [], drills: 'drills', classicalTab: false },
   drums: { tools: ['metronome', 'groove', 'slowdown'], extras: [], drills: 'drills', classicalTab: false },
 };
+/** SPEC-IMPROV-FOLD: does this course's improvisation live inside Drills (CourseNav.improvInDrills)? */
+export const improvInDrills = (c: string | null | undefined): boolean => !!c && COURSE_NAV[c as CourseId]?.improvInDrills === true;
 /** The four places a course's Practice page shows as its main cards (the rows without Games). */
 export const PLACE_ROWS = ['drills', 'licks', 'repertoire', 'improv', 'lessons', 'puzzle', 'exams'];
 /** 0.67: the Ear course in exam-prep mode (was the Exams course) puts the mock exams first. */

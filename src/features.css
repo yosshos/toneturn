@@ -1826,26 +1826,6 @@
   .talk-toggle { padding: 0 10px; }
   .talk-toggle span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
-/* Timing calibration (owner, 2026-11-07) */
-.latency-cal { display: grid; gap: 10px; }
-.latency-cal h2 { margin: 0; font-size: 1.1rem; }
-.latency-cal .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.latency-cal .chip.on { background: var(--mint); border-color: var(--mint); color: #0f1020; font-weight: 700; }
-.latency-cal .lat-current { margin: 0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.latency-cal .lat-pad { width: 140px; height: 140px; justify-self: center; font-size: 2rem; }
-.latency-cal .lat-pad.warm { opacity: 0.6; }
-.latency-cal .lat-result { margin: 0; }
-.latency-cal .lat-result.done b { color: var(--mint); }
-/* ZOOMOUT-B: the take's one-time timing check per device route (LatencyGateCard): compact, one screen */
-.latency-gate { display: grid; gap: 8px; padding: 12px 14px; }
-.latency-gate p { margin: 0; }
-.latency-gate .lat-pad { width: 112px; height: 112px; justify-self: center; font-size: 1.8rem; }
-.latency-gate .lat-pad.warm { opacity: 0.6; }
-.latency-gate .drill-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-.latency-gate.late { outline: 2px solid var(--tangerine); outline-offset: 2px; }
-/* SPEC-COURSE-ENTRY mockup group 4: the run's count under the pad, and the one Done line (a host that keeps the card) */
-.latency-gate .lg-count { text-align: center; }
-.latency-gate .lg-done { font-weight: 600; font-size: 1.06rem; color: var(--ink); }
 .pc-gate-slot:empty { display: none; }
 .lat-uncal, .tr-uncal, .lat-lag { margin: 0; font-size: 0.85rem; }
 .tr-honest { margin: 4px 0 0; font-size: 0.85rem; }

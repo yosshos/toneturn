@@ -29,7 +29,7 @@ import { spellIn } from '../aids';
 import type { PitchClass } from '../pitch';
 import { specOnNeck } from '../registry/owner';
 import { twoHandsOn } from '../registry';
-import { measureStage, stageFactors, stageLine, type StageGoal } from '../improv/stageMeasure';
+import { capturedNotes, measureStage, stageFactors, stageLine, type StageGoal } from '../improv/stageMeasure';
 import { placeRaws, tfBaseline, tfMean } from './placement';
 import { countNoun } from '../plural';
 import { independenceOf, roleTakeOf, type Independence, type LhOnset, type RhOnset } from './independence';
@@ -1769,6 +1769,8 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     ...(sections ? { sections } : {}),
     ...(drill.goal.improv ? { improv } : {}),
     ...(stageM ? { stage: stageM } : {}),
+    // SPEC-IMPROV-FOLD: the take's every note with its rule verdict and hand (the transcript and the two-hand takes read it)
+    ...(goal.stage ? { captured: capturedNotes(goal.stage, bpm, played0) } : {}),
     // SPEC-LICKS-IN-IMPROV §3: the improvised line, for the lick search at the take boundary (not kept)
     ...(drill.goal.improv ? { improvLine: improvLineOf(drill, bpm, played0) } : {}),
     ...(drill.goal.improv ? (() => { const l = improvLandings(drill, bpm, played0); return l.length ? { landings: l } : {}; })() : {}),

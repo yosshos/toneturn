@@ -31,11 +31,12 @@ describe('TopicTree marks and legend', () => {
       expect(none).not.toMatch(/data-tree-legend="[^"]*above/);
     });
   }
-  it('vocabulary holds Licks and My phrases, lines holds Over a band; no internal ids rendered as text', () => {
+  it('vocabulary holds Licks and My phrases, lines has no studio row; no internal ids rendered as text', () => {
     const h = html('en', 3);
     expect(h).toContain('data-tree-extra="licks"');
     expect(h).toContain('data-tree-extra="phrases"');
-    expect(h).toContain('data-tree-extra="studio"');
+    // SPEC-IMPROV-FOLD D5: no Over-a-band studio row (the stage take is the one improvisation take)
+    expect(h).not.toContain('data-tree-extra="studio"');
     const text = h.replace(/<[^>]+>/g, ' ');
     expect(text).not.toMatch(/\b(k-[a-z]+|[a-z-]+@[a-z]+)\b/);
   });

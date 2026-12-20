@@ -1,7 +1,38 @@
 // Input latency calibration (owner, 2026-11-07): the player plays along with clicks on the input they use (screen
 // tap, MIDI key, microphone); the median offset is that input's delay, removed from every timing judgement. Pure.
 
+import { beatClicks, countInBeats, countInClicks, type TimelineClick } from './drills/timeline';
+
 export type LatencySource = 'tap' | 'midi' | 'mic';
+
+/** The play-along: the tempo, the measured clicks after the count-in, and the warm-up clicks among them that are not measured. */
+export const CAL_BPM = 90;
+export const CAL_CLICKS = 16;
+export const CAL_WARMUP = 4;
+
+export interface LatencyPlan {
+  /** The count-in's clicks (the app's standard count-in: whole bars, the device setting) then the CAL_CLICKS clicks of the run. */
+  clicks: TimelineClick[];
+  /** Counted beats of count-in. */
+  countIn: number;
+  /** The warm-up clicks at the start of the run (not measured). Offsets are read from the RUN's first click: playTimeline resolves with the heard time of `responseAt`. */
+  skip: number;
+  /** Seconds from the first count-in click to the run's first click, and to the end of the run. */
+  responseAt: number;
+  responseEnd: number;
+}
+
+/**
+ * Owner 2026-12-20: the calibration started its 16 clicks the moment the key was pressed, so the player did not know when
+ * to come in. It counts in first like every timed take (the shared count-in, a woodblock; timeline.ts countInBeats), then
+ * the 16 clicks of the run, of which the first CAL_WARMUP are warm-up. Pure.
+ */
+export function latencyPlan(bpm = CAL_BPM): LatencyPlan {
+  const beat = 60 / bpm;
+  const countIn = countInBeats(4);
+  const run = beatClicks(CAL_CLICKS, countIn, beat, 4).map((c) => ({ t: c.t, accent: c.accent }));
+  return { clicks: [...countInClicks(countIn, beat, 4), ...run], countIn, skip: CAL_WARMUP, responseAt: countIn * beat, responseEnd: (countIn + CAL_CLICKS + 0.5) * beat };
+}
 
 export interface LatencyResult {
   /** Median offset (ms, + = the input arrives late). */

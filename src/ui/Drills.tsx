@@ -32,8 +32,10 @@ import { StageShadowChips } from './StageShadowChips';
 import { SoloShadowLine } from './SoloShadowLine';
 import { soloReadingOf, soloShadowRecord } from '../engine/soloEvidence';
 import { logSoloShadow } from '../storage/soloShadow';
-import { StageConstraintChips, StageConstraintEntry } from './StageConstraintChips';
-import { axisDrill, type ConId } from '../engine/drills/variationAxes';
+import { StageConstraintChips } from './StageConstraintChips';
+import { ChartRuleResult, StageRulesBrief, type RulePick } from './StageRules';
+import { axisDrill, pickedRulesDrill, plainStageDrill, type ConId } from '../engine/drills/variationAxes';
+import { varyAcquired } from '../engine/drills/variation';
 import { withCloser } from '../engine/improv/closer';
 import { logStageShadow } from '../storage/stageShadow';
 import { diagTraceOf, patchTrace, recordDiagTrace, recordTrace, withDiagTrace, withLabel, type DiagTrace } from '../storage/takeTraces';
@@ -437,10 +439,22 @@ const T = {
   },
 };
 
+/** What the take adapter (engine/improv/blockAdapter.ts) reads of a ladder chart take. */
+export interface ChartTakeFacts {
+  n: number;
+  key: number;
+  choruses: number;
+  notes: { beat: number; midi: number; dur: number }[];
+}
+const chartFacts = (d: Drill, m: TakeMetrics): ChartTakeFacts | undefined => {
+  const b = d.goal.stage?.block;
+  return b ? { n: b.n, key: b.key, choruses: b.choruses, notes: (m.captured ?? []).map((c) => ({ beat: c.beat, midi: c.midi, dur: c.dur })) } : undefined;
+};
 const takeInfo = (d: Drill, m: TakeMetrics, band?: Omit<TakeFacts, 'bpm'>): TakeInfo => {
+  const chart = chartFacts(d, m);
   const cvs = [m.cvR, m.cvL].filter((x): x is number => x !== null);
   // SPEC-STANDARDS-LIBRARY §13.5: a take's components (LH, RH melody or improvisation) from this one measurement
-  return { verdict: m.verdict, hands: d.spec.hands, cv: cvs.length ? Math.max(...cvs) : null, ...(m.improvLine ? { improvLine: m.improvLine } : {}), ...(m.bpm ? { bpm: m.bpm } : {}), ...(band ?? {}), ...(m.perNote ? { comp: takeComponents(d, m) } : {}), acc: m.accuracy, graded: d.notes?.length ?? 0, beats: d.beats };
+  return { ...(chart ? { chart } : {}), verdict: m.verdict, hands: d.spec.hands, cv: cvs.length ? Math.max(...cvs) : null, ...(m.improvLine ? { improvLine: m.improvLine } : {}), ...(m.bpm ? { bpm: m.bpm } : {}), ...(band ?? {}), ...(m.perNote ? { comp: takeComponents(d, m) } : {}), acc: m.accuracy, graded: d.notes?.length ?? 0, beats: d.beats };
 };
 /** SPEC-PRACTICE-SESSION §11.3: what the take's stretch band reads that only the drill knows (the rest is in the item). */
 export interface TakeFacts {
@@ -455,7 +469,7 @@ export interface TakeFacts {
   /** coach.ts easyTake: clean with room to spare. */
   easy?: boolean;
 }
-export type TakeInfo = { verdict: string; hands: string; cv: number | null; /** SPEC-XP §1.8: notes right ÷ graded, the notes graded and the take's beats (the slow-tempo cap). */ acc?: number; graded?: number; beats?: number; improvLine?: TakeMetrics['improvLine']; /** §13.5 the take's components (a tune Role take reads them). */ comp?: TakeComponents; /** A level-test take (A-PM-3 step 3): no XP, no session tally, booked under clock kind `test`. */ test?: boolean } & TakeFacts;
+export type TakeInfo = { /** SPEC-IMPROV-FOLD §6.2: a take over a ladder chart (goal.stage.block): its notes from the form's first beat, for the take adapter. */ chart?: ChartTakeFacts; verdict: string; hands: string; cv: number | null; /** SPEC-XP §1.8: notes right ÷ graded, the notes graded and the take's beats (the slow-tempo cap). */ acc?: number; graded?: number; beats?: number; improvLine?: TakeMetrics['improvLine']; /** §13.5 the take's components (a tune Role take reads them). */ comp?: TakeComponents; /** A level-test take (A-PM-3 step 3): no XP, no session tally, booked under clock kind `test`. */ test?: boolean } & TakeFacts;
 /** The band facts of a take at tempo. */
 const tempoFacts = (d: Drill, st0: ItemState, m: TakeMetrics): Omit<TakeFacts, 'bpm'> => ({ stage: 'tempo', status: itemStatus(st0.takes ? st0 : undefined, d.startBpm, itemTargetBpm(d)), tier: itemTier(d), easy: easyTake(m, d) });
 /** The drill calibration with the input's calibrated delay (MIDI when a keyboard is connected, else the microphone). */
@@ -2103,7 +2117,6 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
           onExtra={(k) => {
             if (k === 'licks') onVocab?.('all');
             else if (k === 'phrases') onVocab?.('phrases');
-            else if (k === 'studio') location.hash = '#/improv';
           }}
         />
       ) : null}
@@ -2805,18 +2818,24 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   // take is put on the screen (frozen with it, like the draw above: the result, replay and "Why?" show the call just
   // heard). The salt is kept on the device until the take ends, so a reload inside the take replays the same call.
   // B5 W5: an improvisation stage's lick cards count the learner's own pool (frozen per drill: the result and replay agree)
-  const poolFreeze = useRef<{ base: Drill; d: Drill } | null>(null);
+  const poolFreeze = useRef<{ base: Drill; d: Drill; pick: RulePick | null } | null>(null);
+  // SPEC-IMPROV-FOLD §2 (owner 2026-12-20): the learner's own extra rules for the take (null: the engine's choice); the
+  // rule that counts stays the stage's. "A lick every N bars" counts the one lick picked.
+  const [rulePick, setRulePick] = useState<RulePick | null>(null);
+  const pickLicks = useMemo(() => (lickIds ?? []).flatMap((id) => { const l = lickById(id); return l ? [{ id: l.id, name: l.name }] : []; }), [lickIds]);
+  const ruleOpts = (d: Drill) => ({ licks: true, acquired: varyAcquired(items[plainStageDrill(d).itemId], 0, Date.now()) });
   const withPool = (base: Drill): Drill => {
     if (!base || base.spec.family !== 'k-istage') return base;
-    if (poolFreeze.current?.base === base) return poolFreeze.current.d;
-    let d = withLickPool(base, lickIds ?? []);
+    if (poolFreeze.current?.base === base && poolFreeze.current.pick === rulePick) return poolFreeze.current.d;
+    const picked = rulePick && base.goal.stage ? pickedRulesDrill(base, rulePick.ids, ruleOpts(base)) : base;
+    let d = withLickPool(picked, rulePick?.lick && picked.goal.stage?.constraints?.some((c) => c.id === 'duty-lick') ? [rulePick.lick] : (lickIds ?? []));
     // B11 dev preview (never in a build): `?con=steps,density` opens the stage as a round under those constraints, for
     // the design review's screenshots of the entry and the debrief
     if (import.meta.env.DEV) {
       const con = new URLSearchParams(location.search).get('con');
       if (con) for (const id of con.split(',')) d = axisDrill(d, { kind: 'con', id: id as ConId }) ?? d;
     }
-    poolFreeze.current = { base, d };
+    poolFreeze.current = { base, d, pick: rulePick };
     return d;
   };
   // SPEC-SIGHT-READING-LADDER §4 / §8: a reading item is served as the learner's current stage in its key (a, b, then c;
@@ -4476,6 +4495,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
           </p>
         ) : null}
         {cLine && !cLine.end && bandEl}
+        {cLine && !cLine.end && bandTip?.chart && <ChartRuleResult v={bandTip.chart} lang={lang} />}
         {cLine && !cLine.end && fgEl}
         {cLine && !cLine.end && diagEl}
         {cLine && !cLine.end && res && (resLine || cLine.showMe) && <DiagLine line={resLine ?? cLine.line} lang={lang} onShow={onShow} ab={resMidi} bare listenFirst={!voidsLeft(drill.itemId)} />}
@@ -4579,6 +4599,8 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
         {bar}
         {strip}
         {condEl}
+        {/* SPEC-IMPROV-FOLD §2 (frame 2): a stage take's rules, the extra ones with the picker, above the lead sheet */}
+        {drill.goal.stage && !cLine && <StageRulesBrief d={drill} lang={lang} pick={rulePick} onPick={setRulePick} licks={pickLicks} fixed={taking || counting} opts={ruleOpts(drill)} />}
         {/* Q47 (c): while Toni speaks the brief, the cursor and the bar highlight already stand on the take's first note */}
         {faded(<DrillScore drill={shownDrill(takeDrill, own)} ds={ds} beat={cBriefing && beat < 0 ? 0 : beat} lang={lang} bpm={playBpm} live={live} cue={counting} mode={fadedOn ? undefined : viewMode} onReveal={onReveal} />, { autoListen: false })}
         {stage === 'free' && <RubatoTake ctlSlot={ctlSlot} key={`${drill.itemId}:free:${take}`} autoStart={again} brief={briefFor()} briefAutoMs={COACH_BRIEF_MS} hold={cBriefing} drill={drill} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), stageDone(m, 'free', p))} onBeat={setBeat} hear={!noHear} />}
@@ -4688,9 +4710,9 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       </div>
       {/* Rule-card items: the rules on screen (they were only in the truncated title). A stage's debrief keeps them behind its
           "Details" fold (with the scales), so the review fits one screen. */}
-      {!(res && drill.goal.stage) && <RuleChips drill={drill} lang={lang} />}
-      {/* B11: an improvisation round's constraints, named under the stage's own rules */}
-      {drill.goal.stage?.constraints?.length || drill.goal.stage?.stepOff?.length ? <StageConstraintEntry g={drill.goal.stage} lang={lang} /> : null}
+      {!(res && drill.goal.stage) && !drill.goal.stage && <RuleChips drill={drill} lang={lang} />}
+      {/* SPEC-IMPROV-FOLD §2: a stage take's rules in two titled groups, the extra ones with the picker (frame 2) */}
+      {!res && drill.goal.stage && <StageRulesBrief d={drill} lang={lang} pick={rulePick} onPick={setRulePick} licks={pickLicks} fixed={taking || counting} opts={ruleOpts(drill)} />}
       {/* B5 §5.3 (RBI, memory rbi-rotation): the scale over each chord this take — the rotation's choice, named; never on a
           Barry Harris stage (no mode names). One line, the first chorus's distinct chords. */}
       {!(res && drill.goal.stage) && <StageScales drill={drill} lang={lang} />}
@@ -4777,6 +4799,8 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
           )}
           {/* AUDIT-DEPTH-3 C5 + slice 8: the rule cards of an improvised take, one compact line. With the chart on screen:
               "Rules kept in 6/8 bars" (its corner tabs counted), then each rule by its number (the chips name them). */}
+          {/* SPEC-IMPROV-FOLD §3: a ladder chart's take — its rules' verdict (and the announced round so far) under "The rule" */}
+          {bandTip?.chart && <ChartRuleResult v={bandTip.chart} lang={lang} />}
           {res.m.improv &&
             res.m.improv.length > 0 &&
             (() => {

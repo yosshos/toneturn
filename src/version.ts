@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.241.0',
+    date: '2026-12-20',
+    en: ['MIDI timing check: asked once per keyboard and speaker, never in the middle of practice; a count-in before the clicks; new look', 'One take button and one set of feedback colours in every exercise and game'],
+    he: ['בדיקת התזמון של המידי: נשאלת פעם אחת לכל מקלדת ורמקול, אף פעם לא באמצע תרגול; ספירה לפני הקליקים; עיצוב חדש', 'כפתור טייק אחד וצבעי משוב אחידים בכל התרגילים והמשחקים'],
+  },
+  {
     version: '0.240.0',
     date: '2026-12-20',
     en: ['Daily workout reaches higher: at least half the takes are from the next level, reviews take at most about a third', 'A sub-area you are ahead in gets exercises at its own level', 'Area level is the lowest required sub-area; the level test starts at your known level when it is recent', '8va lines in 33 more pieces, notes unchanged', 'Hebrew: catalogue numbers and decimals stay in order; Jazz next goal counts learned standards'],
