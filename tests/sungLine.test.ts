@@ -136,3 +136,40 @@ describe('marks, piece and time', () => {
     expect(meterPos(400, 60)).toBe(100);
   });
 });
+
+// Owner 2026-12-20: singing scale degrees in E♭ (low register), the live trace of the low notes fell below the visible area.
+import { blindTraceY, clampTraceY, sungShift, TRACE_FLOOR, TRACE_MARGIN } from '../src/engine/sungLine';
+describe('the pitch view follows the item\'s notes and the voice range', () => {
+  // E♭ major, the tonic E♭3 (51): the degrees 1 2 3 4 5 6 7 8 → 51 53 55 56 58 60 62 63
+  const EB_LOW = [51, 53, 55, 56, 58, 60, 62, 63];
+  const BOX_BOTTOM = 9; // spaces under the staff's top line (130 drawing units a system, the stave at 40)
+  const sp = 10;
+  it('an E♭ low-register item drew its trace under the box with no range (hidden ear item) or a mid range', () => {
+    // before: no saved range + hidden notes -> shift 0; the E♭3 trace sat 11.5 half spaces under the middle line
+    expect(blindTraceY(51 - TRACE_MARGIN, 0, 0, sp)).toBeGreaterThan(BOX_BOTTOM * sp * 0.93);
+    for (const range of [null, undefined, { low: 55, high: 79 }, { low: 52, high: 76 }]) expect(sungShift(range, EB_LOW)).toBe(12);
+  });
+  it('with the shift it chose, every note of the line (and the margin under it) is drawn inside the box, above the window bars', () => {
+    for (const range of [null, { low: 55, high: 79 }, { low: 43, high: 67 }, { low: 60, high: 84 }]) {
+      const shift = sungShift(range, EB_LOW);
+      for (let m = Math.min(...EB_LOW) - TRACE_MARGIN; m <= Math.max(...EB_LOW) + 2; m++) {
+        const y = blindTraceY(m, shift, 0, sp);
+        expect(y, `${m} range ${JSON.stringify(range)}`).toBeGreaterThanOrEqual(-3.6 * sp);
+        expect(y).toBeLessThanOrEqual(5.4 * sp); // above the window bars
+        expect(m + shift).toBeGreaterThanOrEqual(TRACE_FLOOR);
+      }
+    }
+  });
+  it('a line in the middle of the staff stays unshifted; the voice range still decides a low voice', () => {
+    expect(sungShift(null, [64, 66, 68])).toBe(0);
+    expect(sungShift({ low: 60, high: 79 }, [64, 66, 68])).toBe(0);
+    expect(sungShift({ low: 48, high: 64 }, [64, 66, 68])).toBe(12);
+    expect(sungShift(null, [])).toBe(0);
+  });
+  it('a wild pitch is clamped to the box edge, never under it', () => {
+    expect(clampTraceY(400, 0, sp)).toBe(8.4 * sp);
+    expect(clampTraceY(-400, 0, sp)).toBe(-3.6 * sp);
+    expect(clampTraceY(20, 0, sp)).toBe(20);
+    expect(blindTraceY(30, 0, 0, sp)).toBe(8.4 * sp);
+  });
+});

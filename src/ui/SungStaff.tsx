@@ -5,7 +5,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import type { NoteMark } from '../engine/noteMarks';
 import type { SungFrame } from '../engine/sing';
-import { BLIND_REF, diatonicPos, lineTier, lowVoice, sungLinePoints, sungPiece, timeToQ } from '../engine/sungLine';
+import { BLIND_REF, diatonicPos, lineTier, sungLinePoints, sungPiece, sungShift, timeToQ } from '../engine/sungLine';
 import { layoutPiece, type LayoutBar } from '../engine/piece/layout';
 import { ScoreView, type SungOverlay } from './ScoreView';
 import { sungLineLayout, sungMaxHeight, sungStaffView, type StaffShow, type StaffVf } from './sungStaffView';
@@ -53,9 +53,9 @@ export function SungStaff({ targets, pulse, run, frames, zero, clockZero, pass, 
     const w = box.current?.offsetWidth;
     if (w && Math.abs(w - width) > 8) setWidth(w);
   }); // eslint-disable-line react-hooks/exhaustive-deps
-  // with the notes hidden the clef must not come from them (a low line would show as the 8vb clef)
-  const low = lowVoice(range, hideNotes ? [] : targets);
-  const shift = low ? 12 : 0;
+  // the pitch view follows the item's notes (hidden or not: only the register shows) and the voice range (sungShift)
+  const shift = sungShift(range, targets);
+  const low = shift === 12;
   const onsetsKey = pulse.onsets.join(',');
   const sp = useMemo(() => sungPiece(targets, pulse.onsets, pulse.length, pulse.beat, { run, shift }), [targets.join(','), onsetsKey, pulse.length, pulse.beat, run, shift]); // eslint-disable-line react-hooks/exhaustive-deps
   const end = useMemo(() => ({ s: pulse.length, q: sp.endQ }), [pulse.length, sp.endQ]);

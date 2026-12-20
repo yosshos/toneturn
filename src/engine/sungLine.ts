@@ -242,6 +242,35 @@ export function timeToQ(t: number, onsets: readonly number[], starts: readonly n
   return end.q;
 }
 
+/** The lowest written pitch the sung staff draws a head or a trace at: A3, two ledger lines under the staff. */
+export const TRACE_FLOOR = 57;
+/** Semitones under the lowest note the line may wander (a flat attack, a drop) and still be on the screen. */
+export const TRACE_MARGIN = 3;
+
+/**
+ * The drawing's transposition (0, or 12 under a treble clef with an 8 below). The pitch view's range follows the
+ * learner's voice (the saved range, else the line) AND the item's own notes plus a margin: an E♭ line in the low
+ * register (E♭3 and down) on a voice whose range did not say "low" drew its trace under the box (owner 2026-12-20).
+ * The notes are used even when they are hidden (an ear item): only the register shows (the "8" on the clef), never a pitch.
+ */
+export function sungShift(range: { low: number; high: number } | null | undefined, targets: readonly number[]): 0 | 12 {
+  if (lowVoice(range, targets)) return 12;
+  return targets.length && Math.min(...targets) - TRACE_MARGIN < TRACE_FLOOR ? 12 : 0;
+}
+
+/**
+ * Keep the trace inside its system's box: `top` = the staff's top line (px), `sp` = a staff space. The box reaches
+ * 4 spaces above the top line and 9 under it (130 drawing units a system, the stave at 40); the window bars sit at 5.4.
+ */
+export function clampTraceY(y: number, top: number, sp: number): number {
+  return Math.max(top - 3.6 * sp, Math.min(top + 8.4 * sp, y));
+}
+
+/** Where a sung pitch is drawn when the notes are hidden: against the middle line (B4), `top` = the staff's top line. */
+export function blindTraceY(sung: number, shift: number, top: number, sp: number): number {
+  return clampTraceY(top + 2 * sp - ((diatonicPos(sung + shift) - diatonicPos(BLIND_REF)) * sp) / 2, top, sp);
+}
+
 /** A low voice reads a treble clef with an 8 below (§4.6.3): from the saved range, else from the line itself. */
 export function lowVoice(range: { low: number; high: number } | null | undefined, targets: readonly number[]): boolean {
   if (range) return (range.low + range.high) / 2 < 60;
