@@ -297,8 +297,8 @@ const PROBES: Probe[] = [
     { ear: na('Ear ranks by skills, not technique tiers'), voice: 7, keys: 8, guitar: 8, bass: 8, drums: 8 },
     (fx) => courseTopTier(fx.id)),
   probe('engine/dailyAllocation.ts DA_COURSES', [],
-    // drums and Ear have no daily allocation yet (research §1.2) — an explicit decision, not an omission
-    { ear: false, voice: true, keys: true, guitar: true, bass: true, drums: false },
+    // every course plans in the one daily plan (owner 2026-12-20: drums and Ear moved off the classic workout)
+    { ear: true, voice: true, keys: true, guitar: true, bass: true, drums: true },
     (fx) => DA_COURSES.includes(fx.id as CourseId)),
   probe('engine/axes.ts AXES (non-empty)', [],
     { ear: true, voice: true, keys: true, guitar: true, bass: true, drums: true },
@@ -419,7 +419,7 @@ const PARTIAL_TABLES: PartialTable[] = [
   { file: 'ui/StyleTaster.tsx', name: 'INST', keys: staticKeys('ui/StyleTaster.tsx', 'INST'), decl: { ear: na('no instrument taster'), voice: na('sung taster'), keys: ALL, guitar: ALL, bass: ALL, drums: ALL } },
   // string-keyed course tables (tsc cannot see them at all)
   { file: 'engine/courses.ts', name: 'INSTR', keys: runtimeKeys(INSTR), decl: { ear: na('not an instrument'), voice: na('voice steps are sung, not forPlays'), keys: ALL, guitar: ALL, bass: ALL, drums: ALL } },
-  { file: 'ui/dailyPlan.ts', name: 'CHAIN_INSTS', keys: staticKeys('ui/dailyPlan.ts', 'CHAIN_INSTS'), decl: { ear: na('not in DA_COURSES'), voice: na('vocalSource, no ladder chain'), keys: ALL, guitar: ALL, bass: ALL, drums: na('not in DA_COURSES') } },
+  { file: 'ui/dailyPlan.ts', name: 'CHAIN_INSTS', keys: staticKeys('ui/dailyPlan.ts', 'CHAIN_INSTS'), decl: { ear: na('earSource, no ladder chain (topic levels)'), voice: na('vocalSource, no ladder chain'), keys: ALL, guitar: ALL, bass: ALL, drums: na('drumsSource, no ladder chain (families)') } },
 ];
 /** The inline `({ ear: null, keys: …, … } satisfies Record<CourseId, number | null>)[co] ?? NaN` badge supplies: a null course is NaN (step 6). */
 const BADGE_SUPPLY_ABSENT: Record<CourseId, Presence>[] = [
@@ -997,7 +997,7 @@ const DECIDE = {
   'badge E04': { ear: true, voice: true, keys: false, guitar: false, bass: false, drums: false },
   'badge E05': { ear: true, voice: true, keys: false, guitar: false, bass: false, drums: false },
   'RATED_COURSES': { ear: false, voice: false, keys: true, guitar: true, bass: true, drums: true },
-  'DA_COURSES': { ear: false, voice: true, keys: true, guitar: true, bass: true, drums: false },
+  'DA_COURSES': { ear: true, voice: true, keys: true, guitar: true, bass: true, drums: true },
   'keys only': { ear: false, voice: false, keys: true, guitar: false, bass: false, drums: false },
   'game rush-fretboard': { ear: false, voice: false, keys: false, guitar: true, bass: true, drums: false },
   'game drills': { ear: false, voice: false, keys: true, guitar: true, bass: true, drums: false },

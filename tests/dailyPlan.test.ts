@@ -16,11 +16,11 @@ const settings = (o: Partial<Settings> = {}) => ({ courseStart: { keys: { report
 const plan = (o: Partial<Parameters<typeof daPlan>[0]> = {}) => daPlan({ s: settings(), ds, items: {}, course: 'keys', day: DAY, T: 30, reviewsDue: 0, view, midi: true, input: true, cover: {}, ...o });
 
 describe('daPlan (piano)', () => {
-  it('on by default, off with the classic switch, only on piano / guitar / bass', () => {
+  it('on by default, off with the classic switch, on every course (Ear and drums since 2026-12-20)', () => {
     expect(daOn({}, 'keys')).toBe(true);
     expect(daOn({ dailyPlan: 'classic' }, 'keys')).toBe(false);
-    expect(daOn({}, 'ear')).toBe(false);
-    expect(daOn({}, 'drums')).toBe(false);
+    expect(daOn({}, 'ear')).toBe(true);
+    expect(daOn({}, 'drums')).toBe(true);
   });
   it('30 minutes, daily pace: the blocks sum to 30, in the session order, no game block, every cell through the gate', () => {
     const p = plan()!;

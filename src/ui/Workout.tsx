@@ -232,7 +232,8 @@ export function blockLabel(t: Strings, b: BlockTarget, lang: Lang, id?: string):
     case 'skill':
       return t.skillNames[b.skill] ?? b.skill;
     case 'topic':
-      return TOPIC_GEN[b.topic]?.title[lang] ?? b.topic;
+      // the daily plan's Ear segment is named by its area, as every segment of the plan (the topic is its sub-line)
+      return b.axis ? axisName(courseOfLabel, b.axis, lang) : (TOPIC_GEN[b.topic]?.title[lang] ?? b.topic);
     case 'game':
       if (b.game === 'licks') return lang === 'he' ? 'חזרה על ליקים' : 'Lick review';
       if (b.game === 'pieces' || b.game === 'rep-review') return lang === 'he' ? 'חזרה על יצירה' : 'Piece review';
@@ -299,7 +300,7 @@ export function WhyChip({ target, lang }: { target: BlockTarget; lang: Lang }) {
 }
 /** A block's second line: what the caller knows about it (the key of the week, the teacher …), else the kind's line. */
 const subOf = (tx: (typeof W)['en'], b: BlockTarget, leadsTo?: string | null, subs?: Partial<Record<string, string>>): string | undefined =>
-  (b.kind === 'rung' && b.axis) || (b.kind === 'family' && b.axis) || (b.kind === 'improv' && b.root === undefined && b.mode && b.mode !== 'improv') ? undefined : b.kind === 'strengthen' && leadsTo ? leadsTo : b.kind === 'rubato' && b.items?.length ? tx.slipped : b.kind === 'improv' && b.root !== undefined ? undefined : (subs?.[b.kind] ?? tx.blockSub[b.kind]);
+  (b.kind === 'rung' && b.axis) || (b.kind === 'family' && b.axis) || (b.kind === 'topic' && b.axis) || (b.kind === 'improv' && b.root === undefined && b.mode && b.mode !== 'improv') ? undefined : b.kind === 'strengthen' && leadsTo ? leadsTo : b.kind === 'rubato' && b.items?.length ? tx.slipped : b.kind === 'improv' && b.root !== undefined ? undefined : (subs?.[b.kind] ?? tx.blockSub[b.kind]);
 
 /** W10: where you are today (no mic / quiet place / no instrument) — kept for the day; on Today and in the editor. */
 export type WorkoutCtx = { nomic: boolean; quiet: boolean; noinst: boolean };

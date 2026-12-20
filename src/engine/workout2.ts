@@ -19,7 +19,8 @@ export type BlockTarget =
   | { kind: 'warmup' }
   | { kind: 'area'; area: DomainId }
   | { kind: 'skill'; skill: SkillId }
-  | { kind: 'topic'; topic: string }
+  /** The daily plan's Ear segment: one topic level (`level`) of the area it serves (`axis`). Bare = level 1. */
+  | { kind: 'topic'; topic: string; level?: number; axis?: string }
   /** `piece`: the piece key a Repertoire review block opens (game 'rep-review'). */
   | { kind: 'game'; game: string; piece?: string }
   /** SPEC-VOICE-2 §4.4: a voice block of the daily plan — its area, the vocal levels it plays (refs) and, for the

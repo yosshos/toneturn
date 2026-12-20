@@ -231,8 +231,8 @@ describe('the release gate: the voice daily plan is on (owner decided the voice 
       expect(daOn({}, c)).toBe(true);
       expect(daOn({ dailyPlan: 'classic' }, c)).toBe(false);
     }
-    expect(daOn({}, 'ear')).toBe(false);
-    expect(daOn({}, 'drums')).toBe(false);
+    expect(daOn({}, 'ear')).toBe(true);
+    expect(daOn({}, 'drums')).toBe(true);
     // turned on, voice follows the same rule as the instruments (the plan itself is tested above, without the gate)
     expect(daOn({}, 'voice', true)).toBe(true);
     expect(daOn({ dailyPlan: 'classic' }, 'voice', true)).toBe(false);
