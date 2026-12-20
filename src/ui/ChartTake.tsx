@@ -24,6 +24,7 @@ import { localDayOf } from '../engine/localDay';
 import { ScoreView } from './ScoreView';
 import { ExtSwitch, useChartExt } from './ChartPrefs';
 import { Icon } from './icons';
+import { Button, IconButton, Tap, TakeButton, Toggle } from './kit';
 import { countNoun } from '../engine/plural';
 import { useTakeClock } from './useTakeClock';
 import { HeText } from './BidiText';
@@ -278,9 +279,7 @@ export function ChartTake({ lang, entry, settings, learner, onBack, demo }: {
   const head = (
     <>
       <div className="ct-top">
-        <button type="button" className="icon-btn ct-ib" onClick={onBack} aria-label={t.back}>
-          <Icon k="back" />
-        </button>
+        <IconButton boxed className="ct-ib" icon={<Icon k="back" />} label={t.back} onClick={onBack} />
         <div className="ct-ttl">
           <h2>
             <bdi>{entry.title[lang]}</bdi>
@@ -340,9 +339,9 @@ export function ChartTake({ lang, entry, settings, learner, onBack, demo }: {
       <SegLine s={fb} />
       {worstChanged && (
         <>
-          <button type="button" className="ct-why" onClick={() => setWhy((w) => !w)} aria-expanded={why}>
+          <Tap className="ct-why" onClick={() => setWhy((w) => !w)} aria-expanded={why}>
             {t.why}
-          </button>
+          </Tap>
           {why && (
             <span className="ct-why-t">
               <bdi dir="ltr">{pretty(worstChanged.sym)}</bdi>: <HeText text={STEP_NAME[step][lang]} lang={lang} />
@@ -355,26 +354,18 @@ export function ChartTake({ lang, entry, settings, learner, onBack, demo }: {
   const cta = (
     <div className="ct-cta">
       {clock.running ? (
-        <button type="button" className="btn ct-sec" onClick={clock.stop}>
-          {clock.counting ? `${t.count} ${clock.counting}` : t.stop}
-        </button>
+        <TakeButton className="ct-sec" state={{ k: 'stop' }} lang={lang} icon={clock.counting ? null : undefined} label={clock.counting ? `${t.count} ${clock.counting}` : t.stop} onClick={clock.stop} />
       ) : shown && sameNext ? (
         <>
-          <button type="button" className="btn ct-sec" onClick={() => setTake(null)}>
+          <Button size="lg" variant="tonal" className="ct-sec" onClick={() => setTake(null)}>
             {t.next}
-          </button>
-          <button type="button" className="btn primary ct-main" onClick={() => void start()}>
-            {t.again}
-          </button>
+          </Button>
+          <TakeButton className="ct-main" state={{ k: 'play' }} lang={lang} icon="again" label={t.again} onClick={() => void start()} />
         </>
       ) : shown ? (
-        <button type="button" className="btn primary ct-main" onClick={() => setTake(null)}>
-          {t.next}
-        </button>
+        <TakeButton className="ct-main" state={{ k: 'play' }} lang={lang} icon={null} label={t.next} onClick={() => setTake(null)} />
       ) : (
-        <button type="button" className="btn primary ct-main" onClick={() => void start()}>
-          {t.start}
-        </button>
+        <TakeButton className="ct-main" state={{ k: 'play' }} lang={lang} label={t.start} onClick={() => void start()} />
       )}
     </div>
   );
@@ -394,7 +385,7 @@ export function ChartTake({ lang, entry, settings, learner, onBack, demo }: {
           <div className="ct-side">
             <div className="ct-card">
               <p className="ct-h3">{t.keysH(lv.level)}</p>
-              <div className="ct-keys">
+              <div className="ct-keyset">
                 {keyPlan.keys.map(({ key: k, learned }) => (
                   <span key={`${k.pc}${k.minor}`} className={`ct-kc${learned ? ' done' : ''}${k.pc === toKeyRef(key).pc && k.minor === !!key.minor ? ' cur' : ''}`} dir="ltr">
                     {keyLabel(homeOfKey(k))}
@@ -419,11 +410,7 @@ export function ChartTake({ lang, entry, settings, learner, onBack, demo }: {
                   </span>
                 ))}
               </div>
-              <label className="ct-toggle">
-                <input type="checkbox" checked={showBase} onChange={(e) => setShowBase(e.target.checked)} disabled={clock.running} />
-                <i aria-hidden="true" />
-                {t.base}
-              </label>
+              <Toggle className="ct-toggle" checked={showBase} onChange={setShowBase} disabled={clock.running} label={t.base} />
             </div>
             <div className="ct-card">
               <p className="ct-h3">{t.last}</p>

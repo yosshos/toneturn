@@ -5,7 +5,7 @@ import { DEVICE_ONLY_ABOVE, MIDI_IN_MS } from '../engine/latency';
 import { e2eTakeArm, e2eTakeEnd, e2eTakeZero } from './e2eTake';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { TakeButton, type TakeBtnState } from './kit';
+import { Button, IconButton, Legend, TakeButton, type LegendItem, type TakeBtnState } from './kit';
 import { scoreInformedNotes } from '../engine/drills/pianoMic';
 import { drawnBarColumns, inferVoices, itemGroup, lineItems as staffLineItems, longerThan8Bars, type StaffItem } from '../engine/staffItems';
 import { drillPerfKinds, itemPerf, pedalAt, shownDynamics, type Clef2, type ItemPerf, type PerfKind } from '../engine/perfMarks';
@@ -202,18 +202,14 @@ export function useLineWindow(lines: number, beat: number, perLine: number, focu
   const pager =
     lines > size && follow === null ? (
       <div className="tab-pager" dir="ltr">
-        <button className="icon-btn" aria-label={aria('prevLines', unit?.lang ?? lang)} disabled={from === 0} onClick={() => setPage(Math.max(0, from - size))}>
-          <Icon k="back" />
-        </button>
+        <IconButton icon={<Icon k="back" />} label={aria('prevLines', unit?.lang ?? lang)} disabled={from === 0} onClick={() => setPage(Math.max(0, from - size))} />
         <small dir={unit?.lang === 'he' ? 'rtl' : 'ltr'} data-pager-unit={unit ? (unit.bars ? 'bars' : 'lines') : undefined}>
           {unit ? `${PAGER_WORD[unit.lang][unit.bars ? 'bars' : 'lines'][size > 1 ? 1 : 0]}\u00a0` : ''}
           <bdi dir="ltr">
             {size > 1 ? `${from + 1}–${Math.min(lines, from + size)}` : from + 1} / {lines}
           </bdi>
         </small>
-        <button className="icon-btn" aria-label={aria('nextLines', unit?.lang ?? lang)} disabled={from + size >= lines} onClick={() => setPage(Math.min(lines - size, from + size))}>
-          <Icon k="fwd" />
-        </button>
+        <IconButton icon={<Icon k="fwd" />} label={aria('nextLines', unit?.lang ?? lang)} disabled={from + size >= lines} onClick={() => setPage(Math.min(lines - size, from + size))} />
       </div>
     ) : null;
   return { from, pager };
@@ -400,12 +396,12 @@ export function EarCard({ drill, beat = -1, lang, bpm, roles }: { drill: Drill; 
       )}
       {(drill.phrase || allow !== null) && beat < 0 && (
         <div className="ear-replay" data-phrase-replay="1">
-          <button className={`btn small ${playing === 'call' ? 'primary' : 'ghost'}`} onClick={() => void replay(1, 'call')} data-replay="call">
+          <Button size="sm" variant={playing === 'call' ? 'primary' : 'ghost'} onClick={() => void replay(1, 'call')} data-replay="call">
             {lang === 'he' ? 'לשמוע שוב' : 'Hear again'}
-          </button>
-          <button className={`btn small ${playing === 'slow' ? 'primary' : 'ghost'}`} onClick={() => void replay(REPLAY_SLOW, 'slow')} data-replay="slow">
+          </Button>
+          <Button size="sm" variant={playing === 'slow' ? 'primary' : 'ghost'} onClick={() => void replay(REPLAY_SLOW, 'slow')} data-replay="slow">
             {lang === 'he' ? 'לאט יותר' : 'Slower'}
-          </button>
+          </Button>
         </div>
       )}
       {hear && beat < 0 && (
@@ -1146,7 +1142,8 @@ export function DrillStaff({ drill, fingering: fingering0 = false, result: resul
     {result?.rbr && drill.goal.rbr ? <RbrChordRow m={result.rbr} goal={drill.goal.rbr} lang={lang === 'he' ? 'he' : 'en'} /> : null}
     {/* the marks' key: outside the scrolling score box, so its list floats over the staff and is never cut */}
     {perfOn ? <PerfLegend kinds={perfKindsAll} lang={lang} titled={!!drill.goal.expr?.length} /> : null}
-    {alongNotes.length > 0 && alongHand ? <AlongLegend other={alongHand} lang={lang} graded={!!alongGraded} /> : null}
+    {/* every set of marks has a legend: the other hand's heads, and after a take the marks it left on the staff */}
+    <AlongLegend other={alongNotes.length > 0 && alongHand ? alongHand : null} lang={lang} graded={!!alongGraded} marks={result && !rhythmOnly ? MARK_KINDS.filter((k) => marked.some((r) => markOf(r, timingMs) === k)) : []} />
     {result && result.perNote.length > 0 && !rhythmOnly ? (
       <div className="score-clear-row">
         <ClearMarksButton lang={lang === 'he' ? 'he' : 'en'} onClick={() => setClearedFor(markSrc)} />
@@ -1193,8 +1190,12 @@ export function OrnamentLegend({ drill, lang }: { drill: Drill; lang: Lang }) {
   );
 }
 
+type MarkKind = 'ok' | 'early' | 'late' | 'wrong' | 'missed';
+const MARK_KINDS: readonly MarkKind[] = ['ok', 'early', 'late', 'wrong', 'missed'];
+const MARK_WORDS: Record<Lang, Record<MarkKind, string>> = { he: { ok: 'נכון', early: 'מוקדם', late: 'מאוחר', wrong: 'צליל שגוי', missed: 'חסר' }, en: { ok: 'Right', early: 'Early', late: 'Late', wrong: 'Wrong note', missed: 'Missed' } };
+
 /** One mark as a small picture (the same shapes the staff draws): a head, and the tick for early / late. */
-function MarkIcon({ k }: { k: 'ok' | 'early' | 'late' | 'wrong' | 'missed' }) {
+function MarkIcon({ k }: { k: MarkKind }) {
   return (
     <svg className={`mk-icon mk ${k}`} viewBox="0 0 30 14" aria-hidden="true" style={{ direction: 'ltr' }}>
       <ellipse cx={k === 'wrong' ? 11 : 15} cy={7} rx={5.4} ry={4} transform={`rotate(-20 ${k === 'wrong' ? 11 : 15} 7)`} className="mk-head" />
@@ -1208,17 +1209,8 @@ function MarkIcon({ k }: { k: 'ok' | 'early' | 'late' | 'wrong' | 'missed' }) {
 
 /** The key to the marks (shape + word in ink, never colour-only text; the shapes are LTR like the music). */
 export function MarkLegend({ lang }: { lang: Lang }) {
-  const L = lang === 'he' ? { ok: 'נכון', early: 'מוקדם', late: 'מאוחר', wrong: 'צליל שגוי', missed: 'חסר' } : { ok: 'Right', early: 'Early', late: 'Late', wrong: 'Wrong note', missed: 'Missed' };
-  return (
-    <p className="mark-legend" data-mark-legend="1">
-      {(['ok', 'early', 'late', 'wrong', 'missed'] as const).map((k) => (
-        <span key={k} className="ml-item">
-          <MarkIcon k={k} />
-          {L[k]}
-        </span>
-      ))}
-    </p>
-  );
+  const L = lang === 'he' ? 'he' : 'en';
+  return <Legend lang={L} items={MARK_KINDS.map((k) => ({ id: k, mark: <MarkIcon k={k} />, label: MARK_WORDS[L][k] }))} data-mark-legend="1" />;
 }
 
 export function EvennessStrip({ m, lang }: { m: TakeMetrics; lang: Lang }) {
@@ -1280,23 +1272,20 @@ const Head = ({ along }: { along: boolean }) => (
   </svg>
 );
 /** SPEC-LH-FOUNDATIONS Q6 (owner 2026-12-19): the legend of a one-hand item's two hands: the other one is shown, never sounded in a take. */
-export function AlongLegend({ other, lang, graded = false }: { other: 'L' | 'R'; lang?: Lang; /** The keyboard heard that hand too: it was graded, with the same marks (bothHands.ts). */ graded?: boolean; }) {
+/** The staff's one legend (the kit's Legend; every set of marks has one): a one-hand item's two hands, and after a take
+ *  the marks it left on the staff (only the kinds drawn). Nothing when there is neither. */
+export function AlongLegend({ other, lang, graded = false, marks = [] }: { other: 'L' | 'R' | null; lang?: Lang; /** The keyboard heard that hand too: it was graded, with the same marks (bothHands.ts). */ graded?: boolean; /** The mark kinds on the staff after a take. */ marks?: readonly MarkKind[] }) {
   const he = lang === 'he';
-  const mine = other === 'R' ? (he ? 'יד שמאל' : 'Left hand') : he ? 'יד ימין' : 'Right hand';
-  const theirs = other === 'R' ? (he ? 'יד ימין' : 'Right hand') : he ? 'יד שמאל' : 'Left hand';
-  return (
-    <div className="al-legend" data-along-legend={other}>
-      <span className="al-t">{he ? 'סימנים' : 'Marks'}</span>
-      <span>
-        <Head along={false} />
-        {he ? `${mine}: החלק שלך, נבדק` : `${mine}: your part, graded`}
-      </span>
-      <span>
-        <Head along />
-        {graded ? (he ? `${theirs}: ניגנתם גם אותה, נבדקת` : `${theirs}: you played it too, graded`) : he ? `${theirs}: להצגה, לא נבדקת` : `${theirs}: shown, not graded`}
-      </span>
-    </div>
-  );
+  const items: LegendItem[] = [];
+  if (other) {
+    const mine = other === 'R' ? (he ? 'יד שמאל' : 'Left hand') : he ? 'יד ימין' : 'Right hand';
+    const theirs = other === 'R' ? (he ? 'יד ימין' : 'Right hand') : he ? 'יד שמאל' : 'Left hand';
+    items.push({ id: 'mine', mark: <Head along={false} />, label: he ? `${mine}: החלק שלך, נבדק` : `${mine}: your part, graded` });
+    items.push({ id: 'along', mark: <Head along />, label: graded ? (he ? `${theirs}: ניגנתם גם אותה, נבדקת` : `${theirs}: you played it too, graded`) : he ? `${theirs}: להצגה, לא נבדקת` : `${theirs}: shown, not graded` });
+  }
+  for (const k of marks) items.push({ id: k, mark: <MarkIcon k={k} />, label: MARK_WORDS[he ? 'he' : 'en'][k] });
+  if (!items.length) return null;
+  return <Legend items={items} lang={he ? 'he' : 'en'} className="staff-legend" data-along-legend={other ?? undefined} data-mark-kinds={marks.length ? marks.join(' ') : undefined} />;
 }
 
 /** The band part of a bass drill as audio events (B5 drums, B11 ear prompts), in seconds from the timeline's start. */
@@ -2100,9 +2089,9 @@ export function DrillTake({ drill: drillIn, bpm, lang, onDone, onBeat, drumsOk, 
         }
       />
       {phase === 'ready' && (drill.drums || drill.band) && !askDrums && !useMidi && !drumBlocked && onDrums && (
-        <button className="link drums-route" onClick={() => onDrums(!drumsOk)} data-drums={drums ? 'on' : 'off'} data-band={drill.band && drums ? drill.band.style : undefined}>
+        <Button size="sm" variant="ghost" className="drums-route" onClick={() => onDrums(!drumsOk)} data-drums={drums ? 'on' : 'off'} data-band={drill.band && drums ? drill.band.style : undefined}>
           {drums ? (drill.band ? (lang === 'he' ? 'להקה באוזניות · להחליף לקליק' : 'Band in headphones · switch to the click') : lang === 'he' ? 'תופים באוזניות · להחליף לקליק' : 'Drums in headphones · switch to the click') : lang === 'he' ? 'קליק ברמקול · יש לי אוזניות' : 'Click on the speaker · I have headphones'}
-        </button>
+        </Button>
       )}
       {phase === 'ready' && drill.goal.free && drill.band && !drums && !askDrums && !drumBlocked && (
         // Trading (PIANO_JAZZ P2 / guitar g-impro 7): by mic on a speaker the band stays out under your bars — say why.
@@ -2112,8 +2101,9 @@ export function DrillTake({ drill: drillIn, bpm, lang, onDone, onBeat, drumsOk, 
       )}
       {phase === 'ready' && askDrums ? (
         // B5: the headphones gate — where the sound goes, so the mic hears only the player's instrument. Not a pass of anything.
-        <div className="sheet-backdrop drums-gate-backdrop">
-        <div className="sheet drums-gate" data-drums-gate="1" role="dialog" aria-modal="false">
+        // (the kit's sheet, non-modal: no close, the page stays live behind it; a choice closes it)
+        <div className="k-sheet-bg drums-gate-backdrop">
+        <div className="k-sheet drums-gate" data-drums-gate="1" role="dialog" aria-modal="false" dir={lang === 'he' ? 'rtl' : 'ltr'}>
           <p className="field-hint">
             {drum
               ? lang === 'he'
@@ -2128,12 +2118,12 @@ export function DrillTake({ drill: drillIn, bpm, lang, onDone, onBeat, drumsOk, 
                 : `This drill has drums. So the mic hears only your ${isBassDrill(drill) ? 'bass' : drill.spec.instrument === 'guitar' ? 'guitar' : drill.sung ? 'voice' : 'piano'}, they play only in headphones or over a line-in.`}
           </p>
           <div className="drill-actions">
-            <button className="btn primary" onClick={() => onDrums!(true)} data-drums-choice="headphones">
+            <Button size="md" variant="primary" onClick={() => onDrums!(true)} data-drums-choice="headphones">
               {lang === 'he' ? 'אוזניות / חיבור קווי' : 'Headphones / line-in'}
-            </button>
-            <button className="btn ghost" onClick={() => onDrums!(false)} data-drums-choice="speaker">
+            </Button>
+            <Button size="md" variant="ghost" onClick={() => onDrums!(false)} data-drums-choice="speaker">
               {lang === 'he' ? 'רמקול: רק קליק' : 'Speaker: click only'}
-            </button>
+            </Button>
           </div>
         </div>
         </div>
@@ -2141,9 +2131,9 @@ export function DrillTake({ drill: drillIn, bpm, lang, onDone, onBeat, drumsOk, 
         // RSL Quick Study Piece: time to read the score first (the player may start sooner).
         <div className="drill-prep" data-prep={prep.left}>
           <p className="field-hint">{lang === 'he' ? `זמן הכנה: קראו את התווים · ${prep.left} שנ׳` : `Prep time: read the score · ${prep.left} s`}</p>
-          <button className="btn primary" onClick={prep.skip} data-prep-ready="1">
+          <Button size="md" variant="primary" onClick={prep.skip} data-prep-ready="1">
             {lang === 'he' ? 'מוכנים' : 'Ready'}
-          </button>
+          </Button>
         </div>
       ) : phase === 'ready' ? (
         <>
@@ -2170,9 +2160,10 @@ export function DrillTake({ drill: drillIn, bpm, lang, onDone, onBeat, drumsOk, 
             // B7: which input the guitar take listens to, and the other one a tap away (never a silent switch).
             <p className="field-hint guitar-input" data-guitar-input={useMidi ? 'midi' : 'mic'}>
               {(useMidi ? GT.inputMidi : GT.inputMic)[lang]}{' '}
-              <button
-                type="button"
-                className="link"
+              <Button
+                size="sm"
+                variant="ghost"
+                className="dt-inline"
                 onClick={() => {
                   const v = useMidi ? 'mic' : 'midi';
                   setGuitarInputPref(v);
@@ -2181,7 +2172,7 @@ export function DrillTake({ drill: drillIn, bpm, lang, onDone, onBeat, drumsOk, 
                 data-guitar-input-switch="1"
               >
                 {(useMidi ? GT.useMic : GT.useMidi)[lang]}
-              </button>
+              </Button>
             </p>
           )}
           {midiMissing ? (
@@ -2200,9 +2191,9 @@ export function DrillTake({ drill: drillIn, bpm, lang, onDone, onBeat, drumsOk, 
           {uncal && (
             <p className="field-hint lat-uncal" data-lat-uncal="1">
               {UNCAL_LINE[lang === 'he' ? 'he' : 'en']}{' '}
-              <button type="button" className="link" onClick={() => reopenRouteCalibration(input.src, input.device)} data-lat-recal="1">
+              <Button size="sm" variant="ghost" className="dt-inline" onClick={() => reopenRouteCalibration(input.src, input.device)} data-lat-recal="1">
                 {lang === 'he' ? 'לכייל' : 'Calibrate'}
-              </button>
+              </Button>
             </p>
           )}
           {hear && hearNote && (
@@ -2373,23 +2364,23 @@ export function TakeResult({ m, lang, onAgain, onSlower, onNext, onFree, free = 
         </p>
       )}
       <div className="drill-actions">
-        <button className="btn" onClick={onAgain}>
-          <Icon k="again" /> {tx.again}
-        </button>
+        <Button size="md" variant="tonal" icon={<Icon k="again" />} onClick={onAgain}>
+          {tx.again}
+        </Button>
         {m.verdict !== 'clean' && !rushing && !free && (
-          <button className="btn ghost" onClick={onSlower}>
+          <Button size="md" variant="ghost" onClick={onSlower}>
             {tx.slower}
-          </button>
+          </Button>
         )}
         {onFree && !free && (
-          <button className="btn ghost" onClick={onFree} data-to-rubato="1">
+          <Button size="md" variant="ghost" onClick={onFree} data-to-rubato="1">
             {lang === 'he' ? 'פעם אחת בלי קצב' : 'Once in free time'}
-          </button>
+          </Button>
         )}
         {onNext && (
-          <button className="btn primary" onClick={onNext}>
+          <Button size="md" variant="primary" onClick={onNext}>
             {tx.next} <Icon k="fwd" />
-          </button>
+          </Button>
         )}
         {extra}
       </div>

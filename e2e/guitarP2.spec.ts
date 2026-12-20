@@ -102,8 +102,8 @@ test('mixed-meter tab: bar lines and signatures per bar (g-prog 3); a whole stan
   expect(new Set(bars!.split(/[ |]+/).filter(Boolean)).size, bars!).toBeGreaterThan(1);
   await fits(page, 'g-prog 3 drill');
   await page.screenshot({ path: 'test-results/tab-mixed.png' });
-  await page.locator('.screen-head .icon-btn').first().click();
-  await page.locator('.screen-head .icon-btn').first().click();
+  await page.locator('.screen-head :is(.icon-btn, .k-ib)').first().click();
+  await page.locator('.screen-head :is(.icon-btn, .k-ib)').first().click();
   await page.locator('[data-family-levels="g-jazz"], [data-family="g-jazz"]:not([data-family-direct])').click();
   await page.locator('[data-level="g-jazz-13"]').click();
   await page.locator('[data-level-start="g-jazz-13"], [data-level="g-jazz-13"] ~ * [data-level-start]').first().click();

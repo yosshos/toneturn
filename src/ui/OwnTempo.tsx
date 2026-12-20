@@ -8,6 +8,7 @@
 // left, + right, like the numbers); the measuring take's note is one short line under it.
 
 import { Icon } from './icons';
+import { Button, IconButton, Input, Tap } from './kit';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { chalMem, ownHoldLine, ownMarks, ownStepsTo, ownTopLine, type OwnPlan } from '../engine/challenge';
 import { tempoMark } from '../engine/drills/isoLatin';
@@ -155,11 +156,10 @@ export function OwnTempo({ lang, plan, coach, steps, onSteps, running, className
     <div className={`own-tempo${own ? ` own-${plan.kind}` : ''}${className ? ` ${className}` : ''}`} data-own-tempo={plan.kind} data-own-steps={steps} data-own-bpm={Math.round(shown)} data-own-next={v.next ? '1' : undefined} data-own-reason={v.reason ? '1' : undefined}>
       <div className="own-row">
         <span className="own-step" dir="ltr">
-          <button type="button" className="k-ib own-btn" aria-label={he ? 'לאט יותר' : 'Slower'} title={!v.down && v.reason ? v.reason : he ? 'לאט יותר' : 'Slower'} disabled={!v.down} onClick={() => onSteps(steps - 1)} data-own-down="1">
-            <Icon k="minus" size={14} />
-          </button>
+          <IconButton className="own-btn" icon={<Icon k="minus" size={14} />} label={he ? 'לאט יותר' : 'Slower'} title={!v.down && v.reason ? v.reason : he ? 'לאט יותר' : 'Slower'} disabled={!v.down} onClick={() => onSteps(steps - 1)} data-own-down="1" />
           {typing ? (
-            <input
+            <Input
+              size="sm"
               className="own-bpm own-type"
               type="number"
               inputMode="numeric"
@@ -175,23 +175,21 @@ export function OwnTempo({ lang, plan, coach, steps, onSteps, running, className
               data-own-type="1"
             />
           ) : (
-            <button type="button" className="own-bpm own-bpm-tap" aria-live="polite" title={he ? 'הקלידו קצב' : 'Type a tempo'} onClick={() => setTyping(true)} data-own-tap="1">
+            <Tap className="own-bpm own-bpm-tap" aria-live="polite" title={he ? 'הקלידו קצב' : 'Type a tempo'} onClick={() => setTyping(true)} data-own-tap="1">
               {v.next && <small className="own-next">{he ? 'הבא ' : 'next '}</small>}
               <BidiText text={tempoMark(shown, lang)} />
-            </button>
+            </Tap>
           )}
-          <button type="button" className="k-ib own-btn" aria-label={he ? 'מהר יותר' : 'Faster'} title={!v.up && v.reason ? v.reason : he ? 'מהר יותר' : 'Faster'} disabled={!v.up} onClick={() => onSteps(steps + 1)} data-own-up="1">
-            <Icon k="plus" size={14} />
-          </button>
+          <IconButton className="own-btn" icon={<Icon k="plus" size={14} />} label={he ? 'מהר יותר' : 'Faster'} title={!v.up && v.reason ? v.reason : he ? 'מהר יותר' : 'Faster'} disabled={!v.up} onClick={() => onSteps(steps + 1)} data-own-up="1" />
         </span>
         {/* coordinator 2026-12-10: the reset shows the coach's own tempo (↺ ♩72) — it fits at 320 and the coach's number
             stands next to the learner's; "Coach's tempo" is its name */}
         {set && (
-          <button type="button" className="k-btn k-sm k-ghost own-reset" onClick={() => onSteps(0)} aria-label={he ? 'קצב המאמן' : "Coach's tempo"} title={he ? 'קצב המאמן' : "Coach's tempo"} data-own-reset="1">
-            <span className="k-btn-l" dir="ltr">
+          <Button size="sm" variant="ghost" className="own-reset" onClick={() => onSteps(0)} aria-label={he ? 'קצב המאמן' : "Coach's tempo"} title={he ? 'קצב המאמן' : "Coach's tempo"} data-own-reset="1">
+            <span dir="ltr">
               <Icon k="again" size={14} /> <BidiText text={tempoMark(coach, lang)} />
             </span>
-          </button>
+          </Button>
         )}
       </div>
       {plan.kind === 'fast' && !running && ownMissRun() && (

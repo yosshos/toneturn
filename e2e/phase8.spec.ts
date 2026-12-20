@@ -236,7 +236,7 @@ test('Licks › Ear challenges: the combined sentence by ear, find the lick, tra
   await page.locator('[data-ev-start="sentence"]').click();
   await expect(page.locator('[data-mode-ear]')).toBeVisible();
   await page.screenshot({ path: 'test-results/phase8-ear-sentence-run-he.png' });
-  await page.locator('.screen-head .icon-btn').first().click();
+  await page.locator('.screen-head :is(.icon-btn, .k-ib)').first().click();
   // find the lick: count-in, the click and the moving now-cue, a big "There"
   await page.locator('[data-ev-tab="find"]').click();
   await expect(page.locator('[data-ev-find]')).toBeVisible();

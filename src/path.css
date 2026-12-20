@@ -1677,7 +1677,6 @@ button.chip.on {
 
 /* 0.44 — Technique topics: one scrolling chip row, sections like the games list */
 .drill-topics { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; scrollbar-width: none; padding-bottom: 2px; }
-.drill-topics .chip { flex: none; }
 .drill-topic { display: grid; gap: 8px; }
 .drill-topic h2, .drill-songs h2 { margin: 6px 0 0; }
 .drill-songs { display: grid; gap: 6px; }
@@ -2324,7 +2323,7 @@ button.chip.on {
 .coach-bar .coach-btns { display: flex; align-items: center; gap: 6px; margin-inline-start: auto; flex: none; }
 /* 2026-12-11 screenshot review: one row, one height — the take's control (k-take-sm, 40 px) and the strip's round
    buttons (About, Pause, the session's ×) the same size, so the row reads as one group */
-:root:root .coach-bar .coach-btns .icon-btn { width: 40px; height: 40px; min-width: 40px; min-height: 40px; padding: 0; border-radius: 12px; }
+:root:root .coach-bar .coach-btns .k-ib { width: 40px; height: 40px; min-width: 40px; }
 /* S-100 / S-129: the offered asides after a miss (Slower, Loop bar N) — small text links, never a row of big buttons */
 .coach-bar .coach-aside { display: inline-flex; gap: 12px; font-size: 13px; white-space: nowrap; }
 /* L-092: the notation settings (cursor switch, bar-highlight slider) — one compact block, the same in Settings and Drills */

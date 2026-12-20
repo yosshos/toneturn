@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 // a take waiting for Play counts in on a note.
 test('any note: a key on the brief page starts the exercise', async ({ page }) => {
   await page.goto('/?sim=1&brief=1#/topic/basics-highlow/1');
-  await page.locator('.sheet-backdrop .btn.ghost').first().click({ timeout: 6000 }).catch(() => {});
+  await page.locator(':is(.sheet-backdrop .btn.ghost, [data-drums-choice="speaker"])').first().click({ timeout: 6000 }).catch(() => {});
   await expect(page.locator('[data-brief]')).toBeVisible();
   await expect(page.locator('[data-any-note]')).toBeVisible();
   await page.waitForTimeout(900);

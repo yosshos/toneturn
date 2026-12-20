@@ -913,15 +913,7 @@
   gap: 4px 16px;
   margin-top: 6px;
 }
-.link.practise-this {
-  display: inline-block;
-  width: auto;
-  align-self: flex-start;
-  min-height: 32px;
-  padding: 4px 0;
-  font: 600 0.88rem/1.3 var(--font);
-  text-align: start;
-}
+:root:root .k-btn.practise-this { align-self: flex-start; }
 
 /* the daily workout's end screen blocks (milestone, chips, totals, graph, raise-the-goal) live in session/frame.css, on the
    the frame's tokens; only the Momentum ring below stays here: Today's Momentum tile draws it too. */
@@ -1001,19 +993,16 @@
 /* owner 2026-12-10 (jump between axes): the "Back to …" chip and the jump ("All 12 keys" / "Only in G major") — small
    chrome chips with words (design review 2026-12-10: the jump was an unexplained squiggle icon), one line each, side by
    side on one row of the bar. The jump never shrinks (its few words always show whole); the Back chip gives way. */
-.coach-back-to, .coach-jump { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; min-height: 32px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line, color-mix(in srgb, var(--ink) 14%, transparent)); background: var(--card); color: var(--ink); font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1.2; cursor: pointer; }
-.coach-back-to > span, .coach-jump > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.coach-back-to > svg { flex: none; }
-/* 2026-12-11 screenshot review ("All 12 keys" dim in dark mode): the generic chip rule (:root:root .chip: --ink-dim on
-   --st-surface-2) outranked the two lines above, so the chip's words were the muted tone (6.8:1 in dark, but read as
-   switched off beside the white coach line). These are actions: the ink on the card, at the chip rule's weight. */
-:root:root .chip.coach-back-to, :root:root .chip.coach-jump { color: var(--ink); background: var(--card); }
-.coach-back-to:disabled, .coach-jump:disabled { opacity: 0.45; cursor: default; }
+/* (kit Chips: the words are actions, in ink on the card; the Back chip's words shorten, never wrap) */
+.k-chip.coach-back-to, .k-chip.coach-jump { max-width: 100%; min-width: 0; color: var(--ink); }
+:root:root .k-chip.coach-back-to button, :root:root .k-chip.coach-jump button { min-width: 0; max-width: 100%; }
+.coach-back-to button > span, .coach-jump button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.coach-back-to button > svg { flex: none; }
 .coach-bar .coach-nav { display: flex; flex: 1 1 auto; flex-wrap: nowrap; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
 .coach-bar .coach-back-to { flex: 0 1 auto; }
 .coach-bar .coach-jump { flex: none; }
 @media (max-width: 360px) {
-  .coach-back-to, .coach-jump { padding-inline: 10px; font-size: 12.5px; }
+  :root:root .k-chip.coach-back-to button, :root:root .k-chip.coach-jump button { padding-inline: var(--space-5); }
   /* "‹ G major" beside "Only in G major" on one row: the chevron says Back, the place stays whole */
   .coach-bar .coach-back-to .cb-verb { display: none; }
 }
@@ -1185,8 +1174,7 @@ html[data-motion='reduced'] .stage-strip .ss-fill { transition: none; }
 @media (max-width: 360px) {
   :root:root .coach-bar { column-gap: 8px; }
   :root:root .coach-bar .coach-btns { gap: 4px; }
-  :root:root .coach-bar .coach-jump { padding-inline: 8px; font-size: 12px; }
+  :root:root .coach-bar .k-chip.coach-jump button { padding-inline: var(--space-4); }
   /* the longest take label ("Connect MIDI") beside About and x: 246 px in a 236 px strip pushed the x past its edge */
-  :root:root .drill-run .coach-bar .coach-btns .icon-btn { width: 36px; min-width: 36px; }
   :root:root .coach-bar .coach-btns .k-take-sm { padding-inline: 10px; gap: 5px; }
 }
