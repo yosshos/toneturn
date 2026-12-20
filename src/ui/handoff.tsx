@@ -131,7 +131,7 @@ export function Handoff({ lang, area, sub, seconds = HANDOFF_S, holdMs = 0, paus
       <span className="wk-handoff-acts">
         {goLabel !== false && (
           <Button
-            size="sm"
+            size="md"
             variant="primary"
             onClick={() => {
               fired.current = true;
