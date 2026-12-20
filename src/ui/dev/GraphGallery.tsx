@@ -45,9 +45,9 @@ function piece(day6: boolean): Frame {
     session: sessions.length,
     left: { toLearn: day6 ? 8 : 16, belowTarget: day6 ? 23 : 32 },
     goals: day6
-      ? [{ text: bi('Bars 7–9 at ♩88', 'תיבות 7–9 ב־♩88'), state: 'met', value: bi('3 of 3', '3 מתוך 3') }, { text: bi('Open bars 17–24', 'לפתוח תיבות 17–24'), state: 'part', value: bi('4', '4') }]
-      : [{ text: bi('Open bars 1–16', 'לפתוח תיבות 1–16'), state: 'met', value: bi('16', '16') }, { text: bi('Bars 1–8 clean at ♩72', 'תיבות 1–8 נקיות ב־♩72'), state: 'part', value: bi('♩69', '♩69') }],
-    next: day6 ? bi('Next time: bar 14 back to ♩80, then open 21–24', 'בפעם הבאה: תיבה 14 חזרה ל־♩80, ואז לפתוח 21–24') : bi('Next time: bars 13–16 at ♩66, then open 17–20', 'בפעם הבאה: תיבות 13–16 ב־♩66, ואז לפתוח 17–20'),
+      ? [{ text: bi('Bars 7–9 at ♩88', 'תיבות ⁨7–9⁩ ב־♩88'), state: 'met', value: bi('3 of 3', '3 מתוך 3') }, { text: bi('Open bars 17–24', 'לפתוח תיבות ⁨17–24⁩'), state: 'part', value: bi('4', '4') }]
+      : [{ text: bi('Open bars 1–16', 'לפתוח תיבות ⁨1–16⁩'), state: 'met', value: bi('16', '16') }, { text: bi('Bars 1–8 clean at ♩72', 'תיבות ⁨1–8⁩ נקיות ב־♩72'), state: 'part', value: bi('♩69', '♩69') }],
+    next: day6 ? bi('Next time: bar 14 back to ♩80, then open 21–24', 'בפעם הבאה: תיבה 14 חזרה ל־♩80, ואז לפתוח ⁨21–24⁩') : bi('Next time: bars 13–16 at ♩66, then open 17–20', 'בפעם הבאה: תיבות ⁨13–16⁩ ב־♩66, ואז לפתוח ⁨17–20⁩'),
     takes: { axis: 'take', list },
   };
 }
