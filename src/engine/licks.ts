@@ -7,15 +7,15 @@
 // chromatic approach and enclosure notes, the bebop scale's passing half step, Barry Harris's "arpeggio up, scale
 // down" — none is copied from a book, a course or a recording.
 
-import type { Drill, DrillGoal, DrillSpec, ExpNote, ItemState, TakeMetrics } from './drills/types';
+import type { Drill, DrillGoal, DrillSpec, ExpNote, ItemState } from './drills/types';
 import { itemPassIn } from './practice/passUnion';
-import { bestBpmOf, rungOf } from './drills/itemStatus';
+import { heatLevel } from './drills/itemStatus';
+import { lickBandBpm, lickWrittenStart, lickWrittenTarget } from './tempo/start';
 import { catalog, generate, keyName, type LevelDef } from './drills/generate';
 import { targetBpmOf } from './drills/targetTempo';
 import { parseChart } from './charts';
 import { qualityOfIntervals } from './lickDetect';
 import { tuningById } from './fretboard';
-import type { RatingEvent } from './rating';
 import { fromLeitner, fsrsInit, fsrsReview, nextInterval, type FsrsCard } from './fsrs';
 import { BOUNDARY_DEFAULTS } from './registry/owner';
 import type { IdsIn } from './registry';
@@ -102,7 +102,8 @@ export interface Lick {
    * level (path, level test) and the lick share one progress.
    */
   src?: { fam: string; level: string; spec: Record<string, unknown>; item: string };
-  /** Its own tempo ladder (start … target, 4 rungs) — the family level's, for a line. */
+  /** Its own start and target tempo (first and last entry; data saved before 2026-12-19 holds four rungs, read the same
+   *  way) — the family level's, for a line. */
   tempos?: number[];
 }
 export interface PhraseMark {
@@ -364,7 +365,7 @@ function lineLick(fam: string, lv: LevelDef, sp: Record<string, unknown>, i: num
     notes: d0.notes.map((n) => [n.pitch - 60, n.beat, n.dur] as LickNote),
     straight: !d0.spec.swing,
     src: { fam, level: lv.id, spec: sp, item },
-    tempos: [0, 1, 2, 3].map((k) => Math.round(start + ((target - start) * k) / 3)),
+    tempos: [start, target],
   };
 }
 
@@ -527,16 +528,22 @@ export function lickChart(l: Lick, key: number): string[] {
   return bars.map((b) => b.join(' '));
 }
 
-/** The tempo ladder of a lick: four rungs from its start to its target tempo (♩). */
-export function lickTempos(l: Lick): number[] {
-  if (l.tempos?.length === 4) return l.tempos;
-  const fast = l.notes.some((n) => n[2] < 0.5 - 1e-6);
-  const start = Math.max(56, (fast ? 72 : 84) + (l.level - 1) * 4 - (l.notes.every((n) => n[2] >= 1) ? -12 : 0));
-  const target = Math.round(start * (l.level >= 4 ? 1.75 : 1.6));
-  return [0, 1, 2, 3].map((i) => Math.round(start + ((target - start) * i) / 3));
+/**
+ * A lick's start and target tempo (♩). Owner 2026-12-19: licks are Improvisation › Vocabulary content run by the shared
+ * drill engine; the tempo between start and target is the one tempo engine's (src/engine/tempo/), and a lick's written
+ * start and target come from it too (tempo/start.ts lickWrittenStart / lickWrittenTarget). A lick with its own tempos (a
+ * line of a technique family, an own phrase) keeps them: the first entry is the start, the last the target.
+ */
+export function lickStart(l: Lick): number {
+  if (l.tempos && l.tempos.length >= 2) return l.tempos[0];
+  return lickWrittenStart({ level: l.level, fast: l.notes.some((n) => n[2] < 0.5 - 1e-6), long: l.notes.every((n) => n[2] >= 1) });
 }
-export const lickStart = (l: Lick) => lickTempos(l)[0];
-export const lickTarget = (l: Lick) => lickTempos(l)[3];
+export function lickTarget(l: Lick): number {
+  if (l.tempos && l.tempos.length >= 2) return l.tempos[l.tempos.length - 1];
+  return lickWrittenTarget(lickStart(l), l.level);
+}
+/** The band's tempo when the lick is used over a band (Use it, improvise with it). */
+export const lickBand = (l: Lick): number => lickBandBpm(lickStart(l), lickTarget(l));
 
 export const lickItemId = (l: Lick, inst: LickInstrument, key: number) => (l.src && inst === 'piano' ? l.src.item.replace('{k}', String(mod(key))) : `lick:${l.id}:${inst}:${mod(key)}`);
 
@@ -603,14 +610,14 @@ export function lickTempoItem(l: Lick, inst: LickInstrument, items: Record<strin
   return Object.values(items).filter((x) => !!x && ids.has(x.itemId) && x.takes > 0).sort((a, b) => (b.history?.length ?? 0) - (a.history?.length ?? 0))[0] ?? null;
 }
 
-/** One cell per key: the highest rung (0 = none, 1–4) reached with a clean take. */
-export function lickGrid(l: Lick, inst: LickInstrument, items: Record<string, ItemState>): { key: number; rung: number; passed: boolean }[] {
-  const t = lickTempos(l);
+/** One cell per key: the shared heat level of Drills' key grid (itemStatus.heatLevel: 0 never clean, 1 clean, 2 part of the
+ *  way) and 3 once the key is passed at the lick's target. */
+export function lickGrid(l: Lick, inst: LickInstrument, items: Record<string, ItemState>): { key: number; heat: 0 | 1 | 2 | 3; passed: boolean }[] {
+  const s = lickStart(l);
+  const t = lickTarget(l);
   return LICK_KEYS.map((key) => {
-    const st = items[lickItemId(l, inst, key)];
-    // the one record model (itemStatus): the best clean tempo, a rung reached at the pass share of it
-    const rung = rungOf(bestBpmOf(st), t.slice(0, 4));
-    return { key, rung, passed: itemPassIn(items, lickItemId(l, inst, key), t[0], t[3]).target };
+    const passed = itemPassIn(items, lickItemId(l, inst, key), s, t).target;
+    return { key, heat: passed ? 3 : (Math.min(2, heatLevel(items[lickItemId(l, inst, key)])) as 0 | 1 | 2), passed };
   });
 }
 
@@ -620,8 +627,7 @@ export function lickGrid(l: Lick, inst: LickInstrument, items: Record<string, It
  * the start tempo in three keys. Only measured, clean takes count.
  */
 export function lickStars(l: Lick, inst: LickInstrument, items: Record<string, ItemState>): number {
-  const t = lickTempos(l);
-  const ps = LICK_KEYS.map((k) => itemPassIn(items, lickItemId(l, inst, k), t[0], t[3]));
+  const ps = LICK_KEYS.map((k) => itemPassIn(items, lickItemId(l, inst, k), lickStart(l), lickTarget(l)));
   const n = ps.filter((p) => p.target).length;
   if (n >= 12) return 5;
   if (n >= 6) return 4;
@@ -634,42 +640,12 @@ export const LICK_KNOWN_STARS = 3;
 /** The next key to practice: the first key (in order) not passed at the target, preferring keys already started. */
 export function nextLickKey(l: Lick, inst: LickInstrument, items: Record<string, ItemState>): number {
   const g = lickGrid(l, inst, items);
-  const started = g.find((c) => !c.passed && c.rung > 0);
+  const started = g.find((c) => !c.passed && c.heat > 0);
   return (started ?? g.find((c) => !c.passed) ?? g[0]).key;
 }
 
-/** Rated events of a lick take: improvisation vocabulary first, the instrument (or the voice) second. */
-export function lickEvents(l: Lick, inst: LickInstrument, m: TakeMetrics, bpm: number, at: string, sessionId: string, index: number, sub: 'vocab' | 'transcribe' = 'vocab', ear?: ByEar): RatingEvent[] {
-  const second: NonNullable<RatingEvent['tags']>[number] =
-    inst === 'voice' ? { skill: 'singing', sub: 'singing/sequence', w: 0.4 } : { skill: 'instrument', sub: `instrument/${inst}-tech`, w: 0.4 };
-  const t = lickTempos(l);
-  const tempoShare = Math.max(0, Math.min(1, (bpm - t[0]) / Math.max(1, t[3] - t[0])));
-  // By ear, notes unseen: harder than reading it (+80).
-  const blind = ear?.byEar && !ear.revealed;
-  const difficulty = Math.round(Math.min(1780, 860 + l.level * 110 + tempoShare * 160 + (l.notes.length > 12 ? 40 : 0) + (blind ? 80 : 0)));
-  const primary = sub === 'transcribe' || ear?.byEar ? { skill: 'dictation' as const, sub: 'dictation/transcribe', w: 0.6 } : { skill: 'improv' as const, sub: 'improv/vocab', w: 0.6 };
-  const raw = Math.max(0, Math.min(1, m.accuracy * (m.verdict === 'clean' ? 1 : m.verdict === 'almost' ? 0.85 : 0.6)));
-  const score = raw * byEarCredit(ear);
-  return [{ id: `g:lick:${sessionId}:${index}`, skill: primary.skill, difficulty, correct: m.verdict === 'clean' && !(ear?.byEar && ear.revealed), score: Math.round(score * 1000) / 1000, tags: [primary, second], at }];
-}
+// ───────────────────────────── the lick's sound ─────────────────────────────
 
-// ───────────────────────────── by ear (owner 2026-11-14) ─────────────────────────────
-
-/**
- * The lick by ear: the notes stay hidden until the first take; the player hears the lick (and slowed), then plays it.
- * Revealing the notes before the first take gives less credit: the take is scored × BY_EAR_REVEAL and is never "correct"
- * as a dictation (it was read, not heard). After the first take the notes show, like any lick.
- */
-export interface ByEar {
-  byEar: boolean;
-  /** The notes were shown before the first take. */
-  revealed: boolean;
-}
-export const BY_EAR_REVEAL = 0.6;
-/** The credit factor of a by-ear take: 1 by ear, BY_EAR_REVEAL when the notes were revealed early (1 outside by-ear mode). */
-export const byEarCredit = (ear?: ByEar): number => (ear?.byEar && ear.revealed ? BY_EAR_REVEAL : 1);
-/** XP of a by-ear take: the lick's, + 2 when it was played clean by ear alone. */
-export const byEarXp = (m: TakeMetrics, ear?: ByEar): number => lickXp(m) + (ear?.byEar && !ear.revealed && m.verdict === 'clean' ? 2 : 0);
 /** The lick's sound for "Hear it" (seconds from 0.05): its notes, swung where the lick swings, at `bpm` × `rate`. */
 export function lickSound(d: Drill, bpm: number, rate = 1): { events: { midi: number; start: number; duration: number; velocity: number; inst?: 'bass' }[]; length: number } {
   const beatS = 60 / Math.max(20, bpm * rate);
@@ -677,8 +653,6 @@ export function lickSound(d: Drill, bpm: number, rate = 1): { events: { midi: nu
   const events = d.notes.map((n) => ({ midi: n.pitch, start: 0.05 + sw(n.beat) * beatS, duration: Math.max(0.12, n.dur * beatS * 0.92), velocity: 0.75, ...(d.spec.instrument === 'bass' ? { inst: 'bass' as const } : {}) }));
   return { events, length: 0.05 + d.beats * beatS + 0.4 };
 }
-/** XP of a lick take (league effort, like a drill take): clean 5, almost 2, not yet 1. */
-export const lickXp = (m: TakeMetrics): number => (m.verdict === 'clean' ? 5 : m.verdict === 'almost' ? 2 : 1);
 
 // ───────────────────────────── spaced review (FSRS, src/engine/fsrs.ts) ─────────────────────────────
 

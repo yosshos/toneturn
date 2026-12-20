@@ -62,7 +62,7 @@ describe('hfShown: the one next-item preview of every hands-free list run', () =
   });
 
   it('every hands-free list run reads the one rule: it schedules the next item as ahead and shows it through hfShown', () => {
-    for (const f of ['src/ui/LickTrainer.tsx', 'src/ui/encore/EncoreRun.tsx']) {
+    for (const f of ['src/ui/encore/EncoreRun.tsx']) {
       const src = readFileSync(f, 'utf8');
       expect(src, f).toMatch(/hfShown\(/);
       expect(src, f).toMatch(/\{ ahead: p\.step === 'next' \}/);

@@ -46,7 +46,7 @@ const LEGACY: Record<string, Record<string, number>> = {
   'engine/gameTiers.ts': { GAME_XP: 2, gameXp: 1 },
   'engine/lesson.ts': { 'xpPerCorrect: 1': 22 },
   'engine/levelTest/run.ts': { drillXp: 3 },
-  'engine/licks.ts': { byEarXp: 1, lickXp: 2, phraseXp: 1 },
+  'engine/licks.ts': { phraseXp: 1 },
   'engine/momentum.ts': { BONUS_XP: 2 },
   'engine/path.ts': { 'xpPerCorrect: 1': 1, 'xpPerCorrect: 5': 1 },
   'engine/pathMastery.ts': { UNIT_MASTERY_XP: 1 },
@@ -64,7 +64,6 @@ const LEGACY: Record<string, Record<string, number>> = {
   'ui/CourseStart.tsx': { xpGoalOfMinutes: 1 },
   'ui/Drills.tsx': { TEST_XP: 2, drillXp: 7 },
   'ui/Exams.tsx': { 'xpPerCorrect: 1': 1 },
-  'ui/LickTrainer.tsx': { byEarXp: 3, lickXp: 5 },
   'ui/TranscribeCoach.tsx': { phraseXp: 2 },
 };
 
@@ -84,8 +83,6 @@ const LEGACY_EXPORTS = new Set([
   'engine/gameTiers.ts GAME_XP_MAX',
   'engine/gameTiers.ts gameXp',
   'engine/levelTest/run.ts takeXp',
-  'engine/licks.ts byEarXp',
-  'engine/licks.ts lickXp',
   'engine/momentum.ts BONUS_XP',
   'engine/mySong.ts takeXp',
   'engine/pathMastery.ts UNIT_MASTERY_XP',

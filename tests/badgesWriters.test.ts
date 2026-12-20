@@ -11,7 +11,7 @@ import { badgeRowCourse, rowAggregates, wilsonLower } from '../src/engine/badgeR
 import { mergeBadgeFacts, withFact } from '../src/engine/badgeFacts';
 import { localBadgeWrites, pitchMemoryBest } from '../src/engine/badgeLocal';
 import { lickClosedQualifyingDate, lickItemIds, lickOfItem, stampLick } from '../src/engine/badgeLicks';
-import { LICKS, lickTempos } from '../src/engine/licks';
+import { LICKS, lickTarget } from '../src/engine/licks';
 import { challengeFor } from '../src/engine/ranks';
 import { DOMAINS } from '../src/engine/rating';
 import { factsToResend } from '../src/cloud/badgeFacts';
@@ -191,7 +191,7 @@ describe('badgeFacts local-first writes', () => {
 
 describe('the lick stamp (D08)', () => {
   const l = LICKS.find((x) => !x.src)!;
-  const t = lickTempos(l)[3];
+  const t = lickTarget(l);
   const ids = lickItemIds(l, 'guitar');
   const st = (id: string, ats: string[]): ItemState => item({ itemId: id, family: 'lick' as ItemState['family'], passLog: ats.map((at) => ({ at, bpm: t })), targetBpm: t });
   it('the index maps lick items only', () => {

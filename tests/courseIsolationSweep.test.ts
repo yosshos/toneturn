@@ -8,7 +8,7 @@ import { drillEvents } from '../src/engine/drills/events';
 import { families, levelDrills } from '../src/engine/drills/plan';
 import type { DrillSettings, TakeMetrics } from '../src/engine/drills/types';
 type Instrument = NonNullable<DrillSettings['instrument']>;
-import { lickEvents, type Lick } from '../src/engine/licks';
+import { lickDrill, type Lick } from '../src/engine/licks';
 import type { LickInstrument } from '../src/engine/licks';
 import type { RatingEvent } from '../src/engine/rating';
 import { courseOfEntry, latestAnything, latestSession, saveSession, saveSlot, setResumeCourse } from '../src/storage/resume';
@@ -142,7 +142,7 @@ describe('course separation — "continue where I stopped" (Today strip, Practic
 
 describe("course separation — Today's quests count only the course's own activity", () => {
   // REAL events, from the producers themselves: a technique take (drills/events.ts drillEvents, tags such as
-  // instrument/drum-tech) per instrument course, a lick take (licks.ts lickEvents) per lick course, a lesson's answers
+  // instrument/drum-tech) per instrument course, a lick take (a lick drill through drillEvents, as Drills › Vocabulary books it) per lick course, a lesson's answers
   // (`<session>:<question>`) through today's result
   const INST: Partial<Record<CourseId, Instrument>> = { keys: 'piano', guitar: 'guitar', bass: 'bass', drums: 'drums' };
   const LICK: Partial<Record<CourseId, LickInstrument>> = { keys: 'piano', guitar: 'guitar', bass: 'bass', voice: 'voice' };
@@ -152,7 +152,7 @@ describe("course separation — Today's quests count only the course's own activ
     { id: `s-${c}:q1`, skill: 'rhythm', difficulty: 900, correct: true, at },
     { id: `s-${c}:p:intervals:3`, skill: 'intervals', difficulty: 900, correct: true, at },
     ...(INST[c] ? drillEvents(levelDrills(families(INST[c]).find((f) => f.levels.length)!.levels[0], 'fifths-up')[0], take, at, `drill-${c}-${now.getTime()}`, 0) : []),
-    ...(LICK[c] ? lickEvents(lick, LICK[c]!, take, 100, at, `lk-${c}`, 0) : []),
+    ...(LICK[c] ? drillEvents(lickDrill(lick, 0, LICK[c]!), take, at, `lk-${c}`, 0) : []),
   ];
   const src = (cs: CourseId[], day = DAY, at = iso()): QuestSource => ({
     history: cs.map((c) => ({ lessonId: c === 'voice' ? 'vocal-3' : 'topic', sessionId: `s-${c}`, completedAt: at, xp: 10, course: c })),

@@ -4,7 +4,7 @@
 
 import type { ItemState } from './drills/types';
 import { PASS_SHARE } from './drills/ladder';
-import { LICK_KEYS, LICKS, lickItemId, lickTempos, type Lick, type LickInstrument } from './licks';
+import { LICK_KEYS, LICKS, lickItemId, lickTarget, type Lick, type LickInstrument } from './licks';
 import { idsIn } from './registry/owner';
 
 export const LICK_INSTRUMENTS: LickInstrument[] = idsIn('inLickInstrument');
@@ -35,7 +35,7 @@ export const lickItemIds = (l: Lick, inst: LickInstrument): string[] => LICK_KEY
  * a clean target take and those takes span two days ≥ 3 days apart.
  */
 export function lickClosedQualifyingDate(l: Lick, inst: LickInstrument, items: Record<string, ItemState | undefined>): string | undefined {
-  const target = lickTempos(l)[3];
+  const target = lickTarget(l);
   if (!(target > 0)) return undefined;
   const takes: { at: string; key: string }[] = [];
   for (const id of lickItemIds(l, inst)) {

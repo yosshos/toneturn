@@ -10,7 +10,7 @@ import { improvLadder, ladderOf, ladderWord, levelLadder, lickLadder, nextRung, 
 import { assignmentFor, assignRefOf, channelMet, itemOfAssign, type ItemRef } from '../src/engine/itemAssign';
 import { cleanIn, inChannel, stepChannelOf } from '../src/engine/stepChannel';
 import { techQueue, withLadderFacts } from '../src/engine/ladderFacts';
-import { LICK_KEYS, LICKS, lickItemId, lickTempos } from '../src/engine/licks';
+import { LICK_KEYS, LICKS, lickItemId, lickTarget } from '../src/engine/licks';
 import { takeModeOf } from '../src/engine/drills/takeMode';
 import { drillShape } from '../src/engine/drills/diagramSteps';
 import { EAR_MAX_NOTES } from '../src/engine/presentationMode';
@@ -68,7 +68,7 @@ describe('the ladder (D4)', () => {
   });
   it('a lick: closed keys, all 12, and "in my language" as a rung', () => {
     const l = LICKS[0];
-    const t = lickTempos(l);
+    const t = [0, 0, 0, lickTarget(l)];
     expect(lickLadder(l, 'piano', {}).top).toBe('new');
     const k0 = LICK_KEYS[0];
     const one = { [lickItemId(l, 'piano', k0)]: item(lickItemId(l, 'piano', k0), k0, t[3], 'closed') };

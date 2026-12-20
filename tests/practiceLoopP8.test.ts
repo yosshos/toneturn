@@ -137,8 +137,8 @@ describe('licks and Encore: the untimed first stage and the measuring take (Q7)'
     expect(listOpen(w2.chal, w2.lad.state, scale, { now: day2, ask: 90 }).kind).toBe('measure');
   });
 
-  it('the licks and Encore runs open each take through listOpen (one rule) and pass it to applyListTake', () => {
-    for (const f of ['src/ui/LickTrainer.tsx', 'src/ui/encore/EncoreRun.tsx']) {
+  it('the Encore run opens each take through listOpen (one rule) and passes it to applyListTake', () => {
+    for (const f of ['src/ui/encore/EncoreRun.tsx']) {
       const s = readFileSync(f, 'utf8');
       expect(s, f).toMatch(/listOpen\(chal\.current/);
       expect(s, f).toMatch(/open: opened/);

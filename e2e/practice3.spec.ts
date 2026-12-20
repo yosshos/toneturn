@@ -145,7 +145,11 @@ test.describe('phone', () => {
       ['/pieces', '[data-rep-mine="mysong"] [aria-pressed="true"]', '#/repertoire/mine/mysong'],
       ['/mysong', '[data-rep-mine="mysong"] [aria-pressed="true"]', '#/repertoire/mine/mysong'],
       ['/songs', '[data-rep-tier="1"][aria-expanded="true"]', '#/repertoire/t/1'],
-      ['/transcribe-coach', '[data-licks-tab="transcribe"][aria-selected="true"]', '#/licks/transcribe'],
+      ['/transcribe-coach', '[data-transcribe="levels"]', '#/ear-steps'],
+      // owner 2026-12-19: no Licks route — the library opens Drills on Vocabulary, Mine is Encore, the ear steps their own
+      ['/licks', '[data-vocab="lib"]', '#/drills'],
+      ['/licks/mine', '[data-encore="home"]', '#/encore'],
+      ['/licks/transcribe', '[data-transcribe="levels"]', '#/ear-steps'],
     ];
     for (const [from, sel, to] of cases) {
       await page.goto('about:blank');
@@ -159,13 +163,10 @@ test.describe('phone', () => {
     await expect(page.locator('[data-game="transcribe"]')).toBeVisible();
   });
 
-  test('Licks › Ear steps is the graded transcription coach, the second tab (Mine and Challenges live in Encore)', async ({ page }) => {
+  test('the ear steps are the graded transcription coach at their own address', async ({ page }) => {
     await seed(page, 'he');
-    await open(page, 'he', '/licks');
-    // IA 2026-12-07: Licks shows the library and the ear steps; Mine / Challenges are Encore's tabs
-    await expect(page.locator('[data-licks-tab]')).toHaveCount(2, { timeout: 45_000 }); // a cold deep link waits for its chunk
-    await page.locator('[data-licks-tab="transcribe"]').click();
-    await expect(page.locator('[data-transcribe="levels"]')).toBeVisible();
+    await open(page, 'he', '/ear-steps');
+    await expect(page.locator('[data-transcribe="levels"]')).toBeVisible({ timeout: 45_000 }); // a cold deep link waits for its chunk
     await expect(page.locator('[data-tx-open="1"]')).toBeVisible();
   });
 

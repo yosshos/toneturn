@@ -449,7 +449,7 @@ describe('one tempo step for every coach (§9.2b)', () => {
       // the step formulas the three old versions had: × (1 + stepCap …), the piece's 5 / 3 / 2 % curve, its margin factors
       /\(\s*1\s*\+\s*stepCap\(/,
       /\(\s*1\s*\+\s*expectedStep\(/,
-      // the fixed redo shares (LickTrainer / EncoreRun "× 0.9", the bar loop) and fixed climbs (× 1.03 / × 1.04)
+      // the fixed redo shares (EncoreRun "× 0.9", the bar loop) and fixed climbs (× 1.03 / × 1.04)
       /(?:bpm|Bpm|tempo)\s*\*\s*1\.0[1-9]\b/,
       /\bstepPct\b/,
       /\bstepAfter\b/,
@@ -639,7 +639,7 @@ describe('one tempo step for every coach (§9.2b)', () => {
       const mem = { current: hfFresh() };
       expect(hfStep(miss(46), { raise: null, mem, itemId: 'y', bpm: 46, start: 45 }).bpm).toBe(45);
       // no caller floors a drop at ♩30 / ♩40 itself
-      for (const f of ['encore/EncoreRun.tsx', 'LickTrainer.tsx', 'handsFree.tsx'])
+      for (const f of ['encore/EncoreRun.tsx', 'handsFree.tsx'])
         expect(fs.readFileSync(path.resolve(__dirname, '../src/ui', f), 'utf8'), f).not.toMatch(/Math\.max\((30|40), (to|p\.bpm|Math\.round\(b)/);
     });
   });

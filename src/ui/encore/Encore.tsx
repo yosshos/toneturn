@@ -26,7 +26,7 @@ import { badge, whyLine, xpPreview, gradeOf } from '../../engine/encore/difficul
 import { StageName } from '../StageName';
 import { barSpanBeats, phraseBars, phraseFingers, phrasePitches, setOwnFinger, bestTempo, daysPractised, finalHand, forInstrument, handsOf, keyOrder, keysInRange, keysNeeded, makePhrase, nextKey, overCeiling, passedKeys, phraseDrill, phraseMap, phraseNeck, phraseRank, phraseRungs, planOf, promotion, RANK_NAME, roundToLadder, twoHands, type Hand } from '../../engine/encore/phrase';
 import { setInstrumentCtx, singerRange } from '../../engine/encore/placement';
-import { lickInstrumentOf } from '../LickTrainer';
+import { lickInstrumentOf } from '../lickShared';
 import { bassTuningOf } from '../../storage/progress';
 import { AudioRecordMode, TapTempo, audioTakeNote } from './AudioRecord';
 import { duePhrases } from '../../engine/encore/connect';
@@ -51,7 +51,7 @@ import { DEDICATION_XP } from '../../engine/encore/gifts';
 import { Bi, Conf, DiffBadge, StageMark, EncoreGlyph, KeyB, KeyMap, KeyStrip, Seg, T, Tempo, kName, type Lang } from './bits';
 import { Icon } from '../icons';
 import { EmptyState } from '../EmptyState';
-import { LicksHead } from '../LicksHead';
+import { EncoreHead } from '../EncoreHead';
 import { intlTag } from '../../i18n/translate';
 import { BOUNDARY_DEFAULTS } from '../../engine/registry/owner';
 import { INSTRUMENT_NAME } from '../../engine/instrumentRanges';
@@ -67,8 +67,6 @@ export interface EncoreProps {
   onBack: () => void;
   /** Patterns practice as before, in the technique hub. */
   onDrills: () => void;
-  /** Inside the Licks tile (owner 2026-11-22): the home is the tile's "Mine" section, under the tile's header. */
-  hub?: boolean;
 }
 
 const mod = (n: number) => ((n % 12) + 12) % 12;
@@ -261,11 +259,8 @@ export function EncoreScreen(p: EncoreProps) {
   return (
     <main className="panel-screen enc-screen" data-encore="home">
       {exitMoment.host}
-      {p.hub ? (
-        <LicksHead lang={lang} section="mine" onBack={leaveHome} book={bookRef.current} extra={libBtn} />
-      ) : (
-        head(he ? 'ליקים' : 'Licks', he ? 'המשפטים שלי' : 'My phrases', leaveHome, libBtn)
-      )}
+      {/* the Encore tile's home (its "My phrases" tab, beside the challenges) */}
+      <EncoreHead lang={lang} section="mine" onBack={leaveHome} book={bookRef.current} extra={libBtn} />
       {due.length > 0 && (
         <section className="enc-block" data-enc-due={due.length}>
           <div className="row">
@@ -288,16 +283,6 @@ export function EncoreScreen(p: EncoreProps) {
             </button>
           ))}
         </section>
-      )}
-      {/* Owner 2026-11-22: Encore moved inside the Licks tile — the library is the tile's first section (in Encore's own
-          screens, outside the tile, it stays one tap away). */}
-      {!p.hub && (
-        <button className="enc-card" onClick={() => (location.hash = '/licks')} data-enc-licks="1">
-          <span className="grow col">
-            <b className="t2">{he ? 'ליקים מהספרייה' : 'Library licks'}</b>
-            <small className="t3">{he ? 'ליקים מוכנים של הגדולים, ב־12 סולמות ובטמפו עולה' : 'Ready-made licks of the masters, in 12 keys, tempo climbing'}</small>
-          </span>
-        </button>
       )}
       <Shelf lang={lang} />
       <button className="enc-block enc-card-soft enc-lib-sum" onClick={() => nav('library')} data-enc-libsum="1">

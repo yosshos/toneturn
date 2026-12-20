@@ -15,7 +15,7 @@ import { soleTrack } from '../engine/tracks';
 export type { ToolId };
 export type NavId =
   | TabId
-  | 'songs' | 'repertoire' | 'drills' | 'learned' | 'classical' | 'improv' | 'licks' | 'encore' | 'puzzle' | 'exams' | 'gamelist'
+  | 'songs' | 'repertoire' | 'drills' | 'learned' | 'classical' | 'improv' | 'encore' | 'puzzle' | 'exams' | 'gamelist'
   | 'insights' | 'badges' | 'diary' | 'recordings' | 'log'
   | ToolId
   | 'alltools'
@@ -262,7 +262,7 @@ export const navRoute = (id: NavId, course: CourseId): string => (id === 'drills
 export const isHere = (e: NavEntry, route: string, course: CourseId): boolean => route === e.id || route === navRoute(e.id, course);
 
 /** Screens inside Practice that no menu lists by name (a place's own pages, the engine screens). */
-const PRACTICE_ROUTES = ['games', 'songs', 'repertoire', 'pieces', 'classical', 'charts', 'mysong', 'drills', 'improv', 'licks', 'encore', 'challenges', 'transcribe', 'transcribe-coach', 'learned', 'exams', 'puzzle', 'vocal', 'singalong'];
+const PRACTICE_ROUTES = ['games', 'songs', 'repertoire', 'pieces', 'classical', 'charts', 'mysong', 'drills', 'improv', 'encore', 'challenges', 'transcribe', 'transcribe-coach', 'learned', 'exams', 'puzzle', 'vocal', 'singalong'];
 /** Which side-menu section a screen belongs to (its highlight and the open section); null = outside the menu. */
 export function sectionOf(route: string): SectionKey | null {
   if (PRACTICE_ROUTES.includes(route)) return 'arcade';

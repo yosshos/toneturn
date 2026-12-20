@@ -514,7 +514,7 @@ describe('one time engine: source guard', () => {
   });
 
   it('the drill-take modules read the count-in from the click plan (never a bar of `meter` of their own)', () => {
-    const TAKE = SRC.filter((f) => /^src\/engine\/(drills|piece|encore)\/|^src\/engine\/licks\.ts$|^src\/ui\/(DrillTake|Pieces|Drills|LickTrainer|takeClock)\.tsx?$|^src\/ui\/encore\//.test(f) && f !== ENGINE);
+    const TAKE = SRC.filter((f) => /^src\/engine\/(drills|piece|encore)\/|^src\/engine\/licks\.ts$|^src\/ui\/(DrillTake|Pieces|Drills|takeClock)\.tsx?$|^src\/ui\/encore\//.test(f) && f !== ENGINE);
     const bad: string[] = [];
     for (const f of TAKE) {
       const s = fs.readFileSync(f, 'utf8');

@@ -10,7 +10,7 @@ import { phraseRank } from '../../engine/encore/phrase';
 import { Bi, StageMark, EncoreGlyph, KeyB, T, Tempo, type Lang } from './bits';
 import { BOUNDARY_DEFAULTS, courseLick, lickStored } from '../../engine/registry/owner';
 
-/** The course's instrument for Encore (as LickTrainer's lickInstrumentOf: keys → piano; Jazz → the player's own). */
+/** The course's instrument for Encore (as lickInstrument.ts lickInstrumentOf: keys → piano; Jazz → the player's own). */
 export function encoreInstOf(s: Pick<Settings, 'activeCourse' | 'instrument'>): LickInstrument {
   return courseLick(s.activeCourse) ?? lickStored(s.instrument) ?? BOUNDARY_DEFAULTS.instrumentDefault;
 }

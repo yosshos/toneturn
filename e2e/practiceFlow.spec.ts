@@ -248,7 +248,7 @@ test('licks: the next take follows by itself (hands-free), no button between tak
   await page.locator('[data-lick-tab="minor-251"]').click();
   await page.locator('[data-lick-card="min-arp"]').click();
   await page.locator('[data-lick-practice]').click();
-  await expect(page.locator('[data-lick-run="practice"]')).toBeVisible();
+  await expect(page.locator('.drill-take')).toBeVisible();
   await page.locator('[data-drill-play]').click();
   // takes follow one another with no click: the list moves on by itself (the counter "n / N" climbs)
   await expect

@@ -82,8 +82,7 @@ test.describe('the lick trainer by ear', () => {
       await expect(page.locator('[data-licks="lick"]')).toBeVisible();
       expect(await overflow(page), `lick page ${lang}`).toBeLessThanOrEqual(4);
       await page.locator('[data-lick-byear]').click();
-      await expect(page.locator('[data-lick-run="ear"]')).toBeVisible();
-      await expect(page.locator('[data-lick-ear="hidden"]')).toBeVisible();
+      await expect(page.locator('[data-mode-ear]')).toBeVisible();
       await expect(page.locator('[data-lick-hear="1"]')).toBeVisible();
       expect(await overflow(page), `by ear ${lang}`).toBeLessThanOrEqual(4);
       // Revealing the notes early: the staff shows, with the less-credit note.
@@ -95,7 +94,7 @@ test.describe('the lick trainer by ear', () => {
       // Revealed, it is the lick's practice screen (checked at 390 × 844 in licks.spec): the reveal adds no height to it.
       await page.locator('.screen-head .icon-btn').click();
       await page.locator('[data-lick-practice]').click();
-      await expect(page.locator('[data-lick-run="practice"]')).toBeVisible();
+      await expect(page.locator('.drill-take')).toBeVisible();
       expect(revealed, `revealed ${lang}`).toBeLessThanOrEqual((await overflow(page)) + 4);
     });
 });

@@ -3,11 +3,11 @@
 // Repertoire is one place: #/repertoire[/t/<tier>|/mine[/<filter>]][/p/<piece key>][?from=path|today|teacher].
 // The engines it reuses keep their screens under it: the chart player (#/repertoire/chart[/<piece key>]), the piece
 // coach (#/repertoire/score[/<id>]), My song (#/repertoire/recording[/<id>]) and the songbook drills
-// (#/repertoire/songbook). The transcription coach is Licks › Transcribe (#/licks/transcribe).
+// (#/repertoire/songbook). The transcription coach is the ear steps (#/ear-steps; owner 2026-12-19: no Licks route).
 // The old homes land in the new places (the address is rewritten in place, so Back never lands on the old one):
 //   #/charts → Repertoire › Mine (charts) · #/pieces and #/mysong → Mine (My song: own scores and recordings, one place
 //   since SPEC-MYSONG-IMPORT P2; the older filters /mine/scores and /mine/recordings land there too)
-//   #/songs → Repertoire › Foundations · #/transcribe-coach → Licks › Transcribe. The game #/transcribe stays the race.
+//   #/songs → Repertoire › Foundations · #/transcribe-coach (and the old #/licks/transcribe, licksHub.ts) → the ear steps. The game #/transcribe stays the race.
 
 import type { MineFilter, RepTab } from '../engine/repLibrary';
 
@@ -22,7 +22,7 @@ export interface RepView {
 }
 
 /** The routes whose screens now live under Repertoire / Licks, and their new addresses. */
-export const ENGINE_HASH = { charts: 'repertoire/chart', pieces: 'repertoire/score', mysong: 'repertoire/recording', songs: 'repertoire/songbook', 'transcribe-coach': 'licks/transcribe' } as const;
+export const ENGINE_HASH = { charts: 'repertoire/chart', pieces: 'repertoire/score', mysong: 'repertoire/recording', songs: 'repertoire/songbook', 'transcribe-coach': 'ear-steps' } as const;
 export type EngineRoute = keyof typeof ENGINE_HASH;
 export const isEngineRoute = (r: string): r is EngineRoute => r in ENGINE_HASH;
 

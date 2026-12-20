@@ -29,7 +29,7 @@ const SCOPE = [
   'ui/Drills.tsx',
   'ui/DrillTake.tsx',
   'ui/handsFree.tsx',
-  'ui/LickTrainer.tsx',
+  'ui/VocabLicks.tsx',
   'ui/encore',
   'ui/Pieces.tsx',
   'ui/App.tsx',

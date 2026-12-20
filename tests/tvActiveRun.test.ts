@@ -2,7 +2,7 @@
 // of these fixtures come with the App.tsx refactor (BUILD-TV-PHASE0, pass 2).
 import { describe, expect, it } from 'vitest';
 import {
-  adoptRefs, allowed, creditWorkout, defaultRunFor, detachRun, drillsGameStars, dropRunStep, endRunPlan, exitRoute, licksLabel, notePathResultStep, onLicksSection, onRoute,
+  adoptRefs, allowed, creditWorkout, defaultRunFor, detachRun, drillsGameStars, dropRunStep, endRunPlan, exitRoute, notePathResultStep, onRoute,
   relabel, runRow, startRun, type ActiveRun, type PendingResult,
 } from '../src/engine/activeRun';
 
@@ -12,17 +12,12 @@ const pathTech = (stepId = 'tech:k-scales-2') => startRun({ origin: 'drills', la
 const pending = (id: string): PendingResult => ({ pendingStep: { id, kind: 'tech', after: null }, checkTech: null, repOpen: null });
 
 /** Walk a route sequence through the rule; returns the rows written and the run at the end. */
-function walk(run0: ActiveRun | null, routes: string[], section?: 'library' | 'mine' | 'challenges' | 'transcribe') {
+function walk(run0: ActiveRun | null, routes: string[]) {
   let run = run0;
   let prev: string | null = run0?.origin ?? null;
   const rows: ReturnType<typeof runRow>[] = [];
   for (const next of routes) {
-    const d = onRoute(run, prev, next, { section, now: NOW + 1 });
-    if (d.pairedMove && run) {
-      const r = runRow(run);
-      if (r) rows.push(r);
-      run = relabel(run, d.pairedMove.origin, d.pairedMove.label);
-    }
+    const d = onRoute(run, prev, next, { now: NOW + 1 });
     if (d.end && run) {
       const r = endRunPlan(run).row;
       if (r) rows.push(r);
@@ -49,19 +44,19 @@ describe('the route rule', () => {
     expect(rows).toEqual([{ kind: 'tech', label: 'tech:a', takes: 3, clean: 3, xp: 12 }]);
     expect(run).toBeNull();
   });
-  it('tv-take-to-take-clears: path tech A → Licks → Home: two rows, the second `licks`; nothing credited to A', () => {
-    let r = walk(take(pathTech('tech:a')), ['licks']);
+  it('tv-take-to-take-clears: path tech A → Encore → Home: two rows, the second `encore`; nothing credited to A', () => {
+    let r = walk(take(pathTech('tech:a')), ['encore']);
     expect(r.rows).toEqual([{ kind: 'tech', label: 'tech:a', takes: 1, clean: 1, xp: 4 }]);
-    expect(r.run?.label).toBe('licks');
+    expect(r.run?.label).toBe('encore');
     expect(r.run?.stepId).toBeNull();
     r = walk(take(r.run!), ['home']);
-    expect(r.rows).toEqual([{ kind: 'tech', label: 'licks', takes: 1, clean: 1, xp: 4 }]);
+    expect(r.rows).toEqual([{ kind: 'tech', label: 'encore', takes: 1, clean: 1, xp: 4 }]);
   });
-  it('tv-rep-drill-to-licks-label: a repertoire drill run → a Licks address: the repertoire row, then the Licks run', () => {
+  it('tv-rep-drill-to-encore-label: a repertoire drill run → Encore: the repertoire row, then the Encore run', () => {
     const rep = startRun({ origin: 'drills', label: 'technique', drillFrom: 'repertoire', rep: { course: 'keys', id: 'autumn', after: null } }, NOW);
-    const r = walk(take(take(rep)), ['licks']);
+    const r = walk(take(take(rep)), ['encore']);
     expect(r.rows).toEqual([{ kind: 'rep', rep: { course: 'keys', id: 'autumn', after: null }, takes: 2, clean: 2, xp: 8 }]);
-    expect(r.run?.label).toBe('licks');
+    expect(r.run?.label).toBe('encore');
   });
   it('tv-rep-melody-queue-writes-row: a repertoire queue run without a reference writes under its own label', () => {
     const q = startRun({ origin: 'drills', label: 'repertoire-melody', drillFrom: 'repertoire' }, NOW);
@@ -74,35 +69,29 @@ describe('the route rule', () => {
     expect(onRoute(null, null, 'drills', { now: NOW }).create?.origin).toBe('drills');
     expect(onRoute(null, null, 'home').create).toBeNull();
     // idempotent: the same route again changes nothing
-    const run = defaultRunFor('drills', null, NOW)!;
-    expect(onRoute(run, 'drills', 'drills')).toEqual({ end: false, pairedMove: null, create: null });
+    const run = defaultRunFor('drills', NOW)!;
+    expect(onRoute(run, 'drills', 'drills')).toEqual({ end: false, create: null });
   });
-  it('tv-encore-label-from-section: Licks › Mine is labelled `encore`; go("encore") is one licks run labelled encore', () => {
-    expect(walk(null, ['licks'], 'mine').run?.label).toBe('encore');
-    expect(defaultRunFor('encore', null, NOW)).toMatchObject({ origin: 'licks', label: 'encore' });
-    expect(licksLabel('challenges')).toBe('licks');
+  it('tv-encore-default-run: Encore is its own take screen, its run labelled `encore`; no Licks route (owner 2026-12-19)', () => {
+    expect(walk(null, ['encore']).run).toMatchObject({ origin: 'encore', label: 'encore' });
+    expect(defaultRunFor('licks', NOW)).toBeNull();
+    expect(walk(null, ['licks']).run).toBeNull();
   });
-  it('tv-licks-section-switch-label: library ↔ Mine writes under the old label; Challenges and transcribe switches keep it', () => {
-    const run = take(defaultRunFor('licks', 'library', NOW)!);
-    expect(onLicksSection(run, 'library', 'mine')).toEqual({ writeOld: true, label: 'encore' });
-    expect(onLicksSection(run, 'library', 'challenges')).toBeNull();
-    expect(onLicksSection(run, 'library', 'transcribe')).toBeNull();
-    expect(relabel(run, 'licks', 'encore').tally.takes).toBe(0);
-  });
-  it('tv-licks-transcribe-tab-single-write: licks ↔ transcribe-coach is one paired move (one write), the measured step stays', () => {
-    const run = take(startRun({ origin: 'licks', label: 'licks', measuredStep: { id: 'lick:1' } }, NOW));
-    const r = walk(run, ['transcribe-coach']);
-    expect(r.rows).toHaveLength(1);
-    expect(r.run).toMatchObject({ origin: 'transcribe-coach', label: 'transcribe', measuredStep: { id: 'lick:1' } });
-    const back = walk(take(r.run!), ['licks'], 'library');
-    expect(back.rows).toEqual([{ kind: 'tech', label: 'transcribe', takes: 1, clean: 1, xp: 4 }]);
-    expect(back.run?.label).toBe('licks');
+  it('tv-vocab-licks-relabel: Drills entering Vocabulary\'s licks relabels its run (`technique` → `licks`): the tally starts over', () => {
+    const run = take(defaultRunFor('drills', NOW)!);
+    const l = relabel(run, 'drills', 'licks');
+    expect(l).toMatchObject({ origin: 'drills', label: 'licks' });
+    expect(l.tally.takes).toBe(0);
+    // the Drills run survives tools and its own screen, ends anywhere else (a lick step's run too)
+    const step = take(startRun({ origin: 'drills', label: 'licks', measuredStep: { id: 'lick:1' } }, NOW));
+    expect(walk(step, ['metronome', 'drills']).rows).toEqual([]);
+    expect(walk(step, ['transcribe-coach']).rows).toEqual([{ kind: 'tech', label: 'licks', takes: 1, clean: 1, xp: 4 }]);
   });
 });
 
 describe('endRun / detachRun', () => {
-  it('tv-onused-zero-takes: 0 takes with Licks onUsed XP writes nothing (the XP is in openTakeXp)', () => {
-    const run = { ...defaultRunFor('licks', 'library', NOW)!, tally: { takes: 0, clean: 0, xp: 6 } };
+  it('tv-onused-zero-takes: 0 takes with a lick onUsed XP writes nothing (the XP is in openTakeXp)', () => {
+    const run = { ...defaultRunFor('drills', NOW)!, tally: { takes: 0, clean: 0, xp: 6 } };
     expect(endRunPlan(run).row).toBeNull();
   });
   it('tv-rep-drill-zero-takes-no-stale: a drill way with 0 takes, then another queue: nothing written for the first', () => {
@@ -121,13 +110,13 @@ describe('endRun / detachRun', () => {
   });
   it('tv-endrun-clears-ui-refs: only refs owned by the ending run', () => {
     const run = pathTech();
-    const plan = endRunPlan(run, { lickOpen: { value: 'l1', owner: NOW }, lickReview: { value: 'r', owner: NOW + 5 }, transcribePiece: null });
-    expect(plan.clearRefs).toEqual(['lickOpen']);
+    const plan = endRunPlan(run, { vocabOpen: { value: 'l1', owner: NOW }, encoreRef: { value: 'r', owner: NOW + 5 }, transcribePiece: null });
+    expect(plan.clearRefs).toEqual(['vocabOpen']);
   });
   it('tv-ui-ref-adopted-by-default-run: a ref set while no run exists is adopted by the default run', () => {
-    const run = defaultRunFor('licks', 'library', NOW + 9)!;
-    const refs = adoptRefs(run, { lickOpen: { value: 'l1', owner: null }, transcribePiece: { value: 'p', owner: 3 } });
-    expect(refs.lickOpen?.owner).toBe(NOW + 9);
+    const run = defaultRunFor('drills', NOW + 9)!;
+    const refs = adoptRefs(run, { vocabOpen: { value: 'l1', owner: null }, transcribePiece: { value: 'p', owner: 3 } });
+    expect(refs.vocabOpen?.owner).toBe(NOW + 9);
     expect(refs.transcribePiece?.owner).toBe(3);
   });
   it('tv-own-exit-no-double-row / tv-detach-keeps-step-for-exit: an own exit detaches once; the later go() finds no run', () => {

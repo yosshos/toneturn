@@ -154,8 +154,8 @@ describe('sweep: no hands-free loop outside handsFree.tsx', () => {
     for (const re of [/\bhfTimer\b/, /\bhfSpeech\b/, /\bsetHfPaused\b/, /\bhfAction\b/, /data-hf-bar/, /data-hf-pause/, /const HF_OFF\b/, /COACH_REVIEW_MS\s*=\s*1800/])
       expect(re.test(src), String(re)).toBe(false);
   });
-  it('Drills, Licks and Encore run the one hook', () => {
-    for (const f of ['Drills.tsx', 'LickTrainer.tsx', 'encore/EncoreRun.tsx']) expect(read(f), f).toMatch(/useHandsFree\(/);
+  it('Drills (Vocabulary licks too) and Encore run the one hook', () => {
+    for (const f of ['Drills.tsx', 'encore/EncoreRun.tsx']) expect(read(f), f).toMatch(/useHandsFree\(/);
   });
   it('the key session coach waits on its line through the capped helper', () => {
     expect(read('Drills.tsx')).toMatch(/speechWithCap\(speakTake\(/);

@@ -69,9 +69,8 @@ describe('the screen mounted before MIDI exists follows the keyboard that arrive
     expect(n).toBe(2);
   });
   it('no screen reads midi.devices once at render: the shared hook everywhere a screen gates on a keyboard', () => {
-    for (const f of ['Pieces.tsx', 'WaitMode.tsx', 'ChordBuilder.tsx', 'ImprovCheck.tsx', 'LickTrainer.tsx', 'DrumGame.tsx', 'GrooveOff.tsx', 'DrillCreator.tsx']) {
-      // (LickTrainer's exported calOf is a plain function its callers run at event time: its one read stays)
-      expect(src(f).match(/midi\.devices\.length/g)?.length ?? 0, f).toBe(f === 'LickTrainer.tsx' ? 1 : 0);
+    for (const f of ['Pieces.tsx', 'WaitMode.tsx', 'ChordBuilder.tsx', 'ImprovCheck.tsx', 'DrumGame.tsx', 'GrooveOff.tsx', 'DrillCreator.tsx']) {
+      expect(src(f).match(/midi\.devices\.length/g)?.length ?? 0, f).toBe(0);
       expect(src(f), f).toContain('useHasMidi');
     }
     // ImprovStudio keeps event-time reads (a take's save); its render-time warning is the hook

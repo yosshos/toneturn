@@ -17,7 +17,7 @@ import type { LevelDef } from './drills/generate';
 import { itemStatusIn } from './practice/passUnion';
 import { STATUS_ORDER, STATUS_WORD, unitStatus, type ItemStatus } from './drills/itemStatus';
 import { levelDrills, targetBpmOf } from './drills/plan';
-import { LICK_KEYS, lickItemId, lickTempos, type Lick, type LickInstrument } from './licks';
+import { LICK_KEYS, lickItemId, lickStart, lickTarget, type Lick, type LickInstrument } from './licks';
 
 export type Rung = ItemStatus | 'keys12' | 'language' | 'fingers';
 export type LadderKind = 'technique' | 'lick' | 'piece' | 'improv' | 'step';
@@ -119,12 +119,13 @@ export function levelLadder(level: LevelDef, items: Record<string, ItemState>, o
 
 /** A lick's ladder over its 12 keys on this instrument; "in my language" from the usage log (vocab.inMyLanguage). */
 export function lickLadder(l: Lick, inst: LickInstrument, items: Record<string, ItemState>, inMyLanguage = false): Ladder {
-  const t = lickTempos(l);
+  const s0 = lickStart(l);
+  const t1 = lickTarget(l);
   return keyedLadder(
     'lick',
     LICK_KEYS.map((k) => {
       const st = items[lickItemId(l, inst, k)];
-      return { status: itemStatusIn(items, lickItemId(l, inst, k), t[0], t[3]), memory: memoryPassed(st) };
+      return { status: itemStatusIn(items, lickItemId(l, inst, k), s0, t1), memory: memoryPassed(st) };
     }),
     inMyLanguage,
   );

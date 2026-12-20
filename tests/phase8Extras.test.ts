@@ -21,7 +21,6 @@ import { combinedSentence, findEvents, gradeFind, learnedChannel, learnedLicks, 
 import { LICKS, lickDrill, type Lick } from '../src/engine/licks';
 import { RULE_CARDS, type CardCtx, type CSpan } from '../src/engine/ruleCards';
 import { CHALLENGES, VOCAB_RULES, RULE_NAME } from '../src/engine/improvRules';
-import { lickEvents } from '../src/engine/licks';
 import { PLACEMENT_ORDER } from '../src/engine/placement';
 import { progressCardSvg, progressShareText } from '../src/ui/ShareCards';
 import { lickShareCard } from '../src/ui/LickShare';
@@ -397,7 +396,6 @@ describe('the combined sentence (SPEC-EAR-AND-READING §3.2)', () => {
     const d = lickDrill(j.lick, 3, 'piano');
     expect(d.itemId).toBe('lick:sent-maj-arp-dom-arp9:piano:3');
     expect(src('ui/EarVocab.tsx')).toContain('sections: j.parts.map((p) => ({ from: p.from, to: p.to, name: p.name }))');
-    expect(src('ui/LickTrainer.tsx')).toContain('<SentenceDebrief sections={m.sections} lang={lang} />');
   });
 });
 
@@ -421,9 +419,9 @@ describe('reverse recognition and transpose by ear', () => {
     expect(transposePlan(a, items)).toEqual({ from: 0, to: 10 });
     expect(transposePlan(a, {})).toBeNull();
     // the take is the lick itself in the new key (its own progress), by ear, with the sound from the known key
-    const lt = src('ui/LickTrainer.tsx');
-    expect(lt).toContain("hearFrom={r.kind === 'transpose' ? () => r.hear : undefined}");
-    expect(lt).toContain("byEar={r.kind === 'transpose' || r.byEar}");
+    // owner 2026-12-19: it runs in Drills' run in the shared ear mode (Vocabulary's ear challenges)
+    expect(src('ui/VocabLicks.tsx')).toContain("ear: r.kind === 'transpose' || r.byEar");
+    expect(src('ui/Drills.tsx')).toContain("chan={view.vocab?.ear ? { ...chan, force: 'ear' } : chan}");
   });
   it('find the lick keeps the timing cue (count-in, a click on every beat, a moving now-cue)', () => {
     const ui = src('ui/EarVocab.tsx');
@@ -503,10 +501,10 @@ describe('everything connects (XP, league, path, level test, workout) for the ne
   it('the sentence and the transposition run as lick takes (drill item, rated events, XP); find the lick books its events + XP', () => {
     const l: Lick = combinedSentence(LICKS[0], LICKS[1]).lick;
     const m = { verdict: 'clean', accuracy: 1 } as never;
-    const ev = lickEvents(l, 'piano', m, 100, '2026-11-23T10:00:00Z', 's', 0, 'vocab', { byEar: true, revealed: false });
-    expect(ev[0].skill).toBe('dictation');
-    expect(src('ui/LickTrainer.tsx')).toContain('onFound={(evs, xp) => onUsed(evs, xp)}');
-    expect(src('ui/LickTrainer.tsx')).toContain('onTake={take}');
+    void l;
+    void m;
+    expect(src('ui/VocabLicks.tsx')).toContain('onFound={(evs, xp) => onUsed(evs, xp)}');
+    expect(src('ui/Drills.tsx')).toContain('onTake={view.vocab ? vocabTake(view.vocab) : onTake}');
   });
   it('the level test places the skills these activities rate (improv, dictation); the path reads their sub-skills', () => {
     expect(PLACEMENT_ORDER).toEqual(expect.arrayContaining(['improv', 'dictation']));

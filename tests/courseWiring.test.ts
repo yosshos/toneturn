@@ -674,6 +674,11 @@ const RATCHETS: Record<string, { re: RegExp; scope?: Scope }> = {
 
 // (engine/challenge.ts courseKeyedLiteral 1, CHAL_NPS_REF: reviewed in P3, main has it since 0.198.1)
 const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [
+  { ratchet: 'nullishDefault', file: 'ui/VocabLicks.tsx', to: 2, why: 'owner 2026-12-19: LickTrainer.tsx (nullish 3, inst 13, keyed 2) is deleted; its lick screen moved into Drills › Vocabulary (VocabLicks), the shared lick helpers (lickShared) and the one lick drill (lickRungs vocabDrill) — fewer checks in all' },
+  { ratchet: 'instCompare', file: 'ui/VocabLicks.tsx', to: 5, why: 'owner 2026-12-19: LickTrainer.tsx (nullish 3, inst 13, keyed 2) is deleted; its lick screen moved into Drills › Vocabulary (VocabLicks), the shared lick helpers (lickShared) and the one lick drill (lickRungs vocabDrill) — fewer checks in all' },
+  { ratchet: 'instCompare', file: 'ui/lickShared.tsx', to: 4, why: 'owner 2026-12-19: LickTrainer.tsx (nullish 3, inst 13, keyed 2) is deleted; its lick screen moved into Drills › Vocabulary (VocabLicks), the shared lick helpers (lickShared) and the one lick drill (lickRungs vocabDrill) — fewer checks in all' },
+  { ratchet: 'instCompare', file: 'engine/drills/lickRungs.ts', to: 1, why: 'owner 2026-12-19: LickTrainer.tsx (nullish 3, inst 13, keyed 2) is deleted; its lick screen moved into Drills › Vocabulary (VocabLicks), the shared lick helpers (lickShared) and the one lick drill (lickRungs vocabDrill) — fewer checks in all' },
+  { ratchet: 'courseCompare', file: 'ui/drillSettings.ts', to: 2, why: 'owner 2026-12-19: calOf moved out of Drills.tsx (courseCompare 4 → 2) into drillSettings, shared by Drills and the lick helpers' },
 ];
 
 /** Reviewed pattern edits against the base (stale once main has the new pattern). */
@@ -1110,7 +1115,7 @@ const LITERAL_LISTS: ListSite[] = [
   { file: 'partner/counts.ts', anchor: 'for (const id of ', name: 'partner counts', decide: 'partner counts', space: 'inst', why: 'Open Studio counts per instrument (PartnerInstrument has voice; the loop does not)' },
   { file: 'partner/openstudio.ts', anchor: 'courses: ', name: 'Open Studio courses', content: 'the partner\'s own course catalogue, not ours' },
   { file: 'ui/App.tsx', anchor: 'const instrumentCourse = !!settings && ', name: 'instrumentCourse', rule: 'courses-with:HubInst' },
-  { file: 'ui/App.tsx', anchor: 'whereOf={(level) => (', name: 'lick level whereOf', rule: 'courses-with:LickInstrument+jazz' },
+  { file: 'ui/App.tsx', anchor: 'lickWhereOf={(level) => (', name: 'lick level whereOf', rule: 'courses-with:LickInstrument+jazz' },
   { file: 'ui/App.tsx', anchor: 'onSongbook={', name: 'songbook entry', decide: 'songbook', space: 'course', why: 'courses with the songbook' },
   { file: 'ui/Drills.tsx', anchor: '{!', after: '{/* 0.64 (owner): in an instrument course techni', name: 'Drills instrument picker gate', rule: 'courses-with:HubInst' },
   { file: 'ui/Drills.tsx', anchor: '{(', after: '<div className="chips drill-inst" role="radiogro', name: 'Drills instrument chips', rule: 'union:HubInst' },

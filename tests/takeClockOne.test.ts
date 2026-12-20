@@ -63,14 +63,14 @@ describe('source guard: no local count-in loop, no guessed take zero', () => {
       expect(src(f), f).toMatch(/countInClicks\(/);
     }
   });
-  it('the use-it take (LickTrainer) runs on the take clock: its zero is the heard downbeat, not now + 60 ms', () => {
-    const s = src('src/ui/LickTrainer.tsx');
+  it('the use-it take (lickShared UseIt) runs on the take clock: its zero is the heard downbeat, not now + 60 ms', () => {
+    const s = src('src/ui/lickShared.tsx');
     expect(s).toMatch(/useTakeClock\(\)/);
     expect(s).toMatch(/clock\.play\(/);
     expect(s).not.toMatch(/performance\.now\(\) \+ 60/);
   });
   it('no take screen guesses its zero as now + 60 ms (the band plays 60 ms ahead, and the output adds its own delay)', () => {
-    for (const f of ['src/ui/LickTrainer.tsx', 'src/ui/HarrisWay.tsx', 'src/ui/ImprovCheck.tsx', 'src/ui/BhInTime.tsx', 'src/ui/NameGroove.tsx']) expect(src(f), f).not.toMatch(/performance\.now\(\) \+ 60\b/);
+    for (const f of ['src/ui/lickShared.tsx', 'src/ui/HarrisWay.tsx', 'src/ui/ImprovCheck.tsx', 'src/ui/BhInTime.tsx', 'src/ui/NameGroove.tsx']) expect(src(f), f).not.toMatch(/performance\.now\(\) \+ 60\b/);
     for (const f of ['src/ui/HarrisWay.tsx', 'src/ui/ImprovCheck.tsx', 'src/ui/BhInTime.tsx']) expect(src(f), f).toMatch(/clock\.play\(/);
   });
 });

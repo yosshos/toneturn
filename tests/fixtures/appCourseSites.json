@@ -1061,7 +1061,7 @@
    ]
   },
   {
-   "text": "whereOf={(level) => (['jazz', 'keys', 'guitar', 'bass', 'voice'] as const).map((c) => whereOfStep(`licks:${c}:${level}`)).find(Boolean) ?? null}",
+   "text": "lickWhereOf={(level) => (['jazz', 'keys', 'guitar', 'bass', 'voice'] as const).map((c) => whereOfStep(`licks:${c}:${level}`)).find(Boolean) ?? null}",
    "n": 1,
    "hits": 1,
    "check": "verbatim",

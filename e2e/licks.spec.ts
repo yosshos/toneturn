@@ -30,7 +30,7 @@ test('lick trainer: library, a lick with its 12-key grid, a measured run — eac
   await fits(page);
   await noEmoji(page);
   await page.locator('[data-lick-practice]').click();
-  await expect(page.locator('[data-lick-run="practice"]')).toBeVisible();
+  await expect(page.locator('.drill-take')).toBeVisible();
   await expect(page.locator('.drill-take')).toBeVisible();
   await fits(page);
   await page.screenshot({ path: 'test-results/licks-run.png' });
@@ -52,7 +52,7 @@ test('lick trainer: the style devices tab (blues, gospel, New Orleans, bossa) �
   await fits(page);
   await noEmoji(page);
   await page.locator('[data-lick-practice]').click();
-  await expect(page.locator('[data-lick-run="practice"]')).toBeVisible();
+  await expect(page.locator('.drill-take')).toBeVisible();
   await fits(page);
 });
 
@@ -68,7 +68,6 @@ test('transcription coach: levels, hear (speed, loop), play back — each on one
   // phase 3: the old address lands on Licks › Transcribe (the graded coach)
   await page.goto('/?sim=1&unlock=all#/transcribe-coach');
   await expect(page.locator('[data-transcribe="levels"]')).toBeVisible();
-  await expect(page.locator('[data-licks-tab="transcribe"][aria-selected="true"]')).toBeVisible();
   await expect(page.locator('[data-tx-open]')).toHaveCount(9); // 9 levels since the solo-phrase-by-ear level
   await noEmoji(page);
   await page.locator('[data-tx-open="1"]').click();

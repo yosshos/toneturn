@@ -1,4 +1,4 @@
-// The course's lick instrument (load speed 2: out of LickTrainer.tsx, which re-exports it, so Today's teacher card and
+// The course's lick instrument (load speed 2: out of the old lick screen; lickShared.tsx re-exports it, so Today's teacher card and
 // the item routes read it without loading the lick trainer).
 import type { LickInstrument } from '../engine/licks';
 import type { Settings } from '../storage/progress';

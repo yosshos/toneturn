@@ -15,7 +15,7 @@ import { piano, SIMULATED } from './services';
 import { LoopWave, SPEEDS, fmt, peaks } from './SlowDown';
 import { pitchCaptureFor } from './Flight';
 import { DrillTake } from './DrillTake';
-import { calOf, lickInstrumentOf, Stars } from './LickTrainer';
+import { calOf, lickInstrumentOf, Stars } from './lickShared';
 import { MS } from '../content/mySongText';
 import { analyseRecording, ANALYSIS_VERSION, beatsOk, demoSong, gradePlayAlong, measurePlan, melodyOk, mixDown, phraseOfMine, phraseTake, sectionChordsOk, sessionResult, songKeyOf, takeOnsets, timeStretch, transcribePhrases, type PlayAlongGrade, type SongAnalysis, type TakeLog } from '../engine/mySong';
 import { chordAt, CHORD_CONFIDENT, segPcs, trackChordParts, type ChordTrack } from '../engine/chordTrack';

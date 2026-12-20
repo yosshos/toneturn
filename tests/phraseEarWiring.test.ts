@@ -4,7 +4,8 @@ import { GAME_TIERS } from '../src/engine/gameTiers';
 import { COURSE_GAMES } from '../src/ui/courseRows';
 import { phraseFor, TX_KEYS, TX_LEVELS } from '../src/engine/transcribe';
 import { MEASURED_STEP_LEVELS, stepCatalogue } from '../src/engine/path';
-import { BY_EAR_REVEAL, byEarCredit, byEarXp, lickDrill, lickEvents, lickSound, LICKS } from '../src/engine/licks';
+import { lickDrill, lickSound, LICKS } from '../src/engine/licks';
+import { readFileSync } from 'node:fs';
 import { TOPIC_GEN } from '../src/engine/topicKit';
 import { gradePlace, placeKey, type PlaceQuestion } from '../src/engine/lesson';
 import { phraseRetry } from '../src/engine/coach';
@@ -83,25 +84,10 @@ describe('the transcription coach: 12 keys, guitar and bass to level 9', () => {
 describe('the lick trainer by ear', () => {
   const l = LICKS.find((x) => x.level >= 2)!;
   const m = (verdict: TakeMetrics['verdict'], accuracy: number) => ({ verdict, accuracy }) as TakeMetrics;
-  it('revealing the notes before the first take gives less credit; by ear it counts as dictation', () => {
-    const at = '2026-11-14T00:00:00Z';
-    const plain = lickEvents(l, 'piano', m('clean', 1), 100, at, 's', 0)[0];
-    const ear = lickEvents(l, 'piano', m('clean', 1), 100, at, 's', 0, 'vocab', { byEar: true, revealed: false })[0];
-    const shown = lickEvents(l, 'piano', m('clean', 1), 100, at, 's', 0, 'vocab', { byEar: true, revealed: true })[0];
-    expect(plain.skill).toBe('improv');
-    expect(ear.skill).toBe('dictation');
-    expect(ear.score).toBe(1);
-    expect(ear.correct).toBe(true);
-    expect(ear.difficulty).toBeGreaterThan(plain.difficulty);
-    expect(shown.score).toBeCloseTo(BY_EAR_REVEAL, 6);
-    expect(shown.correct).toBe(false);
-    expect(byEarCredit({ byEar: true, revealed: true })).toBe(BY_EAR_REVEAL);
-    expect(byEarCredit({ byEar: true, revealed: false })).toBe(1);
-    expect(byEarCredit(undefined)).toBe(1);
-    // Partial credit carries through, then the reveal factor.
-    const part = lickEvents(l, 'piano', m('almost', 0.8), 100, at, 's', 0, 'vocab', { byEar: true, revealed: true })[0];
-    expect(part.score).toBeCloseTo(0.8 * 0.85 * BY_EAR_REVEAL, 3);
-    expect(byEarXp(m('clean', 1), { byEar: true, revealed: false })).toBeGreaterThan(byEarXp(m('clean', 1), { byEar: true, revealed: true }));
+  it('owner 2026-12-19: a lick by ear is a Drills run in the shared ear mode (no by-ear credit of its own)', () => {
+    expect(readFileSync('src/ui/VocabLicks.tsx', 'utf8')).toContain("ear: true, title:");
+    expect(readFileSync('src/ui/Drills.tsx', 'utf8')).toContain("chan={view.vocab?.ear ? { ...chan, force: 'ear' } : chan}");
+    void m;
   });
   it('"Hear it" plays the lick’s notes (slower on request)', () => {
     const d = lickDrill(l, 5, 'piano');

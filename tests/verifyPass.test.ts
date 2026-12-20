@@ -124,7 +124,7 @@ describe('5. a take’s measured active time', () => {
     expect(takeActiveMs({ model: 1000, firstNoteAt: null, stopAt: 0, setupMs: 10 * 60000 })).toBe(1000 + SETUP_CAP_MS);
   });
   it('the screens book the measured time, not beats × 60000 / bpm', () => {
-    for (const f of ['src/ui/Drills.tsx', 'src/ui/LickTrainer.tsx']) expect(src(f)).not.toMatch(/activeMs: \(\w+\.beats \* 60000\)/);
+    for (const f of ['src/ui/Drills.tsx']) expect(src(f)).not.toMatch(/activeMs: \(\w+\.beats \* 60000\)/);
     expect(src('src/ui/DrillTake.tsx')).toMatch(/takePlaying\(\)/);
   });
 });

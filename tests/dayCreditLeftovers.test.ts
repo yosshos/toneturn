@@ -119,7 +119,7 @@ describe('the ONE off-plan note at every module\'s session end', () => {
     expect(src('src/ui/CrossCredit.tsx').match(/export function \w*Note\b/g)).toEqual(['export function OffPlanNote', 'export function SessionOffNote']);
   });
   it('licks and Encore takes are their own sitting (their ListDebrief shows their note)', () => {
-    expect(src('src/ui/App.tsx')).toMatch(/const lick = !inRun && \(dayHost\.current\.route === 'licks' \|\| dayHost\.current\.route === 'encore'\)/);
+    expect(src('src/ui/App.tsx')).toMatch(/const lick = !inRun && \(dayHost\.current\.route === 'encore' \|\| \(dayHost\.current\.route === 'drills' && runRef\.current\?\.label === 'licks'\)\)/);
   });
   it('"Go to D♭ major": the action calls the app\'s go-to with the line, and the note is closed first', async () => {
     const seen: unknown[] = [];

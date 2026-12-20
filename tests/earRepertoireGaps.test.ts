@@ -207,8 +207,8 @@ describe('the rotation\'s lead sheet from memory; the Licks page in the strong c
     expect(s).toMatch(/<ScoreView piece=\{sheetPiece\} cells=\{sheetCells\} cursorSource=\{chorusCursor\}/);
     expect(s).toContain('data-rs-memory="1"');
   });
-  it('LickTrainer orders the two ways by the profile and reads the week key with its group', () => {
-    const s = src('ui/LickTrainer.tsx');
+  it('Vocabulary\'s licks order the two ways by the profile and read the week key with its group', () => {
+    const s = src('ui/VocabLicks.tsx');
     expect(s).toContain('strongOf(profileOf(items');
     expect(s).toContain("dayKeyIfKept(inst === 'voice' ? 'piano' : inst)");
     expect(s).not.toContain("weekKeyIfKept('major'");

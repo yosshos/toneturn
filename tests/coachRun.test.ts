@@ -382,7 +382,7 @@ describe('resume policy: a session run ends 2 h after its last take, a workout r
   });
 
   it('sweep: every resumable run key the app builds has a resume policy (a new module must pick one)', () => {
-    const src = ['src/ui/Drills.tsx', 'src/ui/App.tsx', 'src/ui/LickTrainer.tsx', 'src/storage/coachRun.ts'].map((f) => readFileSync(f, 'utf8')).join('\n');
+    const src = ['src/ui/Drills.tsx', 'src/ui/App.tsx', 'src/storage/coachRun.ts'].map((f) => readFileSync(f, 'utf8')).join('\n');
     const kinds = new Set<string>();
     // a run key is a template literal `kind:${…}` in a run-key position (rk / resumeKey / a run-key builder / a queue key)
     for (const line of src.split(/\r?\n/)) {
