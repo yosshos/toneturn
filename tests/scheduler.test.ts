@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { exerciseFor, subPriorities } from '../src/engine/scheduler';
-import { planWorkout } from '../src/engine/workout';
 import { SUB_SKILLS } from '../src/engine/taxonomy';
 import { SKILLS, type Ratings } from '../src/engine/rating';
 
@@ -41,13 +40,5 @@ describe('priority scheduler (spec AD §5)', () => {
     const pr = new Set(subPriorities({ ratings: all(1300), subs: {}, track: 'pro', voice: true, now }).map((p) => p.sub));
     const practisable = SUB_SKILLS.filter((s) => s.skill !== 'absolute' && exerciseFor(s.id, all(1300)));
     for (const s of practisable) expect(pr.has(s.id), s.id).toBe(true);
-  });
-  it('Today\'s plan uses the scheduler: topic steps carry their sub-skill and reason, one per skill', () => {
-    const plan = planWorkout({ minutes: 20, ratings: {}, reviewsDue: 0, voice: false, mastered: () => true, day: '2026-11-06', subs: {}, track: 'explorer' });
-    const topics = plan.filter((s) => s.kind === 'topic');
-    expect(topics.length).toBeGreaterThan(0);
-    for (const s of topics) if (s.kind === 'topic') expect(s.sub.startsWith(`${s.skill}/`)).toBe(true);
-    const skills = plan.flatMap((s) => (s.kind === 'topic' || s.kind === 'lesson' ? [s.skill] : []));
-    expect(new Set(skills).size).toBe(skills.length);
   });
 });

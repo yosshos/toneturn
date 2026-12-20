@@ -7,8 +7,7 @@ import { families } from '../src/engine/drills/plan';
 import type { Settings } from '../src/storage/progress';
 import { canOffer } from '../src/engine/offer/gate';
 import { edgesInto, PREREQ_EDGES } from '../src/engine/offer/graph';
-import { daLearner, daOn, doseLevelsOf } from '../src/ui/dailyPlan';
-import { suggestWorkout, type SuggestInput } from '../src/engine/workout2';
+import { daLearner, daOn, daPlan, doseLevelsOf } from '../src/ui/dailyPlan';
 
 const order = 'fifths-up' as const;
 const ctx = { selector: 'da.dose', mode: 'plan' as const, course: 'keys' as const, day: '2026-12-01' };
@@ -33,10 +32,11 @@ describe('no row-13 edges in the drill selectors', () => {
     const lv = doseLevelsOf(families('piano'), 'control', {}, order, { control: l11.level }, pianoLearner({ control: l11.level }), 'keys', '2026-12-01');
     expect(lv).toContain('control-11');
   });
-  it('a new drummer\'s plan is not empty (drums keep the classic workout in slice 1)', () => {
-    expect(daOn({}, 'drums')).toBe(false);
-    const inp = { total: 30, goal: 'general', priorities: null, reviewsDue: 0, singer: false, view: { units: [], history: [], current: null, progress: { done: 0, checked: 0, total: 0 }, sections: {}, freeze: null }, technique: true, course: 'drums', day: '2026-12-01', techTier: 0 } as unknown as SuggestInput;
-    const bs = suggestWorkout(inp);
+  it('a new drummer\'s plan is not empty (drums plan in the one daily plan since 2026-12-20)', () => {
+    expect(daOn({}, 'drums')).toBe(true);
+    const view = { units: [], history: [], current: null, progress: { done: 0, checked: 0, total: 0 }, sections: {}, freeze: null } as never;
+    const p = daPlan({ s: { courseStart: { drums: { report: 'new' } } } as unknown as Settings, ds: { instrument: 'drums', keyOrder: 'fifths-up' } as never, items: {}, course: 'drums', day: '2026-12-01', T: 30, reviewsDue: 0, view, midi: true, input: true, cover: {} });
+    const bs = p?.blocks ?? [];
     expect(bs.length).toBeGreaterThan(0);
     expect(bs.reduce((n, b) => n + b.minutes, 0)).toBe(30);
   });

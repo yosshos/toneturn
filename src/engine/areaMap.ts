@@ -384,7 +384,10 @@ const DA_SHARES: Record<CourseId, Shares> = {
   bass: { technique: [15, 18, 18], time: [20, 35, 35], lines: [30, 20, 20], improv: [15, 10, 10], byear: [12, 12, 12], reading: [8, 5, 5] },
   drums: { technique: [15, 18, 18], coord: [20, 18, 18], grooves: [30, 34, 34], form: [17, 14, 14], byear: [10, 8, 8], reading: [8, 8, 8] },
   voice: { pitch: [24, 28, 30], time: [8, 6, 12], range: [14, 18, 18], expression: [8, 10, 8], harmony: [12, 12, 12], reading: [14, 20, 12], improv: [20, 0, 8], repertoire: [0, 6, 0] },
-  ear: { melody: [25, 25, 25], harmony: [25, 25, 25], rhythm: [18, 18, 18], reading: [12, 12, 12], theory: [12, 12, 12], improv: [8, 8, 8] },
+  // DA §3.3's Ear row (melody 25, harmony 25, rhythm 18, reading 12, theory 12, improv 8) in the seven-area ids
+  // (earAreas EAR_AREA_ALIAS: melody → pitch, theory → reading, so Reading holds 12 + 12). Memory and Expression have
+  // no DA share yet (an owner decision): they are not planned and never "waiting".
+  ear: { pitch: [25, 25, 25], harmony: [25, 25, 25], rhythm: [18, 18, 18], reading: [24, 24, 24], improv: [8, 8, 8] },
 };
 /** Piano's Time and Touch are fed by doses (DA §3.4), hosted by their family; every other area by its id's host. */
 const DA_DOSE: Record<CourseId, Record<string, 'time' | 'touch'>> = {

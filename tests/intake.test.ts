@@ -2,8 +2,6 @@
 import { describe, expect, it } from 'vitest';
 import { intakeSettings, LESSON_AREA, personalOrder, PREREQ, priorityBoost, trackOf, voiceTypeOf, type Intake } from '../src/engine/intake';
 import { LESSON_ORDER } from '../src/engine/lesson';
-import { weakestSkills } from '../src/engine/workout';
-import { domainOf } from '../src/engine/rating';
 import { placementSkills } from '../src/engine/placement';
 
 const base: Intake = { v: 1, at: '', music: 0, singing: 0, theory: 0, reading: 0, plays: [], priorities: null, motivation: 'learn', minutes: 10 };
@@ -64,9 +62,8 @@ describe('intake: personal path order', () => {
 });
 
 describe('intake: Today and placement follow the order', () => {
-  it("the top area's skills come first in Today's plan", () => {
-    const w = weakestSkills({}, true, ['voice', 'time', 'pitch', 'memory', 'reading']);
-    expect(domainOf(w[0])).toBe('voice');
+  it('the top area gets the priority boost (the old planner card that read it left with engine/workout.ts)', () => {
+    expect(priorityBoost(['voice', 'time', 'pitch', 'memory', 'reading'], 'voice')).toBeGreaterThan(priorityBoost(['voice', 'time', 'pitch', 'memory', 'reading'], 'reading'));
     expect(priorityBoost(null, 'pitch')).toBe(0);
   });
   it('placement measures the top area first', () => {

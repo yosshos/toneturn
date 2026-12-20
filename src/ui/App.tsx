@@ -5217,7 +5217,7 @@ export function App() {
       return { ...skillOpen(k), skill: k };
     }
     if (tg.kind === 'skill') return skillOpen(tg.skill);
-    if (tg.kind === 'topic' && TOPIC_GEN[tg.topic]) return { title: `${TOPIC_GEN[tg.topic].title[s.uiLang]} · 1`, open: () => openTopic(tg.topic, 1) };
+    if (tg.kind === 'topic' && TOPIC_GEN[tg.topic]) return { title: `${TOPIC_GEN[tg.topic].title[s.uiLang]} · ${tg.level ?? 1}`, open: () => openTopic(tg.topic, tg.level ?? 1) };
     const cur = pathView.current;
     const unit = pathView.units.find((u) => u.status === 'current');
     // fix list 2026-12-02 item 17: never the lesson this session already served (a practice copy of it included)

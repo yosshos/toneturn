@@ -17,9 +17,11 @@ import { COLD_GAP_MS } from './measureSession';
 
 // ---------------------------------------------------------------- courses and their tracks (DA §3.3, SPEC-WORKOUT-SUBAREA §2.1)
 
-/** The courses the slice plans (a candidate source hosts their segments: the key × exercise matrix on keys, guitar and
- *  bass; the vocal levels on voice, SPEC-VOICE-2 §4.4). Others keep the classic workout. */
-export const DA_COURSES: readonly CourseId[] = ['keys', 'guitar', 'bass', 'voice'];
+/** The courses the daily plan plans: every course (owner rule "one shared engine per concern", 2026-12-20: the one
+ *  planner). A candidate source hosts their segments (src/ui/dailyPlan.ts): the key × exercise matrix on keys, guitar
+ *  and bass; the vocal levels on voice (SPEC-VOICE-2 §4.4); the drum families on drums; the Ear topic levels (EAR_TIER)
+ *  on Ear. */
+export const DA_COURSES: readonly CourseId[] = ['keys', 'guitar', 'bass', 'voice', 'ear', 'drums'];
 export const daSupported = (c: CourseId | string | undefined | null): boolean => !!c && (DA_COURSES as readonly string[]).includes(c);
 /**
  * SPEC-VOICE-2 §4.4 release gate: ON since the owner decided the voice presets (2026-12-06, DA §5.1): daily jazz / pop 25,
@@ -186,7 +188,7 @@ export interface AxisDef {
 /**
  * The course's areas with their shares. Shares are percentages of the content minutes; rows, order, floors and hosts are
  * the area map's (`AREA_MAP[course][i].da`, SKILLS-FIX §2.3). Only the courses the daily plan wires (DA_COURSES): the
- * drums and Ear rows wait for K11. `hostOf`: the course source's hosts (SPEC-VOICE-2 §4.4; `daPlan` passes `source.hostOf`).
+ * drums and Ear rows are planned too (2026-12-20). `hostOf`: the course source's hosts (SPEC-VOICE-2 §4.4; `daPlan` passes `source.hostOf`).
  * The shares are per track (SPEC-WORKOUT-SUBAREA §2.2 `da.share: Record<TrackId, number>`, §3 item 2): the learner's
  * tracks (`planTracksOf`) share the minutes equally — each area's share is the mean of its tracks' columns, so the S
  * areas' minutes are shared and the V and O minutes split half and half between two tracks (Comping and Improvisation,

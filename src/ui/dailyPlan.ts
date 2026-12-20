@@ -1,6 +1,7 @@
 // The new daily workout's plan for Today (docs/BUILD-DA-SLICE-1.md): the pure allocation (engine/dailyAllocation.ts)
-// turned into the workout's blocks, every pick through the one offer gate (engine/offer/gate.ts, PM v12.7 §15). The
-// classic workout (workout2.suggestWorkout) stays the fallback: Settings → "Classic daily workout".
+// turned into the workout's blocks, every pick through the one offer gate (engine/offer/gate.ts, PM v12.7 §15). Every
+// course plans here (owner 2026-12-20). The classic workout (workout2.suggestWorkout) is left only behind Settings →
+// "Classic daily workout", a saved default and the error fallback, until those three move here too.
 
 import type { Starts } from '../storage/testRows';
 import { drillStartOf } from '../storage/drillStarts';
@@ -9,7 +10,7 @@ import type { Block, BlockTarget } from '../engine/workout2';
 import type { Drill, DrillSettings, ItemState } from '../engine/drills/types';
 import type { Settings } from '../storage/progress';
 import type { FamilyDef } from '../engine/drills/generate';
-import { families, currentLevel, levelOfDrill } from '../engine/drills/plan';
+import { families, currentLevel, levelDone, levelDrills, levelOfDrill } from '../engine/drills/plan';
 import { keyMatrix, cellKey, type MatrixCell } from '../engine/drills/keyMatrix';
 import { ladderRungs, laterRungs, prereqEstablished, rungIdOf, styleRungTier, type LadderInst } from '../engine/drills/keyIndex';
 import { areaName, areaOf, areasOf, daHostOf } from '../engine/areaMap';
@@ -20,7 +21,11 @@ import { leadTrackOf, leadWeights, type LeadReason, type TrackMinutes } from '..
 import { improvSplit } from '../engine/improvEvidence';
 import { READING_FAMILY, sightForToday, sightLevelOf, type StoredSight } from '../engine/channelPlan';
 import { canOffer, offerFilter, plainLearner, type OfferCtx, type OfferItem, type OfferLearner } from '../engine/offer/gate';
-import { conceptStepOf, skippedSteps, warmMinutes } from '../engine/workout2';
+import { conceptStepOf, skippedSteps, warmMinutes, workoutGame } from '../engine/workout2';
+import { EAR_TIER } from '../content/earTier';
+import { TOPIC_GEN } from '../engine/topicKit';
+import { topicVerified } from '../engine/verifiedContent';
+import { jazzFocusOn } from '../engine/jazzFold';
 import type { PathView } from '../engine/path';
 import {
   allocate,
@@ -460,10 +465,139 @@ export function matrixSource(c: Ctx): DaSource | null {
   };
 }
 
+/**
+ * The drums' source (owner 2026-12-20, one planner for every course): a cell per drum family — its current level (the
+ * placed / tested start counts, drillStart), homed in the family's area (the area map), through the one offer gate with
+ * the instruments' learner (daLearner). A segment is a family block of its area (the dose host: the family's gated levels
+ * up to the current one, the runner skips closed drills). The drums' Reading and By ear are their families too (d-read,
+ * d-notation, d-ear): no sight dose on the kit.
+ */
+export function drumsSource(c: Ctx): DaSource | null {
+  if (c.course !== 'drums') return null;
+  const fams = families('drums');
+  const starts = startsOfCtx(c) as Partial<Record<string, number>>;
+  const { learner, areaTier } = daLearner(c, { jazz: false, tier: 0, fams });
+  const ctx = (selector: string, mode: OfferCtx['mode'] = 'plan'): OfferCtx => ({ selector, mode, course: 'drums', day: c.day });
+  const cands: CandCell[] = [];
+  fams.forEach((f, i) => {
+    const cur = currentLevel(f, c.items, c.ds.keyOrder, starts[f.id]);
+    if (!cur) return;
+    const axis = areaOf('drums', f.id, cur.id) ?? '';
+    let ids = new Set<string>();
+    try {
+      ids = new Set(levelDrills(cur, c.ds.keyOrder).map((d) => d.itemId));
+    } catch {
+      /* a level without drills in this order: nothing played */
+    }
+    const mine = [...ids].map((k) => c.items[k]).filter((st): st is ItemState => !!st);
+    const done = levelDone(cur, c.items, c.ds.keyOrder);
+    const s: 0 | 1 | 2 = done ? 2 : mine.some((st) => (st.takes ?? 0) > 0) ? 1 : 0;
+    const last = mine.reduce((m, st) => ((st.last ?? '') > m ? (st.last ?? '') : m), '');
+    const ok = canOffer({ kind: 'level', fam: f.id, levelId: cur.id }, learner, s > 0 ? { ...ctx('da.coverage', 'retained'), e4: 'entered' } : ctx('da.coverage')).ok;
+    cands.push({ key: `fam:${f.id}`, axis, fam: f.id, level: cur.id, rung: f.id, root: -1, group: 'major', i, offered: ok && axis !== '' && s < 2, s, share: 0, last, minutes: DRUM_FAMILY_MINUTES });
+  });
+  const famOfKey = (k: string) => k.replace(/^fam:/, '');
+  return {
+    course: 'drums',
+    areaTiers: () => areaTier,
+    candidates: () => cands,
+    hostOf: () => 'matrix',
+    coverable: (axis) => c.input && cands.some((x) => x.axis === axis && x.offered),
+    learner: () => learner,
+    segmentTarget: (axis, m, pick) => {
+      // one family a block (its levels walked as long as the block): the most needed one of the area
+      const ks = pick(axis, Math.min(m, DRUM_FAMILY_MINUTES)).slice(0, 1);
+      if (!ks.length) return null;
+      const fam = famOfKey(ks[0]);
+      const levels = doseLevelsOf(fams, fam, c.items, c.ds.keyOrder, starts, learner, 'drums', c.day);
+      return levels.length ? { target: { kind: 'family', family: fam, levels, axis }, picked: ks } : null;
+    },
+    input: () => c.input,
+    week: null,
+    doses: () => ({ time: [], touch: [] }),
+  };
+}
+/** A drum family's block: its current level's takes (count-in, a few takes, the line) fill about five minutes. */
+const DRUM_FAMILY_MINUTES = 5;
+
+/**
+ * The Ear course's source (owner 2026-12-20, one planner for every course): a cell per placed Ear exercise (EAR_TIER,
+ * a topic level shown to learners), homed in its Ear area, through the one offer gate (kind 'ear'; the tier is the
+ * table's, the ceiling one tier above the measured course level — the next tier is the work). A level at or below its
+ * area's measured level is known (counted as covered). Exercises of one tier take turns by day (no per-level evidence
+ * reaches the plan yet). A segment is one topic level of its area; the day's game (the course rotation: the Ear jazz
+ * extra puts the jazz games in focus, workout2.workoutGame) joins one segment from 30 minutes (DA rule 8). Exam prep
+ * stays a mode of the path: it shapes the path, so the concept line, not the area shares.
+ */
+export function earSource(c: Ctx): DaSource | null {
+  if (c.course !== 'ear') return null;
+  const now = Date.parse(`${c.day}T12:00:00Z`);
+  const view = courseView('ear', { ...sourcesOf({ drillItems: c.items }), now });
+  const areaTier: Record<string, number | null> = {};
+  for (const r of view.areas) areaTier[r.area] = r.level;
+  const report = (c.s.courseStart as Record<string, { report?: string } | undefined> | undefined)?.ear?.report;
+  const prior = report === 'well' ? 4 : report === 'bit' ? 2 : 0;
+  const ceiling = (view.level.level ?? prior) + 1;
+  const areas: OfferLearner['areas'] = {};
+  for (const r of view.areas) areas[r.area] = { level: r.level, placed: r.placed, ceiling };
+  const learner: OfferLearner = {
+    course: 'ear',
+    areas,
+    items: c.items,
+    ticked: new Set(),
+    available: () => true,
+    memo: new Map(),
+    tierOf: (it: OfferItem) => (it.kind === 'ear' ? EAR_TIER[`${it.topic}:${it.level}`]?.t ?? 0 : 0),
+    areaOf: (it: OfferItem) => (it.kind === 'ear' ? EAR_TIER[`${it.topic}:${it.level}`]?.area ?? '' : ''),
+  };
+  const ctx: OfferCtx = { selector: 'da.coverage', mode: 'plan', course: 'ear', day: c.day };
+  const dayNo = Math.floor(now / 86_400_000);
+  const turn = (k: string) => {
+    let h = dayNo | 0;
+    for (const ch of k) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    return (h >>> 0) % 997;
+  };
+  const cands: CandCell[] = Object.entries(EAR_TIER)
+    .filter(([k]) => {
+      const [topic, lv] = k.split(':');
+      return !!TOPIC_GEN[topic] && topicVerified(topic, Number(lv));
+    })
+    .map(([k, e]) => ({ k, e, order: e.t * 1000 + turn(k) }))
+    .sort((a, b) => a.order - b.order || (a.k < b.k ? -1 : 1))
+    .map(({ k, e }, i): CandCell => {
+      const [topic, lv] = k.split(':');
+      const known = (areaTier[e.area] ?? -1) >= e.t;
+      const ok = canOffer({ kind: 'ear', topic, level: Number(lv) }, learner, ctx).ok;
+      return { ...(known ? { placed: true } : {}), key: `ear:${k}`, axis: e.area, fam: topic, rung: k, root: -1, group: 'major', i, offered: ok, s: 0, share: 0, last: '', minutes: EAR_LEVEL_MINUTES };
+    });
+  const game = workoutGame('ear', c.day, jazzFocusOn(c.s, 'ear') ? 'focus' : 'on');
+  return {
+    course: 'ear',
+    areaTiers: () => areaTier,
+    candidates: () => cands,
+    hostOf: () => 'matrix',
+    // Ear needs no input device (buttons or the voice answer)
+    coverable: (axis) => cands.some((x) => x.axis === axis && x.offered),
+    learner: () => learner,
+    segmentTarget: (axis, m, pick) => {
+      const ks = pick(axis, Math.min(m, EAR_LEVEL_MINUTES)).slice(0, 1);
+      if (!ks.length) return null;
+      const [topic, lv] = ks[0].replace(/^ear:/, '').split(':');
+      return { target: { kind: 'topic', topic, level: Number(lv), axis }, picked: ks };
+    },
+    input: () => true,
+    week: null,
+    doses: () => ({ time: [], touch: [] }),
+    gameFor: () => game,
+  };
+}
+/** An Ear exercise's part: a set of questions at one topic level, about three minutes. */
+const EAR_LEVEL_MINUTES = 3;
+
 /** The new daily workout's blocks for today (null when the course is not one the slice plans). */
 export function daPlan(c: Ctx): DaPlan | null {
   if (!daSupported(c.course)) return null;
-  const src = c.course === 'voice' ? vocalSource(c) : matrixSource(c);
+  const src = c.course === 'voice' ? vocalSource(c) : c.course === 'drums' ? drumsSource(c) : c.course === 'ear' ? earSource(c) : matrixSource(c);
   if (!src) return null;
   return planOf(c, src);
 }
@@ -791,6 +925,7 @@ export function practisedAxes(r: { blocks: Block[]; used: Record<string, number>
 export function blockAxis(b: Block): string | null {
   const t = b.target;
   if (t.kind === 'rung' && t.axis) return t.axis;
+  if (t.kind === 'topic' && t.axis) return t.axis;
   if (t.kind === 'family' && t.axis) return t.axis === 'time' ? 'dose-time' : t.axis === 'touch' ? 'dose-touch' : t.axis;
   if (t.kind === 'improv') return t.mode === 'repertoire' ? 'repertoire' : 'improv';
   if (t.kind === 'rubato' && t.cells?.length) return 'warm';
