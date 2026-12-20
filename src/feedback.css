@@ -1,35 +1,39 @@
+/* THE feedback sheet (design stage 2, 2026-12-20): every right / wrong / almost mark, line, chip, lane and recap paints
+   from the --fb-* tokens in src/tokens.css (owner 2026-12-20), never from the palette (--teal / --pink were the old
+   right / wrong). Timing keeps its own pair (early tangerine, late purple). Folded in: feedback2.css (drum lanes, limb
+   chips, the chart loop, Highway, the recap) and feedback-colours.css (the one-line card, the mark, answers, orbs). */
 /* COURSE-FEEDBACK-UI (docs/research/COURSE-FEEDBACK-UI.md): the exercise and feedback layer in the v2 language.
    Loaded after v2.css. Teal / tangerine / purple / pink / lemon are fills under ink outlines, never text on paper.
    No green, no gradients, no glow; lemon only for "now". */
 
 /* ---------------------------------------------------------------- marks: pitch on the head, timing as a tick */
 .mk-layer { pointer-events: none; }
-.mk .mk-head { fill: var(--teal); stroke: var(--ink-c); stroke-width: 1.3; }
+.mk .mk-head { fill: var(--fb-right); stroke: var(--ink-c); stroke-width: 1.3; }
 .mk.wrong .mk-head { fill: var(--card, #fff); stroke-width: 1.6; }
 .mk.missed .mk-head { fill: var(--card, #fff); stroke-dasharray: 2.2 1.8; stroke-width: 1.5; }
 .mk.extra .mk-head { fill: var(--card, #fff); }
 .mk .mk-x { stroke: var(--ink-c); stroke-width: 1.8; stroke-linecap: round; fill: none; }
-.mk .mk-ghost { fill: var(--pink); stroke: var(--ink-c); stroke-width: 1.1; }
-.mk .mk-ghost-acc { fill: var(--pink); font: 700 11px var(--font); }
+.mk .mk-ghost { fill: var(--fb-wrong); stroke: var(--ink-c); stroke-width: 1.1; }
+.mk .mk-ghost-acc { fill: var(--fb-wrong); font: 700 11px var(--font); }
 .mk .mk-digit { fill: var(--ink-c); font: 700 10px var(--font); }
 .mk-tick { stroke: var(--ink-c); stroke-width: 0.8; }
 .mk-tick.early { fill: var(--tangerine); }
 .mk-tick.late { fill: var(--purple); }
 :root[data-theme='contrast'] .mk-tick { stroke-width: 1.4; }
 /* drums (own SVG): heads keep their shape; the colour follows the same rule */
-.dn.early .dn-head, .dn.late .dn-head, .dn.ok .dn-head { fill: var(--teal); stroke: var(--ink-c); stroke-width: 0.9; }
+.dn.early .dn-head, .dn.late .dn-head, .dn.ok .dn-head { fill: var(--fb-right); stroke: var(--ink-c); stroke-width: 0.9; }
 .dn.early .dn-x, .dn.late .dn-x, .dn.ok .dn-x { stroke: var(--ink-c); }
-.dn.wrong .dn-head { fill: var(--pink); stroke: var(--ink-c); stroke-width: 0.9; }
+.dn.wrong .dn-head { fill: var(--fb-wrong); stroke: var(--ink-c); stroke-width: 0.9; }
 .dn.missed .dn-head { fill: var(--card, #fff); stroke: var(--ink-c); stroke-width: 1.1; stroke-dasharray: 2 1.6; }
-.dn.wrong .dn-x { stroke: var(--pink); }
+.dn.wrong .dn-x { stroke: var(--fb-wrong); }
 .dn.missed .dn-x { stroke: var(--ink-c); stroke-dasharray: 2 1.6; }
-.dl-hit.ok, .dl-hit.early, .dl-hit.late { fill: var(--teal); stroke: var(--ink-c); }
-.dl-hit.wrong { fill: var(--pink); stroke: var(--ink-c); }
+.dl-hit.ok, .dl-hit.early, .dl-hit.late { fill: var(--fb-right); stroke: var(--ink-c); }
+.dl-hit.wrong { fill: var(--fb-wrong); stroke: var(--ink-c); }
 .dl-hit.missed { fill: var(--card, #fff); stroke: var(--ink-c); stroke-dasharray: 2 1.6; }
 
 /* the legend: shapes + ink words (it fails as coloured text: 1.8–2.6 : 1) */
-.mark-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0; font-size: 12px; color: var(--ink-soft); }
-.mark-legend .ml-item { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; color: var(--ink); }
+.mark-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: 0; font-size: var(--fs-xs); color: var(--ink-soft); }
+.mark-legend .ml-item { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; color: var(--ink); }
 .mk-icon { width: 30px; height: 14px; flex: none; }
 
 /* ---------------------------------------------------------------- the now-cue: lemon with an ink edge, no halo */
@@ -58,7 +62,7 @@
 .kit-warn::before {
   content: 'i';
   float: inline-start;
-  margin-inline-end: 8px;
+  margin-inline-end: var(--space-4);
   display: inline-grid;
   place-items: center;
   width: 18px;
@@ -82,11 +86,11 @@
 .drill-chart svg { background: var(--card-2); border: 1.5px solid var(--line-strong); }
 .drill-chart .axis { stroke: var(--ink-c); stroke-width: 1; }
 .drill-chart .bar { stroke: var(--ink-c); stroke-width: 0.6; }
-.drill-chart .bar.good { fill: var(--teal); }
-.drill-chart .bar.warn { fill: var(--tangerine); }
-.drill-chart .bar.bad { fill: var(--pink); }
+.drill-chart .bar.good { fill: var(--fb-right); }
+.drill-chart .bar.warn { fill: var(--fb-almost); }
+.drill-chart .bar.bad { fill: var(--fb-wrong); }
 .drill-chart .bar.miss { fill: var(--card); stroke-dasharray: 2 1.5; }
-.drill-chart .glitch { fill: var(--pink); stroke: var(--ink-c); stroke-width: 0.8; }
+.drill-chart .glitch { fill: var(--fb-wrong); stroke: var(--ink-c); stroke-width: 0.8; }
 .drill-chart .vdot { stroke: var(--ink-c); stroke-width: 0.8; }
 .drill-chart .vdot.R { fill: var(--purple); }
 .drill-chart .vdot.L { fill: var(--tangerine); }
@@ -97,76 +101,76 @@
 :root[data-theme] .hw-note[data-near='2'] { box-shadow: 0 0 0 3px var(--ink-c); }
 
 /* ---------------------------------------------------------------- the review after a take (TakeReview, slice 2) */
-.take-review { display: grid; gap: 6px; padding: 8px 12px 6px; }
-.take-review .tr-verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin: 0; font-family: var(--display); font-size: 1.15rem; line-height: 1.2; color: var(--ink); }
+.take-review { display: grid; gap: var(--space-3); padding: var(--space-4) var(--space-6) var(--space-3); }
+.take-review .tr-verdict { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); margin: 0; font-family: var(--display); font-size: 1.15rem; line-height: 1.2; color: var(--ink); }
 .take-review .tr-verdict b { font-weight: 400; font-size: 1.25rem; }
 .take-review .tr-sep { color: var(--ink-dim); }
 .tr-medal { display: inline-block; width: 18px; height: 13px; border-radius: 50%; transform: rotate(-20deg); border: 2px solid var(--ink-c); background: var(--card); flex: none; }
-.tr-medal.v-clean { background: var(--teal); }
-.tr-medal.v-almost { background: var(--lilac); }
+.tr-medal.v-clean { background: var(--fb-right); }
+.tr-medal.v-almost { background: var(--fb-almost); }
 .tr-medal.v-not { background: var(--card); border-style: dashed; }
 .take-review .tr-why-line { margin: 0; font-size: 0.85rem; line-height: 1.3; color: var(--ink-soft); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-.tr-chips { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; }
-.tr-chips li { display: grid; justify-items: center; align-content: center; gap: 1px; min-width: 0; min-height: 50px; padding: 3px 4px 2px; border: 2px solid var(--outline); border-radius: 12px; background: var(--card); }
+.tr-chips { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: var(--space-3); }
+.tr-chips li { display: grid; justify-items: center; align-content: center; gap: 1px; min-width: 0; min-height: 50px; padding: 3px var(--space-2) var(--space-1); border: 2px solid var(--outline); border-radius: var(--radius-lg); background: var(--card); }
 .tr-chips small { font-size: 0.72rem; color: var(--ink-soft); line-height: 1.1; }
 .tr-chips b { font-family: var(--display); font-weight: 400; font-size: 1.05rem; line-height: 1.1; color: var(--ink); white-space: nowrap; }
 .tr-chips .tr-unit { font-family: var(--font); font-size: 0.7rem; color: var(--ink-soft); }
 .tr-meter { width: 64px; height: 14px; }
 .tr-meter .tr-axis { stroke: var(--line-strong); stroke-width: 1.5; }
 .tr-meter .tr-win { fill: var(--card-2); stroke: var(--ink-c); stroke-width: 1.2; }
-.tr-meter .tr-needle { fill: var(--teal); stroke: var(--ink-c); stroke-width: 1.2; }
+.tr-meter .tr-needle { fill: var(--fb-right); stroke: var(--ink-c); stroke-width: 1.2; }
 .tr-meter .tr-needle.early { fill: var(--tangerine); }
 .tr-meter .tr-needle.late { fill: var(--purple); }
 .tr-even { width: 34px; height: 14px; }
 .tr-even rect { fill: var(--card-2); stroke: var(--ink-c); stroke-width: 0.9; }
 .tr-even rect.on { fill: var(--purple); }
 .tr-suggest { margin: 0; display: flex; justify-content: center; font-size: 0.85rem; color: var(--ink); }
-.tr-tip { padding: 3px 10px; border: 2px dashed var(--outline); border-radius: 10px; }
-.tr-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.tr-tip { padding: 3px var(--space-5); border: 2px dashed var(--outline); border-radius: var(--radius-md); }
+.tr-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-3); }
 /* the icon buttons (Keep, share) take only their own width, so Loop never clips at 320 px */
 .tr-actions:has(> .enc-keep, > :not(.btn)) { display: flex; }
 .tr-actions:has(> .enc-keep, > :not(.btn)) > .btn:not(.enc-keep) { flex: 1 1 0; }
 .tr-actions > .enc-keep, .tr-actions > :not(.btn) { flex: none; }
-.tr-actions .btn { min-width: 0; min-height: 44px; padding-inline: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tr-actions .btn { min-width: 0; min-height: 44px; padding-inline: var(--space-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tr-why { justify-self: center; font-size: 0.85rem; min-height: 28px; }
 /* a narrow short phone (320×720): the review's rows a little closer — under a two-line title, a four-voice reading
    item's review (k-read-11) ran 3 px past the screen */
 @media (max-width: 360px) and (max-height: 760px) {
   .take-review { gap: 5px; }
 }
-.tr-sheet { max-height: 78dvh; overflow-y: auto; display: grid; gap: 8px; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); }
-.tr-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tr-sheet { max-height: 78dvh; overflow-y: auto; display: grid; gap: var(--space-4); padding: var(--space-7) var(--space-8) calc(14px + env(safe-area-inset-bottom)); }
+.tr-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
 .tr-sheet-head h2 { margin: 0; font-size: 1.15rem; }
-.tr-detail { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 0.85rem; }
+.tr-detail { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); font-size: 0.85rem; }
 .sr-summary { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .take-review .drill-rh { margin: 0; font-size: 0.82rem; }
 .tempo-iso { unicode-bidi: isolate; white-space: nowrap; }
 
 /* ---------------------------------------------------------------- the error map and the loop (slice 3) */
 .error-map { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--n, 8), minmax(0, 1fr)); gap: 3px; }
-.em-cell { position: relative; display: grid; justify-items: center; gap: 1px; width: 100%; min-height: 30px; padding: 2px 0 0; border: 0; background: transparent; cursor: pointer; font: inherit; }
-.em-cell i { display: block; width: 100%; height: 16px; border: 2px solid var(--outline); border-radius: 5px; background: var(--teal); }
+.em-cell { position: relative; display: grid; justify-items: center; gap: 1px; width: 100%; min-height: 30px; padding: var(--space-1) 0 0; border: 0; background: transparent; cursor: pointer; font: inherit; }
+.em-cell i { display: block; width: 100%; height: 16px; border: 2px solid var(--outline); border-radius: 5px; background: var(--fb-right); }
 .em-cell.early i { background: var(--tangerine); }
 .em-cell.late i { background: var(--purple); }
-.em-cell.wrong i { background: var(--pink); }
+.em-cell.wrong i { background: var(--fb-wrong); }
 .em-cell.missed i { background: var(--card); border-style: dashed; }
 .em-cell.empty i { background: var(--card-2); border-color: var(--line-strong); }
 .em-cell.touch i { background-image: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--outline) 55%, transparent) 3px 5px); }
 .em-cell.ok.touch i { background-color: var(--fb-almost); }
-.em-legend { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; font-size: 12px; color: var(--ink-soft); }
-.em-sw { flex: none; width: 18px; height: 10px; border: 1px solid var(--outline); border-radius: 3px; background: var(--fb-almost) repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--outline) 55%, transparent) 3px 5px); }
+.em-legend { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-2) 0 0; font-size: var(--fs-xs); color: var(--ink-soft); }
+.em-sw { flex: none; width: 18px; height: 10px; border: 1px solid var(--outline); border-radius: var(--radius-xs); background: var(--fb-almost) repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--outline) 55%, transparent) 3px 5px); }
 .em-cell small { font-size: 10px; line-height: 1; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .em-cell.sel i { outline: 3px solid var(--ink-c); outline-offset: 1px; }
 .em-cell.sel small { color: var(--ink); font-weight: 700; }
-.loop-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; margin: 0; padding: 6px 10px; border: 2px solid var(--outline); border-radius: 12px; background: var(--card); font-size: 0.85rem; color: var(--ink); }
+.loop-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2) var(--space-5); margin: 0; padding: var(--space-3) var(--space-5); border: 2px solid var(--outline); border-radius: var(--radius-lg); background: var(--card); font-size: 0.85rem; color: var(--ink); }
 .loop-bar b { font-family: var(--display); font-weight: 400; }
 .loop-passes { display: inline-flex; gap: 3px; }
 .loop-passes i { width: 14px; height: 10px; border-radius: 50%; transform: rotate(-20deg); border: 2px solid var(--ink-c); background: var(--card); }
-.loop-passes i.on { background: var(--teal); }
+.loop-passes i.on { background: var(--fb-right); }
 
 /* ---------------------------------------------------------------- the score as hero (slice 4) */
 .drills-screen[data-drills='run'] .drill-staff .note-staff,
-.drills-screen[data-drills='run'] .drill-tab .guitar-tab { background: var(--card); border: var(--stroke) solid var(--outline); border-radius: 14px; box-shadow: var(--shadow-s); overflow: hidden; }
+.drills-screen[data-drills='run'] .drill-tab .guitar-tab { background: var(--card); border: var(--stroke) solid var(--outline); border-radius: var(--radius-xl); box-shadow: var(--shadow-s); overflow: hidden; }
 .drills-screen[data-drills='run'] .drill-staff .note-staff svg,
 .drills-screen[data-drills='run'] .drill-tab .guitar-tab svg { max-height: none; }
 .note-staff.ahead, .guitar-tab.ahead { opacity: 0.4; transition: opacity 0.2s; }
@@ -176,9 +180,9 @@
 :root[data-theme='dark'] .note-staff.along { --along: #a79dc4; }
 .note-staff.along .vf-stavenote path, .note-staff.along .vf-stavenote rect, .note-staff.along .vf-beam path, .note-staff.along .vf-stavetie path, .note-staff.along .vf-flag path { fill: var(--along); stroke: var(--along); }
 .note-staff.along .vf-stem path { stroke: var(--along); }
-.al-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 8px 2px 0; font-size: 12.5px; color: var(--ink-soft, var(--ink)); }
-.al-legend > span { display: inline-flex; align-items: center; gap: 6px; }
-.al-legend .al-t { width: 100%; font-size: 12px; font-weight: 600; color: var(--ink-dim); }
+.al-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-7); margin: var(--space-4) var(--space-1) 0; font-size: 12.5px; color: var(--ink-soft, var(--ink)); }
+.al-legend > span { display: inline-flex; align-items: center; gap: var(--space-3); }
+.al-legend .al-t { width: 100%; font-size: var(--fs-xs); font-weight: 600; color: var(--ink-dim); }
 .al-head ellipse { fill: var(--card, #fff); stroke: var(--ink-c, var(--ink)); stroke-width: 1.6; }
 .al-head.al-along ellipse { stroke: #857aa3; stroke-width: 1.4; }
 :root[data-theme='dark'] .al-head.al-along ellipse { stroke: #a79dc4; }
@@ -189,19 +193,19 @@
    left to right in every language (a Hebrew word still reads right to left inside its label). */
 .note-staff svg, .score-view svg { direction: ltr; }
 /* the tempo ladder: the count, then the steps as chips */
-.tempo-ladder { display: flex; align-items: center; gap: 8px; margin: 0; flex-wrap: nowrap; min-width: 0; }
+.tempo-ladder { display: flex; align-items: center; gap: var(--space-4); margin: 0; flex-wrap: nowrap; min-width: 0; }
 .tl-count { font-size: 0.85rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; flex: none; }
-.tl-chips { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; min-width: 0; overflow: hidden; }
-.tl-chip { padding: 2px 9px; border: 2px solid var(--line-strong); border-radius: 999px; font-size: 0.8rem; line-height: 1.4; color: var(--ink-soft); background: var(--card); white-space: nowrap; }
+.tl-chips { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--space-2); min-width: 0; overflow: hidden; }
+.tl-chip { padding: var(--space-1) 9px; border: 2px solid var(--line-strong); border-radius: var(--radius-pill); font-size: 0.8rem; line-height: 1.4; color: var(--ink-soft); background: var(--card); white-space: nowrap; }
 .tl-chip.cur { border-color: var(--ink-c); background: var(--ink-c); color: var(--paper); font-weight: 700; }
-.tl-chip.passed { border-color: var(--outline); background: var(--teal); color: var(--ink-c); }
+.tl-chip.passed { border-color: var(--outline); background: var(--fb-right); color: var(--fb-right-on); }
 /* rule-card items: the rules on screen. The chips wrap onto a second row instead of scrolling sideways (a stage with two
    long rules, Hebrew or English, overflowed a 390 px phone: the second chip was cut); a chip itself stays whole. */
-.rule-chips { list-style: none; margin: 0; padding: 0 0 2px; display: flex; flex-wrap: wrap; gap: 4px; }
-.rule-chips li { flex: none; max-width: 100%; padding: 2px 9px; border: 2px solid var(--outline); border-radius: 10px; background: var(--card-2); font-size: 0.78rem; color: var(--ink); white-space: nowrap; }
+.rule-chips { list-style: none; margin: 0; padding: 0 0 var(--space-1); display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.rule-chips li { flex: none; max-width: 100%; padding: var(--space-1) 9px; border: 2px solid var(--outline); border-radius: var(--radius-md); background: var(--card-2); font-size: 0.78rem; color: var(--ink); white-space: nowrap; }
 /* B5: the improvisation stage's scale per chord (one line under the rules) and its measures after the take */
 /* (wraps between chords, a chord with its scale stays whole: a third chord scale at 6f ran 90 px past a 390 px phone) */
-.stage-scales { margin: 2px 0 0; font-size: 0.78rem; color: var(--ink-2, var(--ink)); }
+.stage-scales { margin: var(--space-1) 0 0; font-size: 0.78rem; color: var(--ink-2, var(--ink)); }
 .stage-scales > span { white-space: nowrap; }
 .stage-chips .miss { font-weight: 700; }
 /* the shadow measures: a trial line, neutral (plain ink, never the pink of a miss), one miss a line */
@@ -209,7 +213,7 @@
 .stage-shadow-legend { color: var(--ink-soft); }
 .stage-shadow .sh-line { display: block; }
 /* B11: the round's constraints: a label and chips that wrap (every rule in view), the debrief's kept lines in the ok colour */
-.round-rules { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 2px 0 0; }
+.round-rules { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-1) 0 0; }
 .round-rules-label { color: var(--ink-soft); font-size: 0.78rem; }
 .rule-chips.round { display: contents; }
 .rule-chips.round li { white-space: normal; }
@@ -220,25 +224,25 @@
 .ear-bars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .ear-bars li, .ear-bars.dense li { flex: none; min-width: 0; }
 /* the headphones question as a sheet: it no longer pushes Play off the screen */
-.drums-gate-backdrop .sheet.drums-gate { display: grid; gap: 10px; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); }
+.drums-gate-backdrop .sheet.drums-gate { display: grid; gap: var(--space-5); padding: var(--space-8) var(--space-8) calc(16px + env(safe-area-inset-bottom)); }
 /* after a take the review needs the room: tab + staff together (guitar / bass) come back to a compact size */
 .drills-screen[data-drills='run'] .drill-run:has(.take-review):has(.drill-tab) .drill-staff svg { max-height: 84px; }
 .drills-screen[data-drills='run'] .drill-run:has(.take-review):has(.drill-tab) .drill-staff .tab-pager { min-height: 0; }
 
 /* ---------------------------------------------------------------- the pocket meter and live marks (slice 5) */
-.drill-beat.pocket { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 360px; min-height: 30px; font-size: 1rem; font-family: var(--font); }
+.drill-beat.pocket { display: flex; align-items: center; gap: var(--space-4); width: 100%; max-width: 360px; min-height: 30px; font-size: 1rem; font-family: var(--font); }
 /* 2026-12-06 Paper (SPEC-PLAYBACK-VISUAL §6): tonal sheets, no outlines, no arrows. The beat: a sheet a beat, the beat
    now deep violet on a darker under-layer; the pocket (only while playing): a soft sheet a hand, the window a deeper band,
    the running mean a filled dot; "early" / "late" quiet at the ends. */
 .drill-beat.pocket { --pm-sheet: #ebe5fb; --pm-sheet-2: #ddd3f7; --pm-track: #f1edfa; --pm-on: #b9a8f2; --pm-on-2: #9c87ea; --pm-now: #6d4fd1; --pm-now-2: #4c33a6; --pm-soft-ink: #6b5f86; }
 :root:root:is([data-theme='dark'], [data-theme='contrast']) .drill-beat.pocket { --pm-sheet: #33264f; --pm-sheet-2: #45366a; --pm-track: #2a1f42; --pm-on: #7d68c9; --pm-on-2: #6652b3; --pm-now: #b9a5ff; --pm-now-2: #d6c9ff; --pm-soft-ink: #b4a8cf; }
-.pocket .pm-beats { display: inline-flex; gap: 4px; flex: none; }
+.pocket .pm-beats { display: inline-flex; gap: var(--space-2); flex: none; }
 .pocket .pm-beats i { width: 14px; height: 14px; border: 0; border-radius: 5px; background: var(--pm-sheet); box-shadow: inset 0 -2px 0 var(--pm-sheet-2); }
 .pocket .pm-beats i.on { background: var(--pm-on); box-shadow: inset 0 -2px 0 var(--pm-on-2); }
 .pocket .pm-beats i.now { background: var(--pm-now); box-shadow: inset 0 -2px 0 var(--pm-now-2); }
-.pocket .pm-track { position: relative; flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding-bottom: 10px; }
+.pocket .pm-track { position: relative; flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding-bottom: var(--space-5); }
 .pocket .pm-track.pm-rest { padding: 0; }
-.pocket .pm-row { display: flex; align-items: center; gap: 4px; }
+.pocket .pm-row { display: flex; align-items: center; gap: var(--space-2); }
 .pocket .pm-lab { flex: none; width: 9px; font: 650 9px/1 var(--font); color: var(--pm-soft-ink); text-align: center; }
 .pocket .pm-sheet { position: relative; flex: 1 1 auto; height: 10px; border-radius: 5px; background: var(--pm-track); }
 .pocket .pm-track > .pm-row:first-child:nth-last-child(2) .pm-sheet { height: 12px; border-radius: 6px; }
@@ -247,39 +251,39 @@
 .pocket .pm-needle.early { background: #c2410c; }
 .pocket .pm-needle.late { background: var(--pm-now); }
 .pocket .pm-ends { position: absolute; inset-inline: 0; bottom: 0; display: flex; justify-content: space-between; font: 500 9px/1 var(--font); color: var(--pm-soft-ink); pointer-events: none; }
-.pocket .pm-lead { flex: none; min-width: 48px; text-align: end; font-family: var(--display); font-size: 14px; color: var(--ink); white-space: nowrap; }
+.pocket .pm-lead { flex: none; min-width: 48px; text-align: end; font-family: var(--display); font-size: var(--fs-md); color: var(--ink); white-space: nowrap; }
 .pocket .pm-count { font-weight: 600; font-size: 1.35rem; line-height: 1; color: var(--pm-now-2); }
 /* the count-in names itself beside its number (2026-12-11: a bare "3" read as a score) */
-.pocket .pm-count-wrap { display: inline-flex; align-items: baseline; gap: 6px; }
+.pocket .pm-count-wrap { display: inline-flex; align-items: baseline; gap: var(--space-3); }
 .pocket .pm-count-lab { font: 600 13px/1 var(--font); color: var(--pm-soft-ink); }
 html[data-motion='reduced'] .pocket .pm-needle { transition: none; }
 /* Owner 2026-12-14: the count-in always said — one tag for every timed take (CountInTag), and the take's quick toggle
    1 | 2 beside it before Play (the same device setting as Settings → Sound). Small app chrome, never a mega button. */
 .ci-tag { flex: none; font: 600 12px/1.2 var(--font); color: var(--pm-soft-ink, var(--ink-soft)); white-space: nowrap; }
-.pocket .pm-count-lab .ci-tag { font-size: 13px; line-height: 1; }
-.pocket .pm-idle { display: inline-flex; align-items: center; gap: 8px; }
-.pocket .pm-idle-tempo { font-family: var(--display); font-size: 14px; color: var(--ink); }
-.ci-toggle { display: inline-flex; flex: none; border-radius: 8px; background: var(--pm-track, var(--card-2)); padding: 2px; gap: 2px; }
-.ci-toggle button { min-width: 28px; min-height: 26px; padding: 0 6px; border: 0; border-radius: 6px; background: transparent; font: 650 13px/1 var(--font); color: var(--pm-soft-ink, var(--ink-soft)); cursor: pointer; }
+.pocket .pm-count-lab .ci-tag { font-size: var(--fs-sm); line-height: 1; }
+.pocket .pm-idle { display: inline-flex; align-items: center; gap: var(--space-4); }
+.pocket .pm-idle-tempo { font-family: var(--display); font-size: var(--fs-md); color: var(--ink); }
+.ci-toggle { display: inline-flex; flex: none; border-radius: var(--radius-sm); background: var(--pm-track, var(--card-2)); padding: var(--space-1); gap: var(--space-1); }
+.ci-toggle button { min-width: 28px; min-height: 26px; padding: 0 var(--space-3); border: 0; border-radius: 6px; background: transparent; font: 650 13px/1 var(--font); color: var(--pm-soft-ink, var(--ink-soft)); cursor: pointer; }
 .ci-toggle button.on { background: var(--pm-now, var(--accent)); color: #fff; }
 .ci-toggle button.on.auto { background: var(--pm-on, var(--accent)); color: var(--ink); }
-.ng-beats .ci-tag { margin-inline-end: 6px; font-size: 11px; }
-.pulse-notes .ci-tag { font-size: 12px; }
+.ng-beats .ci-tag { margin-inline-end: var(--space-3); font-size: var(--fs-2xs); }
+.pulse-notes .ci-tag { font-size: var(--fs-xs); }
 .mk-live { pointer-events: none; }
 
 /* ---------------------------------------------------------------- the chord chart, דף אקורדים (slice 8) */
-.chord-chart { display: grid; gap: 6px; width: 100%; max-width: 560px; margin-inline: auto; }
+.chord-chart { display: grid; gap: var(--space-3); width: 100%; max-width: 560px; margin-inline: auto; }
 .cc-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0; list-style: none; border: 2.5px solid var(--ink-c); border-right: 0; margin: -2.5px 0; } /* a closed strip: the last bar's own right edge closes it (first-run audit S4: an open strip read as cut off) */
-.cc-bar { position: relative; display: grid; align-content: center; justify-items: start; gap: 1px; min-width: 0; min-height: 52px; padding: 8px 6px 6px; border-right: 2.5px solid var(--ink-c); background: var(--card); overflow: hidden; }
-.chord-chart.compact .cc-bar { min-height: 30px; padding: 5px 5px 4px; }
-.cc-chord { font-family: var(--display); font-size: 18px; line-height: 1.1; color: var(--ink); white-space: nowrap; max-width: 100%; }
-.chord-chart.compact .cc-chord { font-size: 15px; }
+.cc-bar { position: relative; display: grid; align-content: center; justify-items: start; gap: 1px; min-width: 0; min-height: 52px; padding: var(--space-4) var(--space-3) var(--space-3); border-right: 2.5px solid var(--ink-c); background: var(--card); overflow: hidden; }
+.chord-chart.compact .cc-bar { min-height: 30px; padding: 5px 5px var(--space-2); }
+.cc-chord { font-family: var(--display); font-size: var(--fs-xl); line-height: 1.1; color: var(--ink); white-space: nowrap; max-width: 100%; }
+.chord-chart.compact .cc-chord { font-size: var(--fs-base); }
 .cc-slash { color: color-mix(in srgb, var(--ink-c) 40%, transparent); letter-spacing: 2px; font-size: 0.8rem; white-space: nowrap; }
 .cc-sub { font-size: 0.72rem; line-height: 1.1; color: var(--ink-soft); white-space: nowrap; }
 .cc-sub.target { color: var(--ink); font-weight: 700; }
-.cc-sub.hit, .cc-sub.miss { display: inline-block; padding: 0 4px; border: 1.5px solid var(--ink-c); border-radius: 6px; color: var(--ink-c); font-weight: 700; }
-.cc-sub.hit { background: var(--teal); }
-.cc-sub.miss { background: var(--pink); }
+.cc-sub.hit, .cc-sub.miss { display: inline-block; padding: 0 var(--space-2); border: 1.5px solid var(--ink-c); border-radius: 6px; color: var(--ink-c); font-weight: 700; }
+.cc-sub.hit { background: var(--fb-right); }
+.cc-sub.miss { background: var(--fb-wrong); }
 .cc-bar.band { background: var(--bg-2); }
 .cc-bar.band .cc-chord { color: var(--ink-soft); }
 /* now: a lemon strip on top with an ink edge, and a lemon underline that fills across the bar in time */
@@ -290,22 +294,22 @@ html[data-motion='reduced'] .cc-progress { transition: none; }
 .cc-bar.loop { background-color: color-mix(in srgb, var(--lilac) 30%, var(--card)); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M-2 2l4-4M0 8l8-8M6 10l4-4' stroke='%239b7fd4' stroke-width='3'/%3E%3C/svg%3E"); }
 /* the corner tab after a take: teal check kept, pink with the broken rules' numbers */
 .cc-tab { position: absolute; top: 0; right: 0; min-width: 16px; height: 16px; padding: 0 3px; display: grid; place-items: center; font: 700 10px/1 var(--font); color: var(--ink-c); border-left: 1.5px solid var(--ink-c); border-bottom: 1.5px solid var(--ink-c); border-bottom-left-radius: 6px; }
-.cc-tab.ok { background: var(--teal); }
-.cc-tab.bad { background: var(--pink); }
+.cc-tab.ok { background: var(--fb-right); }
+.cc-tab.bad { background: var(--fb-wrong); }
 /* phase 4: a lick of mine found in the bar (a filled ink tick, bottom right), or where today's lick fits (dashed outline) */
-.cc-lick { position: absolute; right: 5px; bottom: 7px; width: 12px; height: 5px; border-radius: 3px; border: 1.5px solid var(--ink-c); background: var(--ink-c); }
+.cc-lick { position: absolute; right: 5px; bottom: 7px; width: 12px; height: 5px; border-radius: var(--radius-xs); border: 1.5px solid var(--ink-c); background: var(--ink-c); }
 .cc-lick.fits { background: transparent; border-style: dashed; }
 /* the rules on screen: a number each, the same number in a broken bar's corner */
-.rc-n { display: inline-grid; place-items: center; width: 16px; height: 16px; margin-inline-end: 4px; border-radius: 50%; background: var(--ink-c); color: var(--card); font: 700 10px/1 var(--font); font-style: normal; }
+.rc-n { display: inline-grid; place-items: center; width: 16px; height: 16px; margin-inline-end: var(--space-2); border-radius: 50%; background: var(--ink-c); color: var(--card); font: 700 10px/1 var(--font); font-style: normal; }
 .rules-kept { margin: 0; font-size: 0.85rem; color: var(--ink); }
-@media (max-width: 400px) { .cc-chord { font-size: 16px; } .chord-chart.compact .cc-chord { font-size: 14px; } }
-@media (max-width: 400px) { .ear-card { padding: 10px 8px; } }
+@media (max-width: 400px) { .cc-chord { font-size: var(--fs-lg); } .chord-chart.compact .cc-chord { font-size: var(--fs-md); } }
+@media (max-width: 400px) { .ear-card { padding: var(--space-5) var(--space-4); } }
 .cc-chord .cc-q { font-family: var(--font); font-weight: 600; font-size: 0.68em; letter-spacing: -0.01em; }
-.take-review .drill-rh .miss { color: var(--ink); text-decoration: underline 2px var(--pink); text-underline-offset: 3px; }
+.take-review .drill-rh .miss { color: var(--ink); text-decoration: underline 2px var(--fb-wrong); text-underline-offset: 3px; }
 .take-review .drill-rh .ok { color: var(--ink); }
-@media (max-width: 400px) { .cc-bar { min-height: 44px; padding: 7px 5px 4px; } }
+@media (max-width: 400px) { .cc-bar { min-height: 44px; padding: 7px 5px var(--space-2); } }
 .chord-chart.compact { gap: 3px; }
-.chord-chart.compact .cc-bar { min-height: 26px; padding: 4px 5px 3px; }
+.chord-chart.compact .cc-bar { min-height: 26px; padding: var(--space-2) 5px 3px; }
 .drill-beat.pocket { min-height: 26px; }
 
 /* ---------------------------------------------------------------- slice 5, rest: count-in cue, hands chip, velocity, last take */
@@ -326,7 +330,7 @@ html[data-motion='reduced'] .dn-cue-pulse { animation: none; }
 html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .dn-cue-pulse { animation: none; } .dn-cue-ring { opacity: 1; } }
 /* hands together: a small chip between the R and L rows, only when they are > 30 ms apart */
-.pocket .pm-hands { flex: none; display: inline-flex; align-items: baseline; gap: 2px; padding: 0 6px; border: 0; border-radius: 8px; background: var(--pm-sheet); font: 700 11px/16px var(--font); color: var(--ink); white-space: nowrap; }
+.pocket .pm-hands { flex: none; display: inline-flex; align-items: baseline; gap: var(--space-1); padding: 0 var(--space-3); border: 0; border-radius: var(--radius-sm); background: var(--pm-sheet); font: 700 11px/16px var(--font); color: var(--ink); white-space: nowrap; }
 .pocket .pm-hands b { font-variant-numeric: tabular-nums; }
 .pocket .pm-hands small { font-size: 9px; color: var(--ink-soft); }
 /* velocity bars: one a note, as tall as it was played (pp…f); a hollow outline = the level asked for; ink top = accent */
@@ -339,7 +343,7 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
    ▲ / ▼, the note the line names ringed (never colour alone; theme ink, so both themes read) */
 /* Owner rule 2026-12-11: the velocity graph sits on the staff's paper, which is light in BOTH themes
    (studio-elements.css .note-staff #fbf8ff) — so it is drawn in paper ink, never the theme's --ink (light in dark). */
-.vel-graph { --vg-ink: var(--ink-c, #1e1033); --vg-soft: #5b4d6e; --vg-band: #6d28d9; --vg-ring: #c2185b; --vg-paper: #fbf8ff; margin: 4px auto 0; max-width: 360px; width: 100%; }
+.vel-graph { --vg-ink: var(--ink-c, #1e1033); --vg-soft: #5b4d6e; --vg-band: #6d28d9; --vg-ring: #c2185b; --vg-paper: #fbf8ff; margin: var(--space-2) auto 0; max-width: 360px; width: 100%; }
 .vel-graph svg { display: block; width: 100%; height: auto; overflow: visible; }
 .vel-graph .vg-band { fill: var(--vg-band); opacity: 0.18; }
 .vel-graph .vg-edge { stroke: var(--vg-band); stroke-width: 1.5; stroke-dasharray: 3 2; vector-effect: non-scaling-stroke; }
@@ -351,7 +355,7 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 .vel-graph .vg-mk { fill: var(--vg-ink); font: 700 6px var(--font); }
 .vel-graph .vg-ring { fill: none; stroke: var(--vg-ring); stroke-width: 1.4; vector-effect: non-scaling-stroke; }
 .vel-graph .vg-lab { fill: var(--vg-soft); font: 600 7px var(--font); }
-.vel-graph .vg-cap { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 10px; margin-top: 2px; font: 500 11px/1.3 var(--font); color: var(--vg-soft); }
+.vel-graph .vg-cap { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-1) var(--space-5); margin-top: var(--space-1); font: 500 11px/1.3 var(--font); color: var(--vg-soft); }
 .vel-graph .vg-key { display: inline-block; width: 10px; height: 8px; vertical-align: baseline; border-radius: 2px; }
 .vel-graph .vg-key.band { background: color-mix(in srgb, var(--vg-band) 22%, transparent); border-top: 1px dashed var(--vg-band); border-bottom: 1px dashed var(--vg-band); }
 .vel-graph .vg-key.ring { width: 8px; border-radius: 50%; border: 1.5px solid var(--vg-ring); }
@@ -360,18 +364,18 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 /* the last take: its ticks faded under this take's marks */
 .mk-prior { pointer-events: none; opacity: 0.35; }
 .dn-prior { opacity: 0.35; }
-.tr-why-row { display: flex; justify-content: center; align-items: center; gap: 10px; }
+.tr-why-row { display: flex; justify-content: center; align-items: center; gap: var(--space-5); }
 .tr-why-row .tr-why { justify-self: auto; }
-.tr-last { min-height: 28px; padding: 2px 10px; font-size: 0.8rem; }
+.tr-last { min-height: 28px; padding: var(--space-1) var(--space-5); font-size: 0.8rem; }
 
 /* ---------------------------------------------------------------- slice 8, rest: the shared chart everywhere */
-.cc-chord .cc-one + .cc-one { margin-left: 6px; }
-.cc-bar.multi .cc-chord { font-size: 14px; }
+.cc-chord .cc-one + .cc-one { margin-left: var(--space-3); }
+.cc-bar.multi .cc-chord { font-size: var(--fs-md); }
 /* Owner rule 2026-12-14 (text never cut, never out of its box): a bar of two or three chords keeps every chord whole.
    The names wrap onto a second line inside the cell (a chord moves down as a whole; one alone too wide for the cell
    breaks between its root and its quality, the <wbr>), three chords first shrink to a 12.5 px floor. Never an ellipsis.
    The row grows by a line; its other cells stretch with it (a grid row). The chords over a staff keep their own rule. */
-.chord-chart .cc-chord { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; row-gap: 0; white-space: normal; overflow: visible; text-overflow: clip; min-width: 0; }
+.chord-chart .cc-chord { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-3); row-gap: 0; white-space: normal; overflow: visible; text-overflow: clip; min-width: 0; }
 .chord-chart .cc-chord .cc-one { min-width: 0; white-space: normal; overflow-wrap: normal; margin-left: 0; }
 .chord-chart .cc-bar.multi3 .cc-chord { font-size: 12.5px; column-gap: 5px; }
 .chord-chart.compact .cc-bar.multi3 .cc-chord { font-size: 12.5px; }
@@ -381,7 +385,7 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 .cc-sub.set { color: var(--ink); font-weight: 700; text-decoration: underline 2px var(--purple); text-underline-offset: 2px; }
 .cc-tab.changed { background: var(--purple); min-width: 14px; }
 /* note roles while a rule-card take runs: ink = chord tone, lilac = tension, dashed = outside */
-.cc-dots { position: absolute; right: 4px; top: 10px; display: inline-grid; grid-template-columns: repeat(2, 6px); gap: 2px; pointer-events: none; }
+.cc-dots { position: absolute; right: 4px; top: 10px; display: inline-grid; grid-template-columns: repeat(2, 6px); gap: var(--space-1); pointer-events: none; }
 .cc-dot { width: 6px; height: 6px; border-radius: 50%; border: 1.2px solid var(--ink-c); background: var(--ink-c); box-sizing: border-box; }
 .cc-dot.tension { background: var(--lilac); }
 .cc-dot.outside { background: var(--card); border-style: dashed; }
@@ -389,25 +393,25 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 /* Chord symbols over a staff line (owner 2026-12-05): each one over the onset it names, placed on the drawn music by
    NoteStaff's ChordRow (the SVG's matrix), never as a share or a grid cell of the card. The root letter starts just
    before the head's centre, as a lead sheet sets a symbol over its beat. The one sounding now: a lemon underline. */
-:root:root .note-staff.with-chords { padding-top: 24px; }
+:root:root .note-staff.with-chords { padding-top: var(--space-10); }
 .staff-chords { position: absolute; left: 0; right: 0; top: -22px; height: 20px; pointer-events: none; }
-.staff-chord { position: absolute; top: 0; display: inline-flex; align-items: center; gap: 4px; transform: translateX(-0.3em); white-space: nowrap; }
-.staff-chord .cc-chord { font-size: 16px; line-height: 20px; overflow: visible; max-width: none; padding: 0 1px; border-radius: 3px; }
+.staff-chord { position: absolute; top: 0; display: inline-flex; align-items: center; gap: var(--space-2); transform: translateX(-0.3em); white-space: nowrap; }
+.staff-chord .cc-chord { font-size: var(--fs-lg); line-height: 20px; overflow: visible; max-width: none; padding: 0 1px; border-radius: var(--radius-xs); }
 .staff-chord.now .cc-chord { box-shadow: inset 0 -4px 0 var(--now); }
 .staff-chord .cc-dots { position: static; grid-template-columns: repeat(3, 6px); }
-@media (max-width: 400px) { .staff-chord .cc-chord { font-size: 14px; } }
+@media (max-width: 400px) { .staff-chord .cc-chord { font-size: var(--fs-md); } }
 /* the reharm studio: devices in a sheet when a bar is tapped */
-.rh-sheet { display: grid; gap: 10px; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); }
-.rh-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.rh-sheet-head h2 { margin: 0; font-size: 1.1rem; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.rh-sheet { display: grid; gap: var(--space-5); padding: var(--space-7) var(--space-8) calc(14px + env(safe-area-inset-bottom)); }
+.rh-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
+.rh-sheet-head h2 { margin: 0; font-size: 1.1rem; display: flex; gap: var(--space-4); align-items: baseline; flex-wrap: wrap; }
 .rh-sheet-head h2 bdi { font-family: var(--display); font-weight: 400; }
-.rh-sheet .rh-devs { grid-column: auto; display: flex; flex-wrap: wrap; gap: 6px; }
+.rh-sheet .rh-devs { grid-column: auto; display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .rh-sheet .rh-devs .chip { white-space: nowrap; font-size: 0.85rem; min-height: 36px; }
 /* the chart player: the shared chart, scrolling when long */
 .ch-play .ch-grid { display: block; max-height: 38vh; overflow-y: auto; }
 /* the improvisation studio: the modes as one segmented control (fits 288 px) */
-.is-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; }
-.is-seg button { min-width: 0; min-height: 36px; padding: 4px 2px; font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.is-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-1); }
+.is-seg button { min-width: 0; min-height: 36px; padding: var(--space-2) var(--space-1); font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 /* the challenge level: 5 waveform bars (the v2 progress motif), 14 px tall */
 .ir-wave { width: 30px; height: 14px; flex: none; }
 .ir-wave rect { fill: var(--card-2); stroke: var(--ink-c); stroke-width: 0.9; }
@@ -424,14 +428,14 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
   .drills-screen[data-drills='run'] :is(.drill-staff.ht, .drill-staff.graced) { margin-inline: -14px; }
   .drills-screen[data-drills='run'] :is(.drill-staff.ht, .drill-staff.graced) .note-staff { padding-inline: 3px; }
 }
-.drills-screen[data-drills='run'] .drill-staff.ht { gap: 4px; }
+.drills-screen[data-drills='run'] .drill-staff.ht { gap: var(--space-2); }
 /* a paged staff (two systems and the arrows) is shown whole on a 390 x 844 phone: the arrows are 36 px and the box's cap
    makes room for them, so the second system is not left half under the sticky arrows (owner walk 2026-12-19: the jazz
    left-hand blues ran 7 px past the screen). A shorter phone still shrinks the box and scrolls it (studio-screens.css). */
 .drills-screen[data-drills='run'] .drill-staff .tab-pager { min-height: 36px; }
 .drills-screen[data-drills='run'] .drill-staff .tab-pager .icon-btn { width: 36px; height: 36px; }
 .drills-screen[data-drills='run'] .drill-staff:has(> .tab-pager) { max-height: calc(46vh + 44px); gap: 3px; }
-.drills-screen[data-drills='run'] .drill-staff:has(> .tab-pager) > .note-staff.with-chords { padding-block: 22px 2px; }
+.drills-screen[data-drills='run'] .drill-staff:has(> .tab-pager) > .note-staff.with-chords { padding-block: 22px var(--space-1); }
 
 /* ================================================================ slice 7: ear replay pair, keyboard lights, ✓/✕
    COURSE-FEEDBACK-UI §4.6. Flat fills under ink glyphs; never colour alone; no glow. */
@@ -446,8 +450,6 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
   border-color: var(--ink-c);
   box-shadow: var(--sx) 4px 0 var(--ink-c);
 }
-:root[data-theme] .answers .answer.is-right { background: var(--teal); }
-:root[data-theme] .answers .answer.is-wrong { background: var(--pink); }
 :root[data-theme] .answers .answer:is(.is-right, .is-wrong) :is(b, small) { color: var(--ink-c); }
 .ans-glyph {
   position: absolute;
@@ -467,19 +469,17 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 /* Toni's note head: no halo ring in any state — Toni's face does the work */
 :root[data-theme] .orb-row .orb,
 :root[data-theme] .orb-row .orb.sounding { box-shadow: var(--sx) 5px 0 var(--outline); }
-:root[data-theme] .orb-row .orb:is(.correct, .correct-retry) { background: var(--teal); color: var(--ink-c); }
-:root[data-theme] .orb-row .orb:is(.retry, .reveal) { background: var(--pink); color: var(--ink-c); }
 /* the question keyboard lights the sounding notes: sky fill, ink outline (only once the keys can't give the answer) */
 :root[data-theme] .lesson .keyboard .wk.lit { background: var(--sky); box-shadow: inset 0 0 0 2px var(--ink-c); }
 :root[data-theme] .lesson .keyboard .bk.lit { background: var(--sky); box-shadow: inset 0 0 0 2px var(--ink-c); }
 /* Yours ▶ / Right ▶: two small chips under the one-line miss card */
-.fb-actions.replay-pair { gap: 8px; margin: 4px 0 0; }
+.fb-actions.replay-pair { gap: var(--space-4); margin: var(--space-2) 0 0; }
 .replay-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-3);
   min-height: 34px;
-  padding: 0 14px;
+  padding: 0 var(--space-7);
   border: 2px solid var(--outline);
   border-radius: 11px;
   background: var(--card);
@@ -492,17 +492,17 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 .replay-chip svg { flex: none; }
 /* the side that is sounding: sky fill (the keyboard's colour) with ink text */
 .replay-chip.on { background: var(--sky); color: var(--ink-c); border-color: var(--ink-c); }
-:root[data-theme] .lesson.await-next .fb-actions.replay-pair { margin-block: 2px; }
+:root[data-theme] .lesson.await-next .fb-actions.replay-pair { margin-block: var(--space-1); }
 /* the streak after the recap: a bottom sheet, not a full screen in front of it */
 .streak-after-backdrop { z-index: 60; }
 .sheet.streak-after {
   display: grid;
   justify-items: center;
-  gap: 10px;
-  padding: 18px 16px calc(16px + env(safe-area-inset-bottom));
+  gap: var(--space-5);
+  padding: 18px var(--space-8) calc(16px + env(safe-area-inset-bottom));
   text-align: center;
 }
-.streak-after .sa-head { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.streak-after .sa-head { display: flex; align-items: center; justify-content: center; gap: var(--space-5); flex-wrap: wrap; }
 .streak-after .sa-head h2 { margin: 0; font-size: 1.15rem; width: 100%; }
 .streak-after .sa-count { font-family: var(--display); font-size: 2.2rem; line-height: 1; color: var(--ink); overflow: hidden; height: 2.3rem; }
 .streak-after .sa-count .roll { display: inline-block; animation: roll-up 0.45s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
@@ -517,11 +517,11 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 /* …and with Continue in the bottom bar, Refresh is its icon on a narrow phone so Repeat / Skip / Refresh stay one row */
 @media (max-width: 380px) {
   .lesson .controls.with-continue .refresh-concept .ctl-label { display: none; }
-  :root .lesson .controls.with-continue .refresh-concept.btn { padding-inline: 10px; }
+  :root .lesson .controls.with-continue .refresh-concept.btn { padding-inline: var(--space-5); }
 }
 /* recap rows at phone width: the text keeps the row, the replay buttons sit under it (no letter-per-line column) */
 @media (max-width: 420px) {
-  .recap-row { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'mark q' 'mark given'; row-gap: 6px; }
+  .recap-row { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'mark q' 'mark given'; row-gap: var(--space-3); }
   .recap-row .btn,
   .recap-row:has(.btn.ghost) .btn:not(.ghost),
   .recap-row .btn.ghost { grid-column: 2; grid-row: auto; justify-self: start; min-height: 32px; }
@@ -533,101 +533,101 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 .drums-gate-backdrop .sheet.drums-gate { pointer-events: auto; }
 
 /* Owner 2026-12-09 (one time engine): a click that isn't full, said in one line before the take (DrillTake). */
-.click-notice { margin: 2px 0; text-align: center; font-size: 0.8125rem; line-height: 1.3; font-weight: 650; color: var(--ink-soft); }
+.click-notice { margin: var(--space-1) 0; text-align: center; font-size: 0.8125rem; line-height: 1.3; font-weight: 650; color: var(--ink-soft); }
 /* the debrief's fold of secondary lines (TakeReview foldMore): a small "Details" line, the lines under it once opened */
 .take-review .tr-more > summary { cursor: pointer; font-size: 0.85rem; color: var(--ink-soft); min-height: 28px; display: flex; align-items: center; list-style: none; }
 .take-review .tr-more > summary::-webkit-details-marker { display: none; }
-.take-review .tr-more > summary::after { content: '\25BE'; margin-inline-start: 6px; }
+.take-review .tr-more > summary::after { content: '\25BE'; margin-inline-start: var(--space-3); }
 .take-review .tr-more[open] > summary::after { content: '\25B4'; }
 
 /* SPEC-CHART-PLAYER §5: the bar number (bottom right), the purple corner beside a result tab, the chart's legend */
 .chord-chart.wide { max-width: none; }
 .cc-num { position: absolute; right: 5px; bottom: 6px; font-size: 10px; line-height: 1; color: var(--ink-dim); pointer-events: none; }
 .cc-tab.two { right: 18px; }
-.cc-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 13px; color: var(--ink-soft); }
-.cc-legend > span { display: inline-flex; align-items: center; gap: 6px; }
-.cc-legend .cc-lg-title { width: 100%; font-size: 12px; color: var(--ink-dim); }
+.cc-legend { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-7); margin-top: var(--space-5); font-size: var(--fs-sm); color: var(--ink-soft); }
+.cc-legend > span { display: inline-flex; align-items: center; gap: var(--space-3); }
+.cc-legend .cc-lg-title { width: 100%; font-size: var(--fs-xs); color: var(--ink-dim); }
 .cc-sw { flex: none; width: 18px; height: 14px; border: 1.5px solid var(--ink-c); box-sizing: border-box; position: relative; background: var(--card); }
 .cc-sw.now::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--now); border-bottom: 1px solid var(--ink-c); }
 .cc-sw.loop { background-color: color-mix(in srgb, var(--lilac) 30%, var(--card)); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M-2 2l4-4M0 8l8-8M6 10l4-4' stroke='%239b7fd4' stroke-width='3'/%3E%3C/svg%3E"); }
 .cc-sw.cc-swt::after { content: attr(data-g); position: absolute; top: -1px; right: -1px; width: 10px; height: 9px; font: 700 7px/9px var(--font); text-align: center; color: var(--ink-c); border-left: 1px solid var(--ink-c); border-bottom: 1px solid var(--ink-c); }
 .cc-sw.changed::after { background: var(--purple); }
-.cc-sw.ok::after { background: var(--teal); }
-.cc-sw.bad::after { background: var(--pink); }
+.cc-sw.ok::after { background: var(--fb-right); }
+.cc-sw.bad::after { background: var(--fb-wrong); }
 
 /* ---------------------------------------------------------------- the chart player's coached take (SPEC-CHART-PLAYER §5) */
 .score-chart .cc-slash { display: none; }
 :root:root .app:has(> .chart-take) { padding: 0; max-width: none; }
-.chart-take { display: flex; flex-direction: column; min-height: 100dvh; box-sizing: border-box; max-width: 1280px; margin-inline: auto; padding-bottom: env(safe-area-inset-bottom); background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.35; }
-.ct-top { display: flex; align-items: center; gap: 10px; padding: 12px 14px 6px; }
-.ct-ib { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 18px; cursor: pointer; }
+.chart-take { display: flex; flex-direction: column; min-height: 100dvh; box-sizing: border-box; max-width: 1280px; margin-inline: auto; padding-bottom: env(safe-area-inset-bottom); background: var(--bg); color: var(--ink); font-size: var(--fs-base); line-height: 1.35; }
+.ct-top { display: flex; align-items: center; gap: var(--space-5); padding: var(--space-6) var(--space-7) var(--space-3); }
+.ct-ib { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: var(--radius-md); border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: var(--fs-xl); cursor: pointer; }
 [dir='rtl'] .ct-ib svg { transform: scaleX(-1); }
 .ct-ttl { min-width: 0; flex: 1; }
-.ct-ttl h2 { margin: 0; font-size: 18px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ct-sub { display: block; margin-top: 2px; font-size: 13px; color: var(--ink-dim); }
-.ct-tempo { flex: none; font-size: 14px; color: var(--ink-soft); white-space: nowrap; }
-.ct-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 0 14px 8px; font-size: 14px; }
+.ct-ttl h2 { margin: 0; font-size: var(--fs-xl); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ct-sub { display: block; margin-top: var(--space-1); font-size: var(--fs-sm); color: var(--ink-dim); }
+.ct-tempo { flex: none; font-size: var(--fs-md); color: var(--ink-soft); white-space: nowrap; }
+.ct-meta { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-7); padding: 0 var(--space-7) var(--space-4); font-size: var(--fs-md); }
 .ct-meta .k { color: var(--ink); }
 .ct-meta .v { color: var(--acc, var(--purple)); font-weight: 500; }
-.ct-body { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
-.ct-main-col, .ct-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ct-body { padding: 0 var(--space-7) var(--space-7); display: flex; flex-direction: column; gap: var(--space-5); flex: 1; min-height: 0; }
+.ct-main-col, .ct-side { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
 .ct-main-col { flex: 1; }
-.ct-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
+.ct-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-2xl); padding: var(--space-6); }
 .ct-card .chord-chart { max-width: none; }
-.ct-spot { border-color: color-mix(in srgb, var(--purple) 25%, var(--line)); background: color-mix(in srgb, var(--lilac) 16%, var(--card)); font-size: 14.5px; display: flex; align-items: center; gap: 10px; }
+.ct-spot { border-color: color-mix(in srgb, var(--purple) 25%, var(--line)); background: color-mix(in srgb, var(--lilac) 16%, var(--card)); font-size: 14.5px; display: flex; align-items: center; gap: var(--space-5); }
 .ct-ic { flex: none; width: 26px; height: 18px; border-radius: 4px; border: 1.5px solid var(--ink-c); background-color: color-mix(in srgb, var(--lilac) 30%, var(--card)); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M-2 2l4-4M0 8l8-8M6 10l4-4' stroke='%239b7fd4' stroke-width='3'/%3E%3C/svg%3E"); }
 .ct-t { flex: 1; min-width: 0; }
-.ct-t small { display: block; color: var(--ink-soft); font-size: 13px; margin-top: 2px; }
-.ct-goal { margin: 0; font-size: 14px; color: var(--ink-soft); }
-.ct-fb { border-radius: 14px; padding: 10px 12px; background: var(--miss-bg, #fdecea); color: var(--miss-ink, #7a1a12); font-size: 15px; }
+.ct-t small { display: block; color: var(--ink-soft); font-size: var(--fs-sm); margin-top: var(--space-1); }
+.ct-goal { margin: 0; font-size: var(--fs-md); color: var(--ink-soft); }
+.ct-fb { border-radius: var(--radius-xl); padding: var(--space-5) var(--space-6); background: var(--miss-bg, #fdecea); color: var(--miss-ink, #7a1a12); font-size: var(--fs-base); }
 .ct-fb.ok { background: var(--ok-bg, #e8f5ee); color: var(--ok-ink, #145c32); }
-.ct-why { display: block; margin-top: 6px; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; color: var(--acc, var(--purple)); cursor: pointer; text-align: start; }
-.ct-why-t { display: block; margin-top: 4px; font-size: 13px; color: var(--ink); }
-.ct-cta { margin-top: auto; display: flex; gap: 10px; }
-.ct-cta .btn { height: 52px; border-radius: 14px; font-size: 17px; font-weight: 500; }
+.ct-why { display: block; margin-top: var(--space-3); padding: 0; border: 0; background: none; font: inherit; font-size: var(--fs-sm); color: var(--acc, var(--purple)); cursor: pointer; text-align: start; }
+.ct-why-t { display: block; margin-top: var(--space-2); font-size: var(--fs-sm); color: var(--ink); }
+.ct-cta { margin-top: auto; display: flex; gap: var(--space-5); }
+.ct-cta .btn { height: 52px; border-radius: var(--radius-xl); font-size: 17px; font-weight: 500; }
 .ct-cta .ct-main { flex: 1; }
 .ct-cta .ct-sec { flex: 0 0 auto; padding: 0 22px; background: var(--card); color: var(--ink); border: 1px solid var(--line); }
 .ct-cta .ct-sec:only-child { flex: 1; }
-.ct-h3 { font-size: 13px; color: var(--ink-dim); margin: 0 0 8px; }
-.ct-h3.ct-note { margin: 8px 0 0; }
-.ct-keys { display: flex; flex-wrap: wrap; gap: 6px; }
-.ct-kc { min-width: 40px; height: 30px; padding: 0 8px; box-sizing: border-box; border-radius: 9px; border: 1px solid var(--line); display: inline-grid; place-items: center; font-size: 14px; background: var(--card); }
+.ct-h3 { font-size: var(--fs-sm); color: var(--ink-dim); margin: 0 0 var(--space-4); }
+.ct-h3.ct-note { margin: var(--space-4) 0 0; }
+.ct-keys { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.ct-kc { min-width: 40px; height: 30px; padding: 0 var(--space-4); box-sizing: border-box; border-radius: 9px; border: 1px solid var(--line); display: inline-grid; place-items: center; font-size: var(--fs-md); background: var(--card); }
 .ct-kc.done { background: color-mix(in srgb, var(--lilac) 16%, var(--card)); border-color: color-mix(in srgb, var(--purple) 25%, var(--line)); color: var(--acc, var(--purple)); font-weight: 500; }
 .ct-kc.cur { outline: 2.5px solid var(--now); border-color: var(--ink-c); font-weight: 600; }
 .ct-kc.extra { border-style: dashed; }
 .ct-ch { font-size: 14.5px; }
-.ct-toggle { margin-top: 10px; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-soft); cursor: pointer; }
+.ct-toggle { margin-top: var(--space-5); display: inline-flex; align-items: center; gap: var(--space-4); font-size: var(--fs-sm); color: var(--ink-soft); cursor: pointer; }
 .ct-toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .ct-toggle i { width: 30px; height: 18px; border-radius: 9px; background: var(--line); position: relative; flex: none; }
 .ct-toggle i::after { content: ''; position: absolute; top: 2px; inset-inline-start: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); transition: inset-inline-start 0.15s; }
 .ct-toggle input:checked + i { background: var(--purple); }
 .ct-toggle input:checked + i::after { inset-inline-start: 14px; }
 .ct-toggle input:focus-visible + i { outline: 2px solid var(--ink-c); outline-offset: 2px; }
-.chart-take.wide .ct-top { padding: 18px 28px 8px; }
+.chart-take.wide .ct-top { padding: 18px var(--space-11) var(--space-4); }
 .chart-take.wide .ct-ttl h2 { font-size: 22px; }
-.chart-take.wide .ct-meta { padding: 0 28px 12px; font-size: 16px; }
-.chart-take.wide .ct-body { flex-direction: row; gap: 18px; padding: 4px 28px 24px; }
-.chart-take.wide .ct-main-col { flex: 1.7; gap: 12px; }
-.chart-take.wide .ct-side { flex: 1; gap: 12px; }
+.chart-take.wide .ct-meta { padding: 0 var(--space-11) var(--space-6); font-size: var(--fs-lg); }
+.chart-take.wide .ct-body { flex-direction: row; gap: 18px; padding: var(--space-2) var(--space-11) var(--space-10); }
+.chart-take.wide .ct-main-col { flex: 1.7; gap: var(--space-6); }
+.chart-take.wide .ct-side { flex: 1; gap: var(--space-6); }
 .chart-take.wide .ct-cta .btn { height: 48px; }
-.chart-take.wide .cc-bar { min-height: 66px; padding: 10px 10px 8px; }
+.chart-take.wide .cc-bar { min-height: 66px; padding: var(--space-5) var(--space-5) var(--space-4); }
 .chart-take.wide .cc-chord { font-size: 21px; }
-.chart-take.wide .cc-bar.multi .cc-chord { font-size: 18px; }
-.chart-take .cc-bar.multi .cc-chord { font-size: 14px; }
+.chart-take.wide .cc-bar.multi .cc-chord { font-size: var(--fs-xl); }
+.chart-take .cc-bar.multi .cc-chord { font-size: var(--fs-md); }
 /* SPEC-CHART-PLAYER §1.9 row 1: the scale rotation drawn by the one chart: each chord's scale under it, its family's
    colour and tag (rotation.css .fam-*), the name beside the tag when the bar has one chord (text fits its cell) */
-.cc-sub.cc-scales { display: flex; flex-wrap: wrap; gap: 2px 4px; white-space: normal; }
+.cc-sub.cc-scales { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); white-space: normal; }
 .cc-scale { display: inline-flex; align-items: center; gap: 3px; min-width: 0; }
-.cc-ftag { flex: none; padding: 0 4px; border-radius: 4px; background: var(--fam); color: #10131c; font-size: 0.62rem; font-weight: 700; line-height: 1.45; }
+.cc-ftag { flex: none; padding: 0 var(--space-2); border-radius: 4px; background: var(--fam); color: #10131c; font-size: 0.62rem; font-weight: 700; line-height: 1.45; }
 .cc-sname { font-size: 0.64rem; color: var(--ink-soft); white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
 
 /* Owner 2026-12-18 (mock-from-symbols.html, mock-voicing-marks.html + the Extensions switch): the chart's two small
    switches (app chrome, never an exercise button), a step from chord symbols, the per-chord tabs above their chords. */
-.chart-top { display: flex; justify-content: flex-end; margin: 0 0 6px; }
-.switch-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 10px; margin-top: 10px; }
+.chart-top { display: flex; justify-content: flex-end; margin: 0 0 var(--space-3); }
+.switch-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3) var(--space-5); margin-top: var(--space-5); }
 .switch-row .hint { font-size: 12.5px; color: var(--ink-dim); }
-.sw-btn { display: inline-flex; align-items: center; gap: 8px; font: inherit; font-size: 13.5px; color: var(--ink); white-space: nowrap; border: 1px solid var(--line); border-radius: 99px; padding: 4px 10px 4px 6px; background: var(--card); cursor: pointer; min-height: 28px; }
-[dir='rtl'] .sw-btn { padding: 4px 6px 4px 10px; }
+.sw-btn { display: inline-flex; align-items: center; gap: var(--space-4); font: inherit; font-size: 13.5px; color: var(--ink); white-space: nowrap; border: 1px solid var(--line); border-radius: 99px; padding: var(--space-2) var(--space-5) var(--space-2) var(--space-3); background: var(--card); cursor: pointer; min-height: 28px; }
+[dir='rtl'] .sw-btn { padding: var(--space-2) var(--space-3) var(--space-2) var(--space-5); }
 .sw-btn i { width: 30px; height: 18px; border-radius: 9px; background: var(--line-strong, #ddd3ec); position: relative; flex: none; }
 .sw-btn i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); }
 .sw-btn.on i { background: var(--acc, var(--purple)); }
@@ -635,40 +635,220 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 [dir='rtl'] .sw-btn i::after { left: auto; right: 2px; }
 [dir='rtl'] .sw-btn.on i::after { right: 14px; }
 .symbols-view { display: grid; gap: 0; width: 100%; max-width: 760px; margin-inline: auto; }
-.symbols-view .cap { font-size: 12.5px; color: var(--ink-dim); margin: 4px 2px 0; line-height: 1.4; }
-.symbols-view .cc-legend { margin-top: 8px; }
+.symbols-view .cap { font-size: 12.5px; color: var(--ink-dim); margin: var(--space-2) var(--space-1) 0; line-height: 1.4; }
+.symbols-view .cc-legend { margin-top: var(--space-4); }
 .chord-chart .cc-one { position: relative; }
-.chord-chart .cc-bar.marked { padding-top: 24px; align-content: end; }
+.chord-chart .cc-bar.marked { padding-top: var(--space-10); align-content: end; }
 .cc-mk { position: absolute; bottom: calc(100% + 3px); left: 0; min-width: 17px; height: 16px; padding: 0 3px; display: grid; place-items: center; font: 700 11px/1 'Segoe UI', Arial, sans-serif; color: var(--ink-c); border: 1.5px solid var(--ink-c); border-radius: 5px; box-sizing: border-box; background: var(--card); }
 .cc-mk.lg { position: static; flex: none; height: 15px; font-size: 10.5px; border-radius: 4px; }
-.cc-mk.t-ok { background: var(--teal); }
+.cc-mk.t-ok { background: var(--fb-right); }
 .cc-mk.t-col { background: var(--lilac); }
-.cc-mk.t-no, .cc-mk.t-avoid, .cc-mk.t-out, .cc-mk.t-clash { background: var(--pink); }
+.cc-mk.t-no, .cc-mk.t-avoid, .cc-mk.t-out, .cc-mk.t-clash { background: var(--fb-wrong); }
 .cc-mk.t-miss { background: var(--card); border-style: dashed; }
 /* SPEC-LH-FOUNDATIONS Q8 (owner 2026-12-19, mock-lh-foundations-pending.html): the voicing form asked on a chord — a
    small chip above its symbol at the start, in the accent on its soft ground; after the take its verdict tab sits beside it */
 .chord-chart .cc-bar.typed { padding-top: 26px; align-content: end; }
-.cc-type { position: absolute; bottom: calc(100% + 4px); left: 0; font: 600 12px/1 var(--font, 'Rubik Variable', Rubik, Arial, sans-serif); color: var(--c2-acc, var(--acc)); background: var(--c2-soft, var(--soft)); border: 1px solid var(--c2-acc, var(--acc)); border-radius: 5px; padding: 3px 6px 2px; }
-.chord-chart.wide .cc-type { font-size: 13px; padding: 3px 7px 2px; }
+.cc-type { position: absolute; bottom: calc(100% + 4px); left: 0; font: 600 12px/1 var(--font, 'Rubik Variable', Rubik, Arial, sans-serif); color: var(--c2-acc, var(--acc)); background: var(--c2-soft, var(--soft)); border: 1px solid var(--c2-acc, var(--acc)); border-radius: 5px; padding: 3px var(--space-3) var(--space-1); }
+.chord-chart.wide .cc-type { font-size: var(--fs-sm); padding: 3px 7px var(--space-1); }
 .cc-type.lg { position: static; flex: none; font-size: 11.5px; font-style: normal; }
 .chord-chart .cc-one.typed .cc-mk { left: 26px; }
-.sv-voicing { margin: 0 2px 6px; font-size: 14px; color: var(--ink-soft, var(--ink)); }
+.sv-voicing { margin: 0 var(--space-1) var(--space-3); font-size: var(--fs-md); color: var(--ink-soft, var(--ink)); }
 .sv-voicing b { font-weight: 500; color: var(--c2-acc, var(--acc)); }
 /* the fade ladder (a wide screen only: a phone shows the level in the header and the Voicing line) */
-.sv-fade { display: none; margin: 10px 0 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
-.sv-fade > p { margin: 0 0 6px; font-weight: 600; font-size: 13px; color: var(--ink-soft, var(--ink)); }
-.sv-fade ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--ink-soft, var(--ink)); }
-.sv-fade li { display: grid; grid-template-columns: 110px 1fr; gap: 8px; padding: 6px 8px; border-radius: 8px; border: 1px solid transparent; }
+.sv-fade { display: none; margin: var(--space-5) 0 0; padding: var(--space-5) var(--space-6); border: 1px solid var(--line); border-radius: var(--radius-xl); background: var(--card); }
+.sv-fade > p { margin: 0 0 var(--space-3); font-weight: 600; font-size: var(--fs-sm); color: var(--ink-soft, var(--ink)); }
+.sv-fade ul { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); color: var(--ink-soft, var(--ink)); }
+.sv-fade li { display: grid; grid-template-columns: 110px 1fr; gap: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); border: 1px solid transparent; }
 .sv-fade li b { font-weight: 600; }
-.sv-fade li small { display: block; color: var(--ink-dim); font-size: 12px; }
+.sv-fade li small { display: block; color: var(--ink-dim); font-size: var(--fs-xs); }
 .sv-fade li.on { background: var(--c2-soft, var(--soft)); border-color: color-mix(in srgb, var(--c2-acc, var(--acc)) 30%, transparent); color: var(--ink); }
 @media (min-width: 1000px) { .sv-fade { display: block; } }
 /* owner 2026-12-18: the small button that clears the marks from the staff (the end of the legend's line) */
-.ml-clear { margin-inline-start: auto; font: inherit; font-weight: 700; color: var(--ink); background: transparent; border: 1.5px solid var(--ink-c, currentColor); border-radius: 999px; padding: 0 10px; min-height: 22px; line-height: 1; cursor: pointer; white-space: nowrap; }
-.score-clear-row { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin: 0; padding-inline: 2px; }
+.ml-clear { margin-inline-start: auto; font: inherit; font-weight: 700; color: var(--ink); background: transparent; border: 1.5px solid var(--ink-c, currentColor); border-radius: var(--radius-pill); padding: 0 var(--space-5); min-height: 22px; line-height: 1; cursor: pointer; white-space: nowrap; }
+.score-clear-row { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-4); margin: 0; padding-inline: var(--space-1); }
 .ml-clear.idle { color: var(--ink-soft, #6b6785); border-color: var(--ink-soft, #6b6785); cursor: default; } /* dimmed by colour, not opacity: it floats over the staff in a take */
 /* the piece coach's always-there tools row: with nothing marked it shows only inside a take (the frame has no other Listen / Clear) */
 .score-clear-row.is-idle { display: none; }
-.score-clear-row .pc-listen-take { display: none; flex: none; width: max-content; margin-inline-end: auto; min-height: 22px; padding: 0 12px; gap: 6px; font-weight: 700; white-space: nowrap; }
+.score-clear-row .pc-listen-take { display: none; flex: none; width: max-content; margin-inline-end: auto; min-height: 22px; padding: 0 var(--space-6); gap: var(--space-3); font-weight: 700; white-space: nowrap; }
 html[data-taking] .score-clear-row.is-idle { display: flex; }
 html[data-taking] .score-clear-row .pc-listen-take { display: inline-flex; }
+
+/* ================================================================ (was feedback2.css) */
+/* COURSE-FEEDBACK-UI slices 3 and 6: the chart player's loop; drum lanes, drum notation, the per-drum chips and the
+   Highway's gems (§4.5) in the v2 language.
+   Loaded after feedback.css. Teal / tangerine / purple / pink are fills under ink; lemon only for "now". */
+
+/* ---------------------------------------------------------------- drill lanes: 22 px lanes, icon names, kick bar */
+.drum-lanes .dl-lane { fill: var(--card-2); stroke: var(--line-strong); stroke-width: 1; }
+.drum-lanes .dl-lane.l-kick { fill: color-mix(in srgb, var(--lilac) 22%, var(--card)); }
+.drum-lanes .dl-lane.l-snare { fill: color-mix(in srgb, var(--pink) 14%, var(--card)); }
+.drum-lanes .dl-lane.l-hat,
+.drum-lanes .dl-lane.l-ride,
+.drum-lanes .dl-lane.l-crash { fill: color-mix(in srgb, var(--sky) 18%, var(--card)); }
+.drum-lanes .dl-icon { color: var(--ink-c); }
+.drum-lanes .dl-hit { fill: var(--ink-c); stroke: var(--ink-c); stroke-width: 1.2; }
+.drum-lanes .dl-hit.ghost { fill: var(--card); stroke-width: 1.4; }
+.drum-lanes .dl-hit.accent { stroke-width: 2.6; }
+.drum-lanes .dl-x { stroke: var(--ink-c); stroke-width: 2.4; stroke-linecap: round; fill: none; }
+.drum-lanes .dl-open { fill: none; stroke: var(--ink-c); stroke-width: 1.3; }
+.drum-lanes .dl-acc { fill: none; stroke: var(--ink-c); stroke-width: 1.4; }
+.drum-lanes .dl-kick { fill: var(--ink-c); stroke: var(--ink-c); stroke-width: 1; }
+/* marks: the head carries pitch (teal right, pink wrong, dashed missed); the tick beside it carries timing */
+.drum-lanes .dl-hit.ok, .drum-lanes .dl-hit.early, .drum-lanes .dl-hit.late,
+.drum-lanes .dl-kick.ok, .drum-lanes .dl-kick.early, .drum-lanes .dl-kick.late { fill: var(--fb-right); }
+.drum-lanes .dl-hit.wrong, .drum-lanes .dl-kick.wrong { fill: var(--fb-wrong); }
+.drum-lanes .dl-hit.missed, .drum-lanes .dl-kick.missed { fill: var(--card); stroke-dasharray: 2.4 1.8; }
+.drum-lanes .dl-x.missed { stroke-dasharray: 2.4 1.8; }
+.drum-lanes .dl-kick.accent { stroke-width: 2.4; }
+.lane-key-row { display: flex; align-items: center; gap: var(--space-4); }
+/* an extra hit (no note due): pink disc, ink cross, in its lane */
+.drum-lanes .dl-extra-bg { fill: var(--fb-wrong); stroke: var(--ink-c); stroke-width: 1.2; }
+.drum-lanes .dl-extra .mk-x, .mk-extra-x { stroke: var(--ink-c); stroke-width: 1.8; stroke-linecap: round; fill: none; }
+/* an extra hit on a drum with no lane in the groove: the thin "other drum" strip above the lanes */
+.drum-lanes .dl-lane.l-other { fill: var(--card); stroke-dasharray: 3 2; }
+.drum-lanes .dl-other-label { fill: var(--ink-c); font: 700 10px var(--font); }
+.drum-lanes .dl-xbg { fill: transparent; stroke: none; }
+.drum-lanes .dl-xbg.ok, .drum-lanes .dl-xbg.early, .drum-lanes .dl-xbg.late { fill: var(--fb-right); stroke: var(--ink-c); stroke-width: 1; }
+.drum-lanes .dl-xbg.wrong { fill: var(--fb-wrong); stroke: var(--ink-c); stroke-width: 1; }
+.drum-score.lanes { position: relative; }
+.drum-score.lanes .drum-key-help { position: absolute; inset-inline-end: 6px; bottom: 6px; width: 30px; height: 30px; min-height: 0; padding: 0; font-size: 0.85rem; }
+/* the kit pads under the Highway: the hi-hat pad was lemon-tinted (lemon means "now" only) */
+:root[data-theme] .hw-lane-labels.kit .kit-pad:first-child { --c: var(--card); }
+.drum-score.lanes svg.drum-lanes { max-height: 30vh; }
+
+/* ---------------------------------------------------------------- the review: per-limb split chips */
+.limb-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
+.limb-chips li { display: inline-flex; align-items: center; gap: var(--space-2); padding: 1px var(--space-4) 1px 3px; border: 2px solid var(--outline); border-radius: var(--radius-pill); background: var(--card); font-size: 0.78rem; line-height: 1.5; color: var(--ink); white-space: nowrap; }
+.limb-chips i { width: 14px; height: 10px; flex: none; border-radius: 50%; transform: rotate(-20deg); border: 1.5px solid var(--ink-c); background: var(--fb-right); }
+.limb-chips li.early i { background: var(--tangerine); }
+.limb-chips li.late i { background: var(--purple); }
+.limb-chips li.miss i { background: var(--card); border-style: dashed; }
+.limb-chips b { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* ---------------------------------------------------------------- the chart player's loop (slice 3) */
+.ch-play .ch-go .ch-loop { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-3); min-height: 36px; }
+.ch-loop .chip { min-height: 32px; }
+.ch-loop .ch-loop-on { cursor: default; }
+
+/* ---------------------------------------------------------------- Highway: gems and marks */
+/* lemon only for now: an unmarked gem in the first lane is paper, not lemon */
+:root[data-theme] .hw-note.lane-0 { background: var(--card); }
+/* the mark on the gem itself: teal + ink check for a hit, a timing tick beside it when it was off, a dashed ring for a miss */
+:root[data-theme] .hw-note.is-perfect, :root[data-theme] .hw-note.is-good { background: var(--fb-right); }
+:root[data-theme] .hw-note.is-miss { background: transparent; border: 3px dashed var(--card); opacity: 1; }
+:root[data-theme] .hw-note.is-miss::before, :root[data-theme] .hw-note.is-miss::after { opacity: 0; }
+.hw-tick { position: absolute; top: 50%; width: 12px; height: 6px; margin-top: -3px; border: 1.5px solid var(--ink-c); border-radius: 2px; box-sizing: border-box; pointer-events: none; }
+.hw-tick.early { right: calc(100% + 3px); background: var(--tangerine); }
+.hw-tick.late { left: calc(100% + 3px); background: var(--purple); border-color: var(--card); }
+/* a wrong drum / pitch: a pink cross at the hit line, in the lane that was hit, fading */
+.hw-wrong { position: absolute; bottom: 16%; left: calc((100% / var(--lanes, 1)) * (var(--i, 0) + 0.5) - 14px); width: 28px; height: 28px; transform: translateY(50%); border-radius: 50%; background: var(--fb-wrong); border: 2.5px solid var(--ink-c); box-sizing: border-box; pointer-events: none; z-index: 3; animation: hw-wrong-fade 0.7s ease-out forwards; }
+.hw-wrong.mid { left: calc(50% - 14px); }
+.hw-wrong::before, .hw-wrong::after { content: ''; position: absolute; left: 50%; top: 50%; width: 14px; height: 3px; margin: -1.5px 0 0 -7px; border-radius: 2px; background: var(--ink-c); transform: rotate(45deg); }
+.hw-wrong::after { transform: rotate(-45deg); }
+@keyframes hw-wrong-fade { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+html[data-motion='reduced'] .hw-wrong { animation: none; opacity: 0.9; }
+/* kit gems: cymbals (hi-hat, crash) carry a cross, drums a round head; the kick is a bar across every lane */
+:root[data-theme] .hw-note[class*='kit-'] { z-index: 1; }
+:root[data-theme] .hw-note.kit-hihat, :root[data-theme] .hw-note.kit-cymbal { border-radius: var(--radius-md); }
+:root[data-theme] .hw-note.kit-hihat::after, :root[data-theme] .hw-note.kit-cymbal::after {
+  --kit-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M5 5l14 14M19 5L5 19'/%3E%3C/svg%3E");
+  width: 18px;
+  height: 18px;
+}
+:root[data-theme] .hw-road .hw-note.kit-kick,
+:root[data-theme] .hw-road .hw-note.kit-kick[data-near],
+:root[data-theme] .hw-road .hw-note.kit-kick.is-miss[data-near] { left: 6px; width: calc(100% - 12px); height: 14px !important; border-radius: 7px; transform: translateY(50%); z-index: 0; }
+:root[data-theme] .hw-road .hw-note.kit-kick[data-near='2'] { transform: translateY(50%) scaleY(1.4); box-shadow: none; }
+:root[data-theme] .hw-road .hw-note.kit-kick.is-perfect,
+:root[data-theme] .hw-road .hw-note.kit-kick.is-good { transform: translateY(50%) scaleY(1.3); }
+:root[data-theme] .hw-road .hw-note.kit-kick::after { display: none; }
+:root[data-theme] .hw-road .hw-note.kit-kick::before { font-size: 0.7rem; }
+:root[data-theme] .hw-road .hw-note.kit-kick .hw-tick { top: 50%; }
+
+/* ---------------------------------------------------------------- the recap and the grid: v2 palette, no gold / pale yellow */
+/* each row's mark: an ink glyph on a flat fill — teal right, lilac right on a retry, pink revealed, dashed skipped */
+:root[data-theme] .recap-row .recap-mark { display: inline-grid; place-items: center; align-self: start; width: 28px; height: 28px; border: 2px solid var(--ink-c); border-radius: 50%; background: var(--card); color: var(--ink-c); font: 700 0.95rem/1 var(--font); }
+/* (the doubled attribute outweighs v2's light-theme gold list, an :is() whose weight is its heaviest selector) */
+:root[data-theme][data-theme] .recap .recap-row.correct .recap-mark { background: var(--fb-right); color: var(--fb-right-on); }
+:root[data-theme][data-theme] .recap .recap-row.correct-retry .recap-mark { background: var(--lilac); color: var(--ink-c); }
+:root[data-theme][data-theme] .recap .recap-row.revealed .recap-mark { background: var(--fb-wrong); color: var(--fb-wrong-on); }
+:root[data-theme][data-theme] .recap .recap-row.skipped .recap-mark { border-style: dashed; }
+:root[data-theme][data-theme] .recap .recap-row.correct .recap-pts { color: var(--ink); }
+:root[data-theme][data-theme] .recap .eyebrow { color: var(--purple); }
+/* the insight card: paper with the ink outline (it was lemon-tinted; the flawless one a gold gradient) */
+:root[data-theme] .recap .coach-insight,
+:root[data-theme] .recap .coach-insight.pair { background: var(--card); outline: none; border: 2px solid var(--outline); border-radius: var(--radius-xl); color: var(--ink); }
+:root[data-theme] .recap .coach-insight.flawless { background: color-mix(in srgb, var(--lilac) 30%, var(--card)); }
+/* grid dictation: the current cell in ink (teal is the voice course's colour); the bar number in ink */
+:root[data-theme] .gd-cell.cur { border-color: var(--ink-c); box-shadow: 0 0 0 1px var(--ink-c) inset; }
+:root[data-theme] .gd-n { color: var(--ink-soft); }
+
+/* ================================================================ (was feedback-colours.css) */
+/* Feedback colours (zoom-out D #9, 2026-12-01): ONE set of right / wrong / almost tokens for every exercise screen.
+   Its rules carry :root:root:root (src/main.tsx imports it beside feedback.css), so the older names below (--ok, --bad, --wrong, --near, --fb-ok, --good) all resolve to
+   these and the many layered sheets (styles, arcade, mature, v2, feedback, studio, studio-elements) paint the same.
+   Never colour alone: every state also carries a shape — a check, a cross, a dash (.fb-mark, .ans-glyph, the marks on
+   the staff). Checked in tests/feedbackColours.test.ts: on-fill text ≥ 4.5:1, page text ≥ 4.5:1 on the card, and the
+   three fills stay apart under deuteranopia / protanopia / tritanopia (right and wrong also differ in lightness,
+   L 73 against 48, so they read apart in grey too). Teal stays the brand's "right"; the wrong red is deeper than the old
+   pink, which a deuteranope could not tell from the teal (ΔE 9). */
+
+/* the tokens themselves (--fb-* and the older names) live in src/tokens.css; this sheet holds the rules that use them */
+
+/* ---------------------------------------------------------------- the one-line feedback card */
+/* a calm tinted sheet (no saturated banner): the words in the state's text colour, the mark carries the solid fill */
+:root:root:root[data-theme] .feedback:is(.correct, .correct-retry, .retry, .reveal) {
+  border: 0;
+  box-shadow: none;
+  color: var(--ink);
+}
+:root:root:root[data-theme] .feedback:is(.correct, .correct-retry) { background: var(--fb-right-soft); }
+:root:root:root[data-theme] .feedback:is(.retry, .reveal) { background: var(--fb-wrong-soft); }
+:root:root:root[data-theme] .feedback[data-fb='almost'] { background: var(--fb-almost-soft); }
+:root:root:root[data-theme] .feedback:is(.correct, .correct-retry) .fb-line b { color: var(--fb-right-text); }
+:root:root:root[data-theme] .feedback:is(.retry, .reveal) .fb-line b { color: var(--fb-wrong-text); }
+:root:root:root[data-theme] .feedback[data-fb='almost'] .fb-line b { color: var(--fb-almost-text); }
+:root:root:root[data-theme] .feedback:is(.correct, .correct-retry, .retry, .reveal) small { color: var(--ink-soft, var(--ink)); }
+/* games without the one-line row: the words alone */
+:root:root:root[data-theme] .feedback:is(.correct, .correct-retry) > b { color: var(--fb-right-text); }
+:root:root:root[data-theme] .feedback:is(.retry, .reveal) > b { color: var(--fb-wrong-text); }
+:root:root:root[data-theme] .ng-feedback.ok .ng-line b { color: var(--fb-right-text); }
+
+/* the mark: a solid disc in the state's fill with its shape (check / cross / dash) in the on-colour */
+.fb-mark {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-style: normal;
+  line-height: 0;
+  --cs: initial;
+  --ce: initial;
+  --ca: initial;
+  --cae: initial;
+  --cl: initial;
+}
+.feedback > .fb-mark { vertical-align: middle; margin-inline-end: var(--space-4); }
+.fb-mark[data-fb-mark='right'] { background: var(--fb-right); color: var(--fb-right-on); }
+.fb-mark[data-fb-mark='wrong'] { background: var(--fb-wrong); color: var(--fb-wrong-on); }
+.fb-mark[data-fb-mark='almost'] { background: var(--fb-almost); color: var(--fb-almost-on); }
+
+/* ---------------------------------------------------------------- answer buttons, Toni's note head, the round pills */
+:root:root:root[data-theme] .answers .answer.is-right { background: var(--fb-right); color: var(--fb-right-on); border-color: transparent; }
+:root:root:root[data-theme] .answers .answer.is-wrong { background: var(--fb-wrong); color: var(--fb-wrong-on); border-color: transparent; }
+:root:root:root[data-theme] .answers .answer.is-right :is(b, small) { color: var(--fb-right-on); }
+:root:root:root[data-theme] .answers .answer.is-wrong :is(b, small) { color: var(--fb-wrong-on); }
+:root:root:root[data-theme] .answers .answer.is-right .ans-glyph { color: var(--fb-right-on); border-color: currentColor; --cs: initial; --ce: initial; --cl: initial; }
+:root:root:root[data-theme] .answers .answer.is-wrong .ans-glyph { color: var(--fb-wrong-on); border-color: currentColor; --cs: initial; --ce: initial; --cl: initial; }
+:root:root:root[data-theme] .orb-row .orb:is(.correct, .correct-retry) { background: var(--fb-right); color: var(--fb-right-on); }
+:root:root:root[data-theme] .orb-row .orb:is(.retry, .reveal) { background: var(--fb-wrong); color: var(--fb-wrong-on); }
+:root:root:root[data-theme] .rounds .pill:is(.correct, .correct-retry) { background: var(--fb-right); }
+:root:root:root[data-theme] .rounds .pill:is(.revealed, .skipped) { background: var(--fb-wrong); }
+
+/* ---------------------------------------------------------------- rapid-fire items (one note at a time): the flash only */
+:root:root:root[data-theme] .feedback.rapid { display: flex; align-items: center; justify-content: center; gap: var(--space-5); min-height: 40px; padding: var(--space-3) var(--space-6); animation: count-pop 0.28s ease-out; }
+:root:root:root[data-theme] .feedback.rapid > .fb-mark { margin-inline-end: 0; }
+:root:root:root[data-theme] .feedback.rapid b { font-size: 1.15rem; }
+@media (prefers-reduced-motion: reduce) { :root:root:root[data-theme] .feedback.rapid { animation: none; } }

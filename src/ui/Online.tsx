@@ -208,7 +208,7 @@ export function OnlineScreen({ t, settings, user, initialCode, facts, onBack, on
               </span>
             </label>
             <button
-              className="btn primary take-btn take-btn-lg"
+              className="k-take k-take-lg k-take-go k-block"
               disabled={busy || !backend}
               onClick={() =>
                 run(async (b) => {
@@ -504,7 +504,7 @@ function RoomScreen({ t, settings, backend, roomId, onExit }: { t: Strings; sett
         </section>
         {v.isHost ? (
           <>
-            <button className="btn primary take-btn take-btn-lg" disabled={s.players.filter((p) => !p.spectator).length < (s.hostScreen ? 1 : 2)} onClick={() => void c.startGame()}>
+            <button className="k-take k-take-lg k-take-go k-block" disabled={s.players.filter((p) => !p.spectator).length < (s.hostScreen ? 1 : 2)} onClick={() => void c.startGame()}>
               {t.startGame}
             </button>
             {s.players.filter((p) => !p.spectator).length < (s.hostScreen ? 1 : 2) && <p className="field-hint">{t.needTwo}</p>}
@@ -756,7 +756,7 @@ function VocalRound({ t, settings, midi, disabled, onScore }: { t: Strings; sett
       {state === 'done' ? (
         <p className="big-score small">{score}%</p>
       ) : (
-        <button className="btn primary take-btn take-btn-lg" disabled={disabled || state === 'singing'} onClick={() => void sing()}>
+        <button className="k-take k-take-lg k-take-go k-block" disabled={disabled || state === 'singing'} onClick={() => void sing()}>
           <Icon k="mic" /> {state === 'singing' ? '…' : t.vocalSing}
         </button>
       )}

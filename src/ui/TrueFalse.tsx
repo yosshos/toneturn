@@ -211,7 +211,7 @@ export function TrueFalseScreen({
       </section>
       {cont && (
         <button
-          className="btn primary take-btn take-btn-lg"
+          className="k-take k-take-lg k-take-go k-block"
           data-resume-tf="1"
           onClick={() => {
             void piano.unlock();
@@ -225,7 +225,7 @@ export function TrueFalseScreen({
         </button>
       )}
       <button
-        className={`btn ${cont ? 'ghost' : 'primary take-btn take-btn-lg'}`}
+        className={`${cont ? 'btn ghost' : 'k-take k-take-lg k-take-go k-block'}`}
         onClick={() => {
           void piano.unlock();
           if (mode === 'online') return onOnline(topics, level);

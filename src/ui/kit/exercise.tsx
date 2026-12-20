@@ -8,7 +8,6 @@ import { useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, t
 import { LineIcon } from '../LineIcon';
 import { Icon, type IconKey } from '../icons';
 import { FeedbackMark, type FeedbackTone } from '../FeedbackMark';
-import { takeBtnLabel, type TakeBtnState } from '../TakeButton';
 
 type Lang = 'he' | 'en';
 type Data = Record<`data-${string}`, string | number | undefined>;
@@ -107,8 +106,33 @@ export function AnswerGrid({ cols = 4, label, children }: { cols?: 2 | 3 | 4; la
 
 // ───────── TakeButton: start / resume / stop a take ─────────
 
-/** The take's one start / stop control as a kit piece: the same states and words as src/ui/TakeButton.tsx (it reuses
- *  takeBtnLabel), on the tokens. Primary = the accent fill; stop = the calm card with the strong line; needs = disabled. */
+// The take's ONE start / stop control (owner 2026-12-11: the coach strip's Play and Stop, the Paper icon on a card; never
+// the yellow mega). Every take screen (drills, the piece coach, licks, Encore, the games that play a take) wears it, and
+// an exercise's or game's own main action (Start, Check, Next) wears its classes: `k-take k-take-lg k-take-go k-block`.
+// States:
+//   play     Play / לנגן
+//   ready    an open brief waits for the learner: Ready / מוכנים
+//   count    an open brief starts by itself: Starting · N / מתחילים · N
+//   connect  a keys take the microphone can't measure where the browser can ask for MIDI: Connect MIDI (primary)
+//   needs    … where it can't: Needs MIDI (disabled)
+//   stop     while the take runs: Stop / עצירה (the calm, outlined card)
+//   done     a free take the learner ends: Done / סיימתי
+// `size` 'sm': the coach strip's own row (key session, By topic, the workout), beside its Pause and End buttons.
+// `block`: spans its column (a game's or an exercise's foot); a long label then wraps rather than spilling.
+
+export type TakeBtnState = { k: 'play' } | { k: 'ready' } | { k: 'count'; n: number } | { k: 'connect' } | { k: 'needs' } | { k: 'stop' } | { k: 'done' };
+
+const TAKE_TX = {
+  en: { play: 'Play', ready: 'Ready', count: (n: number) => `Starting · ${n}`, connect: 'Connect MIDI', needs: 'Needs MIDI', stop: 'Stop', done: 'Done' },
+  he: { play: 'לנגן', ready: 'מוכנים', count: (n: number) => `מתחילים · ${n}`, connect: 'חיבור MIDI', needs: 'צריך MIDI', stop: 'עצירה', done: 'סיימתי' },
+} as const;
+
+export function takeBtnLabel(s: TakeBtnState, lang: Lang): string {
+  const t = TAKE_TX[lang];
+  return s.k === 'count' ? t.count(s.n) : t[s.k];
+}
+
+/** The take control on the tokens. Go = the accent fill; stop = the calm card with the strong line; needs = disabled. */
 export function TakeButton({ state, lang, size = 'lg', label: own, icon: ownIcon, block, className, ...rest }: { state: TakeBtnState; lang: Lang; size?: 'lg' | 'sm'; label?: ReactNode; icon?: IconKey | null; block?: boolean } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'>) {
   const label = own !== undefined ? own : takeBtnLabel(state, lang);
   const icon: IconKey | null = ownIcon !== undefined ? ownIcon : state.k === 'stop' ? 'stop' : state.k === 'connect' || state.k === 'needs' ? 'keys' : state.k === 'done' ? 'check' : 'play';

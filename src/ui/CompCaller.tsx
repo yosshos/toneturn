@@ -3,7 +3,7 @@
 // rhythms, switching on the bar. MIDI hears the rhythm and the chord (its guide tones); the microphone hears the rhythm;
 // the on-screen pad is practice (rhythm only, it never clears a tier). Engine: src/engine/compCaller.ts.
 
-import { TakeButton } from './TakeButton';
+import { TakeButton } from './kit';
 import { IsoMix } from './Iso';
 import '../advgames.css';
 import '../newgames.css';
@@ -346,7 +346,7 @@ export function CompCaller({ lang, settings, saved, onSave, onExit, onResult, be
           )}
           {resumable ? (
             <div className="g2-col">
-              <button className="btn primary take-btn take-btn-lg" onClick={() => begin(true)} data-ng-start>
+              <button className="k-take k-take-lg k-take-go k-block" onClick={() => begin(true)} data-ng-start>
                 {tx(TX.cont, lang)} · {tx(TX.take, lang)} <span dir="ltr">{resumable.takes.length + 1}</span>
               </button>
               <button className="btn ghost" onClick={() => begin(false)}>
@@ -354,7 +354,7 @@ export function CompCaller({ lang, settings, saved, onSave, onExit, onResult, be
               </button>
             </div>
           ) : (
-            <button className="btn primary take-btn take-btn-lg" onClick={() => begin(false)} data-ng-start>
+            <button className="k-take k-take-lg k-take-go k-block" onClick={() => begin(false)} data-ng-start>
               {tx(TX.start, lang)}
             </button>
           )}
@@ -440,16 +440,16 @@ export function CompCaller({ lang, settings, saved, onSave, onExit, onResult, be
                 <button className="btn" onClick={() => void hear()} data-cc-hear>
                   {tx(TX.listen, lang)}
                 </button>
-                <TakeButton state={{ k: 'play' }} lang={lang} label={tx(TX.play, lang)} onClick={() => void take()} data-cc-play />
+                <TakeButton block state={{ k: 'play' }} lang={lang} label={tx(TX.play, lang)} onClick={() => void take()} data-cc-play />
               </div>
             )}
             {(phase === 'play' || phase === 'count') && input === 'touch' && (
-              <button className="btn primary take-btn take-btn-lg cc-pad" onPointerDown={tapPad} data-cc-pad>
+              <button className="k-take k-take-lg k-take-go k-block cc-pad" onPointerDown={tapPad} data-cc-pad>
                 {tx(TX.pad, lang)}
               </button>
             )}
             {phase === 'review' && (
-              <button className="btn primary take-btn take-btn-lg" onClick={() => (done ? setPhase('over') : (setOut(null), setPhase('ready')))} data-ng-next>
+              <button className="k-take k-take-lg k-take-go k-block" onClick={() => (done ? setPhase('over') : (setOut(null), setPhase('ready')))} data-ng-next>
                 {done ? tx(TX.finish, lang) : tx(TX.next, lang)}
               </button>
             )}

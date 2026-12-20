@@ -55,7 +55,7 @@ const measureNow = (page: Page) =>
     const banner = document.querySelector('.sim-banner') as HTMLElement | null;
     if (banner) banner.style.display = 'none';
     const se = document.scrollingElement!;
-    const btns = [...document.querySelectorAll('main .btn.take-btn, main .btn.primary')].filter((b) => (b as HTMLElement).getBoundingClientRect().height > 0) as HTMLElement[];
+    const btns = [...document.querySelectorAll('main .k-take, main .btn.primary')].filter((b) => (b as HTMLElement).getBoundingClientRect().height > 0) as HTMLElement[];
     const bottom = btns.length ? Math.max(...btns.map((b) => b.getBoundingClientRect().bottom)) : 0;
     return { over: se.scrollHeight - innerHeight, side: se.scrollWidth - innerWidth, bottom, h: innerHeight };
   });
@@ -190,7 +190,7 @@ for (const lang of ['en', 'he'] as const)
         { route, lv },
       );
       await open(page, lang, route);
-      const cont = page.locator('main .g2-col .btn.take-btn');
+      const cont = page.locator('main .g2-col .k-take');
       // the game screen loads after the route opens: wait for its resume button, never count at a fixed delay
       await expect(cont.first(), 'resume button').toBeVisible({ timeout: 15_000 });
       await expect(cont.first()).toContainText('3');

@@ -266,7 +266,7 @@ export function TranscribeRace({ lang, settings, saved, onSave, onExit, onResult
           )}
           {resumable ? (
             <div className="g2-col">
-              <button className="btn primary take-btn take-btn-lg" onClick={() => begin(true)}>
+              <button className="k-take k-take-lg k-take-go k-block" onClick={() => begin(true)}>
                 {tx.cont(resumable.results.length + 1)}
               </button>
               <button className="btn ghost" onClick={() => begin(false)}>
@@ -274,7 +274,7 @@ export function TranscribeRace({ lang, settings, saved, onSave, onExit, onResult
               </button>
             </div>
           ) : (
-            <button className="btn primary take-btn take-btn-lg" onClick={() => begin(false)}>
+            <button className="k-take k-take-lg k-take-go k-block" onClick={() => begin(false)}>
               {tx.start}
             </button>
           )}
@@ -340,7 +340,7 @@ export function TranscribeRace({ lang, settings, saved, onSave, onExit, onResult
       </p>
 
       {done ? (
-        <button className="btn primary take-btn take-btn-lg" onClick={next} data-tr-next>
+        <button className="k-take k-take-lg k-take-go k-block" onClick={next} data-tr-next>
           {runDone(run) ? tx.finish : tx.next}
         </button>
       ) : (

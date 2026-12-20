@@ -4,7 +4,7 @@
 // reload). Engine: src/engine/guideTone.ts.
 
 import { tempoMark } from '../engine/drills/isoLatin';
-import { TakeButton } from './TakeButton';
+import { TakeButton } from './kit';
 import { useEffect, useRef, useState } from 'react';
 import { gtCountIn, gtHints, gtJudge, gtLap, gtLapDone, gtLevel, gtMissed, gtResult, guideNames, isGtSave, lapBpm, newGtSave, type GtLap, type GtSave } from '../engine/guideTone';
 import { startTier, tierAllowed, type DynName } from '../engine/gameTiers';
@@ -242,7 +242,7 @@ export function GuideToneRunner({ lang, settings, saved, onSave, onExit, onResul
           )}
           {resumable ? (
             <div className="g2-col">
-              <button className="btn primary take-btn take-btn-lg" onClick={() => begin(true)}>
+              <button className="k-take k-take-lg k-take-go k-block" onClick={() => begin(true)}>
                 {tx.cont(resumable.lap + 1)}
               </button>
               <button className="btn ghost" onClick={() => begin(false)}>
@@ -250,7 +250,7 @@ export function GuideToneRunner({ lang, settings, saved, onSave, onExit, onResul
               </button>
             </div>
           ) : (
-            <button className="btn primary take-btn take-btn-lg" onClick={() => begin(false)} data-ng-start>
+            <button className="k-take k-take-lg k-take-go k-block" onClick={() => begin(false)} data-ng-start>
               {tx.start}
             </button>
           )}
@@ -355,11 +355,11 @@ export function GuideToneRunner({ lang, settings, saved, onSave, onExit, onResul
         {(phase === 'ready' || phase === 'mic-error') && (
           <>
             {run.lap === 0 && <InputCheck key={input} mode={input} lang={lang} />}
-            <TakeButton state={{ k: 'play' }} lang={lang} label={tx.play} onClick={() => void playLap()} data-ng-play />
+            <TakeButton block state={{ k: 'play' }} lang={lang} label={tx.play} onClick={() => void playLap()} data-ng-play />
           </>
         )}
         {phase === 'clean' && (
-          <button className="btn primary take-btn take-btn-lg" onClick={() => setPhase('ready')}>
+          <button className="k-take k-take-lg k-take-go k-block" onClick={() => setPhase('ready')}>
             {tx.nextLap}
           </button>
         )}

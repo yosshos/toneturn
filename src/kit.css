@@ -586,14 +586,19 @@
 :root:root :is(.k-tile-right, .k-tile-wrong) :is(.k-tile-sub, .k-tile-kbd) { color: inherit; border-color: currentColor; }
 :root:root .k-tile-dim { opacity: 0.55; box-shadow: none; }
 
-/* TakeButton: the take card (.btn.take-btn): the accent fill, or the calm card for Stop */
-:root:root .k-take { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-4); min-height: 48px; min-width: max-content; padding: 0 var(--space-9); border: 1px solid transparent; border-radius: var(--radius-xl); font: inherit; font-size: var(--fs-xl); font-weight: var(--fw-bold); line-height: var(--lh-tight); white-space: nowrap; box-shadow: none; cursor: pointer; transition: transform var(--dur-instant), background var(--dur-fast), filter var(--dur-fast); }
+/* TakeButton: the take card (owner 2026-12-11): the accent fill, or the calm card for Stop. Also the bare classes of an
+   exercise's or game's own main action (Start, Check, Next). */
+:root:root .k-take { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-4); min-height: 48px; min-width: max-content; margin: 0; padding: 0 var(--space-9); border: 1px solid transparent; border-radius: var(--radius-xl); font: inherit; font-size: var(--fs-lg); font-weight: var(--fw-bold); line-height: var(--lh-tight); white-space: nowrap; box-shadow: none; cursor: pointer; transition: transform var(--dur-instant), background var(--dur-fast), filter var(--dur-fast); }
 :root:root .k-take svg { flex: none; }
-:root:root .k-take-sm { min-height: 40px; padding: 0 var(--space-6); gap: var(--space-3); font-size: var(--fs-base); }
+:root:root .k-take-sm { min-height: 40px; height: 40px; padding: 0 var(--space-6); gap: var(--space-3); border-radius: var(--radius-lg); font-size: var(--fs-md); }
+/* spanning its column (a game's or an exercise's foot): a long label wraps (balanced) rather than spilling, and gives way
+   beside a sibling in a row (Euclid's Check and its replay icon) */
+:root:root .k-take.k-block { min-width: 0; flex-shrink: 1; white-space: normal; text-wrap: balance; padding-block: var(--space-4); }
 :root:root .k-take-go { background: var(--accent); color: var(--accent-ink); }
 /* the Paper symbol on the accent fill paints in the label's colour (the chrome cut's unset ramp, paper.css): readable in every theme */
 :root:root .k-take-go, :root:root .k-btn.k-primary { --cs: initial; --ce: initial; --ca: initial; --cae: initial; --cl: initial; }
 :root:root .k-take-go:active:not(:disabled) { filter: brightness(0.94); }
+:root:root .k-take-go:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, var(--ink-c)); }
 :root:root .k-take-stop { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
 :root:root .k-take:disabled { background: var(--card-2); color: var(--ink-soft); border-color: var(--line-strong); cursor: default; }
 :root:root .k-take:focus-visible { outline: 3px solid var(--c2-acc); outline-offset: 2px; }

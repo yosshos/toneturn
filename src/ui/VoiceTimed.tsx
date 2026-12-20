@@ -439,12 +439,12 @@ export function TimedSession({ t, settings, range, level, items, onExit, onProgr
       <div className="vocal-actions">
         {phase === 'ready' && item.song?.mine && !headphones && <p className="field-hint">{L(VT.mineNeedsHp)}</p>}
         {phase === 'ready' && (
-          <button className="btn primary take-btn take-btn-lg" disabled={!!item.song?.mine && !headphones} onClick={() => void run()}>
+          <button className="k-take k-take-lg k-take-go k-block" disabled={!!item.song?.mine && !headphones} onClick={() => void run()}>
             <Icon k="mic" /> {L(VT.sing)}
           </button>
         )}
         {busy && (
-          <button className="btn take-btn-stop take-btn take-btn-lg" onClick={() => ((stopped.current = phase === 'singing'), ctl.current?.abort())}>
+          <button className="k-take k-take-lg k-take-stop k-block" onClick={() => ((stopped.current = phase === 'singing'), ctl.current?.abort())}>
             <Icon k="stop" /> {L(VT.stop)}
           </button>
         )}
@@ -455,7 +455,7 @@ export function TimedSession({ t, settings, range, level, items, onExit, onProgr
                 <Icon k="again" /> {L(VT.retry)}
               </button>
             )}
-            <button className="btn primary take-btn take-btn-lg" onClick={() => test.onTake(take.grade.unclear ? 0 : take.grade.score, lvDef.pass)}>
+            <button className="k-take k-take-lg k-take-go k-block" onClick={() => test.onTake(take.grade.unclear ? 0 : take.grade.score, lvDef.pass)}>
               {L(VT.next)} <Icon k="fwd" />
             </button>
           </>
@@ -483,7 +483,7 @@ export function TimedSession({ t, settings, range, level, items, onExit, onProgr
                 <Icon k="again" /> {L(VT.retry)}
               </button>
             )}
-            <button className="btn primary take-btn take-btn-lg" onClick={next}>
+            <button className="k-take k-take-lg k-take-go k-block" onClick={next}>
               {i === items.length - 1 ? L(VT.done) : L(VT.next)} <Icon k="fwd" />
             </button>
           </>

@@ -181,7 +181,7 @@
   align-items: center;
   margin-top: auto;
 }
-:root:root .ms-actions .btn.take-btn {
+:root:root .ms-actions .k-take {
   flex: 1 1 60%;
 }
 .ms-finish {

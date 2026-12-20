@@ -648,7 +648,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
         <section className="paused-card">
           <h2>{t.paused}</h2>
           <p>{t.pausedHint}</p>
-          <button className="btn primary take-btn take-btn-lg" onClick={() => void ctrl.resume()}>
+          <button className="k-take k-take-lg k-take-go k-block" onClick={() => void ctrl.resume()}>
             {t.resume}
           </button>
           <button className="btn ghost" onClick={onExit}>
@@ -660,7 +660,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
       ) : v.stage === 'starting' ? (
         <section className="paused-card">
           <h2>{withNote(meta.title[lang], bb)}</h2>
-          <button className="btn primary take-btn take-btn-lg" onClick={() => void ctrl.start()}>
+          <button className="k-take k-take-lg k-take-go k-block" onClick={() => void ctrl.start()}>
             {v.mode === 'voice' && <MicIcon />} {t.startLesson}
           </button>
         </section>
@@ -1400,7 +1400,7 @@ function FeedbackBanner({ v, t, lang, settings, onExplain }: { v: LessonView; t:
     </>
   );
   const hasDetail = !!(f.coach || f.readHits || (f.sung && f.sung.cents !== null) || v.heard || f.timeMs != null);
-  // Zoom-out D #9: one tone per state (src/feedback-colours.css), always with its shape; a sung note just off pitch is "almost".
+  // Zoom-out D #9: one tone per state (the --fb-* tokens, src/feedback.css), always with its shape; a sung note just off pitch is "almost".
   const tone = feedbackTone(f.kind, f.sung?.status);
   return (
     <div className={`feedback ${f.kind} ${bad ? 'is-bad' : ''}`} data-fb={tone ?? undefined} aria-live="assertive">

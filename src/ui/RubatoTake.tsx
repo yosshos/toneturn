@@ -6,7 +6,7 @@ import { silentTake, withSource } from './DrillTake';
 import { e2eTakeArm, e2eTakeEnd, e2eTakePending } from './e2eTake';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { TakeButton } from './TakeButton';
+import { TakeButton } from './kit';
 import { recKindNow, useKeptTakes } from './recKeep';
 import { armCapture, beginCaptureTake } from '../speech/practiceCapture';
 import { analyzeFree, freeProgress } from '../engine/drills/rubato';

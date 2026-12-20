@@ -168,7 +168,7 @@ export function NameTune({ lang, saved, onSave, onExit, onResult, best, tier: ti
           )}
           {sv ? (
             <div className="g2-col">
-              <button className="btn primary take-btn take-btn-lg" data-resume-tune onClick={() => begin(true)}>
+              <button className="k-take k-take-lg k-take-go k-block" data-resume-tune onClick={() => begin(true)}>
                 {tx.cont(sv.round + 1)}
               </button>
               <button className="btn ghost" onClick={() => begin(false)}>
@@ -176,7 +176,7 @@ export function NameTune({ lang, saved, onSave, onExit, onResult, best, tier: ti
               </button>
             </div>
           ) : (
-            <button className="btn primary take-btn take-btn-lg" onClick={() => begin(false)}>
+            <button className="k-take k-take-lg k-take-go k-block" onClick={() => begin(false)}>
               {tx.start}
             </button>
           )}
@@ -207,7 +207,7 @@ export function NameTune({ lang, saved, onSave, onExit, onResult, best, tier: ti
               <Icon k="again" /> {tx.replay}
             </button>
           ) : (
-            <button className="btn primary take-btn take-btn-lg" onClick={next}>
+            <button className="k-take k-take-lg k-take-go k-block" onClick={next}>
               {tx.next} <Icon k="fwd" />
             </button>
           )}

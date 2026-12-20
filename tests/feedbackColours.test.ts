@@ -1,8 +1,8 @@
 // Zoom-out D (2026-12-01): celebrations are solid and mature — no confetti or particle bursts anywhere (owner: level-up
-// included) — and the right / wrong / almost feedback colours come from one set of tokens (src/feedback-colours.css),
+// included) — and the right / wrong / almost feedback colours come from one set of tokens (src/tokens.css --fb-*, used by the one feedback sheet src/feedback.css),
 // readable (≥ 4.5:1) and apart for colour-blind players, always paired with a shape.
 import { describe, expect, it } from 'vitest';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -58,8 +58,10 @@ describe('celebrations: no confetti, no particle bursts', () => {
 });
 
 // ---------------------------------------------------------------- the tokens
-// the rules that use them (src/feedback-colours.css); the tokens themselves live in the one token source (src/tokens.css)
-const css = readFileSync('src/feedback-colours.css', 'utf8');
+// the rules that use them (src/feedback.css, its card / mark / answers part, folded in from feedback-colours.css at design
+// stage 2); the tokens themselves live in the one token source (src/tokens.css)
+const sheet = readFileSync('src/feedback.css', 'utf8');
+const css = sheet.slice(sheet.indexOf('(was feedback-colours.css)'));
 const tokensCss = readFileSync('src/tokens.css', 'utf8');
 const block = (sel: RegExp) => {
   const m = tokensCss.match(sel);
@@ -123,10 +125,23 @@ describe('feedback colours: one set of tokens', () => {
     expect(rules).toMatch(/var\(--fb-almost\)/);
   });
   it('is imported, and every rule outweighs the layers after it (:root:root:root) or is its own new class', () => {
-    expect(readFileSync('src/main.tsx', 'utf8')).toContain("import './feedback-colours.css'");
+    expect(readFileSync('src/main.tsx', 'utf8')).toContain("import './feedback.css'");
     const sels = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{/g)].map((m) => m[1].trim()).filter((s) => !s.startsWith('@'));
     expect(sels.length).toBeGreaterThan(10);
     for (const s of sels) for (const one of s.split(/,(?![^(]*\))/)) expect(one.trim(), one).toMatch(/^:root:root:root|^\.fb-mark|^\.feedback > \.fb-mark/);
+  });
+  // Design stage 2: ONE feedback sheet, and every verdict in it (staff marks, drum lanes, Highway gems, the review's chips,
+  // the error map, the recap) paints from --fb-*: the palette's old right / wrong (--teal, --pink) are gone from it; the
+  // snare lane's tint is a lane colour, not a verdict.
+  it('one feedback sheet; its verdicts come from --fb-* only', () => {
+    expect(existsSync('src/feedback2.css')).toBe(false);
+    expect(existsSync('src/feedback-colours.css')).toBe(false);
+    const code = sheet.replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(code).not.toMatch(/var\(--teal\)/);
+    expect(code.match(/var\(--pink\)/g) ?? []).toHaveLength(1);
+    expect(code).toMatch(/\.dl-lane\.l-snare \{[^}]*var\(--pink\)/);
+    for (const sel of ['.mk .mk-head', '.dl-hit.ok', '.tr-medal.v-clean', '.em-cell i', '.hw-note.is-perfect']) expect(code.slice(code.indexOf(sel)).split('}')[0], sel).toMatch(/--fb-right/);
+    for (const sel of ['.dn.wrong .dn-head', '.em-cell.wrong i', '.hw-wrong {']) expect(code.slice(code.indexOf(sel)).split('}')[0], sel).toMatch(/--fb-wrong/);
   });
   // Owner 2026-12-20 (docs/mockups/session-graph.html): ONE right colour app-wide, #0b8f80 taken one step darker (#088577) so white text on it passes 4.5:1; almost #c27c00, wrong #d6304f.
   // The owner's right fill reaches 4.46:1 with the ink on it (white 4.0:1), so its on-fill floor is 4.4 (the words on a

@@ -227,7 +227,7 @@ export function VoicingSprint({ lang, settings, saved, onSave, onExit, onResult,
           )}
           {resumable ? (
             <div className="g2-col">
-              <button className="btn primary take-btn take-btn-lg" onClick={() => begin(true)}>
+              <button className="k-take k-take-lg k-take-go k-block" onClick={() => begin(true)}>
                 {tx(TX.cont, lang)} · {Math.ceil(resumable.timeLeftMs / 1000)}s
               </button>
               <button className="btn ghost" onClick={() => begin(false)}>
@@ -235,7 +235,7 @@ export function VoicingSprint({ lang, settings, saved, onSave, onExit, onResult,
               </button>
             </div>
           ) : (
-            <button className="btn primary take-btn take-btn-lg" onClick={() => begin(false)} data-vs-start>
+            <button className="k-take k-take-lg k-take-go k-block" onClick={() => begin(false)} data-vs-start>
               {tx(TX.start, lang)}
             </button>
           )}

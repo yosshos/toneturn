@@ -2,7 +2,7 @@
 // chords move. The piano never plays the sung tone. Graded by the microphone (pitch class, cents). Five takes a run.
 // The engine is src/engine/harmonyHold.ts. The strip and the needle are physical (left = first / flat) in both languages.
 
-import { TakeButton } from './TakeButton';
+import { TakeButton } from './kit';
 import { ZoneMeter } from './SingLane';
 import '../advgames.css';
 import '../voicegames.css';
@@ -258,7 +258,7 @@ export function HarmonyHold({ lang, settings, saved, onSave, onExit, onResult, b
           )}
           {resumable ? (
             <div className="g2-col">
-              <button className="btn primary take-btn take-btn-lg" onClick={() => begin(true)}>
+              <button className="k-take k-take-lg k-take-go k-block" onClick={() => begin(true)}>
                 {tx(TX.cont, lang)} · {tx(TX.take, lang)} {resumable.takes.length + 1}
               </button>
               <button className="btn ghost" onClick={() => begin(false)}>
@@ -266,7 +266,7 @@ export function HarmonyHold({ lang, settings, saved, onSave, onExit, onResult, b
               </button>
             </div>
           ) : (
-            <button className="btn primary take-btn take-btn-lg" onClick={() => begin(false)} data-hold-start>
+            <button className="k-take k-take-lg k-take-go k-block" onClick={() => begin(false)} data-hold-start>
               {tx(TX.start, lang)}
             </button>
           )}
@@ -322,11 +322,11 @@ export function HarmonyHold({ lang, settings, saved, onSave, onExit, onResult, b
                 <button className="btn" onClick={() => void firstNote()} data-hold-first>
                   {tx(TX.first, lang)}
                 </button>
-                <TakeButton state={{ k: 'play' }} lang={lang} label={tx(TX.sing, lang)} icon="mic" onClick={() => void sing()} data-hold-sing />
+                <TakeButton block state={{ k: 'play' }} lang={lang} label={tx(TX.sing, lang)} icon="mic" onClick={() => void sing()} data-hold-sing />
               </>
             )}
             {phase === 'review' && (
-              <button className="btn primary take-btn take-btn-lg" onClick={() => (final ? setPhase('over') : (setGrade(null), setPhase('ready')))}>
+              <button className="k-take k-take-lg k-take-go k-block" onClick={() => (final ? setPhase('over') : (setGrade(null), setPhase('ready')))}>
                 {final ? tx(TX.finish, lang) : tx(TX.next, lang)}
               </button>
             )}

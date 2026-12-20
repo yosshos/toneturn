@@ -825,7 +825,7 @@ export function Highway({
         </section>
         {resumable && (
           <button
-            className="btn primary take-btn take-btn-lg"
+            className="k-take k-take-lg k-take-go k-block"
             data-resume-highway="1"
             onClick={() => {
               const s = highwaySong(resumable.opts);
@@ -837,7 +837,7 @@ export function Highway({
           </button>
         )}
         <button
-          className={`btn ${resumable ? 'ghost' : 'primary take-btn take-btn-lg'}`}
+          className={`${resumable ? 'btn ghost' : 'k-take k-take-lg k-take-go k-block'}`}
           data-start-highway="1"
           onClick={() => {
             onSave(null);
@@ -855,7 +855,7 @@ export function Highway({
       <main className="panel-screen g3" key="mic-error">
         <section className="set-card g3-center">
           <p>{tx(T.micError)}</p>
-          <button className="btn primary take-btn take-btn-lg" onClick={() => resumeFromCheckpoint()}>
+          <button className="k-take k-take-lg k-take-go k-block" onClick={() => resumeFromCheckpoint()}>
             {tx(T.retry)}
           </button>
           <button
@@ -981,7 +981,7 @@ export function Highway({
       {stage === 'paused' ? (
         <section className="paused-card">
           <h2>{tx(T.paused)}</h2>
-          <button className="btn primary take-btn take-btn-lg" onClick={resumeFromCheckpoint}>
+          <button className="k-take k-take-lg k-take-go k-block" onClick={resumeFromCheckpoint}>
             {tx(T.resume)} <bdi dir="ltr">{checkpointRef.current.section + 1}</bdi>
           </button>
           <button className="btn ghost" onClick={onExit}>

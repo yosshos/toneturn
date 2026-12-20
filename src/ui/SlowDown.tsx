@@ -173,7 +173,7 @@ export function SlowDownScreen({ lang, onBack }: { lang: 'en' | 'he'; onBack: ()
               +5
             </button>
           </div>
-          <button className="btn primary take-btn take-btn-lg" onClick={toggle} data-slowdown-play="1">
+          <button className="k-take k-take-lg k-take-go k-block" onClick={toggle} data-slowdown-play="1">
             <Icon k={playing ? 'pause' : 'play'} size={20} /> {playing ? tx.pause : tx.play}
           </button>
         </>
