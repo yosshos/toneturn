@@ -92,7 +92,7 @@ describe('tabs from the track record (§2, §3.2, Q1): no course or track litera
     expect(v.picks.length).toBe(3);
     for (const p of v.picks) {
       expect(p.ref.kind).toBe('tune');
-      if (p.ref.kind === 'tune') expect(standardById(p.ref.tuneId)?.status).toBe('verified');
+      if (p.ref.kind === 'tune') expect((standardById(p.ref.tuneId) as { status?: string } | undefined)?.status).toBe('verified');
     }
     const pv = pickerOf({ course: 'keys', src: srcOf([]), tracks: ['jazz'], sub: 'pieces' });
     for (const p of pv.picks) expect(lib(p.exId)?.period).toBe('jazz-roots');
