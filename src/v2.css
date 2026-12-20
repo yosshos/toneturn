@@ -501,7 +501,7 @@
 }
 
 /* ---------------------------------------------------------------- generic surfaces: every card-like block gets the v2 surface */
-:root[data-theme] :is(.hub-rows, .workout-card, .wk-card, .exam-card, .plan-card, .take-card, .item-card, .intro-card, .learned-card, .live-card, .px-section, .set-group, .tool-card, .play-card, .drill-family, .skill-row, .vocal-level, .topic-group, .later-section, .drill-result, .resume-row, .domain-tile, .card, .g2-card, .tf-statement, .plan-facts, .menu-links, .intake-opt, .ob-choice, .rank-btn, .dc-sec) {
+:root[data-theme] :is(.hub-rows, .workout-card, .exam-card, .plan-card, .take-card, .item-card, .intro-card, .learned-card, .live-card, .px-section, .set-group, .tool-card, .play-card, .drill-family, .skill-row, .vocal-level, .topic-group, .later-section, .drill-result, .resume-row, .domain-tile, .card, .g2-card, .tf-statement, .plan-facts, .menu-links, .intake-opt, .ob-choice, .rank-btn, .dc-sec) {
   background: var(--card);
   border: var(--stroke) solid var(--outline);
   border-radius: var(--radius);

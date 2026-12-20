@@ -767,17 +767,6 @@ html[data-motion='reduced'] .award-toast {
 }
 
 /* ---------------------------------------------------------------- today's workout (spec AH) */
-.wk-card {
-  position: relative;
-  display: grid;
-  gap: 10px;
-  margin: 0 0 14px;
-  padding: 16px;
-  border-radius: 24px;
-  background: linear-gradient(160deg, color-mix(in srgb, var(--mint) 14%, var(--card)), var(--card));
-  border: 1px solid color-mix(in srgb, var(--mint) 35%, transparent);
-  box-shadow: 0 6px 0 rgb(0 0 0 / 0.3);
-}
 
 /* Note views never grow past the screen (0.38 overflow check: the Echo Chain keyboard at 375 px). */
 .notes-view {

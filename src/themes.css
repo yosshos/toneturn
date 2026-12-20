@@ -153,7 +153,6 @@
 }
 :root[data-theme='contrast'] .card,
 :root[data-theme='contrast'] .set-group,
-:root[data-theme='contrast'] .wk-card,
 :root[data-theme='contrast'] .domain-tile,
 :root[data-theme='contrast'] .resume-row,
 :root[data-theme='contrast'] .px-section {
@@ -208,7 +207,7 @@
   background: var(--mint);
 }
 /* Subtle white overlays and deep shadows assumed a dark page. */
-:root[data-theme='light'] :is(.card, .set-card, .wk-card, .domain-tile, .resume-row, .px-section, .set-group, .tool-card, .play-card, .drill-family, .room-row:hover) {
+:root[data-theme='light'] :is(.card, .set-card, .domain-tile, .resume-row, .px-section, .set-group, .tool-card, .play-card, .drill-family, .room-row:hover) {
   border: 1px solid var(--line);
   box-shadow: var(--shadow);
 }
@@ -321,10 +320,6 @@
 }
 :root:is([data-theme='calm'], [data-theme='studio'], [data-theme='light'], [data-theme='oled'], [data-theme='contrast']) .gift-btn.unseen .gift-icon {
   animation: none;
-}
-:root:is([data-theme='calm'], [data-theme='studio'], [data-theme='light'], [data-theme='oled'], [data-theme='contrast']) .wk-card {
-  box-shadow: none;
-  border-radius: 16px;
 }
 
 /* Area tiles (Progress) */

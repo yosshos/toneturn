@@ -109,7 +109,7 @@
 :root:root:root:root .pv-links .course-learn { margin: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; background: none; }
 
 /* ───────── Today (IA 2026-12-07): flat cards, one purple Start, the plan's split in purple shades ───────── */
-:root:root :is(.c2-today, .c2-week) :is(.wk-card, .tc-card, .taster-card, .today-quests, .wk-week, .st-more > *) { background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: none; }
+:root:root :is(.c2-today, .c2-week) :is(.tc-card, .taster-card, .today-quests, .wk-week, .st-more > *) { background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: none; }
 :root:root :is(.c2-today, .c2-week) :is(.st-bar, .tc-goal .st-bar) > * { background: var(--c2-acc); }
 /* one primary button per screen: everything after the plan's Start is secondary (and on Progress › Your week, the
    cards moved there from Today, 2026-12-08) */

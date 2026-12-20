@@ -1,38 +1,37 @@
 /* SPEC-CROSS-MODULE-CREDIT (mockup docs/mock-cross-credit.html): the entry summary and the off-plan note. App tokens. */
-.xc-card { background: var(--card, #fff); border: 1px solid var(--line, #ebe4f5); border-radius: 18px; padding: 14px; }
-.xc-title { margin: 0; font-size: 17px; font-weight: 500; }
-.xc-sub { color: var(--ink-dim, #66597d); font-size: 13px; margin-top: 2px; }
-.xc-from-all { margin: -4px 0 10px; }
-.xc-extra { margin-top: 8px; }
-.xc-head { display: flex; align-items: baseline; gap: 8px; margin: 12px 0 8px; }
-.xc-head b { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.xc-bar { display: flex; height: 8px; border-radius: 99px; overflow: hidden; background: var(--c2-soft, #efe7ff); margin-bottom: 10px; gap: 2px; }
+.k-card.xc-card { padding: var(--space-7); }
+.xc-title { margin: 0; font-size: var(--fs-xl); font-weight: var(--fw-medium); }
+.xc-sub { color: var(--ink-dim); font-size: var(--fs-sm); margin-top: var(--space-1); }
+.xc-from-all { margin: calc(-1 * var(--space-2)) 0 var(--space-5); }
+.xc-extra { margin-top: var(--space-4); }
+.xc-head { display: flex; align-items: baseline; gap: var(--space-4); margin: var(--space-6) 0 var(--space-4); }
+.xc-head b { font-size: var(--fs-lg); font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; }
+.xc-bar { display: flex; height: 8px; border-radius: var(--radius-pill); overflow: hidden; background: var(--c2-soft); margin-bottom: var(--space-5); gap: var(--space-1); }
 .xc-bar i { display: block; height: 100%; }
-.xc-bar .d { background: var(--c2-acc, #6d28d9); }
-.xc-bar .p { background: repeating-linear-gradient(135deg, var(--c2-acc, #6d28d9) 0 3px, color-mix(in srgb, var(--c2-acc, #6d28d9) 45%, #fff) 3px 6px); }
-.xc-rows { border-top: 1px solid var(--line, #ebe4f5); }
-.xc-r { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line, #ebe4f5); min-height: 48px; box-sizing: border-box; }
+.xc-bar .d { background: var(--c2-acc); }
+.xc-bar .p { background: repeating-linear-gradient(135deg, var(--c2-acc) 0 3px, color-mix(in srgb, var(--c2-acc) 45%, var(--card)) 3px 6px); }
+.xc-rows { border-top: 1px solid var(--line); }
+.xc-r { display: flex; align-items: center; gap: var(--space-5); padding: var(--space-4) 0; border-bottom: 1px solid var(--line); min-height: 48px; box-sizing: border-box; }
 .xc-r .t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.xc-r .t b { font-weight: 500; font-size: 14.5px; line-height: 1.3; }
-.xc-r .t small { color: var(--ink-dim, #66597d); font-size: 12.5px; }
-.xc-r .m { flex: none; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: end; }
-.xc-r .m small { display: block; font-weight: 500; color: var(--ink-dim, #66597d); font-size: 12px; }
+.xc-r .t b { font-weight: var(--fw-medium); font-size: var(--fs-md); line-height: var(--lh-snug); }
+.xc-r .t small { color: var(--ink-dim); font-size: var(--fs-caption); }
+.xc-r .m { flex: none; font-size: var(--fs-sm); font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; text-align: end; }
+.xc-r .m small { display: block; font-weight: var(--fw-medium); color: var(--ink-dim); font-size: var(--fs-xs); }
 .xc-mk { width: 14px; height: 14px; border-radius: 50%; flex: none; box-sizing: border-box; display: inline-block; }
-.xc-mk.done { background: var(--c2-acc, #6d28d9); }
-.xc-mk.part { background: linear-gradient(90deg, var(--c2-acc, #6d28d9) 50%, transparent 50%); box-shadow: inset 0 0 0 1.5px var(--c2-acc, #6d28d9); }
-[dir='rtl'] .xc-mk.part { background: linear-gradient(270deg, var(--c2-acc, #6d28d9) 50%, transparent 50%); }
-.xc-mk.todo { box-shadow: inset 0 0 0 1.5px var(--c2-acc, #6d28d9); }
-.xc-mk.off { border: 1.5px dashed var(--ink-dim, #66597d); }
-.xc-more { margin-top: 6px; font-size: 13px; }
-.xc-left { font-size: 14px; color: var(--ink-soft, #3b2a5c); margin: 10px 2px 0; display: flex; gap: 10px; align-items: baseline; }
-.xc-left b { color: var(--ink, #1e1033); font-weight: 600; }
+.xc-mk.done { background: var(--c2-acc); }
+.xc-mk.part { background: linear-gradient(90deg, var(--c2-acc) 50%, transparent 50%); box-shadow: inset 0 0 0 1.5px var(--c2-acc); }
+[dir='rtl'] .xc-mk.part { background: linear-gradient(270deg, var(--c2-acc) 50%, transparent 50%); }
+.xc-mk.todo { box-shadow: inset 0 0 0 1.5px var(--c2-acc); }
+.xc-mk.off { border: 1.5px dashed var(--ink-dim); }
+.xc-card .xc-more { margin-top: var(--space-3); }
+.xc-left { font-size: var(--fs-md); color: var(--ink-soft); margin: var(--space-5) var(--space-1) 0; display: flex; gap: var(--space-5); align-items: baseline; }
+.xc-left b { color: var(--ink); font-weight: var(--fw-semibold); }
 .xc-left .xc-mk, .xc-off .xc-mk, .xc-note .ln .xc-mk { position: relative; top: 2px; }
-.xc-off { display: flex; gap: 10px; align-items: baseline; font-size: 13px; color: var(--ink-soft, #3b2a5c); margin: 10px 2px 0; padding-top: 10px; border-top: 1px dashed var(--line-strong, #ddd3ec); }
-.xc-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink-soft, #3b2a5c); margin: 12px 2px 0; }
-.xc-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.xc-off { display: flex; gap: var(--space-5); align-items: baseline; font-size: var(--fs-sm); color: var(--ink-soft); margin: var(--space-5) var(--space-1) 0; padding-top: var(--space-5); border-top: 1px dashed var(--line-strong); }
+.xc-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-7); font-size: var(--fs-xs); color: var(--ink-soft); margin: var(--space-6) var(--space-1) 0; }
+.xc-legend span { display: inline-flex; align-items: center; gap: var(--space-2); }
 .xc-legend .xc-mk { width: 11px; height: 11px; }
-.xc-btn { display: flex; width: 100%; justify-content: center; margin-top: 14px; }
-.xc-btn.sec { background: var(--card, #fff); color: var(--c2-acc, #6d28d9); border: 1px solid var(--line-strong, #ddd3ec); }
+.xc-card .xc-btn { margin-top: var(--space-7); }
 .xc-note { background: var(--c2-soft, #efe7ff); padding: 10px 12px; border-radius: 12px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; margin: 8px 0; }
 .xc-note .ln { display: flex; gap: 10px; align-items: baseline; }
 .xc-note .why { font-size: 13px; color: var(--ink-soft, #3b2a5c); margin-inline-start: 24px; }
