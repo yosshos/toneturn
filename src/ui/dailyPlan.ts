@@ -320,6 +320,8 @@ export function cellAxis(course: CourseId, cell: MatrixCell): string | null {
 /** The family of a matrix cell (block G licks: 'licks'). */
 export const cellFam = (cell: MatrixCell): string => (cell.block === 'G' ? 'licks' : String((cell.level.specs[0] as { family?: string } | undefined)?.family ?? ''));
 
+/** SPEC-IMPROV-FOLD D6/D8 (owner 2026-12-20): the courses whose improvisation studio part is gone from the daily plan. The piano only: it is the one course with a stage ladder; guitar, bass, voice and ear keep the studio until each has its own. */
+export const STUDIO_FOLDED: ReadonlySet<string> = new Set(['keys']);
 const DOSE_FAMILY: Record<'time' | 'touch', string> = { time: 'k-rhythm', touch: 'control' };
 
 /**
@@ -454,8 +456,12 @@ export function matrixSource(c: Ctx): DaSource | null {
       const studio: BlockTarget = { kind: 'improv', mode: improvMode, ...(improvMode === 'improv' ? { style: improvStyleOf(tracksOf(c.s, c.course), c.course, c.day) } : {}) };
       const noCells = !cands.some((x) => x.axis === 'improv' && x.offered);
       // SPEC-SKILLS-FIX §3.2: improvisation cells first, the studio after (improvSplit); the repertoire mode as before
-      const split = host === 'improv' && improvMode === 'improv' ? improvSplit(m, c.studioSessions ?? 0) : null;
-      if (host === 'improv' && (noCells || (split ? split.cells === 0 : m >= 4))) return { target: studio, picked: [] };
+      // SPEC-IMPROV-FOLD D6/D8: on the piano the studio part is out of the daily block (takes only) until the fold is built; the
+      // other courses keep it
+      const folded = STUDIO_FOLDED.has(c.course) && improvMode === 'improv';
+      const split = host === 'improv' && improvMode === 'improv' && !folded ? improvSplit(m, c.studioSessions ?? 0) : null;
+      if (host === 'improv' && folded && noCells) return null;
+      if (host === 'improv' && (noCells || (split ? split.cells === 0 : m >= 4 && !folded))) return { target: studio, picked: [] };
       const ks = pick(axis, split?.cells ?? m);
       if (split && !ks.length) return { target: studio, picked: [] };
       const first = ks.length ? cellsByKey.get(ks[0]) : undefined;

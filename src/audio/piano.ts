@@ -19,7 +19,7 @@ import { layerGain, layerOf, RoundRobin, WURLI_LAYERS, wurliGain } from './layer
 import { Leslie, organKey, PercussionGate, REGISTRATIONS, swellGain, type Registration } from './organ';
 import { autoPan, epKey } from './epiano';
 import { damperTau, layerFor, nearestLoaded, NO_DAMPER_FROM, releaseNoiseGain, releaseResGain, targetDb, vel127, type GrandLayer } from './grand';
-import { bufferBytes, fadeGain, grandLayerSet, grandLoadOrder, latencyHintOf, liveStart, MemoryLedger, tailCut, TIERS, tierOf, type LatencyMode, type SoundQuality, type SoundTier } from './quality';
+import { bufferBytes, fadeGain, grandLayerSet, GRAND_EAGER, grandLoadOrder, latencyHintOf, LAYER_GAP_MS, layerPause, liveStart, MemoryLedger, tailCut, TIERS, tierOf, type LatencyMode, type SoundQuality, type SoundTier } from './quality';
 import { guitarVoiceSamples, type GuitarVoice } from './pluck';
 import { heardAtOf, wakeLead } from './takeStart';
 import { subdivisionOf } from '../engine/drills/timeline';
@@ -452,6 +452,8 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
   }
   /** Each prefetch run has a number; a newer run (another tier, the grand chosen again) ends the older one. */
   private prefetchGen = 0;
+  /** When a grand note last sounded (performance.now); the background layers wait for quiet after it. */
+  private lastGrandNoteAt = -1e9;
   /** Load the tier's grand layers in the background, the everyday ones first, then its release and pedal sounds. */
   private async prefetchGrand() {
     try {
@@ -460,10 +462,16 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
       const gen = ++this.prefetchGen;
       const tier = this.tier;
       const order = grandLoadOrder(this.grandLayers.length, tier).map((i) => this.grandLayers![i].id);
-      const extrasAfter = 2; // release and pedal sounds right after the two everyday layers
+      const extrasAfter = GRAND_EAGER; // release and pedal sounds right after the two everyday layers
       const rel = ['grand-rel', ...(TIERS[tier].releaseRes ? ['grand-resL', 'grand-resS'] : []), 'grand-pedal'];
       for (let k = 0; k < order.length; k++) {
         if (this.bank?.id !== 'grand' || this.tier !== tier || gen !== this.prefetchGen) break;
+        // the rest loads lazily: one layer at a time, not while a note sounds (a layer a note asks for loads on demand)
+        if (k >= GRAND_EAGER) await new Promise<void>((r) => setTimeout(r, LAYER_GAP_MS));
+        for (let w = layerPause(k, performance.now() - this.lastGrandNoteAt); w > 0; w = layerPause(k, performance.now() - this.lastGrandNoteAt)) {
+          await new Promise<void>((r) => setTimeout(r, w));
+        }
+        if (this.bank?.id !== 'grand' || this.tier !== tier || gen !== this.prefetchGen) return;
         await this.loadNow(order[k]);
         this.dropGrandBase();
         if (k + 1 === Math.min(extrasAfter, order.length)) for (const id of rel) if (sets[id]) await this.loadNow(id);
@@ -619,6 +627,7 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
     const L = this.grandLayers;
     if (!L?.length) return false;
     const v = vel127(velocity);
+    this.lastGrandNoteAt = performance.now();
     const want = layerFor(L, v);
     // this tier's layers only (all 16 on Studio): the nearest kept one is asked for, the nearest loaded one plays
     const keep = this.allowedIdx(L.length);

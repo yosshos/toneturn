@@ -40,6 +40,9 @@ const NOUNS: readonly [string, string, Gender, string, string][] = [
   ['נקודות', 'נקודה', 'f', 'points', 'point'],
   ['חלקים', 'חלק', 'm', 'parts', 'part'],
   ['ניסיונות', 'ניסיון', 'm', 'takes', 'take'],
+  // a run's result lines (walk 2026-12-20: "1 נקיות"): the takes played, and the clean ones among them
+  ['נגינות', 'נגינה', 'f', 'takes', 'take'],
+  ['נקיות', 'נקייה', 'f', 'clean', 'clean'],
 ];
 
 const HE_ONE = (gender: Gender): string => (gender === 'f' ? 'אחת' : 'אחד');

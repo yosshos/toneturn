@@ -44,7 +44,7 @@ import { reachedOf } from './reached';
 import { afterMiss, CATCH_UP, dropNps, frustration, FRUSTRATION, MIN_BPM, missBars, missBpm, missGrade, missGradeLine, nextMissRun, noTempoPenalty, stepCtx, tempoStep, typicalUpNps, type MissGrade, type MissGradeName, type MissRun, type UpCtx } from '../tempo/step';
 import { barOfBeat } from './slice';
 import { pickSet, sessionSlots, type SelectCand } from './select';
-import { ACQUIRE_CLEAN, VISIT_EXTRA, VISIT_TAKES, distinctKeys, slotReturnBpm, spiralChallenge, spiralDone, spiralLeave, spiralNote, spiralStart, spiralTake, type Spiral, type SpiralMove } from './spiral';
+import { ACQUIRE_CLEAN, VISIT_EXTRA, VISIT_TAKES, distinctKeys, slotReturnBpm, spiralChallenge, spiralDone, spiralLeave, spiralMissed, spiralNote, spiralStart, spiralTake, type Spiral, type SpiralMove } from './spiral';
 import { localDayOf } from '../localDay';
 import { drillKnobs } from '../mastery/learnerRate';
 import { countNoun } from '../plural';
@@ -447,6 +447,18 @@ function firstTogether(fam: FamilyDef): number {
  */
 export const sessionStartOf = (c: Pick<CoachState, 'startedAt' | 'clockShift' | 'seed'>): number =>
   c.clockShift !== undefined ? c.startedAt - c.clockShift : c.seed ?? c.startedAt;
+
+/**
+ * The session's clocks moved on by `ms` of time not played (a saved run resumed after a break: storage/coachRun.ts
+ * resumedState; the player's Pause: Drills): its length, the visit's budget and the closing count the time played. Only
+ * `startedAt` and the visit's start move; `sessionStartOf` still tells the real start. A copy.
+ */
+export function shiftedBy(c: CoachState, ms: number): CoachState {
+  if (!(ms > 0)) return c;
+  const s: CoachState = { ...c, clockShift: (c.clockShift ?? (c.seed !== undefined ? c.startedAt - c.seed : 0)) + ms, startedAt: c.startedAt + ms };
+  if (c.ks) s.ks = { ...c.ks, visitAt: c.ks.visitAt + ms };
+  return s;
+}
 
 /** The family's first level the player is not yet solid in, from their background (no background → the first level). */
 export function coachStart(fam0: FamilyDef, items: Record<string, ItemState>, order: Order, now = Date.now(), bg: CoachBackground = {}): CoachState {
@@ -1516,6 +1528,14 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     c.weak = [...c.weak.filter((w) => !(w.step === spot.step && w.key === spot.key)), { ...spot0, ...missOf(take) }];
     // (I4: when the main take resumes on the very spot just missed, it is no faster than the miss)
     if (take.stage === null && c.at !== undefined && c.step === spot.step && c.keys[c.keyIdx] === spot.key && (c.spec ?? 0) === spot.spec) c.at = Math.min(c.at, take.bpm);
+    // (and when the main take is elsewhere: the revisit is no 'main' take, so the rotation's slot of that spot never saw the
+    // miss and its return came back above it — ♩41 missed, the key's next visit ♩42. The slot leaves where the one drop
+    // rule says, like a main-path miss; the key axis's slots are the steps, the topic axis's the keys of the step)
+    if (take.stage === null && c.spiral && (c.spiral.axis === 'key' || c.step === spot.step)) {
+      const npb = notesPerBeat(take.drill);
+      const dropped = m.verdict === 'almost' ? take.bpm : missBpm(take.bpm, npb, mg ?? missGrade(m));
+      c.spiral = spiralMissed(c.spiral, c.spiral.axis === 'key' ? String(spot.step) : String(spot.key), Math.min(take.bpm, dropped), npb);
+    }
     return next({ he: `${missLine(m).he}. נחזור אליו שוב.`, en: `${missLine(m).en}. We'll come back to it.` });
   }
 

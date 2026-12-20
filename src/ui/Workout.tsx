@@ -9,7 +9,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { Strings } from '../i18n/strings';
 import type { PathView } from '../engine/path';
 import { TOPIC_GEN } from '../engine/topicKit';
-import { plusFive, plusFiveOffer, blockLeftMs, blockSummary, focusIdOf, LIMITS, parseFocus, runLeftMs, total, WHY_WORD, whyOf, type Block, type BlockTarget, type FocusMode, type WorkoutRun } from '../engine/workout2';
+import { plusFive, plusFiveOffer, blockLeftMs, blockSummary, minutesOf, focusIdOf, LIMITS, parseFocus, runLeftMs, total, WHY_WORD, whyOf, type Block, type BlockTarget, type FocusMode, type WorkoutRun } from '../engine/workout2';
 import { keyName } from '../engine/drills/generate';
 import { familyById } from '../engine/drills/plan';
 import { clickRun } from '../engine/drills/timeline';
@@ -313,7 +313,7 @@ export function WorkoutCard({ t, lang, blocks, run, nextLine, edited, onStart, o
   subs?: Partial<Record<string, string>>;
   t: Strings; lang: Lang; blocks: Block[]; run: WorkoutRun | null; view?: PathView; nextLine: string | null; edited: boolean; onStart: () => void; onReset: () => void }) {
   const active = (run && !run.finished && run.at > 0) || (run && Object.keys(run.used).length > 0 && !run.finished);
-  const leftMin = run && !run.finished ? Math.ceil(runLeftMs(run) / 60000) : total(blocks);
+  const leftMin = run && !run.finished ? minutesOf(runLeftMs(run)) : total(blocks);
   const at = run && !run.finished ? run.at : -1;
   const extra = ctx && onCtx && !run?.finished ? <WorkoutCtxChips ctx={ctx} onCtx={onCtx} lang={lang} /> : null;
   // Before Start (§2): length, focus, the split and Start. Running or done: the card as it was.
@@ -920,7 +920,7 @@ function BetweenBlocks({ t, lang, run, onNext, onMore, onEnd, pieceName }: { t: 
         {sum.items ? fill(tx.sumLine, { m: sum.minutes, n: sum.items, r: sum.right }) : fill(tx.sumMin, { m: sum.minutes })}
       </p>
       <p className="field-hint" dir="auto" data-run-left="1">
-        {fill(tx.runLeft, { m: Math.ceil(runLeftMs(run) / 60000) })}
+        {fill(tx.runLeft, { m: minutesOf(runLeftMs(run)) })}
       </p>
       <Handoff lang={lang} area={blockLabel(t, next.target, lang, next.id)} sub={blockSubName(next.target, lang, pieceName)} paused={paused} onGo={onNext} />
       <div className="wk-run-actions">

@@ -44,7 +44,15 @@ export function installActivity(): void {
   }
 }
 
-/** Active ms since `from` (W3: gaps over 15 s count as 15 s). */
+/**
+ * The run's Pause (the hands-free bar, the coach's, a suggested rest): the block's active time stops at once, not 15 s later
+ * (walk 2026-12-20: a 20 s pause was booked as 15 s). Idempotent; `resumeActivity` ends it.
+ */
+export const pauseActivity = (t = Date.now()) => log.pause(t);
+export const resumeActivity = (t = Date.now()) => log.resume(t);
+export const activityPaused = (): boolean => log.isPaused;
+
+/** Active ms since `from` (W3: gaps over 15 s count as 15 s, a pause counts none). */
 export const activeSince = (from: number, now = Date.now()) => log.activeSince(from, now);
 
 /** The latest input (a tap, a key, a MIDI note, a note heard by the microphone); null: none yet. */
@@ -66,6 +74,22 @@ export function holdTake(): () => void {
   };
 }
 export const takeBusy = (): boolean => holds > 0;
+
+/**
+ * The workout's block clock for a screen that runs by itself (the hands-free list: a fresh reading item draws another passage
+ * after every take). The workout runner owns the block's time (App: liveBlock / liveTimeUp); the shared hands-free loop asks
+ * `blockOver()` before it starts a take, and when the block's time is up it starts none and calls `expireBlock()`, which hands
+ * over to the next block. No clock registered (practice outside a workout): never over.
+ */
+let blockClock: { over: () => boolean; expire: () => void } | null = null;
+export function setBlockClock(c: { over: () => boolean; expire: () => void } | null): () => void {
+  blockClock = c;
+  return () => {
+    if (blockClock === c) blockClock = null;
+  };
+}
+export const blockOver = (): boolean => !!blockClock?.over();
+export const expireBlock = (): void => blockClock?.expire();
 
 /**
  * A practice screen is open (a lesson / game / duel, the drill take screen): background work (idleWork.ts) waits, so
