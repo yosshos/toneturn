@@ -45,7 +45,7 @@ export const RULE_TX = {
   auto: { en: 'Chosen for you', he: 'נבחרים בשבילכם' },
   autoHint: { en: 'The app picks them, rotating each take.', he: 'האפליקציה בוחרת, ומחליפה בכל טייק.' },
   open: { en: 'Open at your level', he: 'פתוחים ברמה שלכם' },
-  noLick: { en: 'Practise a lick in Drills › Improvisation › Vocabulary first.', he: 'קודם תרגלו ליק בתרגילים › אלתור › אוצר מילים.' },
+  noLick: { en: 'Practise a lick first: Drills, Improvisation, Vocabulary.', he: 'קודם תרגלו ליק: תרגילים, אלתור, אוצר מילים.' },
   lick: { en: 'Which lick', he: 'איזה ליק' },
   done: { en: 'Done', he: 'סיום' },
   example: { en: 'Example', he: 'דוגמה' },

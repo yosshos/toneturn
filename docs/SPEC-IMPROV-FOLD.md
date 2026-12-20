@@ -1,6 +1,6 @@
-# SPEC-IMPROV-FOLD v0.1 (2026-12-20): the improvisation studio folds into one take engine
+# SPEC-IMPROV-FOLD v1.0 (2026-12-20): the improvisation studio folds into one take engine
 
-Doc status: draft — v0.1 for the owner (direction approved 2026-12-20); mockup `docs/mockups/improv-fold.html` (16 views, Hebrew and English at 390, the take brief at 1280); not yet through spec-check's red-team round; 9 open questions (§10), each with a default; no app code written. **Scope of v0.1 is the piano (`keys`): the only course with a stage ladder (§1.4).** — mockup approved by the owner 2026-12-20
+Doc status: canonical — v1.0 built for the piano (`keys`): the owner's §10 answers applied, Q7 changed to one ladder (§6.4), the rule picker and examples (§2.1), the rules and challenges table (Appendix A), the as-built differences (§12); the Studio stays for guitar, bass, voice and ear (2026-12-20)
 
 Docs only. Code read on `redesign-v2` (commit `2b92955e2`): `src/ui/ImprovStudio.tsx` (modes, `workout`, `check`), `src/engine/improv/{stageLadder,stageGen,stageMeasure}.ts`, `src/engine/improvEvidence.ts`, `src/ui/dailyPlan.ts` 341, 427-453, `src/ui/App.tsx` 2398, 3299, 3361-3376, 3431, 3622-3630, 4357-4363, 5442-5455, 6908-6940, `src/ui/navRegistry.ts` 56-95, 150-175, `src/engine/practice/subTree.ts` 40, 169, `src/engine/drills/variationAxes.ts` 36-70, 157, `src/engine/ruleCards.ts` 549-640, `src/engine/tuneRoleTakes.ts` 221-224, docs `REVIEW-IMPROV-LADDER-2026-12-13.md`, `AUDIT-IMPROV-FINAL-2026-12-13.md`, SPEC-LICKS-IN-IMPROV, SPEC-STANDARDS-LIBRARY §13, memory `improv-constraint-variety`.
 

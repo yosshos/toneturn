@@ -72,6 +72,7 @@ Counts: 65 canonical, 18 draft, 30 partly superseded, 5 superseded, 5 historical
 | `SPEC-FINGERING.md` | canonical | v28 | fingering training | — | `SPEC-PROGRESS-MODEL.md` v12.18 |
 | `SPEC-I18N.md` | canonical | — | screen languages, translation pipeline | — | `SPEC-PROGRESS-MODEL.md` v12.18 |
 | `SPEC-IA-2.md` | canonical | — | navigation, sound menu | — | — |
+| `SPEC-IMPROV-FOLD.md` | canonical | v1.0 | the improvisation studio folded into the one stage take on the piano: the rule that counts and the take's extra rules (picker, examples), the 14 ladder charts placed on L0–L8 (one ladder), the round as engine takes, Play-along in Tools, the Studio kept for guitar, bass, voice and ear | — | `SPEC-VARIATION-STEPS.md` v1.2 |
 | `SPEC-INPUT-SOURCE.md` | canonical | v1 | which input a take listens to | — | — |
 | `SPEC-JAZZ-NEIGHBOURS.md` | canonical | — | jazz-neighbour style content | — | — |
 | `SPEC-LICKS-IN-IMPROV.md` | canonical | — | licks used in improvisation | — | `SPEC-PROGRESS-MODEL.md` v12.18 |
