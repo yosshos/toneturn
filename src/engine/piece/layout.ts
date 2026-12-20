@@ -140,8 +140,9 @@ export function tupletValue(n: number, L: number): { m: number; w: number } | nu
   }
   return null;
 }
-type TupGroup = { midis: number[]; refs: number[]; end: number; orn?: OrnKind; graces?: Grace[]; arp?: boolean; ott?: number };
-type TupSpan = { from: number; to: number; evs: LayoutEv[]; members: Set<number> };
+type TupGroup = { midis: number[]; refs: number[]; end: number; orn?: OrnKind; graces?: Grace[]; arp?: boolean; ott?: number; /** the heads that ring on past the span (tied out of it) */ over?: number[]; /** a note held in from before the span, ending on one of its parts: a continuation */ held?: boolean };
+/** `tails`: the notes starting in the span's last part that ring past it — the span writes them at the tuplet value, the rest of the ring is a tied note after it (voiceEvs). */
+type TupSpan = { from: number; to: number; evs: LayoutEv[]; members: Set<number>; tails: { j: number; end: number }[] };
 /**
  * The tuplet spans of one voice in one bar: wherever a note starts or ends off the 16th grid, the smallest span (aligned
  * in the bar, or starting on a beat) whose notes all start and end on its n-th parts, with nothing sounding into it, is
@@ -152,35 +153,54 @@ function tupletSpans(b: Piece['bars'][number], idx: readonly { n: PieceNote; ref
   const rel = idx.map(({ n }) => ({ a: n.start - b.start, e: Math.min(b.beats, n.start + n.dur - b.start) }));
   const spans: TupSpan[] = [];
   const taken = (k: number) => spans.some((s) => s.members.has(k));
-  const trySpan = (n: number, L: number, from: number): TupSpan | null => {
+  // `more`: the second pass, only where no span of the first pass fits — a note that rings on past the span, or one held in
+  const trySpan = (n: number, L: number, from: number, more: boolean): TupSpan | null => {
     const tv = tupletValue(n, L);
     const to = from + L;
     if (!tv || from < -1e-6 || to > b.beats + 1e-6) return null;
     const slot = L / n;
     const onSlot = (x: number) => Math.abs((x - from) / slot - Math.round((x - from) / slot)) < 1e-3;
     const inside: number[] = [];
+    const tails: { j: number; end: number }[] = [];
+    const heldIn = new Set<number>();
     for (let j = 0; j < rel.length; j++) {
       const x = rel[j];
       if (x.a >= from - 1e-6 && x.a < to - 1e-6) {
-        if (taken(j) || !onSlot(x.a) || !onSlot(x.e) || x.e > to + 1e-6) return null;
+        // owner 2026-12-20 (hl-ta: "C major triad on every degree" fell back to 16ths from its last beat): a note that starts
+        // in the span's last part and rings on past it is that part at the tuplet value; the ring is a tie after the span
+        const rings = x.e > to + 1e-6;
+        if (taken(j) || !onSlot(x.a) || (!rings && !onSlot(x.e)) || (rings && !more)) return null;
+        if (rings) {
+          if (x.a < from + (n - 1) * slot - 1e-6) return null;
+          // a ring, not a note that simply ends where the next one starts: nothing of this voice begins before it ends
+          if (rel.some((y, j2) => j2 !== j && y.a > x.a + 1e-3 && y.a < x.e + 1e-3)) return null;
+          tails.push({ j, end: x.e });
+        }
         inside.push(j);
-      } else if (x.a < from - 1e-6 && x.e > from + 1e-6) return null; // a note sounding into the span
+      } else if (x.a < from - 1e-6 && x.e > from + 1e-6) {
+        // a note sounding into the span: only one that ends on a part of it is written (a continuation, in the tuplet value)
+        if (!more || taken(j) || !onSlot(x.e) || x.e > to - 1e-6) return null;
+        heldIn.add(j);
+        inside.push(j);
+      }
     }
     // (a span holds at least one note off the 16th grid: on-grid notes alone are never bracketed)
-    if (!inside.some((j) => off(rel[j].a) || off(rel[j].e))) return null;
+    if (!inside.some((j) => !heldIn.has(j) && (off(rel[j].a) || (off(rel[j].e) && !tails.some((t) => t.j === j))))) return null;
     // onset groups (chords) by slot; each item from its slot to the next onset (or its end: a rest fills the gap)
     const groups = new Map<number, TupGroup>();
     for (const j of inside) {
       const { n: pn, refs, orn } = idx[j];
-      const k = Math.round((rel[j].a - from) / slot);
+      const k = heldIn.has(j) ? 0 : Math.round((rel[j].a - from) / slot);
       const g = groups.get(k) ?? { midis: [], refs: [], end: 0 };
       if (!g.midis.includes(pn.midi)) g.midis.push(pn.midi);
-      g.refs.push(...refs);
+      if (heldIn.has(j)) g.held = true;
+      else g.refs.push(...refs);
+      if (tails.some((t) => t.j === j)) g.over = [...(g.over ?? []), pn.midi];
       if (orn) g.orn = orn;
       if (pn.graces?.length) g.graces = [...(g.graces ?? []), ...pn.graces];
       if (pn.arpeggiate) g.arp = true;
       if (pn.ott) g.ott = pn.ott;
-      g.end = Math.max(g.end, Math.round((rel[j].e - from) / slot));
+      g.end = Math.max(g.end, Math.round((Math.min(rel[j].e, to) - from) / slot));
       groups.set(k, g);
     }
     const ks = [...groups.keys()].sort((x, y) => x - y);
@@ -195,7 +215,7 @@ function tupletSpans(b: Piece['bars'][number], idx: readonly { n: PieceNote; ref
       const at = Math.round((from + k0 * slot) * 1e6) / 1e6;
       evs.push(
         g
-          ? { at, dur, midis: [...g.midis].sort((x, y) => x - y), refs: g.refs, tie: false, tup, ...(g.orn ? { orn: g.orn } : {}), ...(g.graces ? { graces: g.graces } : {}), ...(g.arp && g.midis.length > 1 ? { arpeggiate: true } : {}), ...(g.ott ? { ott: g.ott } : {}) }
+          ? { at, dur, midis: [...g.midis].sort((x, y) => x - y), refs: g.refs, tie: !!g.over && g.over.length === g.midis.length, ...(g.over && g.over.length < g.midis.length ? { tieHeads: [...g.over].sort((x, y) => x - y) } : {}), tup, ...(g.held && !g.refs.length ? { cont: true as const } : {}), ...(g.orn ? { orn: g.orn } : {}), ...(g.graces ? { graces: g.graces } : {}), ...(g.arp && g.midis.length > 1 ? { arpeggiate: true } : {}), ...(g.ott ? { ott: g.ott } : {}) }
           : { at, dur, midis: [], refs: [], tie: false, tup },
       );
       return true;
@@ -209,22 +229,23 @@ function tupletSpans(b: Piece['bars'][number], idx: readonly { n: PieceNote; ref
       pos = end;
     }
     if (pos < n && !item(pos, n)) return null;
-    return { from, to, evs, members: new Set(inside) };
+    return { from, to, evs, members: new Set(inside), tails };
   };
   rel.forEach((r, k) => {
     if (taken(k) || r.a < -1e-6 || !(off(r.a) || off(r.e))) return;
-    for (const { n, L } of TUP_TRY) {
-      // the span aligned in the bar, else one starting on a beat at or before the note (a 5:3 from beat 2)
-      const froms = [Math.floor(r.a / L + 1e-6) * L];
-      for (let f = Math.floor(r.a + 1e-6); f > r.a - L + 1e-6 && f >= 0; f--) if (!froms.some((x) => Math.abs(x - f) < 1e-6)) froms.push(f);
-      for (const from of froms) {
-        const sp = trySpan(n, L, from);
-        if (sp) {
-          spans.push(sp);
-          return;
+    for (const more of [false, true])
+      for (const { n, L } of TUP_TRY) {
+        // the span aligned in the bar, else one starting on a beat at or before the note (a 5:3 from beat 2)
+        const froms = [Math.floor(r.a / L + 1e-6) * L];
+        for (let f = Math.floor(r.a + 1e-6); f > r.a - L + 1e-6 && f >= 0; f--) if (!froms.some((x) => Math.abs(x - f) < 1e-6)) froms.push(f);
+        for (const from of froms) {
+          const sp = trySpan(n, L, from, more);
+          if (sp) {
+            spans.push(sp);
+            return;
+          }
         }
       }
-    }
   });
   return spans.sort((x, y) => x.from - y.from);
 }
@@ -235,12 +256,22 @@ function voiceEvs(b: Piece['bars'][number], vn: { n: PieceNote; refs: number[]; 
   const idx0 = vn.filter(({ n }) => n.start < b.start + b.beats - 1e-6 && n.start + n.dur > b.start + 1e-6);
   // real tuplets: their notes are written by the span, the rest of the bar as before
   const spans = tupletSpans(b, idx0);
-  const idx = spans.length ? idx0.filter((_, k) => !spans.some((s) => s.members.has(k))) : idx0;
+  // the ring of a note that started in a span's last part, past the span: a tied continuation after it, its end taken up to
+  // the next beat when it falls off the 16th grid (a quarter, never a dotted 8th)
+  const tails = spans.flatMap((sp) =>
+    sp.tails.map(({ j }) => {
+      const src = idx0[j].n;
+      const end = src.start + src.dur - b.start;
+      const to = Math.abs(end - q(end)) > 1e-3 ? Math.ceil(end - 1e-6) : end;
+      return { n: { ...src, start: b.start + sp.to, dur: to - sp.to }, refs: [] as number[], tail: true as const };
+    }),
+  );
+  const idx: { n: PieceNote; refs: number[]; orn?: OrnKind; tail?: true }[] = [...(spans.length ? idx0.filter((_, k) => !spans.some((s) => s.members.has(k))) : idx0), ...tails];
   // onset groups (chords) by quantised start inside the bar; held-over notes start at 0 as a continuation
   const groups = new Map<number, { midis: number[]; refs: number[]; end: number; cont: boolean; orn?: OrnKind; graces?: Grace[]; arp?: boolean; ott?: number }>();
-  for (const { n, refs, orn } of idx) {
-    const held = n.start < b.start - 1e-6;
-    const at = held ? 0 : Math.max(0, Math.min(b.beats - Q, q(n.start - b.start)));
+  for (const { n, refs, orn, tail } of idx) {
+    const held = tail || n.start < b.start - 1e-6;
+    const at = tail ? q(n.start - b.start) : held ? 0 : Math.max(0, Math.min(b.beats - Q, q(n.start - b.start)));
     const end = Math.min(b.beats, q(n.start + n.dur - b.start));
     const g = groups.get(at) ?? { midis: [], refs: [], end: 0, cont: held };
     if (!g.midis.includes(n.midi)) g.midis.push(n.midi);
