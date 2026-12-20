@@ -63,6 +63,11 @@ export const PIANO_ITEMS: Record<string, ItemState> = {
   ...passItems('fingers', levelIdx('fingers', 'fingers-6'), ALL, false, undefined, LATER),
   ...passItems('k-keyx', levelIdx('k-keyx', 'k-keyx-5'), ALL, false, undefined, LATER),
   ...passItems('k-indep', levelIdx('k-indep', 'k-indep-10'), ALL, false, undefined, LATER),
+  // owner 2026-12-20 (area-level-min-rule): Technique is the MINIMUM of its required sub-areas, so Hands apart must hold its own
+  // Level 2 too: its Level 2 step k-keyx-5 above and the two more exercises at or above Level 2
+  // that Level 2 asks for (k-indep-6, k-keyx-3: Level 3 material, credited down)
+  ...passItems('k-indep', levelIdx('k-indep', 'k-indep-6'), ALL, false, undefined, LATER),
+  ...passItems('k-keyx', levelIdx('k-keyx', 'k-keyx-3'), ALL, false, undefined, LATER),
   ...passItems('cadences', 0, 4),
   ...passItems('k-rhythm', 0, 3),
 };
