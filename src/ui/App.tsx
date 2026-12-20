@@ -336,7 +336,7 @@ import { Elevator } from './lazyScreens';
 import { PolyLock } from './lazyScreens';
 import { GameBoard } from './lazyScreens';
 import { GAME_TITLES } from '../engine/gameBoard';
-import { COURSE_GAMES, courseGames } from './courseRows';
+import { COURSE_GAMES, courseGames, improvInDrills } from './courseRows';
 // The social round (SPEC-SOCIAL §8, 2026-11-12): milestone posts, challenge links.
 import { ChallengeSheet } from './lazyScreens';
 import { clearPendingChallenge, openChallenge, pendingChallenge, postMilestones, savePendingChallenge, type OpenedChallenge } from '../cloud/community';
@@ -2434,7 +2434,7 @@ export function App() {
     }
     // an improvisation level's assignment opens the level's page (ImprovLevelPage, "The assignment")
     // SPEC-IMPROV-FOLD (the piano): the chart's engine take in a practice key, as homework
-    if (it?.k === 'improv' && (s.activeCourse ?? 'keys') === 'keys') {
+    if (it?.k === 'improv' && improvInDrills(s.activeCourse)) {
       beginRun({ origin: 'drills', label: 'technique-assign', drillFrom: 'assign', chartQueue: [generate(chartTakeSpec(it.n, practiceKey(it.n, 0)))] });
       go('drills');
       return true;
@@ -3185,7 +3185,8 @@ export function App() {
    */
   const chartTakeTip = (c: ChartTakeFacts, bpm: number): TakeTip => {
     const s0 = settings!;
-    const course = (s0.activeCourse ?? 'keys') as CourseId;
+    // (a chart take runs only where the improvisation lives in Drills: the course is set)
+    const course = s0.activeCourse as CourseId;
     const round = improvRound.current;
     const inRound = !!round && round.items.some((x) => x.level === c.n && x.key === c.key) && !round.entries.some((e) => e.level === c.n && e.key === c.key);
     const tier = rbiTier(matrixTierOf(s0, drillSettingsOf(s0), progress?.drillItems ?? {}, startsNow()), s0.rotationTier);
@@ -3193,11 +3194,16 @@ export function App() {
     const ch: Channel = inRound ? 'page-sight' : 'page-known';
     noteChannel(ch);
     // a practice take feeds the rotation's stats and the in-scale day share, as the studio's did (a round take did not)
-    if (!inRound) {
-      if (t.stats) updateSettings({ rotationStats: t.stats });
-      if (t.inSet !== undefined) void noteImprovTake(localDay(new Date()), t.inSet);
-    }
+    // the level's best and the First Chorus fact (SPEC-BADGES F10), as the chart player's level take wrote them
     const e = t.event;
+    const lvId = IMPROV_LEVELS.find((l) => l.n === c.n)?.id;
+    const sc = e.score ?? 0;
+    const best = lvId && sc > (s0.improvBest?.[lvId] ?? -1) ? { improvBest: { ...(s0.improvBest ?? {}), [lvId]: sc } } : {};
+    if (lvId && sc >= 0.9) void store.recordChorus(lvId, sc).then(setProgress);
+    if (!inRound) {
+      if (t.stats || lvId) updateSettings({ ...(t.stats ? { rotationStats: t.stats } : {}), ...best });
+      if (t.inSet !== undefined) void noteImprovTake(localDay(new Date()), t.inSet);
+    } else if (best.improvBest) updateSettings(best);
     void store.recordCompletion({ lessonId: inRound ? 'improv-check' : t.lessonId, lessonVersion: 1, sessionId: e.id, completedAt: e.at, firstTry: e.correct ? 1 : 0, total: 1, xp: xpOfChannel(t.xp, ch, e.correct), missed: [], items: [{ id: e.id, skill: e.skill, difficulty: e.difficulty, correct: e.correct, tag: t.kind, score: e.score, tags: e.tags }], course }).then(setProgress);
     // the verdict now, from the log as stored; the writer re-reads it fresh (two quick takes both count)
     const entry = blockEntry(t.block, axisReaders(progress?.axisRows).improvLog(course), Date.now());
@@ -3372,7 +3378,7 @@ export function App() {
         onBand={(st) => {
           setStylesOpen(false);
           // SPEC-IMPROV-FOLD Q6 (the piano): the style's band is the one take's (Drills › Improvisation)
-          if (activeC === 'keys') return openImprovDrills();
+          if (improvInDrills(activeC)) return openImprovDrills();
           improvStyleNext.current = st;
           tasteBand.current = true;
           improvInit.current = null;
@@ -3509,7 +3515,7 @@ export function App() {
     }
     // SPEC-IMPROV-FOLD §8 (the piano): improvising over a piece's chart is Play-along (ungraded); a tune's graded take is
     // its Improvise role on the tune page
-    if (a.k === 'improvise' && chart && (settings.activeCourse ?? 'keys') === 'keys') {
+    if (a.k === 'improvise' && chart && improvInDrills(settings.activeCourse)) {
       chartInit.current = chart;
       engineArgNext.current = e.key;
       return go('charts');
@@ -3616,6 +3622,12 @@ export function App() {
     setDrillsNonce((n) => n + 1);
     go('drills');
   };
+  // SPEC-IMPROV-FOLD D5: the piano has no Improvise place — an old link or a stored route lands on Drills › Improvisation
+  // (the Studio stays for guitar, bass, voice and ear)
+  useEffect(() => {
+    if (route === 'improv' && improvInDrills(settings?.activeCourse)) openImprovDrills();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route, settings?.activeCourse]);
   /** SPEC-REPERTOIRE-READING §2.9 (c): a piece passage's drill, one tap — the level's page on the passage's key (when the
    *  level is played in it; else the level's usual key), else its family. */
   const openPieceDrill = (id: string, key: number, minor: boolean) => {
@@ -3725,7 +3737,7 @@ export function App() {
       setProgress(p);
       // SPEC-IMPROV-FOLD §6.3 (the piano): the round's 3 solos are engine takes over the ladder's charts in their held-out
       // keys, at the studio's check tempo; the record, the retry wait and the pass rule are untouched
-      if (course === 'keys' && settings) {
+      if (improvInDrills(course) && settings) {
         const tier = rbiTier(matrixTierOf(settings, drillSettingsOf(settings), progress?.drillItems ?? {}, startsNow()), settings.rotationTier);
         improvRound.current = { t, items, rid, entries: [] };
         beginRun({ origin: 'drills', label: 'technique', drillFrom: 'improvround', chartQueue: items.map((x) => generate(chartTakeSpec(x.level, x.key, { tempo: roundBpm(x.level, tier) }))) });
@@ -4914,7 +4926,7 @@ export function App() {
     const tg = l.planTarget;
     if (tg.kind === 'piece') return openLibraryInCoach(tg.piece);
     if (tg.kind !== 'key') return;
-    if (l.f.module === 'improv') return s.activeCourse === 'keys' ? openImprovDrills() : go('improv');
+    if (l.f.module === 'improv') return improvInDrills(s.activeCourse) ? openImprovDrills() : go('improv');
     const item = l.f.item;
     const f = item ? familyById((progress.drillItems?.[item]?.family ?? item.split(':')[0]) as FamilyId) : undefined;
     const keyOrder = drillSettingsOf(s).keyOrder;
@@ -5684,7 +5696,7 @@ export function App() {
       improvStyleNext.current = b.target.style ?? null;
       tasteBand.current = false;
       // SPEC-IMPROV-FOLD D6 (the piano): no studio part; a block planned before the fold opens the one take's family
-      if (mode === 'improv' && s.activeCourse === 'keys') return openImprovDrills();
+      if (mode === 'improv' && improvInDrills(s.activeCourse)) return openImprovDrills();
       if (mode === 'improv') {
         improvInit.current = null;
         improvWorkout.current = true;

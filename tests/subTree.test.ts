@@ -71,11 +71,12 @@ describe('subTree (piano)', () => {
     expect(Object.keys(EXERCISE_NAME)).toHaveLength(pairs.size);
   });
 
-  it('licks and My phrases sit in vocabulary, the band studio in lines; Repertoire is its own area', () => {
+  it('licks and My phrases sit in vocabulary, no studio row in lines; Repertoire is its own area', () => {
     const tree = subTree(shownFamilies({ instrument: 'piano' }))!;
     const sub = (id: string) => tree.areas.flatMap((a) => a.subs).find((s) => s.id === id)!;
     expect(sub('vocabulary').extra).toEqual(['licks', 'phrases']);
-    expect(sub('lines').extra).toEqual(['studio']);
+    // SPEC-IMPROV-FOLD D5 (owner 2026-12-20): the Over-a-band studio row is gone; its forms are the stage take's
+    expect(sub('lines').extra ?? []).toEqual([]);
     expect(tree.areas.map((a) => a.id)).toContain('repertoire');
     expect(tree.areas.find((a) => a.id === 'repertoire')!.name).toBe('Repertoire');
     expect(rowsOf(tree).some((r) => r.hi === BEYOND)).toBe(true);

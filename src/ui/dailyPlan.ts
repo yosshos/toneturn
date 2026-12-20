@@ -3,6 +3,7 @@
 // course plans here (owner 2026-12-20). The classic workout (workout2.suggestWorkout) is left only behind Settings →
 // "Classic daily workout", a saved default and the error fallback, until those three move here too.
 
+import { COURSE_NAV, improvInDrills } from './courseRows';
 import type { Starts } from '../storage/testRows';
 import { drillStartOf } from '../storage/drillStarts';
 import type { CourseId } from '../engine/courses';
@@ -323,7 +324,7 @@ export function cellAxis(course: CourseId, cell: MatrixCell): string | null {
 export const cellFam = (cell: MatrixCell): string => (cell.block === 'G' ? 'licks' : String((cell.level.specs[0] as { family?: string } | undefined)?.family ?? ''));
 
 /** SPEC-IMPROV-FOLD D6/D8 (owner 2026-12-20): the courses whose improvisation studio part is gone from the daily plan. The piano only: it is the one course with a stage ladder; guitar, bass, voice and ear keep the studio until each has its own. */
-export const STUDIO_FOLDED: ReadonlySet<string> = new Set(['keys']);
+export const STUDIO_FOLDED: ReadonlySet<string> = new Set((Object.keys(COURSE_NAV) as CourseId[]).filter(improvInDrills));
 const DOSE_FAMILY: Record<'time' | 'touch', string> = { time: 'k-rhythm', touch: 'control' };
 
 /**
