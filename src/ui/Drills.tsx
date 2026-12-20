@@ -96,6 +96,7 @@ import { useAnyNote } from './anyNote';
 import { piano, store, tts } from './services';
 import { speakTake } from '../speech/takeSpeech';
 import { HF_OFF, HF_REVIEW_MS, listTail, useHandsFree } from './handsFree';
+import { pauseActivity, resumeActivity } from './activity';
 import { afterLineGapMs, speechWithCap } from '../engine/piece/between';
 import { SpeechProgress } from '../speech/speechProgress';
 import { testFacts, writeLevelTest, placedRecsOf, retestAreasOf, type LevelTestResult } from './levelTestWrite';
@@ -105,7 +106,7 @@ import type { Progress } from '../storage/progress';
 import { gateDrills, hubFamilyLevel, inKeyDrills } from '../engine/drills/offerLevel';
 import { takeSiblings } from '../engine/drills/bothHands';
 import { withOtherHand } from '../engine/drills/otherHand';
-import { SESSION_MIN, sessionStartOf, announce, shownCoachTake, takeCondition, coachable, coachAfter, coachFamOf, coachOwnTake, easyTake, missLine, coachStage, coachStart, coachTake, rubatoDoneByCoach, summary as coachSummary, takeKindOf, measureOf, coldOkOf, type CoachBackground, type CoachState, type CoachTake } from '../engine/drills/coach';
+import { SESSION_MIN, sessionStartOf, shiftedBy, announce, shownCoachTake, takeCondition, coachable, coachAfter, coachFamOf, coachOwnTake, easyTake, missLine, coachStage, coachStart, coachTake, rubatoDoneByCoach, summary as coachSummary, takeKindOf, measureOf, coldOkOf, type CoachBackground, type CoachState, type CoachTake } from '../engine/drills/coach';
 /** SPEC-COACH-2 §3: the course self-report ("some" / "a lot") or a level-test start past level 1 → past the basics. */
 /** Rule-card items: the rules of the take as numbered chips (the number also marks a bar that broke the rule on the chart, slice 8). */
 function RuleChips({ drill, lang }: { drill: Drill; lang: Lang }) {
@@ -1351,7 +1352,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
           key={view.coach ? `coach:${view.coach.id}:${view.rk ?? ''}:${view.today ? 'today' : ''}` : 'run'}
           freshCoach={view.reopened && view.rk ? () => rebuildCoach(view.rk!) : undefined}
           coach={view.coach}
-          coachBg={view.coach ? { ...coachBackground(settings, ds, view.coach.id, techTier, starts, tested), ...subWOf(pianoGatesOf(settings, ds, items, starts)), ...(rate && rate.pace > 1 ? { pace: rate.pace } : {}), ...(view.ladder ? { noProbe: true, skilled: techTier >= 2 || keysAdvanced, minutes: dailyMinutesOf(settings) } : {}), ...(view.today ? { walk: true, resumeAt: view.today.at, minutes: view.today.minutes } : {}), ...(view.block ? { minutes: view.block.minutes, ...(view.block.walk ? { walk: true, resumeAt: 0 } : {}), ...(view.block.exact ? { exact: true } : {}) } : {}), ...(inJazz(settings, courseOfInstrument(ds.instrument)) ? { jazz: true } : {}), ...(ds.variations === false ? { noVary: true } : {}), ...(!view.ladder && !view.today && !view.block && ds.instrument !== 'drums' ? { gate: ds.instrument ?? 'piano' } : {}), ...(!view.ladder && !view.today && !view.block && view.rk?.startsWith('fam:') ? { spiral: true } : {}), ...(view.block?.walk && !view.block.exact ? { spiral: true } : {}), ...(view.startKey !== undefined ? { startKey: view.startKey } : {}) } : undefined}
+          coachBg={view.coach ? { ...coachBackground(settings, ds, view.coach.id, techTier, starts, tested), ...subWOf(pianoGatesOf(settings, ds, items, starts)), ...(rate && rate.pace > 1 ? { pace: rate.pace } : {}), ...(view.ladder ? { noProbe: true, skilled: techTier >= 2 || keysAdvanced, minutes: dailyMinutesOf(settings) } : {}), ...(view.today ? { noProbe: true, walk: true, resumeAt: view.today.at, minutes: view.today.minutes } : {}), ...(view.block ? { noProbe: true, minutes: view.block.minutes, ...(view.block.walk ? { walk: true, resumeAt: 0 } : {}), ...(view.block.exact ? { exact: true } : {}) } : {}), ...(inJazz(settings, courseOfInstrument(ds.instrument)) ? { jazz: true } : {}), ...(ds.variations === false ? { noVary: true } : {}), ...(!view.ladder && !view.today && !view.block && ds.instrument !== 'drums' ? { gate: ds.instrument ?? 'piano' } : {}), ...(!view.ladder && !view.today && !view.block && view.rk?.startsWith('fam:') ? { spiral: true } : {}), ...(view.block?.walk && !view.block.exact ? { spiral: true } : {}), ...(view.startKey !== undefined ? { startKey: view.startKey } : {}) } : undefined}
           onCoachStep={view.today && today ? (step) => setPlanAt(today.day, step) : undefined}
           jump={runJump}
           backTo={runBack ? { label: runBack.label, go: () => goBackRun(runBack) } : undefined}
@@ -2616,12 +2617,14 @@ const noRubatoFor = (d: Drill, atTarget?: boolean): boolean => micChordsOf(d) ||
  * Owner 2026-11-27: "I didn't know when it would end" — a coach session shows, all the time, how much of it is left and
  * how it is going (the same clock that ends it: its minutes from its start).
  */
-function CoachClock({ startedAt, minutes, takes, clean, lang }: { startedAt: number; minutes: number; takes: number; clean: number; lang: Lang }) {
+export function CoachClock({ startedAt, minutes, takes, clean, lang, paused }: { startedAt: number; minutes: number; takes: number; clean: number; lang: Lang; /** Pause stops the clock: it neither ticks nor counts the pause once it ends (the run moves `startedAt` on). */ paused?: boolean }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
+    if (paused) return;
+    setNow(Date.now());
     const id = window.setInterval(() => setNow(Date.now()), 5000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [paused]);
   const total = minutes * 60_000;
   const done = Math.max(0, Math.min(1, (now - startedAt) / total));
   const left = Math.max(0, Math.ceil((total - (now - startedAt)) / 60_000));
@@ -2630,7 +2633,7 @@ function CoachClock({ startedAt, minutes, takes, clean, lang }: { startedAt: num
   // owner 2026-11-27: "11 of 15" read as a goal that kept moving away — the takes are a running score, not a target
   const pct = takes ? Math.round((clean / takes) * 100) : 0;
   // owner (no discouraging zeros): after real practice never "0 clean (0%)" — the takes played until the first clean one
-  const takesTx = !takes ? '' : clean > 0 ? (he ? ` · ${clean} נקיות (${pct}%)` : ` · ${clean} clean (${pct}%)`) : he ? ` · ${takes === 1 ? 'נגינה אחת' : `${takes} נגינות`}` : ` · ${takes === 1 ? '1 take' : `${takes} takes`}`;
+  const takesTx = !takes ? '' : clean > 0 ? (he ? ` · ${countNoun(clean, 'נקיות', 'he')} (${pct}%)` : ` · ${clean} clean (${pct}%)`) : he ? ` · ${countNoun(takes, 'נגינות', 'he')}` : ` · ${countNoun(takes, 'takes', 'en')}`;
   return (
     <div className="coach-clock" data-coach-clock={left}>
       <span className="coach-clock-bar" aria-hidden="true">
@@ -2704,7 +2707,10 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   const [cBriefing, setCBriefing] = useState(false);
   // The key order picked on the intro: the session is laid out again (before it starts only).
   // SPEC-COACH-2 §3.2: the placement probe on a first session — the intro can skip it.
-  const [noProbe, setNoProbe] = useState(() => !!coachBg?.fromZero);
+  // A run whose level is already decided (the daily workout's block and today's plan, a key ladder, a level-tested start) never
+  // offers the check (walk 2026-12-20: "a short level check first" inside the daily workout); `coachBg.noProbe` says so.
+  const probeFixed = !!coachBg?.noProbe;
+  const [noProbe, setNoProbe] = useState(() => !!coachBg?.fromZero || probeFixed);
   useEffect(() => {
     // a resumed run keeps its laid-out session (the intro hides the order and the check)
     if (!coach || cStarted || saved0) return;
@@ -2712,6 +2718,18 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     setCTake(coachTake(coach, coachRef.current, items, ds.keyOrder, freeOk));
   }, [ds.keyOrder, noProbe]); // eslint-disable-line react-hooks/exhaustive-deps
   const [cPaused, setCPaused] = useState(false);
+  // Pause is no practice time: the block's active time stops with it (activity.ts, the 15 s input grace included) and the coach's
+  // own clock (CoachClock, the session's end) is moved on by the pause when it ends — the walk of 2026-12-20 counted a 20 s pause
+  const [, setClockRev] = useState(0);
+  useEffect(() => {
+    if (!cPaused) return;
+    const t0 = Date.now();
+    pauseActivity(t0);
+    return () => {
+      resumeActivity();
+      if (coachRef.current) (coachRef.current = shiftedBy(coachRef.current, Date.now() - t0)), setClockRev((n) => n + 1);
+    };
+  }, [cPaused]);
   // owner 2026-12-11: the take's start/stop control lives in the coach strip's row (TakeButton, drawn there by the take)
   const [ctlSlot, setCtlSlot] = useState<HTMLElement | null>(null);
   const [cDemo, setCDemo] = useState(false);
@@ -4350,7 +4368,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       const entryF = frameOf('entry');
       const kRef = { pc: drillKeyOf(cTake.drill), minor: drillMinorOf(cTake.drill) };
       const probeRow =
-        !saved0 && (coachRef.current?.probe || noProbe) ? (
+        !saved0 && !probeFixed && (coachRef.current?.probe || noProbe) ? (
           <label className="check coach-probe" data-coach-probe={noProbe ? 'off' : 'on'}>
             <input type="checkbox" checked={!noProbe} onChange={(e) => setNoProbe(!e.target.checked)} />
             <span>{he ? 'בדיקת רמה קצרה בהתחלה (כ־4 נגינות)' : 'A short level check first (about 4 takes)'}</span>
@@ -4382,7 +4400,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
                   {/* a run stopped earlier today (owner 2026-11-25): where it stands and the time left; Start over stays small */}
                   <b>{he ? 'ממשיכים מאיפה שעצרתם' : 'Continue where you stopped'}</b>
                   {' · '}
-                  {he ? `${saved0.takes} נגינות כבר היום` : `${saved0.takes} ${saved0.takes === 1 ? 'take' : 'takes'} so far today`}
+                  {he ? `${countNoun(saved0.takes, 'נגינות', 'he')} כבר היום` : `${countNoun(saved0.takes, 'takes', 'en')} so far today`}
                   {leftMin !== null ? (he ? ` · נשארו כ־${leftMin} דק׳` : ` · about ${leftMin} min left`) : ''}
                   {freshBtn && ' · '}
                   {freshBtn}
@@ -4501,7 +4519,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
             <Icon k="close" size={18} />
           </button>
         </span>
-        <CoachClock startedAt={cs.startedAt} minutes={cs.minutes ?? (cs.ks ? KS_MINUTES : SESSION_MIN)} takes={cs.takes} clean={cs.clean} lang={lang} />
+        <CoachClock paused={cPaused} startedAt={cs.startedAt} minutes={cs.minutes ?? (cs.ks ? KS_MINUTES : SESSION_MIN)} takes={cs.takes} clean={cs.clean} lang={lang} />
       </div>
     );
     // SPEC-KEY-SESSION-2 §6: the stage strip (and the speed stage's tempo bar) above the music

@@ -93,7 +93,7 @@ import { pieceLevelsOf, pieceLinksOf, type PieceLinkOf } from './pieceLinks';
 import { drillReach } from '../engine/piece/drillLink';
 import { assignOptsFor, assignState, parseTopicRef, submitResult, type AssignItem, type AssignOpts } from '../cloud/teacher';
 import { emptyTally, tallyTake, takeChannel, type ChannelTally } from '../engine/assignChannel';
-import { activeSince, holdPracticeScreen, installActivity, lastInputAt, noteActivity, takeBusy } from './activity';
+import { activeSince, holdPracticeScreen, installActivity, lastInputAt, noteActivity, setBlockClock, takeBusy } from './activity';
 import { DigestScreen } from './TeacherLoop';
 import { IMPROV_LEVELS } from '../engine/charts';
 // load speed 2: the piece coach (and the classical library's catalogue) load on demand; the due count reads them once
@@ -254,7 +254,7 @@ import { hubTodayDrills, improvOffered, inKeyDrills, lickOffered, tasteBeyond } 
 import { blockLabel, blockSubName, FreshWorkoutContext, nothingMeasured, setLabelCourse, WorkoutCard, WorkoutRunScreen, type DaCardInfo } from './Workout';
 import { WorkoutStrip } from './handoff';
 import type { WorkoutDebriefProps } from './session/WorkoutDebrief';
-import { addSession, creditLive, markTried, noteRound, repeatsRound, roundSig, servedSteps, withConceptSkip, plusFive, areaMinutes, betweenNow, blockLeftMs, canRescale, clearBetween, contextSwap, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, workedToday, servedLesson, unitRemaining, unserved, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type SuggestInput, type WorkoutRun } from '../engine/workout2';
+import { addSession, creditLive, markTried, noteRound, repeatsRound, roundSig, servedSteps, withConceptSkip, plusFive, areaMinutes, betweenNow, blockLeftMs, liveLeftMs, minutesOf, repertoireOpens, canRescale, clearBetween, contextSwap, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, workedToday, servedLesson, unitRemaining, unserved, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type RepPick, type SuggestInput, type WorkoutRun } from '../engine/workout2';
 import { closeness, improvCloseOf, slippingItems, weekAreaMinutes } from '../engine/sessionNeed';
 import { focusSheet, itemCells, rungCells, type CellState } from '../engine/drills/focusSheet';
 import { cellDue, cellItemIds, cellKey, keyMatrix, type MatrixCell } from '../engine/drills/keyMatrix';
@@ -4616,6 +4616,34 @@ export function App() {
   };
   /** The screen of a live block whose time ran out: waiting for the take in progress to end. */
   const liveTimeUp = useRef<readonly string[] | null>(null);
+  /** The live block is over: the run screen (the between-blocks summary and the countdown) takes the player. */
+  const handOverLive = () => {
+    liveTimeUp.current = null;
+    improvWorkout.current = false;
+    if (workoutPending.current?.live) workoutPending.current = null;
+    go('workoutrun');
+  };
+  /**
+   * The workout owns the block's time. A screen that runs by itself (the hands-free list: a fresh reading item draws another
+   * passage after every take) asks this clock before it starts a take (activity.ts blockOver); at time-up it starts none
+   * and the run hands over now, at the end of the take it just finished (walk 2026-12-20: the reading block kept serving
+   * takes ~3 min past its time, credited to no block). A coach run owns its own end (lb.coach).
+   */
+  const blockClockOver = (): boolean => {
+    if (liveTimeUp.current) return true;
+    const r = wrunRef.current;
+    const lb = liveBlock.current;
+    if (!r || !lb || lb.coach || r.day !== today || r.finished) return false;
+    const i = r.blocks.findIndex((b) => b.id === lb.id);
+    return i >= 0 && liveLeftMs(r, i, activeSince(lb.t0), lb.credited) <= 0;
+  };
+  const blockClockExpire = () => {
+    flushLive();
+    handOverLive();
+  };
+  const blockClockRef = useRef({ over: blockClockOver, expire: blockClockExpire });
+  blockClockRef.current = { over: blockClockOver, expire: blockClockExpire };
+  useEffect(() => setBlockClock({ over: () => blockClockRef.current.over(), expire: () => blockClockRef.current.expire() }), []);
   const startLive = (id: string, routes?: readonly string[], coach = false) => {
     flushLive();
     liveBlock.current = { id, t0: Date.now(), credited: 0, ...(routes ? { routes } : {}), ...(coach ? { coach: true } : {}) };
@@ -4637,10 +4665,7 @@ export function App() {
     const id = window.setInterval(() => {
       if (!liveTimeUp.current || !liveTimeUp.current.includes(route)) return;
       if (!betweenNow(true, takeBusy(), lastInputAt(), Date.now())) return;
-      liveTimeUp.current = null;
-      improvWorkout.current = false;
-      if (workoutPending.current?.live) workoutPending.current = null;
-      go('workoutrun');
+      handOverLive();
     }, 1000);
     return () => window.clearInterval(id);
   }, [route, wrun?.between]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -4972,6 +4997,8 @@ export function App() {
     return it ? [shortTitle(it.title[s.uiLang])] : null;
   })() : repTarget?.tune ? [standardById(repTarget.tune.id)?.title.en ?? repTarget.tune.id, tuneRoleName(repTarget.tune.role)] : null;
   // §5.4: a teacher's open piece owns the block (no Change)
+  /** The Repertoire block's piece / tune: its own, else the one in progress now (today's plan, through the same gate). */
+  const repResolved = (t: RepPick): RepPick => repertoireOpens(t, repTarget);
   const repAssigned = assignedOpen.some((a) => 'kind' in a && (a as { kind?: string }).kind === 'piece');
   const repLine = repBlock && repTarget
     ? {
@@ -5565,8 +5592,11 @@ export function App() {
     // W3: credited with the active time played there (startLive), not in full on entry.
     // SPEC-WORKOUT-PICKER §3.1, §6: the Repertoire block with nothing in progress opens the picker (its clock starts after
     // the choice); a tune in progress opens its Role take
-    if (b.target.kind === 'improv' && b.target.mode === 'repertoire' && !b.target.piece) {
-      if (b.target.tune) return startRepTune(b.target.tune.id, b.target.tune.role, b.id);
+    // Walk 2026-12-20: a piece, étude or standard in progress opens straight away, also when the run was saved before it was
+    // chosen (the run's block keeps the target it was planned with): the block takes today's plan's piece or tune then.
+    const repNow = b.target.kind === 'improv' && b.target.mode === 'repertoire' ? repResolved(b.target) : null;
+    if (repNow && !repNow.piece) {
+      if (repNow.tune) return startRepTune(repNow.tune.id, repNow.tune.role, b.id);
       return setRepPick({ block: b.id });
     }
     if (b.target.kind === 'improv') {
@@ -5581,7 +5611,7 @@ export function App() {
         improvWorkout.current = true;
       }
       // the Repertoire block on the learner's current library piece: straight into its staged coach
-      if (mode === 'repertoire') engineArgNext.current = b.target.piece ?? null;
+      if (mode === 'repertoire') engineArgNext.current = repNow?.piece ?? b.target.piece ?? null;
       return go(mode === 'repertoire' ? 'pieces' : mode === 'grooves' ? 'groove-echo' : 'improv');
     }
     // Any other block (this screen restored on a path / area / warm-up block): open it as Continue would.
@@ -5777,7 +5807,7 @@ export function App() {
   })();
   const blockNow = wrun && !wrun.finished ? wrun.blocks[wrun.at] : undefined;
   const pathFitsBlock = !!pathStepNow && !!blockNow && (blockNow.target.kind === 'path' || (blockNow.target.kind === 'area' && blockNow.target.area === pathStepNow.domain));
-  const workoutAction = workoutLive && (origin.workout || pathFitsBlock) ? { label: s.uiLang === 'en' ? `Continue workout · ${Math.ceil(runLeftMs(wrun!) / 60000)} min` : `להמשיך באימון · ${Math.ceil(runLeftMs(wrun!) / 60000)} דק׳`, open: () => {
+  const workoutAction = workoutLive && (origin.workout || pathFitsBlock) ? { label: s.uiLang === 'en' ? `Continue workout · ${minutesOf(runLeftMs(wrun!))} min` : `להמשיך באימון · ${minutesOf(runLeftMs(wrun!))} דק׳`, open: () => {
     // the recap's countdown IS the hand-over: the block that just ran out is over (no second countdown on the run screen)
     const cur = wrunRef.current!;
     const r = clearBetween(cur);
@@ -5788,7 +5818,7 @@ export function App() {
   // stays, then "Next: <area> — <sub-area>" counts down and the next block starts by itself (Stay stops it)
   const recapHandoff =
     workoutAction && origin.workout && wrun && blockNow
-      ? { id: blockNow.id, area: blockLabel(t, blockNow.target, s.uiLang, blockNow.id), sub: blockSubName(blockNow.target, s.uiLang, (id) => pieceTitle(id, s.uiLang)), minutesLeft: Math.ceil(runLeftMs(wrun) / 60000), go: workoutAction.open }
+      ? { id: blockNow.id, area: blockLabel(t, blockNow.target, s.uiLang, blockNow.id), sub: blockSubName(blockNow.target, s.uiLang, (id) => pieceTitle(id, s.uiLang)), minutesLeft: minutesOf(runLeftMs(wrun)), go: workoutAction.open }
       : undefined;
   // owner 2026-12-20: a screen a block handed the player to (the improvisation studio, the piece coach …) shows the workout
   // strip — the block's name and its time left; at 0 the take in progress finishes first (liveTimeUp), then the hand-over
@@ -6081,7 +6111,7 @@ export function App() {
             const r = wrunRef.current;
             const lb = liveBlock.current;
             const i = r && lb ? r.blocks.findIndex((b) => b.id === lb.id) : -1;
-            return r && lb && i >= 0 ? blockLeftMs(r, i) - Math.max(0, activeSince(lb.t0) - lb.credited) : 0;
+            return r && lb && i >= 0 ? liveLeftMs(r, i, activeSince(lb.t0), lb.credited) : 0;
           }}
         />
       )}

@@ -8,7 +8,7 @@
 // Owner 2026-12-14: how long a run may be resumed is a per-module policy (RESUME_POLICY): Drills / By key / By topic end with
 // their session (2 h after the last take), the daily workout keeps its runs all day and warms up first after a break.
 import type { FamilyDef } from '../engine/drills/generate';
-import { coachFamOf, coachTake, type CoachState } from '../engine/drills/coach';
+import { coachFamOf, coachTake, shiftedBy, type CoachState } from '../engine/drills/coach';
 import { specDrills } from '../engine/drills/plan';
 import type { DrillSettings, ItemState } from '../engine/drills/types';
 import { APP_VERSION } from '../version';
@@ -141,11 +141,8 @@ export function clearCoachRun(key: string, day = localDayOf()): void {
  */
 export function resumedState(v: CoachSave, now = Date.now(), opts: { warmUp?: boolean; lastSounding?: number | null } = {}): CoachState {
   const away = Math.max(0, now - v.savedAt);
-  const s = JSON.parse(JSON.stringify(v.state)) as CoachState;
   // the clock moves on (budgets count the time played) but the session's real start stays knowable: sessionStartOf
-  s.clockShift = (s.clockShift ?? (s.seed !== undefined ? s.startedAt - s.seed : 0)) + away;
-  s.startedAt += away;
-  if (s.ks) s.ks.visitAt += away;
+  const s = shiftedBy(JSON.parse(JSON.stringify(v.state)) as CoachState, away);
   if (opts.warmUp && isCold(Math.max(lastTakeOf(v), opts.lastSounding ?? 0), now) && v.takes > 0) s.resumeWarm = {};
   return s;
 }

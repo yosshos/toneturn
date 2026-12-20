@@ -6,6 +6,7 @@
 
 import { activeInc, activeMinutes, closest, sparkOf, type CoreTake, type SparkPoint } from '../sessionSummary';
 import { FSI, LRI, PDI, isoTitle } from './isoLatin';
+import { countNoun } from '../plural';
 import type { TakeTrace } from './tendency';
 import type { ItemState } from './types';
 
@@ -128,8 +129,8 @@ export function drillSummaryWords(s: DrillSummary, lang: Lang): { lines: { k: st
   s.fresh.forEach((r, i) => lines.push({ k: `fresh-${i}`, text: he ? `${withPer(r.title, r.per, lang)}: נקי ראשון ב־${ltr(q(r.to), lang)}` : `${withPer(r.title, r.per, lang)}: first clean at ${q(r.to)}` }));
   if (s.passed.length) lines.push({ k: 'passed', text: (he ? 'עבר את היעד: ' : 'Passed: ') + s.passed.map((t) => (he ? heTitle(t.he) : t.en)).join(', ') });
   // no zeros (owner 2026-11-29): minutes ≥ 1 once anything was played; "N clean" only when there is one, else the closest
-  const parts = [he ? `${s.minutes} דק׳` : `${s.minutes} min`, he ? `${s.takes} נגינות` : `${s.takes} ${s.takes === 1 ? 'take' : 'takes'}`];
-  if (s.clean > 0) parts.push(he ? `${s.clean} נקיות` : `${s.clean} clean`);
+  const parts = [he ? `${s.minutes} דק׳` : `${s.minutes} min`, he ? countNoun(s.takes, 'נגינות', 'he') : countNoun(s.takes, 'takes', 'en')];
+  if (s.clean > 0) parts.push(he ? countNoun(s.clean, 'נקיות', 'he') : `${s.clean} clean`);
   else if (s.closest !== null && s.closest > 0) parts.push(he ? `הכי קרוב: ${Math.round(s.closest * 100)}%` : `closest ${Math.round(s.closest * 100)}%`);
   // Hebrew: the title's Latin runs isolated, and a right-to-left mark after the colon so the reason's leading number
   // ("8 מתוך 9") stays after the colon instead of jumping beside the key name

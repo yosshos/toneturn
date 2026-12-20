@@ -16,6 +16,19 @@ import { chunkDrill } from '../piece/toDrill';
 import { windowsOf } from '../library/excerpts';
 import { LEVEL_TARGET, phraseMarks, readMarksGoal, stageBars, stripMarks, type Stage } from './phraseMarks';
 import { familyOwner } from '../registry/owner';
+import { familyById } from '../drills/plan';
+import { contentTier } from '../contentTier';
+
+const LEVEL_OF_KIND = new Map<string, number | null>();
+/** The reading level (content tier) of a k-read kind; null = not a graded reading step. */
+export function readingLevelOfKind(kind: string): number | null {
+  if (LEVEL_OF_KIND.has(kind)) return LEVEL_OF_KIND.get(kind)!;
+  // looked up in the k-read family itself (no kind-prefix check: courseWiring CR-PREFIX-2); memoized per kind
+  const lv = familyById('k-read')?.levels.find((l) => l.specs.some((s) => s.kind === kind));
+  const t = lv ? contentTier(lv.id) : null;
+  LEVEL_OF_KIND.set(kind, t);
+  return t;
+}
 
 /** The instrument whose library pieces the reading ladder excerpts: the owner of the k-read family, from the registry
  *  (today the piano), never an instrument literal (courseWiring ratchets). */
@@ -114,6 +127,9 @@ export function pickLadderExcerpt(o: LadderIn): LadderPick | null {
   }
   for (const d of o.exercises ?? []) {
     if (o.own.has(d.itemId) || o.seen.has(`ex:${d.itemId}`)) continue;
+    // the exercise is at the item's own reading level, as a library piece's window is (walk 2026-12-20: a Level 2 passage drew
+    // a written-out-ornaments exercise of a higher level: key signature, bass clef, mordents, trill)
+    if (readingLevelOfKind(String(d.spec.kind)) !== o.level) continue;
     const meter = d.meter || 4;
     if (d.beats < want * meter - 1e-6) continue;
     const f = fifthsOfName(d.keySig);
