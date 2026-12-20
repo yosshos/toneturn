@@ -61,7 +61,7 @@ describe('celebrations: no confetti, no particle bursts', () => {
 // the rules that use them (src/feedback.css, its card / mark / answers part, folded in from feedback-colours.css at design
 // stage 2); the tokens themselves live in the one token source (src/tokens.css)
 const sheet = readFileSync('src/feedback.css', 'utf8');
-const css = sheet.slice(sheet.indexOf('(was feedback-colours.css)'));
+const css = sheet.slice(sheet.indexOf('*/', sheet.indexOf('(was feedback-colours.css)')) + 2);
 const tokensCss = readFileSync('src/tokens.css', 'utf8');
 const block = (sel: RegExp) => {
   const m = tokensCss.match(sel);
