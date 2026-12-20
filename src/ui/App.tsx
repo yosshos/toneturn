@@ -248,7 +248,7 @@ import { familyById, itemTargetBpm } from '../engine/drills/plan';
 import { hubTodayDrills, improvOffered, inKeyDrills, lickOffered, tasteBeyond } from '../engine/drills/offerLevel';
 import { blockLabel, FreshWorkoutContext, nothingMeasured, setLabelCourse, WorkoutCard, WorkoutEditor, WorkoutRunScreen, type DaCardInfo } from './Workout';
 import type { WorkoutDebriefProps } from './session/WorkoutDebrief';
-import { addSession, creditLive, skippedSteps, withConceptSkip, plusFive, areaMinutes, betweenNow, blockLeftMs, canRescale, clearBetween, contextSwap, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, workedToday, servedLesson, unitRemaining, unserved, validateTemplate, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type SuggestInput, type WorkoutRun } from '../engine/workout2';
+import { addSession, creditLive, markTried, noteRound, repeatsRound, roundSig, servedSteps, withConceptSkip, plusFive, areaMinutes, betweenNow, blockLeftMs, canRescale, clearBetween, contextSwap, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, workedToday, servedLesson, unitRemaining, unserved, validateTemplate, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type SuggestInput, type WorkoutRun } from '../engine/workout2';
 import { closeness, improvCloseOf, slippingItems, weekAreaMinutes } from '../engine/sessionNeed';
 import { focusSheet, itemCells, rungCells, type CellState } from '../engine/drills/focusSheet';
 import { cellDue, cellItemIds, cellKey, keyMatrix, type MatrixCell } from '../engine/drills/keyMatrix';
@@ -2144,15 +2144,24 @@ export function App() {
   /** Open a generated session in its save slot: an unfinished one in the same slot continues instead. */
   /** Owner 2026-11-13: "Again" on a recap starts the exercise at once — the brief page was already read. */
   const againing = useRef(false);
-  const openGenerated = (def: LessonDef, adapt?: (s: SessionState) => Question[] | null, consented = false, extra: { key?: string; title?: string; seed?: number; resume?: SavedSession; brief?: Brief; sessionId?: string } = {}) => {
+  const openGenerated = (def0: LessonDef, adapt?: (s: SessionState) => Question[] | null, consented = false, extra: { key?: string; title?: string; seed?: number; resume?: SavedSession; brief?: Brief; sessionId?: string; /** The same kind of session from another seed: a workout round that would open with its block's last round's items is rebuilt. */ rebuild?: (seed: number) => LessonDef } = {}) => {
     if (!extra.resume && cooled()) return;
     if (!consented && s.mode === 'voice' && !s.voiceConsent) {
-      setConsentThen(() => () => openGenerated(def, adapt, true, extra));
+      setConsentThen(() => () => openGenerated(def0, adapt, true, extra));
       return;
     }
     void piano.unlock();
+    let def = def0;
     const key = extra.key ?? def.id;
     const saved = extra.resume ?? (extra.seed === undefined ? loadSession(key) : null);
+    // Owner 2026-12-20: Continue gave the same items again. A round of a workout block never opens with the item set its
+    // block's last round had: rebuilt from another seed (a session kind that cannot be rebuilt opens as it is)
+    const wr0 = wrunRef.current;
+    const blk = !saved && workoutPending.current && wr0 && !wr0.finished ? (liveBlock.current?.id ?? wr0.blocks[wr0.at]?.id) : undefined;
+    if (blk && wr0) {
+      for (let k = 1; k <= 6 && extra.rebuild && repeatsRound(wr0, blk, roundSig(def.questions)); k++) def = extra.rebuild(((Date.now() ^ (Math.random() * 1e9)) >>> 0) + k);
+      saveRun(noteRound(wr0, blk, roundSig(def.questions)));
+    }
     noteOrigin();
     setGenerated({ def: saved ? saved.lesson : def, adapt });
     // TV §4.2.0: a resumed session keeps its id (and so its step mode); a new one takes the opener's
@@ -2228,7 +2237,7 @@ export function App() {
   const openModes = (level: number) => gate('modes', () => openGenerated(modesLesson(level, Date.now() >>> 0), undefined, false, { key: `modes:${level}`, title: `${t.skillNames.modes} · ${level}` }));
   const openAbsolute = (level: number) => gate('absolute-pitch', () => openGenerated(absoluteLesson(level, Date.now() >>> 0), undefined, false, { key: `absolute:${level}`, title: `${t.skillNames.absolute} · ${level}` }));
   const openTopic = (topic: string, level: number) =>
-    gate(`topic:${topic}:${level}`, () => openGenerated(topicLesson(topic, level, Date.now() >>> 0), undefined, false, { key: `topic:${topic}:${level}`, title: `${TOPIC_GEN[topic]?.title[s.uiLang] ?? topic} · ${TOPIC_GEN[topic]?.levels[level - 1]?.[s.uiLang] ?? level}`, brief: briefFor(topic, level) }));
+    gate(`topic:${topic}:${level}`, () => openGenerated(topicLesson(topic, level, Date.now() >>> 0), undefined, false, { rebuild: (sd) => topicLesson(topic, level, sd), key: `topic:${topic}:${level}`, title: `${TOPIC_GEN[topic]?.title[s.uiLang] ?? topic} · ${TOPIC_GEN[topic]?.levels[level - 1]?.[s.uiLang] ?? level}`, brief: briefFor(topic, level) }));
   /** A mock exam (Programs & exams, and Today's exam-prep card): every section in order, resumable. */
   const openMock = (e: ExamDef) => openGenerated(mockExamLesson(e), undefined, false, { key: `exam:${e.id}`, title: e.title[s.uiLang] });
   // Deep link to a topic level (#/topic/<id>/<level>): opens that practice directly — used by the e2e checks and, later,
@@ -2948,7 +2957,7 @@ export function App() {
     const how = mode === 'practice' ? 'step' : qc ? 'pquick' : x.probe ? 'probe' : x.state === 'quick' ? 'quick' : 'step';
     const def = qc ?? stepSession(step, seed, how === 'pquick' ? 'quick' : how);
     // each mode saves under its own key, built from the tick key (a unit-scoped step's names its course)
-    if (def) return gate(x.state === 'placed' ? null : step.level !== undefined ? `topic:${step.topic}:${step.level}` : `topic:${step.topic}`, () => openGenerated(def, undefined, false, { key: pathStepKey(s.activeCourse ?? 'ear', step.id, how), title, sessionId: stepSessionId(how, step.id), brief: step.topic ? briefFor(step.topic, step.level ?? 1, { ...(x.state === 'tested' ? { keepStep: step.id } : {}), level: step.level ?? 1, pathStep: step.id }) : undefined }));
+    if (def) return gate(x.state === 'placed' ? null : step.level !== undefined ? `topic:${step.topic}:${step.level}` : `topic:${step.topic}`, () => openGenerated(def, undefined, false, { rebuild: (sd) => (qc ? def : stepSession(step, sd, how === 'pquick' ? 'quick' : how)) ?? def, key: pathStepKey(s.activeCourse ?? 'ear', step.id, how), title, sessionId: stepSessionId(how, step.id), brief: step.topic ? briefFor(step.topic, step.level ?? 1, { ...(x.state === 'tested' ? { keepStep: step.id } : {}), level: step.level ?? 1, pathStep: step.id }) : undefined }));
     // A step that can't build a session (0.68.1): never a dead tap — practice its skill instead.
     pendingStep.current = null;
     practiceSkill(step.skill);
@@ -4207,7 +4216,7 @@ export function App() {
       // N12: a technique step is credited only once its level's measured rule passes (workoutCreditsStep); the
       // session's minutes still count for a block started from the workout.
       const done0 = ps0 && lastR && lastR.sessionId !== ps0.after && !ps0.testOut && workoutCreditsStep(ps0, lastR.firstTry, lastR.total, p.drillItems ?? {}, drillSettingsOf(settings ?? DEFAULT_SETTINGS).keyOrder) ? ps0.id : null;
-      if (!live && lastR && (!ps0 || lastR.sessionId !== ps0.after)) noteWorkoutResult(p, done0);
+      if (!live && lastR && (!ps0 || lastR.sessionId !== ps0.after)) noteWorkoutResult(p, done0, ps0?.id ?? null);
     }
     if (lastR?.lessonId === 'placement' && lastR.sessionId !== seenPlacement.current && settings) {
       seenPlacement.current = lastR.sessionId;
@@ -5189,7 +5198,7 @@ export function App() {
       if (st && stepOpens(st.x.step)) return { title: nodeTitle(st.x.step, s, s.uiLang), open: () => openPathStep(st.x, st.unit, 'practice') };
       return skillOpen(weakestSkill(ratings));
     }
-    const nx = nextForBlock(b, pathView, skippedSteps(r.steps, s.conceptSkips));
+    const nx = nextForBlock(b, pathView, servedSteps(r, s.conceptSkips));
     if (nx && 'step' in nx) {
       const unit = pathView.units.find((u) => u.id === nx.unitId);
       if (unit && stepOpens(nx.step.step)) return { title: nodeTitle(nx.step.step, s, s.uiLang), open: () => openConcept(nx.step, unit, r) };
@@ -5217,7 +5226,7 @@ export function App() {
     const cur = pathView.current;
     const unit = pathView.units.find((u) => u.status === 'current');
     // fix list 2026-12-02 item 17: never the lesson this session already served (a practice copy of it included)
-    if (cur && unit && stepOpens(cur.step) && !servedLesson(cur.step.id, [...skippedSteps(r.steps, s.conceptSkips)])) return { title: nodeTitle(cur.step, s, s.uiLang), open: () => openConcept(cur, unit, r) };
+    if (cur && unit && stepOpens(cur.step) && !servedLesson(cur.step.id, [...servedSteps(r, s.conceptSkips)])) return { title: nodeTitle(cur.step, s, s.uiLang), open: () => openConcept(cur, unit, r) };
     return skillOpen(weakestSkill(ratings));
   };
   const runCurrent = (r: WorkoutRun) => {
@@ -5529,7 +5538,7 @@ export function App() {
     runCurrent(r);
   };
   /** Credit a finished session to the block in progress (W2, W3). */
-  const noteWorkoutResult = (p: Progress, stepId: string | null) => {
+  const noteWorkoutResult = (p: Progress, stepId: string | null, openedId: string | null = null) => {
     const r = wrunRef.current;
     const lastR = lastRealResult(p.history);
     if (!r || r.finished || !lastR) return;
@@ -5545,7 +5554,9 @@ export function App() {
       const fits = !!b && !!step && (b.target.kind === 'path' || (b.target.kind === 'area' && b.target.area === step.domain));
       if (!fits) return;
     }
-    saveRun(addSession(r, ms, lastR.total, lastR.firstTry, stepId ?? undefined, fromWorkout?.live ? liveBlock.current?.id : undefined));
+    // a step opened in this run is served whether or not it passed: the next Continue never opens it (its items) again
+    const booked = addSession(r, ms, lastR.total, lastR.firstTry, stepId ?? undefined, fromWorkout?.live ? liveBlock.current?.id : undefined);
+    saveRun(fromWorkout && openedId ? markTried(booked, openedId) : booked);
   };
 
   // Instrument sound (spec Q): load the chosen sample set (falls back to the classic piano on failure).

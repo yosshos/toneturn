@@ -11,6 +11,7 @@ import { pendingChecks, STEP_PREREQ, type PathStep, type PathView, type UnitStep
 import { canOffer, plainLearner, type OfferLearner } from './offer/gate';
 import { JAZZ_GAMES, type CourseId } from './courses';
 import { gamesInTracks } from './gameTrack';
+import { DA_FLOOR } from './blockFloors';
 
 export type BlockTarget =
   /** `gated` (the new daily workout's concept line, DA §3.6): only a concept step of the current unit that the one
@@ -1130,9 +1131,61 @@ export interface WorkoutRun {
   bandMs?: { stretch: number; work: number; comfort: number };
   /** §4: "+5 min" was taken at the end (offered once). */
   plus5?: boolean;
+  /** Path steps opened in this run whether or not they passed: a step is offered once per run (a failed lesson never comes back as the next Continue, the same items again). */
+  tried?: string[];
+  /** The item set each block's last round opened with (roundSig): two consecutive rounds of a block never repeat it. */
+  rounds?: Record<string, string>;
 }
 
-export const startRun = (day: string, blocks: Block[], meta?: { id?: string; course?: CourseId; focus?: string }): WorkoutRun => ({ day, blocks, at: 0, used: {}, steps: [], items: {}, ...(meta ? { ...meta, planned: total(blocks) } : {}) });
+export const startRun = (day: string, blocks: Block[], meta?: { id?: string; course?: CourseId; focus?: string }): WorkoutRun => absorbShort({ day, blocks, at: 0, used: {}, steps: [], items: {}, ...(meta ? { ...meta, planned: total(blocks) } : {}) });
+/**
+ * The least a block is started with, in minutes (the same floors the allocation plans with, DA §1): improvisation and the
+ * Repertoire (piece) blocks DA_FLOOR.content, a technique block one step (STEP_MIN), any other block LIMITS.minBlock.
+ */
+export function blockFloorMin(t: BlockTarget): number {
+  if (t.kind === 'improv') return DA_FLOOR.content;
+  if (t.kind === 'game') return t.game === 'rep-review' ? DA_FLOOR.content : LIMITS.minBlock;
+  if (t.kind === 'keys' || t.kind === 'key' || t.kind === 'rung' || t.kind === 'item' || t.kind === 'family' || t.kind === 'rubato') return STEP_MIN;
+  return LIMITS.minBlock;
+}
+/**
+ * A block with less than its floor left is never started (owner 2026-12-20: a Repertoire block with 0:41): what is left of
+ * it joins the next block, and the block itself ends where it stopped (a block never started leaves the run). The last
+ * block has no neighbour: its short remainder is dropped (the workout ends there). Applied wherever the run moves on.
+ */
+export function absorbShort(r: WorkoutRun): WorkoutRun {
+  let out = r;
+  for (let guard = 0; guard < 40 && !out.finished; guard++) {
+    const b = out.blocks[out.at];
+    if (!b) break;
+    const left = blockLeftMs(out);
+    if (left <= 0 || left >= blockFloorMin(b.target) * 60000) break;
+    const used = out.used[b.id] ?? 0;
+    const blocks = out.blocks.slice();
+    const next = blocks[out.at + 1];
+    if (next) blocks[out.at + 1] = { ...next, minutes: next.minutes + Math.ceil(left / 60000) };
+    let at = out.at;
+    if (used > 0) {
+      blocks[at] = { ...b, minutes: used / 60000 };
+      at += 1;
+    } else blocks.splice(at, 1);
+    out = at >= blocks.length ? { ...out, blocks, at: blocks.length, finished: true } : { ...out, blocks, at };
+  }
+  return out;
+}
+/** Path steps this run already opened (passed or not) or finished: none is offered again in the same run. */
+export const servedSteps = (r: WorkoutRun, skips: Readonly<Record<string, string>> | undefined): Set<string> => skippedSteps([...r.steps, ...(r.tried ?? [])], skips);
+export const markTried = (r: WorkoutRun, stepId: string): WorkoutRun => (r.tried?.includes(stepId) ? r : { ...r, tried: [...(r.tried ?? []), stepId] });
+/** A round's item set as one short string (ids and seeds left out: only what is asked counts). */
+export function roundSig(items: readonly unknown[]): string {
+  const s = JSON.stringify(items, (k, v) => (k === 'id' || k === 'seed' ? undefined : v));
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(36);
+}
+/** Would this round open the block with the very items its last round had? */
+export const repeatsRound = (r: WorkoutRun, blockId: string, sig: string): boolean => r.rounds?.[blockId] === sig;
+export const noteRound = (r: WorkoutRun, blockId: string, sig: string): WorkoutRun => (r.rounds?.[blockId] === sig ? r : { ...r, rounds: { ...(r.rounds ?? {}), [blockId]: sig } });
 export const blockLeftMs = (r: WorkoutRun, i = r.at) => (r.blocks[i] ? Math.max(0, r.blocks[i].minutes * 60000 - (r.used[r.blocks[i].id] ?? 0)) : 0);
 export const runLeftMs = (r: WorkoutRun) => r.blocks.slice(r.at).reduce((a, _b, k) => a + blockLeftMs(r, r.at + k), 0);
 /** Count a session's active time (capped at 60 s per item: pauses and wandering off don't count). */
@@ -1171,7 +1224,7 @@ export function creditLive(r: WorkoutRun, blockId: string, activeTotal: number, 
   const ms = activeTotal - credited;
   return { run: ms > 0 ? creditBlock(r, blockId, ms) : r, credited: Math.max(credited, activeTotal) };
 }
-export const nextBlock = (r: WorkoutRun): WorkoutRun => (r.at + 1 >= r.blocks.length ? { ...r, at: r.blocks.length, finished: true } : { ...r, at: r.at + 1 });
+export const nextBlock = (r: WorkoutRun): WorkoutRun => (r.at + 1 >= r.blocks.length ? { ...r, at: r.blocks.length, finished: true } : absorbShort({ ...r, at: r.at + 1 }));
 export const extendBlock = (r: WorkoutRun, min = 2): WorkoutRun => ({ ...r, blocks: r.blocks.map((b, i) => (i === r.at ? { ...b, minutes: b.minutes + min } : b)) });
 
 // ---------------------------------------------------------------- between blocks (§5, W20)
