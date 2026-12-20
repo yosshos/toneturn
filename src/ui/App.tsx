@@ -4920,7 +4920,10 @@ export function App() {
   const chooseRep = (p: WorkoutPick, role: string | null) => {
     const from = repPick;
     setRepPick(null);
-    if (p.ref.kind === 'tune') return startRepTune(p.ref.tuneId, role ?? repTunesTrack?.roles[0]?.id ?? 'comp', from?.block);
+    if (p.ref.kind === 'tune') {
+      const r = role ?? repTunesTrack?.roles[0]?.id;
+      return r ? startRepTune(p.ref.tuneId, r, from?.block) : undefined;
+    }
     const libId = p.ref.libId;
     void import('./Pieces')
       .then((m) => m.openShelfPiece(libId, null, s.uiLang))

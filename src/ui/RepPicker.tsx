@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { libraryItem } from '../content/classicalLibrary';
 import { standardById } from '../engine/standardsLib';
+import { hasPdMelody } from '../engine/tunes/rank';
 import { etudePartOfLib, ETUDE_PART_NAME } from '../engine/etudes';
 import { levelLabel } from '../engine/levelLabel';
 import type { Fill, PieceNeed } from '../engine/repLadder';
@@ -137,7 +138,7 @@ export function RepPicker({ lang, view, roles, realisation, current, onTab, onCh
     );
   };
   const rec = chosen ? tune(chosen) : undefined;
-  const melody = !!rec && 'melody' in rec && !!rec.melody;
+  const melody = !!rec && hasPdMelody(rec);
   const note = sub === 'standards' ? tx.noteTune : sub === 'etudes' ? tx.noteEtude : tx.notePiece;
   return (
     <Sheet

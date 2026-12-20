@@ -5,7 +5,7 @@
 // the registry, never a course or track literal. No ranking, no rule, no strings of its own. Pure.
 
 import type { CourseId } from './courses';
-import { pieceShelf, type PieceSub, type ProgressSources } from './progressView';
+import { pieceShelf, repertoireArea, type PieceSub, type ProgressSources } from './progressView';
 import { etudesOwnArea, pieceInstOfCourse } from './repertoireArea';
 import { pieceNeedOf, type Fill, type PieceNeed, type Shelf } from './repLadder';
 import { tunesTracks } from './tunes/tunesTrack';
@@ -88,16 +88,18 @@ export function pickerShelf(ctx: PickerCtx, sub: PickSub): Shelf | null {
   return pieceShelf(ctx.course, { ...ctx.src, ...(track ? { track } : {}) }, sub, ctx.order, undefined, ctx.limit ?? 3);
 }
 
-/** §3.2: the sub-area that holds the level — a learner whose lead track is a tunes track opens Standards; else the lower of
- *  Pieces and Études where Études holds the level (the row's own `counts`), Pieces on a tie. */
+/** §3.2: the sub-area that holds the level — a learner whose lead track is a tunes track opens Standards; else the rule
+ *  the Repertoire row's need line uses (progressView repertoireRow): Études when it holds the level (`counts`) and is the
+ *  lower of the two, else Pieces (a tie goes to Pieces). */
 function holdingSub(ctx: PickerCtx, tabs: PickSub[]): PickSub {
   const lead = ctx.tracks[0];
   if (lead && tabs.includes('standards') && tunesTrackOfCourse(ctx.course, lead)) return 'standards';
   if (!tabs.includes('etudes')) return tabs[0] ?? 'pieces';
-  const p = pickerShelf({ ...ctx, limit: 0 }, 'pieces');
-  const e = pickerShelf({ ...ctx, limit: 0 }, 'etudes');
-  // the shelf's target is the next level: the lower target is the sub-area that holds the level
-  return e && p && e.target < p.target ? 'etudes' : 'pieces';
+  const track = pickerTracks(ctx.course, ctx.tracks).etudes;
+  const subs = repertoireArea(ctx.course, { ...ctx.src, ...(track ? { track } : {}) })?.row.pieceSubs;
+  const p = subs?.find((x) => x.sub === 'pieces');
+  const e = subs?.find((x) => x.sub === 'etudes');
+  return e && p && e.counts && (e.level ?? -1) < (p.level ?? -1) ? 'etudes' : 'pieces';
 }
 
 /** The picker (§4.1): the tab, its need, up to three picks (the shelf's, then top-ups at the level), the tab list. */
