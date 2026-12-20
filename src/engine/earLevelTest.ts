@@ -64,6 +64,13 @@ function ctxOf(l: EarTestLessonDef, units: readonly TestUnit[]): TestCtx {
       const area = earAreaOfSkill(k) as EarArea | undefined;
       return r === undefined || !area ? null : earTierOfRating(area, r);
     },
+    // owner 2026-12-20 (§4.6): the Ear course's accumulated rating of a skill is its own practice evidence — sibling agreement
+    // places a skill only with it (its tier at least the agreed one); a skill with none is probed
+    practice: (k) => {
+      const r = priors[k as SkillId];
+      const area = earAreaOfSkill(k) as EarArea | undefined;
+      return r === undefined || !area ? null : earTierOfRating(area, r);
+    },
     knownArea: () => null,
     selfLevel: null,
     cleanSteps: new Set(),

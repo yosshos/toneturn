@@ -30,8 +30,15 @@ export function testEstimateOfSec(totalSec: number): { minutes: number; parts: n
 }
 /** The estimate of `units` units at the registry's take length (`takeSec`: the voice test's takes are shorter). */
 export const testEstimate = (units: number, takeSec = TAKE_SEC): { minutes: number; parts: number } => testEstimateOfSec(units * TAKES_PER_UNIT * takeSec);
-/** §4.6: two probed units of an area at one level place the rest of it (owner-approved). */
+/** §4.6: two probed units of an area at one level place a sibling — only one with its own practice evidence at that level
+ *  (owner 2026-12-20, area-level-min-rule: a sub-area is never inferred from its siblings alone; else it is probed, starting
+ *  at the siblings' level). */
 export const AREA_AGREE = 2;
+/** §4.1 (owner 2026-12-20): a known level (placed or earned) is fresh when its sub-area was practised within this many days:
+ *  the test starts AT it; stale, one step below it. A guess: a month, the span after which a skill has measurably slipped. */
+export const KNOWN_FRESH_DAYS = 28;
+/** Was the last practice (ms, null = never) within KNOWN_FRESH_DAYS of `now`? */
+export const knownFresh = (lastMs: number | null, now: number): boolean => lastMs !== null && now - lastMs <= KNOWN_FRESH_DAYS * 86_400_000;
 /** §3.6: outcomes that place a passive unit. **guess** */
 export const PASSIVE_MIN = 3;
 /** §3.6: played notes a 'notes-min' gated take needs. **guess** */
@@ -47,6 +54,12 @@ export interface TestCtx {
   known: (unitKey: string) => number | null;
   /** The area's known level (§2.3 start), null when none. */
   knownArea: (area: string) => number | null;
+  /** Owner 2026-12-20 (§4.6): the unit's own PRACTICE level (never a placement, never a sibling's); null = no practice evidence.
+   *  Sibling agreement places a unit only when this is at least the agreed level. Absent = none for every unit. */
+  practice?: (unitKey: string) => number | null;
+  /** Owner 2026-12-20 (§4.1): is the unit's known level fresh (practised within KNOWN_FRESH_DAYS)? The test starts at a fresh
+   *  known level, one step below a stale one. Absent = stale. */
+  fresh?: (unitKey: string) => boolean;
   /** The course self-placement level (course start), null when none. */
   selfLevel: number | null;
   /** Steps with a clean practice take (§2.2 cap). */
@@ -236,6 +249,9 @@ const median = (xs: readonly number[]): number | null => {
   return s[Math.floor((s.length - 1) / 2)];
 };
 
+/** Owner 2026-12-20 (area-level-min-rule): an area's estimate is its weakest placed unit, as the area level itself is. */
+const lowest = (xs: readonly number[]): number | null => (xs.length ? Math.min(...xs) : null);
+
 /** The placed level of a unit in this test (null when not placed or just starting). */
 const placedOf = (st: TestState, key: string): number | null => {
   const r = st.units[key]?.result;
@@ -250,7 +266,7 @@ function courseEstimate(st: TestState): number | null {
 /** §2.1 in reach: the unit's first level ≤ its area's estimate (else the course estimate) + 1. */
 function inReach(st: TestState, ctx: TestCtx, u: TestUnit): boolean {
   const first = u.first ?? u.levels[0];
-  const areaPlaced = median(ctx.units.filter((x) => x.area === u.area && x.key !== u.key).map((x) => placedOf(st, x.key)).filter((x): x is number => x !== null));
+  const areaPlaced = lowest(ctx.units.filter((x) => x.area === u.area && x.key !== u.key).map((x) => placedOf(st, x.key)).filter((x): x is number => x !== null));
   const est = areaPlaced ?? ctx.knownArea(u.area) ?? courseEstimate(st) ?? ctx.selfLevel ?? 1;
   return first <= est + 1;
 }
@@ -293,7 +309,7 @@ function startOf(st: TestState, ctx: TestCtx, u: TestUnit): { i: number; seeded:
   if (seed !== null) return { i: Math.max(0, snapIndex(u.levels, seed)), seeded: true };
   const known = ctx.known(u.key) ?? ctx.knownArea(u.area);
   const est = courseEstimate(st);
-  const L = known !== null ? known - 1 : est !== null ? est : ctx.selfLevel !== null ? ctx.selfLevel - 1 : 1;
+  const L = known !== null ? (ctx.fresh?.(u.key) ? known : known - 1) : est !== null ? est : ctx.selfLevel !== null ? ctx.selfLevel - 1 : 1;
   return { i: Math.max(0, snapIndex(u.levels, L)), seeded: false };
 }
 
@@ -409,6 +425,9 @@ function applyAgreement(st: TestState, ctx: TestCtx, u: TestUnit): { st: TestSta
     if (isPassive(x)) continue; // passive units read their own evidence
     const i = snapIndex(x.levels, level);
     if (i < 0) continue;
+    // owner 2026-12-20: only a unit with its own practice evidence at that level; the rest are probed (from the siblings' level)
+    const prac = ctx.practice?.(k) ?? null;
+    if (prac === null || prac < x.levels[i]) continue;
     s = setResult(s, k, { level: x.levels[i], how: 'agreed', with: ks.slice(0, AREA_AGREE) });
     placed.push(k);
   }
@@ -469,7 +488,7 @@ export function nextProbe(st0: TestState, ctx: TestCtx): Step {
       }
       if (isPassive(u) && !hasMeasure(u) && !run0?.ded) {
         // baseline = the area's passive level (its measure units' placements), snapped into V
-        const base = median(ctx.units.filter((x) => x.area === u.area && hasMeasure(x)).map((x) => placedOf(st, x.key)).filter((x): x is number => x !== null));
+        const base = lowest(ctx.units.filter((x) => x.area === u.area && hasMeasure(x)).map((x) => placedOf(st, x.key)).filter((x): x is number => x !== null));
         if (base !== null && snapIndex(u.levels, base) >= 0) {
           st = afterPassiveBase(st, ctx, u, snapIndex(u.levels, base));
           if (st.units[key]?.result) continue;

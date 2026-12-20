@@ -116,7 +116,10 @@ function runCourse(units: readonly TestUnit[], edges: ReturnType<typeof testEdge
   const ctx = ctxOf(units, edges, { secondsOf: (u) => (u.steps[0]?.id.startsWith('ear:') ? 25 : u.area === 'technique' ? 25 : u.area === 'touch' || u.area === 'time' ? 32 : 45) });
   for (let k = 0; k < count; k++) {
     const lr = makeLearner(units, prof.lo + r() * (prof.hi - prof.lo + 1), r);
-    const sim = simulate(agree ? ctx : { ...ctx, units: ctx.units }, lr, { kind: 'course' }, r, { seed: String(k) });
+    // owner 2026-12-20 (§4.6): sibling agreement places a unit only with its own practice evidence, so the simulated learners are those
+    // who practise: each unit's practice level is its true level (floored). A learner with none is probed (levelTestAgree.test.ts)
+    const prac = { practice: (key: string) => Math.max(0, Math.floor(lr.theta[key] ?? 0)) };
+    const sim = simulate(agree ? { ...ctx, ...prac } : { ...ctx, units: ctx.units }, lr, { kind: 'course' }, r, { seed: String(k) });
     const res = resultsOf(sim.st);
     t.takes += sim.takes;
     t.confirms += sim.probes.filter((p) => p.confirm).length;

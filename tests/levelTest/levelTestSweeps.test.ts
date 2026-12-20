@@ -196,7 +196,8 @@ describe('7i lt-scope', () => {
 describe('7j lt-agree', () => {
   it('two probed units at one level place the rest of their area, snapped, flagged agreed, outside the median', () => {
     const { units, edges } = fakeCatalogue();
-    const ctx = ctxOf(units, edges);
+    // owner 2026-12-20: the learner has practice evidence in every unit (levelTestAgree.test.ts: without it, no agreement)
+    const ctx = ctxOf(units, edges, { practice: () => 9 });
     const { st, probes } = drive(openLevelTest({ kind: 'area', areas: ['tech'] }, ctx, { seed: 's', catalogue: 'c' }), ctx, (_u, L) => (L <= 4 ? 'clean' : 'miss'));
     const res = resultsOf(st);
     expect(res.fingers.how).toBe('agreed');

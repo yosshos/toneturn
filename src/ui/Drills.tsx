@@ -227,7 +227,7 @@ import { drawVary, generate, hasDrawTable, itemIdOf } from '../engine/drills/gen
 import { passiveSeverity } from '../engine/levelTest/passive';
 import { loadSavedTest, saveTest } from './levelTestSaved';
 import { LevelTestScopeSheet } from './LevelTestSummary';
-import { nextProbe as ltNextProbe, nextSitting as ltNextSitting, onCatalogue as ltOnCatalogue, openLevelTest, progressOf as ltProgress, recordTake as ltRecordTake, resultsOf as ltResults, stopHere as ltStopHere, testSeed as ltSeed, type Move as LtMove, type PassiveObs as LtPassiveObs, type TestCtx as LtCtx, type TestState as LtState } from '../engine/levelTest/run';
+import { knownFresh, nextProbe as ltNextProbe, nextSitting as ltNextSitting, onCatalogue as ltOnCatalogue, openLevelTest, progressOf as ltProgress, recordTake as ltRecordTake, resultsOf as ltResults, stopHere as ltStopHere, testSeed as ltSeed, type Move as LtMove, type PassiveObs as LtPassiveObs, type TestCtx as LtCtx, type TestState as LtState } from '../engine/levelTest/run';
 import type { Outcome as LtOutcome, Scope as LtScope, TestUnit as LtUnit } from '../engine/levelTest/types';
 import { isPlacedHow, unitsRun, type UnitsRun } from '../engine/levelTest/write';
 import { stepKeys, testEdges, unitStarts } from '../engine/testUnits';
@@ -364,7 +364,7 @@ import { areaRowsByTrack } from '../engine/practice/trackScope';
 import { trackLevelsOf } from './courseProgress';
 import { unconfirmedOf } from '../engine/practice/unconfirmedOf';
 import type { PlacedState } from '../engine/practice/unconfirmed';
-import { keySubGates, useCourseView } from './courseProgress';
+import { keySubGates, practiceLevelsOf, useCourseView } from './courseProgress';
 import { stepBand, subMarksOf, type StepBand, type SubMarks } from '../engine/practice/subMarks';
 import { AreaBarCard } from './LevelBar';
 import { LockIcon, NeedsLine, openStep, RunOpens } from './ClosedStep';
@@ -5335,11 +5335,39 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
       const t = Date.parse(it.last ?? '');
       if (Number.isFinite(t)) last[it.family] = Math.max(last[it.family] ?? 0, t);
     }
+    // owner 2026-12-20 (area-level-min-rule): the known level is the placed or the earned one, fresh when its unit's families were
+    // practised within KNOWN_FRESH_DAYS (the test starts AT a fresh level, one below a stale one); sibling agreement needs the
+    // unit's own practice level
+    const prac = practiceLevelsOf(course, { drillItems: items, vocal: undefined });
+    const unitOf = new Map(units.map((u) => [u.key, u]));
+    const nowMs = Date.now();
+    const lastOfUnit = (u: { steps: readonly { family: string }[] }): number | null => {
+      const ls = [...new Set(u.steps.map((s) => s.family))].map((f) => last[f]).filter((x): x is number => x !== undefined);
+      return ls.length ? Math.max(...ls) : null;
+    };
+    const best = (...xs: (number | null | undefined)[]): number | null => {
+      const ys = xs.filter((x): x is number => typeof x === 'number');
+      return ys.length ? Math.max(...ys) : null;
+    };
     return {
       units,
       edges,
-      known: () => null,
-      knownArea: (a) => placedT(placed[a]),
+      known: (k) => {
+        const u = unitOf.get(k);
+        return u ? best(prac.subs[u.sub], (placed[u.area] as { subs?: Record<string, number> } | undefined)?.subs?.[u.sub]) : null;
+      },
+      knownArea: (a) => best(placedT(placed[a]), prac.areas[a]),
+      practice: (k) => {
+        const u = unitOf.get(k);
+        return u ? (prac.subs[u.sub] ?? null) : null;
+      },
+      fresh: (k) => {
+        const u = unitOf.get(k);
+        if (!u) return false;
+        // a unit with a level of its own is fresh by its own practice; one that falls back on its area's level, by any unit of the area
+        const own = best(prac.subs[u.sub], (placed[u.area] as { subs?: Record<string, number> } | undefined)?.subs?.[u.sub]) !== null;
+        return knownFresh(own ? lastOfUnit(u) : Math.max(0, ...units.filter((x) => x.area === u.area).map((x) => lastOfUnit(x) ?? 0)) || null, nowMs);
+      },
       retest: (a) => flagged.has(a),
       selfLevel: report === 'well' ? SELF_REPORT_WELL_TIER : null,
       cleanSteps: new Set(),

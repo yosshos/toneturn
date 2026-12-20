@@ -61,6 +61,17 @@ export function sourcesOf(progress: Pick<Progress, 'drillItems' | 'vocal'>, impr
  *  changes), the area's only where Lines has no level yet. A strong Lines sub-area is not held to the area's minimum. */
 export const studioSubLevel = (row: Pick<import('../engine/progressView').AreaRow, 'level' | 'subs'> | undefined): number | null => (row?.subs?.lines ?? row?.level ?? null);
 
+/** The learner's own practice levels of a course: per sub-area (the area rows' `subs`: practice passes only, never a placement)
+ *  and per area (the area level). The level test reads them (levelTest/run.ts TestCtx.practice, the start's known level). */
+export function practiceLevelsOf(course: CourseId, progress: Pick<Progress, 'drillItems' | 'vocal'>): { subs: Record<string, number | null>; areas: Record<string, number | null> } {
+  try {
+    const rows = courseView(course, sourcesOf(progress)).areas;
+    return { subs: Object.assign({}, ...rows.map((a) => a.subs ?? {})), areas: Object.fromEntries(rows.map((a) => [a.area, a.level])) };
+  } catch {
+    return { subs: {}, areas: {} };
+  }
+}
+
 export function improvAreaOf(course: CourseId, progress: Pick<Progress, 'drillItems' | 'vocal'>): import('../engine/progressView').AreaRow | undefined {
   try {
     return courseView(course, sourcesOf(progress)).areas.find((a) => a.area === 'improv');

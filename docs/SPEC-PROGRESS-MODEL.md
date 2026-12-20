@@ -630,6 +630,7 @@ export interface AreaLevel {
 - **`stageAFrozen[axis]`** is written once per axis, at the device's first Stage B derivation, into `ax:<course>:store`. It equals that device's Stage A rank then. Merge: max. A second device crossing the epoch later with a lower Stage A rank cannot lower it. Since Stage A records are synced and sticky, the devices converge anyway (m8).
 - **`shownAtEpoch[axis]`** = the shown level at that moment, stored the same way. §2.9 uses it.
 - **Technique** ranks like every area (owner 2026-12-15: the 2nd-best sub-area rule was removed; D1 applies to it, SM §4.3).
+- **Area level = the minimum over its required, shown sub-areas** (owner 2026-12-20, area-level-min-rule): one more condition of the one tier test (axisRank `TierChecks.subs`, wired in progressView `subMinChecks`): the area reaches t only when every sub-area required by t (first level in the learner's track, measurable on the input, a step at t) has its own level ≥ t; a required sub-area never touched counts as unmet. Practice stays per sub-area (a sub-area above its area keeps its own level for gates and the frontier); only the shown area level is held. The high-water and earned ranks never drop. The level test takes the minimum where it took the median (SPEC-LEVEL-TEST-ADAPTIVE §4.6, §6.1).
 - **The bar** comes from SM §4.5: `into` ≤ 0.95, drawn ≤ 92 %, never backward. It may be full only at `top`.
 
 **Ear:** §3.

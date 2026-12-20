@@ -4,7 +4,7 @@
 
 import { existsSync, readFileSync } from 'fs';
 import { describe, expect, it } from 'vitest';
-import { adaptEarTest, earProbeQ, earTestLesson, earTestPlan, earTestResults, replayEarTest, rungOfTier, type EarTestLessonDef } from '../../src/engine/earLevelTest';
+import { adaptEarTest, earProbeQ, earTestLesson, earTestUnits, earTestPlan, earTestResults, replayEarTest, rungOfTier, type EarTestLessonDef } from '../../src/engine/earLevelTest';
 import { earTierAnchor, earTiers } from '../../src/engine/earPlacedTier';
 import { earAreaOfSkill, type EarArea } from '../../src/engine/earAreas';
 import type { LessonDef, SkillId } from '../../src/engine/lesson';
@@ -47,10 +47,19 @@ describe('Ear course level test on the one engine', () => {
     const own = res.filter((r) => !r.derived && r.tier !== null);
     for (const r of own) expect(r.tier).toBe(Math.max(...earTiers(earAreaOfSkill(r.skill) as EarArea)));
   });
-  it('area agreement (§4.6): two skills of an area at one tier place the rest of the area, not asked', () => {
-    const s = runEar(earTestLesson(2, {})!, () => true);
-    const plan = earTestPlan(s);
-    expect(plan.skills.some((x) => x.role === 'derived' && x.asked === 0)).toBe(true);
+  it('area agreement (§4.6, owner 2026-12-20): two skills of an area at one tier place a sibling that has its own evidence at that tier, not asked; one with none is asked', () => {
+    // every skill has accumulated evidence at its area's top tier (the priors are the Ear course's practice record)
+    const priors: Partial<Record<SkillId, number>> = {};
+    for (const u of earTestUnits().filter((x) => x.probe)) {
+      const area = earAreaOfSkill(u.key) as EarArea;
+      const top = Math.max(...earTiers(area));
+      priors[u.key as SkillId] = Math.round(earTierAnchor(area, top)!);
+    }
+    const withEvidence = earTestPlan(runEar(earTestLesson(2, { priors })!, () => true));
+    expect(withEvidence.skills.some((x) => x.role === 'derived' && x.asked === 0)).toBe(true);
+    // the same learner with no practice record: nothing is inferred from siblings, every skill is probed
+    const cold = earTestPlan(runEar(earTestLesson(2, {})!, () => true));
+    expect(cold.skills.some((x) => x.role === 'derived' && x.asked === 0)).toBe(false);
   });
   it('a beginner who misses everything is "just starting" (no tier, never a zero level)', () => {
     const s = runEar(earTestLesson(3, {})!, () => false);
