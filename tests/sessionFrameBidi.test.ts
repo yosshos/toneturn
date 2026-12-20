@@ -65,7 +65,7 @@ describe('the frame isolates every range and tempo on its own (he + en)', () => 
         // each isolate is exactly one token: no list, no comma, no second token
         for (const x of isolates) expect(x, `isolate "${x}"`).toMatch(ONE);
         // the Next line: the range and the tempo are two isolates, the comma between them outside both
-        if (f.mode === 'exit') expect(html).toMatch(/<bdi dir="ltr">20–21<\/bdi>, <bdi dir="ltr">♩85<\/bdi>/);
+        if (f.mode === 'exit') expect(html).toMatch(/<bdi dir="ltr">20–21<\/bdi>, \u2060?<bdi dir="ltr">♩85<\/bdi>/); // the word joiner (glueTempo) is invisible
       });
   it('an isolate never wraps (frame.css)', () => {
     const css = readFileSync('src/ui/session/frame.css', 'utf8');

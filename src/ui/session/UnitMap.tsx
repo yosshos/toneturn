@@ -2,7 +2,7 @@
 // check), today's markers (EXIT: a dot = moved, a ring = slower; ENTRY: an outline = today's plan) and the legend, which
 // always shows. The bars map reads LTR in both languages, like a score; the legend reads in the page direction; the grid
 // map (exercises × hands) follows the page. Props only.
-import { Iso } from './Lead';
+import { HeText } from '../BidiText';
 import { useRef, type CSSProperties, type ReactElement } from 'react';
 import { fillShare, type Frame, type FrameUnit, type Lang, type UnitState } from '../../engine/sessionFrame/model';
 import { tempoShare } from '../../engine/drills/itemStatus';
@@ -50,7 +50,7 @@ export function Legend({ frame, lang }: { frame: Frame; lang: Lang }) {
       </span>
       <span>
         <i className="sf-c target tick" />
-        <Iso text={tgt} />
+        <HeText text={tgt} lang={lang} values />
       </span>
       {frame.mode === 'exit' ? (
         <span>
@@ -100,7 +100,7 @@ export function UnitMap({ frame, lang }: { frame: Frame; lang: Lang }) {
           <span />
           {cols.map((c, i) => (
             <span key={c} className="chd">
-              <Iso text={colLabels?.[i]?.[lang] ?? c} latin={lang === 'he'} />
+              <HeText text={colLabels?.[i]?.[lang] ?? c} lang={lang} values />
             </span>
           ))}
           {rows.map((r, i) => (
@@ -152,7 +152,7 @@ function RowCells({ r, label, cols, units, tick, he }: { r: string; label: strin
   return (
     <>
       <span className="rl" title={label}>
-        <Iso text={label} latin={he} />
+        <HeText text={label} lang={he ? 'he' : 'en'} values />
       </span>
       {cols.map((c) => {
         const u = units.find((x) => x.row === r && x.col === c);

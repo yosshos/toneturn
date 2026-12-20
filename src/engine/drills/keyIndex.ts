@@ -29,6 +29,7 @@ import { linkReady } from './switchFamily';
 import { BOUNDARY_DEFAULTS } from '../registry/owner';
 import type { IdsIn } from '../registry';
 import { localDayOf } from '../localDay';
+import { daysBetween, weekStartOf } from '../streak';
 import { contentTier } from '../contentTier';
 import { gateOf, rungLevelOf, rungSubOf, subWindow, type SubGates } from '../practice/subGate';
 import { STEP_SUB, type PianoSubId } from '../subAreas';
@@ -319,13 +320,9 @@ export function keySession(idx: KeyIndex, root: number, group: FacetGroup, items
   return out;
 }
 
-/** The ISO-ish week number of a date (Monday weeks), for the key of the week. */
+/** The Monday of the learner's local week (a stored key: the key of the week, a weekly nudge; never moves with the week-start setting). */
 export function weekOf(now: number | string = Date.now()): string {
-  // Monday of the learner's local week (the local day, then whole-day arithmetic on it)
-  const [y, m, dd] = localDayOf(now).split('-').map(Number);
-  const d = Date.UTC(y, m - 1, dd);
-  const day = (new Date(d).getUTCDay() + 6) % 7;
-  return new Date(d - day * 86_400_000).toISOString().slice(0, 10);
+  return weekStartOf(localDayOf(now));
 }
 
 /**
@@ -1416,7 +1413,8 @@ export function keyLadderPicks(fams: FamilyDef[], root: number, group: FacetGrou
   // sub-area owes more visits than the days left this week goes first (the most short first)
   const cov = coverageOf(gated, items, now);
   const visits = new Map(cov.short.map((x) => [x.lvl.id, x.visits]));
-  const dow = (new Date(typeof now === 'number' ? now : Date.parse(now)).getUTCDay() + 6) % 7;
+  const utcDay = new Date(typeof now === 'number' ? now : Date.parse(now)).toISOString().slice(0, 10);
+  const dow = daysBetween(weekStartOf(utcDay), utcDay);
   const daysLeft = 7 - dow;
   const owed: Record<string, number> = {};
   for (const x of all) if (visits.has(x.lvl.id)) owed[x.sub] = (owed[x.sub] ?? 0) + (WEEK_VISITS - visits.get(x.lvl.id)!);

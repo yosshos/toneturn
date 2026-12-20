@@ -11,6 +11,7 @@ import { reviewMinutes, warmMinutes } from './workout2';
 import { pickBudget, pickUnits, pieceLinkBonuses, type BudgetCand, type PieceLinkLike, type UnitCand } from './drills/select';
 import { activeTilt, TILT_MAX, type TiltAnswer } from './aiTilt';
 import { countNoun } from './plural';
+import { weekStartOf } from './streak';
 import { courseTrackIds, defaultTrackOf, hasTracks } from './styles';
 import { sharedAreaIds, subOf } from './subAreas';
 import { COLD_GAP_MS } from './measureSession';
@@ -673,13 +674,6 @@ export function noteCover(log: CoverLog, course: CourseId, at: string, axes: rea
 /** The day of a cover key (the week strip and the doses read days). */
 export const coverDayOf = (k: string): string => k.slice(0, 10);
 const dayNum = (d: string) => Math.floor(Date.parse(`${d}T12:00:00Z`) / 86400000);
-/** Monday (or Sunday, `weekStart` 0) of a day's week. */
-export function weekStartOf(day: string, weekStart = 1): string {
-  const n = dayNum(day);
-  const dow = new Date(n * 86400000).getUTCDay();
-  const back = (dow - weekStart + 7) % 7;
-  return new Date((n - back) * 86400000).toISOString().slice(0, 10);
-}
 /** A week's index (the 1× class alternates Time and Touch by it). */
 export const weekIndexOf = (day: string, weekStart = 1): number => Math.floor(Date.parse(`${weekStartOf(day, weekStart)}T12:00:00Z`) / (7 * 86400000));
 /**

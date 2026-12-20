@@ -133,7 +133,7 @@ import { SingAlongScreen } from './lazyScreens';
 import { absoluteLesson, modesLesson, MODE_ID_LEVELS, wrongNotesLesson } from '../engine/lesson';
 import { TrueFalseScreen } from './lazyScreens';
 import { FreezeToast, StreakSheet } from './Streak';
-import { canBuy, canBuyCosmetic, metRestDays, streakState } from '../engine/streak';
+import { canBuy, canBuyCosmetic, metRestDays, streakState, weekStartOf } from '../engine/streak';
 import { appearanceOf, resolvedTheme } from './themes';
 import { modesLevelFor, recommendFor } from '../engine/recommend';
 import { Fragment, useCallback, useEffect, useRef, useState, useMemo, type ReactNode } from 'react';
@@ -419,7 +419,7 @@ import { ConsentBody, RecordingsEntryCard, RecordingsScreen } from './lazyScreen
 import { applySyncedMeta, putSyncedTake, runCleanup, setRecordingContext, setRecordingPrefs, setVocalMigrationSource, subscribeRecordings, syncCandidates } from '../storage/recordings';
 import { listTakes as listOldVocalTakes } from '../storage/takes';
 import { armGameTap, keepGameTake, setRecKindHint, setRecRoute } from './recKeep';
-import { kindOfRoute, measuredMsOn, weekStart } from '../engine/practiceTime';
+import { kindOfRoute, measuredMsOn } from '../engine/practiceTime';
 import { instrumentAreaOfKind, instrumentAreaStretch, takeInWeakerArea } from '../engine/areaStretch';
 import { DAY_SHARES } from '../engine/workout2';
 import { addBandMs, bumpTake, stretchXp, takeBand, type TakeBand, type TakeCounts, type T2 } from '../engine/stretch';
@@ -3184,7 +3184,7 @@ export function App() {
    *  with the week's gains (cells, keys) for Momentum. */
   const afterTake = async (p: Progress, prev: ItemState | undefined, st: ItemState): Promise<Progress> => {
     const day = localDay(new Date());
-    const wk = weekStart(day);
+    const wk = weekStartOf(day);
     const offered: Bonus[] = [];
     // a record = beating the best from an earlier day, once per item a day (not every rung of a key session's climb)
     const rec = prev && st.cleanBpm > prev.cleanBpm ? dayRecordBonus(st, day, wk, (iso) => localDay(new Date(iso))) : null;
@@ -4451,7 +4451,7 @@ export function App() {
             .then(async (p) => {
               const goals = { daysGoal: practiceDaysOf(s), minutesGoal: weeklyGoalMin(s) };
               const mo = momentumOf(p, loadLedger(), goals, localDay(new Date()));
-              const wk = weekStart(rec.day);
+              const wk = weekStartOf(rec.day);
               if (mo.now && p.momentumWeeks?.[mo.weeks[mo.weeks.length - 1].week] !== mo.now.score) await store.patchRewards((q) => ({ ...q, momentumWeeks: { ...Object.fromEntries(Object.entries(q.momentumWeeks ?? {}).slice(-30)), [mo.weeks[mo.weeks.length - 1].week]: mo.now.score } }));
               const paid = await store.payBonuses([sessionBonus(rec, wk), ...weeklyBonuses(mo.weeks, goals)], course);
               return paid.progress;

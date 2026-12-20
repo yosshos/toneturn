@@ -5,7 +5,8 @@ import '../src/engine/topics';
 import type { PathView } from '../src/engine/path';
 import type { Settings } from '../src/storage/progress';
 import { allocate, axesOf, daTiltLine, daTiltOf, daTiltPlan, daTiltShareLine } from '../src/engine/dailyAllocation';
-import { isoWeek, TILT_MAX } from '../src/engine/aiTilt';
+import { TILT_MAX } from '../src/engine/aiTilt';
+import { isoWeekLabel as isoWeek } from '../src/engine/streak';
 import { daPlan } from '../src/ui/dailyPlan';
 
 const DAY = '2026-11-30';

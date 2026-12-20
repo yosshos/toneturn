@@ -7,6 +7,7 @@
 
 import { useRef, useState, type ReactNode } from 'react';
 import type { Point } from '../engine/progressSeries';
+import { weekStartOf } from '../engine/streak';
 import { intlTag } from '../i18n/translate';
 
 type Lang = 'he' | 'en';
@@ -347,10 +348,10 @@ export function WeeklyRing({ now, prev, lang, label, children }: { now: number; 
 }
 
 /** The practice calendar (chart 10): the last weeks as columns of 7 days, shade = minutes (one hue), names on hover. */
-export function PracticeCalendar({ days, color, lang, weeks = 12, today }: { days: Record<string, number>; color: string; lang: Lang; weeks?: number; today: string }) {
+export function PracticeCalendar({ days, color, lang, weeks = 12, today, weekStart = 1 }: { days: Record<string, number>; color: string; lang: Lang; weeks?: number; today: string; /** The learner's week start (the columns' first day); Monday when the reader has none (a teacher's class view). */ weekStart?: number }) {
   const [hover, setHover] = useState<string | null>(null);
-  const end = new Date(today + 'T00:00:00Z');
-  const start = new Date(end.getTime() - ((end.getUTCDay() + 6) % 7) * 86400000 - (weeks - 1) * 7 * 86400000);
+  const start = new Date(`${weekStartOf(today, weekStart)}T00:00:00Z`);
+  start.setUTCDate(start.getUTCDate() - (weeks - 1) * 7);
   const cols: string[][] = [];
   for (let k = 0; k < weeks; k++) cols.push(Array.from({ length: 7 }, (_, i) => new Date(start.getTime() + (k * 7 + i) * 86400000).toISOString().slice(0, 10)));
   const max = Math.max(1, ...Object.values(days));

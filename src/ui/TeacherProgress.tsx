@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react';
 import type { Snapshot } from '../engine/snapshot';
 import { areaColor } from '../engine/areaColors';
 import { weekTiles } from '../engine/progressSeries';
+import { weekStartOf as weekOf } from '../engine/streak';
 import { assignmentSpread, classAreas, minutesByDay, minutesPerDay, tempoSpread } from '../engine/classCharts';
 import type { BurnAssign } from '../engine/burnup';
 import { Card, SmallLine, StackCols } from './ProgressOverTime';
@@ -21,10 +22,6 @@ export interface StudentSnaps {
 }
 
 const addDays = (day: string, n: number) => new Date(new Date(day + 'T00:00:00Z').getTime() + n * 86400000).toISOString().slice(0, 10);
-const weekOf = (day: string) => {
-  const d = new Date(day + 'T00:00:00Z');
-  return new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 86400000).toISOString().slice(0, 10);
-};
 const mins = (s: Snapshot) => Object.values(s.minutes).reduce((a, b) => a + b, 0);
 const closed = (s: Snapshot) => Object.values(s.status).reduce((n, st) => n + (st.closed ?? 0), 0);
 

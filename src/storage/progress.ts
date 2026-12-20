@@ -22,7 +22,7 @@ import { isLog, logMinutes } from '../engine/practiceLog';
 import type { MetricKey, VibratoStyle, VoiceRange } from '../engine/vocal';
 import { memoryFactor } from '../engine/vocal';
 import type { AidMode, NoteView } from '../engine/aids';
-import { gemsEarned, gemsSpent, streakState, type Purchase, type StreakState } from '../engine/streak';
+import { gemsEarned, gemsSpent, streakState, weekStartOf, type Purchase, type StreakState } from '../engine/streak';
 import { addSessionRecord, type SessionRecord } from '../engine/practiceSession';
 import { placementUnlocks } from '../engine/recommend';
 import { outcomeOf, type InputMode, type SessionState } from '../engine/session';
@@ -56,7 +56,7 @@ import { bookDrillTake, bookGameRun, bookResult } from './practice';
 import { isXpOnly } from '../engine/xpOnly';
 import { firstRecordOfDay, fourWeeksBonus, mergePaid, momentum, payBonuses, weekGoalBonus, type Bonus, type Momentum, type PaidBonus, type WeekGains } from '../engine/momentum';
 import type { TakeCounts } from '../engine/stretch';
-import { addDay, measuredMsOn, weekStart, type PracticeLedger } from '../engine/practiceTime';
+import { addDay, measuredMsOn, type PracticeLedger } from '../engine/practiceTime';
 import { itemStatus, STATUS_ORDER } from '../engine/drills/itemStatus';
 import { resultKind } from '../engine/resultKind';
 import { normCourse, testOf, testSessionId, testXpSessionId } from '../engine/sessionIds';
@@ -2189,7 +2189,7 @@ export function withSessionRecord(p: Progress, rec: SessionRecord): Progress {
 
 /** §11.4: a week's gains, added (the week of `day`; the last 60 weeks kept). Pure. */
 export function withWeekGains(p: Progress, day: string, g: Partial<WeekGains>): Progress {
-  const wk = weekStart(day);
+  const wk = weekStartOf(day);
   const cur = p.weekGains?.[wk] ?? {};
   const next: Partial<WeekGains> = { ...cur };
   let any = false;
@@ -2236,7 +2236,7 @@ export interface WeekPractice {
 /** The last `n` weeks of practice (oldest first, the week of `today` last). Pure. */
 export function practiceWeeks(p: Progress, ledger: PracticeLedger, today: string, n: number): WeekPractice[] {
   const days = practiceDays(p);
-  const w0 = weekStart(today);
+  const w0 = weekStartOf(today);
   return Array.from({ length: n }, (_, i) => {
     const week = addDay(w0, -7 * (n - 1 - i));
     let d = 0;

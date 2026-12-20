@@ -8,7 +8,8 @@
 import type { CourseId } from './courses';
 import { learnerWeek, learnerWeekStart, type ResultLike } from './progressTime';
 import type { SessionRecord, SessionTotals } from './practiceSession';
-import { addDay, averageSession, monthTotals, msByDay, weekStart, weekTotals, yearTotal, type PracticeLedger } from './practiceTime';
+import { addDay, averageSession, monthTotals, msByDay, weekTotals, yearTotal, type PracticeLedger } from './practiceTime';
+import { weekStartOf } from './streak';
 import type { StreakState } from './streak';
 import type { Point } from './progressSeries';
 import type { T2 } from './stretch';
@@ -111,13 +112,13 @@ export function milestonesOf(x: RewardInput): Milestone[] {
   const sm = st?.milestones.find((m) => m.day === x.today && m.days === st.count);
   if (sm) out.push({ kind: 'streak', value: sm.days, rank: 60 + Math.log10(sm.days) * 5, big: sm.days >= 7 });
   // records: only against an earlier record (the first session is the sessions milestone, not a record)
-  const week = weekStart(x.today);
+  const week = weekStartOf(x.today); // the stored record's key (practiceSession bestWeek): Monday
   const month = x.today.slice(0, 7);
   if (b.bestMonth && b.bestMonth.month !== month && a.bestMonth?.month === month && a.bestMonth.ms > b.bestMonth.ms) out.push({ kind: 'bestMonth', value: Math.round(a.bestMonth.ms / 60000), rank: 55, big: true });
   if (b.bestWeek && b.bestWeek.week !== week && a.bestWeek?.week === week && a.bestWeek.ms > b.bestWeek.ms) out.push({ kind: 'bestWeek', value: Math.round(a.bestWeek.ms / 60000), rank: 50, big: false });
   if (x.rec.finished && b.finished >= 1 && x.rec.activeMs > b.longestMs && b.longestMs > 0) out.push({ kind: 'longest', value: Math.round(x.rec.activeMs / 60000), rank: 45, big: false });
   // the weekly goal reached by this session
-  const wk = weekTotals(x.ledger, x.today, 1, x.course)[0]?.ms ?? 0;
+  const wk = weekTotals(x.ledger, x.today, 1, x.course, learnerWeekStart(x.weekSettings, x.today))[0]?.ms ?? 0;
   const goal = x.weeklyGoalMin * 60000;
   if (goal > 0 && crossed(wk - x.rec.activeMs, wk, goal)) out.push({ kind: 'weekGoal', value: x.weeklyGoalMin, rank: 40, big: false });
   // the average session this week, up ≥ 2 min on last week
@@ -156,7 +157,7 @@ export const runningBest = (pts: readonly Point[]): Point[] => {
  *   3. average session: the average per week rose (the rising tail of the last 8 weeks);
  *   4. the streak calendar: the last 5 weeks.
  */
-export function chooseGraph(x: Pick<RewardInput, 'today' | 'ledger' | 'sessions' | 'improvement' | 'course'>): GraphChoice {
+export function chooseGraph(x: Pick<RewardInput, 'today' | 'ledger' | 'sessions' | 'improvement' | 'course' | 'weekSettings'>): GraphChoice {
   const im = x.improvement;
   if (im && im.pts.length >= 2) {
     const pts = runningBest(im.pts.slice(-10));
@@ -165,7 +166,7 @@ export function chooseGraph(x: Pick<RewardInput, 'today' | 'ledger' | 'sessions'
     if (last > pts[0].v && todayRaised) return { kind: 'improvement', name: im.name, unit: im.unit, pts, from: pts[0].v, to: last };
   }
   const byDay = msByDay(x.ledger);
-  const w = weekStart(x.today);
+  const w = weekStartOf(x.today, learnerWeekStart(x.weekSettings, x.today));
   const dow = Math.round((Date.parse(`${x.today}T00:00:00Z`) - Date.parse(`${w}T00:00:00Z`)) / 86400000);
   const sum = (from: string, n: number) => Array.from({ length: n }, (_, i) => byDay[addDay(from, i)] ?? 0).reduce((s, v) => s + v, 0);
   const lw = addDay(w, -7);
@@ -223,7 +224,7 @@ export function sessionReward(x: RewardInput): SessionReward {
     stretch: x.stretchMs !== undefined && minutes > 0 ? { stretchMin: Math.min(minutes, Math.round(x.stretchMs / 60000)), totalMin: minutes } : null,
     graph,
     tomorrow: x.tomorrow ?? null,
-    raiseGoal: raiseGoalAsk(weekTotals(x.ledger, x.today, 5, x.course).slice(0, -1), x.weeklyGoalMin, x.dailyMin, x.today, x.raiseAskedOn),
+    raiseGoal: raiseGoalAsk(weekTotals(x.ledger, x.today, 5, x.course, learnerWeekStart(x.weekSettings, x.today)).slice(0, -1), x.weeklyGoalMin, x.dailyMin, x.today, x.raiseAskedOn),
   };
 }
 

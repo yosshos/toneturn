@@ -11,7 +11,7 @@
 
 import { generate } from './generate';
 import { isDrumDrill, isGuitarDrill } from './events';
-import type { Hand } from './bothHandsCore';
+import { OPP, type Hand } from './bothHandsCore';
 import type { Drill } from './types';
 
 /** One note of the other hand (Drill.along). */
@@ -66,6 +66,13 @@ export function alongOf(d: Drill): readonly AlongNote[] {
   const own = new Set(mine.map(at));
   if (!d.notes.every((n) => own.has(at(n)))) return [];
   return src.notes.filter((n) => n.hand !== hand).map((n) => ({ beat: n.beat, pitch: n.pitch, dur: n.dur }));
+}
+
+/** The hand drawn grey for a one-hand step (the other hand of the asked one), null when there is no other hand to show.
+ *  The one rule the take screen and the piece coach both read (never a hand test of their own). */
+export function alongHandOf(d: Drill): Hand | null {
+  const asked = oneHandOf(d);
+  return asked && alongOf(d).length > 0 ? OPP[asked] : null;
 }
 
 const WITH = new WeakMap<Drill, Drill>();

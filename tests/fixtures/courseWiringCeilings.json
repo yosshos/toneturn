@@ -107,7 +107,6 @@
    "engine/badgeCtx.ts": 5,
    "engine/badgeTypes.ts": 1,
    "engine/courses.ts": 4,
-   "engine/courseSocial.ts": 2,
    "engine/courseStart.ts": 3,
    "engine/jazzFold.ts": 2,
    "engine/practiceSession.ts": 4,

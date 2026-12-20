@@ -17,6 +17,7 @@
 // The ledger also keeps, per item and day, how clean the takes were (the quality ledger), and the player's notes.
 
 import { normCourse, type CourseId } from './courses';
+import { weekStartOf } from './streak';
 
 export const IDLE_MS = 60_000;
 /** A tick never adds more than this (a throttled background timer must not book a long gap). */
@@ -318,22 +319,15 @@ export function measuredMsOn(l: PracticeLedger, day: string): number {
 /** Days with enough measured in-app time to count for the streak (AUDIT-5 #4). */
 export const measuredDays = (l: PracticeLedger): string[] => Object.keys(l.days).filter((d) => measuredMsOn(l, d) >= STREAK_MIN_MS);
 
-/** Monday of a local day's week (YYYY-MM-DD). */
-export function weekStart(day: string): string {
-  const [y, m, d] = day.split('-').map(Number);
-  const t = Date.UTC(y, m - 1, d);
-  const dow = (new Date(t).getUTCDay() + 6) % 7;
-  return new Date(t - dow * 86400000).toISOString().slice(0, 10);
-}
 export const addDay = (day: string, n: number): string => {
   const [y, m, d] = day.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, d) + n * 86400000).toISOString().slice(0, 10);
 };
 
-/** Week totals (Monday-based), newest last, for the last `n` weeks up to `today`. */
-export function weekTotals(l: PracticeLedger, today: string, n: number, course?: CourseId): { week: string; ms: number; quality: number; inApp: number }[] {
+/** Week totals (weeks from `weekStart`: the learner's own week start for a surface they read, else Monday), newest last, for the last `n` weeks up to `today`. */
+export function weekTotals(l: PracticeLedger, today: string, n: number, course?: CourseId, weekStart = 1): { week: string; ms: number; quality: number; inApp: number }[] {
   const out: { week: string; ms: number; quality: number; inApp: number }[] = [];
-  const w0 = weekStart(today);
+  const w0 = weekStartOf(today, weekStart);
   for (let i = n - 1; i >= 0; i--) {
     const w = addDay(w0, -7 * i);
     const s = summarize(l, w, addDay(w, 6), course);
@@ -365,7 +359,7 @@ export function yearTotal(l: PracticeLedger, today: string, course?: CourseId): 
 /** The average finished session per week (Monday-based), newest last: activeMs of the week's finished sessions ÷ their
  *  count (0 and count 0 for a week without one). */
 export function averageSession(sessions: readonly { day: string; activeMs: number; finished: boolean }[], today: string, n: number): { week: string; avgMs: number; count: number }[] {
-  const w0 = weekStart(today);
+  const w0 = weekStartOf(today);
   const out: { week: string; avgMs: number; count: number }[] = [];
   for (let i = n - 1; i >= 0; i--) {
     const w = addDay(w0, -7 * i);
@@ -378,7 +372,7 @@ export function averageSession(sessions: readonly { day: string; activeMs: numbe
 
 /** A compact line for the AI weekly summary (measured data only). */
 export function practiceDigest(l: PracticeLedger, today: string): { minutes: number; qualityMinutes: number; offAppMinutes: number; qualityShare: number | null; topSkills: string[]; lastWeekMinutes: number } {
-  const w = weekStart(today);
+  const w = weekStartOf(today);
   const s = summarize(l, w, today);
   const p = summarize(l, addDay(w, -7), addDay(w, -1));
   return {

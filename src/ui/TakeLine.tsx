@@ -5,13 +5,9 @@
 import { useState } from 'react';
 import { bandLine, type TakeBand } from '../engine/stretch';
 import { xpTakeLine, xpWhy, type XpResult } from '../engine/xp';
+import { isoTokens } from '../engine/drills/isoLatin';
+import { BidiText } from './BidiText';
 type Lang = 'he' | 'en';
-
-/** A Hebrew line with its LTR isolates (U+2066 … U+2069) drawn as <bdi dir="ltr">: one value each. */
-function Bidi({ text }: { text: string }) {
-  const parts = text.split(/\u2066([^\u2069]*)\u2069/);
-  return <>{parts.map((x, i) => (i % 2 ? <bdi key={i} dir="ltr">{x}</bdi> : x))}</>;
-}
 
 const BAND_ONLY: Record<TakeBand['band'], { he: string; en: string }> = { stretch: { he: 'מתיחה', en: 'Stretch' }, work: { he: 'עבודה', en: 'Work' }, comfort: { he: 'אזור נוחות', en: 'Comfort zone' } };
 
@@ -26,7 +22,7 @@ export function TakeLine({ tip, live, lang, defaultOpen = false }: { tip: TakeTi
   return (
     <div className="take-line">
       <p className={`drill-band b-${tip.band}`} data-band={tip.band} data-band-reason={tip.reason} {...(r?.real ? { 'data-xp': r.xp } : {})}>
-        {lang === 'he' ? <Bidi text={line.he} /> : line.en}
+        {lang === 'he' ? <BidiText text={isoTokens(line.he)} /> : line.en}
         {why.length > 0 && (
           <button type="button" className="ng-why" aria-expanded={open} onClick={() => setOpen((x) => !x)} data-why="1">
             {lang === 'he' ? 'למה?' : 'Why?'}
@@ -36,7 +32,7 @@ export function TakeLine({ tip, live, lang, defaultOpen = false }: { tip: TakeTi
       {open && why.length > 0 && (
         <p className="ng-detail take-why">
           {why.map((w, i) => (
-            <span key={i}>{lang === 'he' ? <Bidi text={w.he} /> : w.en}</span>
+            <span key={i}>{lang === 'he' ? <BidiText text={isoTokens(w.he)} /> : w.en}</span>
           ))}
         </p>
       )}

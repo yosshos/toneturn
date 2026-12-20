@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { CC, offNote, type Lang, type Mark, type Part, type Summary } from './crossCreditModel';
 import { endSitting, goToOf, onOffLines, sessionOffLines } from './dayCreditStore';
 import type { OffLine } from '../engine/dayCredit';
-import { Iso } from './session/Lead';
+import { HeText } from './BidiText';
 import './crossCredit.css';
 
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_m, k: string) => String(v[k] ?? ''));
@@ -62,7 +62,7 @@ export function CrossCreditSummary({ sum, lang, title, sub, onContinue, onMore, 
       )}
       {sub && (
         <div className="xc-sub" dir="auto">
-          <Iso text={sub} />
+          <HeText text={sub} lang={lang} values />
         </div>
       )}
       {sum.head && (
@@ -82,7 +82,7 @@ export function CrossCreditSummary({ sum, lang, title, sub, onContinue, onMore, 
             <Mk m={r.mark} />
             <div className="t">
               <b>
-                <Iso text={r.name} />
+                <HeText text={r.name} lang={lang} values />
               </b>
               {r.from && <small>{r.from}</small>}
             </div>
@@ -100,7 +100,7 @@ export function CrossCreditSummary({ sum, lang, title, sub, onContinue, onMore, 
       )}
       {sum.extra && (
         <div className="xc-sub xc-extra">
-          <Iso text={sum.extra} />
+          <HeText text={sum.extra} lang={lang} values />
         </div>
       )}
       {sum.left && (
@@ -111,7 +111,7 @@ export function CrossCreditSummary({ sum, lang, title, sub, onContinue, onMore, 
             {sum.left.items.map((x, i) => (
               <span key={i}>
                 {i > 0 && tx.then}
-                <Iso text={x} />
+                <HeText text={x} lang={lang} values />
               </span>
             ))}
             {sum.left.more > 0 && ` ${fill(tx.more, { n: sum.left.more })}`}

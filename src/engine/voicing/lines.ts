@@ -4,6 +4,7 @@
 import { NOTE_NAMES } from '../keyNames';
 import { lineFor, type Line, type LineParams, type VxDeg } from '../diagnose/lines';
 import { isoLatin, LRI, PDI } from '../drills/isoLatin';
+import { chordLabel } from '../drills/chartCells';
 import type { WhyLine } from '../drills/types';
 import { mod12, type VChord } from './chord';
 import { rolesByInterval, type VCtx } from './tensions';
@@ -85,7 +86,7 @@ const FAMILY_SUFFIX: Record<VChord['family'], string> = { maj: 'maj7', dom: '7',
 export function symbolOf(c: VChord, name: (pc: number) => string = noteName): string {
   const tri = c.family === 'maj' ? '' : c.family === 'min' ? 'm' : c.family === 'dim' ? '°' : c.family === 'sus' ? 'sus4' : FAMILY_SUFFIX[c.family];
   const suf = c.six ? (c.family === 'min' ? 'm6' : '6') : c.triad ? tri : FAMILY_SUFFIX[c.family];
-  return name(c.root) + suf;
+  return chordLabel({ root: c.root, suffix: suf, rootName: name(c.root) });
 }
 
 /**

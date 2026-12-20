@@ -8,6 +8,7 @@ import { piano } from './services';
 import { kName } from './encore/bits';
 import { isMinorLick, type Lick } from '../engine/licks';
 import type { LickUse } from '../engine/vocab';
+import { prettyChord } from '../engine/drills/chartCells';
 import '../licks.css';
 
 type Lang = 'en' | 'he';
@@ -31,7 +32,6 @@ const DEG: Record<number, { en: string; he: string }> = {
   10: { en: 'the 7th', he: 'הספטימה' },
   11: { en: 'the 7th', he: 'הספטימה' },
 };
-const prettyChord = (s: string): string => s.replace(/^([A-G])b/, '$1♭').replace('m7b5', 'm7♭5').replace('7b9', '7♭9');
 
 /** The notes of one use, from the take (its first note to its last, a little slack around them). */
 export function useNotes(f: Pick<FoundUses, 'notes'>, u: Pick<LickUse, 'beat' | 'end'>): { beat: number; midi: number; dur?: number }[] {

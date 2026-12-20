@@ -5,6 +5,8 @@
 
 import type { Drill, TakeMetrics } from '../drills/types';
 import { familyPrefixIs } from '../registry/owner';
+import { localDayOf } from '../localDay';
+import { isoWeekLabel } from '../streak';
 
 export interface GStat {
   n: number;
@@ -37,17 +39,6 @@ export const subOf = (beat: number) => {
 };
 export const bpmBand = (bpm: number) => (bpm < 80 ? 'slow' : bpm < 120 ? 'mid' : 'fast');
 
-/** ISO week key like 2026-W45. */
-export function weekKey(d: Date): string {
-  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-  const day = (t.getUTCDay() + 6) % 7;
-  t.setUTCDate(t.getUTCDate() - day + 3);
-  const y = t.getUTCFullYear();
-  const first = new Date(Date.UTC(y, 0, 4));
-  const wk = 1 + Math.round(((t.getTime() - first.getTime()) / 86400000 - 3 + ((first.getUTCDay() + 6) % 7)) / 7);
-  return `${y}-W${String(wk).padStart(2, '0')}`;
-}
-
 /**
  * Fold one performance in: onsets (quarter beats from the start), the offset of each (ms, signed; null = missed),
  * the tempo and the bar length.
@@ -55,7 +46,7 @@ export function weekKey(d: Date): string {
 export function addPerformance(g: GrooveModel, onsets: number[], offsets: (number | null)[], bpm: number, beatsPerBar: number, at: Date): GrooveModel {
   const stats = { ...g.stats };
   const weeks = { ...g.weeks };
-  const wk = weekKey(at);
+  const wk = isoWeekLabel(localDayOf(at));
   let drift = g.drift;
   const pts: { b: number; o: number }[] = [];
   const total = onsets.length ? onsets[onsets.length - 1] : 0;

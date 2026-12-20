@@ -141,6 +141,14 @@ export const isoDashRanges = (he: string): string =>
  *  number range with an en dash ("2–5": bare in an RTL line it read "5–2", "האנון מס׳ 2–5" 2026-12-18; a hyphen
  *  pattern "1-2-3-5" keeps its order bare) — isoLatin
  *  isolates "ii" and "V" apart, and the RTL line then reads "V–ii". Hebrew-only text is left as it is. */
+/** The values a line carries in either language (a tempo "♩85", a range "20–21", a share "50%", a signed amount "+4"), each as
+ *  one isolate: the session frame keeps them whole in English too (a bare "♩85" next to a Hebrew name reorders). */
+export const isoValues = (text: string): string =>
+  text
+    .split(/([⁦⁨][^⁩]*⁩)/)
+    .map((part, k) => (k % 2 ? part : part.replace(/♩\d+(?:\.\d+)?|\d+[–-]\d+|[+−]?\d+%|(?<![\w.])[+−]\d+/g, (m) => (m.startsWith('♩') ? `${LRI}${m}${PDI}` : `${FSI}${m}${PDI}`))))
+    .join('');
+
 export const isoRuns = (he: string): string =>
   he
     .split(/(\u2068[^\u2069]*\u2069)/) // a run the data already isolated (with its word joiners) stays as it is, never nested
@@ -148,4 +156,4 @@ export const isoRuns = (he: string): string =>
     .join('');
 
 const isoPlainRuns = (he: string): string =>
-  he.replace(/[A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/–-]*(?::[A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/–-]*)*(?: [A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/–-]*(?::[A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/–-]*)*)*/g, (m) => (/[A-Za-z♭♯]/.test(m) || /\d–\d/.test(m) ? `${FSI}${m}${PDI}` : m));
+  he.replace(/(?:(?<![A-Za-z0-9♭♯#°ø+/–%-])[+−](?=\d))?[A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/–-]*(?::[A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/–-]*)*(?: [A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/–-]*(?::[A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/–-]*)*)*%?/g, (m) => (/[A-Za-z♭♯]/.test(m) || /\d–\d/.test(m) || /^[+−]|%$/.test(m) ? `${FSI}${m}${PDI}` : m));

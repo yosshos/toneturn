@@ -183,6 +183,9 @@ describe('source guard: one rule, no per-family copy', () => {
   it('the piece coach draws it through the same ScoreView grey and the same legend', () => {
     const pieces = readFileSync('src/ui/Pieces.tsx', 'utf8');
     expect(pieces).toMatch(/greyHand: alongHand/);
+    // ... the grey hand is the shared rule's (otherHand.ts alongHandOf), never a hand test of the piece coach's own
+    expect(pieces).toMatch(/alongHandOf\(drill\)/);
+    expect(pieces).not.toMatch(/some\(\(n\) => n\.hand !== hand\)/);
     expect(pieces).toMatch(/<AlongLegend /);
     expect(readFileSync('src/ui/ScoreView.tsx', 'utf8')).toMatch(/data-along|dataset\.along/);
   });

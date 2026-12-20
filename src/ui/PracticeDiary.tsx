@@ -29,15 +29,11 @@ import { LineIcon } from './LineIcon';
 import { learnerWeek, learnerWeekStart } from '../engine/progressTime';
 import type { Settings } from '../storage/progress';
 import { MAJOR_KEY_NAMES } from '../engine/keyNames';
+import { HeText } from './BidiText';
 
 type Lang = 'en' | 'he';
 type L = { en: string; he: string };
 const N = ({ children }: { children: ReactNode }) => <bdi dir="ltr">{children}</bdi>;
-/** Latin runs in a label (key names, titles) go in <bdi dir="ltr"> so Hebrew lines stay ordered. */
-const Bidi = ({ text }: { text: string }) => {
-  const parts = text.split(/([A-Za-z][A-Za-z0-9♭♯#'’.\-–]*(?:\s+[A-Za-z0-9♭♯#'’.\-–]+)*)/);
-  return <>{parts.map((x, i) => (i % 2 ? <N key={i}>{x}</N> : x))}</>;
-};
 /** A duration in the reader's language, isolated (Hebrew "1 ש׳ 5 דק׳" keeps its order); Stats uses the same (Stats.Dur). */
 export const dur = (ms: number, lang: Lang) => (ms <= 0 ? '0' : fmtDuration(ms, lang));
 const Dur = ({ ms, lang }: { ms: number; lang: Lang }) => <bdi>{dur(ms, lang)}</bdi>;
@@ -283,7 +279,7 @@ function TimeTab({ lang, l, progress, today, skillNames, label, weeklyTarget, on
             <N>{KEY_N[Number(kk.split('|')[1])]}</N> <Dur ms={m} lang={lang} />
           </span>
         ));
-      return { k, label: <Bidi text={skillLabel(k, lang, skillNames, label)} />, ms, sub: keys.length ? <>{keys}</> : undefined };
+      return { k, label: <HeText text={skillLabel(k, lang, skillNames, label)} lang={lang} />, ms, sub: keys.length ? <>{keys}</> : undefined };
     });
   return (
     <div className="pd-tab" data-pd-tab="time">
@@ -388,7 +384,7 @@ export function PlateauCards({ findings, lang, progress, skillNames, label, trie
         return (
           <li key={`${f.scope}:${f.id}`} data-plateau={f.kind} data-plateau-how={f.how}>
             <span className="in-text">
-              <b><Bidi text={name} /></b>
+              <b><HeText text={name} lang={lang} /></b>
               <small>
                 <span className={`pd-tag ${f.kind}`}>{f.kind === 'plateau' ? DX.plateau[lang] : DX.fading[lang]}</span> <bdi>{f.scope === 'skill' ? '' : fill(line[lang], { now: f.now || '—', best: f.best || '—' })}</bdi>
               </small>
@@ -406,7 +402,7 @@ export function PlateauCards({ findings, lang, progress, skillNames, label, trie
       {wins.map(({ t }) => (
         <li key={`win:${t.id}`} data-plateau-broke={t.id}>
           <span className="in-text">
-            <b><Bidi text={itemLabel(`d:${t.id}`, lang, progress, label)} /></b>
+            <b><HeText text={itemLabel(`d:${t.id}`, lang, progress, label)} lang={lang} /></b>
             <small>{fill(DX.broke[lang], { d: fmtDay(t.at.slice(0, 10), lang) })}</small>
           </span>
         </li>
@@ -462,7 +458,7 @@ function QualityTab({ lang, l, progress, today, skillNames, label, findings, onP
               return (
                 <li key={id} data-pd-item={id}>
                   <span className="in-text">
-                    <b><Bidi text={itemLabel(id, lang, progress, label)} /></b>
+                    <b><HeText text={itemLabel(id, lang, progress, label)} lang={lang} /></b>
                     <small>
                       {isLesson ? <N>{`${c}/${of}`}</N> : <bdi>{c > 0 ? fill(DX.takes[lang], { n, c }) : fill(DX.takesOnly[lang], { n })}</bdi>}
                       {b > 0 && (
@@ -507,7 +503,7 @@ function DayEntry({ d, lang, progress, label, onDelete }: { d: JournalDay; lang:
         <ul className="pd-day-items">
           {items.map((it) => (
             <li key={it.id}>
-              <span><Bidi text={itemLabel(it.id, lang, progress, label)} /></span>
+              <span><HeText text={itemLabel(it.id, lang, progress, label)} lang={lang} /></span>
               <small>
                 <N>
                   {it.id.startsWith('l:') ? `${it.c}/${it.of}` : `${it.c}/${it.n}`}

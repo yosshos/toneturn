@@ -7,7 +7,7 @@ import { PaperGlyph, type GlyphKind } from './Glyph';
 import { FILM, UNIT_THEMES, unitThemeOf } from '../content/openers';
 import { ladderFamiliesFor, ladderHiddenFor, withLadderFacts } from '../engine/ladderFacts';
 import { drillSettingsOf } from './drillSettings';
-import { Iso } from './Iso';
+import { HeText } from './BidiText';
 import { courseInput } from '../engine/courses';
 import { coursePacks, jazzFocusOn, jazzStartLevel } from '../engine/jazzFold';
 import { recordStyles, tracksOf } from '../engine/trackRecord';
@@ -583,7 +583,7 @@ export function PathView2({
               </span>
             )}
             <b>
-              <Iso text={label} />
+              <HeText text={label} lang={lang} />
             </b>
             {isCur && <small className="node-go">{studioText(lang).goPill}</small>}
             {isCur && x.probe && <small className="node-tag">{tx.probe}</small>}
@@ -922,7 +922,7 @@ function MissingSheet({ x, unit, ctx, lang, title, onClose, onPractice, onFull }
       <div className="sheet step-sheet missing-sheet" role="dialog" aria-modal="true" aria-labelledby="missing-title" data-missing-sheet={x.step.id} data-missing-kind={m.kind} onClick={(e) => e.stopPropagation()}>
         <div className="ms-head">
           <h2 id="missing-title" dir="auto">
-            <Iso text={title} />
+            <HeText text={title} lang={lang} />
           </h2>
           <button className="icon-btn" onClick={onClose} aria-label={tx.close}>
             <Icon k="close" />

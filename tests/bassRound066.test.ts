@@ -19,7 +19,7 @@ import { GLYPHS } from '../src/ui/Glyph';
 import { LESSONS } from '../src/content/mini/instrument';
 import { lessonOf } from './lessonOf';
 import { hasShortName, shortName } from '../src/engine/pathNames';
-import { courseLevel, courseLevels, courseOfResult } from '../src/engine/courseSocial';
+import { courseOfResult, courseRating } from '../src/engine/courseSocial';
 import { foldRatings, type RatingEvent } from '../src/engine/rating';
 import { drillEvents } from '../src/engine/drills/events';
 import type { Drill, TakeMetrics } from '../src/engine/drills/types';
@@ -189,6 +189,7 @@ describe('new bass families and levels (0.66)', () => {
 });
 
 describe('per-course level (0.66)', () => {
+  const ratedOf = (c: Parameters<typeof courseRating>[0], r: Parameters<typeof courseRating>[1], cs?: Parameters<typeof courseRating>[2]) => ({ r: courseRating(c, r, cs) });
   const take = (family: string, instrument: 'bass' | 'drums' | 'guitar', i: number, at: string): RatingEvent[] => {
     const drill = generate({ family: family as Drill['spec']['family'], kind: family === 'b-pluck' ? 'open' : family === 'd-strokes' ? 'singles' : 'chromatic', key: 4, hands: 'R', instrument, tempo: 120 } as Drill['spec']);
     const m = { verdict: 'clean', nps: 8, accuracy: 1, cvR: 0.02, cvL: null } as unknown as TakeMetrics;
@@ -197,26 +198,25 @@ describe('per-course level (0.66)', () => {
   it('drum takes move the drums level, never the bass level', () => {
     const bassEv = Array.from({ length: 10 }, (_, i) => take('b-pluck', 'bass', i, `2026-11-0${1 + (i % 8)}T10:00:0${i}Z`));
     const r0 = foldRatings(bassEv.flat());
-    const bass0 = courseLevel('bass', r0, ['ear', 'bass', 'drums']);
+    const bass0 = ratedOf('bass', r0, ['ear', 'bass', 'drums']);
     expect(bass0.r).not.toBeNull();
-    expect(courseLevel('drums', r0, ['ear', 'bass', 'drums']).r).toBeNull();
+    expect(ratedOf('drums', r0, ['ear', 'bass', 'drums']).r).toBeNull();
     // Lots of failed drum takes: the shared instrument rating drops, the bass level does not.
     const drumEv: RatingEvent[] = Array.from({ length: 20 }, (_, i) => ({ id: `d${i}`, skill: 'instrument', difficulty: 900, correct: false, score: 0, tags: [{ skill: 'instrument', sub: 'instrument/drum-tech', w: 1 }], at: `2026-11-09T10:00:${String(i).padStart(2, '0')}Z` }));
     const r1 = foldRatings([...bassEv.flat(), ...drumEv]);
-    expect(courseLevel('bass', r1, ['ear', 'bass', 'drums']).r).toBe(bass0.r);
-    expect(courseLevel('drums', r1, ['ear', 'bass', 'drums']).r!).toBeLessThan(bass0.r!);
+    expect(ratedOf('bass', r1, ['ear', 'bass', 'drums']).r).toBe(bass0.r);
+    expect(ratedOf('drums', r1, ['ear', 'bass', 'drums']).r!).toBeLessThan(bass0.r!);
     expect(r1.instrument!.r).toBeLessThan(r0.instrument!.r);
-    expect(Object.keys(courseLevels(['ear', 'bass', 'drums'], r1))).toEqual(expect.arrayContaining(['bass', 'drums']));
   });
   it('old data without per-instrument ratings: the shared rating stands for the one instrument course only', () => {
     const legacy = { instrument: { r: 1200, n: 20, correct: 15, recent: [] } };
-    expect(courseLevel('bass', legacy, ['ear', 'bass']).r).not.toBeNull();
-    expect(courseLevel('bass', legacy, ['ear', 'bass', 'drums']).r).toBeNull();
-    expect(courseLevel('drums', legacy, ['ear', 'bass', 'drums']).r).toBeNull();
+    expect(ratedOf('bass', legacy, ['ear', 'bass']).r).not.toBeNull();
+    expect(ratedOf('bass', legacy, ['ear', 'bass', 'drums']).r).toBeNull();
+    expect(ratedOf('drums', legacy, ['ear', 'bass', 'drums']).r).toBeNull();
     // Once a sub is rated, the shared rating no longer stands in.
     const mixed = { ...legacy, 'instrument/drum-tech': { r: 900, n: 3, correct: 1, recent: [] } };
-    expect(courseLevel('bass', mixed, ['ear', 'bass']).r).toBeNull();
-    expect(courseLevel('drums', mixed, ['ear', 'drums']).r).toBe(900);
+    expect(ratedOf('bass', mixed, ['ear', 'bass']).r).toBeNull();
+    expect(ratedOf('drums', mixed, ['ear', 'drums']).r).toBe(900);
   });
 });
 

@@ -14,7 +14,8 @@ import { bgPlayer, installedApp, isIOSDevice, type BgItem, type BgLoop, type BgS
 import { midiFileOf } from '../engine/midiFile';
 import { uniqueNames, zipParts, type ZipEntry } from '../engine/zip';
 import { piano } from './services';
-import { bandEvents, Bidi, RIcon } from './Recordings';
+import { bandEvents, RIcon } from './Recordings';
+import { HeText } from './BidiText';
 
 type Lang = 'en' | 'he';
 const N = ({ children }: { children: ReactNode }) => <bdi dir="ltr">{children}</bdi>;
@@ -218,7 +219,7 @@ export function AddToPlaylistSheet({ lang, takeIds, onClose }: { lang: Lang; tak
           <li key={p.id}>
             <button className={`rec-folder-row ${done === p.id ? 'on' : ''}`} onClick={() => void add(p.id)} data-rec-addto-list={p.id}>
               <span className="grow">
-                <Bidi text={playlistName(p, lang)} />
+                <HeText text={playlistName(p, lang)} lang={lang} />
               </span>
               <small>
                 {done === p.id ? RX2.added[lang] : <N>{p.takeIds.length}</N>}
@@ -291,11 +292,11 @@ export function NowPlaying({ lang }: { lang: Lang }) {
     <div className="rec-now" data-rec-now="1" data-rec-now-playing={s.playing ? '1' : '0'}>
       <div className="rec-now-main">
         <b>
-          <Bidi text={it.title} />
+          <HeText text={it.title} lang={lang} />
           {it.clip && <N> · A–B</N>}
         </b>
         <small>
-          {s.loading ? RX2.rendering[lang] : <Bidi text={it.album} />} · <N>{mmss(s.pos)}</N>
+          {s.loading ? RX2.rendering[lang] : <HeText text={it.album} lang={lang} />} · <N>{mmss(s.pos)}</N>
         </small>
       </div>
       <div className="rec-now-tools" dir="ltr">
@@ -364,7 +365,7 @@ function PlaylistList({ lang, onBack }: { lang: Lang; onBack: () => void }) {
             <button className="rec-pl-row" onClick={() => (location.hash = `/recordings/playlist/${encodeURIComponent(p.id)}`)} data-rec-playlist={p.id}>
               <XIcon k="list" />
               <span className="grow">
-                <Bidi text={playlistName(p, lang)} />
+                <HeText text={playlistName(p, lang)} lang={lang} />
               </span>
               <small>
                 <N>{p.takeIds.length}</N> {RX2.takes[lang]}
@@ -444,7 +445,7 @@ function PlaylistView({ lang, id, onBack, onOpenTake }: { lang: Lang; id: string
           <Icon k="back" />
         </button>
         <h1>
-          <Bidi text={playlistName(p, lang)} />
+          <HeText text={playlistName(p, lang)} lang={lang} />
         </h1>
         {own && (
           <div className="rec-head-tools">
@@ -481,7 +482,7 @@ function PlaylistView({ lang, id, onBack, onOpenTake }: { lang: Lang; id: string
                   <N>{i + 1}</N>
                 </span>
                 <span className="grow">
-                  <Bidi text={takeTitle(h, lang)} />
+                  <HeText text={takeTitle(h, lang)} lang={lang} />
                   <small>
                     {h.audioId ? '' : <N>MIDI · </N>}
                     <N>{mmss(h.durationMs / 1000)}</N>

@@ -6,6 +6,7 @@
 // the route is outside the practice clock (practiceTime.ts NOT_PRACTICE).
 
 import { tempoMark } from '../engine/drills/isoLatin';
+import { HeText } from './BidiText';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { EmptyState } from './EmptyState';
 import { RIcon, type IconName } from './RecIcon';
@@ -75,17 +76,6 @@ const RX2Compare = { en: 'Compare', he: 'להשוות' };
 // ───────────────────────────── small pieces ─────────────────────────────
 
 const N = ({ children }: { children: ReactNode }) => <bdi dir="ltr">{children}</bdi>;
-/** Latin runs (chord symbols, key names, MIDI) inside a Hebrew line go in <bdi dir="ltr">. */
-export function Bidi({ text }: { text: string }) {
-  // Content titles already carry Unicode isolates (generate.ts isoLatin): each isolated run becomes a <bdi>.
-  if (text.includes('⁨')) {
-    const iso = text.split(/⁨([^⁩]*)⁩/);
-    return <>{iso.map((x, i) => (i % 2 ? <N key={i}>{x}</N> : x))}</>;
-  }
-  const parts = text.split(/([A-Za-z0-9♭♯#][A-Za-z0-9♭♯#'’.:/+\-–()]*(?:\s+[A-Za-z0-9♭♯#][A-Za-z0-9♭♯#'’.:/+\-–()]*)*)/);
-  return <>{parts.map((x, i) => (i % 2 ? <N key={i}>{x}</N> : x))}</>;
-}
-
 export { RIcon } from './RecIcon';
 
 const mmss = (s: number) => {
@@ -469,7 +459,7 @@ function Library({ lang, onBack, onOpen }: { lang: Lang; onBack: () => void; onO
                 >
                   <RIcon k="folder" size={16} />
                   <span className="grow">
-                    <Bidi text={f.name} />
+                    <HeText text={f.name} lang={lang} />
                   </span>
                   <b>
                     <N>{f.count}</N>
@@ -573,7 +563,7 @@ function TakeRow({ lang, t, bin, selecting, checked, onSel, onOpen, onMenu }: { 
       )}
       <button className="rec-take-main" onClick={selecting ? onSel : bin ? undefined : onOpen} disabled={bin && !selecting} data-rec-open={t.id}>
         <span className="rec-take-title">
-          <Bidi text={takeTitle(t, lang)} />
+          <HeText text={takeTitle(t, lang)} lang={lang} />
         </span>
         <small className="rec-take-meta">
           {dur && (
@@ -587,14 +577,14 @@ function TakeRow({ lang, t, bin, selecting, checked, onSel, onOpen, onMenu }: { 
           {res && (
             <>
               {' · '}
-              <Bidi text={res} />
+              <HeText text={res} lang={lang} />
             </>
           )}
           {t.folder && (
             <>
               {' · '}
               <span className="rec-folder-tag">
-                <RIcon k="folder" size={12} /> <Bidi text={t.folder} />
+                <RIcon k="folder" size={12} /> <HeText text={t.folder} lang={lang} />
               </span>
             </>
           )}
@@ -709,7 +699,7 @@ function TakeMenu({ lang, take, folders, onClose, onDeleted }: { lang: Lang; tak
       <button className="rec-menu-row" onClick={() => setPicking(true)} data-rec-menu-folder="1">
         <RIcon k="folder" size={16} />
         <span className="grow">{RX.folder[lang]}</span>
-        <small>{take.folder ? <Bidi text={take.folder} /> : RX.noFolder[lang]}</small>
+        <small>{take.folder ? <HeText text={take.folder} lang={lang} /> : RX.noFolder[lang]}</small>
       </button>
       <button
         className="rec-menu-row danger"
@@ -742,7 +732,7 @@ function FolderPicker({ lang, folders, current, onPick, onClose }: { lang: Lang;
             <button className={`rec-folder-row ${current === f.name ? 'on' : ''}`} onClick={() => onPick(f.name)} data-rec-pick={f.name}>
               <RIcon k="folder" size={16} />
               <span className="grow">
-                <Bidi text={f.name} />
+                <HeText text={f.name} lang={lang} />
               </span>
               <b>
                 <N>{f.count}</N>
@@ -1044,7 +1034,7 @@ function PlayerBody({ take, lang, onBack, onOpen }: { take: RecTake; lang: Lang;
         </button>
         <div className="rec-ptitle">
           <h1>
-            <Bidi text={takeTitle(take, lang)} />
+            <HeText text={takeTitle(take, lang)} lang={lang} />
           </h1>
           <small>
             <bdi>{sub}</bdi> · {take.source === 'mic' ? RX.mic[lang] : <N>MIDI</N>}
@@ -1079,7 +1069,7 @@ function PlayerBody({ take, lang, onBack, onOpen }: { take: RecTake; lang: Lang;
       <div className="rec-timerow" dir="ltr">
         <span className="t3">{mmss(pos - start)}</span>
         <button className={`chip rec-loopchip ${loopOn ? 'on' : ''}`} aria-pressed={loopOn} onClick={() => setLoopOn((x) => !x)} data-rec-loop-toggle="1" dir={lang === 'he' ? 'rtl' : 'ltr'}>
-          <RIcon k="loop" size={14} /> <Bidi text={loopLabel} />
+          <RIcon k="loop" size={14} /> <HeText text={loopLabel} lang={lang} />
         </button>
         <span className="t3">{mmss(end - start)}</span>
       </div>
@@ -1181,7 +1171,7 @@ function PlayerBody({ take, lang, onBack, onOpen }: { take: RecTake; lang: Lang;
                     <N>{dayKey(h.at).split('-').reverse().slice(0, 2).join('.')}</N> <N>{clock(h.at)}</N>
                   </span>
                   <small>
-                    <Bidi text={resultLine(h, lang)} />
+                    <HeText text={resultLine(h, lang)} lang={lang} />
                   </small>
                 </button>
               </li>
@@ -1296,7 +1286,7 @@ export function RecordingSettings({ lang, s, onChange }: { lang: Lang; s: Settin
         <span>
           {RX.keepAudio[lang]}
           <small className="field-hint">
-            <Bidi text={RX.keepAudioHint[lang]} />
+            <HeText text={RX.keepAudioHint[lang]} lang={lang} />
           </small>
         </span>
       </label>
@@ -1318,7 +1308,7 @@ export function RecordingSettings({ lang, s, onChange }: { lang: Lang; s: Settin
 }
 
 /** The voice-consent sheet's body (replaces strings.ts' consentBody, which said no recordings are kept). */
-export const ConsentBody = ({ lang }: { lang: Lang }) => <Bidi text={CONSENT_BODY[lang]} />;
+export const ConsentBody = ({ lang }: { lang: Lang }) => <HeText text={CONSENT_BODY[lang]} lang={lang} />;
 
 /** "All my recordings" from a take review or the diary (a small link, app chrome). */
 export function RecLink({ lang, className = '' }: { lang: Lang; className?: string }) {
@@ -1390,7 +1380,7 @@ export function DayRecordings({ lang, from, to = from, maxDays = 7, perDay = 3, 
                     <RIcon k={h.audioId ? 'play' : h.sung ? 'voice' : h.source === 'mic' ? 'mic' : 'keys'} size={13} />
                   </span>
                   <span className="rec-dayrec-t">
-                    <Bidi text={takeTitle(h, lang)} />
+                    <HeText text={takeTitle(h, lang)} lang={lang} />
                   </span>
                   <small>
                     <N>{clock(h.at)}</N>

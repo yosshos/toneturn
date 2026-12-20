@@ -25,6 +25,7 @@ import { withResultMinutes } from '../engine/resultMinutes';
 import { kindLabel } from './labels';
 import { RangePicker, useProgressRange } from './kit/charts/RangePicker';
 import { rangeDays } from '../engine/progressTime';
+import { weekStartOf } from '../engine/streak';
 import { MAJOR_KEY_NAMES } from '../engine/keyNames';
 
 /** What the projection needs (the app builds the matrix the same way the key screen does). */
@@ -34,11 +35,6 @@ export interface ProjectionInput {
   weekRoot: number | null;
 }
 
-/** The Monday a day's week starts on (the minutes chart's columns). */
-const weekStart = (day: string) => {
-  const d = new Date(day + 'T00:00:00Z');
-  return new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 86400000).toISOString().slice(0, 10);
-};
 
 type Lang = 'he' | 'en';
 type L = { en: string; he: string };
@@ -247,7 +243,7 @@ export function ProgressOverTime({ lang, areaName, today = localDay(new Date()),
   const ear = channelSeries(snaps, 'ear', course), read = channelSeries(snaps, 'reading', course);
   const neutral = dark ? '#9aa0a8' : '#8a8f98';
   const medTempo: Point[] | undefined = med?.length ? med.map((m) => ({ day: m.day, v: m.tempo })) : undefined;
-  const medWeeks: Record<string, number> | undefined = med?.length ? med.reduce<Record<string, number>>((acc, m) => ((acc[weekStart(m.day)] = (acc[weekStart(m.day)] ?? 0) + m.minutes), acc), {}) : undefined;
+  const medWeeks: Record<string, number> | undefined = med?.length ? med.reduce<Record<string, number>>((acc, m) => ((acc[weekStartOf(m.day, weekStartDay)] = (acc[weekStartOf(m.day, weekStartDay)] ?? 0) + m.minutes), acc), {}) : undefined;
   const medNote = med?.length ? (he ? 'קו אפור: חציון הכיתה' : 'Grey line: the class median') : null;
   // chart 4: the areas with a tempo index, up to 4 chosen in the filter (the first 4 by default)
   const tempoAreas = areas.filter((a) => tempoSeries(snaps, a).length > 1);

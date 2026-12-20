@@ -25,6 +25,7 @@ import { recordStyles } from './trackRecord';
 import type { CourseId } from './courses';
 import type { StyleId } from './styles';
 import { countNoun } from './plural';
+import { isoWeekLabel } from './streak';
 
 type L = { en: string; he: string };
 
@@ -48,18 +49,6 @@ export interface TiltAnswer {
   answer: 'yes' | 'no';
   /** The measured facts the proposal gave when answered (the new daily plan's reason line names the first). */
   reasons?: L[];
-}
-
-/** The ISO week of a local day ('2026-W48'). */
-export function isoWeek(day: string): string {
-  const d = new Date(day + 'T12:00:00Z');
-  const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
-  const wd = (t.getUTCDay() + 6) % 7;
-  t.setUTCDate(t.getUTCDate() - wd + 3);
-  const y = t.getUTCFullYear();
-  const first = new Date(Date.UTC(y, 0, 4));
-  const n = 1 + Math.round(((t.getTime() - first.getTime()) / 86400000 - 3 + ((first.getUTCDay() + 6) % 7)) / 7);
-  return `${y}-W${String(n).padStart(2, '0')}`;
 }
 
 const addDays = (day: string, n: number) => new Date(new Date(day + 'T00:00:00Z').getTime() + n * 86400000).toISOString().slice(0, 10);
@@ -92,7 +81,7 @@ export interface TiltInput {
 export function proposeTilt(inp: TiltInput): Tilt | null {
   if (inp.course !== 'keys' && inp.course !== 'guitar' && inp.course !== 'bass') return null;
   const snaps = Object.values(inp.snaps).sort((a, b) => a.day.localeCompare(b.day));
-  const week = isoWeek(inp.today);
+  const week = isoWeekLabel(inp.today);
   const from = addDays(inp.today, -WINDOW);
   const tech = (a: string) => a === `${inp.course}:technique`;
   const imp = (a: string) => a === `${inp.course}:improv` || a === 'lick';
@@ -122,7 +111,7 @@ export function proposeTilt(inp: TiltInput): Tilt | null {
 }
 
 /** The tilt the plan uses today: this week's accepted answer (0 otherwise — the plan as it always was). */
-export const activeTilt = (a: TiltAnswer | null | undefined, today: string): number => (a && a.answer === 'yes' && a.week === isoWeek(today) ? Math.max(-TILT_MAX, Math.min(TILT_MAX, a.improv)) : 0);
+export const activeTilt = (a: TiltAnswer | null | undefined, today: string): number => (a && a.answer === 'yes' && a.week === isoWeekLabel(today) ? Math.max(-TILT_MAX, Math.min(TILT_MAX, a.improv)) : 0);
 
 /** The words of a tilt: "Improvisation 30% → 35% this week". `base` is the improvisation share without a tilt. */
 export function tiltLine(t: Pick<Tilt, 'improv'>, base: number, lang: 'he' | 'en'): string {

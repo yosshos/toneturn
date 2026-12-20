@@ -13,7 +13,8 @@ import type { Snapshot } from '../engine/snapshot';
 import type { WeakArea } from '../engine/styleFocus';
 import { STYLE_TEXT } from '../engine/styles';
 import { DAY_SHARES } from '../engine/workout2';
-import { activeTilt, isoWeek, proposeTilt, tasterNudge, tiltLine } from '../engine/aiTilt';
+import { isoWeekLabel } from '../engine/streak';
+import { activeTilt, proposeTilt, tasterNudge, tiltLine } from '../engine/aiTilt';
 import { loadSnapshots } from '../storage/snapshots';
 import { setWeeklyExtra } from '../cloud/ai';
 import { matrixTierOf } from './todayTech';
@@ -34,7 +35,7 @@ export function CoachTilt({ settings: s, starts, lang, course, today, weak, onSe
   useEffect(() => {
     if (!snapshots) void loadSnapshots().then(setSnaps);
   }, [snapshots]);
-  const week = isoWeek(today);
+  const week = isoWeekLabel(today);
   const answered = s.aiTilt?.week === week ? s.aiTilt : null;
   const prev = s.aiTilt && s.aiTilt.week !== week ? s.aiTilt : null;
   const tilt = useMemo(() => (snaps ? proposeTilt({ snaps, today, course, stats: s.rotationStats, prev }) : null), [snaps, today, course, s.rotationStats, prev?.week]); // eslint-disable-line react-hooks/exhaustive-deps

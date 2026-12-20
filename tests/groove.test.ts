@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addPerformance, emptyGroove, grooveFindings, weekKey } from '../src/engine/analysis/groove';
+import { addPerformance, emptyGroove, grooveFindings } from '../src/engine/analysis/groove';
+import { isoWeekLabel } from '../src/engine/streak';
 
 describe('groove fingerprint (0.50)', () => {
   it('finds rushing after rests and speeding up across a phrase; a steady player is steady', () => {
@@ -18,7 +19,7 @@ describe('groove fingerprint (0.50)', () => {
     expect(kinds).toContain('rush:after-rest');
     expect(kinds).toContain('speeds-up:drift');
     expect(grooveFindings(s).map((f) => f.kind)).toEqual(['steady']);
-    expect(weekKey(new Date('2026-11-08'))).toBe('2026-W45');
+    expect(isoWeekLabel('2026-11-08')).toBe('2026-W45');
   });
 });
 

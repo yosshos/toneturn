@@ -7,6 +7,7 @@
 
 import type { JQId } from './topicsJazzEar';
 import { rng } from './topicKit';
+import { chordLabel } from './drills/chartCells';
 import type { DynName } from './courseSocial';
 
 /** A chord: degree above the key (semitones), quality, beats. */
@@ -255,5 +256,5 @@ export function isReharmSave(x: unknown): x is ReharmSave {
 /** A chord symbol in a key (for the reveal line): "D♭7". */
 const FLAT = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
 const QSYM: Partial<Record<JQId, string>> = { maj7: 'maj7', dom7: '7', m7: 'm7', m7b5: 'm7♭5', m6: 'm6', dim7: '°7' };
-export const chordSym = (key: number, c: RChord) => `${FLAT[mod12(key + c[0])]}${QSYM[c[1]] ?? c[1]}`;
+export const chordSym = (key: number, c: RChord) => chordLabel({ root: key + c[0], suffix: QSYM[c[1]] ?? c[1], names: FLAT });
 export const barSym = (key: number, b: RBar) => b.map((c) => chordSym(key, c)).join(' ');

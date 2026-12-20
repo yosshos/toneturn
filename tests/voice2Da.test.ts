@@ -15,8 +15,9 @@
 //   DA-COV-5: the consequence line (`belowMinimum`) ⇔ `projectWeek` < 3, and the plan carries it.
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
+import { weekStartOf } from '../src/engine/streak';
 import { daOn, daPlan, practisedAxes, vocalBlockRef, vocalSource } from '../src/ui/dailyPlan';
-import { VOICE_DA_ON, axesOf, belowMinimum, noteCover, paceOf, presetPace, projectWeek, weekStartOf, type CoverLog } from '../src/engine/dailyAllocation';
+import { VOICE_DA_ON, axesOf, belowMinimum, noteCover, paceOf, presetPace, projectWeek, type CoverLog } from '../src/engine/dailyAllocation';
 /** The voice course's preset rows (registry `rows`, SPEC-WORKOUT-SUBAREA §9.2): the learner picks one (the fixture's
  *  old style focus maps to it, §6 migration). */
 type StyleGroup = 'jazz' | 'pop' | 'classical';

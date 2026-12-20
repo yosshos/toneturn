@@ -2,7 +2,7 @@
 // filled with a check when met, half-filled when partly met, with the reached value at the end. Shown at ≥ 390 × 700 only
 // (frame.css). Props only.
 import type { FrameGoal, Lang } from '../../engine/sessionFrame/model';
-import { Iso } from './Lead';
+import { HeText } from '../BidiText';
 
 const CHK = (
   <svg viewBox="0 0 12 12" aria-hidden="true">
@@ -22,11 +22,11 @@ export function Goals({ goals, lang }: { goals: readonly FrameGoal[]; lang: Lang
             {g.state === 'met' ? CHK : null}
           </i>
           <span>
-            <Iso text={g.text[lang]} />
+            <HeText text={g.text[lang]} lang={lang} values />
           </span>
           {g.value && (
             <b>
-              <Iso text={g.value[lang]} />
+              <HeText text={g.value[lang]} lang={lang} values />
             </b>
           )}
         </div>

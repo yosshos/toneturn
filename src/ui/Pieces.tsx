@@ -11,8 +11,9 @@ import { chalLabel, chalLine, overTargetLine, ownAfterLine, ownReachedLine, ownR
 import { setCaptureContext } from '../speech/practiceCapture';
 import { recordTakeAnalysis } from '../storage/analysis';
 import { refreshProfile } from '../storage/profile';
-import { notesIn, type Piece } from '../engine/piece/score';
+import type { Piece } from '../engine/piece/score';
 import { bothHandsFeedback, bothHandsLine } from '../engine/drills/bothHandsCore';
+import { alongHandOf } from '../engine/drills/otherHand';
 import { clearMarksNow } from './MarksClear';
 import { pickedPiece, ScoreUpload, type ScorePick } from './ScoreUpload';
 import { barMastery, floorOf, retarget, writtenMap, repClean, maintOf, planProgress, reviewDue, skipSpotFree, startDay, promoteLearned, keepPiece, keptInRepertoire, addLayer, layersOpen, layersOf, hasOrn, withTouchLayer, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
@@ -1423,7 +1424,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   // the score as drawn on this instrument (guitar: one treble staff an octave above the sound; marks keep their indexes)
   const view = useMemo(() => inst.view(p), [p]); // eslint-disable-line react-hooks/exhaustive-deps
   // owner 2026-12-19: a hand-separate passage shows the other hand greyed (the one rule for every one-hand step; the piano's hands only — a guitar's parts are no hands)
-  const alongHand: 'R' | 'L' | null = inst.hands && hand && task && notesIn(p, task.from, task.to).some((n) => n.hand !== hand) ? (hand === 'R' ? 'L' : 'R') : null;
+  const alongHand: 'R' | 'L' | null = inst.hands && drill ? alongHandOf(drill) : null;
   // ... and its notes carry the marks too once the keyboard heard that hand (WaitMode's second judge)
   const alongGraded = !!alongHand && !!marks && [...marks.keys()].some((i) => p.notes[i]?.hand === alongHand);
   const mastery = useMemo(() => barMastery(plan, p.bars.length), [plan, p.bars.length]);

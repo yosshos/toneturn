@@ -8,6 +8,7 @@
 
 import type { Verdict } from './types';
 import { tuningById } from '../fretboard';
+import { chordLabel } from './chartCells';
 import { classifyVoicing, isClose, isDrop2, isDrop3, tensionsOf, vchord, type NoteClass, type VType } from '../voicing';
 import { sharedCandidates, sharedPalette, sharedRules, splitShared, type SQ } from '../voicing/build';
 
@@ -102,7 +103,7 @@ const FLAT_HE = ['דו', 'רה♭', 'רה', 'מי♭', 'מי', 'פה', 'סול�
 export const flatsFor = (key: number, minor = false): boolean => ![7, 2, 9, 4, 11].includes(mod12(minor ? key + 3 : key));
 export const pcName = (pc: number, flats = true, lang: 'en' | 'he' = 'en'): string => (lang === 'he' ? (flats ? FLAT_HE : SHARP_HE) : flats ? FLAT_EN : SHARP_EN)[mod12(pc)];
 /** Chord symbol (letters in both languages, as Israeli musicians write them). */
-export const chordSymbol = (c: VLChord, flats = true): string => c.name ?? pcName(c.root, flats) + QUAL[c.q].label;
+export const chordSymbol = (c: VLChord, flats = true): string => c.name ?? chordLabel({ root: c.root, suffix: QUAL[c.q].label, names: flats ? FLAT_EN : SHARP_EN });
 
 // ───────────────────────────── shapes ─────────────────────────────
 

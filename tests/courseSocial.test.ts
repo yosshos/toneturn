@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { isMissingArg } from '../src/cloud/social';
-import { courseLevel, courseLevels, courseOfResult, courseSetKinds, firstKind, forCourse, friendsInCourse, leagueWeekBounds, weeklyCourseXp, type ResultLike } from '../src/engine/courseSocial';
+import { courseOfResult, courseSetKinds, firstKind, forCourse, friendsInCourse, leagueWeekBounds, weeklyCourseXp, type ResultLike } from '../src/engine/courseSocial';
 import { inCourse } from '../src/engine/courses';
 import { stepCatalogue } from '../src/engine/path';
-import type { Ratings } from '../src/engine/rating';
 
 const at = '2026-11-10T10:00:00.000Z';
 const res = (lessonId: string, o: Partial<ResultLike> = {}): ResultLike => ({ lessonId, completedAt: at, xp: 10, ...o });
@@ -71,26 +70,6 @@ describe('weeklyCourseXp', () => {
   });
 });
 
-const sr = (r: number, n = 20) => ({ r, n, correct: n, recent: [] });
-describe('courseLevel', () => {
-  it('ear → the overall rating on the pp…ff scale; not measured → null', () => {
-    expect(courseLevel('ear', {}).name).toBeNull();
-    expect(courseLevel('ear', {}).i).toBe(-1);
-    const ratings = { intervals: sr(1150), chords: sr(1150), degrees: sr(1150), cadences: sr(1150) } as Ratings;
-    const l = courseLevel('ear', ratings);
-    expect(l.name).toBe('mf');
-    expect(l.next?.name).toBe('f');
-    expect(l.into).toBeGreaterThan(0);
-    expect(l.into).toBeLessThan(1);
-  });
-  it('an instrument course reads the instrument area; voice the voice area', () => {
-    const ratings = { instrument: sr(1450), singing: sr(700) } as Ratings;
-    expect(courseLevel('bass', ratings).name).toBe('ff');
-    expect(courseLevel('bass', ratings).next).toBeNull();
-    expect(courseLevel('voice', ratings).name).toBe('pp');
-    expect(courseLevels(['bass', 'voice'], ratings)).toEqual({ bass: 'ff', voice: 'pp' });
-  });
-});
 
 
 describe('friendsInCourse', () => {

@@ -10,12 +10,10 @@
 import type { Drill, DrillCalibration, ExpNote, PlayedNote, TakeMetrics, TakeRules, Verdict } from './types';
 import { analyzeTake, bassThresholds, expTimeMs, median, npsOf, tempoBand } from './analyze';
 import { meanChroma, ringCheck } from '../chroma';
-import { recognizeFromChroma, type ChordCandidate } from '../chordRecognize';
+import { recognizeFromChroma } from '../chordRecognize';
+import { chordSymbol as chordLabel } from '../chordFinder'; // a candidate's chord symbol (C, Am7, G/B): the one chord label
 
 const PC_SHARP = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
-const Q_LABEL: Record<string, string> = { M: '', m: 'm', '7': '7', maj7: 'maj7', m7: 'm7', m7b5: 'm7♭5', dim7: '°7', sus2: 'sus2', sus4: 'sus4', '5': '5', '9': '9', add9: 'add9' };
-/** A candidate's chord symbol (C, Am7, G/B). */
-const chordLabel = (c: ChordCandidate): string => `${PC_SHARP[((c.root % 12) + 12) % 12]}${Q_LABEL[c.quality] ?? ''}${c.bass !== undefined && c.bass !== c.root ? `/${PC_SHARP[((c.bass % 12) + 12) % 12]}` : ''}`;
 import { barDrift, centsOff, doubleStopMatch, swingWalk, crossingPenalty, fillLandings, ghostGapDb, ioiDrift, kickLock, lengthClass, lengthMatch, loudSdDb, oddEvenAsym, overlapMs, pocketShare, releaseAccuracy, releaseTime, ringThrough, ruleCheck, shiftGap, WALK_VARIETY, slapClass, subBias, swingRatio, zoneShift } from './bassAnalyze';
 import { tuningById } from '../fretboard';
 import { drillDrumHits } from './bandTimeline';

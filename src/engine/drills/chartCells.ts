@@ -73,6 +73,10 @@ export interface ChordParts {
   root: number;
   suffix: string;
   names?: readonly string[];
+  /** The root's text when the caller already spelled it (a key-aware name, a substitution's root): wins over `names`. */
+  rootName?: string;
+  /** A slash bass's pitch class: written "/bass" (spelled by `names`) unless it is the root itself. */
+  bass?: number;
 }
 /**
  * THE chord label (SPEC-PRESENTATION-MODES §6, PM8): every chord symbol text in the app is made here. `sym` is a chart
@@ -80,7 +84,9 @@ export interface ChordParts {
  * extName); `voicing` is a voicing name ("rootless B") put after the symbol, for a take header only (never a cell).
  */
 export function chordLabel(sym: string | ChordParts, voicing?: string | null, ext?: { pitches: readonly number[]; next?: string }): string {
-  const base = typeof sym === 'string' ? sym : (sym.names ?? PC)[((sym.root % 12) + 12) % 12] + sym.suffix;
+  const names = typeof sym === 'string' ? PC : (sym.names ?? PC);
+  const pc12 = (n: number): number => ((n % 12) + 12) % 12;
+  const base = typeof sym === 'string' ? sym : (sym.rootName ?? names[pc12(sym.root)]) + sym.suffix + (sym.bass !== undefined && pc12(sym.bass) !== pc12(sym.root) ? `/${names[pc12(sym.bass)]}` : '');
   const named = ext ? extName(base, ext.pitches, ext.next) : base;
   return voicing ? `${named} ${voicing}` : named;
 }

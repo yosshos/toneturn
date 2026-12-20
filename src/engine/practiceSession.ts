@@ -10,7 +10,7 @@ import { legacyAreaId } from './areaMap';
 import { COURSE_DEFS } from './registry';
 import type { DomainId } from './rating';
 import type { Block, BlockTarget, WorkoutRun } from './workout2';
-import { weekStart } from './practiceTime';
+import { weekStartOf } from './streak';
 
 /** 'plan', one of the course's areas, or (§12) a key, an exercise, an item, a family or the course's other share
  *  (improvise / repertoire / grooves / licks) — workout2.parseFocus. */
@@ -94,9 +94,9 @@ export function addSessionRecord(sessions: readonly SessionRecord[] | undefined,
   const t0: SessionTotals = totals ?? { finished: 0, totalMs: 0, longestMs: 0 };
   if (list.some((x) => x.id === rec.id)) return { sessions: [...list], totals: t0 };
   const next = [...list, rec].slice(-KEEP_SESSIONS);
-  const week = weekStart(rec.day);
+  const week = weekStartOf(rec.day);
   const month = rec.day.slice(0, 7);
-  const weekMs = next.filter((x) => weekStart(x.day) === week).reduce((a, x) => a + x.activeMs, 0);
+  const weekMs = next.filter((x) => weekStartOf(x.day) === week).reduce((a, x) => a + x.activeMs, 0);
   const monthMs = next.filter((x) => x.day.startsWith(month)).reduce((a, x) => a + x.activeMs, 0);
   const t: SessionTotals = {
     finished: t0.finished + (rec.finished ? 1 : 0),

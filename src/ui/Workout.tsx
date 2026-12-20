@@ -2,7 +2,6 @@
 // not lessons (practice timer, game, vocal) plus the end summary with one-tap feedback (W11).
 
 import { LineIcon } from './LineIcon';
-import { Iso } from './Iso';
 import { Icon } from './icons';
 import { WorkoutDebrief, type WorkoutDebriefProps } from './session/WorkoutDebrief';
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -13,6 +12,7 @@ import { TOPIC_GEN } from '../engine/topicKit';
 import { add, plusFive, plusFiveOffer, BETWEEN_S, blockLeftMs, blockSummary, canRescale, coverage, focusIdOf, LIMITS, moveTo, parseFocus, preset, remove, rescale, runLeftMs, setMinutes, templateStale, total, WHY_WORD, whyOf, type Block, type BlockTarget, type FocusMode, type Preset, type WorkoutRun } from '../engine/workout2';
 import { keyName } from '../engine/drills/generate';
 import { familyById } from '../engine/drills/plan';
+import { clickRun } from '../engine/drills/timeline';
 import type { FamilyId } from '../engine/drills/types';
 import type { CellState, FocusSheet } from '../engine/drills/focusSheet';
 import { ROLE_NAME } from './PracticeKeys';
@@ -28,7 +28,7 @@ import { axisName } from './dailyPlan';
 import { lw } from '../engine/levelLabel';
 import type { Pace, PaceLabel } from '../engine/dailyAllocation';
 import { isTypingTarget } from './typingTarget';
-import { BidiText } from './BidiText';
+import { BidiText, HeText } from './BidiText';
 import type { TrackId } from '../engine/styles';
 import { trackName } from './trackName';
 
@@ -577,7 +577,7 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onEdit, onReset,
             {' · '}
             {tx.first}{' '}
             <span data-plan-next="1">
-              <Iso text={nextLine} />
+              <HeText text={nextLine} lang={lang} />
             </span>
           </>
         )}
@@ -831,7 +831,7 @@ function StudioWorkoutCard({ t, lang, blocks, run, nextLine, edited, onStart, on
         </button>
       </div>
       <h2 className="wk-title">
-        <Iso text={nextLine ?? tx.title} />
+        <HeText text={nextLine ?? tx.title} lang={lang} />
       </h2>
       <ol className="st-steps">
         {blocks.map((b, i) => {
@@ -1277,8 +1277,12 @@ export function WorkoutRunScreen({ t, lang, run, onGo, onBlockDone, onSkip, onEn
   }, []);
   useEffect(() => {
     if (!metro) return;
-    const id = window.setInterval(() => void piano.play([{ midi: 76, start: 0, duration: 0.05, velocity: 0.5, perc: 'click' }], 0.1, new AbortController().signal).catch(() => {}), 60000 / bpm);
-    return () => window.clearInterval(id);
+    // the one click engine (timeline.ts clickRun): the bar's first beat accented, a slow beat's half-beat sounding; ten
+    // minutes of beats scheduled on the audio clock at once (a timer per click drifted with the page's load)
+    const beat = 60 / bpm;
+    const ctl = new AbortController();
+    void piano.play(clickRun({ beat, perBar: 4, through: Math.min(2000, Math.ceil(600 / beat)), midi: 76, take: [0.6, 0.45] }), 600, ctl.signal).catch(() => {});
+    return () => ctl.abort();
   }, [metro, bpm]);
   // SPEC-PRACTICE-SESSION §4: the last block ran out on its own — "Keep going? +5 min" once, before the end screen
   if (run.finished && plusFiveOffer(run) && onPlusFive && onFinish) {

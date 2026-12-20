@@ -115,17 +115,6 @@ export const DYN = [
 export type DynName = (typeof DYN)[number]['name'];
 export const DYN_NAMES: DynName[] = DYN.map((d) => d.name);
 
-export interface CourseLevel {
-  /** The course's rating (null = not measured yet). */
-  r: number | null;
-  /** Index into DYN, -1 when not measured. */
-  i: number;
-  name: DynName | null;
-  next: (typeof DYN)[number] | null;
-  /** 0..1 of the way to the next level (1 at the top). */
-  into: number;
-}
-
 /** The instrument courses rated on their own technique sub (0.66): piano, guitar, bass, drums. */
 export const COURSE_SUB: Record<CourseId, CourseSub | null> = { keys: 'instrument/piano-tech', guitar: 'instrument/guitar-tech', bass: 'instrument/bass-tech', drums: 'instrument/drum-tech', ear: null, voice: null };
 
@@ -145,30 +134,6 @@ export function courseRating(course: CourseId, ratings: Ratings, courses?: Cours
   }
   const v = domainValue(ratings, COURSE_AREAS[course][0])?.v;
   return v === undefined ? null : Math.round(600 + v * 1000);
-}
-
-/**
- * A course's level: ear (with or without exam prep) -> the overall rating; piano, guitar, bass and drums -> their own technique rating
- * (instrument/<x>-tech, so one instrument's playing never moves another's level); voice and jazz -> their area.
- * `courses` (the player's courses) only matters for old data without per-instrument ratings.
- */
-export function courseLevel(course: CourseId, ratings: Ratings, courses?: CourseId[]): CourseLevel {
-  const r = courseRating(course, ratings, courses);
-  const i = r === null ? -1 : DYN.reduce((a, d, k) => (r >= d.from ? k : a), 0);
-  const next = i >= 0 && i < DYN.length - 1 ? DYN[i + 1] : null;
-  const span = next && i >= 0 ? next.from - DYN[i].from : 1;
-  const into = next && r !== null && i >= 0 ? Math.max(0, Math.min(1, (r - DYN[i].from) / span)) : 1;
-  return { r, i, name: i >= 0 ? DYN[i].name : null, next, into };
-}
-
-/** The level name of each of my courses (measured ones only) - what friends see ({"bass":"mf","ear":"f"}). */
-export function courseLevels(courses: CourseId[], ratings: Ratings): Partial<Record<CourseId, DynName>> {
-  const out: Partial<Record<CourseId, DynName>> = {};
-  for (const c of courses) {
-    const n = courseLevel(c, ratings, courses).name;
-    if (n) out[c] = n;
-  }
-  return out;
 }
 
 // ---------------------------------------------------------------- friends in a course

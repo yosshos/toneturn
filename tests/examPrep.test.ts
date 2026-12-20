@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { COURSE_IDS, COURSES, courseInput, mergeFacts, migrateExamCourse, normCourse, switchCourse, type CourseId } from '../src/engine/courses';
 import { buildPath, stepCatalogue, type PathInput } from '../src/engine/path';
 import { DEFAULT_SETTINGS, migrateSettings, type Settings } from '../src/storage/progress';
-import { courseLevels, friendsInCourse, weeklyCourseXp } from '../src/engine/courseSocial';
+import { friendsInCourse, weeklyCourseXp } from '../src/engine/courseSocial';
 import { dailyQuests } from '../src/engine/quests';
 import { examCard, mockSittings } from '../src/engine/examPrep';
 import { EXAMS } from '../src/content/bagrut';
@@ -160,9 +160,7 @@ describe('per-course XP, levels and friends: exam merges into ear', () => {
     ];
     expect(weeklyCourseXp(h, new Date('2026-11-08'), new Date('2026-11-11'))).toEqual([{ course: 'ear', xp: 50 }]);
   });
-  it('the levels I send have no exam; a friend’s old exam level reads as ear', () => {
-    const lv = courseLevels(migrateSettings(legacy({ courses: ['ear', 'exam'], activeCourse: 'exam' })).courses!, { pitch: { r: 1200, rd: 80, n: 30 } } as never);
-    expect(Object.keys(lv)).not.toContain('exam');
+  it('a friend’s old exam level reads as ear', () => {
     const v = friendsInCourse([{ name: 'Me', relation: 'me' as const, course_levels: {} }, { name: 'Old', relation: 'friend' as const, course_levels: { exam: 'mf' } }], 'ear', 'p');
     expect(v.rows.map((r) => [r.name, r.level])).toEqual([
       ['Old', 'mf'],

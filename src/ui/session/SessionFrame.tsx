@@ -10,7 +10,8 @@ import { useAnyNote } from '../anyNote';
 import { Icon, type IconKey } from '../icons';
 import { AccuracyChart, accTitle } from './AccuracyTab';
 import { Goals } from './Goals';
-import { Iso, Lead } from './Lead';
+import { Lead } from './Lead';
+import { HeText } from '../BidiText';
 import { ProgressChart } from './ProgressChart';
 import { DownKey, UnitMap } from './UnitMap';
 import { ExitLevelUp } from './ExitLevelUp';
@@ -122,11 +123,11 @@ export function SessionFrame({ mode, frame: f, lang, onBack, onStart, onDone, pr
         </button>
         <div className="sf-ttl">
           <h2 dir={he ? 'rtl' : 'ltr'}>
-            <Iso text={f.title[lang]} />
+            <HeText text={f.title[lang]} lang={lang} values />
           </h2>
           {sub ? (
             <small>
-              <Iso text={sub[lang]} />
+              <HeText text={sub[lang]} lang={lang} values />
             </small>
           ) : f.session > 0 ? (
             <small>{he ? `סשן ${f.session}` : `Session ${f.session}`}</small>
@@ -135,7 +136,7 @@ export function SessionFrame({ mode, frame: f, lang, onBack, onStart, onDone, pr
         {headExtra}
       </header>
       <div className="sf-body">
-        {segs.length > 0 && <Lead kicker={mode === 'entry' ? T.plan[lang] : (f.kicker ?? T.result)[lang]} segs={segs} small={small ? <Iso text={small} /> : undefined} steps={mode === 'entry' ? f.plan?.steps?.map((s) => s[lang]) : undefined} />}
+        {segs.length > 0 && <Lead lang={lang} kicker={mode === 'entry' ? T.plan[lang] : (f.kicker ?? T.result)[lang]} segs={segs} small={small ? <HeText text={small} lang={lang} values /> : undefined} steps={mode === 'entry' ? f.plan?.steps?.map((s) => s[lang]) : undefined} />}
         {none ? (
           (f.facts?.length ?? 0) > 0 && (
             <section className="sf-card sf-facts" data-sf-facts={f.facts!.length}>
@@ -148,7 +149,7 @@ export function SessionFrame({ mode, frame: f, lang, onBack, onStart, onDone, pr
                     </dd>
                     {x.note && (
                       <small>
-                        <Iso text={x.note[lang]} />
+                        <HeText text={x.note[lang]} lang={lang} values />
                       </small>
                     )}
                   </div>
@@ -159,7 +160,7 @@ export function SessionFrame({ mode, frame: f, lang, onBack, onStart, onDone, pr
         ) : (
         <section className="sf-card" data-sf-chart-card="1">
           <div className="sf-ch-head">
-            <h3>{tab === 'acc' && spark ? accTitle(spark.kind, lang) : <Iso text={f.scope[lang]} />}</h3>
+            <h3>{tab === 'acc' && spark ? accTitle(spark.kind, lang) : <HeText text={f.scope[lang]} lang={lang} values />}</h3>
             {tab === 'progress' && last && (
               <span className="sf-val" dir="ltr" data-sf-value={Math.round(last.ready * 100)}>
                 <bdi dir="ltr">{pct(last.ready)}</bdi>
@@ -199,7 +200,7 @@ export function SessionFrame({ mode, frame: f, lang, onBack, onStart, onDone, pr
               <div className="n" key={x.words}>
                 <b dir="ltr">{x.n}</b>
                 <span>
-                  <Iso text={x.words} />
+                  <HeText text={x.words} lang={lang} values />
                 </span>
               </div>
             ))}
@@ -208,7 +209,7 @@ export function SessionFrame({ mode, frame: f, lang, onBack, onStart, onDone, pr
         {mode === 'exit' && nx && (
           <p className="sf-next" data-sf-next="1">
             <b>{nxi > 0 ? nx.slice(0, nxi + 1) : ''}</b>
-            <Iso text={nxi > 0 ? nx.slice(nxi + 1) : nx} />
+            <HeText text={nxi > 0 ? nx.slice(nxi + 1) : nx} lang={lang} values />
           </p>
         )}
         {extra}
@@ -250,7 +251,7 @@ export function SessionFrame({ mode, frame: f, lang, onBack, onStart, onDone, pr
             {ghost && (
               <button type="button" className="sf-btn ghost" onClick={ghost.go} {...ghost.data}>
                 {ghost.icon && <Icon k={ghost.icon} size={16} />}
-                <Iso text={ghost.label[lang]} />
+                <HeText text={ghost.label[lang]} lang={lang} values />
               </button>
             )}
             <button type="button" className="sf-btn pri pp-on-purple" onClick={onDone} data-debrief-done="1" {...doneData}>

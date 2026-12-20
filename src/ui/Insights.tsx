@@ -24,7 +24,8 @@ import { showsInsight } from '../engine/analysis/insightCards';
 import type { CourseId } from '../engine/courses';
 import { refreshProfile } from '../storage/profile';
 import { profileDigest, type Profile, type ProfileAction, type ProfileSource } from '../engine/analysis/profile';
-import { weekKey } from '../engine/analysis/groove';
+import { localDayOf } from '../engine/localDay';
+import { isoWeekLabel } from '../engine/streak';
 import { aiErrorText, askAi, weeklyExtraContext, type AiError } from '../cloud/ai';
 import { instrumentKeys, instrumentName, keyList, type InstrumentKeys } from '../engine/analysis/keyMastery';
 import type { FamilyId } from '../engine/drills/types';
@@ -382,7 +383,7 @@ function PlateauSection({ lang, progress, onPlateau, label }: { lang: 'en' | 'he
 }
 
 function WeeklyCoach({ lang, digest }: { lang: 'en' | 'he'; digest: ReturnType<typeof profileDigest> }) {
-  const week = weekKey(new Date());
+  const week = isoWeekLabel(localDayOf());
   const [text, setText] = useState<string | null>(() => {
     try {
       const v = JSON.parse(localStorage.getItem(WEEKLY_KEY) ?? 'null') as { week: string; lang: string; text: string } | null;
