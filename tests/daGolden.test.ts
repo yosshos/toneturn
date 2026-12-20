@@ -122,6 +122,13 @@
 // has cadences-17 open in Harmony; with the block's minutes unchanged (29) its picks shift: cadences-17 joins, voicings-8,
 // k-reharm-8 and k-dimcol-1 leave; the other 23 cells keep their order. The same single diff before and after the one-planner
 // merge (ea4ac1336^1 and ea4ac1336) and on the branch without the k-pop retag; not clock-dependent (2026-12-14, -19, -20).
+// Re-pinned 2026-12-20 (owner: never hold back an advanced player; area-level-min-rule; docs/AUDIT-AREA-LEVEL-FRONTIER-2026-12-20.md):
+// the daily allocation serves the frontier of each sub-area. Causes: (1) reviews of closed cells are capped to 30 % of a block while a
+// sub-area has an open level + 1 cell, the placed-known filler is none, an open frontier cell carries FRONTIER_NEED; (2) the offer ceiling
+// is each sub-area's own gate + the stretch, not the course tier; (3) the doses read the sub-areas that feed them (Time, Touch); (4) a
+// cell whose clean take confirms unchecked placed steps carries them. 400 of 1,270 cases, all keys (tested 129, gen 129, new 115, adv 27);
+// no guitar / bass case moved. 393 move only inside the blocks' cells; 7 `adv` paces (15 / 20 minutes) also owe the Time and Touch doses
+// (the learner's sub-areas are at Level 3+ while its areas wait on a combination item), which crowd Harmony into `waiting`.
 import { describe, expect, it } from 'vitest';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
