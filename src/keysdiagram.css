@@ -409,6 +409,24 @@
   color: var(--ink-dim, #66597d);
   border-color: var(--line, #ebe4f5);
 }
+:root .mode-ear .ear-reveal {
+  background: none;
+  border: 0;
+  padding: 6px 10px;
+  min-height: 32px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--kd-acc);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+:root .mode-ear .ear-reveal:focus-visible {
+  outline: 2px solid var(--kd-acc);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
 /* the mode word ends the take subtitle, its icon the separator; it wraps as one piece (no dot left at a line start) */
 :root .mode-word-tail {
   white-space: nowrap;
