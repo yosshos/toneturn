@@ -5,7 +5,7 @@
 // src/ui/dailyPlan.ts, which builds the blocks.
 
 import { GAP_CAP, GAP_PER_LEVEL, gapShares } from './variation/rank';
-import type { CourseId } from './courses';
+import { COURSE_IDS, type CourseId } from './courses';
 import { areasOf, legacyAreaId } from './areaMap';
 import { reviewMinutes, warmMinutes } from './workout2';
 import { pickBudget, pickUnits, pieceLinkBonuses, type BudgetCand, type PieceLinkLike, type UnitCand } from './drills/select';
@@ -21,7 +21,7 @@ import { COLD_GAP_MS } from './measureSession';
  *  planner). A candidate source hosts their segments (src/ui/dailyPlan.ts): the key × exercise matrix on keys, guitar
  *  and bass; the vocal levels on voice (SPEC-VOICE-2 §4.4); the drum families on drums; the Ear topic levels (EAR_TIER)
  *  on Ear. */
-export const DA_COURSES: readonly CourseId[] = ['keys', 'guitar', 'bass', 'voice', 'ear', 'drums'];
+export const DA_COURSES: readonly CourseId[] = COURSE_IDS;
 export const daSupported = (c: CourseId | string | undefined | null): boolean => !!c && (DA_COURSES as readonly string[]).includes(c);
 /**
  * SPEC-VOICE-2 §4.4 release gate: ON since the owner decided the voice presets (2026-12-06, DA §5.1): daily jazz / pop 25,

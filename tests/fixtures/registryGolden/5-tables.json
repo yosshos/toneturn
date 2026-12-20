@@ -42,7 +42,7 @@
    "transpose",
    "expression"
   ],
-  "da": false
+  "da": true
  },
  "styles|ear": {
   "all": [
@@ -543,7 +543,7 @@
    "time"
   ],
   "placement": null,
-  "da": false
+  "da": true
  },
  "styles|drums": {
   "all": [

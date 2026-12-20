@@ -419,6 +419,7 @@ const PARTIAL_TABLES: PartialTable[] = [
   { file: 'ui/StyleTaster.tsx', name: 'INST', keys: staticKeys('ui/StyleTaster.tsx', 'INST'), decl: { ear: na('no instrument taster'), voice: na('sung taster'), keys: ALL, guitar: ALL, bass: ALL, drums: ALL } },
   // string-keyed course tables (tsc cannot see them at all)
   { file: 'engine/courses.ts', name: 'INSTR', keys: runtimeKeys(INSTR), decl: { ear: na('not an instrument'), voice: na('voice steps are sung, not forPlays'), keys: ALL, guitar: ALL, bass: ALL, drums: ALL } },
+  { file: 'ui/dailyPlan.ts', name: 'SOURCE_OF', keys: staticKeys('ui/dailyPlan.ts', 'SOURCE_OF'), decl: { ear: ALL, voice: ALL, keys: ALL, guitar: ALL, bass: ALL, drums: ALL } },
   { file: 'ui/dailyPlan.ts', name: 'CHAIN_INSTS', keys: staticKeys('ui/dailyPlan.ts', 'CHAIN_INSTS'), decl: { ear: na('earSource, no ladder chain (topic levels)'), voice: na('vocalSource, no ladder chain'), keys: ALL, guitar: ALL, bass: ALL, drums: na('drumsSource, no ladder chain (families)') } },
 ];
 /** The inline `({ ear: null, keys: …, … } satisfies Record<CourseId, number | null>)[co] ?? NaN` badge supplies: a null course is NaN (step 6). */
@@ -679,6 +680,7 @@ const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [
   { ratchet: 'instCompare', file: 'ui/lickShared.tsx', to: 4, why: 'owner 2026-12-19: LickTrainer.tsx (nullish 3, inst 13, keyed 2) is deleted; its lick screen moved into Drills › Vocabulary (VocabLicks), the shared lick helpers (lickShared) and the one lick drill (lickRungs vocabDrill) — fewer checks in all' },
   { ratchet: 'instCompare', file: 'engine/drills/lickRungs.ts', to: 1, why: 'owner 2026-12-19: LickTrainer.tsx (nullish 3, inst 13, keyed 2) is deleted; its lick screen moved into Drills › Vocabulary (VocabLicks), the shared lick helpers (lickShared) and the one lick drill (lickRungs vocabDrill) — fewer checks in all' },
   { ratchet: 'courseCompare', file: 'ui/drillSettings.ts', to: 2, why: 'owner 2026-12-19: calOf moved out of Drills.tsx (courseCompare 4 → 2) into drillSettings, shared by Drills and the lick helpers' },
+  { ratchet: 'courseKeyedLiteral', file: 'ui/dailyPlan.ts', to: 2, why: 'SOURCE_OF (2026-12-20): every course\'s daily-plan source in one full table (replaces the course checks in daPlan; the table is in the inventory)' },
 ];
 
 /** Reviewed pattern edits against the base (stale once main has the new pattern). */
@@ -1002,7 +1004,6 @@ const DECIDE = {
   'badge E04': { ear: true, voice: true, keys: false, guitar: false, bass: false, drums: false },
   'badge E05': { ear: true, voice: true, keys: false, guitar: false, bass: false, drums: false },
   'RATED_COURSES': { ear: false, voice: false, keys: true, guitar: true, bass: true, drums: true },
-  'DA_COURSES': { ear: true, voice: true, keys: true, guitar: true, bass: true, drums: true },
   'keys only': { ear: false, voice: false, keys: true, guitar: false, bass: false, drums: false },
   'game rush-fretboard': { ear: false, voice: false, keys: false, guitar: true, bass: true, drums: false },
   'game drills': { ear: false, voice: false, keys: true, guitar: true, bass: true, drums: false },
@@ -1073,7 +1074,6 @@ const LITERAL_LISTS: ListSite[] = [
   { file: 'engine/channelPlan.ts', anchor: 'export const RATED_COURSES = ', name: 'RATED_COURSES', decide: 'RATED_COURSES', space: 'course', why: 'self-rated channel start (CourseStart, Settings)' },
   { file: 'engine/registry/index.ts', anchor: 'export const COURSE_IDS = ', name: 'COURSE_IDS (the registry)', rule: 'all' },
   { file: 'engine/registry/index.ts', anchor: 'export const INSTRUMENT_IDS = ', name: 'INSTRUMENT_IDS (the registry)', content: 'the registry\'s own instrument rows: the source every instrument union derives from (SPEC-COURSE-REGISTRY §4.1)' },
-  { file: 'engine/dailyAllocation.ts', anchor: 'export const DA_COURSES: readonly CourseId[] = ', name: 'DA_COURSES', decide: 'DA_COURSES', space: 'course', why: 'daily allocation (daSource)' },
   { file: 'engine/intakeVoice.ts', anchor: 'en: { none: [\'nothing\', \'none\', \'no\'], keys: ', i: 0, name: 'spoken intake words (keys)', content: 'words a learner says for an intake answer, not ids' },
   { file: 'engine/intakeVoice.ts', anchor: 'en: { none: [\'nothing\', \'none\', \'no\'], keys: [\'p', i: 1, name: 'spoken intake words (guitar)', content: 'words a learner says for an intake answer, not ids' },
   { file: 'engine/path.ts', anchor: 'out.push({ id: `tech:${lv.id}`, kind: \'tech\', ladder: { family: f.id, level: lv.level, ref: lv.id, instrument: \'', name: 'keys technique step forPlays', decide: 'keys only', space: 'plays', why: 'the piano technique ladder on the keys path' },

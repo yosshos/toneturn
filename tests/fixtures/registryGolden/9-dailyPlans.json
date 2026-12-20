@@ -249,12 +249,616 @@
   },
   "weekStart": 1
  },
- "drums|T10|mic=false": null,
- "drums|T10|mic=true": null,
- "drums|T30|mic=false": null,
- "drums|T30|mic=true": null,
- "drums|T60|mic=false": null,
- "drums|T60|mic=true": null,
+ "drums|T10|mic=false": {
+  "blocks": [
+   {
+    "id": "da-grooves",
+    "target": {
+     "kind": "family",
+     "family": "d-time",
+     "levels": [
+      "d-time-1"
+     ],
+     "axis": "grooves"
+    },
+    "minutes": 4
+   },
+   {
+    "id": "da-coord",
+    "target": {
+     "kind": "family",
+     "family": "d-indep",
+     "levels": [
+      "d-indep-1"
+     ],
+     "axis": "coord"
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-form",
+    "target": {
+     "kind": "family",
+     "family": "d-fills",
+     "levels": [
+      "d-fills-1"
+     ],
+     "axis": "form"
+    },
+    "minutes": 3
+   }
+  ],
+  "pace": {
+   "label": "daily",
+   "sessions": 7,
+   "minutes": 25
+  },
+  "axes": [
+   "grooves",
+   "coord",
+   "form"
+  ],
+  "waiting": [
+   "technique",
+   "byear",
+   "reading"
+  ],
+  "below": false,
+  "minimum": {
+   "sessions": 5,
+   "minutes": 15
+  },
+  "noInput": false,
+  "dose": {
+   "quota": {
+    "cls": "daily",
+    "time": 0,
+    "touch": 0
+   },
+   "on": {
+    "time": false,
+    "touch": false
+   }
+  },
+  "weekStart": 1
+ },
+ "drums|T10|mic=true": {
+  "blocks": [
+   {
+    "id": "da-grooves",
+    "target": {
+     "kind": "family",
+     "family": "d-time",
+     "levels": [
+      "d-time-1"
+     ],
+     "axis": "grooves"
+    },
+    "minutes": 4
+   },
+   {
+    "id": "da-coord",
+    "target": {
+     "kind": "family",
+     "family": "d-indep",
+     "levels": [
+      "d-indep-1"
+     ],
+     "axis": "coord"
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-form",
+    "target": {
+     "kind": "family",
+     "family": "d-fills",
+     "levels": [
+      "d-fills-1"
+     ],
+     "axis": "form"
+    },
+    "minutes": 3
+   }
+  ],
+  "pace": {
+   "label": "daily",
+   "sessions": 7,
+   "minutes": 25
+  },
+  "axes": [
+   "grooves",
+   "coord",
+   "form"
+  ],
+  "waiting": [
+   "technique",
+   "byear",
+   "reading"
+  ],
+  "below": false,
+  "minimum": {
+   "sessions": 5,
+   "minutes": 15
+  },
+  "noInput": false,
+  "dose": {
+   "quota": {
+    "cls": "daily",
+    "time": 0,
+    "touch": 0
+   },
+   "on": {
+    "time": false,
+    "touch": false
+   }
+  },
+  "weekStart": 1
+ },
+ "drums|T30|mic=false": {
+  "blocks": [
+   {
+    "id": "da-concept",
+    "target": {
+     "kind": "path",
+     "gated": true
+    },
+    "minutes": 2
+   },
+   {
+    "id": "da-grooves",
+    "target": {
+     "kind": "family",
+     "family": "d-time",
+     "levels": [
+      "d-time-1"
+     ],
+     "axis": "grooves"
+    },
+    "minutes": 7
+   },
+   {
+    "id": "da-coord",
+    "target": {
+     "kind": "family",
+     "family": "d-indep",
+     "levels": [
+      "d-indep-1"
+     ],
+     "axis": "coord"
+    },
+    "minutes": 6
+   },
+   {
+    "id": "da-form",
+    "target": {
+     "kind": "family",
+     "family": "d-fills",
+     "levels": [
+      "d-fills-1"
+     ],
+     "axis": "form"
+    },
+    "minutes": 5
+   },
+   {
+    "id": "da-technique",
+    "target": {
+     "kind": "family",
+     "family": "d-first",
+     "levels": [
+      "d-first-1"
+     ],
+     "axis": "technique"
+    },
+    "minutes": 4
+   },
+   {
+    "id": "da-byear",
+    "target": {
+     "kind": "family",
+     "family": "d-ear",
+     "levels": [
+      "d-ear-1"
+     ],
+     "axis": "byear"
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-reading",
+    "target": {
+     "kind": "family",
+     "family": "d-read",
+     "levels": [
+      "d-read-1"
+     ],
+     "axis": "reading"
+    },
+    "minutes": 3
+   }
+  ],
+  "pace": {
+   "label": "daily",
+   "sessions": 7,
+   "minutes": 25
+  },
+  "axes": [
+   "grooves",
+   "coord",
+   "form",
+   "technique",
+   "byear",
+   "reading"
+  ],
+  "waiting": [],
+  "below": false,
+  "minimum": {
+   "sessions": 5,
+   "minutes": 15
+  },
+  "noInput": false,
+  "dose": {
+   "quota": {
+    "cls": "daily",
+    "time": 0,
+    "touch": 0
+   },
+   "on": {
+    "time": false,
+    "touch": false
+   }
+  },
+  "weekStart": 1
+ },
+ "drums|T30|mic=true": {
+  "blocks": [
+   {
+    "id": "da-concept",
+    "target": {
+     "kind": "path",
+     "gated": true
+    },
+    "minutes": 2
+   },
+   {
+    "id": "da-grooves",
+    "target": {
+     "kind": "family",
+     "family": "d-time",
+     "levels": [
+      "d-time-1"
+     ],
+     "axis": "grooves"
+    },
+    "minutes": 7
+   },
+   {
+    "id": "da-coord",
+    "target": {
+     "kind": "family",
+     "family": "d-indep",
+     "levels": [
+      "d-indep-1"
+     ],
+     "axis": "coord"
+    },
+    "minutes": 6
+   },
+   {
+    "id": "da-form",
+    "target": {
+     "kind": "family",
+     "family": "d-fills",
+     "levels": [
+      "d-fills-1"
+     ],
+     "axis": "form"
+    },
+    "minutes": 5
+   },
+   {
+    "id": "da-technique",
+    "target": {
+     "kind": "family",
+     "family": "d-first",
+     "levels": [
+      "d-first-1"
+     ],
+     "axis": "technique"
+    },
+    "minutes": 4
+   },
+   {
+    "id": "da-byear",
+    "target": {
+     "kind": "family",
+     "family": "d-ear",
+     "levels": [
+      "d-ear-1"
+     ],
+     "axis": "byear"
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-reading",
+    "target": {
+     "kind": "family",
+     "family": "d-read",
+     "levels": [
+      "d-read-1"
+     ],
+     "axis": "reading"
+    },
+    "minutes": 3
+   }
+  ],
+  "pace": {
+   "label": "daily",
+   "sessions": 7,
+   "minutes": 25
+  },
+  "axes": [
+   "grooves",
+   "coord",
+   "form",
+   "technique",
+   "byear",
+   "reading"
+  ],
+  "waiting": [],
+  "below": false,
+  "minimum": {
+   "sessions": 5,
+   "minutes": 15
+  },
+  "noInput": false,
+  "dose": {
+   "quota": {
+    "cls": "daily",
+    "time": 0,
+    "touch": 0
+   },
+   "on": {
+    "time": false,
+    "touch": false
+   }
+  },
+  "weekStart": 1
+ },
+ "drums|T60|mic=false": {
+  "blocks": [
+   {
+    "id": "da-concept",
+    "target": {
+     "kind": "path",
+     "gated": true
+    },
+    "minutes": 2
+   },
+   {
+    "id": "da-grooves",
+    "target": {
+     "kind": "family",
+     "family": "d-time",
+     "levels": [
+      "d-time-1"
+     ],
+     "axis": "grooves"
+    },
+    "minutes": 16
+   },
+   {
+    "id": "da-coord",
+    "target": {
+     "kind": "family",
+     "family": "d-indep",
+     "levels": [
+      "d-indep-1"
+     ],
+     "axis": "coord"
+    },
+    "minutes": 12
+   },
+   {
+    "id": "da-form",
+    "target": {
+     "kind": "family",
+     "family": "d-fills",
+     "levels": [
+      "d-fills-1"
+     ],
+     "axis": "form"
+    },
+    "minutes": 10
+   },
+   {
+    "id": "da-technique",
+    "target": {
+     "kind": "family",
+     "family": "d-first",
+     "levels": [
+      "d-first-1"
+     ],
+     "axis": "technique"
+    },
+    "minutes": 9
+   },
+   {
+    "id": "da-byear",
+    "target": {
+     "kind": "family",
+     "family": "d-ear",
+     "levels": [
+      "d-ear-1"
+     ],
+     "axis": "byear"
+    },
+    "minutes": 6
+   },
+   {
+    "id": "da-reading",
+    "target": {
+     "kind": "family",
+     "family": "d-read",
+     "levels": [
+      "d-read-1"
+     ],
+     "axis": "reading"
+    },
+    "minutes": 5
+   }
+  ],
+  "pace": {
+   "label": "daily",
+   "sessions": 7,
+   "minutes": 25
+  },
+  "axes": [
+   "grooves",
+   "coord",
+   "form",
+   "technique",
+   "byear",
+   "reading"
+  ],
+  "waiting": [],
+  "below": false,
+  "minimum": {
+   "sessions": 5,
+   "minutes": 15
+  },
+  "noInput": false,
+  "dose": {
+   "quota": {
+    "cls": "daily",
+    "time": 0,
+    "touch": 0
+   },
+   "on": {
+    "time": false,
+    "touch": false
+   }
+  },
+  "weekStart": 1
+ },
+ "drums|T60|mic=true": {
+  "blocks": [
+   {
+    "id": "da-concept",
+    "target": {
+     "kind": "path",
+     "gated": true
+    },
+    "minutes": 2
+   },
+   {
+    "id": "da-grooves",
+    "target": {
+     "kind": "family",
+     "family": "d-time",
+     "levels": [
+      "d-time-1"
+     ],
+     "axis": "grooves"
+    },
+    "minutes": 16
+   },
+   {
+    "id": "da-coord",
+    "target": {
+     "kind": "family",
+     "family": "d-indep",
+     "levels": [
+      "d-indep-1"
+     ],
+     "axis": "coord"
+    },
+    "minutes": 12
+   },
+   {
+    "id": "da-form",
+    "target": {
+     "kind": "family",
+     "family": "d-fills",
+     "levels": [
+      "d-fills-1"
+     ],
+     "axis": "form"
+    },
+    "minutes": 10
+   },
+   {
+    "id": "da-technique",
+    "target": {
+     "kind": "family",
+     "family": "d-first",
+     "levels": [
+      "d-first-1"
+     ],
+     "axis": "technique"
+    },
+    "minutes": 9
+   },
+   {
+    "id": "da-byear",
+    "target": {
+     "kind": "family",
+     "family": "d-ear",
+     "levels": [
+      "d-ear-1"
+     ],
+     "axis": "byear"
+    },
+    "minutes": 6
+   },
+   {
+    "id": "da-reading",
+    "target": {
+     "kind": "family",
+     "family": "d-read",
+     "levels": [
+      "d-read-1"
+     ],
+     "axis": "reading"
+    },
+    "minutes": 5
+   }
+  ],
+  "pace": {
+   "label": "daily",
+   "sessions": 7,
+   "minutes": 25
+  },
+  "axes": [
+   "grooves",
+   "coord",
+   "form",
+   "technique",
+   "byear",
+   "reading"
+  ],
+  "waiting": [],
+  "below": false,
+  "minimum": {
+   "sessions": 5,
+   "minutes": 15
+  },
+  "noInput": false,
+  "dose": {
+   "quota": {
+    "cls": "daily",
+    "time": 0,
+    "touch": 0
+   },
+   "on": {
+    "time": false,
+    "touch": false
+   }
+  },
+  "weekStart": 1
+ },
  "bass|bass|T10|mic=false": {
   "blocks": [
    {
