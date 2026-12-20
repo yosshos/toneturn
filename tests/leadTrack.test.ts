@@ -1,7 +1,7 @@
 // SPEC-MULTI-TRACK v0.2 §3.1, §3.6 (owner Q3, Q8 2026-12-15), MT7 engine: the lead track rotation and the per-track ledger.
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
-import { dayRowsOf, leadShareOf, leadTrackOf, leadWeights, ledgerFromDays, ledgerMinutes, logTrackMinutes, minutesByTrack, neglectedTrack, leadPicked, weekTrackMinutes, trackFilterChips, trackChoiceOf, withTrackChoice, nextTrackChoice, sessionTrackWeights, type LeadState, type TrackMinutes } from '../src/engine/leadTrack';
+import { dayRowsOf, leadShareOf, leadTrackOf, leadWeights, ledgerFromDays, ledgerMinutes, logTrackMinutes, minutesByTrack, neglectedTrack, leadPicked, weekTrackMinutes, trackFilterChips, trackChoiceOf, withTrackChoice, sessionTrackWeights, type LeadState, type TrackMinutes } from '../src/engine/leadTrack';
 import { axesOf } from '../src/engine/dailyAllocation';
 import { sharedAreaIds } from '../src/engine/subAreas';
 import type { DayCreditDay } from '../src/engine/dayCredit';
@@ -161,14 +161,5 @@ describe('SPEC-WORKOUT-PICKER §12.1: the track filter for today', () => {
     // the other track's own areas drop out today
     const clOnly = axesOf('keys', ['classical']).filter((a) => !solo.some((b) => b.id === a.id)).map((a) => a.id);
     for (const id of clOnly) expect(sh(jz, id)).toBe(0);
-  });
-  it('the one-tap next track: from All the track after the lead, then the next chip, the last back to All', () => {
-    expect(nextTrackChoice(null, T3, day(7), 'classical')).toBe('pop');
-    expect(nextTrackChoice(null, T3, day(7), 'pop')).toBe('jazz');
-    let st: LeadState = withTrackChoice(null, T3, day(7), 'classical');
-    expect(nextTrackChoice(st, T3, day(7), 'classical')).toBe('pop');
-    st = withTrackChoice(st, T3, day(7), 'pop');
-    expect(nextTrackChoice(st, T3, day(7), 'pop')).toBe('all');
-    expect(nextTrackChoice(null, ['jazz'], day(7), 'jazz')).toBe('all');
   });
 });

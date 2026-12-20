@@ -78,19 +78,6 @@ export function withTrackChoice(st: LeadState | null | undefined, tracks: readon
   return choice !== 'all' && trackFilterChips(tracks).includes(choice) ? { ...rest, only: { s: session, to: choice } } : rest;
 }
 
-/** §12.1 the one-tap "next track" (the old swap button's place until the chips have a mockup): from "All" the track after
- *  today's lead; from a track the next chip in order, the last one back to "All". */
-export function nextTrackChoice(st: LeadState | null | undefined, tracks: readonly TrackId[], session: string, lead: TrackId): TrackChoice {
-  const chips = trackFilterChips(tracks);
-  if (!chips.length) return 'all';
-  const cur = trackChoiceOf(st, tracks, session);
-  if (cur === 'all') {
-    const ts = chips.slice(1) as TrackId[];
-    return ts[(Math.max(0, ts.indexOf(lead)) + 1) % ts.length];
-  }
-  return chips[(chips.indexOf(cur) + 1) % chips.length];
-}
-
 /** The V and O minutes per track over the last `n` sessions of a course (sessions ordered by day, then key). */
 export function ledgerMinutes(ledger: readonly TrackMinutes[] | undefined, course: CourseId, n = LEDGER_SESSIONS, before?: string): Partial<Record<TrackId, number>> {
   const xs = (ledger ?? []).filter((e) => e.c === course && (before === undefined || e.s !== before));

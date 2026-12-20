@@ -51,6 +51,9 @@ export interface Shelf {
   picks: ShelfPick[];
   /** What each library piece would fill (empty = nothing new). */
   fills: Map<string, Fill[]>;
+  /** The pieces near the target the learner has no record of, in the exercises' order (the picker's top-up when fewer
+   *  than three fill something, SPEC-WORKOUT-PICKER §3.3; no ranking of its own). */
+  near: { exId: string; tier: number }[];
 }
 
 export interface LadderPiece {
@@ -83,9 +86,11 @@ export function shelfOf(row: Pick<AreaRow, 'bar' | 'round'> & { level?: number |
   const have = new Set(passes.map((p) => p.exerciseId));
   const fills = new Map<string, Fill[]>();
   const picks: ShelfPick[] = [];
+  const near: Shelf['near'] = [];
   for (const e of pickLimit > 0 ? exercises : []) {
     // §6.1 "near the learner's level": a piece far above the target is no pick for it (it would count, but not now)
     if (have.has(e.id) || e.tier > target + NEAR) continue;
+    near.push({ exId: e.id, tier: e.tier });
     const key = e.keySet?.[0] ?? null;
     const hyp: AxisPass = { exerciseId: e.id, tier: e.tier, key, at: now, ...(e.cls ? { cls: e.cls } : {}), ...(e.period ? { period: e.period } : {}) };
     const g2 = tierGaps(exercises, [...passes, hyp], target, rule.conditions, true, rule.tierChecks);
@@ -108,7 +113,7 @@ export function shelfOf(row: Pick<AreaRow, 'bar' | 'round'> & { level?: number |
   // owner 2026-12-14: among picks that tie on level and key (and on the ranks above them: the piece under way, how much it
   // fills), with the same fills and a similar length, a syllabus piece first (library/syllabus.ts, the one rule)
   const ranked = syllabusFirst(picks, (p) => `${lead?.has(p.exId) ? 0 : 1}|${p.fills.length}|${p.tier}|${p.key ?? '-'}`, (p) => p.exId, (p) => p.fills);
-  return { target, done, need: gaps.need, have: rule.tierChecks?.parts ? gaps.have : Math.min(done.length, gaps.need), missing: gaps.missing, parts: gaps.parts ?? [], present, picks: ranked.slice(0, pickLimit), fills };
+  return { target, done, need: gaps.need, have: rule.tierChecks?.parts ? gaps.have : Math.min(done.length, gaps.need), missing: gaps.missing, parts: gaps.parts ?? [], present, picks: ranked.slice(0, pickLimit), fills, near };
 }
 
 /** The one "what's missing" of a piece-fed area's next level (the area page, the skill-map row, the "My pieces" header,

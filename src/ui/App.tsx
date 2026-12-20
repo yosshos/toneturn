@@ -3,7 +3,7 @@ import { countNoun } from '../engine/plural';
 import { challengeFor } from '../engine/ranks';
 import { SoundBlocked } from './SoundBlocked';
 import { TodayAssigned } from './TodayCards';
-import { TodayRefreshCard } from './RepShelf';
+import { libraryOrderOf, TodayRefreshCard } from './RepShelf';
 import { courseView, compingLearner } from '../engine/progressView';
 import { RoundResultLine } from './FreshRound';
 import type { GapTarget } from '../engine/practice/keyGaps';
@@ -183,7 +183,12 @@ import { summaryOf } from './crossCreditModel';
 import { atOf, itemShape, SITTING_GAP_MS, SKILL_ITEM, usedOf, type DayPlan, type OffLine, type PlanBlock, type TakeFact } from '../engine/dayCredit';
 import { progressStores, registerProgressStores, sourcesOf } from './courseProgress';
 import { hasTracks, shownTracks } from '../engine/tracks';
-import { dayRowsOf, ledgerFromDays, nextTrackChoice, withTrackChoice } from '../engine/leadTrack';
+import { dayRowsOf, ledgerFromDays, trackChoiceOf, trackFilterChips, withTrackChoice, type TrackChoice } from '../engine/leadTrack';
+import { RepPicker, shortTitle } from './RepPicker';
+import { pickerOf, type PickSub, type WorkoutPick } from '../engine/workoutPick';
+import { tuneRoleName } from './tuneRoleName';
+import { trackName as trackNameOf } from './trackName';
+import { libraryItem as libItemOf } from '../content/classicalLibrary';
 import { sharedAreas } from '../engine/trackLevels';
 import { blockRoundItems, levelKeyOfText, type BlockItem, studioSessionsOf } from '../engine/improvEvidence';
 import { axisReaders } from '../storage/axisRows';
@@ -340,7 +345,7 @@ import { loadSlot, parsePathStepKey, pathStepKey, saveSlot } from '../storage/re
 import { drillStartOf, legacyStarts, voiceDone, voiceKeptOpen, voiceStickyRefs } from '../storage/drillStarts';
 import { voiceAxisPractiseRef } from '../engine/voiceTier';
 import { assignRunKey, hasCoachRun, loadOpenRun, loadQueueIds } from '../storage/coachRun';
-import { addSessionRecord, clampDaily, dailyMinutesOf, legacyRunSlotKey, pickRun, practiceDaysOf, runSlotKey, sessionRecordOf, todayEditsFor, todayFocusFor, weeklyGoalMin, withTodayEdits, type SessionFocus } from '../engine/practiceSession';
+import { addSessionRecord, clampDaily, dailyMinutesOf, legacyRunSlotKey, pickRun, practiceDaysOf, runSlotKey, sessionRecordOf, todayEditsFor, todayFocusFor, todayMinutesFor, weeklyGoalMin, withTodayEdits, withTodayMinutes, type SessionFocus } from '../engine/practiceSession';
 import { AllLessons, newlyTicked, nodeTitle, stepTitle, useMasteryView, usePathView, useTickWriter } from './Path';
 import { dayNumber, daysOf, daysRows, tickKey } from '../storage/testRows';
 import { unconfirmedOf } from '../engine/practice/unconfirmedOf';
@@ -385,7 +390,7 @@ import { engineArg, engineHash, isEngineRoute, legacyPracticeHash, practiceRoute
 import { stepChannelOf, type StepChannel } from '../engine/stepChannel';
 import { itemOfAssign, parseDrillRef, scaleFormsFor } from '../engine/itemAssign';
 import { rungKeyOf, stepLickOf } from './itemRoutes';
-import { chartOfLevel, chartOfPiece, parsePieceKey, pieceDrillCourse, pieceKey, repDueKey, whereInPath, type LibEntry, type PieceAction } from '../engine/repLibrary';
+import { chartOfLevel, chartOfPiece, libraryFor, parsePieceKey, pieceDrillCourse, pieceKey, repDueKey, whereInPath, type LibEntry, type PieceAction } from '../engine/repLibrary';
 import { firstRootPc } from './chartRoot';
 import { PlaceSpark } from './lazyScreens';
 import { placeOfRoute, placeTitle, rememberPlace } from './continuePlace';
@@ -397,7 +402,7 @@ import { isRepLesson, repGoal, repItem, repResult, repResults, type RepCourse, t
 import { repItemStyle } from '../engine/repStyleGoal';
 import { isDrillWay, repDrills } from '../engine/repertoireDrills';
 import { planRoleTake, type SoloSubId } from '../engine/tuneRoleTakes';
-import { addTake, emptyTuneStore, makeTake, realisationResult, tunesTrackOf, tunesTracks, tuneStoreKey, type RealisationAsk, type TakeComponents, type TakeVariant, type TunesTrack } from '../engine/tunes';
+import { addTake, currentTuneOf, emptyTuneStore, makeTake, realisationResult, tunePage, tunesTrackOf, tunesTracks, tuneStoreKey, withCurrentTune, type RealisationAsk, type TakeComponents, type TakeVariant, type TunesTrack } from '../engine/tunes';
 /** SPEC-STANDARDS-LIBRARY v1.8: a tune page's Role take run (AppRun.tune). */
 const EMPTY_TUNES = emptyTuneStore();
 
@@ -4275,7 +4280,8 @@ export function App() {
   const nudge = s.workoutNudge && s.workoutNudge.until >= today ? s.workoutNudge.delta : 0;
   // BUILD-PLAN phase 2: a window up to 180 minutes (SPEC-DAILY-WORKOUT §4).
   // SPEC-PRACTICE-SESSION §7: the daily practice setting (30 by default) replaced the intake's 5 / 10 / 20.
-  const baseMinutes = Math.max(5, Math.min(180, dailyMinutesOf(s) + nudge));
+  // owner 2026-12-20: today's length from the minutes chip (today only, the today-edit slot), else the daily length
+  const baseMinutes = Math.max(5, Math.min(180, todayMinutesFor(s.workoutToday, today, wCourse) ?? dailyMinutesOf(s) + nudge));
   baseMinutesRef.current = baseMinutes;
   // SPEC-PATH-TODAY-PRACTICE §5.1: the open class assignments, today's share (spread until the due date by default).
   // 0.151.2: the teacher block serves only what is still open — the class list marks lessons alone done, so a passed
@@ -4298,6 +4304,13 @@ export function App() {
   const wasHome = useRef(false);
   // the current classical-library piece (the workout's Repertoire block may offer it)
   const [curPiece, setCurPiece] = useState<string | null>(null);
+  // SPEC-WORKOUT-PICKER §5.2: the tune in progress on the active course's tunes track (the take store's `current`, else
+  // the most recently played tune not yet counted)
+  const curTune = useMemo(() => {
+    const tt = tunesTracks().find((t) => t.course === s.activeCourse && tracksOf(s, t.course).tracks.includes(t.track as TrackId));
+    const c = tt ? currentTuneOf(s.tunes?.[tuneStoreKey(tt)]) : null;
+    return c ? { id: c.tuneId, role: c.role } : null;
+  }, [s.tunes, s.activeCourse, s.courseTracks]); // eslint-disable-line react-hooks/exhaustive-deps
   // SPEC-REPERTOIRE-READING §2.9 (c): the pieces in progress' drill links (the workout's picks, the Drills marks)
   // P4 follow-up: a passage link opens the stage of its line at the passage's tier, never past the learner's reach (the
   // drills hub's level of the family through the one offer gate). The links follow the reach (loaded settings, a take),
@@ -4353,7 +4366,7 @@ export function App() {
     // §12.2 (owner 2026-12-20): one automatic plan — no saved templates, no manual block composition.
     if (daOn(s, course.id)) {
       try {
-        const da = daPlan({ s, starts: startsNow(), ds: dsW, items: progress.drillItems ?? {}, course: course.id, day: today, now: sessionStamp(today), T: Math.max(5, baseMinutes - (teacherTp ? teacherTp.minutes - teacherTp.extend : 0)), reviewsDue: inp.reviewsDue, view: pathView, midi: !!s.midiInput, input: !!s.midiInput || !leftOut(s, course.id, 'mic'), ...(course.id === 'keys' ? { currentPiece: curPiece } : {}), ledger: ledgerFromDays(dayRowsOf(progress.axisRows), course.id), testClean: testCleanNow, ...(pieceLinks.length ? { pieceLinks } : {}), studioSessions: studioSessionsOf(axisReaders(progress.axisRows).improvLog(course.id), Object.values(progress.drillItems ?? {}).flatMap((st) => (st.history ?? []).map((h) => Date.parse(h.at)))), ...(course.id === 'voice' ? { voice: { vocal: progress.vocal, axisRows: progress.axisRows, mic: !leftOut(s, course.id, 'mic') } } : {}), round: (claimed) => {
+        const da = daPlan({ s, starts: startsNow(), ds: dsW, items: progress.drillItems ?? {}, course: course.id, day: today, now: sessionStamp(today), T: Math.max(5, baseMinutes - (teacherTp ? teacherTp.minutes - teacherTp.extend : 0)), reviewsDue: inp.reviewsDue, view: pathView, midi: !!s.midiInput, input: !!s.midiInput || !leftOut(s, course.id, 'mic'), ...(course.id === 'keys' ? { currentPiece: curPiece, currentTune: curTune } : {}), ledger: ledgerFromDays(dayRowsOf(progress.axisRows), course.id), testClean: testCleanNow, ...(pieceLinks.length ? { pieceLinks } : {}), studioSessions: studioSessionsOf(axisReaders(progress.axisRows).improvLog(course.id), Object.values(progress.drillItems ?? {}).flatMap((st) => (st.history ?? []).map((h) => Date.parse(h.at)))), ...(course.id === 'voice' ? { voice: { vocal: progress.vocal, axisRows: progress.axisRows, mic: !leftOut(s, course.id, 'mic') } } : {}), round: (claimed) => {
           // SKILLS-FIX §1.4: the session's round after the warm-up (never its material)
           const c = planBlockRound({ ...roundWorld(course.id), claimed });
           return c ? { area: c.area, t: c.t, minutes: c.minutes } : null;
@@ -4368,7 +4381,7 @@ export function App() {
     const why = sessionReason(inp);
     return { blocks: suggestWorkout(inp), reason: why ? reasonLine(why, improvMode(course.id, improvises)) : null, da: null as DaPlan | null };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathView, baseMinutes, s.examPrep, s.courseSet, s.jazzOpen, s.styleFocus, s.courseTracks, s.trackLead, s.styleTaste, s.aiTilt, s.mode, progress.review.length, today, progress.history.length, piecesDueN, curPiece, pieceLinks, teacherTp, sessionNeed, s.dailyPlan, s.pace, s.practiceDays, s.midiInput, progress.drillItems, progress.vocal, progress.axisRows]);
+  }, [pathView, baseMinutes, s.examPrep, s.courseSet, s.jazzOpen, s.styleFocus, s.courseTracks, s.trackLead, s.styleTaste, s.aiTilt, s.mode, progress.review.length, today, progress.history.length, piecesDueN, curPiece, curTune, pieceLinks, teacherTp, sessionNeed, s.dailyPlan, s.pace, s.practiceDays, s.midiInput, progress.drillItems, progress.vocal, progress.axisRows]);
   // Zoom-out D #5: back after a gap of COMEBACK_GAP_DAYS or more, today's suggestion is one short, easy block — never
   // the full-length plan (src/engine/comeback.ts; the plan builders stay as they are).
   const comeback = useMemo(() => {
@@ -4687,7 +4700,7 @@ export function App() {
     // session end is still the Drills one, so it keeps the drills sitting
     const sight = !inRun && !lick && takeChannelOf(progressRef.current.drillItems?.[st.itemId]?.channels, st.channels) === 'page-sight';
     const mod = inRun ? 'workout' : lick ? 'licks' : sight ? 'reading' : 'drills-key';
-    const fact: TakeFact = { course: wCourse, module: mod, sitting: sittingOf(inRun ? 'workout' : lick ? 'licks' : 'drills', wCourse), item: st.itemId, ...(sight ? { sight: true as const } : {}), ...(drillFrom.current === 'assign' && activeAssign.current ? { module: 'teacher' as const, assignment: activeAssign.current.a.id } : {}), ...(cellOfItem(st.itemId) ? { cell: cellOfItem(st.itemId) } : {}), ...(st.family ? { family: st.family } : {}), activeMs: ms, soundingMs: own };
+    const fact: TakeFact = { course: wCourse, module: mod, sitting: sittingOf(inRun ? 'workout' : lick ? 'licks' : 'drills', wCourse), item: st.itemId, ...(sight ? { sight: true as const } : {}), ...(drillFrom.current === 'assign' && activeAssign.current ? { module: 'teacher' as const, assignment: activeAssign.current.a.id } : {}), ...(cellOfItem(st.itemId) ? { cell: cellOfItem(st.itemId) } : {}), ...(st.family ? { family: st.family } : {}), ...(runRef.current?.tune && runRef.current.tune.itemId === st.itemId ? { tune: runRef.current.tune.tuneId } : {}), activeMs: ms, soundingMs: own };
     void recordTake(fact, now).catch(() => {});
   };
   /** The matrix cell (cellKey) an item belongs to today, when the course runs the matrix (cached per day). */
@@ -4874,6 +4887,85 @@ export function App() {
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.uiLang, s.activeCourse, assignedOpen, today, route]);
+  // ───────── SPEC-WORKOUT-PICKER: the Repertoire picker (§3), today's track chips (§12.1), Practise something else (§12.3)
+  /** The picker open: on a tab, from the run's block (`block`: its clock starts after the choice), or by Change. */
+  const [repPick, setRepPick] = useState<{ sub?: PickSub; block?: string; change?: boolean } | null>(null);
+  const repTunesTrack = useMemo(() => tunesTracks().find((t) => t.course === wCourse && hasTracks(wCourse) && tracksOf(s, wCourse).tracks.includes(t.track as TrackId)) ?? null, [wCourse, s.courseTracks]); // eslint-disable-line react-hooks/exhaustive-deps
+  const repPickView = useMemo(() => {
+    if (!repPick) return null;
+    try {
+      const gate = suggestion.da?.offerPiece;
+      return pickerOf({ course: wCourse, src: { ...progressStores(), pieces: storedPieces, now: Date.now() }, tracks: hasTracks(wCourse) ? tracksOf(s, wCourse).tracks : [], ...(repPick.sub ? { sub: repPick.sub } : {}), order: libraryOrderOf(storedPieces).order, ...(gate ? { gate: (p: WorkoutPick) => p.ref.kind !== 'piece' || gate(`lib:${p.ref.libId}`) } : {}) });
+    } catch (e) {
+      console.warn('workout picker', e);
+      return null;
+    }
+  }, [repPick, storedPieces, wCourse, suggestion.da, s.courseTracks]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** §3.4: a Role take of a tune, set as the Repertoire tune in progress; the key and level the tune page suggests, through
+   *  the tune page's own starter (openTuneRole). */
+  const startRepTune = (tuneId: string, role: string, block?: string) => {
+    const tc = tuneCtxOf();
+    const rec = standardById(tuneId);
+    if (!tc || !rec || rec.kind !== 'tune') return;
+    const key = tuneStoreKey(tc.tt);
+    updateSettings((cur) => ({ tunes: { ...(cur.tunes ?? {}), [key]: withCurrentTune(cur.tunes?.[key], tuneId, role, Date.now()) } }));
+    const v = tunePage({ tt: tc.tt, record: rec, store: tc.store, you: tc.you, role, soloLevel: tc.soloLevel, byId: standardById });
+    const entry = libraryFor(wCourse, 'on').find((e) => (e.ref.kind === 'std' ? e.ref.id : e.std) === tuneId);
+    if (!v.sel || !entry) return;
+    if (block) startLive(block);
+    openTuneRole(entry, role, v.sel.pc, v.W, role === 'solo' ? v.suggestSub : null);
+  };
+  /** §3.5: "Choose and start" — a piece or étude through the library's own start (stored with its first stage, then the
+   *  piece coach), a tune through its Role take. Choosing is not a take (§7). */
+  const chooseRep = (p: WorkoutPick, role: string | null) => {
+    const from = repPick;
+    setRepPick(null);
+    if (p.ref.kind === 'tune') return startRepTune(p.ref.tuneId, role ?? repTunesTrack?.roles[0]?.id ?? 'comp', from?.block);
+    const libId = p.ref.libId;
+    void import('./Pieces')
+      .then((m) => m.openShelfPiece(libId, null, s.uiLang))
+      .then((id) => {
+        if (!id) return;
+        setCurPiece(id);
+        if (!from?.block) return openLibraryInCoach(id);
+        startLive(from.block);
+        engineArgNext.current = id;
+        go('pieces');
+      });
+  };
+  const repBlock = todayBlocks.find((b) => b.target.kind === 'improv' && b.target.mode === 'repertoire');
+  const repTarget = repBlock?.target.kind === 'improv' ? repBlock.target : null;
+  const repItemText = repTarget?.piece ? (() => {
+    const it = repTarget.piece!.startsWith('lib:') ? libItemOf(repTarget.piece!.slice(4)) : undefined;
+    return it ? shortTitle(it.title[s.uiLang]) : null;
+  })() : repTarget?.tune ? `${standardById(repTarget.tune.id)?.title.en ?? repTarget.tune.id} · ${tuneRoleName(repTarget.tune.role)}` : null;
+  // §5.4: a teacher's open piece owns the block (no Change)
+  const repAssigned = assignedOpen.some((a) => 'kind' in a && (a as { kind?: string }).kind === 'piece');
+  const repLine = repBlock && repTarget
+    ? {
+        label: blockLabel(t, repBlock.target, s.uiLang, repBlock.id),
+        minutes: repBlock.minutes,
+        item: repItemText,
+        onOpen: () => (repTarget.piece ? openLibraryInCoach(repTarget.piece) : repTarget.tune ? startRepTune(repTarget.tune.id, repTarget.tune.role) : setRepPick({})),
+        ...(repAssigned ? {} : { onChange: () => setRepPick({ change: true }) }),
+      }
+    : null;
+  const repCurrent = curPiece ? `rep:${curPiece}` : curTune && repTunesTrack ? `rep:${repTunesTrack.sub}:${curTune.id}` : null;
+  /** §12.1: today's track chips from the learner's track record (none with one track); a tap is today's choice. */
+  const trackChips = (() => {
+    if (!hasTracks(wCourse)) return null;
+    const ts = tracksOf(s, wCourse).tracks;
+    const chips = trackFilterChips(ts);
+    if (!chips.length) return null;
+    return {
+      chips: chips.map((c) => ({ id: c, label: c === 'all' ? (s.uiLang === 'he' ? 'הכל' : 'All') : trackNameOf(c, s.uiLang) })),
+      on: trackChoiceOf(s.trackLead?.[wCourse], ts, today),
+      onPick: (id: string) => {
+        dropIdleRun();
+        updateSettings((cur) => ({ trackLead: { ...(cur.trackLead ?? {}), [wCourse]: withTrackChoice(cur.trackLead?.[wCourse], tracksOf(cur, wCourse).tracks, today, id as TrackChoice) } }));
+      },
+    };
+  })();
   // W10: today's context, kept for the day on this device (a reload keeps it; tomorrow starts from the settings)
   const [wctx, setWctxState] = useState<DayCtx>(() => readDayCtx(today, { nomic: leftOut(s, activeC, 'mic'), quiet: false, noinst: false }));
   const setWctx = (c: DayCtx) => (saveDayCtx(today, c), setWctxState(c));
@@ -4897,23 +4989,13 @@ export function App() {
       waiting: da.waiting,
       weekly: da.pace.label === 'daily' ? 7 : da.pace.label === '3x' ? 3 : da.pace.label === '1x' ? 1 : da.pace.sessions,
       noInput: da.noInput,
-      // SPEC-MULTI-TRACK §2.2, §3.1: the lead track's one line (two or more tracks), the shared core minutes; its button
-      // steps today's track filter (SPEC-WORKOUT-PICKER §12.1: All → the next track alone → … → All) until the chips'
-      // mockup replaces it
+      // SPEC-MULTI-TRACK §2.2, §3.1: the lead track's one line (two or more tracks), the shared core minutes (today's
+      // track chips, SPEC-WORKOUT-PICKER §12.1, replaced its swap button)
       ...(da.lead
         ? {
             lead: {
               track: da.lead.track,
               shared: da.blocks.filter((b) => sharedAreas().includes((b.target as { axis?: string }).axis ?? '')).reduce((m, b) => m + b.minutes, 0),
-              onNextTrack: () => {
-                const lead = da.lead!.track;
-                dropIdleRun();
-                updateSettings((cur) => {
-                  const ts = tracksOf(cur, wCourse as CourseId).tracks;
-                  const st = cur.trackLead?.[wCourse];
-                  return { trackLead: { ...(cur.trackLead ?? {}), [wCourse]: withTrackChoice(st, ts, today, nextTrackChoice(st, ts, today, lead)) } };
-                });
-              },
             },
           }
         : {}),
@@ -4974,14 +5056,18 @@ export function App() {
    * SPEC-PRACTICE-SESSION §2: a length chip or the stepper — remembered as the daily length, and today re-splits at
    * once: the suggestion follows the setting; a focus, today's edits, a saved default or a feedback nudge rescale.
    */
-  const onWorkoutLength = (n: number) => {
+  const onWorkoutLength = (n: number, keep = false) => {
     const m = clampDaily(n);
     dropIdleRun();
     const own = todayBlocks.filter((b) => b.target.kind !== 'teacher');
     const teacherMin = blocksTotal(todayBlocks) - blocksTotal(own);
-    const patch: Partial<Settings> = setDated(s, { dailyMinutes: m }, wCourse);
-    if (wFocus !== 'plan') patch.workoutToday = withTodayEdits(s.workoutToday, today, wCourse, blocksForFocus(wFocus, Math.max(5, m - teacherMin)));
-    else if ((todayEdits || nudge) && canRescale(todayBlocks, m)) patch.workoutToday = withTodayEdits(s.workoutToday, today, wCourse, rescale(todayBlocks, m));
+    // owner 2026-12-20: today only (the today-edit slot: the plan re-splits at it by the same allocation); `keep` also
+    // makes it the daily length (setDated, as the pace sheet)
+    const patch: Partial<Settings> = keep ? setDated(s, { dailyMinutes: m }, wCourse) : {};
+    let wt = withTodayMinutes(s.workoutToday, today, wCourse, m);
+    if (wFocus !== 'plan') wt = withTodayEdits(wt, today, wCourse, blocksForFocus(wFocus, Math.max(5, m - teacherMin)));
+    else if (todayEdits && canRescale(todayBlocks, m)) wt = withTodayEdits(wt, today, wCourse, rescale(todayBlocks, m));
+    patch.workoutToday = wt;
     updateSettings(patch);
   };
   /**
@@ -5438,6 +5524,12 @@ export function App() {
     }
     // D2: the improvisation share (repertoire without the jazz track, grooves on the drums) runs on its screen.
     // W3: credited with the active time played there (startLive), not in full on entry.
+    // SPEC-WORKOUT-PICKER §3.1, §6: the Repertoire block with nothing in progress opens the picker (its clock starts after
+    // the choice); a tune in progress opens its Role take
+    if (b.target.kind === 'improv' && b.target.mode === 'repertoire' && !b.target.piece) {
+      if (b.target.tune) return startRepTune(b.target.tune.id, b.target.tune.role, b.id);
+      return setRepPick({ block: b.id });
+    }
     if (b.target.kind === 'improv') {
       startLive(b.id);
       const mode = b.target.mode ?? 'improv';
@@ -5450,7 +5542,7 @@ export function App() {
         improvWorkout.current = true;
       }
       // the Repertoire block on the learner's current library piece: straight into its staged coach
-      if (mode === 'repertoire' && b.target.piece) engineArgNext.current = b.target.piece;
+      if (mode === 'repertoire') engineArgNext.current = b.target.piece ?? null;
       return go(mode === 'repertoire' ? 'pieces' : mode === 'grooves' ? 'groove-echo' : 'improv');
     }
     // Any other block (this screen restored on a path / area / warm-up block): open it as Continue would.
@@ -5910,6 +6002,19 @@ export function App() {
     <RoundEndRowContext.Provider value={roundEndRowApi}>
     <div className={`app ${isTab ? 'has-tabs' : ''} ${withSide ? 'with-side' : ''}`}>
       {withSide && <CommandPalette lang={s.uiLang} onPick={onPalette} />}
+      {repPick && repPickView && (
+        <RepPicker
+          lang={s.uiLang}
+          view={repPickView}
+          roles={repTunesTrack?.roles.map((r) => r.id) ?? []}
+          realisation={repTunesTrack?.roles.find((r) => r.credit === 'realisation')?.id ?? null}
+          current={repPick.change ? repCurrent : null}
+          onTab={(sub) => setRepPick({ ...repPick, sub })}
+          onChoose={chooseRep}
+          onBrowse={(sub) => (setRepPick(null), sub === 'standards' ? go('repertoire') : openClassical())}
+          onClose={() => setRepPick(null)}
+        />
+      )}
       {SIMULATED && <div className="sim-banner">{t.simulated}</div>}
       {withSide && <Sidebar route={route} lang={s.uiLang} onNav={sideNav} me={{ name: playerFirstName, streak: gems.streak.count, onOpen: () => go('settings') }} extra={<>
             <WhatsNewButton t={t} lang={s.uiLang} unseen={news.length > 0} onSeen={() => updateSettings({ seenVersion: APP_VERSION })} />
@@ -6045,7 +6150,10 @@ export function App() {
               onStart={() => (s.mode === 'voice' && !s.voiceConsent ? setConsentThen(() => () => startWorkout()) : startWorkout())}
               onReset={() => updateSettings({ workoutToday: withTodayEdits(s.workoutToday, today, wCourse, null, 'plan') })}
               leadsTo={leadsLine}
-              subs={workoutSubs}
+              subs={repLine ? { ...workoutSubs, repertoire: repLine.item ?? (s.uiLang === 'he' ? 'בחרו מה לנגן' : 'Choose what to play') } : workoutSubs}
+              rep={repLine}
+              trackChips={trackChips}
+              onElse={() => go('arcade')}
               ctx={wctx}
               onCtx={setWctx}
               focus={wFocus}

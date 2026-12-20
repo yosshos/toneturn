@@ -3,6 +3,7 @@
 // automatic plan — the block editor and saved defaults are gone.
 
 import { Icon } from './icons';
+import { Sheet } from './kit';
 import { WorkoutDebrief, type WorkoutDebriefProps } from './session/WorkoutDebrief';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { Strings } from '../i18n/strings';
@@ -79,7 +80,7 @@ const W = {
     myPlan: 'My plan',
     split: 'Today’s split',
     startN: 'Start · {m} min',
-    adjust: 'Length and focus',
+    adjust: 'Focus and pace',
     // §12: the course's other shares, and the sheets for a key, an exercise or a family
     modeName: { improv: 'Improvise', repertoire: 'Repertoire', grooves: 'Grooves', licks: 'Licks' } as Record<FocusMode, string>,
     // 2026-12-05: "Key…" read as cut text (owner) — whole words
@@ -141,7 +142,7 @@ const W = {
     myPlan: 'התוכנית שלי',
     split: 'החלוקה של היום',
     startN: 'להתחיל · {m} דק׳',
-    adjust: 'אורך ומיקוד',
+    adjust: 'מיקוד וקצב',
     modeName: { improv: 'אלתור', repertoire: 'רפרטואר', grooves: 'גרובים', licks: 'ליקים' } as Record<FocusMode, string>,
     pick: { key: 'סולם אחד', exercise: 'תרגיל אחד', family: 'משפחה אחת' },
     parts: '{n} חלקים',
@@ -243,7 +244,8 @@ export function WhyChip({ target, lang }: { target: BlockTarget; lang: Lang }) {
 }
 /** A block's second line: what the caller knows about it (the key of the week, the teacher …), else the kind's line. */
 const subOf = (tx: (typeof W)['en'], b: BlockTarget, leadsTo?: string | null, subs?: Partial<Record<string, string>>): string | undefined =>
-  (b.kind === 'rung' && b.axis) || (b.kind === 'family' && b.axis) || (b.kind === 'topic' && b.axis) || (b.kind === 'improv' && b.root === undefined && b.mode && b.mode !== 'improv') ? undefined : b.kind === 'strengthen' && leadsTo ? leadsTo : b.kind === 'rubato' && b.items?.length ? tx.slipped : b.kind === 'improv' && b.root !== undefined ? undefined : (subs?.[b.kind] ?? tx.blockSub[b.kind]);
+  // SPEC-WORKOUT-PICKER §6: the Repertoire block names its item, or asks what to play (the caller's `repertoire` line)
+  b.kind === 'improv' && b.mode === 'repertoire' && b.root === undefined ? subs?.repertoire : (b.kind === 'rung' && b.axis) || (b.kind === 'family' && b.axis) || (b.kind === 'topic' && b.axis) || (b.kind === 'improv' && b.root === undefined && b.mode && b.mode !== 'improv') ? undefined : b.kind === 'strengthen' && leadsTo ? leadsTo : b.kind === 'rubato' && b.items?.length ? tx.slipped : b.kind === 'improv' && b.root !== undefined ? undefined : (subs?.[b.kind] ?? tx.blockSub[b.kind]);
 
 /** W10: where you are today (no mic / quiet place / no instrument) — kept for the day, on Today's card. */
 export type WorkoutCtx = { nomic: boolean; quiet: boolean; noinst: boolean };
@@ -266,7 +268,29 @@ export function WorkoutCtxChips({ ctx, onCtx, lang }: { ctx: WorkoutCtx; onCtx: 
   );
 }
 /** Today's workout (W1): the hero of Today, with today's context switches (no mic / quiet / no instrument). */
-export function WorkoutCard({ t, lang, blocks, run, nextLine, edited, onStart, onReset, leadsTo, subs, ctx, onCtx, focus, focusAreas, onFocus, onLength, reason, focusModes, loadSheet, focusLabel, da }: {
+/** SPEC-WORKOUT-PICKER §3.1, §6: the plan card's Repertoire line — the ask ("Choose what to play") or the item in progress
+ *  and a quiet Change (hidden while a teacher's assignment owns the block). */
+export interface PlanRep {
+  label: string;
+  minutes: number;
+  /** The item's short title (a tune: "Title · Role"); null = nothing in progress (the ask). */
+  item: string | null;
+  onOpen: () => void;
+  onChange?: () => void;
+}
+/** §12.1: today's track chips (All + one per track of the learner's record; absent with one track). */
+export interface TrackChips {
+  chips: { id: string; label: string }[];
+  on: string;
+  onPick: (id: string) => void;
+}
+export function WorkoutCard({ t, lang, blocks, run, nextLine, edited, onStart, onReset, leadsTo, subs, ctx, onCtx, focus, focusAreas, onFocus, onLength, reason, focusModes, loadSheet, focusLabel, da, rep, trackChips, onElse }: {
+  /** SPEC-WORKOUT-PICKER §6: the Repertoire line on the plan card. */
+  rep?: PlanRep | null;
+  /** §12.1: today's track chips. */
+  trackChips?: TrackChips | null;
+  /** §12.3: Practise something else (to Practice). */
+  onElse?: () => void;
   /** docs/BUILD-DA-SLICE-1.md: the new daily workout's pace, status and the classic switch (null: the classic workout). */
   da?: DaCardInfo | null;
   /** SPEC-PRACTICE-SESSION §2: today's focus in the active course ('plan', one of its areas, or a §12 target). */
@@ -282,8 +306,8 @@ export function WorkoutCard({ t, lang, blocks, run, nextLine, edited, onStart, o
   loadSheet?: (which: SheetWhich) => SheetData | null;
   /** The name of today's target focus (a key, an exercise, an item, a family). */
   focusLabel?: string | null;
-  /** A length chip or the stepper: re-split today and remember it as the daily length. */
-  onLength?: (minutes: number) => void;
+  /** The minutes sheet: re-split today at this length; `keep` also makes it the daily length. */
+  onLength?: (minutes: number, keep: boolean) => void;
   /** W10: where you are today (kept for the day). */
   ctx?: WorkoutCtx;
   onCtx?: (c: WorkoutCtx) => void;
@@ -298,7 +322,7 @@ export function WorkoutCard({ t, lang, blocks, run, nextLine, edited, onStart, o
   const extra = ctx && onCtx && !run?.finished ? <WorkoutCtxChips ctx={ctx} onCtx={onCtx} lang={lang} /> : null;
   // Before Start (§2): length, focus, the split and Start. Running or done: the card as it was.
   // 2026-12-05 (owner: "too many chips"): the plan card folds today's conditions behind one small icon in its header
-  if (!active && !run?.finished && onLength && onFocus) return <PlanCard {...{ t, lang, blocks, nextLine, edited, onStart, onReset, leadsTo, subs, onLength, onFocus, reason, loadSheet, focusLabel, da, ctx, onCtx }} focus={focus ?? 'plan'} focusAreas={focusAreas ?? []} focusModes={focusModes ?? []} />;
+  if (!active && !run?.finished && onLength && onFocus) return <PlanCard {...{ t, lang, blocks, nextLine, edited, onStart, onReset, leadsTo, subs, onLength, onFocus, reason, loadSheet, focusLabel, da, ctx, onCtx, rep, trackChips, onElse }} focus={focus ?? 'plan'} focusAreas={focusAreas ?? []} focusModes={focusModes ?? []} />;
   return <StudioWorkoutCard {...{ t, lang, blocks, run, nextLine, edited, onStart, onReset, leadsTo, subs, active: !!active, leftMin, at, extra }} />;
 }
 
@@ -333,7 +357,7 @@ export interface DaCardInfo {
   noInput: boolean;
   /** SPEC-MULTI-TRACK §2.2, §3.1: two or more tracks — today's lead track, the shared core minutes, and the button that
    *  steps today's track filter (SPEC-WORKOUT-PICKER §12.1, leadTrack.ts nextTrackChoice). */
-  lead?: { track: TrackId; shared: number; onNextTrack: () => void };
+  lead?: { track: TrackId; shared: number };
   onPace: (label: Exclude<PaceLabel, 'custom'>) => void;
   onClassic: () => void;
 }
@@ -389,12 +413,6 @@ function DaPanel({ da, lang, open, setOpen }: { da: DaCardInfo; lang: Lang; open
   );
 }
 
-/** The length control's steps (one − / + control replaced the row of 7 chips, 2026-12-05). */
-const LENGTH_STEPS = [5, 10, 15, 20, 30, 45, 60, 90, 120, 150, 180];
-export const nextLength = (T: number, dir: 1 | -1): number => {
-  const n = dir > 0 ? LENGTH_STEPS.find((x) => x > T) : [...LENGTH_STEPS].reverse().find((x) => x < T);
-  return Math.max(LIMITS.minTotal, Math.min(LIMITS.maxTotal, n ?? T));
-};
 /** Blocks that are not one of the skills (the path's new steps, review, the teacher, the warm-up): the legend names
  *  them after the skills, so "all 7 skills" beside 9 colours reads right. */
 const NOT_A_SKILL = new Set(['path', 'warmup', 'mistakes', 'teacher', 'rubato']);
@@ -414,9 +432,6 @@ function LeadLine({ lead, lang }: { lead: NonNullable<DaCardInfo['lead']>; lang:
           <span>{he ? `ליבה משותפת ${lead.shared} דק׳` : `shared core ${lead.shared} min`}</span>
         </>
       )}
-      <button type="button" className="trk-swap" onClick={lead.onNextTrack} data-lead-swap="1">
-        {he ? 'להחליף' : 'Swap'}
-      </button>
       <span className="trk-lg" style={{ margin: 0, width: '100%' }}>
         <span>
           <i className="sw-dot" />
@@ -427,7 +442,44 @@ function LeadLine({ lead, lang }: { lead: NonNullable<DaCardInfo['lead']>; lang:
   );
 }
 
-function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onReset, leadsTo, subs, extra, focus, focusAreas, onFocus, onLength, reason, focusModes, loadSheet, focusLabel, da, ctx, onCtx }: { ctx?: WorkoutCtx; onCtx?: (c: WorkoutCtx) => void; da?: DaCardInfo | null; t: Strings; lang: Lang; blocks: Block[]; nextLine: string | null; edited: boolean; onStart: () => void; onReset: () => void; leadsTo?: string | null; subs?: Partial<Record<string, string>>; extra?: React.ReactNode; focus: string; focusAreas: DomainId[]; onFocus: (f: string) => void; onLength: (m: number) => void; reason?: { en: string; he: string } | null; focusModes: FocusMode[]; loadSheet?: (which: SheetWhich) => SheetData | null; focusLabel?: string | null }) {
+/** Owner 2026-12-20: today's length from the minutes chip — presets (the current one marked), a −5 / +5 stepper for other
+ *  values (5–180), and "Also make this my daily length" (off: today only, the today-edit slot). Each tap re-splits the
+ *  plan at once by the same allocation. The kit sheet. */
+const LEN_PRESETS = [15, 20, 30, 45, 60, 90];
+function LengthSheet({ lang, minutes, onLength, onClose }: { lang: Lang; minutes: number; onLength: (m: number, keep: boolean) => void; onClose: () => void }) {
+  const he = lang === 'he';
+  const tx = W[lang];
+  const [keep, setKeep] = useState(false);
+  const set = (m: number) => onLength(Math.max(LIMITS.minTotal, Math.min(LIMITS.maxTotal, m)), keep);
+  return (
+    <Sheet lang={lang} onClose={onClose} title={he ? 'כמה זמן היום?' : 'How long today?'} data-wk-len-sheet={minutes} actions={<button type="button" className="btn primary" onClick={onClose} data-wk-len-done="1">{he ? 'סיום' : 'Done'}</button>}>
+      <div className="wk-len-presets" role="radiogroup" aria-label={tx.length}>
+        {LEN_PRESETS.map((m) => (
+          <button key={m} type="button" role="radio" aria-checked={minutes === m} className={minutes === m ? 'on' : ''} onClick={() => set(m)} data-wk-len-preset={m}>
+            <bdi dir="ltr">{m}</bdi> {tx.min}
+          </button>
+        ))}
+      </div>
+      <div className="wk-len-other" role="group" aria-label={tx.length} dir="ltr">
+        <button type="button" className="icon-btn" onClick={() => set(minutes - 5)} disabled={minutes <= LIMITS.minTotal} aria-label={tx.shorter} data-len-step="-1">
+          <Icon k="minus" size={14} />
+        </button>
+        <b dir="auto">
+          {minutes} {tx.min}
+        </b>
+        <button type="button" className="icon-btn" onClick={() => set(minutes + 5)} disabled={minutes >= LIMITS.maxTotal} aria-label={tx.longer} data-len-step="1">
+          <Icon k="plus" size={14} />
+        </button>
+      </div>
+      <label className="wk-len-keep" dir="auto">
+        <input type="checkbox" checked={keep} onChange={(e) => (setKeep(e.target.checked), e.target.checked && onLength(minutes, true))} data-wk-len-keep="1" />
+        <span>{he ? 'גם כאורך היומי שלי' : 'Also make this my daily length'}</span>
+      </label>
+    </Sheet>
+  );
+}
+
+function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onReset, leadsTo, subs, extra, focus, focusAreas, onFocus, onLength, reason, focusModes, loadSheet, focusLabel, da, ctx, onCtx, rep, trackChips, onElse }: { rep?: PlanRep | null; trackChips?: TrackChips | null; onElse?: () => void; ctx?: WorkoutCtx; onCtx?: (c: WorkoutCtx) => void; da?: DaCardInfo | null; t: Strings; lang: Lang; blocks: Block[]; nextLine: string | null; edited: boolean; onStart: () => void; onReset: () => void; leadsTo?: string | null; subs?: Partial<Record<string, string>>; extra?: React.ReactNode; focus: string; focusAreas: DomainId[]; onFocus: (f: string) => void; onLength: (m: number, keep: boolean) => void; reason?: { en: string; he: string } | null; focusModes: FocusMode[]; loadSheet?: (which: SheetWhich) => SheetData | null; focusLabel?: string | null }) {
   const tx = W[lang];
   const T = total(blocks);
   const [sel, setSel] = useState<string | null>(null);
@@ -435,6 +487,7 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onReset, leadsTo
   const [paceOpen, setPaceOpen] = useState(false);
   const [legend, setLegend] = useState(false);
   const [ctxOpen, setCtxOpen] = useState(false);
+  const [lenOpen, setLenOpen] = useState(false);
   // Polish 2026-12-08 (owner: Today too busy): the length / focus / pace row folds behind one quiet link; it stays open
   // while a focus other than my plan is chosen, so today's choice is always in sight
   const [adjust, setAdjust] = useState(false);
@@ -477,12 +530,34 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onReset, leadsTo
     <section className="wk-card wk-hero st-plan wk-plan2" aria-label={tx.practiceToday} data-plan-card="1">
       <div className="st-plan-h">
         <span className="st-eyebrow">{tx.practiceToday}</span>
+        {/* owner 2026-12-20: the minutes chip opens today's length (presets, a stepper, "also my daily length") */}
+        <button type="button" className="wk-min-chip" onClick={() => setLenOpen(true)} aria-label={`${tx.length}: ${T} ${tx.min}`} aria-haspopup="dialog" data-wk-len={T}>
+          <Icon k="clock" size={15} />
+          <bdi dir="ltr">{T}</bdi> {tx.min}
+          <Icon k="down" size={12} className="wk-min-ed" />
+        </button>
         {ctx && onCtx && (
           <button type="button" className={`icon-btn wk-ctx-btn ${ctxOn ? 'on' : ''}`} aria-expanded={ctxOpen} aria-label={tx.where} title={tx.where} onClick={() => setCtxOpen((x) => !x)} data-wk-ctx-open="1">
             <Icon k="settings" size={16} />
           </button>
         )}
       </div>
+      {trackChips && trackChips.chips.length > 1 && (
+        <>
+          <div className="trk-chips" role="radiogroup" aria-label={lang === 'he' ? 'מסלולים היום' : 'Tracks today'} data-trk-chips={trackChips.on}>
+            {trackChips.chips.map((c) => (
+              <button key={c.id} type="button" role="radio" aria-checked={trackChips.on === c.id} className={trackChips.on === c.id ? 'on' : ''} onClick={() => trackChips.onPick(c.id)} data-trk-chip={c.id}>
+                {c.label}
+              </button>
+            ))}
+          </div>
+          {trackChips.on !== 'all' && (
+            <p className="trk-note" dir="auto" data-trk-note="1">
+              {lang === 'he' ? 'להיום בלבד. טכניקה, קריאה ושמיעה נשארות.' : 'Today only. Technique, reading and ear stay in.'}
+            </p>
+          )}
+        </>
+      )}
       {/* 2026-12-05 (owner: the heading read only "Review"): one clear line — the length, then what Start opens first */}
       <h2 className="wk-title wk-plan-next" data-plan-head="1">
         <bdi dir="ltr">{T}</bdi> {tx.min}
@@ -501,17 +576,6 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onReset, leadsTo
       {/* one row of controls: the length (− / +), the focus and the pace — each one small pill, nothing cut */}
       {(adjust || focus !== 'plan') && (
       <div className="wk-ctl-row" data-wk-adjust-row="1">
-        <div className="wk-len wk-len-step" role="group" aria-label={tx.length} data-wk-len={T} dir="ltr">
-          <button type="button" className="icon-btn" onClick={() => onLength(nextLength(T, -1))} disabled={T <= LIMITS.minTotal} aria-label={tx.shorter} data-len-step="-1">
-            <Icon k="minus" size={14} />
-          </button>
-          <b dir="auto">
-            {T} {tx.min}
-          </b>
-          <button type="button" className="icon-btn" onClick={() => onLength(nextLength(T, 1))} disabled={T >= LIMITS.maxTotal} aria-label={tx.longer} data-len-step="1">
-            <Icon k="plus" size={14} />
-          </button>
-        </div>
         {hasFocus && (
           <button type="button" className={`wk-pill wk-ctl-pill ${focus !== 'plan' ? 'on' : ''}`} aria-expanded={focusOpen} onClick={() => (setFocusOpen((x) => !x), setPaceOpen(false))} data-focus-open={focus}>
             <span dir="auto">{focusName}</span> <Icon k="down" size={12} />
@@ -580,11 +644,43 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onReset, leadsTo
           </p>
         )}
       </div>
+      {rep && (
+        <div className="wk-rep" data-wk-rep={rep.item ? 'set' : 'ask'}>
+          <button type="button" className="wk-rep-tx" onClick={rep.onOpen} data-wk-rep-open="1">
+            <b dir="auto">{rep.label}</b>
+            {rep.item ? (
+              <small dir="auto">
+                <bdi>{rep.item}</bdi>
+              </small>
+            ) : (
+              <small className="ask" dir="auto">
+                <span>{lang === 'he' ? 'בחרו מה לנגן' : 'Choose what to play'}</span>
+                <Icon k="fwd" size={14} />
+              </small>
+            )}
+          </button>
+          {rep.item && rep.onChange && (
+            <button type="button" className="wk-rep-chg" onClick={rep.onChange} data-wk-rep-change="1">
+              {lang === 'he' ? 'להחליף' : 'Change'}
+            </button>
+          )}
+          <span className="wk-rep-min">
+            {rep.minutes} {tx.min}
+          </span>
+        </div>
+      )}
       {extra}
       <button className="btn primary wk-start st-cta" data-continue="1" onClick={onStart}>
         <Icon k="play" size={18} />
         <span>{fill(tx.startN, { m: T })}</span>
       </button>
+      {onElse && (
+        <button type="button" className="wk-else" onClick={onElse} data-wk-else="1">
+          <span>{lang === 'he' ? 'לתרגל משהו אחר' : 'Practise something else'}</span>
+          <Icon k="fwd" size={16} />
+        </button>
+      )}
+      {lenOpen && <LengthSheet lang={lang} minutes={T} onLength={onLength} onClose={() => setLenOpen(false)} />}
       <div className="wk-plan-foot">
         {edited && (
           <button className="link wk-edited st-tlink" onClick={onReset}>

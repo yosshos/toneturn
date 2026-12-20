@@ -39,7 +39,7 @@ export type BlockTarget =
   | { kind: 'keys' }
   /** D2: the 30 % beside technique — improvisation in the key of the week; a learner without the jazz track plays repertoire (the
    *  pieces coach); drums play grooves, fills and trading. */
-  | { kind: 'improv'; mode?: ImprovMode; /** SPEC-STYLE-FOCUS §4: today's style for the band and the tune (main ~60 %). */ style?: StyleId; /** The Repertoire block (mode 'repertoire'): the learner's current piece in the piece coach (its stored id), offered through the offer gate. */ piece?: string; /** SPEC-PRACTICE-SESSION §12: improvise in this key (a key focus; a minor key plays on its relative major's sheet). */ root?: number; group?: KeyGroup }
+  | { kind: 'improv'; mode?: ImprovMode; /** SPEC-STYLE-FOCUS §4: today's style for the band and the tune (main ~60 %). */ style?: StyleId; /** The Repertoire block (mode 'repertoire'): the learner's current piece in the piece coach (its stored id), offered through the offer gate. */ piece?: string; /** SPEC-WORKOUT-PICKER §5.3: the Repertoire block on the learner's tune in progress and its Role (the tunes take store's `current`); neither piece nor tune = the picker. */ tune?: { id: string; role: string }; /** SPEC-PRACTICE-SESSION §12: improvise in this key (a key focus; a minor key plays on its relative major's sheet). */ root?: number; group?: KeyGroup }
   /** SPEC-PATH-TODAY-PRACTICE §5.1: the class assignments, first and added to the workout (never replacing it). */
   | { kind: 'teacher'; ids?: string[] }
   /** SPEC-PRACTICE-SESSION §3.3: the warm-up — the slow, rubato start of today's main item (or the closed items that
