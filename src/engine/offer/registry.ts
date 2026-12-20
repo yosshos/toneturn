@@ -64,7 +64,6 @@ export const SELECTORS: readonly SelectorDef[] = [
   S('encore.featured', 'D', 'src/ui/encore/FeaturedToday.tsx', ['pickTodayPhrase'], ['plan'], 'pending', { note: 'needs LICK_TIER for shared phrases (OG-2b audit)' }),
   S('repertoire.next', 'D', 'src/engine/repertoire.ts', ['repGoal'], ['plan'], 'pending', { note: 'needs REP_TIER_T (OG-2b audit)' }),
   S('repertoire.due', 'D', 'src/engine/repLibrary.ts', ['repDueKey'], ['retained', 'plan'], 'pending', { note: 'E4 for pieces entered; REP_TIER_T for new ones (OG-2b)' }),
-  S('legacy.workout', 'D', 'src/engine/workout.ts', ['planWorkout'], ['plan'], 'pending', { note: 'Elo windows; retire with SM "Recommended next" (§13 A-DA v12)' }),
   S('ai.tilt', 'D', 'src/engine/aiTilt.ts', ['proposeTilt'], ['plan'], 'pending', { note: 'shares are not items; a taster that opens an item goes through the hub' }),
   S('ai.coach', 'D', 'src/cloud/ai.ts', ['askCoach'], ['plan'], 'pending', { planned: true }),
   // P: the path

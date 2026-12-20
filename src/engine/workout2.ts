@@ -1021,7 +1021,8 @@ export function nextForBlock(b: Block, view: PathView, done: Set<string>): { ste
     if (t.kind === 'topic') return s.topic === t.topic;
     return false;
   };
-  if (b.target.kind === 'warmup' || b.target.kind === 'game' || b.target.kind === 'vocal' || b.target.kind === 'practice' || b.target.kind === 'mistakes' || b.target.kind === 'strengthen' || b.target.kind === 'keys' || b.target.kind === 'improv' || b.target.kind === 'teacher' || b.target.kind === 'rubato' || b.target.kind === 'key' || b.target.kind === 'rung' || b.target.kind === 'item' || b.target.kind === 'family') return { free: b.target };
+  // the daily plan's Ear segment is its own pick (one topic level of its area): never swapped for a path step
+  if ((b.target.kind === 'topic' && b.target.axis) || b.target.kind === 'warmup' || b.target.kind === 'game' || b.target.kind === 'vocal' || b.target.kind === 'practice' || b.target.kind === 'mistakes' || b.target.kind === 'strengthen' || b.target.kind === 'keys' || b.target.kind === 'improv' || b.target.kind === 'teacher' || b.target.kind === 'rubato' || b.target.kind === 'key' || b.target.kind === 'rung' || b.target.kind === 'item' || b.target.kind === 'family') return { free: b.target };
   if (b.target.kind === 'path' && b.target.gated) {
     const c = conceptStepOf(view, done);
     return c ?? { free: b.target };
