@@ -247,7 +247,9 @@ export function drillEvents(drill: Drill, m: TakeMetrics, at: string, sessionId:
   // a sung lick (the voice course's vocabulary) rates singing a sequence, not a keyboard technique (as the lick trainer did)
   const lead = drill.sung && (drill.spec.family as string) === 'licks' ? { skill: 'singing' as const, sub: 'singing/sequence' } : { skill: 'instrument' as const, sub };
   const tags: Tags = [{ ...lead, w: Math.round((1 - rest.reduce((a, x) => a + x.w, 0)) * 10) / 10 }, ...rest];
-  return [{ id: `g:drill:${sessionId}:${index}`, skill: lead.skill, difficulty: drillDifficulty(drill, m), correct: m.verdict === 'clean', score: drillScore(drill, m), tags, at }];
+  // a lick take keeps its own event kind (`g:lick:`, read by the clean-licks quest) — same producer, same tags
+  const kind = (drill.spec.family as string) === 'licks' ? 'lick' : 'drill';
+  return [{ id: `g:${kind}:${sessionId}:${index}`, skill: lead.skill, difficulty: drillDifficulty(drill, m), correct: m.verdict === 'clean', score: drillScore(drill, m), tags, at }];
 }
 
 /** XP of a take (league effort): clean 4, almost 2, not yet 1. */

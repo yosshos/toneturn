@@ -229,8 +229,6 @@ export interface ChallengeProps {
   onSettings: (p: Partial<Settings>) => void;
   onBack: () => void;
   onSignIn: () => void;
-  /** Inside the Licks tile (owner 2026-11-22): the gallery is the tile's "Challenges" section, under its header. */
-  hub?: boolean;
 }
 
 export function ChallengeScreen(p: ChallengeProps) {
@@ -255,7 +253,8 @@ export function ChallengeScreen(p: ChallengeProps) {
     </header>
   );
   // In the Licks tile the section's home (the gallery, or the sign-in / not-yet notes) sits under the tile's header.
-  const top: Head = p.hub && r.view === 'gallery' ? (_t, _s, _b, extra) => <EncoreHead lang={lang} section="challenges" onBack={p.onBack} book={p.settings.lickBook} extra={extra} /> : head;
+  // the gallery is the Encore tile's "Challenges" tab, under the tile's header
+  const top: Head = r.view === 'gallery' ? (_t, _s, _b, extra) => <EncoreHead lang={lang} section="challenges" onBack={p.onBack} book={p.settings.lickBook} extra={extra} /> : head;
   if (!CHALLENGES_ON())
     return (
       <main className="panel-screen enc-screen chl-screen" data-chl="off">

@@ -10,7 +10,8 @@ import { isMinorLick, knowLicks, lickById, lickDrill, lickTarget, type Lick, typ
 import { finalHand, phraseDrill } from '../encore/phrase';
 
 /** An Encore phrase (Lick v3) practises through its phrase drill (its own items and plan). */
-const isPhrase = (l: Lick) => l.v === 3 || l.id.startsWith('enc-');
+// an Encore phrase (v3, or an own lick with Encore's id prefix); the library's enclosure licks also start with 'enc-'
+const isPhrase = (l: Lick) => l.v === 3 || (!!l.own && l.id.startsWith('enc-'));
 
 /** The lick in a key as a piano drill, with its target tempo on the spec (so the ladder, the matrix and the status agree). */
 export function lickKeyDrill(l: Lick, key: number): Drill {

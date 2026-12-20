@@ -82,7 +82,7 @@ const TX = {
 };
 
 /** An Encore phrase (Lick v3): captured in Encore, practised here under My phrases. */
-export const isPhraseLick = (l: Lick): boolean => l.v === 3 || l.id.startsWith('enc-');
+export const isPhraseLick = (l: Lick): boolean => l.v === 3 || (!!l.own && l.id.startsWith('enc-'));
 
 export interface VocabLicksProps {
   lang: Lang;

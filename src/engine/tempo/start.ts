@@ -123,7 +123,7 @@ export const LICK_START_SHARE = 0.8;
 export const lickPlannedFrom = (goalBpm: number): number => goalBpm * LICK_START_SHARE;
 
 /** A library lick's written start (♩), the catalogue fallback of its items (owner 2026-12-19: licks are Improvisation ›
- *  Vocabulary content; their old four-rung ladder, licks.ts lickTempos, is gone): faster figures (shorter than an eighth)
+ *  Vocabulary content; their old four-rung ladder in licks.ts is gone): faster figures (shorter than an eighth)
  *  start lower, a lick of only long notes higher, and every level a little faster. */
 export function lickWrittenStart(o: { level: number; fast: boolean; long: boolean }): number {
   return Math.max(56, (o.fast ? 72 : 84) + (o.level - 1) * 4 + (o.long ? 12 : 0));

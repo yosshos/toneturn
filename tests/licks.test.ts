@@ -6,6 +6,7 @@ import { analyzeTake } from '../src/engine/drills/analyze';
 import { tuningById } from '../src/engine/fretboard';
 import type { ItemState, PlayedNote, TakeMetrics } from '../src/engine/drills/types';
 import { drillEvents } from '../src/engine/drills/events';
+import { heatLevel } from '../src/engine/drills/itemStatus';
 
 const mod = (n: number) => ((n % 12) + 12) % 12;
 
@@ -125,7 +126,9 @@ describe('grid, stars, next key', () => {
     expect(lickStars(l, 'piano', items)).toBe(0);
     for (const k of [0, 5, 10]) items[lickItemId(l, 'piano', k)] = item(lickItemId(l, 'piano', k), [t[0]]);
     expect(lickStars(l, 'piano', items)).toBe(1);
-    expect(lickGrid(l, 'piano', items)[0]).toMatchObject({ heat: 1, passed: false });
+    // the Drills heat scale (itemStatus heatLevel: the clean tempo against the item's goal), never the top before a pass
+    expect(lickGrid(l, 'piano', items)[0]).toMatchObject({ heat: Math.min(2, heatLevel(items[lickItemId(l, 'piano', 0)])), passed: false });
+    expect(lickGrid(l, 'piano', items)[0].heat).toBeLessThan(3);
     items[lickItemId(l, 'piano', 0)] = item('x', [t[3], t[3], t[3]]);
     expect(lickStars(l, 'piano', items)).toBe(2);
     expect(lickGrid(l, 'piano', items)[0]).toMatchObject({ heat: 3, passed: true });

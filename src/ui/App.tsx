@@ -6810,7 +6810,6 @@ export function App() {
       {CHALLENGES_ON() && challengeSignedIn && <TogetherChip lang={s.uiLang} />}
       {route === 'challenges' && (
         <ChallengeScreen
-          hub
           lang={s.uiLang}
           settings={s}
           items={progress.drillItems ?? {}}
@@ -6872,7 +6871,6 @@ export function App() {
           phrases' home here, the challenges at route 'challenges' (#/challenges), with the tile's two tabs. */}
       {route === 'encore' && (
         <EncoreScreen
-          hub
           lang={s.uiLang}
           settings={s}
           items={progress.drillItems ?? {}}
