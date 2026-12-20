@@ -443,6 +443,9 @@ export interface RunLadder {
    *  missed STEP_MAX_EASY times (challenge.ts stepEasy), or a floor double-miss after the rescue: left for the session. */
   stepDown?: 'owed' | 'done' | 'failed';
   easeMiss?: number;
+  /** Owner 2026-12-20: the lowest tempo this block missed at this session (sticky: a later clean run does not clear it).
+   *  A clean run over a longer span at or over it is no floor for this block's runs (nestedFloor): the miss is the news. */
+  missLow?: number;
 }
 /** The whole open part's run ladder key (BpsSession.ladder). */
 export const WHOLE = 'W';
@@ -456,7 +459,10 @@ function easeTake(fails: number, clean: boolean): { step: 'return' | 'again' | '
 }
 
 /** A run ladder's step-down, carried when the ladder is rebuilt after a take (owner 2026-12-11). */
-const stepDownOf = (lad: RunLadder | undefined): Pick<RunLadder, 'stepDown' | 'easeMiss'> => (lad?.stepDown ? { stepDown: lad.stepDown, ...(lad.easeMiss ? { easeMiss: lad.easeMiss } : {}) } : {});
+const stepDownOf = (lad: RunLadder | undefined): Pick<RunLadder, 'stepDown' | 'easeMiss' | 'missLow'> => ({
+  ...(lad?.stepDown ? { stepDown: lad.stepDown, ...(lad.easeMiss ? { easeMiss: lad.easeMiss } : {}) } : {}),
+  ...(lad?.missLow !== undefined ? { missLow: lad.missLow } : {}),
+});
 export interface BpsStats {
   zooms: number;
   visits: number;
@@ -1472,7 +1478,44 @@ export class Bps {
     const wp = R !== null && !lad && warm ? warmPlan({ kind: 'piece-run', ref: R, next: R, now: 0, resume: true }) : null;
     if (warmOn(wp)) u = Math.min(u, Math.log(wp.bpm / this.st.target));
     else if (R !== null && (!lad || (lad.streak >= 1 && !(lad.miss ?? 0) && lad.bpm < R))) u = Math.max(u, Math.min(Math.log(R / this.st.target), this.ladderCap(lo, hi)));
-    return this.runAfterMiss(u, lad, blk);
+    // owner 2026-12-20 (Clementi Op. 36/1: a clean run over bars 0–29 at ♩92, then 0–14 asked at ♩83): a clean run over a
+    // LONGER span is the floor of the ask of every run nested in it this session (nestedFloor)
+    return Math.max(this.runAfterMiss(u, lad, blk), this.nestedFloor(lo, hi, lad));
+  }
+  /**
+   * Owner 2026-12-20: the tempo (♩) a clean run over a span CONTAINING lo..hi this session holds for the run of lo..hi — the
+   * session's run ladder and its own-tempo marks (BpsSession.ownAt) read through span containment, not the exact key; 0 when
+   * none. Never when lo..hi itself missed last (its own miss rules ask it), nor from a span a miss over it or over a superset
+   * of it followed (any ladder block holding that span with a miss: the miss, not the older clean run, is the news). A clean
+   * run over a sub-span never raises a longer span's ask (only supersets are read). Frozen: the run ladder's steps and the first run's start.
+   */
+  private nestedFloor(lo: number, hi: number, own: RunLadder | undefined): number {
+    if (!this.cfg.runLadder || (own && (own.miss ?? 0) > 0)) return 0;
+    const missLow = own?.missLow ?? Infinity;
+    // (the block's first run today after an earlier session's missed run of it: that step-down decides, I7 — runAfterMiss)
+    if (!own && (this.st.runMiss?.[`${lo}-${hi}`]?.miss ?? 0) > 0) return 0;
+    const span = (k: string, lad?: RunLadder): [number, number] | null => {
+      if (k === WHOLE) return [0, lad?.to ?? this.openEnd];
+      const m = /^(\d+)-(\d+)$/.exec(k);
+      return m ? [Number(m[1]), Number(m[2])] : null;
+    };
+    const ladders = Object.entries(this.s.ladder ?? {}).flatMap(([k, l]) => {
+      const sp = span(k, l);
+      return sp ? [{ sp, l }] : [];
+    });
+    const holds = (a: [number, number], b: [number, number]) => a[0] <= b[0] && a[1] >= b[1];
+    const sup = (a: [number, number]) => holds(a, [lo, hi]) && !(a[0] === lo && a[1] === hi);
+    // (a miss over a block that holds the span — or the span itself — voids it)
+    const missed = (a: [number, number]) => ladders.some((x) => (x.l.miss ?? 0) > 0 && holds(x.sp, a));
+    let f = 0;
+    for (const x of ladders) if (sup(x.sp) && x.l.streak >= 1 && !(x.l.miss ?? 0) && !missed(x.sp)) f = Math.max(f, x.l.bpm);
+    for (const [k, v] of Object.entries(this.s.ownAt ?? {})) {
+      const sp = span(k);
+      if (sp && sup(sp) && !missed(sp)) f = Math.max(f, v);
+    }
+    // (a tempo this span itself missed at this session is no floor: the miss is the news — a clean run just under it asks it
+    // there again, never at or over the missed tempo, I7)
+    return f >= missLow ? 0 : f;
   }
   /** F6: the tempo the whole run of bars lo..hi goes back to after this session's warm-up (♩), or null (parts still to
    *  open, not the whole piece, or no clean whole run of it last session). */
@@ -2264,7 +2307,7 @@ export class Bps {
         const lad = s.ladder?.[lk];
         const miss = o.clean ? 0 : (lad?.miss ?? 0) + 1;
         const whole = lk === WHOLE ? { earn: o.clean ? (lad?.earn ?? 0) + 1 : 0, to: t.to } : {};
-        s.ladder = { ...(s.ladder ?? {}), [lk]: { bpm: t.bpm, streak: o.clean ? (lad?.streak ?? 0) + 1 : 0, miss, ...whole, ...stepDownOf(lad) } };
+        s.ladder = { ...(s.ladder ?? {}), [lk]: { bpm: t.bpm, streak: o.clean ? (lad?.streak ?? 0) + 1 : 0, miss, ...whole, ...stepDownOf(lad), ...(o.clean ? {} : { missLow: Math.min(lad?.missLow ?? Infinity, t.bpm) }) } };
         // the floor rule (owner 2026-12-11; the one ladder, tempoRule frustration): 2 misses in a row at the block's
         // musical floor → an untimed run of it next (once a session); after it, the next floor double-miss leaves the block
         if (!o.clean) {
