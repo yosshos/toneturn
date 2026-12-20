@@ -2866,7 +2866,7 @@ button.chip.on {
    progress strip, the reason, the hint, the issue, the touch lines, the condition line, the listen row. An allow-list, so
    a line added above the score later cannot take room from it. Everything comes back with the result, a Pause or the end.
    The same fit at 900 px and wider: the page is the viewport while a take plays. */
-html[data-taking] .pc-practice.pc-fit > :not(.score-view):not(.pc-take):not(.pc-pausebar):not(.pc-tab):not(.pc-rest-back):not(.pc-task):not(.wait-mode):not(.mark-legend):not(.score-clear-row):not(.pc-paused):not(.pl-over) { display: none; }
+html[data-taking] .pc-practice.pc-fit > :not(.score-view):not(.pc-take):not(.pc-pausebar):not(.pc-tab):not(.pc-rest-back):not(.pc-task):not(.wait-mode):not(.mark-legend):not(.score-clear-row):not(.pc-paused):not(.pl-over):not(.pc-toast):not(.pc-gate-slot:not(:empty)) { display: none; }
 /* the marks legend: the marks of a wait pass are on the staff, so its legend stays; a timed take's last marks are off it */
 html[data-taking] .pc-practice.pc-fit:not(:has(> .wait-mode)) > .mark-legend { display: none; }
 /* owner 2026-12-18: Listen and Clear stay inside the take frame WITHOUT taking height from the score (it keeps >= 85 %): the tools row
@@ -2896,7 +2896,23 @@ html[data-taking] .pc-practice.pc-fit .pc-paused-slot .pc-pausebar .btn { min-he
 html[data-taking] .pc-practice.pc-fit .pc-paused-slot .pc-pausebar .pc-end { flex: 0 1 auto; }
 /* Listen from the paused screen: its row (the Stop button) floats under the task line instead of pushing the score down */
 html[data-taking] .pc-practice.pc-fit > .pl-over { position: absolute; inset-block-start: 32px; inset-inline: auto 8px; z-index: 3; margin: 0; padding: 2px 6px; width: max-content; max-width: calc(100% - 16px); justify-content: flex-end; border-radius: 10px; background: var(--card, #fff); box-shadow: 0 0 0 1px var(--line, rgba(0, 0, 0, 0.12)); }
-html[data-taking] .pc-practice.pc-fit > .pl-over > .pc-own { display: none; }
+html[data-taking] .pc-practice.pc-fit > .pl-over:not(.pl-paused) > .pc-own { display: none; }
+/* owner 2026-12-20: the tempo stepper lives on the paused screen only (a Pause is where the tempo is changed); its Listen row is the
+   score's own Listen pill, so the paused float is the stepper alone */
+html[data-taking] .pc-practice.pc-fit > .pl-paused > .pl-row { display: none; }
+/* owner 2026-12-20 (the full banner on every gap between takes, and again after Resume): the take screen is the frame from its
+   first render to its end (Pieces useTakeFrame). Above the score only the compact task line + Pause; the result is a TOAST: it
+   floats over the score's top edge (no height of its own, the score never moves), one short line, with the bar-compare and
+   Next beside it while the result waits, gone with the next take; the failsafe fades it if the gap runs long. The one-time timing
+   check card (.pc-gate-slot) is a question, so it keeps its place when there is one. */
+html[data-taking] .pc-practice.pc-fit > .pc-toast { position: absolute; inset-block-start: 29px; inset-inline: 8px; z-index: 4; display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; pointer-events: none; animation: pc-toast-out 0.3s ease 12s forwards; }
+html[data-taking] .pc-practice.pc-fit > .pc-toast > * { pointer-events: auto; flex: none; background: var(--card, #fff); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16), 0 0 0 1px var(--line, rgba(0, 0, 0, 0.12)); }
+html[data-taking] .pc-practice.pc-fit > .pc-toast > .pc-coach { flex: 0 1 auto; min-width: 0; margin: 0; padding: 4px 12px; border-radius: 999px; font-size: 0.88em; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+html[data-taking] .pc-practice.pc-fit > .pc-toast .btn, html[data-taking] .pc-practice.pc-fit > .pc-toast .k-btn { min-height: 26px; padding-block: 0; border-radius: 999px; font-size: 0.86em; white-space: nowrap; }
+html[data-taking] .pc-practice.pc-fit > .pc-toast > .bar-compare { display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 10px; border: 0; border-radius: 999px; font: inherit; font-size: 0.86em; font-weight: 700; color: var(--ink); text-decoration: none; white-space: nowrap; }
+@media (max-width: 480px) { html[data-taking] .pc-practice.pc-fit > .pc-toast .pc-next-t { display: none; } }
+@keyframes pc-toast-out { to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { html[data-taking] .pc-practice.pc-fit > .pc-toast { animation-duration: 0.01s; } }
 @media (min-width: 900px) {
   html[data-taking] .pc-practice.pc-fit { height: calc(100dvh - 6px); }
   html[data-taking] .pc-practice.pc-fit > * { flex: none; min-width: 0; }

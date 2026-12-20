@@ -51,4 +51,10 @@ for (const lang of ['he', 'en'] as const)
       expect(s.sh).toBeLessThanOrEqual(s.ih);
     }
     await expect(page.locator('[data-piece-end]')).toHaveCount(0);
+    // 2026-12-20: the big banner does not come back on Resume (nor on Pause): only the compact line and the score above / over the staff
+    for (const sel of ['.pc-prog', '.pc-striprow', '.pc-stage-last', '.pc-why', '.pc-gate', '.cl-focus', '.screen-head .st-sub']) {
+      expect(await page.evaluate((s) => [...document.querySelectorAll(s)].some((e) => (e as HTMLElement).offsetParent !== null), sel), `${sel} stays away after Resume`).toBe(false);
+    }
+    // between takes (the result waiting) and after a Pause: the same top and height
+    expect(resumed.top).toBe(running.top);
   });
