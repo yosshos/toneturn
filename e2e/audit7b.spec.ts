@@ -43,8 +43,8 @@ const problems = (page: Page) =>
 for (const lang of ['en', 'he'] as const) {
   test(`AUDIT-7: note values, interval numbers, chord spelling 1 and 2 fit one screen (${lang})`, async ({ page }) => {
     test.setTimeout(240_000);
-    await page.addLocatorHandler(page.locator('.sheet-backdrop .sheet'), async () => {
-      await page.locator('.sheet-backdrop .btn.ghost').first().click();
+    await page.addLocatorHandler(page.locator(':is(.sheet-backdrop .sheet, [data-drums-gate])'), async () => {
+      await page.locator(':is(.sheet-backdrop .btn.ghost, [data-drums-choice="speaker"])').first().click();
     });
     const bad: string[] = [];
     for (const [topic, levels] of [['note-values', [1, 2, 3]], ['interval-number', [1, 2, 3]], ['chord-spelling', [1, 2]], ['intervals-all', [1, 4]]] as const)

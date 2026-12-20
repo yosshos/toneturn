@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 test('AI: explain on the brief with a follow-up; a hint pauses and resumes the lesson', async ({ page }) => {
   await page.goto('/?sim=1&brief=1#/topic/basics-highlow/1');
   // Voice mode asks for the microphone first: answer with buttons.
-  await page.locator('.sheet-backdrop .btn.ghost').first().click({ timeout: 6000 }).catch(() => {});
+  await page.locator(':is(.sheet-backdrop .btn.ghost, [data-drums-choice="speaker"])').first().click({ timeout: 6000 }).catch(() => {});
   await expect(page.locator('[data-brief]')).toBeVisible();
   await page.locator('[data-ai-explain="topic"]').click();
   const sheet = page.locator('[data-ai-sheet="explain"]');

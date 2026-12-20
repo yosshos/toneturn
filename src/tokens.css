@@ -222,6 +222,10 @@
   --wrong: var(--fb-wrong);
   --wrong-edge: var(--fb-wrong-edge);
   --near: var(--fb-almost);
+  /* timing marks on the staff (early / late ticks), and the soft wrong tint of the older screens */
+  --fb-early: #ff8a3d;
+  --fb-late: #7c3aed;
+  --bad-soft: #fde3e8;
   /* the shared danger / Delete button: the wrong fill with its own on-fill text (white in light 4.78:1, ink in dark
      4.69:1); never the fixed ink on the light red (3.7:1, below the 4.5:1 rule) */
   --danger: var(--fb-wrong);
@@ -239,4 +243,7 @@
   --fb-right-soft: color-mix(in srgb, var(--fb-right) 18%, var(--card, #1e1033));
   --fb-wrong-soft: color-mix(in srgb, var(--fb-wrong) 20%, var(--card, #1e1033));
   --fb-almost-soft: color-mix(in srgb, var(--fb-almost) 18%, var(--card, #1e1033));
+}
+:root:root:root[data-theme='dark'] {
+  --bad-soft: #4a1424; /* (was studio-elements.css) */
 }

@@ -105,8 +105,8 @@ for (const lang of ['en', 'he'] as const) {
 
   test(`Stage C: the advanced ear topics fit one screen; one hearing has no replay (${lang})`, async ({ page }) => {
     test.setTimeout(180_000);
-    await page.addLocatorHandler(page.locator('.sheet-backdrop .sheet'), async () => {
-      await page.locator('.sheet-backdrop .btn.ghost').first().click();
+    await page.addLocatorHandler(page.locator(':is(.sheet-backdrop .sheet, [data-drums-gate])'), async () => {
+      await page.locator(':is(.sheet-backdrop .btn.ghost, [data-drums-choice="speaker"])').first().click();
     });
     const bad: string[] = [];
     for (const tp of TOPICS)

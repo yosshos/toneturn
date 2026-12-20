@@ -114,11 +114,11 @@ test('tonnetz (he): setup and play fit one phone screen, a round at par reaches 
 
 test('a P / L / R question (he) fits one phone screen', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.addLocatorHandler(page.locator('.sheet-backdrop .sheet'), async () => {
-    await page.locator('.sheet-backdrop .btn.ghost').first().click();
+  await page.addLocatorHandler(page.locator(':is(.sheet-backdrop .sheet, [data-drums-gate])'), async () => {
+    await page.locator(':is(.sheet-backdrop .btn.ghost, [data-drums-choice="speaker"])').first().click();
   });
   await page.goto('/?sim=1&brief=1&lang=he#/topic/neo-riemann/1');
-  await page.locator('.sheet-backdrop .btn.ghost').first().click({ timeout: 4000 }).catch(() => {});
+  await page.locator(':is(.sheet-backdrop .btn.ghost, [data-drums-choice="speaker"])').first().click({ timeout: 4000 }).catch(() => {});
   await page.locator('main.lesson').waitFor({ timeout: 15_000 });
   await page.locator('[data-brief-play]').click({ timeout: 5000 }).catch(() => {});
   await page.waitForTimeout(1500);

@@ -509,6 +509,3 @@
 .drill-inst {
   flex-wrap: wrap;
 }
-.drill-inst .chip {
-  white-space: nowrap;
-}

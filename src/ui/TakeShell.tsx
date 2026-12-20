@@ -5,7 +5,7 @@
 // no lives, no score line (ONE-ENGINE item 3). The game supplies its item, its sound, its measured take and its board
 // (src/engine/instGames.ts has the pure parts).
 
-import { TakeButton } from './kit';
+import { Button, Segmented, TakeButton } from './kit';
 import { IsoMix } from './Iso';
 import type { KeyInstrument } from '../engine/analysis/keyMastery';
 import '../advgames.css';
@@ -267,13 +267,7 @@ export function TakeShell<I>({ cfg, lang, settings, saved, onSave, onExit, onRes
           {cfg.inputs.length > 1 && (
             <fieldset className="seg-field">
               <legend>{tx(TX.input, lang)}</legend>
-              <div className="seg g2-seg" role="radiogroup" aria-label={tx(TX.input, lang)}>
-                {cfg.inputs.map((k) => (
-                  <button key={k} type="button" role="radio" aria-checked={input === k} className={input === k ? 'on' : ''} onClick={() => setInput(k)}>
-                    <IsoMix text={tx(k === 'mic' ? TX.mic : TX.midiIn, lang)} />
-                  </button>
-                ))}
-              </div>
+              <Segmented value={input} label={tx(TX.input, lang)} options={cfg.inputs.map((k) => ({ id: k, label: <IsoMix text={tx(k === 'mic' ? TX.mic : TX.midiIn, lang)} /> }))} onChange={setInput} />
             </fieldset>
           )}
           <InputCheck key={input} mode={input} lang={lang} />
@@ -285,17 +279,13 @@ export function TakeShell<I>({ cfg, lang, settings, saved, onSave, onExit, onRes
           )}
           {resumable ? (
             <div className="g2-col">
-              <button className="k-take k-take-lg k-take-go k-block" onClick={() => begin(true)}>
-                {tx(TX.cont, lang)} · {tx(cfg.tx.unit, lang)} {resumable.takes.length + 1}
-              </button>
-              <button className="btn ghost" onClick={() => begin(false)}>
+              <TakeButton block state={{ k: 'play' }} lang={lang} icon={null} label={`${tx(TX.cont, lang)} · ${tx(cfg.tx.unit, lang)} ${resumable.takes.length + 1}`} onClick={() => begin(true)} />
+              <Button size="md" variant="ghost" onClick={() => begin(false)}>
                 {tx(TX.newRun, lang)}
-              </button>
+              </Button>
             </div>
           ) : (
-            <button className="k-take k-take-lg k-take-go k-block" onClick={() => begin(false)} data-take-start>
-              {tx(TX.start, lang)}
-            </button>
+            <TakeButton block state={{ k: 'play' }} lang={lang} icon={null} label={tx(TX.start, lang)} onClick={() => begin(false)} data-take-start />
           )}
         </section>
       )}
@@ -303,9 +293,9 @@ export function TakeShell<I>({ cfg, lang, settings, saved, onSave, onExit, onRes
       {phase === 'mic-error' && (
         <section className="g2-card">
           <p>{tx(TX.micErr, lang)}</p>
-          <button className="btn primary" onClick={() => setPhase('ready')}>
+          <Button size="md" variant="primary" onClick={() => setPhase('ready')}>
             {tx(TX.back, lang)}
-          </button>
+          </Button>
         </section>
       )}
 
@@ -353,17 +343,15 @@ export function TakeShell<I>({ cfg, lang, settings, saved, onSave, onExit, onRes
               <>
                 <InputCheck key={input} mode={input} lang={lang} />
                 {cfg.hear && (
-                  <button className="btn" onClick={() => void hear()} data-take-hear>
+                  <Button size="md" variant="tonal" onClick={() => void hear()} data-take-hear>
                     {tx(TX.listen, lang)}
-                  </button>
+                  </Button>
                 )}
                 <TakeButton block state={{ k: 'play' }} lang={lang} label={tx(cfg.tx.play, lang)} onClick={() => void take()} data-take-play />
               </>
             )}
             {phase === 'review' && (
-              <button className="k-take k-take-lg k-take-go k-block" onClick={() => (final ? setPhase('over') : (setOutcome(null), setPhase('ready')))}>
-                {final ? tx(TX.finish, lang) : tx(TX.next, lang)}
-              </button>
+              <TakeButton block state={{ k: 'play' }} lang={lang} icon={null} label={final ? tx(TX.finish, lang) : tx(TX.next, lang)} onClick={() => (final ? setPhase('over') : (setOutcome(null), setPhase('ready')))} />
             )}
           </div>
         </>

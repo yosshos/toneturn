@@ -101,8 +101,8 @@ test('Euclid (he): the tap tier shows the pad with the count-in and the now-cue'
 
 test('the new topics (he): every level fits one screen; a twelve-tone question shot', async ({ page }) => {
   test.setTimeout(420_000); // 12 full page loads plus a settle each; 240 s ran out under a 3-worker load
-  await page.addLocatorHandler(page.locator('.sheet-backdrop .sheet'), async () => {
-    await page.locator('.sheet-backdrop .btn.ghost').first().click();
+  await page.addLocatorHandler(page.locator(':is(.sheet-backdrop .sheet, [data-drums-gate])'), async () => {
+    await page.locator(':is(.sheet-backdrop .btn.ghost, [data-drums-choice="speaker"])').first().click();
   });
   const bad: string[] = [];
   for (const topic of ['twelve-tone', 'messiaen-modes', 'euclid-rhythms'])

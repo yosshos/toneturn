@@ -72,8 +72,8 @@ for (const lang of ['en', 'he'] as const) {
     await page.locator('[data-memo-step="chunk"] input').check();
     await expect(page.locator('[data-memo-list="learning"]')).toHaveAttribute('aria-checked', 'true');
     expect(await problems(page)).toEqual([]);
-    await page.locator('.screen-head .icon-btn').click();
-    await page.locator('.screen-head .icon-btn').click();
+    await page.locator('.screen-head :is(.icon-btn, .k-ib)').click();
+    await page.locator('.screen-head :is(.icon-btn, .k-ib)').click();
     await page.locator('[data-rep-lists]').click();
     await expect(page.locator('[data-rep-list="learning"] .chip')).toHaveCount(1);
     expect(await problems(page)).toEqual([]);

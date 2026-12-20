@@ -48,8 +48,8 @@ const problems = (page: Page) =>
 for (const lang of ['en', 'he'] as const) {
   test(`the new Ear topics fit one screen (${lang})`, async ({ page }) => {
     test.setTimeout(240_000);
-    await page.addLocatorHandler(page.locator('.sheet-backdrop .sheet'), async () => {
-      await page.locator('.sheet-backdrop .btn.ghost').first().click();
+    await page.addLocatorHandler(page.locator(':is(.sheet-backdrop .sheet, [data-drums-gate])'), async () => {
+      await page.locator(':is(.sheet-backdrop .btn.ghost, [data-drums-choice="speaker"])').first().click();
     });
     const bad: string[] = [];
     for (const [topic, n] of [['rhythm-echo', 7], ['intervals-down', 5], ['chord-member', 3], ['melody-change', 4]] as const)

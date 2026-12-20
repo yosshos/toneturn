@@ -128,11 +128,12 @@
 .tr-tip { padding: 3px var(--space-5); border: 2px dashed var(--outline); border-radius: var(--radius-md); }
 .tr-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-3); }
 /* the icon buttons (Keep, share) take only their own width, so Loop never clips at 320 px */
-.tr-actions:has(> .enc-keep, > :not(.btn)) { display: flex; }
-.tr-actions:has(> .enc-keep, > :not(.btn)) > .btn:not(.enc-keep) { flex: 1 1 0; }
-.tr-actions > .enc-keep, .tr-actions > :not(.btn) { flex: none; }
-.tr-actions .btn { min-width: 0; min-height: 44px; padding-inline: var(--space-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tr-why { justify-self: center; font-size: 0.85rem; min-height: 28px; }
+.tr-actions:has(> :not(.k-btn)) { display: flex; }
+.tr-actions:has(> :not(.k-btn)) > .k-btn { flex: 1 1 0; }
+.tr-actions > :not(.k-btn) { flex: none; }
+:root:root .tr-actions > .k-btn { min-width: 0; height: auto; min-height: 44px; padding-inline: var(--space-3); }
+.tr-actions > .k-btn .k-btn-l { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+:root:root .k-btn.tr-why { justify-self: center; }
 /* a narrow short phone (320×720): the review's rows a little closer — under a two-line title, a four-voice reading
    item's review (k-read-11) ran 3 px past the screen */
 @media (max-width: 360px) and (max-height: 760px) {
@@ -141,6 +142,7 @@
 .tr-sheet { max-height: 78dvh; overflow-y: auto; display: grid; gap: var(--space-4); padding: var(--space-7) var(--space-8) calc(14px + env(safe-area-inset-bottom)); }
 .tr-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
 .tr-sheet-head h2 { margin: 0; font-size: 1.15rem; }
+.tr-why-body { display: grid; gap: var(--space-4); }
 .tr-detail { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); font-size: 0.85rem; }
 .sr-summary { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .take-review .drill-rh { margin: 0; font-size: 0.82rem; }
@@ -180,9 +182,6 @@
 :root[data-theme='dark'] .note-staff.along { --along: #a79dc4; }
 .note-staff.along .vf-stavenote path, .note-staff.along .vf-stavenote rect, .note-staff.along .vf-beam path, .note-staff.along .vf-stavetie path, .note-staff.along .vf-flag path { fill: var(--along); stroke: var(--along); }
 .note-staff.along .vf-stem path { stroke: var(--along); }
-.al-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-7); margin: var(--space-4) var(--space-1) 0; font-size: 12.5px; color: var(--ink-soft, var(--ink)); }
-.al-legend > span { display: inline-flex; align-items: center; gap: var(--space-3); }
-.al-legend .al-t { width: 100%; font-size: 12px; font-weight: 600; color: var(--ink-dim); }
 .al-head ellipse { fill: var(--card, #fff); stroke: var(--ink-c, var(--ink)); stroke-width: 1.6; }
 .al-head.al-along ellipse { stroke: #857aa3; stroke-width: 1.4; }
 :root[data-theme='dark'] .al-head.al-along ellipse { stroke: #a79dc4; }
@@ -195,10 +194,14 @@
 /* the tempo ladder: the count, then the steps as chips */
 .tempo-ladder { display: flex; align-items: center; gap: var(--space-4); margin: 0; flex-wrap: nowrap; min-width: 0; }
 .tl-count { font-size: 0.85rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; flex: none; }
-.tl-chips { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--space-2); min-width: 0; overflow: hidden; }
-.tl-chip { padding: var(--space-1) 9px; border: 2px solid var(--line-strong); border-radius: var(--radius-pill); font-size: 0.8rem; line-height: 1.4; color: var(--ink-soft); background: var(--card); white-space: nowrap; }
-.tl-chip.cur { border-color: var(--ink-c); background: var(--ink-c); color: var(--paper); font-weight: 700; }
-.tl-chip.passed { border-color: var(--outline); background: var(--fb-right); color: var(--fb-right-on); }
+.tl-chips { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; gap: 0; min-width: 0; overflow: hidden; }
+/* the steps joined by a short line; the current one in ink, the passed ones in the right state's soft tint */
+.tl-chip { position: relative; padding: var(--space-2) var(--space-6); border: 1px solid var(--line); border-radius: var(--radius-pill); font-size: 0.82rem; font-weight: 600; line-height: 1.3; color: var(--ink-dim); background: var(--card); white-space: nowrap; }
+.tl-chip + .tl-chip { margin-inline-start: calc(var(--space-8) + var(--space-1)); }
+.tl-chip + .tl-chip::before { content: ''; position: absolute; inset-inline-end: calc(100% + 3px); top: 50%; width: 12px; height: 1.5px; background: var(--line-strong); }
+.tl-chip.cur { border-color: var(--ink-c); background: var(--ink-c); color: var(--card); }
+:root[data-theme='dark'] .tl-chip.cur { border-color: var(--lilac); background: var(--lilac); color: var(--ink-c); }
+.tl-chip.passed { border-color: transparent; background: var(--fb-right-soft); color: var(--fb-right-text); }
 /* rule-card items: the rules on screen. The chips wrap onto a second row instead of scrolling sideways (a stage with two
    long rules, Hebrew or English, overflowed a 390 px phone: the second chip was cut); a chip itself stays whole. */
 .rule-chips { list-style: none; margin: 0; padding: 0 0 var(--space-1); display: flex; flex-wrap: wrap; gap: var(--space-2); }
@@ -231,7 +234,7 @@
 .ear-bars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .ear-bars li, .ear-bars.dense li { flex: none; min-width: 0; }
 /* the headphones question as a sheet: it no longer pushes Play off the screen */
-.drums-gate-backdrop .sheet.drums-gate { display: grid; gap: var(--space-5); padding: var(--space-8) var(--space-8) calc(16px + env(safe-area-inset-bottom)); }
+:root:root .drums-gate-backdrop .k-sheet.drums-gate { display: grid; gap: var(--space-5); padding: var(--space-8) var(--space-8) calc(16px + env(safe-area-inset-bottom)); }
 /* after a take the review needs the room: tab + staff together (guitar / bass) come back to a compact size */
 .drills-screen[data-drills='run'] .drill-run:has(.take-review):has(.drill-tab) .drill-staff svg { max-height: 84px; }
 .drills-screen[data-drills='run'] .drill-run:has(.take-review):has(.drill-tab) .drill-staff .tab-pager { min-height: 0; }
@@ -372,8 +375,7 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 .mk-prior { pointer-events: none; opacity: 0.35; }
 .dn-prior { opacity: 0.35; }
 .tr-why-row { display: flex; justify-content: center; align-items: center; gap: var(--space-5); }
-.tr-why-row .tr-why { justify-self: auto; }
-.tr-last { min-height: 28px; padding: var(--space-1) var(--space-5); font-size: 0.8rem; }
+:root:root .tr-why-row .tr-why { justify-self: auto; }
 
 /* ---------------------------------------------------------------- slice 8, rest: the shared chart everywhere */
 .cc-chord .cc-one + .cc-one { margin-left: var(--space-3); }
@@ -440,7 +442,6 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
    makes room for them, so the second system is not left half under the sticky arrows (owner walk 2026-12-19: the jazz
    left-hand blues ran 7 px past the screen). A shorter phone still shrinks the box and scrolls it (studio-screens.css). */
 .drills-screen[data-drills='run'] .drill-staff .tab-pager { min-height: 36px; }
-.drills-screen[data-drills='run'] .drill-staff .tab-pager .icon-btn { width: 36px; height: 36px; }
 .drills-screen[data-drills='run'] .drill-staff:has(> .tab-pager) { max-height: calc(46vh + 44px); gap: 3px; }
 .drills-screen[data-drills='run'] .drill-staff:has(> .tab-pager) > .note-staff.with-chords { padding-block: 22px var(--space-1); }
 
@@ -537,7 +538,7 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 /* The headphones gate never traps the player: the screen's header (Back) stays tappable above the dimmed area, and
    only the sheet itself takes taps — leaving the exercise is always possible (course-start taste, any band drill). */
 .drums-gate-backdrop { pointer-events: none; }
-.drums-gate-backdrop .sheet.drums-gate { pointer-events: auto; }
+.drums-gate-backdrop .k-sheet.drums-gate { pointer-events: auto; }
 
 /* Owner 2026-12-09 (one time engine): a click that isn't full, said in one line before the take (DrillTake). */
 .click-notice { margin: var(--space-1) 0; text-align: center; font-size: 0.8125rem; line-height: 1.3; font-weight: 650; color: var(--ink-soft); }
@@ -567,7 +568,6 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 :root:root .app:has(> .chart-take) { padding: 0; max-width: none; }
 .chart-take { display: flex; flex-direction: column; min-height: 100dvh; box-sizing: border-box; max-width: 1280px; margin-inline: auto; padding-bottom: env(safe-area-inset-bottom); background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.35; }
 .ct-top { display: flex; align-items: center; gap: var(--space-5); padding: var(--space-6) var(--space-7) var(--space-3); }
-.ct-ib { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: var(--radius-md); border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 18px; cursor: pointer; }
 [dir='rtl'] .ct-ib svg { transform: scaleX(-1); }
 .ct-ttl { min-width: 0; flex: 1; }
 .ct-ttl h2 { margin: 0; font-size: 18px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -588,35 +588,27 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 .ct-goal { margin: 0; font-size: 14px; color: var(--ink-soft); }
 .ct-fb { border-radius: var(--radius-xl); padding: var(--space-5) var(--space-6); background: var(--miss-bg, #fdecea); color: var(--miss-ink, #7a1a12); font-size: 15px; }
 .ct-fb.ok { background: var(--ok-bg, #e8f5ee); color: var(--ok-ink, #145c32); }
-.ct-why { display: block; margin-top: var(--space-3); padding: 0; border: 0; background: none; font: inherit; font-size: 13px; color: var(--acc, var(--purple)); cursor: pointer; text-align: start; }
+.k-tap.ct-why { display: block; margin-top: var(--space-3); font-size: 13px; color: var(--acc, var(--purple)); text-align: start; }
 .ct-why-t { display: block; margin-top: var(--space-2); font-size: 13px; color: var(--ink); }
 .ct-cta { margin-top: auto; display: flex; gap: var(--space-5); }
-.ct-cta .btn { height: 52px; border-radius: var(--radius-xl); font-size: 17px; font-weight: 500; }
 .ct-cta .ct-main { flex: 1; }
-.ct-cta .ct-sec { flex: 0 0 auto; padding: 0 22px; background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+.ct-cta .ct-sec { flex: 0 0 auto; }
 .ct-cta .ct-sec:only-child { flex: 1; }
 .ct-h3 { font-size: 13px; color: var(--ink-dim); margin: 0 0 var(--space-4); }
 .ct-h3.ct-note { margin: var(--space-4) 0 0; }
-.ct-keys { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.ct-keyset { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .ct-kc { min-width: 40px; height: 30px; padding: 0 var(--space-4); box-sizing: border-box; border-radius: 9px; border: 1px solid var(--line); display: inline-grid; place-items: center; font-size: 14px; background: var(--card); }
 .ct-kc.done { background: color-mix(in srgb, var(--lilac) 16%, var(--card)); border-color: color-mix(in srgb, var(--purple) 25%, var(--line)); color: var(--acc, var(--purple)); font-weight: 500; }
 .ct-kc.cur { outline: 2.5px solid var(--now); border-color: var(--ink-c); font-weight: 600; }
 .ct-kc.extra { border-style: dashed; }
 .ct-ch { font-size: 14.5px; }
-.ct-toggle { margin-top: var(--space-5); display: inline-flex; align-items: center; gap: var(--space-4); font-size: 13px; color: var(--ink-soft); cursor: pointer; }
-.ct-toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.ct-toggle i { width: 30px; height: 18px; border-radius: 9px; background: var(--line); position: relative; flex: none; }
-.ct-toggle i::after { content: ''; position: absolute; top: 2px; inset-inline-start: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); transition: inset-inline-start 0.15s; }
-.ct-toggle input:checked + i { background: var(--purple); }
-.ct-toggle input:checked + i::after { inset-inline-start: 14px; }
-.ct-toggle input:focus-visible + i { outline: 2px solid var(--ink-c); outline-offset: 2px; }
+:root:root .k-toggle.ct-toggle { margin-top: var(--space-5); }
 .chart-take.wide .ct-top { padding: 18px var(--space-11) var(--space-4); }
 .chart-take.wide .ct-ttl h2 { font-size: 22px; }
 .chart-take.wide .ct-meta { padding: 0 var(--space-11) var(--space-6); font-size: 16px; }
 .chart-take.wide .ct-body { flex-direction: row; gap: 18px; padding: var(--space-2) var(--space-11) var(--space-10); }
 .chart-take.wide .ct-main-col { flex: 1.7; gap: var(--space-6); }
 .chart-take.wide .ct-side { flex: 1; gap: var(--space-6); }
-.chart-take.wide .ct-cta .btn { height: 48px; }
 .chart-take.wide .cc-bar { min-height: 66px; padding: var(--space-5) var(--space-5) var(--space-4); }
 .chart-take.wide .cc-chord { font-size: 21px; }
 .chart-take.wide .cc-bar.multi .cc-chord { font-size: 18px; }
@@ -777,7 +769,8 @@ html[data-motion='reduced'] .hw-wrong { animation: none; opacity: 0.9; }
 :root[data-theme] .recap-row .recap-mark { display: inline-grid; place-items: center; align-self: start; width: 28px; height: 28px; border: 2px solid var(--ink-c); border-radius: 50%; background: var(--card); color: var(--ink-c); font: 700 0.95rem/1 var(--font); }
 /* (the doubled attribute outweighs v2's light-theme gold list, an :is() whose weight is its heaviest selector) */
 :root[data-theme][data-theme] .recap .recap-row.correct .recap-mark { background: var(--fb-right); color: var(--fb-right-on); }
-:root[data-theme][data-theme] .recap .recap-row.correct-retry .recap-mark { background: var(--lilac); color: var(--ink-c); }
+/* right on a retry: the almost state (the review's "Almost" medal is the same colour) */
+:root[data-theme][data-theme] .recap .recap-row.correct-retry .recap-mark { background: var(--fb-almost); color: var(--fb-almost-on); }
 :root[data-theme][data-theme] .recap .recap-row.revealed .recap-mark { background: var(--fb-wrong); color: var(--fb-wrong-on); }
 :root[data-theme][data-theme] .recap .recap-row.skipped .recap-mark { border-style: dashed; }
 :root[data-theme][data-theme] .recap .recap-row.correct .recap-pts { color: var(--ink); }
@@ -791,6 +784,54 @@ html[data-motion='reduced'] .hw-wrong { animation: none; opacity: 0.9; }
 :root[data-theme] .gd-n { color: var(--ink-soft); }
 
 /* ================================================================ (was feedback-colours.css) */
+/* ================================================================ (folded from the studio sheets, stage 2)
+   The marks on the staff / tab and the other feedback shapes (was studio-elements.css §1), the quiet 1 px lines of the
+   review's chips and cells (was studio-rest.css), the review's weights (was studio.css). At this section's weight
+   (:root:root:root; no later sheet sets these properties on these elements); the colours are the --fb-* tokens (src/tokens.css). */
+/* the per-note marks on the staff / tab */
+:root:root:root .mk .mk-head { fill: var(--fb-right); stroke: none; }
+:root:root:root .mk.wrong .mk-head { fill: var(--card); stroke: var(--ink-c); stroke-width: 1.6; }
+:root:root:root .mk.missed .mk-head { fill: var(--card); stroke: var(--ink-c); }
+:root:root:root .mk .mk-ghost { fill: var(--fb-wrong); stroke: var(--fb-wrong-edge); stroke-width: 1; }
+:root:root:root .mk .mk-ghost-acc { fill: var(--fb-wrong); }
+:root:root:root .mk-tick { stroke: none; }
+:root:root:root .mk-tick.early { fill: var(--fb-early); }
+:root:root:root .mk-tick.late { fill: var(--fb-late); }
+:root:root:root .mk-shape.early { fill: var(--fb-early); }
+:root:root:root .mk-shape.late { fill: var(--fb-late); }
+:root:root:root .mk-shape.wrong { fill: none; stroke: var(--fb-wrong); stroke-width: 2.4; stroke-linecap: round; }
+:root:root:root .dn.wrong .dn-head,
+:root:root:root .dl-hit.wrong,
+:root:root:root .drum-lanes .dl-hit.wrong,
+:root:root:root .drum-lanes .dl-kick.wrong,
+:root:root:root .drum-lanes .dl-xbg.wrong { fill: var(--fb-wrong); }
+:root:root:root .dn.wrong .dn-x { stroke: var(--fb-wrong); }
+:root:root:root .em-cell.wrong i,
+:root:root:root .hw-wrong { background: var(--fb-wrong); }
+:root:root:root .keys-pad .mk.wrong,
+:root:root:root[data-theme] .keys-pad .mk.wrong { background: var(--fb-wrong); }
+:root:root:root .neck-dot.wrong circle { fill: var(--fb-wrong); }
+:root:root:root .staff-pad .snote.wrong .head,
+:root:root:root .staff-pad .snote.wrong .stem { stroke: var(--fb-wrong); }
+:root:root:root .staff-pad .snote.wrong .head.filled { fill: var(--fb-wrong); }
+:root:root:root .tr-medal { border: 1px solid var(--line-strong); }
+:root:root:root .tr-chips li { border: 1px solid var(--line-strong); }
+:root:root:root .tr-tip { border: 1px solid var(--line-strong); }
+:root:root:root .em-cell i { border: 1px solid var(--line-strong); }
+:root:root:root .loop-passes i { border: 1px solid var(--line-strong); }
+:root:root:root .rule-chips li { border: 1px solid var(--line-strong); }
+:root:root:root .cc-row { border: 1px solid var(--line-strong); border-right: 0; margin-block: -1px; } /* the closing top and bottom edge sits in the gap between rows: the chart keeps its height */
+:root:root:root .cc-bar { border-right: 1px solid var(--line-strong); }
+:root:root:root .ans-glyph { border: 1px solid var(--line-strong); }
+:root:root:root .replay-chip { font-weight: 700; border: 1px solid var(--line-strong); }
+:root:root:root .limb-chips li { border: 1px solid var(--line-strong); }
+:root:root:root[data-theme] .recap-row .recap-mark { border: 0; }
+/* the staff legend sits on the page, not on the staff's white card: in dark its hollow heads take the page ink */
+:root:root:root[data-theme='dark'] .staff-legend :is(.mk.wrong, .mk.missed) .mk-head,
+:root:root:root[data-theme='dark'] .staff-legend .al-head:not(.al-along) ellipse { stroke: var(--ink); }
+:root:root:root .take-review .tr-verdict { font-family: var(--font); font-weight: 650; }
+:root:root:root .tr-chips b { font-family: var(--font); font-weight: 650; }
+:root:root:root .loop-bar b { font-family: var(--font); font-weight: 650; }
 /* Feedback colours (zoom-out D #9, 2026-12-01): ONE set of right / wrong / almost tokens for every exercise screen.
    Its rules carry :root:root:root (src/main.tsx imports it beside feedback.css), so the older names below (--ok, --bad, --wrong, --near, --fb-ok, --good) all resolve to
    these and the many layered sheets (styles, arcade, mature, v2, feedback, studio, studio-elements) paint the same.

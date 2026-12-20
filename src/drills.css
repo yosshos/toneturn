@@ -458,12 +458,6 @@ button.heat-cell {
   display: flex;
   gap: var(--space-3);
 }
-.drill-inst .chip.on {
-  background: var(--ok);
-  border-color: var(--ok);
-  color: var(--ink-c);
-  font-weight: 700;
-}
 .drill-tab .guitar-tab {
   background: #fff;
   border-radius: var(--radius-lg);
@@ -542,7 +536,7 @@ button.heat-cell {
 .tab-pager { display: flex; align-items: center; justify-content: center; gap: var(--space-5); }
 .tab-pager small { color: var(--ink-dim); font-variant-numeric: tabular-nums; }
 .tab-rest-line { min-height: 24px; }
-.model-toggle { justify-self: center; font-size: 0.9rem; }
+:root:root .k-btn.model-toggle { justify-self: center; }
 .ear-card { display: grid; gap: var(--space-4); padding: var(--space-6); border: 2px solid var(--outline); border-radius: var(--radius-xl); background: var(--card); }
 .ear-ask { margin: 0; font-weight: 600; color: var(--ink); }
 .ear-bars { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
@@ -554,7 +548,7 @@ button.heat-cell {
 .ear-bars li .ear-chord { display: block; font-size: 0.7rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
 /* Phrases by ear: replay the call (as written, slower) before the take. */
 .ear-replay { display: flex; gap: var(--space-4); flex-wrap: wrap; }
-.ear-replay .btn { flex: 1 1 0; min-width: 0; }
+:root:root .ear-replay .k-btn { flex: 1 1 0; min-width: 0; }
 /* AUDIT-BY-EAR §6.1 Q4: the hearings allowance, a caption under Hear again (never inside the button) */
 .ear-hear-left { margin: var(--space-2) 0 0; font-size: 0.8rem; color: var(--muted, #6b6b6b); text-align: start; }
 .ear-hear-left.practice { color: var(--ink, inherit); }
@@ -586,7 +580,9 @@ button.heat-cell {
 .drum-pick .btn { font-size: 0.95rem; padding: var(--space-4) var(--space-3); }
 .drum-pick .pick-ok { border-color: var(--ok); }
 .drum-pick .pick-bad { border-color: var(--bad); }
-.drums-route { justify-self: center; font-size: 0.85rem; }
+:root:root .k-btn.drums-route { justify-self: center; min-width: 0; max-width: 100%; height: auto; min-height: 32px; white-space: normal; text-wrap: balance; }
+/* a text action inside a hint line (switch the guitar's input, calibrate): the kit's small ghost button, inline */
+:root:root .k-btn.dt-inline { height: auto; min-height: 0; padding: 0 var(--space-1); vertical-align: baseline; font-size: inherit; color: var(--c2-acc); }
 .level-meta { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-1); font-size: 0.75rem; color: var(--ink-dim); }
 .level-meta .lm-exam { padding: 0 var(--space-3); border: 1.5px solid var(--line-strong); border-radius: var(--radius-pill); }
 .drill-take.untimed { display: grid; gap: var(--space-5); justify-items: center; }
@@ -693,14 +689,14 @@ button.km-cell:focus-visible { outline: 2px solid var(--ink); outline-offset: 1p
     .drills-screen[data-drills='run'] .kit-warn { font-size: 0.72rem; line-height: 1.25; padding: var(--space-3) var(--space-5); }
   }
   .drills-screen[data-drills='run'] .drums-gate .drill-actions { gap: var(--space-3); }
-  .drills-screen[data-drills='run'] .drums-gate .btn { min-height: 40px; padding-block: var(--space-3); }
+  :root:root .drills-screen[data-drills='run'] .drums-gate .k-btn { min-height: 40px; padding-block: var(--space-3); }
 }
 /* 0.91 (one screen at 320×720): tab lines keep their size but lose the empty band; the pager sits in its own row. */
 @media (max-height: 900px) {
   .drills-screen[data-drills='run'] .drill-tab .guitar-tab svg,
   .drills-screen[data-drills='test'] .drill-tab .guitar-tab svg { max-height: clamp(64px, 13vh, 140px); width: 100%; }
   .drills-screen[data-drills='run'] .tab-pager { position: relative; z-index: 1; min-height: 40px; }
-  .drills-screen[data-drills='run'] .tab-pager .icon-btn { width: 40px; height: 40px; }
+  :root:root .drills-screen[data-drills='run'] .tab-pager .k-ib { width: 40px; height: 40px; }
 }
 
 /* AUDIT-DEPTH-3 C6: the solo-chorus editor (bar grid, cell chips, the rule check) — fits a 320 × 720 phone. */
