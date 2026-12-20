@@ -17,6 +17,7 @@ import { areaName, areaOf, areasOf, daHostOf } from '../engine/areaMap';
 import { lickPool } from '../engine/vocab';
 import { improvModeOf, improvStyleOf, inJazz, planRecordOf, tracksOf } from '../engine/trackRecord';
 import { pickOne, hasTracks, type TrackId } from '../engine/styles';
+import { tunesTrackOf } from '../engine/tunes/tunesTrack';
 import { leadTrackOf, sessionTrackWeights, type LeadReason, type TrackMinutes } from '../engine/leadTrack';
 import { improvSplit } from '../engine/improvEvidence';
 import { READING_FAMILY, sightForToday, sightLevelOf, type StoredSight } from '../engine/channelPlan';
@@ -417,6 +418,10 @@ export function matrixSource(c: Ctx): DaSource | null {
   const doseLevels = (kind: 'time' | 'touch'): string[] => doseLevelsOf(fams, DOSE_FAMILY[kind], c.items, c.ds.keyOrder, startsOfCtx(c), learner, c.course, c.day);
   const improvMode = improvModeOf(tracksOf(c.s, c.course));
   const doseOn = { time: c.course === 'keys' && (areaTier.time ?? -1) >= 3, touch: c.course === 'keys' && c.midi && (areaTier.touch ?? -1) >= 3 };
+  // owner 2026-12-20: a learner whose Repertoire is standards only (every track has a tunes repertoire: the jazz-only piano) is planned a
+  // Repertoire block from Level 1 (the matrix tier); at Level 0 the area waits. A learner with a pieces track (classical, pop) has the block from the start.
+  const repTracks = tracksOf(c.s, c.course).tracks;
+  const repOpen = tier >= 1 || !repTracks.length || repTracks.some((t) => !tunesTrackOf(c.course, t));
   const hostOf = (axis: string): AxisHost => daHostOf(c.course, axis);
   return {
     course: c.course,
@@ -430,7 +435,7 @@ export function matrixSource(c: Ctx): DaSource | null {
       if (host === 'matrix') return cands.some((x) => x.axis === id && x.offered && !x.cool && x.s < 2);
       if (host === 'sight') return sightOk;
       if (host === 'improv') return true;
-      if (host === 'repertoire') return true;
+      if (host === 'repertoire') return repOpen;
       return false;
     },
     learner: () => learner,

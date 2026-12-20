@@ -1,9 +1,9 @@
 // The other hand of EVERY one-hand step (owner 2026-12-19, SPEC-LH-FOUNDATIONS Q6 for all modules): one rule in the shared engine and
 // the shared take renderer — a part item, a plain one-hand item (a scale in one hand), a piece's hand-separate passage all
-// carry / derive their other hand (otherHand.ts); it is drawn grey, sounds softly until the learner plays it, is left out of the
+// carry / derive their other hand (otherHand.ts); it is drawn grey (visual only: never sounded in a take, owner 2026-12-20), is left out of the
 // asked hand's grade, and — when the keyboard heard it — is graded with the same marks (bothHands.ts).
 import { readFileSync } from 'node:fs';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { generate } from '../src/engine/drills/generate';
 import { families } from '../src/engine/drills/plan';
 import { analyzeTake, expTimeMs } from '../src/engine/drills/analyze';
@@ -137,37 +137,23 @@ describe('a piece wait pass: the other hand has its own judge on the same keys',
   });
 });
 
-describe('the soft playback stops when the learner plays that hand', () => {
-  it('piano.playAlong hands the audio a quarter second at a time and stops at once on `stopped`', async () => {
-    vi.useFakeTimers();
-    try {
-      const { PianoEngine } = await import('../src/audio/piano');
-      const e = new PianoEngine() as unknown as Record<string, unknown>;
-      let now = 0;
-      e.ctx = { get currentTime() { return now; } };
-      const heard: number[] = [];
-      e.soundUntil = () => {};
-      e.grandNote = () => false;
-      e.sample = (m: number) => (heard.push(m), true);
-      e.noteOn = () => {};
-      e.noteOff = () => {};
-      let stop = false;
-      const events = [0, 1, 2, 3].map((s) => ({ midi: 60 + s, start: s, duration: 0.5, velocity: 0.4, inst: 'piano' as const }));
-      const ac = new AbortController();
-      const done = (e as unknown as { playAlong: (ev: unknown[], len: number, s: AbortSignal, st: () => boolean) => Promise<void> }).playAlong(events, 5, ac.signal, () => stop);
-      // the first note is due at t0 + 0: handed over at once; later ones only as time passes
-      expect(heard).toEqual([60]);
-      now = 0.9;
-      vi.advanceTimersByTime(80);
-      expect(heard).toEqual([60, 61]);
-      stop = true;
-      now = 2.5;
-      vi.advanceTimersByTime(200);
-      await done;
-      expect(heard).toEqual([60, 61]);
-    } finally {
-      vi.useRealTimers();
-    }
+describe('the other hand is visual only: no take sounds the learner\'s own part (owner 2026-12-20)', () => {
+  const take = readFileSync('src/ui/DrillTake.tsx', 'utf8');
+  const piano = readFileSync('src/audio/piano.ts', 'utf8');
+  it('the soft along-playback path is gone: no playAlong, alongEvents or played-other memory anywhere in src', () => {
+    expect(piano).not.toMatch(/playAlong/);
+    expect(take).not.toMatch(/playAlong|alongEvents|PLAYED_OTHER|otherPlayed/);
+    expect(readFileSync('src/ui/Pieces.tsx', 'utf8')).not.toMatch(/playAlong|sounds=\{/);
+  });
+  it('a take schedules audio only from the band / ear prompt (backingEvents), which never reads the item\'s own notes or its other hand', () => {
+    const fn = take.slice(take.indexOf('function backingEvents('), take.indexOf('/** Items whose prep time has run'));
+    expect(fn).not.toMatch(/drill\.along|drill\.notes|alongOf|withOtherHand/);
+    // the only audio DrillTake starts besides the click timeline: the explicit Listen model (callSound) and `backing`
+    const calls = (take.match(/piano\.play\([^,]+,/g) ?? []).map((c) => c.replace(/\s/g, ''));
+    expect(calls.sort()).toEqual(['piano.play(backing,', 'piano.play(s.events,']);
+  });
+  it('the legend never says the other hand sounds', () => {
+    expect(take).not.toMatch(/plays along|מתנגנת איתך/);
   });
 });
 
@@ -178,7 +164,6 @@ describe('source guard: one rule, no per-family copy', () => {
     expect(take).toMatch(/alongOf\(drill\)/);
     expect(take).not.toMatch(/drill\.spec\.part === 'L' \|\| drill\.spec\.part === 'R'/);
     expect(take).not.toMatch(/alongHand: 'L' \| 'R' \| null = drill\.spec\.part/);
-    expect(take).toMatch(/piano\.playAlong\(/);
   });
   it('the piece coach draws it through the same ScoreView grey and the same legend', () => {
     const pieces = readFileSync('src/ui/Pieces.tsx', 'utf8');

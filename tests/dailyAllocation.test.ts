@@ -74,8 +74,9 @@ describe('paces, presets and the dose quota (DA §3.1, §5.1, §5.4, §8)', () =
     const both = axesOf('keys', ['jazz', 'classical']);
     // SPEC-ETUDES §2.4: classical Technique 22 → 19; owner 2026-12-19: Études is Repertoire's sub-area, so its 10 folds
     // into Repertoire (classical 18 + 10 = 28) and there is no Études share
-    expect(both.find((a) => a.id === 'repertoire')!.share).toBeCloseTo(0.5 * 28);
-    expect(both.find((a) => a.id === 'technique')!.share).toBeCloseTo(0.5 * 18 + 0.5 * 19);
+    // owner 2026-12-20: and the jazz column has a Repertoire share too (15: a jazz-only learner's standards block)
+    expect(both.find((a) => a.id === 'repertoire')!.share).toBeCloseTo(0.5 * 28 + 0.5 * 15);
+    expect(both.find((a) => a.id === 'technique')!.share).toBeCloseTo(0.5 * 16 + 0.5 * 19);
     expect(both.find((a) => a.id === 'etudes')).toBeUndefined();
     expect(axesOf('keys', ['classical', 'jazz'])).toEqual(both);
     // SPEC-WORKOUT-SUBAREA §9.2: guitar has no track table — it plans ONE preset row (the first one passed, else its

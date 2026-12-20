@@ -12,7 +12,7 @@ import { drillPerfKinds, itemPerf, pedalAt, shownDynamics, type Clef2, type Item
 import { PerfLegend } from './vfMarks';
 import { AxisLines, ExprLabel } from './ExprTake';
 import type { Drill, PlayedNote, TakeMetrics, DrillCalibration } from '../engine/drills/types';
-import { alongOff, analyzeTake, improvNotes, micUnmeasurable, verdictOf, VERDICT_PROFILES } from '../engine/drills/analyze';
+import { analyzeTake, improvNotes, micUnmeasurable, verdictOf, VERDICT_PROFILES } from '../engine/drills/analyze';
 import { earlyEndOk, tailPlayed } from '../engine/drills/earlyEnd';
 import type { Dyn, ExpNote, NoteResult, TouchMark } from '../engine/drills/types';
 import { sungMidi, sungTolOf } from '../engine/drills/sungPitch';
@@ -696,7 +696,7 @@ export function DrillStaff({ drill, fingering: fingering0 = false, result: resul
   const groupOf = (n: ExpNote, ns: ExpNote[]): ExpNote[] => ornGroup.get(n) ?? itemGroup(n, ns);
   // FIXES-FROM-PRACTICE 12: held notes over / under a moving line of the same hand are drawn as two voices (staffItems)
   // SPEC-LH-FOUNDATIONS Q6 (owner 2026-12-19, mock-lh-foundations-pending.html frame 5): a one-hand (part) item draws the
-  // other hand on its own staff, greyed (NoteStaff `along`); it sounds with the take (backingEvents) and is never graded
+  // other hand on its own staff, greyed (NoteStaff `along`); it is visual only, never sounded in a take, and never graded
   // (no result or live mark reads it: the grade's notes are drill.notes)
   // owner 2026-12-19: the same for EVERY one-hand step (otherHand.ts: a part item, a piece's hand-separate passage, a scale / arpeggio /
   // Hanon / five-finger item in one hand — the other hand from the item's `along` or from its hands-together source)
@@ -1272,8 +1272,8 @@ const Head = ({ along }: { along: boolean }) => (
     <ellipse cx="8" cy="6" rx="5" ry="3.7" transform="rotate(-20 8 6)" />
   </svg>
 );
-/** SPEC-LH-FOUNDATIONS Q6 (owner 2026-12-19): the legend of a one-hand item's two hands, and that the other one sounds. */
-export function AlongLegend({ other, lang, graded = false, sounds = true }: { other: 'L' | 'R'; lang?: Lang; /** The keyboard heard that hand too: it was graded, with the same marks (bothHands.ts). */ graded?: boolean; /** The other hand sounds with the take (a timed take); a no-tempo wait pass does not play it. */ sounds?: boolean; }) {
+/** SPEC-LH-FOUNDATIONS Q6 (owner 2026-12-19): the legend of a one-hand item's two hands: the other one is shown, never sounded in a take. */
+export function AlongLegend({ other, lang, graded = false }: { other: 'L' | 'R'; lang?: Lang; /** The keyboard heard that hand too: it was graded, with the same marks (bothHands.ts). */ graded?: boolean; }) {
   const he = lang === 'he';
   const mine = other === 'R' ? (he ? 'יד שמאל' : 'Left hand') : he ? 'יד ימין' : 'Right hand';
   const theirs = other === 'R' ? (he ? 'יד ימין' : 'Right hand') : he ? 'יד שמאל' : 'Left hand';
@@ -1286,25 +1286,11 @@ export function AlongLegend({ other, lang, graded = false, sounds = true }: { ot
       </span>
       <span>
         <Head along />
-        {graded ? (he ? `${theirs}: ניגנתם גם אותה, נבדקת` : `${theirs}: you played it too, graded`) : sounds ? (he ? `${theirs}: מתנגנת איתך, לא נבדקת` : `${theirs}: plays along, not graded`) : he ? `${theirs}: להצגה, לא נבדקת` : `${theirs}: shown, not graded`}
+        {graded ? (he ? `${theirs}: ניגנתם גם אותה, נבדקת` : `${theirs}: you played it too, graded`) : he ? `${theirs}: להצגה, לא נבדקת` : `${theirs}: shown, not graded`}
       </span>
     </div>
   );
 }
-
-/**
- * Owner 2026-12-19 (SPEC-LH-FOUNDATIONS Q6 for every module): a one-hand step's other hand sounds softly with the take (greyed on
- * the staff; a note played in it leaves the take, analyze.ts alongOff) — on the same clock as the band, in its own list: it stops
- * the moment the learner plays that hand themselves (piano.playAlong).
- */
-function alongEvents(drill: Drill, beatS: number, clock?: (beat: number) => number): NoteEvent[] {
-  if (!oneHandOf(drill)) return [];
-  const at = (b: number) => 0.06 + (clock ? clock(b) : (drill.meter + b) * beatS);
-  const len = (b: number, l: number) => (clock ? clock(b + l) - clock(b) : l * beatS);
-  return (drill.along ?? []).map((a) => ({ midi: a.pitch, start: at(a.beat), duration: len(a.beat, a.dur ?? 1), velocity: 0.42, inst: 'piano' as const }));
-}
-/** Takes of an item in which the learner played the other hand themselves: its soft playback does not start on the next take. */
-const PLAYED_OTHER = new Map<string, boolean>();
 
 /** The band part of a bass drill as audio events (B5 drums, B11 ear prompts), in seconds from the timeline's start. */
 function backingEvents(drill: Drill, beatS: number, drums: boolean, clock?: (beat: number) => number): NoteEvent[] {
@@ -1628,10 +1614,6 @@ export function DrillTake({ drill: drillIn, bpm, lang, onDone, onBeat, drumsOk, 
     const plan = clickPlan(drill, bpm, { drums });
     const tl = { clicks: plan.clicks, wood: plan.wood, sub: plan.sub, responseAt: plan.responseAt, responseEnd: plan.responseEnd };
     const backing = backingEvents(drill, beatS, drums, hasTimeline(drill) || plan.countIn > (drill.meter || 4) ? plan.at : undefined);
-    // the other hand of a one-hand step (alongEvents): soft, until the learner plays it; not at all after a take in which they did
-    const oneHand = !!oneHandOf(drill) && !!drill.along?.length;
-    let otherPlayed = false;
-    const alongEv = PLAYED_OTHER.get(drill.itemId) ? [] : alongEvents(drill, beatS, hasTimeline(drill) || plan.countIn > (drill.meter || 4) ? plan.at : undefined);
     // B11: onsets inside the band's bars are not the answer (a speaker's sound on the mic).
     // Beat -> ms of the take (the timeline's map on prog drills; the old constant grid otherwise).
     const bms = (b: number) => (hasTimeline(drill) ? timeMapOf(drill, bpm).msAt(b) : b * beatS * 1000);
@@ -1752,7 +1734,6 @@ export function DrillTake({ drill: drillIn, bpm, lang, onDone, onBeat, drumsOk, 
         chNotes.push(n);
         const { ch: _c, ...p } = n;
         notes.push(p);
-        if (oneHand && !otherPlayed && alongOff(drill, bpm, [p]).length === 0) otherPlayed = true;
         open.set(ch * 128 + m, n);
         openP.set(ch * 128 + m, p);
       } else {
@@ -1923,7 +1904,6 @@ export function DrillTake({ drill: drillIn, bpm, lang, onDone, onBeat, drumsOk, 
     };
     try {
       if (backing.length) void piano.play(backing, plan.responseEnd + 0.5, abort.signal).catch(() => {});
-      if (alongEv.length) void piano.playAlong(alongEv, plan.responseEnd + 0.5, abort.signal, () => otherPlayed).catch(() => {});
       await piano.playTimeline(
         tl,
         tlAbort.signal,
@@ -1959,7 +1939,6 @@ export function DrillTake({ drill: drillIn, bpm, lang, onDone, onBeat, drumsOk, 
       e2eTakeEnd();
       setArm(null);
       over = true;
-      if (oneHand) PLAYED_OTHER.set(drill.itemId, otherPlayed);
       cancelAnimationFrame(raf);
       window.clearInterval(liveTimer);
       window.clearInterval(heardTimer);
