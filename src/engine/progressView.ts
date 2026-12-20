@@ -55,7 +55,7 @@ import type { AxisRankCore } from './axisRank';
 import { generate, TRANSPOSE_STEPS, type LevelDef, type SpecTemplate } from './drills/generate';
 import { keySet, type KeyRef } from './practice/keySets';
 import { SUB_AREAS, subOf as pianoSubOf, type PianoSubId } from './subAreas';
-import { alreadyDoneNext, contentAt, hasKeySets, keyGatedReady, keysLeft, requiredKeys, roundKeyOk, roundKeys, type KeyEvidence, type KeyLearner, type KeysLeft } from './practice/keyState';
+import { alreadyDoneNext, contentAt, hasKeySets, keyGatedReady, keysLeft, requiredKeys, roundKeyOk, roundKeys, subMeasurable, type KeyEvidence, type KeyLearner, type KeysLeft } from './practice/keyState';
 import { areaBar, repertoireBar, repertoireBarOf, type AreaBar } from './practice/levelBar';
 import { itemHandOf, tagPassHands, type PassHand } from './practice/passHand';
 import { FIRST_TARGET, pieceNeedOf, REP_RULE, shelfOf, type PieceAreaRule, type PieceNeed, type Shelf } from './repLadder';
@@ -63,7 +63,8 @@ import { REP_PREFIX } from './piece/repState';
 import { AREA_COMBO_SCOPE, CELL_PREFIX, cellId, comboCells, comboChecks, comboItemsOf, comboMastered, directCells, variantCells, joinChecks, slowChecks, slowItemsOf, subComboScope, type BaseResolver, type CellRecord, type ComboItem, type SlowItem } from './levelReq';
 import { AXIS_INFO, materialOf, plainOfExpr, withExpr, type ExprValue } from './drills/expr';
 import { notesPerBeat } from './drills/analyze';
-import { SUB_AREA, areaInTrack } from './subAreas';
+import { SUB_AREA, areaInTrack, firstLevelOf } from './subAreas';
+import { stepsOfSub } from './subAreaLevels';
 import { defaultTrackOf } from './styles';
 import { alsoPasses } from './alsoEvidence';
 import { hasTracks, itemInTrack, pieceInTrack } from './tracks';
@@ -194,6 +195,9 @@ export interface AreaRow extends AreaLevel {
   /** SPEC-PRACTICE-BY-SUBAREA §3.3 (B3), the piano: the learner's level in each sub-area of this area (subCore over every
    *  drill area's exercises and records; null = no level yet). The key session's gate reads it (practice/subGate.ts). */
   subs?: Partial<Record<PianoSubId, number | null>>;
+  /** Owner 2026-12-20 (area-level-min-rule §4), the piano: the level each sub-area of this area was placed at by the level
+   *  test (`placedTier[area].subs`). The sub-area's gate reads it beside its own level (practice/subGate.ts subGatesFrom). */
+  placedSubs?: Partial<Record<PianoSubId, number>>;
   /** Owner 2026-12-19 (docs/mock-repertoire-etudes.html): Repertoire's piece-fed sub-areas on the piano's classical track,
    *  Pieces then Études, each with its level, cells, need and whether it holds the Repertoire level yet. */
   pieceSubs?: PieceSubLine[];
@@ -480,7 +484,18 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
   // R4: the slow records (Time: Pulse from Level 3, Subdivision from Level 4), waived while no slow take is served
   let slows: SlowItem[] | null = null;
   const slowEv = { slows: () => (slows ??= slowItemsOf(items, comboBaseOf)) };
-  const areaChecks = (area: string) => (lbc ? joinChecks(comboChecks(AREA_COMBO_SCOPE[area] ?? null, comboEv), area === 'time' ? slowChecks(['pulse', 'subdivision'], slowEv) : {}) : {});
+  // owner 2026-12-20 (area-level-min-rule §1): the area is the MINIMUM of its required, shown sub-areas — an extra condition of the
+  // one tier test (axisRank.ts TierChecks.subs): at t it asks every sub-area required by then (firstLevelOf in the track, the input
+  // can measure it, a step exists at t) to hold its own level ≥ t; a required one never touched counts as unmet. The stored
+  // high-water and the shown rank never drop (axisRankStageA), so this only holds the area's next rise.
+  const subMinChecks = (area: string): { conditions?: AxisCondition[]; tierChecks?: TierChecks } => {
+    if (!hasKeySets(course)) return {};
+    const asks = (t: number): PianoSubId[] =>
+      SUB_AREAS.filter((s) => s.area === area && s.gates && !skipSub(s.id) && subMeasurable(s.id, !!src.micOnly) && (firstLevelOf(s.id, track ?? undefined) ?? 99) <= t && stepsOfSub(s.id, t).length > 0).map((s) => s.id);
+    if (!SUB_AREAS.some((s) => s.area === area && s.gates)) return {};
+    return { conditions: ['subs'], tierChecks: { subs: { source: (t) => asks(t).length > 0, met: (t) => asks(t).every((s) => (subLevelsOf().get(s) ?? -1) >= t) } } };
+  };
+  const areaChecks = (area: string) => joinChecks(lbc ? joinChecks(comboChecks(AREA_COMBO_SCOPE[area] ?? null, comboEv), area === 'time' ? slowChecks(['pulse', 'subdivision'], slowEv) : {}) : {}, subMinChecks(area));
   // SOLO v0.6 §10.2 item 2: the RH step of a sub-area with `rhFrom` (Bass, LH harmony), beside the combination and slow ones
   const rhChecks = (sub: PianoSubId) => (SUB_AREA[sub].rhFrom !== undefined ? { conditions: ['rh' as const], tierChecks: { rhFrom: SUB_AREA[sub].rhFrom } } : {});
   const subChecks = (sub: PianoSubId) => joinChecks(lbc ? joinChecks(comboChecks(subComboScope(sub), comboEv), slowChecks([sub], slowEv)) : {}, rhChecks(sub));
@@ -498,6 +513,10 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     const et = pieceInstOfCourse(course) && SUB_AREA.etudes.area === 'repertoire' ? etudesCores(course, src) : null;
     subLv = new Map(SUB_AREAS.map((s) => [s.id, s.id === 'etudes' ? (et?.area.rank ?? null) : tunesSub(s.id) ? standardsLevel(src, tunesSub(s.id)) : passes.length ? subCore({ exercises, passes, checksOf: subChecks }, s.id).rank : null]));
     return subLv;
+  };
+  const placedSubsOf = (area: string): Partial<Record<PianoSubId, number>> | undefined => {
+    const m = stored?.placedSubs?.(course, area);
+    return m ? (Object.fromEntries(Object.entries(m).filter(([k]) => SUB_AREAS.some((s) => s.id === k && s.area === area))) as Partial<Record<PianoSubId, number>>) : undefined;
   };
   const subsOf = (area: string): Partial<Record<PianoSubId, number | null>> | undefined => (course === 'keys' ? Object.fromEntries(SUB_AREAS.filter((s) => s.area === area).map((s) => [s.id, subLevelsOf().get(s.id) ?? null])) : undefined);
   let courseEvidence: KeyEvidence[] | null = null;
@@ -683,7 +702,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     // §2.8 Touch is measured on MIDI only: a microphone learner with no Touch level shows no number and is not counted
     const notMeasured = !!axis.repertoire || (axis.id === 'touch' && !!src.micOnly && row.level === null);
     const levelBar = notMeasured ? undefined : levelBarOf(course, row, pr?.waiting ?? null, { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now() }, track);
-    return { ...row, ...(levelBar ? { levelBar } : {}), status: notMeasured ? 'not-measured' : row.status, counted: row.counted && !notMeasured && !outOfTrack, ...(outOfTrack ? { outOfTrack: true as const } : {}), def: axis, played: playedEx.size, passed: new Set(passes.filter((p) => !p.exerciseId.startsWith(BLOCK_PREFIX)).map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes: persistPasses }, waiting, ...(pr && pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id, { t: pr.waiting, blockRoute: !!src.blockRoute })!, retryIn: pr.retryIn, ...roundOf } } : {}), ...(keys ? { keys } : {}), ...(subsOf(axis.id) ? { subs: subsOf(axis.id) } : {}) };
+    return { ...row, ...(levelBar ? { levelBar } : {}), status: notMeasured ? 'not-measured' : row.status, counted: row.counted && !notMeasured && !outOfTrack, ...(outOfTrack ? { outOfTrack: true as const } : {}), def: axis, played: playedEx.size, passed: new Set(passes.filter((p) => !p.exerciseId.startsWith(BLOCK_PREFIX)).map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes: persistPasses }, waiting, ...(pr && pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id, { t: pr.waiting, blockRoute: !!src.blockRoute })!, retryIn: pr.retryIn, ...roundOf } } : {}), ...(keys ? { keys } : {}), ...(subsOf(axis.id) ? { subs: subsOf(axis.id) } : {}), ...(hasKeySets(course) && placedSubsOf(axis.id) ? { placedSubs: placedSubsOf(axis.id) } : {}) };
   });
   // B8: the one key learner of the course (the By key grid and entry read the same records the gate read)
   if (hasKeySets(course)) ROWS_LEARNER.set(rows, { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now(), ...(track ? { track } : {}) });

@@ -269,12 +269,13 @@ export function blockPasses(course: CourseId, log: readonly ImprovLogEntry[]): A
 // ---------------------------------------------------------------------------------------------------- the studio's level
 
 /**
- * The improvisation level the studio works at today (owner Q2, 2026-12-13: the area measure, never `improvBest`): the
- * first level whose block tier is above the area's level, so the studio's block takes build evidence for the next one.
- * At the top: the last level.
+ * The improvisation level the studio works at today (owner Q2, 2026-12-13: the measure, never `improvBest`): the first
+ * level whose block tier is above the learner's level, so the studio's block takes build evidence for the next one. The
+ * level is the Lines sub-area's own (owner 2026-12-20, area-level-min-rule: a strong sub-area is not held to its area's
+ * minimum; courseProgress studioSubLevel). At the top: the last level.
  */
-export function studioLevelOf(areaLevel: number | null): number {
-  const want = (areaLevel ?? 0) + 1;
+export function studioLevelOf(level: number | null): number {
+  const want = (level ?? 0) + 1;
   const ok = IMPROV_LEVELS.filter((l) => (blockTierOf(l.n) ?? 0) >= want).sort((a, b) => (blockTierOf(a.n)! - blockTierOf(b.n)!) || a.n - b.n);
   return ok[0]?.n ?? IMPROV_LEVELS[IMPROV_LEVELS.length - 1].n;
 }

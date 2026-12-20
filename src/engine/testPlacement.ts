@@ -1,5 +1,5 @@
 // The playing and voice level test's placement (docs/SPEC-LEVEL-TEST.md v2.12 §3–§5, §12): where each section starts
-// (one step below what the app knows), what the finished test proves per area (`placedTier`: the lower median over the
+// (one step below what the app knows), what the finished test proves per area (`placedTier`: the lowest level over the
 // sections that proved something, snapped down to a tier with content), the records it writes (a re-test lowers a
 // measured record only from ≥ 2 measured section steps; a prior is always replaced), the re-test offer (2+ tiers away,
 // at most once per 30 days) and the migration's seed. Pure.
@@ -14,7 +14,7 @@ import { families, familyById } from './drills/plan';
 import { contentTier, countsTowardLevels } from './contentTier';
 import { techDifficulty, testedLevelIds } from './ladderFacts';
 import { micBlindFamily } from './testUnits';
-import type { UnitsRun } from './levelTest/write';
+import { isPlacedHow, type UnitsRun } from './levelTest/write';
 import { VOICE_FAMILIES, voiceStartNow } from './voiceFamilies';
 import { VOICE_COVERAGE_ONLY, voiceAxisOf, voiceTierOf } from './voiceTier';
 import { isMeasured, isPrior, placedT, type PlacedRec } from './placedRec';
@@ -87,6 +87,21 @@ export function subAreaFirstTier(course: CourseId, sub: string): number {
   courseTiers(course);
   return SUB_TIERS.get(course)?.get(sub) ?? Infinity;
 }
+/**
+ * The hardest content tier the saved starts place (the levels before each family's start, at their content tier): the
+ * start-side prior of the matrix tier (todayTech priorTier). Owner 2026-12-20: not capped — a learner placed at Level 5 or
+ * 6 is read at 5 or 6 (the scales-from-8 → 4 cap held every gate at 4).
+ */
+export function startsTierOf(starts: Partial<Record<string, number>>): number {
+  let best = 0;
+  for (const [f, start] of Object.entries(starts)) {
+    if (!start || start <= 1) continue;
+    const fam = familyById(f as FamilyId);
+    if (!fam) continue;
+    for (const id of testedLevelIds(fam.levels, start, techDifficulty, { closed: false })) best = Math.max(best, levelTierOf(id, 0) ?? 0);
+  }
+  return best;
+}
 /** §4.4: the nearest non-empty tier at or below t; null when the area has none there. */
 export function snapDown(course: CourseId, area: string, t: number): number | null {
   const set = courseTiers(course).get(area);
@@ -153,9 +168,9 @@ export interface AreaResult {
   t: number | null;
   steps: number;
 }
-/** §4.3: per area, the lower median over the sections that proved something; */
+/** §4.3: per area, the lowest level over the sections that proved something; */
 export function areaResult(_course: CourseId, area: string, runs: readonly Run[], _setup: Setup): AreaResult | null {
-  // SPEC-LEVEL-TEST-ADAPTIVE §6.1: the adaptive test's area level (its median over the area's units) is the result
+  // SPEC-LEVEL-TEST-ADAPTIVE §6.1: the adaptive test's area level (its minimum over the area's units) is the result
   for (const r of runs) {
     const a = r.areas.find((x) => x.area === area);
     if (a) return { t: a.t ?? (a.steps ? 0 : null), steps: a.steps };
@@ -187,7 +202,7 @@ function intoAfter(course: CourseId, area: string, prev: PlacedRec | undefined, 
 }
 
 /** §4.4: the record a result writes for an area, or 'keep'. */
-export function placedRecord(course: CourseId, area: string, r: AreaResult | null, prev: PlacedRec | undefined, at: string, into?: string[]): PlacedRec | 'keep' {
+export function placedRecord(course: CourseId, area: string, r: AreaResult | null, prev: PlacedRec | undefined, at: string, into?: string[], subs?: Record<string, number>): PlacedRec | 'keep' {
   if (r === null) return 'keep';
   const base = prev ? prev.at : undefined;
   const t = r.t === null ? null : snapDown(course, area, r.t);
@@ -195,7 +210,15 @@ export function placedRecord(course: CourseId, area: string, r: AreaResult | nul
   if (lowering && r.steps < 2) return 'keep';
   if (r.steps === 0 && isPrior(prev) && (t === null || t < prev.t)) return 'keep';
   if (t === null) return isPrior(prev) || lowering ? { gone: true, src: 'test', at, ...(base ? { base } : {}) } : 'keep';
-  return { t, src: 'test', at, ...(base ? { base } : {}), ...(into && into.length ? { into } : {}) };
+  return { t, src: 'test', at, ...(base ? { base } : {}), ...(into && into.length ? { into } : {}), ...(subs && Object.keys(subs).length ? { subs } : {}) };
+}
+
+/** Owner 2026-12-20: the level each of the area's sub-areas was placed at, by the run's own placements (the units placed
+ *  by probes, a seed stop, passive or dedicated evidence); a sub-area this test did not place keeps its earlier level. */
+function subsAfter(area: string, prev: PlacedRec | undefined, runs: readonly Run[]): Record<string, number> | undefined {
+  const out: Record<string, number> = prev && !('gone' in prev) && prev.subs ? { ...prev.subs } : {};
+  for (const r of runs) for (const u of r.units) if (u.area === area && u.level !== null && u.sub && isPlacedHow(u.how)) out[u.sub] = u.level;
+  return Object.keys(out).length ? out : undefined;
 }
 
 /** One tested area's line on the summary (§4.6). */
@@ -216,7 +239,7 @@ export function testPlacement(course: CourseId, runs: readonly Run[], setup: Set
     const r = areaResult(course, ax.id, runs, setup);
     if (r === null) continue;
     const before = prev[ax.id];
-    const rec = placedRecord(course, ax.id, r, before, at, intoAfter(course, ax.id, before, runs, setup));
+    const rec = placedRecord(course, ax.id, r, before, at, intoAfter(course, ax.id, before, runs, setup), subsAfter(ax.id, before, runs));
     if (rec === 'keep') {
       const t = placedT(before);
       const lower = isMeasured(before) && (r.t === null || (snapDown(course, ax.id, r.t) ?? -1) < before.t);

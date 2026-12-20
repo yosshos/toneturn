@@ -2011,7 +2011,7 @@ function announceBase(t: CoachTake, lang: 'he' | 'en', prev?: CoachTake): string
       ? lang === 'he'
         ? 'בלי קצב'
         : 'in free time'
-      : `♩${t.bpm}`;
+      : `♩${t.play?.bpm ?? t.bpm}`; // the pulse as played (a take at another note value per beat: `play`), as the stage line says it (tempoText)
   const clk = t.thin && t.thin !== 'all' ? `, ${CLICK_SHORT[t.thin][lang]}` : '';
   // owner 2026-11-27: the same exercise at another tempo needs no title again — WK-03 (one short line): only its tempo
   // (from its free-time or quarters stage on to the tempo too)

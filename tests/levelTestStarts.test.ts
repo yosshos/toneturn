@@ -7,6 +7,7 @@ import { drillStartOf, hasStarts } from '../src/storage/drillStarts';
 import { startOps, startsRows } from '../src/storage/testRows';
 import { emptyProgress, type Progress, type Settings } from '../src/storage/progress';
 import { matrixTierOf, priorTier } from '../src/ui/todayTech';
+import { startsTierOf } from '../src/engine/testPlacement';
 import { coachBackground } from '../src/ui/Drills';
 
 const rowsOf = (ops: Parameters<typeof startsRows>[0], base: Parameters<typeof startsRows>[2] = {}) => startsRows(ops, () => 'piano', base) as unknown as Progress['axisRows'];
@@ -43,7 +44,9 @@ describe('lt-starts-migration', () => {
     const starts = drillStartOf(p, { drillStart: { scales: 9 } } as Settings);
     expect(starts.scales).toBe(3);
     const s = { courseStart: {} } as Settings;
-    expect(priorTier(s, { instrument: 'piano' }, { scales: 9 })).toBe(4);
+    // owner 2026-12-20: the placement is not capped at 4 (it held every gate there): scales placed to start 9 read the tier they prove
+    expect(priorTier(s, { instrument: 'piano' }, { scales: 9 })).toBe(startsTierOf({ scales: 9 }));
+    expect(startsTierOf({ scales: 9 })).toBeGreaterThan(4);
     expect(priorTier(s, { instrument: 'piano' }, starts)).toBe(2);
     expect(matrixTierOf(s, { instrument: 'piano', keyOrder: 'fifths-up' } as never, {}, starts)).toBe(2);
   });

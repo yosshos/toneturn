@@ -30,7 +30,7 @@ import { mergeCourseHW, mergeHW, mergeLevelUps, type CourseHW, type LevelUp } fr
 import { mergePassRecords, type AxisPass } from '../engine/axisRank';
 import type { CourseId } from '../engine/courses';
 import type { AxisStore, EarRoundStore, EarTrialStore, ImprovStore, LevelUpLog, TrackHW } from '../engine/progressSources';
-import { mergePlaced, placedT, type PlacedRec } from '../engine/placedRec';
+import { isGone, mergePlaced, placedT, type PlacedRec } from '../engine/placedRec';
 import { fnv1a32, mergeDaysRow, mergeStartsRow, type DaysRow, type StartsRow } from './testRows';
 import { mergeImprovLog, type ImprovLogEntry } from '../engine/improvEvidence';
 import { mergeRoundRecords, roundKindOf, type RoundRecord } from '../engine/promotion';
@@ -258,6 +258,10 @@ export function axisReaders(rows: Record<string, AxisRow> | undefined): AxisRead
       return ts && Object.keys(ts).length ? (ts[t] ?? null) : undefined;
     },
     placedTier: (c, a) => placedT(byArea(c, store(c)?.placedTier, a)),
+    placedSubs: (c, a) => {
+      const r = byArea(c, store(c)?.placedTier, a);
+      return r && !isGone(r) && r.subs && Object.keys(r.subs).length ? r.subs : null;
+    },
     passes: (c, a) => byArea(c, store(c)?.passes, a) ?? [],
     levelUps: (c) => {
       const r = rows?.[levelLogRowId(c)];

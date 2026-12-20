@@ -79,7 +79,7 @@ Rules per scope:
 
 **How a partial test writes results:**
 - Only the units **probed** in this test (and, in an area scope, the units placed by agreement, §4.6) get new test-only rows (v2 rule 6). Every other unit keeps its rows and levels untouched; an untested area is not recomputed.
-- **Area level** of each touched area by the existing rules (§6.1, SPEC-LEVEL-TEST §4.3): the median over the area's units of each unit's newest placed level (this test's for the tested units, the earlier test's or practice-derived level for the rest; units never placed do not enter), rounded down, snapped, the S level capping both tracks. A lower result lowers a start only after the learner confirms (v2 rule 5); rank and ✓ never drop.
+- **Area level** of each touched area by the existing rules (§6.1, SPEC-LEVEL-TEST §4.3): the lowest level (owner 2026-12-20; was the median) over the area's units of each unit's newest placed level (this test's for the tested units, the earlier test's or practice-derived level for the rest; units never placed do not enter), rounded down, snapped, the S level capping both tracks. A lower result lowers a start only after the learner confirms (v2 rule 5); rank and ✓ never drop.
 - **Course level** by SPEC-PROGRESS-MODEL from the area levels, unchanged.
 - **XP and streak:** a partial test keeps the streak (streak-rule 2026-12-01) and gives no XP; the 20 XP stay once per whole-course test (§6.2), so repeated area tests cannot farm XP (**guess**, open Q2).
 - **Re-offer clock:** a tested area's 30-day re-offer clock (v2 rule 4) restarts; other areas' clocks do not.
@@ -182,7 +182,7 @@ Only a clean raises `low`; almost and miss bound `high` ("almost counts one tier
 
 ### 4.2 The search: both ways, probe at the midpoint
 
-1. **Start** (v2 rule 1, unchanged): a re-test starts one level below what the app knows for the unit (its sub-area level, else its area level). A first test starts one level below the course's self-placement answer (course start), else at L1, for the first unit; later units start from the course estimate or the seed (§4.4).
+1. **Start** (v2 rule 1, amended 2026-12-20, owner): the test starts at the unit's **known level** (placed or earned: its sub-area level, else its area level) **when that level is fresh** — the sub-area was practised within `KNOWN_FRESH_DAYS` = 28 days (**guess**, run.ts) — and **one level below** it when stale (the old rule). Stale or unknown freshness reads as stale. A first test starts one level below the course's self-placement answer (course start), else at L1, for the first unit; later units start from the course estimate or the seed (§4.4).
 2. **Clean → step up. Top not bounded yet** (`high` = `len(V)`): the next probe is `low + J` levels, where **J grows with the run of cleans: 1, 2, 3 …** (owner: the more clean takes, the bigger the jump), capped at the last level. This is the only place jumps grow.
 3. **Miss → step down into the bracket. Bottom not bounded yet** (`low` = −1): the next probe is `high − J`, J = 1, 2, 3 … by the run of misses, floored at index 0.
 4. **Both ends bounded:** the next probe is the **midpoint** `⌊(low + high) / 2⌋`: it moves up after a clean and down after a miss, by halving the bracket. Jumps no longer grow.
@@ -217,7 +217,9 @@ Sub-areas of one area are correlated (an L6 Scales player is rarely L1 in Arpegg
 
 The v0.1 challenge take per area is removed (owner 2026-12-18): growing jumps already push to the ceiling, and the confirmation (§4.2 item 6) is the only extra take. A learner clean at L8 is placed L8 (the top band).
 
-### 4.6 Area agreement (approved 2026-12-18)
+### 4.6 Area agreement (approved 2026-12-18; amended 2026-12-20, owner)
+
+**Amendment 2026-12-20 (area-level-min-rule):** a sub-area is never inferred from its siblings alone. A unit is placed by agreement **only if it has its own practice evidence at the agreed level or above** (`TestCtx.practice`: the unit's practice level, never a placement; the Ear course's accumulated rating is its evidence). Every other unit of the area is **probed**, starting at the siblings' level (the seed, §4.4: one or two takes). A unit not probed at the end shows "Not yet checked" and is outside the area level. The area level itself is the **lowest** level over the units placed by their own probes (§6.1; was the lower median): a neglected sub-area must not let the area rise. Earned ranks and badges never drop.
 
 Once **two probed units of one area** (same track) are placed at the **same level**, the area's remaining in-reach units are not probed (`AREA_AGREE` = 2, the Ear test's rule today, owner-approved for every course):
 - "Probed" = placed by its own probes; a seed-rule stop (one clean at the seed, §4.4) counts, being an own clean. A "just starting" unit never agrees. With three probed units at three different levels the search goes on until any two agree.

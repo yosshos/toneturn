@@ -13,6 +13,7 @@ import { playerTier, playerTierAcc } from '../engine/drills/tiers';
 import { keyMatrix, type MatrixCell, type MatrixGroup, type MatrixView } from '../engine/drills/keyMatrix';
 import { lickPool } from '../engine/vocab';
 import { keyPreferOf, keySubGates } from './courseProgress';
+import { startsTierOf } from '../engine/testPlacement';
 import { inJazz, planRecordOf, weightedFocus } from '../engine/trackRecord';
 import { courseOfInstrument } from '../engine/channelPlan';
 import { freezePlan, openedByTier, resizePlan, thawPlan, todayTechPlan, weekGroupFor, weekKeyFromMatrix, type FrozenPlan, type PlanCell } from '../engine/drills/todayPlan';
@@ -93,21 +94,27 @@ export function matrixTierOf(settings: Pick<Settings, 'courseStart'>, ds: DrillS
 
 /** SPEC-PRACTICE-BY-SUBAREA §3.3 (B3): the piano's key-session gate per sub-area (courseProgress keySubGates, never
  *  under the placement); undefined off the piano (the guitar and the bass keep the tier rule). */
-export const pianoGatesOf = (settings: Pick<Settings, 'courseStart'>, ds: DrillSettings, items: Record<string, ItemState>, starts: Starts, now?: number) =>
-  matrixInst(ds.instrument) === 'piano' ? keySubGates(items, priorTier(settings, ds, starts), now) : undefined;
+export const pianoGatesOf = (settings: Pick<Settings, 'courseStart'>, ds: DrillSettings, items: Record<string, ItemState>, _starts: Starts, now?: number) =>
+  matrixInst(ds.instrument) === 'piano' ? keySubGates(items, selfTier(settings, ds), now) : undefined;
 
-/**
- * SPEC-KEY-SESSION-2 §4.1: the starting tier before any measured take — the course self-report (new T0, "a bit" T2,
- * "well" T4) or the level test (a start past the first levels: T2; the scales from level 8 on: T4), the higher.
- */
-export function priorTier(settings: Pick<Settings, 'courseStart'>, ds: Pick<DrillSettings, 'instrument'>, starts0: Starts): number {
+/** The course self-report's tier (new T0, "a bit" T2, "well" T4): what a sub-area with no level and no placement of its own
+ *  is gated at (practice/subGate.ts subGatesFrom `placed`). */
+export function selfTier(settings: Pick<Settings, 'courseStart'>, ds: Pick<DrillSettings, 'instrument'>): number {
   const inst = ds.instrument ?? 'piano';
   const report = (settings.courseStart as Record<string, { report?: string } | undefined> | undefined)?.[inst === 'piano' ? 'keys' : inst]?.report;
-  const self = report === 'well' ? 4 : report === 'bit' ? 2 : 0;
+  return report === 'well' ? 4 : report === 'bit' ? 2 : 0;
+}
+/**
+ * SPEC-KEY-SESSION-2 §4.1: the starting tier before any measured take — the course self-report (selfTier) or the level
+ * test (a start past the first levels: at least T2; else the hardest tier the starts place, startsTierOf), the higher.
+ * Owner 2026-12-20: the placement is not capped at 4 — it is the matrix's tier prior only; the sub-area gates read the
+ * placed level of each sub-area (AreaRow.placedSubs), never this one number.
+ */
+export function priorTier(settings: Pick<Settings, 'courseStart'>, ds: Pick<DrillSettings, 'instrument'>, starts0: Starts): number {
   // SPEC-LEVEL-TEST §5.2: the starts through drillStartOf (the caller's `starts`)
   const starts = Object.values(starts0).map((x) => x ?? 1);
-  const test = (starts0.scales ?? 1) >= 8 ? 4 : starts.some((x) => x > 1) ? 2 : 0;
-  return Math.max(self, test);
+  const test = starts.some((x) => x > 1) ? Math.max(2, startsTierOf(starts0)) : 0;
+  return Math.max(selfTier(settings, ds), test);
 }
 
 /** The key of the week for an instrument and a tab: picked once a week (by `pick`) and kept on this device. */

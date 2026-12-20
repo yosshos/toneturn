@@ -42,6 +42,15 @@ describe('§6.6 the placed steps\' states (fake registry)', () => {
     expect(r.learning.size).toBe(0);
     expect(r.order.length).toBe(inp.placed.size);
   });
+  it('confirm by the harder step (owner 2026-12-20): `confirms(step)` lists the unconfirmed steps a clean take of it confirms, never itself', () => {
+    const inp = fakeInput(4);
+    const r = unconfirmedSteps(inp);
+    const carrierOf = r.order[0];
+    const got = r.confirms(carrierOf);
+    expect(got).not.toContain(carrierOf);
+    expect(got.length).toBe((r.covers.get(carrierOf) ?? 1) - 1);
+    for (const x of got) expect(r.state.get(x)).toBe('unconfirmed');
+  });
   it('one clean take confirms the step itself', () => {
     const r = unconfirmedSteps(fakeInput(4, { clean: new Set(['scales-a-2']) }));
     expect(r.state.get('scales-a-2')).toBe('confirmed');

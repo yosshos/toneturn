@@ -7,6 +7,7 @@ import type { ItemState } from '../src/engine/drills/types';
 import type { PathView } from '../src/engine/path';
 import type { Settings } from '../src/storage/progress';
 import { canOffer } from '../src/engine/offer/gate';
+import { SUB_AREAS } from '../src/engine/subAreas';
 import { cellItem, daLearner, daOn, daPlan, practisedAxes } from '../src/ui/dailyPlan';
 
 const DAY = '2026-11-30';
@@ -34,7 +35,10 @@ describe('daPlan (piano)', () => {
     const fams = families('piano');
     const shape = keyMatrix(fams, 4, {}, { jazz: true, day: DAY, tracks: { tracks: ['jazz' as const], electives: [] } });
     const inShape = new Set(shape.map((c) => { const it = cellItem(c, 'piano', []); return it.kind === 'rung' ? it.levelId : ''; }));
-    const { learner } = daLearner({ s: settings(), ds, items: {}, course: 'keys' }, { jazz: true, tier: 4, fams, inShape });
+    // owner 2026-12-20: every sub-area's ceiling is its own gate + the stretch (here the "well" self-report: gate 4 everywhere),
+    // not the course tier: the plan offers each sub-area's frontier (level 5), and the check learner reads the same gates
+    const gates = Object.fromEntries(SUB_AREAS.map((x) => [x.id, 4]));
+    const { learner } = daLearner({ s: settings(), ds, items: {}, course: 'keys' }, { jazz: true, tier: 4, fams, inShape, gates });
     const cells = new Map(keyMatrix(fams, 4, {}, { jazz: true, day: DAY, tracks: { tracks: ['jazz' as const], electives: [] } }).map((c) => [cellKey(c), c]));
     for (const b of p.blocks)
       if (b.target.kind === 'rung' || (b.target.kind === 'rubato' && b.target.cells))

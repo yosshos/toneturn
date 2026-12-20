@@ -47,6 +47,10 @@ export interface UnconfirmedResult {
   covers: Map<string, number>;
   /** Placed steps played but never clean at their target: ordinary learning steps now (a missed confirmation). */
   learning: Set<string>;
+  /** Owner 2026-12-20 (confirm by the harder step): the unconfirmed steps a clean take of `step` confirms (its prerequisites,
+   *  the teachers of the features it uses) — `step` itself left out. The plan serves a frontier step that carries some
+   *  instead of a separate low take of each. */
+  confirms: (step: string) => string[];
 }
 
 /** The steps each step builds on, transitively (single-source hard edges). */
@@ -105,7 +109,8 @@ export function unconfirmedSteps(inp: UnconfirmedInput): UnconfirmedResult {
   const covers = new Map<string, number>();
   for (const s of open) covers.set(s, 1 + [...confirmedByClean(s, inp, anc)].filter((x) => openSet.has(x) && x !== s).length);
   const order = [...open].sort((a, b) => covers.get(b)! - covers.get(a)! || (inp.placed.get(b) ?? 0) - (inp.placed.get(a) ?? 0) || (a < b ? -1 : a > b ? 1 : 0));
-  return { state, order, covers, learning };
+  const confirms = (step: string): string[] => [...confirmedByClean(step, inp, anc)].filter((x) => openSet.has(x) && x !== step);
+  return { state, order, covers, learning, confirms };
 }
 
 /** What one take of an unconfirmed step does (§6.6): clean → confirmed (and by feature and prerequisite); a miss or an

@@ -64,6 +64,10 @@ export interface OfferLearner extends EdgeLearner {
   /** `tierOf` / `areaOf` resolvers for this learner's catalogue (interim until SM's contentTierOf / LEVEL_HOME land). */
   tierOf: (item: OfferItem) => number;
   areaOf: (item: OfferItem) => string;
+  /** The item's own offer ceiling when it has one finer than its area's: the piano's sub-area ceiling (its gate + the stretch,
+   *  practice/subGate.ts), owner 2026-12-20 — a strong sub-area is never held to the course tier, a weak one never offered
+   *  two levels above its own. Absent / undefined: the area's `ceiling`. */
+  ceilingOf?: (item: OfferItem) => number | undefined;
   /** The default chain's source of an item (§15.3.1: the nearest lower available level of the family whose tier ≥
    *  the item's tier − 1); null = none. Absent = the default chain is not applied by this learner. */
   chainOf?: (item: OfferItem) => { node: NodeId; tier: number } | null;
@@ -205,6 +209,9 @@ const ctxOf = (item: OfferItem, learner: OfferLearner) => ({
   ...(learner.steps ? { steps: learner.steps } : {}),
 });
 
+/** The ceiling an item is offered under: its own (`ceilingOf`: a sub-area's), else its area's; the learner's own captured licks are exempt. */
+const itemCeiling = (item: OfferItem, learner: OfferLearner, a: OfferArea | undefined): number => (item.kind === 'lick' && item.own ? Infinity : (learner.ceilingOf?.(item) ?? a?.ceiling ?? Infinity));
+
 /** SPEC-TRACKS §3, §5: the area an item is offered at — a V or O item's own track's, an S / shared item's highest. */
 function areaFor(item: OfferItem, learner: OfferLearner): OfferArea | undefined {
   const area = learner.areaOf(item);
@@ -227,7 +234,7 @@ export function canOffer(item: OfferItem, learner: OfferLearner, ctx: OfferCtx):
   const tier = learner.tierOf(item);
   const a = areaFor(item, learner);
   // OG-2 interim: no ceiling where none is known; the learner's own captured licks are exempt (owner default)
-  const ceiling = item.kind === 'lick' && item.own ? Infinity : (a?.ceiling ?? Infinity);
+  const ceiling = itemCeiling(item, learner, a);
   const beyond = tier > ceiling;
   const available = learner.available(node);
   const key = keyOf(item);
@@ -270,7 +277,7 @@ function planOk(item: OfferItem, learner: OfferLearner, pre?: { node: NodeId; ed
   const node = pre?.node ?? nodeOf(item);
   if (!pre && !learner.available(node)) return false;
   const a = areaFor(item, learner);
-  const ceiling = item.kind === 'lick' && item.own ? Infinity : (a?.ceiling ?? Infinity);
+  const ceiling = itemCeiling(item, learner, a);
   if (learner.tierOf(item) > ceiling) return false;
   const key = keyOf(item);
   for (const e of pre?.edges ?? edgesOf(node, ctxOf(item, learner))) if (!metIn(e, learner, key)) return false;

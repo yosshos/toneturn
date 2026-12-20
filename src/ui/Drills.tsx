@@ -227,7 +227,7 @@ import { drawVary, generate, hasDrawTable, itemIdOf } from '../engine/drills/gen
 import { passiveSeverity } from '../engine/levelTest/passive';
 import { loadSavedTest, saveTest } from './levelTestSaved';
 import { LevelTestScopeSheet } from './LevelTestSummary';
-import { nextProbe as ltNextProbe, nextSitting as ltNextSitting, onCatalogue as ltOnCatalogue, openLevelTest, progressOf as ltProgress, recordTake as ltRecordTake, resultsOf as ltResults, stopHere as ltStopHere, testSeed as ltSeed, type Move as LtMove, type PassiveObs as LtPassiveObs, type TestCtx as LtCtx, type TestState as LtState } from '../engine/levelTest/run';
+import { knownFresh, nextProbe as ltNextProbe, nextSitting as ltNextSitting, onCatalogue as ltOnCatalogue, openLevelTest, progressOf as ltProgress, recordTake as ltRecordTake, resultsOf as ltResults, stopHere as ltStopHere, testSeed as ltSeed, type Move as LtMove, type PassiveObs as LtPassiveObs, type TestCtx as LtCtx, type TestState as LtState } from '../engine/levelTest/run';
 import type { Outcome as LtOutcome, Scope as LtScope, TestUnit as LtUnit } from '../engine/levelTest/types';
 import { isPlacedHow, unitsRun, type UnitsRun } from '../engine/levelTest/write';
 import { stepKeys, testEdges, unitStarts } from '../engine/testUnits';
@@ -333,7 +333,7 @@ import { keyMatrix, matrixShapeSteps, matrixSummary, type MatrixCell, type Matri
 import { planFamily, rungMinutes, weekKeyFromMatrix, whyCounts, type PlanCell } from '../engine/drills/todayPlan';
 import { learnerAt, startBpm } from '../engine/tempo/firstTempo';
 import { floorBpm, missBars, missBpm, missGrade, missGradeLine, nextMissRun, retryStep, slowerBpm, slowerOffer, type MissGrade, type MissRun, type RetryRun } from '../engine/tempo/step';
-import { coreTier, coreTierJob, dayKeyIfKept, provisionalTier, improvRootOf, keptWeekKey, matrixInst, pianoGatesOf, priorTier, noteMatrixSeen, readMatrixView, saveMatrixView, setPlanAt, todayTech, type TodayTech } from './todayTech';
+import { coreTier, coreTierJob, dayKeyIfKept, provisionalTier, improvRootOf, keptWeekKey, matrixInst, pianoGatesOf, priorTier, selfTier, noteMatrixSeen, readMatrixView, saveMatrixView, setPlanAt, todayTech, type TodayTech } from './todayTech';
 import { coolingDown, heatLevel, itemStatus, withCeiling, type ItemStatus } from '../engine/drills/itemStatus';
 import { keySessionLadder, subDrill, takePlay } from '../engine/drills/stages';
 import { withKeyLead, withKeyRound } from '../engine/practice/keyRound';
@@ -364,7 +364,7 @@ import { areaRowsByTrack } from '../engine/practice/trackScope';
 import { trackLevelsOf } from './courseProgress';
 import { unconfirmedOf } from '../engine/practice/unconfirmedOf';
 import type { PlacedState } from '../engine/practice/unconfirmed';
-import { keySubGates, useCourseView } from './courseProgress';
+import { keySubGates, practiceLevelsOf, useCourseView } from './courseProgress';
 import { stepBand, subMarksOf, type StepBand, type SubMarks } from '../engine/practice/subMarks';
 import { AreaBarCard } from './LevelBar';
 import { LockIcon, NeedsLine, openStep, RunOpens } from './ClosedStep';
@@ -1534,7 +1534,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
     return (
       <main className="drills-screen" data-drills="keypage">
         {head(keyHeadTitle(view.root, kGroup, lang), () => (view.from ? setView(view.from) : opened ? onBack() : setView({ k: 'hub' })))}
-        <KeyPage gained={gainedCells} onRung={(id) => setView({ k: 'keypage', root: view.root, rung: { id, wayIn: view.rung?.wayIn === 'today' ? 'today' : 'practice' }, ...(view.from ? { from: view.from } : {}) })} rung={view.rung ? { id: view.rung.id, wayIn: view.rung.wayIn, where: whereOf?.(view.rung.id) ?? null, onWhere } : undefined} tracks={planRecordOf(settings, courseOfInstrument(ds.instrument))} jazz={inJazz(settings, courseOfInstrument(ds.instrument))} today={todayMarks ? { n: todayMarks.byKey.get(`${kGroup}-${view.root}`) ?? 0, ids: todayMarks.ids } : undefined} matrix={keyMatrixSum} idx={keyIdx} root={view.root} group={kGroup} items={items} lang={lang} ds={ds} onGroup={setKGroup} advanced={keysAdvanced} onOpenKey={(root, g) => (setKGroup(g), setView({ k: 'keypage', root }))} tier={techTier} prior={priorTier(settings, ds, starts)} onCoach={(f, g) => gateRound('by-key', hasCoachRun(`key:${inst}:${g}:${view.root}`), () => setView({ k: 'run', queue: [], i: 0, from: view, coach: f, ladder: true, rk: `key:${inst}:${g}:${view.root}` }), { keyName: keyPageTitle(view.root, g, lang) })} resumable={(g) => hasCoachRun(`key:${inst}:${g}:${view.root}`)} onRun={(q) => setView({ k: 'run', queue: q, i: 0, from: view })} licks={lickPool(items, settings.lickBook)} onImproviseLick={onImproviseLick} onPractise={onPractiseThis} practiseMin={practiseMin} />
+        <KeyPage gained={gainedCells} onRung={(id) => setView({ k: 'keypage', root: view.root, rung: { id, wayIn: view.rung?.wayIn === 'today' ? 'today' : 'practice' }, ...(view.from ? { from: view.from } : {}) })} rung={view.rung ? { id: view.rung.id, wayIn: view.rung.wayIn, where: whereOf?.(view.rung.id) ?? null, onWhere } : undefined} tracks={planRecordOf(settings, courseOfInstrument(ds.instrument))} jazz={inJazz(settings, courseOfInstrument(ds.instrument))} today={todayMarks ? { n: todayMarks.byKey.get(`${kGroup}-${view.root}`) ?? 0, ids: todayMarks.ids } : undefined} matrix={keyMatrixSum} idx={keyIdx} root={view.root} group={kGroup} items={items} lang={lang} ds={ds} onGroup={setKGroup} advanced={keysAdvanced} onOpenKey={(root, g) => (setKGroup(g), setView({ k: 'keypage', root }))} tier={techTier} prior={priorTier(settings, ds, starts)} gatePrior={selfTier(settings, ds)} onCoach={(f, g) => gateRound('by-key', hasCoachRun(`key:${inst}:${g}:${view.root}`), () => setView({ k: 'run', queue: [], i: 0, from: view, coach: f, ladder: true, rk: `key:${inst}:${g}:${view.root}` }), { keyName: keyPageTitle(view.root, g, lang) })} resumable={(g) => hasCoachRun(`key:${inst}:${g}:${view.root}`)} onRun={(q) => setView({ k: 'run', queue: q, i: 0, from: view })} licks={lickPool(items, settings.lickBook)} onImproviseLick={onImproviseLick} onPractise={onPractiseThis} practiseMin={practiseMin} />
       </main>
     );
   if (view.k === 'family')
@@ -1916,9 +1916,9 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
   // docs/mock-drills-levels.html (owner 2026-12-18): each sub-area's own level (progressView subLevel, the area rows' subs)
   // and the session gate's level (keySubGates): the pill, "Now", "above your level", the row bar and the step bands
   const pianoTree = !!tree; // the sub-area ids are the piano's (isPianoSub below): another tree reads no marks
-  const gates = useMemo(() => (pianoTree ? keySubGates(items, priorTier(settings, ds, starts)) : undefined), [pianoTree, items, settings, ds, starts]);
+  const gates = useMemo(() => (pianoTree ? keySubGates(items, selfTier(settings, ds)) : undefined), [pianoTree, items, settings, ds, starts]);
   const subLv = useMemo(() => new Map(cview.areas.flatMap((r) => Object.entries(r.subs ?? {}))), [cview]);
-  const subMarks = (sub: string): SubMarks | null => (pianoTree && isPianoSub(sub) ? subMarksOf(sub, gates?.[sub] ?? Math.max(0, (areaLevel(SUB_AREA[sub].area) ?? 0) - 1), subLv.get(sub) ?? null) : null);
+  const subMarks = (sub: string): SubMarks | null => (pianoTree && gates && isPianoSub(sub) ? subMarksOf(sub, gates[sub] ?? 0, subLv.get(sub) ?? null) : null);
   // the selected area chip in view (Hebrew: a chip past the frame's edge stayed hidden)
   const chipsRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -5336,11 +5336,39 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
       const t = Date.parse(it.last ?? '');
       if (Number.isFinite(t)) last[it.family] = Math.max(last[it.family] ?? 0, t);
     }
+    // owner 2026-12-20 (area-level-min-rule): the known level is the placed or the earned one, fresh when its unit's families were
+    // practised within KNOWN_FRESH_DAYS (the test starts AT a fresh level, one below a stale one); sibling agreement needs the
+    // unit's own practice level
+    const prac = practiceLevelsOf(course, { drillItems: items, vocal: undefined });
+    const unitOf = new Map(units.map((u) => [u.key, u]));
+    const nowMs = Date.now();
+    const lastOfUnit = (u: { steps: readonly { family: string }[] }): number | null => {
+      const ls = [...new Set(u.steps.map((s) => s.family))].map((f) => last[f]).filter((x): x is number => x !== undefined);
+      return ls.length ? Math.max(...ls) : null;
+    };
+    const best = (...xs: (number | null | undefined)[]): number | null => {
+      const ys = xs.filter((x): x is number => typeof x === 'number');
+      return ys.length ? Math.max(...ys) : null;
+    };
     return {
       units,
       edges,
-      known: () => null,
-      knownArea: (a) => placedT(placed[a]),
+      known: (k) => {
+        const u = unitOf.get(k);
+        return u ? best(prac.subs[u.sub], (placed[u.area] as { subs?: Record<string, number> } | undefined)?.subs?.[u.sub]) : null;
+      },
+      knownArea: (a) => best(placedT(placed[a]), prac.areas[a]),
+      practice: (k) => {
+        const u = unitOf.get(k);
+        return u ? (prac.subs[u.sub] ?? null) : null;
+      },
+      fresh: (k) => {
+        const u = unitOf.get(k);
+        if (!u) return false;
+        // a unit with a level of its own is fresh by its own practice; one that falls back on its area's level, by any unit of the area
+        const own = best(prac.subs[u.sub], (placed[u.area] as { subs?: Record<string, number> } | undefined)?.subs?.[u.sub]) !== null;
+        return knownFresh(own ? lastOfUnit(u) : Math.max(0, ...units.filter((x) => x.area === u.area).map((x) => lastOfUnit(x) ?? 0)) || null, nowMs);
+      },
       retest: (a) => flagged.has(a),
       selfLevel: report === 'well' ? SELF_REPORT_WELL_TIER : null,
       cleanSteps: new Set(),
