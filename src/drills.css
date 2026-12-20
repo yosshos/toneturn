@@ -1014,7 +1014,7 @@ html[data-motion='reduced'] .phs-note { transition: none; }
 .perf-legend-row .perf-legend-item { gap: var(--space-3); }
 .perf-legend-title { font-weight: 600; color: var(--ink); }
 .axis-miss { display: flex; gap: var(--space-4); align-items: baseline; flex-wrap: wrap; }
-.k-tap.axis-why-btn { margin-inline-start: auto; flex: none; font-size: var(--fs-sm); color: var(--ink-soft); text-decoration: underline; }
+.k-tap.axis-why-btn { margin-inline-start: auto; flex: none; font-size: 13px; color: var(--ink-soft); text-decoration: underline; }
 .axis-why { flex-basis: 100%; font-size: 13px; color: var(--ink-soft); }
 
 /* the level test's auto-advance ring (its rule lives in studio-rest.css; keyframes are not rules of the studio look) */
