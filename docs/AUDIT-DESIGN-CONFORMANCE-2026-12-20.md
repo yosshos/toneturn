@@ -200,3 +200,45 @@ Risks: (1) the specificity layers make a partial migration look wrong until the 
 - The "not mapped" 150 files include Vocal, Perform, DrumViews, VocabLicks, TeachPhrase, VoiceTimed and the voice course; they were counted in the totals but not in a module row. Voice and drums screens need a census of their own in stage 9.
 - Hex counts exclude values inside `var(--x, #fff)` fallbacks (about 1,000 in CSS), which are harmless to the guard but hide a missing token; the guard should count them with a lower weight in stage 10.
 - Agent-hour sizes are estimates from line counts and the earlier design pass; stage 6 has the widest uncertainty.
+
+## 7. Stage 0 done (2026-12-20)
+
+Nothing on screen changed: 4 screens (Today, a drill take, a lesson question, a game cover) in Hebrew at 390 px and English at 1280 px are pixel-identical before and after, and all 218 custom properties that existed before compute the same value in the light, dark and high-contrast themes (62 new ones added).
+
+### Tokens: `src/tokens.css`
+
+Imported once in `src/main.tsx`, right before `studio.css` (where the studio tokens sat, so the cascade is unchanged). Selectors keep `:root:root` weight.
+
+| Group | Tokens | Values |
+|---|---|---|
+| Radius | `--radius-xs` `-sm` `-md` `-lg` `-xl` `-2xl` `-3xl` `-sheet` `-pill` | 3, 8, 10, 12, 14, 16, 20, 22, 999 px |
+| Type size | `--fs-2xs` `-xs` `-caption` `-sm` `-md` `-base` `-lg` `-xl` `-2xl` `-title` `-3xl` | 11, 12, 12.8, 13, 14, 15, 16, 18, 20, 26.4, 34 px (in rem) |
+| Type weight | `--fw-regular` `-medium` `-semibold` `-title` `-bold` | 400, 500, 600, 650, 700 |
+| Line height | `--lh-none` `-tight` `-snug` `-normal` `-relaxed` | 1, 1.2, 1.3, 1.35, 1.45 |
+| Space | `--space-0` … `--space-11` | 0, 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28 px |
+| Shadow | `--shadow-card`, `--shadow-raised`, `--shadow-press` (per theme; none in contrast); `--shadow-none`, `--shadow-thumb`, `--shadow-knob`, `--shadow-pop` | the studio values |
+| Motion | `--dur-instant` `-fast` `-base` `-slow` `-slower`; `--ease-standard` `-out` `-in-out` `-spring` | 80, 120, 150, 260, 420 ms |
+| Colour, per theme | `--bg` `--bg-2` `--card` `--card-2` `--ink` `--ink-soft` `--ink-dim` `--outline` `--line` `--line-strong` `--accent` `--accent-ink` (dark) `--tonal` `--tonal-ink` `--surface-2` `--ink-line` `--cta-edge` `--staff-line` `--knob` `--switch-on` | moved from `studio.css`, unchanged |
+| Colour, chrome | `--c2-acc` `--c2-acc-ink` `--c2-soft` `--c2-new` | moved from `studio-chrome.css` |
+| Colour, feedback | `--fb-right|wrong|almost` with `-on` `-text` `-soft` (`--fb-wrong-edge`), and `--ok` `--good` `--fb-ok` `--bad` `--wrong` `--wrong-edge` `--near` `--danger` `--danger-on` | moved from `feedback-colours.css` |
+| Aliases (never a second value) | `--radius` → `--radius-3xl`; `--st-title|card-title|body|caption` → `--fs-*`; `--st-tonal|tonal-ink|surface-2|ink-line|cta-edge|press` → the new names; `--shadow` → `--shadow-card`, `--shadow-s` → `--shadow-raised` | |
+
+Still outside it until Stage 10: the v2 palette (`--purple`, `--lemon`, `--teal` … and v2's contrast fallbacks, snapshotted by `tests/partner.test.ts`), the arcade base in `styles.css` and the dormant `themes.css` sets. The dead `--radius` copies there were deleted.
+
+### Kit: `src/ui/kit/exercise.tsx` (exported from `src/ui/kit`)
+
+Styles in `src/kit.css` (`k-*`), tokens only (a test checks this part of the sheet for literals). Gallery: `#/dev/kit?lang=he|en&theme=light|dark`.
+
+| Piece | API |
+|---|---|
+| `Toggle` | `{ checked, onChange(on), label, hint?, disabled?, className?, data-* }`: a 44 × 26 `role="switch"` checkbox beside its label |
+| `Field` | `{ label, hint?, error?, options?: { id, label, disabled? }[], className?, …input/select props }`: a text input, or a select when `options` is given; the hint or error below, linked by `aria-describedby` |
+| `AnswerTile` | `{ state?: 'idle' | 'right' | 'wrong' | 'dim', sub?, kbd?: number, children, …button props }`: the verdict fill plus its mark (never colour alone) |
+| `AnswerGrid` | `{ cols?: 2 | 3 | 4, label?, children }` |
+| `TakeButton` | `{ state: TakeBtnState, lang, size?: 'lg' | 'sm', label?, icon?, block?, …button props }`: the same states and words as `src/ui/TakeButton.tsx` (reuses `takeBtnLabel`) |
+| `Legend` | `{ items: { mark, label, id? }[], lang, title?, className?, data-* }`: title "Marks / סימנים" by default; `Swatch({ color: 'var(--…)' })` for a plain colour mark |
+| `FeedbackLine` | `{ tone: 'right' | 'wrong' | 'almost', children, why?, lang, className?, data-* }`: one line, the mark, and a "Why? / למה?" button that opens the `why` slot |
+
+### Guard: `tests/designConformance.test.ts`
+
+Ceilings in `tests/fixtures/designCeilings.json`, seeded from today's counts (totals: colour 2,083 · radius px 1,263 · font px 729 · spacing px 4,841 · legacy classes 1,665 · raw controls 2,152 · inline colour styles 37 · stylesheets 104 · own renderers 32). Each file's count must equal its ceiling; a new file starts at zero; `DESIGN_CEILINGS_WRITE=1` only lowers; one-way against `origin/main` (CI: main before the push) with `RAISES` / `NEW_RATCHETS` / `PATTERN_CHANGES` lists. `MIGRATED` (zero in every ratchet) starts with `src/ui/kit/exercise.tsx` and `src/ui/dev/KitGallery.tsx`. Shared renderers (exempt from "own renderers"): `ScoreView`, `NoteViews` (the allowed NoteStaff exception), `Instrument`, `KeysDiagram`, `SungStaff`, `vexflowLoad`. `tests/retiredClasses.test.ts` and its fixture are folded in and deleted.
