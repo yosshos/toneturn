@@ -338,7 +338,7 @@ export function inferHands<T extends { midi: number }>(ns: readonly T[]): ('L' |
     const gap = ps[k] - ps[k - 1];
     const lo = ns.filter((n) => n.midi < ps[k]).length;
     const hi = ns.length - lo;
-    if (gap >= 5 && lo >= 3 && hi >= 3 && ps[k] <= 67 && (!best || gap > best.gap)) best = { gap, at: ps[k] };
+    if (gap >= 5 && lo >= 3 && hi >= 3 && ps[k - 1] <= 67 && (!best || gap > best.gap)) best = { gap, at: ps[k] };
   }
   return ns.map((n) => (best && n.midi < best.at ? 'L' : 'R'));
 }
