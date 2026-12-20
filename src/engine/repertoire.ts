@@ -408,12 +408,29 @@ export function repCounts(course: RepCourse, res: Record<string, RepBest>): { ti
   return { tier, standards, total };
 }
 
+/** The standards the learner has learned somewhere other than the rep items' own lessons (the Jazz tab's standards are the
+ *  tunes store's: a tune with a count): a rep item of the same id counts as learned, a standard with no item of its own is
+ *  counted in `extra`. The goal reads the results this returns, so it never asks for a first standard that is already
+ *  learned. Pure. */
+export function withLearnedStandards(course: RepCourse, res: Record<string, RepBest>, learnedTuneIds: readonly string[]): { res: Record<string, RepBest>; extra: number } {
+  const byId = new Map(repertoireFor(course).filter((x) => x.standard).map((x) => [x.id, x]));
+  const out = { ...res };
+  let extra = 0;
+  for (const id of new Set(learnedTuneIds)) {
+    if (!byId.has(id)) extra++;
+    else if (repStatus(out[id]) !== 'learned') out[id] = { best: 1, plays: Math.max(1, out[id]?.plays ?? 0) };
+  }
+  return { res: out, extra };
+}
+
 /** The road: two foundations, two blues & progressions, then a standard (5 steps); then five standards; then an
  *  advanced piece; then the whole list. `next` is the first item not yet learned in the stage that is still open
- *  (an item already started comes first). */
-export function repGoal(course: RepCourse, res: Record<string, RepBest>): RepGoal {
+ *  (an item already started comes first). `extraStandards`: learned standards that have no item of their own here
+ *  (withLearnedStandards), counted like learned ones. */
+export function repGoal(course: RepCourse, res: Record<string, RepBest>, extraStandards = 0): RepGoal {
   const items = repertoireFor(course);
   const c = repCounts(course, res);
+  c.standards += extraStandards;
   const pick = (tiers: RepTier[], onlyStandard = false): RepItem | undefined => {
     const open = items.filter((x) => tiers.includes(x.tier) && (!onlyStandard || x.standard) && repStatus(res[x.id]) !== 'learned');
     return open.find((x) => repStatus(res[x.id]) === 'started') ?? open[0];
@@ -425,7 +442,7 @@ export function repGoal(course: RepCourse, res: Record<string, RepBest>): RepGoa
     const next = stage[0] === 3 ? pick([3], true) : (pick(stage) ?? pick([3], true));
     return { id: 'first-standard', title: { en: 'Your first standard', he: 'הסטנדרט הראשון שלכם' }, now, target: 5, next };
   }
-  const std3 = items.filter((x) => x.tier === 3 && x.standard && repStatus(res[x.id]) === 'learned').length;
+  const std3 = items.filter((x) => x.tier === 3 && x.standard && repStatus(res[x.id]) === 'learned').length + extraStandards;
   const want3 = Math.min(5, items.filter((x) => x.tier === 3 && x.standard).length);
   if (std3 < want3) return { id: 'five-standards', title: want3 === 5 ? { en: 'Five standards', he: 'חמישה סטנדרטים' } : { en: 'Every standard in the list', he: 'כל הסטנדרטים ברשימה' }, now: std3, target: want3, next: pick([3], true) };
   if (c.tier[4] < 1) return { id: 'first-advanced', title: { en: 'Your first advanced piece', he: 'היצירה המתקדמת הראשונה שלכם' }, now: 0, target: 1, next: pick([4]) };

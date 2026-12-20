@@ -12,7 +12,8 @@ import { Glyph } from './Glyph';
 import { examCard } from '../engine/examPrep';
 import type { ExamDef } from '../content/bagrut';
 import { EXAM_PREP_NAME } from './CourseSwitcher';
-import { repGoal, repResults } from '../engine/repertoire';
+import { repGoal } from '../engine/repertoire';
+import { repGoalResults } from './RepShelf';
 import { repGoalFor } from '../engine/repStyleGoal';
 import '../repertoire.css';
 import '../todaypm.css';
@@ -72,7 +73,8 @@ function ExamPrepCard({ progress, lang, on }: { progress: Progress; lang: 'he' |
 function RepGoalCard({ progress, course, lang, onOpen, settings }: { progress: Progress; course: CourseId; lang: 'he' | 'en'; onOpen: (itemId?: string) => void; settings?: Settings }) {
   const he = lang === 'he';
   // SPEC-STYLE-FOCUS §4: the goal follows the main style (THE weight); a jazz focus keeps the road to the standards
-  const g = settings ? repGoalFor(course, repResults(progress.lessons, course), settings) : repGoal(course, repResults(progress.lessons, course));
+  const std = repGoalResults(course, progress.lessons);
+  const g = settings ? repGoalFor(course, std.res, settings, undefined, std.extra) : repGoal(course, std.res, std.extra);
   return (
     <button type="button" className="tc-card tc-rep" onClick={() => onOpen(g.next?.id)} data-today-rep={g.id}>
       <small>{he ? 'היעד הבא ברפרטואר' : 'Next repertoire goal'}</small>

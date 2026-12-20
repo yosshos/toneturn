@@ -16,6 +16,7 @@ import { tuneStoreKey } from '../engine/tunes/takeStore';
 import { standardById } from '../engine/standardsLib';
 import { myStandards, type MyPieceRow } from '../engine/piece/continue';
 import type { TrackId } from '../engine/styles';
+import { repResults, withLearnedStandards, type RepBest, type RepCourse } from '../engine/repertoire';
 import { pieceInstOfCourse, pieceKeyOf, repCtxOf, type RepPieceLike } from '../engine/repertoireArea';
 import { creditedTier, DELTA, repStateOf, type CharClass, type RepState } from '../engine/piece/repState';
 import { estimateWhy, type FreeK } from '../engine/piece/pieceDifficulty';
@@ -184,6 +185,16 @@ export function standardsMine(course: CourseId, now = Date.now()): MyPieceRow[] 
   if (!tt || !store) return [];
   const states = tuneStates(tt, store.takes, { byId: standardById, level: null, counts: store.counts, now: new Date(now) });
   return myStandards(states, store.takes, (id) => tuneIdOf(id, standardById), (id) => standardById(id)?.title.en);
+}
+
+/** The goal's results (engine/repertoire.ts repGoal) as the learner really stands: the rep items' own lessons AND the
+ *  standards learned on the Jazz tab (the tunes store). The one source of every "Next goal" card, so a learned standard
+ *  never leaves "Your first standard" showing. */
+export function repGoalResults(course: CourseId, lessons: Parameters<typeof repResults>[0], goalCourse: RepCourse = course): { res: Record<string, RepBest>; extra: number } {
+  const learned = standardsMine(course)
+    .filter((r) => r.learned)
+    .map((r) => r.id.slice(4));
+  return withLearnedStandards(goalCourse, repResults(lessons, goalCourse), learned);
 }
 
 /** The library's order of its picks (one order: the need lines, the daily workout's picker): a piece or étude under way
