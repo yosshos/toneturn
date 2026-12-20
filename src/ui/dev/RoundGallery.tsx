@@ -1,4 +1,4 @@
-// Dev-only (#/dev/round?v=offer|folded|failed&lang=he|en): the promotion round as an exam (owner decision 2026-12-20) for
+// Dev-only (#/dev/round?v=offer|pick|folded|failed&lang=he|en): the promotion round as an exam (owner decision 2026-12-20) for
 // screenshots — the round offered the same session once ready (its brief), a round folded into the next session (the
 // take's brief line "These first takes are your Level n check"), and a failed round: its end card (what missed, when the
 // check comes back) and the Skill map section with the wait and the items the retry tests. Real components and real
@@ -62,6 +62,11 @@ export function RoundGallery() {
       {v === 'offer' && (
         <RoundScreen lang={lang}>
           <RoundBriefCard cand={cand} line="roundBriefCold" lang={lang} onStart={() => {}} onLater={() => {}} />
+        </RoundScreen>
+      )}
+      {v === 'pick' && (
+        <RoundScreen lang={lang}>
+          <RoundBriefCard cand={{ ...cand, leadIn: item('scales', 3, 0, 3) }} line="roundBriefPick" lang={lang} onStart={() => {}} onLater={() => {}} />
         </RoundScreen>
       )}
       {v === 'folded' && (
