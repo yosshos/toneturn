@@ -854,12 +854,17 @@ export function ScoreLegend({ lang }: { lang: 'he' | 'en' }) {
 }
 
 /** One octave-shift line over (8va, 15ma) or under (8vb, 15mb) its notes, clear of their heads; the end hook only where
- *  the line really stops (not where a system cuts it). */
-function drawOttava(VF: VF, ctx: ReturnType<InstanceType<VF['Renderer']>['getContext']>, ott: number, notes: InstanceType<VF['StaveNote']>[], hook: boolean): void {
-  if (!notes.length) return;
+ *  the line really stops (not where a system cuts it); a line running on from the system before is written "(8va)"
+ *  as the edition writes its continuation. Returns the vertical extent it drew (null: nothing drawn), so the system
+ *  can make room for it. */
+function drawOttava(VF: VF, ctx: ReturnType<InstanceType<VF['Renderer']>['getContext']>, ott: number, notes: InstanceType<VF['StaveNote']>[], hook: boolean, runsOn = false): { top: number; bottom: number } | null {
+  if (!notes.length) return null;
+  let grp: SVGGElement | null = null;
   try {
     const top = ott > 0;
-    const tb = new VF.TextBracket({ start: notes[0], stop: notes[notes.length - 1], text: Math.abs(ott) >= 24 ? '15' : '8', superscript: top ? (Math.abs(ott) >= 24 ? 'ma' : 'va') : Math.abs(ott) >= 24 ? 'mb' : 'vb', position: top ? VF.TextBracket.Position.TOP : VF.TextBracket.Position.BOTTOM });
+    const big = Math.abs(ott) >= 24;
+    const sup = top ? (big ? 'ma' : 'va') : big ? 'mb' : 'vb';
+    const tb = new VF.TextBracket({ start: notes[0], stop: notes[notes.length - 1], text: runsOn ? (big ? '(15' : '(8') : big ? '15' : '8', superscript: runsOn ? `${sup})` : sup, position: top ? VF.TextBracket.Position.TOP : VF.TextBracket.Position.BOTTOM });
     const st = notes[0].checkStave();
     const sp = st.getSpacingBetweenLines();
     // the notes' extent (heads, stems, ledger lines) decides how far from the staff the line sits
@@ -871,10 +876,40 @@ function drawOttava(VF: VF, ctx: ReturnType<InstanceType<VF['Renderer']>['getCon
     const need = top ? (ref - (Math.min(...ys) - sp)) / sp : (Math.max(...ys) + sp - ref) / sp;
     tb.setLine(1 + Math.max(0, Math.ceil(need)));
     tb.render_options.show_bracket = hook;
+    grp = ctx.openGroup('ottava') as SVGGElement;
     tb.setContext(ctx).draw();
+    ctx.closeGroup();
+    const bb = typeof grp.getBBox === 'function' ? grp.getBBox() : null;
+    return bb && bb.height > 0 ? { top: bb.y, bottom: bb.y + bb.height } : null;
   } catch {
     /* a bracket that cannot be placed is skipped: the notes are still drawn where they are written */
+    if (grp) ctx.closeGroup();
+    return null;
   }
+}
+
+/** The room octave-shift lines need: per system above it (the line over its notes must clear the system before, or the
+ *  drawing's top) and once below the last system (a line under its notes); null when every line already fits. */
+export type OttRoom = { above: number[]; below: number };
+export function ottRoomOf(drawn: readonly { li: number; top: number; bottom: number }[], lines: number, grand: boolean, sysTopY: (li: number) => number, H: number): OttRoom | null {
+  const above = new Array<number>(lines).fill(0);
+  let below = 0;
+  // the lowest content of a system with the grand staff is its bass staff (200 units below its top), else its one staff
+  const sysBottom = (li: number) => sysTopY(li) + (grand ? 200 : 100) + 8;
+  for (const d of drawn) {
+    const y = sysTopY(d.li);
+    // over the notes (above the system's top line): clear of the previous system's bottom, or of the drawing's edge
+    if (d.top < y) above[d.li] = Math.max(above[d.li], Math.ceil((d.li === 0 ? 2 : sysBottom(d.li - 1)) - d.top));
+    // under the notes (below the system's own staves): clear of the next system's top, or the drawing's bottom
+    if (d.bottom > y + (grand ? 200 : 100)) {
+      const limit = d.li === lines - 1 ? H - 2 : sysTopY(d.li + 1) - 6;
+      if (d.bottom > limit) {
+        if (d.li === lines - 1) below = Math.max(below, Math.ceil(d.bottom - limit));
+        else above[d.li + 1] = Math.max(above[d.li + 1], Math.ceil(d.bottom - limit));
+      }
+    }
+  }
+  return above.some((a) => a > 0) || below > 0 ? { above: above.map((a) => Math.max(0, a)), below } : null;
 }
 
 /** An ornament sign drawn on a note: VexFlow writes it above the note; placeSigns moves it clear. */
@@ -887,8 +922,8 @@ type ScoreSign = { o: InstanceType<VF['Ornament']>; sn: InstanceType<VF['StaveNo
  * note; else nudged). Returns the room needed above the drawing for a sign over its top (the geometry is moved down by
  * it), and records each system's highest sign for the follow scroll.
  */
-function placeSigns(svg: SVGSVGElement, signs: readonly ScoreSign[], geo: ScoreGeometry): number {
-  if (!signs.length || typeof (svg as SVGGraphicsElement).getBBox !== 'function') return 0;
+function placeSigns(svg: SVGSVGElement, signs: readonly ScoreSign[], geo: ScoreGeometry, lines: readonly { sys: number; y: number }[] = []): number {
+  if ((!signs.length && !lines.length) || typeof (svg as SVGGraphicsElement).getBBox !== 'function') return 0;
   const box = (e: Element): Box | null => {
     try {
       const b = (e as SVGGraphicsElement).getBBox();
@@ -922,6 +957,8 @@ function placeSigns(svg: SVGSVGElement, signs: readonly ScoreSign[], geo: ScoreG
     placed.push(at);
     sysTop[s.sys] = Math.min(sysTop[s.sys] ?? Infinity, at.y - 2);
   }
+  // an octave-shift line over a system's notes reaches over its top too (the follow scroll keeps it in view)
+  for (const l of lines) sysTop[l.sys] = Math.min(sysTop[l.sys] ?? Infinity, l.y - 2);
   // only where a sign reaches over its system's top
   geo.sysTop = geo.bars.length ? sysTop.map((t, i) => (Number.isFinite(t) && t < (geo.bars.find((b) => b.sys === i)?.y0 ?? t) ? t : undefined) as number) : [];
   const top = Math.max(0, -Math.min(0, ...sysTop.filter(Number.isFinite)));
@@ -971,7 +1008,7 @@ function scrollBox(box: HTMLElement, top: number, instant = false) {
   else box.scrollTop = top;
 }
 
-function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, octaveClef = false, units?: number, signsFrom: number | null = null, opts: { timeSig?: boolean; grand?: boolean; clef?: Clef2; labels?: ReadonlyMap<number, string>; perc?: PercLook } = {}): ScoreGeometry {
+function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, octaveClef = false, units?: number, signsFrom: number | null = null, opts: { timeSig?: boolean; grand?: boolean; clef?: Clef2; labels?: ReadonlyMap<number, string>; perc?: PercLook; ottRoom?: OttRoom } = {}): ScoreGeometry {
   const perc = opts.perc;
   // the key in force on each bar (a key change draws its new signature where it happens; the spelling and the accidentals
   // inside a bar follow that bar's own key)
@@ -983,9 +1020,12 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
   const W = units ? Math.max(1, perLine) * units : Math.min(900, Math.max(1, perLine) * 300);
   const sysH = hasL ? 230 : 130;
   const lines = Math.ceil(bars.length / perLine);
-  // room above the first system for an 8va / 15ma line over its notes (it would be cut off at the drawing's top)
-  const ottTop = bars.some((b) => [...b.hands.R, ...(b.hands2?.R ?? [])].some((e) => (e.ott ?? 0) > 0)) ? 34 : 0;
-  const H = lines * sysH + 20 + ottTop;
+  // room each system has for an 8va / 15ma line over its notes and an 8vb / 15mb under them (opts.ottRoom: measured by a
+  // first drawing, see below; none on the first pass): the line is never cut off at the drawing's edge or laid over
+  // the system before
+  const room = opts.ottRoom?.above ?? [];
+  const roomBefore = (li: number) => room.slice(0, li + 1).reduce((a, b) => a + (b || 0), 0);
+  const H = lines * sysH + 20 + roomBefore(lines - 1) + (opts.ottRoom?.below ?? 0);
   const renderer = new VF.Renderer(el, VF.Renderer.Backends.SVG);
   renderer.resize(W, H);
   const ctx = renderer.getContext();
@@ -1054,17 +1094,22 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
   };
   // 0.178: octave-shift lines — per staff, a run of drawn notes under one mark (rests inside keep it open); drawn as
   // VexFlow's 8va / 8vb / 15ma / 15mb bracket once the system's notes are placed, and cut at the system's end
-  type OttRun = { ott: number; notes: InstanceType<VF['StaveNote']>[]; cut?: boolean };
+  type OttRun = { ott: number; notes: InstanceType<VF['StaveNote']>[]; hand?: 'R' | 'L'; lead?: boolean; cut?: boolean };
+  // the line a system cut that goes on in the next one (per hand): that system's first run of the same shift is its continuation
+  const ottCarry: Partial<Record<'R' | 'L', number>> = {};
+  // what each system's lines drew, to measure the room they need (the first pass; a second pass lays it out)
+  const ottDrawn: { li: number; top: number; bottom: number }[] = [];
   const ottOpen: Partial<Record<'R' | 'L', OttRun>> = {};
   const ottDone: OttRun[] = [];
   const ottEnd = (h: 'R' | 'L', cut = false) => {
     const r = ottOpen[h];
-    if (r) ottDone.push(cut ? { ...r, cut } : r);
+    if (r) ottDone.push({ ...r, hand: h, ...(cut ? { cut } : {}) });
     delete ottOpen[h];
   };
   for (let li = 0; li < lines; li++) {
     const row = bars.slice(li * perLine, li * perLine + perLine);
-    const y = 10 + ottTop + li * sysH;
+    const y = 10 + roomBefore(li) + li * sysH;
+    const sysNoteSeen: Partial<Record<'R' | 'L', boolean>> = {};
     // clef + key + time on the first bar of a system (a percussion line: its clef and time, the time alone, or nothing)
     const firstExtra = perc === 'bare' ? 10 : perc === 'compact' ? 34 : perc ? 60 : 70;
     const totalBeats = row.reduce((a, b) => a + b.beats, 0);
@@ -1206,10 +1251,12 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
             pendingTie[tk] = e.tie ? { sn, midis: e.midis } : e.tieHeads?.length ? { sn, midis: e.midis, only: e.tieHeads } : null;
             // the octave-shift run of this staff: voice 1 opens and closes it, voice 2 only extends an open one
             const run = ottOpen[hand];
+            const lead = !sysNoteSeen[hand];
+            sysNoteSeen[hand] = true;
             if (run && run.ott === (e.ott ?? 0)) run.notes.push(sn);
             else if (stem !== -1) {
               ottEnd(hand);
-              if (e.ott) ottOpen[hand] = { ott: e.ott, notes: [sn] };
+              if (e.ott) ottOpen[hand] = { ott: e.ott, notes: [sn], lead };
             }
           }
           ticks.push(sn);
@@ -1279,11 +1326,35 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
       geo.bars.push({ x0: noteX0 / W, x1: (x + w) / W, y0: y, y1: y + (bot ? 200 : 100), sys: li, anchors });
       x += w;
     });
-    // the system ends: its octave-shift lines are cut here (a line going on starts again on the next system)
-    ottEnd('R', true);
-    ottEnd('L', true);
-    for (const r of ottDone.splice(0)) drawOttava(VF, ctx, r.ott, r.notes, !r.cut);
+    // the system ends: a line that goes on into the next system's first note is cut here (it starts again there, written
+    // "(8va)"); one that ends with the system's last note keeps its end hook
+    const nextBar = bars[(li + 1) * perLine];
+    const goesOn = (h: 'R' | 'L', o: number) => (nextBar?.hands[h] ?? []).find((e) => e.midis.length)?.ott === o;
+    const carryIn = { ...ottCarry };
+    for (const h of ['R', 'L'] as const) {
+      delete ottCarry[h];
+      const r = ottOpen[h];
+      const cut = !!r && goesOn(h, r.ott);
+      ottEnd(h, cut);
+    }
+    for (const r of ottDone.splice(0)) {
+      const h = r.hand ?? 'R';
+      const runsOn = carryIn[h] === r.ott && !!r.lead;
+      if (r.cut) ottCarry[h] = r.ott;
+      const ext = drawOttava(VF, ctx, r.ott, r.notes, !r.cut, runsOn);
+      if (ext) ottDrawn.push({ li, ...ext });
+    }
     flushPerf();
+  }
+  // The lines' room (the first pass drew them without any): each system's lines are measured against the edge they must
+  // stay inside (the drawing's top, the system before, the drawing's bottom) and the drawing is made again with the
+  // missing room added where it is missing; nothing else moves.
+  if (!opts.ottRoom && ottDrawn.length) {
+    const need = ottRoomOf(ottDrawn, lines, hasL, (li) => 10 + roomBefore(li) + li * sysH, H);
+    if (need) {
+      el.innerHTML = '';
+      return drawScore(VF, el, piece, bars, perLine, octaveClef, units, signsFrom, { ...opts, ottRoom: need });
+    }
   }
   for (const tie of ties) {
     try {
@@ -1314,7 +1385,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
   const svg = el.querySelector('svg');
   // each ornament sign clear of every head, stem and beam (the other staff's too); then room above the drawing for a
   // sign that now reaches over its top
-  const top = svg ? placeSigns(svg, ornSigns, geo) : 0;
+  const top = svg ? placeSigns(svg, ornSigns, geo, ottDrawn.map((d) => ({ sys: d.li, y: d.top }))) : 0;
   if (svg) {
     svg.setAttribute('viewBox', `0 ${-top} ${W} ${H + top}`);
     svg.setAttribute('width', '100%');
