@@ -73,7 +73,8 @@ describe('G1: the take’s call is kept until the take ends (a reload replays it
   const sp = levelSpec('k-phrase', 2);
   const base = generate(sp);
   let n = 0;
-  const make = () => newSalt('run', n++);
+  // fixed salts: newSalt carries a random part, and two random salts can map to the same call (seen once in CI)
+  const make = () => `run.${n++}.fixed`;
 
   it('two takes of the same item hear different calls', () => {
     const t1 = withFreshCall(base, freshSaltFor(base.itemId, make, T), generate);
