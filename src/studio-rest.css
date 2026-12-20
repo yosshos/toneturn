@@ -536,7 +536,7 @@
   :root:root .lt2-move .mi { width: 22px; height: 22px; }
   :root:root .lt2 .drill-staff .note-staff svg { max-height: 100px; }
   :root:root .lt2 .tab-pager { min-height: 36px; }
-  :root:root .lt2 .tab-pager .icon-btn { width: 36px; height: 36px; }
+  :root:root .lt2 .tab-pager .k-ib { width: 36px; height: 36px; }
   :root:root .lt2 .cc-legend { margin-top: 2px; gap: 2px 10px; font-size: 12px; }
   :root:root .lt2 .cc-legend .cc-lg-title { width: auto; }
   :root:root .lt2 .switch-row { margin-top: 2px; }

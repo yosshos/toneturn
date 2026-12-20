@@ -819,6 +819,9 @@ html[data-motion='reduced'] .hw-wrong { animation: none; opacity: 0.9; }
 :root:root:root .replay-chip { font-weight: 700; border: 1px solid var(--line-strong); }
 :root:root:root .limb-chips li { border: 1px solid var(--line-strong); }
 :root:root:root[data-theme] .recap-row .recap-mark { border: 0; }
+/* the staff legend sits on the page, not on the staff's white card: in dark its hollow heads take the page ink */
+:root:root:root[data-theme='dark'] .staff-legend :is(.mk.wrong, .mk.missed) .mk-head,
+:root:root:root[data-theme='dark'] .staff-legend .al-head:not(.al-along) ellipse { stroke: var(--ink); }
 :root:root:root .take-review .tr-verdict { font-family: var(--font); font-weight: 650; }
 :root:root:root .tr-chips b { font-family: var(--font); font-weight: 650; }
 :root:root:root .loop-bar b { font-family: var(--font); font-weight: 650; }
