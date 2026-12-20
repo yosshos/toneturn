@@ -13,6 +13,7 @@ import { PerfLegend } from './vfMarks';
 import { AxisLines, ExprLabel } from './ExprTake';
 import type { Drill, PlayedNote, TakeMetrics, DrillCalibration } from '../engine/drills/types';
 import { alongOff, analyzeTake, improvNotes, micUnmeasurable, verdictOf, VERDICT_PROFILES } from '../engine/drills/analyze';
+import { earlyEndOk, tailPlayed } from '../engine/drills/earlyEnd';
 import type { Dyn, ExpNote, NoteResult, TouchMark } from '../engine/drills/types';
 import { sungMidi, sungTolOf } from '../engine/drills/sungPitch';
 import { glidePos, NoteStaff, TabLine, type HeadMark, type NoteMark, type StaffChord } from './NoteViews';
@@ -1710,9 +1711,10 @@ export function DrillTake({ drill: drillIn, bpm, lang, onDone, onBeat, drumsOk, 
     const openP = new Map<number, PlayedNote>();
     // Owner 2026-11-27 ("a silence before the feedback"): a MIDI take ends once the last written note has been played
     // and every key is up — not after the last note's written length and one more beat. Not for drums, guitar, ear
-    // drills, a pedal goal or a band backing (they need the full timeline).
-    const lastOnBeat = drill.notes.reduce((mx, n) => Math.max(mx, n.beat), 0);
-    const earlyOk = !drum && !guitarItem && !drill.listen && !drill.goal.pedal && !backing.length && drill.notes.length > 0;
+    // drills, a pedal goal or a band backing (they need the full timeline). "Played" is read off the played notes
+    // against the written tail (engine/drills/earlyEnd.ts, owner 2026-12-20: a lifted key on the second-to-last note
+    // of a slow take ended it before the last note).
+    const earlyOk = !drum && !guitarItem && !drill.listen && !drill.goal.pedal && !backing.length && earlyEndOk(drill);
     const tlAbort = new AbortController();
     abort.signal.addEventListener('abort', () => tlAbort.abort(), { once: true });
     // R4: the keyboard in use disconnects mid-take — a technical failure: not graded, stored, counted or uploaded
@@ -1741,6 +1743,11 @@ export function DrillTake({ drill: drillIn, bpm, lang, onDone, onBeat, drumsOk, 
       const t = at - zero - cal.latencyMs;
       if (on && t < -preRollMs) return;
       if (on) {
+        // still playing: a pending early end waits for the next release (the last notes may not have been reached)
+        if (earlyT !== null) {
+          window.clearTimeout(earlyT);
+          earlyT = null;
+        }
         const n: ChannelNote = { pitch: m, on: t, off: null, vel, ch };
         chNotes.push(n);
         const { ch: _c, ...p } = n;
@@ -1756,7 +1763,7 @@ export function DrillTake({ drill: drillIn, bpm, lang, onDone, onBeat, drumsOk, 
         if (p) p.off = t;
         open.delete(k);
         openP.delete(k);
-        if (earlyOk && earlyT === null && open.size === 0 && !pedalWas && p && p.on >= bms(lastOnBeat) - beatS * 500 && notes.length >= drill.notes.length * 0.8)
+        if (earlyOk && earlyT === null && open.size === 0 && !pedalWas && p && notes.length >= drill.notes.length * 0.8 && tailPlayed(drill, bpm, notes))
           earlyT = window.setTimeout(() => tlAbort.abort(), EARLY_END_MS);
       }
     };

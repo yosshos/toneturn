@@ -66,7 +66,7 @@ import { endSitting, noteAudience, pieceTakeFact, recordTake } from './dayCredit
 import { SessionOffNote } from './CrossCredit';
 import { localDay, type Settings } from '../storage/progress';
 import { AlongLegend, DrillTake } from './DrillTake';
-import { holdTaking, releaseOnNextHold } from './takeFrame';
+import { useTakeFrame } from './takeFrame';
 import { TouchLines } from './TouchLines';
 import { ScoreLegend, ScoreView } from './ScoreView';
 import { WaitMode, type WaitBoth } from './WaitMode';
@@ -1169,6 +1169,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [flow, setFlow] = useState<FlowState>(() => flowFor(pFull, sp.plan, sp.flow, lib?.timing ?? 'strict'));
   const [line, setLine] = useState<string | null>(null);
+  /** The floating toast over the score (owner 2026-12-20): what the last take earned, one short line (transition.ts toast). */
+  const [toast, setToast] = useState<string | null>(null);
   /** What the last take did against the score (one line; null on a clean take). */
   const [issue, setIssue] = useState<string | null>(null);
   const [last, setLast] = useState<TakeMetrics | null>(null);
@@ -1452,18 +1454,16 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   const [summary, setSummary] = useState<{ data: PieceSummaryData; frame: Frame; streak: string | null; stale?: boolean } | null>(null);
   /** Owner 2026-12-05: Pause — nothing plays, speaks or starts until Resume (or End session). */
   const [paused, setPaused] = useState(false);
-  /** Paused inside the take frame (html[data-taking]): the paused screen keeps the frame — the compact header, the score at the
-   *  same top and height — so Resume does not make the whole page jump (owner 2026-12-18). `slotH` keeps the height of the
-   *  take / wait block that the paused screen replaces. */
+  /** Owner 2026-12-20: the whole take screen is the take frame (html[data-taking], takeFrame.ts useTakeFrame) — the count-in, a
+   *  take, the gap with Toni's line, a Pause, the rest question: one compact line + the score, the same top and height all the
+   *  way, so nothing jumps between two takes or on Resume. Only the exit / entry / learned screens and a variant take leave it. */
+  const frameOn = !!task && !!drill && !summary && !doneNow && !entry && !variant && rest !== 'ended';
+  useTakeFrame(frameOn);
+  /** Paused inside the frame: the paused screen keeps it — `slotH` is the height of the take / wait block that Resume / End
+   *  session replace, so the score keeps its top and height through Pause, Listen and Resume (owner 2026-12-18). */
   const [pausedFrame, setPausedFrame] = useState<{ slotH: number } | null>(null);
-  const frameHold = useRef<(() => void) | null>(null);
-  useEffect(() => () => frameHold.current?.(), []);
-  /** End session from the paused screen: the summary is no take, so the frame goes. */
-  const dropFrame = () => {
-    frameHold.current?.();
-    frameHold.current = null;
-    setPausedFrame(null);
-  };
+  /** End session from the paused screen: the summary is no take. */
+  const dropFrame = () => setPausedFrame(null);
   /** Between two takes (engine/piece/between.ts): the one line, said once, then the next take by itself. */
   const between = useRef<BetweenTakes | null>(null);
   const goRef = useRef<() => void>(() => {});
@@ -1790,6 +1790,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     const tr = takeTransition({ lang, take: !!o.take, rest: !!o.rest, wrong: o.wrong ?? 0, clean: !!o.clean, issue: o.issue ?? null, recovery: o.recovery ?? null, coachLine: ln0, same: !o.rest && !changed(ft, nft), flowOn, brief, ahead: !!ahead, short: next, twice, stepLine: !!o.stepLine });
     const ln = tr.line;
     setLine(ln);
+    setToast(tr.toast);
     setIssue(o.take ? null : (o.issue ?? null));
     save(pl, fl);
     setSaved(pl);
@@ -1854,10 +1855,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     setRunning(false);
     // owner 2026-12-18: Pause shows the clean score, so the learner can look at it and fix
     clearMarksNow();
-    if (typeof document !== 'undefined' && document.documentElement.hasAttribute('data-taking')) {
+    if (frameOn && typeof document !== 'undefined') {
       const slot = document.querySelector('.pc-practice.pc-fit > .pc-take, .pc-practice.pc-fit > .wait-mode');
       setPausedFrame({ slotH: slot ? Math.round(slot.getBoundingClientRect().height) : 0 });
-      frameHold.current ??= holdTaking();
     }
     setPaused(true);
   };
@@ -1868,8 +1868,6 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     pausedAt.current = null;
     setPaused(false);
     setPausedFrame(null);
-    // the take that follows takes the frame over: hold it until then (no gap where the header comes back)
-    if (frameHold.current) releaseOnNextHold(frameHold.current), (frameHold.current = null);
     between.current?.resume();
   };
   // Space / Esc pause (Space resumes): computer keys only, so MIDI notes are never taken — and a focused button keeps
@@ -2043,6 +2041,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
       // player (a note or Play starts it; no count-in by itself)
       const voidLn = he ? 'לא נוגן — מתחילים כשתנגנו.' : 'Not played — it starts when you play.';
       setLine(voidLn);
+      setToast(voidLn);
       setIssue(null);
       setAuto(false);
       setGen((g) => g + 1);
@@ -2334,6 +2333,24 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     );
   }
   if (entry && entryFrame && !doneNow && !summary) return <SessionFrame mode="entry" frame={entryFrame} lang={lang} onBack={leave} onStart={startEntry} />;
+  /** The bar the last take missed most, as written against as played (a Listen button): beside the toast while the result waits
+   *  (owner 2026-12-20: it moved from its own line under the score's header into the toast, so nothing pushes the score down). */
+  const barCmp =
+    missBar && !running && marks
+      ? (() => {
+          // the bar as written, then what the take played in it (the wrong notes as played, the missed ones left out)
+          const written = inst.drill(chunkDrill(p, sp.id, missBar.bar, missBar.bar, missBar.bpm));
+          const idx = p.notes.map((n, i) => [n, i] as const).filter(([n]) => n.bar === missBar.bar).map(([, i]) => i);
+          const mineNotes = written.notes.flatMap((n, k) => {
+            const mk = marks.get(idx[k]);
+            if (mk === 'missed') return [];
+            const pl = mk === 'wrong' ? played?.get(idx[k]) : undefined;
+            return pl?.length ? pl.map((x) => ({ ...n, pitch: x + (inst.notation.written ?? 0) })) : [n];
+          });
+          const mine = { ...written, itemId: `${written.itemId}:mine`, notes: mineNotes };
+          return <BarCompareButton written={written} mine={mine} bpm={missBar.bpm} lang={he ? 'he' : 'en'} label={barLabel(p, missBar.bar, missBar.bar, he ? 'he' : 'en').replace(/^./, (c) => c.toUpperCase())} />;
+        })()
+      : null;
   /** Pause / Resume + End session (owner 2026-12-05). Paused inside the take frame it sits in the slot the take / wait block
    *  leaves (below); anywhere else it is the first line of the screen. */
   const pauseBar = (
@@ -2488,7 +2505,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
             )}
           </div>
           {/* one row: the learner's own tempo and Listen (2026-12-13: the take screen keeps its height) */}
-          <div className={`pl-line${paused && pausedFrame && listening ? ' pl-over' : ''}`}>
+          <div className={`pl-line${paused && pausedFrame ? ` pl-over${listening ? '' : ' pl-paused'}` : ''}`}>
             {/* SPEC-PRACTICE-LOOP §3.7: the learner's own tempo — always there (owner 2026-12-11): a tap during a take shows
               "next ♩88" and applies to the next take; a held stage says why */}
             {ownCtl && ownCoach > 0 && <OwnTempo lang={lang} plan={ownCtl} coach={ownCoach} steps={ownSteps} onSteps={setOwnSteps} running={running} className="pc-own" />}
@@ -2582,16 +2599,20 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
           )}
           {/* the result line, and "Next" beside it while the result waits on screen (2026-12-09: under Play it fell
               below a 320 px screen) */}
-          {(line || (waiting && rest === 'closed' && !paused)) && (
-            <div className="pc-coach-row">
-              {line && (
-                <p className="pc-coach" aria-live="polite">
-                  {line}
+          {/* owner 2026-12-20: the result is a floating toast over the score's top edge (path.css .pc-toast; no height of its own):
+              one short line — what the take earned; the instruction for the next take is the task line's and Toni's — with the
+              bar-compare and "Next" beside it, while the result waits (or Toni speaks); never a block above the score */}
+          {!paused && ((toast && (waiting || talking) && !running) || (waiting && rest === 'closed') || (barCmp && waiting)) && (
+            <div className="pc-toast" role="status" aria-live="polite" data-piece-toast="1">
+              {toast && (waiting || talking) && !running && (
+                <p className="pc-coach" key={toast}>
+                  {toast}
                 </p>
               )}
-              {waiting && rest === 'closed' && !paused && (
-                <Button size="sm" variant="ghost" className="pc-next" onClick={next} data-piece-next="1">
-                  {he ? 'הלאה' : 'Next'} <Icon k="fwd" size={14} />
+              {waiting && barCmp}
+              {waiting && rest === 'closed' && (
+                <Button size="sm" variant="ghost" className="pc-next" onClick={next} data-piece-next="1" aria-label={he ? 'הלאה' : 'Next'}>
+                  <span className="pc-next-t">{he ? 'הלאה' : 'Next'}</span> <Icon k="fwd" size={14} />
                 </Button>
               )}
             </div>
@@ -2601,27 +2622,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
               {inst.id !== 'piano' ? (he ? `עכשיו גם המוזיקה: ${inst.musicWords.he}. המיקרופון מודד את הצלילים והזמן.` : `Now the music too: ${inst.musicWords.en}. The microphone grades the notes and the time.`) : hasMidi ? (musicStageLine(lvl, lang) ?? (he ? 'עכשיו גם המוזיקה: הדינמיקה, הארטיקולציה והפדל הכתובים.' : 'Now the music too: the written dynamics, articulation and pedal.')) : he ? 'המוזיקה נמדדת עם מקלדת MIDI; במיקרופון נמדדים הצלילים והזמן.' : 'The music layer is graded with a MIDI keyboard; the microphone grades notes and time.'}
             </p>
           )}
-          {(issue || (missBar && !running && marks)) && (
-            <p className={issue ? 'pc-issue' : 'field-hint pc-barcmp'} {...(issue ? { 'data-piece-issue': '1' } : {})} dir="auto">
+          {issue && (
+            <p className="pc-issue" data-piece-issue="1" dir="auto">
               {issue}
-              {missBar && !running && marks && (() => {
-                // the bar as written, then what the take played in it (the wrong notes as played, the missed ones left out)
-                const written = inst.drill(chunkDrill(p, sp.id, missBar.bar, missBar.bar, missBar.bpm));
-                const idx = p.notes.map((n, i) => [n, i] as const).filter(([n]) => n.bar === missBar.bar).map(([, i]) => i);
-                const mineNotes = written.notes.flatMap((n, k) => {
-                  const mk = marks.get(idx[k]);
-                  if (mk === 'missed') return [];
-                  const pl = mk === 'wrong' ? played?.get(idx[k]) : undefined;
-                  return pl?.length ? pl.map((x) => ({ ...n, pitch: x + (inst.notation.written ?? 0) })) : [n];
-                });
-                const mine = { ...written, itemId: `${written.itemId}:mine`, notes: mineNotes };
-                return (
-                  <>
-                    {issue ? ' ' : null}
-                    <BarCompareButton written={written} mine={mine} bpm={missBar.bpm} lang={he ? 'he' : 'en'} label={he ? `להקשיב ל${barLabel(p, missBar.bar, missBar.bar, 'he')}` : `Listen to ${barLabel(p, missBar.bar, missBar.bar, 'en')}`} />
-                  </>
-                );
-              })()}
             </p>
           )}
           {/* SPEC-PIECE-TOUCH §6: one touch line — the graded lines of the piece's level only, measured against the target with

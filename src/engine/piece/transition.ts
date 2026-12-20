@@ -43,6 +43,10 @@ export interface TransitionOut {
   line: string | null;
   /** The same line closed with the break question (the rest prompt). */
   restLine: string | null;
+  /** The floating toast over the score (owner 2026-12-20): ONE short phrase — what the take earned (the count of wrong notes,
+   *  "Passed.", the one issue); never the coach's step or the instruction for the next take (the task line and Toni say
+   *  those); a plan change with no take shows its line. */
+  toast: string | null;
 }
 
 const he = (l: string, lang: 'en' | 'he') => (lang === 'he' ? ltrRuns(l) : l);
@@ -57,5 +61,6 @@ export function takeTransition(i: TransitionIn): TransitionOut {
   const line = he(composeTake({ feedback: parts, next: instr ? [instr] : [] }, { sentence: true }).line, i.lang) || null;
   const question = i.lang === 'he' ? 'הפסקה קצרה?' : 'Take a break?';
   const restLine = i.rest ? he(composeTake({ feedback: parts, question }).line, i.lang) : null;
-  return { parts, instr, line, restLine };
+  const toast = i.take && parts.length ? he(composeTake({ feedback: [parts[0]] }, { sentence: true }).line, i.lang) || null : line;
+  return { parts, instr, line, restLine, toast };
 }
