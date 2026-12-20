@@ -140,7 +140,7 @@ export interface TodayEdits {
   focus?: Partial<Record<CourseId, SessionFocus>>;
   /** SPEC-WORKOUT-PICKER (owner 2026-12-20): today's length per course, set from the minutes chip for today only (the plan
    *  re-splits at it by the same allocation; absent = the daily length). */
-  minutes?: Partial<Record<CourseId, number>>;
+  minutes?: Record<string, number>;
 }
 
 /** The course's own edits today, or null. */
@@ -173,7 +173,7 @@ export const todayMinutesFor = (wt: TodayEdits | undefined, day: string, course:
 /** Write (or clear, with null) one course's length for today, in the same today-edit slot; its edits and focus are kept. */
 export function withTodayMinutes(wt: TodayEdits | undefined, day: string, course: CourseId, minutes: number | null): TodayEdits | undefined {
   const same = wt && wt.day === day ? wt : undefined;
-  const mi: Partial<Record<CourseId, number>> = { ...(same?.minutes ?? {}) };
+  const mi: Record<string, number> = { ...(same?.minutes ?? {}) };
   if (minutes === null) delete mi[course];
   else mi[course] = minutes;
   const base = withTodayEdits(same, day, course, todayEditsFor(same, day, course));

@@ -674,14 +674,8 @@ const RATCHETS: Record<string, { re: RegExp; scope?: Scope }> = {
 /** Reviewed raises above the base ceilings (empty: none). */
 
 // (engine/challenge.ts courseKeyedLiteral 1, CHAL_NPS_REF: reviewed in P3, main has it since 0.198.1)
-const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [
-  { ratchet: 'nullishDefault', file: 'ui/VocabLicks.tsx', to: 2, why: 'owner 2026-12-19: LickTrainer.tsx (nullish 3, inst 13, keyed 2) is deleted; its lick screen moved into Drills › Vocabulary (VocabLicks), the shared lick helpers (lickShared) and the one lick drill (lickRungs vocabDrill) — fewer checks in all' },
-  { ratchet: 'instCompare', file: 'ui/VocabLicks.tsx', to: 5, why: 'owner 2026-12-19: LickTrainer.tsx (nullish 3, inst 13, keyed 2) is deleted; its lick screen moved into Drills › Vocabulary (VocabLicks), the shared lick helpers (lickShared) and the one lick drill (lickRungs vocabDrill) — fewer checks in all' },
-  { ratchet: 'instCompare', file: 'ui/lickShared.tsx', to: 4, why: 'owner 2026-12-19: LickTrainer.tsx (nullish 3, inst 13, keyed 2) is deleted; its lick screen moved into Drills › Vocabulary (VocabLicks), the shared lick helpers (lickShared) and the one lick drill (lickRungs vocabDrill) — fewer checks in all' },
-  { ratchet: 'instCompare', file: 'engine/drills/lickRungs.ts', to: 1, why: 'owner 2026-12-19: LickTrainer.tsx (nullish 3, inst 13, keyed 2) is deleted; its lick screen moved into Drills › Vocabulary (VocabLicks), the shared lick helpers (lickShared) and the one lick drill (lickRungs vocabDrill) — fewer checks in all' },
-  { ratchet: 'courseCompare', file: 'ui/drillSettings.ts', to: 2, why: 'owner 2026-12-19: calOf moved out of Drills.tsx (courseCompare 4 → 2) into drillSettings, shared by Drills and the lick helpers' },
-  { ratchet: 'courseKeyedLiteral', file: 'ui/dailyPlan.ts', to: 2, why: 'SOURCE_OF (2026-12-20): every course\'s daily-plan source in one full table (replaces the course checks in daPlan; the table is in the inventory)' },
-];
+// (the six 2026-12-19/20 raises — VocabLicks, lickShared, lickRungs, drillSettings, dailyPlan SOURCE_OF — main has since 0.233.0)
+const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [];
 
 /** Reviewed pattern edits against the base (stale once main has the new pattern). */
 const PATTERN_CHANGES: { ratchet: string; why: string }[] = [];

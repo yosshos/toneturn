@@ -3,7 +3,8 @@
 // choice is kept (newest wins across devices). Also: today's length in the today-edit slot (owner 2026-12-20).
 
 import { describe, expect, it } from 'vitest';
-import { pickerOf, pickerShelf, pickerTabs } from '../src/engine/workoutPick';
+import { pickerOf, pickerShelf, pickerTabs, preselectRole } from '../src/engine/workoutPick';
+import { tunesTrackOf } from '../src/engine/tunes/tunesTrack';
 import { pieceNeed, pieceShelf } from '../src/engine/progressView';
 import { libraryIdOf, libraryItem, libraryPieceId } from '../src/content/classicalLibrary';
 import { currentTuneOf, mergeTuneStores, withCurrentTune, emptyTuneStore, type TuneStore } from '../src/engine/tunes/takeStore';
@@ -164,5 +165,17 @@ describe('a pick the learner already has is never offered (§14)', () => {
     const v = pickerOf({ course: 'keys', src: srcOf([...CLASSICAL[2].recs, rec(id, first.tier, 5, 'B', 'romantic', 9)]), tracks: ['classical'], sub: 'pieces' });
     expect(v.picks.map((p) => p.exId)).not.toContain(first.exId);
     expect(libraryPieceId(id)).toBe(`lib:${id}`);
+  });
+});
+
+describe('the jazz Role (§3.4, Q5, §10 test 8)', () => {
+  const tt = tunesTrackOf('keys', 'jazz')!;
+  it('the Role that closes the need is preselected; otherwise the first Role; the realisation Role is the registry\'s', () => {
+    expect(tt).toBeTruthy();
+    const real = tt.roles.find((r) => r.credit === 'realisation')!.id;
+    expect(preselectRole({ kind: 'improv' }, tt.roles)).toEqual({ role: real, closes: true });
+    expect(preselectRole({ kind: 'melody' }, tt.roles)).toEqual({ role: real, closes: true });
+    expect(preselectRole({ kind: 'character' }, tt.roles)).toEqual({ role: tt.roles[0].id, closes: false });
+    expect(preselectRole(null, tt.roles)).toEqual({ role: tt.roles[0].id, closes: false });
   });
 });

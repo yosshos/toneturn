@@ -126,3 +126,11 @@ export function pickerOf(ctx: PickerCtx): PickerView {
   }
   return { sub, tabs, need: pieceNeedOf(shelf), target: shelf.target, picks: picks.slice(0, limit) };
 }
+
+/** §3.4 / Q5: the Role preselected for a tune — the Role that closes the need (a direction only the realisation Role gives:
+ *  an improvised right hand or the melody), else the track's first Role. Every Role stays choosable. */
+export function preselectRole(need: Pick<PieceNeed, 'kind'> | null, roles: readonly { id: string; credit?: string }[]): { role: string | null; closes: boolean } {
+  const real = roles.find((r) => r.credit === 'realisation')?.id ?? null;
+  if (real && need && (need.kind === 'improv' || need.kind === 'rh' || need.kind === 'melody')) return { role: real, closes: true };
+  return { role: roles[0]?.id ?? null, closes: false };
+}

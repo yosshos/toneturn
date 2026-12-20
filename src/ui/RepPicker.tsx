@@ -10,7 +10,7 @@ import { hasPdMelody } from '../engine/tunes/rank';
 import { etudePartOfLib, ETUDE_PART_NAME } from '../engine/etudes';
 import { levelLabel } from '../engine/levelLabel';
 import type { Fill, PieceNeed } from '../engine/repLadder';
-import type { PickSub, PickerView, WorkoutPick } from '../engine/workoutPick';
+import { preselectRole, type PickSub, type PickerView, type WorkoutPick } from '../engine/workoutPick';
 import { Icon } from './icons';
 import { Segmented, Sheet } from './kit';
 import { ComposerPortrait } from './ComposerPortrait';
@@ -72,9 +72,10 @@ export function RepPicker({ lang, view, roles, realisation, current, onTab, onCh
   const [sel, setSel] = useState<string | null>(null);
   const chosen = picks.find((p) => p.exId === sel) ?? picks.find((p) => p.exId !== current) ?? picks[0] ?? null;
   // §3.4 the Role that closes the need (a direction the realisation Role gives), else the first Role (Comp)
-  const closing = need && (need.kind === 'improv' || need.kind === 'rh' || need.kind === 'melody') ? realisation : null;
+  const pre = preselectRole(need, roles.map((id) => ({ id, ...(id === realisation ? { credit: 'realisation' } : {}) })));
+  const closing = pre.closes ? pre.role : null;
   const [role, setRole] = useState<string | null>(null);
-  const roleNow = sub === 'standards' ? (role ?? closing ?? roles[0] ?? null) : null;
+  const roleNow = sub === 'standards' ? (role ?? pre.role) : null;
   const anyFills = picks.some((p) => p.fills.length > 0);
   const needLine = (n: PieceNeed) => `${tx.toward} ${levelLabel(n.target, lang)}: ${needKindText(n.kind, n, lang, sub)}`;
   const tune = (p: WorkoutPick) => (p.ref.kind === 'tune' ? standardById(p.ref.tuneId) : undefined);
