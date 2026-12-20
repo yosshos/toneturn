@@ -201,11 +201,11 @@ describe('T3: one weighting system', () => {
     for (const id of Object.keys(two)) expect(two[id], id).toBeCloseTo(((one[id] ?? 0) + (cl[id] ?? 0)) / 2);
     // SPEC-WORKOUT-SUBAREA §2.1 / S9: Comping is an O sub-area (Jazz only) — the classical column holds none (was 2)
     expect(cl.comping ?? 0).toBe(0);
-    expect(two.comping).toBeCloseTo(7);
-    expect(two.improv).toBeCloseTo(10);
+    expect(two.comping).toBeCloseTo(6); // owner 2026-12-20: jazz Repertoire 15 rebalanced the jazz column
+    expect(two.improv).toBeCloseTo(8.5);
     // SPEC-ETUDES §2.4 + owner 2026-12-19: classical Repertoire 25 → 18, plus the former Études 10 (Études is Repertoire's
     // sub-area): classical 28, jazz 0, no Études share
-    expect(two.repertoire).toBeCloseTo(14);
+    expect(two.repertoire).toBeCloseTo(21.5); // mean of classical 28 and jazz 15 (owner 2026-12-20)
     expect(two.etudes).toBeUndefined();
     expect(one.etudes ?? 0).toBe(0);
     // no pop track on the piano (v0.3): a pop main is the default track, a pop "also" adds none (as tracksFromFocus)

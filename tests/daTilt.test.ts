@@ -24,9 +24,9 @@ describe('the tilt shifts the Technique / Improvisation time within bounds', () 
   it('the plan: +5 points to Improvisation from Technique, with the pair\'s shares before → after', () => {
     const p = daTiltPlan(jazz, 0.05, REASON)!;
     expect(p).toMatchObject({ gain: 'improv', give: 'technique', frac: 0.05 });
-    // keys jazz: Improvisation 20 of Technique 18 + Improvisation 20 = 53 %
-    expect(p.tilt).toMatchObject({ area: 'improv', from: 'technique', points: 5, share: { before: 53, after: 58 }, reason: REASON });
-    expect(daTiltPlan(jazz, -0.1)!.tilt).toMatchObject({ area: 'technique', from: 'improv', points: 10, share: { before: 47, after: 57 } });
+    // keys jazz (owner 2026-12-20, Repertoire 15 rebalanced the column): Improvisation 17 of Technique 16 + Improvisation 17 = 52 %
+    expect(p.tilt).toMatchObject({ area: 'improv', from: 'technique', points: 5, share: { before: 52, after: 57 }, reason: REASON });
+    expect(daTiltPlan(jazz, -0.1)!.tilt).toMatchObject({ area: 'technique', from: 'improv', points: 10, share: { before: 48, after: 58 } });
   });
   it('allocated: the gaining area gets the minutes, the giving area loses the same, the total stays T', () => {
     // (at 20 minutes Technique sits at its floor: nothing to give — the bounds test covers short plans)
@@ -78,7 +78,7 @@ describe('the tilt shifts the Technique / Improvisation time within bounds', () 
   });
   it('the lines: the share change on the card; the points, today\'s minutes and the measured fact on the plan; English area names', () => {
     const p = daTiltPlan(jazz, 0.05, REASON)!;
-    expect(daTiltShareLine(p.tilt).en).toBe('This week: Improvisation 53% → 58% of the Technique and Improvisation time');
+    expect(daTiltShareLine(p.tilt).en).toBe('This week: Improvisation 52% → 57% of the Technique and Improvisation time');
     expect(daTiltShareLine(p.tilt).he).toContain('Improvisation');
     const l = daTiltLine({ ...p.tilt, minutes: 2 });
     expect(l.en).toBe(`The coach's suggestion this week: Improvisation +5 points (+2 min today). ${REASON.en}`);
