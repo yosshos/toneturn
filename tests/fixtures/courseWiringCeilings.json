@@ -164,7 +164,7 @@
    "ui/Drills.tsx": 2,
    "ui/HearPlay.tsx": 1,
    "ui/Highway.tsx": 1,
-   "ui/Lesson.tsx": 2,
+   "ui/Lesson.tsx": 1,
    "ui/levelTestMigrate.ts": 2,
    "ui/LevelTestSummary.tsx": 2,
    "ui/levelTestUnits.ts": 6,

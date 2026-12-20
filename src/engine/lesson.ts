@@ -1546,6 +1546,121 @@ export function answerFromMidi(q: Question, m: number): Answer | null {
   }
   return null;
 }
+
+// ---------------------------------------------------------------- answering notes by playing (owner 2026-12-20)
+// In an instrument course a question whose answer IS notes is answered on the course instrument (the shared note input:
+// the keys / neck / staff surface, a MIDI keyboard, the microphone), never by speaking. The notes a player gives carry
+// no spelling (a key is F♯ or G♭), so a played answer is judged by pitch class and handed to the grader as the question's
+// own spelling when it sounds the same (enharmonic-same-note); a wrong note is spelled in the question's key.
+
+/** How many notes a played answer asks for: the notes of a name-seq, one for the single-note kinds, null when the kind is not a note answer. */
+export function playAsked(q: Question): number | null {
+  switch (q.kind) {
+    case 'note-name':
+    case 'abs-note':
+    case 'slash':
+      return 1;
+    case 'name-seq':
+      return q.names.length;
+    case 'place':
+      return q.match === 'pc' ? q.target.length : null;
+    default:
+      return null;
+  }
+}
+
+/** The pitch classes a note question asks for, in order (null: not a note question). */
+export function playTargetPcs(q: Question): number[] | null {
+  switch (q.kind) {
+    case 'note-name':
+      return [pcValue(q.target)];
+    case 'abs-note':
+      return [pcValue(q.target)];
+    case 'slash':
+      return [pcValue(q.bass)];
+    case 'name-seq':
+      return q.names.map((n) => pcValue(pcFromKey(n)!));
+    case 'place':
+      return q.match === 'pc' ? q.target.map((m) => ((m % 12) + 12) % 12) : null;
+    default:
+      return null;
+  }
+}
+
+const FLAT_KEYS = new Set([1, 3, 5, 8, 10]);
+/** A pitch class spelled for a wrong played note: in the question's major key when it belongs there, else sharps (flats in a flat key). */
+function spellPlayed(v: number, key: PitchClass | null): string {
+  if (key) {
+    const hit = majorScale(key).find((p) => pcValue(p) === v);
+    if (hit) return pcKey(hit);
+  }
+  const flat = key ? FLAT_KEYS.has(pcValue(key)) : false;
+  const names: [PitchClass['letter'], PitchClass['acc']][] = flat
+    ? [['C', 0], ['D', -1], ['D', 0], ['E', -1], ['E', 0], ['F', 0], ['G', -1], ['G', 0], ['A', -1], ['A', 0], ['B', -1], ['B', 0]]
+    : [['C', 0], ['C', 1], ['D', 0], ['D', 1], ['E', 0], ['F', 0], ['F', 1], ['G', 0], ['G', 1], ['A', 0], ['A', 1], ['B', 0]];
+  const [letter, acc] = names[((v % 12) + 12) % 12];
+  return `${letter}${acc}`;
+}
+
+/**
+ * The answer that notes played (their pitch classes, octave-free, in order) give a note question: the question's own answer
+ * when every note sounds as asked, else the notes spelled as played. Null when the kind is not a note answer or too few notes.
+ */
+export function answerFromPlayed(q: Question, pcs: number[]): Answer | null {
+  const want = playTargetPcs(q);
+  const asked = playAsked(q);
+  if (!want || asked === null || pcs.length < asked) return null;
+  const got = pcs.slice(0, asked).map((p) => ((Math.round(p) % 12) + 12) % 12);
+  if (got.every((p, i) => p === want[i])) return q.kind === 'place' ? placeKey(q, q.target) : q.answer;
+  if (q.kind === 'place') return placeKey(q, got);
+  const key = q.kind === 'note-name' || q.kind === 'slash' || q.kind === 'name-seq' ? q.key : null;
+  const spelled = got.map((p, i) => (p === want[i] ? (q.kind === 'name-seq' ? q.names[i] : String(q.answer)) : spellPlayed(p, key)));
+  return q.kind === 'name-seq' ? spelled.join('.') : spelled[0];
+}
+
+/** Played MIDI notes → the answer (sequences wait until every asked note is in; extra notes are ignored). */
+export function answerFromMidis(q: Question, midis: number[]): Answer | null {
+  return answerFromPlayed(q, midis);
+}
+
+/**
+ * A note question as the place question the shared note surface (PlaceSurfaceView) takes: the notes to play, octave-free.
+ * The surface hands back a place key; `answerFromPlaceKey` turns it into the question's own answer.
+ */
+export function playSurfaceQuestion(q: Question): PlaceQuestion | null {
+  const pcs = playTargetPcs(q);
+  if (!pcs || q.kind === 'place') return null;
+  const base = q.kind === 'name-seq' ? q.midis : q.kind === 'note-name' ? [q.targetMidi] : q.kind === 'abs-note' ? [q.midi] : q.kind === 'slash' ? [Math.min(...q.midis)] : null;
+  if (!base) return null;
+  return {
+    id: q.id,
+    kind: 'place',
+    topic: 'play-answer',
+    level: 1,
+    seed: 0,
+    skill: questionSkill(q),
+    ask: { en: '', he: '' },
+    target: base,
+    as: 'seq',
+    match: 'pc',
+    stimulus: [],
+    answer: placeKey({ as: 'seq', match: 'pc' }, base),
+    choices: [],
+    difficulty: q.difficulty,
+  };
+}
+
+/** The pc place key of a given answer to a note question ("F1.E0.D0" / "F1" → "6.4.2" / "6"): what the shared surface shows once answered. Null when it is not note names. */
+export function playedPlaceKey(q: Question, given: string): string | null {
+  if (!given) return null;
+  const ks = (q.kind === 'name-seq' ? given.split('.') : [given]).map(pcFromKey);
+  return ks.some((k) => !k) ? null : ks.map((k) => pcValue(k!)).join('.');
+}
+
+/** The question's answer for the notes entered on the shared surface (a pc place key). */
+export function answerFromPlaceKey(q: Question, key: string): Answer | null {
+  return answerFromPlayed(q, parsePlaceKey(key).map((x) => x.m));
+}
 const SPELL_PC: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 /** A spelled note name ("B♯", "Eb", "F##") → pitch class; null for anything else (chord names, intervals). */
 function spelledPcOf(t: string): number | null {

@@ -38,13 +38,13 @@ import { itemNeedsHeadphones } from '../engine/fx';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { explainStimulus, type Stimulus } from '../engine/lesson';
 import { replayPair } from '../engine/replayPair';
-import { answerFromMidi, INTERVAL_SEMITONES, makeLesson, pcFromKey, questionSkill, type IntervalName, type IntroCard, type SkillId, type LessonDef, type LessonId, type Question } from '../engine/lesson';
+import { answerFromMidi, answerFromMidis, answerFromPlaceKey, playedPlaceKey, playSurfaceQuestion, type Answer, INTERVAL_SEMITONES, makeLesson, pcFromKey, questionSkill, type IntervalName, type IntroCard, type SkillId, type LessonDef, type LessonId, type Question } from '../engine/lesson';
 import type { SessionState } from '../engine/session';
 import { displayNote, type Naming, type PitchClass } from '../engine/pitch';
 import { midi } from '../speech/midi';
 import type { InputMode } from '../engine/session';
 import { LessonController, type LessonView } from '../game/controller';
-import { answerWord, askTemplate, choiceLabel, feedbackAnswerText, hintText, keysGiveAway, LESSON_META, questionBadge } from '../game/content';
+import { answerChannel, answerWord, askTemplate, choiceLabel, courseInstrumentKind, feedbackAnswerText, hintText, keysGiveAway, LESSON_META, playAsk, playVerb, questionBadge } from '../game/content';
 import type { Strings } from '../i18n/strings';
 import { gemsOf, inputNamingFor, localDay, namingFor, provisionalDays, ratingsOf, resultFromSession, type Progress, type Settings } from '../storage/progress';
 import { StreakAfterSheet } from './Streak';
@@ -87,6 +87,7 @@ import { isTypingTarget } from './typingTarget';
 import { longPad, noHyphenBreak } from './answerFit';
 import { Handoff, HANDOFF_HOLD_MS } from './handoff';
 import { countNoun } from '../engine/plural';
+import { Button } from './kit';
 
 /** §11.5: the answer tilt per area of the active course (the ledger's last 7 days; never blocks a lesson). */
 function lessonAreaTilt(course: CourseId | undefined, ratings: Ratings | undefined): Partial<Record<string, number>> {
@@ -331,6 +332,8 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ctrl, autoStart]);
 
+  // The notes played so far for a played note answer (computer keys), per question and turn.
+  const played = useRef<{ id: string; turn: number; midis: number[] }>({ id: '', turn: -1, midis: [] });
   // MIDI keyboard: a key press answers degree / note-name questions (singing tasks use MidiPitchCapture).
   useEffect(() => {
     if (!settings.midiInput && !settings.computerKeys) return;
@@ -343,10 +346,23 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
         return;
       }
       if (!on || view.stage !== 'question' || view.phase !== 'listening') return;
+      // Owner 2026-12-20: a note answer in an instrument course is played: the notes gather (a line waits for all of them).
+      // With a MIDI keyboard the shared note surface takes them itself (PlaceSurfaceView); computer keys come through here.
+      if (answerChannel(view.question, settings.activeCourse) === 'play') {
+        if (settings.midiInput) return;
+        if (played.current.id !== view.question.id || played.current.turn !== view.session.turn) played.current = { id: view.question.id, turn: view.session.turn, midis: [] };
+        played.current.midis.push(m);
+        const a = answerFromMidis(view.question, played.current.midis);
+        if (a !== null) {
+          played.current = { id: '', turn: -1, midis: [] };
+          ctrl.answer(a);
+        }
+        return;
+      }
       const a = answerFromMidi(view.question, m);
       if (a !== null) ctrl.answer(a);
     });
-  }, [ctrl, settings.midiInput, settings.computerKeys]);
+  }, [ctrl, settings.midiInput, settings.computerKeys, settings.activeCourse]);
 
   // Space / Enter tap the beat while a rhythm is being performed.
   useEffect(() => {
@@ -498,13 +514,15 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
   const isRead = q.kind === 'rhythm-read';
   const isPlace = q.kind === 'place';
   const isGrid = q.kind === 'grid';
-  const showButtons = v.stage === 'question' && !paused && !v.error && !isSing && !isSeq && !isRead && !isPlace && !isGrid && (v.mode === 'buttons' || v.needsListenTap);
+  // Owner 2026-12-20: in an instrument course a note answer is played on the shared note surface, never said or tapped as a name.
+  const playCh = answerChannel(q, settings.activeCourse) === 'play' && !isPlace;
+  const showButtons = v.stage === 'question' && !paused && !v.error && !isSing && !isSeq && !isRead && !isPlace && !isGrid && !playCh && (v.mode === 'buttons' || v.needsListenTap);
   // Place questions (spec AE §3.3): the surface is the answer pad; after the answer it shows yours and the right notes.
-  const placeRec = isPlace || isGrid ? v.session.records[v.index] : null;
+  const placeRec = isPlace || isGrid || playCh ? v.session.records[v.index] : null;
   const placeLast = placeRec?.attempts.length ? String(placeRec.attempts[placeRec.attempts.length - 1].answer) : null;
   // "Play", not "Sing": the player's instrument, or a line the question asks to play back on an instrument (guitar course).
   const playing = ((!!settings.instrument && !['voice'].includes(settings.instrument)) && !sungSkill(q)) || (q.kind === 'sing-seq' && !!q.play);
-  const showKeypad = v.stage === 'question' && !paused && !v.error && isSeq && (v.mode === 'buttons' || v.needsListenTap);
+  const showKeypad = v.stage === 'question' && !paused && !v.error && isSeq && !playCh && (v.mode === 'buttons' || v.needsListenTap);
   const showRecord = v.stage === 'question' && !paused && !v.error && isSing && (v.mode === 'buttons' || v.needsListenTap);
   const awaiting = v.phase === 'listening';
   const badge = questionBadge(q, lang, nm);
@@ -520,11 +538,11 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
   // Rhythm exercises have no note views; for everything else keysGiveAway() keeps the answer hidden.
   // Degree ↔ name questions: an unasked-for keyboard lets the player count to the answer — it waits for Hint (0.50.2).
   const keysAreHint = !answered && !q.aid && keyboardIsHint(q);
-  const canHint = keysAreHint && !isTimeOnly(q) && !noHints(v.session.lesson.id) && !v.session.lesson.noAids;
+  const canHint = keysAreHint && !playCh && !isTimeOnly(q) && !noHints(v.session.lesson.id) && !v.session.lesson.noAids;
   // 0.70 (owner): a rhythm / time question (rhythm memory, meter, tempo…) shows no keyboard — it means nothing there.
   // A question whose sound has no pitched notes (rhythms, markers, rests, percussion events) is about time, not keys.
   const timeQuestion = isTimeOnly(q);
-  const hideKeyboard = q.kind === 'grid' || q.kind === 'rhythm-read' || q.kind === 'rhythm-dict' || timeQuestion || keysAreHint || (q.kind === 'choice' && !!q.chart);
+  const hideKeyboard = playCh || q.kind === 'grid' || q.kind === 'rhythm-read' || q.kind === 'rhythm-dict' || timeQuestion || keysAreHint || (q.kind === 'choice' && !!q.chart);
   // A timed sung line has its own staff (LessonSungStaff): no second staff under the keyboard drawing the same line
   // again (one phone screen, owner 2026-11-07: that copy pushed sight-modulate past it). The aid stays on the keyboard
   // (its lit keys); an Ear line's staff stays blind (SPEC-EAR-SUNG-CHORD: a note head would give the answer away).
@@ -570,7 +588,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
     ...(mode === 'topic'
       ? {}
       : {
-          question: askTemplate(q, lang, nm),
+          question: playAsk(q, lang, settings.activeCourse, nm) ?? askTemplate(q, lang, nm),
           kind: q.kind,
           options: ((q as { choices?: unknown[] }).choices ?? []).slice(0, 12).map(label),
           answer: label(q.answer),
@@ -609,7 +627,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
         </button>
         <Rounds v={v} t={t} />
         <TalkToggle lang={lang} />
-        {onSettings && settings.midiInput && settings.activeCourse !== 'drums' && <KeysSoundButton on={settings.midiSound !== false} toggle={() => onSettings({ midiSound: settings.midiSound === false, midiSoundAsked: true })} lang={lang} />}
+        {onSettings && settings.midiInput && courseInstrumentKind(settings.activeCourse) !== 'kit' && <KeysSoundButton on={settings.midiSound !== false} toggle={() => onSettings({ midiSound: settings.midiSound === false, midiSoundAsked: true })} lang={lang} />}
         <ModeSwitch mode={v.mode} onChange={(m) => ctrl.setMode(m)} t={t} />
         <ReportButton lang={lang === 'he' ? 'he' : 'en'} />
       </header>
@@ -684,6 +702,8 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
           </div>
           {/* Slice 7 (COURSE-FEEDBACK-UI §4.6): the ask sits above any input — the grid's pad comes after the task. */}
           {isGrid && <h1 className="ask">{withNote(askTemplate(q, lang, nm), target, keyName)}</h1>}
+          {/* a played answer: the ask sits above the surface it is answered on (as the grid's) */}
+          {playCh && <h1 className="ask">{withNote(playAsk(q, lang, settings.activeCourse, nm) ?? askTemplate(q, lang, nm), target, keyName)}</h1>}
           <div className="hero-slot">
             {q.kind === 'sing' ? (
               <Tuner v={v} />
@@ -764,6 +784,9 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
           {isPlace && q.kind === 'place' && v.stage === 'question' && !paused && !v.error && (
             <PlaceSurfaceView key={`${v.index}-${answered ? 'r' : 'q'}-${placeRec?.attempts.length ?? 0}`} q={q} settings={settings} lang={lang} disabled={!awaiting || answered} result={answered ? (placeLast ?? '') : null} onSubmit={(a) => ctrl.answer(a)} />
           )}
+          {playCh && v.stage === 'question' && !paused && !v.error && (
+            <PlayAnswer key={`${v.index}-${answered ? 'r' : 'q'}-${placeRec?.attempts.length ?? 0}`} q={q} settings={settings} lang={lang} disabled={!awaiting || answered} result={answered ? playedPlaceKey(q, placeLast ?? '') : null} onAnswer={(a) => ctrl.answer(a)} />
+          )}
           {q.aid && !answered && <p className="aid-chip">{t.aidOn}</p>}
           {canHint && (
             <div className="hint-row">
@@ -789,9 +812,9 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
               </div>
             </div>
           )}
-          {!isGrid && <h1 className="ask">{withNote(askTemplate(q, lang, nm), target, keyName)}</h1>}
+          {!isGrid && !playCh && <h1 className="ask">{withNote(askTemplate(q, lang, nm), target, keyName)}</h1>}
           {!isGrid && <PaceBar v={v} t={t} />}
-          {!isGrid && <Listening v={v} t={t} hint={hintText(q, lang, v.mode === 'voice' && !v.needsListenTap)} />}
+          {!isGrid && <Listening v={v} t={t} quiet={playCh} hint={hintText(q, lang, v.mode === 'voice' && !v.needsListenTap, settings.activeCourse)} />}
           <FeedbackBanner v={v} t={t} lang={lang} settings={settings} onExplain={() => openAi('explain', 'miss')} />
           {v.awaitNext && v.canCompare && <ReplayChips key={`rp${v.index}`} q={q} given={v.feedback?.given} lang={lang} onPlay={(st) => ctrl.playSide(st)} />}
           {showButtons && q.kind === 'rhythm-dict' && q.mode === 'build' && (
@@ -867,34 +890,37 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
             {/* 0.68.1 (owner): Continue sits in the bottom bar itself, above Repeat / Skip — the sticky bar can no
                 longer cover it, nor it the bar's buttons. */}
             {v.awaitNext && (
-              <button className="btn primary ctl-continue" onClick={() => ctrl.next()} data-continue="1" data-await-next="1" autoFocus>
+              <Button size="lg" variant="primary" className="ctl-continue" onClick={() => ctrl.next()} data-continue="1" data-await-next="1" autoFocus>
                 {lang === 'he' ? 'המשך' : 'Continue'}
-              </button>
+              </Button>
             )}
-            <button className="btn small ctl-btn" onClick={() => ctrl.repeat()} disabled={!!q.once && !v.awaitNext} data-once={q.once ? '1' : undefined}>
-              <CtlIcon k="repeat" /> {t.repeat}
-            </button>
-            <button className="btn small ctl-btn" onClick={() => ctrl.skip()}>
-              <CtlIcon k="skip" /> {t.skip}
-            </button>
+            <Button size="md" variant="tonal" className="ctl-btn" icon={<CtlIcon k="repeat" />} onClick={() => ctrl.repeat()} disabled={!!q.once && !v.awaitNext} data-once={q.once ? '1' : undefined}>
+              {t.repeat}
+            </Button>
+            <Button size="md" variant="tonal" className="ctl-btn" icon={<CtlIcon k="skip" />} onClick={() => ctrl.skip()}>
+              {t.skip}
+            </Button>
             {/* 0.89 (one screen): the teacher's hint sits in the bottom bar, not in a row of its own. */}
             {hintAllowed && !answered && !v.awaitNext && v.session.records[v.index]?.outcome === 'pending' && (
-              <button className="btn small ctl-btn ctl-ai-hint" onClick={() => openAi('hint', 'hint')} data-ai-hint="1" aria-label={lang === 'he' ? 'רמז מהמורה' : 'Hint from the teacher'}>
-                <CtlIcon k="hint" /> <span className="ctl-label">{lang === 'he' ? 'רמז' : 'Hint'}</span>
-              </button>
+              <Button size="md" variant="tonal" className="ctl-btn ctl-ai-hint" icon={<CtlIcon k="hint" />} onClick={() => openAi('hint', 'hint')} data-ai-hint="1" aria-label={lang === 'he' ? 'רמז מהמורה' : 'Hint from the teacher'}>
+                <span className="ctl-label">{lang === 'he' ? 'רמז' : 'Hint'}</span>
+              </Button>
             )}
             {/* SPEC-LESSONS-PASS R4 / R5: the one lesson link (was "Recap"); pauses the question, resumes on close */}
             {refresher && !lesson.noAids && <LessonLink target={refresher} lang={lang} onOpen={() => ctrl.pause()} onClose={() => void ctrl.resume()} />}
             {isStaircase && placementSkill && (
-              <button
-                className="btn small ctl-btn skip-section"
+              <Button
+                size="md"
+                variant="tonal"
+                className="ctl-btn skip-section"
+                icon={<CtlIcon k="skip" />}
                 onClick={() => {
                   ctrl.updateLesson({ placementSkipped: [...(v.session.lesson.placementSkipped ?? []), placementSkill] });
                   ctrl.skip();
                 }}
               >
-                <CtlIcon k="skip" /> {t.skipSection}
-              </button>
+                {t.skipSection}
+              </Button>
             )}
           </div>
         </section>
@@ -1198,8 +1224,30 @@ function arc(fromDeg: number, toDeg: number) {
   return `M${p(fromDeg)} A80 80 0 0 1 ${p(toDeg)}`;
 }
 
-function Listening({ v, t, hint }: { v: LessonView; t: Strings; hint: string }) {
-  if (v.mode !== 'voice' || v.needsListenTap) return <p className="hint">{hint}</p>;
+/** A note answer played on the course instrument: the shared note surface (keys / neck / staff, MIDI, microphone) — a sung answer in the Voice course. */
+function PlayAnswer({ q, settings, lang, disabled, result, onAnswer }: { q: Question; settings: Settings; lang: 'he' | 'en'; disabled: boolean; result: string | null; onAnswer: (a: Answer) => void }) {
+  const pq = useMemo(() => playSurfaceQuestion(q), [q]);
+  if (!pq) return null;
+  // a kit's pads are not notes: the drums course answers a note on the on-screen keys
+  const s = courseInstrumentKind(settings.activeCourse) === 'kit' ? { ...settings, midiInput: false } : settings;
+  return (
+    <PlaceSurfaceView
+      q={pq}
+      settings={s}
+      lang={lang}
+      disabled={disabled}
+      result={result}
+      sung={playVerb(settings.activeCourse) === 'sing'}
+      onSubmit={(key) => {
+        const a = answerFromPlaceKey(q, key);
+        if (a !== null) onAnswer(a);
+      }}
+    />
+  );
+}
+
+function Listening({ v, t, hint, quiet }: { v: LessonView; t: Strings; hint: string; quiet?: boolean }) {
+  if (quiet || v.mode !== 'voice' || v.needsListenTap) return <p className="hint">{hint}</p>;
   const state = v.mic;
   const label =
     state === 'capturing' || state === 'speech'

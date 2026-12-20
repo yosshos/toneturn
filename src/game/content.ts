@@ -5,7 +5,7 @@ import { isoMeta } from '../engine/drills/isoLatin';
 import { unspoken } from '../speech/speakable';
 import { learnedAnswer } from '../engine/learnedVoice';
 import { spellMidi } from '../engine/aids';
-import { parsePlaceKey, pcFromKey, placeKey, type Answer, type IntroStep, type LessonDef, type LessonId, type Question } from '../engine/lesson';
+import { parsePlaceKey, pcFromKey, placeKey, playAsked, type Answer, type IntroStep, type LessonDef, type LessonId, type Question } from '../engine/lesson';
 import { displayNote, pcValue, spokenMajorKey, spokenNote, type Naming, type PitchClass } from '../engine/pitch';
 import type { SungResult } from '../engine/sing';
 import type { Remark } from '../engine/feedback';
@@ -20,6 +20,8 @@ import { narration, vary, type Lang } from './narration';
 import { foldLatin, localizeTranscript, needsLocalizing, type InputNaming, type SpeechDomain } from '../engine/speechLocale';
 import { activeLocale, translate } from '../i18n/translate';
 import type { LocaleCode } from '../i18n/locales';
+import type { CourseId } from '../engine/courses';
+import { COURSE_DEFS, INSTRUMENT_DEFS } from '../engine/registry';
 import { describe as describeRhythm, describeShort, parseRhythmWords, rhythmFromKey, rhythmKey, sameRhythm, type CellId } from '../engine/rhythm';
 
 const NUM: Record<Lang, Record<number, string>> = {
@@ -545,8 +547,82 @@ export function sayChoices(q: Question, l: Lang): string {
   return orList(q.choices.map((c) => answerWord(q, c, l)), l);
 }
 
-/** Spoken prompt at the start of a round. */
-export function roundPrompt(q: Question, l: Lang, nm: Naming, n: number): string {
+// ---------------------------------------------------------------- how a question is answered (owner 2026-12-20: answer by playing)
+
+/**
+ * 'play' = the answer is notes and the course has an instrument: it is played (sung, in the Voice course) through the shared
+ * note input, never spoken. 'say-or-tap' = anything else: said or tapped (degree numbers, intervals, chord names, and every
+ * question in the Ear course). One rule, read from the question and the course; no module decides it for itself.
+ */
+export type AnswerChannel = 'play' | 'say-or-tap';
+/** The note answers: a note, a line of notes, the bass note, notes placed octave-free. (A placed exact note is already played on the surface.) */
+export function answersNotes(q: Question): boolean {
+  return q.kind === 'note-name' || q.kind === 'name-seq' || q.kind === 'abs-note' || q.kind === 'slash' || (q.kind === 'place' && q.match === 'pc');
+}
+/** The course's main instrument kind from the registry ('keyboard', 'voice', 'kit', ...); null = Ear & Theory or no course. */
+export function courseInstrumentKind(course: CourseId | null | undefined): string | null {
+  const inst = course ? COURSE_DEFS[course].modes[0].instrument : null;
+  return inst ? INSTRUMENT_DEFS[inst].kind : null;
+}
+/** An instrument course: every course with an instrument in the registry (Ear & Theory has none; absent = Ear, as in the controller's config). */
+export const isInstrumentCourse = (course: CourseId | null | undefined): boolean => courseInstrumentKind(course) !== null;
+export function answerChannel(q: Question, course: CourseId | null | undefined): AnswerChannel {
+  return isInstrumentCourse(course) && answersNotes(q) ? 'play' : 'say-or-tap';
+}
+/** The verb of a played answer: the Voice course sings it. */
+export function playVerb(course: CourseId | null | undefined): 'play' | 'sing' {
+  const kind = courseInstrumentKind(course);
+  return kind === 'voice' ? 'sing' : 'play';
+}
+
+function playRoundPrompt(q: Question, l: Lang, nm: Naming, n: number, v: 'play' | 'sing'): string | null {
+  const he = v === 'sing' ? 'שירו' : 'נגנו';
+  const en = v === 'sing' ? 'Sing' : 'Play';
+  const r = l === 'en' ? `Round ${n}.` : `סיבוב ${n}.`;
+  switch (q.kind) {
+    case 'note-name':
+      return q.direction === 'heard-pitch→name'
+        ? l === 'en' ? `${r} ${cap(spokenMajorKey(q.key, nm, l))}. ${en} the note you hear.` : `${r} ${spokenMajorKey(q.key, nm, l)}. ${he} את התו ששמעתם.`
+        : l === 'en' ? `${r} In ${spokenMajorKey(q.key, nm, l)}, ${v} the note that is degree ${deg(q.degree, l)}.` : `${r} ב${spokenMajorKey(q.key, nm, l)}, ${he} את התו שהוא דרגה ${deg(q.degree, l)}.`;
+    case 'abs-note':
+      return l === 'en' ? `${r} No reference. ${en} the note you hear.` : `${r} בלי צליל ייחוס. ${he} את התו ששמעתם.`;
+    case 'slash':
+      return l === 'en' ? `${r} A ${spokenNote(q.key, nm, l)} major chord. ${en} the note in the bass.` : `${r} אקורד ${spokenNote(q.key, nm, l)} מז׳ור. ${he} את הצליל שבבס.`;
+    case 'name-seq':
+      return q.given === 'sound'
+        ? l === 'en' ? `${r} ${cap(spokenMajorKey(q.key, nm, l))}. ${q.degrees.length} notes. ${en} them in order.` : `${r} ${spokenMajorKey(q.key, nm, l)}. ${q.degrees.length} צלילים. ${he} אותם לפי הסדר.`
+        : l === 'en' ? `${r} In ${spokenMajorKey(q.key, nm, l)}, ${v} degrees ${q.degrees.map((d) => deg(d, l)).join(', ')}.` : `${r} ב${spokenMajorKey(q.key, nm, l)}, ${he} את הדרגות ${q.degrees.map((d) => deg(d, l)).join(', ')}.`;
+    default:
+      return null;
+  }
+}
+/** The on-screen ask of a played answer (placeholders {n} / {k} as askTemplate); null when the question is not played. */
+export function playAsk(q: Question, l: Lang, course: CourseId | null | undefined, nm: Naming = 'letter'): string | null {
+  if (answerChannel(q, course) !== 'play') return null;
+  const sing = playVerb(course) === 'sing';
+  const en = sing ? 'Sing' : 'Play';
+  const he = sing ? 'שירו' : 'נגנו';
+  switch (q.kind) {
+    case 'note-name':
+      return q.direction === 'heard-pitch→name' ? (l === 'en' ? `${en} the note you hear` : `${he} את התו ששמעתם`) : l === 'en' ? `${en} degree ${q.degree}` : `${he} את דרגה ${q.degree}`;
+    case 'abs-note':
+      return l === 'en' ? `${en} the note you hear (no reference)` : `${he} את התו ששמעתם (בלי ייחוס)`;
+    case 'slash':
+      return l === 'en' ? `{k} major: ${en.toLowerCase()} the bass note` : `{k} מז׳ור: ${he} את צליל הבס`;
+    case 'name-seq':
+      if (q.from) return l === 'en' ? `${namesShown(q.from.names, nm, l)} in ${displayNote(q.from.key, nm, l)} major — ${sing ? 'sing' : 'play'} it in {k} major` : `${namesShown(q.from.names, nm, l)} ב${displayNote(q.from.key, nm, l)} מז׳ור — ${he} את זה ב{k} מז׳ור`;
+      return q.given === 'sound' ? (l === 'en' ? `${en} the notes, in order` : `${he} את התווים, לפי הסדר`) : l === 'en' ? `${en} degrees ${q.degrees.join(' – ')}` : `${he} את הדרגות ${q.degrees.join(' – ')}`;
+    default:
+      return null;
+  }
+}
+
+/** Spoken prompt at the start of a round. `course` (the lesson's) makes a note answer a played one. */
+export function roundPrompt(q: Question, l: Lang, nm: Naming, n: number, course?: CourseId | null): string {
+  if (answerChannel(q, course) === 'play') {
+    const p = playRoundPrompt(q, l, nm, n, playVerb(course));
+    if (p) return p;
+  }
   switch (q.kind) {
     case 'choice':
     case 'place':
@@ -1151,8 +1227,16 @@ export function askTemplate(q: Question, l: Lang, nm: Naming = 'letter'): string
   }
 }
 
-export function hintText(q: Question, l: Lang, voice: boolean): string {
+export function hintText(q: Question, l: Lang, voice: boolean, course?: CourseId | null): string {
+  if (answerChannel(q, course) === 'play') {
+    const sing = playVerb(course) === 'sing';
+    const many = (playAsked(q) ?? 1) > 1;
+    if (sing) return many ? (l === 'en' ? 'Sing them in order, then ✓' : 'שירו לפי הסדר, ואז ✓') : l === 'en' ? 'Sing it, then ✓' : 'שירו, ואז ✓';
+    return many ? (l === 'en' ? 'Play them in order, then ✓' : 'נגנו לפי הסדר, ואז ✓') : l === 'en' ? 'Play it, then ✓' : 'נגנו, ואז ✓';
+  }
   if (q.kind === 'sing' || q.kind === 'sing-seq' || q.kind === 'sing-run') return voice ? (l === 'en' ? 'Sing after the chime' : 'שירו אחרי הצליל') : l === 'en' ? 'Tap the mic, then sing' : 'לחצו על המיקרופון ושירו';
+  // a note placed on the shared surface (keys / neck / staff): played or tapped there, then ✓ (never "choose an answer")
+  if (q.kind === 'place') return q.as === 'seq' && q.target.length > 1 ? (l === 'en' ? 'Play or tap them in order, then ✓' : 'נגנו או הקישו לפי הסדר, ואז ✓') : l === 'en' ? 'Play or tap it, then ✓' : 'נגנו או הקישו, ואז ✓';
   if (q.kind === 'note-name' && voice) return l === 'en' ? 'Say the note name' : 'אמרו את שם התו';
   if (q.kind === 'rhythm-read')
     return voice && !q.lanes && !q.tempoGoal

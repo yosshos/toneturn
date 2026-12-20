@@ -518,11 +518,14 @@ html[data-motion='reduced'] .back-to-step {
   display: grid;
   gap: 8px;
   margin: 8px 0;
+  /* after the answer the action row is gone: the surface keeps the screen's width, never the keys' own */
+  width: 100%;
 }
 .place-list {
   text-align: center;
   font-size: 13px;
-  color: var(--soft, #d8d5f0);
+  /* readable on the light screens (the pale --soft was near invisible there) */
+  color: var(--ink-dim, #5b5878);
   margin: 0;
 }
 .place-actions {
@@ -1131,9 +1134,8 @@ html[data-motion='reduced'] .award-toast {
     margin: 0;
     gap: 4px;
   }
-  .lesson .place-actions .btn {
-    min-height: 38px;
-    padding-block: 4px;
+  .lesson .place-actions .k-btn {
+    height: 36px;
   }
 }
 
