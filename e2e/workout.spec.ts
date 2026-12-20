@@ -29,7 +29,7 @@ test.describe('workout Continue always opens something', () => {
         });
       }, key);
       await page.goto('/?unlock#/home');
-      const card = page.locator('.wk-hero');
+      const card = page.locator('.wk-today');
       // 2026-12-05: the plan card's heading reads "10 min · first: <what Start opens>"; the name sits in [data-plan-next]
       const head = card.locator('.wk-title [data-plan-next], .wk-title:not(:has([data-plan-next]))').first();
       await expect(head).not.toBeEmpty();
@@ -79,7 +79,7 @@ test.describe('the session end screen', () => {
     await expect(end.locator('[data-momentum]')).toBeVisible();
     await expect(end.locator('[data-feedback="right"]')).toBeVisible();
     await end.locator('[data-feedback="right"]').click();
-    await expect(end.locator('[data-feedback="right"]')).toHaveAttribute('aria-checked', 'true');
+    await expect(end.locator('[data-feedback="right"] button')).toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(376);
     await end.locator('[data-se-done]').click();
     await expect(page.locator('main[data-session-end]')).toHaveCount(0);

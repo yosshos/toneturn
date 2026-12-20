@@ -9,6 +9,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { speakTake } from '../speech/takeSpeech';
 import { tts } from './services';
 import { Icon } from './icons';
+import { Button } from './kit';
 
 export type HandoffLang = 'en' | 'he';
 /** The countdown before the next block starts on its own (the owner asked for 3-5 s). */
@@ -129,9 +130,9 @@ export function Handoff({ lang, area, sub, seconds = HANDOFF_S, holdMs = 0, paus
       </span>
       <span className="wk-handoff-acts">
         {goLabel !== false && (
-          <button
-            type="button"
-            className="btn small primary"
+          <Button
+            size="md"
+            variant="primary"
             onClick={() => {
               fired.current = true;
               onGo();
@@ -139,12 +140,12 @@ export function Handoff({ lang, area, sub, seconds = HANDOFF_S, holdMs = 0, paus
             data-handoff-go="1"
           >
             {goLabel ?? tx.go}
-          </button>
+          </Button>
         )}
         {!halted && (
-          <button
-            type="button"
-            className="btn small ghost"
+          <Button
+            size="sm"
+            variant="ghost"
             onClick={() => {
               setStayed(true);
               onStay?.();
@@ -152,7 +153,7 @@ export function Handoff({ lang, area, sub, seconds = HANDOFF_S, holdMs = 0, paus
             data-handoff-stay="1"
           >
             {stayLabel ?? tx.stay}
-          </button>
+          </Button>
         )}
       </span>
     </div>

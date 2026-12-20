@@ -5,6 +5,7 @@ import { CC, offNote, type Lang, type Mark, type Part, type Summary } from './cr
 import { endSitting, goToOf, onOffLines, sessionOffLines } from './dayCreditStore';
 import type { OffLine } from '../engine/dayCredit';
 import { HeText } from './BidiText';
+import { Button, Card } from './kit';
 import './crossCredit.css';
 
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_m, k: string) => String(v[k] ?? ''));
@@ -54,7 +55,7 @@ export function CrossCreditSummary({ sum, lang, title, sub, onContinue, onMore, 
   const tx = CC[lang];
   const tot = sum.bar.reduce((a, b) => a + b.share, 0) || 1;
   return (
-    <section className="wk-card xc-card" aria-label={title} data-cc-summary={sum.allDone ? 'done' : 'part'}>
+    <Card label={title} className="xc-card" data-cc-summary={sum.allDone ? 'done' : 'part'}>
       <h3 className="xc-title" dir="auto">
         {title}
       </h3>
@@ -92,9 +93,9 @@ export function CrossCreditSummary({ sum, lang, title, sub, onContinue, onMore, 
         ))}
       </div>
       {sum.more > 0 && (
-        <button type="button" className="link xc-more" onClick={onMore} data-cc-more={sum.more}>
+        <Button size="sm" variant="ghost" className="xc-more" onClick={onMore} data-cc-more={sum.more}>
           {fill(tx.more, { n: sum.more })}
-        </button>
+        </Button>
       )}
       {sum.extra && (
         <div className="xc-sub xc-extra">
@@ -131,18 +132,18 @@ export function CrossCreditSummary({ sum, lang, title, sub, onContinue, onMore, 
       <CcLegend lang={lang} off={!sum.allDone} />
       {sum.allDone ? (
         onPlus5 && (
-          <button type="button" className="btn xc-btn sec" onClick={onPlus5} data-cc-plus5="1">
+          <Button size="lg" variant="tonal" block className="xc-btn" onClick={onPlus5} data-cc-plus5="1">
             {tx.more5}
-          </button>
+          </Button>
         )
       ) : (
         onContinue && (
-          <button type="button" className="btn primary xc-btn" onClick={onContinue} data-continue="1" data-cc-continue="1">
+          <Button size="lg" variant="primary" block className="xc-btn" onClick={onContinue} data-continue="1" data-cc-continue="1">
             {fill(tx.cont, { m: sum.continueMin })}
-          </button>
+          </Button>
         )
       )}
-    </section>
+    </Card>
   );
 }
 

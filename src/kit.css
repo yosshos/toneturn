@@ -547,6 +547,14 @@
 :root:root .k-switch:disabled { opacity: 0.5; cursor: default; }
 :root:root .k-switch:focus-visible { outline: 3px solid var(--c2-acc); outline-offset: 2px; }
 
+/* Tap (Stage 1): a plain pressable surface; the screen's class draws it on tokens */
+/* (plain weight on purpose: any screen class on the surface draws over the reset) */
+.k-tap { appearance: none; -webkit-appearance: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; min-width: 0; }
+.k-tap:focus-visible { outline: 3px solid var(--c2-acc); outline-offset: 2px; }
+.k-tap:disabled { cursor: default; }
+/* Slider: the range on the accent */
+:root:root .k-slider { width: 100%; min-height: 44px; margin: 0; accent-color: var(--c2-acc); background: none; cursor: pointer; }
+
 /* Field: a label, one control (input or select), one quiet line */
 :root:root .k-field { display: grid; gap: var(--space-2); margin: 0 0 var(--space-6); min-width: 0; }
 :root:root .k-field-l { font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--ink-soft); }
@@ -584,7 +592,7 @@
 :root:root .k-take-sm { min-height: 40px; padding: 0 var(--space-6); gap: var(--space-3); font-size: var(--fs-base); }
 :root:root .k-take-go { background: var(--accent); color: var(--accent-ink); }
 /* the Paper symbol on the accent fill paints in the label's colour (the chrome cut's unset ramp, paper.css): readable in every theme */
-:root:root .k-take-go { --cs: initial; --ce: initial; --ca: initial; --cae: initial; --cl: initial; }
+:root:root .k-take-go, :root:root .k-btn.k-primary { --cs: initial; --ce: initial; --ca: initial; --cae: initial; --cl: initial; }
 :root:root .k-take-go:active:not(:disabled) { filter: brightness(0.94); }
 :root:root .k-take-stop { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
 :root:root .k-take:disabled { background: var(--card-2); color: var(--ink-soft); border-color: var(--line-strong); cursor: default; }

@@ -76,7 +76,7 @@ test.describe('lesson', () => {
     // Today (SPEC-TODAY; chrome polish d3d6ebc88): the workout card — no topic list, no tools, no account card; the
     // daily goal, the week and Find my level moved off Today.
     await expect(page.locator('.tab[data-tab="home"]')).toContainText('Today');
-    await expect(page.locator('.wk-card')).toBeVisible();
+    await expect(page.locator('.wk-today, .xc-card').first()).toBeVisible();
     await expect(page.locator('main.home [data-topic]')).toHaveCount(0);
     await expect(page.locator('main.home .tool-card, main.home .domain-tile, main.home .account-card')).toHaveCount(0);
     await expect(page.locator('.tc-goal')).toHaveCount(0);

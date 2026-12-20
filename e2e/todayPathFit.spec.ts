@@ -72,7 +72,7 @@ async function cutOrBroken(page: Page, sel: string): Promise<string[]> {
   }, sel);
 }
 
-const TODAY_SEL = ['[data-plan-card] h2', '[data-plan-card] .wk-pill', '[data-plan-card] .wk-split-cap', '[data-plan-card] .wk-split-item', '[data-plan-card] .wk-ctx .chip', '[data-plan-card] .wk-len-step b', '.wk-waiting p', '.wk-waiting button', '.st-stats .st-stat small', '.st-stats .st-stat b', '.v2-topbar .cc-name'].join(', ');
+const TODAY_SEL = ['[data-plan-card] h2', '[data-plan-card] .k-chip', '[data-plan-card] .wk-split-cap', '[data-plan-card] .wk-split-item', '[data-plan-card] .wk-ctx .k-chip', '[data-plan-card] .wk-len-step b', '.wk-waiting p', '.wk-waiting button', '.st-stats .st-stat small', '.st-stats .st-stat b', '.v2-topbar .cc-name'].join(', ');
 // IA 2026-12-07: the path screen is gone; its order lives in Progress › Overview "What's next" (old #/path lands there).
 const NEXT_SEL = ['[data-whats-next] .c2-txt > span', '[data-whats-next] .c2-txt small', '[data-whats-next] .c2-gt', '[data-whats-next] .c2-link', '[data-next-unit]', '[data-next-rooms-list] .row-title, [data-next-rooms-list] b'].join(', ');
 
@@ -112,7 +112,7 @@ for (const lang of ['en', 'he'] as const)
       await card.locator('[data-split-cap]').click();
       await card.locator('[data-wk-ctx-open]').click();
       await expect(card.locator('[data-wk-focus]')).toBeVisible();
-      expect(await cutOrBroken(page, TODAY_SEL + ', [data-plan-card] .wk-focus .wk-pill'), 'today, opened').toEqual([]);
+      expect(await cutOrBroken(page, TODAY_SEL + ', [data-plan-card] .wk-focus .k-chip'), 'today, opened').toEqual([]);
       // at most a handful of controls before Start: length, focus, pace (no row of minute chips)
       await page.goto('/?unlock#/');
       await expect(card).toBeVisible({ timeout: 45_000 });

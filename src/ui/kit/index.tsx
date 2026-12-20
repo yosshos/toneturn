@@ -43,11 +43,11 @@ export function Close({ lang, onClick, className }: { lang: Lang; onClick: () =>
 
 /** §4.2: radius 16, 1 px line, card fill, padding 14, no shadow; an optional head (title 16/500, a 13 px caption, a
  *  trailing icon button). */
-export function Card({ title, caption, trailing, children, className, as = 'section', flush, ...data }: { title?: ReactNode; caption?: ReactNode; trailing?: ReactNode; children?: ReactNode; className?: string; as?: 'section' | 'div'; /** No inner padding (a card that holds Rows). */ flush?: boolean } & Record<`data-${string}`, string | number | undefined>) {
+export function Card({ title, caption, trailing, children, className, as = 'section', flush, label, ...data }: { title?: ReactNode; caption?: ReactNode; trailing?: ReactNode; children?: ReactNode; className?: string; as?: 'section' | 'div'; /** No inner padding (a card that holds Rows). */ flush?: boolean; /** The card's name for assistive tech when it has no title. */ label?: string } & Record<`data-${string}`, string | number | undefined>) {
   const Tag = as;
   const id = useId();
   return (
-    <Tag className={`k-card${flush ? ' k-flush' : ''}${className ? ` ${className}` : ''}`} aria-labelledby={title ? id : undefined} {...data}>
+    <Tag className={`k-card${flush ? ' k-flush' : ''}${className ? ` ${className}` : ''}`} aria-labelledby={title ? id : undefined} aria-label={title ? undefined : label} {...data}>
       {(title || trailing) && (
         <div className="k-card-hd">
           <div className="k-card-tt">
@@ -233,6 +233,23 @@ export const Num = ({ children }: { children: ReactNode }) => (
     {children}
   </bdi>
 );
+
+// ───────── Tap and Slider (Stage 1): the kit's plain pressable surface and its range ─────────
+
+/** A pressable surface that is not a button to look at (a bar segment, a legend item, a list cell, a line that opens a
+ *  sheet): the kit owns the control (type, reset, focus ring, 44 px rows are the caller's), the screen's class draws it
+ *  on tokens. Everything that reads as a button is a `Button`, `IconButton`, `Chip` or `Segmented`. */
+export function Tap({ className, children, ...rest }: { children?: ReactNode } & ButtonHTMLAttributes<HTMLButtonElement> & Record<`data-${string}`, string | number | undefined>) {
+  return (
+    <button type="button" {...rest} className={`k-tap${className ? ` ${className}` : ''}`}>
+      {children}
+    </button>
+  );
+}
+/** A range input (a metronome's tempo …): the accent track, a 44 px hit height. */
+export function Slider({ value, min, max, step, onChange, label, className, ...data }: { value: number; min: number; max: number; step?: number; onChange: (v: number) => void; label: string; className?: string } & Record<`data-${string}`, string | number | undefined>) {
+  return <input type="range" className={`k-slider${className ? ` ${className}` : ''}`} value={value} min={min} max={max} step={step} aria-label={label} onChange={(e) => onChange(Number(e.target.value))} {...data} />;
+}
 
 // Stage 0 (docs/AUDIT-DESIGN-CONFORMANCE-2026-12-20.md): the form controls and exercise parts, one import path for all.
 export { Toggle, Field, AnswerTile, AnswerGrid, TakeButton, Legend, Swatch, FeedbackLine, type FieldOption, type TileState, type LegendItem } from './exercise';

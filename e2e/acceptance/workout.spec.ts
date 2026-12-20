@@ -84,11 +84,11 @@ test(`daily workout from Today: warm-up and a drill block hands-free, reload, re
     progress: { lessons: { 'bflat-two-homes': { best: 6, completions: 1, lastAt: now } }, history: [{ lessonId: 'bflat-two-homes', lessonVersion: 1, sessionId: 's1', completedAt: now, firstTry: 5, total: 6, xp: 40, missed: [] }] },
   });
   await page.goto('/?unlock=all');
-  const hero = page.locator('.wk-hero');
+  const hero = page.locator('.wk-today');
   await hero.waitFor({ timeout: 60_000 });
   await instrument(page);
   const todayShot = await shot(page, `wk-today-${TAG}`);
-  const heroTx = await textOf(page, '.wk-hero');
+  const heroTx = await textOf(page, '.wk-today');
   await page.locator('.wk-start').click();
   // the run screen for the first block, its Go
   await page.locator('[data-wk-go]').waitFor({ timeout: 30_000 });
@@ -172,9 +172,9 @@ test(`daily workout from Today: warm-up and a drill block hands-free, reload, re
   // ---- reload in the middle of the drill block: Today offers to continue, the block resumes where it stopped
   await page.reload();
   await page.goto('/?unlock=all');
-  await page.locator('.wk-hero, [data-coach-intro], [data-wk-go]').first().waitFor({ timeout: 60_000 });
+  await page.locator('.wk-today, [data-coach-intro], [data-wk-go]').first().waitFor({ timeout: 60_000 });
   await instrument(page);
-  const todayAgain = await textOf(page, '.wk-hero');
+  const todayAgain = await textOf(page, '.wk-today');
   const contOffered = (await page.locator('[data-today-continue]').count()) > 0 || /Continue/i.test(todayAgain);
   const resumeTodayShot = await shot(page, `wk-today-resume-${TAG}`);
   // a badge earned in the warm-up/drill block is shown on Today (a calm screen): close it like a learner would

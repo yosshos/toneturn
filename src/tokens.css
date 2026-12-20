@@ -42,6 +42,7 @@
   --fs-2xl: 1.25rem; /* 20: stat value */
   --fs-title: 1.65rem; /* ≈ 26.5: screen title */
   --fs-3xl: 2.125rem; /* 34: an answer tile's label */
+  --fs-display: 3.5rem; /* 56: the workout's block timer */
   /* type: weights */
   --fw-regular: 400;
   --fw-medium: 500;
