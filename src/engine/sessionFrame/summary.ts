@@ -4,7 +4,7 @@
 // sits, the Next line and the pinned action bar. Every module's own content (its numbers, what was practised, what is
 // next) is data here. Words never show a discouraging zero: a positive count of 0 is dropped, not shown. Pure.
 
-import type { Bi, Frame, FrameFact } from './model';
+import type { Bi, Frame, FrameFact, FrameTake, FrameTakes } from './model';
 
 export interface SummaryInput {
   module: 'workout' | 'lesson' | 'game' | 'voice' | 'key';
@@ -19,7 +19,8 @@ export interface SummaryInput {
   kicker?: Bi;
   facts?: FrameFact[];
   next?: Bi | null;
-  spark?: Frame['spark'];
+  /** The session graph's takes (a lesson: its questions). */
+  takes?: Frame['takes'];
   done?: boolean;
 }
 
@@ -64,7 +65,7 @@ export function summaryFrame(o: SummaryInput): Frame {
     },
     next: o.next ?? null,
     done: o.done ?? false,
-    spark: o.spark ?? null,
+    takes: o.takes ?? null,
   };
 }
 
@@ -241,6 +242,20 @@ export interface LessonInput {
   labels: { score: Bi; stars: Bi; accuracy: Bi; xp: Bi; time: Bi };
   /** The pace goal and what lacked ("Pace goal 2.0s · 4/5 on pace"); null = none. */
   small?: Bi | null;
+  /** The session graph, question by question (lessonTakes). */
+  takes?: FrameTakes | null;
+}
+
+/** A lesson's questions for the session graph (owner 2026-12-20): right the first time (no hint) = clean, right later or
+ *  after a hint = almost ("second try"), else not yet; questions still open are left out. */
+export function lessonTakes(records: readonly { outcome: string; hinted?: boolean; attempts: readonly { correct: boolean }[] }[]): FrameTakes | null {
+  const list: FrameTake[] = records
+    .filter((r) => r.outcome !== 'pending')
+    .map((r) => {
+      const k = r.attempts.findIndex((a) => a.correct);
+      return { res: k === 0 && !r.hinted ? 'clean' : k >= 0 ? 'almost' : 'miss' };
+    });
+  return list.length ? { axis: 'question', list } : null;
 }
 
 /** A lesson's EXIT: "Lesson complete" and its score as the headline, the score, stars, right-first-time, XP and the
@@ -254,6 +269,7 @@ export function lessonFrame(l: LessonInput): Frame {
     title: l.title,
     head,
     small: l.small ?? null,
+    takes: l.takes ?? null,
     facts: facts([
       fact('score', l.labels.score, l.score),
       l.stars > 0 && fact('stars', l.labels.stars, `${l.stars} / 3`),

@@ -57,7 +57,7 @@ describe('finding 6: a result line\'s count agrees with its noun in Hebrew', () 
   it('the key line and the session summary', () => {
     expect(keyLine({ takes: 3, cleanTakes: 1, clean: 0, tried: true, activeMs: 0 } as never, 'he')).toBe('נקייה אחת');
     expect(keyLine({ takes: 1, cleanTakes: 0, clean: 0, tried: true, activeMs: 0 } as never, 'he')).toBe('נגינה אחת');
-    const base: DrillSummary = { rose: [], fresh: [], passed: [], work: [], minutes: 4, takes: 1, clean: 1, closest: null, spark: null };
+    const base: DrillSummary = { rose: [], fresh: [], passed: [], work: [], minutes: 4, takes: 1, clean: 1, closest: null, strip: [] };
     expect(drillSummaryWords(base, 'he').small).toBe('4 דק׳ · נגינה אחת · נקייה אחת');
     expect(drillSummaryWords({ ...base, takes: 6, clean: 3 }, 'he').small).toBe('4 דק׳ · 6 נגינות · 3 נקיות');
     expect(drillSummaryWords(base, 'en').small).toBe('4 min · 1 take · 1 clean');

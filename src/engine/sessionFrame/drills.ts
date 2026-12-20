@@ -321,7 +321,7 @@ export function drillFrame(o: DrillFrameInput): Frame {
     today,
     next,
     done,
-    spark: summary?.spark ?? null,
+    takes: summary?.strip.length ? { axis: 'take', list: summary.strip } : null,
   };
 }
 

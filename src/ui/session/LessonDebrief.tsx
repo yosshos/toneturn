@@ -29,7 +29,7 @@ import { median } from '../../engine/scoring';
 import { AnyNoteHint, useAnyNote } from '../anyNote';
 import { itemPoints, paceTarget, sectionScore } from '../../engine/fluency';
 import { countNoun } from '../../engine/plural';
-import { lessonFrame } from '../../engine/sessionFrame/summary';
+import { lessonFrame, lessonTakes } from '../../engine/sessionFrame/summary';
 import { SessionOffNote } from '../CrossCredit';
 import { endSitting, noteAudience } from '../dayCreditStore';
 import { SessionFrame } from './SessionFrame';
@@ -148,6 +148,7 @@ export function LessonDebrief({ t, view, settings, onReplay, onCompare, onAgain,
       time: same(el('time', lang)),
     },
     small: paceSmall ? same(paceSmall) : null,
+    takes: lessonTakes(s.records),
   });
   // Hands on the instrument (owner 2026-11-21): a note / any key = the next lesson.
   useAnyNote(!covered && !!onNext, () => onNext?.());

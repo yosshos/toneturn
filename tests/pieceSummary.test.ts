@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Chunk, PlanState } from '../src/engine/piece/coach';
-import { activeInc, activeMinutes, accuracyRise, closest, sparkOf } from '../src/engine/sessionSummary';
+import { activeInc, activeMinutes, accuracyRise, closest, takeStrip } from '../src/engine/sessionSummary';
 import { addTake, ltrRuns, pieceSummary, practiseBars, sessionStartOf, type PieceSummaryData, type SessionStart, type SessionStat, type SummaryTake } from '../src/engine/piece/summary';
 import type { Piece } from '../src/engine/piece/score';
 import { pieceFrame } from '../src/engine/sessionFrame/piece';
@@ -42,13 +42,15 @@ describe('the shared engine', () => {
     ]);
     expect(r).toEqual({ from: 0.8, to: 1, units: 1 });
   });
-  it('closest only without a clean take; the line needs 3 points; tempo when all on the microphone', () => {
+  it('closest only without a clean take; the session graph reads clean / almost / not yet per take', () => {
     const t = (acc: number | null, clean = false, src: 'midi' | 'mic' = 'midi') => ({ at: '', durMs: 0, src, unit: 'a', tempo: 60, clean, acc });
     expect(closest([t(0.8), t(0.93)])).toBe(0.93);
     expect(closest([t(0.8), t(0.96, true)])).toBeNull();
-    expect(sparkOf([t(0.8), t(0.9)])).toBeNull();
-    expect(sparkOf([t(0.8), t(0.9), t(0.97, true)])?.kind).toBe('acc');
-    expect(sparkOf([t(null, false, 'mic'), t(null, false, 'mic'), t(null, true, 'mic')])?.kind).toBe('tempo');
+    expect(takeStrip([t(0.8), t(0.9), t(0.97, true)], { almostAt: 0.9 }).map((x) => x.res)).toEqual(['miss', 'almost', 'clean']);
+    // the microphone makes no note claims: never "almost" from an accuracy it does not have
+    expect(takeStrip([t(null, false, 'mic'), t(null, true, 'mic')], { almostAt: 0.9 }).map((x) => x.res)).toEqual(['miss', 'clean']);
+    // a module's own "almost" verdict; an untimed take keeps tempo 0
+    expect(takeStrip([{ ...t(0.5), almost: true, tempo: 0 }])).toEqual([{ res: 'almost', tempo: 0 }]);
   });
 });
 
@@ -104,7 +106,9 @@ describe('the piece summary', () => {
     expect(m.accuracy).toBeNull();
     expect(m.closest).toBeNull();
     expect(m.weak).toEqual([{ from: 0, to: 3, kind: 'takes', wrong: 0, stops: 0, again: false, misses: 2 }]);
-    expect(m.spark?.kind).toBe('tempo');
+    expect(m.strip.map((x) => x.res)).toEqual(['miss', 'miss', 'clean']);
+    // bars opened so far: the takes' bars 1–4 (from 0 at the start)
+    expect(m.strip.map((x) => x.bars)).toEqual([4, 4, 4]);
     expect(effortLine(exitOf(start, s0, mic, m), 'en')).toBe('1 min · 3 takes · 1 clean');
   });
   it('mixed MIDI and microphone: accuracy from the MIDI pairs only', () => {
