@@ -4493,6 +4493,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
           </p>
         ) : null}
         {cLine && !cLine.end && bandEl}
+        {cLine && !cLine.end && bandTip?.chart && <ChartRuleResult v={bandTip.chart} lang={lang} />}
         {cLine && !cLine.end && fgEl}
         {cLine && !cLine.end && diagEl}
         {cLine && !cLine.end && res && (resLine || cLine.showMe) && <DiagLine line={resLine ?? cLine.line} lang={lang} onShow={onShow} ab={resMidi} bare listenFirst={!voidsLeft(drill.itemId)} />}
@@ -4596,6 +4597,8 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
         {bar}
         {strip}
         {condEl}
+        {/* SPEC-IMPROV-FOLD §2 (frame 2): a stage take's rules, the extra ones with the picker, above the lead sheet */}
+        {drill.goal.stage && !cLine && <StageRulesBrief d={drill} lang={lang} pick={rulePick} onPick={setRulePick} licks={pickLicks} fixed={taking || counting} opts={ruleOpts(drill)} />}
         {/* Q47 (c): while Toni speaks the brief, the cursor and the bar highlight already stand on the take's first note */}
         {faded(<DrillScore drill={shownDrill(takeDrill, own)} ds={ds} beat={cBriefing && beat < 0 ? 0 : beat} lang={lang} bpm={playBpm} live={live} cue={counting} mode={fadedOn ? undefined : viewMode} onReveal={onReveal} />, { autoListen: false })}
         {stage === 'free' && <RubatoTake ctlSlot={ctlSlot} key={`${drill.itemId}:free:${take}`} autoStart={again} brief={briefFor()} briefAutoMs={COACH_BRIEF_MS} hold={cBriefing} drill={drill} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), stageDone(m, 'free', p))} onBeat={setBeat} hear={!noHear} />}

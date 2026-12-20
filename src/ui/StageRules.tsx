@@ -8,8 +8,8 @@
 // every N bars" names one of the learner's practised licks; with none practised it is shown off, with the reason.
 // Kit only (Sheet, Toggle, Field, Button); no emoji; names of licks and chords in <bdi>.
 
-import { useState } from 'react';
-import { Button, Sheet } from './kit';
+import { useRef, useState } from 'react';
+import { Button, Row, Rows, Sheet } from './kit';
 import { Field, Toggle } from './kit/exercise';
 import { RULE_NAME } from '../engine/improvRules';
 import { RULE_CARDS } from '../engine/ruleCards';
@@ -18,6 +18,9 @@ import { StageConstraintEntry } from './StageConstraintChips';
 import { conFits, conById, pickableRules, stageConstraint, type ConId } from '../engine/drills/variationAxes';
 import type { Drill } from '../engine/drills/types';
 import type { ChartVerdict } from './TakeLine';
+import { LineScore } from './ScoreView';
+import { piano } from './services';
+import { ruleExample } from '../engine/improv/ruleExample';
 
 type Lang = 'en' | 'he';
 type T2 = { en: string; he: string };
@@ -33,6 +36,8 @@ export const RULE_TX = {
   rule: { en: 'The rule (counts toward your level)', he: 'הכלל (נספר לרמה)' },
   ruleShort: { en: 'The rule', he: 'הכלל' },
   extra: CONSTRAINT_LEGEND,
+  how: { en: 'What the rules mean', he: 'מה הכללים אומרים' },
+  howHide: { en: 'Hide', he: 'להסתיר' },
   rotate: { en: 'The extra rules rotate every take: the ones you used least and missed most come first, never the same set twice in a row.', he: 'הכללים הנוספים מתחלפים בכל טייק: קודם אלה שהכי פחות תרגלתם והחטאתם, ואף פעם לא אותה קבוצה פעמיים ברצף.' },
   none: { en: 'None this take.', he: 'אין בטייק הזה.' },
   choose: { en: 'Choose', he: 'לבחור' },
@@ -43,13 +48,65 @@ export const RULE_TX = {
   noLick: { en: 'Practise a lick in Drills › Improvisation › Vocabulary first.', he: 'קודם תרגלו ליק בתרגילים › אלתור › אוצר מילים.' },
   lick: { en: 'Which lick', he: 'איזה ליק' },
   done: { en: 'Done', he: 'סיום' },
+  example: { en: 'Example', he: 'דוגמה' },
+  exampleOf: { en: 'Example, in another key', he: 'דוגמה, בסולם אחר' },
+  listen: { en: 'Listen', he: 'להאזין' },
+  stop: { en: 'Stop', he: 'עצירה' },
 } satisfies Record<string, T2>;
 
-/** The rule that counts: a ladder chart's own rules, else the stage's rule cards. */
-export function countingRules(d: Drill): T2[] {
+/** The rule that counts: a ladder chart's own rules, else the stage's rule cards — each with its one-line how. */
+export function countingRules(d: Drill): (T2 & { how?: T2; card?: string })[] {
   const b = d.goal.stage?.block;
-  if (b) return b.rules.map((r) => (RULE_NAME as Record<string, T2>)[r] ?? { en: r, he: r });
-  return (d.goal.improv?.cards ?? []).map((c) => (RULE_NAME as Record<string, T2>)[c] ?? RULE_CARDS[c]?.name ?? { en: c, he: c });
+  const ids = b ? b.rules : (d.goal.improv?.cards ?? []);
+  return ids.map((c) => ({ ...((RULE_NAME as Record<string, T2>)[c] ?? RULE_CARDS[c]?.name ?? { en: c, he: c }), ...(RULE_CARDS[c] ? { how: RULE_CARDS[c].how, card: c } : {}) }));
+}
+
+/** The two bars as one staff line: the notes in order, a rest wherever the line is silent. */
+function staffOf(notes: readonly { beat: number; dur: number; midi: number }[]): { notes: number[]; durs: number[]; rests: boolean[]; meter: number; keyPc: null } {
+  const out = { notes: [] as number[], durs: [] as number[], rests: [] as boolean[], meter: 4, keyPc: null };
+  let at = 0;
+  const item = (midi: number, dur: number, rest: boolean) => (out.notes.push(midi), out.durs.push(dur), out.rests.push(rest));
+  for (const n of [...notes].sort((a, b) => a.beat - b.beat)) {
+    if (n.beat > at + 1e-6) item(71, n.beat - at, true);
+    item(n.midi, n.dur, false);
+    at = n.beat + n.dur;
+  }
+  if (at < 8 - 1e-6) item(71, 8 - at, true);
+  return out;
+}
+/** A rule's two-bar example (owner 2026-12-20): made by the app's generator in another key, kept only when the rule's
+ *  own checker passes it; the chords above (each its own isolate), the line on a staff, and Listen (line and chords). */
+export function RuleExamplePanel({ card, takeKey, lang, every }: { card: string; takeKey: number; lang: Lang; every?: number | 'chord' }) {
+  const ex = ruleExample(card, takeKey, every !== undefined ? { every } : {});
+  const ab = useRef<AbortController | null>(null);
+  const [playing, setPlaying] = useState(false);
+  if (!ex) return null;
+  const single = new Set(ex.notes.map((n) => n.beat)).size === ex.notes.length;
+  const listen = () => {
+    if (playing) return ab.current?.abort();
+    const a = new AbortController();
+    ab.current = a;
+    const sec = 60 / ex.bpm;
+    const comp = ex.spans.flatMap((sp) => sp.iv.slice(1).map((iv) => ({ midi: 48 + ((sp.root + iv) % 12), start: sp.at * sec, duration: sp.beats * sec * 0.9, velocity: 0.35 })));
+    const line = ex.notes.map((n) => ({ midi: n.midi, start: n.beat * sec, duration: n.dur * sec * 0.95, velocity: 0.7 }));
+    setPlaying(true);
+    void piano
+      .unlock()
+      .then(() => piano.play([...comp, ...line], 8 * sec, a.signal))
+      .catch(() => {})
+      .finally(() => setPlaying(false));
+  };
+  return (
+    <div className="round-rules rule-example" data-rule-example={card}>
+      <small className="round-rules-label">
+        {RULE_TX.exampleOf[lang]}: <bdi dir="ltr">{ex.chart[0]}</bdi> · <bdi dir="ltr">{ex.chart[1]}</bdi>
+      </small>
+      {single && <LineScore line={staffOf(ex.notes)} lang={lang} spacing={28} />}
+      <Button size="sm" variant="tonal" onClick={listen} data-rule-example-play="1">
+        {playing ? RULE_TX.stop[lang] : RULE_TX.listen[lang]}
+      </Button>
+    </div>
+  );
 }
 
 function RulePicker({ d, lang, pick, licks, opts, onPick, onClose }: { d: Drill; lang: Lang; pick: RulePick | null; licks: readonly { id: string; name: T2 }[]; opts: { licks: boolean; acquired?: boolean }; onPick: (p: RulePick | null) => void; onClose: () => void }) {
@@ -73,6 +130,7 @@ function RulePicker({ d, lang, pick, licks, opts, onPick, onClose }: { d: Drill;
             return (
               <div key={id} data-rule-opt={id}>
                 <Toggle checked={on} disabled={noLick || (!on && !fits(id))} onChange={(v) => set(v ? [...cur, id] : cur.filter((x) => x !== id), v && id === 'duty-lick' ? (pick.lick ?? licks[0]?.id) : pick.lick)} label={name} hint={noLick ? RULE_TX.noLick[lang] : RULE_CARDS[c.card]?.how[lang]} />
+                {!noLick && <RuleExamplePanel card={c.card} takeKey={d.tonic?.key ?? Number(d.spec.key ?? 0)} lang={lang} />}
                 {on && id === 'duty-lick' && licks.length > 0 && <Field label={RULE_TX.lick[lang]} options={licks.map((l) => ({ id: l.id, label: l.name[lang] }))} value={pick.lick ?? licks[0].id} onChange={(e) => set(cur, (e.target as HTMLSelectElement).value)} data-rule-lick="1" />}
               </div>
             );
@@ -86,6 +144,16 @@ function RulePicker({ d, lang, pick, licks, opts, onPick, onClose }: { d: Drill;
 /** The brief's two groups: the rule that counts, this take's extra rules with the picker (fixed while a take runs). */
 export function StageRulesBrief({ d, lang, pick, onPick, licks, fixed, opts }: { d: Drill; lang: Lang; pick: RulePick | null; onPick: (p: RulePick | null) => void; licks: readonly { id: string; name: T2 }[]; fixed?: boolean; opts: { licks: boolean; acquired?: boolean } }) {
   const [open, setOpen] = useState(false);
+  // each rule's how line: open on a wide screen; folded on a phone, so the take still fits one screen
+  const [how, setHow] = useState(() => typeof matchMedia !== 'undefined' && matchMedia('(min-width: 1024px)').matches);
+  const [exCard, setExCard] = useState<string | null>(null);
+  const takeKey = d.tonic?.key ?? Number(d.spec.key ?? 0);
+  const exBtn = (card: string | undefined) =>
+    how && card && ruleExample(card, takeKey) ? (
+      <Button size="sm" variant="ghost" onClick={() => setExCard((x) => (x === card ? null : card))} aria-pressed={exCard === card} data-rule-example-open={card}>
+        {RULE_TX.example[lang]}
+      </Button>
+    ) : undefined;
   const g = d.goal.stage;
   if (!g) return null;
   const rules = countingRules(d);
@@ -95,22 +163,26 @@ export function StageRulesBrief({ d, lang, pick, onPick, licks, fixed, opts }: {
       {rules.length > 0 && (
         <div className="round-rules">
           <small className="round-rules-label">{RULE_TX.rule[lang]}</small>
-          <ul className="rule-chips round" aria-label={RULE_TX.rule[lang]} data-rule-chips={rules.length}>
+          <Rows label={RULE_TX.rule[lang]}>
             {rules.map((r) => (
-              <li key={r.en}>{r[lang]}</li>
+              <Row key={r.en} name={r[lang]} hint={how ? r.how?.[lang] : undefined} end={exBtn(r.card)} data-rule-row="1" />
             ))}
-          </ul>
+          </Rows>
         </div>
       )}
-      <StageConstraintEntry g={g} lang={lang} none={RULE_TX.none[lang]} lick={lickName} />
+      <StageConstraintEntry g={g} lang={lang} none={RULE_TX.none[lang]} lick={lickName} how={how} end={(card) => exBtn(card)} />
+      {how && exCard && <RuleExamplePanel card={exCard} takeKey={takeKey} lang={lang} />}
       {!fixed && (
-        <div className="round-rules">
+        <div className="round-rules rule-pick-line">
           <Button size="sm" variant="tonal" onClick={() => setOpen(true)} data-rule-pick="1">
             {RULE_TX.choose[lang]}
           </Button>
-          {!pick && <small className="round-rules-label">{RULE_TX.rotate[lang]}</small>}
+          <Button size="sm" variant="ghost" onClick={() => setHow((x) => !x)} aria-expanded={how} data-rule-how="1">
+            {how ? RULE_TX.howHide[lang] : RULE_TX.how[lang]}
+          </Button>
         </div>
       )}
+      {how && !pick && <small className="round-rules-label" data-rule-rotate="1">{RULE_TX.rotate[lang]}</small>}
       {open && <RulePicker d={d} lang={lang} pick={pick} licks={licks} opts={opts} onPick={onPick} onClose={() => setOpen(false)} />}
     </div>
   );

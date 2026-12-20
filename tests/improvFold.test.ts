@@ -17,6 +17,8 @@ import { TOOL_GROUPS } from '../src/ui/navRegistry';
 import { tuneRoleName } from '../src/ui/tuneRoleName';
 import { countingRules } from '../src/ui/StageRules';
 import type { Drill, DrillSpec } from '../src/engine/drills/types';
+import { exampleKey, exampleable, ruleExample } from '../src/engine/improv/ruleExample';
+import { cardKept, checkCard } from '../src/engine/ruleCards';
 import type { CourseId } from '../src/engine/courses';
 
 const SRC = join(__dirname, '..', 'src');
@@ -123,5 +125,30 @@ describe('Play-along (§4, §9.9): free play with the band, in Tools, ungraded',
     const body = app.slice(at, app.indexOf('}}', at));
     expect(body).toMatch(/submitAssign\(score, \{ bpm, rules: true \}\)/);
     for (const w of ['recordRatingEvents', 'writeBlockTake', 'recordChorus', 'improvBest', 'recordCompletion', 'challengeBest']) expect(body, w).not.toContain(w);
+  });
+});
+
+describe('rule examples (owner 2026-12-20): two bars from the app\'s generator, kept only when the rule\'s own checker passes', () => {
+  const cards = [...new Set([...CONSTRAINTS.map((c) => c.card), ...STAGES.flatMap((s) => s.cards.flatMap((c) => c.split('|')))])];
+  it('every example keeps its rule, over two bars in another key than the take', () => {
+    let n = 0;
+    for (const card of cards)
+      for (const key of [0, 5, 10]) {
+        const ex = ruleExample(card, key, { every: 4 });
+        if (!ex) continue;
+        n++;
+        expect(ex.key, card).not.toBe(key);
+        expect(ex.key).toBe(exampleKey(key));
+        expect(Math.max(...ex.notes.map((x) => x.beat + x.dur))).toBeLessThanOrEqual(8 + 1e-9);
+        expect(cardKept(card, checkCard(card, { notes: ex.notes, spans: ex.spans, meter: 4, bpm: ex.bpm, opt: { every: 2 } })), card).toBe(true);
+      }
+    expect(n).toBeGreaterThan(80);
+  });
+  it('the core line rules all have one; a rule needing more than one line has none', () => {
+    for (const c of ['steps', 'thirds', 'fourths', 'skip-step', 'skip-step-rev', 'arpeggio', 'pool-ct', 'pool-37', 'inside', 'target-ct', 'guide-target', 'block-triads', 'dyad-3rds', 'call-response', 'reg-top']) expect(ruleExample(c, 0), c).not.toBeNull();
+    for (const c of ['lick-every-4', 'use-lick', 'dyn-p', 'behind']) {
+      expect(exampleable(c), c).toBe(false);
+      expect(ruleExample(c, 0), c).toBeNull();
+    }
   });
 });

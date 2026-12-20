@@ -4,35 +4,48 @@
 // Shown until the 2027-01-08 review; they never change the take's result.
 import { CONSTRAINT_LEGEND, constraintName, constraintShown, type StageGoal, type StageMeasure } from '../engine/improv/stageMeasure';
 import { STEP_OFF_LEGEND } from '../engine/stepLine';
+import { RULE_CARDS } from '../engine/ruleCards';
+import { Row, Rows } from './kit';
 
-/** SPEC-IMPROV-FOLD §2 (owner 2026-12-20): one heading for the extra rules on the brief and the result (CONSTRAINT_LEGEND);
- *  `none` names an empty set on the brief (the picker can still add rules); `lick` the one lick of the lick duty. */
-export function StageConstraintEntry({ g, lang, none, lick }: { g: StageGoal; lang: 'en' | 'he'; none?: string; lick?: string }) {
+/** SPEC-IMPROV-FOLD §2 (owner 2026-12-20, mockup frame 2): one heading for the extra rules on the brief and the result
+ *  (CONSTRAINT_LEGEND); each rule a row with its one-line how. `none` names an empty set on the brief (the picker can
+ *  still add rules); `lick` the one lick of the lick duty. */
+export function StageConstraintEntry({ g, lang, none, lick, how = true, end }: { g: StageGoal; lang: 'en' | 'he'; none?: string; lick?: string; /** Each rule's how line (the brief folds them on a phone). */ how?: boolean; /** A row's end slot by its card (the brief's Example button). */ end?: (card: string) => React.ReactNode }) {
   const off = g.stepOff ?? [];
   if (!g.constraints?.length && !off.length && !none) return null;
   return (
     <div className="round-rules" data-round-rules={g.constraints?.length ?? 0}>
       <small className="round-rules-label">{CONSTRAINT_LEGEND[lang]}</small>
-      <ul className="rule-chips round" aria-label={CONSTRAINT_LEGEND[lang]}>
+      <Rows label={CONSTRAINT_LEGEND[lang]}>
         {(g.constraints ?? []).map((c) => (
-          <li key={c.id} data-round-rule={c.id}>
-            {constraintName(c)[lang]}
-            {c.id === 'duty-lick' && lick ? (
+          <Row
+            key={c.id}
+            data-round-rule={c.id}
+            name={
               <>
-                {' · '}
-                <bdi>{lick}</bdi>
+                {constraintName(c)[lang]}
+                {c.id === 'duty-lick' && lick ? (
+                  <>
+                    {' · '}
+                    <bdi>{lick}</bdi>
+                  </>
+                ) : null}
               </>
-            ) : null}
-          </li>
+            }
+            hint={how ? RULE_CARDS[c.card]?.how[lang] : undefined}
+            end={end?.(c.card)}
+          />
         ))}
-        {!g.constraints?.length && none ? <li data-round-rule="none">{none}</li> : null}
         {/* SPEC-VARIATION-STEPS §6: a rule the step-down took off for now, struck through, with its legend */}
         {off.map((c) => (
-          <li key={`off-${c.id}`} className="off" data-round-off={c.id}>
-            <s>{constraintName(c)[lang]}</s>
-          </li>
+          <Row key={`off-${c.id}`} data-round-off={c.id} name={<s>{constraintName(c)[lang]}</s>} />
         ))}
-      </ul>
+      </Rows>
+      {!g.constraints?.length && none ? (
+        <small className="round-rules-label" data-round-rule="none">
+          {none}
+        </small>
+      ) : null}
       {off.length ? (
         <small className="round-rules-legend" data-round-off-legend="1">
           <s aria-hidden="true">{lang === 'he' ? 'אבג' : 'abc'}</s> {STEP_OFF_LEGEND[lang]}

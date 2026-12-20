@@ -213,6 +213,13 @@
 .round-rules-label { color: var(--ink-soft); font-size: 0.78rem; }
 .rule-chips.round { display: contents; }
 .rule-chips.round li { white-space: normal; }
+/* SPEC-IMPROV-FOLD §2 (mockup frame 2): the rules as compact rows, a name and its one-line how, full width */
+.round-rules > .k-rows { flex: 1 1 100%; margin: 0; }
+:root:root .round-rules .k-row { min-height: 0; padding: var(--space-2) var(--space-1); }
+.round-rules .k-row-tx b { font-size: var(--fs-md); }
+.round-rules .k-row-tx small { font-size: var(--fs-xs); line-height: 1.3; }
+.round-rules.rule-pick-line { flex-wrap: nowrap; gap: var(--space-4); margin-top: var(--space-2); }
+.rule-pick-line > .round-rules-label { font-size: var(--fs-xs); line-height: 1.3; }
 /* SPEC-VARIATION-STEPS §6: a rule the step-down took off for now (struck, muted) and its legend */
 .rule-chips.round li.off { color: var(--ink-soft); border-style: dashed; }
 .round-rules-legend { color: var(--ink-soft); font-size: 0.72rem; flex-basis: 100%; }
