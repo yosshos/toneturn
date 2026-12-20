@@ -204,7 +204,7 @@ describe('the eligibility oracle: served ⇔ the served round, played clean now,
     }
     expect(yes).toBeGreaterThan(30);
     expect(no - supply).toBeGreaterThan(30);
-  });
+  }, 180_000); // a 300-history sweep over the whole piano catalogue: ~24 s alone on 2026-12-19, ~41 s after the merged content (26 new steps), over the 30 s default
 });
 
 /** A synthetic row with a cold-takes round over `nEx` exercises (keys 0, 5, 7 …) at tier t. */

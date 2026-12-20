@@ -422,7 +422,8 @@ describe('reverse recognition and transpose by ear', () => {
     // the take is the lick itself in the new key (its own progress), by ear, with the sound from the known key
     // owner 2026-12-19: it runs in Drills' run in the shared ear mode (Vocabulary's ear challenges)
     expect(src('ui/VocabLicks.tsx')).toContain("ear: r.kind === 'transpose' || r.byEar");
-    expect(src('ui/Drills.tsx')).toContain("chan={view.vocab?.ear ? { ...chan, force: 'ear' } : chan}");
+    // (one shared by-ear path: the run's drills are declared modes ['ear'] by channel.ts byEarDrill, not a forced channel)
+    expect(src('ui/Drills.tsx')).toContain('queue: r.ear ? r.queue.map(byEarDrill) : r.queue');
   });
   it('find the lick keeps the timing cue (count-in, a click on every beat, a moving now-cue)', () => {
     const ui = src('ui/EarVocab.tsx');
