@@ -129,6 +129,24 @@ export function grandLoadOrder(n: number, tier: SoundTier): number[] {
   return all;
 }
 
+/** Layers loaded straight away (the two everyday ones); every further layer waits its turn (layerPause). */
+export const GRAND_EAGER = 2;
+/** Quiet time (ms) a background layer waits for after the last grand note, and the least gap between two layer decodes. */
+export const LAYER_QUIET_MS = 1500;
+export const LAYER_GAP_MS = 400;
+
+/**
+ * How long (ms) the background prefetch still waits before it decodes layer number `k` of its order (0 = the first), the
+ * grand's last note being `sinceNoteMs` ago. The eager layers go at once; the others wait until the grand has been silent
+ * for LAYER_QUIET_MS (and leave LAYER_GAP_MS between two), so decoding ~80 MB per layer never lands on a take being played
+ * (walk 2026-12-20: all 16 layers back to back froze the first take). 0 = go now. A layer a note asks for is loaded on
+ * demand, never through this wait.
+ */
+export function layerPause(k: number, sinceNoteMs: number): number {
+  if (k < GRAND_EAGER) return 0;
+  return Math.max(0, LAYER_QUIET_MS - Math.max(0, sinceNoteMs));
+}
+
 /** Decoded size (bytes) of a buffer: Float32 per sample per channel. */
 export function bufferBytes(b: { length: number; numberOfChannels: number }): number {
   return b.length * b.numberOfChannels * 4;
