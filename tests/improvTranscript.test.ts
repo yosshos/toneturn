@@ -3,6 +3,14 @@
 // straight and real triplets as triplets, a left hand of voicings is graded per voicing, a two-hand take is named once, and
 // Select bars → Send to Encore saves exactly the selected notes over the take's chords.
 import { describe, expect, it } from 'vitest';
+import { createElement as h } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { DEFAULT_DRILL_SETTINGS, type TakeMetrics } from '../src/engine/drills/types';
+import { DrillScore, transcriptTake } from '../src/ui/Drills';
+import { ChartPrefsProvider } from '../src/ui/ChartPrefs';
+import type { Settings } from '../src/storage/progress';
 import '../src/engine/topics';
 import { generate } from '../src/engine/drills/generate';
 import { STAGES } from '../src/engine/improv/stageLadder';
@@ -194,5 +202,35 @@ describe('Select bars → Send to Encore', () => {
     expect(e.span).toEqual([2, 6]);
     expect(e.take.notes.length).toBe(notes.length);
     expect(e.twoHands).toBe(false);
+  });
+});
+
+// ───────────────────────────── the run screen's wiring ─────────────────────────────
+
+describe('the run screen: an improvisation stage over a chart is the lead sheet', () => {
+  const html = (extra: Record<string, unknown>) =>
+    renderToStaticMarkup(h(ChartPrefsProvider, { settings: {} as Settings, children: h(DrillScore, { drill: d4c, ds: DEFAULT_DRILL_SETTINGS as never, lang: 'en', beat: -1, ...extra }) }));
+  it('a 4c take is a transcript take', () => expect(transcriptTake(d4c)).toBe(true));
+  it('during the take: the live lead sheet (ink), the colours switch off, the chord strip; no chord-chart card', () => {
+    const s = html({ beat: 5, heard: line.map((n) => ({ beat: n.beat, midi: n.midi, dur: n.dur })) });
+    expect(s).toContain('data-tx-live="2"');
+    expect(s).toContain('data-tx-colours="off"');
+    expect(s).toContain('tx-chords');
+    expect(s).not.toContain('data-tx-mode');
+  });
+  it('after the take: the graded transcript with its bar map and legend; the old rule chart is gone', () => {
+    const captured = capturedNotes(strict, 120, line.map((n) => ({ pitch: n.midi, on: n.beat * 500, off: (n.beat + n.dur) * 500, vel: 80 }) as PlayedNote));
+    const m = { verdict: 'not', accuracy: 0.8, bpm: 120, captured } as unknown as TakeMetrics;
+    const s = html({ result: m, tx: { onSend: () => null } });
+    expect(s).toContain('data-tx-mode="graded"');
+    expect(s).toContain('data-tx-bar="16"');
+    expect(s).toContain('data-tx-legend');
+    expect(s).toContain('data-tx-select-btn');
+    expect(s).not.toContain('data-rule-chart');
+  });
+  it('one layer: the run no longer draws the error map or Keep for a transcript take (grep)', () => {
+    const src = readFileSync(join(__dirname, '../src/ui/Drills.tsx'), 'utf8');
+    expect(src).toContain('!transcriptTake(drill) && <ErrorMap');
+    expect(src).toContain('!isDrumDrill(drill) && !transcriptTake(drill) ?');
   });
 });
