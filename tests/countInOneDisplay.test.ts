@@ -5,6 +5,11 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { CountInBeat } from '../src/ui/PulseNotes';
+import { sungCountIn } from '../src/engine/singPulse';
+import { countInBeats } from '../src/engine/drills/timeline';
 
 const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
 const SRC = walk('src').filter((f) => /\.(tsx?|css)$/.test(f));
@@ -32,15 +37,10 @@ describe('count-in: one display, one engine', () => {
     expect(s).toMatch(/countInClicks\(pulse\.countIn/);
     expect(s).toMatch(/beatClicks\(beats, pulse\.countIn/);
   });
-  it('the sung count-in is the engine\'s length (countInBeats), the same at every tempo', async () => {
-    const { sungCountIn } = await import('../src/engine/singPulse');
-    const { countInBeats } = await import('../src/engine/drills/timeline');
+  it('the sung count-in is the engine\'s length (countInBeats), the same at every tempo', () => {
     expect(sungCountIn()).toBe(countInBeats(4));
   });
-  it('CountInBeat says the count-in in words and shows the beat number', async () => {
-    const { renderToStaticMarkup } = await import('react-dom/server');
-    const React = await import('react');
-    const { CountInBeat } = await import('../src/ui/PulseNotes');
+  it('CountInBeat says the count-in in words and shows the beat number', () => {
     const en = renderToStaticMarkup(React.createElement(CountInBeat, { left: 3, total: 4, lang: 'en' }));
     expect(en).toMatch(/Count-in 1 bar/);
     expect(en).toMatch(/>3</);
