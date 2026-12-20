@@ -273,8 +273,8 @@ export function WorkoutCtxChips({ ctx, onCtx, lang }: { ctx: WorkoutCtx; onCtx: 
 export interface PlanRep {
   label: string;
   minutes: number;
-  /** The item's short title (a tune: "Title · Role"); null = nothing in progress (the ask). */
-  item: string | null;
+  /** The item's short title (a tune: its title and its Role, each its own isolate); null = nothing in progress (the ask). */
+  item: string[] | null;
   onOpen: () => void;
   onChange?: () => void;
 }
@@ -650,7 +650,12 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onReset, leadsTo
             <b dir="auto">{rep.label}</b>
             {rep.item ? (
               <small dir="auto">
-                <bdi>{rep.item}</bdi>
+                {rep.item.map((x, i) => (
+                  <span key={i}>
+                    {i > 0 && ' · '}
+                    <bdi>{x}</bdi>
+                  </span>
+                ))}
               </small>
             ) : (
               <small className="ask" dir="auto">

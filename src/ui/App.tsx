@@ -4940,8 +4940,8 @@ export function App() {
   const repTarget = repBlock?.target.kind === 'improv' ? repBlock.target : null;
   const repItemText = repTarget?.piece ? (() => {
     const it = repTarget.piece!.startsWith('lib:') ? libItemOf(repTarget.piece!.slice(4)) : undefined;
-    return it ? shortTitle(it.title[s.uiLang]) : null;
-  })() : repTarget?.tune ? `${standardById(repTarget.tune.id)?.title.en ?? repTarget.tune.id} · ${tuneRoleName(repTarget.tune.role)}` : null;
+    return it ? [shortTitle(it.title[s.uiLang])] : null;
+  })() : repTarget?.tune ? [standardById(repTarget.tune.id)?.title.en ?? repTarget.tune.id, tuneRoleName(repTarget.tune.role)] : null;
   // §5.4: a teacher's open piece owns the block (no Change)
   const repAssigned = assignedOpen.some((a) => 'kind' in a && (a as { kind?: string }).kind === 'piece');
   const repLine = repBlock && repTarget
@@ -6153,7 +6153,7 @@ export function App() {
               onStart={() => (s.mode === 'voice' && !s.voiceConsent ? setConsentThen(() => () => startWorkout()) : startWorkout())}
               onReset={() => updateSettings({ workoutToday: withTodayEdits(s.workoutToday, today, wCourse, null, 'plan') })}
               leadsTo={leadsLine}
-              subs={repLine ? { ...workoutSubs, repertoire: repLine.item ?? (s.uiLang === 'he' ? 'בחרו מה לנגן' : 'Choose what to play') } : workoutSubs}
+              subs={repLine ? { ...workoutSubs, repertoire: repLine.item?.join(' · ') ?? (s.uiLang === 'he' ? 'בחרו מה לנגן' : 'Choose what to play') } : workoutSubs}
               rep={repLine}
               trackChips={trackChips}
               onElse={() => go('arcade')}
