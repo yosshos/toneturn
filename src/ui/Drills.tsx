@@ -86,7 +86,7 @@ import { KeyMap12 } from './KeyMap12';
 import { liveMarksOn, type LiveMarksPref, type LiveTake } from '../engine/drills/liveGrade';
 import { drillCells, noteRoles, rulesKept } from '../engine/drills/chartCells';
 import { ChartLegend, ChordChart } from './ChordChart';
-import { ChartPrefsProvider, ExtSwitch, NotesSwitch, useChartExt, useShowNotes } from './ChartPrefs';
+import { ChartPrefsProvider, ExtSwitch, NotesSwitch, useChartExt, useShowNotes, useTxColours } from './ChartPrefs';
 import { isFreeRole, isFromSymbols, showNotesDefault, stepOfDrill, symbolCells } from '../engine/drills/symbolsView';
 import { INSTRUCTION_FADE, instructionText, type DrillInstruction } from '../engine/drills/typeInstruction';
 import { BACK_TO_RUBATO, hasRubato, QUARTERS_BPM, quartersDrill, RUBATO_CLEAN, rubatoStage, skipRubato, withStageTake, type RubatoStage } from '../engine/drills/rubato';
@@ -495,8 +495,8 @@ export const transcriptTake = (d: Drill): boolean => !!d.goal.stage && chartOnly
 export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, live, loop, cue = false, prior, heard, rhythmOnly = false, mode, autoDemo = false, onReveal, tx }: { /** Owner 2026-12-21 (the improvisation line written out): the transcript's actions — Send to Encore, and a touch that pauses a flowing run. */ tx?: TranscriptActions; /** Owner 2026-11-14 (by ear, every drill): the ear card's "Show the notes (less credit)" — the run's Show notes; a heard call has none. */ onReveal?: () => void; /** §7.2 / §8 in a list run: the diagram shows itself once, the ear prompt plays once, on open (a coach run plays them as its demo). */ autoDemo?: boolean; /** SPEC-PRESENTATION-MODES §6: the take's presentation mode (drills/takeMode.ts takeModeOf, or a level-test probe's); absent = the step's own (stepModesOf). The renderer is chosen by the mode only. */ mode?: Mode; /** Owner 2026-12-14: the rhythm-only view (rhythmDrill) — always the one-line percussion staff, whatever the instrument. */ rhythmOnly?: boolean; drill: Drill; ds: DrillSettings; result?: TakeMetrics | null; beat?: number; lang?: Lang; /** The take's tempo (phrases by ear: the call's replay). */ bpm?: number; /** Slice 5: the running take's settled notes (live marks). */ live?: LiveTake | null; /** Slice 8: bars picked on the error map, hatched on a chart. */ loop?: [number, number] | null; /** Slice 5: the count-in is running — the first note head pulses once. */ cue?: boolean; /** Slice 5: the last take of this item, its ticks faded under the review's ("Last take"). */ prior?: TakeMetrics | null; /** Slice 8: the improvised notes heard so far (rule-card items) — note-role dots on the chart; an improvisation stage's live lead sheet. */ heard?: { beat: number; midi: number; dur?: number }[] | null }) {
   const roles = useMemo(() => (heard && !result && drill.goal.improv ? noteRoles(drill, heard) : null), [heard, result, drill]);
   const [model, setModel] = useState(false);
-  // Owner 2026-12-21: "Colours while playing" (off by default) — the live lead sheet's switch
-  const [txColours, setTxColours] = useState(false);
+  // Owner 2026-12-21: "Colours while playing" (off by default) — the live lead sheet's switch, remembered on this device
+  const [txColours, setTxColours] = useTxColours();
   if (rhythmOnly) return <DrillStaff drill={drill} rhythmOnly result={result} beat={beat} live={live} lang={lang} cue={cue} />;
   // Owner 2026-12-20/21 (docs/mockups/improv-transcript.html): an improvisation take over a chart is a lead sheet — the
   // played line written on it live in ink (the page turns by itself, the chord table a strip under it), coloured by the

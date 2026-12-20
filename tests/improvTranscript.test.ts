@@ -251,3 +251,27 @@ describe('the run screen: an improvisation stage over a chart is the lead sheet'
     expect(src).toContain('!isDrumDrill(drill) && !transcriptTake(drill) ?');
   });
 });
+
+describe('what the screens claim is true', () => {
+  it('Play-along time is measured practice (minutes and the streak), booked as chart run time — no level, rating or XP path', async () => {
+    const { kindOfRoute, bucketKey, measuredMsOn, measuredDays, defaultQuality } = await import('../src/engine/practiceTime');
+    expect(kindOfRoute('charts')).toBe('chart');
+    expect(defaultQuality('chart')).toBe('run');
+    const day = '2026-12-21';
+    const l = { v: 1 as const, since: day, days: { [day]: { [bucketKey({ kind: 'chart', q: 'run' })]: 6 * 60_000 } }, items: {}, notes: [] };
+    expect(measuredMsOn(l as never, day)).toBe(6 * 60_000);
+    expect(measuredDays(l as never)).toEqual([day]);
+    // the chart player's free takes credit nothing (App: onImprov only hands in an assignment)
+    const app = readFileSync(join(__dirname, '../src/ui/App.tsx'), 'utf8');
+    expect(app).toMatch(/the chart player is Play-along: ungraded, no rating, XP, block take or\s+\/\/ best on any chart/);
+  });
+  it('"Colours while playing" is remembered on this device only', async () => {
+    const { DEVICE_SETTINGS } = await import('../src/storage/progress');
+    expect(DEVICE_SETTINGS).toContain('txColoursLive');
+  });
+  it('the two-hand line claims no credit the engine does not give', () => {
+    const src = readFileSync(join(__dirname, '../src/ui/ImprovTranscript.tsx'), 'utf8');
+    expect(src).not.toMatch(/solo-piano take/);
+    expect(src).not.toMatch(/tap for why/);
+  });
+});

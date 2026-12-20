@@ -379,10 +379,6 @@ const TX = {
     he: 'צליל גישה שנפתר (מותר כאן)',
   },
   out: { en: 'Not by the rules', he: 'לא לפי הכללים' },
-  outWhy: {
-    en: 'Not by the rules (tap for why)',
-    he: 'לא לפי הכללים (הקשה: למה)',
-  },
   ct: { en: 'Chord tone', he: 'צליל אקורד' },
   other: { en: 'Other note', he: 'צליל אחר' },
   rh: { en: 'Right hand', he: 'יד ימין' },
@@ -391,13 +387,15 @@ const TX = {
   noFit: { en: 'Doesn’t fit (note ringed)', he: 'לא מתאים (הצליל מוקף)' },
   mapOut: { en: 'a note not by the rules', he: 'צליל לא לפי הכללים' },
   mapLh: { en: 'a voicing that doesn’t fit', he: 'ווייסינג לא מתאים' },
-  onScreen: { en: 'on screen', he: 'מוצג למעלה' },
+  onScreen: { en: 'bars shown above', he: 'התיבות שמוצגות למעלה' },
   rhLine: { en: 'Right hand: the line', he: 'יד ימין: הליין' },
   lhVoicings: { en: 'Left hand: voicings', he: 'יד שמאל: ווייסינגים' },
   lhLine: { en: 'Left hand: the bass line', he: 'יד שמאל: קו הבס' },
+  // owner 2026-12-21 (coordinator): only what is true — the left hand is checked on this screen; the take's grade is the
+  // stage's own (no extra solo-piano / harder-take credit exists yet)
   both: {
-    en: 'Both hands: counts as a harder take and as a solo-piano take.',
-    he: 'שתי ידיים: נספר כטייק קשה יותר וכטייק סולו פסנתר.',
+    en: 'Both hands: the left hand is checked here too; the take is graded by this stage’s rules.',
+    he: 'שתי ידיים: גם יד שמאל נבדקת כאן; הטייק מדורג לפי הכללים של השלב.',
   },
   open: {
     en: 'Open play, no rules: does not count toward your level. Practice time counts.',
@@ -458,7 +456,7 @@ export function TxLegend({ t, mode, lang }: { t: Transcript; mode: TranscriptMod
     ...(!strict ? [{ mark: <TxApproach />, label: tx('appr', lang), id: 'appr' }] : []),
     {
       mark: <TxHead c="out" />,
-      label: strict ? tx('outWhy', lang) : tx('out', lang),
+      label: tx('out', lang),
       id: 'out',
     },
   ];
@@ -573,32 +571,18 @@ export function whyText(w: WhyLine, fifths: number, lang: Lang): { line: ReactNo
       </>
     );
   }
-  const allow =
-    w.want.kind === 'ct'
-      ? he
-        ? 'בטייק הזה מותרים רק צלילי אקורד'
-        : 'this take allows chord tones only'
-      : w.want.kind === '37'
-        ? he
-          ? 'בטייק הזה מותרות רק טרצות וספטימות'
-          : 'this take allows 3rds and 7ths only'
-        : '';
+  // one short line per note (the rule is named in the line); "Why?" holds only what jazz in general would say
   const e = w.elsewhere;
-  const why =
-    !e || !allow ? undefined : e.kind === 'approach' ? (
+  const why = !e || (w.want.kind !== 'ct' && w.want.kind !== '37') ? undefined : e.kind === 'approach' ? (
       he ? (
-        <>
-          בג׳אז באופן כללי זה צליל גישה טוב ל־{bd(noteName(e.to, fifths))}; {allow}.
-        </>
+        <>בג׳אז באופן כללי: צליל גישה טוב ל־{bd(noteName(e.to, fifths))}.</>
       ) : (
-        <>
-          In jazz in general it is a good approach to {bd(noteName(e.to, fifths))}; {allow}.
-        </>
+        <>In jazz in general: a good approach to {bd(noteName(e.to, fifths))}.</>
       )
     ) : he ? (
-      <>בג׳אז באופן כללי זה צליל של הסולם; {allow}.</>
+      <>בג׳אז באופן כללי: צליל של הסולם.</>
     ) : (
-      <>In jazz in general it is a note of the scale; {allow}.</>
+      <>In jazz in general: a note of the scale.</>
     );
   return { line, why };
 }
@@ -862,7 +846,9 @@ export function TakeTranscript({
                 </span>
               )}
               <span>
-                <i className="tx-v" aria-hidden="true" />
+                <i className="tx-v" aria-hidden="true">
+                  <i />
+                </i>
                 {tx('onScreen', lang)}
               </span>
             </div>

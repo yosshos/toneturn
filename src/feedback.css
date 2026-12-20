@@ -938,7 +938,9 @@ html[data-motion='reduced'] .hw-wrong { animation: none; opacity: 0.9; }
 .tx-o, .tx-d, .tx-v { display: inline-block; flex: none; }
 .tx-o { width: 7px; height: 7px; border-radius: var(--radius-pill); border: 1.6px solid var(--fb-wrong); }
 .tx-d { width: 6px; height: 6px; transform: rotate(45deg); border: 1.6px solid var(--fb-wrong); }
-.tx-v { width: 14px; height: 10px; border-radius: var(--radius-xs); border: 1.5px solid var(--ink-soft); }
+/* the map legend's "bars shown above": a miniature of the map's outlined cells (two cells), never a checkbox */
+.tx-v { display: inline-flex; gap: var(--space-1); }
+.tx-v::before, .tx-v > i { content: ''; display: block; width: 14px; height: 9px; border-radius: var(--radius-xs); border: 1.5px solid var(--ink-soft); background: var(--card); }
 .tx-cell .tx-o { position: absolute; top: 3px; inset-inline-end: 3px; }
 .tx-cell .tx-d { position: absolute; bottom: 3px; inset-inline-start: 3px; }
 .tx-mapleg { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); font-size: var(--fs-xs); color: var(--ink-dim); }
