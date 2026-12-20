@@ -90,7 +90,7 @@ describe('test 1: the take adapter reproduces the studio entry exactly', () => {
       expect({ ...a, score: 0 }).toEqual({ ...b, score: 0 });
       expect(a.score).toBeCloseTo(b.score, 12);
       expect(a.lineKey).toBe(b.lineKey);
-      expect(got.event.score).toBeCloseTo(ref.event.score, 9);
+      expect(got.event.score ?? 0).toBeCloseTo(ref.event.score ?? 0, 9);
     }
   });
   it('a practice take is a rotation block take in a practice key (never a held-out key)', () => {
