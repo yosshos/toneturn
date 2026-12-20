@@ -20,10 +20,26 @@ export const CLS: Record<CharClass, { en: string; he: string }> = { A: { en: 'Ag
 
 const partName = (p: string, lang: Lang): string => ETUDE_PART_NAME[p as EtudePart]?.[lang] ?? p;
 
+/** A tune's character class as its form kind (tunes/rank.ts tuneTagsOf: blues A, song form B, modal C). */
+export const TUNE_CLS: Record<CharClass, { en: string; he: string }> = { A: { en: 'a blues', he: 'בלוז' }, B: { en: 'a song form', he: 'צורת שיר' }, C: { en: 'a modal tune', he: 'שיר מודאלי' } };
+/** SPEC-WORKOUT-PICKER §4.3 what a standard fills beyond its form kind (the picker's "Fills it" words, mockup). */
+export const TUNE_FILL: Record<'improv-rh' | 'melody', { en: string; he: string }> = { 'improv-rh': { en: 'an improvised right hand', he: 'יד ימין מאלתרת' }, melody: { en: 'its melody', he: 'המנגינה שלו' } };
+
 /** One missing condition in words, lower case ("a piece from another period", "one more étude of finger work"). */
-export function needKindText(kind: PieceNeed['kind'], need: Pick<PieceNeed, 'target' | 'parts' | 'have' | 'present'>, lang: Lang, area: PieceArea): string {
+export function needKindText(kind: PieceNeed['kind'], need: Pick<PieceNeed, 'target' | 'parts' | 'have' | 'present'>, lang: Lang, area: PieceArea | 'standards'): string {
   const he = lang === 'he';
   const lv = levelLabel(need.target, lang);
+  // SPEC-WORKOUT-PICKER §4.3: the tunes sub-area's conditions (its rank rule's), in a tune's words
+  if (area === 'standards') {
+    if (kind === 'improv' || kind === 'rh') return he ? 'שיר שיד ימין מאלתרת בו' : 'a tune with an improvised right hand';
+    if (kind === 'melody') return he ? 'שיר עם המנגינה שלו' : 'a tune with its melody';
+    if (kind === 'memory') return he ? 'שיר בעל פה' : 'a tune from memory';
+    if (kind === 'character') {
+      const other = (['B', 'A', 'C'] as CharClass[]).filter((c) => !need.present.includes(c));
+      return other.map((c) => TUNE_CLS[c][lang]).join(he ? ' או ' : ' or ');
+    }
+    return he ? `${need.have > 0 ? 'עוד ' : ''}שיר ב${lv}` : `${need.have > 0 ? 'one more' : 'a'} tune at ${lv}`;
+  }
   if (area === 'etudes') {
     if (kind === 'part' && need.parts.length === 1) return he ? `עוד אטיוד של ${partName(need.parts[0], lang)}` : `one more étude of ${partName(need.parts[0], lang)}`;
     if (kind === 'part') return he ? `אטיוד של ${partName('fingers', lang)} ואחד של ${partName('figures', lang)}` : `an étude of ${partName('fingers', lang)} and one of ${partName('figures', lang)}`;
@@ -41,7 +57,7 @@ export function needKindText(kind: PieceNeed['kind'], need: Pick<PieceNeed, 'tar
 }
 
 /** "Toward Level 4: a piece from another period" — the line every surface shows. */
-export function pieceNeedText(need: PieceNeed, lang: Lang, area: PieceArea): string {
+export function pieceNeedText(need: PieceNeed, lang: Lang, area: PieceArea | 'standards'): string {
   const he = lang === 'he';
   return `${he ? 'לקראת' : 'Toward'} ${levelLabel(need.target, lang)}: ${needKindText(need.kind, need, lang, area)}`;
 }

@@ -17,7 +17,7 @@ import { earTestPlan } from '../engine/earLevelTest';
 import { TalkToggle } from './TalkToggle';
 import { PlacementMeter } from './PlacementMeter';
 import { LineScore } from './ScoreView';
-import { PulseNotes } from './PulseNotes';
+import { CountInBeat, PulseNotes } from './PulseNotes';
 import { SungStaff } from './SungStaff';
 import { seqPulse } from '../engine/singPulse';
 import type { SungFrame } from '../engine/sing';
@@ -1289,6 +1289,18 @@ function FeedbackBanner({ v, t, lang, settings, onExplain }: { v: LessonView; t:
   if (!f) return <div className="feedback empty" aria-live="polite" />;
   const q = v.question;
   const nmFb = namingFor(settings.naming, lang);
+  // Rapid-fire (content.isRapidFire): the flash only — the mark, and the right note when it was missed; no sentence, no
+  // Why?, no Continue: the next note comes at once and the summary is the debrief's.
+  if (f.rapid) {
+    const rt = feedbackTone(f.kind);
+    const missed = f.kind === 'reveal' && f.answer !== undefined ? feedbackAnswerText(q, f.answer, lang, nmFb) : '';
+    return (
+      <div className={`feedback rapid ${f.kind}`} data-fb={rt ?? undefined} data-rapid="1" aria-live="polite" aria-label={rt === 'right' ? t.correct : t.notQuite}>
+        {rt && <FeedbackMark tone={rt} size={18} />}
+        {missed && <b dir="ltr">{missed}</b>}
+      </div>
+    );
+  }
   // never a raw MIDI number ("It was: 77", 2026-12-08): one shared formatter (game/content.ts)
   const ansText = f.answer !== undefined ? feedbackAnswerText(q, f.answer, lang, nmFb) : '';
   const sungText = !f.sung
@@ -1682,11 +1694,7 @@ function ReadPrompt({ q, v, lang, onTap, onRelease, t, onLane }: { q: Extract<Qu
           </div>
         ))}
         <div className={`beat-light ${v.beat?.accent ? 'accent' : ''}`} key={v.beat?.n ?? -1} aria-hidden="true" />
-        {v.beat?.count ? (
-          <p className="lane-countdown" key={`c${v.beat.count}`} aria-live="assertive">
-            {v.beat.count}
-          </p>
-        ) : null}
+        {v.beat?.count ? <CountInBeat left={v.beat.count} total={v.beat.of ?? v.beat.count} lang={lang} /> : null}
         <div className="lane-pads" dir="ltr">
           {q.lanes.map((ln, i) => (
             <button
@@ -1712,7 +1720,7 @@ function ReadPrompt({ q, v, lang, onTap, onRelease, t, onLane }: { q: Extract<Qu
         <p className="tempo-target" dir="ltr">♩ = {q.tempoGoal.bpm}</p>
         <ReadClickNotice q={q} v={v} lang={lang} />
         <div className={`beat-light ${v.beat?.accent ? 'accent' : ''}`} key={v.beat?.n ?? -1} aria-hidden="true" />
-        <TapPad live={v.phase === 'listening'} count={v.readTaps ?? 0} label={t.tapHere} hint={t.tapPadHint} beat={v.beat?.n ?? -1} accent={!!v.beat?.accent} onTap={onTap} onRelease={onRelease} countdown={v.beat?.count} />
+        <TapPad live={v.phase === 'listening'} count={v.readTaps ?? 0} label={t.tapHere} hint={t.tapPadHint} beat={v.beat?.n ?? -1} accent={!!v.beat?.accent} onTap={onTap} onRelease={onRelease} countdown={v.beat?.count ? { left: v.beat.count, total: v.beat.of ?? v.beat.count } : undefined} lang={lang} />
       </div>
     );
   }
@@ -1732,7 +1740,7 @@ function ReadPrompt({ q, v, lang, onTap, onRelease, t, onLane }: { q: Extract<Qu
       )}
       <ReadClickNotice q={q} v={v} lang={lang} />
       <div className={`beat-light ${v.beat?.accent ? 'accent' : ''}`} key={v.beat?.n ?? -1} aria-hidden="true" />
-      <TapPad live={v.phase === 'listening'} count={v.readTaps ?? 0} label={t.tapHere} hint={t.tapPadHint} beat={v.beat?.n ?? -1} accent={!!v.beat?.accent} onTap={onTap} onRelease={onRelease} countdown={v.beat?.count} />
+      <TapPad live={v.phase === 'listening'} count={v.readTaps ?? 0} label={t.tapHere} hint={t.tapPadHint} beat={v.beat?.n ?? -1} accent={!!v.beat?.accent} onTap={onTap} onRelease={onRelease} countdown={v.beat?.count ? { left: v.beat.count, total: v.beat.of ?? v.beat.count } : undefined} lang={lang} />
     </div>
   );
 }
@@ -1762,7 +1770,7 @@ function ReadStrip({ hits, extra, t }: { hits: (number | null)[]; extra: number;
  * The big tap pad for rhythmic input (product owner): full width, tall, a ripple on every tap and a glow
  * on every metronome beat. Pointer and Space both count; hold for long notes.
  */
-export function TapPad({ live, count, label, hint, beat, accent, onTap, onRelease, countdown }: { live: boolean; count: number; label: string; hint?: string; beat: number; accent: boolean; onTap: (ms: number) => void; onRelease?: (ms: number) => void; /** 0.66: the count-in, shown big (4, 3, 2, 1). */ countdown?: number }) {
+export function TapPad({ live, count, label, hint, beat, accent, onTap, onRelease, countdown, lang }: { live: boolean; count: number; label: string; hint?: string; beat: number; accent: boolean; onTap: (ms: number) => void; onRelease?: (ms: number) => void; /** The count-in beats left of all (the shared CountInBeat). */ countdown?: { left: number; total: number }; lang?: 'he' | 'en' }) {
   const [ripples, setRipples] = useState<{ id: number; x: number; y: number }[]>([]);
   return (
     <button
@@ -1784,9 +1792,7 @@ export function TapPad({ live, count, label, hint, beat, accent, onTap, onReleas
         <span key={p.id} className="tap-ripple" style={{ left: p.x, top: p.y }} aria-hidden="true" />
       ))}
       {countdown ? (
-        <span className="tap-countdown" key={`c${countdown}`} aria-live="assertive">
-          {countdown}
-        </span>
+        <CountInBeat left={countdown.left} total={countdown.total} lang={lang} />
       ) : (
         <span className="tap-label">{label}</span>
       )}
@@ -1842,7 +1848,7 @@ function MissedIntro({ lang, n, onGo, onSkip }: { lang: 'en' | 'he'; n: number; 
         <h1 className="stage-title" dir="auto">
           {title}
         </h1>
-        <Handoff lang={lang} kicker={he ? 'מתחילים:' : 'Starting:'} area={countNoun(n, 'exercises', lang)} plain line={title} seconds={3} onGo={onGo} onStay={onSkip} goLabel={he ? 'להתחיל עכשיו' : 'Start now'} stayLabel={he ? 'לדלג' : 'Skip'} />
+        <Handoff lang={lang} kicker={he ? 'מתחילים:' : 'Starting:'} area={countNoun(n, he ? 'תרגילים' : 'exercises', lang)} plain line={title} seconds={3} onGo={onGo} onStay={onSkip} goLabel={he ? 'להתחיל עכשיו' : 'Start now'} stayLabel={he ? 'לדלג' : 'Skip'} />
       </section>
     </main>
   );

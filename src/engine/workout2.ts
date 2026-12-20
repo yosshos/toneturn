@@ -40,7 +40,7 @@ export type BlockTarget =
   | { kind: 'keys' }
   /** D2: the 30 % beside technique — improvisation in the key of the week; a learner without the jazz track plays repertoire (the
    *  pieces coach); drums play grooves, fills and trading. */
-  | { kind: 'improv'; mode?: ImprovMode; /** SPEC-STYLE-FOCUS §4: today's style for the band and the tune (main ~60 %). */ style?: StyleId; /** The Repertoire block (mode 'repertoire'): the learner's current piece in the piece coach (its stored id), offered through the offer gate. */ piece?: string; /** SPEC-PRACTICE-SESSION §12: improvise in this key (a key focus; a minor key plays on its relative major's sheet). */ root?: number; group?: KeyGroup }
+  | { kind: 'improv'; mode?: ImprovMode; /** SPEC-STYLE-FOCUS §4: today's style for the band and the tune (main ~60 %). */ style?: StyleId; /** The Repertoire block (mode 'repertoire'): the learner's current piece in the piece coach (its stored id), offered through the offer gate. */ piece?: string; /** SPEC-WORKOUT-PICKER §5.3: the Repertoire block on the learner's tune in progress and its Role (the tunes take store's `current`); neither piece nor tune = the picker. */ tune?: { id: string; role: string }; /** SPEC-PRACTICE-SESSION §12: improvise in this key (a key focus; a minor key plays on its relative major's sheet). */ root?: number; group?: KeyGroup }
   /** SPEC-PATH-TODAY-PRACTICE §5.1: the class assignments, first and added to the workout (never replacing it). */
   | { kind: 'teacher'; ids?: string[] }
   /** SPEC-PRACTICE-SESSION §3.3: the warm-up — the slow, rubato start of today's main item (or the closed items that
@@ -77,7 +77,6 @@ export const STEP_MIN = 1.5;
 export const CHECK_MIN = 2;
 
 export const total = (bs: Block[]) => bs.reduce((a, b) => a + b.minutes, 0);
-const clampM = (m: number) => Math.max(LIMITS.minBlock, Math.min(LIMITS.maxBlock, Math.round(m)));
 const uid = (bs: Block[], base: string) => {
   let i = 1;
   while (bs.some((b) => b.id === `${base}-${i}`)) i++;
@@ -94,8 +93,6 @@ export interface SuggestInput {
   reviewsDue: number;
   singer: boolean;
   view: PathView;
-  /** A saved default structure (targets + minutes): used instead of the generated one, rescaled to `total`. */
-  template?: Block[] | null;
   /** Keys player with technique drills in the workout (spec AI): the game slot becomes a Technique block. */
   technique?: boolean;
   /** Licks due for spaced review (SPEC-LICKS-TRANSCRIPTION): a 2-minute lick-review block, taken from the path block. */
@@ -225,18 +222,6 @@ export function splitShares(T: number, sh: { new: number; strengthen: number; re
   return out;
 }
 
-/** W6: drop or replace blocks whose target no longer exists for this player. */
-export function validateTemplate(bs: Block[], ok: { topics: Set<string>; hidden: string[]; games: Set<string> }): Block[] {
-  const out: Block[] = [];
-  for (const b of bs) {
-    const t = b.target;
-    if (t.kind === 'topic' && (!ok.topics.has(t.topic) || ok.hidden.includes(t.topic))) continue;
-    if (t.kind === 'game' && !ok.games.has(t.game)) continue;
-    out.push({ ...b, minutes: Math.max(LIMITS.minBlock, b.minutes) });
-  }
-  return out.length ? out : bs.filter((b) => b.target.kind === 'path').slice(0, 1);
-}
-
 export function suggestWorkout(inp: SuggestInput): Block[] {
   // §5.1: the teacher's section is added before the rest; the rest keeps the window less what the teacher takes inside
   // it (an "all today" assignment that doesn't fit extends today's window instead).
@@ -247,7 +232,7 @@ export function suggestWorkout(inp: SuggestInput): Block[] {
 
 function suggestRest(inp: SuggestInput): Block[] {
   const out = withLicks(inp, suggestBase(inp));
-  if (!(inp.piecesDue || inp.repDue) || inp.template?.length || total(out) < 10 || !roomFor(inp, out)) return out;
+  if (!(inp.piecesDue || inp.repDue) || total(out) < 10 || !roomFor(out)) return out;
   // The piece review (part of the review share, SPEC-PATH-ROLE §3): a short block (weak bars, then one full run at
   // tempo) from the review block, else the largest block; placed after the review.
   const from = reviewSource(out, 3, minBlockOf(inp));
@@ -267,7 +252,7 @@ const shortOk = (t: BlockTarget) => t.kind === 'warmup' || t.kind === 'rubato' |
  * from 30 minutes always: it is part of the review (2–3 minutes beside it), not another area, and it would otherwise
  * never fit an instrument session.
  */
-const roomFor = (inp: SuggestInput, out: Block[]) => out.length < blockRange(total(out))[1] || total(out) >= SHAPE.endFrom || !!inp.template?.length;
+const roomFor = (out: Block[]) => out.length < blockRange(total(out))[1] || total(out) >= SHAPE.endFrom;
 const minBlockOf = (inp: SuggestInput) => (inp.technique ? SHAPE.minInstrument : SHAPE.minEar);
 
 /** The block a review add-on (licks, pieces) takes its minutes from: the review block, else the largest one (a content
@@ -276,7 +261,7 @@ const reviewSource = (out: Block[], m: number, minB: number = LIMITS.minBlock): 
   out.find((b) => b.target.kind === 'warmup' && b.minutes >= m + LIMITS.minBlock) ?? [...out].sort((a, b) => b.minutes - a.minutes).find((b) => b.minutes >= m + (shortOk(b.target) ? LIMITS.minBlock : minB));
 
 function withLicks(inp: SuggestInput, out: Block[]): Block[] {
-  if (!(inp.licksDue || inp.phrasesDue) || inp.template?.length || total(out) < 10 || !roomFor(inp, out)) return out;
+  if (!(inp.licksDue || inp.phrasesDue) || total(out) < 10 || !roomFor(out)) return out;
   // The lick review (review share): 2 minutes from the review block (or the largest block), after the review. Licks
   // and phrases (Encore) share it: licks due first, else the player's own phrases.
   const from = reviewSource(out, 2, minBlockOf(inp));
@@ -386,9 +371,6 @@ function shapeCore(T: number, fixed: (ShapePart & { minutes: number })[], cands:
 
 function suggestBase(inp: SuggestInput): Block[] {
   const T = Math.max(LIMITS.minTotal, Math.min(LIMITS.maxTotal, Math.round(inp.total)));
-  // Migration (SPEC-PATH-ROLE §7.1): a saved template the player made stays exactly theirs (rescaled to the total);
-  // only generated suggestions use the new shares.
-  if (inp.template?.length) return rescale(inp.template.map((b) => ({ ...b })), T);
   // BUILD-PLAN D2: an instrument course with technique in the workout — the path, then technique / improvisation.
   if (inp.technique) return suggestInstrument(inp, T);
   return suggestEar(inp, T);
@@ -584,7 +566,6 @@ export function earSharesByNeed(base: { new: number; strengthen: number; review:
  * else a review grown by the reviews due, else the closed items that slipped into the warm-up. Null: the plan as usual.
  */
 export function sessionReason(inp: SuggestInput): NeedReason | null {
-  if (inp.template?.length) return null;
   const T = Math.max(LIMITS.minTotal, Math.min(LIMITS.maxTotal, Math.round(inp.total)));
   const moves = inp.technique ? techShareByNeed((inp.techTier ?? 2) <= 1 ? DAY_SHARES.techBeginner : DAY_SHARES.tech, inp.need, inp.tilt ?? 0).moves : earSharesByNeed(SHARES, inp.need).moves;
   const top = moves.find((m) => 'points' in m && m.points >= 3);
@@ -877,52 +858,11 @@ export function rescale(bs: Block[], newTotal: number): Block[] {
   return bs.map((b) => (b.locked ? { ...b } : { ...b, minutes: Math.min(LIMITS.maxBlock, m.get(b.id)!) }));
 }
 
-/** One block's minutes; with keepTotal the other unlocked blocks absorb the change. */
-export function setMinutes(bs: Block[], id: string, minutes: number, keepTotal = false): Block[] {
-  const m = clampM(minutes);
-  const next = bs.map((b) => (b.id === id ? { ...b, minutes: m } : { ...b }));
-  if (!keepTotal) return next;
-  const T = total(bs);
-  const others = next.filter((b) => b.id !== id && !b.locked);
-  if (!others.length) return next;
-  const fixedOthers = next.filter((b) => b.id !== id && b.locked);
-  const room = Math.max(others.length, T - m - total(fixedOthers));
-  const scaled = rescale(others.map((b) => ({ ...b })), Math.max(LIMITS.minTotal, room)).map((b, i) => ({ ...b, minutes: i === 0 ? b.minutes + (room - Math.max(LIMITS.minTotal, room)) : b.minutes }));
-  const byId = new Map(scaled.map((b) => [b.id, b]));
-  return next.map((b) => byId.get(b.id) ?? b);
-}
-
-export const move = (bs: Block[], id: string, dir: -1 | 1): Block[] => {
-  const i = bs.findIndex((b) => b.id === id);
-  const j = i + dir;
-  if (i < 0 || j < 0 || j >= bs.length) return bs;
-  const a = bs.slice();
-  [a[i], a[j]] = [a[j], a[i]];
-  return a;
-};
-export const moveTo = (bs: Block[], id: string, to: number): Block[] => {
-  const i = bs.findIndex((b) => b.id === id);
-  if (i < 0) return bs;
-  const a = bs.slice();
-  const [x] = a.splice(i, 1);
-  a.splice(Math.max(0, Math.min(a.length, to)), 0, x);
-  return a;
-};
-export const remove = (bs: Block[], id: string): Block[] => (bs.length <= 1 ? bs : bs.filter((b) => b.id !== id));
-export function add(bs: Block[], target: BlockTarget, minutes = 3, at?: number): Block[] {
-  if (bs.length >= LIMITS.maxBlocks) return bs;
-  const b: Block = { id: uid(bs, target.kind), target, minutes: clampM(minutes) };
-  const a = bs.slice();
-  a.splice(at ?? a.length, 0, b);
-  return a;
-}
-export const toggleLock = (bs: Block[], id: string): Block[] => bs.map((b) => (b.id === id ? { ...b, locked: !b.locked } : b));
-/** "Less today": −50 % (≥ 1). */
-
-
-export type Preset = 'suggested' | 'ear' | 'rhythm' | 'reading' | 'voice' | 'instrument' | 'quick5' | 'mistakes' | 'four-slot';
+/** SPEC-PRACTICE-SESSION §2: an area focus's preset (the card's focus picker; SPEC-WORKOUT-PICKER §12.2 removed the
+ *  editor's other presets). */
+export type Preset = 'ear' | 'rhythm' | 'reading' | 'voice' | 'instrument';
 /** A preset replaces the blocks and keeps the total (§4). */
-export function preset(p: Preset, totalMin: number, suggested: Block[]): Block[] {
+function preset(p: Preset, totalMin: number): Block[] {
   const T = Math.max(LIMITS.minTotal, totalMin);
   const focus = (area: DomainId, also: DomainId[]): Block[] => {
     const bs: Block[] = [{ id: 'warmup-1', target: { kind: 'warmup' }, minutes: 2 }, { id: 'area-1', target: { kind: 'area', area }, minutes: 6 }, ...also.map((a, i) => ({ id: `area-${i + 2}`, target: { kind: 'area' as const, area: a }, minutes: 2 }))];
@@ -939,29 +879,6 @@ export function preset(p: Preset, totalMin: number, suggested: Block[]): Block[]
       return focus('voice', ['pitch']);
     case 'instrument':
       return focus('instrument', ['pitch']);
-    case 'quick5':
-      return [
-        { id: 'path-1', target: { kind: 'path' }, minutes: 3 },
-        { id: 'warmup-1', target: { kind: 'warmup' }, minutes: 2 },
-      ];
-    case 'mistakes':
-      return rescale([{ id: 'warmup-1', target: { kind: 'warmup' }, minutes: 2 }, { id: 'mistakes-1', target: { kind: 'mistakes' }, minutes: 6 }], T);
-    case 'four-slot':
-      // Siskind's self-generating session (SISKIND-SOLO-PIANO A11, C6; "How do I Practice Jazz and Improvisation?",
-      // Gv7tgujQxUI): technique → repetition and transposition → tunes → the recorded history. Tunes run the head
-      // levels practiceMethod.ts `tuneSlotLevels` picks from what slot 2 worked on (block id 'tunes-'); Recordings is an
-      // off-app listening card (block id 'listen-'). The split of minutes is ours.
-      return rescale(
-        [
-          { id: 'area-1', target: { kind: 'area', area: 'instrument' }, minutes: 3 },
-          { id: 'strengthen-1', target: { kind: 'strengthen' }, minutes: 3 },
-          { id: 'tunes-1', target: { kind: 'game', game: 'drills' }, minutes: 3 },
-          { id: 'listen-1', target: { kind: 'practice' }, minutes: 2 },
-        ],
-        Math.max(T, 4 * LIMITS.minBlock),
-      );
-    default:
-      return rescale(suggested.map((b) => ({ ...b })), T);
   }
 }
 
@@ -985,7 +902,7 @@ export function focusBlocks(area: DomainId, totalMin: number, suggested: Block[]
   const p = FOCUS_PRESET[area];
   if (!p) return rescale(suggested.map((b) => ({ ...b })), T);
   const out: Block[] = [];
-  for (const b of preset(p, T, suggested)) {
+  for (const b of preset(p, T)) {
     const tg = b.target.kind === 'area' && !courseAreas.includes(b.target.area) ? { kind: 'area' as const, area } : b.target;
     const same = out.find((x) => targetKey(x.target) === targetKey(tg));
     if (same && same.minutes + b.minutes <= LIMITS.maxBlock) same.minutes += b.minutes;
@@ -1043,31 +960,6 @@ export function nextForBlock(b: Block, view: PathView, done: Set<string>): { ste
     if (b.target.kind === 'path') break; // the Path block never works ahead
   }
   return { free: b.target };
-}
-
-/** §9.3: how many steps of the current unit this workout should finish, by area. */
-export function coverage(bs: Block[], view: PathView): { unitN: number | null; covered: number; open: number; total: number; done: number; waiting: Map<DomainId, number> } {
-  const rem = unitRemaining(view);
-  const open = [...rem.byArea.values()].reduce((a, x) => a + x, 0) + (rem.check ? 1 : 0);
-  // Minutes that can go to path steps: the Path block (any area, in order) + each area block up to its own steps.
-  let pathMin = bs.filter((b) => b.target.kind === 'path').reduce((s, b) => s + b.minutes, 0);
-  let covered = 0;
-  const waiting = new Map<DomainId, number>();
-  const left = new Map(rem.byArea);
-  for (const [a, n] of rem.byArea) {
-    const mins = bs.filter((b) => b.target.kind === 'area' && b.target.area === a).reduce((s, b) => s + b.minutes, 0);
-    const can = Math.min(n, Math.floor(mins / STEP_MIN));
-    covered += can;
-    left.set(a, n - can);
-  }
-  for (const [a, n] of left) {
-    const can = Math.min(n, Math.floor(pathMin / STEP_MIN));
-    covered += can;
-    pathMin -= can * STEP_MIN;
-    if (n - can > 0) waiting.set(a, n - can);
-  }
-  if (rem.check && waiting.size === 0 && pathMin >= CHECK_MIN) covered++;
-  return { unitN: rem.unitN, covered, open, total: rem.steps, done: rem.done, waiting };
 }
 
 // ---------------------------------------------------------------- the run (§5)
@@ -1314,13 +1206,6 @@ export function nudgedRatings<R extends { r: number }>(ratings: Partial<Record<s
   const out: Partial<Record<string, R>> = {};
   for (const [k, v] of Object.entries(ratings)) if (v) out[k] = { ...v, r: v.r + delta };
   return out;
-}
-
-/** W6: a default saved more than 30 days ago asks "refresh my default?". */
-export const TEMPLATE_STALE_DAYS = 30;
-export function templateStale(savedAt: string | undefined, today: string): boolean {
-  if (!savedAt) return false;
-  return dayNo(today) - dayNo(savedAt.slice(0, 10)) > TEMPLATE_STALE_DAYS;
 }
 
 /** §9.4: minutes each area got in a day's workout. */

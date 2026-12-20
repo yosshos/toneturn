@@ -116,19 +116,7 @@
   color: var(--ss-muted);
   white-space: nowrap;
 }
-:root:root .wk-hero.st-plan .st-edit {
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
-  border-radius: 12px;
-  border: 1px solid var(--ss-line);
-  background: var(--ss-surface);
-  box-shadow: none;
-  color: var(--ink);
-  --cs: var(--accent);
-  --ce: var(--ink-soft);
-  --cl: var(--ss-surface);
-}
+
 :root:root .wk-hero.st-plan .wk-title {
   margin: 0;
   font: 700 1.2rem/1.3 var(--font);
@@ -214,16 +202,7 @@
   white-space: nowrap;
   vertical-align: middle;
 }
-:root:root .wk-why-row {
-  display: flex;
-  min-width: 0;
-}
-:root:root .wk-why-row:empty {
-  display: none;
-}
-:root:root .wk-why-row .wk-why {
-  margin-inline-start: 0;
-}
+
 :root:root .st-st-h .wk-why {
   margin-inline-start: 0;
 }
@@ -693,248 +672,6 @@
   box-shadow: var(--ss-sh-s);
 }
 
-/* ================================================================ 3. Workout editor: sections + a bottom bar */
-:root:root .wk-editor.st-editor {
-  padding-bottom: 104px;
-  gap: 10px;
-}
-:root:root .st-editor .wk-ed-head h1 {
-  font: 700 1.3rem/1.25 var(--font);
-}
-:root:root .st-editor .st-sec-h {
-  margin: 10px 2px 0;
-  font: 600 0.8rem/1.2 var(--font);
-  color: var(--ss-muted);
-  letter-spacing: 0.01em;
-}
-:root:root .st-editor .wk-total-bar,
-:root:root .st-editor .wk-ctx,
-:root:root .st-editor .wk-blocks,
-:root:root .st-editor .wk-presets {
-  background: var(--ss-surface);
-  border: 1px solid var(--ss-line);
-  border-radius: 18px;
-  box-shadow: var(--ss-sh-s);
-  padding: 10px;
-  margin: 0;
-}
-:root:root .st-editor .wk-total-bar {
-  position: static;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-:root:root .st-editor .wk-chips,
-:root:root .st-editor .wk-presets,
-:root:root .st-editor .wk-ctx {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-:root:root .st-editor .chip {
-  min-height: 36px;
-  padding: 0 12px;
-  border-radius: 99px;
-  border: 1px solid var(--ss-line);
-  background: var(--ss-surface);
-  color: var(--ink);
-  box-shadow: none;
-  font: 500 0.88rem/1 var(--font);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-:root:root .st-editor .chip.on {
-  background: var(--ink-c);
-  border-color: var(--ink-c);
-  color: #ffffff;
-}
-:root:root[data-theme='dark'] .st-editor .chip.on {
-  background: var(--lilac);
-  border-color: var(--lilac);
-  color: var(--ink-c);
-}
-:root:root .st-editor .wk-chips .chip {
-  flex: 1 0 44px;
-  justify-content: center;
-}
-:root:root .st-editor .wk-stepper {
-  display: none;
-}
-:root:root .st-editor .icon-btn {
-  box-shadow: none;
-  border: 1px solid var(--ss-line);
-  background: var(--ss-surface);
-  border-radius: 12px;
-}
-:root:root .st-editor .wk-blocks {
-  padding: 2px 12px;
-  list-style: none;
-}
-:root:root .st-editor .wk-block {
-  background: none;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  border-bottom: 1px solid var(--ss-line);
-  padding: 10px 0;
-  margin: 0;
-  gap: 8px;
-}
-:root:root .st-editor .wk-block:last-child {
-  border-bottom: 0;
-}
-:root:root .st-editor .wk-block::before {
-  display: none;
-}
-:root:root .st-editor .wk-name {
-  min-width: 0;
-}
-:root:root .st-editor .wk-name b {
-  font: 600 0.95rem/1.3 var(--font);
-}
-:root:root .st-editor .wk-name small {
-  font: 400 0.78rem/1.3 var(--font);
-  color: var(--ss-muted);
-}
-:root:root .st-editor .wk-drag {
-  color: var(--ss-muted);
-}
-:root:root .st-editor .wk-min {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  background: var(--ss-surface-2);
-  border-radius: 12px;
-  padding: 2px;
-}
-:root:root .st-editor .wk-min .icon-btn {
-  width: 32px;
-  height: 32px;
-  min-width: 32px;
-  border: 0;
-  background: transparent;
-}
-:root:root .st-editor .wk-min b {
-  min-width: 28px;
-  text-align: center;
-  font: 600 0.9rem/1 var(--font);
-  font-variant-numeric: tabular-nums;
-}
-:root:root .st-editor .wk-more {
-  width: 34px;
-  height: 34px;
-  min-width: 34px;
-  border: 0;
-  background: transparent;
-}
-:root:root .st-editor .wk-menu {
-  border: 1px solid var(--ss-line);
-  border-radius: 14px;
-  box-shadow: var(--ss-sh);
-  background: var(--ss-surface);
-}
-:root:root .st-editor .wk-cov {
-  margin: 0 2px;
-  font: 400 0.8rem/1.4 var(--font);
-  color: var(--ss-muted);
-}
-:root:root .st-editor .wk-add {
-  align-self: flex-start;
-  background: var(--ss-tint);
-  color: var(--accent);
-  border: 0;
-  box-shadow: none;
-  border-radius: 12px;
-  min-height: 40px;
-  padding: 0 14px;
-  font: 600 0.9rem/1 var(--font);
-  width: auto;
-}
-:root:root .st-editor .wk-default {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-}
-:root:root .st-editor .wk-default .btn {
-  background: none;
-  border: 0;
-  box-shadow: none;
-  color: var(--accent);
-  font: 600 0.85rem/1.3 var(--font);
-  padding: 6px 2px;
-  min-height: 0;
-  text-decoration: none;
-}
-:root:root .st-dock {
-  position: fixed;
-  inset-inline: 0;
-  bottom: 0;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px max(16px, env(safe-area-inset-left, 0px)) calc(12px + env(safe-area-inset-bottom, 0px));
-  background: var(--ss-surface);
-  border-top: 1px solid var(--ss-line);
-  box-shadow: 0 -6px 20px rgba(30, 16, 51, 0.06);
-}
-:root:root .st-dock-total {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-:root:root .st-dock-total small {
-  font: 500 0.75rem/1.2 var(--font);
-  color: var(--ss-muted);
-}
-:root:root .st-dock-total b {
-  font: 700 1.15rem/1.2 var(--font);
-}
-:root:root .st-dock .st-primary {
-  min-height: 48px;
-  min-width: 120px;
-  padding: 0 22px;
-  border-radius: 14px;
-  border: 0;
-  background: var(--purple);
-  color: #ffffff;
-  box-shadow: none;
-  font: 600 1rem/1 var(--font);
-}
-@media (min-width: 900px) {
-  :root:root .st-dock {
-    inset-inline-start: var(--side-w, 0px);
-  }
-}
-:root:root .st-editor .wk-chips {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
-}
-:root:root .st-editor .wk-chips .chip {
-  padding: 0;
-  min-width: 0;
-}
-:root:root .wk-editor.st-editor {
-  padding-bottom: 0;
-}
-:root:root .st-dock.wk-dock {
-  position: sticky;
-  inset-inline: auto;
-  bottom: 0;
-  margin: 8px -16px 0;
-  border-radius: 0;
-}
-@media (min-width: 900px) {
-  :root:root .st-dock.wk-dock {
-    margin-inline: 0;
-    border: 1px solid var(--ss-line);
-    border-radius: 18px 18px 0 0;
-  }
-}
-
 /* ================================================================ 4. Empty states */
 :root:root .st-empty {
   display: flex;
@@ -1381,27 +1118,6 @@
   align-items: center;
   gap: 8px;
 }
-:root:root .wk-plan2 .wk-ctl-row .wk-len-step {
-  gap: 2px;
-  flex: none;
-  min-height: 34px;
-  padding: 0 2px;
-  border: 1px solid var(--ss-line);
-  border-radius: 99px;
-  background: var(--ss-surface);
-}
-:root:root .wk-plan2 .wk-ctl-row .wk-len-step .icon-btn {
-  width: 30px;
-  height: 30px;
-  min-width: 30px;
-  border: 0;
-  border-radius: 99px;
-  background: transparent;
-}
-:root:root .wk-plan2 .wk-ctl-row .wk-len-step b {
-  min-width: 4.2em;
-  font-size: 0.9rem;
-}
 :root:root .wk-plan2 .wk-ctl-pill {
   gap: 6px;
   max-width: 100%;
@@ -1466,15 +1182,11 @@
 :root:root .wk-plan2 .wk-da {
   margin: 0;
 }
-:root:root .wk-plan2 .wk-len,
 :root:root .wk-plan2 .wk-focus {
   display: flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
-}
-:root:root .wk-plan2 .wk-len {
-  flex-wrap: nowrap;
 }
 :root:root .wk-plan2 .wk-focus {
   flex-wrap: wrap;
@@ -1494,11 +1206,6 @@
   justify-content: center;
   white-space: nowrap;
 }
-:root:root .wk-plan2 .wk-len .wk-pill {
-  flex: 1 1 0;
-  min-width: 0;
-  padding: 0 4px;
-}
 :root:root .wk-plan2 .wk-pill.on {
   background: var(--ink-c);
   border-color: var(--ink-c);
@@ -1508,44 +1215,6 @@
   background: var(--lilac);
   border-color: var(--lilac);
   color: var(--ink-c);
-}
-:root:root .wk-plan2 .wk-len-unit {
-  flex: none;
-  font: 500 0.8rem/1 var(--font);
-  color: var(--ss-muted);
-}
-/* below 340 px the length row scrolls sideways instead of squeezing */
-@media (max-width: 339px) {
-  :root:root .wk-plan2 .wk-len {
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  :root:root .wk-plan2 .wk-len .wk-pill {
-    flex: none;
-    min-width: 40px;
-  }
-}
-:root:root .wk-plan2 .wk-len-step {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-}
-:root:root .wk-plan2 .wk-len-step .icon-btn {
-  width: 34px;
-  height: 34px;
-  min-width: 34px;
-  border-radius: 10px;
-  border: 1px solid var(--ss-line);
-  background: var(--ss-surface);
-  box-shadow: none;
-  color: var(--ink);
-}
-:root:root .wk-plan2 .wk-len-step b {
-  font: 700 1rem/1 var(--font);
-  min-width: 5.5em;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
 }
 :root:root .wk-plan2 .wk-split {
   display: flex;
@@ -1933,32 +1602,6 @@ html[data-motion='reduced'] .wk-sh { animation: none; }
 html[data-motion='reduced'] .stage-strip .ss-tick.rise { animation: none; }
 html[data-motion='reduced'] .stage-strip .ss-fill { transition: none; }
 
-/* Workout blocks on a phone: the name gets the row (up to two lines, never cut after a few letters) and the
-   minutes stepper moves under it; the why-chip shrinks with an ellipsis instead of running past the card. */
-:root:root .st-editor .wk-name b {
-  white-space: normal;
-  overflow-wrap: break-word;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
-:root:root .st-editor .wk-why-row .wk-why {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-@media (max-width: 480px) {
-  :root:root .st-editor .wk-block {
-    grid-template-columns: auto 1fr auto;
-    grid-template-areas: 'drag name more' 'drag min min';
-    row-gap: 6px;
-  }
-  :root:root .st-editor .wk-min {
-    justify-self: start;
-  }
-}
 /* SPEC-FINGERING §8.2 / §14.5: the report line under the verdict (calibration accounts in shadow mode), the slip mark's
    clause with Undo, the "Positions" chip and the Settings card's list. Small, muted, one line each. */
 :root:root .fg-report,

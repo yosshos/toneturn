@@ -172,13 +172,6 @@ function coreOrder(priorities: DomainId[] | null | undefined): LessonId[] {
   return out;
 }
 
-/** How much an area's skills are pulled forward in Today's plan (rating points), by the player's rank. */
-export function priorityBoost(priorities: DomainId[] | null | undefined, area: DomainId): number {
-  if (!priorities || !priorities.length) return 0;
-  const i = priorities.indexOf(area);
-  return i < 0 ? 0 : [220, 140, 70, 25, 0][i] ?? 0;
-}
-
 /** Settings the intake sets (the screen applies them; the player can change each one later). */
 export function intakeSettings(i: Intake): {
   track: Track;

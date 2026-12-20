@@ -14,7 +14,7 @@ import { headX } from './NoteViews';
 import { VF_ORNAMENT } from '../engine/ornaments';
 import { graceGroup, markVoice2, signAfterGrace } from './vfGrace';
 import type { SungFrame } from '../engine/sing';
-import { ARROW_MIN_SEC, BLIND_REF, diatonicPos, LINE_BLIND_COLOR, LINE_COLOR, lineTier, lineWidth, rmsRange, sungLinePoints, timeToQ, type LineTier } from '../engine/sungLine';
+import { ARROW_MIN_SEC, LINE_BLIND_COLOR, LINE_COLOR, lineTier, lineWidth, rmsRange, sungLinePoints, timeToQ, blindTraceY, clampTraceY, type LineTier } from '../engine/sungLine';
 import { cursorPos, scoreFitWidth, sysScrollTop, type ScoreGeometry } from '../engine/piece/scoreCursor';
 import { placeSign, type Box } from '../engine/notation/signPlace';
 import { ordEn, passOf, repeatBarlines, repeatCueAt, repeatJumps, type RepeatStyle } from '../engine/piece/repeats';
@@ -703,8 +703,8 @@ function SungLayer({ geo, bars, piece, sung, marks }: { geo: ScoreGeometry; bars
     const xy = pts.map((p) => {
       const a = at(qOf(p.t));
       // hidden notes: the sung pitch's own staff place against a fixed line (B4), nothing taken from the hidden note
-      if (sung.blind) return a ? { x: a.x, y: headY(a.top, BLIND_REF) - ((diatonicPos(p.sung + sung.shift) - diatonicPos(BLIND_REF)) * sp) / 2, sys: a.sys } : null;
-      return a ? { x: a.x, y: headY(a.top, sung.targets[p.i] + sung.shift) - (p.off * sp) / 2, sys: a.sys } : null;
+      if (sung.blind) return a ? { x: a.x, y: blindTraceY(p.sung, sung.shift, a.top, sp), sys: a.sys } : null;
+      return a ? { x: a.x, y: clampTraceY(headY(a.top, sung.targets[p.i] + sung.shift) - (p.off * sp) / 2, a.top, sp), sys: a.sys } : null;
     });
     type Run = { tier: LineTier | 'blind'; k: number; t0: number };
     let run: Run | null = null;

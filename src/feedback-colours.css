@@ -97,3 +97,9 @@
 :root:root:root[data-theme] .orb-row .orb:is(.retry, .reveal) { background: var(--fb-wrong); color: var(--fb-wrong-on); }
 :root:root:root[data-theme] .rounds .pill:is(.correct, .correct-retry) { background: var(--fb-right); }
 :root:root:root[data-theme] .rounds .pill:is(.revealed, .skipped) { background: var(--fb-wrong); }
+
+/* ---------------------------------------------------------------- rapid-fire items (one note at a time): the flash only */
+:root:root:root[data-theme] .feedback.rapid { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 40px; padding: 6px 12px; animation: count-pop 0.28s ease-out; }
+:root:root:root[data-theme] .feedback.rapid > .fb-mark { margin-inline-end: 0; }
+:root:root:root[data-theme] .feedback.rapid b { font-size: 1.15rem; }
+@media (prefers-reduced-motion: reduce) { :root:root:root[data-theme] .feedback.rapid { animation: none; } }

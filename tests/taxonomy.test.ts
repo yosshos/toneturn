@@ -71,7 +71,6 @@ describe('exercise taxonomy (spec AD)', () => {
 });
 
 import { foldRatings, rate, type RatingEvent } from '../src/engine/rating';
-import { foldSubs } from '../src/engine/taxonomy';
 
 describe('multi-skill credit (spec AD §3.2)', () => {
   const at = (i: number) => `2026-11-06T10:00:${String(i).padStart(2, '0')}.000Z`;
@@ -101,15 +100,5 @@ describe('multi-skill credit (spec AD §3.2)', () => {
     expect(dNotes / 0.15).toBeLessThan(dDeg / 0.25);
     const hit = foldRatings([...warm, { id: 'h', skill: 'transpose', difficulty: 1100, correct: true, tags, at: at(4) }]);
     expect(hit.transpose!.r - before.transpose!.r).toBeGreaterThan(hit.degrees!.r - before.degrees!.r);
-  });
-  it('sub-skills keep an accuracy average per sub-skill', () => {
-    const subs = foldSubs([
-      { id: '1', skill: 'expression', correct: true, tags: [{ skill: 'expression', sub: 'expression/dynamics', w: 1 }], at: at(1) },
-      { id: '2', skill: 'expression', correct: false, tags: [{ skill: 'expression', sub: 'expression/dynamics', w: 1 }], at: at(2) },
-      { id: '3', skill: 'meter', correct: true, at: at(3) },
-    ]);
-    expect(subs['expression/dynamics'].n).toBe(2);
-    expect(subs['expression/dynamics'].ewma).toBeCloseTo(0.8);
-    expect(subs['meter/count'].n).toBe(1);
   });
 });

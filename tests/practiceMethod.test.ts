@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { LIMITS, preset, total } from '../src/engine/workout2';
 import {
   canComplete, completeStep, CONCEPT_TUNE_LEVELS, conceptOf, DEFAULT_TUNE_LEVELS, listenCard, loadLickFlows, loadMemo, memoProgress, MEMO_STEPS, moveTune, newLickFlow, newMemo, saveLickFlows, saveMemo, slotLabelOf, stepCards, toggleMemoStep, tuneSlotLevels, tunesIn, withKeyStars, type KV, type SlotItem,
 } from '../src/engine/practiceMethod';
@@ -11,16 +10,7 @@ const fakeKV = (): KV & { m: Map<string, string> } => {
 };
 
 describe('four-slot session (Siskind, A11 / C6)', () => {
-  it('the preset: technique → transposition → tunes → recordings, summing to the total', () => {
-    for (const T of [5, 10, 12, 20, 30, 60]) {
-      const bs = preset('four-slot', T, []);
-      expect(bs.map((b) => b.target.kind)).toEqual(['area', 'strengthen', 'game', 'practice']);
-      expect(bs[0].target).toEqual({ kind: 'area', area: 'instrument' });
-      expect(bs[2].id.startsWith('tunes-')).toBe(true);
-      expect(bs[3].id.startsWith('listen-')).toBe(true);
-      expect(total(bs)).toBe(Math.max(T, 4 * LIMITS.minBlock));
-      expect(bs.every((b) => b.minutes >= LIMITS.minBlock)).toBe(true);
-    }
+  it('a four-slot block is named by its id', () => {
     expect(slotLabelOf('tunes-1')?.en).toBe('Tunes');
     expect(slotLabelOf('listen-1')?.he).toBeTruthy();
     expect(slotLabelOf('area-1')).toBeNull();

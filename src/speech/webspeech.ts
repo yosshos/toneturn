@@ -66,7 +66,8 @@ export class WebSpeechTranscriber implements SpeechTranscriber {
 
     const rec = new Ctor();
     rec.lang = opts.lang;
-    rec.continuous = false;
+    // a spoken sequence is held open through the pauses between its items (ListenOptions.hold); one phrase ends at its pause
+    rec.continuous = !!opts.hold;
     rec.interimResults = true;
     rec.maxAlternatives = 5;
     this.current = rec;
@@ -79,10 +80,14 @@ export class WebSpeechTranscriber implements SpeechTranscriber {
       let finalAlts: string[] | null = null;
       let lastInterim = '';
       let timer: ReturnType<typeof setTimeout> | undefined;
+      /** Held mode: every segment so far (its alternatives, best first). */
+      let segs: string[][] = [];
+      let gap: ReturnType<typeof setTimeout> | undefined;
       const finish = (r: ListenResult) => {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
+        clearTimeout(gap);
         opts.signal.removeEventListener('abort', onAbort);
         resolve(r);
       };
@@ -108,6 +113,27 @@ export class WebSpeechTranscriber implements SpeechTranscriber {
       };
       rec.onspeechstart = () => opts.onSpeech?.();
       rec.onresult = (e) => {
+        if (opts.hold) {
+          segs = [];
+          for (let i = 0; i < e.results.length; i++) {
+            const alts: string[] = [];
+            for (let j = 0; j < e.results[i].length; j++) alts.push(e.results[i][j].transcript);
+            segs.push(alts);
+          }
+          const text = segs.map((a) => a[0] ?? '').join(' ').trim();
+          if (text) opts.onInterim?.(text);
+          clearTimeout(gap);
+          const stop = () => {
+            try {
+              rec.stop();
+            } catch {
+              /* ignore */
+            }
+          };
+          if (text && opts.hold.done(text)) stop();
+          else if (text) gap = setTimeout(stop, opts.hold.gapMs);
+          return;
+        }
         for (let i = e.resultIndex; i < e.results.length; i++) {
           const res = e.results[i];
           if (res.isFinal) {
@@ -128,6 +154,13 @@ export class WebSpeechTranscriber implements SpeechTranscriber {
       rec.onend = () => {
         resolveEnded();
         if (this.current === rec) this.current = null;
+        if (opts.hold && segs.length) {
+          // the whole sequence, said as it was heard; the last segment's other guesses are the other alternatives
+          const head = segs.slice(0, -1).map((a) => a[0] ?? '');
+          const last = segs[segs.length - 1];
+          const alts = last.map((a) => [...head, a].join(' ').trim()).filter(Boolean);
+          if (alts.length) return finish({ kind: 'result', alternatives: alts });
+        }
         if (finalAlts && finalAlts.some((a) => a.trim())) finish({ kind: 'result', alternatives: finalAlts });
         else if (lastInterim.trim()) finish({ kind: 'result', alternatives: [lastInterim] });
         else finish({ kind: 'silence' });

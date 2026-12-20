@@ -138,6 +138,9 @@ export interface TodayEdits {
   byCourse?: Partial<Record<CourseId, Block[]>>;
   /** The card's focus per course today (absent = my plan). */
   focus?: Partial<Record<CourseId, SessionFocus>>;
+  /** SPEC-WORKOUT-PICKER (owner 2026-12-20): today's length per course, set from the minutes chip for today only (the plan
+   *  re-splits at it by the same allocation; absent = the daily length). */
+  minutes?: Record<string, number>;
 }
 
 /** The course's own edits today, or null. */
@@ -161,8 +164,22 @@ export function withTodayEdits(wt: TodayEdits | undefined, day: string, course: 
   const fo: Partial<Record<CourseId, SessionFocus>> = { ...(same?.focus ?? {}) };
   if (focus === 'plan') delete fo[course];
   else if (focus) fo[course] = focus;
-  if (!Object.keys(byCourse).length && !Object.keys(fo).length) return undefined;
-  return { day, byCourse, ...(Object.keys(fo).length ? { focus: fo } : {}) };
+  const mi = same?.minutes ?? {};
+  if (!Object.keys(byCourse).length && !Object.keys(fo).length && !Object.keys(mi).length) return undefined;
+  return { day, byCourse, ...(Object.keys(fo).length ? { focus: fo } : {}), ...(Object.keys(mi).length ? { minutes: mi } : {}) };
+}
+/** Today's length in a course (the minutes chip, today only); null = the daily length. */
+export const todayMinutesFor = (wt: TodayEdits | undefined, day: string, course: CourseId): number | null => (wt && wt.day === day ? (wt.minutes?.[course] ?? null) : null);
+/** Write (or clear, with null) one course's length for today, in the same today-edit slot; its edits and focus are kept. */
+export function withTodayMinutes(wt: TodayEdits | undefined, day: string, course: CourseId, minutes: number | null): TodayEdits | undefined {
+  const same = wt && wt.day === day ? wt : undefined;
+  const mi: Record<string, number> = { ...(same?.minutes ?? {}) };
+  if (minutes === null) delete mi[course];
+  else mi[course] = minutes;
+  const base = withTodayEdits(same, day, course, todayEditsFor(same, day, course));
+  const rest = { day, byCourse: base?.byCourse ?? {}, ...(base?.focus ? { focus: base.focus } : {}) };
+  if (!Object.keys(rest.byCourse).length && !rest.focus && !Object.keys(mi).length) return undefined;
+  return { ...rest, ...(Object.keys(mi).length ? { minutes: mi } : {}) };
 }
 
 /** The resume slot of today's run in a course. */

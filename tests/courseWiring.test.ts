@@ -674,8 +674,8 @@ const RATCHETS: Record<string, { re: RegExp; scope?: Scope }> = {
 /** Reviewed raises above the base ceilings (empty: none). */
 
 // (engine/challenge.ts courseKeyedLiteral 1, CHAL_NPS_REF: reviewed in P3, main has it since 0.198.1)
-const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [
-];
+// (the six 2026-12-19/20 raises — VocabLicks, lickShared, lickRungs, drillSettings, dailyPlan SOURCE_OF — main has since 0.233.0)
+const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [];
 
 /** Reviewed pattern edits against the base (stale once main has the new pattern). */
 const PATTERN_CHANGES: { ratchet: string; why: string }[] = [];
@@ -1119,7 +1119,6 @@ const LITERAL_LISTS: ListSite[] = [
   { file: 'ui/ProgressOverTime.tsx', anchor: 'if (course && ', name: 'per-course lick filter', rule: 'courses-with:HubInst' },
   { file: 'ui/TeachPhrase.tsx', anchor: '{(', after: '<select value={inst} onChange={(e) => set({ inst', name: 'phrase instrument chips', rule: 'union:LickInstrument' },
   { file: 'ui/TodayCards.tsx', anchor: 'export const PITCH_MEMORY_COURSES: CourseId[] = ', name: 'PITCH_MEMORY_COURSES', decide: 'PITCH_MEMORY_COURSES', space: 'course', why: 'Ear / voice card' },
-  { file: 'ui/Workout.tsx', anchor: '{(', after: '<div className="wk-presets" role="group">', name: 'workout presets', content: 'preset ids, not courses' },
   { file: 'ui/encore/Challenge.tsx', anchor: '{(', after: '<div className="chl-scroll-x" data-gfilters="1">', name: 'challenge instrument chips', rule: 'union:LickInstrument' },
   { file: 'ui/paper/Gallery.tsx', anchor: 'export const MOTION_SET = ', name: 'MOTION_SET', content: 'design gallery icon ids' },
   { file: 'ui/paper/Gallery.tsx', anchor: '', after: ').map(([cls, bg, st]) =>', name: 'gallery sample', content: 'design gallery icon ids' },

@@ -5,7 +5,7 @@ import { isoMeta } from '../engine/drills/isoLatin';
 import { unspoken } from '../speech/speakable';
 import { learnedAnswer } from '../engine/learnedVoice';
 import { spellMidi } from '../engine/aids';
-import { pcFromKey, placeKey, type Answer, type IntroStep, type LessonDef, type LessonId, type Question } from '../engine/lesson';
+import { parsePlaceKey, pcFromKey, placeKey, type Answer, type IntroStep, type LessonDef, type LessonId, type Question } from '../engine/lesson';
 import { displayNote, pcValue, spokenMajorKey, spokenNote, type Naming, type PitchClass } from '../engine/pitch';
 import type { SungResult } from '../engine/sing';
 import type { Remark } from '../engine/feedback';
@@ -444,9 +444,8 @@ export function capWords(text: string, max = SUMMARY_WORDS): string {
 function placeNames(q: Extract<Question, { kind: 'place' }>, key: string, nm: Naming, l: Lang): string[] {
   if (!key) return [];
   const keyPc = q.staff?.key ?? null;
-  return key.split('.').map((x) => {
-    const m = Number(x.split(':')[0]);
-    if (!Number.isFinite(m)) return x;
+  return parsePlaceKey(key).map(({ m }) => {
+    if (!Number.isFinite(m)) return '';
     const s = spellMidi(q.match === 'pc' ? 60 + m : m, keyPc);
     const name = displayNote({ letter: s.letter as PitchClass['letter'], acc: s.acc }, nm, l);
     // the exact octave counts (reading on the staff, finding the key): say which one — middle C is C4
@@ -460,6 +459,8 @@ function placeNames(q: Extract<Question, { kind: 'place' }>, key: string, nm: Na
  */
 export function feedbackAnswerText(q: Question, a: Answer, l: Lang, nm: Naming = 'letter'): string {
   if (q.kind === 'degree-seq') return String(a).split('-').join(' ');
+  // a note sequence is spelled in the player's naming (♯ / ♭, Hebrew names), never as its keys ("F1.E0.D0")
+  if (q.kind === 'name-seq') return answerShort(q, a, l, nm);
   if (q.kind === 'place') return placeNames(q, String(a), nm, l).join(' ');
   if (q.kind === 'sing' || q.kind === 'sing-seq' || q.kind === 'sing-run') return '';
   if (typeof a === 'number') return String(a);
@@ -775,7 +776,7 @@ function parseAnswerRaw(q: Question, alternatives: string[], inputNaming: Naming
     case 'sing':
       return { kind: 'unrecognized', heard: alternatives[0] ?? '' };
     case 'degree-seq':
-      return parseAlternatives(alternatives, parseDegreeSequence);
+      return parseAlternatives(alternatives, parseDegreeSequence, seqComplete(q));
     case 'interval':
       return parseAlternatives(alternatives, parseInterval);
     case 'inversion':
@@ -789,7 +790,7 @@ function parseAnswerRaw(q: Question, alternatives: string[], inputNaming: Naming
     case 'run-id':
       return q.aspect === 'material' ? parseAlternatives(alternatives, parseRunMaterial) : parseAlternatives(alternatives, parseRunShape);
     case 'name-seq':
-      return parseAlternatives(alternatives, (t) => parseNoteNameSequence(t, inputNaming));
+      return parseAlternatives(alternatives, (t) => parseNoteNameSequence(t, inputNaming), seqComplete(q));
     case 'seventh':
       return parseAlternatives(alternatives, parseSeventh);
     case 'progression':
@@ -809,6 +810,56 @@ function parseAnswerRaw(q: Question, alternatives: string[], inputNaming: Naming
       return { kind: 'unrecognized', heard: alternatives[0] ?? '' };
     }
   }
+}
+
+// ---------------------------------------------------------------- rapid-fire items (a mode of the shared question frame)
+
+/**
+ * Rapid-fire item types (owner 2026-12-20: "find the note on the staff and play it", five of them, each answered with a long
+ * spoken feedback before the next): ONE note found and played / tapped per question. Their feedback is the flash only —
+ * the chime, a green / red mark, the right note named when it was missed — and the next note comes at once; the summary
+ * waits for the end (the debrief). The rule reads the question, never a topic: every module that asks one note at a time
+ * gets it from the one frame (controller.evaluate, Lesson FeedbackBanner).
+ */
+export function isRapidFire(q: Question): boolean {
+  return q.kind === 'place' && q.match === 'exact' && q.target.length === 1;
+}
+/** How long a rapid-fire flash stays before the next note (ms): a hit, a miss that tries again, the right note shown. */
+export const RAPID_MS = { hit: 280, retry: 420, reveal: 900 } as const;
+
+// ---------------------------------------------------------------- spoken sequences (the notes / degrees said in order)
+
+/** How many items a spoken sequence answer asks for (the question says it: "three notes"), else null. */
+export function seqAsked(q: Question): number | null {
+  return q.kind === 'name-seq' ? q.names.length : q.kind === 'degree-seq' ? q.degrees.length : null;
+}
+/** The items of a parsed sequence answer ("F1.E0.D0", "1-3-5"). */
+export const seqCount = (q: Question, value: unknown): number => (value === undefined || value === null || value === '' ? 0 : String(value).split(q.kind === 'name-seq' ? '.' : '-').length);
+/** A recognizer guess with every asked item beats a shorter one (it never reads the expected answer: only how many). */
+const seqComplete = (q: Question) => (v: Answer) => seqCount(q, v) === seqAsked(q);
+
+/**
+ * How the recognizer holds a spoken sequence open (ListenOptions.hold): through the pauses between the items, until the
+ * words parse to every asked item, or 1.6 s of quiet. undefined for every other question.
+ */
+export function holdFor(q: Question, inputNaming: InputNaming = 'letter', inputLang?: LocaleCode | null): { done: (text: string) => boolean; gapMs: number } | undefined {
+  const asked = seqAsked(q);
+  if (asked === null) return undefined;
+  return {
+    gapMs: 1600,
+    done: (text) => {
+      const r = parseAnswer(q, [text], inputNaming, inputLang);
+      return r.kind === 'answer' && seqCount(q, r.value) >= asked;
+    },
+  };
+}
+
+/** A sequence that came back short ("F sharp" of three notes): not a wrong answer — say what was heard and ask for all. */
+export function partialText(q: Question, value: Answer, l: Lang, nm: Naming = 'letter'): string {
+  const n = seqAsked(q) ?? 0;
+  const said = q.kind === 'name-seq' ? namesWords(String(value).split('.'), nm, l) : String(value).split('-').map((d) => deg(Number(d), l)).join(', ');
+  const what = q.kind === 'name-seq' ? (l === 'en' ? 'notes' : 'תווים') : l === 'en' ? 'degrees' : 'דרגות';
+  return l === 'en' ? `I heard ${said}. Say all ${n} ${what}, in order.` : `שמעתי ${said}. אמרו את כל ${n} ה${what}, לפי הסדר.`;
 }
 
 export function correctText(q: Question, l: Lang, firstTry: boolean, nm: Naming = 'letter'): string {

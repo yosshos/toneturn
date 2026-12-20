@@ -1512,10 +1512,6 @@
 :root:root main[data-gframe].groove-trainer .gt-pad.hit {
   background: color-mix(in srgb, var(--gc) 40%, var(--bg));
 }
-:root:root main[data-gframe].groove-trainer .gt-pad .tap-countdown {
-  font-family: var(--font);
-  font-weight: 700;
-}
 :root:root main[data-gframe].groove-trainer .gt-tempo {
   display: flex;
   align-items: center;

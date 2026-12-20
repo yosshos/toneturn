@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.234.0',
+    date: '2026-12-20',
+    en: ['Today: when no piece is in progress, the Repertoire block offers three picks (pieces, études or standards with a role)', 'Today: choose the tracks for today (All, Classical, Jazz) and tap the minutes to change the length for today', 'Practise something else: a link from Today to Practice', 'One automatic plan: the old block editor is gone'],
+    he: ['היום: כשאין יצירה בעבודה, בלוק הרפרטואר מציע שלוש בחירות (יצירות, אטיודים או סטנדרטים עם תפקיד)', 'היום: בחירת מסלולים להיום (הכל, קלאסי, ג׳אז) ולחיצה על הדקות משנה את אורך האימון של היום', 'לתרגל משהו אחר: קישור מהיום למסך התרגול', 'תוכנית אוטומטית אחת: עורך הבלוקים הישן הוסר'],
+  },
+  {
     version: '0.233.1',
     date: '2026-12-20',
     en: ['Piece practice: a clean screen during the whole take (only Pause, Listen and Clear marks), feedback in a small floating line; nothing comes back after Resume', 'MIDI: the take no longer ends before the last notes of a passage', 'One more étude: Czerny Op. 299 No. 6'],
