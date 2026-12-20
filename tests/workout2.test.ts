@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { buildPath, type PathInput } from '../src/engine/path';
-import { add, addSession, canRescale, coverage, LIMITS, move, nextForBlock, preset, remove, rescale, setMinutes, startRun, suggestWorkout, total, validateTemplate, type Block } from '../src/engine/workout2';
+import { addSession, canRescale, LIMITS, nextForBlock, rescale, startRun, suggestWorkout, total, type Block } from '../src/engine/workout2';
 
 const now = new Date('2026-11-07T12:00:00Z');
 const pin: PathInput = { track: 'hobby', hidden: [], noSing: false, noMic: false, priorities: ['time', 'pitch', 'memory', 'reading', 'voice', 'creative', 'instrument'], packs: [], plays: [], minutes: 10, ratings: {}, events: [], facts: {}, keep: [], reviewDue: 0, now };
@@ -34,25 +34,6 @@ describe("today's workout (spec AH)", () => {
     }
     expect(canRescale([{ id: 'a', target: { kind: 'path' }, minutes: 10, locked: true }, { id: 'b', target: { kind: 'warmup' }, minutes: 2 }], 5)).toBe(false);
   });
-  it('edits: minutes, move, remove (never the last), add', () => {
-    let bs = sugg(10, { reviewsDue: 2 });
-    const m0 = bs[0].minutes;
-    bs = setMinutes(bs, bs[0].id, 5);
-    expect(bs[0].minutes).toBe(5);
-    expect(total(bs)).toBe(10 - m0 + 5);
-    const first = bs[0].id;
-    bs = move(bs, first, 1);
-    expect(bs[1].id).toBe(first);
-    bs = add(bs, { kind: 'topic', topic: 'intervals-all' }, 3);
-    expect(bs.at(-1)!.target).toEqual({ kind: 'topic', topic: 'intervals-all' });
-    let one: Block[] = [bs[0]];
-    one = remove(one, one[0].id);
-    expect(one).toHaveLength(1);
-  });
-  it('presets keep the total', () => {
-    for (const p of ['ear', 'rhythm', 'reading', 'voice', 'instrument', 'mistakes', 'suggested'] as const) expect(total(preset(p, 15, sugg(15)))).toBe(15);
-    expect(total(preset('quick5', 15, sugg(15)))).toBe(5);
-  });
   it('blocks serve path steps of the current unit first (§9.1), the Path block in order', () => {
     const cur = view.units.find((u) => u.status === 'current')!;
     const area = cur.steps.find((x) => x.step.kind !== 'check')!.step.domain;
@@ -62,12 +43,6 @@ describe("today's workout (spec AH)", () => {
     const pathNext = nextForBlock({ id: 'p', target: { kind: 'path' }, minutes: 3 }, view, new Set());
     expect(pathNext && 'step' in pathNext && pathNext.step.step.id).toBe(cur.steps[0].step.id);
   });
-  it('coverage: the suggestion covers a good part of the current unit', () => {
-    const c = coverage(sugg(20), view);
-    expect(c.unitN).toBe(1);
-    expect(c.covered).toBeGreaterThan(0);
-    expect(c.covered).toBeLessThanOrEqual(c.open);
-  });
   it('the run: time-boxed blocks, active time capped per item', () => {
     let r = startRun('2026-11-07', [{ id: 'a', target: { kind: 'path' }, minutes: 2 }, { id: 'b', target: { kind: 'warmup' }, minutes: 2 }]);
     r = addSession(r, 30 * 60000, 1, 1); // a long idle session counts at most 60 s per item
@@ -76,10 +51,5 @@ describe("today's workout (spec AH)", () => {
     expect(r.at).toBe(1);
     r = addSession(r, 200000, 6, 6);
     expect(r.finished).toBe(true);
-  });
-  it('template validation drops what no longer exists (W6)', () => {
-    const t: Block[] = [{ id: 'a', target: { kind: 'area', area: 'voice' }, minutes: 3 }, { id: 'b', target: { kind: 'topic', topic: 'gone' }, minutes: 3 }, { id: 'c', target: { kind: 'path' }, minutes: 4 }];
-    // An area block is kept: no area can be left out (SPEC-DAILY-ALLOCATION DA-LEAVE-1, owner 2026-12-03).
-    expect(validateTemplate(t, { topics: new Set(['intervals-all']), hidden: [], games: new Set() }).map((b) => b.id)).toEqual(['a', 'c']);
   });
 });

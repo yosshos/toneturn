@@ -1,8 +1,9 @@
 // SPEC-MULTI-TRACK v0.2 §3.1, §3.6 (owner Q3, Q8 2026-12-15), MT7 engine: the lead track rotation and the per-track ledger.
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
-import { dayRowsOf, leadShareOf, leadTrackOf, leadWeights, ledgerFromDays, ledgerMinutes, logTrackMinutes, minutesByTrack, neglectedTrack, swapLead, leadPicked, weekTrackMinutes, type TrackMinutes } from '../src/engine/leadTrack';
+import { dayRowsOf, leadShareOf, leadTrackOf, leadWeights, ledgerFromDays, ledgerMinutes, logTrackMinutes, minutesByTrack, neglectedTrack, leadPicked, weekTrackMinutes, trackFilterChips, trackChoiceOf, withTrackChoice, sessionTrackWeights, type LeadState, type TrackMinutes } from '../src/engine/leadTrack';
 import { axesOf } from '../src/engine/dailyAllocation';
+import { sharedAreaIds } from '../src/engine/subAreas';
 import type { DayCreditDay } from '../src/engine/dayCredit';
 
 const T2 = ['jazz', 'classical'] as const;
@@ -63,15 +64,15 @@ describe('MT7: who leads', () => {
     ledger = logTrackMinutes(ledger, { c: 'keys', t: before, s: day(2), d: day(2), m: 30 });
     expect(leadTrackOf({ course: 'keys', tracks: T2, session: day(2), ledger }).lead).toBe(before);
   });
-  it('the one-tap swap: the next track leads this session, with no question; it leads again soon', () => {
+  it('§12.1 one track chosen for today: it leads (all its V and O minutes); the ledger catches up the next session', () => {
     const ledger = played([], 1, 'jazz', 'classical');
     const today = leadTrackOf({ course: 'keys', tracks: T2, session: day(2), ledger });
     expect(today.lead).toBe('classical');
-    const st = swapLead(null, T2, day(2), today.lead);
-    expect(leadTrackOf({ course: 'keys', tracks: T2, session: day(2), ledger, state: st })).toEqual({ lead: 'jazz', reason: 'swap' });
-    // the learner played Jazz; Classical is now behind and leads the next session
-    const l2 = played(ledger, 2, 'jazz', 'classical');
-    expect(leadTrackOf({ course: 'keys', tracks: T2, session: day(3), ledger: l2, state: st }).lead).toBe('classical');
+    const st = withTrackChoice(null, T2, day(2), 'jazz');
+    expect(leadTrackOf({ course: 'keys', tracks: T2, session: day(2), ledger, state: st })).toEqual({ lead: 'jazz', reason: 'only' });
+    // the learner played Jazz only (minutes as played); Classical is now behind and leads the next session (today only)
+    const l2 = played(ledger, 2, 'jazz', 'classical', 20, 0);
+    expect(leadTrackOf({ course: 'keys', tracks: T2, session: day(3), ledger: l2, state: st })).toEqual({ lead: 'classical', reason: 'ledger' });
   });
   it('a change of main reopens the rotation with the new main', () => {
     const ledger = played(played([], 1, 'jazz', 'classical'), 2, 'classical', 'jazz');
@@ -105,5 +106,60 @@ describe('MT7: the plan weighs the areas by the lead', () => {
     expect(sh(cl, 'technique')).toBe(sh(eq, 'technique'));
     expect(sh(jz, 'comping')).toBeGreaterThan(sh(cl, 'comping'));
     expect(sh(cl, 'repertoire')).toBeGreaterThan(sh(jz, 'repertoire'));
+  });
+});
+
+describe('SPEC-WORKOUT-PICKER §12.1: the track filter for today', () => {
+  const T3 = ['jazz', 'classical', 'pop'] as const;
+  it('the chips come from the track record: All + one per track, in order; none with one track', () => {
+    expect(trackFilterChips(T2)).toEqual(['all', 'jazz', 'classical']);
+    expect(trackFilterChips(T3)).toEqual(['all', 'jazz', 'classical', 'pop']);
+    expect(trackFilterChips(['classical'])).toEqual([]);
+    expect(trackFilterChips([])).toEqual([]);
+    expect(trackFilterChips(['jazz', 'jazz'])).toEqual([]);
+  });
+  it('the choice lasts today only, and a track no longer in the record reads as All', () => {
+    const st = withTrackChoice(null, T3, day(5), 'pop');
+    expect(trackChoiceOf(st, T3, day(5))).toBe('pop');
+    expect(trackChoiceOf(st, T3, day(6))).toBe('all');
+    expect(trackChoiceOf(st, T2, day(5))).toBe('all');
+    expect(trackChoiceOf(null, T3, day(5))).toBe('all');
+    // a track outside the record is never stored; one track: nothing to filter
+    expect(withTrackChoice(null, T2, day(5), 'pop')).toEqual({});
+    expect(withTrackChoice(null, ['jazz'], day(5), 'jazz')).toEqual({});
+  });
+  it('All is the lead rule unchanged: same lead and weights as with no state at all', () => {
+    const ledger = played(played([], 1, 'jazz', 'classical'), 2, 'classical', 'jazz', 20, 2);
+    const plain = leadTrackOf({ course: 'keys', tracks: T2, session: day(3), ledger });
+    const st = withTrackChoice(withTrackChoice(null, T2, day(3), 'classical'), T2, day(3), 'all');
+    expect(leadTrackOf({ course: 'keys', tracks: T2, session: day(3), ledger, state: st })).toEqual(plain);
+    expect(sessionTrackWeights(T2, plain)).toEqual(leadWeights(T2, plain.lead));
+    // a pre-§12.1 stored swap is ignored (it never named a session in the future)
+    const old = { swap: { s: day(3), to: 'jazz' } } as unknown as LeadState;
+    expect(leadTrackOf({ course: 'keys', tracks: T2, session: day(3), ledger, state: old })).toEqual(plain);
+    expect(withTrackChoice(old, T2, day(3), 'all')).toEqual({});
+  });
+  it('All again gives back the lead picked before the filter (the lead memory is kept)', () => {
+    const st0 = leadPicked(null, T2, day(4), 'classical');
+    const st1 = withTrackChoice(st0, T2, day(4), 'jazz');
+    expect(leadTrackOf({ course: 'keys', tracks: T2, session: day(4), state: st1 }).lead).toBe('jazz');
+    expect(leadPicked(st1, T2, day(4), 'jazz')).toEqual(st1);
+    const st2 = withTrackChoice(st1, T2, day(4), 'all');
+    expect(leadTrackOf({ course: 'keys', tracks: T2, session: day(4), state: st2 })).toEqual({ lead: 'classical', reason: 'rotation' });
+  });
+  it('one track takes all the V and O minutes; the S areas keep their share', () => {
+    const eq = axesOf('keys', ['jazz', 'classical']);
+    const w = sessionTrackWeights(T2, { lead: 'jazz', reason: 'only' });
+    expect(w).toEqual({ jazz: 1, classical: 0 });
+    const jz = axesOf('keys', ['jazz', 'classical'], undefined, w);
+    const solo = axesOf('keys', ['jazz']);
+    const sh = (xs: typeof eq, id: string) => xs.find((a) => a.id === id)?.share ?? 0;
+    expect(sh(jz, 'technique')).toBe(sh(eq, 'technique'));
+    // every V and O area gets the chosen track's own share (as if it were the only track); the S areas the equal mean
+    const S = new Set(sharedAreaIds());
+    for (const a of jz) expect(a.share).toBeCloseTo(S.has(a.id) ? sh(eq, a.id) : sh(solo, a.id), 9);
+    // the other track's own areas drop out today
+    const clOnly = axesOf('keys', ['classical']).filter((a) => !solo.some((b) => b.id === a.id)).map((a) => a.id);
+    for (const id of clOnly) expect(sh(jz, id)).toBe(0);
   });
 });

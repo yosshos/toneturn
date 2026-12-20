@@ -1,6 +1,6 @@
 // Intake questionnaire: tracks, the personal path order, Today's plan and placement follow the player's priorities.
 import { describe, expect, it } from 'vitest';
-import { intakeSettings, LESSON_AREA, personalOrder, PREREQ, priorityBoost, trackOf, voiceTypeOf, type Intake } from '../src/engine/intake';
+import { intakeSettings, LESSON_AREA, personalOrder, PREREQ, trackOf, voiceTypeOf, type Intake } from '../src/engine/intake';
 import { LESSON_ORDER } from '../src/engine/lesson';
 import { placementSkills } from '../src/engine/placement';
 
@@ -62,10 +62,6 @@ describe('intake: personal path order', () => {
 });
 
 describe('intake: Today and placement follow the order', () => {
-  it('the top area gets the priority boost (the old planner card that read it left with engine/workout.ts)', () => {
-    expect(priorityBoost(['voice', 'time', 'pitch', 'memory', 'reading'], 'voice')).toBeGreaterThan(priorityBoost(['voice', 'time', 'pitch', 'memory', 'reading'], 'reading'));
-    expect(priorityBoost(null, 'pitch')).toBe(0);
-  });
   it('placement measures the top area first', () => {
     const s = placementSkills({ singing: false, priorities: ['time', 'reading', 'pitch', 'memory', 'voice'] });
     expect(['rhythm-dictation', 'rhythm-reading', 'tempo']).toContain(s[0]);

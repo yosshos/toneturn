@@ -28,7 +28,7 @@ export const KEEP_SETTINGS: readonly (keyof Settings)[] = [...new Set<keyof Sett
   'voiceRange',
   // so is the hand span (SPEC-REPERTOIRE-READING §2.8)
   'handSpan',
-  'keepTakes', 'keepTakeNotes', 'syncTakeNotes', 'myCharts', 'customDrills', 'lickBook', 'ownFingering', 'workoutTemplates', 'teacherPlans', 'shareStats',
+  'keepTakes', 'keepTakeNotes', 'syncTakeNotes', 'myCharts', 'customDrills', 'lickBook', 'ownFingering', 'teacherPlans', 'shareStats',
   // TV §4.2: the streak's dated targets, their live values and DA's pace survive an epoch bump (targetOn(today) agrees)
   'streakWeeklyLog', 'dailyMinutesLog', 'weekStartLog', 'streakWeekly', 'dailyMinutes', 'weekStart', 'pace', 'practiceDays',
 ])];

@@ -786,10 +786,7 @@ html[data-motion='reduced'] .award-toast {
   margin-inline-start: auto;
   font-weight: 800;
 }
-.wk-edit {
-  width: 38px;
-  height: 38px;
-}
+
 .wk-next {
   margin: 0;
   font-family: var(--display);
@@ -840,11 +837,7 @@ html[data-motion='reduced'] .award-toast {
   border-radius: 50%;
   background: var(--hue);
 }
-.wk-cov {
-  margin: 0;
-  font-size: 13px;
-  color: var(--soft, #d8d5f0);
-}
+
 .wk-actions {
   display: grid;
   gap: 8px;
@@ -863,177 +856,6 @@ html[data-motion='reduced'] .award-toast {
   padding: 4px 10px;
 }
 
-.wk-editor {
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 0 16px 120px;
-  display: grid;
-  gap: 12px;
-}
-.wk-ed-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.wk-ed-head h1 {
-  flex: 1;
-  margin: 0;
-  font-size: 22px;
-}
-.wk-total-bar {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  display: grid;
-  gap: 8px;
-  padding: 10px 0;
-  background: var(--bg);
-}
-.wk-chips {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.wk-stepper {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  font-size: 18px;
-}
-.wk-blocks {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-}
-.wk-block {
-  position: relative;
-  display: grid;
-  /* Two lines (W17 calm editor): name + ⋯ + ✕ on top, minutes and moves below. */
-  grid-template-columns: auto 1fr auto auto;
-  grid-template-areas: 'drag name more x' 'drag min min move';
-  align-items: center;
-  gap: 6px;
-  padding: 10px 8px;
-  border-radius: 16px;
-  background: var(--card);
-  border-inline-start: 5px solid var(--hue);
-}
-.wk-block.dragging {
-  opacity: 0.6;
-}
-.wk-block.locked .wk-min b::after {
-  /* a small lock glyph (no emoji): masked so it takes the text colour */
-  content: '';
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-inline-start: 4px;
-  background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 7V5a4 4 0 0 1 8 0v2h1v8H3V7h1zm2 0h4V5a2 2 0 0 0-4 0v2z'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 7V5a4 4 0 0 1 8 0v2h1v8H3V7h1zm2 0h4V5a2 2 0 0 0-4 0v2z'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-.wk-drag {
-  grid-area: drag;
-  cursor: grab;
-  color: var(--dim, #a9a6c9);
-  padding: 0 2px;
-  touch-action: none;
-}
-.wk-name {
-  grid-area: name;
-  display: grid;
-  min-width: 0;
-}
-.wk-name b {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.wk-name small {
-  color: var(--dim, #a9a6c9);
-  font-size: 11px;
-}
-.wk-min {
-  grid-area: min;
-}
-.wk-move {
-  grid-area: move;
-  justify-self: end;
-}
-.wk-more {
-  grid-area: more;
-}
-.wk-x {
-  grid-area: x;
-}
-.wk-min,
-.wk-move {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.wk-block .icon-btn {
-  width: 32px;
-  height: 32px;
-  min-width: 32px;
-  padding: 0;
-}
-.wk-menu {
-  grid-column: 1 / -1;
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.wk-presets {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.wk-default {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.wk-undo {
-  position: fixed;
-  inset-inline: 16px;
-  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
-  z-index: 30;
-  max-width: 480px;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 14px;
-  border-radius: 16px;
-  background: var(--card-2);
-  box-shadow: 0 8px 20px rgb(0 0 0 / 0.4);
-  animation: path-pop 260ms ease;
-}
-.wk-add-sheet {
-  max-height: 86vh;
-  overflow-y: auto;
-}
-.wk-search {
-  width: 100%;
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid var(--card-2);
-  background: var(--card);
-  color: var(--ink);
-  font: inherit;
-}
-.wk-topic-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  max-height: 40vh;
-  overflow-y: auto;
-}
 .wk-run {
   max-width: 560px;
   margin: 0 auto;
@@ -1065,9 +887,6 @@ html[data-motion='reduced'] .award-toast {
 .wk-sum {
   font-size: 20px;
   font-weight: 800;
-}
-html[data-motion='reduced'] .wk-undo {
-  animation: none;
 }
 
 /* Note views never grow past the screen (0.38 overflow check: the Echo Chain keyboard at 375 px). */
@@ -1637,7 +1456,6 @@ html[data-motion='reduced'] .wk-undo {
   margin-bottom: 8px;
 }
 
-
 /* ===== Minimal app buttons (owner 2026-11-07): chunky neon buttons only inside exercises. Resume rows: name, a thin
    progress bar, small icon buttons. These rules come last and override the first draft above. */
 .resume-row {
@@ -1824,41 +1642,6 @@ html[data-motion='reduced'] .wk-undo {
   }
 }
 
-/* Workout editor, clean (owner: "looks terrible"): one row per block — handle, name, minutes, ⋯ (move / remove / lock / swap). */
-.wk-block {
-  grid-template-columns: auto 1fr auto auto;
-  grid-template-areas: 'drag name min more';
-  gap: 8px;
-  padding: 8px 10px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  border-inline-start-width: 1px;
-}
-.wk-block .wk-name b {
-  font-size: 0.95rem;
-  font-weight: 700;
-}
-.wk-block .wk-min .icon-btn,
-.wk-block .wk-more {
-  width: 32px;
-  height: 32px;
-  min-height: 0;
-  border-radius: 8px;
-  font-size: 1rem;
-}
-.wk-block .wk-min {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.wk-block .wk-drag {
-  color: var(--ink-dim);
-  cursor: grab;
-}
-.wk-menu {
-  padding-top: 6px;
-  border-top: 1px solid var(--line);
-}
 /* Chips that are <button>s got the browser's default outset border (the broken arcs): a hairline instead. */
 button.chip {
   border: 1px solid var(--line);
@@ -1866,8 +1649,7 @@ button.chip {
 button.chip.on {
   border-color: var(--mint);
 }
-.wk-ctx,
-.wk-chips {
+.wk-ctx {
   gap: 6px;
 }
 

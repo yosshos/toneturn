@@ -35,6 +35,14 @@ export interface TuneTake extends RoleTake {
 export interface TuneStore {
   takes: TuneTake[];
   counts: TuneCount[];
+  /** SPEC-WORKOUT-PICKER §5.2: the tune chosen as the daily workout's Repertoire item (merged by newest `at`). */
+  current?: TuneCurrent | null;
+}
+/** The Repertoire tune in progress and its Role (set by the picker; null = cleared by a change). */
+export interface TuneCurrent {
+  tuneId: string;
+  role: RoleId;
+  at: number;
 }
 export const emptyTuneStore = (): TuneStore => ({ takes: [], counts: [] });
 
@@ -87,7 +95,25 @@ export function makeTake(record: StandardEntry, i: TakeInput): TuneTake {
 export function addTake(tt: TunesTrack, store: TuneStore, take: TuneTake, byId: (id: string) => StandardEntry | undefined, keyTarget: RoleKeyTarget = defaultKeyTarget): TuneStore {
   if (store.takes.some((t) => t.id === take.id)) return store;
   const takes = [...store.takes, take];
-  return { takes, counts: [...store.counts, ...newCounts(tt, takes, store.counts, byId, keyTarget)] };
+  return { takes, counts: [...store.counts, ...newCounts(tt, takes, store.counts, byId, keyTarget)], ...(store.current !== undefined ? { current: store.current } : {}) };
+}
+
+/** §5.2: the store with a Repertoire tune chosen (or cleared, `null`) at `at`. */
+export const withCurrentTune = (store: TuneStore | undefined, tuneId: string | null, role: RoleId, at: number): TuneStore => ({ ...(store ?? emptyTuneStore()), current: tuneId ? { tuneId, role, at } : { tuneId: '', role, at } });
+
+/**
+ * §5.2 the Repertoire tune in progress: the chosen one until it counts (a count of it after the choice) — else the most
+ * recently played tune not yet counted (the same rule as `currentLibraryPiece`: playing a tune directly fills the block).
+ * A choice cleared by a change (empty id) and newer than every take reads as none.
+ */
+export function currentTuneOf(store: TuneStore | undefined): { tuneId: string; role: RoleId } | null {
+  if (!store) return null;
+  const counted = (id: string, since: number) => store.counts.some((c) => c.tuneId === id && c.at >= since);
+  const cur = store.current;
+  if (cur?.tuneId && !counted(cur.tuneId, cur.at)) return { tuneId: cur.tuneId, role: cur.role };
+  const last = [...store.takes].reverse().find((t) => !store.counts.some((c) => c.tuneId === t.tuneId));
+  if (!last || (cur && cur.at >= last.at)) return null;
+  return { tuneId: last.tuneId, role: last.role };
 }
 
 /** Two devices' stores joined: every take once (by id), every count once (by tune and level, the earliest kept). */
@@ -100,7 +126,9 @@ export function mergeTuneStores(a: TuneStore | undefined, b: TuneStore | undefin
     const had = counts.get(k);
     if (!had || c.at < had.at) counts.set(k, c);
   }
-  return { takes: [...takes.values()].sort((x, y) => x.at - y.at), counts: [...counts.values()].sort((x, y) => x.at - y.at) };
+  // §5.2: the newest choice wins (two devices never lose a choice)
+  const cur = [a?.current, b?.current].filter((x): x is TuneCurrent => !!x).sort((x, y) => y.at - x.at)[0];
+  return { takes: [...takes.values()].sort((x, y) => x.at - y.at), counts: [...counts.values()].sort((x, y) => x.at - y.at), ...(cur ? { current: cur } : {}) };
 }
 
 /** The settings map joined store by store. */

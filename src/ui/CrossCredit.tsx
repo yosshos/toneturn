@@ -50,16 +50,14 @@ export function CcLegend({ lang, off = true }: { lang: Lang; off?: boolean }) {
 }
 
 /** §3: the summary inside the workout card (replaces the split bar until Start). */
-export function CrossCreditSummary({ sum, lang, title, sub, onContinue, onMore, onPlus5, onLength, onEdit, lengthLabel, editLabel }: { sum: Summary; lang: Lang; /** Null on the workout screen: its head line is the heading. */ title: string | null; sub?: string | null; /** Absent on the workout screen (the editor, not the place to start): no Continue / +5 button. */ onContinue?: () => void; onMore?: () => void; onPlus5?: () => void; onLength?: () => void; onEdit?: () => void; lengthLabel?: string; editLabel?: string }) {
+export function CrossCreditSummary({ sum, lang, title, sub, onContinue, onMore, onPlus5 }: { sum: Summary; lang: Lang; title: string; sub?: string | null; /** Absent: no Continue / +5 button. */ onContinue?: () => void; onMore?: () => void; onPlus5?: () => void }) {
   const tx = CC[lang];
   const tot = sum.bar.reduce((a, b) => a + b.share, 0) || 1;
   return (
-    <section className={`wk-card xc-card${title ? '' : ' xc-plain'}`} aria-label={title ?? sum.head ?? undefined} data-cc-summary={sum.allDone ? 'done' : 'part'} data-cc-screen={title ? undefined : 'workout'}>
-      {title && (
-        <h3 className="xc-title" dir="auto">
-          {title}
-        </h3>
-      )}
+    <section className="wk-card xc-card" aria-label={title} data-cc-summary={sum.allDone ? 'done' : 'part'}>
+      <h3 className="xc-title" dir="auto">
+        {title}
+      </h3>
       {sub && (
         <div className="xc-sub" dir="auto">
           <HeText text={sub} lang={lang} values />
@@ -143,20 +141,6 @@ export function CrossCreditSummary({ sum, lang, title, sub, onContinue, onMore, 
             {fill(tx.cont, { m: sum.continueMin })}
           </button>
         )
-      )}
-      {(onLength || onEdit) && !sum.allDone && (
-        <div className="xc-ctl">
-          {onLength && (
-            <button type="button" className="chip" onClick={onLength}>
-              {lengthLabel}
-            </button>
-          )}
-          {onEdit && (
-            <button type="button" className="chip" onClick={onEdit}>
-              {editLabel}
-            </button>
-          )}
-        </div>
       )}
     </section>
   );

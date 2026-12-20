@@ -8,9 +8,10 @@
 //   • The ledger (`ledgerFromDays`: derived from the synced day credit log, no second writer): V and O minutes per track
 //     over the last 7 sessions (a session = the day's plan). The track furthest below its equal share leads the
 //     next session, overriding the rotation — a neglected track leads again and again until its share recovers.
-//   • Never a "keep both tracks?" prompt, never an auto-remove (Q8): the only learner action is a one-tap swap of today's
-//     lead (`swapLead`: the next track in order leads this session, no question). The ledger records the minutes really
-//     played, so a swapped-out track leads again soon.
+//   • Never a "keep both tracks?" prompt, never an auto-remove (Q8). SPEC-WORKOUT-PICKER §12.1 (owner 2026-12-20): the
+//     learner's one action is today's track filter (`trackFilterChips`, `withTrackChoice`): "All" (the default) = the
+//     lead rule above, unchanged; one track = that track takes all the V and O minutes today (S areas unchanged). Today
+//     only; the ledger records the minutes really played, so the balance rule catches up later.
 //   • The week summary (§3.6) reads `weekTrackMinutes`: information only, no per-track goal, no zero line.
 
 import type { CourseId } from './courses';
@@ -37,20 +38,45 @@ export interface TrackMinutes {
 }
 
 /** The lead's memory per course: the last lead and the main it was picked under (a change of main reopens with it), and
- *  a one-tap swap for one session. */
+ *  today's track filter (one session). A stored `swap` from before §12.1 is ignored (it named a past session). */
 export interface LeadState {
   last?: TrackId;
   /** The session the last lead was picked for. */
   at?: string;
   /** The main track when `last` was picked. */
   main?: TrackId;
-  /** The learner swapped this session's lead (one tap). */
-  swap?: { s: string; to: TrackId };
+  /** SPEC-WORKOUT-PICKER §12.1: the one track chosen for this session (absent: "All"). */
+  only?: { s: string; to: TrackId };
 }
 /** Per course id (state, not a course table: only courses with two or more tracks ever hold an entry). */
 export type LeadMap = { readonly [course: string]: LeadState | undefined };
 
-export type LeadReason = 'single' | 'main-opens' | 'rotation' | 'ledger' | 'swap';
+export type LeadReason = 'single' | 'main-opens' | 'rotation' | 'ledger' | 'only';
+
+/** §12.1 today's track filter: "All" (the lead rule) or one track of the learner's record. */
+export type TrackChoice = 'all' | TrackId;
+
+/** §12.1 the filter chips, from the learner's track record (never a course or track literal): "All" + one per track, in
+ *  track order; none (the row is hidden) with one track. */
+export function trackFilterChips(tracks: readonly TrackId[]): TrackChoice[] {
+  const ts = [...new Set(tracks)];
+  return ts.length < 2 ? [] : ['all', ...ts];
+}
+
+/** §12.1 today's choice: a track chosen for this session and still in the record, else "All". */
+export function trackChoiceOf(st: LeadState | null | undefined, tracks: readonly TrackId[], session: string): TrackChoice {
+  const o = st?.only;
+  return o && o.s === session && trackFilterChips(tracks).includes(o.to) ? o.to : 'all';
+}
+
+/** §12.1 the state after a chip tap: "All" clears today's choice; a track sets it for this session only. The lead
+ *  memory (`last`, `at`, `main`) is kept, so "All" again gives today's lead back. */
+export function withTrackChoice(st: LeadState | null | undefined, tracks: readonly TrackId[], session: string, choice: TrackChoice): LeadState {
+  const rest: LeadState & { swap?: unknown } = { ...(st ?? {}) };
+  delete rest.only;
+  delete rest.swap;
+  return choice !== 'all' && trackFilterChips(tracks).includes(choice) ? { ...rest, only: { s: session, to: choice } } : rest;
+}
 
 /** The V and O minutes per track over the last `n` sessions of a course (sessions ordered by day, then key). */
 export function ledgerMinutes(ledger: readonly TrackMinutes[] | undefined, course: CourseId, n = LEDGER_SESSIONS, before?: string): Partial<Record<TrackId, number>> {
@@ -94,13 +120,14 @@ export function lastLeadOf(ledger: readonly TrackMinutes[] | undefined, course: 
  * §3.1: the track that leads this session, and why. `tracks` in the learner's order (main first). Deterministic for a
  * session: the ledger is read without the session's own minutes, so the lead never flips while it is played. Works
  * with no stored state (the ledger alone: no minutes yet → the main opens; then the neglected track, else the rotation
- * after the last session's lead); a stored state adds the one-tap swap and "a new main opens the rotation".
+ * after the last session's lead); a stored state adds today's track filter (§12.1) and "a new main opens the rotation".
  */
 export function leadTrackOf(i: { course: CourseId; tracks: readonly TrackId[]; session: string; state?: LeadState | null; ledger?: readonly TrackMinutes[] }): { lead: TrackId; reason: LeadReason } {
   const ts = [...new Set(i.tracks)];
   if (ts.length <= 1) return { lead: ts[0], reason: 'single' };
   const st = i.state ?? {};
-  if (st.swap && st.swap.s === i.session && ts.includes(st.swap.to)) return { lead: st.swap.to, reason: 'swap' };
+  const only = trackChoiceOf(st, ts, i.session);
+  if (only !== 'all') return { lead: only, reason: 'only' };
   // the lead already picked for this session stays (a reload never changes today's lead; a new main waits, §2.9)
   if (st.at === i.session && st.last && ts.includes(st.last)) return { lead: st.last, reason: 'rotation' };
   const main = ts[0];
@@ -132,19 +159,12 @@ export function ledgerFromDays(days: Readonly<Record<string, DayCreditDay | unde
   return out;
 }
 
-/** The state to store once a session's lead is picked (idempotent for the same session). */
+/** The state to store once a session's lead is picked (idempotent for the same session; a track filter for the session
+ *  leaves the lead memory as it was). */
 export const leadPicked = (st: LeadState | null | undefined, tracks: readonly TrackId[], session: string, lead: TrackId): LeadState => ({
   ...(st ?? {}),
-  ...(st?.swap && st.swap.s === session ? {} : { last: lead, at: session, main: tracks[0] }),
+  ...(trackChoiceOf(st, tracks, session) !== 'all' ? {} : { last: lead, at: session, main: tracks[0] }),
 });
-
-/** §3.1 the one-tap swap: the next track in order after today's lead leads this session. No question, no warning. */
-export function swapLead(st: LeadState | null | undefined, tracks: readonly TrackId[], session: string, current: TrackId): LeadState {
-  const ts = [...new Set(tracks)];
-  if (ts.length < 2) return { ...(st ?? {}) };
-  const to = ts[(ts.indexOf(current) + 1) % ts.length];
-  return { ...(st ?? {}), last: to, at: session, main: ts[0], swap: { s: session, to } };
-}
 
 /** §3.1 the minutes weights of the tracks this session: the lead its share, the others the rest equally. */
 export function leadWeights(tracks: readonly TrackId[], lead: TrackId): Partial<Record<TrackId, number>> {
@@ -153,6 +173,13 @@ export function leadWeights(tracks: readonly TrackId[], lead: TrackId): Partial<
   const l = leadShareOf(ts.length);
   const rest = (1 - l) / (ts.length - 1);
   return Object.fromEntries(ts.map((t) => [t, t === lead ? l : rest]));
+}
+
+/** §3.1 + §12.1 the session's track weights from its lead: "All" = `leadWeights`; one track chosen = all its weight
+ *  (the other tracks' V and O areas drop out today; the S areas keep their equal mean, dailyAllocation.ts `axesOf`). */
+export function sessionTrackWeights(tracks: readonly TrackId[], lead: { lead: TrackId; reason: LeadReason }): Partial<Record<TrackId, number>> {
+  if (lead.reason !== 'only') return leadWeights(tracks, lead.lead);
+  return Object.fromEntries([...new Set(tracks)].map((t) => [t, t === lead.lead ? 1 : 0]));
 }
 
 /** Add a session's minutes to the ledger (per session and track; kept LEDGER_KEEP_DAYS days). */

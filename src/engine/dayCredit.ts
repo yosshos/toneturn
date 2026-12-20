@@ -42,6 +42,8 @@ export interface TakeFact {
   level?: string;
   sight?: true;
   piece?: string;
+  /** A tune Role take (the tunes take store's tune id). */
+  tune?: string;
   area?: DomainId;
   skill?: SkillId;
   topic?: string;
@@ -208,7 +210,8 @@ function takes(plan: DayPlan, b: PlanBlock, f: FactKeep): boolean {
       return !!f.piece && f.piece === t.piece;
     case 'improv': {
       const mode = t.mode ?? 'improv';
-      if (mode === 'repertoire') return !!f.piece && (!t.piece || f.piece === t.piece);
+      // SPEC-WORKOUT-PICKER §5.3: the block's piece, or its tune; an empty block takes either
+      if (mode === 'repertoire') return t.tune ? f.tune === t.tune.id : t.piece ? f.piece === t.piece : !!f.piece || !!f.tune;
       if (mode === 'grooves') return f.module === 'improv' && f.mode === 'grooves';
       if (f.module !== 'improv' || f.mode === 'grooves') return false;
       const want = t.root !== undefined ? { root: t.root, group: t.group ?? 'major' } : plan.week;

@@ -334,14 +334,14 @@
   transform: none;
 }
 /* back: a bare chevron, no box */
-:root:root :is(.screen-head, .ob-head, .t-top, .tf-top, .wk-ed-head, .ai-head, .menu-head, .ps-sheet-head) > .icon-btn:first-child,
+:root:root :is(.screen-head, .ob-head, .t-top, .tf-top, .ai-head, .menu-head, .ps-sheet-head) > .icon-btn:first-child,
 :root:root .icon-btn:is([aria-label='Back'], [aria-label='חזרה'], [aria-label='back']) {
   border-color: transparent;
   background: transparent;
   box-shadow: none;
   border-radius: 12px;
 }
-:root:root :is(.screen-head, .ob-head, .t-top, .tf-top, .wk-ed-head, .ai-head, .menu-head, .ps-sheet-head) > .icon-btn:first-child:hover,
+:root:root :is(.screen-head, .ob-head, .t-top, .tf-top, .ai-head, .menu-head, .ps-sheet-head) > .icon-btn:first-child:hover,
 :root:root .icon-btn:is([aria-label='Back'], [aria-label='חזרה'], [aria-label='back']):hover {
   background: color-mix(in srgb, var(--st-tonal) 70%, transparent);
 }
@@ -631,10 +631,7 @@
   border-radius: 24px;
   box-shadow: 0 10px 30px rgba(109, 40, 217, 0.22);
 }
-:root:root .wk-hero .wk-edit {
-  border: 0;
-  background: rgba(255, 255, 255, 0.95);
-}
+
 :root:root .wk-hero .wk-title {
   font-weight: 700;
 }

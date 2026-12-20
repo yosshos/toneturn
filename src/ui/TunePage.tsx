@@ -3,6 +3,7 @@
 // below-your-level block. Every key it shows comes from engine/tunes/tunePage.ts, which reads the one `freshKeys`
 // (S-R14); the tiles are the Drills' KeyTiles. Any TunesTrack; the Role names and lines here are the piano Jazz track's.
 
+import { tuneRoleName } from './tuneRoleName';
 import { useMemo, useState, type ReactNode } from 'react';
 import type { StandardEntry } from '../content/standards/schema';
 import { standardById } from '../engine/standardsLib';
@@ -48,8 +49,7 @@ const K = (s: string) => (
 );
 const TP = (n: number) => K(`♩${n}`);
 
-const ROLE_NAME: Record<string, string> = { comp: 'Comp', improvise: 'Improvise', solo: 'Solo piano' };
-const roleName = (r: string) => ROLE_NAME[r] ?? r;
+const roleName = tuneRoleName;
 const HE_LETTER: Record<string, string> = { C: 'דו', D: 'רה', E: 'מי', F: 'פה', G: 'סול', A: 'לה', B: 'סי' };
 /** "D major" / "רה מז׳ור" (plain words, no isolate in Hebrew; the English sentence keeps the Latin name). */
 export function keyWord(k: KeyRef, lang: Lang): string {

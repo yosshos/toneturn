@@ -87,12 +87,6 @@ describe('workout = new + strengthen + review (§3)', () => {
     // Strengthen and review never take path steps.
     expect(nextForBlock({ id: 's', target: { kind: 'strengthen' }, minutes: 3 }, view, new Set())).toEqual({ free: { kind: 'strengthen' } });
   });
-  it('saved templates the player made are kept as they are (only generated suggestions use the shares)', () => {
-    const template: Block[] = [{ id: 'a', target: { kind: 'area', area: 'pitch' }, minutes: 6 }, { id: 'b', target: { kind: 'path' }, minutes: 4 }];
-    const bs = sugg(10, { ...opened, template });
-    expect(bs.map((b) => b.target)).toEqual(template.map((b) => b.target));
-    expect(bs.map((b) => b.minutes)).toEqual([6, 4]);
-  });
   it('splitShares drops review first when the total is tiny', () => {
     const s = splitShares(5, SHARES);
     expect(s.review).toBe(0);

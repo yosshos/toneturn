@@ -58,7 +58,7 @@ import { SUB_AREAS, subOf as pianoSubOf, type PianoSubId } from './subAreas';
 import { alreadyDoneNext, contentAt, hasKeySets, keyGatedReady, keysLeft, requiredKeys, roundKeyOk, roundKeys, type KeyEvidence, type KeyLearner, type KeysLeft } from './practice/keyState';
 import { areaBar, repertoireBar, repertoireBarOf, type AreaBar } from './practice/levelBar';
 import { itemHandOf, tagPassHands, type PassHand } from './practice/passHand';
-import { FIRST_TARGET, pieceNeedOf, REP_RULE, shelfOf, type PieceAreaRule, type PieceNeed } from './repLadder';
+import { FIRST_TARGET, pieceNeedOf, REP_RULE, shelfOf, type PieceAreaRule, type PieceNeed, type Shelf } from './repLadder';
 import { REP_PREFIX } from './piece/repState';
 import { AREA_COMBO_SCOPE, CELL_PREFIX, cellId, comboCells, comboChecks, comboItemsOf, comboMastered, directCells, variantCells, joinChecks, slowChecks, slowItemsOf, subComboScope, type BaseResolver, type CellRecord, type ComboItem, type SlowItem } from './levelReq';
 import { AXIS_INFO, materialOf, plainOfExpr, withExpr, type ExprValue } from './drills/expr';
@@ -1344,7 +1344,27 @@ function etudeSegsAt(et: ReturnType<typeof etudesCores>, next: number): AreaBar[
  * or where the sub-area is not in the learner's track.
  */
 export function pieceNeed(course: CourseId, src: ProgressSources, sub: PieceSub, order?: (exId: string) => number, lead?: ReadonlySet<string>): PieceNeed | null {
+  return pieceNeedOf(pieceShelf(course, src, sub, order, lead));
+}
+/**
+ * The shelf behind `pieceNeed` (the same records, rule and engine), with its picks and their fills: the library's need
+ * lines and the daily workout's Repertoire picker (SPEC-WORKOUT-PICKER §4) read this one function. `standards`: the
+ * tunes sub-area of the learner's tunes track (its rank rule's conditions, `standardsRule`); null without one.
+ */
+export function pieceShelf(course: CourseId, src: ProgressSources, sub: PieceSub | 'standards', order?: (exId: string) => number, lead?: ReadonlySet<string>, pickLimit = 3): Shelf | null {
   const now = src.now ?? Date.now();
+  if (sub === 'standards') {
+    const track: TrackId | null = hasTracks(course) ? (src.track ?? defaultTrackOf(course)!) : null;
+    const tt = track ? (tunesTracks().find((t) => t.course === course && t.track === track) ?? null) : null;
+    if (!tt) return null;
+    const nowD = new Date(now);
+    const store = src.tunes?.[tuneStoreKey(tt)];
+    const exercises = tunesExercises(tt, STANDARD_RECORDS, nowD);
+    const passes = store ? tunesPasses(tt, tuneStates(tt, store.takes, { byId: standardById, level: null, counts: store.counts, now: nowD }), standardById) : [];
+    const core = tunesRank(tt, { exercises, passes, rankHW: null, placedTier: null, courseTop: topOf(course) });
+    if (core.rank !== null && core.rank >= topOf(course)) return null;
+    return shelfOf({ level: core.rank, bar: core.bar ? { ...core.bar } : null } as Pick<AreaRow, 'bar' | 'round'> & { level: number | null }, exercises, passes, order, now, lead, standardsRule(tt), pickLimit);
+  }
   const r = repertoireArea(course, src);
   if (!r) return null;
   if (sub === 'pieces') {
@@ -1352,13 +1372,16 @@ export function pieceNeed(course: CourseId, src: ProgressSources, sub: PieceSub,
     if (row.level !== null && row.level >= r.row.top) return null;
     const track: TrackId | null = hasTracks(course) ? (src.track ?? defaultTrackOf(course)!) : null;
     const repIn = (x: { src?: string; period?: string }): boolean => !track || (x.src === 'std' || x.period === 'jazz-roots' ? track === 'jazz' : !x.period || track === 'classical');
-    return pieceNeedOf(shelfOf(row, r.inp.exercises.filter(repIn), r.passes.filter(repIn), order, now, lead, REP_RULE));
+    return shelfOf(row, r.inp.exercises.filter(repIn), r.passes.filter(repIn), order, now, lead, REP_RULE, pickLimit);
   }
   const line = r.row.pieceSubs?.find((x) => x.sub === 'etudes');
   if (!line || line.next === null) return null;
   const et = etudesCores(course, src);
-  return pieceNeedOf(shelfOf({ level: line.level, bar: et.area.bar ? { ...et.area.bar } : null } as Pick<AreaRow, 'bar' | 'round'> & { level: number | null }, et.inp.exercises, et.all, order, now, lead, etudeRule(et.tierParts)));
+  return shelfOf({ level: line.level, bar: et.area.bar ? { ...et.area.bar } : null } as Pick<AreaRow, 'bar' | 'round'> & { level: number | null }, et.inp.exercises, et.all, order, now, lead, etudeRule(et.tierParts), pickLimit);
 }
+/** SPEC-WORKOUT-PICKER §4.3: the tunes sub-area's rule for the one shelf, its rank's own conditions and checks (no pass
+ *  rule of its own); the shelf starts toward the first level. */
+export const standardsRule = (tt: TunesTrack): PieceAreaRule => ({ conditions: [...TUNES_CONDITIONS], tierChecks: tunesTierChecks(tt), first: 0 });
 /** A piece-fed sub-area of Repertoire. */
 export type PieceSub = 'pieces' | 'etudes';
 

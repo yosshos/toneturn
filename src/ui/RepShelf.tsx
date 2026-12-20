@@ -17,7 +17,7 @@ import { estimateWhy, type FreeK } from '../engine/piece/pieceDifficulty';
 import { teacherLine } from '../engine/piece/teacherMarks';
 import type { Piece } from '../engine/piece/score';
 import { nextTierTempo, pieceNeedOf, refreshList, shelfOf, type Fill, type LadderPiece, type Shelf } from '../engine/repLadder';
-import { CLS, needKindText } from './pieceNeed';
+import { CLS, needKindText, TUNE_FILL } from './pieceNeed';
 import { ETUDE_PART_NAME } from '../engine/etudes';
 import { progressStores } from './courseProgress';
 import { loadPieces, onPiecesSaved, type StoredPiece } from '../storage/pieceStore';
@@ -80,6 +80,7 @@ export function fillName(f: Fill, target: number, lang: Lang, period?: string): 
   if (f === 'period') return he ? 'תקופה חדשה' : 'new period';
   if (f === 'C' && period && period in PERIOD) return he ? PERIOD[period as Period].he : PERIOD[period as Period].en;
   if (f === 'fingers' || f === 'figures') return ETUDE_PART_NAME[f][lang];
+  if (f === 'improv-rh' || f === 'melody') return TUNE_FILL[f][lang];
   return he ? CLS[f].he : CLS[f].en.toLowerCase();
 }
 /** "Fills: lyrical · new key" (one line); `period` is the piece's own. */
@@ -125,13 +126,18 @@ export function ladderOf(course: CourseId, pieces: readonly RepPieceLike[], now 
  *  level, the essential ones. */
 export function libraryNeeds(course: CourseId, pieces: readonly StoredPiece[], track?: TrackId, now = Date.now()): { sub: PieceSub; need: PieceNeed }[] {
   const src = { ...progressStores(), pieces, now, ...(track ? { track } : {}) };
-  // a piece or étude under way (begun, not learned) leads the picks it fills
-  const learning = new Set(pieces.filter((sp) => (sp.plan.log?.length ?? 0) > 0 && !sp.plan.done).map((sp) => `rep:${pieceKeyOf(sp)}`));
-  const order = (exId: string) => (learning.has(exId) ? 0 : 1 + placeOrder(exId) + 0.001 * essentialOrder(exId));
+  const { learning, order } = libraryOrderOf(pieces);
   return (['pieces', 'etudes'] as const).flatMap((sub) => {
     const need = pieceNeed(course, src, sub, order, learning);
     return need ? [{ sub, need }] : [];
   });
+}
+
+/** The library's order of its picks (one order: the need lines, the daily workout's picker): a piece or étude under way
+ *  (begun, not learned) first, then the easier piece of its level, then the essential ones. */
+export function libraryOrderOf(pieces: readonly StoredPiece[]): { learning: Set<string>; order: (exId: string) => number } {
+  const learning = new Set(pieces.filter((sp) => (sp.plan.log?.length ?? 0) > 0 && !sp.plan.done).map((sp) => `rep:${pieceKeyOf(sp)}`));
+  return { learning, order: (exId: string) => (learning.has(exId) ? 0 : 1 + placeOrder(exId) + 0.001 * essentialOrder(exId)) };
 }
 
 /** The stored pieces, loaded and kept current after every save. */

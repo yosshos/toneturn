@@ -152,7 +152,7 @@ describe('7. "+N new exercises opened" on the Progress page and the key page', (
   });
 });
 
-describe('8. today’s context and the old default on the Today card', () => {
+describe('8. today’s context on the Today card (the old default left with SPEC-WORKOUT-PICKER §12.2)', () => {
   it('the context is kept for the day (a reload keeps it; tomorrow starts fresh)', async () => {
     const { readDayCtx, saveDayCtx } = await import('../src/ui/workoutLog');
     const dflt = { nomic: false, quiet: false, noinst: false };
@@ -160,7 +160,8 @@ describe('8. today’s context and the old default on the Today card', () => {
     expect(readDayCtx(DAY, dflt)).toEqual({ nomic: true, quiet: false, noinst: true });
     expect(readDayCtx('2026-11-24', dflt)).toEqual(dflt);
     const app = src('src/ui/App.tsx');
-    expect(app).toMatch(/<WorkoutCard[\s\S]*?ctx=\{wctx\}[\s\S]*?onTemplate=\{onTemplateAnswer\}/);
+    expect(app).toMatch(/<WorkoutCard[\s\S]*?ctx=\{wctx\}/);
+    expect(app).not.toMatch(/onTemplateAnswer|workoutTemplate/);
   });
 });
 

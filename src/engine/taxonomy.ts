@@ -374,33 +374,3 @@ export function vocalTags(skill: SkillId, kind: string, ornament: boolean): Tag[
   if (ornament) return tg(['technique', 'control', 0.5], ['agility', 'ornaments', 0.5]);
   return tg(['technique', kind.startsWith('vibrato') ? 'vibrato' : 'control', 1]);
 }
-
-/** Tags of any rating event: its own, or the skill's default sub-skill. */
-export const eventTags = (e: { skill: SkillId; tags?: { skill: SkillId; sub?: string; w: number }[] }): Tag[] =>
-  e.tags?.length ? e.tags.map((t) => ({ skill: t.skill, sub: t.sub ?? `${t.skill}/${DEFAULT_SUB[t.skill]}`, w: t.w })) : defaultTags(e.skill);
-
-// ---------------------------------------------------------------- sub-skill stats (spec AD §3.2 step 4)
-
-export interface SubStat {
-  /** Accuracy, exponentially weighted (α = 0.2), 0..1. */
-  ewma: number;
-  n: number;
-  last: string;
-}
-export const SUB_ALPHA = 0.2;
-
-/** Fold events into per-sub-skill accuracy (deduplicated by id, time order). Placement sets count as one success. */
-export function foldSubs(events: { id: string; skill: SkillId; tags?: { skill: SkillId; sub?: string; w: number }[]; correct: boolean; score?: number; set?: number; at: string }[]): Record<string, SubStat> {
-  const out: Record<string, SubStat> = {};
-  const seen = new Set<string>();
-  for (const e of [...events].sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id))) {
-    if (seen.has(e.id)) continue;
-    seen.add(e.id);
-    const s = e.set !== undefined ? 1 : e.score !== undefined ? Math.max(0, Math.min(1, e.score)) : e.correct ? 1 : 0;
-    for (const t of eventTags(e)) {
-      const cur = out[t.sub];
-      out[t.sub] = cur ? { ewma: cur.ewma + SUB_ALPHA * (s - cur.ewma), n: cur.n + 1, last: e.at } : { ewma: s, n: 1, last: e.at };
-    }
-  }
-  return out;
-}

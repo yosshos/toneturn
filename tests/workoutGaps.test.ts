@@ -8,7 +8,7 @@ import type { ItemState } from '../src/engine/drills/types';
 import { cellDue, cellKey, keyMatrix, measuredWeight, takeSeconds, type MatrixCell } from '../src/engine/drills/keyMatrix';
 import { dueClosed, openedByTier, rungMinutes, todayTechPlan, weekGroupFor } from '../src/engine/drills/todayPlan';
 import { activeSpan, IDLE_MS, InputLog } from '../src/engine/activeTime';
-import { addSession, areaMinutes, blockSummary, clearBetween, contextSwap, creditBlock, extendLast, feedbackNudge, markServed, nextBlock, nudgedRatings, startRun, teacherToday, templateStale, unserved, waitingArea, type Block } from '../src/engine/workout2';
+import { addSession, areaMinutes, blockSummary, clearBetween, contextSwap, creditBlock, extendLast, feedbackNudge, markServed, nextBlock, nudgedRatings, startRun, teacherToday, unserved, waitingArea, type Block } from '../src/engine/workout2';
 import { meetsChannel, takeChannel, tallyTake, emptyTally } from '../src/engine/assignChannel';
 import { classesFromRaw, myClasses, openAssignments, withAssignOpts } from '../src/cloud/classes';
 import { assignOptsFor, setTeacherBackend } from '../src/cloud/teacher';
@@ -235,11 +235,6 @@ describe('10. SPEC-WORKOUT leftovers', () => {
     expect(waitingArea({ '2026-11-22': { time: 0 }, '2026-11-10': { time: 0 }, '2026-11-11': { time: 0 } }, ['time'], DAY)).toBeNull();
     const r = { ...startRun(DAY, [{ id: 'a', target: { kind: 'area', area: 'time' }, minutes: 3 }, { id: 'b', target: { kind: 'area', area: 'pitch' }, minutes: 4 }] as Block[]), at: 1, used: { a: 30000 } };
     expect(areaMinutes(r, ['time', 'pitch', 'reading'])).toEqual({ time: 0.5, pitch: 4, reading: 0 });
-  });
-  it('W6: a default older than 30 days asks to be refreshed', () => {
-    expect(templateStale('2026-10-20', DAY)).toBe(true);
-    expect(templateStale('2026-11-01', DAY)).toBe(false);
-    expect(templateStale(undefined, DAY)).toBe(false);
   });
   it('W16: sub-skills served by an earlier block are skipped later (unless all were)', () => {
     let r = startRun(DAY, []);

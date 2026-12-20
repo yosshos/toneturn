@@ -17,7 +17,7 @@ import { areaName, areaOf, areasOf, daHostOf } from '../engine/areaMap';
 import { lickPool } from '../engine/vocab';
 import { improvModeOf, improvStyleOf, inJazz, planRecordOf, tracksOf } from '../engine/trackRecord';
 import { pickOne, hasTracks, type TrackId } from '../engine/styles';
-import { leadTrackOf, leadWeights, type LeadReason, type TrackMinutes } from '../engine/leadTrack';
+import { leadTrackOf, sessionTrackWeights, type LeadReason, type TrackMinutes } from '../engine/leadTrack';
 import { improvSplit } from '../engine/improvEvidence';
 import { READING_FAMILY, sightForToday, sightLevelOf, type StoredSight } from '../engine/channelPlan';
 import { canOffer, offerFilter, plainLearner, type OfferCtx, type OfferItem, type OfferLearner } from '../engine/offer/gate';
@@ -129,6 +129,9 @@ export interface DaPlan {
   /** SPEC-LEVEL-TEST-ADAPTIVE §6.6: the course's unconfirmed steps, the sessions their confirmation takes need at this
    *  length's cap, and whether that stretches past CONFIRM_WINDOW (the log's flag). Absent: none. */
   confirm?: { open: number; sessions: number; stretch: boolean };
+  /** SPEC-WORKOUT-PICKER §4.1: the one offer gate the Repertoire block uses for a piece (`piece:<stored id>`), for the
+   *  picker's suggestions (a library piece's stored id is `lib:<id>`). */
+  offerPiece?: (storedId: string) => boolean;
 }
 
 /** §5.2: the context's starts (through drillStartOf; a test context with only settings reads their legacy base). */
@@ -156,6 +159,9 @@ export interface Ctx {
   /** The learner's current classical-library piece (its stored id, Pieces.currentLibraryPiece): the Repertoire block may
    *  offer it, through the offer gate (selector 'da.piece'). */
   currentPiece?: string | null;
+  /** SPEC-WORKOUT-PICKER §5.3: the learner's tune in progress and its Role (takeStore `currentTuneOf`), on a track with a
+   *  tunes repertoire; the block offers it when no piece is in progress. */
+  currentTune?: { id: string; role: string } | null;
   /** SPEC-REPERTOIRE-READING §2.9 (c): the drill links of the learner's pieces in progress (ui/pieceLinks.ts): the matrix
    *  picks give their family in the passage's key extra need, and a block holding one says "Used in your piece". */
   pieceLinks?: readonly PieceLinkLike[];
@@ -436,7 +442,9 @@ export function matrixSource(c: Ctx): DaSource | null {
         // 2026-12-19), when the gate offers it (its tier and edges are the gate's to judge)
         const cur = c.currentPiece ?? null;
         const piece = cur && canOffer({ kind: 'tune', ref: `piece:${cur}` }, learner, ctx('da.piece', 'plan')).ok ? cur : null;
-        return { target: { kind: 'improv', mode: 'repertoire', ...(piece ? { piece } : {}) }, picked: [] };
+        // SPEC-WORKOUT-PICKER §5.3: else the tune in progress; neither = the picker opens on the block
+        const tune = !piece && c.currentTune ? c.currentTune : null;
+        return { target: { kind: 'improv', mode: 'repertoire', ...(piece ? { piece } : {}), ...(tune ? { tune } : {}) }, picked: [] };
       }
       const studio: BlockTarget = { kind: 'improv', mode: improvMode, ...(improvMode === 'improv' ? { style: improvStyleOf(tracksOf(c.s, c.course), c.course, c.day) } : {}) };
       const noCells = !cands.some((x) => x.axis === 'improv' && x.offered);
@@ -761,10 +769,11 @@ function planOf(c: Ctx, src: DaSource): DaPlan | null {
   // the coach's accepted tilt for this week (owner 2026-12-11): moves share between Technique and Improvisation, then
   // expires with its week (daTiltOf → aiTilt.activeTilt)
   // SPEC-MULTI-TRACK §3.1: with two or more tracks one leads the session and takes ~70 % of the V and O minutes
+  // (SPEC-WORKOUT-PICKER §12.1: all of them when the learner chose that one track for today)
   const tracks = hasTracks(c.course) || row ? tracksOf(c.s, c.course).tracks : [];
   const lead = tracks.length > 1 ? leadTrackOf({ course: c.course, tracks, session: c.day, state: c.s.trackLead?.[c.course], ledger: c.ledger }) : null;
   // SPEC-WORKOUT-SUBAREA §3 item 2: the area shares per track (a course without a track table is one track)
-  const axes = axesOf(c.course, tracks, (id) => src.hostOf(id), lead ? leadWeights(tracks, lead.lead) : undefined);
+  const axes = axesOf(c.course, tracks, (id) => src.hostOf(id), lead ? sessionTrackWeights(tracks, lead) : undefined);
   const tw = daTiltOf(c.s.aiTilt, c.day);
   const tp = daTiltPlan(axes.filter((a) => !a.dose), tw.tilt, tw.reason);
   // the level-gap term (owner 2026-12-17 late): one share per area, behind the learner's other areas (variation/rank.ts)
@@ -893,7 +902,7 @@ function planOf(c: Ctx, src: DaSource): DaPlan | null {
   }
   if (!blocks.length) return null;
   const segAxes = plan.filter((p) => p.axis).map((p) => p.axis!);
-  return { blocks, pace, axes: segAxes, waiting: alloc.waiting, below: belowMinimum(c.course, pace, row), minimum: recommendedMinimum(c.course, row), noInput: !src.input(), ...(tp ? { tilt: { ...tp.tilt, minutes: alloc.tilted ?? 0 } } : {}), dose: { quota, on: src.doseOn?.() ?? { time: false, touch: false } }, weekStart: ws, ...(lead ? { lead: { track: lead.lead, reason: lead.reason } } : {}), ...(src.unconfirmed ? { confirm: { open: src.unconfirmed, ...confirmWindow(src.unconfirmed, confirmCap(T)) } } : {}) };
+  return { blocks, pace, axes: segAxes, waiting: alloc.waiting, below: belowMinimum(c.course, pace, row), minimum: recommendedMinimum(c.course, row), noInput: !src.input(), ...(tp ? { tilt: { ...tp.tilt, minutes: alloc.tilted ?? 0 } } : {}), dose: { quota, on: src.doseOn?.() ?? { time: false, touch: false } }, weekStart: ws, ...(lead ? { lead: { track: lead.lead, reason: lead.reason } } : {}), ...(src.unconfirmed ? { confirm: { open: src.unconfirmed, ...confirmWindow(src.unconfirmed, confirmCap(T)) } } : {}), offerPiece: (id: string) => canOffer({ kind: 'tune', ref: `piece:${id}` }, src.learner(), { selector: 'da.piece', mode: 'plan', course: c.course, day: c.day }).ok };
 }
 
 /** The sight dose as an offer item: its REAL level (the level sightDrill reads from), so the gate checks that level
