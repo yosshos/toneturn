@@ -180,9 +180,9 @@ export function RepPicker({ lang, view, roles, realisation, current, onTab, onCh
         {sub === 'standards' && roles.length > 0 && roleNow && (
           <div className="rp-roles">
             <span className="rp-lab">{tx.role}</span>
-            <Segmented value={roleNow} options={roles.map((r) => ({ id: r, label: <bdi>{tuneRoleName(r)}</bdi> }))} onChange={setRole} label={tx.role} data-rp-roles="1" />
+            <Segmented value={roleNow} options={roles.map((r) => ({ id: r, label: <bdi>{tuneRoleName(r, lang)}</bdi> }))} onChange={setRole} label={tx.role} data-rp-roles="1" />
             <p className="rp-rhint" dir="auto">
-              <bdi>{tuneRoleName(roleNow)}</bdi>: {roleHint(roleNow, melody, roleNow === closing, lang)}
+              <bdi>{tuneRoleName(roleNow, lang)}</bdi>: {roleHint(roleNow, melody, roleNow === closing, lang)}
             </p>
           </div>
         )}

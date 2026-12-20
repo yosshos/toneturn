@@ -5072,7 +5072,7 @@ export function App() {
   const repItemText = repTarget?.piece ? (() => {
     const it = repTarget.piece!.startsWith('lib:') ? libItemOf(repTarget.piece!.slice(4)) : undefined;
     return it ? [shortTitle(it.title[s.uiLang])] : null;
-  })() : repTarget?.tune ? [standardById(repTarget.tune.id)?.title.en ?? repTarget.tune.id, tuneRoleName(repTarget.tune.role)] : null;
+  })() : repTarget?.tune ? [standardById(repTarget.tune.id)?.title.en ?? repTarget.tune.id, tuneRoleName(repTarget.tune.role, s.uiLang)] : null;
   // §5.4: a teacher's open piece owns the block (no Change)
   /** The Repertoire block's piece / tune: its own, else the one in progress now (today's plan, through the same gate). */
   const repResolved = (t: RepPick): RepPick => repertoireOpens(t, repTarget);

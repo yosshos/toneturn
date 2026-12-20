@@ -32,8 +32,10 @@ import { StageShadowChips } from './StageShadowChips';
 import { SoloShadowLine } from './SoloShadowLine';
 import { soloReadingOf, soloShadowRecord } from '../engine/soloEvidence';
 import { logSoloShadow } from '../storage/soloShadow';
-import { StageConstraintChips, StageConstraintEntry } from './StageConstraintChips';
-import { axisDrill, type ConId } from '../engine/drills/variationAxes';
+import { StageConstraintChips } from './StageConstraintChips';
+import { ChartRuleResult, StageRulesBrief, type RulePick } from './StageRules';
+import { axisDrill, pickedRulesDrill, plainStageDrill, type ConId } from '../engine/drills/variationAxes';
+import { varyAcquired } from '../engine/drills/variation';
 import { withCloser } from '../engine/improv/closer';
 import { logStageShadow } from '../storage/stageShadow';
 import { diagTraceOf, patchTrace, recordDiagTrace, recordTrace, withDiagTrace, withLabel, type DiagTrace } from '../storage/takeTraces';
@@ -2814,18 +2816,24 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   // take is put on the screen (frozen with it, like the draw above: the result, replay and "Why?" show the call just
   // heard). The salt is kept on the device until the take ends, so a reload inside the take replays the same call.
   // B5 W5: an improvisation stage's lick cards count the learner's own pool (frozen per drill: the result and replay agree)
-  const poolFreeze = useRef<{ base: Drill; d: Drill } | null>(null);
+  const poolFreeze = useRef<{ base: Drill; d: Drill; pick: RulePick | null } | null>(null);
+  // SPEC-IMPROV-FOLD §2 (owner 2026-12-20): the learner's own extra rules for the take (null: the engine's choice); the
+  // rule that counts stays the stage's. "A lick every N bars" counts the one lick picked.
+  const [rulePick, setRulePick] = useState<RulePick | null>(null);
+  const pickLicks = useMemo(() => (lickIds ?? []).flatMap((id) => { const l = lickById(id); return l ? [{ id: l.id, name: l.name }] : []; }), [lickIds]);
+  const ruleOpts = (d: Drill) => ({ licks: true, acquired: varyAcquired(items[plainStageDrill(d).itemId], 0, Date.now()) });
   const withPool = (base: Drill): Drill => {
     if (!base || base.spec.family !== 'k-istage') return base;
-    if (poolFreeze.current?.base === base) return poolFreeze.current.d;
-    let d = withLickPool(base, lickIds ?? []);
+    if (poolFreeze.current?.base === base && poolFreeze.current.pick === rulePick) return poolFreeze.current.d;
+    const picked = rulePick && base.goal.stage ? pickedRulesDrill(base, rulePick.ids, ruleOpts(base)) : base;
+    let d = withLickPool(picked, rulePick?.lick && picked.goal.stage?.constraints?.some((c) => c.id === 'duty-lick') ? [rulePick.lick] : (lickIds ?? []));
     // B11 dev preview (never in a build): `?con=steps,density` opens the stage as a round under those constraints, for
     // the design review's screenshots of the entry and the debrief
     if (import.meta.env.DEV) {
       const con = new URLSearchParams(location.search).get('con');
       if (con) for (const id of con.split(',')) d = axisDrill(d, { kind: 'con', id: id as ConId }) ?? d;
     }
-    poolFreeze.current = { base, d };
+    poolFreeze.current = { base, d, pick: rulePick };
     return d;
   };
   // SPEC-SIGHT-READING-LADDER §4 / §8: a reading item is served as the learner's current stage in its key (a, b, then c;
@@ -4697,9 +4705,9 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       </div>
       {/* Rule-card items: the rules on screen (they were only in the truncated title). A stage's debrief keeps them behind its
           "Details" fold (with the scales), so the review fits one screen. */}
-      {!(res && drill.goal.stage) && <RuleChips drill={drill} lang={lang} />}
-      {/* B11: an improvisation round's constraints, named under the stage's own rules */}
-      {drill.goal.stage?.constraints?.length || drill.goal.stage?.stepOff?.length ? <StageConstraintEntry g={drill.goal.stage} lang={lang} /> : null}
+      {!(res && drill.goal.stage) && !drill.goal.stage && <RuleChips drill={drill} lang={lang} />}
+      {/* SPEC-IMPROV-FOLD §2: a stage take's rules in two titled groups, the extra ones with the picker (frame 2) */}
+      {!res && drill.goal.stage && <StageRulesBrief d={drill} lang={lang} pick={rulePick} onPick={setRulePick} licks={pickLicks} fixed={taking || counting} opts={ruleOpts(drill)} />}
       {/* B5 §5.3 (RBI, memory rbi-rotation): the scale over each chord this take — the rotation's choice, named; never on a
           Barry Harris stage (no mode names). One line, the first chorus's distinct chords. */}
       {!(res && drill.goal.stage) && <StageScales drill={drill} lang={lang} />}
@@ -4786,6 +4794,8 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
           )}
           {/* AUDIT-DEPTH-3 C5 + slice 8: the rule cards of an improvised take, one compact line. With the chart on screen:
               "Rules kept in 6/8 bars" (its corner tabs counted), then each rule by its number (the chips name them). */}
+          {/* SPEC-IMPROV-FOLD §3: a ladder chart's take — its rules' verdict (and the announced round so far) under "The rule" */}
+          {bandTip?.chart && <ChartRuleResult v={bandTip.chart} lang={lang} />}
           {res.m.improv &&
             res.m.improv.length > 0 &&
             (() => {

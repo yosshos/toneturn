@@ -911,10 +911,9 @@ export function constraintName(sc: Pick<StageConstraintGoal, 'id' | 'card' | 'ev
   if (sc.density?.block === 2) return { en: `${n.en}, two and two`, he: `${n.he}, שתיים ושתיים` };
   return { en: n.en, he: n.he };
 }
-/** The round's legend (the debrief and the entry): the rules are measured and shown, and never change the result. */
-export const CONSTRAINT_LEGEND = { en: 'This round’s rules (trial, not graded):', he: 'הכללים של הסבב (ניסיון, לא משפיע על התוצאה):' };
-/** The entry's label before the round's rules. */
-export const CONSTRAINT_ENTRY = { en: 'This round', he: 'הסבב הזה' };
+/** The extra rules' one heading (SPEC-IMPROV-FOLD §2, owner 2026-12-20: the brief and the result): measured and shown,
+ *  never changing the result. */
+export const CONSTRAINT_LEGEND = { en: 'This take’s extra rules (trial, not graded)', he: 'כללים נוספים לטייק הזה (ניסיון, לא משפיע על התוצאה)' };
 /**
  * The debrief's line per constraint: kept → "Steps only: kept, 18 of 20"; missed → measured and target ("Steps only: 12
  * of 20, aim 85%"); nothing kept → the target only, never a zero ("Dense bars, sparse bars: aim 75%"). Each figure in
