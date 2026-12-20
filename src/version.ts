@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.237.0',
+    date: '2026-12-20',
+    en: ['Play-by-ear calls open only after the matching melody-by-ear level, and a long call is learned in steps: first 2 or 3 notes, then more, then the whole', 'Piece coach: a clean run over a long section is now the floor for any part of it, so no more drops right after a clean run', 'The grey hand is shown only, it no longer sounds under your playing', 'Jazz-only pianists get a standards block in the daily workout from Level 1'],
+    he: ['תרגילי נגינה משמיעה נפתחים רק אחרי הרמה המתאימה בזיהוי מנגינה, וליק ארוך נלמד בשלבים: 2 או 3 צלילים, אחר כך עוד, ובסוף כולו', 'מאמן היצירות: ריצה נקייה על קטע ארוך היא רצפה לכל חלק ממנו, בלי ירידות אחרי ריצה נקייה', 'היד באפור מוצגת בלבד, בלי צליל מתחת לנגינה שלך', 'פסנתרנים בג׳אז בלבד מקבלים בלוק סטנדרטים באימון היומי מרמה 1'],
+  },
+  {
     version: '0.236.0',
     date: '2026-12-20',
     en: ['Piano and other instrument courses: questions whose answer is notes are answered by playing them (e.g. the 3rd, 2nd and 1st degrees of D major: play F sharp, E, D)', 'Lesson controls in the new design'],
