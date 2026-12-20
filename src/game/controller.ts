@@ -11,7 +11,7 @@ import { noHints, withHint } from '../engine/aids';
 import { shown } from '../speech/speakable';
 import { composeTake, speakTake, type TakeOptions, type TakeWords } from '../speech/takeSpeech';
 import { retryCoach, revealCoach, sessionInsight } from '../engine/coach';
-import { learnVoiceAlias } from '../engine/learnedVoice';
+import { learnVoiceAlias, logHeard } from '../engine/learnedVoice';
 import { sungMelodyRemarks } from '../engine/feedbackMelody';
 import type { SungFrame } from '../engine/sing';
 import { gradeRun, runHopMs, runDiagnosis, runSummary } from '../engine/runs';
@@ -67,12 +67,16 @@ import type { LocaleCode } from '../i18n/locales';
 import {
   ambiguousText,
   correctText,
+  holdFor,
   introGo,
   introText,
   parseAnswer,
+  partialText,
   retryText,
   revealText,
   roundPrompt,
+  seqAsked,
+  seqCount,
   silenceText,
   singFeedbackText,
   melodyRemarkText,
@@ -1363,6 +1367,8 @@ export class LessonController {
         const res = await this.ad.stt.listen({
           lang: recognizerTag(this.cfg.inputLang),
           signal,
+          // a spoken sequence is held open through the pauses between its items (one phrase would end at the first pause)
+          hold: holdFor(q, this.cfg.inputNaming ?? this.cfg.naming, this.cfg.inputLang),
           onCapturing: () => {
             if (this.s.turn !== turn) return;
             this.ad.audio.cue('ready');
@@ -1401,6 +1407,7 @@ export class LessonController {
           continue;
         }
         const parsed = parseAnswer(q, res.alternatives, this.cfg.inputNaming ?? this.cfg.naming, this.cfg.inputLang);
+        logHeard(q.kind, res.alternatives, parsed.kind === 'answer' ? `answer ${String(parsed.value)}` : parsed.kind);
         this.patch({ heard: parsed.heard || res.alternatives[0] || '', interim: '' });
         this.emit('heard', { alternatives: res.alternatives, parsed });
         if (parsed.kind === 'command') {
@@ -1442,6 +1449,21 @@ export class LessonController {
           continue;
         }
         if (parsed.kind !== 'answer') continue;
+        // A sequence that came back short is not a wrong answer: say what was heard, ask for all of it (owner 2026-12-20)
+        const asked = seqAsked(q);
+        if (asked !== null && seqCount(q, parsed.value) < asked) {
+          this.unclearHeard = { turn: this.s.turn, kind: q.kind, heard: res.alternatives.filter((a) => a.trim()) };
+          this.s = noteUnclear(this.s, turn);
+          this.silentCount++;
+          this.restartClockAtListen = true;
+          this.patch({ feedback: { kind: 'unclear' } });
+          if (this.silentCount > maxSilent) {
+            this.patch({ needsListenTap: true });
+            continue;
+          }
+          await this.sayTake({ feedback: [partialText(q, parsed.value, l, this.cfg.naming)] }, signal);
+          continue;
+        }
         answer = parsed.value;
         // Voice time = speech start (the recognizer's own delay is not the player's); unreliable without it.
         ev = { timeMs: this.elapsed(speechAt), modality: 'voice' };

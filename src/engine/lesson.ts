@@ -329,6 +329,19 @@ export function placeKey(q: Pick<PlaceQuestion, 'as' | 'match' | 'durs'>, midis:
   return (d ? xs.map((x, i) => `${x}:${d[i] ?? 0}`) : xs.map(String)).join('.');
 }
 
+/**
+ * The notes of a place answer key (placeKey): "60.64.67" (no rhythm) or "73:1.74:0.5.71:1" (midi:beats). The key joins
+ * notes with '.', and a duration can itself hold one ("0.5"): splitting on every '.' turned each half beat into a bogus
+ * note (the "F-1" / "D0" codes in the feedback, and a wrong partial grade). One parser for grading, naming and replay.
+ */
+export function parsePlaceKey(key: string): { m: number; d?: number }[] {
+  if (!key) return [];
+  if (!key.includes(':')) return key.split('.').map((x) => ({ m: Number(x) }));
+  const out: { m: number; d?: number }[] = [];
+  for (const x of key.matchAll(/(-?\d+):(\d+(?:\.\d+)?)(?=\.-?\d+:|$)/g)) out.push({ m: Number(x[1]), d: Number(x[2]) });
+  return out;
+}
+
 export type PlaceMark = 'ok' | 'wrong' | 'missing' | 'rhythm';
 /** Partial credit for a place answer: right notes / max(target, entered); a wrong duration costs half a note. */
 export function gradePlace(q: Pick<PlaceQuestion, 'as' | 'match' | 'durs' | 'target'> & { alts?: string[] }, answer: string): { score: number; marks: PlaceMark[] } {
@@ -341,15 +354,8 @@ export function gradePlace(q: Pick<PlaceQuestion, 'as' | 'match' | 'durs' | 'tar
 }
 
 function gradePlaceOne(q: Pick<PlaceQuestion, 'as' | 'match' | 'durs'>, answer: string, wantKey: string): { score: number; marks: PlaceMark[] } {
-  const parse = (k: string) =>
-    k
-      ? k.split('.').map((x) => {
-          const [m, d] = x.split(':');
-          return { m: Number(m), d: d === undefined ? undefined : Number(d) };
-        })
-      : [];
-  const want = parse(wantKey);
-  const got = parse(answer);
+  const want = parsePlaceKey(wantKey);
+  const got = parsePlaceKey(answer);
   if (q.as === 'set') {
     const ws = new Set(want.map((w) => w.m));
     const right = got.filter((g) => ws.has(g.m)).length;
@@ -1857,7 +1863,7 @@ export function compareStimulus(q: Question, given: Answer): Stimulus[] | null {
     }
     case 'place': {
       if (typeof given !== 'string' || !given || given === q.answer) return null;
-      const mine = given.split('.').map((x) => Number(x.split(':')[0])).filter((m) => Number.isFinite(m));
+      const mine = parsePlaceKey(given).map((x) => x.m).filter((m) => Number.isFinite(m));
       if (!mine.length) return null;
       const lift = (ms: number[]) => (q.match === 'pc' ? ms.map((m) => (m < 24 ? 60 + m : m)) : ms);
       const st = (ms: number[]): Stimulus => (q.as === 'set' ? { kind: 'chord', midis: ms, duration: 1.3 } : { kind: 'notes', midis: ms, each: 0.45 });

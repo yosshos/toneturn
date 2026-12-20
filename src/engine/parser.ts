@@ -205,8 +205,8 @@ type L = PitchClass['letter'];
 // Hebrew "סי" is C in letter naming and B (Si) in fixed-do, so vocab is chosen per exercise.
 const NOTE_VOCAB: Record<NamingVocab, Map<string, L>> = {
   letter: new Map<string, L>([
-    ['c', 'C'], ['see', 'C'], ['sea', 'C'], ['d', 'D'], ['dee', 'D'], ['e', 'E'], ['f', 'F'], ['ef', 'F'],
-    ['g', 'G'], ['gee', 'G'], ['a', 'A'], ['b', 'B'], ['bee', 'B'], ['be', 'B'],
+    ['c', 'C'], ['see', 'C'], ['sea', 'C'], ['cee', 'C'], ['d', 'D'], ['dee', 'D'], ['de', 'D'], ['e', 'E'], ['ee', 'E'], ['f', 'F'], ['ef', 'F'], ['eff', 'F'], ['eph', 'F'],
+    ['g', 'G'], ['gee', 'G'], ['jee', 'G'], ['ji', 'G'], ['a', 'A'], ['eh', 'A'], ['ay', 'A'], ['hey', 'A'], ['b', 'B'], ['bee', 'B'], ['be', 'B'],
     ['סי', 'C'], ['די', 'D'], ['אי', 'E'], ['אף', 'F'], ["ג'י", 'G'], ['גי', 'G'], ['איי', 'A'], ['בי', 'B'],
   ]),
   solfege: new Map<string, L>([
@@ -216,9 +216,28 @@ const NOTE_VOCAB: Record<NamingVocab, Map<string, L>> = {
   ]),
 };
 const ACC_TOKENS = new Map<string, -1 | 1>([
-  ['flat', -1], ['פלאט', -1], ['פלט', -1], ['במול', -1], ['bemol', -1], ['♭', -1],
-  ['sharp', 1], ['שארפ', 1], ['שרפ', 1], ['דיאז', 1], ['diese', 1], ['♯', 1],
+  ['flat', -1], ['flats', -1], ['פלאט', -1], ['פלט', -1], ['במול', -1], ['bemol', -1], ['♭', -1],
+  ['sharp', 1], ['sharps', 1], ['sharpe', 1], ['שארפ', 1], ['שרפ', 1], ['דיאז', 1], ['diese', 1], ['♯', 1], ['#', 1],
 ]);
+
+/**
+ * What a recognizer writes for "F sharp, E, D" (Chrome / Android, real variants): "F# E D", "F sharp E D", "f-sharp e d",
+ * "Fsharp E D", "F # E D", "F♯ E D", "F#E D", "F sharp ED" (two letters said fast come back as one word), "eight flat"
+ * for "A flat". Rewritten to separate letter / accidental words, so one table lookup reads them all. `runs`: a word that
+ * is only note letters ("ed", "bad", "dad", "fed", "cab") is those letters in order — only where a sequence is asked.
+ */
+export function prepNoteText(transcript: string, runs = false): string {
+  let t = transcript
+    // a letter with its accidental glued or spaced: F#, F #, F♯, Bb, B♭ (the b only before a boundary: "bad", "bb" stay words)
+    .replace(/(^|[^A-Za-z])([a-gA-G])\s?([#♯♭])/g, (_m, pre, l, a) => `${pre}${l} ${a === '♭' ? 'flat' : 'sharp'} `)
+    .replace(/(^|[^A-Za-z])([a-gA-G])b(?=[^A-Za-z]|$)/g, (_m, pre, l) => `${pre}${l} flat `)
+    // "Fsharp", "Bflat", "f-sharp", "e-flat"
+    .replace(/(^|[^A-Za-z])([a-gA-G])[\s-]?(sharp|flat)(?![A-Za-z])/gi, (_m, pre, l, a) => `${pre}${l} ${a.toLowerCase()} `)
+    // "eight flat" / "8 sharp" is A flat / A sharp
+    .replace(/(^|[^A-Za-z0-9])(?:eight|8)\s+(sharp|flat)/gi, (_m, pre, a) => `${pre}a ${a.toLowerCase()}`);
+  if (runs) t = t.replace(/[A-Za-z]+/g, (w) => (/^[a-gA-G]{2,6}$/.test(w) && !NOTE_VOCAB.letter.has(w.toLowerCase()) ? w.split('').join(' ') : w));
+  return t;
+}
 
 /**
  * Parse a note name ("B flat", "Bb", "סי במול", "בי פלאט", "si bemol").
@@ -226,9 +245,8 @@ const ACC_TOKENS = new Map<string, -1 | 1>([
  */
 export function parseNoteName(transcript: string, vocab: NamingVocab): ParseResult<PitchClass> {
   const heard = transcript.trim();
-  // Split glued forms like "Bb", "Eb", "F#", "B♭" into letter + accidental.
-  const prepped = transcript.replace(/(^|\s)([a-gA-G])(b|#|♭|♯)(?=[\s,.;]|$)/g, (_, pre, l, a) => `${pre}${l} ${a === 'b' || a === '♭' ? 'flat' : 'sharp'}`);
-  const tokens = normalize(prepped);
+  // Split glued forms like "Bb", "Eb", "F#", "F #", "Fsharp", "B♭" into letter + accidental.
+  const tokens = normalize(prepNoteText(transcript));
   const commands = findCommands(tokens);
   const table = NOTE_VOCAB[vocab];
   const notes: PitchClass[] = [];
@@ -256,8 +274,7 @@ export function parseNoteName(transcript: string, vocab: NamingVocab): ParseResu
  */
 export function parseNoteNameSequence(transcript: string, vocab: NamingVocab): ParseResult<string> {
   const heard = transcript.trim();
-  const prepped = transcript.replace(/(^|\s)([a-gA-G])(b|#|♭|♯)(?=[\s,.;]|$)/g, (_, pre, l, a) => `${pre}${l} ${a === 'b' || a === '♭' ? 'flat' : 'sharp'}`);
-  const tokens = normalize(prepped);
+  const tokens = normalize(prepNoteText(transcript, vocab === 'letter'));
   const table = NOTE_VOCAB[vocab];
   const notes: string[] = [];
   for (let i = 0; i < tokens.length; i++) {

@@ -54,6 +54,36 @@ export function learnedAnswer<T>(kind: string, alternatives: string[], choices: 
   return null;
 }
 
+// What the recognizer returned for each spoken answer (owner 2026-12-20: "F# E D" said clearly was marked wrong and there
+// was no record of what it had returned). The last 40, on this device, in the support report (Diagnostics).
+const LOG_KEY = 'toneturn.voiceHeard.v1';
+const LOG_MAX = 40;
+export interface HeardEntry {
+  at: string;
+  kind: string;
+  /** The recognizer's guesses, best first. */
+  alts: string[];
+  /** What the parser made of them: 'answer' + its value, or the other result kinds. */
+  parsed: string;
+}
+/** Log one spoken answer (guesses and the parser's reading). Never throws. */
+export function logHeard(kind: string, alts: string[], parsed: string) {
+  try {
+    const all = JSON.parse(globalThis.localStorage?.getItem(LOG_KEY) ?? '[]') as HeardEntry[];
+    all.push({ at: new Date().toISOString(), kind, alts: alts.slice(0, 5), parsed });
+    globalThis.localStorage?.setItem(LOG_KEY, JSON.stringify(all.slice(-LOG_MAX)));
+  } catch {
+    /* private mode */
+  }
+}
+export function heardLog(): HeardEntry[] {
+  try {
+    return JSON.parse(globalThis.localStorage?.getItem(LOG_KEY) ?? '[]') as HeardEntry[];
+  } catch {
+    return [];
+  }
+}
+
 /** Tests: start from an empty table. */
 export function resetVoiceAliases() {
   mem = {};

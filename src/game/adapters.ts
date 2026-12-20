@@ -71,6 +71,13 @@ export interface ListenOptions {
   onInterim?: (text: string) => void;
   /** Hint words/phrases for the recognizer when supported. */
   phrases?: string[];
+  /**
+   * A spoken SEQUENCE (the notes "F sharp, E, D", the degrees "one three five"): the recognizer would end the take at the
+   * first pause between two items and the answer would arrive short. With `hold` it keeps listening through pauses until
+   * `done(text)` says the sequence is complete, or `gapMs` of quiet follows the last words (owner 2026-12-20: "F# E D" said
+   * clearly was marked wrong).
+   */
+  hold?: { done: (text: string) => boolean; gapMs: number };
 }
 
 export interface SpeechTranscriber {
