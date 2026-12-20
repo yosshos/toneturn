@@ -224,7 +224,7 @@ for (const lang of ['en', 'he'] as const) {
     await expect(page.locator('[data-encore="plan"]')).toBeVisible();
     await check(page, lang, 'encore-plan');
     await page.locator('[data-plan-start]').click();
-    await expect(page.locator('[data-encore="run"]')).toBeVisible();
+    await expect(page.locator('[data-drills="run"]')).toBeVisible();
     await check(page, lang, 'encore-run', { oneScreen: true });
   });
 }

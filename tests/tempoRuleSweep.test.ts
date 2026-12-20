@@ -639,7 +639,7 @@ describe('one tempo step for every coach (§9.2b)', () => {
       const mem = { current: hfFresh() };
       expect(hfStep(miss(46), { raise: null, mem, itemId: 'y', bpm: 46, start: 45 }).bpm).toBe(45);
       // no caller floors a drop at ♩30 / ♩40 itself
-      for (const f of ['encore/EncoreRun.tsx', 'handsFree.tsx'])
+      for (const f of ['handsFree.tsx'])
         expect(fs.readFileSync(path.resolve(__dirname, '../src/ui', f), 'utf8'), f).not.toMatch(/Math\.max\((30|40), (to|p\.bpm|Math\.round\(b)/);
     });
   });

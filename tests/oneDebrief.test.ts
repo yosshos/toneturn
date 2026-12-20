@@ -41,7 +41,8 @@ describe('one session debrief (wave 1)', () => {
     }
     expect(src('src/ui/Workout.tsx')).toMatch(/<WorkoutDebrief\b/);
     expect(src('src/ui/Lesson.tsx')).toMatch(/<LessonDebrief\b/);
-    expect(src('src/ui/encore/Encore.tsx')).toMatch(/<ListDebrief\b/);
+    // Encore phrase runs end in Drills' shared run (SessionFrame below), not in a debrief of their own
+    expect(src('src/ui/encore/Encore.tsx')).not.toMatch(/<ListDebrief\b/);
     expect(src('src/ui/Pieces.tsx')).toMatch(/<SessionFrame\b/);
     expect(src('src/ui/Drills.tsx')).toMatch(/<SessionFrame\b/);
   });

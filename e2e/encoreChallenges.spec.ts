@@ -148,9 +148,9 @@ for (const lang of ['en', 'he'] as Lang[]) {
 
     // one measured take (the drill engine's analysis on synthesized input)
     await page.locator('[data-phrase-continue]').click();
-    await expect(page.locator('[data-encore="run"]')).toBeVisible();
+    await expect(page.locator('[data-drills="run"]')).toBeVisible();
     await page.locator('[data-rubato-skip]').click();
-    await expect(page.locator('[data-run-stage="tempo"]')).toBeVisible();
+    await expect(page.locator('[data-drill-play]')).toBeVisible();
     await page.evaluate(() => ((window as unknown as { __fakeTake: string }).__fakeTake = 'clean'));
     await page.locator('.drill-take button.btn.take-btn, .drill-take .btn.primary').first().click();
     await expect(page.locator('[data-review]')).toBeVisible({ timeout: 20_000 });

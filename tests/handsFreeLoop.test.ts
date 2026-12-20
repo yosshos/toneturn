@@ -155,7 +155,7 @@ describe('sweep: no hands-free loop outside handsFree.tsx', () => {
       expect(re.test(src), String(re)).toBe(false);
   });
   it('Drills (Vocabulary licks too) and Encore run the one hook', () => {
-    for (const f of ['Drills.tsx', 'encore/EncoreRun.tsx']) expect(read(f), f).toMatch(/useHandsFree\(/);
+    for (const f of ['Drills.tsx']) expect(read(f), f).toMatch(/useHandsFree\(/);
   });
   it('the key session coach waits on its line through the capped helper', () => {
     expect(read('Drills.tsx')).toMatch(/speechWithCap\(speakTake\(/);

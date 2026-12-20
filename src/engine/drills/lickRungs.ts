@@ -7,7 +7,10 @@
 import type { Drill, DrillSpec } from './types';
 import type { LevelDef } from './generate';
 import { isMinorLick, knowLicks, lickById, lickDrill, lickTarget, type Lick, type LickInstrument } from '../licks';
-import { finalHand, phraseDrill } from '../encore/phrase';
+import { finalHand, keyOrder, keyPassed, keyStartBpm, nextKey, phraseDrill, planOf, type Hand } from '../encore/phrase';
+import { badge } from '../encore/difficulty';
+import { passCents } from '../vocal';
+import type { ItemState } from './types';
 
 /** An Encore phrase (Lick v3) practises through its phrase drill (its own items and plan). */
 // an Encore phrase (v3, or an own lick with Encore's id prefix); the library's enclosure licks also start with 'enc-'
@@ -32,6 +35,29 @@ export function vocabDrill(l: Lick, key: number, inst: LickInstrument = 'piano',
   const d = isPhrase(l) ? phraseDrill(l, key, finalHand(l), { inst }) : lickDrill(l, key, inst, o);
   const target = Math.max(d.startBpm, l.plan?.goalBpm ?? lickTarget(l));
   return { ...d, spec: { ...d.spec, target } };
+}
+
+/**
+ * Owner 2026-12-20 (Encore's phrase runs are Drills runs: no runner of their own): one key of an Encore phrase as the drill
+ * the shared run takes — the phrase plan's start tempo for the key (keyStartBpm), its goal as the target, the band the plan
+ * asks for, a sung phrase at the phrase's own pass band (passCents: 65 cents below 1300, 60 from 1300). The item id is the
+ * phrase's (phraseItemId): the progress of every key is kept.
+ */
+export function phraseKeyDrill(l: Lick, key: number, hand: Hand, inst: LickInstrument, items: Record<string, ItemState>): Drill {
+  const plan = planOf(l);
+  const d0 = phraseDrill(l, key, hand, { inst, startBpm: keyStartBpm(l, items, key, inst, hand), band: plan.band });
+  const d = d0.sung ? { ...d0, sungTolCents: passCents(badge(l, 'voice').D) } : d0;
+  return { ...d, spec: { ...d.spec, target: Math.max(d.startBpm, plan.goalBpm) } };
+}
+
+/** The run of a phrase: its keys in the plan's order from `from` (else the next key to learn), the passed keys left out. */
+export function phraseRun(l: Lick, items: Record<string, ItemState>, inst: LickInstrument, hand: Hand, from?: number): Drill[] {
+  const order = keyOrder(l, planOf(l), inst);
+  const first = from ?? nextKey(l, items, inst, hand);
+  const i = Math.max(0, order.indexOf(first));
+  const rot = [...order.slice(i), ...order.slice(0, i)];
+  const open = rot.filter((k) => k === first || !keyPassed(l, items, k, inst, hand));
+  return (open.length ? open : rot).map((k) => phraseKeyDrill(l, k, hand, inst, items));
 }
 
 /** A 'licks' spec (family 'licks', kind 'lick:<id>') made into its drill — the plan's generator calls this. */

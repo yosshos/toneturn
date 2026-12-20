@@ -210,12 +210,11 @@ describe('5. the level a piece session raises is celebrated by the ONE session-e
     expect(drum).toMatch(/useExitMoment\(lang, onBack, 'drums'\)/);
     expect(drum).toMatch(/\{exit\.host\}/);
     expect(drum).toMatch(/onClick=\{exit\.leave\}/);
-    // Encore's debrief is a SessionFrame (ListDebrief); the ways out that skip it (a run left before its first summary, the
-    // module's own Back) leave through the same hook, so no exit is silent
+    // Encore's phrase runs are Drills runs (their end is Drills' SessionFrame); the module's own Back leaves through the
+    // same hook, so no exit is silent
     const encore = src('src/ui/encore/Encore.tsx');
     expect(encore).toMatch(/const exitMoment = useExitMoment\(lang, \(\) => wayOut\.current\(\), courseOf\(settings\.activeCourse\)\.id\)/);
-    expect(encore.match(/\{exitMoment\.host\}/g)?.length).toBe(2); // the run screen and the home screen
-    expect(encore).toMatch(/leaveVia\(\(\) => nav\(`phrase\/\$\{l\.id\}`\)\)/);
+    expect(encore.match(/\{exitMoment\.host\}/g)?.length).toBe(1); // the home screen (the run is Drills')
     expect(encore).toMatch(/const leaveHome = \(\) => leaveVia\(p\.onBack\)/);
     expect(encore).not.toMatch(/onBack=\{p\.onBack\}|, p\.onBack, libBtn/); // no Back on the home screen that skips the moment
     // the level check ends on its result card: the host mounts there, so the write runs when the check is over

@@ -1,4 +1,4 @@
-// Quick lessons for the lick trainer and the transcription coach (SPEC-LICKS-TRANSCRIPTION). Own words and examples.
+// Quick lessons for Vocabulary's licks (Drills › Improvisation) and the transcription coach (SPEC-LICKS-TRANSCRIPTION). Own words and examples.
 
 import type { Stimulus } from '../../engine/lesson';
 import type { MiniLesson } from '../miniTypes';
@@ -31,8 +31,8 @@ export const LESSONS: MiniLesson[] = [
         play: [mel(LINE.map((m) => m - 2), LINE_BEATS)],
       },
       {
-        say: { en: 'So the grid has a column for every key and a row for every tempo. Only a clean, measured take fills a cell.', he: 'לכן בטבלה יש עמודה לכל סולם ושורה לכל טמפו. רק ביצוע נקי ומדוד ממלא משבצת.' },
-        show: { text: { en: '12 keys × 4 tempos', he: '12 סולמות × 4 טמפו' } },
+        say: { en: 'So every key has its own place on the tempo ladder: free time first, then the tempo climbs only after clean, measured takes. Only a clean take counts.', he: 'לכן לכל סולם יש מקום משלו בסולם הטמפו: קודם זמן חופשי, ואז הטמפו עולה רק אחרי ביצועים נקיים ומדודים. רק ביצוע נקי נספר.' },
+        show: { text: { en: 'free time · tempo ladder · 12 keys', he: 'זמן חופשי · סולם הטמפו · 12 סולמות' } },
       },
       {
         say: { en: 'At three stars the lick joins your review, and Use it opens: the band plays, you improvise, and the app listens for your lick over the right chords.', he: 'בשלושה כוכבים הליק נכנס לחזרות, ו"להשתמש" נפתח: הלהקה מנגנת, אתם מאלתרים, והאפליקציה מקשיבה אם הליק שלכם מופיע מעל האקורדים הנכונים.' },

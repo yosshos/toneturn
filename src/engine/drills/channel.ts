@@ -39,6 +39,13 @@ const onlyMode = (d: StepData, m: Mode): boolean => {
   return x?.length === 1 && x[0] === m;
 };
 
+/**
+ * A written item taken by ear (owner 2026-11-14, by ear for every drill): the same item (same id, same progress), its
+ * notation hidden until the take — the shared ear mode (takeMode.ts reads the declared list, so the mode needs no
+ * run-wide force and no length limit: the learner asked for it). A lick, a line, a phrase: any drill.
+ */
+export const byEarDrill = (d: Drill): Drill => ({ ...d, modes: ['ear'] });
+
 /** A drill heard first with its notation hidden (an ear step with `listen` / `phrase`): the ONE test of it (the channel, the diagnosis's D4 input). */
 export const hiddenHeard = (d: StepData): boolean => onlyMode(d, 'ear') && !!(d.listen || d.phrase);
 

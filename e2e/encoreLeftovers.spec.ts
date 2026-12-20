@@ -103,9 +103,9 @@ for (const lang of ['en', 'he'] as Lang[]) {
     test.setTimeout(120_000);
     await seed(page, lang, [PICKUP]);
     await open(page, lang, `encore/run/${PICKUP.id}~0~R`);
-    await expect(page.locator('[data-encore="run"]')).toBeVisible();
+    await expect(page.locator('[data-drills="run"]')).toBeVisible();
     await page.locator('[data-rubato-skip]').click();
-    await expect(page.locator('[data-run-stage="tempo"]')).toBeVisible();
+    await expect(page.locator('[data-drill-play]')).toBeVisible();
     await check(page, lang, 'run-pickup');
     await page.evaluate(() => ((window as unknown as { __fakeTake: string }).__fakeTake = 'clean'));
     await page.locator('.drill-take button.btn.take-btn, .drill-take .btn.primary').first().click();

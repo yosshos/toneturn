@@ -11,7 +11,7 @@ import { shownStatus } from '../src/engine/drills/keyIndex';
 import type { ItemState } from '../src/engine/drills/types';
 
 const SRC = path.resolve(__dirname, '../src');
-const SCOPE = ['ui/Drills.tsx', 'engine/licks.ts', 'engine/encore/phrase.ts', 'ui/encore/EncoreRun.tsx', 'ui/PracticeKeys.tsx', 'ui/StageStrip.tsx', 'engine/piece/coach.ts', 'engine/piece/summary.ts', 'ui/VocabLicks.tsx', 'ui/lickShared.tsx'];
+const SCOPE = ['ui/Drills.tsx', 'engine/licks.ts', 'engine/encore/phrase.ts', 'ui/PracticeKeys.tsx', 'ui/StageStrip.tsx', 'engine/piece/coach.ts', 'engine/piece/summary.ts', 'ui/VocabLicks.tsx', 'ui/lickShared.tsx'];
 
 describe('the one record model (itemStatus)', () => {
   it('best clean tempo, reached at 95 %, rungs, the share toward a target (full only at it), the heat cell', () => {

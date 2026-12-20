@@ -126,9 +126,8 @@ for (const lang of ['en', 'he'] as Lang[]) {
     await shot(page, `teach-student-guitar-${lang}`);
     await check(page, lang, 'student assignment, guitar');
     await page.locator('[data-teach-continue]').click();
-    await expect(page.locator('[data-encore="run"]')).toBeVisible();
-    await expect(page.locator('[data-encore="run"] [data-drill*=":guitar:"]')).toBeVisible();
-    await expect(page.locator('[data-run-pos]')).toBeVisible();
+    await expect(page.locator('[data-drills="run"]')).toBeVisible();
+    await expect(page.locator('[data-drills="run"] [data-drill*=":guitar:"]')).toBeVisible();
     await shot(page, `teach-run-guitar-${lang}`);
     await check(page, lang, 'the run on the guitar');
   });

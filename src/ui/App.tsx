@@ -6875,7 +6875,7 @@ export function App() {
           settings={s}
           items={progress.drillItems ?? {}}
           onSettings={updateSettings}
-          onTake={(st, evs, xp, m) => take(st, evs, xp, m)}
+          onRun={(r) => openVocab({ run: r })}
           onBack={() => {
             const { run } = detach();
             if (run) void writeRunRow(run)?.then(setProgress);
