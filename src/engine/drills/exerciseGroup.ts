@@ -110,7 +110,7 @@ export function normalPassAt(st: ItemState, target: number): string | undefined 
 
 /**
  * The one take path of a drill-family take (owner 2026-12-08, retention from every activity): the drill list and the
- * coach (Drills), lick practice in every key (LickTrainer) and Encore's tempo takes apply a take here — the item's
+ * coach (Drills), lick practice in every key (Drills › Vocabulary) and Encore's tempo takes apply a take here — the item's
  * `retainFrom` comes from retentionFor over `items` (every item the learner has, the run's own takes included), then
  * the ladder's applyTake. No screen calls applyTake or retentionFor itself (tests/retentionSweep).
  */
