@@ -5,7 +5,6 @@
 .xc-from-all { margin: -4px 0 10px; }
 .xc-extra { margin-top: 8px; }
 .xc-head { display: flex; align-items: baseline; gap: 8px; margin: 12px 0 8px; }
-.xc-plain .xc-head { margin-top: 0; }
 .xc-head b { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .xc-bar { display: flex; height: 8px; border-radius: 99px; overflow: hidden; background: var(--c2-soft, #efe7ff); margin-bottom: 10px; gap: 2px; }
 .xc-bar i { display: block; height: 100%; }
@@ -34,7 +33,6 @@
 .xc-legend .xc-mk { width: 11px; height: 11px; }
 .xc-btn { display: flex; width: 100%; justify-content: center; margin-top: 14px; }
 .xc-btn.sec { background: var(--card, #fff); color: var(--c2-acc, #6d28d9); border: 1px solid var(--line-strong, #ddd3ec); }
-.xc-ctl { display: flex; gap: 8px; margin-top: 10px; }
 .xc-note { background: var(--c2-soft, #efe7ff); padding: 10px 12px; border-radius: 12px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; margin: 8px 0; }
 .xc-note .ln { display: flex; gap: 10px; align-items: baseline; }
 .xc-note .why { font-size: 13px; color: var(--ink-soft, #3b2a5c); margin-inline-start: 24px; }

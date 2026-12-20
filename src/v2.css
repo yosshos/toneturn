@@ -655,16 +655,7 @@
   flex-direction: column;
   gap: 10px;
 }
-.wk-hero .wk-edit {
-  background: #ffffff;
-  color: var(--ink-c);
-}
-/* the white edit button keeps purple paper in the dark theme too (Paper chrome, 2026-11-16) */
-.wk-hero .wk-edit {
-  --cs: #6d28d9;
-  --ce: #3b1a7a;
-  --cl: #ffffff;
-}
+
 .wk-hero .wk-title {
   position: relative;
   margin: 0;

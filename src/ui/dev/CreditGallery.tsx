@@ -13,11 +13,9 @@ import { SessionFrame } from '../session/SessionFrame';
 import { CrossCreditSummary, OffPlanNote } from '../CrossCredit';
 import { addTake, creditDay, matchTake, type DayCreditDay, type DayPlan, type PlanBlock, type TakeFact } from '../../engine/dayCredit';
 import { summaryOf } from '../crossCreditModel';
-import { blockLabel, WorkoutEditor } from '../Workout';
+import { blockLabel } from '../Workout';
 import { CourseContext } from '../courseContext';
 import { STRINGS } from '../../i18n/strings';
-import type { Settings } from '../../storage/progress';
-import type { PathView } from '../../engine/path';
 
 const q = new URLSearchParams(location.hash.split('?')[1] ?? '');
 const lang = (q.get('lang') === 'en' ? 'en' : 'he') as 'he' | 'en';
@@ -72,10 +70,12 @@ function workoutScreen() {
   facts.forEach((f, i) => (d = addTake(d, 'dev', f, matchTake(plan, f), t0 + i * 20 * 60_000)));
   const byId = new Map(WBLOCKS.map((b) => [b.id, b]));
   const sum = summaryOf(plan, creditDay(plan, d.log), lang, { name: (id) => blockLabel(t, byId.get(id)!.target, lang, id), goalSet: true, pieceName: (id) => NAMES[id] ?? id, full: true });
-  const view = { units: [] } as unknown as PathView;
+  // SPEC-WORKOUT-PICKER §12.2: the workout editor is gone; Today's card shows every row in place ("+n more")
   return (
     <CourseContext.Provider value={{ active: 'keys', mine: ['keys'], open: () => {}, examPrep: false, setExamPrep: () => {}, jazzOn: false, jazzFocus: false }}>
-      <WorkoutEditor t={t} lang={lang} blocks={WBLOCKS.map((b) => ({ id: b.id, target: b.target, minutes: b.minutes }))} suggested={[]} view={view} settings={{ uiLang: lang } as Settings} onSave={() => {}} onSaveDefault={() => {}} onClose={() => {}} addOptions={{ suggested: [], topics: [], games: [] }} dayDone={<CrossCreditSummary sum={sum} lang={lang} title={null} />} />
+      <main className="panel-screen" data-dev-credit="workout" style={{ padding: 14 }}>
+        <CrossCreditSummary sum={sum} lang={lang} title={lang === 'he' ? 'האימון של היום' : "Today's workout"} onContinue={() => {}} />
+      </main>
     </CourseContext.Provider>
   );
 }

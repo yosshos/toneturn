@@ -187,7 +187,6 @@
    "ui/TodayCards.tsx": 1,
    "ui/todayTech.ts": 3,
    "ui/TuneUp.tsx": 1,
-   "ui/Workout.tsx": 5,
    "ui/drillSettings.ts": 2
   },
   "instCompare": {
@@ -347,8 +346,7 @@
    "ui/ProgressOverTime.tsx": 1,
    "ui/SettingsScreen.tsx": 1,
    "ui/TeachPhrase.tsx": 1,
-   "ui/TodayCards.tsx": 1,
-   "ui/Workout.tsx": 1
+   "ui/TodayCards.tsx": 1
   },
   "courseKeyedLiteral": {
    "engine/badgeCatalog.ts": 19,
@@ -377,8 +375,7 @@
    "ui/Highway.tsx": 1,
    "ui/recKeep.ts": 1,
    "ui/StyleTaster.tsx": 1,
-   "ui/Vocal.tsx": 1,
-   "ui/Workout.tsx": 1
+   "ui/Vocal.tsx": 1
   }
  }
 }

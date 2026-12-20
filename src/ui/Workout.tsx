@@ -1,15 +1,14 @@
-// Today's workout (spec AH): the first card on Home, a calm editor (W17), and the run screen for blocks that are
-// not lessons (practice timer, game, vocal) plus the end summary with one-tap feedback (W11).
+// Today's workout (spec AH): the first card on Home and the run screen for blocks that are not lessons (practice timer,
+// game, vocal) plus the end summary with one-tap feedback (W11). SPEC-WORKOUT-PICKER §12.2 (owner 2026-12-20): one
+// automatic plan — the block editor and saved defaults are gone.
 
-import { LineIcon } from './LineIcon';
 import { Icon } from './icons';
 import { WorkoutDebrief, type WorkoutDebriefProps } from './session/WorkoutDebrief';
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { Strings } from '../i18n/strings';
-import type { Settings } from '../storage/progress';
 import type { PathView } from '../engine/path';
 import { TOPIC_GEN } from '../engine/topicKit';
-import { add, plusFive, plusFiveOffer, BETWEEN_S, blockLeftMs, blockSummary, canRescale, coverage, focusIdOf, LIMITS, moveTo, parseFocus, preset, remove, rescale, runLeftMs, setMinutes, templateStale, total, WHY_WORD, whyOf, type Block, type BlockTarget, type FocusMode, type Preset, type WorkoutRun } from '../engine/workout2';
+import { plusFive, plusFiveOffer, BETWEEN_S, blockLeftMs, blockSummary, focusIdOf, LIMITS, parseFocus, runLeftMs, total, WHY_WORD, whyOf, type Block, type BlockTarget, type FocusMode, type WorkoutRun } from '../engine/workout2';
 import { keyName } from '../engine/drills/generate';
 import { familyById } from '../engine/drills/plan';
 import { clickRun } from '../engine/drills/timeline';
@@ -17,10 +16,8 @@ import type { FamilyId } from '../engine/drills/types';
 import type { CellState, FocusSheet } from '../engine/drills/focusSheet';
 import { ROLE_NAME } from './PracticeKeys';
 import type { DomainId } from '../engine/rating';
-import { DOMAIN_IDS, domainTopic } from './labels';
+import { domainTopic } from './labels';
 import { DOMAIN_HUE, GAMES2 } from './Arcade';
-import { useCourse } from './courseContext';
-import { COURSE_AREAS } from '../engine/courses';
 import { piano } from './services';
 import { slotLabelOf, type ListenCard } from '../engine/practiceMethod';
 import { studioText, sfill } from '../i18n/studioText';
@@ -39,33 +36,10 @@ const W = {
     start: 'Start',
     cont: 'Continue',
     left: '{m} min left',
-    edit: 'Edit',
     edited: 'Edited for today',
     reset: 'Back to suggested',
     min: 'min',
-    total: 'Total',
     next: 'Next',
-    unit: '≈ {c} of {o} steps of Unit {n}',
-    unitDone: 'Unit {n} is done — the next one is ready',
-    waits: 'Unit {n} will wait for {list}',
-    pathSteps: '{n} path steps',
-    free: 'free practice',
-    add: 'Add',
-    suggested: 'Suggested for you',
-    search: 'Search topics…',
-    saveDefault: 'Save as my default',
-    everyDay: 'every day',
-    thisDay: 'this weekday',
-    saved: 'Saved as your default',
-    undo: 'Undo',
-    removed: 'Removed',
-    lock: 'Lock its minutes',
-    unlock: 'Unlock',
-    swap: 'Something else here',
-    remove: 'Remove',
-    cantFit: 'That doesn’t fit — unlock a block first',
-    done: 'Done',
-    presets: { suggested: 'Suggested', ear: 'Ear focus', rhythm: 'Rhythm focus', reading: 'Reading focus', voice: 'Voice focus', instrument: 'Instrument focus', quick5: 'Quick 5', mistakes: 'Fix my mistakes', 'four-slot': 'Four-slot session' } as Record<Preset, string>,
     ctx: { nomic: 'No mic', quiet: 'Quiet place', noinst: 'No instrument' },
     // the legend of the three switches (every set of marks has one): what each changes (contextSwap)
     ctxNote: 'Tap what is true today: the plan swaps out what that rules out (singing, the game, the instrument).',
@@ -97,9 +71,6 @@ const W = {
     runLeft: '{m} min left in the workout',
     sumLine: '{m} min · {n} items · {r} right',
     sumMin: '{m} min',
-    stale: 'Your default is over 30 days old. Refresh it?',
-    refresh: 'Refresh',
-    keep: 'Keep it',
     // SPEC-PRACTICE-SESSION §2: the card before Start
     practiceToday: "Today's workout",
     length: 'Length today',
@@ -108,7 +79,6 @@ const W = {
     myPlan: 'My plan',
     split: 'Today’s split',
     startN: 'Start · {m} min',
-    editLink: 'Edit',
     adjust: 'Length and focus',
     // §12: the course's other shares, and the sheets for a key, an exercise or a family
     modeName: { improv: 'Improvise', repertoire: 'Repertoire', grooves: 'Grooves', licks: 'Licks' } as Record<FocusMode, string>,
@@ -131,33 +101,10 @@ const W = {
     start: 'להתחיל',
     cont: 'להמשיך',
     left: 'נשארו {m} דק׳',
-    edit: 'עריכה',
     edited: 'נערך להיום',
     reset: 'חזרה להצעה',
     min: 'דק׳',
-    total: 'סה״כ',
     next: 'הבא',
-    unit: '≈ {c} מתוך {o} שלבים של יחידה {n}',
-    unitDone: 'יחידה {n} הושלמה — הבאה מוכנה',
-    waits: 'יחידה {n} תחכה ל{list}',
-    pathSteps: '{n} שלבי מסלול',
-    free: 'תרגול חופשי',
-    add: 'הוספה',
-    suggested: 'מוצעים לכם',
-    search: 'חיפוש נושאים…',
-    saveDefault: 'לשמור כברירת המחדל שלי',
-    everyDay: 'כל יום',
-    thisDay: 'היום בשבוע הזה',
-    saved: 'נשמר כברירת המחדל שלכם',
-    undo: 'ביטול',
-    removed: 'הוסר',
-    lock: 'לנעול את הדקות',
-    unlock: 'לשחרר',
-    swap: 'משהו אחר כאן',
-    remove: 'להסיר',
-    cantFit: 'זה לא נכנס — שחררו קודם בלוק נעול',
-    done: 'סיום',
-    presets: { suggested: 'מוצע', ear: 'דגש על שמיעה', rhythm: 'דגש על קצב', reading: 'דגש על קריאה', voice: 'דגש על קול', instrument: 'דגש על הכלי', quick5: 'חמש דקות מהירות', mistakes: 'לתקן טעויות', 'four-slot': 'אימון בארבעה חלקים' } as Record<Preset, string>,
     ctx: { nomic: 'בלי מיקרופון', quiet: 'מקום שקט', noinst: 'בלי כלי' },
     ctxNote: 'לחצו על מה שנכון להיום: התוכנית מחליפה את מה שזה שולל (שירה, המשחק, הכלי).',
     kinds: { path: 'חדש', warmup: 'חזרה', vocal: 'חימום קולי', practice: 'הכלי שלי', mistakes: 'לתקן טעויות', strengthen: 'חיזוק', keys: 'עבודה בסולם', teacher: 'מהמורה', rubato: 'חימום', key: 'סולם', rung: 'תרגיל אחד', item: 'פריט אחד', family: 'משפחה' } as Record<string, string>,
@@ -187,9 +134,6 @@ const W = {
     runLeft: 'נשארו {m} דק׳ באימון',
     sumLine: '{m} דק׳ · {n} פריטים · {r} נכונים',
     sumMin: '{m} דק׳',
-    stale: 'ברירת המחדל שלכם בת יותר מ־30 יום. לרענן אותה?',
-    refresh: 'לרענן',
-    keep: 'להשאיר',
     practiceToday: 'האימון של היום',
     length: 'אורך היום',
     otherLen: 'אורך אחר',
@@ -197,7 +141,6 @@ const W = {
     myPlan: 'התוכנית שלי',
     split: 'החלוקה של היום',
     startN: 'להתחיל · {m} דק׳',
-    editLink: 'עריכה',
     adjust: 'אורך ומיקוד',
     modeName: { improv: 'אלתור', repertoire: 'רפרטואר', grooves: 'גרובים', licks: 'ליקים' } as Record<FocusMode, string>,
     pick: { key: 'סולם אחד', exercise: 'תרגיל אחד', family: 'משפחה אחת' },
@@ -302,7 +245,7 @@ export function WhyChip({ target, lang }: { target: BlockTarget; lang: Lang }) {
 const subOf = (tx: (typeof W)['en'], b: BlockTarget, leadsTo?: string | null, subs?: Partial<Record<string, string>>): string | undefined =>
   (b.kind === 'rung' && b.axis) || (b.kind === 'family' && b.axis) || (b.kind === 'topic' && b.axis) || (b.kind === 'improv' && b.root === undefined && b.mode && b.mode !== 'improv') ? undefined : b.kind === 'strengthen' && leadsTo ? leadsTo : b.kind === 'rubato' && b.items?.length ? tx.slipped : b.kind === 'improv' && b.root !== undefined ? undefined : (subs?.[b.kind] ?? tx.blockSub[b.kind]);
 
-/** W10: where you are today (no mic / quiet place / no instrument) — kept for the day; on Today and in the editor. */
+/** W10: where you are today (no mic / quiet place / no instrument) — kept for the day, on Today's card. */
 export type WorkoutCtx = { nomic: boolean; quiet: boolean; noinst: boolean };
 export function WorkoutCtxChips({ ctx, onCtx, lang }: { ctx: WorkoutCtx; onCtx: (c: WorkoutCtx) => void; lang: Lang }) {
   const tx = W[lang];
@@ -322,28 +265,8 @@ export function WorkoutCtxChips({ ctx, onCtx, lang }: { ctx: WorkoutCtx; onCtx: 
     </>
   );
 }
-/** W6: a default over 30 days old asks once whether to keep it or refresh it (on Today and in the editor). */
-export function TemplateStaleAsk({ templateAt, today, onTemplate, lang }: { templateAt?: string | null; today?: string; onTemplate?: (keep: boolean) => void; lang: Lang }) {
-  const tx = W[lang];
-  if (!templateAt || !today || !onTemplate || !templateStale(templateAt, today)) return null;
-  return (
-    <div className="wk-stale" role="group" data-template-stale="1">
-      <small dir="auto">{tx.stale}</small>
-      <button type="button" className="btn small ghost" onClick={() => onTemplate(false)} data-stale="refresh">
-        {tx.refresh}
-      </button>
-      <button type="button" className="btn small ghost" onClick={() => onTemplate(true)} data-stale="keep">
-        {tx.keep}
-      </button>
-    </div>
-  );
-}
-
-/**
- * Today's workout (W1): the hero of Today, with today's context switches (no mic / quiet / no instrument) and the W6
- * question about an old default (both also in the editor).
- */
-export function WorkoutCard({ t, lang, blocks, run, nextLine, edited, onStart, onEdit, onReset, leadsTo, subs, ctx, onCtx, templateAt, today, onTemplate, focus, focusAreas, onFocus, onLength, reason, focusModes, loadSheet, focusLabel, da }: {
+/** Today's workout (W1): the hero of Today, with today's context switches (no mic / quiet / no instrument). */
+export function WorkoutCard({ t, lang, blocks, run, nextLine, edited, onStart, onReset, leadsTo, subs, ctx, onCtx, focus, focusAreas, onFocus, onLength, reason, focusModes, loadSheet, focusLabel, da }: {
   /** docs/BUILD-DA-SLICE-1.md: the new daily workout's pace, status and the classic switch (null: the classic workout). */
   da?: DaCardInfo | null;
   /** SPEC-PRACTICE-SESSION §2: today's focus in the active course ('plan', one of its areas, or a §12 target). */
@@ -364,36 +287,26 @@ export function WorkoutCard({ t, lang, blocks, run, nextLine, edited, onStart, o
   /** W10: where you are today (kept for the day). */
   ctx?: WorkoutCtx;
   onCtx?: (c: WorkoutCtx) => void;
-  /** W6: when the default in use was saved; with `today`, older than 30 days asks to refresh it. */
-  templateAt?: string | null;
-  today?: string;
-  onTemplate?: (keep: boolean) => void;
   /** SPEC-PATH-ROLE §8: what the strengthen block leads to. */
   leadsTo?: string | null;
   /** A block kind's own second line today ("Key of the week: E♭ · 6 exercises"). */
   subs?: Partial<Record<string, string>>;
-  t: Strings; lang: Lang; blocks: Block[]; run: WorkoutRun | null; view?: PathView; nextLine: string | null; edited: boolean; onStart: () => void; onEdit: () => void; onReset: () => void }) {
+  t: Strings; lang: Lang; blocks: Block[]; run: WorkoutRun | null; view?: PathView; nextLine: string | null; edited: boolean; onStart: () => void; onReset: () => void }) {
   const active = (run && !run.finished && run.at > 0) || (run && Object.keys(run.used).length > 0 && !run.finished);
   const leftMin = run && !run.finished ? Math.ceil(runLeftMs(run) / 60000) : total(blocks);
   const at = run && !run.finished ? run.at : -1;
-  const extra = (
-    <>
-      {ctx && onCtx && !run?.finished && <WorkoutCtxChips ctx={ctx} onCtx={onCtx} lang={lang} />}
-      <TemplateStaleAsk templateAt={templateAt} today={today} onTemplate={onTemplate} lang={lang} />
-    </>
-  );
+  const extra = ctx && onCtx && !run?.finished ? <WorkoutCtxChips ctx={ctx} onCtx={onCtx} lang={lang} /> : null;
   // Before Start (§2): length, focus, the split and Start. Running or done: the card as it was.
   // 2026-12-05 (owner: "too many chips"): the plan card folds today's conditions behind one small icon in its header
-  const stale = <TemplateStaleAsk templateAt={templateAt} today={today} onTemplate={onTemplate} lang={lang} />;
-  if (!active && !run?.finished && onLength && onFocus) return <PlanCard {...{ t, lang, blocks, nextLine, edited, onStart, onEdit, onReset, leadsTo, subs, onLength, onFocus, reason, loadSheet, focusLabel, da, ctx, onCtx }} extra={stale} focus={focus ?? 'plan'} focusAreas={focusAreas ?? []} focusModes={focusModes ?? []} />;
-  return <StudioWorkoutCard {...{ t, lang, blocks, run, nextLine, edited, onStart, onEdit, onReset, leadsTo, subs, active: !!active, leftMin, at, extra }} />;
+  if (!active && !run?.finished && onLength && onFocus) return <PlanCard {...{ t, lang, blocks, nextLine, edited, onStart, onReset, leadsTo, subs, onLength, onFocus, reason, loadSheet, focusLabel, da, ctx, onCtx }} focus={focus ?? 'plan'} focusAreas={focusAreas ?? []} focusModes={focusModes ?? []} />;
+  return <StudioWorkoutCard {...{ t, lang, blocks, run, nextLine, edited, onStart, onReset, leadsTo, subs, active: !!active, leftMin, at, extra }} />;
 }
 
 
 /**
  * SPEC-PRACTICE-SESSION §2: the card before Start — one row of length chips (… opens a 5–180 stepper), the focus
  * (my plan or one of the active course's areas), the split as one bar with minutes (a block's "why today" on tap),
- * Start · N min and Edit ›.
+ * Start · N min.
  */
 /** §12: which sheet the focus row opens. */
 export type SheetWhich = 'key' | 'exercise' | 'family';
@@ -514,7 +427,7 @@ function LeadLine({ lead, lang }: { lead: NonNullable<DaCardInfo['lead']>; lang:
   );
 }
 
-function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onEdit, onReset, leadsTo, subs, extra, focus, focusAreas, onFocus, onLength, reason, focusModes, loadSheet, focusLabel, da, ctx, onCtx }: { ctx?: WorkoutCtx; onCtx?: (c: WorkoutCtx) => void; da?: DaCardInfo | null; t: Strings; lang: Lang; blocks: Block[]; nextLine: string | null; edited: boolean; onStart: () => void; onEdit: () => void; onReset: () => void; leadsTo?: string | null; subs?: Partial<Record<string, string>>; extra?: React.ReactNode; focus: string; focusAreas: DomainId[]; onFocus: (f: string) => void; onLength: (m: number) => void; reason?: { en: string; he: string } | null; focusModes: FocusMode[]; loadSheet?: (which: SheetWhich) => SheetData | null; focusLabel?: string | null }) {
+function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onReset, leadsTo, subs, extra, focus, focusAreas, onFocus, onLength, reason, focusModes, loadSheet, focusLabel, da, ctx, onCtx }: { ctx?: WorkoutCtx; onCtx?: (c: WorkoutCtx) => void; da?: DaCardInfo | null; t: Strings; lang: Lang; blocks: Block[]; nextLine: string | null; edited: boolean; onStart: () => void; onReset: () => void; leadsTo?: string | null; subs?: Partial<Record<string, string>>; extra?: React.ReactNode; focus: string; focusAreas: DomainId[]; onFocus: (f: string) => void; onLength: (m: number) => void; reason?: { en: string; he: string } | null; focusModes: FocusMode[]; loadSheet?: (which: SheetWhich) => SheetData | null; focusLabel?: string | null }) {
   const tx = W[lang];
   const T = total(blocks);
   const [sel, setSel] = useState<string | null>(null);
@@ -681,9 +594,6 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onEdit, onReset,
         <button type="button" className="link st-tlink wk-adjust-link" aria-expanded={adjust || focus !== 'plan'} onClick={() => (setAdjust((x) => !x), setFocusOpen(false), setPaceOpen(false))} data-wk-adjust="1">
           {tx.adjust}
         </button>
-        <button className="link st-tlink wk-edit-link" onClick={onEdit} data-wk-edit="1">
-          <LineIcon k="pencil" size={14} /> {tx.editLink}
-        </button>
       </div>
     </section>
   );
@@ -811,7 +721,7 @@ function FocusSheetPanel({ lang, which, data, focus, onPick, onClose }: { t: Str
  * The Today hero (redesign 2026-11): "Today's workout", the blocks as numbered steps (done / now / next)
  * with their minutes, a thin bar of time used, and one lemon button "Continue · <step>". Toni is not on it every day.
  */
-function StudioWorkoutCard({ t, lang, blocks, run, nextLine, edited, onStart, onEdit, onReset, leadsTo, subs, active, leftMin, at, extra }: { extra?: React.ReactNode; t: Strings; lang: Lang; blocks: Block[]; run: WorkoutRun | null; nextLine: string | null; edited: boolean; onStart: () => void; onEdit: () => void; onReset: () => void; leadsTo?: string | null; subs?: Partial<Record<string, string>>; active: boolean; leftMin: number; at: number }) {
+function StudioWorkoutCard({ t, lang, blocks, run, nextLine, edited, onStart, onReset, leadsTo, subs, active, leftMin, at, extra }: { extra?: React.ReactNode; t: Strings; lang: Lang; blocks: Block[]; run: WorkoutRun | null; nextLine: string | null; edited: boolean; onStart: () => void; onReset: () => void; leadsTo?: string | null; subs?: Partial<Record<string, string>>; active: boolean; leftMin: number; at: number }) {
   const tx = W[lang];
   const sx = studioText(lang);
   const T = total(blocks);
@@ -827,9 +737,6 @@ function StudioWorkoutCard({ t, lang, blocks, run, nextLine, edited, onStart, on
           <Icon k="clock" size={14} />
           {active ? fill(tx.left, { m: leftMin }) : `${T} ${sx.min}`}
         </span>
-        <button className="icon-btn wk-edit st-edit" onClick={onEdit} aria-label={tx.edit}>
-          <Icon k="edit" size={18} />
-        </button>
       </div>
       <h2 className="wk-title">
         <HeText text={nextLine ?? tx.title} lang={lang} />
@@ -875,310 +782,6 @@ function StudioWorkoutCard({ t, lang, blocks, run, nextLine, edited, onStart, on
         </button>
       )}
     </section>
-  );
-}
-
-/** An area preset belongs to the courses that practice that area (no "voice focus" in the guitar course). */
-const PRESET_AREA: Partial<Record<Preset, DomainId>> = { ear: 'pitch', rhythm: 'time', reading: 'reading', voice: 'voice', instrument: 'instrument', 'four-slot': 'instrument' };
-
-/** The editor (W17): sticky total, per block − / + · ✕ · drag; ⋯ for lock and swap; Add; presets; save as default. */
-export function WorkoutEditor({
-  t,
-  lang,
-  blocks: initial,
-  suggested,
-  view,
-  settings,
-  onSave,
-  onSaveDefault,
-  onClose,
-  addOptions,
-  ctx,
-  onCtx,
-  leadsTo,
-  subs,
-  templateAt,
-  today,
-  onTemplate,
-  dayDone,
-}: {
-  /** SPEC-CROSS-MODULE-CREDIT §3: today's practice from outside the workout (the summary with every row), above the plan. */
-  dayDone?: React.ReactNode;
-  /** W6: when the default in use was saved (null: no default); with `today`, older than 30 days asks to refresh it. */
-  templateAt?: string | null;
-  today?: string;
-  /** W6's answer: keep the default (true) or refresh it (false: back to the suggestion). */
-  onTemplate?: (keep: boolean) => void;
-  /** SPEC-PATH-ROLE §8: what the strengthen block leads to ("2 more steps and unit C is mastered"). */
-  leadsTo?: string | null;
-  /** A block kind's own second line today (the key of the week, the teacher …). */
-  subs?: Partial<Record<string, string>>;
-  t: Strings;
-  lang: Lang;
-  blocks: Block[];
-  suggested: Block[];
-  view: PathView;
-  settings: Settings;
-  onSave: (bs: Block[]) => void;
-  onSaveDefault: (bs: Block[], scope: 'all' | 'weekday') => void;
-  onClose: () => void;
-  addOptions: { suggested: BlockTarget[]; topics: string[]; games: string[] };
-  /** Where you are today (moved here from the card, 0.41): no mic / quiet place / no instrument. */
-  ctx?: { nomic: boolean; quiet: boolean; noinst: boolean };
-  onCtx?: (c: { nomic: boolean; quiet: boolean; noinst: boolean }) => void;
-}) {
-  const tx = W[lang];
-  const activeCourse = useCourse().active;
-  const courseAreas = COURSE_AREAS[activeCourse];
-  const instrumentCourse = activeCourse === 'keys' || activeCourse === 'guitar' || activeCourse === 'bass' || activeCourse === 'drums';
-  const [bs, setBs] = useState<Block[]>(initial);
-  const [undo, setUndo] = useState<{ prev: Block[]; text: string } | null>(null);
-  const [menu, setMenu] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
-  const [q, setQ] = useState('');
-  const [msg, setMsg] = useState<string | null>(null);
-  const [dragId, setDragId] = useState<string | null>(null);
-  void settings;
-  // Edits are saved silently for today (W18).
-  const first = useRef(true);
-  useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    onSave(bs);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bs]);
-  useEffect(() => {
-    if (!undo) return;
-    const id = window.setTimeout(() => setUndo(null), 5000);
-    return () => window.clearTimeout(id);
-  }, [undo]);
-  const change = (next: Block[], undoText?: string) => {
-    if (undoText) setUndo({ prev: bs, text: undoText });
-    setBs(next);
-  };
-  const T = total(bs);
-  const setTotal = (n: number) => {
-    if (!canRescale(bs, n)) return setMsg(tx.cantFit);
-    setMsg(null);
-    change(rescale(bs, n));
-  };
-  const cov = coverage(bs, view);
-  const waitList = [...cov.waiting.entries()].map(([a, n]) => `${n} · ${domainTopic(a, lang)}`).join(', ');
-  const filteredTopics = useMemo(() => addOptions.topics.filter((id) => !q || (TOPIC_GEN[id]?.title[lang] ?? id).toLowerCase().includes(q.toLowerCase())).slice(0, 30), [q, addOptions.topics, lang]);
-
-  // Sectioned (length · where you are · blocks · presets) with the total and Done in a bottom bar.
-  const sx = studioText(lang);
-  const ctxEl = ctx && onCtx && <WorkoutCtxChips ctx={ctx} onCtx={onCtx} lang={lang} />;
-
-  return (
-    <main className="wk-editor st-editor">
-      <header className="wk-ed-head">
-        <button className="icon-btn" onClick={onClose} aria-label={tx.done}>
-          <Icon k="back" />
-        </button>
-        <h1>{tx.title}</h1>
-      </header>
-      <TemplateStaleAsk templateAt={templateAt} today={today} onTemplate={onTemplate} lang={lang} />
-      {dayDone}
-      <h2 className="st-sec-h">{sx.duration}</h2>
-      <section className="wk-total-bar" aria-label={tx.total}>
-        <div className="wk-chips" role="group">
-          {[5, 10, 15, 20, 30, 45, 60, 90, 120, 180].map((n) => (
-            <button key={n} className={`chip ${T === n ? 'on' : ''}`} onClick={() => setTotal(n)} dir="ltr">
-              {n}′
-            </button>
-          ))}
-        </div>
-        <div className="wk-stepper" dir="ltr">
-          <button className="icon-btn" onClick={() => setTotal(T - 5)} aria-label="−5">
-            <Icon k="minus" />
-          </button>
-          <b dir="ltr">
-            {T} {tx.min}
-          </b>
-          <button className="icon-btn" onClick={() => setTotal(T + 5)} aria-label="+5">
-            <Icon k="plus" />
-          </button>
-        </div>
-        {msg && <p className="field-hint" role="status">{msg}</p>}
-      </section>
-      {ctxEl && (
-        <>
-          <h2 className="st-sec-h">{sx.conditions}</h2>
-          {ctxEl}
-        </>
-      )}
-      <h2 className="st-sec-h">{sx.blocks}</h2>
-
-      <ol className="wk-blocks">
-        {bs.map((b) => {
-          const path = b.target.kind === 'area' ? view.units.find((u) => u.status === 'current')?.steps.filter((x) => x.step.domain === (b.target as { area: DomainId }).area && x.step.kind !== 'check' && (x.state === 'open' || x.state === 'current')).length ?? 0 : null;
-          return (
-            <li
-              key={b.id}
-              className={`wk-block ${dragId === b.id ? 'dragging' : ''} ${b.locked ? 'locked' : ''}`}
-              style={{ ['--hue' as string]: hueOf(b.target) }}
-              data-block={b.target.kind}
-              onDragOver={(e) => {
-                e.preventDefault();
-                if (dragId && dragId !== b.id) change(moveTo(bs, dragId, bs.findIndex((x) => x.id === b.id)));
-              }}
-            >
-              <span className="wk-drag" draggable onDragStart={() => setDragId(b.id)} onDragEnd={() => setDragId(null)} aria-hidden="true">
-                ⋮⋮
-              </span>
-              <span className="wk-name">
-                <b>{blockLabel(t, b.target, lang, b.id)}</b>
-                <span className="wk-why-row">
-                  <WhyChip target={b.target} lang={lang} />
-                </span>
-                {path !== null && <small dir="auto">{path > 0 ? fill(tx.pathSteps, { n: path }) : tx.free}</small>}
-                {path === null && subOf(tx, b.target, leadsTo, subs) && (
-                  <small dir="auto" data-leads-to={b.target.kind === 'strengthen' && leadsTo ? '1' : undefined}>
-                    {subOf(tx, b.target, leadsTo, subs)}
-                  </small>
-                )}
-              </span>
-              <span className="wk-min" dir="ltr">
-                <button className="icon-btn" aria-label="−1" disabled={b.minutes <= LIMITS.minBlock} onClick={() => change(setMinutes(bs, b.id, b.minutes - 1))}>
-                  <Icon k="minus" />
-                </button>
-                <b dir="ltr">{b.minutes}′</b>
-                <button className="icon-btn" aria-label="+1" disabled={b.minutes >= LIMITS.maxBlock} onClick={() => change(setMinutes(bs, b.id, b.minutes + 1))}>
-                  <Icon k="plus" />
-                </button>
-              </span>
-              <button className="icon-btn wk-more" aria-label={lang === 'he' ? 'עוד' : 'More'} onClick={() => setMenu(menu === b.id ? null : b.id)}>
-                <Icon k="more" />
-              </button>
-              {menu === b.id && (
-                <div className="wk-menu" role="menu">
-                  <button role="menuitem" className="btn small ghost" onClick={() => (change(moveTo(bs, b.id, bs.findIndex((x) => x.id === b.id) - 1)), setMenu(null))}>
-                    ↑ {lang === 'he' ? 'למעלה' : 'Move up'}
-                  </button>
-                  <button role="menuitem" className="btn small ghost" onClick={() => (change(moveTo(bs, b.id, bs.findIndex((x) => x.id === b.id) + 1)), setMenu(null))}>
-                    ↓ {lang === 'he' ? 'למטה' : 'Move down'}
-                  </button>
-                  <button role="menuitem" className="btn small ghost wk-x" disabled={bs.length <= 1} onClick={() => (change(remove(bs, b.id), tx.removed), setMenu(null))}>
-                    <Icon k="close" /> {tx.remove}
-                  </button>
-                  <button role="menuitem" className="btn small ghost" onClick={() => (change(bs.map((x) => (x.id === b.id ? { ...x, locked: !x.locked } : x))), setMenu(null))}>
-                    <Icon k="lock" /> {b.locked ? tx.unlock : tx.lock}
-                  </button>
-                  {(b.target.kind === 'area' || b.target.kind === 'topic' || b.target.kind === 'skill') && (
-                    <button
-                      role="menuitem"
-                      className="btn small ghost"
-                      onClick={() => {
-                        // Swap: the next suggested target of another kind in place.
-                        const alt = addOptions.suggested.find((x) => JSON.stringify(x) !== JSON.stringify(b.target) && !bs.some((y) => JSON.stringify(y.target) === JSON.stringify(x)));
-                        if (alt) change(bs.map((x) => (x.id === b.id ? { ...x, target: alt } : x)));
-                        setMenu(null);
-                      }}
-                    >
-                      <Icon k="swap" /> {tx.swap}
-                    </button>
-                  )}
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ol>
-
-      {cov.unitN !== null && (
-        <p className="wk-cov" dir="auto">
-          {cov.open === 0 ? fill(tx.unitDone, { n: cov.unitN }) : fill(tx.unit, { c: cov.covered, o: cov.open, n: cov.unitN })}
-          {waitList && (
-            <>
-              <br />
-              <small>{fill(tx.waits, { n: cov.unitN, list: waitList })}</small>
-            </>
-          )}
-        </p>
-      )}
-
-      <button className="btn wk-add" onClick={() => setAdding(true)} disabled={bs.length >= LIMITS.maxBlocks}>
-        <Icon k="plus" /> {tx.add}
-      </button>
-
-      <h2 className="st-sec-h">{sx.presets}</h2>
-      <div className="wk-presets" role="group">
-        {(['suggested', 'ear', 'rhythm', 'reading', 'voice', 'instrument', 'four-slot', 'mistakes', 'quick5'] as Preset[]).filter((p) => !PRESET_AREA[p] || courseAreas.includes(PRESET_AREA[p]!)).map((p) => (
-          <button key={p} className="chip" onClick={() => change(preset(p, T, suggested), tx.presets[p])} data-preset={p}>
-            {tx.presets[p]}
-          </button>
-        ))}
-      </div>
-
-      <div className="wk-default">
-        <button className="btn small" onClick={() => (onSaveDefault(bs, 'all'), setMsg(tx.saved))}>
-          <Icon k="star" /> {tx.saveDefault} · {tx.everyDay}
-        </button>
-        <button className="btn small ghost" onClick={() => (onSaveDefault(bs, 'weekday'), setMsg(tx.saved))}>
-          {tx.thisDay}
-        </button>
-      </div>
-
-      <div className="st-dock wk-dock">
-          <span className="st-dock-total">
-            <small>{sx.total}</small>
-            <b dir="auto">
-              {T} {sx.min}
-            </b>
-          </span>
-          <button className="btn primary st-primary" onClick={onClose}>
-            {tx.done}
-          </button>
-        </div>
-
-      {undo && (
-        <div className="wk-undo" role="status">
-          <span>{undo.text}</span>
-          <button className="btn small" onClick={() => (setBs(undo.prev), setUndo(null))}>
-            ↶ {tx.undo}
-          </button>
-        </div>
-      )}
-
-      {adding && (
-        <div className="sheet-backdrop" onClick={() => setAdding(false)}>
-          <div className="sheet wk-add-sheet" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-            <h2>{tx.add}</h2>
-            <h3 className="intake-sub">{tx.suggested}</h3>
-            <div className="intake-chips">
-              {[...addOptions.suggested.slice(0, 6), { kind: 'path' } as BlockTarget, ...(instrumentCourse ? [{ kind: 'keys' } as BlockTarget, { kind: 'improv', mode: activeCourse === 'drums' ? 'grooves' : 'improv' } as BlockTarget] : [{ kind: 'strengthen' } as BlockTarget]), { kind: 'warmup' } as BlockTarget, { kind: 'practice' } as BlockTarget, { kind: 'mistakes' } as BlockTarget].map((x, i) => (
-                <button key={i} className="chip" onClick={() => (change(add(bs, x, 3)), setAdding(false))}>
-                  {blockLabel(t, x, lang)}
-                </button>
-              ))}
-            </div>
-            <div className="intake-chips">
-              {DOMAIN_IDS.map((d) => (
-                <button key={d} className="chip" style={{ ['--hue' as string]: DOMAIN_HUE[d] }} onClick={() => (change(add(bs, { kind: 'area', area: d }, 3)), setAdding(false))}>
-                  {domainTopic(d, lang)}
-                </button>
-              ))}
-              {addOptions.games.map((g) => (
-                <button key={g} className="chip" onClick={() => (change(add(bs, { kind: 'game', game: g }, 3)), setAdding(false))}>
-                  {blockLabel(t, { kind: 'game', game: g }, lang)}
-                </button>
-              ))}
-            </div>
-            <input className="wk-search" type="search" placeholder={tx.search} value={q} onChange={(e) => setQ(e.target.value)} />
-            <div className="wk-topic-list">
-              {filteredTopics.map((id) => (
-                <button key={id} className="chip" onClick={() => (change(add(bs, { kind: 'topic', topic: id }, 3)), setAdding(false))}>
-                  {TOPIC_GEN[id]?.title[lang] ?? id}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-    </main>
   );
 }
 

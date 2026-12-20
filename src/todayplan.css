@@ -20,7 +20,4 @@
 .wk-between .wk-next { font-weight: 700; text-align: center; margin: 6px 0 12px; }
 .wk-between .field-hint { text-align: center; }
 
-.wk-stale { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px; margin: 0 0 8px; border-radius: 10px; background: var(--paper-2, rgba(0, 0, 0, 0.04)); }
-.wk-stale small { flex: 1 1 100%; }
-
 .node-inwk { opacity: 0.8; }
