@@ -1391,7 +1391,8 @@ export function DrillTake({ drill: drillIn, bpm, lang, onDone, onBeat, drumsOk, 
     const r = liveRoute(input.src, input.device);
     return r ? routeKey(r) : 'none';
   })();
-  const calNeeded = routeSt === 'needed' && !drill.untimed && !fakeTakeOn();
+  // owner 2026-12-20: the check is asked only while the take waits to start (ready), never over a count-in or a running take
+  const calNeeded = routeSt === 'needed' && !drill.untimed && !fakeTakeOn() && phase === 'ready';
   const routeLat = liveRouteMs(input.src, input.device);
   const uncal = routeSt === 'skipped';
   const cal = useMemo<DrillCalibration>(() => ({ ...calIn, ...(routeLat !== null ? { latencyMs: routeLat } : {}), ...(uncal ? { uncal: true } : {}) }), [calIn, routeLat, uncal]);

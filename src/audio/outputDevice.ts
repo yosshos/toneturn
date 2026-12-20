@@ -21,12 +21,34 @@ let tag: string | null = null;
 let started = false;
 const subs = new Set<() => void>();
 
-async function refresh(): Promise<void> {
+/**
+ * Owner 2026-12-20 (the timing check came back several times mid-practice): a Bluetooth link settling, dropping and
+ * reconnecting makes the device list flicker (the "default" entry missing for a moment, another group for a moment, then
+ * the old one again). A reading that is no device never replaces a known one, and a different device counts only after it
+ * has stayed for SETTLE_MS (two readings that far apart agree). The first reading of a visit is taken at once.
+ */
+export const SETTLE_MS = 2500;
+/** The tag to hold after a reading: `read` (a device that is not the held one is `pending` until it settles). Pure. */
+export function nextTag(held: string | null, read: string | null, pending: string | null, settled: boolean): { tag: string | null; pending: string | null } {
+  if (read === null || read === held) return { tag: held, pending: null };
+  if (held === null || (settled && pending === read)) return { tag: read, pending: null };
+  return { tag: held, pending: read };
+}
+
+let pendingTag: string | null = null;
+let settleTimer: ReturnType<typeof setTimeout> | null = null;
+
+async function refresh(settled = false): Promise<void> {
   try {
     const ds = await navigator.mediaDevices?.enumerateDevices?.();
-    const next = ds ? defaultOutputTag(ds) : null;
-    if (next !== tag) {
-      tag = next;
+    const read = ds ? defaultOutputTag(ds) : null;
+    const n = nextTag(tag, read, pendingTag, settled);
+    pendingTag = n.pending;
+    if (settleTimer) clearTimeout(settleTimer);
+    settleTimer = null;
+    if (n.pending) settleTimer = setTimeout(() => void refresh(true), SETTLE_MS);
+    if (n.tag !== tag) {
+      tag = n.tag;
       subs.forEach((f) => f());
     }
   } catch {

@@ -1,10 +1,14 @@
 // Input latency calibration (owner, 2026-11-07): play along with 16 clicks on the input you use — tap the screen,
 // press a MIDI key, or clap / pluck into the microphone. The median offset after 4 warm-up clicks is saved for that
 // input and removed from every timing judgement (rhythm, Highway, drills). An unsteady take is not saved.
+//
+// Owner 2026-12-20: it counts in first (the app's one count-in, a woodblock: engine/latency.ts latencyPlan) so the player
+// knows when to come in, and it is built on the kit (Card, Segmented, Button, Bar, FeedbackLine) and src/tokens.css.
+// The classes it keeps are the `lc-*` ones in src/kit.css.
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { HABIT_MS, latencyFrom, splitLatency, type LatencyResult, type LatencySource } from '../engine/latency';
+import { CAL_CLICKS, CAL_BPM, HABIT_MS, latencyFrom, latencyPlan, splitLatency, type LatencyResult, type LatencySource } from '../engine/latency';
 import { MT } from '../i18n/measureText';
 import { piano, tts } from './services';
 import { speakTake } from '../speech/takeSpeech';
@@ -15,6 +19,7 @@ import { midi } from '../speech/midi';
 import { BrowserPitchCapture } from '../speech/pitchCapture';
 import { listenLoop } from './listenLoop';
 import { Icon } from './icons';
+import { Bar, Button, Card, FeedbackLine, Num, Segmented } from './kit';
 import { LONG_DELAY_MS, plausibleLatency, type LatencyRoutes } from '../engine/latencyRoute';
 import { recordSettingsCalibration } from './latencyGate';
 import { inputSource } from '../speech/inputSource';
@@ -26,8 +31,10 @@ const T = {
     intro: 'Every device adds a small delay between what you play and when the app hears it. Play along with the clicks on the input you use, and the app removes that delay — so you are never marked late when you were on time.',
     src: { tap: 'Screen tap', midi: 'MIDI keyboard', mic: 'Microphone' } as Record<LatencySource, string>,
     how: { tap: 'Tap the pad on every click.', midi: 'Press any key on every click.', mic: 'Clap, or pluck one note, on every click.' } as Record<LatencySource, string>,
-    start: 'Start (16 clicks)',
-    listening: 'Play along… the first 4 clicks are a warm-up',
+    start: 'Start',
+    counting: 'Count-in. Come in after it.',
+    listening: 'Play along. The first 4 clicks are a warm-up.',
+    steady: 'Keep going, right on the click.',
     saved: 'Saved',
     unsteady: 'Not steady enough to trust — try again, right on the click.',
     none: 'Not enough hits were heard — try again.',
@@ -44,8 +51,10 @@ const T = {
     intro: 'כל מכשיר מוסיף השהיה קטנה בין מה שמנגנים לרגע שהאפליקציה שומעת. נגנו יחד עם הקליקים בקלט שבו אתם משתמשים, והאפליקציה תנכה את ההשהיה — כך לא תסומנו כמאחרים כשהייתם בזמן.',
     src: { tap: 'הקשה על המסך', midi: 'מקלדת MIDI', mic: 'מיקרופון' } as Record<LatencySource, string>,
     how: { tap: 'הקישו על המשטח בכל קליק.', midi: 'לחצו על קליד כלשהו בכל קליק.', mic: 'מחאו כף, או פרטו צליל אחד, בכל קליק.' } as Record<LatencySource, string>,
-    start: 'להתחיל (16 קליקים)',
-    listening: 'נגנו יחד… 4 הקליקים הראשונים הם חימום',
+    start: 'להתחיל',
+    counting: 'ספירה. נכנסים אחריה.',
+    listening: 'נגנו יחד. 4 הקליקים הראשונים הם חימום.',
+    steady: 'ממשיכים, בדיוק על הקליק.',
     saved: 'נשמר',
     unsteady: 'לא יציב מספיק כדי לסמוך עליו — נסו שוב, בדיוק על הקליק.',
     none: 'לא נשמעו מספיק הקשות — נסו שוב.',
@@ -59,8 +68,8 @@ const T = {
   },
 };
 
-const BPM = 90;
-const N = 16;
+const BPM = CAL_BPM;
+const N = CAL_CLICKS;
 
 export interface LatencyValues {
   tapLatencyMs?: number;
@@ -77,6 +86,7 @@ const KEY: Record<LatencySource, keyof LatencyValues> = { tap: 'tapLatencyMs', m
 export function useLatencyRun(src: LatencySource, onOk: (deviceMs: number, biasMs: number | null, r: LatencyResult) => void) {
   const [state, setState] = useState<'idle' | 'run' | 'done' | 'unsteady' | 'none' | 'implausible'>('idle');
   const [beat, setBeat] = useState(-1);
+  const [countIn, setCountIn] = useState(0);
   const [res, setRes] = useState<LatencyResult | null>(null);
   const [bias, setBias] = useState<number | null>(null);
   const onsets = useRef<number[]>([]);
@@ -90,8 +100,10 @@ export function useLatencyRun(src: LatencySource, onOk: (deviceMs: number, biasM
     setState('run');
     const abort = new AbortController();
     ac.current = abort;
-    const b = 60 / BPM;
-    const tl = { clicks: Array.from({ length: N }, (_, i) => ({ t: i * b, accent: i % 4 === 0 })), wood: [], responseAt: 0, responseEnd: (N + 0.5) * b };
+    // the count-in (the app's one: whole bars, a woodblock), then the 16 clicks; the offsets are read from the first click after it
+    const plan = latencyPlan(BPM);
+    setCountIn(plan.countIn);
+    const tl = { clicks: plan.clicks, wood: [], responseAt: plan.responseAt, responseEnd: plan.responseEnd };
     let off: (() => void) | null = null;
     const mic = new AbortController();
     if (src === 'midi') off = midi.onNote((_m, on, at) => on && onsets.current.push(at));
@@ -111,7 +123,7 @@ export function useLatencyRun(src: LatencySource, onOk: (deviceMs: number, biasM
     }
     try {
       const first = await piano.playTimeline(tl, abort.signal, (i) => setBeat(i));
-      const r = latencyFrom(first, onsets.current, BPM, 4);
+      const r = latencyFrom(first, onsets.current, BPM, plan.skip);
       if (!r) setState('none');
       else {
         setRes(r);
@@ -140,74 +152,102 @@ export function useLatencyRun(src: LatencySource, onOk: (deviceMs: number, biasM
     if (src === 'tap') onsets.current.push(e.timeStamp);
   };
   const reset = () => (setState('idle'), setRes(null));
-  return { state, beat, res, bias, run, tap, reset };
+  return { state, beat, countIn, res, bias, run, tap, reset };
+}
+
+/**
+ * The run's cue (the timed-take rule: a count-in, a click and a visual now-cue): the count-in's number, then the click's
+ * number, in one disc that changes with every click. On the screen-tap input it is the pad itself.
+ */
+function RunCue({ lang, beat, countIn, pressable, onTap }: { lang: Lang; beat: number; countIn: number; pressable: boolean; onTap: (e: React.PointerEvent) => void }) {
+  const tx = T[lang];
+  const counting = beat >= 0 && beat < countIn;
+  const m = beat - countIn;
+  const warm = !counting && m >= 0 && m < 4;
+  const shown = counting ? beat + 1 : m >= 0 ? m + 1 : null;
+  const cls = `lc-cue${counting ? ' lc-count' : warm ? ' lc-warm' : ''}${beat % 2 ? ' lc-odd' : ''}`;
+  const label = shown === null ? '·' : <Num>{shown}</Num>;
+  return (
+    <>
+      <p className="k-note lc-phase" aria-live="polite">
+        {counting ? tx.counting : warm || m < 0 ? tx.listening : tx.steady}
+      </p>
+      {pressable ? (
+        <Button size="xl" variant={counting ? 'ghost' : beat % 2 ? 'tonal' : 'primary'} block className={cls} onPointerDown={onTap} data-lat-pad="1">
+          {label}
+        </Button>
+      ) : (
+        <div className={cls} data-lat-pad="1" aria-hidden="true">
+          {label}
+        </div>
+      )}
+      <Bar value={m >= 0 ? (m + 1) / (N + 1) : 0} label={tx.title} />
+    </>
+  );
 }
 
 export function LatencyCalibrate({ lang, values, onSave, sources = ['tap', 'midi', 'mic'], initial }: { lang: Lang; values: LatencyValues; onSave: (p: LatencyValues) => void; sources?: LatencySource[]; initial?: LatencySource }) {
   const tx = T[lang];
   const [src, setSrc] = useState<LatencySource>(initial ?? (midi.devices.length && sources.includes('midi') ? 'midi' : sources[0]));
-  const { state, beat, res, bias, run, tap, reset } = useLatencyRun(src, (deviceMs, biasMs) => {
+  const { state, beat, countIn, res, bias, run, tap, reset } = useLatencyRun(src, (deviceMs, biasMs) => {
     // ZOOMOUT-B: the calibration counts for the route in use (input x output), so a take does not ask again.
     const routes = recordSettingsCalibration(src, src === 'midi' ? inputSource('keys').device : null, deviceMs);
     onSave({ [KEY[src]]: deviceMs, ...(src === 'midi' ? { midiBiasMs: biasMs ?? undefined } : {}), ...(routes ? { latencyRoutes: routes } : {}) });
   });
   const cur = values[KEY[src]];
+  const running = state === 'run';
   return (
-    <section className="latency-cal card set-card" data-latency={src}>
-      <h2>{tx.title}</h2>
-      <p className="field-hint">{tx.intro}</p>
-      <div className="chips" role="radiogroup">
-        {sources.map((x) => (
-          <button key={x} role="radio" aria-checked={src === x} className={`chip ${src === x ? 'on' : ''}`} disabled={state === 'run'} onClick={() => (setSrc(x), reset())} data-lat-src={x}>
-            {tx.src[x]}
-          </button>
-        ))}
-      </div>
-      <p className="lat-current">
-        {tx.current}: <b dir="ltr">{cur === undefined ? tx.notSet : `${cur} ms`}</b>
+    <Card title={tx.title} className="lc set-k" data-latency={src}>
+      <p className="k-note">{tx.intro}</p>
+      {sources.length > 1 && (
+        <Segmented value={src} label={tx.title} options={sources.map((x) => ({ id: x, label: tx.src[x], disabled: running }))} onChange={(x) => (setSrc(x), reset())} />
+      )}
+      <p className="lc-current">
+        <span>{tx.current}</span>
+        <b dir="ltr">{cur === undefined ? tx.notSet : `${cur} ms`}</b>
         {cur !== undefined && (
-          <button className="link" onClick={() => onSave({ [KEY[src]]: undefined })}>
+          <Button size="sm" variant="ghost" onClick={() => onSave({ [KEY[src]]: undefined })}>
             {tx.reset}
-          </button>
+          </Button>
         )}
       </p>
-      {src === 'midi' && !midi.devices.length && <p className="field-hint warn">{tx.noMidi}</p>}
-      <p>{tx.how[src]}</p>
-      {state === 'run' ? (
-        <>
-          <p className="field-hint" aria-live="polite">
-            {tx.listening}
-          </p>
-          <button
-            className={`tap-pad lat-pad ${beat >= 0 && beat < 4 ? 'warm' : ''} ${beat % 2 ? 'odd' : ''}`}
-            onPointerDown={tap}
-            data-lat-pad="1"
-          >
-            {beat >= 0 ? beat + 1 : '·'}
-          </button>
-        </>
+      {src === 'midi' && !midi.devices.length && <FeedbackLine tone="almost" lang={lang}>{tx.noMidi}</FeedbackLine>}
+      <p className="lc-how">{tx.how[src]}</p>
+      {running ? (
+        <RunCue lang={lang} beat={beat} countIn={countIn} pressable={src === 'tap'} onTap={tap} />
       ) : (
-        <button className="btn primary" onClick={() => void run()} disabled={src === 'midi' && !midi.devices.length} data-lat-start="1">
-          <Icon k="play" /> {tx.start}
-        </button>
+        <Button size="md" variant="primary" icon={<Icon k="play" />} onClick={() => void run()} disabled={src === 'midi' && !midi.devices.length} data-lat-start="1">
+          {tx.start}
+        </Button>
       )}
-      {res && (
-        <p className={`lat-result ${state}`} aria-live="polite">
-          {state === 'done' ? `✓ ${tx.saved}: ` : ''}
-          <b dir="ltr">{state === 'done' && bias !== null ? `${res.ms - bias} ms` : `${res.ms} ms`}</b> · {tx.spread} <span dir="ltr">±{res.sd} ms</span>
-          {state === 'unsteady' && <span className="field-hint warn"> — {tx.unsteady}</span>}
-        </p>
+      {res && state === 'done' && (
+        <FeedbackLine tone="right" lang={lang} className="lc-result" data-lat-result="done">
+          {tx.saved}: <bdi dir="ltr">{bias !== null ? `${res.ms - bias} ms` : `${res.ms} ms`}</bdi> · {tx.spread} <bdi dir="ltr">±{res.sd} ms</bdi>
+        </FeedbackLine>
+      )}
+      {res && state === 'unsteady' && (
+        <FeedbackLine tone="almost" lang={lang} className="lc-result" data-lat-result="unsteady">
+          {tx.unsteady} <bdi dir="ltr">{res.ms} ms</bdi> · {tx.spread} <bdi dir="ltr">±{res.sd} ms</bdi>
+        </FeedbackLine>
       )}
       {state === 'done' && bias !== null && (
-        <p className="lat-habit" data-lat-habit={bias}>
+        <p className="k-note" data-lat-habit={bias}>
           {(Math.abs(bias) < HABIT_MS ? MT.habitNone : bias < 0 ? MT.habitEarly(-bias) : MT.habitLate(bias))[lang]}
-          {Math.abs(bias) >= HABIT_MS && <small className="field-hint"> {MT.habitKept[lang]}</small>}
+          {Math.abs(bias) >= HABIT_MS && <> {MT.habitKept[lang]}</>}
         </p>
       )}
-      {state === 'none' && <p className="field-hint warn">{tx.none}</p>}
-      {state === 'implausible' && <p className="field-hint warn" data-lat-implausible="1">{tx.implausible}</p>}
-      {state === 'done' && res && res.ms > LONG_DELAY_MS && <p className="field-hint" data-lat-long="1">{tx.long}</p>}
-    </section>
+      {state === 'none' && <FeedbackLine tone="almost" lang={lang}>{tx.none}</FeedbackLine>}
+      {state === 'implausible' && (
+        <FeedbackLine tone="almost" lang={lang} data-lat-implausible="1">
+          {tx.implausible}
+        </FeedbackLine>
+      )}
+      {state === 'done' && res && res.ms > LONG_DELAY_MS && (
+        <p className="k-note" data-lat-long="1">
+          {tx.long}
+        </p>
+      )}
+    </Card>
   );
 }
 
@@ -217,7 +257,7 @@ export const calibrationTitle = (lang: Lang): string => T[lang].title;
 const G = {
   en: {
     title: (src: LatencySource) => (src === 'midi' ? 'One-time timing check for this keyboard' : 'One-time timing check for this microphone'),
-    why: 'Every device delays the sound a little. 16 clicks, about 12 seconds, so your timing is judged fairly.',
+    why: 'Every device delays the sound a little. A count-in, then 16 clicks, about 15 seconds, so your timing is judged fairly.',
     skip: 'Skip: timing may be off',
     again: 'Try again',
     go: { midi: 'Press any key to start the clicks, then a key on every click.', mic: 'Tap Start, then clap or pluck on every click.' } as Record<'midi' | 'mic', string>,
@@ -230,7 +270,7 @@ const G = {
   },
   he: {
     title: (src: LatencySource) => (src === 'midi' ? 'בדיקת תזמון חד־פעמית למקלדת הזאת' : 'בדיקת תזמון חד־פעמית למיקרופון הזה'),
-    why: 'כל מכשיר משהה את הצליל מעט. 16 קליקים, כ־12 שניות, כדי שהתזמון שלכם יישפט בהגינות.',
+    why: 'כל מכשיר משהה את הצליל מעט. ספירה, ואז 16 קליקים, כ־15 שניות, כדי שהתזמון שלכם יישפט בהגינות.',
     skip: 'לדלג: התזמון עלול להיות לא מדויק',
     again: 'לנסות שוב',
     go: { midi: 'לחצו על קליד כלשהו כדי להתחיל את הקליקים, ואז קליד על כל קליק.', mic: 'לחצו על ״להתחיל״, ואז מחיאה או פריטה על כל קליק.' } as Record<'midi' | 'mic', string>,
@@ -266,11 +306,14 @@ const RETRY_GUARD_MS = 1500;
  * the warm-up line, the pad and "n / 16"), a failure (the reason, how, Try again, Skip), done (one line and what it does;
  * a long delay adds the wireless line). A pure view: the card's run drives it, and a test renders each state.
  */
-export function GateBody({ lang, src, state, beat, res, late, how, onRun, onTap, onSkip }: {
+export function GateBody({ lang, src, state, beat, countIn = 0, res, late, how, onRun, onTap, onSkip }: {
   lang: Lang;
   src: 'midi' | 'mic';
   state: GateRunState;
+  /** The click now, from the first count-in click (-1: none yet). */
   beat: number;
+  /** Counted beats of count-in in the run (0: none, as a view built without a run). */
+  countIn?: number;
   res: LatencyResult | null;
   late: boolean;
   how?: { go: string; how: string };
@@ -283,59 +326,57 @@ export function GateBody({ lang, src, state, beat, res, late, how, onRun, onTap,
   if (state === 'done')
     return (
       <>
-        <p className="lg-done" data-lat-done="1">
+        <FeedbackLine tone="right" lang={lang} data-lat-done="1">
           {g.done(src)}
-        </p>
-        <p className="field-hint">{g.doneHint}</p>
+        </FeedbackLine>
+        <p className="k-note">{g.doneHint}</p>
         {res && res.ms > LONG_DELAY_MS && (
-          <p className="field-hint" data-lat-long="1">
+          <p className="k-note" data-lat-long="1">
             {tx.long}
           </p>
         )}
       </>
     );
   const go = how?.go ?? g.go[src];
+  const m = beat - countIn;
   return (
     <>
-      <p className="lg-title">
+      <p className="lc-title">
         <b>{g.title(src)}</b>
       </p>
-      {state === 'idle' && <p className="field-hint">{g.why}</p>}
-      {state === 'unsteady' && res && <p className="field-hint warn" data-lat-fail="unsteady">{tx.unsteady}</p>}
-      {state === 'none' && <p className="field-hint warn" data-lat-fail="none">{tx.none}</p>}
+      {state === 'idle' && <p className="k-note">{g.why}</p>}
+      {state === 'unsteady' && res && <FeedbackLine tone="almost" lang={lang} data-lat-fail="unsteady">{tx.unsteady}</FeedbackLine>}
+      {state === 'none' && <FeedbackLine tone="almost" lang={lang} data-lat-fail="none">{tx.none}</FeedbackLine>}
       {state === 'implausible' && (
-        <p className="field-hint warn" data-lat-implausible="1" data-lat-fail="implausible">
+        <FeedbackLine tone="almost" lang={lang} data-lat-implausible="1" data-lat-fail="implausible">
           {tx.implausible}
-        </p>
+        </FeedbackLine>
       )}
-      <p className="lg-how">{state === 'run' ? (how?.how ?? tx.how[src]) : go}</p>
+      <p className="lc-how">{state === 'run' ? (how?.how ?? tx.how[src]) : go}</p>
       {late && (
-        <p className="field-hint warn lat-wait" data-lat-waiting="1" aria-live="polite">
+        <p className="k-note lc-wait" data-lat-waiting="1" aria-live="polite">
           {g.waiting}
         </p>
       )}
       {state === 'run' ? (
         <>
-          <p className="field-hint" aria-live="polite">
-            {tx.listening}
-          </p>
-          <button className={`tap-pad lat-pad ${beat >= 0 && beat < 4 ? 'warm' : ''} ${beat % 2 ? 'odd' : ''}`} onPointerDown={onTap} data-lat-pad="1">
-            <bdi dir="ltr">{beat >= 0 ? beat + 1 : '·'}</bdi>
-          </button>
-          <p className="field-hint lg-count" data-lat-count="1">
-            <bdi dir="ltr">
-              {Math.max(0, beat + 1)} / {N}
-            </bdi>
-          </p>
+          <RunCue lang={lang} beat={beat} countIn={countIn} pressable={false} onTap={onTap} />
+          {m >= 0 && (
+            <p className="k-note lc-count" data-lat-count="1">
+              <Num>
+                {Math.max(0, m + 1)} / {N}
+              </Num>
+            </p>
+          )}
         </>
       ) : (
-        <div className="drill-actions">
-          <button className="btn primary" onClick={onRun} data-lat-start="1">
-            <Icon k="play" /> {state === 'idle' ? tx.start : g.again}
-          </button>
-          <button className="link" onClick={onSkip} data-lat-skip="1">
+        <div className="lc-actions">
+          <Button size="md" variant="primary" icon={<Icon k="play" />} onClick={onRun} data-lat-start="1">
+            {state === 'idle' ? tx.start : g.again}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={onSkip} data-lat-skip="1">
             {g.skip}
-          </button>
+          </Button>
         </div>
       )}
     </>
@@ -355,12 +396,12 @@ export function LatencyGateCard({ lang, src, onSaved, onSkip, hold = false, host
   /** The run's state, for a host that shows lines around the card (the instrument check's again-later line). */
   onState?: (s: GateRunState) => void;
 }) {
-  const { state, beat, res, run, tap } = useLatencyRun(src, (ms) => onSaved(ms));
+  const { state, beat, countIn, res, run, tap } = useLatencyRun(src, (ms) => onSaved(ms));
   const stateCb = useRef(onState);
   stateCb.current = onState;
   useEffect(() => stateCb.current?.(state), [state]);
   const g = G[lang];
-  const root = useRef<HTMLElement | null>(null);
+  const root = useRef<HTMLDivElement | null>(null);
   // waiting for a start: not while the clicks run, and not once done (a host that keeps the card shows Done; a key press then starts nothing)
   const idle = state !== 'run' && state !== 'done';
   // the first key press starts the clicks (a MIDI route); after a failed run only once the run's own last notes are over
@@ -420,9 +461,11 @@ export function LatencyGateCard({ lang, src, onSaved, onSkip, hold = false, host
   useEffect(() => () => ac.current?.abort(), []);
 
   const card = (
-    <section ref={root} className={`latency-gate card${late ? ' late' : ''}`} data-latency-gate={src} data-gate-late={late || undefined} data-lat-state={state} role="group" aria-label={g.title(src)}>
-      <GateBody lang={lang} src={src} state={state} beat={beat} res={res} late={idle && late > 0} how={how} onRun={() => void run()} onTap={tap} onSkip={onSkip} />
-    </section>
+    <div ref={root} className="lc-gate">
+      <Card className={`lc${late ? ' lc-late' : ''}`} label={g.title(src)} data-latency-gate={src} data-gate-late={late || undefined} data-lat-state={state}>
+        <GateBody lang={lang} src={src} state={state} beat={beat} countIn={countIn} res={res} late={idle && late > 0} how={how} onRun={() => void run()} onTap={tap} onSkip={onSkip} />
+      </Card>
+    </div>
   );
   return host === undefined ? card : host ? createPortal(card, host) : null;
 }
