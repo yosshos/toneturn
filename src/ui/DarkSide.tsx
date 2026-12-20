@@ -231,7 +231,7 @@ export function DarkSide({ lang, settings, saved, onSave, onExit, onResult, best
           )}
           {resumable ? (
             <div className="g2-col">
-              <button className="btn primary take-btn take-btn-lg" onClick={() => begin(true)}>
+              <button className="k-take k-take-lg k-take-go k-block" onClick={() => begin(true)}>
                 {tx.cont(resumable.i + 1)}
               </button>
               <button className="btn ghost" onClick={() => begin(false)}>
@@ -239,7 +239,7 @@ export function DarkSide({ lang, settings, saved, onSave, onExit, onResult, best
               </button>
             </div>
           ) : (
-            <button className="btn primary take-btn take-btn-lg" onClick={() => begin(false)} data-ng-start>
+            <button className="k-take k-take-lg k-take-go k-block" onClick={() => begin(false)} data-ng-start>
               {tx.start}
             </button>
           )}
@@ -301,7 +301,7 @@ export function DarkSide({ lang, settings, saved, onSave, onExit, onResult, best
         <IsoMix text={phase === 'listen' ? tx.listen : tx.name} />
       </p>
       {phase === 'listen' ? (
-        <button type="button" className="btn primary take-btn take-btn-lg ds-now" onPointerDown={tap} data-ds-now>
+        <button type="button" className="k-take k-take-lg k-take-go k-block ds-now" onPointerDown={tap} data-ds-now>
           {tx.now}
           {taps.length > 0 && <small dir="ltr"> · {taps.length}</small>}
         </button>
@@ -319,7 +319,7 @@ export function DarkSide({ lang, settings, saved, onSave, onExit, onResult, best
       )}
       <WhyLine key={`${run.i}-${phase}`} lang={lang} ok={verdict ? verdict.ok : null} line={verdict ? <IsoMix text={verdict.text} /> : ''} why={verdict && !verdict.ok ? darkWhy(shown, lang) : null} />
       {answered && !verdict?.ok && (
-        <button className="btn primary take-btn take-btn-lg" onClick={next} data-ds-next>
+        <button className="k-take k-take-lg k-take-go k-block" onClick={next} data-ds-next>
           {darkOver(run) ? tx.finish : tx.next}
         </button>
       )}

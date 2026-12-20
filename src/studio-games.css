@@ -391,7 +391,7 @@
 }
 
 /* the Play button sits at the bottom of the cover */
-:root:root main[data-gframe][data-gphase='setup'] > :is(.g2-card, section) > :is(.btn.take-btn, .btn.primary, .g2-col, .g2-row):last-child {
+:root:root main[data-gframe][data-gphase='setup'] > :is(.g2-card, section) > :is(.k-take, .btn.primary, .g2-col, .g2-row):last-child {
   margin-block-start: auto;
   position: sticky;
   bottom: max(10px, env(safe-area-inset-bottom));
@@ -422,8 +422,8 @@
 :root:root main[data-gframe] .btn.small {
   box-shadow: none;
 }
-/* the main CTA (2026-12-11, wave 1 off the yellow mega): the take button's card — the app's purple (lilac in dark), its
-   own ink, no hard shadow; the same look as .btn.take-btn in path.css */
+/* the main CTA (2026-12-11, wave 1 off the yellow mega): the take card's look (kit k-take) — the app's purple (lilac in
+   dark), its own ink, no hard shadow */
 :root:root main[data-gframe] .btn.primary {
   min-block-size: 48px;
   border: 1px solid transparent;
@@ -449,14 +449,13 @@
   box-shadow: none;
 }
 /* Listen / Play again buttons are tonal, not a second purple CTA */
-:root:root main[data-gframe][data-gphase='play'] :is([data-listen], .rush-replay, .mp-listen .btn, .btn.take-btn.listen):not(:disabled) {
+:root:root main[data-gframe][data-gphase='play'] :is([data-listen], .rush-replay, .mp-listen .btn):not(:disabled) {
   background: var(--gs-tint-2);
   border-color: transparent;
   color: var(--ink);
   box-shadow: none;
 }
 /* …except the step's own Check / Next / Submit at the foot */
-:root:root main[data-gframe][data-gphase='play'] :is(.ng-foot, .mp-actions, .tr-actions) .btn.take-btn.primary:not(:disabled),
 :root:root main[data-gframe] [data-ng-next] {
   background: var(--accent);
   border: 1px solid transparent;
@@ -708,7 +707,7 @@
   flex-direction: column;
   gap: 6px;
 }
-:root:root main[data-gframe].mp-play > .mp-actions .btn:not(.take-btn) {
+:root:root main[data-gframe].mp-play > .mp-actions .btn {
   background: transparent;
   border-color: transparent;
   box-shadow: none;
@@ -727,15 +726,12 @@
   background: color-mix(in srgb, var(--accent) 88%, var(--ink-c));
   color: var(--accent-ink);
 }
-:root:root main[data-gframe] .btn:not(.take-btn):not(.primary):not(.ghost):hover:not(:disabled) {
+:root:root main[data-gframe] .btn:not(.primary):not(.ghost):hover:not(:disabled) {
   background: var(--card-2);
 }
-:root:root main[data-gframe][data-gphase='play'] :is([data-listen], .rush-replay, .mp-listen .btn, .btn.take-btn.listen):not(:disabled):hover {
+:root:root main[data-gframe][data-gphase='play'] :is([data-listen], .rush-replay, .mp-listen .btn):not(:disabled):hover {
   background: color-mix(in srgb, var(--gs-tint-2) 80%, var(--ink) 6%);
   color: var(--ink);
-}
-:root:root main[data-gframe][data-gphase='play'] :is(.ng-foot, .mp-actions, .tr-actions) .btn.take-btn.primary:not(:disabled):hover {
-  background: color-mix(in srgb, var(--accent) 88%, var(--ink-c));
 }
 /* segmented controls beat the game sheets' own .seg rules */
 :root:root main[data-gframe][data-gphase] :is(.seg, .rush-seg) > button:is(.on, [aria-checked='true']) {
@@ -1493,7 +1489,7 @@
 :root:root main[data-gframe].groove-trainer[data-gphase='setup'] .gt-pad {
   display: none;
 }
-:root:root main[data-gframe].groove-trainer > .btn.take-btn {
+:root:root main[data-gframe].groove-trainer > .k-take {
   flex: none;
   margin-block-start: auto;
 }
@@ -1761,3 +1757,9 @@
     min-block-size: 46px;
   }
 }
+
+/* the tap pads that wear the take card (kit k-take) keep their own size: a pad is a target, not a button row */
+:root:root .k-take.cc-pad { min-height: 72px; }
+:root:root .k-take.eu-pad { min-height: 64px; }
+:root:root .k-take:is(.ds-now, .ev-there) { min-height: 56px; }
+:root:root .k-take.tz-op-btn { width: auto; font-family: var(--display); font-size: 1.5rem; }

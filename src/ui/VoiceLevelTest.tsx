@@ -218,7 +218,7 @@ export function VoiceLevelTest({
         <div className="vocal-actions">
           {saved ? (
             <>
-              <button className="btn primary take-btn take-btn-lg" onClick={() => begin(saved)} data-test-resume="1">
+              <button className="k-take k-take-lg k-take-go k-block" onClick={() => begin(saved)} data-test-resume="1">
                 <Icon k="play" /> {tx.resume}
               </button>
               <button className="btn ghost" onClick={() => begin(null)} data-test-start="1">
@@ -226,7 +226,7 @@ export function VoiceLevelTest({
               </button>
             </>
           ) : (
-            <button className="btn primary take-btn take-btn-lg" onClick={() => begin(null)} data-test-start="1">
+            <button className="k-take k-take-lg k-take-go k-block" onClick={() => begin(null)} data-test-start="1">
               <Icon k="play" /> {tx.start}
             </button>
           )}

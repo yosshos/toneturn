@@ -5,7 +5,7 @@ import { DEVICE_ONLY_ABOVE, MIDI_IN_MS } from '../engine/latency';
 import { e2eTakeArm, e2eTakeEnd, e2eTakeZero } from './e2eTake';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { TakeButton, type TakeBtnState } from './TakeButton';
+import { TakeButton, type TakeBtnState } from './kit';
 import { scoreInformedNotes } from '../engine/drills/pianoMic';
 import { drawnBarColumns, inferVoices, itemGroup, lineItems as staffLineItems, longerThan8Bars, type StaffItem } from '../engine/staffItems';
 import { drillPerfKinds, itemPerf, pedalAt, shownDynamics, type Clef2, type ItemPerf, type PerfKind } from '../engine/perfMarks';

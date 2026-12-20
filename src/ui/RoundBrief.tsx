@@ -18,7 +18,7 @@ import type { RoundTakeStep } from './Drills';
 import { AxisName, axisNameText } from './AxisName';
 import { LevelText } from './LevelText';
 import { lw } from '../engine/levelLabel';
-import { TakeButton } from './TakeButton';
+import { TakeButton } from './kit';
 import { BRIEF_ARM_MS } from './TaskBrief';
 import { useAnyNote } from './anyNote';
 import { Icon } from './icons';
@@ -55,7 +55,7 @@ export function RoundBriefCard({ cand, line, note, lang, onStart, onLater }: { c
         </p>
       )}
       <div className="round-act">
-        <TakeButton state={{ k: 'ready' }} lang={lang} label={lw('roundStart', lang)} onClick={onStart} data-round-start="1" />
+        <TakeButton block state={{ k: 'ready' }} lang={lang} label={lw('roundStart', lang)} onClick={onStart} data-round-start="1" />
         <button type="button" className="btn ghost small round-later" onClick={onLater} data-round-later="1">
           {lw('roundLater', lang)}
         </button>

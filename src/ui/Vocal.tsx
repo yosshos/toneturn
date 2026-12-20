@@ -817,11 +817,11 @@ function RangeCalibration({ t, settings, onDone }: { t: Strings; settings: Setti
       )}
       {result && result !== 'unclear' && <p className="range-result">{fillNotes(t.vocalRangeSaved, { low: noteLabel(result.low, settings), high: noteLabel(result.high, settings) })}</p>}
       {result && result !== 'unclear' ? (
-        <button className="btn primary take-btn take-btn-lg" onClick={() => onDone(result)}>
+        <button className="k-take k-take-lg k-take-go k-block" onClick={() => onDone(result)}>
           ✓ {t.vocalDone}
         </button>
       ) : (
-        <button className={`btn take-btn take-btn-lg ${on ? 'take-btn-stop' : 'primary'}`} disabled={on} onClick={() => void start()}>
+        <button className={`k-take k-take-lg k-block ${on ? 'k-take-stop' : 'k-take-go'}`} disabled={on} onClick={() => void start()}>
           {on ? '…' : <><Icon k="mic" /> {t.vocalRangeStart}</>}
         </button>
       )}
@@ -1716,7 +1716,7 @@ function VocalSession({
       <VoiceCheck settings={settings} lang={lang} active={phase === 'ready' && !isInstrument(settings)} />
       <div className="vocal-actions">
         {phase === 'ready' && (
-          <button className="btn primary take-btn take-btn-lg" onClick={() => void take()}>
+          <button className="k-take k-take-lg k-take-go k-block" onClick={() => void take()}>
             {isInstrument(settings) ? t.playNow : <><Icon k="mic" /> {t.vocalSing}</>}
           </button>
         )}
@@ -1741,7 +1741,7 @@ function VocalSession({
         )}
         {(phase === 'listening' || phase === 'singing' || phase === 'calibrating') && (
           <button
-            className="btn take-btn-stop take-btn take-btn-lg"
+            className="k-take k-take-lg k-take-stop k-block"
             onClick={() => {
               stopped.current = phase === 'singing';
               ctl.current?.abort();
@@ -1757,7 +1757,7 @@ function VocalSession({
                 <Icon k="again" /> {t.vocalRetry}
               </button>
             )}
-            <button className="btn primary take-btn take-btn-lg" onClick={() => test.onTake(!grade || grade.unclear ? 0 : grade.score, typeof level === 'number' ? levelDef(level).pass : 0.7)}>
+            <button className="k-take k-take-lg k-take-go k-block" onClick={() => test.onTake(!grade || grade.unclear ? 0 : grade.score, typeof level === 'number' ? levelDef(level).pass : 0.7)}>
               {t.vocalNext} <Icon k="fwd" />
             </button>
           </>
@@ -1767,7 +1767,7 @@ function VocalSession({
             <button className="btn ghost" onClick={() => void take()}>
               <Icon k="again" /> {t.vocalRetry}
             </button>
-            <button className="btn primary take-btn take-btn-lg" onClick={next}>
+            <button className="k-take k-take-lg k-take-go k-block" onClick={next}>
               {i === items.length - 1 && noteIdx === noteCount - 1 ? t.vocalDone : t.vocalNext} <Icon k="fwd" />
             </button>
           </>

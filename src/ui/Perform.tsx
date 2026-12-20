@@ -172,11 +172,11 @@ function Backing({ t, chart, keyPc, bpm, controls, ctl }: { t: Strings; chart: C
       {controls}
       <ChartLine chart={chart} keyPc={keyPc} beat={beat} />
       {playing ? (
-        <button className="btn primary take-btn take-btn-lg" onClick={() => (ctl.current?.abort(), setPlaying(false))}>
+        <button className="k-take k-take-lg k-take-go k-block" onClick={() => (ctl.current?.abort(), setPlaying(false))}>
           <Icon k="stop" /> {t.perfStop}
         </button>
       ) : (
-        <button className="btn primary take-btn take-btn-lg" data-backing="play" onClick={() => void play()}>
+        <button className="k-take k-take-lg k-take-go k-block" data-backing="play" onClick={() => void play()}>
           <Icon k="play" /> {t.perfPlay}
         </button>
       )}
@@ -256,7 +256,7 @@ function Improv({ t, chart, keyPc, bpm, controls, ctl, onProgress: _onProgress, 
           </button>
         </>
       ) : (
-        <button className="btn primary take-btn take-btn-lg" data-improv="go" onClick={() => void go()}>
+        <button className="k-take k-take-lg k-take-go k-block" data-improv="go" onClick={() => void go()}>
           <Icon k="mic" /> {t.perfImprovGo}
         </button>
       )}
@@ -556,7 +556,7 @@ function GuitarTabDrill({ t, settings, ctl, onProgress: _onProgress }: { t: Stri
           </button>
         </div>
       </div>
-      <button className="btn primary take-btn take-btn-lg" data-guitar="go" disabled={phase === 'count' || phase === 'playing'} onClick={() => void go()}>
+      <button className="k-take k-take-lg k-take-go k-block" data-guitar="go" disabled={phase === 'count' || phase === 'playing'} onClick={() => void go()}>
         {phase === 'count' ? t.sightCountIn : phase === 'playing' ? (now.countLeft ? String(now.countLeft) : '…') : t.perfGuitarGo}
       </button>
       {grade && (
@@ -675,7 +675,7 @@ function InnerClock({ t, ctl, onProgress: _onProgress, lang }: { t: Strings; ctl
           {beatNow === null ? '…' : silentNow ? `${t.clockKeepGoing}` : beatNow < plan.silent[0] ? `${(beatNow % 4) + 1}` : `${t.clockBack}`}
         </button>
       ) : (
-        <button className="btn primary take-btn take-btn-lg" data-clock="go" onClick={() => void go()}>
+        <button className="k-take k-take-lg k-take-go k-block" data-clock="go" onClick={() => void go()}>
           <Icon k="play" /> {t.clockStart}
         </button>
       )}

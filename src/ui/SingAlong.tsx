@@ -251,7 +251,7 @@ export function SingAlongScreen({ t, settings, onBack }: { t: Strings; settings:
         <Icon k="metronome" /> {lang === 'en' ? 'Click' : 'קליק'}
       </button>
       <div className="vocal-actions">
-        <button className="btn primary take-btn take-btn-lg" disabled={phase === 'count' || phase === 'singing'} onClick={() => void run()}>
+        <button className="k-take k-take-lg k-take-go k-block" disabled={phase === 'count' || phase === 'singing'} onClick={() => void run()}>
           {phase === 'done' ? t.vocalRetry : settings.instrument && settings.instrument !== 'voice' ? t.playNow : t.vocalSing}
         </button>
       </div>

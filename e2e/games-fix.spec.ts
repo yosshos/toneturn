@@ -55,7 +55,7 @@ const measureNow = (page: Page) =>
     const banner = document.querySelector('.sim-banner') as HTMLElement | null;
     if (banner) banner.style.display = 'none';
     const se = document.scrollingElement!;
-    const btns = [...document.querySelectorAll('main .btn.take-btn, main .btn.primary')].filter((b) => (b as HTMLElement).getBoundingClientRect().height > 0) as HTMLElement[];
+    const btns = [...document.querySelectorAll('main .k-take, main .btn.primary')].filter((b) => (b as HTMLElement).getBoundingClientRect().height > 0) as HTMLElement[];
     const bottom = btns.length ? Math.max(...btns.map((b) => b.getBoundingClientRect().bottom)) : 0;
     return { over: se.scrollHeight - innerHeight, side: se.scrollWidth - innerWidth, bottom, h: innerHeight };
   });
@@ -150,7 +150,7 @@ for (const lang of ['en', 'he'] as const) {
       }
       await shot(page, `${id}-${lang}-1setup`);
       if (g.noPlay) continue;
-      const start = page.locator(g.start ?? 'main .btn.take-btn:visible, main [data-start-highway]:visible').last();
+      const start = page.locator(g.start ?? 'main .k-take:visible, main [data-start-highway]:visible').last();
       // the game screen loads after the route opens: wait for its start button, never count at a fixed delay
       if (!(await start.waitFor({ timeout: 15_000 }).then(() => true, () => false))) {
         bad.push(`${id}: no start button`);

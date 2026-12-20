@@ -2322,7 +2322,7 @@ button.chip.on {
 .coach-bar .coach-line { flex: 1; margin: 0; font-weight: 600; line-height: 1.35; }
 .coach-bar .coach-meta { color: var(--ink-dim); font-size: 13px; white-space: nowrap; }
 .coach-bar .coach-btns { display: flex; align-items: center; gap: 6px; margin-inline-start: auto; flex: none; }
-/* 2026-12-11 screenshot review: one row, one height — the take's control (take-btn-sm, 40 px) and the strip's round
+/* 2026-12-11 screenshot review: one row, one height — the take's control (k-take-sm, 40 px) and the strip's round
    buttons (About, Pause, the session's ×) the same size, so the row reads as one group */
 :root:root .coach-bar .coach-btns .icon-btn { width: 40px; height: 40px; min-width: 40px; min-height: 40px; padding: 0; border-radius: 12px; }
 /* S-100 / S-129: the offered asides after a miss (Slower, Loop bar N) — small text links, never a row of big buttons */
@@ -2339,57 +2339,6 @@ button.chip.on {
 .coach-clock-bar > span { display: block; height: 100%; background: var(--ink-dim); border-radius: 2px; transition: width .6s ease; }
 .coach-clock-tx { color: var(--ink-dim); font-size: 13px; white-space: nowrap; }
 .coach-demo { padding: 6px 0; }
-.take-start { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
-/* The take's one start/stop control (TakeButton.tsx; owner 2026-12-11: no lemon mega at the foot of a take screen) — the
-   coach strip's look: a calm card, the Paper icon, a short label. Primary = the app's purple fill (lilac in dark, its own
-   ink); Stop = the strip's white card with the purple stop square. :root:root — over the arcade / paper / games layers. */
-:root:root .btn.take-btn {
-  min-height: 48px;
-  padding: 0 20px;
-  gap: 8px;
-  border-radius: 14px;
-  font-size: 1rem;
-  font-weight: 700;
-  box-shadow: none;
-  transform: none;
-  flex: 0 0 auto;
-  min-width: 0;
-  margin: 0;
-  white-space: nowrap;
-}
-:root:root .btn.take-btn.primary { background: var(--accent); color: var(--accent-ink) !important; border: 1px solid transparent; }
-:root:root .btn.take-btn.primary:active:not(:disabled) { filter: brightness(0.94); }
-:root:root .btn.take-btn.take-btn-stop { background: var(--card); color: var(--ink) !important; border: 1px solid var(--line-strong); }
-/* (2026-12-11 screenshot review: "Needs MIDI" in --ink-dim on --card-2 read pale — the word is the message, so it keeps
-   the readable soft ink; the flat card and no fill still say it can't be pressed) */
-:root:root .btn.take-btn:disabled { opacity: 1; background: var(--card-2); color: var(--ink-soft, var(--ink)) !important; border: 1px solid var(--line-strong, var(--line)); }
-:root:root .btn.take-btn .take-btn-tx { overflow: hidden; text-overflow: ellipsis; }
-/* the label never gives way ("R…" at 320 px beside Listen and the help icon): the button keeps its content's width and
-   grows into the rest; Listen and the help icon are the ones that shrink */
-:root:root .take-start .btn.take-btn-lg { flex: 1 0 auto; max-width: 320px; }
-/* 320 px beside Listen and the help icon: the card's own padding gives way, never its label */
-@media (max-width: 360px) {
-  :root:root .take-start .btn.take-btn-lg { padding-inline: 12px; gap: 6px; }
-  :root:root .take-start:has(.take-btn-lg) { gap: 6px; }
-  :root:root .take-start:has(.take-btn-lg) .hear-btn { padding-inline: 6px; }
-}
-/* 2026-12-11, wave 1 off the yellow mega: the exercise and game screens' own main actions (Start, Check, Next, Sing …)
-   wear this card too. Outside the take strip it spans its column the way the old big button did, and a long label wraps
-   rather than spilling; beside a sibling in a row (Euclid's Check and its replay icon) it gives way, never pushing
-   the row off the screen; inside the strip it keeps its content's width (above). */
-:root:root .btn.take-btn.take-btn-lg { width: 100%; flex-shrink: 1; white-space: normal; text-wrap: balance; line-height: 1.2; padding-block: 8px; }
-:root:root .take-start .btn.take-btn.take-btn-lg { width: auto; white-space: nowrap; padding-block: 0; flex-shrink: 0; min-width: max-content; }
-/* (2026-12-12: the rule above it gave the strip's card flex-shrink 1 again, so at 320 px in Hebrew "מוכנים" came out "מוכ…"
-   beside Listen and the help icon. The card never shrinks below its label; Listen's padding gives way first, and if the
-   row still cannot hold all three, the card wraps to its own line rather than clip) */
-:root:root .take-start:has(.take-btn-lg) { flex-wrap: wrap; }
-/* the tap pads that wear the card keep their own size: a pad is a target, not a button row */
-:root:root .btn.take-btn.cc-pad { min-height: 72px; }
-:root:root .btn.take-btn.eu-pad { min-height: 64px; }
-:root:root .btn.take-btn:is(.ds-now, .ev-there) { min-height: 56px; }
-:root:root .btn.take-btn.tz-op-btn { width: auto; font-family: var(--display); font-size: 1.5rem; }
-/* the coach strip's row: the size of its Pause / End cards */
-:root:root .btn.take-btn.take-btn-sm { min-height: 40px; height: 40px; padding: 0 12px; gap: 6px; font-size: 0.9rem; border-radius: 12px; }
 .coach-take-slot { display: contents; }
 .hear-btn { flex: none; display: inline-flex; align-items: center; gap: 6px; margin: 0; }
 @media (max-width: 520px) { .hear-btn { padding-inline: 12px; } }
@@ -2439,7 +2388,7 @@ html[data-taking] .pc-practice.pc-fit > .score-clear-row > * { pointer-events: a
 /* the page's own top padding and the take's two buttons give back a little height too (the score keeps >= 85 % of it) */
 html[data-taking] .app:has(> .pc-practice.pc-fit) { padding-top: 4px; padding-bottom: calc(2px + env(safe-area-inset-bottom)); }
 html[data-taking] .pc-practice.pc-fit { position: relative; gap: 4px; height: calc(100dvh - 6px - env(safe-area-inset-bottom)); box-sizing: border-box; overflow: clip; }
-html[data-taking] .pc-practice.pc-fit .pc-take .btn.take-btn { min-height: 40px; }
+html[data-taking] .pc-practice.pc-fit .pc-take .k-take { min-height: 40px; }
 /* the compact line: what + tempo on one row, the Pause pill on the end of that same row */
 html[data-taking] .pc-practice.pc-fit > .pc-task { flex-wrap: nowrap; justify-content: flex-start; align-items: center; gap: 8px; min-height: 28px; padding-inline-end: 92px; font-size: 0.86em; line-height: 1.2; overflow: hidden; }
 html[data-taking] .pc-practice.pc-fit > .pc-task > :not(b):not(span) { display: none; }

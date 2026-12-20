@@ -252,4 +252,4 @@ export function Slider({ value, min, max, step, onChange, label, className, ...d
 }
 
 // Stage 0 (docs/AUDIT-DESIGN-CONFORMANCE-2026-12-20.md): the form controls and exercise parts, one import path for all.
-export { Toggle, Field, AnswerTile, AnswerGrid, TakeButton, Legend, Swatch, FeedbackLine, type FieldOption, type TileState, type LegendItem } from './exercise';
+export { Toggle, Field, AnswerTile, AnswerGrid, TakeButton, takeBtnLabel, Legend, Swatch, FeedbackLine, type FieldOption, type TileState, type LegendItem, type TakeBtnState } from './exercise';

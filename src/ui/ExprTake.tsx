@@ -6,6 +6,7 @@ import { Fragment, useState } from 'react';
 import { exprLabelParts, type ExprCombo } from '../engine/drills/expr';
 import { axisFeedback, type AxisVerdict } from '../engine/drills/axisGrade';
 import { STEP_OFF_LEGEND } from '../engine/stepLine';
+import { Tap } from './kit';
 
 type Lang = 'he' | 'en';
 
@@ -85,9 +86,9 @@ function MissLine({ v, lang }: { v: AxisVerdict; lang: Lang }) {
   return (
     <p className="axis-miss" dir="auto" data-axis={v.axis}>
       <span>{v.line[lang]}</span>
-      <button type="button" className="axis-why-btn" aria-expanded={open} onClick={() => setOpen((x) => !x)}>
+      <Tap className="axis-why-btn" aria-expanded={open} onClick={() => setOpen((x) => !x)}>
         {lang === 'he' ? 'למה?' : 'Why?'}
-      </button>
+      </Tap>
       {open ? <span className="axis-why">{WHY[v.axis][lang]}</span> : null}
     </p>
   );

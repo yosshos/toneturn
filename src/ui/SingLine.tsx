@@ -889,7 +889,7 @@ export function SingLine({ lang, settings, saved, onSave, onExit, onResult, best
         <section className="g2-card syln-setup">
           <InputCheck mode="midi" lang={lang} midiOnly />
           <div className="syln-bottom">
-            <button type="button" className="btn primary take-btn" onClick={() => void midi.enable().catch(() => (location.hash = '#/settings/midi'))} data-sl-connect>
+            <button type="button" className="k-take k-take-lg k-take-go" onClick={() => void midi.enable().catch(() => (location.hash = '#/settings/midi'))} data-sl-connect>
               <Icon k="pianokeys" /> {T.connect[lang]}
             </button>
             <button type="button" className="btn ghost" onClick={back} data-sl-back>
@@ -930,7 +930,7 @@ export function SingLine({ lang, settings, saved, onSave, onExit, onResult, best
           <div className="syln-bottom">
             {resumable ? (
               <>
-                <button className="btn primary take-btn" onClick={() => begin(true)} data-sl-resume-run>
+                <button className="k-take k-take-lg k-take-go" onClick={() => begin(true)} data-sl-resume-run>
                   {T.cont[lang](resumable.lap + 1)}
                 </button>
                 <button className="btn ghost" onClick={() => begin(false)}>
@@ -938,7 +938,7 @@ export function SingLine({ lang, settings, saved, onSave, onExit, onResult, best
                 </button>
               </>
             ) : (
-              <button className="btn primary take-btn" onClick={() => begin(false)} data-sl-start>
+              <button className="k-take k-take-lg k-take-go" onClick={() => begin(false)} data-sl-start>
                 {T.start[lang]}
               </button>
             )}
@@ -1188,7 +1188,7 @@ export function SingLine({ lang, settings, saved, onSave, onExit, onResult, best
       {line}
       {ph === 'bleeds' ? (
         <div className="syln-bottom">
-          <button type="button" className="btn primary take-btn" onClick={() => begin(false, run.level, 'd')} data-sl-bleed-retest>
+          <button type="button" className="k-take k-take-lg k-take-go" onClick={() => begin(false, run.level, 'd')} data-sl-bleed-retest>
             <Icon k="again" /> {T.bleedAgain[lang]}
           </button>
           <button type="button" className="btn ghost" onClick={() => (stop(), setStage('c'), setPhase('setup'))} data-sl-back-c>

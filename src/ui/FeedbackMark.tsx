@@ -1,5 +1,5 @@
 // The feedback mark (zoom-out D #9, 2026-12-01): right / wrong / almost, each a solid disc in its token colour
-// (src/feedback-colours.css) carrying its own shape — a check, a cross, a dash — so the state never rests on colour alone.
+// (src/feedback.css, the --fb-* tokens) carrying its own shape — a check, a cross, a dash — so the state never rests on colour alone.
 import { Icon } from './icons';
 
 export type FeedbackTone = 'right' | 'wrong' | 'almost';

@@ -289,7 +289,7 @@ export function TuneUp({ lang, settings, saved, onSave, onExit, onResult, best, 
           )}
           {sv ? (
             <div className="g2-col">
-              <button className="btn primary take-btn take-btn-lg" data-resume-tuneup onClick={() => begin(true)}>
+              <button className="k-take k-take-lg k-take-go k-block" data-resume-tuneup onClick={() => begin(true)}>
                 {tx.cont(sv.round + 1)}
               </button>
               <button className="btn ghost" onClick={() => begin(false)}>
@@ -297,7 +297,7 @@ export function TuneUp({ lang, settings, saved, onSave, onExit, onResult, best, 
               </button>
             </div>
           ) : (
-            <button className="btn primary take-btn take-btn-lg" onClick={() => begin(false)}>
+            <button className="k-take k-take-lg k-take-go k-block" onClick={() => begin(false)}>
               {tx.start}
             </button>
           )}
@@ -358,7 +358,7 @@ export function TuneUp({ lang, settings, saved, onSave, onExit, onResult, best, 
               <button className="btn" onClick={() => void sound(round, peg)}>
                 ♪ {tx.pluck}
               </button>
-              <button className="btn primary take-btn take-btn-lg" onClick={submit}>
+              <button className="k-take k-take-lg k-take-go k-block" onClick={submit}>
                 ✓ {tx.done}
               </button>
             </div>
@@ -377,7 +377,7 @@ export function TuneUp({ lang, settings, saved, onSave, onExit, onResult, best, 
                 <p>
                   <b dir="ltr">+{last.points}</b> {tx.pts}
                 </p>
-                <button className="btn primary take-btn take-btn-lg" onClick={next}>
+                <button className="k-take k-take-lg k-take-go k-block" onClick={next}>
                   {tx.next} <Icon k="fwd" />
                 </button>
               </>

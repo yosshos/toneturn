@@ -292,7 +292,7 @@ export function EuclidGame({ lang, settings, saved, onSave, onExit, onResult, be
           )}
           {resumable ? (
             <div className="g2-col">
-              <button className="btn primary take-btn take-btn-lg" onClick={() => begin(true)}>
+              <button className="k-take k-take-lg k-take-go k-block" onClick={() => begin(true)}>
                 {tx.cont(resumable.i + 1)}
               </button>
               <button className="btn ghost" onClick={() => begin(false)}>
@@ -300,7 +300,7 @@ export function EuclidGame({ lang, settings, saved, onSave, onExit, onResult, be
               </button>
             </div>
           ) : (
-            <button className="btn primary take-btn take-btn-lg" onClick={() => begin(false)} data-ng-start>
+            <button className="k-take k-take-lg k-take-go k-block" onClick={() => begin(false)} data-ng-start>
               {tx.start}
             </button>
           )}
@@ -363,7 +363,7 @@ export function EuclidGame({ lang, settings, saved, onSave, onExit, onResult, be
         <IsoMix text={ask} />
       </p>
       {phase === 'tap' || (phase === 'listen' && shown.mode === 'tap') ? (
-        <button type="button" className="btn primary take-btn take-btn-lg eu-pad" onPointerDown={tap} disabled={phase !== 'tap'} data-eu-pad>
+        <button type="button" className="k-take k-take-lg k-take-go k-block eu-pad" onPointerDown={tap} disabled={phase !== 'tap'} data-eu-pad>
           {tx.pad}
           {taps > 0 && (
             <small>
@@ -379,7 +379,7 @@ export function EuclidGame({ lang, settings, saved, onSave, onExit, onResult, be
               <Icon k="repeat" />
             </button>
           )}
-          <button type="button" className="btn primary take-btn take-btn-lg" disabled={!slots.length} onClick={check} data-eu-check>
+          <button type="button" className="k-take k-take-lg k-take-go k-block" disabled={!slots.length} onClick={check} data-eu-check>
             {tx.check}
             <small>
               {' · '}
@@ -390,7 +390,7 @@ export function EuclidGame({ lang, settings, saved, onSave, onExit, onResult, be
       ) : null}
       <WhyLine key={`${run.i}-${phase}`} lang={lang} ok={verdict ? verdict.ok : null} line={verdict ? <IsoMix text={verdict.text} /> : ''} why={verdict && !verdict.ok ? euclidWhy(shown, lang) : null} />
       {answered && !verdict?.ok && (
-        <button className="btn primary take-btn take-btn-lg" onClick={next} data-eu-next>
+        <button className="k-take k-take-lg k-take-go k-block" onClick={next} data-eu-next>
           {euclidOver(run) ? tx.finish : tx.next}
         </button>
       )}

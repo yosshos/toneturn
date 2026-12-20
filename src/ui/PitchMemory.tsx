@@ -204,7 +204,7 @@ export function PitchMemory({
           ) : (
             <>
               {phase === 'silence' && <p className="g2-warn">{tx.silence}</p>}
-              <button className="btn primary take-btn take-btn-lg" onClick={() => void listen()}>
+              <button className="k-take k-take-lg k-take-go k-block" onClick={() => void listen()}>
                 {phase === 'silence' ? tx.again : tx.ready}
               </button>
             </>

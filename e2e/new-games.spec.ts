@@ -53,7 +53,7 @@ const measureNow = (page: Page) =>
     const banner = document.querySelector('.sim-banner') as HTMLElement | null;
     if (banner) banner.style.display = 'none';
     const se = document.scrollingElement!;
-    const btns = [...document.querySelectorAll('main .btn.take-btn, main .btn.primary')].filter((b) => (b as HTMLElement).getBoundingClientRect().height > 0) as HTMLElement[];
+    const btns = [...document.querySelectorAll('main .k-take, main .btn.primary')].filter((b) => (b as HTMLElement).getBoundingClientRect().height > 0) as HTMLElement[];
     const bottom = btns.length ? Math.max(...btns.map((b) => b.getBoundingClientRect().bottom)) : 0;
     return { over: se.scrollHeight - innerHeight, side: se.scrollWidth - innerWidth, bottom, h: innerHeight };
   });
@@ -130,7 +130,7 @@ const GAMES: Game[] = [
           await page.locator('main[data-phase="review"], [data-result-card]').first().waitFor({ timeout: 40_000 });
           continue;
         }
-        const next = page.locator('main[data-phase="review"] .btn.take-btn');
+        const next = page.locator('main[data-phase="review"] .k-take');
         if (await next.count()) await next.click();
         await page.waitForTimeout(300);
       }
@@ -201,7 +201,7 @@ for (const lang of ['en', 'he'] as const)
         if (l.length) bad.push(`setup latin: ${l.join(' | ')}`);
       }
       await shot(page, `${g.route}-${lang}-1setup`);
-      await page.locator('main .btn.take-btn:visible').last().click();
+      await page.locator('main .k-take:visible').last().click();
       await page.waitForTimeout(1500);
       const s2 = await measure(page);
       if (s2.over > 4 || s2.side > 1) bad.push(`play: over ${s2.over}, side ${s2.side}`);
@@ -248,7 +248,7 @@ for (const lang of ['en', 'he'] as const)
         { route, tier },
       );
       await open(page, lang, route, 'jazz');
-      const cont = page.locator('main .g2-col .btn.take-btn');
+      const cont = page.locator('main .g2-col .k-take');
       // the game screen loads after the route opens: wait for its resume button, never count at a fixed delay
       await expect(cont.first(), 'resume button').toBeVisible({ timeout: 15_000 });
       await cont.first().click();

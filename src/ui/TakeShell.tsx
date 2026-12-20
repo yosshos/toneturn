@@ -5,7 +5,7 @@
 // no lives, no score line (ONE-ENGINE item 3). The game supplies its item, its sound, its measured take and its board
 // (src/engine/instGames.ts has the pure parts).
 
-import { TakeButton } from './TakeButton';
+import { TakeButton } from './kit';
 import { IsoMix } from './Iso';
 import type { KeyInstrument } from '../engine/analysis/keyMastery';
 import '../advgames.css';
@@ -285,7 +285,7 @@ export function TakeShell<I>({ cfg, lang, settings, saved, onSave, onExit, onRes
           )}
           {resumable ? (
             <div className="g2-col">
-              <button className="btn primary take-btn take-btn-lg" onClick={() => begin(true)}>
+              <button className="k-take k-take-lg k-take-go k-block" onClick={() => begin(true)}>
                 {tx(TX.cont, lang)} · {tx(cfg.tx.unit, lang)} {resumable.takes.length + 1}
               </button>
               <button className="btn ghost" onClick={() => begin(false)}>
@@ -293,7 +293,7 @@ export function TakeShell<I>({ cfg, lang, settings, saved, onSave, onExit, onRes
               </button>
             </div>
           ) : (
-            <button className="btn primary take-btn take-btn-lg" onClick={() => begin(false)} data-take-start>
+            <button className="k-take k-take-lg k-take-go k-block" onClick={() => begin(false)} data-take-start>
               {tx(TX.start, lang)}
             </button>
           )}
@@ -357,11 +357,11 @@ export function TakeShell<I>({ cfg, lang, settings, saved, onSave, onExit, onRes
                     {tx(TX.listen, lang)}
                   </button>
                 )}
-                <TakeButton state={{ k: 'play' }} lang={lang} label={tx(cfg.tx.play, lang)} onClick={() => void take()} data-take-play />
+                <TakeButton block state={{ k: 'play' }} lang={lang} label={tx(cfg.tx.play, lang)} onClick={() => void take()} data-take-play />
               </>
             )}
             {phase === 'review' && (
-              <button className="btn primary take-btn take-btn-lg" onClick={() => (final ? setPhase('over') : (setOutcome(null), setPhase('ready')))}>
+              <button className="k-take k-take-lg k-take-go k-block" onClick={() => (final ? setPhase('over') : (setOutcome(null), setPhase('ready')))}>
                 {final ? tx(TX.finish, lang) : tx(TX.next, lang)}
               </button>
             )}
