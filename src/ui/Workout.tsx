@@ -29,6 +29,7 @@ import { BidiText, HeText } from './BidiText';
 import type { TrackId } from '../engine/styles';
 import { trackName } from './trackName';
 import { Handoff } from './handoff';
+import { WorkoutMap, type MapBlock } from './WorkoutMap';
 import { SUB_AREA, subOf as subAreaOf } from '../engine/subAreas';
 
 type Lang = 'he' | 'en';
@@ -202,23 +203,6 @@ export function blockLabel(t: Strings, b: BlockTarget, lang: Lang, id?: string):
   }
 }
 const hueOf = (b: BlockTarget) => (b.kind === 'area' ? DOMAIN_HUE[b.area] : b.kind === 'path' ? 'var(--mint)' : b.kind === 'strengthen' || b.kind === 'keys' || b.kind === 'key' || b.kind === 'rung' || b.kind === 'item' || b.kind === 'family' ? 'var(--hue-instrument)' : b.kind === 'rubato' ? 'var(--amber)' : b.kind === 'improv' ? 'var(--hue-creative)' : b.kind === 'teacher' ? 'var(--purple)' : b.kind === 'warmup' || b.kind === 'mistakes' ? 'var(--amber)' : b.kind === 'game' ? 'var(--hue-creative)' : b.kind === 'vocal' ? 'var(--hue-voice)' : b.kind === 'practice' ? 'var(--hue-instrument)' : b.kind === 'round' ? 'var(--lilac)' : 'var(--hue-pitch)');
-
-/** The stacked bar of blocks. */
-function BlockBar({ blocks, run }: { blocks: Block[]; run?: WorkoutRun | null }) {
-  const T = total(blocks) || 1;
-  return (
-    <div className="wk-bar" aria-hidden="true">
-      {blocks.map((b, i) => {
-        const usedPct = run ? Math.min(1, (run.used[b.id] ?? 0) / (b.minutes * 60000)) : 0;
-        return (
-          <span key={b.id} className={`wk-seg ${run && i < run.at ? 'past' : ''}`} style={{ flexGrow: b.minutes / T, ['--hue' as string]: hueOf(b.target), ['--used' as string]: `${usedPct * 100}%` }}>
-            <i />
-          </span>
-        );
-      })}
-    </div>
-  );
-}
 
 /** True while nothing the learner played is measured yet (a new learner, day one): no block "needs strengthening" then. */
 export const FreshWorkoutContext = createContext(false);
@@ -858,6 +842,26 @@ export function blockSubName(b: BlockTarget, lang: Lang, pieceName?: (id: string
   return null;
 }
 
+/** A block's sub-areas for the workout map: every sub-area a technique segment's cells train (in order, once each),
+ *  else the one sub-line (blockSubName); none: the area alone. */
+export function blockSubNames(b: BlockTarget, lang: Lang, pieceName?: (id: string) => string | null | undefined): string[] {
+  if (b.kind === 'rung' && b.cells?.length) {
+    const out: string[] = [];
+    for (const c of b.cells) {
+      const sub = subAreaOf(c.split(':').slice(2).join(':'));
+      const name = sub ? SUB_AREA[sub].name[lang] : null;
+      if (name && !out.includes(name)) out.push(name);
+    }
+    return out;
+  }
+  const one = blockSubName(b, lang, pieceName);
+  return one ? [one] : [];
+}
+
+/** The workout map's blocks (WorkoutMap): each block's area, sub-areas and minutes. */
+export const mapBlocksOf = (t: Strings, run: Pick<WorkoutRun, 'blocks'>, lang: Lang, pieceName?: (id: string) => string | null | undefined): MapBlock[] =>
+  run.blocks.map((b) => ({ id: b.id, area: blockLabel(t, b.target, lang, b.id), subs: blockSubNames(b.target, lang, pieceName), minutes: b.minutes }));
+
 /**
  * §5 / W20: between two blocks — the finished block's one-line summary, the time left in the workout, and the next
  * block starting on its own after the shared hand-over countdown (handoff.tsx: Toni says "Next: area — sub-area";
@@ -871,8 +875,8 @@ function BetweenBlocks({ t, lang, run, onNext, onMore, onEnd, pieceName }: { t: 
   if (!done || !next) return null;
   const sum = blockSummary(run, done.id);
   return (
-    <main className="wk-run wk-between" style={{ ['--hue' as string]: hueOf(next.target) }} onPointerDown={(e) => !(e.target as HTMLElement).closest('.wk-handoff') && setPaused(true)} data-between={done.id}>
-      <BlockBar blocks={run.blocks} run={run} />
+    <main className="wk-run wk-between" style={{ ['--hue' as string]: hueOf(next.target) }} onPointerDown={(e) => !(e.target as HTMLElement).closest('.wk-handoff, .wm') && setPaused(true)} data-between={done.id}>
+      <WorkoutMap lang={lang} blocks={mapBlocksOf(t, run, lang, pieceName)} at={run.at} leftMs={() => blockLeftMs(run)} plannedMs={next.minutes * 60000} />
       <h1>
         <Icon k="check" size={18} /> {fill(tx.blockOver, { b: blockLabel(t, done.target, lang, done.id) })}
       </h1>
@@ -943,7 +947,7 @@ export function WorkoutRunScreen({ t, lang, run, onGo, onBlockDone, onSkip, onEn
     const nextB = added[added.length - 1];
     return (
       <main className="wk-run wk-between wk-plus5" data-plus5-offer="1">
-        <BlockBar blocks={run.blocks} run={run} />
+        <WorkoutMap lang={lang} blocks={mapBlocksOf(t, run, lang, pieceName)} at={run.blocks.length} />
         {last && (
           <h1>
             <Icon k="check" size={18} /> {fill(tx.blockOver, { b: blockLabel(t, last.target, lang, last.id) })}
@@ -975,16 +979,19 @@ export function WorkoutRunScreen({ t, lang, run, onGo, onBlockDone, onSkip, onEn
     if (!end) return null;
     // §5: the end screen (also after "End" early); "How was it?" and the style card sit in its feedback slot
     return (
-      <WorkoutDebrief
-        lang={lang}
-        {...end}
-        feedback={
-          <>
-            <FeedbackChips lang={lang} onFeedback={onFeedback} />
-            {endCard}
-          </>
-        }
-      />
+      <>
+        <WorkoutMap lang={lang} blocks={mapBlocksOf(t, run, lang, pieceName)} at={run.blocks.length} />
+        <WorkoutDebrief
+          lang={lang}
+          {...end}
+          feedback={
+            <>
+              <FeedbackChips lang={lang} onFeedback={onFeedback} />
+              {endCard}
+            </>
+          }
+        />
+      </>
     );
   }
   if (run.between && onNext && onMore) return <BetweenBlocks key={run.between} t={t} lang={lang} run={run} onNext={onNext} onMore={onMore} onEnd={onEnd} pieceName={pieceName} />;
@@ -993,7 +1000,7 @@ export function WorkoutRunScreen({ t, lang, run, onGo, onBlockDone, onSkip, onEn
   const ss = Math.floor((leftMs % 60000) / 1000);
   return (
     <main className="wk-run" style={{ ['--hue' as string]: hueOf(b.target) }}>
-      <BlockBar blocks={run.blocks} run={run} />
+      <WorkoutMap lang={lang} blocks={mapBlocksOf(t, run, lang, pieceName)} at={run.at} leftMs={() => Math.max(0, blockLeftMs(run) - (b.target.kind === 'practice' ? performance.now() - t0 : 0))} plannedMs={b.minutes * 60000} />
       <h1>{blockLabel(t, b.target, lang, b.id)}</h1>
       {(subs?.[b.target.kind] || whyOf(b.target)) && (
         <p className="wk-run-sub" dir="auto">

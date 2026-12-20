@@ -162,10 +162,6 @@ html[data-motion='reduced'] .wk-split-bar .wk-split-seg { transition: none; }
 /* ───────── the run screen (a practice timer, a game, the voice warm-up), between blocks, +5 min ───────── */
 .wk-run { --hue: var(--c2-acc); max-width: 560px; margin: 0 auto; padding: var(--space-8) var(--space-8) calc(5 * var(--space-10)); display: grid; gap: var(--space-7); text-align: center; }
 .wk-run .k-btn { justify-self: center; }
-.wk-bar { display: flex; gap: calc(var(--space-3) / 2); height: 12px; border-radius: var(--radius-pill); overflow: hidden; }
-.wk-seg { position: relative; min-width: 6px; border-radius: var(--radius-xs); background: var(--c2-soft); }
-.wk-seg i { position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--used, 0%); background: var(--c2-acc); transition: width var(--dur-slower) var(--ease-standard); }
-.wk-seg.past i { width: 100%; }
 .wk-run-sub { display: flex; align-items: center; justify-content: center; gap: var(--space-4); flex-wrap: wrap; margin: calc(-1 * var(--space-2)) 0 var(--space-2); font-size: var(--fs-sm); line-height: var(--lh-relaxed); color: var(--ink-dim); }
 .wk-run .wk-timer { margin: 0; font-family: var(--font); font-size: var(--fs-display); font-weight: var(--fw-medium); color: var(--ink); font-variant-numeric: tabular-nums; }
 .wk-run .wk-note { width: 100%; box-sizing: border-box; padding: var(--space-5); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--card); color: var(--ink); font: inherit; }
@@ -189,16 +185,54 @@ html[data-motion='reduced'] .wk-split-bar .wk-split-seg { transition: none; }
 .wk-handoff-acts { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-inline-start: auto; }
 .wk-between .wk-handoff { margin: var(--space-3) auto var(--space-6); }
 
-/* ───────── the workout strip on a screen a block handed the player to (improvisation, piece coach …) ───────── */
-.wk-strip { position: fixed; top: 0; inset-inline: 0; z-index: 45; box-sizing: border-box; height: 32px; display: flex; align-items: center; gap: var(--space-5); padding: 0 var(--space-7); background: var(--bg-2); border-bottom: 1px solid var(--line); font-size: var(--fs-sm); color: var(--ink); }
-.wk-strip::after { content: ''; position: absolute; inset-inline-start: 0; bottom: -1px; height: 2px; width: var(--used, 0%); background: var(--c2-acc); transition: width 1s linear; }
-.wk-strip-name { flex: 1 1 auto; min-width: 0; font-weight: var(--fw-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wk-strip-time { flex: none; font-variant-numeric: tabular-nums; font-weight: var(--fw-bold); }
-.wk-strip-note { flex: none; color: var(--ink-dim); }
-.wk-strip.over .wk-strip-time { color: var(--c2-acc); }
-.app.has-wk-strip { padding-top: calc(2 * var(--space-8)); }
-@media (min-width: 700px) { .wk-strip { inset-inline-start: var(--side-w, 0px); } }
-@media (max-width: 420px) { .wk-strip-note { display: none; } }
+/* ───────── the workout map (WorkoutMap.tsx; owner 2026-12-20, docs/mockups/workout-map.html): one 44 px line pinned at the
+   top of every workout screen; a tap drops the panel (areas, sub-areas, minutes, legend) over the screen ───────── */
+.wm { position: fixed; top: 0; inset-inline: 0; z-index: 45; }
+@media (min-width: 700px) { .wm { inset-inline-start: var(--side-w, 0px); } }
+.app.app:has(.wm) { padding-top: calc(var(--space-11) + var(--space-8)); }
+.wm-bar.k-tap { position: relative; z-index: 2; display: flex; align-items: center; gap: var(--space-5); width: 100%; height: 44px; box-sizing: border-box; padding: 0 var(--space-7); border-bottom: 1px solid var(--line); background: var(--bg-2); color: var(--ink); text-align: start; }
+.wm-mini { display: flex; gap: var(--space-1); width: 96px; flex: none; }
+.wm-mini i { position: relative; height: 10px; border-radius: var(--radius-xs); box-shadow: inset 0 0 0 1px var(--line-strong); overflow: hidden; display: block; }
+.wm-mini i.done { background: var(--accent); box-shadow: none; }
+.wm-mini i.cur { background: var(--tonal); box-shadow: inset 0 0 0 1.4px var(--accent); }
+.wm-mini i.cur::before { content: ''; position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--used, 0%); background: var(--accent); transition: width 1s linear; }
+.wm-now { flex: 1; min-width: 0; font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wm-now b { font-weight: var(--fw-semibold); }
+.wm-now > span { color: var(--ink-soft); }
+.wm-time { flex: none; font-weight: var(--fw-bold); font-variant-numeric: tabular-nums; font-size: var(--fs-md); }
+.wm.over .wm-time { color: var(--c2-acc); }
+.wm-note { flex: none; font-size: var(--fs-xs); color: var(--ink-dim); }
+.wm-chev { flex: none; display: inline-flex; color: var(--ink-dim); transition: transform var(--dur-base) var(--ease-standard); }
+.wm.open .wm-chev { transform: rotate(180deg); }
+.wm-scrim { position: fixed; inset: 0; z-index: 0; background: var(--scrim); }
+.wm-panel { position: absolute; top: 44px; inset-inline: 0; z-index: 1; max-height: calc(100dvh - 44px); overflow-y: auto; box-sizing: border-box; background: var(--card); border-bottom: 1px solid var(--line); border-radius: 0 0 var(--radius-sheet) var(--radius-sheet); box-shadow: var(--shadow-pop); padding: var(--space-4) var(--space-8) var(--space-7); text-align: start; }
+.wm-head { display: flex; align-items: baseline; gap: var(--space-4); margin: 0 0 var(--space-2); }
+.wm-head h3 { margin: 0; flex: 1; font-size: var(--fs-caption); font-weight: var(--fw-semibold); color: var(--accent); }
+.wm-head span { font-size: var(--fs-caption); color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+.wm-steps { list-style: none; margin: 0; padding: 0; }
+.wm-steps > li { display: flex; gap: var(--space-6); padding: calc(var(--space-7) / 2) 0; border-bottom: 1px solid var(--line); align-items: flex-start; }
+.wm-steps > li:last-child { border-bottom: 0; }
+.wm-sn { width: 26px; height: 26px; border-radius: 50%; flex: none; display: grid; place-items: center; font-weight: var(--fw-bold); font-size: var(--fs-sm); background: var(--c2-soft); color: var(--c2-acc); }
+.wm-steps > li.cur > .wm-sn { background: var(--c2-acc); color: var(--c2-acc-ink); }
+.wm-st { flex: 1; min-width: 0; }
+.wm-st-h { display: flex; align-items: center; gap: var(--space-4); min-height: 26px; }
+.wm-st-h b { flex: 1; min-width: 0; font-weight: var(--fw-semibold); font-size: var(--fs-base); }
+.wm-steps > li.done .wm-st-h b { color: var(--ink-dim); font-weight: var(--fw-medium); }
+.wm-min { flex: none; font-size: var(--fs-caption); color: var(--ink-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wm-steps > li.cur .wm-min { color: var(--ink); font-weight: var(--fw-semibold); }
+.wm-subs { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); margin-top: calc(var(--space-1) / 2); }
+.wm-sub { display: inline-flex; align-items: center; gap: var(--space-2); height: 22px; padding: 0 var(--space-4) 0 var(--space-3); border-radius: var(--radius-pill); font-size: var(--fs-xs); white-space: nowrap; border: 1px solid var(--line-strong); color: var(--ink-soft); background: var(--card); }
+.wm-sub.done { color: var(--ink-dim); }
+.wm-sub.cur { border-color: var(--accent); background: var(--tonal); color: var(--ink); font-weight: var(--fw-semibold); }
+.wm-ic { width: 10px; height: 10px; flex: none; color: var(--ink-dim); }
+.wm-ic.done, .wm-ic.cur { color: var(--accent); }
+.wm-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--line); font-size: var(--fs-2xs); color: var(--ink-soft); }
+.wm-legend span { display: inline-flex; align-items: center; gap: var(--space-2); }
+.wm-legend .sw { width: 16px; height: 8px; border-radius: var(--radius-xs); display: inline-block; box-shadow: inset 0 0 0 1px var(--line-strong); }
+.wm-legend .sw.done { background: var(--accent); box-shadow: none; }
+.wm-legend .sw.cur { background: linear-gradient(to right, var(--accent) 45%, var(--tonal) 45%); box-shadow: inset 0 0 0 1.4px var(--accent); }
+[dir='rtl'] .wm-legend .sw.cur { background: linear-gradient(to left, var(--accent) 45%, var(--tonal) 45%); }
+@media (max-width: 420px) { .wm-note { display: none; } }
 
 /* "Let's go over what you missed": the page between a lesson's last question and its mistakes round (Lesson.tsx). */
 .missed-intro { display: grid; align-content: center; justify-items: center; min-height: 70vh; padding: var(--space-10) var(--space-8); text-align: center; }
