@@ -190,6 +190,8 @@ html[data-motion='reduced'] .wk-split-bar .wk-split-seg { transition: none; }
 .wm { position: fixed; top: 0; inset-inline: 0; z-index: 45; }
 @media (min-width: 700px) { .wm { inset-inline-start: var(--side-w, 0px); } }
 .app.app:has(.wm) { padding-top: calc(var(--space-11) + var(--space-8)); }
+/* the end's debrief under the map: the frame fills the screen less the map's line (no scroll from the map) */
+.app.app:has(.wm) .sf { min-height: calc(100dvh - 44px); }
 .wm-bar.k-tap { position: relative; z-index: 2; display: flex; align-items: center; gap: var(--space-5); width: 100%; height: 44px; box-sizing: border-box; padding: 0 var(--space-7); border-bottom: 1px solid var(--line); background: var(--bg-2); color: var(--ink); text-align: start; }
 .wm-mini { display: flex; gap: var(--space-1); width: 96px; flex: none; }
 .wm-mini i { position: relative; height: 10px; border-radius: var(--radius-xs); box-shadow: inset 0 0 0 1px var(--line-strong); overflow: hidden; display: block; }
