@@ -23,6 +23,8 @@ export const chunkStep = (n: number): number => (n >= 8 ? 2 : 1);
 
 /** The by-ear kinds that are one call and one answer of a line (a melody echo or a phrase); the rest stay whole. */
 const CHUNK_KINDS = new Set(['echo-melody', 'echo-tones']);
+/** The classical melody-by-ear excerpts (content/earExcerpts.ts, kind `echo-ee-…`) grow in chunks like the other melody echoes. */
+const isExcerptKind = (k: string): boolean => k.startsWith('echo-ee-');
 
 type Grouped = { call: number[][]; ans: number[][] };
 /**
@@ -30,7 +32,7 @@ type Grouped = { call: number[][]; ans: number[][] };
  * the same counts; null when the drill is not one call and one answer of a line, or the two do not pair up 1:1.
  */
 function rounds(d: Drill): Grouped | null {
-  if (!d.listen || (!d.phrase && !(d.spec.family === 'k-ear' && CHUNK_KINDS.has(d.spec.kind)))) return null;
+  if (!d.listen || (!d.phrase && !(d.spec.family === 'k-ear' && (CHUNK_KINDS.has(d.spec.kind) || isExcerptKind(d.spec.kind))))) return null;
   const call: number[][] = [];
   for (const [a, b] of d.listen.windows) {
     const idx: number[] = [];

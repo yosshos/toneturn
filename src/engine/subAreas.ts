@@ -205,7 +205,7 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   // SOLO v0.6 §10.3: the mixed patterns (stride, walking-and-stride groups) home in LH harmony and credit Bass by component
   // (STEP_ALSO); accomp-7 (pop LH: the 1-5-8-9-10 sweep, a line that never strikes a note again: lhParts.ts) Bass, as §10.3
   ['accomp', { lhharmony: [1, 3, 4, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, ...range(30, 37)], bass: [2, 5, 7, 8, ...range(21, 29)], comping: [6] }],
-  ['k-ear', { harmonic: [5, 6, 7, 10, 11, 12, 13, 14, 15, 16, 26, 27, 28, 29], melodic: [1, 2, 3, 4, 9, 24, 25], transpose: [8, 17, 18, 19, 20, 21, 22, 23] }],
+  ['k-ear', { harmonic: [5, 6, 7, 10, 11, 12, 13, 14, 15, 16, 26, 27, 28, 29], melodic: [1, 2, 3, 4, 9, 24, 25, 30, 31, 32, 33], transpose: [8, 17, 18, 19, 20, 21, 22, 23] }],
   ['k-rhythm', { subdivision: [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], oddmeter: [4], pulse: range(16, 27) }],
   ['k-vl', { connect: range(1, 8) }],
   ['k-keys', { connect: range(1, 12) }],

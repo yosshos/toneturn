@@ -301,6 +301,8 @@ export const TRACK_OF_LEVEL: Readonly<Record<string, TrackTag>> = Object.fromEnt
   // By ear · harmonic is V: functional progressions are classical, ii–V and blues jazz (§2)
   ...each('k-ear', [5, 6, 7, 12], 'classical'),
   ...each('k-ear', [10, 11, 13, 14, 15, 16], 'jazz'),
+  // By ear · melodic from Level 4: the k-phrase lines are jazz, so the classical melodies are excerpts of library scores (content/earExcerpts.ts)
+  ...each('k-ear', [30, 31, 32, 33], 'classical'),
   // Sight-reading from L4 is V: score reading is shared, the lead sheet is jazz
   ...each('k-read', [14], 'jazz'),
   // Solo · left hand is V: the Alberti bass is classical, and so is the classical left hand over the cadences (bass

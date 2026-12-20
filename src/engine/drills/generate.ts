@@ -3,6 +3,7 @@
 
 import { dedupeNotes, guideShells, leadNotes, nineForDoubled } from './voicePlan';
 import { MAJOR_KEY_NAMES, MINOR_KEY_NAMES } from '../keyNames';
+import { EAR_EXCERPTS, earExcerptsOfLevel } from '../../content/earExcerpts'; // AUDIT-BY-EAR §4.4: classical melodies by ear, copied from library scores
 import { pcsAbove } from '../chordPcs';
 import { generateGuitar } from './guitar';
 import { generateDrums } from './drums';
@@ -4396,6 +4397,31 @@ function genKeysEar(s: DrillSpec): Drill {
     [0, 3, 4, 0].forEach((d, i) => call(b0 + i, 0.9, [bassOf(d), ...triad(d)]));
     windows.push([b0, b0 + 4]);
   };
+  if (s.kind.startsWith('echo-ee-')) {
+    // AUDIT-BY-EAR §4.4, the classical rows of Melody by ear (L4, L5, L7, L8): the call is an excerpt copied from a library
+    // score (content/earExcerpts.ts, checked against the score by tests/earExcerpts.test.ts), nothing generated or composed.
+    // The key (I–IV–V in the item's key) first, then the excerpt, transposed to the key, and the answer in the bars after it:
+    // the melody in the right hand, or the lower of two parts in the left (the call plays both). An anacrusis sits at the end
+    // of a bar of its own, so the cadence and the answer never overlap it.
+    const ex = EAR_EXCERPTS.find((x) => `echo-${x.id}` === s.kind);
+    if (!ex || !ex.notes.length) throw new Error(`Unknown k-ear excerpt ${s.kind}`);
+    const M = ex.meter;
+    const sh = mod(key - ex.tonic + 6, 12) - 6;
+    const first = M * (ex.pickup > 0 ? 2 : 1);
+    const bars = Math.max(1, Math.ceil(Math.max(...ex.notes.map((n) => n[0] + n[1])) / M - 1e-6));
+    const back = first + bars * M + (ex.pickup > 0 ? M : 0);
+    (M === 4 ? [0, 3, 4, 0] : M === 3 ? [0, 3, 4] : [0, 4]).forEach((d, i) => call(i, 0.9, [bassOf(d), ...triad(d)]));
+    windows.push([0, M]);
+    for (const [at, dur, midi] of ex.notes) call(first + at, Math.min(dur * 0.95, 3), [midi + sh]);
+    windows.push([first - ex.pickup, first + bars * M]);
+    for (const [at, dur, midi, hand] of ex.notes) if (hand === ex.ask) ans(back + at, dur, [midi + sh], hand);
+    const askTx = ex.ask === 'L'
+      ? t('Hear two parts — play the lower part back, in the left hand', 'שמעו שני קולות — נגנו בחזרה את הקול התחתון, ביד שמאל')
+      : t('Hear the melody — play it back', 'שמעו את המנגינה — נגנו אותה בחזרה');
+    const ttl = { en: `${ex.name.en} · ${keyName(key, ex.minor)}${ex.minor ? ' minor' : ''}`, he: `${ex.name.he} · ${keyName(key, ex.minor)}${ex.minor ? ' מינור' : ''}` };
+    const dx = chordDrill({ ...s, key, hands: ex.ask }, evs, ttl, s.tempo ?? KEYS_EAR_TEMPO[0], {}, SIG[mod(ex.minor ? key + 3 : key, 12)], M);
+    return { ...dx, modes: ['ear'], listen: { notes, windows, ask: askTx } };
+  }
   let ask: T2;
   let name: T2;
   switch (s.kind) {
@@ -7307,6 +7333,16 @@ export function buildCatalog(): FamilyDef[] {
   // The pianist's ear: one tempo range for every level.
   const E = (level: number, en: string, he: string, specs: SpecTemplate[], keys: number[]): LevelDef => ({ id: `k-ear-${level}`, level, title: t(en, he), specs: specs.map((x) => ({ ...x, tempo: KEYS_EAR_TEMPO[0] })), keys, tempo: KEYS_EAR_TEMPO });
   const ke = (kind: string, option?: number): SpecTemplate => ({ family: 'k-ear', kind, hands: 'R', ...(option !== undefined ? { option } : {}) });
+  // By ear · melodic, classical track (AUDIT-BY-EAR §4.4 rows L4, L5, L7, L8): one step per level, one item per library excerpt
+  // (content/earExcerpts.ts); the calm k-ear tempo of every by-ear level (the call and the answer at one pace).
+  const EX = (id: number, tier: number, en: string, he: string, keys: number[]): LevelDef => ({
+    id: `k-ear-${id}`,
+    level: id,
+    title: t(en, he),
+    specs: earExcerptsOfLevel(tier).map((x) => ({ ...ke(`echo-${x.id}`), hands: x.ask, ...(x.minor ? { minor: true } : {}), tempo: KEYS_EAR_TEMPO[0] })),
+    keys,
+    tempo: KEYS_EAR_TEMPO,
+  });
   // Progressions by ear: every key, up the cycle of 4ths from C.
   const ALL12 = [0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7];
   // B10: a transposition level (AUDIT-BY-EAR §4.4) — `transpose-k` at its level, major and minor, at the row's tempo.
@@ -8560,6 +8596,11 @@ export function buildCatalog(): FamilyDef[] {
         E(27, 'A progression of I, IV and V by ear', 'מהלך בשמיעה: הדרגות 1, 4 ו־5', [ke('chords', 2), { ...ke('chords', 2), minor: true }], [0, 7, 5, 2, 10, 3]),
         E(28, 'The bass line with ii and vi', 'קו הבס עם הדרגות 2 ו־6', [{ ...ke('bass-line', 3), hands: 'L' }, { ...ke('bass-line', 3), hands: 'L', minor: true }], [0, 7, 5, 2, 10, 3, 9]),
         E(29, 'A progression with ii, vi and V7 by ear', 'מהלך בשמיעה: הדרגות 2 ו־6 וספטאקורד דומיננטי', [ke('chords', 3), { ...ke('chords', 3), minor: true }], [0, 7, 5, 2, 10, 3, 9]),
+        // By ear · melodic, classical track (AUDIT-BY-EAR §4.4): excerpts of library scores, copied note for note (content/earExcerpts.ts).
+        EX(30, 4, 'A classical melody in a minor key, with an anacrusis or a dotted rhythm', 'מנגינה קלאסית במינור, עם אנקרוזה או קצב מנוקד', [0, 7, 5, 2, 10, 3]),
+        EX(31, 5, 'A classical melody with a leap of a sixth and chromatic notes', 'מנגינה קלאסית עם קפיצה של סקסטה ותווים כרומטיים', ALL12),
+        EX(32, 7, 'Two parts from the classics: play the lower part', 'שני קולות מהקלאסיקה: נגנו את הקול התחתון', ALL12),
+        EX(33, 8, 'Eight bars of a classical line that turns to the dominant', 'שמונה תיבות של קו קלאסי שפונה אל הדומיננטה', ALL12),
       ],
     },
     // AUDIT-CONTENT-THEORY R-1/R-2/R-5: rhythm & meter on the keys, for either track (keysRhythm.ts).
