@@ -7,8 +7,9 @@
 import type { FamilyDef, LevelDef } from './generate';
 import type { ItemState } from './types';
 import { itemTargetBpm, specDrills, specWarmSteps } from './plan';
-import { openKeyRungs, rungClassSteps, rungIdOf, rungReady, type KeySelector, type KeyMode, type LadderInst, type LadderRung, type PrereqMemo } from './keyIndex';
+import { isEarCallRung, openKeyRungs, rungClassSteps, rungIdOf, rungReady, type KeySelector, type KeyMode, type LadderInst, type LadderRung, type PrereqMemo } from './keyIndex';
 import { coolingDown } from './itemStatus';
+import { earStepOpen } from '../practice/freshSlot';
 import { itemStatusIn } from '../practice/passUnion';
 import { PASS_SHARE } from './ladder';
 import { reachedOf } from './reached';
@@ -293,6 +294,9 @@ export function keyMatrix(fams: FamilyDef[], tier: number, items: Record<string,
     let drills = ds0;
     // round 17: a due review of a cell the learner has closed is served whatever its edges (proven) — the prerequisites
     // keep holding back only cells that aren't closed (new ones and practice still in progress)
+    // owner 2026-12-20: the piano's by-ear call opens by the fresh slot's own rule (freshSlot earStepOpen: the melody-by-ear
+    // level + 1 and its prerequisites), never by the content tier alone — a learner at the first echoes met an enclosure call
+    if (src && isEarCallRung(src) && !earStepOpen(src.id, c0.root, c0.group === 'minor', items, opts.gates, tier)) return [];
     const sts0 = played ? statesOf(ds0, items) : new Array<undefined>(ds0.length);
     const need0 = src ? (played ? needOf(ds0, items, day, sts0) : unplayed()) : null;
     // C21: a cell closed on its full drills is never removed by the edges — due, it is an E4 (i) review; not due, it

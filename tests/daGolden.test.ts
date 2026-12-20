@@ -56,6 +56,11 @@
 // edges left out (the closing alone: a closed Comping cell gives way to its Harmony step, or the Comping block waits);
 // 118 return only with both the 'needs' edges and the new steps left out (either alone moves the week's picks); none
 // returns with only the new steps left out, and none stays changed with both left out. No guitar / bass / adv case moved.
+// Re-recorded 2026-12-20 for the by-ear owner fix (the piano's by-ear call cell opens by the fresh slot's one rule: the melody-by-ear
+// level and its prerequisites, k-phrase-1 needs the T3 melody echoes played clean; before, the content tier alone): 387 of 1,270 cases,
+// all keys, `new` / `tested` / `gen` (no `adv`, no guitar / bass). 333 of them lose the da-byear block (k-phrase-1 chord tones, which
+// no fixture learner is owed yet), the other 54 only drop 'byear' from `waiting`; the freed minutes and the week's picks shift
+// into the other blocks (the pool shrank). Confirmed: with the by-ear gate left out the old plans return for all 387.
 // Re-recorded 2026-12-18 for SPEC-COURSE-ENTRY v0.2 (tracks from the registry, the goal deleted): 96 of 1,270 cases,
 // all bass pop. Cause: trackShares now gives every chosen track its share from the track rows; before, only classical
 // and jazz had a share, so pop-tagged content (the pop row's grooves) weighed 0 on the bass. Now the Time block enters

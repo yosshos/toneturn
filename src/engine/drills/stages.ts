@@ -30,7 +30,7 @@ import { itemTargetBpm, levelKeys, specDrills, targetBpmOf } from './plan';
 
 import { newItem } from './ladder';
 
-import { keyLadderPicks, rungNeed, stageKeyLevel, type KeyLadderOpts } from './keyIndex';
+import { isEarCallRung, keyLadderPicks, rungNeed, stageKeyLevel, type KeyLadderOpts } from './keyIndex';
 import { closerStage, type CloserKind } from '../improv/closer';
 import { STAGES } from '../improv/stageLadder';
 import { gateOf, isKeyBasedSub, subGapShares, subWindow } from '../practice/subGate';
@@ -1208,11 +1208,9 @@ export function keySessionLadder(fams: FamilyDef[], root: number, group: FacetGr
 
   const covered = (l: LevelDef) => l.specs.every((sp) => sp.family === 'k-sharm' && (sp.kind === 'hl-3t' || sp.kind === 'hl-tb' || (sp.kind === 'hl-7b' && sp.hands === 'R')));
 
-  // B3b: the by-ear call in the key is the fresh slot's (one owner, nothing counts twice); hear-and-continue stays a rung
+  // B3b: the by-ear call in the key is the fresh slot's (one owner, nothing counts twice; keyIndex isEarCallRung); hear-and-continue stays a rung
 
-  const earCall = (r: { block: string; ear?: string }) => r.block === 'R' && !r.ear && inst === 'piano';
-
-  const others = p.chosenR.filter((x) => !(x.rung.block === 'S' || (x.rung.block === 'A' && x.rung.id === 'scales-4' && !x.rung.tag) || (!x.rung.mode && covered(x.lvl)) || earCall(x.rung)));
+  const others = p.chosenR.filter((x) => !(x.rung.block === 'S' || (x.rung.block === 'A' && x.rung.id === 'scales-4' && !x.rung.tag) || (!x.rung.mode && covered(x.lvl)) || isEarCallRung(x.rung)));
 
   // §3.4 the key round: the open key-based sub-areas of this key (every gated rung's items, and the session's spine
 
@@ -1304,7 +1302,7 @@ export function keySessionLadder(fams: FamilyDef[], root: number, group: FacetGr
 
   for (const x of p.more)
 
-    if (others.some((o) => o.sub === x.sub) && !covered(x.lvl) && !(x.rung.block === 'A' && x.rung.id === 'scales-4' && !x.rung.tag) && !earCall(x.rung)) {
+    if (others.some((o) => o.sub === x.sub) && !covered(x.lvl) && !(x.rung.block === 'A' && x.rung.id === 'scales-4' && !x.rung.tag) && !isEarCallRung(x.rung)) {
 
       moreV.add(visit);
 

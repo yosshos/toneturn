@@ -627,6 +627,11 @@ export interface Drill {
    */
   phrase?: { at: number; level: number };
   /**
+   * Owner 2026-12-20 (earChunks.ts, AUDIT-BY-EAR §7.4): a long by-ear call grows in chunks. `len` = the notes this take's call
+   * and answer hold, `of` = the whole call's notes; len < of is a chunk take (practice), len = of the whole call (measuring).
+   */
+  chunk?: { len: number; of: number };
+  /**
    * Drums ear (d-ear): after the take, write what was heard — a step grid per voice (dictation), or pick the style's
    * name. Graded like the bass transcription (withWritten): it can only lower the take's verdict.
    */
@@ -1261,6 +1266,8 @@ export interface TakeMetrics {
   /** AUDIT-BY-EAR G3: a by-ear take's hearings of the call — the one inside the take plus every "Hear again" / "Slower"
    *  before it (absent on other takes). Recorded only: no pass rule reads it (pass-rule freeze). */
   hearings?: number;
+  /** earChunks.ts: the notes of the call this by-ear take played (a chunk, or the whole call). Recorded with the take (`takeLog.ck`). */
+  ck?: number;
   /** AUDIT-BY-EAR G1: the fresh-call salt the take's call was generated from (DrillSpec.salt; absent = the fixed call). */
   salt?: string;
   /** SPEC-INPUT-SOURCE R5: the input the take listened to (absent on older records and synthetic takes). */
@@ -1481,7 +1488,7 @@ export interface ItemState {
   firstTargetAt?: string;
   /** Owner 2026-12-09: every take of the item (any kind, misses too) — its time and the active ms it added; newest last,
    *  at most 300. Sessions are derived from these times on read (measureSession.ts; never stored, so merges stay right). */
-  takeLog?: { at: string; ms?: number; /** the practice session so far (measureSession.ts TakeStamp) */ r?: number; rms?: number; /** AUDIT-BY-EAR G3: a by-ear take's hearings of the call (TakeMetrics.hearings) */ h?: number; /** AUDIT-BY-EAR G1: its fresh-call salt (DrillSpec.salt) */ sd?: string; /** B3b: a salted take met fresh (page-sight / ear-fresh): clean 1 / not 0 — one fresh attempt per salt (readingRank.ts) */ fc?: 0 | 1; /** its ♩ */ fb?: number; /** its credited reading tier (readingTier.ts) */ fr?: number }[];
+  takeLog?: { at: string; ms?: number; /** the practice session so far (measureSession.ts TakeStamp) */ r?: number; rms?: number; /** AUDIT-BY-EAR G3: a by-ear take's hearings of the call (TakeMetrics.hearings) */ h?: number; /** AUDIT-BY-EAR G1: its fresh-call salt (DrillSpec.salt) */ sd?: string; /** B3b: a salted take met fresh (page-sight / ear-fresh): clean 1 / not 0 — one fresh attempt per salt (readingRank.ts) */ fc?: 0 | 1; /** its ♩ */ fb?: number; /** its credited reading tier (readingTier.ts) */ fr?: number; /** earChunks.ts: the notes of the by-ear call the take played … */ ck?: number; /** … and whether it was clean (1) or not (0) */ ko?: 0 | 1 }[];
   /** Owner 2026-12-08 retention across keys: when another key of this exercise in the same fingering group passed by
    *  the normal rule (exerciseGroup.ts; a take time since 2026-12-09, a local day on older states). From then one session
    *  of clean takes at target, its cold take clean, passes the item (ladder.ts). */

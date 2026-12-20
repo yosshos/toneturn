@@ -752,17 +752,27 @@ export type OpenKeyOpts = {
 };
 
 /**
+ * Owner 2026-12-20: the piano's by-ear call (block R, not hear-and-continue) has ONE owner, the key session's fresh slot
+ * (practice/freshSlot.ts playbackPick: the melody-by-ear level, EAR_PREREQ, one step at a time). The key matrix, the daily
+ * workout's Technique block and the key session's rung picks leave it out — a tier rule alone served an enclosure call to a
+ * learner who had only done the first echoes.
+ */
+export const isEarCallRung = (r: { block: string; ear?: string; fam?: string }): boolean => r.block === 'R' && !r.ear && r.fam === 'k-phrase';
+
+/**
  * B3 §3.3: does a piano rung open at the learner's level in its sub-area — its level (content tier, never below its min)
  * at most the top of the sub-area's window (gate + 1, the next content level past an empty one); a jazz rung outside a
  * jazz focus only at the gate itself (no stretch); a form a later form replaces (`until` / `max`) closes past it. The
  * window's floor (gate − 2) is the session's review rule (`belowReview`: a rung closed in the key below it is not
- * reviewed) — never a gate here, so an unfinished lower step (a prerequisite of the next) stays reachable. Block R keeps
- * the tier rule (the fresh slot, B3b), and so does a rung outside STEP_SUB. Returns the gate (the tier the rung's picks
+ * reviewed) — never a gate here, so an unfinished lower step (a prerequisite of the next) stays reachable. The by-ear call
+ * (isEarCallRung) opens by the melody-by-ear window too, and by the fresh slot's prerequisites (keyMatrix earStepOpen); hear-and-continue
+ * keeps the tier rule, and so does a rung outside STEP_SUB. Returns the gate (the tier the rung's picks
  * read), -1 when it stays shut, or null when the tier rule applies.
  */
 export function pianoRungGate(r: LadderRung, tier: number, gates: SubGates | undefined, jazz: boolean, tracks?: CourseTracks): number | null {
   const sub = STEP_SUB[r.id] as PianoSubId | undefined;
-  if (r.block === 'R' || !sub) return null;
+  // the by-ear call follows its sub-area's window like every rung (owner 2026-12-20); hear-and-continue keeps the tier rule
+  if ((r.block === 'R' && !isEarCallRung(r)) || !sub) return null;
   const g = gateOf(gates, sub, tier, itemTrack(r.id));
   const w = subWindow(sub, g, tracks?.tracks);
   if (!w) return -1;
@@ -771,7 +781,9 @@ export function pianoRungGate(r: LadderRung, tier: number, gates: SubGates | und
   // no stretch (open at the gate itself): the later rungs (the Aeolian, melodic minor, the modes: owner, a beginner never
   // gets melodic minor or the modes, the Aeolian from its own level, a focus never opens them earlier) and the spine (the
   // harmonised 3rds / triads / 7ths, §3.3 "stays a special case": it is in every session, so never above the level)
-  const atGate = (r.jazz && !jazz) || !!r.mode || r.block === 'S';
+  // (and the by-ear call: one step at the melody-by-ear level, the next opens at the next level — the fresh slot's own stretch is
+  // one more, earStepOpen)
+  const atGate = (r.jazz && !jazz) || !!r.mode || r.block === 'S' || isEarCallRung(r);
   const ok = lvl <= (atGate ? g : w.hi) && (until === undefined || g <= until);
   return ok ? g : -1;
 }
