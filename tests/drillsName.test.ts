@@ -41,6 +41,8 @@ const ALLOWED: Record<string, { n: number; why: string }> = {
   'src/engine/topicsTheoryPlay.ts': { n: 2, why: 'Hebrew for a reharmonisation device' },
   'src/i18n/strings.ts': { n: 2, why: 'the vocal-technique skill name and the voice area hint' },
   'src/ui/dev/XpGallery.tsx': { n: 2, why: 'dev sample: a level-up line for the Technique area itself (keys:technique), not the Drills container' },
+  'src/ui/Workout.tsx': { n: 2, why: 'the plan note names the Technique AREA that stays in today (with reading and ear), not the Drills container' },
+  'src/ui/dev/GraphGallery.tsx': { n: 3, why: 'dev sample: the workout map and the next-session line name the Technique area itself' },
   'src/ui/DrillCreator.tsx': { n: 2, why: 'a note’s playing technique (hammer-on, slide…)' },
 };
 
