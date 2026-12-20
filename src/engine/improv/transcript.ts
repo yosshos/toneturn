@@ -295,3 +295,19 @@ export const twoHandTake = (t: Pick<Transcript, 'lh' | 'counts' | 'piece'>): boo
 
 /** The bars a selection covers as beats of the take's clock (for Encore: from the first bar's first beat to the last bar's end). */
 export const selectionBeats = (sel: [number, number], meter: number): { from: number; to: number } => ({ from: (Math.min(sel[0], sel[1]) - 1) * meter, to: Math.max(sel[0], sel[1]) * meter });
+
+/**
+ * Open play (Tools › Play-along, owner 2026-12-20): a chart's chords as the transcript's form — chord tones only (open
+ * mode colours chord tones green and leaves every other note ink; there is no rule, so no red and no verdict). `chords`:
+ * the parsed chart's chords (bar, beat in the bar, length, root, intervals, symbol), `loops` times through the form.
+ */
+export function openGoal(chords: readonly { bar: number; at: number; beats: number; root: number; iv: number[]; sym: string }[], bars: number, meter: number, loops: number, feel: StageGoal['feel']): StageGoal {
+  const form = bars * meter;
+  const scales: StageGoal['scales'] = [];
+  for (let k = 0; k < Math.max(1, loops); k++)
+    for (const c of chords) {
+      const cts = [...new Set(c.iv.map((x) => mod12(c.root + x)))];
+      scales.push({ at: r6(k * form + c.bar * meter + c.at), beats: c.beats, root: mod12(c.root), pcs: cts, cts, sym: c.sym, mode: '' });
+    }
+  return { code: 'open', level: 0, checks: [], feel, minPerBar: 0, windows: [[0, form * Math.max(1, loops)]], scales, chorusBeats: form, choruses: Math.max(1, loops) };
+}

@@ -15,7 +15,8 @@ import '../src/engine/topics';
 import { generate } from '../src/engine/drills/generate';
 import { STAGES } from '../src/engine/improv/stageLadder';
 import { capturedNotes, classifyNotes, inferHands, type StageGoal } from '../src/engine/improv/stageMeasure';
-import { quantiseLine, transcriptOf, twoHandTake, selectionBeats } from '../src/engine/improv/transcript';
+import { openGoal, quantiseLine, transcriptOf, twoHandTake, selectionBeats } from '../src/engine/improv/transcript';
+import { parseChart } from '../src/engine/charts';
 import { encoreSend, homeOf, withKeys } from '../src/engine/improv/sendToEncore';
 import type { Drill, DrillSpec, PlayedNote } from '../src/engine/drills/types';
 
@@ -97,6 +98,22 @@ describe('open play: no red', () => {
     expect(t.why).toEqual([]);
     expect(t.outBars).toEqual([]);
     expect(t.arcs).toEqual([]);
+  });
+});
+
+describe('Play-along (open play over any chart)', () => {
+  it('the chart’s chords are the form; chord tones green, the rest ink, never red', () => {
+    const p = parseChart('Dm7 | G7 | Cmaj7 | Cmaj7', 4);
+    const g = openGoal(p.chords, p.bars, 4, 2, 'swing');
+    expect(g.chorusBeats).toBe(16);
+    expect(g.scales.length).toBe(2 * p.chords.length);
+    expect(g.scales.slice(0, 3).map((x) => [x.at, x.sym])).toEqual([[0, 'Dm7'], [4, 'G7'], [8, 'Cmaj7']]);
+    expect(g.scales[p.chords.length].at).toBe(16);
+    expect(g.scales[0].cts.sort((a, b) => a - b)).toEqual([0, 2, 5, 9]);
+    const t = transcriptOf(g, classifyNotes(g, line), { ...T, mode: 'open' });
+    expect(t.bars).toBe(8);
+    expect(t.colour.includes('out')).toBe(false);
+    expect(t.colour).toEqual(['in', 'in', 'in', 'in', 'ink', 'ink', 'in', 'ink']);
   });
 });
 

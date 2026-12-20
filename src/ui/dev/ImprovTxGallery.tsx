@@ -8,7 +8,7 @@ import { generate } from '../../engine/drills/generate';
 import { STAGES } from '../../engine/improv/stageLadder';
 import { capturedNotes, type CapturedNote, type StageGoal } from '../../engine/improv/stageMeasure';
 import type { Drill, DrillSpec, PlayedNote } from '../../engine/drills/types';
-import { LiveLeadSheet, TakeTranscript, type SentPhrase } from '../ImprovTranscript';
+import { LiveLeadSheet, TakeTranscript, txSourceOf, type SentPhrase } from '../ImprovTranscript';
 
 const stage = (code: string): Drill => {
   const i = STAGES.findIndex((s) => s.code === code);
@@ -73,7 +73,7 @@ export function ImprovTxGallery() {
         {v === 'live' ? (
           <LiveLeadSheet drill={drill} heard={heard} beat={22.6} lang={lang} colours={colours} onColours={setColours} />
         ) : (
-          <TakeTranscript drill={drill} notes={notes} bpm={bpm} lang={lang} mode={v === 'open' ? 'open' : 'graded'} actions={{ onSend: sent }} start={v === 'play' ? { listenAt: 14 } : v === 'select' || v === 'saved' ? { sel: [9, 12], saved: v === 'saved' } : undefined} />
+          <TakeTranscript src={txSourceOf(drill)} notes={notes} bpm={bpm} lang={lang} mode={v === 'open' ? 'open' : 'graded'} actions={{ onSend: sent }} start={v === 'play' ? { listenAt: 14 } : v === 'select' || v === 'saved' ? { sel: [9, 12], saved: v === 'saved' } : undefined} />
         )}
       </section>
     </div>

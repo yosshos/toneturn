@@ -15,7 +15,7 @@ import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
 import type { NoteMark } from '../engine/noteMarks';
 import type { Drill } from '../engine/drills/types';
-import { classifyNotes, type CapturedNote } from '../engine/improv/stageMeasure';
+import { classifyNotes, type CapturedNote, type StageGoal } from '../engine/improv/stageMeasure';
 import {
   fifthsOfSig,
   noteName,
@@ -627,8 +627,18 @@ function WhyRow({ w, fifths, lang }: { w: WhyLine; fifths: number; lang: Lang })
 // ───────────────────────────── listen back ─────────────────────────────
 
 type PlayMode = 'band' | 'line' | 'loop';
+/** What a transcript is drawn over: the take's form (its chords and, for a graded take, its rules), the meter, the key
+ *  signature, and the band for Listen back (`band(beatS, b0)`: the band's events with beat `b0` at 0.06 s). */
+export interface TxSource {
+  g: StageGoal;
+  meter: number;
+  fifths: number;
+  band: (beatS: number, b0: number) => NoteEvent[];
+}
+/** A Drills / Repertoire improvisation take's source: its stage goal, its key, its own band. */
+export const txSourceOf = (d: Drill): TxSource => ({ g: d.goal.stage!, meter: d.meter || 4, fifths: fifthsOfSig(d.keySig), band: (beatS, b0) => backingEvents(d, beatS, true, (b) => (b - b0) * beatS) });
 /** The take played back: the notes as recorded (MIDI on the app's piano) and, by choice, the band — the playing bar reported. */
-function usePlayback(drill: Drill, notes: readonly CapturedNote[], bpm: number, meter: number) {
+function usePlayback(src: TxSource, notes: readonly CapturedNote[], bpm: number, meter: number) {
   const [on, setOn] = useState(false);
   const [bar, setBar] = useState<number | null>(null);
   const ctl = useRef<AbortController | null>(null);
@@ -648,7 +658,7 @@ function usePlayback(drill: Drill, notes: readonly CapturedNote[], bpm: number, 
     const b1 = to * meter;
     const ev: NoteEvent[] = [];
     if (mode !== 'line')
-      for (const e of backingEvents(drill, beatS, true, (b) => (b - b0) * beatS)) if (e.start >= 0 && e.start < (b1 - b0) * beatS + 0.06) ev.push(e);
+      for (const e of src.band(beatS, b0)) if (e.start >= 0 && e.start < (b1 - b0) * beatS + 0.06) ev.push(e);
     for (const n of notes)
       if (n.beat >= b0 - 0.12 && n.beat < b1 - 0.12)
         ev.push({
@@ -706,7 +716,7 @@ export interface SentPhrase {
  * 'graded' (a Drills or Repertoire take: its rules' two colours) or 'open' (Play-along: chord tones green, the rest ink).
  */
 export function TakeTranscript({
-  drill,
+  src,
   notes,
   bpm,
   lang,
@@ -714,7 +724,7 @@ export function TakeTranscript({
   actions = {},
   start,
 }: {
-  drill: Drill;
+  src: TxSource;
   notes: readonly CapturedNote[];
   bpm: number;
   lang: Lang;
@@ -722,9 +732,7 @@ export function TakeTranscript({
   actions?: TranscriptActions;
   /** Dev gallery: open on Listen back, or on a selection (and its confirmation). */ start?: { listenAt: number } | { sel: [number, number]; saved?: boolean };
 }) {
-  const g = drill.goal.stage!;
-  const meter = drill.meter || 4;
-  const fifths = fifthsOfSig(drill.keySig);
+  const { g, meter, fifths } = src;
   const t = useMemo(() => transcriptOf(g, notes, { meter, fifths, mode }), [g, notes, meter, fifths, mode]);
   const wide = useWide();
   const grand = t.lh !== 'none';
@@ -741,7 +749,7 @@ export function TakeTranscript({
     startSel && start && 'saved' in start && start.saved ? (actions.onSend?.(startSel, notes, bpm) ?? null) : null,
   );
   const [all12, setAll12] = useState(true);
-  const pb = usePlayback(drill, notes, bpm, meter);
+  const pb = usePlayback(src, notes, bpm, meter);
   const he = lang === 'he';
   const per = shape.per;
   const pageOf = (bar: number) => Math.floor((bar - 1) / per) * per;
@@ -870,6 +878,12 @@ export function TakeTranscript({
         )}
         {!wide && <TxLegend t={t} mode={mode} lang={lang} />}
       </section>
+      {mode === 'open' && (
+        <p className="tx-note tx-open-note" data-tx-open-note="1">
+          <Icon k="tip" size={16} />
+          {tx('open', lang)}
+        </p>
+      )}
       {listen && (
         <section className="tx-card k-card tx-trans" data-tx-listen={pb.on ? 'on' : 'off'}>
           <div className="tx-trow">

@@ -981,3 +981,4 @@ html[data-motion='reduced'] .hw-wrong { animation: none; opacity: 0.9; }
 /* the transcript's legends: compact, a hand's title on the row of its marks (the mockup's legend) */
 :root:root .tx-wrap .k-legend { gap: var(--space-2) var(--space-6); margin: var(--space-2) 0 0; font-size: var(--fs-xs); }
 :root:root .tx-wrap .k-legend-t { width: auto; margin-inline-end: var(--space-2); }
+.tx-wrap > .tx-open-note { order: -1; }
