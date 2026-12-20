@@ -1,5 +1,5 @@
 // The playing and voice level test's placement (docs/SPEC-LEVEL-TEST.md v2.12 §3–§5, §12): where each section starts
-// (one step below what the app knows), what the finished test proves per area (`placedTier`: the lower median over the
+// (one step below what the app knows), what the finished test proves per area (`placedTier`: the lowest level over the
 // sections that proved something, snapped down to a tier with content), the records it writes (a re-test lowers a
 // measured record only from ≥ 2 measured section steps; a prior is always replaced), the re-test offer (2+ tiers away,
 // at most once per 30 days) and the migration's seed. Pure.
@@ -168,9 +168,9 @@ export interface AreaResult {
   t: number | null;
   steps: number;
 }
-/** §4.3: per area, the lower median over the sections that proved something; */
+/** §4.3: per area, the lowest level over the sections that proved something; */
 export function areaResult(_course: CourseId, area: string, runs: readonly Run[], _setup: Setup): AreaResult | null {
-  // SPEC-LEVEL-TEST-ADAPTIVE §6.1: the adaptive test's area level (its median over the area's units) is the result
+  // SPEC-LEVEL-TEST-ADAPTIVE §6.1: the adaptive test's area level (its minimum over the area's units) is the result
   for (const r of runs) {
     const a = r.areas.find((x) => x.area === area);
     if (a) return { t: a.t ?? (a.steps ? 0 : null), steps: a.steps };

@@ -68,7 +68,7 @@ export const XFER_WEIGHT = 0.5;
  *  (Comping, Time), the character step (Repertoire), the transfer step (Improvisation: from Level 2 one fresh `blk:`
  *  record at ≥ lo of t's range). Each per-tier step is waived where no available
  *  exercise can meet it at t. */
-export type AxisCondition = 'band' | 'character' | 'transfer' | 'combo' | 'slow' | 'directions' | 'memory' | 'rh' | 'own' | 'span' | 'solos' | 'parts';
+export type AxisCondition = 'band' | 'character' | 'transfer' | 'combo' | 'slow' | 'directions' | 'memory' | 'rh' | 'own' | 'span' | 'solos' | 'parts' | 'subs';
 /** SPEC-SOLO-PIANO v0.6 §10.2 item 2: the `rh` step's first level when the caller does not give one (SubAreaDef.rhFrom). */
 export const RH_FROM = 2;
 /** SPEC-LEVELS-BY-COMBINATION R3 / R4: a per-tier condition the caller reads from the learner's combination and slow
@@ -79,6 +79,10 @@ export interface TierCheck {
   met: (t: number) => boolean;
 }
 export interface TierChecks {
+  /** Owner 2026-12-20 (area-level-min-rule §1): the area is the MINIMUM of its required sub-areas — `met(t)` = every required,
+   *  shown sub-area has its own level ≥ t (a required one the learner never touched counts as unmet); `source(t)` false =
+   *  waived at t (no sub-area asks at t, or none has a step at t). The one tier test, beside combo and slow. */
+  subs?: TierCheck;
   combo?: TierCheck;
   slow?: TierCheck;
   /** SPEC-STANDARDS-LIBRARY §14.4 the `directions` waivers beyond the melody source (which the exercises carry): the improv
@@ -190,7 +194,7 @@ export interface AxisRankCore {
   /** The highest non-empty available tier (`material-top` when the rank sits there below the course top). */
   top: number | null;
   bandWaived: 'no-source' | 'route' | null;
-  bar: (BarView & { missing: ('exercise' | 'key' | 'band' | 'character' | 'period' | 'transfer' | 'combo' | 'slow' | 'melody' | 'improv' | 'memory' | 'round' | 'rh' | 'own' | 'span' | 'solo-sub' | 'part')[]; waived?: ('melody' | 'improv' | 'rh')[]; parts?: string[] }) | null;
+  bar: (BarView & { missing: ('exercise' | 'key' | 'band' | 'character' | 'period' | 'transfer' | 'combo' | 'slow' | 'melody' | 'improv' | 'memory' | 'round' | 'rh' | 'own' | 'span' | 'solo-sub' | 'part' | 'subarea')[]; waived?: ('melody' | 'improv' | 'rh')[]; parts?: string[] }) | null;
   provisional: boolean;
 }
 
@@ -255,6 +259,8 @@ function tierTest(ex: AxisExercise[], passes: AxisPass[], t: number, ceiling: nu
   const xferOk = !xferSource || above.some((p) => p.exerciseId.startsWith(BLOCK_PREFIX));
   // SPEC-LEVELS-BY-COMBINATION R3 (from Level 4 one mastered combination at the level) and R4 (Time: one mastered slow
   // record at the level's floor); each waived where the caller's source says no combination or slow take can be had
+  const subsSource = conds.includes('subs') && !!tc.subs?.source(t);
+  const subsOk = !subsSource || tc.subs!.met(t);
   const comboSource = conds.includes('combo') && !!tc.combo?.source(t);
   const comboOk = !comboSource || tc.combo!.met(t);
   const slowSource = conds.includes('slow') && !!tc.slow?.source(t);
@@ -304,9 +310,9 @@ function tierTest(ex: AxisExercise[], passes: AxisPass[], t: number, ceiling: nu
   // SPEC-ETUDES §3.1 every required part has a non-transfer record of its own at ≥ t
   const partsLeft = partsAxis ? partsMissing(tc.parts!, passes, t) : [];
   const partsOk = !partsLeft.length;
-  const core = haveW >= Math.max(1, need) - 1e-9 && atT && drillIn && keys >= needKeys && guardOk && clsOk && perOk && xferOk && comboOk && slowOk && dirOk && memOk && rhOk && ownOk && spanOk && solosPass && partsOk;
+  const core = haveW >= Math.max(1, need) - 1e-9 && atT && drillIn && keys >= needKeys && guardOk && clsOk && perOk && xferOk && comboOk && slowOk && dirOk && memOk && rhOk && ownOk && spanOk && solosPass && partsOk && subsOk;
   // (the bar counts parts filled, never two études of one part as two)
-  return { need, have: partsAxis ? need - partsLeft.length : have, haveW, drillIn, needKeys, keys, atT, bandSource, bandOk, clsSource, clsOk, perSource, perOk, xferSource, xferOk, comboSource, comboOk, slowSource, slowOk, dirSource: melSource || impSource, dirOk, dirMissing, dirWaived, memSource, memOk, rhSource, rhOk, rhWaived, ownSource, ownOk, spanSource, spanOk, solosSource, solosOk: solosPass, partsAxis, partsOk, partsLeft, core, pass: core && bandOk };
+  return { need, have: partsAxis ? need - partsLeft.length : have, haveW, drillIn, needKeys, keys, atT, bandSource, bandOk, clsSource, clsOk, perSource, perOk, xferSource, xferOk, comboSource, comboOk, slowSource, slowOk, dirSource: melSource || impSource, dirOk, dirMissing, dirWaived, memSource, memOk, rhSource, rhOk, rhWaived, ownSource, ownOk, spanSource, spanOk, solosSource, solosOk: solosPass, subsSource, subsOk, partsAxis, partsOk, partsLeft, core, pass: core && bandOk };
 }
 
 /** What tier t still lacks under the same tier test the rank uses (the Repertoire shelf reads it, §6.1: which named
@@ -316,7 +322,7 @@ export interface TierGaps {
   have: number;
   keys: number;
   needKeys: number;
-  missing: ('exercise' | 'key' | 'character' | 'period' | 'melody' | 'improv' | 'memory' | 'rh' | 'own' | 'span' | 'solo-sub' | 'part')[];
+  missing: ('exercise' | 'key' | 'character' | 'period' | 'melody' | 'improv' | 'memory' | 'rh' | 'own' | 'span' | 'solo-sub' | 'part' | 'subarea')[];
   /** SPEC-ETUDES §3.1 the required parts still missing at t (in order). */
   parts?: string[];
   /** §14.4 the direction slots waived at t (no source), shown, never silent; SOLO §10.2 item 2 the RH step likewise. */
@@ -337,6 +343,7 @@ export function tierGaps(exercises: AxisExercise[], passes: AxisPass[], t: numbe
   if (r.ownSource && !r.ownOk) missing.push('own');
   if (r.spanSource && !r.spanOk) missing.push('span');
   if (r.solosSource && !r.solosOk) missing.push('solo-sub');
+  if (r.subsSource && !r.subsOk) missing.push('subarea');
   if (!r.partsOk) missing.push('part');
   return { need: r.need, have: r.have, keys: r.keys, needKeys: r.needKeys, missing, waived: [...r.dirWaived, ...(r.rhWaived ? ['rh' as const] : [])], core: r.core, ...(r.partsAxis ? { parts: r.partsLeft } : {}) };
 }
@@ -406,9 +413,10 @@ export function axisRankStageA(i: StageAInput): AxisRankCore {
       if (r.ownSource && !r.ownOk) missing.push('own');
       if (r.spanSource && !r.spanOk) missing.push('span');
       if (r.solosSource && !r.solosOk) missing.push('solo-sub');
+      if (r.subsSource && !r.subsOk) missing.push('subarea');
       if (!r.partsOk) missing.push('part');
-      const apply = (r.needKeys > 1 ? 1 : 0) + (r.bandSource ? 1 : 0) + (r.clsSource ? 1 : 0) + (r.perSource ? 1 : 0) + (r.xferSource ? 1 : 0) + (r.comboSource ? 1 : 0) + (r.slowSource ? 1 : 0) + (r.dirSource ? 1 : 0) + (r.memSource ? 1 : 0) + (r.rhSource ? 1 : 0) + (r.ownSource ? 1 : 0) + (r.spanSource ? 1 : 0) + (r.solosSource ? 1 : 0);
-      const met = (r.needKeys > 1 && r.keys >= r.needKeys ? 1 : 0) + (r.bandSource && r.bandOk ? 1 : 0) + (r.clsSource && r.clsOk ? 1 : 0) + (r.perSource && r.perOk ? 1 : 0) + (r.xferSource && r.xferOk ? 1 : 0) + (r.comboSource && r.comboOk ? 1 : 0) + (r.slowSource && r.slowOk ? 1 : 0) + (r.dirSource && r.dirOk ? 1 : 0) + (r.memSource && r.memOk ? 1 : 0) + (r.rhSource && r.rhOk ? 1 : 0) + (r.ownSource && r.ownOk ? 1 : 0) + (r.spanSource && r.spanOk ? 1 : 0) + (r.solosSource && r.solosOk ? 1 : 0);
+      const apply = (r.needKeys > 1 ? 1 : 0) + (r.bandSource ? 1 : 0) + (r.clsSource ? 1 : 0) + (r.perSource ? 1 : 0) + (r.xferSource ? 1 : 0) + (r.comboSource ? 1 : 0) + (r.slowSource ? 1 : 0) + (r.dirSource ? 1 : 0) + (r.memSource ? 1 : 0) + (r.rhSource ? 1 : 0) + (r.ownSource ? 1 : 0) + (r.spanSource ? 1 : 0) + (r.solosSource ? 1 : 0) + (r.subsSource ? 1 : 0);
+      const met = (r.needKeys > 1 && r.keys >= r.needKeys ? 1 : 0) + (r.bandSource && r.bandOk ? 1 : 0) + (r.clsSource && r.clsOk ? 1 : 0) + (r.perSource && r.perOk ? 1 : 0) + (r.xferSource && r.xferOk ? 1 : 0) + (r.comboSource && r.comboOk ? 1 : 0) + (r.slowSource && r.slowOk ? 1 : 0) + (r.dirSource && r.dirOk ? 1 : 0) + (r.memSource && r.memOk ? 1 : 0) + (r.rhSource && r.rhOk ? 1 : 0) + (r.ownSource && r.ownOk ? 1 : 0) + (r.spanSource && r.spanOk ? 1 : 0) + (r.solosSource && r.solosOk ? 1 : 0) + (r.subsSource && r.subsOk ? 1 : 0);
       const bv = barView({ next, have: Math.min(r.have, r.need), need: r.need, conditions: { apply, met }, barHW: rank === null || i.barHW?.next === next ? i.barHW : null, atTop: false });
       const waived = [...r.dirWaived, ...(r.rhWaived ? ['rh' as const] : [])];
       if (bv) bar = { ...bv, missing, ...(waived.length ? { waived } : {}), ...(r.partsAxis ? { parts: r.partsLeft } : {}) };

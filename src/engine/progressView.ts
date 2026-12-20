@@ -55,7 +55,7 @@ import type { AxisRankCore } from './axisRank';
 import { generate, TRANSPOSE_STEPS, type LevelDef, type SpecTemplate } from './drills/generate';
 import { keySet, type KeyRef } from './practice/keySets';
 import { SUB_AREAS, subOf as pianoSubOf, type PianoSubId } from './subAreas';
-import { alreadyDoneNext, contentAt, hasKeySets, keyGatedReady, keysLeft, requiredKeys, roundKeyOk, roundKeys, type KeyEvidence, type KeyLearner, type KeysLeft } from './practice/keyState';
+import { alreadyDoneNext, contentAt, hasKeySets, keyGatedReady, keysLeft, requiredKeys, roundKeyOk, roundKeys, subMeasurable, type KeyEvidence, type KeyLearner, type KeysLeft } from './practice/keyState';
 import { areaBar, repertoireBar, repertoireBarOf, type AreaBar } from './practice/levelBar';
 import { itemHandOf, tagPassHands, type PassHand } from './practice/passHand';
 import { FIRST_TARGET, pieceNeedOf, REP_RULE, shelfOf, type PieceAreaRule, type PieceNeed, type Shelf } from './repLadder';
@@ -63,7 +63,8 @@ import { REP_PREFIX } from './piece/repState';
 import { AREA_COMBO_SCOPE, CELL_PREFIX, cellId, comboCells, comboChecks, comboItemsOf, comboMastered, directCells, variantCells, joinChecks, slowChecks, slowItemsOf, subComboScope, type BaseResolver, type CellRecord, type ComboItem, type SlowItem } from './levelReq';
 import { AXIS_INFO, materialOf, plainOfExpr, withExpr, type ExprValue } from './drills/expr';
 import { notesPerBeat } from './drills/analyze';
-import { SUB_AREA, areaInTrack } from './subAreas';
+import { SUB_AREA, areaInTrack, firstLevelOf } from './subAreas';
+import { stepsOfSub } from './subAreaLevels';
 import { defaultTrackOf } from './styles';
 import { alsoPasses } from './alsoEvidence';
 import { hasTracks, itemInTrack, pieceInTrack } from './tracks';
@@ -483,7 +484,18 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
   // R4: the slow records (Time: Pulse from Level 3, Subdivision from Level 4), waived while no slow take is served
   let slows: SlowItem[] | null = null;
   const slowEv = { slows: () => (slows ??= slowItemsOf(items, comboBaseOf)) };
-  const areaChecks = (area: string) => (lbc ? joinChecks(comboChecks(AREA_COMBO_SCOPE[area] ?? null, comboEv), area === 'time' ? slowChecks(['pulse', 'subdivision'], slowEv) : {}) : {});
+  // owner 2026-12-20 (area-level-min-rule §1): the area is the MINIMUM of its required, shown sub-areas — an extra condition of the
+  // one tier test (axisRank.ts TierChecks.subs): at t it asks every sub-area required by then (firstLevelOf in the track, the input
+  // can measure it, a step exists at t) to hold its own level ≥ t; a required one never touched counts as unmet. The stored
+  // high-water and the shown rank never drop (axisRankStageA), so this only holds the area's next rise.
+  const subMinChecks = (area: string): { conditions?: AxisCondition[]; tierChecks?: TierChecks } => {
+    if (course !== 'keys') return {};
+    const asks = (t: number): PianoSubId[] =>
+      SUB_AREAS.filter((s) => s.area === area && s.gates && !skipSub(s.id) && subMeasurable(s.id, !!src.micOnly) && (firstLevelOf(s.id, track ?? undefined) ?? 99) <= t && stepsOfSub(s.id, t).length > 0).map((s) => s.id);
+    if (!SUB_AREAS.some((s) => s.area === area && s.gates)) return {};
+    return { conditions: ['subs'], tierChecks: { subs: { source: (t) => asks(t).length > 0, met: (t) => asks(t).every((s) => (subLevelsOf().get(s) ?? -1) >= t) } } };
+  };
+  const areaChecks = (area: string) => joinChecks(lbc ? joinChecks(comboChecks(AREA_COMBO_SCOPE[area] ?? null, comboEv), area === 'time' ? slowChecks(['pulse', 'subdivision'], slowEv) : {}) : {}, subMinChecks(area));
   // SOLO v0.6 §10.2 item 2: the RH step of a sub-area with `rhFrom` (Bass, LH harmony), beside the combination and slow ones
   const rhChecks = (sub: PianoSubId) => (SUB_AREA[sub].rhFrom !== undefined ? { conditions: ['rh' as const], tierChecks: { rhFrom: SUB_AREA[sub].rhFrom } } : {});
   const subChecks = (sub: PianoSubId) => joinChecks(lbc ? joinChecks(comboChecks(subComboScope(sub), comboEv), slowChecks([sub], slowEv)) : {}, rhChecks(sub));

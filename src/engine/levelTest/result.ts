@@ -1,5 +1,6 @@
-// The level test's result (docs/SPEC-LEVEL-TEST-ADAPTIVE.md v0.4 §6.1, §2.3): the area level per track = the lower
-// median over the area's units placed by their own probes (own, seed-rule stop, passive and dedicated placements; never
+// The level test's result (docs/SPEC-LEVEL-TEST-ADAPTIVE.md v0.4 §6.1, §2.3): the area level per track = the LOWEST
+// level over the area's units placed by their own probes (owner 2026-12-20, area-level-min-rule: the area is its weakest
+// required sub-area; was the lower median) (own, seed-rule stop, passive and dedicated placements; never
 // agreed, just-starting, passive-low, not reached or not measured units), snapped to a level with content in the area;
 // the shared (S) units' level caps every track. Only the areas the test touched. Pure.
 
@@ -16,11 +17,8 @@ export interface AreaOutcome {
   just: boolean;
 }
 
-const lowerMedian = (xs: number[]): number | null => {
-  if (!xs.length) return null;
-  const s = [...xs].sort((a, b) => a - b);
-  return s[Math.floor((s.length - 1) / 2)];
-};
+/** Owner 2026-12-20: the area is the minimum of its placed units (never the median: a neglected sub-area holds it). */
+const lowest = (xs: number[]): number | null => (xs.length ? Math.min(...xs) : null);
 
 /** §6.1: the area levels of every area the results touch. `tracks`: the learner's lanes ([''] without tracks). */
 export function areaOutcomes(units: readonly TestUnit[], results: Readonly<Record<string, UnitResult>>, tracks: readonly string[]): AreaOutcome[] {
@@ -38,11 +36,11 @@ export function areaOutcomes(units: readonly TestUnit[], results: Readonly<Recor
       const r = results[u.key];
       return r && MEDIAN_HOWS.has(r.how) && r.level !== null ? r.level : null;
     };
-    const sLevel = lowerMedian(inArea.filter((u) => u.track === null).map(placed).filter((x): x is number => x !== null));
+    const sLevel = lowest(inArea.filter((u) => u.track === null).map(placed).filter((x): x is number => x !== null));
     const level: Record<string, number | null> = {};
     for (const t of tracks.length ? tracks : ['']) {
       const lane = inArea.filter((u) => u.track === null || u.track === t);
-      let m = lowerMedian(lane.map(placed).filter((x): x is number => x !== null));
+      let m = lowest(lane.map(placed).filter((x): x is number => x !== null));
       if (m !== null && sLevel !== null && inArea.some((u) => u.track !== null)) m = Math.min(m, sLevel);
       level[t] = snap(m);
     }
