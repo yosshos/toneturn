@@ -972,7 +972,7 @@ export const runNotClean = (run: PracticeRun | undefined, unit: string): number 
 /** The run's verdict of a graded take (§2.1): clean only past the module's quality gate (`gate` false: a clean take
  *  that is not tidy clears the clean run like "almost"); a miss the grade does not count (octave, one hand, drift,
  *  warm) is neutral; else the one stepVerdict. */
-export function runVerdict(m: Pick<TakeMetrics, 'verdict'> & Partial<Pick<TakeMetrics, 'octave' | 'slip' | 'drift' | 'oneHand'>>, g: Pick<MissGrade, 'grade' | 'counts'> | null | undefined, gate = true): Exclude<RunVerdict, 'neutral'> | 'neutral' {
+export function runVerdict(m: Pick<TakeMetrics, 'verdict'> & Partial<Pick<TakeMetrics, 'octave' | 'slip' | 'drift' | 'ratio' | 'oneHand'>>, g: Pick<MissGrade, 'grade' | 'counts'> | null | undefined, gate = true): Exclude<RunVerdict, 'neutral'> | 'neutral' {
   if (m.verdict === 'clean') return gate ? 'clean' : 'almost';
   if (m.verdict !== 'almost' && g && !g.counts) return 'neutral';
   return stepVerdict(m, g);

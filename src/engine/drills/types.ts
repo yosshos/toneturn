@@ -1304,6 +1304,11 @@ export interface TakeMetrics {
   /** Owner 2026-12-06 (L-143): the take ran steadily ahead of the click (− ms over the take) or fell behind it (+ ms);
    *  `only`: every note right and no other fault — it is said as rushing / dragging and the tempo holds (noTempoPenalty). */
   drift?: { ms: number; dir: 'rush' | 'drag'; only: boolean };
+  /** Owner 2026-12-20: a dotted / reverse-dotted item played at another long:short ratio (about 2:1 for 3:1: a swing). `ratio`
+   *  / `target` are the second onset's share of the pair (touch.ts measureDotted); `only`: graded again with the pairs as
+   *  played, the take is clean or almost — not clean (the pass rules are frozen), no tempo penalty (noTempoPenalty), the
+   *  line names the ratio instead of "early". `line` / `aim`: the measured ratio against 3:1. */
+  ratio?: { ratio: number; target: number; only: boolean; line: { en: string; he: string }; aim: { en: string; he: string } };
   /** Display only (takeSpots.ts, owner 2026-12-05): the take's first fault named — "Bar 2, E♭: you played G♭ instead of G". Set by the screen after grading; never read by the grade. */
   mistake?: { en: string; he: string };
   /** Display only (takeSpots spotWhy, SPEC-VOICING-ENGINE §8.2): the Why? sheet's lines for the first voicing fault — the

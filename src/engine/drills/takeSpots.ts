@@ -21,6 +21,7 @@ import { spellIn } from '../aids';
 import type { PitchClass } from '../pitch';
 import { beatAtMs, expTimeMs, gradedInput, isImprovised } from './analyze';
 import { markWin } from '../noteMarks';
+import { pairSecondKeys } from './touch';
 import type { Drill, ExpNote, Hand, NoteResult, PlayedNote, TakeMetrics, WhyLine } from './types';
 import { lineFor, type LineParams } from '../diagnose/lines';
 import { isoLatin } from './isoLatin';
@@ -61,6 +62,9 @@ export interface Spot {
   vx?: SpotVx;
   /** An extra hit ('hit'): the written hits of its bar. */
   has?: number;
+  /** Owner 2026-12-20 (early / late): this note is one the take's dotted ratio moved — the ratio line says it (the pair's
+   *  second onset came early for a long note played short, late for a short note played long). */
+  ratio?: { en: string; he: string };
 }
 export interface TakeSpots {
   spots: Spot[];
@@ -103,7 +107,7 @@ export const spotsApply = (drill: Drill): boolean => !isImprovised(drill) && !dr
  * Read the take again for display. `bpm` = the click tempo of `drill` (the graded drill: the key session's takeDrill);
  * `played0` = the take's notes (latency already taken off); the ones the grade drops are dropped here too (gradedInput).
  */
-export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' | 'extras' | 'sdLim' | 'timingFail' | 'verdict'> & Partial<Pick<TakeMetrics, 'steadyOffset'>>, played00: readonly PlayedNote[], bpm: number): TakeSpots {
+export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' | 'extras' | 'sdLim' | 'timingFail' | 'verdict'> & Partial<Pick<TakeMetrics, 'steadyOffset' | 'ratio'>>, played00: readonly PlayedNote[], bpm: number): TakeSpots {
   // owner 2026-12-13: a take graded with its steady offset removed (latency.ts steadyOffset) is read the same way here
   const so = m.steadyOffset?.ms ?? 0;
   const played0 = so ? played00.map((p) => ({ ...p, on: p.on - so, off: p.off === null || p.off === undefined ? p.off : p.off - so })) : played00;
@@ -289,6 +293,15 @@ export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' |
     .map((j) => ({ pitch: played[j].pitch, on: played[j].on, beat: Math.max(0, beatAtMs(drill, played[j].on, bpm)) }))
     .sort((a, b) => a.on - b.on);
   sortSpots(out.spots);
+  // owner 2026-12-20 (a dotted 3:1 played as 2:1 read "Bar 1 came a little early"): when every timing spot is the second onset
+  // of a written pair, moved the way the take's pair ratio says (early for a ratio under the written one, late over it), the
+  // fault is the ratio, and each of those spots carries its line (spotLine says it)
+  if (m.ratio) {
+    const second = pairSecondKeys(drill);
+    const timing = out.spots.filter((s) => s.kind === 'early' || s.kind === 'late');
+    const dir: SpotKind = m.ratio.ratio < m.ratio.target ? 'early' : 'late';
+    if (timing.length && timing.every((s) => s.kind === dir && second.has(Math.round(s.beat * 1e4)))) for (const s of timing) s.ratio = m.ratio.line;
+  }
   return out;
 }
 
@@ -548,6 +561,8 @@ const DEGREE: Record<number, { en: string; he: string }> = {
 export function spotLine(drill: Drill, spots: readonly Spot[], bpm: number): { en: string; he: string } | null {
   const s = spots[0];
   if (!s) return null;
+  // the take's pair ratio (a dotted item played at another long:short): the ratio is the fault, not the bar it first showed in
+  if (s.ratio && (s.kind === 'early' || s.kind === 'late')) return s.ratio;
   const meter = drill.meter || 4;
   const name = (m: number) => noteName(drill, m);
   const sym = chordAt(drill, s.beat);

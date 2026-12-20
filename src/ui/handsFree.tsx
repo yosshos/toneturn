@@ -27,6 +27,17 @@ export const HF_OFF = typeof navigator !== 'undefined' && navigator.webdriver &&
 export type HfStep = 'raise' | 'next' | 'again' | 'slower';
 
 /** The hands-free memory per item: the retry rule's run (tempoRule retryStep) and the miss run (missGrade's repeat). */
+/**
+ * What a hands-free list run says it goes on to after a take, and whether it does. At the end of the list a FRESH item (a
+ * passage drawn anew for every take: sight reading, by ear, reharm — storage/freshCall.ts) is not finished: the list is one
+ * item, its next take is another passage, so the run continues by itself with "Another passage" until the block's time ends
+ * (owner 2026-12-20: every passage needed a Play click, and the line said "that is the list"). Pure.
+ */
+export function listTail(next: T2 | null | undefined, fresh: boolean): { tail: T2; passage: boolean } {
+  const passage = !next && fresh;
+  return { tail: nextTail(next, true, passage), passage };
+}
+
 export interface HfMemory {
   retry: RetryRun | null;
   miss: MissRun | null;

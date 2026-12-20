@@ -1369,7 +1369,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     : null;
   if (timed && !chalTake) c.miss = nextMissRun(c0.miss, gid, m.verdict, mg, bars, tNps);
   if (timed && clean && !warmish && !chalTake) c.lastClean = { ...(c0.lastClean ?? {}), [gid]: tNps };
-  const graded = (n: CoachNext): CoachNext => (mg && mg.grade !== 'hold' ? { ...n, grade: mg.grade, ...(mg.showMe ? { showMe: true as const } : {}) } : mg ? { ...n, grade: mg.grade, ...(mg.rest ? { rest: true as const } : {}), ...(mg.spot !== undefined ? { spot: mg.spot } : {}) } : n);
+  const graded = (n: CoachNext): CoachNext => (mg && mg.grade !== 'hold' ? { ...n, grade: mg.grade, ...(mg.showMe ? { showMe: true as const } : {}) } : mg ? { ...n, grade: mg.grade, ...(mg.rest ? { rest: true as const } : {}), ...(mg.showMe ? { showMe: true as const } : {}), ...(mg.spot !== undefined ? { spot: mg.spot } : {}) } : n);
   if (timed && !warmish && !chalTake && !c0.dayStart?.[gid]) c.dayStart = { ...(c0.dayStart ?? {}), [gid]: tNps };
   if (mg && mg.counts && mg.grade !== 'hold') c.missLow = { ...(c0.missLow ?? {}), [gid]: Math.min(c0.missLow?.[gid] ?? Infinity, tNps) };
   const missedNps = (c.missLow ?? c0.missLow)?.[gid];

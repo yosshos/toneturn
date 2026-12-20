@@ -632,6 +632,82 @@ export function measureSwing(drill: Drill, onOf: (i: number) => number | null): 
   return { ratio: med(rs), sd: sdOf(rs), n: rs.length };
 }
 
+/**
+ * The pair ratio of a dotted / reverse-dotted figure (owner 2026-12-20: "3:1 played as 2:1"). Per hand, the written onsets
+ * go two by two (long-short, or short-long) and the next pair starts one pair on: the second onset's share of the pair is
+ * 0.75 (dotted) or 0.25 (reverse-dotted). Measured as swing is — the median over the take's pairs and their spread; the
+ * written columns decide which pairs count (a pair not written at that share is left out). Null: not a dotted item, a
+ * swung or mapped one, or fewer than three pairs played.
+ */
+export interface PairRatio {
+  /** The played second onset's share of the pair (median). */
+  ratio: number;
+  /** The written share: 0.75 / 0.25. */
+  target: number;
+  sd: number;
+  n: number;
+}
+export const dottedTarget = (drill: Drill): number | null => (drill.spec.swing || drill.swingRatio !== undefined ? null : drill.spec.variant === 'dotted' ? 0.75 : drill.spec.variant === 'rev-dotted' ? 0.25 : null);
+/** Per hand, the written pairs: the note indices of the first onset, the second and the next pair's first (the last pair has no next). */
+function dottedPairs(drill: Drill): { a: number[]; m: number[]; b: number[] | null; beatM: number; beatA: number }[] {
+  const target = dottedTarget(drill);
+  if (target === null) return [];
+  const out: { a: number[]; m: number[]; b: number[] | null; beatM: number; beatA: number }[] = [];
+  for (const h of handsOf(drill)) {
+    const cols = new Map<number, number[]>();
+    drill.notes.forEach((n, i) => {
+      if (n.hand !== h) return;
+      const k = Math.round(n.beat * 1e4);
+      cols.set(k, [...(cols.get(k) ?? []), i]);
+    });
+    const ks = [...cols.keys()].sort((x, y) => x - y);
+    for (let j = 0; j + 1 < ks.length; j += 2) {
+      const a = ks[j] / 1e4;
+      const m = ks[j + 1] / 1e4;
+      const next = ks[j + 2];
+      // the share written: the next pair's first onset when there is one, else the figure's own length (m − a) / target
+      const span = next !== undefined ? next / 1e4 - a : (m - a) / target;
+      if (Math.abs((m - a) / span - target) > 1e-3) continue;
+      out.push({ a: cols.get(ks[j])!, m: cols.get(ks[j + 1])!, b: next !== undefined ? cols.get(next)! : null, beatM: m, beatA: a });
+    }
+  }
+  return out;
+}
+export function measureDotted(drill: Drill, onOf: (i: number) => number | null): PairRatio | null {
+  const target = dottedTarget(drill);
+  if (target === null) return null;
+  const first = (is: number[]): number | null => {
+    const ons = is.map(onOf).filter((x): x is number => x !== null);
+    return ons.length ? Math.min(...ons) : null;
+  };
+  const rs: number[] = [];
+  for (const p of dottedPairs(drill)) {
+    if (!p.b) continue;
+    const a = first(p.a);
+    const m = first(p.m);
+    const b = first(p.b);
+    if (a === null || m === null || b === null || b <= a) continue;
+    rs.push((m - a) / (b - a));
+  }
+  if (rs.length < 3) return null;
+  return { ratio: med(rs), sd: sdOf(rs), n: rs.length, target };
+}
+/** The beats (×1e4, rounded) of the second onsets of the written pairs: the notes a ratio error moves. */
+export function pairSecondKeys(drill: Drill): Set<number> {
+  return new Set(dottedPairs(drill).map((p) => Math.round(p.beatM * 1e4)));
+}
+/** The written beat map of a take played at `ratio`: each pair's second onset moved to that share of the pair. */
+export function retimeDotted(drill: Drill, ratio: number): (beat: number) => number {
+  const target = dottedTarget(drill);
+  const to = new Map<number, number>();
+  if (target !== null) for (const p of dottedPairs(drill)) to.set(Math.round(p.beatM * 1e4), p.beatA + ((p.beatM - p.beatA) / target) * ratio);
+  return (b) => to.get(Math.round(b * 1e4)) ?? b;
+}
+/** A pair ratio this far off the written one (share of the pair) is a fault of its own; 2:1 against 3:1 is 0.083. */
+export const RATIO_TOL = 0.05;
+/** …when the pairs agree: a spread above this is an uneven take, not a ratio. */
+export const RATIO_SD = 0.07;
+
 // ───────────────────────────── G6: pedal ─────────────────────────────
 
 /** Where the harmony changes: the chart's bars, else a new lowest left-hand pitch class (pieces). */
