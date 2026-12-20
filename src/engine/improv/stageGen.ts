@@ -21,7 +21,7 @@ import type { Drill, DrillSpec, ExpNote, FamilyId } from '../drills/types';
 import type { FamilyDef, LevelDef, SpecTemplate } from '../drills/generate';
 import { itemIdOf } from '../drills/generate';
 import { chordLabel } from '../drills/chartCells';
-import { parseChart } from '../charts';
+import { IMPROV_LEVELS, parseChart, transposeChart } from '../charts';
 import { assignScales, bluesSpan, soundingOf, classifyForm, harmonyOf, spanColours, subRootName, MENUS, modeKey, scalePcs, type Fn, type HarmonySpan, type ModeStats } from '../rotation';
 import { MODE_NAMES, type ModeId } from '../modes';
 import { pcsOfChord } from '../chordPcs';
@@ -476,7 +476,7 @@ export function stageHarmony(st: ImprovStage, form: { spans: Span[]; meter: numb
   let h: HarmonySpan[] = harmonyOf(form.spans, key, form.meter);
   const grp = groupOf(form.std);
   const level = stagePlayLevel(st);
-  if (subsAllowed({ level, given: st.given, harris, part: 'solo' }) && !(grp && NO_SUBS_GROUPS.includes(grp))) h = applyVariant(h, tierDevices(rotTierOf(level)), `T${rotTierOf(level)}` as VariantDensity, key, form.meter);
+  if (st.chart === undefined && subsAllowed({ level, given: st.given, harris, part: 'solo' }) && !(grp && NO_SUBS_GROUPS.includes(grp))) h = applyVariant(h, tierDevices(rotTierOf(level)), `T${rotTierOf(level)}` as VariantDensity, key, form.meter);
   return { formClass, h };
 }
 
@@ -507,13 +507,62 @@ function tuneLhNotes(std: string, lh: string, key: number, chorusBeats: number, 
 }
 
 /** Build one take of a stage (spec.option = the stage index, spec.salt = the take's fresh content). */
+// ───────────────────────────── the ladder's charts (SPEC-IMPROV-FOLD §6.2, Q7) ─────────────────────────────
+
+/** A chart's own rules (improvRules ids: the note rule, the interval rule, the rhythm rule), as the brief names them. */
+export function chartRules(n: number): string[] {
+  const r = IMPROV_LEVELS.find((x) => x.n === n)?.rules;
+  return r ? [r.note, r.interval, r.rhythm].filter((x): x is NonNullable<typeof x> => !!x) : [];
+}
+/** The kind of an engine take over one of the ladder's charts (charts.ts IMPROV_LEVELS; option = the chart's n). Not a
+ *  step of the family: its takes write the block evidence (improvLog) through the take adapter, as the studio's did. */
+export const CHART_KIND = 'is-chart';
+const STYLE_FEEL: Record<string, StageFeel> = { swing: 'swing', bossa: 'latin', ballad: 'swing', waltz: 'waltz', latin: 'latin', rock: 'rock', funk: 'rock', straight: 'straight' };
+/** A ladder chart as a stage of the one engine: its place on Level 0–8, its own changes (written in C here, moved to the
+ *  take's key by the form), the band comping (no left-hand part: the chart's rules read the line, as in the studio). */
+export function chartStage(n: number): ImprovStage | null {
+  const L = IMPROV_LEVELS.find((x) => x.n === n);
+  if (!L) return null;
+  const meter = L.style === 'waltz' ? 3 : 4;
+  const bars = parseChart(L.text, meter).bars;
+  return {
+    code: `c${n}`,
+    chart: n,
+    sub: 'lines',
+    level: L.level,
+    name: L.title,
+    cards: [],
+    form: { kind: 'chart', text: transposeChart(L.text, mod12(-L.home)), ...(L.minor ? { minor: true } : {}) },
+    lh: 'none',
+    lhRhythm: 'whole',
+    tempo: [L.bpm, L.bpm],
+    choruses: bars >= 8 ? 1 : 2,
+    given: true,
+    mode: L.minor ? 'minor' : 'major',
+    feel: STYLE_FEEL[L.style] ?? 'swing',
+    ...(meter === 3 ? { meter } : {}),
+    minPerBar: 1,
+    checks: [],
+  };
+}
+/** The block key of a chart take (semitones above the chart as written) from the take's tonic. */
+export const chartBlockKey = (n: number, tonic: number): number => mod12(tonic - (IMPROV_LEVELS.find((x) => x.n === n)?.home ?? 0));
+/** The tonic a chart take plays in, for a block key. */
+export const chartTonic = (n: number, blockKey: number): number => mod12(blockKey + (IMPROV_LEVELS.find((x) => x.n === n)?.home ?? 0));
+/** An engine take over ladder chart `n` with block key `blockKey` (a round take passes its tempo). */
+export function chartTakeSpec(n: number, blockKey: number, o: { tempo?: number; salt?: string } = {}): DrillSpec {
+  const L = IMPROV_LEVELS.find((x) => x.n === n);
+  return { family: STAGE_FAMILY as FamilyId, kind: CHART_KIND, key: chartTonic(n, blockKey), hands: 'R', option: n, ...(L?.minor ? { minor: true } : {}), ...(L?.style === 'swing' || L?.style === 'ballad' ? { swing: true } : {}), ...(o.tempo ? { tempo: o.tempo } : {}), ...(o.salt ? { salt: o.salt } : {}) };
+}
+
 export function genImprovStage(s: DrillSpec): Drill {
   const i = (s.option ?? 0) % STAGES.length;
   // SPEC-STANDARDS-LIBRARY §13.1: a tune's Role take plays the stage's rule over the tune's whole form, one chorus, the LH
   // on roots (the Improvise Role) or on the Solo-piano Role's chart pattern (below)
   const tuneRec = s.tune ? standardById(s.tune.std) : undefined;
   // (the tune's own changes: no logical substitutions on a Role take, reharmonising is Harmonize's, SOLO §10.1)
-  const st: ImprovStage = tuneRec ? { ...STAGES[i], choruses: 1, lh: 'root', given: false, form: { kind: 'std', ids: [tuneRec.id] } } : STAGES[i];
+  const chartSt = s.kind === CHART_KIND ? chartStage(s.option ?? 0) : null;
+  const st: ImprovStage = chartSt ?? (tuneRec ? { ...STAGES[i], choruses: 1, lh: 'root', given: false, form: { kind: 'std', ids: [tuneRec.id] } } : STAGES[i]);
   const key = mod12(s.key);
   const minor = st.mode === 'minor' || (st.mode === 'either' && !!s.minor);
   const turn = turnOf(s.salt);
@@ -674,6 +723,7 @@ export function genImprovStage(s: DrillSpec): Drill {
     ...(targets.length ? { targets } : {}),
     ...(colour.length ? { colour } : {}),
     ...(sections.length ? { sections } : {}),
+    ...(chartSt ? { block: { n: s.option ?? 0, key: chartBlockKey(s.option ?? 0, key), rules: chartRules(s.option ?? 0), choruses: st.choruses } } : {}),
   };
   const phrase = st.checks.includes('phrase') ? { phrase: { pass: level >= 8 ? (['varied'] as const).slice() : level >= 3 ? (['organized', 'varied'] as const).slice() : (['monotonous', 'organized', 'varied'] as const).slice() } } : {};
   // a numeral progression never breaks at its dashes ("ii–V–" / "i" on a phone): word joiners around each en dash

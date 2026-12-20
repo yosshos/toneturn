@@ -112,6 +112,9 @@ export interface ImprovStage {
   playRest?: [number, number];
   /** The existing steps that serve the stage (§5.3 "From"), for the migration and the docs. */
   from?: string[];
+  /** SPEC-IMPROV-FOLD Q7: a ladder chart's take (charts.ts IMPROV_LEVELS n, stageGen chartStage): its changes as written,
+   *  never substituted (the block writer grades the chart itself). Never in STAGES. */
+  chart?: number;
 }
 
 const T = (en: string, he: string) => ({ en, he });
