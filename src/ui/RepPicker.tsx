@@ -14,7 +14,7 @@ import { preselectRole, type PickSub, type PickerView, type WorkoutPick } from '
 import { Icon } from './icons';
 import { Segmented, Sheet } from './kit';
 import { ComposerPortrait } from './ComposerPortrait';
-import { CLS, needKindText, TUNE_CLS } from './pieceNeed';
+import { CLS, needKindText, TUNE_CLS, TUNE_FILL } from './pieceNeed';
 import { tuneRoleName } from './tuneRoleName';
 import { clsName, PERIOD } from './RepShelf';
 import type { Period } from '../engine/library/schema';
@@ -45,6 +45,7 @@ function fillWord(f: Fill, sub: PickSub, target: number, lang: Lang, period?: st
   if (f === 'key') return TX[lang].newKey;
   if (f === 'fingers' || f === 'figures') return ETUDE_PART_NAME[f][lang];
   if (f === 'period') return period && period in PERIOD ? PERIOD[period as Period][lang] : he ? 'תקופה אחרת' : 'another period';
+  if (f === 'improv-rh' || f === 'melody') return TUNE_FILL[f][lang];
   if (sub === 'standards') return TUNE_CLS[f][lang];
   if (f === 'C' && period && period in PERIOD) return PERIOD[period as Period][lang];
   return he ? CLS[f].he : CLS[f].en.toLowerCase();

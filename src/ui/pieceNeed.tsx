@@ -22,6 +22,8 @@ const partName = (p: string, lang: Lang): string => ETUDE_PART_NAME[p as EtudePa
 
 /** A tune's character class as its form kind (tunes/rank.ts tuneTagsOf: blues A, song form B, modal C). */
 export const TUNE_CLS: Record<CharClass, { en: string; he: string }> = { A: { en: 'a blues', he: 'בלוז' }, B: { en: 'a song form', he: 'צורת שיר' }, C: { en: 'a modal tune', he: 'שיר מודאלי' } };
+/** SPEC-WORKOUT-PICKER §4.3 what a standard fills beyond its form kind (the picker's "Fills it" words, mockup). */
+export const TUNE_FILL: Record<'improv-rh' | 'melody', { en: string; he: string }> = { 'improv-rh': { en: 'an improvised right hand', he: 'יד ימין מאלתרת' }, melody: { en: 'its melody', he: 'המנגינה שלו' } };
 
 /** One missing condition in words, lower case ("a piece from another period", "one more étude of finger work"). */
 export function needKindText(kind: PieceNeed['kind'], need: Pick<PieceNeed, 'target' | 'parts' | 'have' | 'present'>, lang: Lang, area: PieceArea | 'standards'): string {

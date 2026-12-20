@@ -12,8 +12,9 @@ import type { EtudePart } from './library/schema';
 import { syllabusFirst } from './library/syllabus';
 
 /** What a piece fills: a piece at the level (one of the 3), a second key, a missing character class, a second period,
- *  a missing étude kind (Études from Level 3: one of each of two contrasting kinds). */
-export type Fill = 'level' | 'key' | CharClass | 'period' | EtudePart;
+ *  a missing étude kind (Études from Level 3: one of each of two contrasting kinds); a standard (SPEC-WORKOUT-PICKER
+ *  §4.3): the improvised-right-hand direction it gives, or its public-domain melody (the `directions` condition). */
+export type Fill = 'level' | 'key' | CharClass | 'period' | EtudePart | 'improv-rh' | 'melody';
 
 /** A piece-fed area's rule for the one tier test, and the level its shelf starts toward before any learned piece. */
 export interface PieceAreaRule {
@@ -103,6 +104,17 @@ export function shelfOf(row: Pick<AreaRow, 'bar' | 'round'> & { level?: number |
       // a kind the level still misses, filled by this étude (the any-kind token is the 'level' fill above)
       const kind = rule.tierChecks?.parts?.of(e.id);
       if (kind && kind !== PARTS_ANY && (gaps.parts ?? []).includes(kind) && !(g2.parts ?? []).includes(kind)) out.push(kind as EtudePart);
+      // SPEC-WORKOUT-PICKER §4.3 a standard's direction (one take gives one direction: each is tried on its own); a
+      // melody only from a tune with a PD melody (the exercise's own flag), the improvised right hand from any tune
+      const dirFill = (dir: 'melody' | 'improv'): boolean => {
+        if (!gaps.missing.includes(dir)) return false;
+        const g3 = tierGaps(exercises, [...passes, { ...hyp, dirs: { [dir]: e.tier } }], target, rule.conditions, true, rule.tierChecks);
+        return !!g3 && !g3.missing.includes(dir);
+      };
+      if (rule.conditions.includes('directions')) {
+        if (dirFill('improv')) out.push('improv-rh');
+        if (e.melody && dirFill('melody')) out.push('melody');
+      }
     }
     fills.set(e.id, out);
     if (out.length) picks.push({ exId: e.id, tier: e.tier, ...(e.cls ? { cls: e.cls } : {}), ...(e.period ? { period: e.period } : {}), key, fills: out });

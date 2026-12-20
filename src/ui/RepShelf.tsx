@@ -17,7 +17,7 @@ import { estimateWhy, type FreeK } from '../engine/piece/pieceDifficulty';
 import { teacherLine } from '../engine/piece/teacherMarks';
 import type { Piece } from '../engine/piece/score';
 import { nextTierTempo, pieceNeedOf, refreshList, shelfOf, type Fill, type LadderPiece, type Shelf } from '../engine/repLadder';
-import { CLS, needKindText } from './pieceNeed';
+import { CLS, needKindText, TUNE_FILL } from './pieceNeed';
 import { ETUDE_PART_NAME } from '../engine/etudes';
 import { progressStores } from './courseProgress';
 import { loadPieces, onPiecesSaved, type StoredPiece } from '../storage/pieceStore';
@@ -80,6 +80,7 @@ export function fillName(f: Fill, target: number, lang: Lang, period?: string): 
   if (f === 'period') return he ? 'תקופה חדשה' : 'new period';
   if (f === 'C' && period && period in PERIOD) return he ? PERIOD[period as Period].he : PERIOD[period as Period].en;
   if (f === 'fingers' || f === 'figures') return ETUDE_PART_NAME[f][lang];
+  if (f === 'improv-rh' || f === 'melody') return TUNE_FILL[f][lang];
   return he ? CLS[f].he : CLS[f].en.toLowerCase();
 }
 /** "Fills: lyrical · new key" (one line); `period` is the piece's own. */

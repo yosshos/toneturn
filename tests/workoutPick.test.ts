@@ -11,6 +11,7 @@ import { currentTuneOf, mergeTuneStores, withCurrentTune, emptyTuneStore, type T
 import { matchTake, type DayPlan, type TakeFact } from '../src/engine/dayCredit';
 import { todayEditsFor, todayMinutesFor, withTodayEdits, withTodayMinutes } from '../src/engine/practiceSession';
 import { standardById } from '../src/engine/standardsLib';
+import { hasPdMelody } from '../src/engine/tunes/rank';
 import type { AxisPass } from '../src/engine/axisRank';
 import type { RepPieceLike } from '../src/engine/repertoireArea';
 
@@ -177,5 +178,23 @@ describe('the jazz Role (§3.4, Q5, §10 test 8)', () => {
     expect(preselectRole({ kind: 'melody' }, tt.roles)).toEqual({ role: real, closes: true });
     expect(preselectRole({ kind: 'character' }, tt.roles)).toEqual({ role: tt.roles[0].id, closes: false });
     expect(preselectRole(null, tt.roles)).toEqual({ role: tt.roles[0].id, closes: false });
+  });
+});
+
+describe('the standards fills (§4.3): the one tier test names the direction a tune would give', () => {
+  it('a new jazz learner misses the improvised direction; every pick fills it; a melody fill only from a tune with a PD melody', () => {
+    const v = pickerOf({ course: 'keys', src: srcOf([]), tracks: ['jazz'] });
+    expect(v.need?.kind).toBe('improv');
+    expect(v.picks.length).toBe(3);
+    for (const p of v.picks) {
+      expect(p.fills).toContain('improv-rh');
+      if (p.fills.includes('melody') && p.ref.kind === 'tune') expect(hasPdMelody(standardById(p.ref.tuneId)!)).toBe(true);
+    }
+  });
+  it('a piece shelf never names a tune direction', () => {
+    for (const c of CLASSICAL) {
+      const v = pickerOf({ course: 'keys', src: srcOf(c.recs), tracks: ['classical'], sub: 'pieces' });
+      for (const p of v.picks) expect(p.fills.some((f) => f === 'improv-rh' || f === 'melody')).toBe(false);
+    }
   });
 });
