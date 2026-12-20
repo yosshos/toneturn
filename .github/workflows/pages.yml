@@ -1,8 +1,9 @@
 name: Test, then release (main + GitHub Pages)
 
-# Owner 2026-12-07: nothing goes live unless the whole suite is green. A release is pushed to `release`; this
-# workflow runs the typecheck and the full suite (in UTC), and only on green fast-forwards `main` to the tested
-# commit — Netlify builds `main`, so a red build never reaches the site — and deploys GitHub Pages.
+# Owner 2026-12-20 (fast release): a release goes live after the typecheck, the gate set (~45 core files) and the
+# build: about 10 minutes. The full suite then runs in 4 parallel shards (in UTC) and never blocks: a red shard is
+# fixed in the next release. Before the beta with real users the owner may turn the full suite back into a gate
+# (move `needs: build` of `promote` to `needs: [build, suite]`). Replaces the 2026-12-07 whole-suite gate.
 # The perf budget tests (load-sensitive on shared runners) run in their own job and never block.
 on:
   push:
@@ -39,7 +40,7 @@ jobs:
           # onnxruntime-node (transitive) tries a CUDA download on Linux that fails in CI; the CPU build is enough
           npm_config_onnxruntime_node_install_cuda: skip
       - run: npx tsc -b
-      - run: npx vitest run --exclude tests/badgesGuard.test.ts --exclude tests/keyMatrixPerf.test.ts --exclude tests/placementSim.test.ts --exclude tests/switchGen.test.ts
+      - run: npm run -s test:gate
         env:
           # empty or all zeros (workflow_dispatch, a first push) or a commit missing from the clone: the test falls back to the first parent
           RATCHET_BASE: ${{ github.event.before }}
@@ -73,6 +74,33 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: pages
+
+  suite:
+    # the full suite, after the fact: 4 shards in parallel, reported, never blocking the release
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Fetch main before the push (the ratchet base)
+        if: github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000'
+        run: git fetch --no-tags --depth=1 origin "${{ github.event.before }}" || echo "pre-push commit not fetchable"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+        env:
+          npm_config_onnxruntime_node_install_cuda: skip
+      - run: npx vitest run --shard=${{ matrix.shard }}/4 --exclude tests/badgesGuard.test.ts --exclude tests/keyMatrixPerf.test.ts --exclude tests/placementSim.test.ts --exclude tests/switchGen.test.ts
+        env:
+          TZ: UTC
+          RATCHET_BASE: ${{ github.event.before }}
 
   perf:
     # load-sensitive budgets (badgesGuard, keyMatrixPerf, placementSim, switchGen): reported, never blocking

@@ -21,7 +21,7 @@ ToneTurn ("The 7th Sense") is a music-practice PWA built with React, TypeScript 
 ## Checks
 - Run `npx tsc -b` before every commit.
 - Agents run only the related test files, in UTC (`TZ=UTC`) and in local time.
-- The full suite runs in CI on release (it gates promotion); no local full suite except to reproduce a CI failure. The owner practises on this laptop, so keep heavy jobs few.
+- Fast release (owner 2026-12-20): CI promotes after tsc + `test:gate` + build (~10 min). The full suite then runs in CI in 4 parallel shards and does not block; a red shard is fixed in the next release. No local full suite before a release; run it locally only to reproduce a CI failure. The owner practises on this laptop, so keep heavy jobs few.
 - A test fails only under load if it passes when run alone (daGolden, badgesGuard, keyMatrixPerf, drills…). Anything that also fails alone is real.
 
 ## Data and privacy

@@ -26,7 +26,7 @@ python -I .claude/tools/bump.py <X.Y.Z> $S/notes.json
 ## 3. Checks, in this order
 - `npx tsc -b` must pass.
 - `npm run -s test:gate > $S/gate.log 2>&1`. The only failures allowed are in `specsIndex`, and only those caused by untracked or WIP spec drafts.
-- **No local full suite** (owner 2026-12-13): CI runs the same full suite in UTC on `release` and promotes only on green, so a local run duplicates it. Locally: `npx tsc -b`, the gate above, and the related tests each merged branch already ran. Run a local full suite only when CI is down or a CI failure needs a local repro (`TZ=UTC npx vitest run <files>`). A test that fails alone in CI is real.
+- **No local full suite** (owner 2026-12-13, 2026-12-20): CI promotes after tsc + the gate + the build, then runs the full suite in 4 shards that never block, so a local run duplicates it. Locally: `npx tsc -b`, the gate above, and the related tests each merged branch already ran. Run a local full suite only when CI is down or a CI failure needs a local repro (`TZ=UTC npx vitest run <files>`). A test that fails alone in CI is real.
 - Coach phrases changed? Re-record the voice lines first (`npm run -s voice:lines` then `node scripts/voice/render.mjs --src coach`) and commit `public/voice/en`; `voiceFiles` fails otherwise.
   - If something fails, rerun only the failing files on their own.
   - Perf budgets and timeouts (badgesGuard, keyMatrixPerf, placementSim, switchGen, tendency, drills, bassContent, pieceInstrument) are known to be load-sensitive. They count as passing if the change does not touch their code.
@@ -57,13 +57,14 @@ cd $S/wtrel && npx vitest run tests/specsIndex.test.ts
 ```
 It must pass. Afterwards remove the worktree: `git worktree remove -f -f $S/wtrel`.
 
-## 6. Push to `release` (owner 2026-12-07: nothing goes live on red)
+## 6. Push to `release` (owner 2026-12-20: fast release)
 ```bash
 git push -q origin redesign-v2:release
 ```
-Never push to `main` directly. The workflow (`.github/workflows/pages.yml`) runs the typecheck and the full suite on
-`release`; only on green does it fast-forward `main` to the tested commit (Netlify builds `main`) and deploy Pages.
-Perf budgets run in a separate non-blocking job.
+Never push to `main` directly. The workflow (`.github/workflows/pages.yml`) runs the typecheck, the gate set and the
+build on `release` (~10 min); on green it fast-forwards `main` (Netlify builds `main`) and deploys Pages. The full
+suite runs in 4 parallel shards (`suite` job) and never blocks: after the release, check the shards and fix any red
+in the next release. Perf budgets run in a separate non-blocking job.
 
 ## 7. Verify (run in the background)
 ```bash
@@ -71,7 +72,7 @@ id=$(gh run list -b release -L 1 --json databaseId -q '.[0].databaseId'); gh run
 git fetch -q origin main && git branch -f main origin/main
 js=$(curl -s https://7sense.netlify.app/ | grep -o 'assets/index-[^"]*\.js' | head -1); curl -s https://7sense.netlify.app/$js | grep -o 'X\.Y\.Z' | head -1
 ```
-Red: nothing went live. Read `gh run view $id --log-failed`, fix, and release again (a patch version). The site
+Red gate or build: nothing went live. Red `suite` shard: it is live; fix in the next release. Read `gh run view $id --log-failed`, fix, and release again (a patch version). The site
 can take a few minutes after `main` moves. If `gh run watch` drops because of the network, run it again.
 
 ## 8. Clean up
