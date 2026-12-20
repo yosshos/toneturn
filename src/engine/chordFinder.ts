@@ -29,8 +29,7 @@ export const noteNameBi = (pc: number): Bi => ({ en: NAMES[pc12(pc)], he: NAMES_
 
 /** Lead-sheet symbol: "Am7", "C/E", "B♭°7". A bass that is the root (or none) is not written. */
 export function chordSymbol(c: Pick<ChordCandidate, 'root' | 'quality' | 'bass'>): string {
-  const slash = c.bass !== undefined && pc12(c.bass) !== pc12(c.root) ? `/${NAMES[pc12(c.bass)]}` : '';
-  return `${chordLabel(chordParts(c))}${slash}`;
+  return chordLabel({ ...chordParts(c), bass: c.bass });
 }
 /** A chord (root + quality) as label parts (chartCells chordLabel names it: C♯m7, E♭maj7). */
 export const chordParts = (c: Pick<ChordCandidate, 'root' | 'quality'>): ChordParts => ({ root: c.root, suffix: SYM[c.quality], names: NAMES });

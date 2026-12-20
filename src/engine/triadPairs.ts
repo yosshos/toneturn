@@ -18,6 +18,8 @@
 //
 // Pure, no randomness. Intervals are semitones above the chord root (0 = root).
 
+import { chordLabel } from './drills/chartCells';
+
 type Bi = { en: string; he: string };
 export const mod12 = (n: number): number => ((n % 12) + 12) % 12;
 
@@ -322,8 +324,8 @@ export function spellTriad(key: number, t: TPTriad, scale?: TPScaleId, rootName?
 /** "F + G", "D + Em", "C + G♯m" over chord root `key` (spelled `rootName` when given: C♯, not D♭, in B major). */
 export const pairNameIn = (c: Pick<CorePair, 'a' | 'b' | 'scale'>, key: number, rootName?: string): string => `${spellTriad(key, c.a, c.scale, rootName).name} + ${spellTriad(key, c.b, c.scale, rootName).name}`;
 /** The chord symbol of a core pair in a key ("Dm7", "C7alt"). */
-export const chordNameIn = (c: Pick<CorePair, 'scale'>, key: number, rootName?: string): string => (rootName ?? KEY_NAME[mod12(key)]) + tpScale(c.scale).chord;
-export const chordChartIn = (c: Pick<CorePair, 'scale'>, key: number, rootName?: string): string => (rootName ?? KEY_NAME[mod12(key)]) + tpScale(c.scale).chart;
+export const chordNameIn = (c: Pick<CorePair, 'scale'>, key: number, rootName?: string): string => chordLabel({ root: key, suffix: tpScale(c.scale).chord, names: KEY_NAME, rootName });
+export const chordChartIn = (c: Pick<CorePair, 'scale'>, key: number, rootName?: string): string => chordLabel({ root: key, suffix: tpScale(c.scale).chart, names: KEY_NAME, rootName });
 /** The root of the chord `d` semitones above the tonic of `key`, spelled in that key (B major: ii = C♯, VI = G♯). */
 export function rootIn(key: number, d: number): string {
   const steps: Record<number, number> = { 0: 0, 2: 1, 4: 2, 5: 3, 7: 4, 9: 5, 11: 6 };

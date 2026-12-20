@@ -13,6 +13,7 @@
 import type { Drill, DrillSpec, FamilyId, BassFamilyId } from './types';
 import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
 import { Buf, chordDrill, keyName, lineDrill, pianoFinish, pianoTitle } from './generate';
+import { chordLabel } from './chartCells';
 import type { Tuning } from '../fretboard';
 import type { GuitarFamilyDef, GuitarLevelDef, GuitarStyle, Ev } from './guitar';
 import { drop2Voicings, finish as gFinish, nearestVoicing, place } from './guitar';
@@ -130,7 +131,6 @@ interface LineItem {
   lowerHand?: 'R' | 'L';
 }
 
-const chordSym = (key: number, d: number, q: string): string => `${nm(key + d)}${q === 'maj' ? '6' : q}`;
 /** One chart string per bar from [degree, quality, beats] chords. */
 function chartOf(key: number, chords: { d: number; q: string; beats: number }[]): string[] {
   spellKey = mod12(key);
@@ -138,7 +138,7 @@ function chartOf(key: number, chords: { d: number; q: string; beats: number }[])
   let at = 0;
   for (const c of chords) {
     const bar = Math.floor(at / 4 + 1e-9);
-    const sym = chordSym(key, c.d, c.q);
+    const sym = chordLabel({ root: key + c.d, suffix: c.q === 'maj' ? '6' : c.q, rootName: nm(key + c.d) });
     bars[bar] = bars[bar] ? `${bars[bar]} ${sym}` : sym;
     for (let b = bar + 1; b < Math.floor((at + c.beats) / 4 - 1e-9) + 1; b++) bars[b] = bars[b] ?? '%';
     at += c.beats;

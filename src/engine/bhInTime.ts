@@ -12,6 +12,7 @@
 import { HARRIS_SCALES, harrisInts } from './harrisEngine'; // canon wave 6: the one Harris engine
 import type { NoteEvent } from './lesson';
 import { SIX_OVER } from './barry';
+import { chordLabel } from './drills/chartCells';
 import { pcsAbove } from './chordPcs';
 import { countInBeats, countInEvents } from './drills/timeline';
 
@@ -57,8 +58,8 @@ export const SIX_TONES: Record<'maj6' | 'm6', number[]> = { maj6: HARRIS_SCALES[
 
 const NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
 const KIND_SYM: Record<ChordKind, string> = { maj7: 'maj7', m7: 'm7', m7b5: 'm7♭5', '7': '7', '7alt': '7alt' };
-export const chordSymbol = (b: Pick<BhBar, 'root' | 'kind'>) => `${NAMES[mod12(b.root)]}${KIND_SYM[b.kind]}`;
-export const sixSymbol = (b: Pick<BhBar, 'six'>) => `${NAMES[mod12(b.six.root)]}${b.six.kind === 'm6' ? 'm6' : '6'}`;
+export const chordSymbol = (b: Pick<BhBar, 'root' | 'kind'>) => chordLabel({ root: b.root, suffix: KIND_SYM[b.kind], names: NAMES });
+export const sixSymbol = (b: Pick<BhBar, 'six'>) => chordLabel({ root: b.six.root, suffix: b.six.kind === 'm6' ? 'm6' : '6', names: NAMES });
 export const noteName = (m: number) => NAMES[mod12(m)];
 
 /** The chart of a take (chord roots relative to the key, kinds). */

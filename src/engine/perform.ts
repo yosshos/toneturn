@@ -5,6 +5,7 @@ import type { NoteEvent } from './lesson';
 import type { SungFrame } from './sing';
 import { segmentNotes } from './memory';
 import { pcsAbove } from './chordPcs';
+import { chordLabel } from './drills/chartCells';
 import { countInBeats } from './drills/timeline';
 
 export type ChartId = 'ii-V-I' | 'minor-ii-V-i' | 'blues';
@@ -26,7 +27,7 @@ export const CHARTS: Record<ChartId, ChartChord[]> = {
 export const chartBeats = (id: ChartId) => CHARTS[id].reduce((a, c) => a + c.beats, 0);
 
 const NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
-export const chordSymbol = (key: number, c: ChartChord) => `${NAMES[(key + c.deg) % 12]}${SYM[c.q]}`;
+export const chordSymbol = (key: number, c: ChartChord) => chordLabel({ root: key + c.deg, suffix: SYM[c.q], names: NAMES });
 
 /** The chord sounding at a beat (beats from the start of the loop; wraps around). */
 export function chordAt(id: ChartId, beat: number): ChartChord {

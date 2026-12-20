@@ -20,6 +20,7 @@
 import type { Drill, DrillSpec, ExpNote, FamilyId } from '../drills/types';
 import type { FamilyDef, LevelDef, SpecTemplate } from '../drills/generate';
 import { itemIdOf } from '../drills/generate';
+import { chordLabel } from '../drills/chartCells';
 import { parseChart } from '../charts';
 import { assignScales, bluesSpan, soundingOf, classifyForm, harmonyOf, spanColours, subRootName, MENUS, modeKey, scalePcs, type Fn, type HarmonySpan, type ModeStats } from '../rotation';
 import { MODE_NAMES, type ModeId } from '../modes';
@@ -76,7 +77,7 @@ export function chordSym(root: number, iv: number[], home: number, rootName?: st
   const q = QSYM[[...iv].sort((a, b) => a - b).join(',')];
   const t = tonesOf(iv);
   const fallback = t.third === 3 ? (t.seventh === 10 ? 'm7' : 'm') : t.seventh === 10 ? '7' : t.seventh === 11 ? 'maj7' : '';
-  return (rootName ?? names[mod12(root)]) + (q ?? fallback);
+  return chordLabel({ root, suffix: q ?? fallback, names, rootName });
 }
 /** A substitution's root as the key spells it, from the chord it leads to (rotation.subRootName: D♭7 in D, never C♯7). */
 const subName = (sub: HarmonySpan['sub'], home: number): string | undefined => (sub ? subRootName(sub, (pc) => (SHARP_HOMES.includes(mod12(home)) ? SHARPS : FLATS)[mod12(pc)]) : undefined);

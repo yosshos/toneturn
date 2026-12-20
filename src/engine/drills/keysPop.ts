@@ -17,6 +17,7 @@
 import type { Drill, DrillGoal, DrillSpec, ExpNote, FamilyId } from './types';
 import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
 import { itemIdOf } from './generate';
+import { chordLabel } from './chartCells';
 import { all12 } from './keys12';
 import { seeded } from './keysFirst';
 import { keyTonicName } from '../keyNames';
@@ -38,7 +39,7 @@ export const POP_PROGS: { name: string; degs: number[] }[] = [
 ];
 const minorDeg = (d: number) => d === 1 || d === 2 || d === 5;
 /** Chord symbol of a degree in a key. */
-export const chordSym = (key: number, d: number): string => `${NAMES[mod(key + MAJ[mod(d, 7)], 12)]}${minorDeg(mod(d, 7)) ? 'm' : ''}`;
+export const chordSym = (key: number, d: number): string => chordLabel({ root: key + MAJ[mod(d, 7)], suffix: minorDeg(mod(d, 7)) ? 'm' : '' });
 const triadPcs = (key: number, d: number): number[] => [0, 2, 4].map((x) => mod(key + MAJ[mod(d + x, 7)], 12));
 /** The root of a degree in the left hand's register (E2–D♯3). */
 const lhRoot = (key: number, d: number): number => 40 + mod(key + MAJ[mod(d, 7)] - 40, 12);
