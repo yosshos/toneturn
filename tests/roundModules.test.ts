@@ -137,8 +137,10 @@ describe('sweep: every module that starts a session asks the planner (no second 
     workout: () => /id: 'da-round'/.test(da) && /c\.round\(/.test(da) && /target\.kind === 'round'[\s\S]{0,600}planBlockRound\(/.test(app) && /round: \(claimed\) =>[\s\S]{0,200}planBlockRound\(/.test(app),
     'by-key': () => /gateRound\('by-key'/.test(drills) && /roundGate=\{\(m, start, o\) => roundFirst\(m, start, o\)\}/.test(app),
     'by-topic': () => (drills.match(/gateRound\('by-topic'/g) ?? []).length >= 2,
-    licks: () => /'encore' : 'licks'/.test(app) && /roundFirst\(m, \(\) => undefined\)/.test(app),
-    encore: () => /sec === 'mine' \? 'encore'/.test(app),
+    // licks are Drills > Improvisation > Vocabulary (owner 2026-12-19, the shared run): entered from outside (path, today, a lick
+    // link) the route effect asks the gate; entered from the Drills hub's own card the pane opens through gateRound('licks')
+    licks: () => /route === 'drills' && prev !== 'drills' && vocabOpen\.current\) roundFirst\(vocabOpen\.current\.wayIn === 'teacher' \? 'assignment' : 'licks', \(\) => undefined\)/.test(app) && /onVocab=\{\(tab\) => gateRound\('licks', false, /.test(drills),
+    encore: () => /encoreSectionOf\(location\.hash\) === 'challenges' \? 'game' : 'encore', \(\) => undefined/.test(app),
     path: () => /roundFirst\(x\.step\.kind === 'game' \? 'game' : x\.step\.kind === 'check' \? 'level-test' : 'path', \(\) => openFromPathNow\(/.test(app),
   };
   for (const m of COACH_MODULES) it(`${m} opens through the round gate`, () => expect(WIRING[m]()).toBe(true));

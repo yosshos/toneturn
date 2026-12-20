@@ -25,7 +25,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([36, 64, 67, 72], 1.4)],
       },
       {
-        say: { en: 'The Roman numeral names the chord. The figure under the bass says which note is lowest: 6 means the 3rd, 6/4 the 5th. For a seventh chord, 6/5 is the 3rd, 4/3 the 5th and 4/2 the 7th in the bass.', he: 'הספרה הרומית קובעת את האקורד. המספר מתחת לבס אומר איזה צליל נמצא הכי נמוך: 6 הוא הטרצה, 6/4 הקווינטה. באקורד ספטימה, 6/5 הוא הטרצה, 4/3 הקווינטה ו-4/2 הספטימה בבס.' },
+        say: { en: 'The Roman numeral names the chord. The figure under the bass says which note is lowest: 6 means the 3rd, 6/4 the 5th. For a seventh chord, 6/5 is the 3rd, 4/3 the 5th and 4/2 the 7th in the bass.', he: 'הספרה הרומית קובעת את האקורד. המספר מתחת לבס אומר איזה צליל נמצא הכי נמוך: 6 הוא הטרצה, 6/4 הקווינטה. בספטאקורד, 6/5 הוא הטרצה, 4/3 הקווינטה ו-4/2 הספטימה בבס.' },
         show: { text: { en: 'I · I6 · I6/4 · V7 · V6/5 · V4/3 · V4/2', he: 'I · I6 · I6/4 · V7 · V6/5 · V4/3 · V4/2' } },
       },
       {
@@ -46,7 +46,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([48, 64, 67, 72], 1), chord([36, 55, 64, 72], 1.4)],
       },
       {
-        say: { en: 'A triad has three notes and there are four voices, so one note is doubled. In root position double the root. In first inversion double the soprano or the bass, but never the leading tone. A seventh chord has four notes, so nothing is doubled.', he: 'באקורד משולש יש שלושה צלילים וארבעה קולות, ולכן צליל אחד מוכפל. במצב יסוד מכפילים את השורש. בהיפוך ראשון מכפילים את הסופרן או את הבס, אבל לעולם לא את הצליל המוביל. באקורד ספטימה יש ארבעה צלילים, ולכן אין הכפלה.' },
+        say: { en: 'A triad has three notes and there are four voices, so one note is doubled. In root position double the root. In first inversion double the soprano or the bass, but never the leading tone. A seventh chord has four notes, so nothing is doubled.', he: 'באקורד משולש יש שלושה צלילים וארבעה קולות, ולכן צליל אחד מוכפל. במצב יסודי מכפילים את השורש. בהיפוך ראשון מכפילים את הסופרן או את הבס, אבל לעולם לא את הצליל המוביל. בספטאקורד יש ארבעה צלילים, ולכן אין הכפלה.' },
       },
       {
         say: { en: 'Contrary motion is the safest way to avoid parallels: when the bass rises, let the upper voices fall or stay, and the other way round. Here the bass climbs from C to G while the upper voices step down or hold.', he: 'תנועה מנוגדת היא הדרך הבטוחה ביותר להימנע ממקבילות: כשהבס עולה, הקולות העליונים יורדים או נשארים, ולהפך. כאן הבס עולה מדו לסול והקולות העליונים יורדים בצעד או נשארים.' },
@@ -60,7 +60,7 @@ export const LESSONS: MiniLesson[] = [
         say: { en: 'A common mistake is to write each chord from scratch. Ask first which notes the two chords share, hold them, and move the other voices to the nearest chord tone. A leap in an upper voice usually means a closer way existed.', he: 'טעות נפוצה היא לכתוב כל אקורד מאפס. שואלים קודם אילו צלילים שני האקורדים חולקים, משאירים אותם במקומם, ומזיזים את שאר הקולות אל צליל האקורד הקרוב ביותר. קפיצה בקול עליון בדרך כלל אומרת שהייתה דרך קרובה יותר.' },
       },
       {
-        say: { en: 'Recap: the bass in the left hand and three voices in the right; keep them close; double the root of a root-position triad; move by step and keep common tones; avoid parallel fifths and octaves.', he: 'לסיכום: הבס ביד שמאל ושלושה קולות ביד ימין; שומרים אותם קרובים; מכפילים את השורש באקורד במצב יסוד; זזים בצעדים ומשאירים צלילים משותפים; נמנעים מקווינטות ואוקטבות מקבילות.' },
+        say: { en: 'Recap: the bass in the left hand and three voices in the right; keep them close; double the root of a root-position triad; move by step and keep common tones; avoid parallel fifths and octaves.', he: 'לסיכום: הבס ביד שמאל ושלושה קולות ביד ימין; שומרים אותם קרובים; מכפילים את השורש באקורד במצב יסודי; זזים בצעדים ומשאירים צלילים משותפים; נמנעים מקווינטות ואוקטבות מקבילות.' },
       },
     ],
   },
@@ -86,7 +86,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'vii°7', he: 'vii°7' } },
       },
       {
-        say: { en: 'It resolves to the tonic, from root position or an inversion. B rises to C, the 7th falls to G, F falls to E. With D in the bass (6/5) it goes to I6, because D to C with A to G would be parallel fifths.', he: 'הוא נפתר אל הטוניקה, ממצב יסוד או מהיפוך. סי עולה לדו, הספטימה יורדת לסול, פה יורד למי. כשרה בבס (6/5) הוא עובר אל I6, כי רה אל דו עם לה אל סול היו קווינטות מקבילות.' },
+        say: { en: 'It resolves to the tonic, from root position or an inversion. B rises to C, the 7th falls to G, F falls to E. With D in the bass (6/5) it goes to I6, because D to C with A to G would be parallel fifths.', he: 'הוא נפתר אל הטוניקה, ממצב יסודי או מהיפוך. סי עולה לדו, הספטימה יורדת לסול, פה יורד למי. כשרה בבס (6/5) הוא עובר אל I6, כי רה אל דו עם לה אל סול היו קווינטות מקבילות.' },
         play: [chord([47, 62, 65, 69], 1), chord([48, 60, 64, 67], 1.2), chord([50, 59, 65, 69], 1), chord([52, 60, 64, 67], 1.4)],
       },
       {

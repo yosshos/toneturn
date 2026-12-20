@@ -431,7 +431,10 @@ describe('the level test: Touch by microphone (SPEC-LEVEL-TEST-ADAPTIVE v0.4: mi
     // REGISTRY GAP (SPEC-LEVEL-TEST-ADAPTIVE v0.4 migration): the Articulation unit is not micBlind, but these four of its
     // steps are not measurable by a phone (the old mic Touch section left them out). Should be []: fix the registry, then
     // empty this list.
-    expect(blind).toEqual(['control-2', 'control-9', 'advanced-12', 'advanced-13']);
+    // Touch · articulation at Levels 1-3 (AUDIT-PIANO-READY S4, 2026-12-19) added art-group steps (a slurred pair, two slurred
+    // and two staccato, hands together): a mixed slur / staccato group is not one legato or staccato goal, so the same
+    // gap holds for control-22, -23, -33, -34 (legato / staccato steps control-31, -32 are measurable and not listed).
+    expect(blind).toEqual(['control-22', 'control-33', 'control-23', 'control-34', 'control-2', 'control-9', 'advanced-12', 'advanced-13']);
     // MIDI keeps the mic-blind Touch units
     expect(levelTestStepIds('piano').has('control-6')).toBe(true);
   });

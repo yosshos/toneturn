@@ -42,6 +42,7 @@ export const COMFORT_ALIAS: Readonly<Record<string, string>> = {
   "b-up-walk:up-fast:R": "b-swing:uptempo:R",
   "b-up-walk:up-std:R": "b-walk:standard:R",
   "b-walk:lowb:R": "b-walk:chrom:R",
+  "control:art-group:RL": "scales:scale:RL",
   "control:balance:RL": "scales:scale:RL",
   "control:scale:L": "scales:scale:L",
   "control:scale:RL:pb4": "scales:scale:RL:pb4",

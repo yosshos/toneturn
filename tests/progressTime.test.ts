@@ -75,13 +75,20 @@ describe('ranges (§4.9)', () => {
 });
 
 describe('the plan by kind (§5.5)', () => {
-  it('piano jazz: drills, improvising, ear and lessons; the shares sum to 1; no plan for Ear', () => {
+  it('piano jazz: drills, improvising, ear and lessons; the shares sum to 1; every course has a plan', () => {
     const p = plannedSplit('keys', ['jazz'])!;
     const sum = Object.values(p).reduce((a, b) => a + (b ?? 0), 0);
     expect(sum).toBeCloseTo(1, 5);
     expect(p.improv).toBeGreaterThan(0);
     expect(p.lessons).toBeCloseTo(0.1, 5);
-    expect(plannedSplit('ear', ['jazz'])).toBeNull();
+    // the one planner (owner 2026-12-20, planner part 1): Ear and drums are on the daily plan too, so every course has a split
+    for (const c of ['ear', 'drums', 'voice'] as const) {
+      const q = plannedSplit(c)!;
+      expect(q, c).not.toBeNull();
+      expect(Object.values(q).reduce((n, x) => n + (x ?? 0), 0), c).toBeCloseTo(1, 5);
+      expect(q.lessons, c).toBeCloseTo(0.1, 5);
+    }
+    expect(plannedSplit('ear')!.improv).toBeGreaterThan(0); // the Ear course's improvisation area
     expect(plannedSplit('keys', ['classical'])!.pieces).toBeGreaterThan(0);
   });
 });

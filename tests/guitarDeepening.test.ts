@@ -15,6 +15,7 @@ import { courseInput } from '../src/engine/courses';
 import { ladderFamiliesFor, ladderHiddenFor } from '../src/engine/ladderFacts';
 import { DEFAULT_DRILL_SETTINGS, type Drill, type DrillSettings, type DrillSpec, type PlayedNote } from '../src/engine/drills/types';
 import { drillEvents } from '../src/engine/drills/events';
+import { notationHidden } from '../src/engine/drills/channel';
 
 const ALL12 = Array.from({ length: 12 }, (_, i) => i);
 const GUITAR = guitarCatalog().filter((f) => f.instruments.includes('guitar') && !f.retired);
@@ -109,7 +110,8 @@ describe("guitar deepening: the guitarist's ear", () => {
         for (const k of keysOf(lv)) {
           const d = generate({ ...s, key: k } as DrillSpec);
           if (!d.listen) continue;
-          expect(d.show).toBe('none');
+          // heard-first: the notation is hidden (the ear steps declare modes ['ear']; the older guitar rows still carry show 'none'; channel.ts reads both)
+          expect(notationHidden(d), d.itemId).toBe(true);
           const w = d.listen!.windows;
           for (const [, z] of w) expect(d.notes.some((n) => n.beat >= z - 1e-6 && n.beat < z + 1 - 1e-6), `${d.itemId} answer right after a window`).toBe(false);
           const inW = (b: number) => w.some(([a, z]) => b >= a - 1e-6 && b < z - 1e-6);

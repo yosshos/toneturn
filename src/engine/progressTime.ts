@@ -217,7 +217,7 @@ export const PLANNED_ROWS: KindRow[] = ['drills', 'pieces', 'improv', 'ear', 'le
 /**
  * The plan's split by kind (§5.5): the daily allocation's area shares (DA §3.3, per track: the learner's `tracksOf(…).tracks`) mapped onto the kinds
  * — improvisation → Improvising, repertoire → Pieces & tunes, by ear → Ear & theory, every other area → Drills — with
- * the guided path's New step as Lessons (a tenth). Null for a course without a daily allocation (Ear, drums).
+ * the guided path's New step as Lessons (a tenth). Null only for a course with no planned area (every course is on the one daily plan).
  */
 export function plannedSplit(course: CourseId, tracks?: readonly string[], guided = true): Partial<Record<KindRow, number>> | null {
   if (!daSupported(course)) return null;

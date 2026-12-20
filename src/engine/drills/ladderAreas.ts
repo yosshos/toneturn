@@ -71,7 +71,7 @@ const TABLE: Record<string, Row> = {
   'k-switch': m('scales', W('sw-degree sw-pair sw-updown sw-cycle sw-par')),
   'g-scales': { ...m('scales', W('3nps 3nps-neck blues caged caged-connect caged-minor interval-seq interval-shapes one-string penta segovia seq-g3 seq3 seq4')), mode: 'GSCALE' },
   'b-scale': { ...m('scales', W('nps3 penta-pos penta5 scale2')), scale: 'BSCALE', seq: 'BSCALE' },
-  control: m('scales', W('balance balance-held balance-lh balance-moving five melody-alberti pedal reading scale voicing')),
+  control: m('scales', W('art-group balance balance-held balance-lh balance-moving five melody-alberti pedal reading scale voicing')), // art-group: the slur / staccato groups of Touch · articulation (control-22, -23, -33, -34) are scale and five-finger notes
   'g-picking': { ...m('scales', W('3nps 3nps-economy')), ...m('arpeggios', W('sweep3 sweep5 sweep7')), ...m('independence', W('banjo chicken cross fusion-pick hybrid hybrid-riff pedal single-string skip tremolo seq-pick')) },
   'b-fret': m('scales', W('2oct oct10 one-string simandl spider stretch upper')),
   'b-pluck': m('scales', W('accent16 cross gallop ima open rake skip skip2 stamina thumb zone')),

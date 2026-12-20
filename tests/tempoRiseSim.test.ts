@@ -27,13 +27,19 @@ describe('the stretch goal past a reached target', () => {
   });
 });
 
+// The key session at T2 rotates its by-ear item through the new melodic / harmonic L3-L4 steps (AUDIT-PIANO-READY S4, k-ear-24...29,
+// 2026-12-19): an ear item is met every third day, so in 10 sessions only one item at T2 is revisited past its goal (a reading
+// item held at its fixed tempo, a rise of 0). Nothing in the climb changed (T2: the within-session climb is 3.8; 12 sessions still
+// revisit one item, 14 give a rise per session of 2.7 over 3 items). 14 sessions is the window that holds enough
+// revisits at every tier; the guards (> 0, more than without the stretch) are the same.
+const KEY_SESSIONS = 14;
 describe('harness: the tempo keeps rising past the goal for a clean learner at a low tier', () => {
   for (const tier of [1, 2, 3, 4])
     it(`key session T${tier}: a climb after the goal within the session (> 0), more than without the stretch`, () => {
       STRETCH.on = false;
-      const off = tempoRise({ mode: 'key', tier, sessions: 10, minutes: 20 });
+      const off = tempoRise({ mode: 'key', tier, sessions: KEY_SESSIONS, minutes: 20 });
       STRETCH.on = true;
-      const on = tempoRise({ mode: 'key', tier, sessions: 10, minutes: 20 });
+      const on = tempoRise({ mode: 'key', tier, sessions: KEY_SESSIONS, minutes: 20 });
       expect(on.nWithin).toBeGreaterThan(5);
       expect(on.riseAfterGoal).toBeGreaterThan(0);
       expect(on.risePerSession).toBeGreaterThan(0);

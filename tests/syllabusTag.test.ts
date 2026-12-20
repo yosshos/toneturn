@@ -158,7 +158,7 @@ describe('the one ranking rule: a syllabus piece first among ties on level and k
     expect(readFileSync('src/engine/repLadder.ts', 'utf8')).toMatch(/syllabusFirst\(picks/);
     expect(readFileSync('src/engine/piece/whatNext.ts', 'utf8')).toMatch(/syllabusFirst\(scored/);
     // the shelf's users (library card, Repertoire / Pieces top card) read ladderOf → shelfOf; what-next reads whatNextPieces
-    expect(readFileSync('src/ui/RepShelf.tsx', 'utf8')).toMatch(/shelfOf\(a\.row/);
+    expect(readFileSync('src/ui/RepShelf.tsx', 'utf8')).toMatch(/shelfOf\(piecesRowOf\(a\.row\)/); // the Pieces sub-area's row (Études became a Repertoire sub-area, 2026-12-19)
     expect(readFileSync('src/ui/Pieces.tsx', 'utf8')).toMatch(/whatNextPieces\(\{/);
     for (const f of ['src/ui/RepShelf.tsx', 'src/ui/Pieces.tsx', 'src/ui/ClassicalLibrary.tsx', 'src/ui/PieceDone.tsx']) expect(readFileSync(f, 'utf8')).not.toMatch(/inSyllabus\([^)]*\)\s*\)\s*-|sort\([^)]*inSyllabus/);
   });
