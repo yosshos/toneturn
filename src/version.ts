@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.235.0',
+    date: '2026-12-20',
+    en: ['Daily workout runs as one session: after a block a short countdown starts the next, and Toni says what comes next', 'Missed items are reviewed at the end of the lesson itself; no repeated rounds; no double intro screens', 'No more tiny blocks; on the improvisation and piece screens a strip shows the time left, and a take is never cut', 'Ear exercises: the same count-in as everywhere, the pitch line stays on screen, real note names (D flat, F sharp), spoken note sequences are understood, instant feedback when finding notes'],
+    he: ['האימון היומי רץ כרצף אחד: אחרי בלוק ספירה קצרה פותחת את הבא, וטוני אומר מה הלאה', 'טעויות עוברים בסוף השיעור עצמו; בלי סבבים חוזרים; בלי שני מסכי פתיחה', 'אין יותר בלוקים זעירים; במסכי האלתור והיצירה פס מראה את הזמן שנשאר, וטייק אף פעם לא נקטע', 'תרגילי שמיעה: אותה ספירה כמו בכל מקום, קו הגובה נשאר במסך, שמות תווים אמיתיים, רצפי תווים בקול נקלטים, משוב מיידי במציאת תווים'],
+  },
+  {
     version: '0.234.0',
     date: '2026-12-20',
     en: ['Today: when no piece is in progress, the Repertoire block offers three picks (pieces, études or standards with a role)', 'Today: choose the tracks for today (All, Classical, Jazz) and tap the minutes to change the length for today', 'Practise something else: a link from Today to Practice', 'One automatic plan: the old block editor is gone'],
