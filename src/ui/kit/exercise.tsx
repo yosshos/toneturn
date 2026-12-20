@@ -1,0 +1,177 @@
+// The kit's form controls and exercise parts (docs/AUDIT-DESIGN-CONFORMANCE-2026-12-20.md, Stage 0): Toggle, Field,
+// AnswerTile (+ AnswerGrid), TakeButton, Legend, FeedbackLine. Same API style as kit/index.tsx (size / variant / state
+// props, className passed through, data-* spread). Styles in src/kit.css (`k-*`), built only on src/tokens.css: no colour,
+// radius, type or spacing literal (tests/designConformance.test.ts keeps this file and its rules at zero).
+// No screen uses them yet; each migration stage swaps a screen's legacy control for one of these and deletes the old rules.
+
+import { useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
+import { LineIcon } from '../LineIcon';
+import { Icon, type IconKey } from '../icons';
+import { FeedbackMark, type FeedbackTone } from '../FeedbackMark';
+import { takeBtnLabel, type TakeBtnState } from '../TakeButton';
+
+type Lang = 'he' | 'en';
+type Data = Record<`data-${string}`, string | number | undefined>;
+
+// ───────── Toggle: the one switch (a track and its label, role="switch") ─────────
+
+/** A 44 × 26 switch beside its label (and an optional hint line). Off: the strong line colour; on: the brand purple
+ *  (high contrast: its yellow). The whole row is the hit area. */
+export function Toggle({ checked, onChange, label, hint, disabled, className, ...data }: { checked: boolean; onChange: (on: boolean) => void; label: ReactNode; hint?: ReactNode; disabled?: boolean; className?: string } & Data) {
+  return (
+    <label className={`k-toggle${disabled ? ' k-off' : ''}${className ? ` ${className}` : ''}`} {...data}>
+      <input type="checkbox" role="switch" className="k-switch" checked={checked} aria-checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      <span className="k-toggle-tx">
+        <b>{label}</b>
+        {hint && <small>{hint}</small>}
+      </span>
+    </label>
+  );
+}
+
+// ───────── Field: a labelled text input or select ─────────
+
+export interface FieldOption {
+  id: string;
+  label: string;
+  disabled?: boolean;
+}
+/** A label above one control: a text input, or a select when `options` is given (the chevron is the kit's line icon, on
+ *  the end side in either direction). `hint` is one quiet line below; `error` replaces it in the wrong colour. */
+export function Field({ label, hint, error, options, className, ...rest }: { label: ReactNode; hint?: ReactNode; error?: ReactNode; options?: FieldOption[]; className?: string } & Omit<InputHTMLAttributes<HTMLInputElement> & SelectHTMLAttributes<HTMLSelectElement>, 'className'>) {
+  const id = useId();
+  const note = error ?? hint;
+  const described = note ? `${id}-n` : undefined;
+  return (
+    <div className={`k-field${error ? ' k-err' : ''}${className ? ` ${className}` : ''}`}>
+      <label className="k-field-l" htmlFor={id}>
+        {label}
+      </label>
+      <div className="k-field-box">
+        {options ? (
+          <>
+            <select id={id} className="k-input k-select" aria-describedby={described} aria-invalid={!!error || undefined} {...(rest as SelectHTMLAttributes<HTMLSelectElement>)}>
+              {options.map((o) => (
+                <option key={o.id} value={o.id} disabled={o.disabled}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+            <LineIcon k="down" size={16} className="k-field-chev" />
+          </>
+        ) : (
+          <input id={id} type="text" className="k-input" aria-describedby={described} aria-invalid={!!error || undefined} {...(rest as InputHTMLAttributes<HTMLInputElement>)} />
+        )}
+      </div>
+      {note && (
+        <small id={described} className="k-field-n">
+          {note}
+        </small>
+      )}
+    </div>
+  );
+}
+
+// ───────── AnswerTile: the answer button of lessons and games ─────────
+
+export type TileState = 'idle' | 'right' | 'wrong' | 'dim';
+/** One answer: a card-white tile with a big label (and an optional small line). After the verdict the chosen tile takes
+ *  the right / wrong fill and its mark (never colour alone); the others can dim. `kbd` shows the desktop key (1–9). */
+export function AnswerTile({ state = 'idle', sub, kbd, children, className, ...rest }: { state?: TileState; sub?: ReactNode; kbd?: number; children: ReactNode } & ButtonHTMLAttributes<HTMLButtonElement>) {
+  const tone: FeedbackTone | null = state === 'right' ? 'right' : state === 'wrong' ? 'wrong' : null;
+  return (
+    <button type="button" {...rest} className={`k-tile k-tile-${state}${className ? ` ${className}` : ''}`} data-tile={state}>
+      {kbd !== undefined && (
+        <kbd className="k-tile-kbd" aria-hidden="true">
+          {kbd}
+        </kbd>
+      )}
+      {tone && (
+        <span className="k-tile-mark">
+          <FeedbackMark tone={tone} />
+        </span>
+      )}
+      <b className="k-tile-l">{children}</b>
+      {sub && <small className="k-tile-sub">{sub}</small>}
+    </button>
+  );
+}
+/** The tiles' grid: `cols` equal columns (4 fits seven or eight one-word answers at 320 px). */
+export function AnswerGrid({ cols = 4, label, children }: { cols?: 2 | 3 | 4; label?: string; children: ReactNode }) {
+  return (
+    <div className={`k-tiles k-tiles-${cols}`} role="group" aria-label={label}>
+      {children}
+    </div>
+  );
+}
+
+// ───────── TakeButton: start / resume / stop a take ─────────
+
+/** The take's one start / stop control as a kit piece: the same states and words as src/ui/TakeButton.tsx (it reuses
+ *  takeBtnLabel), on the tokens. Primary = the accent fill; stop = the calm card with the strong line; needs = disabled. */
+export function TakeButton({ state, lang, size = 'lg', label: own, icon: ownIcon, block, className, ...rest }: { state: TakeBtnState; lang: Lang; size?: 'lg' | 'sm'; label?: ReactNode; icon?: IconKey | null; block?: boolean } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'>) {
+  const label = own !== undefined ? own : takeBtnLabel(state, lang);
+  const icon: IconKey | null = ownIcon !== undefined ? ownIcon : state.k === 'stop' ? 'stop' : state.k === 'connect' || state.k === 'needs' ? 'keys' : state.k === 'done' ? 'check' : 'play';
+  const kind = state.k === 'stop' ? 'stop' : 'go';
+  return (
+    <button type="button" {...rest} className={`k-take k-take-${size} k-take-${kind}${block ? ' k-block' : ''}${className ? ` ${className}` : ''}`} data-take-btn={state.k} disabled={state.k === 'needs' || !!rest.disabled}>
+      {icon && <Icon k={icon} size={size === 'sm' ? 18 : 20} />}
+      <span className="k-take-tx">{typeof label === 'string' && /MIDI/.test(label) && lang === 'he' ? <>{label.replace('MIDI', '')}<bdi>MIDI</bdi></> : label}</span>
+    </button>
+  );
+}
+
+// ───────── Legend: what a set of marks means ─────────
+
+export interface LegendItem {
+  /** The mark exactly as drawn on the screen (a FeedbackMark, a note head, a swatch). */
+  mark: ReactNode;
+  label: ReactNode;
+  id?: string;
+}
+/** Every set of marks has a legend (product rule): a quiet title ("Marks"), then each mark beside its words. */
+export function Legend({ items, lang, title, className, ...data }: { items: LegendItem[]; lang: Lang; title?: ReactNode; className?: string } & Data) {
+  return (
+    <div className={`k-legend${className ? ` ${className}` : ''}`} role="note" {...data}>
+      <span className="k-legend-t">{title ?? (lang === 'he' ? 'סימנים' : 'Marks')}</span>
+      {items.map((it, i) => (
+        <span key={it.id ?? i} className="k-legend-i" data-legend={it.id}>
+          <span className="k-legend-m" aria-hidden="true">
+            {it.mark}
+          </span>
+          {it.label}
+        </span>
+      ))}
+    </div>
+  );
+}
+/** A plain swatch for a legend: a small square in a token colour (`var(--…)` only, handed over as a custom property). */
+export const Swatch = ({ color }: { color: `var(--${string})` }) => <i className="k-swatch" style={{ ['--k-sw' as string]: color }} />;
+
+// ───────── FeedbackLine: one line of feedback, with a "Why?" expander ─────────
+
+/** One line (product rule: few words, one-line feedback): the state's mark, the words in the state's text colour on its
+ *  soft tint, and an optional "Why?" that opens the detail slot below. Announced politely (assertively when wrong). */
+export function FeedbackLine({ tone, children, why, lang, className, ...data }: { tone: FeedbackTone; children: ReactNode; /** The detail behind "Why?" (measured against target, the next step); none = no button. */ why?: ReactNode; lang: Lang; className?: string } & Data) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <div className={`k-fb k-fb-${tone}${className ? ` ${className}` : ''}`} data-fb={tone} aria-live={tone === 'right' ? 'polite' : 'assertive'} {...data}>
+      <div className="k-fb-line">
+        <FeedbackMark tone={tone} />
+        <b>{children}</b>
+        {why && (
+          <button type="button" className="k-fb-why" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)} data-why="1">
+            {lang === 'he' ? 'למה?' : 'Why?'}
+            <LineIcon k="down" size={14} className={open ? 'k-flip' : undefined} />
+          </button>
+        )}
+      </div>
+      {why && open && (
+        <div id={id} className="k-fb-why-body">
+          {why}
+        </div>
+      )}
+    </div>
+  );
+}
