@@ -727,6 +727,35 @@ export interface RoundRecord { id: string; course: CourseId; area: string; t: nu
 > session. **But the retry that keeps passed items lets a lucky-sloppy player accumulate clean takes across attempts:**
 > at p = 0.3, 99.5 % reach the level within 30 days (45 % before). The spec-check gate "p = 0.3 passes at most about 0.4
 > of the time" holds per round, not over a month. Flagged to the owner with the build report.
+>
+> **Default 2026-12-20 (the coordinator's, pending the owner's answer; owner's intent "retry only what failed" kept).**
+> Kept takes hold for ONE retry only: when that retry fails, the next round is a whole fresh cold random round (nothing
+> kept; `retryBasis` returns no kept takes when the failed record was itself a retry). A kept item also expires when the
+> learner's practice of it after the round misses (a cold take not clean outside a round, or the item's latest takes
+> failing: progressView `missedSince`). The Skill map and the end card say "The rest stay passed while you play them
+> clean". Between a failed round and its retry the practice planner focuses on the failed items (roundPlan.ts
+> `roundFocusOf` → dailyAllocation.ts `ROUND_FOCUS_NEED` = 0.4 through select.ts `bonus`, above the frontier's 0.3). The
+> learner's own pick (SKILLS-FIX §1.5 rule 4) is kept but is no exam item: it opens the round as its lead-in, never
+> counted, outside the random draw ("Your pick first, not counted · then 3 exercises at random").
+>
+> Sims (the same harness with practice verdicts, 600 learners; "before" from the first table; variant B = the retry
+> waits until every failed item came back clean in practice, measured as a harness gate on top of the default):
+>
+> | Learner | Level within 30 days: before / as asked / default / default + B | Median hours ready → level: before / as asked / default / default + B |
+> |---|---|---|
+> | lucky p=0.3 | 45 % / 99 % / 81 % / 67 % | 120 / 144 / 216 / 216 |
+> | lucky p=0.5 | 81 % / 100 % / 99 % / 98 % | 120 / 72 / 72 / 72 |
+> | lucky p=0.7 | 98 % / 100 % / 100 % / 100 % | 24 / 0 / 0 / 0 |
+> | memoriser (0.95 on 3 rehearsed, 0.35 else) | 68 % / 100 % / 99 % / 20 % | 24 / 72 / 72 / 0 |
+> | fresh-material control p=0.35 | 55 % / 100 % / 86 % / 84 % | 120 / 144 / 144 / 168 |
+> | returner (away days 1-21, p 0.9 -> 0.5 on return) | 57 % / 100 % / 94 % / 94 % | 528 / 0 / 0 / 0 |
+> | genuine strong p=0.9 | 100 % / 100 % / 100 % / 100 % | 24 / 0 / 0 / 0 |
+>
+> Neither the default nor B brings p = 0.3 back to about 0.5 within 30 days: one whole round passes 13 % of the time at
+> p = 0.3, and the fixed wait (2 sessions + 20 h) allows about 10 rounds a month (1 − 0.87^10 ≈ 0.75). Only a longer or
+> growing wait, or a harder round, reaches the old rate; that is the owner's call (the fixed wait is his decision). B
+> also stalls a learner who never practises a failed item (the memoriser: 20 % instead of 99 %), so the default alone is
+> built. Expiry rewards not practising a kept item (an unplayed item never misses); flagged with the default.
 
 After the k-th failed (or closed-while-losing, Ear) round at (area, t), a new round at t counts only when both hold:
 - **Wait:** 3·2^(k−1) **qualifying practice sessions in that area** (3, 6, 12, 24, …) since the failed round (§1), **and ≥ 20 h of elapsed time since it** (v1.3, a floor against tiny-session farming; listed in `am-sessions` as an allowed time read). `retryWait(k)` moves
