@@ -142,7 +142,9 @@ describe('rf-rid-match (B3): the try lands in the session of its takes', () => {
     const recs = [rec([{ v: 'clean', at: D(2) }, { v: 'clean', at: D(2, 0.01) }, { v: 'clean', at: D(2, 0.02) }], 'passed')];
     // ready in session 0 (D1): the try in session 1 counts
     expect(promote({ ready: 2, hw: 0, readyAt: () => D(1), tries: (t, after) => recordTries(recs, t, after), sessions }).level).toBe(2);
-    // ready in the round's own session: no
+    // owner 2026-12-20: ready earlier in the round's own session counts (the items are cold by the draw) ...
+    expect(promote({ ready: 2, hw: 0, readyAt: () => D(2) - 60_000, tries: (t, after) => recordTries(recs, t, after), sessions: sessAt(D(2) - 60_000) }).level).toBe(2);
+    // ... a round that began before the tier was ready is no check of it
     expect(promote({ ready: 2, hw: 0, readyAt: () => D(2) + 30_000, tries: (t, after) => recordTries(recs, t, after), sessions }).level).toBe(0);
   });
 });

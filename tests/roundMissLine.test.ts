@@ -21,7 +21,7 @@ type DrillItem = Extract<RoundItem, { kind: 'drill' }>;
 const metrics = (v: Verdict, bpm: number, over: Partial<TakeMetrics> = {}): TakeMetrics =>
   ({ verdict: v, bpm, nps: (bpm * 4) / 60, accuracy: v === 'clean' ? 1 : 0.7, wrong: v === 'clean' ? 0 : 3, missing: 0, timingMean: 0, timingSD: 0.02, cvR: 0.05, cvL: 0.05, handsMean: 0, handsAbs: 0, chordSpread: null, velSD: null, velMean: null, bandHit: null, slope: null, r2: null, hesitations: 0, glitches: [], perNote: Array.from({ length: 10 }, (_, i) => ({ i })), why: { en: '', he: '' }, ...over }) as unknown as TakeMetrics;
 
-const ctx = (): RoundCtx => ({ course: 'keys', items: PIANO_ITEMS, sessions: [], now: T0, route: {}, deviceId: 'dev', claimed: new Set(), areaTakenThisSession: new Set() });
+const ctx = (): RoundCtx => ({ course: 'keys', items: PIANO_ITEMS, sessions: [], now: T0, route: {}, deviceId: 'dev', claimed: new Set() });
 const served = (): RoundCand => {
   const row = courseAreas('keys', { items: PIANO_ITEMS, axis: roundStore([]), now: T0 }).find((a) => a.area === 'technique')!;
   return nextRound([row], ctx(), { records: [], deferred: new Set(), minutes: 20 })!;

@@ -47,7 +47,7 @@ import { measuringItem, measuringTakes } from './measure/freshItemPass';
 import { stageOfItemId } from './reading/stages';
 import { hearingAllowance } from './practice/hearings';
 import { isPoolAttempt, pieceReadAttempts, POOL_ID } from './measure/readingPool';
-import { closedRecords, freshItemsSince, promote, readyAtOf, recordTries, roundCountsNow, roundKindOf, roundPending, roundTakeTimes, type PromotionIn, type PromotionOut, type RoundKind, type RoundRecord, type RoundTake } from './promotion';
+import { closedRecords, freshItemsSince, promote, readyAtOf, recordTries, retryBasis, roundCountsNow, roundKindOf, roundPending, roundTakeTimes, type PromotionIn, type PromotionOut, type RetryBasis, type RoundKind, type RoundRecord, type RoundTake } from './promotion';
 import { freshRoundKeyCount, freshRoundTries, roundSalt, roundTierOfSalt, stalestKeys, type FreshRoundArea, type FreshRoundTry, type RoundTakeIn } from './practice/freshRound';
 import { COLD_GAP_MS, sessionsIn, sessionsOf, type PracticeTake } from './measure/sessionsAdapter';
 import { pieceInstrument } from './piece/instrument';
@@ -242,6 +242,10 @@ export interface AreaRound {
   pool?: { cands: RoundPoolCand[]; keyed: boolean; band: boolean };
   /** unseen-blocks (§3.4): the 3 block items in held-out keys (improvEvidence.ts `blockRoundItems`). Set when served. */
   blocks?: BlockItem[];
+  /** Owner 2026-12-20: after a failed round at the waiting tier, what the retry continues (promotion.ts `retryBasis`): the
+   *  passed takes that stay passed and the items still to test — the retry serves only those, the practice planner
+   *  focuses on them until then, and the Skill map names them. */
+  retry?: RetryBasis;
 }
 
 /** The level bar of a row (courses with key sets only): to the waiting round's tier, else the shown level + 1. */
@@ -680,9 +684,11 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
             if (composes(fb)) poolCands = fb;
           }
         }
+        const basis = retryBasis(recs, pr.waiting);
         roundOf = {
           ...g,
           readyAt: readyAt(t),
+          ...(basis && t === pr.waiting ? { retry: basis } : {}),
           ...(served && kind === 'cold-takes' ? { pool: { cands: poolCands, keyed, band: BAND_AREAS.has(axis.id) && t >= BAND_FROM } } : {}),
           ...(served && kind === 'unseen-blocks' ? { blocks: blockRoundItems(t, src.improv?.improvLog(course) ?? [], records, now) } : {}),
         };

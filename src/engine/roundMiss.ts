@@ -71,9 +71,10 @@ const itemOf = (cand: RoundCand, id: string): RoundItem | undefined => [...cand.
 const verdictRank = (v: RoundTake['verdict']): number => (v === 'not' ? 0 : v === 'almost' ? 1 : 2);
 
 /** The line's structure for a failed round. `rec` may be null (a round with no record kept: the line says the rule). */
-export function roundMiss(rec: Pick<RoundRecord, 'takes'> | null, cand: RoundCand, retryIn: number | null): RoundMiss {
+export function roundMiss(rec: (Pick<RoundRecord, 'takes'> & Partial<Pick<RoundRecord, 'kept'>>) | null, cand: RoundCand, retryIn: number | null): RoundMiss {
   const takes = rec?.takes ?? [];
-  const of = Math.max(roundSize(cand.kind), takes.length);
+  // a retry (owner 2026-12-20) plays only the items that failed: its steps are its own
+  const of = Math.max(roundSize(cand.kind) - (rec?.kept?.length ?? cand.kept?.length ?? 0), takes.length);
   const clean = takes.filter((x) => x.verdict === 'clean').length;
   // the step to name: the first take that was missed outright, else the first that was not clean
   const idx = takes.reduce((best, x, i) => (best < 0 || verdictRank(x.verdict) < verdictRank(takes[best].verdict) ? i : best), -1);

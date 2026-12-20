@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { applyDrillTake } from '../src/engine/drills/exerciseGroup';
+import { WARM_EXCUSE_SHARE } from '../src/engine/drills/ladder';
 import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics, type Verdict } from '../src/engine/drills/types';
 import { mergeRoundRecords, recordTries, closedRecords, type RoundRecord } from '../src/engine/promotion';
 import { courseAreas } from '../src/engine/progressView';
@@ -22,7 +23,7 @@ const iso = (ms: number) => new Date(ms).toISOString();
 const metrics = (v: Verdict, bpm: number): TakeMetrics =>
   ({ verdict: v, bpm, nps: (bpm * 4) / 60, accuracy: v === 'clean' ? 1 : v === 'almost' ? 0.95 : 0.7, wrong: v === 'clean' ? 0 : v === 'almost' ? 1 : 4, missing: 0, timingMean: 0, timingSD: 0.02, cvR: 0.05, cvL: 0.05, handsMean: 0, handsAbs: 0, chordSpread: null, velSD: null, velMean: null, bandHit: null, slope: null, r2: null, hesitations: 0, glitches: [], perNote: [], why: { en: '', he: '' } }) as unknown as TakeMetrics;
 
-const ctxOf = (over: Partial<RoundCtx> = {}): RoundCtx => ({ course: 'keys', items: PIANO_ITEMS, sessions: [], now: T0, route: {}, deviceId: 'dev', claimed: new Set(), areaTakenThisSession: new Set(), ...over });
+const ctxOf = (over: Partial<RoundCtx> = {}): RoundCtx => ({ course: 'keys', items: PIANO_ITEMS, sessions: [], now: T0, route: {}, deviceId: 'dev', claimed: new Set(), ...over });
 const sess = (over: Partial<SessionRounds> = {}): SessionRounds => ({ records: [], deferred: new Set(), minutes: 20, ...over });
 const tech = (items: Record<string, ItemState>, recs: readonly RoundRecord[], now: number) => courseAreas('keys', { items, axis: roundStore(recs), now }).find((a) => a.area === 'technique')!;
 type DrillItem = Extract<RoundItem, { kind: 'drill' }>;
@@ -79,14 +80,17 @@ function play(c: RoundCand, items0: Record<string, ItemState>, start: number, o:
   return { items, run, row, steps, at };
 }
 
+// a round offered mid-session (a take 10 minutes ago: the same session; owner 2026-12-20) comes with its brief
 const served = (items = PIANO_ITEMS, now = T0, recs: RoundRecord[] = []) => {
   const row = tech(items, recs, now);
-  return nextRound([row], ctxOf({ items, now }), sess())!;
+  return nextRound([row], ctxOf({ items, now, sessions: sessionsOf([{ at: now - 10 * MIN }]) }), sess())!;
 };
+// the protocol's warm-up steps on items with room for one (the fixture's slow ♩33 finger items play cold: tested below)
+const servedWarm = (now = T0) => nextRound([tech(PIANO_ITEMS, [], now)], ctxOf({ now, sessions: sessionsOf([{ at: now - 10 * MIN }]), claimed: new Set(['fingers']) }), sess())!;
 
 describe('the protocol (§1.4): brief, then per item one light own warm-up and the counted take; never a warm-up redo', () => {
   it('brief → Start → warm, take ×3 → end; the record opens at the first take, every counted take carries the rid', () => {
-    const c = served();
+    const c = servedWarm();
     let run = startRun(c, { deviceId: 'dev', items: PIANO_ITEMS, now: T0 });
     expect(runStep(run)).toMatchObject({ kind: 'brief', line: 'roundBriefCold' });
     run = runStart(run, T0);
@@ -140,19 +144,30 @@ describe('rf-compose-same through the real runner (§1.11): the try follows the 
 });
 
 describe('rf-warm-ok (§1.4, M5)', () => {
+  it('a slow item with no room for a light warm-up (its mark under the target is above WARM_EXCUSE_SHARE) plays cold and counts', () => {
+    const c = served();
+    const run = startRun(c, { deviceId: 'dev', items: PIANO_ITEMS, now: T0 });
+    for (const it of c.items as DrillItem[]) {
+      const w = run.warmBpm[it.itemId];
+      if (w !== undefined) expect(w).toBeLessThanOrEqual(WARM_EXCUSE_SHARE * it.bpm);
+    }
+    const p = play(c, PIANO_ITEMS, T0, { takes: ['clean', 'clean', 'clean'] });
+    expect(p.run.status).toBe('passed');
+    expect(p.row[0].takes).toHaveLength(3);
+  });
   it('the item after one light own warm-up counts', () => {
     const p = play(served(), PIANO_ITEMS, T0, { takes: ['clean', 'clean', 'clean'] });
     expect(p.run.status).toBe('passed');
   });
   it('a missed warm-up is not redone, is no round take and no not; the counted take still counts', () => {
-    const p = play(served(), PIANO_ITEMS, T0, { takes: ['clean', 'clean', 'clean'], warm: ['not', 'not', 'clean'] });
+    const p = play(servedWarm(), PIANO_ITEMS, T0, { takes: ['clean', 'clean', 'clean'], warm: ['not', 'not', 'clean'] });
     expect(p.steps.map((x) => x.split(':')[0])).toEqual(['warm', 'take', 'warm', 'take', 'warm', 'take']);
     expect(p.row[0].takes.map((x) => x.verdict)).toEqual(['clean', 'clean', 'clean']);
     expect(p.run.status).toBe('passed');
     expect(tech(p.items, p.row, p.at + H).level).toBe(2);
   });
   it('a warm-up at 90 % voids the item (no check): the spare is served with its own warm-up', () => {
-    const c = served();
+    const c = servedWarm();
     expect(c.spares.length).toBeGreaterThan(0);
     const p = play(c, PIANO_ITEMS, T0, { takes: ['clean', 'clean', 'clean', 'clean'], warmShare: { 0: 0.9 } });
     const spare = (c.spares[0] as DrillItem).exerciseId;

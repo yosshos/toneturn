@@ -25,7 +25,7 @@ function rng(seed: number) {
 }
 
 const ctxOf = (over: Partial<RoundCtx> = {}): RoundCtx => ({
-  course: 'keys', items: PIANO_ITEMS, sessions: [], now: T0, route: {}, deviceId: 'dev', claimed: new Set(), areaTakenThisSession: new Set(), ...over,
+  course: 'keys', items: PIANO_ITEMS, sessions: [], now: T0, route: {}, deviceId: 'dev', claimed: new Set(), ...over,
 });
 const sess = (over: Partial<SessionRounds> = {}): SessionRounds => ({ records: [], deferred: new Set(), minutes: 20, ...over });
 

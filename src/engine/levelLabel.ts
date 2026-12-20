@@ -117,7 +117,14 @@ export const LEVEL_WORDS = {
   // ---- SKILLS-FIX §1.9 the round in every module (K7): the brief, its takes, the end row, Check now. The area name is
   //      never inside these strings: it renders beside them through AxisName (English in every locale, SM D10).
   roundBrief: { en: 'Level {n} check', he: 'בדיקת רמה {n}' },
-  roundBriefCold: { en: '3 exercises, each after a light warm-up · about 3 min', he: '3 תרגילים, כל אחד אחרי חימום קל · כ־3 דק׳' },
+  roundBriefCold: { en: '3 exercises at random, each after a light warm-up · about 3 min', he: '3 תרגילים בהגרלה, כל אחד אחרי חימום קל · כ־3 דק׳' },
+  // owner 2026-12-20: a retry tests only the items that missed; the rest stay passed
+  roundBriefRetry: { en: 'Only what missed last time, after a light warm-up · about 2 min', he: 'רק מה שהוחמץ בפעם הקודמת, אחרי חימום קל · כ־2 דק׳' },
+  // owner 2026-12-20: a round folded into the session as its first cold takes (no separate screen): the take's one line
+  roundFolded: { en: 'These first takes are your Level {n} check', he: 'הנגינות הראשונות האלה הן בדיקת רמה {n}' },
+  // owner 2026-12-20: after a failed round, the Skill map names what the retry tests (each item its own isolate)
+  roundRetryOnly: { en: 'The check tests only:', he: 'הבדיקה בודקת רק:' },
+  roundRetryKept: { en: 'The rest stay passed.', he: 'השאר נשארים עוברים.' },
   roundBriefRead: { en: '4 new excerpts · about 3 min', he: '4 קטעים חדשים · כ־3 דק׳' },
   roundBriefEar: { en: '4 new phrases by ear · about 3 min', he: '4 משפטים חדשים מהשמיעה · כ־3 דק׳' },
   roundBriefBlock: { en: '3 short solos on new keys · about 3 min', he: '3 סולואים קצרים בסולמות חדשים · כ־3 דק׳' },
@@ -127,7 +134,10 @@ export const LEVEL_WORDS = {
   roundStart: { en: 'Start', he: 'התחלה' },
   roundLater: { en: 'Later', he: 'אחר כך' },
   roundMin: { en: '{m} min', he: '{m} דק׳' },
-  roundNextSession: { en: 'Ready next session', he: 'מוכן בתרגול הבא' },
+  // owner 2026-12-20: too few items not played in the last 2 hours → the round opens the next session (its first takes)
+  roundNextSession: { en: 'Too few exercises rested for 2 hours: the check opens your next session', he: 'אין מספיק תרגילים שנחו שעתיים: הבדיקה תפתח את התרגול הבא' },
+  // owner 2026-12-20: the placed (hollow) level marks' legend (the level test placed it, practice opens it)
+  placedLegend: { en: 'Placed by the test · opens by practice', he: 'נקבע במבחן · נפתח בתרגול' },
   roundWarm: { en: 'Light warm-up', he: 'חימום קל' },
   roundTake: { en: 'Check {n} of {m}', he: 'בדיקה {n} מתוך {m}' },
   roundLeadIn: { en: 'Lead-in · not counted', he: 'פתיחה · לא נספר' },

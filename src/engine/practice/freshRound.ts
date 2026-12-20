@@ -2,7 +2,7 @@
 // SPEC-PRACTICE-BY-SUBAREA §4.3; owner 2026-12-12: reading and by-ear are measured like scales). Pure.
 //
 // It replaces the interim rule (4 at-tempo fresh takes in one sitting, ≥ 3 clean). The one round of every key-based
-// sub-area (promotion.ts `promote` decides when it counts: a later session than the tier became ready, the retry wait):
+// sub-area (promotion.ts `promote` decides when it counts: after the tier became ready, the same session too since owner 2026-12-20, the fixed retry wait):
 //   • keys: `roundKeyCount` keys (2 when the level's set has ≤ 3, else 3) from the level's key set — the COVERED keys,
 //     stalest first (keyState.ts `roundKeys`, the same draw as every key-based sub-area); a course without key sets
 //     samples the round step's own keys, the one played longest ago first;

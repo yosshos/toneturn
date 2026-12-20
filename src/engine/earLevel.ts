@@ -518,7 +518,7 @@ export interface RoundView {
   k: number;
   lastFailAt: number | null;
   /** §3.2 condition 4, the shared retry wait (owner 2026-12-18, sessions-not-days): after the k-th failed or closed round
-   *  at (area, t), retryWait(k) = 3 · 2^(k − 1) qualifying practice sessions in the area after the failed round's session
+   *  at (area, t), retryWait(k) = RETRY_SESSIONS (fixed, owner 2026-12-20) qualifying practice sessions in the area after the failed round's session
    *  (the current session not counted), the sessions still needed; null = no failed round. */
   retryIn: number | null;
   /** RETRY_FLOOR_H hours after the failed round (the shared floor against tiny-session farming); null = no failed round. */

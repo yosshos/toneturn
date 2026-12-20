@@ -3,7 +3,7 @@
 //     (the take card) and a small Later. Start waits for a tap, or a MIDI note after BRIEF_ARM_MS (brief-before-task).
 //   • RoundScreen — the brief and the round's end as one screen (fits one phone screen, no scroll).
 //   • RoundEndRow — the module end screen's quiet row ("Level 3 check · Harmony · 3 min", one small Start).
-//   • RoundNextNote — Check now's one line when the gate does not hold ("Ready next session").
+//   • RoundNextNote — Check now's one line when no cold round can be drawn now: it opens the next session (owner 2026-12-20).
 // The area name renders only through AxisName (English in every locale, SM D10); every level word through LevelText.
 
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
@@ -141,7 +141,8 @@ export function RoundEndRow({ course, area, t, minutes, lang, onStart }: { cours
   );
 }
 
-/** §1.5 rule 7: Check now when the gate does not hold. */
+/** §1.5 rule 7: Check now when no round can be drawn now (too few items rested 2 h): the round is folded into the next
+ *  session as its first takes (owner 2026-12-20). */
 export function RoundNextNote({ lang }: { lang: Lang }) {
   return (
     <p className="round-next-note" role="status" data-round-next-session="1">
@@ -161,7 +162,7 @@ export interface RoundHostLike {
 }
 
 /** The take screen's step for one runner step (null: not a step the take screen plays). */
-export function roundTakeStep(st: RunStep, lang: Lang, h: { onTook: RoundTakeStep['onTake']; onNext: () => void }): { step: RoundTakeStep; drill: Drill } | null {
+export function roundTakeStep(st: RunStep, lang: Lang, h: { onTook: RoundTakeStep['onTake']; onNext: () => void }, cand?: Pick<RoundCand, 'folded' | 't'>): { step: RoundTakeStep; drill: Drill } | null {
   if (st.kind !== 'warm' && st.kind !== 'take' && st.kind !== 'lead-in') return null;
   const it = st.item;
   if (it.kind !== 'drill' && it.kind !== 'fresh') return null;
@@ -174,7 +175,9 @@ export function roundTakeStep(st: RunStep, lang: Lang, h: { onTook: RoundTakeSte
   // K6: Sight-reading and By ear keep no record: their salted takes are the round (no rid on the take)
   const opts = st.kind === 'lead-in' || it.kind === 'fresh' ? {} : st.opts;
   const bpm = st.kind === 'lead-in' ? null : st.bpm;
-  return { drill, step: { kind: st.kind, bpm, opts, label: own ? '' : labelIn(lang), onTake: h.onTook, onNext: h.onNext } };
+  // owner 2026-12-20: a folded round (the session's first cold takes, no brief screen) says so on its take's brief
+  const note = cand?.folded ? { en: lw('roundFolded', 'en', { n: cand.t }), he: lw('roundFolded', 'he', { n: cand.t }) } : undefined;
+  return { drill, step: { kind: st.kind, bpm, opts, label: own ? '' : labelIn(lang), onTake: h.onTook, onNext: h.onNext, ...(note ? { note } : {}) } };
 }
 
 export function RoundHostView({ host, lang, drills, external, onStart, onLater, onTook, onNext, onDone, endLine, endExtra, retryIn }: { retryIn?: number | null; host: RoundHostLike; lang: Lang; drills: (step: RoundTakeStep, d: Drill) => ReactNode; /** Ear's SPRT round: the module's own item screen for the `external` step. */ external?: (run: RoundRun) => ReactNode; onStart: () => void; onLater: () => void; onTook: RoundTakeStep['onTake']; onNext: () => void; onDone: () => void; endLine?: ReactNode; /** Over the end card (a passed round's level moment). */ endExtra?: ReactNode }) {
@@ -197,7 +200,7 @@ export function RoundHostView({ host, lang, drills, external, onStart, onLater, 
         {external?.(run)}
       </div>
     );
-  const ts = roundTakeStep(shown, lang, { onTook, onNext });
+  const ts = roundTakeStep(shown, lang, { onTook, onNext }, run.cand);
   if (ts)
     return (
       <div className="round-run" data-round-run={run.cand.area} data-round-step={shown.kind}>
