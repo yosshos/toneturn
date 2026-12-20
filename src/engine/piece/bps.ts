@@ -270,6 +270,9 @@ export interface BpsTake {
   /** Owner 2026-12-13 (ornaments: two marks): the add-ornaments step — the take is clean only with every ornament of its
    *  bars played clean; practice for the ornaments, never evidence for the bars' tempo (BpsState.orn). */
   orn?: true;
+  /** Owner 2026-12-20: this run's ask was lifted by a clean run over a longer span (nestedFloor). Clean, it updates the
+   *  estimate with NEST_FLOOR_WEIGHT only (the containing run's evidence again); a bar that missed counts in full. */
+  nestFloor?: true;
 }
 /** What came back: per-bar wrong and written notes (judge.ts barCounts), whole-take accuracy and the verdict. */
 export interface BpsOutcome {
@@ -447,6 +450,14 @@ export interface RunLadder {
    *  A clean run over a longer span at or over it is no floor for this block's runs (nestedFloor): the miss is the news. */
   missLow?: number;
 }
+/**
+ * The weight (0..1) of a clean take the nested floor asked in the estimate's update (BpsTake.nestFloor): the containing run
+ * already told the estimate that the bars hold that tempo, so the nested clean take is that evidence again. Taken in full
+ * (1), the floor made the sim's slow learner reach mastery ~10 % sooner and the learner rate (cold gain per minute) read it
+ * as a faster learner: tests/pieceBalanceSim.test.ts "a slow learner never gets a speed-up (no false fast)", rate 1.116
+ * against its 1.1 gate; at 0 (no evidence) practiceNoStall I13/I25 fail (every take over a bar moves its estimate).
+ */
+export const NEST_FLOOR_WEIGHT = 0.33;
 /** The whole open part's run ladder key (BpsSession.ladder). */
 export const WHOLE = 'W';
 /** The piece's clean run for the challenge is the session's (any span: a challenge needs the piece's own streak, I10). */
@@ -1189,7 +1200,7 @@ export class Bps {
   }
 
   /** One take's evidence: the logistic update per covered bar; the cold take's stability; ρ; the units' cold values. */
-  observe(t: Pick<BpsTake, 'from' | 'to' | 'bpm' | 'ctx'>, o: Pick<BpsOutcome, 'barErrors' | 'barNotes'> & { timingOk?: boolean }, partial = false): void {
+  observe(t: Pick<BpsTake, 'from' | 'to' | 'bpm' | 'ctx' | 'nestFloor'>, o: Pick<BpsOutcome, 'barErrors' | 'barNotes'> & { timingOk?: boolean }, partial = false): void {
     if (t.bpm === null) return;
     const st = this.st;
     const u = Math.log(t.bpm / st.target);
@@ -1215,6 +1226,8 @@ export class Bps {
       if (!e) continue;
       const acc = n ? 1 - (errs.get(b) ?? 0) / n : 1;
       const y = gradeOf(acc, o.timingOk ?? true);
+      const mu0 = e.mu;
+      const v0 = e.v;
       // I25 (owner 2026-12-10, "never hold back an advanced player"): a clean take at T is at least what the climb asks for
       // at T — the bar holds T with the climb's own chance (pClimb) — so its estimate starts the update from there. The
       // musical floor's lift below was the special case; an estimate left under a tempo already played clean only made
@@ -1227,6 +1240,12 @@ export class Bps {
       // three more clean takes (SPEC-PRACTICE-LOOP P3, the chorale's no-stall I2: bars 4–5 at ♩60 three times while the
       // estimate rose ♩57 → ♩63, then a passage at the 80 % cap — six clean takes, nothing moved)
       if (atFloor && y >= 1) e.mu = Math.max(e.mu, u + this.cfg.w * logit(this.knobs.pClimb));
+      // a bar played clean in a run the nested floor asked: the containing run's evidence again, at NEST_FLOOR_WEIGHT of the
+      // update (at the take level only — a clean bar of a missed take included — the sim's rate stayed 1.146 at 0.5, 1.134 at 0.33)
+      if (t.nestFloor && y >= 1) {
+        e.mu = mu0 + NEST_FLOOR_WEIGHT * (e.mu - mu0);
+        e.v = v0 + NEST_FLOOR_WEIGHT * (e.v - v0);
+      }
       if (y >= 1) {
         if (t.ctx && u > e.ctxBest - (st.day - e.ctxDay > 3 ? 9 : 0)) {
           e.ctxBest = u;
@@ -1450,6 +1469,10 @@ export class Bps {
   }
   /** A zoom-out's tempo over bars lo..hi (the run ladder included): what the next run of that block is asked at. */
   runBpm(lo: number, hi: number, warm = true): number {
+    return Math.max(this.runPlain(lo, hi, warm), this.nestedFloor(lo, hi));
+  }
+  /** The run's ask before the nested floor (runBpm). */
+  private runPlain(lo: number, hi: number, warm = true): number {
     const blk = [lo, hi];
     const p = this.s.slump ? Math.min(0.97, this.cfg.pZoom + 0.05) : this.cfg.pZoom;
     const mus = this.runMus(lo, hi);
@@ -1480,7 +1503,7 @@ export class Bps {
     else if (R !== null && (!lad || (lad.streak >= 1 && !(lad.miss ?? 0) && lad.bpm < R))) u = Math.max(u, Math.min(Math.log(R / this.st.target), this.ladderCap(lo, hi)));
     // owner 2026-12-20 (Clementi Op. 36/1: a clean run over bars 0–29 at ♩92, then 0–14 asked at ♩83): a clean run over a
     // LONGER span is the floor of the ask of every run nested in it this session (nestedFloor)
-    return Math.max(this.runAfterMiss(u, lad, blk), this.nestedFloor(lo, hi, lad));
+    return this.runAfterMiss(u, lad, blk);
   }
   /**
    * Owner 2026-12-20: the tempo (♩) a clean run over a span CONTAINING lo..hi this session holds for the run of lo..hi — the
@@ -1489,7 +1512,8 @@ export class Bps {
    * of it followed (any ladder block holding that span with a miss: the miss, not the older clean run, is the news). A clean
    * run over a sub-span never raises a longer span's ask (only supersets are read). Frozen: the run ladder's steps and the first run's start.
    */
-  private nestedFloor(lo: number, hi: number, own: RunLadder | undefined): number {
+  private nestedFloor(lo: number, hi: number): number {
+    const own = this.s.ladder?.[this.ladKey(lo, hi)];
     if (!this.cfg.runLadder || (own && (own.miss ?? 0) > 0)) return 0;
     const missLow = own?.missLow ?? Infinity;
     // (the block's first run today after an earlier session's missed run of it: that step-down decides, I7 — runAfterMiss)
@@ -1678,7 +1702,9 @@ export class Bps {
     // F6: the session's first whole run is the declared warm-up — the take names the tempo the next run goes back to
     // (never after an own clean run of it: that run is the warm-up, played)
     const w = t0.zoom && t0.bpm !== null && !t0.chal && !t0.orn && own === undefined ? this.warmOf(t0.from, t0.to) : null;
-    const t = w !== null ? { ...t0, warmTo: w } : t0;
+    const t2 = w !== null ? { ...t0, warmTo: w } : t0;
+    // owner 2026-12-20: a run asked above its own estimate by the nested floor is marked (NEST_FLOOR_WEIGHT)
+    const t = t2.zoom && t2.bpm !== null && !t2.chal && !t2.orn && !t2.own && t1.bpm !== null && t1.bpm > this.runPlain(t1.from, t1.to) && t1.bpm <= this.nestedFloor(t1.from, t1.to) ? { ...t2, nestFloor: true as const } : t2;
     this.branch = queued ? 'N1' : chosen ? 'N0' : !open && t.why === 'end' ? 'N2' : !open ? 'N3' : t.bpm === null ? 'N4' : 'N5';
     return t;
   }
