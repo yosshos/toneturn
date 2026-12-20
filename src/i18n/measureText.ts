@@ -1,5 +1,5 @@
 import { countNoun } from '../engine/plural';
-import { tempoMark } from '../engine/drills/isoLatin';
+import { LRI, PDI, tempoMark } from '../engine/drills/isoLatin';
 // MEASUREMENT-AUDIT (2026-11-17): the words of the touch measures — one short line per point, a "Why?" line for a
 // miss. He + en, kept out of strings.ts like encoreText.ts. Few words, no emoji; numbers and dynamic marks stay Latin
 // (the views isolate them).
@@ -121,6 +121,10 @@ export const MT = {
   swingUneven: { en: 'Swing uneven', he: 'סווינג לא אחיד' },
   whySwing: (r: string): L => ({ en: `At this tempo the long note is about ${r} of the beat.`, he: `בטמפו הזה הצליל הארוך הוא בערך ${r} מהפעמה.` }),
   whySwingUneven: { en: 'The same long-short on every beat.', he: 'אותו ארוך־קצר בכל פעמה.' },
+  // ---- the dotted figure's own ratio (owner 2026-12-20: 3:1 played as 2:1): long : short, what was played against 3:1 ----
+  dotShort: (got: string, aim: string): L => ({ en: `Long note too short: you played about ${got}, aim for ${aim}`, he: `התו הארוך קצר מדי: ניגנתם בערך ${LRI}${got}${PDI}, כוונו ל־${LRI}${aim}${PDI}` }),
+  dotLong: (got: string, aim: string): L => ({ en: `Short note too short: you played about ${got}, aim for ${aim}`, he: `התו הקצר קצר מדי: ניגנתם בערך ${LRI}${got}${PDI}, כוונו ל־${LRI}${aim}${PDI}` }),
+  whyDot: { en: 'Hold the long note for three parts, the short one for one: it falls just before the next beat.', he: 'להחזיק את התו הארוך שלושה חלקים ואת הקצר חלק אחד: הוא נופל רגע לפני הפעמה הבאה.' },
   // ---- pedal (G6, B5) ----
   pedalOk: (ok: number, n: number): L => ({ en: `Pedal clean (${ok}/${n})`, he: `פדל נקי (${ok}/${n})` }),
   pedalBlur: (n: number): L => ({ en: `Pedal blurred ${n} chord change${n === 1 ? '' : 's'}`, he: n === 1 ? 'הפדל ערבב החלפת אקורד אחת' : `הפדל ערבב ${n} החלפות אקורד` }),
@@ -209,6 +213,8 @@ export const MT = {
   why: { en: 'Why?', he: 'למה?' },
 } as const;
 
+/** A long : short ratio, to the half ("2:1", "1.5:1"). */
+export const longShort = (r: number): string => `${Math.round(r * 2) / 2}:1`;
 /** The swing ratio as long/short percentages ("58/42"). */
 export const ratioText = (r: number): string => `${Math.round(r * 100)}/${100 - Math.round(r * 100)}`;
 

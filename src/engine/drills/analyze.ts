@@ -16,12 +16,12 @@ import { analyzePhraseTake } from './phraseGrade';
 import { RULE_NAME, ruleCheck } from '../improvRules';
 import { RULE_CARDS, TARGET_CARDS, cardKept, cardNeed, changeLandings, targetPcs, type CNote } from '../ruleCards';
 import { phraseOrg, playRestCheck, PHRASE_BAND_NAME, type PhraseOrgReport } from '../phraseOrg';
-import { analyzeTouch, measureSwing, pianoTouch, swingBand } from './touch';
+import { analyzeTouch, dottedTarget, measureDotted, measureSwing, pianoTouch, RATIO_SD, RATIO_TOL, retimeDotted, swingBand } from './touch';
 import { gradeAxes, lineAim } from './axisGrade';
 import { micTouchGoal, type EnvFrame } from './micTouch';
 import type { PedalEvent } from './pedal';
 import { steadyOffset } from '../latency';
-import { MT } from '../../i18n/measureText';
+import { MT, longShort } from '../../i18n/measureText';
 import { measureSwitches, switchFactors, switchWhy } from './switchMeasure';
 import { countsLine } from '../diagnose/missWhy';
 import { octaveLine, octaveOff, octaveOnlyLine, wholeOctave } from '../diagnose/octave';
@@ -777,7 +777,7 @@ export function onsetDrift(exp: readonly ExpNote[], T: readonly number[], dev: r
   return { ms: move, dir: move < 0 ? 'rush' : 'drag' };
 }
 
-export type AnalyzeOpts = { thresholds?: { cv: number; sd: number }; mic?: boolean; voice?: boolean; /** Untimed take: notes only (voice leading: each voicing when ready). */ rubato?: boolean; /** MEASUREMENT-AUDIT G6: the take's CC64 events (any MIDI take); pedal drills are graded on them. */ pedal?: PedalEvent[]; /** G13: the take's CC67 (soft pedal) events. */ softPedal?: PedalEvent[]; /** The piano by microphone: the take's energy (micTouch.ts). */ frames?: EnvFrame[]; /** Internal: the octave-only re-grade (no second one inside it). */ octaveRegrade?: boolean; /** Internal: graded again with the take's steady offset removed (steadyOffset). */ offsetDone?: boolean; /** Internal (SPEC-VARIATION-STEPS §10.5 guard 1): the take's notes unshifted, the route's stored delay added back — the time-feel cards read only these. */ rawPlayed?: PlayedNote[]; /** SPEC-REPERTOIRE-READING §2.8: the keyboard's velocity map (velMap.ts); a score's dynamics by contrast on it. */ velMap?: readonly number[] | null };
+export type AnalyzeOpts = { thresholds?: { cv: number; sd: number }; mic?: boolean; voice?: boolean; /** Untimed take: notes only (voice leading: each voicing when ready). */ rubato?: boolean; /** MEASUREMENT-AUDIT G6: the take's CC64 events (any MIDI take); pedal drills are graded on them. */ pedal?: PedalEvent[]; /** G13: the take's CC67 (soft pedal) events. */ softPedal?: PedalEvent[]; /** The piano by microphone: the take's energy (micTouch.ts). */ frames?: EnvFrame[]; /** Internal: the octave-only re-grade (no second one inside it). */ octaveRegrade?: boolean; /** Internal (owner 2026-12-20): graded again with a dotted item's pairs as played (the share of the pair the second onset fell at): the ratio-only re-grade. */ pairRatio?: number; /** Internal: graded again with the take's steady offset removed (steadyOffset). */ offsetDone?: boolean; /** Internal (SPEC-VARIATION-STEPS §10.5 guard 1): the take's notes unshifted, the route's stored delay added back — the time-feel cards read only these. */ rawPlayed?: PlayedNote[]; /** SPEC-REPERTOIRE-READING §2.8: the keyboard's velocity map (velMap.ts); a score's dynamics by contrast on it. */ velMap?: readonly number[] | null };
 
 /**
  * Grade one take (the one grader of drills, the piece coach, licks and guitar). Owner 2026-12-13 (G♭ session: every take a
@@ -857,7 +857,12 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   const swingMeasured = (drill.spec.swing || drill.swingRatio !== undefined) && !hasTimeline(drill) ? measureSwing(drill, (i) => (match[i] !== null ? played[match[i]!].on : null)) : null;
   const sBand = swingBand(bpm, drill.swingRatio);
   const swingR = swingMeasured ? Math.max(sBand.lo, Math.min(sBand.hi, swingMeasured.ratio)) : (drill.swingRatio ?? 2 / 3);
+  // owner 2026-12-20: a dotted / reverse-dotted item's pair ratio, measured like the swing's; the ratio-only re-grade below
+  // reads the pairs as played (opts.pairRatio) so what is left of the take is graded on its own
+  const dotMeasured = !opts.rubato && !opts.voice && !hasTimeline(drill) && opts.pairRatio === undefined ? measureDotted(drill, (i) => (match[i] !== null ? played[match[i]!].on : null)) : null;
+  const dotRe = opts.pairRatio !== undefined && dottedTarget(drill) !== null ? retimeDotted(drill, opts.pairRatio) : null;
   const expT = (b: number): number => {
+    if (dotRe) return expTimeMs(drill, dotRe(b), bpm);
     if ((!drill.spec.swing && drill.swingRatio === undefined) || hasTimeline(drill)) return expTimeMs(drill, b, bpm);
     const f = b - Math.floor(b);
     return Math.abs(f - 0.5) < EPS ? (Math.floor(b) + swingR) * beatMs : b * beatMs;
@@ -1615,6 +1620,21 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     why = drift.dir === 'rush' ? { en: `Ahead of the click ${dms} ms`, he: `לפני הקליק ב־${dms} ms` } : { en: `Behind the click ${dms} ms`, he: `אחרי הקליק ב־${dms} ms` };
     whyAim = { en: `±${Math.round(th.sd)} ms`, he: `±${Math.round(th.sd)} ms` };
   }
+  // Owner 2026-12-20 (dotted 3:1 played as 2:1, the tempo dropped 5 BPM a take): a dotted item whose pairs sit at another
+  // ratio is named by it. The take is graded again with the pairs as played — clean or almost there, the ratio is the take's
+  // only fault: it stays "not" (the pass rules are frozen), the line says the ratio, and the tempo holds (noTempoPenalty).
+  const ratioFault = verdict !== 'clean' && dotMeasured && Math.abs(dotMeasured.ratio - dotMeasured.target) >= RATIO_TOL && dotMeasured.sd <= RATIO_SD ? dotMeasured : null;
+  const ratioRe = ratioFault ? analyzeTake(drill, bpm, played0, cal, { ...opts, pairRatio: ratioFault.ratio }) : null;
+  const ratioInfo = ratioFault
+    ? (() => {
+        const r = Math.max(0.02, Math.min(0.98, ratioFault.ratio));
+        const ls = ratioFault.target > 0.5 ? r / (1 - r) : (1 - r) / r;
+        const got = longShort(ls);
+        const line = ls < 3 ? MT.dotShort(got, '3:1') : MT.dotLong(got, '3:1');
+        return { ratio: ratioFault.ratio, target: ratioFault.target, only: !!ratioRe && (ratioRe.verdict === 'clean' || ratioRe.verdict === 'almost'), line, aim: { en: '3:1', he: '3:1' } };
+      })()
+    : null;
+  if (ratioInfo?.only) ((why = ratioInfo.line), (whyAim = ratioInfo.aim));
   // SPEC-SCALE-SWITCHING §5.4: the coach line — the first named switch / change miss, else the wait, else the normal why
   if (swm && verdict !== 'clean') {
     const sl = switchWhy(drill, swm);
@@ -1743,6 +1763,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     sdLim: th.sd,
     ...(timingFail ? { timingFail: true as const } : {}),
     ...(drift ? { drift: { ms: Math.round(drift.ms), dir: drift.dir, only: driftOnly } } : {}),
+    ...(ratioInfo ? { ratio: ratioInfo } : {}),
     ...(octOnly ? { octave: octOnly } : octave ? { octave: { shift: octave.shift, scope: octave.scope, hand: octave.hand, bar: octave.bar, line: octave.line } } : octaveShift !== undefined && verdict !== 'clean' ? { octave: { shift: octaveShift, scope: 'all' as const, hand: null, bar: 1, line: why } } : {}),
     ...(unmeasured.length ? { unmeasured } : {}),
     ...(sections ? { sections } : {}),

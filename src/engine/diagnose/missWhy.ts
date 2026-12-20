@@ -15,7 +15,7 @@ export interface MissWhy extends T2 {
   /** What it should have been; null only when the grader gave no target (the principle sweep fails on it). */
   aim: T2 | null;
   /** Where the line came from (the order below). */
-  src: 'drift' | 'octave' | 'spot' | 'notes' | 'stops' | 'factor' | 'timing' | 'hands' | 'none';
+  src: 'drift' | 'ratio' | 'octave' | 'spot' | 'notes' | 'stops' | 'factor' | 'timing' | 'hands' | 'none';
 }
 
 /**
@@ -61,6 +61,12 @@ export function missWhy(m: TakeMetrics): MissWhy {
     const w = T(m.why);
     const a = aimOf() ?? (m.sdLim ? { en: `within ${Math.round(m.sdLim)} ms`, he: `עד ${Math.round(m.sdLim)} ms` } : null);
     return a ? { ...withAim(w, a), got: w, aim: a, src: 'drift' } : { ...w, got: w, aim: null, src: 'drift' };
+  }
+  // a dotted item at another long:short ratio, and nothing else wrong (analyze.ts `ratio`): the measured ratio against 3:1
+  if (m.ratio?.only) {
+    const w = T(m.ratio.line);
+    const a = T(m.ratio.aim);
+    return { ...w, got: w, aim: a, src: 'ratio' }; // (the line carries its aim: "…, aim for 3:1")
   }
   // the right notes in another octave
   if (m.octave) {
