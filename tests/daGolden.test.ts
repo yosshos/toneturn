@@ -113,6 +113,10 @@
 // cells, so the draw closes other levels (a different learner: k-sharm-4 / k-cadlib-27 cells where scales-29 / k-sharm-7 were).
 // The cases all pass on the parent commit (362e18d7a). No other cause.
 // Regenerate (only before a refactor, never to make a change pass): DA_GOLDEN_WRITE=1 npx vitest run tests/daGolden.test.ts
+// Re-pinned 2026-12-20 (walk finding 1, SPEC-IMPROV-FOLD D6/D8): the piano's daily plan no longer carries the old improvisation
+// studio part. 129 of 1,270 cases, all keys (new 44, tested 41, gen 41, adv 3); in each the ONLY change is the removal of the
+// `da-improv-studio` block, whose minutes go to the `da-improv` stage-rung cells block (same rung and cells, longer; every plan
+// still sums to its length). No guitar or bass case moved: they keep the studio until each has a stage ladder.
 // Re-pinned 2026-12-20, one case only: keys|adv|jazz|T120|due0. Cause: the 12 classical harmony steps cadences-17..28
 // (9993bb24e, merged 4feb53968 after the last pin 5db40bc79). The advanced learner (levels 1-8 of every family closed) now
 // has cadences-17 open in Harmony; with the block's minutes unchanged (29) its picks shift: cadences-17 joins, voicings-8,
@@ -319,8 +323,10 @@ describe('V2-DA-1: golden daily plans (keys, guitar, bass)', () => {
       // rrOneLayer.test.ts (Time / Touch at Level 3 in the area store). Restore 'da-time' / 'da-touch' here when a fixture can reach Level 3.
       // SPEC-WARMUP (2026-12-18): no warm-up block on an instrument (every item's own first take is its warm-up)
       expect([...ids], `${course}: a warm-up block`).not.toContain('da-warm');
-      const want = ['da-review', 'da-concept', 'da-reading', 'da-improv', 'rung', ...(course === 'keys' ? ['da-repertoire', 'da-improv-studio'] : course === 'guitar' ? ['da-repertoire'] : [])];
+      const want = ['da-review', 'da-concept', 'da-reading', 'da-improv', 'rung', ...(course === 'keys' ? ['da-repertoire'] : course === 'guitar' ? ['da-repertoire', 'da-improv-studio'] : ['da-improv-studio'])];
       for (const w of want) expect([...ids], `${course}: ${w}`).toContain(w);
+      // SPEC-IMPROV-FOLD D6/D8: the piano's daily plan holds improvisation takes only (dailyPlanNoStudioOnPiano.test.ts)
+      if (course === 'keys') expect([...ids], 'keys: no studio part').not.toContain('da-improv-studio');
       // no input: the plan is still made, flagged (the screen shows "not measured")
       expect(Object.entries(g.cases).some(([id, i]) => id.startsWith(`${course}|`) && id.endsWith('|noinput') && (JSON.parse(g.plans[i]) as { noInput?: boolean } | null)?.noInput === true), `${course}: a no-input plan`).toBe(true);
     }
