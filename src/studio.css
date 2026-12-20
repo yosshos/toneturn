@@ -8,69 +8,7 @@
    Three button tiers: primary (lemon in exercises, purple outside), secondary (a tonal lilac fill), tertiary (text).
    Rubik for everything; bold only for numbers, titles and the one word that must stand out. Same palette as v2. */
 
-/* ================================================================ tokens */
-:root:root {
-  --stroke: 1px;
-  --radius: 20px;
-  --display: 'Rubik Variable', 'Rubik', system-ui, 'Segoe UI', Arial, sans-serif;
-  --st-title: 1.65rem; /* screen title ≈ 26.5px */
-  --st-card-title: 1.125rem; /* card title 18px */
-  --st-body: 0.9375rem; /* 15px */
-  --st-caption: 0.8rem; /* 12.8px */
-  --st-ink-line: #1e1033; /* the ink outline the main action (and instruments) keep */
-  --st-cta-edge: #1e1033;
-}
-/* light (also before the theme is resolved) */
-:root:root:not([data-theme='dark']):not([data-theme='contrast']) {
-  --bg: #fbf8ff;
-  --bg-2: #f5f0fc;
-  --card: #ffffff;
-  --card-2: #f5f0fc;
-  --ink: #1e1033;
-  --ink-soft: #3b2a5c;
-  --ink-dim: #66597d;
-  --outline: #ebe4f5;
-  --line: #ebe4f5;
-  --line-strong: #ddd3ec;
-  --st-tonal: #efe7ff;
-  --st-tonal-ink: #6d28d9;
-  --st-surface-2: #f5f0fc;
-  --shadow: 0 1px 2px rgba(30, 16, 51, 0.04), 0 6px 20px rgba(30, 16, 51, 0.06);
-  --shadow-s: 0 1px 2px rgba(30, 16, 51, 0.05), 0 2px 8px rgba(30, 16, 51, 0.05);
-  --st-press: 0 1px 2px rgba(30, 16, 51, 0.08);
-  --staff-line: #e2d8f4;
-}
-:root:root[data-theme='dark'] {
-  --bg: #140c22;
-  --bg-2: #1f1533;
-  --card: #1f1533;
-  --card-2: #2a1f42;
-  --ink: #f3eeff;
-  --ink-soft: #ddd3f5;
-  --ink-dim: #b3a6cf;
-  --outline: #33274b;
-  --line: #33274b;
-  --line-strong: #44365f;
-  --accent: #c4a8ff;
-  --accent-ink: #1e1033;
-  --st-tonal: #2f2250;
-  --st-tonal-ink: #c4a8ff;
-  --st-surface-2: #2a1f42;
-  --st-ink-line: #07030f;
-  --st-cta-edge: #0b0613;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 20px rgba(0, 0, 0, 0.25);
-  --shadow-s: 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(0, 0, 0, 0.2);
-  --st-press: 0 1px 2px rgba(0, 0, 0, 0.4);
-}
-/* high contrast keeps v2's white outlines and no shadows; only the weights and shapes change */
-:root:root[data-theme='contrast'] {
-  --stroke: 1.5px;
-  --st-tonal: #111111;
-  --st-tonal-ink: #ffe600;
-  --st-surface-2: #111111;
-  --st-ink-line: #ffffff;
-  --st-press: none;
-}
+/* ================================================================ tokens: src/tokens.css (the one token source) */
 
 /* instruments and notation keep their ink lines (keys, note heads, lanes, staff marks) */
 :root:root :is(svg, .keyboard, .keys-pad, .hw-road, .drum-lanes, .neck-wrap, .fretboard) {

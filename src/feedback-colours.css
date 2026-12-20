@@ -7,44 +7,7 @@
    L 73 against 48, so they read apart in grey too). Teal stays the brand's "right"; the wrong red is deeper than the old
    pink, which a deuteranope could not tell from the teal (ΔE 9). */
 
-:root:root:root {
-  --fb-right: #12c9b4;
-  --fb-right-on: #1e1033;
-  --fb-right-text: #0a6e63;
-  --fb-right-soft: #e3f7f4;
-  --fb-wrong: #d6304f;
-  --fb-wrong-on: #ffffff;
-  --fb-wrong-text: #b4213f;
-  --fb-wrong-soft: #fbe4e8;
-  --fb-wrong-edge: #8f1a33;
-  --fb-almost: #f5b83d;
-  --fb-almost-on: #1e1033;
-  --fb-almost-text: #8a5200;
-  --fb-almost-soft: #fdf0d6;
-  /* the older names: one source now */
-  --ok: var(--fb-right);
-  --good: var(--fb-right);
-  --fb-ok: var(--fb-right);
-  --bad: var(--fb-wrong);
-  --wrong: var(--fb-wrong);
-  --wrong-edge: var(--fb-wrong-edge);
-  --near: var(--fb-almost);
-  /* the shared danger / Delete button: the wrong fill with its own on-fill text (white in light 4.78:1, ink in dark
-     4.69:1); never the fixed ink on the light red (3.7:1, below the 4.5:1 rule) */
-  --danger: var(--fb-wrong);
-  --danger-on: var(--fb-wrong-on);
-}
-/* dark and high-contrast: the fills stay (the wrong one a step lighter, with ink on it); words on the page go light */
-:root:root:root:is([data-theme='dark'], [data-theme='contrast']) {
-  --fb-wrong: #e8466a;
-  --fb-wrong-on: #1e1033;
-  --fb-right-text: #3fe0cc;
-  --fb-wrong-text: #ff8fa3;
-  --fb-almost-text: #ffc65c;
-  --fb-right-soft: color-mix(in srgb, var(--fb-right) 18%, var(--card, #1e1033));
-  --fb-wrong-soft: color-mix(in srgb, var(--fb-wrong) 20%, var(--card, #1e1033));
-  --fb-almost-soft: color-mix(in srgb, var(--fb-almost) 18%, var(--card, #1e1033));
-}
+/* the tokens themselves (--fb-* and the older names) live in src/tokens.css; this sheet holds the rules that use them */
 
 /* ---------------------------------------------------------------- the one-line feedback card */
 /* a calm tinted sheet (no saturated banner): the words in the state's text colour, the mark carries the solid fill */
