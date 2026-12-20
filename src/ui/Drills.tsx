@@ -437,10 +437,22 @@ const T = {
   },
 };
 
+/** What the take adapter (engine/improv/blockAdapter.ts) reads of a ladder chart take. */
+export interface ChartTakeFacts {
+  n: number;
+  key: number;
+  choruses: number;
+  notes: { beat: number; midi: number; dur: number }[];
+}
+const chartFacts = (d: Drill, m: TakeMetrics): ChartTakeFacts | undefined => {
+  const b = d.goal.stage?.block;
+  return b ? { n: b.n, key: b.key, choruses: b.choruses, notes: (m.captured ?? []).map((c) => ({ beat: c.beat, midi: c.midi, dur: c.dur })) } : undefined;
+};
 const takeInfo = (d: Drill, m: TakeMetrics, band?: Omit<TakeFacts, 'bpm'>): TakeInfo => {
+  const chart = chartFacts(d, m);
   const cvs = [m.cvR, m.cvL].filter((x): x is number => x !== null);
   // SPEC-STANDARDS-LIBRARY §13.5: a take's components (LH, RH melody or improvisation) from this one measurement
-  return { verdict: m.verdict, hands: d.spec.hands, cv: cvs.length ? Math.max(...cvs) : null, ...(m.improvLine ? { improvLine: m.improvLine } : {}), ...(m.bpm ? { bpm: m.bpm } : {}), ...(band ?? {}), ...(m.perNote ? { comp: takeComponents(d, m) } : {}), acc: m.accuracy, graded: d.notes?.length ?? 0, beats: d.beats };
+  return { ...(chart ? { chart } : {}), verdict: m.verdict, hands: d.spec.hands, cv: cvs.length ? Math.max(...cvs) : null, ...(m.improvLine ? { improvLine: m.improvLine } : {}), ...(m.bpm ? { bpm: m.bpm } : {}), ...(band ?? {}), ...(m.perNote ? { comp: takeComponents(d, m) } : {}), acc: m.accuracy, graded: d.notes?.length ?? 0, beats: d.beats };
 };
 /** SPEC-PRACTICE-SESSION §11.3: what the take's stretch band reads that only the drill knows (the rest is in the item). */
 export interface TakeFacts {
@@ -455,7 +467,7 @@ export interface TakeFacts {
   /** coach.ts easyTake: clean with room to spare. */
   easy?: boolean;
 }
-export type TakeInfo = { verdict: string; hands: string; cv: number | null; /** SPEC-XP §1.8: notes right ÷ graded, the notes graded and the take's beats (the slow-tempo cap). */ acc?: number; graded?: number; beats?: number; improvLine?: TakeMetrics['improvLine']; /** §13.5 the take's components (a tune Role take reads them). */ comp?: TakeComponents; /** A level-test take (A-PM-3 step 3): no XP, no session tally, booked under clock kind `test`. */ test?: boolean } & TakeFacts;
+export type TakeInfo = { /** SPEC-IMPROV-FOLD §6.2: a take over a ladder chart (goal.stage.block): its notes from the form's first beat, for the take adapter. */ chart?: ChartTakeFacts; verdict: string; hands: string; cv: number | null; /** SPEC-XP §1.8: notes right ÷ graded, the notes graded and the take's beats (the slow-tempo cap). */ acc?: number; graded?: number; beats?: number; improvLine?: TakeMetrics['improvLine']; /** §13.5 the take's components (a tune Role take reads them). */ comp?: TakeComponents; /** A level-test take (A-PM-3 step 3): no XP, no session tally, booked under clock kind `test`. */ test?: boolean } & TakeFacts;
 /** The band facts of a take at tempo. */
 const tempoFacts = (d: Drill, st0: ItemState, m: TakeMetrics): Omit<TakeFacts, 'bpm'> => ({ stage: 'tempo', status: itemStatus(st0.takes ? st0 : undefined, d.startBpm, itemTargetBpm(d)), tier: itemTier(d), easy: easyTake(m, d) });
 /** The drill calibration with the input's calibrated delay (MIDI when a keyboard is connected, else the microphone). */
@@ -2101,7 +2113,6 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
           onExtra={(k) => {
             if (k === 'licks') onVocab?.('all');
             else if (k === 'phrases') onVocab?.('phrases');
-            else if (k === 'studio') location.hash = '#/improv';
           }}
         />
       ) : null}

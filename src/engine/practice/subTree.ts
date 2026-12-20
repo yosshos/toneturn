@@ -37,7 +37,7 @@ export interface TreeStep {
 
 /** The non-step rows a sub-area holds (SPEC §2.3): the licks library, My phrases, the improvisation stages (B5), the
  *  Over-a-band studio. Each course's screen decides where each one opens. */
-export type TreeExtra = 'licks' | 'phrases' | 'stages' | 'studio';
+export type TreeExtra = 'licks' | 'phrases' | 'stages';
 
 export interface TreeExercise {
   /** `${family}@${sub}` (a loose row: `${family}@`). */
@@ -164,9 +164,9 @@ export function buildTree(src: TreeSource, shown: readonly FamilyDef[], tracks?:
 
 // ------------------------------------------------------------------------------------------------ piano
 
-/** SPEC §2.3 (owner Q2): the licks library and My phrases sit in Improvisation · vocabulary, the Over-a-band studio in
- *  lines. "Improvisation stages" (the §5 ladder, B5) is an ordinary row of lines: the k-istage steps, by level. */
-const PIANO_EXTRA: Partial<Record<PianoSubId, TreeExtra[]>> = { vocabulary: ['licks', 'phrases'], lines: ['studio'] };
+/** SPEC §2.3 (owner Q2): the licks library and My phrases sit in Improvisation · vocabulary (SPEC-IMPROV-FOLD D5: the
+ *  Over-a-band studio row is gone; its forms are the stage take's). "Improvisation stages" (the §5 ladder, B5) is an ordinary row of lines: the k-istage steps, by level. */
+const PIANO_EXTRA: Partial<Record<PianoSubId, TreeExtra[]>> = { vocabulary: ['licks', 'phrases'] };
 
 export const PIANO_TREE: TreeSource = {
   owns: (family) => familySubs(family).length > 0,

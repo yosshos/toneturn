@@ -82,7 +82,8 @@ export const COURSE_PLACE_TX: Record<CourseId, Record<string, Tx2>> = {
     drills: INSTR_DRILLS_TX,
     classical: { en: ['Classical guitar', 'Pieces by difficulty · Beta'], he: ['גיטרה קלאסית', 'יצירות לפי קושי · בטא'] },
   },
-  keys: {},
+  // SPEC-IMPROV-FOLD §8: the Drills line says the improvisation is inside (the Improvise place is gone on the piano)
+  keys: { drills: { en: ['Drills', 'By exercise or by key · licks and improvisation included'], he: ['תרגילים', 'לפי תרגיל או לפי סולם · כולל ליקים ואלתור'] } },
   bass: { drills: PLACE_TX.drills },
   drums: {
     drills: { en: ['Drills', DRILLS_BLURB.drums.en], he: ['תרגילים', DRILLS_BLURB.drums.he] },
@@ -164,6 +165,8 @@ const TOOL: Record<ToolId, NavEntry> = {
   groove: { id: 'groove', label: { en: 'Groove trainer', he: 'מאמן גרוב' }, short: { en: 'Groove', he: 'גרוב' } },
   slowdown: { id: 'slowdown', label: { en: 'Slow down', he: 'האטה' }, search: { en: 'Slow down & loop', he: 'האטה ולופ' } },
   mixer: { id: 'mixer', label: { en: 'Mixer', he: 'מיקסר' } },
+  // SPEC-IMPROV-FOLD §4 (owner Q3, Q5): free play over a chart with the band, ungraded — the chart player; All tools only
+  charts: { id: 'charts', label: { en: 'Play-along', he: 'נגינה עם להקה' }, search: { en: 'Play-along · free play with a band', he: 'נגינה עם להקה · נגינה חופשית' } },
 };
 export const ALL_TOOLS = Object.keys(TOOL) as ToolId[];
 /** §6.3: the last tile of every strip, the full tool list (every tool of every course). */
@@ -171,7 +174,7 @@ export const ALL_TOOLS_ENTRY: NavEntry = { id: 'alltools', label: { en: 'All too
 /** The All tools page's groups (§6.3: Pitch · Time · Listen); every tool sits in exactly one. */
 export const TOOL_GROUPS: { id: 'pitch' | 'time' | 'listen'; name: Tx; tools: NavEntry[] }[] = [
   { id: 'pitch', name: { en: 'Pitch', he: 'גובה' }, tools: (['tuner', 'drone', 'chordfinder', 'chordbuilder'] as const).map((t) => TOOL[t]) },
-  { id: 'time', name: { en: 'Time', he: 'זמן' }, tools: (['metronome', 'groove'] as const).map((t) => TOOL[t]) },
+  { id: 'time', name: { en: 'Time', he: 'זמן' }, tools: (['metronome', 'groove', 'charts'] as const).map((t) => TOOL[t]) },
   { id: 'listen', name: { en: 'Listen', he: 'האזנה' }, tools: (['slowdown', 'mixer'] as const).map((t) => TOOL[t]) },
 ];
 /** The course's tools strip, in order, then "All tools": the Practice tools strip, the side menu's Tools and the menu

@@ -190,7 +190,7 @@ import { tuneRoleName } from './tuneRoleName';
 import { trackName as trackNameOf } from './trackName';
 import { libraryItem as libItemOf } from '../content/classicalLibrary';
 import { sharedAreas } from '../engine/trackLevels';
-import { blockRoundItems, levelKeyOfText, type BlockItem, studioSessionsOf } from '../engine/improvEvidence';
+import { blockEntry, blockRoundItems, blockVerdict, practiceKey, type BlockItem, type ImprovLogEntry, studioSessionsOf } from '../engine/improvEvidence';
 import { axisReaders } from '../storage/axisRows';
 import { localDay as earLocalDay, type EarArea, type RoundOffer } from '../engine/earLevel';
 import type { EarRoundOutcome } from './EarRound';
@@ -432,6 +432,9 @@ import { MIN_GRADED, repeatKey, slowCapMs, untimedCapMs, xpV2Live, type XpResult
 import { bookTake as bookXpTake, xp2DetailSink } from '../storage/xpShadow';
 import { lastTakePlayMs } from './takeClock';
 import type { TakeTip } from './TakeLine';
+import type { ChartTakeFacts } from './Drills';
+import { chartTake, roundBpm } from '../engine/improv/blockAdapter';
+import { chartTakeSpec } from '../engine/improv/stageGen';
 import { hm, milestoneText, sessionReward, type SessionReward } from '../engine/sessionReward';
 import { installSnapshotRecorder, noteImprovTake } from '../storage/snapshots';
 import { drumStyleBlock, DRUM_GROOVE_MINUTES } from '../engine/drills/drumStyleBlock';
@@ -1821,6 +1824,9 @@ export function App() {
   const improvLevelOpen = useRef<{ n: number; wayIn: WayIn } | null>(null);
   /** SPEC-SKILLS-FIX §3.4: Improvise opened in its check mode for the announced improvisation round. */
   const improvCheck = useRef<{ t: number; items: BlockItem[]; rid: string } | null>(null);
+  /** SPEC-IMPROV-FOLD §6.3 (the piano): the announced round running as engine takes — its record id, the 3 items and the
+   *  entries played so far (a take that did not count is played again). */
+  const improvRound = useRef<{ t: number; items: BlockItem[]; rid: string; entries: ImprovLogEntry[] } | null>(null);
   useEffect(() => {
     if (route !== 'improv') improvLevelOpen.current = null;
   }, [route]);
@@ -1837,7 +1843,7 @@ export function App() {
   // `pendingResult` (pendingRef) holds results read on non-take routes and never ends by a route change. The old field
   // names below are views onto these two objects (reads and the consumers' clears); every start goes through
   // `beginRun`, every own exit through `detach`, every abandon through `endRun`.
-  type DrillFrom = 'path' | 'workout' | 'test' | 'chart' | 'assign' | 'taste' | 'repertoire' | 'keys' | 'check' | 'depth' | 'diary' | 'improv' | 'styletaste';
+  type DrillFrom = 'path' | 'workout' | 'test' | 'chart' | 'assign' | 'taste' | 'repertoire' | 'keys' | 'check' | 'depth' | 'diary' | 'improv' | 'styletaste' | 'improvround';
   type PStep = { id: string; kind: PathStep['kind']; after: string | null; testOut?: string[]; /** A game step's tier (GAMES_TIERS_PLAN §5.2). */ tier?: DynName };
   type CheckTechT = { id: string; drills: Drill[]; steps: string[]; t0: string; qStars: number | null; clean: Set<string> };
   /** A piece's session or chart way (a drill way lives in the run as `rep`); `way` names what may score it. */
@@ -2427,6 +2433,12 @@ export function App() {
       }
     }
     // an improvisation level's assignment opens the level's page (ImprovLevelPage, "The assignment")
+    // SPEC-IMPROV-FOLD (the piano): the chart's engine take in a practice key, as homework
+    if (it?.k === 'improv' && (s.activeCourse ?? 'keys') === 'keys') {
+      beginRun({ origin: 'drills', label: 'technique-assign', drillFrom: 'assign', chartQueue: [generate(chartTakeSpec(it.n, practiceKey(it.n, 0)))] });
+      go('drills');
+      return true;
+    }
     if (it?.k === 'improv') {
       improvInit.current = null;
       improvWorkout.current = false;
@@ -3075,7 +3087,7 @@ export function App() {
     return channelXp(xp, ch, profileOf(items, settings?.channelSelf?.[c], courseFamilies(c)), clean);
   };
   /** A take's facts (Drills.tsx TakeInfo): the verdict, plus what only the drill knows for the stretch band. */
-  type TakeM = { verdict: string; hands: string; cv: number | null; /** SPEC-XP §1.8: notes right ÷ graded, notes graded, the take's beats. */ acc?: number; graded?: number; beats?: number; improvLine?: ImprovLine; bpm?: number; stage?: 'rubato' | 'slow' | 'tempo'; status?: ItemStatus; tier?: number; easy?: boolean; test?: boolean; comp?: TakeComponents };
+  type TakeM = { chart?: ChartTakeFacts; verdict: string; hands: string; cv: number | null; /** SPEC-XP §1.8: notes right ÷ graded, notes graded, the take's beats. */ acc?: number; graded?: number; beats?: number; improvLine?: ImprovLine; bpm?: number; stage?: 'rubato' | 'slow' | 'tempo'; status?: ItemStatus; tier?: number; easy?: boolean; test?: boolean; comp?: TakeComponents };
   /** SPEC-PRACTICE-SESSION §11.3: today's takes per item (the daily cap), ahead of the stored copy (writes are async). */
   const takeCounts = useRef<TakeCounts | undefined>(undefined);
   /** §11.3: easy takes in a row on one item (the 4th is comfort). */
@@ -3166,7 +3178,41 @@ export function App() {
       return undefined;
     }
   };
+  /**
+   * SPEC-IMPROV-FOLD §6.2–§6.3 (owner 2026-12-20): a take over one of the ladder's charts is the studio's take, through the
+   * one adapter: the same rated result (event, XP, league, the mode × function stats a practice take feeds) and the same
+   * block take the one writer reads (improvLog; in the announced round, its record). The verdict shown is the block's.
+   */
+  const chartTakeTip = (c: ChartTakeFacts, bpm: number): TakeTip => {
+    const s0 = settings!;
+    const course = (s0.activeCourse ?? 'keys') as CourseId;
+    const round = improvRound.current;
+    const inRound = !!round && round.items.some((x) => x.level === c.n && x.key === c.key) && !round.entries.some((e) => e.level === c.n && e.key === c.key);
+    const tier = rbiTier(matrixTierOf(s0, drillSettingsOf(s0), progress?.drillItems ?? {}, startsNow()), s0.rotationTier);
+    const t = chartTake({ course, n: c.n, key: c.key, notes: c.notes, bpm, choruses: c.choruses, midi: midi.devices.length > 0, tier, stats: s0.rotationStats ?? {}, ...(inRound ? { rid: round.rid } : {}) });
+    const ch: Channel = inRound ? 'page-sight' : 'page-known';
+    noteChannel(ch);
+    // a practice take feeds the rotation's stats and the in-scale day share, as the studio's did (a round take did not)
+    if (!inRound) {
+      if (t.stats) updateSettings({ rotationStats: t.stats });
+      if (t.inSet !== undefined) void noteImprovTake(localDay(new Date()), t.inSet);
+    }
+    const e = t.event;
+    void store.recordCompletion({ lessonId: inRound ? 'improv-check' : t.lessonId, lessonVersion: 1, sessionId: e.id, completedAt: e.at, firstTry: e.correct ? 1 : 0, total: 1, xp: xpOfChannel(t.xp, ch, e.correct), missed: [], items: [{ id: e.id, skill: e.skill, difficulty: e.difficulty, correct: e.correct, tag: t.kind, score: e.score, tags: e.tags }], course }).then(setProgress);
+    // the verdict now, from the log as stored; the writer re-reads it fresh (two quick takes both count)
+    const entry = blockEntry(t.block, axisReaders(progress?.axisRows).improvLog(course), Date.now());
+    void writeBlockTake(t.block).then((r) => r && setProgress(r.progress));
+    if (!entry) return { band: 'work', factor: 0, reason: 'working', chart: { verdict: 'none' } } as TakeTip;
+    const v = blockVerdict(entry);
+    if (!inRound) return { band: 'work', factor: 0, reason: 'working', chart: { verdict: v } } as TakeTip;
+    round.entries.push(entry);
+    const cleanN = round.entries.filter((x) => x.clean).length;
+    const done = round.entries.length >= round.items.length;
+    const passed = done && cleanN >= 2 && !round.entries.some((x) => !x.cardsPass);
+    return { band: 'work', factor: 0, reason: 'working', chart: { verdict: v, round: { played: round.entries.length, of: round.items.length, clean: cleanN, ...(done ? { result: passed ? 'passed' : 'failed' } : {}) } } } as TakeTip;
+  };
   const take = (st: ItemState, evs: Parameters<typeof store.recordDrill>[1], xpOld: number, m?: TakeM, chained = false): TakeTip => {
+    if (m?.chart && settings) return chartTakeTip(m.chart, m.bpm ?? 100);
     const items = progress?.drillItems ?? {};
     const prev = items[st.itemId];
     // SPEC-XP §1.6: a level-test take earns the formula at D = work with the normal repeat rule
@@ -3325,6 +3371,8 @@ export function App() {
         }}
         onBand={(st) => {
           setStylesOpen(false);
+          // SPEC-IMPROV-FOLD Q6 (the piano): the style's band is the one take's (Drills › Improvisation)
+          if (activeC === 'keys') return openImprovDrills();
           improvStyleNext.current = st;
           tasteBand.current = true;
           improvInit.current = null;
@@ -3459,6 +3507,13 @@ export function App() {
       engineArgNext.current = e.key;
       return go('charts');
     }
+    // SPEC-IMPROV-FOLD §8 (the piano): improvising over a piece's chart is Play-along (ungraded); a tune's graded take is
+    // its Improvise role on the tune page
+    if (a.k === 'improvise' && chart && (settings.activeCourse ?? 'keys') === 'keys') {
+      chartInit.current = chart;
+      engineArgNext.current = e.key;
+      return go('charts');
+    }
     if (a.k === 'improvise' && chart) {
       improvInit.current = chart;
       improvWorkout.current = false;
@@ -3553,6 +3608,14 @@ export function App() {
   /** SPEC-PATH-TODAY-PRACTICE §3.1: a path step's home in Practice ("keep practising now"): a piece's page, a technique
    *  level's family, Licks, Licks › Transcribe, a topic's practice. Null when the step has no home there. */
   const [drillsFamily, setDrillsFamily] = useState<FamilyDef | null>(null);
+  /** SPEC-IMPROV-FOLD §8 (the piano): the one door to improvisation — Drills › Improvisation (the stage family). */
+  const openImprovDrills = () => {
+    endRun();
+    setDrillsLevel(null);
+    setDrillsFamily(familyById('k-istage' as FamilyId) ?? null);
+    setDrillsNonce((n) => n + 1);
+    go('drills');
+  };
   /** SPEC-REPERTOIRE-READING §2.9 (c): a piece passage's drill, one tap — the level's page on the passage's key (when the
    *  level is played in it; else the level's usual key), else its family. */
   const openPieceDrill = (id: string, key: number, minor: boolean) => {
@@ -3660,6 +3723,14 @@ export function App() {
     if (items.length < 3) return;
     void openImprovRound(course, t, items).then(({ progress: p, rid }) => {
       setProgress(p);
+      // SPEC-IMPROV-FOLD §6.3 (the piano): the round's 3 solos are engine takes over the ladder's charts in their held-out
+      // keys, at the studio's check tempo; the record, the retry wait and the pass rule are untouched
+      if (course === 'keys' && settings) {
+        const tier = rbiTier(matrixTierOf(settings, drillSettingsOf(settings), progress?.drillItems ?? {}, startsNow()), settings.rotationTier);
+        improvRound.current = { t, items, rid, entries: [] };
+        beginRun({ origin: 'drills', label: 'technique', drillFrom: 'improvround', chartQueue: items.map((x) => generate(chartTakeSpec(x.level, x.key, { tempo: roundBpm(x.level, tier) }))) });
+        return go('drills');
+      }
       improvCheck.current = { t, items, rid };
       go('improv');
     });
@@ -3888,7 +3959,7 @@ export function App() {
     }
   };
   const drillQueue = useMemo(
-    () => (route === 'drills' && (drillFrom.current === 'chart' || drillFrom.current === 'keys' || drillFrom.current === 'diary' || drillFrom.current === 'depth' || drillFrom.current === 'assign' || drillFrom.current === 'taste' || drillFrom.current === 'repertoire' || drillFrom.current === 'improv' || drillFrom.current === 'styletaste' || (drillFrom.current === 'path' && chartQueue.current) || drillFrom.current === 'check' || (drillFrom.current === 'workout' && chartQueue.current)) ? chartQueue.current ?? undefined : route === 'drills' && (drillFrom.current === 'path' || drillFrom.current === 'workout') && settings && progress ? hubTodayDrills({ ...drillSettingsOf(settings), bassTuning: bassTuningOf(settings), drumMic: drumMicOf(settings.drumKit), tracks: tracksOf(settings, 'keys').tracks }, progress.drillItems ?? {}, drillStartOf(progress, settings), settings.customDrills ?? []).map((x) => x.drill) : undefined),
+    () => (route === 'drills' && (drillFrom.current === 'chart' || drillFrom.current === 'keys' || drillFrom.current === 'diary' || drillFrom.current === 'depth' || drillFrom.current === 'assign' || drillFrom.current === 'taste' || drillFrom.current === 'repertoire' || drillFrom.current === 'improv' || drillFrom.current === 'improvround' || drillFrom.current === 'styletaste' || (drillFrom.current === 'path' && chartQueue.current) || drillFrom.current === 'check' || (drillFrom.current === 'workout' && chartQueue.current)) ? chartQueue.current ?? undefined : route === 'drills' && (drillFrom.current === 'path' || drillFrom.current === 'workout') && settings && progress ? hubTodayDrills({ ...drillSettingsOf(settings), bassTuning: bassTuningOf(settings), drumMic: drumMicOf(settings.drumKit), tracks: tracksOf(settings, 'keys').tracks }, progress.drillItems ?? {}, drillStartOf(progress, settings), settings.customDrills ?? []).map((x) => x.drill) : undefined),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [route, drillsNonce],
   );
@@ -3896,6 +3967,10 @@ export function App() {
   const drillQueueDone = (run: AppRun | null, step: PStep | null, takes: number, clean: number) => {
     const from = run?.drillFrom ?? null;
     if (from === 'taste') return tasteDrillsDone(run, takes, clean);
+    if (from === 'improvround') {
+      improvRound.current = null;
+      return go('skills');
+    }
     if (from === 'check') {
       // SPEC-PATH-ROLE §4: the checkpoint's technique part — a drill counts when it had a clean take at the target
       // tempo during the part. The checkpoint's stars = the lower of its two parts; the technique part marks the unit's
@@ -4839,7 +4914,7 @@ export function App() {
     const tg = l.planTarget;
     if (tg.kind === 'piece') return openLibraryInCoach(tg.piece);
     if (tg.kind !== 'key') return;
-    if (l.f.module === 'improv') return go('improv');
+    if (l.f.module === 'improv') return s.activeCourse === 'keys' ? openImprovDrills() : go('improv');
     const item = l.f.item;
     const f = item ? familyById((progress.drillItems?.[item]?.family ?? item.split(':')[0]) as FamilyId) : undefined;
     const keyOrder = drillSettingsOf(s).keyOrder;
@@ -5608,6 +5683,8 @@ export function App() {
       improvKeyNext.current = b.target.root !== undefined ? improvRootOf({ root: b.target.root, group: b.target.group ?? 'major' }) : null;
       improvStyleNext.current = b.target.style ?? null;
       tasteBand.current = false;
+      // SPEC-IMPROV-FOLD D6 (the piano): no studio part; a block planned before the fold opens the one take's family
+      if (mode === 'improv' && s.activeCourse === 'keys') return openImprovDrills();
       if (mode === 'improv') {
         improvInit.current = null;
         improvWorkout.current = true;
@@ -7212,24 +7289,11 @@ export function App() {
             chartReturn.current = !!engineArg(location.hash);
             go('drills');
           }}
-          onImprov={(score, bpm, chords, level, challenge, channel, take) => {
+          onImprov={(score, bpm) => {
             // an "improvise under rules" assignment: the take is the submission (a hand-in, not credit)
             if (activeAssign.current?.a.kind === 'chart' && activeAssign.current.a.ref?.startsWith('rules:')) submitAssign(score, { bpm, rules: true });
-            // Jam (Q4): a chart that is not an improvisation level's stage earns nothing
-            if (!level) return;
-            noteChannel(channel ?? 'page-known');
-            if (challenge && score > (s.challengeBest?.[challenge] ?? -1)) updateSettings({ challengeBest: { ...(s.challengeBest ?? {}), [challenge]: score } });
-            if (level && score > (s.improvBest?.[level] ?? -1)) updateSettings({ improvBest: { ...(s.improvBest ?? {}), [level]: score } });
-            // SPEC-SKILLS-FIX §3.1: an improvisation level's chart (as written or transposed) under its rules is a block take
-            const lvN = level ? IMPROV_LEVELS.find((x) => x.id === level)?.n : undefined;
-            const lvKey = lvN !== undefined && take ? levelKeyOfText(lvN, take.text) : null;
-            if (lvN !== undefined && take && lvKey !== null) void writeBlockTake({ mode: 'rules', course: wCourse, level: lvN, key: lvKey, notes: take.notes, bpm, bars: take.bars, score, midi: take.midi }).then((r) => r && setProgress(r.progress));
-            // SPEC-BADGES F10: the chorus fact, gated outside the improvBest comparison
-            if (level && score >= 0.9) void store.recordChorus(level, score).then(setProgress);
-            const lv = level ? IMPROV_LEVELS.find((x) => x.id === level)?.n ?? 0 : 0;
-            void store
-              .recordRatingEvents([{ id: `improv:chart:${Date.now()}`, src: 'chart', skill: 'improv', difficulty: Math.round((lv ? 900 + lv * 55 : 1050 + Math.min(200, chords * 15)) + Math.max(0, bpm - 90) * 2), correct: score >= 0.6, score, at: new Date().toISOString() }])
-              .then(setProgress);
+            // SPEC-IMPROV-FOLD §4 (owner 2026-12-20): the chart player is Play-along: ungraded, no rating, XP, block take or
+            // best on any chart (the ladder's charts are graded as engine takes, Drills › Improvisation)
           }}
         />}
       {route === 'tuner' && <Tuner lang={s.uiLang} settings={s} onChange={updateSettings} onBack={() => go(toolFrom.current)} />}

@@ -41,7 +41,8 @@ export const COURSE_ROWS: Record<CourseId, string[]> = {
   ear: ['lessons', 'repertoire', 'puzzle', 'games'],
   voice: ['drills', 'licks', 'repertoire', 'games'],
   // IA 2026-12-07 (owner preview): keys also studies — Lessons and the Progression of the day under "Study".
-  keys: ['drills', 'licks', 'repertoire', 'improv', 'games', 'lessons', 'puzzle'],
+  // SPEC-IMPROV-FOLD D5 (owner 2026-12-20): no Improvise place on the piano — its one take lives in Drills › Improvisation
+  keys: ['drills', 'licks', 'repertoire', 'games', 'lessons', 'puzzle'],
   guitar: ['drills', 'licks', 'repertoire', 'improv', 'games'],
   bass: ['drills', 'licks', 'repertoire', 'improv', 'games'],
   drums: ['drills', 'repertoire', 'games', 'improv'],
@@ -59,7 +60,7 @@ export const JAZZ_ROWS: Record<CourseId, string[] | null> = {
 };
 /** The tools a course's strip shows, in their order (navRegistry.ts: the Practice tools strip, the side menu and the menu
  *  sheet all read this, then "All tools"). The kit has no pitch to tune or drone under. */
-export type ToolId = 'tuner' | 'chordfinder' | 'chordbuilder' | 'metronome' | 'drone' | 'groove' | 'slowdown' | 'mixer';
+export type ToolId = 'tuner' | 'chordfinder' | 'chordbuilder' | 'metronome' | 'drone' | 'groove' | 'slowdown' | 'mixer' | 'charts';
 /** A course's own navigation (owner 2026-12-04: the side menu always matches the screens' menus): its tools, the places
  *  it adds after its rows (none since IA 2026-12-07: the classical library is Repertoire's Classical tab, RepTabs.tsx), and the screen its Drills
  *  place opens (the voice's drills are the vocal programs). */
