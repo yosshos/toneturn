@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.238.0',
+    date: '2026-12-20',
+    en: ['Repertoire: your level and each sub-area first, with a bar of slots (learned, in progress, missing)', 'My pieces: in progress then learned, newest first; remove a piece from In progress with the x, progress kept', 'Jazz tab is standards only; ragtime pieces count as classical pieces; Classical opens first', 'Today screen and daily workout controls in the unified design'],
+    he: ['רפרטואר: קודם הרמה שלך וכל תת-תחום, עם פס משבצות (נלמדה, בעבודה, חסרה)', 'היצירות שלי: בעבודה ואחר כך נלמדו, מהאחרונה; אפשר להסיר יצירה מבעבודה עם ה-x, וההתקדמות נשמרת', 'טאב הג׳אז הוא סטנדרטים בלבד; יצירות רגטיים נחשבות יצירות קלאסיות; הקלאסי נפתח קודם', 'מסך היום ופקדי האימון היומי בעיצוב האחיד'],
+  },
+  {
     version: '0.237.1',
     date: '2026-12-20',
     en: ['Daily workout: the old improvisation studio is out of the piano plan, sight-reading ends when its block time is up, Repertoire opens the piece in progress straight away', 'Pause stops the clock; minutes between blocks are exact; no level check inside the workout', 'Sight-reading passages stay at your level', 'After a miss on an exercise you return to later, the return is never faster than the miss', 'Piano sounds load gradually so the first take does not freeze', 'Design groundwork: one source for colours, sizes and spacing (no visible change)'],
