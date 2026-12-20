@@ -1229,8 +1229,6 @@ export const extendBlock = (r: WorkoutRun, min = 2): WorkoutRun => ({ ...r, bloc
 
 // ---------------------------------------------------------------- between blocks (§5, W20)
 
-/** The countdown before the next block starts on its own (§5). */
-export const BETWEEN_S = 3;
 /** How long the player must be still (no tap, key, MIDI or heard note) before a run-out block hands over (§5). */
 export const BETWEEN_QUIET_MS = 4000;
 /**

@@ -141,11 +141,22 @@ for (const lang of ['en', 'he'] as const) {
     if (lang === 'he') expect(await latinLeft(page, '.feedback, .replay-pair')).toEqual([]);
     // finish quickly: Continue, then skip the rest
     await page.locator('[data-continue]').click();
-    for (let i = 0; i < 30 && !(await page.locator('main[data-recap]').isVisible().catch(() => false)); i++) {
+    let missedIntro = 0;
+    for (let i = 0; i < 40 && !(await page.locator('main[data-recap]').isVisible().catch(() => false)); i++) {
+      // owner 2026-12-20: the lesson's mistakes are gone over INSIDE it, at its end ("Let's go over what you missed")
+      const intro = page.locator('[data-missed-intro]');
+      if (await intro.isVisible().catch(() => false)) {
+        missedIntro++;
+        await expect(intro).toContainText(lang === 'he' ? 'בואו נחזור על מה שהחמצתם' : "Let's go over what you missed");
+        await shot(page, `missed-intro-${lang}`);
+        await intro.locator('[data-handoff-go]').click();
+        continue;
+      }
       const skip = page.locator('.controls .ctl-btn').nth(1);
-      await skip.click({ timeout: 3000 }).catch(() => {});
-      await page.waitForTimeout(400);
+      await skip.click({ timeout: 700 }).catch(() => {}); // short: the missed-round page counts down by itself
+      await page.waitForTimeout(250);
     }
+    expect(missedIntro).toBe(1);
     await expect(page.locator('main[data-recap]')).toBeVisible({ timeout: 20_000 });
     // the streak does not cover the recap
     await page.waitForTimeout(1200);
@@ -168,12 +179,11 @@ for (const lang of ['en', 'he'] as const) {
       await page.locator('[data-recap-next]').click();
       await page.waitForTimeout(500);
     }
-    const drill = page.locator('[data-drill-these]');
-    await expect(drill).toBeVisible();
-    expect(Number(await drill.getAttribute('data-drill-these'))).toBeGreaterThanOrEqual(1);
-    await shot(page, `recap-drill-${lang}`);
-    await drill.click();
-    // the day's streak: a sheet after the recap; its Continue carries on with the drill
+    // no separate "Drill these" round any more: the mistakes round already ran, before this recap
+    await expect(page.locator('[data-drill-these]')).toHaveCount(0);
+    await shot(page, `recap-after-redo-${lang}`);
+    await page.locator('[data-recap-again]').first().click();
+    // the day's streak: a sheet after the recap; its Continue carries on
     const sheet = page.locator('[data-streak-sheet]');
     await expect(sheet).toBeVisible();
     await page.waitForTimeout(600);

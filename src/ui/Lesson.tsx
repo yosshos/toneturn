@@ -85,6 +85,8 @@ import { ReportButton } from './ReportProblem';
 import { setReportContext } from '../cloud/bugReport';
 import { isTypingTarget } from './typingTarget';
 import { longPad, noHyphenBreak } from './answerFit';
+import { Handoff, HANDOFF_HOLD_MS } from './handoff';
+import { countNoun } from '../engine/plural';
 
 /** §11.5: the answer tilt per area of the active course (the ledger's last 7 days; never blocks a lesson). */
 function lessonAreaTilt(course: CourseId | undefined, ratings: Ratings | undefined): Partial<Record<string, number>> {
@@ -137,10 +139,14 @@ interface Props {
   recent?: Partial<Record<string, boolean[]>>;
   /** Change a setting from inside the lesson (headphones confirmation, spec AE R2). */
   onSettings?: (p: Partial<Settings>) => void;
+  /** A session the workout opened: its recap holds the shared hand-over (handoff.tsx) — the next block starts by itself. */
+  handoff?: { area: string; sub: string | null; minutesLeft: number; go: () => void; id: string };
+  /** The mistakes round at the end of a lesson (this screen is that round): when its last question is done, `onDone`. */
+  redo?: { onDone: () => void };
 }
 
-/** "Drill these N": at most this many missed items. */
-const DRILL_MAX = 5;
+/** The mistakes round at the end of a lesson: at most this many of the missed items. */
+const REDO_MAX = 5;
 
 /** A task that measures the voice itself (singing in tune, technique, agility): always sung, into the microphone. */
 const sungSkill = (q: Question) => !(q.kind === 'sing-seq' && q.play) && (['singing', 'technique', 'agility'].includes(questionSkill(q)) || /^p:(singing|technique|agility):/.test(q.id));
@@ -161,7 +167,7 @@ function lessonTakeInfo(q: Question | undefined, midiOn: boolean, plays: boolean
 }
 const targetMidiOf = (q: Question) => (q.kind === 'degree' || q.kind === 'sing' || q.kind === 'note-name' ? q.targetMidi : q.kind === 'sing-seq' || q.kind === 'sing-run' ? q.midis[0] : 60);
 
-export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit, onAgain, onNext, onProgress, lessonDef, sessionId: sessionIdIn, adapt, resume, onStep, onDone, nextLabel, secondary, stepOpen, ratings, playerName, onSettings, brief, briefSeen, onKeepStep, onFullPractice, recent }: Props) {
+export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit, onAgain, onNext, onProgress, lessonDef, sessionId: sessionIdIn, adapt, resume, onStep, onDone, nextLabel, secondary, stepOpen, ratings, playerName, onSettings, brief, briefSeen, onKeepStep, onFullPractice, recent, handoff, redo }: Props) {
   const [phones, setPhones] = useState(!!settings.headphones);
   const ctrlRef = useRef<LessonController | null>(null);
   const [change, setChange] = useState<{ change: RatingChange; peakBefore: number | null } | null>(null);
@@ -169,8 +175,11 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
   const [streakMoment, setStreakMoment] = useState<{ before: number; after: StreakState; gems: number } | null>(null);
   // Slice 7: the recap exit waiting behind the streak sheet, and the "Drill these N" session.
   const [streakThen, setStreakThen] = useState<(() => void) | null>(null);
-  const [drill, setDrill] = useState<{ n: number; def: LessonDef } | null>(null);
-  const drillable = lessonId !== 'placement' && !lessonDef?.exam && lessonDef?.id !== 'placement';
+  // Owner 2026-12-20 (Duolingo style): the mistakes of a lesson are gone over INSIDE it, at its end — "Let's go over what you
+  // missed" announces them, the round re-asks them, then the recap. Never a separate Continue round later in the workout.
+  const [redoPhase, setRedoPhase] = useState<'idle' | 'run' | 'done'>('idle');
+  const [redoDef, setRedoDef] = useState<LessonDef | null>(null);
+  const redoable = !redo && lessonId !== 'placement' && !lessonDef?.exam && lessonDef?.id !== 'placement';
   // TV §4.2 step 5: Find my level's row is always the Ear test's (`test-ear-c-<ts>`), whatever the active course
   const sessionId = useMemo(() => sessionIdIn ?? (lessonId === 'placement' || lessonDef?.id === 'placement' ? testSessionId('ear', true) : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`), []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!ctrlRef.current) {
@@ -290,6 +299,10 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
   }
   const ctrl = ctrlRef.current;
   const v = useSyncExternalStore(ctrl.subscribe, ctrl.getView);
+  // the mistakes round is finished with its last question: back to the lesson's recap (its own result was written by onComplete)
+  useEffect(() => {
+    if (redo && v.stage === 'complete') redo.onDone();
+  }, [redo, v.stage]);
   // SPEC-SUNG-TIME §4.4.4: once, while singing on the click without headphones
   const hpHint = useHeadphoneHint(!!v.singPulse && !SIMULATED);
   // The AI teacher (SPEC-AI §9): "Explain more" after a miss or on the brief, a hint before answering in practice.
@@ -414,42 +427,52 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
     return null;
   };
   const meta = LESSON_META[lesson.id];
+  const L2: 'en' | 'he' = lang === 'he' ? 'he' : 'en';
   const q = v.question;
   const bb = displayNote({ letter: 'B', acc: -1 }, nm, lang);
 
   if (v.stage === 'complete') {
-    // Slice 7: "Drill these N" — a short session of this one's misses, run in place (its own recap, Again = once more).
-    if (drill) {
+    // The mistakes round, when this screen IS that round: its last question done, the lesson's recap comes back.
+    if (redo) return null;
+    const missedQs = redoable ? v.session.lesson.questions.filter((_, i) => ['revealed', 'correct-retry'].includes(v.session.records[i]?.outcome)).slice(0, REDO_MAX) : [];
+    if (missedQs.length && redoPhase !== 'done') {
+      const def: LessonDef = redoDef ?? { id: 'review', version: 1, skill: v.session.lesson.skill, scoring: v.session.lesson.scoring, intro: [], questions: missedQs };
+      if (redoPhase === 'run')
+        return (
+          <LessonScreen
+            key="redo"
+            t={t}
+            lessonId={lessonId}
+            lessonDef={def}
+            settings={settings}
+            autoStart
+            briefSeen
+            onMode={onMode}
+            onExit={onExit}
+            onAgain={() => undefined}
+            onNext={null}
+            onProgress={onProgress}
+            ratings={ratings}
+            playerName={playerName}
+            onSettings={onSettings}
+            recent={recent}
+            redo={{ onDone: () => setRedoPhase('done') }}
+          />
+        );
       return (
-        <LessonScreen
-          key={drill.n}
-          t={t}
-          lessonId={lessonId}
-          lessonDef={drill.def}
-          settings={settings}
-          autoStart
-          briefSeen
-          onMode={onMode}
-          onExit={onExit}
-          onAgain={() => setDrill((d) => (d ? { ...d, n: d.n + 1 } : d))}
-          onNext={null}
-          onProgress={onProgress}
-          ratings={ratings}
-          playerName={playerName}
-          onSettings={onSettings}
-          recent={recent}
+        <MissedIntro
+          lang={L2}
+          n={missedQs.length}
+          onGo={() => (setRedoDef(def), setRedoPhase('run'))}
+          onSkip={() => setRedoPhase('done')}
         />
       );
     }
-    const missedQs = drillable ? v.session.lesson.questions.filter((_, i) => ['revealed', 'correct-retry'].includes(v.session.records[i]?.outcome)).slice(0, DRILL_MAX) : [];
     // The streak moment waits until the recap is done: the recap's exit opens it as a sheet, its Continue carries on.
     const gate = (fn: () => void) => () => (streakMoment ? setStreakThen(() => fn) : fn());
-    const drillOpen = missedQs.length
-      ? { n: missedQs.length, open: gate(() => setDrill({ n: 0, def: { id: 'review', version: 1, skill: v.session.lesson.skill, scoring: v.session.lesson.scoring, intro: [], questions: missedQs } })) }
-      : undefined;
     return (
       <>
-        <LessonDebrief covered={!!streakThen} t={t} view={v} settings={settings} onReplay={(i) => ctrl.replayQuestion(i)} onCompare={(i) => ctrl.compareQuestion(i)} onAgain={gate(onAgain)} onHome={gate(onExit)} onNext={onNext && gate(onNext)} nextLabel={nextLabel} secondary={secondary && { label: secondary.label, open: gate(secondary.open) }} stepOpen={stepOpen && { open: gate(stepOpen.open) }} rating={change} xpTotals={xpTotals} playerName={playerName ?? null} drill={drillOpen} />
+        <LessonDebrief covered={!!streakThen} t={t} view={v} settings={settings} onReplay={(i) => ctrl.replayQuestion(i)} onCompare={(i) => ctrl.compareQuestion(i)} onAgain={gate(onAgain)} onHome={gate(onExit)} onNext={onNext && gate(onNext)} nextLabel={nextLabel} secondary={secondary && { label: secondary.label, open: gate(secondary.open) }} stepOpen={stepOpen && { open: gate(stepOpen.open) }} rating={change} xpTotals={xpTotals} playerName={playerName ?? null} handoff={handoff ? <Handoff key={handoff.id} lang={L2} area={handoff.area} sub={handoff.sub} minutesLeft={handoff.minutesLeft} holdMs={HANDOFF_HOLD_MS} goLabel={false} onGo={gate(handoff.go)} /> : undefined} />
         {streakMoment && streakThen && (
           <StreakAfterSheet
             t={t}
@@ -1806,6 +1829,23 @@ function briefInput(q: Question | undefined, voiceMode: boolean): InputCheckMode
   const sung = !!q && (q.kind === 'sing' || q.kind === 'sing-seq' || q.kind === 'sing-run');
   if (sung) return isMidiEnabled() && !sungSkill(q) ? 'midi' : 'mic';
   return voiceMode ? 'mic' : null;
+}
+
+/** The page between a lesson's last question and its mistakes round: what comes next, counting down by itself. */
+function MissedIntro({ lang, n, onGo, onSkip }: { lang: 'en' | 'he'; n: number; onGo: () => void; onSkip: () => void }) {
+  const he = lang === 'he';
+  const title = he ? 'בואו נחזור על מה שהחמצתם' : "Let's go over what you missed";
+  return (
+    <main className="lesson missed-intro" data-missed-intro={n} dir={he ? 'rtl' : 'ltr'}>
+      <section className="stage">
+        <small className="ex-kicker">{he ? 'חזרה על הטעויות' : 'Your mistakes'}</small>
+        <h1 className="stage-title" dir="auto">
+          {title}
+        </h1>
+        <Handoff lang={lang} kicker={he ? 'מתחילים:' : 'Starting:'} area={countNoun(n, 'exercises', lang)} plain line={title} seconds={3} onGo={onGo} onStay={onSkip} goLabel={he ? 'להתחיל עכשיו' : 'Start now'} stayLabel={he ? 'לדלג' : 'Skip'} />
+      </section>
+    </main>
+  );
 }
 
 /** The brief before a topic exercise: never starts playing on its own. */
