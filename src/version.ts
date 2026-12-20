@@ -18,6 +18,18 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.236.0',
+    date: '2026-12-20',
+    en: ['Piano and other instrument courses: questions whose answer is notes are answered by playing them (e.g. the 3rd, 2nd and 1st degrees of D major: play F sharp, E, D)', 'Lesson controls in the new design'],
+    he: ['קורס פסנתר ושאר קורסי הכלים: שאלות שהתשובה עליהן היא תווים עונים בנגינה (למשל הדרגה השלישית, השנייה והראשונה ברה מז׳ור: לנגן פה דיאז, מי, רה)', 'כפתורי השיעור בעיצוב החדש'],
+  },
+  {
+    version: '0.235.1',
+    date: '2026-12-20',
+    en: ['Long-short (dotted) patterns: the app names the real fault (about 2:1 instead of 3:1) and holds the tempo instead of dropping it', 'Triplet exercises: the last beat stays a triplet with a tie, no more stray 16ths', 'Sight-reading: the next passage starts by itself, no Play press between passages'],
+    he: ['תבניות ארוך-קצר (מנוקד): האפליקציה אומרת מה באמת קרה (בערך 2:1 במקום 3:1) ומחזיקה את הטמפו במקום להוריד', 'תרגילי טריולות: הפעמה האחרונה נשארת טריולה עם קשת, בלי שש-עשריות מיותרות', 'קריאה ממבט ראשון: הקטע הבא מתחיל לבד, בלי ללחוץ פליי בין קטעים'],
+  },
+  {
     version: '0.235.0',
     date: '2026-12-20',
     en: ['Daily workout runs as one session: after a block a short countdown starts the next, and Toni says what comes next', 'Missed items are reviewed at the end of the lesson itself; no repeated rounds; no double intro screens', 'No more tiny blocks; on the improvisation and piece screens a strip shows the time left, and a take is never cut', 'Ear exercises: the same count-in as everywhere, the pitch line stays on screen, real note names (D flat, F sharp), spoken note sequences are understood, instant feedback when finding notes'],

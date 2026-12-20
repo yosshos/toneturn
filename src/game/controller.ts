@@ -75,6 +75,7 @@ import {
   parseAnswer,
   partialText,
   RAPID_MS,
+  answerChannel,
   retryText,
   revealText,
   roundPrompt,
@@ -636,7 +637,8 @@ export class LessonController {
       this.emit('access-error', r.error);
       return false;
     }
-    const needsSpeech = this.s.lesson.questions.some((q) => q.kind !== 'sing' && q.kind !== 'sing-seq' && q.kind !== 'sing-run' && q.kind !== 'rhythm-read');
+    // a note answer in an instrument course is played (answerChannel), never spoken: it needs no recogniser
+    const needsSpeech = this.s.lesson.questions.some((q) => q.kind !== 'sing' && q.kind !== 'sing-seq' && q.kind !== 'sing-run' && q.kind !== 'rhythm-read' && answerChannel(q, this.cfg.course) !== 'play');
     if (needsSpeech && !this.ad.stt.isSupported()) {
       const error: AccessError = { stage: 'recognition', code: 'unsupported', raw: 'SpeechRecognition is not available' };
       this.patch({ mic: 'off', error });
@@ -667,7 +669,7 @@ export class LessonController {
   private nextRoundPrompt(): string | null {
     if (this.hooks.adapt) return null;
     const nq = this.s.lesson.questions[this.s.index + 1];
-    return nq ? roundPrompt(nq, this.cfg.outputLang, this.cfg.naming, this.s.index + 2) : null;
+    return nq ? roundPrompt(nq, this.cfg.outputLang, this.cfg.naming, this.s.index + 2, this.cfg.course) : null;
   }
   /** The question whose round prompt was already said with the last take's feedback (-1 = none). */
   private promptSaid = -1;
@@ -779,7 +781,7 @@ export class LessonController {
       // Buttons mode reads the question on screen; the spoken round prompt is for hands-free Voice mode (0.50.2).
       // rapid-fire: the ask is said once, on the first note (the screen shows the rest at once)
       const rapidAgain = isRapidFire(q) && this.s.index > 0 && isRapidFire(this.s.lesson.questions[this.s.index - 1]);
-      if (!opts.replayOnly && !this.quiet && !rapidAgain && this.promptSaid !== this.s.index) await this.say(roundPrompt(q, l, this.cfg.naming, this.s.index + 1), signal);
+      if (!opts.replayOnly && !this.quiet && !rapidAgain && this.promptSaid !== this.s.index) await this.say(roundPrompt(q, l, this.cfg.naming, this.s.index + 1, this.cfg.course), signal);
       this.promptSaid = -1;
       // SPEC-EAR-SUNG-CHORD §3.2.4: the staff is on screen before the first sound (≤ 1.5 s; then the stand-in stays)
       if (this.cfg.waitForStaff && (q.kind === 'sing-seq' || q.kind === 'sing-run') && seqPulse(q) !== null) {
@@ -1363,7 +1365,8 @@ export class LessonController {
 
       // R11: notes placed at an exact pitch (neck, staff) can't be spoken: those wait for the surface even in voice mode.
       // A written bar is picked by tapping it, never by saying "ta ti-ti" (owner 2026-11-19).
-      if (this.view.mode === 'buttons' || this.view.needsListenTap || (q.kind === 'place' && q.match === 'exact') || q.kind === 'grid' || q.kind === 'rhythm-dict') {
+      // Owner 2026-12-20: in an instrument course a note answer is PLAYED on the shared note input (answerChannel), never said.
+      if (this.view.mode === 'buttons' || this.view.needsListenTap || (q.kind === 'place' && q.match === 'exact') || q.kind === 'grid' || q.kind === 'rhythm-dict' || answerChannel(q, this.cfg.course) === 'play') {
         this.setSession(newTurn(this.s, 'listening'), { mic: 'off' });
         const r = await this.waitFor(signal);
         if (r.kind === 'listen') {

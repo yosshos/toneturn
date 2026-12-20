@@ -126,6 +126,9 @@ if (import.meta.env.DEV && location.hash.startsWith('#/dev/glyphs')) {
 } else if (import.meta.env.DEV && location.hash.startsWith('#/dev/badges')) {
   // Dev-only: SPEC-BADGES v14, the badge card, a queued card and the shelf's v14 tiles (#/dev/badges?v=card|queue|shelf).
   void import('./ui/dev/BadgeGallery').then(({ BadgeGallery }) => createRoot(document.getElementById('root')!).render(<BadgeGallery />));
+} else if (import.meta.env.DEV && location.hash.startsWith('#/dev/lesson')) {
+  // Dev-only: the real lesson screen on one item (#/dev/lesson?s=play|count|low|flat|rapid&course=keys&lang=he), for screenshots.
+  void import('./ui/dev/LessonGallery').then(({ LessonGallery }) => createRoot(document.getElementById('root')!).render(<LessonGallery />));
 } else if (import.meta.env.DEV && location.hash.startsWith('#/dev/elements')) {
   // Dev-only: the studio design elements (#/dev/elements), for screenshots.
   void import('./ui/studio/ElementsGallery').then(({ ElementsGallery }) => createRoot(document.getElementById('root')!).render(<ElementsGallery />));

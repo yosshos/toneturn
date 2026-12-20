@@ -3,7 +3,7 @@
 
 import { readChord } from '../engine/voicing';
 import { LineIcon } from './LineIcon';
-import { IconButton } from './kit';
+import { Button, IconButton } from './kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { midi as midiIn } from '../speech/midi';
 import { BrowserPitchCapture } from '../speech/pitchCapture';
@@ -28,6 +28,8 @@ const T = {
   clear: { en: 'Clear', he: 'ניקוי' },
   play: { en: 'Play mine', he: 'נגנו את שלי' },
   playIn: { en: 'Play it on my instrument', he: 'לנגן על הכלי שלי' },
+  singIn: { en: 'Sing it into the microphone', he: 'לשיר למיקרופון' },
+  singListening: { en: 'Listening — sing one note at a time', he: 'מקשיבים — שירו צליל אחד בכל פעם' },
   listening: { en: 'Listening — play one note at a time', he: 'מקשיבים — נגנו צליל אחד בכל פעם' },
   stopPlay: { en: 'Stop listening', he: 'להפסיק להקשיב' },
   strumIn: { en: 'Strum it on my guitar', he: 'לפרוט על הגיטרה שלי' },
@@ -559,7 +561,7 @@ function neckTuning(q: PlaceQuestion, s: Settings): Tuning {
  * Enter notes for a place question on the neck, keys or staff; ✓ submits the canonical key (placeKey).
  * After the answer (`result`), the entered notes are coloured by their marks and the right notes are shown.
  */
-export function PlaceSurfaceView({ q, settings, lang, disabled, onSubmit, result }: { q: PlaceQuestion; settings: Settings; lang: Lang; disabled: boolean; onSubmit: (key: string) => void; result?: string | null }) {
+export function PlaceSurfaceView({ q, settings, lang, disabled, onSubmit, result, sung }: { q: PlaceQuestion; settings: Settings; lang: Lang; disabled: boolean; onSubmit: (key: string) => void; result?: string | null; /** The Voice course answers a note question by singing it: the microphone follows the voice, not an instrument. */ sung?: boolean }) {
   const surface = surfaceFor(q, settings);
   const givenFirst = q.surface === 'staff' || surface === 'staff' ? (q.given?.midis ?? []).filter((m) => q.target.includes(m)).slice(0, 1) : [];
   const [notes, setNotes] = useState<{ midi: number; dur?: number; at?: { str: number; fret: number } }[]>(() => givenFirst.map((m, i) => ({ midi: m, dur: q.durs?.[i] })));
@@ -594,7 +596,7 @@ export function PlaceSurfaceView({ q, settings, lang, disabled, onSubmit, result
   // Owner 2026-11-13: a chord question on the keys could only be answered with the mouse. With MIDI on, the keys are
   // always live (no button) for chords and lines alike; a full answer submits itself.
   const midiLive = !disabled && !!settings.midiInput;
-  const canPlay = !disabled && q.as === 'seq' && !settings.midiInput && !!inst && inst !== 'voice';
+  const canPlay = !disabled && q.as === 'seq' && !settings.midiInput && (sung || (!!inst && inst !== 'voice'));
   const [playing, setPlaying] = useState(false);
   const addRef = useRef(add);
   addRef.current = add;
@@ -783,10 +785,13 @@ export function PlaceSurfaceView({ q, settings, lang, disabled, onSubmit, result
   return (
     <div className={`place-surface surface-${surface}`}>
       {body}
-      <p className="place-list" aria-live="polite">
-        <span>{T.entered[lang]}: </span>
-        <span dir="ltr">{notes.length ? notes.map((n) => (q.match === 'pc' ? NAMES[n.midi % 12] : midiName(n.midi))).join(' · ') : T.none[lang]}</span>
-      </p>
+      {/* once answered, the surface shows the right notes: an empty "your notes" line would say nothing was played */}
+      {!(result && !notes.length) && (
+        <p className="place-list" aria-live="polite">
+          <span>{T.entered[lang]}: </span>
+          <span dir="ltr">{notes.length ? notes.map((n) => (q.match === 'pc' ? NAMES[n.midi % 12] : midiName(n.midi))).join(' · ') : T.none[lang]}</span>
+        </p>
+      )}
       {canStrum && (
         <div className="place-play place-strum">
           <button type="button" className={`btn small ${strumming ? 'primary' : ''}`} aria-pressed={strumming} onClick={() => (setStrumMsg(null), setStrumming((v) => !v))}>
@@ -807,11 +812,11 @@ export function PlaceSurfaceView({ q, settings, lang, disabled, onSubmit, result
       {canPlay && (
         <div className="place-play">
           <button type="button" className={`btn small ${playing ? 'primary' : ''}`} aria-pressed={playing} onClick={() => setPlaying((v) => !v)}>
-            {playing ? T.stopPlay[lang] : T.playIn[lang]}
+            {playing ? T.stopPlay[lang] : sung ? T.singIn[lang] : T.playIn[lang]}
           </button>
           {playing && (
             <small className="field-hint" role="status">
-              {T.listening[lang]} {!settings.midiInput && T.mute[lang]}
+              {sung ? T.singListening[lang] : T.listening[lang]} {!settings.midiInput && !sung && T.mute[lang]}
             </small>
           )}
         </div>
@@ -819,16 +824,16 @@ export function PlaceSurfaceView({ q, settings, lang, disabled, onSubmit, result
       {!disabled && (
         <div className="place-actions">
           {/* SPEC-DESIGN-PASS §6.5: one secondary style (the tonal pill of Repeat / Skip), Clear an icon button, Done the primary */}
-          <button type="button" className="btn small ctl-btn" onClick={() => setNotes((xs) => (xs.length > givenFirst.length ? xs.slice(0, -1) : xs))} data-place-undo="1">
+          <Button size="md" variant="tonal" className="ctl-btn" onClick={() => setNotes((xs) => (xs.length > givenFirst.length ? xs.slice(0, -1) : xs))} data-place-undo="1">
             ↶ {T.undo[lang]}
-          </button>
+          </Button>
           <IconButton icon={<LineIcon k="eraser" size={18} />} label={T.clear[lang]} className="place-clear" onClick={() => setNotes((xs) => xs.slice(0, givenFirst.length))} data-place-clear="1" />
-          <button type="button" className="btn small ctl-btn" disabled={!notes.length} onClick={() => sound(notes.map((n) => n.midi), 0.42, q.as === 'set' && surface !== 'staff')}>
-            <Icon k="play" /> {T.play[lang]}
-          </button>
-          <button type="button" className="btn primary place-done" disabled={!notes.length} onClick={submit}>
+          <Button size="md" variant="tonal" className="ctl-btn" disabled={!notes.length} icon={<Icon k="play" />} onClick={() => sound(notes.map((n) => n.midi), 0.42, q.as === 'set' && surface !== 'staff')}>
+            {T.play[lang]}
+          </Button>
+          <Button size="md" variant="primary" className="place-done" disabled={!notes.length} onClick={submit}>
             ✓ {T.done[lang]}
-          </button>
+          </Button>
         </div>
       )}
     </div>
