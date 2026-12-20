@@ -35,7 +35,7 @@ function rounds(d: Drill): Grouped | null {
   for (const [a, b] of d.listen.windows) {
     const idx: number[] = [];
     d.listen.notes.forEach((n, i) => {
-      if (n.midi.length === 1 && n.inst !== 'bass' && n.beat >= a - 1e-6 && n.beat < b - 1e-6) idx.push(i);
+      if (n.midi.length === 1 && n.beat >= a - 1e-6 && n.beat < b - 1e-6) idx.push(i);
     });
     if (idx.length) call.push(idx.sort((x, y) => d.listen!.notes[x].beat - d.listen!.notes[y].beat));
   }

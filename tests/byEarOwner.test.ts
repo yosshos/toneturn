@@ -52,16 +52,17 @@ describe('by-ear call: one rule (the fresh slot\'s) opens it, in the key matrix 
 
   it('a qualified learner keeps the by-ear block: only steps up to the melody level + 1, each with its prerequisites', () => {
     const items = qualified();
-    for (const melodic of [1, 4, 8]) {
+    for (const melodic of [1, 4, 6]) {
       const cells = callCells(keyMatrix(fams, 8, items, { instrument: 'piano', gates: gatesAll(8, { melodic }) }));
-      const steps = new Set(cells.map((c) => c.rung));
-      for (const id of steps) {
+      // (the minor row keeps its chord-tone bar to T7: byEarFresh G17)
+      const steps = new Set(cells.filter((c) => c.group === 'major').map((c) => c.rung));
+      for (const id of new Set(cells.map((c) => c.rung))) {
         expect(contentTier(id)!, `${id} at melodic ${melodic}`).toBeLessThanOrEqual(melodic + 1);
         for (const c of cells.filter((x) => x.rung === id)) expect(earPrereqMet(id, c.root, c.group === 'minor', items), id).toBe(true);
       }
-      // the first jazz line (T4) from melodic 3 until the approach notes (T5) take its place, the enclosure (T6) only from melodic 5
-      expect(steps.has('k-phrase-1'), `melodic ${melodic}`).toBe(melodic >= 3 && melodic <= 4);
-      expect(steps.has('k-phrase-3'), `melodic ${melodic}`).toBe(melodic >= 5 && melodic < 6);
+      // one step at the learner's melody level: the first jazz line at 4, the enclosure only at 6 (with its prerequisites played)
+      expect(steps.has('k-phrase-1'), `melodic ${melodic}`).toBe(melodic === 4);
+      expect(steps.has('k-phrase-3'), `melodic ${melodic}`).toBe(melodic === 6);
     }
   }, 300_000);
 

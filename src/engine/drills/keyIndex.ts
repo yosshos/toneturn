@@ -757,7 +757,7 @@ export type OpenKeyOpts = {
  * workout's Technique block and the key session's rung picks leave it out — a tier rule alone served an enclosure call to a
  * learner who had only done the first echoes.
  */
-export const isEarCallRung = (r: { block: string; ear?: string }, inst: LadderInst): boolean => r.block === 'R' && !r.ear && inst === 'piano';
+export const isEarCallRung = (r: { block: string; ear?: string; fam?: string }): boolean => r.block === 'R' && !r.ear && r.fam === 'k-phrase';
 
 /**
  * B3 §3.3: does a piano rung open at the learner's level in its sub-area — its level (content tier, never below its min)
@@ -772,7 +772,7 @@ export const isEarCallRung = (r: { block: string; ear?: string }, inst: LadderIn
 export function pianoRungGate(r: LadderRung, tier: number, gates: SubGates | undefined, jazz: boolean, tracks?: CourseTracks): number | null {
   const sub = STEP_SUB[r.id] as PianoSubId | undefined;
   // the by-ear call follows its sub-area's window like every rung (owner 2026-12-20); hear-and-continue keeps the tier rule
-  if ((r.block === 'R' && !isEarCallRung(r, 'piano')) || !sub) return null;
+  if ((r.block === 'R' && !isEarCallRung(r)) || !sub) return null;
   const g = gateOf(gates, sub, tier, itemTrack(r.id));
   const w = subWindow(sub, g, tracks?.tracks);
   if (!w) return -1;
@@ -781,7 +781,9 @@ export function pianoRungGate(r: LadderRung, tier: number, gates: SubGates | und
   // no stretch (open at the gate itself): the later rungs (the Aeolian, melodic minor, the modes: owner, a beginner never
   // gets melodic minor or the modes, the Aeolian from its own level, a focus never opens them earlier) and the spine (the
   // harmonised 3rds / triads / 7ths, §3.3 "stays a special case": it is in every session, so never above the level)
-  const atGate = (r.jazz && !jazz) || !!r.mode || r.block === 'S';
+  // (and the by-ear call: one step at the melody-by-ear level, the next opens at the next level — the fresh slot's own stretch is
+  // one more, earStepOpen)
+  const atGate = (r.jazz && !jazz) || !!r.mode || r.block === 'S' || isEarCallRung(r);
   const ok = lvl <= (atGate ? g : w.hi) && (until === undefined || g <= until);
   return ok ? g : -1;
 }
