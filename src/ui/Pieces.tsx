@@ -946,7 +946,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
                       <TitleText text={it.title[lang]} />
                     </b>
                     <small dir="auto">
-                      {it.composer[lang]} · <bdi>{catalogueText(it, lang)}</bdi>
+                      {it.composer[lang]} · <bdi dir="ltr">{catalogueText(it, lang)}</bdi>
                     </small>
                   </span>
                   <small>{pr?.done ? <PieceMark k={pr.full ? 'full' : 'learned'} lang={lang} /> : pr?.stage ? STAGE_NAME[pr.stage][lang] : `${tx.grade} ${it.level}`}</small>

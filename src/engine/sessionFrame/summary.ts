@@ -246,6 +246,12 @@ export interface LessonInput {
   takes?: FrameTakes | null;
 }
 
+/** The lesson debrief's pace line: the goal in seconds and how many answers were on pace ("Your speed goal 2.5s · 3/5 on
+ *  pace"). A text for the frame's small line, which SessionFrame shows through HeText: in Hebrew the number with its unit
+ *  ("2.5s") is one isolate (isoLatin's RUN_RE), so it never reads "5s.2". */
+export const paceGoalLine = (word: string, goalMs: number, onPace: number, total: number, he: boolean): string =>
+  `${word} ${(goalMs / 1000).toFixed(1)}s · ${onPace}/${total} ${he ? 'בקצב' : 'on pace'}`;
+
 /** A lesson's questions for the session graph (owner 2026-12-20): right the first time (no hint) = clean, right later or
  *  after a hint = almost ("second try"), else not yet; questions still open are left out. */
 export function lessonTakes(records: readonly { outcome: string; hinted?: boolean; attempts: readonly { correct: boolean }[] }[]): FrameTakes | null {

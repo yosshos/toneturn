@@ -3,7 +3,7 @@
 // (docs/mockups/session-graph.html, docs/mockups/workout-map.html), for screenshots. Not in the app's flow.
 import { useEffect } from 'react';
 import type { Bi, Frame, FrameTake, FrameUnit } from '../../engine/sessionFrame/model';
-import { lessonFrame, summaryFrame, workoutFrame } from '../../engine/sessionFrame/summary';
+import { lessonFrame, paceGoalLine, summaryFrame, workoutFrame } from '../../engine/sessionFrame/summary';
 import { SessionFrame } from '../session/SessionFrame';
 import { WorkoutMap, type MapBlock } from '../WorkoutMap';
 
@@ -31,7 +31,7 @@ function piece(day6: boolean): Frame {
   const tempo = [60, 60, 63, 60, 63, 66, 60, 63, 66, 69, 60, 63, 66, 69, 63, 66, 69, 72];
   const r = res('accmacacmaccmaaccc');
   const list: FrameTake[] = bars.map((b, i) => ({ bars: day6 ? b + 16 : b, tempo: tempo[i] + (day6 ? 8 : 0), res: r[i] }));
-  const base = summaryFrame({ module: 'key', title: bi('Minuet in G major, BWV Anh. 114', 'מינואט בסול מז׳ור, \u2066BWV Anh. 114\u2069'), head: day6 ? [bi('+4 bars', '+4 תיבות'), bi('♩72 → ♩80', '♩72 ← ♩80'), bi('+3 at target', '+3 ביעד')] : [bi('+16 bars', '+16 תיבות'), bi('♩60 → ♩72', '♩60 ← ♩72')], effort: { minutes: day6 ? 27 : 24, takes: day6 ? 21 : 18, clean: day6 ? 14 : 9 } });
+  const base = summaryFrame({ module: 'key', title: bi('Minuet in G major, BWV Anh. 114', 'מינואט בסול מז׳ור, BWV Anh. 114'), head: day6 ? [bi('+4 bars', '+4 תיבות'), bi('♩72 → ♩80', '♩72 ← ♩80'), bi('+3 at target', '+3 ביעד')] : [bi('+16 bars', '+16 תיבות'), bi('♩60 → ♩72', '♩60 ← ♩72')], effort: { minutes: day6 ? 27 : 24, takes: day6 ? 21 : 18, clean: day6 ? 14 : 9 } });
   const sessions = day6 ? [0.12, 0.24, 0.31, 0.44, 0.55, 0.64].map((ready, i) => ({ i: i + 1, at: at(5 - i), ready, minutes: 24 })) : [{ i: 1, at: at(0), ready: 0.12, minutes: 24 }];
   return {
     ...base,
@@ -88,7 +88,7 @@ function ear(): Frame {
     xp: 45,
     medianMs: 2100,
     labels: { score: bi('Score', 'ציון'), stars: bi('Stars', 'כוכבים'), accuracy: bi('Right first time', 'נכון מיד'), xp: bi('XP', 'XP'), time: bi('Answer time', 'זמן תשובה') },
-    small: bi('Pace goal 2.5s · 26/30 on pace', 'יעד קצב 2.5s · 26/30 בקצב'),
+    small: bi(paceGoalLine('Pace goal', 2500, 26, 30, false), paceGoalLine('יעד קצב', 2500, 26, 30, true)),
     takes: { axis: 'question', list: r.map((x) => ({ res: x })) },
   });
   return { ...base, next: bi('Next time: minor 6th against major 6th, sung back', 'בפעם הבאה: סקסטה קטנה מול גדולה, עם שירה חוזרת') };
