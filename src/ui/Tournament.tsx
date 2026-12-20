@@ -1,4 +1,6 @@
 import { Icon } from './icons';
+import { AnswerGrid, AnswerTile } from './kit';
+import { tileCols } from './answerFit';
 import { G2Head } from './Flight';
 import { useStudioFrame } from './GameCover';
 import { GameDebrief } from './session/GameDebrief';
@@ -546,30 +548,32 @@ export function TournamentPlay({
           </span>
         </div>
         {split && v.stage !== 'countdown' && <p className="half-ask">{withNote(askTemplate(q, lang, nm), target, 'key' in q ? displayNote(q.key as PitchClass, nm, lang) : '')}</p>}
-        <div className={`answers n-${q.choices.length}`}>
+        <AnswerGrid cols={tileCols(q.choices.length)} className="game-ans">
           {q.choices.map((ch) => {
             const lb = choiceLabel(q, ch, lang, nm);
             const mine = locked === ch;
             const reveal = v.stage === 'reveal';
-            const cls = reveal ? (ch === q.answer ? 'right' : mine ? 'wrongpick' : '') : mine ? 'locked' : '';
+            const off = v.stage !== 'answering' || locked !== undefined;
+            const verdict = reveal ? (ch === q.answer ? 'right' : mine ? 'wrong' : null) : null;
             return (
-              <button
+              <AnswerTile
                 key={String(ch)}
-                className={`answer tone-${lb.tone} ${cls}`}
-                disabled={v.stage !== 'answering' || locked !== undefined}
+                state={verdict ?? (off && !mine ? 'dim' : 'idle')}
+                className={!reveal && mine ? 'locked' : undefined}
+                disabled={off}
                 onPointerDown={(e) => {
                   e.preventDefault();
                   c.answer(p, ch);
                 }}
                 data-player={p}
                 data-answer={String(ch)}
+                sub={lb.small || undefined}
               >
-                <b>{lb.big}</b>
-                <small>{lb.small}</small>
-              </button>
+                {lb.big}
+              </AnswerTile>
             );
           })}
-        </div>
+        </AnswerGrid>
         {v.stage === 'reveal' && res && (
           <p className={`half-result ${res.correct ? 'good' : ''}`} dir="ltr">
             {res.correct ? `+${res.points}` : res.answer === null ? t.timeUp : '0'}

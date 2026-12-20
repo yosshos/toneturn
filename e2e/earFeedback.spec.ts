@@ -63,7 +63,7 @@ async function openTopic(page: Page, lang: 'en' | 'he', topic: string, level: nu
 async function missOne(page: Page, lang: 'en' | 'he') {
   for (let k = 0; k < 30; k++) {
     if (await page.locator('main[data-recap]').isVisible().catch(() => false)) await openTopic(page, lang, 'basics-highlow', 1);
-    const btn = page.locator('.answers .answer').nth(k % 2 ? -1 : 0);
+    const btn = page.locator('.k-tiles .k-tile').nth(k % 2 ? -1 : 0);
     await expect(btn).toBeEnabled({ timeout: 20_000 });
     const pick = (await btn.getAttribute('data-answer')) ?? '';
     await btn.click();
@@ -74,12 +74,12 @@ async function missOne(page: Page, lang: 'en' | 'he') {
     ]).catch(() => 'none');
     if (res === 'retry') {
       // ✕ on the chosen wrong one, no ✓ anywhere yet (the right answer is not given away), no replay pair yet
-      await expect(page.locator(`.answer.is-wrong[data-answer="${pick}"] [data-ans-glyph="wrong"]`)).toBeVisible();
-      await expect(page.locator('[data-ans-glyph="right"]')).toHaveCount(0);
+      await expect(page.locator(`.k-tile[data-tile="wrong"][data-answer="${pick}"] .k-tile-mark`)).toBeVisible();
+      await expect(page.locator('[data-tile="right"] .k-tile-mark')).toHaveCount(0);
       await expect(page.locator('.replay-pair')).toHaveCount(0);
       await fits(page);
       await shot(page, `ear-retry-${lang}`);
-      const again = page.locator(`.answers .answer[data-answer="${pick}"]`);
+      const again = page.locator(`.k-tiles .k-tile[data-answer="${pick}"]`);
       await expect(again).toBeEnabled({ timeout: 20_000 });
       await again.click();
       await page.locator('.feedback.reveal').waitFor({ timeout: 10_000 });
@@ -89,7 +89,7 @@ async function missOne(page: Page, lang: 'en' | 'he') {
     // right: on to the next question (or the recap)
     await Promise.race([
       page.locator('main[data-recap]').waitFor({ timeout: 6000 }),
-      page.locator('.answers .answer:not(.is-right)').first().waitFor({ timeout: 6000 }),
+      page.locator('.k-tiles .k-tile:not([data-tile="right"])').first().waitFor({ timeout: 6000 }),
     ]).catch(() => {});
     await page.waitForTimeout(300);
   }
@@ -100,16 +100,16 @@ for (const lang of ['en', 'he'] as const) {
   test(`ear miss: Yours / Right replay and light the keyboard, ✓ / ✕ glyphs, recap drill, streak sheet after (${lang})`, async ({ page }) => {
     test.setTimeout(150_000);
     await openTopic(page, lang, 'basics-highlow', 1);
-    await expect(page.locator('.answers .answer').first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('.k-tiles .k-tile').first()).toBeVisible({ timeout: 20_000 });
     await fits(page);
     await shot(page, `ear-question-${lang}`);
     const pick = await missOne(page, lang);
     // ✓ on the right answer (teal), ✕ on the chosen wrong one (pink); ink glyphs, not colour alone
-    await expect(page.locator(`.answer.is-wrong[data-answer="${pick}"] [data-ans-glyph="wrong"]`)).toBeVisible();
-    await expect(page.locator('.answer.is-right [data-ans-glyph="right"]')).toBeVisible();
+    await expect(page.locator(`.k-tile[data-tile="wrong"][data-answer="${pick}"] .k-tile-mark`)).toBeVisible();
+    await expect(page.locator('.k-tile[data-tile="right"] .k-tile-mark')).toBeVisible();
     const bg = (sel: string) => page.locator(sel).first().evaluate((e) => getComputedStyle(e).backgroundColor);
-    await expect.poll(() => bg('.answer.is-right')).toBe('rgb(18, 201, 180)');
-    await expect.poll(() => bg('.answer.is-wrong')).toBe('rgb(226, 58, 90)'); // the studio raspberry wrong colour (--wrong, studio-elements.css)
+    await expect.poll(() => bg('.k-tile[data-tile="right"]')).toBe('rgb(18, 201, 180)');
+    await expect.poll(() => bg('.k-tile[data-tile="wrong"]')).toBe('rgb(226, 58, 90)'); // the studio raspberry wrong colour (--wrong, studio-elements.css)
     // the pair under the one-line card
     const pair = page.locator('.replay-pair');
     await expect(pair).toBeVisible();
@@ -152,7 +152,7 @@ for (const lang of ['en', 'he'] as const) {
         await intro.locator('[data-handoff-go]').click();
         continue;
       }
-      const skip = page.locator('.controls .ctl-btn').nth(1);
+      const skip = page.locator('.controls .lesson-ctl').nth(1);
       await skip.click({ timeout: 700 }).catch(() => {}); // short: the missed-round page counts down by itself
       await page.waitForTimeout(250);
     }
@@ -200,7 +200,7 @@ for (const lang of ['en', 'he'] as const) {
     await page.locator('[data-streak-continue]').click();
     await expect(sheet).toHaveCount(0);
     await expect(page.locator('main.lesson')).toBeVisible();
-    await expect(page.locator('.answers .answer').first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('.k-tiles .k-tile').first()).toBeVisible({ timeout: 20_000 });
     await shot(page, `drill-start-${lang}`);
   });
 

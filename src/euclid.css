@@ -84,7 +84,7 @@
 .rc-check {
   min-inline-size: 140px;
 }
-.answers .answer .rc {
+.lesson-ans .k-tile .rc {
   margin-inline: auto;
 }
 .choice-show .rc {

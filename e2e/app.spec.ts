@@ -16,7 +16,7 @@ async function correctDegree(page: Page): Promise<1 | 5> {
 
 async function pill(page: Page, i: number) {
   // a short read: inside expect.poll a missing pill (the recap already showing) must not block the poll
-  return page.locator('.pill').nth(i).getAttribute('class', { timeout: 1000 }).catch(() => null);
+  return page.locator('.round-dot').nth(i).getAttribute('class', { timeout: 1000 }).catch(() => null);
 }
 
 test.describe('home & language', () => {
@@ -57,9 +57,9 @@ test.describe('lesson', () => {
     await page.getByRole('button', { name: 'Or start from lesson 1' }).click();
     await page.getByRole('button', { name: 'Skip intro' }).click();
     for (let i = 0; i < 3; i++) {
-      await expect(page.locator('.pill').nth(i)).toHaveClass(/current/);
+      await expect(page.locator('.round-dot').nth(i)).toHaveClass(/current/);
       const d = await correctDegree(page);
-      const btn = page.locator(`.answer[data-answer="${d}"]`);
+      const btn = page.locator(`.k-tile[data-answer="${d}"]`);
       await expect(btn).toBeEnabled();
       await btn.click();
       await btn.click({ force: true, trial: false }).catch(() => {}); // a double tap must not double-score
@@ -119,7 +119,7 @@ test.describe('lesson', () => {
     await page.getByRole('button', { name: 'Or start from lesson 1' }).click();
     await page.getByRole('button', { name: 'Skip intro' }).click();
     const d = await correctDegree(page);
-    const wrong = page.locator(`.answer[data-answer="${d === 1 ? 5 : 1}"]`);
+    const wrong = page.locator(`.k-tile[data-answer="${d === 1 ? 5 : 1}"]`);
     await expect(wrong).toBeEnabled();
     await wrong.click();
     await expect(page.locator('.feedback')).toContainText('Not quite');
@@ -140,8 +140,8 @@ test.describe('lesson', () => {
     await expect(panel).toContainText(/NotAllowedError|NotSupportedError/); // raw browser error is shown verbatim
     await panel.getByRole('button', { name: 'Switch to buttons' }).click();
     await page.getByRole('button', { name: 'Skip intro' }).click();
-    await expect(page.locator('.answer')).toHaveCount(2);
-    for (let i = 0; i < 3; i++) await expect(page.locator('.pill').nth(i)).toHaveClass(/pending/);
+    await expect(page.locator('.k-tile')).toHaveCount(2);
+    for (let i = 0; i < 3; i++) await expect(page.locator('.round-dot').nth(i)).toHaveClass(/pending/);
   });
 });
 
@@ -211,9 +211,9 @@ test.describe('more lessons', () => {
     await page.getByRole('button', { name: 'Or start from lesson 1' }).click();
     await page.getByRole('button', { name: 'Skip intro' }).click();
     for (let i = 0; i < 3; i++) {
-      await expect(page.locator('.pill').nth(i)).toHaveClass(/current/);
+      await expect(page.locator('.round-dot').nth(i)).toHaveClass(/current/);
       const d = await correctDegree(page);
-      const btn = page.locator(`.answer[data-answer="${d}"]`);
+      const btn = page.locator(`.k-tile[data-answer="${d}"]`);
       await expect(btn).toBeEnabled();
       await btn.click();
       await expect.poll(() => pill(page, i), { timeout: 60_000 }).toMatch(/correct/);

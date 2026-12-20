@@ -135,7 +135,7 @@ test('a lesson sung answer is kept as a lesson take', async ({ page }) => {
   await page.goto('about:blank');
   await page.goto('/?brief=1&unlock=all&lang=en#/topic/sing-intervals/2');
   await page.locator('[data-brief-play]').click({ timeout: 10_000 });
-  const rec = page.locator('.btn.record:not([disabled])');
+  const rec = page.locator('.lesson-record:not([disabled])');
   await rec.first().click({ timeout: 30_000 });
   await expect.poll(async () => (await kept(page)).filter((t) => t.kind === 'lesson').length, { timeout: 60_000 }).toBeGreaterThan(0);
   const t = (await kept(page)).find((x) => x.kind === 'lesson')!;

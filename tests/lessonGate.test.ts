@@ -17,25 +17,25 @@ describe('the lesson rule (LessonGate)', () => {
   it('a new concept: the lesson is the one primary button, "Skip, I know this" the quiet one (both languages)', () => {
     const en = render(false, 'en');
     expect(en).toContain('data-lesson-gate="new"');
-    expect(en).toMatch(/data-gate-primary="true">Start the lesson</);
-    expect(en).toMatch(/data-gate-alt="true">Skip, I know this</);
+    expect(en).toMatch(/data-gate-primary="true"[^>]*><span class="k-btn-l">Start the lesson</);
+    expect(en).toMatch(/data-gate-alt="true"[^>]*><span class="k-btn-l">Skip, I know this</);
     const he = render(false, 'he');
-    expect(he).toMatch(/data-gate-primary="true">להתחיל את השיעור</);
-    expect(he).toMatch(/data-gate-alt="true">דילוג, אני מכיר את זה</);
+    expect(he).toMatch(/data-gate-primary="true"[^>]*><span class="k-btn-l">להתחיל את השיעור</);
+    expect(he).toMatch(/data-gate-alt="true"[^>]*><span class="k-btn-l">דילוג, אני מכיר את זה</);
     expect(he).toContain('dir="rtl"');
   });
   it('known from playing: practice is the primary button, "Open the lesson anyway" the quiet one (both languages)', () => {
     const en = render(true, 'en');
     expect(en).toContain('data-lesson-gate="known"');
     expect(en).toContain('Known from your playing');
-    expect(en).toMatch(/data-gate-primary="true">Practise</);
-    expect(en).toMatch(/data-gate-alt="true">Open the lesson anyway</);
+    expect(en).toMatch(/data-gate-primary="true"[^>]*><span class="k-btn-l">Practise</);
+    expect(en).toMatch(/data-gate-alt="true"[^>]*><span class="k-btn-l">Open the lesson anyway</);
     const he = render(true, 'he');
     expect(he).toContain('מוכר מהנגינה');
-    expect(he).toMatch(/data-gate-alt="true">לפתוח את השיעור בכל זאת</);
+    expect(he).toMatch(/data-gate-alt="true"[^>]*><span class="k-btn-l">לפתוח את השיעור בכל זאת</);
   });
   it('one primary button per sheet', () => {
-    for (const k of [false, true]) for (const l of ['en', 'he'] as const) expect(render(k, l).match(/class="c2-btn"/g)?.length).toBe(1);
+    for (const k of [false, true]) for (const l of ['en', 'he'] as const) expect(render(k, l).match(/class="k-btn [^"]*\bk-primary\b/g)?.length).toBe(1);
   });
   it('the workout opens every concept (lesson) step through the gate, in every course', () => {
     const app = readFileSync(join(__dirname, '..', 'src', 'ui', 'App.tsx'), 'utf8');
