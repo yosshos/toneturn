@@ -46,13 +46,17 @@ if SET == 'czerny599':
             if cur is not None:
                 assign.setdefault(ID.format(cur), []).append((pno, si))
 elif SET == 'czerny849':
+    # Hayashi (MuseScore 3.5): a page can end one étude and start the next, so each system goes to the last heading
+    # ("12." in the 21.8 pt title font) that stands above it on its page.
     cur = None
     for pno in range(1, doc.page_count + 1):
-        txt = doc[pno - 1].get_text()
-        m = re.search(r'(?m)^(\d{1,2})\.\s*$', txt)
-        if m:
-            cur = int(m.group(1))
-        for si, _ in enumerate(page_systems(pno)):
+        page = doc[pno - 1]
+        heads = sorted((s['bbox'][1], int(s['text'].strip().rstrip('.'))) for b in page.get_text('dict')['blocks'] for l in b.get('lines', [])
+                       for s in l['spans'] if abs(s['size'] - 21.8) < 0.5 and re.fullmatch(r'\d{1,2}\.\s*', s['text']))
+        for si, s in enumerate(page_systems(pno)):
+            for y, n in heads:
+                if y <= s[-1]['bottom'] + 2:
+                    cur = n
             assign.setdefault(ID.format(cur), []).append((pno, si))
 else:
     for no, pages in BURGMULLER_PAGES.items():

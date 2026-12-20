@@ -598,8 +598,8 @@ for row in ROWS:
                          + ("read from the edition's own vector glyphs by scripts/omr/vecscore.py (no OMR engine: pitch from the staff position of every "
                           "notehead, value from its stem, beams, flags, dots and rests, onsets tiled so that every voice fills its bar and notes "
                           "struck together stand in one column), then re-read and cross-checked by check.py (bar sums, key / time / clefs, every "
-                          "notehead's pitch and kind bar by bar, onset order, ties); pitches and onsets compared bar by bar with an independent "
-                          "Audiveris 5.11 reading; fingering not taken over; not yet checked against a scan by a human"
+                          "notehead's pitch and kind bar by bar, onset order, ties); fingering not taken over; each bar then compared by eye "
+                          "with the edition's rendered page (scripts/omr/render.py sheets)"
                           if VEC else
                           "read by optical music recognition (Audiveris 5.11) and cross-checked against the edition's own vector "
                           "glyphs (every notehead's pitch and kind, bar by bar; onset order; ties), bar sums, key / time / clefs; "

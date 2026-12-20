@@ -385,7 +385,7 @@ def read_etude(eid, systems, doc, gidmap):
             info = dict(sys=si + 1, bi=bi, key=fifths, time=time, L=L, fwd=bi in starts, back=bi in ends, volta=None, sysfirst=bi == 0, sp=sp,
                         clefchg={}, graces=0, lo=lo, hi=hi, pno=pno)
             for k in (1, 2):
-                cc = [c for c in clefs[k - 1] if lo - 0.2 * sp <= c[0] < hi]
+                cc = [c for c in clefs[k - 1] if (lo - 0.2 * sp <= c[0] or bi == 0) and c[0] < hi]  # a system's start clef stands left of its first bar's interval
                 info['clefchg'][k] = cc
             bars.append((b, info, spell, sysd, rr, pd))
     # now the bars: tile each
@@ -413,6 +413,8 @@ def read_etude(eid, systems, doc, gidmap):
             except Bad as e:
                 raise Bad(f'bar {gi + 1} (system {info["sys"]}, bar {info["bi"] + 1}) staff {k}: {e}')
             if not opts:
+                if os.environ.get('VEC_DEBUG'):
+                    print('DEBUG', [(str(e['dur']), e['dir'], e['kind'], e['base'], e['dots'], e['tri'], round(e['x'] or 0)) for e in evs])
                 raise Bad(f'bar {gi + 1} (system {info["sys"]}, bar {info["bi"] + 1}) staff {k}: the events do not fill the bar in one or two voices')
             per[k] = opts
         # combine staves: the most trusted combination (lowest rank) whose onsets agree with the page
@@ -584,6 +586,7 @@ def to_xml(eid, out, title, composer, rights, software):
             cur['time'] = info['time']
         if gi == 0:
             ET.SubElement(att, 'staves').text = '2'
+        mid = {1: [], 2: []}
         for k in (1, 2):
             cc = info['clefchg'][k]
             first_x = min((e['x'] for v in (o1 if k == 1 else o2) for e in v if e['x'] is not None), default=0)
@@ -596,14 +599,27 @@ def to_xml(eid, out, title, composer, rights, software):
                     ET.SubElement(cl, 'line').text = str(CLEF_LINE[c])
                     cur['clef'][k] = c
                 else:
-                    raise Bad(f'bar {gi + 1}: a clef change inside the bar (not placed)')
+                    mid[k].append((x, c))  # a clef change inside the bar: written before the first event to its right
         L = info['len']
         streams = []
         for k, o in ((1, o1), (2, o2)):
             for vi, v in enumerate(o):
                 streams.append((k, 1 + vi + (0 if k == 1 else 2), v))
+        first_stream = {}
+        left = []  # clef changes not yet written (those standing right of every event of their staff: at the bar's end)
         for si, (k, voice, v) in enumerate(streams):
+            todo = sorted(mid[k]) if k not in first_stream else []
+            first_stream[k] = True
+            left.extend((k, x_, c_) for x_, c_ in todo)
             for e in v:
+                while todo and e['x'] is not None and todo[0][0] < e['x']:
+                    x_, c_ = todo.pop(0)
+                    left.remove((k, x_, c_))
+                    a2 = ET.SubElement(m, 'attributes')
+                    cl2 = ET.SubElement(a2, 'clef', number=str(k))
+                    ET.SubElement(cl2, 'sign').text = c_
+                    ET.SubElement(cl2, 'line').text = str(CLEF_LINE[c_])
+                    cur['clef'][k] = c_
                 for g in e['grace']:
                     write_grace(m, g, k, voice)
                 if e['kind'] == 'r':
@@ -613,6 +629,12 @@ def to_xml(eid, out, title, composer, rights, software):
                         write_note(m, e, n, ni == 0, k, voice)
             if si < len(streams) - 1:
                 ET.SubElement(ET.SubElement(m, 'backup'), 'duration').text = str(dur_int(sum(e['dur'] for e in v)))
+        for k_, x_, c_ in left:
+            a2 = ET.SubElement(m, 'attributes')
+            cl2 = ET.SubElement(a2, 'clef', number=str(k_))
+            ET.SubElement(cl2, 'sign').text = c_
+            ET.SubElement(cl2, 'line').text = str(CLEF_LINE[c_])
+            cur['clef'][k_] = c_
         if info['back']:
             bl = ET.SubElement(m, 'barline', location='right')
             ET.SubElement(bl, 'bar-style').text = 'light-heavy'
@@ -638,7 +660,7 @@ def main(argv):
         try:
             out, bars = read_etude(eid, SY[eid], doc, gid)
             nt = add_ties(out, bars)
-            xml = to_xml(eid, out, f"{row['en']} ({row['cat']})", 'Friedrich Burgmüller',
+            xml = to_xml(eid, out, f"{row['en']} ({row['cat']})", ed['composer'],
                          f"Notes: IMSLP #{ed['imslp']}, edition by {ed['editor']} ({ed['year']}), {ed['licence_imslp']}",
                          'ToneTurn scripts/omr/vecscore.py (read from the edition\'s own vector glyphs)')
         except Bad as e:
