@@ -710,11 +710,13 @@ export function DrillStaff({ drill, fingering: fingering0 = false, result: resul
   const rh = withOrns(voiced.filter((n) => n.hand === 'R' && (upTo === undefined || n.beat < upTo - 1e-6)));
   const timingMs = result ? markWin(result) : 0;
   // each note against the click as heard — the grade's own offsets (heads, ticks and the "+110" labels alike)
-  const perNote = result ? (alongGraded && alongNotes.length ? [...result.perNote, ...alongGraded.m.perNote] : result.perNote) : [];
+  const perNote = result ? result.perNote : [];
+  // (the other hand's own graded notes join the lookup; every note keeps its own offset, nothing is averaged)
+  const marked = alongGraded && alongNotes.length ? [...perNote, ...alongGraded.m.perNote] : perNote;
   const byKey = new Map<string, NoteResult>();
-  for (const r of perNote) byKey.set(noteKey(r.exp), r);
+  for (const r of marked) byKey.set(noteKey(r.exp), r);
   // (by the written note itself too: a unison's two notes share a key)
-  const byExp = new Map(perNote.map((r) => [r.exp, r] as const));
+  const byExp = new Map(marked.map((r) => [r.exp, r] as const));
   /** A chord shows its worst note's mark. */
   const markFor = (n: ExpNote, ns: ExpNote[]): NoteMark => {
     if (!result) return undefined;

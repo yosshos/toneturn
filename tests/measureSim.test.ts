@@ -1092,7 +1092,9 @@ describe('round 20 (v20): N1L, the opening rule, the real catalogue as harness i
       // canon wave 2 (2026-12-07): + 7th-chord inversions, open triads, drop 2&4, shells, quartal 3/4, two-hand A/B, rootless A/B, block 9ths; Harris borrowing on the minor rows, k-sixdim-3; guitar g-harm-17
       // by-key rungs derived from the path level (owner 2026-12-18, SPEC-HARMONY-ORDER): the moved steps at their levels and the
       // written-voicing steps k-sharm-65 … -77 (tests/topTiers.test.ts lists each); 6 2 5 17 30 31 44 36 13 before
-      'piano/harmony': '6 6 10 19 34 32 45 34 12', // canon waves 3–4 (2026-12-07): 6 5 5 19 20 20 32 27 13 before
+      // classical harmony gaps (9993bb24e): + cadences-17…28 (the classical Building chords L6–8 and Connecting chords L8 steps): T6 +5
+      // (17 and 18 both rows, 19 major), T7 +5 (20 and 22 both rows, 21 major), T8 +9 (23, 24, 26 both rows, 25, 27, 28 major); 45 34 12 before
+      'piano/harmony': '6 6 10 19 34 32 50 39 21', // canon waves 3–4 (2026-12-07): 6 5 5 19 20 20 32 27 13 before
       'piano/independence': '0 3 4 6 4 3 4 6 5', // k-indep-7 at its level L1 (2026-12-18): 0 2 4 7 4 3 4 6 5 before
       'piano/line-jazz': '0 0 0 0 1 11 14 15 28', // canon wave 6 (2026-12-08): scales-38 (T6), scales-39 / -40 both rows (T7); 12 14 12 26 before; harris-1 L4 (2026-12-18)
       'guitar/scales': '0 2 4 6 8 12 16 17 15',

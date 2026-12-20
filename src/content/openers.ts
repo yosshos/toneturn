@@ -13,6 +13,7 @@ import type { TrackId } from '../engine/styles';
 import { pdNotes, pdPiece } from './classicalPD';
 import type { GlyphKind } from '../ui/Glyph';
 import { TOPIC_GROUPS } from '../engine/topicGroups';
+import { countNoun } from '../engine/plural';
 
 export type T2 = { he: string; en: string };
 
@@ -536,7 +537,7 @@ export const openerLadder = (c: CourseId, track?: TrackId | null): T2[] => ladde
 // ---------------------------------------------------------------- shared scenes: the day, where you start, the start
 
 /** The day scene's title: the learner's own daily minutes (one setting, dailyAllocation paceOf), not a number of its own. */
-export const dayTitle = (minutes: number): T2 => ({ he: `${minutes} דקות ביום`, en: `${minutes} minutes a day` });
+export const dayTitle = (minutes: number): T2 => ({ he: `${countNoun(minutes, 'דקות', 'he')} ביום`, en: `${countNoun(minutes, 'minutes', 'en')} a day` });
 export const DAY = {
   eyebrow: { he: 'הקצב שלכם', en: 'Your pace' },
   lead: { he: 'קצר מספיק כדי לא לוותר. ארוך מספיק כדי להשתפר.', en: 'Short enough to keep going. Long enough to get better.' },

@@ -27,7 +27,9 @@ describe('T2: the §2 scope table is data', () => {
     expect(firstLevelOf('chordmelody', 'classical')).toBeNull();
     expect(firstLevelOf('chordmelody', 'jazz')).toBe(5);
     expect(subInTrack('chordmelody', 'classical')).toBe(false);
-    expect(sharedSubs()).toEqual(['scales', 'arpeggios', 'fingers', 'hands', 'dynamics', 'balance', 'articulation', 'pedal', 'pulse', 'oddmeter', 'melodic', 'transpose', 'sing', 'memory']);
+    // Melody by ear is V since the walk fix (2026-12-19): its call-and-response phrases (k-phrase) are jazz lines, the melodies (k-ear) are both tracks'
+    expect(SUB_SCOPE.melodic.kind).toBe('V');
+    expect(sharedSubs()).toEqual(['scales', 'arpeggios', 'fingers', 'hands', 'dynamics', 'balance', 'articulation', 'pedal', 'pulse', 'oddmeter', 'transpose', 'sing', 'memory']);
   });
   it('Building is S to L2 and V from L3; Sight-reading S to L3 and V from L4', () => {
     expect([scopeOf('build', 2), scopeOf('build', 3)]).toEqual(['S', 'V']);

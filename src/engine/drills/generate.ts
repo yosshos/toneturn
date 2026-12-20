@@ -4590,7 +4590,7 @@ function genKeysEar(s: DrillSpec): Drill {
       });
       windows.push([4, 12]);
       const first = keyName(to);
-      ask = t(`Hear two bars in ${keyName(key)} — play them in ${first}, from ${first}`, isoLatin(`שמעו שתי תיבות ב־${keyName(key)} — נגנו אותן ב-${first}, מ-${first}`));
+      ask = t(`Hear two bars in ${keyName(key)} — play them in ${first}, from ${first}`, isoLatin(`שמעו שתי תיבות ב־${keyName(key)} — נגנו אותן ב־${first}, מ־${first}`));
       name = op === 1 ? t('Transpose a melody up a 4th', 'טרנספוזיציה של מנגינה קוורטה למעלה') : t('Transpose a melody up a 5th', 'טרנספוזיציה של מנגינה קווינטה למעלה');
       break;
     }

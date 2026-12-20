@@ -414,7 +414,9 @@ export const SUB_SCOPE: Readonly<Record<PianoSubId, SubScope>> = {
   chordmelody: { kind: 'O', track: 'jazz' },
   vocabulary: { kind: 'O', track: 'jazz' },
   lines: { kind: 'O', track: 'jazz' },
-  melodic: { kind: 'S' },
+  // owner walk 2026-12-19: the call-and-response phrases by ear (k-phrase) are jazz lines (chord tones, approaches, enclosures, bebop,
+  // ii–V, altered), so a classical learner's Melody by ear is the k-ear melodies: one skill, material by track (V, was S)
+  melodic: { kind: 'V' },
   harmonic: { kind: 'V' },
   transpose: { kind: 'S' },
   sing: { kind: 'S' },

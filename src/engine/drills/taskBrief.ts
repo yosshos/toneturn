@@ -311,12 +311,18 @@ const READ_PREFIX_HE = /^קריאה מהדף:\s*/;
 const TITLE_HAND_HE = /\s*[·•]\s*(?:יד ימין|יד שמאל|שתי ידיים)\s*$/;
 const TITLE_HAND_EN = /\s*[·•]\s*(?:RH|LH|right hand|left hand|hands together|both hands)\s*$/i;
 
+/** The hands line of a piano item (a guitar, a bass or a kit has no "hand" choice in the item; a sung item has none) or none. */
+function pianoHandsOf(drill: Drill): T2 | undefined {
+  return (drill.spec.instrument ?? 'piano') === 'piano' && !drill.sung ? HANDS[drill.spec.hands] : undefined;
+}
+
 /** The brief of a task: two short lines (Hebrew and English), the kind, and whether the material waits for Ready. */
 export function taskBriefOf(drill: Drill, ctx: TaskCtx = {}): TaskBrief {
   const mode = taskModeOf(drill, ctx);
   // (a piano item's hands are said on line 2; a title ending in them is not said twice)
   const t0 = drill.title;
-  const title: T2 = (drill.spec.instrument ?? 'piano') === 'piano' && !drill.sung && HANDS[drill.spec.hands] ? { en: t0.en.replace(TITLE_HAND_EN, ''), he: t0.he.replace(TITLE_HAND_HE, '') } : t0;
+  const hands = pianoHandsOf(drill);
+  const title: T2 = hands ? { en: t0.en.replace(TITLE_HAND_EN, ''), he: t0.he.replace(TITLE_HAND_HE, '') } : t0;
   const what: T2 =
     mode === 'read'
       ? { en: `Sight-read: ${title.en.replace(READ_PREFIX_EN, '')}`, he: `קריאה מהדף: ${title.he.replace(READ_PREFIX_HE, '')}` }
@@ -328,9 +334,7 @@ export function taskBriefOf(drill: Drill, ctx: TaskCtx = {}): TaskBrief {
           ? ctx.stage.what
           : { en: `Play: ${title.en}`, he: `לנגן: ${title.he}` };
   const parts: T2[] = [];
-  // hands only on the piano (a guitar, a bass or a kit has no "hand" choice in the item)
-  const inst = drill.spec.instrument ?? 'piano';
-  if (inst === 'piano' && !drill.sung && HANDS[drill.spec.hands]) parts.push(HANDS[drill.spec.hands]);
+  if (hands) parts.push(hands);
   // B7 (rule B1): the variant on the how line — hands together the motion is always named ("parallel" too), the octaves
   // of a scale or arpeggio, and every default a neighbouring item differs on (straight, even notes, the note value)
   parts.push(...variantParts(drill.spec, ctx.prev ? [ctx.prev] : [], !ctx.per && !ctx.free));
