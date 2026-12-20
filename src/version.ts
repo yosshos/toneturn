@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.233.0',
+    date: '2026-12-20',
+    en: ['Licks now live inside Drills > Improvisation > Vocabulary; your lick progress is kept', 'By-ear practice: notes stay hidden until you play them right; hear a phrase in one key, play it in another', 'Encore phrases run on the shared practice screen', 'Etudes are part of Repertoire, beside Pieces; five new Czerny Op. 849 etudes', 'Classical harmony steps at levels 6-8 and 14 new steps at levels 1-4', 'The other hand shows in grey on every one-hand exercise and is graded if you play it', 'Triplets and 6/8 are written correctly on the staff', 'The daily workout plans Ear and Drums by all their areas', 'Jazz-only learners start on blues and shells; no pop or jazz items on the classical track', 'No jump when you resume after a pause'],
+    he: ['ליקים נמצאים עכשיו בתרגילים > אלתור > אוצר מילים, וההתקדמות שלך נשמרה', 'תרגול מהשמיעה: התווים מוסתרים עד שמנגנים נכון, ואפשר לשמוע בסולם אחד ולנגן באחר', 'משפטי Encore רצים על מסך התרגול המשותף', 'אטיודים הם חלק מרפרטואר, לצד יצירות, ונוספו חמישה אטיודים מצ׳רני אופוס 849', 'צעדי הרמוניה קלאסית ברמות 6-8 ו-14 צעדים חדשים ברמות 1-4', 'היד השנייה מופיעה באפור בכל תרגיל ליד אחת, ונבדקת אם מנגנים אותה', 'טריולות ו-6/8 נכתבים נכון בתווים', 'האימון היומי מתכנן אוזן ותופים לפי כל התחומים', 'מי שבג׳אז בלבד מתחיל בבלוז ושלז, ובמסלול הקלאסי אין פריטי פופ או ג׳אז', 'אין קפיצה בהמשך אחרי השהיה'],
+  },
+  {
     version: '0.232.0',
     date: '2026-12-19',
     en: ['Course entry: pick a course, its tracks, then a level test or a start from zero; timing check on the first note; settings inside each course', 'Short lessons before a new step, with Skip, in a plain adult tone', 'Études: their own classical area; after one étude the app names what the next level still needs, same as Repertoire', 'Classical and jazz tracks: each learner sees only what counts for them; the course opener and start follow the track', 'Repertoire: My pieces on top, only your level open, calmer desktop layout', 'Hanon moved to Drills with your progress kept; tempo targets by level', 'Tempo drops after a timing miss are gentle; one count-in rule with eighths at slow tempos', 'Piece coach: Toni no longer goes silent, the score scrolls to the next passage, runs without repeats are graded', 'New game: Sing your line (MIDI keyboard)', 'Hebrew fixes: ranges and English words read in the right order'],
