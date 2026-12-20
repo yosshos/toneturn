@@ -302,8 +302,13 @@ export function MyPiecesList({ rows, lang, onOpen }: { rows: MyPieceCardRow[]; l
           </span>
         ) : (
           <span className="mp-end" data-continue-mark>
-            <bdi dir="ltr">{continueWords(r, lang).mark}</bdi>
-            {' · '}
+            {/* a standard has no share to show (owner 2026-12-20): its day only */}
+            {!r.std && (
+              <>
+                <bdi dir="ltr">{continueWords(r, lang).mark}</bdi>
+                {' · '}
+              </>
+            )}
             {ago(r)}
           </span>
         )
@@ -325,7 +330,7 @@ export function MyPiecesList({ rows, lang, onOpen }: { rows: MyPieceCardRow[]; l
         </div>
         <Rows className="mp-rows">
           {shown.map((r) =>
-            k === 'progress' ? (
+            k === 'progress' && !r.std ? (
               <div key={r.id} className="mp-row">
                 {row(r)}
                 <IconButton
@@ -360,7 +365,7 @@ export function MyPiecesList({ rows, lang, onOpen }: { rows: MyPieceCardRow[]; l
       {prog.length > 0 && list('progress', prog)}
       {learned.length > 0 && list('learned', learned)}
       {/* every mark has its words: the ×, the learned marks (the percent is the share learned) */}
-      {prog.length > 0 && <p className="k-note mp-note">{he ? '× מסיר יצירה מ״בעבודה״; ההתקדמות נשמרת והיא חוזרת כשמתרגלים אותה.' : '× removes a piece from In progress; its progress is kept and it comes back when you practise it.'}</p>}
+      {prog.some((r) => !r.std) && <p className="k-note mp-note">{he ? '× מסיר יצירה מ״בעבודה״; ההתקדמות נשמרת והיא חוזרת כשמתרגלים אותה.' : '× removes a piece from In progress; its progress is kept and it comes back when you practise it.'}</p>}
       {learned.length > 0 && <MarksLegend lang={lang} className="pc-marks-legend" />}
     </section>
   );

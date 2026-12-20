@@ -29,7 +29,7 @@ import { LeadSheetImport } from './ImprovRules';
 import { loadMemo, memoProgress, MEMO_STEPS, moveTune, saveMemo, toggleMemoStep, TUNE_LISTS, tunesIn, type MemoState, type TuneList } from '../engine/practiceMethod';
 import { repHash, repViewOf, type RepView, type WayIn } from './practiceRoutes';
 import { myPieceCards, MyPiecesList, piecesInTrack, DELETE_ASK, DeleteAskText, deleteStoredPiece, loadPieces, openShelfPiece, type StoredPiece } from './Pieces';
-import { fillsLine, repTabLevels } from './RepShelf';
+import { fillsLine, repTabLevels, standardsMine } from './RepShelf';
 import { LevelName } from './LevelName';
 import { RepLevels } from './RepLevels';
 import { Row, Rows } from './kit';
@@ -371,9 +371,14 @@ export function RepertoireScreen(p: RepertoireProps) {
           )}
         />
       )}
-      {/* owner 2026-12-20 (docs/mock-repertoire-etudes.html frame `mine`): My pieces under the level card — this tab's pieces only */}
+      {/* owner 2026-12-20 (docs/mock-repertoire-etudes.html frame `mine`): My pieces under the level card — this tab's pieces only
+          (the Jazz tab: the learner's standards, its Repertoire being standards only) */}
       {!q.trim() && p.onShelfPiece && pieceInstOfCourse(course) && (
-        <MyPiecesList rows={myPieceCards(piecesInTrack(stored.filter((x) => pieceInstOf(x) === pieceInstOfCourse(course)), tabTrack), lang)} lang={lang} onOpen={(id) => p.onShelfPiece!(id)} />
+        <MyPiecesList
+          rows={tabTrack === 'jazz' ? standardsMine(course) : myPieceCards(piecesInTrack(stored.filter((x) => pieceInstOf(x) === pieceInstOfCourse(course)), tabTrack), lang)}
+          lang={lang}
+          onOpen={(id) => (id.startsWith('std:') ? openPiece(id) : p.onShelfPiece!(id))}
+        />
       )}
       {!q.trim() && tab !== 'mine' && (
         <button className="rep-goal" onClick={() => goal.next && openPiece(`rep:${goalCourse}:${goal.next.id}`)} data-rep-goal={goal.id} disabled={!goal.next}>

@@ -1200,8 +1200,8 @@ function repertoireRow(course: CourseId, axis: AreaDef, src: ProgressSources, gi
   const etCounts = !!et && etudesComplete();
   // the one pipeline (tier test → shown level) over a set of records. Repertoire has NO round (owner 2026-12-18): the tier
   // test's ready tier is the level at once (promote() with `noRound`), 3 learned pieces at tier ≥ t in ≥ 2 keys.
-  // SPEC-TRACKS §2 (T2): Repertoire · pieces is V — the classical pieces count in Classical, the standards and the jazz
-  // roots shelf (rags, stride) in Jazz; an own piece with no period counts in both. The stored records stay whole.
+  // SPEC-TRACKS §2 (T2), owner 2026-12-20: Repertoire splits by track — the standards count in Jazz, every notated piece
+  // (classical, études, the jazz-roots rags, own pieces) in Classical (tracks.ts pieceInTrack). The stored records stay whole.
   const track: TrackId | null = trackOf;
   const repIn = (x: { src?: string; period?: string }): boolean => pieceInTrack(x, track);
   const repExercises = inp.exercises.filter(repIn);

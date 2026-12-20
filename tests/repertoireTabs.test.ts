@@ -17,6 +17,9 @@ import type { Piece } from '../src/engine/piece/score';
 import type { Shelf } from '../src/engine/repLadder';
 import { MyPiecesList, myPieceCards, piecesInTrack } from '../src/ui/Pieces';
 import { repTabLevels, slotsOf } from '../src/ui/RepShelf';
+import { progressStores } from '../src/ui/courseProgress';
+import { repertoireArea } from '../src/engine/progressView';
+import { myStandards } from '../src/engine/piece/continue';
 import { RepLevels } from '../src/ui/RepLevels';
 import { mergeStoredPiece } from '../src/engine/piece/pieceMerge';
 import type { StoredPiece } from '../src/storage/pieceStore';
@@ -87,20 +90,29 @@ describe('1. My pieces: In progress first, then Learned, each by last practised'
 });
 
 describe('2. per tab: one track rule for every piece', () => {
-  it('the rule: a standard and a jazz-roots piece are Jazz; a piece with a period Classical; an own piece both; no track all', () => {
+  it('the rule (owner 2026-12-20, Jazz Repertoire = standards only): a standard is Jazz; every notated piece is Classical — the library, the jazz-roots rags, an own piece; no track: all', () => {
     expect(pieceInTrack({ src: 'std' }, 'jazz')).toBe(true);
     expect(pieceInTrack({ src: 'std' }, 'classical')).toBe(false);
-    expect(pieceInTrack({ period: 'jazz-roots' }, 'classical')).toBe(false);
+    expect(pieceInTrack({ period: 'jazz-roots' }, 'classical')).toBe(true);
+    expect(pieceInTrack({ period: 'jazz-roots' }, 'jazz')).toBe(false);
     expect(pieceInTrack({ period: 'baroque' }, 'jazz')).toBe(false);
     expect(pieceInTrack({ period: 'baroque' }, 'classical')).toBe(true);
-    expect(pieceInTrack({}, 'jazz')).toBe(true);
+    expect(pieceInTrack({}, 'jazz')).toBe(false);
+    expect(pieceInTrack({}, 'classical')).toBe(true);
     expect(pieceInTrack({ period: 'baroque' }, null)).toBe(true);
   });
-  it('the bug: a learned classical piece is not on the Jazz tab; the rag is not on the Classical tab', () => {
+  it('the bug: a learned classical piece is not on the Jazz tab; no stored piece is (rags and own pieces are Classical)', () => {
     const ps = [learned(classical[0], '2026-12-15T10:00:00Z'), going(rag, '2026-12-16T10:00:00Z'), own('mine-1', '2026-12-17T10:00:00Z')];
-    expect(piecesInTrack(ps, 'jazz').map((x) => x.id)).toEqual([libraryPieceId(rag), 'mine-1']);
-    expect(piecesInTrack(ps, 'classical').map((x) => x.id)).toEqual([libraryPieceId(classical[0]), 'mine-1']);
+    expect(piecesInTrack(ps, 'jazz')).toEqual([]);
+    expect(piecesInTrack(ps, 'classical').map((x) => x.id)).toEqual([libraryPieceId(classical[0]), libraryPieceId(rag), 'mine-1']);
     expect(piecesInTrack(ps, null).length).toBe(3);
+  });
+  it('a jazz-roots piece never credits the jazz track: the Repertoire records of the Jazz track hold no rag; Classical holds it', () => {
+    const src = (track: 'jazz' | 'classical') => ({ ...progressStores(), pieces: [learned(rag, '2026-12-15T10:00:00Z')], now: Date.parse('2026-12-20T10:00:00Z'), track });
+    // the row's `passed`: the records the track's level reads (the stored records stay whole)
+    const has = (track: 'jazz' | 'classical') => (repertoireArea('keys', src(track))?.row.passed ?? 0) > 0;
+    expect(has('jazz')).toBe(false);
+    expect(has('classical')).toBe(true);
   });
   it('the Repertoire level rows and both tabs use it (no second copy of the rule)', () => {
     const pv = readFileSync('src/engine/progressView.ts', 'utf8');
@@ -109,6 +121,23 @@ describe('2. per tab: one track rule for every piece', () => {
     expect(readFileSync('src/ui/Repertoire.tsx', 'utf8')).toMatch(/piecesInTrack\(/);
     expect(readFileSync('src/ui/ClassicalLibrary.tsx', 'utf8')).toMatch(/piecesInTrack\(/);
   });
+});
+
+describe('1b. the Jazz tab\'s My pieces: the standards (the tunes store), no share, no x', () => {
+  const states = [{ tuneId: 'a', counts: [] }, { tuneId: 'b', counts: [{}] }, { tuneId: 'c', counts: [] }, { tuneId: 'gone', counts: [] }];
+  const takes = [{ tuneId: 'a', at: Date.parse('2026-12-10T10:00:00Z') }, { tuneId: 'b', at: Date.parse('2026-12-19T10:00:00Z') }, { tuneId: 'c', at: Date.parse('2026-12-18T10:00:00Z') }, { tuneId: 'a', at: Date.parse('2026-12-12T10:00:00Z') }];
+  const rows = myStandards(states, takes, (id) => id, (id) => (id === 'gone' ? undefined : `Tune ${id}`));
+  it('under way first (newest take first), then learned; a standard with no record is left out', () => {
+    expect(rows.map((r) => [r.id, r.learned])).toEqual([['std:c', false], ['std:a', false], ['std:b', true]]);
+    expect(rows[1].at).toBe('2026-12-12T10:00:00.000Z');
+  });
+  for (const lang of ['en', 'he'] as const)
+    it(`${lang}: the rows show the day only, never a percentage or "Started", and carry no x`, () => {
+      const html = renderToStaticMarkup(h(MyPiecesList, { rows, lang, onOpen: () => {} }));
+      expect(html.match(/data-piece-mine-row=/g)?.length).toBe(3);
+      expect(html).not.toMatch(/%|Started|התחלתם|data-piece-mine-hide/);
+      expect(html).not.toContain(lang === 'en' ? 'its progress is kept' : 'ההתקדמות נשמרת');
+    });
 });
 
 describe('3. Classical opens first for anyone with the classical track', () => {
@@ -134,14 +163,15 @@ describe('4. the sub-area slots come from the shelf (no level logic of their own
   it('a count met but a condition still missing (a period): one more grey slot, the piece that fills it', () => {
     expect(slotsOf(shelf({ have: 3, missing: ['period'] }), new Set())).toEqual(['done', 'done', 'done', 'missing']);
   });
-  it('the rows of each tab: Classical = Pieces (+ Études); Jazz = its pieces where it has some, then Standards', () => {
+  it('the rows of each tab: Classical = Pieces (+ Études); Jazz = Standards only, its level the standards\' (none without takes)', () => {
     const cl = repTabLevels('keys', [learned(classical[0], '2026-12-15T10:00:00Z')], 'classical');
     expect(cl?.subs[0].sub).toBe('pieces');
     expect(cl?.subs.some((x) => x.sub === 'standards')).toBe(false);
     const none = repTabLevels('keys', [learned(classical[0], '2026-12-15T10:00:00Z')], 'jazz');
     expect(none?.subs.map((x) => x.sub)).toEqual(['standards']);
     const jz = repTabLevels('keys', [learned(rag, '2026-12-15T10:00:00Z')], 'jazz');
-    expect(jz?.subs.map((x) => x.sub)).toEqual(['pieces', 'standards']);
+    expect(jz?.subs.map((x) => x.sub)).toEqual(['standards']);
+    expect(jz?.level).toBeNull();
   });
   for (const lang of ['en', 'he'] as const)
     it(`${lang}: the card is the area rows (ar-row, LevelName, a bar of slots) with the kit legend; no "Toward Level" line`, () => {

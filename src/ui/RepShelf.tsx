@@ -9,6 +9,12 @@ import { libraryItem, libraryIdOf } from '../content/classicalLibrary';
 import { posInLevel } from '../engine/library/levelStep';
 import { COURSE_IDS, type CourseId } from '../engine/courses';
 import { pieceShelf, piecesRowOf, repertoireArea, standardsLevel, type PieceSub } from '../engine/progressView';
+import { tunesTracks } from '../engine/tunes/tunesTrack';
+import { tunePassId, tuneStates } from '../engine/tunes/rank';
+import { tuneIdOf } from '../engine/tunes/roles';
+import { tuneStoreKey } from '../engine/tunes/takeStore';
+import { standardById } from '../engine/standardsLib';
+import { myStandards, type MyPieceRow } from '../engine/piece/continue';
 import type { TrackId } from '../engine/styles';
 import { pieceInstOfCourse, pieceKeyOf, repCtxOf, type RepPieceLike } from '../engine/repertoireArea';
 import { creditedTier, DELTA, repStateOf, type CharClass, type RepState } from '../engine/piece/repState';
@@ -156,15 +162,28 @@ export function repTabLevels(course: CourseId, pieces: readonly StoredPiece[], t
     const shelf = pieceShelf(course, src, sub, order, learning);
     return { sub, level, shelf, slots: slotsOf(shelf, learning) };
   };
-  // the Jazz tab: its standards; and its pieces (rags, own pieces) where the learner has some, so a level the pieces hold
-  // is never shown over a row that says "no level yet"
+  // owner 2026-12-20: the Jazz tab's Repertoire is standards only — one row, Standards, and the level is the standards' level;
+  // a standard under way (takes, no count yet) is its accent slot
   if (track === 'jazz') {
-    const pc = piecesRowOf(a.row).level;
-    const pr = row('pieces', pc);
-    return { level: a.row.level, subs: [...(pc !== null || (pr.shelf?.have ?? 0) > 0 ? [pr] : []), row('standards', standardsLevel(src))] };
+    const tt = jazzTunes(course);
+    const lv = standardsLevel(src, tt);
+    const going = new Set(tt ? standardsMine(course, src.now).filter((r) => !r.learned).map((r) => tunePassId(tt, r.id.slice(4))) : []);
+    const shelf = pieceShelf(course, src, 'standards', order, going);
+    return { level: lv, subs: [{ sub: 'standards', level: lv, shelf, slots: slotsOf(shelf, going) }] };
   }
   const et = a.row.pieceSubs?.find((l) => l.sub === 'etudes');
   return { level: a.row.level, subs: [row('pieces', piecesRowOf(a.row).level), ...(et ? [row('etudes', et.level)] : [])] };
+}
+
+const jazzTunes = (course: CourseId) => tunesTracks().find((t) => t.course === course && t.track === 'jazz') ?? null;
+/** Owner 2026-12-20: the Jazz tab's "My pieces" — the learner's standards (the tunes store), under way first, then learned
+ *  (engine/piece/continue.ts myStandards, the one order); ids are `std:<tuneId>`. Empty without a jazz tunes track. */
+export function standardsMine(course: CourseId, now = Date.now()): MyPieceRow[] {
+  const tt = jazzTunes(course);
+  const store = tt ? progressStores().tunes?.[tuneStoreKey(tt)] : undefined;
+  if (!tt || !store) return [];
+  const states = tuneStates(tt, store.takes, { byId: standardById, level: null, counts: store.counts, now: new Date(now) });
+  return myStandards(states, store.takes, (id) => tuneIdOf(id, standardById), (id) => standardById(id)?.title.en);
 }
 
 /** The library's order of its picks (one order: the need lines, the daily workout's picker): a piece or étude under way

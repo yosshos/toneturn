@@ -88,14 +88,14 @@ export function itemInTrack(exerciseId: string, track: TrackId): boolean {
 }
 
 /**
- * SPEC-TRACKS §2 (T2) the one track rule of a piece (Repertoire · pieces is V), for every list and level that splits pieces
- * by track: a standard and a jazz-roots piece (rags, stride) count in Jazz; a piece with a period (the classical library,
- * its études) in Classical; an own piece with no period in both. No track (a course without tracks): every piece.
+ * SPEC-TRACKS §2 (T2) the one track rule of a piece, for every list and level that splits pieces by track. Owner 2026-12-20:
+ * the jazz track's Repertoire is STANDARDS ONLY — a standard (src 'std') counts in Jazz; every notated piece counts in
+ * Classical: the classical library, its études, the written-out rags and stride of the jazz-roots shelf (notated piano
+ * repertoire, on the RCM/ABRSM piano lists) and an own piece. No track (a course without tracks): every piece.
  */
 export function pieceInTrack(x: { src?: string; period?: string | null }, track: TrackId | null | undefined): boolean {
   if (!track) return true;
-  if (x.src === 'std' || x.period === 'jazz-roots') return track === 'jazz';
-  return !x.period || track === 'classical';
+  return x.src === 'std' ? track === 'jazz' : track === 'classical';
 }
 
 /** The track a V or O item belongs to (null: it counts for both — an S item or a `shared` one). The key session opens a

@@ -25,7 +25,7 @@ describe('My pieces renders before the shelf on each entry', () => {
   it('Repertoire (Repertoire.tsx, owner 2026-12-20): the search, then the level card, then MyPiecesList', () => {
     const s = src('src/ui/Repertoire.tsx');
     const head = s.indexOf('{p.tabs}');
-    const c = at(s, /<MyPiecesList /, head);
+    const c = at(s, /<MyPiecesList\b/, head);
     const lv = at(s, /<RepLevels/, head);
     expect(at(s, /className="lb-search"/, head)).toBeLessThan(lv);
     expect(lv).toBeLessThan(c);
