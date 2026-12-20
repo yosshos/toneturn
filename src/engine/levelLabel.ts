@@ -118,13 +118,15 @@ export const LEVEL_WORDS = {
   //      never inside these strings: it renders beside them through AxisName (English in every locale, SM D10).
   roundBrief: { en: 'Level {n} check', he: 'בדיקת רמה {n}' },
   roundBriefCold: { en: '3 exercises at random, each after a light warm-up · about 3 min', he: '3 תרגילים בהגרלה, כל אחד אחרי חימום קל · כ־3 דק׳' },
+  // §1.5 rule 4 (default 2026-12-20): the learner's pick is played first and does not count
+  roundBriefPick: { en: 'Your pick first, not counted · then 3 exercises at random · about 4 min', he: 'הבחירה שלך קודם, לא נספרת · אחר כך 3 תרגילים בהגרלה · כ־4 דק׳' },
   // owner 2026-12-20: a retry tests only the items that missed; the rest stay passed
   roundBriefRetry: { en: 'Only what missed last time, after a light warm-up · about 2 min', he: 'רק מה שהוחמץ בפעם הקודמת, אחרי חימום קל · כ־2 דק׳' },
   // owner 2026-12-20: a round folded into the session as its first cold takes (no separate screen): the take's one line
   roundFolded: { en: 'These first takes are your Level {n} check', he: 'הנגינות הראשונות האלה הן בדיקת רמה {n}' },
   // owner 2026-12-20: after a failed round, the Skill map names what the retry tests (each item its own isolate)
   roundRetryOnly: { en: 'The check tests only:', he: 'הבדיקה בודקת רק:' },
-  roundRetryKept: { en: 'The rest stay passed.', he: 'השאר נשארים עוברים.' },
+  roundRetryKept: { en: 'The rest stay passed while you play them clean.', he: 'השאר נשארים עוברים כל עוד הם נקיים בתרגול.' },
   roundBriefRead: { en: '4 new excerpts · about 3 min', he: '4 קטעים חדשים · כ־3 דק׳' },
   roundBriefEar: { en: '4 new phrases by ear · about 3 min', he: '4 משפטים חדשים מהשמיעה · כ־3 דק׳' },
   roundBriefBlock: { en: '3 short solos on new keys · about 3 min', he: '3 סולואים קצרים בסולמות חדשים · כ־3 דק׳' },

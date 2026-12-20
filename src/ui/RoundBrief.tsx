@@ -118,8 +118,11 @@ export function RoundEndCard({ cand, status, lang, onContinue, line, record, ret
 }
 
 /** Owner 2026-12-20: a failed round's end names what the retry tests (the takes that were not clean, and served items never
- *  played), when some take stays passed; nothing when no take was clean (the retry is then the whole round again). */
+ *  played), when some take stays passed; nothing when no take was clean or the failed round was itself a retry (the next
+ *  round is then a whole one). */
 function RetryOnlyEnd({ cand, record, lang }: { cand: RoundCand; record: Pick<RoundRecord, 'takes'> & Partial<Pick<RoundRecord, 'kept'>>; lang: Lang }) {
+  // default 2026-12-20: kept takes hold for one retry — a failed retry is followed by a whole fresh round (nothing to name)
+  if (cand.kept?.length) return null;
   const all = [...(record.kept ?? []), ...record.takes];
   if (!all.some((x) => x.verdict === 'clean')) return null;
   const ok = new Set(all.filter((x) => x.verdict === 'clean').map((x) => x.exerciseId));

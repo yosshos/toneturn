@@ -131,13 +131,13 @@ export type KeptTake = { exerciseId: string; tier?: number; key: number | null }
  * SKILLS-FIX §1.3 step 3 the cold-takes round the planner serves, by the one rule the reader checks (`validComposition`):
  * ROUND_TAKES candidates of different exercises, each passed at ≥ t, ≥ 1 at exactly t, ≥ 2 keys where keyed. Owner
  * decision 2026-12-20: the round is an exam, its items a RANDOM draw (`seed`) from the candidates the caller passes (the
- * planner passes only cold ones). `first` = an exercise that must be in the round and lead it (§1.5 rule 4, the learner's
- * pick). A retry (`kept`: the clean takes of the failed attempt, which stay passed) serves only the missing items, the
+ * planner passes only cold ones). (The learner's pick, §1.5 rule 4, is no round item: the planner plays it as the
+ * round's lead-in, not counted, and leaves it out of the draw — default 2026-12-20.) A retry (`kept`: the clean takes of the failed attempt, which stay passed) serves only the missing items, the
  * failed ones first (`prefer`: exercise id → the key it failed in, that key first); the composition is checked on the kept
  * takes and the served items together. Then ≤ ROUND_SPARES spares, each a further exercise that keeps the composition
  * valid when swapped for ANY one served item. Null = no valid round from these candidates (nothing is served). Pure.
  */
-export function composeColdRound<C extends ColdCand>(cands: readonly C[], t: number, o: ColdRoundOpts & { first?: string; seed?: number; kept?: readonly KeptTake[]; prefer?: Readonly<Record<string, number | null>> }): { items: C[]; spares: C[] } | null {
+export function composeColdRound<C extends ColdCand>(cands: readonly C[], t: number, o: ColdRoundOpts & { seed?: number; kept?: readonly KeptTake[]; prefer?: Readonly<Record<string, number | null>> }): { items: C[]; spares: C[] } | null {
   const r = roundRng(o.seed ?? 1);
   const kept = (o.kept ?? []).slice(0, ROUND_TAKES - 1);
   const keptIds = new Set(kept.map((x) => x.exerciseId));
@@ -156,9 +156,7 @@ export function composeColdRound<C extends ColdCand>(cands: readonly C[], t: num
     perEx.set(c.exerciseId, n + 1);
     pool.push(c);
   }
-  // the learner's pick keeps its place even past the cap
-  const head = o.first ? pool.filter((c) => c.exerciseId === o.first) : [];
-  const xs = [...head, ...pool.filter((c) => c.exerciseId !== o.first)].slice(0, Math.max(CANDS_MAX, head.length + ROUND_TAKES));
+  const xs = pool.slice(0, Math.max(CANDS_MAX, ROUND_TAKES));
   // the cut never drops the exercises at exactly t: a valid round holds ≥ 1 of them (a Touch round at Level 2 for a
   // learner holding passes at 4–8: its one tier-2 cell was cut and no round could be composed)
   if (!xs.some((c) => c.tier === t)) xs.push(...pool.filter((c) => c.tier === t && !xs.includes(c)).slice(0, 2 * KEYS_PER_EX));
@@ -172,7 +170,6 @@ export function composeColdRound<C extends ColdCand>(cands: readonly C[], t: num
       return true;
     }
     for (let i = from; i < n; i++) {
-      if (o.first && !chosen.length && xs[i].exerciseId !== o.first) return false;
       if (chosen.some((c) => c.exerciseId === xs[i].exerciseId)) continue;
       if (pick(i + 1, [...chosen, xs[i]])) return true;
     }

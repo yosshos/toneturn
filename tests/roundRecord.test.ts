@@ -12,6 +12,7 @@ import {
   mergeRoundRecords,
   promote,
   recordTries,
+  retryBasis,
   retryWait,
   roundCountsNow,
   roundPasses,
@@ -19,6 +20,7 @@ import {
   RETRY_FLOOR_H,
   type PromotionIn,
   type RoundRecord,
+  type RoundTake,
   type RoundTry,
 } from '../src/engine/promotion';
 import { COLD_GAP_MS, sessionsOf, type Session } from '../src/engine/measure/sessionsAdapter';
@@ -252,5 +254,33 @@ describe('the round record row (ֲ§1.6 storage)', () => {
     expect(cleanAxisRow(JSON.parse(JSON.stringify(rows[id])))).toEqual(rows[id]);
     expect(axisReaders(rows).roundRecords!('keys', 'technique').map((r) => r.status)).toEqual(['failed']);
     expect(axisReaders(rows).roundRecords!('keys', 'harmony')).toEqual([]);
+  });
+});
+
+describe('retry basis (owner 2026-12-20, default 2026-12-20): kept for one retry, expiring on a practice miss', () => {
+  const H = 3_600_000;
+  const t0 = Date.UTC(2026, 0, 5, 18);
+  const take = (id: string, v: Verdict, at: number): RoundTake => ({ exerciseId: id, key: 0, verdict: v, tier: 3, at });
+  const rec = (id: string, at: number, vs: [string, Verdict][], kept?: RoundTake[]): RoundRecord =>
+    ({ id, course: 'keys', area: 'technique', t: 3, kind: 'cold-takes', deviceId: 'd', startedAt: at, status: 'failed', retry: !!kept, shown: true, v: 1, items: vs.map(([x]) => x), takes: vs.map(([x, v], i) => take(x, v, at + (i + 1) * 60_000)), ...(kept ? { kept } : {}) }) as RoundRecord;
+  it('a first failed round keeps its clean takes and names the missed ones', () => {
+    const b = retryBasis([rec('r1', t0, [['a', 'clean'], ['b', 'not'], ['c', 'clean']])], 3)!;
+    expect(b.kept.map((x) => x.exerciseId)).toEqual(['a', 'c']);
+    expect(b.failed).toEqual(['b']);
+  });
+  it('a failed retry keeps nothing: the next round is a whole fresh one (the misses still named for the planner)', () => {
+    const r1 = rec('r1', t0, [['a', 'clean'], ['b', 'not'], ['c', 'clean']]);
+    const r2 = rec('r2', t0 + 50 * H, [['d', 'almost']], r1.takes.filter((x) => x.verdict === 'clean'));
+    const b = retryBasis([r1, r2], 3)!;
+    expect(b.kept).toEqual([]);
+    expect(b.failed).toEqual(['d']);
+  });
+  it('a kept item whose practice after the round missed is no longer kept', () => {
+    const r1 = rec('r1', t0, [['a', 'clean'], ['b', 'not'], ['c', 'clean']]);
+    const end = r1.takes.at(-1)!.at!;
+    const b = retryBasis([r1], 3, (id, since) => id === 'a' && since === end)!;
+    expect(b.kept.map((x) => x.exerciseId)).toEqual(['c']);
+    // a practice miss before the round's end does not count against it
+    expect(retryBasis([r1], 3, (id, since) => id === 'a' && since < end)!.kept.map((x) => x.exerciseId)).toEqual(['a', 'c']);
   });
 });

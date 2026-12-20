@@ -6,6 +6,7 @@ import type { ItemState, Verdict } from '../src/engine/drills/types';
 import { composeColdRound, validComposition, type ColdCand, type ColdRoundOpts } from '../src/engine/areaRound';
 import { closedRecords, recordTries, roundKindOf, roundPasses, roundRid, type RoundRecord } from '../src/engine/promotion';
 import { courseAreas, type AreaRow, type RoundPoolCand } from '../src/engine/progressView';
+import { runPlayed, runStart, runStep, startRun } from '../src/engine/roundRun';
 import { nextRound, roundQueue, ROUND2_MIN, type RoundCand, type RoundCtx, type RoundItem, type SessionRounds } from '../src/engine/roundPlan';
 import { COLD_GAP_MS, sessionsOf } from '../src/engine/measure/sessionsAdapter';
 import { keySet } from '../src/engine/practice/keySets';
@@ -132,14 +133,29 @@ describe('rf-compose-same (§1.3, §1.6): what the planner serves is what the re
     expect(served).toBeGreaterThan(150);
   });
 
-  it('the learner\'s pick leads the round when it can (§1.5 rule 4); otherwise the round is composed without it', () => {
+  it('the learner\'s pick is kept as the lead-in, never one of the random cold items (§1.5 rule 4, default 2026-12-20)', () => {
     const row = tech(PIANO_ITEMS, [], T0);
     const ids = [...new Set(row.round!.pool!.cands.map((c) => c.exerciseId))];
+    let led = 0;
     for (const id of ids) {
-      const c = nextRound([row], ctxOf({ first: { area: 'technique', exerciseId: id } }), sess())!;
-      expect((c.items[0] as Extract<RoundItem, { kind: 'drill' }>).exerciseId).toBe(id);
+      const c = nextRound([row], ctxOf({ first: { area: 'technique', exerciseId: id } }), sess());
+      if (!c) continue;
+      expect(c.leadIn).toMatchObject({ kind: 'drill', exerciseId: id });
+      expect(c.items.map((x) => (x as Extract<RoundItem, { kind: 'drill' }>).exerciseId)).not.toContain(id);
+      expect(c.spares.map((x) => (x as Extract<RoundItem, { kind: 'drill' }>).exerciseId)).not.toContain(id);
+      expect(c.items).toHaveLength(3);
+      // the brief says so, and the runner plays it first, never counted
+      const run = runStart(startRun(c, { deviceId: 'dev', items: PIANO_ITEMS, now: T0 }), T0);
+      if (!c.folded) expect(runStep(startRun(c, { deviceId: 'dev', items: PIANO_ITEMS, now: T0 }))).toMatchObject({ kind: 'brief', line: 'roundBriefPick' });
+      expect(runStep(run)).toMatchObject({ kind: 'lead-in' });
+      const after = runPlayed(run, { at: T0 + 60_000, verdict: 'clean' }).run;
+      expect(after.record?.takes ?? []).toHaveLength(0);
+      led++;
     }
-    expect(nextRound([row], ctxOf({ first: { area: 'technique', exerciseId: 'nope' } }), sess())).not.toBeNull();
+    expect(led).toBeGreaterThan(0);
+    const plain = nextRound([row], ctxOf({ first: { area: 'technique', exerciseId: 'nope' } }), sess());
+    expect(plain).not.toBeNull();
+    expect(plain!.leadIn).toBeNull();
   });
 });
 

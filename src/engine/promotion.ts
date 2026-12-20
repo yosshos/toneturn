@@ -22,7 +22,10 @@
 // round at (area, t) a new one counts only after a FIXED wait of RETRY_SESSIONS more QUALIFYING practice sessions in the
 // area (sessions ≥ 2 h apart, D0; ≥ 3 takes or ≥ 5 active minutes, v1.3 RT1; no doubling) and ≥ RETRY_FLOOR_H hours since
 // the failed round, plus fresh evidence since it (the caller's `fresh`). The retry tests ONLY the items that failed: the
-// passed ones stay passed (`RoundRecord.kept`, `retryBasis`) and the round rule judges them together, unchanged. A failed
+// passed ones stay passed (`RoundRecord.kept`, `retryBasis`) and the round rule judges them together, unchanged.
+// Default 2026-12-20 (the coordinator's, pending the owner, against the accumulation hole the sims showed): kept takes
+// hold for ONE retry only (a failed retry is followed by a whole fresh round), and a kept item expires when the learner's
+// practice of it after the round misses (`missedSince`). A failed
 // round at t never blocks t − 1 (RT9): the loop below tries every ready tier above the level, each under its own wait.
 //
 // SKILLS-FIX §1.6 (B1–B3, owner Q2): a try of a cold-takes or unseen-blocks round is an ANNOUNCED round record
@@ -441,9 +444,12 @@ export function recordTries(records: readonly RoundRecord[], t: number, after: n
 export const roundTakeTimes = (records: readonly RoundRecord[]): number[] => records.flatMap((r) => r.takes.map((x) => x.at ?? r.startedAt));
 
 /** Owner 2026-12-20: what a retry of tier t continues — the newest final record at t (closed on read: `closedRecords`)
- *  when it FAILED. `kept` = its clean takes (with what it carried itself): they stay passed; `failed` = the items still
- *  to test (take ids: a drill's exercise id, a block's level id), the takes that were not clean and the served items
- *  never played (a round left after a miss, m19). Null = no failed attempt to continue (the next round is a whole one). Pure. */
+ *  when it FAILED. `kept` = its clean takes: they stay passed; `failed` = the items still to test (take ids: a drill's
+ *  exercise id, a block's level id), the takes that were not clean and the served items never played (a round left after
+ *  a miss, m19). Null = no failed attempt to continue (the next round is a whole one). Pure.
+ *  Default 2026-12-20 (no accumulation): kept takes hold for ONE retry — when the failed record was itself a retry, `kept`
+ *  is empty (the next round is a whole fresh one; `failed` still names what missed, for the planner's focus); and a kept
+ *  item whose practice after the round missed (`missedSince(id, roundEnd)`) is no longer kept. */
 export interface RetryBasis {
   /** The failed record's id, and the kind it was played as (a retry continues only a round of the same kind). */
   of: string;
@@ -454,12 +460,13 @@ export interface RetryBasis {
   /** The key each failed item was served in (take id → key): the retry plays the same item when it can. */
   keys: Record<string, number | null>;
 }
-export function retryBasis(records: readonly RoundRecord[], t: number): RetryBasis | null {
+export function retryBasis(records: readonly RoundRecord[], t: number, missedSince?: (id: string, since: number) => boolean): RetryBasis | null {
   const fin = records.filter((r) => r.t === t && (r.status === 'passed' || r.status === 'failed') && r.kind !== 'fresh-items' && r.kind !== 'ear-sprt');
   const last = fin.reduce<RoundRecord | null>((m, r) => (!m || lastTakeAt(r) > lastTakeAt(m) ? r : m), null);
   if (!last || last.status !== 'failed') return null;
   const all = roundTakesOf({ kept: last.kept, takes: byTime(last) });
-  const kept = all.filter((x) => x.verdict === 'clean').slice(0, Math.max(0, roundSize(last.kind) - 1));
+  const end = lastTakeAt(last);
+  const kept = last.kept?.length ? [] : all.filter((x) => x.verdict === 'clean' && !missedSince?.(x.exerciseId, end)).slice(0, Math.max(0, roundSize(last.kind) - 1));
   const keptIds = new Set(kept.map((x) => x.exerciseId));
   const failed: string[] = [];
   const keys: Record<string, number | null> = {};

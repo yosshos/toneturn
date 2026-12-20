@@ -41,7 +41,7 @@ import { sessionStartOf } from './roundPlan';
 import { COLD_GAP_MS, type Session } from './measure/sessionsAdapter';
 
 /** The brief's line under the title (§1.9 keys; the strings are the modules' catalogue). */
-export type RoundBriefKey = 'roundBriefCold' | 'roundBriefRetry' | 'roundBriefRead' | 'roundBriefEar' | 'roundBriefBlock' | 'roundBriefVoice';
+export type RoundBriefKey = 'roundBriefCold' | 'roundBriefPick' | 'roundBriefRetry' | 'roundBriefRead' | 'roundBriefEar' | 'roundBriefBlock' | 'roundBriefVoice';
 
 export type RunPhase = 'brief' | 'running' | 'later' | 'done';
 
@@ -126,7 +126,9 @@ function briefLine(c: RoundCand): RoundBriefKey {
   if (c.kept?.length) return 'roundBriefRetry';
   if (c.kind === 'unseen-blocks') return 'roundBriefBlock';
   if (c.kind === 'fresh-items') return c.items[0]?.kind === 'fresh' && c.items[0].mode === 'ear' ? 'roundBriefEar' : 'roundBriefRead';
-  return c.items[0]?.kind === 'vocal' ? 'roundBriefVoice' : 'roundBriefCold';
+  if (c.items[0]?.kind === 'vocal') return 'roundBriefVoice';
+  // §1.5 rule 4 (default 2026-12-20): the learner's pick opens the round, not counted
+  return c.leadIn?.kind === 'drill' ? 'roundBriefPick' : 'roundBriefCold';
 }
 
 /** The end status of a complete round: the one record pass rule; fresh-items: `roundCleanNeed(n)` of its n keys clean. */

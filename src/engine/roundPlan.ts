@@ -93,7 +93,7 @@ export interface RoundCtx {
   deviceId: string;
   /** Ids the session already spends (`da-warm`'s exercise, level, item and family): never a round item (§1.4). */
   claimed: ReadonlySet<string>;
-  /** §1.5 rule 4: the learner's pick — when it can lead a valid round of its area, it does. */
+  /** §1.5 rule 4: the learner's pick — kept as the round's lead-in (played first, never counted; default 2026-12-20), out of the random draw. */
   first?: { area: string; exerciseId: string };
   /** Ear: the SPRT round `roundOffer` (earLevel.ts) decided to offer; the planner only places it. */
   earOffer?: { area: string; t: number; retry: boolean } | null;
@@ -142,6 +142,13 @@ function drillItem(c: RoundPoolCand): Extract<RoundItem, { kind: 'drill' }> {
   return { kind: 'drill', levelId: c.levelId, exerciseId: c.exerciseId, tier: c.tier, key: c.key, bpm: c.bpm, itemId: c.drill.itemId, drill: c.drill };
 }
 
+/** Owner 2026-12-20 (brief point 3): between a failed round and its retry the practice planner focuses on the items that
+ *  failed — the take ids (a drill's exercise id = its level id, a block's level id) of every row's retry basis. The one
+ *  planner reads them as extra need (dailyAllocation.ts ROUND_FOCUS_NEED through select.ts `bonus`). */
+export function roundFocusOf(rows: readonly Pick<AreaRow, 'round'>[]): Set<string> {
+  return new Set(rows.flatMap((r) => r.round?.retry?.failed ?? []));
+}
+
 /**
  * §1.3 step 3 a row's round items of this kind, composed now. Empty `items` = the round cannot be completed now (not
  * served). cold-takes: the row's pool minus every exercise with a take this session, an item played < COLD_GAP_MS ago and
@@ -168,15 +175,18 @@ export function roundItems(row: AreaRow, kind: RoundKind, ctx: RoundCtx): Pick<R
     // a retry serves only the items that failed (the failed item first, in the key it failed in); the rest stay passed
     const retry = r.retry && r.retry.kind === kind && r.retry.kept.length ? r.retry : null;
     const opts = { passed, keyed: pool.keyed, seed: roundSeed(`${ctx.deviceId}|${row.course}|${row.area}|${t}|${start}`), ...(retry ? { kept: retry.kept, prefer: Object.fromEntries(retry.failed.map((id) => [id, retry.keys[id] ?? null])) } : {}) };
+    // §1.5 rule 4 (default 2026-12-20): the learner's pick is kept, but it is no exam item — it opens the round as its
+    // lead-in (played, never counted) and stays out of the random cold draw
     const first = ctx.first && ctx.first.area === row.area ? ctx.first.exerciseId : undefined;
-    const got = (first ? composeColdRound(cands, t, { ...opts, first }) : null) ?? composeColdRound(cands, t, opts);
+    const pick = first ? pool.cands.filter((c) => c.exerciseId === first && !claimed(c)).sort((a, b) => (a.last ?? 0) - (b.last ?? 0))[0] : undefined;
+    const got = composeColdRound(pick ? cands.filter((c) => c.exerciseId !== pick.exerciseId) : cands, t, opts);
     if (!got) return none;
     const items: RoundItem[] = got.items.map(drillItem);
     if (ctx.route.band && pool.band) {
       const i = got.items.findIndex((c) => c.bandCapable);
       if (i >= 0) items[i] = { ...(items[i] as Extract<RoundItem, { kind: 'drill' }>), band: true };
     }
-    return { items, spares: got.spares.map(drillItem), leadIn: null, ...(retry ? { kept: retry.kept } : {}) };
+    return { items, spares: got.spares.map(drillItem), leadIn: pick ? drillItem(pick) : null, ...(retry ? { kept: retry.kept } : {}) };
   }
   if (kind === 'fresh-items' && (row.area === 'reading' || row.area === 'byear')) {
     // the sampled keys are the waiting tier's (the Skill map's entry reads them too): a lower served tier waits

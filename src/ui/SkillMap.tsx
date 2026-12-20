@@ -217,7 +217,7 @@ export function SkillMap({
                   </p>
                 )}
                 {/* owner 2026-12-20: after a failed round, the retry tests only the items that missed; the rest stay passed */}
-                {a.round?.retry && a.round.retry.failed.length > 0 && <RetryItemsLine round={a.round} lang={lang} />}
+                {a.round?.retry && a.round.retry.kept.length > 0 && a.round.retry.failed.length > 0 && <RetryItemsLine round={a.round} lang={lang} />}
                 {a.keys && !(a.bar?.missing.includes('key') && a.keys.left.left > 0) && a.keys.left.subs.length > 0 && (
                   <p className="sm-def" data-section-keys={a.area}>
                     <KeysLeftLine k={a.keys} lang={lang} />

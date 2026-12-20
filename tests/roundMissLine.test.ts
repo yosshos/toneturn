@@ -167,7 +167,7 @@ describe('sweep: no failed round end card renders without a measure and a target
       const html = renderToStaticMarkup(createElement(RoundHostView, { host: { run, step: 0, note: null }, lang, drills: () => null, onStart: () => {}, onLater: () => {}, onTook: () => {}, onNext: () => {}, onDone: () => {}, retryIn: 2 }));
       expect(html).toContain('data-section-retry="1"');
       expect(textOf(html)).toContain(lang === 'en' ? 'The check tests only:' : 'הבדיקה בודקת רק:');
-      expect(textOf(html)).toContain(lang === 'en' ? 'The rest stay passed.' : 'השאר נשארים עוברים.');
+      expect(textOf(html)).toContain(lang === 'en' ? 'The rest stay passed while you play them clean.' : 'השאר נשארים עוברים כל עוד הם נקיים בתרגול.');
       const bdis = [...html.matchAll(/data-retry-item="\d+">([^<]*)<\/span>/g)].map((m) => m[1].replace(/^ · /, '').replace(/[\u2068\u2069]/g, ''));
       expect(bdis.length).toBe(1);
       expect(name.kind === 'drill' && name.drill.title[lang].startsWith(bdis[0].replace(/&#x27;/g, "'").replace(/&amp;/g, '&'))).toBe(true);
@@ -177,7 +177,7 @@ describe('sweep: no failed round end card renders without a measure and a target
   it('the Skill map names the failed items of the last round by step and key when the pool does not hold them', () => {
     const round = { tier: 3, kind: 'cold-takes', retryIn: 2, retry: { of: 'r', kind: 'cold-takes', kept: [], failed: ['scales-3', 'scales-4'], keys: { 'scales-3': 7, 'scales-4': null } } } as unknown as Parameters<typeof RetryItemsLine>[0]['round'];
     const en = textOf(renderToStaticMarkup(createElement(RetryItemsLine, { round, lang: 'en' })));
-    expect(en).toBe('The check tests only: Hands together, 2 octaves (G) · Contrary motion. The rest stay passed.');
+    expect(en).toBe('The check tests only: Hands together, 2 octaves (G) · Contrary motion. The rest stay passed while you play them clean.');
     const he = renderToStaticMarkup(createElement(RetryItemsLine, { round, lang: 'he' }));
     expect(he).toContain('data-section-retry="2"');
     expect(he).not.toContain('<bdi');

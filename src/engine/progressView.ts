@@ -684,7 +684,11 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
             if (composes(fb)) poolCands = fb;
           }
         }
-        const basis = retryBasis(recs, pr.waiting);
+        // default 2026-12-20: a kept item expires when the learner's practice of it after the round missed (a cold take
+        // not clean outside a round, or the item's latest takes failing)
+        const missedSince = (id: string, since: number) =>
+          played.some((m) => m.levelId === id && ((m.st.cold ?? []).some((c) => !c.rid && !c.clean && Date.parse(c.at) > since) || (m.st.fails > 0 && Date.parse(m.st.last) > since)));
+        const basis = retryBasis(recs, pr.waiting, missedSince);
         roundOf = {
           ...g,
           readyAt: readyAt(t),
