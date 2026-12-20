@@ -355,8 +355,8 @@ export interface DaCardInfo {
   waiting: string[];
   weekly: number;
   noInput: boolean;
-  /** SPEC-MULTI-TRACK §2.2, §3.1: two or more tracks — today's lead track, the shared core minutes, and the button that
-   *  steps today's track filter (SPEC-WORKOUT-PICKER §12.1, leadTrack.ts nextTrackChoice). */
+  /** SPEC-MULTI-TRACK §2.2, §3.1: two or more tracks — today's lead track and the shared core minutes (today's track
+   *  chips, SPEC-WORKOUT-PICKER §12.1, replaced the swap). */
   lead?: { track: TrackId; shared: number };
   onPace: (label: Exclude<PaceLabel, 'custom'>) => void;
   onClassic: () => void;
@@ -417,7 +417,7 @@ function DaPanel({ da, lang, open, setOpen }: { da: DaCardInfo; lang: Lang; open
  *  them after the skills, so "all 7 skills" beside 9 colours reads right. */
 const NOT_A_SKILL = new Set(['path', 'warmup', 'mistakes', 'teacher', 'rubato']);
 
-/** SPEC-MULTI-TRACK §2.2 "Today: Jazz leads · shared core 10 min" and the one-tap swap (§3.1: no question, no warning);
+/** SPEC-MULTI-TRACK §2.2 "Today: Jazz leads · shared core 10 min" (the swap gave way to the track chips, §12.1);
  *  the dot is the lead mark, its legend beside it. */
 function LeadLine({ lead, lang }: { lead: NonNullable<DaCardInfo['lead']>; lang: Lang }) {
   const he = lang === 'he';

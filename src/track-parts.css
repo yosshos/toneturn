@@ -99,7 +99,6 @@
 /* Today: the lead track line and its one-tap swap (§2.2, §3.1) */
 .trk-lead { display: flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--ink-soft, var(--ink-dim)); margin: 0 0 8px; flex-wrap: wrap; }
 .trk-lead i { width: 8px; height: 8px; border-radius: 50%; background: var(--c2-acc); flex: none; }
-.trk-swap { background: none; border: 0; padding: 0 2px; font: inherit; font-size: 13px; font-weight: 500; color: var(--c2-acc); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; cursor: pointer; min-height: 28px; }
 /* the week's minutes per track (§3.6) */
 .trk-split { display: flex; height: 12px; border-radius: 6px; overflow: hidden; gap: 2px; margin: 6px 0 4px; }
 .trk-split i { display: block; height: 100%; }

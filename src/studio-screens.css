@@ -1118,27 +1118,6 @@
   align-items: center;
   gap: 8px;
 }
-:root:root .wk-plan2 .wk-ctl-row .wk-len-step {
-  gap: 2px;
-  flex: none;
-  min-height: 34px;
-  padding: 0 2px;
-  border: 1px solid var(--ss-line);
-  border-radius: 99px;
-  background: var(--ss-surface);
-}
-:root:root .wk-plan2 .wk-ctl-row .wk-len-step .icon-btn {
-  width: 30px;
-  height: 30px;
-  min-width: 30px;
-  border: 0;
-  border-radius: 99px;
-  background: transparent;
-}
-:root:root .wk-plan2 .wk-ctl-row .wk-len-step b {
-  min-width: 4.2em;
-  font-size: 0.9rem;
-}
 :root:root .wk-plan2 .wk-ctl-pill {
   gap: 6px;
   max-width: 100%;
@@ -1203,15 +1182,11 @@
 :root:root .wk-plan2 .wk-da {
   margin: 0;
 }
-:root:root .wk-plan2 .wk-len,
 :root:root .wk-plan2 .wk-focus {
   display: flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
-}
-:root:root .wk-plan2 .wk-len {
-  flex-wrap: nowrap;
 }
 :root:root .wk-plan2 .wk-focus {
   flex-wrap: wrap;
@@ -1231,11 +1206,6 @@
   justify-content: center;
   white-space: nowrap;
 }
-:root:root .wk-plan2 .wk-len .wk-pill {
-  flex: 1 1 0;
-  min-width: 0;
-  padding: 0 4px;
-}
 :root:root .wk-plan2 .wk-pill.on {
   background: var(--ink-c);
   border-color: var(--ink-c);
@@ -1245,44 +1215,6 @@
   background: var(--lilac);
   border-color: var(--lilac);
   color: var(--ink-c);
-}
-:root:root .wk-plan2 .wk-len-unit {
-  flex: none;
-  font: 500 0.8rem/1 var(--font);
-  color: var(--ss-muted);
-}
-/* below 340 px the length row scrolls sideways instead of squeezing */
-@media (max-width: 339px) {
-  :root:root .wk-plan2 .wk-len {
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  :root:root .wk-plan2 .wk-len .wk-pill {
-    flex: none;
-    min-width: 40px;
-  }
-}
-:root:root .wk-plan2 .wk-len-step {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-}
-:root:root .wk-plan2 .wk-len-step .icon-btn {
-  width: 34px;
-  height: 34px;
-  min-width: 34px;
-  border-radius: 10px;
-  border: 1px solid var(--ss-line);
-  background: var(--ss-surface);
-  box-shadow: none;
-  color: var(--ink);
-}
-:root:root .wk-plan2 .wk-len-step b {
-  font: 700 1rem/1 var(--font);
-  min-width: 5.5em;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
 }
 :root:root .wk-plan2 .wk-split {
   display: flex;
