@@ -3,9 +3,6 @@
 const HEB = /[֐-׿]/;
 export const isLtrToken = (s: string) => !HEB.test(s);
 
-export function Iso({ text }: { text: string }) {
-  return isLtrToken(text) ? <bdi dir="ltr">{text}</bdi> : <>{text}</>;
-}
 
 const LATIN = /[A-Za-z0-9♭♯°ø]/;
 /**

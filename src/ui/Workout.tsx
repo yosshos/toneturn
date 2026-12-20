@@ -2,7 +2,6 @@
 // not lessons (practice timer, game, vocal) plus the end summary with one-tap feedback (W11).
 
 import { LineIcon } from './LineIcon';
-import { Iso } from './Iso';
 import { Icon } from './icons';
 import { WorkoutDebrief, type WorkoutDebriefProps } from './session/WorkoutDebrief';
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -29,7 +28,7 @@ import { axisName } from './dailyPlan';
 import { lw } from '../engine/levelLabel';
 import type { Pace, PaceLabel } from '../engine/dailyAllocation';
 import { isTypingTarget } from './typingTarget';
-import { BidiText } from './BidiText';
+import { BidiText, HeText } from './BidiText';
 import type { TrackId } from '../engine/styles';
 import { trackName } from './trackName';
 
@@ -578,7 +577,7 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onEdit, onReset,
             {' · '}
             {tx.first}{' '}
             <span data-plan-next="1">
-              <Iso text={nextLine} />
+              <HeText text={nextLine} lang={lang} />
             </span>
           </>
         )}
@@ -832,7 +831,7 @@ function StudioWorkoutCard({ t, lang, blocks, run, nextLine, edited, onStart, on
         </button>
       </div>
       <h2 className="wk-title">
-        <Iso text={nextLine ?? tx.title} />
+        <HeText text={nextLine ?? tx.title} lang={lang} />
       </h2>
       <ol className="st-steps">
         {blocks.map((b, i) => {

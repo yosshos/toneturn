@@ -9,7 +9,8 @@ import '../recordings2.css';
 import { getTake, getTakeAudio, listHeads, takeTitle, takesOfItem, unpackNotes, type RecTake, type TakeHead } from '../storage/recordings';
 import { alignTakes, compareDeltas, comparePlan, progressPoints, type Aligned, type CmpTake } from '../engine/recCompare';
 import { piano } from './services';
-import { Bidi, RIcon } from './Recordings';
+import { RIcon } from './Recordings';
+import { HeText } from './BidiText';
 import { takeTimeline } from './RecPlaylists';
 import { Icon } from './icons';
 
@@ -67,8 +68,8 @@ export function CompareScreen({ lang, a, b, onBack, onOpen }: { lang: Lang; a: s
         <p className="rec-empty">{TX.missing[lang]}</p>
       </main>
     );
-  if (!B) return <ComparePicker lang={lang} A={A} head={head(<Bidi text={takeTitle(A, lang)} />)} />;
-  return <CompareBody lang={lang} A={A} B={B} head={head(<Bidi text={takeTitle(A, lang)} />)} onOpen={onOpen} />;
+  if (!B) return <ComparePicker lang={lang} A={A} head={head(<HeText text={takeTitle(A, lang)} lang={lang} />)} />;
+  return <CompareBody lang={lang} A={A} B={B} head={head(<HeText text={takeTitle(A, lang)} lang={lang} />)} onOpen={onOpen} />;
 }
 
 function ComparePicker({ lang, A, head }: { lang: Lang; A: RecTake; head: ReactNode }) {
@@ -83,7 +84,7 @@ function ComparePicker({ lang, A, head }: { lang: Lang; A: RecTake; head: ReactN
     <li key={t.id}>
       <button className="rec-folder-row" onClick={() => go(t.id)} data-rec-cmp-pick={t.id}>
         <span className="grow">
-          <Bidi text={takeTitle(t, lang)} />
+          <HeText text={takeTitle(t, lang)} lang={lang} />
         </span>
         <small>
           <N>{dm(t.at)}</N>
@@ -247,7 +248,7 @@ function CompareBody({ lang, A, B, head, onOpen }: { lang: Lang; A: RecTake; B: 
         <div className="ps-seg" role="radiogroup" aria-label={TX.title[lang]}>
           {(['alt', 'row'] as const).map((m) => (
             <button key={m} role="radio" aria-checked={mode === m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)} data-rec-cmp-mode={m}>
-              {m === 'alt' ? <Bidi text={TX.alt[lang]} /> : TX.row[lang]}
+              {m === 'alt' ? <HeText text={TX.alt[lang]} lang={lang} /> : TX.row[lang]}
             </button>
           ))}
         </div>

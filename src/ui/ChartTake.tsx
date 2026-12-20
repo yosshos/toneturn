@@ -26,6 +26,7 @@ import { ExtSwitch, useChartExt } from './ChartPrefs';
 import { Icon } from './icons';
 import { countNoun } from '../engine/plural';
 import { useTakeClock } from './useTakeClock';
+import { HeText } from './BidiText';
 import { listenNotes, type Heard } from './instCapture';
 
 type Lang = 'en' | 'he';
@@ -102,16 +103,9 @@ const REASON: Record<string, { en: string; he: string }> = {
   whole: { en: 'the whole tune', he: 'כל השיר' },
 };
 
-const Bdi = ({ children }: { children: React.ReactNode }) => <bdi dir="ltr">{children}</bdi>;
 const SegLine = ({ s }: { s: Seg[] }) => (
   <>
-    {s.map((x, i) => (x.iso ? <Bdi key={i}>{x.t}</Bdi> : <span key={i}>{x.t}</span>))}
-  </>
-);
-/** Latin runs inside a Hebrew phrase ("שתילת ii–V") in their own isolates. */
-const LatinBdi = ({ text }: { text: string }) => (
-  <>
-    {text.split(/([A-Za-z][A-Za-z0-9–♭♯]*(?:[ –][A-Za-z0-9♭♯][A-Za-z0-9–♭♯]*)*)/).map((x, i) => (i % 2 ? <Bdi key={i}>{x}</Bdi> : x))}
+    {s.map((x, i) => (x.iso ? <bdi key={i} dir="ltr">{x.t}</bdi> : <span key={i}>{x.t}</span>))}
   </>
 );
 const range = (a: number, b: number) => (a === b ? `${a}` : `${a}–${b}`);
@@ -273,7 +267,7 @@ export function ChartTake({ lang, entry, settings, learner, onBack, demo }: {
     const l = keyLabel(h).replace(/m$/, '');
     return he ? (
       <>
-        <Bdi>{l}</Bdi> {h.minor ? t.minor : t.major}
+        <bdi dir="ltr">{l}</bdi> {h.minor ? t.minor : t.major}
       </>
     ) : (
       `${l} ${h.minor ? t.minor : t.major}`
@@ -296,12 +290,12 @@ export function ChartTake({ lang, entry, settings, learner, onBack, demo }: {
           </span>
         </div>
         <span className="ct-tempo">
-          <Bdi>♩{view.tempo}</Bdi> ·{' '}
+          <bdi dir="ltr">♩{view.tempo}</bdi> ·{' '}
           {view.tempo === plan.target ? (
             t.tuneTempo
           ) : (
             <>
-              {t.goalOf} <Bdi>♩{plan.target}</Bdi>
+              {t.goalOf} <bdi dir="ltr">♩{plan.target}</bdi>
             </>
           )}
         </span>
@@ -317,7 +311,7 @@ export function ChartTake({ lang, entry, settings, learner, onBack, demo }: {
         <span>
           <span className="k">{t.changes}</span>{' '}
           <span className="v" data-ct-step={step}>
-            <Bdi>{showBase ? STEP_SHORT.V0[lang] : stepShort}</Bdi>
+            <bdi dir="ltr">{showBase ? STEP_SHORT.V0[lang] : stepShort}</bdi>
           </span>
         </span>
       </div>
@@ -327,7 +321,7 @@ export function ChartTake({ lang, entry, settings, learner, onBack, demo }: {
     <div className="ct-card ct-spot" data-ct-spot={`${view.from}-${view.to}`}>
       <i className="ct-ic" aria-hidden="true" />
       <div className="ct-t">
-        {t.spotBars(view.from === view.to)} <Bdi>{range(view.from + 1, view.to + 1)}</Bdi> · {reason[lang]}
+        {t.spotBars(view.from === view.to)} <bdi dir="ltr">{range(view.from + 1, view.to + 1)}</bdi> · {reason[lang]}
         <small>
           <SegLine s={spotSub} />
         </small>
@@ -351,7 +345,7 @@ export function ChartTake({ lang, entry, settings, learner, onBack, demo }: {
           </button>
           {why && (
             <span className="ct-why-t">
-              <Bdi>{pretty(worstChanged.sym)}</Bdi>: <LatinBdi text={STEP_NAME[step][lang]} />
+              <bdi dir="ltr">{pretty(worstChanged.sym)}</bdi>: <HeText text={STEP_NAME[step][lang]} lang={lang} />
             </span>
           )}
         </>
@@ -417,11 +411,11 @@ export function ChartTake({ lang, entry, settings, learner, onBack, demo }: {
             <div className="ct-card">
               <p className="ct-h3">{t.chH}</p>
               <div className="ct-ch">
-                {t.step} <LatinBdi text={STEP_NAME[step][lang]} />.
+                {t.step} <HeText text={STEP_NAME[step][lang]} lang={lang} />.
                 {changed.slice(0, 2).map((b, i) => (
                   <span key={b}>
                     {' '}
-                    {t.bar} {b + 1}: <Bdi>{changedBars[i]}</Bdi>.
+                    {t.bar} {b + 1}: <bdi dir="ltr">{changedBars[i]}</bdi>.
                   </span>
                 ))}
               </div>
