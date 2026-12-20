@@ -17,6 +17,7 @@ import type { Progress, Settings } from '../storage/progress';
 import { MicIcon, ModeSwitch } from './bits';
 import { UNLOCK_ALL } from './services';
 import { Icon } from './icons';
+import { Button, Sheet } from './kit';
 import { PaperGlyph, type GlyphKind } from './Glyph';
 import { cutFor } from './paper/Paper';
 import { LangPicker } from './LangPicker';
@@ -133,9 +134,9 @@ export function Home({ t, settings, progress, streak, onStreak, onPractice, onBu
               <ModeSwitch mode={settings.mode} onChange={onMode} t={t} />
             </div>
             {startLessonLink && (
-              <button className="link start-from-one" onClick={() => start(next)}>
+              <Button size="sm" variant="ghost" onClick={() => start(next)}>
                 {t.startFromLessonOne}
-              </button>
+              </Button>
             )}
           </div>
         </>
@@ -147,22 +148,21 @@ export function Home({ t, settings, progress, streak, onStreak, onPractice, onBu
             <ModeSwitch mode={settings.mode} onChange={onMode} t={t} />
             {beginner ? (
               <>
-                <button className="btn primary first-run-cta" onClick={() => start(next)}>
+                <Button size="lg" variant="primary" block className="first-run-cta" onClick={() => start(next)}>
                   {t.intake.startBasics}
-                </button>
-                <button className="link start-from-one" onClick={() => onFindLevel()}>
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => onFindLevel()}>
                   {t.intake.findLevelInstead}
-                </button>
+                </Button>
               </>
             ) : (
               <>
-                <button className="btn primary first-run-cta" onClick={() => onFindLevel()}>
-                  {settings.mode === 'voice' && <MicIcon />}
+                <Button size="lg" variant="primary" block className="first-run-cta" onClick={() => onFindLevel()} icon={settings.mode === 'voice' ? <MicIcon /> : undefined}>
                   {t.findLevel}
-                </button>
-                <button className="link start-from-one" onClick={() => start(next)}>
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => start(next)}>
                   {t.startFromLessonOne}
-                </button>
+                </Button>
               </>
             )}
           </div>
@@ -181,22 +181,30 @@ export function Home({ t, settings, progress, streak, onStreak, onPractice, onBu
       )}
 
       {consentFor && (
-        <div className="sheet-backdrop" onClick={() => setConsentFor(null)}>
-          <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="consent-title" onClick={(e) => e.stopPropagation()}>
-            <h2 id="consent-title">
+        <Sheet
+          lang={lang}
+          onClose={() => setConsentFor(null)}
+          title={
+            <>
               <MicIcon /> {t.consentTitle}
-            </h2>
-            <p>
-              <ConsentBody lang={lang} />
-            </p>
-            <button className="btn primary" autoFocus onClick={() => onPractice(consentFor, true)}>
-              {t.consentAllow}
-            </button>
-            <button className="btn ghost" onClick={() => onButtonsInstead(consentFor)}>
-              {t.consentButtons}
-            </button>
-          </div>
-        </div>
+            </>
+          }
+          actions={
+            <>
+              <Button size="lg" variant="primary" block autoFocus onClick={() => onPractice(consentFor, true)}>
+                {t.consentAllow}
+              </Button>
+              <Button size="md" variant="ghost" block onClick={() => onButtonsInstead(consentFor)}>
+                {t.consentButtons}
+              </Button>
+            </>
+          }
+          data-home-consent="1"
+        >
+          <p>
+            <ConsentBody lang={lang} />
+          </p>
+        </Sheet>
       )}
     </main>
   );

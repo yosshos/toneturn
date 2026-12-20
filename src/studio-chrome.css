@@ -110,45 +110,14 @@
 
 /* ───────── Today (IA 2026-12-07): flat cards, one purple Start, the plan's split in purple shades ───────── */
 :root:root :is(.c2-today, .c2-week) :is(.wk-card, .tc-card, .taster-card, .today-quests, .wk-week, .st-more > *) { background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: none; }
-:root:root .c2-today .st-eyebrow { color: var(--c2-acc); font-weight: 500; letter-spacing: 0; text-transform: none; }
-:root:root:root:root .c2-today .wk-hero.st-plan .wk-start,
-:root:root:root:root .c2-today .st-cta {
-  /* !important: the base sheets pin the primary button's ink colour with !important */
-  background: var(--c2-acc); color: var(--c2-acc-ink) !important; border: 0; box-shadow: none; border-radius: 14px; font: 500 1.0625rem/1.2 var(--font); min-height: 50px;
-}
-:root:root .c2-today .st-cta:active { transform: none; box-shadow: none; opacity: 0.9; }
-/* the plan's parts: shades of the one accent, not a colour per skill */
-:root:root .c2-today .wk-plan2 .wk-split-seg { background: var(--c2-acc); opacity: 0.85; }
-:root:root .c2-today .wk-plan2 .wk-split-seg:nth-child(2n) { opacity: 0.55; }
-:root:root .c2-today .wk-plan2 .wk-split-seg:nth-child(3n) { opacity: 0.35; }
-:root:root .c2-today .wk-plan2 .wk-split-seg.on { opacity: 1; }
-:root:root .c2-today .wk-plan2 .wk-split-item i { background: var(--c2-acc); }
 :root:root :is(.c2-today, .c2-week) :is(.st-bar, .tc-goal .st-bar) > * { background: var(--c2-acc); }
 /* one primary button per screen: everything after the plan's Start is secondary (and on Progress › Your week, the
    cards moved there from Today, 2026-12-08) */
 :root:root :is(.c2-today, .c2-week) :is(.taster-card, .st-news, .today-cards, .st-more, .assigned-card) .btn.primary { background: var(--card); color: var(--ink) !important; border: 1px solid var(--line); box-shadow: none; }
 :root:root .c2-today .find-level-btn { color: var(--c2-acc); }
-:root:root:root:root .c2-today .wk-hero.st-plan .wk-start svg { color: var(--c2-acc-ink); }
-:root:root:root:root .c2-today .wk-hero.st-plan .wk-start svg path { fill: currentColor !important; stroke: none !important; }
-:root:root:root:root .c2-today .wk-hero.st-plan .wk-start svg .pe { display: none; }
-:root:root:root:root .c2-today .wk-card.wk-hero { box-shadow: none; border: 1px solid var(--line); }
 
 .c2-gate-acts { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 8px; }
 .c2-gate-acts .c2-btn { margin-top: 0; }
-/* The workout's run screen (between exercises, part of Today): one accent, no per-block hues. */
-:root:root .wk-run { --hue: var(--c2-acc); }
-:root:root .wk-run .wk-seg, :root:root .c2-today .wk-seg { --hue: var(--c2-acc); background: var(--c2-soft); }
-:root:root .wk-run .wk-seg i, :root:root .c2-today .wk-seg i { background: var(--c2-acc); }
-:root:root .wk-run .wk-timer { color: var(--ink); font-weight: 500; }
-:root:root .wk-run .wk-why { background: var(--c2-soft); color: var(--c2-acc); border-color: transparent; }
-:root:root .wk-run .wk-run-actions .btn.small.ghost { background: none; color: var(--c2-acc); box-shadow: none; }
-/* Today's workout card in progress: quiet rows (no chips), the current step in the one accent; paper play icons flat. */
-:root:root .c2-today .st-steps .wk-why { display: none; }
-:root:root .c2-today .st-steps li.cur .st-sn { background: var(--c2-acc); color: var(--c2-acc-ink); border-color: transparent; }
-:root:root .c2-today .st-steps li .st-sn { background: var(--c2-soft); color: var(--c2-acc); border-color: transparent; }
-:root:root .c2-today .st-steps li.done .st-sn { background: var(--c2-soft); color: var(--c2-acc); }
-:root:root .c2-today .st-bar i { background: var(--c2-acc); }
-:root:root .c2-today .st-plan-h .st-chip { background: none; color: var(--ink-dim); border-color: transparent; }
 :root:root:root .c2-today svg.ico-play path { fill: currentColor !important; stroke: none !important; }
 :root:root:root .c2-today svg.ico-play .pe { display: none; }
 /* Tablet and computer: the side menu is the nav (desktop.css hides the tab bar there; the c2 nav keeps that). */

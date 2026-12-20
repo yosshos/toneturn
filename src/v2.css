@@ -643,37 +643,6 @@
 
 /* ---------------------------------------------------------------- wave meter */
 
-/* ---------------------------------------------------------------- Today: the workout hero */
-:root[data-theme] .wk-card.wk-hero {
-  position: relative;
-  overflow: hidden;
-  background: var(--purple);
-  color: #ffffff;
-  padding: 16px 18px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.wk-hero .wk-title {
-  position: relative;
-  margin: 0;
-  font-size: 1.75rem;
-  line-height: 1.1;
-  color: #ffffff;
-}
-.wk-hero .wk-start {
-  position: relative;
-  width: 100%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-}
-.wk-hero .wk-edited {
-  position: relative;
-  color: #e3d8ff;
-}
 
 /* ---------------------------------------------------------------- exercise feedback: one line, "Why?" for detail */
 .feedback .fb-line {

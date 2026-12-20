@@ -178,7 +178,7 @@
   background: var(--bg);
 }
 /* Text on the accent is light (indigo accent), not the dark text the neon mint needed. */
-:root[data-theme='light'] :is(.btn.primary, .rr-icon.rr-go, .wk-steps li.now .wk-n) {
+:root[data-theme='light'] :is(.btn.primary, .rr-icon.rr-go) {
   color: #ffffff;
 }
 /* Selected chips, segments and switches: the accent with white text (they used light-on-dark ink). */
@@ -206,10 +206,6 @@
 }
 :root[data-theme='light'] .rr-icon.rr-go {
   background: var(--mint);
-}
-:root[data-theme='light'] .wk-steps li.now {
-  background: color-mix(in srgb, var(--mint) 9%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mint) 45%, transparent);
 }
 /* Subtle white overlays and deep shadows assumed a dark page. */
 :root[data-theme='light'] :is(.card, .set-card, .wk-card, .domain-tile, .resume-row, .px-section, .set-group, .tool-card, .play-card, .drill-family, .room-row:hover) {

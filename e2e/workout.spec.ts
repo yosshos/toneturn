@@ -29,7 +29,7 @@ test.describe('workout Continue always opens something', () => {
         });
       }, key);
       await page.goto('/?unlock#/home');
-      const card = page.locator('.wk-hero');
+      const card = page.locator('.wk-today');
       // 2026-12-05: the plan card's heading reads "10 min · first: <what Start opens>"; the name sits in [data-plan-next]
       const head = card.locator('.wk-title [data-plan-next], .wk-title:not(:has([data-plan-next]))').first();
       await expect(head).not.toBeEmpty();

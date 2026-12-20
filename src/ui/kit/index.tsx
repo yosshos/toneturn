@@ -43,11 +43,11 @@ export function Close({ lang, onClick, className }: { lang: Lang; onClick: () =>
 
 /** §4.2: radius 16, 1 px line, card fill, padding 14, no shadow; an optional head (title 16/500, a 13 px caption, a
  *  trailing icon button). */
-export function Card({ title, caption, trailing, children, className, as = 'section', flush, ...data }: { title?: ReactNode; caption?: ReactNode; trailing?: ReactNode; children?: ReactNode; className?: string; as?: 'section' | 'div'; /** No inner padding (a card that holds Rows). */ flush?: boolean } & Record<`data-${string}`, string | number | undefined>) {
+export function Card({ title, caption, trailing, children, className, as = 'section', flush, label, ...data }: { title?: ReactNode; caption?: ReactNode; trailing?: ReactNode; children?: ReactNode; className?: string; as?: 'section' | 'div'; /** No inner padding (a card that holds Rows). */ flush?: boolean; /** The card's name for assistive tech when it has no title. */ label?: string } & Record<`data-${string}`, string | number | undefined>) {
   const Tag = as;
   const id = useId();
   return (
-    <Tag className={`k-card${flush ? ' k-flush' : ''}${className ? ` ${className}` : ''}`} aria-labelledby={title ? id : undefined} {...data}>
+    <Tag className={`k-card${flush ? ' k-flush' : ''}${className ? ` ${className}` : ''}`} aria-labelledby={title ? id : undefined} aria-label={title ? undefined : label} {...data}>
       {(title || trailing) && (
         <div className="k-card-hd">
           <div className="k-card-tt">

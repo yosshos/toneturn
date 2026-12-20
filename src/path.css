@@ -778,119 +778,6 @@ html[data-motion='reduced'] .award-toast {
   border: 1px solid color-mix(in srgb, var(--mint) 35%, transparent);
   box-shadow: 0 6px 0 rgb(0 0 0 / 0.3);
 }
-.wk-kicker {
-  font-family: var(--display);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--mint);
-  font-size: 13px;
-}
-.wk-total {
-  margin-inline-start: auto;
-  font-weight: 800;
-}
-
-.wk-next {
-  margin: 0;
-  font-family: var(--display);
-  font-size: 20px;
-  line-height: 1.2;
-}
-.wk-bar {
-  display: flex;
-  gap: 3px;
-  height: 12px;
-  border-radius: 999px;
-  overflow: hidden;
-}
-.wk-seg {
-  position: relative;
-  background: color-mix(in srgb, var(--hue) 35%, var(--card-2));
-  border-radius: 3px;
-  min-width: 6px;
-}
-.wk-seg i {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0;
-  width: var(--used, 0%);
-  background: var(--hue);
-  transition: width 400ms ease;
-}
-.wk-seg.past i {
-  width: 100%;
-}
-.wk-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 4px;
-}
-.wk-list li {
-  display: grid;
-  grid-template-columns: 10px 1fr auto;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-}
-.wk-list li i {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--hue);
-}
-
-.wk-actions {
-  display: grid;
-  gap: 8px;
-  justify-items: center;
-}
-.wk-start {
-  width: 100%;
-}
-.wk-ctx {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.wk-ctx .chip {
-  font-size: 12px;
-  padding: 4px 10px;
-}
-
-.wk-run {
-  max-width: 560px;
-  margin: 0 auto;
-  padding: 16px 16px 120px;
-  display: grid;
-  gap: 14px;
-  text-align: center;
-}
-.wk-timer {
-  font-family: var(--display);
-  font-size: 56px;
-  margin: 0;
-  color: var(--hue, var(--mint));
-}
-.wk-note {
-  width: 100%;
-  border-radius: 12px;
-  border: 1px solid var(--card-2);
-  background: var(--card);
-  color: var(--ink);
-  font: inherit;
-  padding: 10px;
-}
-.wk-run-actions {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-}
-.wk-sum {
-  font-size: 20px;
-  font-weight: 800;
-}
 
 /* Note views never grow past the screen (0.38 overflow check: the Echo Chain keyboard at 375 px). */
 .notes-view {
@@ -1194,80 +1081,6 @@ html[data-motion='reduced'] .award-toast {
   }
 }
 
-/* ===== Today (SPEC-TODAY, 0.41): the workout card, calm — one accent, no rainbow. */
-.wk-card.wk-calm {
-  background: var(--card);
-  border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
-  gap: 12px;
-}
-.wk-calm .wk-kicker {
-  color: var(--ink-dim);
-  text-transform: none;
-  letter-spacing: 0;
-  font-family: inherit;
-  font-weight: 700;
-  font-size: 0.85rem;
-}
-.wk-calm .wk-next {
-  font-size: clamp(1.15rem, 5vw, 1.4rem);
-}
-.wk-steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 2px;
-}
-.wk-steps li {
-  display: grid;
-  grid-template-columns: 26px 1fr auto;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 8px;
-  border-radius: 12px;
-  color: var(--ink-soft);
-  font-size: 0.95rem;
-}
-.wk-steps .wk-n {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: 0.75rem;
-  font-weight: 800;
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
-  color: var(--ink-dim);
-}
-.wk-steps .wk-m {
-  color: var(--ink-dim);
-  font-size: 0.85rem;
-  font-variant-numeric: tabular-nums;
-}
-.wk-steps li.now {
-  background: color-mix(in srgb, var(--mint) 12%, transparent);
-  color: var(--ink);
-  font-weight: 700;
-}
-.wk-steps li.now .wk-n {
-  background: var(--mint);
-  color: #0f1020;
-}
-.wk-steps li.done {
-  opacity: 0.55;
-}
-.wk-calm .wk-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.wk-calm .wk-start {
-  flex: 1;
-}
-.wk-calm .wk-edited {
-  justify-self: center;
-  font-size: 0.85rem;
-}
 
 /* Today: one small Find my level button, and its sheet (everything / one area). */
 .find-level-btn {
@@ -1519,7 +1332,6 @@ html[data-motion='reduced'] .award-toast {
   text-align: start;
   cursor: pointer;
 }
-.today-screen .wk-start,
 .level-sheet .ls-all {
   min-height: 48px;
   border-radius: 14px;
@@ -1650,9 +1462,6 @@ button.chip {
 }
 button.chip.on {
   border-color: var(--mint);
-}
-.wk-ctx {
-  gap: 6px;
 }
 
 /* 0.42: short road names — at most two lines, never over the next circle */

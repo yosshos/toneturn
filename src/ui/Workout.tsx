@@ -3,7 +3,7 @@
 // automatic plan — the block editor and saved defaults are gone.
 
 import { Icon } from './icons';
-import { Button, Chip, IconButton, Segmented, Sheet, Slider, Tap, Toggle } from './kit';
+import { Bar, Button, Card, Chip, IconButton, Segmented, Sheet, Slider, Tap, Toggle } from './kit';
 import { WorkoutDebrief, type WorkoutDebriefProps } from './session/WorkoutDebrief';
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { Strings } from '../i18n/strings';
@@ -515,9 +515,9 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onReset, leadsTo
     </Tap>
   );
   return (
-    <section className="wk-card wk-hero st-plan wk-plan2" aria-label={tx.practiceToday} data-plan-card="1">
-      <div className="st-plan-h">
-        <span className="st-eyebrow">{tx.practiceToday}</span>
+    <Card label={tx.practiceToday} className="wk-today wk-plan" data-plan-card="1">
+      <div className="wk-today-h">
+        <span className="wk-eyebrow">{tx.practiceToday}</span>
         {/* owner 2026-12-20: the minutes chip opens today's length (presets, a stepper, "also my daily length") */}
         <Tap className="wk-min-chip" onClick={() => setLenOpen(true)} aria-label={`${tx.length}: ${T} ${tx.min}`} aria-haspopup="dialog" data-wk-len={T}>
           <Icon k="clock" size={15} />
@@ -682,7 +682,7 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onReset, leadsTo
           {tx.adjust}
         </Button>
       </div>
-    </section>
+    </Card>
   );
 }
 
@@ -794,10 +794,10 @@ function StudioWorkoutCard({ t, lang, blocks, run, nextLine, edited, onStart, on
   const usedPct = finished ? 100 : T ? Math.round((100 * Math.max(0, T - leftMin)) / T) : 0;
   const curLabel = cur >= 0 && blocks[cur] ? blockLabel(t, blocks[cur].target, lang, blocks[cur].id) : '';
   return (
-    <section className="wk-card wk-hero st-plan" aria-label={tx.title}>
-      <div className="st-plan-h">
-        <span className="st-eyebrow">{sx.todayWorkout}</span>
-        <span className="st-chip" dir="auto">
+    <Card label={tx.title} className="wk-today wk-prog" data-plan-progress="1">
+      <div className="wk-today-h">
+        <span className="wk-eyebrow">{sx.todayWorkout}</span>
+        <span className="wk-today-min" dir="auto">
           <Icon k="clock" size={14} />
           {active ? fill(tx.left, { m: leftMin }) : `${T} ${sx.min}`}
         </span>
@@ -805,36 +805,31 @@ function StudioWorkoutCard({ t, lang, blocks, run, nextLine, edited, onStart, on
       <h2 className="wk-title">
         <HeText text={nextLine ?? tx.title} lang={lang} />
       </h2>
-      <ol className="st-steps">
+      <ol className="wk-steps">
         {blocks.map((b, i) => {
           const state = finished || i < cur ? 'done' : i === cur ? 'cur' : '';
           const sub = subOf(tx, b.target, leadsTo, subs);
           return (
             <li key={b.id} className={state} data-step-state={state || 'next'} data-block-kind={b.target.kind}>
-              <span className="st-sn" aria-hidden="true">
+              <span className="wk-sn" aria-hidden="true">
                 {state === 'done' ? <Icon k="check" size={14} /> : i + 1}
               </span>
-              <span className="st-st">
-                <span className="st-st-h">
-                  <b dir="auto">{blockLabel(t, b.target, lang, b.id)}</b>
-                  <WhyChip target={b.target} lang={lang} />
-                </span>
+              <span className="wk-st">
+                <b dir="auto">{blockLabel(t, b.target, lang, b.id)}</b>
                 {sub && (
                   <small dir="auto" data-leads-to={b.target.kind === 'strengthen' && leadsTo ? '1' : undefined}>
                     {sub}
                   </small>
                 )}
               </span>
-              <span className="st-min" dir="ltr">
+              <span className="wk-st-min" dir="ltr">
                 {sfill(sx.minShort, { m: b.minutes })}
               </span>
             </li>
           );
         })}
       </ol>
-      <div className="st-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={usedPct} aria-label={tx.title}>
-        <i style={{ width: `${usedPct}%` }} />
-      </div>
+      <Bar value={usedPct / 100} label={tx.title} />
       {extra}
       <Button size="lg" variant="primary" block className="wk-start" data-continue="1" onClick={onStart} icon={<Icon k="play" size={18} />}>
         {curLabel ? `${active ? sx.cont : sx.start} · ${curLabel}` : active ? sx.cont : sx.start}
@@ -844,7 +839,7 @@ function StudioWorkoutCard({ t, lang, blocks, run, nextLine, edited, onStart, on
           {tx.edited} · {tx.reset}
         </Button>
       )}
-    </section>
+    </Card>
   );
 }
 

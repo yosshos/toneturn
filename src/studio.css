@@ -119,9 +119,6 @@
 :root:root .warmup-card b { font-family: var(--font); font-weight: 650; } /* path.css */
 :root:root .tempo-target { font-family: var(--font); font-weight: 650; } /* path.css */
 :root:root .tuner-note { font-family: var(--font); font-weight: 650; } /* path.css */
-:root:root .wk-kicker { font-family: var(--font); font-weight: 650; } /* path.css */
-:root:root .wk-next { font-family: var(--font); font-weight: 650; } /* path.css */
-:root:root .wk-timer { font-family: var(--font); font-weight: 650; } /* path.css */
 :root:root .ph-readout { font-family: var(--font); font-weight: 650; } /* peak.css */
 :root:root .poly-ratio { font-family: var(--font); font-weight: 650; } /* polylock.css */
 :root:root .poly-pad small { font-family: var(--font); font-weight: 650; } /* polylock.css */
@@ -561,15 +558,6 @@
 }
 
 /* ================================================================ home / Today */
-:root:root .wk-card.wk-hero {
-  border: 0;
-  border-radius: 24px;
-  box-shadow: 0 10px 30px rgba(109, 40, 217, 0.22);
-}
-
-:root:root .wk-hero .wk-title {
-  font-weight: 700;
-}
 :root:root .tc-card > small,
 :root:root .tc-card > .tc-kicker {
   font-weight: 600;
