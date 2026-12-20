@@ -7,6 +7,7 @@
 import type { NoteEvent, Stimulus } from './lesson';
 import { rng } from './topicKit';
 import { jazzProgStim } from './topicsJazzEar';
+import { clickRun } from './drills/timeline';
 import type { DynName } from './courseSocial';
 
 /** The answer keyboard's range (one and a half octaves). */
@@ -154,7 +155,7 @@ export function phraseStim(p: Phrase, bpm: number): Stimulus {
   // a listening stimulus (the phrase to transcribe), not a take: two clicks set its tempo — the player does not play in
   // time to them, so the one time engine's count-in does not apply (countIn NO_COUNT_IN for the player)
   const lead = 2 * q;
-  ev.push({ midi: 96, start: 0, duration: 0.05, velocity: 0.5, perc: 'accent' }, { midi: 91, start: q, duration: 0.05, velocity: 0.45, perc: 'click' });
+  ev.push(...clickRun({ beat: q, perBar: 2, countIn: 2, midi: [96, 91], count: [0.5, 0.45] }));
   let t = 0;
   p.midis.forEach((m, k) => {
     const b = p.beats[k] ?? 1;

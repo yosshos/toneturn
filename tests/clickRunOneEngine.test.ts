@@ -134,7 +134,7 @@ describe('one click engine: no local count-in or take click builder is left in t
   const FILES = [
     'src/engine/voiceGrade.ts', 'src/engine/voiceSongs.ts', 'src/ui/PulseNotes.tsx', 'src/engine/kitRead.ts', 'src/engine/form.ts',
     'src/ui/SingAlong.tsx', 'src/ui/ImprovStudio.tsx', 'src/ui/EarVocab.tsx', 'src/engine/rhythm.ts', 'src/engine/topicsDrumValues.ts',
-    'src/content/mini/drumsCore.ts', 'src/content/mini/voice.ts',
+    'src/content/mini/drumsCore.ts', 'src/content/mini/voice.ts', 'src/engine/transcribeRace.ts', 'src/ui/Workout.tsx',
   ];
   // a click event written by hand: a perc chosen by a ternary on the beat index ('accent' | 'click' | 'tick' | 'wood' on a beat)
   const HAND = /perc:\s*\(?[^,}]*\?\s*\(?\s*'(accent|click|tick)'|perc:\s*sung\s*\?|perc:\s*i\s*\?\s*\(?'click'/;
@@ -148,5 +148,12 @@ describe('one click engine: no local count-in or take click builder is left in t
       if (!/clickRun\(|countInEvents\(|takeClickEvents\(/.test(s)) bad.push(`${f}: does not use the click engine`);
     }
     expect(bad).toEqual([]);
+  });
+  it('the run screen\'s metronome and the transcribe race\'s count-in are clickRun events, never a click written by hand or a timer per click', () => {
+    for (const f of ['src/engine/transcribeRace.ts', 'src/ui/Workout.tsx']) {
+      const s = fs.readFileSync(f, 'utf8');
+      expect(s, f).not.toMatch(/perc:\s*'(click|accent)'/);
+    }
+    expect(fs.readFileSync('src/ui/Workout.tsx', 'utf8')).not.toMatch(/setInterval\([^)]*piano\.play|piano\.play\([^)]*perc/);
   });
 });
