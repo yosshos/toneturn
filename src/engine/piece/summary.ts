@@ -210,13 +210,6 @@ const forward = (days: Record<string, DayCredit> | undefined, from: string): num
   return n;
 };
 
-/** Monday of the day's week (the coach's nudge comes at most once a week per piece). */
-export function weekOf(day: string): string {
-  const [y, m, d] = day.split('-').map(Number);
-  const t = new Date(Date.UTC(y, m - 1, d));
-  return addDays(day, -((t.getUTCDay() + 6) % 7));
-}
-
 export interface WeakSpot {
   from: number;
   to: number;

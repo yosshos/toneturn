@@ -10,6 +10,7 @@
 //  · Age (§20.7): community (everyone) from 13, public audio only from 16; under 13: friends / class only, no audio.
 
 import type { ItemState } from '../drills/types';
+import { daysBetween, weekStartOf } from '../streak';
 import type { Lick, LickInstrument } from '../licks';
 import { PASS_SHARE, PASS_TAKES, PASS_DAYS } from '../drills/ladder';
 import { assignmentOf, decodePhraseRef, encodePhraseRef, lickFromAssignment, refBytes, type PhraseAssignment } from './assign';
@@ -433,12 +434,9 @@ export function matchesGallery<T extends { instrument: LickInstrument; level: nu
 }
 /** The ISO week's Monday (UTC) — the featured phrase's week and its board's reset. */
 export function weekStart(d = new Date()): string {
-  const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
-  const dow = (x.getUTCDay() + 6) % 7;
-  x.setUTCDate(x.getUTCDate() - dow);
-  return x.toISOString().slice(0, 10);
+  return weekStartOf(d.toISOString().slice(0, 10));
 }
-export const daysLeftInWeek = (d = new Date()) => 7 - ((d.getUTCDay() + 6) % 7);
+export const daysLeftInWeek = (d = new Date()) => 7 - daysBetween(weekStart(d), d.toISOString().slice(0, 10));
 /**
  * The app's pick for the week (§20.12) when the owner did not choose: a public live phrase, most "learned it" in the
  * last 7 days, then most players at the target, then the newest; never the same phrase two weeks running.

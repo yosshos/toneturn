@@ -22,10 +22,10 @@ import {
   practiceDigest,
   qualityRatio,
   summarize,
-  weekStart,
   weekTotals,
   type Clock,
 } from '../src/engine/practiceTime';
+import { weekStartOf } from '../src/engine/streak';
 import { journalDays, latestNext, searchJournal } from '../src/engine/journal';
 import { brokeThrough, detectPlateaus, itemFading, itemPlateau, otherKey, passedAtTarget, skillPlateaus, stepBack } from '../src/engine/plateau';
 import { streakState, weekCovers } from '../src/engine/streak';
@@ -147,7 +147,7 @@ describe('ledger', () => {
     expect(measuredDays(l)).toEqual(['2026-11-11']);
   });
   it('weeks are Monday-based; the digest names minutes and quality share', () => {
-    expect(weekStart('2026-11-15')).toBe('2026-11-09'); // a Sunday
+    expect(weekStartOf('2026-11-15')).toBe('2026-11-09'); // a Sunday
     let l = emptyLedger('2026-11-01');
     l = bookTime(l, '2026-11-10', { kind: 'technique', skill: 'scales', q: 'edge' }, 1_200_000);
     l = bookTime(l, '2026-11-11', { kind: 'game', skill: 'flight', q: 'run' }, 600_000);

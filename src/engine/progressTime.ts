@@ -7,7 +7,8 @@
 
 import { addDay, parseBucket, type PracticeKind, type PracticeLedger } from './practiceTime';
 import { resultArea } from './resultMinutes';
-import { weekStartOf, axesOf, daSupported } from './dailyAllocation';
+import { axesOf, daSupported } from './dailyAllocation';
+import { weekStartOf } from './streak';
 import type { CourseId } from './courses';
 import { defaultWeekStart, weekStartOn } from './datedLog';
 

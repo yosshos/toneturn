@@ -5,6 +5,8 @@
 // Pure.
 
 import type { BoardRow } from './community';
+import { localDayOf } from '../localDay';
+import { weekStartOf } from '../streak';
 
 export const SHARER_BONUS_XP = 5;
 export const SHARER_BONUS_WEEK_CAP = 50;
@@ -38,9 +40,7 @@ export interface SharerBonus {
 
 /** Monday of the local week (yyyy-mm-dd) — the cap's week. */
 export function localWeekStart(d: Date): string {
-  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
-  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+  return weekStartOf(localDayOf(d));
 }
 
 /**

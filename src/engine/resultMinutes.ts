@@ -5,7 +5,6 @@
 // the larger of the two: never double counted, never less than either device knows. Pure.
 
 import type { Snapshot } from './snapshot';
-import { addDay, msByDay, weekStart, type PracticeLedger } from './practiceTime';
 import { resultKind } from './resultKind';
 
 type ResultLike = { sessionId: string; lessonId: string; completedAt: string; durationMs?: number };
@@ -99,14 +98,3 @@ export function withResultMinutes(all: Record<string, Snapshot>, byDay: Record<s
   return out;
 }
 
-/** This week's practice time (Monday to `today`): per day the larger of the device's ledger and the synced results. */
-export function weekMsWithResults(l: PracticeLedger, history: readonly ResultLike[], today: string, dayOf: (iso: string) => string = (iso) => localDayOf(iso)): number {
-  const per = maxByDay(msByDay(l), resultMsByDay(history, dayOf));
-  let ms = 0;
-  for (let d = weekStart(today); d <= today; d = addDay(d, 1)) ms += per[d] ?? 0;
-  return ms;
-}
-const localDayOf = (iso: string) => {
-  const d = new Date(iso);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};

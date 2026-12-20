@@ -12,7 +12,7 @@ import type { CourseId } from '../engine/courses';
 import type { Lang } from '../engine/levelLabel';
 import { effortByDay, kindsByWeek, kindTotals, levelChanges, legacyFirstDay, snapshotChanges, withLegacyDays, plannedSplit, PLANNED_ROWS, rangeByWeek, rangeDays, shownMinutes, KIND_ROWS } from '../engine/progressTime';
 import { dailyMinutesOf } from '../engine/practiceSession';
-import { weekStartOf } from '../engine/dailyAllocation';
+import { weekStartOf } from '../engine/streak';
 import { tracksOf } from '../engine/trackRecord';
 import { momentumLine, type Momentum } from '../engine/momentum';
 import { Card, Stats } from './kit';

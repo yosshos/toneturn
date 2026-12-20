@@ -8,6 +8,7 @@
 import { CHANNEL_COURSES, UPPER_STEPS, type ChannelCourse, type Snapshot, type UpperStep } from './snapshot';
 import type { ItemStatus } from './drills/itemStatus';
 import { countNoun } from './plural';
+import { weekStartOf } from './streak';
 
 export type Frame = '7d' | '30d' | '90d' | '1y' | 'all';
 const FRAME_DAYS: Record<Frame, number> = { '7d': 7, '30d': 30, '90d': 90, '1y': 365, all: 100000 };
@@ -55,10 +56,7 @@ export function areasOf(snaps: Snapshot[]): string[] {
   return Object.keys(n).sort((a, b) => n[b] - n[a]);
 }
 
-const weekOf = (day: string) => {
-  const d = new Date(day + 'T00:00:00Z');
-  return new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 86400000).toISOString().slice(0, 10);
-};
+const weekOf = (day: string) => weekStartOf(day);
 
 /** The status ladder per week (the week's last snapshot), summed over areas (or one area). */
 /** An area, or a test on the area (a course's own areas, ProgressOverTime.ownArea). */

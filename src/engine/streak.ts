@@ -33,11 +33,22 @@ const toUTC = (d: string) => {
 };
 export const addDays = (d: string, n: number) => new Date(toUTC(d) + n * 86400000).toISOString().slice(0, 10);
 export const daysBetween = (a: string, b: string) => Math.round((toUTC(b) - toUTC(a)) / 86400000);
-/** Monday-based week key. */
-const weekOf = (d: string) => {
-  const dow = (new Date(toUTC(d)).getUTCDay() + 6) % 7;
-  return addDays(d, -dow);
-};
+/**
+ * THE week start (ledger audit 2026-12-19, tests/weekOneSource.test.ts): the first day of the week a day falls in, for a
+ * week that starts on weekday `weekStart` (0 = Sunday … 6; default 1 = Monday). Every surface the learner reads as "this
+ * week" passes THEIR week start (settings.weekStart, dated: progressTime.learnerWeekStart); a week that is only a stored
+ * key (week gains, momentum, paid bonus ids, the key of the week, a piece's weekly nudge) keeps the default Monday so its
+ * keys never move when the setting changes; the leagues' and the board's week is the server's UTC Monday. Nothing else
+ * does this arithmetic (tests/weekOneSource.test.ts reads all of src).
+ */
+export const weekStartOf = (day: string, weekStart = 1): string => addDays(day, -((new Date(toUTC(day)).getUTCDay() - weekStart + 7) % 7));
+/** The ISO week of a local day ('2026-W48'): the key of a weekly proposal or finding (Monday weeks, ISO 8601). */
+export function isoWeekLabel(day: string): string {
+  const t = new Date(toUTC(addDays(weekStartOf(day), 3))); // the week's Thursday decides its year
+  const y = t.getUTCFullYear();
+  const n = 1 + Math.floor((t.getTime() - Date.UTC(y, 0, 1)) / (7 * 86400000));
+  return `${y}-W${String(n).padStart(2, '0')}`;
+}
 
 export interface StreakState {
   /** Streak as of today (today counts once practiced; an unpractised today does not break it yet). */
@@ -85,7 +96,7 @@ export function stubSessions(n: number, L: number): number {
 }
 
 const mondayWeek = (d: string): WeekRange => {
-  const start = weekOf(d);
+  const start = weekStartOf(d);
   return { start, end: addDays(start, 6), stub: false, len: 7 };
 };
 
@@ -113,7 +124,7 @@ export const weekNeedOf = (w: WeekRange, targetOn: (day: string) => number): num
 
 /** Practice days in a Monday week, and whether a missed day in it is a rest day (the target met, or still in reach). */
 export function weekCovers(days: Set<string>, day: string, today: string, target: number): boolean {
-  const w = weekOf(day);
+  const w = weekStartOf(day);
   let done = 0;
   let left = 0;
   for (let i = 0; i < 7; i++) {
@@ -121,7 +132,7 @@ export function weekCovers(days: Set<string>, day: string, today: string, target
     if (days.has(d) && d <= today) done++;
     else if (d >= today) left++;
   }
-  return done >= target || (w === weekOf(today) && done + left >= target);
+  return done >= target || (w === weekStartOf(today) && done + left >= target);
 }
 
 /**

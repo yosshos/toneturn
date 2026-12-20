@@ -4,7 +4,7 @@
 // and for the week a day belongs to (`weekRangeOf`, with the stub week of a week-start change). Logs are unioned by
 // `from` (minutes by `from` + `course`), the later `at` winning, the existing (remote) copy on a tie. Pure.
 
-import { addDays, daysBetween, stubSessions } from './streak';
+import { addDays, daysBetween, stubSessions, weekStartOf } from './streak';
 
 export { stubSessions };
 
@@ -101,7 +101,7 @@ export function appendWeekStart(log: readonly WeekStartEntry[] | undefined, e: W
 
 const dowOf = (d: string): number => new Date(`${d}T00:00:00Z`).getUTCDay();
 /** The last day ≤ d whose weekday is `ws`. */
-const lastOnOrBefore = (d: string, ws: number): string => addDays(d, -((dowOf(d) - ws + 7) % 7));
+const lastOnOrBefore = (d: string, ws: number): string => weekStartOf(d, ws);
 /** The first day > d whose weekday is `ws`. */
 const firstAfter = (d: string, ws: number): string => addDays(d, ((ws - dowOf(d) + 7) % 7) || 7);
 

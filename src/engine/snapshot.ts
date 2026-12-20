@@ -13,6 +13,7 @@ import { familyOwner } from './registry/owner';
 import { parseBucket } from './practiceTime';
 import { COURSE_DEFS, COURSE_IDS, type CourseWith } from './registry';
 import { localDayOf } from './localDay';
+import { weekStartOf } from './streak';
 import { EAR_AREA_DEFS } from './earAreas';
 import type { RepSnap } from './piece/teacherMarks';
 
@@ -483,8 +484,7 @@ export function pruneSnapshots(all: Record<string, Snapshot>, today: string, kee
   for (const s of Object.values(all)) {
     if (s.day >= cut) out[s.day] = s;
     else {
-      const d = new Date(s.day + 'T00:00:00Z');
-      const wk = new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 86400000).toISOString().slice(0, 10);
+      const wk = weekStartOf(s.day);
       const cur = weekly.get(wk);
       if (!cur || s.day > cur.day) weekly.set(wk, s);
     }

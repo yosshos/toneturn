@@ -7,7 +7,9 @@
 // The digest at the end is what a coach (stage B) would phrase — never more than what was measured here.
 
 import { findings, type PlayerModel } from './model';
-import { grooveFindings, weekKey, type GrooveModel } from './groove';
+import { grooveFindings, type GrooveModel } from './groove';
+import { localDayOf } from '../localDay';
+import { isoWeekLabel } from '../streak';
 import type { Confusion } from '../../storage/confusion';
 import type { FamilyId, ItemState } from '../drills/types';
 import { instrumentName, KEY_LABEL, MIN_TAKES, weakKeysLine, type InstrumentKeys } from './keyMastery';
@@ -208,7 +210,7 @@ export function profileItems({ model, groove, pairs, ear, now, keys, titleOf }: 
 
 /** This week's snapshot written in (replacing an earlier one of the same week); the oldest weeks drop off. */
 export function withSnapshot(h: ProfileHistory, items: ProfileItem[], c: ProfileCounters, now: Date): ProfileHistory {
-  const week = weekKey(now);
+  const week = isoWeekLabel(localDayOf(now));
   const pats: Record<string, Bi> = Object.fromEntries(items.filter((i) => i.tone === 'pattern').map((i) => [i.id, i.text]));
   // The key counters only for this week's own key rows (the rest is not needed later); the weak list is never stored.
   const kc = c.keyClean ? Object.fromEntries(Object.entries(c.keyClean).filter(([id]) => pats[id])) : {};

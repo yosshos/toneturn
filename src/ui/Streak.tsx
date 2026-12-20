@@ -7,7 +7,7 @@ import { Close } from './kit';
 import { forwardRef, useEffect, useRef, useState } from 'react';
 import { useAmbient, usePlayOnMount } from './paper/motion';
 import { PaperSheets } from './paper/Sheets';
-import { addDays, canBuy, canBuyCosmetic, COSMETICS, FRAMES, MAX_FREEZES, ownsCosmetic, PRICES, type Purchase, type StreakState } from '../engine/streak';
+import { addDays, canBuy, canBuyCosmetic, COSMETICS, daysBetween, FRAMES, MAX_FREEZES, ownsCosmetic, PRICES, weekStartOf, type Purchase, type StreakState } from '../engine/streak';
 import type { Strings } from '../i18n/strings';
 import { intlTag } from '../i18n/translate';
 
@@ -203,7 +203,7 @@ export function StreakSheet({
 }) {
   const [month, setMonth] = useState(today.slice(0, 7));
   const first = `${month}-01`;
-  const startDow = (new Date(first + 'T12:00:00').getDay() + 6) % 7;
+  const startDow = daysBetween(weekStartOf(first), first); // the first of the month's column in a Monday-first grid
   const nDays = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate();
   const freeze = new Set(st.freezeDays);
   const repaired = new Set(st.repairedDays);

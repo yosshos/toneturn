@@ -1,6 +1,7 @@
 // docs/BUILD-DA-SLICE-1.md: the new daily workout's allocation math (DA v16.5 §3–§5), the session order, the game-block
 // rule, the coverage-first picker and the run's flow over the plan's blocks.
 import { describe, expect, it } from 'vitest';
+import { weekStartOf } from '../src/engine/streak';
 import {
   allocate,
   axesOf,
@@ -18,7 +19,6 @@ import {
   sessionOrder,
   streakTargetOf,
   sessionCover,
-  weekStartOf,
   type AllocAxis,
   type CandCell,
 } from '../src/engine/dailyAllocation';
