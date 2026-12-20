@@ -25,6 +25,7 @@
 import type { CourseId } from './courses';
 import type { AxisHost } from './dailyAllocation';
 import { courseTrackIds } from './styles';
+import { DA_FLOOR } from './blockFloors';
 import { COURSE_DEFS } from './registry';
 import { EAR_TIER } from '../content/earTier';
 import { EAR_AREA_DEFS } from './earAreas';
@@ -408,7 +409,7 @@ function daRow(course: CourseId, id: string): AreaDa {
   const cols: Record<string, number> = { jazz, classical, pop };
   const rows: readonly string[] = courseTrackIds(course);
   const share: Record<string, number> = rows.length ? Object.fromEntries(rows.map((r) => [r, cols[r]])) : { [course]: jazz };
-  return { share, floor: piece ? 4 : id === 'byear' || id === 'reading' ? 2 : 3, host, ...(dose ? { dose } : {}) };
+  return { share, floor: piece ? DA_FLOOR.piece : id === 'byear' || id === 'reading' ? DA_FLOOR.light : DA_FLOOR.content, host, ...(dose ? { dose } : {}) };
 }
 
 /** An area row with its family lists, derived from FAMILIES (registry order), and its DA row. */

@@ -251,9 +251,10 @@ import { clearFactsQueue, queueFacts } from '../storage/factsOutbox';
 import { useCoachQuiet } from './coachQuiet';
 import { familyById, itemTargetBpm } from '../engine/drills/plan';
 import { hubTodayDrills, improvOffered, inKeyDrills, lickOffered, tasteBeyond } from '../engine/drills/offerLevel';
-import { blockLabel, FreshWorkoutContext, nothingMeasured, setLabelCourse, WorkoutCard, WorkoutRunScreen, type DaCardInfo } from './Workout';
+import { blockLabel, blockSubName, FreshWorkoutContext, nothingMeasured, setLabelCourse, WorkoutCard, WorkoutRunScreen, type DaCardInfo } from './Workout';
+import { WorkoutStrip } from './handoff';
 import type { WorkoutDebriefProps } from './session/WorkoutDebrief';
-import { addSession, creditLive, skippedSteps, withConceptSkip, plusFive, areaMinutes, betweenNow, blockLeftMs, canRescale, clearBetween, contextSwap, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, workedToday, servedLesson, unitRemaining, unserved, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type SuggestInput, type WorkoutRun } from '../engine/workout2';
+import { addSession, creditLive, markTried, noteRound, repeatsRound, roundSig, servedSteps, withConceptSkip, plusFive, areaMinutes, betweenNow, blockLeftMs, canRescale, clearBetween, contextSwap, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, workedToday, servedLesson, unitRemaining, unserved, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type SuggestInput, type WorkoutRun } from '../engine/workout2';
 import { closeness, improvCloseOf, slippingItems, weekAreaMinutes } from '../engine/sessionNeed';
 import { focusSheet, itemCells, rungCells, type CellState } from '../engine/drills/focusSheet';
 import { cellDue, cellItemIds, cellKey, keyMatrix, type MatrixCell } from '../engine/drills/keyMatrix';
@@ -477,6 +478,21 @@ function loadBadgeLookups(items: Record<string, unknown> | undefined): void {
 
 /** Screens that play the band (0.69: its sets load here, and only here on Lite / Standard). */
 /** The Repertoire review block's screens (SPEC-PRACTICE-IA-3 §5): the piece and the practice opened from it. */
+/** The screens a workout block hands the player to that carry the workout strip (the block's name and time left). */
+/** The workout shows an item's brief page once a day: true when it was shown already (and notes it as shown otherwise). */
+function briefSeenToday(key: string): boolean {
+  const day = localDay(new Date());
+  try {
+    const o = JSON.parse(sessionStorage.getItem('toneturn.briefsSeen') ?? 'null') as { day: string; keys: string[] } | null;
+    const keys = o?.day === day ? o.keys : [];
+    if (keys.includes(key)) return true;
+    sessionStorage.setItem('toneturn.briefsSeen', JSON.stringify({ day, keys: [...keys, key] }));
+  } catch {
+    /* private mode: shown every time */
+  }
+  return false;
+}
+const WORKOUT_STRIP_ROUTES: ReadonlySet<string> = new Set(['improv', 'pieces', 'groove-echo', 'odd-echo', 'vocal']);
 const REP_REVIEW_ROUTES = ['repertoire', 'drills', 'charts', 'vocal', 'pieces', 'mysong', 'transcribe', 'transcribe-coach', 'improv', 'singalong', 'perform', 'lesson', 'game', 'slowdown', 'mixer'] as const;
 const BAND_ROUTES = new Set<string>(['charts', 'improv', 'groove', 'metronome', 'mixer', 'slowdown', 'perform', 'highway', 'drills', 'workoutrun', 'land', 'groove-echo', 'odd-echo', 'time-lock', 'ghost-control', 'rudiment-rush', 'groove-off']);
 /** Screens where an offer sheet (jump-ahead test) may open: never during practice, a run or a game. */
@@ -2090,9 +2106,11 @@ export function App() {
     const l = ref?.lesson ?? null;
     const replaced = openerReplaces.current;
     openerReplaces.current = false;
-    const startNow = () => {
-      if (!replaced) return start();
-      againing.current = true; // the brief page was the opener's last scene
+    // ONE gate per item (owner 2026-12-20: "he must skip twice"): once the lesson sheet or the opener has been the first
+    // screen — played, skipped or taken straight to practice — the exercise's brief page does not come after it
+    const startNow = (gateShown = replaced) => {
+      if (!gateShown) return start();
+      againing.current = true; // the lesson / the opener was the brief
       start();
       againing.current = false;
     };
@@ -2104,7 +2122,7 @@ export function App() {
       // The mini-lesson continues from its second step (the opener was its first screen), and still counts as heard.
       if (replaced && l.steps.length > 1 && !loadSlot(`mini:${l.id}`)) saveSlot(`mini:${l.id}`, { title: l.title[s.uiLang], route: 'home', done: 1, total: l.steps.length, data: { i: 1, heard: [0] } });
       void piano.unlock();
-      setMini({ lesson: l, then: start });
+      setMini({ lesson: l, then: () => startNow(true) });
     };
     if (gateChosen.current === l.id) {
       gateChosen.current = null;
@@ -2120,11 +2138,11 @@ export function App() {
       skip: () => {
         setLessonGate(null);
         updateSettings(lessonSeenPatch(cur, l.id, false));
-        startNow();
+        startNow(true);
       },
       practice: () => {
         setLessonGate(null);
-        startNow();
+        startNow(true);
       },
       ...(cancel ? { close: () => (setLessonGate(null), cancel()) } : {}),
     });
@@ -2147,20 +2165,31 @@ export function App() {
   /** Open a generated session in its save slot: an unfinished one in the same slot continues instead. */
   /** Owner 2026-11-13: "Again" on a recap starts the exercise at once — the brief page was already read. */
   const againing = useRef(false);
-  const openGenerated = (def: LessonDef, adapt?: (s: SessionState) => Question[] | null, consented = false, extra: { key?: string; title?: string; seed?: number; resume?: SavedSession; brief?: Brief; sessionId?: string } = {}) => {
+  const openGenerated = (def0: LessonDef, adapt?: (s: SessionState) => Question[] | null, consented = false, extra: { key?: string; title?: string; seed?: number; resume?: SavedSession; brief?: Brief; sessionId?: string; /** The same kind of session from another seed: a workout round that would open with its block's last round's items is rebuilt. */ rebuild?: (seed: number) => LessonDef } = {}) => {
     if (!extra.resume && cooled()) return;
     if (!consented && s.mode === 'voice' && !s.voiceConsent) {
-      setConsentThen(() => () => openGenerated(def, adapt, true, extra));
+      setConsentThen(() => () => openGenerated(def0, adapt, true, extra));
       return;
     }
     void piano.unlock();
+    let def = def0;
     const key = extra.key ?? def.id;
     const saved = extra.resume ?? (extra.seed === undefined ? loadSession(key) : null);
+    // Owner 2026-12-20: Continue gave the same items again. A round of a workout block never opens with the item set its
+    // block's last round had: rebuilt from another seed (a session kind that cannot be rebuilt opens as it is)
+    const wr0 = wrunRef.current;
+    const blk = !saved && workoutPending.current && wr0 && !wr0.finished ? (liveBlock.current?.id ?? wr0.blocks[wr0.at]?.id) : undefined;
+    if (blk && wr0) {
+      for (let k = 1; k <= 6 && extra.rebuild && repeatsRound(wr0, blk, roundSig(def.questions)); k++) def = extra.rebuild(((Date.now() ^ (Math.random() * 1e9)) >>> 0) + k);
+      saveRun(noteRound(wr0, blk, roundSig(def.questions)));
+    }
     noteOrigin();
     setGenerated({ def: saved ? saved.lesson : def, adapt });
     // TV §4.2.0: a resumed session keeps its id (and so its step mode); a new one takes the opener's
     const sid = saved?.sessionId ?? extra.sessionId;
-    setSlot({ key, title: extra.title ?? saved?.title ?? '', seed: extra.seed, resume: saved ?? undefined, brief: saved ? undefined : extra.brief, briefSeen: againing.current, ...(sid ? { sessionId: sid } : {}) });
+    // a brief the workout already showed for this item today is not shown again by a later Continue (briefSeenToday)
+    const briefOnce = !saved && !againing.current && workoutPending.current && extra.brief ? briefSeenToday(key) : false;
+    setSlot({ key, title: extra.title ?? saved?.title ?? '', seed: extra.seed, resume: saved ?? undefined, brief: saved ? undefined : extra.brief, briefSeen: againing.current || briefOnce, ...(sid ? { sessionId: sid } : {}) });
     againing.current = false;
     setLessonId(def.id);
     setLessonKey((k) => k + 1);
@@ -2231,7 +2260,7 @@ export function App() {
   const openModes = (level: number) => gate('modes', () => openGenerated(modesLesson(level, Date.now() >>> 0), undefined, false, { key: `modes:${level}`, title: `${t.skillNames.modes} · ${level}` }));
   const openAbsolute = (level: number) => gate('absolute-pitch', () => openGenerated(absoluteLesson(level, Date.now() >>> 0), undefined, false, { key: `absolute:${level}`, title: `${t.skillNames.absolute} · ${level}` }));
   const openTopic = (topic: string, level: number) =>
-    gate(`topic:${topic}:${level}`, () => openGenerated(topicLesson(topic, level, Date.now() >>> 0), undefined, false, { key: `topic:${topic}:${level}`, title: `${TOPIC_GEN[topic]?.title[s.uiLang] ?? topic} · ${TOPIC_GEN[topic]?.levels[level - 1]?.[s.uiLang] ?? level}`, brief: briefFor(topic, level) }));
+    gate(`topic:${topic}:${level}`, () => openGenerated(topicLesson(topic, level, Date.now() >>> 0), undefined, false, { rebuild: (sd) => topicLesson(topic, level, sd), key: `topic:${topic}:${level}`, title: `${TOPIC_GEN[topic]?.title[s.uiLang] ?? topic} · ${TOPIC_GEN[topic]?.levels[level - 1]?.[s.uiLang] ?? level}`, brief: briefFor(topic, level) }));
   /** A mock exam (Programs & exams, and Today's exam-prep card): every section in order, resumable. */
   const openMock = (e: ExamDef) => openGenerated(mockExamLesson(e), undefined, false, { key: `exam:${e.id}`, title: e.title[s.uiLang] });
   // Deep link to a topic level (#/topic/<id>/<level>): opens that practice directly — used by the e2e checks and, later,
@@ -2951,7 +2980,7 @@ export function App() {
     const how = mode === 'practice' ? 'step' : qc ? 'pquick' : x.probe ? 'probe' : x.state === 'quick' ? 'quick' : 'step';
     const def = qc ?? stepSession(step, seed, how === 'pquick' ? 'quick' : how);
     // each mode saves under its own key, built from the tick key (a unit-scoped step's names its course)
-    if (def) return gate(x.state === 'placed' ? null : step.level !== undefined ? `topic:${step.topic}:${step.level}` : `topic:${step.topic}`, () => openGenerated(def, undefined, false, { key: pathStepKey(s.activeCourse ?? 'ear', step.id, how), title, sessionId: stepSessionId(how, step.id), brief: step.topic ? briefFor(step.topic, step.level ?? 1, { ...(x.state === 'tested' ? { keepStep: step.id } : {}), level: step.level ?? 1, pathStep: step.id }) : undefined }));
+    if (def) return gate(x.state === 'placed' ? null : step.level !== undefined ? `topic:${step.topic}:${step.level}` : `topic:${step.topic}`, () => openGenerated(def, undefined, false, { rebuild: (sd) => (qc ? def : stepSession(step, sd, how === 'pquick' ? 'quick' : how)) ?? def, key: pathStepKey(s.activeCourse ?? 'ear', step.id, how), title, sessionId: stepSessionId(how, step.id), brief: step.topic ? briefFor(step.topic, step.level ?? 1, { ...(x.state === 'tested' ? { keepStep: step.id } : {}), level: step.level ?? 1, pathStep: step.id }) : undefined }));
     // A step that can't build a session (0.68.1): never a dead tap — practice its skill instead.
     pendingStep.current = null;
     practiceSkill(step.skill);
@@ -4210,7 +4239,7 @@ export function App() {
       // N12: a technique step is credited only once its level's measured rule passes (workoutCreditsStep); the
       // session's minutes still count for a block started from the workout.
       const done0 = ps0 && lastR && lastR.sessionId !== ps0.after && !ps0.testOut && workoutCreditsStep(ps0, lastR.firstTry, lastR.total, p.drillItems ?? {}, drillSettingsOf(settings ?? DEFAULT_SETTINGS).keyOrder) ? ps0.id : null;
-      if (!live && lastR && (!ps0 || lastR.sessionId !== ps0.after)) noteWorkoutResult(p, done0);
+      if (!live && lastR && (!ps0 || lastR.sessionId !== ps0.after)) noteWorkoutResult(p, done0, ps0?.id ?? null);
     }
     if (lastR?.lessonId === 'placement' && lastR.sessionId !== seenPlacement.current && settings) {
       seenPlacement.current = lastR.sessionId;
@@ -5277,7 +5306,7 @@ export function App() {
       if (st && stepOpens(st.x.step)) return { title: nodeTitle(st.x.step, s, s.uiLang), open: () => openPathStep(st.x, st.unit, 'practice') };
       return skillOpen(weakestSkill(ratings));
     }
-    const nx = nextForBlock(b, pathView, skippedSteps(r.steps, s.conceptSkips));
+    const nx = nextForBlock(b, pathView, servedSteps(r, s.conceptSkips));
     if (nx && 'step' in nx) {
       const unit = pathView.units.find((u) => u.id === nx.unitId);
       if (unit && stepOpens(nx.step.step)) return { title: nodeTitle(nx.step.step, s, s.uiLang), open: () => openConcept(nx.step, unit, r) };
@@ -5305,10 +5334,14 @@ export function App() {
     const cur = pathView.current;
     const unit = pathView.units.find((u) => u.status === 'current');
     // fix list 2026-12-02 item 17: never the lesson this session already served (a practice copy of it included)
-    if (cur && unit && stepOpens(cur.step) && !servedLesson(cur.step.id, [...skippedSteps(r.steps, s.conceptSkips)])) return { title: nodeTitle(cur.step, s, s.uiLang), open: () => openConcept(cur, unit, r) };
+    if (cur && unit && stepOpens(cur.step) && !servedLesson(cur.step.id, [...servedSteps(r, s.conceptSkips)])) return { title: nodeTitle(cur.step, s, s.uiLang), open: () => openConcept(cur, unit, r) };
     return skillOpen(weakestSkill(ratings));
   };
-  const runCurrent = (r: WorkoutRun) => {
+  /**
+   * `direct`: a hand-over between blocks (the countdown ran out, Go now, a block done or skipped): a block with a screen of
+   * its own opens straight in, never behind an intro with another Go (owner 2026-12-20: "he must skip twice").
+   */
+  const runCurrent = (r: WorkoutRun, o: { direct?: boolean } = {}): void => {
     // §5: a block whose time ran out shows its summary and the countdown first (the run screen)
     if (r.between && !r.finished) return go('workoutrun');
     const nx = workoutNext(r);
@@ -5318,7 +5351,10 @@ export function App() {
       openBlock(r);
       return;
     }
-    if (!nx || !tg || tg.kind === 'practice' || ownScreen(tg.kind) || (tg.kind === 'strengthen' && instrumentCourse)) return go('workoutrun');
+    if (!nx || !tg || tg.kind === 'practice' || ownScreen(tg.kind) || (tg.kind === 'strengthen' && instrumentCourse)) {
+      if (o.direct && nx && tg && tg.kind !== 'practice') return openBlock(r);
+      return go('workoutrun');
+    }
     // W16: remember what this block serves (later Area / Topic blocks skip it)
     const served = nx.skill ?? (tg.kind === 'topic' ? `topic:${tg.topic}` : null);
     if (served) saveRun(markServed(r, served));
@@ -5486,7 +5522,7 @@ export function App() {
     openBlock(r);
   };
   /** Open the block in progress (the run screen's Go, Next now, +2 min). */
-  const openBlock = (wrun: WorkoutRun) => {
+  const openBlock = (wrun: WorkoutRun): void => {
     const b = wrun.blocks[wrun.at];
     // SKILLS-FIX §1.4 (K7): the round block — composed now through the same gate; nothing to serve hands over to the next
     if (b && b.target.kind === 'round') {
@@ -5623,7 +5659,7 @@ export function App() {
     runCurrent(r);
   };
   /** Credit a finished session to the block in progress (W2, W3). */
-  const noteWorkoutResult = (p: Progress, stepId: string | null) => {
+  const noteWorkoutResult = (p: Progress, stepId: string | null, openedId: string | null = null) => {
     const r = wrunRef.current;
     const lastR = lastRealResult(p.history);
     if (!r || r.finished || !lastR) return;
@@ -5639,7 +5675,9 @@ export function App() {
       const fits = !!b && !!step && (b.target.kind === 'path' || (b.target.kind === 'area' && b.target.area === step.domain));
       if (!fits) return;
     }
-    saveRun(addSession(r, ms, lastR.total, lastR.firstTry, stepId ?? undefined, fromWorkout?.live ? liveBlock.current?.id : undefined));
+    // a step opened in this run is served whether or not it passed: the next Continue never opens it (its items) again
+    const booked = addSession(r, ms, lastR.total, lastR.firstTry, stepId ?? undefined, fromWorkout?.live ? liveBlock.current?.id : undefined);
+    saveRun(fromWorkout && openedId ? markTried(booked, openedId) : booked);
   };
 
   // Instrument sound (spec Q): load the chosen sample set (falls back to the classic piano on failure).
@@ -5739,7 +5777,22 @@ export function App() {
   })();
   const blockNow = wrun && !wrun.finished ? wrun.blocks[wrun.at] : undefined;
   const pathFitsBlock = !!pathStepNow && !!blockNow && (blockNow.target.kind === 'path' || (blockNow.target.kind === 'area' && blockNow.target.area === pathStepNow.domain));
-  const workoutAction = workoutLive && (origin.workout || pathFitsBlock) ? { label: s.uiLang === 'en' ? `Continue workout · ${Math.ceil(runLeftMs(wrun!) / 60000)} min` : `להמשיך באימון · ${Math.ceil(runLeftMs(wrun!) / 60000)} דק׳`, open: () => runCurrent(wrunRef.current!) } : null;
+  const workoutAction = workoutLive && (origin.workout || pathFitsBlock) ? { label: s.uiLang === 'en' ? `Continue workout · ${Math.ceil(runLeftMs(wrun!) / 60000)} min` : `להמשיך באימון · ${Math.ceil(runLeftMs(wrun!) / 60000)} דק׳`, open: () => {
+    // the recap's countdown IS the hand-over: the block that just ran out is over (no second countdown on the run screen)
+    const cur = wrunRef.current!;
+    const r = clearBetween(cur);
+    if (r !== cur) saveRun(r);
+    runCurrent(r, { direct: true });
+  } } : null;
+  // owner 2026-12-20 (a continuous workout): a session the workout opened ends with the shared hand-over — the summary
+  // stays, then "Next: <area> — <sub-area>" counts down and the next block starts by itself (Stay stops it)
+  const recapHandoff =
+    workoutAction && origin.workout && wrun && blockNow
+      ? { id: blockNow.id, area: blockLabel(t, blockNow.target, s.uiLang, blockNow.id), sub: blockSubName(blockNow.target, s.uiLang, (id) => pieceTitle(id, s.uiLang)), minutesLeft: Math.ceil(runLeftMs(wrun) / 60000), go: workoutAction.open }
+      : undefined;
+  // owner 2026-12-20: a screen a block handed the player to (the improvisation studio, the piece coach …) shows the workout
+  // strip — the block's name and its time left; at 0 the take in progress finishes first (liveTimeUp), then the hand-over
+  const stripBlock = wrun && !wrun.finished && wrun.day === today && !!liveBlock.current && WORKOUT_STRIP_ROUTES.has(route) ? wrun.blocks.find((b) => b.id === liveBlock.current!.id) : undefined;
   // SPEC-COURSE-START: the level-test offer (after the first session for "well", after session 3 for the rest) and the
   // first-week card (sessions 2–3 weave in the path's probe steps).
   const csSessions = sessionsSince(progress.history, activeC, cStart?.tasteDoneAt);
@@ -6003,7 +6056,7 @@ export function App() {
     <MiniGateContext.Provider value={gate}>
     <TheoryHelpContext.Provider value={theoryApi}>
     <RoundEndRowContext.Provider value={roundEndRowApi}>
-    <div className={`app ${isTab ? 'has-tabs' : ''} ${withSide ? 'with-side' : ''}`}>
+    <div className={`app ${isTab ? 'has-tabs' : ''} ${withSide ? 'with-side' : ''} ${stripBlock ? 'has-wk-strip' : ''}`}>
       {withSide && <CommandPalette lang={s.uiLang} onPick={onPalette} />}
       {repPick && repPickView && (
         <RepPicker
@@ -6019,6 +6072,19 @@ export function App() {
         />
       )}
       {SIMULATED && <div className="sim-banner">{t.simulated}</div>}
+      {stripBlock && (
+        <WorkoutStrip
+          lang={s.uiLang === 'he' ? 'he' : 'en'}
+          name={[blockLabel(t, stripBlock.target, s.uiLang, stripBlock.id), blockSubName(stripBlock.target, s.uiLang, (id) => pieceTitle(id, s.uiLang))].filter(Boolean).join(' — ')}
+          plannedMs={stripBlock.minutes * 60000}
+          leftMs={() => {
+            const r = wrunRef.current;
+            const lb = liveBlock.current;
+            const i = r && lb ? r.blocks.findIndex((b) => b.id === lb.id) : -1;
+            return r && lb && i >= 0 ? blockLeftMs(r, i) - Math.max(0, activeSince(lb.t0) - lb.credited) : 0;
+          }}
+        />
+      )}
       {withSide && <Sidebar route={route} lang={s.uiLang} onNav={sideNav} me={{ name: playerFirstName, streak: gems.streak.count, onOpen: () => go('settings') }} extra={<>
             <WhatsNewButton t={t} lang={s.uiLang} unseen={news.length > 0} onSeen={() => updateSettings({ seenVersion: APP_VERSION })} />
             <MonthReviewIcon t={t} lang={s.uiLang} progress={progress} seenMonth={s.monthReviewSeen} onSeen={(monthReviewSeen) => updateSettings({ monthReviewSeen })} />
@@ -6381,6 +6447,7 @@ export function App() {
           }}
           nextLabel={recapNext.label}
           secondary={recapNext.secondary}
+          handoff={recapHandoff}
           stepOpen={stepOpenNow ?? undefined}
           ratings={ratingsOf(progress)}
           recent={recentBySkill(progress)}
@@ -6757,6 +6824,7 @@ export function App() {
           lang={s.uiLang}
           run={wrun}
           subs={workoutSubs}
+          pieceName={(id) => pieceTitle(id, s.uiLang)}
           // §6.6: the style card left the session end (it is the Practice page's Styles row now)
           end={wrun.finished ? { ...sessionEndOf(wrun), badges: s.cleanView ? null : sessionBadges, onBadgesShown: () => {
                       // §12.6: a queued moment leaves the queue once the end screen showed it
@@ -6800,12 +6868,12 @@ export function App() {
               void store.recordCompletion({ ...makeLogResult('other', min, 0, new Date(), id), sessionId: `wk-${id}`, xp: 0, ...(note ? { note } : {}) }).then(setProgress);
             } else if (note) addJournalNote(note, { course: s.activeCourse }); // under a minute: the note still goes in the diary
             saveRun(r);
-            if (!r.finished) runCurrent(r);
+            if (!r.finished) runCurrent(r, { direct: true });
           }}
           onSkip={() => {
             const r = nextBlock(wrun);
             saveRun(r);
-            runCurrent(r);
+            runCurrent(r, { direct: true });
           }}
           onEnd={() => {
             // SPEC-PRACTICE-SESSION §4: "End" early goes to the end screen too, with what was done

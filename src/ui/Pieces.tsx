@@ -59,6 +59,7 @@ import { courseOfPiece } from '../engine/takes/read';
 import { isImport, loadPieces, savePieces, type StoredPiece } from '../storage/pieceStore';
 import { scoreRecords, requestPersist } from '../storage/myScores';
 import { activityStore } from '../storage/activity';
+import { holdTake } from './activity';
 import { pieceSessionId } from '../engine/activity';
 import { noteSubject } from '../storage/sessionSubjects';
 import { normCourse } from '../engine/courses';
@@ -1720,6 +1721,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   useEffect(() => {
     recordHold('piece', { talking, waiting, paused, running, listening, rest, entry, summary: !!summary, auto, untimed, wait });
   }, [talking, waiting, paused, running, listening, rest, entry, summary, auto, untimed, wait]);
+  // a take in progress, and Toni's feedback after it, are one take for the workout: when the block's time runs out the
+  // hand-over waits for both (SPEC-WORKOUT §5 — never cut a take; owner 2026-12-20: the piece coach had no hold at all)
+  useEffect(() => (running || talking ? holdTake() : undefined), [running, talking]);
   // held: Toni's line or the gap holds the next take, nothing paused or asked — for 20 s it is a stall
   const heldNow = (talking || waiting) && !paused && !summary && !entry && !running && rest === 'closed';
   useEffect(() => {

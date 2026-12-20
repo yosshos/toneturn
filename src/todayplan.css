@@ -22,6 +22,31 @@
 
 .node-inwk { opacity: 0.8; }
 
+/* The one block-to-block hand-over (ui/handoff.tsx, owner 2026-12-20): the count, "Next: area — sub-area", Go now, Stay. */
+.wk-handoff { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 14px; margin: 6px auto; max-width: 520px; width: 100%; box-sizing: border-box; border-radius: 14px; background: var(--c2-soft, rgba(94, 74, 200, 0.09)); text-align: start; }
+.wk-handoff-ring { position: relative; flex: none; width: 40px; height: 40px; display: grid; place-items: center; color: var(--ink, inherit); }
+.wk-handoff-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.wk-handoff-ring .trk { fill: none; stroke: rgba(0, 0, 0, 0.1); stroke-width: 3; }
+.wk-handoff-ring .arc { fill: none; stroke: var(--hue, var(--c2-acc, #5b45d6)); stroke-width: 3; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+.wk-handoff-ring b { position: relative; font-size: 15px; font-weight: 700; }
+.wk-handoff-ring.still { background: rgba(0, 0, 0, 0.06); border-radius: 50%; }
+.wk-handoff-text { flex: 1 1 140px; min-width: 0; display: grid; gap: 1px; }
+.wk-handoff-text small { color: var(--ink-dim, #6b6380); font-size: 0.78rem; }
+.wk-handoff-name { font-weight: 700; font-size: 1rem; line-height: 1.25; overflow-wrap: anywhere; }
+.wk-handoff-acts { display: flex; gap: 6px; flex-wrap: wrap; margin-inline-start: auto; }
+.wk-between .wk-handoff { margin: 6px auto 12px; }
+
+/* The workout strip on a screen a block handed the player to (improvisation studio, piece coach …): name and time left. */
+.wk-strip { position: fixed; top: 0; inset-inline: 0; z-index: 45; box-sizing: border-box; height: 32px; display: flex; align-items: center; gap: 10px; padding: 0 14px; background: var(--paper-2, #f1eefb); border-bottom: 1px solid rgba(0, 0, 0, 0.08); font-size: 0.85rem; color: var(--ink, inherit); }
+.wk-strip::after { content: ''; position: absolute; inset-inline-start: 0; bottom: -1px; height: 2px; width: var(--used, 0%); background: var(--c2-acc, #5b45d6); transition: width 1s linear; }
+.wk-strip-name { flex: 1 1 auto; min-width: 0; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wk-strip-time { flex: none; font-variant-numeric: tabular-nums; font-weight: 700; }
+.wk-strip-note { flex: none; color: var(--ink-dim, #6b6380); }
+.wk-strip.over .wk-strip-time { color: var(--c2-acc, #5b45d6); }
+.app.has-wk-strip { padding-top: 32px; }
+@media (min-width: 700px) { .wk-strip { inset-inline-start: var(--side-w, 0px); } }
+@media (max-width: 420px) { .wk-strip-note { display: none; } }
+
 /* SPEC-WORKOUT-PICKER (docs/mockups/workout-picker.html): the Repertoire picker sheet, the plan card's Repertoire line,
    today's track chips, "Practise something else" and the minutes sheet. Kit tokens only. */
 .k-sheet[data-rep-picker] .k-sheet-hd { align-items: flex-start; }
@@ -84,3 +109,8 @@
 .wk-len-other b { font-size: 17px; font-weight: 600; min-width: 80px; text-align: center; }
 .wk-len-keep { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-size: 14px; color: var(--ink-soft); }
 .wk-len-keep input { width: 18px; height: 18px; accent-color: var(--c2-acc, var(--acc)); }
+
+/* "Let's go over what you missed": the page between a lesson's last question and its mistakes round (Lesson.tsx). */
+.missed-intro { display: grid; align-content: center; justify-items: center; min-height: 70vh; padding: 24px 16px; text-align: center; }
+.missed-intro .stage { display: grid; gap: 10px; justify-items: center; width: 100%; max-width: 520px; }
+.missed-intro .stage-title { margin: 0; }

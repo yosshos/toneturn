@@ -9,7 +9,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { Strings } from '../i18n/strings';
 import type { PathView } from '../engine/path';
 import { TOPIC_GEN } from '../engine/topicKit';
-import { plusFive, plusFiveOffer, BETWEEN_S, blockLeftMs, blockSummary, focusIdOf, LIMITS, parseFocus, runLeftMs, total, WHY_WORD, whyOf, type Block, type BlockTarget, type FocusMode, type WorkoutRun } from '../engine/workout2';
+import { plusFive, plusFiveOffer, blockLeftMs, blockSummary, focusIdOf, LIMITS, parseFocus, runLeftMs, total, WHY_WORD, whyOf, type Block, type BlockTarget, type FocusMode, type WorkoutRun } from '../engine/workout2';
 import { keyName } from '../engine/drills/generate';
 import { familyById } from '../engine/drills/plan';
 import { clickRun } from '../engine/drills/timeline';
@@ -29,6 +29,8 @@ import { isTypingTarget } from './typingTarget';
 import { BidiText, HeText } from './BidiText';
 import type { TrackId } from '../engine/styles';
 import { trackName } from './trackName';
+import { Handoff } from './handoff';
+import { SUB_AREA, subOf as subAreaOf } from '../engine/subAreas';
 
 type Lang = 'he' | 'en';
 const W = {
@@ -65,9 +67,6 @@ const W = {
     skipBlock: 'Skip this block',
     home: 'Home',
     blockOver: '{b} done',
-    nextIn: 'Next: {b} in {s}',
-    nextPaused: 'Next: {b} · paused',
-    nextNow: 'Next now',
     more: '+2 min',
     runLeft: '{m} min left in the workout',
     sumLine: '{m} min · {n} items · {r} right',
@@ -128,9 +127,6 @@ const W = {
     skipBlock: 'לדלג על הבלוק',
     home: 'בית',
     blockOver: '{b} הושלם',
-    nextIn: 'הבא: {b} בעוד {s}',
-    nextPaused: 'הבא: {b} · בהשהיה',
-    nextNow: 'הבא עכשיו',
     more: '+2 דק׳',
     runLeft: 'נשארו {m} דק׳ באימון',
     sumLine: '{m} דק׳ · {n} פריטים · {r} נכונים',
@@ -888,33 +884,34 @@ function StudioWorkoutCard({ t, lang, blocks, run, nextLine, edited, onStart, on
 }
 
 /**
- * §5 / W20: between two blocks — the finished block's one-line summary, the time left in the workout, and the next
- * block starting on its own after a 3-second countdown (touching the screen pauses it); Next now · +2 min · End.
+ * A block's own sub-line for the hand-over line "Next: <area> — <sub-area>": the sub-area a technique segment trains, the
+ * topic an Ear segment asks, the piece a Repertoire block plays. Null when the block has none (its area name stands alone).
  */
-function BetweenBlocks({ t, lang, run, onNext, onMore, onEnd }: { t: Strings; lang: Lang; run: WorkoutRun; onNext: () => void; onMore: () => void; onEnd: () => void }) {
+export function blockSubName(b: BlockTarget, lang: Lang, pieceName?: (id: string) => string | null | undefined): string | null {
+  if (b.kind === 'topic') return TOPIC_GEN[b.topic]?.title[lang] ?? null;
+  if (b.kind === 'rung' && b.cells?.length) {
+    const sub = subAreaOf(b.cells[0].split(':').slice(2).join(':'));
+    return sub ? SUB_AREA[sub].name[lang] : null;
+  }
+  if (b.kind === 'improv' && b.piece) return pieceName?.(b.piece) ?? null;
+  if (b.kind === 'game' && b.game === 'rep-review' && b.piece) return pieceName?.(b.piece) ?? null;
+  return null;
+}
+
+/**
+ * §5 / W20: between two blocks — the finished block's one-line summary, the time left in the workout, and the next
+ * block starting on its own after the shared hand-over countdown (handoff.tsx: Toni says "Next: area — sub-area";
+ * touching the screen pauses it, Stay stops it, Go now starts the block); +2 min · End.
+ */
+function BetweenBlocks({ t, lang, run, onNext, onMore, onEnd, pieceName }: { t: Strings; lang: Lang; run: WorkoutRun; onNext: () => void; onMore: () => void; onEnd: () => void; pieceName?: (id: string) => string | null | undefined }) {
   const tx = W[lang];
   const done = run.blocks.find((b) => b.id === run.between);
   const next = run.blocks[run.at];
-  const [left, setLeft] = useState(BETWEEN_S);
   const [paused, setPaused] = useState(false);
-  const fired = useRef(false);
-  useEffect(() => {
-    if (paused) return;
-    if (left <= 0) {
-      if (!fired.current) {
-        fired.current = true;
-        onNext();
-      }
-      return;
-    }
-    const id = window.setTimeout(() => setLeft((n) => n - 1), 1000);
-    return () => window.clearTimeout(id);
-  }, [left, paused]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!done || !next) return null;
   const sum = blockSummary(run, done.id);
-  const nextName = blockLabel(t, next.target, lang, next.id);
   return (
-    <main className="wk-run wk-between" style={{ ['--hue' as string]: hueOf(next.target) }} onPointerDown={() => setPaused(true)} data-between={done.id}>
+    <main className="wk-run wk-between" style={{ ['--hue' as string]: hueOf(next.target) }} onPointerDown={(e) => !(e.target as HTMLElement).closest('.wk-handoff') && setPaused(true)} data-between={done.id}>
       <BlockBar blocks={run.blocks} run={run} />
       <h1>
         <Icon k="check" size={18} /> {fill(tx.blockOver, { b: blockLabel(t, done.target, lang, done.id) })}
@@ -925,19 +922,7 @@ function BetweenBlocks({ t, lang, run, onNext, onMore, onEnd }: { t: Strings; la
       <p className="field-hint" dir="auto" data-run-left="1">
         {fill(tx.runLeft, { m: Math.ceil(runLeftMs(run) / 60000) })}
       </p>
-      <p className="wk-next" dir="auto" aria-live="polite" data-countdown={paused ? 'paused' : left}>
-        {paused ? fill(tx.nextPaused, { b: nextName }) : fill(tx.nextIn, { b: nextName, s: left })}
-      </p>
-      <button
-        className="btn primary"
-        onClick={() => {
-          fired.current = true;
-          onNext();
-        }}
-        data-next-now="1"
-      >
-        <Icon k="play" /> {tx.nextNow}
-      </button>
+      <Handoff lang={lang} area={blockLabel(t, next.target, lang, next.id)} sub={blockSubName(next.target, lang, pieceName)} paused={paused} onGo={onNext} />
       <div className="wk-run-actions">
         <button className="btn small ghost" onClick={onMore} data-more="1">
           {tx.more}
@@ -969,7 +954,7 @@ function FeedbackChips({ lang, onFeedback }: { lang: Lang; onFeedback: (f: 'easy
 }
 
 /** The run screen for blocks that are not lessons (practice timer, game, vocal), between blocks, and the finish summary. */
-export function WorkoutRunScreen({ t, lang, run, onGo, onBlockDone, onSkip, onEnd, onFeedback, listen, subs, onNext, onMore, endCard, end, onPlusFive, onFinish, resumable }: { /** Owner 2026-11-25: the block's run was stopped earlier today — Go continues it where it stopped. */ resumable?: boolean; /** SPEC-PRACTICE-SESSION §5: the end screen's content and actions (engine/sessionReward.ts, engine/momentum.ts). */ end?: Omit<WorkoutDebriefProps, 'lang' | 'feedback'>; /** §4: "Keep going? +5 min" taken: one more block of the most needed area. */ onPlusFive?: (block: string) => void; /** §4: the offer declined — on to the end screen. */ onFinish?: () => void; /** SPEC-STYLE-FOCUS §9.1: a card at the end of the session (the style taster), never inside an exercise. */ endCard?: React.ReactNode; /** §5: the countdown ran out or Next now (the next block starts). */ onNext?: () => void; /** §5: "+2 min" on the block that just ended. */ onMore?: () => void; /** A block kind's own line today (the key of the week …). */ subs?: Partial<Record<string, string>>; t: Strings; lang: Lang; run: WorkoutRun; onGo: () => void; onBlockDone: (ms: number, note?: string) => void; onSkip: () => void; onEnd: () => void; onFeedback: (f: 'easy' | 'right' | 'hard' | 'long') => void; /** The four-slot session's Recordings card (practiceMethod.ts listenCard). */ listen?: ListenCard }) {
+export function WorkoutRunScreen({ t, lang, run, onGo, onBlockDone, onSkip, onEnd, onFeedback, listen, subs, onNext, onMore, endCard, end, onPlusFive, onFinish, resumable, pieceName }: { /** A piece's name for the hand-over line ("Next: Repertoire — <piece>"). */ pieceName?: (id: string) => string | null | undefined; /** Owner 2026-11-25: the block's run was stopped earlier today — Go continues it where it stopped. */ resumable?: boolean; /** SPEC-PRACTICE-SESSION §5: the end screen's content and actions (engine/sessionReward.ts, engine/momentum.ts). */ end?: Omit<WorkoutDebriefProps, 'lang' | 'feedback'>; /** §4: "Keep going? +5 min" taken: one more block of the most needed area. */ onPlusFive?: (block: string) => void; /** §4: the offer declined — on to the end screen. */ onFinish?: () => void; /** SPEC-STYLE-FOCUS §9.1: a card at the end of the session (the style taster), never inside an exercise. */ endCard?: React.ReactNode; /** §5: the countdown ran out or Next now (the next block starts). */ onNext?: () => void; /** §5: "+2 min" on the block that just ended. */ onMore?: () => void; /** A block kind's own line today (the key of the week …). */ subs?: Partial<Record<string, string>>; t: Strings; lang: Lang; run: WorkoutRun; onGo: () => void; onBlockDone: (ms: number, note?: string) => void; onSkip: () => void; onEnd: () => void; onFeedback: (f: 'easy' | 'right' | 'hard' | 'long') => void; /** The four-slot session's Recordings card (practiceMethod.ts listenCard). */ listen?: ListenCard }) {
   const tx = W[lang];
   const b = run.blocks[run.at];
   const [t0] = useState(() => performance.now());
@@ -1042,7 +1027,7 @@ export function WorkoutRunScreen({ t, lang, run, onGo, onBlockDone, onSkip, onEn
       />
     );
   }
-  if (run.between && onNext && onMore) return <BetweenBlocks key={run.between} t={t} lang={lang} run={run} onNext={onNext} onMore={onMore} onEnd={onEnd} />;
+  if (run.between && onNext && onMore) return <BetweenBlocks key={run.between} t={t} lang={lang} run={run} onNext={onNext} onMore={onMore} onEnd={onEnd} pieceName={pieceName} />;
   const leftMs = Math.max(0, blockLeftMs(run) - (b.target.kind === 'practice' ? now - t0 : 0));
   const mm = Math.floor(leftMs / 60000);
   const ss = Math.floor((leftMs % 60000) / 1000);

@@ -3,7 +3,8 @@
 // time, the XP and the answer time (engine/sessionFrame/summary.ts lessonFrame). The lesson's own blocks follow: the
 // coach's insight (and its AI line, the pair that keeps coming back), the one review target, the answers with Replay /
 // Yours vs right (their marks have a legend), the weekly puzzle's stats, the next step and the off-plan note. Next lesson
-// (or Again) and Home are the frame's action bar; Drill these, Keep practising and Again sit in a row above it.
+// (or Again) and Home are the frame's action bar; Keep practising and Again sit in a row above it (a lesson the workout
+// opened also holds the hand-over bar there). The lesson's mistakes are gone over before this screen (Lesson.tsx).
 
 import { useEffect, useState } from 'react';
 import { BidiText } from '../BidiText';
@@ -56,13 +57,13 @@ interface Props {
   xpTotals?: { before: number; after: number } | null;
   /** Something covers the debrief (the streak screen): a note on the keys waits until it is uncovered. */
   covered?: boolean;
-  /** Slice 7: "Drill these N" — a short session of the misses. */
-  drill?: { n: number; open: () => void };
+  /** A session the workout opened: the shared hand-over bar (handoff.tsx) above the actions — the next block starts by itself. */
+  handoff?: React.ReactNode;
   /** SPEC-PATH-TODAY-PRACTICE §3.1: a path step opened by this session — the closing note and "Keep practising now". */
   stepOpen?: { open: () => void };
 }
 
-export function LessonDebrief({ t, view, settings, onReplay, onCompare, onAgain, onHome, onNext, nextLabel, secondary, playerName, covered = false, drill, stepOpen }: Props) {
+export function LessonDebrief({ t, view, settings, onReplay, onCompare, onAgain, onHome, onNext, nextLabel, secondary, playerName, covered = false, handoff, stepOpen }: Props) {
   const s = view.session;
   const sm = summary(s);
   // SPEC-CROSS-MODULE-CREDIT §4: an Ear or path session's off-plan note shows here once; leaving the debrief (Again, Next,
@@ -303,7 +304,8 @@ export function LessonDebrief({ t, view, settings, onReplay, onCompare, onAgain,
             </p>
           )}
           <SessionOffNote module="ear" lang={L} show={noteAudience()} />
-          {(secondary || stepOpen || drill || onNext) && (
+          {handoff}
+          {(secondary || stepOpen || onNext) && (
             <div className="sf-row-acts">
               {secondary && (
                 <button type="button" className="sf-btn ghost" onClick={secondary.open} data-recap-secondary="1">
@@ -313,11 +315,6 @@ export function LessonDebrief({ t, view, settings, onReplay, onCompare, onAgain,
               {stepOpen && (
                 <button type="button" className="sf-btn ghost" onClick={stepOpen.open} data-step-full="recap">
                   {L === 'he' ? 'להמשיך לתרגל עכשיו' : 'Keep practising now'}
-                </button>
-              )}
-              {drill && (
-                <button type="button" className="sf-btn ghost drill-these" onClick={drill.open} data-drill-these={drill.n}>
-                  {drill.n === 1 ? (L === 'he' ? 'לתרגל את זה שוב' : 'Drill this one') : L === 'he' ? `לתרגל את ה־${drill.n} האלה` : `Drill these ${drill.n}`}
                 </button>
               )}
               {onNext && (
