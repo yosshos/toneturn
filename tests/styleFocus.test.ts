@@ -341,7 +341,10 @@ describe('everything connects (XP, league, path, level test, workout)', () => {
   });
   it('XP is the same in every style (a take\'s XP reads only its verdict); leagues count XP', () => {
     expect(drillXp({ verdict: 'clean' } as never)).toBe(4);
-    expect(drillXp.length).toBe(1);
+    // no style input: the one other parameter is the by-ear context (a clean unseen take +2, phase8Extras), one number per take
+    expect(drillXp.length).toBeLessThanOrEqual(2);
+    expect(drillXp.toString()).not.toMatch(/style/i);
+    expect(drillXp({ verdict: 'clean' } as never, undefined)).toBe(4);
   });
   it('the level test offers every piano level the path teaches (styled ones included) and never drops jazz by emphasis', () => {
     const lv = new Set(pathPianoLevels());
