@@ -277,6 +277,19 @@ Hard stop for the builder: no pass rule, bar, weight or threshold changes; if th
 - The tune brief's key (G minor) and tempo are illustrative.
 - The map frame is a mockup note, not an app screen.
 
+**As built (2026-12-20), differences from the mockup:**
+- The rules are kit rows (name, and the one-line how under it), not icon chips; on a phone the how lines fold behind
+  "What the rules mean" so the take fits one screen (open on wide screens).
+- Added: **Choose** (the rule picker sheet) and, per rule, **Example** (two bars, chords, Listen). Not in the mockup.
+- The example's chords are named above the staff, not printed over the notes.
+- The take does not show a separate "Counts toward" line; the heading "The rule (counts toward your level)" says it.
+- A ladder chart take's verdict is one row under "The rule" (verdict + the round tally) in the coach bar and the result.
+- Play-along opens the existing Charts list (now ungraded, with a one-line note), not a new segmented
+  Progression / Standard / My chart screen.
+- Open-improv capture in Play-along (notes classified, minutes counted) is not built; the take result keeps the
+  captured notes (pitch, onset, duration, velocity, hand) for stage takes.
+- The dynamics, accent and time-feel rules are not in the picker (they need velocity or a measured baseline take).
+
 ## 13. Red-team notes (own pass, 2026-12-20)
 
 - **The risk is the round, not the screens.** A studio-built `improvLog` entry and an engine-built one must be identical; test 1 is the gate. If the take adapter cannot reproduce `blockEntry` inputs (bars, chart text, key), the round stays on `ImprovCheck` for the piano and only the free modes fold; report instead of improvising.
