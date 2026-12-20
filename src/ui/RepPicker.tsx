@@ -12,7 +12,7 @@ import { levelLabel } from '../engine/levelLabel';
 import type { Fill, PieceNeed } from '../engine/repLadder';
 import { preselectRole, type PickSub, type PickerView, type WorkoutPick } from '../engine/workoutPick';
 import { Icon } from './icons';
-import { Segmented, Sheet } from './kit';
+import { Button, Segmented, Sheet, Tap } from './kit';
 import { ComposerPortrait } from './ComposerPortrait';
 import { CLS, needKindText, TUNE_CLS, TUNE_FILL } from './pieceNeed';
 import { tuneRoleName } from './tuneRoleName';
@@ -123,7 +123,7 @@ export function RepPicker({ lang, view, roles, realisation, current, onTab, onCh
       }
     }
     return (
-      <button key={p.exId} type="button" role="radio" aria-checked={on} className={`rp-cand ${on ? 'sel' : ''}`} onClick={() => setSel(p.exId)} data-rp-pick={p.exId} data-rp-fills={p.fills.join(' ') || undefined}>
+      <Tap key={p.exId} role="radio" aria-checked={on} className={`rp-cand ${on ? 'sel' : ''}`} onClick={() => setSel(p.exId)} data-rp-pick={p.exId} data-rp-fills={p.fills.join(' ') || undefined}>
         <span className="rp-radio" aria-hidden="true" />
         {portrait}
         <span className="rp-tx">
@@ -136,7 +136,7 @@ export function RepPicker({ lang, view, roles, realisation, current, onTab, onCh
           )}
         </span>
         <span className="rp-lv">{isNow ? tx.now : levelLabel(p.tier, lang)}</span>
-      </button>
+      </Tap>
     );
   };
   const rec = chosen ? tune(chosen) : undefined;
@@ -155,16 +155,15 @@ export function RepPicker({ lang, view, roles, realisation, current, onTab, onCh
       }
       actions={
         <>
-          <button type="button" className="btn primary rp-start" disabled={!chosen} onClick={() => chosen && onChoose(chosen, roleNow)} data-rp-start="1">
-            <Icon k="play" size={18} />
-            <span>{tx.start}</span>
-          </button>
+          <Button size="lg" variant="primary" block disabled={!chosen} onClick={() => chosen && onChoose(chosen, roleNow)} data-rp-start="1" icon={<Icon k="play" size={18} />}>
+            {tx.start}
+          </Button>
           <p className="rp-note" dir="auto">
             {note}
           </p>
-          <button type="button" className="link rp-browse" onClick={() => onBrowse(sub)} data-rp-browse={sub}>
+          <Button size="sm" variant="ghost" className="rp-browse" onClick={() => onBrowse(sub)} data-rp-browse={sub}>
             {tx.browse[sub]}
-          </button>
+          </Button>
         </>
       }
     >
@@ -180,13 +179,7 @@ export function RepPicker({ lang, view, roles, realisation, current, onTab, onCh
         {sub === 'standards' && roles.length > 0 && roleNow && (
           <div className="rp-roles">
             <span className="rp-lab">{tx.role}</span>
-            <div className="rp-rchips" role="radiogroup" aria-label={tx.role}>
-              {roles.map((r) => (
-                <button key={r} type="button" role="radio" aria-checked={roleNow === r} className={`rp-rchip ${roleNow === r ? 'on' : ''}`} onClick={() => setRole(r)} data-rp-role={r}>
-                  <bdi>{tuneRoleName(r)}</bdi>
-                </button>
-              ))}
-            </div>
+            <Segmented value={roleNow} options={roles.map((r) => ({ id: r, label: <bdi>{tuneRoleName(r)}</bdi> }))} onChange={setRole} label={tx.role} data-rp-roles="1" />
             <p className="rp-rhint" dir="auto">
               <bdi>{tuneRoleName(roleNow)}</bdi>: {roleHint(roleNow, melody, roleNow === closing, lang)}
             </p>

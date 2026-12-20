@@ -377,7 +377,7 @@ export const FAMILIES: Readonly<Record<CourseId, Readonly<Record<string, FamilyD
  * Repertoire).
  */
 type Shares = Record<string, [number, number, number]>;
-const DA_SHARES: Record<CourseId, Shares> = {
+export const DA_SHARES: Record<CourseId, Shares> = {
   // SPEC-ETUDES §2.4 / owner 2026-12-19: Études is a sub-area of Repertoire, so its 10 folds back into Repertoire's classical
   // share (18 + 10 = 28; Technique stays 19; the column total unchanged)
   // owner 2026-12-20: a jazz-only learner gets a Repertoire (standards) block from Level 1, about a fifth of the day's minutes: the jazz

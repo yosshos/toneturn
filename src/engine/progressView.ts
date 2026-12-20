@@ -66,7 +66,7 @@ import { notesPerBeat } from './drills/analyze';
 import { SUB_AREA, areaInTrack } from './subAreas';
 import { defaultTrackOf } from './styles';
 import { alsoPasses } from './alsoEvidence';
-import { hasTracks, itemInTrack } from './tracks';
+import { hasTracks, itemInTrack, pieceInTrack } from './tracks';
 import { axisForTrack } from './trackStore';
 import type { TrackId } from './styles';
 import { tunesTierChecks, TUNES_CONDITIONS, type TunesRankInput } from './tunes/rank';
@@ -1207,10 +1207,10 @@ function repertoireRow(course: CourseId, axis: AreaDef, src: ProgressSources, gi
   const etCounts = !!et && etudesComplete();
   // the one pipeline (tier test → shown level) over a set of records. Repertoire has NO round (owner 2026-12-18): the tier
   // test's ready tier is the level at once (promote() with `noRound`), 3 learned pieces at tier ≥ t in ≥ 2 keys.
-  // SPEC-TRACKS §2 (T2): Repertoire · pieces is V — the classical pieces count in Classical, the standards and the jazz
-  // roots shelf (rags, stride) in Jazz; an own piece with no period counts in both. The stored records stay whole.
+  // SPEC-TRACKS §2 (T2), owner 2026-12-20: Repertoire splits by track — the standards count in Jazz, every notated piece
+  // (classical, études, the jazz-roots rags, own pieces) in Classical (tracks.ts pieceInTrack). The stored records stay whole.
   const track: TrackId | null = trackOf;
-  const repIn = (x: { src?: string; period?: string }): boolean => !track || (x.src === 'std' || x.period === 'jazz-roots' ? track === 'jazz' : !x.period || track === 'classical');
+  const repIn = (x: { src?: string; period?: string }): boolean => pieceInTrack(x, track);
   const repExercises = inp.exercises.filter(repIn);
   const derive = (recs: AxisPass[]) => {
     const all = mergeRepPasses(storedPasses, recs).filter(repIn);
@@ -1378,7 +1378,7 @@ export function pieceShelf(course: CourseId, src: ProgressSources, sub: PieceSub
     const row = piecesRowOf(r.row);
     if (row.level !== null && row.level >= r.row.top) return null;
     const track: TrackId | null = hasTracks(course) ? (src.track ?? defaultTrackOf(course)!) : null;
-    const repIn = (x: { src?: string; period?: string }): boolean => !track || (x.src === 'std' || x.period === 'jazz-roots' ? track === 'jazz' : !x.period || track === 'classical');
+    const repIn = (x: { src?: string; period?: string }): boolean => pieceInTrack(x, track);
     return shelfOf(row, r.inp.exercises.filter(repIn), r.passes.filter(repIn), order, now, lead, REP_RULE, pickLimit);
   }
   const line = r.row.pieceSubs?.find((x) => x.sub === 'etudes');

@@ -4,6 +4,7 @@
 import { useMemo } from 'react';
 import { lastPlace, lastPlaceTitle } from './continuePlace';
 import type { DomainId } from '../engine/rating';
+import { Button, Card } from './kit';
 import '../todayplan.css';
 
 type Lang = 'he' | 'en';
@@ -19,9 +20,9 @@ export function ContinueStrip({ lang, course }: { lang: Lang; course: string }) 
         <small>{lang === 'he' ? 'להמשיך מאיפה שעצרתי' : 'Continue where I stopped'}</small>
         <b dir="auto">{lastPlaceTitle(last, lang)}</b>
       </span>
-      <button className="btn ghost small" onClick={() => (location.hash = last.hash.replace(/^#/, ''))} data-continue-go="1">
+      <Button size="sm" variant="ghost" onClick={() => (location.hash = last.hash.replace(/^#/, ''))} data-continue-go="1">
         {lang === 'he' ? 'להמשיך' : 'Continue'}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -33,19 +34,19 @@ export function ContinueStrip({ lang, course }: { lang: Lang; course: string }) 
 export function WaitingAsk({ lang, area, areaName, onLessRoom, onKeep }: { lang: Lang; area: DomainId; areaName: string; onLessRoom: () => void; onKeep: () => void }) {
   const he = lang === 'he';
   return (
-    <section className="card wk-waiting" data-waiting-area={area} aria-label={areaName}>
+    <Card className="wk-waiting" data-waiting-area={area}>
       {/* 2026-12-05 (owner: "keeps waiting … less room?" was unclear): what happened, then what the answer changes */}
       <p dir="auto">
         <b>{he ? `${areaName}: בלי אימון ב־3 מתוך 5 הימים האחרונים.` : `${areaName}: skipped on 3 of the last 5 days.`}</b> {he ? 'פחות צעדים מהתחום הזה בכל יחידה במסלול?' : 'Fewer of its steps in each path unit?'}
       </p>
-      <div className="row wk-waiting-actions">
-        <button className="btn small ghost" onClick={onLessRoom} data-wait="less">
+      <div className="wk-waiting-actions">
+        <Button size="sm" variant="ghost" onClick={onLessRoom} data-wait="less">
           {he ? 'פחות צעדים' : 'Fewer steps'}
-        </button>
-        <button className="btn small ghost" onClick={onKeep} data-wait="keep">
+        </Button>
+        <Button size="sm" variant="ghost" onClick={onKeep} data-wait="keep">
           {he ? 'להשאיר כך' : 'Keep as is'}
-        </button>
+        </Button>
       </div>
-    </section>
+    </Card>
   );
 }

@@ -57,7 +57,7 @@ test('guitar: the workout’s technique block runs today’s matrix cells under 
   await page.goto('/?unlock=all');
   await page.locator('.wk-start').click();
   // the run screen for the technique block, then Go: the coach over today's plan (not the opened-levels drills)
-  await page.locator('.wk-run .btn.primary').click();
+  await page.locator('.wk-run .k-primary').click();
   await expect(page.locator('[data-drills="run"]')).toBeVisible({ timeout: 45_000 });
   await expect(page.locator('[data-coach-intro]')).toBeVisible({ timeout: 30_000 });
   // the plan was built for the guitar (its own ladder) and kept for the day
@@ -82,7 +82,7 @@ test('technique’s default view is part of today’s workout, linked to Today (
   const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('toneturn.todayKeys') ?? 'null'));
   expect(await part.getAttribute('data-today-plan')).toBe(String(kept.cells.length));
   await part.locator('[data-to-today]').click();
-  await expect(page.locator('.wk-hero')).toBeVisible();
+  await expect(page.locator('.wk-today')).toBeVisible();
 });
 
 test('Today: continue where I stopped, and the run between blocks (summary, countdown, +2 min)', async ({ page }) => {
@@ -99,7 +99,7 @@ test('Today: continue where I stopped, and the run between blocks (summary, coun
     },
   });
   await page.goto('/?unlock=all');
-  await expect(page.locator('.wk-hero')).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('.wk-today')).toBeVisible({ timeout: 60_000 });
   const cont = page.locator('[data-today-continue]');
   await expect(cont).toBeVisible();
   await expect(cont).toContainText('Continue where I stopped');

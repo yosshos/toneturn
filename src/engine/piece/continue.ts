@@ -1,5 +1,5 @@
-// "My pieces" and "Continue" (FIXES-FROM-PRACTICE-2026-12-02 item 14; owner 2026-12-18): the pieces begun on this device —
-// learned ones first, then those under way, each in the one status order (library/browse.ts: newest practice first) — with
+// "My pieces" and "Continue" (FIXES-FROM-PRACTICE-2026-12-02 item 14; owner 2026-12-18, 2026-12-20): the pieces begun on
+// this device — those under way first, then the learned ones, each in the one status order (library/browse.ts: newest practice first) — with
 // how far each came: bars practised clean, the share of the piece, the stage. Shown first on Repertoire, the classical
 // library and My pieces. Pure.
 
@@ -27,6 +27,8 @@ export interface ContinueRow {
 export interface MyPieceRow extends ContinueRow {
   learned: boolean;
   full?: boolean;
+  /** A standard (the tunes store): no share to show and no x (owner 2026-12-20: shown without a percentage). */
+  std?: boolean;
 }
 
 export interface ContinueSource {
@@ -36,6 +38,9 @@ export interface ContinueSource {
   flow?: FlowState;
   addedAt: string;
   libId?: string;
+  /** Owner 2026-12-20: taken off "In progress" (the ×) at this time (ISO); the progress is kept, and the piece is back
+   *  once it is practised after it. */
+  hiddenAt?: string;
 }
 
 /** The plan as it is once the one-performance rule has read its log (owner 2026-12-15: ONE test of "learned", shared with
@@ -60,13 +65,41 @@ export function standingOf(sp: ContinueSource): PieceStanding {
   return started(sp) ? { status: 'progress', at: lastAtOf(sp) } : { status: 'rest', at: null };
 }
 
-/** The pieces for "My pieces": learned first, then under way, each group the newest practice first (compareStanding);
- *  a piece only opened is not in it. */
+/** Owner 2026-12-20: a piece under way taken off "In progress" and not practised since (a learned piece is never hidden). */
+export const hiddenNow = (sp: ContinueSource, st: PieceStanding = standingOf(sp)): boolean => st.status === 'progress' && !!sp.hiddenAt && sp.hiddenAt >= (st.at ?? '');
+
+/** The one order of "My pieces" (owner 2026-12-20): under way first, then learned, each group by the one status order
+ *  (compareStanding: the newest practice first); the rest (opened, nothing played) is not in it. Pieces and standards. */
+export function myListOrder<T>(xs: readonly T[], standing: (x: T) => PieceStanding): T[] {
+  const ranked = xs.map((x) => ({ x, st: standing(x) })).filter((r) => r.st.status !== 'rest').sort((a, b) => compareStanding(a.st, b.st));
+  return [...ranked.filter((r) => r.st.status === 'progress'), ...ranked.filter((r) => r.st.status === 'learned')].map((r) => r.x);
+}
+
+/** The standards for the Jazz tab's "My pieces" (owner 2026-12-20: the jazz Repertoire is standards only): a standard
+ *  with a count (tunesPasses' evidence) is learned, one with takes and no count is under way; `at` = its last take. */
+export function myStandards(states: readonly { tuneId: string; counts: readonly unknown[] }[], takes: readonly { tuneId: string; at: number }[], idOf: (id: string) => string, titleOf: (tuneId: string) => string | undefined): MyPieceRow[] {
+  const last = new Map<string, number>();
+  for (const t of takes) {
+    const id = idOf(t.tuneId);
+    last.set(id, Math.max(last.get(id) ?? 0, t.at));
+  }
+  const rows = states.flatMap((s) => {
+    const title = titleOf(s.tuneId);
+    const at = last.get(s.tuneId);
+    return title && at ? [{ s, title, st: { status: s.counts.length ? 'learned' : 'progress', at: new Date(at).toISOString() } as PieceStanding }] : [];
+  });
+  return myListOrder(rows, (r) => r.st).map(({ s, title, st }) => ({ id: `std:${s.tuneId}`, title, bars: 0, of: 0, pct: 0, stage: null, at: st.at!, learned: st.status === 'learned', std: true }));
+}
+
+/** The pieces for "My pieces" (owner 2026-12-20, docs/mock-repertoire-etudes.html frame `mine`): the pieces under way
+ *  first, then the learned ones, each group the newest practice first (the one status order, compareStanding, inside each
+ *  group); a piece only opened is not in it, nor one taken off "In progress" until it is practised again. */
 export function myPieces(ps: readonly ContinueSource[], titleOf: (sp: ContinueSource) => string = (sp) => sp.piece.title): MyPieceRow[] {
-  return ps
-    .map((sp) => ({ sp, st: standingOf(sp) }))
-    .filter((x) => x.st.status !== 'rest')
-    .sort((a, b) => compareStanding(a.st, b.st))
+  const ranked = myListOrder(
+    ps.map((sp) => ({ sp, st: standingOf(sp) })).filter((x) => !hiddenNow(x.sp, x.st)),
+    (x) => x.st,
+  );
+  return ranked
     .map(({ sp, st }) => {
       const pl = learnedNow(sp);
       const n = sp.piece.bars.length;
