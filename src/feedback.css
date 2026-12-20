@@ -923,7 +923,7 @@ html[data-motion='reduced'] .hw-wrong { animation: none; opacity: 0.9; }
 .tx-fit-x { stroke: var(--fb-wrong); stroke-width: 2; stroke-linecap: round; }
 .tx-now { fill: var(--lemon); opacity: 0.35; }
 .tx-cur { stroke: var(--lemon); stroke-width: 4; stroke-linecap: round; }
-.tx-sel { fill: var(--accent); fill-opacity: 0.1; stroke: var(--accent); stroke-width: 1.5; }
+.tx-sel { fill: var(--accent); fill-opacity: 0.12; stroke: var(--accent); stroke-width: 1.5; mix-blend-mode: multiply; }
 .tx-handle line { stroke: var(--accent); stroke-width: 2.5; }
 .tx-handle circle { fill: var(--accent); }
 .tx-hint { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); font-size: var(--fs-xs); color: var(--ink-dim); }
@@ -955,7 +955,7 @@ html[data-motion='reduced'] .hw-wrong { animation: none; opacity: 0.9; }
 .tx-selbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--ink); color: var(--card); }
 .tx-selbar b { display: block; font-size: var(--fs-sm); }
 .tx-selbar small { font-size: var(--fs-xs); opacity: 0.8; }
-:root:root .tx-selbar .k-btn { color: var(--card); }
+:root:root .tx-selbar .k-ghost { color: var(--card); }
 .tx-trow { display: flex; align-items: center; gap: var(--space-3); }
 .tx-tpos { flex: 1; display: flex; flex-direction: column; }
 .tx-tpos b { font-size: var(--fs-sm); color: var(--ink); }
@@ -971,3 +971,13 @@ html[data-motion='reduced'] .hw-wrong { animation: none; opacity: 0.9; }
 .tx-chords span.now { background: var(--lemon); color: var(--ink); font-weight: var(--fw-semibold); }
 .tx-live { display: flex; flex-direction: column; gap: var(--space-2); }
 .tx-sheet .score-clear-row { display: none; }
+/* the desk (frame "wide"): the lead sheet on the left, the verdict's parts in a column on the right */
+@media (min-width: 900px) {
+  .tx-wrap { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: var(--space-4) var(--space-8); align-items: start; }
+  .tx-wrap > .tx-card:first-child { grid-row: 1 / span 12; }
+  .tx-wrap > :not(:first-child) { grid-column: 2; }
+  .tx-acts { grid-template-columns: 1fr; }
+}
+/* the transcript's legends: compact, a hand's title on the row of its marks (the mockup's legend) */
+:root:root .tx-wrap .k-legend { gap: var(--space-2) var(--space-6); margin: var(--space-2) 0 0; font-size: var(--fs-xs); }
+:root:root .tx-wrap .k-legend-t { width: auto; margin-inline-end: var(--space-2); }
