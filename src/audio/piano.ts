@@ -1650,56 +1650,6 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
     });
   }
 
-  /**
-   * The other hand's soft playback in a one-hand take (owner 2026-12-19): the events of `play`, on the same clock, but handed to
-   * the audio a quarter second at a time — so `stopped()` (the learner played that hand themselves) ends the sound at once,
-   * nothing doubles. Resolves at `length`, or when stopped.
-   */
-  playAlong(events: NoteEvent[], length: number, signal: AbortSignal, stopped: () => boolean): Promise<void> {
-    const ctx = this.ctx;
-    if (!ctx) return Promise.reject(new Error('Audio not unlocked'));
-    if (signal.aborted) return Promise.reject(new Cancelled());
-    const t0 = ctx.currentTime + 0.06;
-    this.soundUntil(t0 + Math.max(0, length));
-    const todo = [...events].sort((a, b) => a.start - b.start);
-    let i = 0;
-    return new Promise((resolve, reject) => {
-      const later = (ms: number, fn: () => void) => {
-        const t = setTimeout(() => {
-          this.timers.delete(t);
-          fn();
-        }, Math.max(0, ms));
-        this.timers.add(t);
-      };
-      const end = () => {
-        clearInterval(iv);
-        signal.removeEventListener('abort', onAbort);
-      };
-      const tick = () => {
-        if (stopped() || i >= todo.length) {
-          end();
-          resolve();
-          return;
-        }
-        while (i < todo.length && t0 + todo[i].start < ctx.currentTime + 0.25) {
-          const e = todo[i++];
-          if (!(e.inst === 'grand' && this.grandNote(e.midi, e.velocity, t0 + e.start, e.duration)) && !this.sample(e.midi, e.velocity, t0 + e.start, e.duration, voiceOf(e, this.courseVoice))) this.voice(e.midi, e.velocity, t0 + e.start, e.duration);
-          const lead = (t0 - ctx.currentTime) * 1000;
-          later(lead + e.start * 1000, () => this.noteOn(e.midi));
-          later(lead + (e.start + e.duration) * 1000, () => this.noteOff(e.midi));
-        }
-      };
-      const onAbort = () => {
-        end();
-        this.stopAll();
-        reject(new Cancelled());
-      };
-      const iv = setInterval(tick, 40);
-      signal.addEventListener('abort', onAbort, { once: true });
-      tick();
-    });
-  }
-
   /** A soft sustained hum (rhythm items): shows how long a note lasts under a drum hit, without sounding like a piano. */
   private hum(midi: number, velocity: number, start: number, dur: number) {
     const ctx = this.ctx!;

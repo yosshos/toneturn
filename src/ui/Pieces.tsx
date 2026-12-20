@@ -2668,7 +2668,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
             />
           )}
           {inst.notation.tab && !ft.memory && <PieceTab piece={p} from={task.from} to={task.to} lang={lang} />}
-          {alongHand && !ft.memory ? <AlongLegend other={alongHand} lang={lang} sounds={!(untimed && wait)} graded={alongGraded} /> : null}
+          {alongHand && !ft.memory ? <AlongLegend other={alongHand} lang={lang} graded={alongGraded} /> : null}
           {(last || (untimed && wait)) && !ft.memory && <ScoreLegend lang={he ? 'he' : 'en'} />}
           {paused ? (
             // paused: no take is mounted, so nothing can count in, listen or start on a note

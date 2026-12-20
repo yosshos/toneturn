@@ -380,7 +380,10 @@ type Shares = Record<string, [number, number, number]>;
 const DA_SHARES: Record<CourseId, Shares> = {
   // SPEC-ETUDES §2.4 / owner 2026-12-19: Études is a sub-area of Repertoire, so its 10 folds back into Repertoire's classical
   // share (18 + 10 = 28; Technique stays 19; the column total unchanged)
-  keys: { technique: [18, 19, 18], touch: [4, 12, 4], time: [6, 4, 10], harmony: [14, 8, 14], comping: [14, 0, 20], solo: [6, 6, 8], improv: [20, 0, 10], byear: [12, 8, 10], reading: [6, 13, 6], repertoire: [0, 28, 0] },
+  // owner 2026-12-20: a jazz-only learner gets a Repertoire (standards) block from Level 1, about a fifth of the day's minutes: the jazz
+  // column gives Repertoire 15 and the other nine areas keep 85 of their 100 (rounded; the column still totals 100). Of the areas the plan
+  // plans as blocks (Technique, Harmony, By ear, Reading, Improvisation: 60) that is 15 / 75 = 20 %. Classical and pop unchanged.
+  keys: { technique: [16, 19, 18], touch: [3, 12, 4], time: [5, 4, 10], harmony: [12, 8, 14], comping: [12, 0, 20], solo: [5, 6, 8], improv: [17, 0, 10], byear: [10, 8, 10], reading: [5, 13, 6], repertoire: [15, 28, 0] },
   guitar: { technique: [18, 28, 22], time: [8, 8, 12], harmony: [15, 10, 12], comping: [15, 2, 22], chordmelody: [8, 10, 2], improv: [20, 0, 16], byear: [10, 10, 10], reading: [6, 17, 4], repertoire: [0, 15, 0] },
   bass: { technique: [15, 18, 18], time: [20, 35, 35], lines: [30, 20, 20], improv: [15, 10, 10], byear: [12, 12, 12], reading: [8, 5, 5] },
   drums: { technique: [15, 18, 18], coord: [20, 18, 18], grooves: [30, 34, 34], form: [17, 14, 14], byear: [10, 8, 8], reading: [8, 8, 8] },

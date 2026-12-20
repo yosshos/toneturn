@@ -1,5 +1,5 @@
 // The other hand of a one-hand step (owner 2026-12-19, SPEC-LH-FOUNDATIONS Q6 for every module): wherever a step asks ONE hand,
-// the other hand's notes are known — drawn greyed on their own staff, sounded softly with the take, and left out of the
+// the other hand's notes are known — drawn greyed on their own staff (visual only: never sounded in a take, owner 2026-12-20), and left out of the
 // asked hand's grade (a note played in them is no extra). One rule for every module (the shared take renderer and
 // scorer read it; no family has its own):
 //  * a part item (DrillSpec.part 'L' | 'R', part.ts) and a piece's hand-separate passage (piece/toDrill.ts) carry the other hand
@@ -76,7 +76,7 @@ export function alongHandOf(d: Drill): Hand | null {
 }
 
 const WITH = new WeakMap<Drill, Drill>();
-/** The item with its other hand attached as `along` (the scorer drops what is played in it; the staff draws it grey; it sounds with the take). The item itself when it has none. */
+/** The item with its other hand attached as `along` (the scorer drops what is played in it; the staff draws it grey; it is never sounded). The item itself when it has none. */
 export function withOtherHand(d: Drill): Drill {
   if (d.along) return d;
   let w = WITH.get(d);

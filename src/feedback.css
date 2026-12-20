@@ -171,7 +171,7 @@
 .drills-screen[data-drills='run'] .drill-tab .guitar-tab svg { max-height: none; }
 .note-staff.ahead, .guitar-tab.ahead { opacity: 0.4; transition: opacity 0.2s; }
 /* SPEC-LH-FOUNDATIONS Q6 (owner 2026-12-19, mock-lh-foundations-pending.html frame 5): a one-hand item's other hand —
-   the same shapes in a mid grey (#857aa3, 3.95:1 on white), staff lines unchanged; it plays along and is not graded */
+   the same shapes in a mid grey (#857aa3, 3.95:1 on white), staff lines unchanged; it is shown only (never sounded in a take, owner 2026-12-20) and is not graded */
 .note-staff.along { --along: #857aa3; }
 :root[data-theme='dark'] .note-staff.along { --along: #a79dc4; }
 .note-staff.along .vf-stavenote path, .note-staff.along .vf-stavenote rect, .note-staff.along .vf-beam path, .note-staff.along .vf-stavetie path, .note-staff.along .vf-flag path { fill: var(--along); stroke: var(--along); }
