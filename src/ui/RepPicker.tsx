@@ -127,8 +127,8 @@ export function RepPicker({ lang, view, roles, realisation, current, onTab, onCh
         <span className="rp-radio" aria-hidden="true" />
         {portrait}
         <span className="rp-tx">
-          <b dir="auto">{p.ref.kind === 'tune' ? <bdi>{title}</bdi> : title}</b>
-          {hint && <small dir="auto">{hint}</small>}
+          <b dir={he ? 'rtl' : 'ltr'}>{p.ref.kind === 'tune' ? <bdi>{title}</bdi> : title}</b>
+          {hint && <small dir={he ? 'rtl' : 'ltr'}>{hint}</small>}
           {p.fills.length > 0 && (
             <small className="rp-fills" dir="auto">
               {tx.fills}: {p.fills.map((f) => fillWord(f, sub, target, lang, period)).join(he ? ', ' : ', ')}

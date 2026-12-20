@@ -571,7 +571,8 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onReset, leadsTo
           </>
         )}
       </h2>
-      {da?.lead && <LeadLine lead={da.lead} lang={lang} />}
+      {/* one track chosen for today: its chip already names it (mockup 'chipsjazz': no lead line) */}
+      {da?.lead && (!trackChips || trackChips.on === 'all') && <LeadLine lead={da.lead} lang={lang} />}
       {ctx && onCtx && (ctxOpen ? <WorkoutCtxChips ctx={ctx} onCtx={onCtx} lang={lang} /> : ctxOn && <p className="wk-ctx-line" dir="auto" data-wk-ctx-line="1">{ctxNames.join(' · ')}</p>)}
       {/* one row of controls: the length (− / +), the focus and the pace — each one small pill, nothing cut */}
       {(adjust || focus !== 'plan') && (

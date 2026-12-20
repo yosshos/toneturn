@@ -77,8 +77,8 @@
 /* the minutes chip (tappable: today's length) and its sheet */
 .wk-min-chip { display: inline-flex; align-items: center; gap: 5px; font: inherit; font-size: 13px; color: var(--ink-dim); white-space: nowrap; background: none; border: 0; padding: 4px 2px; min-height: 32px; cursor: pointer; }
 .wk-min-chip .wk-min-ed { opacity: 0.8; }
-.wk-len-presets { display: flex; flex-wrap: wrap; gap: 6px; }
-.wk-len-presets button { min-width: 64px; min-height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); font: inherit; font-size: 14px; color: var(--ink-soft); cursor: pointer; }
+.wk-len-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.wk-len-presets button { min-width: 0; min-height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); font: inherit; font-size: 14px; color: var(--ink-soft); cursor: pointer; }
 .wk-len-presets button.on { background: var(--c2-soft, var(--soft)); border-color: color-mix(in srgb, var(--c2-acc, var(--acc)) 30%, transparent); color: var(--c2-acc, var(--acc)); font-weight: 600; }
 .wk-len-other { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 12px 0 4px; }
 .wk-len-other b { font-size: 17px; font-weight: 600; min-width: 80px; text-align: center; }
