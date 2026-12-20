@@ -11,7 +11,7 @@ import { noHints, withHint } from '../engine/aids';
 import { shown } from '../speech/speakable';
 import { composeTake, speakTake, type TakeOptions, type TakeWords } from '../speech/takeSpeech';
 import { retryCoach, revealCoach, sessionInsight } from '../engine/coach';
-import { learnVoiceAlias } from '../engine/learnedVoice';
+import { learnVoiceAlias, logHeard } from '../engine/learnedVoice';
 import { sungMelodyRemarks } from '../engine/feedbackMelody';
 import type { SungFrame } from '../engine/sing';
 import { gradeRun, runHopMs, runDiagnosis, runSummary } from '../engine/runs';
@@ -30,6 +30,7 @@ import {
 } from '../engine/lesson';
 import { intervalOctaveOk, evaluateSung, type SungResult } from '../engine/sing';
 import { seqPulse, seqTiming, type SeqPulse } from '../engine/singPulse';
+import { beatClicks, countInClicks } from '../engine/drills/timeline';
 import { earNoteInfo, earSeqInfo, earSeqMiss, sungNoteCounts, sungRule, type SungRule } from '../engine/sungRule';
 import { centsOctave, emitDetail, sungDetailOf, sungNotes, type SungCtx } from '../engine/takeDetail';
 import type { CourseId } from '../engine/courses';
@@ -67,12 +68,18 @@ import type { LocaleCode } from '../i18n/locales';
 import {
   ambiguousText,
   correctText,
+  holdFor,
   introGo,
   introText,
+  isRapidFire,
   parseAnswer,
+  partialText,
+  RAPID_MS,
   retryText,
   revealText,
   roundPrompt,
+  seqAsked,
+  seqCount,
   silenceText,
   singFeedbackText,
   melodyRemarkText,
@@ -129,10 +136,12 @@ export interface LessonView {
     readExtra?: number;
     /** Personal coaching line about this answer (spec X.4), also spoken. */
     coach?: string;
+    /** A rapid-fire item (content.isRapidFire): the flash only, no words — the next note comes at once. */
+    rapid?: boolean;
   } | null;
   /** Metronome light while a rhythm is being performed. */
   /** `count`: beats left in the count-in (4, 3, 2, 1), 0 once the passage starts. */
-  beat: { i: number; accent: boolean; n: number; count?: number } | null;
+  beat: { i: number; accent: boolean; n: number; count?: number; /** the count-in's beats in all (count counts down from it) */ of?: number } | null;
   /** 0.70 (owner): what is playing now — its total length and the sounding parts (s, e in seconds), for a running marker. */
   listen: { id: number; total: number; parts: { s: number; e: number }[] } | null;
   /** Taps / "ta" onsets registered so far in the current performance. */
@@ -768,7 +777,9 @@ export class LessonController {
     if (!opts.skipPrompt) {
       this.setSession(newTurn(this.s, 'prompting'), { feedback: null, needsListenTap: false, singLive: null, staffWait: null });
       // Buttons mode reads the question on screen; the spoken round prompt is for hands-free Voice mode (0.50.2).
-      if (!opts.replayOnly && !this.quiet && this.promptSaid !== this.s.index) await this.say(roundPrompt(q, l, this.cfg.naming, this.s.index + 1), signal);
+      // rapid-fire: the ask is said once, on the first note (the screen shows the rest at once)
+      const rapidAgain = isRapidFire(q) && this.s.index > 0 && isRapidFire(this.s.lesson.questions[this.s.index - 1]);
+      if (!opts.replayOnly && !this.quiet && !rapidAgain && this.promptSaid !== this.s.index) await this.say(roundPrompt(q, l, this.cfg.naming, this.s.index + 1), signal);
       this.promptSaid = -1;
       // SPEC-EAR-SUNG-CHORD §3.2.4: the staff is on screen before the first sound (≤ 1.5 s; then the stand-in stays)
       if (this.cfg.waitForStaff && (q.kind === 'sing-seq' || q.kind === 'sing-run') && seqPulse(q) !== null) {
@@ -826,6 +837,20 @@ export class LessonController {
     const chips = { timeMs: ev.timeMs, attempt: rec.attempts.length, xp: rec.xp, accuracy, seqNotes: ev.seqNotes, readHits: ev.readHits, readExtra: ev.readExtra };
     this.setSession(next, { needsListenTap: false });
     this.emit('graded', { answer, result: g, question: q, ...chips });
+    // Rapid-fire (owner 2026-12-20): the chime and a green / red flash, nothing spoken, no Continue — the summary is the debrief's.
+    if (isRapidFire(q)) {
+      const hit = g.kind === 'correct';
+      this.ad.audio.cue(hit ? 'correct' : 'wrong');
+      this.patch({
+        feedback: hit
+          ? { kind: g.firstTry ? 'correct' : 'correct-retry', answer: q.answer, given: answer, rapid: true, ...chips }
+          : g.kind === 'retry'
+            ? { kind: 'retry', given: answer, rapid: true, ...chips }
+            : { kind: 'reveal', answer: q.answer, given: answer, rapid: true, ...chips },
+      });
+      await this.ad.clock.sleep(hit ? RAPID_MS.hit : g.kind === 'retry' ? RAPID_MS.retry : RAPID_MS.reveal, signal);
+      return g.kind !== 'retry';
+    }
     if (g.kind === 'correct') {
       this.ad.audio.cue('correct');
       this.patch({ feedback: { kind: g.firstTry ? 'correct' : 'correct-retry', answer: q.answer, given: answer, sung, ...chips } });
@@ -1079,10 +1104,8 @@ export class LessonController {
             // SPEC-SUNG-TIME §4.2 / §15.4: the mic is open for singing, so every click (the count-in too) is the pitchless
             // 'tick' at full volume.
             const tl = {
-              clicks: [
-                ...Array.from({ length: pulse.countIn }, (_, k) => ({ t: k * pulse.beat, accent: k % 4 === 0, count: true, kind: 'tick' as const })),
-                ...Array.from({ length: beats }, (_, b) => ({ t: lead + b * pulse.beat, accent: b % 4 === 0, kind: 'tick' as const })),
-              ],
+              // the one count-in / take-click builders (timeline.ts), with the pitchless voice
+              clicks: [...countInClicks(pulse.countIn, pulse.beat), ...beatClicks(beats, pulse.countIn, pulse.beat)].map((c) => ({ ...c, kind: 'tick' as const })),
               wood: [],
               responseAt: lead,
               responseEnd: lead + beats * pulse.beat,
@@ -1092,7 +1115,7 @@ export class LessonController {
               .playTimeline(
                 tl,
                 clicks.signal,
-                (i, accent) => this.patch({ beat: { i, accent, n: n++, count: i < pulse.countIn ? pulse.countIn - i : 0 } }),
+                (i, accent) => this.patch({ beat: { i, accent, n: n++, count: i < pulse.countIn ? pulse.countIn - i : 0, of: pulse.countIn } }),
                 (perf) => {
                   zeroPerf = perf;
                   if (line) line.zero = (perf - capT0 + lat) / 1000;
@@ -1244,7 +1267,7 @@ export class LessonController {
             return { ...tl, clicks: mark(applyClicks(tl.clicks, q.clicks, per, tl.countIn)), ...(q.clicks.kind === 'beats' ? {} : { subdivide: false as const }) };
           })(),
           signal,
-          (i, accent) => this.patch({ beat: { i, accent, n: n++, count: i >= countAt && i < countAt + countN ? countAt + countN - i : 0 } }),
+          (i, accent) => this.patch({ beat: { i, accent, n: n++, count: i >= countAt && i < countAt + countN ? countAt + countN - i : 0, of: countN } }),
           (perf) => {
             this.readStart = perf;
             this.patch({ readStartPerf: perf });
@@ -1363,6 +1386,8 @@ export class LessonController {
         const res = await this.ad.stt.listen({
           lang: recognizerTag(this.cfg.inputLang),
           signal,
+          // a spoken sequence is held open through the pauses between its items (one phrase would end at the first pause)
+          hold: holdFor(q, this.cfg.inputNaming ?? this.cfg.naming, this.cfg.inputLang),
           onCapturing: () => {
             if (this.s.turn !== turn) return;
             this.ad.audio.cue('ready');
@@ -1401,6 +1426,7 @@ export class LessonController {
           continue;
         }
         const parsed = parseAnswer(q, res.alternatives, this.cfg.inputNaming ?? this.cfg.naming, this.cfg.inputLang);
+        logHeard(q.kind, res.alternatives, parsed.kind === 'answer' ? `answer ${String(parsed.value)}` : parsed.kind);
         this.patch({ heard: parsed.heard || res.alternatives[0] || '', interim: '' });
         this.emit('heard', { alternatives: res.alternatives, parsed });
         if (parsed.kind === 'command') {
@@ -1442,6 +1468,21 @@ export class LessonController {
           continue;
         }
         if (parsed.kind !== 'answer') continue;
+        // A sequence that came back short is not a wrong answer: say what was heard, ask for all of it (owner 2026-12-20)
+        const asked = seqAsked(q);
+        if (asked !== null && seqCount(q, parsed.value) < asked) {
+          this.unclearHeard = { turn: this.s.turn, kind: q.kind, heard: res.alternatives.filter((a) => a.trim()) };
+          this.s = noteUnclear(this.s, turn);
+          this.silentCount++;
+          this.restartClockAtListen = true;
+          this.patch({ feedback: { kind: 'unclear' } });
+          if (this.silentCount > maxSilent) {
+            this.patch({ needsListenTap: true });
+            continue;
+          }
+          await this.sayTake({ feedback: [partialText(q, parsed.value, l, this.cfg.naming)] }, signal);
+          continue;
+        }
         answer = parsed.value;
         // Voice time = speech start (the recognizer's own delay is not the player's); unreliable without it.
         ev = { timeMs: this.elapsed(speechAt), modality: 'voice' };

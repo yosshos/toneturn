@@ -24,6 +24,7 @@ import { captureStats, onCaptureState, type CaptureStats } from '../speech/pract
 import { LOCALES } from '../i18n/locales';
 import { recognizerTag } from '../engine/speechLocale';
 import { midi } from '../speech/midi';
+import { heardLog } from '../engine/learnedVoice';
 import { Button, GroupLabel, RowIcon } from './kit';
 import { DeviceCard } from './DeviceCard';
 
@@ -185,7 +186,7 @@ export function DevicesPanel({ settings, mine }: { settings: Settings; mine?: Re
         env,
         midi: { supported: midi.supported, enabled: midi.enabled, devices },
         capture: { status: micStatus, error: micErr, maxPeak: Number(maxPeak.toFixed(3)) },
-        recognition: { status: recStatus, lang: recLang, error: recErr, heard, localProcessing: local },
+        recognition: { status: recStatus, lang: recLang, error: recErr, heard, localProcessing: local, lastAnswers: heardLog() },
         narrator: kokoro,
         log,
       },

@@ -15,6 +15,7 @@ import { InputCheck } from './InputCheck';
 import { startTier, tierAllowed, type DynName, type TierInfo } from '../engine/gameTiers';
 import { accentsOf, BAND_PUSH_MS, GROOVE_FF_PARTS, grooveTierPlan, grooveTierScore, hiddenSwing, POCKET_BARS, POCKET_BPM, pocketPartScore, SWING_BPM, swingPartScore, matchTapsAt, tempoChangePlan, tempoChangeScore, type GrooveFfPart } from '../engine/grooveTier';
 import { Icon } from './icons';
+import { CountInBeat } from './PulseNotes';
 import { G2Head } from './Flight';
 import { isTypingTarget } from './typingTarget';
 
@@ -316,9 +317,7 @@ export function GrooveTrainerScreen({ settings, onBack, tier: tierInfo, onResult
       <button className={`gt-pad ${flash ? 'hit' : ''}`} onPointerDown={tap} disabled={!running} aria-label={tx.tap} data-groove-pad="1">
         {running && beatGlow > 0 && <span className="gt-beat" key={`b${beatGlow}`} aria-hidden="true" />}
         {cd ? (
-          <span className="tap-countdown" key={`c${cd}`}>
-            {cd}
-          </span>
+          <CountInBeat left={cd} total={4} lang={lang} />
         ) : (
           tx.tap
         )}

@@ -85,6 +85,25 @@ export function usePulseNow(clock: PulseClock | null): { countLeft: number; now:
 }
 
 /**
+ * THE count-in display (owner 2026-12-20): the words (CountInTag) and the beat's number in the pulse's beat circle, for every
+ * place that counts a take in without a pulse row (the lesson's drum lanes and tap pad, the groove trainer). `left` = counted
+ * beats still to come (4, 3, 2, 1), `total` = the count-in's beats (countInBeats), `meter` = counted beats a bar.
+ */
+export function CountInBeat({ left, total, meter = 4, lang = docLangOf() }: { left: number; total: number; meter?: number; lang?: 'he' | 'en' }) {
+  if (left <= 0) return null;
+  const t = Math.max(total, left);
+  const bars = countInBarsOf(t, meter);
+  return (
+    <span className="pulse-notes ci-beat" dir="ltr" data-count-in-beat={left} aria-live="assertive">
+      <CountInTag bars={bars} lang={lang} at={countInBarAt(t - left, meter, bars)} />
+      <span className="pn-beat on count" key={`c${left}`} aria-hidden="true">
+        {left}
+      </span>
+    </span>
+  );
+}
+
+/**
  * The notes of a timed response in a row; the due one lights up, the next one is outlined.
  * `labels` null = the notes are part of the task (sung from memory or by ear): dots instead of names.
  */
