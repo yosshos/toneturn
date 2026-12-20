@@ -128,6 +128,19 @@ export function spiralNote(s0: Spiral, id: string, o: { timed: boolean; clean: b
   return s;
 }
 
+/** A miss on slot `id` that the spiral's own take path never saw (a weak-spot revisit is no 'main' take): where the slot
+ *  left off is no higher than the tempo the coach would drop to after that miss, and it is marked missed — so the return
+ *  to it (later in the rotation, the same session) never opens above the missed take (the I4 rule). */
+export function spiralMissed(s0: Spiral, id: string, leftAt: number, npb: number): Spiral {
+  const s = copy(s0);
+  const x = slotOf(s, id);
+  if (!x) return s;
+  x.at = Math.min(x.at ?? leftAt, leftAt);
+  x.npb = npb;
+  x.missed = true;
+  return s;
+}
+
 /** A clean challenge on slot `id` (owner 2026-12-10, rec 1): where that slot left off is the challenge's tempo — the
  *  return still comes back a notch under it. */
 export function spiralChallenge(s0: Spiral, id: string, at: number, npb: number): Spiral {
