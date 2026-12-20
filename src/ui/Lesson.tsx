@@ -1266,6 +1266,18 @@ function FeedbackBanner({ v, t, lang, settings, onExplain }: { v: LessonView; t:
   if (!f) return <div className="feedback empty" aria-live="polite" />;
   const q = v.question;
   const nmFb = namingFor(settings.naming, lang);
+  // Rapid-fire (content.isRapidFire): the flash only — the mark, and the right note when it was missed; no sentence, no
+  // Why?, no Continue: the next note comes at once and the summary is the debrief's.
+  if (f.rapid) {
+    const rt = feedbackTone(f.kind);
+    const missed = f.kind === 'reveal' && f.answer !== undefined ? feedbackAnswerText(q, f.answer, lang, nmFb) : '';
+    return (
+      <div className={`feedback rapid ${f.kind}`} data-fb={rt ?? undefined} data-rapid="1" aria-live="polite" aria-label={rt === 'right' ? t.correct : t.notQuite}>
+        {rt && <FeedbackMark tone={rt} size={18} />}
+        {missed && <b dir="ltr">{missed}</b>}
+      </div>
+    );
+  }
   // never a raw MIDI number ("It was: 77", 2026-12-08): one shared formatter (game/content.ts)
   const ansText = f.answer !== undefined ? feedbackAnswerText(q, f.answer, lang, nmFb) : '';
   const sungText = !f.sung

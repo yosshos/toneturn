@@ -70,8 +70,10 @@ import {
   holdFor,
   introGo,
   introText,
+  isRapidFire,
   parseAnswer,
   partialText,
+  RAPID_MS,
   retryText,
   revealText,
   roundPrompt,
@@ -133,6 +135,8 @@ export interface LessonView {
     readExtra?: number;
     /** Personal coaching line about this answer (spec X.4), also spoken. */
     coach?: string;
+    /** A rapid-fire item (content.isRapidFire): the flash only, no words — the next note comes at once. */
+    rapid?: boolean;
   } | null;
   /** Metronome light while a rhythm is being performed. */
   /** `count`: beats left in the count-in (4, 3, 2, 1), 0 once the passage starts. */
@@ -772,7 +776,9 @@ export class LessonController {
     if (!opts.skipPrompt) {
       this.setSession(newTurn(this.s, 'prompting'), { feedback: null, needsListenTap: false, singLive: null, staffWait: null });
       // Buttons mode reads the question on screen; the spoken round prompt is for hands-free Voice mode (0.50.2).
-      if (!opts.replayOnly && !this.quiet && this.promptSaid !== this.s.index) await this.say(roundPrompt(q, l, this.cfg.naming, this.s.index + 1), signal);
+      // rapid-fire: the ask is said once, on the first note (the screen shows the rest at once)
+      const rapidAgain = isRapidFire(q) && this.s.index > 0 && isRapidFire(this.s.lesson.questions[this.s.index - 1]);
+      if (!opts.replayOnly && !this.quiet && !rapidAgain && this.promptSaid !== this.s.index) await this.say(roundPrompt(q, l, this.cfg.naming, this.s.index + 1), signal);
       this.promptSaid = -1;
       // SPEC-EAR-SUNG-CHORD §3.2.4: the staff is on screen before the first sound (≤ 1.5 s; then the stand-in stays)
       if (this.cfg.waitForStaff && (q.kind === 'sing-seq' || q.kind === 'sing-run') && seqPulse(q) !== null) {
@@ -830,6 +836,20 @@ export class LessonController {
     const chips = { timeMs: ev.timeMs, attempt: rec.attempts.length, xp: rec.xp, accuracy, seqNotes: ev.seqNotes, readHits: ev.readHits, readExtra: ev.readExtra };
     this.setSession(next, { needsListenTap: false });
     this.emit('graded', { answer, result: g, question: q, ...chips });
+    // Rapid-fire (owner 2026-12-20): the chime and a green / red flash, nothing spoken, no Continue — the summary is the debrief's.
+    if (isRapidFire(q)) {
+      const hit = g.kind === 'correct';
+      this.ad.audio.cue(hit ? 'correct' : 'wrong');
+      this.patch({
+        feedback: hit
+          ? { kind: g.firstTry ? 'correct' : 'correct-retry', answer: q.answer, given: answer, rapid: true, ...chips }
+          : g.kind === 'retry'
+            ? { kind: 'retry', given: answer, rapid: true, ...chips }
+            : { kind: 'reveal', answer: q.answer, given: answer, rapid: true, ...chips },
+      });
+      await this.ad.clock.sleep(hit ? RAPID_MS.hit : g.kind === 'retry' ? RAPID_MS.retry : RAPID_MS.reveal, signal);
+      return g.kind !== 'retry';
+    }
     if (g.kind === 'correct') {
       this.ad.audio.cue('correct');
       this.patch({ feedback: { kind: g.firstTry ? 'correct' : 'correct-retry', answer: q.answer, given: answer, sung, ...chips } });

@@ -812,6 +812,21 @@ function parseAnswerRaw(q: Question, alternatives: string[], inputNaming: Naming
   }
 }
 
+// ---------------------------------------------------------------- rapid-fire items (a mode of the shared question frame)
+
+/**
+ * Rapid-fire item types (owner 2026-12-20: "find the note on the staff and play it", five of them, each answered with a long
+ * spoken feedback before the next): ONE note found and played / tapped per question. Their feedback is the flash only —
+ * the chime, a green / red mark, the right note named when it was missed — and the next note comes at once; the summary
+ * waits for the end (the debrief). The rule reads the question, never a topic: every module that asks one note at a time
+ * gets it from the one frame (controller.evaluate, Lesson FeedbackBanner).
+ */
+export function isRapidFire(q: Question): boolean {
+  return q.kind === 'place' && q.match === 'exact' && q.target.length === 1;
+}
+/** How long a rapid-fire flash stays before the next note (ms): a hit, a miss that tries again, the right note shown. */
+export const RAPID_MS = { hit: 280, retry: 420, reveal: 900 } as const;
+
 // ---------------------------------------------------------------- spoken sequences (the notes / degrees said in order)
 
 /** How many items a spoken sequence answer asks for (the question says it: "three notes"), else null. */
