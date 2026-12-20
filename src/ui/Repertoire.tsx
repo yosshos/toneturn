@@ -8,8 +8,6 @@
 // On a wide screen the list and the piece sit side by side. One phone screen each, no emoji.
 
 import { pieceInstOf } from '../engine/registry';
-import { RepertoireBar } from './LevelBarContexts';
-import { pieceNameOf } from './LevelBar';
 import { repGoalFor } from '../engine/repStyleGoal';
 import { TitleText } from './BidiText';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -30,8 +28,14 @@ import { realTuneById, rightsTier, type RealTune } from '../content/realMusic';
 import { LeadSheetImport } from './ImprovRules';
 import { loadMemo, memoProgress, MEMO_STEPS, moveTune, saveMemo, toggleMemoStep, TUNE_LISTS, tunesIn, type MemoState, type TuneList } from '../engine/practiceMethod';
 import { repHash, repViewOf, type RepView, type WayIn } from './practiceRoutes';
-import { myPieceCards, MyPiecesList, pieceNeedsOf, DELETE_ASK, DeleteAskText, deleteStoredPiece, loadPieces, openShelfPiece, type StoredPiece } from './Pieces';
-import { libraryFillsView, RepShelfTop } from './RepShelf';
+import { myPieceCards, MyPiecesList, piecesInTrack, DELETE_ASK, DeleteAskText, deleteStoredPiece, loadPieces, openShelfPiece, type StoredPiece } from './Pieces';
+import { fillsLine, repTabLevels } from './RepShelf';
+import { LevelName } from './LevelName';
+import { RepLevels } from './RepLevels';
+import { Row, Rows } from './kit';
+import { ComposerPortrait } from './ComposerPortrait';
+import { libraryIdOf, libraryItem } from '../content/classicalLibrary';
+import type { TrackId } from '../engine/styles';
 import { pieceInstOfCourse } from '../engine/repertoireArea';
 import { planProgress } from '../engine/piece/coach';
 import { songs } from './MySong';
@@ -148,8 +152,15 @@ export function RepertoireScreen(p: RepertoireProps) {
   const [scoresRev, setScoresRev] = useState(0);
   /** Owner 2026-12-13: the stored pieces, for the Continue block (the one source, Pieces.tsx myPieceCards). */
   const [stored, setStored] = useState<StoredPiece[]>([]);
-  // owner 2026-12-19: the My pieces header names each piece-fed area's next need (read once per pieces snapshot)
-  const mineNeeds = useMemo(() => pieceNeedsOf(pieceInstOfCourse(course), stored), [course, stored]);
+  // owner 2026-12-20: this tab's track (the Jazz tab beside Classical): My pieces and the level rows read only its pieces
+  const tabTrack: TrackId | null = p.tabs ? 'jazz' : null;
+  // owner 2026-12-20: the level header and the sub-area rows (repLadder's shelf, read after the first paint)
+  const [levels, setLevels] = useState<ReturnType<typeof repTabLevels>>(null);
+  useEffect(() => {
+    if (!pieceInstOfCourse(course) || !p.onShelfPiece) return;
+    const id = setTimeout(() => setLevels(repTabLevels(course, stored, tabTrack)), 0);
+    return () => clearTimeout(id);
+  }, [course, stored, tabTrack, p.onShelfPiece]);
   // owner 2026-12-13: entering Repertoire lands at the top (never at the scroll of the screen before it)
   useEffect(() => {
     if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') window.scrollTo(0, 0);
@@ -326,40 +337,42 @@ export function RepertoireScreen(p: RepertoireProps) {
         <ReportButton />
       </header>
       {p.tabs}
-      {/* owner 2026-12-13 / 2026-12-18: My pieces first, under the header — above the search, the bar and the shelf */}
-      {!q.trim() && p.onShelfPiece && pieceInstOfCourse(course) && (
-        <MyPiecesList rows={myPieceCards(stored.filter((x) => pieceInstOf(x) === pieceInstOfCourse(course)), lang)} lang={lang} onOpen={(id) => p.onShelfPiece!(id)} needs={mineNeeds} />
-      )}
       <label className="lb-search">
         <LineIcon k="search" size={18} />
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={he ? 'חיפוש יצירה' : 'Search a piece'} aria-label={he ? 'חיפוש יצירה' : 'Search a piece'} data-rep-search="1" />
       </label>
-      {/* §6.1 the "Toward Level N" shelf, where learners look for it (owner 2026-12-09): the same card as the library's */}
-      {/* owner 2026-12-12 (docs/mock-level-progress.html): the Repertoire bar, 3 pieces per level, the nearly passed first;
-          the shelf card stays while a round waits and in courses without sub-area bars */}
-      {!q.trim() && p.onClassical && p.onShelfPiece && (
-        <RepertoireBar
+      {/* owner 2026-12-20 (docs/mock-repertoire-etudes.html frame `mine`): My pieces under the search — this tab's pieces only */}
+      {!q.trim() && p.onShelfPiece && pieceInstOfCourse(course) && (
+        <MyPiecesList rows={myPieceCards(piecesInTrack(stored.filter((x) => pieceInstOf(x) === pieceInstOfCourse(course)), tabTrack), lang)} lang={lang} onOpen={(id) => p.onShelfPiece!(id)} />
+      )}
+      {/* owner 2026-12-20: the Repertoire level of this tab's track and its sub-area rows (they replace the "Toward Level N" lines) */}
+      {!q.trim() && levels && (
+        <RepLevels
           course={course}
           lang={lang}
-          pieceName={(k) => pieceNameOf(k, lang)}
-          onPiece={(key) => {
-            if (key !== null) return void openShelfPiece(null, key, lang).then((id) => id && p.onShelfPiece!(id));
-            const inst = pieceInstOfCourse(course);
-            if (inst) libraryFillsView(inst);
-            p.onClassical!();
-          }}
-          fallback={
-            <RepShelfTop
-              lang={lang}
-              course={course}
-              onOpenPiece={(libId, key) => void openShelfPiece(libId, key, lang).then((id) => id && p.onShelfPiece!(id))}
-              onFilter={() => {
-                const inst = pieceInstOfCourse(course);
-                if (inst) libraryFillsView(inst);
-                p.onClassical!();
-              }}
-            />
-          }
+          level={levels.level}
+          subs={levels.subs}
+          track={tabTrack ?? 'all'}
+          picks={(sub, shelf) => (
+            <Rows className="rl-picks">
+              {shelf.picks.map((pk) => {
+                const tune = sub === 'standards' ? standardById(pk.exId.slice(pk.exId.lastIndexOf(':') + 1)) : undefined;
+                const it = tune ? undefined : libraryItem(libraryIdOf(pk.exId.replace(/^rep:/, '')) ?? '');
+                if (!tune && !it) return null;
+                return (
+                  <Row
+                    key={pk.exId}
+                    icon={it ? <ComposerPortrait k={it.composerKey} size={40} /> : undefined}
+                    name={<span dir="auto"><TitleText text={tune ? tune.title.en : it!.title[lang]} /></span>}
+                    hint={<><LevelName n={pk.tier} lang={lang} /> · <span className="rs-fills">{fillsLine(pk.fills, shelf.target, lang, it?.period)}</span></>}
+                    chevron={false}
+                    onClick={() => (tune ? openPiece(`std:${tune.id}`) : void openShelfPiece(it!.id, null, lang).then((id) => id && p.onShelfPiece!(id)))}
+                    data-rep-pick={pk.exId}
+                  />
+                );
+              })}
+            </Rows>
+          )}
         />
       )}
       {!q.trim() && tab !== 'mine' && (

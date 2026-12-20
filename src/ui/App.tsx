@@ -5907,8 +5907,9 @@ export function App() {
     fromMe.current = false;
     return b ? 'me' : 'home';
   };
-  /** Repertoire's Jazz / Classical tabs (IA 2026-12-07): in the courses with a classical library, ordered by the style focus. */
-  const repClassicalFirst = () => !!s.activeCourse && repHasClassical(s.activeCourse) && tracksOf(s, s.activeCourse).tracks[0] === 'classical';
+  /** Repertoire's Jazz / Classical tabs (IA 2026-12-07): in the courses with a classical library; owner 2026-12-20: Classical
+   *  opens first (and comes first) for anyone who has the classical track. */
+  const repClassicalFirst = () => !!s.activeCourse && repHasClassical(s.activeCourse) && tracksOf(s, s.activeCourse).tracks.includes('classical');
   // owner 2026-12-19: a classical-only learner's Repertoire is the classical library (the address `#/repertoire` is the jazz list)
   const repClassicalOnly = !!s.activeCourse && repHasClassical(s.activeCourse) && courseCtx.tracks?.length === 1 && courseCtx.tracks[0] === 'classical';
   const repTabs = (on: RepTab) =>

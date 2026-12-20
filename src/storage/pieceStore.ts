@@ -45,6 +45,8 @@ export interface StoredPiece {
   /** SPEC-MYSONG-IMPORT §4.1: the learner's own import (a score from their device). Its `piece` is kept in its own
    *  record (storage/myScores.ts), never inside the list. Set on save for every piece with no `libId` and no `assigned`. */
   origin?: 'import';
+  /** Owner 2026-12-20: taken off "In progress" (My pieces' ×) at this time (ISO); progress kept, back once practised. */
+  hiddenAt?: string;
 }
 
 /** A piece as the list keeps it: an import without its score (hydrated on load). */
@@ -113,6 +115,12 @@ export async function loadPieces(): Promise<StoredPiece[]> {
     for (const sp of promoted) out[out.findIndex((x) => x.id === sp.id)] = sp;
   }
   return out;
+}
+/** Owner 2026-12-20: take a piece off My pieces' "In progress" (its ×). Nothing of its progress changes; the piece is back
+ *  there once it is practised after `at` (engine/piece/continue.ts hiddenNow). */
+export async function hideFromInProgress(id: string, at = new Date().toISOString()): Promise<void> {
+  const sp = (await loadPieces()).find((x) => x.id === id);
+  if (sp) await savePieces([{ ...sp, hiddenAt: at }]);
 }
 /** Learned pieces whose spaced review run is due on `day` (SPEC-PIECE §2.10; the workout adds a piece-review block). */
 export const piecesDue = (ps: StoredPiece[], day: string) => ps.filter((sp) => reviewDue(sp.plan, day));

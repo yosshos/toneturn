@@ -1,4 +1,4 @@
-// Owner 2026-12-13 (as "Continue"), 2026-12-18 ("My pieces": learned first, then in progress): on every repertoire entry
+// Owner 2026-12-13 (as "Continue"), 2026-12-18, 2026-12-20 ("My pieces": in progress first, then learned): on every repertoire entry
 // (Repertoire, My pieces, the library) it is the FIRST block under the header — above the Repertoire bar, the "Toward
 // Level N" shelf and the recommendations — one source (Pieces.tsx MyPiecesList over myPieceCards), compact cards, up to
 // MY_PIECES_MAX then "All N", absent when the learner has begun no piece.
@@ -24,17 +24,20 @@ describe('My pieces renders before the shelf on each entry', () => {
     expect(c).toBeLessThan(at(s, /<RepertoireBar/, main));
     expect(c).toBeLessThan(at(s, /<RepShelfTop/, main));
   });
-  it('Repertoire (Repertoire.tsx): MyPiecesList right after the tabs, before the search, the bar and the shelf', () => {
+  it('Repertoire (Repertoire.tsx, owner 2026-12-20 mockup frame `mine`): the search, then MyPiecesList, then the level rows', () => {
     const s = src('src/ui/Repertoire.tsx');
     const head = s.indexOf('{p.tabs}');
     const c = at(s, /<MyPiecesList /, head);
-    expect(c).toBeGreaterThan(head);
-    for (const re of [/className="lb-search"/, /<RepertoireBar/, /<RepShelfTop/, /className="rep-goal"/]) expect(c).toBeLessThan(at(s, re, head));
+    expect(at(s, /className="lb-search"/, head)).toBeLessThan(c);
+    for (const re of [/<RepLevels/, /className="rep-goal"/]) expect(c).toBeLessThan(at(s, re, head));
+    // the old "Toward Level N" shelf and bar are gone from Repertoire
+    expect(s).not.toMatch(/<RepertoireBar|<RepShelfTop|PieceNeedLine/);
   });
   it('the library (ClassicalLibrary.tsx): the My pieces block leads the main column, before the shelf', () => {
     const s = src('src/ui/ClassicalLibrary.tsx');
     // the next-needs block (with its picks) replaced the old shelf (Études sub-area, 2026-12-19); My pieces still leads
-    expect(s).toMatch(/const main = \(\s*<>\s*\{mineCard\}\s*\{needBlock\}\s*\{filterBar\}[\s\S]*?\{body\}/);
+    expect(s).toMatch(/const main = \(\s*<>\s*\{mineCard\}\s*\{levelsEl\}\s*\{filterBar\}[\s\S]*?\{body\}/);
+    expect(s).not.toMatch(/needBlock|PieceNeedLine|libraryNeeds/);
     expect(s).not.toMatch(/shelfEl/);
     expect(s).toMatch(/const mineCard = [^\n]*<MyPiecesList /);
     // one source: no second list of its own
@@ -42,22 +45,22 @@ describe('My pieces renders before the shelf on each entry', () => {
   });
 });
 
-const row = (i: number, o: Partial<MyPieceCardRow> = {}): MyPieceCardRow => ({ id: `p${i}`, title: `Piece ${i}`, bars: 4, of: 16, pct: 0.3, stage: null, at: new Date().toISOString(), composer: 'J. S. Bach', line: 'Parts 2/4', learned: false, ...o });
+const row = (i: number, o: Partial<MyPieceCardRow> = {}): MyPieceCardRow => ({ id: `p${i}`, title: `Piece ${i}`, bars: 4, of: 16, pct: 0.3, stage: null, at: new Date().toISOString(), composer: 'J. S. Bach', learned: false, ...o });
 
-describe('the My pieces cards', () => {
+describe('the My pieces rows', () => {
   it('no piece begun: no block, no empty heading', () => {
     expect(renderToStaticMarkup(h(MyPiecesList, { rows: [], lang: 'en', onOpen: () => {} }))).toBe('');
   });
   for (const lang of ['en', 'he'] as const)
-    it(`up to ${MY_PIECES_MAX} cards, then "All N" (${lang}); each card: title, composer, stage line, bar, last practised`, () => {
+    it(`up to ${MY_PIECES_MAX} rows in progress, then "Show all N" (${lang}); each row: title, composer, share, last practised, x`, () => {
       const html = renderToStaticMarkup(h(MyPiecesList, { rows: [1, 2, 3, 4, 5, 6].map((i) => row(i)), lang, onOpen: () => {} }));
       expect(html.match(/data-piece-mine-row=/g)?.length).toBe(MY_PIECES_MAX);
-      expect(html).toContain('data-piece-mine-all="6"');
-      expect(html).toContain(lang === 'en' ? 'All 6' : 'הכול (6)');
+      expect(html.match(/data-piece-mine-hide=/g)?.length).toBe(MY_PIECES_MAX);
+      expect(html).toContain('data-piece-mine-all="progress:6"');
+      expect(html).toContain(lang === 'en' ? 'Show all 6' : 'הצגת כל ה־6');
       expect(html).toContain('J. S. Bach');
-      expect(html).toContain('Parts 2/4');
-      expect(html).toContain('pc-cont-bar');
-      expect(html).toContain(lang === 'en' ? 'Today' : 'היום');
+      expect(html).toContain('30%');
+      expect(html).toContain(lang === 'en' ? 'today' : 'היום');
     });
   it('last practised: today / yesterday / N days ago', () => {
     expect(practisedAgo('2026-12-13T09:00:00', 'en', '2026-12-13')).toBe('Today');

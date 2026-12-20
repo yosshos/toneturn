@@ -208,6 +208,46 @@ export function noLevelWords(r: Pick<AreaRow, 'status' | 'interim'>, lang: Lang)
   return lw('noLevel', lang);
 }
 
+/** The one area row (the progress screen's look): a name, its level (or the no-level words), a bar, one short line, and
+ *  what opens under it. Progress by area, and Repertoire's sub-area rows (owner 2026-12-20), are this row. */
+export function AreaRowView({ name, level, course, lang, noLevel, bar, next, more, ...data }: { name: ReactNode; level: number | null; course: CourseId; lang: Lang; noLevel?: ReactNode; bar?: ReactNode; next?: ReactNode; more?: ReactNode } & Record<`data-${string}`, string | number | undefined>) {
+  return (
+    <li className="ar-row" {...data}>
+      <details>
+        <summary>
+          <span className="ar-head">
+            {name}
+            {level !== null ? (
+              <>
+                <LevelName n={level} lang={lang} />
+                <LevelHint course={course} level={level} lang={lang} />
+              </>
+            ) : (
+              <span className="ar-state">{noLevel}</span>
+            )}
+          </span>
+          {bar}
+          {next ? <span className="ar-next">{next}</span> : null}
+        </summary>
+        {more ? <div className="ar-more">{more}</div> : null}
+      </details>
+    </li>
+  );
+}
+
+/** A bar of slots (owner 2026-12-20, Repertoire's sub-areas): one cell per piece the next level takes, each a mark the
+ *  legend names (done = learned and counted, progress = under way, missing = still needed). */
+export function SlotBar({ slots, label }: { slots: readonly ('done' | 'progress' | 'missing')[]; label: string }) {
+  if (!slots.length) return null;
+  return (
+    <span className="ar-bar ar-slots" role="img" aria-label={label} data-ar-slots={slots.join(' ')}>
+      {slots.map((m, i) => (
+        <i key={i} className={`s-${m}`} />
+      ))}
+    </span>
+  );
+}
+
 /** One area: AxisName, LevelName and hint, the bar, "Next: Level n · k exercises" / "2 of 3 exercises"; tap for more. */
 export function AreaLevelRow({ r, lang }: { r: AreaRow; lang: Lang }) {
   const he = lang === 'he';
@@ -217,52 +257,47 @@ export function AreaLevelRow({ r, lang }: { r: AreaRow; lang: Lang }) {
   const keyBar = !!r.bar?.missing.includes('key') && !!r.keys?.left.left;
   const facts = [r.played ? (he ? `${countNoun(r.played, 'תרגילים', 'he')}` : `${r.played} ${r.played === 1 ? 'exercise' : 'exercises'}`) : '', r.passed ? (he ? `${r.passed} עברו` : `${r.passed} passed`) : ''].filter(Boolean);
   return (
-    <li className="ar-row" data-area={r.area} data-area-level={r.level ?? ''} data-area-status={r.status}>
-      <details>
-        <summary>
-          <span className="ar-head">
-            <AxisName course={r.course} axis={r.area} />
-            {r.level !== null ? (
-              <>
-                <LevelName n={r.level} lang={lang} />
-                <LevelHint course={r.course} level={r.level} lang={lang} />
-              </>
-            ) : (
-              <span className="ar-state">{noLevelWords(r, lang)}</span>
-            )}
+    <AreaRowView
+      data-area={r.area}
+      data-area-level={r.level ?? ''}
+      data-area-status={r.status}
+      name={<AxisName course={r.course} axis={r.area} />}
+      level={r.level}
+      course={r.course}
+      lang={lang}
+      noLevel={noLevelWords(r, lang)}
+      bar={
+        drawn !== null && r.bar ? (
+          <span className="ar-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(drawn * 100)} aria-label={lw('nextLevel', lang, { n: r.bar.next })}>
+            <i style={{ width: `${Math.round(Math.min(BAR_DRAW_MAX, drawn) * 100)}%` }} />
           </span>
-          {drawn !== null && r.bar && (
-            <span className="ar-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(drawn * 100)} aria-label={lw('nextLevel', lang, { n: r.bar.next })}>
-              <i style={{ width: `${Math.round(Math.min(BAR_DRAW_MAX, drawn) * 100)}%` }} />
-            </span>
-          )}
-          {st ? (
-            <span className="ar-next">{st}</span>
-          ) : keyBar && r.keys ? (
-            // SPEC-PRACTICE-BY-SUBAREA §4.5: the bar waits for the level's keys, so the line names them (never "2 of 6 exercises")
-            <span className="ar-next">
-              <NextGapsLine gaps={keyGaps([r])} lang={lang} />
-            </span>
-          ) : r.bar && r.level !== null ? (
-            <span className="ar-next">
-              {r.bar.have > 0 ? <LevelText k="nextLevel" lang={lang} vars={{ n: r.bar.next }} /> : <LevelText k={left === 1 ? 'nextLevelEx1' : 'nextLevelEx'} lang={lang} vars={{ n: r.bar.next, k: left }} />}
-              {r.bar.have > 0 && (
-                <span className="ar-cnt">
-                  <LevelText k="exOf" lang={lang} vars={{ n: r.bar.have, m: r.bar.need }} />
-                </span>
-              )}
-            </span>
-          ) : r.bar && r.bar.have > 0 ? (
-            // §6.2 (2026-12-05): a started area with exercises passed toward its first level says how many — a bar alone
-            // beside "Started" read as nothing counted
-            <span className="ar-next">
+        ) : undefined
+      }
+      next={
+        st ? (
+          st
+        ) : keyBar && r.keys ? (
+          // SPEC-PRACTICE-BY-SUBAREA §4.5: the bar waits for the level's keys, so the line names them (never "2 of 6 exercises")
+          <NextGapsLine gaps={keyGaps([r])} lang={lang} />
+        ) : r.bar && r.level !== null ? (
+          <>
+            {r.bar.have > 0 ? <LevelText k="nextLevel" lang={lang} vars={{ n: r.bar.next }} /> : <LevelText k={left === 1 ? 'nextLevelEx1' : 'nextLevelEx'} lang={lang} vars={{ n: r.bar.next, k: left }} />}
+            {r.bar.have > 0 && (
               <span className="ar-cnt">
                 <LevelText k="exOf" lang={lang} vars={{ n: r.bar.have, m: r.bar.need }} />
               </span>
-            </span>
-          ) : null}
-        </summary>
-        <div className="ar-more">
+            )}
+          </>
+        ) : r.bar && r.bar.have > 0 ? (
+          // §6.2 (2026-12-05): a started area with exercises passed toward its first level says how many — a bar alone
+          // beside "Started" read as nothing counted
+          <span className="ar-cnt">
+            <LevelText k="exOf" lang={lang} vars={{ n: r.bar.have, m: r.bar.need }} />
+          </span>
+        ) : null
+      }
+      more={
+        <>
           <span>
             <AxisDef course={r.course} axis={r.area} lang={lang} />
           </span>
@@ -270,9 +305,9 @@ export function AreaLevelRow({ r, lang }: { r: AreaRow; lang: Lang }) {
           {r.provisional && r.level !== null && <LevelText k="provisional" lang={lang} />}
           {r.keys && !keyBar && <KeysLeftLine k={r.keys} lang={lang} />}
           {r.keys && <KeysDoneLine k={r.keys} lang={lang} />}
-        </div>
-      </details>
-    </li>
+        </>
+      }
+    />
   );
 }
 

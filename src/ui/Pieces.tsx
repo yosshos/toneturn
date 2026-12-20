@@ -107,13 +107,10 @@ import { pieceNameOf } from './LevelBar';
 import { afterRunLine, catalogueText, courseOfInstrument, ladderOf, levelWord, libraryFillsView, pieceLevelNote, repPageLines, RepShelfTop, softLine } from './RepShelf';
 import { timingOf } from '../engine/piece/teacherMarks';
 import { progressStores } from './courseProgress';
-import { pieceAreaNeeds } from '../engine/progressView';
 import { isEtudeLib } from '../engine/etudes';
-import type { PieceNeed } from '../engine/repLadder';
-import type { CourseId } from '../engine/courses';
-import { PieceNeedLine, type PieceArea } from './pieceNeed';
-import { AxisName } from './AxisName';
-import { Button, Chip } from './kit';
+import { Button, Chip, IconButton, Row, Rows } from './kit';
+import { pieceInTrack } from '../engine/tracks';
+import type { TrackId } from '../engine/styles';
 import { ExitLevelUp } from './session/ExitLevelUp';
 import { PIANO, pieceInstrument, type PieceInstrument, type PieceInstrumentId } from '../engine/piece/instrument';
 import { guitarInputPref } from '../speech/guitarInput';
@@ -135,6 +132,7 @@ import { isTypingTarget } from './typingTarget';
 import { ReportButton } from './ReportProblem';
 
 export { currentLibraryPiece, loadPieces, piecesDue, type StoredPiece } from '../storage/pieceStore';
+import { hideFromInProgress } from '../storage/pieceStore';
 import { clearPendingScore, DELETE_ASK, DeleteAskText, deleteStoredPiece, pendingScore, pieceMark, PieceCharTag, tagPieceClass } from './ownPieces';
 export { DELETE_ASK, DeleteAskText, deleteStoredPiece, pieceMark, PieceCharTag, tagPieceClass } from './ownPieces';
 /** A session closed (owner 2026-12-07): remembered, so a copy synced from another device never reopens it. */
@@ -206,9 +204,9 @@ export function libraryPreview(items: LibraryItem[], prog: Map<string, unknown>,
   const pick = [...started, ...ess].slice(0, Math.max(max, started.length));
   return standings ? sortByStanding(pick, (x) => standings.get(x.id)) : pick;
 }
-/** A "My pieces" card's extra words: the composer, the stage line ("Parts 5/8", "Tempo ♩126 → ♩140") and when it was last
- *  practised. A learned piece carries its mark. */
-export type MyPieceCardRow = MyPieceRow & { composer?: string; line?: string; /** A library piece's catalogue number ("Op. 36 No. 1"). */ cat?: string; /** A piano library étude: the second line says "Étude" (owner 2026-12-19). */ etude?: boolean };
+/** A "My pieces" row's extra words (owner 2026-12-20, docs/mock-repertoire-etudes.html frame `mine`): the composer and its
+ *  portrait key, the catalogue number, or "Étude". */
+export type MyPieceCardRow = MyPieceRow & { composer?: string; /** The library composer (its portrait). */ ck?: string; /** A library piece's catalogue number ("Op. 36 No. 1"). */ cat?: string; /** A piano library étude: the second line says "Étude" (owner 2026-12-19). */ etude?: boolean };
 /** A Continue row's words. No discouraging zeros (owner 2026-11-29): a piece just started reads "Started", never "0%"
  *  nor "0/24 bars" — the share shows once it rounds to 1 % or more, the bars once one is clean. */
 export function continueWords(r: Pick<ContinueRow, 'pct' | 'bars' | 'of'>, lang: 'en' | 'he'): { mark: string; bars: string } {
@@ -237,115 +235,135 @@ export function continueStageLine(sp: Pick<StoredPiece, 'piece' | 'plan'>, lang:
     return null;
   }
 }
-/** The "My pieces" cards of these stored pieces (the one source: engine/piece/continue.ts myPieces — learned first, then
- *  under way, the newest practice first), titled in the UI language, with composer, stage line and the day run. */
-export function myPieceCards(ps: StoredPiece[], lang: 'en' | 'he', today = localDay(new Date())): MyPieceCardRow[] {
+/** The "My pieces" rows of these stored pieces (the one source: engine/piece/continue.ts myPieces — under way first, then
+ *  learned, the newest practice first in each), titled in the UI language, with composer and catalogue. */
+export function myPieceCards(ps: StoredPiece[], lang: 'en' | 'he'): MyPieceCardRow[] {
   const by = new Map(ps.map((sp) => [sp.id, sp]));
-  // SPEC-SESSION-SUMMARY §9.2: a quiet "5 days in a row" while the run on the piece is alive (today or yesterday)
   return myPieces(ps, (sp) => (sp.libId ? libraryItem(sp.libId)?.title[lang] : undefined) ?? sp.piece.title).map((r) => {
     const sp = by.get(r.id)!;
-    const st = pieceStreak(sp.days, today);
     const it = sp.libId ? libraryItem(sp.libId) : undefined;
     const composer = (it ? it.composer[lang] : sp.piece.composer)?.replace(/\s*\(.*\)\s*$/, '');
-    const line = r.learned ? null : continueStageLine(sp, lang);
     // owner 2026-12-19 (docs/mock-repertoire-etudes.html): "Composer · catalogue", or "Composer · Étude" for an étude
     const etude = isEtudeLib(sp.libId);
     const cat = it && !etude ? catalogueText(it, lang) : '';
-    return { ...r, ...(st.alive && st.run >= 2 ? { run: st.run } : {}), ...(composer ? { composer } : {}), ...(line ? { line } : {}), ...(cat ? { cat } : {}), ...(etude ? { etude: true } : {}) };
+    return { ...r, ...(composer ? { composer } : {}), ...(it ? { ck: it.composerKey } : {}), ...(cat ? { cat } : {}), ...(etude ? { etude: true } : {}) };
   });
 }
+/** Owner 2026-12-20: the stored pieces of one Repertoire tab — the track rule of every piece (tracks.ts pieceInTrack: a
+ *  library piece by its period, an own piece in both); no track = all of them. */
+export const piecesInTrack = (ps: readonly StoredPiece[], track: TrackId | null | undefined): StoredPiece[] => ps.filter((sp) => pieceInTrack({ period: sp.libId ? libraryItem(sp.libId)?.period : undefined }, track));
 /** The pieces under way only (the Continue rows; the library opens on the level of the first). */
-export const continuePieces = (ps: StoredPiece[], lang: 'en' | 'he', today = localDay(new Date())): ContinueRow[] => myPieceCards(ps, lang, today).filter((r) => !r.learned);
-/** Up to this many "My pieces" cards before "All N". */
-export const MY_PIECES_MAX = 4;
-/**
- * "My pieces" (owner 2026-12-18; it was "Continue", 2026-12-13): the FIRST block on every repertoire entry (Repertoire,
- * the classical library, My pieces), right under the header — the learner's pieces, learned ones first, then those under
- * way, the newest practice first in each group. Each is the compact card (title, composer, stage line, progress bar, last
- * practised) that opens the piece; a learned piece shows its learned mark in place of the share, with the marks' legend
- * under the list. Up to 4 (side by side on a wide screen, a list on a phone), then "All N". Shown whenever the learner has
- * a piece begun or learned; no piece, no block.
- */
-export interface PieceNeedRow {
-  course: CourseId;
-  sub: PieceArea;
-  need: PieceNeed;
-}
-/** The "My pieces" header's need lines (owner 2026-12-19): each piece-fed sub-area of the instrument's Repertoire, what its
- *  next level still needs (progressView pieceAreaNeeds, the one need engine). The classical library shows them as its own
- *  block with picks instead (ClassicalLibrary NeedBlock). */
-export function pieceNeedsOf(inst: string | null, pieces: readonly StoredPiece[] | null): PieceNeedRow[] {
-  const course = inst ? courseOfInstrument(inst) : null;
-  if (!course || !pieces) return [];
-  try {
-    return pieceAreaNeeds(course, { ...progressStores(), pieces: [...pieces] }).map((n) => ({ ...n, course }));
-  } catch {
-    return [];
-  }
-}
+export const continuePieces = (ps: StoredPiece[], lang: 'en' | 'he'): ContinueRow[] => myPieceCards(ps, lang).filter((r) => !r.learned);
+/** Rows shown in each of My pieces' two lists before "Show all N" (owner 2026-12-20). */
+export const MY_PIECES_MAX = 3;
 
-export function MyPiecesList({ rows, lang, onOpen, needs = [] }: { rows: MyPieceCardRow[]; lang: 'en' | 'he'; onOpen: (id: string) => void; /** The header's need lines (pieceNeedsOf). */ needs?: readonly PieceNeedRow[] }) {
-  const [all, setAll] = useState(false);
-  if (!rows.length) return null;
+/**
+ * "My pieces" (owner 2026-12-20, docs/mock-repertoire-etudes.html frame `mine`; it was "Continue" 2026-12-13, cards
+ * 2026-12-18): the FIRST block of every repertoire list (Repertoire's tabs, the classical library, My pieces). Two lists:
+ * In progress (the newest practice first; each row its share and when it was last practised, and a × that takes it off this
+ * list: its progress stays, and it is back once practised), then Learned (the newest practice first). Each shows
+ * MY_PIECES_MAX rows, then "Show all N". A row opens the piece. No piece begun, no block.
+ */
+export function MyPiecesList({ rows, lang, onOpen }: { rows: MyPieceCardRow[]; lang: 'en' | 'he'; onOpen: (id: string) => void }) {
+  const [all, setAll] = useState<{ progress: boolean; learned: boolean }>({ progress: false, learned: false });
+  // taken off "In progress" here: gone at once (the store keeps the time; the list reads it on its next load)
+  const [gone, setGone] = useState<readonly string[]>([]);
+  const prog = rows.filter((r) => !r.learned && !gone.includes(r.id));
+  const learned = rows.filter((r) => r.learned);
+  if (!prog.length && !learned.length) return null;
   const he = lang === 'he';
-  const shown = all ? rows : rows.slice(0, MY_PIECES_MAX);
-  return (
-    <section className="pc-continue" data-piece-mine={rows.length} aria-labelledby="pc-mine-h">
-      <div className="pc-cont-hd">
-        <h2 className="pc-cont-title" id="pc-mine-h">
-          {he ? 'היצירות שלי' : 'My pieces'}
-        </h2>
-        {rows.length > MY_PIECES_MAX && (
-          <button type="button" className="link pc-cont-all" onClick={() => setAll((x) => !x)} aria-expanded={all} data-piece-mine-all={rows.length}>
-            {all ? (he ? 'פחות' : 'Fewer') : he ? `הכול (${rows.length})` : `All ${rows.length}`}
-          </button>
+  // "62% · today": the time after the share reads lower case in English (the line's second part)
+  const ago = (r: MyPieceCardRow) => {
+    const a = practisedAgo(r.at, lang);
+    return he ? a : a.charAt(0).toLowerCase() + a.slice(1);
+  };
+  const hint = (r: MyPieceCardRow) =>
+    r.composer ? (
+      <span dir="auto" {...(r.etude ? { 'data-piece-mine-etude': 1 } : {})}>
+        <bdi>{r.composer}</bdi>
+        {r.etude ? <> · {he ? 'אטיוד' : 'Étude'}</> : r.cat ? <> · <bdi dir="ltr">{r.cat}</bdi></> : null}
+      </span>
+    ) : undefined;
+  const row = (r: MyPieceCardRow) => (
+    <Row
+      key={r.id}
+      className="mp-open"
+      icon={<ComposerPortrait k={r.ck ?? ''} size={40} />}
+      name={
+        <span dir="auto">
+          <TitleText text={r.title} />
+        </span>
+      }
+      hint={hint(r)}
+      end={
+        r.learned ? (
+          <span className="mp-end mp-ok" data-continue-mark>
+            <PieceMark k={r.full ? 'full' : 'learned'} lang={lang} />
+            {' · '}
+            {ago(r)}
+          </span>
+        ) : (
+          <span className="mp-end" data-continue-mark>
+            <bdi dir="ltr">{continueWords(r, lang).mark}</bdi>
+            {' · '}
+            {ago(r)}
+          </span>
+        )
+      }
+      chevron={false}
+      onClick={() => onOpen(r.id)}
+      data-piece-mine-row={r.id}
+      data-piece-mine-state={r.learned ? (r.full ? 'full' : 'learned') : 'progress'}
+    />
+  );
+  const list = (k: 'progress' | 'learned', xs: MyPieceCardRow[]) => {
+    const open = all[k];
+    const shown = open ? xs : xs.slice(0, MY_PIECES_MAX);
+    return (
+      <>
+        <div className="mp-sub" data-piece-mine-list={k}>
+          {k === 'progress' ? (he ? 'בעבודה' : 'In progress') : he ? 'נלמדו' : 'Learned'}
+          <small>{xs.length}</small>
+        </div>
+        <Rows className="mp-rows">
+          {shown.map((r) =>
+            k === 'progress' ? (
+              <div key={r.id} className="mp-row">
+                {row(r)}
+                <IconButton
+                  className="mp-x"
+                  icon={<LineIcon k="x" size={16} />}
+                  label={he ? 'להסיר מ״בעבודה״' : 'Remove from In progress'}
+                  onClick={() => {
+                    setGone((g) => [...g, r.id]);
+                    void hideFromInProgress(r.id);
+                  }}
+                  data-piece-mine-hide={r.id}
+                />
+              </div>
+            ) : (
+              row(r)
+            ),
+          )}
+        </Rows>
+        {xs.length > MY_PIECES_MAX && (
+          <Button size="sm" variant="ghost" className="mp-more" onClick={() => setAll((x) => ({ ...x, [k]: !open }))} aria-expanded={open} data-piece-mine-all={`${k}:${xs.length}`}>
+            {open ? (he ? 'פחות' : 'Show fewer') : he ? `הצגת כל ה־${xs.length}` : `Show all ${xs.length}`}
+          </Button>
         )}
-      </div>
-      {needs.map((n) => (
-        // owner 2026-12-19: what each piece-fed sub-area's next level still needs, named (the area name in its own isolate)
-        <PieceNeedLine key={n.sub} need={n.need} lang={lang} area={n.sub} className="pc-cont-need" lead={<AxisName course={n.course} axis="repertoire" />} />
-      ))}
-      <ul className="pc-cont-grid">
-        {shown.map((r) => (
-          <li key={r.id}>
-            <button type="button" className={`pc-cont-card${r.learned ? ' learned' : ''}`} onClick={() => onOpen(r.id)} data-piece-mine-row={r.id} data-piece-mine-state={r.learned ? (r.full ? 'full' : 'learned') : 'progress'}>
-              <span className="pc-cont-top">
-                <b dir="auto" className="pc-cont-name">
-                  <TitleText text={r.title} />
-                </b>
-                <span className="pc-cont-mark" data-continue-mark>
-                  {r.learned ? <PieceMark k={r.full ? 'full' : 'learned'} lang={lang} /> : continueWords(r, lang).mark}
-                </span>
-              </span>
-              {r.composer && (
-                <small className="pc-cont-comp" dir="auto" {...(r.etude ? { 'data-piece-mine-etude': 1 } : {})}>
-                  <bdi>{r.composer}</bdi>
-                  {r.etude ? <> · {lang === 'he' ? 'אטיוד' : 'Étude'}</> : r.cat ? <> · <bdi dir="ltr">{r.cat}</bdi></> : null}
-                </small>
-              )}
-              {/* a learned piece is whole: its mark says so, a full bar would only repeat it */}
-              {!r.learned && (
-                <span className="pc-cont-bar" aria-hidden="true">
-                  <span style={{ width: `${Math.max(2, Math.round(r.pct * 100))}%` }} />
-                </span>
-              )}
-              <small className="pc-cont-line" dir="auto">
-                {r.line ? r.line : r.learned ? <bdi>{continueWords(r, lang).bars}</bdi> : r.stage ? STAGE_NAME[r.stage][lang] : <bdi>{continueWords(r, lang).bars}</bdi>}
-                {' · '}
-                {practisedAgo(r.at, lang)}
-                {r.run ? (
-                  <span className="pc-run" data-piece-run={r.run}>
-                    {' · '}
-                    {he ? `${countNoun(r.run, 'ימים', 'he')} ברצף` : `${countNoun(r.run, 'days', 'en')} in a row`}
-                  </span>
-                ) : null}
-              </small>
-            </button>
-          </li>
-        ))}
-      </ul>
-      {/* every set of marks has a legend: the learned mark, and "fully learned" once a piece shows it */}
-      {rows.some((r) => r.learned) && <MarksLegend lang={lang} className="pc-marks-legend" />}
+      </>
+    );
+  };
+  return (
+    <section className="mp" data-piece-mine={prog.length + learned.length} aria-labelledby="mp-h">
+      <h2 className="mp-h" id="mp-h">
+        {he ? 'היצירות שלי' : 'My pieces'}
+      </h2>
+      {prog.length > 0 && list('progress', prog)}
+      {learned.length > 0 && list('learned', learned)}
+      {/* every mark has its words: the ×, the learned marks (the percent is the share learned) */}
+      {prog.length > 0 && <p className="k-note mp-note">{he ? '× מסיר יצירה מ״בעבודה״; ההתקדמות נשמרת והיא חוזרת כשמתרגלים אותה.' : '× removes a piece from In progress; its progress is kept and it comes back when you practise it.'}</p>}
+      {learned.length > 0 && <MarksLegend lang={lang} className="pc-marks-legend" />}
     </section>
   );
 }
@@ -729,8 +747,6 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
   const inst = pieceInstrument(instId);
   const lib = useMemo(() => libraryFor(instId), [instId]);
   const [pieces, setPieces] = useState<StoredPiece[] | null>(null);
-  // owner 2026-12-19: the My pieces header names each piece-fed area's next need (read once per pieces snapshot)
-  const mineNeeds = useMemo(() => pieceNeedsOf(instId, pieces), [instId, pieces]);
   // the learner profile (AUDIT-UNIFY step 7): a new piece's start prior
   const [profile, setProfile] = useState<LearnerProfile | null>(null);
   useEffect(() => {
@@ -844,7 +860,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
         <ReportButton />
       </header>
       {/* owner 2026-12-13 / 2026-12-18: My pieces is the first block, under the header (the shelf and the bar below it) */}
-      <MyPiecesList rows={myPieceCards((pieces ?? []).filter((sp) => pieceInstOf(sp) === instId), lang)} lang={lang} onOpen={setOpen} needs={mineNeeds} />
+      <MyPiecesList rows={myPieceCards((pieces ?? []).filter((sp) => pieceInstOf(sp) === instId), lang)} lang={lang} onOpen={setOpen} />
       {/* §6.1 the "Toward Level N" shelf where learners look for it (owner 2026-12-09); the library keeps the full one */}
       {/* owner 2026-12-12 (docs/mock-level-progress.html): the Repertoire bar — 3 pieces per level, the nearly passed
           first; a course without sub-area bars keeps the shelf card */}

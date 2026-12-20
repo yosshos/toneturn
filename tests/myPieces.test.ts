@@ -2,7 +2,7 @@
 // Level 2 …, with no card at the top; opening Level 1 listed ONE of his learned pieces (the other sat behind "Show all 39").
 //   1. ONE status comparator (engine/library/browse.ts): learned → in progress → the rest; ties by last practised, newest
 //      first; then the list's own order. Every list of pieces uses it.
-//   2. "My pieces" at the top of Repertoire and of the classical library: learned first, then in progress.
+//   2. "My pieces" at the top of Repertoire and of the classical library: (owner 2026-12-20) in progress first, then learned.
 //   3. Owner decision 2026-12-18: the Repertoire level needs no promotion round (3 learned pieces at tier ≥ t in ≥ 2 keys =
 //      level t at once); his four learned pieces made him Repertoire Level 1.
 //   4. Owner decision 2026-12-19: a learned étude counts ONLY in the Études area, never also in Repertoire. His Czerny 599-21
@@ -99,10 +99,10 @@ describe('2. his Level 1: both learned pieces lead the group, inside the first r
 
 describe('3. My pieces: the cards', () => {
   const ps = [...ownerPieces(), inProgress('czerny-599-22', '2026-12-18T17:00:00Z'), opened('bach-applicatio-994')];
-  it('learned first, newest first, then the one in progress; an opened-but-unplayed piece is not in it', () => {
+  it('owner 2026-12-20: the one in progress first, then the learned ones newest first; an opened-but-unplayed piece is not in it', () => {
     const rows = myPieces(ps);
-    expect(rows.map((r) => r.id)).toEqual([libraryPieceId('czerny-599-21'), libraryPieceId('behr-in-may'), libraryPieceId('minuet-g-anh114'), libraryPieceId('kohler-190-27'), libraryPieceId('czerny-599-22')]);
-    expect(rows.map((r) => r.learned)).toEqual([true, true, true, true, false]);
+    expect(rows.map((r) => r.id)).toEqual([libraryPieceId('czerny-599-22'), libraryPieceId('czerny-599-21'), libraryPieceId('behr-in-may'), libraryPieceId('minuet-g-anh114'), libraryPieceId('kohler-190-27')]);
+    expect(rows.map((r) => r.learned)).toEqual([false, true, true, true, true]);
   });
   it('shown whenever the learner has any started or learned piece; absent with none', () => {
     expect(myPieceCards([], 'en')).toEqual([]);
@@ -110,19 +110,21 @@ describe('3. My pieces: the cards', () => {
     expect(myPieceCards(ownerPieces(), 'en').length).toBe(4);
   });
   for (const lang of ['en', 'he'] as const)
-    it(`${lang}: the block is headed "My pieces", each learned card carries the learned mark, with its legend`, () => {
+    it(`${lang}: the block is headed "My pieces", each learned row carries the learned mark, with its legend`, () => {
       const html = renderToStaticMarkup(h(MyPiecesList, { rows: myPieceCards(ownerPieces(), lang), lang, onOpen: () => {} }));
       expect(html).toContain(lang === 'en' ? 'My pieces' : 'היצירות שלי');
-      expect(html.match(/data-piece-mine-row=/g)?.length).toBe(4);
-      expect(html.match(/data-piece-markk="learned"/g)?.length).toBeGreaterThanOrEqual(4);
+      expect(html.match(/data-piece-mine-row=/g)?.length).toBe(MY_PIECES_MAX);
+      expect(html).toContain('data-piece-mine-all="learned:4"');
+      expect(html.match(/data-piece-markk="learned"/g)?.length).toBeGreaterThanOrEqual(MY_PIECES_MAX);
       expect(html).toContain('data-piece-marks-legend');
       expect(html).not.toMatch(/(^|[^\d])0%/);
     });
-  it('up to MY_PIECES_MAX cards, then "All N"', () => {
+  it('up to MY_PIECES_MAX rows in each list, then "Show all N"', () => {
     const many = [...ownerPieces(), inProgress('czerny-599-22', '2026-12-18T17:00:00Z'), inProgress('czerny-599-25', '2026-12-18T17:01:00Z')];
     const html = renderToStaticMarkup(h(MyPiecesList, { rows: myPieceCards(many, 'en'), lang: 'en', onOpen: () => {} }));
-    expect(html.match(/data-piece-mine-row=/g)?.length).toBe(MY_PIECES_MAX);
-    expect(html).toContain('data-piece-mine-all="6"');
+    expect(html.match(/data-piece-mine-row=/g)?.length).toBe(2 + MY_PIECES_MAX);
+    expect(html).toContain('data-piece-mine-all="learned:4"');
+    expect(html).not.toContain('data-piece-mine-all="progress');
   });
 });
 

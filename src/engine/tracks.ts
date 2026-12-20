@@ -87,6 +87,17 @@ export function itemInTrack(exerciseId: string, track: TrackId): boolean {
   return t === null || t === track;
 }
 
+/**
+ * SPEC-TRACKS §2 (T2) the one track rule of a piece (Repertoire · pieces is V), for every list and level that splits pieces
+ * by track: a standard and a jazz-roots piece (rags, stride) count in Jazz; a piece with a period (the classical library,
+ * its études) in Classical; an own piece with no period in both. No track (a course without tracks): every piece.
+ */
+export function pieceInTrack(x: { src?: string; period?: string | null }, track: TrackId | null | undefined): boolean {
+  if (!track) return true;
+  if (x.src === 'std' || x.period === 'jazz-roots') return track === 'jazz';
+  return !x.period || track === 'classical';
+}
+
 /** The track a V or O item belongs to (null: it counts for both — an S item or a `shared` one). The key session opens a
  *  V item at its own track's sub-area level (subGate.ts gateOf), the offer gate reads its track's area (offer/gate.ts). */
 export function itemTrack(exerciseId: string): TrackId | null {

@@ -18,7 +18,7 @@ import { browseLibrary, facetsOf, sortByStanding, type LibFilter } from '../engi
 import { collectionOf, composerIndex, groupByCollection, type ComposerEntry } from '../engine/library/collections';
 import { TECHNIQUE_NAME, type LibraryItem, type LibraryType, type TechniqueTag } from '../engine/library/schema';
 import { gradeHint } from '../engine/progressModel';
-import { continuePieces, libraryProgress, libraryStandings, loadPieces, myPieceCards, MyPiecesList, openLibraryPiece, stageName, type StoredPiece } from './Pieces';
+import { continuePieces, libraryProgress, libraryStandings, loadPieces, myPieceCards, MyPiecesList, openLibraryPiece, piecesInTrack, stageName, type StoredPiece } from './Pieces';
 import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
 import { FoldGroup, useFoldGroups } from './FoldGroup';
@@ -37,9 +37,9 @@ import { store } from './services';
 import '../classical.css';
 import { ReportButton } from './ReportProblem';
 import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
-import { catalogueText, clsName, courseOfInstrument, PERIOD, fillsLine, ladderOf, LIBRARY_VIEW_KEY, libraryNeeds, repPill } from './RepShelf';
-import { PieceNeedLine } from './pieceNeed';
-import type { PieceNeed } from '../engine/repLadder';
+import { catalogueText, clsName, courseOfInstrument, PERIOD, fillsLine, ladderOf, LIBRARY_VIEW_KEY, repPill, repTabLevels } from './RepShelf';
+import { RepLevels } from './RepLevels';
+import { pieceNeedOf, type PieceNeed } from '../engine/repLadder';
 import type { PieceSub } from '../engine/progressView';
 import type { Period } from '../engine/library/schema';
 import { charClassOf } from '../engine/piece/repState';
@@ -62,7 +62,6 @@ const FIRST = 8;
 /** A level's Pieces and Études sub-lists show their first four rows each (docs/mock-repertoire-etudes.html). */
 const FIRST_SUB = 4;
 /** The picks under each need line. */
-const NEED_PICKS = 2;
 /** "Fills it: Romantic period" — the period a pick adds (the need line names "a piece from another period"). */
 const PERIOD_FILL: Record<Period, { en: string; he: string }> = {
   renaissance: { en: 'Renaissance', he: 'תקופת הרנסנס' },
@@ -175,15 +174,15 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
   // §6.1 the ladder (the one engine): the shelf, what each piece fills, each learned piece's state
   const course = courseOfInstrument(instrument);
   const [ladder, setLadder] = useState<ReturnType<typeof ladderOf>>(null);
-  // owner 2026-12-19: the next needs of Repertoire's sub-areas (Pieces, Études), each with its picks
-  const [needs, setNeeds] = useState<{ sub: PieceSub; need: PieceNeed }[]>([]);
+  // owner 2026-12-20: the Repertoire level of the classical track and its sub-area rows (Pieces, Études), each with its picks
+  const [repLv, setRepLv] = useState<ReturnType<typeof repTabLevels>>(null);
   useEffect(() => {
     if (!allPieces || !course) return;
     // the library is the classical track's: its shelf and needs read that track (SPEC-MULTI-TRACK §0: an item surface)
     const track = course && hasTracks(course) ? (LIB_TRACK ?? undefined) : undefined;
     const id = setTimeout(() => {
       setLadder(ladderOf(course, allPieces, Date.now(), track));
-      setNeeds(libraryNeeds(course, allPieces, track));
+      setRepLv(repTabLevels(course, allPieces, track ?? null));
     }, 0);
     return () => clearTimeout(id);
   }, [allPieces, course]);
@@ -644,8 +643,9 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
       : noResults;
   }
 
-  // My pieces (owner 2026-12-13 as Continue, 2026-12-18): the one block (Pieces.tsx MyPiecesList), first under the header
-  const mineRows = useMemo(() => (!q && !composerEntry ? myPieceCards((allPieces ?? []).filter((x) => pieceInstOf(x) === instrument), lang) : []), [allPieces, q, composerEntry, instrument, lang]);
+  // My pieces (owner 2026-12-13 as Continue, 2026-12-18, 2026-12-20): the one block (Pieces.tsx MyPiecesList), first under the
+  // header; the classical track's pieces only (the one track rule, tracks.ts pieceInTrack)
+  const mineRows = useMemo(() => (!q && !composerEntry ? myPieceCards(piecesInTrack((allPieces ?? []).filter((x) => pieceInstOf(x) === instrument), course && hasTracks(course) ? LIB_TRACK : null), lang) : []), [allPieces, q, composerEntry, instrument, lang]);
   const mineCard = <MyPiecesList rows={mineRows} lang={lang} onOpen={onOpen} />;
   // owner 2026-12-19 (docs/mock-repertoire-etudes.html): the shared engine's next-need lines, directly under My pieces —
   // Pieces first, Études second — each followed by its first picks tagged "Fills it" (what the pick adds)
@@ -656,18 +656,19 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
     if (n.kind === 'key') return he ? 'סולם חדש' : 'new key';
     return T.level(n.target);
   };
-  const needBlock = !q && !composerEntry && needs.length > 0 && (
-    <div className="lb-needs" data-library-needs={needs.length}>
-      {needs.map(({ sub, need }) => {
-        const picks = need.picks.map((x) => libraryItem(libraryIdOf(x.replace(/^rep:/, '')) ?? '')).filter((x): x is LibraryItem => !!x).slice(0, NEED_PICKS);
-        return (
-          <div className="rn" key={sub} data-library-need={sub}>
-            <PieceNeedLine need={need} lang={lang} area={sub} className="rn-line" />
-            {picks.length > 0 && <Rows className="lb-rows">{picks.map((it) => pieceRow(it, 'pick', false, fillWord(sub, need, it)))}</Rows>}
-          </div>
-        );
-      })}
-    </div>
+  const levelsEl = !q && !composerEntry && repLv && (
+    <RepLevels
+      course={course!}
+      lang={lang}
+      level={repLv.level}
+      subs={repLv.subs}
+      track={LIB_TRACK ?? 'classical'}
+      picks={(sub, shelf) => {
+        const need = pieceNeedOf(shelf);
+        const picks = shelf.picks.map((x) => libraryItem(libraryIdOf(x.exId.replace(/^rep:/, '')) ?? '')).filter((x): x is LibraryItem => !!x);
+        return picks.length > 0 && <Rows className="lb-rows rl-picks">{picks.map((it) => pieceRow(it, 'pick', false, need && sub !== 'standards' ? fillWord(sub, need, it) : undefined))}</Rows>;
+      }}
+    />
   );
 
   const stripEl = !q && !composerEntry && !wide && strip.length > 1 && (
@@ -787,13 +788,13 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
   // the marks under the list (every set of marks has a legend): Fills it, Learned, the percent
   const marksNote = !q && !composerEntry && !empty && (
     <p className="k-note lb-marks" data-library-marks-note="1">
-      <b>{he ? 'משלים:' : 'Fills it:'}</b> {he ? 'זה סוגר את הצורך שנקוב מעליו.' : 'it closes the need named above it.'} <b>{he ? 'נלמדה:' : 'Learned:'}</b> {he ? 'ריצה אחת נקייה של כל היצירה בקצב היעד.' : 'one clean whole run at the target tempo.'} {he ? 'אחוז הוא כמה התקדמת בלימוד שלה.' : 'A percent is how far you are into learning it.'}
+      <b>{he ? 'משלים:' : 'Fills it:'}</b> {he ? 'ממלא משבצת חסרה בשורה שמעליו.' : 'it fills a missing slot in the row above it.'} <b>{he ? 'נלמדה:' : 'Learned:'}</b> {he ? 'ריצה אחת נקייה של כל היצירה בקצב היעד.' : 'one clean whole run at the target tempo.'} {he ? 'אחוז הוא כמה התקדמת בלימוד שלה.' : 'A percent is how far you are into learning it.'}
     </p>
   );
   const main = (
     <>
       {mineCard}
-      {needBlock}
+      {levelsEl}
       {filterBar}
       {activeRow}
       {stripEl}
