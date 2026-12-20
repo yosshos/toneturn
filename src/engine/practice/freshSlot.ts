@@ -140,6 +140,17 @@ function condMet(cond: string, root: number, minor: boolean, items: Record<strin
 export function earPrereqMet(stepId: string, root: number, minor: boolean, items: Record<string, ItemState>): boolean {
   return (EAR_PREREQ[stepId] ?? []).every((c) => condMet(c, root, minor, items));
 }
+/**
+ * The one rule that opens a by-ear call step for a learner (owner 2026-12-20: by ear has one owner): its content level is at most
+ * its sub-area's gate + 1 (the melody-by-ear or the harmony-by-ear level) AND its prerequisites are met. The fresh slot's pick
+ * (playbackPick) and the key matrix's by-ear cells (the daily workout's by-ear block, keyMatrix) both ask exactly this.
+ */
+export function earStepOpen(stepId: string, root: number, minor: boolean, items: Record<string, ItemState>, gates: SubGates | undefined, tier: number): boolean {
+  const sub = STEP_SUB[stepId] as PianoSubId | undefined;
+  const t = contentTier(stepId);
+  if (!sub || t === null || t > gateOf(gates, sub, tier) + 1) return false;
+  return earPrereqMet(stepId, root, minor, items);
+}
 
 // ------------------------------------------------------------------------------------------------ the pick
 
@@ -282,7 +293,7 @@ export function playbackPick(o: FreshOpts): FreshPick | null {
         // the k-ear calls: harmonic kinds are major-key progressions (a minor session plays melody only)
         return fam === 'k-ear' && STEP_SUB[id] === sub && id !== 'k-ear-8' && (!o.minor || sub === 'melodic');
       });
-      const ok = steps.filter((id) => earPrereqMet(id, o.root, o.minor, o.items));
+      const ok = steps.filter((id) => earStepOpen(id, o.root, o.minor, o.items, o.gates, o.tier));
       for (let top = L; top >= 0; top--) {
         const at = topSteps(ok, top);
         if (at.length) return { sub, id: stalestStep(at, o.items)!, t: Math.max(-Infinity, ...steps.flatMap((s) => stepItems(s, o.items)).map(lastOf)) };

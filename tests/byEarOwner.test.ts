@@ -30,13 +30,38 @@ function played(id: string, family: string, key: number, at: number, pass = fals
   } as unknown as ItemState;
 }
 
-describe('by-ear call: one owner (the fresh slot), never the key matrix', () => {
-  it('no piano by-ear call cell in the matrix at any tier, whatever the gates; hear-and-continue stays', () => {
+/** The by-ear call cells of a matrix (block R, not hear-and-continue). */
+const callCells = (cells: ReturnType<typeof keyMatrix>) => cells.filter((c) => c.block === 'R' && c.level.specs.some((s) => isCall(String(s.family), s.kind) && !(s as { ear?: string }).ear));
+/** A learner who has the harmony and the T3 melody echoes behind a first jazz line. */
+const qualified = (): Record<string, ItemState> => ({
+  'scales:scale:0:R': played('scales:scale:0:R', 'scales', 0, T0),
+  'voicings:v-sevenths:5:R': played('voicings:v-sevenths:5:R', 'voicings', 5, T0, true),
+  'k-ear:echo-tones:7:R': played('k-ear:echo-tones:7:R', 'k-ear', 7, T0),
+  'k-phrase:ph-ct:0:R': played('k-phrase:ph-ct:0:R', 'k-phrase', 0, T0),
+  'k-phrase:ph-appr:0:R': played('k-phrase:ph-appr:0:R', 'k-phrase', 0, T0),
+});
+
+describe('by-ear call: one rule (the fresh slot\'s) opens it, in the key matrix and in the session', () => {
+  it('a learner with no by-ear items gets no by-ear call cell at any tier, whatever the gates; hear-and-continue stays', () => {
     for (const [tier, gates] of [[6, { melodic: 1, harmonic: 0 }], [8, { melodic: 1, harmonic: 0 }], [8, gatesAll(8)]] as [number, SubGates][]) {
       const cells = keyMatrix(fams, tier, {}, { instrument: 'piano', gates });
-      const calls = cells.filter((c) => c.level.specs.some((s) => isCall(String(s.family), s.kind) && !(s as { ear?: string }).ear && c.block === 'R'));
-      expect(calls.map((c) => c.rung), `tier ${tier}`).toEqual([]);
+      expect(callCells(cells).map((c) => c.rung), `tier ${tier}`).toEqual([]);
       expect(cells.some((c) => c.block === 'R' && c.rung === 'hc:k-sharm-7')).toBe(true);
+    }
+  }, 300_000);
+
+  it('a qualified learner keeps the by-ear block: only steps up to the melody level + 1, each with its prerequisites', () => {
+    const items = qualified();
+    for (const melodic of [1, 4, 8]) {
+      const cells = callCells(keyMatrix(fams, 8, items, { instrument: 'piano', gates: gatesAll(8, { melodic }) }));
+      const steps = new Set(cells.map((c) => c.rung));
+      for (const id of steps) {
+        expect(contentTier(id)!, `${id} at melodic ${melodic}`).toBeLessThanOrEqual(melodic + 1);
+        for (const c of cells.filter((x) => x.rung === id)) expect(earPrereqMet(id, c.root, c.group === 'minor', items), id).toBe(true);
+      }
+      // the first jazz line (T4) from melodic 3 until the approach notes (T5) take its place, the enclosure (T6) only from melodic 5
+      expect(steps.has('k-phrase-1'), `melodic ${melodic}`).toBe(melodic >= 3 && melodic <= 4);
+      expect(steps.has('k-phrase-3'), `melodic ${melodic}`).toBe(melodic >= 5 && melodic < 6);
     }
   }, 300_000);
 
@@ -163,9 +188,10 @@ describe('long by-ear calls grow in chunks (AUDIT-BY-EAR §7.4)', () => {
 
   it('the learner line says what is heard and what counts (he and en, short)', () => {
     const a = chunkLine({ len: 3, of: 9 });
-    expect(a.en).toBe('First 3 of 9 notes. Clean, and 5 come next.');
+    expect(a.en).toBe('First 3 of 9 notes. If clean, 5 notes next.');
     expect(a.he).toContain('3');
     expect(chunkLine({ len: 7, of: 9 }).en).toContain('whole call is next');
+    expect(chunkLine({ len: 5, of: 5 }).en).toContain('counts');
     expect(chunkLine({ len: 9, of: 9 }).en).toContain('counts');
     for (const l of [a, chunkLine({ len: 9, of: 9 })]) expect(l.en.length).toBeLessThan(60);
   });

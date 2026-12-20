@@ -764,13 +764,15 @@ export const isEarCallRung = (r: { block: string; ear?: string }, inst: LadderIn
  * at most the top of the sub-area's window (gate + 1, the next content level past an empty one); a jazz rung outside a
  * jazz focus only at the gate itself (no stretch); a form a later form replaces (`until` / `max`) closes past it. The
  * window's floor (gate − 2) is the session's review rule (`belowReview`: a rung closed in the key below it is not
- * reviewed) — never a gate here, so an unfinished lower step (a prerequisite of the next) stays reachable. Block R keeps
- * the tier rule (the fresh slot owns the call: isEarCallRung), and so does a rung outside STEP_SUB. Returns the gate (the tier the rung's picks
+ * reviewed) — never a gate here, so an unfinished lower step (a prerequisite of the next) stays reachable. The by-ear call
+ * (isEarCallRung) opens by the melody-by-ear window too, and by the fresh slot's prerequisites (keyMatrix earStepOpen); hear-and-continue
+ * keeps the tier rule, and so does a rung outside STEP_SUB. Returns the gate (the tier the rung's picks
  * read), -1 when it stays shut, or null when the tier rule applies.
  */
 export function pianoRungGate(r: LadderRung, tier: number, gates: SubGates | undefined, jazz: boolean, tracks?: CourseTracks): number | null {
   const sub = STEP_SUB[r.id] as PianoSubId | undefined;
-  if (r.block === 'R' || !sub) return null;
+  // the by-ear call follows its sub-area's window like every rung (owner 2026-12-20); hear-and-continue keeps the tier rule
+  if ((r.block === 'R' && !isEarCallRung(r, 'piano')) || !sub) return null;
   const g = gateOf(gates, sub, tier, itemTrack(r.id));
   const w = subWindow(sub, g, tracks?.tracks);
   if (!w) return -1;

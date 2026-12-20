@@ -107,6 +107,6 @@ export function chunkLine(c: NonNullable<Drill['chunk']>): T2 {
   if (c.len >= c.of) return { en: `The whole call, ${c.of} notes. This one counts.`, he: `הקריאה כולה, ${c.of} צלילים. הטייק הזה נספר.` };
   const next = Math.min(c.of, c.len + chunkStep(c.of));
   return next >= c.of
-    ? { en: `First ${c.len} of ${c.of} notes. Clean, and the whole call is next.`, he: `${c.len} הצלילים הראשונים מתוך ${c.of}. נקי, ואז הקריאה כולה.` }
-    : { en: `First ${c.len} of ${c.of} notes. Clean, and ${next} come next.`, he: `${c.len} הצלילים הראשונים מתוך ${c.of}. נקי, ואז ${next}.` };
+    ? { en: `First ${c.len} of ${c.of} notes. If clean, the whole call is next.`, he: `${c.len} הצלילים הראשונים מתוך ${c.of}. אם נקי, הבא: הקריאה כולה.` }
+    : { en: `First ${c.len} of ${c.of} notes. If clean, ${next} notes next.`, he: `${c.len} הצלילים הראשונים מתוך ${c.of}. אם נקי, הבא: ${next} צלילים.` };
 }
