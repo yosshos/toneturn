@@ -156,7 +156,13 @@ export function repTabLevels(course: CourseId, pieces: readonly StoredPiece[], t
     const shelf = pieceShelf(course, src, sub, order, learning);
     return { sub, level, shelf, slots: slotsOf(shelf, learning) };
   };
-  if (track === 'jazz') return { level: a.row.level, subs: [row('standards', standardsLevel(src))] };
+  // the Jazz tab: its standards; and its pieces (rags, own pieces) where the learner has some, so a level the pieces hold
+  // is never shown over a row that says "no level yet"
+  if (track === 'jazz') {
+    const pc = piecesRowOf(a.row).level;
+    const pr = row('pieces', pc);
+    return { level: a.row.level, subs: [...(pc !== null || (pr.shelf?.have ?? 0) > 0 ? [pr] : []), row('standards', standardsLevel(src))] };
+  }
   const et = a.row.pieceSubs?.find((l) => l.sub === 'etudes');
   return { level: a.row.level, subs: [row('pieces', piecesRowOf(a.row).level), ...(et ? [row('etudes', et.level)] : [])] };
 }

@@ -66,6 +66,12 @@
 .mp-ok, .mp-ok .pm-mark { color: var(--ok); }
 .mp-more { margin: var(--space-1) 0 0; }
 .mp-note { margin-top: var(--space-4); }
+/* a narrow list: the share and the day go under the title (the title keeps the row's width) */
+.mp { container-type: inline-size; }
+@container (max-width: 520px) {
+  :root:root .mp .k-row { flex-wrap: wrap; row-gap: var(--space-1); }
+  .mp .mp-end { flex-basis: 100%; padding-inline-start: calc(var(--space-11) + var(--space-10)); } /* the portrait (40) + the row's gap (12) */
+}
 
 /* Practice: the library's slim entry under the places */
 .pt-lib { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--stroke, #d9d2e6); background: var(--card, #fff); color: var(--ink, #1d1530); font: inherit; text-align: start; cursor: pointer; }

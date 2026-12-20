@@ -16,7 +16,7 @@ import type { PlanState, RepLog } from '../src/engine/piece/coach';
 import type { Piece } from '../src/engine/piece/score';
 import type { Shelf } from '../src/engine/repLadder';
 import { MyPiecesList, myPieceCards, piecesInTrack } from '../src/ui/Pieces';
-import { slotsOf } from '../src/ui/RepShelf';
+import { repTabLevels, slotsOf } from '../src/ui/RepShelf';
 import { RepLevels } from '../src/ui/RepLevels';
 import { mergeStoredPiece } from '../src/engine/piece/pieceMerge';
 import type { StoredPiece } from '../src/storage/pieceStore';
@@ -133,6 +133,15 @@ describe('4. the sub-area slots come from the shelf (no level logic of their own
   });
   it('a count met but a condition still missing (a period): one more grey slot, the piece that fills it', () => {
     expect(slotsOf(shelf({ have: 3, missing: ['period'] }), new Set())).toEqual(['done', 'done', 'done', 'missing']);
+  });
+  it('the rows of each tab: Classical = Pieces (+ Études); Jazz = its pieces where it has some, then Standards', () => {
+    const cl = repTabLevels('keys', [learned(classical[0], '2026-12-15T10:00:00Z')], 'classical');
+    expect(cl?.subs[0].sub).toBe('pieces');
+    expect(cl?.subs.some((x) => x.sub === 'standards')).toBe(false);
+    const none = repTabLevels('keys', [learned(classical[0], '2026-12-15T10:00:00Z')], 'jazz');
+    expect(none?.subs.map((x) => x.sub)).toEqual(['standards']);
+    const jz = repTabLevels('keys', [learned(rag, '2026-12-15T10:00:00Z')], 'jazz');
+    expect(jz?.subs.map((x) => x.sub)).toEqual(['pieces', 'standards']);
   });
   for (const lang of ['en', 'he'] as const)
     it(`${lang}: the card is the area rows (ar-row, LevelName, a bar of slots) with the kit legend; no "Toward Level" line`, () => {

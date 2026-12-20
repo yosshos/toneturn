@@ -4,6 +4,7 @@
 // (AreaProgress AreaRowView: ar-row, LevelName, the bar); the data is repLadder's shelf (RepShelf repTabLevels), never a
 // level of its own. What fills which slot (the shelf's picks) opens under each row. The legend is the kit's.
 
+import { LineIcon } from './LineIcon';
 import type { ReactNode } from 'react';
 import type { CourseId } from '../engine/courses';
 import type { Shelf } from '../engine/repLadder';
@@ -65,7 +66,20 @@ export function RepLevels({ course, lang, level, subs, picks, track }: { course:
               lang={lang}
               noLevel={he ? 'עוד אין רמה' : 'No level yet'}
               bar={<SlotBar slots={s.slots} label={slotsLabel(s.slots, lang)} />}
-              next={s.shelf ? <LevelText k="nextLevel" lang={lang} vars={{ n: s.shelf.target }} /> : null}
+              next={
+                s.shelf ? (
+                  <>
+                    <LevelText k="nextLevel" lang={lang} vars={{ n: s.shelf.target }} />
+                    {/* the compact expander's cue: the pieces that fill the row open under it */}
+                    {more && (
+                      <span className="ar-cnt rl-which">
+                        {he ? 'אילו יצירות' : 'Which pieces'}
+                        <LineIcon k="down" size={14} />
+                      </span>
+                    )}
+                  </>
+                ) : null
+              }
               more={more}
             />
           );

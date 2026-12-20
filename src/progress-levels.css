@@ -128,3 +128,5 @@ span.gap-item { cursor: default; text-decoration: none; color: inherit; }
 .rl-card .k-card-tt h3 .ar-head { gap: var(--space-4); }
 .rl-card .ar-more { display: block; }
 .rl-card .rl-picks { margin: var(--space-2) 0 0; }
+.rl-card .rl-which { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--c2-acc); font-weight: var(--fw-medium); }
+.rl-card details[open] .rl-which svg { transform: rotate(180deg); }
