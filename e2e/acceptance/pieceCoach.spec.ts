@@ -84,7 +84,7 @@ test('piece coach: Minuet in G on the tempo ladder — takes, feedback, pause, s
   const sumFit = await verticalOverflow(page);
   judge('L-072, S-138, S-139, S-148', [
     [`the summary speaks in progress terms (tempo / bars / accuracy) ("${sum.replace(/\s+/g, ' ').slice(0, 140)}")`, /tempo|♩|bars?|accura|%/i.test(sum)],
-    ['with a visual (bar map / sparkline)', (await page.locator('[data-sf-chart], [data-sf-map], [data-sum-spark]').count()) > 0],
+    ['with a visual (bar map / sparkline)', (await page.locator('[data-sf-chart], [data-sf-map], [data-sg-strips]').count()) > 0],
     ['never a discouraging 0', !/\b0 (clean|min|bars)\b/.test(sum)],
   ], sumShot);
   judge('S-146', [[`the summary shows +N XP and the day streak`, /\+\d+ XP/.test(sum) && /day \d+|\d+ days?/i.test(sum)]], sumShot);

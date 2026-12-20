@@ -36,7 +36,9 @@ describe('the drills end-of-session summary', () => {
     expect(s.takes).toBe(6);
     expect(s.clean).toBe(4);
     expect(s.minutes).toBeGreaterThanOrEqual(1);
-    expect(s.spark?.kind).toBe('acc');
+    // the session graph: one result and tempo per take, in order
+    expect(s.strip.map((x) => x.res)).toEqual(takes.map((t) => (t.clean ? 'clean' : 'miss')));
+    expect(s.strip.map((x) => x.tempo)).toEqual(takes.map((t) => t.tempo));
     const w = drillSummaryWords(s, 'en');
     expect(w.lines.map((l) => l.text)).toEqual(['C (eighths): ♩72 → ♩76', 'G: first clean at ♩60', 'Passed: G']);
     expect(w.small).toMatch(/^\d+ min · 6 takes · 4 clean$/);

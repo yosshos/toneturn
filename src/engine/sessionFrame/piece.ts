@@ -250,7 +250,7 @@ export function pieceFrame(x: PieceFrameInput): Frame {
       const sp = wholeOf(piece, g2.from, g2.to) ? { en: 'the whole piece', he: 'כל היצירה' } : spanBi(piece, g2.from, g2.to);
       planText = { en: `${planText.en} · then ${sp.en.replace(/^bars? /, '')} to ♩${g2.bpm}`, he: `${planText.he} · אחר כך ${sp.he.replace(/^תיבות? /, '')} עד ♩${g2.bpm}` };
     }
-    return { ...base, units, plan: planText ? { text: planText, brief } : null, goals: specs.map((g) => ({ text: goalText(piece, g), state: 'todo' as const })), today: null, next: null, spark: null };
+    return { ...base, units, plan: planText ? { text: planText, brief } : null, goals: specs.map((g) => ({ text: goalText(piece, g), state: 'todo' as const })), today: null, next: null, takes: null };
   }
   // ---------------------------------------------------------------- EXIT
   const s = x.summary ?? null;
@@ -347,7 +347,7 @@ export function pieceFrame(x: PieceFrameInput): Frame {
     const untimed = !!x.next.pre || t.spot === 'free';
     next = { en: `Next: ${sp.en}, ${untimed ? 'untimed' : `♩${t.tempo}`}`, he: `הבא: ${sp.he}, ${untimed ? 'בלי טמפו' : `♩${t.tempo}`}` };
   }
-  return { ...base, units, plan: null, goals, today, next, spark: s?.spark ?? null };
+  return { ...base, units, plan: null, goals, today, next, takes: s?.strip.length ? { axis: 'take', list: s.strip } : null };
 }
 
 /** D1: does opening this piece start a new session (≥ 2 h since its last take, or none yet)? */

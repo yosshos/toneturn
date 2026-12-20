@@ -75,6 +75,7 @@
   --shadow-thumb: 0 1px 3px rgba(0, 0, 0, 0.12); /* the on segment of a segmented control */
   --shadow-knob: 0 1px 3px rgba(30, 16, 51, 0.25); /* a switch's knob */
   --shadow-pop: 0 12px 40px rgba(30, 16, 51, 0.18); /* a popover over the page */
+  --scrim: rgba(30, 16, 51, 0.28); /* behind a panel that drops over the screen (the workout map) */
 
   /* motion */
   --dur-instant: 80ms; /* press scale */
@@ -200,16 +201,16 @@
    marks on the staff). Checked in tests/feedbackColours.test.ts: on-fill text ≥ 4.5:1, page text ≥ 4.5:1 on the card,
    and the three fills stay apart under deuteranopia / protanopia / tritanopia. */
 :root:root:root {
-  --fb-right: #12c9b4;
+  --fb-right: #0b8f80; /* owner 2026-12-20 (session-graph mockup): ONE right colour, app-wide */
   --fb-right-on: #1e1033;
   --fb-right-text: #0a6e63;
   --fb-right-soft: #e3f7f4;
-  --fb-wrong: #d6304f;
+  --fb-wrong: #d6304f; /* owner 2026-12-20 (unchanged) */
   --fb-wrong-on: #ffffff;
   --fb-wrong-text: #b4213f;
   --fb-wrong-soft: #fbe4e8;
   --fb-wrong-edge: #8f1a33;
-  --fb-almost: #f5b83d;
+  --fb-almost: #c27c00; /* owner 2026-12-20 */
   --fb-almost-on: #1e1033;
   --fb-almost-text: #8a5200;
   --fb-almost-soft: #fdf0d6;

@@ -113,10 +113,10 @@ for (const lang of ['en', 'he'] as const) {
       await page.goto(`/?unlock=all&lang=${lang}`);
       await page.locator('.wk-start').click({ timeout: 60_000 });
       await page.locator('[data-wk-go]').click();
-      const strip = page.locator('[data-wk-strip]');
+      const strip = page.locator('[data-wm]');
       await expect(strip).toBeVisible({ timeout: 30_000 });
-      await expect(strip.locator('.wk-strip-time')).toHaveText(/^[0-5]:\d\d$/);
-      await expect(strip.locator('.wk-strip-name')).not.toBeEmpty();
+      await expect(strip.locator('.wm-time')).toHaveText(/^[0-5]:\d\d$/);
+      await expect(strip.locator('[data-wm-now]')).not.toBeEmpty();
       await fits(page);
       await shot(page, `strip-${lang}-${w}`);
     });

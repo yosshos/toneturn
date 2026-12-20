@@ -3662,6 +3662,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
         unit: drill.itemId,
         tempo: Math.round((m.bpm || bpm) * kq),
         clean: m.verdict === 'clean',
+        ...(m.verdict === 'almost' ? { almost: true } : {}),
         acc: src === 'mic' ? null : m.accuracy,
         title: { en: shortTitle(drill.title.en), he: shortTitle(drill.title.he) },
         ...(ksPlay && UNIT[ksPlay.per] ? { per: UNIT[ksPlay.per] } : {}),
@@ -4033,7 +4034,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     // S-151: a free / quarters stage take counts in the summary's minutes, takes and accuracy (untimed: no tempo mark)
     if (coach) {
       const src = m.src ?? inputSource(drill).src;
-      cSum.current.push({ at: new Date().toISOString(), durMs: drillTakeMs(drill, st === 'quarters' ? QUARTERS_BPM : drill.startBpm), src, unit: drill.itemId, tempo: 0, clean: m.verdict === 'clean', acc: src === 'mic' ? null : m.accuracy, title: { en: shortTitle(drill.title.en), he: shortTitle(drill.title.he) }, before: before.cleanBpm, ...(m.verdict !== 'clean' ? { why: missLine(m) } : {}) });
+      cSum.current.push({ at: new Date().toISOString(), durMs: drillTakeMs(drill, st === 'quarters' ? QUARTERS_BPM : drill.startBpm), src, unit: drill.itemId, tempo: 0, clean: m.verdict === 'clean', ...(m.verdict === 'almost' ? { almost: true } : {}), acc: src === 'mic' ? null : m.accuracy, title: { en: shortTitle(drill.title.en), he: shortTitle(drill.title.he) }, before: before.cleanBpm, ...(m.verdict !== 'clean' ? { why: missLine(m) } : {}) });
     }
     // Measured practice: it shows on the profile and earns a little XP, but no rating events (no tempo was measured).
     if (st === 'quarters') void recordTakeAnalysis(takeDrill, m, QUARTERS_BPM, own).catch(() => {});

@@ -98,7 +98,7 @@ test('feedback in a key session: one hand only, the same wrong note twice, plain
   const sum = page.locator('[data-coach-end] [data-drill-summary]');
   const sumTx = (await sum.count()) ? (await sum.innerText()).replace(/\s+/g, ' ') : '';
   judge('S-151', [
-    [`the key session's end uses the shared session summary (sparkline / bar map)`, (await page.locator('[data-sum-spark], [data-sum-bars]').count()) > 0],
+    [`the key session's end uses the shared session summary (sparkline / bar map)`, (await page.locator('[data-sg-strips], [data-sum-bars]').count()) > 0],
     [`it names the minutes and takes, what rose or is new, and what needs work next time ("${sumTx.slice(0, 160)}")`, /\d+ min/.test(sumTx) && /♩\d+/.test(sumTx) && /Next time/.test(sumTx)],
     [`no zero on it`, !/0\s*(min|clean|takes?|%|XP)/i.test(sumTx)],
   ], endShot);

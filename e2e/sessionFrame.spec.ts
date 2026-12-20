@@ -228,10 +228,11 @@ test('the piece session frame: ENTRY and EXIT mid-learning, a stale return, a le
     expect(Math.abs(exitBoxes[0] - entryBoxes[0])).toBeLessThanOrEqual(2);
     expect(Math.abs(exitBoxes[1] - entryBoxes[1])).toBeLessThanOrEqual(2);
     await shot(page, `mid-exit-${lang}`);
-    // the Accuracy tab
-    await exit.getByRole('tab', { name: he ? 'דיוק' : 'Accuracy' }).click();
-    await expect(exit.locator('[data-sum-spark]')).toBeVisible();
-    if (SHOTS) await page.screenshot({ path: `${SHOTS}/mid-exit-accuracy-${lang}-390.png`, fullPage: true });
+    // the session graph: "This session" (the strips with their legend)
+    await exit.getByRole('tab', { name: he ? 'הסשן הזה' : 'This session' }).click();
+    await expect(exit.locator('[data-sg-strips]')).toBeVisible();
+    await expect(exit.locator('[data-sg-legend]')).toBeVisible();
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/mid-exit-session-${lang}-390.png`, fullPage: true });
 
     // ---- a stale return: the last session's EXIT on opening (Carry on), then today's ENTRY
     await seed(page, 'stale', lang);

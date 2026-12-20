@@ -3,9 +3,9 @@
 // a visible countdown (HANDOFF_S seconds) with "Go now" and "Stay", Toni's line "Next: <area> — <sub-area>" (the
 // app's one speech engine, speakTake; the line is on the screen too), and the next block starts by itself when the
 // count reaches 0. Touching the screen pauses it (the between-blocks screen's old rule); Stay stops it for good.
-// Also here: the workout strip (block name + time left) for the screens a block hands the player to.
+// The block clock (minutes:seconds) lives here too; the workout map (WorkoutMap.tsx) shows it on every workout screen.
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { speakTake } from '../speech/takeSpeech';
 import { tts } from './services';
 import { Icon } from './icons';
@@ -18,8 +18,8 @@ export const HANDOFF_S = 5;
 export const HANDOFF_HOLD_MS = 2500;
 
 const HX = {
-  en: { next: 'Next:', go: 'Go now', stay: 'Stay here', staying: 'Waiting for you', in: 'in', s: 's', left: 'min left', over: 'Time is up', finishing: 'finishing this take', block: 'Block' },
-  he: { next: 'הבא:', go: 'להמשיך עכשיו', stay: 'להישאר כאן', staying: 'מחכים לכם', in: 'בעוד', s: 'שנ׳', left: 'דק׳ נשארו', over: 'הזמן נגמר', finishing: 'מסיימים את הטייק', block: 'בלוק' },
+  en: { next: 'Next:', go: 'Go now', stay: 'Stay here', staying: 'Waiting for you', in: 'in', s: 's', left: 'min left', block: 'Block' },
+  he: { next: 'הבא:', go: 'להמשיך עכשיו', stay: 'להישאר כאן', staying: 'מחכים לכם', in: 'בעוד', s: 'שנ׳', left: 'דק׳ נשארו', block: 'בלוק' },
 } as const;
 
 /** Toni's line, exactly as shown: "Next: Ear — Intervals" (the sub-area when there is one). Pure. */
@@ -165,33 +165,3 @@ export const clock = (ms: number): string => {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
-
-/**
- * The workout strip on a screen the block handed the player to (the improvisation studio, the piece coach …): the block's
- * name and the time left in it. At 0 it says the time is up and the take in progress is finishing — the hand-over
- * follows by itself once the take and its feedback are done (App: liveTimeUp), never cutting one.
- */
-export function WorkoutStrip({ lang, name, leftMs, plannedMs, children }: { lang: HandoffLang; name: string; leftMs: () => number; plannedMs: number; children?: ReactNode }) {
-  const tx = HX[lang];
-  const read = useRef(leftMs);
-  read.current = leftMs;
-  const [ms, setMs] = useState(() => leftMs());
-  useEffect(() => {
-    const id = window.setInterval(() => setMs(read.current()), 1000);
-    return () => window.clearInterval(id);
-  }, []);
-  const over = ms <= 0;
-  const frac = plannedMs > 0 ? Math.max(0, Math.min(1, 1 - ms / plannedMs)) : 1;
-  return (
-    <div className={`wk-strip ${over ? 'over' : ''}`} role="timer" data-wk-strip={over ? 'over' : 'on'} style={{ ['--used' as string]: `${frac * 100}%` }}>
-      <span className="wk-strip-name">
-        <bdi dir="auto">{name}</bdi>
-      </span>
-      <span className="wk-strip-time" dir="ltr">
-        {over ? <span className="wk-strip-over">{tx.over}</span> : clock(ms)}
-      </span>
-      {over && <small className="wk-strip-note">{tx.finishing}</small>}
-      {children}
-    </div>
-  );
-}

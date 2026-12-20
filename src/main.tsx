@@ -131,6 +131,9 @@ if (import.meta.env.DEV && location.hash.startsWith('#/dev/glyphs')) {
 } else if (import.meta.env.DEV && location.hash.startsWith('#/dev/lesson')) {
   // Dev-only: the real lesson screen on one item (#/dev/lesson?s=play|count|low|flat|rapid&course=keys&lang=he), for screenshots.
   void import('./ui/dev/LessonGallery').then(({ LessonGallery }) => createRoot(document.getElementById('root')!).render(<LessonGallery />));
+} else if (import.meta.env.DEV && location.hash.startsWith('#/dev/graph')) {
+  // Dev-only: the session graph in the one debrief and the workout map (#/dev/graph?v=piece1|piece6|drill|ear|wm-mid|wm-mid-open|wm-end|wm-end-open&lang=he|en), for screenshots.
+  void import('./ui/dev/GraphGallery').then(({ GraphGallery }) => createRoot(document.getElementById('root')!).render(<GraphGallery />));
 } else if (import.meta.env.DEV && location.hash.startsWith('#/dev/kit')) {
   // Dev-only: the kit's Stage 0 pieces in every state (#/dev/kit?lang=he|en&theme=light|dark), for screenshots.
   void import('./ui/dev/KitGallery').then(({ KitGallery }) => createRoot(document.getElementById('root')!).render(<KitGallery />));

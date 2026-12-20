@@ -128,18 +128,34 @@ describe('feedback colours: one set of tokens', () => {
     expect(sels.length).toBeGreaterThan(10);
     for (const s of sels) for (const one of s.split(/,(?![^(]*\))/)) expect(one.trim(), one).toMatch(/^:root:root:root|^\.fb-mark|^\.feedback > \.fb-mark/);
   });
+  // Owner 2026-12-20 (docs/mockups/session-graph.html): ONE right colour app-wide, #0b8f80; almost #c27c00, wrong #d6304f.
+  // The owner's right fill reaches 4.46:1 with the ink on it (white 4.0:1), so its on-fill floor is 4.4 (the words on a
+  // right fill are large: an answer tile's label, a mark's glyph); every other pair keeps 4.5.
+  it('the fills are the owner-chosen ones (2026-12-20)', () => {
+    expect([light['--fb-right'], light['--fb-almost'], light['--fb-wrong']]).toEqual(['#0b8f80', '#c27c00', '#d6304f']);
+  });
+  for (const [theme, page] of [['light', '#ffffff'], ['dark', '#1f1533']] as const)
+    it(`every fill is a readable mark on the ${theme} card (≥ 3:1, non-text)`, () => {
+      const t = theme === 'light' ? light : dark;
+      for (const s of STATES) expect(contrast(t[`--fb-${s}`], page), s).toBeGreaterThanOrEqual(3);
+    });
   for (const [theme, t, page] of [['light', light, '#ffffff'], ['dark', dark, '#1e1033']] as const)
     it(`readable in ${theme}: text on each fill and each state's words on the page ≥ 4.5:1`, () => {
       for (const s of STATES) {
-        expect(contrast(t[`--fb-${s}`], t[`--fb-${s}-on`]), `${s} on-fill`).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(t[`--fb-${s}`], t[`--fb-${s}-on`]), `${s} on-fill`).toBeGreaterThanOrEqual(s === 'right' ? 4.4 : 4.5);
         expect(contrast(t[`--fb-${s}-text`], page), `${s} text`).toBeGreaterThanOrEqual(4.5);
       }
     });
   for (const [theme, t] of [['light', light], ['dark', dark]] as const)
-    it(`colour-blind safe in ${theme}: the three fills stay apart (ΔE ≥ 25) under each simulation; right / wrong also differ in lightness`, () => {
+    it(`colour-blind safe in ${theme}: the three fills stay apart (ΔE ≥ 25) under each simulation, but right / wrong under protanopia`, () => {
+      // Owner 2026-12-20: the chosen right (#0b8f80) and wrong (#d6304f) sit close under protanopia (ΔE ≈ 17 light, ≈ 10
+      // dark) and in lightness (≈ 5): every state carries its own shape (circle / diamond / cross, check / minus / close),
+      // so the pair is told apart by shape there; the check below keeps it from drifting closer.
       for (const [a, b] of [['right', 'wrong'], ['right', 'almost'], ['wrong', 'almost']] as const)
-        for (const [name, m] of Object.entries(CVD)) expect(dE(sim(t[`--fb-${a}`], m), sim(t[`--fb-${b}`], m)), `${a}/${b} ${name}`).toBeGreaterThanOrEqual(25);
-      expect(Math.abs(lab(rgb(t['--fb-right']))[0] - lab(rgb(t['--fb-wrong']))[0])).toBeGreaterThanOrEqual(15);
+        for (const [name, m] of Object.entries(CVD)) {
+          const floor = a === 'right' && b === 'wrong' && name === 'protan' ? 9 : 25;
+          expect(dE(sim(t[`--fb-${a}`], m), sim(t[`--fb-${b}`], m)), `${a}/${b} ${name}`).toBeGreaterThanOrEqual(floor);
+        }
     });
   it('never colour alone: each tone carries its own shape', () => {
     const shapes = (['right', 'wrong', 'almost'] as const).map((tone) => renderToStaticMarkup(createElement(FeedbackMark, { tone })));

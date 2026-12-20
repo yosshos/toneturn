@@ -192,7 +192,7 @@ describe('5. the level a piece session raises is celebrated by the ONE session-e
     const optOut = walk('src/ui')
       .filter((f) => readFileSync(f, 'utf8').split('<SessionFrame').slice(1).some((t) => /\bownLevelUp\b/.test(t.slice(0, 400))))
       .map((f) => f.replace(/\\/g, '/'));
-    expect(optOut.sort()).toEqual(['src/ui/dev/CreditGallery.tsx', 'src/ui/session/WorkoutDebrief.tsx']);
+    expect(optOut.sort()).toEqual(['src/ui/dev/CreditGallery.tsx', 'src/ui/dev/GraphGallery.tsx', 'src/ui/session/WorkoutDebrief.tsx']);
     // a passed non-Ear round ends on the shared end card with the same host (Ear shows its own in App.tsx)
     expect(readFileSync('src/ui/RoundBrief.tsx', 'utf8')).toMatch(/run\.status === 'passed' && run\.cand\.kind !== 'ear-sprt' && <ExitLevelUp /);
   });

@@ -6,7 +6,9 @@
 
 import { barMastery, troubleBars, writtenMap, type PlanState } from './coach';
 import { writtenBar } from './bps';
-import { accuracyRise, activeInc, activeMinutes, closest, median, sparkOf, type CoreTake, type SparkPoint } from '../sessionSummary';
+import { accuracyRise, activeInc, activeMinutes, closest, median, takeStrip, type CoreTake } from '../sessionSummary';
+import { VERDICT_PROFILES } from '../drills/analyze';
+import type { FrameTake } from '../sessionFrame/model';
 
 type Lang = 'en' | 'he';
 
@@ -244,7 +246,8 @@ export interface PieceSummaryData {
   did: { probe: boolean; from: number; to: number; passages: number };
   pace: 'quick' | 'usual' | null;
   weak: WeakSpot[];
-  spark: { kind: 'acc' | 'tempo'; pts: SparkPoint[] } | null;
+  /** The session graph: each take's result and tempo, and the written bars opened by then (owner 2026-12-20). */
+  strip: FrameTake[];
   mastery: { before: number[]; after: number[] };
   allMic: boolean;
 }
@@ -315,10 +318,23 @@ export function pieceSummary(x: SummaryInput): PieceSummaryData {
     did: { probe: takes.every((t) => t.kind === 'pre') && takes.length > 0, from: takes[0]?.from ?? 0, to: takes[0]?.to ?? 0, passages: passages.size },
     pace,
     weak: weakSpots(takes, end),
-    spark: sparkOf(cores),
+    strip: pieceStrip(cores, takes, before, wm),
     mastery: { before, after },
     allMic: takes.length > 0 && takes.every((t) => t.src === 'mic'),
   };
+}
+
+/** The session graph's takes for a piece: the result on the piece profile ("almost" from its 90 % line, MIDI only), the
+ *  tempo, and the written bars opened so far — those played clean before the session, then every bar a take played (a
+ *  part the plan unlocked but nobody played yet is not opened). */
+function pieceStrip(cores: readonly CoreTake[], takes: readonly SummaryTake[], before: readonly number[], wm: readonly number[]): FrameTake[] {
+  const open = new Set<number>(before.map((m, i) => (m > 0 ? wm[i] ?? i : -1)).filter((i) => i >= 0));
+  const strip = takeStrip(cores, { almostAt: VERDICT_PROFILES.piece.almost });
+  return strip.map((s, k) => {
+    const t = takes[k];
+    for (let b = t.from; b <= t.to; b++) open.add(wm[b] ?? b);
+    return { ...s, bars: open.size };
+  });
 }
 
 /** §2.4: up to three places to work on — bars by wrong notes + 2 × stops (≥ 2; ≥ 1 when none is), then passages that

@@ -7,8 +7,8 @@
 
 import { reachedAt, tempoShare } from '../drills/itemStatus';
 import { isCold } from '../measureSession';
+import { localDayOf } from '../localDay';
 import { oneCount } from '../plural';
-import type { SparkPoint } from '../sessionSummary';
 import { countNoun } from '../plural';
 
 export type Lang = 'en' | 'he';
@@ -73,6 +73,21 @@ export interface FrameToday {
   also?: Bi | null;
 }
 
+/** The session graph (owner 2026-12-20, docs/mockups/session-graph.html): one take (a question, in a lesson) as the
+ *  "This session" strips draw it — its result, its tempo (♩; 0 = untimed; absent = the module has no tempo) and, for a
+ *  piece, the bars opened so far. */
+export type TakeRes = 'clean' | 'almost' | 'miss';
+export interface FrameTake {
+  res: TakeRes;
+  tempo?: number;
+  bars?: number;
+}
+export interface FrameTakes {
+  /** The x axis: takes, or a lesson's questions. */
+  axis: 'take' | 'question';
+  list: FrameTake[];
+}
+
 /** One number of a module without a tempo target (score, accuracy, minutes this week): the facts card's cells. */
 export interface FrameFact {
   id: string;
@@ -125,8 +140,8 @@ export interface Frame {
   today: FrameToday | null;
   next: Bi | null;
   done: boolean;
-  /** The Accuracy tab (sessionSummary.ts sparkOf). */
-  spark: { kind: 'acc' | 'tempo'; pts: SparkPoint[] } | null;
+  /** EXIT: this session's takes for the session graph (sessionSummary.ts takeStrip); null = none recorded. */
+  takes: FrameTakes | null;
   /** The last point fell back to planProgress (a legacy log that does not replay: A6). */
   replayFallback?: boolean;
 }
@@ -155,6 +170,30 @@ export function sessionTicks(n: number): { i: number; date: boolean }[] {
   const out: { i: number; date: boolean }[] = [];
   for (let i = 0; i < n; i++) if (i % step === 0 || i === n - 1) out.push({ i, date: i === 0 || i === n - 1 });
   return out;
+}
+
+/** The learner's days with this material: distinct local days among the sessions drawn (an unreadable time is a day of
+ *  its own). */
+export function sessionDays(sessions: readonly Pick<FrameSession, 'at'>[]): number {
+  return new Set(sessions.map((s, i) => (s.at && !Number.isNaN(Date.parse(s.at)) ? localDayOf(s.at) : `?${i}`))).size;
+}
+
+/** The session graph's switch (owner 2026-12-20): "Across days" from the learner's 2nd day with the material (and then
+ *  first), disabled on day 1, where "This session" opens; ENTRY and a module without the days chart have no "This
+ *  session" or no "Across days". */
+export function graphStart(f: Pick<Frame, 'mode' | 'layout' | 'sessions' | 'takes'>): { tab: 'session' | 'days'; session: boolean; days: boolean } {
+  const days = f.layout.kind !== 'none' && sessionDays(f.sessions) >= 2;
+  const session = f.mode === 'exit' && (f.takes?.list.length ?? 0) > 0;
+  return { tab: days || !session ? 'days' : 'session', session, days };
+}
+
+/** Which "This session" strips a module's takes fill: bars opened (pieces), tempo (when a take was timed), the result
+ *  (always); `untimed` = the tempo strip holds untimed takes (its legend entry). */
+export function graphStrips(t: FrameTakes): { bars: boolean; tempo: boolean; untimed: boolean } {
+  const xs = t.list;
+  const bars = xs.length > 0 && xs.every((x) => x.bars !== undefined);
+  const tempo = xs.some((x) => (x.tempo ?? 0) > 0);
+  return { bars, tempo, untimed: tempo && xs.some((x) => x.tempo === 0) };
 }
 
 /** D1 (owner 2026-12-11): ENTRY shows only at a new session — ≥ COLD_GAP_H since the last take (none = new). */

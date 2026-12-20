@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { Handoff, HANDOFF_HOLD_MS, HANDOFF_S, WorkoutStrip, clock, handoffLine } from '../src/ui/handoff';
+import { Handoff, HANDOFF_HOLD_MS, HANDOFF_S, clock, handoffLine } from '../src/ui/handoff';
+import { WorkoutMap } from '../src/ui/WorkoutMap';
 import { blockSubName } from '../src/ui/Workout';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
@@ -40,13 +41,15 @@ describe('the hand-over bar', () => {
   });
 });
 
-describe('the workout strip', () => {
+describe('the workout map on a screen a block handed the player to', () => {
+  const blocks = [{ id: 'a', area: 'Technique', subs: ['Scales'], minutes: 6 }, { id: 'b', area: 'Improvisation', subs: [], minutes: 5 }];
   it('names the block and its time left; at 0 it says the take is finishing (never cuts one)', () => {
-    const on = renderToStaticMarkup(h(WorkoutStrip, { lang: 'en', name: 'Improvise', leftMs: () => 125_000, plannedMs: 300_000 }));
-    expect(on).toContain('data-wk-strip="on"');
+    const on = renderToStaticMarkup(h(WorkoutMap, { lang: 'en', blocks, at: 1, leftMs: () => 125_000, plannedMs: 300_000 }));
+    expect(on).toContain('data-wm-time="on"');
     expect(on).toContain('2:05');
-    const over = renderToStaticMarkup(h(WorkoutStrip, { lang: 'he', name: 'אלתור', leftMs: () => 0, plannedMs: 300_000 }));
-    expect(over).toContain('data-wk-strip="over"');
+    expect(on).toContain('Improvisation');
+    const over = renderToStaticMarkup(h(WorkoutMap, { lang: 'he', blocks, at: 1, leftMs: () => 0, plannedMs: 300_000 }));
+    expect(over).toContain('data-wm-time="over"');
     expect(over).toContain('מסיימים את הטייק');
     expect(clock(-5)).toBe('0:00');
   });
@@ -78,8 +81,9 @@ describe('source guards: the old layers are gone, the new ones are the only path
   it("the piece coach holds the workout's time-up while a take or its feedback is running (like the studio)", () => {
     expect(read('src/ui/Pieces.tsx')).toMatch(/running \|\| talking \? holdTake\(\)/);
   });
-  it('the strip is rendered by the one app frame, on the screens a block hands over to', () => {
-    expect(app).toContain('<WorkoutStrip');
+  it('the workout map is rendered by the one app frame, on the screens a block hands over to', () => {
+    expect(app).toContain('<WorkoutMap');
+    expect(app).not.toContain('WorkoutStrip');
     expect(app).toMatch(/WORKOUT_STRIP_ROUTES: ReadonlySet<string> = new Set\(\['improv', 'pieces'/);
   });
 });

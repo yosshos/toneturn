@@ -4,11 +4,12 @@
 // goals and "what's left" in the same places, today's point added to the same chart. The action bar is pinned. Mockup
 // docs/mockups/session-frame.html. Props only (the words come from engine/sessionFrame).
 import { useState, type ReactNode } from 'react';
-import { deltaOf, effortLine, footLine, frameHeadline, type Bi, type Frame, type Lang } from '../../engine/sessionFrame/model';
+import { deltaOf, effortLine, footLine, frameHeadline, graphStart, type Bi, type Frame, type Lang } from '../../engine/sessionFrame/model';
 import { BRIEF_ARM_MS } from '../TaskBrief';
 import { useAnyNote } from '../anyNote';
 import { Icon, type IconKey } from '../icons';
-import { AccuracyChart, accTitle } from './AccuracyTab';
+import { Segmented } from '../kit';
+import { graphTitle, SessionStrips } from './SessionGraph';
 import { Goals } from './Goals';
 import { Lead } from './Lead';
 import { HeText } from '../BidiText';
@@ -62,8 +63,9 @@ export interface SessionFrameProps {
 const T = {
   plan: { en: "Today's plan", he: 'התוכנית להיום' },
   result: { en: "Today's result", he: 'מה השתנה היום' },
-  progress: { en: 'Progress', he: 'התקדמות' },
-  accuracy: { en: 'Accuracy', he: 'דיוק' },
+  session: { en: 'This session', he: 'הסשן הזה' },
+  days: { en: 'Across days', he: 'לאורך הימים' },
+  graph: { en: 'Session graph', he: 'גרף הסשן' },
   held: { en: 'held', he: 'נשמר' },
   left: { en: 'Left', he: 'נשארו' },
   start: { en: 'Start', he: 'מתחילים' },
@@ -96,7 +98,11 @@ function leftItems(f: Frame, lang: Lang): { n: string; words: string }[] {
 
 export function SessionFrame({ mode, frame: f, lang, onBack, onStart, onDone, practise, second, doneLabel, overlay, onRefresher, stale, streak, sub, startLabel, extra, offPlan, details, headExtra, data, startData, doneData, ownLevelUp }: SessionFrameProps) {
   const he = lang === 'he';
-  const [tab, setTab] = useState<'progress' | 'acc'>('progress');
+  // the session graph (owner 2026-12-20): "Across days" first from the 2nd day with the material; day 1 opens on "This
+  // session" with "Across days" disabled
+  const g = graphStart(f);
+  const [tab, setTab] = useState<'session' | 'days'>(g.tab);
+  const view = tab === 'session' && g.session ? 'session' : 'days';
   const [more, setMore] = useState(false);
   // ENTRY: a MIDI note after BRIEF_ARM_MS is a Start (A10: nothing counts in before it); the keyboard keys stay with the
   // focused Start button (Enter / Space), as before
@@ -112,9 +118,9 @@ export function SessionFrame({ mode, frame: f, lang, onBack, onStart, onDone, pr
   const ghost = practise ? { label: practise.label, go: practise.go, data: { 'data-sum-practise': '1' } as Record<string, string | undefined>, icon: undefined } : second ? { label: second.label, go: second.go, data: second.data ?? {}, icon: second.icon } : null;
   const foot = f.sessions.length ? footLine(f.totals.sessions, f.totals.minutes, lang) : grid ? '' : he ? `${countNoun(f.units.length, 'תיבות', 'he')}` : `${countNoun(f.units.length, 'bars', 'en')}`;
   const left = leftItems(f, lang);
+  const todayMin = f.today?.effort.minutes ?? 0;
   const nx = f.next?.[lang] ?? null;
   const nxi = nx ? nx.indexOf(':') : -1;
-  const spark = f.spark && f.spark.pts.length >= 2 ? f.spark : null;
   return (
     <main className="sf" dir={he ? 'rtl' : 'ltr'} lang={lang} data-session-frame={mode} data-session-debrief={mode === 'exit' ? '1' : undefined} data-summary-stale={stale ? '1' : undefined} {...data}>
       <header className="sf-top">
@@ -137,57 +143,62 @@ export function SessionFrame({ mode, frame: f, lang, onBack, onStart, onDone, pr
       </header>
       <div className="sf-body">
         {segs.length > 0 && <Lead lang={lang} kicker={mode === 'entry' ? T.plan[lang] : (f.kicker ?? T.result)[lang]} segs={segs} small={small ? <HeText text={small} lang={lang} values /> : undefined} steps={mode === 'entry' ? f.plan?.steps?.map((s) => s[lang]) : undefined} />}
-        {none ? (
-          (f.facts?.length ?? 0) > 0 && (
-            <section className="sf-card sf-facts" data-sf-facts={f.facts!.length}>
-              <dl>
-                {f.facts!.map((x) => (
-                  <div key={x.id} data-sf-fact={x.id}>
-                    <dt>{x.label[lang]}</dt>
-                    <dd>
-                      <bdi dir="ltr">{x.value}</bdi>
-                    </dd>
-                    {x.note && (
-                      <small>
-                        <HeText text={x.note[lang]} lang={lang} values />
-                      </small>
-                    )}
-                  </div>
-                ))}
-              </dl>
-            </section>
-          )
-        ) : (
-        <section className="sf-card" data-sf-chart-card="1">
-          <div className="sf-ch-head">
-            <h3>{tab === 'acc' && spark ? accTitle(spark.kind, lang) : <HeText text={f.scope[lang]} lang={lang} values />}</h3>
-            {tab === 'progress' && last && (
-              <span className="sf-val" dir="ltr" data-sf-value={Math.round(last.ready * 100)}>
-                <bdi dir="ltr">{pct(last.ready)}</bdi>
-                {delta !== null && (
-                  <small>
-                    <bdi dir="ltr">+{delta}</bdi>
-                  </small>
-                )}
-              </span>
-            )}
-          </div>
-          {tab === 'acc' && spark ? <AccuracyChart spark={spark} lang={lang} /> : <ProgressChart frame={f} lang={lang} stale={stale} />}
-          <div className="sf-ch-foot">
-            <span data-sf-foot="1">
-              {foot}
-              {held && ` · ${T.held[lang]}`}
-            </span>
-            <div className="sf-tabs" role="tablist">
-              <button type="button" role="tab" aria-selected={tab === 'progress'} onClick={() => setTab('progress')}>
-                {T.progress[lang]}
-              </button>
-              <button type="button" role="tab" aria-selected={tab === 'acc'} disabled={!spark} onClick={() => spark && setTab('acc')}>
-                {T.accuracy[lang]}
-              </button>
+        {(!none || g.session) && (
+          <section className={`sf-card${view === 'session' ? ' sg' : ''}`} data-sf-chart-card="1" data-sg={view}>
+            <div className="sf-ch-head">
+              <h3>{view === 'session' && f.takes ? graphTitle(f.takes, lang) : <HeText text={f.scope[lang]} lang={lang} values />}</h3>
+              {view === 'days' && last && (
+                <span className="sf-val" dir="ltr" data-sf-value={Math.round(last.ready * 100)}>
+                  <bdi dir="ltr">{pct(last.ready)}</bdi>
+                  {delta !== null && (
+                    <small>
+                      <bdi dir="ltr">+{delta}</bdi>
+                    </small>
+                  )}
+                </span>
+              )}
             </div>
-          </div>
-        </section>
+            {view === 'session' && f.takes ? <SessionStrips takes={f.takes} lang={lang} /> : <ProgressChart frame={f} lang={lang} stale={stale} />}
+            <div className="sf-ch-foot">
+              <span data-sf-foot="1">
+                {view === 'session' ? (todayMin > 0 ? (he ? `${todayMin} דק׳` : `${todayMin} min`) : '') : foot}
+                {view === 'days' && held && ` · ${T.held[lang]}`}
+              </span>
+              {g.session && (
+                <Segmented
+                  size="sm"
+                  role="tablist"
+                  label={T.graph[lang]}
+                  value={view}
+                  onChange={setTab}
+                  options={[
+                    { id: 'session', label: T.session[lang] },
+                    { id: 'days', label: T.days[lang], disabled: !g.days },
+                  ]}
+                  data-sg-switch={g.days ? 'both' : 'session'}
+                />
+              )}
+            </div>
+          </section>
+        )}
+        {none && (f.facts?.length ?? 0) > 0 && (
+          <section className="sf-card sf-facts" data-sf-facts={f.facts!.length}>
+            <dl>
+              {f.facts!.map((x) => (
+                <div key={x.id} data-sf-fact={x.id}>
+                  <dt>{x.label[lang]}</dt>
+                  <dd>
+                    <bdi dir="ltr">{x.value}</bdi>
+                  </dd>
+                  {x.note && (
+                    <small>
+                      <HeText text={x.note[lang]} lang={lang} values />
+                    </small>
+                  )}
+                </div>
+              ))}
+            </dl>
+          </section>
         )}
         {!none && <UnitMap frame={f} lang={lang} />}
         {!none && <DownKey frame={f} lang={lang} />}
