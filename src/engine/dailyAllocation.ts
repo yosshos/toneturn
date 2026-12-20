@@ -326,6 +326,9 @@ export interface CandCell {
   /** The cell's content level against its sub-area's gate (tier − gate; src/ui/dailyPlan.ts): 1 = the frontier (the
    *  sub-area's level + 1), 0 = at the level, < 0 below it. Absent: a course or cell with no sub-area gate. */
   lvl?: number;
+  /** Owner 2026-12-20 (confirm by the harder step): the unconfirmed steps (level ids) a clean take of this cell confirms. The cell
+   *  carries them: picked, it replaces a separate low take of each (CARRIER_NEED, pickCells). */
+  carries?: readonly string[];
 }
 /** The frontier: an offered open cell (never played or in progress) above its sub-area's level. */
 export const isFrontier = (c: Pick<CandCell, 'offered' | 's' | 'lvl' | 'cool'>): boolean => c.offered && !c.cool && c.s < 2 && (c.lvl ?? 0) >= 1;
@@ -347,6 +350,12 @@ export const CONFIRM_TAKE_MINUTES = 1;
 export const REVIEW_SHARE_WITH_FRONTIER = 0.3;
 export const KNOWN_FILL_WITH_FRONTIER = 0;
 export const FRONTIER_NEED = 0.3;
+/**
+ * Confirm by the harder step (owner 2026-12-20, SPEC-LEVEL-TEST-ADAPTIVE §6.6): an unchecked step is confirmed by a clean take of
+ * a step that builds on it, so an open frontier cell that carries some is worth this much more (a guess: a cell and its low
+ * confirmation takes together beat a plain frontier cell, never a due-and-weak one) and the low takes it covers are not served.
+ */
+export const CARRIER_NEED = 0.15;
 /** The key of the week (a product rule, SPEC-DAILY-WORKOUT): its cell gets this much extra need in the one engine. */
 export const WEEK_KEY_BONUS = 0.25;
 
@@ -401,7 +410,7 @@ export function pickCells(cands: readonly CandCell[], axis: string, minutes: num
   const piece = cellPieceBonuses(pool, o.pieceLinks);
   const bc: BudgetCand[] = pool.map((c) => {
     // the frontier rules (REVIEW_SHARE_WITH_FRONTIER): an open cell above its sub-area's level carries FRONTIER_NEED
-    const bonus = (isWeek(c) ? WEEK_KEY_BONUS : 0) + (piece.get(c.key) ?? 0) + (isFrontier(c) ? FRONTIER_NEED : 0);
+    const bonus = (isWeek(c) ? WEEK_KEY_BONUS : 0) + (piece.get(c.key) ?? 0) + (isFrontier(c) ? FRONTIER_NEED : 0) + (c.offered && c.s < 2 && c.carries?.length ? CARRIER_NEED : 0);
     const sub = o.subGap ? subOf(c.rung) : undefined;
     const lg = sub ? o.subGap?.[sub] ?? 0 : 0;
     return {
@@ -470,6 +479,20 @@ export function pickCells(cands: readonly CandCell[], axis: string, minutes: num
       const taken = new Set(ids);
       add(pickBudget(reviews.filter((c) => !taken.has(c.key)).map((c) => byId.get(c.key)!), minutes - used, today, undefined, 0));
     }
+  }
+  // confirm by the harder step: a picked cell that carries unchecked steps replaces the separate low takes of those steps; the
+  // minutes they free go to more open cells (a step whose carrier was not picked keeps its own low take)
+  const carried = new Set(pool.filter((c) => ids.includes(c.key)).flatMap((c) => c.carries ?? []));
+  const dropped = pool.filter((c) => (c.confirm ?? 0) > 0 && c.level !== undefined && carried.has(c.level) && ids.includes(c.key)).map((c) => c.key);
+  if (dropped.length) {
+    for (const k of dropped) ids.splice(ids.indexOf(k), 1);
+    used -= dropped.reduce((n, k) => n + size(k), 0);
+    const gone = new Set(dropped);
+    const open = (): BudgetCand[] => {
+      const taken = new Set(ids);
+      return main.filter((c) => !known.has(c.key) && !taken.has(c.key) && !gone.has(c.key)).map((c) => byId.get(c.key)!);
+    };
+    if (used < minutes) add(pickBudget(open(), minutes - used, today, undefined, Math.max(0, confirmLeft)));
   }
   // the known filler: none while the pool holds a frontier cell (KNOWN_FILL_WITH_FRONTIER)
   const knownRoom = front ? Math.min(KNOWN_FILL_WITH_FRONTIER, minutes - used) : minutes - used;

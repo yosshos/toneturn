@@ -106,7 +106,7 @@ describe('the other readers read the sub-area, not the area', () => {
     expect(app).toMatch(/\?\.subs as Record<string, number \| null> \| undefined\)\?\.\[def\.keySub\] \?\? row\?\.level/);
     expect(app).toMatch(/improvLevelToday\(IMPROV_LEVELS, studioSubLevel\(improvAreaOf/);
     const plan = readFileSync('src/ui/dailyPlan.ts', 'utf8');
-    expect(plan).toMatch(/const doseLevel = \(area: 'time' \| 'touch'\)/);
+    expect(plan).toMatch(/hostLv\.time \?\? -1\) >= 3/);
     expect(plan).not.toMatch(/\(areaTier\.(time|touch) \?\? -1\) >= 3/);
     expect(readFileSync('src/engine/pathLadder.ts', 'utf8')).toMatch(/f\.subLevel !== null && f\.subLevel >= f\.tier/);
     // the one gate: Drills.tsx reads keySubGates, no second fallback of its own

@@ -78,3 +78,26 @@ describe('the frontier in the block pick (owner 2026-12-20)', () => {
     expect(unitNeed({ ...u, level: 6, next: 4 })).toBeLessThanOrEqual(unitNeed({ ...u, level: 4, next: 4 }) + 1e-9);
   });
 });
+
+describe('confirm by the harder step (owner 2026-12-20, SPEC-LEVEL-TEST-ADAPTIVE §6.6)', () => {
+  // an unchecked placed step (a low take, 1 minute) and the frontier cell that builds on it: a clean take of the carrier confirms it
+  const low = (k: number, level: string): CandCell => cell({ rung: `low${k}`, level, i: k, s: 0, lvl: -2, placed: true, confirm: 1, minutes: 4 });
+  const carrier = (k: number, carries: string[]): CandCell => cell({ rung: `new${k}`, i: 10 + k, s: 0, lvl: 1, minutes: 4, ...(carries.length ? { carries } : {}) });
+  it('a picked carrier replaces the separate low takes it confirms', () => {
+    const cs = [low(0, 'step-a'), low(1, 'step-b'), carrier(0, ['step-a', 'step-b']), carrier(1, [])];
+    const ks = pickCells(cs, 'harmony', 8, { day: DAY, confirmMax: 2 });
+    expect(ks.some((k) => /:new0$/.test(k)), 'the carrier is served').toBe(true);
+    expect(ks.some((k) => /:low\d$/.test(k)), 'no separate low take of a carried step').toBe(false);
+  });
+  it('a step no picked carrier covers keeps its own low take', () => {
+    const cs = [low(0, 'step-a'), low(1, 'step-c'), carrier(0, ['step-a']), carrier(1, [])];
+    const ks = pickCells(cs, 'harmony', 8, { day: DAY, confirmMax: 2 });
+    expect(ks.some((k) => /:low0$/.test(k))).toBe(false);
+    expect(ks.some((k) => /:low1$/.test(k))).toBe(true);
+  });
+  it('the carrier outranks a plain frontier cell of the same unit', () => {
+    const cs = [carrier(0, []), carrier(1, ['step-x']), low(0, 'step-x')];
+    const ks = pickCells(cs, 'harmony', 4, { day: DAY, confirmMax: 1 });
+    expect(ks[0]).toMatch(/:new1$/);
+  });
+});

@@ -413,7 +413,9 @@ export function matrixSource(c: Ctx): DaSource | null {
     const confirm = it0.kind === 'rung' && placedBelow && uc.state.get(it0.levelId) === 'unconfirmed' ? uc.covers.get(it0.levelId) ?? 0 : 0;
     // the frontier (src/engine/dailyAllocation.ts isFrontier): the cell's content level against its sub-area's gate
     const lvl = gates ? (it0.kind === 'rung' ? stepOverGate(it0.levelId, gates, tier) : it0.kind === 'lick' ? stepOverGate(null, gates, tier, { sub: 'vocabulary', tier: it0.level ?? 1 }) : undefined) : undefined;
-    return { ...(placedBelow ? { placed: true } : {}), ...(confirm ? { confirm } : {}), ...(lvl !== undefined ? { lvl } : {}), key: cellKey(cell), axis: home ?? '', fam: cellFam(cell), ...(it0.kind === 'rung' ? { level: it0.levelId } : {}), rung: cell.rung, root: cell.root, group: cell.group, i: cell.i, offered: v.ok && !exposure && home !== null, s: cell.need.s, share: cell.need.share, last: cell.need.last, minutes: cell.minutes, ...(cell.need.cool ? { cool: true } : {}), ...(cell.need.due ? { due: cell.need.due } : {}) };
+    // confirm by the harder step: an open cell whose clean take confirms unchecked placed steps carries them
+    const carries = it0.kind === 'rung' && !confirm && cell.need.s < 2 ? uc.confirms(it0.levelId) : [];
+    return { ...(placedBelow ? { placed: true } : {}), ...(confirm ? { confirm } : {}), ...(lvl !== undefined ? { lvl } : {}), ...(carries.length ? { carries } : {}), key: cellKey(cell), axis: home ?? '', fam: cellFam(cell), ...(it0.kind === 'rung' ? { level: it0.levelId } : {}), rung: cell.rung, root: cell.root, group: cell.group, i: cell.i, offered: v.ok && !exposure && home !== null, s: cell.need.s, share: cell.need.share, last: cell.need.last, minutes: cell.minutes, ...(cell.need.cool ? { cool: true } : {}), ...(cell.need.due ? { due: cell.need.due } : {}) };
   });
   const cellsByKey = new Map(cells.map((x) => [cellKey(x), x]));
   const week = dayKeyIfKept(inst, `${c.day}T12:00:00`);
@@ -428,8 +430,9 @@ export function matrixSource(c: Ctx): DaSource | null {
   const improvMode = improvModeOf(tracksOf(c.s, c.course));
   // owner 2026-12-20 (area-level-min-rule §1): a dose is owed from Level 3 in the area or in any sub-area it feeds (Time: Pulse,
   // Subdivision, Odd meters; Touch: Dynamics, Balance, Articulation, Pedal) — a strong sub-area is not held back by the area's minimum
-  const doseLevel = (area: 'time' | 'touch'): number => Math.max(areaTier[area] ?? -1, ...SUB_AREAS.filter((x) => x.area === area).map((x) => gates?.levels?.[x.id] ?? -1));
-  const doseOn = { time: c.course === 'keys' && doseLevel('time') >= 3, touch: c.course === 'keys' && c.midi && doseLevel('touch') >= 3 };
+  const hostLv: Record<string, number> = {};
+  for (const x of SUB_AREAS) hostLv[x.area] = Math.max(hostLv[x.area] ?? -1, gates?.levels?.[x.id] ?? -1);
+  const doseOn = { time: c.course === 'keys' && Math.max(areaTier.time ?? -1, hostLv.time ?? -1) >= 3, touch: c.course === 'keys' && c.midi && Math.max(areaTier.touch ?? -1, hostLv.touch ?? -1) >= 3 };
   // owner 2026-12-20: a learner whose Repertoire is standards only (every track has a tunes repertoire: the jazz-only piano) is planned a
   // Repertoire block from Level 1 (the matrix tier); at Level 0 the area waits. A learner with a pieces track (classical, pop) has the block from the start.
   const repTracks = tracksOf(c.s, c.course).tracks;
