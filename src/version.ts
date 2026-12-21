@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.248.1',
+    date: '2026-12-21',
+    en: ['Piece coach: the first passage of a session now starts with a warm-up below working tempo', 'Piece coach: the coach line shows on screen from the start, with the next step after each take'],
+    he: ['מאמן היצירות: הקטע הראשון בכל אימון נפתח בחימום מתחת לטמפו העבודה', 'מאמן היצירות: שורת המאמן מופיעה על המסך מההתחלה, עם הצעד הבא אחרי כל טייק'],
+  },
+  {
     version: '0.248.0',
     date: '2026-12-21',
     en: ['Play-along now uses the improvisation screen: live lead sheet with a cursor, your line written out after the take, Send to Encore', 'Readable transcripts: laid-back playing written on the beat, swing or straight marked per phrase, grace notes drawn small', 'New rule from level 2 on blues: the blue third crushed into the major third'],
