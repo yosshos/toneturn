@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { routeKey, withCalibrated, type LatencyRoutes } from '../src/engine/latencyRoute';
-import { nextTag, setDefaultOutputForTest } from '../src/audio/outputDevice';
+import { nextTag, setDefaultOutputForTest, setOutputListUnreadForTest, defaultOutputRead } from '../src/audio/outputDevice';
 import { adaptRouteCalibration, LATCH_IDLE_MS, liveRoute, liveRouteMs, liveRouteStatus, saveRouteCalibration, setLatencyEnv, skipRouteCalibration } from '../src/ui/latencyGate';
 import { piano } from '../src/ui/services';
 
@@ -143,5 +143,21 @@ describe('the check never replaces a count-in or a running take', () => {
   it('DrillTake asks only while the take is ready', () => {
     const dt = readFileSync('src/ui/DrillTake.tsx', 'utf8');
     expect(dt).toMatch(/const calNeeded = routeSt === 'needed' && !drill\.untimed && !fakeTakeOn\(\) && phase === 'ready'/);
+  });
+});
+
+describe('owner 2026-12-21: not asked again just because the device list is not read yet (a reload)', () => {
+  it('before the first reading a route calibrated with its device is not "needed"; the reading decides, once', () => {
+    setOutputListUnreadForTest();
+    expect(defaultOutputRead()).toBe(false);
+    expect(liveRouteStatus('midi', KB)).toBe('calibrated'); // provisional: the device behind "default" is unknown yet
+    setDefaultOutputForTest('gA'); // the list is read: the same device as the calibrated one
+    expect(defaultOutputRead()).toBe(true);
+    expect(liveRouteStatus('midi', KB)).toBe('calibrated');
+  });
+  it('a really different device, once read, asks (once)', () => {
+    setOutputListUnreadForTest();
+    setDefaultOutputForTest('gZ');
+    expect(liveRouteStatus('midi', KB)).toBe('needed');
   });
 });

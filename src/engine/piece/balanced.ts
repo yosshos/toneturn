@@ -643,15 +643,17 @@ export function balancedRep(s: PlanState, task: Task, res: RepResult, clean: boo
     const c = base.find((x) => x.from === nf0 && x.to === nt0);
     if (c && !(c.from === task.from && c.to === task.to)) ev.push({ k: 'newChunk', chunk: c.id });
   }
-  // F3 (owner 2026-12-12): the last part is in — said once a piece (kept on the plan: a plan already in this phase hears it
-  // after its next take)
-  if (st.opened >= st.units.length && st.units.length >= 2 && !st.allOpenSaid) {
-    st.allOpenSaid = true;
-    ev.push({ k: 'allOpen', target: s.target });
-  }
   // what comes next, in one line (the screen's coach line)
   const nx0 = engineOf(cloneBps(st)).next(remaining(st));
   const nt = taskOf(s, nx0);
+  // F3 (owner 2026-12-12): the last part is in — said once a piece (kept on the plan: a plan already in this phase hears it
+  // after its next take). Owner 2026-12-21 ("from now the whole piece to 156", then bars 36–38 at 112): the line promises
+  // the whole piece, so it is said only when the take it comes with IS the whole piece, at the tempo that take asks —
+  // announced = served, from the one plan object; until then it waits (allOpenSaid stays unset).
+  if (st.opened >= st.units.length && st.units.length >= 2 && !st.allOpenSaid && nt.from === 0 && nt.to === Math.max(...bases(s).map((c) => c.to))) {
+    st.allOpenSaid = true;
+    ev.push({ k: 'allOpen', target: s.target, tempo: nt.tempo });
+  }
   // (its bars as the piece has them; the segment and the reasons are the scheduler's)
   const nx = takeOut(st, nx0);
   const tp = takeOut(st, t);

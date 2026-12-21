@@ -252,6 +252,7 @@ function StaffScore({
   live: liveProp,
   cursorSource,
   played: playedProp,
+  holdRoom = false,
   sung,
   hideNotes = false,
   units: unitsProp,
@@ -361,6 +362,12 @@ function StaffScore({
    * instead (MIDI, in the drawing's pitch) — drawn beside it on the staff, with its accidental and ledger lines.
    */
   played?: Map<number, number[]>;
+  /**
+   * Owner 2026-12-21 (the page scrolled up and back down in the middle of a take, the cursor lagged): the room for played heads
+   * re-lays the whole drawing out (VexFlow: hundreds of ms on a long piece) and the drawing's scroll went back to the passage's
+   * start. While a take runs (holdRoom) the room stays as it was; it is taken once, when the take is over.
+   */
+  holdRoom?: boolean;
   /** SPEC-SUNG-TIME §4.6: the sung line and each note's window bar, under the heads. */
   sung?: SungOverlay;
   /** Ear and memory items while singing: an empty staff (the notes are drawn but hidden, so nothing moves on reveal). */
@@ -409,7 +416,10 @@ function StaffScore({
   const labelKey = labels ? [...labels.entries()].map(([k, v]) => `${k}:${v}`).join(',') : '';
   // coordinator 2026-12-21 (staff part 4): the notes a played (wrong) head is drawn beside get room for it — the drawing
   // is laid out again once, when a take's review shows its played heads (the old drill staff's roomOf)
-  const roomKey = played?.size ? [...played.entries()].filter(([, ms]) => ms.length).map(([k]) => k).sort((a, b) => a - b).join(',') : '';
+  const roomKeyNow = played?.size ? [...played.entries()].filter(([, ms]) => ms.length).map(([k]) => k).sort((a, b) => a - b).join(',') : '';
+  const roomHeld = useRef('');
+  if (!holdRoom) roomHeld.current = roomKeyNow;
+  const roomKey = roomHeld.current;
   const room = useMemo(() => (roomKey ? new Set(roomKey.split(',').map(Number)) : undefined), [roomKey]);
   const layout = useMemo(() => layoutPiece(piece), [piece]);
   const last = Math.min(layout.length - 1, to ?? layout.length - 1);
@@ -417,7 +427,10 @@ function StaffScore({
   const ref = useRef<HTMLDivElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   // the geometry belongs to the piece it was measured on: a new piece with more bars must not read the old one's
-  const [drawn, setDrawn] = useState<{ geo: ScoreGeometry; piece: Piece } | null>(null);
+  const [drawn, setDrawn] = useState<{ geo: ScoreGeometry; piece: Piece; /** Drawn again for the played heads' room only: the same passage, the scroll stays. */ roomOnly?: boolean } | null>(null);
+  const drawSig = useRef('');
+  const drawnRef = useRef<typeof drawn>(null);
+  const roomSeen = useRef<ScoreGeometry | null>(null);
   const geo = drawn && drawn.piece === piece ? drawn.geo : null;
   const [failed, setFailed] = useState(false);
   // A phone (phoneSystem): reading ahead is the skill — one staff keeps two bars a system, a grand staff as many as keep
@@ -442,7 +455,12 @@ function StaffScore({
         if (look === 'card') cropCard(el.querySelector('svg'), geo, grand);
         // a later run that draws clears the text fallback of an earlier failed one
         setFailed(false);
-        setDrawn({ geo, piece });
+        const sig = `${from}|${last}|${perLine}|${octaveClef}|${units ?? ''}|${repeats ?? ''}|${timeSig}|${grand}|${staffClef}|${look}|${labelKey}|${perc ? 1 : 0}|${chordRow ? 1 : 0}`;
+        const roomOnly = drawSig.current === sig && !!drawnRef.current && drawnRef.current.piece === piece;
+        drawSig.current = sig;
+        const d = { geo, piece, ...(roomOnly ? { roomOnly: true } : {}) };
+        drawnRef.current = d;
+        setDrawn(d);
         onStatus?.('drawn');
       })
       .catch(() => {
@@ -739,6 +757,11 @@ function StaffScore({
   useLayoutEffect(() => {
     const box = wrap.current;
     if (!box || !geo) return;
+    // a drawing made again only for the played heads' room is the same passage: the score stays where it is
+    if (drawn?.roomOnly && roomSeen.current !== geo) {
+      roomSeen.current = geo;
+      return;
+    }
     sysRef.current = -1;
     const i = Math.max(0, (rangeFrom ?? from) - from);
     const g = geo.bars[i];

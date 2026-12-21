@@ -285,7 +285,7 @@ export type CoachEvent =
   /** A run of the surrounding bars `from`–`to` at `tempo`, a likely success, then back. */
   | { k: 'zoomOut'; from: number; to: number; tempo: number; /** F1 (owner 2026-12-12): the run is much slower than the passage just played clean — that passage (`prev`, its last ♩), the bars that set the run's tempo (`weak`, written bars) and whether the run is the whole piece. */ prev?: { from: number; to: number; tempo: number }; weak?: [number, number]; whole?: boolean; /** Owner 2026-12-13 (the Minuet: a run at ♩110 after ♩140 with no reason): the run is this session's declared warm-up (F6) — the tempo the next run goes back to. */ warmTo?: number }
   /** F3 (owner 2026-12-12): the last part just opened (or a plan already there, once): from here the whole piece rises to ♩`target`. Once a piece (BpsState.allOpenSaid). */
-  | { k: 'allOpen'; target: number }
+  | { k: 'allOpen'; target: number; /** The tempo of the whole-piece take that comes with the line (the next take is that run). */ tempo: number }
   /** Bars `from`–`to` rest for now (they open tomorrow's session, or come back after other work); next `nextFrom`–`nextTo`. */
   | { k: 'park'; from: number; to: number; nextFrom: number; nextTo: number };
 

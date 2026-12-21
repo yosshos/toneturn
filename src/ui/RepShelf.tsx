@@ -444,8 +444,14 @@ export function repPageLines(sp: RepPieceLike, lang: Lang, now = Date.now()): { 
   const short = lv !== null ? `${levelWord(lv, lang)} · ${bpm(u)}` : bpm(u);
   if (st.state === 'refresh') return { state: he ? 'מוכנה לרענון · נגינה קרה אחת, כ־5 דק׳' : 'Ready for a refresh · one cold run, about 5 min', short: he ? 'לרענון' : 'Refresh', kind: 'refresh', need: null };
   if (st.state === 'kept') return { state: [he ? 'נשמרת' : 'Kept', st.lastCold ? (he ? `נגינה קרה ${daysAgo(st.lastCold, lang, now)}` : `cold run ${daysAgo(st.lastCold, lang, now)}`) : null, levelPart].filter(Boolean).join(' · '), short, kind: 'kept', need: nextPart };
+  // owner 2026-12-21 (Repertoire rose with a piece "I did not finish"): a clean whole run BELOW the target tempo counts at a
+  // lower level (§2.4) but is not "learned" (that is the target tempo): it says what it counts as and how far from the target
+  if (belowTarget(u) && lv !== null) return { state: [he ? `נספרת ב${levelWord(lv, lang)}` : `Counts at ${levelWord(lv, lang)}`, he ? `${bpm(u)} מתוך ${target}` : `${bpm(u)} of ${target}`].join(' · '), short, kind: 'learned', need: nextPart };
   return { state: [he ? 'נלמדה' : 'Learned', levelPart].join(' · '), short, kind: 'learned', need: nextPart };
 }
+
+/** A clean whole run under the target tempo (u < 1): credited, not "learned at the target". */
+export const belowTarget = (u: number | null): boolean => u !== null && u < 1 - 1e-9;
 
 /** §6 "After a run": the take that made the piece learned, or raised its credited level, says so in one line —
  *  "Learned at ♩120 · Level 4 piece". Null when the take changed neither. */
@@ -456,6 +462,8 @@ export function afterRunLine(before: Pick<RepState, 'state' | 'tierHW' | 'u'>, a
   if (!newly && !rose) return null;
   const bpm = `${LRI}♩${Math.round(after.u * target)}${PDI}`;
   const lv = after.tierHW !== null && after.tierHW >= 1 ? after.tierHW : null;
+  // (below the target tempo: what the run counts as, and how far from the target — never "learned")
+  if (belowTarget(after.u) && lv !== null) return lang === 'he' ? `נספרת ב${levelWord(lv, 'he')} · ${bpm} מתוך ${target}` : `Counts at ${levelWord(lv, 'en')} · ${bpm} of ${target}`;
   return lang === 'he' ? `נלמדה ב־${bpm}${lv !== null ? ` · יצירה ב${levelWord(lv, 'he')}` : ''}` : `Learned at ${bpm}${lv !== null ? ` · ${levelWord(lv, 'en')} piece` : ''}`;
 }
 

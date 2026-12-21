@@ -95,6 +95,13 @@ One rule now holds for every task that spans more than one base chunk (a join, t
   piled in one bar, never turning a take clean).
 - **Repeats** (owner: no sign, no warning): the written repeat barlines and voltas are drawn at every level; from a bar
   before the jump the marker speaks in words ("↩ back to bar 1, 2nd time") and the bar played next is outlined.
+  **Owner decision 2026-12-21 (written out, display only):** the score on screen is drawn in PLAYING order, fully written out:
+  a repeated bar is drawn again, so the cursor and the scroll only ever move forward - never back to the start of a repeat
+  and down again in the middle of a take. A small label at the joint (repeats.ts: "back to bar 1, 2nd time", "2nd ending")
+  says where in the printed score the player is; printed bar numbers stay as printed. Bars, ids, grading and the take's
+  bars are unchanged. (The Piece is already in playing order - score.ts performanceOrder; the jump to the top of a take
+  that the owner saw came from the drawing being laid out again mid-take for the played heads' room, which reset the
+  scroll to the passage's start: the room is now taken once, when the take is over.)
 
 ## 6. Phases
 
