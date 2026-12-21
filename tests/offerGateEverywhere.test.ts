@@ -15,7 +15,6 @@ import { techQueue } from '../src/engine/ladderFacts';
 import { sightDrill } from '../src/engine/channelPlan';
 import { drumStyleBlock } from '../src/engine/drills/drumStyleBlock';
 import { improvLevelToday, workoutGame } from '../src/engine/workout2';
-import { randomChallenge } from '../src/engine/improvRules';
 import { strengthenDrills, type MasteryCtx } from '../src/engine/pathMastery';
 import { todaysLick } from '../src/engine/vocab';
 import { IMPROV_LEVELS } from '../src/engine/charts';
@@ -145,7 +144,6 @@ function runAll(L: Learner): { sel: string; id: string; lickLevel?: number; own?
   if (lvId) out.push({ sel: 'improv.level', id: `improv:${lvId}`, ...(SUB_NODES.has(`improv:${lvId}`) ? { sub: true } : {}) });
   // every improvisation level the gate lets through (ImprovStudio's preselect reads the same verdict)
   for (const l of IMPROV_LEVELS) if (improvOffered(l.id, L.inst, items)) out.push({ sel: 'improv.level', id: `improv:${l.id}`, ...(SUB_NODES.has(`improv:${l.id}`) ? { sub: true } : {}) });
-  out.push({ sel: 'improv.random', id: `challenge:${randomChallenge(5, () => 0.5).level}` });
   const libLicks = LICKS.filter((l) => lickOffered(l, undefined, L.inst, items, 'licks.today', L.tier));
   const tl = todaysLick(libLicks, { mine: LICKS.map((l) => l.id) } as never, items, new Date(`${DAY}T12:00:00`));
   if (tl) out.push({ sel: 'licks.today', id: `lick:${tl.id}`, lickLevel: tl.level, ...(SUB_NODES.has(`lick:${tl.id}`) ? { sub: true } : {}) });
@@ -165,7 +163,7 @@ describe('offer gate everywhere: every registered selector, nine learners', () =
     it(`${L.name}: no substitution material before the plain ii–V–I, nothing above the ceiling, no blues lick or level before the blues scale`, () => {
       const got = runAll(L);
       const sels = new Set(got.map((x) => x.sel));
-      for (const s of ['key.matrix', 'key.session', 'drills.hub', 'coach.start', 'drills.inKey', 'workout.game', 'improv.random']) expect(sels, `${L.name}: ${s} returned something`).toContain(s);
+      for (const s of ['key.matrix', 'key.session', 'drills.hub', 'coach.start', 'drills.inKey', 'workout.game']) expect(sels, `${L.name}: ${s} returned something`).toContain(s);
       for (const x of got) {
         expect(pastPlain(x.id), `${L.name}: ${x.sel} offered ${x.id} before the plain ii–V–I`).toBe(false);
         expect(x.sub ?? false, `${L.name}: ${x.sel} offered ${x.id} (substitution material) before the plain ii–V–I`).toBe(false);
@@ -227,9 +225,9 @@ function bodyOf(src: string, fn: string): string | null {
 
 describe('offer-gate-registry: every selector registered, every registered selector reaches the gate', () => {
   const ids = new Set(SELECTORS.map((s) => s.id));
-  it('45 selectors (46 of PM §15.4 + da.piece, the library piece in the Repertoire block, minus dose.ear: the level test by-ear check retired with SPEC-LEVEL-TEST-ADAPTIVE, minus legacy.workout: engine/workout.ts deleted 2026-12-20), unique ids', () => {
-    expect(SELECTORS.length).toBe(45);
-    expect(ids.size).toBe(45);
+  it('44 selectors (46 of PM §15.4 + da.piece, the library piece in the Repertoire block, minus dose.ear: the level test by-ear check retired with SPEC-LEVEL-TEST-ADAPTIVE, minus legacy.workout: engine/workout.ts deleted 2026-12-20, minus improv.random: Play-along\'s random challenge deleted 2026-12-21), unique ids', () => {
+    expect(SELECTORS.length).toBe(44);
+    expect(ids.size).toBe(44);
   });
   it('every registered binding exists (unless planned)', () => {
     for (const s of SELECTORS) {

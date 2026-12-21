@@ -789,11 +789,11 @@ export function improvStageFamily(): FamilyDef {
  * W5 (§5.4): a stage's lick cards count the learner's own pool only — the licks played at all or chosen (vocab.lickPool),
  * by id; an empty pool counts none (never the whole library). Other drills are returned as they are.
  */
-export function withLickPool(d: Drill, poolIds: readonly string[]): Drill {
+export function withLickPool(d: Drill, poolIds: readonly string[], /** lick-new-key: per lick, its closed keys (vocab.closedKeys, the same source Play-along read). */ closed?: Record<string, number[]>): Drill {
   if (d.spec.family !== STAGE_FAMILY || !d.goal.improv) return d;
   // (B11: a round with the lick duty counts the same pool)
   if (!d.goal.improv.cards.some((c) => /lick/.test(c)) && !d.goal.stage?.constraints?.some((c) => c.id === 'duty-lick')) return d;
-  return { ...d, goal: { ...d.goal, improv: { ...d.goal.improv, licks: [...poolIds] } } };
+  return { ...d, goal: { ...d.goal, improv: { ...d.goal.improv, licks: [...poolIds], ...(closed ? { closed } : {}) } } };
 }
 
 /** Is this an unseen / fresh-content stage (its take draws new material from the salt)? */

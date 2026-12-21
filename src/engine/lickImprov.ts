@@ -6,11 +6,7 @@ import { parseChart, type ChartStyle } from './charts';
 import { lickBand, lickBandStyle, lickChart, type Lick } from './licks';
 import { spansOfChart } from './ruleCards';
 import { lickFits } from './vocab';
-import type { RuleSet } from './improvRules';
 import { STANDARDS, chartText } from './standardsLib';
-
-/** The rules of a chart opened for today's lick. */
-export const TODAYS_LICK_RULES: RuleSet = { note: null, interval: null, rhythm: null, shape: null, vocab: 'todays-lick', extra: null };
 
 /** The lick's progression in a key, repeated to at least 8 bars (with an empty bar of the last chord between rounds). */
 export function lickImprovChart(l: Lick, key: number): { text: string; style: ChartStyle; bpm: number; bars: number } {

@@ -29,7 +29,7 @@ import { AssignMark, ItemHead, StatusLadder, TodayMark, type WhereChip } from '.
 import { assignedKeys, itemKey, useMyAssigns, useTeaching } from './itemAssigns';
 import type { WayIn } from './practiceRoutes';
 import { BidiText } from './BidiText';
-import { lickImprovChart, lickInRepertoire, TODAYS_LICK_RULES } from '../engine/lickImprov';
+import { lickImprovChart, lickInRepertoire } from '../engine/lickImprov';
 import type { MyChart, VocabCtx } from './Charts';
 import { localDayOf } from '../engine/localDay';
 import { standardById, chartText } from '../engine/standardsLib';
@@ -183,7 +183,7 @@ export function VocabLicks({ lang, settings, items, onSettings, at, onAt, onBack
     const grid = lickGrid(l, inst, items);
     const improvise = (k: number) => {
       const c = lickImprovChart(l, k);
-      onImprovise?.({ id: `lick-${l.id}-${Date.now()}`, title: `${l.name[lang]} · ${kName(k, isMinorLick(l))}`, text: c.text, style: c.style, bpm: c.bpm, rules: TODAYS_LICK_RULES, lick: l.id });
+      onImprovise?.({ id: `lick-${l.id}-${Date.now()}`, title: `${l.name[lang]} · ${kName(k, isMinorLick(l))}`, text: c.text, style: c.style, bpm: c.bpm, lick: l.id });
     };
     return (
       <main className="panel-screen lk-screen" data-licks="lick" data-vocab="lick" data-lick={l.id}>
@@ -271,7 +271,7 @@ export function VocabLicks({ lang, settings, items, onSettings, at, onAt, onBack
                     className="link"
                     onClick={() => {
                       const sc = standardById(f.id)!;
-                      onImprovise?.({ id: `lick-${l.id}-${f.id}-${Date.now()}`, title: `${f.name} · ${l.name[lang]}`, text: chartText(sc), style: sc.style, bpm: sc.bpm, std: sc.id, rules: TODAYS_LICK_RULES, lick: l.id });
+                      onImprovise?.({ id: `lick-${l.id}-${f.id}-${Date.now()}`, title: `${f.name} · ${l.name[lang]}`, text: chartText(sc), style: sc.style, bpm: sc.bpm, std: sc.id, lick: l.id });
                     }}
                     data-lick-fit={f.id}
                   >

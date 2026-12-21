@@ -125,7 +125,8 @@ describe('Play-along (§4, §9.9): free play with the band, in Tools, ungraded',
     const at = app.indexOf('onImprov={(score, bpm) => {');
     expect(at).toBeGreaterThan(0);
     const body = app.slice(at, app.indexOf('}}', at));
-    expect(body).toMatch(/submitAssign\(score, \{ bpm, rules: true \}\)/);
+    // a rules assignment the stage engine does not serve is handed in as free play (owner 2026-12-21: no rule checked)
+    expect(body).toMatch(/submitAssign\(score, \{ bpm, rules: false \}\)/);
     for (const w of ['recordRatingEvents', 'writeBlockTake', 'recordChorus', 'improvBest', 'recordCompletion', 'challengeBest']) expect(body, w).not.toContain(w);
   });
 });

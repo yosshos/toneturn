@@ -310,7 +310,7 @@ import { referenceOf } from '../content/references';
 import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
 import { GROUP_NAME, KeyGrid, KeyPage, ViewSwitch, type PracticeView } from './PracticeKeys';
-import { lickPool, lickPoolIds } from '../engine/vocab';
+import { closedKeys, lickPool, lickPoolIds } from '../engine/vocab';
 import { lineLicksSteps } from '../engine/licks';
 import { PlaceSpark } from './PlaceSpark';
 import type { CourseId } from '../engine/courses';
@@ -2846,7 +2846,9 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     if (!base || base.spec.family !== 'k-istage') return base;
     if (poolFreeze.current?.base === base && poolFreeze.current.pick === rulePick) return poolFreeze.current.d;
     const picked = rulePick && base.goal.stage ? pickedRulesDrill(base, rulePick.ids, ruleOpts(base)) : base;
-    let d = withLickPool(picked, rulePick?.lick && picked.goal.stage?.constraints?.some((c) => c.id === 'duty-lick') ? [rulePick.lick] : (lickIds ?? []));
+    const pool = rulePick?.lick && picked.goal.stage?.constraints?.some((c) => c.id === 'duty-lick') ? [rulePick.lick] : (lickIds ?? []);
+    // lick-new-key: each pool lick's closed keys (the learner's items, as Play-along's vocab.closed was)
+    let d = withLickPool(picked, pool, Object.fromEntries(pool.map((id) => [id, closedKeys(items, id)])));
     // B11 dev preview (never in a build): `?con=steps,density` opens the stage as a round under those constraints, for
     // the design review's screenshots of the entry and the debrief
     if (import.meta.env.DEV) {

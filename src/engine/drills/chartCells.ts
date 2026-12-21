@@ -31,13 +31,11 @@ export interface ChartCell {
   landed?: { name: string; hit: boolean } | null;
   /** While the take runs: a dot per note played in the bar (chord tone / tension / outside). */
   dots?: NoteRole[];
-  /** A small line under the chord (the chart player's bar scale). */
+  /** A small line under the chord (the bar's scales, as text). */
   note?: string;
   /** The scale rotation: the scale under each chord of the bar, in its family's colour with the family's tag (drawn in
    *  place of `note`). */
   scales?: { root: string; name: string; tag: string; fam: string }[];
-  /** The note was chosen by the player (a bar scale set by hand), not the default. */
-  noteSet?: boolean;
   /** SPEC-LICKS-IN-IMPROV §4 (phase 4): a lick of mine was found in this bar (after the take), or today's lick fits here
    *  (before it). A small mark only: no sound, no popup. */
   lick?: 'found' | 'fits';

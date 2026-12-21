@@ -104,8 +104,9 @@ import { MySongScreen } from './lazyScreens';
 import { setPendingScore } from './pendingScore';
 import { ChartsScreen } from './lazyScreens'; import type { MyChart, VocabCtx } from './Charts';
 import { chartOfRulesRef } from './ImprovRules';
-import { STAGE_FAMILY } from '../engine/improv/stageLadder';
+import { challengeStageTake } from '../engine/improv/challengeTake';
 import { varyAcquired } from '../engine/drills/variation';
+import { plainStageDrill } from '../engine/drills/variationAxes';
 import { PracticeLogSheet } from './lazyScreens';
 import { makeLogResult, type LogKind } from '../engine/practiceLog';
 import { IntakeScreen } from './lazyScreens';
@@ -415,7 +416,7 @@ import { tuneBassSpec, tuneDrumText, tuneGuitarSpec } from '../engine/realTunes'
 import { realTuneById } from '../content/realMusic';
 import { ownSongKind } from '../engine/drills/drumSong';
 import { chartKind } from '../engine/drills/chartDrills';
-import { licksThatFit, lickImprovChart, TODAYS_LICK_RULES } from '../engine/lickImprov';
+import { licksThatFit, lickImprovChart } from '../engine/lickImprov';
 import { channelGroup, channelXp, courseOfInstrument, MEMORY_XP, noteChannelWeek, profileOf, strongOf, takeChannelOf } from '../engine/channelPlan';
 import type { Channel } from '../engine/drills/channel';
 import { setPreferredMic } from '../speech/mic';
@@ -2449,6 +2450,18 @@ export function App() {
       return true;
     }
     if (a.kind === 'chart' && a.ref?.startsWith('rules:')) {
+      // Owner 2026-12-21 (Play-along is free play only; rules live in Drills › Improvisation): on the piano, a challenge the
+      // stage engine serves runs as the stage take with the challenge's rules, handed in as a drills run (clean / takes)
+      if (improvInDrills(s.activeCourse)) {
+        const d = challengeStageTake(a.ref, { acquired: (x) => varyAcquired(progress.drillItems?.[plainStageDrill(x).itemId], 0, Date.now()) });
+        if (d) {
+          beginRun({ origin: 'drills', label: 'technique-assign', drillFrom: 'assign', chartQueue: [d] });
+          go('drills');
+          return true;
+        }
+      }
+      // not served by the stage engine (other courses; most challenges' rules are not stage rules yet): the chart opens in
+      // Play-along, free play, and the take is handed in as free play (no rule was checked)
       const c = chartOfRulesRef(a.ref, s.uiLang);
       if (c) {
         chartInit.current = c;
@@ -7294,8 +7307,6 @@ export function App() {
           onChange={updateSettings}
           onBack={() => backToRep(() => go(toolFrom.current))}
           onMixer={openMixer}
-          // the rules panel's textures and hand rules: the Drills gate (an improvisation stage acquired)
-          ruleAcquired={() => Object.values(progress.drillItems ?? {}).some((st) => st.family === STAGE_FAMILY && varyAcquired(st, 0, Date.now()))}
           vocab={vocabCtx()}
           // SPEC-CHART-PLAYER Q4 (owner 2026-12-15): the chart player is Jam: the player's own tempo, no coach and NO credit.
           // Its comping-by-ear and free improvisation takes write no row, XP, rating or style time; credited chart practice
@@ -7306,8 +7317,9 @@ export function App() {
             go('drills');
           }}
           onImprov={(score, bpm) => {
-            // an "improvise under rules" assignment: the take is the submission (a hand-in, not credit)
-            if (activeAssign.current?.a.kind === 'chart' && activeAssign.current.a.ref?.startsWith('rules:')) submitAssign(score, { bpm, rules: true });
+            // an "improvise under rules" assignment the stage engine does not serve: the free take is the submission (a
+            // hand-in, not credit; no rule was checked, owner 2026-12-21)
+            if (activeAssign.current?.a.kind === 'chart' && activeAssign.current.a.ref?.startsWith('rules:')) submitAssign(score, { bpm, rules: false });
             // SPEC-IMPROV-FOLD §4 (owner 2026-12-20): the chart player is Play-along: ungraded, no rating, XP, block take or
             // best on any chart (the ladder's charts are graded as engine takes, Drills › Improvisation)
           }}
@@ -7354,7 +7366,7 @@ export function App() {
           onImproviseLick={(l, key) => {
             // SPEC-LICKS-IN-IMPROV §5.4: the lick's progression in the key, today's lick = this lick
             const c = lickImprovChart(l, key);
-            chartInit.current = { id: `lick-${l.id}-${Date.now()}`, title: `${l.name[s.uiLang]} · ${keyNameOf(key, !!isMinorLick(l))}${isMinorLick(l) ? 'm' : ''}`, text: c.text, style: c.style, bpm: c.bpm, rules: TODAYS_LICK_RULES, lick: l.id };
+            chartInit.current = { id: `lick-${l.id}-${Date.now()}`, title: `${l.name[s.uiLang]} · ${keyNameOf(key, !!isMinorLick(l))}${isMinorLick(l) ? 'm' : ''}`, text: c.text, style: c.style, bpm: c.bpm, lick: l.id };
             toolFrom.current = 'drills';
             go('charts');
           }}

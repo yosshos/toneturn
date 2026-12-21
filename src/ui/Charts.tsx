@@ -2,15 +2,15 @@
 // along. Charts are kept in the settings (synced with the profile). Templates are free progressions, not songs.
 
 import { Icon } from './icons';
+import { Button } from './kit';
 import { useClockBeat, useTakeClock } from './useTakeClock';
 import type { NoteEvent } from '../engine/lesson';
-import { debrief } from '../engine/improvCoach';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { RHYTHMS, RHYTHM_NAME, STRIDES, VOICINGS, VOICING_NAME, chartKind, type ChartMode, type ChartVoicing, type CompRhythm } from '../engine/drills/chartDrills';
 import { CHART_STYLES, CHART_TEMPLATES, STYLE_NAME, chartBacking, chordAtBeat, parseChart, sliceChart, transposeChart, type ChartStyle } from '../engine/charts';
 import type { Settings } from '../storage/progress';
 import { piano, SIMULATED } from './services';
-import { framesFromNotes, improvReportBy, type ImprovReport } from '../engine/perform';
+import { framesFromNotes, improvReportBy } from '../engine/perform';
 import { BleedGate } from '../engine/bleed';
 import { BrowserPitchCapture } from '../speech/pitchCapture';
 import type { SungFrame } from '../engine/sing';
@@ -18,10 +18,8 @@ import { useHeadphones } from './Perform';
 import { segmentNotes } from '../engine/memory';
 import { midi } from '../speech/midi';
 import { keysByMidi } from '../speech/inputSource';
-import { MODE_NAMES, type ModeId } from '../engine/modes';
-import { chordScales } from '../engine/voicing';
-import { BAR_SCALES, RULE_NAME, challengeOf, checkRules, type PlayedNote, type RuleSet, type RulesReport } from '../engine/improvRules';
-import { LeadSheetImport, RulesPanel } from './ImprovRules';
+import type { PlayedNote } from '../engine/improvRules';
+import { LeadSheetImport } from './ImprovRules';
 import { improvCaptureOpts } from '../engine/drills/bassNiche';
 import { irealStyle, type LeadSheet } from '../engine/leadsheet';
 import { ListenIcons, ListenOriginal } from './ListenOriginal';
@@ -61,16 +59,13 @@ export interface MyChart {
   text: string;
   style: ChartStyle;
   bpm: number;
-  /** Improvising under rules (owner 2026-11-08): a scale per chart bar (absent = the chord's usual scale) and the rules. */
-  scales?: Record<number, ModeId>;
-  rules?: RuleSet;
   /** The tune from an imported lead sheet (b = beat, d = length in beats, m = MIDI): the head, played before the solo. */
   melody?: { b: number; d: number; m: number }[];
   /** An improvisation level this chart came from (best scores are kept per level). */
   level?: string;
   /** The standard (standards.ts id) this chart came from: its reference recordings are linked (owner 2026-11-11). */
   std?: string;
-  /** Opened from a lick page ("use it in improvisation"): today's lick is this lick (phase 4). */
+  /** Opened from a lick page ("use it in improvisation"): this lick, marked on the bars where it fits (phase 4). */
   lick?: string;
 }
 
@@ -82,7 +77,6 @@ import { ChartTake } from './ChartTake';
 import { LiveLeadSheet, TakeTranscript, encoreSender, usePhraseBook, type PhraseBook } from './ImprovTranscript';
 import { useTxColours } from './ChartPrefs';
 import { chartKeyOf, openGoal } from '../engine/improv/transcript';
-import { pickableForChart } from '../engine/drills/variationAxes';
 import type { EncoreSrc } from '../engine/improv/sendToEncore';
 import { moved, refHome } from '../engine/stdKey';
 import { fifthsOf } from '../engine/piece/fromChart';
@@ -90,14 +84,9 @@ import { classifyNotes, type CapturedNote } from '../engine/improv/stageMeasure'
 import type { PassLike } from '../engine/practice/keyState';
 export { firstRootPc };
 
-const RX = {
-  en: { rules: 'Rules', notes: 'Notes', intervals: 'Intervals', rhythm: 'Rhythm', free: 'Free', barScale: 'Scale for bar', auto: 'Auto', result: 'Rules kept', where: 'Bars with breaks are marked', midi: 'MIDI keyboard' },
-  he: { rules: 'כללים', notes: 'צלילים', intervals: 'מרווחים', rhythm: 'קצב', free: 'חופשי', barScale: 'סולם לתיבה', auto: 'אוטומטי', result: 'עמידה בכללים', where: 'תיבות עם חריגות מסומנות', midi: 'מקלדת MIDI' },
-};
-
 const IMP = {
-  en: { go: 'Improvise', hint: 'Sing or play one line over the chart (microphone). The first bar is for listening.', listen: 'Listen…', now: 'Now play!', score: 'Score', strong: 'Chord tones on strong beats', ending: 'Ends on a chord tone', rhythm: 'Rhythmic variety', range: 'Range (semitones)', approach: 'Half-step approaches', headphones: 'Headphones', tips: { strong: 'Land on a chord tone (1, 3, 5, 7) on beats 1 and 3.', ending: 'End on a note of the last chord.', rhythm: 'Mix long and short notes — and leave some space.', range: 'Use more of your range: climb and fall.', approach: 'Slide into chord tones from a half step above or below.' } },
-  he: { go: 'לאלתר', hint: 'שירו או נגנו קו אחד מעל המהלך (מיקרופון). התיבה הראשונה להקשבה.', listen: 'מקשיבים…', now: 'עכשיו לנגן!', score: 'ציון', strong: 'צלילי אקורד בפעמות חזקות', ending: 'סיום על צליל אקורד', rhythm: 'גיוון קצבי', range: 'מנעד (חצאי טונים)', approach: 'גישות בחצי טון', headphones: 'אוזניות', tips: { strong: 'נחתו על צליל אקורד (1, 3, 5, 7) בפעמות 1 ו־3.', ending: 'סיימו על צליל של האקורד האחרון.', rhythm: 'ערבבו צלילים ארוכים וקצרים — והשאירו מקום.', range: 'השתמשו ביותר מנעד: לעלות ולרדת.', approach: 'החליקו לצלילי אקורד מחצי טון מעל או מתחת.' } },
+  en: { go: 'Improvise', hint: 'Sing or play one line over the chart (microphone). The first bar is for listening.', listen: 'Listen…', now: 'Now play!', headphones: 'Headphones' },
+  he: { go: 'לאלתר', hint: 'שירו או נגנו קו אחד מעל המהלך (מיקרופון). התיבה הראשונה להקשבה.', listen: 'מקשיבים…', now: 'עכשיו לנגן!', headphones: 'אוזניות' },
 };
 
 const TX = {
@@ -107,7 +96,7 @@ const TX = {
 
 const newId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
 
-export function ChartsScreen({ settings, onChange, onBack, onImprov, onDrill, onMixer, initial, vocab, chartLearner, ruleAcquired }: { /** The learner's improvisation stage is acquired (varyAcquired, the Drills gate): the rules panel's textures and hand rules open. */ ruleAcquired?: () => boolean; /** SPEC-CHART-PLAYER §4: the learner's Comping level and passes (the coached take's keys and variants). */ chartLearner?: () => { level: number | null; passes: readonly PassLike[] } | null; /** The lick pool and today's lick (phase 4). */ vocab?: VocabCtx; settings: Settings; onChange: (p: Partial<Settings>) => void; onBack: () => void; onImprov?: (score: number, bpm: number, chords: number, level?: string, challenge?: string, /** The take's channel: the lead sheet in view (page, known) or hidden (from memory). */ channel?: 'page-known' | 'unaided', /** The played notes of a chart-player take (beats from the chart's first beat), for the block writer. */ take?: { notes: { beat: number; midi: number; dur: number }[]; text: string; bars: number; midi: boolean }) => void; onDrill?: (kind: string, stride: boolean) => void; onMixer?: () => void; initial?: () => MyChart | null }) {
+export function ChartsScreen({ settings, onChange, onBack, onImprov, onDrill, onMixer, initial, vocab, chartLearner }: { /** SPEC-CHART-PLAYER §4: the learner's Comping level and passes (the coached take's keys and variants). */ chartLearner?: () => { level: number | null; passes: readonly PassLike[] } | null; /** The lick pool and today's lick (phase 4). */ vocab?: VocabCtx; settings: Settings; onChange: (p: Partial<Settings>) => void; onBack: () => void; onImprov?: (score: number, bpm: number, chords: number, level?: string, /** The take's channel: the lead sheet in view (page, known) or hidden (from memory). */ channel?: 'page-known' | 'unaided', /** The played notes of a chart-player take (beats from the chart's first beat), for the block writer. */ take?: { notes: { beat: number; midi: number; dur: number }[]; text: string; bars: number; midi: boolean }) => void; onDrill?: (kind: string, stride: boolean) => void; onMixer?: () => void; initial?: () => MyChart | null }) {
   const lang = settings.uiLang;
   const tx = TX[lang];
   const mine = settings.myCharts ?? [];
@@ -150,8 +139,6 @@ export function ChartsScreen({ settings, onChange, onBack, onImprov, onDrill, on
         }}
         onBack={close}
         onImprov={onImprov}
-        best={settings.challengeBest}
-        acquired={ruleAcquired?.() ?? false}
         onDrill={onDrill}
         phrases={txPhrases}
         vocab={vocab ? { ...vocab, today: (open.lick ? vocab.pool.find((l) => l.id === open.lick) : null) ?? vocab.today } : undefined}
@@ -258,12 +245,13 @@ export function ChartsScreen({ settings, onChange, onBack, onImprov, onDrill, on
   );
 }
 
-function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, onDrill, best, capture, vocab, onCoach, phrases, acquired = false }: { acquired?: boolean; /** Owner 2026-12-21: the open transcript's Send to Encore (the learner's phrase book). */ phrases?: PhraseBook; /** A standard: open its coached take. */ onCoach?: () => void; vocab?: VocabCtx; best?: Record<string, number>; /** BASS_NICHE_PLAN J3b: the bass's low-register capture in the bass course (E1 = 41 Hz). */ capture?: { minHz: number; fftSize: number } | null; lang: 'en' | 'he'; chart: MyChart; saved: boolean; onSave: (c: MyChart) => void; onDelete: () => void; onBack: () => void; onImprov?: (score: number, bpm: number, chords: number, level?: string, challenge?: string, /** The take's channel: the lead sheet in view (page, known) or hidden (from memory). */ channel?: 'page-known' | 'unaided', /** The played notes of a chart-player take (beats from the chart's first beat), for the block writer. */ take?: { notes: { beat: number; midi: number; dur: number }[]; text: string; bars: number; midi: boolean }) => void; onDrill?: (kind: string, stride: boolean) => void }) {
+function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, onDrill, capture, vocab, onCoach, phrases }: { /** Owner 2026-12-21: the open transcript's Send to Encore (the learner's phrase book). */ phrases?: PhraseBook; /** A standard: open its coached take. */ onCoach?: () => void; vocab?: VocabCtx; /** BASS_NICHE_PLAN J3b: the bass's low-register capture in the bass course (E1 = 41 Hz). */ capture?: { minHz: number; fftSize: number } | null; lang: 'en' | 'he'; chart: MyChart; saved: boolean; onSave: (c: MyChart) => void; onDelete: () => void; onBack: () => void; onImprov?: (score: number, bpm: number, chords: number, level?: string, /** The take's channel: the lead sheet in view (page, known) or hidden (from memory). */ channel?: 'page-known' | 'unaided', /** The played notes of a chart-player take (beats from the chart's first beat), for the block writer. */ take?: { notes: { beat: number; midi: number; dur: number }[]; text: string; bars: number; midi: boolean }) => void; onDrill?: (kind: string, stride: boolean) => void }) {
   const tx = TX[lang];
   const ix = IMP[lang];
   const [headphones, setHeadphones] = useHeadphones();
   const [improv, setImprov] = useState<'idle' | 'on'>('idle');
-  const [report, setReport] = useState<ImprovReport | null>(null);
+  // a take too short to write out (fewer than 3 notes): one neutral line and Play again (no score, owner 2026-12-21)
+  const [few, setFew] = useState(false);
   // Owner 2026-12-20 (open play, docs/mockups/improv-transcript.html frame "open"): a free take's line written out —
   // chord tones green, every other note ink, no red, no score; Listen back with the band
   const [openTx, setOpenTx] = useState<{ notes: CapturedNote[]; bpm: number; loops: number; g: ReturnType<typeof openGoal> } | null>(null);
@@ -273,15 +261,9 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
   const [liveTx, setLiveTx] = useState<{ g: ReturnType<typeof openGoal>; loops: number; head: number } | null>(null);
   const [heard, setHeard] = useState<{ beat: number; midi: number; dur: number }[]>([]);
   const [txColours, setTxColours] = useTxColours();
-  const rx = RX[lang];
-  // Play-along is free play (owner 2026-12-21: no rules, no grade): a chart of one's own starts with no rule; an improvisation
-  // level's chart keeps its scale rule
-  const rules0: RuleSet = chart.rules ?? { note: chart.level ? 'scale' : null, interval: null, rhythm: null };
-  const [rules, setRules] = useState<RuleSet>(rules0);
-  const [scales, setScales] = useState<Record<number, ModeId>>(chart.scales ?? {});
-  const [pickBar, setPickBar] = useState<number | null>(null);
-  const [rulesRep, setRulesRep] = useState<RulesReport | null>(null);
-  // phase 4: the licks of mine found in the last take (debrief + a mark on the bar), none while playing
+  // Play-along is free play only (owner 2026-12-21): no rules, no rule result, no rule state; every chart, an improvisation
+  // level's too, plays free. Rules live in Drills › Improvisation.
+  // phase 4: the licks of mine found in the last take (a card + a mark on the bar), none while playing
   const [found, setFound] = useState<FoundUses | null>(null);
   // the mark on the bar during play (SPEC-LICKS-IN-IMPROV §4): the bars where a lick was found so far (MIDI takes)
   const [liveBars, setLiveBars] = useState<Set<number>>(new Set());
@@ -323,12 +305,9 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
   const press = useRef<number | null>(null);
   const meter = style === 'waltz' ? 3 : 4;
   const parsed = useMemo(() => parseChart(text, meter), [text, meter]);
-  // The rules panel's one gate (pickableFor, as Drills' rule picker): a level chart at its tier, a free chart at the top
-  // level; textures and hand rules once the learner's stage is acquired; the blue third on a blues form.
-  const openRules = useMemo(() => pickableForChart(chart.level, openGoal(parsed.chords, parsed.bars, meter, 1, 'swing').scales, acquired), [chart.level, parsed, meter, acquired]);
   const ctl = useRef<AbortController | null>(null);
   useEffect(() => () => ctl.current?.abort(), []);
-  const dirty = title !== chart.title || text !== chart.text || style !== chart.style || bpm !== chart.bpm || JSON.stringify(rules) !== JSON.stringify(rules0) || JSON.stringify(scales) !== JSON.stringify(chart.scales ?? {}) || !saved;
+  const dirty = title !== chart.title || text !== chart.text || style !== chart.style || bpm !== chart.bpm || !saved;
 
   const stop = () => {
     ctl.current?.abort();
@@ -422,7 +401,7 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
     const c = new AbortController();
     ctl.current = c;
     await piano.unlock();
-    setReport(null);
+    setFew(false);
     setOpenTx(null);
     setFound(null);
     setLiveBars(new Set());
@@ -487,7 +466,7 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
             liveAt.delete(m);
             setHeard([...live]);
           }
-          // the velocity rides along for the touch rules (ghost notes, accents)
+          // the velocity rides along (the transcript and Encore keep the touch)
           midiNotes.push({ midi: m, start: open.get(m)!, end: t, ...(vel.has(m) ? { vel: vel.get(m) } : {}) });
           open.delete(m);
         }
@@ -542,17 +521,14 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
       return ch ? ch.iv.map((x) => (ch.root + x) % 12) : [];
     };
     const shifted = frames.map((f) => ({ ...f, t: f.t - t0 }));
-    // Notes for the rules: MIDI as played, or the microphone frames cut into notes. The listening bar does not count.
+    // The take's notes: MIDI as played, or the microphone frames cut into notes. The listening bar is not written.
     const sung: PlayedNote[] = useMidi ? midiNotes : segmentNotes(shifted, { minSec: 0.07 }).map((n) => ({ start: n.start, end: n.end, midi: n.midi }));
     const judged = sung.filter((n) => n.start >= meter * beatS - 0.05);
     const rep = improvReportBy(useMidi ? framesFromNotes(midiNotes.filter((n) => n.start >= 0)) : shifted, pcsAt, bpm);
-    setReport(rep);
-    const anyRule = !!(rules.note || rules.interval || rules.rhythm || rules.shape || rules.vocab || rules.extra);
-    // open play (no rule picked): the line written out in place of a score
+    // free play: the line written out (the open transcript), no rule and no rule result
     const openG = openGoal(parsed.chords, parsed.bars, meter, loops, style === 'swing' ? 'swing' : 'straight');
-    setOpenTx(!anyRule && judged.length >= 3 ? { g: openG, notes: classifyNotes(openG, judged.map((n) => ({ beat: n.start / beatS, dur: Math.max(0.1, (n.end - n.start) / beatS), midi: Math.round(n.midi), ...(n.vel !== undefined ? { vel: n.vel } : {}) }))), bpm, loops } : null);
-    const rr = anyRule ? checkRules(judged, parsed, meter, bpm, rules, scales, parsed.bars * loops, vocab ? { licks: vocab.pool, ...(vocab.today ? { today: vocab.today } : {}), ...(vocab.closed ? { closedKeys: vocab.closed } : {}), ...(vocab.tol ? { lickTol: vocab.tol } : {}) } : undefined) : null;
-    setRulesRep(rr);
+    setFew(judged.length < 3);
+    setOpenTx(judged.length >= 3 ? { g: openG, notes: classifyNotes(openG, judged.map((n) => ({ beat: n.start / beatS, dur: Math.max(0.1, (n.end - n.start) / beatS), midi: Math.round(n.midi), ...(n.vel !== undefined ? { vel: n.vel } : {}) }))), bpm, loops } : null);
     // SPEC-LICKS-IN-IMPROV §3–4: the licks of mine in the take (any key, over the right chord, in time); booked, XP, marks
     setLiveBars(new Set());
     if (vocab?.pool.length && judged.length >= 3) {
@@ -561,12 +537,12 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
       setFound({ ...r, notes: notesB, bpm });
       if (r.uses.length) vocab.onUses?.(r.uses, r.xp);
     } else setFound(null);
-    const score = rr && rr.notes >= 4 ? rr.score : rep.score;
+    const score = rep.score;
     // My recordings: the take's notes (and sound) with the chart, so the player can play it back with the band.
     keepChartTake({ kind: 'chart', title: title || chart.title, notes: sung, bpm, meter, chart: text, style, loops, source: useMidi ? 'midi' : 'mic', audio: takeAudio, score, ...(chart.std ? { itemId: `chart:${chart.std}` } : {}) });
     // SPEC-SKILLS-FIX §3.1: an improvisation level's take carries its notes, so the block writer can read it
     const take = chart.level ? { notes: judged.map((n) => ({ beat: n.start / beatS, midi: Math.round(n.midi), dur: Math.max(0.1, (n.end - n.start) / beatS) })), text, bars: parsed.bars * loops, midi: useMidi } : undefined;
-    if ((rr?.notes ?? rep.notes) >= 3) onImprov?.(score, bpm, new Set(parsed.chords.map((x) => x.sym)).size, chart.level, rr && rr.notes >= 4 ? challengeOf(rules)?.id : undefined, hideSheet ? 'unaided' : 'page-known', take);
+    if (rep.notes >= 3) onImprov?.(score, bpm, new Set(parsed.chords.map((x) => x.sym)).size, chart.level, hideSheet ? 'unaided' : 'page-known', take);
   };
   const goComp = async () => {
     stop();
@@ -575,8 +551,7 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
     ctl.current = c;
     await piano.unlock();
     setCompRes(null);
-    setReport(null);
-    setRulesRep(null);
+    setFew(false);
     setFound(null);
     setRevealed(false);
     revealedRef.current = false;
@@ -602,7 +577,6 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
     const channel = revealedRef.current ? 'page-known' : 'ear-fresh';
     setCompRes({ ok: r.ok, total: r.total, rate: r.rate, channel });
   };
-  const pct = (x: number) => `${Math.round(x * 100)}%`;
   const cur = beat >= 0 ? chordAtBeat(parsed, meter, beat) : null;
   // comping by ear: the band's chorus is for listening, then the player comps (read off the one clock)
   const compNow = comp === 'listen' && clockBeat !== null && clockBeat >= parsed.bars * meter - 0.5 ? 'comp' : comp;
@@ -631,10 +605,10 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
   // the take's beat on the form (the head's chorus before the solo is not the take's)
   const soloBeat = liveTx && clockBeat !== null && clockBeat - liveTx.head >= 0 ? clockBeat - liveTx.head : -1;
   const encSrc = (o: NonNullable<typeof openTx>): EncoreSrc => ({ g: o.g, meter, title: title || chart.title, chart: txChart(o.loops), ...(chart.std ? { itemId: `chart:${chart.std}` } : {}), key: home.key, minor: home.minor, kind: 'chart' });
-  // phase 4: where today's lick fits (marked before the take) and where my licks were found (after it)
-  const lickCard = rules.vocab === 'todays-lick' || rules.vocab === 'lick-every-4' || rules.vocab === 'use-lick' || rules.vocab === 'lick-new-key' || rules.vocab === 'lick-varied' || rules.vocab === 'lick-three';
-  const today = vocab?.today ?? null;
-  const fits = today && rules.vocab === 'todays-lick' ? lickFits(today, spansOfChart(parsed, meter, parsed.bars)) : [];
+  // phase 4: a chart opened from a lick's page marks where that lick fits (before the take; an aid, not a rule); where my
+  // licks were found (after it)
+  const today = chart.lick ? (vocab?.today ?? null) : null;
+  const fits = today ? lickFits(today, spansOfChart(parsed, meter, parsed.bars)) : [];
   const fitBars = new Set(fits.map((f) => Math.floor(f.at / meter + 1e-6) % Math.max(1, parsed.bars)));
   const foundBars = playing ? liveBars : new Set((found ? found.uses : []).map((u) => Math.floor(u.beat / meter + 1e-6) % Math.max(1, parsed.bars)));
   return (
@@ -670,10 +644,9 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
       )}
       {tuneIdOfChart(chart.id) && !liveTx && <OfficialEmbed id={tuneIdOfChart(chart.id)!} title={chart.title} lang={lang} />}
       {/* COURSE-FEEDBACK-UI §4.7: the shared chord chart — four bars a row, the bar being played lit (lemon strip and an
-          underline across the bar), a pink corner tab on a bar that broke a rule; with "scale" rules each bar names its
-          scale and opens the scale picker. Long charts scroll inside the grid; while playing, the rows around now. An
+          underline across the bar). Long charts scroll inside the grid; while playing, the rows around now. An
           improvisation take writes the line on the lead sheet instead (owner 2026-12-21: the same screen as Drills ›
-          Improvisation). */}
+          Improvisation, free play: no rules). */}
       {liveTx ? (
         <LiveLeadSheet
           src={{ g: liveTx.g, meter, fifths: home.fifths, band: () => [] }}
@@ -697,7 +670,7 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
         onPointerLeave={() => press.current !== null && clearTimeout(press.current)}
       >
         {/* SPEC-CHART-PLAYER §1.2: the one notation engine draws the chart (ScoreView layout 'chart'): the bar grid, the
-            cursor on the clock's beat, the loop and the legend; this screen adds its cells' lines (rules, scales, licks) */}
+            cursor on the clock's beat, the loop and the legend; this screen adds its cells' lick marks */}
         <ScoreView
           piece={jamPiece}
           cursorBeat={beat >= 0 ? beat : null}
@@ -706,9 +679,7 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
           pageBars={playing ? undefined : 'all'}
           cells={barChords.map((cs, i) => ({
             chord: (hideSheet && playing) || (compNow !== 'off' && !revealed) ? null : cs.map((c) => c.sym).join(' ') || null,
-            ...(rulesRep && !playing && rulesRep.bars.some((_x, j) => j % parsed.bars === i) ? { tab: { kind: rulesRep.bars.some((x, j) => j % parsed.bars === i && x.breaks > 0) ? ('bad' as const) : ('ok' as const), rules: [] } } : {}),
             ...(foundBars.has(i) ? { lick: 'found' as const } : fitBars.has(i) && !playing ? { lick: 'fits' as const } : {}),
-            ...(rules.note === 'scale' && cs[0] ? { note: scales[i] || cs.length === 1 ? MODE_NAMES[scales[i] ?? chordScales(cs[0].iv)[0]][lang].replace(/ \(.*\)$/, '') : rx.auto, noteSet: !!scales[i] } : {}),
           }))}
           lang={lang}
           onBar={
@@ -722,9 +693,7 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
                     setPick(null);
                   }
                 }
-              : rules.note === 'scale' && !playing
-                ? (i) => setPickBar(i)
-                : undefined
+              : undefined
           }
           attrs={{ 'data-chart-bars': parsed.bars, 'data-sheet-hidden': hideSheet && playing ? 1 : undefined, 'data-chart-page': playing && phone ? 1 : undefined, ...(cur ? { 'data-chart-now': cur.sym } : {}), ...(loop ? { 'data-chart-loop': `${Math.min(...loop) + 1}-${Math.max(...loop) + 1}` } : {}) }}
         />
@@ -738,47 +707,10 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
           {tx.bad} <span dir="ltr">{parsed.errors.join(' ')}</span>
         </p>
       )}
-      <RulesPanel lang={lang} rules={rules} onRules={setRules} disabled={playing} best={best} open={openRules} />
-      {lickCard && vocab && (
-        <p className="field-hint ch-today-lick" data-today-lick={today?.id ?? ''} data-lick-fits={fits.length}>
-          {!vocab.pool.length
-            ? lang === 'he'
-              ? 'עוד אין ליקים שלכם: נגנו ליק אחד בליקים, והוא מצטרף לכאן.'
-              : 'No licks of yours yet: play one in Licks and it joins here.'
-            : rules.vocab === 'todays-lick' && today
-              ? `${lang === 'he' ? 'הליק של היום' : "Today's lick"}: ${today.name[lang]}${fits.length ? ` · ${lang === 'he' ? 'מסומן איפה שהוא מתאים' : 'marked where it fits'}` : ` · ${lang === 'he' ? 'אין לו מקום במהלך הזה' : 'no place for it in this chart'}`}`
-              : `${lang === 'he' ? 'הליקים שלכם' : 'Your licks'}: ${vocab.pool.length}`}
+      {today && vocab && (
+        <p className="field-hint ch-today-lick" data-today-lick={today.id} data-lick-fits={fits.length}>
+          {`${lang === 'he' ? 'הליק' : 'The lick'}: ${today.name[lang]}${fits.length ? ` · ${lang === 'he' ? 'מסומן איפה שהוא מתאים' : 'marked where it fits'}` : ` · ${lang === 'he' ? 'אין לו מקום במהלך הזה' : 'no place for it in this chart'}`}`}
         </p>
-      )}
-      {pickBar !== null && (
-        <div className="ch-scalepick" role="dialog" aria-label={`${rx.barScale} ${pickBar + 1}`} data-scale-pick={pickBar}>
-          <div className="ch-sp-head">
-            <b>
-              {rx.barScale} {pickBar + 1}
-            </b>
-            <button className="icon-btn" onClick={() => setPickBar(null)} aria-label={lang === 'he' ? 'סגירה' : 'Close'}>
-              <Icon k="close" />
-            </button>
-          </div>
-          <div className="chips wrap">
-            <button
-              className={`chip ${!scales[pickBar] ? 'on' : ''}`}
-              onClick={() => {
-                const n = { ...scales };
-                delete n[pickBar];
-                setScales(n);
-                setPickBar(null);
-              }}
-            >
-              {rx.auto}
-            </button>
-            {BAR_SCALES.map((m) => (
-              <button key={m} className={`chip ${scales[pickBar] === m ? 'on' : ''}`} onClick={() => (setScales({ ...scales, [pickBar]: m }), setPickBar(null))} data-scale={m}>
-                {MODE_NAMES[m][lang].replace(/ \(.*\)$/, '')}
-              </button>
-            ))}
-          </div>
-        </div>
       )}
       <div className="chips ch-styles" role="radiogroup">
         {CHART_STYLES.map((st) => (
@@ -901,8 +833,8 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
         </button>
       )}
       {hasTake && !playing && !openTx && (lastTake.current?.notes?.length ?? 0) >= 3 && (
-        // Encore (SPEC-PHRASE-STUDIO §4.1): keep a phrase from this solo (guided improv when rules were on).
-        <KeepButton lang={lang} wide onKeep={() => keepPhrase({ kind: rulesRep ? 'guided' : 'chart', instrument: 'piano', title: title || (lang === 'he' ? 'סולו' : 'Solo'), source: 'midi', notes: (lastTake.current?.notes ?? []).map((n) => ({ pitch: n.midi, on: n.start * 1000, off: n.end * 1000, vel: n.vel ?? 80 })), bpm, t0: 0, meter, chart: text })} />
+        // Encore (SPEC-PHRASE-STUDIO §4.1): keep a phrase from this solo.
+        <KeepButton lang={lang} wide onKeep={() => keepPhrase({ kind: 'chart', instrument: 'piano', title: title || (lang === 'he' ? 'סולו' : 'Solo'), source: 'midi', notes: (lastTake.current?.notes ?? []).map((n) => ({ pitch: n.midi, on: n.start * 1000, off: n.end * 1000, vel: n.vel ?? 80 })), bpm, t0: 0, meter, chart: text })} />
       )}
       {compRes && !playing && (
         <div className="take-card" aria-live="polite" data-chart-comp-result={Math.round(compRes.rate * 100)}>
@@ -913,48 +845,6 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
         </div>
       )}
       {found && found.uses.length > 0 && !playing && <LicksFound found={found} pool={vocab?.pool ?? []} lang={lang} meter={meter} />}
-      {rulesRep && !playing && (
-        <div className="take-card ch-rules-result" aria-live="polite" data-rules-score={Math.round(rulesRep.score * 100)}>
-          <div className="take-score">
-            {rx.result}: <b>{pct(rulesRep.score)}</b>
-          </div>
-          <ul className="perf-report">
-            {rulesRep.checks.map((c) => (
-              <li key={c.rule}>
-                {RULE_NAME[c.rule][lang]}: <b dir="ltr">{c.total ? `${c.ok}/${c.total}` : '—'}</b>
-              </li>
-            ))}
-          </ul>
-          {rulesRep.bars.some((x) => x.breaks) && <small className="field-hint">{rx.where}</small>}
-          {(() => {
-            const d = debrief(rulesRep, parsed, meter, rules, bpm);
-            return (
-              <div className="debrief" data-debrief={d.next.kind}>
-                <p className="db-head">{d.headline[lang]}</p>
-                {d.good && <p className="db-good">{d.good[lang]}</p>}
-                {d.work && <p className="db-work">{d.work[lang]}</p>}
-                {d.where && <p className="db-where">{d.where[lang]}</p>}
-                <div className="db-next">
-                  <small>{d.next.why[lang]}</small>
-                  <button
-                    className="btn small"
-                    onClick={() => {
-                      if (d.next.challenge) setRules(d.next.challenge.rules);
-                      setBpm(d.next.bpm);
-                      setRulesRep(null);
-                      setReport(null);
-                    }}
-                    data-debrief-next="1"
-                  >
-                    {d.next.kind === 'harder' ? (lang === 'he' ? 'לאתגר הבא' : 'Next challenge') : d.next.kind === 'easier' ? (lang === 'he' ? 'צעד אחורה' : 'Step back') : lang === 'he' ? 'שוב' : 'Again'}
-                    {d.next.bpm !== bpm ? <> · <bdi dir="ltr">{d.next.bpm} BPM</bdi></> : ''}
-                  </button>
-                </div>
-              </div>
-            );
-          })()}
-        </div>
-      )}
       {openTx && !playing && (
         <TakeTranscript
           src={{ g: openTx.g, meter, fifths: home.fifths, band: (beatS, b0) => chartBacking(parsed, style, openTx.bpm, openTx.loops, meter, { countIn: false, drums }).events.map((e) => ({ ...e, start: e.start - b0 * beatS + 0.06 })) }}
@@ -965,34 +855,13 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
           actions={phrases ? { onSend: encoreSender(encSrc(openTx), phrases) } : {}}
         />
       )}
-      {report && !playing && !openTx && (
-        <div className="take-card" aria-live="polite" data-chart-report={Math.round(report.score * 100)}>
-          <div className="take-score">
-            {ix.score}: <b>{pct(report.score)}</b>
-          </div>
-          <ul className="perf-report">
-            <li>
-              {ix.strong}: <b dir="ltr">{pct(report.strongChordTones)}</b>
-            </li>
-            <li>
-              {ix.ending}: <b>{report.endsOnChordTone ? '✓' : '✗'}</b>
-            </li>
-            <li>
-              {ix.rhythm}: <b dir="ltr">{report.rhythmicVariety}/4</b>
-            </li>
-            <li>
-              {ix.range}: <b dir="ltr">{report.rangeSemis}</b>
-            </li>
-            <li>
-              {ix.approach}: <b dir="ltr">{pct(report.chromaticApproaches)}</b>
-            </li>
-          </ul>
-          {report.tips.slice(0, 2).map((k) => (
-            <p key={k} className="take-tip">
-              <Icon k="tip" /> {ix.tips[k]}
-            </p>
-          ))}
-        </div>
+      {few && !playing && !openTx && (
+        <p className="field-hint ch-few" aria-live="polite" data-chart-few="1">
+          <span>{lang === 'he' ? 'מעט מדי צלילים כדי לכתוב את הקו.' : 'Too few notes to write out.'}</span>{' '}
+          <Button size="sm" variant="tonal" icon={<Icon k="mic" size={16} />} onClick={() => void goImprov()} disabled={!parsed.chords.length} data-chart-again="1">
+            {lang === 'he' ? 'לנגן שוב' : 'Play again'}
+          </Button>
+        </p>
       )}
       {onDrill && !playing && (
         <details className="ch-practice" data-chart-practice="1">
@@ -1033,7 +902,7 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
       )}
       <div className="ch-save">
         {dirty && (
-          <button className="btn ghost small" onClick={() => onSave({ ...chart, title: title.trim() || tx.untitled, text, style, bpm, rules, scales, ...(melody.length ? { melody } : {}) })} disabled={!parsed.chords.length} data-chart-save="1">
+          <button className="btn ghost small" onClick={() => onSave({ ...chart, title: title.trim() || tx.untitled, text, style, bpm, ...(melody.length ? { melody } : {}) })} disabled={!parsed.chords.length} data-chart-save="1">
             {tx.save}
           </button>
         )}

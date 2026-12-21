@@ -304,12 +304,6 @@ CHALLENGES.push(
 /** SPEC-STYLE-FOCUS §4: the challenges of a style (the clave for Afro-Cuban, the samba phrase for Brazilian). */
 export const challengesForStyle = (style: import('./styles').StyleId | null | undefined): Challenge[] => (style ? CHALLENGES.filter((c) => c.style === style) : []);
 
-/** A random challenge, optionally up to a level. */
-export function randomChallenge(maxLevel = 5, rnd: () => number = Math.random, /** PM §15.4 improv.random: the challenge levels the gate allows (default all up to `maxLevel`). */ allow?: (level: number) => boolean): Challenge {
-  const pool = CHALLENGES.filter((c) => c.level <= maxLevel && (!allow || allow(c.level)));
-  return pool[Math.floor(rnd() * pool.length)] ?? CHALLENGES[0];
-}
-
 /** The challenge a rule set is (null when it is a custom mix). */
 export const challengeOf = (r: RuleSet): Challenge | null =>
   CHALLENGES.find(
@@ -323,9 +317,6 @@ export const challengeOf = (r: RuleSet): Challenge | null =>
   ) ?? null;
 /** The active rules of a set, in slot order. */
 export const activeRules = (r: RuleSet): AnyRule[] => [r.note, r.interval, r.rhythm, r.shape ?? null, r.vocab ?? null, r.extra ?? null].filter((x): x is AnyRule => !!x);
-
-/** Scales a bar can be set to (chord-scale theory + blues / pentatonics). */
-export const BAR_SCALES: ModeId[] = ['ionian', 'dorian', 'phrygian', 'lydian', 'mixolydian', 'aeolian', 'locrian', 'melodic-minor', 'lydian-dominant', 'altered', 'diminished', 'whole-tone', 'harmonic-minor', 'phrygian-dominant', 'bebop-dominant', 'major-pentatonic', 'minor-pentatonic', 'blues'];
 
 
 export interface PlayedNote {

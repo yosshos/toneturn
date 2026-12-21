@@ -437,7 +437,6 @@ describe('one tempo step for every coach (§9.2b)', () => {
     'engine/runCatcher.ts': 'TODO: Run Catcher game speeds (a game, no take metrics)',
     'ui/RunCatcher.tsx': 'TODO: Run Catcher game screen (a game, no take metrics)',
     'engine/rudimentRush.ts': 'TODO: Rudiment Rush game speeds (a game, no take metrics)',
-    'engine/improvCoach.ts': 'TODO: the improv coach moves ±12 / −15 ♩ (an improvised take has no right-notes share to grade)',
     'ui/VoiceTimed.tsx': 'TODO: the sung phrase loop has its own run ladder (SPEC-SUNG-TIME)',
     'ui/Metronome.tsx': 'TODO: the Metronome trainer (manual ±1 ♩ and its own speed trainer, no takes)',
   };

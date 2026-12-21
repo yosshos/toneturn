@@ -153,7 +153,7 @@ export function ChordChart({ cells, meter, beat = -1, first = 0, maxRows = 4, si
                     ))}
                   </small>
                 ) : c.note ? (
-                  <small className={`cc-sub ${c.noteSet ? 'set' : ''}`}>{c.note}</small>
+                  <small className="cc-sub">{c.note}</small>
                 ) : null}
                 {c.lick && <i className={`cc-lick ${c.lick}`} aria-hidden="true" data-lick-mark={c.lick} />}
                 {c.dots && c.dots.length > 0 && (
