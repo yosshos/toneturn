@@ -1148,9 +1148,9 @@
 <note><pitch><step>B</step><alter>-1</alter><octave>3</octave></pitch><duration>12</duration><voice>3</voice><type>16th</type><stem>up</stem><staff>2</staff></note>
 <note><pitch><step>C</step><octave>4</octave></pitch><duration>12</duration><voice>3</voice><type>16th</type><stem>up</stem><staff>2</staff></note>
 <note><pitch><step>D</step><octave>4</octave></pitch><duration>12</duration><voice>3</voice><type>16th</type><stem>up</stem><staff>2</staff></note>
-<note><pitch><step>E</step><alter>-1</alter><octave>4</octave></pitch><duration>12</duration><voice>3</voice><type>16th</type><stem>up</stem><staff>2</staff></note>
+<note><pitch><step>E</step><octave>4</octave></pitch><duration>12</duration><voice>3</voice><type>16th</type><stem>up</stem><staff>2</staff></note>
 <note><pitch><step>F</step><octave>4</octave></pitch><duration>12</duration><voice>3</voice><type>16th</type><stem>up</stem><staff>2</staff></note>
-<note><pitch><step>E</step><alter>-1</alter><octave>4</octave></pitch><duration>12</duration><voice>3</voice><type>16th</type><stem>up</stem><staff>2</staff></note>
+<note><pitch><step>E</step><octave>4</octave></pitch><duration>12</duration><voice>3</voice><type>16th</type><stem>up</stem><staff>2</staff></note>
 <note><pitch><step>D</step><alter>-1</alter><octave>4</octave></pitch><duration>12</duration><voice>3</voice><type>16th</type><stem>up</stem><staff>2</staff></note>
 <note><pitch><step>C</step><octave>4</octave></pitch><duration>12</duration><voice>3</voice><type>16th</type><stem>up</stem><staff>2</staff></note>
 <note><pitch><step>B</step><alter>-1</alter><octave>3</octave></pitch><duration>12</duration><voice>3</voice><type>16th</type><stem>up</stem><staff>2</staff></note>
@@ -1570,14 +1570,14 @@
 <note><pitch><step>B</step><alter>-1</alter><octave>5</octave></pitch><duration>12</duration><voice>3</voice><type>16th</type><stem>up</stem><staff>2</staff></note>
 <note><pitch><step>C</step><octave>6</octave></pitch><duration>12</duration><voice>3</voice><type>16th</type><stem>up</stem><staff>2</staff></note>
 <note><pitch><step>D</step><octave>6</octave></pitch><duration>12</duration><voice>3</voice><type>16th</type><stem>up</stem><staff>2</staff></note>
+<note><pitch><step>E</step><alter>-1</alter><octave>6</octave></pitch><duration>12</duration><voice>3</voice><type>16th</type><stem>up</stem><staff>2</staff></note>
+<note><pitch><step>F</step><octave>6</octave></pitch><duration>12</duration><voice>3</voice><type>16th</type><stem>up</stem><staff>2</staff></note>
 <note><pitch><step>G</step><octave>6</octave></pitch><duration>12</duration><voice>3</voice><type>16th</type><stem>up</stem><staff>2</staff></note>
-<note><pitch><step>A</step><alter>-1</alter><octave>6</octave></pitch><duration>12</duration><voice>3</voice><type>16th</type><stem>up</stem><staff>2</staff></note>
-<note><pitch><step>B</step><alter>-1</alter><octave>6</octave></pitch><duration>12</duration><voice>3</voice><type>16th</type><stem>up</stem><staff>2</staff></note>
-<note><pitch><step>C</step><octave>7</octave></pitch><duration>12</duration><voice>3</voice><type>16th</type><stem>up</stem><staff>2</staff></note>
-<note><pitch><step>B</step><alter>-1</alter><octave>6</octave></pitch><duration>12</duration><voice>3</voice><type>16th</type><stem>up</stem><staff>2</staff></note>
 <note><pitch><step>A</step><alter>-1</alter><octave>6</octave></pitch><duration>12</duration><voice>3</voice><type>16th</type><stem>up</stem><staff>2</staff></note>
 <note><pitch><step>G</step><octave>6</octave></pitch><duration>12</duration><voice>3</voice><type>16th</type><stem>up</stem><staff>2</staff></note>
 <note><pitch><step>F</step><octave>6</octave></pitch><duration>12</duration><voice>3</voice><type>16th</type><stem>up</stem><staff>2</staff></note>
+<note><pitch><step>E</step><alter>-1</alter><octave>6</octave></pitch><duration>12</duration><voice>3</voice><type>16th</type><stem>up</stem><staff>2</staff></note>
+<note><pitch><step>D</step><octave>6</octave></pitch><duration>12</duration><voice>3</voice><type>16th</type><stem>up</stem><staff>2</staff></note>
 </measure>
 <measure number="46">
 <note><pitch><step>A</step><alter>-1</alter><octave>6</octave></pitch><duration>12</duration><voice>1</voice><type>16th</type><stem>up</stem><staff>1</staff></note>
@@ -1754,7 +1754,7 @@
 <note><pitch><step>G</step><octave>4</octave></pitch><duration>12</duration><voice>3</voice><type>16th</type><stem>up</stem><staff>2</staff></note>
 <note><pitch><step>F</step><octave>4</octave></pitch><duration>12</duration><voice>3</voice><type>16th</type><stem>up</stem><staff>2</staff></note>
 </measure>
-<measure number="51">
+<measure number="51"><attributes><clef number="2"><sign>F</sign><line>4</line></clef></attributes>
 <note><pitch><step>G</step><octave>4</octave></pitch><duration>12</duration><voice>1</voice><type>16th</type><stem>up</stem><staff>1</staff></note>
 <note><pitch><step>F</step><octave>4</octave></pitch><duration>12</duration><voice>1</voice><type>16th</type><stem>up</stem><staff>1</staff></note>
 <note><pitch><step>E</step><alter>-1</alter><octave>4</octave></pitch><duration>12</duration><voice>1</voice><type>16th</type><stem>up</stem><staff>1</staff></note>
@@ -1789,7 +1789,7 @@
 <note><pitch><step>D</step><octave>3</octave></pitch><duration>12</duration><voice>3</voice><type>16th</type><stem>up</stem><staff>2</staff></note>
 <note><pitch><step>B</step><alter>-1</alter><octave>2</octave></pitch><duration>12</duration><voice>3</voice><type>16th</type><stem>up</stem><staff>2</staff></note>
 </measure>
-<measure number="52"><attributes><clef number="2"><sign>F</sign><line>4</line></clef></attributes>
+<measure number="52">
 <note><pitch><step>G</step><octave>3</octave></pitch><duration>12</duration><voice>1</voice><type>16th</type><stem>up</stem><staff>1</staff></note>
 <note><pitch><step>A</step><alter>-1</alter><octave>3</octave></pitch><duration>12</duration><voice>1</voice><type>16th</type><stem>up</stem><staff>1</staff></note>
 <note><pitch><step>B</step><alter>-1</alter><octave>3</octave></pitch><duration>12</duration><voice>1</voice><type>16th</type><stem>up</stem><staff>1</staff></note>
