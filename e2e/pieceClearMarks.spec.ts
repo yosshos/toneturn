@@ -47,4 +47,20 @@ for (const lang of ['he', 'en'] as const)
     await expect(page.locator('[data-piece-paused]')).toBeVisible();
     expect(await onStaff(page)).toBe(0);
     await page.screenshot({ path: `docs/mt-shots/pn-clear-3-paused-${lang}-390.png` });
+    // owner 2026-12-21: ONE button in ONE place toggles Pause / Resume (the same spot, not a second button below), and Resume
+    // does not bring the cleared marks back: the take continues on a clean staff
+    const toggle = page.locator('[data-piece-toggle]');
+    await expect(toggle, 'ONE toggle button on the screen').toHaveCount(1);
+    await expect(toggle).toHaveAttribute('data-piece-toggle', 'paused');
+    expect(await toggle.innerText()).toMatch(lang === 'he' ? /להמשיך/ : /Resume/);
+    const pausedBox = await toggle.boundingBox();
+    await expect(page.locator('[data-piece-end]')).toBeVisible();
+    await toggle.click();
+    await expect(page.locator('[data-piece-paused]')).toHaveCount(0);
+    await page.waitForTimeout(1500);
+    expect(await onStaff(page), 'Resume leaves the staff clean').toBe(0);
+    const resumedBox = await page.locator('[data-piece-toggle]').boundingBox();
+    await expect(page.locator('[data-piece-toggle]')).toHaveAttribute('data-piece-toggle', 'running');
+    expect(resumedBox?.y, 'the toggle stays in the same place').toBe(pausedBox?.y);
+    await page.screenshot({ path: `docs/mt-shots/pn-clear-4-resumed-${lang}-390.png` });
   });
