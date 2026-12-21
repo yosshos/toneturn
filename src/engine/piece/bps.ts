@@ -1200,7 +1200,7 @@ export class Bps {
   }
 
   /** One take's evidence: the logistic update per covered bar; the cold take's stability; ρ; the units' cold values. */
-  observe(t: Pick<BpsTake, 'from' | 'to' | 'bpm' | 'ctx' | 'nestFloor'>, o: Pick<BpsOutcome, 'barErrors' | 'barNotes'> & { timingOk?: boolean }, partial = false): void {
+  observe(t: Pick<BpsTake, 'from' | 'to' | 'bpm' | 'ctx' | 'nestFloor'> & Partial<Pick<BpsTake, 'warmTo' | 'zoom' | 'chal'>>, o: Pick<BpsOutcome, 'barErrors' | 'barNotes'> & { timingOk?: boolean }, partial = false): void {
     if (t.bpm === null) return;
     const st = this.st;
     const u = Math.log(t.bpm / st.target);
@@ -1265,7 +1265,9 @@ export class Bps {
       }
     }
     // the cold value of each unit the take covered whole (its first take of the day): the learner-rate's cold pairs
-    if (partial) return;
+    // (a passage's warm-up take is no cold take, SPEC-WARMUP §2.6: it is played under the tempo, so the measuring take after it
+    // — the visit's own ask — gives the cold value; a warm-up miss or clean never reads as forgetting or as a gain)
+    if (partial || (t.warmTo !== undefined && !t.zoom && !t.chal)) return;
     for (let i = 0; i < Math.min(st.opened, st.units.length); i++) {
       const un = st.units[i];
       if (un.from < t.from || un.to > t.to || st.coldDay[i] === st.day || this.isCopyUnit(i)) continue;
@@ -1548,6 +1550,26 @@ export class Bps {
     // (the last stage only — every part open, the whole piece to tempo: before it each opening changes the open part's run)
     return r && this.st.opened >= this.st.units.length && this.ladKey(lo, hi) === WHOLE && r.to === hi ? r.bpm : null;
   }
+  /**
+   * SPEC-WARMUP §2.7: the session's first take is a passage visit's timed take over bars with a recorded clean tempo (a clean
+   * take of those bars within the last week, `recordedBpm`, else the segment's estimate): it is played as the declared warm-up — `bpm` from the one
+   * warm-up engine (80 % of the recorded tempo, a mark under the ask, never above 80 % of it) — and `back` is the ask it hands
+   * back to (the visit's own climb, unchanged by the warm-up). Not the learner's chosen bars, a challenge, an untimed pass,
+   * an add-ornaments take, nor any take after the session's first; new material (nothing recorded) has none. Null otherwise.
+   */
+  private passageWarm(t: BpsTake): { bpm: number; back: number } | null {
+    const s = this.s;
+    const v = s.visit;
+    if (!this.cfg.warmResume || !v || t.bpm === null || t.chal || t.orn || t.zoom) return null;
+    if (v.takes > 0 || v.why === 'chosen' || v.freeLeft || s.queue.length || s.elapsed > 0 || s.firstVisitDone) return null;
+    // the reference: the bars' recorded clean tempo; else, for a segment played in an earlier session, its estimate (a plan
+    // adopted from a log has no recorded tempos yet)
+    const known = (s.prevLast?.[v.seg] ?? -1) >= 0 && v.why !== 'new';
+    const R = this.recordedBpm(t.from, t.to) ?? (known ? Math.min(this.st.target, Math.round(this.st.target * Math.exp(this.muMin(t.from, t.to)))) : null);
+    if (R === null) return null;
+    const wp = warmPlan({ kind: 'piece-run', ref: R, next: t.bpm, now: 0, resume: true, floor: this.floorOf(t.from, t.to) });
+    return warmOn(wp) ? { bpm: Math.round(wp.bpm), back: Math.round(t.bpm) } : null;
+  }
   /** F6: the whole run of bars lo..hi asked now is the session's declared warm-up — the tempo after it (♩), else null. */
   warmOf(lo: number, hi: number): number | null {
     const R = this.resumeOf(lo, hi);
@@ -1702,7 +1724,10 @@ export class Bps {
     // F6: the session's first whole run is the declared warm-up — the take names the tempo the next run goes back to
     // (never after an own clean run of it: that run is the warm-up, played)
     const w = t0.zoom && t0.bpm !== null && !t0.chal && !t0.orn && own === undefined ? this.warmOf(t0.from, t0.to) : null;
-    const t2 = w !== null ? { ...t0, warmTo: w } : t0;
+    // SPEC-WARMUP §2.7 (owner 2026-12-21: a session opened on a passage at ♩132, no warm-up): the session's first timed visit
+    // take of a passage is the declared warm-up too (the same one engine, tempo/warm.ts), then straight back to its ask
+    const pw = !t0.zoom && own === undefined ? this.passageWarm(t0) : null;
+    const t2 = w !== null ? { ...t0, warmTo: w } : pw ? { ...t0, bpm: pw.bpm, warmTo: pw.back } : t0;
     // owner 2026-12-20: a run asked above its own estimate by the nested floor is marked (NEST_FLOOR_WEIGHT)
     const t = t2.zoom && t2.bpm !== null && !t2.chal && !t2.orn && !t2.own && t1.bpm !== null && t1.bpm > this.runPlain(t1.from, t1.to) && t1.bpm <= this.nestedFloor(t1.from, t1.to) ? { ...t2, nestFloor: true as const } : t2;
     this.branch = queued ? 'N1' : chosen ? 'N0' : !open && t.why === 'end' ? 'N2' : !open ? 'N3' : t.bpm === null ? 'N4' : 'N5';
@@ -2312,6 +2337,8 @@ export class Bps {
     // F2: the check tempo as the take was asked (before its evidence moves the run's ask)
     const chk = !t.zoom && s.visit && s.visit.why !== 'chosen' ? this.checkFor(s.visit.from, s.visit.to) : null;
     // (an add-ornaments take is practice for the ornaments: no evidence for the bars' tempo)
+    // (a passage's warm-up take, SPEC-WARMUP §2.7, is evidence like any take: the one estimate moves with it)
+    const warmPass = t.warmTo !== undefined && !t.zoom && !t.chal;
     if (!ownSlow && !t.orn) this.observe(t, o);
     if (t.bpm !== null && !ownSlow && !t.orn) {
       s.recent = [...s.recent, o.clean].slice(-10);
@@ -2452,7 +2479,8 @@ export class Bps {
     } else if (o.clean) {
       v.misses = 0;
       delete v.missBpm;
-      v.streak = atGoal || this.cfg.streakAnyClean ? v.streak + 1 : 0;
+      // (a clean warm-up take is the visit's start, not a step of its exit streak)
+      v.streak = warmPass ? 0 : atGoal || this.cfg.streakAnyClean ? v.streak + 1 : 0;
       if (v.streak >= this.cfg.spotExit) end = true;
       // I25: clean at the target itself — the take is never asked faster (bpm() caps it), so the visit has nothing left to
       // climb; the same take again was the expert's plateau (three clean takes at ♩105 a visit, visit after visit)

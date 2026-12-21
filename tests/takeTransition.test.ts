@@ -101,3 +101,28 @@ describe('composeTake', () => {
     expect(calls[0][4]).toEqual(['Clean.', 'Faster.']);
   });
 });
+
+// Owner 2026-12-21 (practice, in Hebrew): "Toni said nothing at the start and was inconsistent through the session". Hebrew is never
+// spoken, so the toast is the only voice: with a spoken line the toast is the one phrase of what the take earned (Toni says the
+// rest); with a line that is only read (`voiced` false) it carries all of what the take earned — the coach's step too — and still
+// never the instruction for the next take (the task line has it).
+describe('the toast beside a line that is only read', () => {
+  const base: TransitionIn = { lang: 'he', take: true, rest: false, wrong: 2, clean: false, issue: null, recovery: null, coachLine: 'קצת יותר לאט: ♩ = 58.', same: false, flowOn: true, brief: null, ahead: false, short: null, twice: false, stepLine: false };
+  it('voiced (the default): the first phrase alone', () => {
+    const t = takeTransition(base).toast!;
+    expect(t).toContain('2');
+    expect(t).not.toContain('לאט');
+  });
+  it('read only: what the take earned and the coach\'s step, one line, never the next instruction', () => {
+    const t = takeTransition({ ...base, voiced: false }).toast!;
+    expect(t).toContain('2');
+    expect(t).toContain('קצת יותר לאט');
+    expect(t).not.toContain('עכשיו');
+    // (a take that moves on to other bars: the short "Now bars 5–8" is the instruction, not a toast; the step line steps aside)
+    expect(takeTransition({ ...base, voiced: false, short: 'עכשיו תיבות 5–8, ♩ = 60.' }).toast).not.toContain('עכשיו');
+  });
+  it('a clean take with a step: the step is the toast either way (it is the one phrase)', () => {
+    const t = takeTransition({ ...base, wrong: 0, clean: true, voiced: false }).toast!;
+    expect(t).toContain('קצת יותר לאט');
+  });
+});

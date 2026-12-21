@@ -835,6 +835,14 @@ SUITES.push(() =>
       if (prof === 'clean' && r.noChal.length) noChal.push(`${item.id}: sessions ${r.noChal.map((x) => x + 1).join(', ')} had learned material and no challenge`);
       if (PRINT) console.log(`${item.id} L${item.level} ${prof} seed ${20261210 + item.id.length * 31 + PROFILES.indexOf(prof) + 7919 * k}: takes ${r.takes}, opened ${r.opened}/${r.units}, top run ♩${r.topRun}/${target}, need checks ${r.needChecks}, violations ${r.violations.map((v) => v.inv).join(',')}`);
     }
+    // I26's "left after 2 untimed misses" needs a struggling learner who fails both untimed passes at the floor — one seed of the
+    // sweep reached it once, and the session-opening warm-up of a passage (2026-12-21) moved that trajectory: one more struggling
+    // learner on a chorale (seed 20261210 + 7919, left twice) keeps the path exercised (every invariant is checked on it)
+    if (item.id === 'bach-chorale-001' && SEEDS < 2) {
+      const r = runLearner(item.id, p, target, 'struggling', 20261210 + item.id.length * 31 + PROFILES.indexOf('struggling') + 7919, { sessions: 5 });
+      all.push(...r.violations);
+      for (const k of ['visit', 'run', 'left'] as const) rescues[k] += r.rescues?.[k] ?? 0;
+    }
     // I8 needs a bar that lags across sessions with no opening between: since the whole run's ladder carries across
     // openings (SPEC-PRACTICE-LOOP §3.5) laggards catch up sooner and the one-seed sweep rarely shows one, so one more
     // 'mostly' learner on the piece whose hard bar lags longest keeps I8 exercised (every invariant is checked on it)
