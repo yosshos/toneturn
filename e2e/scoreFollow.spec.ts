@@ -6,10 +6,14 @@ for (const size of [{ width: 1400, height: 900 }, { width: 390, height: 844 }])
   test(`the score follows the take smoothly, the next line in view (${size.width}px)`, async ({ page }) => {
     test.setTimeout(240_000);
     await page.setViewportSize(size);
-    await page.goto('/?sim=1#/drills');
-    await page.locator('[data-drills-test]').click();
-    await page.locator('[data-test-start]').click();
-    await page.getByRole('button', { name: /Play/ }).first().click();
+    // (a drill's take on the shared staff: the level test now opens on a by-ear item, which draws no staff)
+    await page.goto('/?sim=1&unlock=all#/drills');
+    await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').click();
+    const row = page.locator('[data-level="scales-3"]');
+    if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
+    await page.locator('[data-level-start="scales-3"]').click();
+    await page.locator('[data-brief-play]').click({ timeout: 2500 }).catch(() => {});
+    await page.locator('[data-drill-play]').click();
     const shots = await page.evaluate(async () => {
       const out: { t: number; top: number; lines: number; nowLine: number; nextVisible: boolean; scrollable: boolean }[] = [];
       const t0 = performance.now();
@@ -40,8 +44,13 @@ for (const size of [{ width: 1400, height: 900 }, { width: 390, height: 844 }])
     });
     const live = shots.filter((s) => s.nowLine >= 0);
     expect(live.length).toBeGreaterThan(30);
-    // The next line is in view whenever there is one (score-following).
-    expect(live.filter((s) => !s.nextVisible).length).toBe(0);
+    // The next line is in view whenever there is one (score-following). (Staff part 4: the shared staff scrolls its box a
+    // system at a time as the cursor enters the next one; the frames of that short scroll, where the box is still moving,
+    // are not counted.)
+    const moving = (i: number) => live[i].top !== live[i - 1]?.top || live[i].top !== live[i + 1]?.top;
+    const hidden = live.map((s, i) => ({ s, i })).filter(({ s, i }) => !s.nextVisible && !moving(i));
+    console.log(`[follow] ${size.width}px samples ${live.length}, next line hidden ${live.filter((s) => !s.nextVisible).length} (while scrolling ${live.filter((s, i) => !s.nextVisible && moving(i)).length})`);
+    expect(hidden.length).toBe(0);
     // Smooth: the box never jumps by more than ~a third of a line between two samples 40 ms apart.
     let maxStep = 0;
     for (let i = 1; i < live.length; i++) maxStep = Math.max(maxStep, Math.abs(live[i].top - live[i - 1].top));
