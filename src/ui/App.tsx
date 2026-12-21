@@ -279,7 +279,7 @@ import { WeekStrip } from './WeekStrip';
 import { logAreaDay, readAreaLog, readDayCtx, saveDayCtx, waitAsked, setWaitAsked, noteStepInWorkout, type DayCtx } from './workoutLog';
 import { CoachTilt } from './CoachTilt';
 import { activeTilt } from '../engine/aiTilt';
-import { rbiTier } from '../engine/rotationSheet';
+import { rbiTier, type ImprovTake } from '../engine/rotationSheet';
 import { keyName as keyNameOf } from '../engine/drills/generate';
 import { DOMAINS, evidence, weakestSkill } from '../engine/rating';
 import { useMotion } from './motion';
@@ -3103,6 +3103,12 @@ export function App() {
     const c = courseOfInstrument(settings ? drillSettingsOf(settings).instrument : undefined);
     return channelXp(xp, ch, profileOf(items, settings?.channelSelf?.[c], courseFamilies(c)), clean);
   };
+  /** One Improvise result (a studio take, a chart take, a check take) booked as one rated completion: its XP by channel, the
+   *  rating, the league and the course share. The one place the three callers book it. */
+  const bookImprovResult = (t: ImprovTake, lessonId: string, ch: Channel, course: CourseId): void => {
+    const e = t.event;
+    void store.recordCompletion({ lessonId, lessonVersion: 1, sessionId: e.id, completedAt: e.at, firstTry: e.correct ? 1 : 0, total: 1, xp: xpOfChannel(t.xp, ch, e.correct), missed: [], items: [{ id: e.id, skill: e.skill, difficulty: e.difficulty, correct: e.correct, tag: t.kind, score: e.score, tags: e.tags }], course }).then(setProgress);
+  };
   /** A take's facts (Drills.tsx TakeInfo): the verdict, plus what only the drill knows for the stretch band. */
   type TakeM = { chart?: ChartTakeFacts; verdict: string; hands: string; cv: number | null; /** SPEC-XP §1.8: notes right ÷ graded, notes graded, the take's beats. */ acc?: number; graded?: number; beats?: number; improvLine?: ImprovLine; bpm?: number; stage?: 'rubato' | 'slow' | 'tempo'; status?: ItemStatus; tier?: number; easy?: boolean; test?: boolean; comp?: TakeComponents };
   /** SPEC-PRACTICE-SESSION §11.3: today's takes per item (the daily cap), ahead of the stored copy (writes are async). */
@@ -3221,7 +3227,7 @@ export function App() {
       if (t.stats || lvId) updateSettings({ ...(t.stats ? { rotationStats: t.stats } : {}), ...best });
       if (t.inSet !== undefined) void noteImprovTake(localDay(new Date()), t.inSet);
     } else if (best.improvBest) updateSettings(best);
-    void store.recordCompletion({ lessonId: inRound ? 'improv-check' : t.lessonId, lessonVersion: 1, sessionId: e.id, completedAt: e.at, firstTry: e.correct ? 1 : 0, total: 1, xp: xpOfChannel(t.xp, ch, e.correct), missed: [], items: [{ id: e.id, skill: e.skill, difficulty: e.difficulty, correct: e.correct, tag: t.kind, score: e.score, tags: e.tags }], course }).then(setProgress);
+    bookImprovResult(t, inRound ? 'improv-check' : t.lessonId, ch, course);
     // the verdict now, from the log as stored; the writer re-reads it fresh (two quick takes both count)
     const entry = blockEntry(t.block, axisReaders(progress?.axisRows).improvLog(course), Date.now());
     void writeBlockTake(t.block).then((r) => r && setProgress(r.progress));
@@ -7201,8 +7207,7 @@ export function App() {
           gameTile={COURSE_GAMES[wCourse].includes('singline') ? <SingLineTile lang={s.uiLang} ladder={progress.gameTiers?.[tierKey('singline')]?.ladder} tier={tierFor('singline')} onOpen={() => go('singline')} /> : null}
           onCheckTake={async (t) => {
             // the check's takes are rated results too (XP, league, rating), then the one block writer with the round id
-            const e = t.event;
-            void store.recordCompletion({ lessonId: 'improv-check', lessonVersion: 1, sessionId: e.id, completedAt: e.at, firstTry: e.correct ? 1 : 0, total: 1, xp: xpOfChannel(t.xp, 'page-sight', e.correct), missed: [], items: [{ id: e.id, skill: e.skill, difficulty: e.difficulty, correct: e.correct, tag: t.kind, score: e.score, tags: e.tags }], course: wCourse }).then(setProgress);
+            bookImprovResult(t, 'improv-check', 'page-sight', wCourse);
             if (!t.block) return null;
             const r = await writeBlockTake(t.block);
             if (r) setProgress(r.progress);
@@ -7229,10 +7234,7 @@ export function App() {
             if (t.inSet !== undefined) void noteImprovTake(localDay(new Date()), t.inSet);
             // SPEC-SKILLS-FIX §3.1: a block take writes its improvLog entry (the writer decides; else XP and rating only)
             if (t.block) void writeBlockTake(t.block).then((r) => r && setProgress(r.progress));
-            const e = t.event;
-            void store
-              .recordCompletion({ lessonId: t.lessonId, lessonVersion: 1, sessionId: e.id, completedAt: e.at, firstTry: e.correct ? 1 : 0, total: 1, xp: xpOfChannel(t.xp, channel ?? 'page-known', e.correct), missed: [], items: [{ id: e.id, skill: e.skill, difficulty: e.difficulty, correct: e.correct, tag: t.kind, score: e.score, tags: e.tags }], course: (s.activeCourse ?? 'keys') as CourseId })
-              .then(setProgress);
+            bookImprovResult(t, t.lessonId, channel ?? 'page-known', (s.activeCourse ?? 'keys') as CourseId);
           }}
           onLickUsed={(evs, xp) => void store.recordRatingEvents(evs.map((e) => ({ ...e, src: 'lick-use' }))).then(setProgress).then(() => void xp)}
           onBack={() => (improvCheck.current ? ((improvCheck.current = null), go('skills')) : improvWorkout.current ? ((improvWorkout.current = false), go('workoutrun')) : improvInit.current ? ((improvInit.current = null), backToRep(() => go('arcade'))) : improvLevelOpen.current?.wayIn === 'teacher' ? ((improvLevelOpen.current = null), go('friends')) : go('arcade'))}

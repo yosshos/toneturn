@@ -111,6 +111,8 @@ import { withOtherHand } from '../engine/drills/otherHand';
 import { SESSION_MIN, sessionStartOf, shiftedBy, announce, shownCoachTake, takeCondition, coachable, coachAfter, coachFamOf, coachOwnTake, easyTake, missLine, coachStage, coachStart, coachTake, rubatoDoneByCoach, summary as coachSummary, takeKindOf, measureOf, coldOkOf, type CoachBackground, type CoachState, type CoachTake } from '../engine/drills/coach';
 /** SPEC-COACH-2 §3: the course self-report ("some" / "a lot") or a level-test start past level 1 → past the basics. */
 /** Rule-card items: the rules of the take as numbered chips (the number also marks a bar that broke the rule on the chart, slice 8). */
+/** A free-time or slow-lead take's XP: half a graded take's, at least 1 (the one place the rule lives). */
+const halfTakeXp = (m: TakeMetrics): number => Math.max(1, Math.floor(drillXp(m) / 2));
 function RuleChips({ drill, lang }: { drill: Drill; lang: Lang }) {
   const cards = drill.goal.improv?.cards;
   if (!cards?.length) return null;
@@ -2867,7 +2869,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       const next = withStageTake(before, 'free', m);
       local.current[d.itemId] = next;
       count.current.takes++;
-      setBandTip(onTake(next, [], Math.max(1, Math.floor(drillXp(m) / 2)), takeInfo(d, { ...m, bpm: 0 }, { stage: 'rubato', status: itemStatus(before.takes ? before : undefined, d.startBpm, itemTargetBpm(d)), tier: itemTier(d) })) || null);
+      setBandTip(onTake(next, [], halfTakeXp(m), takeInfo(d, { ...m, bpm: 0 }, { stage: 'rubato', status: itemStatus(before.takes ? before : undefined, d.startBpm, itemTargetBpm(d)), tier: itemTier(d) })) || null);
     },
   };
   const ruleOpts = (d: Drill) => {
@@ -4139,13 +4141,13 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     }
     // Measured practice: it shows on the profile and earns a little XP, but no rating events (no tempo was measured).
     if (st === 'quarters') void recordTakeAnalysis(takeDrill, m, QUARTERS_BPM, own).catch(() => {});
-    setBandTip(onTake(next, [], Math.max(1, Math.floor(drillXp(m) / 2)), takeInfo(drill, { ...m, bpm: st === 'quarters' ? QUARTERS_BPM : 0 }, { stage: st === 'free' ? 'rubato' : 'slow', status: itemStatus(before.takes ? before : undefined, drill.startBpm, itemTargetBpm(drill)), tier: itemTier(drill) })) || null);
+    setBandTip(onTake(next, [], halfTakeXp(m), takeInfo(drill, { ...m, bpm: st === 'quarters' ? QUARTERS_BPM : 0 }, { stage: st === 'free' ? 'rubato' : 'slow', status: itemStatus(before.takes ? before : undefined, drill.startBpm, itemTargetBpm(drill)), tier: itemTier(drill) })) || null);
     setOneFree(false);
     // owner 2026-12-05: a timed (quarters) stage take is marked and named like any take
     const sSpots = st === 'quarters' ? readSpots(m, p, QUARTERS_BPM) : null;
     const smLine = withMistake(m, sSpots, QUARTERS_BPM);
     setStageRes({ m: withDiag(m, sdg), stage: st, ...(sSpots ? { shown: shownResult(withDiag(smLine, sdg), sSpots) } : {}) });
-    if (coach) coachNext(smLine, Math.max(1, Math.floor(drillXp(m) / 2)));
+    if (coach) coachNext(smLine, halfTakeXp(m));
     else if (hfOn) {
       const redo = () => (setStageRes(null), setAgain(true), setTake((t) => t + 1));
       if (m.verdict === 'clean') {
@@ -5608,7 +5610,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
     const ldg = lf ?? markShown(ldg0);
     if (d.rubatoOnly && isEchoCall(d)) {
       // a free echo (owner 2026-12-21): a stage take, never a take at a tempo — it counts as the item's free take and moves no tempo
-      onTake(withStageTake(stt, 'free', m), [], Math.max(1, Math.floor(drillXp(m) / 2)), takeInfo(d, { ...m, bpm: 0 }, { stage: 'rubato', status: itemStatus(stt.takes ? stt : undefined, d.startBpm, itemTargetBpm(d)), tier: itemTier(d) }));
+      onTake(withStageTake(stt, 'free', m), [], halfTakeXp(m), takeInfo(d, { ...m, bpm: 0 }, { stage: 'rubato', status: itemStatus(stt.takes ? stt : undefined, d.startBpm, itemTargetBpm(d)), tier: itemTier(d) }));
     } else {
       const lad = applyDrillTake({}, stt, m, d.startBpm, new Date().toISOString(), ds, { targetBpm: itemTargetBpm(d), channel: defaultChannel(d, stt), activeMs: drillTakeMs(d, d.startBpm), vary: hasDrawTable(d.spec), test: true });
       onTake(lad.state, drillEvents(d, m, new Date().toISOString(), session.current, n.current++), drillXp(m), takeInfo(d, m));
