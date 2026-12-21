@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.248.0',
+    date: '2026-12-21',
+    en: ['Play-along now uses the improvisation screen: live lead sheet with a cursor, your line written out after the take, Send to Encore', 'Readable transcripts: laid-back playing written on the beat, swing or straight marked per phrase, grace notes drawn small', 'New rule from level 2 on blues: the blue third crushed into the major third'],
+    he: ['נגינה עם להקה עוברת למסך האלתור: לידשיט חי עם סמן, הליין נכתב בתווים אחרי הטייק, שליחה להדרן', 'תווים קריאים: נגינה מאחורי הפעמה נכתבת על הפעמה, סווינג או שמיניות ישרות מסומנים לכל משפט, צלילי חן קטנים', 'כלל חדש מרמה 2 בבלוז: הטרצה הבלוזית נמחצת אל הטרצה המז׳ורית'],
+  },
+  {
     version: '0.247.2',
     date: '2026-12-21',
     en: ['Three new level 7 etudes: Czerny Op. 740 Nos. 5, 6 and 8', 'Piece coach: Pause and Resume are one button in one place', 'Piece coach: marks cleared on Pause stay cleared after Resume'],
