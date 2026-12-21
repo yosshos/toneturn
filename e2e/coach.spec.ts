@@ -72,7 +72,10 @@ test('coach: pause holds the session on the result; resume moves on', async ({ p
 test('listen: a reading take has Listen beside Play', async ({ page }) => {
   await page.goto('/?unlock=all#/drills');
   await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').click();
-  await page.locator('[data-level-start="scales-1"]').click();
+  // (the scales page folds the first steps; the level shown now opens on a tap, its Start inside it)
+  const row = page.locator('[data-level="scales-3"]');
+  if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
+  await page.locator('[data-level-start="scales-3"]').click();
   await expect(page.locator('[data-hear="off"]')).toBeVisible();
   await expect(page.locator('[data-drill-play]')).toBeVisible();
   await page.locator('[data-hear="off"]').click();
@@ -85,13 +88,17 @@ test('hands-free: a level run moves on after a take with no button (a graded ret
   await page.addInitScript(() => ((window as unknown as { __fakeTake: string }).__fakeTake = 'weak'));
   await page.goto('/?unlock=all&handsfree=1#/drills');
   await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').click();
-  await page.locator('[data-level-start="scales-1"]').click();
+  // the scales page folds the first steps (Level 1, 2) under "First steps"; the level shown now opens on a tap, its Start inside it (as e2e/pulse.spec.ts)
+  const row = page.locator('[data-level="scales-3"]');
+  if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
+  await page.locator('[data-level-start="scales-3"]').click();
   const first = await page.locator('.drill-run').getAttribute('data-drill');
   await page.locator('[data-drill-play]').click();
   await expect(page.locator('[data-hf-bar]')).toBeVisible({ timeout: 30_000 });
   // The 'weak' take gets under half the notes right: the miss is graded "reset" (SPEC-CLIMB-SYNC 9.2a, tempoRule missGrade,
-  // 2026-12-06), whose line names the drop ("Last clean tempo") where a plain hold said "again".
-  await expect(page.locator('[data-hf-bar]')).toContainText(/last clean tempo/i);
+  // 2026-12-06), whose line names where it goes back to (tempo/step.ts missGradeLine: the last clean tempo, else the start tempo,
+  // else "Two steps slower, ♩N, then a step up": the first take of an item never played clean has neither anchor) where a plain hold said "again".
+  await expect(page.locator('[data-hf-bar]')).toContainText(/last clean tempo|start tempo|two steps slower/i);
   // Misses, then on to the next item (the retry rule gives up on a third not-clean take) — all by itself, no click.
   // a brief may open on the next kind of take: Ready keeps it moving (the hands-free flow itself needs no click)
   await expect

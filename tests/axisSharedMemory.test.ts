@@ -15,6 +15,7 @@ import type { FamilyDef } from '../src/engine/drills/generate';
 import { keySessionLadder, subDrill } from '../src/engine/drills/stages';
 import { applyDrillTake } from '../src/engine/drills/exerciseGroup';
 import { achieved, reachedBpm } from '../src/engine/drills/achievement';
+import { RETURN_SHARE } from '../src/engine/tempo/start';
 import { planFamily } from '../src/engine/drills/todayPlan';
 import { keyMatrix, cellKey } from '../src/engine/drills/keyMatrix';
 import { daPlan, type Ctx } from '../src/ui/dailyPlan';
@@ -238,7 +239,13 @@ describe('one achievement memory: the daily workout reads and writes the same st
       if (!(was > 0) || seen.has(id) || x.t.kind !== 'main' || x.t.stage === 'free' || x.t.variation) continue;
       seen.add(id);
       n++;
-      expect(x.nps, `${id}: By topic ${x.nps.toFixed(2)} after the workout's ${was.toFixed(2)}`).toBeGreaterThanOrEqual((x.t.warm ? 0.75 : 0.85) * was - 1e-6);
+      // An item the workout never played itself reads its SIBLINGS' newest clean tempo (achievement.ts, review N3: the item played
+      // clean last). A sibling By topic opened earlier in the same session is a notch under the workout's reach (RETURN_SHARE), so
+      // this item opens a notch under that one: two notches, never from scratch. Since the frontier workout (commit 53fad2505) plays other
+      // sibling kinds of the same scale, the item met here is such a second step (3.43 after 4.07 = 0.84).
+      const own = achieved(afterW, x.t.drill).ownLast > 0;
+      const share = x.t.warm ? 0.75 : own ? 0.85 : RETURN_SHARE * RETURN_SHARE - 0.01;
+      expect(x.nps, `${id}: By topic ${x.nps.toFixed(2)} after the workout's ${was.toFixed(2)}`).toBeGreaterThanOrEqual(share * was - 1e-6);
     }
     expect(n, 'By topic met no item of the workout').toBeGreaterThan(0);
   });
