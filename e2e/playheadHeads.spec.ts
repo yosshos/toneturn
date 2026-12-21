@@ -22,7 +22,7 @@ async function sample(page: Page, level: string, bpm: number): Promise<Shot[]> {
   const row = page.locator(`[data-level="${level}"]`);
   if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
   await page.locator(`[data-level-start="${level}"]`).click();
-  await expect(page.locator('.drill-staff svg').first()).toBeVisible();
+  await expect(page.locator('.take-staff svg').first()).toBeVisible();
   await page.waitForTimeout(500);
   await page.locator('[data-drill-play]').click();
   return page.evaluate(async () => {
@@ -31,22 +31,32 @@ async function sample(page: Page, level: string, bpm: number): Promise<Shot[]> {
     let seen = false;
     while (performance.now() - t0 < 40000) {
       await new Promise((res) => requestAnimationFrame(() => res(null)));
-      const box = document.querySelector<HTMLElement>('.drill-staff');
+      // staff part 4: the shared staff (TakeStaff → ScoreView), one drawing for every system, one cursor over a system
+      const box = document.querySelector<HTMLElement>('.take-staff');
       const b = box?.getAttribute('data-now-beat');
       if (!box || b === null || b === undefined) {
         if (seen) break;
         continue;
       }
       seen = true;
-      for (const c of box.querySelectorAll<HTMLElement>('.staff-now')) {
-        const ns = c.closest('.note-staff')!;
-        const sys = c.closest('[data-ht-system],[data-staff-line]');
-        const items = [...ns.querySelectorAll('.vf-stavenote')].map((n) => {
-          const q = (n.querySelector('.vf-notehead') ?? n).getBoundingClientRect();
-          return q.left + q.width / 2;
-        });
+      for (const c of box.querySelectorAll<HTMLElement>('.score-cursor')) {
+        if (c.style.display === 'none') continue;
         const r = c.getBoundingClientRect();
-        shots.push({ beat: Number(b), x: r.left + r.width / 2, sys: Number(sys?.getAttribute('data-ht-system') ?? sys?.getAttribute('data-staff-line') ?? 0), items });
+        const svg = c.parentElement?.querySelector('svg');
+        if (!svg) continue;
+        // the system the cursor stands on: its index among the drawing's stave rows (two a system on a grand staff)
+        const per = box.hasAttribute('data-hands-together') ? 2 : 1;
+        const rows = [...new Set([...svg.querySelectorAll('.vf-stave')].map((s) => Math.round(s.getBoundingClientRect().top)))].sort((x, y) => x - y);
+        const below = rows.filter((t) => t < r.top - 2).length;
+        const sys = Math.floor(below / per);
+        // its items: the heads under the cursor's height, one x a beat position (the two hands of a scale line up)
+        const xs = [...svg.querySelectorAll('.vf-stavenote')]
+          .map((n) => (n.querySelector('.vf-notehead') ?? n).getBoundingClientRect())
+          .filter((q) => q.bottom > r.top - 4 && q.top < r.bottom + 4)
+          .map((q) => q.left + q.width / 2)
+          .sort((x, y) => x - y);
+        const items = xs.filter((x, i) => i === 0 || x - xs[i - 1] > 1.5);
+        shots.push({ beat: Number(b), x: r.left + r.width / 2, sys, items });
       }
     }
     return shots;

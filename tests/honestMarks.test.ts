@@ -79,7 +79,12 @@ describe('every note is marked against the click as heard, consistently on every
     expect(ml).not.toMatch(/steadied|steadyOffset/);
     const dt = readFileSync('src/ui/DrillTake.tsx', 'utf8');
     expect(dt).not.toMatch(/steadyResults/);
-    expect(dt.match(/const perNote = result \? result\.perNote : \[\];/g)?.length).toBe(2);
+    // the tab reads the take's own per-note results; the shared staff (TakeStaff, staff part 4: the old DrillStaff's copy
+    // is gone) reads them too — raw, never steadied
+    expect(dt.match(/const perNote = result \? result\.perNote : \[\];/g)?.length).toBe(1);
+    const ts = readFileSync('src/ui/TakeStaff.tsx', 'utf8');
+    expect(ts).not.toMatch(/steady/);
+    expect(ts).toMatch(/const rs = alongGraded \? \[\.\.\.result\.perNote, \.\.\.alongGraded\.m\.perNote\] : result\.perNote;/);
   });
 });
 

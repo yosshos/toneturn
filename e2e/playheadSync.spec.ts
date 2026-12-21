@@ -16,7 +16,7 @@ async function sampleTake(page: Page, level: string, family: string, bpm: number
   const row = page.locator(`[data-level="${level}"]`);
   if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
   await page.locator(`[data-level-start="${level}"]`).click();
-  await expect(page.locator('.drill-staff svg').first()).toBeVisible();
+  await expect(page.locator('.take-staff svg').first()).toBeVisible();
   // the take's zero (the moment beat 0 is heard, performance.now ms), straight from the audio engine
   // (Listen: the moment the first note is heard)
   await page.evaluate(() => {
@@ -41,24 +41,36 @@ async function sampleTake(page: Page, level: string, family: string, bpm: number
     let seen = false;
     while (performance.now() - t0 < 40000) {
       await new Promise((res) => requestAnimationFrame(() => res(null)));
-      const box = document.querySelector<HTMLElement>('.drill-staff');
+      // staff part 4: the shared staff (TakeStaff → ScoreView): one drawing, its systems told by their stave rows
+      const box = document.querySelector<HTMLElement>('.take-staff');
       const b = box?.getAttribute('data-now-beat');
       if (!box || b === null || b === undefined) {
         if (seen) break;
         continue;
       }
       seen = true;
-      const lines = [...box.querySelectorAll<HTMLElement>('[data-staff-line]')];
-      const c = box.querySelector('.staff-now');
-      const line = c ? lines.findIndex((l) => l.contains(c)) : -1;
-      const last = lines[lines.length - 1];
-      const headsOf = (l: Element) => [...l.querySelectorAll('.vf-stavenote')].filter((n) => !n.classList.contains('vf-rest') && !n.querySelector('.vf-rest')).map((n) => { const h = n.querySelector('.vf-notehead') ?? n; const q = h.getBoundingClientRect(); return q.left + q.width / 2; });
-      const lh = headsOf(last);
+      const svg = box.querySelector('.score-view svg');
+      const per = box.hasAttribute('data-hands-together') ? 2 : 1;
+      const st = [...(svg?.querySelectorAll('.vf-stave') ?? [])].map((s) => s.getBoundingClientRect());
+      const tops = [...new Set(st.map((q) => Math.round(q.top)))].sort((x, y) => x - y);
+      const sysRows: { top: number; bottom: number }[] = [];
+      for (let k = 0; k < tops.length; k += per) {
+        const own = st.filter((q) => tops.slice(k, k + per).includes(Math.round(q.top)));
+        sysRows.push({ top: Math.min(...own.map((q) => q.top)), bottom: Math.max(...own.map((q) => q.bottom)) });
+      }
+      // each system's band: halfway to the next system (notes above / under the staves belong to their system)
+      const lines = sysRows.map((s, k) => ({ top: k ? (sysRows[k - 1].bottom + s.top) / 2 : -Infinity, bottom: k < sysRows.length - 1 ? (s.bottom + sysRows[k + 1].top) / 2 : Infinity }));
+      const cur = box.querySelector<HTMLElement>('.score-cursor');
+      const c = cur && cur.style.display !== 'none' ? cur : null;
       const cr = c?.getBoundingClientRect();
+      const line = cr ? lines.findIndex((l) => cr.top + cr.height / 2 >= l.top && cr.top + cr.height / 2 < l.bottom) : -1;
+      const notes = [...(svg?.querySelectorAll('.vf-stavenote') ?? [])].filter((n) => !n.classList.contains('vf-rest') && !n.querySelector('.vf-rest')).map((n) => (n.querySelector('.vf-notehead') ?? n).getBoundingClientRect());
+      const headsOf = (l: { top: number; bottom: number } | undefined) => (l ? notes.filter((q) => q.top + q.height / 2 >= l.top && q.top + q.height / 2 < l.bottom).map((q) => q.left + q.width / 2) : []);
+      const lh = headsOf(lines[lines.length - 1]);
       shots.push({ t: performance.now(), beat: Number(b), x: cr ? cr.left + cr.width / 2 : NaN, line, lastLine: lines.length - 1, lastHead: lh.length ? Math.max(...lh) : NaN, heads: line >= 0 ? headsOf(lines[line]) : [] });
     }
     const zero = (window as unknown as { __zero?: number }).__zero ?? NaN;
-    const lastOnset = Number(document.querySelector('.drill-staff')?.getAttribute('data-last-onset') ?? NaN);
+    const lastOnset = Number(document.querySelector('.take-staff')?.getAttribute('data-last-onset') ?? NaN);
     return { shots, zero, lastOnset };
   });
   return r;
@@ -154,7 +166,7 @@ test('coach: every take and the demo start the cursor afresh and stop it on the 
       await new Promise((res) => requestAnimationFrame(() => res(null)));
       // a new kind of take waits on its brief (owner 2026-11-24): Ready
       document.querySelector<HTMLButtonElement>('.coach-run [data-brief-ready]')?.click();
-      const box = document.querySelector<HTMLElement>('.coach-run .drill-staff');
+      const box = document.querySelector<HTMLElement>('.coach-run .take-staff');
       const b = box?.getAttribute('data-now-beat');
       if (!box || b === null || b === undefined) {
         if (cur) out.push(cur);

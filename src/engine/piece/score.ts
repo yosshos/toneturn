@@ -52,6 +52,9 @@ export interface PieceNote {
    * the mark only moves the drawing); the score draws the head at `midi − ott` under the mark.
    */
   ott?: number;
+  /** The note's written name where the key alone would spell it otherwise ("F♭", "B𝄫", "E♯": a drill's mode spelled one
+   *  letter per degree, ExpNote.spell); the score writes the head so. */
+  spell?: string;
 }
 
 export interface PieceBar {

@@ -55,7 +55,7 @@
   background: var(--card);
   min-inline-size: 0;
 }
-.bg-staff :is(.note-staff, .score-card) {
+.bg-staff .score-card {
   max-inline-size: 100%;
   overflow: hidden;
 }

@@ -54,7 +54,7 @@ test('a change of hands is briefed, then counts in by itself; the demo is the it
   // the staff and the grade are the item the brief named: the right hand alone
   expect(t.itemId).toMatch(/scales:scale:11:R:o1/);
   expect(new Set(t.notes.map((n) => n.hand))).toEqual(new Set(['R']));
-  expect(await page.locator('.drill-staff').first().getAttribute('data-hands-together')).toBeNull();
+  expect(await page.locator('.take-staff').first().getAttribute('data-hands-together')).toBeNull();
   await page.evaluate(() => ((window as unknown as W).__rhDone = true));
   await playInto(page, t, asWritten(t));
   const line = await resultLine(page);
@@ -76,7 +76,7 @@ test('a change of hands is briefed, then counts in by itself; the demo is the it
   const said = (await demoLine.textContent()) ?? '';
   // the hands the line names are the hands the demo plays and the staff shows
   await page.waitForFunction(() => (window as unknown as { __demoSync?: unknown[] }).__demoSync?.length, undefined, { timeout: 60_000 });
-  const staffHands = await page.evaluate(() => (document.querySelector('.drill-staff')?.getAttribute('data-hands-together') ? 'RL' : 'one'));
+  const staffHands = await page.evaluate(() => (document.querySelector('.take-staff')?.getAttribute('data-hands-together') ? 'RL' : 'one'));
   if (/hands together|both hands/i.test(said)) expect(staffHands).toBe('RL');
   if (/right hand|left hand/i.test(said)) expect(staffHands).toBe('one');
 

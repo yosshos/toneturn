@@ -85,7 +85,7 @@ for (const lang of ['en', 'he'] as const) {
       await page.addInitScript(() => ((window as unknown as { __fakeTake?: string }).__fakeTake = 'mixed'));
       await seed(page, lang, 'keys');
       await openLevel(page, lang, level);
-      await expect.poll(() => page.locator('.drill-staff .vf-notehead').count(), { timeout: 15_000 }).toBeGreaterThan(0);
+      await expect.poll(() => page.locator('.take-staff .vf-notehead').count(), { timeout: 15_000 }).toBeGreaterThan(0);
       const o = await overflow(page);
       expect(o.wide).toBeLessThanOrEqual(1);
       expect(o.tall, 'run screen taller than the phone').toBeLessThanOrEqual(2);
@@ -95,7 +95,7 @@ for (const lang of ['en', 'he'] as const) {
     await page.addInitScript(() => ((window as unknown as { __fakeTake?: string }).__fakeTake = 'mixed'));
     await seed(page, lang, 'keys');
     await openLevel(page, lang, 'control-14');
-    await expect.poll(() => page.locator('.drill-staff .vf-notehead').count(), { timeout: 15_000 }).toBeGreaterThan(0);
+    await expect.poll(() => page.locator('.take-staff .vf-notehead').count(), { timeout: 15_000 }).toBeGreaterThan(0);
     const speaker = page.locator('[data-drums-choice="speaker"]');
     if (await speaker.isVisible().catch(() => false)) await speaker.click();
     await page.locator('[data-drill-play], [data-rubato-play]').first().click();

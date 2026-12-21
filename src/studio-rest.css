@@ -287,7 +287,8 @@
   row-gap: 0;
 }
 
-/* SPEC-PLAYBACK-VISUAL §2.2: the heads sounding in a preview, filled in the hand's tone with a thin ink line */
+/* SPEC-PLAYBACK-VISUAL §2.2: the heads sounding in a preview, filled in the hand's tone with a thin ink line (the shared
+   staff paints its heads with the same two tones: feedback.css data-lit; tokens.css --pv-r / --pv-l) */
 :root:root .pv-layer {
   pointer-events: none;
 }
@@ -296,10 +297,10 @@
   stroke-width: 0.9;
 }
 :root:root .pv-lit.pv-r {
-  fill: #6d4fd1;
+  fill: var(--pv-r);
 }
 :root:root .pv-lit.pv-l {
-  fill: #0f8f80;
+  fill: var(--pv-l);
 }
 :root:root .pv-lit.pv-one,
 :root:root .pv-lit.pv-one rect {
@@ -316,14 +317,14 @@
   visibility: hidden;
 }
 /* SPEC-PLAYBACK-VISUAL §2.4: the progress line atop the score card — sticky, of no height (never a scroll) */
-:root:root .drill-staff > .pv-progress {
+:root:root :is(.drill-staff, .take-staff) > .pv-progress {
   position: sticky;
   top: 0;
   height: 0;
   z-index: 3;
   pointer-events: none;
 }
-:root:root .drill-staff > .pv-progress > i {
+:root:root :is(.drill-staff, .take-staff) > .pv-progress > i {
   position: absolute;
   inset-inline: 10px;
   top: 2px;
@@ -534,7 +535,6 @@
   :root:root .lt2-orient > .lt2-lvp, :root:root .lt2-orient > .lt2-chk, :root:root .lt2-orient > .sep { flex: none; overflow: visible; }
   :root:root .lt2-move { font-size: 13px; padding: 3px 10px; gap: 6px; line-height: 1.25; }
   :root:root .lt2-move .mi { width: 22px; height: 22px; }
-  :root:root .lt2 .drill-staff .note-staff svg { max-height: 100px; }
   :root:root .lt2 .tab-pager { min-height: 36px; }
   :root:root .lt2 .tab-pager .k-ib { width: 36px; height: 36px; }
   :root:root .lt2 .cc-legend { margin-top: 2px; gap: 2px 10px; font-size: 12px; }

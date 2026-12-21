@@ -1,7 +1,7 @@
 // Owner 2026-12-13: G♭ double thirds in Drills — after the take only the LOWER note of each third was marked; the upper
 // heads stayed plain black (no hit, no missed, no wrong). Applicatio bar 4 in wait mode: a chord's heads painted in one
 // note's colour, a held head painted with the note that starts beside it. Every notehead of a graded take must end up
-// with exactly one state — its own note's — on the one shared staff (NoteStaff for drills / reading / licks, ScoreView
+// with exactly one state — its own note's — on the one shared staff (ScoreView for drills / reading / licks (staff part 4: TakeStaff), ScoreView
 // for pieces), live during the take and in the review alike.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -9,43 +9,27 @@ import { catalog, generate } from '../src/engine/drills/generate';
 import { analyzeTake, expTimeMs } from '../src/engine/drills/analyze';
 import { shownResult, takeSpots } from '../src/engine/drills/takeSpots';
 import { liveGrade } from '../src/engine/drills/liveGrade';
-import { headResults, markOf, markWin, marksPerHead, type HeadResult, type NoteMark } from '../src/engine/noteMarks';
-import { inferVoices, itemGroup, lineItems } from '../src/engine/staffItems';
+import { markWin, marksPerHead, type NoteMark } from '../src/engine/noteMarks';
+import { drillPiece } from '../src/engine/notation/drillPiece';
+import { takeMarks } from '../src/ui/TakeStaff';
 import { headRefs, heldOrigin, paintMark } from '../src/engine/piece/scoreMarks';
 import { parseMusicXml } from '../src/engine/piece/score';
 import { layoutPiece } from '../src/engine/piece/layout';
 import { WaitJudge } from '../src/ui/WaitMode';
-import type { Drill, ExpNote, NoteResult, PlayedNote, TakeMetrics } from '../src/engine/drills/types';
+import type { Drill, NoteResult, PlayedNote, TakeMetrics } from '../src/engine/drills/types';
 
 const STATES = new Set<NoteMark>(['ok', 'early', 'late', 'wrong', 'missed']);
 const specOf = (kind: string) => {
   for (const f of catalog()) for (const l of f.levels) for (const s of l.specs) if (s.kind === kind) return s;
   throw new Error(kind);
 };
-const key = (n: ExpNote) => `${n.hand}:${n.beat}:${n.pitch}`;
 
-/** The drill's drawn items per hand (as DrillStaff draws them: the first note of a chord, its other heads `extra`). */
-function drawnItems(d: Drill, hand: 'R' | 'L') {
-  const ns = inferVoices(d.notes).filter((n) => n.hand === hand);
-  const xs = ns.filter((n, i) => n.chordId === undefined || ns.findIndex((m) => m.chordId === n.chordId) === i);
-  const end = Math.max(...ns.map((n) => n.beat + n.dur)) + 4;
-  return { ns, items: lineItems({ xs, all: xs, ns, lineStart: 0, lineEnd: end, barEnd: (q) => Math.ceil(q / 4 - 1e-6) * 4, qk: 1, shift: 0 }).items };
-}
-/** Each drawn head's state after a take, built exactly as the shared staff builds it. */
-function headStates(d: Drill, perNote: readonly NoteResult[], win: number, hand: 'R' | 'L' = 'R'): { pitch: number; beat: number; h: HeadResult }[] {
-  const by = new Map(perNote.map((r) => [key(r.exp), r] as const));
-  const { ns, items } = drawnItems(d, hand);
-  const out: { pitch: number; beat: number; h: HeadResult }[] = [];
-  for (const x of items) {
-    if (!x.n) continue;
-    const group = itemGroup(x.n, ns);
-    const drawn = [x.n.pitch, ...(x.extra ?? [])].sort((a, b) => a - b);
-    const worst = group.map((g) => markOf(by.get(key(g)), win));
-    const item = { mark: (['missed', 'wrong', 'late', 'early', 'ok'] as NoteMark[]).find((m) => worst.includes(m)), dev: null };
-    const heads = x.extra?.length ? headResults(drawn, group, 0, (g) => by.get(key(g)), win) : undefined;
-    marksPerHead(drawn.length, item, heads).forEach((h, k) => out.push({ pitch: drawn[k], beat: x.n!.beat, h }));
-  }
-  return out;
+/** Each drawn head's state after a take, built exactly as the shared staff builds it (staff part 4: the drill is a piece,
+ *  one piece note a drill note; TakeStaff.takeMarks marks each by its own result, ScoreView paints each head by its note). */
+function headStates(d: Drill, perNote: readonly NoteResult[], win: number, hand: 'R' | 'L' = 'R'): { pitch: number; beat: number; h: { mark?: NoteMark; ghost: number | null } }[] {
+  const dp = drillPiece(d);
+  const { marks, played } = takeMarks(d, dp, perNote, win);
+  return d.notes.flatMap((n, i) => (n.hand !== hand ? [] : [{ pitch: n.pitch, beat: n.beat, h: { mark: marks.get(dp.noteOf[i]), ghost: played.get(dp.noteOf[i])?.[0] ?? null } }]));
 }
 const perfect = (d: Drill, bpm: number): PlayedNote[] => d.notes.map((n) => ({ pitch: n.pitch, on: expTimeMs(d, n.beat, bpm), off: expTimeMs(d, n.beat, bpm) + 200, vel: 70 }));
 function graded(d: Drill, bpm: number, played: PlayedNote[]): TakeMetrics {
@@ -119,14 +103,12 @@ describe('every notehead of a chord gets its own mark', () => {
     it(`${kind}: a graced note over a chord — every head of the group takes its own note (was: one head marked)`, () => {
       const d = generate({ ...specOf(kind), key: 6 } as never);
       const m = graded(d, bpm, perfect(d, bpm));
+      const dp = drillPiece(d);
+      // every note of a group is a piece note of its own (one head each), at its own pitch
+      expect(new Set(dp.noteOf).size).toBe(d.notes.length);
+      d.notes.forEach((n, i) => expect(dp.piece.notes[dp.noteOf[i]].midi, `${n.hand} @${n.beat}`).toBe(n.pitch));
       for (const hand of ['R', 'L'] as const) {
-        const { ns, items } = drawnItems(d, hand);
-        if (!ns.length) continue;
-        for (const x of items) {
-          if (!x.n || !x.extra?.length) continue;
-          const g = itemGroup(x.n, ns);
-          expect(g.map((y) => y.pitch).sort((a, b) => a - b), `${hand} @${x.n.beat}`).toEqual([x.n.pitch, ...x.extra].sort((a, b) => a - b));
-        }
+        if (!d.notes.some((n) => n.hand === hand)) continue;
         for (const s of headStates(d, m.perNote, markWin(m), hand)) expect(STATES.has(s.h.mark), `${hand} ${s.pitch} @${s.beat}`).toBe(true);
       }
     });
@@ -142,12 +124,11 @@ describe('every notehead of a chord gets its own mark', () => {
 
 describe('the shared staff draws a mark on every head', () => {
   const src = (p: string) => readFileSync(p, 'utf8');
-  it('NoteStaff: live marks, the last take and the review place a mark per head (all heads in geo, marksPerHead)', () => {
-    const nv = src('src/ui/NoteViews.tsx');
-    expect(nv).toMatch(/geo\.current = heads3\.current;/);
-    expect((nv.match(/marksPerHead\(/g) ?? []).length).toBeGreaterThanOrEqual(2);
-    const dt = src('src/ui/DrillTake.tsx');
-    expect(dt).toMatch(/heads: liveHeads\(items, ns\)/);
+  it('ScoreView paints each head by its own notes (headRefs per head, paintMark per head); TakeStaff marks each note by its own result', () => {
+    const sv = src('src/ui/ScoreView.tsx');
+    expect(sv).toMatch(/const per = headRefs\(ev\.midis, refs, piece\.notes/);
+    expect(sv).toMatch(/paintMark\(own\.split/);
+    expect(src('src/ui/TakeStaff.tsx')).toMatch(/const mk = markOf\(r, win\);\s+if \(mk\) marks\.set\(pi, mk\);/);
   });
 });
 

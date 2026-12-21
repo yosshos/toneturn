@@ -12,6 +12,8 @@ import { missLine } from '../src/engine/drills/coach';
 import { markOf } from '../src/engine/noteMarks';
 import { RAW_TOKEN } from '../src/engine/drills/coachPhrases';
 import { chordAt, shownResult, spotLine, spotsApply, takeSpots } from '../src/engine/drills/takeSpots';
+import { drillPiece } from '../src/engine/notation/drillPiece';
+import { layoutPiece } from '../src/engine/piece/layout';
 import type { Drill, PlayedNote } from '../src/engine/drills/types';
 
 const fams = catalog();
@@ -228,9 +230,10 @@ describe('wiring: the result view and the coach line read the spots', () => {
     expect(s).toMatch(/ks && dl\?\.gradedLine && !dl\.voidLine \? \{ \.\.\.m, mistake: /);
   });
   it('a chord is marked per head (the wrong note itself, not the chord\'s lowest head)', () => {
-    expect(src('src/ui/DrillTake.tsx')).toMatch(/heads=\{result \? headMarks\(items, ns\) : undefined\}/);
-    // (2026-12-13: every head gets a mark — its own, or the item's; tests/chordHeadMarks.test.ts)
-    expect(src('src/ui/NoteViews.tsx')).toMatch(/marksPerHead\(ys\.length, \{ mark: mk, dev: devs\?\.\[i\] \?\? null, ghost: ghosts\?\.\[i\] \?\? null \}, heads\?\.\[i\]\)\.forEach\(\(h, k\) => h\.mark && spots\.push\(\{ mark: h\.mark, x: cx, y: ys\[k\]/);
+    // staff part 4: each written note is a piece note of its own (TakeStaff.takeMarks marks it by its own result) and
+    // ScoreView paints each head by the notes it stands for (headRefs); tests/chordHeadMarks.test.ts runs it
+    expect(src('src/ui/TakeStaff.tsx')).toMatch(/const mk = markOf\(r, win\);/);
+    expect(src('src/ui/ScoreView.tsx')).toMatch(/const per = headRefs\(ev\.midis, refs, piece\.notes/);
   });
 });
 
@@ -272,7 +275,10 @@ describe('review fixes: only what the grade reads is marked', () => {
     expect(chordAt(d, 10)).toBe(null);
   });
   it('unison heads each take their own written note', () => {
-    expect(src('src/engine/noteMarks.ts')).toMatch(/group\.find\(\(y\) => y\.pitch \+ shift === p && !used\.has\(y\)\)/);
-    expect(src('src/ui/DrillTake.tsx')).toMatch(/headResults\(\[x\.n\.pitch \+ shift, \.\.\.x\.extra\], groupOf\(x\.n, ns\)/);
+    // two written notes on one pitch at one time: two piece notes, both refs of the one drawn head (each graded, each marked)
+    const d = { itemId: 'u', notes: [{ pitch: 60, beat: 0, dur: 4, hand: 'R' }, { pitch: 60, beat: 0, dur: 4, hand: 'R' }], meter: 4, pulse: 4, keySig: 'C', spec: { family: 'scales', kind: 'scale' } } as unknown as Drill;
+    const { piece, noteOf } = drillPiece(d);
+    expect(new Set(noteOf).size).toBe(2);
+    expect([...layoutPiece(piece)[0].hands.R[0].refs].sort()).toEqual([...noteOf].sort());
   });
 });

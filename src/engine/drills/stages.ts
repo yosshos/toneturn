@@ -734,11 +734,9 @@ export function subDrill(drill: Drill, per: number): Drill {
 
   const beats = Math.ceil(drill.beats * k);
 
-  // S12: a long form stretched into quarters is paged (every bar reachable, one phone screen, no scrolling box)
-
   // SPEC-SCALE-SWITCHING §5.5: the switches and the windows move with the notes
 
-  return { ...drill, notes: drill.notes.map((n) => ({ ...n, beat: n.beat * k, dur: n.dur * k })), beats, spec: { ...drill.spec, perBeat: per }, ...(beats > (drill.meter || 4) * 8 ? { paged: true } : {}), ...stretchSwitches(drill, k) };
+  return { ...drill, notes: drill.notes.map((n) => ({ ...n, beat: n.beat * k, dur: n.dur * k })), beats, spec: { ...drill.spec, perBeat: per }, ...stretchSwitches(drill, k) };
 
 }
 

@@ -99,7 +99,8 @@ describe('the score draws the written notes under the mark', () => {
   });
   it('ScoreView draws heads at midi − ott and the VexFlow 8va / 8vb / 15ma / 15mb bracket; played and missed marks use the same scale', () => {
     const sv = readFileSync('src/ui/ScoreView.tsx', 'utf8');
-    expect(sv).toContain('const ek = (m: number) => vfKey(m - (e.ott ?? 0));');
+    // (a note's own written name, ExpNote.spell, rides along: staff part 4)
+    expect(sv).toContain('const ek = (m: number) => vfKey(m - (e.ott ?? 0), ');
     expect(sv).toContain('e.midis.map(ek)');
     expect(sv).toMatch(/new VF\.TextBracket\(/);
     expect(sv).toContain("const sup = top ? (big ? 'ma' : 'va') : big ? 'mb' : 'vb';");

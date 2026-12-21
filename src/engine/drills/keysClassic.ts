@@ -48,7 +48,6 @@ export function pdSectionDrill(s: DrillSpec, p: PdPiece, section: number): Drill
     startBpm: s.tempo ?? writtenStartBpm(p.tempo, 0.6),
     tonic: { key: p.tonic, ...(p.minor ? { minor: true } : {}) },
     ...(eighths ? { pulse: 8 as const, groups: [p.meter] } : {}),
-    ...(bars > 8 ? { paged: true } : {}),
     ...(ornaments.length ? { ornaments } : {}),
     ...(p.sig ? { sigText: p.sig } : {}),
     ...(pdSharps(p).length ? { sharps: pdSharps(p) } : {}),

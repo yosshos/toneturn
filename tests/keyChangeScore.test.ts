@@ -73,7 +73,9 @@ describe('ScoreView (the one score renderer) uses the per-bar key everywhere it 
     const s = sv();
     expect(s).toMatch(/VF\.Accidental\.applyAccidentals\(tv\.map\(\(x\) => x\.v\), keySpec\)/);
     expect(s).toMatch(/const keyPc = keyPcOf\(dispKeys\[li \* perLine \+ k\]/);
-    expect(s).toMatch(/fmt\.format\(voices, Math\.max\(40, w - keyX\[k\]/);
+    // (staff part 4: the width is named once, for the played-head room after the format too)
+    expect(s).toMatch(/const fw = Math\.max\(40, w - keyX\[k\]/);
+    expect(s).toMatch(/fmt\.format\(voices, fw\);/);
     // no drawing path is left on the piece's opening key (the sung overlay has its own list of bars: it is not a piece)
     const draw = s.slice(s.indexOf('function drawScore'));
     expect(draw).not.toMatch(/piece\.fifths \+ 7/);

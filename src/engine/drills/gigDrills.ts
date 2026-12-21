@@ -333,7 +333,6 @@ export function genKeysGig(s: DrillSpec): Drill {
     startBpm: s.tempo ?? 60,
     chart: chartOf(it.chords, key),
     ...(it.rubato ? { rubatoOnly: true } : {}),
-    ...(it.chords.length > 16 ? { paged: true } : {}),
   };
 }
 
@@ -553,7 +552,6 @@ function genKeysTune(s: DrillSpec): Drill {
     startBpm: s.tempo ?? 72,
     chart,
     tonic: plan.hi.tonic,
-    paged: true,
     ...(section === 3 ? { modes: ['symbol'] as const, reveal: 'after' as const } : {}),
     ...(timed ? SWING_BAND(true) : {}),
   };
@@ -638,7 +636,6 @@ export function genGuitarGig(s: DrillSpec, tu: Tuning): Drill {
   const d = gFinish({ ...s, key, ...(ballad ? { swing: false } : {}) }, tu, evs, { title: withKey(it.name, key), bpm: s.tempo ?? 60, evenness: !comp, ...(!comp ? { goal: { chordTonesOnBeats: true } } : {}), keySig: SIG[key] });
   d.chart = chartOf(it.chords, key);
   if (it.rubato) d.rubatoOnly = true;
-  if (it.chords.length > 16) d.paged = true;
   return d;
 }
 
@@ -708,7 +705,6 @@ function genGuitarTune(s: DrillSpec, tu: Tuning): Drill {
     goal: { ...d.goal, evenness: false, hands: false, ...(solo ?? {}), ...(whole ? { sections: sectionsGoal(plan) } : {}) },
     chart,
     tonic: plan.hi.tonic,
-    paged: true,
     ...(section === 3 ? { modes: ['symbol'] as const, reveal: 'after' as const } : {}),
     ...(timed ? SWING_BAND(true) : {}),
   };
@@ -809,7 +805,7 @@ function genBassTune(s: DrillSpec, tu: Tuning): Drill {
     keySig: SIG[plan.minor ? mod12(plan.tonic + 3) : plan.tonic],
     ...(whole || section === 3 || section === 5 ? { drums: { groove: 'swing' } } : {}),
   });
-  return { ...d, title: tuneTitle(plan, section), tonic: plan.hi.tonic, paged: true };
+  return { ...d, title: tuneTitle(plan, section), tonic: plan.hi.tonic };
 }
 
 type BLFn = (fam: BassFamilyId, level: number, en: string, he: string, specs: SpecTemplate[], keys: GuitarLevelDef['keys'], tempo: [number, number], sub: string, genres?: GuitarStyle[]) => GuitarLevelDef;

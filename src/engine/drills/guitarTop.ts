@@ -424,5 +424,5 @@ function arrange(s: DrillSpec, tu: Tuning): Drill {
   const sigs = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
   const d = finish(s, tu, evs, { title: t(`${hi.head.title.en} · ${what.en} · ${k}`, `${hi.head.title.he} · ${what.he} · ${k}`), bpm: head.feel === 'ballad' ? 56 : 66, evenness: false, keySig: sigs[mod(hi.tonic.minor ? hi.tonic.key + 3 : hi.tonic.key, 12)] });
   const pretty = (x: string) => x.replace(/([A-G])b/g, '$1♭').replace(/#/g, '♯');
-  return { ...d, beats: Math.max(d.beats, chart.length * 4), chart: chart.map(pretty), tonic: hi.tonic, paged: chart.length > 8, ...(rubato ? { rubatoOnly: true } : {}) };
+  return { ...d, beats: Math.max(d.beats, chart.length * 4), chart: chart.map(pretty), tonic: hi.tonic, ...(rubato ? { rubatoOnly: true } : {}) };
 }

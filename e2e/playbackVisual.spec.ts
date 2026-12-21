@@ -23,21 +23,23 @@ async function listen(page: Page, shot: string): Promise<{ samples: Sample[]; sy
     const loop = () => {
       if (!w.__pvOn) return;
       const fk = document.querySelector('[data-keys-diagram]'); // the keyboard is its own mode since SPEC-PRESENTATION-MODES Q8
-      const st = document.querySelector('.drill-staff');
-      const now = st?.querySelector<HTMLElement>('.staff-now');
+      // staff part 4: the shared staff (TakeStaff → ScoreView): its cursor, and the heads it lights in place (data-lit)
+      const st = document.querySelector('.take-staff');
+      const cur = st?.querySelector<HTMLElement>('.score-cursor');
+      const now = cur && cur.style.display !== 'none' ? cur : null;
       const pr = document.querySelector<HTMLElement>('[data-play-progress]');
       w.__pvSamples.push({
         perf: performance.now(),
         sounding: fk?.getAttribute('data-sounding') ?? null,
         beat: st?.getAttribute('data-now-beat') ? Number(st.getAttribute('data-now-beat')) : null,
         left: now ? now.getBoundingClientRect().left : null,
-        lit: st?.querySelectorAll('.pv-lit').length ?? 0,
+        lit: st?.querySelectorAll('.score-view [data-lit]').length ?? 0,
         progress: pr ? Number(pr.getAttribute('data-play-progress')) : null,
         sh: document.scrollingElement!.scrollHeight,
         pm: (() => { const m = document.querySelector('.drill-take > .drill-beat.pocket'); return m ? getComputedStyle(m).visibility : null; })(),
         pmOn: document.querySelectorAll('.drill-take > .drill-beat.pocket .pm-beats i.on').length,
         // the take's bottom panel over the score: px of overlap (0 = none)
-        ov: (() => { const a = st?.getBoundingClientRect(); const b = document.querySelector('.coach-run > .drill-take')?.getBoundingClientRect(); return a && b ? Math.max(0, Math.round(a.bottom - b.top)) : 0; })(),
+        ov: (() => { const a = st?.querySelector('.score-view')?.getBoundingClientRect(); /* (the take staff is display: contents on a phone) */ const b = document.querySelector('.coach-run > .drill-take')?.getBoundingClientRect(); return a && b ? Math.max(0, Math.round(a.bottom - b.top)) : 0; })(),
       });
       requestAnimationFrame(loop);
     };

@@ -45,11 +45,9 @@ describe('a triplet whose last note rings past it: the note stays a triplet, the
 });
 
 describe('the catalogue at key C: nothing off the 16th grid is drawn outside a tuplet', () => {
-  /** What the layout cannot write, by cause: 32nd notes (its grid is the 16th; an ornament's own notes are drawn as the sign),
-   *  a held note under a triplet figure in the same hand (one voice), straight 8ths displaced by a triplet quarter. */
+  /** What the layout cannot write: straight 8ths displaced by a triplet quarter. (A held note under a triplet figure in the
+   *  same hand is a second voice now — drillPiece heldVoices; 32nds are written on the 32nd grid: rhythmFidelity.) */
   const KNOWN = new Set([
-    'k-tune:tn-melcomp:0:RL:op560', // a whole note held under a quarter-note triplet figure, one voice
-    'k-tune:tn-rhmel:0:RL:op560',
     'k-tune:em-pivot:0:RL:op320', // 8ths starting a triplet quarter late (2/3 beat): no tuplet span holds them
   ]);
   const grid = (x: number, per: number) => Math.abs(x * per - Math.round(x * per)) < 1e-3;

@@ -77,7 +77,7 @@ test('feedback in a key session: one hand only, the same wrong note twice, plain
     const t0 = Date.now();
     // (on MIDI the take as played sounds first, then the intended version with its cursor)
     while (Date.now() - t0 < 40_000 && !cursor) {
-      cursor = await page.locator('.staff-now').first().isVisible().catch(() => false);
+      cursor = await page.locator('.take-staff .score-cursor').first().isVisible().catch(() => false);
       if (!cursor) await page.waitForTimeout(200);
     }
     back = await playTake(page, bad.id, {}, 90_000).catch(() => null);

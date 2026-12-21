@@ -2,51 +2,36 @@ import { describe, expect, it } from 'vitest';
 import { catalog } from '../src/engine/drills/generate';
 import { specDrills } from '../src/engine/drills/plan';
 import { hasTimeline } from '../src/engine/drills/timeline';
-import { barColumns, evenBars, fitBars } from '../src/engine/staffLayout';
-import { drawnBarColumns, inferVoices, lineItems } from '../src/engine/staffItems';
+import { drillPiece } from '../src/engine/notation/drillPiece';
+import { layoutPiece } from '../src/engine/piece/layout';
 import { heldVoices } from '../src/engine/drills/indepDrills';
 import type { Drill, ExpNote } from '../src/engine/drills/types';
 
-// FIXES-FROM-PRACTICE 12 (owner 2026-12-02): the held-notes drill ("hold 1 and 3, fingers 2-4-5 move") ran off the screen
-// with a sideways scroll that never followed the playhead. Two causes: the held notes were written as one voice with the
-// moving line (each held head took a column of its own beside a moving head at the same time: a bar drew ~10 columns
-// where the fit counted 8), and a fitted line's card was sized from the note count, not from the fit — wider than the
-// room. Over EVERY drill family (each level's items, first key), as DrillTake draws them (inferVoices): no voice draws two
-// heads side by side at one time, and the fit counts at least the columns each bar draws (drawnBarColumns), so a fitted
-// line is never wider than the room at phone and desktop widths.
+// FIXES-FROM-PRACTICE 12 (owner 2026-12-02): the held-notes drill ("hold 1 and 3, fingers 2-4-5 move") drew each held
+// head in a column of its own beside a moving head at the same time. Over EVERY drill family (each level's items, first
+// key), as the shared staff draws them (staff part 4: engine/notation/drillPiece → the piece layout → ScoreView): no voice
+// of a staff draws two heads side by side at one time (a chord is one event, two voices are two).
 
-const firstOfChord = (ns: ExpNote[]) => ns.filter((n, i) => n.chordId === undefined || ns.findIndex((m) => m.chordId === n.chordId) === i);
-const qOf = (d: Drill) => (d.pulse === 8 ? 0.5 : 1);
-
-/** One staff's bars as DrillTake fits and draws them. */
-function staffOf(d: Drill, hand: 'R' | 'L') {
-  const qk = qOf(d);
-  const meter = (d.meter || 4) * qk;
-  const ns = inferVoices(d.notes).filter((n) => n.hand === hand);
-  const all = firstOfChord(ns);
-  const nBars = Math.ceil(Math.max(0, ...d.notes.map((n) => (n.beat + n.dur) * qk)) / meter - 1e-6);
-  const bounds = evenBars(meter, nBars);
-  const counted = barColumns(all, bounds, qk);
-  const drawn = drawnBarColumns(ns, bounds, qk);
-  /** Heads of one voice side by side at one time (a column too many), per bar. */
-  const dup = bounds.map(([a, z]) => {
-    const xs = all.filter((n) => n.beat * qk >= a - 1e-6 && n.beat * qk < z - 1e-6);
-    const r = lineItems({ xs, all, ns, lineStart: a, lineEnd: z, barEnd: () => z, qk, shift: 0 });
-    const seen = new Set<string>();
-    let k = 0;
-    for (const x of r.items) {
-      const key = `${x.v ?? 1}:${Math.round(x.at * 1e4)}`;
-      if (seen.has(key)) k++;
-      seen.add(key);
-    }
-    return k;
+/** Heads of one voice drawn side by side at one time on the shared staff (bar, hand, voice), for an item. */
+function besideOf(d: Drill): string[] {
+  const out: string[] = [];
+  layoutPiece(drillPiece(d).piece).forEach((b, bi) => {
+    for (const h of ['R', 'L'] as const)
+      for (const [v, evs] of [[1, b.hands[h]], [2, b.hands2?.[h] ?? []]] as const) {
+        const seen = new Set<number>();
+        for (const e of evs) {
+          if (!e.midis.length) continue;
+          const k = Math.round(e.at * 1e4);
+          if (seen.has(k)) out.push(`${d.itemId} ${h}${v} bar ${bi + 1}`);
+          seen.add(k);
+        }
+      }
   });
-  return { counted, drawn, dup, fit: counted.map((c, i) => Math.max(c, drawn[i])) };
+  return out;
 }
 
-describe('every drill family: one head column per voice and time; the fit counts what is drawn', () => {
+describe('every drill family on the shared staff: one head column per voice and time', () => {
   const bad: string[] = [];
-  const wide: string[] = [];
   let n = 0;
   for (const fam of catalog()) {
     for (const level of fam.levels) {
@@ -59,16 +44,7 @@ describe('every drill family: one head column per voice and time; the fit counts
         }
         if (!d || !d.notes.length || hasTimeline(d) || d.chart) continue;
         n++;
-        for (const h of ['R', 'L'] as const) {
-          if (!d.notes.some((x) => x.hand === h)) continue;
-          const st = staffOf(d, h);
-          const b = st.dup.findIndex((x) => x > 0);
-          if (b >= 0) bad.push(`${d.itemId} ${h} bar ${b + 1}: ${st.dup[b]} heads beside another of their voice`);
-          for (const w of [356, 926, 1086]) {
-            const f = fitBars({ width: w, barCols: st.fit, spacing: 40 });
-            if ((f.units * f.ss) / 10 > w + 1e-6) wide.push(`${d.itemId} ${h} @${w}`);
-          }
-        }
+        bad.push(...besideOf(d));
       }
     }
   }
@@ -77,7 +53,6 @@ describe('every drill family: one head column per voice and time; the fit counts
     if (bad.length) console.log(`BAD ${bad.length} | ${bad.join(' | ')}`);
     expect(bad.slice(0, 20)).toEqual([]);
   });
-  it('a fitted line is never wider than the room (phone 390, desktop 1280 / 1440 rooms)', () => expect(wide.slice(0, 20)).toEqual([]));
 });
 
 describe('the held-notes drill fits the screen', () => {
@@ -108,16 +83,10 @@ describe('the held-notes drill fits the screen', () => {
     expect(v.filter((n) => n.hold).every((n) => n.staffVoice === 2)).toBe(true);
     expect(v.filter((n) => !n.hold).every((n) => n.staffVoice === 1)).toBe(true);
   });
-  it('a fitted line of "hold 1 and 3, fingers 2-4-5 move" is drawn inside the room at phone and desktop widths', () => {
+  it('"hold 1 and 3, fingers 2-4-5 move": the held pair one head group, the moving line its own voice, no head beside another', () => {
     const d = held.find((x) => x.spec.kind === 'ind-hold')!;
-    const { counted, drawn } = staffOf(d, d.spec.hands === 'L' ? 'L' : 'R');
-    // eight eighths a bar, the held pair one head group: 8 columns, as the fit counts
-    expect(drawn.slice(0, 4)).toEqual(counted.slice(0, 4));
-    expect(counted.slice(0, 4)).toEqual([8, 8, 8, 8]);
-    for (const w of [356, 926, 1086]) {
-      const f = fitBars({ width: w, barCols: counted, spacing: 40 });
-      // DrillTake: every line is drawn `units` wide at `ss` (the card never wider than the room)
-      expect((f.units * f.ss) / 10).toBeLessThanOrEqual(w + 1e-6);
-    }
-  });
+    expect(besideOf(d)).toEqual([]);
+    const lay = layoutPiece(drillPiece(d).piece);
+    expect(lay.some((b) => b.hands2?.R?.length || b.hands2?.L?.length)).toBe(true);
+});
 });

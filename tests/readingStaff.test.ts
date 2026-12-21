@@ -5,11 +5,12 @@ import { generate } from '../src/engine/drills/generate';
 import { hasTimeline, staffLines } from '../src/engine/drills/timeline';
 import { drillPiece, drillQ } from '../src/engine/notation/drillPiece';
 import { layoutPiece } from '../src/engine/piece/layout';
-import { readingMarks, readsOnScore } from '../src/ui/ReadingStaff';
+import { takeMarks } from '../src/ui/TakeStaff';
 import type { Drill, DrillSpec, NoteResult } from '../src/engine/drills/types';
 
 // Staff part 3 (owner rule: one shared engine per concern): sight-reading is drawn by ScoreView, the one staff renderer,
 // as pieces are — the reading items' written notes as a Piece (engine/notation/drillPiece), the take's marks by note index.
+// Staff part 4: every keyboard take is on the same staff (TakeStaff), reading and technique alike.
 
 const r6 = (x: number) => Math.round(x * 1e6) / 1e6;
 const readItems: Drill[] = (familyById('k-read')?.levels ?? []).flatMap((l) =>
@@ -23,20 +24,11 @@ const readItems: Drill[] = (familyById('k-read')?.levels ?? []).flatMap((l) =>
 );
 
 describe('sight-reading on the shared staff (staff part 3)', () => {
-  it('every keyboard reading step is read from ScoreView (the guitar, bass and drums reading keep their own views)', () => {
+  it('every keyboard take — reading steps and technique drills alike — is drawn by TakeStaff on ScoreView', () => {
     expect(readItems.length).toBeGreaterThanOrEqual(12);
-    for (const d of readItems) expect(readsOnScore(d), d.itemId).toBe(true);
-    const other = (fam: string) => {
-      const l = familyById(fam as never)?.levels[0];
-      return l ? generate({ ...(l.specs[0] as DrillSpec), key: 0 } as DrillSpec) : null;
-    };
-    for (const fam of ['g-reading', 'b-read', 'd-read']) {
-      const d = other(fam);
-      if (d) expect(readsOnScore(d), fam).toBe(false);
-    }
-    // a technique drill stays on the drill staff (not a reading family)
-    const scale = generate({ family: 'scales', kind: 'scale', hands: 'R', key: 0, scale: 'major', octaves: 1, tempo: 60 } as unknown as DrillSpec);
-    expect(readsOnScore(scale)).toBe(false);
+    const drills = readFileSync('src/ui/Drills.tsx', 'utf8');
+    expect(drills).toMatch(/if \(!isGuitarDrill\(drill\)\) return <TakeStaff drill=\{drill\}/);
+    expect(drills).not.toMatch(/readsOnScore|<ReadingStaff|<DrillStaff/);
   });
 
   it('each written note of every reading step is one piece note: same pitch, onset, length and hand, in a bar that holds it', () => {
@@ -79,14 +71,15 @@ describe('sight-reading on the shared staff (staff part 3)', () => {
 
   it("a take's results become marks by piece note, and a wrong note's key is drawn beside it", () => {
     const d = readItems[0];
-    const { noteOf } = drillPiece(d);
+    const dp = drillPiece(d);
+    const { noteOf } = dp;
     const rs: NoteResult[] = d.notes.slice(0, 4).map((n, i) => ({
       exp: n,
       ok: i !== 1 && i !== 2,
       played: i === 2 ? null : { pitch: i === 1 ? n.pitch + 2 : n.pitch, t: 0, vel: 80 },
       dev: i === 3 ? 140 : 0,
     })) as unknown as NoteResult[];
-    const { marks, played } = readingMarks(d, noteOf, rs, 60);
+    const { marks, played } = takeMarks(d, dp, rs, 60);
     expect(marks.get(noteOf[0])).toBe('ok');
     expect(marks.get(noteOf[1])).toBe('wrong');
     expect(marks.get(noteOf[2])).toBe('missed');
@@ -95,12 +88,8 @@ describe('sight-reading on the shared staff (staff part 3)', () => {
     expect(played.size).toBe(1);
   });
 
-  it('the drill take routes a reading item to ReadingStaff before the drill staff; ReadingStaff draws ScoreView only', () => {
-    const drills = readFileSync('src/ui/Drills.tsx', 'utf8');
-    const route = drills.indexOf('if (readsOnScore(drill)) return <ReadingStaff');
-    expect(route).toBeGreaterThan(0);
-    expect(route).toBeLessThan(drills.indexOf('if (!isGuitarDrill(drill)) return <DrillStaff'));
-    const rs = readFileSync('src/ui/ReadingStaff.tsx', 'utf8');
+  it('TakeStaff draws ScoreView only', () => {
+    const rs = readFileSync('src/ui/TakeStaff.tsx', 'utf8');
     expect(rs).toMatch(/<ScoreView\b/);
     expect(rs).not.toMatch(/\bNoteStaff\b|<DrillStaff\b/);
     // the playhead is read every frame (cursorSource), the count-in cue and the marks' legend are there

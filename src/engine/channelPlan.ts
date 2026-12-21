@@ -164,7 +164,7 @@ export function channelOfMode(o: { drill: Drill; st: ItemState | undefined; mode
 
 /**
  * The rhythm-only view of an item (owner 2026-12-14): its onsets on ONE percussion line — no clef, no key signature, no
- * fingering, no pitch (DrillStaff `rhythmOnly` draws it; the heads' pitch is only a place on the line, never shown). One
+ * fingering, no pitch (TakeStaff `rhythmOnly` draws it on ScoreView's percussion line; the heads' pitch is only a place on the line, never shown). One
  * line for both hands when they play the same rhythm, else a line per hand. A chord is one head; a note held over the
  * next onset of its hand is cut there (a rhythm, not voices); performance marks and ornaments are left out.
  */

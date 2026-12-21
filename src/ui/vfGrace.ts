@@ -1,5 +1,5 @@
-// Grace notes and two-voice helpers for the VexFlow staves (notation 0.99): NoteStaff (drills) and ScoreView (pieces)
-// draw grace notes the same way — small notes in a GraceNoteGroup attached to the main head (a slashed eighth for an
+// Grace notes and two-voice helpers for the VexFlow staff (notation 0.99): ScoreView (pieces and drills)
+// draws grace notes this way — small notes in a GraceNoteGroup attached to the main head (a slashed eighth for an
 // acciaccatura, beamed 16ths for several), with their own accidentals against the key signature.
 
 import type { Grace } from '../engine/drills/types';

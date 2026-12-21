@@ -1,53 +1,48 @@
 import { describe, expect, it } from 'vitest';
 import { catalog, generate } from '../src/engine/drills/generate';
 import { expTimeMs } from '../src/engine/drills/analyze';
-import { clickPlan, hasTimeline, staffLines } from '../src/engine/drills/timeline';
+import { clickPlan } from '../src/engine/drills/timeline';
 import { subDrill } from '../src/engine/drills/stages';
-import { cursorBeatAt, glidePos, nowX, shareToPx } from '../src/engine/playhead';
-import { lineItems, longerThan8Bars } from '../src/engine/staffItems';
-import type { Drill, ExpNote } from '../src/engine/drills/types';
+import { cursorBeatAt, nowX, shareToPx } from '../src/engine/playhead';
+import { drillPiece } from '../src/engine/notation/drillPiece';
+import { layoutPiece } from '../src/engine/piece/layout';
+import { cursorPos, type ScoreGeometry } from '../src/engine/piece/scoreCursor';
+import type { Drill } from '../src/engine/drills/types';
 
 // Owner 2026-11-28 (D major, 2 octaves, hands together, key session): "the cursor moved faster than the notes … it must
 // ALWAYS be on the note that should be playing now." The cursor is a chain — the audio clock → the written beat
-// (cursorBeatAt, the grader's expTimeMs) → the drawn item on its line (staffItems + glidePos) → the head's x on screen
-// (nowX + shareToPx). Each link is checked here over a matrix of drills, tempos, feels, meters and click modes; the
+// (cursorBeatAt, the grader's expTimeMs) → the drawn bar and its heads (staff part 4: the shared staff — drillPiece, the
+// piece layout, ScoreView's anchors and cursorPos) → the head's x on screen (shareToPx). Each link is checked here over a matrix of drills, tempos, feels, meters and click modes; the
 // screen link (letterboxed SVG) is also checked in a real browser (e2e/playheadHeads.spec.ts).
 
 const qOf = (d: Drill) => (d.pulse === 8 ? 0.5 : 1);
-const firstOfChord = (ns: ExpNote[]) => ns.filter((n, i) => n.chordId === undefined || ns.findIndex((m) => m.chordId === n.chordId) === i);
+type Case = { label: string; d: Drill; bpm: number };
 
-/** DrillStaff's lines (two bars a line, or one: a phone / a dense bar / hands together on a phone), as the score splits them. */
-function staffOf(d: Drill, oneBar: boolean) {
-  const qk = qOf(d);
-  const meter = (d.meter || 4) * qk;
-  const per = meter * (meter >= 6 || oneBar ? 1 : 2);
-  const sl = hasTimeline(d) ? staffLines(d, 8) : null;
-  const lineAtQ = (q: number) => {
-    if (!sl) return Math.floor(q / per + 1e-6);
-    const i = sl.findIndex((l) => q < l.to - 1e-6);
-    return i < 0 ? sl.length - 1 : i;
-  };
-  const bounds = (li: number) => (sl ? { from: sl[li].from, to: sl[li].to } : { from: li * per, to: li * per + per });
-  const barEndFor = (li: number) => (q: number) => {
-    if (!sl) return Math.ceil(q / meter - 1e-6) * meter;
-    const b = sl[li].bars.find((x) => q < x.from + x.len - 1e-6) ?? sl[li].bars[sl[li].bars.length - 1];
-    return b.from + b.len;
-  };
-  return { qk, meter, per, sl, lineAtQ, bounds, barEndFor };
+/** The shared staff's geometry for a drill (as ScoreView records it: each bar's heads by onset, `anchors`), the heads at
+ *  any monotone x — what is checked is that the cursor reaches each head when its note is due and glides straight between. */
+function staffOf(d: Drill) {
+  const { piece } = drillPiece(d);
+  const lay = layoutPiece(piece);
+  const nb = piece.bars.length;
+  const geo: ScoreGeometry = {
+    height: 100,
+    heads: new Map(),
+    bars: lay.map((b, i) => {
+      const ats = [...new Set([...b.hands.R, ...b.hands.L, ...(b.hands2?.R ?? []), ...(b.hands2?.L ?? [])].filter((e) => e.midis.length && !e.cont).map((e) => Math.round(e.at * 1e6) / 1e6))].sort((x, y) => x - y);
+      return { x0: i / nb, x1: (i + 1) / nb, y0: 0, y1: 100, sys: i, anchors: ats.map((at) => ({ at, x: (i + 0.08 + 0.84 * Math.sqrt((at + 0.05) / (b.beats + 0.05))) / nb })) };
+    }),
+  } as unknown as ScoreGeometry;
+  return { piece, lay, geo };
 }
 
-type Case = { label: string; d: Drill; bpm: number; oneBar: boolean };
-
-/** Assert the chain for one drill at one tempo; returns the worst miss (items, ms) for the report. */
+/** Assert the chain for one drill at one tempo; returns the worst miss (share of the width, ms) for the report. */
 function check(c: Case): { items: number; ms: number } {
   const { d, bpm } = c;
-  const st = staffOf(d, c.oneBar);
+  const qk = qOf(d);
+  const { piece, geo } = staffOf(d);
   const fail = (what: string) => {
-    throw new Error(`${c.label} @♩${bpm}${c.oneBar ? ' (one bar a line)' : ''}: ${what}`);
+    throw new Error(`${c.label} @♩${bpm}: ${what}`);
   };
-  // every note is drawn (a note past bar 8 of an unpaged item would never have its head on screen)
-  const hidden = d.notes.filter((n) => !(d.chart || d.paged || longerThan8Bars(d) || n.beat * st.qk < st.meter * 8));
-  if (hidden.length) fail(`${hidden.length} notes past bar 8 are not drawn (not paged)`);
   // the click grid and the take's zero are on the same time map as the cursor (whatever clicks are silent)
   const plan = clickPlan(d, bpm);
   for (let b = 0; b < Math.ceil(d.beats); b++) {
@@ -57,63 +52,38 @@ function check(c: Case): { items: number; ms: number } {
     if (Math.abs(dev) > 0.01) fail(`click ${b} is ${dev.toFixed(2)} ms off the beat the cursor and the grader use`);
   }
   let worst = { items: 0, ms: 0 };
+  /** The cursor at `ms` after beat 0, as ScoreView places it (the take's beat in quarter beats → cursorPos). */
+  // (to 5 places: the generator writes beats to 6, so a bar's last third ends at 3.999999 — a millionth of a beat, one frame)
+  const at = (ms: number) => cursorPos(geo, piece.bars, Math.round(cursorBeatAt(d, bpm, ms) * qk * 1e5) / 1e5)?.left ?? -1;
+  /** The head x of the onset `q` (quarter beats from the start), or null when no head starts there. */
+  const headX = (q: number) => {
+    const bi = piece.bars.findIndex((b, k) => k === piece.bars.length - 1 || q < b.start + b.beats - 1e-6);
+    const a = geo.bars[bi]?.anchors?.find((x) => Math.abs(piece.bars[bi].start + x.at - q) < 1e-5);
+    return a ? { bi, x: a.x * 100 } : null;
+  };
   const onsets = [...new Set(d.notes.map((n) => Math.round(n.beat * 1e6) / 1e6))].sort((a, b) => a - b);
-  for (const hand of ['R', 'L'] as const) {
-    const ns = d.notes.filter((n) => n.hand === hand);
-    if (!ns.length) continue;
-    const all = firstOfChord(ns);
-    const lines = new Map<number, ExpNote[]>();
-    for (const n of all) {
-      const li = st.lineAtQ(n.beat * st.qk);
-      if (!lines.has(li)) lines.set(li, []);
-      lines.get(li)!.push(n);
+  onsets.forEach((w, oi) => {
+    const h = headX(w * qk);
+    if (!h) fail(`the onset at beat ${w} has no drawn head`);
+    // at the moment the note sounds, the cursor stands on its head
+    const due = expTimeMs(d, w, bpm);
+    const miss = Math.abs(at(due) - h!.x) / 100;
+    worst = { items: Math.max(worst.items, miss), ms: worst.ms };
+    if (miss > 1e-5) fail(`at beat ${w} the cursor is at ${at(due).toFixed(3)}%, the head at ${h!.x.toFixed(3)}%`);
+    // half-way to the next onset in the same bar: a straight glide between the two heads, in the notes' own time
+    const w2 = onsets[oi + 1];
+    if (w2 === undefined) return;
+    const h2 = headX(w2 * qk);
+    if (!h2 || h2.bi !== h!.bi) return;
+    const t2 = expTimeMs(d, w2, bpm);
+    for (const u of [0.25, 0.5, 0.75]) {
+      const x = at(due + u * (t2 - due));
+      if (!(x >= h!.x - 1e-9 && x <= h2.x + 1e-9)) fail(`between beats ${w} and ${w2} the cursor left the two heads`);
+      const off = Math.abs((x - h!.x) / (h2.x - h!.x) - u) * (t2 - due);
+      worst = { items: worst.items, ms: Math.max(worst.ms, off) };
+      if (off > 1) fail(`between beats ${w} and ${w2} the cursor is ${off.toFixed(1)} ms off a straight glide`);
     }
-    const built = new Map<number, ReturnType<typeof lineItems>['items']>();
-    for (const [li, xs] of lines) {
-      const { from, to } = st.bounds(li);
-      built.set(li, lineItems({ xs, all, ns, lineStart: from, lineEnd: to, barEnd: st.barEndFor(li), qk: st.qk, shift: 0 }).items);
-    }
-    /** The cursor at `ms` after beat 0: the line it is on and its fractional item there (DrillStaff's now-cue). */
-    const at = (ms: number) => {
-      const cur = cursorBeatAt(d, bpm, ms) * st.qk;
-      const li = st.lineAtQ(cur);
-      const items = built.get(li);
-      const { from, to } = st.bounds(li);
-      if (!items || !(cur >= from - 0.03 && cur < to - 0.03)) return { li, now: -1, items: items ?? [] };
-      return { li, now: glidePos(items.map((x) => x.at), to, cur, 0), items };
-    };
-    const itemOf = (li: number, n: ExpNote) => built.get(li)!.findIndex((x) => x.n === n || (x.n?.chordId !== undefined && x.n.chordId === n.chordId));
-    for (const n of all) {
-      const li = st.lineAtQ(n.beat * st.qk);
-      const k = itemOf(li, n);
-      if (k < 0) fail(`note at beat ${n.beat} has no drawn item`);
-      // at the moment the note sounds, the cursor stands on its head
-      const due = expTimeMs(d, n.beat, bpm);
-      const p = at(due);
-      if (p.li !== li) fail(`at beat ${n.beat} the cursor is on line ${p.li}, the note on line ${li}`);
-      const miss = Math.abs(p.now - k);
-      worst = { items: Math.max(worst.items, miss), ms: worst.ms };
-      if (miss > 1e-4) fail(`at beat ${n.beat} (${hand}) the cursor is on item ${p.now.toFixed(3)}, the note is item ${k}`);
-      // half-way to the next onset (if this staff plays it, on the same line): half-way between the two heads
-      const oi = onsets.findIndex((w) => Math.abs(w - n.beat) < 1e-6);
-      const w2 = onsets[oi + 1];
-      if (w2 === undefined) continue;
-      const n2 = all.find((m) => Math.abs(m.beat - w2) < 1e-6);
-      if (!n2 || st.lineAtQ(n2.beat * st.qk) !== li) continue;
-      const k2 = itemOf(li, n2);
-      const t2 = expTimeMs(d, w2, bpm);
-      for (const u of [0.25, 0.5, 0.75]) {
-        const q = at(due + u * (t2 - due));
-        if (!(q.now >= k - 1e-9 && q.now <= k2 + 1e-9)) fail(`between beats ${n.beat} and ${w2} the cursor left the two heads (item ${q.now.toFixed(3)}, heads ${k}–${k2})`);
-        if (k2 === k + 1) {
-          // a straight glide from head to head in the notes' own time: the item fraction is the time fraction
-          const off = Math.abs(q.now - k - u) * (t2 - due);
-          worst = { items: worst.items, ms: Math.max(worst.ms, off) };
-          if (off > 1) fail(`between beats ${n.beat} and ${w2} the cursor is ${off.toFixed(1)} ms off a straight glide`);
-        }
-      }
-    }
-  }
+  });
   return worst;
 }
 
@@ -142,10 +112,15 @@ function withFeel(d: Drill, f: Feel): Drill {
     case 'odd7':
       return { ...d, meter: 7 };
     // an eighth-note meter (7/8): the beat is the eighth, drawn at half a quarter
+    // (a line of 16ths is 32nds at the eighth's pulse, written on the 32nd grid; finer lines keep their quarter beats)
     case 'pulse8':
+      if (d.notes.some((n) => Math.abs(n.beat * 4 - Math.round(n.beat * 4)) > 1e-3)) return d;
       return { ...d, meter: 7, pulse: 8 };
     // mixed meters (the prog timeline): 4/4, then 7/8 from bar 2, 3/4 from bar 4
+    // (a triplet line keeps its own meter: a 7/8 bar would cut its triplet beats in two, which no item does — the
+    // catalogue sweep in tripletNotation checks every real item is drawn whole)
     case 'meters':
+      if (d.notes.some((n) => Math.abs(n.beat * 4 - Math.round(n.beat * 4)) > 1e-3)) return d;
       return { ...d, meters: [{ bar: 1, meter: { num: 7, den: 8 } }, { bar: 3, meter: { num: 3, den: 4 } }] };
     // a tempo map: half as fast again from bar 2 (metric modulation)
     case 'tempoMap':
@@ -171,11 +146,13 @@ function cases(): Case[] {
               continue;
             }
             if (!d0.notes.length) continue;
-            const per = PERS[s % PERS.length];
+            // (a dotted figure is never stretched into triplets — canTrip, tripletNotation.test; at four a beat its pairs
+            // are a dotted 16th and a 32nd, written on the 32nd grid)
+            const per = PERS[s % PERS.length] === 3 && /dotted/.test(d0.itemId) ? 2 : PERS[s % PERS.length];
             const feel = FEELS[(s * 3) % FEELS.length];
             const d = { ...withFeel(subDrill(d0, per), feel), click: CLICKS[s % CLICKS.length] ?? withFeel(d0, feel).click };
             // three tempos a drill, spread over ♩40–200
-            for (const j of [0, 3, 5]) out.push({ label: `${l.id} ${d0.itemId} ×${per}/beat ${feel} click:${d.click ?? 'all'}`, d, bpm: TEMPOS[(s * 7 + j) % TEMPOS.length], oneBar: (s + j) % 2 === 0 });
+            for (const j of [0, 3, 5]) out.push({ label: `${l.id} ${d0.itemId} ×${per}/beat ${feel} click:${d.click ?? 'all'}`, d, bpm: TEMPOS[(s * 7 + j) % TEMPOS.length] });
           }
   return out;
 }
@@ -186,12 +163,11 @@ describe('the cursor is on the note due now (owner 2026-11-28)', () => {
     expect(d0.notes.some((n) => n.hand === 'L') && d0.notes.some((n) => n.hand === 'R')).toBe(true);
     for (const per of PERS)
       for (const bpm of [40, 60, 83, 96, 104, 112, 118, 126, 134, 160, 200])
-        for (const oneBar of [false, true])
-          for (const feel of ['straight', 'swing'] as const) {
-            const w = check({ label: `D major HT 2 oct ×${per}/beat ${feel}`, d: withFeel(subDrill(d0, per), feel), bpm, oneBar });
-            expect(w.items).toBeLessThan(1e-4);
-            expect(w.ms).toBeLessThan(1);
-          }
+        for (const feel of ['straight', 'swing'] as const) {
+          const w = check({ label: `D major HT 2 oct ×${per}/beat ${feel}`, d: withFeel(subDrill(d0, per), feel), bpm });
+          expect(w.items).toBeLessThan(1e-4);
+          expect(w.ms).toBeLessThan(1);
+        }
   });
 
   it('a key-session note value change keeps every onset on the beat grid (triplets → quarters: beat 28, not 28.0028)', () => {

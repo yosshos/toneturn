@@ -13,7 +13,7 @@ import { families, specDrills } from '../src/engine/drills/plan';
 import { fadeable, rhythmDrill } from '../src/engine/channelPlan';
 import { MEMORY_PLAY, MEMORY_SHOWN, memoryWhat, taskBriefOf, type MemoryFade } from '../src/engine/drills/taskBrief';
 import { FadedScore } from '../src/ui/FadedScore';
-import { DrillStaff } from '../src/ui/DrillTake';
+import { TakeStaff } from '../src/ui/TakeStaff';
 import type { Drill } from '../src/engine/drills/types';
 
 const INSTS = ['piano', 'guitar', 'bass', 'voice', 'drums'] as const;
@@ -45,7 +45,7 @@ const render = (d: Drill, fade: MemoryFade, lang: 'en' | 'he') =>
     createElement(FadedScore, {
       drill: d, fade, shown: false, onShow: () => {}, beat: -1, lang,
       full: createElement('span', null, 'FULL-SCORE'),
-      rhythm: createElement(DrillStaff, { drill: rhythmDrill(d), rhythmOnly: true, fingering: true, lang }),
+      rhythm: createElement(TakeStaff, { drill: rhythmDrill(d), rhythmOnly: true, fingering: true, lang }),
     }),
   );
 
@@ -79,7 +79,7 @@ describe('every faded view', () => {
       for (const lang of ['en', 'he'] as const) {
         const h = render(d, 'rhythm', lang);
         const at = `${d.itemId} ${lang}`;
-        if (!h.includes('data-perc="1"')) bad.push(`${at}: not the percussion line`);
+        if (!h.includes('data-perc="1"') || !h.includes('data-rhythm-only="1"')) bad.push(`${at}: not the percussion line`);
         // a pitch (b/4, d/3, f#/5) or a clef named anywhere in the view
         if (/aria-label="[^"]*\b[a-g](#|b|n)?\/\d/.test(h) || /staff-fallback/.test(h)) bad.push(`${at}: a pitch is named`);
         if (/data-clef="(bass|tenor)"/.test(h)) bad.push(`${at}: a pitched clef`);

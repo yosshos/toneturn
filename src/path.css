@@ -764,7 +764,7 @@ html[data-motion='reduced'] .award-toast {
   }
 }
 @media (max-height: 640px) {
-  .lesson .note-views :is(.note-staff, .score-card) svg {
+  .lesson .note-views .score-card svg {
     max-height: 96px;
   }
 }
@@ -796,7 +796,7 @@ html[data-motion='reduced'] .award-toast {
   .lesson .stage.question .keyboard {
     height: clamp(38px, 6.5vh, 64px);
   }
-  .lesson .note-views :is(.note-staff, .score-card) svg {
+  .lesson .note-views .score-card svg {
     max-height: clamp(70px, 15vh, 160px);
   }
   .lesson .ask {
@@ -880,8 +880,6 @@ html[data-motion='reduced'] .award-toast {
     font-size: clamp(1rem, 3vh, 1.8rem);
     line-height: 1.2;
   }
-  .lesson .choice-show .note-staff svg,
-  .lesson .place-given .note-staff svg,
   .lesson .choice-show .score-card svg,
   .lesson .place-given .score-card svg {
     max-height: clamp(64px, 13vh, 160px);
@@ -930,7 +928,7 @@ html[data-motion='reduced'] .award-toast {
   .lesson .tuner {
     width: min(280px, 80vw, 22vh);
   }
-  .lesson .note-views :is(.note-staff, .score-card) svg {
+  .lesson .note-views .score-card svg {
     max-height: clamp(64px, 12vh, 160px);
   }
 }
@@ -955,14 +953,12 @@ html[data-motion='reduced'] .award-toast {
   .lesson .feedback.empty {
     min-height: 12px;
   }
-  .lesson .choice-show .note-staff svg,
-  .lesson .note-views :is(.note-staff, .score-card) svg,
+  .lesson .note-views .score-card svg,
   .lesson .choice-show .score-card svg,
   .lesson .place-given .score-card svg {
     max-height: 11vh;
   }
 }
-
 
 /* Today: one small Find my level button, and its sheet (everything / one area). */
 .find-level-btn {
@@ -1774,12 +1770,12 @@ button.chip.on {
 .score-view [data-mark='wrong'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='wrong'] > path:first-of-type, .score-view [data-mark='missed'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='missed'] > path:first-of-type { fill: var(--fb-wrong); stroke: var(--fb-wrong); }
 .score-view [data-mark='extra'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='extra'] > path:first-of-type { fill: #1e1033; stroke: #1e1033; }
 /* live marks while the take runs (owner 2026-12-03): painted on the drawn notes, the same colours as after the take */
-.score-view [data-live='ok'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-live='ok'] > path:first-of-type { fill: #0b7a6d; stroke: #0b7a6d; }
+.score-view [data-live='ok'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-live='ok'] > path:first-of-type { fill: var(--fb-right); stroke: var(--fb-right); }
 .score-view [data-live='early'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-live='early'] > path:first-of-type { fill: var(--fb-early); stroke: var(--fb-early); }
 .score-view [data-live='late'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-live='late'] > path:first-of-type { fill: var(--fb-late); stroke: var(--fb-late); }
-.score-view [data-live='wrong'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-live='wrong'] > path:first-of-type, .score-view [data-live='missed'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-live='missed'] > path:first-of-type { fill: #d6337a; stroke: #d6337a; }
-/* sight-reading's review (ReadingStaff): the staff gives the take review its room, so the result fits one phone screen */
-.reading-staff[data-review='1'] .score-view { max-height: 30vh; }
+.score-view [data-live='wrong'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-live='wrong'] > path:first-of-type, .score-view [data-live='missed'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-live='missed'] > path:first-of-type { fill: var(--fb-wrong); stroke: var(--fb-wrong); }
+/* a drill take's review (TakeStaff): the staff gives the take review its room, so the result fits one phone screen */
+.take-staff[data-review='1'] .score-view { max-height: 30vh; }
 /* the count-in cue (a drill take read from the shared staff): the first heads pulse once (feedback.css cue-pulse) */
 .score-view [data-cue='1'] > .vf-notehead, .score-view .vf-notehead[data-cue='1'] { transform-box: fill-box; transform-origin: center; animation: cue-pulse 520ms ease-out 1; }
 html[data-motion='reduced'] .score-view [data-cue='1'] > .vf-notehead, html[data-motion='reduced'] .score-view .vf-notehead[data-cue='1'] { animation: none; }
@@ -2146,13 +2142,9 @@ html[data-motion='reduced'] .score-view [data-cue='1'] > .vf-notehead, html[data
 /* Owner 2026-11-20: the app's sound for MIDI keys — top-bar switch and the first-connection question. */
 .keys-sound-btn.off { opacity: 0.75; }
 .keys-sound-choices { display: grid; gap: 10px; margin-top: 12px; }
-/* Hands together (2026-11-20): a system = the RH and LH lines of the same bars; on a wide screen the next system shows too. */
-.drill-staff.ht .ht-system { display: grid; gap: 2px; }
-.drill-staff.ht .ht-system + .ht-system { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line, #ddd); }
-/* A wide, tall screen: both systems of a hands-together score in view (the box no longer scrolls the next one away). */
+/* A wide, tall screen: the guitar tab's box (DrillTab) shows its lines without scrolling them away. */
 @media (min-width: 900px) and (min-height: 700px) {
   :root:root .drills-screen .drill-run .drill-staff { max-height: 70vh; }
-  :root:root .drills-screen[data-drills] .drill-staff.ht .note-staff svg { max-height: 104px; }
 }
 
 /* Practice coach (coach.ts, owner 2026-11-21): the entry on a family page, the start page, the slim bar over the score
@@ -2339,7 +2331,7 @@ html[data-taking] .pc-practice.pc-fit > .pc-toast > .bar-compare { display: inli
 /* the answer ladder: a staff as the answer, or a staff hint under the name */
 :root:root main.lesson .lesson-ans.fmt-staff .k-tile { padding: var(--space-2); }
 .lesson-ans :is(.answer-staff, .answer-hint) { display: block; width: 100%; line-height: 0; }
-.lesson-ans :is(.answer-staff, .answer-hint) :is(.note-staff, .score-card) { border: 0; background: transparent; margin: 0; }
+.lesson-ans :is(.answer-staff, .answer-hint) .score-card { border: 0; background: transparent; margin: 0; }
 .lesson-ans .answer-hint { opacity: 0.85; max-height: 56px; overflow: hidden; }
 /* rhythm choices: the written bar is the answer */
 :root:root main.lesson .lesson-ans .k-tile.rhythm-opt { min-height: 0; padding: var(--space-4) var(--space-4) var(--space-5); }

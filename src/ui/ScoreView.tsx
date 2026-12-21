@@ -20,7 +20,9 @@ import { placeSign, type Box } from '../engine/notation/signPlace';
 import { ordEn, passOf, repeatBarlines, repeatCueAt, repeatJumps, type RepeatStyle } from '../engine/piece/repeats';
 import { ChartLegend, ChordChart } from './ChordChart';
 import { useClockBeat } from './useTakeClock';
-import { chartCells, chordLabel, type ChartCell } from '../engine/drills/chartCells';
+import { chartCells, chordLabel, prettyChord, type ChartCell, type NoteRole } from '../engine/drills/chartCells';
+import type { TouchMark } from '../engine/drills/types';
+import { drawExtras, drawTicks, drawTouch, type TickSpot } from './markLayer';
 
 export { cursorPos, type ScoreGeometry };
 
@@ -66,12 +68,28 @@ import { lineScore, type LineClef, type StaffLine } from '../engine/notation/lin
 import { staffBox } from '../engine/staffLayout';
 import { measureLabelGlyphs, type VfTextFormatterApi } from './vfTextMetrics';
 
+/** VexFlow's accidental for an alteration (−2…2). */
+const VF_ACC_OF: Record<number, string> = { [-2]: 'bb', [-1]: 'b', 0: '', 1: '#', 2: '##' };
+/** The chord symbols' font for VexFlow's measure (the drawn text takes the app's --font by CSS). */
+const CHORD_FONT = 'Rubik';
 const FIFTHS_KEY = ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#'];
 const keySpecOf = (fifths: number): string => FIFTHS_KEY[Math.max(0, Math.min(14, fifths + 7))];
 const keyPcOf = (fifths: number): PitchClass => {
   const k = keySpecOf(fifths);
   return { letter: k[0] as PitchClass['letter'], acc: (k[1] === 'b' ? -1 : k[1] === '#' ? 1 : 0) as PitchClass['acc'] };
 };
+/** A note written by its own name ("F♭", "B𝄫", "E♯": a mode spelled one letter per degree, ExpNote.spell), the octave
+ *  from the pitch; null when the name does not sound the pitch (the key's spelling stands). */
+const NAME_ACC: Record<string, number> = { '': 0, '♭': -1, '♯': 1, '𝄫': -2, '𝄪': 2 };
+const NAME_PC: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+export function spellAs(m: number, name: string | undefined): { letter: PitchClass['letter']; acc: number; octave: number } | null {
+  const acc = name ? NAME_ACC[name.slice(1)] : undefined;
+  if (!name || acc === undefined || NAME_PC[name[0]] === undefined || (((NAME_PC[name[0]] + acc) % 12) + 12) % 12 !== ((m % 12) + 12) % 12) return null;
+  return { letter: name[0] as PitchClass['letter'], acc, octave: Math.round((m - acc - NAME_PC[name[0]]) / 12) - 1 };
+}
+/** A drawn note's letter and octave: its own written name where it has one, else spelled in the key. */
+const spellNote = (m: number, name: string | undefined, key: PitchClass, sharps?: readonly number[]) => spellAs(m, name) ?? spellIn(m, key, sharps);
+
 // v2 marks (COURSE-FEEDBACK-UI §4.1): deep teal right, tangerine early, purple late, pink wrong / missed.
 const MARK: Record<Exclude<NoteMark, undefined>, string> = { ok: '#0b7a6d', early: '#c25a12', late: '#6d28d9', wrong: '#d6337a', missed: '#d6337a', extra: '#1e1033' };
 
@@ -253,7 +271,36 @@ function StaffScore({
   cue = false,
   chordRow = false,
   overlay,
+  devs,
+  liveDevs,
+  win = 40,
+  prior,
+  touch,
+  extras,
+  lit,
+  chordDots,
+  fadeAhead = false,
 }: {
+  /** ms off the click per note (− early, + late) after a take: the timing tick beside an early / late head, and the faint
+   *  short one beside a right note between half the window and the window (the drill take's ticks, markLayer drawTicks). */
+  devs?: ReadonlyMap<number, number | null>;
+  /** The same while the take runs, beside the live marks. */
+  liveDevs?: ReadonlyMap<number, number | null>;
+  /** The timing window (ms) the ticks are measured against. */
+  win?: number;
+  /** The last take of this item: its early / late ticks, faded, under this take's (by Piece.notes index). */
+  prior?: { marks: ReadonlyMap<number, NoteMark>; devs: ReadonlyMap<number, number | null>; win: number } | null;
+  /** MEASUREMENT-AUDIT: the take's touch marks, by Piece.notes index (small ink shapes beside the head: markLayer drawTouch). */
+  touch?: ReadonlyMap<number, TouchMark>;
+  /** Notes played that are not in the score: where (quarter beats from the piece's start) — a small ✕ over the staff, over
+   *  the bass staff of a grand staff when `low` (under middle C). Its legend is the take's marks legend. */
+  extras?: readonly { q: number; low?: boolean }[];
+  /** SPEC-PLAYBACK-VISUAL §2.2: a preview playing — the notes sounding now (Piece.notes indexes), lit in their hand's tone. */
+  lit?: ReadonlySet<number>;
+  /** Note-role dots of each bar's chord (a rule-card take while it runs), by bar index: beside the bar's first symbol. */
+  chordDots?: ReadonlyMap<number, readonly NoteRole[]>;
+  /** While the take runs (cursorSource), every system but the one being played is drawn faded: the look-ahead. */
+  fadeAhead?: boolean;
   /** The count-in is running: the first head of the range pulses (the drill take's cue, SPEC-PLAYBACK-VISUAL). */
   cue?: boolean;
   /** Write the piece's chord symbols over the top staff (a lead sheet read from the staff). */
@@ -269,7 +316,7 @@ function StaffScore({
   labels?: ReadonlyMap<number, string>;
   /** The upper staff's clef where the line is not in the treble clef (a lesson's line in the bass, alto or tenor clef). */
   clef?: Clef2;
-  /** A line with no time signature (a lesson's shown notes, a chord): NoteStaff's look, now drawn here (one staff renderer). */
+  /** A line with no time signature (a lesson's shown notes, a chord): drawn here (one staff renderer). */
   timeSig?: boolean;
   /** Always both staves (a grand-staff chord whose left hand may be silent: its staff shows a whole rest). */
   grand?: boolean;
@@ -360,6 +407,10 @@ function StaffScore({
   useEffect(() => setCleared(null), [focusKey]);
   const marksShown = (marks?.size ?? 0) + (live?.size ?? 0) + (played?.size ?? 0) > 0;
   const labelKey = labels ? [...labels.entries()].map(([k, v]) => `${k}:${v}`).join(',') : '';
+  // coordinator 2026-12-21 (staff part 4): the notes a played (wrong) head is drawn beside get room for it — the drawing
+  // is laid out again once, when a take's review shows its played heads (the old drill staff's roomOf)
+  const roomKey = played?.size ? [...played.entries()].filter(([, ms]) => ms.length).map(([k]) => k).sort((a, b) => a - b).join(',') : '';
+  const room = useMemo(() => (roomKey ? new Set(roomKey.split(',').map(Number)) : undefined), [roomKey]);
   const layout = useMemo(() => layoutPiece(piece), [piece]);
   const last = Math.min(layout.length - 1, to ?? layout.length - 1);
   const bars = layout.slice(from, last + 1);
@@ -385,7 +436,7 @@ function StaffScore({
         const el = ref.current;
         if (cancelled || !el) return;
         el.innerHTML = '';
-        const geo = drawScore(VF, el, piece, bars, perLine, octaveClef, units, repeats ? from : null, { timeSig, grand, clef: staffClef, labels, perc, chordRow });
+        const geo = drawScore(VF, el, piece, bars, perLine, octaveClef, units, repeats ? from : null, { timeSig, grand, clef: staffClef, labels, perc, chordRow, room });
         // a card's line: the box cropped to the drawn music as the line staff cropped it (staffBox: the plain box, grown to
         // hold a far ledger note), so the heads keep their size under the screen's height cap (no overlay reads this box)
         if (look === 'card') cropCard(el.querySelector('svg'), geo, grand);
@@ -407,7 +458,7 @@ function StaffScore({
     // Owner 2026-12-04 ("in the no-tempo stage the cursor lags behind what I play"): the marks used to be drawn into the
     // score, so every note played in wait mode (a new 'ok' mark) redrew the whole piece with VexFlow — the main thread
     // busy for each key, the next keys and the cursor waiting behind it. The marks are painted on the drawn notes now.
-  }, [piece, from, last, perLine, octaveClef, units, repeats, timeSig, grand, staffClef, look, labelKey, perc, chordRow]);
+  }, [piece, from, last, perLine, octaveClef, units, repeats, timeSig, grand, staffClef, look, labelKey, perc, chordRow, room]);
 
   // Owner 2026-12-04: the system being played and the WHOLE next one fit the box (both staves of a grand staff) — the
   // drawing a little narrower (smaller) where the box is too low for two systems at full width. The follow scroll puts
@@ -447,8 +498,49 @@ function StaffScore({
       // the drawing's room: the box less its padding (§6.7's 12 px inset before the first bar)
       const cs = getComputedStyle(box);
       const boxW = box.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
-      const w = s0 && s1 ? scoreFitWidth({ boxW, availH, widthU: geo.width, pitchU: s1.y0 - s0.y0, sysU: s1.y1 - s1.y0, systems: 2, minGapPx: phone ? 9 : 7, whole: phone }) : null;
+      let w = s0 && s1 ? scoreFitWidth({ boxW, availH, widthU: geo.width, pitchU: s1.y0 - s0.y0, sysU: s1.y1 - s1.y0, systems: 2, minGapPx: phone ? 9 : 7, whole: phone }) : null;
+      // one system only (a two-bar item hands together on a wide screen): drawn no taller than the box, so it never
+      // scrolls (coordinator 2026-12-21: a scrollbar on a 2-bar two-hand box at 1280) — only a box with a height of its own
+      // (a max-height): a box as tall as its drawing would shrink the drawing, then itself, round and round
+      if (!s1 && Number.isFinite(mh)) {
+        const vb1 = box.querySelector('svg')?.viewBox?.baseVal;
+        const room = availH - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0) - 2;
+        if (vb1 && vb1.width > 0 && vb1.height > 0 && room > 0 && (boxW * vb1.height) / vb1.width > room) w = Math.floor((room * vb1.width) / vb1.height);
+      }
       setFitW((x) => (x === w ? x : w));
+      // staff part 4 (coordinator 2026-12-21: a take fits one screen): the box's least height, one whole system as drawn
+      // (a system's pitch, or the whole drawing when there is one) — a screen-tall column shrinks the box down to it
+      // (studio-screens.css, the drill run), never below
+      const svg = box.querySelector('svg');
+      const vb = svg?.viewBox?.baseVal;
+      if (svg && vb && vb.height > 0) {
+        const k = svg.getBoundingClientRect().height / vb.height;
+        // (several systems: the first system as drawn — its staves, heads, stems, beams, marks and words, down to the
+        // lowest of them — not the whole pitch with the gap kept for the next system's ledger lines; the review pages a
+        // system at a time, so the box needs no more)
+        const pitch = s0 && s1 ? s1.y0 - s0.y0 + 12 : vb.height;
+        let drawn = Math.min(vb.height, pitch) * k;
+        // (on screen: the staves' tops, one or two a system; the first system is what lies above the gap between its
+        // last staff and the next system's first — or all of a lone system — down to its lowest drawn mark: the drawing's
+        // own room under it is empty, and the review on a phone clips it, studio-screens.css)
+        const sr = svg.getBoundingClientRect();
+        const staves = [...svg.querySelectorAll('.vf-stave')].map((s) => s.getBoundingClientRect());
+        const tops = [...new Set(staves.map((r) => Math.round(r.top)))].sort((a, b) => a - b);
+        const per = s0 && s0.y1 - s0.y0 > 150 ? 2 : 1;
+        const last = staves.filter((r) => Math.round(r.top) === tops[per - 1]);
+        if (last.length) {
+          const cut = tops.length > per ? (last[0].bottom + tops[per]) / 2 : Infinity;
+          let low = last[0].bottom;
+          for (const g of svg.querySelectorAll('*')) {
+            if (g.children.length) continue;
+            const r = g.getBoundingClientRect();
+            if (r.height > 0 && r.top + r.height / 2 < cut) low = Math.max(low, r.bottom);
+          }
+          drawn = Math.min(drawn, low - sr.top + 1);
+        }
+        const px = Math.ceil(drawn + (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) + 2);
+        if (px > 0) box.style.setProperty('--sys-h', `${px}px`);
+      }
     };
     fit();
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
@@ -478,6 +570,33 @@ function StaffScore({
   useEffect(() => {
     if (cur && !cursorSource) follow(cur);
   }); // eslint-disable-line react-hooks/exhaustive-deps
+  // the take's layer over the music, set every frame with the cursor: the systems not being played faded (fadeAhead), and
+  // the chord sounding now underlined in the "now" tone
+  const takeSvg = useRef<SVGSVGElement>(null);
+  const fadeRef = useRef(fadeAhead);
+  fadeRef.current = fadeAhead;
+  const takeLayer = (sys: number, b: number | null) => {
+    const svg = takeSvg.current;
+    if (!svg || !geo) return;
+    const s = fadeRef.current ? sys : -1;
+    if (svg.dataset.sys !== String(s)) {
+      svg.dataset.sys = String(s);
+      svg.querySelectorAll<SVGRectElement>('rect[data-fade-sys]').forEach((r) => r.setAttribute('display', s >= 0 && Number(r.dataset.fadeSys) !== s ? 'inline' : 'none'));
+    }
+    const abs = b === null ? null : (piece.bars[from]?.start ?? 0) + b;
+    const k = abs === null ? -1 : (geo.chords ?? []).findIndex((c) => abs >= c.q0 - 1e-6 && abs < c.q1 - 1e-6);
+    const now = svg.querySelector<SVGRectElement>('rect[data-now-chord]');
+    if (now && now.dataset.k !== String(k)) {
+      now.dataset.k = String(k);
+      const c = geo.chords?.[k];
+      if (c) {
+        now.setAttribute('x', String(c.x - 1));
+        now.setAttribute('y', String(c.y + c.h - 1));
+        now.setAttribute('width', String(c.w + 2));
+        now.setAttribute('display', 'inline');
+      } else now.setAttribute('display', 'none');
+    }
+  };
   // the take's own cursor: every frame, straight onto the element (a React render a frame was the old jumpiness)
   const curEl = useRef<HTMLSpanElement>(null);
   const srcRef = useRef(cursorSource);
@@ -494,6 +613,7 @@ function StaffScore({
       if (!el || !src) return;
       const b = src();
       const c = b === null ? fallback.current : cursorPos(geo, bars, b);
+      takeLayer(b !== null && c ? c.sys : -1, b);
       if (!c) {
         if (el.style.display !== 'none') el.style.display = 'none';
         return;
@@ -518,6 +638,7 @@ function StaffScore({
   }, [geo, from, last]); // eslint-disable-line react-hooks/exhaustive-deps
   // the take's marks and the live marks: painted on the drawn notes (data-ni = their Piece.notes indexes) — no redraw
   const liveKey = live ? [...live.entries()].map(([k, v]) => `${k}${v}`).join(',') : '';
+  const litKey = lit ? [...lit].join(',') : '';
   useEffect(() => {
     const el = ref.current;
     if (!el || !geo) return;
@@ -538,8 +659,66 @@ function StaffScore({
       if (grey) {
         if (n.dataset.along !== '1') n.dataset.along = '1';
       } else if (n.dataset.along) delete n.dataset.along;
+      // a preview playing: the heads sounding now, in their hand's tone
+      const on = lit ? own.find((i) => lit.has(i)) : undefined;
+      const hand = on !== undefined ? (piece.notes[on]?.hand === 'L' ? 'L' : 'R') : null;
+      if (hand) {
+        if (n.dataset.lit !== hand) n.dataset.lit = hand;
+      } else if (n.dataset.lit) delete n.dataset.lit;
     });
-  }, [markKey, liveKey, geo, greyHand]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [markKey, liveKey, geo, greyHand, litKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the timing ticks (review, live, the last take's faded), the touch marks and the extra notes' ✕: drawn over the
+  // engraved music in their own layer (markLayer, as the tab draws them), placed on the drawn heads — no redraw
+  const tickSvg = useRef<SVGSVGElement>(null);
+  const mapKey = (m?: ReadonlyMap<number, unknown> | null) => (m ? [...m.entries()].map(([k, v]) => `${k}:${String(v)}`).join(',') : '');
+  // (only a take's staff has the layer: a staff that never marks a take keeps its one SVG)
+  const tickLayer = !!(devs || liveDevs || prior || touch || extras);
+  const tickKey = `${mapKey(devs)}|${mapKey(liveDevs)}|${win}|${prior ? `${mapKey(prior.marks)}/${mapKey(prior.devs)}/${prior.win}` : ''}|${mapKey(touch)}|${(extras ?? []).map((e) => `${e.q.toFixed(3)}${e.low ? 'l' : ''}`).join(',')}`;
+  useEffect(() => {
+    const svg = tickSvg.current;
+    if (!svg || !geo) return;
+    const spots = (m: ReadonlyMap<number, NoteMark> | undefined, d: ReadonlyMap<number, number | null> | undefined, w: number): TickSpot[] =>
+      [...(m ?? [])].flatMap(([i, mk]) => {
+        const h = mk && d ? headCentre(geo, piece, i) : null;
+        return h && mk ? [{ mark: mk, x: h.x, y: h.y, hw: h.sp * 0.58, dev: d!.get(i) ?? null, win: w }] : [];
+      });
+    drawTicks(svg, spots(marks, devs, win), 'mk-ticks');
+    drawTicks(svg, spots(live, liveDevs, win), 'mk-live-ticks');
+    drawTicks(svg, prior && !live?.size ? spots(new Map(prior.marks), prior.devs, prior.win) : [], 'mk-prior');
+    drawTouch(
+      svg,
+      [...(touch ?? [])].flatMap(([i, mark]) => {
+        const h = marks?.size ? headCentre(geo, piece, i) : null;
+        return h ? [{ x: h.x, y: h.y, hw: h.sp * 0.58, mark }] : [];
+      }),
+    );
+    // an extra note: its ✕ on a row over its staff (a staff's top line is 40 units under its system's top)
+    const t0 = piece.bars[from]?.start ?? 0;
+    const pts = (extras ?? []).flatMap((e) => {
+      const c = cursorPos(geo, bars, e.q - t0);
+      const g = c ? geo.bars.find((b) => b.sys === c.sys) : undefined;
+      return c && g ? [{ x: (c.left / 100) * geo.width, y: g.y0 + 33 + (e.low && g.y1 - g.y0 > 150 ? 100 : 0) }] : [];
+    });
+    // (the row moves up over any beam, stem, head or word drawn there: the ✕ never touches the ink — coordinator 2026-12-21)
+    const ink = pts.length
+      ? [...svg.querySelectorAll('.vf-stem, .vf-beam, .vf-notehead, .vf-flag, .vf-annotation, .vf-tuplet')].flatMap((e) => {
+          try {
+            const b = (e as SVGGraphicsElement).getBBox();
+            return b.width > 0 || b.height > 0 ? [b] : [];
+          } catch {
+            return [];
+          }
+        })
+      : [];
+    const top = svg.viewBox?.baseVal?.y ?? 0;
+    for (const p of pts)
+      for (let k = 0; k < 8; k++) {
+        const hit = ink.find((b) => b.x < p.x + 6 && p.x - 6 < b.x + b.width && b.y < p.y + 6 && p.y - 6 < b.y + b.height);
+        if (!hit || hit.y - 7 < top + 4) break;
+        p.y = hit.y - 7;
+      }
+    drawExtras(svg, pts.map((p) => p.x), pts.map((p) => p.y));
+  }, [geo, tickKey, markKey, liveKey, tickLayer]); // eslint-disable-line react-hooks/exhaustive-deps
   // the count-in cue: the heads of the range's first onset (the asked hand's) pulse while the count-in runs
   useEffect(() => {
     const el = ref.current;
@@ -572,7 +751,7 @@ function StaffScore({
 
   return (
     <>
-    <div className={`score-view${hideNotes ? ' hide-notes' : ''}${sung ? ' sung' : ''}${look === 'card' ? ` score-card${grand ? ' grand' : ''}` : ''}`} ref={wrap} data-score="1" data-hide-notes={hideNotes ? '1' : undefined}>
+    <div className={`score-view${hideNotes ? ' hide-notes' : ''}${sung ? ' sung' : ''}${look === 'card' ? ` score-card${grand ? ' grand' : ''}` : ''}`} ref={wrap} data-score="1" data-hide-notes={hideNotes ? '1' : undefined} data-perc={perc ? '1' : undefined}>
       <div className="score-inner" style={fitW ? { width: fitW, marginInline: 'auto' } : undefined} data-score-fit={fitW ?? undefined}>
         {geo && sung && <SungLayer geo={geo} bars={bars} piece={piece} sung={sung} marks={marks} />}
         <div ref={ref} />
@@ -597,6 +776,30 @@ function StaffScore({
           })}
         {geo && repeats && <RepeatMarks geo={geo} piece={piece} from={from} count={bars.length} perLine={perLine} activeBar={activeBar ?? null} style={repeats} lang={lang} />}
         {geo && <PlayedHeads geo={geo} played={played} marks={live ?? marks} piece={piece} />}
+        {geo && tickLayer && <svg ref={tickSvg} className="score-marks" viewBox={`0 0 ${geo.width} ${geo.height}`} preserveAspectRatio="none" aria-hidden="true" data-score-marks="1" />}
+        {geo && (fadeAhead || geo.chords?.length) ? (
+          <svg ref={takeSvg} className="score-take" viewBox={`0 0 ${geo.width} ${geo.height}`} preserveAspectRatio="none" aria-hidden="true" data-score-take="1">
+            {fadeAhead &&
+              [...new Set(geo.bars.map((g) => g.sys))].map((s) => {
+                const gs = geo.bars.filter((g) => g.sys === s);
+                const y0 = Math.min(...gs.map((g) => g.y0)) + 20;
+                const y1 = Math.max(...gs.map((g) => g.y1)) + 10;
+                return <rect key={s} className="score-ahead" data-fade-sys={s} x={0} y={y0} width={geo.width} height={Math.max(0, y1 - y0)} display="none" />;
+              })}
+            {geo.chords?.length ? <rect className="score-now-chord" data-now-chord="1" x={0} y={0} width={0} height={3} rx={1} display="none" /> : null}
+            {(geo.chords ?? []).map((c, k, a) => {
+              const dots = chordDots?.get(c.bar);
+              if (!dots?.length || (k > 0 && a[k - 1].bar === c.bar)) return null;
+              return (
+                <g key={`d${k}`} className="cc-dots-svg" data-dots={dots.join(' ')}>
+                  {dots.map((d, j) => (
+                    <circle key={j} className={`cc-dot-svg ${d}`} cx={c.x + c.w + 5 + j * 6.5} cy={c.y + c.h / 2} r={2.4} />
+                  ))}
+                </g>
+              );
+            })}
+          </svg>
+        ) : null}
         {geo && overlay && (
           <svg className="score-over" viewBox={`0 0 ${geo.width} ${geo.height}`} preserveAspectRatio="none" aria-hidden="true" data-score-over="1">
             {overlay({ geo, bars, from, head: (i) => headCentre(geo, piece, i) })}
@@ -818,7 +1021,7 @@ function PlayedHeads({ geo, played, marks, piece }: { geo: ScoreGeometry; played
     const h = geo.heads?.get(i);
     const n = piece.notes[i];
     if (!h || !n) continue;
-    const { y } = place(h, n.midi - (n.ott ?? 0), i);
+    const { y } = n.spell ? { y: headCentre(geo, piece, i)?.y ?? place(h, n.midi - (n.ott ?? 0), i).y } : place(h, n.midi - (n.ott ?? 0), i);
     out.push(<ellipse key={`r${i}`} cx={h.x} cy={y} rx={h.sp * 0.74} ry={h.sp * 0.54} transform={`rotate(-20 ${h.x} ${y})`} fill="#fff" stroke="#d6337a" strokeWidth={1.5} strokeDasharray={`${(h.sp * 0.3).toFixed(2)} ${(h.sp * 0.22).toFixed(2)}`} data-missed-head={i} />);
   }
   // the keys played instead / beside: filled, beside the written note
@@ -829,12 +1032,13 @@ function PlayedHeads({ geo, played, marks, piece }: { geo: ScoreGeometry; played
     const ott = piece.notes[i]?.ott ?? 0;
     ms.forEach((m, j) => {
       const { sp, step, topStep, y } = place(h, m - ott, i);
-      const x = h.x + h.sp * (2 + j * 2.4);
+      const acc = sp.acc !== keyAcc(keyOf(i), sp.letter) ? (sp.acc === 1 ? '♯' : sp.acc === -1 ? '♭' : '♮') : '';
+      // two staff spaces right of the written head; with an accidental before it, far enough that the sign clears the head
+      const x = h.x + h.sp * ((acc ? 2.7 : 2) + j * 2.4);
       const rx = h.sp * 0.66;
       const ledgers: number[] = [];
       for (let k = topStep + 2; k <= step; k += 2) ledgers.push(h.top - ((k - topStep) * h.sp) / 2);
       for (let k = topStep - 10; k >= step; k -= 2) ledgers.push(h.top + ((topStep - k) * h.sp) / 2);
-      const acc = sp.acc !== keyAcc(keyOf(i), sp.letter) ? (sp.acc === 1 ? '♯' : sp.acc === -1 ? '♭' : '♮') : '';
       out.push(
         <g key={`p${i}-${m}`} data-played-head={m}>
           {ledgers.map((ly, k) => (
@@ -879,8 +1083,47 @@ export function phoneSystem(bars: readonly LayoutBar[], grand = false): { perLin
   const need = phoneBarUnits(busiest);
   const twoStaves = grand || bars.some((b) => b.hands.L.some((e) => e.midis.length));
   if (!twoStaves) return { perLine: 2, units: Math.min(300, Math.max(175, need)) };
-  return need <= PHONE_GRAND_MAX ? { perLine: 2, units: Math.max(175, need) } : { perLine: 1 };
+  // one bar a system: the bar keeps its busiest music's room after the clef, key and time signature (staff part 4: a scale
+  // of eighths in G♭ hands together had ~150 units left for its eight heads and their marks)
+  return need <= PHONE_GRAND_MAX ? { perLine: 2, units: Math.max(175, need) } : { perLine: 1, units: Math.min(PHONE_ONE_BAR_MAX, Math.max(300, need + PHONE_HEADER)) };
 }
+/** A one-bar phone system: the room its clef, key and time signature take, and the most drawing units it may have. */
+export const PHONE_HEADER = 120;
+/** The room a played head needs after its note (drawScore `room`), in staff spaces from the note's head to the next one:
+ *  the played head sits two spaces right of the head (PlayedHeads) with its accidental before it, and the next head
+ *  keeps clear of it. (A justified bar spaces its notes by their length alone — a modifier's width counts only when the
+ *  bar is crowded — so 2026-12-21 measured the played E♭ drawn on the next written E.) */
+const ROOM_SP = 4.6;
+
+/** After a bar is formatted: each beat holding a note with a played head beside it gets ROOM_SP staff spaces to the next
+ *  beat, the bar's other gaps giving the room back in proportion (the bar keeps its width). */
+function roomFor(fmt: InstanceType<VF['Formatter']>, roomed: ReadonlySet<object>, fw: number, sp: number) {
+  const tcs = fmt.getTickContexts();
+  if (!tcs) return;
+  const ctxs = tcs.list.map((t) => tcs.map[t]).filter(Boolean);
+  if (ctxs.length < 2) return;
+  const xs = ctxs.map((c) => c.getX());
+  const has = ctxs.map((c) => c.getTickables().some((tb) => roomed.has(tb)));
+  const x0 = xs[0];
+  const span = fw - x0;
+  if (!(span > 0)) return;
+  const gapOf = (i: number) => (i + 1 < xs.length ? xs[i + 1] : fw) - xs[i];
+  // two passes: the room each roomed beat still lacks once the others are squeezed by the same factor
+  let s = 1;
+  let extra: number[] = [];
+  for (let pass = 0; pass < 2; pass++) {
+    extra = xs.map((_, i) => (has[i] ? Math.max(0, ROOM_SP * sp - gapOf(i) * s) : 0));
+    const E = extra.reduce((a, b) => a + b, 0);
+    s = Math.max(0.5, (span - E) / span);
+  }
+  if (!extra.some((e) => e > 0)) return;
+  let add = 0;
+  ctxs.forEach((c, i) => {
+    c.setX(x0 + (xs[i] - x0) * s + add);
+    add += extra[i];
+  });
+}
+export const PHONE_ONE_BAR_MAX = 400;
 
 /** A staff's key for an onset (quarter beats): the hand and the time to 1/10000 of a beat. */
 export const onsetKey = (h: 'R' | 'L', at: number): string => `${h}:${Math.round(at * 1e4)}`;
@@ -947,7 +1190,7 @@ export function headCentre(geo: ScoreGeometry, piece: Piece, i: number): { x: nu
   const n = piece.notes[i];
   if (!h || !n) return null;
   const f = keyByBar(piece)[n.bar] ?? piece.fifths;
-  const sp = spellIn(n.midi - (n.ott ?? 0), keyPcOf(f), piece.sharps);
+  const sp = spellNote(n.midi - (n.ott ?? 0), n.spell, keyPcOf(f), piece.sharps);
   const topStep = h.topStep ?? (h.bass ? TOP_STEP.bass : TOP_STEP.treble);
   return { x: h.x, y: h.top + ((topStep - (sp.octave * 7 + STEP[sp.letter])) * h.sp) / 2, sp: h.sp, top: h.top, bass: h.bass };
 }
@@ -1122,6 +1365,7 @@ function cropCard(svg: SVGSVGElement | null, geo: ScoreGeometry, grand: boolean)
       g.y0 -= d;
       g.y1 -= d;
     }
+    for (const c of geo.chords ?? []) c.y -= d;
     const seen = new Set<object>();
     for (const h of geo.heads?.values() ?? []) if (!seen.has(h)) (seen.add(h), (h.top -= d));
   } catch {
@@ -1130,12 +1374,50 @@ function cropCard(svg: SVGSVGElement | null, geo: ScoreGeometry, grand: boolean)
 }
 
 /** Scroll the score's own box (smooth where the browser supports it). */
+/**
+ * The score box to `top`: at once, or (following the take) a calm ease of its own — the browser's smooth scroll moved a
+ * system in ~150 ms, 86 px a frame-pair on a phone (coordinator 2026-12-21: one system at a time, no step over ~60 px
+ * in 40 ms). An even glide with soft ends (a quarter of the time speeding up, a quarter slowing down) over SCROLL_MS,
+ * longer for a longer way (its fastest step stays under SCROLL_PX_PER_40MS); reduced motion: at once.
+ */
+export const SCROLL_MS = 340;
+export const SCROLL_PX_PER_40MS = 40;
+const RAMP = 0.25;
+/** The share of the way done at time share k (0..1): speeds up evenly, glides, slows down evenly. */
+export function scrollEase(k: number): number {
+  const a = 2 * RAMP * (1 - RAMP);
+  if (k <= RAMP) return (k * k) / a;
+  if (k >= 1 - RAMP) return 1 - ((1 - k) * (1 - k)) / a;
+  return (k - RAMP / 2) / (1 - RAMP);
+}
+export function scrollEaseMs(dist: number): number {
+  // the glide's speed is 1/(1-RAMP) x the mean: dist / (1-RAMP) / ms x 40 <= SCROLL_PX_PER_40MS
+  return Math.min(900, Math.max(SCROLL_MS, Math.ceil((Math.abs(dist) * 40) / (1 - RAMP) / SCROLL_PX_PER_40MS)));
+}
+const scrollAnim = new WeakMap<HTMLElement, number>();
 function scrollBox(box: HTMLElement, top: number, instant = false) {
-  if (typeof box.scrollTo === 'function') box.scrollTo({ top, behavior: instant ? 'instant' : 'smooth' });
-  else box.scrollTop = top;
+  const prev = scrollAnim.get(box);
+  if (prev) cancelAnimationFrame(prev);
+  scrollAnim.delete(box);
+  const from = box.scrollTop;
+  const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (instant || reduce || typeof requestAnimationFrame !== 'function' || Math.abs(top - from) < 1) {
+    box.scrollTop = top;
+    return;
+  }
+  const ms = scrollEaseMs(top - from);
+  const t0 = performance.now();
+  const step = (now: number) => {
+    const k = Math.min(1, (now - t0) / ms);
+    box.scrollTop = from + (top - from) * scrollEase(k);
+    if (k < 1) scrollAnim.set(box, requestAnimationFrame(step));
+    else scrollAnim.delete(box);
+  };
+  scrollAnim.set(box, requestAnimationFrame(step));
 }
 
-function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, octaveClef = false, units?: number, signsFrom: number | null = null, opts: { timeSig?: boolean; grand?: boolean; clef?: Clef2; labels?: ReadonlyMap<number, string>; perc?: PercLook; ottRoom?: OttRoom; /** Write `piece.chords` over the top staff (a lead sheet). */ chordRow?: boolean } = {}): ScoreGeometry {
+function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, octaveClef = false, units?: number, signsFrom: number | null = null, opts: { timeSig?: boolean; grand?: boolean; clef?: Clef2; labels?: ReadonlyMap<number, string>; perc?: PercLook; ottRoom?: OttRoom; /** Write `piece.chords` over the top staff (a lead sheet). */ chordRow?: boolean; /** Piece notes a played head is drawn beside (PlayedHeads): room on their right. */ room?: ReadonlySet<number> } = {}): ScoreGeometry {
+  const roomed = new Set<object>();
   const perc = opts.perc;
   // the key in force on each bar (a key change draws its new signature where it happens; the spelling and the accidentals
   // inside a bar follow that bar's own key)
@@ -1160,11 +1442,14 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
   // owner 2026-12-07: the written repeat signs at every level (old stored pieces: from the jumps)
   const signs = signsFrom !== null ? repeatBarlines(piece) : [];
   // a tie joins the lowest heads, or (a note held on in its voice while the others move) the heads `ix` names
-  const ties: { a: InstanceType<VF['StaveNote']>; b: InstanceType<VF['StaveNote']> | null; ix?: [number[], number[]] }[] = [];
+  // `cross`: the tie runs over a system break (its two notes on two systems) — drawn as two halves, never one curve
+  const ties: { a: InstanceType<VF['StaveNote']>; b: InstanceType<VF['StaveNote']> | null; ix?: [number[], number[]]; cross?: boolean }[] = [];
   const tagged: [InstanceType<VF['StaveNote']>, readonly number[], InstanceType<VF['Stave']>, Clef2, { midis: readonly number[]; hand: 'R' | 'L'; at: number }][] = [];
-  let pendingTie: Record<string, { sn: InstanceType<VF['StaveNote']>; midis: number[]; only?: number[] } | null> = {};
+  let pendingTie: Record<string, { sn: InstanceType<VF['StaveNote']>; midis: number[]; only?: number[]; li: number } | null> = {};
   // the ornament signs drawn, for their collision-free place (notation polish 2026-12-13)
   const ornSigns: ScoreSign[] = [];
+  // a lead sheet's chord symbols as drawn (their boxes are read once everything is placed)
+  const chordAnns: { id: string; sym: string; bar: number; q0: number; q1: number; sys: number }[] = [];
   // Performance marks (owner 2026-12-12, the shared layer ui/vfMarks.tsx): per system and staff, the drawn items with
   // their marks; laid out and drawn when the system's notes are placed. A clef change draws a small clef before its note.
   const pn = piece.notes;
@@ -1278,10 +1563,10 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
       const w = (avail * b.beats) / totalBeats + (k === 0 ? firstExtra : 0) + keyX[k];
       const { ch: keyChange, spec: keySpec, cancel: keyCancel } = keyOfBar(k);
       const keyPc = keyPcOf(dispKeys[li * perLine + k] ?? piece.fifths);
-      const vfKey = (m: number) => {
+      const vfKey = (m: number, name?: string) => {
         if (perc) return 'b/4';
-        const s = spellIn(m, keyPc, piece.sharps);
-        return `${s.letter.toLowerCase()}${s.acc === -1 ? 'b' : s.acc === 1 ? '#' : ''}/${s.octave}`;
+        const s = spellNote(m, name, keyPc, piece.sharps);
+        return `${s.letter.toLowerCase()}${VF_ACC_OF[s.acc] ?? ''}/${s.octave}`;
       };
       const top = new VF.Stave(x, y, w);
       const bot = hasL ? new VF.Stave(x, y + 100, w) : null;
@@ -1360,10 +1645,13 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
           const restKey = perc ? 'b/4' : stem === 1 ? (clef === 'bass' ? 'f/3' : 'd/5') : stem === -1 ? (clef === 'bass' ? 'f/2' : 'f/4') : clef === 'bass' ? 'd/3' : clef === 'alto' ? 'c/4' : clef === 'tenor' ? 'a/3' : 'b/4';
           const vd = VF_DUR[e.dur] ?? { d: 'q', dots: 0 };
           const rest = !e.midis.length;
-          // under an octave-shift line the head is drawn where it is written (ott semitones from the sound)
-          const ek = (m: number) => vfKey(m - (e.ott ?? 0));
+          // under an octave-shift line the head is drawn where it is written (ott semitones from the sound); a note with
+          // its own written name (a mode spelled one letter per degree: ExpNote.spell) keeps it
+          const ek = (m: number) => vfKey(m - (e.ott ?? 0), e.refs.map((r) => pn[r]).find((n) => n?.midi === m && n.spell)?.spell);
           const sn = new VF.StaveNote({ keys: rest ? [restKey] : e.midis.map(ek), duration: `${vd.d}${rest ? 'r' : ''}`, clef, ...(stem || perc ? { stem_direction: stem || 1 } : {}) });
           if (vd.dots) VF.Dot.buildAndAttach([sn], { all: true });
+          // a played head beside this one (PlayedHeads, sp × 2 to its right): the notes after it move over (roomFor)
+          if (!rest && opts.room && e.refs.some((r) => opts.room!.has(r))) roomed.add(sn);
           // a label under the head (a lesson's degree / note name, a phrase's degrees: help, never graded) — its glyphs
           // measured as drawn first, so a Hebrew label does not widen the bar (vfTextMetrics)
           const lab = !rest && !e.cont ? e.refs.map((r) => opts.labels?.get(r)).find(Boolean) : undefined;
@@ -1376,15 +1664,29 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
           }
           // a lead sheet's chord symbols (opts.chordRow — the one way the app writes chord symbols on a staff: reading lead
           // sheets and the improv transcript): over the top staff, on the item where each chord starts (or the item
-          // sounding there), the first voice only
-          if (opts.chordRow && hand === 'R' && stem !== -1 && piece.chords?.length) {
+          // sounding there), the first voice — or the second voice's note when only it starts on the chord (a held note in
+          // voice 1 over it: the symbol stands on the note that starts there, never on the held one before it)
+          if (opts.chordRow && hand === 'R' && piece.chords?.length && (stem !== -1 || !rest)) {
             const at0 = barStart + e.at;
             const at1 = evs[j + 1] ? barStart + evs[j + 1].at : barStart + b.beats;
-            const sym = piece.chords
-              .filter((c) => c.bar === b.index && (piece.bars[c.bar]?.start ?? 0) + c.at >= at0 - 1e-6 && (piece.bars[c.bar]?.start ?? 0) + c.at < at1 - 1e-6)
-              .map((c) => c.sym)
-              .join(' ');
-            if (sym) sn.addModifier(new VF.Annotation(sym).setFont('Arial', 13, 'bold').setVerticalJustification(VF.Annotation.VerticalJustify.TOP), 0);
+            const qOf = (c: { bar: number; at: number }) => (piece.bars[c.bar]?.start ?? 0) + c.at;
+            const startsIn = (list: readonly LayoutEv[] | undefined, q: number) => !!list?.some((x) => x.midis.length && Math.abs(barStart + x.at - q) < 1e-6);
+            const v2Only = (q: number) => !startsIn(b.hands.R, q) && startsIn(b.hands2?.R, q);
+            const cs = piece.chords.filter((c) =>
+              c.bar !== b.index ? false : stem === -1 ? Math.abs(qOf(c) - at0) < 1e-6 && v2Only(qOf(c)) : qOf(c) >= at0 - 1e-6 && qOf(c) < at1 - 1e-6 && !v2Only(qOf(c)),
+            );
+            const sym = cs.map((c) => prettyChord(c.sym)).join(' ');
+            if (sym) {
+              // in the app's font (tokens: --font, set on the drawn text by CSS) at the transcript's 15 px, its glyphs
+              // (♭ ♯) measured as drawn so the formatter keeps their room
+              measureLabelGlyphs(VF.TextFormatter as unknown as VfTextFormatterApi, sym);
+              const ann = new VF.Annotation(sym).setFont(CHORD_FONT, 15, 'bold').setVerticalJustification(VF.Annotation.VerticalJustify.TOP);
+              sn.addModifier(ann, 0);
+              const last = cs[cs.length - 1];
+              const q0 = (piece.bars[cs[0].bar]?.start ?? 0) + cs[0].at;
+              const q1 = (piece.bars[last.bar]?.start ?? 0) + last.at + last.dur;
+              chordAnns.push({ id: ann.getAttribute('id') as string, sym, bar: b.index, q0, q1, sys: li });
+            }
           }
           // an ornament sign (the notes it stands for are the take's notes)
           if (e.orn && !rest) {
@@ -1407,13 +1709,14 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
             if (pt && (e.cont || e.heldIn?.length)) {
               // which heads go on: all (a plain tie, the lowest head drawn as before) or only the held ones
               const held = pt.only ?? (e.cont ? null : e.heldIn!);
-              if (!held) ties.push({ a: pt.sn, b: sn });
+              const cross = pt.li !== li;
+              if (!held) ties.push({ a: pt.sn, b: sn, cross });
               else {
                 const both = held.filter((m) => e.midis.includes(m) && pt.midis.includes(m));
-                if (both.length) ties.push({ a: pt.sn, b: sn, ix: [both.map((m) => pt.midis.indexOf(m)), both.map((m) => e.midis.indexOf(m))] });
+                if (both.length) ties.push({ a: pt.sn, b: sn, ix: [both.map((m) => pt.midis.indexOf(m)), both.map((m) => e.midis.indexOf(m))], cross });
               }
             }
-            pendingTie[tk] = e.tie ? { sn, midis: e.midis } : e.tieHeads?.length ? { sn, midis: e.midis, only: e.tieHeads } : null;
+            pendingTie[tk] = e.tie ? { sn, midis: e.midis, li } : e.tieHeads?.length ? { sn, midis: e.midis, only: e.tieHeads, li } : null;
             // the octave-shift run of this staff: voice 1 opens and closes it, voice 2 only extends an open one
             const run = ottOpen[hand];
             const lead = !sysNoteSeen[hand];
@@ -1473,7 +1776,9 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
       const fmt = new VF.Formatter();
       fmt.joinVoices(tv.map((x) => x.v));
       if (bvs.length) fmt.joinVoices(bvs.map((x) => x.v));
-      fmt.format(voices, Math.max(40, w - keyX[k] - (k === 0 ? firstExtra + 20 : 24)));
+      const fw = Math.max(40, w - keyX[k] - (k === 0 ? firstExtra + 20 : 24));
+      fmt.format(voices, fw);
+      if (roomed.size) roomFor(fmt, roomed, fw, top.getSpacingBetweenLines());
       for (const x of tv) x.v.draw(ctx, top);
       if (bot) for (const x of bvs) x.v.draw(ctx, bot);
       beams.forEach((bm) => bm.setContext(ctx).draw());
@@ -1521,11 +1826,21 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
       return drawScore(VF, el, piece, bars, perLine, octaveClef, units, signsFrom, { ...opts, ottRoom: need });
     }
   }
+  // a tie over a system break: one half from the note to its system's end, the other from the next system's start into
+  // the note it holds into (one curve between the two systems was a long diagonal across the page, bar 4 to bar 5)
   for (const tie of ties) {
-    try {
-      new VF.StaveTie({ first_note: tie.a, last_note: tie.b, first_indices: tie.ix?.[0] ?? [0], last_indices: tie.ix?.[1] ?? [0] }).setContext(ctx).draw();
-    } catch {
-      /* a tie across systems can fail to draw — skip it */
+    const parts = tie.cross
+      ? [
+          { first_note: tie.a, last_note: null, first_indices: tie.ix?.[0] ?? [0], last_indices: tie.ix?.[0] ?? [0] },
+          { first_note: null, last_note: tie.b, first_indices: tie.ix?.[1] ?? [0], last_indices: tie.ix?.[1] ?? [0] },
+        ]
+      : [{ first_note: tie.a, last_note: tie.b, first_indices: tie.ix?.[0] ?? [0], last_indices: tie.ix?.[1] ?? [0] }];
+    for (const p of parts) {
+      try {
+        new VF.StaveTie(p).setContext(ctx).draw();
+      } catch {
+        /* a tie VexFlow cannot place: skip it */
+      }
     }
   }
   pendingTie = {};
@@ -1551,6 +1866,30 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
   // each ornament sign clear of every head, stem and beam (the other staff's too); then room above the drawing for a
   // sign that now reaches over its top
   const top = svg ? placeSigns(svg, ornSigns, geo, ottDrawn.map((d) => ({ sys: d.li, y: d.top }))) : 0;
+  // the chord symbols' boxes (in the geometry's units: moved down by the room made over the drawing), tagged for the page
+  if (svg && chordAnns.length) {
+    const drawn = chordAnns.flatMap((c) => {
+      const g = svg.querySelector<SVGGraphicsElement>(`#vf-${c.id}`);
+      if (!g) return [];
+      g.setAttribute('data-chord', c.sym);
+      g.setAttribute('data-chord-q', String(Math.round(c.q0 * 1e4) / 1e4));
+      g.setAttribute('data-chord-bar', String(c.bar));
+      try {
+        return [{ g, c, bb: g.getBBox() }];
+      } catch {
+        return [];
+      }
+    });
+    // one chord row a system (staff part 4: a symbol over a high chord stood higher than its neighbours, one over a chord
+    // in the staff sat on its top line): every symbol of the system on the highest one's line
+    const rowY = new Map<number, number>();
+    for (const { c, bb } of drawn) rowY.set(c.sys, Math.min(rowY.get(c.sys) ?? Infinity, bb.y));
+    geo.chords = drawn.map(({ g, c, bb }) => {
+      const dy = (rowY.get(c.sys) ?? bb.y) - bb.y;
+      if (dy < -0.5) g.setAttribute('transform', `translate(0 ${dy.toFixed(2)})`);
+      return { x: bb.x, y: bb.y + Math.min(0, dy) + top, w: bb.width, h: bb.height, q0: c.q0, q1: c.q1, bar: c.bar, sys: c.sys };
+    });
+  }
   if (svg) {
     svg.setAttribute('viewBox', `0 ${-top} ${W} ${H + top}`);
     svg.setAttribute('width', '100%');

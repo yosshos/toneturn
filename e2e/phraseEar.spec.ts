@@ -65,7 +65,7 @@ test.describe('phrases by ear', () => {
           await expect(page.locator('[data-replay="call"]')).toBeVisible();
           await expect(page.locator('[data-replay="slow"]')).toBeVisible();
           // The answer stays hidden: no staff or tab before the take.
-          await expect(page.locator('.drill-run .note-staff, .drill-run .drill-tab')).toHaveCount(0);
+          await expect(page.locator('.drill-run .take-staff, .drill-run .drill-tab')).toHaveCount(0);
           expect(await overflow(page), `${level} ${lang}`).toBeLessThanOrEqual(4);
         }
       });
@@ -89,7 +89,7 @@ test.describe('the lick trainer by ear', () => {
       await page.locator('[data-lick-reveal]').click();
       await expect(page.locator('[data-lick-ear="hidden"]')).toHaveCount(0);
       await expect(page.locator('.lk-run .lk-voice-hint')).toBeVisible();
-      await expect(page.locator('.lk-run .note-staff').first()).toBeVisible();
+      await expect(page.locator('.lk-run .take-staff').first()).toBeVisible();
       const revealed = await overflow(page);
       // Revealed, it is the lick's practice screen (checked at 390 × 844 in licks.spec): the reveal adds no height to it.
       await page.locator('.screen-head :is(.icon-btn, .k-ib)').click();

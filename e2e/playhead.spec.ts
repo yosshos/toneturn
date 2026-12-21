@@ -2,28 +2,37 @@ import { expect, test, type Page } from '@playwright/test';
 
 // 0.85 (owner): the staff playhead sat off the notes. It must pass over every notehead (it stands on the head when the
 // note is due) and stay inside the drawn staff — on a wide screen, where the staff is narrower than its row, and on a phone.
+// (A drill's take on the shared staff: the level test now opens on a by-ear item, which draws no staff.)
 async function sample(page: Page) {
-  await page.goto('/?sim=1#/drills');
-  await page.locator('[data-drills-test]').click();
-  await page.locator('[data-test-start]').click();
-  // a new kind of task opens on its brief (owner 2026-11-24): Ready starts it, like Play
-  await page.getByRole('button', { name: /^(Play|Ready)/ }).first().click();
+  // (the whole take at its own tempo is sampled, every frame: the last head of a one-system scale too)
+  await page.goto('/?sim=1&unlock=all#/drills');
+  await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').click();
+  const row = page.locator('[data-level="scales-3"]');
+  if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
+  await page.locator('[data-level-start="scales-3"]').click();
+  await page.locator('[data-brief-play]').click({ timeout: 2500 }).catch(() => {});
+  await expect(page.locator('.take-staff svg').first()).toBeVisible();
+  await page.locator('[data-drill-play]').click();
   return page.evaluate(async () => {
     const shots: { cx: number; heads: number[]; s0: number; s1: number }[] = [];
     const t0 = performance.now();
-    while (performance.now() - t0 < 16000) {
-      const c = document.querySelector('.staff-now');
-      if (c) {
+    while (performance.now() - t0 < 40000) {
+      // staff part 4: the shared staff's cursor (ScoreView); the heads of the system it stands on (one drawing for all)
+      const c = document.querySelector<HTMLElement>('.take-staff .score-cursor');
+      if (c && c.style.display !== 'none') {
         const w = c.parentElement!;
         const svg = w.querySelector('svg')!.getBoundingClientRect();
         const r = c.getBoundingClientRect();
-        const heads = [...w.querySelectorAll('.vf-notehead')].map((h) => {
-          const b = h.getBoundingClientRect();
-          return b.left + b.width / 2;
-        });
+        // (a rest's glyph is a VexFlow notehead too — the shared staff writes the bar's closing rest: only the drawn notes,
+        // those carrying their note indexes, data-ni)
+        const heads = [...w.querySelector('svg')!.querySelectorAll('.vf-stavenote[data-ni]:not([data-ni=""])')]
+          .flatMap((n) => [...n.querySelectorAll('.vf-notehead')])
+          .map((h) => h.getBoundingClientRect())
+          .filter((b) => b.bottom > r.top - 4 && b.top < r.bottom + 4)
+          .map((b) => b.left + b.width / 2);
         shots.push({ cx: r.left + r.width / 2, heads, s0: svg.left, s1: svg.right });
       } else if (shots.length > 10) break;
-      await new Promise((res) => setTimeout(res, 16));
+      await new Promise((res) => requestAnimationFrame(() => res(null)));
     }
     return shots;
   });
@@ -43,6 +52,7 @@ for (const size of [{ width: 1400, height: 900 }, { width: 390, height: 844 }])
     const on = shots.filter((s) => s.heads.join() === line);
     const miss = shots[0].heads.map((h) => Math.min(...on.map((s) => Math.abs(s.cx - h))));
     const tol = size.width < 500 ? 3 : 5;
+    console.log(`[playhead] ${size.width}px samples ${shots.length} on line 1 ${on.length}; miss per head ${miss.map((m) => m.toFixed(1)).join(' ')}`);
     expect(Math.max(...miss)).toBeLessThan(tol);
   });
 

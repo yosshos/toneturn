@@ -11,7 +11,8 @@ import { ScoreLegend, ScoreView } from '../ScoreView';
 import { WaitJudge } from '../WaitMode';
 import type { NoteMark } from '../NoteViews';
 import type { PlayedNote } from '../../engine/drills/types';
-import { AlongLegend, DrillStaff } from '../DrillTake';
+import { AlongLegend } from '../DrillTake';
+import { TakeStaff } from '../TakeStaff';
 
 const q = new URLSearchParams(location.hash.split('?')[1] ?? '');
 const lang = (q.get('lang') === 'en' ? 'en' : 'he') as 'he' | 'en';
@@ -63,7 +64,7 @@ export function AlongGallery() {
       {sc && (
         <div className="drill-run" style={{ display: 'grid', gap: 8 }}>
           <h2 style={{ margin: 0, fontSize: 17 }}>{he ? <>סולם <bdi>C</bdi> מז׳ור · יד ימין</> : 'C major scale · right hand'}</h2>
-          <DrillStaff drill={sc.drill} lang={lang} result={sc.result} />
+          <TakeStaff drill={sc.drill} lang={lang} result={sc.result} />
         </div>
       )}
       {pc && (

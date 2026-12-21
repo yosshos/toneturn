@@ -411,7 +411,7 @@ function genHarm(s: DrillSpec): Drill {
   };
 }
 
-/** The head's melody alone, right hand, the whole chorus (paged two lines at a time). */
+/** The head's melody alone, right hand, the whole chorus. */
 function pianoMelody(s: DrillSpec, kind = s.kind): Drill {
   const { head } = decodeHead(s.option);
   const hi = headIn(head, s.key, 'piano');
@@ -430,7 +430,6 @@ function pianoMelody(s: DrillSpec, kind = s.kind): Drill {
     startBpm: Math.round(s.tempo ?? (head.feel === 'ballad' ? 60 : 80)),
     chart: chartOf(bars),
     tonic: hi.tonic,
-    paged: true,
   };
 }
 
@@ -523,7 +522,6 @@ function pianoDrill(s: DrillSpec, evs: CEv[], title: T2, hi: HeadIn, bars: strin
     startBpm: Math.round(s.tempo ?? bpm),
     chart: chartOf(bars),
     tonic: hi.tonic,
-    paged: true,
   };
 }
 
@@ -957,7 +955,6 @@ function genEmbPiano(s: DrillSpec): Drill {
     startBpm: Math.round(s.tempo ?? (head.feel === 'ballad' ? 56 : 72)),
     chart: chartOf(hi.bars),
     tonic: hi.tonic,
-    paged: true,
   };
 }
 function genEmbGuitar(s: DrillSpec, tu: Tuning): Drill {
@@ -971,7 +968,7 @@ function genEmbGuitar(s: DrillSpec, tu: Tuning): Drill {
     return { beat: n.beat, dur: n.dur, notes: [{ ...p, stroke: 'D' as const, ct: n.role === 'melody' }] };
   });
   const d = finish(s, tu, evs, { title: titleOf(hi, whatOf(s.kind)), bpm: head.feel === 'ballad' ? 56 : 72, evenness: false, keySig: sigOf(hi.tonic) });
-  return { ...d, beats: Math.max(d.beats, hi.bars.length * 4), goal: { ...d.goal, ...(pl.free ? { free: pl.free } : {}) }, chart: chartOf(hi.bars), tonic: hi.tonic, paged: true };
+  return { ...d, beats: Math.max(d.beats, hi.bars.length * 4), goal: { ...d.goal, ...(pl.free ? { free: pl.free } : {}) }, chart: chartOf(hi.bars), tonic: hi.tonic };
 }
 /** The bass plays the head an octave or two down (inside E1–C4 as far as it goes). */
 function genEmbBass(s: DrillSpec, tu: Tuning): Drill {
@@ -994,7 +991,7 @@ function genEmbBass(s: DrillSpec, tu: Tuning): Drill {
     evenness: false,
   });
   const fr = pl.free;
-  return { ...d, title: titleOf(hi, whatOf(s.kind)), goal: { ...d.goal, ...(fr ? { free: fr } : {}) }, tonic: hi.tonic, paged: true };
+  return { ...d, title: titleOf(hi, whatOf(s.kind)), goal: { ...d.goal, ...(fr ? { free: fr } : {}) }, tonic: hi.tonic };
 }
 
 // ───────────────────────────── a solo chorus over the reharm (C3 step 5) ─────────────────────────────
@@ -1051,7 +1048,6 @@ function genSoloPiano(s: DrillSpec): Drill {
     startBpm: Math.round(s.tempo ?? (head.feel === 'ballad' ? 60 : 96)),
     chart: chartOf(sp.bars),
     tonic: hi.tonic,
-    paged: true,
     // the bars are the player's: the chord chart only
     modes: ['symbol'],
     reveal: 'after',
@@ -1080,7 +1076,6 @@ function genSoloGuitar(s: DrillSpec, tu: Tuning): Drill {
     goal: { ...d.goal, evenness: false, hands: false, ...sp.goal },
     chart: chartOf(sp.bars),
     tonic: hi.tonic,
-    paged: true,
     // the bars are the player's: the chord chart only
     modes: ['symbol'],
     reveal: 'after',

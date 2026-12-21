@@ -2,7 +2,7 @@
 // graded take (`kind`, `key`, `wrong`=1 one wrong note in the 2nd chord, `timing`=1 one onset late and one early, `finger`=1 the fingering on a reading item's live take) as the review / the live layer draw it; wait: a
 // wait-mode pass over bars `from`..`to` of a piece played right; take&review=1: the take review under the staff, its
 // first fault named and its Why? sheet — `at=mid` puts the wrong key on the chord's middle note): the performance marks on the real
-// shared staff (ScoreView: ReadingStaff for a reading item, staff part 3; a library piece; DrillStaff for a technique drill) with the "Marks" legend, for
+// shared staff (ScoreView: TakeStaff for a drill item, reading or technique, staff parts 3 and 4; a library piece) with the "Marks" legend, for
 // screenshots (owner 2026-12-12). Not in the app's flow.
 import { useEffect, useMemo, useState } from 'react';
 import { DrillScore } from '../Drills';
@@ -18,8 +18,7 @@ import type { Piece } from '../../engine/piece/score';
 import { ladderDrill, type Stage } from '../../engine/reading/ladder';
 import { K_READ_LEVEL } from '../../engine/reading/phraseMarks';
 import { libraryItem, loadLibraryPiece } from '../../content/classicalLibrary';
-import { DrillStaff } from '../DrillTake';
-import { ReadingStaff, readsOnScore } from '../ReadingStaff';
+import { TakeStaff } from '../TakeStaff';
 import { ScoreLegend, ScoreView } from '../ScoreView';
 import { catalog } from '../../engine/drills/generate';
 import { analyzeTake, expTimeMs } from '../../engine/drills/analyze';
@@ -28,7 +27,7 @@ import { TakeReview } from '../TakeReview';
 import { DiagLine } from '../DiagLine';
 import { harmonyItemOf, notesLine } from '../../engine/drills/notesShown';
 import { liveGrade } from '../../engine/drills/liveGrade';
-import type { PlayedNote, TakeMetrics } from '../../engine/drills/types';
+import type { PlayedNote, TakeMetrics, TouchMark } from '../../engine/drills/types';
 import type { LiveTake } from '../../engine/drills/liveGrade';
 import type { NoteMark } from '../../engine/noteMarks';
 import { WaitJudge } from '../WaitMode';
@@ -49,7 +48,8 @@ function readingItem(step: number, stage: Stage, key: number, salt: string): Dri
  *  the 6th 180 ms early): the review's result and the live take. */
 function takeItem(kind: string, key: number, wrong: boolean, mid = false, timing = false): { drill: Drill; result: TakeMetrics; live: LiveTake } {
   const spec = catalog().flatMap((f) => f.levels).flatMap((l) => l.specs).find((s) => s.kind === kind)!;
-  const drill = generate({ ...spec, key } as Parameters<typeof generate>[0]);
+  // (`hands=RL`: the same item hands together)
+  const drill = generate({ ...spec, key, ...(q.get('hands') ? { hands: q.get('hands') } : {}) } as Parameters<typeof generate>[0]);
   const bpm = 60;
   const beats = [...new Set(drill.notes.map((n) => n.beat))].sort((a, b) => a - b);
   const top = (b: number) => drill.notes.filter((n) => n.beat === b).reduce((a, n) => (n.pitch > a.pitch ? n : a));
@@ -141,7 +141,7 @@ export function MarksGallery() {
       {part === 'reading' && (
         <div className="drill-run" style={{ display: 'grid', gap: 8 }}>
           <h2 style={{ margin: 0, fontSize: 17 }}>{drill.title[lang]}</h2>
-          <ReadingStaff drill={drill} lang={lang} />
+          <TakeStaff drill={drill} lang={lang} />
         </div>
       )}
       {(part === 'take' || part === 'live') && <TakePart />}
@@ -164,17 +164,26 @@ export function MarksGallery() {
 }
 
 function TakePart() {
-  const [t] = useState(() => takeItem(q.get('kind') ?? 'hl-3t', Number(q.get('key') ?? 6), q.get('wrong') === '1', q.get('at') === 'mid', q.get('timing') === '1'));
+  const [t] = useState(() => {
+    const t0 = takeItem(q.get('kind') ?? 'hl-3t', Number(q.get('key') ?? 6), q.get('wrong') === '1', q.get('at') === 'mid', q.get('timing') === '1');
+    // `touch=short,roll,…`: those touch marks on the take's notes in turn (the 1st, 3rd, 5th note …) — their legend;
+    // `extra=1`: one note played that is not in the score, a tone over the 3rd onset (its ✕ against the beams)
+    const tm = (q.get('touch') ?? '').split(',').filter(Boolean) as TouchMark[];
+    const beats = [...new Set(t0.drill.notes.map((n) => n.beat))].sort((a, b) => a - b);
+    const ex = q.get('extra') === '1' && beats[2] !== undefined ? [{ pitch: Math.max(...t0.drill.notes.filter((n) => n.beat === beats[2]).map((n) => n.pitch)) + 2, on: 0, beat: beats[2] }] : [];
+    return {
+      ...t0,
+      result: {
+        ...t0.result,
+        ...(tm.length ? { touch: { lines: [], marks: tm.map((mark, k) => ({ i: Math.min(k * 2, t0.drill.notes.length - 1), mark })) } } : {}),
+        ...(ex.length ? { extras: [...(t0.result.extras ?? []), ...ex] } : {}),
+      } as TakeMetrics,
+    };
+  });
   return (
     <div className="drill-run" style={{ display: 'grid', gap: 8 }}>
       <h2 style={{ margin: 0, fontSize: 17 }}><BidiText text={t.drill.title[lang]} /> · {part === 'live' ? (lang === 'he' ? 'בזמן הנגינה' : 'live') : lang === 'he' ? 'אחרי הנגינה' : 'review'}</h2>
-      {readsOnScore(t.drill) ? (
-        part === 'live' ? <ReadingStaff drill={t.drill} lang={lang} live={t.live} fingering={q.get('finger') === '1'} /> : <ReadingStaff drill={t.drill} lang={lang} result={t.result} />
-      ) : part === 'live' ? (
-        <DrillStaff drill={t.drill} lang={lang} live={t.live} />
-      ) : (
-        <DrillStaff drill={t.drill} lang={lang} result={t.result} />
-      )}
+      {part === 'live' ? <TakeStaff drill={t.drill} lang={lang} live={t.live} fingering={q.get('finger') === '1'} /> : <TakeStaff drill={t.drill} lang={lang} result={t.result} />}
       {part === 'take' && q.get('review') === '1' && <TakeReview drill={t.drill} m={t.result} lang={lang} onAgain={() => undefined} onNext={() => undefined} />}
     </div>
   );

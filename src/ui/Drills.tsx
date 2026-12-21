@@ -251,7 +251,7 @@ import { firstTakeLessonKey } from '../engine/drills/firstTakeLesson';
 import { STRINGS } from '../i18n/strings';
 import { isGuitarDrill } from '../engine/drills/events';
 import { drillEvents, drillXp, earRated, type EarTake } from '../engine/drills/events';
-import { ChartView, DrillStaff, DrillTab, DrillTake, EarCard, MarkLegend } from './DrillTake';
+import { ChartView, DrillTab, DrillTake, EarCard, MarkLegend } from './DrillTake';
 import { BidiText, HeText, plainText } from './BidiText';
 import { OwnTempo, useOwnSteps } from './OwnTempo';
 import { missWhy } from '../engine/diagnose/missWhy';
@@ -334,7 +334,7 @@ import type { CapturedNote } from '../engine/improv/stageMeasure';
 import { aboveClosedTempo, channelOfMode, courseOfInstrument, fadeable, memoryOpenOf, READING_FAMILY, rhythmDrill, sightForToday, staffFade, type GateInput } from '../engine/channelPlan';
 import type { Fade } from '../engine/presentation'; // phase 6: channels, visible
 import { FadedScore } from './FadedScore';
-import { ReadingStaff, readsOnScore } from './ReadingStaff';
+import { TakeStaff } from './TakeStaff';
 import { ChannelStrip, type RunChan } from './ChannelStrip';
 import { keyMatrix, matrixShapeSteps, matrixSummary, type MatrixCell, type MatrixView } from '../engine/drills/keyMatrix';
 import { planFamily, rungMinutes, weekKeyFromMatrix, whyCounts, type PlanCell } from '../engine/drills/todayPlan';
@@ -497,7 +497,7 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
   const [model, setModel] = useState(false);
   // Owner 2026-12-21: "Colours while playing" (off by default) — the live lead sheet's switch, remembered on this device
   const [txColours, setTxColours] = useTxColours();
-  if (rhythmOnly) return <DrillStaff drill={drill} rhythmOnly result={result} beat={beat} live={live} lang={lang} cue={cue} />;
+  if (rhythmOnly) return <TakeStaff drill={drill} rhythmOnly result={result} beat={beat} live={live} lang={lang} cue={cue} />;
   // Owner 2026-12-20/21 (docs/mockups/improv-transcript.html): an improvisation take over a chart is a lead sheet — the
   // played line written on it live in ink (the page turns by itself, the chord table a strip under it), coloured by the
   // take's rules when it ends, with its bar map, Listen back and Send to Encore
@@ -543,7 +543,7 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
   if (tradeModel?.length)
     return (
       <>
-        {model ? <DrillStaff drill={{ ...drill, notes: tradeModel.map((n) => ({ pitch: n.pitch, beat: n.beat, dur: n.dur, hand: 'R' as const })) }} lang={lang} /> : (ruleChart ?? <DrillStaff drill={drill} fingering={ds.showFingering} result={result} lang={lang} />)}
+        {model ? <TakeStaff drill={{ ...drill, notes: tradeModel.map((n) => ({ pitch: n.pitch, beat: n.beat, dur: n.dur, hand: 'R' as const })) }} lang={lang} /> : (ruleChart ?? <TakeStaff drill={drill} fingering={ds.showFingering} result={result} lang={lang} />)}
         <Button size="sm" variant="ghost" className="model-toggle" onClick={() => setModel(!model)} aria-pressed={model} data-model-line={model ? 'on' : 'off'}>
           {model ? (lang === 'he' ? 'בחזרה לנחיתות שלכם' : 'Back to your landings') : lang === 'he' ? 'להציג קו לדוגמה' : 'Show a model line'}
         </Button>
@@ -555,10 +555,9 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
   // the symbol mode of a chart item: the chord chart with Extensions and Show notes (a from-symbols step, or a written
   // Harmony item given as names: its notes start hidden)
   if (isFromSymbols(drill) || (mode === 'symbol' && drill.chart?.length && !isGuitarDrill(drill) && !chartOnlyHidden(drill))) return <SymbolsScore drill={drill} ds={ds} result={result} beat={beat} lang={lang} live={live} loop={loop} cue={cue} prior={prior} hidden={mode === 'symbol' && !isFromSymbols(drill)} />;
-  // sight-reading (staff part 3): the one shared staff renderer, ScoreView, as pieces use it
-  if (readsOnScore(drill)) return <ReadingStaff drill={drill} result={result} live={live} beat={beat} cue={cue} fingering={ds.showFingering} lang={lang} />;
-  // the staff (owner Q8, 2026-12-18: the keyboard under the staff is gone; the fingering shows on the staff)
-  if (!isGuitarDrill(drill)) return <DrillStaff drill={drill} fingering={ds.showFingering} result={result} beat={beat} live={live} lang={lang} cue={cue} prior={prior} roles={roles} />;
+  // the staff (owner Q8, 2026-12-18: the keyboard under the staff is gone; the fingering shows on the staff): technique and
+  // sight-reading alike on the one shared staff renderer, ScoreView, as pieces use it (staff parts 3 and 4)
+  if (!isGuitarDrill(drill)) return <TakeStaff drill={drill} fingering={ds.showFingering} result={result} beat={beat} live={live} lang={lang} cue={cue} prior={prior} roles={roles} />;
   // AUDIT-6 TAB reading: show 'tab' draws TAB only, whatever the player's view.
   const view = drill.show === 'staff' ? 'staff' : drill.show === 'tab' ? 'tab' : (ds.guitarView ?? 'tab');
   // The guitar trade (g-impro 7), like the piano's: after the result, a model line for your bars on request — in the
@@ -571,13 +570,13 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
         {model ? (
           <>
             {view !== 'staff' && <DrillTab leftHanded={ds.leftHanded} drill={md} lang={lang} />}
-            {view !== 'tab' && <DrillStaff drill={md} />}
+            {view !== 'tab' && <TakeStaff drill={md} lang={lang} />}
           </>
         ) : (
           (ruleChart ?? (
             <>
               {view !== 'staff' && <DrillTab leftHanded={ds.leftHanded} drill={drill} fingering={ds.showFingering} picking={!!ds.showPicking} result={result} lang={lang} />}
-              {view !== 'tab' && <DrillStaff drill={drill} result={result} lang={lang} />}
+              {view !== 'tab' && <TakeStaff drill={drill} result={result} lang={lang} />}
             </>
           ))
         )}
@@ -593,7 +592,7 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
   return (
     <>
       {written && view !== 'staff' && <DrillTab leftHanded={ds.leftHanded} drill={drill} fingering={ds.showFingering} picking={!!ds.showPicking} result={result} beat={beat} upTo={upTo} live={live} cue={cue} prior={prior} lang={lang} />}
-      {written && view !== 'tab' && <DrillStaff drill={drill} result={result} beat={beat} upTo={upTo} live={live} lang={lang} cue={cue && view === 'staff'} prior={prior} roles={roles} />}
+      {written && view !== 'tab' && <TakeStaff drill={drill} result={result} beat={beat} upTo={upTo} live={live} lang={lang} cue={cue && view === 'staff'} prior={prior} roles={roles} />}
       {chartOnly && <ChartView drill={drill} beat={beat} fromBeat={drill.freeFrom ?? 0} result={result} loop={loop} lang={lang} compact={written} roles={roles} />}
       {chartStep(drill) && <NotesSwitch on={model} onChange={setModel} lang={lang} />}
     </>
@@ -622,8 +621,6 @@ function SymbolsScore({ drill, ds, result, beat, lang, live, loop, cue, prior, h
   const shown = !lh || (done ? after : notes);
   const cells = useMemo(() => symbolCells(drill, result, ext), [drill, result, ext]);
   const meter = drill.meter || 4;
-  // the staff pages two lines at a time (the line being played and the next): the exercise fits one screen
-  const paged = useMemo(() => ({ ...drill, paged: true }), [drill]);
   // the played voicings of a free take, as notes on the staff (the chart's tabs carry the verdict)
   const played = useMemo((): Drill | null => {
     if (!done || !free || !result?.vx) return null;
@@ -644,20 +641,20 @@ function SymbolsScore({ drill, ds, result, beat, lang, live, loop, cue, prior, h
       <ExtSwitch lang={lang} />
       <ChordChart cells={cells} meter={meter} beat={done ? -1 : beat} lang={lang} maxRows={4} nums wide loop={loop} attrs={{ 'data-chart-only': 1 }} />
       {lh && <NotesSwitch on={shown} onChange={done ? setAfter : setNotes} lang={lang} lh />}
-      {!shown && rh.length > 0 && <DrillStaff drill={done ? { ...drill, notes: rh } : { ...paged, notes: rh }} beat={done ? -1 : beat} lang={lang} cue={cue && !done} />}
+      {!shown && rh.length > 0 && <TakeStaff drill={{ ...drill, notes: rh }} beat={done ? -1 : beat} lang={lang} cue={cue && !done} />}
       {shown &&
         (done ? (
           played ? (
-            <DrillStaff drill={played} lang={lang} />
+            <TakeStaff drill={played} lang={lang} />
           ) : (
             <>
-              <DrillStaff drill={drill} fingering={ds.showFingering} result={result} lang={lang} />
+              <TakeStaff drill={drill} fingering={ds.showFingering} result={result} lang={lang} />
               <MarkLegend lang={lang} />
             </>
           )
         ) : (
           <>
-            <DrillStaff drill={paged} fingering={ds.showFingering} beat={beat} live={live} lang={lang} cue={cue} prior={prior} />
+            <TakeStaff drill={drill} fingering={ds.showFingering} beat={beat} live={live} lang={lang} cue={cue} prior={prior} />
             {free && <p className="cap">{lang === 'he' ? 'דוגמה. כל פריסה שמתאימה לאקורד נחשבת.' : 'A model. Any voicing that fits the chord counts.'}</p>}
           </>
         ))}

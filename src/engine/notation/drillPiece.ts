@@ -1,6 +1,6 @@
 // One staff renderer, part 2 (owner rule: one shared engine per concern): a drill take's written notes as a Piece, so the
-// drill take can be drawn by ScoreView like any piece. The first step of moving DrillStaff off NoteStaff — the parity test
-// (tests/drillStaffParity.test.ts) holds this against what DrillStaff draws today. Pure.
+// drill take is drawn by ScoreView like any piece (staff part 4: TakeStaff draws every keyboard take this way; the parity
+// test, tests/drillStaffParity.test.ts, holds it against what the old drill staff drew). Pure.
 //
 // Each graded note keeps one Piece.notes index (`noteOf`), so a result / live mark by drill note is a mark by piece note;
 // the other hand of a one-hand step (otherHand.ts) follows as notes of `greyHand` (drawn grey, never graded).
@@ -21,12 +21,12 @@ const sigOf = (t: string): [number, number] => {
   return [a || 4, b || 4];
 };
 
-/** A drill's key signature name ('C', 'Eb', 'F#') as the tonic the staff writes its signature for (DrillStaff's keyName). */
+/** A drill's key signature name ('C', 'Eb', 'F#') as the tonic the staff writes its signature for (the take's keyName). */
 export function drillKeyPc(sig: string): PitchClass | null {
   return sig === 'C' ? null : { letter: sig[0] as PitchClass['letter'], acc: (sig.includes('b') ? -1 : sig.includes('#') ? 1 : 0) as PitchClass['acc'] };
 }
 
-/** Quarter beats per drill beat (an eighth-note meter counts eighths: DrillStaff's qOf). */
+/** Quarter beats per drill beat (an eighth-note meter counts eighths: DrillTake's qOf). */
 export const drillQ = (d: Drill): number => (d.pulse === 8 ? 0.5 : 1);
 
 export interface DrillPiece {
@@ -61,23 +61,53 @@ function pieceNote(n: ExpNote, qk: number, hand: Hand): PieceNote {
     ...(n.clef ? { clef: n.clef } : {}),
     ...(n.ott ? { ott: n.ott } : {}),
     ...(n.finger ? { finger: n.finger } : {}),
+    ...(n.spell ? { spell: n.spell } : {}),
   };
 }
 
-/** The drill's written notes (and its other hand, grey) as a Piece: bars of the drill's meter, its key and signature. */
-export function drillPiece(d: Drill): DrillPiece {
+/**
+ * Coordinator 2026-12-21 (fingers-3 "held", a tune's melody over its held chord, k-sharm's block chord under a walking
+ * line): a hand whose notes carry no staff voice but hold a note while others start is written in two voices, as the old
+ * drill staff drew it — the held notes in one, the notes moving over or under them in the other (the upper line stems
+ * up), never the held note cut and tied at every onset of the line. Only a note of a beat or more is held (a trill's or a
+ * cross-rhythm's brief overlap stays one voice). In place.
+ */
+export function heldVoices(notes: PieceNote[]): void {
+  for (const h of ['R', 'L'] as const) {
+    const hs = notes.filter((n) => n.hand === h);
+    if (hs.some((n) => n.voice)) continue; // the drill wrote its voices itself
+    const end = (n: PieceNote) => n.start + n.dur;
+    const partner = (a: PieceNote, b: PieceNote) => Math.abs(a.start - b.start) < 1e-6 && Math.abs(a.dur - b.dur) < 1e-6;
+    const held = hs.filter((a) => a.dur >= 1 - 1e-6 && hs.some((b) => b !== a && !partner(a, b) && b.start > a.start + 1e-6 && b.start < end(a) - 1e-6));
+    if (!held.length) continue;
+    const H = new Set<PieceNote>();
+    for (const a of held) for (const b of hs) if (partner(a, b)) H.add(b);
+    const M = hs.filter((b) => !H.has(b) && [...H].some((a) => b.start < end(a) - 1e-6 && end(b) > a.start + 1e-6));
+    if (!M.length) continue;
+    const mean = (xs: PieceNote[]) => xs.reduce((s, n) => s + n.midi, 0) / xs.length;
+    const lower = mean([...H]) < mean(M) ? [...H] : M;
+    for (const n of lower) n.voice = 2;
+  }
+}
+
+/**
+ * The drill's written notes (and its other hand, grey) as a Piece: bars of the drill's meter, its key and signature.
+ * `written`: semitones from the sound to the written note (a bass drill is written an octave above where it sounds: 12).
+ */
+export function drillPiece(d: Drill, written = 0): DrillPiece {
   const qk = drillQ(d);
   const asked = oneHandOf(d);
   const greyHand = asked ? OPP[asked] : null;
   const along = greyHand ? alongOf(d) : [];
-  const notes: PieceNote[] = d.notes.map((n) => pieceNote(n, qk, n.hand));
+  const up = (n: ExpNote): ExpNote => (written ? { ...n, pitch: n.pitch + written, ...(n.graces?.length ? { graces: n.graces.map((g) => ({ ...g, pitch: g.pitch + written })) } : {}) } : n);
+  const notes: PieceNote[] = d.notes.map((n) => pieceNote(up(n), qk, n.hand));
   const noteOf = d.notes.map((_, i) => i);
-  if (greyHand) for (const a of along) notes.push(pieceNote({ pitch: a.pitch, beat: a.beat, dur: a.dur ?? 1, hand: greyHand }, qk, greyHand));
+  if (greyHand) for (const a of along) notes.push(pieceNote(up({ pitch: a.pitch, beat: a.beat, dur: a.dur ?? 1, hand: greyHand }), qk, greyHand));
   const per = (d.meter || 4) * qk;
   const end = Math.max(per, ...notes.map((n) => n.start + n.dur));
   const count = Math.max(1, Math.ceil(end / per - 1e-6));
   const sig: [number, number] = d.pulse === 8 ? [d.meter, 8] : [d.meter || 4, 4];
-  // mixed meters / a tempo map: the timeline's bars, as DrillStaff writes them (staffLines); else even bars of the meter
+  // mixed meters / a tempo map: the timeline's bars (staffLines); else even bars of the meter
   const bars: PieceBar[] = hasTimeline(d)
     ? staffLines(d, Infinity)
         .flatMap((l) => l.bars)
@@ -85,9 +115,12 @@ export function drillPiece(d: Drill): DrillPiece {
     : Array.from({ length: count }, (_, k) => ({ number: String(k + 1), start: k * per, beats: per, sig }));
   const barAt = (q: number) => Math.max(0, bars.findIndex((b, k) => k === bars.length - 1 || q < b.start + b.beats - 1e-6));
   for (const n of notes) n.bar = barAt(n.start);
-  // a lead sheet's chords, each over the onset it names (chordSpots.chartChords: a bar's symbols share it evenly)
-  const chords: PieceChord[] = d.chart?.length
-    ? chartChords(d.chart, (k) => bars[k]?.start ?? k * per, (k) => bars[k]?.beats ?? per)
+  heldVoices(notes);
+  // a lead sheet's chords, each over the onset it names (chordSpots.chartChords: a bar's symbols share it evenly); a switch
+  // drill's scale lane rides in the same row (SPEC-SCALE-SWITCHING §8.3)
+  const row = d.chart?.length ? d.chart : d.lane;
+  const chords: PieceChord[] = row?.length
+    ? chartChords(row, (k) => bars[k]?.start ?? k * per, (k) => bars[k]?.beats ?? per)
         .filter((c) => c.bar < bars.length)
         .map((c) => ({ bar: c.bar, at: r6(c.q - bars[c.bar].start), dur: r6(c.end - c.q), sym: c.sym }))
     : [];
@@ -98,7 +131,7 @@ export function drillPiece(d: Drill): DrillPiece {
     bars,
     notes,
     ...(chords.length ? { chords } : {}),
-    ...(d.ornaments?.length ? { ornaments: d.ornaments.map((o) => ({ ...o, beat: r6(o.beat * qk), dur: r6(o.dur * qk) })) } : {}),
+    ...(d.ornaments?.length ? { ornaments: d.ornaments.map((o) => ({ ...o, pitch: o.pitch + written, beat: r6(o.beat * qk), dur: r6(o.dur * qk) })) } : {}),
     ...(d.sharps?.length ? { sharps: [...d.sharps] } : {}),
     ...(d.pedalMarks?.length ? { pedal: d.pedalMarks.map((p) => ({ start: r6(p.start * qk), end: r6(p.end * qk) })) } : {}),
   };

@@ -1,11 +1,12 @@
 // The arpeggio sign (MusicXML <arpeggiate/>): a rolled chord carries it from the parse to the score layout and the
-// take's staff items, and both staff renderers draw VexFlow's directionless arpeggio stroke for it.
+// take's piece (the drill take's staff is the shared one: drillPiece → ScoreView), which draws VexFlow's directionless
+// arpeggio stroke for it.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseMusicXml } from '../src/engine/piece/score';
 import { layoutPiece } from '../src/engine/piece/layout';
 import { chunkDrill } from '../src/engine/piece/toDrill';
-import { lineItems } from '../src/engine/staffItems';
+import { drillPiece } from '../src/engine/notation/drillPiece';
 
 const note = (step: string, oct: number, extra = '', chord = false) => `<note>${chord ? '<chord/>' : ''}<pitch><step>${step}</step><octave>${oct}</octave></pitch><duration>4</duration><type>whole</type>${extra}</note>`;
 const xml = (arp: boolean) => {
@@ -24,18 +25,12 @@ describe('the arpeggio sign', () => {
     const p = parseMusicXml(xml(true));
     const d = chunkDrill(p, 't', 0, 0, 60);
     expect(d.notes.every((n) => n.arp)).toBe(true);
-    const all = d.notes;
-    const { items } = lineItems({ xs: all, all, ns: all, lineStart: 0, lineEnd: 4, barEnd: () => 4, qk: 1, shift: 0, ornCode: new Map() } as unknown as Parameters<typeof lineItems>[0]);
-    const head = items.find((x) => x.n)!;
-    expect(head.n!.arp).toBe(true);
-    expect(head.extra?.length).toBe(2);
+    const head = layoutPiece(drillPiece(d).piece)[0].hands.R.find((e) => e.midis.length)!;
+    expect(head).toMatchObject({ midis: [60, 64, 67], arpeggiate: true });
     expect(chunkDrill(parseMusicXml(xml(false)), 't', 0, 0, 60).notes.some((n) => n.arp)).toBe(false);
   });
-  it('both staff renderers draw the directionless arpeggio stroke for it', () => {
+  it('the one staff renderer draws the directionless arpeggio stroke for it', () => {
     const score = readFileSync('src/ui/ScoreView.tsx', 'utf8');
     expect(score).toMatch(/e\.arpeggiate && !rest\) sn\.addModifier\(new VF\.Stroke\(VF\.Stroke\.Type\.ARPEGGIO_DIRECTIONLESS\)/);
-    const staff = readFileSync('src/ui/NoteViews.tsx', 'utf8');
-    expect(staff).toMatch(/arps\?\.\[i\] && !rest && extra\?\.\[i\]\?\.length\) s\.addModifier\(new VF\.Stroke\(VF\.Stroke\.Type\.ARPEGGIO_DIRECTIONLESS\)/);
-    expect(readFileSync('src/ui/DrillTake.tsx', 'utf8')).toContain('arps={items.some((x) => x.n?.arp && x.extra?.length)');
   });
 });

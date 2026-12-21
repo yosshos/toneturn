@@ -55,7 +55,7 @@ test.describe('keys course', () => {
     await expect(page.locator('[data-family="k-ear"]').first()).toBeVisible();
     await openLevel(page, 'k-ear', 'k-ear-4');
     await expect(page.locator('[data-ear-card]')).toBeVisible();
-    await expect(page.locator('.drill-staff, svg.staff')).toHaveCount(0);
+    await expect(page.locator('.take-staff, svg.staff')).toHaveCount(0);
     expect(await overflow(page)).toBeLessThanOrEqual(4);
   });
 

@@ -6,8 +6,8 @@ import { drillPiece } from '../src/engine/notation/drillPiece';
 import { layoutPiece } from '../src/engine/piece/layout';
 import { parseMusicXml, type Piece } from '../src/engine/piece/score';
 import { itemPerf, perfSpans } from '../src/engine/perfMarks';
-import { hairEdges, notePerfOf, onsetKey, phoneSystem, PHONE_GRAND_MAX, phoneBarUnits, scoreDynamics, systemsFor } from '../src/ui/ScoreView';
-import { readingMarks } from '../src/ui/ReadingStaff';
+import { hairEdges, notePerfOf, onsetKey, phoneSystem, PHONE_GRAND_MAX, PHONE_HEADER, PHONE_ONE_BAR_MAX, phoneBarUnits, scoreDynamics, systemsFor } from '../src/ui/ScoreView';
+import { takeMarks } from '../src/ui/TakeStaff';
 import type { Drill, DrillSpec, NoteResult } from '../src/engine/drills/types';
 
 // Staff part 3, round 2 (coordinator review of sight-reading on ScoreView): the shared staff's phone systems, the
@@ -19,7 +19,7 @@ const step = (kind: string, key: number): Drill => {
   return generate({ ...spec, key } as DrillSpec);
 };
 const sv = () => readFileSync('src/ui/ScoreView.tsx', 'utf8');
-const rs = () => readFileSync('src/ui/ReadingStaff.tsx', 'utf8');
+const rs = () => readFileSync('src/ui/TakeStaff.tsx', 'utf8');
 
 describe('the phone systems (reading ahead is the skill)', () => {
   it('one staff: two bars a system on a phone, light bars as wide as one wide bar drew them, busy bars wider', () => {
@@ -34,7 +34,13 @@ describe('the phone systems (reading ahead is the skill)', () => {
     expect(phoneBarUnits(5)).toBeLessThanOrEqual(PHONE_GRAND_MAX);
     expect(phoneBarUnits(6)).toBeGreaterThan(PHONE_GRAND_MAX);
     const minuet = parseMusicXml(readFileSync('src/content/library/minuet-g-anh114.musicxml', 'utf8'));
-    expect(phoneSystem(layoutPiece(minuet), true)).toEqual({ perLine: 1 });
+    const one = phoneSystem(layoutPiece(minuet), true);
+    expect(one.perLine).toBe(1);
+    // staff part 4: a one-bar system keeps its music's room after the clef, key and time signature (a scale of eighths in
+    // G♭ hands together had ~150 units left for its eight heads and their marks)
+    expect(one.units).toBeGreaterThanOrEqual(300);
+    expect(one.units).toBeLessThanOrEqual(PHONE_ONE_BAR_MAX);
+    expect(PHONE_HEADER).toBeGreaterThan(0);
     const four = phoneSystem(layoutPiece(drillPiece(step('kr-four', 0)).piece), true);
     expect(four.perLine).toBe(2);
     expect(four.units).toBeLessThanOrEqual(PHONE_GRAND_MAX);
@@ -129,7 +135,7 @@ describe('one way to write chord symbols on a staff', () => {
 });
 
 describe('the review: every bar reachable, timing on the notes', () => {
-  it('ReadingStaff pages the review with the kit pager over the shared systems', () => {
+  it('TakeStaff pages the review with the kit pager over the shared systems', () => {
     const s = rs();
     expect(s).toMatch(/systemsFor\(layout, twoStaves\)/);
     expect(s).toMatch(/useLineWindow\(nSys, -1, 1, focusSys, size/);
@@ -138,12 +144,13 @@ describe('the review: every bar reachable, timing on the notes', () => {
   });
   it('a note played early or late is coloured so (the marks legend names both); the head colours are the legend\'s tokens', () => {
     const d = step('kr-five', 2);
-    const { noteOf } = drillPiece(d);
+    const dp = drillPiece(d);
+    const { noteOf } = dp;
     const res = d.notes.slice(0, 3).map((n, i) => ({ exp: n, ok: true, played: { pitch: n.pitch, t: 0, vel: 80 }, dev: [0, 180, -180][i] })) as unknown as NoteResult[];
-    const { marks } = readingMarks(d, noteOf, res, 60);
+    const { marks } = takeMarks(d, dp, res, 60);
     expect([marks.get(noteOf[0]), marks.get(noteOf[1]), marks.get(noteOf[2])]).toEqual(['ok', 'late', 'early']);
     expect(rs()).toMatch(/const KINDS = \['ok', 'early', 'late', 'wrong', 'missed'\] as const;/);
-    expect(rs()).toMatch(/<AlongLegend other=\{along\} lang=\{lang\} marks=\{kinds\} \/>/);
+    expect(rs()).toMatch(/<AlongLegend other=\{along\} lang=\{lang\} graded=\{!!alongGraded\} marks=\{kinds\} touch=\{touch \? \[\.\.\.new Set\(touch\.values\(\)\)\] : undefined\} \/>/);
     const css = readFileSync('src/path.css', 'utf8');
     for (const k of ['early', 'late'])
       for (const a of ['data-mark', 'data-live']) expect(css).toContain(`.vf-notehead[${a}='${k}'] > path:first-of-type { fill: var(--fb-${k}); stroke: var(--fb-${k}); }`);

@@ -1,4 +1,4 @@
-// Notation polish 2026-12-13, the shared staff renderers (ScoreView for pieces, NoteStaff + markLayer for drills):
+// Notation polish 2026-12-13, the shared staff (ScoreView, for pieces and — staff part 4 — drills; markLayer for the tab):
 // 1. an ornament sign never sits on another note (Applicatio bar 4: the left hand's mordent on D4 inside the right
 //    hand's chord) — above as drawn when clear, the lower staff below its note, else nudged; a sign over the top of the
 //    drawing gets room;
@@ -7,10 +7,8 @@
 // 4. a key name with its sign stays one LTR run in Hebrew ("G♭ מז׳ור", never "♭G").
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import * as VF from 'vexflow/bravura';
 import { boxesHit, ghostLayout, placeSign, type Box } from '../src/engine/notation/signPlace';
 import { sysScrollTop } from '../src/engine/piece/scoreCursor';
-import { roomOf } from '../src/ui/vfRoom';
 import { FSI, PDI, isoKeyNames, isoLatin } from '../src/engine/drills/isoLatin';
 
 const src = (p: string) => readFileSync(p, 'utf-8');
@@ -73,7 +71,7 @@ describe('1. ornament signs clear of every head and stem', () => {
   });
   it('ScoreView places every drawn sign through it, and the follow scroll keeps a sign over the system in view', () => {
     const sv = src('src/ui/ScoreView.tsx');
-    expect(sv).toMatch(/const top = svg \? placeSigns\(svg, ornSigns, geo\) : 0;/);
+    expect(sv).toMatch(/const top = svg \? placeSigns\(svg, ornSigns, geo\b/);
     expect(sv).toMatch(/svg\.setAttribute\('viewBox', `0 \$\{-top\} \$\{W\} \$\{H \+ top\}`\)/);
     expect(sv).toMatch(/placeSign\(\{ sign, own, obstacles: near, lower: s\.lower, sp \}\)/);
     const geo = { bars: [{ x0: 0, x1: 1, y0: 50, y1: 250, sys: 0 }], width: 300, height: 300, sysTop: [30] };
@@ -116,33 +114,8 @@ describe('3. a played-instead head gets room before the next item', () => {
     expect(boxesHit(acc, { ...head(g.gx), w: 2 * rx * 0.92, x: g.gx - rx * 0.92 })).toBe(false);
     expect(g.right).toBeCloseTo(g.gx + rx * 0.92 - 100, 6);
   });
-  it('NoteStaff reserves that room (only where a review mark shows a played head) and the formatter keeps it', () => {
-    const nv = src('src/ui/NoteViews.tsx');
-    expect(nv).toMatch(/if \(r > 0\) s\.addModifier\(roomOf\(VF, r\), 0\);/);
-    expect(nv).toMatch(/ghostRoom0\(rx, same\)/);
-    const { gx, accX } = ghostLayout(0, rx, true, true);
+  it('the tab line places a played-instead head by the same layout', () => {
     expect(src('src/ui/markLayer.ts')).toMatch(/const \{ gx, accX \} = ghostLayout\(s\.x, rx, same, !!s\.ghostAcc\);/);
-    void gx;
-    void accX;
-    // VexFlow in node: two G♭-major thirds, the first with the room a played-instead head needs
-    const lay = (room: number) => {
-      const stave = new VF.Stave(0, 0, 400);
-      const a = new VF.StaveNote({ keys: ['g/4', 'b/4'], duration: 'q' });
-      const b = new VF.StaveNote({ keys: ['a/4', 'c/5'], duration: 'q' });
-      if (room) a.addModifier(roomOf(VF, room), 0);
-      const v = new VF.Voice({ num_beats: 2, beat_value: 4 }).addTickables([a, b]);
-      const f = new VF.Formatter().joinVoices([v]);
-      const min = f.preCalculateMinTotalWidth([v]);
-      f.format([v], min);
-      [a, b].forEach((n) => n.setStave(stave));
-      return { min, gap: b.getNoteHeadBeginX() - a.getNoteHeadEndX() };
-    };
-    const room = rx * 4;
-    const plain = lay(0);
-    const kept = lay(room);
-    expect(kept.min).toBeGreaterThanOrEqual(plain.min + room - 1);
-    // at the tightest layout the next chord's heads start after the room
-    expect(kept.gap).toBeGreaterThanOrEqual(room - 1);
   });
 });
 

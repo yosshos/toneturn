@@ -1,6 +1,6 @@
 // Owner 2026-12-19 (close old layers, part 2): the old "Show" settings of the drills are gone for the piano. A stored
 // `pianoView` (the keys / both guide, removed with owner Q8) is dropped when the settings are read (a learner's other
-// preferences are kept), and the piano take never reads the guitar / drum view settings: the piano score is DrillStaff
+// preferences are kept), and the piano take never reads the guitar / drum view settings: the piano score is TakeStaff
 // (the mode from takeModeOf), `guitarView` and `drumView` are read inside the guitar and drum branches only.
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
@@ -20,9 +20,9 @@ describe('piano: no old Show setting', () => {
     expect(out.liveMarks).toBe('never');
     expect(out.inPath).toBe(false);
   });
-  it('DrillScore: a piano drill returns DrillStaff before any guitar / drum view setting is read', () => {
+  it('DrillScore: a piano drill returns TakeStaff before any guitar / drum view setting is read', () => {
     const s = src('src/ui/Drills.tsx');
-    const staff = s.indexOf('if (!isGuitarDrill(drill)) return <DrillStaff');
+    const staff = s.indexOf('if (!isGuitarDrill(drill)) return <TakeStaff');
     expect(staff).toBeGreaterThan(0);
     const body = s.slice(s.indexOf('function DrillScore'), staff);
     expect(body).not.toMatch(/guitarView|showPicking|pianoView/);

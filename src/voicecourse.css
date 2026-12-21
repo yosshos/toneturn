@@ -173,10 +173,10 @@
   gap: 4px;
   margin: 6px 0;
 }
-.vt-sheet-line :is(.note-staff, .score-card) {
+.vt-sheet-line .score-card {
   padding: 2px 4px;
 }
-.vt-sheet-line :is(.note-staff, .score-card) svg {
+.vt-sheet-line .score-card svg {
   width: 100%;
   height: auto;
   max-height: 104px;

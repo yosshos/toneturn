@@ -32,7 +32,7 @@ const seed = async (page: Page, lang: 'en' | 'he') => {
 /** Per staff SVG on the run screen: its drawn height, and the finger numbers drawn (visible) that stick out of its box. */
 const measure = (page: Page) =>
   page.evaluate(() =>
-    [...document.querySelectorAll('.drill-staff .note-staff svg')].map((svg) => {
+    [...document.querySelectorAll('.take-staff .score-view svg')].map((svg) => {
       const b = svg.getBoundingClientRect();
       const v = (svg as SVGSVGElement).viewBox.baseVal;
       const anns = [...svg.querySelectorAll('g.vf-annotation')];
@@ -66,7 +66,7 @@ for (const w of [375, 320]) {
     await page.locator('[data-level-start="scales-32"]').click();
     await page.locator('[data-brief-play]').click({ timeout: 3000 }).catch(() => {});
     await page.waitForTimeout(1200);
-    await expect(page.locator('.drill-staff.ht .note-staff svg').first()).toBeVisible();
+    await expect(page.locator('.take-staff[data-hands-together] .score-view svg').first()).toBeVisible();
     const m = await measure(page);
     console.log(`FINGERCLIP ${w} ${JSON.stringify(m)}`);
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/fingerclip-${w}-he.png` });
@@ -77,7 +77,7 @@ for (const w of [375, 320]) {
     // most fingers still shown (only the clipped few are hidden)
     expect(m.reduce((a, s) => a + s.shown, 0)).toBeGreaterThan(m.reduce((a, s) => a + s.anns, 0) / 2);
     // the boxes keep their height: the hiding happens after the crop, so the visible fingers' boxes still count
-    const tops = await page.evaluate(() => [...document.querySelectorAll('.drill-staff .note-staff svg')].map((svg) => {
+    const tops = await page.evaluate(() => [...document.querySelectorAll('.take-staff .score-view svg')].map((svg) => {
       const vb = (svg as SVGSVGElement).viewBox.baseVal;
       // un-hide for the measurement: the crop's box must not depend on what was hidden
       const hid = [...svg.querySelectorAll('g.vf-annotation[visibility="hidden"]')];

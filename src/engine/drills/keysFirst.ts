@@ -349,8 +349,6 @@ function genRead(s: DrillSpec): Drill {
   const sp: DrillSpec = rc.lh ? { ...s, hands: 'RL' } : s;
   const extra: Partial<Drill> = six ? { meter: 6, pulse: 8, groups: [3, 3] } : meter === 3 ? { meter: 3 } : {};
   if (rc.prep) extra.prep = rc.prep;
-  // a passage longer than two lines of the drill staff pages two lines at a time (one phone screen, §5 H6)
-  if (readBars(s, rc) > 4) extra.paged = true;
   const title = kt(`Sight-reading: ${six ? nm.en.replace('3/4', '6/8') : nm.en}${variantTag(s.option)}`, `קריאה מהדף: ${six ? nm.he.replace('3/4', '6/8') : nm.he}${variantTag(s.option)}`, sp);
   return done(s, n, title, 60, { hands: s.hands === 'RL' }, extra);
 }
@@ -363,7 +361,7 @@ export function genKeysFirst(s: DrillSpec): Drill {
 
 // ───────────────────────────── reading stages (SPEC-SIGHT-READING-LADDER §4, R1) ─────────────────────────────
 
-/** Until the paged drill staff (R4) the generated passage is at most this many bars (§5's L5+ exam lengths wait). */
+/** The generated passage is at most this many bars (§5's L5+ exam lengths wait). */
 export const READ_BARS_CAP = 8;
 /**
  * §5 lengths of a generated reading passage: stage c = the level's exam length, stages a / b = its short length (capped

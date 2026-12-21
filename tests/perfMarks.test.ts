@@ -1,5 +1,5 @@
 // Owner 2026-12-12 (unified engines): performance marks live in the ONE shared staff renderer (perfMarks.ts layout,
-// vfMarks.tsx drawing, used by NoteStaff and ScoreView). Pins: no mark overlaps a note head, clef change and 8va shift
+// vfMarks.tsx drawing, used by ScoreView). Pins: no mark overlaps a note head, clef change and 8va shift
 // the drawn pitch, every mark survives a MusicXML round trip, and the legend lists exactly the marks drawn.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -69,11 +69,10 @@ describe('no mark overlaps a note head (bounding boxes)', () => {
 });
 
 describe('clef change and 8va shift the pitch display', () => {
-  const ns = readFileSync(join(__dirname, '..', 'src/ui/NoteViews.tsx'), 'utf8');
-  it('NoteStaff draws heads at the written pitch (sounding − ott) in the item clef', () => {
-    expect(ns).toMatch(/m - ot/);
-    expect(ns).toMatch(/clef: clefs\[i\]/);
-    expect(ns).toMatch(/new VF\.ClefNote\(/);
+  const sv = readFileSync(join(__dirname, '..', 'src/ui/ScoreView.tsx'), 'utf8');
+  it('the shared staff draws heads at the written pitch (sounding − ott) in the item clef', () => {
+    expect(sv).toMatch(/vfKey\(m - \(e\.ott \?\? 0\)/);
+    expect(sv).toMatch(/new VF\.ClefNote\(/);
   });
   it('the reader keeps sounding pitch + ott, and the clef only where it is not the hand default', () => {
     const p = parseMusicXml(pieceToMusicXml(synthetic()));

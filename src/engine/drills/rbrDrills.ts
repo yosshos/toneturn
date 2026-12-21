@@ -294,7 +294,6 @@ export function genRbr(s: DrillSpec): Drill {
     goal: { evenness: false, hands: true, rbr: { rule: rule.id, ...(param !== undefined ? { param } : {}), ctx, at: mat?.at ?? [], stage, ...(mat?.tune ? { tune: mat.tune.id } : {}), material: mat?.id ?? 'none' } },
     startBpm: s.tempo ?? rbTempo(level)[0],
     chart,
-    ...(bars > 8 ? { paged: true } : {}),
     tonic: { key, ...(mat?.minor ? { minor: true } : {}) },
   };
 }

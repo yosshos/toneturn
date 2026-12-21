@@ -9,8 +9,8 @@ test.describe.configure({ timeout: 360_000 });
 
 const staffFacts = (page: Page) =>
   page.evaluate(() => {
-    const svgs = [...document.querySelectorAll('.drill-staff svg')] as SVGSVGElement[];
-    const box = document.querySelector('.drill-staff') as HTMLElement | null;
+    const svgs = [...document.querySelectorAll('.take-staff svg')] as SVGSVGElement[];
+    const box = document.querySelector('.take-staff .score-view') as HTMLElement | null;
     const staved = svgs.filter((s) => s.querySelectorAll('.vf-stave').length > 0);
     const lines = staved.map((s) => s.querySelectorAll('.vf-stave path, .vf-stave line').length);
     const clefs = staved.map((s) => s.querySelectorAll('.vf-clef, [class*="clef"]').length);
@@ -18,7 +18,9 @@ const staffFacts = (page: Page) =>
     const heads = svgs.flatMap((s) => [...s.querySelectorAll('.vf-notehead')].map((h) => h.getBoundingClientRect()));
     const hidden = heads.filter((h) => h.right > innerWidth + 1 || h.left < -1).length;
     const boxOver = box ? box.scrollWidth - box.clientWidth : 0;
-    const sys = document.querySelectorAll('[data-ht-system], [data-staff-line]').length;
+    // staff part 4: one drawing for every system (a grand staff: two staves a system)
+    const per = document.querySelector('.take-staff[data-hands-together]') ? 2 : 1;
+    const sys = Math.ceil(document.querySelectorAll('.take-staff .score-view .vf-stave').length / per);
     return { n: svgs.length, lines, clefs, widths, vw: innerWidth, heads: heads.length, hidden, boxOver, sys };
   });
 
@@ -57,11 +59,18 @@ for (const vp of [
     }
     const sysFacts = await staffFacts(page);
     const nextVisible = await page.evaluate(() => {
-      const ls = [...document.querySelectorAll('[data-ht-system], [data-staff-line]')] as HTMLElement[];
-      return ls.map((l) => {
-        const r = l.getBoundingClientRect();
-        return r.top >= -2 && r.bottom <= innerHeight + 2;
-      });
+      // each system of the one drawing (its staves, nearest the top first), in view of the screen and of its score box
+      const box = document.querySelector('.take-staff .score-view') as HTMLElement | null;
+      const b = box?.getBoundingClientRect();
+      const per = document.querySelector('.take-staff[data-hands-together]') ? 2 : 1;
+      const st = [...(box?.querySelectorAll('.vf-stave') ?? [])].map((s) => s.getBoundingClientRect()).sort((x, y) => x.top - y.top);
+      const out: boolean[] = [];
+      for (let k = 0; k < st.length; k += per) {
+        const top = st[k].top;
+        const bottom = st[Math.min(st.length, k + per) - 1].bottom;
+        out.push(top >= Math.max(-2, (b?.top ?? 0) - 2) && bottom <= Math.min(innerHeight, b?.bottom ?? innerHeight) + 2);
+      }
+      return out;
     });
     const cur2 = await sampleCursor(page, 9000);
     const t2 = await t2p;
@@ -138,14 +147,14 @@ test('chord symbols over the right beat (the first family whose stage 1 shows ch
     await page.locator('[data-level-start]').first().click({ timeout: 8000 }).catch(() => {});
     await page.locator('[data-brief-play]').click({ timeout: 2500 }).catch(() => {});
     await page.waitForTimeout(2000);
-    if (!(await page.locator('[data-staff-chord]').count())) continue;
+    if (!(await page.locator('.vf-annotation[data-chord]').count())) continue;
     found = f;
     off = await page.evaluate(() => {
       const out: number[] = [];
-      for (const c of document.querySelectorAll('[data-staff-chord]')) {
+      for (const c of document.querySelectorAll('.vf-annotation[data-chord]')) {
         const r = c.getBoundingClientRect();
         if (r.width === 0) continue;
-        const svg = c.closest('.drill-staff')?.querySelector('svg');
+        const svg = c.closest('.take-staff')?.querySelector('svg');
         const heads = svg ? [...svg.querySelectorAll('.vf-notehead')].map((h) => h.getBoundingClientRect()).filter((h) => Math.abs(h.top - r.top) < 260) : [];
         if (!heads.length) continue;
         out.push(Math.min(...heads.map((h) => Math.abs(h.left - r.left))));

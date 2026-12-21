@@ -552,8 +552,6 @@ export interface Drill {
   chart?: string[];
   /** SPEC-CHART-PLAYER §1.1: a chart drill's chart as a chart piece (pieceFromChart), when the drill was built from one. */
   piece?: import('../piece/score').Piece;
-  /** A long item (a whole head): the staff and the chart show two lines at a time, with a pager (one phone screen). */
-  paged?: boolean;
   /**
    * Always in free time (Siskind's stop-start rubato ballad, soloPianoDrills.ts): every take is a free-time take
    * (rubato.ts), graded on the notes only, and it counts toward the level (the item's target equals its start tempo).

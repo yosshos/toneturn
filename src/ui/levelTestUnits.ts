@@ -33,7 +33,7 @@ type LevelById = Map<string, { lv: Cat[number]['levels'][number]; fam: Cat[numbe
 export const levelsById = (inst: string): LevelById => new Map(familiesOf(inst as Inst).flatMap((f) => f.levels.map((l) => [l.id, { lv: l, fam: f }] as const)));
 
 /** A step's first drill in a key (the key a step's first spec names when none is given), as the test shows it. */
-export function stepDrillOf(levelById: LevelById, inst: string, bassTuning: string | undefined, id: string, key?: number | null): Drill | null {
+export function stepDrillOf(levelById: LevelById, _inst: string, bassTuning: string | undefined, id: string, key?: number | null): Drill | null {
   const x = levelById.get(id);
   if (!x) return null;
   const lv = x.lv;
@@ -41,8 +41,7 @@ export function stepDrillOf(levelById: LevelById, inst: string, bassTuning: stri
   const sp0 = { ...lv.specs[0], key: Array.isArray(lv.keys) && !lv.keys.includes(k) ? lv.keys[0] : k };
   // AUDIT-BY-EAR G1: a by-ear step's call is the day's own
   const d0 = withBassTuning([generate(isFreshCall(sp0) ? { ...sp0, salt: `lt-${localDayOf()}` } : sp0)], bassTuning)[0];
-  // one phone screen: a long one-hand scale shows two lines at a time
-  return inst === 'piano' && d0.notes.length > 16 && !d0.paged ? { ...d0, paged: true } : d0;
+  return d0;
 }
 
 export interface TestUnitsOpts {

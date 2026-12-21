@@ -42,22 +42,27 @@ const open = async (page: Page, lang: 'en' | 'he') => {
   await page.locator('[data-level-start="k-cadlib-27"]').click();
   await page.locator('[data-brief-play]').click({ timeout: 3000 }).catch(() => {});
   await expect(page.locator('[data-drills="run"]')).toBeVisible();
-  await expect(page.locator('[data-staff-chord]').first()).toBeVisible();
+  await expect(page.locator('.take-staff svg [data-chord]').first()).toBeVisible();
   await page.waitForTimeout(500);
 };
 
-/** Each symbol: its anchor (style.left in its staff's wrapper) and the head centre of the item it names, in px. */
+/** Each symbol (staff part 4: the shared staff writes them in its SVG, g[data-chord]): its text box and the head centre
+ *  of the first note under it (the system's stave notes below the symbol, the one nearest its anchor), in px. */
 const spots = (page: Page) =>
   page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>('[data-staff-chord]')].map((el) => {
-      const wrap = el.closest('.svg-wrap')!;
-      const item = Number(el.dataset.chordItem);
-      const notes = wrap.querySelectorAll('.vf-stavenote');
-      const head = notes[Math.round(item)]?.querySelector('.vf-notehead') ?? notes[Math.round(item)];
-      const hb = head!.getBoundingClientRect();
-      const tb = el.querySelector('.cc-chord')!.getBoundingClientRect();
-      const anchor = wrap.getBoundingClientRect().left + parseFloat(el.style.left);
-      return { sym: el.dataset.staffChord!, q: Number(el.dataset.chordQ), item, anchor, head: hb.left + hb.width / 2, textL: tb.left, textR: tb.right, textB: tb.bottom, staffTop: wrap.querySelector('svg')!.getBoundingClientRect().top };
+    [...document.querySelectorAll<SVGGElement>('.take-staff svg [data-chord]')].map((el) => {
+      const svg = el.ownerSVGElement!;
+      const tb = el.getBoundingClientRect();
+      const staves = [...svg.querySelectorAll('.vf-stave')].map((s) => s.getBoundingClientRect()).filter((r) => r.top > tb.bottom - 2).sort((x, y) => x.top - y.top);
+      const staffTop = staves[0]?.top ?? Infinity;
+      const heads = [...svg.querySelectorAll('.vf-stavenote')]
+        .map((n) => (n.querySelector('.vf-notehead') ?? n).getBoundingClientRect())
+        .filter((r) => r.top > tb.bottom - 2 && r.top < staffTop + 160)
+        .map((r) => r.left + r.width / 2);
+      // (the shared staff centres a symbol over its note, as a lead sheet's: the head nearest the text's centre)
+      const mid = (tb.left + tb.right) / 2;
+      const head = heads.reduce((best, x) => (Math.abs(x - mid) < Math.abs(best - mid) ? x : best), Infinity);
+      return { sym: el.getAttribute('data-chord')!, q: Number(el.getAttribute('data-chord-q')), anchor: tb.left, head, textL: tb.left, textR: tb.right, textB: tb.bottom, staffTop };
     }),
   );
 
@@ -73,7 +78,7 @@ for (const [w, h] of [
       if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/chords-${w}-${lang}.png` });
       // a phone pages the systems (one at a time): every page's symbols, each checked where it is drawn
       const s: Awaited<ReturnType<typeof spots>> = [];
-      const next = page.locator('.drill-staff [aria-label="Next lines"]');
+      const next = page.locator('.take-staff > .tab-pager button').last();
       for (let k = 0; k < 8; k++) {
         const pg = await spots(page);
         // symbols of one line (on this page) never overlap
@@ -87,11 +92,12 @@ for (const [w, h] of [
       // B♭m E♭ | A♭ | B♭m E♭ | A♭ in A♭; the first key (C): Dm G | C | Dm G | C — six symbols, every one on an item
       expect(s.length).toBe(6);
       for (const x of s) {
-        expect(Number.isInteger(x.item), x.sym).toBe(true);
-        expect(Math.abs(x.anchor - x.head), `${x.sym}@${x.q} anchor ${x.anchor} head ${x.head}`).toBeLessThan(3);
-        // the symbol's text starts just before the head's centre and runs over it
+        expect(Number.isFinite(x.head), `${x.sym}@${x.q}: a head under it`).toBe(true);
+        // the symbol stands over its head: its text spans the head's centre, centred on it (staff part 4: the shared
+        // staff writes a symbol centred over its note; the old drill staff's row started it at the head)
         expect(x.textL, x.sym).toBeLessThan(x.head);
-        expect(x.textL, x.sym).toBeGreaterThan(x.head - 14);
+        expect(x.textR, x.sym).toBeGreaterThan(x.head);
+        expect(Math.abs((x.textL + x.textR) / 2 - x.head), `${x.sym}: centred on its head`).toBeLessThanOrEqual(8);
         // above the staff's drawing, not on it
         expect(x.textB, x.sym).toBeLessThanOrEqual(x.staffTop + 2);
       }
