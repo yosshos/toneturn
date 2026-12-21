@@ -69,6 +69,7 @@ import { VOICE_FAMILIES, vocalLevelByRef, voiceLevelUnlocked, voicePractised } f
 import { VOICE_GAME_AXIS, voiceAxisOf, voicePathRating, voiceTierOf } from '../engine/voiceTier';
 import { sourcesFromRows } from '../engine/axisWrite';
 import { courseAreas, courseView, type AreaRow } from '../engine/progressView';
+import { roundFocusOf } from '../engine/roundPlan';
 import { readingTierOf, sourcesOf } from './courseProgress';
 import { REP_REVIEW_DAYS } from '../engine/repLibrary';
 import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
@@ -206,11 +207,12 @@ export function daAreaTiers(rows: readonly Pick<AreaRow, 'area' | 'level'>[], ax
  * variants, all kept in the matrix shape); the default chain reaches one tier down; every edge is met only by the
  * source item's own evidence (its closed state in this key or 2 other keys).
  */
-export function daLearner(c: Pick<Ctx, 's' | 'ds' | 'items' | 'course' | 'starts'> & { day?: string }, opts: { jazz: boolean; tier: number; fams: FamilyDef[]; /** The levels the selector's catalogue holds (the matrix shape): the chain skips levels not in it (§15.3.1 "available"). */ inShape?: ReadonlySet<string>; /** The piano's gate per sub-area (practice/subGate.ts): every sub-area's offer ceiling is its own gate + the stretch, not the course tier. */ gates?: SubGates }): { learner: OfferLearner; areaTier: Record<string, number | null> } {
+export function daLearner(c: Pick<Ctx, 's' | 'ds' | 'items' | 'course' | 'starts'> & { day?: string }, opts: { jazz: boolean; tier: number; fams: FamilyDef[]; /** The levels the selector's catalogue holds (the matrix shape): the chain skips levels not in it (§15.3.1 "available"). */ inShape?: ReadonlySet<string>; /** The piano's gate per sub-area (practice/subGate.ts): every sub-area's offer ceiling is its own gate + the stretch, not the course tier. */ gates?: SubGates }): { learner: OfferLearner; areaTier: Record<string, number | null>; /** Owner 2026-12-20: the items a failed round missed (roundPlan.ts roundFocusOf). */ roundFocus: Set<string> } {
   const inst = CHAIN_INSTS[c.course] ?? BOUNDARY_DEFAULTS.chainInstDefault;
   const ids = areasOf(c.course).map((a) => a.id);
   const rows = courseAreas(c.course, { ...sourcesOf({ drillItems: c.items }), ...(c.day ? { now: Date.parse(`${c.day}T12:00:00Z`) } : {}) });
   const areaTier = daAreaTiers(rows, ids);
+  const roundFocus = roundFocusOf(rows);
   // the rungs of the ladder by id, both rows (their opening tier = the interim content tier)
   const rungs = new Map<string, { min: number; jazz?: boolean; fam: string; id: string }>();
   for (const g of ['major', 'minor'] as const) for (const r of [...ladderRungs(g, inst), ...laterRungs(g, inst)]) if (!rungs.has(rungIdOf(r))) rungs.set(rungIdOf(r), { min: r.min, ...(r.jazz ? { jazz: true } : {}), fam: r.fam, id: r.id });
@@ -279,7 +281,7 @@ export function daLearner(c: Pick<Ctx, 's' | 'ds' | 'items' | 'course' | 'starts
     // the per-snapshot closed index (C13): no gate check scans the items list
     touched: (fam) => closedIndexOf(c.items).cleanFams.has(fam),
   };
-  return { learner, areaTier };
+  return { learner, areaTier, roundFocus };
 }
 
 /**
@@ -359,6 +361,8 @@ export interface DaSource {
   /** The level-gap term inside a block (owner 2026-12-17 late): each measured sub-area's share (practice/subGate.ts
    *  subGapShares), read by the block's minutes budget (dailyAllocation pickCells → select.ts pickBudget). Piano only. */
   subGap?: Partial<Record<string, number>>;
+  /** Owner 2026-12-20: between a failed round and its retry, the items it missed lead their block (dailyAllocation pickCells). */
+  roundFocus?: ReadonlySet<string>;
   /** §4.1's level term inside a block: each sub-area's level and its area's next level (practice/subGate.ts unitLevels). Piano only. */
   unitLevels?: Readonly<Partial<Record<string, { level: number; next: number }>>>;
   /** SPEC-LEVEL-TEST-ADAPTIVE §6.6: how many placed steps are still unconfirmed ("Not yet checked"). */
@@ -390,7 +394,7 @@ export function matrixSource(c: Ctx): DaSource | null {
   const cells = keyMatrix(fams, tier, c.items, { jazz, day: c.day, instrument: inst, ...(gates ? { licks, gates } : {}), ...(rec ? { tracks: rec } : {}) });
   const subGap = gates ? subGapShares(gates) : {};
   const inShape = new Set(cells.map((x) => { const it = cellItem(x, inst, licks); return it.kind === 'rung' ? it.levelId : ''; }));
-  const { learner, areaTier } = daLearner(c, { jazz, tier, fams, inShape, ...(gates ? { gates } : {}) });
+  const { learner, areaTier, roundFocus } = daLearner(c, { jazz, tier, fams, inShape, ...(gates ? { gates } : {}) });
   const unitLv = gates ? unitLevels(gates, tier, (a) => areaTier[a] ?? null) : {};
   const ctx = (selector: string, mode: OfferCtx['mode'] = 'plan'): OfferCtx => ({ selector, mode, course: c.course, day: c.day });
   // §6.6: the placed steps no take has played yet ("Not yet checked") — quick confirmation takes through the one selector
@@ -442,6 +446,7 @@ export function matrixSource(c: Ctx): DaSource | null {
   return {
     course: c.course,
     ...(Object.keys(subGap).length ? { subGap } : {}),
+    ...(roundFocus.size ? { roundFocus } : {}),
     ...(Object.keys(unitLv).length ? { unitLevels: unitLv } : {}),
     ...(uc.order.length ? { unconfirmed: uc.order.length } : {}),
     areaTiers: () => areaTier,
@@ -838,7 +843,7 @@ function planOf(c: Ctx, src: DaSource): DaPlan | null {
   // SPEC-LEVEL-TEST-ADAPTIVE §6.6: the session's quick confirmation takes, at most confirmCap(T) over all its blocks
   let confirmLeft = confirmCap(T);
   const pick = (axis: string, minutes: number): string[] => {
-    const ks = pickCells(cands.filter((x) => !usedRung.has(x.rung) && !usedFam.has(x.fam ?? '')), axis, minutes, { weekRoot: week?.root ?? null, weekGroup: week?.group ?? 'major', day: c.day, ...(src.subGap ? { subGap: src.subGap } : {}), ...(src.unitLevels ? { unitLevels: src.unitLevels } : {}), ...(c.pieceLinks?.length ? { pieceLinks: c.pieceLinks } : {}), confirmMax: confirmLeft });
+    const ks = pickCells(cands.filter((x) => !usedRung.has(x.rung) && !usedFam.has(x.fam ?? '')), axis, minutes, { weekRoot: week?.root ?? null, weekGroup: week?.group ?? 'major', day: c.day, ...(src.subGap ? { subGap: src.subGap } : {}), ...(src.unitLevels ? { unitLevels: src.unitLevels } : {}), ...(src.roundFocus ? { roundFocus: src.roundFocus } : {}), ...(c.pieceLinks?.length ? { pieceLinks: c.pieceLinks } : {}), confirmMax: confirmLeft });
     confirmLeft -= ks.filter((k) => (cands.find((x) => x.key === k)?.confirm ?? 0) > 0).length;
     return ks;
   };

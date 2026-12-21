@@ -841,6 +841,8 @@ export interface RoundTakeStep {
   onTake: (verdict: TakeMetrics['verdict'], st: ItemState, at: number, meas?: RoundMeas) => void;
   /** After the one short line: the next step. */
   onNext: () => void;
+  /** Owner 2026-12-20: a folded round's line on the take's brief ("These first takes are your Level 3 check"). */
+  note?: { en: string; he: string };
 }
 
 /** The run header's details line ("I–IV–I6/4–V7–I · root on top · HT"): each part keeps together and moves to the next
@@ -4040,7 +4042,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     const id = coach && cTake ? cTake.level.id : stepOfItem(drill.spec);
     return id ? needsLine(id, (n) => !needLevel(n) || needPassed(n, items)) : null;
   };
-  const briefFor = (): BriefProp => gate.prop(taskBriefOf(briefDrill, { needs: needsFor(), prev: briefPrev.current.prev, ...(coach && cTake ? { level: cTake.level.id } : {}), ...(coach && cTake?.stageInfo ? { stage: { code: cTake.stageInfo.code, what: cTake.stageInfo.brief } } : {}), ...(ksPlay ? { per: ksPlay.per, why: startLine(coachRef.current?.ks?.startWhy, ksPlay.per) } : {}), bpm: playBpm, free: stage === 'free', ...(shownIds.has(drill.itemId) ? {} : briefModeOf(mode, fade)) }));
+  const briefFor = (): BriefProp => gate.prop(taskBriefOf(briefDrill, { needs: needsFor(), prev: briefPrev.current.prev, ...(coach && cTake ? { level: cTake.level.id } : {}), ...(coach && cTake?.stageInfo ? { stage: { code: cTake.stageInfo.code, what: cTake.stageInfo.brief } } : {}), ...(ksPlay ? { per: ksPlay.per, why: startLine(coachRef.current?.ks?.startWhy, ksPlay.per) } : {}), ...(round?.note ? { why: round.note } : {}), bpm: playBpm, free: stage === 'free', ...(shownIds.has(drill.itemId) ? {} : briefModeOf(mode, fade)) }));
   /** Review 28a65dab B1/S3: while Toni says the session's brief, its text stays on screen (also when the line is read,
    *  not heard), and Ready/Play stops the speech cleanly — the take started by hand is the only count-in. */
   const coachBriefFor = (): BriefProp => {

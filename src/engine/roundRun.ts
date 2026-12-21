@@ -2,7 +2,8 @@
 // the daily workout included, and the one the 180-day sim drives. Pure: the modules render its steps and feed back what
 // the writer did; the runner says what to play next and which round record to write.
 //
-//   1. Brief: Start / Later. Later writes nothing; it is that session's offer (roundPlan `SessionRounds.deferred`) and
+//   1. Brief: Start / Later (a FOLDED round — owner 2026-12-20, the session's first cold takes — has none: it starts at
+//      once, `startRun`). Later writes nothing; it is that session's offer (roundPlan `SessionRounds.deferred`) and
 //      moves the round to the start of the next session (`carried`, `sessionRoundsOf` below).
 //   2. Start fixes the round id (`roundRid`, stamped with the Start time = `startedAt`). The record is written (`open`)
 //      with the first take the module reports, so a round nobody played leaves no row.
@@ -29,9 +30,9 @@
 
 import type { CourseId } from './courses';
 import type { ItemState, Verdict } from './drills/types';
-import { passCold } from './drills/ladder';
+import { passCold, WARM_EXCUSE_SHARE } from './drills/ladder';
 import { warmOn, warmPlan } from './tempo/warm';
-import { roundPasses, roundRid, type RoundRecord, type RoundStatus, type RoundTake } from './promotion';
+import { roundPasses, roundRid, roundTakesOf, type RoundRecord, type RoundStatus, type RoundTake } from './promotion';
 import { blockItemId } from './improvEvidence';
 import type { RoundMeas } from './roundMiss';
 import { roundCleanNeed } from './practice/freshRound';
@@ -40,7 +41,7 @@ import { sessionStartOf } from './roundPlan';
 import { COLD_GAP_MS, type Session } from './measure/sessionsAdapter';
 
 /** The brief's line under the title (§1.9 keys; the strings are the modules' catalogue). */
-export type RoundBriefKey = 'roundBriefCold' | 'roundBriefRead' | 'roundBriefEar' | 'roundBriefBlock' | 'roundBriefVoice';
+export type RoundBriefKey = 'roundBriefCold' | 'roundBriefPick' | 'roundBriefRetry' | 'roundBriefRead' | 'roundBriefEar' | 'roundBriefBlock' | 'roundBriefVoice';
 
 export type RunPhase = 'brief' | 'running' | 'later' | 'done';
 
@@ -121,15 +122,20 @@ const recorded = (c: RoundCand): boolean => c.kind !== 'fresh-items';
 /** The brief's line by round kind and item kind. */
 function briefLine(c: RoundCand): RoundBriefKey {
   if (c.kind === 'ear-sprt') return 'roundBriefEar';
+  // owner 2026-12-20: a retry plays only what missed last time (2026-12-21: and what is not confirmed in practice yet)
+  if (c.kept) return 'roundBriefRetry';
   if (c.kind === 'unseen-blocks') return 'roundBriefBlock';
   if (c.kind === 'fresh-items') return c.items[0]?.kind === 'fresh' && c.items[0].mode === 'ear' ? 'roundBriefEar' : 'roundBriefRead';
-  return c.items[0]?.kind === 'vocal' ? 'roundBriefVoice' : 'roundBriefCold';
+  if (c.items[0]?.kind === 'vocal') return 'roundBriefVoice';
+  // §1.5 rule 4 (default 2026-12-20): the learner's pick opens the round, not counted
+  return c.leadIn?.kind === 'drill' ? 'roundBriefPick' : 'roundBriefCold';
 }
 
 /** The end status of a complete round: the one record pass rule; fresh-items: `roundCleanNeed(n)` of its n keys clean. */
 function endStatus(c: RoundCand, takes: readonly RoundTake[]): RoundStatus {
   if (c.kind === 'fresh-items') return takes.filter((x) => x.verdict === 'clean').length >= roundCleanNeed(c.items.length) ? 'passed' : 'failed';
-  return roundPasses(c.kind, takes) ? 'passed' : 'failed';
+  // owner 2026-12-20: a retry's carried clean takes are judged with its own, by the one rule unchanged
+  return roundPasses(c.kind, roundTakesOf({ kept: c.kept, takes: [...takes] })) ? 'passed' : 'failed';
 }
 
 /**
@@ -144,9 +150,13 @@ export function startRun(cand: RoundCand, o: { deviceId: string; items: Record<s
     // the one warm-up engine (tempo/warm.ts, SPEC-WARMUP §2.7): one warm take (WARM_MAX_ROUND); none for an item with no
     // tempo yet or played in this session
     const p = warmPlan({ st: o.items[it.itemId], next: it.bpm, now: o.now, round: true, floor: 1 });
-    if (warmOn(p)) warmTo[it.itemId] = Math.round(p.bpm);
+    // a warm-up above WARM_EXCUSE_SHARE of the take's tempo would void the check (passCold): a slow item (♩33, whose
+    // lowest mark under it is ♩30) then plays its counted take cold, with no warm-up (found 2026-12-20 by the random draw)
+    if (warmOn(p) && Math.round(p.bpm) <= WARM_EXCUSE_SHARE * it.bpm + 1e-9) warmTo[it.itemId] = Math.round(p.bpm);
   }
-  return { cand, deviceId: o.deviceId, phase: 'brief', rid: null, startedAt: null, queue: [...cand.items], spares: [...cand.spares], leadIn: cand.leadIn, warmed: false, warmBpm: warmTo, record: null, status: null };
+  const run: RoundRun = { cand, deviceId: o.deviceId, phase: 'brief', rid: null, startedAt: null, queue: [...cand.items], spares: [...cand.spares], leadIn: cand.leadIn, warmed: false, warmBpm: warmTo, record: null, status: null };
+  // owner 2026-12-20: a folded round is the session's first cold takes — no brief, it runs at once
+  return cand.folded ? runStart(run, o.now) : run;
 }
 
 /** What to play now. */
@@ -178,7 +188,7 @@ export function runLater(run: RoundRun): RoundRun {
 function opened(run: RoundRun): RoundRecord {
   if (run.record) return run.record;
   const c = run.cand;
-  return { id: run.rid!, course: c.course, area: c.area, t: c.t, kind: c.kind, deviceId: run.deviceId, startedAt: run.startedAt!, status: 'open', retry: false, takes: [], shown: false, items: c.items.map(roundItemId), v: 1 };
+  return { id: run.rid!, course: c.course, area: c.area, t: c.t, kind: c.kind, deviceId: run.deviceId, startedAt: run.startedAt!, status: 'open', retry: !!c.kept, takes: [], shown: false, items: c.items.map(roundItemId), v: 1, ...(c.kept ? { kept: c.kept } : {}) };
 }
 
 /** The record to write, when this round kind keeps one. */

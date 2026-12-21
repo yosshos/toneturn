@@ -71,9 +71,10 @@ const itemOf = (cand: RoundCand, id: string): RoundItem | undefined => [...cand.
 const verdictRank = (v: RoundTake['verdict']): number => (v === 'not' ? 0 : v === 'almost' ? 1 : 2);
 
 /** The line's structure for a failed round. `rec` may be null (a round with no record kept: the line says the rule). */
-export function roundMiss(rec: Pick<RoundRecord, 'takes'> | null, cand: RoundCand, retryIn: number | null): RoundMiss {
+export function roundMiss(rec: (Pick<RoundRecord, 'takes'> & Partial<Pick<RoundRecord, 'kept'>>) | null, cand: RoundCand, retryIn: number | null): RoundMiss {
   const takes = rec?.takes ?? [];
-  const of = Math.max(roundSize(cand.kind), takes.length);
+  // a retry (owner 2026-12-20) plays only the items that failed: its steps are its own
+  const of = Math.max(roundSize(cand.kind) - (rec?.kept?.length ?? cand.kept?.length ?? 0), takes.length);
   const clean = takes.filter((x) => x.verdict === 'clean').length;
   // the step to name: the first take that was missed outright, else the first that was not clean
   const idx = takes.reduce((best, x, i) => (best < 0 || verdictRank(x.verdict) < verdictRank(takes[best].verdict) ? i : best), -1);
@@ -111,6 +112,12 @@ export function retryWhen(retryIn: number | null | undefined, lang: 'en' | 'he')
 
 /** The sentence, EN / HE: what missed against its target, when the check comes back, what to practise meanwhile. */
 export function roundMissText(x: RoundMiss, lang: 'en' | 'he', areaName: string): string {
+  return roundMissLines(x, lang, areaName).join(' ');
+}
+
+/** The same, one line each (compact feedback, 2026-12-21): what missed against its target · when the check comes back ·
+ *  what to practise meanwhile. The end card shows them as three short lines. */
+export function roundMissLines(x: RoundMiss, lang: 'en' | 'he', areaName: string): [string, string, string] {
   const he = lang === 'he';
   const step = x.step ? lw('roundTake', lang, { n: x.step.n, m: x.step.of }) : '';
   const tmp = x.target ? tm(x.target, lang) : '';
@@ -121,5 +128,5 @@ export function roundMissText(x: RoundMiss, lang: 'en' | 'he', areaName: string)
   const when = retryWhen(x.retryIn, lang);
   const what = x.title ? (he ? (x.title.he.includes(FSI) ? x.title.he : isoTitle(x.title.he)) : x.title.en) : he ? `${FSI}${areaName}${PDI}` : areaName;
   const meanwhile = he ? `בינתיים לתרגל: ${what}${tmp ? ` ב־${tmp}` : ''}.` : `Meanwhile practise ${what}${tmp ? ` at ${tmp}` : ''}.`;
-  return `${miss} ${when}. ${meanwhile}`;
+  return [miss, `${when}.`, meanwhile];
 }

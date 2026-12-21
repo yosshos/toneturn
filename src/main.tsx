@@ -105,6 +105,9 @@ if (import.meta.env.DEV && location.hash.startsWith('#/dev/glyphs')) {
 } else if (import.meta.env.DEV && location.hash.startsWith('#/dev/along')) {
   // Dev-only: the other hand of a one-hand step, greyed — a scale and a hand-separate piece passage (#/dev/along), for screenshots (owner 2026-12-19).
   void import('./ui/dev/AlongGallery').then(({ AlongGallery }) => createRoot(document.getElementById('root')!).render(<AlongGallery />));
+} else if (import.meta.env.DEV && location.hash.startsWith('#/dev/round')) {
+  // Dev-only: the promotion round as an exam (owner 2026-12-20): offered, folded, failed (#/dev/round), for screenshots.
+  void import('./ui/dev/RoundGallery').then(({ RoundGallery }) => createRoot(document.getElementById('root')!).render(<RoundGallery />));
 } else if (import.meta.env.DEV && location.hash.startsWith('#/dev/xp')) {
   // Dev-only: SPEC-XP's take line and bonus moment with the XP switch forced on (#/dev/xp), for screenshots.
   void import('./ui/dev/XpGallery').then(({ XpGallery }) => createRoot(document.getElementById('root')!).render(<XpGallery />));

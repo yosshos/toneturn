@@ -11,7 +11,7 @@ import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src
 import type { RoundRecord } from '../src/engine/promotion';
 import { courseAreas } from '../src/engine/progressView';
 import type { RoundItem } from '../src/engine/roundPlan';
-import { runStart, runStep, startRun, type LaterMark } from '../src/engine/roundRun';
+import { runStep, startRun, type LaterMark } from '../src/engine/roundRun';
 import { checkNow, COACH_MODULES, endRowOf, endRowRound, MODULE_PRECEDENCE, planRound, type RoundModule, type RoundWorld } from '../src/ui/sessionRound';
 import { daPlan } from '../src/ui/dailyPlan';
 import { matchTake, type DayPlan } from '../src/engine/dayCredit';
@@ -43,6 +43,16 @@ function workTechnique(items: Record<string, ItemState>, at: number): Record<str
   return { ...items, [id]: applyDrillTake(items, st, metrics('clean', st.targetBpm ?? 60), st.targetBpm ?? 60, iso(at), DEFAULT_DRILL_SETTINGS, { targetBpm: st.targetBpm }).state };
 }
 
+/** A clean take of every item at `at`: nothing is cold for 2 h. */
+function workAll(items: Record<string, ItemState>, at: number): Record<string, ItemState> {
+  let out = items;
+  for (const id of Object.keys(items)) {
+    const st = out[id];
+    out = { ...out, [id]: applyDrillTake(out, st, metrics('clean', st.targetBpm ?? 60), st.targetBpm ?? 60, iso(at), DEFAULT_DRILL_SETTINGS, { targetBpm: st.targetBpm }).state };
+  }
+  return out;
+}
+
 const ids = (items: RoundItem[]) => items.map((x) => (x as DrillItem).exerciseId);
 
 describe('rf-every-module (§1.5 rule 1): the same state opens the same round, through roundRun, in every coach-picked module', () => {
@@ -55,11 +65,22 @@ describe('rf-every-module (§1.5 rule 1): the same state opens the same round, t
       expect(c, m).not.toBeNull();
       expect([c.area, c.t, c.kind], m).toEqual([first!.area, first!.t, first!.kind]);
       expect(ids(c.items), m).toEqual(ids(first!.items));
-      // the protocol through the runner: brief → warm → take … identical in every module
-      let run = startRun(c, { deviceId: 'dev', items: w.items, now: w.now });
-      expect(runStep(run)).toMatchObject({ kind: 'brief', line: 'roundBriefCold' });
-      run = runStart(run, w.now);
-      expect(runStep(run).kind, m).toBe('warm');
+      // owner 2026-12-20: before any take of the session the round is folded in as its first takes — no brief, it runs
+      expect(c.folded, m).toBe(true);
+      const run = startRun(c, { deviceId: 'dev', items: w.items, now: w.now });
+      expect(run.phase, m).toBe('running');
+      expect(['warm', 'take'], m).toContain(runStep(run).kind);
+    }
+  });
+  it('mid-session (owner 2026-12-20: the same session counts) the round is offered with its brief, the same in every module', () => {
+    const items = workTechnique(PIANO_ITEMS, T0 - 10 * MIN);
+    const w = world({ items });
+    const first = planRound(w, 'workout')!;
+    expect(first.folded).toBeUndefined();
+    for (const m of COACH_MODULES) {
+      const c = planRound(w, m)!;
+      expect(ids(c.items), m).toEqual(ids(first.items));
+      expect(runStep(startRun(c, { deviceId: 'dev', items: w.items, now: w.now })), m).toMatchObject({ kind: 'brief', line: 'roundBriefCold' });
     }
   });
   it('never before an assignment, a level test, a game, a piece run or a live Encore performance (rule 5)', () => {
@@ -84,25 +105,33 @@ describe('rf-later (§1.5 rules 2, 3, 8)', () => {
     const later2: LaterMark[] = [...later, ...(second ? [{ course: 'keys' as const, area: second.area, at: T0 + 2 * MIN }] : [])];
     if (second) expect(planRound(world({ later: later2, now: T0 + 3 * MIN, minutes: 40 }), 'path')).toBeNull();
   });
-  it('the end row: only when the deferred area had no take this session; its Start serves that round', () => {
+  it('the end row: a deferred area whose cold round can still be drawn (owner 2026-12-20); its Start serves that round', () => {
     const a = area();
     const later: LaterMark[] = [{ course: 'keys', area: a, at: T0 }];
     const row = endRowOf(world({ later, now: T0 + 10 * MIN }));
     expect(row).toMatchObject({ area: a });
     expect(endRowRound(world({ later, now: T0 + 10 * MIN }), a)?.area).toBe(a);
+    // the area worked this session: the round still draws from the items not played in the last 2 h
     const worked = workTechnique(PIANO_ITEMS, T0 + 5 * MIN);
-    expect(endRowOf(world({ items: worked, later, now: T0 + 10 * MIN }))).toBeNull();
+    expect(endRowOf(world({ items: worked, later, now: T0 + 10 * MIN }))).toMatchObject({ area: a });
+    // every item played in the last 2 h: no cold round, no end row
+    expect(endRowOf(world({ items: workAll(PIANO_ITEMS, T0 + 5 * MIN), later, now: T0 + 10 * MIN }))).toBeNull();
     // no Later this session: no end row
     expect(endRowOf(world({ now: T0 + 10 * MIN }))).toBeNull();
   });
 });
 
 describe('rf-check-now-gate (§1.5 rule 7)', () => {
-  it('after working the area this session → Ready next session (nothing starts); in a fresh session → the round', () => {
+  it('owner 2026-12-20: the same session counts — a cold round draws now; with every item played in the last 2 h → the next session', () => {
     const a = planRound(world(), 'path')!.area;
     const worked = workTechnique(PIANO_ITEMS, T0 - 10 * MIN);
-    expect(checkNow(world({ items: worked, now: T0 }), a)).toEqual({ kind: 'next-session' });
-    const fresh = checkNow(world({ items: worked, now: T0 + DAY }), a);
+    const now = checkNow(world({ items: worked, now: T0 }), a);
+    expect(now.kind).toBe('round');
+    const workedId = Object.keys(PIANO_ITEMS).find((k) => /^scales/.test(String(PIANO_ITEMS[k].family)))!;
+    if (now.kind === 'round') for (const it of now.cand.items) expect((it as DrillItem).itemId).not.toBe(workedId);
+    const hot = workAll(PIANO_ITEMS, T0 - 10 * MIN);
+    expect(checkNow(world({ items: hot, now: T0 }), a)).toEqual({ kind: 'next-session' });
+    const fresh = checkNow(world({ items: hot, now: T0 + DAY }), a);
     expect(fresh.kind).toBe('round');
     if (fresh.kind === 'round') expect(fresh.cand.area).toBe(a);
   });

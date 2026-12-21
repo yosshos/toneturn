@@ -186,6 +186,15 @@ The planner puts `da-warm`'s exercise and family in `claimed`.
 
 ### 1.5 When the learner picked something, Later, Check now (M7)
 
+> **Owner decision 2026-12-20 (SPEC-AREA-MEASURE v1.5 §2.4–§2.5).** A round is an exam, cold + random, offered the same
+> session once ready; served before any take of a session it is folded in as the session's first takes (no brief, no
+> Later). Check now and the end row serve a round whenever a cold one can be drawn now (items not played in the last
+> 2 h); otherwise the round opens the next session ("Too few exercises rested for 2 hours: the check opens your next
+> session"). The "no take in the area this session" gate is gone. A retry serves only the failed items
+> (`RoundCand.kept`), after a fixed wait of 2 qualifying sessions and 20 h.
+> Default 2026-12-20 (pending the owner): rule 4's pick is kept but is no exam item — it opens the round as its lead-in,
+> never counted, outside the random draw; the brief says "Your pick first, not counted · then 3 exercises at random".
+
 1. **Coach-picked sessions open with the round:** the workout, By key, By topic's coach pick, the path's next step, licks and Encore. Learner-picked material is never replaced without a tap: the brief comes first, with Start and Later. **Later** is never a miss.
 2. **Later** defers the round to the **start of the next session**. It writes nothing to the round row; a deferred mark goes in local session state.
 3. **End-of-session row** ("Level 3 check · Harmony · 3 min", one small Start, `minimal-app-buttons`): shown on the module's end screen **only when the deferred area had no take this session** (`areaTakenThisSession`). If the learner worked that area, the round simply waits for the next session.

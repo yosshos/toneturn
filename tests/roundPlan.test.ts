@@ -6,6 +6,7 @@ import type { ItemState, Verdict } from '../src/engine/drills/types';
 import { composeColdRound, validComposition, type ColdCand, type ColdRoundOpts } from '../src/engine/areaRound';
 import { closedRecords, recordTries, roundKindOf, roundPasses, roundRid, type RoundRecord } from '../src/engine/promotion';
 import { courseAreas, type AreaRow, type RoundPoolCand } from '../src/engine/progressView';
+import { runPlayed, runStart, runStep, startRun } from '../src/engine/roundRun';
 import { nextRound, roundQueue, ROUND2_MIN, type RoundCand, type RoundCtx, type RoundItem, type SessionRounds } from '../src/engine/roundPlan';
 import { COLD_GAP_MS, sessionsOf } from '../src/engine/measure/sessionsAdapter';
 import { keySet } from '../src/engine/practice/keySets';
@@ -25,7 +26,7 @@ function rng(seed: number) {
 }
 
 const ctxOf = (over: Partial<RoundCtx> = {}): RoundCtx => ({
-  course: 'keys', items: PIANO_ITEMS, sessions: [], now: T0, route: {}, deviceId: 'dev', claimed: new Set(), areaTakenThisSession: new Set(), ...over,
+  course: 'keys', items: PIANO_ITEMS, sessions: [], now: T0, route: {}, deviceId: 'dev', claimed: new Set(), ...over,
 });
 const sess = (over: Partial<SessionRounds> = {}): SessionRounds => ({ records: [], deferred: new Set(), minutes: 20, ...over });
 
@@ -132,14 +133,29 @@ describe('rf-compose-same (§1.3, §1.6): what the planner serves is what the re
     expect(served).toBeGreaterThan(150);
   });
 
-  it('the learner\'s pick leads the round when it can (§1.5 rule 4); otherwise the round is composed without it', () => {
+  it('the learner\'s pick is kept as the lead-in, never one of the random cold items (§1.5 rule 4, default 2026-12-20)', () => {
     const row = tech(PIANO_ITEMS, [], T0);
     const ids = [...new Set(row.round!.pool!.cands.map((c) => c.exerciseId))];
+    let led = 0;
     for (const id of ids) {
-      const c = nextRound([row], ctxOf({ first: { area: 'technique', exerciseId: id } }), sess())!;
-      expect((c.items[0] as Extract<RoundItem, { kind: 'drill' }>).exerciseId).toBe(id);
+      const c = nextRound([row], ctxOf({ first: { area: 'technique', exerciseId: id } }), sess());
+      if (!c) continue;
+      expect(c.leadIn).toMatchObject({ kind: 'drill', exerciseId: id });
+      expect(c.items.map((x) => (x as Extract<RoundItem, { kind: 'drill' }>).exerciseId)).not.toContain(id);
+      expect(c.spares.map((x) => (x as Extract<RoundItem, { kind: 'drill' }>).exerciseId)).not.toContain(id);
+      expect(c.items).toHaveLength(3);
+      // the brief says so, and the runner plays it first, never counted
+      const run = runStart(startRun(c, { deviceId: 'dev', items: PIANO_ITEMS, now: T0 }), T0);
+      if (!c.folded) expect(runStep(startRun(c, { deviceId: 'dev', items: PIANO_ITEMS, now: T0 }))).toMatchObject({ kind: 'brief', line: 'roundBriefPick' });
+      expect(runStep(run)).toMatchObject({ kind: 'lead-in' });
+      const after = runPlayed(run, { at: T0 + 60_000, verdict: 'clean' }).run;
+      expect(after.record?.takes ?? []).toHaveLength(0);
+      led++;
     }
-    expect(nextRound([row], ctxOf({ first: { area: 'technique', exerciseId: 'nope' } }), sess())).not.toBeNull();
+    expect(led).toBeGreaterThan(0);
+    const plain = nextRound([row], ctxOf({ first: { area: 'technique', exerciseId: 'nope' } }), sess());
+    expect(plain).not.toBeNull();
+    expect(plain!.leadIn).toBeNull();
   });
 });
 
@@ -338,5 +354,31 @@ describe('fresh-items rounds (§1.3 step 3; SPEC-SIGHT-READING-LADDER §3.4): on
     const read = { course: 'keys', area: 'reading', level: 0, counted: true, top: 8, status: 'started', bar: null, round: { tier: 1, kind: 'fresh-items', retryIn: null, countsNow: true, keys } } as unknown as AreaRow;
     expect(nextRound([read], ctxOf({ items: {} }), sess())).not.toBeNull();
     expect(nextRound([{ ...read, round: { ...read.round!, keys: [] } }], ctxOf({ items: {} }), sess())).toBeNull();
+  });
+});
+
+describe("the retry (owner 2026-12-21, C + default'): re-tests the failed round's items, says when the next try would come", () => {
+  const kept = (id: string): RoundRecord['takes'][number] => ({ exerciseId: id, key: 0, verdict: 'clean', tier: 2, at: T0 - DAY });
+  const retryRow = (retry: Record<string, unknown>, nextWait?: number): AreaRow => {
+    const r = rowOf('time', { level: 1, t: 2, nEx: 5 });
+    return { ...r, round: { ...r.round!, retryIn: 0, retry: { of: 'r1', kind: 'cold-takes', keys: {}, pending: [], ...retry }, ...(nextWait ? { nextWait } : {}) } } as unknown as AreaRow;
+  };
+  it('nothing confirmed in practice: a retry with nothing kept re-tests the failed round items (preferred), with the next wait', () => {
+    // mid-session (a take 10 minutes ago): the round comes with its brief (not folded)
+    const c = roundQueue([retryRow({ retest: true, kept: [], failed: ['time-ex1', 'time-ex2', 'time-ex3'], pending: ['time-ex1'] }, 3)], ctxOf({ sessions: sessionsOf([{ at: T0 - 10 * 60_000 }]) }))[0];
+    expect(c.kept).toEqual([]);
+    expect(c.nextWait).toBe(3);
+    expect(c.items.map((x) => (x as Extract<RoundItem, { kind: 'drill' }>).exerciseId).sort()).toEqual(['time-ex1', 'time-ex2', 'time-ex3']);
+    expect(runStep(startRun(c, { deviceId: 'dev', items: PIANO_ITEMS, now: T0 }))).toMatchObject({ kind: 'brief', line: 'roundBriefRetry' });
+  });
+  it('a kept take: the retry plays only the rest; a failed retry (retest false) is a whole fresh round with no next-wait line', () => {
+    const c = roundQueue([retryRow({ retest: true, kept: [kept('time-ex0')], failed: ['time-ex1', 'time-ex2'] }, 4)], ctxOf())[0];
+    expect(c.kept!.map((x) => x.exerciseId)).toEqual(['time-ex0']);
+    expect(c.items.length).toBe(2);
+    expect(c.nextWait).toBe(4);
+    const whole = roundQueue([retryRow({ retest: false, kept: [], failed: ['time-ex1'] }, 4)], ctxOf())[0];
+    expect(whole.kept).toBeUndefined();
+    expect(whole.nextWait).toBeUndefined();
+    expect(whole.items.length).toBe(3);
   });
 });

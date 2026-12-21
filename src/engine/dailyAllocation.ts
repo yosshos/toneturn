@@ -356,6 +356,10 @@ export const FRONTIER_NEED = 0.3;
  * confirmation takes together beat a plain frontier cell, never a due-and-weak one) and the low takes it covers are not served.
  */
 export const CARRIER_NEED = 0.15;
+/** Owner 2026-12-20 (brief point 3): between a failed round and its retry, a cell of an item that failed (roundPlan.ts
+ *  `roundFocusOf`) gets this much extra need — more than the frontier's, so the failed items lead their block (a guess,
+ *  never a pass rule). */
+export const ROUND_FOCUS_NEED = 0.4;
 /** The key of the week (a product rule, SPEC-DAILY-WORKOUT): its cell gets this much extra need in the one engine. */
 export const WEEK_KEY_BONUS = 0.25;
 
@@ -401,7 +405,7 @@ export function cellUnits(cells: readonly CandCell[], axis: string, today: strin
   return { byUnit, units };
 }
 
-export function pickCells(cands: readonly CandCell[], axis: string, minutes: number, o: { weekRoot?: number | null; weekGroup?: 'major' | 'minor'; day?: string; /** SPEC-REPERTOIRE-READING §2.9 (c): the pieces in progress' drill links (extra need, select.ts). */ pieceLinks?: readonly PieceLinkLike[]; /** The level-gap term (owner 2026-12-17 late): each sub-area's share (practice/subGate.ts subGapShares). */ subGap?: Partial<Record<string, number>>; /** §6.6: the confirmation takes this block may still hold (the session's confirmCap less those planned). */ confirmMax?: number; /** §4.1's level term: each sub-area's level L_u and its area's next level (src/ui/dailyPlan.ts unitLevels). */ unitLevels?: Readonly<Partial<Record<string, { level: number; next: number }>>> } = {}): string[] {
+export function pickCells(cands: readonly CandCell[], axis: string, minutes: number, o: { weekRoot?: number | null; weekGroup?: 'major' | 'minor'; day?: string; /** SPEC-REPERTOIRE-READING §2.9 (c): the pieces in progress' drill links (extra need, select.ts). */ pieceLinks?: readonly PieceLinkLike[]; /** The level-gap term (owner 2026-12-17 late): each sub-area's share (practice/subGate.ts subGapShares). */ subGap?: Partial<Record<string, number>>; /** §6.6: the confirmation takes this block may still hold (the session's confirmCap less those planned). */ confirmMax?: number; /** §4.1's level term: each sub-area's level L_u and its area's next level (src/ui/dailyPlan.ts unitLevels). */ unitLevels?: Readonly<Partial<Record<string, { level: number; next: number }>>>; /** Owner 2026-12-20: the items a failed round missed (roundPlan.ts roundFocusOf): ROUND_FOCUS_NEED each. */ roundFocus?: ReadonlySet<string> } = {}): string[] {
   const pool = cellPool(cands, axis, o.day);
   if (!pool.length) return [];
   const today = o.day ?? new Date().toISOString().slice(0, 10);
@@ -410,7 +414,7 @@ export function pickCells(cands: readonly CandCell[], axis: string, minutes: num
   const piece = cellPieceBonuses(pool, o.pieceLinks);
   const bc: BudgetCand[] = pool.map((c) => {
     // the frontier rules (REVIEW_SHARE_WITH_FRONTIER): an open cell above its sub-area's level carries FRONTIER_NEED
-    const bonus = (isWeek(c) ? WEEK_KEY_BONUS : 0) + (piece.get(c.key) ?? 0) + (isFrontier(c) ? FRONTIER_NEED : 0) + (c.offered && c.s < 2 && c.carries?.length ? CARRIER_NEED : 0);
+    const bonus = (isWeek(c) ? WEEK_KEY_BONUS : 0) + (piece.get(c.key) ?? 0) + (isFrontier(c) ? FRONTIER_NEED : 0) + (c.offered && c.s < 2 && c.carries?.length ? CARRIER_NEED : 0) + (o.roundFocus?.has(c.level ?? c.rung) ? ROUND_FOCUS_NEED : 0);
     const sub = o.subGap ? subOf(c.rung) : undefined;
     const lg = sub ? o.subGap?.[sub] ?? 0 : 0;
     return {

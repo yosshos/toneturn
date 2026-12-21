@@ -18,7 +18,7 @@
 //     threshold, check count or pass constant.
 //     G-R19 (SPEC-REHARM v2 §11.2): a sub-area the learner's input cannot measure (Reharm on a microphone) is not required.
 //   • `keyGatedReady(...)`: the ready tier capped to the highest tier whose coverage holds, and readyAt(t) moved to the
-//     time the last required key was covered (the round still has to come in a later session).
+//     time the last required key was covered (the round still has to come, cold and random: owner 2026-12-20).
 //   • `keyState(sub, key, learner, L)`: req-passed / req-not-yet / req-fading / opt-passed / opt-not-yet (§4.4).
 //     Fading = passed, and its review is due (the existing FSRS review over the SESSIONS that held a pass of the key,
 //     one "good" review per session; the forgetting interval itself is calendar time, the owner's forgetting
