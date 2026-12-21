@@ -156,7 +156,7 @@ describe('drill staff parity: the take features (what ScoreView has, what the mo
   it.todo('extras: a small ✕ above the staff where a note not in the score was played');
   it.todo('the chord row\'s now-chord and role dots (StaffChord; the symbols over their onsets are done: chordRow)');
   it.todo('touch marks under the heads (MEASUREMENT-AUDIT)');
-  it.todo('faded look-ahead lines while a take runs (ahead), and the paged line window (useLineWindow)');
+  it.todo('faded look-ahead lines while a take runs (ahead); the paged review window is done for reading (ReadingStaff: useLineWindow over ScoreView from / to)');
   it.todo('the drill\'s fit: one screen at 320 / 390 (usePhoneFit) and the wide-screen fit (useStaffRoom, fitBars)');
   it.todo('a drill\'s own spelling per note (ExpNote.spell) and the bass written an octave up (bass / tenor clef for the upright)');
   it.todo('the grey other hand\'s legend under the take (otherHand legend) read from ScoreView');

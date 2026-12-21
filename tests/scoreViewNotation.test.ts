@@ -41,6 +41,9 @@ describe('the phone systems (reading ahead is the skill)', () => {
     // a 390 px phone's score box (≈ 346 px): the staff's line gap (10 units) drawn at 9 px or more
     expect((346 / (four.units! * 2)) * 10).toBeGreaterThanOrEqual(9);
   });
+  it('a system\'s first bar keeps room for its key signature (three flats: the notes never run past the bar line)', () => {
+    expect(sv()).toMatch(/\(perc \? 0 : keyW\(keySpecOf\(dispKeys\[li \* perLine\] \?\? piece\.fifths\)\)\)/);
+  });
   it('a caller that sets its systems keeps them; with no screen the score draws four bars a system', () => {
     expect(systemsFor([])).toEqual({ perLine: 4 });
     expect(sv()).toMatch(/const perLine = barsPerLine \?\? auto\?\.perLine \?\? 4;/);

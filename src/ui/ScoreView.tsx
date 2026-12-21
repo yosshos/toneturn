@@ -1257,8 +1257,10 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
     const row = bars.slice(li * perLine, li * perLine + perLine);
     const y = 10 + roomBefore(li) + li * sysH;
     const sysNoteSeen: Partial<Record<'R' | 'L', boolean>> = {};
-    // clef + key + time on the first bar of a system (a percussion line: its clef and time, the time alone, or nothing)
-    const firstExtra = perc === 'bare' ? 10 : perc === 'compact' ? 34 : perc ? 60 : 70;
+    // clef + key + time on the first bar of a system (a percussion line: its clef and time, the time alone, or nothing):
+    // the key signature's own width too (three flats and more took the notes' room, and the first bar's notes ran past
+    // its bar line on a phone's one-bar system)
+    const firstExtra = (perc === 'bare' ? 10 : perc === 'compact' ? 34 : perc ? 60 : 70) + (perc ? 0 : keyW(keySpecOf(dispKeys[li * perLine] ?? piece.fifths)));
     const totalBeats = row.reduce((a, b) => a + b.beats, 0);
     // the room each bar's key signature takes beyond the plain bar: a key change (the new signature, with the naturals
     // that cancel the old one), or at a system's start the naturals of a change on its first bar
