@@ -6,7 +6,7 @@
 //
 // Also: `LevelUpLines` (the SessionEnd lines).
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { courseOf, type CourseId } from '../engine/courses';
 import { levelUpRewards, type LevelUp } from '../engine/progressModel';
 import { gradeHint } from '../engine/progressModel';
@@ -87,6 +87,36 @@ function standardLine(course: CourseId, level: number, lang: Lang): string | nul
   return lang === 'he' ? `בערך בגובה ${h.board} ${h.grade}.` : `About the standard of ${h.board} ${h.grade}.`;
 }
 
+/** The one "why" line of a level-up (every area, engine/riseWhy.ts): the piece that came last with the pieces beside it, or the
+ *  exercises passed. Each piece name is its own isolate; the names are joined outside any isolate. Null when the evidence is silent. */
+export function riseWhyLine(r: LevelUp, lang: Lang): ReactNode {
+  const st = progressStores();
+  const w = riseWhy(r, { pieces: st.pieces ?? [], passes: st.axis?.passes(r.course, r.area) ?? [] });
+  if (!w) return null;
+  const he = lang === 'he';
+  if (w.kind === 'passes') {
+    return he ? `הושג בזכות ${w.n} תרגילים שעברו ברמה ${w.level} ומעלה.` : `Earned by ${w.n} exercises passed at level ${w.level} or above.`;
+  }
+  const nameOf = (libId?: string): string => (libId ? (libraryItem(libId)?.title[he ? 'he' : 'en'] ?? '') : '');
+  const n = nameOf(w.newest.libId);
+  if (!n) return null;
+  const bpm = tempoMark(w.newest.tempo, lang, ' = ');
+  const target = tempoMark(w.newest.target, lang, ' = ');
+  const others = w.with.map((x) => nameOf(x.libId)).filter(Boolean);
+  const list = others.flatMap((o, i) => [i > 0 ? (he ? ' ו' : ' and ') : '', <bdi key={i}>{o}</bdi>]);
+  return he ? (
+    <>
+      בזכות <bdi>{n}</bdi>: {w.newest.slower ? `${bpm} מתוך ${target}` : bpm}, נספרת ב{lw('level', 'he', { n: w.newest.level })}.
+      {others.length ? <> יחד עם {list}.</> : null}
+    </>
+  ) : (
+    <>
+      Earned by <bdi>{n}</bdi>: {w.newest.slower ? `${bpm} of ${target}` : bpm}, counts at {lw('level', 'en', { n: w.newest.level }).toLowerCase()}.
+      {others.length ? <> With {list}.</> : null}
+    </>
+  );
+}
+
 /** §6.11 the moment for a set of records (one session's): null when none is a moment (Level 0 only, course only). */
 export function LevelUpMoment({ records, lang, onContinue, alsoBadges = [], xp }: { records: readonly LevelUp[]; lang: Lang; onContinue: () => void; /** SPEC-XP §3.2 bonus moments: the level-up's XP chip ("+250 XP"), only once the XP switch is on (absent = no chip). */ xp?: number; /** SPEC-BADGES §6.2 row 3 / §6.4: the session's badge names on the same "Also" line, after the extra level-ups (the caller keeps it to 2 names in all). */ alsoBadges?: readonly string[] }) {
   const quiet = useCoachQuiet();
@@ -96,27 +126,8 @@ export function LevelUpMoment({ records, lang, onContinue, alsoBadges = [], xp }
   const lead = sorted[0];
   const c = courseOf(lead.course);
   const std = standardLine(lead.course, lead.to, lang);
-  // owner 2026-12-21: what earned it, in a line (a clean whole run counts below the target tempo too)
-  const why = (() => {
-    const w = riseWhy(lead, (progressStores().pieces ?? []));
-    if (!w) return null;
-    const it = w.libId ? libraryItem(w.libId) : undefined;
-    const name = it ? it.title[lang === 'he' ? 'he' : 'en'] : '';
-    if (!name) return null;
-    const lv = lw('level', lang, { n: w.level });
-    return lang === 'he' ? (
-      <>
-        בזכות <bdi>{name}</bdi>: כל היצירה נקייה ב{tempoMark(w.tempo, 'he', ' = ')}
-        {w.slower ? ` מתוך ${tempoMark(w.target, 'he', ' = ')}` : ''}. הריצה הזאת נספרת ברמה {w.level}.
-      </>
-    ) : (
-      <>
-        Earned by <bdi>{name}</bdi>: the whole piece clean at {tempoMark(w.tempo, 'en', ' = ')}
-        {w.slower ? ` of ${tempoMark(w.target, 'en', ' = ')}` : ''}. A clean run counts at {lv.toLowerCase()}
-        {w.slower ? ', even below the target tempo' : ''}.
-      </>
-    );
-  })();
+  // owner 2026-12-21: what earned it, in a line, from the one shared function (engine/riseWhy.ts)
+  const why = riseWhyLine(lead, lang);
   const leadN = riseTrackOf(lead);
   // §2.6: with two or more tracks every track's course rise is its own line, in the learner's track order
   const order: readonly string[] = progressStores().tracks ?? [];
