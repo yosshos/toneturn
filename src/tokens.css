@@ -92,6 +92,7 @@
   /* colour, every theme */
   --knob: #ffffff; /* a switch's knob */
   --switch-on: var(--purple, #6d28d9); /* a switch that is on (high contrast: below) */
+  --teal-on: #08332d; /* ink on the v2 teal fill (--teal, the same in every theme): a learned piece's chip, 6.6:1 */
 
   /* the older names: aliases, never a second value */
   --stroke: 1px;
