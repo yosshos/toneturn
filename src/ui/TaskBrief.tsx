@@ -88,17 +88,17 @@ export function BriefCard({ brief, lang, free = false, auto, onPause, waitNote =
           brief 22 px past a 320×720 phone (Stage C e2e) */}
       <div className="tb-how">
         {brief.glyph && <VariantGlyph g={brief.glyph} size={24} />}
-        <bdi>{brief.how[lang]}</bdi>
+        <bdi><BidiText text={brief.how[lang]} /></bdi>
         {children}
       </div>
       {/* owner 2026-12-06: why it starts at this tempo, from the player's own data (the line after the take has no room) */}
       {/* a play-along: what the app plays and what the player does (the tap-along: the piece plays, you tap the beat) */}
-      {brief.plays && <p className="tb-why tb-plays" data-tb-plays>{brief.plays[lang]}</p>}
-      {brief.why && <p className="tb-why" data-tb-why>{brief.why[lang]}</p>}
+      {brief.plays && <p className="tb-why tb-plays" data-tb-plays><BidiText text={brief.plays[lang]} /></p>}
+      {brief.why && <p className="tb-why" data-tb-why><BidiText text={brief.why[lang]} /></p>}
       {/* SPEC-LH-FOUNDATIONS v0.2 §14.5: the steps it needs that are not yet clean; a Comping / Solo step
           whose Harmony step is not clean is closed on the browse surfaces (needs.ts closedSteps), this line names what it waits for */}
       {brief.needs && <p className="tb-why tb-needs" data-tb-needs><BidiText text={brief.needs[lang]} /></p>}
-      {brief.legend && <p className="tb-why tb-legend" data-tb-legend>{brief.legend[lang]}</p>}
+      {brief.legend && <p className="tb-why tb-legend" data-tb-legend><BidiText text={brief.legend[lang]} /></p>}
       {!bare && <p className="tb-when">
         {waitNote
           ? lang === 'he'
@@ -137,7 +137,7 @@ export function BriefLine({ brief, lang, back = false }: { brief: TaskBrief; lan
       <b>
         <BidiText text={brief.what[lang]} />
       </b>{' '}
-      · <bdi>{brief.how[lang]}</bdi>
+      · <bdi><BidiText text={brief.how[lang]} /></bdi>
     </p>
   );
 }

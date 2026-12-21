@@ -72,7 +72,46 @@ export const isoTokens = (he: string): string =>
         .map((part, i) => (i % 2 ? part : part.replace(/(?<![♩=] ?|[A-Za-z0-9♭♯#°ø+/–\-])[A-Za-z0-9♭♯#°ø+𝄫𝄪](?:[A-Za-z0-9♭♯#°ø+/–\-𝄫𝄪]*[A-Za-z0-9♭♯#°ø+𝄫𝄪])?/gu, (m) => `${FSI}${m.replace(/([–\-/])(?!\u2060)/g, '$1\u2060')}${PDI}`)))
         .join('')
     : he;
-export const isoLatin = (he: string): string => he.replace(/[A-Za-z][A-Za-z0-9♭♯#°ø+/]*(?:(?:\.(?= [A-Z\d]))? (?!\d+[-–]\d)[A-Za-z0-9♭♯#][A-Za-z0-9♭♯#°ø+/]*)*/g, (m) => `${FSI}${m}${PDI}`);
+/**
+ * A Latin run of a Hebrew string as one isolate, its dash-joined parts with it ("ii–V–I", "V7-I", "I–vi–ii–V": each part
+ * isolated apart, the right-to-left line read it "I–V–ii", 2026-12-21), a WORD JOINER after every dash so the run never
+ * breaks in the middle (the plain form of keepIsolates).
+ */
+export const isoLatin = (he: string): string =>
+  he.replace(/[A-Za-z][A-Za-z0-9♭♯#°ø+/]*(?:[–-][A-Za-z0-9♭♯#][A-Za-z0-9♭♯#°ø+/]*)*(?:(?:\.(?= [A-Z\d]))? (?!\d+[-–]\d)[A-Za-z0-9♭♯#][A-Za-z0-9♭♯#°ø+/]*(?:[–-][A-Za-z0-9♭♯#][A-Za-z0-9♭♯#°ø+/]*)*)*/g, (m) => `${FSI}${m.replace(/([–-])(?=[A-Za-z0-9♭♯#])/g, '$1\u2060')}${PDI}`);
+
+/** A part of a progression or digit pattern: a Roman numeral with its sign, figure or "sus" ("ii", "V7", "♭VII", "V4/3", "vii°7", "V7sus") or a number ("1", "5/3"). */
+const PAT_PART = String.raw`(?:[♭♯]?[ivxIVX]+[°ø]?\d*(?:sus)?(?:/\d)*|\d+(?:/\d+)?)`;
+const PAT_RE = new RegExp(String.raw`(?<![A-Za-z0-9♭♯°ø/.])${PAT_PART}(?:[–-]${PAT_PART})+(?![A-Za-z0-9.])`, 'g');
+/**
+ * English (and any text outside isoPatterns): a progression or digit pattern ("ii–V–I", "1-2-3-5") never breaks in the middle: a
+ * WORD JOINER after each of its dashes ("Digital pattern 1-2-" / "3-5 over ii–V–I" on a 390 px phone). A plain two-number range
+ * ("3–6") is left as it is. Pure; idempotent; no isolate (the text reads left to right already). <BidiText> applies it.
+ */
+export const keepPatterns = (text: string): string =>
+  text.replace(PAT_RE, (m) => (/^\d+[–-]\d+$/.test(m) ? m : m.replace(/([–-])(?!\u2060)/g, '$1\u2060')));
+
+/**
+ * The render-time catch-all for a pattern of Latin or number parts joined by dashes ("ii–V–I", "1-2-3-5", "I–vi–ii–V"):
+ * isolates that sit side by side across a dash become ONE isolate (a stored string with "⁨ii⁩–⁨V⁩–⁨I⁩" read "I–V–ii"), a bare
+ * hyphen digit pattern becomes one isolate, and no isolate of a dash pattern breaks in the middle (a WORD JOINER after each
+ * dash: "1-2-" / "3-5" on a 390 px phone; a plain two-number range "3–6" stays as it is). Hebrew text only (or a line of a right-to-left page, `rtl`: a bare "I–IV–V" alone in a Hebrew screen's title read "V–IV–I"); a tempo's isolate (♩) is left alone; idempotent.
+ * <BidiText> applies it to every text it shows.
+ */
+export const isoPatterns = (he: string, rtl = false): string => {
+  if (!rtl && !/[֐-׿]/.test(he)) return he;
+  // 1. isolates side by side across a dash (no space) are one isolate
+  // (a left-to-right isolate that holds a dash pattern and no tempo is the same isolate, first-strong: isoTokens)
+  let t = he.replace(/⁦([^⁩♩]*[A-Za-z0-9♭♯#°ø+/][–-][A-Za-z0-9♭♯#°ø+/][^⁩♩]*)⁩/g, `${FSI}$1${PDI}`).replace(/⁩([–-])\u2060?⁨/g, '$1');
+  // 2. a bare dash pattern ("ii–V–I", "I–vi–ii–V", "1-2-3-5") is one isolate
+  t = t
+    .split(/([⁦⁧⁨][^⁩]*⁩)/)
+    .map((part, i) => (i % 2 ? part : part.replace(/(?<![A-Za-z0-9♭♯#°ø+/.]|[A-Za-z0-9♭♯#°ø+/][–-]|♩ ?|= ?)[A-Za-z0-9♭♯#][A-Za-z0-9♭♯#°ø+/]*(?:[–-][A-Za-z0-9♭♯#][A-Za-z0-9♭♯#°ø+/]*)+(?![A-Za-z0-9.])/g, (m) => `${FSI}${m}${PDI}`)))
+    .join('');
+  // 3. a dash inside an isolate (not a tempo) never breaks the line
+  return t.replace(/⁨([^⁩]*)⁩/g, (_m, r: string) => (/^\d+(?:\.\d+)?[–-]\d+(?:\.\d+)?$/.test(r) ? _m : `${FSI}${r.replace(/([A-Za-z0-9♭♯#°ø+/])([–-])(?=[A-Za-z0-9♭♯#°ø+/])/g, '$1$2\u2060')}${PDI}`));
+};
+
 
 /** Every Latin run of a Hebrew string that is not inside an isolate yet, isolated (isoLatin on the plain parts only):
  *  the drill titles' builder (a standard's title, a key, "A/B" each its own isolate, never one isolate over a "·" list).
@@ -161,7 +200,7 @@ export const isoRuns = (he: string): string =>
 const RUN_TOK = '[A-Za-z0-9♭♯](?:[A-Za-z0-9♭♯#°ø+/–-]|(?<=\\d)\\.(?=\\d))*(?::[A-Za-z0-9♭♯](?:[A-Za-z0-9♭♯#°ø+/–-]|(?<=\\d)\\.(?=\\d))*)*';
 const RUN_RE = new RegExp(`(?:(?<![A-Za-z0-9♭♯#°ø+/–%-])[+−](?=\\d))?${RUN_TOK}(?:(?:\\.(?= [A-Z\\d]))? ${RUN_TOK})*%?`, 'g');
 const isoPlainRuns = (he: string): string =>
-  he.replace(RUN_RE, (m) => (/[A-Za-z♭♯]/.test(m) || /\d–\d/.test(m) || /^[+−]|%$/.test(m) ? `${FSI}${m}${PDI}` : m));
+  he.replace(RUN_RE, (m) => (/[A-Za-z♭♯]/.test(m) || /\d[–-]\d/.test(m) || /^[+−]|%$/.test(m) ? `${FSI}${m}${PDI}` : m));
 
 /**
  * Hebrew: every tempo ("♩ = 77", "♩ 70+") and number range ("9–12") as a left-to-right isolate, so a right-to-left

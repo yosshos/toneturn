@@ -65,7 +65,7 @@ describe('S1: no bare digit range in the screens\' Hebrew text', () => {
     expect(renderToStaticMarkup(h(BidiText, { text: '3–6 דקות' }))).toBe('<bdi dir="ltr">3–6</bdi> דקות');
     expect(renderToStaticMarkup(h(BidiText, { text: 'כ־⁨1–2⁩MB' }))).toBe('כ־<bdi dir="ltr">1–2</bdi>MB');
     expect(renderToStaticMarkup(h(BidiText, { text: 'About 3–6 minutes' }))).toBe('About 3–6 minutes');
-    expect(renderToStaticMarkup(h(BidiText, { text: 'שירו ⁨1–3–5⁩ למעלה' }))).toBe('שירו <bdi dir="ltr">1–3–5</bdi> למעלה');
+    expect(renderToStaticMarkup(h(BidiText, { text: 'שירו ⁨1–3–5⁩ למעלה' }))).toBe('שירו <bdi dir="ltr">1–\u20603–\u20605</bdi> למעלה'); // a pattern never breaks in the middle: a word joiner after each dash (2026-12-21)
   });
 });
 

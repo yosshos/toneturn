@@ -43,7 +43,8 @@ describe('TopicTree marks and legend', () => {
   it('Hebrew: a Latin run with its dashes is one isolate (ii–V–I never reads V–ii)', () => {
     expect(isoRuns('קווי ביבופ על ii–V–I וצורות')).toBe('קווי ביבופ על ⁨ii–V–I⁩ וצורות');
     expect(isoRuns('משפחת ii–V בשלדים, בלי שורש ו־drop 2')).toContain('⁨drop 2⁩');
-    expect(isoRuns('1-2-3-5 בכל סדר')).toBe('1-2-3-5 בכל סדר');
+    // a digit pattern is an isolate too (2026-12-21: bare, it broke after "1-2-" on a phone; BidiText keeps it whole)
+    expect(isoRuns('1-2-3-5 בכל סדר')).toBe('⁨1-2-3-5⁩ בכל סדר');
   });
 });
 
