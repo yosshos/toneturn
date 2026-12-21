@@ -36,6 +36,8 @@ import type { Piece } from '../engine/piece/score';
 import { piano } from './services';
 import { ruleExample } from '../engine/improv/ruleExample';
 import { graceTargets } from '../engine/improv/graces';
+import { lhBrief, PIANO_LH } from '../engine/improv/lhRung';
+import { isoLatin } from '../engine/drills/isoLatin';
 
 type Lang = 'en' | 'he';
 type T2 = { en: string; he: string };
@@ -57,6 +59,7 @@ export const RULE_TX = {
   none: { en: 'None this take.', he: 'אין בטייק הזה.' },
   choose: { en: 'Choose', he: 'לבחור' },
   pickTitle: { en: 'Extra rules for this take', he: 'כללים נוספים לטייק הזה' },
+  lh: { en: 'Left hand', he: 'יד שמאל' },
   auto: { en: 'Chosen for you', he: 'נבחרים בשבילכם' },
   autoHint: { en: 'The app picks them, rotating each take.', he: 'האפליקציה בוחרת, ומחליפה בכל טייק.' },
   open: { en: 'Open at your level', he: 'פתוחים ברמה שלכם' },
@@ -486,6 +489,7 @@ export function StageRulesBrief({ d, lang, pick, onPick, licks, libUpTo = null, 
           </Rows>
         </div>
       )}
+      {g.lh && <LhBriefLine lh={g.lh} lang={lang} />}
       <StageConstraintEntry g={g} lang={lang} none={RULE_TX.none[lang]} lick={lickName} how={how} end={(card) => exBtn(card)} />
       {how && exCard && <RuleExamplePanel card={exCard} takeKey={takeKey} lang={lang} />}
       {!fixed && (
@@ -500,6 +504,21 @@ export function StageRulesBrief({ d, lang, pick, onPick, licks, libUpTo = null, 
       )}
       {how && !pick && <small className="round-rules-label" data-rule-rotate="1">{RULE_TX.rotate[lang]}</small>}
       {open && <RulePicker d={d} lang={lang} pick={pick} licks={licks} libUpTo={libUpTo} opts={opts} onPick={onPick} onClose={() => setOpen(false)} onTest={onTest} learn={learn} start={start} />}
+    </div>
+  );
+}
+
+/** SPEC-LH-COMP-AXIS §6 items 1–3: the comping hand of the take — its rung and rhythm, why it was chosen, and the frontier
+ *  mark (kit Row and Pill). A Hebrew line isolates each Latin name ("A/B") on its own. */
+function LhBriefLine({ lh, lang }: { lh: NonNullable<NonNullable<Drill['goal']['stage']>['lh']>; lang: Lang }) {
+  const b = lhBrief(lh, PIANO_LH);
+  const tx = (t: T2) => (lang === 'he' ? isoLatin(t.he) : t.en);
+  return (
+    <div className="round-rules" data-lh-brief={lh.v} data-lh-why={lh.why}>
+      <small className="round-rules-label">{RULE_TX.lh[lang]}</small>
+      <Rows label={RULE_TX.lh[lang]}>
+        <Row name={tx(b.line)} hint={tx(b.why)} end={b.frontier ? <Pill data-lh-frontier="1">{b.frontier[lang]}</Pill> : undefined} data-lh-row="1" />
+      </Rows>
     </div>
   );
 }

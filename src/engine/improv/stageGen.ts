@@ -760,14 +760,14 @@ export function improvStageFamily(): FamilyDef {
  * this, and nothing else writes `spec.lhComp`. The learner's rung (lhRungFor) is written into the spec (a replay, a
  * transcript or Encore regenerates the take as played) and the comping hand of the take is replaced by the rung's — the
  * take's item id, title, rules and constraints stay as they were (a round's constraint take keeps its constraints). A hand
- * rule's take keeps the rule's left hand (§3.2 row 1); a stage with no comping hand, a chart take or a non-stage drill is
- * returned as it is. Pure.
+ * rule's take keeps the rule's left hand (§3.2 row 1); a stage with no comping hand, a tune's written LH pattern, a chart
+ * take or a non-stage drill is returned as it is. Pure.
  */
 export function lhCompTake(d: Drill, learner: LhLearner, take: LhTakeCtx, profile: LhCompProfile = PIANO_LH): Drill {
   const g0 = d.goal.stage;
   if (d.spec.family !== STAGE_FAMILY || d.spec.kind !== 'is-stage' || !g0) return d;
   const st = STAGES[(d.spec.option ?? 0) % STAGES.length];
-  if (st.lh === 'none' || (g0.constraints ?? []).some((c) => HAND_CARDS.has(c.card))) return d;
+  if (st.lh === 'none' || d.spec.tune?.lh || (g0.constraints ?? []).some((c) => HAND_CARDS.has(c.card))) return d;
   const { tier: _t, frontier: _f, ...comp } = lhRungFor({ level: stagePlayLevel(st) }, take, learner, profile);
   void _t;
   void _f;

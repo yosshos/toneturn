@@ -106,6 +106,8 @@ export interface LhCompProfile {
   forms: Readonly<Record<string, { name: T2; tierOf: string | null }>>;
   /** The sub-areas' names (the Why line). */
   subName: Readonly<Record<string, T2>>;
+  /** The area whose level chooses the rung (the Why line: "your Solo piano level"). */
+  areaName: T2;
   /** The pitches of every hit of the take for one rung or form voicing (planned at once: voice leading). */
   voice: (id: string, ctx: LhVoiceCtx) => LhVoiced[];
   /** Where the comping role ends (the improvised line is at or above it); undefined: no split. */
@@ -224,6 +226,38 @@ export function capRung(profile: LhCompProfile, id: string, cap: string): string
   const c = profile.rungs.findIndex((r) => r.id === cap);
   if (i < 0 || c < 0) return id;
   return i > c || profile.rungs[i].kind !== 'written' ? cap : id;
+}
+
+/** The served rung as the brief names it (stageMeasure StageGoal.lh's shape). */
+export interface LhServed {
+  v: string;
+  r: LhRhythmRung;
+  why: 'level' | 'stage' | 'form';
+  by?: { sub: string; level: number };
+  frontier?: true;
+  mix?: string[];
+}
+/**
+ * SPEC-LH-COMP-AXIS §6 items 1–3 (the brief): the left hand's line — the rung and the rhythm ("rootless A/B · Charleston")
+ * — its Why line (Q5; Q1: the stage's level stands in) and the frontier mark. Plain text: the screen isolates the Latin
+ * runs of the Hebrew (one isolate a name, never a list).
+ */
+export function lhBrief(lh: LhServed, profile: LhCompProfile): { line: T2; why: T2; frontier: T2 | null } {
+  const name = rungOf(profile, lh.v)?.name ?? profile.forms[lh.v]?.name ?? { en: lh.v, he: lh.v };
+  const rh = RHYTHM_NAME[lh.r];
+  const sub = lh.by ? profile.subName[lh.by.sub] ?? { en: lh.by.sub, he: lh.by.sub } : null;
+  const area = profile.areaName;
+  const why: T2 =
+    lh.why === 'form'
+      ? { en: "Set by this stage's form.", he: 'נקבע לפי הצורה של השלב.' }
+      : lh.why === 'level' && sub && lh.by
+        ? { en: `Set by your ${area.en} level (${sub.en} L${lh.by.level}), not by this stage.`, he: `נקבע לפי הרמה שלך ב${area.he} (${sub.he}, רמה ${lh.by.level}), לא לפי השלב.` }
+        : { en: `Set by this stage's level until you have a ${area.en} level.`, he: `נקבע לפי רמת השלב, עד שתהיה לך רמה ב${area.he}.` };
+  return {
+    line: { en: `${name.en} · ${rh.en}`, he: `${name.he} · ${rh.he}` },
+    why,
+    frontier: lh.frontier ? { en: 'new for your left hand', he: 'חדש ליד שמאל' } : null,
+  };
 }
 
 // ───────────────────────────── PIANO_LH (the piano's profile: the only piano literals of this file) ─────────────────────────────
@@ -355,6 +389,7 @@ export const PIANO_LH: LhCompProfile = {
     bassline: { name: T('the written bass line', 'קו הבס הכתוב'), tierOf: null },
   },
   subName: { lhharmony: T('LH harmony', 'הרמוניה ביד שמאל'), bass: T('Bass', 'בס') },
+  areaName: T('Solo piano', 'סולו פסנתר'),
   voice: pianoVoice,
   split: (kind, pitches) => (kind === 'line' || kind === 'line4' ? W_SPLIT : Math.max(59, ...pitches) + 1),
 };
