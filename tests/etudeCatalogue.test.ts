@@ -21,10 +21,10 @@ export function etudeCounts(): Record<EtudePart, number[]> {
   return out;
 }
 
-// The counts reached on 2026-12-21 after Czerny Op. 740 Nos. 5, 6 and 8 (Peters scan), Op. 849 Nos. 3, 8, 12, 14, 16, 21 (typeset, Hayashi), Burgmüller Op. 100 No. 20 (typeset, Zhang) and Op. 299 No. 6 (levels 0-8). A retired or relabelled étude must be replaced: counts never fall.
+// The counts reached on 2026-12-21 after Czerny Op. 740 Nos. 2, 5, 6 and 8 (Peters scan), Op. 849 Nos. 3, 8, 12, 14, 16, 21 (typeset, Hayashi), Burgmüller Op. 100 No. 20 (typeset, Zhang) and Op. 299 No. 6 (levels 0-8). A retired or relabelled étude must be replaced: counts never fall.
 const FROZEN: Record<EtudePart, number[]> = {
   fingers: [10, 27, 15, 9, 3, 3, 4, 3, 3],
-  figures: [5, 3, 10, 8, 3, 7, 3, 2, 3],
+  figures: [5, 3, 10, 8, 3, 7, 3, 3, 3],
 };
 
 describe('Études catalogue floor', () => {
@@ -38,8 +38,8 @@ describe('Études catalogue floor', () => {
       expect(ETUDE_FAMILIES, m.id).toContain(etudeFamilyOf(m));
     }
   });
-  // OPEN GAPS (2026-12-21, after Burgmüller Op. 100 No. 20): fingers L7 (needs 1 more); figures L7 (3). Enable when filled.
-  it.skip('at least 3 études for each kind a level asks (any kind at Levels 0-2, each kind from Level 3)', () => {
+  // No open gaps (2026-12-21, after Czerny Op. 740 No. 2): every kind has at least 3 études at every level asked.
+  it('at least 3 études for each kind a level asks (any kind at Levels 0-2, each kind from Level 3)', () => {
     const c = etudeCounts();
     for (let l = 0; l <= 8; l++) {
       if (l < 3) expect(c.fingers[l] + c.figures[l], `any kind L${l}`).toBeGreaterThanOrEqual(3);

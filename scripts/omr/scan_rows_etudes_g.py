@@ -44,4 +44,8 @@ ROWS = [
         'Corrections to the draft: it had two bars (28, 29) the print does not have (72 print bars); the left hand beat 2 of bar 1 and bars 4, 7, 8, 9, 16, 25-27, 37, 42, 45, 50 and 72 (rest), '
         'the right hand beat 2 of bars 2, 10, 43 and 51, bars 28, 38, 62 and 64 (a note, an octave or a pair of heads), and bars 39-41 and 65-70 (restructured).',
         technique=['broken-chords', 'velocity'], family='arpeggios', part='figures'),
+    row(2, '', '', 180,
+        'The draft was checked against the scan (91 print bars; the dotted half note is marked 60, so tempo 180 is the quarter; the corrections made are not itemised). Bars 63-68: the inner four heads of beat 2 are drawn on the treble staff but sit in the left hand\'s rest (a right-hand chord of 17-18 semitones is not playable), so they are written into the left-hand voice, a display deviation. '
+        'The two signs unclear on the scan were settled by the owner looking at it (2026-12-21): the bar 31 right-hand chord has D sharp, the bar 40 right-hand chord top head is E sharp.',
+        technique=['broken-chords', 'velocity'], family='arpeggios', part='figures'),
 ]

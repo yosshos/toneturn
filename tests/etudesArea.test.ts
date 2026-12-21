@@ -526,7 +526,9 @@ describe('the next need, named (one engine with Repertoire)', () => {
     courseHW: () => null,
   };
   it('Repertoire names WHAT is missing (a piece from another period), not a bare count; picks are of another period', () => {
-    const row = courseAreas('keys', src([], axis)).find((a) => a.area === 'repertoire')!;
+    // 2026-12-21: the catalogue now holds every level (Czerny Op. 740 No. 2), so Études counts toward the Repertoire level
+    // (owner round 2): with no étude learned the row's level is its lower sub-area's; the Pieces line keeps Level 3
+    const row = courseAreas('keys', src([], axis)).find((a) => a.area === 'repertoire')!.pieceSubs!.find((l) => l.sub === 'pieces')!;
     expect(row.level).toBe(3);
     expect(row.need).toMatchObject({ target: 4, kind: 'period' });
     const n = pieceNeed('keys', src([], axis), 'pieces')!;
