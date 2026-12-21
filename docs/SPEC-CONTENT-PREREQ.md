@@ -1,6 +1,6 @@
-# SPEC-CONTENT-PREREQ v0.2 (2026-12-21): one "learned" engine for content prerequisites, the improvisation level test, and faster key coverage for reading and by ear
+# SPEC-CONTENT-PREREQ v0.3 (2026-12-21): one "learned" engine for content prerequisites, the improvisation level test, and faster key coverage for reading and by ear
 
-Doc status: draft — v0.2: owner decisions A, B, C of 2026-12-21, all approved; this spec turns them into a build; v0.2 closes red-team round 1, §13; piano first (2026-12-21)
+Doc status: draft — v0.3: owner decisions A, B, C of 2026-12-21, all approved; v0.2 closed red-team round 1 (§13); v0.3 adds the owner's decision that reading and by-ear coverage counts key signatures, not keys (§C.1.1, sim re-run §C.6), and the minor forms and modes research with entry-level proposals pending the owner (§C.5); piano first (2026-12-21)
 
 ## תקציר בעברית
 
@@ -9,21 +9,42 @@ Doc status: draft — v0.2: owner decisions A, B, C of 2026-12-21, all approved;
 - **ב. מבחן רמה באלתור** על מנוע החיפוש הקיים (כמו ניחוש מספר). כל בדיקה היא שלב אלתור פשוט עם כלל אחד של אותה רמה; טמפו עולה רק כדי להכריע מקרה גבולי. מיקום ב-Lines פותח את הכללים עד אותה רמה; מיקום ב-Vocabulary פותח ליקים מהספרייה עד אותה רמה (זמינים, לא "שלי").
 - **ג. קריאה ונגינה משמיעה:** כל הסולמות נשארים מכוסים, אבל מהר יותר. בדיקות סולם קצרות (2–4 תיבות) בהרבה סולמות בכל סשן מוכיחות שליטה בסולם; קטעים באורך מלא (האורך הוא חלק מהרמה, לא מקצרים) בסולמות מדגם מוכיחים את מיומנות הרמה. כלל המעבר עצמו קפוא. סולם שנכשל שוב ושוב נכנס לאימון גם אם המדגם עבר. שמיעה מלודית והרמונית יכולות לחלוק סשן.
 - **קר:** הטייק הראשון של כל סולם בסשן נחשב קר לאותו סולם (כבר היום: "קר" נמדד לכל פריט, כלומר לכל סולם). הנימוק והכיול ב-§C.3.
+- **ד. (v0.3) בקריאה ובשמיעה סופרים סימני מפתח, לא סולמות:** מז'ור והמינור המקביל לו הם יחידת כיסוי אחת (דו מז'ור ולה מינור = סימן אחד), ולכן יש 12 יחידות לכל היותר. צמדים אנהרמוניים (פה♯/סול♭, דו♯/רה♭, סי/דו♭) נספרים פעם אחת, כי זה אותו מקום על המקלדת. האיות נקבע לפי הכלל הקיים של האפליקציה: סול♭/מי♭m, רה♭/סי♭m, סי/סול♯m. סולם בן 7 סימנים לא נכתב לעולם. ב-technique, בהרמוניה, בטרנספוזיציה ובאלתור ממשיכים לספור סולמות, כי האצבוע וההרמוניה שונים בין מז'ור למינור המקביל. §C.1.1.
 
-**הסימולציה (פונקציות אמיתיות, 50 לומדים לכל פרופיל):**
+**הסימולציה (פונקציות אמיתיות, 50 לומדים לכל פרופיל). v0.3 שוב הריץ אותה על רתמה קטנה שנבנתה מחדש, §C.6:**
 
-| מה | היום | חדש |
-|---|---|---|
-| קריאה L4→L5 (9 סולמות), לומד טוב (p=0.85), סשנים חציון (p90) | 21 (25) | 7 (11) |
-| שמיעה הרמונית (10 סולמות) | 24 (28) | 8 (11) |
-| שמיעה מלודית (18 סולמות) | 38 (39) | 12 (14) |
-| לומד רשלני p=0.3 מגיע למוכנות | אף פעם | אף פעם |
+| מה | היום | v0.2 (לפי סולם) | v0.3 (לפי סימן מפתח) |
+|---|---|---|---|
+| קריאה L4→L5 (בתוכן של L5 יש 9 סולמות, כולם מז'ור, ולכן 9 סימנים), לומד טוב (p=0.85), סשנים: חציון (p90) | 21 (25) | 7 (9) | 7 (9): אותו דבר, אין צמדים |
+| שמיעה הרמונית (10 סולמות מז'ור = 10 סימנים) | 23 (27) | 7 (9) | 7 (10): אותו דבר |
+| שמיעה מלודית (18 סולמות = 10 סימנים) | לא מגיע ב-40 סשנים (מוכנים 17 מתוך 50) | 11 (13); עד 10 סשנים: 26% | **7 (10); עד 10 סשנים: 92%** |
+| שמיעה מלודית, לומד בינוני p=0.7 | לא מגיע | 18 (25) | **12 (17)** |
+| לומד רשלני p=0.3 מגיע למוכנות | אף פעם | אף פעם | אף פעם |
+
+הרווח הגדול הוא במקומות שבהם הרמה דורשת גם מז'ור וגם מינור. בשמיעה מלודית ב-L5 מספר היחידות יורד מ-18 ל-10, ב-L3 ובהרמונית ב-L3 מ-9 ל-6, ב-L4 מ-13 ל-7, ובקריאה ב-L8 מ-20 ל-11.
+
+**מינור ומודוסים: מתי הם נכנסים (§C.5; הצעות, ממתינות להחלטה שלך):**
+
+| מה | קריאה: רמה מוצעת | שמיעה: רמה מוצעת | על מה זה נשען | ביטחון |
+|---|---|---|---|---|
+| מינור טבעי (5 הצלילים הראשונים, זהים בכל הצורות) | 0 | 2 | ABRSM: קריאה ממבחן Initial, שמיעה מכיתה 3; Trinity: מכיתה 2; RCM: מוקדם יותר | גבוה |
+| מינור טבעי, אוקטבה מלאה | 2 | 3 | RCM: תאוריה ברמה 1; ABRSM: הדים באוקטבה בכיתה 3 | בינוני |
+| מינור הרמוני: הצליל המוביל (7 מוגבה) | 1 | 3 | ABRSM: "תווים מקריים מזדמנים, רק במינור" בכיתה 1; הדים במינור בכיתה 3 | גבוה |
+| מינור הרמוני: המרווח של סקונדה מוגדלת, ו-i–V–i במינור | 3 | 4 (מלודיה), 5 (הרמוניה) | RCM: תאוריה ברמה 2, i–V–i ברמות 5–6; Berklee ET2 | בינוני |
+| מינור מלודי קלאסי (6 ו-7 מוגבהים בעלייה ומונמכים בירידה) | 3 | 5 | RCM: תאוריה ברמה 3; Berklee ET2. מבחני השמיעה של הוועדות לא שואלים על הצורה | בינוני־נמוך |
+| מינור מלודי ג'אזי (אותה צורה בעלייה ובירידה) | 5 (ג'אז) | 5 (ג'אז) | Berklee ET2 מלמד אותו ראשון מבין צורות המינור | בינוני |
+| דוריאן, מיקסולידיאן | 1 (ג'אז), 8 (קלאסי) | 2 (ג'אז), 8 (קלאסי) | ABRSM Jazz: סולמות ומבחן קצר משמיעה מכיתה 1; RCM: תאוריה ברמה 8; Berklee ET3 | גבוה בג'אז, בינוני בקלאסי |
+| לידיאן | 3 (ג'אז) | 3 (ג'אז) | ABRSM Jazz: כיתה 3 | גבוה |
+| פריגיאן | 6 | 6 | Berklee ET3 בלבד; אין לו ועדת בחינות | נמוך (החלטה של האפליקציה) |
+| לוקריאן | 7 | 7 (עם ii–V במינור) | RCM: תאוריה ברמה 8 (בכתב); אין לו ועדת שמיעה | נמוך (החלטה של האפליקציה) |
+
+**אף מודוס ואף צורת מינור לא מוסיפים יחידות כיסוי.** מודוס נכתב בסימן של הסולם שהוא נגזר ממנו (רה דוריאן = הסימן של דו), ולכן הוא חלק מתוכן הרמה ולא סימן מפתח נוסף. כך הזמן לעלות רמה לא גדל.
 | מבחן אלתור: נגן ג'אז אמיתי ברמה 7 | — | ממוקם 7 (חציון), 4–6 טייקים, 42 מתוך 43 כללים פתוחים (אחד מסתיים ברמה 5) |
 | מבחן אלתור: רשלני p=0.3 (באמת רמה 2) ממוקם 3+ מעל | — | 14% |
 
 ## 0. The rule in one paragraph
 
-One predicate, `known(ref, learner)`, answers "may this learner use this content now?" for every content prerequisite in the app: an improvisation rule card, a lick in the picker, a by-ear step's prerequisite (EAR_PREREQ), and a Comping or Solo step's Harmony prerequisite (`needs`). It reads three sources in order: the **placed level** of the content's sub-area (a level test or placement: everything at or below it is known), then **practice evidence** (the sub-area's practice level, or a clean take of the thing itself), then **the take that met it** (for a rule: the take is the check; nothing is checked before the learner picks it). It closes only a clear gap: content above the learner's known level in its sub-area. A closed thing always says why and offers the improvisation level test (B), which is the existing adaptive bisection engine over the `lines` and `vocabulary` units. Separately (C), reading and by-ear key coverage moves from "a full-length pass in every key" to "a short key probe item passed in every key + the full-length level item passed in sampled keys", under the frozen pass rule.
+One predicate, `known(ref, learner)`, answers "may this learner use this content now?" for every content prerequisite in the app: an improvisation rule card, a lick in the picker, a by-ear step's prerequisite (EAR_PREREQ), and a Comping or Solo step's Harmony prerequisite (`needs`). It reads three sources in order: the **placed level** of the content's sub-area (a level test or placement: everything at or below it is known), then **practice evidence** (the sub-area's practice level, or a clean take of the thing itself), then **the take that met it** (for a rule: the take is the check; nothing is checked before the learner picks it). It closes only a clear gap: content above the learner's known level in its sub-area. A closed thing always says why and offers the improvisation level test (B), which is the existing adaptive bisection engine over the `lines` and `vocabulary` units. Separately (C), reading and by-ear key coverage moves from "a full-length pass in every key" to "a short key probe item passed in every key + the full-length level item passed in sampled keys", under the frozen pass rule. Coverage in these two sub-areas counts **key signatures**, not keys: a major key and its relative minor are one unit, so there are at most 12 (owner 2026-12-21, §C.1.1). Minor forms and modes are content of a level, never extra coverage units (§C.5).
 
 ## 1. Today (verified 2026-12-21)
 
@@ -149,9 +170,52 @@ Verified (sim §7): every stage's `contentTier` equals its declared `level`, so 
 | **Key probe** | kind slot `kp`: `<family>:kp:<key>:<hands>` (the item grammar `family:kind:key:hands:option`, `exerciseGroup.ts:17-35`); its own `READ_LEVEL` row per level and its own record prefix `<PREFIX>kp:`; one per key of K(L), per sub-area | 2–4 bars (`KEY_PROBE_BARS`), fresh every take, the level's features at the low end of its length band; by ear: a 2–4-bar call | key fluency: key signature, keyboard geography, the key's tonal map | the frozen `itemPass`, **normal path only** (`PassRules { margin: false, retain: false }`): a 2-bar take is far easier to play at 1.2× and a retained sibling would cover a whole fingering group in one sitting, so the one-session paths are off for probes (sim §7: no slower than with them) |
 | **Level item** | key slot `kf`: `<family>:<kind>:kf:<hands>`; its pass record is written with `key: null` and `keyFree: true` at the `freshItemEvidence` home (`progressView.ts:825-847`, which today always writes the drill's key) | full length (the level's length, never shortened), fresh every take, **in a sampled key** | the level skill (length, density, rhythm, hands) | the frozen `itemPass` |
 
-- **Ready**: every key of K_R(L) / K_E(L) covered by a key-probe pass at level ≥ L (`keyCoverage` reads only `kp:` records for fresh sub-areas), **and** the level item passed at L (an explicit check added to `keyGatedReady` for fresh sub-areas), **and** the axis rank as today. **Probe passes never feed the rank:** they are excluded from `axisRankStageA`'s exercises and passes and from `readyAtOf`; the rank and `readyAt` read the level items (and the pool) only. The promotion round is unchanged: 2–3 keys (`roundKeys`), one fresh full-length take each, cold.
+- **Ready**: every **key signature** of K_R(L) / K_E(L) (§C.1.1) covered by a key-probe pass at level ≥ L in either key of the signature (`keyCoverage` reads only `kp:` records for fresh sub-areas), **and** the level item passed at L (an explicit check added to `keyGatedReady` for fresh sub-areas), **and** the axis rank as today. **Probe passes never feed the rank:** they are excluded from `axisRankStageA`'s exercises and passes and from `readyAtOf`; the rank and `readyAt` read the level items (and the pool) only. The promotion round is unchanged: 2–3 keys (`roundKeys`), one fresh full-length take each, cold.
 - The sampled key of a level-item take: the stalest key of K(L), keys new at this level first (`KEY_NEW_FIRST`), never the key of the previous take. Each take's key is logged on the take only; the record has `key: null`, so `recsOf` / `keyLastAt` / `roundKeys` and the retention groups (`exerciseOf`, `fingeringGroupOf`) never see it (tests 8a–8c).
 - A key-probe take outside K(L) banks as an extra key (as today).
+
+### C.1.1 The coverage unit: key signatures (owner decision 2026-12-21, v0.3)
+
+**The rule.** In the fresh sub-areas, `reading`, `melodic` and `harmonic` (`SUB_AREA[sub].fresh`), the coverage unit is the **key signature**. A major key and its relative minor are one unit: C major and A minor are one signature. `sigOf(k) = k.minor ? (k.pc + 3) mod 12 : k.pc`, the pitch class of the signature's major tonic. A signature is covered at L by a key-probe pass at level ≥ L in **either** key of the pair. The other key-based sub-areas (technique, Harmony building and connecting, Solo piano, transposition, Comping, Improvisation) keep **keys**. Their content differs between C major and A minor: fingering, the chords, the target key of a transposition. The owner's decision covers reading and by ear only.
+
+**Why it is sound.** In reading, the signature is what the eye has to know: the same accidentals and the same black keys under the hand. In by ear, C major and A minor use the same seven pitch classes. The tonal centre, which differs, is still trained and measured: the level item and the promotion round sample **keys** (with their mode), never signatures (below), and the weak-key rule (§C.2) stays per key.
+
+**Enharmonic pairs: counted once, spelled by the app's one key-name table.** Units are pitch classes, so F♯ / G♭, C♯ / D♭ and B / C♭ are already one unit each: the same keys on the keyboard and the same sound (owner: enharmonic = same note). The spelling follows `keyNames.ts` (owner 2026-12-14: the six-flat key is G♭), which already pairs each signature consistently:
+
+| Signature pc | Label (major / relative minor) | Accidentals | Never written |
+|---|---|---|---|
+| 1 | D♭ / B♭m | 5 ♭ | C♯ major, A♯ minor (7 ♯) |
+| 6 | G♭ / E♭m | 6 ♭ | F♯ major / D♯ minor (6 ♯) only as the 8+ spelling feature below |
+| 11 | B / G♯m | 5 ♯ | C♭ major, A♭ minor (7 ♭) |
+
+- No board sets a 7-accidental key in sight-reading or aural tests. ABRSM's sight-reading keys stop at B and D♭ major at Grade 8 (Piano 2025 & 2026 syllabus, sight-reading parameters). RCM's playing tests stop at "up to five sharps or flats" (Piano Syllabus 2022, Levels 9–10). So a 7-accidental spelling is never generated.
+- The other spelling of pc 6 (F♯ major, 6 ♯) stays where SIGHT-READING-LADDER §3.4 already puts it: an 8+ reading **feature** ("+ F♯ major"), an enharmonic re-spelling of a covered signature. It is never a second coverage unit.
+- A level's set names the spelling: K_R and K_E list pitch classes, and `keyLabel` spells them. No table changes.
+
+**What changes in code (build step 4, with §C.1).**
+
+| Function | Today | v0.3 |
+|---|---|---|
+| `keySets.ts` | `keyRefs`, `keyId` | + `sigOf(k)`, `sigLabel(sig)` (`MAJOR_KEY_NAMES[sig]` / `MINOR_KEY_NAMES[(sig + 9) mod 12]` + "m"), `sigUnits(sub)` = `SUB_AREA[sub].fresh`. No table changes |
+| `requiredKeys(sub, L)` | the keys of K(L) that the level's content offers | **unchanged** (content, round and grid still need keys). New `requiredSigs(sub, L)` = the distinct `sigOf` of `requiredKeys`, in the set's order |
+| `keyCoverage` | per required key | for a `sigUnits` sub-area: `SubCoverage` gains `unit: 'sig'`, and `required` / `passed` / `missing` hold signatures (`KeyRef` of the major tonic, `minor: false`, flagged `sig: true`). Covered = `keyPassedAt` of either key of the pair (in `keyRefs(sub, L)`) is not null; `at` = the earlier of the two. Per-hand tracking (`hand`) is per signature: a hand is missing only when neither key has it |
+| `keyGatedReady` | the bar's need / have count keys | counts signatures for `unit: 'sig'` subs (the bar reads "signatures left" with the legend) |
+| `roundKeys(sub, L, …)` | 2–3 covered keys, stalest first | `roundKeyCount(requiredSigs.length)`; draws **signatures** (covered, stalest first, the same weights), then for each one the **key** of the pair offered at L that was played longest ago. One round never holds two keys of one signature. The round's takes are still keys (mode and tonal centre) |
+| `keyState` / `keyGrid` | 24 cells | for `sigUnits` subs: 12 signature tiles labelled `sigLabel` ("C / Am"), in circle-of-fifths order, each with the state of its signature. The A.4 mockup gains this grid (legend: required / passed / fading / extra), screenshots at 390 px with the 12-tile grid |
+| Probe selector (§C.4) | one probe per key | one probe per **signature**. Until the signature is covered, the key of the pair with the most `kp` evidence (sticky, so the normal-path pass builds up on one item); ties go to the key in the level's newest content. Once it is covered, review probes alternate the pair's keys offered at L. Item ids stay per key (`<family>:kp:<key>:<hands>`), so the grammar does not change |
+| Weak key (§C.2) | per key | **per key, unchanged**: a weak A minor is probed first even when its signature is covered by C major. Never a blocker |
+| `readingRow`, `progressView` key line | keys | signatures for `sigUnits` subs |
+
+**Required units per level (from `requiredKeys`, run in the §C.6 sim).** Counting the table K(L) gives reading 16 and by ear 18 at L5. The content filter (`requiredKeysOf`: only keys the level's measured content offers) already narrows it:
+
+| Sub-area | L3 keys → sigs | L4 | L5 | L6 | L8 |
+|---|---|---|---|---|---|
+| Reading (table K_R) | 12 → 7 | 12 → 7 | 16 → 9 | 18 → 9 | 20 → 11 |
+| Reading (required, content-filtered) | 7 → 7 | 5 (minors) → 5 | 9 (majors) → 9 | 9 → 9 | **20 → 11** |
+| Melody by ear (required) | **9 → 6** | **13 → 7** | **18 → 10** | 12 → 12 | 12 → 12 |
+| Harmony by ear (required) | **9 → 6** | **13 → 7** | 10 (majors) → 10 | 12 → 12 | 12 → 12 |
+
+Reading never requires pc 6 (G♭ / E♭m: ABRSM never sets F♯ major or E♭ minor), so its ceiling is 11 signatures. Reading L4 and L5, and harmony by ear at L5, require one mode only, so the signature unit changes nothing there. The gain is where a level needs both modes.
 
 ### C.2 A key the learner keeps failing
 
@@ -166,22 +230,80 @@ A key whose last `RECORD_WINDOW` (6) checks of either unit in that key (probes, 
 
 ### C.4 One session
 
-- The selector (the one workout engine: reading slot / by-ear slot) plays: the weak keys and the due keys as **key probes**, up to `PROBE_KEYS_MAX` keys (9, **guess**: about 4–5 minutes at ~15 s a probe with its count-in), 1 probe per key (its cold check) and 3 (`PASS_TAKES`) in a key whose one-session path is open (retention from a passed sibling in its group, `exerciseGroup.ts`), then **the level item**: `LEVEL_TAKES_SESSION` (3, **guess**) full-length takes in sampled keys.
+- The selector (the one workout engine: reading slot / by-ear slot) plays: the weak keys and the due signatures as **key probes** (one key per signature, §C.1.1), up to `PROBE_KEYS_MAX` signatures (9, **guess**: about 4–5 minutes at ~15 s a probe with its count-in), 1 probe per key (its cold check) and 3 (`PASS_TAKES`) in a key whose one-session path is open (retention from a passed sibling in its group, `exerciseGroup.ts`), then **the level item**: `LEVEL_TAKES_SESSION` (3, **guess**) full-length takes in sampled keys.
 - Melody and harmony by ear may share a session: each keeps its own key set and items; one by-ear slot alternates the two, the weaker sub-area first.
 - Length stays the level's: only the probe is short; the level item and the round are full length.
 
-### C.5 Sessions to level, L4 → L5 (sim, §7)
+### C.5 Minor forms and modes (research, v0.3; entry levels are proposals pending the owner)
 
-| Sub-area (keys required at L5) | Learner | Today median (p90) | New median (p90) | New: ready in ≤ 10 sessions |
-|---|---|---|---|---|
-| Reading (9) | p = 0.85 | 21 (25) | 7 (11) | 88% |
-| Reading | p = 0.7 | 26 (32) | 11 (16) | 36% |
-| Harmony by ear (10) | p = 0.85 | 24 (28) | 8 (11) | 90% |
-| Melody by ear (18) | p = 0.85 | 38 (39) | 12 (14) | 16% |
-| any | p = 0.3 | never in 40 | never in 40 (reading: 1 of 50 at 39) | 0% |
+**The owner's question (2026-12-21):** at which level do harmonic and melodic minor, and the modes, enter reading and by ear? And do they multiply the keys a level needs?
 
-- New column = probes on the normal path only (v0.2). The numbers are **for ordering, not promises**: an idealised schedule (§7). Target 6–10: met at the median for reading and harmony; melody by ear (18 keys) is at 12, because 18 keys at 9 a session touch each key every other session. The harness counts a session for an item only with 3 of its own takes (it does not model the app's practice stamps, `measureSession.ts` `SESSION_MIN_TAKES` via `r`), so the sim plays 3 probes per key; in the app 1 probe per key suffices and 18 keys fit one session (~5 min), which would bring melody to about reading's 7–8. Confirm on the calibration accounts (open question 3).
-- The investigator's estimate for today (about 18 reading, 20–36 by ear) agrees with the sim's 21 and 24–38.
+**They never add coverage units.** A minor form or a mode is a **content feature** of a level: a `READ_LEVEL` feature row in reading, a material row in the by-ear generators (AUDIT-BY-EAR §4.4). It is not a key set. A mode is written in its parent signature (D Dorian = C's signature; ABRSM Jazz sets "Dorian on D; Mixolydian on G; C major" side by side at Grade 1), and the harmonic and melodic forms are accidentals inside the minor key's signature. So the 12-signature unit of §C.1.1 holds at every level. A level item in a minor key or a mode samples it as content, and the time to level does not grow with each new form.
+
+**Mapping.** ToneTurn Level N ≈ ABRSM Grade N; L0 = ABRSM Initial / RCM Preparatory (`CALIBRATION-PIANO-GRADES.md`, owner 2026-12-11; ABRSM breaks ties). RCM Level N is read as L N up to RCM 8, and RCM 9–10 as L8 (CALIBRATION marks this "equivalence unverified"). Berklee courses have no grade. Reading Berklee ET2 ≈ L5, ET3 ≈ L6–7 and ET461 ≈ 8+ is **my judgement** (Berklee entrants are roughly Grade 5–8 players), marked low confidence.
+
+**What the boards actually test.** The classical aural tests (ABRSM, Trinity, RCM) ask for **major or minor tonality**, cadences and modulations. None asks the candidate to name a minor form or a mode by ear. Forms appear in scales and theory, modes only in RCM written theory (L8) and in jazz syllabi. So a by-ear entry below means "the calls may use these notes, and the learner reproduces them", never "name the form". Naming stays in the Ear course.
+
+**Sources (verified 2026-12-21, read from the documents themselves unless marked):**
+- [A] ABRSM Piano Practical Grades syllabus 2025 & 2026: sight-reading parameters p. 16, aural tests pp. 45–52, scales per grade. <https://www.abrsm.org/sites/default/files/2024-06/Piano%202025%20&%202026%20Prac%20syllabus%2020240524_access.pdf>
+- [AJ] ABRSM Jazz Piano syllabus Grades 1–5: scales per grade, quick study, aural tests pp. 42–44. <https://www.abrsm.org/sites/default/files/2023-12/jazz-piano-syllabus-grades-1-5.pdf>. ABRSM publishes a Jazz Piano Performance Grades syllabus from 2026, not checked here: <https://www.abrsm.org/sites/default/files/2025-09/Jazz%20Piano%20Performance%20Grades%20Syllabus%20from%202026.pdf>
+- [T] Trinity College London aural test parameters, from 2017. <https://www.trinitycollege.com/resource?id=7400>
+- [R] RCM Piano Syllabus, 2022 Edition: ear tests (playback, chord progressions), sight reading, technical requirements; the appendix note "chord progressions in minor keys should be based on the harmonic minor scale … in Levels 5–6 … i–V–i". <https://teacherportal.rcmusic.com/getattachment/57f3734d-97e5-4777-b67e-4b1111ee31a3/piano-syllabus-2022-edition.pdf>. The 2024 musicianship addendum replaces some Level 5–10 chord-progression requirements and is not checked line by line: <https://teacherportal.rcmusic.com/getattachment/ca8bb6d9-8334-4eef-b876-c8e1f17afaea/rcm-musicianship-addendum-2024.pdf>
+- [RT] RCM Theory Syllabus, 2016 Edition: minor forms by level; Level 8 "diatonic modes: Ionian … Locrian, starting on any pitch". <https://files.rcmusic.com/sites/default/files/files/S44_TheorySyl_2016_ONLINE_RCM_V2_F.PDF>
+- [B2] Berklee Online, Ear Training 2: lessons in order: jazz melodic minor (2–3), harmonic minor (4–5), natural minor (7–8), traditional melodic minor (9–11). <https://online.berklee.edu/courses/ear-training-2>
+- [B3] Berklee College ET-211 Ear Training 3: "solfege in Lydian, Mixolydian, Dorian, and Phrygian modes, mixed modes, and harmonic and melodic minor". <https://college.berklee.edu/node/2270571>. The wording comes from the catalogue search result; the page itself would not load (redirect loop), so confidence is medium. ET-461 Advanced Modal Ear Training: nontraditional and hybrid modes. <https://college.berklee.edu/node/2270646>
+
+**Evidence per item (board level → ToneTurn level):**
+
+| Item | Reading: evidence | By ear: evidence | Disagreement |
+|---|---|---|---|
+| Minor key, first five degrees (the same in all three forms) | [A] D minor from Initial (L0), 5-finger position; [R] A minor from Level 1 sight reading | [R] playback "first three notes of a major or minor scale" from Preparatory B (L0); [AJ] echoes "in a major or minor key or mode" from Grade 1; [T] Grade 2 melody "major or minor key", Grade 3 "identify the tonality"; [A] echoes major-only to Grade 2, "major or minor key" from Grade 3 | **by ear: L0 (RCM) vs L1 (ABRSM Jazz) vs L2 (Trinity) vs L3 (ABRSM classical)** |
+| Natural minor, the whole octave (♭6, ♭7 heard) | [RT] natural form Preparatory–Level 1 (written); [A] out of 5-finger position from Grade 2 (E, G minors) | [A] Grade 3 echoes "within the range of an octave", major or minor; [B2] natural minor taught after harmonic | small |
+| Harmonic minor: the leading note (raised 7th) | [A] Grade 1: "occasional accidentals (within minor keys only)" | tonal minor calls from [A] Grade 3 / [T] Grade 2–3 contain the leading note | none |
+| Harmonic minor: the augmented 2nd (♭6 → ♯7) and V in minor | [RT] Level 2 (natural and harmonic, written); [A] harmonic minor scale at choice from Initial | [R] minor progressions "based on the harmonic minor", i–V–i at Levels 5–6; [A] Grade 6 cadences "in a major or minor key"; [B2] lessons 4–5 | none (reading earlier than ear in all) |
+| Melodic minor, classical (♯6 ♯7 up, ♮ down) | [RT] Level 3 (all three forms ≤ 2 ♯/♭); [A] scales harmonic or melodic at choice G1–G5, both required G6–G8 | no classical board names it; [B2] lessons 9–11 | reading has evidence, by ear none |
+| Melodic minor, jazz (one form up and down; mMaj7, the altered scale's parent) | none in classical syllabi | [B2] taught **first** of the minor forms (lessons 2–3) | jazz only |
+| Dorian, Mixolydian | [AJ] Grade 1 scales "Dorian on D; Mixolydian on G", quick study at sight on the grade's scales; [RT] Level 8 (written, classical) | [AJ] Grade 1 quick study **by ear** on these scales, echoes "in a … mode"; [B3] ET3 | **jazz G1 vs classical L8 (theory only)** |
+| Lydian | [AJ] Grade 3 ("Lydian on B♭"); [RT] Level 8 | [AJ] Grade 3 quick study by ear; [B3] ET3 | jazz G3 vs classical L8 |
+| Phrygian | [RT] Level 8 only | [B3] ET3 only | no grade board at all |
+| Locrian | [RT] Level 8 only | not named in [B3]; ET-461 lists Super Locrian (a melodic-minor mode), not Locrian | no grade board at all |
+
+**Recommendation per item (pending the owner).** "Jazz" = the jazz style focus or track (`style-focus`); classical-only learners take the classical column. App today is from `AUDIT-BY-EAR.md` §4.4 (`melodic`) and `SPEC-SIGHT-READING-LADDER.md` §3.3.
+
+| Item | Reading L | By ear L | App today | Reason | Confidence |
+|---|---|---|---|---|---|
+| Minor, first five degrees | **0** | **2** | reading L0 (Dm, no C♯); melodic L2 (minor pentascale) | Keep both. By ear: three boards (RCM, ABRSM Jazz, Trinity) are at or below L2, and ABRSM classical (G3) is the strictest. L2 is not more lenient than the majority, and the minor pentascale has no form question | high |
+| Natural minor, the whole octave | **2** | **3** | not explicit | reading: ABRSM G2 leaves the 5-finger position; ear: ABRSM G3 octave-range echoes in minor | medium |
+| Harmonic minor: leading note | **1** | **3** | reading L1 (`HARM` raises the 7th) | reading: ABRSM G1 accidentals "in minor keys only". Ear: the first level with full-octave minor calls (ABRSM G3) | high |
+| Harmonic minor: augmented 2nd; V / i–V–i in minor | **3** | **4** melody, **5** harmony | melodic L4 "harmonic minor" | ear melody: keep the app's L4 (ABRSM G4 playback in minor keys). Harmony: RCM i–V–i at L5–6, ABRSM minor cadences G6, so L5 | medium |
+| Melodic minor, classical | **3** | **5** | none | reading: RCM theory L3 has all three forms written. Ear: no board, so one level after the harmonic form's ear entry plus Berklee ET2 (≈ L5). Never a requirement for the level by itself, only content | medium-low |
+| Melodic minor, jazz | **5** (jazz) | **5** (jazz) | jazz lines over m6 / mMaj7 not explicit | Berklee teaches it first among the minor forms, but it belongs with the L5 jazz-line content (chord-tone lines, approach notes) | medium-low |
+| Dorian, Mixolydian | **1** jazz · **8** classical | **2** jazz · **8** classical | technique: Lydian / Mixolydian / Dorian at L4 (CALIBRATION row 4) | jazz: ABRSM Jazz G1 sets both, at sight and by ear. By ear at L2 because minor colour enters there (Dorian is the jazz minor). Classical: only RCM written theory at L8 | high (jazz), medium (classical) |
+| Lydian | **3** jazz · **8** classical | **3** jazz · **8** classical | technique L4 | ABRSM Jazz G3 | high (jazz) |
+| Phrygian | **6** | **6** | none | no grade board; Berklee ET3 (≈ L6–7) | low: app decision |
+| Locrian | **7** | **7** | none | no grade board; in jazz it is the m7♭5 chord scale of the minor ii–V, which by ear meets at L7 (AUDIT-BY-EAR §4.5: ii–V–I rootless, V/V) | low: app decision |
+
+**Dependencies that follow (flag for the owner).**
+1. **Dorian / Mixolydian / Lydian technique sits at L4, but jazz reading and by ear would use them from L1–L3.** Under decision A, a by-ear call whose EAR_PREREQ is `@scale` needs the scale known. Either the jazz track's modal technique steps move to ABRSM Jazz's grades (Dorian and Mixolydian at L1, Lydian at L3), or a modal call's prerequisite reads the reading or by-ear level instead of the scale. My default: move the jazz track's modal scale steps to ABRSM Jazz's grades. That is a calibration change (`CALIBRATION-PIANO-GRADES.md` row 4), so it is the owner's call.
+2. **Probes stay plain.** A key probe (§C.1) is plain major or minor in its signature. Forms and modes go only into level items and rounds, so a probe's pass never depends on a form the level has not reached.
+
+### C.6 Sessions to level, L4 → L5 (sim, §7; re-run for v0.3)
+
+| Sub-area (units at L5: keys → signatures) | Learner | Today median (p90) | v0.2: probes per key | **v0.3: probes per signature** | v0.3 ready in ≤ 10 sessions |
+|---|---|---|---|---|---|
+| Reading (9 → 9) | p = 0.85 | 21 (25) | 7 (9) | **7 (9)** | 98% |
+| Reading | p = 0.7 | 27 (37) | 11 (17) | **10 (15)** | 62% |
+| Harmony by ear (10 → 10) | p = 0.85 | 23 (27) | 7 (9) | **7 (10)** | 96% |
+| Harmony by ear | p = 0.7 | 31 (38) | 12 (19) | **12 (17)** | 36% |
+| Melody by ear (18 → 10) | p = 0.85 | > 40 (17 of 50 ready) | 11 (13) | **7 (10)** | 92% (per key: 26%) |
+| Melody by ear | p = 0.7 | > 40 (0 of 50) | 18 (25) | **12 (17)** | 40% (per key: 2%) |
+| any | p = 0.3 | never in 40 | never in 40 (harmony: 1 of 50) | never in 40 (harmony: 1 of 50) | 0% |
+
+- **v0.3 sim:** a rebuilt scratch harness (`tests/contentPrereq.tmp.test.ts`, deleted after the run; 50 learners a profile, one process, ~40 s). It uses the app's `requiredKeys` for the units and the app's `itemPass` through the harness's LIVE tracker (`ItemPassTracker`). Probes: `PassRules { margin: false, retain: false }`, up to 9 units a session, 3 takes each, the stalest unpassed units first; the key-free level item gets 3 takes a session. Today: 2 keys × 3 full takes a session, all pass paths, but **no retention link between keys**. One session a day at 18:00. Every column comes from this one harness, so they compare with each other.
+- **v0.2's table** (7 (11), 8 (11), 12 (14) for the new design; 21 / 24 / 38 today) came from the deleted v0.2 harness, which modelled retention groups and a slightly different selector. The ordering agrees. Absolute numbers differ by 0–2 sessions at p = 0.85; today's melody differs more because this harness has no retention link.
+- **What signatures change:** only where a level needs both modes. Melody by ear L4 → L5 goes from 11 to 7 sessions at the median (p = 0.85), and from 26% to 92% ready within 10 sessions. That brings melody to reading's and harmony's 7. Reading L4 → L5 and harmony L4 → L5 require one mode at L5, so they are unchanged. Larger gains where both modes are required: L3 and L4 by ear (9 → 6, 13 → 7 units), reading L8 (20 → 11).
+- The numbers are **for ordering, not promises** (§7: an idealised schedule). Target 6–10 sessions: now met at the median by all three sub-areas at p = 0.85. The harness counts a session for an item only with 3 of its own takes, so it plays 3 probes per unit. The app's 1 probe per key is still to confirm on the calibration accounts (open question 3).
+- The investigator's estimate for today (about 18 reading, 20–36 by ear) agrees with the sims.
 
 ## 2. Module × area table
 
@@ -231,10 +353,10 @@ A key whose last `RECORD_WINDOW` (6) checks of either unit in that key (probes, 
 15. **Gaming:** probe farming: probes pass only by the normal 2-session path (margin and retention off), one cold check per key per session, independent checks 20 h apart; probe passes never feed the rank; retaking the level test never keeps the better result for content (A.1); a sloppy p = 0.3 reader never gets ready in 40 sessions (sim); lucky placement: p = 0.3 over-placed by 3+ levels in 14% (gate ≤ 40%); short probes cannot replace length (the level item and the round are full length); quick-check luck on a lick: p = 0.3 enters 58% (A sim) but it is access, not credit (the lick's uses and status are measured on their own).
 16. **Wrongly held back:** placement opens content; texture `acquired` by placement; Harmony `needs` by placement; a mic learner never gets a velocity rule as a probe.
 17. **Constants:** §5.
-18–19a. **Display:** A.4 needs a mockup, then ≥ 1 Hebrew + 1 English screenshot at 390 px (320 for the picker sheet), long rule names ("Dyads in mixed intervals", "Lick every 4 bars"), longest lick names, 18-key grids; nothing breaks mid-word.
+18–19a. **Display:** A.4 needs a mockup, then ≥ 1 Hebrew + 1 English screenshot at 390 px (320 for the picker sheet), long rule names ("Dyads in mixed intervals", "Lick every 4 bars"), longest lick names, 18-key grids, and the 12 signature tiles of reading and by ear ("G♭ / E♭m", §C.1.1); nothing breaks mid-word.
 20. **No two layers:** §9.
 21. **Amendments:** §8; SPECS-INDEX row added.
-22. **Owner principles:** heart-of-the-app (never hold back an advanced player), sessions-not-days, pass-rule-freeze, all-12-keys (coverage kept), never-bare-not-yet (the quick check's miss line), no discouraging zeros, unified engines, exercise fits one screen, level-test rules (one take per step, miss moves on).
+22. **Owner principles:** heart-of-the-app (never hold back an advanced player), sessions-not-days, pass-rule-freeze, all-12-keys (coverage kept: all 12 signatures, every key still sampled by the level item and the round), never-bare-not-yet (the quick check's miss line), no discouraging zeros, unified engines, exercise fits one screen, level-test rules (one take per step, miss moves on).
 
 ## 5. Constants
 
@@ -282,17 +404,18 @@ Scratch test `tests/contentPrereq.tmp.test.ts` (not committed), 50 learners a pr
 
 **A, lick entry:** today `lickPool` admits a lick after one take whatever its verdict (100% for p = 0). New quick check (1 clean in ≤ 2 takes): p = 0 → 0%, 0.3 → 58%, 0.5 → 84%, 0.7 → 92%, 0.9 → 100%. Access only (no credit), so the level gates do not apply; the false-negative cost (holding back a real player) is the one that matters, and p ≥ 0.7 enters in ≥ 92%.
 
-**C, sessions to ready L4 → L5:** §C.5 (full table in the sim output: p = 0.5 reaches ready in 25–37 sessions new, 34–37+ today; p = 0.3 never in 40 sessions, both). Schedule assumptions (idealised; for ordering only): one session a day at 18:00; today 2 keys × 3 full takes a session (the by-key slot plus a topic run; the real round samples 2–3 keys and a topic run can touch more); new: every key up to 9 a session × 3 probes + 3 level-item takes in sampled keys; v0.2 column: probes with `margin` and `retain` off (`PassRules`), through the app's `itemPass`.
+**C, sessions to ready L4 → L5:** §C.6 (v0.3 re-run with signatures there; the v0.2 notes follow: full table in the sim output: p = 0.5 reaches ready in 25–37 sessions new, 34–37+ today; p = 0.3 never in 40 sessions, both). Schedule assumptions (idealised; for ordering only): one session a day at 18:00; today 2 keys × 3 full takes a session (the by-key slot plus a topic run; the real round samples 2–3 keys and a topic run can touch more); new: every key up to 9 a session × 3 probes + 3 level-item takes in sampled keys; v0.2 column: probes with `margin` and `retain` off (`PassRules`), through the app's `itemPass`.
 
 ## 8. Amendments to other specs (when approved)
 
 - **SPEC-LEVEL-TEST-ADAPTIVE §2.3:** instruments gain the area scope, first entry: the improvisation test (B.1). **§3.4 / §3.5:** a `lines` probe carries one rule card of its level (B.2); the rule's measure is logged, never moves the bracket while `TEST_RULE_GATES` is false. **§4.2 item 6:** for `lines` and `vocabulary`, the confirmation is the same stage and rule one tempo step up. **§6.5 What the test feeds:** placement feeds `known` (A.1 source 1).
 - **SPEC-IMPROV-FOLD §2.1:** the picker opens rules up to `max(stage level, known lines level)`; the closed group and the test button (A.4); "A lick every N bars" lists known + available licks and "Learn this lick" (A.3) instead of "shown off, with the reason".
 - **SPEC-LICKS-IN-IMPROV §1:** the pool = licks known by `known` (a clean take or the quick check, own licks), plus available (placed); "played at all" is withdrawn.
-- **SPEC-SIGHT-READING-LADDER §3.4:** ready = key-probe items in every key of K_R(L) + the key-free level item + the axis rank (C.1); the "Cost of the coverage (flag, Q3)" paragraph and its alternative are replaced by C.5. **§3.1:** the item gains the key-probe kind. **§9.2:** the same for K_E and K_T.
-- **AUDIT-BY-EAR §4.8, §4.9:** melodic and harmonic by ear use C (probes = 2–4-bar calls); the two may share a session (C.4).
+- **SPEC-SIGHT-READING-LADDER §3.4:** ready = key-probe items in every key of K_R(L) + the key-free level item + the axis rank (C.1); the "Cost of the coverage (flag, Q3)" paragraph and its alternative are replaced by C.6. **§3.4 table "Count" column:** counts signatures (§C.1.1: 2, 3, 5, 7, 7, 9, 9, 9, 11 at L0–L8; L0's C and D minor are two signatures); K_R itself is unchanged. **§3.1:** the item gains the key-probe kind. **§9.2:** the same for K_E (signatures); K_T keeps keys. **§3.3:** minor forms and modes enter as `READ_LEVEL` features at the levels the owner picks from §C.5.
+- **AUDIT-BY-EAR §4.8, §4.9:** melodic and harmonic by ear use C (probes = 2–4-bar calls); the two may share a session (C.4); their coverage counts signatures (§C.1.1). **§4.4 `melodic` / `harmonic` material rows:** minor forms and modes at the levels the owner picks from §C.5.
+- **CALIBRATION-PIANO-GRADES (owner call, §C.5 dependency 1):** if the jazz-track modal entries are approved, the jazz track's Dorian / Mixolydian scale steps move from L4 to L1 and Lydian to L3 (ABRSM Jazz G1 / G3).
 - **SPEC-LH-FOUNDATIONS §7, §14.2:** a Harmony prerequisite is met also by the placed or practice level of its sub-area (`known`).
-- **SPECS-INDEX:** row added (draft v0.1).
+- **SPECS-INDEX:** row added (draft v0.1); v0.3 row updated.
 
 ## 9. No two layers: what gets deleted (grep proof in the build report)
 
@@ -302,6 +425,7 @@ Scratch test `tests/contentPrereq.tmp.test.ts` (not committed), 50 learners a pr
 - `needs.ts` `needPassed` → `known({kind:'step'})`; `offer/graph.ts` `edgeMet` 'needs' branch calls the same. One rule, three readers.
 - `Drills.tsx` `ruleOpts` local computation → one call to `known`'s learner.
 - Fresh sub-areas' full-length per-key coverage path: the key gate reads probe items; the "Cost of the coverage" fallback in SIGHT-READING-LADDER §3.4 deleted.
+- Fresh sub-areas' per-key **coverage count** (`keyCoverage` / the bar / `readingRow` counting keys for `reading`, `melodic`, `harmonic`) → signatures (§C.1.1). `grep -n "sigUnits" src/engine/practice/keyState.ts` shows the one branch; no second coverage function.
 - `drills/keyIndex.ts:1150` (`keyLearner.cleanTake`, the edge reader) and `keyIndex.ts:1366` (its own `met = cleanTake || levelDone`), and `Drills.tsx:4043` (`needLevel` → `needPassed`): repointed to `known`. `grep -rn "needPassed\|cleanTake?.(\`tech:" src` lists only `known.ts` and the graph's learner adapter.
 - Reversed decisions, said aloud: `offer/graph.ts:298-303` "no edge is met by an area level (not built)" and SPEC-LH-FOUNDATIONS (owner 2026-12-18) "a clean take of the Harmony step opens it" become "a clean take, the level closing, **or the placed / practice level of its sub-area**" (owner decision A, 2026-12-21).
 - `varyAcquired` is not deleted (coach variations keep its rule, A.2) but its local-day test becomes the session test; `grep -n "localDayOf" src/engine/drills/variation.ts` shows no use inside it.
@@ -318,6 +442,7 @@ Scratch test `tests/contentPrereq.tmp.test.ts` (not committed), 50 learners a pr
 7. Stage pin: every stage `contentTier === level`.
 8. Key gate: (a) a `kf` record has `key: null` and is skipped by `recsOf` and `keyLastAt`; (b) `roundKeys` never draws from it; (c) `retentionFor` / `fingeringGroupOf` ignore it; (d) probe passes fill keys but never reach `axisRankStageA` or `readyAtOf`; (e) ready needs keys + the level item; (f) a probe never passes by margin or retention.
 9. Weak key: a key with share < 2/3 over ≥ 3 checks is first in the probe order and the next sample, never a blocker.
+9a. Signatures (§C.1.1): (a) a `kp` pass in A minor covers the C / Am signature for `reading`, `melodic`, `harmonic`, and never for `scales` or `build`; (b) `requiredSigs` at melodic L5 has 10 units, at reading L8 11; (c) pc 6 is one unit labelled "G♭ / E♭m"; no 7-accidental label exists; (d) `roundKeys` never returns two keys of one signature, and returns keys (with mode); (e) the grid of a `sigUnits` sub-area has 12 tiles with a legend; (f) a weak key stays first even when its signature is covered.
 10. Sim gates (the scratch sim turned into `tests/contentPrereqSim.test.ts`): p = 0.3 never ready in 40 sessions; reading p = 0.85 median ≤ 10; level test p = 0.3 over-placement ≤ 40%.
 11. Engine sweep set (CLAUDE.md): practiceNoStall, keySession2.sim, ownTempoSweep, notYetAndZeroSweep, achievementSweep, areaTierSweep, progressSweep, measureSim.
 
@@ -333,7 +458,9 @@ Scratch test `tests/contentPrereq.tmp.test.ts` (not committed), 50 learners a pr
 
 1. **The rule's result in the level test, before the 2027-01-08 shadow review.** Default: logged and shown ("Rules met: 4 of 5"), never moves the placement; after the review, one constant makes it count.
 2. **The learner's own pick of rules on an easy stage.** Default: a placed L7 player may pick any rule up to L7 on any stage (his choice); the engine's own rotation keeps the stage's level, so the load stays right when he does not choose.
-3. **Melody by ear has 18 keys at L5.** Default: up to 9 keys of probes a session (about 4–5 minutes), so about 11 sessions to L5 in the sim; if the calibration accounts show one probe per key is enough (the app's session stamps), all 18 a session, about 7.
+3. **Probes per session.** v0.3 (signatures) brings melody by ear at L5 from 18 units to 10, so up to 9 a session (about 4–5 minutes) gives about 7 sessions in the sim, like reading. Default: keep `PROBE_KEYS_MAX` = 9; confirm on the calibration accounts that one probe per key is enough (the app's session stamps).
+4. **Minor forms and modes: entry levels (§C.5).** Default: the recommended column of §C.5 (minor first five degrees: reading L0 / by ear L2; harmonic minor's leading note L1 / L3; augmented 2nd L3 / L4 (melody), L5 (harmony); classical melodic minor L3 / L5; jazz melodic minor L5 / L5; Dorian and Mixolydian L1 / L2 jazz, L8 classical; Lydian L3 / L3 jazz, L8 classical; Phrygian L6; Locrian L7).
+5. **Jazz-track modal scales in technique (§C.5 dependency 1).** Default: move Dorian / Mixolydian to L1 and Lydian to L3 for the jazz track (ABRSM Jazz), so the by-ear `@scale` prerequisite never blocks a modal call the level offers.
 
 ## 13. Red-team round 1 (fresh-context agent, 2026-12-21): 4 blockers, 7 should, 4 minor, all closed
 
