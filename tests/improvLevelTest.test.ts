@@ -5,7 +5,7 @@
 // the bracket one step at most. Tests reference the constants, never their values.
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
-import { testUnits } from '../src/engine/testUnits';
+import { testEdges, testUnits } from '../src/engine/testUnits';
 import { families, itemTargetBpm } from '../src/engine/drills/plan';
 import { generate } from '../src/engine/drills/generate';
 import { conById, CONSTRAINTS, type ConId } from '../src/engine/drills/variationAxes';
@@ -215,6 +215,11 @@ describe('§B the improvisation test on the one engine', () => {
     expect([c!.step, c!.key, c!.variant]).toEqual([own.step, own.key, own.variant]);
     expect(s.probes.filter((p) => p.confirm).length).toBeLessThanOrEqual(improvUnits.length);
     void NEAR_ACC;
+  });
+  it('B.1: no prerequisite unit before Lines — the stages have no needs rows, and edges into unprobed families ask nothing', () => {
+    const ctx = ctxOf({ edges: testEdges(units) });
+    const st = openLevelTest(IMPROV, ctx, { seed: 's', catalogue: 'c' });
+    expect([...st.queue].sort()).toEqual(improvUnits.map((u) => u.key).sort());
   });
   it('the header line: check n of about m (n counts takes, m never under n)', () => {
     const ctx = ctxOf({ selfLevel: 3 });

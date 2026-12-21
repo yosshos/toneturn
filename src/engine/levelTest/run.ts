@@ -205,6 +205,13 @@ function fixedReason(u: TestUnit): UnitResult | null {
 const unitMap = (ctx: TestCtx): Map<string, TestUnit> => new Map(ctx.units.map((u) => [u.key, u]));
 
 /** §2.3: open a test of a scope. */
+/** The edges into a unit that its probes can meet: an edge into one of its steps counts only when that step's family is one
+ *  of its anchors' (a probe is always an anchor's step, probe.ts pickAnchor / chooseProbe). */
+function probeEdges(u: TestUnit, edges: readonly StepEdge[]): readonly StepEdge[] {
+  const fams = new Set(u.anchors.flatMap((a) => a.families));
+  const off = new Set(u.steps.filter((x) => !fams.has(x.family)).map((x) => x.id));
+  return off.size ? edges.filter((e) => !off.has(e.to)) : edges;
+}
 export function openLevelTest(scope: Scope, ctx: TestCtx, o: { seed: string; catalogue: string }): TestState {
   const inScope = (u: TestUnit): boolean => (scope.kind === 'course' ? true : scope.kind === 'area' ? scope.areas.includes(u.area) : scope.units.includes(u.key) || scope.units.includes(u.sub));
   const scoped = ctx.units.filter(inScope);
@@ -220,7 +227,9 @@ export function openLevelTest(scope: Scope, ctx: TestCtx, o: { seed: string; cat
   if (scope.kind !== 'course') {
     const um = unitMap(ctx);
     for (const u of order) {
-      for (const pk of prereqUnits(ctx.units, ctx.edges, u.key)) {
+      // SPEC-CONTENT-PREREQ B.1: only an edge into a step the unit can probe (its anchors' families) asks its prerequisite
+      // first — the improvisation units probe the stages alone (k-istage has no needs rows), so no Scales take before Lines
+      for (const pk of prereqUnits(ctx.units, probeEdges(u, ctx.edges), u.key)) {
         const p = um.get(pk);
         if (!p || inScope(p) || queue.includes(pk) || !isTested(p) || ctx.known(pk) !== null) continue;
         const startL = ctx.known(u.key) ?? ctx.knownArea(u.area) ?? ctx.selfLevel ?? 1;
