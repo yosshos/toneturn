@@ -202,6 +202,17 @@ describe('wiring (Pieces.tsx)', () => {
     expect(p).toMatch(/const sum = summarise\(cur\.pl, cur\.fl, s\);/);
     expect(p).toMatch(/const back = \(\) => \(dropFrame\(\), summary \|\| !hasTakes\(\) \? leave\(\) : endSession\(\)\)/); // Back also drops the held take frame (Pause keeps it, 12-18)
   });
+  it('owner 2026-12-21: Pause and Resume are ONE kit button in one place; Pause drops the marks this screen holds', () => {
+    // one toggle (the same element in the tree for both states), never a Pause up top and a second Resume button elsewhere
+    expect(p).toMatch(/const toggleBtn = paused \? \(/);
+    expect(p.match(/data-piece-toggle=/g)).toHaveLength(2);
+    expect(p.match(/&& pauseBar\}/g)).toHaveLength(1); // the bar is placed once: not again in the paused slot
+    expect(p).not.toMatch(/<button className="btn (primary )?pc-(pause|resume)"/);
+    expect(p).toMatch(/\{paused && !pausedFrame && endBtn\}/);
+    // Pause clears what the screen HOLDS (the staff's "cleared" view forgets on the restart's focusKey, so Resume brought them back)
+    const pauseFn = p.slice(p.indexOf('const pause = () => {'), p.indexOf('const resume = () => {'));
+    for (const s of ['clearMarksNow()', 'setMarks(undefined)', 'setPlayed(undefined)', 'setLive(undefined)', 'setPlayedLive(undefined)']) expect(pauseFn).toContain(s);
+  });
   it('review r1: Space / Esc pause the wait pass too; nothing non-take shows under the Paused screen', () => {
     expect(p).toMatch(/const busy = running \|\| waiting \|\| talking \|\| \(untimed && wait\);/);
     expect(p).toMatch(/\{paused \? null : ft\.memory \? \(/);

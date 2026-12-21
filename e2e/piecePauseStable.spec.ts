@@ -11,35 +11,48 @@ const box = (page: Page) =>
     return { top: Math.round(r.top), h: Math.round(r.height), share: r.height / innerHeight, taking: document.documentElement.hasAttribute('data-taking'), sh: document.documentElement.scrollHeight, ih: innerHeight };
   });
 
-for (const lang of ['he', 'en'] as const)
-  test(`piece take: pause and resume do not move the score (${lang} 390)`, async ({ page }) => {
+const tog = (page: Page) => page.locator('[data-piece-toggle]').boundingBox();
+/** The inline-end edge (the button hangs from it: right in English, left in Hebrew). */
+const endEdge = (b: { x: number; width: number }, lang: string) => Math.round(lang === 'he' ? b.x : b.x + b.width);
+for (const [lang, w, h] of [['he', 390, 844], ['en', 390, 844], ['en', 1280, 800]] as const)
+  test(`piece take: pause and resume do not move the score (${lang} ${w})`, async ({ page }) => {
     test.setTimeout(300_000);
     await stubMidi(page);
     await seedLearner(page, lang);
     const [id] = await preparePieces(page, lang, ['minuet-g-anh114']);
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize({ width: w, height: h });
     await page.goto(`/?lang=${lang}#/repertoire/score/${encodeURIComponent(id)}`);
     await page.reload();
     const entry = page.locator('[data-session-frame="entry"]');
     await expect(entry.or(page.locator('[data-piece-practice]')).first()).toBeVisible({ timeout: 60_000 });
     if (await entry.count()) await entry.getByRole('button').last().click();
     await expect(page.locator('[data-piece-practice]')).toBeVisible({ timeout: 60_000 });
-    const shot = (n: string) => page.screenshot({ path: `docs/ps-shots/pause-${n}-${lang}-390.png` });
+    const shot = (n: string) => page.screenshot({ path: `docs/ps-shots/pause-${n}-${lang}-${w}.png` });
     await page.locator('[data-drill-play]').click();
     await expect(page.locator('html[data-taking]')).toHaveCount(1, { timeout: 60_000 });
     await page.waitForTimeout(400);
     await shot('1-running');
     const running = await box(page);
+    const tRun = await tog(page);
     await page.locator('[data-piece-pause]').click();
     await expect(page.locator('[data-piece-paused]').or(page.locator('[data-piece-resume]')).first()).toBeAttached();
     await page.waitForTimeout(300);
     await shot('2-paused');
     const paused = await box(page);
+    const tPaused = await tog(page);
+    // owner 2026-12-21: ONE toggle button in ONE place: Pause becomes Resume where it stood (top / inline-end edge, same line)
+    await expect(page.locator('[data-piece-toggle]')).toHaveCount(1);
+    await expect(page.locator('[data-piece-toggle]')).toHaveAttribute('data-piece-toggle', 'paused');
+    expect(tPaused!.y, 'Resume sits where Pause was').toBe(tRun!.y);
+    expect(endEdge(tPaused!, lang), 'and keeps the same end edge').toBe(endEdge(tRun!, lang));
     await page.locator('[data-piece-resume]').click();
     await expect(page.locator('[data-piece-pause]')).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(300);
     await shot('3-resumed');
     const resumed = await box(page);
+    const tResumed = await tog(page);
+    expect(tResumed!.y).toBe(tRun!.y);
+    expect(endEdge(tResumed!, lang)).toBe(endEdge(tRun!, lang));
     console.log(JSON.stringify({ running, paused, resumed }));
     expect(paused.taking, 'the paused screen keeps the take frame').toBe(true);
     expect(paused.top, 'the score does not move on Pause').toBe(running.top);
