@@ -8,6 +8,7 @@
 // mastery, the round's pass) are unchanged. The one remaining gap is the sparse-area
 // rule (fewer than 3 exercises passed at the tier: SKILLS-FIX §1.2 supply), documented and not caused by combinations.
 import { describe, expect, it } from 'vitest';
+import '../src/engine/topics';
 import { areasOf } from '../src/engine/areaMap';
 import { composeColdRound, type ColdCand } from '../src/engine/areaRound';
 import { comboId } from '../src/engine/drills/expr';
@@ -15,7 +16,10 @@ import { familyById, itemTargetBpm, levelDrills } from '../src/engine/drills/pla
 import { DEFAULT_DRILL_SETTINGS, type FamilyId, type ItemState } from '../src/engine/drills/types';
 import { courseAreas, instrumentExercises, type AreaRow } from '../src/engine/progressView';
 import { ROUND_TAKES } from '../src/engine/promotion';
-import { passItems } from './pmFixtures';
+import { SUB_AREAS, type PianoSubId } from '../src/engine/subAreas';
+import { stepsOfSub } from '../src/engine/subAreaLevels';
+import { familyOfLevel } from '../src/engine/testPlacement';
+import { levelIdx, passItems } from './pmFixtures';
 
 const H = 3600_000;
 const now = Date.UTC(2026, 11, 14, 12);
@@ -27,6 +31,29 @@ function plainPass(id: string): Record<string, ItemState> {
   const fam = id.replace(/-\d+$/, '');
   return passItems(fam, familyById(fam as FamilyId)!.levels.findIndex((l) => l.id === id), 12);
 }
+/** Owner 2026-12-20 (area-level-min-rule): an area reaches a level only when every sub-area required by then holds it too, so a
+ *  learner "ready" on an area's cells must have earned its sub-areas first. Each gating sub-area of `area` is earned here by
+ *  plain passes (12 keys) of its steps at Level `from` and above (a sub-area level is credited down from higher passes), and of
+ *  its steps on other areas' rows at any level. No step of the area's own pool is passed below `from`, so the pool gains no
+ *  plain exercise at the low tiers and the edge under test (the only tier-t candidates are combination cells) is kept. */
+function subsEarned(area: string, own: readonly { id: string }[], from = 4): Record<string, ItemState> {
+  const inPool = new Set(own.map((e) => e.id));
+  let out: Record<string, ItemState> = {};
+  for (const s of SUB_AREAS) {
+    if (s.area !== area || !s.gates) continue;
+    for (let t = 0; t <= 8; t++) {
+      for (const id of stepsOfSub(s.id as PianoSubId, t)) {
+        if (t < from && inPool.has(id)) continue;
+        const fam = familyOfLevel(id);
+        const i = fam ? levelIdx(fam, id) : -1;
+        if (fam && i >= 0) out = { ...out, ...passItems(fam, i, 12) };
+      }
+    }
+  }
+  return out;
+}
+const touchSubs = subsEarned('touch', touchEx);
+const timeSubs = subsEarned('time', timeEx);
 /** A combination item of a base level: `n` clean takes at `ratio` × the base target, spread over `sessions` sessions. */
 function combo(fam: string, lvN: number, suffix: string, ratio: number, sessions: number, n: number): Record<string, ItemState> {
   const d = levelDrills(familyById(fam as FamilyId)!.levels[lvN], DEFAULT_DRILL_SETTINGS.keyOrder)[0];
@@ -47,7 +74,7 @@ function composes(row: AreaRow): boolean | null {
 describe('the cell stall: ready on cells, no composable round', () => {
   // two Touch values on one scale item, plus a third unit: three cells, two combination items, one plain pass at the tier
   const cells = { ...combo('scales', 4, ':x-artic-portato:x-loud-mp', 1, 2, 4), ...combo('scales', 5, ':x-loud-f', 0.9, 2, 4) };
-  const learner = { ...passItems('scales', 4, 3), ...passItems('scales', 5, 3), ...plainPass('control-17'), ...plainPass('control-18'), ...cells };
+  const learner = { ...passItems('scales', 4, 3), ...passItems('scales', 5, 3), ...plainPass('control-17'), ...plainPass('control-18'), ...cells, ...touchSubs };
   it('reproduced: before the fallback the mastered items alone leave fewer than 3 candidates', () => {
     const row = courseAreas('keys', { items: learner, now }).find((a) => a.area === 'touch')!;
     expect(row.round?.pool).toBeDefined();
@@ -76,7 +103,7 @@ describe('principle: no learner state makes a required Touch or Time round un-co
     let atEdge = 0;
     const bad: string[] = [];
     for (let n = 0; n < 300; n++) {
-      let items: Record<string, ItemState> = {};
+      let items: Record<string, ItemState> = { ...touchSubs, ...timeSubs };
       const P = Math.min(1, rnd() * 1.3);
       for (const e of [...touchEx, ...timeEx]) if (rnd() < P * (e.tier <= 3 ? 1 : 0.85)) items = { ...items, ...plainPass(e.id) };
       for (const [f, l] of BASES) if (rnd() < 0.8) items = { ...items, ...passItems(f, l, 3) };
@@ -101,9 +128,9 @@ describe('principle: no learner state makes a required Touch or Time round un-co
     expect(served).toBeGreaterThan(400);
     expect(atEdge).toBeGreaterThan(0); // the sim really reaches the edge
     expect(bad).toEqual([]);
-  });
+  }, 120_000);
   it('the offer is a real drill of the base, on its own item, clean conjunctive over its values', () => {
-    const learner = { ...passItems('scales', 4, 3), ...plainPass('control-17'), ...plainPass('control-18'), ...combo('scales', 4, ':x-artic-portato:x-loud-mp', 1, 2, 4), ...combo('scales', 5, ':x-loud-f', 0.9, 2, 4) };
+    const learner = { ...touchSubs, ...passItems('scales', 4, 3), ...plainPass('control-17'), ...plainPass('control-18'), ...combo('scales', 4, ':x-artic-portato:x-loud-mp', 1, 2, 4), ...combo('scales', 5, ':x-loud-f', 0.9, 2, 4) };
     const row = courseAreas('keys', { items: learner, now }).find((a) => a.area === 'touch')!;
     for (const c of (row.round?.pool?.cands ?? []).filter((x) => x.exerciseId.startsWith('cell:'))) {
       expect(c.drill.goal.expr?.length).toBeGreaterThan(0);
