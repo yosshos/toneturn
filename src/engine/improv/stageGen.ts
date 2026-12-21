@@ -769,9 +769,10 @@ export function lhCompTake(d: Drill, learner: LhLearner, take: LhTakeCtx, profil
   if (d.spec.family !== STAGE_FAMILY || d.spec.kind !== 'is-stage' || !g0) return d;
   const st = STAGES[(d.spec.option ?? 0) % STAGES.length];
   if (st.lh === 'none' || d.spec.tune?.lh || (g0.constraints ?? []).some((c) => HAND_CARDS.has(c.card))) return d;
-  const { tier: _t, frontier: _f, ...comp } = lhRungFor({ level: stagePlayLevel(st) }, take, learner, profile);
+  // (lhRungFor's `frontier` is a boolean beside the rung; the spec keeps the mark only when it is set)
+  const { tier: _t, frontier, ...rung } = lhRungFor({ level: stagePlayLevel(st) }, take, learner, profile);
   void _t;
-  void _f;
+  const comp: LhComp = frontier ? { ...rung, frontier: true } : rung;
   if (d.spec.lhComp && JSON.stringify(d.spec.lhComp) === JSON.stringify(comp)) return d;
   const g = genImprovStage({ ...d.spec, lhComp: comp });
   const { split: _s, lhFree: _l, lh: _h, ...stage0 } = g0;

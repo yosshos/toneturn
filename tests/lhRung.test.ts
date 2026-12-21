@@ -161,6 +161,11 @@ describe('3. the 63 stages keep their item ids; the rung is not in the id', () =
     expect(t.spec.lhComp).toMatchObject({ v: 'V4' });
     expect(t.notes.filter((n) => n.hand !== 'L')).toEqual(d.notes.filter((n) => n.hand !== 'L'));
     expect(t.goal.stage!.lh).toMatchObject({ v: 'V4', why: 'level' });
+    // a take serves the frontier, marked for the brief
+    const f = lhCompTake(d, learner({ lhharmony: 4, bass: 4 }), TAKE);
+    expect(f.spec.lhComp).toMatchObject({ v: 'V5', frontier: true });
+    expect(f.goal.stage!.lh).toMatchObject({ v: 'V5', frontier: true });
+    expect(lhBrief(f.goal.stage!.lh!, PIANO_LH).frontier?.en).toBe('new for your left hand');
     // the same rung again: the same drill (no regeneration)
     expect(lhCompTake(t, learner({ lhharmony: 4, bass: 4 }), { kind: 'round' })).toBe(t);
     // a hand rule's take keeps the rule's left hand; a stage with none, a tune's written LH: as they were
