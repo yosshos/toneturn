@@ -2,7 +2,7 @@
 // graded take (`kind`, `key`, `wrong`=1 one wrong note in the 2nd chord) as the review / the live layer draw it; wait: a
 // wait-mode pass over bars `from`..`to` of a piece played right; take&review=1: the take review under the staff, its
 // first fault named and its Why? sheet — `at=mid` puts the wrong key on the chord's middle note): the performance marks on the real
-// shared staff (DrillStaff → NoteStaff for a reading item, ScoreView for a library piece) with the "Marks" legend, for
+// shared staff (ScoreView: ReadingStaff for a reading item, staff part 3; a library piece; DrillStaff for a technique drill) with the "Marks" legend, for
 // screenshots (owner 2026-12-12). Not in the app's flow.
 import { useEffect, useMemo, useState } from 'react';
 import { DrillScore } from '../Drills';
@@ -19,6 +19,7 @@ import { ladderDrill, type Stage } from '../../engine/reading/ladder';
 import { K_READ_LEVEL } from '../../engine/reading/phraseMarks';
 import { libraryItem, loadLibraryPiece } from '../../content/classicalLibrary';
 import { DrillStaff } from '../DrillTake';
+import { ReadingStaff, readsOnScore } from '../ReadingStaff';
 import { ScoreLegend, ScoreView } from '../ScoreView';
 import { catalog } from '../../engine/drills/generate';
 import { analyzeTake, expTimeMs } from '../../engine/drills/analyze';
@@ -138,7 +139,7 @@ export function MarksGallery() {
       {part === 'reading' && (
         <div className="drill-run" style={{ display: 'grid', gap: 8 }}>
           <h2 style={{ margin: 0, fontSize: 17 }}>{drill.title[lang]}</h2>
-          <DrillStaff drill={drill} lang={lang} />
+          <ReadingStaff drill={drill} lang={lang} />
         </div>
       )}
       {(part === 'take' || part === 'live') && <TakePart />}
@@ -165,7 +166,13 @@ function TakePart() {
   return (
     <div className="drill-run" style={{ display: 'grid', gap: 8 }}>
       <h2 style={{ margin: 0, fontSize: 17 }}><BidiText text={t.drill.title[lang]} /> · {part === 'live' ? (lang === 'he' ? 'בזמן הנגינה' : 'live') : lang === 'he' ? 'אחרי הנגינה' : 'review'}</h2>
-      {part === 'live' ? <DrillStaff drill={t.drill} lang={lang} live={t.live} /> : <DrillStaff drill={t.drill} lang={lang} result={t.result} />}
+      {readsOnScore(t.drill) ? (
+        part === 'live' ? <ReadingStaff drill={t.drill} lang={lang} live={t.live} /> : <ReadingStaff drill={t.drill} lang={lang} result={t.result} />
+      ) : part === 'live' ? (
+        <DrillStaff drill={t.drill} lang={lang} live={t.live} />
+      ) : (
+        <DrillStaff drill={t.drill} lang={lang} result={t.result} />
+      )}
       {part === 'take' && q.get('review') === '1' && <TakeReview drill={t.drill} m={t.result} lang={lang} onAgain={() => undefined} onNext={() => undefined} />}
     </div>
   );

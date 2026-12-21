@@ -143,16 +143,18 @@ describe('drill staff parity: the take features (what ScoreView has, what the mo
     ['labels under the heads (fingering, the note played)', /opts\.labels\?\.get/],
     ['the playhead by the real onsets against the drawn box', /cursorPos\(geo, bars, b\)/],
     ['hands together: both hands in one system, bar lines aligned by construction (the width sync)', /StaveConnector\.type\.SINGLE_RIGHT/],
+    ['the count-in cue: the first heads pulse (cue; staff part 3, sight-reading)', /setAttribute\('data-cue', '1'\)/],
+    ['a lead sheet\'s chord symbols over the top staff, each over its onset (chordRow; staff part 3)', /opts\.chordRow && hand === 'R'/],
+    ['mixed meters: the timeline\'s bars and signatures (drillPiece via staffLines; staff part 3)', /addTimeSignature/],
   ];
   for (const [what, re] of has) it(`ScoreView has: ${what}`, () => expect(sv).toMatch(re));
 
   // Not in ScoreView yet: each is drawn by NoteStaff today (src/ui/NoteViews.tsx); the drill take stays on NoteStaff until
   // every line below is a passing check above.
   it.todo('timing ticks (devs + win: the tick\'s length off the click), and the last take\'s ticks faded under them (prior)');
-  it.todo('the count-in cue: the first head pulses (cue)');
   it.todo('the preview lights the sounding heads in their hand\'s tone (lit, SPEC-PLAYBACK-VISUAL)');
   it.todo('extras: a small ✕ above the staff where a note not in the score was played');
-  it.todo('the chord row over the top staff (StaffChord: symbol over its onset, now-chord, role dots)');
+  it.todo('the chord row\'s now-chord and role dots (StaffChord; the symbols over their onsets are done: chordRow)');
   it.todo('touch marks under the heads (MEASUREMENT-AUDIT)');
   it.todo('faded look-ahead lines while a take runs (ahead), and the paged line window (useLineWindow)');
   it.todo('the drill\'s fit: one screen at 320 / 390 (usePhoneFit) and the wide-screen fit (useStaffRoom, fitBars)');

@@ -250,7 +250,13 @@ function StaffScore({
   clef: staffClef,
   labels,
   perc,
+  cue = false,
+  chordRow = false,
 }: {
+  /** The count-in is running: the first head of the range pulses (the drill take's cue, SPEC-PLAYBACK-VISUAL). */
+  cue?: boolean;
+  /** Write the piece's chord symbols over the top staff (a lead sheet read from the staff). */
+  chordRow?: boolean;
   /** A one-line percussion staff (PercLook): a rhythm lesson's line. */
   perc?: PercLook;
   /** A label under a note's head, by Piece.notes index (a lesson's lookup names, a phrase's degrees): help, never graded. */
@@ -370,7 +376,7 @@ function StaffScore({
         const el = ref.current;
         if (cancelled || !el) return;
         el.innerHTML = '';
-        const geo = drawScore(VF, el, piece, bars, perLine, octaveClef, units, repeats ? from : null, { timeSig, grand, clef: staffClef, labels, perc });
+        const geo = drawScore(VF, el, piece, bars, perLine, octaveClef, units, repeats ? from : null, { timeSig, grand, clef: staffClef, labels, perc, chordRow });
         // a card's line: the box cropped to the drawn music as the line staff cropped it (staffBox: the plain box, grown to
         // hold a far ledger note), so the heads keep their size under the screen's height cap (no overlay reads this box)
         if (look === 'card') cropCard(el.querySelector('svg'), geo, grand);
@@ -392,7 +398,7 @@ function StaffScore({
     // Owner 2026-12-04 ("in the no-tempo stage the cursor lags behind what I play"): the marks used to be drawn into the
     // score, so every note played in wait mode (a new 'ok' mark) redrew the whole piece with VexFlow — the main thread
     // busy for each key, the next keys and the cursor waiting behind it. The marks are painted on the drawn notes now.
-  }, [piece, from, last, perLine, octaveClef, units, repeats, timeSig, grand, staffClef, look, labelKey, perc]);
+  }, [piece, from, last, perLine, octaveClef, units, repeats, timeSig, grand, staffClef, look, labelKey, perc, chordRow]);
 
   // Owner 2026-12-04: the system being played and the WHOLE next one fit the box (both staves of a grand staff) — the
   // drawing a little narrower (smaller) where the box is too low for two systems at full width. The follow scroll puts
@@ -525,6 +531,19 @@ function StaffScore({
       } else if (n.dataset.along) delete n.dataset.along;
     });
   }, [markKey, liveKey, geo, greyHand]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the count-in cue: the heads of the range's first onset (the asked hand's) pulse while the count-in runs
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !geo) return;
+    const due = piece.notes.filter((n) => n.bar >= from && n.bar <= last && n.hand !== greyHand);
+    const first = cue && due.length ? Math.min(...due.map((n) => n.start)) : null;
+    el.querySelectorAll<SVGElement>('[data-ni], [data-hi]').forEach((n) => {
+      const own = (n.dataset.hi ?? (n.dataset.niHeads ? '' : (n.dataset.ni ?? ''))).split(' ').filter(Boolean).map(Number);
+      const on = first !== null && own.some((i) => piece.notes[i]?.hand !== greyHand && Math.abs((piece.notes[i]?.start ?? -1) - first) < 1e-6);
+      if (on) n.setAttribute('data-cue', '1');
+      else n.removeAttribute('data-cue');
+    });
+  }, [cue, geo, greyHand]); // eslint-disable-line react-hooks/exhaustive-deps
   // a new take or a restart: back to the start of the practiced range (owner: on restart the score stayed at the end)
   // 2026-12-11 screenshot review ("bars 9–10" in the header, bars 1–2 on the score): at once, before the frame is painted
   // — a smooth glide started at the top of the piece and showed its first bars under a header naming others (on opening,
@@ -1008,7 +1027,7 @@ function scrollBox(box: HTMLElement, top: number, instant = false) {
   else box.scrollTop = top;
 }
 
-function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, octaveClef = false, units?: number, signsFrom: number | null = null, opts: { timeSig?: boolean; grand?: boolean; clef?: Clef2; labels?: ReadonlyMap<number, string>; perc?: PercLook; ottRoom?: OttRoom } = {}): ScoreGeometry {
+function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, octaveClef = false, units?: number, signsFrom: number | null = null, opts: { timeSig?: boolean; grand?: boolean; clef?: Clef2; labels?: ReadonlyMap<number, string>; perc?: PercLook; ottRoom?: OttRoom; /** Write `piece.chords` over the top staff (a lead sheet). */ chordRow?: boolean } = {}): ScoreGeometry {
   const perc = opts.perc;
   // the key in force on each bar (a key change draws its new signature where it happens; the spelling and the accidentals
   // inside a bar follow that bar's own key)
@@ -1201,7 +1220,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
         let curClef: Clef2 = clefNow[hand];
         const barStart = piece.bars[b.index]?.start ?? 0;
         let prevPerf: ItemPerf | undefined;
-        const notes = evs.map((e) => {
+        const notes = evs.map((e, j) => {
           // a clef change (voice 1 draws it; voice 2 follows the staff's clef)
           const ec = clefOfEv(e, hand) ?? curClef;
           if (ec !== curClef && stem !== -1) ticks.push(new VF.ClefNote(ec, 'small') as unknown as InstanceType<VF['StaveNote']>);
@@ -1221,6 +1240,17 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
           if (lab) {
             measureLabelGlyphs(VF.TextFormatter as unknown as VfTextFormatterApi, lab);
             sn.addModifier(new VF.Annotation(lab).setVerticalJustification(VF.Annotation.VerticalJustify.BOTTOM), 0);
+          }
+          // a lead sheet's chord symbols (opts.chordRow): over the top staff, on the item where each chord starts (or the
+          // item sounding there), the first voice only
+          if (opts.chordRow && hand === 'R' && stem !== -1 && piece.chords?.length) {
+            const at0 = barStart + e.at;
+            const at1 = evs[j + 1] ? barStart + evs[j + 1].at : barStart + b.beats;
+            const sym = piece.chords
+              .filter((c) => c.bar === b.index && (piece.bars[c.bar]?.start ?? 0) + c.at >= at0 - 1e-6 && (piece.bars[c.bar]?.start ?? 0) + c.at < at1 - 1e-6)
+              .map((c) => c.sym)
+              .join(' ');
+            if (sym) sn.addModifier(new VF.Annotation(sym).setVerticalJustification(VF.Annotation.VerticalJustify.TOP), 0);
           }
           // an ornament sign (the notes it stands for are the take's notes)
           if (e.orn && !rest) {

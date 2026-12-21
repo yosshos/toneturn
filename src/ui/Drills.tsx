@@ -330,6 +330,7 @@ import { byEarDrill, chartOnlyHidden, chartStep, defaultChannel, hiddenHeard, RE
 import { aboveClosedTempo, channelOfMode, courseOfInstrument, fadeable, memoryOpenOf, READING_FAMILY, rhythmDrill, sightForToday, staffFade, type GateInput } from '../engine/channelPlan';
 import type { Fade } from '../engine/presentation'; // phase 6: channels, visible
 import { FadedScore } from './FadedScore';
+import { ReadingStaff, readsOnScore } from './ReadingStaff';
 import { ChannelStrip, type RunChan } from './ChannelStrip';
 import { keyMatrix, matrixShapeSteps, matrixSummary, type MatrixCell, type MatrixView } from '../engine/drills/keyMatrix';
 import { planFamily, rungMinutes, weekKeyFromMatrix, whyCounts, type PlanCell } from '../engine/drills/todayPlan';
@@ -535,6 +536,8 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
   // the symbol mode of a chart item: the chord chart with Extensions and Show notes (a from-symbols step, or a written
   // Harmony item given as names: its notes start hidden)
   if (isFromSymbols(drill) || (mode === 'symbol' && drill.chart?.length && !isGuitarDrill(drill) && !chartOnlyHidden(drill))) return <SymbolsScore drill={drill} ds={ds} result={result} beat={beat} lang={lang} live={live} loop={loop} cue={cue} prior={prior} hidden={mode === 'symbol' && !isFromSymbols(drill)} />;
+  // sight-reading (staff part 3): the one shared staff renderer, ScoreView, as pieces use it
+  if (readsOnScore(drill)) return <ReadingStaff drill={drill} result={result} live={live} beat={beat} cue={cue} fingering={ds.showFingering} lang={lang} />;
   // the staff (owner Q8, 2026-12-18: the keyboard under the staff is gone; the fingering shows on the staff)
   if (!isGuitarDrill(drill)) return <DrillStaff drill={drill} fingering={ds.showFingering} result={result} beat={beat} live={live} lang={lang} cue={cue} prior={prior} roles={roles} />;
   // AUDIT-6 TAB reading: show 'tab' draws TAB only, whatever the player's view.
@@ -2834,7 +2837,9 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   };
   // SPEC-SIGHT-READING-LADDER §4 / §8: a reading item is served as the learner's current stage in its key (a, b, then c;
   // reading/stages.ts) — never in a round (its takes are salted stage-c takes) or at the target (a checkpoint)
-  const staged = (d: Drill): Drill => (atTarget || !d ? d : servedReadingDrill(d, { ...items, ...local.current }));
+  // (dev preview, never in a build: `window.__readStageC` serves the timed stage at once, for the reading screenshots and e2e)
+  const devStageC = import.meta.env.DEV && typeof window !== 'undefined' && !!(window as unknown as { __readStageC?: boolean }).__readStageC;
+  const staged = (d: Drill): Drill => (!d || atTarget ? d : devStageC ? (d.spec.stage ? generate({ ...d.spec, stage: undefined }) : d) : servedReadingDrill(d, { ...items, ...local.current }));
   const freshRun = useRef(Date.now().toString(36));
   const freshFreeze = useRef<{ k: string; base: Drill; d: Drill } | null>(null);
   // SPEC-SIGHT-READING-LADDER §1.3: a salted reading take shows a library excerpt in its key when one is left (never an
@@ -4070,7 +4075,10 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       const n = ++hfMiss.current;
       const ml = missLine(smLine);
       if (n < 3) return hfSchedule(RUN_LINES.noRush(ml), false, redo);
-      return hfSchedule(RUN_LINES.comeBack(), false, () => go(i + 1, true));
+      // the move-on of a free stage too (staff part 3: sight-reading hands-free): a fresh item at the end of its list goes
+      // on with another passage by itself (listTail), never "that is the list" and a Play click
+      const { tail: stageTail, passage: stagePassage } = listTail(queue[i + 1]?.title, isFreshCall(drill.spec));
+      return hfSchedule(RUN_LINES.comeBack(stageTail), false, stagePassage ? () => ((hfMiss.current = 0), redo()) : () => go(i + 1, true));
     }
   };
   // Piano fingering on the score: the review's "Other fingering?" and (the switch on) the next-key finger.

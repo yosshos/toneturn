@@ -7,12 +7,19 @@
 
 import type { Drill, ExpNote, Hand } from '../drills/types';
 import { alongOf, oneHandOf } from '../drills/otherHand';
-import type { Piece, PieceNote } from '../piece/score';
+import type { Piece, PieceBar, PieceChord, PieceNote } from '../piece/score';
 import { fifthsOfKey } from './linePiece';
 import type { PitchClass } from '../pitch';
+import { hasTimeline, staffLines } from '../drills/timeline';
+import { chartChords } from '../chordSpots';
 
 const OPP: Record<Hand, Hand> = { R: 'L', L: 'R' } as Record<Hand, Hand>;
 const r6 = (x: number) => Math.round(x * 1e6) / 1e6;
+/** A bar's written signature ('5/8') as [beats, unit]. */
+const sigOf = (t: string): [number, number] => {
+  const [a, b] = t.split('/').map(Number);
+  return [a || 4, b || 4];
+};
 
 /** A drill's key signature name ('C', 'Eb', 'F#') as the tonic the staff writes its signature for (DrillStaff's keyName). */
 export function drillKeyPc(sig: string): PitchClass | null {
@@ -68,13 +75,27 @@ export function drillPiece(d: Drill): DrillPiece {
   const end = Math.max(per, ...notes.map((n) => n.start + n.dur));
   const count = Math.max(1, Math.ceil(end / per - 1e-6));
   const sig: [number, number] = d.pulse === 8 ? [d.meter, 8] : [d.meter || 4, 4];
-  for (const n of notes) n.bar = Math.max(0, Math.min(count - 1, Math.floor(n.start / per + 1e-6)));
+  // mixed meters / a tempo map: the timeline's bars, as DrillStaff writes them (staffLines); else even bars of the meter
+  const bars: PieceBar[] = hasTimeline(d)
+    ? staffLines(d, Infinity)
+        .flatMap((l) => l.bars)
+        .map((b, k) => ({ number: String(k + 1), start: r6(b.from), beats: r6(b.len), sig: sigOf(b.cur) }))
+    : Array.from({ length: count }, (_, k) => ({ number: String(k + 1), start: k * per, beats: per, sig }));
+  const barAt = (q: number) => Math.max(0, bars.findIndex((b, k) => k === bars.length - 1 || q < b.start + b.beats - 1e-6));
+  for (const n of notes) n.bar = barAt(n.start);
+  // a lead sheet's chords, each over the onset it names (chordSpots.chartChords: a bar's symbols share it evenly)
+  const chords: PieceChord[] = d.chart?.length
+    ? chartChords(d.chart, (k) => bars[k]?.start ?? k * per, (k) => bars[k]?.beats ?? per)
+        .filter((c) => c.bar < bars.length)
+        .map((c) => ({ bar: c.bar, at: r6(c.q - bars[c.bar].start), dur: r6(c.end - c.q), sym: c.sym }))
+    : [];
   const piece: Piece = {
     title: '',
     source: 'midi',
     fifths: fifthsOfKey(drillKeyPc(d.keySig)),
-    bars: Array.from({ length: count }, (_, k) => ({ number: String(k + 1), start: k * per, beats: per, sig })),
+    bars,
     notes,
+    ...(chords.length ? { chords } : {}),
     ...(d.ornaments?.length ? { ornaments: d.ornaments.map((o) => ({ ...o, beat: r6(o.beat * qk), dur: r6(o.dur * qk) })) } : {}),
     ...(d.sharps?.length ? { sharps: [...d.sharps] } : {}),
     ...(d.pedalMarks?.length ? { pedal: d.pedalMarks.map((p) => ({ start: r6(p.start * qk), end: r6(p.end * qk) })) } : {}),
