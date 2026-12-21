@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.245.0',
+    date: '2026-12-21',
+    en: ['New improvisation rules: a line in the left hand, and the same line in both hands an octave, sixth or tenth apart', 'Improvising over your own left-hand voicings or bass line now also counts for solo piano and as a harder take', 'Licks you saved yourself are now recognised in your improvisation'],
+    he: ['כללי אלתור חדשים: ליין ביד שמאל, ואותו ליין בשתי הידיים באוקטבה, בסקסטה או בדצימה', 'אלתור מעל וויסינגים או בס משלכם ביד שמאל נספר עכשיו גם לסולו פסנתר וכטייק קשה יותר', 'ליקים ששמרתם בעצמכם מזוהים עכשיו באלתור'],
+  },
+  {
     version: '0.244.1',
     date: '2026-12-21',
     en: ['Lessons and ear questions in the unified design: answer tiles, lesson buttons and keypads from one kit'],
