@@ -138,19 +138,8 @@
   gap: 8px;
   margin-block: 4px 8px;
 }
-.ls-search input {
-  width: 100%;
-  min-height: 42px;
-  padding: 8px 12px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  background: var(--card);
-  color: var(--ink);
-  font: inherit;
-}
-.ls-search .chips {
-  margin: 0;
-}
+.ls-search .k-input { width: 100%; }
+.ls-chips { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .ls-empty {
   color: var(--ink-dim);
   text-align: center;

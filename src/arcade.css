@@ -961,23 +961,6 @@ html[data-motion='reduced'] .road-done {
 }
 
 /* ---------- lesson ---------- */
-.lesson .pill {
-  height: 10px;
-  background: var(--card-2);
-}
-.lesson .pill.current {
-  background: var(--ink);
-  box-shadow: 0 0 10px rgba(244, 241, 255, 0.7);
-}
-.lesson .pill.correct {
-  background: var(--mint);
-}
-.lesson .pill.correct-retry {
-  background: var(--gold);
-}
-.lesson .pill.revealed {
-  background: var(--red);
-}
 .orb {
   background: radial-gradient(circle at 35% 30%, #c3b8ff 0%, #6d5cf0 55%, #3726a8 100%);
   color: var(--ink);
@@ -997,30 +980,6 @@ html[data-motion='reduced'] .road-done {
 .orb.reveal {
   background: radial-gradient(circle at 35% 30%, #ffc0b8, var(--red) 58%, #a8322a);
   color: #0f1020;
-}
-.answer {
-  border-radius: 22px;
-  color: #0f1020;
-}
-.answer.tone-mint {
-  background: linear-gradient(180deg, #8ff7cd, var(--mint));
-  box-shadow: 0 7px 0 var(--mint-deep);
-}
-.answer.tone-lilac {
-  background: linear-gradient(180deg, #b3bcff, var(--hue-pitch));
-  box-shadow: 0 7px 0 #4b57c2;
-}
-.answer.tone-gold {
-  background: linear-gradient(180deg, #ffe08f, var(--hue-reading));
-  box-shadow: 0 7px 0 #b8902a;
-}
-.answer.tone-coral {
-  background: linear-gradient(180deg, #ffb1d6, var(--hue-voice));
-  box-shadow: 0 7px 0 #b8407a;
-}
-.answer:active:not(:disabled) {
-  transform: translateY(5px);
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
 }
 .feedback {
   position: relative;
@@ -1178,10 +1137,7 @@ html[data-motion='reduced'] .xp-fly {
   z-index: 50;
 }
 
-/* Answer marks and the Continue row (0.50.2): short, visual feedback in Buttons mode */
-.answer.is-right { outline: 3px solid var(--good, #2bb673); outline-offset: 2px; box-shadow: 0 0 0 6px color-mix(in srgb, var(--good, #2bb673) 22%, transparent); }
-.answer.is-wrong { outline: 3px solid var(--bad, #e5484d); outline-offset: 2px; opacity: 0.85; }
-.answer.is-right:disabled, .answer.is-wrong:disabled { opacity: 1; }
+/* The Continue row (0.50.2): short, visual feedback in Buttons mode */
 .fb-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 6px 0 2px; }
 .fb-actions .btn { min-width: 9em; }
 

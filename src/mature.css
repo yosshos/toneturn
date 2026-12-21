@@ -8,28 +8,6 @@
 :root:not([data-theme='violet']) .btn.primary { box-shadow: none; }
 
 /* ---------------------------------------------------------------- answer pads (exercises) */
-:root:not([data-theme='violet']) .answer {
-  --tone: var(--mint);
-  border-radius: 14px;
-  border: 0;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 42%, transparent);
-  background: color-mix(in srgb, var(--tone) 11%, var(--card));
-  color: var(--ink);
-  transition: background 0.12s, border-color 0.12s, transform 0.08s;
-}
-:root:not([data-theme='violet']) .answer.tone-mint { --tone: var(--mint); }
-:root:not([data-theme='violet']) .answer.tone-lilac { --tone: var(--hue-pitch, var(--lilac)); }
-:root:not([data-theme='violet']) .answer.tone-gold { --tone: var(--hue-reading, var(--gold)); }
-:root:not([data-theme='violet']) .answer.tone-coral { --tone: var(--hue-voice, var(--coral)); }
-:root:not([data-theme='violet']) .answer[class*='deg-'] { --tone: var(--hue-pitch, var(--lilac)); }
-:root:not([data-theme='violet']) .answer.deg-1 { --tone: var(--mint); }
-:root:not([data-theme='violet']) .answer b { font-size: 2.3rem; font-weight: 650; color: var(--ink); }
-:root:not([data-theme='violet']) .answer small { font-weight: 500; font-size: 0.9rem; color: var(--ink-soft); }
-:root:not([data-theme='violet']) .answer:hover:not(:disabled) { background: color-mix(in srgb, var(--tone) 18%, var(--card)); }
-:root:not([data-theme='violet']) .answer:active:not(:disabled) { transform: scale(0.985); }
-:root:not([data-theme='violet']) .answer:disabled { opacity: 0.55; }
-:root:not([data-theme='violet']) .answer.is-right { opacity: 1; box-shadow: inset 0 0 0 2px var(--good, #2bb673); background: color-mix(in srgb, #2bb673 16%, var(--card)); }
-:root:not([data-theme='violet']) .answer.is-wrong { opacity: 1; box-shadow: inset 0 0 0 2px var(--red); background: color-mix(in srgb, var(--red) 14%, var(--card)); }
 
 /* ---------------------------------------------------------------- the orb (what is sounding) */
 :root:not([data-theme='violet']) .orb {

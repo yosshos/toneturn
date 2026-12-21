@@ -79,6 +79,9 @@ import { firstRootPc } from './chartRoot';
 import { ReportButton } from './ReportProblem';
 import { STANDARDS, STANDARD_GROUPS, standardById, type StandardGroup, chartText } from '../engine/standardsLib';
 import { ChartTake } from './ChartTake';
+import { TakeTranscript } from './ImprovTranscript';
+import { openGoal } from '../engine/improv/transcript';
+import { classifyNotes, type CapturedNote } from '../engine/improv/stageMeasure';
 import type { PassLike } from '../engine/practice/keyState';
 export { firstRootPc };
 
@@ -250,6 +253,9 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
   const [headphones, setHeadphones] = useHeadphones();
   const [improv, setImprov] = useState<'idle' | 'on'>('idle');
   const [report, setReport] = useState<ImprovReport | null>(null);
+  // Owner 2026-12-20 (open play, docs/mockups/improv-transcript.html frame "open"): a free take's line written out —
+  // chord tones green, every other note ink, no red, no score; Listen back with the band
+  const [openTx, setOpenTx] = useState<{ notes: CapturedNote[]; bpm: number; loops: number; g: ReturnType<typeof openGoal> } | null>(null);
   const rx = RX[lang];
   const [rules, setRules] = useState<RuleSet>(chart.rules ?? { note: 'scale', interval: null, rhythm: null });
   const [scales, setScales] = useState<Record<number, ModeId>>(chart.scales ?? {});
@@ -394,6 +400,7 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
     ctl.current = c;
     await piano.unlock();
     setReport(null);
+    setOpenTx(null);
     setFound(null);
     setLiveBars(new Set());
     setImprov('on');
@@ -500,6 +507,9 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
     const rep = improvReportBy(useMidi ? framesFromNotes(midiNotes.filter((n) => n.start >= 0)) : shifted, pcsAt, bpm);
     setReport(rep);
     const anyRule = !!(rules.note || rules.interval || rules.rhythm || rules.shape || rules.vocab || rules.extra);
+    // open play (no rule picked): the line written out in place of a score
+    const openG = openGoal(parsed.chords, parsed.bars, meter, loops, style === 'swing' ? 'swing' : 'straight');
+    setOpenTx(!anyRule && judged.length >= 3 ? { g: openG, notes: classifyNotes(openG, judged.map((n) => ({ beat: n.start / beatS, dur: Math.max(0.1, (n.end - n.start) / beatS), midi: Math.round(n.midi), ...(n.vel !== undefined ? { vel: n.vel } : {}) }))), bpm, loops } : null);
     const rr = anyRule ? checkRules(judged, parsed, meter, bpm, rules, scales, parsed.bars * loops, vocab ? { licks: vocab.pool, ...(vocab.today ? { today: vocab.today } : {}), ...(vocab.closed ? { closedKeys: vocab.closed } : {}), ...(vocab.tol ? { lickTol: vocab.tol } : {}) } : undefined) : null;
     setRulesRep(rr);
     // SPEC-LICKS-IN-IMPROV §3–4: the licks of mine in the take (any key, over the right chord, in time); booked, XP, marks
@@ -868,7 +878,16 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
           })()}
         </div>
       )}
-      {report && !playing && (
+      {openTx && !playing && (
+        <TakeTranscript
+          src={{ g: openTx.g, meter, fifths: 0, band: (beatS, b0) => chartBacking(parsed, style, openTx.bpm, openTx.loops, meter, { countIn: false, drums }).events.map((e) => ({ ...e, start: e.start - b0 * beatS + 0.06 })) }}
+          notes={openTx.notes}
+          bpm={openTx.bpm}
+          lang={lang}
+          mode="open"
+        />
+      )}
+      {report && !playing && !openTx && (
         <div className="take-card" aria-live="polite" data-chart-report={Math.round(report.score * 100)}>
           <div className="take-score">
             {ix.score}: <b>{pct(report.score)}</b>

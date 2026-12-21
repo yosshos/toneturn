@@ -9,6 +9,7 @@
 //   playone  a heard note, answered by playing it
 //   degree   a degree question (still said or tapped in every course)
 //   beat     the shared count-in mark on its own (every beat of a one-bar and a two-bar count-in; the headless sim does not run the beat clock)
+//   gate     the lesson gate sheet over the lesson (a new concept; `known=1` for the known-from-playing one)
 import { useEffect, useMemo } from 'react';
 import { COURSE_DEFS } from '../../engine/registry';
 import { absNoteQuestion, degreeQuestion, nameSeqQuestion, noteNameQuestion, singQuestion, singSeqQuestion, type LessonDef, type Question } from '../../engine/lesson';
@@ -20,6 +21,7 @@ import { STRINGS } from '../../i18n/strings';
 import { DEFAULT_SETTINGS, type Settings } from '../../storage/progress';
 import { LessonScreen } from '../Lesson';
 import { CountInBeat } from '../PulseNotes';
+import { LessonGate } from '../LessonGate';
 
 const q = new URLSearchParams(location.hash.split('?')[1] ?? '');
 const lang = (q.get('lang') === 'en' ? 'en' : 'he') as 'he' | 'en';
@@ -62,6 +64,8 @@ export function LessonGallery() {
   useEffect(() => {
     document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
     document.documentElement.lang = lang;
+    // the app's theme attribute (App sets it; the gallery has no App): the pictures and tiles read their themed rules
+    document.documentElement.dataset.theme = q.get('theme') === 'dark' || (!q.get('theme') && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
   }, []);
   const def = useMemo<LessonDef>(() => ({ id: "review", version: 1, skill: 'notes', scoring: { xpPerCorrect: 10, attemptLimit: 3 }, intro: [], questions: questionsOf() }) as unknown as LessonDef, []);
   if (scenario === 'beat') return <BeatGallery />;
@@ -76,8 +80,10 @@ export function LessonGallery() {
     instrument: sungInst === 'voice' ? 'voice' : 'keys',
     voiceRange: scenario === 'low' ? { low: 40, high: 55 } : DEFAULT_SETTINGS.voiceRange,
   };
+  const gate = scenario === 'gate' ? { title: lang === 'he' ? 'מרווחים' : 'Intervals', known: q.get('known') === '1', lesson: () => {}, practice: () => {}, skip: () => {} } : null;
   return (
     <div className="app">
+    {gate && <LessonGate lang={lang} spec={gate} onClose={() => {}} />}
     <LessonScreen
       t={STRINGS[lang]}
       lessonId="topic"

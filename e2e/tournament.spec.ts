@@ -5,7 +5,7 @@ import { openGames } from './practice';
 async function playRound(page: Page, picks: number[]) {
   await expect(page.locator('main.tournament.stage-answering')).toBeVisible({ timeout: 30_000 });
   for (const [player, i] of picks.entries()) {
-    await page.locator(`.duel-half.p${player} .answer`).nth(i).dispatchEvent('pointerdown');
+    await page.locator(`.duel-half.p${player} .k-tile`).nth(i).dispatchEvent('pointerdown');
   }
   await expect(page.locator('main.tournament.stage-reveal, main[data-scoreboard]')).toBeVisible({ timeout: 15_000 });
 }
@@ -28,8 +28,8 @@ test.describe('tournament', () => {
     await expect(page.locator('.duel-half.p1')).toContainText('Omer');
     await playRound(page, [0, 1]);
     // Exactly one choice is marked right on each half.
-    await expect(page.locator('.duel-half.p0 .answer.right')).toHaveCount(1);
-    await expect(page.locator('.duel-half.p1 .answer.right')).toHaveCount(1);
+    await expect(page.locator('.duel-half.p0 .k-tile[data-tile="right"]')).toHaveCount(1);
+    await expect(page.locator('.duel-half.p1 .k-tile[data-tile="right"]')).toHaveCount(1);
     await page.screenshot({ path: 'test-results/duel-reveal.png' });
     for (let r = 1; r < 5; r++) await playRound(page, [0, 1]);
 

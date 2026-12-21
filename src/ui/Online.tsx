@@ -1,4 +1,6 @@
 import { Icon } from './icons';
+import { AnswerGrid, AnswerTile } from './kit';
+import { tileCols } from './answerFit';
 import { shareOut } from '../engine/shareLinks';
 import { G2Head } from './Flight';
 import { useStudioFrame } from './GameCover';
@@ -626,28 +628,29 @@ function RoomScreen({ t, settings, backend, roomId, onExit }: { t: Strings; sett
           <VocalRound t={t} settings={settings} midi={q.targetMidi} disabled={v.phase !== 'answering'} onScore={(score) => c.answer(`v:${score}`)} />
           )
         ) : (
-        <div className={`answers n-${q.choices.length}`}>
+        <AnswerGrid cols={tileCols(q.choices.length)} className="game-ans">
           {q.choices.map((ch) => {
             const lb = choiceLabel(q, ch, lang, nm);
             const picked = reveal ? mine?.answer === String(ch) : v.myAnswer === ch;
-            const cls = reveal ? (String(ch) === v.last?.key ? 'right' : picked ? 'wrongpick' : '') : picked ? 'locked' : '';
+            const verdict = reveal ? (String(ch) === v.last?.key ? 'right' : picked ? 'wrong' : null) : null;
             return (
-              <button
+              <AnswerTile
                 key={String(ch)}
-                className={`answer tone-${lb.tone} ${cls}`}
+                state={verdict ?? (v.phase !== 'answering' ? 'dim' : 'idle')}
+                className={!reveal && picked ? 'locked' : undefined}
                 disabled={v.phase !== 'answering'}
                 data-answer={String(ch)}
+                sub={lb.small || undefined}
                 onPointerDown={(e) => {
                   e.preventDefault();
                   c.answer(ch);
                 }}
               >
-                <b>{lb.big}</b>
-                <small>{lb.small}</small>
-              </button>
+                {lb.big}
+              </AnswerTile>
             );
           })}
-        </div>
+        </AnswerGrid>
         )}
         {v.phase === 'waiting' && <p className="half-result">{t.waitingOthers}</p>}
         {reveal && (
@@ -673,13 +676,13 @@ function SeqInput({ t, disabled, onSubmit }: { t: Strings; disabled: boolean; on
       <p className="seq-shown" dir="ltr" aria-live="polite">
         {seq.length ? seq.join(' – ') : '…'}
       </p>
-      <div className="answers n-4">
+      <AnswerGrid cols={2} className="game-ans">
         {[1, 2, 3, 5].map((d) => (
-          <button key={d} className={`answer tone-${['mint', 'gold', 'lilac', 'coral'][[1, 2, 3, 5].indexOf(d)]}`} disabled={disabled} data-answer={d} onPointerDown={(e) => (e.preventDefault(), setSeq((x) => [...x, d]))}>
-            <b>{d}</b>
-          </button>
+          <AnswerTile key={d} state={disabled ? 'dim' : 'idle'} disabled={disabled} data-answer={d} onPointerDown={(e) => (e.preventDefault(), setSeq((x) => [...x, d]))}>
+            {d}
+          </AnswerTile>
         ))}
-      </div>
+      </AnswerGrid>
       <div className="seq-actions">
         <button className="btn ghost" disabled={disabled || !seq.length} onClick={() => setSeq((x) => x.slice(0, -1))} aria-label={t.backspace}>
           <Icon k="backspace" />

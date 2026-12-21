@@ -9,6 +9,7 @@ import type { Strings } from '../i18n/strings';
 import type { Settings } from '../storage/progress';
 import { GlossaryList, MiniLessonPlayer } from './MiniLesson';
 import { Icon } from './icons';
+import { Card, Chip, IconButton, Input, Tap } from './kit';
 import { LESSON_FILTER_KEY, lessonsForCourse, searchLessons } from './TheoryHelp';
 
 export const AREAS: AreaId[] = ['ear', 'harmony', 'rhythm', 'theory', 'jazz', 'voice', 'world', 'play'];
@@ -66,9 +67,7 @@ export function LearnedScreen({ t, settings, name, onLearned, onBack }: { t: Str
   return (
     <main className="panel-screen learned lessons2">
       <header className="screen-head">
-        <button className="icon-btn" onClick={onBack} aria-label={t.back}>
-          <Icon k="back" />
-        </button>
+        <IconButton icon={<Icon k="back" />} label={t.back} onClick={onBack} />
         <h1>{he ? 'שיעורים' : 'Lessons'}</h1>
       </header>
       <section className="ls-summary">
@@ -84,24 +83,24 @@ export function LearnedScreen({ t, settings, name, onLearned, onBack }: { t: Str
       </section>
       {topic !== 'glossary' && (
         <div className="ls-search">
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={he ? 'חיפוש שיעור או מונח…' : 'Search a lesson or a term…'} aria-label={he ? 'חיפוש שיעור' : 'Search lessons'} data-lesson-search="1" />
+          <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={he ? 'חיפוש שיעור או מונח…' : 'Search a lesson or a term…'} aria-label={he ? 'חיפוש שיעור' : 'Search lessons'} data-lesson-search="1" />
           {mine && (
-            <div className="chips" role="group" aria-label={he ? 'סינון' : 'Filter'}>
-              <button type="button" className={`chip ${inst ? 'on' : ''}`} aria-pressed={inst} onClick={() => setInst(true)} data-lesson-filter="inst">
+            <div className="ls-chips" role="group" aria-label={he ? 'סינון' : 'Filter'}>
+              <Chip on={inst} onClick={() => setInst(true)} data-lesson-filter="inst">
                 {he ? 'לכלי שלי' : 'For this instrument'}
-              </button>
-              <button type="button" className={`chip ${!inst ? 'on' : ''}`} aria-pressed={!inst} onClick={() => setInst(false)} data-lesson-filter="all">
+              </Chip>
+              <Chip on={!inst} onClick={() => setInst(false)} data-lesson-filter="all">
                 {he ? 'כל השיעורים' : 'All lessons'}
-              </button>
+              </Chip>
             </div>
           )}
         </div>
       )}
-      <div className="chips ls-topics" role="tablist" aria-label={he ? 'נושאים' : 'Topics'}>
+      <div className="ls-topics" role="tablist" aria-label={he ? 'נושאים' : 'Topics'}>
         {(['all', ...areas, 'glossary'] as const).map((x) => (
-          <button key={x} role="tab" aria-selected={topic === x} className={`chip ${topic === x ? 'on' : ''}`} onClick={() => setTopic(x)} data-lesson-topic={x}>
+          <Chip key={x} role="tab" on={topic === x} onClick={() => setTopic(x)} data-lesson-topic={x}>
             {x === 'all' ? (he ? 'הכול' : 'All') : x === 'glossary' ? (he ? 'מילון' : 'Glossary') : t.areaNames[x]}
-          </button>
+          </Chip>
         ))}
       </div>
       {topic === 'glossary' ? (
@@ -115,7 +114,7 @@ export function LearnedScreen({ t, settings, name, onLearned, onBack }: { t: Str
             const ls = all.filter((l) => l.area === a);
             const n = ls.filter((l) => learned[l.id]).length;
             return (
-              <section key={a} className="set-card learned-area" data-area={a}>
+              <Card key={a} className="learned-area" data-area={a}>
                 <h2>
                   {t.areaNames[a]}{' '}
                   <small dir="ltr">
@@ -127,7 +126,7 @@ export function LearnedScreen({ t, settings, name, onLearned, onBack }: { t: Str
                     const has = !!learned[l.id];
                     return (
                       <li key={l.id}>
-                        <button className={`learned-card ls-row ${has ? 'got' : 'todo'}`} data-learned-card={l.id} onClick={() => (setDeep(false), setOpen(l))}>
+                        <Tap className={`learned-card ls-row ${has ? 'got' : 'todo'}`} data-learned-card={l.id} onClick={() => (setDeep(false), setOpen(l))}>
                           <span className="ls-mark" aria-hidden="true">
                             {has ? '✓' : ''}
                           </span>
@@ -144,17 +143,17 @@ export function LearnedScreen({ t, settings, name, onLearned, onBack }: { t: Str
                           <span className="ls-go" aria-hidden="true">
                             <Icon k="fwd" />
                           </span>
-                        </button>
+                        </Tap>
                         {l.more?.length ? (
-                          <button className="ls-deep" data-lesson-deep={l.id} onClick={() => (setDeep(true), setOpen(l))} aria-label={he ? `${l.title[lang]} — לעומק` : `${l.title[lang]} — in depth`}>
+                          <Tap className="ls-deep" data-lesson-deep={l.id} onClick={() => (setDeep(true), setOpen(l))} aria-label={he ? `${l.title[lang]} — לעומק` : `${l.title[lang]} — in depth`}>
                             {he ? 'לעומק' : 'In depth'}
-                          </button>
+                          </Tap>
                         ) : null}
                       </li>
                     );
                   })}
                 </ul>
-              </section>
+              </Card>
             );
           })
       )}

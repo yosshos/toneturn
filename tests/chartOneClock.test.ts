@@ -61,6 +61,8 @@ describe('one clock, one renderer for the chart take (T2)', () => {
     expect(charts).toMatch(/chart\.level \? \(\s*<span className="ch-step" data-chart-tempo/);
     const app = src('src/ui/App.tsx');
     expect(app).not.toMatch(/lessonId: 'chart-comp'/);
-    expect(app).toMatch(/if \(!level\) return;/);
+    // SPEC-IMPROV-FOLD §4 (2026-12-20): the chart player is Play-along: its onImprov credits nothing (no block take, best or XP)
+    const onImprov = app.slice(app.indexOf('onImprov={(score, bpm)'), app.indexOf('onImprov={(score, bpm)') + 900);
+    expect(onImprov).not.toMatch(/writeBlockTake|improvBest|challengeBest|noteChannel/);
   });
 });

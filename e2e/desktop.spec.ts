@@ -47,12 +47,12 @@ test.describe('desktop layout', () => {
     await page.getByRole('button', { name: 'Or start from lesson 1' }).click();
     await page.getByRole('button', { name: 'Skip intro' }).click();
     for (let i = 0; i < 12 && !(await page.locator('[data-continue]').isVisible()); i++) {
-      await expect(page.locator('main.lesson.phase-listening .answers .answer:not([disabled])').first()).toBeVisible({ timeout: 30_000 });
-      const n = await page.locator('main.lesson .answers .answer').count();
-      const wrongIdx = await page.locator('main.lesson .answers .answer').evaluateAll((bs) => bs.findIndex((b) => !b.classList.contains('is-wrong')));
+      await expect(page.locator('main.lesson.phase-listening .k-tiles .k-tile:not([disabled])').first()).toBeVisible({ timeout: 30_000 });
+      const n = await page.locator('main.lesson .k-tiles .k-tile').count();
+      const wrongIdx = await page.locator('main.lesson .k-tiles .k-tile').evaluateAll((bs) => bs.findIndex((b) => (b as HTMLElement).dataset.tile !== 'wrong'));
       await page.keyboard.press(String(Math.min(n, wrongIdx + 1)));
       await page.waitForTimeout(900);
-      await page.waitForFunction(() => !!document.querySelector('[data-continue]') || !!document.querySelector('main.lesson.phase-listening .answers .answer:not([disabled])') || !!document.querySelector('.recap-row'), null, { timeout: 30_000 });
+      await page.waitForFunction(() => !!document.querySelector('[data-continue]') || !!document.querySelector('main.lesson.phase-listening .k-tiles .k-tile:not([disabled])') || !!document.querySelector('.recap-row'), null, { timeout: 30_000 });
       if (await page.locator('.recap-row').first().isVisible()) return; // answered right every time: the keys worked
     }
     await expect(page.locator('[data-continue]')).toBeVisible();

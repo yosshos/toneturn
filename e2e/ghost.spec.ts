@@ -4,7 +4,7 @@ import { openGames } from './practice';
 async function playRun(page: import('@playwright/test').Page) {
   for (let r = 0; r < 5; r++) {
     await expect(page.locator('main.tournament.stage-answering')).toBeVisible({ timeout: 30_000 });
-    await page.locator('.duel-half.p0 .answer').first().dispatchEvent('pointerdown');
+    await page.locator('.duel-half.p0 .k-tile').first().dispatchEvent('pointerdown');
     await expect(page.locator('main.tournament.stage-reveal, main[data-scoreboard]')).toBeVisible({ timeout: 20_000 });
   }
   await expect(page.locator('main[data-scoreboard]')).toBeVisible({ timeout: 30_000 });

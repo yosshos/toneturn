@@ -116,8 +116,7 @@
 :root:root :is(.c2-today, .c2-week) :is(.taster-card, .st-news, .today-cards, .st-more, .assigned-card) .btn.primary { background: var(--card); color: var(--ink) !important; border: 1px solid var(--line); box-shadow: none; }
 :root:root .c2-today .find-level-btn { color: var(--c2-acc); }
 
-.c2-gate-acts { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 8px; }
-.c2-gate-acts .c2-btn { margin-top: 0; }
+.c2-gate-acts { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); margin-top: var(--space-4); }
 :root:root:root .c2-today svg.ico-play path { fill: currentColor !important; stroke: none !important; }
 :root:root:root .c2-today svg.ico-play .pe { display: none; }
 /* Tablet and computer: the side menu is the nav (desktop.css hides the tab bar there; the c2 nav keeps that). */

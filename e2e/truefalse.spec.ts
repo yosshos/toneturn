@@ -102,6 +102,6 @@ test.describe('Truth or Bluff', () => {
     await page.getByRole('button', { name: /Start the game/ }).click();
     await expect(page.locator('main.online-play.stage-answering')).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('main.online-play .ask')).toContainText('True or bluff?');
-    await expect(page.locator('main.online-play .answer')).toHaveCount(2);
+    await expect(page.locator('main.online-play .k-tile')).toHaveCount(2);
   });
 });

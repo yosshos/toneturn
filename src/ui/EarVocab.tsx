@@ -14,7 +14,9 @@ import { courseOfInstrument } from '../engine/channelPlan';
 import { courseFamilies } from '../engine/areaMap';
 import { combinedSentence, findEvents, gradeFind, learnedChannel, learnedLicks, passage, pickPair, sentenceChannel, sentenceDebrief, transposePlan, type FindResult, type Joined } from '../engine/earVocab';
 import { piano } from './services';
-import { Icon } from './icons';
+import { Icon } from './icons';
+import { Button, Segmented } from './kit';
+import { TakeButton } from './kit/exercise';
 import { BeatDots } from './NewGameBits';
 import { kName } from './encore/bits';
 import { clickRun, countInBeats } from '../engine/drills/timeline';
@@ -70,13 +72,15 @@ export function EarVocab({ lang, items, licks, library, inst, dayKey, opts, onRu
   const [seed, setSeed] = useState(() => Math.floor(Date.parse(new Date().toISOString().slice(0, 10)) / 86400000));
   return (
     <section className="ev" data-ear-vocab={tab}>
-      <div className="seg ev-seg" role="tablist" aria-label={tx.sentence}>
-        {(['sentence', 'find', 'transpose'] as Tab[]).map((t) => (
-          <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)} data-ev-tab={t} aria-label={tx[t]} title={tx[t]}>
-            {SEG[lang][t]}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        role="tablist"
+        size="sm"
+        value={tab}
+        onChange={setTab}
+        label={tx.sentence}
+        data-ev-seg="1"
+        options={(['sentence', 'find', 'transpose'] as Tab[]).map((t) => ({ id: t, label: <><span aria-hidden="true" title={tx[t]}>{SEG[lang][t]}</span><span className="sr-only">{tx[t]}</span></> }))}
+      />
       {tab === 'sentence' && <SentencePanel lang={lang} learned={learned} items={items} inst={inst} dayKey={dayKey} opts={opts} seed={seed} onSeed={() => setSeed((s) => s + 1)} onRun={onRun} />}
       {tab === 'find' && <FindPanel lang={lang} learned={learned} library={library} inst={inst} dayKey={dayKey} opts={opts} seed={seed} onSeed={() => setSeed((s) => s + 1)} onFound={onFound} />}
       {tab === 'transpose' && <TransposePanel lang={lang} learned={learned} items={items} inst={inst} opts={opts} seed={seed} onSeed={() => setSeed((s) => s + 1)} onRun={onRun} />}
@@ -111,13 +115,13 @@ function SentencePanel({ lang, learned, items, inst, dayKey, opts, seed, onSeed,
         <bdi dir="ltr">{kName(dayKey)}</bdi>
       </p>
       <div className="ev-actions">
-        <button className="btn primary" onClick={start} data-ev-start="sentence">
-          <Icon k="play" /> {tx.start}
-        </button>
+        <Button size="md" variant="primary" icon={<Icon k="play" />} onClick={start} data-ev-start="sentence">
+          {tx.start}
+        </Button>
         {learned.length > 2 && (
-          <button className="btn ghost small" onClick={onSeed} data-ev-another="1">
+          <Button size="sm" variant="ghost" onClick={onSeed} data-ev-another="1">
             {tx.another}
-          </button>
+          </Button>
         )}
       </div>
     </div>
@@ -164,13 +168,13 @@ function TransposePanel({ lang, learned, items, inst, opts, seed, onSeed, onRun 
         <bdi dir="ltr">{kName(p.to, minor)}</bdi>
       </p>
       <div className="ev-actions">
-        <button className="btn primary" onClick={() => onRun({ kind: 'transpose', drill: lickDrill(l, p.to, inst, opts), lick: l, hear: lickDrill(l, p.from, inst, opts), from: p.from, to: p.to })} data-ev-start="transpose">
-          <Icon k="play" /> {tx.start}
-        </button>
+        <Button size="md" variant="primary" icon={<Icon k="play" />} onClick={() => onRun({ kind: 'transpose', drill: lickDrill(l, p.to, inst, opts), lick: l, hear: lickDrill(l, p.from, inst, opts), from: p.from, to: p.to })} data-ev-start="transpose">
+          {tx.start}
+        </Button>
         {can.length > 1 && (
-          <button className="btn ghost small" onClick={onSeed}>
+          <Button size="sm" variant="ghost" onClick={onSeed}>
             {tx.next}
-          </button>
+          </Button>
         )}
       </div>
     </div>
@@ -252,9 +256,9 @@ function FindPanel({ lang, learned, library, inst, dayKey, opts, seed, onSeed, o
       <p className="field-hint">{tx.findHow}</p>
       <p className="ev-pair">
         {tx.findWhich} <b>{a.name[lang]}</b>
-        <button className="btn ghost small" onClick={() => void hearA()} disabled={running} data-ev-hear="1">
-          <Icon k="play" size={14} /> {tx.listenA}
-        </button>
+        <Button size="sm" variant="ghost" icon={<Icon k="play" size={14} />} onClick={() => void hearA()} disabled={running} data-ev-hear="1">
+          {tx.listenA}
+        </Button>
       </p>
       <div className="ev-track" dir="ltr" aria-hidden="true">
         {Array.from({ length: Math.ceil(total / 4) - 1 }, (_, k) => (
@@ -271,18 +275,16 @@ function FindPanel({ lang, learned, library, inst, dayKey, opts, seed, onSeed, o
         </p>
       )}
       {running ? (
-        <button className="k-take k-take-lg k-take-go k-block ev-there" onPointerDown={tap} data-ev-there="1">
-          {tx.there}
-        </button>
+        <TakeButton state={{ k: 'play' }} lang={lang} label={tx.there} icon={null} block className="ev-there" onPointerDown={tap} data-ev-there="1" />
       ) : (
         <div className="ev-actions">
-          <button className="btn primary" onClick={() => void start()} data-ev-start="find">
-            <Icon k="play" /> {res ? tx.again : tx.start}
-          </button>
+          <Button size="md" variant="primary" icon={<Icon k="play" />} onClick={() => void start()} data-ev-start="find">
+            {res ? tx.again : tx.start}
+          </Button>
           {learned.length > 1 && (
-            <button className="btn ghost small" onClick={onSeed}>
+            <Button size="sm" variant="ghost" onClick={onSeed}>
               {tx.next}
-            </button>
+            </Button>
           )}
         </div>
       )}
