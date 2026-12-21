@@ -194,10 +194,10 @@ describe('F1: the bars that set the run', () => {
 describe('F3, F4, F6 lines', () => {
   const plan = initPlan(minuet, { target: 140 }, '2026-12-12', 'piece:lib:minuet-g-anh114');
   it('F3: every bar is in (en, he)', () => {
-    expect(coachLine([{ k: 'allOpen', target: 140 }], 'en', minuet, plan)).toBe('Every bar is in. From here: the whole piece, rising to ♩140.');
-    expect(coachLine([{ k: 'allOpen', target: 140 }], 'he', minuet, plan)).toBe('כל התיבות נלמדו. מעכשיו: כל היצירה ברצף, והקצב עולה עד ⁦♩140⁩.');
+    expect(coachLine([{ k: 'allOpen', target: 140, tempo: 113 }], 'en', minuet, plan)).toBe('Every bar is in. Now the whole piece at ♩113, rising to ♩140.');
+    expect(coachLine([{ k: 'allOpen', target: 140, tempo: 113 }], 'he', minuet, plan)).toBe('כל התיבות נלמדו. עכשיו כל היצירה ברצף, ⁦♩ = 113⁩, והקצב עולה עד ⁦♩140⁩.');
     // it takes the line over any other move of the same take (said once a piece)
-    expect(coachLine([{ k: 'challenge', tempo: 120 }, { k: 'allOpen', target: 140 }], 'en', minuet, plan)).toMatch(/^Every bar is in/);
+    expect(coachLine([{ k: 'challenge', tempo: 120 }, { k: 'allOpen', target: 140, tempo: 113 }], 'en', minuet, plan)).toMatch(/^Every bar is in/);
   });
   it('F4: the condition line names the phase and the distance, one line (en, he)', () => {
     expect(gateLine({ k: 'tempoRuns', need: 2, done: 1, cur: 122, of: 140 }, minuet, 'en')).toBe('All bars in · whole piece ⁦♩122⁩ of ⁦♩140⁩ · tempo up after 2 clean runs (1 so far)');

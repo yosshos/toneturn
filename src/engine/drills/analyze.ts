@@ -396,10 +396,27 @@ function align(drill: Drill, bpm: number, played: PlayedNote[]): Align {
   });
 
   // 2) Pitch mode: global greedy by |deviation| within ±½ beat.
+  // (owner 2026-12-21, the cursor lagging on a long piece: the live marks grade the take so far several times a second, and
+  // this was every written note against every played one, so a 76-bar run cost 37 ms a tick. The played notes are kept by
+  // onset; each written note reads only those within ±½ beat of it, in played order: the same pairs, the same order)
+  const byOn = [...valid].sort((a, b) => played[a].on - played[b].on || a - b);
+  const lowerOn = (x: number): number => {
+    let lo = 0;
+    let hi = byOn.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (played[byOn[mid]].on < x) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  };
   const pairs: [number, number, number][] = [];
   exp.forEach((e, i) => {
     if ((e.chordId !== undefined && sets.has(e.chordId)) || e.land) return;
-    for (const j of valid)
+    const near: number[] = [];
+    for (let k = lowerOn(T[i] - beatMs / 2 - 2 * EPS); k < byOn.length && played[byOn[k]].on <= T[i] + beatMs / 2 + 2 * EPS; k++) near.push(byOn[k]);
+    near.sort((a, b) => a - b);
+    for (const j of near)
       if (!used.has(j) && played[j].pitch === e.pitch && Math.abs(played[j].on - T[i]) <= beatMs / 2 + EPS) pairs.push([Math.abs(played[j].on - T[i]), i, j]);
   });
   pairs.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -411,9 +428,11 @@ function align(drill: Drill, bpm: number, played: PlayedNote[]): Align {
     takenJ.add(j);
   }
   // A unison shared by both hands (contrary motion start) is one key press.
+  const ofPitch = new Map<number, number[]>();
+  exp.forEach((o, k) => ofPitch.set(o.pitch, [...(ofPitch.get(o.pitch) ?? []), k]));
   exp.forEach((e, i) => {
     if (match[i] !== null || (e.chordId !== undefined && sets.has(e.chordId)) || e.land) return;
-    const twin = exp.findIndex((o, k) => k !== i && match[k] !== null && o.pitch === e.pitch && Math.abs(o.beat - e.beat) < EPS);
+    const twin = (ofPitch.get(e.pitch) ?? []).find((k) => k !== i && match[k] !== null && Math.abs(exp[k].beat - e.beat) < EPS) ?? -1;
     if (twin >= 0) {
       match[i] = match[twin];
       ok[i] = true;
@@ -778,7 +797,7 @@ export function onsetDrift(exp: readonly ExpNote[], T: readonly number[], dev: r
   return { ms: move, dir: move < 0 ? 'rush' : 'drag' };
 }
 
-export type AnalyzeOpts = { thresholds?: { cv: number; sd: number }; mic?: boolean; voice?: boolean; /** Untimed take: notes only (voice leading: each voicing when ready). */ rubato?: boolean; /** MEASUREMENT-AUDIT G6: the take's CC64 events (any MIDI take); pedal drills are graded on them. */ pedal?: PedalEvent[]; /** G13: the take's CC67 (soft pedal) events. */ softPedal?: PedalEvent[]; /** The piano by microphone: the take's energy (micTouch.ts). */ frames?: EnvFrame[]; /** Internal: the octave-only re-grade (no second one inside it). */ octaveRegrade?: boolean; /** Internal (owner 2026-12-20): graded again with a dotted item's pairs as played (the share of the pair the second onset fell at): the ratio-only re-grade. */ pairRatio?: number; /** Internal: graded again with the take's steady offset removed (steadyOffset). */ offsetDone?: boolean; /** Internal (SPEC-VARIATION-STEPS §10.5 guard 1): the take's notes unshifted, the route's stored delay added back — the time-feel cards read only these. */ rawPlayed?: PlayedNote[]; /** SPEC-REPERTOIRE-READING §2.8: the keyboard's velocity map (velMap.ts); a score's dynamics by contrast on it. */ velMap?: readonly number[] | null };
+export type AnalyzeOpts = { thresholds?: { cv: number; sd: number }; mic?: boolean; voice?: boolean; /** Untimed take: notes only (voice leading: each voicing when ready). */ rubato?: boolean; /** MEASUREMENT-AUDIT G6: the take's CC64 events (any MIDI take); pedal drills are graded on them. */ pedal?: PedalEvent[]; /** G13: the take's CC67 (soft pedal) events. */ softPedal?: PedalEvent[]; /** The piano by microphone: the take's energy (micTouch.ts). */ frames?: EnvFrame[]; /** Internal: the octave-only re-grade (no second one inside it). */ octaveRegrade?: boolean; /** Internal (owner 2026-12-20): graded again with a dotted item's pairs as played (the share of the pair the second onset fell at): the ratio-only re-grade. */ pairRatio?: number; /** Internal: graded again with the take's steady offset removed (steadyOffset). */ offsetDone?: boolean; /** Internal (SPEC-VARIATION-STEPS §10.5 guard 1): the take's notes unshifted, the route's stored delay added back — the time-feel cards read only these. */ rawPlayed?: PlayedNote[]; /** SPEC-REPERTOIRE-READING §2.8: the keyboard's velocity map (velMap.ts); a score's dynamics by contrast on it. */ velMap?: readonly number[] | null; /** Owner 2026-12-21 (the cursor lagging on a long piece): the live marks' tick, which reads only the per-note results (liveGrade). The touch layer (dynamics, chords, pedal, lengths: 8 of 14 ms on a 76-bar run, every 120 ms) is not measured, so the metrics are NOT a verdict: never record or show them. */ live?: boolean };
 
 /**
  * Grade one take (the one grader of drills, the piece coach, licks and guitar). Owner 2026-12-13 (G♭ session: every take a
@@ -889,6 +908,23 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   const timingSD = onsetDevs.length >= 3 ? sd(onsetDevs) * Math.sqrt(onsetDevs.length / (onsetDevs.length - 1)) : null;
   // The onset farthest from the take's own mean (a late chord in a short drill is heard, whatever the SD says).
   const worstOnset = onsetDevs.length >= 3 ? Math.max(...onsetDevs.map((x) => Math.abs(x - mean(onsetDevs)))) : null;
+  // owner 2026-12-21 (a take with all 33 notes right was "almost" and the card never said why): WHERE the far-off onset is
+  // (its bar and whole beat) and which way (early / late against the take's own centre), so the one line names them
+  const onsetMid = onsetDevs.length ? mean(onsetDevs) : 0;
+  let worstAt: { bar: number; beat: number; dir: 'early' | 'late' } | null = null;
+  if (worstOnset !== null) {
+    let far = -1;
+    for (const [k, v] of onsetDev) {
+      const d = mean(v) - onsetMid;
+      if (Math.abs(d) <= far) continue;
+      far = Math.abs(d);
+      const abs = Number(k.split(':')[1]) / 1e4;
+      const meter0 = drill.meter || 4;
+      const bIn = Math.floor((((abs % meter0) + meter0) % meter0) + 1 + 0.2);
+      const bar0 = Math.floor(abs / meter0 + 1e-6) + 1;
+      worstAt = { bar: bIn > meter0 ? bar0 + 1 : bar0, beat: bIn > meter0 ? 1 : bIn, dir: d < 0 ? 'early' : 'late' };
+    }
+  }
 
   // Evenness: IOI ratio (played ÷ written) per hand, CV of the ratios.
   const ioiRatio: (number | undefined)[] = exp.map(() => undefined);
@@ -1186,7 +1222,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     return r;
   });
   // MEASUREMENT-AUDIT: the touch of the take (touch.ts): shapes, levels, fingers, lengths, drift, swing, pedal, chords.
-  const touch = analyzeTouch(drill, bpm, perNote, cal, { mic: opts.mic, pedal: opts.pedal, rubato: opts.rubato, softPedal: opts.softPedal, frames: opts.frames, velMap: opts.velMap }, expT, swingMeasured ? { ratio: swingMeasured.ratio, sd: swingMeasured.sd, band: sBand } : null);
+  const touch: ReturnType<typeof analyzeTouch> = opts.live ? { report: { lines: [], marks: [], spans: [] }, factors: [], chordMedian: null } : analyzeTouch(drill, bpm, perNote, cal, { mic: opts.mic, pedal: opts.pedal, rubato: opts.rubato, softPedal: opts.softPedal, frames: opts.frames, velMap: opts.velMap }, expT, swingMeasured ? { ratio: swingMeasured.ratio, sd: swingMeasured.sd, band: sBand } : null);
   // B12: the IOI ratio per note (computed for evenness) marks the hesitations on the staff, note by note.
   const hesLim = (opts.voice ? VOICE_TIMING.hesitation : 1.5) * Math.sqrt(tolK);
   ioiRatio.forEach((x, i) => {
@@ -1255,8 +1291,8 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   if (worstOnset !== null && worstOnset > 2.5 * th.sd)
     F.push({
       sev: worstOnset / (2.5 * th.sd),
-      en: `One note far off the beat (${Math.round(worstOnset)} ms)`,
-      he: `צליל אחד רחוק מהפעמה (${Math.round(worstOnset)} ms)`,
+      en: worstAt ? `One note ${Math.round(worstOnset)} ms ${worstAt.dir}, bar ${worstAt.bar} beat ${worstAt.beat}` : `One note far off the beat (${Math.round(worstOnset)} ms)`,
+      he: worstAt ? `צליל אחד ${Math.round(worstOnset)} ms ${worstAt.dir === 'early' ? 'מוקדם' : 'מאוחר'}, תיבה ${worstAt.bar} פעמה ${worstAt.beat}` : `צליל אחד רחוק מהפעמה (${Math.round(worstOnset)} ms)`,
       aim: { en: `under ${Math.round(2.5 * th.sd)} ms`, he: `מתחת ל־${Math.round(2.5 * th.sd)} ms` },
     });
   if (goal.hands && handsAbs !== null) {

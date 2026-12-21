@@ -24,6 +24,15 @@ const indexOf = (p: Piece, s0: number, pitch: number, beat: number) => p.notes.f
 /** A wrong key in the take: an extra (matched to nothing), at a beat of the take. */
 export type Extra = Pick<NonNullable<TakeMetrics['extras']>[number], 'pitch' | 'beat'>;
 
+/** What the score shows of a take (the marks and the played heads) as one string: two ticks with the same string draw the same. */
+export function takeSig(t: { marks: ReadonlyMap<number, NoteMark>; played: ReadonlyMap<number, readonly number[]> }): string {
+  let s = '';
+  for (const [i, m] of t.marks) s += `${i}${m},`;
+  s += '|';
+  for (const [i, v] of t.played) s += `${i}:${v.join('.')},`;
+  return s;
+}
+
 /**
  * The written notes' marks and the keys played instead of / beside them (Piece.notes index → played MIDI, sounding).
  * `from` is the take's first bar (its beats count from there). An extra goes to the written note sounding nearest to it

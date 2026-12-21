@@ -74,7 +74,7 @@ import { ScoreView } from './ScoreView';
 import { WaitMode, type WaitBoth } from './WaitMode';
 import { PassageBar } from './PassageBar';
 import { noteNameIn, waitMissLine, type WaitMiss } from '../engine/piece/waitTake';
-import { scoreTake } from '../engine/piece/scoreMarks';
+import { scoreTake, takeSig } from '../engine/piece/scoreMarks';
 import { barAt, carriedBeat } from '../engine/piece/scoreCursor';
 import { countLine, NOT_CLEAN, PASSED, restHolds, restStep, type RestState } from '../engine/piece/feedback';
 import { speakTake } from '../speech/takeSpeech';
@@ -576,7 +576,11 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
       case 'warmDone': return he ? `החימום נגמר. עכשיו ${tempoMark(e.tempo, 'he', ' = ')}.` : `Warm-up done. Now ♩ = ${e.tempo}.`;
       // 2026-12-08: the balanced scheduler (piece/bps.ts) — a run around the work, a spot left for later
       // F3 (owner 2026-12-12): once a piece, when the last part opens
-      case 'allOpen': return he ? `כל התיבות נלמדו. מעכשיו: כל היצירה ברצף, והקצב עולה עד ${tempoMark(e.target, 'he')}.` : `Every bar is in. From here: the whole piece, rising to ♩${e.target}.`;
+      case 'allOpen':
+        // (owner 2026-12-21: the tempo named is the one of the take that follows, never a promise about a later one)
+        return he
+          ? `כל התיבות נלמדו. עכשיו כל היצירה ברצף, ${tempoMark(e.tempo, 'he', ' = ')}${e.tempo < e.target ? `, והקצב עולה עד ${tempoMark(e.target, 'he')}` : ''}.`
+          : `Every bar is in. Now the whole piece at ♩${e.tempo}${e.tempo < e.target ? `, rising to ♩${e.target}` : ''}.`;
       case 'zoomOut':
         // owner 2026-12-13 (the Minuet: "a run at ♩110" after bars 9–12 clean at ♩140, no reason given): the session's
         // declared warm-up run (F6) says it is one, and where the runs go back to
@@ -1228,6 +1232,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   /** Owner 2026-12-03 (as in Piano Marvel): the note played where a written one was wrong — after the take / live. */
   const [played, setPlayed] = useState<Map<number, number[]> | undefined>(undefined);
   const [playedLive, setPlayedLive] = useState<Map<number, number[]> | undefined>(undefined);
+  /** The live marks last handed to the score (takeSig): a tick that changes nothing is not rendered. */
+  const liveSig = useRef('');
   /** A take is running (count-in on until it ends): the last take's marks step aside for the live ones. */
   const [running, setRunning] = useState(false);
   useEffect(() => {
@@ -2691,6 +2697,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
               }
               live={rawLive}
               played={toWritten(rawPlayed)}
+              holdRoom={running || (untimed && wait && !waiting)}
               cursorSource={untimed && wait ? waitSource : cursorSource}
               fitNext
               repeats={repeatStyleFor(lib?.level)}
@@ -2773,6 +2780,10 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
                 liveMarks={!ft.memory && !untimed}
                 onLive={(l) => {
                   const t = l && l.perNote.length ? scoreTake(p, task.from, l.perNote, l.extras) : null;
+                  // owner 2026-12-21 (lag on a long piece): a tick whose marks and played heads are those already shown renders nothing
+                  const sig = t ? takeSig(t) : '';
+                  if (sig === liveSig.current) return;
+                  liveSig.current = sig;
                   setLive(t?.marks);
                   setPlayedLive(t?.played);
                 }}

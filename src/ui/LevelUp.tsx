@@ -19,6 +19,9 @@ import { lw } from '../engine/levelLabel';
 import { hasTracks } from '../engine/tracks';
 import type { TrackId } from '../engine/styles';
 import { progressStores } from './courseProgress';
+import { riseWhy } from '../engine/riseWhy';
+import { libraryItem } from '../content/classicalLibrary';
+import { tempoMark } from '../engine/drills/isoLatin';
 import { trackName } from './TrackParts';
 import '../progress-levels.css';
 
@@ -93,6 +96,27 @@ export function LevelUpMoment({ records, lang, onContinue, alsoBadges = [], xp }
   const lead = sorted[0];
   const c = courseOf(lead.course);
   const std = standardLine(lead.course, lead.to, lang);
+  // owner 2026-12-21: what earned it, in a line (a clean whole run counts below the target tempo too)
+  const why = (() => {
+    const w = riseWhy(lead, (progressStores().pieces ?? []));
+    if (!w) return null;
+    const it = w.libId ? libraryItem(w.libId) : undefined;
+    const name = it ? it.title[lang === 'he' ? 'he' : 'en'] : '';
+    if (!name) return null;
+    const lv = lw('level', lang, { n: w.level });
+    return lang === 'he' ? (
+      <>
+        בזכות <bdi>{name}</bdi>: כל היצירה נקייה ב{tempoMark(w.tempo, 'he', ' = ')}
+        {w.slower ? ` מתוך ${tempoMark(w.target, 'he', ' = ')}` : ''}. הריצה הזאת נספרת ברמה {w.level}.
+      </>
+    ) : (
+      <>
+        Earned by <bdi>{name}</bdi>: the whole piece clean at {tempoMark(w.tempo, 'en', ' = ')}
+        {w.slower ? ` of ${tempoMark(w.target, 'en', ' = ')}` : ''}. A clean run counts at {lv.toLowerCase()}
+        {w.slower ? ', even below the target tempo' : ''}.
+      </>
+    );
+  })();
   const leadN = riseTrackOf(lead);
   // §2.6: with two or more tracks every track's course rise is its own line, in the learner's track order
   const order: readonly string[] = progressStores().tracks ?? [];
@@ -131,6 +155,11 @@ export function LevelUpMoment({ records, lang, onContinue, alsoBadges = [], xp }
         {leadN && 'shared' in leadN && (
           <p className="lu-line" data-rise-shared="1">
             {lang === 'he' ? 'נספר בכל המסלולים.' : 'Counts in every track.'}
+          </p>
+        )}
+        {why && (
+          <p className="lu-line" data-level-up-why="1">
+            {why}
           </p>
         )}
         {std && <p className="lu-line">{std}</p>}

@@ -612,8 +612,10 @@ export function spotLine(drill: Drill, spots: readonly Spot[], bpm: number): { e
     const beatMs = 60000 / Math.max(1, bpm);
     const big = Math.abs(s.dev) >= beatMs * 0.75;
     const who = where;
-    if (s.kind === 'late') return big ? { en: `${who.en} came a beat late${tail.en}`, he: `${who.he}: פעמה שלמה מאוחר מדי${tail.he}` } : { en: `${who.en} came late${tail.en}`, he: `${who.he}: מאוחר מדי${tail.he}` };
-    return big ? { en: `${who.en} came a beat early${tail.en}`, he: `${who.he}: פעמה שלמה מוקדם מדי${tail.he}` } : { en: `${who.en} came early${tail.en}`, he: `${who.he}: מוקדם מדי${tail.he}` };
+    // owner 2026-12-21 (33 of 33 notes right, "almost", no reason): how far, in ms (a whole beat off says so in words)
+    const ms = Math.round(Math.abs(s.dev));
+    if (s.kind === 'late') return big ? { en: `${who.en} came a beat late${tail.en}`, he: `${who.he}: פעמה שלמה מאוחר מדי${tail.he}` } : { en: `${who.en} came ${ms} ms late${tail.en}`, he: `${who.he}: מאוחר ב־${ms} ms${tail.he}` };
+    return big ? { en: `${who.en} came a beat early${tail.en}`, he: `${who.he}: פעמה שלמה מוקדם מדי${tail.he}` } : { en: `${who.en} came ${ms} ms early${tail.en}`, he: `${who.he}: מוקדם ב־${ms} ms${tail.he}` };
   }
   return null;
 }

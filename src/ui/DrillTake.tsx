@@ -1127,7 +1127,7 @@ export function DrillTake({ line, drill: drillIn, bpm, lang, onDone, onBeat, dru
               }
             : pianoChords
               ? null
-              : () => analyzeTake(drill, bpm, notes.slice(), cal, { mic: !useMidi || !!drill.sung, voice: !!drill.sung });
+              : () => analyzeTake(drill, bpm, notes.slice(), cal, { mic: !useMidi || !!drill.sung, voice: !!drill.sung, live: true });
     const liveTimer = sofar
       ? window.setInterval(
           () => {

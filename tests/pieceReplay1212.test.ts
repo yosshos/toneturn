@@ -198,15 +198,17 @@ describe('replay: the owner’s Minuet on 12-12 (all bars open, whole runs ♩99
     expect(kinds.has('newChunk')).toBe(false);
   });
 
-  it('F3: "every bar is in" is said exactly once — on the session\'s first take (the plan was already there), kept with the plan', () => {
+  it('F3: "every bar is in" is said at most once, and only with a take that IS the whole piece (owner 2026-12-21), kept with the plan', () => {
+    // (the replay forces the real takes, so the scheduler's own next take is a passage after each: nothing to announce)
     const at = events.map((e, i) => (e.some((x) => x.k === 'allOpen') ? i : -1)).filter((i) => i >= 0);
-    expect(at).toEqual([0]);
-    expect(events[0].find((x) => x.k === 'allOpen')).toEqual({ k: 'allOpen', target: 140 });
-    // (persisted: the stored plan, through JSON, still knows it was said — the next session never says it again)
+    expect(at).toEqual([]);
+    // (persisted: the stored plan, through JSON, keeps whether it was said; said once, the next session never says it again)
     const stored = JSON.parse(JSON.stringify(endPlan)) as PlanState;
-    expect(stored.bps!.allOpenSaid).toBe(true);
     const nx = nextSession(stored);
-    expect(nx.events.flat().some((e) => e.k === 'allOpen')).toBe(false);
+    const said = nx.events.flat().filter((e) => e.k === 'allOpen');
+    expect(said.length).toBeLessThanOrEqual(1);
+    const again = nextSession(JSON.parse(JSON.stringify({ ...endPlan, bps: { ...endPlan.bps!, allOpenSaid: true } })) as PlanState);
+    expect(again.events.flat().some((e) => e.k === 'allOpen')).toBe(false);
   });
 
   it('F6: the next session\'s first whole run is the declared warm-up, the second goes straight back to ♩122', () => {
