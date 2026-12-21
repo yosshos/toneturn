@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.248.2',
+    date: '2026-12-21',
+    en: ['Piece coach: when paused, the tempo control sits on the top line and no longer covers the first bar', 'Piece coach: a locked tempo button says why, under the score'],
+    he: ['מאמן היצירות: בהשהיה בורר הטמפו בשורה העליונה ולא מסתיר את התיבה הראשונה', 'מאמן היצירות: כפתור טמפו נעול מסביר למה, מתחת לתווים'],
+  },
+  {
     version: '0.248.1',
     date: '2026-12-21',
     en: ['Piece coach: the first passage of a session now starts with a warm-up below working tempo', 'Piece coach: the coach line shows on screen from the start, with the next step after each take'],
