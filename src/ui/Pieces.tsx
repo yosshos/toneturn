@@ -421,6 +421,12 @@ export function briefOf(ft: FlowTask, p: Piece, lang: 'en' | 'he', inst: PieceIn
     case 'hands-L': return he ? `${partAlone(inst, 'L', lang)}, ${bars}, בלי טמפו.${w}` : `${partAlone(inst, 'L', lang)}, ${bars}, no tempo.${w}`;
     case 'rubato': return he ? `${together(inst, lang)}, לאט ובלי טמפו: ${bars}.${w}` : `${together(inst, lang)}, slowly, no tempo: ${bars}.${w}`;
   }
+  // SPEC-WARMUP §2.7 (owner 2026-12-21: the session opened with no warm-up in sight): the declared warm-up take says so
+  // (`terse`, the toast: the bars are on the task line — the tempos only)
+  if (t.bps?.warmTo && !t.bps.chal) {
+    if (terse) return he ? `חימום בטמפו ${t.tempo}, ואחריו ${t.bps.warmTo}.` : `Warm-up at tempo ${t.tempo}, then ${t.bps.warmTo}.`;
+    return he ? `חימום: ${bars} ${at}, ואחריו עולים לטמפו ${t.bps.warmTo}.` : `Warm-up: ${bars} ${at}, then up to tempo ${t.bps.warmTo}.`;
+  }
   // §6 rule 5: below Level 4 the music stage says its touch counts for "Fully learned", not "Learned"
   const below = inst.musicGraded('midi') ? musicStageLine(level, lang) : null;
   if (ft.stage === 'music' && ft.musicNew) return below ? (he ? `${bars} ${at}. ${below}` : `${cap(bars)} ${at}. ${below}`) : inst.id === 'piano' ? (he ? `${bars} ${at}. עכשיו גם המוזיקה: הדינמיקה, המגע והפדל הכתובים.` : `${cap(bars)} ${at}. Now the music too: the written dynamics, touch and pedal.`) : he ? `${bars} ${at}. עכשיו גם המוזיקה: ${inst.musicWords.he}.` : `${cap(bars)} ${at}. Now the music too: ${inst.musicWords.en}.`;
@@ -471,7 +477,7 @@ const spoken = (s: string, lang: 'en' | 'he') => s.replace(/\s*[→←]\s*/g, la
 // (F3 'allOpen' first: it is said once a piece, so no other line may take its place)
 // (owner 2026-12-13, In May: the whole piece clean over the target first — before a challenge's outcome or its next move)
 // (owner 2026-12-13: the learner's own tempo is answered — 'own' was missing here, so its line was never said)
-const COACH_PICK = ['allOpen', 'pieceFull', 'pieceDone', 'fullRun', 'fullMiss', 'ornStep', 'challenge', 'chalDone', 'own', 'reviewRun', 'park', 'zoomOut', 'spotFree', 'spotTimed', 'newChunk', 'rest', 'slower', 'hold', 'rotate', 'stepUp'] as const;
+const COACH_PICK = ['allOpen', 'pieceFull', 'pieceDone', 'fullRun', 'fullMiss', 'ornStep', 'challenge', 'chalDone', 'own', 'reviewRun', 'park', 'zoomOut', 'spotFree', 'spotTimed', 'newChunk', 'rest', 'warmDone', 'slower', 'hold', 'rotate', 'stepUp'] as const;
 /** Moves whose line names the next bars and tempo itself (no brief beside it: bars never twice). */
 const SPOT_OWN = new Set<CoachEvent['k']>(['spotFree', 'zoomOut', 'park']);
 /** The coach's events, most important first (coachLine says the first). */
@@ -566,6 +572,7 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
       // the untimed pass (coachPhrases SPOT_LINES)
       case 'spotFree': return SPOT_LINES.free(lbl(e.from, e.to), Math.round(e.acc * 100))[lang];
       case 'spotTimed': return SPOT_LINES.timed(e.tempo)[lang];
+      case 'warmDone': return he ? `החימום נגמר. עכשיו ${tempoMark(e.tempo, 'he', ' = ')}.` : `Warm-up done. Now ♩ = ${e.tempo}.`;
       // 2026-12-08: the balanced scheduler (piece/bps.ts) — a run around the work, a spot left for later
       // F3 (owner 2026-12-12): once a piece, when the last part opens
       case 'allOpen': return he ? `כל התיבות נלמדו. מעכשיו: כל היצירה ברצף, והקצב עולה עד ${tempoMark(e.target, 'he')}.` : `Every bar is in. From here: the whole piece, rising to ♩${e.target}.`;
@@ -636,6 +643,8 @@ export function whyLine(task: Task, p: Piece, lang: 'en' | 'he'): string | null 
   if (b.warmTo && !b.chal) {
     const whole = task.from === 0 && task.to === p.bars.length - 1;
     const what = whole ? (he ? 'כל היצירה' : 'the whole piece') : label;
+    // (a passage's warm-up take, SPEC-WARMUP §2.7, is a take, not a run)
+    if (!b.zoom) return he ? `חימום: ${what}. אחריו עולים ל־${tempoMark(b.warmTo, 'he')}.` : `Warm-up: ${what}. Then up to ♩${b.warmTo}.`;
     return he ? `ריצת חימום: ${what}. אחריה חוזרים ל־${tempoMark(b.warmTo, 'he')}.` : `Warm-up run: ${what}. Then back to ♩${b.warmTo}.`;
   }
   // owner 2026-12-13 (ornaments: two marks): the add-ornaments step — only the bars with ornaments, untimed first
@@ -1403,7 +1412,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
       showStale(stale);
     }
     // (ENTRY is the brief gate: Toni says the brief on Start, A10)
-    else if (ft.stage !== 'meet' && !entry) void say([briefOf(ft, p, lang, inst, lvl)]);
+    else if (ft.stage !== 'meet' && !entry) sayBrief(ft);
     return () => {
       between.current?.stop();
       speech.current?.abort();
@@ -1598,7 +1607,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     setRest('closed');
     save(pl, fl);
     apply(pl, fl, true);
-    void say([briefOf(flowTask(pl, fl, p), p, lang, inst, lvl)]);
+    sayBrief(flowTask(pl, fl, p));
   };
   /** Owner 2026-12-13 (ornaments: two marks), SPEC-PIECE-TOUCH §3: "Add the ornaments" / "Add the touch" on a learned
    *  piece — the one add-a-layer step on the bars still to add, then the whole run with every layer (coach.ts addLayer),
@@ -1613,7 +1622,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     setRest('closed');
     save(ap, fl);
     apply(ap, fl, true);
-    void say([briefOf(flowTask(ap, fl, p), p, lang, inst, lvl)]);
+    sayBrief(flowTask(ap, fl, p));
   };
   /** Owner 2026-12-13: "Keep it in my repertoire" — the learned piece joins the light maintenance list (coach.ts keepPiece). */
   const keep = () => {
@@ -1643,19 +1652,29 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     // SPEC-SESSION-FRAME D1: the last session summed up, a new session starts with its ENTRY (today's plan); within the
     // 2 h of the last take, practice goes on
     if (ft.stage !== 'meet' && task && pieceNewSession(plan, stale?.takes[stale.takes.length - 1]?.at, new Date())) setEntry(true);
-    else if (ft.stage !== 'meet') void say([briefOf(ft, p, lang, inst, lvl)]);
+    else if (ft.stage !== 'meet') sayBrief(ft);
   };
   /** ENTRY's Start (or a MIDI note after 2.5 s): the practice screen, its first task's brief counted as given — Toni says
    *  it once, it is not shown again (A10). */
   const startEntry = () => {
     if (!entry) return;
     setEntry(false);
-    if (ft.stage !== 'meet') void say([briefOf(ft, p, lang, inst, lvl)]);
+    if (ft.stage !== 'meet') sayBrief(ft);
   };
   // the piece learned (or nothing left to play) after a take this session: the summary, with "Piece learned" on top
   useEffect(() => {
     if (!task && ft.stage !== 'meet' && !summary && hasTakes() && !pending.current) endSession();
   }, [task]); // eslint-disable-line react-hooks/exhaustive-deps
+  /**
+   * Toni's line for the task that opens (the session's start, "Practise these bars", an added layer): said, and shown as the
+   * toast over the score for as long as he talks — a line that is only read (Hebrew is never spoken, the talk switch off, the
+   * voice still loading) is never lost, and every start has its line, the same one the take lines have (owner 2026-12-21).
+   */
+  const sayBrief = (f: FlowTask) => {
+    const b = briefOf(f, p, lang, inst, lvl);
+    if (b) setToast(((x) => (lang === 'he' ? ltrRuns(x) : x))(briefOf(f, p, lang, inst, lvl, true) ?? b));
+    void say([b]);
+  };
   /** Toni says these lines one after another (the talk switch decides whether they are heard); `signal` stops them too. */
   const say = (lines: (string | null)[], signal?: AbortSignal, o: { quick?: boolean } = {}): Promise<void> => {
     speech.current?.abort();
@@ -1788,7 +1807,10 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     // Owner 2026-12-17: the next step is said ONCE, in ONE sentence with what the take earned (engine/piece/transition.ts);
     // owner 2026-12-05: never silent after a take — "X wrong notes — again." or "Passed." at the least. The line on
     // screen is the line Toni says.
-    const tr = takeTransition({ lang, take: !!o.take, rest: !!o.rest, wrong: o.wrong ?? 0, clean: !!o.clean, issue: o.issue ?? null, recovery: o.recovery ?? null, coachLine: ln0, same: !o.rest && !changed(ft, nft), flowOn, brief, ahead: !!ahead, short: next, twice, stepLine: !!o.stepLine });
+    const tin = { lang, take: !!o.take, rest: !!o.rest, wrong: o.wrong ?? 0, clean: !!o.clean, issue: o.issue ?? null, recovery: o.recovery ?? null, coachLine: ln0, same: !o.rest && !changed(ft, nft), flowOn, brief, ahead: !!ahead, short: next, twice, stepLine: !!o.stepLine };
+    // (a line only read — Hebrew, the talk switch off, no voice yet — has its whole earned part in the toast: nothing is lost)
+    const tr0 = takeTransition(tin);
+    const tr = tr0.line && !tts.speaksLine(tr0.line, lang) ? takeTransition({ ...tin, voiced: false }) : tr0;
     const ln = tr.line;
     setLine(ln);
     setToast(tr.toast);

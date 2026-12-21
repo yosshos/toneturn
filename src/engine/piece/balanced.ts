@@ -689,6 +689,8 @@ export function balancedRep(s: PlanState, task: Task, res: RepResult, clean: boo
     else if ((st.sess.parked.length && st.sess.parked.includes(t.seg)) || nx.why === 'narrow') ev.push({ k: 'park', from: tp.from, to: tp.to, nextFrom: nx.from, nextTo: nx.to });
     else ev.push({ k: 'rotate', chunk: c });
   } else if (nx.bpm === null) ev.push({ k: 'spotFree', from: nx.from, to: nx.to, acc: Math.round(res.acc * 100) / 100 });
+  // SPEC-WARMUP §2.7: the passage's warm-up take played clean — the hand-back to the visit's own ask says so
+  else if (nt.tempo > task.tempo && task.bps?.warmTo && !task.bps.zoom && clean) ev.push({ k: 'warmDone', tempo: nt.tempo });
   else if (nt.tempo > task.tempo) ev.push({ k: 'stepUp', chunk: nt.chunk, tempo: nt.tempo });
   else if (nt.tempo < task.tempo) ev.push({ k: 'slower', chunk: nt.chunk, tempo: nt.tempo });
   else if (!clean) ev.push({ k: 'hold', chunk: nt.chunk, tempo: nt.tempo });
