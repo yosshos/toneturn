@@ -6,11 +6,9 @@ import { describe, expect, it } from 'vitest';
 // constructs a VexFlow renderer or stave. Short lines in question cards go through LineScore (engine/notation/linePiece).
 //
 // Not yet moved (an exact count each, so the list only shrinks):
-//  - src/ui/NoteViews.tsx: NoteStaff — the drill take's staff (DrillTake / DrillStaff: the take's live marks, timing
-//    ticks, cue, preview light, chord row, touch marks, tuplets, two voices, hands-together systems…) and the studio
-//    elements gallery; and the guitar tab (TabLine, GuitarTab: a TabStave).
-// Moved: sight-reading (staff part 3): a reading item's take is drawn by ReadingStaff → ScoreView (tests/readingStaff.test.ts),
-// never by DrillStaff / NoteStaff.
+//  - src/ui/NoteViews.tsx: the guitar tab (TabLine, GuitarTab: a TabStave).
+// Moved: sight-reading (staff part 3) and every technique drill (staff part 4): a keyboard take is drawn by TakeStaff →
+// ScoreView (tests/readingStaff.test.ts, tests/drillStaffParity.test.ts); NoteStaff and DrillStaff are deleted.
 // Moved: the rhythm lessons' one-line rhythm staff (RhythmStaff) is RhythmScore → LineScore `perc`, its triplets and
 // cross-rhythm brackets real tuplets of the shared layout (engine/piece/layout `tup`).
 // Out of scope: KitStaff (drums) and SingLane (the voice lane) draw their own SVG, not a VexFlow staff.
@@ -26,7 +24,7 @@ const CONSTRUCT = /new\s+VF\.(Renderer|Stave|TabStave)\s*\(/g;
 
 const ALLOWED: Record<string, number | 'engine'> = {
   'src/ui/ScoreView.tsx': 'engine',
-  'src/ui/NoteViews.tsx': 6,
+  'src/ui/NoteViews.tsx': 4,
 };
 
 describe('one staff renderer', () => {
@@ -72,9 +70,8 @@ describe('one staff renderer', () => {
     // the lesson aid under a question (NoteViews' NoteViews): its staff is a LineScore too
     const nv = all.find((f) => f.path === 'src/ui/NoteViews.tsx')!.text;
     expect(nv).toMatch(/views\.includes\('staff'\) && <LineScore/);
-    // NoteStaff's callers: only the drill take remains (the studio elements gallery draws a LineScore)
-    const callers = all.filter((f) => f.path !== 'src/ui/NoteViews.tsx' && /<NoteStaff\b/.test(f.text)).map((f) => f.path).sort();
-    expect(callers).toEqual(['src/ui/DrillTake.tsx']);
+    // NoteStaff is gone (staff part 4): no caller, no definition; the drill take draws TakeStaff
+    expect(all.filter((f) => /\bNoteStaff\b|\bDrillStaff\b|\bReadingStaff\b/.test(f.text)).map((f) => f.path)).toEqual([]);
     expect(all.find((f) => f.path === 'src/ui/studio/ElementsGallery.tsx')!.text).toMatch(/<LineScore\b/);
   });
 

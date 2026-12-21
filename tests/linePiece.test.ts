@@ -5,7 +5,7 @@ import { spellIn } from '../src/engine/aids';
 import type { PitchClass } from '../src/engine/pitch';
 
 // One staff renderer (owner rule: one shared engine per concern): a lesson's line, a chord and a grand-staff chord are
-// drawn by ScoreView through linePiece. Parity with the old line staff (NoteStaff / GrandStaff): the same notes, the same
+// drawn by ScoreView through linePiece. Parity with the old line staff (NoteStaff / GrandStaff, both deleted): the same notes, the same
 // spelling, the same lengths, rests and ties, the same staff for each hand.
 
 const pc = (letter: PitchClass['letter'], acc: PitchClass['acc'] = 0): PitchClass => ({ letter, acc });

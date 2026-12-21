@@ -129,11 +129,6 @@
   display: grid;
   gap: var(--space-3);
 }
-.drill-staff .note-staff {
-  background: #fff;
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-}
 .drill-goal {
   font-size: 14px;
   color: var(--ink-soft);
@@ -473,10 +468,6 @@ button.heat-cell {
   .drills-screen[data-drills='run'],
   .drills-screen[data-drills='test'] {
     gap: clamp(6px, 1.4vh, 14px);
-  }
-  .drills-screen[data-drills='run'] .drill-staff .note-staff svg,
-  .drills-screen[data-drills='test'] .drill-staff .note-staff svg {
-    max-height: clamp(70px, 15vh, 160px);
   }
 }
 /* The level test's title on a phone: two lines at most. "Find my playing level" took three lines (107 px) at 320 px in

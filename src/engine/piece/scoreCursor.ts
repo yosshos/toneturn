@@ -17,6 +17,9 @@ export interface ScoreGeometry {
   /** Per system: the highest ink of its ornament signs where it reaches above the system's top (y0) — the follow scroll
    *  keeps it in view (notation polish 2026-12-13). */
   sysTop?: number[];
+  /** A lead sheet's chord symbols as drawn over the top staff (chordRow): each one's box (SVG units), the span it names
+   *  (quarter beats from the piece's start) and its bar — for the chord sounding now and the bar's note-role dots. */
+  chords?: { x: number; y: number; w: number; h: number; q0: number; q1: number; bar: number; sys: number }[];
 }
 
 /** Where the follow scroll puts a system (SVG units): its top, or higher where a sign reaches over it. */

@@ -1,7 +1,7 @@
 // 2026-12-09 (the Hebrew staff at 390 px came out smaller than the English one): VexFlow 4's TextFormatter knows widths
 // only for the Latin characters of its own metric tables; any other character (every Hebrew letter: "מאוחר", "מוקדם" under
 // a head after a take) is measured as its widest glyph ('@'), about twice a real Hebrew letter. A Hebrew label so asked
-// for far more room than it draws: the line widened (NoteStaff: `need` > the stave's end), its viewBox with it, and the
+// for far more room than it draws: the line widened (`need` > the stave's end), its viewBox with it, and the
 // staff, drawn at 100 % of the card, shrank — and the label was centred off its head. Here a character the tables lack is
 // given its real advance width (the browser's own measure of the same font), so the language never changes the scale.
 

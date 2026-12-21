@@ -40,8 +40,8 @@ const TOKEN_SOURCES = new Set(['src/tokens.css']);
 const KIT = /^src\/ui\/kit\//;
 /** Art and brand drawings whose colours are the art itself (colour in TS only; their CSS is counted). */
 const ART = /^src\/ui\/(brand|paper|studio|dev)\/|^src\/ui\/(themes\.ts|kit\/charts\/palette\.ts|Glyph\.tsx|Toni[A-Za-z]*\.tsx|TrioArt\.tsx|BadgeDisc\.tsx|LevelMark\.tsx|ShareCards\.tsx)$/;
-/** The shared renderers (one per concern): the staff (ScoreView, and NoteViews.NoteStaff, the not-yet-moved exception
- *  tests/oneStaffRenderer.test.ts allows), the keyboard and neck (Instrument: Piano, KeysPad, Neck), the keys diagram
+/** The shared renderers (one per concern): the staff (ScoreView; NoteViews keeps the guitar tab, the not-yet-moved
+ *  exception tests/oneStaffRenderer.test.ts allows), the keyboard and neck (Instrument: Piano, KeysPad, Neck), the keys diagram
  *  (KeysDiagram), the sung line (SungStaff) and the VexFlow loader. */
 export const SHARED_RENDERERS = ['src/ui/ScoreView.tsx', 'src/ui/NoteViews.tsx', 'src/ui/Instrument.tsx', 'src/ui/KeysDiagram.tsx', 'src/ui/SungStaff.tsx', 'src/ui/vexflowLoad.ts'];
 /** Files on the system: zero in every ratchet (the kit's Stage 0 pieces and their gallery first). */

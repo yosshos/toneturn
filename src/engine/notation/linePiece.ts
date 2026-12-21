@@ -30,7 +30,7 @@ export interface StaffLine {
   title?: string;
 }
 
-/** The major key a staff's key signature is written for (NoteStaff's keySpec: the tonic letter as a major key), in fifths. */
+/** The major key a staff's key signature is written for (the tonic letter as a major key), in fifths. */
 const FIFTHS: Record<string, number> = { Cb: -7, Gb: -6, Db: -5, Ab: -4, Eb: -3, Bb: -2, F: -1, C: 0, G: 1, D: 2, A: 3, E: 4, B: 5, 'F#': 6, 'C#': 7 };
 export function fifthsOfKey(k: PitchClass | null | undefined): number {
   if (!k) return 0;

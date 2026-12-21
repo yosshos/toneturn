@@ -1458,7 +1458,6 @@
   width: 100%;
   justify-items: center;
 }
-.note-staff,
 .guitar-tab {
   width: 100%;
   max-width: 420px;
@@ -1466,7 +1465,6 @@
   border-radius: 14px;
   background: #fff6ea;
 }
-.note-staff svg,
 .guitar-tab svg {
   display: block;
   max-width: 100%;

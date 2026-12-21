@@ -100,7 +100,7 @@ button.enc-card, button.enc-card-soft { cursor: pointer; width: 100%; }
 .enc-seg button { flex: 1; padding: 6px 6px; font: 700 0.8rem var(--font); border: 0; border-inline-start: 2px solid var(--outline); background: none; color: var(--ink); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .enc-seg button:first-child { border-inline-start: 0; }
 .enc-seg button.on { background: var(--accent); color: var(--accent-ink); }
-.enc-trim-card .drill-staff, .enc-trim-card .note-staff { max-height: 220px; overflow: hidden; }
+.enc-trim-card .drill-staff{ max-height: 220px; overflow: hidden; }
 .enc-play-row .icon-btn.on { background: var(--accent); color: var(--accent-ink); }
 .enc-ctx-roll { position: relative; display: flex; flex-direction: column; gap: 6px; }
 .enc-pop { gap: 4px; flex-wrap: wrap; }

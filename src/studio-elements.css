@@ -72,8 +72,6 @@
 :root:root .kit-dots i { border: 0; box-shadow: 0 2px 0 #cdc3dd; }
 
 /* the staff: hairline lines, ink notes, a lemon playhead */
-:root:root .note-staff svg path[stroke='#999999'],
-:root:root .note-staff svg rect[fill='#999999'],
 :root:root .score-card svg path[stroke='#999999'],
 :root:root .score-card svg rect[fill='#999999'] { opacity: 0.55; }
 :root:root .staff-now { width: 3px; margin-left: -1.5px; border-radius: 2px; background: #ffd43b; outline: 0; box-shadow: 0 0 0 1px #c98a00; }
@@ -81,4 +79,4 @@
 /* ================================================================ 5. share card */
 :root:root .chl-card-img { border: 0; background: #2b0d5e; border-radius: 18px; max-width: 360px; margin-inline: auto; }
 :root:root .chl-card-img.sm { max-height: 120px; width: auto; }
-:root:root[data-theme] :is(.note-staff, .score-card) { background: #fbf8ff; border: 0; box-shadow: 0 3px 0 color-mix(in srgb, var(--ink-c, #1e1033) 10%, transparent); }
+:root:root[data-theme] .score-card { background: #fbf8ff; border: 0; box-shadow: 0 3px 0 color-mix(in srgb, var(--ink-c, #1e1033) 10%, transparent); }

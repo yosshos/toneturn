@@ -1224,7 +1224,7 @@
   border-radius: 22px;
   background: var(--gs-tint);
 }
-:root:root main[data-gframe].dg-play .dg-score :is(.drum-score, .drill-staff, .note-staff) {
+:root:root main[data-gframe].dg-play .dg-score :is(.drum-score, .drill-staff) {
   border: 0;
   box-shadow: none;
 }

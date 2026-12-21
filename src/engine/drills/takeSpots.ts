@@ -79,7 +79,7 @@ const pcOf = (m: number): number => ((m % 12) + 12) % 12;
 const WRONG_SPAN = 12;
 const EPS = 1e-6;
 
-/** The drill's key for spelling (as DrillStaff spells its heads). */
+/** The drill's key for spelling (as the take's staff spells its heads). */
 export function keyPcOf(sig: string): PitchClass | null {
   if (!sig || sig === 'C') return null;
   return { letter: sig[0] as PitchClass['letter'], acc: sig.includes('b') ? -1 : sig.includes('#') ? 1 : 0 };

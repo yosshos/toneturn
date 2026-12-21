@@ -71,7 +71,7 @@ export function drawMarks(svg: SVGSVGElement | null, spots: MarkSpot[], kind: 's
       // the note played instead: a red head at its own pitch, just after the written one (on the same line — an
       // enharmonic neighbour such as F♯ for F — with its accidental in front, a little further on)
       if (s.mark === 'wrong' && s.ghostY !== undefined) {
-        // (the geometry is shared with NoteStaff, which keeps this much room after the item: engine/notation/signPlace)
+        // (the geometry: engine/notation/signPlace)
         const same = Math.abs(s.ghostY - s.y) <= 1;
         const { gx, accX } = ghostLayout(s.x, rx, same, !!s.ghostAcc);
         if (accX !== null && s.ghostAcc) {
@@ -134,14 +134,54 @@ export function drawMarks(svg: SVGSVGElement | null, spots: MarkSpot[], kind: 's
  * Played notes that are not in the score (§4.1 "extra note"): a small ink ✕ on a line above the staff (or the tab's top
  * string) at the time it was played, no head. `xs` in the SVG's units; `y` the row's centre. Its own layer.
  */
-export function drawExtras(svg: SVGSVGElement | null, xs: number[], y: number): void {
+export function drawExtras(svg: SVGSVGElement | null, xs: number[], y: number | readonly number[]): void {
   if (!svg) return;
   svg.querySelector('g.mk-extra')?.remove();
   if (!xs.length) return;
   const g = el('g', { 'data-extras': xs.length }, 'mk-extra');
   const d = 3.4;
-  for (const x of xs) g.appendChild(el('path', { d: `M${x - d} ${y - d}L${x + d} ${y + d}M${x + d} ${y - d}L${x - d} ${y + d}`, 'data-extra': 1 }, 'mk-x mk-extra-x'));
+  // (one row for a line; the shared staff gives each ✕ its own system's row)
+  xs.forEach((x, i) => {
+    const yy = typeof y === 'number' ? y : (y[i] ?? 0);
+    g.appendChild(el('path', { d: `M${x - d} ${yy - d}L${x + d} ${yy + d}M${x + d} ${yy - d}L${x - d} ${yy + d}`, 'data-extra': 1 }, 'mk-x mk-extra-x'));
+  });
   svg.appendChild(g);
+}
+
+/** A note's timing for the ticks beside its head (the shared staff colours the head itself): mark, place, offset. */
+export interface TickSpot {
+  mark: Exclude<NoteMark, undefined>;
+  x: number;
+  y: number;
+  hw: number;
+  dev?: number | null;
+  win?: number;
+}
+
+/**
+ * The timing ticks alone (the shared staff, ScoreView, paints the heads in place): beside each early / late head a tick
+ * as long as the note was off (tickLen); beside a right note between half the window and the window, the faint short
+ * tick (softTick). `layer` 'mk-prior': the last take's early / late ticks, faded, under this take's. Its own layer.
+ */
+export function drawTicks(svg: SVGSVGElement | null, spots: readonly TickSpot[], layer: 'mk-ticks' | 'mk-live-ticks' | 'mk-prior' = 'mk-ticks'): void {
+  if (!svg) return;
+  svg.querySelector(`g.${layer}`)?.remove();
+  const g = el('g', {}, layer);
+  for (const s of spots) {
+    const edge = s.hw + 2;
+    if (s.mark === 'early' || s.mark === 'late') {
+      const len = tickLen(s.dev ?? 0, s.win ?? 40);
+      const x = s.mark === 'early' ? s.x - edge - len : s.x + edge;
+      g.appendChild(el('rect', { x, y: s.y - 1.75, width: len, height: 3.5, rx: 1.2, 'data-tick': s.mark }, `mk-tick ${s.mark}`));
+      continue;
+    }
+    const st = layer !== 'mk-prior' && s.mark === 'ok' ? softTick(s.dev, s.win) : null;
+    if (st) g.appendChild(el('rect', { x: st === 'early' ? s.x - edge - 3 : s.x + edge, y: s.y - 1, width: 3, height: 2, rx: 0.8, 'data-soft-tick': st }, `mk-tick soft ${st}`));
+  }
+  g.setAttribute('data-ticks', String(g.childNodes.length));
+  if (!g.childNodes.length) return;
+  if (layer === 'mk-prior') svg.insertBefore(g, svg.firstChild);
+  else svg.appendChild(g);
 }
 
 /**

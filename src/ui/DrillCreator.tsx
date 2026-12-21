@@ -41,7 +41,8 @@ import {
 } from '../engine/drills/custom';
 import { keyName, mod, rhBase } from '../engine/drills/generate';
 import { families, specDrills } from '../engine/drills/plan';
-import { DrillStaff, DrillTab } from './DrillTake';
+import { DrillTab } from './DrillTake';
+import { TakeStaff } from './TakeStaff';
 import { piano } from './services';
 import { midi } from '../speech/midi';
 import { useHasMidi } from './useHasMidi';
@@ -645,7 +646,7 @@ export function DrillCreator({ lang, edit, onSave, onDelete, onTry, instrument, 
         {preview && (
           <>
             {guitar && (settings?.guitarView ?? 'tab') !== 'staff' && <DrillTab drill={preview} fingering={!!settings?.showFingering} picking={!!settings?.showPicking} />}
-            {(!guitar || (settings?.guitarView ?? 'tab') !== 'tab') && <DrillStaff drill={preview} />}
+            {(!guitar || (settings?.guitarView ?? 'tab') !== 'tab') && <TakeStaff drill={preview} />}
             <p className="dc-meta" dir="ltr">
               {preview.notes.length} {tx.notes} · {+preview.beats.toFixed(2)} {tx.beats} · ♩ {preview.startBpm}
               {c.goalBpm ? ` → ${c.goalBpm}` : ''}

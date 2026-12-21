@@ -247,6 +247,13 @@ function tupletSpans(b: Piece['bars'][number], idx: readonly { n: PieceNote; ref
         }
       }
   });
+  // a lone swung pair (⅔ + ⅓ of a beat, no triplet beat beside it) is written as two 8ths, as swing is written; beside a
+  // triplet beat it stays in the triplets (staff part 4: the drills' rule, now on the shared staff). `at` stays real.
+  const swung = (s: TupSpan) =>
+    s.evs.length === 2 && !s.tails.length && s.to - s.from === 1 && s.evs[0].tup?.n === 3 && s.evs[0].dur === 1 && s.evs[1].dur === 0.5 && s.evs.every((e) => e.refs.length && !e.cont);
+  for (const s of spans)
+    if (swung(s) && !spans.some((o) => o !== s && o.evs[0]?.tup?.n === 3 && (Math.abs(o.to - s.from) < 1e-6 || Math.abs(o.from - s.to) < 1e-6)))
+      s.evs = s.evs.map(({ tup: _t, ...e }) => ({ ...e, dur: 0.5 }));
   return spans.sort((x, y) => x.from - y.from);
 }
 

@@ -38,11 +38,10 @@ describe('the take modes publish the flag; the stylesheet reads only it', () => 
 });
 
 describe('the clear-marks surface is shared (owner 2026-12-18)', () => {
-  it('every marks renderer owns the button and hears Pause: ScoreView (pieces, variants, sung, charts) and DrillStaff (drill results)', () => {
-    for (const f of ['src/ui/ScoreView.tsx', 'src/ui/DrillTake.tsx']) {
-      expect(src(f), f).toMatch(/ClearMarksButton/);
-      expect(src(f), f).toMatch(/useClearMarksSignal/);
-    }
+  it('the one marks renderer owns the button and hears Pause: ScoreView (pieces, variants, sung, charts and — staff part 4 — every drill take)', () => {
+    expect(src('src/ui/ScoreView.tsx')).toMatch(/ClearMarksButton/);
+    expect(src('src/ui/ScoreView.tsx')).toMatch(/useClearMarksSignal/);
+    expect(src('src/ui/DrillTake.tsx')).not.toMatch(/ClearMarksButton|useClearMarksSignal/);
   });
   it('the pauses call the one signal (the piece coach, the hands-free run)', () => {
     expect(src('src/ui/Pieces.tsx')).toMatch(/clearMarksNow\(\)/);

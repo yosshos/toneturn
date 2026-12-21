@@ -1,5 +1,5 @@
-// The performance marks' drawing (owner 2026-12-12: one shared staff renderer — NoteStaff for drills, reading and licks,
-// ScoreView for the piece coach, both through this file): dynamics, hairpins, articulations, fermatas, slurs, pedal
+// The performance marks' drawing (owner 2026-12-12: one shared staff renderer — ScoreView, for drills, reading, licks and
+// the piece coach): dynamics, hairpins, articulations, fermatas, slurs, pedal
 // brackets and octave lines, drawn into the staff's own SVG from engine/perfMarks.ts's layout, so they scale with the
 // staff and keep clear of the heads. Text marks (pp … ff, Ped., 8va) are Latin and left-to-right inside right-to-left
 // screens (SVG direction="ltr", unicode-bidi embed). Plus the "Marks" legend (en + he) listing only the marks shown.

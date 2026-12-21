@@ -171,26 +171,20 @@
 .loop-passes i.on { background: var(--fb-right); }
 
 /* ---------------------------------------------------------------- the score as hero (slice 4) */
-.drills-screen[data-drills='run'] .drill-staff .note-staff,
 .drills-screen[data-drills='run'] .drill-tab .guitar-tab { background: var(--card); border: var(--stroke) solid var(--outline); border-radius: var(--radius-xl); box-shadow: var(--shadow-s); overflow: hidden; }
-.drills-screen[data-drills='run'] .drill-staff .note-staff svg,
 .drills-screen[data-drills='run'] .drill-tab .guitar-tab svg { max-height: none; }
-.note-staff.ahead, .guitar-tab.ahead { opacity: 0.4; transition: opacity 0.2s; }
+.guitar-tab.ahead { opacity: 0.4; transition: opacity 0.2s; }
 /* SPEC-LH-FOUNDATIONS Q6 (owner 2026-12-19, mock-lh-foundations-pending.html frame 5): a one-hand item's other hand —
    the same shapes in a mid grey (#857aa3, 3.95:1 on white), staff lines unchanged; it is shown only (never sounded in a take, owner 2026-12-20) and is not graded */
-.note-staff.along { --along: #857aa3; }
-:root[data-theme='dark'] .note-staff.along { --along: #a79dc4; }
-.note-staff.along .vf-stavenote path, .note-staff.along .vf-stavenote rect, .note-staff.along .vf-beam path, .note-staff.along .vf-stavetie path, .note-staff.along .vf-flag path { fill: var(--along); stroke: var(--along); }
-.note-staff.along .vf-stem path { stroke: var(--along); }
 .al-head ellipse { fill: var(--card, #fff); stroke: var(--ink-c, var(--ink)); stroke-width: 1.6; }
 .al-head.al-along ellipse { stroke: #857aa3; stroke-width: 1.4; }
 :root[data-theme='dark'] .al-head.al-along ellipse { stroke: #a79dc4; }
 .tab-kick { fill: var(--ink-c); }
-.drill-staff .note-staff svg text, .drill-tab .guitar-tab svg text { fill: var(--ink-c); }
+.drill-tab .guitar-tab svg text { fill: var(--ink-c); }
 /* 2026-12-09 (a Hebrew review: "מוקדם" ran into the finger under the next head, "A4" into "מוקדם"): VexFlow places a text
    by its left edge; inherited RTL made x the right edge and every label drew its own width to the left. Notation reads
    left to right in every language (a Hebrew word still reads right to left inside its label). */
-.note-staff svg, .score-view svg { direction: ltr; }
+.score-view svg { direction: ltr; }
 /* the tempo ladder: the count, then the steps as chips */
 .tempo-ladder { display: flex; align-items: center; gap: var(--space-4); margin: 0; flex-wrap: nowrap; min-width: 0; }
 .tl-count { font-size: 0.85rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; flex: none; }
@@ -399,16 +393,6 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 .cc-dot.tension { background: var(--lilac); }
 .cc-dot.outside { background: var(--card); border-style: dashed; }
 .chord-chart.compact .cc-dots { top: 4px; grid-template-columns: repeat(3, 6px); }
-/* Chord symbols over a staff line (owner 2026-12-05): each one over the onset it names, placed on the drawn music by
-   NoteStaff's ChordRow (the SVG's matrix), never as a share or a grid cell of the card. The root letter starts just
-   before the head's centre, as a lead sheet sets a symbol over its beat. The one sounding now: a lemon underline. */
-:root:root .note-staff.with-chords { padding-top: var(--space-10); }
-.staff-chords { position: absolute; left: 0; right: 0; top: -22px; height: 20px; pointer-events: none; }
-.staff-chord { position: absolute; top: 0; display: inline-flex; align-items: center; gap: var(--space-2); transform: translateX(-0.3em); white-space: nowrap; }
-.staff-chord .cc-chord { font-size: 16px; line-height: 20px; overflow: visible; max-width: none; padding: 0 1px; border-radius: var(--radius-xs); }
-.staff-chord.now .cc-chord { box-shadow: inset 0 -4px 0 var(--now); }
-.staff-chord .cc-dots { position: static; grid-template-columns: repeat(3, 6px); }
-@media (max-width: 400px) { .staff-chord .cc-chord { font-size: 14px; } }
 /* the reharm studio: devices in a sheet when a bar is tapped */
 .rh-sheet { display: grid; gap: var(--space-5); padding: var(--space-7) var(--space-8) calc(14px + env(safe-area-inset-bottom)); }
 .rh-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
@@ -425,25 +409,11 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 .ir-wave { width: 30px; height: 14px; flex: none; }
 .ir-wave rect { fill: var(--card-2); stroke: var(--ink-c); stroke-width: 0.9; }
 .ir-wave rect.on { fill: var(--purple); }
-/* hands together (one screen): one system — the RH and LH lines of the same bars — slightly shorter, with the chords and
-   the pager, inside the score box with no inner scroll */
-/* (the staves are cropped to their music and one bar a system on a phone, so the cap no longer shrinks the heads) */
-/* 124 px: a two-octave arpeggio's LH staff with its ledger lines is 137 units tall — at 120 px its heads were 8.8 px */
-.drills-screen[data-drills='run'] .drill-staff.ht .note-staff svg { max-height: var(--ht-svg, 124px); }
-/* the system spends the screen's width: the page's second gutter and the card's inner padding go (one 16 px gutter left).
-   One staff with grace notes too: its lines are laid out ~280 units wide (a grace is a column) and need the same width
-   for heads of 9 px (fingers-9's acciaccatura). */
-@media (max-width: 399px) {
-  .drills-screen[data-drills='run'] :is(.drill-staff.ht, .drill-staff.graced) { margin-inline: -14px; }
-  .drills-screen[data-drills='run'] :is(.drill-staff.ht, .drill-staff.graced) .note-staff { padding-inline: 3px; }
-}
-.drills-screen[data-drills='run'] .drill-staff.ht { gap: var(--space-2); }
 /* a paged staff (two systems and the arrows) is shown whole on a 390 x 844 phone: the arrows are 36 px and the box's cap
    makes room for them, so the second system is not left half under the sticky arrows (owner walk 2026-12-19: the jazz
    left-hand blues ran 7 px past the screen). A shorter phone still shrinks the box and scrolls it (studio-screens.css). */
 .drills-screen[data-drills='run'] .drill-staff .tab-pager { min-height: 36px; }
 .drills-screen[data-drills='run'] .drill-staff:has(> .tab-pager) { max-height: calc(46vh + 44px); gap: 3px; }
-.drills-screen[data-drills='run'] .drill-staff:has(> .tab-pager) > .note-staff.with-chords { padding-block: 22px var(--space-1); }
 
 /* ================================================================ slice 7: ear replay pair, keyboard lights, ✓/✕
    COURSE-FEEDBACK-UI §4.6. Flat fills under ink glyphs; never colour alone; no glow. */
@@ -857,6 +827,23 @@ html[data-motion='reduced'] .hw-wrong { animation: none; opacity: 0.9; }
 .tx-sheet { direction: ltr; touch-action: pan-y; }
 .tx-swipe { touch-action: pan-y; }
 .score-view .score-over { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+/* the drill take on the shared staff (TakeStaff → ScoreView, staff part 4): the timing ticks, the last take's faded ticks,
+   the touch marks and the extra notes' ✕ in their own layer; the take's layer (the systems not being played faded, the
+   chord sounding now, the role dots) over it */
+.score-view .score-marks, .score-view .score-take { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.score-view .score-ahead { fill: var(--score-paper); opacity: 0.6; }
+.score-view .score-now-chord { fill: var(--now); }
+.score-view .vf-annotation[data-chord] text { font-family: var(--font); font-weight: 600; fill: var(--ink-line); }
+.score-view .cc-dot-svg { fill: var(--ink-line); stroke: var(--ink-line); stroke-width: 1.2; }
+.score-view .cc-dot-svg.tension { fill: var(--lilac); }
+.score-view .cc-dot-svg.outside { fill: var(--score-paper); stroke-dasharray: 1.6 1.2; }
+/* a preview playing: the heads sounding now in their hand's tone (SPEC-PLAYBACK-VISUAL §2.2) */
+.score-view [data-lit='R'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-lit='R'] > path:first-of-type { fill: var(--pv-r); stroke: var(--pv-r); }
+.score-view [data-lit='L'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-lit='L'] > path:first-of-type { fill: var(--pv-l); stroke: var(--pv-l); }
+/* the marks' legend: an early / late head is drawn in its timing tone, as the staff paints it (one colour per mark) */
+:root:root:root .mk-icon.mk.early .mk-head { fill: var(--fb-early); }
+:root:root:root .mk-icon.mk.late .mk-head { fill: var(--fb-late); }
+.mk-icon.mk.extra .mk-x { stroke: var(--ink-c); stroke-width: 1.8; stroke-linecap: round; fill: none; }
 .tx-barno { font-family: var(--font); fill: var(--ink-dim); }
 .tx-ring { fill: none; stroke: var(--fb-wrong); stroke-width: 1.6; }
 .tx-arc { fill: none; stroke: var(--fb-right); stroke-width: 1.4; }
