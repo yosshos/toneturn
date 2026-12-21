@@ -2002,7 +2002,7 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
         <Tap key={f.id} className="drill-family c2-fam" onClick={tap} data-family={f.id} data-steps={f.levels.map((l) => l.id).join(' ')} data-family-direct={direct ? '1' : loading ? 'pending' : undefined} data-family-loading={loading ? '1' : undefined} aria-busy={loading || undefined}>
           <span className="c2-txt">
             <b title={f.title[lang]} dir="auto">
-              {f.title[lang]}
+              <BidiText text={f.title[lang]} />
               {todayLevels && f.levels.some((l) => todayLevels.has(l.id)) && <TodayMark lang={lang} short />}
             </b>
             <small>

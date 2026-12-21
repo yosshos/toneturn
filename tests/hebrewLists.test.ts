@@ -20,7 +20,7 @@ import { STRINGS } from '../src/i18n/strings';
 import type { Progress } from '../src/storage/progress';
 vi.setConfig({ testTimeout: 300_000 });
 
-const bdis = (html: string) => [...html.matchAll(/<bdi\b[^>]*>([\s\S]*?)<\/bdi>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').replace(/&amp;/g, '&'));
+const bdis = (html: string) => [...html.matchAll(/<bdi\b[^>]*>([\s\S]*?)<\/bdi>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/\u2060/g, '')); // the word joiner (a pattern's no-break join) is layout only
 const outside = (html: string) => html.replace(/<bdi\b[^>]*>[\s\S]*?<\/bdi>/g, '\u0000').replace(/<[^>]+>/g, '').replace(/&#?\w+;/g, '');
 const isList = (t: string) => /[,;·،]|: /.test(t) || /:$/.test(t) || /[⁦-⁩]/.test(t);
 /** What sits between two item isolates (nothing else between them): the separator the screen shows. */
