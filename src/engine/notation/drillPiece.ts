@@ -53,6 +53,8 @@ function pieceNote(n: ExpNote, qk: number, hand: Hand): PieceNote {
     ...(n.ferm ? { fermata: true } : {}),
     ...(n.slur !== undefined ? { slur: n.slur } : {}),
     ...(n.hair ? { hair: n.hair } : {}),
+    ...(n.hair && n.hairSeg !== undefined ? { hairSeg: n.hairSeg } : {}),
+    ...(n.hair && n.hairText ? { hairText: n.hairText } : {}),
     ...(n.dynMark ? { dyn: n.dynMark } : {}),
     ...(n.sub ? { sub: n.sub } : {}),
     ...(n.uc ? { uc: true } : {}),

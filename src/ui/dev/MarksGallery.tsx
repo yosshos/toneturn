@@ -1,5 +1,5 @@
 // Dev-only (#/dev/marks?lang=he|en&part=reading|piece|take|live|wait&lv=6&piece=<library id>; take / live: a drill's
-// graded take (`kind`, `key`, `wrong`=1 one wrong note in the 2nd chord) as the review / the live layer draw it; wait: a
+// graded take (`kind`, `key`, `wrong`=1 one wrong note in the 2nd chord, `timing`=1 one onset late and one early, `finger`=1 the fingering on a reading item's live take) as the review / the live layer draw it; wait: a
 // wait-mode pass over bars `from`..`to` of a piece played right; take&review=1: the take review under the staff, its
 // first fault named and its Why? sheet — `at=mid` puts the wrong key on the chord's middle note): the performance marks on the real
 // shared staff (ScoreView: ReadingStaff for a reading item, staff part 3; a library piece; DrillStaff for a technique drill) with the "Marks" legend, for
@@ -45,8 +45,9 @@ function readingItem(step: number, stage: Stage, key: number, salt: string): Dri
   return ladderDrill({ level, stage, key, salt, own: new Set(), seen: new Set(), generate: (k, s) => generate({ ...lv.specs[0], key: k, tempo: lv.tempo?.[0] ?? 60, seed: [...s].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 100000 }) }).drill;
 }
 
-/** A drill's take played right (one wrong key in the 2nd chord with `wrong`): the review's result and the live take. */
-function takeItem(kind: string, key: number, wrong: boolean, mid = false): { drill: Drill; result: TakeMetrics; live: LiveTake } {
+/** A drill's take played right (one wrong key in the 2nd chord with `wrong`; with `timing` the 4th onset 180 ms late and
+ *  the 6th 180 ms early): the review's result and the live take. */
+function takeItem(kind: string, key: number, wrong: boolean, mid = false, timing = false): { drill: Drill; result: TakeMetrics; live: LiveTake } {
   const spec = catalog().flatMap((f) => f.levels).flatMap((l) => l.specs).find((s) => s.kind === kind)!;
   const drill = generate({ ...spec, key } as Parameters<typeof generate>[0]);
   const bpm = 60;
@@ -54,7 +55,8 @@ function takeItem(kind: string, key: number, wrong: boolean, mid = false): { dri
   const top = (b: number) => drill.notes.filter((n) => n.beat === b).reduce((a, n) => (n.pitch > a.pitch ? n : a));
   const midOf = (b: number) => drill.notes.filter((n) => n.beat === b && n.hand === 'R').sort((x, y) => x.pitch - y.pitch)[1] ?? top(b);
   const bad = wrong ? (mid ? midOf(beats[1]) : top(beats[1])) : null;
-  const played: PlayedNote[] = drill.notes.map((n) => ({ pitch: n === bad ? n.pitch + 1 : n.pitch, on: expTimeMs(drill, n.beat, bpm), off: expTimeMs(drill, n.beat + n.dur, bpm) - 20, vel: 70 }));
+  const off = (b: number) => (!timing ? 0 : b === beats[3] ? 180 : b === beats[5] ? -180 : 0);
+  const played: PlayedNote[] = drill.notes.map((n) => ({ pitch: n === bad ? n.pitch + 1 : n.pitch, on: expTimeMs(drill, n.beat, bpm) + off(n.beat), off: expTimeMs(drill, n.beat + n.dur, bpm) - 20, vel: 70 }));
   const m = analyzeTake(drill, bpm, played);
   const ts = takeSpots(drill, m, played, bpm);
   // as the key session's take review reads it (Drills.tsx withMistake): the first fault named, the voicing Why?
@@ -162,12 +164,12 @@ export function MarksGallery() {
 }
 
 function TakePart() {
-  const [t] = useState(() => takeItem(q.get('kind') ?? 'hl-3t', Number(q.get('key') ?? 6), q.get('wrong') === '1', q.get('at') === 'mid'));
+  const [t] = useState(() => takeItem(q.get('kind') ?? 'hl-3t', Number(q.get('key') ?? 6), q.get('wrong') === '1', q.get('at') === 'mid', q.get('timing') === '1'));
   return (
     <div className="drill-run" style={{ display: 'grid', gap: 8 }}>
       <h2 style={{ margin: 0, fontSize: 17 }}><BidiText text={t.drill.title[lang]} /> · {part === 'live' ? (lang === 'he' ? 'בזמן הנגינה' : 'live') : lang === 'he' ? 'אחרי הנגינה' : 'review'}</h2>
       {readsOnScore(t.drill) ? (
-        part === 'live' ? <ReadingStaff drill={t.drill} lang={lang} live={t.live} /> : <ReadingStaff drill={t.drill} lang={lang} result={t.result} />
+        part === 'live' ? <ReadingStaff drill={t.drill} lang={lang} live={t.live} fingering={q.get('finger') === '1'} /> : <ReadingStaff drill={t.drill} lang={lang} result={t.result} />
       ) : part === 'live' ? (
         <DrillStaff drill={t.drill} lang={lang} live={t.live} />
       ) : (

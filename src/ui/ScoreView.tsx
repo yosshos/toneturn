@@ -236,7 +236,7 @@ function StaffScore({
   played: playedProp,
   sung,
   hideNotes = false,
-  units,
+  units: unitsProp,
   fitNext = false,
   repeats,
   lang = 'en',
@@ -369,8 +369,11 @@ function StaffScore({
   const [drawn, setDrawn] = useState<{ geo: ScoreGeometry; piece: Piece } | null>(null);
   const geo = drawn && drawn.piece === piece ? drawn.geo : null;
   const [failed, setFailed] = useState(false);
-  // A phone: one bar a system, so the grand staff's heads draw at 9 px or more (COURSE-FEEDBACK-UI follow-up).
-  const perLine = barsPerLine ?? (typeof window === 'undefined' ? 4 : window.innerWidth < 400 ? 1 : window.innerWidth < 560 ? 2 : 4);
+  // A phone (phoneSystem): reading ahead is the skill — one staff keeps two bars a system, a grand staff as many as keep
+  // its heads at 9 px or more (one bar when its bars are busy; COURSE-FEEDBACK-UI follow-up).
+  const auto = useMemo(() => (barsPerLine === undefined ? systemsFor(layout.slice(from, last + 1), grand) : null), [barsPerLine, layout, from, last, grand]);
+  const perLine = barsPerLine ?? auto?.perLine ?? 4;
+  const units = unitsProp ?? auto?.units;
   const markKey = marks ? [...marks.entries()].map(([k, v]) => `${k}${v}`).join(',') : '';
   // owner 2026-12-12: the performance marks this score shows, for the "Marks" legend by it (not on a sung staff)
   const perfKinds = useMemo(() => (sung ? [] : piecePerfKinds(piece, from, last)), [piece, from, last, !!sung]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -855,6 +858,81 @@ function PlayedHeads({ geo, played, marks, piece }: { geo: ScoreGeometry; played
   );
 }
 
+/** Drawing units a bar needs on a phone for its busiest bar (`onsets` = its most onsets): room for the heads, their
+ *  accidentals and the system's clef / key / time spread over the system's bars. */
+export const phoneBarUnits = (onsets: number): number => 60 + 24 * onsets;
+/** A system's drawing units at or under this keep a grand staff's heads at 9 px or more on a 390 px phone. */
+export const PHONE_GRAND_MAX = 190;
+/**
+ * The phone's systems (a screen under 400 px). Reading ahead is the skill (owner, staff part 3): one staff draws two
+ * bars a system, each as wide as its busiest bar needs (175–300 units: the heads as big as one wide bar drew them when
+ * the bars are light, never cramped when they are busy); a grand staff draws two bars when its busiest bar fits
+ * PHONE_GRAND_MAX (heads at 9 px or more), else one bar a system as before.
+ */
+export function phoneSystem(bars: readonly LayoutBar[], grand = false): { perLine: number; units?: number } {
+  const onsets = (b: LayoutBar) => {
+    const at = new Set<number>();
+    for (const h of ['R', 'L'] as const) for (const e of [...b.hands[h], ...(b.hands2?.[h] ?? [])]) if (e.midis.length) at.add(Math.round(e.at * 1e4));
+    return at.size;
+  };
+  const busiest = Math.max(1, ...bars.map(onsets));
+  const need = phoneBarUnits(busiest);
+  const twoStaves = grand || bars.some((b) => b.hands.L.some((e) => e.midis.length));
+  if (!twoStaves) return { perLine: 2, units: Math.min(300, Math.max(175, need)) };
+  return need <= PHONE_GRAND_MAX ? { perLine: 2, units: Math.max(175, need) } : { perLine: 1 };
+}
+
+/** A staff's key for an onset (quarter beats): the hand and the time to 1/10000 of a beat. */
+export const onsetKey = (h: 'R' | 'L', at: number): string => `${h}:${Math.round(at * 1e4)}`;
+
+/**
+ * The dynamics a score writes from bar `fromBar` on: per staff, where the level in force changes (the first note's own
+ * level is shown) — by note index, and by onset (`onsetKey`) so a staff of two voices writes it under voice 1's item
+ * whichever voice's note carries it (owner, staff part 3: the four-voice reading item's "ff" was lost on voice 2's head).
+ */
+export function scoreDynamics(piece: Pick<Piece, 'notes'>, fromBar = 0): { byNote: Map<number, Dyn>; atOnset: Map<string, Dyn> } {
+  const byNote = new Map<number, Dyn>();
+  const atOnset = new Map<string, Dyn>();
+  for (const h of ['R', 'L'] as const) {
+    let cur: string | undefined;
+    piece.notes.forEach((n, i) => {
+      if ((n.hand === 'L' ? 'L' : 'R') !== h || n.bar < fromBar || !n.dyn || n.dyn === cur || !['pp', 'p', 'mp', 'mf', 'f', 'ff'].includes(n.dyn)) return;
+      byNote.set(i, n.dyn as Dyn);
+      cur = n.dyn;
+      const k = onsetKey(h, n.start);
+      if (!atOnset.has(k)) atOnset.set(k, n.dyn as Dyn);
+    });
+  }
+  return { byNote, atOnset };
+}
+
+/** A written note's performance marks as the shared mark layer reads them (perfMarks itemPerf): its articulations, the
+ *  hairpin it is under (which one, and written as words when the source says so), its slur. */
+export const notePerfOf = (n: Piece['notes'][number]): ExpNote =>
+  ({ stac: n.staccato, accent: n.accent, ten: n.tenuto, ferm: n.fermata, hair: n.hair, hairSeg: n.hairSeg, hairText: n.hairText, slur: n.slur }) as Partial<ExpNote> as ExpNote;
+
+/**
+ * One notation rule (perfMarks hairNotation): a change that runs over a system's edge is written in words on both
+ * systems ("cresc. - - -"), as the drills' staff writes it. Whether the hairpin of a system's last item goes on into the
+ * next system (`hair`) and whether the one under its first note came in from the system before (`hairIn`): the staff's
+ * notes just past each edge tell (same kind, same hairpin).
+ */
+export function hairEdges(notes: Piece['notes'], h: 'R' | 'L', sysStart: number, sysEnd: number, first: ItemPerf | undefined, last: ItemPerf | undefined): { hair: boolean; hairIn: boolean } {
+  const hairOf = (n: { hair?: string; hairSeg?: number } | undefined) => (n?.hair ? `${n.hair}|${n.hairSeg ?? 0}` : undefined);
+  const ofHand = notes.filter((n) => (n.hand === 'L' ? 'L' : 'R') === h);
+  const after = ofHand.filter((n) => n.start >= sysEnd - 1e-6).sort((a, b) => a.start - b.start)[0];
+  const before = ofHand.filter((n) => n.start < sysStart - 1e-6).sort((a, b) => b.start - a.start)[0];
+  return { hair: !!last?.hair && hairOf(after) === hairOf(last), hairIn: !!first?.hair && hairOf(before) === hairOf(first) };
+}
+
+/** The systems a score draws on this screen when its caller sets none: a phone's (phoneSystem), two bars a system
+ *  under 560 px, four above. */
+export function systemsFor(bars: readonly LayoutBar[], grand = false): { perLine: number; units?: number } {
+  if (typeof window === 'undefined') return { perLine: 4 };
+  if (window.innerWidth < 400) return phoneSystem(bars, grand);
+  return { perLine: window.innerWidth < 560 ? 2 : 4 };
+}
+
 /** What an overlay over the staff is given: the drawing's geometry, the bars drawn (from `from`), and a drawn note's head. */
 export interface ScoreOverlayCtx {
   geo: ScoreGeometry;
@@ -1090,19 +1168,14 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
   // Performance marks (owner 2026-12-12, the shared layer ui/vfMarks.tsx): per system and staff, the drawn items with
   // their marks; laid out and drawn when the system's notes are placed. A clef change draws a small clef before its note.
   const pn = piece.notes;
-  const dynShown = new Map<number, Dyn>();
-  for (const h of ['R', 'L'] as const) {
-    let cur: string | undefined;
-    pn.forEach((n, i) => {
-      if (n.hand !== h || n.bar < (bars[0]?.index ?? 0) || !n.dyn || n.dyn === cur || !['pp', 'p', 'mp', 'mf', 'f', 'ff'].includes(n.dyn)) return;
-      dynShown.set(i, n.dyn as Dyn);
-      cur = n.dyn;
-    });
-  }
+  const { byNote: dynShown, atOnset: dynAtOnset } = scoreDynamics(piece, bars[0]?.index ?? 0);
   const defClef = (h: 'R' | 'L'): Clef2 => (h === 'L' ? 'bass' : (opts.clef ?? 'treble'));
   const clefOfEv = (e: LayoutEv, h: 'R' | 'L'): Clef2 | undefined => (e.refs.length ? (pn[e.refs[0]].clef ?? defClef(h)) : undefined);
   const clefNow: Record<'R' | 'L', Clef2> = { R: defClef('R'), L: 'bass' };
-  type PerfItem = { sn: InstanceType<VF['StaveNote']>; perf: ItemPerf; rest: boolean };
+  // `labelled`: a label (fingering, a degree) under its head — the marks under the staff go below the label, never over
+  // it (`label`: its drawn group's id, measured once drawn; vfItemGeo's estimate without a DOM); `at`: its onset (quarter
+  // beats), to find voice 2's note under it
+  type PerfItem = { sn: InstanceType<VF['StaveNote']>; perf: ItemPerf; rest: boolean; labelled: boolean; label?: string; at: number };
   let sysPerf: Record<'R' | 'L', PerfItem[]> = { R: [], L: [] };
   let sysStaves: Record<'R' | 'L', InstanceType<VF['Stave']>[]> = { R: [], L: [] };
   // a grand staff: the pedal is written once, under the bass staff; a dynamic or hairpin the right hand shows at the same
@@ -1116,27 +1189,52 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
     return d;
   };
   const rhAt = (start: number) => pn.map((n, i) => [n, i] as const).filter(([n]) => n.hand === 'R' && Math.abs(n.start - start) < 1e-6);
+  // a staff's voice-2 notes by onset: the marks under voice 1's item go below their heads too
+  const v2At = new Map<string, InstanceType<VF['StaveNote']>>();
   const perfOfEv = (e: LayoutEv, abs: number, prev: ItemPerf | undefined, hand: 'R' | 'L'): ItemPerf => {
     const n0 = e.refs.length ? pn[e.refs[0]] : undefined;
-    const asExp = n0 ? ({ stac: n0.staccato, accent: n0.accent, ten: n0.tenuto, ferm: n0.fermata, hair: n0.hair, slur: n0.slur } as Partial<ExpNote> as ExpNote) : null;
-    let dyn = e.refs.map((r) => dynShown.get(r)).find(Boolean);
-    if (dyn && hand === 'L' && n0 && rhDynAt(n0.start) === dyn) dyn = undefined;
-    const cont = !e.midis.length ? null : e.cont && prev ? { hair: prev.hair, slur: prev.slur } : null;
+    const asExp = n0 ? notePerfOf(n0) : null;
+    // the dynamic shown at an onset of a staff, whichever of its voices carries it (two voices: voice 2's head may be the
+    // first note of the onset; the marks are written by voice 1's item)
+    let dyn = e.refs.map((r) => dynShown.get(r)).find(Boolean) ?? (e.midis.length && !e.cont ? dynAtOnset.get(onsetKey(hand, abs)) : undefined);
+    if (dyn && hand === 'L' && rhDynAt(n0?.start ?? abs) === dyn) dyn = undefined;
+    const cont = !e.midis.length ? null : e.cont && prev ? { hair: prev.hair, hairSeg: prev.hairSeg, hairText: prev.hairText, slur: prev.slur } : null;
     const p = itemPerf(asExp, { dyn, ped: hand === 'R' && hasL ? undefined : pedalAt(piece.pedal, abs), ...(cont ? { under: cont } : {}) });
     if (p.hair && hand === 'L' && n0 && rhAt(n0.start).some(([n]) => n.hair === p.hair)) delete p.hair;
     if (!e.midis.length) p.rest = true;
     return p;
   };
-  const flushPerf = () => {
+  const flushPerf = (sysStart: number, sysEnd: number) => {
+    const svg = el.querySelector('svg');
     for (const h of ['R', 'L'] as const) {
       const its = sysPerf[h];
       const sts = sysStaves[h];
       if (!its.length || !sts.length || !its.some((x) => Object.keys(x.perf).some((k) => k !== 'rest' && k !== 'ped') || x.perf.ped !== undefined)) continue;
       const st = sts[0];
       const staffG = { top: st.getYForLine(0), bottom: st.getYForLine(4), sp: st.getSpacingBetweenLines(), x0: st.getNoteStartX(), x1: sts[sts.length - 1].getNoteEndX() };
-      const geoP = its.map((x) => vfItemGeo(x.sn, { rest: x.rest, staff: staffG }));
-      const svg = el.querySelector('svg');
-      drawPerf(svg, layoutPerf(geoP, staffG, perfSpans(its.map((x) => x.perf))), staffG.sp, `perf-${h}-${sysPerf.R.length}-${geo.bars.length}`);
+      const geoP = its.map((x) => {
+        const g = vfItemGeo(x.sn, { rest: x.rest, labelled: x.labelled, staff: staffG });
+        const lab = x.label ? svg?.querySelector<SVGGraphicsElement>(`#vf-${x.label}`) : null;
+        if (lab) {
+          try {
+            const bb = lab.getBBox();
+            if (bb.height > 0) g.below = Math.max(g.below ?? -Infinity, bb.y + bb.height);
+          } catch {
+            /* not laid out: the estimate stands */
+          }
+        }
+        const s2 = x.rest ? undefined : v2At.get(onsetKey(h, x.at));
+        if (s2) {
+          const g2 = vfItemGeo(s2, { v2: true, staff: staffG });
+          // its heads, not its stem: on a grand staff the stem reaches into the gap where the marks are written (a stem
+          // crossed by a mark reads; a head under one does not)
+          const low = Math.max(...g2.heads.map((y) => y + staffG.sp / 2));
+          if (Number.isFinite(low)) g.bottom = Math.max(g.bottom ?? -Infinity, low);
+        }
+        return g;
+      });
+      const openEnd = hairEdges(pn, h, sysStart, sysEnd, its.find((x) => !x.rest)?.perf, its[its.length - 1].perf);
+      drawPerf(svg, layoutPerf(geoP, staffG, perfSpans(its.map((x) => x.perf), { openEnd })), staffG.sp, `perf-${h}-${sysPerf.R.length}-${geo.bars.length}`);
     }
     sysPerf = { R: [], L: [] };
     sysStaves = { R: [], L: [] };
@@ -1267,12 +1365,16 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
           // a label under the head (a lesson's degree / note name, a phrase's degrees: help, never graded) — its glyphs
           // measured as drawn first, so a Hebrew label does not widen the bar (vfTextMetrics)
           const lab = !rest && !e.cont ? e.refs.map((r) => opts.labels?.get(r)).find(Boolean) : undefined;
+          let labelId: string | undefined;
           if (lab) {
             measureLabelGlyphs(VF.TextFormatter as unknown as VfTextFormatterApi, lab);
-            sn.addModifier(new VF.Annotation(lab).setVerticalJustification(VF.Annotation.VerticalJustify.BOTTOM), 0);
+            const ann = new VF.Annotation(lab).setVerticalJustification(VF.Annotation.VerticalJustify.BOTTOM);
+            labelId = ann.getAttribute('id') as string;
+            sn.addModifier(ann, 0);
           }
-          // a lead sheet's chord symbols (opts.chordRow): over the top staff, on the item where each chord starts (or the
-          // item sounding there), the first voice only
+          // a lead sheet's chord symbols (opts.chordRow — the one way the app writes chord symbols on a staff: reading lead
+          // sheets and the improv transcript): over the top staff, on the item where each chord starts (or the item
+          // sounding there), the first voice only
           if (opts.chordRow && hand === 'R' && stem !== -1 && piece.chords?.length) {
             const at0 = barStart + e.at;
             const at1 = evs[j + 1] ? barStart + evs[j + 1].at : barStart + b.beats;
@@ -1280,7 +1382,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
               .filter((c) => c.bar === b.index && (piece.bars[c.bar]?.start ?? 0) + c.at >= at0 - 1e-6 && (piece.bars[c.bar]?.start ?? 0) + c.at < at1 - 1e-6)
               .map((c) => c.sym)
               .join(' ');
-            if (sym) sn.addModifier(new VF.Annotation(sym).setVerticalJustification(VF.Annotation.VerticalJustify.TOP), 0);
+            if (sym) sn.addModifier(new VF.Annotation(sym).setFont('Arial', 13, 'bold').setVerticalJustification(VF.Annotation.VerticalJustify.TOP), 0);
           }
           // an ornament sign (the notes it stands for are the take's notes)
           if (e.orn && !rest) {
@@ -1290,6 +1392,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
             ornSigns.push({ o, sn, lower: hand === 'L' && !!bot, sys: li });
           }
           if (stem === -1) markVoice2(sn);
+          if (stem === -1 && !rest) v2At.set(onsetKey(hand, barStart + e.at), sn);
           // grace notes, small, before the head (never graded notes of their own)
           if (e.graces?.length && !rest) sn.addModifier(graceGroup(VF, e.graces, ek, clef, keySpec, stem === -1), 0);
           // the arpeggio sign: a wavy vertical line before the chord (rolled, as written; no direction arrow)
@@ -1322,7 +1425,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
           ticks.push(sn);
           if (stem !== -1) {
             prevPerf = perfOfEv(e, barStart + e.at, prevPerf, hand);
-            sysPerf[hand].push({ sn, perf: prevPerf, rest: !e.midis.length });
+            sysPerf[hand].push({ sn, perf: prevPerf, rest: !e.midis.length, labelled: !!lab, ...(labelId ? { label: labelId } : {}), at: barStart + e.at });
           }
           return sn;
         });
@@ -1404,7 +1507,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
       const ext = drawOttava(VF, ctx, r.ott, r.notes, !r.cut, runsOn);
       if (ext) ottDrawn.push({ li, ...ext });
     }
-    flushPerf();
+    flushPerf(piece.bars[row[0].index]?.start ?? 0, nextBar ? (piece.bars[nextBar.index]?.start ?? Infinity) : Infinity);
   }
   // The lines' room (the first pass drew them without any): each system's lines are measured against the edge they must
   // stay inside (the drawing's top, the system before, the drawing's bottom) and the drawing is made again with the

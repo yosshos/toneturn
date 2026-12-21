@@ -113,7 +113,6 @@ function overlayOf(
   o: {
     sel: [number, number] | null;
     now: number | null;
-    chords: boolean;
     cursor?: number | null;
   },
 ) {
@@ -183,7 +182,8 @@ function overlayOf(
           );
       }
     }
-    // bar numbers and chord symbols over the top line (VexFlow's staff: its top line 40 units under the system's top)
+    // bar numbers over the top line (VexFlow's staff: its top line 40 units under the system's top); the chord symbols are
+    // the staff's own chord row (ScoreView chordRow)
     for (let k = 0; k < bars.length; k++) {
       const bi = from + k;
       const y = sysTop(bi);
@@ -195,20 +195,6 @@ function overlayOf(
         </text>,
       );
     }
-    if (o.chords)
-      for (const ch of t.piece.chords ?? []) {
-        const k = ch.bar - from;
-        if (k < 0 || k >= bars.length) continue;
-        const before = bars.slice(0, k).reduce((s, b) => s + b.beats, 0);
-        const p = cursorPos(geo, bars, before + ch.at);
-        const y = sysTop(ch.bar);
-        if (!p || y === undefined) continue;
-        out.push(
-          <text key={`c${ch.bar}:${ch.at}`} className="tx-chord" fontSize={15} x={(p.left / 100) * geo.width} y={y + 18} data-tx-chord={ch.sym}>
-            {ch.sym}
-          </text>,
-        );
-      }
     // rings on the red heads, arcs from a resolved approach to its target
     t.colour.forEach((col, i) => {
       if (col !== 'out') return;
@@ -291,7 +277,8 @@ export function LeadSheet({
         marks={marks}
         onBar={onBar ? (b) => onBar(b + 1) : undefined}
         timeSig={from === 0}
-        overlay={overlayOf(t, { sel, now, chords, cursor })}
+        chordRow={chords}
+        overlay={overlayOf(t, { sel, now, cursor })}
       />
     </div>
   );

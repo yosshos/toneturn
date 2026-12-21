@@ -12,8 +12,9 @@ import { READ_FAMILIES } from '../engine/drills/channel';
 import { isDrumDrill, isGuitarDrill } from '../engine/drills/events';
 import { drillPiece, drillQ } from '../engine/notation/drillPiece';
 import { markOf, markWin, type NoteMark } from '../engine/noteMarks';
-import { ScoreView } from './ScoreView';
-import { AlongLegend, isBassDrill, OrnamentLegend } from './DrillTake';
+import { layoutPiece } from '../engine/piece/layout';
+import { ScoreView, systemsFor } from './ScoreView';
+import { AlongLegend, isBassDrill, OrnamentLegend, useLineWindow } from './DrillTake';
 
 type Lang = 'he' | 'en';
 const KINDS = ['ok', 'early', 'late', 'wrong', 'missed'] as const;
@@ -61,10 +62,27 @@ export function ReadingStaff({ drill, result, live, beat = -1, cue = false, fing
   const firstBad = res ? Math.min(...[...res.marks].filter(([, m]) => m && m !== 'ok').map(([pi]) => dp.piece.notes[pi]?.bar ?? 0), Infinity) : Infinity;
   const kinds = res ? KINDS.filter((k) => [...res.marks.values()].includes(k)) : [];
   const he = lang === 'he';
+  // the systems of the whole passage (ScoreView's own rule: two bars a system on a phone for one staff), the same in the
+  // take and in the review; the review pages through them with the kit pager (two systems of one staff, one of a grand
+  // staff), opened at the first bar that went wrong — every bar reachable, never a hidden scroll box
+  const layout = useMemo(() => layoutPiece(dp.piece), [dp]);
+  const twoStaves = !!along || layout.some((b) => b.hands.L.some((e) => e.midis.length));
+  const sys = useMemo(() => systemsFor(layout, twoStaves), [layout, twoStaves]);
+  const nSys = Math.max(1, Math.ceil(layout.length / sys.perLine));
+  const size = twoStaves ? 1 : 2;
+  const focusSys = Number.isFinite(firstBad) ? Math.floor(firstBad / sys.perLine) : 0;
+  const win = useLineWindow(nSys, -1, 1, focusSys, size, { lang: he ? 'he' : 'en', bars: sys.perLine === 1 });
+  const paged = !!result && nSys > size;
+  const from = paged ? win.from * sys.perLine : 0;
+  const to = paged ? Math.min(layout.length, (win.from + size) * sys.perLine) - 1 : undefined;
   return (
-    <div className="reading-staff" data-reading-staff="1" data-review={result ? 1 : undefined}>
+    <div className="reading-staff" data-reading-staff="1" data-review={result ? 1 : undefined} data-reading-page={paged ? `${from}-${to}` : undefined}>
       <ScoreView
         piece={dp.piece}
+        from={from}
+        to={to}
+        barsPerLine={sys.perLine}
+        units={sys.units}
         cursorBeat={null}
         cursorSource={source}
         marks={res?.marks}
@@ -80,6 +98,7 @@ export function ReadingStaff({ drill, result, live, beat = -1, cue = false, fing
         lang={he ? 'he' : 'en'}
         {...(along ? { greyHand: along } : {})}
       />
+      {paged ? win.pager : null}
       {drill.ornaments?.length ? <OrnamentLegend drill={drill} lang={lang} /> : null}
       {/* every set of marks has a legend: after the take, the marks it left on the staff (and the other hand, grey) */}
       <AlongLegend other={along} lang={lang} marks={kinds} />
