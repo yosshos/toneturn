@@ -40,4 +40,8 @@ ROWS = [
         'bar 16 (last chord three heads), bars 18 and 26 (whole-note chord), bar 23 (last note), bar 24 (left hand an octave lower), bars 37-39 (whole-bar rests), bar 57 (B sharp), '
         'bars 62-65 (the draft had a bar more).',
         technique=['broken-chords', 'velocity'], family='k-indep', part='figures'),
+    row(6, '', '', 92,
+        'Corrections to the draft: it had two bars (28, 29) the print does not have (72 print bars); the left hand beat 2 of bar 1 and bars 4, 7, 8, 9, 16, 25-27, 37, 42, 45, 50 and 72 (rest), '
+        'the right hand beat 2 of bars 2, 10, 43 and 51, bars 28, 38, 62 and 64 (a note, an octave or a pair of heads), and bars 39-41 and 65-70 (restructured).',
+        technique=['broken-chords', 'velocity'], family='arpeggios', part='figures'),
 ]
