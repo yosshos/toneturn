@@ -73,7 +73,9 @@ describe('drills: the same frame', () => {
   it('the run screen and each run are frames; the take block keeps itself and draws the line with Pause', () => {
     expect(drills).toMatch(/<main className=\{`drills-screen \$\{TF\}`\} data-drills="run"/);
     expect(drills).toMatch(/drill-run \$\{TF\} \$\{TF_KEEP\}/);
-    expect(take).toMatch(/className=\{`drill-take \$\{TF\} \$\{TF_KEEP\}`\}/);
+    expect(take).toMatch(/className=\{`drill-take \$\{TF_KEEP\}\$\{line \? ` \$\{TF\}` : ''\}`\}/);
+    // (a take with its line keeps its meter and velocity bars; a host's take without one — the piece coach — is kept whole)
+    expect(src('src/ui/PocketMeter.tsx')).toMatch(/drill-beat pocket \$\{phase\} k-tf-keep/);
     expect(take).toMatch(/line && \(phase !== 'ready' \|\| paused\) && <TakeLine/);
     expect(kit).toMatch(/html\[data-taking\] \.k-tf > \.k-tf:has\(> \.k-take-line\) \{ display: contents; \}/);
   });

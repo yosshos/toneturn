@@ -1620,8 +1620,6 @@ button.chip.on {
 /* 2026-12-09: what opens the next part / raises the run tempo — one quiet line in the reason line's own style (one
    hint style on the take screen), wraps at spaces rather than cuts */
 .pc-gate { margin: 0; overflow-wrap: break-word; }
-.pc-task { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-.pc-task small { color: var(--ink-dim); }
 .pc-coach { margin: 0; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--accent, var(--mint)) 10%, transparent); }
 /* FIXES 2026-12-02 item 2: what the take did against the score, one line */
 .pc-issue { margin: 0; padding: 6px 10px; border-radius: 10px; border-inline-start: 3px solid #d6337a; background: color-mix(in srgb, #d6337a 7%, transparent); font-size: 0.95em; }
@@ -2284,8 +2282,6 @@ html[data-taking] .pc-practice.pc-fit > .pc-task:has(.own-reset) .pc-top-tempo s
 /* the task line: the label, then the passage and tempo, then (a trouble spot) "Play in time". 2026-12-09 (a long label —
    "Hands together, slowly, no tempo" — clipped the passage to "ba…" and pushed "Play in time" off a 320 px screen):
    each part stays whole on its line; when they do not fit side by side the passage moves under the label */
-.pc-practice .pc-task { flex-wrap: wrap; min-width: 0; column-gap: 10px; row-gap: 2px; }
-.pc-practice .pc-task > b { flex: 0 1 auto; min-width: 0; }
 .pc-practice .pc-task > span { flex: 0 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pc-practice .pc-task > .k-btn { flex: none; }
 /* P7: a whole-piece run with or without the repeats (§2.8) */

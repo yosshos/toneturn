@@ -1336,7 +1336,7 @@ export function DrillTake({ line, drill: drillIn, bpm, lang, onDone, onBeat, dru
   };
   const he = lang === 'he';
   return (
-    <div className={`drill-take ${TF} ${TF_KEEP}`} data-previewing={previewing ? 1 : undefined} data-take-paused={paused ? '1' : undefined}>
+    <div className={`drill-take ${TF_KEEP}${line ? ` ${TF}` : ''}`} data-previewing={previewing ? 1 : undefined} data-take-paused={paused ? '1' : undefined}>
       {line && (phase !== 'ready' || paused) && <TakeLine what={line.what} bpm={bpm} target={line.target} unit={drill.pulse === 8 ? '♪' : '♩'} toggle={<TakeToggle paused={paused} lang={he ? 'he' : 'en'} onToggle={paused ? resumeTake : pauseTake} data-drill-pause={paused ? 'paused' : 'running'} />} data-take-line="drill" />}
       {/* 0.91 (one screen): when the take is blocked without MIDI, the warning below says it — no second MIDI line. */}
       {/* Input check: the microphone strip's MIDI link says what MIDI adds (it replaced the old MIDI hint line). */}
@@ -1369,7 +1369,7 @@ export function DrillTake({ line, drill: drillIn, bpm, lang, onDone, onBeat, dru
       )}
       {/* Slice 5: velocity bars under the score (loudness / accent / velocity-evenness goals only). */}
       {/* 2026-12-09 (owner review): not on the microphone (it can't measure loudness), and not past 32 notes (a barcode) */}
-      {velOn && (!pianoBlocked || fakeTakeOn()) && drill.notes.length <= 32 && <VelocityBars bars={velBars(drill, pocket?.perNote, cal)} />}
+      {velOn && (!pianoBlocked || fakeTakeOn()) && drill.notes.length <= 32 && <VelocityBars className={TF_KEEP} bars={velBars(drill, pocket?.perNote, cal)} />}
       {/* Owner 2026-12-09 (one time engine): a click that isn't full says so in one line before the take (timeline.ts
           clickNotice) — while ready and through the count-in; not with the drums / band keeping time in headphones. */}
       {notice && phase !== 'play' && !drums && !drill.untimed && (

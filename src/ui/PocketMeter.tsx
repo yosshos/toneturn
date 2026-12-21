@@ -52,7 +52,7 @@ export function PocketMeter({ live, phase, beat, meter, countIn, lang, idle, row
   // nothing to show before the take (the host shows the tempo itself): no empty row
   if (phase === 'ready' && idle === null && !ciBars) return null;
   return (
-    <div className={`drill-beat pocket ${phase}`} dir="ltr" data-pocket={phase} data-pocket-rows={rows.length || undefined} data-pocket-mean={live?.mean === null || live?.mean === undefined ? undefined : Math.round(live.mean)} data-streak={live?.streak ?? undefined}>
+    <div className={`drill-beat pocket ${phase} k-tf-keep`} dir="ltr" data-pocket={phase} data-pocket-rows={rows.length || undefined} data-pocket-mean={live?.mean === null || live?.mean === undefined ? undefined : Math.round(live.mean)} data-streak={live?.streak ?? undefined}>
       {/* The count-in, spoken once a beat (the strip itself is hidden from screen readers). */}
       <span className="sr-summary" aria-live="polite">
         {phase === 'count' ? (he ? `ספירה ${left}` : `Count-in ${left}`) : ''}
