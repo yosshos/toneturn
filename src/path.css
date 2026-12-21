@@ -2338,6 +2338,5 @@ html[data-taking] .pc-practice.pc-fit > .pc-toast > .bar-compare { display: inli
 /* the rhythm builder's blocks: a quiet tile each */
 .lesson .block-btn { display: grid; place-items: center; min-height: clamp(48px, 8vh, 72px); padding: var(--space-2); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--card-2); color: var(--ink); }
 .lesson .block-btn:disabled { opacity: 0.45; }
-/* Why? on a miss, and Explain more: the kit's small buttons, in the line they belong to */
-:root:root main.lesson .feedback .why-btn { margin-inline-start: auto; }
+/* Explain more under the miss line: the kit's small ghost button at text height */
 :root:root main.lesson .feedback .ai-link { justify-self: center; height: auto; min-height: 0; padding-block: var(--space-1); }
