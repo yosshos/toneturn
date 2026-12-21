@@ -28,6 +28,7 @@ describe('one lesson once per session (item 17)', () => {
     expect(nx && 'step' in nx ? nx.step.step.id : null).toBe('topic.notes-degrees.1');
   });
   it('source: the workout’s fallback (the path’s current step) skips a lesson already served', () => {
-    expect(readFileSync('src/ui/App.tsx', 'utf8')).toMatch(/stepOpens\(cur\.step\) && !servedLesson\(cur\.step\.id, \[\.\.\.skippedSteps\(r\.steps, s\.conceptSkips\)\]\)/);
+    // 64143082d: the served set is workout2.servedSteps (the run's steps and the steps opened without passing, plus the skips)
+    expect(readFileSync('src/ui/App.tsx', 'utf8')).toMatch(/stepOpens\(cur\.step\) && !servedLesson\(cur\.step\.id, \[\.\.\.servedSteps\(r, s\.conceptSkips\)\]\)/);
   });
 });
