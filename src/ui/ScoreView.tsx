@@ -250,7 +250,13 @@ function StaffScore({
   clef: staffClef,
   labels,
   perc,
+  overlay,
 }: {
+  /**
+   * The improvisation transcript (docs/mockups/improv-transcript.html): drawing over the staff — chord symbols, rings,
+   * approach arcs, a voicing's tick — placed on the drawn heads and bars. SVG in the drawing's own units, over the notes.
+   */
+  overlay?: (o: ScoreOverlayCtx) => import('react').ReactNode;
   /** A one-line percussion staff (PercLook): a rhythm lesson's line. */
   perc?: PercLook;
   /** A label under a note's head, by Piece.notes index (a lesson's lookup names, a phrase's degrees): help, never graded. */
@@ -569,6 +575,11 @@ function StaffScore({
           })}
         {geo && repeats && <RepeatMarks geo={geo} piece={piece} from={from} count={bars.length} perLine={perLine} activeBar={activeBar ?? null} style={repeats} lang={lang} />}
         {geo && <PlayedHeads geo={geo} played={played} marks={live ?? marks} piece={piece} />}
+        {geo && overlay && (
+          <svg className="score-over" viewBox={`0 0 ${geo.width} ${geo.height}`} preserveAspectRatio="none" aria-hidden="true" data-score-over="1">
+            {overlay({ geo, bars, from, head: (i) => headCentre(geo, piece, i) })}
+          </svg>
+        )}
         {geo && sung?.onNote && <SungHits geo={geo} bars={bars} sung={sung} />}
         {cursorSource ? (
           <span ref={curEl} className="score-cursor" style={{ display: 'none' }} aria-hidden="true" data-score-cursor="1" />
@@ -823,6 +834,25 @@ function PlayedHeads({ geo, played, marks, piece }: { geo: ScoreGeometry; played
       {out}
     </svg>
   );
+}
+
+/** What an overlay over the staff is given: the drawing's geometry, the bars drawn (from `from`), and a drawn note's head. */
+export interface ScoreOverlayCtx {
+  geo: ScoreGeometry;
+  bars: readonly LayoutBar[];
+  from: number;
+  /** The head of Piece.notes[i] (SVG units): its centre and the staff's line gap; null when not drawn. */
+  head: (i: number) => { x: number; y: number; sp: number; top: number; bass: boolean } | null;
+}
+/** The centre of a drawn note's head (as PlayedHeads places a played key): its x, and its y from its spelling on its staff. */
+export function headCentre(geo: ScoreGeometry, piece: Piece, i: number): { x: number; y: number; sp: number; top: number; bass: boolean } | null {
+  const h = geo.heads?.get(i);
+  const n = piece.notes[i];
+  if (!h || !n) return null;
+  const f = keyByBar(piece)[n.bar] ?? piece.fifths;
+  const sp = spellIn(n.midi - (n.ott ?? 0), keyPcOf(f), piece.sharps);
+  const topStep = h.topStep ?? (h.bass ? TOP_STEP.bass : TOP_STEP.treble);
+  return { x: h.x, y: h.top + ((topStep - (sp.octave * 7 + STEP[sp.letter])) * h.sp) / 2, sp: h.sp, top: h.top, bass: h.bass };
 }
 
 /** A small legend for the piece's score: what each colour and shape means. */

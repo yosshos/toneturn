@@ -1919,10 +1919,10 @@ button.chip.on {
 /* owner 2026-12-19: the other hand of a one-hand passage, grey (the marks below are more specific and keep their colours) */
 .score-view [data-along='1'] path { fill: #857aa3; stroke: #857aa3; }
 :root[data-theme='dark'] .score-view [data-along='1'] path { fill: #a79dc4; stroke: #a79dc4; }
-.score-view [data-mark='ok'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='ok'] > path:first-of-type { fill: #0b7a6d; stroke: #0b7a6d; }
+.score-view [data-mark='ok'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='ok'] > path:first-of-type { fill: var(--fb-right); stroke: var(--fb-right); }
 .score-view [data-mark='early'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='early'] > path:first-of-type { fill: #c25a12; stroke: #c25a12; }
 .score-view [data-mark='late'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='late'] > path:first-of-type { fill: #6d28d9; stroke: #6d28d9; }
-.score-view [data-mark='wrong'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='wrong'] > path:first-of-type, .score-view [data-mark='missed'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='missed'] > path:first-of-type { fill: #d6337a; stroke: #d6337a; }
+.score-view [data-mark='wrong'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='wrong'] > path:first-of-type, .score-view [data-mark='missed'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='missed'] > path:first-of-type { fill: var(--fb-wrong); stroke: var(--fb-wrong); }
 .score-view [data-mark='extra'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='extra'] > path:first-of-type { fill: #1e1033; stroke: #1e1033; }
 /* live marks while the take runs (owner 2026-12-03): painted on the drawn notes, the same colours as after the take */
 .score-view [data-live='ok'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-live='ok'] > path:first-of-type { fill: #0b7a6d; stroke: #0b7a6d; }
