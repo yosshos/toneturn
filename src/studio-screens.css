@@ -709,7 +709,10 @@
   :root:root .drills-screen[data-drills='run'] > .drill-run {
     gap: 6px;
   }
-  :root:root .drills-screen[data-drills='run'] > .drill-run > .drill-staff:not(.ht) {
+  /* (the guitar tab's box, and the shared staff's score box of a one-hand take while it runs; a hands-together system
+     stays whole: oneScreenSystem) */
+  :root:root .drills-screen[data-drills='run'] > .drill-run > .drill-staff,
+  :root:root .drills-screen[data-drills='run'] > .drill-run > .take-staff:not([data-hands-together]):not([data-review]) > .score-view {
     flex-shrink: 1;
     min-height: 96px;
     overflow-y: auto;
