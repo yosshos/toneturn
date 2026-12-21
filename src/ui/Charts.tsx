@@ -2,6 +2,7 @@
 // along. Charts are kept in the settings (synced with the profile). Templates are free progressions, not songs.
 
 import { Icon } from './icons';
+import { Button } from './kit';
 import { useClockBeat, useTakeClock } from './useTakeClock';
 import type { NoteEvent } from '../engine/lesson';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -9,7 +10,7 @@ import { RHYTHMS, RHYTHM_NAME, STRIDES, VOICINGS, VOICING_NAME, chartKind, type 
 import { CHART_STYLES, CHART_TEMPLATES, STYLE_NAME, chartBacking, chordAtBeat, parseChart, sliceChart, transposeChart, type ChartStyle } from '../engine/charts';
 import type { Settings } from '../storage/progress';
 import { piano, SIMULATED } from './services';
-import { framesFromNotes, improvReportBy, type ImprovReport } from '../engine/perform';
+import { framesFromNotes, improvReportBy } from '../engine/perform';
 import { BleedGate } from '../engine/bleed';
 import { BrowserPitchCapture } from '../speech/pitchCapture';
 import type { SungFrame } from '../engine/sing';
@@ -84,8 +85,8 @@ import type { PassLike } from '../engine/practice/keyState';
 export { firstRootPc };
 
 const IMP = {
-  en: { go: 'Improvise', hint: 'Sing or play one line over the chart (microphone). The first bar is for listening.', listen: 'Listen…', now: 'Now play!', score: 'Score', strong: 'Chord tones on strong beats', ending: 'Ends on a chord tone', rhythm: 'Rhythmic variety', range: 'Range (semitones)', approach: 'Half-step approaches', headphones: 'Headphones', tips: { strong: 'Land on a chord tone (1, 3, 5, 7) on beats 1 and 3.', ending: 'End on a note of the last chord.', rhythm: 'Mix long and short notes — and leave some space.', range: 'Use more of your range: climb and fall.', approach: 'Slide into chord tones from a half step above or below.' } },
-  he: { go: 'לאלתר', hint: 'שירו או נגנו קו אחד מעל המהלך (מיקרופון). התיבה הראשונה להקשבה.', listen: 'מקשיבים…', now: 'עכשיו לנגן!', score: 'ציון', strong: 'צלילי אקורד בפעמות חזקות', ending: 'סיום על צליל אקורד', rhythm: 'גיוון קצבי', range: 'מנעד (חצאי טונים)', approach: 'גישות בחצי טון', headphones: 'אוזניות', tips: { strong: 'נחתו על צליל אקורד (1, 3, 5, 7) בפעמות 1 ו־3.', ending: 'סיימו על צליל של האקורד האחרון.', rhythm: 'ערבבו צלילים ארוכים וקצרים — והשאירו מקום.', range: 'השתמשו ביותר מנעד: לעלות ולרדת.', approach: 'החליקו לצלילי אקורד מחצי טון מעל או מתחת.' } },
+  en: { go: 'Improvise', hint: 'Sing or play one line over the chart (microphone). The first bar is for listening.', listen: 'Listen…', now: 'Now play!', headphones: 'Headphones' },
+  he: { go: 'לאלתר', hint: 'שירו או נגנו קו אחד מעל המהלך (מיקרופון). התיבה הראשונה להקשבה.', listen: 'מקשיבים…', now: 'עכשיו לנגן!', headphones: 'אוזניות' },
 };
 
 const TX = {
@@ -249,7 +250,8 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
   const ix = IMP[lang];
   const [headphones, setHeadphones] = useHeadphones();
   const [improv, setImprov] = useState<'idle' | 'on'>('idle');
-  const [report, setReport] = useState<ImprovReport | null>(null);
+  // a take too short to write out (fewer than 3 notes): one neutral line and Play again (no score, owner 2026-12-21)
+  const [few, setFew] = useState(false);
   // Owner 2026-12-20 (open play, docs/mockups/improv-transcript.html frame "open"): a free take's line written out —
   // chord tones green, every other note ink, no red, no score; Listen back with the band
   const [openTx, setOpenTx] = useState<{ notes: CapturedNote[]; bpm: number; loops: number; g: ReturnType<typeof openGoal> } | null>(null);
@@ -399,7 +401,7 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
     const c = new AbortController();
     ctl.current = c;
     await piano.unlock();
-    setReport(null);
+    setFew(false);
     setOpenTx(null);
     setFound(null);
     setLiveBars(new Set());
@@ -523,9 +525,9 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
     const sung: PlayedNote[] = useMidi ? midiNotes : segmentNotes(shifted, { minSec: 0.07 }).map((n) => ({ start: n.start, end: n.end, midi: n.midi }));
     const judged = sung.filter((n) => n.start >= meter * beatS - 0.05);
     const rep = improvReportBy(useMidi ? framesFromNotes(midiNotes.filter((n) => n.start >= 0)) : shifted, pcsAt, bpm);
-    setReport(rep);
     // free play: the line written out (the open transcript), no rule and no rule result
     const openG = openGoal(parsed.chords, parsed.bars, meter, loops, style === 'swing' ? 'swing' : 'straight');
+    setFew(judged.length < 3);
     setOpenTx(judged.length >= 3 ? { g: openG, notes: classifyNotes(openG, judged.map((n) => ({ beat: n.start / beatS, dur: Math.max(0.1, (n.end - n.start) / beatS), midi: Math.round(n.midi), ...(n.vel !== undefined ? { vel: n.vel } : {}) }))), bpm, loops } : null);
     // SPEC-LICKS-IN-IMPROV §3–4: the licks of mine in the take (any key, over the right chord, in time); booked, XP, marks
     setLiveBars(new Set());
@@ -549,7 +551,7 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
     ctl.current = c;
     await piano.unlock();
     setCompRes(null);
-    setReport(null);
+    setFew(false);
     setFound(null);
     setRevealed(false);
     revealedRef.current = false;
@@ -575,7 +577,6 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
     const channel = revealedRef.current ? 'page-known' : 'ear-fresh';
     setCompRes({ ok: r.ok, total: r.total, rate: r.rate, channel });
   };
-  const pct = (x: number) => `${Math.round(x * 100)}%`;
   const cur = beat >= 0 ? chordAtBeat(parsed, meter, beat) : null;
   // comping by ear: the band's chorus is for listening, then the player comps (read off the one clock)
   const compNow = comp === 'listen' && clockBeat !== null && clockBeat >= parsed.bars * meter - 0.5 ? 'comp' : comp;
@@ -854,34 +855,13 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
           actions={phrases ? { onSend: encoreSender(encSrc(openTx), phrases) } : {}}
         />
       )}
-      {report && !playing && !openTx && (
-        <div className="take-card" aria-live="polite" data-chart-report={Math.round(report.score * 100)}>
-          <div className="take-score">
-            {ix.score}: <b>{pct(report.score)}</b>
-          </div>
-          <ul className="perf-report">
-            <li>
-              {ix.strong}: <b dir="ltr">{pct(report.strongChordTones)}</b>
-            </li>
-            <li>
-              {ix.ending}: <b>{report.endsOnChordTone ? '✓' : '✗'}</b>
-            </li>
-            <li>
-              {ix.rhythm}: <b dir="ltr">{report.rhythmicVariety}/4</b>
-            </li>
-            <li>
-              {ix.range}: <b dir="ltr">{report.rangeSemis}</b>
-            </li>
-            <li>
-              {ix.approach}: <b dir="ltr">{pct(report.chromaticApproaches)}</b>
-            </li>
-          </ul>
-          {report.tips.slice(0, 2).map((k) => (
-            <p key={k} className="take-tip">
-              <Icon k="tip" /> {ix.tips[k]}
-            </p>
-          ))}
-        </div>
+      {few && !playing && !openTx && (
+        <p className="field-hint ch-few" aria-live="polite" data-chart-few="1">
+          <span>{lang === 'he' ? 'מעט מדי צלילים כדי לכתוב את הקו.' : 'Too few notes to write out.'}</span>{' '}
+          <Button size="sm" variant="tonal" icon={<Icon k="mic" size={16} />} onClick={() => void goImprov()} disabled={!parsed.chords.length} data-chart-again="1">
+            {lang === 'he' ? 'לנגן שוב' : 'Play again'}
+          </Button>
+        </p>
       )}
       {onDrill && !playing && (
         <details className="ch-practice" data-chart-practice="1">

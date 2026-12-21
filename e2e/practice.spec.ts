@@ -196,7 +196,9 @@ test.describe('practice hub', () => {
     await expect(page.locator('[data-rules-panel], [data-rule]')).toHaveCount(0);
     await page.locator('[data-chart-improv]').click();
     await expect(page.locator('[data-chart-improv]')).toBeVisible({ timeout: 60000 });
-    await expect(page.locator('[data-rules-score], [data-debrief]')).toHaveCount(0);
+    await expect(page.locator('[data-rules-score], [data-debrief], [data-chart-report]')).toHaveCount(0);
+    // the simulator plays no notes: one neutral line and Play again, never a score
+    await expect(page.locator('[data-chart-few] [data-chart-again]')).toBeVisible();
     // phase 3: the chart's Back returns to Improvise (where it was opened from)
     await page.locator('.screen-head :is(.icon-btn, .k-ib)').first().click();
     await expect(page.locator('[data-improv-studio]')).toBeVisible();

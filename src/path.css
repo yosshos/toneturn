@@ -1585,6 +1585,8 @@ button.chip.on {
 .ch-bar b.on { color: var(--accent, var(--mint)); }
 .ch-text { font: inherit; font-family: ui-monospace, monospace; font-size: 0.9rem; width: 100%; box-sizing: border-box; background: var(--panel, transparent); color: inherit; border: 1px solid var(--line); border-radius: 8px; padding: 8px; resize: vertical; }
 .ch-err { color: var(--bad, #e66); margin: 0; }
+/* Play-along: a take too short to write out (owner 2026-12-21): one neutral line and Play again */
+.ch-few { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; }
 .ch-styles { flex-wrap: nowrap; overflow-x: auto; }
 .ch-ctrls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
 .ch-step { display: inline-flex; align-items: center; gap: 6px; }

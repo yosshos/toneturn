@@ -41,6 +41,12 @@ describe('Play-along is free play only (owner 2026-12-21)', () => {
   it('has no rules panel, rule check, rule result or rule state', () => {
     for (const w of ['RulesPanel', 'checkRules', 'pickableFor', 'rulesRep', 'setRules', 'ch-rules-result', 'data-rules-score', 'debrief', 'challengeOf', 'BAR_SCALES', 'data-scale-pick', 'ruleAcquired', 'RuleSet']) expect(src, w).not.toContain(w);
   });
+  it('a take too short to write out shows one neutral line and Play again: no score card, no 0 %, no ✗', () => {
+    for (const w of ['data-chart-report', 'ImprovReport', '✗', 'perf-report']) expect(src, w).not.toContain(w);
+    expect(src).toContain('data-chart-few');
+    expect(src).toContain('data-chart-again');
+    expect(src).toMatch(/setFew\(judged\.length < 3\)/);
+  });
   it('App passes Play-along no rule gate', () => {
     const app = readFileSync(resolve(__dirname, '../src/ui/App.tsx'), 'utf8');
     expect(app).not.toContain('ruleAcquired');
