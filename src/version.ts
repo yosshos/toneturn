@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.245.1',
+    date: '2026-12-21',
+    en: ['Lessons: no more zero counts before you start; grid dictation and degree questions fit one screen'],
+    he: ['שיעורים: בלי ספירות אפס לפני שמתחילים; הכתבת רשת ושאלות דרגה נכנסות במסך אחד'],
+  },
+  {
     version: '0.245.0',
     date: '2026-12-21',
     en: ['New improvisation rules: a line in the left hand, and the same line in both hands an octave, sixth or tenth apart', 'Improvising over your own left-hand voicings or bass line now also counts for solo piano and as a harder take', 'Licks you saved yourself are now recognised in your improvisation'],
