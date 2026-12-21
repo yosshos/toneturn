@@ -66,7 +66,7 @@ export interface StageGoal {
    * `by`; 'stage': the stage's level stood in, Q1; 'form': the stage's form fixed or capped it), the frontier mark and the
    * session step-down. Absent: no comping hand (lh none, a tune's written pattern, a hand rule).
    */
-  lh?: { v: string; r: import('./lhRung').LhRhythmRung; tier: number; why: 'level' | 'stage' | 'form'; by?: { sub: string; level: number }; frontier?: true; down?: true; mix?: string[] };
+  lh?: { v: string; r: import('./lhRung').LhRhythmRung; tier: number; why: 'level' | 'stage' | 'form'; by?: { sub: string; level: number }; frontier?: true; down?: true; mix?: string[]; mic?: true };
   /** Where the learner improvises (beats). */
   windows: [number, number][];
   /** The scale shown over each chord (the lead sheet; rotation.ts), with the chord's tones. */

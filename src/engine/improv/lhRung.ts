@@ -129,6 +129,8 @@ export interface LhComp {
   frontier?: true;
   /** The session step-down served one rung lower. */
   down?: true;
+  /** A microphone take (red team H13): the rung by level, the comping hand not measured (no part, no credit). */
+  mic?: true;
   /** The level that chose the voicing rung (its sub-area and level); absent: the stage's level stood in (Q1). */
   by?: { sub: string; level: number };
 }
@@ -191,6 +193,7 @@ export function lhRungFor(stage: { level: number }, take: LhTakeCtx, learner: Lh
     ...(rung.kind === 'mixed' ? { mix: mixed.length ? mixed : [R[0].id] } : {}),
     ...(frontier ? { frontier: true as const } : {}),
     ...(down ? { down: true as const } : {}),
+    ...(take.mic ? { mic: true as const } : {}),
     ...(own !== null ? { by: { sub: rung.sub, level: clampLevel(own) } } : {}),
   } as LhComp & { tier: number; frontier: boolean };
 }
@@ -236,13 +239,14 @@ export interface LhServed {
   by?: { sub: string; level: number };
   frontier?: true;
   mix?: string[];
+  mic?: true;
 }
 /**
  * SPEC-LH-COMP-AXIS §6 items 1–3 (the brief): the left hand's line — the rung and the rhythm ("rootless A/B · Charleston")
  * — its Why line (Q5; Q1: the stage's level stands in) and the frontier mark. Plain text: the screen isolates the Latin
  * runs of the Hebrew (one isolate a name, never a list).
  */
-export function lhBrief(lh: LhServed, profile: LhCompProfile): { line: T2; why: T2; frontier: T2 | null } {
+export function lhBrief(lh: LhServed, profile: LhCompProfile): { line: T2; why: T2; frontier: T2 | null; unmeasured: T2 | null } {
   const name = rungOf(profile, lh.v)?.name ?? profile.forms[lh.v]?.name ?? { en: lh.v, he: lh.v };
   const rh = RHYTHM_NAME[lh.r];
   const sub = lh.by ? profile.subName[lh.by.sub] ?? { en: lh.by.sub, he: lh.by.sub } : null;
@@ -256,7 +260,8 @@ export function lhBrief(lh: LhServed, profile: LhCompProfile): { line: T2; why: 
   return {
     line: { en: `${name.en} · ${rh.en}`, he: `${name.he} · ${rh.he}` },
     why,
-    frontier: lh.frontier ? { en: 'new for your left hand', he: 'חדש ליד שמאל' } : null,
+    frontier: lh.frontier && !lh.mic ? { en: 'new for your left hand', he: 'חדש ליד שמאל' } : null,
+    unmeasured: lh.mic ? { en: 'not measured', he: 'לא נמדדת' } : null,
   };
 }
 

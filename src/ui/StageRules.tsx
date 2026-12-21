@@ -509,7 +509,7 @@ export function StageRulesBrief({ d, lang, pick, onPick, licks, libUpTo = null, 
 }
 
 /** SPEC-LH-COMP-AXIS §6 items 1–3: the comping hand of the take — its rung and rhythm, why it was chosen, and the frontier
- *  mark (kit Row and Pill). A Hebrew line isolates each Latin name ("A/B") on its own. */
+ *  mark, or "not measured" on the microphone (red team H13) (kit Row and Pill). A Hebrew line isolates each Latin name ("A/B") on its own. */
 function LhBriefLine({ lh, lang }: { lh: NonNullable<NonNullable<Drill['goal']['stage']>['lh']>; lang: Lang }) {
   const b = lhBrief(lh, PIANO_LH);
   const tx = (t: T2) => (lang === 'he' ? isoLatin(t.he) : t.en);
@@ -517,7 +517,7 @@ function LhBriefLine({ lh, lang }: { lh: NonNullable<NonNullable<Drill['goal']['
     <div className="round-rules" data-lh-brief={lh.v} data-lh-why={lh.why}>
       <small className="round-rules-label">{RULE_TX.lh[lang]}</small>
       <Rows label={RULE_TX.lh[lang]}>
-        <Row name={tx(b.line)} hint={tx(b.why)} end={b.frontier ? <Pill data-lh-frontier="1">{b.frontier[lang]}</Pill> : undefined} data-lh-row="1" />
+        <Row name={tx(b.line)} hint={tx(b.why)} end={b.unmeasured ? <Pill data-lh-unmeasured="1">{b.unmeasured[lang]}</Pill> : b.frontier ? <Pill data-lh-frontier="1">{b.frontier[lang]}</Pill> : undefined} data-lh-row="1" />
       </Rows>
     </div>
   );

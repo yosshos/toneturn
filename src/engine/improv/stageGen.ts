@@ -316,10 +316,10 @@ export function stageLhPlan(st: ImprovStage, comp: LhComp, o: { std?: string; tu
   const grp = groupOf(o.std);
   const row = grp ? LH_RHYTHM_BY_GROUP[grp] : undefined;
   const r = row ? minRhythm(comp.r, row[Math.max(0, Math.min(row.length - 1, comp.lv))]) : comp.r;
-  if (st.lh === 'bassline') return { voices: ['bassline'], pattern: 'half', drone: false, kind: 'written', served: { v: 'bassline', r: 'R1', tier: level, why: 'form' } };
+  if (st.lh === 'bassline') return { voices: ['bassline'], pattern: 'half', drone: false, kind: 'written', served: { v: 'bassline', r: 'R1', tier: level, why: 'form', ...(comp.mic ? { mic: true as const } : {}) } };
   if (st.lh === 'quartal') {
     const t = profile.forms.quartal?.tierOf;
-    return { voices: ['quartal'], pattern: RHYTHM_PATTERN[r], drone: false, kind: 'written', served: { v: 'quartal', r, tier: (t ? rungOf(profile, t)?.level : undefined) ?? level, why: 'form' } };
+    return { voices: ['quartal'], pattern: RHYTHM_PATTERN[r], drone: false, kind: 'written', served: { v: 'quartal', r, tier: (t ? rungOf(profile, t)?.level : undefined) ?? level, why: 'form', ...(comp.mic ? { mic: true as const } : {}) } };
   }
   const v = isFreeForm(st.form) ? capRung(profile, comp.v, profile.freeCap) : comp.v;
   const rung = rungOf(profile, v) ?? profile.rungs[0];
@@ -333,6 +333,7 @@ export function stageLhPlan(st: ImprovStage, comp: LhComp, o: { std?: string; tu
     ...(comp.by && !capped ? { by: { ...comp.by } } : {}),
     ...(comp.frontier && !capped ? { frontier: true as const } : {}),
     ...(comp.down ? { down: true as const } : {}),
+    ...(comp.mic ? { mic: true as const } : {}),
     ...(rung.kind === 'mixed' ? { mix: voices } : {}),
   };
   return { voices, pattern: RHYTHM_PATTERN[r], drone: rung.id === profile.rungs[0].id && level === 0, kind: rung.kind === 'mixed' ? 'written' : rung.kind, served };

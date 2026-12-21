@@ -71,6 +71,10 @@ describe('1. the rung a take serves (lhRungFor, §3.1)', () => {
     const l = learner({ lhharmony: 3, bass: 3 });
     expect(pick(l, TAKE)).toMatchObject({ v: 'V4', frontier: true, tier: 4 });
     for (const ctx of [{ kind: 'round' }, { kind: 'test' }, { kind: 'take', mic: true }] as LhTakeCtx[]) expect(pick(l, ctx).v, JSON.stringify(ctx)).toBe('V3');
+    // the microphone: the rung by level, marked (the brief says the left hand is not measured: H13)
+    const mic = pick(l, { kind: 'take', mic: true });
+    expect(mic.mic).toBe(true);
+    expect(lhBrief({ ...mic, why: 'level' }, PIANO_LH)).toMatchObject({ frontier: null, unmeasured: { en: 'not measured', he: 'לא נמדדת' } });
     // the next rung's step not known: no frontier
     expect(pick(learner({ lhharmony: 3, bass: 3 }, ['k-lh-19', 'k-lh-4', 'k-lh-3']), TAKE).v).toBe('V3');
     // only the voicing rises: the rhythm is the level's
