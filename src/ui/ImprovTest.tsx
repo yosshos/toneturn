@@ -5,6 +5,7 @@
 
 import type { ReactNode } from 'react';
 import { Button } from './kit';
+import { countNoun } from '../engine/plural';
 import { CONSTRAINTS } from '../engine/drills/variationAxes';
 import { testEstimate } from '../engine/levelTest/run';
 import { IMPROV_TEST } from '../engine/known';
@@ -21,7 +22,7 @@ export const IMPROV_TEST_TX = {
   offerH: T('Already improvising at a higher level?', 'כבר מאלתרים ברמה גבוהה יותר?'),
   offerTx: T('Some rules and licks open only above your level. The test finds your level and opens everything up to it.', 'חלק מהכללים והליקים נפתחים רק ברמות שמעל הרמה שלכם. המבחן מוצא את הרמה שלכם ופותח את כל מה שעד אליה.'),
   takes: T((a: number, b: number) => `${a}–${b} takes`, (a: number, b: number) => `${a}–${b} טייקים`),
-  minutes: T((m: number) => `about ${m} min`, (m: number) => `כ־${m} דקות`),
+  minutes: T((m: number) => `about ${countNoun(m, 'min', 'en')}`, (m: number) => countNoun(m, 'דקות', 'he', 'כ')),
   noClock: T('no clock', 'בלי שעון'),
   start: T('Start the test', 'להתחיל את המבחן'),
   notNow: T('Not now', 'לא עכשיו'),

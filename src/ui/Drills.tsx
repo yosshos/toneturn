@@ -1944,7 +1944,7 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
   const topic: DrillTopic = topics.includes(topicRaw) ? topicRaw : 'all';
   // SPEC-CONTENT-PREREQ B (frame 7): the improvisation test's offer (jazz track, a rule still closed, not put off here)
   const [improvOfferOff, setImprovOfferOff] = useState(() => lsGet(IMPROV_OFFER_KEY) === '1');
-  const improvOffer = topic === 'improv' && !improvOfferOff && ds.instrument === 'piano' && inJazz(settings, courseOfInstrument(ds.instrument)) && improvSomethingClosed(knownLinesLevel(knownLearner(items, knownLevelsNow(items))));
+  const improvOffer = topic === 'improv' && !improvOfferOff && fams.some((f) => f.id === 'k-istage') && inJazz(settings, courseOfInstrument(ds.instrument)) && improvSomethingClosed(knownLinesLevel(knownLearner(items, knownLevelsNow(items))));
   // Drills perf (2026-12-04): the cards' numbers, read once per item snapshot, only for the cards on screen and, on a cold
   // start, filled in card by card between frames (hubCards.ts) — the hub paints at once
   const keyView = !drums && pView === 'key' && !!keyGrid;
