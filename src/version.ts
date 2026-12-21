@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.249.2',
+    date: '2026-12-21',
+    en: ['Play-along is free play: no rules and no score, your line written out after the take', 'An improvise-under-rules assignment from a teacher opens as an improvisation stage take on piano', 'A very short take says it has too few notes instead of a score'],
+    he: ['נגינה עם להקה היא נגינה חופשית: בלי כללים ובלי ציון, הליין נכתב בתווים אחרי הטייק', 'משימת מורה לאלתור לפי כללים נפתחת כטייק של שלב אלתור בפסנתר', 'טייק קצר מאוד מראה שיש מעט מדי צלילים במקום ציון'],
+  },
+  {
     version: '0.249.1',
     date: '2026-12-21',
     en: ['New level 7 etude: Czerny Op. 740 No. 2', 'The etude shelf is complete at every level: on the classical track the Repertoire level now asks for both pieces and etudes, and a level you already have stays'],
