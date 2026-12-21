@@ -30,11 +30,16 @@ test('every note is marked against the heard click, consistently: on time none, 
   await midiSession(page, 'return undefined;');
   await openKeySession(page, 11);
 
-  // 1. exactly on the heard click: no tick anywhere
+  // 1. exactly on the heard click: no tick anywhere. A clean take's result screen shows the NEXT take's staff (owner 2026-12-10:
+  // the line names the next take, its marks belong to the one just played: the left hand after the right), so this take's
+  // marks are read live, while it is played, as on the late takes below
   let t = await nextTake(page, 0);
-  await playInto(page, t, asWritten(t));
+  const w0 = asWritten(t);
+  const play0 = playInto(page, t, w0);
+  await page.waitForFunction((ms) => performance.now() > ms, t.zero + w0[Math.floor(w0.length / 2)].at + 400);
+  const on = await marks(page, 'mk-live');
+  await play0;
   await resultLine(page);
-  const on = await marks(page, 'mk-layer');
   console.log('on the click:', on);
   expect(on.notes).toBeGreaterThan(3);
   expect(on.ticked, 'on the click: no timing tick').toBe(0);
