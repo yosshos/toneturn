@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.250.3',
+    date: '2026-12-21',
+    en: ['All English text now uses American spelling (practice, color, center, meter)'],
+    he: ['כל הטקסט באנגלית עבר לכתיב אמריקאי'],
+  },
+  {
     version: '0.250.2',
     date: '2026-12-21',
     en: ['A new drill always opens on the staff; From the name only after a clean take from the notes', 'Show notes on every name-only take, in practice and in the level test', 'Level test: Reading first, then two technique parts, then By ear', 'Clementi Sonatina Op. 36 No. 1: target tempo 120 (the old 156 was never printed)'],
