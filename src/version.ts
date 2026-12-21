@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.251.0',
+    date: '2026-12-21',
+    en: ['After a piece take: how many notes were wrong, the percent right, passed or not, and what comes next', 'Toni announces the whole piece only when the next take really is the whole piece', 'Smoother cursor on long pieces; the score no longer jumps mid-take', 'A take that is almost clean names the note: bar, beat and how many ms early or late', 'Every level-up says what earned it; a piece below its target counts at a level with the tempo you reached', 'The MIDI timing check is not offered again just because the app has not read the device list yet'],
+    he: ['אחרי טייק ביצירה: כמה צלילים שגויים, אחוז הנכונים, אם עבר, ומה הלאה', 'טוני מכריז על כל היצירה רק כשהטייק הבא באמת כל היצירה', 'סמן חלק יותר ביצירות ארוכות; התווים לא קופצים באמצע טייק', 'טייק כמעט נקי מציין את הצליל: תיבה, פעמה וכמה מ״ש מוקדם או מאוחר', 'כל עלייה ברמה אומרת מה הביא אותה; יצירה מתחת ליעד נספרת ברמה עם הטמפו שהגעתם אליו', 'בדיקת התזמון ל־MIDI לא מוצעת שוב רק כי האפליקציה עוד לא קראה את רשימת ההתקנים'],
+  },
+  {
     version: '0.250.4',
     date: '2026-12-21',
     en: ['Every by-ear question in a key plays the key first (I–IV–V–I)', 'The first interval questions use notes of the scale, within an octave', 'Level test keys follow your level (Level 1: C, G or F)'],
