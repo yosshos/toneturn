@@ -325,3 +325,12 @@ describe('touch marks have a legend (coordinator 2026-12-21: every set of marks 
     expect(sv).toMatch(/const x = h\.x \+ h\.sp \* \(\(acc \? 2\.7 : 2\) \+ j \* 2\.4\);/);
   });
 });
+
+describe('the take staff draws once per drill (coordinator 2026-12-21: the key session rebuilt its drill each render)', () => {
+  it('a drill object built anew with the same content keeps the drawing (no redraw loop)', () => {
+    const ts = readFileSync('src/ui/TakeStaff.tsx', 'utf8');
+    expect(ts).toMatch(/const sig = JSON\.stringify\(drill0\);/);
+    expect(ts).toMatch(/const drillSame = useMemo\(\(\) => drill0, \[sig\]\);/);
+    expect(ts).toMatch(/const dp = useMemo\(\(\) => drillPiece\(drill, written\), \[drill, written\]\);/);
+  });
+});
