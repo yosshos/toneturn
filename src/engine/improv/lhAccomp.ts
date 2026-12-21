@@ -22,7 +22,7 @@ const EPS = 1e-6;
  *  strong beats or chords covered, the mean distance of the onsets from the grid (ms). */
 export const LH_ACCOMP = { fit: 0.8, cover: 0.75, timeMs: 60 } as const;
 /** The cards of the hand rules (the left hand is the line there, not an accompaniment). */
-const HAND_CARDS = new Set(['lh-line', 'hands-8ve', 'hands-6th', 'hands-10th']);
+export const HAND_CARDS: ReadonlySet<string> = new Set(['lh-line', 'hands-8ve', 'hands-6th', 'hands-10th']);
 
 export interface LhAccomp {
   kind: 'line' | 'voicings';
@@ -38,8 +38,9 @@ export interface LhAccomp {
   worst?: 'fit' | 'cover' | 'time';
 }
 
-/** Is this take's left hand the learner's own accompaniment (free, under a right-hand line)? */
-export const freeLhTake = (g: Pick<StageGoal, 'split' | 'constraints'>): boolean => g.split === undefined && !(g.constraints ?? []).some((c) => HAND_CARDS.has(c.card));
+/** Is this take's left hand the learner's own accompaniment (free, under a right-hand line)? No split (the register or
+ *  the hand rule tells the hands apart), or a walking rung's split (SPEC-LH-COMP-AXIS §3.3, `lhFree`: the line under it). */
+export const freeLhTake = (g: Pick<StageGoal, 'split' | 'constraints' | 'lhFree'>): boolean => (g.split === undefined || !!g.lhFree) && !(g.constraints ?? []).some((c) => HAND_CARDS.has(c.card));
 
 /** The left hand of a take graded as accompaniment; null when there is no free left hand under a right-hand line. */
 export function lhAccomp(g: StageGoal, notes: readonly CapturedNote[], bpm: number, meter = 4): LhAccomp | null {

@@ -469,6 +469,14 @@ export interface DrillSpec {
    */
   rung?: 1 | 2 | 3;
   rungOp?: number;
+  /**
+   * SPEC-LH-COMP-AXIS v0.2 §3.1 (red team H9): an improvisation stage take's comping hand — the learner's LH rung (voicing,
+   * rhythm), chosen by lhRung.ts lhRungFor at the one stage-take seam (stageGen lhCompTake) and carried here so a replay,
+   * a transcript or Encore regenerates the take as played. NOT part of the item id (itemIdOf never reads it: one RH item,
+   * no RH evidence split by LH). Absent (takes saved before it, specs built by tests): the first rung (lhRung defaultLhComp).
+   * (Not `rung`: that is SPEC-LH-FOUNDATIONS's RH rung, above.)
+   */
+  lhComp?: import('../improv/lhRung').LhComp;
 }
 
 /** SPEC-SCALE-SWITCHING §4.4: a scale switch (the pitch-class set changes) or a chord change that keeps the set. */
@@ -792,7 +800,7 @@ export interface DrillGoal {
   /** `chord`: the symbol's root and intervals — the voicing engine checks contradictions against it (SPEC-VOICING-ENGINE Q6). */
   /** `melody`: the written melody pcs played with the chord (the engine's ctx.melody): part of the written demand (the
    *  engine's setPcs adds them to required and allowed) and the reference of the melody-clash check (Q6). */
-  chordSets?: { chordId: number; required: number[]; allowed: number[]; chord?: { root: number; iv: number[] }; melody?: number[]; /** Q8 exact level: the pc the chord's lowest note must be (rootless A the 3rd, B the 7th; typeInstruction.ts). */ bottom?: number }[];
+  chordSets?: { chordId: number; required: number[]; allowed: number[]; chord?: { root: number; iv: number[] }; melody?: number[]; /** Q8 exact level: the pc the chord's lowest note must be (rootless A the 3rd, B the 7th; typeInstruction.ts). */ bottom?: number; /** SPEC-LH-COMP-AXIS §3.3: the pc the chord's highest note must be (the 3rd on top, 1-7-10). */ top?: number }[];
   /**
    * Triad-pair voicings (tpairDrills.ts): per chordId the triad that must sit on top (its pitch classes = the three
    * highest notes played), and the lower triad's root and 5th as the two lowest notes, or the bass pitch class as the

@@ -10,7 +10,7 @@ import { analyzeTake, expTimeMs } from '../src/engine/drills/analyze';
 import { RULE_CARDS } from '../src/engine/ruleCards';
 import type { Drill, DrillSpec, PlayedNote } from '../src/engine/drills/types';
 import '../src/engine/topics';
-import { stageStepId } from '../src/engine/improv/stageLadder';
+import { stageStepId, stagePlayLevel } from '../src/engine/improv/stageLadder';
 import { areaBar } from '../src/engine/practice/levelBar';
 import { requiredKeys, stepInfo } from '../src/engine/practice/keyState';
 import { families } from '../src/engine/drills/plan';
@@ -140,10 +140,10 @@ describe('the generator (every stage, every key, both modes)', () => {
           expect(d.goal.improv?.spans.length).toBeGreaterThan(0);
           expect(d.goal.stage!.windows.length).toBeGreaterThan(0);
           expect(d.goal.stage!.scales.length).toBeGreaterThan(0);
-          // rootless A / B voicings reach over middle C (top G4 at most): the soloing right hand starts above their top
-          const lhCeil = STAGES[i].lh === 'rootless' ? Math.min(68, d.goal.stage!.split ?? 60) : 60;
-          for (const n of d.notes) if (n.hand === 'L') expect(n.pitch, STAGES[i].code).toBeLessThan(lhCeil);
-          if (STAGES[i].lh !== 'rootless' && STAGES[i].lh !== 'none' && STAGES[i].lh !== 'bassline') expect(d.goal.stage!.split, STAGES[i].code).toBe(60);
+          // the comping hand sits under middle C (a spec without a rung serves the first one, the root: SPEC-LH-COMP-AXIS
+          // §3.1), the soloing right hand above its split
+          for (const n of d.notes) if (n.hand === 'L') expect(n.pitch, STAGES[i].code).toBeLessThan(60);
+          if (STAGES[i].lh === undefined) expect(d.goal.stage!.split, STAGES[i].code).toBe(60);
           expect(d.startBpm).toBe(STAGES[i].tempo[0]);
         }
   });
@@ -434,12 +434,12 @@ describe('B1: a rest bar is not a thin bar (docs/REVIEW-IMPROV-LADDER-2026-12-13
 });
 
 describe('B9 / Q18: trading fours (6c) Beyond Level 8, its id kept (owner 2026-12-14, option B)', () => {
-  it('6c keeps index 34 (step k-istage-35) and sits Beyond L8 (content tier 9), playing as L8 material (the pool LH)', () => {
+  it('6c keeps index 34 (step k-istage-35) and sits Beyond L8 (content tier 9), playing as L8 material', () => {
     expect(idx('6c')).toBe(34);
     expect(stageStepId(idx('6c'))).toBe('k-istage-35');
     expect(STAGE_BEYOND_L8).toBe(BEYOND_L8);
     expect(STAGES[idx('6c')].level).toBe(STAGE_BEYOND_L8);
-    expect(STAGES[idx('6c')].lhRhythm).toBe('pool');
+    expect(stagePlayLevel(STAGES[idx('6c')])).toBe(8);
     expect(ladderOf(STAGE_BEYOND_L8).map((x) => x.stage.code)).toEqual(['6c']);
     expect(ladderOf(8).map((x) => x.stage.code)).not.toContain('6c');
     expect(stepInfo('k-istage-35')?.tier).toBe(BEYOND_L8);

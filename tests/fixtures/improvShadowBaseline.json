@@ -961,7 +961,7 @@
  },
  "2c@0|rush": {
   "v": "not",
-  "why": "Rule broken: Repeat, then vary (0/1)",
+  "why": "1 wrong",
   "f": [
    "Rushing: your line ran at ♩86, the click ♩80. Lock to the click",
    "The motif came back 0 times, aim 2. Bring its shape or rhythm back, varied"
@@ -996,7 +996,7 @@
  },
  "2c@7|rush": {
   "v": "not",
-  "why": "Rule broken: Repeat, then vary (0/1)",
+  "why": "1 wrong",
   "f": [
    "Rushing: your line ran at ♩86, the click ♩80. Lock to the click",
    "The motif came back 0 times, aim 2. Bring its shape or rhythm back, varied"
@@ -1033,7 +1033,7 @@
  },
  "2cm@0|rush": {
   "v": "not",
-  "why": "Rule broken: Repeat, then vary (0/1)",
+  "why": "1 wrong",
   "f": [
    "Rushing: your line ran at ♩86, the click ♩80. Lock to the click",
    "The motif came back 0 times, aim 2. Bring its shape or rhythm back, varied"
@@ -1065,7 +1065,7 @@
  },
  "2cm@7|rush": {
   "v": "not",
-  "why": "Rule broken: Repeat, then vary (0/1)",
+  "why": "1 wrong",
   "f": [
    "Rushing: your line ran at ♩86, the click ♩80. Lock to the click"
   ]
@@ -3211,7 +3211,7 @@
  },
  "6d@0|rush": {
   "v": "not",
-  "why": "Rule broken: Transform one motif (0/1)",
+  "why": "1 wrong",
   "f": [
    "Gaps: 1 bar under 2 notes. Keep the line going in every bar",
    "Rushing: your line ran at ♩107, the click ♩100. Lock to the click",
@@ -3244,7 +3244,7 @@
  },
  "6d@7|rush": {
   "v": "not",
-  "why": "Rule broken: Transform one motif (0/1)",
+  "why": "1 wrong",
   "f": [
    "Gaps: 1 bar under 2 notes. Keep the line going in every bar",
    "Rushing: your line ran at ♩107, the click ♩100. Lock to the click"
