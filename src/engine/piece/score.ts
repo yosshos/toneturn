@@ -30,6 +30,10 @@ export interface PieceNote {
   dyn?: string;
   /** Under a hairpin (MusicXML <wedge>): crescendo or diminuendo. */
   hair?: 'cresc' | 'dim';
+  /** Which hairpin of the line (a drill's ExpNote.hairSeg): two in a row of one kind stay two. */
+  hairSeg?: number;
+  /** A long change written as words (a drill's ExpNote.hairText, perfMarks hairNotation): "cresc. - - -" / "poco a poco". */
+  hairText?: 'words' | 'poco';
   /** Under a slur (MusicXML <slur>): its id, unique in the piece. */
   slur?: number;
   /** Grace notes before this note (drawn small; graded softly, engine/drills/grace.ts). */
