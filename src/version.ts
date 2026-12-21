@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.250.0',
+    date: '2026-12-21',
+    en: ['One take screen everywhere: a single take line with tempo and Pause, only the music on screen while you play', 'Hands-free sets: a short result line between takes, the full review when you pause or finish the set', 'Scale degree tiles show the number only', 'Every debrief ends with what comes next'],
+    he: ['מסך טייק אחד בכל מקום: שורת טייק אחת עם טמפו והשהיה, ובזמן הנגינה רק התווים על המסך', 'סטים בלי ידיים: שורת תוצאה קצרה בין טייקים, וסיכום מלא בהשהיה או בסוף הסט', 'אריחי הדרגות מציגים רק את המספר', 'כל סיכום נגמר במה שבא אחר כך'],
+  },
+  {
     version: '0.249.3',
     date: '2026-12-21',
     en: ['Switching drills name the keys you actually play in this take (for example C and F major)'],
