@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.250.2',
+    date: '2026-12-21',
+    en: ['A new drill always opens on the staff; From the name only after a clean take from the notes', 'Show notes on every name-only take, in practice and in the level test', 'Level test: Reading first, then two technique parts, then By ear', 'Clementi Sonatina Op. 36 No. 1: target tempo 120 (the old 156 was never printed)'],
+    he: ['תרגיל חדש נפתח תמיד עם תווים; מהשם רק אחרי טייק נקי מהתווים', 'להציג תווים בכל טייק מהשם, בתרגול ובמבחן הרמה', 'מבחן רמה: קריאה קודם, אחר כך שני חלקי טכניקה, ואז שמיעה', 'סונטינה של קלמנטי אופוס 36 מס׳ 1: טמפו יעד 120 (ה־156 הישן מעולם לא הודפס)'],
+  },
+  {
     version: '0.250.1',
     date: '2026-12-21',
     en: ['Closed improvisation rules show the level that opens them, with a level test button', 'Library licks: Learn this lick in about a minute, hear it, play it once at your own pace', 'A lick counts as yours after one clean take', 'Your level test placement now also opens Harmony steps'],
