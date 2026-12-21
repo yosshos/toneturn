@@ -3585,7 +3585,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     // The take also moves the player profile's timeline (SPEC-AI §8). A void is no take of the item (§5.5).
     if (sk.recordTakeAnalysis) void recordTakeAnalysis(drill, m, bpm, own).then(() => refreshProfile(undefined, undefined, { ...items, ...local.current })).catch(() => {});
     // B2 / B3 (shadow): an improvisation stage's new measures, logged for the 2027-01-08 review; they never touch the verdict
-    if (sk.recordTakeAnalysis && m.stage && drill.goal.stage) logStageShadow(stageShadowRecord(m.stage, drill.goal.stage, m.bpm || bpm, m.verdict, new Date().toISOString()));
+    if (sk.recordTakeAnalysis && m.stage && drill.goal.stage) logStageShadow(stageShadowRecord(m.stage, drill.goal.stage, m.bpm || bpm, m.verdict, new Date().toISOString(), m.captured));
     // SPEC-SOLO-PIANO §5.2 (shadow): the two-role independence check of a Solo take, logged for the 2027-01-08 review with
     // the `solo:` record it would write; it never touches the verdict
     if (sk.recordTakeAnalysis && m.indep) {
