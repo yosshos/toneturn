@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.251.1',
+    date: '2026-12-21',
+    en: ['A hand you have not played yet in a stage starts with a free take, then gets a tempo'],
+    he: ['יד שעוד לא ניגנתם בשלב מתחילה בטייק חופשי, ורק אחר כך מקבלת טמפו'],
+  },
+  {
     version: '0.251.0',
     date: '2026-12-21',
     en: ['After a piece take: how many notes were wrong, the percent right, passed or not, and what comes next', 'Toni announces the whole piece only when the next take really is the whole piece', 'Smoother cursor on long pieces; the score no longer jumps mid-take', 'A take that is almost clean names the note: bar, beat and how many ms early or late', 'Every level-up says what earned it; a piece below its target counts at a level with the tempo you reached', 'The MIDI timing check is not offered again just because the app has not read the device list yet'],
