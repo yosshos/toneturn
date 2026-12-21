@@ -232,7 +232,7 @@ import { LevelTestScopeSheet } from './LevelTestSummary';
 import { knownFresh, nextProbe as ltNextProbe, nextSitting as ltNextSitting, onCatalogue as ltOnCatalogue, openLevelTest, progressOf as ltProgress, recordTake as ltRecordTake, resultsOf as ltResults, stopHere as ltStopHere, testSeed as ltSeed, type Move as LtMove, type PassiveObs as LtPassiveObs, type TestCtx as LtCtx, type TestState as LtState } from '../engine/levelTest/run';
 import type { Outcome as LtOutcome, Scope as LtScope, TestUnit as LtUnit } from '../engine/levelTest/types';
 import { isPlacedHow, unitsRun, type UnitsRun } from '../engine/levelTest/write';
-import { stepKeys, testEdges, unitStarts } from '../engine/testUnits';
+import { stepKeys, stepKeysAt, testEdges, unitStarts } from '../engine/testUnits';
 import { testProbeBpm } from '../engine/tempo/start';
 import { placedT } from '../engine/placedRec';
 import { TEST_XP, testBonusDue } from '../storage/progress';
@@ -5461,7 +5461,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
       selfLevel: report === 'well' ? SELF_REPORT_WELL_TIER : null,
       cleanSteps: new Set(),
       use: { takes, last, keyTakesOf: keyTakesOf, stepTakesOf: (id) => stepKeys(id).reduce((n, k) => n + keyTakesOf(id, k), 0) || keyTakesOf(id, -1) },
-      keysOf: stepKeys,
+      keysOf: (id, at) => (at ? stepKeysAt(id, at.level) : stepKeys(id)),
       secondsOf: () => 45,
       stepModes: (id, key) => {
         const d = drillFor(id, key);

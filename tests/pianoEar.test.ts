@@ -21,6 +21,11 @@ import { declaredModes } from '../src/engine/drills/channel';
 const EAR = catalog().find((f) => f.id === 'k-ear')!;
 const ear = (): Drill[] => EAR.levels.flatMap((lv) => levelDrills(lv, 'fifths-up'));
 const pc = (m: number) => ((m % 12) + 12) % 12;
+/** The notes of the call itself: what sounds inside its last window, after the key lead-in bar (the cadence) when there is one. */
+const callOf = (d: Drill) => {
+  const [a, b] = d.listen!.windows[d.listen!.windows.length - 1];
+  return d.listen!.notes.filter((n) => n.beat >= a - 1e-6 && n.beat < b - 1e-6);
+};
 const inWin = (d: Drill, beat: number) => d.listen!.windows.some(([a, b]) => beat >= a - 1e-6 && beat < b - 1e-6);
 
 describe("the pianist's ear: content", () => {
@@ -54,13 +59,14 @@ describe("the pianist's ear: content", () => {
   });
   it('the bass line answers each chord’s lowest note; a progression by ear answers its chords', () => {
     for (const d of ear().filter((x) => x.spec.kind === 'bass-line')) {
-      const lows = d.listen!.notes.map((n) => pc(Math.min(...n.midi)));
+      const lows = callOf(d).map((n) => pc(Math.min(...n.midi)));
       expect(d.notes.map((n) => pc(n.pitch))).toEqual(lows);
       expect(d.notes.every((n) => n.hand === 'L')).toBe(true);
     }
     for (const d of ear().filter((x) => x.spec.kind === 'chords')) {
+      // the half-note chords of the call (the key lead-in bar before them, when there is one, is in quarters)
       const sets = d.goal.chordSets!;
-      const calls = d.listen!.notes.map((n) => [...new Set(n.midi.map(pc))].sort((a, b) => a - b));
+      const calls = d.listen!.notes.filter((n) => n.dur > 1).map((n) => [...new Set(n.midi.map(pc))].sort((a, b) => a - b));
       expect(sets.map((s) => s.required)).toEqual(calls);
     }
   });
@@ -70,7 +76,7 @@ describe("the pianist's ear: content", () => {
       const I = [0, 4, 7].map((x) => pc(k + x));
       const IV = [5, 9, 0].map((x) => pc(k + x));
       const V = [7, 11, 2].map((x) => pc(k + x));
-      d.listen!.notes.forEach((n, i) => {
+      callOf(d).forEach((n, i) => {
         const m = pc(n.midi[0]);
         const fits = [I, IV, V].filter((c) => c.includes(m));
         expect(fits.length, `${d.itemId} note ${i}`).toBe(1);

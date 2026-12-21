@@ -65,8 +65,9 @@ export interface TestCtx {
   /** Steps with a clean practice take (§2.2 cap). */
   cleanSteps: ReadonlySet<string>;
   use: UseData;
-  /** The keys a step can be asked in ([] = keyless). */
-  keysOf: (stepId: string) => readonly number[];
+  /** The keys a step can be asked in ([] = keyless). `at`: the level it is probed at, so a registry can narrow the keys
+   *  to the level's key set (the first probe of a level never lands in a key the level does not hold). */
+  keysOf: (stepId: string, at?: { level: number }) => readonly number[];
   /** §5.1: seconds per probe take of a unit. */
   secondsOf: (u: TestUnit) => number;
   /** The size of a step in a key (notes, octaves), for the mode rule (presentationMode.ts); absent = unknown. */
@@ -542,7 +543,7 @@ export function nextProbe(st0: TestState, ctx: TestCtx): Step {
         continue;
       }
       const keyAsked = Object.values(st.units).flatMap((r) => r.probes.filter((p) => p.step === pick.step.id).map((p) => p.key ?? -1));
-      const k = pickKey(pick.step.id, ctx.keysOf(pick.step.id), ctx.use, keyAsked, st.seed);
+      const k = pickKey(pick.step.id, ctx.keysOf(pick.step.id, { level: L }), ctx.use, keyAsked, st.seed, !run.probes.length);
       const probe: Probe = { unit: key, level: L, i: d.at, step: pick.step.id, anchor: pick.anchor.id, key: k, presentation: presentationFor(st, ctx, u, L, pick.step.id, k), dedicated: dims[0] ?? 'dedicated', ...(run.probes.length ? {} : { firstOfUnit: true as const }) };
       st = { ...st, units: { ...st.units, [key]: { ...run, anchor: pick.anchor.id } }, pending: probe };
       return { kind: 'probe', probe, state: st };
@@ -579,7 +580,7 @@ export function nextProbe(st0: TestState, ctx: TestCtx): Step {
       continue;
     }
     const keyAsked = Object.values(st.units).flatMap((r) => r.probes.filter((p) => p.step === pick.step.id).map((p) => p.key ?? -1));
-    const k = pickKey(pick.step.id, ctx.keysOf(pick.step.id), ctx.use, keyAsked, `${st.seed}:${run.probes.length}`);
+    const k = pickKey(pick.step.id, ctx.keysOf(pick.step.id, { level: L }), ctx.use, keyAsked, `${st.seed}:${run.probes.length}`, !run.probes.length);
     const firstArea = !Object.values(st.units).some((r) => r.probes.length && ctx.units.find((x) => x.key === Object.keys(st.units).find((kk) => st.units[kk] === r))?.area === u.area);
     const probe: Probe = {
       unit: key,
