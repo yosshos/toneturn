@@ -250,6 +250,7 @@ export const READ_WINDOWS: Readonly<Record<string, string>> = {
   'czerny-849-03': '0.3.6 4.7.8',
   'czerny-849-04': '0.3.4 0.11.5 0.15.6',
   'czerny-849-08': '0.3.8',
+  'czerny-849-12': '0.3.6 20.23.8',
   'czerny-849-13': '0.3.4 44.47.5 0.15.6 40.43.8',
   'czerny-849-14': '0.3.8',
   'czerny-849-16': '32.35.4 0.3.8',

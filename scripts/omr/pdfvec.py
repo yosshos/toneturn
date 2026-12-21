@@ -389,7 +389,7 @@ def read_system(page, system, gl=None, vlines=None, all_staves=None, olines=None
         # sign (a flat standing close to the first note is a key-signature flat, not that note's accidental)
         sig_ids, run_end, run_sign = set(), None, None
         for a in sorted(accs, key=lambda a: a[1]):
-            if not clefs or a[1] < clefs[0][0] or (heads and a[1] > heads[0][1] - 0.2 * sp):
+            if not clefs or a[1] < clefs[0][0] or (heads and a[1] > min(h_[1] for h_ in heads) - 0.2 * sp):
                 continue
             # a key signature stands in the same column on every staff of the system: an accidental with no partner on the
             # other staff is a note's accidental (a first note right after the clef), not part of the signature
@@ -412,6 +412,10 @@ def read_system(page, system, gl=None, vlines=None, all_staves=None, olines=None
             run, end_ = [], None
             for a in sorted(accs, key=lambda a: a[1]):
                 if a[1] <= bhi or a[1] >= lim:
+                    continue
+                # as for the system-start signature: a key change stands in the same column on every staff; an accidental with no
+                # partner on the other staff is the first note's own sign (after a start-repeat barline, say)
+                if len(system) > 1 and not any(abs(a[1] - x_) < 0.8 * sp for j, xs in enumerate(acc_x) if j != k for x_ in xs):
                     continue
                 if not run:
                     if a[1] - bhi < 3.5 * sp:
@@ -440,7 +444,7 @@ def read_system(page, system, gl=None, vlines=None, all_staves=None, olines=None
                 keyish.append(a)
         keyish.sort()
         # key signature at the system start: the unattached accidentals before the first head / time signature
-        first_head_x = heads[0][1] if heads else x1
+        first_head_x = min(h_[1] for h_ in heads) if heads else x1  # heads sort by glyph code first, not by x
         start_key = [a for a in keyish if a[1] < first_head_x and (not barlines or a[1] < barlines[0][0] or barlines[0][0] < x0 + 2 * sp)]
         fifths = 0
         if start_key:

@@ -434,12 +434,16 @@ def octave_marks(root, bars):
             if 'midi' in n and delta:
                 o = n['el'].find('pitch/octave')
                 o.text = str(int(o.text) + delta // 12)
-    for staff in (1, 2):
+    kept = {1: [], 2: []}  # per staff: (semis, first onset, last onset) of the marks written
+    for staff, voice in sorted({(n['staff'], n.get('voice')) for b in bars for n in b['notes'] if 'midi' in n and not n['grace']}, key=str):
+        # runs are read per VOICE: two voices that both carry the line (a unison bass note) would otherwise get one pair whose
+        # stop lands after the other voice's notes in the file
         seq = sorted((((bi, n['at']), n) for bi, b in enumerate(bars) for n in b['notes']
-                      if n['staff'] == staff and 'midi' in n and not n['grace']), key=lambda t: t[0])
+                      if n['staff'] == staff and n.get('voice') == voice and 'midi' in n and not n['grace']), key=lambda t: t[0])
         # a run = the notes of one edition line in time order (two lines back to back stay two marks)
         runs, cur = [], None
-        for _, n in seq:
+        for pos, n in seq:
+            n['pos'] = pos
             s = n.get('shift', 0)
             if cur is not None and cur[0] == s and cur[2] == n.get('line'):
                 cur[1].append(n)
@@ -449,6 +453,11 @@ def octave_marks(root, bars):
             else:
                 cur = None
         for semis, ns, _ in runs:
+            # the app reads a mark per staff and time: a run whose notes all stand inside an earlier mark of the same shift
+            # (the same unison note in the other voice) needs no pair of its own
+            if all(any(k[0] == semis and k[1] <= n['pos'] <= k[2] for k in kept[staff]) for n in ns):
+                continue
+            kept[staff].append((semis, ns[0]['pos'], ns[-1]['pos']))
             def mark(type_, semis=semis, staff=staff):
                 d = ET.Element('direction', placement='above' if semis > 0 else 'below')
                 dt = ET.SubElement(d, 'direction-type')

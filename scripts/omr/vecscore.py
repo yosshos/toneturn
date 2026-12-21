@@ -419,7 +419,8 @@ def read_etude(eid, systems, doc, gidmap):
             per[k] = opts
         # combine staves: the most trusted combination (lowest rank) whose onsets agree with the page
         def sig(o1, o2):
-            return sorted((e['t'], e['dur'], tuple(e['notes']), e['kind'], bool(e.get('hidden'))) for v in o1 + o2 for e in v)
+            # what sounds and what is printed: hidden (unprinted) rests only fill gaps and do not tell two readings apart
+            return sorted((e['t'], e['dur'], tuple(e['notes']), e['kind']) for v in o1 + o2 for e in v if not e.get('hidden'))
         good = []
         why = None
         for r1, o1 in per[1]:
