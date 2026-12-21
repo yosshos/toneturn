@@ -31,6 +31,7 @@ import { specOnNeck } from '../registry/owner';
 import { twoHandsOn } from '../registry';
 import { capturedNotes, measureStage, stageFactors, stageLine, type StageGoal } from '../improv/stageMeasure';
 import { lhAccomp } from '../improv/lhAccomp';
+import { lhRungCredit, PIANO_LH } from '../improv/lhRung';
 import { placeRaws, tfBaseline, tfMean } from './placement';
 import { countNoun } from '../plural';
 import { independenceOf, roleTakeOf, type Independence, type LhOnset, type RhOnset } from './independence';
@@ -1809,8 +1810,16 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   // SPEC-IMPROV-FOLD §14.3: an improvisation take's free left hand (no written LH, no hand rule) is accompaniment: graded as
   // a bass line or voicings (lhAccomp), its verdict the take's LH part — the same solo-piano also-credit as a written LH
   const captured = goal.stage ? capturedNotes(goal.stage, bpm, played0) : null;
-  const lhAcc = goal.stage && captured && !written && !opts.voice && !micStage && twoHandsOn(drillInst(drill)) && !drill.notes.some((n) => n.hand === 'L') ? lhAccomp(goal.stage, captured, bpm, drill.meter || 4) : null;
-  const parts = written ?? (lhAcc ? { [lhAcc.part]: lhAcc.ok } : null);
+  // (SPEC-LH-COMP-AXIS §4, red team H4: walking in 4 is graded on every beat)
+  const lhAcc = goal.stage && captured && !written && !opts.voice && !micStage && twoHandsOn(drillInst(drill)) && !drill.notes.some((n) => n.hand === 'L') ? lhAccomp(goal.stage, captured, bpm, drill.meter || 4, { beats: goal.stage.lhFree === 'line4' ? 'all' : 'strong' }) : null;
+  // SPEC-LH-COMP-AXIS §4 (B2): a stage take that served a comping rung (or a stage-form voicing) credits that rung's one
+  // part only, MIDI only: a written rung by its written notes (a silent hand: the part not clean), a walking rung by the
+  // learner's own line — voicings played there are not the asked hand and credit nothing (red team H3)
+  const lhServed = goal.stage?.lh && !goal.stage.lh.mic && !micStage && !opts.voice && !drill.sung && twoHandsOn(drillInst(drill)) ? goal.stage.lh : null;
+  const rungCr = lhServed ? lhRungCredit(PIANO_LH, lhServed.v, lhServed.tier) : null;
+  const lhMismatch = !!goal.stage?.lhFree && !!lhAcc && lhAcc.kind !== 'line';
+  const rungPart = rungCr && (written || goal.stage?.lhFree) ? { [rungCr.part]: written ? written[rungCr.part] === true : !!lhAcc && !lhMismatch && lhAcc.part === rungCr.part && lhAcc.ok } : null;
+  const parts = rungPart ?? written ?? (lhAcc ? { [lhAcc.part]: lhAcc.ok } : null);
   // §14.4: both hands, the left hand counted (a written stage LH whose part was clean, or a free one graded clean)
   const twoHand = !!goal.stage && !!captured?.some((n) => n.hand === 'R') && !!parts && Object.values(parts).some((v) => v === true);
 
@@ -1863,6 +1872,8 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     // SPEC-IMPROV-FOLD: the take's every note with its rule verdict and hand (the transcript and the two-hand takes read it)
     ...(captured ? { captured } : {}),
     ...(lhAcc ? { lhAcc } : {}),
+    ...(rungPart && lhServed ? { lhRung: lhServed.v } : {}),
+    ...(lhMismatch ? { lhMismatch: true as const } : {}),
     ...(twoHand ? { twoHand: true as const } : {}),
     // SPEC-LICKS-IN-IMPROV §3: the improvised line, for the lick search at the take boundary (not kept)
     ...(drill.goal.improv ? { improvLine: improvLineOf(drill, bpm, played0) } : {}),

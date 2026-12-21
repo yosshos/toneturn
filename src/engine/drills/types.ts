@@ -1238,6 +1238,12 @@ export interface TakeMetrics {
   /** SPEC-IMPROV-FOLD §14.3: an improvisation take's free left hand graded as accompaniment (a bass line or voicings under
    *  the right hand's line); its verdict is `parts` (bass / chord). Absent: no free left hand. */
   lhAcc?: import('../improv/lhAccomp').LhAccomp;
+  /** SPEC-LH-COMP-AXIS §4: the comping rung (or stage-form voicing) whose part `parts` holds — set only when the comping
+   *  hand was measured (MIDI); the partLog entry carries it (ladder.ts). */
+  lhRung?: string;
+  /** SPEC-LH-COMP-AXIS §4 (red team H3): a walking rung's left hand played voicings, not the asked line: no part credit
+   *  (the result line names what was asked, B4). */
+  lhMismatch?: true;
   /** §14.4: the take was played with both hands — the right hand's line over a left-hand accompaniment that counted (a
    *  written left hand of the stage, or a free one graded clean): a harder improvisation take (drillDifficulty). */
   twoHand?: true;
@@ -1468,7 +1474,16 @@ export interface ItemState {
   passLog?: { at: string; bpm: number; /** SPEC-SPIRAL-PRACTICE §4.1: the take was cold (and clean). */ cold?: true; /** Owner Q44/Q46 (2026-12-06): the take was the item's measuring take (warmUp.ts) and clean. */ meas?: true; /** L-149 follow-up: the first qualifying take after a break, warmed up by one take of the item at this ♩ (ladder.ts passCold). */ wu?: number; /** SPEC-AREA-MEASURE §5 (absent = full click, no lens, MIDI, no band): the click heard, a touch lens, the input, a band take. Only full-click, lens-free, non-band entries count toward a rank pass (credit.ts entryCounts). */ click?: import('../credit').ClickKind; lens?: string; src?: 'midi' | 'mic'; band?: true }[];
   /** SPEC-SOLO-PIANO v0.6 §10.2 item 3: takes at a counting tempo whose LH components were clean on their own (whatever
    *  the whole take's verdict): the also-records of STEP_ALSO read them (alsoEvidence.ts). Newest last, capped. */
-  partLog?: { at: string; bpm: number; bass?: true; chord?: true }[];
+  partLog?: {
+    at: string;
+    bpm: number;
+    bass?: true;
+    chord?: true;
+    /** SPEC-LH-COMP-AXIS §4 (red team H1): the comping rung (or stage-form voicing) an improvisation stage take served
+     *  (StageGoal.lh.v): the entry then credits the rung's record `also:<sub>:lhcomp-<rung>:<tier>` (one source across
+     *  stages and keys), never the step's. Absent: a legacy or non-rung entry (the per-step record, as before). */
+    rung?: string;
+  }[];
   /** The times of the rubato stage takes (free time, quarters: rubato.ts withStageTake), newest last, capped. They stay out
    *  of `takeLog` (its sessions drive the cold rule); the key round counts them as takes of a visit (practice/keyRound.ts),
    *  as the coach's visit does. */

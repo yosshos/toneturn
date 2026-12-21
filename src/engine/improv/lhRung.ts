@@ -103,7 +103,7 @@ export interface LhCompProfile {
   mixFrom: number;
   /** The stage-form voicings (§3.2: a modal stage's, the quick studies' written line), each with its name and tier rung
    *  (null: the stage's own level). */
-  forms: Readonly<Record<string, { name: T2; tierOf: string | null }>>;
+  forms: Readonly<Record<string, { name: T2; tierOf: string | null; /** The take part it plays (its credit, §4). */ part?: TakePart }>>;
   /** The sub-areas' names (the Why line). */
   subName: Readonly<Record<string, T2>>;
   /** The area whose level chooses the rung (the Why line: "your Solo piano level"). */
@@ -229,6 +229,27 @@ export function capRung(profile: LhCompProfile, id: string, cap: string): string
   const c = profile.rungs.findIndex((r) => r.id === cap);
   if (i < 0 || c < 0) return id;
   return i > c || profile.rungs[i].kind !== 'written' ? cap : id;
+}
+
+// ───────────────────────────── the credit of a rung (§4, B2) ─────────────────────────────
+
+/**
+ * SPEC-LH-COMP-AXIS §4 (red team H1, H3, H15): what a stage take's comping hand credits when it was a rung or a stage-form
+ * voicing — the one take part it plays (a part the rung does not play credits nothing: the part must match the rung) and
+ * the tier of its record (the voicing rung's level; a form's `tierOf` rung's level; a form with none: `fallback`, the
+ * stage's own tier). Null: not a rung or form of this profile (no rung credit). A mixed rung plays its sub-area's part
+ * (the open written rungs it rotates are all of that part). Pure.
+ */
+export function lhRungCredit(profile: LhCompProfile, id: string, fallback: number): { part: TakePart; tier: number } | null {
+  const r = rungOf(profile, id);
+  if (r) {
+    const part = r.part ?? profile.rungs.find((x) => x.sub === r.sub && x.part !== null)?.part ?? null;
+    return part ? { part, tier: r.level } : null;
+  }
+  const f = profile.forms[id];
+  if (!f?.part) return null;
+  const t = f.tierOf ? rungOf(profile, f.tierOf)?.level : undefined;
+  return { part: f.part, tier: t ?? fallback };
 }
 
 /** The served rung as the brief names it (stageMeasure StageGoal.lh's shape). */
@@ -390,8 +411,8 @@ export const PIANO_LH: LhCompProfile = {
   freeCap: 'V3',
   mixFrom: 3,
   forms: {
-    quartal: { name: T('quartal voicings', 'קוורטות'), tierOf: 'V4' },
-    bassline: { name: T('the written bass line', 'קו הבס הכתוב'), tierOf: null },
+    quartal: { name: T('quartal voicings', 'קוורטות'), tierOf: 'V4', part: 'chord' },
+    bassline: { name: T('the written bass line', 'קו הבס הכתוב'), tierOf: null, part: 'bass' },
   },
   subName: { lhharmony: T('LH harmony', 'הרמוניה ביד שמאל'), bass: T('Bass', 'בס') },
   areaName: T('Solo piano', 'סולו פסנתר'),

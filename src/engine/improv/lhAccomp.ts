@@ -42,8 +42,11 @@ export interface LhAccomp {
  *  the hand rule tells the hands apart), or a walking rung's split (SPEC-LH-COMP-AXIS §3.3, `lhFree`: the line under it). */
 export const freeLhTake = (g: Pick<StageGoal, 'split' | 'constraints' | 'lhFree'>): boolean => (g.split === undefined || !!g.lhFree) && !(g.constraints ?? []).some((c) => HAND_CARDS.has(c.card));
 
-/** The left hand of a take graded as accompaniment; null when there is no free left hand under a right-hand line. */
-export function lhAccomp(g: StageGoal, notes: readonly CapturedNote[], bpm: number, meter = 4): LhAccomp | null {
+/** The left hand of a take graded as accompaniment; null when there is no free left hand under a right-hand line.
+ *  `beats` (SPEC-LH-COMP-AXIS §4, red team H4): a line's target beats — 'strong' (1 and 3 in 4/4: a line in 2, today's)
+ *  or 'all' (every beat of the windows: walking in 4, so a two-feel line under it fails cover). The thresholds are the
+ *  same either way. */
+export function lhAccomp(g: StageGoal, notes: readonly CapturedNote[], bpm: number, meter = 4, o: { beats?: 'strong' | 'all' } = {}): LhAccomp | null {
   if (!freeLhTake(g)) return null;
   const inWin = (b: number) => g.windows.some(([a, z]) => b >= a - 0.25 && b < z - 0.25 + EPS);
   const lh = notes.filter((n) => n.hand === 'L' && inWin(n.beat)).sort((a, b) => a.beat - b.beat || a.midi - b.midi);
@@ -68,8 +71,8 @@ export function lhAccomp(g: StageGoal, notes: readonly CapturedNote[], bpm: numb
   let fit: LhAccomp['fit'];
   let cover: LhAccomp['cover'];
   if (kind === 'line') {
-    // the strong beats of the windows (1 and 3 in 4/4; 1 in 3/4; 1 and 4 of 5/4)
-    const strongIn = meter === 4 ? [0, 2] : meter === 5 ? [0, 3] : [0];
+    // the strong beats of the windows (1 and 3 in 4/4; 1 in 3/4; 1 and 4 of 5/4); walking in 4: every beat
+    const strongIn = o.beats === 'all' ? Array.from({ length: meter }, (_, b) => b) : meter === 4 ? [0, 2] : meter === 5 ? [0, 3] : [0];
     const strong: number[] = [];
     for (const [a, z] of g.windows) for (let b = Math.ceil(a - EPS); b < z - EPS; b++) if (strongIn.includes(((b % meter) + meter) % meter)) strong.push(b);
     const hit = strong.map((b) => groups.filter((x) => Math.abs(x[0].beat - b) <= 0.25).sort((p, q) => Math.abs(p[0].beat - b) - Math.abs(q[0].beat - b))[0] ?? null);
