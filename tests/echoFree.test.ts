@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { catalog, generate } from '../src/engine/drills/generate';
 import { echoCallOf, echoGroups, echoRounds, isEchoCall, VOICED_EAR_KINDS } from '../src/engine/drills/echoFree';
-import { analyzeFree, hasQuarters, hasRubato, rubatoStage, RUBATO_CLEAN, withStageTake } from '../src/engine/drills/rubato';
+import { analyzeFree, hasQuarters, hasRubato, rubatoStage, RUBATO_CLEAN, tempoChipSteps, withStageTake } from '../src/engine/drills/rubato';
 import { newItem } from '../src/engine/drills/ladder';
 import { itemTargetBpm } from '../src/engine/drills/plan';
 import { startBpm } from '../src/engine/tempo/firstTempo';
@@ -77,6 +77,15 @@ describe('every ear kind answered by playing: free first where the free grader c
   const nonEcho = specs.filter((x) => !echoSpecs.includes(x));
   it('the kinds left timed are exactly the voiced answers (any inversion, graded as pitch-class sets), listed in one place', () => {
     expect([...new Set(nonEcho.map((x) => x.sp.kind))].sort()).toEqual([...VOICED_EAR_KINDS].sort());
+  });
+  it('the tempo chips show only the steps the item has: an echo is free then tempo (no quarter-note step), a scale keeps all three', () => {
+    for (const { lv, sp } of echoSpecs) expect(tempoChipSteps(generate({ ...sp, key: 2 }), {}), lv).toEqual(['free', 'tempo']);
+    const scale = catalog().find((f) => f.id === 'scales')!.levels[0];
+    const d = generate({ ...scale.specs[0], key: 0 });
+    expect(hasQuarters(d)).toBe(true);
+    expect(tempoChipSteps(d, {})).toEqual(['free', 'quarters', 'tempo']);
+    expect(tempoChipSteps(generate({ ...echoSpecs[0].sp, key: 2 }), { noRubato: true })).toEqual(['tempo']);
+    expect(tempoChipSteps(generate({ ...echoSpecs[0].sp, key: 2 }), { rubatoOnly: true })).toEqual(['free']);
   });
   it('bass line and transpositions: a written line the free grader judges (right notes clean in any time, a wrong note not clean)', () => {
     const kinds = new Set<string>();
