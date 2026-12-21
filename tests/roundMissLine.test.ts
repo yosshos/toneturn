@@ -224,3 +224,16 @@ describe('the retry brief says when the next try would come (owner 2026-12-21, t
     expect(renderToStaticMarkup(createElement(RoundBriefCard, { cand: c, line: 'roundBriefCold', lang: 'en', onStart: () => {}, onLater: () => {} }))).not.toContain('data-round-next');
   });
 });
+
+describe('compact feedback (2026-12-21): the failed round end card says what missed, when it comes back, what to practise, one line each', () => {
+  it('three lines on the end card, each once, in both languages', () => {
+    const run = play(served(), ['clean', 'not', 'clean']);
+    for (const lang of ['en', 'he'] as const) {
+      const html = renderToStaticMarkup(createElement(RoundHostView, { host: { run, step: 0, note: null }, lang, drills: () => null, onStart: () => {}, onLater: () => {}, onTook: () => {}, onNext: () => {}, onDone: () => {}, retryIn: 2 }));
+      expect([...html.matchAll(/data-miss-line="(\d)"/g)].map((m) => m[1])).toEqual(['0', '1', '2']);
+      const t = textOf(html);
+      const when = lang === 'en' ? 'The check comes back after 2 practice sessions' : 'סשני תרגול';
+      expect(t.split(when).length - 1).toBe(1);
+    }
+  });
+});

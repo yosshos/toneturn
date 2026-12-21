@@ -93,9 +93,12 @@ export function RoundGallery() {
                   <AreaLine a={row} lang={lang} />
                 </summary>
                 <div className="sm-more">
-                  <p className="sm-def" data-section-round="technique">
-                    {roundWords(row.round!, 3, lang)}
-                  </p>
+                  {/* as the Skill map: while the wait runs, the summary line alone says when the check comes back */}
+                  {!row.round!.retryIn && (
+                    <p className="sm-def" data-section-round="technique">
+                      {roundWords(row.round!, 3, lang)}
+                    </p>
+                  )}
                   <RetryItemsLine round={row.round!} lang={lang} />
                 </div>
               </details>

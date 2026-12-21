@@ -211,7 +211,8 @@ export function SkillMap({
                 <p className="sm-def">
                   <AxisDef course={course} axis={a.area} lang={lang} />
                 </p>
-                {a.round && a.level !== null && (
+                {/* after a failed round the summary line already says when the check comes back: no second line */}
+                {a.round && a.level !== null && !a.round.retryIn && (
                   <p className="sm-def" data-section-round={a.area}>
                     {roundWords(a.round, a.round.tier, lang)}
                   </p>

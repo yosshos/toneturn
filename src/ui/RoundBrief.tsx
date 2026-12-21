@@ -12,8 +12,8 @@ import type { Drill } from '../engine/drills/types';
 import type { RoundRecord, RoundStatus } from '../engine/promotion';
 import type { RoundCand } from '../engine/roundPlan';
 import { runStep, type RoundBriefKey, type RoundRun, type RunStep } from '../engine/roundRun';
-import { roundMiss, roundMissText } from '../engine/roundMiss';
-import { MissText } from './MissText';
+import { roundMiss, roundMissLines } from '../engine/roundMiss';
+import { MissLines } from './MissText';
 import type { RoundTakeStep } from './Drills';
 import { AxisName, axisNameText } from './AxisName';
 import { LevelText } from './LevelText';
@@ -74,10 +74,10 @@ export function RoundBriefCard({ cand, line, note, lang, onStart, onLater }: { c
 /** A failed round's one line (never a bare not-yet): the step that missed, measured against its target, when the check
  *  comes back and what to practise meanwhile (roundMiss.ts, built from the round record). */
 export function RoundMissLine({ cand, record, retryIn, lang }: { cand: RoundCand; record: Pick<RoundRecord, 'takes'> | null; retryIn: number | null; lang: Lang }) {
-  const text = roundMissText(roundMiss(record, cand, retryIn), lang, axisNameText(cand.course, cand.area));
+  const lines = roundMissLines(roundMiss(record, cand, retryIn), lang, axisNameText(cand.course, cand.area));
   return (
     <p className="tb-how round-miss" data-round-miss={cand.area}>
-      <MissText text={text} lang={lang} />
+      <MissLines lines={lines} lang={lang} />
     </p>
   );
 }

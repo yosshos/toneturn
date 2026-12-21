@@ -112,6 +112,12 @@ export function retryWhen(retryIn: number | null | undefined, lang: 'en' | 'he')
 
 /** The sentence, EN / HE: what missed against its target, when the check comes back, what to practise meanwhile. */
 export function roundMissText(x: RoundMiss, lang: 'en' | 'he', areaName: string): string {
+  return roundMissLines(x, lang, areaName).join(' ');
+}
+
+/** The same, one line each (compact feedback, 2026-12-21): what missed against its target · when the check comes back ·
+ *  what to practise meanwhile. The end card shows them as three short lines. */
+export function roundMissLines(x: RoundMiss, lang: 'en' | 'he', areaName: string): [string, string, string] {
   const he = lang === 'he';
   const step = x.step ? lw('roundTake', lang, { n: x.step.n, m: x.step.of }) : '';
   const tmp = x.target ? tm(x.target, lang) : '';
@@ -122,5 +128,5 @@ export function roundMissText(x: RoundMiss, lang: 'en' | 'he', areaName: string)
   const when = retryWhen(x.retryIn, lang);
   const what = x.title ? (he ? (x.title.he.includes(FSI) ? x.title.he : isoTitle(x.title.he)) : x.title.en) : he ? `${FSI}${areaName}${PDI}` : areaName;
   const meanwhile = he ? `בינתיים לתרגל: ${what}${tmp ? ` ב־${tmp}` : ''}.` : `Meanwhile practise ${what}${tmp ? ` at ${tmp}` : ''}.`;
-  return `${miss} ${when}. ${meanwhile}`;
+  return [miss, `${when}.`, meanwhile];
 }
