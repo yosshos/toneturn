@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.249.1',
+    date: '2026-12-21',
+    en: ['New level 7 etude: Czerny Op. 740 No. 2', 'The etude shelf is complete at every level: on the classical track the Repertoire level now asks for both pieces and etudes, and a level you already have stays'],
+    he: ['אטיוד חדש ברמה 7: צ׳רני אופוס 740 מס׳ 2', 'מדף האטיודים מלא בכל הרמות: במסלול הקלאסי רמת הרפרטואר דורשת עכשיו גם יצירות וגם אטיודים, ורמה שכבר יש לכם נשמרת'],
+  },
+  {
     version: '0.249.0',
     date: '2026-12-21',
     en: ['Drills now use the same staff as the piece coach: wrong keys no longer cover the next note, marks have a legend', 'Phone: the score glides one line at a time with the next line in view', 'A tie across two lines is drawn in two halves'],
