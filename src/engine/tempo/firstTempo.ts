@@ -13,8 +13,9 @@ import { levelOfDrill } from '../drills/plan';
 import { subOf, type PianoSubId } from '../subAreas';
 import { ARC_UNITS, arcMaterialOf, arcMove, arcTrough, snapUpMark, TROUGH_MAX_SHARE, type ArcMaterial } from './arc';
 import { complexityOf } from './complexity';
+import { isEchoCall } from '../drills/echoFree';
 import { MIN_BPM } from './step';
-import { carryKeys, EVIDENCE_MIN_NPS, frame, FRESH_MAX_SHARE, levelStartNps, notchUnder, START_LEVEL_OVER, START_LEVEL_SHARE } from './start';
+import { carryKeys, EVIDENCE_MIN_NPS, frame, FRESH_MAX_SHARE, levelStartNps, notchUnder, SLOW_START_BPM, START_LEVEL_OVER, START_LEVEL_SHARE } from './start';
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
@@ -91,8 +92,10 @@ export function startBpm(items: Record<string, ItemState>, d: Drill, target = In
   // a goal lowered by misses stays (the one step rule moved it)
   const fresh = !s || !(s.goalBpm > 0) || Math.abs(s.goalBpm - d.startBpm) < 0.5;
   if (!fresh) return own;
-  if (hasLevel(learner)) return levelStartBpm(d, learner.level, target);
-  return Math.max(own, comfortFloorBpm(d, target));
+  const first = hasLevel(learner) ? levelStartBpm(d, learner.level, target) : Math.max(own, comfortFloorBpm(d, target));
+  // owner 2026-12-21: a by-ear echo's first timed take, after its free stage, is the engine's slow start — never the call's
+  // own pace (♩72) straight away; it then climbs by the one step rule
+  return isEchoCall(d) ? Math.min(first, SLOW_START_BPM) : first;
 }
 
 // ───────────────────────────── the key session (notes per second) ─────────────────────────────

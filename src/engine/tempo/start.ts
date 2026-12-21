@@ -23,7 +23,7 @@
 // New material still starts untimed (rubato-then-tempo): the engine picks the first TIMED tempo and the steps. Pass
 // rules and pass targets are frozen and never read here. Pure.
 
-import { MIN_BPM, typicalUpNps } from './step';
+import { MAELZEL, MIN_BPM, typicalUpNps } from './step';
 
 // ───────────────────────────── evidence (priority 1) ─────────────────────────────
 
@@ -56,6 +56,22 @@ export const LEVEL_START_SHARE = 0.8;
 export const TEST_PROBE_SHARE = 0.9;
 /** §3.3: the one level-test probe tempo = the step's target x TEST_PROBE_SHARE, on the metronome grid; nothing else sets it. */
 export const testProbeBpm = (targetBpm: number, grid = 1): number => Math.max(MIN_BPM, Math.round((targetBpm * TEST_PROBE_SHARE) / grid) * grid);
+/** The engine's one slow start (♩): one note a second. A new technique item's quarter-note stage clicks here (rubato.ts
+ *  QUARTERS_BPM), and so does the first timed take of a by-ear echo, after its free stage (owner 2026-12-21). */
+export const SLOW_START_BPM = 60;
+/** SPEC-LEVEL-TEST-ADAPTIVE §3.3 (owner 2026-12-21, "Echo timing"): the probes of a by-ear unit's echo items. The first is
+ *  free (no click: own time, own pulse); the next start at the slow start and rise one typical step of the one step rule
+ *  (stretchTryBpm) per probe, never past `testProbeBpm` of the step's target, on the metronome marks. `n` = how many echo
+ *  probes of this unit came before (0 = the first). Never a second ramp: the step is the engine's. */
+export function echoProbeBpm(n: number, targetBpm: number): number | null {
+  if (n <= 0) return null;
+  const cap = testProbeBpm(targetBpm);
+  let b = Math.min(SLOW_START_BPM, cap);
+  for (let i = 1; i < n && b < cap; i++) b = Math.min(cap, markAtOrAbove(stretchTryBpm(b, b, 1), b));
+  return b;
+}
+/** The first metronome mark at or above `x`, and always above `over` (at least one mark up). */
+const markAtOrAbove = (x: number, over: number): number => MAELZEL.find((m) => m >= x - 1e-9 && m > over) ?? Math.max(Math.ceil(x), over + 1);
 /** The key session's probe (the first take of a kind never played at the rung's tier) is lower: this share. */
 export const PROBE_SHARE = 0.6;
 /** A formula start (no evidence) never starts above this share of the item's target: there is always a climb (the
