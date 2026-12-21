@@ -1096,12 +1096,12 @@
    ]
   },
   {
-   "text": ".recordCompletion({ lessonId: t.lessonId, lessonVersion: 1, sessionId: e.id, completedAt: e.at, firstTry: e.correct ? 1 : 0, total: 1, xp: xpOfChannel(t.xp, channel ?? 'page-known', e.correct), missed: [], items: [{ id: e.id, skill: e.skill, difficulty: e.difficulty, correct: e.correct, tag: t.kind, score: e.score, tags: e.tags }], course: (s.activeCourse ?? 'keys') as CourseId })",
+   "text": "bookImprovResult(t, t.lessonId, channel ?? 'page-known', (s.activeCourse ?? 'keys') as CourseId);",
    "n": 1,
    "hits": 1,
    "check": "verbatim",
    "at": [
-    7212
+    7237
    ]
   },
   {
