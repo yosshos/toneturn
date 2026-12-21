@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.252.0',
+    date: '2026-12-21',
+    en: ['Each-hand and hands-together forms added where a technique drill missed one (7th-chord arpeggios left hand, Hanon and velocity each hand, double thirds and more)', 'A new hand form opens on the staff with a free first take'],
+    he: ['נוספו גרסאות יד אחת ושתי ידיים לתרגילי טכניקה שחסרה להם גרסה (ארפג׳י ספטאקורד ביד שמאל, האנון ומהירות בכל יד, טרצות כפולות ועוד)', 'גרסת יד חדשה נפתחת על החמשה עם טייק ראשון חופשי'],
+  },
+  {
     version: '0.251.2',
     date: '2026-12-21',
     en: ['By-ear echo: first answer in your own time with no click, then the click starts slow (♩60) and rises step by step', 'Level test: the first echo question of each part is free'],
