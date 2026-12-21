@@ -78,7 +78,7 @@
 .lv-section small { color: var(--ink-dim); font-size: 0.78rem; }
 .lv-markers { display: flex; flex-wrap: wrap; gap: 4px; }
 /* owner 2026-12-20: the placed (hollow) marker's legend, on its own line under the header */
-.lv-section:has(.lv-placed-legend) { flex-wrap: wrap; row-gap: 2px; }
+.lv-section:has(.lv-placed-legend) { flex-wrap: wrap; row-gap: var(--space-1); }
 .lv-placed-legend { flex-basis: 100%; font-size: 0.74rem; color: var(--ink-dim); }
 .lv-marker { display: inline-flex; align-items: center; gap: 4px; font-size: 0.7rem; font-weight: 600; padding: 3px 7px; border-radius: 999px; background: #1e1033; color: #fff; white-space: nowrap; }
 .lv-marker::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--lemon, #ffd43b); }

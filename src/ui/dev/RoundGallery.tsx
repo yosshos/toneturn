@@ -59,7 +59,7 @@ export function RoundGallery() {
   const stepped: Drill = { ...d0, title: { en: `${lw('roundTake', 'en', { n: 1, m: 3 })} · ${d0.title.en}`, he: `${lw('roundTake', 'he', { n: 1, m: 3 })} · ${d0.title.he}` } };
   const folded = taskBriefOf(d0, { bpm: items[0].bpm, why: { en: lw('roundFolded', 'en', { n: 3 }), he: lw('roundFolded', 'he', { n: 3 }) } });
   return (
-    <main className="k-skills" dir={he ? 'rtl' : 'ltr'} style={{ padding: 12, display: 'grid', gap: 12, maxWidth: 1180, margin: '0 auto', background: 'var(--bg)', color: 'var(--ink)', minHeight: '100vh', alignContent: 'start' }}>
+    <main className="k-skills" dir={he ? 'rtl' : 'ltr'} style={{ padding: 'var(--space-6)', display: 'grid', gap: 'var(--space-6)', maxWidth: 1180, margin: '0 auto', minHeight: '100vh', alignContent: 'start' }}>
       {v === 'offer' && (
         <RoundScreen lang={lang}>
           <RoundBriefCard cand={cand} line="roundBriefCold" lang={lang} onStart={() => {}} onLater={() => {}} />
@@ -71,7 +71,7 @@ export function RoundGallery() {
         </RoundScreen>
       )}
       {v === 'folded' && (
-        <div data-dev-folded="1" style={{ display: 'grid', gap: 8 }}>
+        <div data-dev-folded="1" style={{ display: 'grid', gap: 'var(--space-4)' }}>
           <p className="run-title" style={{ margin: 0, fontWeight: 700 }}>
             {stepped.title[lang]}
           </p>
