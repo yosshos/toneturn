@@ -11,7 +11,10 @@
 //     uses: B4) or a lower ready tier through the same gate (`row.round.serveTier`) — and the round kind wired
 //     (`roundPending` null); no second rule. No round of an area already offered this session.
 //   • items: cold-takes through `composeColdRound` (the rule `validComposition` checks on read; the pool keeps only keys
-//     of the sub-area key set for the tier); Sight-reading and By ear through `freshRoundDrills` (one fresh passage per
+//     of the sub-area key set for the tier). Owner 2026-12-20: an exam, cold + random — a random draw of the level's items
+//     not played in the last COLD_GAP, offered the same session the tier became ready; a retry serves only the items that
+//     failed (`kept` carries the passed ones). Too few cold items now → nothing is served now, and the round is folded into
+//     the next session as its first cold takes (`folded`: no brief screen); Sight-reading and By ear through `freshRoundDrills` (one fresh passage per
 //     sampled key, salted as round takes: practice/freshRound.ts), with a seen lead-in; unseen-blocks through the row's
 //     `blocks` (improvEvidence.ts `blockRoundItems`, held-out keys). A round that cannot be completed now (too few
 //     candidates) is not served; the next eligible area is tried.
@@ -20,9 +23,10 @@
 
 import type { CourseId } from './courses';
 import type { Drill, ItemState } from './drills/types';
-import { composeColdRound } from './areaRound';
+import { composeColdRound, roundSeed } from './areaRound';
 import { levelGaps } from './variation/rank';
-import { roundKindOf, roundPending, type RoundKind, type RoundRecord } from './promotion';
+import { roundKindOf, roundPending, type RoundKind, type RoundRecord, type RoundTake } from './promotion';
+import { blockItemId } from './improvEvidence';
 import { freshLeadIn, freshRoundDrills, type AreaRow, type RoundPoolCand } from './progressView';
 import { COLD_GAP_MS, type Session } from './measure/sessionsAdapter';
 
@@ -63,6 +67,16 @@ export interface RoundCand {
   /** fresh-items: one seen item of the same mode at ≤ t − 1, never counted. */
   leadIn: RoundItem | null;
   minutes: number;
+  /** Owner 2026-12-20: a retry tests only the items that failed; these clean takes of the failed attempt stay passed and
+   *  go on the new record (`RoundRecord.kept`). Absent = a whole round; empty = a retry with nothing confirmed in
+   *  practice since (owner 2026-12-21: it re-tests the failed round's items). */
+  kept?: RoundTake[];
+  /** Owner 2026-12-21: a retry's next wait, should it miss (`AreaRound.nextWait`): the brief says it. */
+  nextWait?: number;
+  /** Owner 2026-12-20: the round is folded into the session as its first cold takes — served before any take of this
+   *  session (a round that found too few cold items last session, a retry whose wait ended, a Later carried over): no
+   *  separate brief screen, the runner starts at once (roundRun `startRun`) and the take's brief says so in one line. */
+  folded?: boolean;
 }
 
 /** What outranks a round in this session (§1.5 rule 5): no round opens; the module may show the end row. */
@@ -82,9 +96,7 @@ export interface RoundCtx {
   deviceId: string;
   /** Ids the session already spends (`da-warm`'s exercise, level, item and family): never a round item (§1.4). */
   claimed: ReadonlySet<string>;
-  /** The areas with a take this session (the end row and Check now gate, §1.5 rules 3, 7). */
-  areaTakenThisSession: ReadonlySet<string>;
-  /** §1.5 rule 4: the learner's pick — when it can lead a valid round of its area, it does. */
+  /** §1.5 rule 4: the learner's pick — kept as the round's lead-in (played first, never counted; default 2026-12-20), out of the random draw. */
   first?: { area: string; exerciseId: string };
   /** Ear: the SPRT round `roundOffer` (earLevel.ts) decided to offer; the planner only places it. */
   earOffer?: { area: string; t: number; retry: boolean } | null;
@@ -133,6 +145,13 @@ function drillItem(c: RoundPoolCand): Extract<RoundItem, { kind: 'drill' }> {
   return { kind: 'drill', levelId: c.levelId, exerciseId: c.exerciseId, tier: c.tier, key: c.key, bpm: c.bpm, itemId: c.drill.itemId, drill: c.drill };
 }
 
+/** Owner 2026-12-20 (brief point 3): between a failed round and its retry the practice planner focuses on the items that
+ *  failed — the take ids (a drill's exercise id = its level id, a block's level id) of every row's retry basis. The one
+ *  planner reads them as extra need (dailyAllocation.ts ROUND_FOCUS_NEED through select.ts `bonus`). */
+export function roundFocusOf(rows: readonly Pick<AreaRow, 'round'>[]): Set<string> {
+  return new Set(rows.flatMap((r) => r.round?.retry?.failed ?? []));
+}
+
 /**
  * §1.3 step 3 a row's round items of this kind, composed now. Empty `items` = the round cannot be completed now (not
  * served). cold-takes: the row's pool minus every exercise with a take this session, an item played < COLD_GAP_MS ago and
@@ -140,7 +159,7 @@ function drillItem(c: RoundPoolCand): Extract<RoundItem, { kind: 'drill' }> {
  * when the route has one and the tier is band-capable (AM §3.8). fresh-items: one fresh passage per sampled key, and a
  * seen lead-in. unseen-blocks: the row's 3 held-out-key block items.
  */
-export function roundItems(row: AreaRow, kind: RoundKind, ctx: RoundCtx): Pick<RoundCand, 'items' | 'spares' | 'leadIn'> {
+export function roundItems(row: AreaRow, kind: RoundKind, ctx: RoundCtx): Pick<RoundCand, 'items' | 'spares' | 'leadIn' | 'kept'> {
   const none = { items: [], spares: [], leadIn: null };
   const r = row.round;
   const t = servedTier(row);
@@ -150,19 +169,28 @@ export function roundItems(row: AreaRow, kind: RoundKind, ctx: RoundCtx): Pick<R
     if (!pool) return none;
     const start = sessionStartOf(ctx.sessions, ctx.now);
     const claimed = (c: RoundPoolCand) => ctx.claimed.has(c.exerciseId) || ctx.claimed.has(c.levelId) || ctx.claimed.has(c.family) || ctx.claimed.has(c.drill.itemId);
-    const cands = pool.cands.filter((c) => !(c.exLast !== null && c.exLast >= start) && !(c.last !== null && ctx.now - c.last < COLD_GAP_MS) && !claimed(c));
+    // owner 2026-12-20: an exam, cold + random — only items of the level not played in the last COLD_GAP (the exercise in
+    // no key, the item itself), drawn at random (seeded by the device, area, tier and session: a reload shows the same)
+    const cold = (at: number | null) => at === null || ctx.now - at >= COLD_GAP_MS;
+    const cands = pool.cands.filter((c) => cold(c.exLast) && cold(c.last) && !claimed(c));
     const passed = new Map<string, number>();
     for (const c of pool.cands) passed.set(c.exerciseId, Math.max(passed.get(c.exerciseId) ?? -1, c.tier));
-    const opts = { passed, keyed: pool.keyed };
+    // a retry serves only the items that failed or are not confirmed in practice yet (the failed item first, in the key it
+    // failed in); the kept ones stay passed (owner 2026-12-21: kept only once played clean in practice since the round)
+    const retry = r.retry && r.retry.kind === kind && r.retry.retest && t === r.tier ? r.retry : null;
+    const opts = { passed, keyed: pool.keyed, seed: roundSeed(`${ctx.deviceId}|${row.course}|${row.area}|${t}|${start}`), ...(retry ? { kept: retry.kept, prefer: Object.fromEntries(retry.failed.map((id) => [id, retry.keys[id] ?? null])) } : {}) };
+    // §1.5 rule 4 (default 2026-12-20): the learner's pick is kept, but it is no exam item — it opens the round as its
+    // lead-in (played, never counted) and stays out of the random cold draw
     const first = ctx.first && ctx.first.area === row.area ? ctx.first.exerciseId : undefined;
-    const got = (first ? composeColdRound(cands, t, { ...opts, first }) : null) ?? composeColdRound(cands, t, opts);
+    const pick = first ? pool.cands.filter((c) => c.exerciseId === first && !claimed(c)).sort((a, b) => (a.last ?? 0) - (b.last ?? 0))[0] : undefined;
+    const got = composeColdRound(pick ? cands.filter((c) => c.exerciseId !== pick.exerciseId) : cands, t, opts);
     if (!got) return none;
     const items: RoundItem[] = got.items.map(drillItem);
     if (ctx.route.band && pool.band) {
       const i = got.items.findIndex((c) => c.bandCapable);
       if (i >= 0) items[i] = { ...(items[i] as Extract<RoundItem, { kind: 'drill' }>), band: true };
     }
-    return { items, spares: got.spares.map(drillItem), leadIn: null };
+    return { items, spares: got.spares.map(drillItem), leadIn: pick ? drillItem(pick) : null, ...(retry ? { kept: retry.kept } : {}) };
   }
   if (kind === 'fresh-items' && (row.area === 'reading' || row.area === 'byear')) {
     // the sampled keys are the waiting tier's (the Skill map's entry reads them too): a lower served tier waits
@@ -177,7 +205,14 @@ export function roundItems(row: AreaRow, kind: RoundKind, ctx: RoundCtx): Pick<R
   if (kind === 'unseen-blocks') {
     const bs = r.blocks ?? [];
     if (bs.length < 3) return none;
-    return { items: bs.map((b) => ({ kind: 'block', level: b.level, key: b.key, tier: b.tier })), spares: [], leadIn: null };
+    // a retry plays only the blocks that failed (their held-out keys); the passed ones stay passed
+    const retry = r.retry && r.retry.kind === kind && r.retry.retest && t === r.tier ? r.retry : null;
+    const keptIds = new Set((retry?.kept ?? []).map((x) => x.exerciseId));
+    const need = 3 - keptIds.size;
+    const failed = new Set(retry?.failed ?? []);
+    const pick = retry ? [...bs.filter((b) => failed.has(blockItemId(b.level))), ...bs.filter((b) => !failed.has(blockItemId(b.level)) && !keptIds.has(blockItemId(b.level)))].slice(0, need) : bs;
+    if (pick.length < need) return none;
+    return { items: pick.map((b) => ({ kind: 'block', level: b.level, key: b.key, tier: b.tier })), spares: [], leadIn: null, ...(retry ? { kept: retry.kept } : {}) };
   }
   // voice cold-takes (K8): not composed yet; performance stays in the piece coach
   return none;
@@ -211,7 +246,9 @@ export function roundQueue(rows: readonly AreaRow[], ctx: RoundCtx, session?: Se
       ctx.onSupplyGap?.(row.course, row.area, servedTier(row)!);
       continue;
     }
-    out.push({ course: row.course, area: row.area, t: servedTier(row)!, kind, refresh: false, ...got, minutes: ROUND_MINUTES });
+    // owner 2026-12-20: before any take of this session the round is folded in as the session's first cold takes
+    const folded = sessionStartOf(ctx.sessions, ctx.now) === ctx.now && kind !== 'fresh-items';
+    out.push({ course: row.course, area: row.area, t: servedTier(row)!, kind, refresh: false, ...got, minutes: ROUND_MINUTES, ...(folded ? { folded: true } : {}), ...(got.kept && row.round!.nextWait ? { nextWait: row.round!.nextWait } : {}) });
   }
   return out;
 }

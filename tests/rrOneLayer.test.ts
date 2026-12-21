@@ -9,7 +9,7 @@ import '../src/engine/topics';
 import { daAreaTiers, daLearner, daPlan } from '../src/ui/dailyPlan';
 import { registerProgressStores } from '../src/ui/courseProgress';
 import type { PathView } from '../src/engine/path';
-import { promote, readyAtOf, retryWait } from '../src/engine/promotion';
+import { promote, readyAtOf, RETRY_SESSIONS_FIRST, RETRY_SESSIONS_MAX, retryWait } from '../src/engine/promotion';
 import { COLD_GAP_H, sessionsOf } from '../src/engine/measure/sessionsAdapter';
 import { courseAreas } from '../src/engine/progressView';
 import { areasOf } from '../src/engine/areaMap';
@@ -105,28 +105,42 @@ describe('rr-one-structure (§4.2, D5): Repertoire and Reading promote through t
   const H = 3600_000;
   // each day one qualifying session (3 takes, v1.3 RT1)
   const sess = (...ds: number[]) => sessionsOf(ds.flatMap((d) => [0, 1, 2].map((m) => ({ at: D(d) + m * 60_000 }))));
-  it('promote: ready alone never promotes; a passing round in a later session does; a failed one waits retryWait(k) sessions (SPEC-AREA-MEASURE §2.4, §2.5)', () => {
+  it('promote: ready alone never promotes; a passing round after ready does, the same session too (owner 2026-12-20); a failed one waits retryWait(k) sessions, 2, 3, then 4 at most (owner 2026-12-21; SPEC-AREA-MEASURE §2.4, §2.5)', () => {
     const base = { ready: 3, hw: null, readyAt: (t: number) => (t >= 1 && t <= 3 ? D(1) : null), sessions: sess(1, 2, 3, 4, 5, 6, 7) };
     expect(promote({ ...base, tries: () => [] })).toEqual({ level: null, hw: null, waiting: 3, retryIn: null });
-    expect(promote({ ...base, tries: () => [{ at: D(1) + 1, pass: true }] }).level).toBeNull();
+    // the same session as ready counts: the round's items are cold by the planner's draw (not played in the last 2 h)
+    expect(promote({ ...base, tries: () => [{ at: D(1) + 1, pass: true }] }).level).toBe(3);
     expect(promote({ ...base, tries: () => [{ at: D(2), pass: true }] }).level).toBe(3);
     const fail = { at: D(2), pass: false };
     expect(promote({ ...base, sessions: sess(1, 2), tries: () => [fail] }).retryIn).toBe(retryWait(1));
+    expect(retryWait(1)).toBe(RETRY_SESSIONS_FIRST);
     expect(promote({ ...base, tries: () => [fail, { at: D(4), pass: true }] }).level).toBeNull();
-    expect(promote({ ...base, tries: () => [fail, { at: D(6), pass: true }] }).level).toBe(3);
-    // the wait grows: 3, then 6 sessions
-    const long = { ...base, sessions: sess(...Array.from({ length: 16 }, (_, i) => i + 1)) };
-    const fail2 = { at: D(6), pass: false };
-    expect(promote({ ...long, tries: () => [fail, fail2, { at: D(10), pass: true }] }).level).toBeNull();
-    expect(promote({ ...long, tries: () => [fail, fail2, { at: D(13), pass: true }] }).level).toBe(3);
-    expect(promote({ ...long, sessions: sess(1, 2, 3, 4, 5, 6, 7), tries: () => [fail, fail2] }).retryIn).toBe(retryWait(2) - 1);
+    expect(promote({ ...base, tries: () => [fail, { at: D(5), pass: true }] }).level).toBe(3);
+    // the wait grows by one session per failed round (retryWait(2) = 3 after a second fail), never doubled…
+    const long = { ...base, sessions: sess(...Array.from({ length: 20 }, (_, i) => i + 1)) };
+    const fail2 = { at: D(5), pass: false };
+    expect(retryWait(2)).toBe(RETRY_SESSIONS_FIRST + 1);
+    expect(promote({ ...long, tries: () => [fail, fail2, { at: D(8), pass: true }] }).level).toBeNull();
+    expect(promote({ ...long, tries: () => [fail, fail2, { at: D(9), pass: true }] }).level).toBe(3);
+    expect(promote({ ...long, sessions: sess(1, 2, 3, 4, 5, 6), tries: () => [fail, fail2] }).retryIn).toBe(retryWait(2) - 1);
+    // …to RETRY_SESSIONS_MAX = 4 after the third and every later fail
+    const fail3 = { at: D(9), pass: false };
+    expect(retryWait(3)).toBe(RETRY_SESSIONS_MAX);
+    expect(promote({ ...long, tries: () => [fail, fail2, fail3, { at: D(13), pass: true }] }).level).toBeNull();
+    expect(promote({ ...long, tries: () => [fail, fail2, fail3, { at: D(14), pass: true }] }).level).toBe(3);
+    const fail4 = { at: D(14), pass: false };
+    expect(retryWait(4)).toBe(RETRY_SESSIONS_MAX);
+    expect(promote({ ...long, tries: () => [fail, fail2, fail3, fail4, { at: D(18), pass: true }] }).level).toBeNull();
+    expect(promote({ ...long, tries: () => [fail, fail2, fail3, fail4, { at: D(19), pass: true }] }).level).toBe(3);
   });
-  it('promote: sessions, not days — a round 2 h after the ready session counts the same day; 1 h later is the same session (D0)', () => {
+  it('promote: sessions, not days — owner 2026-12-20: a round after ready counts in the ready session too; the cold rule is the items\' (D0)', () => {
     const base = { ready: 3, hw: null, readyAt: (t: number) => (t >= 1 && t <= 3 ? D(1) : null) };
     const same = { at: D(1) + 1 * H, pass: true };
     const later = { at: D(1) + 3 * H, pass: true };
-    expect(promote({ ...base, sessions: sessionsOf([{ at: D(1) }, { at: same.at }]), tries: () => [same] }).level).toBeNull();
+    expect(promote({ ...base, sessions: sessionsOf([{ at: D(1) }, { at: same.at }]), tries: () => [same] }).level).toBe(3);
     expect(promote({ ...base, sessions: sessionsOf([{ at: D(1) }, { at: later.at }]), tries: () => [later] }).level).toBe(3);
+    // a try before the tier was ready is never its round
+    expect(promote({ ...base, sessions: sessionsOf([{ at: D(1) - H }, { at: D(1) }]), tries: () => [] }).level).toBeNull();
     expect(COLD_GAP_H).toBe(2);
   });
   it('promote: Level 0 needs no round', () => {

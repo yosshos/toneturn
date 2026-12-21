@@ -5,6 +5,7 @@
 // the Ear chord card, the rating trend, the rating-domain list and its "measure this area" buttons, and the
 // rating-driven "Recommended next" / "For your level" (§6.5, G1-d).
 
+import { isoTitle } from '../engine/drills/isoLatin';
 import { countNoun } from '../engine/plural';
 import type { CourseId } from '../engine/courses';
 import { inFingersShare } from '../engine/channelPlan';
@@ -46,7 +47,10 @@ import type { TrackLevelsView } from '../engine/trackLevels';
 import { keyGaps, type GapTarget } from '../engine/practice/keyGaps';
 import '../progress-levels.css';
 import { aheadOfRow } from '../engine/practice/levelBar';
-import { closedSteps, type ClosedBy } from '../engine/needs';
+import { closedSteps, stepShortName, type ClosedBy } from '../engine/needs';
+import { keyShortName } from '../engine/keyNames';
+import { levelOfExercise } from '../engine/techniqueAreas';
+import { titleHead } from '../engine/drills/coach';
 import { AheadRows, barHasAhead, barHasClosed, barHasHand, BarHead, BarLegend, BarSegs, CourseBarCard, GapLine, LevelSteps, PaceLine, sessionStartsOf, stepsOf } from './LevelBar';
 import { progressStores, useTrackLevels } from './courseProgress';
 import { hasTracks, levelsInTracks } from '../engine/tracks';
@@ -207,11 +211,14 @@ export function SkillMap({
                 <p className="sm-def">
                   <AxisDef course={course} axis={a.area} lang={lang} />
                 </p>
-                {a.round && a.level !== null && (
+                {/* after a failed round the summary line already says when the check comes back: no second line */}
+                {a.round && a.level !== null && !a.round.retryIn && (
                   <p className="sm-def" data-section-round={a.area}>
                     {roundWords(a.round, a.round.tier, lang)}
                   </p>
                 )}
+                {/* owner 2026-12-20: after a failed round, the retry tests only the items that missed; the rest stay passed */}
+                {a.round?.retry && a.round.retry.retest && a.round.retry.kept.length + a.round.retry.pending.length > 0 && a.round.retry.failed.length > a.round.retry.pending.length && <RetryItemsLine round={a.round} lang={lang} />}
                 {a.keys && !(a.bar?.missing.includes('key') && a.keys.left.left > 0) && a.keys.left.subs.length > 0 && (
                   <p className="sm-def" data-section-keys={a.area}>
                     <KeysLeftLine k={a.keys} lang={lang} />
@@ -537,6 +544,39 @@ export function startedWords(a: Pick<AreaRow, 'status' | 'interim' | 'passed' | 
   return parts.join(' · ');
 }
 
+/** Owner 2026-12-20: "The check tests only: <exercise> · <exercise>. The rest stay passed."
+ *  Named as the miss line names an exercise: Hebrew isolates each Latin run (isoTitle), never a whole name (a name may
+ *  hold a comma, and no isolate may hold a list). The names: the served pool's drill titles (they name their key), else the step's short name with
+ *  its key. One line for the Skill map and the failed round's end card (RetryOnlyLine). */
+export function RetryItemsLine({ round, lang }: { round: NonNullable<AreaRow['round']>; lang: Lang }) {
+  const b = round.retry!;
+  // owner 2026-12-21: the clean takes still waiting for a clean practice take (`pending`) are "the rest" of the line
+  const names = b.failed.filter((id) => !b.pending.includes(id)).map((id) => {
+    const c = round.pool?.cands.find((x) => x.exerciseId === id);
+    if (c) return titleHead(c.drill.title[lang]);
+    const lv = levelOfExercise(id);
+    const k = b.keys[id];
+    const n = stepShortName(lv)?.[lang] ?? lv;
+    return k !== undefined && k !== null ? `${n} (${keyShortName(k)})` : n;
+  });
+  return <RetryOnlyLine names={names} lang={lang} />;
+}
+
+export function RetryOnlyLine({ names, lang }: { names: readonly string[]; lang: Lang }) {
+  return (
+    <p className="sm-def" data-section-retry={names.length}>
+      <LevelText k="roundRetryOnly" lang={lang} />{' '}
+      {names.map((n, i) => (
+        <span key={i} data-retry-item={i}>
+          {`${i > 0 ? ' · ' : ''}${lang === 'he' && !n.includes('\u2068') ? isoTitle(n) : n}`}
+        </span>
+      ))}
+      {'. '}
+      <LevelText k="roundRetryKept" lang={lang} />
+    </p>
+  );
+}
+
 /** The way to the first level in plain words: the second-day takes, then what the bar still misses. */
 /** §2.4 the promotion round in one line ("Level 3 ready · …"); after a failed round, when the check comes back (never a bare not-yet). */
 export function roundWords(r: AreaRow['round'] | null, tier: number, lang: Lang): string {
@@ -544,8 +584,9 @@ export function roundWords(r: AreaRow['round'] | null, tier: number, lang: Lang)
   const kind = r?.kind;
   // SPEC-AREA-MEASURE §2.4: never "failed", never a count of days; the check comes back after more practice sessions
   if (r?.retryIn) return roundBackLabel(tier, r.retryIn, lang);
-  // SKILLS-FIX §1.4: one protocol — a light warm-up before each known item, about 3 minutes, at a session's start
-  if (kind === 'cold-takes') return he ? `רמה ${tier} מוכנה · בדיקה של 3 דקות מאשרת אותה: 3 תרגילים שעברתם, כל אחד אחרי חימום קל, בתחילת תרגול.` : `Level ${tier} ready · a 3-minute check confirms it: 3 passed exercises, each after a light warm-up, at the start of a session.`;
+  // SKILLS-FIX §1.4: one protocol — a light warm-up before each known item, about 3 minutes; owner 2026-12-20: an exam,
+  // cold + random (items not played in the last 2 hours), the same session once ready
+  if (kind === 'cold-takes') return he ? `רמה ${tier} מוכנה · בדיקה של 3 דקות מאשרת אותה: 3 תרגילים שעברתם, בהגרלה, שלא ניגנתם בשעתיים האחרונות, כל אחד אחרי חימום קל.` : `Level ${tier} ready · a 3-minute check confirms it: 3 passed exercises drawn at random, none played in the last 2 hours, each after a light warm-up.`;
   // SPEC-SKILLS-FIX §3.1 rule 6: the improvisation round, 3 solos over level charts in keys never practised
   if (kind === 'unseen-blocks') return he ? `רמה ${tier} מוכנה · בדיקה קצרה מאשרת אותה: 3 סולואים על מהלכים, בסולמות שלא תרגלתם.` : `Level ${tier} ready · a short check confirms it: 3 solos over changes, in keys you have not practised.`;
   if (kind === 'fresh-items') return he ? `רמה ${tier} מוכנה · בדיקה של 2 דקות מאשרת אותה: קטע חדש אחד בכל אחד מ־⁨2–3⁩ סולמות, בטמפו היעד.` : `Level ${tier} ready · a 2-minute check confirms it: one new passage in each of 2–3 keys, at the target tempo.`;

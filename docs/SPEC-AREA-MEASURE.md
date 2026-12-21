@@ -1,6 +1,6 @@
-# SPEC — One measure for every skill-map area (v1.4, 2026-12-14)
+# SPEC — One measure for every skill-map area (v1.6, 2026-12-21)
 Doc status: canonical — draft 1 accepted by the owner 2026-12-09 with the session rule; v1.1 freshness decay (§1.2), v1.2 per-learner memory (§1.3), v1.3 red-team round 2 fixes (§0.3), 2 owner questions open (2026-12-09)
-Version: v1.4 (v1.4, 2026-12-14: the piano-depth amendments to §3.6–§3.8, last section. v1 = draft 1, accepted with the session rule: measurement counts sessions ≥ 2 h apart, never calendar days; days matter only for the streak. v1.1, owner request 2026-12-09: a re-read, re-heard or re-played item counts partly by freshness w = 1 − R(elapsed gap), §1.2; owner answered Q-F1–Q-F3 the same day. v1.2: Q-F1 yes (count from the release); Q-F2 and Q-F3 replaced by a learned per-learner memory model, §1.3; owner questions Q-M1, Q-M2 in §8. v1.3: red-team round 2, the coordinator's decisions applied, §0.3). Model: docs/SPEC-REPERTOIRE-READING.md v1 (REP), whose engine this spec extends to every area.
+Version: v1.6 (v1.6, 2026-12-21: owner decision on the round retry, §2.5: a growing wait of 2, 3, then 4 sessions, and a clean round take kept only once played clean in practice since the round. v1.5, 2026-12-20: owner decision on the promotion round, §2.4 and §2.5 notes: an exam, cold + random, the same session once ready, folded into the next session when too few cold items; a fixed retry wait; the retry tests only the failed items. v1.4, 2026-12-14: the piano-depth amendments to §3.6–§3.8, last section. v1 = draft 1, accepted with the session rule: measurement counts sessions ≥ 2 h apart, never calendar days; days matter only for the streak. v1.1, owner request 2026-12-09: a re-read, re-heard or re-played item counts partly by freshness w = 1 − R(elapsed gap), §1.2; owner answered Q-F1–Q-F3 the same day. v1.2: Q-F1 yes (count from the release); Q-F2 and Q-F3 replaced by a learned per-learner memory model, §1.3; owner questions Q-M1, Q-M2 in §8. v1.3: red-team round 2, the coordinator's decisions applied, §0.3). Model: docs/SPEC-REPERTOIRE-READING.md v1 (REP), whose engine this spec extends to every area.
 
 **Scope.** Every skill-map area in every course that is not yet specified to REP's standard: Technique and the
 drill-content areas (Harmony & voicings, Comping, Solo piano, Chord-melody, Lines & harmony, Coordination, Grooves,
@@ -667,6 +667,17 @@ sets only the hollow Placed marker and the entry ceiling). Ear replaces items 1�
 
 ### 2.4 Ready → round → level (one module)
 
+> **Owner decision 2026-12-20 (supersedes the later-session rule and "at the start of a session" below).** A promotion
+> round is an EXAM: cold + random. It may be offered the SAME day or session once the tier is ready: its items are a
+> random draw (seeded by device, area, tier and session, so a reload shows the same round) from the level's items not
+> played in the last COLD_GAP (2 h; the exercise in no key and the item itself). A round counts when it begins after the
+> tier became ready. If too few cold items exist, the round is folded into the next session as its first cold takes: no
+> separate brief screen (`RoundCand.folded`, the runner starts at once, the take's brief says "These first takes are your
+> Level n check"); those takes ARE the round, graded by the round rule unchanged. Built: promotion.ts `tryGate`,
+> `triedTier`, `recordTries`; areaRound.ts `composeColdRound` (`seed`); roundPlan.ts `roundItems`, `roundQueue`;
+> roundRun.ts `startRun`. Deleted: the ready-session check in `tryGate`, the "no exercise with a take this session"
+> filter and `RoundCtx.areaTakenThisSession` (Check now and the end row now go through the cold draw).
+
 `promote()` (promotion.ts) becomes the only path from ready to level, for every area:
 
 ```ts
@@ -688,6 +699,104 @@ export interface RoundRecord { id: string; course: CourseId; area: string; t: nu
   Keep practising and the check comes back." Never "failed", never a lower number.
 
 ### 2.5 One retry rule
+
+> **Owner decision 2026-12-21 (approved; supersedes the fixed wait and the 2026-12-20 default below; pass rules
+> otherwise unchanged): variant C + default'.**
+> - **C, a gently growing wait:** after the k-th failed round at (area, t) the next one counts after
+>   `retryWait(k)` = min(k + 1, `RETRY_SESSIONS_MAX`) qualifying practice sessions in the area: 2, 3, then 4 at most
+>   (`RETRY_SESSIONS_FIRST` = 2, `RETRY_SESSIONS_MAX` = 4, promotion.ts), with the 20 h floor and fresh evidence as before.
+>   Ear's retry reads the same `retryWait`.
+> - **default', kept only once played clean:** a clean take from a failed round is kept for the retry only when the
+>   learner has played that item clean in practice since the round (a clean counting take, or a clean cold take / check
+>   outside a round; an improvisation block by a clean studio take) and no practice of it missed since; otherwise the retry
+>   tests it again (`retryBasis(records, t, practice: RetryPractice)`: `kept`, `pending` = clean takes still waiting for
+>   that practice take, `failed` = what the retry tests, `pending` included). Kept takes still hold for ONE retry: a failed
+>   retry (kept or not) is followed by a whole fresh round (`RetryBasis.retest` false). When nothing is confirmed yet, the
+>   retry re-tests the failed round's items (preferred, in their keys) rather than a new random draw.
+> - **Screens (never a bare not-yet):** the failed round's end card says when the check comes back ("The check comes back
+>   after 2 practice sessions") and names what the retry tests ("The check tests only: … The rest stay passed once you have
+>   played them clean in practice."); the retry's brief says "Only what is not confirmed yet, each after a light warm-up ·
+>   about {m} min" and when the next try would come should it miss ("Next try, if needed: after 3 practice sessions":
+>   `AreaRound.nextWait` = `retryWait(k + 1)`, promotion.ts `roundFails`). Mockup: the round screens of SKILLS-FIX §1.4 /
+>   §1.9; the next-try line is the brief's existing `tb-why` line.
+>
+> Sims (tests/roundExamSim.test.ts on the real engine, 600 learners each, one 40-minute session a day, ready at Level 3 on
+> day 0; the retry composed as the planner composes it):
+>
+> | Learner | Level within 30 days: before / fixed 2 as asked / default 12-20 / **C + default'** | Median hours ready → level: before / as asked / default / **C + default'** | First round passes / rounds to pass (C + default') |
+> |---|---|---|---|
+> | lucky p=0.3 | 45 % / 99 % / 81 % / **66 %** | 120 / 144 / 216 / **168** | 13 % / 3.43 |
+> | lucky p=0.5 | 81 % / 100 % / 99 % / **93 %** | 120 / 72 / 72 / **72** | 30 % / 2.52 |
+> | lucky p=0.7 | 98 % / 100 % / 100 % / **100 %** | 24 / 0 / 0 / **0** | 59 % / 1.62 |
+> | memoriser (0.95 on 3 rehearsed, 0.35 else) | 68 % / 100 % / 99 % / **89 %** | 24 / 72 / 72 / **168** | 20 % / 3.16 |
+> | fresh-material control p=0.35 | 55 % / 100 % / 86 % / **76 %** | 120 / 144 / 144 / **168** | 19 % / 3.14 |
+> | returner (away days 1-21, p 0.9 -> 0.5 on return) | 57 % / 100 % / 94 % / **94 %** | 528 / 0 / 0 / **0** | 88 % / 1.09 |
+> | genuine strong p=0.9 | 100 % / 100 % / 100 % / **100 %** | 24 / 0 / 0 / **0** | 88 % / 1.14 |
+>
+> Reading: the lucky-sloppy player at p = 0.3 reaches the level within 30 days about 2 times in 3 (66 %; 81 % with the
+> 12-20 default, 45 % before 0.241). The memoriser's first round is no easier than the fresh-material control's (20 % vs
+> 19 %); over a month he keeps the same 13-point lead over the control as under the fixed wait (89 % vs 76 %; 99 % vs 86 %):
+> the items he rehearses come up in the random draw and are confirmed by his practice. A genuine learner is not slowed: the
+> strong learner is promoted the same session (median 0 h, 100 % within 30 days), p = 0.5 keeps its 72 h median and the
+> returner its 0 h. The test gates: p = 0.3 under 0.75 within 30 days, the memoriser within 0.15 of the control, the strong
+> learner ≥ 0.95 and ≤ 24 h, p = 0.5 ≤ 72 h.
+
+> **Owner decision 2026-12-20 (the fixed wait: superseded by the 2026-12-21 decision above; kept for the record).** After a failed round:
+> a FIXED wait of `RETRY_SESSIONS` = 2 qualifying sessions in the area and `RETRY_FLOOR_H` = 20 h, no doubling; the same
+> for the Ear course's retry (earLevel.ts `roundView` reads the one `retryWait`). The retry tests ONLY the items that
+> failed (not clean, or served and never played): the passed ones stay passed, carried on the retry's record
+> (`RoundRecord.kept`, `retryBasis`), and the round rule judges kept + new takes together, unchanged (≥ 2 of 3 clean, none
+> `not`). The Skill map names the items the retry tests ("The check tests only: … The rest stay passed."). Fresh
+> evidence and the tier-below rule stay. Not built yet: the practice planner's focus on the failed items between attempts
+> (the hook is drills/select.ts `bonus`, as PIECE_TROUBLE_BONUS).
+>
+> spec-check §2 sims on the real engine (tests/roundExamSim.test.ts; 600 learners each, one 40-minute session a day, ready
+> at Level 3 on day 0; before = the rule up to 0.240):
+>
+> | Learner | First round passes (before → after) | Level within 30 days | Median hours ready → level | Rounds to pass |
+> |---|---|---|---|---|
+> | lucky p=0.3 | 15 % → 16 % | 45 % → 100 % | 120 → 144 | 2.25 → 3.22 |
+> | lucky p=0.5 | 36 % → 37 % | 81 % → 100 % | 120 → 72 | 1.95 → 2.02 |
+> | lucky p=0.7 | 61 % → 62 % | 98 % → 100 % | 24 → 0 | 1.54 → 1.47 |
+> | memoriser (0.95 on 3 rehearsed, 0.35 else) | 45 % → 20 % | 68 % → 100 % | 24 → 144 | 1.66 → 2.81 |
+> | fresh-material control p=0.35 | 22 % → 20 % | 55 % → 100 % | 120 → 144 | 2.13 → 2.81 |
+> | returner (away days 1-21, p 0.9 -> 0.5 on return) | 36 % → 88 % | 57 % → 99 % | 528 → 0 | 1.37 → 1.14 |
+> | genuine strong p=0.9 | 89 % → 89 % | 100 % → 100 % | 24 → 0 | 1.12 → 1.11 |
+>
+> Reading: a single round is as hard as before (first-round pass rates unchanged), and a memoriser gains nothing (a
+> retry re-tests the same failed items; he equals the fresh-material control). The strong learner is promoted the same
+> session. **But the retry that keeps passed items lets a lucky-sloppy player accumulate clean takes across attempts:**
+> at p = 0.3, 99.5 % reach the level within 30 days (45 % before). The spec-check gate "p = 0.3 passes at most about 0.4
+> of the time" holds per round, not over a month. Flagged to the owner with the build report.
+>
+> **Default 2026-12-20 (the coordinator's; superseded by the owner's 2026-12-21 decision above; kept for the record).**
+> Kept takes hold for ONE retry only: when that retry fails, the next round is a whole fresh cold random round (nothing
+> kept; `retryBasis` returns no kept takes when the failed record was itself a retry). A kept item also expires when the
+> learner's practice of it after the round misses (a cold take not clean outside a round, or the item's latest takes
+> failing: progressView `missedSince`). The Skill map and the end card say "The rest stay passed while you play them
+> clean". Between a failed round and its retry the practice planner focuses on the failed items (roundPlan.ts
+> `roundFocusOf` → dailyAllocation.ts `ROUND_FOCUS_NEED` = 0.4 through select.ts `bonus`, above the frontier's 0.3). The
+> learner's own pick (SKILLS-FIX §1.5 rule 4) is kept but is no exam item: it opens the round as its lead-in, never
+> counted, outside the random draw ("Your pick first, not counted · then 3 exercises at random").
+>
+> Sims (the same harness with practice verdicts, 600 learners; "before" from the first table; variant B = the retry
+> waits until every failed item came back clean in practice, measured as a harness gate on top of the default):
+>
+> | Learner | Level within 30 days: before / as asked / default / default + B | Median hours ready → level: before / as asked / default / default + B |
+> |---|---|---|
+> | lucky p=0.3 | 45 % / 99 % / 81 % / 67 % | 120 / 144 / 216 / 216 |
+> | lucky p=0.5 | 81 % / 100 % / 99 % / 98 % | 120 / 72 / 72 / 72 |
+> | lucky p=0.7 | 98 % / 100 % / 100 % / 100 % | 24 / 0 / 0 / 0 |
+> | memoriser (0.95 on 3 rehearsed, 0.35 else) | 68 % / 100 % / 99 % / 20 % | 24 / 72 / 72 / 0 |
+> | fresh-material control p=0.35 | 55 % / 100 % / 86 % / 84 % | 120 / 144 / 144 / 168 |
+> | returner (away days 1-21, p 0.9 -> 0.5 on return) | 57 % / 100 % / 94 % / 94 % | 528 / 0 / 0 / 0 |
+> | genuine strong p=0.9 | 100 % / 100 % / 100 % / 100 % | 24 / 0 / 0 / 0 |
+>
+> Neither the default nor B brings p = 0.3 back to about 0.5 within 30 days: one whole round passes 13 % of the time at
+> p = 0.3, and the fixed wait (2 sessions + 20 h) allows about 10 rounds a month (1 − 0.87^10 ≈ 0.75). Only a longer or
+> growing wait, or a harder round, reaches the old rate; that is the owner's call (the fixed wait is his decision). B
+> also stalls a learner who never practises a failed item (the memoriser: 20 % instead of 99 %), so the default alone is
+> built. Expiry rewards not practising a kept item (an unplayed item never misses); flagged with the default.
 
 After the k-th failed (or closed-while-losing, Ear) round at (area, t), a new round at t counts only when both hold:
 - **Wait:** 3·2^(k−1) **qualifying practice sessions in that area** (3, 6, 12, 24, …) since the failed round (§1), **and ≥ 20 h of elapsed time since it** (v1.3, a floor against tiny-session farming; listed in `am-sessions` as an allowed time read). `retryWait(k)` moves

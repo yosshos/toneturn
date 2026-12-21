@@ -683,6 +683,8 @@ export function PathView2({
             ))}
           </span>
         )}
+        {/* owner 2026-12-20: the placed (hollow) marker's legend — the level test placed it, practice opens it */}
+        {sec.markers.some((m) => m.hollow) && <LevelText k="placedLegend" lang={lang} className="lv-placed-legend" />}
       </li>
     );
   };

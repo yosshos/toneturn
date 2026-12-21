@@ -7,15 +7,15 @@
 //   • an assignment, a level test, a game, the piece coach's own run or a live Encore performance never does (rule 5):
 //     the planner gets their precedence and serves nothing there;
 //   • Later = that session's offer; it carries to the next session's start (rule 2, roundRun `sessionRoundsOf`);
-//   • the end row only when the deferred area had no take this session (rule 3, `endRowOf`);
-//   • Check now passes through the same gate (rule 7, `checkNow`): counts now and no take in the area this session, else
-//     "Ready next session".
+//   • the end row for an area put off this session while a cold round can still be drawn (rule 3, `endRowOf`);
+//   • Check now passes through the same gate (rule 7, `checkNow`): counts now and a cold round can be drawn now (owner
+//     2026-12-20: the same session counts; items not played in the last 2 h), else the round opens the next session.
 
 import type { CourseId } from '../engine/courses';
 import type { ItemState } from '../engine/drills/types';
 import type { RoundRecord } from '../engine/promotion';
 import { courseTakeState, type AreaRow } from '../engine/progressView';
-import { nextRound, roundQueue, servedTier, sessionStartOf, type RoundCand, type RoundCtx, type RoundPrecedence, type RoundRoute, type SessionRounds } from '../engine/roundPlan';
+import { nextRound, roundQueue, servedTier, type RoundCand, type RoundCtx, type RoundPrecedence, type RoundRoute, type SessionRounds } from '../engine/roundPlan';
 import { sessionRoundsOf, sessionsWithLater, type LaterMark } from '../engine/roundRun';
 import type { Session } from '../engine/measure/sessionsAdapter';
 import { EAR_AREAS, earSessionsOf, localDay, type EarArea, type RoundOffer } from '../engine/earLevel';
@@ -64,12 +64,9 @@ export interface RoundWorld {
 /** The planner's context and this session's rounds for one module start. */
 export function roundSetup(w: RoundWorld, module: RoundModule, first?: RoundCtx['first']): { ctx: RoundCtx; session: SessionRounds } {
   const taken = courseTakeState(w.course, w.items);
-  const areaLast = taken.areaLast;
   // a Later tap is session activity: "this session" includes a Later at its brief, before its first take
   const sessions = sessionsWithLater(w.sessions ?? taken.sessions, w.later, w.course);
-  const start = sessionStartOf(sessions, w.now);
-  const areaTakenThisSession = new Set([...areaLast].filter(([, at]) => at >= start).map(([a]) => a));
-  const ctx: RoundCtx = { course: w.course, items: w.items as Record<string, ItemState>, sessions, now: w.now, route: w.route, deviceId: w.deviceId, claimed: w.claimed ?? new Set(), areaTakenThisSession, ...(first ? { first } : {}), ...(w.day ? { day: w.day } : {}), ...(w.earOffer !== undefined ? { earOffer: w.earOffer } : {}) };
+  const ctx: RoundCtx = { course: w.course, items: w.items as Record<string, ItemState>, sessions, now: w.now, route: w.route, deviceId: w.deviceId, claimed: w.claimed ?? new Set(), ...(first ? { first } : {}), ...(w.day ? { day: w.day } : {}), ...(w.earOffer !== undefined ? { earOffer: w.earOffer } : {}) };
   const precedence = MODULE_PRECEDENCE[module] ?? null;
   const session = sessionRoundsOf({ course: w.course, records: w.records, later: w.later, sessions, now: w.now, minutes: w.minutes, ...(precedence ? { precedence } : {}) });
   return { ctx, session };
@@ -89,20 +86,20 @@ export function planBlockRound(w: RoundWorld, area?: string): RoundCand | null {
   return nextRound(rows, ctx, session);
 }
 
-/** §1.5 rule 3: the end-of-session row — an area put off (Later) this session, still served, with no take this session. */
+/** §1.5 rule 3: the end-of-session row — an area put off (Later) this session whose cold round can still be drawn. */
 export interface EndRow {
   area: string;
   t: number;
   minutes: number;
 }
 export function endRowOf(w: RoundWorld): EndRow | null {
-  const { ctx, session } = roundSetup(w, 'end-row');
+  const { session } = roundSetup(w, 'end-row');
   for (const area of session.deferred) {
-    if (ctx.areaTakenThisSession.has(area)) continue;
     if (session.records.some((r) => r.area === area)) continue;
     const row = w.rows.find((r) => r.area === area);
     const t = row ? servedTier(row) : null;
-    if (row && t !== null) return { area, t, minutes: endRowRound(w, area)?.minutes ?? 3 };
+    const cand = row && t !== null ? endRowRound(w, area) : null;
+    if (cand) return { area, t: cand.t, minutes: cand.minutes };
   }
   return null;
 }
@@ -111,17 +108,17 @@ export function endRowOf(w: RoundWorld): EndRow | null {
 export function endRowRound(w: RoundWorld, area: string): RoundCand | null {
   const { ctx, session } = roundSetup(w, 'end-row');
   const row = w.rows.find((r) => r.area === area);
-  if (!row || ctx.areaTakenThisSession.has(area)) return null;
+  if (!row) return null;
   const deferred = new Set([...session.deferred].filter((a) => a !== area));
   return roundQueue([row], ctx, { ...session, deferred }, 1)[0] ?? null;
 }
 
-/** §1.5 rule 7: Check now through the same gate — counts now and no take in the area this session; else next session. */
+/** §1.5 rule 7: Check now through the same gate — counts now and a cold round draws now; else the next session's first takes. */
 export type CheckNow = { kind: 'round'; cand: RoundCand } | { kind: 'next-session' };
 export function checkNow(w: RoundWorld, area: string): CheckNow {
   const { ctx, session } = roundSetup(w, 'check-now');
   const row = w.rows.find((r) => r.area === area);
-  if (!row || servedTier(row) === null || ctx.areaTakenThisSession.has(area)) return { kind: 'next-session' };
+  if (!row || servedTier(row) === null) return { kind: 'next-session' };
   const cand = nextRound([row], ctx, session);
   return cand ? { kind: 'round', cand } : { kind: 'next-session' };
 }

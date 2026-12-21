@@ -11,16 +11,23 @@
 //     levels' held-out keys, ≥ 2 clean and none with a failed card (a failed card is a `not`: the cold-takes rule);
 //   • ear-sprt (Ear): the shared runner's shell (roundRun.ts: brief, Later = next session, one round a session, the end
 //     card; the record is a RoundRecord with the SPRT fields) around earLevel.ts's frozen readiness and SPRT decision;
-//     its retry wait is `retryWait` in qualifying sessions (owner 2026-12-18), not calendar days.
+//     its retry wait is `retryWait` in qualifying sessions (owner 2026-12-18; growing 2-3-4, owner 2026-12-21), not calendar days.
 // Repertoire has NO round (owner decision 2026-12-18; SPEC-REPERTOIRE-READING §4.2, SPEC-AREA-MEASURE §4): its tier test is
 // the level — 3 learned pieces (each one clean run) credited at ≥ t in ≥ 2 keys make level t at once, and the learner's own
 // pieces are the only evidence. `roundKindOf` is null for it and its `promote()` input says `noRound`.
-// Level 0 needs no round (the first level is never held behind a check). The round counts only in a LATER SESSION than
-// the one the tier became ready in. Failing is never a loss: the level stays; after the k-th failed round at (area, t)
-// a new one counts only after `retryWait(k)` = 3·2^(k−1) more QUALIFYING practice sessions in the area (sessions ≥ 2 h
-// apart, D0; ≥ 3 takes or ≥ 5 active minutes, v1.3 RT1) and ≥ RETRY_FLOOR_H hours since the failed round, plus fresh
-// evidence since it (the caller's `fresh`). A failed round at t never blocks t − 1 (RT9): the loop below tries every
-// ready tier above the level, each under its own wait.
+// Level 0 needs no round (the first level is never held behind a check). Owner decision 2026-12-20: the round is an
+// EXAM, cold + random. It may be taken the same session the tier became ready: its items are drawn at random from the
+// level's items not played in the last COLD_GAP (roundPlan.ts); when too few cold items exist, the round is folded into
+// the next session as its first cold takes (`RoundCand.folded`). Failing is never a loss: the level stays; after a failed
+// round at (area, t) a new one counts only after a gently GROWING wait (owner decision 2026-12-21, variant C):
+// `retryWait(k)` = min(k + 1, RETRY_SESSIONS_MAX) more QUALIFYING practice sessions in the area after the k-th failed round
+// (2, 3, then 4 at most; sessions ≥ 2 h apart, D0; ≥ 3 takes or ≥ 5 active minutes, v1.3 RT1) and ≥ RETRY_FLOOR_H hours
+// since the failed round, plus fresh evidence since it (the caller's `fresh`). The retry tests ONLY the items that failed:
+// the passed ones stay passed (`RoundRecord.kept`, `retryBasis`) and the round rule judges them together, unchanged.
+// Owner decision 2026-12-21 (default'): a clean round take is kept only when the learner has played that item clean in
+// practice since the round (`RetryPractice.cleanSince`) and no practice of it missed since (`missedSince`); otherwise the
+// retry tests it again. Kept takes hold for ONE retry only (a failed retry is followed by a whole fresh round). A failed
+// round at t never blocks t − 1 (RT9): the loop below tries every ready tier above the level, each under its own wait.
 //
 // SKILLS-FIX §1.6 (B1–B3, owner Q2): a try of a cold-takes or unseen-blocks round is an ANNOUNCED round record
 // (`RoundRecord`, the row `ax:<course>:log:round:<area>`): only takes stamped with the record's id (`rid`) are in it;
@@ -69,7 +76,16 @@ export interface RoundRecord {
   /** SPEC-SKILLS-FIX §1.6: the served item ids, and the record version. */
   items?: string[];
   v?: 1;
+  /** Owner 2026-12-20: a retry tests only the items that failed; the clean takes of the failed attempt(s) it continues
+   *  stay passed and are carried here. The round rule reads `kept` + `takes` together (`roundTakesOf`), unchanged. */
+  kept?: RoundTake[];
 }
+
+/** The takes the round rule judges: the carried clean ones of a retry first, then the record's own (time order). */
+export const roundTakesOf = (rec: Pick<RoundRecord, 'takes' | 'kept'>): RoundTake[] => [...(rec.kept ?? []), ...rec.takes];
+
+/** The counted takes this record itself still needs: the round's size minus what a retry carries. */
+export const recordNeed = (rec: Pick<RoundRecord, 'kind' | 'kept'>): number => Math.max(1, roundSize(rec.kind) - (rec.kept?.length ?? 0));
 
 /** §1.6 the round id (= the record id): `<deviceId>:<course>:<area>:<startedAt base36>`. */
 export const roundRid = (deviceId: string, course: CourseId, area: string, startedAt: number): string => `${deviceId}:${course}:${area}:${Math.round(startedAt).toString(36)}`;
@@ -104,8 +120,14 @@ export const ROUND_PENDING: Readonly<Record<string, string>> = {
 export const roundPending = (course: CourseId, area: string): string | null =>
   ROUND_PENDING[`${course}:*`] ?? ROUND_PENDING[`*:${area}`] ?? ROUND_PENDING[`${course}:${area}`] ?? null;
 
-/** §2.5 the one retry wait: after the k-th failed round at (area, t), this many practice sessions in the area. */
-export const retryWait = (k: number): number => (k <= 0 ? 0 : 3 * Math.pow(2, k - 1));
+/** Owner decision 2026-12-21 (variant C): the wait after the FIRST failed round, in qualifying practice sessions… */
+export const RETRY_SESSIONS_FIRST = 2;
+/** …growing by one session per further failed round, to at most this many. */
+export const RETRY_SESSIONS_MAX = 4;
+/** §2.5 the one retry wait: after the k-th failed round at (area, t), this many practice sessions in the area (every
+ *  course, Ear included: earLevel.ts `roundView`): 2, 3, 4, 4, … (owner 2026-12-21; fixed 2 on 2026-12-20; 3·2^(k−1)
+ *  before). */
+export const retryWait = (k: number): number => (k <= 0 ? 0 : Math.min(RETRY_SESSIONS_FIRST + k - 1, RETRY_SESSIONS_MAX));
 /** §2.5 v1.3: and at least this many hours since the failed round (a floor against tiny-session farming). */
 export const RETRY_FLOOR_H = 20;
 const RETRY_FLOOR_MS = RETRY_FLOOR_H * 3600_000;
@@ -167,17 +189,16 @@ function sessionOfAt(sessions: readonly Session[], at: number): number {
 }
 
 /**
- * The tier a try was a check of: the highest tier ready (in an earlier session) by the time of the try, up to the try's
- * content tier and the ready tier — the round on offer then. A failed check is a failed try at THAT tier only: it never
- * grows the wait of a lower tier (a failed Level-3 check must not hold the learner at Level 0). Null = the try has no
- * content tier (it belongs to the tier it was asked for).
+ * The tier a try was a check of: the highest tier ready by the time of the try (owner 2026-12-20: the same session
+ * counts), up to the try's content tier and the ready tier — the round on offer then. A failed check is a failed try at
+ * THAT tier only: it never grows the wait of a lower tier (a failed Level-3 check must not hold the learner at Level 0).
+ * Null = the try has no content tier (it belongs to the tier it was asked for).
  */
 function triedTier(i: PromotionIn, x: RoundTry): number | null {
   if (x.t === undefined) return null;
-  const xs = sessionOfAt(i.sessions, x.at);
   for (let t = Math.min(x.t, i.ready ?? -1); t > 0; t--) {
     const r = i.readyAt(t);
-    if (r !== null && sessionOfAt(i.sessions, r) < xs) return t;
+    if (r !== null && r < x.at) return t;
   }
   return 0;
 }
@@ -193,14 +214,13 @@ interface GateState {
 const between = (i: PromotionIn, a: number, b: number): number => i.sessions.slice(a + 1, Math.max(a + 1, b)).filter(qualifies).length;
 
 /**
- * SKILLS-FIX §1.3 step 1 (B4) the one gate: does a try of tier t in session `xs` at time `at` count? It must lie in a later
- * session than the tier became ready in; a failed check of another tier (`tried`) is no try at t; after k failed tries,
- * the retry wait, the hour floor and fresh evidence. `passedRound` asks it for every try, `roundCountsNow` for a passing
- * try now: one rule, two callers.
+ * SKILLS-FIX §1.3 step 1 (B4) the one gate: does a try of tier t in session `xs` at time `at` count? It lies after the
+ * tier became ready (the caller's `tries(t, readyAt)`; owner 2026-12-20: the same session counts, the round's items are
+ * cold by the planner's draw); a failed check of another tier (`tried`) is no try at t; after k failed tries, the growing
+ * retry wait, the hour floor and fresh evidence. `passedRound` asks it for every try, `roundCountsNow` for a passing try
+ * now: one rule, two callers.
  */
-function tryGate(i: PromotionIn, t: number, readySess: number, g: GateState, x: { at: number; xs: number; pass: boolean; tried: number | null }): boolean {
-  // the round is taken in a later session than the tier became ready (cold, never the takes that made it ready)
-  if (x.xs <= readySess) return false;
+function tryGate(i: PromotionIn, t: number, g: GateState, x: { at: number; xs: number; pass: boolean; tried: number | null }): boolean {
   // a failed check of another tier is no try at t (a pass of a higher tier's content still counts at t)
   if (!x.pass && x.tried !== null && x.tried !== t) return false;
   if (g.k > 0) {
@@ -211,18 +231,17 @@ function tryGate(i: PromotionIn, t: number, readySess: number, g: GateState, x: 
 }
 
 /** Tier t's tries through the gate, in order: passed (the first valid passing try), else the gate state after the failed ones. */
-function walkTries(i: PromotionIn, t: number, readyAt: number): { passed: boolean; g: GateState; readySess: number } {
-  const readySess = sessionOfAt(i.sessions, readyAt);
+function walkTries(i: PromotionIn, t: number, readyAt: number): { passed: boolean; g: GateState } {
   const g: GateState = { k: 0, failedSess: -1, failedAt: 0 };
   for (const x of i.tries(t, readyAt)) {
     const xs = sessionOfAt(i.sessions, x.at);
-    if (!tryGate(i, t, readySess, g, { at: x.at, xs, pass: x.pass, tried: x.pass ? null : triedTier(i, x) })) continue;
-    if (x.pass) return { passed: true, g, readySess };
+    if (!tryGate(i, t, g, { at: x.at, xs, pass: x.pass, tried: x.pass ? null : triedTier(i, x) })) continue;
+    if (x.pass) return { passed: true, g };
     g.k++;
     g.failedSess = xs;
     g.failedAt = x.at;
   }
-  return { passed: false, g, readySess };
+  return { passed: false, g };
 }
 
 /** Tier t's round, if passed: the first valid passing try (each failed one at t grows the wait, §2.5). */
@@ -238,11 +257,21 @@ function passedRound(i: PromotionIn, t: number): { passed: boolean; retryIn: num
   return { passed: false, retryIn: Math.max(0, retryWait(g.k) - since) };
 }
 
+/** Owner 2026-12-21: the failed tries at tier t so far that grew its wait (0 = none, or the round passed). The retry
+ *  brief says when the NEXT try would come should this one miss: `retryWait(roundFails(i, t) + 1)`. */
+export function roundFails(i: PromotionIn, t: number): number {
+  const at = i.readyAt(t);
+  if (at === null || t <= 0 || i.noRound) return 0;
+  const { passed, g } = walkTries(i, t, at);
+  return passed ? 0 : g.k;
+}
+
 /**
  * SKILLS-FIX §1.3 step 1 (B4): would a passing round of tier t taken at `now` promote tier t? True exactly when t ≥ 1 is
- * ready and above the stored level (`hw`), its round has not passed yet, and a passing try at `now` passes `tryGate`: the
- * session of `now` (the current one; a new one when `now` is ≥ COLD_GAP_MS after the area's last take) is later than the
- * ready session and, after k failed tries, the retry wait, the RETRY_FLOOR_H floor and fresh evidence hold. The planner
+ * ready and above the stored level (`hw`), its round has not passed yet, and a passing try at `now` passes `tryGate`:
+ * after k failed tries, the growing retry wait, the RETRY_FLOOR_H floor and fresh evidence hold (the session of `now` is the
+ * current one; a new one when `now` is ≥ COLD_GAP_MS after the area's last take). Owner 2026-12-20: the session the tier
+ * became ready in counts (the round's items are cold by the planner's draw). The planner
  * serves a round only when this holds (`row.round.countsNow`); tests/roundRecord.test.ts `rf-eligible-oracle` checks it
  * against `promote()` itself.
  */
@@ -253,11 +282,11 @@ export function roundCountsNow(i: PromotionIn, t: number, now: number): boolean 
   // already at t or above (a higher tier's round may have passed): a round at t changes nothing
   const cur = promote(i).level;
   if (cur !== null && cur >= t) return false;
-  const { passed, g, readySess } = walkTries(i, t, at);
+  const { passed, g } = walkTries(i, t, at);
   if (passed) return false;
   const last = i.sessions[i.sessions.length - 1];
   const xs = !last || now - last.end >= COLD_GAP_MS ? i.sessions.length : sessionOfAt(i.sessions, now);
-  return tryGate(i, t, readySess, g, { at: now, xs, pass: true, tried: null });
+  return tryGate(i, t, g, { at: now, xs, pass: true, tried: null });
 }
 
 /** The promoted level: the highest ready tier whose round passed (or the stored high-water). */
@@ -312,6 +341,7 @@ export function mergeRoundRecord(a: RoundRecord, b: RoundRecord): RoundRecord {
     startedAt: Math.min(a.startedAt, b.startedAt),
     shown: a.shown || b.shown,
     retry: a.retry || b.retry,
+    ...(a.kept ?? b.kept ? { kept: a.kept ?? b.kept } : {}),
     takes: [...takes.values()].sort((x, y) => (x.at ?? 0) - (y.at ?? 0) || (x.exerciseId < y.exerciseId ? -1 : x.exerciseId > y.exerciseId ? 1 : 0)),
     ...(items.length ? { items } : {}),
   };
@@ -367,7 +397,7 @@ export function roundStatus(rec: RoundRecord, sessions: readonly Session[], now:
   const ended = now - last >= COLD_GAP_MS || sessions.some((s) => s.start > last && s.start - last >= COLD_GAP_MS);
   if (!ended) return 'open';
   const takes = byTime(rec);
-  if (takes.length >= roundSize(rec.kind)) return roundPasses(rec.kind, takes) ? 'passed' : 'failed';
+  if (takes.length >= recordNeed(rec)) return roundPasses(rec.kind, roundTakesOf({ kept: rec.kept, takes })) ? 'passed' : 'failed';
   return takes.some((x) => x.verdict !== 'clean') ? 'failed' : 'abandoned';
 }
 
@@ -396,8 +426,8 @@ export function closedRecords(records: readonly RoundRecord[], sessions: readonl
 }
 
 /**
- * §1.6 the tries of tier t after `after` (ms): one per `passed` / `failed` record whose counted takes are all at ≥ t, at
- * its last take's time (a logged take, so inside a derived session: B3); `pass` = the status is passed AND the pass rule
+ * §1.6 the tries of tier t after `after` (ms; its first take after it): one per `passed` / `failed` record whose counted
+ * takes are all at ≥ t, at its last take's time (a logged take, so inside a derived session: B3); `pass` = the status is passed AND the pass rule
  * holds on its takes; `t` = the lowest take tier. A record with all its takes in whose takes fail `validate` (cold-takes:
  * the planner's `validComposition`) is malformed and skipped, and so is a `passed` record short of takes; a `failed`
  * record short of takes (the learner left after a miss, m19) is a failed try as it stands. Read closed records
@@ -407,11 +437,14 @@ export function recordTries(records: readonly RoundRecord[], t: number, after: n
   const out: RoundTry[] = [];
   for (const rec of records) {
     if ((rec.status !== 'passed' && rec.status !== 'failed') || !rec.takes.length) continue;
-    const takes = byTime(rec);
+    const own = byTime(rec);
+    // owner 2026-12-20: a retry's carried clean takes join its own; the round rule and the composition read them together
+    const takes = roundTakesOf({ kept: rec.kept, takes: own });
     const lo = Math.min(...takes.map((x) => x.tier ?? rec.t));
     if (lo < t) continue;
-    const at = takeAt(rec, takes[takes.length - 1]);
-    if (!(at > after)) continue;
+    const at = takeAt(rec, own[own.length - 1]);
+    // owner 2026-12-20 (the same session counts): a round that began before the tier was ready is no check of it
+    if (!(takeAt(rec, own[0]) > after)) continue;
     const complete = takes.length >= roundSize(rec.kind);
     if (!complete && rec.status === 'passed') continue;
     if (complete && validate && !validate(rec, takes)) continue;
@@ -422,3 +455,67 @@ export function recordTries(records: readonly RoundRecord[], t: number, after: n
 
 /** The take times of round records (they join the area's practice sessions, so a session of only round takes is one). */
 export const roundTakeTimes = (records: readonly RoundRecord[]): number[] => records.flatMap((r) => r.takes.map((x) => x.at ?? r.startedAt));
+
+/** Owner 2026-12-20: what a retry of tier t continues — the newest final record at t (closed on read: `closedRecords`)
+ *  when it FAILED. `kept` = its clean takes that stay passed; `failed` = the items the retry tests (take ids: a drill's
+ *  exercise id, a block's level id): the takes that were not clean, the clean ones not confirmed in practice (below) and
+ *  the served items never played (a round left after a miss, m19). Null = no failed attempt to continue. Pure.
+ *  Owner decision 2026-12-21 (default'): a clean round take is KEPT only when the learner has played that item clean in
+ *  practice since the round (`practice.cleanSince(id, roundEnd)`) and no practice of it missed since
+ *  (`practice.missedSince`); a clean take still waiting for that clean practice take is `pending` (in `failed`: the retry
+ *  re-tests it unless it is confirmed first). Kept takes hold for ONE retry: when the failed record was itself a retry,
+ *  nothing is kept and `retest` is false (the next round is a whole fresh one; `failed` still names what missed, for the
+ *  planner's focus). */
+export interface RetryBasis {
+  /** The failed record's id, and the kind it was played as (a retry continues only a round of the same kind). */
+  of: string;
+  kind: RoundKind;
+  /** The next round re-tests `failed` and carries `kept` (false: a whole fresh round, the failed record was a retry). */
+  retest: boolean;
+  kept: RoundTake[];
+  /** The take ids the retry tests (a drill's exercise id, a block's level id), `pending` among them. */
+  failed: string[];
+  /** The take ids clean in the round and not yet played clean in practice since: kept once they are, else re-tested. */
+  pending: string[];
+  /** The key each failed item was served in (take id → key): the retry plays the same item when it can. */
+  keys: Record<string, number | null>;
+}
+/** The learner's practice of an item (take id) after a round ended at `since` (ms), outside any round. */
+export interface RetryPractice {
+  /** A practice take of the item was clean since. */
+  cleanSince(id: string, since: number): boolean;
+  /** A practice take of the item missed since (a cold take not clean, or its latest takes failing). */
+  missedSince(id: string, since: number): boolean;
+}
+export function retryBasis(records: readonly RoundRecord[], t: number, practice: RetryPractice): RetryBasis | null {
+  const fin = records.filter((r) => r.t === t && (r.status === 'passed' || r.status === 'failed') && r.kind !== 'fresh-items' && r.kind !== 'ear-sprt');
+  const last = fin.reduce<RoundRecord | null>((m, r) => (!m || lastTakeAt(r) > lastTakeAt(m) ? r : m), null);
+  if (!last || last.status !== 'failed') return null;
+  const all = roundTakesOf({ kept: last.kept, takes: byTime(last) });
+  const end = lastTakeAt(last);
+  const retest = !last.retry && !last.kept?.length;
+  const size = roundSize(last.kind);
+  const clean = retest ? all.filter((x) => x.verdict === 'clean' && !practice.missedSince(x.exerciseId, end)) : [];
+  const kept = clean.filter((x) => practice.cleanSince(x.exerciseId, end)).slice(0, Math.max(0, size - 1));
+  const keptIds = new Set(kept.map((x) => x.exerciseId));
+  const failed: string[] = [];
+  const pending: string[] = [];
+  const keys: Record<string, number | null> = {};
+  for (const x of all) {
+    if (keptIds.has(x.exerciseId) || failed.includes(x.exerciseId)) continue;
+    // a failed retry: its clean takes are not carried and not re-tested (the next round is a whole fresh one)
+    if (!retest && x.verdict === 'clean') continue;
+    failed.push(x.exerciseId);
+    keys[x.exerciseId] = x.key;
+    if (x.verdict === 'clean' && clean.includes(x)) pending.push(x.exerciseId);
+  }
+  const played = new Set(all.map((x) => x.exerciseId));
+  for (const id of last.items ?? []) {
+    const [base, k] = id.split('@');
+    if (failed.length + kept.length >= size) break;
+    if (played.has(base) || keptIds.has(base) || failed.includes(base)) continue;
+    failed.push(base);
+    if (k !== undefined) keys[base] = Number(k);
+  }
+  return { of: last.id, kind: last.kind, retest, kept, failed, pending, keys };
+}

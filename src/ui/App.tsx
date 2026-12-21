@@ -17,8 +17,8 @@ import { FingerCoachCard } from './FingerCoachCard';
 import { courseStored } from '../engine/registry/owner';
 import { RoundEndRowContext, RoundHostView, type RoundNote } from './RoundBrief';
 import { addLater, checkNow, earOfferOf, earRoundWorld, endRowOf, endRowRound, loadLater, planBlockRound, planRound, type RoundModule, type RoundWorld } from './sessionRound';
-import { roundMissText, type RoundMeas } from '../engine/roundMiss';
-import { MissText } from './MissText';
+import { roundMissLines, type RoundMeas } from '../engine/roundMiss';
+import { MissLines } from './MissText';
 import { axisNameText } from './AxisName';
 import { LevelUpMoment, markLevelUpsSeen } from './LevelUp';
 import { countableDrill, runExternalEnd, runLater, runLeave, runPlayed, runStart, runStep, startRun as startRoundRun, type RoundRun } from '../engine/roundRun';
@@ -3958,7 +3958,7 @@ export function App() {
     if (h && h.run.phase === 'done' && h.earEnd?.status === 'failed')
       return (
         <p className="round-miss" data-round-miss={h.run.cand.area}>
-          <MissText text={roundMissText(h.earEnd.miss, s.uiLang, axisNameText(h.run.cand.course, h.run.cand.area))} lang={s.uiLang} />
+          <MissLines lines={roundMissLines(h.earEnd.miss, s.uiLang, axisNameText(h.run.cand.course, h.run.cand.area))} lang={s.uiLang} />
         </p>
       );
     if (!h || h.run.phase !== 'done' || h.run.cand.kind !== 'fresh-items') return undefined;
