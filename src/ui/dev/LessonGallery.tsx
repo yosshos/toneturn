@@ -12,7 +12,7 @@
 //   gate     the lesson gate sheet over the lesson (a new concept; `known=1` for the known-from-playing one)
 import { useEffect, useMemo } from 'react';
 import { COURSE_DEFS } from '../../engine/registry';
-import { absNoteQuestion, degreeQuestion, nameSeqQuestion, noteNameQuestion, singQuestion, singSeqQuestion, type LessonDef, type Question } from '../../engine/lesson';
+import { absNoteQuestion, degreeQuestion, degrees135, nameSeqQuestion, noteNameQuestion, singQuestion, singSeqQuestion, type LessonDef, type Question } from '../../engine/lesson';
 import { pc } from '../../engine/pitch';
 import { genTopic } from '../../engine/topicKit';
 import '../../engine/topicsInstrument';
@@ -67,7 +67,7 @@ export function LessonGallery() {
     // the app's theme attribute (App sets it; the gallery has no App): the pictures and tiles read their themed rules
     document.documentElement.dataset.theme = q.get('theme') === 'dark' || (!q.get('theme') && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
   }, []);
-  const def = useMemo<LessonDef>(() => ({ id: "review", version: 1, skill: 'notes', scoring: { xpPerCorrect: 10, attemptLimit: 3 }, intro: [], questions: questionsOf() }) as unknown as LessonDef, []);
+  const def = useMemo<LessonDef>(() => ({ id: "review", version: 1, skill: 'notes', scoring: { ...degrees135(1).scoring, attemptLimit: 3 }, intro: [], questions: questionsOf() }) as unknown as LessonDef, []);
   if (scenario === 'beat') return <BeatGallery />;
   const sungInst = COURSE_DEFS[course].modes[0].instrument;
   const settings: Settings = {
