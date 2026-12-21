@@ -11,7 +11,7 @@ import { registerProgressStores } from '../src/ui/courseProgress';
 import type { PathView } from '../src/engine/path';
 import { promote, readyAtOf, RETRY_SESSIONS_FIRST, RETRY_SESSIONS_MAX, retryWait } from '../src/engine/promotion';
 import { COLD_GAP_H, sessionsOf } from '../src/engine/measure/sessionsAdapter';
-import { courseAreas } from '../src/engine/progressView';
+import { courseAreas, piecesRowOf } from '../src/engine/progressView';
 import { areasOf } from '../src/engine/areaMap';
 import { families } from '../src/engine/drills/plan';
 import { libraryFor, libraryPieceId } from '../src/content/classicalLibrary';
@@ -59,7 +59,13 @@ describe('rr-one-layer: no planner or screen reads the old section ranks', () =>
       expect(ids).toContain('repertoire');
       const t = daAreaTiers(rows, ids);
       for (const r of rows) if (ids.includes(r.area)) expect(t[r.area], `${c} ${r.area}`).toBe(r.level);
-      if (c === 'keys') expect(t.repertoire).toBe(3);
+      // SPEC-ETUDES §14: on the classical track the Repertoire row is min(Pieces, Études); these three pieces raise the Pieces line
+      // to 3 and, with no étude learned, the row (and the plan's tier, equal to it above) holds no level
+      if (c === 'keys') {
+        const rep = rows.find((r) => r.area === 'repertoire')!;
+        expect(piecesRowOf(rep).level).toBe(3);
+        expect(t.repertoire).toBe(rep.level);
+      }
     }
   });
   it("daLearner's offer areas carry those tiers (an empty learner: no level anywhere)", () => {
