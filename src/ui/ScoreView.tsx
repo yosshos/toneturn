@@ -1374,9 +1374,38 @@ function cropCard(svg: SVGSVGElement | null, geo: ScoreGeometry, grand: boolean)
 }
 
 /** Scroll the score's own box (smooth where the browser supports it). */
+/**
+ * The score box to `top`: at once, or (following the take) a calm ease of its own — the browser's smooth scroll moved a
+ * system in ~150 ms, 86 px a frame-pair on a phone (coordinator 2026-12-21: one system at a time, no step over ~60 px
+ * in 40 ms). Sine in-out over SCROLL_MS, longer for a longer way (its fastest step stays under SCROLL_PX_PER_40MS);
+ * reduced motion: at once.
+ */
+export const SCROLL_MS = 320;
+export const SCROLL_PX_PER_40MS = 50;
+export function scrollEaseMs(dist: number): number {
+  // the sine ease's fastest speed is pi/2 x the mean: (pi/2) x dist / ms x 40 <= SCROLL_PX_PER_40MS
+  return Math.min(900, Math.max(SCROLL_MS, Math.ceil((Math.PI / 2) * Math.abs(dist) * 40 / SCROLL_PX_PER_40MS)));
+}
+const scrollAnim = new WeakMap<HTMLElement, number>();
 function scrollBox(box: HTMLElement, top: number, instant = false) {
-  if (typeof box.scrollTo === 'function') box.scrollTo({ top, behavior: instant ? 'instant' : 'smooth' });
-  else box.scrollTop = top;
+  const prev = scrollAnim.get(box);
+  if (prev) cancelAnimationFrame(prev);
+  scrollAnim.delete(box);
+  const from = box.scrollTop;
+  const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (instant || reduce || typeof requestAnimationFrame !== 'function' || Math.abs(top - from) < 1) {
+    box.scrollTop = top;
+    return;
+  }
+  const ms = scrollEaseMs(top - from);
+  const t0 = performance.now();
+  const step = (now: number) => {
+    const k = Math.min(1, (now - t0) / ms);
+    box.scrollTop = from + (top - from) * (0.5 - Math.cos(Math.PI * k) / 2);
+    if (k < 1) scrollAnim.set(box, requestAnimationFrame(step));
+    else scrollAnim.delete(box);
+  };
+  scrollAnim.set(box, requestAnimationFrame(step));
 }
 
 function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, octaveClef = false, units?: number, signsFrom: number | null = null, opts: { timeSig?: boolean; grand?: boolean; clef?: Clef2; labels?: ReadonlyMap<number, string>; perc?: PercLook; ottRoom?: OttRoom; /** Write `piece.chords` over the top staff (a lead sheet). */ chordRow?: boolean; /** Piece notes a played head is drawn beside (PlayedHeads): room on their right. */ room?: ReadonlySet<number> } = {}): ScoreGeometry {
