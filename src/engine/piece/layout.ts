@@ -47,10 +47,15 @@ export interface LayoutBar {
   hands2?: Partial<Record<PieceHand, LayoutEv[]>>;
 }
 
-const Q = 0.25;
+// The written grid is the 32nd (coordinator 2026-12-21: an ornament's or a trill's 32nds, a dotted figure at four a beat
+// and 16ths in an eighth-pulse bar were written on the 16th grid, a 32nd late or early). Tuplets are found first, on the
+// 16th grid as before (Q16, tupletSpans); what they leave is written on the 32nd grid.
+const Q = 0.125;
+const Q16 = 0.25;
 const q = (x: number) => Math.round(x / Q) * Q;
+const q16 = (x: number) => Math.round(x / Q16) * Q16;
 /** Standard written values (quarter beats), longest first. */
-export const VALUES = [4, 3, 2, 1.5, 1, 0.75, 0.5, 0.375, 0.25];
+export const VALUES = [4, 3, 2, 1.5, 1, 0.75, 0.5, 0.375, 0.25, 0.1875, 0.125];
 export const VF_DUR: Record<number, { d: string; dots: number }> = {
   4: { d: 'w', dots: 0 },
   3: { d: 'h', dots: 1 },
@@ -61,7 +66,7 @@ export const VF_DUR: Record<number, { d: string; dots: number }> = {
   0.5: { d: '8', dots: 0 },
   0.375: { d: '16', dots: 1 },
   0.25: { d: '16', dots: 0 },
-  // (inside a tuplet only: a 16th triplet's half is a 32nd)
+  0.1875: { d: '32', dots: 1 },
   0.125: { d: '32', dots: 0 },
 };
 
@@ -126,6 +131,8 @@ const TUP_TRY: readonly { n: number; L: number }[] = [
   { n: 3, L: 0.5 },
   { n: 3, L: 1 },
   { n: 3, L: 2 },
+  // half-note triplets over a 4/4 bar (a held note's triplet stage: three held notes to the bar under a line of 8th triplets)
+  { n: 3, L: 4 },
   { n: 5, L: 1 },
   { n: 7, L: 1 },
   { n: 5, L: 3 },
@@ -142,14 +149,14 @@ export function tupletValue(n: number, L: number): { m: number; w: number } | nu
 }
 type TupGroup = { midis: number[]; refs: number[]; end: number; orn?: OrnKind; graces?: Grace[]; arp?: boolean; ott?: number; /** the heads that ring on past the span (tied out of it) */ over?: number[]; /** a note held in from before the span, ending on one of its parts: a continuation */ held?: boolean };
 /** `tails`: the notes starting in the span's last part that ring past it — the span writes them at the tuplet value, the rest of the ring is a tied note after it (voiceEvs). */
-type TupSpan = { from: number; to: number; evs: LayoutEv[]; members: Set<number>; tails: { j: number; end: number }[] };
+type TupSpan = { from: number; to: number; evs: LayoutEv[]; members: Set<number>; tails: { j: number; end: number }[]; /** members held in from before the span: their onset is written before it (voiceEvs) */ heldIn: Set<number> };
 /**
  * The tuplet spans of one voice in one bar: wherever a note starts or ends off the 16th grid, the smallest span (aligned
  * in the bar, or starting on a beat) whose notes all start and end on its n-th parts, with nothing sounding into it, is
  * written as a tuplet — its notes and the rests between them in whole n-th parts, each a standard written value. Pure.
  */
 function tupletSpans(b: Piece['bars'][number], idx: readonly { n: PieceNote; refs: number[]; orn?: OrnKind }[]): TupSpan[] {
-  const off = (x: number) => Math.abs(x - q(x)) > 1e-3;
+  const off = (x: number) => Math.abs(x - q16(x)) > 1e-3;
   const rel = idx.map(({ n }) => ({ a: n.start - b.start, e: Math.min(b.beats, n.start + n.dur - b.start) }));
   const spans: TupSpan[] = [];
   const taken = (k: number) => spans.some((s) => s.members.has(k));
@@ -171,7 +178,8 @@ function tupletSpans(b: Piece['bars'][number], idx: readonly { n: PieceNote; ref
         const rings = x.e > to + 1e-6;
         if (taken(j) || !onSlot(x.a) || (!rings && !onSlot(x.e)) || (rings && !more)) return null;
         if (rings) {
-          if (x.a < from + (n - 1) * slot - 1e-6) return null;
+          // (staff part 4: a ring from any part, not only the last — a triplet-stage melody's dotted value, a quarter of
+          // the triplet tied over the beat; nothing else of the voice starts under it, below)
           // a ring, not a note that simply ends where the next one starts: nothing of this voice begins before it ends
           if (rel.some((y, j2) => j2 !== j && y.a > x.a + 1e-3 && y.a < x.e + 1e-3)) return null;
           tails.push({ j, end: x.e });
@@ -229,7 +237,7 @@ function tupletSpans(b: Piece['bars'][number], idx: readonly { n: PieceNote; ref
       pos = end;
     }
     if (pos < n && !item(pos, n)) return null;
-    return { from, to, evs, members: new Set(inside), tails };
+    return { from, to, evs, members: new Set(inside), tails, heldIn };
   };
   rel.forEach((r, k) => {
     if (taken(k) || r.a < -1e-6 || !(off(r.a) || off(r.e))) return;
@@ -273,7 +281,10 @@ function voiceEvs(b: Piece['bars'][number], vn: { n: PieceNote; refs: number[]; 
       return { n: { ...src, start: b.start + sp.to, dur: to - sp.to }, refs: [] as number[], tail: true as const };
     }),
   );
-  const idx: { n: PieceNote; refs: number[]; orn?: OrnKind; tail?: true }[] = [...(spans.length ? idx0.filter((_, k) => !spans.some((s) => s.members.has(k))) : idx0), ...tails];
+  // a note held into a span from before it (staff part 4: a triplet-stage melody's held note lost its onset, drawn as rests):
+  // its onset is written here, up to the span, tied into the span's continuation
+  const ownedBy = (k: number) => spans.some((s) => s.members.has(k) && !s.heldIn.has(k));
+  const idx: { n: PieceNote; refs: number[]; orn?: OrnKind; tail?: true }[] = [...(spans.length ? idx0.filter((_, k) => !ownedBy(k)) : idx0), ...tails];
   // onset groups (chords) by quantised start inside the bar; held-over notes start at 0 as a continuation
   const groups = new Map<number, { midis: number[]; refs: number[]; end: number; cont: boolean; orn?: OrnKind; graces?: Grace[]; arp?: boolean; ott?: number }>();
   for (const { n, refs, orn, tail } of idx) {

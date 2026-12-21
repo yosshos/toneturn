@@ -274,3 +274,34 @@ describe('drill staff parity: the take features (what ScoreView has, what the mo
     for (const f of ['src/feedback.css', 'src/path.css', 'src/drills.css', 'src/desktop.css', 'src/studio-screens.css']) expect(readFileSync(f, 'utf8'), f).not.toMatch(/\.note-staff\b|\.staff-chord\b|\.ht-system\b|data-fit-tight/);
   });
 });
+
+describe('held notes: a second voice, as the old drill staff drew them (coordinator 2026-12-21)', () => {
+  it('fingers-3 "held": the held note sounds whole in its own voice under the moving line, never re-struck or tied at each onset', () => {
+    for (const hands of ['R', 'L'] as const) {
+      const d = generate({ family: 'fingers', kind: 'held', hands, key: 0, tempo: 80 } as DrillSpec);
+      const { piece } = drillPiece(d);
+      const bar = layoutPiece(piece)[0];
+      const v1 = bar.hands[hands];
+      const v2 = bar.hands2?.[hands] ?? [];
+      // the held C: two halves in voice 2 (stems down), one head each, no ties; the line of 8ths in voice 1
+      expect(v2.map((e) => [e.at, e.dur, e.midis.length, e.tie]), hands).toEqual([[0, 2, 1, false], [2, 2, 1, false]]);
+      expect(v1.every((e) => e.dur === 0.5 && e.midis.length === 1 && !e.heldIn && !e.tie), hands).toBe(true);
+      // every graded note still has its own head (the marks)
+      expect(new Set([...v1, ...v2].flatMap((e) => e.refs)).size).toBe(d.notes.filter((n) => n.hand === hands && n.beat < 4).length);
+    }
+  });
+  it('a melody over its held chord (k-tune tn-melcomp): the chord below in voice 2, the melody in voice 1', () => {
+    const d = generate({ family: 'k-tune', kind: 'tn-melcomp', hands: 'RL', option: 560, key: 0, tempo: 80 } as DrillSpec);
+    const { piece } = drillPiece(d);
+    const held = piece.notes.filter((n) => n.hand === 'R' && n.dur >= 4);
+    expect(held.length).toBeGreaterThan(0);
+    for (const n of held) {
+      const over = piece.notes.filter((m) => m.hand === 'R' && m !== n && m.start > n.start && m.start < n.start + n.dur);
+      if (!over.length) continue;
+      expect(n.voice === 2 || over.every((m) => m.voice === 2)).toBe(true);
+    }
+  });
+  it('a brief overlap (a trill note, a cross-rhythm) stays one voice; a drill that writes its voices keeps them', () => {
+    for (const d of [generate({ family: 'fingers', kind: 'trill', hands: 'R', option: 1, perBeat: 6, key: 0, tempo: 80 } as DrillSpec)]) expect(drillPiece(d).piece.notes.some((n) => n.voice), d.itemId).toBe(false);
+  });
+});

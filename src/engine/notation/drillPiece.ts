@@ -66,6 +66,31 @@ function pieceNote(n: ExpNote, qk: number, hand: Hand): PieceNote {
 }
 
 /**
+ * Coordinator 2026-12-21 (fingers-3 "held", a tune's melody over its held chord, k-sharm's block chord under a walking
+ * line): a hand whose notes carry no staff voice but hold a note while others start is written in two voices, as the old
+ * drill staff drew it — the held notes in one, the notes moving over or under them in the other (the upper line stems
+ * up), never the held note cut and tied at every onset of the line. Only a note of a beat or more is held (a trill's or a
+ * cross-rhythm's brief overlap stays one voice). In place.
+ */
+export function heldVoices(notes: PieceNote[]): void {
+  for (const h of ['R', 'L'] as const) {
+    const hs = notes.filter((n) => n.hand === h);
+    if (hs.some((n) => n.voice)) continue; // the drill wrote its voices itself
+    const end = (n: PieceNote) => n.start + n.dur;
+    const partner = (a: PieceNote, b: PieceNote) => Math.abs(a.start - b.start) < 1e-6 && Math.abs(a.dur - b.dur) < 1e-6;
+    const held = hs.filter((a) => a.dur >= 1 - 1e-6 && hs.some((b) => b !== a && !partner(a, b) && b.start > a.start + 1e-6 && b.start < end(a) - 1e-6));
+    if (!held.length) continue;
+    const H = new Set<PieceNote>();
+    for (const a of held) for (const b of hs) if (partner(a, b)) H.add(b);
+    const M = hs.filter((b) => !H.has(b) && [...H].some((a) => b.start < end(a) - 1e-6 && end(b) > a.start + 1e-6));
+    if (!M.length) continue;
+    const mean = (xs: PieceNote[]) => xs.reduce((s, n) => s + n.midi, 0) / xs.length;
+    const lower = mean([...H]) < mean(M) ? [...H] : M;
+    for (const n of lower) n.voice = 2;
+  }
+}
+
+/**
  * The drill's written notes (and its other hand, grey) as a Piece: bars of the drill's meter, its key and signature.
  * `written`: semitones from the sound to the written note (a bass drill is written an octave above where it sounds: 12).
  */
@@ -90,6 +115,7 @@ export function drillPiece(d: Drill, written = 0): DrillPiece {
     : Array.from({ length: count }, (_, k) => ({ number: String(k + 1), start: k * per, beats: per, sig }));
   const barAt = (q: number) => Math.max(0, bars.findIndex((b, k) => k === bars.length - 1 || q < b.start + b.beats - 1e-6));
   for (const n of notes) n.bar = barAt(n.start);
+  heldVoices(notes);
   // a lead sheet's chords, each over the onset it names (chordSpots.chartChords: a bar's symbols share it evenly); a switch
   // drill's scale lane rides in the same row (SPEC-SCALE-SWITCHING §8.3)
   const row = d.chart?.length ? d.chart : d.lane;

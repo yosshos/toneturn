@@ -112,10 +112,9 @@ function withFeel(d: Drill, f: Feel): Drill {
     case 'odd7':
       return { ...d, meter: 7 };
     // an eighth-note meter (7/8): the beat is the eighth, drawn at half a quarter
-    // (lines of 16ths stay in quarter beats: at the eighth's pulse they would be 32nds, which the shared staff's layout
-    // still writes on the 16th grid — staff part 4 report)
+    // (a line of 16ths is 32nds at the eighth's pulse, written on the 32nd grid; finer lines keep their quarter beats)
     case 'pulse8':
-      if (d.notes.some((n) => Math.abs(n.beat * 2 - Math.round(n.beat * 2)) > 1e-3)) return d;
+      if (d.notes.some((n) => Math.abs(n.beat * 4 - Math.round(n.beat * 4)) > 1e-3)) return d;
       return { ...d, meter: 7, pulse: 8 };
     // mixed meters (the prog timeline): 4/4, then 7/8 from bar 2, 3/4 from bar 4
     // (a triplet line keeps its own meter: a 7/8 bar would cut its triplet beats in two, which no item does — the
@@ -147,9 +146,9 @@ function cases(): Case[] {
               continue;
             }
             if (!d0.notes.length) continue;
-            // (a dotted figure keeps its own value or slower: never triplets — canTrip, tripletNotation.test — and never
-            // 16ths, whose dotted pairs are 32nds the shared staff's layout still writes on the 16th grid: part 4 report)
-            const per = PERS[s % PERS.length] > 2 && /dotted/.test(d0.itemId) ? 2 : PERS[s % PERS.length];
+            // (a dotted figure is never stretched into triplets — canTrip, tripletNotation.test; at four a beat its pairs
+            // are a dotted 16th and a 32nd, written on the 32nd grid)
+            const per = PERS[s % PERS.length] === 3 && /dotted/.test(d0.itemId) ? 2 : PERS[s % PERS.length];
             const feel = FEELS[(s * 3) % FEELS.length];
             const d = { ...withFeel(subDrill(d0, per), feel), click: CLICKS[s % CLICKS.length] ?? withFeel(d0, feel).click };
             // three tempos a drill, spread over ♩40–200
