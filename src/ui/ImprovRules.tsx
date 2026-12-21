@@ -8,6 +8,7 @@ import { CHALLENGES, CHALLENGE_GROUPS, EXTRA_RULES, INTERVAL_RULES, NOTE_RULES, 
 import { readLeadSheet, type LeadSheet } from '../engine/leadsheet';
 import { Icon } from './icons';
 import { IMPROV_LEVELS } from '../engine/charts';
+import { cardPickable, type ConId } from '../engine/drills/variationAxes';
 import { isTypingTarget } from './typingTarget';
 import { standardById, chartText } from '../engine/standardsLib';
 
@@ -28,7 +29,7 @@ const dots = (n: number) => (
 );
 
 /** The four rule pickers, the active rules explained, and the way into the challenge library. */
-export function RulesPanel({ lang, rules, onRules, disabled, best }: { lang: Lang; rules: RuleSet; onRules: (r: RuleSet) => void; disabled?: boolean; best?: Record<string, number> }) {
+export function RulesPanel({ lang, rules, onRules, disabled, best, open }: { lang: Lang; rules: RuleSet; onRules: (r: RuleSet) => void; disabled?: boolean; best?: Record<string, number>; /** The constraints open for this chart and learner (pickableFor, the one gate): a gated card is listed only when open. */ open: readonly ConId[] }) {
   const t = T[lang];
   const [lib, setLib] = useState(false);
   const ch = challengeOf(rules);
@@ -38,7 +39,7 @@ export function RulesPanel({ lang, rules, onRules, disabled, best }: { lang: Lan
       <span>{label}</span>
       <select value={(rules[k] as string | null | undefined) ?? ''} disabled={disabled} onChange={(e) => onRules({ ...rules, [k]: e.target.value || null })} data-rule={k === 'shape' ? 'shape' : k}>
         <option value="">{t.free}</option>
-        {list.map((r) => (
+        {list.filter((r) => cardPickable(r, open)).map((r) => (
           <option key={r} value={r}>
             {RULE_NAME[r as keyof typeof RULE_NAME][lang]}
           </option>

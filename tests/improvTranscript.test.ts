@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DEFAULT_DRILL_SETTINGS, type TakeMetrics } from '../src/engine/drills/types';
 import { DrillScore, transcriptTake } from '../src/ui/Drills';
+import { TxCounts } from '../src/ui/ImprovTranscript';
 import { ChartPrefsProvider } from '../src/ui/ChartPrefs';
 import type { Settings } from '../src/storage/progress';
 import '../src/engine/topics';
@@ -17,7 +18,7 @@ import { STAGES } from '../src/engine/improv/stageLadder';
 import { capturedNotes, classifyNotes, inferHands, type StageGoal } from '../src/engine/improv/stageMeasure';
 import { openGoal, quantiseLine, transcriptOf, twoHandTake, selectionBeats } from '../src/engine/improv/transcript';
 import { parseChart } from '../src/engine/charts';
-import { encoreSend, homeOf, withKeys } from '../src/engine/improv/sendToEncore';
+import { encoreSend, encoreSrcOf, homeOf, withKeys } from '../src/engine/improv/sendToEncore';
 import type { Drill, DrillSpec, PlayedNote } from '../src/engine/drills/types';
 
 const stage = (code: string): Drill => {
@@ -203,7 +204,7 @@ describe('Select bars → Send to Encore', () => {
     const sel: [number, number] = [2, 3];
     const { from, to } = selectionBeats(sel, 4);
     expect([from, to]).toEqual([4, 12]);
-    const e = encoreSend(d4c, notes, bpm, sel, 'mem:test', { id: 'enc-test', now: '2026-12-21T00:00:00.000Z' })!;
+    const e = encoreSend(encoreSrcOf(d4c), notes, bpm, sel, 'mem:test', { id: 'enc-test', now: '2026-12-21T00:00:00.000Z' })!;
     expect(e).not.toBeNull();
     const picked = notes.filter((n) => n.beat >= from && n.beat < to);
     expect(e.lick.notes.length).toBe(picked.length);
@@ -274,5 +275,20 @@ describe('what the screens claim is true', () => {
     expect(src).toMatch(/credit\.ok \? tx\('both', lang\)/);
     expect(src.match(/solo-piano take/g)?.length).toBe(1);
     expect(src).not.toMatch(/tap for why/);
+  });
+});
+
+describe('the counts under the transcript: no zero tiles (owner rule)', () => {
+  const counts = (mode: 'open' | 'graded', c: Record<string, number>) =>
+    renderToStaticMarkup(h(TxCounts, { t: { counts: { notes: 10, in: 0, ink: 0, appr: 0, out: 0, ...c }, pool: 'chord' } as never, mode, lang: 'en' }));
+  it('a count of 0 gets no tile; a take with no counts shows no row', () => {
+    const open = counts('open', { in: 88 });
+    expect(open).toContain('data-tx-count="ct"');
+    expect(open).not.toContain('data-tx-count="ink"');
+    expect(open).not.toMatch(/>0</);
+    const graded = counts('graded', { out: 3 });
+    expect(graded).not.toContain('data-tx-count="in"');
+    expect(graded).toContain('data-tx-count="out"');
+    expect(counts('open', {})).toBe('');
   });
 });

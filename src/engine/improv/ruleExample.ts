@@ -44,7 +44,7 @@ function rng(seed: string): () => number {
 
 type Move = 'step' | 'third' | 'fourth' | 'arp' | 'skipstep' | 'skipstepRev' | 'any' | 'chrom' | 'one';
 /** A texture: each onset two or more notes (dyads a fixed interval apart in the scale, or stacked chord tones). */
-type Texture = null | 3 | 4 | 5 | 8 | 9 | 'mix' | 'triad' | 'seventh' | HandTex;
+type Texture = null | 3 | 4 | 5 | 8 | 9 | 'mix' | 'triad' | 'seventh' | HandTex | 'blue';
 const TEXTURES: Texture[] = [null, 3, 4, 5, 8, 9, 'mix', 'triad', 'seventh'];
 /** SPEC-IMPROV-FOLD §14: the line in both hands — the left hand's note an octave, a sixth or a tenth below (the sixth and
  *  the tenth counted inside the chord's scale). */
@@ -57,6 +57,9 @@ const SEARCHES: { shift: number; tex: Texture[] }[] = [
   { shift: 0, tex: TEXTURES },
   { shift: -24, tex: [null] },
   { shift: 0, tex: HAND_TEX },
+  // SPEC-IMPROV-FOLD §15.4: the line with the blue third crushed into each major 3rd over the dominant (a grace of 0.04 beat,
+  // 0.06 beat before its note: 24 ms and 36 ms at ♩100)
+  { shift: 0, tex: ['blue'] },
 ];
 type Rhythm = 'eighths' | 'quarters' | 'call' | 'mixed' | 'halves' | 'offbeat' | 'callresp' | 'dense1';
 const MOVES: Move[] = ['step', 'third', 'fourth', 'arp', 'skipstep', 'skipstepRev', 'any', 'chrom', 'one'];
@@ -128,6 +131,11 @@ function textured(base: CNote[], t: Texture, spans: CSpan[], rnd: () => number, 
   for (const n of base) {
     const s = spanAt(n.beat);
     const q = s.iv[1] === 3 ? 'm7' : 'd7';
+    if (t === 'blue') {
+      if (q === 'd7' && mod12(n.midi - s.root) === 4) out.push({ beat: n.beat - 0.06, dur: 0.04, midi: n.midi - 1 });
+      out.push(n);
+      continue;
+    }
     if (t === 'h8' || t === 'h6' || t === 'h10') {
       const sc = pcsAbove(s.root, scale[q]);
       const want = t === 'h8' ? null : t === 'h6' ? 5 : 9;
