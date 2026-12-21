@@ -32,7 +32,10 @@ describe('the stretch goal past a reached target', () => {
 // item held at its fixed tempo, a rise of 0). Nothing in the climb changed (T2: the within-session climb is 3.8; 12 sessions still
 // revisit one item, 14 give a rise per session of 2.7 over 3 items). 14 sessions is the window that holds enough
 // revisits at every tier; the guards (> 0, more than without the stretch) are the same.
-const KEY_SESSIONS = 14;
+// 2026-12-22: the by-ear echo items now open free, then a slow click that climbs (d2e516339, bisected: T2 at 14 sessions
+// 3 items revisited past the goal before, 2 and a rise per session of 0 after; at 20 sessions the rise per session is 2.4
+// over 5 items, the within-session climb 3.9). The extra free stage delays each ear item's first revisit past its goal.
+const KEY_SESSIONS = 20;
 describe('harness: the tempo keeps rising past the goal for a clean learner at a low tier', () => {
   for (const tier of [1, 2, 3, 4])
     it(`key session T${tier}: a climb after the goal within the session (> 0), more than without the stretch`, () => {
