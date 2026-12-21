@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.246.0',
+    date: '2026-12-21',
+    en: ['Sight-reading now uses the same score as pieces: two bars per line on a phone, a bar pager on the review, early and late notes coloured', 'Dynamics written as words (dim., cresc.) stay as words; fingering and dynamics no longer overlap'],
+    he: ['קריאה מהדף משתמשת עכשיו באותו תווים כמו היצירות: שתי תיבות בשורה בטלפון, מעבר בין תיבות בסקירה, צלילים מוקדמים ומאוחרים צבועים', 'דינמיקה שכתובה במילים (dim., cresc.) נשארת במילים; אצבוע ודינמיקה כבר לא עולים זה על זה'],
+  },
+  {
     version: '0.245.1',
     date: '2026-12-21',
     en: ['Lessons: no more zero counts before you start; grid dictation and degree questions fit one screen'],
