@@ -13,6 +13,8 @@ import { TECHNIQUE_NAME, type Bi } from '../engine/library/schema';
 import type { NextWhy } from '../engine/piece/whatNext';
 import { MarksLegend, MarksStatus, type PieceMarkKind, type StatusSeg } from './PieceMarks';
 import type { Layer } from '../engine/piece/coach';
+import type { CreditCard } from '../engine/piece/creditCard';
+import { PieceCredit } from './PieceCredit';
 
 type Lang = 'en' | 'he';
 
@@ -88,7 +90,7 @@ function fullWords(layers: readonly Layer[], both: boolean, he: boolean): string
   return both ? (he ? `ריצה נקייה אחת, ${what}: שני הסימונים.` : `One clean run ${what}: both marks.`) : he ? `ריצה נקייה ${what}.` : `A clean run ${what}.`;
 }
 
-export function PieceDone({ lang, title, composer, tempo, target, mark = 'learned', both = false, marks = null, layers = ['orn'], open = null, onLayer, next, variants, kept, onOpen, onKeep, onContinue, onSummary }: {
+export function PieceDone({ lang, title, composer, tempo, target, mark = 'learned', both = false, credit = null, marks = null, layers = ['orn'], open = null, onLayer, next, variants, kept, onOpen, onKeep, onContinue, onSummary }: {
   lang: Lang;
   title: string;
   composer?: string;
@@ -99,6 +101,9 @@ export function PieceDone({ lang, title, composer, tempo, target, mark = 'learne
    *  clean); `both`: the one run earned both. */
   mark?: PieceMarkKind;
   both?: boolean;
+  /** Owner 2026-12-22: the credit card of the run that learned the piece (creditCardOf): the level it counts at and why, the
+   *  take card's own lines (PieceCredit, reasonSegs: one source). Null: a piece learned on opening, no run to name. */
+  credit?: CreditCard | null;
   /** The plan of a piece with a second-mark layer (ornaments, touch): both marks shown with their legend (null: none). */
   marks?: { done: boolean; full?: unknown } | null;
   /** SPEC-PIECE-TOUCH §5: the piece's layers (ornaments, touch) and what the second mark still needs (the status line). */
@@ -134,8 +139,9 @@ export function PieceDone({ lang, title, composer, tempo, target, mark = 'learne
           )}
         </p>
         <p className="pd-cele-line field-hint" data-piece-done-tempo={tempo}>
-          {played}. {full ? fullWords(layers, both, he) : he ? 'ריצה נקייה אחת של כל היצירה.' : 'One clean run of the whole piece.'}
+          {credit && tempo <= target ? null : <>{played}. </>}{full ? fullWords(layers, both, he) : he ? 'ריצה נקייה אחת של כל היצירה.' : 'One clean run of the whole piece.'}
         </p>
+        {credit && <PieceCredit card={credit} lang={lang} />}
         {marks && (
           <div className="pd-marks">
             <MarksStatus plan={marks} lang={lang} open={open} />
