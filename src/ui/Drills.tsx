@@ -327,12 +327,10 @@ import { xpV2Live } from '../engine/xp';
 import { getGradeTier, setGradeTier } from '../engine/drills/analyze';
 import { askAi } from '../cloud/ai';
 import { byEarDrill, chartOnlyHidden, chartStep, defaultChannel, hiddenHeard, READ_FAMILIES } from '../engine/drills/channel';
-import { LiveLeadSheet, TakeTranscript, txSourceOf, type SentPhrase, type TranscriptActions } from './ImprovTranscript';
+import { LiveLeadSheet, TakeTranscript, encoreSender, txSourceOf, usePhraseBook, type TranscriptActions } from './ImprovTranscript';
 import { txCredit } from '../engine/improv/transcript';
-import { encoreSend, homeOf, withKeys } from '../engine/improv/sendToEncore';
+import { encoreSrcOf } from '../engine/improv/sendToEncore';
 import type { CapturedNote } from '../engine/improv/stageMeasure';
-import { putMemoryTake } from '../engine/encore/takeSource';
-import { encoreHashFor } from './encoreBridge';
 import { aboveClosedTempo, channelOfMode, courseOfInstrument, fadeable, memoryOpenOf, READING_FAMILY, rhythmDrill, sightForToday, staffFade, type GateInput } from '../engine/channelPlan';
 import type { Fade } from '../engine/presentation'; // phase 6: channels, visible
 import { FadedScore } from './FadedScore';
@@ -507,7 +505,7 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
     return result ? (
       <TakeTranscript key={`${drill.itemId}:${result.captured?.length ?? 0}:${result.bpm}`} src={txSourceOf(drill)} notes={result.captured ?? NO_NOTES} bpm={result.bpm || bpm || drill.startBpm} lang={lang} actions={tx} credit={txCredit(result)} />
     ) : (
-      <LiveLeadSheet drill={drill} heard={heard ?? null} beat={beat} lang={lang} colours={txColours} onColours={setTxColours} />
+      <LiveLeadSheet src={txSourceOf(drill)} chart={drill.chart} heard={heard ?? null} beat={beat} lang={lang} colours={txColours} onColours={setTxColours} />
     );
   // SPEC-PRESENTATION-MODES §6: one renderer per mode, chosen by the take's mode only. After the take every mode shows
   // the staff with its marks (what happened), as the ear card's reveal always did.
@@ -955,17 +953,8 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
     phraseBook.current = settings.lickBook;
   }, [settings.lickBook]);
   const phraseSession = useRef(Date.now().toString(36));
-  // the improvisation transcript's Send to Encore: the phrase into the book (the ref first: Keys can follow at once)
-  const savePhraseToBook = (l: Lick) => {
-    const b = phraseBook.current ?? {};
-    phraseBook.current = { ...b, own: [...(b.own ?? []).filter((x) => x.id !== l.id), l] };
-    onSettings({ lickBook: phraseBook.current });
-  };
-  const dropPhraseFromBook = (id: string) => {
-    const b = phraseBook.current ?? {};
-    phraseBook.current = { ...b, own: (b.own ?? []).filter((x) => x.id !== id) };
-    onSettings({ lickBook: phraseBook.current });
-  };
+  // the improvisation transcript's Send to Encore: the phrase into the book (the one phrase-book hook, as in Play-along)
+  const txPhrases = usePhraseBook(settings.lickBook, onSettings, phraseBook);
   const phraseIdx = useRef(0);
   const vocabOn = view.k === 'vocab' || (view.k === 'run' && !!view.vocab);
   useEffect(() => onVocabMode?.(vocabOn), [vocabOn]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1394,7 +1383,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
         <DrillRun
           subW={subWOf(pianoGatesOf(settings, ds, items, starts)).subW}
           lickIds={lickPoolIds(items, settings.lickBook)}
-          phrases={{ save: (l) => savePhraseToBook(l), drop: (id) => dropPhraseFromBook(id) }}
+          phrases={txPhrases}
           onLeave={() => (queue?.length || (startToday && view.today) || view.block ? onBack() : leaveRun(view.from))}
           key={view.coach ? `coach:${view.coach.id}:${view.rk ?? ''}:${view.today ? 'today' : ''}` : 'run'}
           freshCoach={view.reopened && view.rk ? () => rebuildCoach(view.rk!) : undefined}
@@ -2923,29 +2912,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
           },
         }
       : {}),
-    ...(phrases && drill
-      ? {
-          onSend: (sel, notes, tbpm): SentPhrase | null => {
-            const pre = encoreSend(drill, notes, tbpm, sel, 'mem:pending');
-            if (!pre) return null;
-            const takeId = putMemoryTake(pre.take);
-            const e = encoreSend(drill, notes, tbpm, sel, takeId);
-            if (!e) return null;
-            const home = homeOf(drill).key;
-            phrases.save(e.lick);
-            return {
-              id: e.lick.id,
-              chords: e.chords,
-              key: home,
-              keepsOut: e.keepsOut,
-              twoHands: e.twoHands,
-              onKeys: (all) => phrases.save(withKeys(e.lick, all, home)),
-              onFix: () => (phrases.drop(e.lick.id), (location.hash = encoreHashFor(takeId, e.span))),
-              onNow: () => (location.hash = `#/encore/run/${e.lick.id}~${home}`),
-            };
-          },
-        }
-      : {}),
+    ...(phrases && drill?.goal.stage ? { onSend: encoreSender(encoreSrcOf(drill), phrases) } : {}),
   });
   // Hands-free (owner 2026-11-21, app-wide): a list of items (a path step, the workout, a level) moves on by itself too —
   // after a take, one line (spoken / shown), then again / slower / the next stage / the next item, no button. Pause

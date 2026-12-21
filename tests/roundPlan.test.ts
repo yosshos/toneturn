@@ -310,23 +310,25 @@ describe('rf-supply (§1.2): a round is served only when it can be completed now
   });
 });
 
-describe('rf-kind-route (M10): improv is unseen-blocks only from L2 with a block route', () => {
-  it('L1 → cold-takes; L2 with blockRoute → unseen-blocks; L2 without (keys without MIDI, guitar, bass, voice) → cold-takes', () => {
+describe('rf-kind-route (M10): improv is unseen-blocks only from L2 with a block route and a chart of the level', () => {
+  it('L1 → cold-takes; L3 with blockRoute → unseen-blocks; L2 and L6 have no chart (2026-12-21) → cold-takes; without a route (keys without MIDI, guitar, bass, voice) → cold-takes', () => {
     expect(roundKindOf('keys', 'improv', { t: 1, blockRoute: true })).toBe('cold-takes');
-    expect(roundKindOf('keys', 'improv', { t: 2, blockRoute: true })).toBe('unseen-blocks');
+    expect(roundKindOf('keys', 'improv', { t: 2, blockRoute: true })).toBe('cold-takes');
+    expect(roundKindOf('keys', 'improv', { t: 3, blockRoute: true })).toBe('unseen-blocks');
+    expect(roundKindOf('keys', 'improv', { t: 6, blockRoute: true })).toBe('cold-takes');
     for (const c of ['keys', 'guitar', 'bass', 'voice'] as const) expect(roundKindOf(c, 'improv', { t: 3, blockRoute: false })).toBe('cold-takes');
     expect(roundKindOf('keys', 'improv')).toBe('cold-takes');
     // every other area: unchanged by the route
     expect(roundKindOf('keys', 'reading', { t: 3, blockRoute: true })).toBe('fresh-items');
     expect(roundKindOf('keys', 'technique', { t: 3, blockRoute: true })).toBe('cold-takes');
   });
-  it('the planner serves the kind of THIS device: an improv row at L2 is blocks with a block route, drills without', () => {
-    const blocks = [{ level: 3, key: 2, tier: 2 }, { level: 4, key: 6, tier: 2 }, { level: 5, key: 10, tier: 3 }];
-    const row = { ...rowOf('improv', { level: 1, t: 2 }), round: { ...rowOf('improv', { level: 1, t: 2 }).round!, blocks } } as AreaRow;
+  it('the planner serves the kind of THIS device: an improv row at L3 is blocks with a block route, drills without', () => {
+    const blocks = [{ level: 4, key: 2, tier: 3 }, { level: 6, key: 6, tier: 3 }, { level: 4, key: 10, tier: 3 }];
+    const row = { ...rowOf('improv', { level: 2, t: 3 }), round: { ...rowOf('improv', { level: 2, t: 3 }).round!, blocks } } as AreaRow;
     const withRoute = nextRound([row], ctxOf({ route: { blockRoute: true } }), sess())!;
-    expect(withRoute).toMatchObject({ kind: 'unseen-blocks', t: 2 });
+    expect(withRoute).toMatchObject({ kind: 'unseen-blocks', t: 3 });
     expect(withRoute.items).toEqual(blocks.map((b) => ({ kind: 'block', ...b })));
-    expect(nextRound([row], ctxOf(), sess())).toMatchObject({ kind: 'cold-takes', t: 2 });
+    expect(nextRound([row], ctxOf(), sess())).toMatchObject({ kind: 'cold-takes', t: 3 });
   });
   it('the record keeps its kind on another device: the reader uses the stored kind, never the route', () => {
     const rec: RoundRecord = { ...PIANO_ROUNDS[0], area: 'improv', kind: 'unseen-blocks', t: 2 };

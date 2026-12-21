@@ -18,6 +18,30 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.248.0',
+    date: '2026-12-21',
+    en: ['Play-along now uses the improvisation screen: live lead sheet with a cursor, your line written out after the take, Send to Encore', 'Readable transcripts: laid-back playing written on the beat, swing or straight marked per phrase, grace notes drawn small', 'New rule from level 2 on blues: the blue third crushed into the major third'],
+    he: ['נגינה עם להקה עוברת למסך האלתור: לידשיט חי עם סמן, הליין נכתב בתווים אחרי הטייק, שליחה להדרן', 'תווים קריאים: נגינה מאחורי הפעמה נכתבת על הפעמה, סווינג או שמיניות ישרות מסומנים לכל משפט, צלילי חן קטנים', 'כלל חדש מרמה 2 בבלוז: הטרצה הבלוזית נמחצת אל הטרצה המז׳ורית'],
+  },
+  {
+    version: '0.247.2',
+    date: '2026-12-21',
+    en: ['Three new level 7 etudes: Czerny Op. 740 Nos. 5, 6 and 8', 'Piece coach: Pause and Resume are one button in one place', 'Piece coach: marks cleared on Pause stay cleared after Resume'],
+    he: ['שלושה אטיודים חדשים ברמה 7: צ׳רני אופוס 740 מס׳ 5, 6 ו־8', 'מאמן היצירות: השהיה והמשך הם כפתור אחד באותו מקום', 'מאמן היצירות: סימונים שנמחקו בהשהיה לא חוזרים אחרי המשך'],
+  },
+  {
+    version: '0.247.1',
+    date: '2026-12-21',
+    en: ['Improvisation charts sit at the level of their stage; a check never serves a chart above its level', 'New chart: secondary dominants chain, b9 b13 toward minor chords and 9 13 toward major', 'New optional rule from level 5: the altered scale on every dominant'],
+    he: ['מהלכי האלתור נמצאים ברמה של השלב שלהם; בדיקה לעולם לא מגישה מהלך מעל הרמה', 'מהלך חדש: שרשרת דומיננטות משניות, b9 b13 לקראת אקורד מינורי ו־9 13 לקראת מז׳ורי', 'כלל רשות חדש מרמה 5: סולם אלטרד על כל דומיננטה'],
+  },
+  {
+    version: '0.247.0',
+    date: '2026-12-21',
+    en: ['Promotion checks now come inside your practice session, cold and on random items', 'After a missed check the next try waits 2, then 3, then at most 4 practice sessions', 'A passed item stays passed once you play it clean in practice; the retry checks only the rest', 'A missed check shows three short lines: what missed, when it comes back, what to practise'],
+    he: ['בדיקות הקידום מגיעות עכשיו בתוך סשן התרגול, קרות ועל פריטים אקראיים', 'אחרי בדיקה שלא עברה, הניסיון הבא מחכה 2, אחר כך 3, ולכל היותר 4 סשני תרגול', 'פריט שעבר נשאר עובר אחרי שניגנתם אותו נקי בתרגול; הניסיון החוזר בודק רק את השאר', 'בדיקה שלא עברה מוצגת בשלוש שורות קצרות: מה פוספס, מתי חוזרת, ומה לתרגל'],
+  },
+  {
     version: '0.246.1',
     date: '2026-12-21',
     en: ['Two new level 5 etudes: Czerny Op. 849 No. 12 and Burgmuller La Tarentelle (Op. 100 No. 20)', 'Czerny Op. 849 No. 14: left-hand chords in bar 17 corrected'],

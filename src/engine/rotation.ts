@@ -269,7 +269,8 @@ export function bluesSpan(s: HarmonySpan, form: { kind: FormClass; tonic: number
 /**
  * The function of each chord from its neighbours and its local key (SPEC-RBI-ROTATION §1; keyAreas). A dominant is
  * filtered by the quality of the chord it resolves to a fifth down: a major target → V-maj, a minor or
- * half-diminished one → V-min, another dominant (a secondary dominant, D7 → G7) → V-sec; any other dominant is
+ * half-diminished one → V-min, another dominant (a secondary dominant, D7 → G7) → V-sec, or V-min when that dominant
+ * stands on a minor degree of the local key (E7 → A7 in C: V/vi); any other dominant is
  * non-resolving (V-free). A chord held over several spans takes its target from the next different chord.
  * A minor seventh followed by a dominant a fourth up is a ii (Dorian) wherever it sits (Levine, The Jazz Theory Book: every ii–V is a
  * ii–V); otherwise by its degree in the local key: major → iii (Phrygian), vi (Aeolian), iv (the borrowed iv m7,
@@ -304,7 +305,14 @@ export function harmonyOf(spans: ChordSpan[], tonic: number, meter = 4): Harmony
       if (form.kind === 'blues' && !inIIV && (rel === 0 || rel === 5 || rel === 7)) fn = rel === 0 ? 'I7' : rel === 5 ? 'IV7' : 'V7';
       // a blues: a dominant falling a fifth into the blues I7 resolves to the tonic (V → I), not to "another dominant"
       else if (form.kind === 'blues' && toNext === 5 && next!.root === form.tonic && (nq === 'dom' || nq === 'maj')) fn = 'V-maj';
-      else if (toNext === 5) fn = nq === 'm7' || nq === 'mtonic' || nq === 'hd7' ? 'V-min' : nq === 'dom' || nq === 'sus' ? 'V-sec' : nq === 'maj' ? 'V-maj' : 'V-free';
+      else if (toNext === 5) {
+        // a dominant resolving to another dominant is a secondary dominant of what that chord IS in the key (owner
+        // 2026-12-08 dominant tensions, 2026-12-21): toward a minor degree (ii, iii, vi; a minor key's i and iv) it is a V-min
+        // (♭9 ♭13), toward a major one (V, IV) a V-sec (9 13)
+        const tdeg = mod(next!.root - key.tonic);
+        const minorTarget = key.minor ? tdeg === 0 || tdeg === 5 : tdeg === 2 || tdeg === 4 || tdeg === 9;
+        fn = nq === 'm7' || nq === 'mtonic' || nq === 'hd7' ? 'V-min' : nq === 'dom' || nq === 'sus' ? (minorTarget ? 'V-min' : 'V-sec') : nq === 'maj' ? 'V-maj' : 'V-free';
+      }
       else fn = 'V-free';
     } else if (q === 'm7') {
       if (toNext === 5 && nq === 'dom') fn = 'ii';

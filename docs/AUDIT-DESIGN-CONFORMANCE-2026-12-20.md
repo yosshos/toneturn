@@ -212,7 +212,7 @@ Imported once in `src/main.tsx`, right before `studio.css` (where the studio tok
 | Group | Tokens | Values |
 |---|---|---|
 | Radius | `--radius-xs` `-sm` `-md` `-lg` `-xl` `-2xl` `-3xl` `-sheet` `-pill` | 3, 8, 10, 12, 14, 16, 20, 22, 999 px |
-| Type size | `--fs-2xs` `-xs` `-caption` `-sm` `-md` `-base` `-lg` `-xl` `-2xl` `-title` `-3xl` | 11, 12, 12.8, 13, 14, 15, 16, 18, 20, 26.4, 34 px (in rem) |
+| Type size | `--fs-2xs` `-xs` `-caption` `-sm` `-md` `-base` `-lg` `-xl` `-2xl` `-title` `-3xl` | rem on the 18 px root, rendered 12.4, 13.5, 14.4, 14.6, 15.8, 16.9, 18, 20.3, 22.5, 29.7, 38.3 px (relabelled 2026-12-21: the first labels assumed a 16 px root; no size changed) |
 | Type weight | `--fw-regular` `-medium` `-semibold` `-title` `-bold` | 400, 500, 600, 650, 700 |
 | Line height | `--lh-none` `-tight` `-snug` `-normal` `-relaxed` | 1, 1.2, 1.3, 1.35, 1.45 |
 | Space | `--space-0` … `--space-11` | 0, 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28 px |

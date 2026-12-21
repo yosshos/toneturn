@@ -20,6 +20,7 @@ import { drillInst } from './tierBounds';
 import { constraintName } from '../improv/stageMeasure';
 import { tfOffered, type TfState } from '../improv/timeFeel';
 import { subAxisFrom } from './pairMatrix';
+import { IMPROV_LEVELS } from '../charts';
 
 export type AxisClass = 'parameter' | 'organisation' | 'material' | 'progression' | 'memory' | 'constraint';
 export type AxisId =
@@ -133,14 +134,16 @@ export const axisVarSuffix = (v: AxisVar): string => (v.kind === 'con' ? `:con-$
 export type ConId =
   | 'steps' | 'thirds' | 'fourths' | 'skip-step' | 'skip-step-rev' | 'arpeggio'
   | 'block-triads' | 'block-7ths' | 'dyad-3rds' | 'dyad-6ths' | 'dyad-4ths' | 'dyad-mixed' | 'inversions'
-  | 'density' | 'duty-chrom' | 'duty-enc' | 'duty-lick' | 'colour'
+  | 'density' | 'duty-chrom' | 'duty-enc' | 'duty-lick' | 'colour' | 'alt-all'
   // SPEC-VARIATION-STEPS §9–§10
   | 'reg-top' | 'reg-low' | 'reg-switch' | 'reg-octave' | 'reg-wide'
   | 'pool-ct' | 'pool-37' | 'pool-three' | 'target-3' | 'one-note' | 'space-rest' | 'space-call' | 'seq-chords'
   | 'dyn-p' | 'dyn-f' | 'dyn-cresc' | 'dyn-accent-off' | 'tf-behind' | 'tf-ahead' | 'tf-centre'
   // SPEC-IMPROV-FOLD §14 (owner 2026-12-20): the hands
-  | 'lh-line' | 'hands-8ve' | 'hands-6th' | 'hands-10th';
-export type ConSlot = 'line' | 'texture' | 'density' | 'duty' | 'mode' | 'range' | 'pool' | 'target' | 'touch' | 'feel';
+  | 'lh-line' | 'hands-8ve' | 'hands-6th' | 'hands-10th'
+  // SPEC-IMPROV-FOLD §15.4 (owner 2026-12-21): ornaments from playing
+  | 'orn-blue';
+export type ConSlot = 'line' | 'texture' | 'density' | 'duty' | 'mode' | 'range' | 'pool' | 'target' | 'touch' | 'feel' | 'ornament';
 export interface Constraint {
   id: ConId;
   /** The rule card that measures it (ruleCards.ts). */
@@ -176,6 +179,10 @@ export const CONSTRAINTS: readonly Constraint[] = [
   C('duty-lick', 'lick-every-4', 'approach', 'duty', 5),
   // a mode constraint: the colour notes of the scale shown over each dominant / tonic span (never on a Harris stage)
   C('colour', 'colour-notes', 'colour', 'mode', 4),
+  // the altered scale on EVERY dominant (owner 2026-12-21): easier than switching between two or three dominant scales by
+  // function, so it opens where the altered scale is first taught — the rotation's tier 2 (stageGen rotTierOf: Level 5; menus
+  // V-maj / V-min `altered`, min 2) and stage 5a's G7alt — and not at the chain's Level 7. An extra rule, never the stage's own
+  C('alt-all', 'mm-alt', 'colour', 'mode', 5),
   // SPEC-VARIATION-STEPS §9 (owner 2026-12-14): the next pack. The min counts are guesses calibrated in shadow (§15.17).
   C('reg-top', 'reg-top', 'register', 'range', 2, undefined, 8),
   C('reg-low', 'reg-low', 'register', 'range', 2, undefined, 8),
@@ -206,6 +213,11 @@ export const CONSTRAINTS: readonly Constraint[] = [
   C('hands-8ve', 'hands-8ve', 'hand-interval', 'texture', 4, undefined, 8),
   C('hands-6th', 'hands-6th', 'hand-interval', 'texture', 5, undefined, 8),
   C('hands-10th', 'hands-10th', 'hand-interval', 'texture', 5, undefined, 8),
+  // SPEC-IMPROV-FOLD §15.4 (owner 2026-12-21): the blue third crushed into the major third, on the blues stages from L2 (the
+  // first blues, 2a; the blues returns at L3 and L4). Judged by quality (each attempt crushed or not), no count per bars;
+  // scored from two attempts. The bebop grace (a chromatic grace from below into a chord tone on a strong beat, ~L5) is
+  // detected (ruleCards bopGraces) but has no row until its source is verified.
+  C('orn-blue', 'blue-crush', 'ornaments', 'ornament', 2, undefined, 2),
 ];
 /** The space constraints: their take's goal lifts the stage's thin-bar and longest-gap measures for the rest they ask
  *  (stageMeasure restBars / restGap: the constraint item's goal only, never the plain stage's frozen pass rule). */
@@ -242,6 +254,8 @@ export function conFits(a: Constraint, b: Constraint): boolean {
   if (has('target') && (has('texture') || (has('pool') && other('target').id === 'pool-three'))) return false;
   // space distorts the on-beat sample; a block chord has one velocity per hand
   if (has('feel') && has('density')) return false;
+  // a crushed blue third is a note outside a chord-tone pool, and a texture has no single line to ornament
+  if (has('ornament') && (has('pool') || has('texture'))) return false;
   if (has('touch') && has('texture') && /^block-/.test(other('touch').id)) return false;
   // §14: the left hand's line leaves the right hand silent (no texture); the line in both hands keeps no register rule
   if (a.id === 'lh-line' || b.id === 'lh-line') return !has('texture');
@@ -270,7 +284,14 @@ export function conInputOk(c: Constraint, o: ConInputs): boolean {
 /** The constraints open on a stage take: by the stage's level; never a mode constraint on a Harris stage (owner: Harris
  *  takes no modes); the colour notes only where the take has colour spans; the lick duty only with a lick pool; a
  *  texture only once the plain stage is acquired (REVIEW §5.4 rule of thumb: never block reading the chart first). */
-export function constraintsFor(g: { level: number; colour?: unknown[]; split?: number; checks?: readonly string[] }, o: { harris: boolean; licks?: boolean; acquired?: boolean } & ConInputs): Constraint[] {
+/** A blues form: at least half of its beats on dominant 7th chords (a major 3rd and a minor 7th over the root). */
+export const bluesForm = (scales: readonly { beats: number; root: number; cts: readonly number[] }[] | undefined): boolean => {
+  if (!scales?.length) return false;
+  const all = scales.reduce((a, s) => a + s.beats, 0);
+  const dom = scales.filter((s) => s.cts.some((pc) => (((pc - s.root) % 12) + 12) % 12 === 4) && s.cts.some((pc) => (((pc - s.root) % 12) + 12) % 12 === 10)).reduce((a, s) => a + s.beats, 0);
+  return all > 0 && dom / all >= 0.5;
+};
+export function constraintsFor(g: { level: number; colour?: unknown[]; split?: number; checks?: readonly string[]; scales?: readonly { beats: number; root: number; cts: readonly number[] }[] }, o: { harris: boolean; licks?: boolean; acquired?: boolean } & ConInputs): Constraint[] {
   return CONSTRAINTS.filter((c) => {
     if (g.level < c.from || (c.to !== undefined && g.level > c.to)) return false;
     if (c.slot === 'mode' && (o.harris || !g.colour?.length)) return false;
@@ -280,6 +301,8 @@ export function constraintsFor(g: { level: number; colour?: unknown[]; split?: n
     if (c.id === 'reg-low' && g.split !== undefined && g.split > 60) return false;
     // the hand rules lay out the stage's left-hand part (freeLeftHand); never on a quick study (its given bars are written)
     if (HAND_CONS.includes(c.id) && g.checks?.includes('given')) return false;
+    // the blue third is a blues device: only where most of the form is dominant chords
+    if (c.id === 'orn-blue' && !bluesForm(g.scales)) return false;
     return conInputOk(c, o);
   });
 }
@@ -316,7 +339,24 @@ export function pickableRules(d: Drill, o: { licks: boolean; acquired?: boolean 
   const g = p.goal.stage;
   if (!g) return [];
   const harris = p.goal.improv?.cards.includes('harris') ?? false;
-  return constraintsFor(g, { ...o, harris, bpm: o.bpm ?? p.startBpm }).map((c) => c.id);
+  return pickableFor(g, { ...o, harris, bpm: o.bpm ?? p.startBpm });
+}
+/** The one gate of the pickable rules, on a goal (Drills' stage take, Play-along's chart): the constraints open by level,
+ *  form and the learner's `acquired`. */
+export function pickableFor(g: Parameters<typeof constraintsFor>[0], o: Parameters<typeof constraintsFor>[1]): ConId[] {
+  return constraintsFor(g, o).map((c) => c.id);
+}
+/** Play-along's rules panel on the same gate: a chart from an improvisation level at its tier, a free chart at the top
+ *  level (L8); never Harris. */
+export function pickableForChart(levelId: string | undefined, scales: Parameters<typeof constraintsFor>[0]['scales'], acquired: boolean): ConId[] {
+  const tier = IMPROV_LEVELS.find((l) => l.id === levelId)?.level ?? 8;
+  return pickableFor({ level: tier, scales }, { harris: false, acquired });
+}
+/** A rule card in a free rules list (Play-along's rules panel): the card of a learner-gated constraint (a texture, an
+ *  ornament, a hand rule) only where pickableFor opens it; a card no constraint gates, as before. */
+export function cardPickable(card: string, open: readonly ConId[]): boolean {
+  const gated = CONSTRAINTS.filter((c) => c.card === card && (c.slot === 'texture' || c.slot === 'ornament' || HAND_CONS.includes(c.id)));
+  return !gated.length || gated.some((c) => open.includes(c.id));
 }
 /** The learner's pick (owner 2026-12-20: the rule that counts is the stage's; the learner chooses the extra rules only):
  *  the plain stage under exactly these constraints, kept only where open and fitting together (in the picked order). */

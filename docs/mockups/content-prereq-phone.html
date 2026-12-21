@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>מוקאפ: כללים סגורים, ללמוד ליק, מבחן רמה באלתור</title>
+<style>
+/* viewer chrome: the same as docs/mockups/piece-coach-harvest-phone.html */
+html,body{margin:0;background:#17102a;color:#f3eeff;font-family:system-ui,'Segoe UI',Arial,sans-serif;}
+.cap{position:sticky;top:0;z-index:5;background:#1e1033;padding:10px 14px;font-size:15px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cap b{font-variant-numeric:tabular-nums;color:#cbbfe6;font-weight:600;margin-inline-end:8px;}
+main{padding-bottom:96px;}
+.nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(23,16,42,.94);z-index:6;}
+.nav button{flex:1;height:60px;border-radius:16px;border:1px solid #44365f;background:#33274b;color:#fff;font:inherit;font-size:19px;font-weight:600;}
+.nav button.next{background:#6d28d9;border-color:#6d28d9;}
+.nav button:disabled{opacity:.35;}
+html[dir=ltr] .nav{flex-direction:row-reverse;}
+.stage{width:100%;display:flex;justify-content:center;}
+.fit{width:390px;height:844px;transform-origin:top center;}
+
+/* ───── the app, on the tokens (src/tokens.css light, src/kit.css) ───── */
+.ph{
+  --bg:#fbf8ff;--bg-2:#f5f0fc;--card:#ffffff;--ink:#1e1033;--ink-soft:#3b2a5c;--ink-dim:#66597d;--line:#ebe4f5;--line-strong:#ddd3ec;
+  --tonal:#efe7ff;--tonal-ink:#6d28d9;--c2-acc:#6d28d9;--c2-acc-ink:#ffffff;--c2-soft:#efe7ff;--switch-on:#6d28d9;--knob:#ffffff;
+  --shadow-knob:0 1px 3px rgba(30,16,51,.25);
+  --fb-right:#088577;--fb-right-text:#0a6e63;--fb-right-soft:#e3f7f4;--fb-wrong:#d6304f;--fb-wrong-text:#b4213f;--fb-wrong-soft:#fbe4e8;
+  --fb-almost:#c27c00;--fb-almost-text:#8a5200;--fb-almost-soft:#fdf0d6;--staff-line:#e2d8f4;
+  --radius-md:10px;--radius-lg:12px;--radius-xl:14px;--radius-2xl:16px;--radius-sheet:22px;--radius-pill:999px;
+  --fs-xs:.75rem;--fs-sm:.8125rem;--fs-md:.875rem;--fs-base:.9375rem;--fs-lg:1rem;--fs-xl:1.125rem;--fs-title:1.65rem;
+  width:390px;height:844px;position:relative;overflow:hidden;background:var(--bg);color:var(--ink);
+  font-family:'Rubik Variable','Rubik',system-ui,'Segoe UI',Arial,sans-serif;font-size:16px;line-height:1.35;box-sizing:border-box;
+}
+.ph *{box-sizing:border-box;}
+.ph[dir=ltr]{text-align:left;}
+.top{display:flex;align-items:center;gap:8px;padding:12px 14px 6px;}
+.ib{width:36px;height:36px;display:inline-grid;place-items:center;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink-soft);flex:none;}
+.top h1{margin:0;font-size:1.15rem;font-weight:600;line-height:1.25;}
+.top small{display:block;color:var(--ink-dim);font-size:var(--fs-sm);font-weight:400;}
+.pad{padding:4px 14px;}
+.k-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 10px;}
+.plan{background:var(--c2-soft);border:0;}
+.lbl{display:block;color:var(--c2-acc);font-size:var(--fs-sm);font-weight:500;margin-bottom:2px;}
+.k-card h3{margin:0 0 4px;font-size:var(--fs-xl);font-weight:600;line-height:1.3;}
+.dim{color:var(--ink-dim);font-size:var(--fs-sm);line-height:1.4;}
+.k-rows{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:2px 12px;margin:0 0 10px;}
+.k-row{display:flex;align-items:center;gap:12px;min-height:52px;padding:10px 2px;border-bottom:1px solid var(--line);}
+.k-row:last-child{border-bottom:0;}
+.k-row-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+.k-row-tx b{font-weight:500;font-size:var(--fs-base);line-height:1.3;}
+.k-row-tx small{color:var(--ink-dim);font-size:var(--fs-sm);line-height:1.35;}
+.chev{color:var(--ink-dim);flex:none;}
+.k-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;font-family:inherit;font-weight:500;white-space:nowrap;min-width:max-content;line-height:1.1;}
+.k-sm{height:32px;padding:0 12px;font-size:14px;border-radius:10px;}
+.k-md{height:40px;padding:0 16px;font-size:15px;border-radius:12px;}
+.k-lg{height:48px;padding:0 20px;font-size:16px;border-radius:14px;}
+.k-xl{height:56px;padding:0 22px;font-size:18px;border-radius:16px;}
+.k-primary{background:var(--c2-acc);color:var(--c2-acc-ink);}
+.k-tonal{background:var(--c2-soft);color:var(--c2-acc);}
+.k-ghost{background:none;color:var(--c2-acc);}
+.k-block{display:flex;width:100%;}
+.k-pill{font-size:.75rem;font-weight:500;color:var(--c2-acc);background:var(--c2-soft);border-radius:99px;padding:2px 9px;white-space:nowrap;line-height:1.4;}
+.pill-n{color:var(--ink-soft);background:var(--bg-2);}
+/* sheet */
+.dimpg{position:absolute;inset:0;}
+.scrim{position:absolute;inset:0;background:rgba(10,4,20,.45);}
+.k-sheet{position:absolute;left:0;right:0;bottom:0;height:88%;display:flex;flex-direction:column;background:var(--bg);border-radius:22px 22px 0 0;padding:8px 16px 12px;}
+.k-grab{display:block;width:36px;height:4px;border-radius:2px;background:var(--line-strong);margin:0 auto 6px;}
+.k-sheet-hd{display:flex;align-items:center;gap:8px;margin:2px 0 8px;}
+.k-sheet-hd h2{flex:1;font:500 1.125rem/1.3 inherit;margin:0;font-family:inherit;}
+.k-sheet-body{flex:1;min-height:0;overflow:hidden;position:relative;}
+.k-sheet-act{display:flex;flex-direction:column;gap:6px;padding-top:12px;border-top:1px solid var(--line);margin-top:8px;}
+.fadetop{position:absolute;top:0;left:0;right:0;height:22px;background:linear-gradient(var(--bg),rgba(251,248,255,0));z-index:1;}
+.scrolled{margin-top:-6px;}
+/* toggle */
+.k-toggle{display:flex;align-items:center;gap:12px;min-height:44px;padding:4px 0;font-weight:500;}
+.k-switch{position:relative;flex:none;width:44px;height:26px;border-radius:999px;background:var(--line-strong);}
+.k-switch::after{content:'';position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:var(--knob);box-shadow:var(--shadow-knob);}
+.k-switch.on{background:var(--switch-on);}
+.k-switch.on::after{inset-inline-start:21px;}
+.k-toggle-tx{display:flex;flex-direction:column;min-width:0;}
+.k-toggle-tx b{font-weight:500;font-size:var(--fs-base);}
+.k-toggle-tx small{font-size:var(--fs-sm);font-weight:400;color:var(--ink-dim);line-height:1.35;}
+.opt{border-bottom:1px solid var(--line);padding:2px 0;}
+.field-hint{color:var(--ink-dim);font-size:var(--fs-sm);margin:6px 0 2px;}
+/* NEW: the closed group (A.4) */
+.closed{margin-top:10px;border:1px dashed var(--line-strong);border-radius:16px;padding:10px 12px;background:var(--card);}
+.closed .lv{display:flex;align-items:center;gap:8px;}
+.closed .lv b{font-size:var(--fs-base);font-weight:600;}
+.closed .names{color:var(--ink-soft);font-size:var(--fs-sm);line-height:1.4;margin:3px 0 8px;}
+.closed .lockic{color:var(--ink-dim);flex:none;}
+/* NEW: the lick list (A.3) */
+.lk-h{font-size:var(--fs-sm);color:var(--ink-dim);font-weight:500;margin:8px 0 2px;}
+.lk{display:flex;align-items:center;gap:10px;min-height:46px;padding:6px 0;border-bottom:1px solid var(--line);}
+.lk:last-child{border-bottom:0;}
+.radio{width:22px;height:22px;border-radius:50%;border:2px solid var(--line-strong);flex:none;position:relative;background:var(--card);}
+.radio.on{border-color:var(--c2-acc);}
+.radio.on::after{content:'';position:absolute;inset:4px;border-radius:50%;background:var(--c2-acc);}
+.lk .tx{flex:1;min-width:0;display:flex;flex-direction:column;}
+.lk .tx b{font-weight:500;font-size:var(--fs-md);line-height:1.3;}
+.lk .tx small{font-size:var(--fs-xs);color:var(--ink-dim);}
+.lk .nodot{width:22px;flex:none;}
+/* staff + feedback */
+.score{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 6px;margin:0 0 10px;}
+.k-fb{display:grid;gap:2px;min-height:56px;align-content:center;padding:8px 14px;border-radius:14px;margin:0 0 10px;}
+.k-fb-right{background:var(--fb-right-soft);}
+.k-fb-almost{background:var(--fb-almost-soft);}
+.k-fb-line{display:flex;align-items:center;gap:10px;}
+.k-fb-line b{flex:1;font-size:var(--fs-xl);font-weight:700;line-height:1.25;}
+.k-fb small{color:var(--ink-soft);font-size:var(--fs-sm);}
+.mk{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff;}
+.legend{display:flex;gap:14px;align-items:center;font-size:var(--fs-xs);color:var(--ink-dim);padding:2px 8px 0;}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:4px;vertical-align:-1px;}
+.steps{margin:0 0 10px;padding:0;list-style:none;}
+.steps li{display:flex;gap:10px;align-items:center;padding:6px 0;font-size:var(--fs-base);}
+.steps .n{width:24px;height:24px;border-radius:50%;background:var(--c2-soft);color:var(--c2-acc);display:grid;place-items:center;font-size:var(--fs-sm);font-weight:600;flex:none;}
+.steps .n.done{background:var(--fb-right);color:#fff;}
+.chart{direction:ltr;display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card);margin:0 0 10px;}
+.chart span{padding:12px 6px;font-weight:600;font-size:var(--fs-base);border-inline-end:1px solid var(--line);border-bottom:1px solid var(--line);text-align:left;}
+.chart span:nth-child(4n){border-inline-end:0;}
+.chart span:nth-last-child(-n+4){border-bottom:0;}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 0;}
+.rulebox{background:var(--bg-2);border-radius:12px;padding:10px 12px;margin:10px 0 0;}
+.rulebox .lbl{color:var(--ink-dim);}
+.rulebox b{font-weight:600;}
+.foot{position:absolute;left:0;right:0;bottom:0;padding:12px 14px 16px;border-top:1px solid var(--line);background:var(--bg);display:flex;flex-direction:column;gap:6px;}
+.meta{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px;}
+.row2{display:flex;gap:8px;}
+</style></head><body>
+<div class="cap" id="cap"></div>
+<main id="m"><div class="stage"><div class="fit" id="fit"></div></div></main>
+<div class="nav"><button id="next" class="next"></button><button id="prev"></button></div>
+<script>
+// ───────── copy (EN / HE). Spec keys from SPEC-CONTENT-PREREQ §A.4 table are marked [spec]. ─────────
+const T = {
+  he: {
+    stage: 'ii–V–i במינור עם כיתורים', ruleCounts: 'הכלל (נספר לרמה)', choose: 'לבחור', extra: 'כללים נוספים לטייק הזה (ניסיון, לא משפיע על התוצאה)',
+    pickTitle: 'כללים נוספים לטייק הזה', auto: 'נבחרים בשבילכם', autoHint: 'האפליקציה בוחרת, ומחליפה בכל טייק.', open: 'פתוחים ברמה שלכם', done: 'סיום', example: 'דוגמה',
+    closedLevel: (n) => `נפתח ברמה ${n}`, /* [spec] closed.level */ closedTest: 'מבחן רמה באלתור', /* [spec] closed.test */
+    closedWhy: 'הם מעל הרמה שלכם בבניית קווים. אם אתם כבר מנגנים שם, מבחן הרמה יפתח אותם.',
+    andMore: (n) => (n === 1 ? 'ועוד אחד' : `ועוד ${n}`),
+    lick: 'איזה ליק', mine: 'שלי', libTo: (n) => `מהספרייה, עד רמה ${n}`, learn: 'ללמוד את הליק (כדקה)', /* [spec] lick.learn */ moreLicks: (n) => `עוד ${n} ליקים מהספרייה`,
+    practised: 'תרגלתם', fromTest: 'ממבחן הרמה', /* [spec] lick.available */
+    learnTitle: 'ללמוד את הליק', inKey: 'בסולם', listen: 'להאזין', play: 'לנגן',
+    s1: 'להאזין לליק', s2: 'לנגן אותו פעם אחת, בלי טמפו', s3: 'טייק נקי אחד מוסיף אותו לליקים שלכם',
+    untimed: 'בלי טמפו ובלי ספירה: בקצב שלכם.', takeOf: (a, b) => `טייק ${a} מתוך ${b}`,
+    added: 'נקי. נוסף לליקים שלכם', addedSub: 'הוא כבר נבחר ל"ליק כל 4 תיבות".', back: 'חזרה לכללים',
+    almost: 'עוד לא: 2 צלילים לא נכונים בתיבה 2', almostSub: '12 מתוך 14 צלילים נכונים, צריך את כולם. עוד ניסיון אחד.', again: 'עוד טייק',
+    right: 'נכון', wrong: 'לא נכון',
+    improv: 'אלתור', offerLbl: 'מבחן רמה באלתור', offerH: 'כבר מאלתרים ברמה גבוהה יותר?',
+    offerTx: 'חלק מהכללים והליקים נפתחים רק ברמות שמעל הרמה שלכם. המבחן מוצא את הרמה שלכם ופותח את כל מה שעד אליה.',
+    offerMeta: ['4–6 טייקים', 'כ־10 דקות', 'בלי שעון'], start: 'להתחיל את המבחן', notNow: 'לא עכשיו',
+    lines: 'בניית קווים', vocab: 'אוצר מילים', studio: 'סטודיו האלתור', studioHint: 'לאלתר חופשי על מהלך', level: (n) => `רמה ${n}`,
+    testTitle: 'מבחן רמה באלתור', check: (a, b) => `בדיקה ${a} מתוך כ־${b}`, choruses: '2 סבבים',
+    ruleNow: 'הכלל בבדיקה הזאת', encName: 'כיתור של צליל אקורד', encHow: 'פעם בכל 4 תיבות: כיתור (צלילים מעל ומתחת) אל צליל אקורד על הפעמה.',
+    testNote: 'טייק אחד לכל בדיקה. מה שלא הולך, ממשיכים הלאה. אין שעון למבחן.', pause: 'לעצור ולהמשיך אחר כך',
+    prev: 'הקודם', next: 'הבא',
+  },
+  en: {
+    stage: 'Minor ii–V–i with enclosures', ruleCounts: 'The rule (counts toward your level)', choose: 'Choose', extra: 'This take’s extra rules (trial, not graded)',
+    pickTitle: 'Extra rules for this take', auto: 'Chosen for you', autoHint: 'The app picks them, rotating each take.', open: 'Open at your level', done: 'Done', example: 'Example',
+    closedLevel: (n) => `Opens at level ${n}`, closedTest: 'Improvisation level test',
+    closedWhy: 'They are above your Lines level. If you already play there, the level test opens them.',
+    andMore: (n) => `and ${n} more`,
+    lick: 'Which lick', mine: 'Mine', libTo: (n) => `From the library, up to level ${n}`, learn: 'Learn this lick (~1 min)', moreLicks: (n) => `${n} more library licks`,
+    practised: 'Practised', fromTest: 'From your level test',
+    learnTitle: 'Learn this lick', inKey: 'in', listen: 'Listen', play: 'Play',
+    s1: 'Listen to the lick', s2: 'Play it once, no tempo', s3: 'One clean take adds it to your licks',
+    untimed: 'No tempo, no count-in: at your own pace.', takeOf: (a, b) => `Take ${a} of ${b}`,
+    added: 'Clean. Added to your licks', addedSub: 'It is already picked for "A lick every 4 bars".', back: 'Back to the rules',
+    almost: 'Not yet: 2 notes off in bar 2', almostSub: '12 of 14 notes right, all are needed. One more try.', again: 'Another take',
+    right: 'Right', wrong: 'Wrong',
+    improv: 'Improvisation', offerLbl: 'Improvisation level test', offerH: 'Already improvising at a higher level?',
+    offerTx: 'Some rules and licks open only above your level. The test finds your level and opens everything up to it.',
+    offerMeta: ['4–6 takes', 'about 10 min', 'no clock'], start: 'Start the test', notNow: 'Not now',
+    lines: 'Lines', vocab: 'Vocabulary', studio: 'Improvisation studio', studioHint: 'Improvise freely over a chart', level: (n) => `Level ${n}`,
+    testTitle: 'Improvisation level test', check: (a, b) => `Check ${a} of about ${b}`, choruses: '2 choruses',
+    ruleNow: 'The rule in this check', encName: 'Enclose a chord tone', encHow: 'Once every 4 bars: an enclosure (notes above and below) into a chord tone on the beat.',
+    testNote: 'One take per check. What does not go, you move on from. The test has no clock.', pause: 'Stop and continue later',
+    prev: 'Back', next: 'Next',
+  },
+};
+// real rule cards (src/engine/ruleCards.ts): name + how
+const R = {
+  steps: { he: ['רק צעדים', 'כל מעבר הוא חצי טון או טון.'], en: ['Steps only', 'Every move is a half or whole step.'] },
+  btri: { he: ['רק אקורדים בבת אחת', 'יד ימין: כל הקשה אקורד של 3 צלילים ומעלה, כולם צלילי אקורד.'], en: ['Block chords only', 'Right hand: every onset a chord of 3 notes or more, all chord tones.'] },
+  b7: { he: ['רק ספטאקורדים', 'יד ימין: כל הקשה אקורד עם הטרצה והספטימה, כולם צלילי אקורד.'], en: ['Seventh chords only', 'Right hand: every onset a chord with its 3rd and 7th, all chord tones.'] },
+  d3: { he: ['יד ימין בטרצות', 'כל הקשה שני צלילים בטרצה, שניהם בסולם.'], en: ['Right hand in 3rds', 'Every onset two notes a 3rd apart, both in the scale.'] },
+  d6: { he: ['יד ימין בסקסטות', 'כל הקשה שני צלילים בסקסטה, שניהם בסולם.'], en: ['Right hand in 6ths', 'Every onset two notes a 6th apart, both in the scale.'] },
+  d4: { he: ['יד ימין בקוורטות', 'כל הקשה שני צלילים בקוורטה זכה, שניהם בסולם.'], en: ['Right hand in 4ths', 'Every onset two notes a perfect 4th apart, both in the scale.'] },
+  dm: { he: ['יד ימין בצמדים מעורבים', 'כל הקשה שני צלילים, בטרצה, קוורטה או סקסטה, שניהם בסולם; לפחות שניים מהם.'], en: ['Right hand in mixed dyads', 'Every onset two notes, a 3rd, 4th or 6th apart, both in the scale; at least two of them.'] },
+  inv: { he: ['רק היפוכים', 'אקורדים ביד ימין: כל אחד מתחיל מצליל אקורד אחר מהקודם, וכל המצבים מופיעים.'], en: ['Inversions only', 'Right-hand chords: each starts on another chord tone than the last, and every position comes in.'] },
+  enc: { he: ['כיתור של צליל אקורד', 'פעם בכל 4 תיבות: כיתור (צלילים מעל ומתחת) אל צליל אקורד על הפעמה.'], en: ['Enclose a chord tone', 'Once every 4 bars: an enclosure (notes above and below) into a chord tone on the beat.'] },
+  lick: { he: ['ליק כל 4 תיבות', 'בכל 4 תיבות שאתם מנגנים בהן, אחד מהליקים שלכם מעל האקורד שלו (בכל סולם, מדויק או בשינוי).'], en: ['A lick every 4 bars', 'In every 4 bars you play in, one of your licks over its chord (any key, exact or varied).'] },
+};
+// real library licks (src/engine/licks.ts); flat/sharp signs each in their own isolate
+const LK = {
+  majArp: { he: 'ארפג׳ים שמתחברים', en: 'Arpeggios that connect' },
+  majBebop: { he: 'סולם ביבופ דרך האקורדים', en: 'Bebop scale through the changes' },
+  majEnc: { he: 'להקיף כל טרצה', en: 'Enclose every 3rd' },
+  minArp: { he: 'ארפג׳ים במינור עם ה־<bdi dir="ltr">♭9</bdi>', en: 'Minor arpeggios with the ♭9' },
+  minEnc: { he: 'להקיף את הטרצה של <bdi dir="ltr">V</bdi>', en: 'Enclose the 3rd of V' },
+};
+const OWN = { he: ['משפט מ־<bdi dir="ltr">Encore</bdi>, 14.12', 'משפט מ־<bdi dir="ltr">Encore</bdi>, 18.12'], en: ['Encore phrase, 14 Dec', 'Encore phrase, 18 Dec'] };
+
+// ───────── small builders ─────────
+const ic = {
+  back: (rtl) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${rtl ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6'}"/></svg>`,
+  chev: (rtl) => `<svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${rtl ? 'M15 6l-6 6 6 6' : 'M9 6l6 6-6 6'}"/></svg>`,
+  x: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>`,
+  lock: `<svg class="lockic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`,
+  play: `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`,
+  ear: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>`,
+  check: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>`,
+  tri: `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4l9 16H3z"/></svg>`,
+};
+const tog = (on, name, hint) => `<div class="opt"><div class="k-toggle"><span class="k-switch${on ? ' on' : ''}"></span><span class="k-toggle-tx"><b>${name}</b>${hint ? `<small>${hint}</small>` : ''}</span></div></div>`;
+const rule = (L, id, on, ex) => tog(on, R[id][L][0], R[id][L][1]) ;
+const topBar = (L, title, sub) => `<div class="top"><span class="ib">${ic.back(L === 'he')}</span><h1>${title}${sub ? `<small>${sub}</small>` : ''}</h1></div>`;
+
+// the stage take page under the sheet (dimmed): the real brief's two groups, short
+function takePage(L) {
+  const t = T[L];
+  return `<div class="dimpg">${topBar(L, t.stage, `${t.level(5)} · <bdi dir="ltr">♩ 110</bdi>`)}
+  <div class="pad"><div class="k-rows"><div class="k-row"><div class="k-row-tx"><small>${t.ruleCounts}</small><b>${L === 'he' ? 'מטרה: צלילים מנחים' : 'Target the guide tones'}</b></div></div></div>
+  <div class="k-rows"><div class="k-row"><div class="k-row-tx"><small>${t.extra}</small><b>${R.steps[L][0]} · ${R.lick[L][0]}</b></div></div></div></div></div><div class="scrim"></div>`;
+}
+function sheet(L, body, actions) {
+  const t = T[L];
+  return `<div class="k-sheet"><span class="k-grab"></span><div class="k-sheet-hd"><h2>${t.pickTitle}</h2><span class="ib" style="border:0;background:none">${ic.x}</span></div>
+  <div class="k-sheet-body">${body}</div><div class="k-sheet-act">${actions ?? `<button class="k-btn k-lg k-primary k-block">${t.done}</button>`}</div></div>`;
+}
+
+// ───────── the lick's staff: maj-enclose ("Enclose every 3rd", licks.ts) in C, as the library holds it ─────────
+// line '7 4 5q 12 10 9q | 12 10 11q 9 7 5 3 | 4q 7q 11h' over Dm7 | G7 | Cmaj7 → G E F | C B♭ A || C B♭ B♮ | A G F E♭ || E G B
+const NOTES = [
+  [[4, 'e'], [2, 'e'], [3, 'q'], [7, 'e'], [6, 'e', '♭'], [5, 'q']],
+  [[7, 'e'], [6, 'e', '♭'], [6, 'q', '♮'], [5, 'e'], [4, 'e'], [3, 'e'], [2, 'e', '♭']],
+  [[2, 'q'], [4, 'q'], [6, 'h']],
+];
+function staff(marks, chords) {
+  // marks: null = plain; else per bar an array of 'r' (right) / 'w' (wrong)
+  const W = 356, X0 = 40, BW = (W - X0 - 6) / 3, Y = 44, sp = 9;
+  const y = (d) => Y + 4 * sp - (d - 2) * (sp / 2);
+  let s = `<svg viewBox="0 0 ${W} 120" width="100%" style="display:block;direction:ltr">`;
+  for (let i = 0; i < 5; i++) s += `<line x1="6" x2="${W - 4}" y1="${Y + i * sp}" y2="${Y + i * sp}" stroke="#cfc3e6" stroke-width="1"/>`;
+  s += `<text x="8" y="${Y + 4 * sp + 6}" font-size="50" fill="#1e1033" font-family="'Segoe UI Symbol','Noto Music','Bravura',serif">𝄞</text>`;
+  for (let b = 0; b <= 3; b++) { const x = X0 + b * BW; if (b > 0) s += `<line x1="${x}" x2="${x}" y1="${Y}" y2="${Y + 4 * sp}" stroke="#1e1033" stroke-width="${b === 3 ? 2 : 1}"/>`; }
+  NOTES.forEach((bar, b) => {
+    s += `<text x="${X0 + b * BW + 6}" y="${Y - 22}" font-size="14" font-weight="600" fill="#1e1033" font-family="system-ui,sans-serif">${chords[b]}</text>`;
+    const beats = bar.map((n) => (n[1] === 'e' ? 0.5 : n[1] === 'q' ? 1 : 2));
+    let at = 0; const xs = [];
+    bar.forEach((n, i) => { xs.push(X0 + b * BW + 14 + (at / 4) * (BW - 22)); at += beats[i]; });
+    // beams: consecutive eighth pairs
+    const ups = bar.map((n) => n[0] < 6);
+    let i = 0;
+    while (i < bar.length) {
+      const n = bar[i];
+      const col = marks ? (marks[b][i] === 'w' ? '#d6304f' : '#088577') : '#1e1033';
+      const draw = (k, up, stemEnd) => {
+        const m = bar[k], x = xs[k], yy = y(m[0]);
+        const c = marks ? (marks[b][k] === 'w' ? '#d6304f' : '#088577') : '#1e1033';
+        if (m[2]) s += `<text x="${x - 15}" y="${yy + 5}" font-size="15" fill="${c}" font-family="'Segoe UI Symbol',serif">${m[2]}</text>`;
+        if (m[0] <= 0) s += `<line x1="${x - 8}" x2="${x + 8}" y1="${y(0)}" y2="${y(0)}" stroke="#1e1033"/>`;
+        const open = m[1] === 'h';
+        s += `<ellipse cx="${x}" cy="${yy}" rx="5.6" ry="4.2" transform="rotate(-20 ${x} ${yy})" fill="${open ? '#fff' : c}" stroke="${c}" stroke-width="1.6"/>`;
+        const sx = up ? x + 5 : x - 5;
+        s += `<line x1="${sx}" x2="${sx}" y1="${yy}" y2="${stemEnd}" stroke="${c}" stroke-width="1.3"/>`;
+        if (marks && marks[b][k] === 'w') s += `<path d="M${x - 4} ${up ? yy + 10 : yy - 16}l8 8M${x + 4} ${up ? yy + 10 : yy - 16}l-8 8" stroke="#d6304f" stroke-width="2"/>`;
+        return sx;
+      };
+      if (n[1] === 'e' && bar[i + 1] && bar[i + 1][1] === 'e') {
+        const up = (n[0] + bar[i + 1][0]) / 2 < 6;
+        const ye = up ? Math.min(y(n[0]), y(bar[i + 1][0])) - 28 : Math.max(y(n[0]), y(bar[i + 1][0])) + 28;
+        const a = draw(i, up, ye), c2 = draw(i + 1, up, ye);
+        s += `<line x1="${a}" x2="${c2}" y1="${ye}" y2="${ye}" stroke="${col}" stroke-width="4"/>`;
+        i += 2;
+      } else {
+        const up = n[0] < 6;
+        draw(i, up, up ? y(n[0]) - 28 : y(n[0]) + 28);
+        i += 1;
+      }
+    }
+  });
+  return s + '</svg>';
+}
+const CH = ['Dm7', 'G7', 'Cmaj7'];
+
+// ───────── frames ─────────
+function f1(L) { // closed group under the open rules
+  const t = T[L];
+  const body = `<div class="fadetop"></div><div class="scrolled">
+    ${rule(L, 'steps', true)}${rule(L, 'btri', false)}${rule(L, 'd3', false)}${rule(L, 'd6', false)}${rule(L, 'inv', false)}${rule(L, 'lick', true)}
+    <div class="closed" data-new="closed-group">
+      <div class="lv">${ic.lock}<b>${t.closedLevel(6)}</b></div>
+      <div class="names">${R.b7[L][0]}, ${R.d4[L][0]} ${t.andMore(1)}</div>
+      <button class="k-btn k-sm k-tonal">${t.closedTest}</button>
+    </div></div>`;
+  return takePage(L) + sheet(L, body);
+}
+function f2(L) { // after the test placed lines at 6: the three L6 rules open in their places
+  const body = `<div class="fadetop"></div><div class="scrolled">
+    ${rule(L, 'btri', false)}${rule(L, 'b7', false)}${rule(L, 'd3', false)}${rule(L, 'd6', false)}${rule(L, 'd4', false)}${rule(L, 'dm', false)}${rule(L, 'inv', false)}</div>`;
+  return takePage(L) + sheet(L, body);
+}
+function f3(L) { // the lick list
+  const t = T[L];
+  const learnBtn = `<button class="k-btn k-sm k-tonal">${t.learn}</button>`;
+  const body = `<div class="fadetop"></div><div class="scrolled">
+    ${rule(L, 'inv', false)}${tog(true, R.lick[L][0])}
+    <div class="lk-h">${t.lick}</div>
+    <div class="lk"><span class="radio on"></span><span class="tx"><b>${OWN[L][0]}</b></span><span class="k-pill">${t.mine}</span></div>
+    <div class="lk"><span class="radio"></span><span class="tx"><b>${OWN[L][1]}</b></span><span class="k-pill">${t.mine}</span></div>
+    <div class="lk-h">${t.libTo(4)}</div>
+    <div class="lk"><span class="radio"></span><span class="tx"><b>${LK.majArp[L]}</b><small>${t.practised}</small></span></div>
+    <div class="lk"><span class="radio"></span><span class="tx"><b>${LK.majBebop[L]}</b><small>${t.practised}</small></span></div>
+    <div class="lk"><span class="nodot"></span><span class="tx"><b>${LK.majEnc[L]}</b></span>${learnBtn}</div>
+    <div class="lk"><span class="nodot"></span><span class="tx"><b>${LK.minArp[L]}</b></span>${learnBtn}</div>
+    <div class="lk"><span class="nodot"></span><span class="tx"><b>${LK.minEnc[L]}</b></span>${learnBtn}</div>
+    <div class="lk"><span class="nodot"></span><span class="tx"><b style="color:var(--c2-acc)">${t.moreLicks(9)}</b></span>${ic.chev(L === 'he')}</div>
+  </div>`;
+  return takePage(L) + sheet(L, body);
+}
+const chordsLine = (L) => CH.map((c) => `<bdi dir="ltr">${c}</bdi>`).join(' · ');
+function learnSheet(L, inner, actions) {
+  const t = T[L];
+  return `${takePage(L)}<div class="k-sheet"><span class="k-grab"></span><div class="k-sheet-hd"><h2>${t.learnTitle}</h2><span class="ib" style="border:0;background:none">${ic.x}</span></div>
+  <div class="k-sheet-body"><div style="margin:0 0 8px"><b style="font-size:var(--fs-lg);font-weight:600">${LK.majEnc[L]}</b><div class="dim">${chordsLine(L)} · ${t.inKey} <bdi dir="ltr">C</bdi></div></div>${inner}</div>
+  <div class="k-sheet-act">${actions}</div></div>`;
+}
+function f4(L) {
+  const t = T[L];
+  const inner = `<div class="score">${staff(null, CH)}</div>
+    <ul class="steps"><li><span class="n">1</span>${t.s1}</li><li><span class="n">2</span>${t.s2}</li><li><span class="n">3</span>${t.s3}</li></ul>
+    <button class="k-btn k-md k-tonal">${ic.ear}${t.listen}</button>
+    <p class="dim" style="margin:10px 0 0">${t.untimed} ${t.takeOf(1, 2)}.</p>`;
+  return learnSheet(L, inner, `<button class="k-btn k-xl k-primary k-block">${ic.play}${t.play}</button>`);
+}
+function f5(L) {
+  const t = T[L];
+  const all = NOTES.map((b) => b.map(() => 'r'));
+  const inner = `<div class="k-fb k-fb-right"><div class="k-fb-line"><span class="mk" style="background:var(--fb-right)">${ic.check}</span><b>${t.added}</b></div><small>${t.addedSub}</small></div>
+    <div class="score">${staff(all, CH)}<div class="legend"><span><i style="background:#088577"></i>${t.right}</span></div></div>
+    <ul class="steps"><li><span class="n done">${ic.check}</span>${t.s1}</li><li><span class="n done">${ic.check}</span>${t.s2}</li><li><span class="n done">${ic.check}</span>${t.s3}</li></ul>`;
+  return learnSheet(L, inner, `<button class="k-btn k-lg k-primary k-block">${t.back}</button>`);
+}
+function f6(L) {
+  const t = T[L];
+  const m = NOTES.map((b) => b.map(() => 'r'));
+  m[1][2] = 'w'; m[1][6] = 'w';
+  const inner = `<div class="k-fb k-fb-almost"><div class="k-fb-line"><span class="mk" style="background:var(--fb-almost);color:#1e1033">${ic.tri}</span><b>${t.almost}</b></div><small>${t.almostSub}</small></div>
+    <div class="score">${staff(m, CH)}<div class="legend"><span><i style="background:#088577"></i>${t.right}</span><span><i style="background:#d6304f"></i>${t.wrong}</span></div></div>
+    <button class="k-btn k-md k-tonal">${ic.ear}${t.listen}</button>
+    <p class="dim" style="margin:10px 0 0">${t.untimed} ${t.takeOf(2, 2)}.</p>`;
+  return learnSheet(L, inner, `<button class="k-btn k-xl k-primary k-block">${ic.play}${t.again}</button>`);
+}
+function f7(L) { // the offer on the improvisation screen
+  const t = T[L];
+  const rtl = L === 'he';
+  return `${topBar(L, t.improv)}<div class="pad">
+    <div class="k-card plan" data-new="lt-offer"><span class="lbl">${t.offerLbl}</span><h3>${t.offerH}</h3><div class="dim" style="color:var(--ink-soft)">${t.offerTx}</div>
+      <div class="meta">${t.offerMeta.map((x) => `<span class="k-pill pill-n">${x}</span>`).join('')}</div>
+      <div class="row2"><button class="k-btn k-md k-primary">${t.start}</button><button class="k-btn k-md k-ghost">${t.notNow}</button></div></div>
+    <div class="k-rows">
+      <div class="k-row"><div class="k-row-tx"><b>${t.lines}</b><small>${t.level(5)}</small></div>${ic.chev(rtl)}</div>
+      <div class="k-row"><div class="k-row-tx"><b>${t.vocab}</b><small>${t.level(4)}</small></div>${ic.chev(rtl)}</div>
+      <div class="k-row"><div class="k-row-tx"><b>${t.studio}</b><small>${t.studioHint}</small></div>${ic.chev(rtl)}</div>
+    </div></div>`;
+}
+function f8(L) { // a probe in progress
+  const t = T[L];
+  const bars = ['Dm7♭5', 'G7♭9', 'Cm6', 'Cm6', 'Dm7♭5', 'G7♭9', 'Cm6', 'Cm6'];
+  return `${topBar(L, t.testTitle, t.check(3, 6))}<div class="pad">
+    <div class="k-card"><span class="lbl">${t.lines}</span><h3>${t.stage}</h3>
+      <div class="pills"><span class="k-pill">${t.level(5)}</span><span class="k-pill pill-n"><bdi dir="ltr">♩ 110</bdi></span><span class="k-pill pill-n">${t.choruses}</span></div>
+      <div class="rulebox"><span class="lbl">${t.ruleNow}</span><b>${t.encName}</b><div class="dim">${t.encHow}</div></div></div>
+    <div class="chart">${bars.map((c) => `<span>${c}</span>`).join('')}</div>
+    <p class="dim" style="margin:0 2px">${t.testNote}</p></div>
+    <div class="foot"><button class="k-btn k-xl k-primary k-block">${ic.play}${t.play}</button><button class="k-btn k-md k-ghost k-block">${t.pause}</button></div>`;
+}
+
+const CAPS = {
+  he: ['בחירת כללים: כלל סגור אומר מתי הוא נפתח, ומציע מבחן רמה', 'אחרי מבחן שמיקם ברמה 6: שלושת הכללים פתוחים במקומם', 'איזה ליק: שלי קודם, אחר כך מהספרייה, וליק שעוד לא נלמד מציע לימוד של דקה', 'ללמוד ליק: להאזין, ואז לנגן פעם אחת בלי טמפו', 'טייק נקי אחד: הליק נוסף לליקים שלכם ונבחר', 'טייק עם טעות: מה נמדד מול היעד, ועוד ניסיון אחד', 'מסך האלתור כשמשהו סגור: הזמנה למבחן רמה באלתור', 'המבחן: בדיקה 3 מתוך כ־6, שלב פשוט עם כלל אחד, בלי שעון'],
+  en: ['Rule picker: a closed rule says when it opens and offers the level test', 'After a test placed you at 6: the three rules open in their places', 'Which lick: yours first, then the library; an unlearned lick offers a 1-minute learn', 'Learn a lick: listen, then play it once, no tempo', 'One clean take: the lick joins your licks, already picked', 'A take with a slip: measured against target, one more try', 'Improvisation screen when something is closed: the test offer', 'The test: check 3 of about 6, a plain stage with one rule, no clock'],
+};
+const FR = [f1, f2, f3, f4, f5, f6, f7, f8];
+const S = [];
+for (const L of ['he', 'en']) FR.forEach((f, k) => S.push({ L, cap: (L === 'he' ? 'עברית: ' : 'English: ') + CAPS[L][k], html: f(L) }));
+
+let i = 0;
+const fit = document.getElementById('fit'), cap = document.getElementById('cap'), pv = document.getElementById('prev'), nx = document.getElementById('next');
+pv.textContent = T.he.prev; nx.textContent = T.he.next;
+function scale() {
+  const s = Math.min(1, (window.innerWidth - 8) / 390);
+  fit.style.transform = `scale(${s})`;
+  fit.parentElement.style.height = 844 * s + 'px';
+}
+function show(n) {
+  i = Math.max(0, Math.min(S.length - 1, n));
+  const f = S[i];
+  fit.innerHTML = `<div class="ph" dir="${f.L === 'he' ? 'rtl' : 'ltr'}" lang="${f.L}">${f.html}</div>`;
+  cap.innerHTML = '<b>' + (i + 1) + '/' + S.length + '</b>' + f.cap.replace(/</g, '&lt;');
+  document.documentElement.dir = f.L === 'he' ? 'rtl' : 'ltr'; document.documentElement.lang = f.L;
+  pv.textContent = T[f.L].prev; nx.textContent = T[f.L].next;
+  pv.disabled = i === 0; nx.disabled = i === S.length - 1;
+  scale(); window.scrollTo(0, 0);
+}
+pv.onclick = () => show(i - 1); nx.onclick = () => show(i + 1);
+window.addEventListener('resize', scale);
+document.addEventListener('keydown', (e) => { const rtl = S[i].L === 'he'; if (e.key === 'ArrowLeft') show(rtl ? i + 1 : i - 1); if (e.key === 'ArrowRight') show(rtl ? i - 1 : i + 1); });
+let x0 = null, y0 = null;
+document.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+document.addEventListener('touchend', (e) => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) show((dx > 0) === (S[i].L === 'he') ? i + 1 : i - 1); x0 = null; }, { passive: true });
+show(0);
+</script>
+<!--
+NOTES FOR THE OWNER AND THE BUILDER (hidden): judgment calls in this mockup
+
+1. Built as static HTML on the tokens (src/tokens.css light values, src/kit.css shapes: Sheet, Toggle, Rows, Button, Pill,
+   FeedbackLine), not on screenshots. A dev server was started for real picker screenshots but the laptop was at full load
+   (owner practising) and the page did not load in 2 min; the server was stopped at once. The picker frames copy the real
+   RulePicker structure (StageRules.tsx) and the real rule names and how-lines (ruleCards.ts) and lick names (licks.ts).
+   Before the build: take the real 390 px he + en screenshots and list any difference.
+2. Frame 1 scenario: the brief asked for "a level 3 player with only the L6 rule closed". Under spec A.1 that cannot happen
+   (a level 3 player would also have L4 and L5 rules closed). Shown instead: Lines known at 5, on stage 5a (level 5); the
+   rules closed are the three with from = 6 (Seventh chords only, Right hand in 4ths, Right hand in mixed dyads). No rule has
+   from > 6, so "More at higher levels" is correctly absent here. For a level 3 player the group would read "Opens at level 4"
+   plus the "More at higher levels" line.
+3. The closed group is ONE dashed card under the open rules (no per-rule disabled toggles, no grey wall): lock glyph +
+   "Opens at level 6", two names then "and 1 more" (A.4 stepNames style), one tonal sm button "Improvisation level test".
+   No extra why-sentence, to hold the sheet height: the level line is the why. (Copy for one is ready in T.closedWhy.)
+4. The picker list already scrolls inside the sheet today (about 20 open rules at level 5). The frames show the body scrolled
+   to its end (fade at the top). Spec A.4 "one screen, no scroll" is read as: the sheet keeps today's height; the closed group
+   adds no second scroll.
+5. Frame 2: newly opened rules carry no "new" or "from your level test" mark (spec has known.placed only in the teacher view);
+   the caption explains the change. Option: a one-time pill "From your level test" on them.
+6. Frame 3: the lick choice is drawn as a radio list inside the sheet instead of today's native select (a select cannot hold a
+   "Learn" button). Own licks first with the pill "Mine"; then the library up to the placed vocabulary level; practised
+   licks are pickable ("Practised"); not-yet-learned ones show "Learn this lick (~1 min)" as a tonal button, not greyed, and
+   have no radio until learned. Long lists end with "9 more library licks".
+   SPEC CONFLICT to decide: B.3 and A.2 say a placed vocabulary level makes library licks "available" (pickable at once,
+   tag "From your level test"); A.3 and the brief say a not-yet-practised lick shows "Learn this lick". The frame follows the
+   brief. If B.3 wins, those rows get a radio and the "From your level test" pill instead of the button.
+7. Frame 4: the quick check is untimed (brief + rubato-then-tempo rule). Spec A.3 says "at the lick's start tempo": conflict,
+   brief followed. Up to 2 takes (QUICK_CHECK_TAKES), shown as "Take 1 of 2". The lick is maj-enclose (library, as written in
+   licks.ts) in C; the staff is a hand drawing of its real notes, not the app's LineScore (the build uses LineScore).
+8. Frame 5: after the clean take the lick is added AND auto-picked for "A lick every 4 bars" (it was opened from that rule).
+9. Frame 6 (extra, not in the brief): the miss line follows never-a-bare-not-yet (measured vs target: 12 of 14 notes),
+   right/wrong marks with a legend. After a second miss: "Again later" (A.3), not drawn.
+10. Frame 7: the offer sits at the top of the Improvisation hub as a tonal card, only when something is closed and only on
+    the jazz track (A.4). The hub rows under it (Lines, Vocabulary, Improvisation studio) are a sketch of context, not the
+    real hub layout. "4–6 takes · about 10 min · no clock": 4–6 from the spec sim; 10 min is my estimate (2 choruses a take).
+11. Frame 8: a probe = plain stage at the level + one rule of that level (B.2). Header "Check 3 of about 6" (a plain line, no
+    bar, no zero, no timer). The stage take keeps its normal count-in (timing-cue-always); "no clock" means no test timer.
+    "Stop and continue later" keeps never-lose-progress. A result frame is not drawn (frame 2 shows its effect).
+12. Hebrew: רמה for level everywhere; chord symbols, ♩ tempos, "Encore", ♭9 and V each in their own <bdi>; chord lists are
+    separate isolates joined by " · " (no isolate holds a list). Side effect: in Hebrew the chords of the lick read right to left
+    (Dm7 first on the right); the lead-sheet grid in the test frame stays left to right (dir=ltr), as charts do.
+13. Viewer: Hebrew frames 1-8 then English 1-8; the viewer chrome, Back/Next words, arrows and swipe follow each frame's
+    language. No emoji. Buttons are sized to their text (min-width
+    max-content), longest: "ללמוד את הליק (כדקה)" in an sm button.
+-->
+</body></html>

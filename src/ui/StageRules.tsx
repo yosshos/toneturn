@@ -22,6 +22,7 @@ import { LineScore, ScoreView } from './ScoreView';
 import type { Piece } from '../engine/piece/score';
 import { piano } from './services';
 import { ruleExample } from '../engine/improv/ruleExample';
+import { graceTargets } from '../engine/improv/graces';
 
 type Lang = 'en' | 'he';
 type T2 = { en: string; he: string };
@@ -87,6 +88,25 @@ function handsPiece(notes: readonly { beat: number; dur: number; midi: number }[
     notes: [...notes].sort((a, b) => a.beat - b.beat || a.midi - b.midi).map((n) => ({ midi: n.midi, start: n.beat, dur: n.dur, bar: Math.floor(n.beat / 4 + 1e-6), hand: n.midi === lowAt.get(n.beat) ? ('L' as const) : ('R' as const) })),
   };
 }
+/** SPEC-IMPROV-FOLD §15.3: an example with grace notes — each drawn small on its main note (the shared staff's graces). */
+function gracePiece(notes: readonly { beat: number; dur: number; midi: number }[], gr: readonly number[]): Piece {
+  const on = new Map<number, number[]>();
+  gr.forEach((j, i) => j >= 0 && on.set(j, [...(on.get(j) ?? []), i]));
+  return {
+    title: '',
+    source: 'midi',
+    fifths: 0,
+    bars: [0, 1].map((b) => ({ number: String(b + 1), start: b * 4, beats: 4, sig: [4, 4] as [number, number] })),
+    notes: notes
+      .map((n, i) => ({ n, i }))
+      .filter(({ i }) => gr[i] < 0)
+      .sort((a, b) => a.n.beat - b.n.beat)
+      .map(({ n, i }) => {
+        const gs = (on.get(i) ?? []).sort((a, b) => notes[a].beat - notes[b].beat);
+        return { midi: n.midi, start: n.beat, dur: n.dur, bar: Math.floor(n.beat / 4 + 1e-6), hand: 'R' as const, ...(gs.length ? { graces: gs.map((g) => ({ pitch: notes[g].midi, ...(gs.length === 1 ? { slash: true } : {}) })) } : {}) };
+      }),
+  };
+}
 /** A rule's two-bar example (owner 2026-12-20): made by the app's generator in another key, kept only when the rule's
  *  own checker passes it; the chords above (each its own isolate), the line on a staff, and Listen (line and chords). */
 export function RuleExamplePanel({ card, takeKey, lang, every }: { card: string; takeKey: number; lang: Lang; every?: number | 'chord' }) {
@@ -94,7 +114,9 @@ export function RuleExamplePanel({ card, takeKey, lang, every }: { card: string;
   const ab = useRef<AbortController | null>(null);
   const [playing, setPlaying] = useState(false);
   if (!ex) return null;
-  const single = new Set(ex.notes.map((n) => n.beat)).size === ex.notes.length;
+  const gr = graceTargets(ex.notes, ex.bpm);
+  const graced = gr.some((x) => x >= 0);
+  const single = !graced && new Set(ex.notes.map((n) => n.beat)).size === ex.notes.length;
   // §14: the left hand's line on the bass clef; the line in both hands on a grand staff
   const low = ex.notes.every((n) => n.midi < 60);
   const pairs = !single && ex.notes.length === 2 * new Set(ex.notes.map((n) => n.beat)).size && /^hands-/.test(card);
@@ -118,6 +140,7 @@ export function RuleExamplePanel({ card, takeKey, lang, every }: { card: string;
         {RULE_TX.exampleOf[lang]}: <bdi dir="ltr">{ex.chart[0]}</bdi> · <bdi dir="ltr">{ex.chart[1]}</bdi>
       </small>
       {single && <LineScore line={{ ...staffOf(ex.notes), ...(low ? { clef: 'bass' as const } : {}) }} lang={lang} spacing={28} />}
+      {graced && <ScoreView piece={gracePiece(ex.notes, gr)} look="card" timeSig={false} barsPerLine={2} units={Math.max(220, 90 + ex.notes.length * 28) / 2} lang={lang} />}
       {pairs && <ScoreView piece={handsPiece(ex.notes)} grand look="card" timeSig={false} barsPerLine={2} units={Math.max(220, 90 + new Set(ex.notes.map((n) => n.beat)).size * 28) / 2} lang={lang} />}
       <Button size="sm" variant="tonal" onClick={listen} data-rule-example-play="1">
         {playing ? RULE_TX.stop[lang] : RULE_TX.listen[lang]}

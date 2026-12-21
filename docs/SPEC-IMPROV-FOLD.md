@@ -1,4 +1,4 @@
-# SPEC-IMPROV-FOLD v1.1 (2026-12-21): the improvisation studio folds into one take engine
+# SPEC-IMPROV-FOLD v1.2 (2026-12-21): the improvisation studio folds into one take engine
 
 Doc status: canonical — v1.0 built for the piano (`keys`): the owner's §10 answers applied, Q7 changed to one ladder (§6.4), the rule picker and examples (§2.1), the rules and challenges table (Appendix A), the as-built differences (§12); the Studio stays for guitar, bass, voice and ear (2026-12-20)
 
@@ -11,6 +11,7 @@ Docs only. Code read on `redesign-v2` (commit `2b92955e2`): `src/ui/ImprovStudio
 - **מה זז:** שבעת מצבי הסטודיו (סולמות, כללים, משפט, וריאציה, חילופים, ליק, דרך האריס) הופכים לצורות, כללים ואילוצים של הטייק האחד. מסך הסטודיו והאריח "אלתור" ב"לנגן" נמחקים.
 - **תוכן הבלוק היומי:** רק טייקים. חלק הסטודיו שבא אחריהם יוצא.
 - **המדידה:** לא משתנה. אותם כללי מעבר, אותו סבב, אותה עדות לתחום אלתור.
+- **המשך (21.12, §15):** נגינה עם להקה היא אותו מסך כמו תרגילים · אלתור: ליד שיט חי בזמן הנגינה, ואחריו התמליל עם שליחה להדרן. התמליל קריא יותר: השהיה קבועה מתוקנת, סווינג או שמיניות ישרות לפי משפט (עם סימון), צלילי קישוט קצרים נכתבים כקישוט. כלל חדש: הטרצה הכחולה מעוכה (בלוז, מרמה <bdi>2</bdi>). כלל הקישוט של ביבופ זוהה אך לא נכנס: לא נמצא מקור מאומת.
 - **פער חשוב:** שלבי האלתור קיימים רק בפסנתר. גיטרה, בס, קול ואוזן עדיין משתמשים בסטודיו, ולכן הוא נמחק מהפסנתר בלבד עד שיהיה להם סולם שלבים משלהם.
 
 ## 0. Summary
@@ -146,40 +147,68 @@ levels); they are the ladder's chart takes beside its stages, and they never cou
 |---|---|---|---|---|---|---|
 | 1 | One chord: D dorian vamp | L1 | C | 100 | scale, quarters | 3 7 11 |
 | 2 | Two chords: Dm7 – G7 | L1 | C | 104 | chord-tones, quarters | 3 7 11 |
-| 3 | Blues in F | L2 | F | 112 | target-3 | 3 7 11 |
-| 4 | ii–V–I in C | L2 | C | 116 | guide-beats, eighths | 2 6 10 |
-| 5 | Minor ii–V–i | L3 | C minor | 116 | scale, eighths | 3 7 11 |
+| 3 | Blues in F | L4 | F | 112 | target-3 | 3 7 11 |
+| 4 | ii–V–I in C | L3 | C | 116 | guide-beats, eighths | 2 6 10 |
+| 5 | Minor ii–V–i | L5 | C minor | 116 | scale, eighths | 3 7 11 |
 | 6 | I–vi–ii–V turnaround | L3 | C | 126 | chord-tones, eighths | 1 5 9 |
-| 7 | Tritone substitutes | L4 | C | 126 | guide-beats, steps | 2 6 10 |
+| 7 | Tritone substitutes | L8 | C | 126 | guide-beats, steps | 2 6 10 |
 | 8 | Extensions and alterations | L4 | C | 120 | scale, eighths | 1 5 9 |
-| 9 | Rhythm changes (A) | L6 | B♭ | 160 | chord-tones, eighths | 3 7 11 |
+| 9 | Rhythm changes (A) | L5 | B♭ | 160 | chord-tones, eighths | 3 7 11 |
 | 10 | Backdoor and borrowed chords | L4 | C | 76 | scale | 2 6 10 |
 | 11 | ii–V–Is down in whole steps | L5 | C | 132 | target-3, eighths | 3 7 11 |
-| 12 | Secondary dominants, altered | L6 | C | 132 | scale, eighths | 3 7 11 |
+| 12 | Secondary dominants chain | L7 | C | 132 | scale, eighths | 3 7 11 |
 | 13 | Coltrane changes | L8 | C | 120 | chord-tones | 2 6 10 |
 | 14 | Coltrane changes at tempo | L8 | B | 176 | guide-beats, eighths | 1 5 9 |
 
-**Where a chart and a stage of the same form sit at different Levels** (reported, not a conflict: the chart's place is
-the Level its round was always held at, so no learner's measurement moves):
+**Re-placed 2026-12-21 (owner: the stage is the source of truth).** Five charts had been left at the Level their round was
+first held at, which disagreed with their stage twin; each now stands at its stage's Level (only the chart's `level`
+changed: no level, step or item id moved). Stored takes keep the `tier` they were written with.
 
-| Chart | Chart's place | Stage of the same form |
+| Chart | Was | Now = its stage twin |
 |---|---|---|
-| 1 Dorian vamp | L1 | 1a at L1 (same) |
-| 3 Blues in F | L2 | 4a at L4 |
-| 4 ii–V–I | L2 | 3d at L3, 4c at L4 |
-| 5 Minor ii–V–i | L3 | 5a at L5 |
-| 6 Turnaround | L3 | 3b at L3 (same) |
-| 7 Tritone substitutes | L4 | 8e at L8 |
-| 9 Rhythm changes (A) | L6 | 5b at L5 |
-| 13, 14 Coltrane changes | L8 | 8f at L8 (same) |
-| — | L7 | no chart at Level 7: a Level-7 round serves the L8 charts, unchanged |
+| 3 Blues in F | L2 | L4 (4a) |
+| 4 ii–V–I | L2 | L3 (3d; 4c at L4 is the 8-bar form) |
+| 5 Minor ii–V–i | L3 | L5 (5a) |
+| 7 Tritone substitutes | L4 | L8 (8e) |
+| 9 Rhythm changes (A) | L6 | L5 (5b) |
+| 12 Secondary dominants chain | L6 | L7 (7u, unseen secondary dominants; by demand, below) |
+| 1, 6, 13, 14 | same | L1 (1a), L3 (3b), L8 (8f) |
 
-**The no-drop check** (`tests/helpers/improvLadderSim.ts`, snapshot `tests/fixtures/improvLadderBefore.json` taken on the
-code before the merge, compared in `tests/improvFoldAdapter.test.ts`): 400 seeded learners on the stored log shapes
-(`ax:<course>:log:improv` entries and `blk:` passes) plus the one stored learner (3 rotation entries, level 4):
-112 learners with a block pass, 150 block passes; the tiers, held-out keys, rounds per tier, the studio level, the
-exercise list (194) and every learner's block passes and shown rank are **identical** before and after; 0 shown levels
-dropped, 0 raised.
+**Chart 12 (owner 2026-12-21: the dominant-tension rule, levels by demand).** It is now "Secondary dominants chain":
+`E7b9b13 | A7b9b13 | D13 | G13 | Cmaj7 | A7b9b13 | Dm9 | G13` (title, focus, text only; the id `altered-chain` stays). In
+C, E7 is V/vi and A7 is V/ii (a minor target: ♭9 ♭13), D7 is V/V and G7 is V (a major target: 9 13, Mixolydian). The
+symbols carry the tensions, so the `scale` rule checks each chord against its own chord-scale: the reader (rotation.ts
+`harmonyOf`) now calls a dominant that resolves to another dominant a V-min when that dominant stands on a minor degree of
+the key (ii, iii, vi), so E7 and A7 take the Phrygian dominant (or the altered scale where the tier opens it) and D13, G13
+the Mixolydian family; the voicing reader (`defaultScale`) reads a bare ♭9 ♭13 as the Phrygian dominant.
+
+**Levels are set by demand, not by name** (owner: playing one altered colour on every dominant is easier than switching
+between two or three dominant scales by function). A level's demand is the sum of three things: the level of the scale(s)
+a learner must already own, how many scale switches a bar asks for, and the tempo.
+- *Per-function chain (chart 12): L7.* It needs both dominant colours (Phrygian dominant and Mixolydian, the altered scale
+  as the optional upgrade) and a switch at nearly every bar, at ♩132. Its stage family 7u (unseen secondary dominants) is L7.
+  L6 therefore has no chart; its round is cold-takes (the rule above).
+- *All altered on every dominant: Level 5.* One scale, no switching. It opens where the altered scale itself is first
+  taught: the rotation's tier 2 (stageGen `rotTierOf` = Level − 3; the menus `V-maj` and `V-min` list `altered` at min 2),
+  and stage 5a (minor ii–V–i, G7alt) is at L5. It is the rule card `mm-alt` as the picker rule `alt-all` (an extra rule,
+  an ungraded trial like the other extra rules; the stage's own rule is the one that counts), with its example made by
+  the generator from the altered scale over the dominant and kept only when `mm-alt`'s checker passes it. The studio's older
+  rule `altered-colours` (Level 4 in its own ladder, other courses) is not the stage ladder and is unchanged.
+- No existing chart fits L6 by its stage: the charts at L5 (5, 9, 11) and L7 (12) bracket it, and no stage at L6 has a chart
+  of its own form (6a standards, 6b bebop blues, 6d motif, 6e comp and solo).
+
+Levels 0, 2 and 6 have no chart of their own. A round never serves a chart above its level, and never one from below
+(`recordTries` reads a record at its lowest take tier, so a lower chart could not count for the level it was held for): the
+level's own charts only, each in its held-out keys (a chart gives 3 keys, so one chart is enough for 3 items). A level with
+no chart has no block round: its round is the cold-takes kind (`roundKindOf` reads `CHART_TIERS`), so nobody is stuck on it.
+The studio (practice, not counted) takes the chart at the learner's next level, else the nearest one below.
+
+**The no-drop check** (`tests/helpers/improvLadderSim.ts`, snapshot `tests/fixtures/improvLadderBaseline.json`, compared in
+`tests/improvFoldAdapter.test.ts`): 400 seeded learners on the stored log shapes (`ax:<course>:log:improv` entries and
+`blk:` passes) plus the one stored learner (3 rotation entries, level 4). The snapshot was first taken on the code before
+the merge (every number identical after it) and re-taken 2026-12-21 for the re-placement above: on the same 400 learners
+every shown rank is identical (0 lower, 0 higher); the block passes, tier table, rounds per tier and studio level follow the
+new placement.
 
 ## 7. What gets deleted (grep list)
 
@@ -360,6 +389,49 @@ The take's lick pool now resolves every id the learner keeps: the library, the l
 ### 14.7 Pass rules
 
 Frozen. The new cards are extra rules (shadow, never a verdict), as every §2 constraint; the accompaniment grade decides only the LH part (the also-credit) and the two-hand share of the difficulty.
+
+## 15. Follow-up: Play-along on the one screen, readable transcripts, ornaments (owner 2026-12-21; built v1.2)
+
+Code: `improv/transcript.ts` (`quantiseTake`, `layBack`, `chartKeyOf`), `improv/graces.ts` (`graceTargets`), `improv/sendToEncore.ts` (`EncoreSrc`, `encoreSrcOf`), `ui/ImprovTranscript.tsx` (`LiveLeadSheet` takes a source, `usePhraseBook`, `encoreSender`), `ui/Charts.tsx`, `ruleCards.ts` (`blue-crush`, `blueCrushes`, `bopGraces`), `drills/variationAxes.ts` (`orn-blue`, `bluesForm`), `improv/ruleExample.ts`, `improv/profile.ts` (`orn`). Tests: `improvQuantise` (ten crafted takes, the ornament rules), `improvTranscript`.
+
+### 15.1 Play-along is the Drills improvisation screen
+
+- **During the take:** the live lead sheet (the line written in ink as it is played, the cursor on the take's beat, the page turning by itself, "Colours while playing") replaces the chord chart; the chart's editors (chords, rules, styles, tempo, key) are hidden until the take ends. The chord table is the strip under the sheet. The colours switch shows open colours (chord tones green, the rest ink), never red.
+- **After the take:** the open transcript (§4, mockup frame "open") with Select bars → Send to Encore. One path: `encoreSend` takes a source (`EncoreSrc`: a stage drill's form, or Play-along's open form over its chart); Drills and Play-along call the same `encoreSender` and phrase book (`usePhraseBook`). The Encore take is kind `chart` (Play-along) or `improv` (a stage take).
+- **The key:** the transcript is spelled in the chart's key, not C major: a standard's home moved with the chart; else `chartKeyOf` (Encore's key detector over the chart's chord tones, preferring of its two best the one on the first chord's root).
+- **Free play:** a chart of one's own starts with no rule (an improvisation level's chart keeps its scale rule). The old Keep button and "Listen to your solo" give way to the transcript's own on a MIDI take (a microphone take keeps its recorded sound).
+- **The live notes** are written from bar 2, as the take is judged (bar 1 is for listening). MIDI only; a microphone take shows the sheet and cursor without notes until it ends.
+
+### 15.2 Readable quantising (display only; the grade reads the raw times)
+
+| Step | Rule | Constant, and why |
+|---|---|---|
+| Lay-back | The offset whose neighbourhood holds the most onsets, counting the beat and its off-beat eighth (straight to swung), refined to the median of the onsets near it, is taken off before the grid is chosen. | Read from ≥ 4 notes, applied from 0.03 beat, within −0.15…+0.25 beat (a steady push or lay-back; more is another beat). Counting the off-beat with the beat keeps a laid-back swung "and" from reading as an early beat. |
+| Hysteresis | A beat keeps its neighbour's grid (before, else after) unless its own fits better by more than `GRID_SWITCH`. | 0.06 beat: a steady player's onsets spread about ±0.03 beat; a gain under twice that is noise, and switching on noise writes rhythms the player did not mean. |
+| Legato | A rest shorter than an eighth after a note is absorbed: the note is held to the next onset. | 0.5 beat. |
+| Swing per phrase | A phrase ends at a rest of a beat or more, or after two bars. Its swing ratio is the median off-beat of its beats with one or two onsets (≥ 2 off-beats). Swung from 0.57, straight to 0.545; between, the feel before it stays. All eighths are written straight. | 0.583 is the midpoint of straight (0.5) and triplet swing (0.667); the gap keeps a loose swing (0.58–0.6) swung. |
+| Feel marks | Where a phrase of two beats or more changes the feel, a word over the staff at its first note: "swing" / "straight 8ths" (he: "סווינג" / "שמיניות ישרות"). The take starts in the band's feel. None while playing. | ≥ 2 beats: never flickering. |
+
+### 15.3 Grace notes from playing
+
+A note shorter than 70 ms or a 32nd at the tempo, of the same hand, starting at most 110 ms (and under a fifth of a beat) before a note a half or whole step away, or with it, is an acciaccatura on that note (the main note itself not short). A second such note just before it, within a major 3rd of the main note, makes a double grace. The shared staff draws them small on the main note (a single grace slashed); never a cluster chord. A grace is never coloured, counted or given a "Why?" line of its own: it takes its main note's verdict. The stage grade is unchanged (it reads the raw notes). A 16th run is never read as graces (its onsets are a quarter beat apart).
+
+### 15.4 Ornament rule cards (no counting rule: each attempt judged by its quality)
+
+| Card | Attempt | Kept | Opens | Source |
+|---|---|---|---|---|
+| `blue-crush` The blue third, crushed (constraint `orn-blue`) | Over a dominant, a minor 3rd moving up a half step to the major 3rd within a beat | the minor 3rd is a grace of the 3rd (crushed); 75 % of the attempts; scored from 2 attempts | L2, blues stages only (≥ half the form on dominant 7ths) | Tim Richards, "The blue third" (Music Gurus, Beginning Jazz Piano 1): the blue third is played as a grace note or a passing note, always in front of the major third. |
+| Bebop grace (detection only: `bopGraces`) | A chromatic grace from below | its note is a chord tone on beat 1 or 3 | ~L5 when its source is verified | Not built as a card: no verified source found for this device as a named bebop ornament (searched 2026-12-21; enclosure and chromatic-approach sources exist, not one for the grace itself). |
+
+- **Slot:** a new constraint slot `ornament` on the `ornaments` axis; never with a note pool (a crushed minor 3rd is outside a chord-tone pool) or a texture.
+- **Example:** `blue-crush` has its generated two-bar example (the app's line with a grace of 0.04 beat crushed into each 3rd over the dominant), kept only when its checker passes; drawn on the staff with the grace on its note.
+- **Profile:** `orn` (the share of the line's notes with a grace) joins the playing profile (§14.5); a stat only. The line's other numbers are read without the graces.
+
+### 15.5 Differences from the mockup (docs/mockups/improv-transcript.html)
+
+- Play-along's live take has no "Recording · chorus n of m" bar (the screen's own "Listen… / Now play!" cue stays) and no rules card (it has none).
+- The open frame's "Play again" is the screen's own Play / Improvise buttons below the transcript; the chart, band and tempo boxes are the screen's own controls (hidden during the take).
+- The feel marks are new (not in the mockup): a small italic word over the staff.
 
 ## Appendix A. The studio's rules and challenges on the piano (owner Q2: table review)
 

@@ -1856,6 +1856,13 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     setRunning(false);
     // owner 2026-12-18: Pause shows the clean score, so the learner can look at it and fix
     clearMarksNow();
+    // owner 2026-12-21: and Resume keeps it clean. The staff's own "cleared" set is only a view over what this screen holds, and
+    // it forgets on the take's restart (focusKey) — so the marks held here go too (the paused take is dropped, not graded)
+    setMarks(undefined);
+    setPlayed(undefined);
+    setLive(undefined);
+    setPlayedLive(undefined);
+    waitMarks.current = new Map();
     if (frameOn && typeof document !== 'undefined') {
       const slot = document.querySelector('.pc-practice.pc-fit > .pc-take, .pc-practice.pc-fit > .wait-mode');
       setPausedFrame({ slotH: slot ? Math.round(slot.getBoundingClientRect().height) : 0 });
@@ -2352,25 +2359,29 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
           return <BarCompareButton written={written} mine={mine} bpm={missBar.bpm} lang={he ? 'he' : 'en'} label={barLabel(p, missBar.bar, missBar.bar, he ? 'he' : 'en').replace(/^./, (c) => c.toUpperCase())} />;
         })()
       : null;
-  /** Pause / Resume + End session (owner 2026-12-05). Paused inside the take frame it sits in the slot the take / wait block
-   *  leaves (below); anywhere else it is the first line of the screen. */
+  /** The one Pause / Resume button (owner 2026-12-21): ONE button, ONE place, it toggles Pause <-> Resume (icon + label, the kit
+   *  Button) — it never moves to another spot of the screen on Pause. It is the first line of the screen (the compact pill in
+   *  the take frame's top corner). */
+  const toggleBtn = paused ? (
+    <Button size="md" variant="primary" className="pc-toggle pc-resume" onClick={resume} icon={<Icon k="play" size={18} />} data-piece-toggle="paused" data-piece-resume="1" autoFocus>
+      {he ? 'להמשיך' : 'Resume'}
+    </Button>
+  ) : (
+    <Button size="md" variant="tonal" className="pc-toggle pc-pause" onClick={pause} icon={<Icon k="pause" size={18} />} data-piece-toggle="running" data-piece-pause="1" aria-keyshortcuts="Space Escape">
+      {he ? 'השהיה' : 'Pause'}
+    </Button>
+  );
+  /** End session (the summary after any take; with no take yet there is nothing to sum up: leave) — only while paused. */
+  const endBtn = (
+    <Button size="md" variant="ghost" className="pc-end" onClick={back} data-piece-end="1">
+      {he ? 'לסיים את התרגול' : 'End session'}
+    </Button>
+  );
   const pauseBar = (
     <div className={`pc-pausebar${paused ? ' on' : ''}`} data-piece-pausebar={paused ? 'paused' : 'running'}>
-      {paused ? (
-      <>
-        <button className="btn primary pc-resume" onClick={resume} data-piece-resume="1" autoFocus>
-          <Icon k="play" size={20} /> {he ? 'להמשיך' : 'Resume'}
-        </button>
-        {/* the summary after any take; with no take yet there is nothing to sum up (no zeros screen): leave */}
-        <button className="btn ghost pc-end" onClick={back} data-piece-end="1">
-          {he ? 'לסיים את התרגול' : 'End session'}
-        </button>
-      </>
-    ) : (
-      <button className="btn pc-pause" onClick={pause} data-piece-pause="1" aria-keyshortcuts="Space Escape">
-        <Icon k="pause" size={20} /> {he ? 'השהיה' : 'Pause'}
-      </button>
-    )}
+      {toggleBtn}
+      {/* paused inside the take frame, End session takes the slot the take / wait block leaves (below), the toggle stays put */}
+      {paused && !pausedFrame && endBtn}
     </div>
   );
   return (
@@ -2464,7 +2475,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
         <>
           {/* owner 2026-12-05: every take starts by itself, so a clear way out — a big Pause inside the exercise
               (Space / Esc too); paused: Resume (count-in again) or End session (the summary, never the main menu) */}
-          {rest === 'closed' && !(paused && pausedFrame) && pauseBar}
+          {rest === 'closed' && pauseBar}
           {!paused && <div ref={setGateHost} className="pc-gate-slot" data-gate-slot="1" />}
           <div className="pc-task">
             <b>{memLabel ?? preLabel ?? kindLabel(task)}</b>
@@ -2672,7 +2683,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
             pausedFrame ? (
               // inside the take frame: Resume / End session take the slot of the take / wait block (its measured height), so nothing moves
               <div className="pc-paused pc-paused-slot" data-piece-paused="1" aria-live="polite" style={{ minHeight: pausedFrame.slotH }}>
-                {pauseBar}
+                {endBtn}
                 <span className="sr-only">{he ? 'בהשהיה' : 'Paused'}</span>
               </div>
             ) : (

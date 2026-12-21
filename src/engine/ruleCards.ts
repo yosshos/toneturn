@@ -15,6 +15,7 @@ import { LICKS, lickById, type Lick } from './licks';
 import { findLick, qualityOfIntervals, type ChartSpan, type ImpNote, type LickHit } from './lickDetect';
 import { TRIAD_PAIRS, pairTriads } from './theoryPlay';
 import { tfTake, type TfRule } from './improv/timeFeel';
+import { graceTargets } from './improv/graces';
 
 type Bi = { en: string; he: string };
 
@@ -104,6 +105,44 @@ export interface CardDef {
 }
 
 // ───────────────────────────── music helpers ─────────────────────────────
+
+/** The line's notes for the ornament readers: the right hand's when a split is known (every note's length kept). */
+const orn = (ctx: CardCtx): CNote[] => ctx.notes.filter((n) => n.dur > 0 && (ctx.opt?.split === undefined || n.midi >= ctx.opt.split)).slice().sort((a, b) => a.beat - b.beat || a.midi - b.midi);
+/** The blue-third attempts over a dominant (blue-crush): a minor 3rd moving up a half step to the major 3rd within a beat;
+ *  ok when the minor 3rd is a grace of it (crushed). */
+export function blueCrushes(ctx: CardCtx): { ok: boolean; beat: number }[] {
+  const ns = orn(ctx);
+  const gr = graceTargets(ns, ctx.bpm);
+  const out: { ok: boolean; beat: number }[] = [];
+  ns.forEach((m, j) => {
+    const s = spanOfNote(ctx, m);
+    if (!s || !isDom(s.iv) || relOf(m, s) !== 4) return;
+    // the minor 3rd just before (or with) it, a half step below
+    const i = ns.findIndex((p, k) => k !== j && Math.round(m.midi) - Math.round(p.midi) === 1 && p.beat <= m.beat + 0.03 && m.beat - p.beat <= 1 && !ns.some((q, l) => l !== k && l !== j && q.beat > p.beat + 0.01 && q.beat < m.beat - 0.01));
+    if (i < 0) return;
+    out.push({ ok: gr[i] === j, beat: m.beat });
+  });
+  return out;
+}
+/**
+ * A chromatic grace from below into a chord tone on a strong beat (the bebop ornament; detection only, owner 2026-12-21:
+ * its rule card waits for a verified source, SPEC-IMPROV-FOLD §15.4). Each chromatic grace from below is an attempt; it is
+ * kept when its note is a chord tone on beat 1 or 3 (the bar's strong beats; 1 in 3/4).
+ */
+export function bopGraces(ctx: CardCtx): { ok: boolean; beat: number }[] {
+  const ns = orn(ctx);
+  const gr = graceTargets(ns, ctx.bpm);
+  const out: { ok: boolean; beat: number }[] = [];
+  ns.forEach((g, i) => {
+    const j = gr[i];
+    if (j < 0 || Math.round(ns[j].midi) - Math.round(g.midi) !== 1) return;
+    const m = ns[j];
+    const b = Math.round(m.beat);
+    const strong = onBeat(m.beat) && (ctx.meter === 3 ? b % 3 === 0 : b % ctx.meter === 0 || (ctx.meter === 4 && b % 4 === 2));
+    out.push({ ok: strong && isChordTone(ctx, m), beat: m.beat });
+  });
+  return out;
+}
 
 const mod12 = (n: number): number => ((Math.round(n) % 12) + 12) % 12;
 const EPS = 1e-6;
@@ -1483,6 +1522,22 @@ const CARDS: CardDef[] = [
       }
       return tally(items);
     },
+  },
+
+  // ---- Ornaments from playing (owner 2026-12-21, SPEC-IMPROV-FOLD §15.4): no counting rule — each attempt is judged by its
+  // quality. The blue third crushed into the major third over a dominant: Tim Richards (Music Gurus, "The blue third"): the
+  // blue third is played as a grace note or a passing note, always in front of the major third. Every minor 3rd that moves
+  // up a half step to the major 3rd within a beat over a dominant is an attempt; it is kept when the minor 3rd is a grace
+  // (improv/graces.ts: under 70 ms or a 32nd, right before or with the 3rd) — crushed, not two notes.
+  {
+    id: 'blue-crush',
+    fam: 'vocab',
+    name: { en: 'The blue third, crushed', he: 'הטרצה הכחולה, מעוכה' },
+    how: { en: 'Over a dominant chord, crush the minor 3rd into the major 3rd: a very short grace note just before it.', he: 'מעל אקורד דומיננטי, מעכו את הטרצה הקטנה אל הגדולה: צליל קישוט קצרצר רגע לפניה.' },
+    level: 2,
+    diff: 1200,
+    pass: 0.75,
+    check: (ctx) => tally(blueCrushes(ctx)),
   },
 
   // ---- B11d: device duties every N bars (opt.every; REVIEW §5.3 item 5, owner device duties [A])

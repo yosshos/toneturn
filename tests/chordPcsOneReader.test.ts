@@ -171,4 +171,4 @@ describe('one chord-pitch reader: the copies cannot come back', () => {
     expect(total).toBeLessThanOrEqual(INLINE_MAX);
   });
 });
-const INLINE_MAX = 153;
+const INLINE_MAX = 152; // 158 on 2026-12-21 (ruleExample, transcript, build.ts had added inline copies since 153); six routed through pcsAbove

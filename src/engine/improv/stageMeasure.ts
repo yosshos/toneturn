@@ -1007,7 +1007,7 @@ export interface StageShadowRecord {
   pf?: PlayingProfile;
 }
 export const stageShadowRecord = (m: StageMeasure, g: StageGoal, bpm: number, verdict: string, at: string, captured?: readonly CapturedNote[]): StageShadowRecord | null => {
-  const pf = captured ? playingProfile(m, captured) : null;
+  const pf = captured ? playingProfile(m, captured, bpm) : null;
   return m.shadow?.length || m.constraints?.length || pf
     ? { at, code: g.code, level: g.level, bpm: Math.round(bpm), feel: g.feel, verdict, items: (m.shadow ?? []).map((s) => ({ id: s.id, v: s.value, t: s.target, ok: s.ok, ...(s.of !== undefined ? { of: s.of } : {}) })), ...(m.constraints?.length ? { con: m.constraints.map((c) => ({ id: c.id, ok: c.ok, total: c.total, kept: c.kept })) } : {}), ...(pf ? { pf } : {}) }
     : null;

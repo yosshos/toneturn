@@ -1,0 +1,141 @@
+# ---- c740-08 hand-checked from the Peters scan: 65 bars
+@ fifths=0 time=2/2 clef1=G clef2=F pickup=0
+1 1: [c4,e4,a4]:2. [b3,f4,b4]:4
+1 3: a1:16 a2 g#2 a2 b1 b2 a#2 b2 c2 c3 b2 c3 d2 d3 c#3 d3
+2 1: [b3,e4,g#4]:2. [b3,e4,g#4]:4
+2 3: e2:16 e3 d#3 e3 b1 b2 a#2 b2 e2 e3 d#3 e3 d2 d3 c#3 d3
+3 1: [a3,e4,a4]:4 [e4,g#4,b4] [e4,a4,c5] [d4,a4,d5]
+3 3: c2:16 c3 b2 c3 e2 e3 d#3 e3 a2 a3 g#3 a3 f2 f3 e3 f3
+4 1: [e4,e5]:2. [d5,e4]:4   # the third right-hand voice (e4, drawn as its own voice) written into this voice
+4 2: g#4:4 a4 a#4 b4
+4 4: e2:16 e3 d#3 e3 f#2 f#3 e#3 f#3 g2 g3 f#3 g3 g#2 g#3 f##3 g#3
+5 1: [e4,a4,c5]:4 [a5,a4]:2 [g5,a4]:8 r   # the third right-hand voice (a4) written into this voice
+5 2: r:4 c#5 d5 e5
+5 4: a2:16 a3 g#3 a3 g2 g3 f#3 g3 f2 f3 e3 f3 c#2 c#3 b#2 c#3
+6 1: [a4,d5,f5]:8 r [g4,d5,g5] r [g4,c5,e5] r [f4,c5,f5] r
+6 3: d2:16 d3 c#3 d3 b1 b2 a#2 b2 c2 c3 b2 c3 a1 a2 g#2 a2
+7 1: [f4,b4,d5]:8 r [e4,b4,e5] r [e4,a4,c5] r [f4,b4,d5] r
+7 3: b1:16 b2 a#2 b2 g#1 g#2 f##2 g#2 a1 a2 g#2 a2 d2 d3 c#3 d3
+8 1: [e4,a4,c5]:2 [e4,g#4,b4]:4 r
+8 3: e2:16 e3 d#3 e3 f3 e3 d#3 e3 e2 e3 d#3 e3 d3 e3 b2 e3
+9 1: [c5,e5,a5]:2. [b4,f5,b5]:4
+9 3: a2:16 a3 g#3 a3 b2 b3 a#3 b3 c3 c4 b3 c4 d3 d4 c#4 d4
+10 1: [b4,e5,g#5]:2. [b4,e5,g#5]:4
+10 3: e3:16 e4 d#4 e4 b2 b3 a#3 b3 e3 e4 d#4 e4 d3 d4 c#4 d4
+11 1: [a4,e5,a5]:4 [b4,e5,g#5,b5] [c5,e5,a5,c6] [c#5,e5,bb5,c#6]
+11 3: c3:16 c4 b3 c4 b2 b3 a#3 b3 a2 a3 g#3 a3 g2 g3 f#3 g3
+12 1: [d5,a5,d6]:4 [g5,a5,c#6,e6] [f5,a5,d6,f6] [f#5,a5,eb6,f#6]
+12 3: f2:16 f3 e3 f3 e2 e3 d#3 e3 d2 d3 c#3 d3 c2 c3 b2 c3
+13 1: [g5,d6,g6]:4 [g#5,b5,e6,g#6] [a5,e6,a6] [b5,e6,g#6,b6]
+13 3: b1:16 b2 a#2 b2 d2 d3 c#3 d3 c2 c3 b2 c3 e1 e2 d#2 e2
+14 1: [c6,e6,a6,c7]:4 [a5,e6,a6] [f5,a5,d6,f6] [d5,a5,d6]
+14 3: a1:16 a2 g#2 a2 c2 c3 b2 c3 d2 d3 c#3 d3 f2 f3 e3 f3
+15 1: [c5,e5,a5,c6]:2 [b4,d5,e5,g#5,b5]
+15 3: e2:16 e3 d#3 e3 f3 e3 d#3 e3 e2 e3 d#3 e3 f3 e3 d#3 e3
+16 1: [a4,c5,e5,a5]:8 r r:4 [g4,d5,g5]:2
+16 3: a1:16 a2 g#2 a2 b2 a2 g#2 a2 b1 b2 a#2 b2 c3 b2 a#2 b2
+17 1: [g4,c5,e5,g5]:2 [g5,c6,e6,g6]:4 [g5,c6,e6,g6]
+17 3: c2:16 c3 d2 d3 e2 e3 f2 f3 g2 g3 a2 a3 b2 b3 c3 c4
+18 1: [g5,b5,f6,g6]:1
+18 3: d3:16 d4 e3 e4 f3 f4 e3 e4 d3 d4 c3 c4 b2 b3 a2 a3
+19 1: [g4,d5,f5,g5]:2 [g4,d5,f5,g5]:4 [g4,d5,f5,g5]
+19 3: g2:16 g3 f2 f3 e2 e3 d2 d3 c2 c3 b1 b2 a1 a2 g1 g2
+20 1: [g4,c5,e5,g5]:1
+20 3: c2:16 c3 d2 d3 e2 e3 f2 f3 g2 g3 a2 a3 b2 b3 c3 c4
+@ clef2=G   # bar 21 LH is drawn in treble clef for groups 1-2 (bass returns mid-bar; display only)
+21 1: [c5,c6]:4 [c5,b5] [c5,a5] [c5,g5]
+21 3: a3:16 a4 g#4 a4 g3 g4 f#4 g4 f3 f4 e4 f4 e3 e4 d#4 e4
+@ clef2=F
+22 1: [g4,b4,f5]:8 r [g4,c5,e5] r [f4,g4,d5] r [e4,g4,c5] r
+22 3: d3:16 d4 c#4 d4 c3 c4 b3 c4 b2 b3 a#3 b3 c3 c4 b3 c4
+23 1: b4:4 d5 a4 d5
+23 2: [d4,g4,b4]:2 [c4,f#4,a4]
+23 3: d2:16 d3 c#3 d3 e3 d3 c#3 d3 d2 d3 c#3 d3 e3 d3 c#3 d3
+24 1: [b3,d4,g4]:2 r
+24 3: g1:16 g2 f#2 g2 a2 g2 f#2 g2 f2 g2 e2 g2 f2 g2 d2 g2
+25 1: [g4,c5,e5,g5]:2 [g5,c6,e6,g6]:4 [g5,c6,e6,g6]
+25 3: c2:16 c3 d2 d3 e2 e3 f2 f3 g2 g3 a2 a3 b2 b3 c3 c4
+26 1: [g5,b5,f6,g6]:1
+26 3: d3:16 d4 e3 e4 f3 f4 e3 e4 d3 d4 c3 c4 b2 b3 a2 a3
+27 1: [g4,d5,f5,g5]:2 [g4,d5,f5,g5]:4 [g4,d5,f5,g5]
+27 3: g2:16 g3 f2 f3 e2 e3 d2 d3 c2 c3 b1 b2 a1 a2 g1 g2
+28 1: [g4,c5,e5,g5]:1
+28 3: c2:16 c3 d2 d3 e2 e3 f2 f3 g2 g3 a2 a3 b2 b3 c3 c4
+29 1: [g#4,b4,e5,g#5]:4. [g#4,b4,e5,g#5]:8 [a4,e5,a5]:4 [b4,e5,g#5,b5]
+29 3: d3:16 d4 c#4 d4 e4 d4 c#4 d4 c3 c4 b3 c4 b2 b3 a#3 b3
+30 1: [c5,e5,a5,c6]:4 [d5,f5,b5] [c5,e5,c6] [c#5,e5,bb5,c#6]
+30 3: a2:16 a3 g#3 a3 g#2 g#3 f##3 g#3 a2 a3 g#3 a3 g2 g3 f#3 g3
+31 1: [d5,a5,d6]:4 [c#5,e5,a5,c#6] [d5,a5,d6] [d#5,a5,b5,d#6]
+31 3: f#2:16 f#3 e#3 f#3 g2 g3 f#3 g3 f#2 f#3 e#3 f#3 f2 f3 e3 f3
+32 1: [e5,g#5,b5,e6]:2 [g#3,b3,e4]:4 [g#3,b3,e4]
+32 3: e2:16 e3 d#3 e3 f3 e3 d#3 e3 d2 d3 b1 b2 e2 e3 d2 d3
+33 1: [a3,e4,a4]:2 [c4,d#4,f#4,c5]:4 [c4,d#4,f#4,c5]
+33 3: c2:16 c3 b2 c3 d3 c3 b2 c3 a1 a2 g#1 g#2 b1 b2 a1 a2
+34 1: [b3,e4,g#4,b4]:2 [e4,g#4,b4,e5]:4 [e4,g#4,b4,e5]
+34 3: e2:16 e3 d#3 e3 f3 e3 d#3 e3 d2 d3 b1 b2 e2 e3 d2 d3
+35 1: [a4,e5,a5]:2 [c5,d#5,f#5,c6]:4 [c5,d#5,f#5,c6]
+35 3: c2:16 c3 b2 c3 d3 c3 b2 c3 a1 a2 g#1 g#2 b1 b2 a1 a2
+36 1: [b4,e5,g#5,b5]:8 r [e5,g#5,b5,e6] r r:2
+36 3: e1:16 e2 d#1 d#2 e1 e2 f1 f2 e1 e2 a1 a2 g#1 g#2 c2 c3
+37 1: r:1
+37 3: b1:16 b2 f2 f3 e2 e3 a2 a3 g#2 g#3 c3 c4 b2 b3 f3 f4
+38 1: r:1
+38 3: e3:16 e4 d#3 d#4 f3 f4 e3 e4 d3 d4 c3 c4 b2 b3 a2 a3
+39 1: r:1
+39 3: g#2:16 g#3 f2 f3 e2 e3 f2 f3 e2 e3 d2 d3 c2 c3 b1 b2
+40 1: [c4,e4,a4]:2. [b3,f4,b4]:4
+40 3: a1:16 a2 g#2 a2 b1 b2 a#2 b2 c2 c3 b2 c3 d2 d3 c#3 d3
+41 1: [b3,e4,g#4]:2. [b3,e4,g#4]:4
+41 3: e2:16 e3 d#3 e3 b1 b2 a#2 b2 e2 e3 d#3 e3 d2 d3 c#3 d3
+42 1: [a3,e4,a4]:4 [e4,g#4,b4] [e4,a4,c5] [d4,a4,d5]
+42 3: c2:16 c3 b2 c3 e2 e3 d#3 e3 a2 a3 g#3 a3 f2 f3 e3 f3
+43 1: [e4,e5]:2. [d5,e4]:4   # the third right-hand voice (e4, drawn as its own voice) written into this voice
+43 2: g#4:4 a4 a#4 b4
+43 4: e2:16 e3 d#3 e3 f#2 f#3 e#3 f#3 g2 g3 f#3 g3 g#2 g#3 f##3 g#3
+44 1: [e4,a4,c5]:4 [a5,a4]:2 [g5,a4]:8 r   # the third right-hand voice (a4) written into this voice
+44 2: r:4 c#5 d5 e5
+44 4: a2:16 a3 g#3 a3 g2 g3 f#3 g3 f2 f3 e3 f3 c#2 c#3 b#2 c#3
+45 1: [a4,d5,f5]:8 r [g4,d5,g5] r [g4,c5,e5] r [f4,c5,f5] r
+45 3: d2:16 d3 c#3 d3 b1 b2 a#2 b2 c2 c3 b2 c3 a1 a2 g#2 a2
+46 1: [f4,b4,d5]:8 r [e4,b4,e5] r [e4,a4,c5] r [f4,b4,d5] r
+46 3: b1:16 b2 a#2 b2 g#1 g#2 f##2 g#2 a1 a2 g#2 a2 d2 d3 c#3 d3
+47 1: [e4,a4,c5]:2 [e4,g#4,b4]:4 r
+47 3: e2:16 e3 d#3 e3 f3 e3 d#3 e3 e2 e3 d#3 e3 d3 e3 b2 e3
+48 1: [c5,e5,a5]:2. [b4,f5,b5]:4
+48 3: a2:16 a3 g#3 a3 b2 b3 a#3 b3 c3 c4 b3 c4 d3 d4 c#4 d4
+49 1: [b4,e5,g#5]:2. [b4,e5,g#5]:4
+49 3: e3:16 e4 d#4 e4 b2 b3 a#3 b3 e3 e4 d#4 e4 d3 d4 c#4 d4
+50 1: [a4,e5,a5]:4 [b4,e5,g#5,b5] [c5,e5,a5,c6] [c#5,e5,bb5,c#6]
+50 3: c3:16 c4 b3 c4 b2 b3 a#3 b3 a2 a3 g#3 a3 g2 g3 f#3 g3
+51 1: [d5,a5,d6]:4 [g5,a5,c#6,e6] [f5,a5,d6,f6] [f#5,a5,eb6,f#6]
+51 3: f2:16 f3 e3 f3 e2 e3 d#3 e3 d2 d3 c#3 d3 c2 c3 b2 c3
+52 1: [g5,d6,g6]:4 [g#5,b5,e6,g#6] [a5,e6,a6] [b5,e6,g#6,b6]
+52 3: b1:16 b2 a#2 b2 d2 d3 c#3 d3 c2 c3 b2 c3 e1 e2 d#2 e2
+53 1: [c6,e6,a6,c7]:4 [a5,e6,a6] [f5,a5,d6,f6] [d5,a5,d6]
+53 3: a1:16 a2 g#2 a2 c2 c3 b2 c3 d2 d3 c#3 d3 f2 f3 e3 f3
+54 1: [c5,e5,a5,c6]:2 [b4,d5,e5,g#5,b5]
+54 3: e2:16 e3 d#3 e3 f3 e3 d#3 e3 e2 e3 d#3 e3 f3 e3 d#3 e3
+55 1: [a4,c5,e5,a5]:2 [g#4,d5,e5,g#5]:4 [a4,e5,g5]
+55 3: a1:16 a2 g#2 a2 b2 a2 g#2 a2 b1 b2 a#2 b2 c#2 c#3 b#2 c#3
+56 1: [a4,d5,f5]:4 [e4,g#4,e5] [e4,a4,d#5] [e4,b4,d5]
+56 3: d2:16 d3 c#3 d3 e2 e3 d#3 e3 f#2 f#3 e#3 f#3 g#2 g#3 f##3 g#3
+57 1: [e4,a4,c5]:4 [a4,c5,a5] [g#4,d5,e5,g#5] [a4,e5,g5]
+57 3: a2:16 a3 g#3 a3 a1 a2 g#2 a2 b1 b2 a#2 b2 c#2 c#3 b#2 c#3
+58 1: [a4,d5,f5]:4 [e4,g#4,e5] [e4,a4,d#5] [e4,b4,d5]
+58 3: d2:16 d3 c#3 d3 e2 e3 d#3 e3 f#2 f#3 e#3 f#3 g#2 g#3 f##3 g#3
+59 1: c5:4 e5:2 d5:4
+59 2: [e4,a4]:2 [g#4,b4]
+59 3: a2:16 a3 g#3 a3 c3 c4 b3 c4 e3 e4 d#4 e4 e2 e3 d#3 e3
+60 1: c5:4 e5:2 d5:4
+60 2: [e4,a4]:2 [g#4,b4]
+60 3: a2:16 a3 g#3 a3 c3 c4 b3 c4 e3 e4 d#4 e4 e2 e3 d#3 e3
+61 1: [e4,a4,c5]:8 r [e4,g#4,b4,e5] r [e4,a4,c5] r [e4,g#4,b4,e5] r
+61 3: a2:16 a3 g#3 a3 e2 e3 d#3 e3 a2 a3 g#3 a3 e2 e3 d#3 e3
+62 1: [e4,a4,c5]:8 r [e4,g#4,b4,e5] r [e4,a4,c5] r [e4,g#4,b4,e5] r
+62 3: a2:16 a3 g#3 a3 e2 e3 d#3 e3 a2 a3 g#3 a3 e2 e3 d#3 e3
+63 1: [e4,a4,c5]:8 r [a4,c5,e5,a5] r [c5,e5,a5,c6] r [e5,a5,c6,e6] r
+63 3: a2:16 a3 g#3 a3 a2 a3 g#3 a3 e2 e3 d#3 e3 c2 c3 b2 c3
+64 1: [a5,c6,e6,a6]:8 r r:4 [c6,e6,a6,c7]:8 r r:4   # 8va, sounding pitch
+64 3: [a1,a2]:8 r r:4 [a2,c3,e3,a3]:8 r r:4
+65 1: [a3,c4,e4,a4]:4 r r:2
+65 3: [a1,a2]:4 r r:2

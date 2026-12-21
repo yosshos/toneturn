@@ -6,6 +6,7 @@
 // Guard: tests/voicing/oneBuilder.test.ts (no piano voicing-construction function outside src/engine/voicing/).
 
 import { stackUp } from './buildChart';
+import { pcsAbove } from '../chordPcs';
 
 export * from './buildChart';
 export * from './buildClose';
@@ -270,7 +271,7 @@ export function ledShells(chords: readonly { root: number; third: number; sevent
 }
 
 /** A dominant's 7♭9 without its root (3, 5, ♭7, ♭9), pitch classes: one diminished 7th, shared by the four brothers. */
-export const rootless7b9 = (root: number): number[] => [4, 7, 10, 1].map((x) => pc(root + x));
+export const rootless7b9 = (root: number): number[] => pcsAbove(root, [4, 7, 10, 1]);
 /** The rootless 7♭9 (dim) voicing in the left hand: its four inversions from D3 up, the one nearest the last (voice by
  *  voice); the first inversion with nothing before. */
 export function ledRootless7b9(root: number, prev: number[] | null): number[] {
