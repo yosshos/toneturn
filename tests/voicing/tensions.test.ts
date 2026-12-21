@@ -37,6 +37,9 @@ function oldAutoScale(iv: number[]): ModeId {
   if (has(11) && has(18)) return 'lydian';
   if (has(4) && has(8) && has(10)) return 'whole-tone';
   if (has(5) && has(10) && has(13)) return 'phrygian';
+  // the one change since the old table (owner 2026-12-08 / 2026-12-21, memory dominant-tensions): a dominant with a natural 5th whose
+  // only tensions are b9 and b13 (the dominant to a minor target, 7b9b13) is Phrygian dominant, no longer the altered scale
+  if (has(4) && has(7) && has(10) && has(13) && has(20) && !has(15) && !has(18)) return 'phrygian-dominant';
   if (has(4) && has(10) && (has(13) || has(15) || has(20))) return 'altered';
   if (has(4) && has(10) && has(18)) return 'lydian-dominant';
   if (has(4) && has(10)) return 'mixolydian';
@@ -142,6 +145,13 @@ describe('T2 chordScales(c, {})[0] equals the old autoScale', () => {
       expect(chordScales(iv)[0], iv.join(',')).toBe(oldAutoScale(iv));
       expect(chordScales(vchord(0, iv), {})[0], iv.join(',')).toBe(oldAutoScale(iv));
     }
+  });
+  it('7b9b13 (natural 5th, b9 and b13 only) leads with Phrygian dominant; any other altered tension keeps the altered scale', () => {
+    expect(chordScales([0, 4, 7, 10, 13, 20])[0]).toBe('phrygian-dominant');
+    expect(chordScales([0, 4, 7, 10, 13])[0]).toBe('altered'); // 7b9
+    expect(chordScales([0, 4, 7, 10, 20])[0]).toBe('altered'); // 7b13
+    expect(chordScales([0, 4, 7, 10, 13, 15, 20])[0]).toBe('altered'); // b9 #9 b13
+    expect(chordScales([0, 4, 6, 10, 13, 20])[0]).toBe('altered'); // b5 as well
   });
   it('with a context the dominant leads with its default colour (§4.3)', () => {
     const G7 = vchord(7, [0, 4, 7, 10]);

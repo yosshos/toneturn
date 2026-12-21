@@ -200,7 +200,17 @@ describe('Phrase / Vary / Trade record results (one rated result each)', () => {
   it('the app books every take: the stats into settings, one completion (XP, league, course share, rating)', () => {
     const app = src('ui/App.tsx');
     expect(app).toContain('if (t.stats) updateSettings({ rotationStats: t.stats });');
-    expect(app).toMatch(/recordCompletion\(\{ lessonId: t\.lessonId[^\n]*items: \[\{ id: e\.id, skill: e\.skill/);
+    // one completion per take, booked by the ONE helper (bookImprovResult): XP by channel, the rated item (league, course share, rating)
+    const at = app.indexOf('const bookImprovResult = ');
+    expect(at).toBeGreaterThan(0);
+    const helper = app.slice(at, at + 900);
+    expect(helper).toMatch(/store\.recordCompletion\(\{ lessonId, lessonVersion: 1, sessionId: e\.id[^\n]*xp: xpOfChannel\(t\.xp, ch, e\.correct\)[^\n]*items: \[\{ id: e\.id, skill: e\.skill[^\n]*course \}\)\.then\(setProgress\)/);
+    // its three callers (the studio take, the round check take, the chart take) and no second write of the same take
+    expect(app.match(/bookImprovResult\(t, /g)).toHaveLength(3);
+    expect(app).toContain("bookImprovResult(t, inRound ? 'improv-check' : t.lessonId, ch, course);");
+    expect(app).toContain("bookImprovResult(t, 'improv-check', 'page-sight', wCourse);");
+    expect(app).toContain("bookImprovResult(t, t.lessonId, channel ?? 'page-known', (s.activeCourse ?? 'keys') as CourseId);");
+    expect(app).not.toMatch(/recordCompletion\(\{ lessonId: (?:inRound|t\.lessonId|'improv-check')/);
     expect(app).toContain('onTier={(t) => updateSettings({ rotationTier: t })}');
     expect(rbiTier(0)).toBe(1);
     expect(rbiTier(2)).toBe(2);

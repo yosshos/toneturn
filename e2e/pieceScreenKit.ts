@@ -138,14 +138,14 @@ export async function clippedText(page: Page, root: string): Promise<string[]> {
 /**
  * Play the take's passage on the stub keys (a take with hardly any written note in it is "not played" and recorded as
  * nothing, take.ts notPlayed): from the moment the cursor shows (the take's first beat) every written onset of the
- * passage at the screen's tempo, then wait for the result. `wrong`: every 3rd onset a semitone off (an unclean take).
+ * passage at the screen's tempo, then wait for the result. `wrong`: every 3rd onset a semitone off (an unclean take); `missEvery`: every n-th onset a semitone off.
  * The stored piece is the first one, or the one with `id`. Returns the onsets sent.
  */
-export async function playPassage(page: Page, o: { id?: string; wrong?: boolean } = {}): Promise<number> {
-  return page.evaluate(async ({ id, wrong }) => {
+export async function playPassage(page: Page, o: { id?: string; wrong?: boolean; missEvery?: number } = {}): Promise<number> {
+  return page.evaluate(async ({ id, wrong, missEvery }) => {
     const acc = await navigator.requestMIDIAccess();
     const input = [...acc.inputs.values()][0] as unknown as { onmidimessage: null | ((e: { data: Uint8Array; timeStamp: number }) => void) };
-    const send = (b: number[]) => input.onmidimessage?.({ data: new Uint8Array(b), timeStamp: performance.now() });
+    const send = (b: number[], ts = performance.now()) => input.onmidimessage?.({ data: new Uint8Array(b), timeStamp: ts });
     const db = await new Promise<IDBDatabase>((r) => {
       const q = indexedDB.open('toneturn-pieces');
       q.onsuccess = () => r(q.result);
@@ -173,14 +173,14 @@ export async function playPassage(page: Page, o: { id?: string; wrong?: boolean 
     for (const [i, s] of onsets.entries()) {
       const due = t0 + ((s - beat0) * 60000) / bpm;
       while (performance.now() < due) await new Promise((res) => setTimeout(res, Math.max(0, Math.min(4, due - performance.now()))));
-      const keys = ns.filter((n) => n.start === s).map((n) => (wrong && i % 3 === 2 ? n.midi + 1 : n.midi));
-      for (const m of keys) send([0x90, m, 80]);
+      const keys = ns.filter((n) => n.start === s).map((n) => (((wrong && i % 3 === 2) || (missEvery && i % missEvery === missEvery - 1)) ? n.midi + 1 : n.midi));
+      for (const m of keys) send([0x90, m, 80], due); // stamped when it was due: a late timer never moves the note
       const next = onsets[i + 1];
       const hold = next === undefined ? 300 : Math.max(40, ((next - s) * 60000) / bpm - 40);
-      setTimeout(() => keys.forEach((m) => send([0x80, m, 0])), hold);
+      setTimeout(() => keys.forEach((m) => send([0x80, m, 0], due + hold)), hold);
     }
     const w1 = performance.now();
     while (!document.querySelector('[data-piece-next]') && performance.now() - w1 < 20_000) await new Promise((res) => setTimeout(res, 50));
     return onsets.length;
-  }, { id: o.id ?? null, wrong: !!o.wrong });
+  }, { id: o.id ?? null, wrong: !!o.wrong, missEvery: o.missEvery ?? 0 });
 }

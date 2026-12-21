@@ -2683,7 +2683,6 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
               {inst.id !== 'piano' ? (he ? `עכשיו גם המוזיקה: ${inst.musicWords.he}. המיקרופון מודד את הצלילים והזמן.` : `Now the music too: ${inst.musicWords.en}. The microphone grades the notes and the time.`) : hasMidi ? (musicStageLine(lvl, lang) ?? (he ? 'עכשיו גם המוזיקה: הדינמיקה, הארטיקולציה והפדל הכתובים.' : 'Now the music too: the written dynamics, articulation and pedal.')) : he ? 'המוזיקה נמדדת עם מקלדת MIDI; במיקרופון נמדדים הצלילים והזמן.' : 'The music layer is graded with a MIDI keyboard; the microphone grades notes and time.'}
             </p>
           )}
-          {credit && waiting && !running && !paused && <PieceCredit card={credit} lang={lang} />}
           {issue && (
             <p className="pc-issue" data-piece-issue="1" dir="auto">
               {issue}
@@ -2726,6 +2725,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
               {...(alongHand ? { greyHand: alongHand } : {})}
             />
           )}
+          {/* owner 2026-12-21 (rule B): the card of the take that credited the piece, under the staff for the hold (Toni's line) — in the take
+              frame's keep-list (TF_KEEP: the frame is held through the hold, and hides what it does not keep), never over the staff */}
+          {credit && waiting && !running && !paused && <PieceCredit card={credit} lang={lang} />}
           {inst.notation.tab && !ft.memory && <PieceTab piece={p} from={task.from} to={task.to} lang={lang} />}
           {alongHand && !ft.memory ? <AlongLegend other={alongHand} lang={lang} graded={alongGraded} /> : null}
           {(last || (untimed && wait)) && !ft.memory && <MarkLegend lang={he ? 'he' : 'en'} />}

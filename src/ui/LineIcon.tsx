@@ -43,6 +43,8 @@ const P: Record<string, string> = {
   slowdown: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l-3 2M10 2h4"/>',
   mixer: '<path d="M6 4v16M12 4v16M18 4v16"/><rect x="4" y="13" width="4" height="3" rx="1"/><rect x="10" y="7" width="4" height="3" rx="1"/><rect x="16" y="11" width="4" height="3" rx="1"/>',
   chordfinder: '<path d="M5.5 4h13"/><path d="M6 4v16M10 4v16M14 4v16M18 4v16M6 9.5h12M6 15h12"/><circle cx="10" cy="12.2" r="1.7" fill="currentColor"/><circle cx="14" cy="6.8" r="1.7" fill="currentColor"/>',
+  // Play-along (a chart played with a band, SPEC-IMPROV-FOLD: a Tools row): the chart's bars and a play mark
+  charts: '<path d="M4 7h8M4 12h6M4 17h8"/><path d="M15 8.5l5 3.5-5 3.5z"/>',
   chordbuilder: '<circle cx="8" cy="18.5" r="2" fill="currentColor"/><circle cx="8" cy="13.5" r="2" fill="currentColor"/><circle cx="8" cy="8.5" r="2"/><path d="M10 18.5V3.5"/><path d="M17.5 5v7M14 8.5h7"/>',
   chev: '<path d="M15 6l-6 6 6 6"/>',
   // SPEC-PRESENTATION-MODES (mock-presentation-modes.html): the take's mode word in the run header

@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.253.1',
+    date: '2026-12-22',
+    en: ['By-ear bass lines and transpositions: first answer in your own time, then a slow click that rises', 'Tempo steps above an echo show only what the item really has'],
+    he: ['קו בס ותרגום בשמיעה: תשובה ראשונה בזמן שלכם, ואחר כך קליק איטי שעולה', 'שלבי הטמפו מעל הד מציגים רק את מה שיש באמת בפריט'],
+  },
+  {
     version: '0.253.0',
     date: '2026-12-21',
     en: ['A piece counts at a level by accuracy and tempo together; playing faster than the target never makes up for wrong notes', 'Right after the run that counts a piece: its level, why, and what would earn the full level', 'Chord progressions and finger patterns read in the right order in Hebrew and never break across lines'],

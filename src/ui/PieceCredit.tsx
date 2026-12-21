@@ -3,6 +3,7 @@
 // (also the level-up's why line and the piece page's state line: one source). Every number is its own isolate, never a list.
 import type { ReactNode } from 'react';
 import type { Lang } from '../engine/levelLabel';
+import { TF_KEEP } from './kit';
 import { levelLabel } from '../engine/levelLabel';
 import { nextSegs, reasonSegs, type CreditCard, type Seg } from '../engine/piece/creditCard';
 
@@ -20,7 +21,7 @@ export function PieceCredit({ card, lang }: { card: CreditCard; lang: Lang }) {
   const he = lang === 'he';
   const lv = levelLabel(card.ev.level, lang);
   return (
-    <div className="pc-credit" data-piece-credit={card.ev.level} role="status" aria-live="polite">
+    <div className={`pc-credit ${TF_KEEP}`} data-piece-credit={card.ev.level} role="status" aria-live="polite">
       <p className="pc-credit-h" dir="auto">
         {he ? 'היצירה נספרה: ' : 'Piece counted: '}
         <b>{lv}</b>
