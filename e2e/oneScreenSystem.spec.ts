@@ -48,7 +48,7 @@ async function geo(page: Page): Promise<Geo> {
       coachLine: !!bar.querySelector('.coach-line'),
       svgH: [...box.querySelectorAll('svg')].map((s) => Math.round(s.getBoundingClientRect().height)),
       tight: false, // (the old staff's tight fit; the shared staff gives way in its column instead: studio-screens.css)
-      fit: box.getAttribute('data-ht-fit'),
+      fit: box.querySelector('.score-inner')?.getAttribute('data-score-fit') ?? null,
       how: (() => { const h = document.querySelector('.task-brief .tb-how'); return h ? getComputedStyle(h).display : '-'; })(),
     };
   });

@@ -46,7 +46,7 @@ async function probe(page: Page, lang: 'en' | 'he', level: string, w: number, h:
   await expect(page.locator('.take-staff svg .vf-notehead').first()).toBeVisible();
   await page.waitForTimeout(600);
   const before = await heads(page);
-  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/drill-staff-${level}-${lang}-${w}.png` });
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/take-staff-${level}-${lang}-${w}.png` });
   await page.locator('[data-drill-play]').click();
   await expect(page.locator('.take-staff svg .vf-annotation').first()).toBeAttached({ timeout: 30_000 });
   await page.waitForTimeout(800);

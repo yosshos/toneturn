@@ -323,7 +323,7 @@ for (const lang of ['en', 'he'] as const)
       const o = await overflow(page);
       expect(o.tall, 'take taller than the screen').toBeLessThanOrEqual(2);
       expect(o.wide).toBeLessThanOrEqual(1);
-      if (plays !== 'drums') await expect(page.locator('.staff-now').first()).toBeVisible();
+      if (plays !== 'drums') await expect(page.locator(plays === 'keys' ? '.take-staff .score-cursor' : '.score-cursor, .staff-now').first()).toBeVisible();
       if (plays === 'drums') expect(Number(await page.locator('[data-pocket="play"]').getAttribute('data-pocket-rows'))).toBeGreaterThan(1);
       if (lang === 'he') expect(await latinLeft(page)).toEqual([]);
       await shot(page, `s5-${plays}-live-${lang}`);
@@ -589,14 +589,20 @@ const HT_LEVELS: [string, string][] = [
  */
 const staffCheck = (page: Page) =>
   page.evaluate(() =>
-    [...document.querySelectorAll('.take-staff .score-view svg')].map((svg) => {
+    // staff part 4: the shared staff's one drawing (its stave-bearing SVG; the mark/take overlays are not staves)
+    [...document.querySelectorAll('.take-staff .score-view svg')].filter((svg) => svg.querySelector('.vf-stave')).map((svg) => {
       const vb = svg.getAttribute('viewBox')!.split(' ').map(Number);
       const r = svg.getBoundingClientRect();
       const byWidth = (r.width / vb[2]) * 10;
       const head = Math.min(byWidth, (r.height / vb[3]) * 10);
-      const sys = svg.closest('.ht-system');
-      const widths = sys ? [...sys.querySelectorAll('.note-staff svg')].map((x) => Number(x.getAttribute('viewBox')!.split(' ')[2])) : [];
-      const dense = !!sys && innerWidth <= 360 && widths.length === 2 && byWidth < 8.95 && head >= byWidth - 0.01;
+      // a hands-together system: its two staves (first system) share one width ג€” drawn in one SVG, bar for bar
+      const ht = !!svg.closest('.take-staff[data-hands-together]');
+      const st = [...svg.querySelectorAll('.vf-stave')].map((s) => s.getBoundingClientRect()).sort((a, b) => a.top - b.top || a.left - b.left);
+      const row0 = st.filter((q) => Math.abs(q.top - st[0].top) < 2);
+      const row1 = st.filter((q) => q.top > st[0].bottom && Math.abs(q.top - (st.find((x) => x.top > st[0].bottom)?.top ?? 0)) < 2);
+      const span = (row: DOMRect[]) => (row.length ? Math.max(...row.map((q) => q.right)) - Math.min(...row.map((q) => q.left)) : 0);
+      const widths = ht && row1.length ? [span(row0), span(row1)].map((w) => Math.round((w / r.width) * vb[2])) : [];
+      const dense = ht && innerWidth <= 360 && byWidth < 8.95 && head >= byWidth - 0.01;
       return { head, floor: dense ? 7.45 : 8.95, widths };
     }),
   );
@@ -636,7 +642,7 @@ for (const lang of ['en', 'he'] as const)
         const g = await page.evaluate(() => {
           const banner = document.querySelector('.sim-banner') as HTMLElement | null;
           if (banner) banner.style.display = 'none';
-          const box = document.querySelector('.drill-staff') as HTMLElement | null;
+          const box = document.querySelector('.take-staff .score-view') as HTMLElement | null;
           const pocket = document.querySelector('.pocket') as HTMLElement | null;
           const cards = [...document.querySelectorAll('.take-staff .score-view')].map((e) => e.getBoundingClientRect());
           return {

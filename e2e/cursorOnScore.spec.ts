@@ -19,19 +19,23 @@ async function sampleTake(page: Page, ms: number): Promise<Sample[]> {
     let seen = false;
     let lastSeen = 0;
     while (performance.now() - t0 < ms) {
-      const c = document.querySelector('.staff-now') as HTMLElement | null;
-      if (c && c.offsetParent !== null) {
+      // staff part 4: the shared staff's cursor (ScoreView), one drawing for every system
+      const c = document.querySelector('.take-staff .score-cursor') as HTMLElement | null;
+      if (c && c.offsetParent !== null && c.style.display !== 'none') {
         seen = true;
         lastSeen = performance.now();
         const r = c.getBoundingClientRect();
         const svg = c.parentElement?.querySelector('svg');
-        const heads = svg ? [...svg.querySelectorAll('.vf-notehead, .vf-stavenote')].map((h) => h.getBoundingClientRect().right) : [];
-        const sysEl = c.closest('[data-ht-system], [data-staff-line]');
-        const sys = sysEl?.getBoundingClientRect();
-        const box = c.closest('.drill-staff')?.getBoundingClientRect();
-        // the system before the one played: wholly out of the box or wholly in it, never cut at the top
-        const pr = (sysEl?.previousElementSibling as HTMLElement | null)?.matches('[data-ht-system]') ? sysEl!.previousElementSibling!.getBoundingClientRect() : null;
-        const prevCut = !!(pr && box && pr.bottom > box.top + 2 && pr.top < box.top - 2);
+        // the heads of the system the cursor is on (one drawing holds every system)
+        const heads = svg ? [...svg.querySelectorAll('.vf-notehead, .vf-stavenote')].map((h) => h.getBoundingClientRect()).filter((h) => h.bottom > r.top - 4 && h.top < r.bottom + 4).map((h) => h.right) : [];
+        const view = c.closest('.score-view');
+        const box = view?.getBoundingClientRect();
+        // the system played: the staves the cursor spans
+        const st = [...(view?.querySelectorAll('.vf-stave') ?? [])].map((s) => s.getBoundingClientRect());
+        const mine = st.filter((q) => q.bottom > r.top - 2 && q.top < r.bottom + 2);
+        const sys = mine.length ? { top: Math.min(...mine.map((q) => q.top)), bottom: Math.max(...mine.map((q) => q.bottom)) } : null;
+        // a system above the one played: wholly out of the box or wholly in it, never cut at the top
+        const prevCut = !!(sys && box && st.some((q) => q.bottom < sys.top && q.bottom > box.top + 2 && q.top < box.top - 2));
         out.push({ t: performance.now() - t0, x: r.left + r.width / 2, y: r.top, lastHeadR: heads.length ? Math.max(...heads) : 0, sysTop: sys?.top ?? 0, sysBottom: sys?.bottom ?? 0, boxTop: box?.top ?? 0, boxBottom: box?.bottom ?? 0, prevCut });
       } else if (seen && out.length > 10 && performance.now() - lastSeen > 1500) break; // (a line change hides it a moment)
       await new Promise((r) => setTimeout(r, 80));

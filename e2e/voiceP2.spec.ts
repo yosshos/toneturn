@@ -25,7 +25,7 @@ for (const lang of ['he', 'en'] as const) {
       await expect(sing).toBeVisible({ timeout: 60_000 });
       // The first timed take asks for the mic delay only outside the simulator.
       expect(await overflow(page), 'ready screen').toBeLessThanOrEqual(2);
-      if (lv === 1903 || lv === 1904) await expect(page.locator('.vt-sheet .note-staff').first()).toBeVisible();
+      if (lv === 1903 || lv === 1904) await expect(page.locator('.vt-sheet .score-view svg').first()).toBeVisible();
       if (lv === 1904) await expect(page.locator('.vt-sheet-chords li').first()).toBeVisible();
       await sing.click();
       await expect(page.locator('.vt-result')).toBeVisible({ timeout: 60_000 });

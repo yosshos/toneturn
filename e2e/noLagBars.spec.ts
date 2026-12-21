@@ -11,11 +11,18 @@ const SHOT = process.env.SHOT_DIR ?? 'test-results/no-lag-bars';
 test.describe.configure({ timeout: 300_000 });
 
 type Count = { notes: number; ticked: number; late: number };
-/** The marked heads of a layer, how many carry a timing tick (strong or faint), how many of those ticks are late. */
+/**
+ * The marked heads of a layer, how many carry a timing tick (strong or faint), how many of those ticks are late. Staff
+ * part 4: the shared staff paints the heads in place (review: data-mark, live: data-live) and draws one tick a note in its
+ * own layer over them (mk-ticks / mk-live-ticks).
+ */
 const marks = (page: import('@playwright/test').Page, layer: string): Promise<Count> =>
   page.evaluate((l) => {
-    const gs = [...document.querySelectorAll(`.drill-staff g.${l} g[data-mark]`)];
-    return { notes: gs.length, ticked: gs.filter((g) => g.querySelector('.mk-tick')).length, late: gs.filter((g) => g.querySelector('.mk-tick.late')).length };
+    const view = document.querySelector('.take-staff .score-view');
+    const live = l === 'mk-live';
+    const heads = view ? view.querySelectorAll(live ? '[data-live]' : '[data-mark]') : [];
+    const ticks = view ? [...view.querySelectorAll(`g.${live ? 'mk-live-ticks' : 'mk-ticks'} .mk-tick`)] : [];
+    return { notes: heads.length, ticked: ticks.length, late: ticks.filter((t) => t.classList.contains('late')).length };
   }, layer);
 
 test('every note is marked against the heard click, consistently: on time none, 60 ms late all, a sound delay offers calibration', async ({ page }) => {

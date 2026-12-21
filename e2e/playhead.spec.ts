@@ -12,15 +12,16 @@ async function sample(page: Page) {
     const shots: { cx: number; heads: number[]; s0: number; s1: number }[] = [];
     const t0 = performance.now();
     while (performance.now() - t0 < 16000) {
-      const c = document.querySelector('.staff-now');
-      if (c) {
+      // staff part 4: the shared staff's cursor (ScoreView); the heads of the system it stands on (one drawing for all)
+      const c = document.querySelector<HTMLElement>('.take-staff .score-cursor');
+      if (c && c.style.display !== 'none') {
         const w = c.parentElement!;
         const svg = w.querySelector('svg')!.getBoundingClientRect();
         const r = c.getBoundingClientRect();
-        const heads = [...w.querySelectorAll('.vf-notehead')].map((h) => {
-          const b = h.getBoundingClientRect();
-          return b.left + b.width / 2;
-        });
+        const heads = [...w.querySelector('svg')!.querySelectorAll('.vf-notehead')]
+          .map((h) => h.getBoundingClientRect())
+          .filter((b) => b.bottom > r.top - 4 && b.top < r.bottom + 4)
+          .map((b) => b.left + b.width / 2);
         shots.push({ cx: r.left + r.width / 2, heads, s0: svg.left, s1: svg.right });
       } else if (shots.length > 10) break;
       await new Promise((res) => setTimeout(res, 16));

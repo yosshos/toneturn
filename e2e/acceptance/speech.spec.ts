@@ -21,7 +21,7 @@ test('Toni: one spoken line after a take, then the count-in; the cursor on the f
       const ls = w.__accLines ?? [];
       const speaking = ls.length > 0 && ls[ls.length - 1].end === null;
       if (speaking) {
-        const c = document.querySelector('.staff-now') as HTMLElement | null;
+        const c = document.querySelector('.take-staff .score-cursor') as HTMLElement | null;
         const svg = document.querySelector('.take-staff svg');
         const heads = svg ? [...svg.querySelectorAll('.vf-notehead')].map((h) => h.getBoundingClientRect()) : [];
         const first = heads.length ? heads.reduce((a, b) => (b.left < a.left ? b : a)) : null;

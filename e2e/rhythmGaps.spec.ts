@@ -30,7 +30,7 @@ test('poly-tap 5: 5 against 4 — two written lanes, two pads, count-in and the 
   await expect(page.locator('.lane-pads .lane-pad')).toHaveCount(2);
   expect(await overflow(page)).toBeLessThanOrEqual(4);
   await expect(page.locator('.lane-countdown')).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('.read-prompt.lanes .staff-now').first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('.read-prompt.lanes .score-cursor').first()).toBeVisible({ timeout: 15_000 });
   await page.screenshot({ path: 'test-results/rhythm-gaps-poly54.png' });
 });
 
@@ -39,6 +39,6 @@ test('metric-tap 1: the written rhythm with its playhead after the count-in, one
   await expect(page.locator('.read-prompt .rhythm-staff svg')).toBeVisible({ timeout: 30_000 });
   expect(await overflow(page)).toBeLessThanOrEqual(4);
   await expect(page.locator('.read-prompt[data-start]')).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('.read-prompt .staff-now')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('.read-prompt .score-cursor')).toBeVisible({ timeout: 15_000 });
   await page.screenshot({ path: 'test-results/rhythm-gaps-metric.png' });
 });

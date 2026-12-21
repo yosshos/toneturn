@@ -14,15 +14,25 @@ for (const size of [{ width: 1400, height: 900 }, { width: 390, height: 844 }])
       const out: { t: number; top: number; lines: number; nowLine: number; nextVisible: boolean; scrollable: boolean }[] = [];
       const t0 = performance.now();
       while (performance.now() - t0 < 20000) {
-        const box = document.querySelector('.drill-staff.following') as HTMLElement | null;
-        if (box) {
-          const lines = [...box.querySelectorAll<HTMLElement>('[data-staff-line], [data-ht-system]')];
-          const now = box.querySelector('.staff-now');
-          const nowLine = now ? lines.findIndex((l) => l.contains(now)) : -1;
+        // staff part 4: the shared staff (TakeStaff ג†’ ScoreView) scrolls its score box a system at a time; its systems are
+        // told by their stave rows (two a system on a grand staff), the system played by the cursor's height
+        const box = document.querySelector('.take-staff .score-view') as HTMLElement | null;
+        const cur = box?.querySelector<HTMLElement>('.score-cursor');
+        if (box && cur && cur.style.display !== 'none') {
+          const per = box.closest('.take-staff[data-hands-together]') ? 2 : 1;
+          const st = [...box.querySelectorAll('.vf-stave')].map((s) => s.getBoundingClientRect());
+          const tops = [...new Set(st.map((q) => Math.round(q.top)))].sort((x, y) => x - y);
+          const lines: { top: number; bottom: number }[] = [];
+          for (let k = 0; k < tops.length; k += per) {
+            const own = st.filter((q) => tops.slice(k, k + per).includes(Math.round(q.top)));
+            lines.push({ top: Math.min(...own.map((q) => q.top)), bottom: Math.max(...own.map((q) => q.bottom)) });
+          }
+          const cr = cur.getBoundingClientRect();
+          const mid = cr.top + cr.height / 2;
+          const nowLine = lines.findIndex((l) => mid >= l.top - 30 && mid <= l.bottom + 30);
           const br = box.getBoundingClientRect();
-          const nx = nowLine >= 0 ? lines[nowLine + 1] : undefined;
-          const nr = nx?.getBoundingClientRect();
-          out.push({ t: performance.now() - t0, top: box.scrollTop, lines: lines.length, nowLine, nextVisible: !nx || (!!nr && nr.top < br.bottom - 20), scrollable: box.scrollHeight > box.clientHeight + 4 });
+          const nr = nowLine >= 0 ? lines[nowLine + 1] : undefined;
+          out.push({ t: performance.now() - t0, top: box.scrollTop, lines: lines.length, nowLine, nextVisible: !nr || nr.top < br.bottom - 20, scrollable: box.scrollHeight > box.clientHeight + 4 });
         } else if (out.length > 10) break;
         await new Promise((r) => setTimeout(r, 40));
       }

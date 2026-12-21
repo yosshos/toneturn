@@ -40,13 +40,15 @@ export async function sampleCursor(page: Page, ms: number) {
     const out: { t: number; x: number; y: number; svgL: number; svgR: number; lastHeadR: number; line: string }[] = [];
     const t0 = performance.now();
     while (performance.now() - t0 < ms) {
-      const c = document.querySelector('.staff-now') as HTMLElement | null;
-      if (c && c.offsetParent !== null) {
+      // staff part 4: the shared staff's cursor (ScoreView); its line is its height in the one drawing (a system)
+      const c = document.querySelector('.take-staff .score-cursor') as HTMLElement | null;
+      if (c && c.offsetParent !== null && c.style.display !== 'none') {
         const r = c.getBoundingClientRect();
         const svg = c.parentElement?.querySelector('svg');
         const sb = svg?.getBoundingClientRect();
-        const heads = svg ? [...svg.querySelectorAll('.vf-notehead, .vf-stavenote')].map((h) => h.getBoundingClientRect().right) : [];
-        out.push({ t: performance.now() - t0, x: r.left + r.width / 2, y: r.top, svgL: sb?.left ?? 0, svgR: sb?.right ?? 0, lastHeadR: heads.length ? Math.max(...heads) : 0, line: c.closest('[data-ht-system], [data-staff-line]')?.getAttribute('data-ht-system') ?? c.closest('[data-staff-line]')?.getAttribute('data-staff-line') ?? '' });
+        // the heads of the system the cursor is on (one drawing holds every system)
+        const heads = svg ? [...svg.querySelectorAll('.vf-notehead, .vf-stavenote')].map((h) => h.getBoundingClientRect()).filter((h) => h.bottom > r.top - 4 && h.top < r.bottom + 4).map((h) => h.right) : [];
+        out.push({ t: performance.now() - t0, x: r.left + r.width / 2, y: r.top, svgL: sb?.left ?? 0, svgR: sb?.right ?? 0, lastHeadR: heads.length ? Math.max(...heads) : 0, line: sb ? String(Math.round((r.top - sb.top) / 10)) : '' });
       }
       await new Promise((r) => setTimeout(r, 80));
     }

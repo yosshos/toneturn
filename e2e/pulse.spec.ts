@@ -52,7 +52,7 @@ test('piano drill: a now-cue column moves over the staff during the take', async
   await page.locator('[data-level-start="scales-1"]').click();
   await expect(page.locator('[data-drills="run"] .take-staff svg').first()).toBeVisible();
   await page.locator('[data-drill-play]').click();
-  const col = page.locator('[data-drills="run"] .drill-staff .staff-now');
+  const col = page.locator('[data-drills="run"] .take-staff .score-cursor');
   await expect(col).toBeVisible({ timeout: 20_000 });
   const a = await col.evaluate((e) => (e as HTMLElement).style.left);
   await page.screenshot({ path: 'test-results/pulse-drill.png' });
