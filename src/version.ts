@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.250.4',
+    date: '2026-12-21',
+    en: ['Every by-ear question in a key plays the key first (I–IV–V–I)', 'The first interval questions use notes of the scale, within an octave', 'Level test keys follow your level (Level 1: C, G or F)'],
+    he: ['כל שאלת שמיעה בסולם מנגנת קודם את הסולם (I–IV–V–I)', 'שאלות המרווחים הראשונות משתמשות בצלילי הסולם, בתוך אוקטבה', 'הסולמות במבחן הרמה לפי הרמה שלכם (רמה 1: C, G או F)'],
+  },
+  {
     version: '0.250.3',
     date: '2026-12-21',
     en: ['All English text now uses American spelling (practice, color, center, meter)'],
