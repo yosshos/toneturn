@@ -3,7 +3,7 @@
 // by the engine's step. Never straight to the step's target (the level test asked ♩72–79 in the next bar at once).
 import { describe, expect, it } from 'vitest';
 import { catalog, generate } from '../src/engine/drills/generate';
-import { echoCallOf, echoGroups, echoRounds, isEchoCall } from '../src/engine/drills/echoFree';
+import { echoCallOf, echoGroups, echoRounds, isEchoCall, VOICED_EAR_KINDS } from '../src/engine/drills/echoFree';
 import { analyzeFree, hasQuarters, hasRubato, rubatoStage, RUBATO_CLEAN, withStageTake } from '../src/engine/drills/rubato';
 import { newItem } from '../src/engine/drills/ladder';
 import { itemTargetBpm } from '../src/engine/drills/plan';
@@ -15,11 +15,11 @@ import type { Drill, PlayedNote, TakeMetrics } from '../src/engine/drills/types'
 
 const kEar = catalog().find((f) => f.id === 'k-ear')!;
 const specs = kEar.levels.flatMap((l) => l.specs.map((sp) => ({ lv: l.id, sp })));
-const echoSpecs = specs.filter(({ sp }) => ['echo-note', 'echo-motif', 'echo-melody', 'echo-tones', 'intervals'].includes(sp.kind) || sp.kind.startsWith('echo-ee-'));
+const echoSpecs = specs.filter(({ sp }) => ['echo-note', 'echo-motif', 'echo-melody', 'echo-tones', 'intervals', 'bass-line', 'transpose', 'transpose-k'].includes(sp.kind) || sp.kind.startsWith('echo-ee-'));
 const clean = (): TakeMetrics => ({ verdict: 'clean', accuracy: 1 }) as TakeMetrics;
 
 describe('echo: what is an echo', () => {
-  it('the echo kinds are, the chords / progressions / harmonise / transpose items are not', () => {
+  it('the echo kinds (one written line answered by playing it back, bass line and transpositions too) are; the voiced answers (chords, harmonise, two-part, progressions) are not', () => {
     expect(echoSpecs.length).toBeGreaterThan(8);
     for (const { sp } of echoSpecs) expect(isEchoCall(generate({ ...sp, key: 0 }))).toBe(true);
     for (const { sp } of specs.filter((x) => !echoSpecs.includes(x))) expect(isEchoCall(generate({ ...sp, key: 0 }))).toBe(false);
@@ -70,6 +70,33 @@ describe('echo practice: stage a is free, then a slow stage b', () => {
     const bad = at(0, 900);
     bad[0] = { ...bad[0], pitch: bad[0].pitch + 1 };
     expect(analyzeFree(d, bad).verdict).not.toBe('clean');
+  });
+});
+
+describe('every ear kind answered by playing: free first where the free grader can judge it', () => {
+  const nonEcho = specs.filter((x) => !echoSpecs.includes(x));
+  it('the kinds left timed are exactly the voiced answers (any inversion, graded as pitch-class sets), listed in one place', () => {
+    expect([...new Set(nonEcho.map((x) => x.sp.kind))].sort()).toEqual([...VOICED_EAR_KINDS].sort());
+  });
+  it('bass line and transpositions: a written line the free grader judges (right notes clean in any time, a wrong note not clean)', () => {
+    const kinds = new Set<string>();
+    for (const { lv, sp } of echoSpecs.filter((x) => ['bass-line', 'transpose', 'transpose-k'].includes(x.sp.kind)))
+      for (const key of [0, 5, 9]) {
+        const d = generate({ ...sp, key });
+        kinds.add(sp.kind);
+        expect(hasRubato(d), lv).toBe(true);
+        expect(hasQuarters(d), lv).toBe(false);
+        expect(rubatoStage(undefined, d), lv).toBe('free');
+        const played = (gap: number): PlayedNote[] => [...d.notes].sort((a, b) => a.beat - b.beat).map((n, k) => ({ pitch: n.pitch, on: k * gap, off: null, vel: 80 }));
+        expect(analyzeFree(d, played(1200)).verdict, `${lv}/${sp.kind}`).toBe('clean');
+        const bad = played(700);
+        bad[0] = { ...bad[0], pitch: bad[0].pitch + 1 };
+        expect(analyzeFree(d, bad).verdict, `${lv}/${sp.kind}`).not.toBe('clean');
+        // the first click is the engine's slow start, under the item's own start
+        const first = startBpm({}, d, itemTargetBpm(d));
+        expect(first, lv).toBeLessThanOrEqual(SLOW_START_BPM);
+      }
+    expect([...kinds].sort()).toEqual(['bass-line', 'transpose', 'transpose-k']);
   });
 });
 
