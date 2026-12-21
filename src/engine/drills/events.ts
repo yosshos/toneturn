@@ -16,7 +16,8 @@ export function drillDifficulty(drill: Drill, m: TakeMetrics): number {
   // Phrases by ear: the level's rating (1200 … 1900), + up to 60 for the tempo above the level's start.
   if (drill.phrase) return Math.round(1100 + drill.phrase.level * 100 + Math.max(0, Math.min(60, (m.bpm - drill.startBpm) * 1.5)));
   const band = tempoBand(m.nps);
-  return Math.round(Math.min(1600, 640 + band * 120 + (drill.spec.hands === 'RL' ? 60 : 0)));
+  // (SPEC-IMPROV-FOLD §14.4: an improvisation take whose left hand counted as accompaniment is a two-hand take too)
+  return Math.round(Math.min(1600, 640 + band * 120 + (drill.spec.hands === 'RL' || m.twoHand ? 60 : 0)));
 }
 
 /** Graded score 0..1: notes right × evenness (when it matters). */

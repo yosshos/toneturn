@@ -328,6 +328,7 @@ import { getGradeTier, setGradeTier } from '../engine/drills/analyze';
 import { askAi } from '../cloud/ai';
 import { byEarDrill, chartOnlyHidden, chartStep, defaultChannel, hiddenHeard, READ_FAMILIES } from '../engine/drills/channel';
 import { LiveLeadSheet, TakeTranscript, txSourceOf, type SentPhrase, type TranscriptActions } from './ImprovTranscript';
+import { txCredit } from '../engine/improv/transcript';
 import { encoreSend, homeOf, withKeys } from '../engine/improv/sendToEncore';
 import type { CapturedNote } from '../engine/improv/stageMeasure';
 import { putMemoryTake } from '../engine/encore/takeSource';
@@ -503,7 +504,7 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
   // take's rules when it ends, with its bar map, Listen back and Send to Encore
   if (transcriptTake(drill))
     return result ? (
-      <TakeTranscript key={`${drill.itemId}:${result.captured?.length ?? 0}:${result.bpm}`} src={txSourceOf(drill)} notes={result.captured ?? NO_NOTES} bpm={result.bpm || bpm || drill.startBpm} lang={lang} actions={tx} />
+      <TakeTranscript key={`${drill.itemId}:${result.captured?.length ?? 0}:${result.bpm}`} src={txSourceOf(drill)} notes={result.captured ?? NO_NOTES} bpm={result.bpm || bpm || drill.startBpm} lang={lang} actions={tx} credit={txCredit(result)} />
     ) : (
       <LiveLeadSheet drill={drill} heard={heard ?? null} beat={beat} lang={lang} colours={txColours} onColours={setTxColours} />
     );

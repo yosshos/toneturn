@@ -173,13 +173,13 @@ describe('two hands', () => {
     expect(t.counts.notes).toBe(rh.length);
     expect(t.why.find((w) => w.hand === 'L')).toMatchObject({ bar: 2, midi: 56, sym: 'G7' });
   });
-  it('a left hand of single notes is accompaniment graded note by note (a line, counted with the line)', () => {
+  it('a left hand of single notes is accompaniment graded note by note (never counted with the right-hand line, §14.3)', () => {
     const bass = [0, 1, 2, 3].map((b) => ({ beat: b, dur: 0.9, midi: [50, 53, 57, 49][b] }));
     const ns = classifyNotes(g0, [...rh, ...bass].sort((a, b) => a.beat - b.beat || a.midi - b.midi));
     const t = transcriptOf(g0, ns, { ...T, mode: 'graded' });
     expect(t.lh).toBe('line');
     expect(t.voicings).toEqual([]);
-    expect(t.counts.notes).toBe(rh.length + bass.length);
+    expect(t.counts.notes).toBe(rh.length);
   });
   it('the credit line: a two-hand take is named (harder take + solo-piano take); a right-hand line alone is not', () => {
     expect(twoHandTake(transcriptOf(g0, classifyNotes(g0, all), { ...T, mode: 'graded' }))).toBe(true);
@@ -269,9 +269,10 @@ describe('what the screens claim is true', () => {
     const { DEVICE_SETTINGS } = await import('../src/storage/progress');
     expect(DEVICE_SETTINGS).toContain('txColoursLive');
   });
-  it('the two-hand line claims no credit the engine does not give', () => {
+  it('the two-hand line claims the credit only when the engine gave it (txCredit ok: twoHand)', () => {
     const src = readFileSync(join(__dirname, '../src/ui/ImprovTranscript.tsx'), 'utf8');
-    expect(src).not.toMatch(/solo-piano take/);
+    expect(src).toMatch(/credit\.ok \? tx\('both', lang\)/);
+    expect(src.match(/solo-piano take/g)?.length).toBe(1);
     expect(src).not.toMatch(/tap for why/);
   });
 });
