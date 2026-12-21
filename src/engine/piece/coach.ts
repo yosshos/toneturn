@@ -280,6 +280,8 @@ export type CoachEvent =
   | { k: 'spotFree'; from: number; to: number; acc: number }
   /** The untimed passes are through: the visit in time at `tempo`. */
   | { k: 'spotTimed'; tempo: number }
+  /** SPEC-WARMUP §2.7: the session's warm-up take of a passage was clean — the visit goes on at its own ask, `tempo`. */
+  | { k: 'warmDone'; tempo: number }
   /** A run of the surrounding bars `from`–`to` at `tempo`, a likely success, then back. */
   | { k: 'zoomOut'; from: number; to: number; tempo: number; /** F1 (owner 2026-12-12): the run is much slower than the passage just played clean — that passage (`prev`, its last ♩), the bars that set the run's tempo (`weak`, written bars) and whether the run is the whole piece. */ prev?: { from: number; to: number; tempo: number }; weak?: [number, number]; whole?: boolean; /** Owner 2026-12-13 (the Minuet: a run at ♩110 after ♩140 with no reason): the run is this session's declared warm-up (F6) — the tempo the next run goes back to. */ warmTo?: number }
   /** F3 (owner 2026-12-12): the last part just opened (or a plan already there, once): from here the whole piece rises to ♩`target`. Once a piece (BpsState.allOpenSaid). */

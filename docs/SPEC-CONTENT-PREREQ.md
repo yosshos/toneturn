@@ -1,6 +1,6 @@
-# SPEC-CONTENT-PREREQ v0.3 (2026-12-21): one "learned" engine for content prerequisites, the improvisation level test, and faster key coverage for reading and by ear
+# SPEC-CONTENT-PREREQ v0.4 (2026-12-21): one "learned" engine for content prerequisites, the improvisation level test, and faster key coverage for reading and by ear
 
-Doc status: draft — v0.3: owner decisions A, B, C of 2026-12-21, all approved; v0.2 closed red-team round 1 (§13); v0.3 adds the owner's decision that reading and by-ear coverage counts key signatures, not keys (§C.1.1, sim re-run §C.6), and the minor forms and modes research with entry-level proposals pending the owner (§C.5); piano first (2026-12-21)
+Doc status: draft — v0.4: owner decisions of 2026-12-21 on §C.5 (entry levels approved as recommended, with two changes: classical melodic minor in reading at L4, written theory only at L3; on the jazz track Dorian and Mixolydian technique at L1 and Lydian at L3, ABRSM Jazz) and §12 questions 1–5 closed; new §C.5.1 on the melodic- and harmonic-minor modes (levels as built, reading and by-ear proposals, gaps). v0.3: owner decisions A, B, C of 2026-12-21, all approved; v0.2 closed red-team round 1 (§13); v0.3 adds the owner's decision that reading and by-ear coverage counts key signatures, not keys (§C.1.1, sim re-run §C.6), and the minor forms and modes research with entry-level proposals pending the owner (§C.5); piano first (2026-12-21)
 
 ## תקציר בעברית
 
@@ -23,15 +23,15 @@ Doc status: draft — v0.3: owner decisions A, B, C of 2026-12-21, all approved;
 
 הרווח הגדול הוא במקומות שבהם הרמה דורשת גם מז'ור וגם מינור. בשמיעה מלודית ב-L5 מספר היחידות יורד מ-18 ל-10, ב-L3 ובהרמונית ב-L3 מ-9 ל-6, ב-L4 מ-13 ל-7, ובקריאה ב-L8 מ-20 ל-11.
 
-**מינור ומודוסים: מתי הם נכנסים (§C.5; הצעות, ממתינות להחלטה שלך):**
+**מינור ומודוסים: מתי הם נכנסים (§C.5; אושר 2026-12-21 כפי שהומלץ, עם שני שינויים):**
 
-| מה | קריאה: רמה מוצעת | שמיעה: רמה מוצעת | על מה זה נשען | ביטחון |
+| מה | קריאה: רמה | שמיעה: רמה | על מה זה נשען | ביטחון |
 |---|---|---|---|---|
 | מינור טבעי (5 הצלילים הראשונים, זהים בכל הצורות) | 0 | 2 | ABRSM: קריאה ממבחן Initial, שמיעה מכיתה 3; Trinity: מכיתה 2; RCM: מוקדם יותר | גבוה |
 | מינור טבעי, אוקטבה מלאה | 2 | 3 | RCM: תאוריה ברמה 1; ABRSM: הדים באוקטבה בכיתה 3 | בינוני |
 | מינור הרמוני: הצליל המוביל (7 מוגבה) | 1 | 3 | ABRSM: "תווים מקריים מזדמנים, רק במינור" בכיתה 1; הדים במינור בכיתה 3 | גבוה |
 | מינור הרמוני: המרווח של סקונדה מוגדלת, ו-i–V–i במינור | 3 | 4 (מלודיה), 5 (הרמוניה) | RCM: תאוריה ברמה 2, i–V–i ברמות 5–6; Berklee ET2 | בינוני |
-| מינור מלודי קלאסי (6 ו-7 מוגבהים בעלייה ומונמכים בירידה) | 3 | 5 | RCM: תאוריה ברמה 3; Berklee ET2. מבחני השמיעה של הוועדות לא שואלים על הצורה | בינוני־נמוך |
+| מינור מלודי קלאסי (6 ו-7 מוגבהים בעלייה ומונמכים בירידה) | 4 (ב-3 רק תאוריה כתובה; שינוי של הבעלים) | 5 | RCM: תאוריה ברמה 3; Berklee ET2. מבחני השמיעה של הוועדות לא שואלים על הצורה | בינוני־נמוך |
 | מינור מלודי ג'אזי (אותה צורה בעלייה ובירידה) | 5 (ג'אז) | 5 (ג'אז) | Berklee ET2 מלמד אותו ראשון מבין צורות המינור | בינוני |
 | דוריאן, מיקסולידיאן | 1 (ג'אז), 8 (קלאסי) | 2 (ג'אז), 8 (קלאסי) | ABRSM Jazz: סולמות ומבחן קצר משמיעה מכיתה 1; RCM: תאוריה ברמה 8; Berklee ET3 | גבוה בג'אז, בינוני בקלאסי |
 | לידיאן | 3 (ג'אז) | 3 (ג'אז) | ABRSM Jazz: כיתה 3 | גבוה |
@@ -41,6 +41,21 @@ Doc status: draft — v0.3: owner decisions A, B, C of 2026-12-21, all approved;
 **אף מודוס ואף צורת מינור לא מוסיפים יחידות כיסוי.** מודוס נכתב בסימן של הסולם שהוא נגזר ממנו (רה דוריאן = הסימן של דו), ולכן הוא חלק מתוכן הרמה ולא סימן מפתח נוסף. כך הזמן לעלות רמה לא גדל.
 | מבחן אלתור: נגן ג'אז אמיתי ברמה 7 | — | ממוקם 7 (חציון), 4–6 טייקים, 42 מתוך 43 כללים פתוחים (אחד מסתיים ברמה 5) |
 | מבחן אלתור: רשלני p=0.3 (באמת רמה 2) ממוקם 3+ מעל | — | 14% |
+
+**השינוי השני (2026-12-21):** במסלול הג'אז הטכניקה של דוריאן ומיקסולידיאן עוברת לרמה 1 ולידיאן לרמה 3 (כמו ABRSM Jazz). כך הכלל "קודם הסולם מוכר" לא חוסם קריאה ושמיעה של מודוסים בג'אז. שאלות 1–5 ב-§12 נסגרו.
+
+**המודוסים של המינור המלודי וההרמוני (§C.5.1; טכניקה = מה שבנוי היום, קריאה ושמיעה = הצעות):**
+
+| מה | טכניקה (פסנתר) | קריאה | שמיעה |
+|---|---|---|---|
+| לידי דומיננטי | 5 (סולמות אקורד, יד ימין), 8 (התרגיל המלא) | 6 ג'אז | 6 ג'אז |
+| אלטרד | 5 (סולמות אקורד), 8 (המלא) | 7 ג'אז | 7 ג'אז |
+| פריגי דומיננטי (V7♭9 במינור) | 8 | 6 ג'אז | 6 ג'אז |
+| לוקרי ♮2 (m7♭5 במינור) | 8 | 7 ג'אז | 7 ג'אז |
+| לידי מוגדל, דורי ♭2, מיקסולידי ♭6, שאר מודוסי ההרמוני | 8 | 8 | 8 (רק בקורס השמיעה) |
+| ארפג'יו של האקורדים, דרך סולם האם | 4 (ספטאקורדים), 5 (נונות) | — | — |
+
+היום אין מודוסים כאלה בקריאה. בשמיעה הם מופיעים רק בקורס השמיעה, ברמה 8. החסרים מפורטים ב-§C.5.1.
 
 ## 0. The rule in one paragraph
 
@@ -234,7 +249,7 @@ A key whose last `RECORD_WINDOW` (6) checks of either unit in that key (probes, 
 - Melody and harmony by ear may share a session: each keeps its own key set and items; one by-ear slot alternates the two, the weaker sub-area first.
 - Length stays the level's: only the probe is short; the level item and the round are full length.
 
-### C.5 Minor forms and modes (research, v0.3; entry levels are proposals pending the owner)
+### C.5 Minor forms and modes (research v0.3; entry levels approved by the owner 2026-12-21, v0.4)
 
 **The owner's question (2026-12-21):** at which level do harmonic and melodic minor, and the modes, enter reading and by ear? And do they multiply the keys a level needs?
 
@@ -268,7 +283,7 @@ A key whose last `RECORD_WINDOW` (6) checks of either unit in that key (probes, 
 | Phrygian | [RT] Level 8 only | [B3] ET3 only | no grade board at all |
 | Locrian | [RT] Level 8 only | not named in [B3]; ET-461 lists Super Locrian (a melodic-minor mode), not Locrian | no grade board at all |
 
-**Recommendation per item (pending the owner).** "Jazz" = the jazz style focus or track (`style-focus`); classical-only learners take the classical column. App today is from `AUDIT-BY-EAR.md` §4.4 (`melodic`) and `SPEC-SIGHT-READING-LADDER.md` §3.3.
+**Recommendation per item (approved by the owner 2026-12-21 as recommended, with the two changes below the table).** "Jazz" = the jazz style focus or track (`style-focus`); classical-only learners take the classical column. App today is from `AUDIT-BY-EAR.md` §4.4 (`melodic`) and `SPEC-SIGHT-READING-LADDER.md` §3.3.
 
 | Item | Reading L | By ear L | App today | Reason | Confidence |
 |---|---|---|---|---|---|
@@ -276,16 +291,79 @@ A key whose last `RECORD_WINDOW` (6) checks of either unit in that key (probes, 
 | Natural minor, the whole octave | **2** | **3** | not explicit | reading: ABRSM G2 leaves the 5-finger position; ear: ABRSM G3 octave-range echoes in minor | medium |
 | Harmonic minor: leading note | **1** | **3** | reading L1 (`HARM` raises the 7th) | reading: ABRSM G1 accidentals "in minor keys only". Ear: the first level with full-octave minor calls (ABRSM G3) | high |
 | Harmonic minor: augmented 2nd; V / i–V–i in minor | **3** | **4** melody, **5** harmony | melodic L4 "harmonic minor" | ear melody: keep the app's L4 (ABRSM G4 playback in minor keys). Harmony: RCM i–V–i at L5–6, ABRSM minor cadences G6, so L5 | medium |
-| Melodic minor, classical | **3** | **5** | none | reading: RCM theory L3 has all three forms written. Ear: no board, so one level after the harmonic form's ear entry plus Berklee ET2 (≈ L5). Never a requirement for the level by itself, only content | medium-low |
+| Melodic minor, classical | **4** (owner; L3 = written theory only) | **5** | none | reading: RCM theory L3 has all three forms written, so L3 knows it on paper; it enters sight-reading one level later (owner 2026-12-21). Ear: no board, so one level after the harmonic form's ear entry plus Berklee ET2 (≈ L5). Never a requirement for the level by itself, only content | medium-low |
 | Melodic minor, jazz | **5** (jazz) | **5** (jazz) | jazz lines over m6 / mMaj7 not explicit | Berklee teaches it first among the minor forms, but it belongs with the L5 jazz-line content (chord-tone lines, approach notes) | medium-low |
 | Dorian, Mixolydian | **1** jazz · **8** classical | **2** jazz · **8** classical | technique: Lydian / Mixolydian / Dorian at L4 (CALIBRATION row 4) | jazz: ABRSM Jazz G1 sets both, at sight and by ear. By ear at L2 because minor colour enters there (Dorian is the jazz minor). Classical: only RCM written theory at L8 | high (jazz), medium (classical) |
 | Lydian | **3** jazz · **8** classical | **3** jazz · **8** classical | technique L4 | ABRSM Jazz G3 | high (jazz) |
 | Phrygian | **6** | **6** | none | no grade board; Berklee ET3 (≈ L6–7) | low: app decision |
 | Locrian | **7** | **7** | none | no grade board; in jazz it is the m7♭5 chord scale of the minor ii–V, which by ear meets at L7 (AUDIT-BY-EAR §4.5: ii–V–I rootless, V/V) | low: app decision |
 
-**Dependencies that follow (flag for the owner).**
-1. **Dorian / Mixolydian / Lydian technique sits at L4, but jazz reading and by ear would use them from L1–L3.** Under decision A, a by-ear call whose EAR_PREREQ is `@scale` needs the scale known. Either the jazz track's modal technique steps move to ABRSM Jazz's grades (Dorian and Mixolydian at L1, Lydian at L3), or a modal call's prerequisite reads the reading or by-ear level instead of the scale. My default: move the jazz track's modal scale steps to ABRSM Jazz's grades. That is a calibration change (`CALIBRATION-PIANO-GRADES.md` row 4), so it is the owner's call.
+**The owner's two changes (2026-12-21).**
+- **Classical melodic minor in reading: L4, not L3.** At L3 it is written theory only (RCM theory L3); reading items use it from L4.
+- **Jazz-track modal technique follows ABRSM Jazz:** Dorian and Mixolydian scale steps move to L1 and Lydian to L3 ([AJ] Grades 1 and 3; re-read 2026-12-21: Grade 1 "Dorian on D; Mixolydian on G; C major", Grade 3 adds "Lydian on B♭"). So the `@scale` prerequisite of decision A never blocks a jazz-track modal reading or by-ear item the level offers. The classical track keeps today's L3–L5 steps (`scales-19` … `scales-23`).
+
+**Dependencies that follow.**
+1. **Decided (above):** the jazz track's modal technique steps move to ABRSM Jazz's grades. Build: a jazz-track tier for `scales-19`, `-20` (Dorian), `-21` (Mixolydian) at L1 and `scales-22`, `-23` (Lydian) at L3, read by `contentTierOf` when the style focus is jazz; `CALIBRATION-PIANO-GRADES.md` row 4 gains the jazz-track note (§8).
 2. **Probes stay plain.** A key probe (§C.1) is plain major or minor in its signature. Forms and modes go only into level items and rounds, so a probe's pass never depends on a form the level has not reached.
+
+### C.5.1 Melodic- and harmonic-minor modes (v0.4; the owner's question of 2026-12-21)
+
+**The question:** where do the modes of melodic minor (Dorian ♭2, Lydian augmented, Lydian dominant, Mixolydian ♭6, Locrian ♮2, altered) and of harmonic minor (Locrian ♮6, Ionian ♯5, Dorian ♯4, Phrygian dominant, Lydian ♯2, altered ♭♭7), and their arpeggios, sit in the code and the specs?
+
+**Where the level comes from.** The Level a learner sees for a step is its content tier, `contentTierOf` (`src/engine/contentTier.ts:437`; area levels read it through `progressView.exerciseTier`). For `k-mmhm` it comes from SM Appendix B, `'k-mmhm': '1-26:r8'` (`contentTier.ts:145`), which agrees with `CALIBRATION-PIANO-GRADES.md` row 8 ("melodic and harmonic minor modes … rung 7.0"). The path difficulty `K_MMHM_DIFF` (`src/engine/drills/modeScales.ts:231`, 1600–1895) only orders the steps inside the path; it does not set the Level. Values below were read from `contentTierOf` itself (one scratch run, 2026-12-21).
+
+**Specified by:**
+- `SPEC-PRACTICE-KEYS.md` §2: a "Melodic and harmonic minor modes" tab on each root: every mode in every scale form, plus "all modes on C" and "through C melodic / harmonic minor"; shown "from T4, or the jazz focus from T3". §6: the modes as full scale items; "Guitar and bass: the same groups". Chord-colour items (C altered over C7alt) sit in the mode's tab.
+- `SPEC-KEY-SESSION.md` §1 B: every scale of the key harmonised through every degree (B2 triads, B3 7th chords, B4 1-2-3-5 cells, B5 9th arpeggios). Through harmonic or melodic minor, each degree's chord is that mode's chord (C melodic minor: Cm(maj7), Dm7, E♭maj7♯5, F7, G7, Aø7, Bø7).
+- `CALIBRATION-PIANO-GRADES.md` row 8 (the level); `TECHNIQUE-COVERAGE-AUDIT.md` §4.6 #8 (bass diatonic 7th arpeggios).
+
+**Technique as built (Level from `contentTierOf`):**
+
+| What | Piano | Guitar | Bass |
+|---|---|---|---|
+| Melodic minor, the scale | `scales-6`, `-15`, `-18` L2; 3rds / 6ths / 10ths apart `scales-35` L7 | `g-scales-11` L5 (Segovia), `-15` L6, `-18` L6 (5 positions) | `b-scale-7` L4, `-12` L7 |
+| Lydian dominant, altered (first contact) | `jazz-5` L5 (chord scales, right hand, 2 octaves) | altered `g-scales-7` L7 | altered `b-scale-9` L7 |
+| Every melodic-minor mode, full forms | `k-mmhm-1` … `-6` L8; apart `-13`, `-14`; 3 and 4 octaves `-17`, `-19`; all on one root and through the parent `-25`: all L8 | `g-scales-19` L7 (in position) | `b-scale-14` L8 |
+| Every harmonic-minor mode, full forms | `k-mmhm-7` … `-12`, `-15`, `-16`, `-18`, `-20`, `-26`: all L8 | `g-scales-20` L7 | `b-scale-15` L8 |
+| The modes' chords as arpeggios, through the parent | triads `k-sharm-8` L0, inversions `-44` L2; 1-2-3-5 cells `-46` L3; 7ths `k-sharm-12` L4; 7th inversions `-50` L4, `-52` L5; 9ths `k-sharm-48` L5; drop 2 `-16` L5 | 7ths `g-harm-6` L5 (all 13 scales); triads `-14` L6; cells `-15` L4; 9ths `-16` L6 | 7ths `b-chord-16` L5, cells `-17` L3, 9ths `-18` L6: **harmonic minor only** |
+| The colour chords | 7♯11 `k-sharm-77` L5, 7alt `k-sharm-76` L5 (voicings); altered lines `k-bebop-3` L5 | altered arpeggios `g-arps-5` L7 | altered arpeggios `b-chord-13` L7 |
+
+**Reading and by ear today.**
+- **Reading:** no reading item uses any of these modes. The only minor-form rule is the spelling of the raised 7th (`keysRead2.ts:58`).
+- **By ear on the instrument** (AUDIT-BY-EAR §4.4): no mode material. The altered sound appears as harmony only: `k-ear-14` "Altered dominants and upper structures" L8. The `melodic` row at L7 names "altered tensions on V (`k-phrase-6`)", but `k-phrase-6`'s content tier is L8 (gap 5).
+- **Ear course:** `modes-ear:5` "Melodic-minor and harmonic-minor modes" (melodic minor, Lydian dominant, altered, Mixolydian ♭6, Phrygian dominant over a drone; `topicsJazzEar.ts:420`) is L8, derived from its path difficulty 1720: it is not placed in `EAR_TIER` yet. `chord-scale:2` (naming jazz chord-scales, written) is L8 (`earTier.ts:220`). `mm-modes` is a game-only topic (Scale & Mode Rush), with no Level. Lessons explain the modes without a level (`theoryEar.ts:1222–1253`, `jazzEar.ts:62–67`).
+
+**Sources for the scales' use (verified 2026-12-21):**
+- [AJ] ABRSM Jazz Piano Grades 1–5, scale lists pp. 34–39, re-read from the PDF: Dorian, Mixolydian, Lydian, majors, pentatonics, blues and chromatic. **No melodic minor and none of its or harmonic minor's modes up to Grade 5.**
+- [L] Levine, *The Jazz Theory Book* (Sher Music, 1995), ch. 3 "Chord/Scale Theory", section "Melodic Minor Scale Harmony" (p. 55 in the publisher's contents sample, <https://www.ejazzlines.com/mc_files/2/shjtb.pdf>). It pairs the modes with chords: mMaj7 → melodic minor, 7♯11 → Lydian dominant, m7♭5 → Locrian ♮2, 7alt → altered. These are the same pairings the app's lessons teach (`theoryEar.ts:1253`). Section title and page from the contents sample; the pairings are standard chord-scale theory.
+- [B3] Berklee ET-211 (Ear Training 3): solfège "in … harmonic and melodic minor" (≈ L6–7 in §C.5's mapping). [B4] Berklee ET-461 Advanced Modal Ear Training lists hybrid modes, among them Super Locrian (the altered scale) (≈ L8+).
+
+**Proposal: reading and by ear (jazz track; classical learners never meet these modes before L8).** No grade board places these modes, so every level below is **our own call (low confidence)**, tied to where the app's own jazz content already uses the sound:
+
+| Mode | Technique (built) | Reading | By ear | Why |
+|---|---|---|---|---|
+| Lydian dominant (7♯11) | L5 (`jazz-5`); L8 full | **6** | **6** | the scale is known from L5 (`jazz-5`), the 7♯11 colour from L5 (`k-sharm-77`); by-ear `harmonic` L6 brings ii–V–I rootless; [B3] ≈ L6–7; [L] 7♯11 |
+| Altered (7alt) | L5 (`jazz-5`); L8 full | **7** | **7** | `melodic` L7 already names "altered tensions on V"; `harmonic` keeps altered dominants at L8 (`k-ear-14`); [B4] ≈ L8+, so L7 is the earliest defensible |
+| Phrygian dominant (V7♭9 in minor) | L8 | **6** | **6** | `harmonic` L6 is the minor ii–V–i with ♭9 on V; its notes are harmonic minor from the 5th, known from L1–L2 |
+| Locrian ♮2 (m7♭5 of minor ii–V) | L8 | **7** | **7** | beside Locrian (approved L7) and the minor ii–V of `harmonic` L6–L7; [L] m7♭5 |
+| Melodic minor, jazz form (the parent) | L2 (`scales-6`), L5 (`jazz-5`) | **5** | **5** | approved in §C.5 |
+| Lydian augmented, Dorian ♭2, Mixolydian ♭6, the other harmonic-minor modes | L8 | **8** | **8**, Ear course only | no board below diploma, [B4] only; never a requirement of an instrument by-ear sub-area |
+
+As with every mode (§C.5): content inside the level's signatures, never extra coverage units; a probe stays plain major or minor; by ear means "the call uses these notes, play it back", never "name the mode" (naming stays in the Ear course).
+
+**The prerequisite this needs (decision A).** A by-ear call whose `@scale` is Lydian dominant or altered resolves to `jazz-5` (L5), so L6 / L7 are not blocked. Phrygian dominant and Locrian ♮2 have no technique step below L8. Default (Q-M1 below): a mode's `@scale` is met by its parent scale (harmonic minor for Phrygian dominant, melodic minor for Locrian ♮2), so the L6 / L7 calls are not blocked by an L8 step.
+
+**Gaps (built vs specified, and what is not specified):**
+1. **Tab level vs item level.** SPEC-PRACTICE-KEYS §2 shows the tab "from T4, or the jazz focus from T3", but every `k-mmhm` item is L8 (`contentTier.ts:145`). The tab opens 4–5 levels before any item in it counts (Q-M2).
+2. **Bass: melodic minor missing from the harmonised-scale steps** (SPEC-KEY-SESSION §1 B3–B5; SPEC-PRACTICE-KEYS §6 "the same groups"). `b-chord-16` runs natural and harmonic minor, `-17` and `-18` major and harmonic. Piano (`k-sharm-12`, `-46`, `-48`) and guitar (`g-harm-6`, `-15`, `-16`) run melodic minor too.
+3. **Guitar and bass: no whole-family exercises** (all modes on one root, and through the parent; SPEC-PRACTICE-KEYS §6). Piano has them (`k-mmhm-25`, `-26`, `k-modes-9`, `-10`).
+4. **The modes' own chords as arpeggios on a named root** (Cm(maj7), Cmaj7♯5, C7♯11, Cø9 with ♮9, C7alt): on piano they exist only through the parent (gap is unspecified, a proposal). Piano has no altered-dominant arpeggio step, while guitar (`g-arps-5`) and bass (`b-chord-13`) have one at L7: a piano parity gap. `harmLadder.ts:1171` keeps quartal, two-hand and rootless voicings off the minor scales on purpose (mMaj7, maj7♯5 are not in the owner's rules); that is a decision, not a gap.
+5. **By-ear tiers out of step.** `modes-ear:1`–`5` are not in `EAR_TIER` (derived L5–L8); AUDIT-BY-EAR §4.4 `melodic` L7 cites `k-phrase-6`, whose tier is L8. Placing them is the Ear-MAP-1 audit's job; the proposal above gives the targets.
+6. **Guitar vs piano and bass.** The full mode sets are L7 on guitar (`g-scales-19`, `-20`) and L8 on piano and bass. The guitar's later-tier rule (`LATER_MINS`) explains part of it; noted, not changed.
+
+**Questions for the owner (each with my default).**
+- **Q-M1. Parent scale counts as known for its modes** (Phrygian dominant from harmonic minor, Locrian ♮2 from melodic minor) in the `@scale` prerequisite. Default: yes, for reading and by ear only; technique keeps its own steps.
+- **Q-M2. The minor-modes tab** (SPEC-PRACTICE-KEYS §2). Default: show it from L5 on the jazz track (where `jazz-5` brings Lydian dominant and altered) and from L8 otherwise; the items stay L8.
 
 ### C.6 Sessions to level, L4 → L5 (sim, §7; re-run for v0.3)
 
@@ -411,11 +489,13 @@ Scratch test `tests/contentPrereq.tmp.test.ts` (not committed), 50 learners a pr
 - **SPEC-LEVEL-TEST-ADAPTIVE §2.3:** instruments gain the area scope, first entry: the improvisation test (B.1). **§3.4 / §3.5:** a `lines` probe carries one rule card of its level (B.2); the rule's measure is logged, never moves the bracket while `TEST_RULE_GATES` is false. **§4.2 item 6:** for `lines` and `vocabulary`, the confirmation is the same stage and rule one tempo step up. **§6.5 What the test feeds:** placement feeds `known` (A.1 source 1).
 - **SPEC-IMPROV-FOLD §2.1:** the picker opens rules up to `max(stage level, known lines level)`; the closed group and the test button (A.4); "A lick every N bars" lists known + available licks and "Learn this lick" (A.3) instead of "shown off, with the reason".
 - **SPEC-LICKS-IN-IMPROV §1:** the pool = licks known by `known` (a clean take or the quick check, own licks), plus available (placed); "played at all" is withdrawn.
-- **SPEC-SIGHT-READING-LADDER §3.4:** ready = key-probe items in every key of K_R(L) + the key-free level item + the axis rank (C.1); the "Cost of the coverage (flag, Q3)" paragraph and its alternative are replaced by C.6. **§3.4 table "Count" column:** counts signatures (§C.1.1: 2, 3, 5, 7, 7, 9, 9, 9, 11 at L0–L8; L0's C and D minor are two signatures); K_R itself is unchanged. **§3.1:** the item gains the key-probe kind. **§9.2:** the same for K_E (signatures); K_T keeps keys. **§3.3:** minor forms and modes enter as `READ_LEVEL` features at the levels the owner picks from §C.5.
-- **AUDIT-BY-EAR §4.8, §4.9:** melodic and harmonic by ear use C (probes = 2–4-bar calls); the two may share a session (C.4); their coverage counts signatures (§C.1.1). **§4.4 `melodic` / `harmonic` material rows:** minor forms and modes at the levels the owner picks from §C.5.
-- **CALIBRATION-PIANO-GRADES (owner call, §C.5 dependency 1):** if the jazz-track modal entries are approved, the jazz track's Dorian / Mixolydian scale steps move from L4 to L1 and Lydian to L3 (ABRSM Jazz G1 / G3).
+- **SPEC-SIGHT-READING-LADDER §3.4:** ready = key-probe items in every key of K_R(L) + the key-free level item + the axis rank (C.1); the "Cost of the coverage (flag, Q3)" paragraph and its alternative are replaced by C.6. **§3.4 table "Count" column:** counts signatures (§C.1.1: 2, 3, 5, 7, 7, 9, 9, 9, 11 at L0–L8; L0's C and D minor are two signatures); K_R itself is unchanged. **§3.1:** the item gains the key-probe kind. **§9.2:** the same for K_E (signatures); K_T keeps keys. **§3.3:** minor forms and modes enter as `READ_LEVEL` features at the levels the owner approved in §C.5 (2026-12-21; classical melodic minor at L4) and §C.5.1.
+- **AUDIT-BY-EAR §4.8, §4.9:** melodic and harmonic by ear use C (probes = 2–4-bar calls); the two may share a session (C.4); their coverage counts signatures (§C.1.1). **§4.4 `melodic` / `harmonic` material rows:** minor forms and modes at the levels the owner approved in §C.5 (2026-12-21) and §C.5.1.
+- **CALIBRATION-PIANO-GRADES (owner decision 2026-12-21, §C.5):** row 4 gains a jazz-track note: the jazz track's Dorian / Mixolydian scale steps move to L1 and Lydian to L3 (ABRSM Jazz G1 / G3); the classical track keeps L3–L5.
+- **SPEC-PRACTICE-KEYS §2, §6 (§C.5.1):** the minor-modes tab "Shown from" per Q-M2; §6 gains the gaps of §C.5.1 (bass melodic minor through the scale, guitar and bass whole-family exercises, a piano altered-dominant arpeggio).
+- **EAR_TIER / AUDIT-BY-EAR §4.4 (§C.5.1):** place `modes-ear` and the mode rows at the §C.5.1 levels (Ear-MAP-1).
 - **SPEC-LH-FOUNDATIONS §7, §14.2:** a Harmony prerequisite is met also by the placed or practice level of its sub-area (`known`).
-- **SPECS-INDEX:** row added (draft v0.1); v0.3 row updated.
+- **SPECS-INDEX:** row added (draft v0.1); v0.3 and v0.4 rows updated.
 
 ## 9. No two layers: what gets deleted (grep proof in the build report)
 
@@ -454,13 +534,13 @@ Scratch test `tests/contentPrereq.tmp.test.ts` (not committed), 50 learners a pr
 3. Improvisation test scope, probe with a rule, confirmation step, stage pin (B; ≈ 6 h).
 4. Key probes + key-free level item + weak key + selector (C; ≈ 10–12 h), then the sim gate test.
 
-## 12. Open questions for the owner (each with my default)
+## 12. Questions for the owner: all closed 2026-12-21 (the new ones are §C.5.1 Q-M1, Q-M2)
 
-1. **The rule's result in the level test, before the 2027-01-08 shadow review.** Default: logged and shown ("Rules met: 4 of 5"), never moves the placement; after the review, one constant makes it count.
-2. **The learner's own pick of rules on an easy stage.** Default: a placed L7 player may pick any rule up to L7 on any stage (his choice); the engine's own rotation keeps the stage's level, so the load stays right when he does not choose.
-3. **Probes per session.** v0.3 (signatures) brings melody by ear at L5 from 18 units to 10, so up to 9 a session (about 4–5 minutes) gives about 7 sessions in the sim, like reading. Default: keep `PROBE_KEYS_MAX` = 9; confirm on the calibration accounts that one probe per key is enough (the app's session stamps).
-4. **Minor forms and modes: entry levels (§C.5).** Default: the recommended column of §C.5 (minor first five degrees: reading L0 / by ear L2; harmonic minor's leading note L1 / L3; augmented 2nd L3 / L4 (melody), L5 (harmony); classical melodic minor L3 / L5; jazz melodic minor L5 / L5; Dorian and Mixolydian L1 / L2 jazz, L8 classical; Lydian L3 / L3 jazz, L8 classical; Phrygian L6; Locrian L7).
-5. **Jazz-track modal scales in technique (§C.5 dependency 1).** Default: move Dorian / Mixolydian to L1 and Lydian to L3 for the jazz track (ABRSM Jazz), so the by-ear `@scale` prerequisite never blocks a modal call the level offers.
+1. **Closed 2026-12-21: the default.** **The rule's result in the level test, before the 2027-01-08 shadow review.** Default: logged and shown ("Rules met: 4 of 5"), never moves the placement; after the review, one constant makes it count.
+2. **Closed 2026-12-21: the default.** **The learner's own pick of rules on an easy stage.** Default: a placed L7 player may pick any rule up to L7 on any stage (his choice); the engine's own rotation keeps the stage's level, so the load stays right when he does not choose.
+3. **Closed 2026-12-21: the default.** **Probes per session.** v0.3 (signatures) brings melody by ear at L5 from 18 units to 10, so up to 9 a session (about 4–5 minutes) gives about 7 sessions in the sim, like reading. Default: keep `PROBE_KEYS_MAX` = 9; confirm on the calibration accounts that one probe per key is enough (the app's session stamps).
+4. **Closed 2026-12-21: the default, with one change: classical melodic minor in reading at L4 (L3 = written theory only).** **Minor forms and modes: entry levels (§C.5).** Default: the recommended column of §C.5 (minor first five degrees: reading L0 / by ear L2; harmonic minor's leading note L1 / L3; augmented 2nd L3 / L4 (melody), L5 (harmony); classical melodic minor L3 / L5; jazz melodic minor L5 / L5; Dorian and Mixolydian L1 / L2 jazz, L8 classical; Lydian L3 / L3 jazz, L8 classical; Phrygian L6; Locrian L7).
+5. **Closed 2026-12-21: the default (Dorian and Mixolydian at L1, Lydian at L3 on the jazz track).** **Jazz-track modal scales in technique (§C.5 dependency 1).** Default: move Dorian / Mixolydian to L1 and Lydian to L3 for the jazz track (ABRSM Jazz), so the by-ear `@scale` prerequisite never blocks a modal call the level offers.
 
 ## 13. Red-team round 1 (fresh-context agent, 2026-12-21): 4 blockers, 7 should, 4 minor, all closed
 
