@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.251.2',
+    date: '2026-12-21',
+    en: ['By-ear echo: first answer in your own time with no click, then the click starts slow (♩60) and rises step by step', 'Level test: the first echo question of each part is free'],
+    he: ['הד בשמיעה: תשובה ראשונה בזמן שלכם בלי קליק, ואחר כך הקליק מתחיל לאט (♩60) ועולה בהדרגה', 'מבחן רמה: שאלת ההד הראשונה בכל חלק חופשית'],
+  },
+  {
     version: '0.251.1',
     date: '2026-12-21',
     en: ['A hand you have not played yet in a stage starts with a free take, then gets a tempo'],
