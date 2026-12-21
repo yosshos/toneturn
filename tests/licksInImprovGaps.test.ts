@@ -90,8 +90,10 @@ describe('the approach licks as cells (§1, §3)', () => {
     // E over Cmaj7 (only a half step above): F D E♭ E
     expect(findCells(3, [65, 62, 63, 64].map((m, i) => ({ beat: 4 + i * 0.5, midi: m })), g7)).toHaveLength(1);
   });
-  it('cells enter the vocabulary after any take of their k-keylick items, never as today\'s lick', () => {
-    const items = { a: { itemId: 'k-keylick:kl-2ba-t-up:0:R', family: 'k-keylick', key: 0, takes: 2 } as unknown as ItemState };
+  // SPEC-CONTENT-PREREQ A.2: a lick is known after one clean take (a take that was not clean is not enough)
+  it('cells enter the vocabulary after a clean take of their k-keylick items, never as today\'s lick', () => {
+    expect(vocabPool({ a: { itemId: 'k-keylick:kl-2ba-t-up:0:R', family: 'k-keylick', key: 0, takes: 2, cleanBpm: 0 } as unknown as ItemState }, undefined)).toEqual([]);
+    const items = { a: { itemId: 'k-keylick:kl-2ba-t-up:0:R', family: 'k-keylick', key: 0, takes: 2, cleanBpm: 90 } as unknown as ItemState };
     const pool = vocabPool(items, undefined);
     expect(pool.map((l) => l.id)).toEqual(['ap-2']);
     expect(todaysLick(pool, undefined, items)).toBeNull();

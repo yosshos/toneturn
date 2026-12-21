@@ -22,7 +22,8 @@
 
 import { contentTier } from '../contentTier';
 import { familyById } from '../drills/plan';
-import { itemPass } from '../drills/ladder';
+import { known, knownLearner, playedClean, stepItems, type KnownLearner } from '../known';
+import { knownLevelsFor, knownLevelsOf, type KnownLevels } from '../knownLevels';
 import { TRANSPOSE_STEPS, TRANSPOSE_TEMPO, type LevelDef, type SpecTemplate } from '../drills/generate';
 import type { DrillSpec, FamilyId, ItemState } from '../drills/types';
 import { PHRASE_EAR_STEPS } from '../drills/keyIndex';
@@ -73,33 +74,12 @@ export function freshLastAt(kind: FreshKind, items: Record<string, ItemState>): 
 
 // ------------------------------------------------------------------------------------------------ "practised well"
 
-const STEP_KINDS = new Map<string, { fam: string; kinds: Set<string> } | null>();
-/** A step's family and the kinds its items carry. */
-function stepKinds(stepId: string): { fam: string; kinds: Set<string> } | null {
-  if (STEP_KINDS.has(stepId)) return STEP_KINDS.get(stepId)!;
-  const fam = stepId.replace(/-\d+$/, '');
-  const lv = familyById(fam as FamilyId)?.levels.find((l) => l.id === stepId);
-  const out = lv ? { fam, kinds: new Set(lv.specs.map((s) => s.kind)) } : null;
-  STEP_KINDS.set(stepId, out);
-  return out;
-}
-/** The items of a step (any key): its family and one of its kinds. */
-const stepItems = (stepId: string, items: Record<string, ItemState>): ItemState[] => {
-  const k = stepKinds(stepId);
-  return k ? Object.values(items).filter((st) => !!st && st.family === k.fam && k.kinds.has(kindOfId(st.itemId))) : [];
-};
-/** Passed at its target (the frozen rule, read only). */
-const passed = (st: ItemState): boolean => !!st.targetBpm && st.targetBpm > 0 && itemPass(st, st.goalBpm || st.targetBpm, st.targetBpm).target;
-/** Played back clean at least once (a by-ear step's material "played back cleanly"). */
-const playedClean = (st: ItemState): boolean => st.cleanBpm > 0 || (st.channels?.['ear-fresh']?.clean ?? 0) > 0 || (st.channels?.['ear-known']?.clean ?? 0) > 0;
-/** Acquired (2 clean working takes, rateEvents) or passed. */
-const acquired = (st: ItemState): boolean => !!st.acq || passed(st);
-
 /**
  * The by-ear steps' prerequisites (owner 2026-12-12: a call only uses material already practised well). Each entry is a
- * list of conditions, all needed; a condition is alternatives split by `|`. `@scale` = the session key's scale acquired;
- * a Harmony step (voicings, the harmonised k-sharm rows) = passed at its target in any key; a by-ear step = played back
- * clean in any key. A k-phrase line follows the by-ear melody ladder: its first step needs the T3 melody echoes (k-ear-24 / -25).
+ * list of conditions, all needed; a condition is alternatives split by `|`, each read by the one "learned" rule
+ * (known.ts): `@scale` = the session key's scale known (placed / practice level, or acquired); a Harmony step (voicings,
+ * the harmonised k-sharm rows) = known (placed / practice level, a clean take or its level closed); a by-ear step = known
+ * (its level, or played back clean in any key). A k-phrase line follows the by-ear melody ladder: its first step needs the T3 melody echoes (k-ear-24 / -25).
  */
 export const EAR_PREREQ: Readonly<Record<string, readonly string[]>> = {
   'k-ear-1': ['@scale'],
@@ -132,19 +112,20 @@ export const EAR_PREREQ: Readonly<Record<string, readonly string[]>> = {
   'k-phrase-5': ['k-phrase-4', 'voicings-3'],
   'k-phrase-6': ['k-phrase-5'],
 };
-const EAR_FAMS = new Set(['k-ear', 'k-phrase']);
-
-/** Is one condition met (see EAR_PREREQ)? */
-function condMet(cond: string, root: number, minor: boolean, items: Record<string, ItemState>): boolean {
-  return cond.split('|').some((c) => {
-    if (c === '@scale') return Object.values(items).some((st) => !!st && st.family === 'scales' && mod12(st.key) === mod12(root) && minorOfId(st.itemId) === minor && acquired(st));
-    const xs = stepItems(c, items);
-    return EAR_FAMS.has(c.replace(/-\d+$/, '')) ? xs.some(playedClean) : xs.some(passed);
-  });
+/** Is one condition met (see EAR_PREREQ)? The one "learned" rule (SPEC-CONTENT-PREREQ A, known.ts): each alternative
+ *  known — '@scale' by the scales sub-area's placed / practice level with this key in its key set, or the scale acquired;
+ *  a step by the placed / practice level of its sub-area, a clean take (a by-ear step: played back clean) or its level
+ *  closed. Placement counts: a placed player is never held back by a step he did not play here. */
+function condMet(cond: string, root: number, minor: boolean, l: KnownLearner): boolean {
+  return cond.split('|').some((c) => known(c === '@scale' ? { kind: 'scale', root, minor } : { kind: 'step', id: c }, l).known);
 }
-/** Every prerequisite of a by-ear step met (a step without an entry has none). */
-export function earPrereqMet(stepId: string, root: number, minor: boolean, items: Record<string, ItemState>): boolean {
-  return (EAR_PREREQ[stepId] ?? []).every((c) => condMet(c, root, minor, items));
+/** Every prerequisite of a by-ear step met (a step without an entry has none). `levels`: the learner's known levels per
+ *  sub-area (the session gates' placed and practice maps); absent = the provider's (the app's course view), else none. */
+export function earPrereqMet(stepId: string, root: number, minor: boolean, items: Record<string, ItemState>, levels?: KnownLevels | null): boolean {
+  const conds = EAR_PREREQ[stepId] ?? [];
+  if (!conds.length) return true;
+  const l = knownLearner(items, levels === undefined ? knownLevelsFor(items) : levels);
+  return conds.every((c) => condMet(c, root, minor, l));
 }
 /**
  * The one rule that opens a by-ear call step for a learner (owner 2026-12-20: by ear has one owner): its content level is at most
@@ -155,7 +136,7 @@ export function earStepOpen(stepId: string, root: number, minor: boolean, items:
   const sub = STEP_SUB[stepId] as PianoSubId | undefined;
   const t = contentTier(stepId);
   if (!sub || t === null || t > gateOf(gates, sub, tier) + 1) return false;
-  return earPrereqMet(stepId, root, minor, items);
+  return earPrereqMet(stepId, root, minor, items, knownLevelsOf(gates) ?? undefined);
 }
 
 // ------------------------------------------------------------------------------------------------ the pick

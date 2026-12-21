@@ -7,7 +7,9 @@ import { generate } from '../../engine/drills/generate';
 import { axisDrill } from '../../engine/drills/variationAxes';
 import { STAGES } from '../../engine/improv/stageLadder';
 import type { Drill, DrillSpec } from '../../engine/drills/types';
-import { ChartRuleResult, StageRulesBrief, type RulePick } from '../StageRules';
+import { ChartRuleResult, StageRulesBrief, type LickLearn, type LickOpt, type RulePick } from '../StageRules';
+import { lickById, lickDrill, LICKS } from '../../engine/licks';
+import type { TakeMetrics } from '../../engine/drills/types';
 
 const stage = (code: string): Drill => {
   const i = STAGES.findIndex((s) => s.code === code);
@@ -23,13 +25,26 @@ export function ImprovFoldGallery() {
   // &cons=lh-line,hands-10th: the take's extra rules (default steps + a lick duty); &ex=: the example open under How
   const cons = q.get('cons')?.split(',') ?? ['steps', 'duty-lick'];
   const d = cons.reduce<Drill>((x, id) => axisDrill(x, { kind: 'con', id: id as 'steps' }) ?? x, base);
-  const [pick, setPick] = useState<RulePick | null>(v === 'picker' ? { ids: cons as 'steps'[], ...(cons.includes('duty-lick') ? { lick: 'demo' } : {}) } : null);
-  const licks = [{ id: 'demo', name: { en: 'Blues lick 2', he: 'ליק בלוז 2' } }];
+  const [pick, setPick] = useState<RulePick | null>(v === 'picker' ? { ids: cons as 'steps'[], ...(cons.includes('duty-lick') ? { lick: q.get('licks') ? 'own-demo' : 'demo' } : {}) } : null);
+  // SPEC-CONTENT-PREREQ A.3 (v=picker&licks=1): the lick list's states; &learn=<lick id>&take=clean|miss|later: the quick
+  // learn sheet before a take / after a clean take / after a miss / after the second miss; &known=N: the known lines level
+  const lib = LICKS.filter((l) => l.level <= 2);
+  const licks: LickOpt[] = q.get('licks')
+    ? [{ id: 'own-demo', name: { en: 'My turnaround', he: 'הטרנאראונד שלי' }, state: 'mine' }, { id: lib[0].id, name: lib[0].name, state: 'practised' }, { id: lib[1].id, name: lib[1].name, state: 'available' }, ...lib.slice(2, 14).map((l) => ({ id: l.id, name: l.name, state: 'learn' as const }))]
+    : [{ id: 'demo', name: { en: 'Blues lick 2', he: 'ליק בלוז 2' } }];
+  const learnId = q.get('learn') ?? undefined;
+  const ld = learnId ? lickDrill(lickById(learnId)!, 0, 'piano') : null;
+  const take = q.get('take');
+  const fake = (bad: number[]): TakeMetrics => ({ verdict: bad.length ? 'almost' : 'clean', wrong: 0, perNote: (ld?.notes ?? []).map((_, i) => ({ ok: !bad.includes(i), dev: 0, exp: {} as never, played: null })) }) as unknown as TakeMetrics;
+  const bad = ld ? ld.notes.map((n, i) => ({ i, bar: Math.floor(n.beat / (ld.meter || 4)) })).filter((x) => x.bar === 1).slice(0, 2).map((x) => x.i) : [];
+  const takes = take === 'clean' ? [fake([])] : take === 'miss' ? [fake(bad)] : take === 'later' ? [fake(bad), fake(bad)] : undefined;
+  const learn: LickLearn = { cal: { offsetMs: 0 } as never, drillOf: (id) => { const l = lickById(id); return l ? lickDrill(l, 0, 'piano') : null; }, onTake: () => {} };
+  const known = q.get('known');
   return (
     <div dir={lang === 'he' ? 'rtl' : 'ltr'} lang={lang} className="drills">
       {v !== 'result' && (
         <section data-shot={v} className="drill-run">
-          <StageRulesBrief d={d} lang={lang} pick={pick} onPick={setPick} licks={licks} opts={{ licks: true, acquired: true }} start={{ how: v === 'how', ex: v === 'how' ? (q.get('ex') ?? 'steps') : undefined, picker: v === 'picker' }} />
+          <StageRulesBrief d={d} lang={lang} pick={pick} onPick={setPick} licks={licks} libUpTo={q.get('licks') ? 2 : null} opts={{ licks: true, acquired: true, ...(known ? { known: Number(known) } : {}) }} onTest={() => {}} learn={learn} start={{ how: v === 'how', ex: v === 'how' ? (q.get('ex') ?? 'steps') : undefined, picker: v === 'picker', ...(learnId ? { learn: learnId } : {}), ...(takes ? { takes } : {}) }} />
         </section>
       )}
       {v === 'result' && (

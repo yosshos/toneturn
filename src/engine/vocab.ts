@@ -1,6 +1,8 @@
 // The player's vocabulary in improvisation (docs/SPEC-LICKS-IN-IMPROV.md, BUILD-PLAN-2026-11 §0.2; owner 2026-11-22):
-// - the pool: every lick played at all (any take) — library licks and the player's own; it enters Improvise's lick
-//   cards and "today's lick" at once (and Technique's language block);
+// - the pool: every lick the learner KNOWS (SPEC-CONTENT-PREREQ v0.4 A.3, owner 2026-12-21; known.ts): one clean take
+//   (or the quick check) of a library or line lick, the player's own and "my licks", and library licks the level test
+//   opened ("available"). A take that was not clean no longer enters it ("played at all" withdrawn); such a lick stays
+//   on its Vocabulary page as in progress;
 // - the usage log: each clean use found in an improvisation (the lick, its key, exact / varied / shape, via a tritone
 //   sub), kept in the lick book (bounded);
 // - "in my language": used in improvisation in at least 3 different sessions and at least 2 keys;
@@ -9,9 +11,11 @@
 // Pure.
 
 import type { ItemState } from './drills/types';
-import { dueLicks, knowLicks, LICKS, lickById, lineLicks, type Lick, type LickBook } from './licks';
+import { dueLicks, knowLicks, LICKS, lineLicks, type Lick, type LickBook } from './licks';
 import { findLick, LICK_TIMING_TOL, qualityOfIntervals, type ImpNote, type LickHit } from './lickDetect';
 import { itemStatus } from './drills/itemStatus';
+import { cellItem, known, knownLearner, lineItemIds } from './known';
+import type { KnownLevels } from './knownLevels';
 
 export interface LickUse {
   id: string;
@@ -39,44 +43,25 @@ export const APPROACH_CELLS: Lick[] = [
   cellLick(2, 'Approach lick 2 (the enclosure)', 'ליק גישה 2 (כיתור)', [[-1, 0, 0.5], [2, 0.5, 0.5], [0, 1, 0.5]]),
   cellLick(3, 'Approach lick 3 (the long enclosure)', 'ליק גישה 3 (הכיתור הארוך)', [[-1, 0, 0.5], [2, 0.5, 0.5], [1, 1, 0.5], [-1, 1.5, 0.5], [0, 2, 0.5]]),
 ];
-/** The k-keylick items of a cell (lick 2 = both enclosures). */
-const KEYLICK = 'k-keylick'; // item-id content: the family of the cell licks
-const cellItem = (n: 1 | 2 | 3, itemId: string | undefined): boolean => !!itemId && (n === 2 ? itemId.startsWith(`${KEYLICK}:kl-2`) : itemId.startsWith(`${KEYLICK}:kl-${n}-`));
-
 /** The lick items of one lick: "lick:<id>:<key>…" (licks.ts lickDrill item ids start so); a line of a technique family
  *  also owns its family items on the piano (its item id with any key: one progress, phase 4). */
 function itemsOfLick(items: Record<string, ItemState>, id: string): ItemState[] {
   const cell = APPROACH_CELLS.find((c) => c.id === id)?.cell;
   if (cell) return Object.values(items).filter((s) => cellItem(cell, s.itemId));
-  const line = id.startsWith('ln-') ? lickById(id)?.src : undefined;
-  const ids = line ? new Set(Array.from({ length: 12 }, (_, k) => line.item.replace('{k}', String(k)))) : null;
+  const ids = lineItemIds(id);
   return Object.values(items).filter((s) => s.itemId?.startsWith(`lick:${id}:`) || (!!ids && ids.has(s.itemId ?? '')));
 }
 
 /**
- * "Some item of the lick has a take" for many licks at once: `itemsOfLick(items, id).some((s) => s.takes > 0)`, with the
- * played items read once (drills perf 2026-12-04: the pool asked it of every library and line lick, each a scan of
- * every item — the slowest part of the key matrix on a long history).
+ * The licks the learner knows (SPEC-CONTENT-PREREQ A.2, A.3; known.ts): library and line licks with one clean take (or
+ * the quick check), the player's own and "my licks", and library licks the level test opened (`levels`: the placed
+ * vocabulary level, through LICK_LEVEL_TIER). Every pool reader (Improvise's lick cards, today's lick, the key-session
+ * ladders, the daily plan) reads this one rule.
  */
-function playedLicks(items: Record<string, ItemState>): (id: string) => boolean {
-  const played = Object.values(items).filter((s) => s.takes > 0);
-  const ids = new Set(played.map((s) => s.itemId ?? ''));
-  const lickIds = played.map((s) => s.itemId ?? '').filter((x) => x.startsWith('lick:'));
-  return (id) => {
-    const cell = APPROACH_CELLS.find((c) => c.id === id)?.cell;
-    if (cell) return played.some((s) => cellItem(cell, s.itemId));
-    const pre = `lick:${id}:`;
-    if (lickIds.some((x) => x.startsWith(pre))) return true;
-    const line = id.startsWith('ln-') ? lickById(id)?.src : undefined;
-    return !!line && Array.from({ length: 12 }, (_, k) => line.item.replace('{k}', String(k))).some((x) => ids.has(x));
-  };
-}
-
-/** Every lick played at all (any take): library licks and the player's own (owner 2026-11-22: "even a little"). */
-export function lickPool(items: Record<string, ItemState>, book: LickBook | undefined): Lick[] {
+export function lickPool(items: Record<string, ItemState>, book: LickBook | undefined, levels: KnownLevels | null = null): Lick[] {
   const own = book?.own ?? [];
-  const isPlayed = playedLicks(items);
-  return [...LICKS, ...lineLicks(), ...own].filter((l) => isPlayed(l.id) || (book?.mine ?? []).includes(l.id));
+  const l = knownLearner(items, levels, book);
+  return [...LICKS, ...lineLicks(), ...own].filter((x) => known({ kind: 'lick', id: x.id }, l).known);
 }
 
 /**
@@ -90,11 +75,11 @@ export function lickPoolIds(items: Record<string, ItemState>, book: LickBook | u
 
 /**
  * Improvise's vocabulary (SPEC-LICKS-IN-IMPROV §1): the lick pool plus the approach licks the player has practised
- * (any take of k-keylick lick 1, 2 or 3), detected as cells. The technique ladder keeps lickPool (cells are not rungs).
+ * (a clean take of k-keylick lick 1, 2 or 3, or its level known), detected as cells. The technique ladder keeps lickPool (cells are not rungs).
  */
-export function vocabPool(items: Record<string, ItemState>, book: LickBook | undefined): Lick[] {
-  const isPlayed = playedLicks(items);
-  return [...lickPool(items, book), ...APPROACH_CELLS.filter((c) => isPlayed(c.id))];
+export function vocabPool(items: Record<string, ItemState>, book: LickBook | undefined, levels: KnownLevels | null = null): Lick[] {
+  const l = knownLearner(items, levels, book);
+  return [...lickPool(items, book, levels), ...APPROACH_CELLS.filter((c) => known({ kind: 'lick', id: c.id }, l).known)];
 }
 
 /** Keys in which a lick is closed (the one status rule). */

@@ -482,7 +482,7 @@ function MarkIcon({ k }: { k: MarkKind }) {
 /** The key to the staff's marks (shape + word in ink, never colour-only text; the shapes are LTR like the music), on one
  *  line under the staff (the kit's inline Legend: the piece coach's form, design harvest 2026-12-21). The ONE marks legend
  *  of the shared staff: the piece coach, the drills' review, a placement probe. */
-export function MarkLegend({ lang, kinds = MARK_KINDS }: { lang: Lang; kinds?: readonly MarkKind[] }) {
+export function MarkLegend({ lang, kinds = MARK_KINDS }: { lang: Lang; /** Only the marks a view draws (an untimed take: right and wrong). */ kinds?: readonly MarkKind[] }) {
   const L = lang === 'he' ? 'he' : 'en';
   return <Legend inline lang={L} items={kinds.map((k) => ({ id: k, mark: <MarkIcon k={k} />, label: MARK_WORDS[L][k] }))} className="staff-legend" data-mark-legend="1" />;
 }

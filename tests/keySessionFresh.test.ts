@@ -159,23 +159,24 @@ describe('B3b: the fresh slot in By key', () => {
   });
 
   it('play back: only material already practised well (the scale acquired; a voicing passed in Harmony first)', () => {
-    const items: Record<string, ItemState> = {};
+    // (items are immutable in the app: each take is a new object, and the readers memoize per object)
+    let items: Record<string, ItemState> = {};
     // nothing practised: no play back
     expect(playbackPick({ root: 0, minor: false, tier: 0, gates: gatesAll(0), items })).toBeNull();
     expect(earPrereqMet('k-ear-2', 0, false, items)).toBe(false);
     // the C major scale acquired → scale-degree calls in C open (and not in D: that scale is not under the hands)
-    items['scales:scale:0:R'] = played('scales:scale:0:R', 'scales', 0, T0);
+    items = { ...items, 'scales:scale:0:R': played('scales:scale:0:R', 'scales', 0, T0) };
     const p = playbackPick({ root: 0, minor: false, tier: 0, gates: gatesAll(0), items })!;
     expect(p).not.toBeNull();
     expect(p.stepId).toMatch(/^k-ear-[1-4]$/);
     expect(playbackPick({ root: 2, minor: false, tier: 0, gates: gatesAll(0), items })).toBeNull();
     // chord tones over a 7th chord (k-phrase-1) wait for the 7th chords passed in Harmony
     expect(earPrereqMet('k-phrase-1', 0, false, items)).toBe(false);
-    items['voicings:v-sevenths:5:R'] = played('voicings:v-sevenths:5:R', 'voicings', 5, T0, { pass: true });
-    expect(itemPass(items['voicings:v-sevenths:5:R'], 100, 100).target).toBe(true);
+    items = { ...items, 'voicings:v-sevenths:5:L': played('voicings:v-sevenths:5:L', 'voicings', 5, T0, { pass: true }) };
+    expect(itemPass(items['voicings:v-sevenths:5:L'], 100, 100).target).toBe(true);
     // owner 2026-12-20: and the by-ear melody level just below it (the T3 melody echoes) played back clean
     expect(earPrereqMet('k-phrase-1', 0, false, items)).toBe(false);
-    items['k-ear:echo-tones:0:R'] = played('k-ear:echo-tones:0:R', 'k-ear', 0, T0);
+    items = { ...items, 'k-ear:echo-tones:0:R': played('k-ear:echo-tones:0:R', 'k-ear', 0, T0) };
     expect(earPrereqMet('k-phrase-1', 0, false, items)).toBe(true);
     // rootless calls wait for rootless voicings, whatever the level
     expect(earPrereqMet('k-ear-11', 0, false, items)).toBe(false);

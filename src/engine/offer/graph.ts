@@ -259,6 +259,9 @@ export interface EdgeLearner {
   cleanIn?: (node: NodeId, key: number) => boolean;
   /** Q9: the keys the level has a clean take in. */
   cleanKeys?: (node: NodeId) => number;
+  /** SPEC-CONTENT-PREREQ A.1 sources 1–2(a) (owner 2026-12-21; known.ts): the source step's level is at or below the
+   *  learner's placed or practice level of its sub-area — meets a 'needs' edge in every key. */
+  knownLevel?: (node: NodeId) => boolean;
 }
 
 /** Is one source of a keyed edge closed in enough keys? */
@@ -295,15 +298,20 @@ function keyedMet(e: PrereqEdge, f: EdgeFrom, learner: EdgeLearner, key: number 
 
 /**
  * §15.2 (b): an edge is met by one source's own measured evidence (keyed: this key or 2 other keys; or n keys, any).
- * Review decision (PM v12.8 in progress): evidence comes only from the source item itself (its own takes, ✓ or closed
- * state) — no edge, default chain included, is met by an area level ("level-covered" is not built). An edge whose every source is unavailable is void (never blocks).
+ * Review decision (PM v12.8 in progress): evidence comes from the source item itself (its own takes, ✓ or closed state).
+ * Reversed for 'needs' edges (owner decision A, 2026-12-21, SPEC-CONTENT-PREREQ §9): a Harmony prerequisite is also met
+ * by the placed or practice level of its sub-area (`knownLevel`, known.ts) — "a clean take, the level closing, or the
+ * placed / practice level of its sub-area". Other edges keep their own evidence. An edge whose every source is unavailable
+ * is void (never blocks).
  */
 export function edgeMet(e: PrereqEdge, learner: EdgeLearner, key?: number): boolean {
   const live = e.from.filter((f) => !learner.available || learner.available(f.node));
   if (!live.length) return true;
   // SPEC-LH-FOUNDATIONS v0.2 §7 (owner 2026-12-18): a Harmony prerequisite is met by any clean take of it, at once, or by
-  // its level closing (keyedMet's non-keyed branch) — never held back by keys
+  // its level closing (keyedMet's non-keyed branch) — never held back by keys; SPEC-CONTENT-PREREQ A (owner 2026-12-21):
+  // or by the placed / practice level of its sub-area (known.ts, through the learner adapter), in every key
   if (e.source === 'needs') {
+    if (learner.knownLevel && live.some((f) => learner.knownLevel!(f.node))) return true;
     const any = (f: EdgeFrom) => !!learner.cleanTake?.(f.node) || keyedMet(e, f, learner, undefined);
     // Q9 (owner 2026-12-18): a from-symbols item in a key is offered where the Harmony shape was played clean in that key,
     // and in every key once the item itself is clean in 3 keys

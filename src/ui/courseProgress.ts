@@ -14,6 +14,7 @@ import type { CourseId } from '../engine/courses';
 import type { RepPieceLike } from '../engine/repertoireArea';
 import type { Progress } from '../storage/progress';
 import { subGatesFrom, type SubGates } from '../engine/practice/subGate';
+import { knownLevelsOf, registerKnownLevels, type KnownLevels } from '../engine/knownLevels';
 import { keySuggestRank } from '../engine/practice/keyRound';
 import type { KeysLeft } from '../engine/practice/keyState';
 import { SUB_AREAS, SUB_SCOPE, type PianoAreaId, type PianoSubId } from '../engine/subAreas';
@@ -148,6 +149,8 @@ export function courseLevelsPayloadOf(courses: CourseId[], progress: Pick<Progre
  *  level the test placed it at, `placedSubs`), else one under its area's level, never under the self-report floor `placed`.
  *  Owner 2026-12-20: a sub-area above its area keeps its own level. Memoised on the items and the registered stores (the
  *  key session, the matrix and the key page read the same gates). Null when the course view cannot be built. */
+/** A course view is being built (keySubGates): the known-levels provider never starts a second one inside it. */
+let knownBusy = false;
 let gatesMemo: { items: unknown; v: number; placed: number | null; now: number | null; g: SubGates | null; lefts: KeysLeft[] } | null = null;
 /** `now` (ms) is the caller's clock for the idle decay of the reached tempos (the daily plan passes its day's noon, so a
  *  fixed day gives the same gates whatever the wall clock reads); absent = the wall clock. */
@@ -157,6 +160,8 @@ export function keySubGates(items: Progress['drillItems'], placed?: number | nul
   if (gatesMemo && gatesMemo.items === items && gatesMemo.v === VERSION && gatesMemo.placed === p && gatesMemo.now === n) return gatesMemo.g ?? undefined;
   let g: SubGates | null = null;
   const lefts: KeysLeft[] = [];
+  const wasBusy = knownBusy;
+  knownBusy = true;
   try {
     // the gates read the main track's own rows; every other track's V gates below (byTrack)
     const v = courseView('keys', { ...sourcesOf({ drillItems: items, vocal: undefined }), ...(now !== undefined ? { now } : {}) });
@@ -184,10 +189,41 @@ export function keySubGates(items: Progress['drillItems'], placed?: number | nul
     }
   } catch {
     g = null;
+  } finally {
+    knownBusy = wasBusy;
   }
   gatesMemo = { items, v: VERSION, placed: p, now: n, g, lefts };
   return g ?? undefined;
 }
+
+/** SPEC-CONTENT-PREREQ A.1: the known levels per sub-area (placed, practice) for the one "learned" engine (known.ts), read
+ *  from the gates' memo — one object per gates value, so the readers' memos (closedSteps) key on it. The provider never
+ *  builds a course view inside one (a reader called while the view is built sees no levels: evidence only). The screens
+ *  call this (it builds the view once per items); the engine's provider is knownLevelsBuilt (read-only). */
+let knownMemo: { g: SubGates | null; lv: KnownLevels | null } | null = null;
+const levelsOfMemo = (): KnownLevels | null => {
+  const g = gatesMemo?.g ?? null;
+  if (!knownMemo || knownMemo.g !== g) knownMemo = { g, lv: knownLevelsOf(g) };
+  return knownMemo.lv;
+};
+export function knownLevelsNow(items: Progress['drillItems']): KnownLevels | null {
+  if (gatesMemo && gatesMemo.items === items && gatesMemo.v === VERSION) return levelsOfMemo();
+  if (knownBusy) return gatesMemo ? levelsOfMemo() : null;
+  knownBusy = true;
+  try {
+    keySubGates(items, gatesMemo?.placed ?? null, gatesMemo?.now ?? undefined);
+  } finally {
+    knownBusy = false;
+  }
+  return levelsOfMemo();
+}
+/** The engine readers' provider (the 'needs' edges, closed steps, EAR_PREREQ): read-only — the levels of the course view
+ *  already built for these items, else none (evidence only). It never builds one: a hub gate or a matrix step must stay a
+ *  few ms (drillsFreeze), and the screens build the view first (knownLevelsNow) before the readers run in that render. */
+export function knownLevelsBuilt(items: unknown): KnownLevels | null {
+  return gatesMemo && gatesMemo.items === items && gatesMemo.v === VERSION ? levelsOfMemo() : null;
+}
+registerKnownLevels(knownLevelsBuilt);
 
 /** B3 §3.4 the piano's key suggestion rank for a row (major / minor) — keySuggestRank over the area rows' key lines
  *  (required keys not passed yet first, then fading). Read with keySubGates' memo (one course view per items). */

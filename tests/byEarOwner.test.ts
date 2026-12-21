@@ -35,7 +35,7 @@ const callCells = (cells: ReturnType<typeof keyMatrix>) => cells.filter((c) => c
 /** A learner who has the harmony and the T3 melody echoes behind a first jazz line. */
 const qualified = (): Record<string, ItemState> => ({
   'scales:scale:0:R': played('scales:scale:0:R', 'scales', 0, T0),
-  'voicings:v-sevenths:5:R': played('voicings:v-sevenths:5:R', 'voicings', 5, T0, true),
+  'voicings:v-sevenths:5:L': played('voicings:v-sevenths:5:L', 'voicings', 5, T0, true),
   'k-ear:echo-tones:7:R': played('k-ear:echo-tones:7:R', 'k-ear', 7, T0),
   'k-phrase:ph-ct:0:R': played('k-phrase:ph-ct:0:R', 'k-phrase', 0, T0),
   'k-phrase:ph-appr:0:R': played('k-phrase:ph-appr:0:R', 'k-phrase', 0, T0),
@@ -67,7 +67,7 @@ describe('by-ear call: one rule (the fresh slot\'s) opens it, in the key matrix 
   }, 300_000);
 
   it('the first k-phrase step waits for the by-ear melody level below it, on top of its harmony', () => {
-    const items: Record<string, ItemState> = { 'voicings:v-sevenths:5:R': played('voicings:v-sevenths:5:R', 'voicings', 5, T0, true) };
+    const items: Record<string, ItemState> = { 'voicings:v-sevenths:5:L': played('voicings:v-sevenths:5:L', 'voicings', 5, T0, true) };
     expect(earPrereqMet('k-phrase-1', 0, false, items)).toBe(false);
     items['k-ear:echo-melody:0:R'] = played('k-ear:echo-melody:0:R', 'k-ear', 0, T0);
     expect(earPrereqMet('k-phrase-1', 0, false, items)).toBe(false);
@@ -80,7 +80,7 @@ describe('by-ear call: one rule (the fresh slot\'s) opens it, in the key matrix 
   it('sweep: the fresh slot, walking up from nothing, never offers a step above gate + 1 or without its prerequisites', () => {
     for (const melodic of [0, 1, 2, 3, 4, 5, 6, 8]) {
       const items: Record<string, ItemState> = { 'scales:scale:0:R': played('scales:scale:0:R', 'scales', 0, T0) };
-      items['voicings:v-sevenths:5:R'] = played('voicings:v-sevenths:5:R', 'voicings', 5, T0, true);
+      items['voicings:v-sevenths:5:L'] = played('voicings:v-sevenths:5:L', 'voicings', 5, T0, true);
       items['voicings:v-triads:0:R'] = played('voicings:v-triads:0:R', 'voicings', 0, T0, true);
       const seen: string[] = [];
       for (let n = 0; n < 24; n++) {

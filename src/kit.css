@@ -552,6 +552,30 @@
 /* ───────── Stage 0 (docs/AUDIT-DESIGN-CONFORMANCE-2026-12-20.md): form controls and exercise parts (kit/exercise.tsx) ─────────
    Built only on src/tokens.css: no colour, radius, type or spacing literal below this line (designConformance counts). */
 
+/* RadioRow: one choice of a list (SPEC-CONTENT-PREREQ A.3, the lick list): a 22 px radio, its label, an end */
+:root:root .k-radio-row { display: flex; align-items: center; gap: var(--space-5); min-height: 46px; padding: var(--space-3) 0; border-bottom: 1px solid var(--line); }
+:root:root .k-radio-row:last-child { border-bottom: 0; }
+:root:root .k-radio-hit { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-5); cursor: pointer; }
+:root:root .k-radio-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+:root:root .k-radio-tx b { font-weight: var(--fw-medium); font-size: var(--fs-md); line-height: var(--lh-tight); }
+:root:root .k-radio-tx small { font-size: var(--fs-xs); color: var(--ink-dim); }
+:root:root .k-radio { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 22px; height: 22px; margin: 0; border-radius: 50%; border: 2px solid var(--line-strong); background: var(--card); cursor: pointer; }
+:root:root .k-radio:checked { border-color: var(--c2-acc); }
+:root:root .k-radio:checked::after { content: ''; position: absolute; inset: var(--space-2); border-radius: 50%; background: var(--c2-acc); }
+:root:root .k-radio:focus-visible { outline: 3px solid var(--c2-acc); outline-offset: 2px; }
+:root:root .k-radio-none { flex: none; width: 22px; }
+/* SPEC-CONTENT-PREREQ A.4: the rule picker's closed group — one dashed card under the open rules */
+:root:root .k-closed { margin-top: var(--space-5); border: 1px dashed var(--line-strong); border-radius: var(--radius-2xl); padding: var(--space-5) var(--space-6); background: var(--card); }
+:root:root .k-closed-lv { display: flex; align-items: center; gap: var(--space-4); color: var(--ink-dim); }
+:root:root .k-closed-lv b { font-size: var(--fs-base); font-weight: var(--fw-semibold); color: var(--ink); }
+:root:root .k-closed-names { color: var(--ink-soft); font-size: var(--fs-sm); line-height: var(--lh-normal); margin: var(--space-1) 0 var(--space-4); }
+:root:root .k-lick-h { font-size: var(--fs-sm); color: var(--ink-dim); font-weight: var(--fw-medium); margin: var(--space-4) 0 var(--space-1); }
+:root:root .k-lick-learn-hd { display: grid; gap: var(--space-1); margin-bottom: var(--space-3); }
+:root:root .k-steps { margin: 0 0 var(--space-5); padding: 0; list-style: none; }
+:root:root .k-steps li { display: flex; gap: var(--space-4); align-items: center; padding: var(--space-2) 0; font-size: var(--fs-base); }
+:root:root .k-steps .k-step-n { width: 24px; height: 24px; border-radius: 50%; background: var(--c2-soft); color: var(--c2-acc); display: grid; place-items: center; font-size: var(--fs-sm); font-weight: var(--fw-semibold); flex: none; }
+:root:root .k-steps .k-step-n.k-done { background: var(--fb-right); color: var(--c2-acc-ink); }
+
 /* Toggle: the studio switch (44 × 26, a 20 px knob), the label beside it */
 :root:root .k-toggle { display: flex; align-items: center; gap: var(--space-6); min-height: 44px; padding: var(--space-2) 0; font-weight: var(--fw-medium); color: var(--ink); cursor: pointer; }
 :root:root .k-toggle.k-off { cursor: default; }

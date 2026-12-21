@@ -39,6 +39,7 @@ import { harmonyNeedsOf } from '../offer/needsEdges';
 import type { KeyLeadMap, KeyRoundMap } from '../practice/keyRound';
 import { stageFrontier, type FrontierCand } from '../improv/closer';
 import { COLD_GAP_MS } from '../measureSession';
+import { knownLevelsFor, levelKnownBy } from '../knownLevels';
 
 type Order = DrillSettings['keyOrder'];
 
@@ -1176,6 +1177,13 @@ export function keyLearner(fams: FamilyDef[], inst: LadderInst | 'drums', items:
       }
       return v;
     },
+    // SPEC-CONTENT-PREREQ A.1 (the graph's learner adapter): a step at or below the known level of its sub-area
+    knownLevel: (node) => {
+      const id = node.replace(/^tech:/, '');
+      const sub = STEP_SUB[id];
+      const t = sub ? contentTier(id) : null;
+      return t !== null && levelKnownBy(knownLevelsFor(items), sub, t) !== null;
+    },
     ...(opts.stamp ? { stamp: true } : {}),
   };
   if (!opts.stamp) byFams.set(fams, learner);
@@ -1353,7 +1361,7 @@ export type KeyPick = { i: number; rung: LadderRung; lvl: LevelDef; sub: string;
 /**
  * BYKEY-AUDIT P5 (owner wish 2026-12-18): the Harmony steps that open the Comping / Solo sub-areas the key session offers
  * nothing in. A sub-area whose built rungs are ALL closed by an unmet Harmony prerequisite (offer/needsEdges.ts; the edge
- * is met by any clean take of the step or its level closing) names, for its lowest closed rung, the first-taught Harmony
+ * is met as known.ts's step rule says: a clean take, its level closing, or the placed / practice level of its sub-area) names, for its lowest closed rung, the first-taught Harmony
  * step not yet met; the session adds that step as a rung and steers to it, so the sub-area opens within a round instead of
  * waiting for a learner to wander into the step. One shared rule for every sub-area; the sub-area opens at once when the
  * step has a clean take, and the step leaves the ladder by itself.
@@ -1362,8 +1370,9 @@ function unlockStepsOf(built: readonly BuiltRung[], gated: readonly BuiltRung[],
   const open = new Set(gated.map((b) => b.lvl.id));
   const bySub = new Map<string, BuiltRung[]>();
   for (const b of built) if (!b.warm && b.rung.block !== 'R' && b.rung.block !== 'G') (bySub.get(rungSubOf(b.rung)) ?? bySub.set(rungSubOf(b.rung), []).get(rungSubOf(b.rung))!).push(b);
+  // the one step rule (known.ts): the placed / practice level of its sub-area (the adapter), a clean take, its level closed
   const learner = keyLearner(fams, 'piano', items);
-  const met = (s: string): boolean => !!learner.cleanTake?.(`tech:${s}`) || !!learner.levelDone?.(`tech:${s}`);
+  const met = (s: string): boolean => !!learner.knownLevel?.(`tech:${s}`) || !!learner.cleanTake?.(`tech:${s}`) || !!learner.levelDone?.(`tech:${s}`);
   const out: string[] = [];
   for (const bs of bySub.values()) {
     if (bs.some((b) => open.has(b.lvl.id))) continue;

@@ -830,3 +830,17 @@ describe('Q18 option B (owner 2026-12-14): 6g AABA at L6 with the form check, 8f
     }
   });
 });
+
+// SPEC-CONTENT-PREREQ B.4 (§10 test 7): the known engine reads a stage's level through its step's content tier and
+// sub-area; an appended stage that shifts the index placement fails here instead of drifting silently
+describe('stage pin: every stage step carries its declared level and sub-area', () => {
+  it('contentTier(stageStepId(i)) === STAGES[i].level and STEP_SUB[stageStepId(i)] === STAGES[i].sub', async () => {
+    const { contentTier } = await import('../src/engine/contentTier');
+    const { STEP_SUB } = await import('../src/engine/subAreas');
+    const off = STAGES.flatMap((st, i) => {
+      const id = stageStepId(i);
+      return contentTier(id) === st.level && STEP_SUB[id] === st.sub ? [] : [`${st.code} ${id}: tier ${contentTier(id)} sub ${STEP_SUB[id]} (declared ${st.level} ${st.sub})`];
+    });
+    expect(off).toEqual([]);
+  });
+});

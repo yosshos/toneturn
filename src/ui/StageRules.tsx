@@ -4,18 +4,31 @@
 // rule picker; and the same two headings on the result (one heading for the extra rules on both).
 //
 // The picker (owner 2026-12-20): only the rules open at the take's level (variationAxes constraintsFor, the one variety
-// selector's own list); the default is the engine's choice. The rule that counts is set by the stage, never picked. "A lick
-// every N bars" names one of the learner's practised licks; with none practised it is shown off, with the reason.
-// Kit only (Sheet, Toggle, Field, Button); no emoji; names of licks and chords in <bdi>.
+// selector's own list); the default is the engine's choice. The rule that counts is set by the stage, never picked.
+// SPEC-CONTENT-PREREQ A (owner 2026-12-21, mockup docs/mockups/content-prereq-phone.html frames 1–6): a rule opens up to
+// max(stage level, the learner's known lines level); under the open rules, ONE closed group says the next level that
+// opens more ("Opens at level N", two names and "and N more"; "More at higher levels") and offers the improvisation level
+// test (jazz track only). "A lick every N bars" lists the learner's licks (own first, then the library up to the known
+// vocabulary level): a lick not yet played clean offers "Learn this lick (~1 min)" — hear it, see it, one untimed take
+// (up to QUICK_CHECK_TAKES); one clean take makes it known and picks it.
+// Kit only (Sheet, Toggle, RadioRow, Button, FeedbackLine); no emoji; names of licks and chords in <bdi>.
 
+import { countNoun } from '../engine/plural';
 import { useRef, useState } from 'react';
-import { Button, Row, Rows, Sheet, TF_KEEP } from './kit';
-import { Field, Toggle } from './kit/exercise';
+import { Button, Pill, Row, Rows, Sheet, TF_KEEP } from './kit';
+import { FeedbackLine, RadioRow, Toggle } from './kit/exercise';
+import { LineIcon } from './LineIcon';
+import { RubatoTake } from './RubatoTake';
+import { MarkLegend } from './DrillTake';
+import { drillPiece } from '../engine/notation/drillPiece';
+import { QUICK_CHECK_TAKES, type LickState } from '../engine/known';
+import type { DrillCalibration, PlayedNote, TakeMetrics } from '../engine/drills/types';
+import type { NoteMark } from '../engine/noteMarks';
 import { RULE_NAME } from '../engine/improvRules';
 import { RULE_CARDS } from '../engine/ruleCards';
 import { CONSTRAINT_LEGEND, constraintName } from '../engine/improv/stageMeasure';
 import { StageConstraintEntry } from './StageConstraintChips';
-import { conFits, conById, pickableRules, stageConstraint, type ConId } from '../engine/drills/variationAxes';
+import { closedRules, conFits, conById, pickableRules, stageConstraint, type ConId, type PickOpts } from '../engine/drills/variationAxes';
 import type { Drill } from '../engine/drills/types';
 import type { ChartVerdict } from './TakeLine';
 import { LineScore, ScoreView } from './ScoreView';
@@ -49,12 +62,36 @@ export const RULE_TX = {
   open: { en: 'Open at your level', he: 'פתוחים ברמה שלכם' },
   noLick: { en: 'Practise a lick first: Drills, Improvisation, Vocabulary.', he: 'קודם תרגלו ליק: תרגילים, אלתור, אוצר מילים.' },
   lick: { en: 'Which lick', he: 'איזה ליק' },
+  // SPEC-CONTENT-PREREQ A.4 / A.3 (spec copy table; the rest from the approved mockup)
+  closedMore: { en: 'More at higher levels', he: 'עוד ברמות גבוהות יותר' },
+  closedTest: { en: 'Improvisation level test', he: 'מבחן רמה באלתור' },
+  mine: { en: 'Mine', he: 'שלי' },
+  lib: { en: 'From the library', he: 'מהספרייה' },
+  practised: { en: 'Practised', he: 'תרגלתם' },
+  available: { en: 'From your level test', he: 'ממבחן הרמה' },
+  learn: { en: 'Learn this lick (~1 min)', he: 'ללמוד את הליק (כדקה)' },
+  learnTitle: { en: 'Learn this lick', he: 'ללמוד את הליק' },
+  s1: { en: 'Listen to the lick', he: 'להאזין לליק' },
+  s2: { en: 'Play it once, no tempo', he: 'לנגן אותו פעם אחת, בלי טמפו' },
+  s3: { en: 'One clean take adds it to your licks', he: 'טייק נקי אחד מוסיף אותו לליקים שלכם' },
+  added: { en: 'Clean. Added to your licks', he: 'נקי. נוסף לליקים שלכם' },
+  back: { en: 'Back to the rules', he: 'חזרה לכללים' },
   done: { en: 'Done', he: 'סיום' },
   example: { en: 'Example', he: 'דוגמה' },
   exampleOf: { en: 'Example, in another key', he: 'דוגמה, בסולם אחר' },
   listen: { en: 'Listen', he: 'להאזין' },
   stop: { en: 'Stop', he: 'עצירה' },
 } satisfies Record<string, T2>;
+
+const LTX = {
+  closedLevel: (n: number): T2 => ({ en: `Opens at level ${n}`, he: `נפתח ברמה ${n}` }),
+  andMore: (n: number): T2 => ({ en: `and ${n} more`, he: n === 1 ? 'ועוד אחד' : `ועוד ${n}` }),
+  libTo: (n: number): T2 => ({ en: `From the library, up to level ${n}`, he: `מהספרייה, עד רמה ${n}` }),
+  moreLicks: (n: number): T2 => ({ en: n === 1 ? '1 more library lick' : `${n} more library licks`, he: `עוד ${countNoun(n, 'ליקים', 'he')} מהספרייה` }),
+  takeOf: (a: number, b: number): T2 => ({ en: `Take ${a} of ${b}`, he: `טייק ${a} מתוך ${b}` }),
+  addedSub: (rule: T2): T2 => ({ en: `It is already picked for "${rule.en}".`, he: `הוא כבר נבחר ל"${rule.he}".` }),
+  inKey: (k: string): T2 => ({ en: `in ${k}`, he: `בסולם ${k}` }),
+};
 
 /** The rule that counts: a ladder chart's own rules, else the stage's rule cards — each with its one-line how. */
 export function countingRules(d: Drill): (T2 & { how?: T2; card?: string })[] {
@@ -149,47 +186,279 @@ export function RuleExamplePanel({ card, takeKey, lang, every }: { card: string;
   );
 }
 
-function RulePicker({ d, lang, pick, licks, opts, onPick, onClose }: { d: Drill; lang: Lang; pick: RulePick | null; licks: readonly { id: string; name: T2 }[]; opts: { licks: boolean; acquired?: boolean }; onPick: (p: RulePick | null) => void; onClose: () => void }) {
+/** A lick "A lick every N bars" can name: its state in the learner's book (known.ts lickChoices; absent = practised). */
+export interface LickOpt {
+  id: string;
+  name: T2;
+  state?: LickState;
+}
+/** The quick learn of a lick (A.3): its drill in one key, and the one take path that records an untimed take. */
+export interface LickLearn {
+  cal: DrillCalibration;
+  drillOf: (id: string) => Drill | null;
+  onTake: (d: Drill, m: TakeMetrics, played: PlayedNote[]) => void;
+}
+/** The library rows shown before "N more library licks" (one screen, no scroll beyond the sheet's own list). */
+const LEARN_SHOWN = 3;
+
+/** A.4: the closed group under the open rules — the next closed level, its rule names (two, then "and N more"), one line
+ *  for anything above it, and the improvisation level test where it can run (`onTest`: the jazz track only). */
+function ClosedGroup({ d, opts, lang, onTest }: { d: Drill; opts: PickOpts; lang: Lang; onTest?: () => void }) {
+  const closed = closedRules(d, opts);
+  if (!closed.length) return null;
   const level = d.goal.stage?.level ?? 0;
-  // every rule open at the level is listed; the lick duty shows off (with its reason) until a lick was practised
-  const ids = pickableRules(d, opts);
-  const [ex, setEx] = useState<ConId | null>(null);
-  const takeKey = d.tonic?.key ?? Number(d.spec.key ?? 0);
-  const cur = pick?.ids ?? [];
-  const fits = (id: ConId) => cur.every((x) => x === id || conFits(conById(x), conById(id)));
-  const set = (ids2: ConId[], lick = pick?.lick) => onPick({ ids: ids2, ...(ids2.includes('duty-lick') && lick ? { lick } : {}) });
+  const n = closed[0].from;
+  const at = closed.filter((c) => c.from === n);
+  const names = at.map((c) => constraintName(stageConstraint(c.id, Math.max(level, n)))[lang]);
+  const shown = names.slice(0, 2);
+  const more = names.length - shown.length;
+  const higher = closed.some((c) => c.from > n);
   return (
-    <Sheet title={RULE_TX.pickTitle[lang]} onClose={onClose} lang={lang} data-rule-picker={ids.length} actions={<Button variant="primary" block onClick={onClose}>{RULE_TX.done[lang]}</Button>}>
-      <Toggle checked={!pick} onChange={(on) => onPick(on ? null : { ids: [] })} label={RULE_TX.auto[lang]} hint={RULE_TX.autoHint[lang]} data-rule-auto="1" />
-      {pick && (
+    <div className="k-closed" data-rule-closed={n}>
+      <div className="k-closed-lv">
+        <LineIcon k="lock" size={16} />
+        <b>{LTX.closedLevel(n)[lang]}</b>
+      </div>
+      <div className="k-closed-names">
+        {shown.map((x, i) => (
+          <span key={i}>
+            {i > 0 ? ', ' : ''}
+            {x}
+          </span>
+        ))}
+        {more > 0 ? ` ${LTX.andMore(more)[lang]}` : ''}
+        {higher && <span data-rule-closed-more="1">{`. ${RULE_TX.closedMore[lang]}`}</span>}
+      </div>
+      {onTest && (
+        <Button size="sm" variant="tonal" onClick={onTest} data-rule-closed-test="1">
+          {RULE_TX.closedTest[lang]}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/** A.3: the lick list of "A lick every N bars" — the learner's own ("Mine"), then the library up to the known vocabulary
+ *  level: practised and level-test licks pickable, the rest with "Learn this lick (~1 min)" (never greyed). */
+function LickList({ licks, upTo, value, lang, onPick, onLearn }: { licks: readonly LickOpt[]; upTo: number | null; value: string | undefined; lang: Lang; onPick: (id: string) => void; onLearn?: (id: string) => void }) {
+  const [all, setAll] = useState(false);
+  const mine = licks.filter((l) => l.state === 'mine');
+  const lib = licks.filter((l) => l.state !== 'mine' && (l.state !== 'learn' || onLearn));
+  const pickable = lib.filter((l) => l.state !== 'learn');
+  const learn = lib.filter((l) => l.state === 'learn');
+  const learnShown = all ? learn : learn.slice(0, LEARN_SHOWN);
+  const hidden = learn.length - learnShown.length;
+  const radio = (l: LickOpt, end?: React.ReactNode, hint?: string) => <RadioRow key={l.id} name="rule-lick" checked={value === l.id} onChange={() => onPick(l.id)} label={<bdi>{l.name[lang]}</bdi>} hint={hint} end={end} data-rule-lick-opt={l.id} />;
+  return (
+    <div data-rule-lick="1">
+      <div className="k-lick-h">{RULE_TX.lick[lang]}</div>
+      {mine.map((l) => radio(l, <Pill>{RULE_TX.mine[lang]}</Pill>))}
+      {lib.length > 0 && <div className="k-lick-h">{upTo !== null && learn.length > 0 ? LTX.libTo(upTo)[lang] : RULE_TX.lib[lang]}</div>}
+      {pickable.map((l) => radio(l, undefined, l.state === 'available' ? RULE_TX.available[lang] : RULE_TX.practised[lang]))}
+      {learnShown.map((l) => (
+        <RadioRow
+          key={l.id}
+          name="rule-lick"
+          checked={null}
+          label={<bdi>{l.name[lang]}</bdi>}
+          end={
+            <Button size="sm" variant="tonal" onClick={() => onLearn?.(l.id)} data-lick-learn={l.id}>
+              {RULE_TX.learn[lang]}
+            </Button>
+          }
+          data-rule-lick-opt={l.id}
+        />
+      ))}
+      {hidden > 0 && (
+        <Button size="sm" variant="ghost" onClick={() => setAll(true)} data-lick-more={hidden}>
+          {LTX.moreLicks(hidden)[lang]}
+          <LineIcon k="down" size={16} />
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/** "Not yet: 2 notes off in bar 2" (never a bare not-yet: the notes measured against all of them). */
+function missLines(d: Drill, m: TakeMetrics, last: boolean): { head: T2; sub: T2 } {
+  const per = m.perNote ?? [];
+  const total = d.notes.length;
+  const ok = per.filter((x) => x.ok).length;
+  const off = per.map((x, i) => (x.ok ? -1 : Math.floor((d.notes[i]?.beat ?? 0) / (d.meter || 4)) + 1)).filter((b) => b > 0);
+  const bars = [...new Set(off)].slice(0, 2);
+  const barsEn = bars.length > 1 ? `bars ${bars.join(', ')}` : `bar ${bars[0]}`;
+  const barsHe = bars.length > 1 ? `בתיבות ${bars.join(', ')}` : `בתיבה ${bars[0]}`;
+  const n = total - ok;
+  const head: T2 = n > 0 ? { en: `Not yet: ${n === 1 ? '1 note' : `${n} notes`} off in ${barsEn}`, he: `עוד לא: ${n === 1 ? 'צליל אחד לא נכון' : `${n} צלילים לא נכונים`} ${barsHe}` } : { en: `Not yet: ${m.wrong === 1 ? '1 extra note' : `${m.wrong} extra notes`}`, he: `עוד לא: ${m.wrong === 1 ? 'צליל אחד מיותר' : `${m.wrong} צלילים מיותרים`}` };
+  const then: T2 = last ? { en: 'Again later.', he: 'נחזור אליו אחר כך.' } : { en: 'One more try.', he: 'עוד ניסיון אחד.' };
+  const sub: T2 = n > 0 ? { en: `${ok} of ${total} notes right, all are needed. ${then.en}`, he: `${ok} מתוך ${total} צלילים נכונים, צריך את כולם. ${then.he}` } : { en: `All ${total} notes right, nothing extra is needed. ${then.en}`, he: `כל ${total} הצלילים נכונים, בלי צלילים נוספים. ${then.he}` };
+  return { head, sub };
+}
+
+/**
+ * A.3 the quick learn (mockup frames 4–6): the lick on the shared staff with its chords, the three steps, then one untimed
+ * take (RubatoTake: no count-in, the take's own Listen and Play), up to QUICK_CHECK_TAKES. One clean take = known (it
+ * enters the learner's licks and is picked); a miss names the notes measured against all of them.
+ */
+function LickLearnSheet({ d, name, lang, cal, ruleName, onTake, onKnown, onClose, demo }: { d: Drill; name: T2; lang: Lang; cal: DrillCalibration; ruleName: T2; onTake: LickLearn['onTake']; onKnown: () => void; onClose: () => void; /** Dev galleries only: the takes already played. */ demo?: TakeMetrics[] }) {
+  const [takes, setTakes] = useState<{ m: TakeMetrics }[]>(() => (demo ?? []).map((m) => ({ m })));
+  const last = takes[takes.length - 1]?.m ?? null;
+  const clean = last?.verdict === 'clean';
+  const over = !clean && takes.length >= QUICK_CHECK_TAKES;
+  const dp = drillPiece(d);
+  const wide = typeof window !== 'undefined' && window.innerWidth >= 560;
+  const marks = last ? new Map<number, NoteMark>((last.perNote ?? []).map((x, i) => [dp.noteOf[i], x.ok ? 'ok' : 'wrong'])) : undefined;
+  const chords = (d.chart ?? []).map((c) => c.split(/\s+/)[0]).filter(Boolean);
+  const keyName = (d.title.en.split(' · ').pop() ?? '').trim();
+  const step = (k: 1 | 2 | 3, t: T2) => (
+    <li key={k}>
+      <span className={`k-step-n${clean ? ' k-done' : ''}`}>{clean ? <LineIcon k="check" size={14} /> : k}</span>
+      {t[lang]}
+    </li>
+  );
+  const miss = last && !clean ? missLines(d, last, over) : null;
+  return (
+    <Sheet
+      title={RULE_TX.learnTitle[lang]}
+      onClose={onClose}
+      lang={lang}
+      data-lick-learn-sheet={clean ? 'clean' : over ? 'later' : last ? 'miss' : 'ready'}
+      actions={
+        clean || over ? (
+          <Button variant="primary" block onClick={onClose} data-lick-learn-back="1">
+            {RULE_TX.back[lang]}
+          </Button>
+        ) : undefined
+      }
+    >
+      <div className="k-lick-learn-hd">
+        <b>
+          <bdi>{name[lang]}</bdi>
+        </b>
+        <small className="round-rules-label">
+          {chords.map((c, i) => (
+            <span key={i}>
+              {i > 0 ? ' · ' : ''}
+              <bdi dir="ltr">{c}</bdi>
+            </span>
+          ))}
+          {' · '}
+          {lang === 'he' ? (
+            <>
+              בסולם <bdi dir="ltr">{keyName}</bdi>
+            </>
+          ) : (
+            <>in {keyName}</>
+          )}
+        </small>
+      </div>
+      {clean && (
         <>
-          <p className="field-hint">{RULE_TX.open[lang]}</p>
-          {ids.map((id) => {
-            const noLick = id === 'duty-lick' && !licks.length;
-            const on = cur.includes(id);
-            const c = conById(id);
-            const name = constraintName(stageConstraint(id, level))[lang];
-            return (
-              <div key={id} data-rule-opt={id}>
-                <Toggle checked={on} disabled={noLick || (!on && !fits(id))} onChange={(v) => set(v ? [...cur, id] : cur.filter((x) => x !== id), v && id === 'duty-lick' ? (pick.lick ?? licks[0]?.id) : pick.lick)} label={name} hint={noLick ? RULE_TX.noLick[lang] : RULE_CARDS[c.card]?.how[lang]} />
-                {!noLick && ruleExample(c.card, takeKey) && (
-                  <Button size="sm" variant="ghost" onClick={() => setEx((x) => (x === id ? null : id))} aria-pressed={ex === id} data-rule-example-open={c.card}>
-                    {RULE_TX.example[lang]}
-                  </Button>
-                )}
-                {ex === id && <RuleExamplePanel card={c.card} takeKey={takeKey} lang={lang} />}
-                {on && id === 'duty-lick' && licks.length > 0 && <Field label={RULE_TX.lick[lang]} options={licks.map((l) => ({ id: l.id, label: l.name[lang] }))} value={pick.lick ?? licks[0].id} onChange={(e) => set(cur, (e.target as HTMLSelectElement).value)} data-rule-lick="1" />}
-              </div>
-            );
-          })}
+          <FeedbackLine tone="right" lang={lang} data-lick-learn-fb="clean">
+            {RULE_TX.added[lang]}
+          </FeedbackLine>
+          <p className="field-hint">{LTX.addedSub(ruleName)[lang]}</p>
+        </>
+      )}
+      {miss && (
+        <>
+          <FeedbackLine tone="almost" lang={lang} data-lick-learn-fb={over ? 'later' : 'miss'}>
+            {miss.head[lang]}
+          </FeedbackLine>
+          <p className="field-hint">{miss.sub[lang]}</p>
+        </>
+      )}
+      {/* a phone takes the shared layout (systemsFor); the sheet is a phone's width on a wide screen too: two bars a line */}
+      <ScoreView piece={dp.piece} look="card" timeSig={false} chordRow lang={lang} {...(wide ? { barsPerLine: 2 } : {})} {...(marks ? { marks } : {})} />
+      {marks && <MarkLegend lang={lang} kinds={miss ? ['ok', 'wrong'] : ['ok']} />}
+      {(!last || clean) && <ol className="k-steps">{[step(1, RULE_TX.s1), step(2, RULE_TX.s2), step(3, RULE_TX.s3)]}</ol>}
+      {!clean && !over && (
+        <>
+          <RubatoTake
+            key={takes.length}
+            drill={d}
+            lang={lang}
+            cal={cal}
+            help={null}
+            onDone={(m, p) => {
+              onTake(d, m, p);
+              setTakes((t) => [...t, { m }]);
+              if (m.verdict === 'clean') onKnown();
+            }}
+          />
+          <p className="field-hint" data-lick-learn-take={takes.length + 1}>
+            {LTX.takeOf(takes.length + 1, QUICK_CHECK_TAKES)[lang]}
+          </p>
         </>
       )}
     </Sheet>
   );
 }
 
+function RulePicker({ d, lang, pick, licks, libUpTo, opts, onPick, onClose, onTest, learn, start }: { d: Drill; lang: Lang; pick: RulePick | null; licks: readonly LickOpt[]; libUpTo: number | null; opts: PickOpts; onPick: (p: RulePick | null) => void; onClose: () => void; onTest?: () => void; learn?: LickLearn; start?: { learn?: string; takes?: TakeMetrics[] } }) {
+  const level = d.goal.stage?.level ?? 0;
+  // every rule open at max(stage level, the known lines level) is listed; the lick duty opens once a lick is known or can
+  // be learned here; the rules above it are one closed group (A.4)
+  const ids = pickableRules(d, opts);
+  const [ex, setEx] = useState<ConId | null>(null);
+  const [learning, setLearning] = useState<string | null>(start?.learn ?? null);
+  const takeKey = d.tonic?.key ?? Number(d.spec.key ?? 0);
+  const cur = pick?.ids ?? [];
+  const fits = (id: ConId) => cur.every((x) => x === id || conFits(conById(x), conById(id)));
+  const set = (ids2: ConId[], lick = pick?.lick) => onPick({ ids: ids2, ...(ids2.includes('duty-lick') && lick ? { lick } : {}) });
+  const usable = licks.filter((l) => l.state !== 'learn');
+  const learnable = learn ? licks.filter((l) => l.state === 'learn') : [];
+  const learnD = learning && learn ? learn.drillOf(learning) : null;
+  const learnL = learning ? licks.find((l) => l.id === learning) : undefined;
+  const dutyName = constraintName(stageConstraint('duty-lick', level));
+  return (
+    <>
+      <Sheet title={RULE_TX.pickTitle[lang]} onClose={onClose} lang={lang} data-rule-picker={ids.length} actions={<Button variant="primary" block onClick={onClose}>{RULE_TX.done[lang]}</Button>}>
+        <Toggle checked={!pick} onChange={(on) => onPick(on ? null : { ids: [] })} label={RULE_TX.auto[lang]} hint={RULE_TX.autoHint[lang]} data-rule-auto="1" />
+        {pick && (
+          <>
+            <p className="field-hint">{RULE_TX.open[lang]}</p>
+            {ids.map((id) => {
+              const noLick = id === 'duty-lick' && !usable.length && !learnable.length;
+              const on = cur.includes(id);
+              const c = conById(id);
+              const name = constraintName(stageConstraint(id, level))[lang];
+              return (
+                <div key={id} data-rule-opt={id}>
+                  <Toggle checked={on} disabled={noLick || (!on && !fits(id))} onChange={(v) => set(v ? [...cur, id] : cur.filter((x) => x !== id), v && id === 'duty-lick' ? (pick.lick ?? usable[0]?.id) : pick.lick)} label={name} hint={noLick ? RULE_TX.noLick[lang] : RULE_CARDS[c.card]?.how[lang]} />
+                  {!noLick && ruleExample(c.card, takeKey) && (
+                    <Button size="sm" variant="ghost" onClick={() => setEx((x) => (x === id ? null : id))} aria-pressed={ex === id} data-rule-example-open={c.card}>
+                      {RULE_TX.example[lang]}
+                    </Button>
+                  )}
+                  {ex === id && <RuleExamplePanel card={c.card} takeKey={takeKey} lang={lang} />}
+                  {on && id === 'duty-lick' && (usable.length > 0 || learnable.length > 0) && <LickList licks={licks} upTo={libUpTo} value={pick.lick} lang={lang} onPick={(lk) => set(cur, lk)} onLearn={learn ? setLearning : undefined} />}
+                </div>
+              );
+            })}
+            <ClosedGroup d={d} opts={opts} lang={lang} onTest={onTest} />
+          </>
+        )}
+      </Sheet>
+      {learnD && learnL && learn && (
+        <LickLearnSheet
+          d={learnD}
+          name={learnL.name}
+          lang={lang}
+          cal={learn.cal}
+          ruleName={dutyName}
+          onTake={learn.onTake}
+          onKnown={() => set(cur.includes('duty-lick') ? cur : [...cur, 'duty-lick'], learnL.id)}
+          onClose={() => setLearning(null)}
+          {...(start?.takes ? { demo: start.takes } : {})}
+        />
+      )}
+    </>
+  );
+}
+
 /** The brief's two groups: the rule that counts, this take's extra rules with the picker (fixed while a take runs). */
-export function StageRulesBrief({ d, lang, pick, onPick, licks, fixed, opts, start }: { d: Drill; lang: Lang; pick: RulePick | null; onPick: (p: RulePick | null) => void; licks: readonly { id: string; name: T2 }[]; fixed?: boolean; opts: { licks: boolean; acquired?: boolean }; /** Dev galleries only: the first state (the how lines, an example, the picker open). */ start?: { how?: boolean; ex?: string; picker?: boolean } }) {
+export function StageRulesBrief({ d, lang, pick, onPick, licks, libUpTo = null, fixed, opts, start, onTest, learn }: { d: Drill; lang: Lang; pick: RulePick | null; onPick: (p: RulePick | null) => void; licks: readonly LickOpt[]; /** A.3: the known vocabulary level the library part of the lick list shows up to (null: none known). */ libUpTo?: number | null; fixed?: boolean; opts: PickOpts; /** Dev galleries only: the first state (the how lines, an example, the picker open). */ start?: { how?: boolean; ex?: string; picker?: boolean; learn?: string; takes?: TakeMetrics[] }; /** A.4: the improvisation level test (the jazz track only; absent: the closed group names the level only). */ onTest?: () => void; /** A.3: the quick learn of a lick. */ learn?: LickLearn }) {
   const [open, setOpen] = useState(!!start?.picker);
   // each rule's how line: open on a wide screen; folded on a phone, so the take still fits one screen
   const [how, setHow] = useState(() => start?.how ?? (typeof matchMedia !== 'undefined' && matchMedia('(min-width: 1024px)').matches));
@@ -230,7 +499,7 @@ export function StageRulesBrief({ d, lang, pick, onPick, licks, fixed, opts, sta
         </div>
       )}
       {how && !pick && <small className="round-rules-label" data-rule-rotate="1">{RULE_TX.rotate[lang]}</small>}
-      {open && <RulePicker d={d} lang={lang} pick={pick} licks={licks} opts={opts} onPick={onPick} onClose={() => setOpen(false)} />}
+      {open && <RulePicker d={d} lang={lang} pick={pick} licks={licks} libUpTo={libUpTo} opts={opts} onPick={onPick} onClose={() => setOpen(false)} onTest={onTest} learn={learn} start={start} />}
     </div>
   );
 }

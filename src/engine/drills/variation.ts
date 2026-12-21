@@ -24,7 +24,7 @@ import { startBpm } from '../tempo/firstTempo';
 import { itemTargetBpm } from './plan';
 import { notesPerBeat } from './analyze';
 import { varyNps } from '../tempo/step';
-import { localDayOf } from '../localDay';
+import { isCold } from '../measureSession';
 import type { T2 } from './coachPhrases';
 import type { StepOpen } from '../challenge';
 import { drawBest, rankAxes } from '../variation/rank';
@@ -543,9 +543,27 @@ export function varyNote(m0: VaryMemory | undefined, itemId: string, cleanPulsed
   return m;
 }
 
-/** Acquired (§16.1, SPIRAL D1): a clean take on an earlier day, or 2 clean pulsed takes this session. */
+/**
+ * Acquired (§16.1, SPIRAL D1; owner 2026-12-09 sessions, not days; SPEC-CONTENT-PREREQ A.2): 2 clean pulsed takes this
+ * session, or a clean take in an EARLIER SESSION — before the start of the session `now` falls in for this item (its takes
+ * walked back while the gaps stay under COLD_GAP_H; a last take ≥ COLD_GAP_H ago makes `now` a new session).
+ */
 export function varyAcquired(st: ItemState | undefined, sessionClean: number, now: number): boolean {
   if (sessionClean >= 2) return true;
-  const today = localDayOf(now);
-  return !!st?.history?.some((h) => !h.kind && localDayOf(h.at) < today);
+  if (!st?.history?.length) return false;
+  const start = itemSessionStart(st, now);
+  return st.history.some((h) => !h.kind && Date.parse(h.at) < start);
+}
+/** The start (ms) of the session `now` falls in for one item (measureSession.ts: a gap of ≥ COLD_GAP_H starts one). */
+export function itemSessionStart(st: ItemState | undefined, now: number): number {
+  const ts = [...(st?.takeLog ?? []).map((x) => x.at), ...(st?.history ?? []).map((h) => h.at), ...(st?.stageLog ?? []).map((x) => x.at), ...(st?.last ? [st.last] : [])]
+    .map((x) => Date.parse(x))
+    .filter((t) => Number.isFinite(t) && t <= now)
+    .sort((a, b) => b - a);
+  let cur = now;
+  for (const t of ts) {
+    if (!isCold(t, cur)) cur = Math.min(cur, t);
+    else break;
+  }
+  return cur;
 }

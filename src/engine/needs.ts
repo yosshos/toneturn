@@ -4,7 +4,9 @@
 // clean (no count, never a discouraging zero).
 // Owner decision 2026-12-18 (§7, §14.2): a Comping or Solo step whose Harmony prerequisite is not passed is CLOSED on every
 // browse surface (`closedBy`; one tap opens the Harmony step), and the sessions read the same edges as musical edges of
-// the one gate (offer/needsEdges.ts). A clean take of the Harmony step opens it at once. The closed look
+// the one gate (offer/needsEdges.ts). A clean take of the Harmony step opens it at once; so does the placed or practice
+// level of its sub-area (owner decision A 2026-12-21, SPEC-CONTENT-PREREQ: the one "learned" rule, known.ts, which the
+// brief's Needs line reads too). The closed look
 // (docs/mock-closed-step.html): the Drills step list, the level bar's gap line (skill map, Drills tab) and the path read
 // `closedSteps` (one learner read per items snapshot) and `opensWith`; none checks on its own.
 
@@ -22,6 +24,7 @@ import { keyLearner } from './drills/keyIndex';
 import type { ItemState } from './drills/types';
 import type { VType } from './voicing';
 import { specCore } from './drills/colourLimit';
+import { knownLevelsFor, type KnownLevels } from './knownLevels';
 
 type T2 = { en: string; he: string };
 
@@ -112,14 +115,6 @@ export function harmonyStepFor(x: string): string | undefined {
   return TEACHER_OF[x.includes(':') ? x : `voicing:${cls}`];
 }
 
-/** Is a needed step passed: its level closed, or any clean take of it in any key (the one rule the gate's 'needs' edges,
- *  closedBy and the brief's Needs line share). */
-export function needPassed(stepId: string, items: Record<string, ItemState>): boolean {
-  const learner = keyLearner(families('piano'), 'piano', items);
-  const node = `tech:${stepId}`;
-  return !!learner.cleanTake?.(node) || !!learner.levelDone?.(node);
-}
-
 export interface ClosedBy {
   /** The Harmony step one tap opens (the first not passed, first taught first). */
   open: string;
@@ -152,18 +147,19 @@ function closedWith(stepId: string, learner: Learner): ClosedBy | null {
   return { open, all: all.length ? all : unmet, line: closedLine(open) };
 }
 
-let CLOSED: { items: Record<string, ItemState>; m: ReadonlyMap<string, ClosedBy> } | null = null;
+let CLOSED: { items: Record<string, ItemState>; lv: KnownLevels | null; m: ReadonlyMap<string, ClosedBy> } | null = null;
 /** Every closed step for these items (one learner read per items snapshot; the surfaces read this, never a check of
  *  their own). */
 export function closedSteps(items: Record<string, ItemState>): ReadonlyMap<string, ClosedBy> {
-  if (CLOSED && CLOSED.items === items) return CLOSED.m;
+  const lv = knownLevelsFor(items);
+  if (CLOSED && CLOSED.items === items && CLOSED.lv === lv) return CLOSED.m;
   const learner = keyLearner(families('piano'), 'piano', items);
   const m = new Map<string, ClosedBy>();
   for (const id of Object.keys(NEEDS)) {
     const c = closedWith(id, learner);
     if (c) m.set(id, c);
   }
-  CLOSED = { items, m };
+  CLOSED = { items, lv, m };
   return m;
 }
 
@@ -183,12 +179,12 @@ export function stepNames(ids: readonly string[]): T2 | null {
 }
 /**
  * Is a Comping or Solo step closed by a Harmony prerequisite (§7, owner 2026-12-18)? Read through the one gate's edges
- * ('needs', offer/graph.ts) and the shared learner (keyLearner): an edge is met by a clean take of the Harmony step or
- * by its level closing. Null = open. Every browse surface (Drills library, skill map, path) reads this, never a check of
+ * ('needs', offer/graph.ts) and the shared learner (keyLearner): an edge is met by a clean take of the Harmony step, by
+ * its level closing, or by the placed / practice level of its sub-area (known.ts). Null = open. Every browse surface (Drills library, skill map, path) reads this, never a check of
  * its own (they read closedSteps, the same rule over every step).
  */
 export function closedBy(stepId: string, items: Record<string, ItemState>): ClosedBy | null {
-  if (CLOSED && CLOSED.items === items) return CLOSED.m.get(stepId) ?? null;
+  if (CLOSED && CLOSED.items === items && CLOSED.lv === knownLevelsFor(items)) return CLOSED.m.get(stepId) ?? null;
   if (!edgesInto(`tech:${stepId}`).some((e) => e.source === 'needs' && e.strength !== 'soft')) return null;
   return closedWith(stepId, keyLearner(families('piano'), 'piano', items));
 }

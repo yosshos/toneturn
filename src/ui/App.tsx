@@ -105,7 +105,7 @@ import { setPendingScore } from './pendingScore';
 import { ChartsScreen } from './lazyScreens'; import type { MyChart, VocabCtx } from './Charts';
 import { chartOfRulesRef } from './ImprovRules';
 import { challengeStageTake } from '../engine/improv/challengeTake';
-import { varyAcquired } from '../engine/drills/variation';
+import { knownLearner, stageAcquired } from '../engine/known';
 import { plainStageDrill } from '../engine/drills/variationAxes';
 import { PracticeLogSheet } from './lazyScreens';
 import { makeLogResult, type LogKind } from '../engine/practiceLog';
@@ -146,7 +146,7 @@ import type { DomainId } from '../engine/rating';
 import { adaptEarTest, earTestLesson, puzzleBand, reviewLesson, weekId, weeklyPuzzle } from '../engine/adaptive';
 import { loadRunRungs } from './runRungStore';
 import { SkillMap, openTracksSetting } from './SkillMap';
-import { courseLevelsOf, courseLevelsPayloadOf, improvAreaOf, readingTierOf, studioSubLevel, trackLevelsOf } from './courseProgress';
+import { courseLevelsOf, courseLevelsPayloadOf, improvAreaOf, knownLevelsNow, readingTierOf, studioSubLevel, trackLevelsOf } from './courseProgress';
 import { courseTrackViewsOf } from './CourseLevels';
 import { NickPrompt } from './Profile';
 import { shortName } from '../engine/pathNames';
@@ -2453,7 +2453,9 @@ export function App() {
       // Owner 2026-12-21 (Play-along is free play only; rules live in Drills › Improvisation): on the piano, a challenge the
       // stage engine serves runs as the stage take with the challenge's rules, handed in as a drills run (clean / takes)
       if (improvInDrills(s.activeCourse)) {
-        const d = challengeStageTake(a.ref, { acquired: (x) => varyAcquired(progress.drillItems?.[plainStageDrill(x).itemId], 0, Date.now()) });
+        const its = progress.drillItems ?? {};
+        const kl = knownLearner(its, knownLevelsNow(its));
+        const d = challengeStageTake(a.ref, { acquired: (x) => stageAcquired(its, plainStageDrill(x).itemId, plainStageDrill(x).goal.stage, kl, Date.now()) });
         if (d) {
           beginRun({ origin: 'drills', label: 'technique-assign', drillFrom: 'assign', chartQueue: [d] });
           go('drills');

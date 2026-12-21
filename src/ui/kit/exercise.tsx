@@ -30,6 +30,34 @@ export function Toggle({ checked, onChange, label, hint, disabled, className, ..
   );
 }
 
+// ───────── RadioRow: one choice of a list (a radio, its label, an optional end) ─────────
+
+/** One row of a single-choice list (SPEC-CONTENT-PREREQ A.3, the lick list): a 22 px radio, the label (and a quiet
+ *  hint), an end (a pill or a button). `checked === null`: no radio (a choice not open yet: the end says how to open it). */
+export function RadioRow({ name, checked, onChange, label, hint, end, className, ...data }: { name: string; checked: boolean | null; onChange?: () => void; label: ReactNode; hint?: ReactNode; end?: ReactNode; className?: string } & Data) {
+  const body = (
+    <span className="k-radio-tx">
+      <b>{label}</b>
+      {hint && <small>{hint}</small>}
+    </span>
+  );
+  return checked === null ? (
+    <div className={`k-radio-row${className ? ` ${className}` : ''}`} {...data}>
+      <i className="k-radio-none" aria-hidden="true" />
+      {body}
+      {end}
+    </div>
+  ) : (
+    <div className={`k-radio-row${className ? ` ${className}` : ''}`} {...data}>
+      <label className="k-radio-hit">
+        <input type="radio" className="k-radio" name={name} checked={checked} onChange={() => onChange?.()} />
+        {body}
+      </label>
+      {end}
+    </div>
+  );
+}
+
 // ───────── Field: a labelled text input or select ─────────
 
 export interface FieldOption {

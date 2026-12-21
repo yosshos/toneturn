@@ -290,20 +290,37 @@ export const bluesForm = (scales: readonly { beats: number; root: number; cts: r
   const dom = scales.filter((s) => s.cts.some((pc) => (((pc - s.root) % 12) + 12) % 12 === 4) && s.cts.some((pc) => (((pc - s.root) % 12) + 12) % 12 === 10)).reduce((a, s) => a + s.beats, 0);
   return all > 0 && dom / all >= 0.5;
 };
-export function constraintsFor(g: { level: number; colour?: unknown[]; split?: number; checks?: readonly string[]; scales?: readonly { beats: number; root: number; cts: readonly number[] }[] }, o: { harris: boolean; licks?: boolean; acquired?: boolean } & ConInputs): Constraint[] {
-  return CONSTRAINTS.filter((c) => {
-    if (g.level < c.from || (c.to !== undefined && g.level > c.to)) return false;
-    if (c.slot === 'mode' && (o.harris || !g.colour?.length)) return false;
-    if (c.id === 'duty-lick' && !o.licks) return false;
-    if (c.slot === 'texture' && !o.acquired) return false;
-    // the bottom register needs room above the left hand
-    if (c.id === 'reg-low' && g.split !== undefined && g.split > 60) return false;
-    // the hand rules lay out the stage's left-hand part (freeLeftHand); never on a quick study (its given bars are written)
-    if (HAND_CONS.includes(c.id) && g.checks?.includes('given')) return false;
-    // the blue third is a blues device: only where most of the form is dominant chords
-    if (c.id === 'orn-blue' && !bluesForm(g.scales)) return false;
-    return conInputOk(c, o);
-  });
+export type ConGoal = { level: number; colour?: unknown[]; split?: number; checks?: readonly string[]; scales?: readonly { beats: number; root: number; cts: readonly number[] }[] };
+/** `known`: the learner's known level of improvisation · lines (SPEC-CONTENT-PREREQ A.2, known.ts) — the learner's own
+ *  pick reads max(stage level, known) for a rule's `from`; the engine's rotation passes none (the stage's load stays). */
+export type ConOpts = { harris: boolean; licks?: boolean; acquired?: boolean; known?: number | null } & ConInputs;
+/** One constraint against the take: `fromAt` = the level its `from` is read at; every other filter on the stage as today
+ *  (the `to` end, Harris, colour spans, the lick pool, the texture's acquired, the split, given bars, the blues form, inputs). */
+function conOpenAt(c: Constraint, g: ConGoal, o: ConOpts, fromAt: number): boolean {
+  if (fromAt < c.from || (c.to !== undefined && g.level > c.to)) return false;
+  if (c.slot === 'mode' && (o.harris || !g.colour?.length)) return false;
+  if (c.id === 'duty-lick' && !o.licks) return false;
+  if (c.slot === 'texture' && !o.acquired) return false;
+  // the bottom register needs room above the left hand
+  if (c.id === 'reg-low' && g.split !== undefined && g.split > 60) return false;
+  // the hand rules lay out the stage's left-hand part (freeLeftHand); never on a quick study (its given bars are written)
+  if (HAND_CONS.includes(c.id) && g.checks?.includes('given')) return false;
+  // the blue third is a blues device: only where most of the form is dominant chords
+  if (c.id === 'orn-blue' && !bluesForm(g.scales)) return false;
+  return conInputOk(c, o);
+}
+const fromLevelOf = (g: ConGoal, o: ConOpts): number => Math.max(g.level, o.known ?? -1);
+export function constraintsFor(g: ConGoal, o: ConOpts): Constraint[] {
+  const at = fromLevelOf(g, o);
+  return CONSTRAINTS.filter((c) => conOpenAt(c, g, o, at));
+}
+/**
+ * SPEC-CONTENT-PREREQ A.4: the rules closed ONLY by their level — above max(stage level, the known lines level), every
+ * other filter met — in `from` order. The picker lists them as one closed group ("Opens at level N").
+ */
+export function closedRulesFor(g: ConGoal, o: ConOpts): Constraint[] {
+  const at = fromLevelOf(g, o);
+  return CONSTRAINTS.filter((c) => c.from > at && conOpenAt(c, g, o, Infinity)).sort((a, b) => a.from - b.from);
 }
 /** What a constraint take adds to the stage goal (stageMeasure measures each on the improvised line). */
 export interface StageConstraint {
@@ -333,21 +350,31 @@ export function plainStageDrill(d: Drill): Drill {
   return { ...d, itemId: d.itemId.replace(/(:con-[a-z0-9-]+)+$/, ''), goal: { ...d.goal, stage } };
 }
 /** The extra rules the learner may pick on this take: the ones the engine would draw from (open at the stage's level). */
-export function pickableRules(d: Drill, o: { licks: boolean; acquired?: boolean } & ConInputs): ConId[] {
+export function pickableRules(d: Drill, o: PickOpts): ConId[] {
   const p = plainStageDrill(d);
   const g = p.goal.stage;
   if (!g) return [];
   const harris = p.goal.improv?.cards.includes('harris') ?? false;
   return pickableFor(g, { ...o, harris, bpm: o.bpm ?? p.startBpm });
 }
-/** The one gate of the pickable rules, on a goal (Drills' stage take): the constraints open by level,
- *  form and the learner's `acquired`. */
+/** The learner's options for a stage take's pick: the lick pool, the plain stage acquired, the known lines level. */
+export type PickOpts = { licks: boolean; acquired?: boolean; known?: number | null } & ConInputs;
+/** The rules of a stage take closed only by their level (A.4), for the picker's closed group. */
+export function closedRules(d: Drill, o: PickOpts): Constraint[] {
+  const p = plainStageDrill(d);
+  const g = p.goal.stage;
+  if (!g) return [];
+  const harris = p.goal.improv?.cards.includes('harris') ?? false;
+  return closedRulesFor(g, { ...o, harris, bpm: o.bpm ?? p.startBpm });
+}
+/** The one gate of the pickable rules, on a goal (Drills' stage take): the constraints open by level (the stage's, or the
+ *  learner's known lines level, the higher: SPEC-CONTENT-PREREQ A.2), form and the learner's `acquired`. */
 export function pickableFor(g: Parameters<typeof constraintsFor>[0], o: Parameters<typeof constraintsFor>[1]): ConId[] {
   return constraintsFor(g, o).map((c) => c.id);
 }
 /** The learner's pick (owner 2026-12-20: the rule that counts is the stage's; the learner chooses the extra rules only):
  *  the plain stage under exactly these constraints, kept only where open and fitting together (in the picked order). */
-export function pickedRulesDrill(d: Drill, ids: readonly ConId[], o: { licks: boolean; acquired?: boolean } & ConInputs): Drill {
+export function pickedRulesDrill(d: Drill, ids: readonly ConId[], o: PickOpts): Drill {
   const open = new Set(pickableRules(d, o));
   let x = plainStageDrill(d);
   const kept: Constraint[] = [];

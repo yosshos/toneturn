@@ -29,6 +29,10 @@ export type SubGates = Partial<Record<PianoSubId, number>> & {
   /** The MEASURED level per sub-area (its own evidence; the gate's fallbacks left out): the level-gap term reads these
    *  (subGapShares), never a fallback (a fallback one under the area would read as a gap of one level everywhere). */
   levels?: Partial<Record<PianoSubId, number>>;
+  /** SPEC-CONTENT-PREREQ A.1 (known.ts): the two sources of `levels` apart — the latest level test's placed level … */
+  placedSubs?: Partial<Record<PianoSubId, number>>;
+  /** … and the sub-area's own practice level (the "by" of a known ref: placed or practice). */
+  ownSubs?: Partial<Record<PianoSubId, number>>;
 };
 
 /** §3.3: a step opens up to this many levels above the gate (the stretch) … */
@@ -154,17 +158,23 @@ export const isKeyBasedSub = (g: string): g is PianoSubId => g in SUB_AREA && SU
 export function subGatesFrom(o: { subLevel: (sub: PianoSubId) => number | null | undefined; areaLevel: (area: PianoAreaId) => number | null | undefined; /** The sub-area's own placed level (the level test, `AreaRow.placedSubs`). */ placedSub?: (sub: PianoSubId) => number | null | undefined; /** The floor for a sub-area with neither a level nor a placement: the self-report's tier (todayTech selfTier). */ placed?: number | null }): SubGates {
   const out: SubGates = {};
   const levels: Partial<Record<PianoSubId, number>> = {};
+  const placedSubs: Partial<Record<PianoSubId, number>> = {};
+  const ownSubs: Partial<Record<PianoSubId, number>> = {};
   for (const s of SUB_AREAS) {
     const own = o.subLevel(s.id);
     const area = o.areaLevel(s.area);
     const placedSub = o.placedSub?.(s.id);
     const has = (x: number | null | undefined): x is number => x !== null && x !== undefined;
+    if (has(own)) ownSubs[s.id] = own;
+    if (has(placedSub)) placedSubs[s.id] = placedSub;
     // owner 2026-12-20 (area-level-min-rule §4): a sub-area above its area uses its OWN level — its practice level, or the
     // level the test placed it at, whichever is higher (a placement is where practice enters; it never lowers a level)
     out[s.id] = has(own) || has(placedSub) ? Math.max(own ?? 0, placedSub ?? 0) : Math.max(0, (area ?? 0) - 1, o.placed ?? 0);
     if (has(own) || has(placedSub)) levels[s.id] = out[s.id] as number;
   }
   if (Object.keys(levels).length) out.levels = levels;
+  if (Object.keys(placedSubs).length) out.placedSubs = placedSubs;
+  if (Object.keys(ownSubs).length) out.ownSubs = ownSubs;
   return out;
 }
 

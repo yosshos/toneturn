@@ -36,7 +36,6 @@ import { logSoloShadow } from '../storage/soloShadow';
 import { StageConstraintChips } from './StageConstraintChips';
 import { ChartRuleResult, StageRulesBrief, type RulePick } from './StageRules';
 import { axisDrill, pickedRulesDrill, plainStageDrill, type ConId } from '../engine/drills/variationAxes';
-import { varyAcquired } from '../engine/drills/variation';
 import { withCloser } from '../engine/improv/closer';
 import { logStageShadow } from '../storage/stageShadow';
 import { diagTraceOf, patchTrace, recordDiagTrace, recordTrace, withDiagTrace, withLabel, type DiagTrace } from '../storage/takeTraces';
@@ -219,7 +218,7 @@ import { freshSessionBook, shortTitle, type DrillSumTake } from '../engine/drill
 import { facetGroup } from '../engine/drills/keyFacet';
 import { customKeys, customToDrill } from '../engine/drills/custom';
 import { DrillCreator } from './DrillCreator';
-import { closedSteps, needPassed, needsLine, needLevel, stepOfItem } from '../engine/needs'; // SPEC-LH-FOUNDATIONS v0.2 §14.5
+import { closedSteps, needsLine, needLevel, stepOfItem } from '../engine/needs'; // SPEC-LH-FOUNDATIONS v0.2 §14.5
 import { families as familiesOf, levelDone, levelProgress, levelKeys, shownFamilies, specDrills, levelDrills, withBassTuning, itemTargetBpm, levelOfDrill } from '../engine/drills/plan';
 import { levelLadder } from '../engine/statusLadder';
 import { AssignMark, PieceMark, StatusLadder, TodayMark, type WhereChip } from './ItemHead';
@@ -317,7 +316,7 @@ import { PlaceSpark } from './PlaceSpark';
 import type { CourseId } from '../engine/courses';
 import { courseHasLicks } from './courseRows';
 import { VocabLicks, vocabRunEnd, type VocabAt, type VocabRun } from './VocabLicks';
-import { bookAfterTake, lickById, lickStars, type Lick, type LickBook, type LickInstrument } from '../engine/licks';
+import { bookAfterTake, lickById, lickDrill, LICKS, lickStars, type Lick, type LickBook, type LickInstrument } from '../engine/licks';
 import { lickInstrumentOf } from './lickInstrument';
 import type { MyChart, VocabCtx } from './Charts';
 import type { WhereChip as VocabWhere } from './ItemHead';
@@ -372,7 +371,8 @@ import { areaRowsByTrack } from '../engine/practice/trackScope';
 import { trackLevelsOf } from './courseProgress';
 import { unconfirmedOf } from '../engine/practice/unconfirmedOf';
 import type { PlacedState } from '../engine/practice/unconfirmed';
-import { keySubGates, practiceLevelsOf, useCourseView } from './courseProgress';
+import { keySubGates, knownLevelsNow, practiceLevelsOf, useCourseView } from './courseProgress';
+import { known, knownLearner, knownLinesLevel, knownVocabLevel, lickChoices, stageAcquired } from '../engine/known'; // SPEC-CONTENT-PREREQ A: the one "learned" rule
 import { stepBand, subMarksOf, type StepBand, type SubMarks } from '../engine/practice/subMarks';
 import { AreaBarCard } from './LevelBar';
 import { LockIcon, NeedsLine, openStep, RunOpens } from './ClosedStep';
@@ -1384,6 +1384,11 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
         <DrillRun
           subW={subWOf(pianoGatesOf(settings, ds, items, starts)).subW}
           lickIds={lickPoolIds(items, settings.lickBook)}
+          lickBook={settings.lickBook}
+          // SPEC-CONTENT-PREREQ A.4: the closed group's test — the improvisation area's level test (the existing area
+          // scope; stage B builds its rule probes); only on the jazz track, where the lines and vocabulary units exist (the
+          // stage takes that show the picker are the keyboard's)
+          onImprovTest={inJazz(settings, courseOfInstrument(ds.instrument)) ? () => setView({ k: 'test', scope: { kind: 'area', areas: ['improv'] } }) : undefined}
           phrases={txPhrases}
           onLeave={() => (queue?.length || (startToday && view.today) || view.block ? onBack() : leaveRun(view.from))}
           key={view.coach ? `coach:${view.coach.id}:${view.rk ?? ''}:${view.today ? 'today' : ''}` : 'run'}
@@ -2681,7 +2686,7 @@ export function CoachClock({ startedAt, minutes, takes, clean, lang, paused }: {
   );
 }
 
-function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, onEnd, headphones, onHeadphones, kit, onIndex, atTarget, fgOffer = true, onCalRefine, own, onOwn, coach: coachIn, coachBg, onKeyOrder, onTitle, onCoachStep, onItem, onDiag, chan, resumeKey, queueKey, autoEnd, freshCoach, teacherNote, jump, backTo, onKeyLead, onCloser, lickIds, onLeave, round, lessonFirst, phrases }: { /** Owner 2026-12-21 (improvisation transcript): Send to Encore saves the selected bars as the learner's own phrase (save) and Fix notes takes it back before Encore's note fixing (drop). */ phrases?: { save: (l: Lick) => void; drop: (id: string) => void }; /** SPEC-LESSONS-PASS R1 (bug 2026-12-19): the run's one lesson gate before its session's first take (DrillsScreen: firstTakeLessonKey → App's gate). */ lessonFirst?: (lv: LevelDef | undefined, family: string, go: () => void, cancel: () => void) => void; /** SPEC-PRESENTATION-MODES: the running take's mode (the header's mode word; 'name' = a pattern's name, no chord). */ onMode?: (m: Mode | 'name' | null) => void; /** The tempo engine: the learner's working level per piano sub-area (a fresh item's first timed tempo reads it). */ subW?: CoachBackground['subW']; /** SKILLS-FIX §1.4 (K7): a promotion round's step. */ round?: RoundTakeStep | null; /** Build item 6: a key session's improvisation closer was played — the screen counts it (every third is unseen). */ onCloser?: (at: number) => void; /** SPEC-SESSION-FRAME: the frame's Back before the first take (the screen's own Back: its header is hidden under the frame). */ onLeave?: () => void; /** Lead rotation (owner 2026-12-12): a key session's planned lead was played — the screen stores it as the key's last lead. */ onKeyLead?: (rung: string, at: number, area?: string) => void; /** B5 W5: the learner's lick pool (ids) for the improvisation stages' lick cards. */ lickIds?: readonly string[]; /** Owner 2026-12-10 (jump between axes): the small icon button on a By key / By topic session that opens the other
+function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, onEnd, headphones, onHeadphones, kit, onIndex, atTarget, fgOffer = true, onCalRefine, own, onOwn, coach: coachIn, coachBg, onKeyOrder, onTitle, onCoachStep, onItem, onDiag, chan, resumeKey, queueKey, autoEnd, freshCoach, teacherNote, jump, backTo, onKeyLead, onCloser, lickIds, lickBook, onImprovTest, onLeave, round, lessonFirst, phrases }: { /** SPEC-CONTENT-PREREQ A.3: the learner's lick book (own licks are "Mine" in the rule picker's lick list). */ lickBook?: LickBook; /** A.4: the improvisation level test from the picker's closed group (the jazz track only). */ onImprovTest?: () => void; /** Owner 2026-12-21 (improvisation transcript): Send to Encore saves the selected bars as the learner's own phrase (save) and Fix notes takes it back before Encore's note fixing (drop). */ phrases?: { save: (l: Lick) => void; drop: (id: string) => void }; /** SPEC-LESSONS-PASS R1 (bug 2026-12-19): the run's one lesson gate before its session's first take (DrillsScreen: firstTakeLessonKey → App's gate). */ lessonFirst?: (lv: LevelDef | undefined, family: string, go: () => void, cancel: () => void) => void; /** SPEC-PRESENTATION-MODES: the running take's mode (the header's mode word; 'name' = a pattern's name, no chord). */ onMode?: (m: Mode | 'name' | null) => void; /** The tempo engine: the learner's working level per piano sub-area (a fresh item's first timed tempo reads it). */ subW?: CoachBackground['subW']; /** SKILLS-FIX §1.4 (K7): a promotion round's step. */ round?: RoundTakeStep | null; /** Build item 6: a key session's improvisation closer was played — the screen counts it (every third is unseen). */ onCloser?: (at: number) => void; /** SPEC-SESSION-FRAME: the frame's Back before the first take (the screen's own Back: its header is hidden under the frame). */ onLeave?: () => void; /** Lead rotation (owner 2026-12-12): a key session's planned lead was played — the screen stores it as the key's last lead. */ onKeyLead?: (rung: string, at: number, area?: string) => void; /** B5 W5: the learner's lick pool (ids) for the improvisation stages' lick cards. */ lickIds?: readonly string[]; /** Owner 2026-12-10 (jump between axes): the small icon button on a By key / By topic session that opens the other
    *  axis for the take's exercise / key (the session left is kept where it stopped). */ jump?: DrillJump; /** The session
    *  this one was jumped to from: the "Back to …" chip resumes it exactly. */ backTo?: { label: { en: string; he: string }; go: () => void }; /** SPEC-FINGERING (0.182): Settings → Fingering coach → Suggest fingering work (the in-run stop and train run). */ fgOffer?: boolean; /** SPEC-DIAGNOSTIC-FEEDBACK §5.3 / §5.5: the store's diagnosis writes. */ onDiag?: (op: DiagOp) => void; /** A teacher's assignment note (owner 2026-11-27: the homework's instructions were nowhere in the session). */ teacherNote?: string; /** Owner 2026-11-25 (storage/coachRun.ts): the run's place kept for the day — the coach's state after every take, a list's item; opening it again the same day continues it. */ resumeKey?: string; queueKey?: string; /** The run's ladder built afresh (a run reopened after a reload holds the saved one): Start over, or a save that can no longer be played. */ freshCoach?: () => FamilyDef | null; /** Inside the daily session: the coach's natural end goes back to the session by itself (no tap; the between-blocks card follows). */ autoEnd?: boolean; /** BUILD-PLAN phase 6: presentation by mastery (channelPlan.ts) — the strong channel, this week's mix, the day. */ chan?: RunChan; /** The coach moved to a step (today's plan keeps it: resume at the cell). */ onCoachStep?: (step: number) => void; /** An item changed without a take (the plateau's ceiling). */ onItem?: (st: ItemState) => void; /** The order of keys in a topic session (owner 2026-11-21: chromatic, or the circle of fifths up / down). */ onKeyOrder?: (o: KeyOrder) => void; /** SPEC-COACH-2 §3: where the player stands (self-report, level test) — the coach's start. */ coachBg?: CoachBackground; /** The practice coach (coach.ts): one family as a continuous, climbing, hands-free session; `queue` is unused. */ coach?: FamilyDef; /** The coach reports the item being played (the screen's title). */ /** The header's title: the take on the screen as it is drawn (a drawn item names the keys it plays); `id` = a plain run's item. */ onTitle?: (t: string, id?: string) => void; /** "I use a different fingering": the player's own numbers per item, and the change. */ own?: OwnFingerings; onOwn?: (o: OwnFingerings) => void; /** B7: the velocity range widened from a real MIDI take. */ onCalRefine?: (c: DrillCalibration) => void; atTarget?: boolean; onIndex?: (i: number) => void; lang: Lang; ds: DrillSettings; cal: DrillCalibration; queue: Drill[]; start: number; items: Record<string, ItemState>; onTake: DrillsProps['onTake']; onEnd: (takes: number, clean: number) => void; headphones?: boolean; onHeadphones?: (h: boolean) => void; kit?: Settings['drumKit'] }) {
   const [beat, setBeat] = useState(-1);
@@ -2836,8 +2841,37 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   // SPEC-IMPROV-FOLD §2 (owner 2026-12-20): the learner's own extra rules for the take (null: the engine's choice); the
   // rule that counts stays the stage's. "A lick every N bars" counts the one lick picked.
   const [rulePick, setRulePick] = useState<RulePick | null>(null);
-  const pickLicks = useMemo(() => (lickIds ?? []).flatMap((id) => { const l = lickById(id); return l ? [{ id: l.id, name: l.name }] : []; }), [lickIds]);
-  const ruleOpts = (d: Drill) => ({ licks: true, acquired: varyAcquired(items[plainStageDrill(d).itemId], 0, Date.now()) });
+  // SPEC-CONTENT-PREREQ A.2 / A.3: the one "learned" rule for the picker — rules open up to max(stage level, the known
+  // lines level); texture rules once the plain stage is acquired (sessions) or its level is known; the lick list: the
+  // learner's known licks, then library licks up to the known vocabulary level with "Learn this lick"
+  const knownL = useMemo(() => knownLearner(items, knownLevelsNow(items), lickBook), [items, lickBook]);
+  const libUpTo = knownVocabLevel(knownL);
+  const pickLicks = useMemo(() => {
+    const pool = (lickIds ?? []).flatMap((id) => { const l = lickById(id); return l ? [l] : []; });
+    return lickChoices(pool, LICKS, knownL, libUpTo).map((c) => ({ id: c.lick.id, name: c.lick.name, state: c.state }));
+  }, [lickIds, knownL, libUpTo]);
+  // SPEC-CONTENT-PREREQ A.2: the picker reads the one "learned" rule — rules open up to max(stage level, the known lines
+  // level); texture rules once the plain stage is acquired (sessions) or its level is known (placement / practice)
+  // A.3 the quick learn: the lick in C (as the library holds it), one untimed take through the run's one take path (a
+  // free-time stage take: withStageTake + onTake, as stageDone records one); a clean one makes the lick known
+  const lickLearn = {
+    cal,
+    drillOf: (id: string) => {
+      const l = lickById(id, lickBook?.own ?? []);
+      return l ? lickDrill(l, 0, 'piano') : null;
+    },
+    onTake: (d: Drill, m: TakeMetrics) => {
+      const before = stateOf(d);
+      const next = withStageTake(before, 'free', m);
+      local.current[d.itemId] = next;
+      count.current.takes++;
+      setBandTip(onTake(next, [], Math.max(1, Math.floor(drillXp(m) / 2)), takeInfo(d, { ...m, bpm: 0 }, { stage: 'rubato', status: itemStatus(before.takes ? before : undefined, d.startBpm, itemTargetBpm(d)), tier: itemTier(d) })) || null);
+    },
+  };
+  const ruleOpts = (d: Drill) => {
+    const p = plainStageDrill(d);
+    return { licks: true, acquired: stageAcquired(items, p.itemId, p.goal.stage, knownL, Date.now()), known: knownLinesLevel(knownL) };
+  };
   const withPool = (base: Drill): Drill => {
     if (!base || base.spec.family !== 'k-istage') return base;
     if (poolFreeze.current?.base === base && poolFreeze.current.pick === rulePick) return poolFreeze.current.d;
@@ -4007,7 +4041,8 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   const needsFor = (): { en: string; he: string } | null => {
     // (the NEEDS table holds piano steps only: another instrument's step has no line)
     const id = coach && cTake ? cTake.level.id : stepOfItem(drill.spec);
-    return id ? needsLine(id, (n) => !needLevel(n) || needPassed(n, items)) : null;
+    const kl = knownLearner(items, knownLevelsNow(items));
+    return id ? needsLine(id, (n) => !needLevel(n) || known({ kind: 'step', id: n }, kl).known) : null;
   };
   const briefFor = (): BriefProp => gate.prop(taskBriefOf(briefDrill, { needs: needsFor(), prev: briefPrev.current.prev, ...(coach && cTake ? { level: cTake.level.id } : {}), ...(coach && cTake?.stageInfo ? { stage: { code: cTake.stageInfo.code, what: cTake.stageInfo.brief } } : {}), ...(ksPlay ? { per: ksPlay.per, why: startLine(coachRef.current?.ks?.startWhy, ksPlay.per) } : {}), ...(round?.note ? { why: round.note } : {}), bpm: playBpm, free: stage === 'free', ...(shownIds.has(drill.itemId) ? {} : briefModeOf(mode, fade)) }));
   /** Review 28a65dab B1/S3: while Toni says the session's brief, its text stays on screen (also when the line is read,
@@ -4633,7 +4668,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
         {strip}
         {condEl}
         {/* SPEC-IMPROV-FOLD §2 (frame 2): a stage take's rules, the extra ones with the picker, above the lead sheet */}
-        {drill.goal.stage && !cLine && <StageRulesBrief d={drill} lang={lang} pick={rulePick} onPick={setRulePick} licks={pickLicks} fixed={taking || counting} opts={ruleOpts(drill)} />}
+        {drill.goal.stage && !cLine && <StageRulesBrief d={drill} lang={lang} pick={rulePick} onPick={setRulePick} licks={pickLicks} libUpTo={libUpTo} fixed={taking || counting} opts={ruleOpts(drill)} onTest={onImprovTest} learn={lickLearn} />}
         {/* Q47 (c): while Toni speaks the brief, the cursor and the bar highlight already stand on the take's first note */}
         {faded(<DrillScore drill={shownDrill(takeDrill, own)} ds={ds} beat={cBriefing && beat < 0 ? 0 : beat} lang={lang} bpm={playBpm} live={live} cue={counting} heard={drill.goal.stage ? heard : null} mode={fadedOn ? undefined : viewMode} onReveal={onReveal} />, { autoListen: false })}
         {stage === 'free' && <RubatoTake ctlSlot={ctlSlot} key={`${drill.itemId}:free:${take}`} autoStart={again} brief={briefFor()} briefAutoMs={COACH_BRIEF_MS} hold={cBriefing} drill={drill} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), stageDone(m, 'free', p))} onBeat={setBeat} hear={!noHear} />}
@@ -4746,7 +4781,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
           "Details" fold (with the scales), so the review fits one screen. */}
       {!(res && drill.goal.stage) && !drill.goal.stage && <RuleChips drill={drill} lang={lang} />}
       {/* SPEC-IMPROV-FOLD §2: a stage take's rules in two titled groups, the extra ones with the picker (frame 2) */}
-      {!res && drill.goal.stage && <StageRulesBrief d={drill} lang={lang} pick={rulePick} onPick={setRulePick} licks={pickLicks} fixed={taking || counting} opts={ruleOpts(drill)} />}
+      {!res && drill.goal.stage && <StageRulesBrief d={drill} lang={lang} pick={rulePick} onPick={setRulePick} licks={pickLicks} libUpTo={libUpTo} fixed={taking || counting} opts={ruleOpts(drill)} onTest={onImprovTest} learn={lickLearn} />}
       {/* B5 §5.3 (RBI, memory rbi-rotation): the scale over each chord this take — the rotation's choice, named; never on a
           Barry Harris stage (no mode names). One line, the first chorus's distinct chords. */}
       {!(res && drill.goal.stage) && <StageScales drill={drill} lang={lang} />}
