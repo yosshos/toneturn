@@ -5,6 +5,7 @@
 // velocity calibration, a melody, the guitar's string, the learner's licks or a whole chorus — has no example (null),
 // and its how line stands alone.
 
+import { pcsAbove } from '../chordPcs';
 import { cardKept, checkCard, diatonicSteps, RULE_CARDS, type CNote, type CSpan } from '../ruleCards';
 
 export interface RuleExample {
@@ -91,7 +92,7 @@ function line(move: Move, rhythm: Rhythm, spans: CSpan[], rnd: () => number): CN
   const pool = (beat: number, ct: boolean) => {
     const s = spanAt(beat);
     const q = s.iv[1] === 3 ? 'm7' : 'd7';
-    return (ct ? CT[q] : SCALE[q]).map((x) => mod12(s.root + x));
+    return pcsAbove(s.root, ct ? CT[q] : SCALE[q]);
   };
   const inPool = (p: number, beat: number, ct: boolean) => pool(beat, ct).includes(mod12(p));
   const out: CNote[] = [];
@@ -126,7 +127,7 @@ function textured(base: CNote[], t: Texture, spans: CSpan[], rnd: () => number):
     const s = spanAt(n.beat);
     const q = s.iv[1] === 3 ? 'm7' : 'd7';
     if (t === 'h8' || t === 'h6' || t === 'h10') {
-      const sc = SCALE[q].map((x) => mod12(s.root + x));
+      const sc = pcsAbove(s.root, SCALE[q]);
       const want = t === 'h8' ? null : t === 'h6' ? 5 : 9;
       let lo = n.midi - 12;
       if (want !== null) for (lo = n.midi - 1; lo > n.midi - 20 && diatonicSteps(lo, n.midi, sc) !== want; lo--);
@@ -134,7 +135,7 @@ function textured(base: CNote[], t: Texture, spans: CSpan[], rnd: () => number):
       continue;
     }
     if (t === 'triad' || t === 'seventh') {
-      const want = CT[q].slice(0, t === 'triad' ? 3 : 4).map((x) => mod12(s.root + x));
+      const want = pcsAbove(s.root, CT[q].slice(0, t === 'triad' ? 3 : 4));
       let p = n.midi;
       while (mod12(p) !== want[0]) p--;
       const tones: number[] = [];
@@ -145,7 +146,7 @@ function textured(base: CNote[], t: Texture, spans: CSpan[], rnd: () => number):
       for (const m of tones) out.push({ beat: n.beat, dur: n.dur, midi: m });
       continue;
     }
-    const sc = SCALE[q].map((x) => mod12(s.root + x));
+    const sc = pcsAbove(s.root, SCALE[q]);
     const size = t === 'mix' ? [3, 4, 8, 9][Math.floor(rnd() * 4)] : t;
     const cands = [size, size + 1, size - 1].map((d) => n.midi + d).filter((m) => sc.includes(mod12(m)));
     out.push(n, { beat: n.beat, dur: n.dur, midi: cands[0] ?? n.midi + size });

@@ -20,6 +20,7 @@
 import type { Piece, PieceChord, PieceNote } from '../piece/score';
 import type { PitchClass } from '../pitch';
 import { spellIn } from '../aids';
+import { pcsAbove } from '../chordPcs';
 import { poolKindOf, type CapturedNote, type PoolKind, type StageGoal } from './stageMeasure';
 import { scaleName } from './stageGen';
 import type { LhAccomp } from './lhAccomp';
@@ -324,7 +325,7 @@ export function openGoal(chords: readonly { bar: number; at: number; beats: numb
   const scales: StageGoal['scales'] = [];
   for (let k = 0; k < Math.max(1, loops); k++)
     for (const c of chords) {
-      const cts = [...new Set(c.iv.map((x) => mod12(c.root + x)))];
+      const cts = pcsAbove(c.root, c.iv);
       scales.push({ at: r6(k * form + c.bar * meter + c.at), beats: c.beats, root: mod12(c.root), pcs: cts, cts, sym: c.sym, mode: '' });
     }
   return { code: 'open', level: 0, checks: [], feel, minPerBar: 0, windows: [[0, form * Math.max(1, loops)]], scales, chorusBeats: form, choruses: Math.max(1, loops) };
