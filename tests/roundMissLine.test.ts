@@ -97,7 +97,7 @@ describe('every failed-round path ends with a line: what was measured, its targe
         expect(plain).toMatch(lang === 'en' ? /\d.*aim/ : /\d.*יעד/);
         // when it comes back, and what to practise meanwhile
         expect(plain).toMatch(lang === 'en' ? /comes back after 3 practice sessions/ : /חוזרת אחרי 3 סשני תרגול/);
-        expect(plain).toMatch(lang === 'en' ? /Meanwhile practise \S/ : /בינתיים לתרגל: \S/);
+        expect(plain).toMatch(lang === 'en' ? /Meanwhile practice \S/ : /בינתיים לתרגל: \S/);
         // the step that missed is named
         expect(plain).toMatch(lang === 'en' ? /Check \d of 3/ : /בדיקה \d מתוך 3/);
         // every isolate is closed and none is nested in another (a title that carries its own isolates is not wrapped twice)

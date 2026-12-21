@@ -197,7 +197,7 @@ test('by-ear passage view: measure boxes (Pianist’s ear)', async ({ page }) =>
 
 test('manual notation rows', async () => {
   manual('L-094', 'Piece coach: open a library piece with repeat signs (e.g. a Minuet). The repeat signs must be clear (or written out at beginner levels) and the cursor and grading follow the repeat on the second time through.');
-  manual('L-095', 'Look at a voice item and a keys item side by side: same staff font, colours, cursor and marks.');
+  manual('L-095', 'Look at a voice item and a keys item side by side: same staff font, colors, cursor and marks.');
   manual('L-097', 'A grand-staff item where the RH goes low (C3–C4) and the LH high: no notehead or ledger line hidden by the other staff (screenshot notation-result-390 for C major is the baseline).');
   manual('L-101', 'After a take with wrong notes, the green / red overlays must not hide staff lines or heads (compare ks-take5-result-390.png).');
   manual('L-103', 'Desktop: open a full lead sheet with MIDI grading (Drills → a standard); a full-window, professional view should be offered.');

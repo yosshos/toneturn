@@ -186,7 +186,7 @@ export const EXAMS: ExamDef[] = [
       s('t-clefs', 'Alto and tenor clef', 'מפתחות דו אלט ודו טנור', 'note-reading', 5, 8, 3),
       s('t-rebar', 'Beaming and rest grouping', 'קיבוץ ערכים והפסקות', 'time-signatures', 4, 4, 5),
       s('t-analysis', 'Harmonic analysis (chorale)', 'ניתוח הרמוני (כורל)', 'roman-numerals', 2, 6, 6),
-      s('t-chorale-ear', 'Chorale: analyse by ear', 'כורל: ניתוח בשמיעה', 'chorale-rn', 4, 6, 6),
+      s('t-chorale-ear', 'Chorale: analyze by ear', 'כורל: ניתוח בשמיעה', 'chorale-rn', 4, 6, 6),
       s('t-sing-mod', 'Sight-singing with modulation (oral)', 'קריאה בשירה עם מודולציה (בעל פה)', 'sight-modulate', 5, 3, 6),
       s('t-bass', 'Four-part harmony: fill in the voices', 'הרמוניה: השלמת קולות פנימיים', 'figured-bass', 2, 3, 8),
       s('t-terms', 'Musical terms', 'מונחים מוזיקליים', 'musical-terms', 3, 6, 3),

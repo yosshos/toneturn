@@ -146,7 +146,7 @@ const STRIDE = 'stride / walking left hand: the bass leaps by design and the off
 const STRIDE_DBL = 'stride / octave bass: the bass note is doubled at the octave, or sounds again in the chord, by definition';
 const SHAPE = 'a fixed shape moved whole (planing), as the sources define the voicing';
 const INV = 'inversions / positions drill: it goes through every position of the chord on purpose';
-const BLOCK_MEL = 'block-chord melody: every voice moves with the melody note on top (Barry Harris / Shearing block harmonisation)';
+const BLOCK_MEL = 'block-chord melody: every voice moves with the melody note on top (Barry Harris / Shearing block harmonization)';
 const GTR_MEL = 'chord melody on the guitar: the grip hangs under the melody note on top and follows it';
 const OPEN_GTR = 'open / barre / CAGED guitar shapes: the standard grips double strings by construction and the shapes are the content';
 const CLASSICAL_DBL = 'classical 4-part / triad texture: the root is doubled by rule (the leading tone never — checked)';
@@ -237,7 +237,7 @@ const TAGS: Record<string, Tag> = {
   'k-tex:tx-oct1': { leap: 'octave melody texture: the melody in octaves leads', doubles: 'octave melody by definition' },
   'k-tex:tx-oct2': { leap: 'octave melody texture: the melody in octaves leads', doubles: 'octave melody by definition' },
   // melody-led: the melody on top leads
-  'k-harm': { melody: 'a harmonised head: the melody on top leads' },
+  'k-harm': { melody: 'a harmonized head: the melody on top leads' },
   'k-harm:hm-close': { leap: BLOCK_MEL, outer: BLOCK_OUTER },
   'k-harm:hm-shell': { outer: SHELL_OUTER },
   'k-harm:hm-shared': { leap: SHARED },
@@ -399,7 +399,7 @@ const PENDING_LEAP: Record<string, string> = {
   'g-cadlib:cad~rootless': 'cadenceLibrary.ts — 27 takes; e.g. g-cadlib-9#3 key 1: R 2:[49,56,60,65] -> 4:[54,58,61,65] (moves 5, could 2)',
   'g-cadlib:cad~shell': 'cadenceLibrary.ts — 1 take; e.g. g-cadlib-3#4 key 11: R 6:[51,55,61] -> 8:[56,59,66] (moves 5, could 2)',
   'g-cadlib:cad~triad': 'cadenceLibrary.ts — 24 takes; e.g. g-cadlib-11#0 key 0: R 0:[62,65,69] -> 2:[55,59,62] (moves 7, could 3)',
-  'g-ctone:gct-free': 'guitar colour tones — 12 takes; e.g. g-ctone-6#0 key 0: R 8:[49,56,60,65] -> 12:[46,50,57,65] (moves 6, could 2)',
+  'g-ctone:gct-free': 'guitar color tones — 12 takes; e.g. g-ctone-6#0 key 0: R 8:[49,56,60,65] -> 12:[46,50,57,65] (moves 6, could 2)',
   'g-ear:prog-blues': 'guitarEar.ts — 12 takes; e.g. g-ear-13#2 key 1: R 78:[46,50,56] -> 80:[51,54,61] (moves 5, could 2)',
   'g-ear:prog-iivi': 'guitarEar.ts — 1 take; e.g. g-ear-11#0 key 4: R 22:[47,51,57] -> 24:[52,56,63] (moves 6, could 2)',
   'g-ear:prog-secinv': 'guitarEar.ts — 2 takes; e.g. g-ear-12#0 key 6: R 42:[41,51,57] -> 44:[46,56,61] (moves 5, could 2)',
@@ -453,8 +453,8 @@ const PENDING_LEAP: Record<string, string> = {
 const PENDING_DOUBLE: Record<string, string> = {
   'g-brazil:gb-band': 'latinStyles.ts (guitar) — 24 takes; e.g. g-brazil-11#0 key 0: 25.5:[43,55,59,64]',
   'g-brazil:gb-vary': 'latinStyles.ts (guitar) — 24 takes; e.g. g-brazil-8#0 key 0: 17.5:[57,60,65,69]',
-  'g-color:gop-dom': 'guitar colour drills — 4 takes; e.g. g-color-14#0 key 0: 16:[48,60,64,67]',
-  'g-ctone:gct-free': 'guitar colour tones — 12 takes; e.g. g-ctone-6#0 key 0: 0:[53,57,60,65]',
+  'g-color:gop-dom': 'guitar color drills — 4 takes; e.g. g-color-14#0 key 0: 16:[48,60,64,67]',
+  'g-ctone:gct-free': 'guitar color tones — 12 takes; e.g. g-ctone-6#0 key 0: 0:[53,57,60,65]',
   'g-ctx:cx-ending': 'ctxDrills.ts — 11 takes; e.g. g-ctx-10#0 key 0: 12:[55,60,64,69,72]',
   'g-ear:quality': 'guitarEar.ts — 12 takes; e.g. g-ear-8#2 key 0: 4:[45,52,57,61,64]',
 };

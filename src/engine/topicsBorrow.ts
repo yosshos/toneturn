@@ -272,7 +272,7 @@ TOPIC_GEN['bh-moves'] = {
     const stim = (x: number): Stimulus => evStim([{ beat: 0, dur: 2, ps: dim }, { beat: 2, dur: 2, ps: up(x) }]);
     return choiceQ({
       ...base, difficulty: 1580,
-      ask: { en: `${ROOTS[key]}°7, two neighbouring notes up a half step: which 6 chord?`, he: `${ROOTS[key]}°7, שני צלילים שכנים עולים חצי טון: איזה אקורד 6?` },
+      ask: { en: `${ROOTS[key]}°7, two neighboring notes up a half step: which 6 chord?`, he: `${ROOTS[key]}°7, שני צלילים שכנים עולים חצי טון: איזה אקורד 6?` },
       names, answer: `u${j}`, choices: shuffleR(rnd, [0, 1, 2, 3].map((x) => `u${x}`)),
       stimulus: [stim(j)],
       choiceStim: Object.fromEntries([0, 1, 2, 3].map((x) => [`u${x}`, [stim(x)]])),
@@ -329,7 +329,7 @@ TOPIC_GEN['bh-tesseract'] = {
       const kinds = ['dom', 'six', 'b5', 'm6'] as const;
       const k = pickR(rnd, [...kinds]);
       const c = pickR(rnd, all.filter((x) => x.kind === k));
-      const names = { dom: nm('One (a dominant 7th)', 'אחד (דומיננט 7)', 'one', 'dominant'), six: nm('Two neighbours (a major 6th)', 'שני שכנים (מז׳ור 6)', 'two neighbours', 'major six'), b5: nm('Two opposite (a 7♭5)', 'שניים מנוגדים (7♭5)', 'two opposite', 'flat five'), m6: nm('Three (a minor 6th)', 'שלושה (מינור 6)', 'three', 'minor six') };
+      const names = { dom: nm('One (a dominant 7th)', 'אחד (דומיננט 7)', 'one', 'dominant'), six: nm('Two neighbors (a major 6th)', 'שני שכנים (מז׳ור 6)', 'two neighbors', 'major six'), b5: nm('Two opposite (a 7♭5)', 'שניים מנוגדים (7♭5)', 'two opposite', 'flat five'), m6: nm('Three (a minor 6th)', 'שלושה (מינור 6)', 'three', 'minor six') };
       return choiceQ({
         ...base, difficulty: 1520,
         ask: { en: `${ROOTS[key]}°7: how many notes moved down a half step?`, he: `${ROOTS[key]}°7: כמה צלילים ירדו חצי טון?` },

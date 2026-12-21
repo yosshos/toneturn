@@ -65,7 +65,7 @@ const LEVELS: ['keys' | 'guitar' | 'bass', string, string][] = [
 ];
 
 for (const lang of ['en', 'he'] as const) {
-  test(`colour harmony by ear: every new topic level fits one screen (${lang})`, async ({ page }) => {
+  test(`color harmony by ear: every new topic level fits one screen (${lang})`, async ({ page }) => {
     test.setTimeout(300_000);
     await page.addLocatorHandler(page.locator(':is(.sheet-backdrop .sheet, [data-drums-gate])'), async () => {
       await page.locator(':is(.sheet-backdrop .btn.ghost, [data-drums-choice="speaker"])').first().click();
@@ -87,7 +87,7 @@ for (const lang of ['en', 'he'] as const) {
   });
 
   for (const [plays, family, level] of LEVELS)
-    test(`colour harmony: ${level} run screen fits one screen (${lang})`, async ({ page }) => {
+    test(`color harmony: ${level} run screen fits one screen (${lang})`, async ({ page }) => {
       test.setTimeout(120_000);
       await seed(page, lang, plays);
       await page.goto('about:blank');

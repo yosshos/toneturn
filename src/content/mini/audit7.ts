@@ -157,7 +157,7 @@ export const LESSONS: MiniLesson[] = [
     id: 'voice-pop',
     area: 'voice',
     emoji: 'sing',
-    title: { en: 'Pop and theatre style', he: 'סגנון פופ ותיאטרון' },
+    title: { en: 'Pop and theater style', he: 'סגנון פופ ותיאטרון' },
     takeaway: { en: 'Through the break smoothly, strong but never pushed, short riffs clean before fast, phrases that tell the story.', he: 'דרך המעבר בחלקות, חזק אבל בלי לדחוף, ריפים קצרים נקיים לפני מהירים, משפטים שמספרים את הסיפור.' },
     steps: [
       { say: { en: 'Most voices have a break, a place where the sound wants to flip from low to high. Mix voice is singing through that place with an even sound.', he: 'לרוב הקולות יש מעבר, מקום שבו הצליל רוצה לקפוץ מנמוך לגבוה. קול מעורב הוא שירה דרך המקום הזה בצליל אחיד.' }, play: [notes([55, 57, 59, 60, 62, 64, 62, 60, 59, 57, 55], 0.25)] },
@@ -170,10 +170,10 @@ export const LESSONS: MiniLesson[] = [
       { say: { en: 'The app hears pitch, timing and loudness, not which register you use. So it measures a smooth glide through the break, not the name of the sound.', he: 'האפליקציה שומעת גובה, תזמון ועוצמה, לא באיזה רגיסטר אתם משתמשים. לכן היא מודדת גלישה חלקה דרך המעבר, לא את שם הצליל.' } },
       { say: { en: 'A loud phrase still needs a steady breath. Grow louder towards the peak note, then let the phrase come down softer.', he: 'גם משפט חזק צריך נשימה יציבה. התחזקו לקראת הצליל השיא, ואז תנו למשפט לרדת ברכות.' }, play: [notes([60, 62, 64, 65, 67, 65, 64, 62, 60], 0.35)] },
       { say: { en: 'Short riffs often use the pentatonic scale. Sing them at sixty percent first, then eighty, then full speed.', he: 'ריפים קצרים משתמשים לרוב בסולם הפנטטוני. שירו אותם קודם בשישים אחוז, אחר כך שמונים, ואז במהירות מלאה.' }, play: [notes([69, 67, 64, 62, 64, 60], 0.22)] },
-      { say: { en: 'Pop phrasing moves the rhythm a little, ahead or behind the beat, like speech. Theatre phrasing tells the story: clear long notes and a chorus that builds.', he: 'פרייזינג בפופ מזיז מעט את המקצב, לפני הפעמה או אחריה, כמו בדיבור. פרייזינג בתיאטרון מספר את הסיפור: צלילים ארוכים ברורים ופזמון שנבנה.' } },
+      { say: { en: 'Pop phrasing moves the rhythm a little, ahead or behind the beat, like speech. Theater phrasing tells the story: clear long notes and a chorus that builds.', he: 'פרייזינג בפופ מזיז מעט את המקצב, לפני הפעמה או אחריה, כמו בדיבור. פרייזינג בתיאטרון מספר את הסיפור: צלילים ארוכים ברורים ופזמון שנבנה.' } },
       { say: { en: 'A common mistake is getting louder by squeezing the throat. If the sound feels tight, sing softer and lower until it is easy again.', he: 'טעות נפוצה היא להתחזק על ידי לחיצה בגרון. אם הצליל מרגיש לחוץ, שירו חלש ונמוך יותר עד שזה שוב קל.' } },
       { say: { en: 'A practice tip: warm up before every style session with a lip trill and a few gentle sirens, and drink some water. Short, regular sessions build the voice more than one long push.', he: 'טיפ לתרגול: התחממו לפני כל אימון סגנון ברטט שפתיים וכמה סירנות עדינות, ושתו מעט מים. אימונים קצרים וקבועים בונים את הקול יותר מדחיפה ארוכה אחת.' }, play: [notes([55, 59, 62, 67, 62, 59, 55], 0.3)] },
-      { say: { en: 'Where it lives: pop, rock and musical-theatre songs, and the style sections of graded exams. Recap: smooth break, never push, clean riffs, tell the story.', he: 'איפה זה חי: שירי פופ, רוק ותיאטרון מוזיקלי, וחלקי הסגנון במבחנים מדורגים. סיכום: מעבר חלק, בלי לדחוף, ריפים נקיים, לספר את הסיפור.' } },
+      { say: { en: 'Where it lives: pop, rock and musical-theater songs, and the style sections of graded exams. Recap: smooth break, never push, clean riffs, tell the story.', he: 'איפה זה חי: שירי פופ, רוק ותיאטרון מוזיקלי, וחלקי הסגנון במבחנים מדורגים. סיכום: מעבר חלק, בלי לדחוף, ריפים נקיים, לספר את הסיפור.' } },
     ],
   },
   {

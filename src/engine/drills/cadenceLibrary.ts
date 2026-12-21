@@ -151,7 +151,7 @@ const G_VOICING: Record<string, T2> = {
   shell: t('shells, root on 6 or 5', 'שלדים, שורש על מיתר 6 או 5'),
   drop2: t('drop 2 on strings 4–1 / 5–2', 'דרופ 2 על מיתרים 4–1 / 5–2'),
   drop3: t('drop 3 on strings 6-4-3-2 / 5-3-2-1', 'דרופ 3 על מיתרים 6-4-3-2 / 5-3-2-1'),
-  rootless: t('rootless: 3rd, 7th and the colour tones', 'בלי שורש: טרצה, ספטימה וצלילי הצבע'),
+  rootless: t('rootless: 3rd, 7th and the color tones', 'בלי שורש: טרצה, ספטימה וצלילי הצבע'),
   // AUDIT-KEY-SESSION-FLOW #5 on the guitar: the plain forms before the shells
   triad: t('triads in root position on strings 4-3-2 / 3-2-1', 'משולשים במצב יסודי על מיתרים 4-3-2 / 3-2-1'),
   grip: t('root-position grips: root on 6 (6-4-3-2) or on 5 (5-4-3-2)', 'אחיזות במצב יסודי: שורש על מיתר 6 (6-4-3-2) או 5 (5-4-3-2)'),

@@ -83,7 +83,7 @@ export const TONALITY_DECIDED: Record<string, [TonalityClass, string]> = {
   'sf-borrow:1': ['neutral', 'borrowing inside the tritone brother (a dominant)'],
   'dc-lower:0': ['neutral', 'the four dominants from one diminished chord'],
   'hl-outline:5': ['minor', 'A Night in Tunisia is a minor-key tune'],
-  'hl-outline:4': ['major', 'How High the Moon is a major-key tune (its minor bars are tonicisations)'],
+  'hl-outline:4': ['major', 'How High the Moon is a major-key tune (its minor bars are tonicizations)'],
   'standard:2': ['major', 'Tune Up is in D major'],
   'standard:13': ['major', 'Stella by Starlight is in B♭ major'],
   'standard:27': ['major', 'ii–V–I through the keys: major ii–V–Is'],
@@ -98,7 +98,7 @@ export const TONALITY_DECIDED: Record<string, [TonalityClass, string]> = {
   'pivot-encl:1': ['major', 'the same, from the 5th'],
   'h23-pivotencl:0': ['major', 'pivot and enclosure down the C (major) bebop scale'],
   'h23-pivotencl:1': ['major', 'the same, from the 5th'],
-  'sixth5:0': ['major', 'the sixth on the fifth: G6 over C (a major-key colour)'],
+  'sixth5:0': ['major', 'the sixth on the fifth: G6 over C (a major-key color)'],
   'sixth5:1': ['major', 'the same, drop 2'],
   'sf-comp:0': ['major', 'a C-major turnaround with the important / tritone minors'],
   'h6-approach:0': ['major', 'a half step below each note of C (major)'],
@@ -122,7 +122,7 @@ export const TONALITY_DECIDED: Record<string, [TonalityClass, string]> = {
   'sw-cycle:2': ['major', 'the same by 4ths, a bar each'],
   'sw-cycle:3': ['major', 'the same by 5ths, a bar each'],
   'sw-par:0': ['major', 'Lydian, Ionian, Mixolydian on one root (major modes)'],
-  'sw-par:1': ['major', 'opens on Ionian; Mixolydian, Dorian, harmonic minor colour it'],
+  'sw-par:1': ['major', 'opens on Ionian; Mixolydian, Dorian, harmonic minor color it'],
   'sw-par:2': ['minor', 'Dorian, Aeolian, Phrygian on one root (minor modes)'],
   // HS3 and the HS1 twin (h24-m6chain): the resolution decides (its specs carry no scale / minor; op 1 / 3 set tonic.minor)
   'h24-m6chain:0': ['major', 'the family of minor 6ths descending → I6'],
@@ -134,7 +134,7 @@ export const TONALITY_DECIDED: Record<string, [TonalityClass, string]> = {
   // the standards ladder (b-std, STD_LADDER options): decided from the charts in standards.ts
   'tier:9': ['major', 'Fly Me to the Moon is in C major (its A section opens on vi)'],
   'tier:36': ['major', 'the bebop form on I–VI7–II7–V7 changes in F: Fmaj7 is home'],
-  'tier:38': ['major', 'Giant Steps: B, G and E♭ major centres, home in B major'],
+  'tier:38': ['major', 'Giant Steps: B, G and E♭ major centers, home in B major'],
 };
 
 type SpecLike = Pick<DrillSpec, 'family' | 'kind'> & { option?: number; scale?: string; minor?: boolean } & Record<string, unknown>;

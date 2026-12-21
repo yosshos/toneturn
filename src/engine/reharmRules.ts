@@ -748,7 +748,7 @@ export const RBR_RULES: readonly RbRule[] = [
   },
   {
     id: 'rb-colour-fix', step: 34, level: 8, kind: 'role', scope: 'phrase', minSlots: 1, Q: ['maj7', 'm7', '7', '6', 'm6', '7sus4'], mode: 'both', params: [2, 6, 9, 1],
-    name: T('One colour for the phrase', 'צבע אחד למשפט'),
+    name: T('One color for the phrase', 'צבע אחד למשפט'),
     card: (p) => {
       const r = roleName(Number(p ?? 2), Number(p) === 6 || Number(p) === 1 ? '7' : 'maj7');
       return T(`Melody = the ${r.en} of every chord`, `המנגינה = ${r.he} של כל אקורד`);

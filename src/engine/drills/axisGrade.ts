@@ -241,7 +241,7 @@ function gradeAccent(v: ExprValue, c: Ctx): AxisVerdict {
     ? { en: `Accents: met (${m} louder, aim ${nd}).`, he: `הטעמות: הושג (חזקות ב־${m}, היעד ${nd}).` }
     : m <= 0
       ? { en: `No accents heard yet; aim ${nd} louder.`, he: `עוד לא נשמעו הטעמות; היעד חזקות ב־${nd}.` }
-      : { en: `Accents ${m} louder than their neighbours, aim ${nd}.`, he: `ההטעמות חזקות ב־${m} משכנותיהן, היעד ${nd}.` };
+      : { en: `Accents ${m} louder than their neighbors, aim ${nd}.`, he: `ההטעמות חזקות ב־${m} משכנותיהן, היעד ${nd}.` };
   return { ...base, ok, n: 1, m, sev, line };
 }
 

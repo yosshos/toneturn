@@ -61,7 +61,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord(DIM, 0.9), chord(C6, 1.4)],
       },
       {
-        say: { en: 'The bass under the diminished chooses the colour. G is the plain dominant, D flat sounds altered, B flat and E add the flat and sharp nine.', he: 'הבס מתחת למוקטן בוחר את הצבע. סול הוא הדומיננט הפשוט, רה במול נשמע אלטרד, סי במול ומי מוסיפים את הנונה הקטנה והמוגדלת.' },
+        say: { en: 'The bass under the diminished chooses the color. G is the plain dominant, D flat sounds altered, B flat and E add the flat and sharp nine.', he: 'הבס מתחת למוקטן בוחר את הצבע. סול הוא הדומיננט הפשוט, רה במול נשמע אלטרד, סי במול ומי מוסיפים את הנונה הקטנה והמוגדלת.' },
       },
       {
         say: { en: 'In a ii–V–I, keep D minor 7 and C major 7 and swap the G7 for any brother. The ear still hears a cadence to C.', he: 'ב־ii–V–I, משאירים את Dm7 ואת Cmaj7 ומחליפים את G7 בכל אח. האוזן עדיין שומעת קדנצה לדו.' },
@@ -107,7 +107,7 @@ export const LESSONS: MiniLesson[] = [
         say: { en: 'Over B flat 7 a bebop line keeps chord tones on the beats and lands on a tone of C on beat one.', he: 'מעל B♭7 קו ביבופ שומר על צלילי אקורד על הפעמות ונוחת על צליל של דו בפעמה אחת.' },
       },
       {
-        say: { en: 'In the exercise: comp the backdoor, play its guide tones, then a bebop line over B flat 7 into C, and the same colours inside a tune.', he: 'בתרגיל: לוו את הדלת האחורית, נגנו את הצלילים המנחים שלה, ואז קו ביבופ על B♭7 אל דו, ואותם צבעים בתוך שיר.' },
+        say: { en: 'In the exercise: comp the backdoor, play its guide tones, then a bebop line over B flat 7 into C, and the same colors inside a tune.', he: 'בתרגיל: לוו את הדלת האחורית, נגנו את הצלילים המנחים שלה, ואז קו ביבופ על B♭7 אל דו, ואותם צבעים בתוך שיר.' },
       },
     ],
     more: [
@@ -120,7 +120,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord(BB7, 0.6), notes([58, 60, 62, 64, 65, 67, 68, 70], 0.2)],
       },
       {
-        say: { en: 'Other borrowed colours come from the same minor key: A flat major 7 after C, or F minor after F major.', he: 'צבעים שאולים אחרים באים מאותו מינור: A♭maj7 אחרי דו, או פה מינור אחרי פה מז׳ור.' },
+        say: { en: 'Other borrowed colors come from the same minor key: A flat major 7 after C, or F minor after F major.', he: 'צבעים שאולים אחרים באים מאותו מינור: A♭maj7 אחרי דו, או פה מינור אחרי פה מז׳ור.' },
       },
       {
         say: { en: 'In the tune you will play, bar six has F minor and B flat 7, bar twelve A flat major 7, and bars thirteen and fourteen the backdoor.', he: 'בשיר שתנגנו, בתיבה שש יש פה מינור ו־B♭7, בתיבה שתים־עשרה A♭maj7, ובתיבות שלוש־עשרה וארבע־עשרה הדלת האחורית.' },
@@ -151,7 +151,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord(G7, 0.8), notes([67, 71, 74, 69, 73, 76], 0.2)],
       },
       {
-        say: { en: 'A pentatonic a fifth above the root gives a chord its colours: G pentatonic over C major 7, A minor pentatonic over D minor 7.', he: 'פנטטוני קווינטה מעל השורש נותן לאקורד את הצבעים שלו: פנטטוני סול מעל Cmaj7, פנטטוני לה מינור מעל Dm7.' },
+        say: { en: 'A pentatonic a fifth above the root gives a chord its colors: G pentatonic over C major 7, A minor pentatonic over D minor 7.', he: 'פנטטוני קווינטה מעל השורש נותן לאקורד את הצבעים שלו: פנטטוני סול מעל Cmaj7, פנטטוני לה מינור מעל Dm7.' },
         play: [chord(CMAJ7, 0.8), notes([67, 69, 71, 74, 76], 0.24)],
         show: { notes: [67, 69, 71, 74, 76], text: { en: 'G pentatonic over C', he: 'פנטטוני סול מעל דו' } },
       },

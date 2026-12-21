@@ -17,7 +17,7 @@ import { ReportButton } from './ReportProblem';
 type Lang = 'he' | 'en';
 
 const MAIN: Record<WayIn, { en: string; he: string }> = {
-  practice: { en: 'Practise', he: 'לתרגל' },
+  practice: { en: 'Practice', he: 'לתרגל' },
   path: { en: 'Continue the step', he: 'להמשיך את הצעד' },
   today: { en: "Today's dose", he: 'המנה של היום' },
   teacher: { en: 'The assignment', he: 'המשימה' },

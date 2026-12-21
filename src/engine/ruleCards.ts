@@ -893,7 +893,7 @@ const CARDS: CardDef[] = [
     id: 'tritone-sub',
     fam: 'note',
     name: { en: 'Superimpose the tritone sub', he: 'להניח את תחליף הטריטון' },
-    how: { en: 'Over dominants, play the dominant a tritone away (its ♭5 and ♭9 are your colours).', he: 'מעל דומיננטים, נגנו את הדומיננט שבמרחק טריטון (ה־♭5 וה־♭9 הם הצבעים).' },
+    how: { en: 'Over dominants, play the dominant a tritone away (its ♭5 and ♭9 are your colors).', he: 'מעל דומיננטים, נגנו את הדומיננט שבמרחק טריטון (ה־♭5 וה־♭9 הם הצבעים).' },
     level: 4,
     diff: 1640,
     pass: 0.6,
@@ -954,7 +954,7 @@ const CARDS: CardDef[] = [
   {
     id: 'mm-alt',
     fam: 'note',
-    name: { en: 'Altered colours on dominants', he: 'צבעי אלטרד על דומיננטים' },
+    name: { en: 'Altered colors on dominants', he: 'צבעי אלטרד על דומיננטים' },
     how: { en: 'Over dominants, the altered scale (melodic minor a half step up): ♭9, ♯9, ♯11, ♭13.', he: 'מעל דומיננטים, הסולם האלטרד (מינור מלודי חצי טון מעל): ♭9, ♯9, ♯11, ♭13.' },
     level: 4,
     diff: 1600,
@@ -1507,7 +1507,7 @@ const CARDS: CardDef[] = [
   {
     id: 'colour-notes',
     fam: 'note',
-    name: { en: 'Play the colour notes', he: 'לנגן את צלילי הצבע' },
+    name: { en: 'Play the color notes', he: 'לנגן את צלילי הצבע' },
     how: { en: 'In each dominant and tonic chord, at least one note that sets the scale shown apart.', he: 'בכל אקורד דומיננטי וטוניקה, לפחות צליל אחד שמייחד את הסולם שמוצג.' },
     level: 3,
     diff: 1450,

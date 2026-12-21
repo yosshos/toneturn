@@ -91,7 +91,7 @@ describe('shelf, records and card (B1, B2, B9)', () => {
   it('the empty shelf: one line and one button, no records strip without records', () => {
     const html = renderToStaticMarkup(h(BadgeShelf, { lang: 'en', log: {}, ev: null, course: 'keys', courses: ['keys'], onStart: () => {} }));
     expect(html).toContain('Your first badges come with your first exercises.');
-    expect(html).toContain('Start practising');
+    expect(html).toContain('Start practicing');
     expect(renderToStaticMarkup(h(RecordsStrip, { records: { fastest: [], kit: [] }, lang: 'en' }))).toBe('');
   });
 });

@@ -74,7 +74,7 @@ export function TeacherRepPanel({ studentId, data, lang, byName }: { studentId: 
   if (!snap || !courses.length)
     return (
       <p className="field-hint" data-tv-rep="empty">
-        {L(lang, 'No pieces or reading yet. They show after the student practises a piece or reads new music.', 'עוד אין יצירות או קריאה. הם יופיעו אחרי שהתלמיד יתאמן על יצירה או יקרא מוזיקה חדשה.')}
+        {L(lang, 'No pieces or reading yet. They show after the student practices a piece or reads new music.', 'עוד אין יצירות או קריאה. הם יופיעו אחרי שהתלמיד יתאמן על יצירה או יקרא מוזיקה חדשה.')}
       </p>
     );
   const dayWord = (d: string) => dayLabel(d, lang);

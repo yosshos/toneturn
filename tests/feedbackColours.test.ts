@@ -162,7 +162,7 @@ describe('feedback colours: one set of tokens', () => {
       }
     });
   for (const [theme, t] of [['light', light], ['dark', dark]] as const)
-    it(`colour-blind safe in ${theme}: the three fills stay apart (ΔE ≥ 25) under each simulation, but right / wrong under protanopia`, () => {
+    it(`color-blind safe in ${theme}: the three fills stay apart (ΔE ≥ 25) under each simulation, but right / wrong under protanopia`, () => {
       // Owner 2026-12-20: the chosen right (#0b8f80) and wrong (#d6304f) sit close under protanopia (ΔE ≈ 17 light, ≈ 10
       // dark) and in lightness (≈ 5): every state carries its own shape (circle / diamond / cross, check / minus / close),
       // so the pair is told apart by shape there; the check below keeps it from drifting closer.

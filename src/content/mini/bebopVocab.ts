@@ -271,7 +271,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'ii–V · blues · rhythm · turnaround', he: 'ii–V · בלוז · ריתם · טרנאראונד' } },
       },
       {
-        say: { en: 'Each line is new in every key, built from the rules, so there is nothing to memorise: read it, hear the chord under it, and let the beats land on chord tones.', he: 'כל קו חדש בכל סולם ונבנה מהכללים, כך שאין מה לשנן: קוראים אותו, שומעים את האקורד מתחתיו, ונותנים לפעמות לנחות על צלילי אקורד.' },
+        say: { en: 'Each line is new in every key, built from the rules, so there is nothing to memorize: read it, hear the chord under it, and let the beats land on chord tones.', he: 'כל קו חדש בכל סולם ונבנה מהכללים, כך שאין מה לשנן: קוראים אותו, שומעים את האקורד מתחתיו, ונותנים לפעמות לנחות על צלילי אקורד.' },
         play: [chord(CMAJ7, 0.6), notes([64, 62, 60, 59, 57, 55], 0.26)],
       },
       {

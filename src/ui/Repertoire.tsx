@@ -546,7 +546,7 @@ function entryOfKey(key: string, myCharts: MyChartLike[] | undefined): LibEntry 
 // ------------------------------------------------------------------ the piece page
 
 const MAIN: Record<WayIn, Bi> = {
-  practice: { en: 'Practise', he: 'לתרגל' },
+  practice: { en: 'Practice', he: 'לתרגל' },
   path: { en: 'Continue the step', he: 'להמשיך את הצעד' },
   today: { en: "Today's dose", he: 'המנה של היום' },
   teacher: { en: 'The assignment', he: 'המשימה' },
@@ -565,7 +565,7 @@ function actionLabel(a: PieceAction, course: CourseId, ref: LibEntry['ref']): Bi
     case 'recording':
       return course === 'ear' ? { en: 'Transcribe a phrase', he: 'לתמלל משפט' } : { en: 'Play along with my recording', he: 'לנגן עם ההקלטה שלי' };
     case 'technique':
-      return { en: 'Practise it in Drills', he: 'לתרגל בתרגילים' };
+      return { en: 'Practice it in Drills', he: 'לתרגל בתרגילים' };
     case 'melody':
       return a.mode === 'ear' ? { en: 'Learn the melody by ear', he: 'ללמוד את המנגינה בשמיעה' } : { en: 'Learn the melody from the page', he: 'ללמוד את המנגינה מהתווים' };
     case 'comp':
@@ -732,7 +732,7 @@ function PiecePage(props: RepertoireProps & { entry: LibEntry; status: ItemStatu
       )}
       {full && entry.ref.kind !== 'score' && entry.ref.kind !== 'rec' && (
         <button className="link" onClick={props.onMemo} data-rep-memo={props.memoDone}>
-          {he ? 'לשנן' : 'Memorise'} <span dir="ltr">{props.memoDone}/{MEMO_STEPS.length}</span>
+          {he ? 'לשנן' : 'Memorize'} <span dir="ltr">{props.memoDone}/{MEMO_STEPS.length}</span>
         </button>
       )}
       {entry.ref.kind === 'score' && props.onDeleted && <DeleteScore lang={lang} id={entry.ref.id} title={entry.title[lang]} onDeleted={props.onDeleted} />}

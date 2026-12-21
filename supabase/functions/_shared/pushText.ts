@@ -38,7 +38,7 @@ export const PUSH_EN = {
   so_duel: '{who} challenged you to a duel',
   so_done1: 'A duel result is in',
   so_doneN: '{n} duel results are in',
-  so_together: '{who} invited you to practise together now',
+  so_together: '{who} invited you to practice together now',
   so_fermata: 'A fermata from {who}: one streak day held',
   so_ded: '{who} dedicated a phrase to you',
   so_dedDone: '{who} completed the phrase you dedicated',

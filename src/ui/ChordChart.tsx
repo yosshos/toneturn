@@ -34,7 +34,7 @@ export function ChordSymbol({ c }: { c: string }) {
 
 /** The per-chord tabs' words (owner 2026-12-18, mock-from-symbols + mock-voicing-marks): the legend and the cell's label. */
 const TAB_WORD: Record<Lang, Record<ChordTab, string>> = {
-  en: { ok: 'Clean', no: 'Chord not as written', col: 'Clean, with colour', avoid: 'Avoid note: a half step above a chord tone', out: 'A note not in the chord', miss: 'Missing the 3rd or the 7th', clash: 'Clash: two versions of one note' },
+  en: { ok: 'Clean', no: 'Chord not as written', col: 'Clean, with color', avoid: 'Avoid note: a half step above a chord tone', out: 'A note not in the chord', miss: 'Missing the 3rd or the 7th', clash: 'Clash: two versions of one note' },
   he: { ok: 'נקי', no: 'אקורד לא כמו שכתוב', col: 'נקי, עם צבע', avoid: 'צליל שנמנעים ממנו: חצי טון מעל צליל של האקורד', out: 'צליל שלא שייך לאקורד', miss: 'חסרה הטרצה או הספטימה', clash: 'התנגשות: שתי גרסאות של אותו צליל' },
 };
 const EXACT: Record<Lang, string> = { en: 'Chord exact', he: 'אקורד מדויק' };

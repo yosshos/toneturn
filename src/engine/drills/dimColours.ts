@@ -206,7 +206,7 @@ function plan(s: DrillSpec): Plan {
     const res = run[0].res.name.replace(/6$/, '');
     return {
       chords,
-      title: t(`Colours of ${dim.name}: the whole run on ${b.name} — every colour into ${res} · ${voicing.en}`, `הצבעים של ${dim.name}: הסבב המלא על ${b.name} — כל הצבעים אל ${res} · ${voicing.he}`),
+      title: t(`Colors of ${dim.name}: the whole run on ${b.name} — every color into ${res} · ${voicing.en}`, `הצבעים של ${dim.name}: הסבב המלא על ${b.name} — כל הצבעים אל ${res} · ${voicing.he}`),
     };
   }
   const { colour, take } = dcColour(s.kind, op);
@@ -223,7 +223,7 @@ function plan(s: DrillSpec): Plan {
   const takeT = take === 0 ? t('the moves', 'התנועות') : take === 2 ? t(`all into ${tonic}`, `כולם אל ${tonic}`) : t('each into its key', 'כל אחד אל הסולם שלו');
   const head = def.harris
     ? t(`Barry Harris: ${dim.name}, ${def.en} — ${names}`, `בארי האריס: ${dim.name}, ${def.he} — ${names}`)
-    : t(`Colours of ${dim.name}: ${def.en} — ${names}`, `הצבעים של ${dim.name}: ${def.he} — ${names}`);
+    : t(`Colors of ${dim.name}: ${def.en} — ${names}`, `הצבעים של ${dim.name}: ${def.he} — ${names}`);
   return { chords, title: t(`${head.en} · ${takeT.en} · ${voicing.en}`, `${head.he} · ${takeT.he} · ${voicing.he}`) };
 }
 
@@ -282,15 +282,15 @@ const twoNote = (rows: number[]): [string, number, boolean][] => rows.flatMap((r
 const LEVELS: { en: string; he: string; items: [string, number, boolean][] }[] = [
   { en: 'Barry Harris: lower one note of the diminished a half step — the four dominants', he: 'בארי האריס: מורידים צליל אחד של המוקטן בחצי טון — ארבעת הדומיננטים', items: [['dc-lower', 0, false], ['dc-lower', 1, false], ['dc-lower', 2, false]] },
   { en: 'Barry Harris: raise one note of the diminished a half step — the four m6 chords', he: 'בארי האריס: מעלים צליל אחד של המוקטן בחצי טון — ארבעת אקורדי ה־m6', items: [['dc-raise', 0, false], ['dc-raise', 1, false]] },
-  { en: 'Colours: raise one note of the diminished a whole step — the 7♭9', he: 'צבעים: מעלים צליל אחד של המוקטן בטון — ה־7♭9', items: [['dc-whole', 0, false], ['dc-whole', 1, false]] },
-  { en: 'Colours: one note down a half step, the note a tritone away moves — 7♭5, 7♯5, 13', he: 'צבעים: צליל אחד יורד בחצי טון, הצליל שבמרחק טריטון זז — 7♭5, ‏7♯5, ‏13', items: twoNote([0, 1, 2]) },
-  { en: 'Colours: two neighbouring notes move — 13♭9, the suspended 4th, 7♯9', he: 'צבעים: שני צלילים שכנים זזים — 13♭9, הקוורטה המושהית, ‏7♯9', items: twoNote([3, 4, 5]) },
+  { en: 'Colors: raise one note of the diminished a whole step — the 7♭9', he: 'צבעים: מעלים צליל אחד של המוקטן בטון — ה־7♭9', items: [['dc-whole', 0, false], ['dc-whole', 1, false]] },
+  { en: 'Colors: one note down a half step, the note a tritone away moves — 7♭5, 7♯5, 13', he: 'צבעים: צליל אחד יורד בחצי טון, הצליל שבמרחק טריטון זז — 7♭5, ‏7♯5, ‏13', items: twoNote([0, 1, 2]) },
+  { en: 'Colors: two neighboring notes move — 13♭9, the suspended 4th, 7♯9', he: 'צבעים: שני צלילים שכנים זזים — 13♭9, הקוורטה המושהית, ‏7♯9', items: twoNote([3, 4, 5]) },
   {
-    en: 'Colours in drop 2: every move into its resolution',
+    en: 'Colors in drop 2: every move into its resolution',
     he: 'צבעים בדרופ 2: כל התנועות אל הפתרון',
     items: [['dc-lower', 1, true], ['dc-raise', 1, true], ['dc-whole', 1, true], ...TWO_NOTE.map((_, r) => ['dc-two', r * 10 + 1, true] as [string, number, boolean])],
   },
-  { en: 'Colours: the whole run through the four brothers', he: 'צבעים: הסבב המלא דרך ארבעת האחים', items: [0, 1, 2, 3].flatMap((j) => [['dc-run', j, false], ['dc-run', j, true]] as [string, number, boolean][]) },
+  { en: 'Colors: the whole run through the four brothers', he: 'צבעים: הסבב המלא דרך ארבעת האחים', items: [0, 1, 2, 3].flatMap((j) => [['dc-run', j, false], ['dc-run', j, true]] as [string, number, boolean][]) },
 ];
 
 /** Every level's kinds (tests). */
@@ -307,5 +307,5 @@ export function dimColourFamily(): FamilyDef {
     keys: DC_KEYS,
     tempo: TEMPO,
   }));
-  return { id: fam, title: t('Colours of the diminished', 'הצבעים של המוקטן'), levels };
+  return { id: fam, title: t('Colors of the diminished', 'הצבעים של המוקטן'), levels };
 }

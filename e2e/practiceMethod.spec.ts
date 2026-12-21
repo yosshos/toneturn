@@ -63,7 +63,7 @@ for (const lang of ['en', 'he'] as const) {
     expect(await problems(page)).toEqual([]);
   });
 
-  test(`tune memorising: steps and the three lists (${lang})`, async ({ page }) => {
+  test(`tune memorizing: steps and the three lists (${lang})`, async ({ page }) => {
     await seed(page, lang);
     await page.goto(`/?sim=1&unlock=all&lang=${lang}#/repertoire`);
     await page.locator('[data-rep-item]').first().click();

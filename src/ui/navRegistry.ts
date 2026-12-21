@@ -58,7 +58,7 @@ const PLACE_TX: Record<string, Tx2> = {
   drills: { en: ['Drills', 'By exercise or by key · licks included'], he: ['תרגילים', 'לפי תרגיל או לפי סולם · כולל ליקים'] },
   improv: { en: ['Improvise', 'Over a progression, over a chart, call and response'], he: ['אלתור', 'על מהלך, על צ׳ארט, שאלה ותשובה'] },
   // IA 2026-12-07 (owner): licks fold into Drills (a Licks topic and My phrases); the Licks row's card is Encore.
-  licks: { en: ['Encore', 'Capture a phrase and practise it in every key'], he: ['הדרן', 'לתפוס פראזה ולתרגל אותה בכל הסולמות'] },
+  licks: { en: ['Encore', 'Capture a phrase and practice it in every key'], he: ['הדרן', 'לתפוס פראזה ולתרגל אותה בכל הסולמות'] },
   games: { en: ['Games', 'Ear, reading, rhythm'], he: ['משחקים', 'אוזן, קריאה, קצב'] },
   lessons: { en: ['Lessons', 'A short explanation, then you play'], he: ['שיעורים', 'הסבר קצר, ואז מנגנים'] },
   exams: { en: ['Programs & exams', 'Bagrut and conservatory entrance, section by section'], he: ['תכניות לימוד ומבחנים', 'בגרות ומבחני כניסה לקונסרבטוריון, חלק אחר חלק'] },
@@ -74,7 +74,7 @@ export const COURSE_PLACE_TX: Record<CourseId, Record<string, Tx2>> = {
   ear: { repertoire: { en: ['Repertoire', 'By ear: tunes, standards, my recordings'], he: ['רפרטואר', 'בשמיעה: מנגינות, סטנדרטים, ההקלטות שלי'] } },
   voice: {
     drills: { en: ['Voice drills', DRILLS_BLURB.voice.en], he: ['תרגילי קול', DRILLS_BLURB.voice.he] },
-    licks: { en: ['Encore', 'Capture a sung phrase, practise it in every key'], he: ['הדרן', 'לתפוס פראזה מושרת ולתרגל בכל הסולמות'] },
+    licks: { en: ['Encore', 'Capture a sung phrase, practice it in every key'], he: ['הדרן', 'לתפוס פראזה מושרת ולתרגל בכל הסולמות'] },
     improv: { en: ['Improvise', 'Scat over a progression'], he: ['אלתור', 'סקאט על מהלך'] },
   },
   // IA 2026-12-07: the instruments' Drills hold the licks too (one hint line: by exercise or by key, licks included)

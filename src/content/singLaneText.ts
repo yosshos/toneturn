@@ -16,7 +16,7 @@ export const SING_TX = {
   pause: { en: 'Pause', he: 'עצירה' },
   // owner 2026-11-15: inside the pass band = in tune (it passes); the tight centre is only the stamp
   inZone: { en: 'in tune', he: 'מכוון' },
-  centre: { en: 'dead centre', he: 'בול במרכז' },
+  centre: { en: 'dead center', he: 'בול במרכז' },
   missed: { en: 'missed', he: 'פוספס' },
   note: { en: 'Note', he: 'צליל' },
   settle: { en: 'settle', he: 'התייצבות' },

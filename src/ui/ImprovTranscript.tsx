@@ -380,7 +380,7 @@ const TX = {
   swipe: { en: 'Swipe for more bars', he: 'החליקו לעוד תיבות' },
   tapSel: { en: 'Tap a bar to select', he: 'הקשה על תיבה לבחירה' },
   turns: { en: 'Turns the page by itself.', he: 'הדף מתחלף לבד.' },
-  colours: { en: 'Colours while playing', he: 'צבעים בזמן נגינה' },
+  colours: { en: 'Colors while playing', he: 'צבעים בזמן נגינה' },
   in: { en: 'By the rules', he: 'לפי הכללים' },
   ctIn: { en: 'Chord tone: by the rules', he: 'צליל אקורד: לפי הכללים' },
   appr: {
@@ -431,16 +431,16 @@ const TX = {
   pause: { en: 'Pause', he: 'השהיה' },
   saved: { en: 'Saved to Encore', he: 'נשמר בהדרן' },
   savedSub: {
-    en: 'Your own phrase, ready to practise',
+    en: 'Your own phrase, ready to practice',
     he: 'פראזה משלכם, מוכנה לתרגול',
   },
   name: { en: 'Name', he: 'שם' },
   barsK: { en: 'Bars', he: 'תיבות' },
   savedK: { en: 'Saved', he: 'נשמר' },
-  keys12: { en: 'Practise it in all 12 keys', he: 'לתרגל בכל 12 הסולמות' },
+  keys12: { en: 'Practice it in all 12 keys', he: 'לתרגל בכל 12 הסולמות' },
   keys12h: { en: 'Encore’s usual plan', he: 'התוכנית הרגילה של הדרן' },
   fix: { en: 'Fix notes', he: 'לתקן צלילים' },
-  now: { en: 'Practise now', he: 'לתרגל עכשיו' },
+  now: { en: 'Practice now', he: 'לתרגל עכשיו' },
   backTake: { en: 'Back to the take', he: 'חזרה לטייק' },
   myLine: { en: 'My line', he: 'הליין שלי' },
 } as const;

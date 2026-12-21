@@ -38,7 +38,7 @@ async function seed(page: Page, lang: 'en' | 'he') {
 }
 
 for (const lang of ['en', 'he'] as const) {
-  test(`learner uploads a score, practises bars 5–8 at a target (${lang})`, async ({ page }) => {
+  test(`learner uploads a score, practices bars 5–8 at a target (${lang})`, async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 390, height: 844 });
     await seed(page, lang);

@@ -491,7 +491,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
   const noResults = (
     <div className="lb-empty" data-library-empty="1">
       <p>{empty ? (he ? 'היצירות יגיעו אחרי שהתווים שלהן ייבדקו וייובאו.' : 'The pieces arrive once their scores are checked and imported.') : he ? 'לא נמצאה יצירה.' : 'No piece found.'}</p>
-      {!empty && <p className="k-note">{he ? 'נסו שם של מלחין, מספר קטלוגי (BWV 846, Op. 100) או פחות מסננים.' : 'Try a composer, a catalogue number (BWV 846, Op. 100) or fewer filters.'}</p>}
+      {!empty && <p className="k-note">{he ? 'נסו שם של מלחין, מספר קטלוגי (BWV 846, Op. 100) או פחות מסננים.' : 'Try a composer, a catalog number (BWV 846, Op. 100) or fewer filters.'}</p>}
       {!empty && (q || activeCount > 0) && (
         <Button size="sm" variant="tonal" onClick={() => patch({ f: {}, status: null, composer: null })} data-library-reset="1">
           {he ? 'לנקות חיפוש ומסננים' : 'Clear search and filters'}

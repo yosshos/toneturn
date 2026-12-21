@@ -32,7 +32,7 @@ export const LESSONS: MiniLesson[] = [
     emoji: 'H',
     title: { en: 'Harmonic rhythm', he: 'קצב הרמוני' },
     takeaway: {
-      en: 'Harmonic rhythm is how often the chords change, against the beat that keeps going. Count the beats, listen for the bass and the colour to move. Before a cadence the changes often come faster.',
+      en: 'Harmonic rhythm is how often the chords change, against the beat that keeps going. Count the beats, listen for the bass and the color to move. Before a cadence the changes often come faster.',
       he: 'קצב הרמוני הוא כמה פעמים האקורדים מתחלפים, מול הפעמה שממשיכה. סופרים פעמות, ומקשיבים מתי הבס והצבע זזים. לפני קדנצה החילופים מגיעים לעתים קרובות מהר יותר.',
     },
     steps: [
@@ -51,7 +51,7 @@ export const LESSONS: MiniLesson[] = [
         play: beats([C, F, G, C, Am, F, G, C], 1),
       },
       {
-        say: { en: 'How to hear it: count the beats aloud and notice when the bass moves and the colour changes. Each move is a chord change.', he: 'איך שומעים: סופרים את הפעמות בקול ושמים לב מתי הבס זז והצבע משתנה. כל תזוזה היא חילוף אקורד.' },
+        say: { en: 'How to hear it: count the beats aloud and notice when the bass moves and the color changes. Each move is a chord change.', he: 'איך שומעים: סופרים את הפעמות בקול ושמים לב מתי הבס זז והצבע משתנה. כל תזוזה היא חילוף אקורד.' },
       },
       {
         say: { en: 'Composers often speed the changes up before a cadence, so the ending pushes forward: one chord a bar, then two.', he: 'מלחינים מאיצים לעתים קרובות את החילופים לפני קדנצה, כך שהסיום דוחף קדימה: אקורד אחד בתיבה, ואחר כך שניים.' },

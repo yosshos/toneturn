@@ -745,7 +745,7 @@ export function DiaryEntryCard({ lang, onOpen, history, settings }: { lang: Lang
           ) : lang === 'he' ? (
             'מה תרגלתם בכל יום, הערות והקלטות'
           ) : (
-            'What you practised each day, notes and recordings'
+            'What you practiced each day, notes and recordings'
           )}
           {s.ms >= 60_000 && r !== null ? ` · ${fill(DX.qMin[lang], { m: `${Math.round(r * 100)}%` })}` : ''}
         </small>

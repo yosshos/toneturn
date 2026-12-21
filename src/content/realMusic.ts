@@ -98,7 +98,7 @@ const LOOP_FORM = B('One progression throughout', 'מהלך אחד לאורך כ
 
 // ───────────────────────────── public-domain tunes ─────────────────────────────
 
-const HEAD_SRC = 'heads.ts licence (publication year from docs/research/STANDARDS_LEGAL.md §2.1)';
+const HEAD_SRC = 'heads.ts license (publication year from docs/research/STANDARDS_LEGAL.md §2.1)';
 /** A PD tune whose chart (and melody, when served) is a head of heads.ts. */
 function fromHead(id: string, tab: RealTune['tab'], formEn: string, formHe: string): RealTune {
   const h = HEADS.find((x) => x.id === id) as Head;

@@ -144,7 +144,7 @@ export function FriendsScreen({ t, user: realUser, settings, onBestTier, onLeagu
             <span className="fr-empty-art" aria-hidden="true">
               <NavIcon id="friends" size={64} />
             </span>
-            <b>{he ? 'מתאמנים עם חברים' : 'Practise with friends'}</b>
+            <b>{he ? 'מתאמנים עם חברים' : 'Practice with friends'}</b>
             <small>{he ? 'התחברו כדי להוסיף חברים ולהצטרף לליגה' : 'Sign in to add friends and join the league'}</small>
             {pendingFriend() && <small data-fr-pending="1">{he ? 'קיבלת הזמנה מחבר — אחרי הכניסה לחשבון תישלח בקשת החברות אוטומטית.' : 'A friend invited you — sign in and the friend request goes out by itself.'}</small>}
             {cloudConfigured && (

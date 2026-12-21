@@ -142,7 +142,7 @@ export const LESSONS: MiniLesson[] = [
     emoji: '↕',
     title: { en: 'Chords move to chords', he: 'אקורדים זזים לאקורדים' },
     takeaway: {
-      en: 'Every 6th chord has a diminished neighbour on each side in the 6th-diminished scale: all four voices step to it and back (C6 → D F A♭ B → C6 → B D F A♭ → C6), from every inversion, with the bass moving too.',
+      en: 'Every 6th chord has a diminished neighbor on each side in the 6th-diminished scale: all four voices step to it and back (C6 → D F A♭ B → C6 → B D F A♭ → C6), from every inversion, with the bass moving too.',
       he: 'לכל אקורד 6 יש שכן מוקטן מכל צד בסולם 6־מוקטן: כל ארבעת הקולות צועדים אליו וחוזרים (C6 → D F A♭ B → C6 → B D F A♭ → C6), מכל היפוך, וגם הבס זז.',
     },
     source: { class: 'M', ref: 'docs/BARRY-HARRIS-THEORY.md: chords moving to chords by small steps' },
@@ -188,7 +188,7 @@ export const LESSONS: MiniLesson[] = [
         say: { en: 'A common mistake is to move only the top voice and leave the others. Then two voices clash with the diminished. All four go together, every time.', he: 'טעות נפוצה היא להזיז רק את הקול העליון ולהשאיר את האחרים. אז שני קולות מתנגשים עם המוקטן. כל הארבעה זזים יחד, בכל פעם.' },
       },
       {
-        say: { en: 'Practice it slowly first, out of time, until your hand finds each neighbour without looking. Then add the click: one chord a beat, and the bass moving with the lowest voice.', he: 'מתרגלים קודם לאט, בלי קצב, עד שהיד מוצאת כל שכן בלי להסתכל. אחר כך מוסיפים מטרונום: אקורד לפעמה, והבס זז עם הקול הנמוך.' },
+        say: { en: 'Practice it slowly first, out of time, until your hand finds each neighbor without looking. Then add the click: one chord a beat, and the bass moving with the lowest voice.', he: 'מתרגלים קודם לאט, בלי קצב, עד שהיד מוצאת כל שכן בלי להסתכל. אחר כך מוסיפים מטרונום: אקורד לפעמה, והבס זז עם הקול הנמוך.' },
       },
       {
         say: { en: 'Recap: 6th chord, diminished, 6th chord — up and down, from every position, bass included. Small steps, all voices.', he: 'לסיכום: אקורד 6, מוקטן, אקורד 6 — למעלה ולמטה, מכל מצב, כולל הבס. צעדים קטנים, כל הקולות.' },

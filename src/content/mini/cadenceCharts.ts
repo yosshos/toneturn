@@ -62,7 +62,7 @@ export const LESSONS: MiniLesson[] = [
         say: { en: 'A turnaround leads back to the top of a tune: I, vi, ii, V. With VI7 in place of vi the pull into ii grows stronger, because VI7 is the dominant of ii.', he: 'טרנאראונד מחזיר לתחילת השיר: I, ‏vi, ‏ii, ‏V. עם VI7 במקום vi המשיכה אל ii חזקה יותר, כי VI7 הוא הדומיננטה של ii.' },
       },
       {
-        say: { en: 'Some charts borrow from the parallel minor key: flat VI and flat VII. In a major key they colour the way home; in a minor key the same chords are part of the key.', he: 'יש דפים ששואלים מהסולם המינורי המקביל: ♭VI ו־♭VII. בסולם מז׳ורי הם צובעים את הדרך הביתה; בסולם מינורי אותם אקורדים שייכים לסולם עצמו.' },
+        say: { en: 'Some charts borrow from the parallel minor key: flat VI and flat VII. In a major key they color the way home; in a minor key the same chords are part of the key.', he: 'יש דפים ששואלים מהסולם המינורי המקביל: ♭VI ו־♭VII. בסולם מז׳ורי הם צובעים את הדרך הביתה; בסולם מינורי אותם אקורדים שייכים לסולם עצמו.' },
       },
       {
         say: { en: 'Rootless voicings leave the root to the bass and add the 9th: Dm7 as F, A, C, E; G7 as F, A, B, E; Cmaj7 as E, G, B, D.', he: 'קולות בלי שורש משאירים את השורש לבס ומוסיפים את הנונה: Dm7 בתור פה, לה, דו, מי; G7 בתור פה, לה, סי, מי; Cmaj7 בתור מי, סול, סי, רה.' },

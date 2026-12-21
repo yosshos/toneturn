@@ -496,7 +496,7 @@ export function parseVoiceFull(src: string, meter: number, hand: 'R' | 'L', id =
         const main = pitches[0];
         const upper = kind === 'mordent' ? main : ax[0];
         const lower = kind === 'mordent' ? ax[0] : kind === 'turn' ? ax[1] : main;
-        if (upper === undefined || lower === undefined) throw new Error(`${id} bar ${bi + 1}: "${ev}" needs its neighbour note(s)`);
+        if (upper === undefined || lower === undefined) throw new Error(`${id} bar ${bi + 1}: "${ev}" needs its neighbor note(s)`);
         if (tie) throw new Error(`${id} bar ${bi + 1}: a tie from an ornament`);
         // quick notes: a quarter of the note, at most a 16th (a quarter beat = 4 / unit beats)
         const sixteenth = 0.25 * (unit / 4);
@@ -515,7 +515,7 @@ export function parseVoiceFull(src: string, meter: number, hand: 'R' | 'L', id =
       } else if (ei === evs.length - 1) tied = null;
       at += d;
     });
-    if (Math.abs(at - meter) > 1e-6) throw new Error(`${id} bar ${bi + 1}: ${at} beats, the metre has ${meter}`);
+    if (Math.abs(at - meter) > 1e-6) throw new Error(`${id} bar ${bi + 1}: ${at} beats, the meter has ${meter}`);
   });
   if (tied) throw new Error(`${id}: a tie past the last bar`);
   return { notes, ornaments };

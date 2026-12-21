@@ -334,7 +334,7 @@ export const LESSONS: MiniLesson[] = [
     ],
     more: [
       {
-        say: { en: 'Why it works: the held bass is a common tone of every chord, or a tension under it, so the ear hears one place while the colours change.', he: 'למה זה עובד: הבס הנשאר הוא צליל משותף של כל אקורד, או טנשן מתחתיו, והאוזן שומעת מקום אחד בזמן שהצבעים משתנים.' },
+        say: { en: 'Why it works: the held bass is a common tone of every chord, or a tension under it, so the ear hears one place while the colors change.', he: 'למה זה עובד: הבס הנשאר הוא צליל משותף של כל אקורד, או טנשן מתחתיו, והאוזן שומעת מקום אחד בזמן שהצבעים משתנים.' },
       },
       {
         say: { en: 'How to hear it: hum the lowest note. If it never moves while the chords do, it is a pedal. A 5th above home is the dominant pedal.', he: 'איך שומעים: זמזמו את הצליל הנמוך. אם הוא לא זז בזמן שהאקורדים זזים, זה פדל. קווינטה מעל הבית זה פדל הדומיננטה.' },
@@ -345,13 +345,13 @@ export const LESSONS: MiniLesson[] = [
         play: [notes([43, 43, 43, 42, 43], 0.35)],
       },
       {
-        say: { en: 'A common slip is to drift off the pedal when the chords get colourful. The bass stays; only the top moves.', he: 'טעות נפוצה היא לזוז מהפדל כשהאקורדים נעשים צבעוניים. הבס נשאר; רק החלק העליון זז.' },
+        say: { en: 'A common slip is to drift off the pedal when the chords get colorful. The bass stays; only the top moves.', he: 'טעות נפוצה היא לזוז מהפדל כשהאקורדים נעשים צבעוניים. הבס נשאר; רק החלק העליון זז.' },
       },
       {
         say: { en: 'Modal tunes live on pedals, and many intros and endings use the dominant pedal to set up the first chord.', he: 'שירים מודאליים חיים על פדלים, והרבה פתיחות וסיומים משתמשים בפדל הדומיננטה כדי להכין את האקורד הראשון.' },
       },
       {
-        say: { en: 'Upper structures over a pedal give modern colours: a D triad over C is a lydian sound, an F triad over G a sus sound.', he: 'מבנים עליונים מעל פדל נותנים צבעים מודרניים: משולש D מעל C הוא צליל לידי, משולש F מעל G צליל סאס.' },
+        say: { en: 'Upper structures over a pedal give modern colors: a D triad over C is a lydian sound, an F triad over G a sus sound.', he: 'מבנים עליונים מעל פדל נותנים צבעים מודרניים: משולש D מעל C הוא צליל לידי, משולש F מעל G צליל סאס.' },
         play: [chord([36, 62, 66, 69], 1), chord([43, 65, 69, 72], 1)],
       },
       {
@@ -400,7 +400,7 @@ export const LESSONS: MiniLesson[] = [
         say: { en: 'Why it works: the ear follows the top line, and the parallel shape makes it thicker, like one bright voice.', he: 'למה זה עובד: האוזן עוקבת אחרי הקו העליון, והצורה המקבילה מעבה אותו, כמו קול אחד מבריק.' },
       },
       {
-        say: { en: 'How to hear it: if every chord sounds the same colour and the bass moves exactly with the melody, it is exact planing.', he: 'איך שומעים: אם כל אקורד נשמע באותו צבע והבס זז בדיוק עם המנגינה, זה פליינינג מדויק.' },
+        say: { en: 'How to hear it: if every chord sounds the same color and the bass moves exactly with the melody, it is exact planing.', he: 'איך שומעים: אם כל אקורד נשמע באותו צבע והבס זז בדיוק עם המנגינה, זה פליינינג מדויק.' },
         play: [chord([56, 61, 64, 69], 0.8), chord([58, 63, 66, 71], 0.8), chord([59, 64, 67, 72], 0.8)],
       },
       {
@@ -411,7 +411,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([50, 55, 60, 65, 69], 1), chord([51, 56, 61, 66, 70], 1)],
       },
       {
-        say: { en: 'Planing is colour, not function: nothing pulls. Use it on a held tonic or a long melody note.', he: 'פליינינג הוא צבע, לא פונקציה: שום דבר לא מושך. משתמשים בו על טוניקה ארוכה או על צליל מנגינה ארוך.' },
+        say: { en: 'Planing is color, not function: nothing pulls. Use it on a held tonic or a long melody note.', he: 'פליינינג הוא צבע, לא פונקציה: שום דבר לא מושך. משתמשים בו על טוניקה ארוכה או על צליל מנגינה ארוך.' },
       },
       {
         say: { en: 'Choose the shape by the mood: major 7 is bright, minor 7 is soft, fourths sound open and modern.', he: 'בוחרים את הצורה לפי מצב הרוח: maj7 בהיר, ‏m7 רך, קוורטות נשמעות פתוחות ומודרניות.' },
@@ -492,9 +492,9 @@ export const LESSONS: MiniLesson[] = [
     id: 'modern-colours',
     area: 'harmony',
     emoji: '◇',
-    title: { en: 'Modern colours: sus chords and maj7♯5', he: 'צבעים מודרניים: אקורדי סאס ו־maj7♯5' },
+    title: { en: 'Modern colors: sus chords and maj7♯5', he: 'צבעים מודרניים: אקורדי סאס ו־maj7♯5' },
     takeaway: {
-      en: 'Replace ii–V with one sus chord (F/G = G9sus4); string sus or maj7 chords without function; colour the tonic with maj7♯5.',
+      en: 'Replace ii–V with one sus chord (F/G = G9sus4); string sus or maj7 chords without function; color the tonic with maj7♯5.',
       he: 'מחליפים ii–V באקורד סאס אחד (F/G = G9sus4); משרשרים אקורדי סאס או maj7 בלי פונקציה; צובעים את הטוניקה ב־maj7♯5.',
     },
     source: { class: 'J', ref: 'standard jazz theory and reharmonization texts: borrowed chords, planing, pedal point, chromatic mediants, sus chords and the organ trio sound' },
@@ -513,12 +513,12 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([48, 58, 62, 65], 0.8), chord([44, 54, 58, 61], 0.8), chord([46, 56, 60, 63], 0.8), chord([43, 53, 57, 60], 0.8)],
       },
       {
-        say: { en: 'Colour the tonic with major 7 sharp 5: E major over C. Brighter and less settled than major 7.', he: 'צובעים את הטוניקה ב־maj7♯5: E מז׳ור מעל C. בהיר יותר ופחות יציב מ־maj7.' },
+        say: { en: 'Color the tonic with major 7 sharp 5: E major over C. Brighter and less settled than major 7.', he: 'צובעים את הטוניקה ב־maj7♯5: E מז׳ור מעל C. בהיר יותר ופחות יציב מ־maj7.' },
         play: [chord([48, 64, 67, 71], 1), chord([48, 64, 68, 71], 1.2)],
         show: { text: { en: 'Cmaj7♯5 = E/C', he: 'Cmaj7♯5 = E/C' } },
       },
       {
-        say: { en: 'These sounds came from the modal jazz of the sixties, where tunes rest on sus chords and move by colour rather than by cadence.', he: 'הצלילים האלה באו מהג׳אז המודאלי של שנות השישים, שבו שירים נחים על אקורדי סאס וזזים בצבע ולא בקדנצה.' },
+        say: { en: 'These sounds came from the modal jazz of the sixties, where tunes rest on sus chords and move by color rather than by cadence.', he: 'הצלילים האלה באו מהג׳אז המודאלי של שנות השישים, שבו שירים נחים על אקורדי סאס וזזים בצבע ולא בקדנצה.' },
         play: [chord([43, 60, 65, 69], 1), chord([46, 63, 68, 72], 1)],
       },
       {
@@ -527,7 +527,7 @@ export const LESSONS: MiniLesson[] = [
     ],
     more: [
       {
-        say: { en: 'Why it works: without the 3rd and 7th tritone there is nothing to resolve, so the ear hears colour, not direction.', he: 'למה זה עובד: בלי הטריטון של הטרצה והספטימה אין מה לפתור, והאוזן שומעת צבע ולא כיוון.' },
+        say: { en: 'Why it works: without the 3rd and 7th tritone there is nothing to resolve, so the ear hears color, not direction.', he: 'למה זה עובד: בלי הטריטון של הטרצה והספטימה אין מה לפתור, והאוזן שומעת צבע ולא כיוון.' },
       },
       {
         say: { en: 'How to hear a sus: listen for the 4th where the 3rd would be. If it never falls, the chord stays sus.', he: 'איך שומעים סאס: מקשיבים לרביעית במקום שבו הטרצה הייתה. אם היא לא יורדת, האקורד נשאר סאס.' },
@@ -549,7 +549,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([43, 65, 69, 72], 1.2)],
       },
       {
-        say: { en: 'To keep: sus floats, maj7 sharp 5 shines, and a moving bass under one shape is colour, not function.', he: 'לזכור: סאס מרחף, maj7♯5 זוהר, ובס נע מתחת לצורה אחת הוא צבע ולא פונקציה.' },
+        say: { en: 'To keep: sus floats, maj7 sharp 5 shines, and a moving bass under one shape is color, not function.', he: 'לזכור: סאס מרחף, maj7♯5 זוהר, ובס נע מתחת לצורה אחת הוא צבע ולא פונקציה.' },
       },
     ],
   },
@@ -687,9 +687,9 @@ export const LESSONS: MiniLesson[] = [
     id: 'pull-or-paint',
     area: 'harmony',
     emoji: '⇄',
-    title: { en: 'Functional or colour reharm', he: 'הרמון פונקציונלי או צבע' },
+    title: { en: 'Functional or color reharm', he: 'הרמון פונקציונלי או צבע' },
     takeaway: {
-      en: 'Functional reharms do the old chord’s job (pull or rest); colour reharms change the light, not the direction.',
+      en: 'Functional reharms do the old chord’s job (pull or rest); color reharms change the light, not the direction.',
       he: 'הרמון פונקציונלי עושה את העבודה של האקורד הישן (מושך או נח); הרמון צבע משנה את האור, לא את הכיוון.',
     },
     steps: [
@@ -699,7 +699,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'Dm7 – D♭7 – Cmaj7', he: 'Dm7 – D♭7 – Cmaj7' } },
       },
       {
-        say: { en: 'Colour chords paint: a chromatic mediant changes the light while nothing pulls.', he: 'אקורדי צבע צובעים: מדיאנטה כרומטית משנה את האור ושום דבר לא מושך.' },
+        say: { en: 'Color chords paint: a chromatic mediant changes the light while nothing pulls.', he: 'אקורדי צבע צובעים: מדיאנטה כרומטית משנה את האור ושום דבר לא מושך.' },
         play: [chord([48, 64, 67, 71], 0.9), chord([44, 63, 67, 72], 0.9), chord([48, 64, 67, 71], 1)],
       },
       {
@@ -707,7 +707,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([48, 64, 67, 71], 0.7), chord([49, 64, 67, 70], 0.7), chord([50, 65, 69, 72], 0.9)],
       },
       {
-        say: { en: 'Colour: common tones, mediants, modal interchange, pedal point, planing, side-slips.', he: 'צבע: צלילים משותפים, מדיאנטות, השאלה מודאלית, פדל, פליינינג, החלקות הצידה.' },
+        say: { en: 'Color: common tones, mediants, modal interchange, pedal point, planing, side-slips.', he: 'צבע: צלילים משותפים, מדיאנטות, השאלה מודאלית, פדל, פליינינג, החלקות הצידה.' },
         play: [chord([43, 62, 65, 69], 0.8), chord([43, 63, 68, 72], 0.8)],
       },
       {
@@ -727,11 +727,11 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([43, 59, 62, 65], 0.8), chord([48, 60, 64, 67], 1)],
       },
       {
-        say: { en: 'How to hear colour: the chord could stay where it is. It is a new shade, not a step on the way.', he: 'איך שומעים צבע: האקורד יכול להישאר במקומו. זה גוון חדש, לא צעד בדרך.' },
+        say: { en: 'How to hear color: the chord could stay where it is. It is a new shade, not a step on the way.', he: 'איך שומעים צבע: האקורד יכול להישאר במקומו. זה גוון חדש, לא צעד בדרך.' },
         play: [chord([48, 64, 67, 71], 0.8), chord([48, 64, 68, 71], 1)],
       },
       {
-        say: { en: 'A common slip is to mix them without a plan. Use function where the tune moves and colour where it rests.', he: 'טעות נפוצה היא לערבב אותם בלי תוכנית. השתמשו בפונקציה איפה שהשיר זז ובצבע איפה שהוא נח.' },
+        say: { en: 'A common slip is to mix them without a plan. Use function where the tune moves and color where it rests.', he: 'טעות נפוצה היא לערבב אותם בלי תוכנית. השתמשו בפונקציה איפה שהשיר זז ובצבע איפה שהוא נח.' },
       },
       {
         say: { en: 'Some devices do both: the backdoor is functional, and it is also borrowed from minor.', he: 'יש תחבולות שעושות את שניהם: הדלת האחורית פונקציונלית, והיא גם שאולה מהמינור.' },
@@ -741,7 +741,7 @@ export const LESSONS: MiniLesson[] = [
         say: { en: 'The ear items play a short demo of each device in a random key; answer by the feeling, then check the name in the Why line.', he: 'התרגילים בשמיעה מנגנים הדגמה קצרה של כל תחבולה בסולם אקראי; עונים לפי התחושה, ואז בודקים את השם בשורת ההסבר.' },
       },
       {
-        say: { en: 'To keep: function pulls, colour paints; check the melody first, then the voice leading.', he: 'לזכור: פונקציה מושכת, צבע צובע; בודקים את המנגינה, ואז את הובלת הקולות.' },
+        say: { en: 'To keep: function pulls, color paints; check the melody first, then the voice leading.', he: 'לזכור: פונקציה מושכת, צבע צובע; בודקים את המנגינה, ואז את הובלת הקולות.' },
       },
     ],
   },
@@ -772,7 +772,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([43, 59, 65, 69], 0.8), chord([45, 61, 64, 67], 0.8), chord([50, 60, 65, 69], 1)],
       },
       {
-        say: { en: 'Another favourite is G7 to F major 7: the bass steps down, the melody can stay, and the cadence turns into a new phrase instead of an ending. Listen for the bass first, then name the chord it lands on.', he: 'עוד אהוב הוא G7 אל Fmaj7: הבס יורד בצעד, המנגינה יכולה להישאר, והקדנצה הופכת למשפט חדש במקום סוף. הקשיבו קודם לבס, ואז תנו שם לאקורד שהוא נוחת עליו.' },
+        say: { en: 'Another favorite is G7 to F major 7: the bass steps down, the melody can stay, and the cadence turns into a new phrase instead of an ending. Listen for the bass first, then name the chord it lands on.', he: 'עוד אהוב הוא G7 אל Fmaj7: הבס יורד בצעד, המנגינה יכולה להישאר, והקדנצה הופכת למשפט חדש במקום סוף. הקשיבו קודם לבס, ואז תנו שם לאקורד שהוא נוחת עליו.' },
         play: [chord([43, 59, 65, 69], 0.9), chord([41, 57, 64, 67], 1.1)],
       },
       {
@@ -784,7 +784,7 @@ export const LESSONS: MiniLesson[] = [
         say: { en: 'Why it works: the V7 sets up a strong expectation, and any chord that shares its leading note or bass motion can answer it.', he: 'למה זה עובד: ה־V7 יוצר ציפייה חזקה, וכל אקורד שחולק איתו את הצליל המוביל או את תנועת הבס יכול לענות לו.' },
       },
       {
-        say: { en: 'The classical one is V to vi. In jazz the favourites are flat VI major 7 and IV major 7.', he: 'הקלאסית היא V אל vi. בג׳אז האהובים הם ♭VImaj7 ו־IVmaj7.' },
+        say: { en: 'The classical one is V to vi. In jazz the favorites are flat VI major 7 and IV major 7.', he: 'הקלאסית היא V אל vi. בג׳אז האהובים הם ♭VImaj7 ו־IVmaj7.' },
         play: [chord([43, 59, 65, 69], 0.8), chord([41, 57, 64, 67], 1)],
       },
       {

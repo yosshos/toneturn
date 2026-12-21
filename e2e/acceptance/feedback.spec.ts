@@ -162,7 +162,7 @@ test('manual feedback rows', async () => {
   manual('L-132', 'Look at Toni in a session (intro, after a clean take, after a miss, the end): idle motion in every pose, several emotions, matches the Paper design.');
   manual('L-140', 'An exercise whose pattern changes mid-way (e.g. an LH ostinato that changes at bar 5): Toni / the brief announce the change before it comes.');
   manual('L-145', 'The mascot relates to music (headphones, notes) — design review.');
-  manual('S-095', 'Day 8 of practising an item: the session end line compares today\'s first (cold) take with a week ago and shows today\'s best.');
+  manual('S-095', 'Day 8 of practicing an item: the session end line compares today\'s first (cold) take with a week ago and shows today\'s best.');
   manual('S-096', 'Swing items: the graded swing ratio should be ≈0.60 (0.55 above ♩240), shuffle 0.667 — play a 0.60 ratio and check it grades clean.');
   manual('S-098', 'Self-assessment question after a take: answer with a key (low = rushed, middle = steady, high = dragged).');
   manual('S-103, S-124', 'In a long key session, when fatigue shows, a small Continue / Stop modal appears and nothing plays until answered.');

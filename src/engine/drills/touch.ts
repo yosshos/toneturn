@@ -982,7 +982,7 @@ function subitoOf(drill: Drill, per: NoteResult[], span: number, add: Adder): vo
   if (bad) {
     const b = bad as { i: number; kind: 'sf' | 'fp'; beat: number };
     const where = barsLabel(barOf(drill, b.beat), barOf(drill, b.beat));
-    add({ id: 'subito', ok: false, text: b.kind === 'sf' ? MT.sfMiss(where) : MT.fpMiss(where), why: b.kind === 'sf' ? MT.whySf : MT.whyFp, aim: b.kind === 'sf' ? { en: 'louder than its neighbours', he: 'חזק משכניו' } : { en: 'loud, then soft at once', he: 'חזק ואז מיד חלש' } }, Math.min(1.4, 1 + marks.length / n), 'subito', marks);
+    add({ id: 'subito', ok: false, text: b.kind === 'sf' ? MT.sfMiss(where) : MT.fpMiss(where), why: b.kind === 'sf' ? MT.whySf : MT.whyFp, aim: b.kind === 'sf' ? { en: 'louder than its neighbors', he: 'חזק משכניו' } : { en: 'loud, then soft at once', he: 'חזק ואז מיד חלש' } }, Math.min(1.4, 1 + marks.length / n), 'subito', marks);
   } else add({ id: 'subito', ok: true, text: MT.subitoOk(n) }, 0.5, null, []);
 }
 

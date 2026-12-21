@@ -173,7 +173,7 @@ export const VOICE_TOP_NAMES: Record<number, Bi> = {
   2243: { en: 'The middle part of three', he: 'הקול האמצעי מבין שלושה' },
   2251: { en: 'Pop and R&B', he: 'פופ ו-R&B' },
   2252: { en: 'Soul', he: 'סול' },
-  2253: { en: 'Musical theatre', he: 'תיאטרון מוזיקלי' },
+  2253: { en: 'Musical theater', he: 'תיאטרון מוזיקלי' },
   2261: { en: 'Landing at ♩ 180', he: 'נחיתה ב-⁦♩ 180⁩' },
   2262: { en: 'Approach and tensions at ♩ 200', he: 'גישה ומתחים ב-⁦♩ 200⁩' },
   2263: { en: 'Trading fours at ♩ 220', he: 'חילופי ארבע ב-⁦♩ 220⁩' },

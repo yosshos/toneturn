@@ -147,7 +147,7 @@ export const AUDIT7_VOICE_LEVELS: VocalLevel[] = [...FIRST_MORE_LEVELS, ...JAZZ_
 export const AUDIT7_VOICE_FAMILIES: { id: string; title: Bi; refs: number[]; stage: 'A' | 'B' | 'C' }[] = [
   { id: 'v-jazz1', title: { en: 'Blues and scat start', he: 'התחלה בבלוז וסקאט' }, refs: JAZZ_START_LEVELS.map((l) => l.level), stage: 'B' },
   { id: 'v-impro', title: { en: 'Improvising in pop', he: 'אלתור בפופ' }, refs: IMPRO_LEVELS.map((l) => l.level), stage: 'B' },
-  { id: 'v-pop', title: { en: 'Pop and theatre style', he: 'סגנון פופ ותיאטרון' }, refs: POP_LEVELS.map((l) => l.level), stage: 'B' },
+  { id: 'v-pop', title: { en: 'Pop and theater style', he: 'סגנון פופ ותיאטרון' }, refs: POP_LEVELS.map((l) => l.level), stage: 'B' },
 ];
 
 /** Level names (he + en). */
@@ -168,5 +168,5 @@ export const AUDIT7_VOICE_NAMES: Record<number, Bi> = {
   2322: { en: 'Strong, not pushed', he: 'חזק, בלי לדחוף' },
   2323: { en: 'Short riffs', he: 'ריפים קצרים' },
   2324: { en: 'Pop phrasing', he: 'פרייזינג בפופ' },
-  2325: { en: 'Theatre phrasing', he: 'פרייזינג בתיאטרון' },
+  2325: { en: 'Theater phrasing', he: 'פרייזינג בתיאטרון' },
 };

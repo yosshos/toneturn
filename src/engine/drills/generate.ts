@@ -6240,7 +6240,7 @@ function genReharm(s: DrillSpec): Drill {
       const chords: HCh[] = progs[o].map(([d, q, b]) => ({ r: R(d), lh: LH_Q[q], rh: RH_Q[q], beats: b, exact: true, more: MORE_Q[q] }));
       const nm = o === 1
         ? t(`Tadd Dameron's ending in ${kn}: ${kn}maj7 – ${keyName(key + 3)}maj7 ${keyName(key + 8)}maj7 – ${keyName(key + 1)}maj7 – ${kn}maj7`, `הסיום של טאד דמרון ב־${kn}: ${kn}maj7 – ${keyName(key + 3)}maj7 ${keyName(key + 8)}maj7 – ${keyName(key + 1)}maj7 – ${kn}maj7`)
-        : t(`Borrowed colours in ${kn}: ♭VImaj7–♭VII7–I (${keyName(key + 8)}maj7 ${keyName(key + 10)}7), then the backdoor ivm7–♭VII7–I (${keyName(key + 5)}m7 ${keyName(key + 10)}7)`, `צבעים שאולים ב־${kn}: ♭VImaj7–♭VII7–I (${keyName(key + 8)}maj7 ${keyName(key + 10)}7), ואז הדלת האחורית ivm7–♭VII7–I (${keyName(key + 5)}m7 ${keyName(key + 10)}7)`);
+        : t(`Borrowed colors in ${kn}: ♭VImaj7–♭VII7–I (${keyName(key + 8)}maj7 ${keyName(key + 10)}7), then the backdoor ivm7–♭VII7–I (${keyName(key + 5)}m7 ${keyName(key + 10)}7)`, `צבעים שאולים ב־${kn}: ♭VImaj7–♭VII7–I (${keyName(key + 8)}maj7 ${keyName(key + 10)}7), ואז הדלת האחורית ivm7–♭VII7–I (${keyName(key + 5)}m7 ${keyName(key + 10)}7)`);
       return twoHand(s, chords, nm, SIG[key], { lh: [36, 59], rh: [60, 81], rhAim: 70 });
     }
     case 'rh-planing': {
@@ -6400,7 +6400,7 @@ function genTheoryPlay(s: DrillSpec): Drill {
       const v1: HCh = { r: mod(key + 7, 12), lh: [4, 10], rh: tri(ustById(a)), beats: 2, more: [0, 7] };
       const v2: HCh = { r: mod(key + 7, 12), lh: [4, 10], rh: tri(ustById(b)), beats: 2, more: [0] };
       const I: HCh = { r: key, lh: [4, 11], rh: [7, 11, 14], beats: 4, more: MORE_Q.maj7 };
-      const d = twoHand(s, [ii, v1, v2, I, ii, v1, v2, I], t(`The V's colour in ${kn}: ${keyName(key + 7)}${en}`, `הצבע של ה־V ב־${kn}: ${keyName(key + 7)} ${he} (${en})`), SIG[key], { lh: [50, 62], rh: [63, 84], rhAim: 72 });
+      const d = twoHand(s, [ii, v1, v2, I, ii, v1, v2, I], t(`The V's color in ${kn}: ${keyName(key + 7)}${en}`, `הצבע של ה־V ב־${kn}: ${keyName(key + 7)} ${he} (${en})`), SIG[key], { lh: [50, 62], rh: [63, 84], rhAim: 72 });
       return { ...d, chart: [`${keyName(key + 2)}m7`, `${keyName(key + 7)}7`, `${kn}maj7`, `${keyName(key + 2)}m7`, `${keyName(key + 7)}7`, `${kn}maj7`] };
     }
     case 'tp-pairs': {
@@ -8401,7 +8401,7 @@ export function buildCatalog(): FamilyDef[] {
         JT('k-reharm', 8, 'Upper structures over a pedal: lydian and sus', 'מבנים עליונים מעל פדל: לידי וסאס', [rh('rh-pedal'), rh('rh-pedal', { option: 1 })], [2, 7, 0, 5, 10, 3], [60, 100]),
         // HARMONY_3 (AUDIT-CONTENT-THEORY §ז.2): borrowed chords in comping (H-3), planing and constant structure (H-5).
         // HARMONY-REHARM: 9 and 10 in all 12 keys from C (they listed 6).
-        JT('k-reharm', 9, 'Borrowed colours: ♭VImaj7–♭VII7, the backdoor, Tadd Dameron’s ending', 'צבעים שאולים: ♭VI–♭VII7, הדלת האחורית, הסיום של טאד דמרון', [rh('rh-borrowed'), rh('rh-borrowed', { option: 1 })], cyc4, [60, 100]),
+        JT('k-reharm', 9, 'Borrowed colors: ♭VImaj7–♭VII7, the backdoor, Tadd Dameron’s ending', 'צבעים שאולים: ♭VI–♭VII7, הדלת האחורית, הסיום של טאד דמרון', [rh('rh-borrowed'), rh('rh-borrowed', { option: 1 })], cyc4, [60, 100]),
         JT('k-reharm', 10, 'Planing: the So What voicing and constant structure', 'פליינינג: קול So What ומבנה קבוע', [rh('rh-planing'), rh('rh-planing', { option: 1 })], cyc4, [60, 100]),
         // HARMONY-REHARM (docs/research/REHARM-AND-COLOR.md C.3–C.9): modal interchange complete, pedal point, planing
         // under a melody, half-step approach chords, side-slip, the sus reharm, non-functional sequences, maj7♯5.
@@ -8416,11 +8416,11 @@ export function buildCatalog(): FamilyDef[] {
       levels: [
         JT('k-theory', 1, 'Pentatonic superimposition over a vamp', 'פנטטוני מוסט מעל וואמפ', [0, 1, 2, 3].map((o) => tp('tp-pent', { option: o, swing: true })), cyc4, [70, 140]),
         JT('k-theory', 2, 'Upper structures over maj7, m7 and ii–V–I', 'מבנים עליונים מעל maj7, ‏m7 ו־ii–V–I', [0, 1, 2, 3].map((o) => tp('tp-ust', { option: o, hands: 'RL' })), cyc4, [60, 100]),
-        JT('k-theory', 3, "The V's colour: natural, lydian dominant, altered", 'הצבע של ה־V: טבעי, לידי דומיננטי, אלטרד', [0, 1, 2].map((o) => tp('tp-domcol', { option: o, hands: 'RL' })), cyc4, [60, 100]),
+        JT('k-theory', 3, "The V's color: natural, lydian dominant, altered", 'הצבע של ה־V: טבעי, לידי דומיננטי, אלטרד', [0, 1, 2].map((o) => tp('tp-domcol', { option: o, hands: 'RL' })), cyc4, [60, 100]),
         JT('k-theory', 4, 'Triad pairs in inversions', 'זוגות משולשים בהיפוכים', [0, 1, 2, 3, 4].map((o) => tp('tp-pairs', { option: o })), cyc4, [60, 120]),
         JT('k-theory', 5, 'Line clichés and a melody reharmonized', 'ליין קלישה ומנגינה בהרמוניה מחודשת', [0, 1, 2, 3].map((o) => tp('tp-cliche', { option: o, hands: 'RL' })), cyc4, [50, 90]),
         JT('k-theory', 6, 'Triad-pair lines over a vamp', 'קווי זוגות משולשים מעל וואמפ', [0, 1, 2, 3, 4].map((o) => tp('tp-pairline', { option: o, swing: true })), cyc4, [70, 140]),
-        JT('k-theory', 7, 'Colours through ii–V–I: pentatonics and the altered pair', 'צבעים לאורך ii–V–I: פנטטוניים והזוג האלטרד', [tp('tp-iivi', { swing: true })], cyc4, [70, 140]),
+        JT('k-theory', 7, 'Colors through ii–V–I: pentatonics and the altered pair', 'צבעים לאורך ii–V–I: פנטטוניים והזוג האלטרד', [tp('tp-iivi', { swing: true })], cyc4, [70, 140]),
         // Zoom-out A J1–J2: digital patterns (Bergonzi, Inside Improvisation 1) — the 24 orders of 1-2-3-5, then 1-2-3-5
         // round the cycle of 4ths, two beats and then one beat a chord. Placed by KEYS_LEVEL_DIFF before the levels above.
         JT('k-theory', 8, 'Digital patterns: the 24 orders of 1-2-3-5', 'תבניות דיגיטליות: 24 הסדרים של 1-2-3-5', [0, 1, 2, 3].map((o) => tp('tp-digital', { option: o })), cyc4, [60, 132]),

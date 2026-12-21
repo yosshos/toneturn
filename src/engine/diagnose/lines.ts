@@ -199,7 +199,7 @@ function lineText(p: LineParams): Line {
     case 'vx-type':
       return two(`You played ${p.played.en}. This one is ${p.intended.en}.`, `ניגנתם ${p.played.he}. כאן — ${p.intended.he}.`);
     case 'vx-colour':
-      return p.bar ? two(`Bar ${p.bar}: ${p.note} (${p.deg}) is colour, not in this voicing.`, `תיבה ${p.bar}: ${p.note} (${p.deg}) הוא צבע, לא בפריסה הזאת.`) : two(`${p.note} (${p.deg}) is colour, not in this voicing.`, `${p.note} (${p.deg}) הוא צבע, לא בפריסה הזאת.`);
+      return p.bar ? two(`Bar ${p.bar}: ${p.note} (${p.deg}) is color, not in this voicing.`, `תיבה ${p.bar}: ${p.note} (${p.deg}) הוא צבע, לא בפריסה הזאת.`) : two(`${p.note} (${p.deg}) is color, not in this voicing.`, `${p.note} (${p.deg}) הוא צבע, לא בפריסה הזאת.`);
     case 'vx-extra-hit': {
       const [we, wh] = p.bar ? [`Bar ${p.bar}: extra hit`, `תיבה ${p.bar}: מכה נוספת`] : ['Extra hit', 'מכה נוספת'];
       const [he_, hh] = !p.has || p.has === 1 ? ['This rhythm has one.', 'בקצב הזה יש אחת.'] : [`This bar has ${p.has}.`, `בתיבה הזאת יש ${p.has}.`];
@@ -286,6 +286,6 @@ export const CATALOGUE: readonly { case: CaseId; en: string; he: string }[] = [
   { case: 'vx-missing', en: 'Bar 3, Dm7: no 3rd or 7th.', he: 'תיבה 3, Dm7: אין טרצה ואין ספטימה.' },
   { case: 'vx-thin', en: 'Bar 3: one note. Play at least the 3rd and 7th.', he: 'תיבה 3: צליל אחד. נגנו לפחות טרצה וספטימה.' },
   { case: 'vx-type', en: 'You played Rootless B. This one is Rootless A.', he: 'ניגנתם בלי שורש B. כאן — בלי שורש A.' },
-  { case: 'vx-colour', en: 'Bar 2: A (13) is colour, not in this voicing.', he: 'תיבה 2: A (13) הוא צבע, לא בפריסה הזאת.' },
+  { case: 'vx-colour', en: 'Bar 2: A (13) is color, not in this voicing.', he: 'תיבה 2: A (13) הוא צבע, לא בפריסה הזאת.' },
   { case: 'vx-extra-hit', en: 'Extra hit on beat 3. This rhythm has one.', he: 'מכה נוספת בפעמה 3. בקצב הזה יש אחת.' },
 ].map((r) => ({ ...r, case: r.case as CaseId, he: isoLatin(r.he) }));

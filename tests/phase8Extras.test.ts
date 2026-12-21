@@ -150,7 +150,7 @@ describe("the coach's tilt (client side; the plan changes only on yes)", () => {
     expect(proposeTilt({ snaps: need, today: TODAY, course: 'ear' })).toBeNull();
     // weak colour coverage over ≥ 3 functions is a reason too
     const stats = { 'I|lydian': { n: 3, cov: 0.2, last: 'a' }, 'V-maj|altered': { n: 2, cov: 0.4, last: 'a' }, 'ii|dorian': { n: 4, cov: 0.5, last: 'a' } };
-    expect(proposeTilt({ snaps: flat, today: TODAY, course: 'keys', stats })!.reasons[0].en).toMatch(/Colour coverage/);
+    expect(proposeTilt({ snaps: flat, today: TODAY, course: 'keys', stats })!.reasons[0].en).toMatch(/Color coverage/);
   });
   it('the daily plan: unchanged without a yes; the improvisation block grows with an accepted tilt', () => {
     const base = { goal: 'general' as never, priorities: null, reviewsDue: 0, singer: false, view: { units: [] } as never, licksDue: 0, opened: 4, technique: true, course: 'keys' as const, total: 60, techTier: 2 };

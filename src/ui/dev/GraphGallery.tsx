@@ -131,7 +131,7 @@ export function GraphGallery() {
   const f = v === 'piece6' ? piece(true) : v === 'drill' ? drill() : v === 'ear' ? ear() : piece(false);
   return (
     <div className="app" data-dev-graph={v}>
-      <SessionFrame mode="exit" frame={f} lang={lang} onBack={none} onDone={none} ownLevelUp practise={v === 'piece1' || v === 'piece6' ? { label: bi('Practise bar 14', 'לתרגל תיבה 14'), go: none } : null} />
+      <SessionFrame mode="exit" frame={f} lang={lang} onBack={none} onDone={none} ownLevelUp practise={v === 'piece1' || v === 'piece6' ? { label: bi('Practice bar 14', 'לתרגל תיבה 14'), go: none } : null} />
     </div>
   );
 }

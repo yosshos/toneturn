@@ -366,7 +366,7 @@ export function MyPiecesList({ rows, lang, onOpen }: { rows: MyPieceCardRow[]; l
       {prog.length > 0 && list('progress', prog)}
       {learned.length > 0 && list('learned', learned)}
       {/* every mark has its words: the ×, the learned marks (the percent is the share learned) */}
-      {prog.some((r) => !r.std) && <p className="k-note mp-note">{he ? '× מסיר יצירה מ״בעבודה״; ההתקדמות נשמרת והיא חוזרת כשמתרגלים אותה.' : '× removes a piece from In progress; its progress is kept and it comes back when you practise it.'}</p>}
+      {prog.some((r) => !r.std) && <p className="k-note mp-note">{he ? '× מסיר יצירה מ״בעבודה״; ההתקדמות נשמרת והיא חוזרת כשמתרגלים אותה.' : '× removes a piece from In progress; its progress is kept and it comes back when you practice it.'}</p>}
       {learned.length > 0 && <MarksLegend lang={lang} className="pc-marks-legend" />}
     </section>
   );
@@ -2355,7 +2355,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
         streak={summary.streak}
         onBack={summary.stale ? carryOn : leave}
         onDone={summary.stale ? carryOn : leave}
-        practise={pb.length ? { label: { en: `Practise bar ${b0}`, he: `לתרגל את תיבה ${b0}` }, go: practise } : null}
+        practise={pb.length ? { label: { en: `Practice bar ${b0}`, he: `לתרגל את תיבה ${b0}` }, go: practise } : null}
         offPlan={summary.stale ? null : <SessionOffNote module="piece" lang={lang} show={noteAudience()} pieceName={(id) => (id === sp.id ? frameTitle[lang] : pieceName?.(id) ?? id)} />}
       />
     );

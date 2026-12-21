@@ -673,7 +673,7 @@ LESSONS.push(
         play: [notes([31, 40], 0.5), rest(0.2), notes([31, 41], 0.5)],
       },
       {
-        say: { en: 'The tenth is a bassist’s favourite: from the E string to the G string, the same fret gives a minor tenth and one fret up a major tenth.', he: 'הדצימה אהובה על בסיסטים: ממיתר E למיתר G, אותו סריג נותן דצימה קטנה וסריג אחד קדימה דצימה גדולה.' },
+        say: { en: 'The tenth is a bassist’s favorite: from the E string to the G string, the same fret gives a minor tenth and one fret up a major tenth.', he: 'הדצימה אהובה על בסיסטים: ממיתר E למיתר G, אותו סריג נותן דצימה קטנה וסריג אחד קדימה דצימה גדולה.' },
         play: [notes([31, 47], 0.7)],
         show: { text: { en: 'G → B: major 10th', he: 'G → B: דצימה גדולה' } },
       },

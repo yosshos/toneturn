@@ -71,7 +71,7 @@ export function AxisLines({ axes, lang }: { axes: readonly AxisVerdict[]; lang: 
 const WHY: Record<AxisVerdict['axis'], { en: string; he: string }> = {
   loud: { en: 'One level all the way: every note in the same band, the accents aside.', he: 'עוצמה אחת לאורך כל הדרך: כל צליל באותו טווח, מלבד ההטעמות.' },
   'loud-shape': { en: 'Each note a little louder (or softer) than the one before, from the start level to the peak.', he: 'כל צליל קצת חזק (או חלש) יותר מהקודם, מעוצמת ההתחלה עד השיא.' },
-  accent: { en: 'The accented notes stand out over their neighbours; the rest stay level.', he: 'הצלילים המוטעמים בולטים מעל שכניהם; השאר נשארים שווים.' },
+  accent: { en: 'The accented notes stand out over their neighbors; the rest stay level.', he: 'הצלילים המוטעמים בולטים מעל שכניהם; השאר נשארים שווים.' },
   balance: { en: 'One hand sings over the other in every bar.', he: 'יד אחת שרה מעל השנייה בכל תיבה.' },
   artic: { en: 'Short notes leave a gap before the next one; joined notes leave none.', he: 'צלילים קצרים משאירים רווח לפני הבא; צלילים מחוברים לא משאירים.' },
   'artic-shape': { en: 'The note lengths change gradually along the line.', he: 'אורכי הצלילים משתנים בהדרגה לאורך הקו.' },

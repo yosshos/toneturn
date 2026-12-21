@@ -56,7 +56,7 @@ export const LESSONS: MiniLesson[] = [
         say: { en: 'The lick card listens for one of the licks of the library, in any key, over the chord it belongs to. Learn it in the lick trainer first, then bring it here.', he: 'כרטיס הליק מאזין לאחד הליקים מהספרייה, בכל סולם, מעל האקורד שלו. לומדים אותו קודם במאמן הליקים, ואז מביאים אותו לכאן.' },
       },
       {
-        say: { en: 'Triad pairs and superimposed pentatonics change the colour: over C major 7, D and E minor triads give the lydian sound; G major pentatonic sounds 5, 6, 7, 9 and 3.', he: 'זוגות משולשים ופנטטוניות מונחות משנים את הצבע: מעל Cmaj7, המשולשים רה ומי מינור נותנים את הסאונד הלידי; פנטטוני סול מז׳ור נשמע 5, 6, 7, 9 ו־3.' },
+        say: { en: 'Triad pairs and superimposed pentatonics change the color: over C major 7, D and E minor triads give the lydian sound; G major pentatonic sounds 5, 6, 7, 9 and 3.', he: 'זוגות משולשים ופנטטוניות מונחות משנים את הצבע: מעל Cmaj7, המשולשים רה ומי מינור נותנים את הסאונד הלידי; פנטטוני סול מז׳ור נשמע 5, 6, 7, 9 ו־3.' },
         play: [chord(CMAJ7, 0.6), notes([62, 66, 69, 64, 67, 71], 0.22)],
       },
       {

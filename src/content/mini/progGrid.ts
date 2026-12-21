@@ -24,17 +24,17 @@ export const LESSONS: MiniLesson[] = [
     id: 'hearing-progressions',
     area: 'harmony',
     emoji: 'ii',
-    title: { en: 'Hearing progressions: roots first, then colour', he: 'לשמוע מהלכים: קודם שורשים, אחר כך צבע' },
+    title: { en: 'Hearing progressions: roots first, then color', he: 'לשמוע מהלכים: קודם שורשים, אחר כך צבע' },
     takeaway: {
-      en: 'Write every root first, from the bass, as a degree of the key. Then each chord’s colour: minor or major 3rd, which 7th, then the top note (9, 13, ♭9, alt). A bass that is not the root is a slash chord.',
+      en: 'Write every root first, from the bass, as a degree of the key. Then each chord’s color: minor or major 3rd, which 7th, then the top note (9, 13, ♭9, alt). A bass that is not the root is a slash chord.',
       he: 'קודם כותבים כל שורש, מהבס, כדרגה בסולם. אחר כך הצבע של כל אקורד: טרצה קטנה או גדולה, איזו ספטימה, ואז הצליל העליון (9, ‏13, ‏♭9, ‏alt). בס שאינו השורש הוא אקורד סלאש.',
     },
     source: { class: 'T', ref: 'standard harmony texts: cadences, endings, key changes and chord function' },
     steps: [
       {
-        say: { en: 'A progression has two layers: where the roots move, and the colour of each chord. Hear them one at a time.', he: 'למהלך יש שתי שכבות: לאן השורשים זזים, והצבע של כל אקורד. שומעים אותן אחת־אחת.' },
+        say: { en: 'A progression has two layers: where the roots move, and the color of each chord. Hear them one at a time.', he: 'למהלך יש שתי שכבות: לאן השורשים זזים, והצבע של כל אקורד. שומעים אותן אחת־אחת.' },
         play: [prog(TURN)],
-        show: { text: { en: 'roots → colour', he: 'שורשים ← צבע' } },
+        show: { text: { en: 'roots → color', he: 'שורשים ← צבע' } },
       },
       {
         say: { en: 'Roots first. Follow the bass and name each note against home: one, six, two, five.', he: 'קודם השורשים. עקבו אחרי הבס ותנו שם לכל צליל ביחס לבית: אחת, שש, שתיים, חמש.' },
@@ -42,7 +42,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: '1 – 6 – 2 – 5', he: '1 – 6 – 2 – 5' } },
       },
       {
-        say: { en: 'Then the colour of each chord: a major or a minor 3rd, then which 7th. Here: major 7, minor 7, minor 7, dominant.', he: 'אחר כך הצבע של כל אקורד: טרצה גדולה או קטנה, ואז איזו ספטימה. כאן: מז׳ור 7, מינור 7, מינור 7, דומיננט.' },
+        say: { en: 'Then the color of each chord: a major or a minor 3rd, then which 7th. Here: major 7, minor 7, minor 7, dominant.', he: 'אחר כך הצבע של כל אקורד: טרצה גדולה או קטנה, ואז איזו ספטימה. כאן: מז׳ור 7, מינור 7, מינור 7, דומיננט.' },
         play: [prog(TURN)],
         show: { text: { en: 'Cmaj7 Am7 Dm7 G7', he: 'Cmaj7 Am7 Dm7 G7' } },
       },
@@ -57,7 +57,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'G13 · G7♭9 · G7alt', he: 'G13 · G7♭9 · G7alt' } },
       },
       {
-        say: { en: 'In the exercise: the roots of every bar first, then the colours. A right root already earns half.', he: 'בתרגיל: קודם השורשים של כל התיבות, ואז הצבעים. שורש נכון כבר שווה חצי.' },
+        say: { en: 'In the exercise: the roots of every bar first, then the colors. A right root already earns half.', he: 'בתרגיל: קודם השורשים של כל התיבות, ואז הצבעים. שורש נכון כבר שווה חצי.' },
       },
     ],
     more: [
@@ -82,7 +82,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'Bm7♭5 – E7♭9 – Am7', he: 'Bm7♭5 – E7♭9 – Am7' } },
       },
       {
-        say: { en: 'A common slip: hearing a slash chord as a new root. If the bass moves but the colour above does not change, it is an inversion.', he: 'טעות נפוצה: לשמוע אקורד סלאש כשורש חדש. אם הבס זז אבל הצבע מעליו לא משתנה, זה היפוך.' },
+        say: { en: 'A common slip: hearing a slash chord as a new root. If the bass moves but the color above does not change, it is an inversion.', he: 'טעות נפוצה: לשמוע אקורד סלאש כשורש חדש. אם הבס זז אבל הצבע מעליו לא משתנה, זה היפוך.' },
       },
       {
         say: { en: 'Recap: bass first, then the 3rd and 7th, then the top. Long forms repeat: in an AABA, write the A once and listen for the bridge.', he: 'לסיכום: קודם הבס, אחר כך הטרצה והספטימה, ואז הצליל העליון. צורות ארוכות חוזרות: ב־AABA כותבים את ה־A פעם אחת ומקשיבים לגשר.' },

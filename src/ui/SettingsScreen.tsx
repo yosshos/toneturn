@@ -1145,7 +1145,7 @@ const SOUND_NAME: Record<string, { en: string; he: string; note: { en: string; h
   upright: { en: 'Upright piano', he: 'פסנתר עומד', note: { en: '3 dynamics, recorded', he: '3 עוצמות, מוקלט' } },
   classic: { en: 'Synth piano', he: 'פסנתר סינתטי', note: { en: 'Light, no download', he: 'קל, בלי הורדה' } },
   wurli: { en: 'Wurlitzer', he: 'וורליצר', note: { en: '4 dynamics, recorded', he: '4 עוצמות, מוקלט' } },
-  tine: { en: 'Tine electric piano', he: 'פסנתר חשמלי (טיין)', note: { en: 'Modelled, follows your touch', he: 'ממודל, מגיב למגע' } },
+  tine: { en: 'Tine electric piano', he: 'פסנתר חשמלי (טיין)', note: { en: 'Modeled, follows your touch', he: 'ממודל, מגיב למגע' } },
   tonewheel: { en: 'Tonewheel organ', he: 'אורגן גלגלי צליל', note: { en: 'Drawbars, percussion, rotating speaker', he: 'דרואברים, פרקשן, רמקול מסתובב' } },
   organ: { en: 'Pipe organ', he: 'עוגב צינורות', note: { en: 'Recorded', he: 'מוקלט' } },
   vibraphone: { en: 'Vibraphone', he: 'ויברפון', note: { en: '3 dynamics, recorded', he: '3 עוצמות, מוקלט' } },
@@ -1203,7 +1203,7 @@ function SoundSetting({ t, s, onChange }: { t: Strings; s: Settings; onChange: (
     <>
       <section className="k-card set-k sound-card" data-sound-card="1">
         <h2>{t.soundTitle}</h2>
-        <p className="field-hint">{he ? "הכלי שמנגן בכל התרגילים. כלים מוקלטים נטענים פעם אחת ונשמרים במכשיר (פסנתר הכנף בפירוט מלא: עד כ־47MB, ברקע — ״איכות הצליל״ למטה קובעת כמה ממנו); הממודלים לא צריכים הורדה." : "The instrument for every exercise. Recorded ones load once and stay on the device (the full grand: up to about 47 MB, in the background — Sound quality below sets how much of it); modelled ones need no download."}</p>
+        <p className="field-hint">{he ? "הכלי שמנגן בכל התרגילים. כלים מוקלטים נטענים פעם אחת ונשמרים במכשיר (פסנתר הכנף בפירוט מלא: עד כ־47MB, ברקע — ״איכות הצליל״ למטה קובעת כמה ממנו); הממודלים לא צריכים הורדה." : "The instrument for every exercise. Recorded ones load once and stay on the device (the full grand: up to about 47 MB, in the background — Sound quality below sets how much of it); modeled ones need no download."}</p>
         {SOUND_GROUPS.map((g) => (
           <div key={g.id} className="sound-group" role="radiogroup" aria-label={g.name[lang]}>
             <h3 className="sound-group-h">{g.name[lang]}</h3>
@@ -1296,7 +1296,7 @@ function SoundSetting({ t, s, onChange }: { t: Strings; s: Settings; onChange: (
               {what}: <span dir="ltr">{who}</span>
             </li>
           ))}
-          <li>{he ? 'האורגן והפסנתר החשמלי ממודלים באפליקציה. כל הדגימות נערכו וקודדו מחדש.' : 'The organ and the tine piano are modelled in the app. All samples trimmed and re-encoded.'}</li>
+          <li>{he ? 'האורגן והפסנתר החשמלי ממודלים באפליקציה. כל הדגימות נערכו וקודדו מחדש.' : 'The organ and the tine piano are modeled in the app. All samples trimmed and re-encoded.'}</li>
         </ul>
         <ScoreCredits he={he} />
       </section>

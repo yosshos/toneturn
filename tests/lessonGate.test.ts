@@ -28,7 +28,7 @@ describe('the lesson rule (LessonGate)', () => {
     const en = render(true, 'en');
     expect(en).toContain('data-lesson-gate="known"');
     expect(en).toContain('Known from your playing');
-    expect(en).toMatch(/data-gate-primary="true"[^>]*><span class="k-btn-l">Practise</);
+    expect(en).toMatch(/data-gate-primary="true"[^>]*><span class="k-btn-l">Practice</);
     expect(en).toMatch(/data-gate-alt="true"[^>]*><span class="k-btn-l">Open the lesson anyway</);
     const he = render(true, 'he');
     expect(he).toContain('מוכר מהנגינה');

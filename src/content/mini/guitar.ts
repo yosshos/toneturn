@@ -105,7 +105,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([43, 53, 59], 0.3), rest(0.2), chord([43, 53, 59], 0.3), rest(0.2), chord([43, 53, 59], 0.3)],
       },
       {
-        say: { en: 'Drop-2: take a close four-note chord and drop its second voice from the top an octave. On the guitar it fits four neighbouring strings.', he: 'דרופ 2: לוקחים אקורד צפוף של ארבעה צלילים ומורידים אוקטבה את הקול השני מלמעלה. בגיטרה הוא נכנס בארבעה מיתרים שכנים.' },
+        say: { en: 'Drop-2: take a close four-note chord and drop its second voice from the top an octave. On the guitar it fits four neighboring strings.', he: 'דרופ 2: לוקחים אקורד צפוף של ארבעה צלילים ומורידים אוקטבה את הקול השני מלמעלה. בגיטרה הוא נכנס בארבעה מיתרים שכנים.' },
         play: [chord([60, 64, 67, 71], 1), chord([55, 60, 64, 71], 1)],
       },
       {

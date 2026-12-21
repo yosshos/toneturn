@@ -717,7 +717,7 @@ const B_KIND_T: Record<BKind, (p: number) => T2> = {
   one: (p) => t(`the ${VOICE_T[p].en} borrows a step down and returns`, `ה${VOICE_T[p].he} שואל צעד למטה וחוזר`),
   two: (p) => t(`${VOICE_T[p].en} and ${VOICE_T[p + 1].en} borrow together and return`, `${VOICE_T[p].he} ו${VOICE_T[p + 1].he} שואלים יחד וחוזרים`),
   three: (p) => t(`three voices borrow, the ${VOICE_T[p].en} holds`, `שלושה קולות שואלים, ה${VOICE_T[p].he} מחזיק`),
-  root: () => t('the dominant root borrowed into the diminished (a maj7 colour)', 'שורש הדומיננט מושאל אל המוקטן (צבע של maj7)'),
+  root: () => t('the dominant root borrowed into the diminished (a maj7 color)', 'שורש הדומיננט מושאל אל המוקטן (צבע של maj7)'),
   chord: (p) => t(`the ${VOICE_T[p].en} borrows from the chord above and returns`, `ה${VOICE_T[p].he} שואל מהאקורד שמעל וחוזר`),
   out: (p) => t(`the ${VOICE_T[p].en} borrows from another diminished (a half step outside) and returns`, `ה${VOICE_T[p].he} שואל ממוקטן אחר (חצי טון מחוץ לסולם) וחוזר`),
   scale: (p) => t(`the ${VOICE_T[p].en} passes through the scale and returns`, `ה${VOICE_T[p].he} עובר דרך הסולם וחוזר`),
@@ -1609,7 +1609,7 @@ function elevatorEvents(tonic: number, sc: HScale, s: number): HEv[] {
 
 const NAMED_T = {
   first: t('the first movement: m6 → °7 → 7 → 6, one note down a half step at a time', 'התנועה הראשונה: m6 ← °7 ← 7 ← 6, צליל אחד יורד חצי טון בכל פעם'),
-  next: t('the next move: raise two neighbouring dim notes, return, lower them — round all four pairs', 'המהלך הבא: מעלים שני צלילי מוקטן שכנים, חוזרים, מורידים אותם — בכל ארבעת הזוגות'),
+  next: t('the next move: raise two neighboring dim notes, return, lower them — round all four pairs', 'המהלך הבא: מעלים שני צלילי מוקטן שכנים, חוזרים, מורידים אותם — בכל ארבעת הזוגות'),
   mmm: t('major – minor – minor/6, the bass down by half steps', 'מז׳ור – מינור – מינור/6, הבס יורד בחצאי טונים'),
 };
 

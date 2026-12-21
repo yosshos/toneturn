@@ -18,7 +18,7 @@ const S = {
   recent: { en: 'Recent', he: 'לאחרונה' },
   next: { en: 'Next up', he: 'הבאים בתור' },
   empty: { en: 'Your first badges come with your first exercises.', he: 'התגים הראשונים מגיעים עם התרגילים הראשונים.' },
-  start: { en: 'Start practising', he: 'להתחיל לתרגל' },
+  start: { en: 'Start practicing', he: 'להתחיל לתרגל' },
   thisCourse: { en: 'This course', he: 'הקורס הזה' },
   allCourses: { en: 'All courses', he: 'כל הקורסים' },
   share: { en: 'Share', he: 'שיתוף' },

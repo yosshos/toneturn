@@ -64,7 +64,7 @@ export const PHRASE_BAND_NAME: Record<PhraseBand, T2> = {
 };
 export const NOTE_BAND_NAME: Record<NoteBand, T2> = {
   bland: { en: 'bland', he: 'תפל' },
-  colourful: { en: 'colourful', he: 'צבעוני' },
+  colourful: { en: 'colorful', he: 'צבעוני' },
   arbitrary: { en: 'arbitrary', he: 'שרירותי' },
 };
 
@@ -73,7 +73,7 @@ const TIPS: Record<string, T2> = {
   random: { en: 'Fewer, longer phrases: hear the idea first, start it with a pickup, land it on the form.', he: 'פחות משפטים וארוכים יותר: לשמוע את הרעיון קודם, להתחיל באנקרוזה, לנחות על הצורה.' },
   organized: { en: 'Good phrases. Vary where they start and how long they run.', he: 'משפטים טובים. לגוון איפה הם מתחילים וכמה הם נמשכים.' },
   varied: { en: 'Organized and varied phrasing.', he: 'משפטים מאורגנים ומגוונים.' },
-  bland: { en: 'Add colour: chromatic neighbours around the arpeggio.', he: 'להוסיף צבע: שכנים כרומטיים סביב הארפג׳.' },
+  bland: { en: 'Add color: chromatic neighbors around the arpeggio.', he: 'להוסיף צבע: שכנים כרומטיים סביב הארפג׳.' },
   arbitrary: { en: 'Aim at chord tones: arpeggios first, then fill them in with the scale.', he: 'לכוון לצלילי אקורד: קודם ארפג׳ים, ואז למלא אותם בסולם.' },
 };
 

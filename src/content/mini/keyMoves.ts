@@ -95,14 +95,14 @@ export const LESSONS: MiniLesson[] = [
     id: 'key-centres',
     area: 'harmony',
     emoji: 'K',
-    title: { en: 'Hearing key centres', he: 'לשמוע מרכזים טונליים' },
+    title: { en: 'Hearing key centers', he: 'לשמוע מרכזים טונליים' },
     takeaway: {
       en: 'Keep the first tonic in your ear. Each new I is a distance from it: a half step, a minor or major third, a tritone, a whole step.',
       he: 'שמרו את הטוניקה הראשונה באוזן. כל I חדש נמצא במרחק ממנה: חצי טון, טרצה קטנה או גדולה, טריטון, טון.',
     },
     steps: [
       {
-        say: { en: 'Standards move through key centres, each with its own ii–V–I. To follow them, sing the first tonic and hold it in your ear.', he: 'סטנדרטים עוברים בין מרכזים טונליים, לכל אחד ii–V–I משלו. כדי לעקוב, שירו את הטוניקה הראשונה והחזיקו אותה באוזן.' },
+        say: { en: 'Standards move through key centers, each with its own ii–V–I. To follow them, sing the first tonic and hold it in your ear.', he: 'סטנדרטים עוברים בין מרכזים טונליים, לכל אחד ii–V–I משלו. כדי לעקוב, שירו את הטוניקה הראשונה והחזיקו אותה באוזן.' },
         play: playKChords(iiVMove(0, 3).chords),
         show: { text: { en: 'C → E♭', he: 'C → E♭' } },
       },
@@ -122,7 +122,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'C → G♭: 6', he: 'C → G♭: ‎6' } },
       },
       {
-        say: { en: 'A tune with three centres, down a whole step each time, like Tune Up: D, C, B♭. Your turn.', he: 'שיר עם שלושה מרכזים, כל פעם טון למטה, כמו Tune Up: רה, דו, סי במול. תורכם.' },
+        say: { en: 'A tune with three centers, down a whole step each time, like Tune Up: D, C, B♭. Your turn.', he: 'שיר עם שלושה מרכזים, כל פעם טון למטה, כמו Tune Up: רה, דו, סי במול. תורכם.' },
         play: playKChords([...iiVMove(2, 0).chords, ...iiVMove(0, 10).chords.slice(1)], 0.26),
         show: { text: { en: 'D → C → B♭', he: 'D → C → B♭' } },
       },
@@ -137,7 +137,7 @@ export const LESSONS: MiniLesson[] = [
         say: { en: 'Name the distance, then the key. From C, up a minor third is E♭, down a major third is A♭, down a whole step is B♭.', he: 'קודם נותנים שם למרחק, אחר כך לסולם. מדו, טרצה קטנה למעלה היא מי במול, טרצה גדולה למטה היא לה במול, טון למטה הוא סי במול.' },
       },
       {
-        say: { en: 'Common shapes in standards: down whole steps, as in Tune Up; a bridge a major third away; Coltrane’s centres a major third apart, round the circle in three.', he: 'צורות נפוצות בסטנדרטים: טונים למטה, כמו ב־Tune Up; גשר במרחק טרצה גדולה; המרכזים של קולטריין במרחק טרצה גדולה, שלושה סביב המעגל.' },
+        say: { en: 'Common shapes in standards: down whole steps, as in Tune Up; a bridge a major third away; Coltrane’s centers a major third apart, round the circle in three.', he: 'צורות נפוצות בסטנדרטים: טונים למטה, כמו ב־Tune Up; גשר במרחק טרצה גדולה; המרכזים של קולטריין במרחק טרצה גדולה, שלושה סביב המעגל.' },
         play: playKChords([...iiVMove(0, 4).chords, ...iiVMove(4, 8).chords.slice(1)], 0.24),
         show: { text: { en: 'C → E → A♭', he: 'C → E → A♭' } },
       },
@@ -145,10 +145,10 @@ export const LESSONS: MiniLesson[] = [
         say: { en: 'Common mistake: hearing the ii chord as the new tonic. Wait for the V7 to land; the chord it resolves to is home.', he: 'טעות נפוצה: לשמוע את אקורד ה־ii כטוניקה החדשה. חכו שה־V7 ינחת; האקורד שאליו הוא נפתר הוא הבית.' },
       },
       {
-        say: { en: 'Practice: play a standard’s changes slowly and say each key centre aloud as it arrives. Then sing each new tonic over its chord, and check it on the keys.', he: 'תרגול: נגנו לאט את ההרמוניה של סטנדרט ואמרו בקול כל מרכז טונלי כשהוא מגיע. אחר כך שירו כל טוניקה חדשה מעל האקורד שלה, ובדקו אותה על הקלידים.' },
+        say: { en: 'Practice: play a standard’s changes slowly and say each key center aloud as it arrives. Then sing each new tonic over its chord, and check it on the keys.', he: 'תרגול: נגנו לאט את ההרמוניה של סטנדרט ואמרו בקול כל מרכז טונלי כשהוא מגיע. אחר כך שירו כל טוניקה חדשה מעל האקורד שלה, ובדקו אותה על הקלידים.' },
       },
       {
-        say: { en: 'To keep: one tonic in the ear, count to the next, name it. Every centre is a distance from the one before.', he: 'מה לזכור: טוניקה אחת באוזן, סופרים עד הבאה, נותנים שם. כל מרכז הוא מרחק מזה שלפניו.' },
+        say: { en: 'To keep: one tonic in the ear, count to the next, name it. Every center is a distance from the one before.', he: 'מה לזכור: טוניקה אחת באוזן, סופרים עד הבאה, נותנים שם. כל מרכז הוא מרחק מזה שלפניו.' },
       },
     ],
   },

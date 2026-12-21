@@ -89,7 +89,7 @@ test('piece coach: Minuet in G on the tempo ladder — takes, feedback, pause, s
   ], sumShot);
   judge('S-146', [[`the summary shows +N XP and the day streak`, /\+\d+ XP/.test(sum) && /day \d+|\d+ days?/i.test(sum)]], sumShot);
   judge('S-147', [[`the summary fits one phone screen (overflow: ${sumFit.join('; ') || 'none'})`, sumFit.length === 0]], sumShot);
-  judge('S-142', [[`a weak bar is listed with "Practise these" after the wrong-note take`, /Practi[sc]e these/i.test(sum)]], sumShot);
+  judge('S-142', [[`a weak bar is listed with "Practice these" after the wrong-note take`, /Practi[sc]e these/i.test(sum)]], sumShot);
   judge('S-143', [['"next time" names the next task', /next time|tomorrow/i.test(sum)]], sumShot);
   const cleanN = Number((sum.match(/(\d+) clean/) ?? ['', '-1'])[1]);
   judge('L-144 (piece)', [[`a take with a wrong note is not counted clean in the summary (${res.length} takes, take 2 had 1 wrong note: "${res[1]?.line ?? ''}"; summary says ${cleanN} clean)`, cleanN >= 0 && cleanN < res.length]], sumShot);
@@ -120,7 +120,7 @@ test('piece coach: Minuet in G on the tempo ladder — takes, feedback, pause, s
 
 test('manual piece-coach rows', async () => {
   manual('L-071', 'Process rule (one shared coach engine): fix a cursor bug once and check it in the key session, drills and the piece coach.');
-  manual('L-073, S-149, S-150', 'Practise the same piece on 2 consecutive days (≥5 active min or one clean take each day): the summary says "Day 2 in a row" and the library card shows a quiet "2 days".');
+  manual('L-073, S-149, S-150', 'Practice the same piece on 2 consecutive days (≥5 active min or one clean take each day): the summary says "Day 2 in a row" and the library card shows a quiet "2 days".');
   manual('L-076, S-145', 'Microphone only: a piece-coach round must work, and the summary makes no note-accuracy claims (no accuracy %, no wrong counts).');
   manual('L-077', 'Deep into a piece (bars 9–16 on the ladder): the coach does not jump back to bars 1–4 untimed without a reason line.');
   manual('L-082', 'A jazz standard: buttons to a reference recording on Spotify and YouTube, ideally in the default key.');

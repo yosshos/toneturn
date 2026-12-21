@@ -180,7 +180,7 @@ export function HeatGrid({ rows, cols, cell, color, lang, label }: { rows: { id:
         ))}
       </div>
       <div className="pt-hovertable" role="status">
-        {hover ? hover : <small>{lang === 'he' ? 'כהה יותר = יותר צלילי צבע' : 'Darker = more colour notes'}</small>}
+        {hover ? hover : <small>{lang === 'he' ? 'כהה יותר = יותר צלילי צבע' : 'Darker = more color notes'}</small>}
       </div>
     </div>
   );

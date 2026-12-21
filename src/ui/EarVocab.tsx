@@ -47,7 +47,7 @@ const TX = {
     mixedEar: 'This time by ear.', mixedPage: 'This time from the page.',
     another: 'Another pair', start: 'Start', inKey: 'in', there: 'There', listenA: 'Hear the lick', again: 'Again', next: 'Another lick',
     found: 'Found it', missed: 'Not found', wrongTaps: 'taps elsewhere', heardIn: 'Heard in', playIn: 'play it in', findWhich: 'Find:',
-    known: 'recognised', part: 'Part',
+    known: 'recognized', part: 'Part',
   },
   he: {
     sentence: 'המשפט המשולב', find: 'מצאו את הליק', transpose: 'העברת סולם בשמיעה',

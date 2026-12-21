@@ -263,8 +263,8 @@ export function runCoach(mod: CoachMod, profile: Profile, seed: number, o: { ses
         // SPEC-PRACTICE-LOOP P6: every take named in the loop's words (labels only)
         const dec = drillDecision(t);
         LOOP_STATES.set(dec.state, (LOOP_STATES.get(dec.state) ?? 0) + 1);
-        if ((t.challenge || t.follow) && dec.state !== 'challenge') LOOP_BAD.push(`a challenge take labelled ${dec.state}`);
-        if (t.stage && dec.state !== 'meet') LOOP_BAD.push(`an untimed stage labelled ${dec.state}`);
+        if ((t.challenge || t.follow) && dec.state !== 'challenge') LOOP_BAD.push(`a challenge take labeled ${dec.state}`);
+        if (t.stage && dec.state !== 'meet') LOOP_BAD.push(`an untimed stage labeled ${dec.state}`);
         const d = t.drill;
         const ownBefore = ow ? { st: items[d.itemId] ? { ...items[d.itemId] } : null, passed: c.ks?.passed.length ?? 0, promoted: c.promoted, level: t.level.id } : null;
         const free = t.stage === 'free';

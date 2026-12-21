@@ -65,7 +65,7 @@ export const LESSONS: MiniLesson[] = [
         say: { en: 'A common mistake is to run the six notes as a scale all the time. Keep the two shapes audible: three notes, then three.', he: 'טעות נפוצה היא לרוץ על שישת הצלילים כמו סולם כל הזמן. שומרים ששתי הצורות יישמעו: שלושה צלילים, ואז שלושה.' },
       },
       {
-        say: { en: 'To keep: two triads, six notes, one tone left out. That tone names the colour.', he: 'מה לזכור: שני משולשים, שישה צלילים, צליל אחד בחוץ. הצליל הזה נותן לצבע את שמו.' },
+        say: { en: 'To keep: two triads, six notes, one tone left out. That tone names the color.', he: 'מה לזכור: שני משולשים, שישה צלילים, צליל אחד בחוץ. הצליל הזה נותן לצבע את שמו.' },
         show: { text: { en: 'two triads = scale − 1', he: 'שני משולשים = סולם פחות 1' } },
       },
     ],
@@ -87,7 +87,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([57, 60, 65], 0.6), chord([59, 62, 67], 0.6), chord([60, 65, 69], 0.6), chord([62, 67, 71], 0.6)],
       },
       {
-        say: { en: 'On bass the pair is an arpeggio: F A C, G B D, over the D minor vamp. It outlines the colour without a chord.', he: 'בבס הזוג הוא ארפג׳יו: פה לה דו, סול סי רה, מעל וואמפ של רה מינור. הוא מצייר את הצבע בלי אקורד.' },
+        say: { en: 'On bass the pair is an arpeggio: F A C, G B D, over the D minor vamp. It outlines the color without a chord.', he: 'בבס הזוג הוא ארפג׳יו: פה לה דו, סול סי רה, מעל וואמפ של רה מינור. הוא מצייר את הצבע בלי אקורד.' },
         play: [notes([41, 45, 48, 43, 47, 50], 0.3)],
       },
       {
@@ -112,7 +112,7 @@ export const LESSONS: MiniLesson[] = [
         play: [notes([53, 55, 57, 59, 60, 62, 65, 67, 69, 71, 72, 74], 0.22)],
       },
       {
-        say: { en: 'On bass, change the pair with each chord: over D minor 7 F and G, over G7 the pair of its colour, over C major 7 its own. The line outlines the harmony by itself.', he: 'בבס מחליפים זוג עם כל אקורד: מעל רה מינור 7 פה וסול, מעל G7 הזוג של הצבע שלו, מעל Cmaj7 הזוג שלו. הקו מצייר את ההרמוניה בעצמו.' },
+        say: { en: 'On bass, change the pair with each chord: over D minor 7 F and G, over G7 the pair of its color, over C major 7 its own. The line outlines the harmony by itself.', he: 'בבס מחליפים זוג עם כל אקורד: מעל רה מינור 7 פה וסול, מעל G7 הזוג של הצבע שלו, מעל Cmaj7 הזוג שלו. הקו מצייר את ההרמוניה בעצמו.' },
       },
       {
         say: { en: 'Advanced: slide the pair a half step up for one bar, then back. It sounds outside, then resolves inside.', he: 'מתקדם: מזיזים את הזוג חצי טון למעלה לתיבה אחת, ואז חוזרים. זה נשמע בחוץ, ואז נפתר פנימה.' },

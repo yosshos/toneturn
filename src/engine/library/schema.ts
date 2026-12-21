@@ -234,7 +234,7 @@ export interface RightsCheck {
 export function rightsCheck(m: Pick<LibraryMeta, 'id' | 'published' | 'publishedBasis' | 'composerDied' | 'sourceUrl' | 'licence' | 'attribution'>, year = new Date().getFullYear()): RightsCheck {
   const errors: string[] = [];
   const licence = licenceOf(m.licence ?? '');
-  if (!licence) errors.push(`licence "${m.licence}" is not allowed (only Public Domain, CC0, CC BY)`);
+  if (!licence) errors.push(`license "${m.licence}" is not allowed (only Public Domain, CC0, CC BY)`);
   if (licence === 'CC-BY' && !m.attribution?.trim()) errors.push('CC BY needs its attribution text');
   if (!Number.isInteger(m.published) || m.published < 1500) errors.push('publication year missing');
   else if (m.published > year - RIGHTS_US_YEARS) errors.push(`published ${m.published}: not public domain in the US before ${m.published + RIGHTS_US_YEARS}`);
@@ -252,7 +252,7 @@ export function metaErrors(m: LibraryMeta): string[] {
   if (!m.title?.en || !m.title?.he) e.push('title en + he');
   if (!m.composer?.en || !m.composer?.he) e.push('composer en + he');
   if (!m.composerKey) e.push('composerKey');
-  if (!m.catalogue) e.push('catalogue number');
+  if (!m.catalogue) e.push('catalog number');
   if (!Number.isInteger(m.level) || m.level < 0 || m.level > 8) e.push('level 0–8');
   if (!m.technique?.length || m.technique.some((t) => !(TECHNIQUE_TAGS as readonly string[]).includes(t))) e.push('technique tags');
   if (!['unchecked', 'checked', 'fingered'].includes(m.qa)) e.push('qa status');

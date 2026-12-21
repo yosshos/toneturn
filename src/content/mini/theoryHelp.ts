@@ -135,7 +135,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([53, 60], 1), chord([53, 59], 1), chord([51, 59], 1.4)],
       },
       {
-        say: { en: 'In the exercise: play the minor ii–V–i in each key of the drill, and hear the darker colour at every chord.', he: 'בתרגיל: נגנו את ה־ii–V–i המינורי בכל סולם של התרגיל, ושמעו את הצבע הכהה יותר בכל אקורד.' },
+        say: { en: 'In the exercise: play the minor ii–V–i in each key of the drill, and hear the darker color at every chord.', he: 'בתרגיל: נגנו את ה־ii–V–i המינורי בכל סולם של התרגיל, ושמעו את הצבע הכהה יותר בכל אקורד.' },
       },
     ],
     more: [
@@ -217,7 +217,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([53, 59, 63, 67, 70], 1.4), chord([52, 59, 62, 67], 1.6)],
       },
       {
-        say: { en: 'A D flat major triad over the same 3rd and 7th gives the flat 5, the flat 7 and the flat 9: another altered colour.', he: 'משולש רה♭ מז׳ור מעל אותן טרצה וספטימה נותן את ה־♭5, ה־♭7 וה־♭9: עוד צבע אלטרד.' },
+        say: { en: 'A D flat major triad over the same 3rd and 7th gives the flat 5, the flat 7 and the flat 9: another altered color.', he: 'משולש רה♭ מז׳ור מעל אותן טרצה וספטימה נותן את ה־♭5, ה־♭7 וה־♭9: עוד צבע אלטרד.' },
       },
       {
         say: { en: 'The tritone link: G altered has the same notes as D flat lydian dominant. G7 altered and D flat 7 sharp 11 share their sound.', he: 'הקשר לטריטון: לסול אלטרד אותם צלילים כמו לרה♭ לידי דומיננטי. ‏G7 אלטרד ו־D♭7♯11 חולקים צליל.' },
@@ -306,7 +306,7 @@ export const LESSONS: MiniLesson[] = [
         say: { en: 'Mode 7, from B: the altered scale, also called super locrian. B, C, D, E flat, F, G, A. Every tension altered, for 7alt.', he: 'מודוס 7, מסי: הסולם האלטרד, שנקרא גם סופר־לוקרי. סי, דו, רה, מי♭, פה, סול, לה. כל המתחים משתנים, ל־7alt.' },
       },
       {
-        say: { en: 'Practise each mode as itself: its root, a chord on it, then the scale up and down. Then play two modes back to back and hear the one note that changes.', he: 'תרגלו כל מודוס כשלעצמו: השורש שלו, אקורד עליו, ואז הסולם בעלייה ובירידה. אחר כך נגנו שני מודוסים זה אחר זה ושמעו את הצליל היחיד שמשתנה.' },
+        say: { en: 'Practice each mode as itself: its root, a chord on it, then the scale up and down. Then play two modes back to back and hear the one note that changes.', he: 'תרגלו כל מודוס כשלעצמו: השורש שלו, אקורד עליו, ואז הסולם בעלייה ובירידה. אחר כך נגנו שני מודוסים זה אחר זה ושמעו את הצליל היחיד שמשתנה.' },
       },
       {
         say: { en: 'To keep: one scale, seven homes. Mode 4 for 7 sharp 11, mode 6 for half-diminished, mode 7 for 7alt, mode 1 for the minor tonic.', he: 'מה לזכור: סולם אחד, שבעה בתים. מודוס 4 ל־7♯11, מודוס 6 לחצי־מוקטן, מודוס 7 ל־7alt, מודוס 1 לטוניקה המינורית.' },
@@ -379,7 +379,7 @@ export const LESSONS: MiniLesson[] = [
         say: { en: 'Mode 7, from B: altered double-flat 7, also called ultralocrian. B, C, D, E flat, F, G, A flat. Its chord is the diminished 7th, B, D, F, A flat.', he: 'מודוס 7, מסי: אלטרד עם 7 מונמכת פעמיים, שנקרא גם אולטרה־לוקרי. סי, דו, רה, מי♭, פה, סול, לה♭. האקורד שלו הוא הספטאקורד המוקטן, סי, רה, פה, לה♭.' },
       },
       {
-        say: { en: 'How to hear the modes: find the augmented 2nd, the step of three half steps from A flat to B. In each mode it sits somewhere else, and gives the mode its colour.', he: 'איך שומעים את המודוסים: מוצאים את הסקונדה המוגדלת, הצעד של שלושה חצאי טונים מלה♭ לסי. בכל מודוס היא יושבת במקום אחר, ונותנת למודוס את הצבע שלו.' },
+        say: { en: 'How to hear the modes: find the augmented 2nd, the step of three half steps from A flat to B. In each mode it sits somewhere else, and gives the mode its color.', he: 'איך שומעים את המודוסים: מוצאים את הסקונדה המוגדלת, הצעד של שלושה חצאי טונים מלה♭ לסי. בכל מודוס היא יושבת במקום אחר, ונותנת למודוס את הצבע שלו.' },
       },
       {
         say: { en: 'To keep: one scale, seven homes. Mode 5 for V7 flat 9 in minor, mode 2 for half-diminished, mode 7 for the diminished chord, mode 1 for the minor tonic.', he: 'מה לזכור: סולם אחד, שבעה בתים. מודוס 5 ל־V7♭9 במינור, מודוס 2 לחצי־מוקטן, מודוס 7 לאקורד המוקטן, מודוס 1 לטוניקה המינורית.' },
@@ -510,7 +510,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([44, 60, 63, 66]), chord([43, 60, 63, 67]), chord([43, 59, 62, 67]), chord([36, 60, 63, 67], 1.5)],
       },
       {
-        say: { en: 'The French sixth, A flat, C, D, F sharp, holds two tritones: A flat to D and C to F sharp. That gives it its whole-tone colour.', he: 'הסקסטה הצרפתית, לה♭, דו, רה, פה♯, מחזיקה שני טריטונים: לה♭ עם רה ודו עם פה♯. זה נותן לה את הצבע של סולם הטונים השלמים.' },
+        say: { en: 'The French sixth, A flat, C, D, F sharp, holds two tritones: A flat to D and C to F sharp. That gives it its whole-tone color.', he: 'הסקסטה הצרפתית, לה♭, דו, רה, פה♯, מחזיקה שני טריטונים: לה♭ עם רה ודו עם פה♯. זה נותן לה את הצבע של סולם הטונים השלמים.' },
       },
       {
         say: { en: 'In jazz the German sixth returns as a dominant: A flat 7 going to G is the tritone substitute of D7, the V of V.', he: 'בג׳אז הסקסטה הגרמנית חוזרת כדומיננטה: A♭7 שהולך אל G הוא תחליף הטריטון של D7, ה־V של V.' },
@@ -579,7 +579,7 @@ export const LESSONS: MiniLesson[] = [
         say: { en: 'In the ii–V–I level the Barron shape sits on the ii; the V and the I take two-handed voicings of their own.', he: 'בשלב ה־ii–V–I צורת הבארון יושבת על ה־ii; ה־V וה־I מקבלים קולות של שתי ידיים משלהם.' },
       },
       {
-        say: { en: 'Practise one minor chord at a time round the circle of fifths, slowly, both hands landing together and keeping the shape exact.', he: 'תרגלו אקורד מינורי אחד בכל פעם במעגל הקווינטות, לאט, כששתי הידיים נוחתות יחד ושומרות על הצורה מדויקת.' },
+        say: { en: 'Practice one minor chord at a time round the circle of fifths, slowly, both hands landing together and keeping the shape exact.', he: 'תרגלו אקורד מינורי אחד בכל פעם במעגל הקווינטות, לאט, כששתי הידיים נוחתות יחד ושומרות על הצורה מדויקת.' },
       },
       {
         say: { en: 'To keep: left hand 1, 5, 9; right hand flat 3, flat 7, 11; fifths in each hand, a half step between them.', he: 'מה לזכור: יד שמאל 1, 5, 9; יד ימין ♭3, ‏♭7, ‏11; קווינטות בכל יד, וחצי טון ביניהן.' },

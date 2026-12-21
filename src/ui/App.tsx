@@ -6029,7 +6029,7 @@ export function App() {
         </span>
         <span className="in-entry-text">
           <b>{s.uiLang === 'he' ? 'רישום אימון מחוץ לאפליקציה' : 'Log practice away from the app'}</b>
-          <small>{s.uiLang === 'he' ? 'דקות, מה תרגלתם, הערה' : 'Minutes, what you practised, a note'}</small>
+          <small>{s.uiLang === 'he' ? 'דקות, מה תרגלתם, הערה' : 'Minutes, what you practiced, a note'}</small>
         </span>
         <span aria-hidden="true">
           <Icon k="plus" size={16} />

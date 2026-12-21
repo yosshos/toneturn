@@ -93,7 +93,7 @@ test('by topic (scales): twelve hands-free takes — spiral rotation, briefs, co
   manual('S-009', 'Pass the probe for C major 3rds; open G major: the 3rds rung opens with the probe at comfort and skips RH / LH on a clean take.');
   manual('S-015', 'Inside a key the coach prefers never-touched rungs, then the lowest share of target, then longest ago — never the rung just passed. Watch the rung order over a 20-min session.');
   manual('L-010', 'When the session time runs out mid-climb: no "session over, we\'ll return" followed by the same item, and no "raise tempo" followed by a sudden switch.');
-  manual('L-011', 'Practise 2× the planned time on Monday; Tuesday\'s plan rebalances areas toward the target mix and never caps more practice.');
+  manual('L-011', 'Practice 2× the planned time on Monday; Tuesday\'s plan rebalances areas toward the target mix and never caps more practice.');
   manual('L-006', 'The daily workout introducing chord progressions for the first time: the first item is a plain progression (no extensions, no tritone sub, slow).');
   manual('L-005', 'Daily workout / key session order: scale before its arpeggio, modes after major, plain ii–V–I before its tritone-sub version.');
   manual('L-008, S-029, S-063', 'With C major weak (seed low clean tempo) and other keys strong, "Focus on weak keys" on: today\'s key workout and the topic order serve C first; weak keys highlighted on the 12-key map.');

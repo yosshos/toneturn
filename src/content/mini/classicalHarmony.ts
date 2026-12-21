@@ -154,7 +154,7 @@ export const LESSONS: MiniLesson[] = [
         say: { en: 'To spell a secondary dominant, find the root of the chord it points at and go up a perfect fifth: the target ii is D, so its dominant is A7; the target vi is A, so its dominant is E7. The dominant of V is D7, the dominant of IV is C7.', he: 'כדי לכתוב דומיננטה משנית, מוצאים את השורש של האקורד שהיא מצביעה עליו ועולים קווינטה זכה: היעד ii הוא רה, ולכן הדומיננטה שלו היא A7; היעד vi הוא לה, ולכן הדומיננטה שלו היא E7. הדומיננטה של V היא D7, הדומיננטה של IV היא C7.' },
       },
       {
-        say: { en: 'A secondary dominant colours a chord for a moment. It is a tonicization, not a modulation: the key changes only if the new chord is confirmed by a cadence and the music stays there.', he: 'דומיננטה משנית צובעת אקורד לרגע. זו טוניקיזציה ולא מודולציה: הסולם משתנה רק אם האקורד החדש מאושר בקדנצה והמוזיקה נשארת שם.' },
+        say: { en: 'A secondary dominant colors a chord for a moment. It is a tonicization, not a modulation: the key changes only if the new chord is confirmed by a cadence and the music stays there.', he: 'דומיננטה משנית צובעת אקורד לרגע. זו טוניקיזציה ולא מודולציה: הסולם משתנה רק אם האקורד החדש מאושר בקדנצה והמוזיקה נשארת שם.' },
       },
       {
         say: { en: 'Here E7 points at A minor and rests there: the leading tone G sharp rises to A, the 7th D falls to C. For a moment A minor sounds like home, and then C major returns.', he: 'כאן E7 מצביע על לה מינור ונח שם: הצליל המוביל סול♯ עולה ללה, והספטימה רה יורדת לדו. לרגע לה מינור נשמע כבית, ואז דו מז׳ור חוזר.' },
@@ -178,13 +178,13 @@ export const LESSONS: MiniLesson[] = [
     emoji: 'dim7',
     title: { en: 'The diminished seventh: passing, common-tone and pivot', he: 'הספטאקורד המוקטן: עובר, צליל משותף וציר' },
     takeaway: {
-      en: 'A diminished seventh is a stack of minor thirds, so any of its four notes can be read as the root. It resolves up a half step to four different tonics, it links neighbouring chords chromatically, and a common-tone version decorates a chord and keeps one note.',
+      en: 'A diminished seventh is a stack of minor thirds, so any of its four notes can be read as the root. It resolves up a half step to four different tonics, it links neighboring chords chromatically, and a common-tone version decorates a chord and keeps one note.',
       he: 'ספטאקורד מוקטן הוא ערימה של טרצות קטנות, ולכן אפשר לקרוא כל אחד מארבעת צלליו כשורש. הוא נפתר בחצי טון למעלה אל ארבע טוניקות שונות, מחבר אקורדים שכנים בדרך כרומטית, וגרסה עם צליל משותף מקשטת אקורד ושומרת צליל אחד.',
     },
     source: SRC,
     steps: [
       {
-        say: { en: 'C sharp, E, G, B flat: every interval between neighbours is a minor third, and the chord divides the octave into four equal parts.', he: 'דו♯, מי, סול, סי♭: כל מרווח בין שכנים הוא טרצה קטנה, והאקורד מחלק את האוקטבה לארבעה חלקים שווים.' },
+        say: { en: 'C sharp, E, G, B flat: every interval between neighbors is a minor third, and the chord divides the octave into four equal parts.', he: 'דו♯, מי, סול, סי♭: כל מרווח בין שכנים הוא טרצה קטנה, והאקורד מחלק את האוקטבה לארבעה חלקים שווים.' },
         play: [chord([49, 52, 55, 58], 1.4)],
       },
       {
@@ -206,7 +206,7 @@ export const LESSONS: MiniLesson[] = [
     ],
     more: [
       {
-        say: { en: 'Every interval between neighbours is a minor third, so the chord looks the same from any of its notes. On the piano there are only three different diminished sevenths: from C, from C sharp and from D. Every other one is one of these in a new inversion.', he: 'כל מרווח בין שכנים הוא טרצה קטנה, ולכן האקורד נראה אותו דבר מכל אחד מצלליו. בפסנתר יש רק שלושה ספטאקורדים מוקטנים שונים: מדו, מדו♯ ומרה. כל האחרים הם אחד מהם בהיפוך אחר.' },
+        say: { en: 'Every interval between neighbors is a minor third, so the chord looks the same from any of its notes. On the piano there are only three different diminished sevenths: from C, from C sharp and from D. Every other one is one of these in a new inversion.', he: 'כל מרווח בין שכנים הוא טרצה קטנה, ולכן האקורד נראה אותו דבר מכל אחד מצלליו. בפסנתר יש רק שלושה ספטאקורדים מוקטנים שונים: מדו, מדו♯ ומרה. כל האחרים הם אחד מהם בהיפוך אחר.' },
         play: [chord([48, 51, 54, 57], 1), chord([49, 52, 55, 58], 1), chord([50, 53, 56, 59], 1.3)],
       },
       {
@@ -266,7 +266,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([50, 57, 62, 65], 1), chord([36, 55, 64, 70], 1), chord([41, 53, 65, 69], 1.5)],
       },
       {
-        say: { en: 'The new key is confirmed by what it adds: the new leading tone and a cadence. One chord is not enough; if the music turns back at once, it was only a tonicization, a colour on one chord.', he: 'הסולם החדש מאושר במה שהוא מוסיף: הצליל המוביל החדש וקדנצה. אקורד אחד לא מספיק; אם המוזיקה חוזרת מיד, זו הייתה רק טוניקיזציה, צבע על אקורד אחד.' },
+        say: { en: 'The new key is confirmed by what it adds: the new leading tone and a cadence. One chord is not enough; if the music turns back at once, it was only a tonicization, a color on one chord.', he: 'הסולם החדש מאושר במה שהוא מוסיף: הצליל המוביל החדש וקדנצה. אקורד אחד לא מספיק; אם המוזיקה חוזרת מיד, זו הייתה רק טוניקיזציה, צבע על אקורד אחד.' },
       },
       {
         say: { en: 'Common mistake: choosing a pivot that is only in the old key and leaving a gap before the new key. A pivot is a chord both keys own, and it comes just before the chord that belongs only to the new key.', he: 'טעות נפוצה: לבחור ציר ששייך רק לסולם הישן ולהשאיר רווח לפני הסולם החדש. ציר הוא אקורד ששני הסולמות הם הבעלים שלו, והוא בא רגע לפני האקורד ששייך רק לסולם החדש.' },

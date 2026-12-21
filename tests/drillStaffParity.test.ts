@@ -31,7 +31,7 @@ const find = (specs: DrillSpec[], ok: (d: Drill) => boolean): Drill => {
       /* a spec that needs more context: skip */
     }
   }
-  throw new Error('no catalogue item fits');
+  throw new Error('no catalog item fits');
 };
 const offGrid = (x: number) => Math.abs(x * 4 - Math.round(x * 4)) > 1e-3;
 const triplets = find(allSpecs([keysRhythmFamily()]), (d) => d.notes.some((n) => offGrid(n.beat * drillQ(d))) && !d.ornaments?.length);
@@ -134,7 +134,7 @@ describe('drill staff parity: the take features (what ScoreView has, what the mo
     ['the take\'s result marks, per head of a chord', /data-hi/],
     ['not played: the hollow dashed head', /data-missed-head/],
     ['the key played instead, beside the written note (ghosts)', /data-played-head/],
-    ['the other hand of a one-hand step, grey', /greyHand/],
+    ['the other hand of a one-hand step, gray', /greyHand/],
     ['two voices on a staff', /markVoice2/],
     ['grace notes', /graceGroup/],
     ['ornament signs, placed clear', /placeSigns/],

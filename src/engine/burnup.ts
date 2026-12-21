@@ -112,6 +112,6 @@ export function alertsOf(snaps: Record<string, Snapshot>, today: string): Alert[
 /** The alert's one line (the teacher reads it beside the student's name). */
 export function alertLine(a: Alert, lang: 'he' | 'en', itemName: (id: string) => string = (id) => id): string {
   const he = lang === 'he';
-  if (a.kind === 'few-days') return he ? `התאמנ/ה ${countNoun(a.days, 'ימים', 'he')} מתוך ${a.of}` : `Practised ${countNoun(a.days, 'days', 'en')} out of ${a.of}`;
+  if (a.kind === 'few-days') return he ? `התאמנ/ה ${countNoun(a.days, 'ימים', 'he')} מתוך ${a.of}` : `Practiced ${countNoun(a.days, 'days', 'en')} out of ${a.of}`;
   return he ? `תקוע/ה בגבול כבר 3 אימונים: ${itemName(a.item.id)}` : `Stuck at the limit for 3 sessions: ${itemName(a.item.id)}`;
 }

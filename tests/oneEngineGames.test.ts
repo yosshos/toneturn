@@ -35,7 +35,7 @@ describe('the four take games: no lives, no 70 rule', () => {
 
 describe('every take game names its marks: one legend, in both languages, from its own cfg', () => {
   for (const f of ['HearPlay', 'WalkChanges', 'ChangeRace', 'Call5432', 'EnclosureTarget']) {
-    it(`${f} states a legend (the colours of its own board)`, () => {
+    it(`${f} states a legend (the colors of its own board)`, () => {
       const s = src(`${f}.tsx`);
       expect(s).toMatch(/legend: [A-Z_]*LEGEND/);
       expect(s).toMatch(/he: '/);

@@ -44,7 +44,7 @@ describe('every sub-area x every track (engine)', () => {
   it('no track is gated by a sub-area it can see no step in (a drill sub-area with steps, none visible to the track)', () => {
     for (const t of TRACK_IDS) for (const sub of gatingSubs(8, t)) {
       if (!stepsOf(sub).length) continue; // library content: pieces, standards, memory, études
-      expect(subHasStepsIn(sub, [t]), `${sub} gates ${t} with nothing to practise`).toBe(true);
+      expect(subHasStepsIn(sub, [t]), `${sub} gates ${t} with nothing to practice`).toBe(true);
     }
   });
 

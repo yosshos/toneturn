@@ -332,7 +332,7 @@ function genSwing(s: DrillSpec, tu: Tuning): Drill {
     case 'place': {
       // Placement against the ride, on purpose: on top (−20…−10 ms), centred (±6) or laid back (+6…+16).
       const P: [number, number][] = [[-20, -10], [-6, 6], [6, 16]];
-      const N: T2[] = [tt('On top of the beat: 10–20 ms ahead of the ride', 'על הקצה של הפעמה: 10–20 מ״ש לפני הרייד'), tt('Centred on the ride', 'במרכז הפעמה עם הרייד'), tt('Laid back: 6–16 ms behind the ride', 'מאחורי הפעמה: 6–16 מ״ש אחרי הרייד')];
+      const N: T2[] = [tt('On top of the beat: 10–20 ms ahead of the ride', 'על הקצה של הפעמה: 10–20 מ״ש לפני הרייד'), tt('Centered on the ride', 'במרכז הפעמה עם הרייד'), tt('Laid back: 6–16 ms behind the ride', 'מאחורי הפעמה: 6–16 מ״ש אחרי הרייד')];
       const cs = turn(4);
       const line = [...walkOf(tu, cs, `b-swing:place:${key}:${op}`), closeOn(tu, key, 64)];
       return out(cs, line, N[op % 3], { long: 0.85, ride: P[op % 3] });
@@ -1123,7 +1123,7 @@ export function jazzFamilies(L: LFn, fam: FamFn): GuitarFamilyDef[] {
     fam('b-swing', 'Swing time', 'זמן סווינג', [
       L('b-swing', 1, 'Long quarters', 'רבעים ארוכים', [SW('long', { perBeat: 1 })], K, [100, 160], Qn),
       L('b-swing', 2, 'On top of the beat', 'על הקצה של הפעמה', [SW('place', { perBeat: 1, option: 0 })], K, [120, 180], Qn),
-      L('b-swing', 3, 'Centred and laid back, on request', 'במרכז ומאחורי הפעמה, לפי בקשה', [SW('place', { perBeat: 1, option: 1 }), SW('place', { perBeat: 1, option: 2 })], K, [120, 180], Qn),
+      L('b-swing', 3, 'Centered and laid back, on request', 'במרכז ומאחורי הפעמה, לפי בקשה', [SW('place', { perBeat: 1, option: 1 }), SW('place', { perBeat: 1, option: 2 })], K, [120, 180], Qn),
       L('b-swing', 4, 'The drums drop out', 'התופים יוצאים', [SW('dropout', { perBeat: 1 })], K, [140, 200], Qn),
       L('b-swing', 5, 'Three choruses without drift', 'שלושה סבבים בלי לזוז בטמפו', [SW('choruses', { perBeat: 1 })], K, [160, 220], Qn),
       L('b-swing', 6, 'Up-tempo walking', 'בס מהלך בטמפו מהיר', [SW('uptempo', { perBeat: 1 }), SW('uptempo', { perBeat: 1, option: 1 })], [10, 5, 3], [220, 280], Qn),

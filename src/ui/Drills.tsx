@@ -1593,7 +1593,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
             <Tap className="coach-entry" onClick={() => gateRound('by-topic', again, () => setView({ k: 'run', queue: [], i: 0, from: view, coach: view.f, rk }), { family: view.f.id })} data-coach-open={view.f.id} data-coach-resume={again ? '1' : undefined}>
               <Icon k="play" size={20} />
               <span>
-                <b>{again ? (lang === 'he' ? 'להמשיך מאיפה שעצרתם' : 'Continue where you stopped') : lang === 'he' ? 'לתרגל' : 'Practise'}</b>
+                <b>{again ? (lang === 'he' ? 'להמשיך מאיפה שעצרתם' : 'Continue where you stopped') : lang === 'he' ? 'לתרגל' : 'Practice'}</b>
                 <small>{lang === 'he' ? 'מתחילים איפה שאתם והקושי עולה; כל נגינה ממשיכה לבד לבאה' : 'From where you are, climbing; each take flows into the next by itself'}</small>
               </span>
             </Tap>
@@ -1606,7 +1606,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
         {onPractiseThis && practiseMin ? (
           // SPEC-PRACTICE-SESSION §12: today's session on this family, at the daily length
           <Button size="sm" variant="ghost" className="practise-this" onClick={() => onPractiseThis({ kind: 'family', family: view.f.id })} data-practise-this="family">
-            {lang === 'he' ? `לתרגל את זה · ${practiseMin} דק׳` : `Practise this · ${practiseMin} min`}
+            {lang === 'he' ? `לתרגל את זה · ${practiseMin} דק׳` : `Practice this · ${practiseMin} min`}
           </Button>
         ) : null}
         <FamilyView placedState={uc?.state} row={view.row ? { sub: view.sub ?? null } : undefined} lang={lang} ds={ds} f={view.f} items={items} start={starts[view.f.id]} todayLevels={todayTopicLevels} assigned={assignedLv} pieceLevels={pieceLevels} bassTuning={bassTuning} onRun={(q, i) => setView({ k: 'run', queue: q, i, from: view })} onPage={(id, root) => setView({ k: 'keypage', root, rung: { id, wayIn: todayTopicLevels?.has(id) ? 'today' : 'practice' }, from: view })} />
@@ -5263,7 +5263,7 @@ const LT_TX = {
     placedArea: (n: number) => `Placed: Level\u00a0${n}`,
     areaStart: 'just starting',
     rep: 'Repertoire: measured by your pieces',
-    practise: 'Start practising',
+    practise: 'Start practicing',
     with: (a: string) => `with ${a}`,
     fromOther: 'from your other takes',
     ownTake: 'from your other takes + its own take',

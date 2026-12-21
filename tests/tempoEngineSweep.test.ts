@@ -45,7 +45,7 @@ const ALLOW: Record<string, { n: number; why: string }> = {
   'src/engine/analysis/keyMastery.ts': { n: 1, why: 'analysis: share of the tempo played' },
   'src/engine/clicks.ts': { n: 1, why: 'grading: tap tempo within 75 %' },
   'src/engine/transcribe.ts': { n: 1, why: 'analysis: the transcription grid reads 80 % of the tempo' },
-  'src/engine/rampLevel.ts': { n: 1, why: 'catalogue check: a drum level starts within 10 % above the previous target' },
+  'src/engine/rampLevel.ts': { n: 1, why: 'catalog check: a drum level starts within 10 % above the previous target' },
   // not tempo at all (the name matches: cents, list lengths)
   'src/engine/drills/guitarAnalyze.ts': { n: 2, why: 'not tempo: target cents' },
   'src/engine/vocalMore.ts': { n: 1, why: 'not tempo: number of targets' },

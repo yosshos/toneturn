@@ -26,7 +26,7 @@ export const PLAY_LEVELS: { en: string; he: string }[] = [
   { en: 'Open sevenths: A7 D7 E7 G7, Am7 Em7 Dm7', he: 'ספטאקורדים פתוחים: A7 D7 E7 G7, Am7 Em7 Dm7' },
   { en: 'Barre chords in every key: major and minor', he: 'אקורדי ברה בכל הסולמות: מז׳ור ומינור' },
   { en: 'Seventh chords in every key: 7, maj7, m7', he: 'ספטאקורדים בכל הסולמות: 7, maj7, m7' },
-  { en: 'Jazz colours: m7♭5, °7, sus', he: 'צבעים של ג׳אז: m7♭5, °7, sus' },
+  { en: 'Jazz colors: m7♭5, °7, sus', he: 'צבעים של ג׳אז: m7♭5, °7, sus' },
 ];
 
 export const RUSH_MS = 60_000;

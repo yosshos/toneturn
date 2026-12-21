@@ -588,7 +588,7 @@ export function roundWords(r: AreaRow['round'] | null, tier: number, lang: Lang)
   // cold + random (items not played in the last 2 hours), the same session once ready
   if (kind === 'cold-takes') return he ? `רמה ${tier} מוכנה · בדיקה של 3 דקות מאשרת אותה: 3 תרגילים שעברתם, בהגרלה, שלא ניגנתם בשעתיים האחרונות, כל אחד אחרי חימום קל.` : `Level ${tier} ready · a 3-minute check confirms it: 3 passed exercises drawn at random, none played in the last 2 hours, each after a light warm-up.`;
   // SPEC-SKILLS-FIX §3.1 rule 6: the improvisation round, 3 solos over level charts in keys never practised
-  if (kind === 'unseen-blocks') return he ? `רמה ${tier} מוכנה · בדיקה קצרה מאשרת אותה: 3 סולואים על מהלכים, בסולמות שלא תרגלתם.` : `Level ${tier} ready · a short check confirms it: 3 solos over changes, in keys you have not practised.`;
+  if (kind === 'unseen-blocks') return he ? `רמה ${tier} מוכנה · בדיקה קצרה מאשרת אותה: 3 סולואים על מהלכים, בסולמות שלא תרגלתם.` : `Level ${tier} ready · a short check confirms it: 3 solos over changes, in keys you have not practiced.`;
   if (kind === 'fresh-items') return he ? `רמה ${tier} מוכנה · בדיקה של 2 דקות מאשרת אותה: קטע חדש אחד בכל אחד מ־⁨2–3⁩ סולמות, בטמפו היעד.` : `Level ${tier} ready · a 2-minute check confirms it: one new passage in each of 2–3 keys, at the target tempo.`;
   // the Ear round (its own screen, earLevel.ts): the check is named, its content is the Ear screen's
   return he ? `רמה ${tier} מוכנה · בדיקה קצרה מאשרת אותה.` : `Level ${tier} ready · a short check confirms it.`;

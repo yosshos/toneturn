@@ -55,7 +55,7 @@ for (const lang of ['he', 'en'] as const) {
     await page.screenshot({ path: `test-results/item-piece-${lang}.png` });
   });
 
-  test(`licks (${lang}): the list shows the ladder (no stars); the lick page has the item top and "Practise"`, async ({ page }) => {
+  test(`licks (${lang}): the list shows the ladder (no stars); the lick page has the item top and "Practice"`, async ({ page }) => {
     await seed(page, lang);
     await open(page, lang, '/licks');
     const card = page.locator('[data-lick-card]').first();
