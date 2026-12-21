@@ -92,7 +92,8 @@ describe('the shared chord chart: a bar of several chords wraps, never an ellips
     expect(ccUi).toMatch(/\{m\[1\]\}\s*<wbr \/>\s*<span className="cc-q">/);
     // no rule for a chord name (the chart's or the staff's) holds an ellipsis any more
     expect(ccCss.split('\n').filter((l) => /cc-chord[^{]*\{[^}]*ellipsis/.test(l))).toEqual([]);
-    expect(ccCss).toMatch(/\.staff-chord \.cc-chord \{[^}]*overflow: visible/);
+    // (the staff's chord symbols: staff part 4 draws them in the shared staff's SVG, g[data-chord] — no box to clip them)
+    expect(ccCss).not.toMatch(/\.staff-chord\b/);
   });
 
   it('every stage chart in every key: no chord name cut, every bar within two chord lines and its row height', () => {

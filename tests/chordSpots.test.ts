@@ -87,8 +87,10 @@ describe('sweep: every chord symbol over a staff stands on its chord’s first n
         const q = piece.bars[c.bar].start + c.at;
         const b = lay[c.bar];
         const b0 = piece.bars[c.bar].start;
-        const evs = b.hands.R;
-        // as drawScore picks it: the event whose span [at, next at) holds the chord's onset
+        // as drawScore picks it: the second voice's note when only it starts on the chord (a held note in voice 1 over it),
+        // else the first voice's event whose span [at, next at) holds the chord's onset
+        const starts = (l: typeof b.hands.R | undefined) => !!l?.some((x) => x.midis.length && Math.abs(b0 + x.at - q) < 1e-6);
+        const evs = !starts(b.hands.R) && starts(b.hands2?.R) ? b.hands2!.R! : b.hands.R;
         const j = evs.findIndex((e, k) => q >= b0 + e.at - 1e-6 && q < b0 + (evs[k + 1]?.at ?? b.beats) - 1e-6);
         if (j < 0) {
           bad.push(`${d.itemId} ${c.sym}@${q}: no event`);

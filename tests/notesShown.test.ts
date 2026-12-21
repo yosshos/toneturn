@@ -136,15 +136,16 @@ describe('the switch on screen', () => {
   });
   it('the right hand is on the staff with the left-hand notes hidden, and gone from no screen', () => {
     // (the free role's model is a left-hand voicing: hidden, there is no staff; with a right hand it stays)
-    expect(view(free(), 'en', false)).not.toContain('class="drill-staff');
-    expect(view(lr(), 'en', false)).toContain('class="drill-staff');
-    expect(view(lr(), 'en', true)).toContain('class="drill-staff');
+    // (staff part 4: the take's staff is the shared one, TakeStaff)
+    expect(view(free(), 'en', false)).not.toContain('class="take-staff');
+    expect(view(lr(), 'en', false)).toContain('class="take-staff');
+    expect(view(lr(), 'en', true)).toContain('class="take-staff');
   });
   it('a step with no left hand has no switch and keeps its staff', () => {
     const d = free();
     const rh = { ...d, notes: d.notes.map((n) => ({ ...n, hand: 'R' as const })) };
     const html = view(rh, 'en', false);
     expect(html).not.toContain('data-show-notes');
-    expect(html).toContain('class="drill-staff');
+    expect(html).toContain('class="take-staff');
   });
 });

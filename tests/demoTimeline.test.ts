@@ -124,9 +124,11 @@ describe('playDrill: the events it schedules and the frames it draws read the au
     expect(eng).toMatch(/signal\?\.addEventListener\('abort', onAbort/);
     expect(eng).toMatch(/ctx\.state === 'running' && ts && /);
     expect(eng).toMatch(/return Math\.min\(ctx\.currentTime, ts\.contextTime \+/);
-    const take = readFileSync('src/ui/DrillTake.tsx', 'utf8');
-    expect(take).toMatch(/const previewing = demoSounding\.get\(\)\?\.itemId === drill\.itemId;/);
-    expect(take).toMatch(/const s0 = previewing \? .* : 0\.6;/);
+    // staff part 4: the shared staff (ScoreView) moves its box only when the cursor enters the next system — a preview's
+    // system never slides out while its last notes sound; the next system is already in view under it (two in the box)
+    const sv = readFileSync('src/ui/ScoreView.tsx', 'utf8');
+    expect(sv).toMatch(/if \(!wrap\.current \|\| c\.sys === sysRef\.current\) return;/);
+    expect(readFileSync('src/ui/DrillTake.tsx', 'utf8')).not.toMatch(/box\.scrollTop = /);
   });
   it('two overlapping previews: the first cleanup never unpins the second preview grand layers', async () => {
     vi.resetModules();

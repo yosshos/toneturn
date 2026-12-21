@@ -160,8 +160,11 @@ describe('the other hand is visual only: no take sounds the learner\'s own part 
 describe('source guard: one rule, no per-family copy', () => {
   const take = readFileSync('src/ui/DrillTake.tsx', 'utf8');
   it('the staff and the sound read the other hand through otherHand.ts, never a part check', () => {
-    expect(take).toMatch(/oneHandOf\(drill\)/);
-    expect(take).toMatch(/alongOf\(drill\)/);
+    // (staff part 4: the staff is TakeStaff over drillPiece, which reads both)
+    const dpSrc = readFileSync('src/engine/notation/drillPiece.ts', 'utf8');
+    expect(dpSrc).toMatch(/const asked = oneHandOf\(d\);/);
+    expect(dpSrc).toMatch(/alongOf\(d\)/);
+    expect(readFileSync('src/ui/TakeStaff.tsx', 'utf8')).toMatch(/alongOf\(drill\)/);
     expect(take).not.toMatch(/drill\.spec\.part === 'L' \|\| drill\.spec\.part === 'R'/);
     expect(take).not.toMatch(/alongHand: 'L' \| 'R' \| null = drill\.spec\.part/);
   });

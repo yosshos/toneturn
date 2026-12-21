@@ -1626,11 +1626,17 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
           }
           // a lead sheet's chord symbols (opts.chordRow — the one way the app writes chord symbols on a staff: reading lead
           // sheets and the improv transcript): over the top staff, on the item where each chord starts (or the item
-          // sounding there), the first voice only
-          if (opts.chordRow && hand === 'R' && stem !== -1 && piece.chords?.length) {
+          // sounding there), the first voice — or the second voice's note when only it starts on the chord (a held note in
+          // voice 1 over it: the symbol stands on the note that starts there, never on the held one before it)
+          if (opts.chordRow && hand === 'R' && piece.chords?.length && (stem !== -1 || !rest)) {
             const at0 = barStart + e.at;
             const at1 = evs[j + 1] ? barStart + evs[j + 1].at : barStart + b.beats;
-            const cs = piece.chords.filter((c) => c.bar === b.index && (piece.bars[c.bar]?.start ?? 0) + c.at >= at0 - 1e-6 && (piece.bars[c.bar]?.start ?? 0) + c.at < at1 - 1e-6);
+            const qOf = (c: { bar: number; at: number }) => (piece.bars[c.bar]?.start ?? 0) + c.at;
+            const startsIn = (list: readonly LayoutEv[] | undefined, q: number) => !!list?.some((x) => x.midis.length && Math.abs(barStart + x.at - q) < 1e-6);
+            const v2Only = (q: number) => !startsIn(b.hands.R, q) && startsIn(b.hands2?.R, q);
+            const cs = piece.chords.filter((c) =>
+              c.bar !== b.index ? false : stem === -1 ? Math.abs(qOf(c) - at0) < 1e-6 && v2Only(qOf(c)) : qOf(c) >= at0 - 1e-6 && qOf(c) < at1 - 1e-6 && !v2Only(qOf(c)),
+            );
             const sym = cs.map((c) => prettyChord(c.sym)).join(' ');
             if (sym) {
               // in the app's font (tokens: --font, set on the drawn text by CSS) at the transcript's 15 px, its glyphs
