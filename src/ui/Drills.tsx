@@ -519,7 +519,7 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
         <DiagramLegend drill={drill} lang={lang} />
       </>
     );
-  if (!result && mode === 'symbol' && !drill.chart?.length && !isGuitarDrill(drill)) return <NameCard drill={drill} lang={lang} bpm={bpm} reason />;
+  if (!result && mode === 'symbol' && !drill.chart?.length && !isGuitarDrill(drill)) return <NameCard drill={drill} lang={lang} bpm={bpm} reason onReveal={onReveal} />;
   // the ear mode (PM8: one mode system — the step's own list when no take mode is given). A heard call (the ear families,
   // bass B11, the drummer's ear, a melody by ear: `listen` / `phrase`) keeps its card; a written item heard first gets the
   // ear prompt's card. The answer stays hidden until the result.
@@ -3277,8 +3277,9 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   /** The take brief's words for a faded staff or a memory take; by ear (owner 2026-12-14). */
   const briefModeOf = (m: Mode | undefined, f: Fade): { mode?: 'ear' | 'memory'; fade?: 'rhythm' | 'none' } => (m === 'ear' ? { mode: 'ear' } : f !== 'full' ? { mode: 'memory', fade: f } : {});
   useEffect(() => {
-    onMode?.(!drill || !mode ? null : mode === 'symbol' && !drill.chart?.length ? 'name' : mode);
-  }, [mode, drill?.itemId]); // eslint-disable-line react-hooks/exhaustive-deps
+    // (a name take whose notes were revealed is a staff take: the header says so)
+    onMode?.(!drill || !mode ? null : mode === 'symbol' && !drill.chart?.length ? (shownIds.has(drill.itemId) ? 'staff' : 'name') : mode);
+  }, [mode, drill?.itemId, shownIds]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => onMode?.(null), []); // eslint-disable-line react-hooks/exhaustive-deps
   /** After a take: the session's tally of the sub-area's modes (pickMode's caps). */
   const noteMode = (d: Drill, m: Mode) => {
@@ -3294,8 +3295,11 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   // dictation take (events.ts); "Show the notes" before it makes it a staff take that counts less. The card shows the staff then.
   const earOn = !!drill && mode === 'ear' && earRated(drill);
   const earNow: EarTake | undefined = earOn ? { revealed: shownNow } : undefined;
-  const viewMode: Mode | undefined = mode === 'ear' && shownNow ? 'staff' : mode;
-  const onReveal = earOn && !shownNow ? showNotes : undefined;
+  // Owner 2026-12-21: the name view (the symbol mode of an item with no chart) has Show notes too, like the ear card and the
+  // faded staff: the staff then, and the take is a staff take (shownNow, channelOf / takeMode below)
+  const nameOn = !!drill && mode === 'symbol' && !drill.chart?.length && !isGuitarDrill(drill);
+  const viewMode: Mode | undefined = (mode === 'ear' || nameOn) && shownNow ? 'staff' : mode;
+  const onReveal = (earOn || nameOn) && !shownNow ? showNotes : undefined;
   // SPEC-DIAGNOSTIC-FEEDBACK §6.1: the looked mark (per run, today on the device, or persisted)
   const lookedOf = (d: Drill, st0: ItemState) => lookedIds.current.has(d.itemId) || lookedToday(d.itemId) || !!st0.lookedAt;
   /** The take's channel, from its mode (Show notes, or the left-hand notes seen: a staff take). */
