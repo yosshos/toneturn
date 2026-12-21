@@ -50,9 +50,9 @@ test('piano drill: a now-cue column moves over the staff during the take', async
   await page.goto('/?sim=1&unlock=all#/drills');
   await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').click();
   // (a level's row opens on a tap: its Start inside it)
-  const row = page.locator('[data-level="scales-1"]');
+  const row = page.locator('[data-level="scales-3"]');
   if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
-  await page.locator('[data-level-start="scales-1"]').click();
+  await page.locator('[data-level-start="scales-3"]').click();
   await page.locator('[data-brief-play]').click({ timeout: 2500 }).catch(() => {});
   await expect(page.locator('[data-drills="run"] .take-staff svg').first()).toBeVisible();
   await page.locator('[data-drill-play]').click();
