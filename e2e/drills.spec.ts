@@ -14,7 +14,7 @@ test.describe('technique drills', () => {
     await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').click();
     await expect(page.locator('[data-drills="family"]')).toBeVisible();
     await startLevel(page, 'scales-1');
-    await expect(page.locator('[data-drills="run"] .drill-staff svg').first()).toBeVisible();
+    await expect(page.locator('[data-drills="run"] .take-staff svg').first()).toBeVisible();
     // 0.88 rubato first: a new item opens in free time; "Skip to tempo" goes to the timed take.
     await expect(page.locator('[data-rubato-stage="free"]')).toBeVisible();
     await page.locator('[data-rubato-skip]').click();
@@ -30,7 +30,7 @@ test.describe('technique drills', () => {
     await page.locator('[data-drills-create]').click();
     await page.locator('[data-creator] input').first().fill('Thirds');
     await page.locator('[data-creator-degrees]').fill('1 3 2 4 3 5 4 6');
-    await expect(page.locator('[data-creator] .drill-staff svg').first()).toBeVisible();
+    await expect(page.locator('[data-creator] .take-staff svg').first()).toBeVisible();
     await page.locator('[data-creator-save]').click();
     await expect(page.locator('[data-drills="hub"]')).toContainText('Thirds');
   });

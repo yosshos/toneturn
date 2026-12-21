@@ -13,24 +13,25 @@ type Geo = { docScroll: number; nextTop: number; sysTop: number; sysBottom: numb
 
 async function geo(page: Page): Promise<Geo> {
   return page.evaluate(() => {
-    const box = document.querySelector('.coach-run > .drill-staff, .coach-run .drill-staff') as HTMLElement;
+    // staff part 4: the take's staff is ScoreView's one drawing (TakeStaff): the box is its score box, the system in view the
+    // staves nearest its top (a grand staff: both), with what they draw outside the staves (stems, ledger lines, fingering)
+    const box = document.querySelector('.coach-run .take-staff .score-view') as HTMLElement;
     const b = box.getBoundingClientRect();
-    // the system in view: the one most inside the box (hands together), else the first staff line
-    const syss = [...box.querySelectorAll<HTMLElement>(':scope > .ht-system, :scope > .staff-line')];
-    const inView = (e: HTMLElement) => { const r = e.getBoundingClientRect(); return Math.max(0, Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top)); };
-    const sys = syss.sort((x, y) => inView(y) - inView(x))[0];
-    // the system with what its staves draw outside their SVG box (fingering under the bass staff)
-    const r0 = sys.getBoundingClientRect();
-    const r = { top: r0.top, bottom: r0.bottom };
-    for (const s of sys.querySelectorAll('svg text, svg path, svg rect, svg ellipse')) {
+    const staves = [...box.querySelectorAll('.vf-stave')].map((s) => s.getBoundingClientRect()).filter((q) => q.bottom > b.top + 2).sort((x, y) => x.top - y.top);
+    const grand = !!document.querySelector('.coach-run .take-staff[data-hands-together]');
+    const sysR = staves.filter((q) => q.top < staves[0].top + (grand ? staves[0].height * 3.2 : staves[0].height * 0.5));
+    const r = { top: Math.min(...sysR.map((q) => q.top)), bottom: Math.max(...sysR.map((q) => q.bottom)) };
+    const s0 = { ...r };
+    for (const s of box.querySelectorAll('.vf-stavenote')) {
       const q = s.getBoundingClientRect();
-      if (q.height <= 0 && q.width <= 0) continue;
+      const mid = (q.top + q.bottom) / 2;
+      if (mid < s0.top - 30 || mid > s0.bottom + 30) continue;
       r.top = Math.min(r.top, q.top);
       r.bottom = Math.max(r.bottom, q.bottom);
     }
     // the next row under the score (the keys strip) — nothing of the system may sit under it
-    const nextTop = (box.nextElementSibling as HTMLElement | null)?.getBoundingClientRect().top ?? Infinity;
-    const pager = box.querySelector<HTMLElement>(':scope > .tab-pager');
+    const nextTop = (box.closest('.take-staff')?.nextElementSibling as HTMLElement | null)?.getBoundingClientRect().top ?? Infinity;
+    const pager = box.parentElement?.querySelector<HTMLElement>(':scope > .tab-pager') ?? null;
     const panel = document.querySelector('.coach-run > .drill-take') as HTMLElement;
     const bar = document.querySelector('.coach-bar') as HTMLElement;
     return {
@@ -45,8 +46,8 @@ async function geo(page: Page): Promise<Geo> {
       coachText: bar.querySelector('.coach-line')?.textContent?.trim() ?? '',
       coachH: bar.getBoundingClientRect().height,
       coachLine: !!bar.querySelector('.coach-line'),
-      svgH: [...sys.querySelectorAll('svg')].map((s) => Math.round(s.getBoundingClientRect().height)),
-      tight: !!document.querySelector('.drill-staff[data-fit-tight]'),
+      svgH: [...box.querySelectorAll('svg')].map((s) => Math.round(s.getBoundingClientRect().height)),
+      tight: false, // (the old staff's tight fit; the shared staff gives way in its column instead: studio-screens.css)
       fit: box.getAttribute('data-ht-fit'),
       how: (() => { const h = document.querySelector('.task-brief .tb-how'); return h ? getComputedStyle(h).display : '-'; })(),
     };
@@ -86,8 +87,8 @@ for (const vp of [
     const fitsSeen = await page.evaluate(async () => {
       const seen = new Set<string>();
       for (let k = 0; k < 30; k++) {
-        const st = document.querySelector('.coach-run .drill-staff') as HTMLElement | null;
-        seen.add(`${st?.getAttribute('data-ht-fit')}|${st?.style.maxHeight}`);
+        const st = document.querySelector('.coach-run .take-staff .score-view') as HTMLElement | null;
+        seen.add(`${Math.round(st?.getBoundingClientRect().height ?? 0)}|${st?.querySelector('.score-inner')?.getAttribute('data-score-fit') ?? ''}`);
         await new Promise((r) => requestAnimationFrame(() => r(0)));
       }
       return [...seen];
@@ -96,7 +97,7 @@ for (const vp of [
     const pause = page.locator('[data-brief-pause]');
     if (await pause.isVisible().catch(() => false)) await pause.click();
     await page.waitForTimeout(800);
-    await expect(page.locator('.drill-staff.ht').first()).toBeVisible();
+    await expect(page.locator('.take-staff[data-hands-together]').first()).toBeVisible();
     await page.screenshot({ path: `${SHOT}/brief-${vp.name}.png` });
     fits(await geo(page), `brief ${vp.name}`);
     // 2. a take with no input: the notice

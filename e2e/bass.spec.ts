@@ -49,7 +49,7 @@ test.describe('bass course', () => {
 
   test('reading is in the bass clef; a long drill pages through its whole tab', async ({ page }) => {
     await open(page, 'b-read', 'b-read-3');
-    await expect(page.locator('[data-drills="run"] .drill-staff[data-clef="bass"] svg').first()).toBeVisible();
+    await expect(page.locator('[data-drills="run"] .take-staff[data-clef="bass"] svg').first()).toBeVisible();
     await expect(page.locator('[data-drills="run"] .drill-tab')).toHaveCount(0);
     await fitsScreen(page);
     await open(page, 'b-walk', 'b-walk-2');
@@ -99,10 +99,10 @@ test.describe('bass course', () => {
     await expect(page.locator('[data-chart-only]')).toBeVisible();
     await fitsScreen(page);
     await open(page, 'b-posread', 'b-posread-1');
-    await expect(page.locator('[data-drills="run"] .drill-staff[data-clef="bass"] svg').first()).toBeVisible();
+    await expect(page.locator('[data-drills="run"] .take-staff[data-clef="bass"] svg').first()).toBeVisible();
     await fitsScreen(page);
     await open(page, 'b-posread', 'b-posread-6');
-    await expect(page.locator('[data-drills="run"] .drill-staff[data-clef="bass"] svg').first()).toBeVisible();
+    await expect(page.locator('[data-drills="run"] .take-staff[data-clef="bass"] svg').first()).toBeVisible();
     await fitsScreen(page);
     for (const [f, l] of [['b-pick', 'b-pick-7'], ['b-pluck', 'b-pluck-11']]) {
       await open(page, f, l);
@@ -112,10 +112,10 @@ test.describe('bass course', () => {
 
   test('upright thumb position reads the treble clef; studies read from the staff — one screen each', async ({ page }) => {
     await open(page, 'b-up-read', 'b-up-read-5');
-    await expect(page.locator('[data-drills="run"] .drill-staff[data-clef="treble"] svg').first()).toBeVisible();
+    await expect(page.locator('[data-drills="run"] .take-staff[data-clef="treble"] svg').first()).toBeVisible();
     await fitsScreen(page);
     await open(page, 'b-up-arco', 'b-up-arco-9');
-    await expect(page.locator('[data-drills="run"] .drill-staff[data-clef="bass"] svg').first()).toBeVisible();
+    await expect(page.locator('[data-drills="run"] .take-staff[data-clef="bass"] svg').first()).toBeVisible();
     await fitsScreen(page);
   });
 });

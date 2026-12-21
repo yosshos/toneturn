@@ -407,6 +407,10 @@ function StaffScore({
   useEffect(() => setCleared(null), [focusKey]);
   const marksShown = (marks?.size ?? 0) + (live?.size ?? 0) + (played?.size ?? 0) > 0;
   const labelKey = labels ? [...labels.entries()].map(([k, v]) => `${k}:${v}`).join(',') : '';
+  // coordinator 2026-12-21 (staff part 4): the notes a played (wrong) head is drawn beside get room for it — the drawing
+  // is laid out again once, when a take's review shows its played heads (the old drill staff's roomOf)
+  const roomKey = played?.size ? [...played.entries()].filter(([, ms]) => ms.length).map(([k]) => k).sort((a, b) => a - b).join(',') : '';
+  const room = useMemo(() => (roomKey ? new Set(roomKey.split(',').map(Number)) : undefined), [roomKey]);
   const layout = useMemo(() => layoutPiece(piece), [piece]);
   const last = Math.min(layout.length - 1, to ?? layout.length - 1);
   const bars = layout.slice(from, last + 1);
@@ -432,7 +436,7 @@ function StaffScore({
         const el = ref.current;
         if (cancelled || !el) return;
         el.innerHTML = '';
-        const geo = drawScore(VF, el, piece, bars, perLine, octaveClef, units, repeats ? from : null, { timeSig, grand, clef: staffClef, labels, perc, chordRow });
+        const geo = drawScore(VF, el, piece, bars, perLine, octaveClef, units, repeats ? from : null, { timeSig, grand, clef: staffClef, labels, perc, chordRow, room });
         // a card's line: the box cropped to the drawn music as the line staff cropped it (staffBox: the plain box, grown to
         // hold a far ledger note), so the heads keep their size under the screen's height cap (no overlay reads this box)
         if (look === 'card') cropCard(el.querySelector('svg'), geo, grand);
@@ -454,7 +458,7 @@ function StaffScore({
     // Owner 2026-12-04 ("in the no-tempo stage the cursor lags behind what I play"): the marks used to be drawn into the
     // score, so every note played in wait mode (a new 'ok' mark) redrew the whole piece with VexFlow — the main thread
     // busy for each key, the next keys and the cursor waiting behind it. The marks are painted on the drawn notes now.
-  }, [piece, from, last, perLine, octaveClef, units, repeats, timeSig, grand, staffClef, look, labelKey, perc, chordRow]);
+  }, [piece, from, last, perLine, octaveClef, units, repeats, timeSig, grand, staffClef, look, labelKey, perc, chordRow, room]);
 
   // Owner 2026-12-04: the system being played and the WHOLE next one fit the box (both staves of a grand staff) — the
   // drawing a little narrower (smaller) where the box is too low for two systems at full width. The follow scroll puts
@@ -494,8 +498,26 @@ function StaffScore({
       // the drawing's room: the box less its padding (§6.7's 12 px inset before the first bar)
       const cs = getComputedStyle(box);
       const boxW = box.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
-      const w = s0 && s1 ? scoreFitWidth({ boxW, availH, widthU: geo.width, pitchU: s1.y0 - s0.y0, sysU: s1.y1 - s1.y0, systems: 2, minGapPx: phone ? 9 : 7, whole: phone }) : null;
+      let w = s0 && s1 ? scoreFitWidth({ boxW, availH, widthU: geo.width, pitchU: s1.y0 - s0.y0, sysU: s1.y1 - s1.y0, systems: 2, minGapPx: phone ? 9 : 7, whole: phone }) : null;
+      // one system only (a two-bar item hands together on a wide screen): drawn no taller than the box, so it never
+      // scrolls (coordinator 2026-12-21: a scrollbar on a 2-bar two-hand box at 1280)
+      if (!s1) {
+        const vb1 = box.querySelector('svg')?.viewBox?.baseVal;
+        const room = availH - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0) - 2;
+        if (vb1 && vb1.width > 0 && vb1.height > 0 && room > 0 && (boxW * vb1.height) / vb1.width > room) w = Math.floor((room * vb1.width) / vb1.height);
+      }
       setFitW((x) => (x === w ? x : w));
+      // staff part 4 (coordinator 2026-12-21: a take fits one screen): the box's least height, one whole system as drawn
+      // (a system's pitch, or the whole drawing when there is one) — a screen-tall column shrinks the box down to it
+      // (studio-screens.css, the drill run), never below
+      const svg = box.querySelector('svg');
+      const vb = svg?.viewBox?.baseVal;
+      if (svg && vb && vb.height > 0) {
+        const k = svg.getBoundingClientRect().height / vb.height;
+        const pitch = s0 && s1 ? s1.y0 - s0.y0 + 12 : vb.height;
+        const px = Math.ceil(Math.min(vb.height, pitch) * k + (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) + 2);
+        if (px > 0) box.style.setProperty('--sys-h', `${px}px`);
+      }
     };
     fit();
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
@@ -1023,6 +1045,8 @@ export function phoneSystem(bars: readonly LayoutBar[], grand = false): { perLin
 }
 /** A one-bar phone system: the room its clef, key and time signature take, and the most drawing units it may have. */
 export const PHONE_HEADER = 120;
+/** Unseen dots after a note with a played head beside it (drawScore `room`): its room on the right. */
+const ROOM_DOTS = 4;
 export const PHONE_ONE_BAR_MAX = 400;
 
 /** A staff's key for an onset (quarter beats): the hand and the time to 1/10000 of a beat. */
@@ -1279,7 +1303,7 @@ function scrollBox(box: HTMLElement, top: number, instant = false) {
   else box.scrollTop = top;
 }
 
-function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, octaveClef = false, units?: number, signsFrom: number | null = null, opts: { timeSig?: boolean; grand?: boolean; clef?: Clef2; labels?: ReadonlyMap<number, string>; perc?: PercLook; ottRoom?: OttRoom; /** Write `piece.chords` over the top staff (a lead sheet). */ chordRow?: boolean } = {}): ScoreGeometry {
+function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, octaveClef = false, units?: number, signsFrom: number | null = null, opts: { timeSig?: boolean; grand?: boolean; clef?: Clef2; labels?: ReadonlyMap<number, string>; perc?: PercLook; ottRoom?: OttRoom; /** Write `piece.chords` over the top staff (a lead sheet). */ chordRow?: boolean; /** Piece notes a played head is drawn beside (PlayedHeads): room on their right. */ room?: ReadonlySet<number> } = {}): ScoreGeometry {
   const perc = opts.perc;
   // the key in force on each bar (a key change draws its new signature where it happens; the spelling and the accidentals
   // inside a bar follow that bar's own key)
@@ -1511,6 +1535,14 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
           const ek = (m: number) => vfKey(m - (e.ott ?? 0), e.refs.map((r) => pn[r]).find((n) => n?.midi === m && n.spell)?.spell);
           const sn = new VF.StaveNote({ keys: rest ? [restKey] : e.midis.map(ek), duration: `${vd.d}${rest ? 'r' : ''}`, clef, ...(stem || perc ? { stem_direction: stem || 1 } : {}) });
           if (vd.dots) VF.Dot.buildAndAttach([sn], { all: true });
+          // a played head beside this one (PlayedHeads, sp × 2 to its right): room for it, as unseen dots on the right
+          // (the formatter counts a dot's width; nothing else of the note changes)
+          if (!rest && opts.room && e.refs.some((r) => opts.room!.has(r)))
+            for (let k = 0; k < ROOM_DOTS; k++) {
+              const d = new VF.Dot();
+              d.setStyle({ fillStyle: 'transparent', strokeStyle: 'transparent' });
+              sn.addModifier(d, 0);
+            }
           // a label under the head (a lesson's degree / note name, a phrase's degrees: help, never graded) — its glyphs
           // measured as drawn first, so a Hebrew label does not widen the bar (vfTextMetrics)
           const lab = !rest && !e.cont ? e.refs.map((r) => opts.labels?.get(r)).find(Boolean) : undefined;

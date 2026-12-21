@@ -9,14 +9,14 @@ type Probe = { /** the staff gap (px) */ head: number; vb: string | null; labels
 
 async function heads(page: Page): Promise<Probe> {
   return page.evaluate(() => {
-    const svg = document.querySelector<SVGSVGElement>('.drill-staff svg')!;
+    const svg = document.querySelector<SVGSVGElement>('.take-staff svg')!;
     // the drawn size of the notation: the staff-line gap in px (10 drawing units), as the SVG is scaled on screen —
     // every head is drawn at this scale
     const vb = svg.viewBox.baseVal;
     const gap = vb && vb.width > 0 ? (10 * svg.getBoundingClientRect().width) / vb.width : 0;
     // labels under the heads that run into each other (they no longer widen the line: they must still read apart)
     const overlaps: string[] = [];
-    for (const s of document.querySelectorAll<SVGSVGElement>('.drill-staff svg')) {
+    for (const s of document.querySelectorAll<SVGSVGElement>('.take-staff svg')) {
       const ls = [...s.querySelectorAll('.vf-annotation text')].filter((t) => (t.closest('.vf-annotation') as Element).getAttribute('visibility') !== 'hidden').map((t) => ({ t: t.textContent ?? '', r: t.getBoundingClientRect() }));
       for (let i = 0; i < ls.length; i++)
         for (let j = i + 1; j < ls.length; j++) {
@@ -43,12 +43,12 @@ async function probe(page: Page, lang: 'en' | 'he', level: string, w: number, h:
   const row = page.locator(`[data-level="${level}"]`);
   if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
   await page.locator(`[data-level-start="${level}"]`).click();
-  await expect(page.locator('.drill-staff svg .vf-notehead').first()).toBeVisible();
+  await expect(page.locator('.take-staff svg .vf-notehead').first()).toBeVisible();
   await page.waitForTimeout(600);
   const before = await heads(page);
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/drill-staff-${level}-${lang}-${w}.png` });
   await page.locator('[data-drill-play]').click();
-  await expect(page.locator('.drill-staff svg .vf-annotation').first()).toBeAttached({ timeout: 30_000 });
+  await expect(page.locator('.take-staff svg .vf-annotation').first()).toBeAttached({ timeout: 30_000 });
   await page.waitForTimeout(800);
   const review = await heads(page);
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/drill-review-${level}-${lang}-${w}.png` });

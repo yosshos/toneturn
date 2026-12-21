@@ -22,7 +22,7 @@ async function sample(page: Page, level: string, bpm: number): Promise<Shot[]> {
   const row = page.locator(`[data-level="${level}"]`);
   if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
   await page.locator(`[data-level-start="${level}"]`).click();
-  await expect(page.locator('.drill-staff svg').first()).toBeVisible();
+  await expect(page.locator('.take-staff svg').first()).toBeVisible();
   await page.waitForTimeout(500);
   await page.locator('[data-drill-play]').click();
   return page.evaluate(async () => {

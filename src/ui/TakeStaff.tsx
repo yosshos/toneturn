@@ -23,6 +23,7 @@ import { ExprLabel } from './ExprTake';
 import { VelGraph } from './VelGraph';
 import { RbrChordRow } from './RbrChordRow';
 import { useDemoSounding } from './demoStore';
+import '../measure.css';
 
 type Lang = 'he' | 'en';
 const KINDS = ['ok', 'early', 'late', 'wrong', 'missed'] as const;
@@ -185,7 +186,7 @@ export function TakeStaff({ drill: drill0, result, live, beat = -1, upTo, cue = 
       {/* SPEC-REHARM v2: the chord read in each slot, kept or broken, with its own key (under the score, never cut) */}
       {result?.rbr && drill.goal.rbr ? <RbrChordRow m={result.rbr} goal={drill.goal.rbr} lang={he ? 'he' : 'en'} /> : null}
       {/* every set of marks has a legend: the other hand's heads, and after a take the marks it left on the staff */}
-      <AlongLegend other={along} lang={lang} graded={!!alongGraded} marks={kinds} />
+      <AlongLegend other={along} lang={lang} graded={!!alongGraded} marks={kinds} touch={touch ? [...new Set(touch.values())] : undefined} />
     </>
   );
 }

@@ -42,14 +42,14 @@ const open = async (page: Page, lang: 'en' | 'he') => {
   await page.locator('[data-level-start="k-cadlib-27"]').click();
   await page.locator('[data-brief-play]').click({ timeout: 3000 }).catch(() => {});
   await expect(page.locator('[data-drills="run"]')).toBeVisible();
-  await expect(page.locator('[data-staff-chord]').first()).toBeVisible();
+  await expect(page.locator('.vf-annotation[data-chord]').first()).toBeVisible();
   await page.waitForTimeout(500);
 };
 
 /** Each symbol: its anchor (style.left in its staff's wrapper) and the head centre of the item it names, in px. */
 const spots = (page: Page) =>
   page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>('[data-staff-chord]')].map((el) => {
+    [...document.querySelectorAll<HTMLElement>('.vf-annotation[data-chord]')].map((el) => {
       const wrap = el.closest('.svg-wrap')!;
       const item = Number(el.dataset.chordItem);
       const notes = wrap.querySelectorAll('.vf-stavenote');

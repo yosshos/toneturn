@@ -67,7 +67,7 @@ const CASES: Case[] = [
     level: 'voicings-3',
     tag: 'staff',
     check: async (page) => {
-      await expect(page.locator('.drill-staff').first()).toBeVisible();
+      await expect(page.locator('.take-staff').first()).toBeVisible();
       await expect(page.locator('[data-mode-word="staff"]')).toBeVisible();
       await expect(page.locator('[data-keys-diagram]')).toHaveCount(0);
     },
@@ -105,7 +105,7 @@ const CASES: Case[] = [
       await expect(page.locator('[data-diagram-legend]')).toBeVisible();
       await expect(page.locator('[data-mode-word="diagram"]')).toBeVisible();
       // one keyboard layer: no staff under the diagram
-      await expect(page.locator('.drill-run .drill-staff')).toHaveCount(0);
+      await expect(page.locator('.drill-run .take-staff')).toHaveCount(0);
     },
   },
   {
@@ -133,7 +133,7 @@ const CASES: Case[] = [
       // a chord run: one box per chord and the now-cue, with their legend
       await expect(page.locator('[data-ear-legend], .ear-legend').first()).toBeVisible();
       await expect(page.locator('[data-mode-word="ear"]')).toBeVisible();
-      await expect(page.locator('.drill-run .drill-staff')).toHaveCount(0);
+      await expect(page.locator('.drill-run .take-staff')).toHaveCount(0);
     },
   },
 ];

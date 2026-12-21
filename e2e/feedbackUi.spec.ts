@@ -133,12 +133,12 @@ for (const lang of ['en', 'he'] as const)
       await seed(page, lang, plays);
       await openLevel(page, lang, family, level);
       // (VexFlow loads on first use: wait for the heads rather than a fixed time)
-      await expect.poll(() => page.locator('.drill-staff .vf-notehead, .drill-staff .vf-tabnote, .dn-head, .dn-x, .dl-hit').count(), { timeout: 15_000 }).toBeGreaterThan(0);
+      await expect.poll(() => page.locator('.take-staff .vf-notehead, .take-staff .vf-tabnote, .dn-head, .dn-x, .dl-hit').count(), { timeout: 15_000 }).toBeGreaterThan(0);
       // the score is drawn (VexFlow staff / tab with heads, or the drum SVG), not an empty box
       const drawn = await page.evaluate(() => {
-        const svg = document.querySelector('.drill-staff svg, .drum-score svg, svg.drum-lanes') as SVGSVGElement | null;
+        const svg = document.querySelector('.take-staff svg, .drum-score svg, svg.drum-lanes') as SVGSVGElement | null;
         const r = svg?.getBoundingClientRect();
-        return { w: r?.width ?? 0, h: r?.height ?? 0, heads: document.querySelectorAll('.drill-staff .vf-notehead, .drill-staff .vf-tabnote, .dn-head, .dn-x, .dl-hit').length };
+        return { w: r?.width ?? 0, h: r?.height ?? 0, heads: document.querySelectorAll('.take-staff .vf-notehead, .take-staff .vf-tabnote, .dn-head, .dn-x, .dl-hit').length };
       });
       expect(drawn.heads).toBeGreaterThan(0);
       expect(drawn.w).toBeLessThanOrEqual(320);
@@ -203,8 +203,8 @@ test('Hebrew drill screen with MIDI: the staff has note heads, the device has a 
   await page.locator('[data-level-start="scales-1"]').click();
   await page.locator('[data-brief-play]').click({ timeout: 3000 }).catch(() => {});
   await expect(page.locator('[data-drills="run"]')).toBeVisible();
-  await expect(page.locator('.drill-staff .vf-stavenote').first()).toBeVisible();
-  const box = await page.locator('.drill-staff svg').first().boundingBox();
+  await expect(page.locator('.take-staff .vf-stavenote').first()).toBeVisible();
+  const box = await page.locator('.take-staff svg').first().boundingBox();
   expect(box!.height).toBeGreaterThan(30);
   expect(box!.width).toBeLessThanOrEqual(320);
   await expect(page.locator('.input-check .ic-dev')).toContainText('MIDI:');
@@ -282,7 +282,7 @@ for (const lang of ['en', 'he'] as const)
       await openLevel(page, lang, family, level);
       await page.waitForTimeout(800);
       const r = await page.evaluate(() => {
-        const heads = [...document.querySelectorAll('.drill-staff .vf-notehead')].map((e) => e.getBoundingClientRect().height);
+        const heads = [...document.querySelectorAll('.take-staff .vf-notehead')].map((e) => e.getBoundingClientRect().height);
         const digits = [...document.querySelectorAll('.drill-tab .guitar-tab svg text')].map((e) => e.getBoundingClientRect().height).filter((h) => h > 0);
         const drum = [...document.querySelectorAll('.dn-head, .dn-x, .dl-hit')].map((e) => e.getBoundingClientRect().height);
         return { head: heads.length ? Math.max(...heads) : 0, digit: digits.length ? Math.max(...digits) : 0, drum: drum.length ? Math.max(...drum) : 0, kicks: document.querySelectorAll('.tab-kick').length, chips: document.querySelectorAll('.tl-chip').length };
@@ -589,7 +589,7 @@ const HT_LEVELS: [string, string][] = [
  */
 const staffCheck = (page: Page) =>
   page.evaluate(() =>
-    [...document.querySelectorAll('.drill-staff .note-staff svg')].map((svg) => {
+    [...document.querySelectorAll('.take-staff .score-view svg')].map((svg) => {
       const vb = svg.getAttribute('viewBox')!.split(' ').map(Number);
       const r = svg.getBoundingClientRect();
       const byWidth = (r.width / vb[2]) * 10;
@@ -638,9 +638,9 @@ for (const lang of ['en', 'he'] as const)
           if (banner) banner.style.display = 'none';
           const box = document.querySelector('.drill-staff') as HTMLElement | null;
           const pocket = document.querySelector('.pocket') as HTMLElement | null;
-          const cards = [...document.querySelectorAll('.drill-staff .note-staff')].map((e) => e.getBoundingClientRect());
+          const cards = [...document.querySelectorAll('.take-staff .score-view')].map((e) => e.getBoundingClientRect());
           return {
-            ht: !!document.querySelector('.drill-staff.ht'),
+            ht: !!document.querySelector('.take-staff[data-hands-together]'),
             cards: cards.length,
             inner: box ? box.scrollHeight - box.clientHeight : 0,
             boxBottom: box ? box.getBoundingClientRect().bottom : 0,

@@ -136,7 +136,7 @@ async function staffWhenArmed(page: Page, after: number) {
     await page.waitForTimeout(40);
   }
   return page.evaluate(() =>
-    [...document.querySelectorAll('.drill-staff svg')].some((s) => {
+    [...document.querySelectorAll('.take-staff svg')].some((s) => {
       const b = (s as SVGSVGElement).getBoundingClientRect();
       return b.height > 20 && b.width > 50 && (s.querySelectorAll('.vf-notehead, .vf-stavenote').length > 0 || s.querySelectorAll('path').length > 30);
     }),

@@ -40,7 +40,7 @@ const problems = (page: Page) =>
 /** Ornament signs drawn on the staff now, inside the screen. */
 const signsOnScreen = (page: Page) =>
   page.evaluate(() =>
-    [...document.querySelectorAll('.drill-staff g.vf-ornament')].filter((g) => {
+    [...document.querySelectorAll('.take-staff g.vf-ornament')].filter((g) => {
       const r = g.getBoundingClientRect();
       return r.width > 0 && r.height > 0 && r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight;
     }).length,
@@ -70,7 +70,7 @@ for (const lang of ['en', 'he'] as const) {
     const bad: string[] = [];
     for (const level of ['k-classic-3', 'k-classic-5', 'k-classic-6', 'k-classic-7', 'k-classic-8', 'k-classic-9']) {
       await open(page, lang, 'k-classic', level);
-      await expect(page.locator('.drill-staff svg').first()).toBeVisible();
+      await expect(page.locator('.take-staff svg').first()).toBeVisible();
       const p = await problems(page);
       // page through the score: every page fits too
       for (let k = 0; k < 12; k++) {

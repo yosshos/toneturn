@@ -249,26 +249,48 @@ export function drawCue(svg: SVGSVGElement | null, spot: { x: number; y: number;
  * (filled: the top sang; hollow: flat), a hollow ring under the head (a soft note), an accent wedge over it (a bump
  * after a crossing), a caret over it (a jump / an early peak in a shape), a small zigzag under it (a blurred pedal change).
  */
+/** One touch mark's shape by a head at (x, y), half-width r — drawn on the staff (drawTouch) and in its legend (the same
+ *  shape: every set of marks has a legend). */
+export function touchShape(mark: import('../engine/drills/types').TouchMark, x: number, y: number, r: number): { tag: 'path' | 'circle'; attrs: Record<string, string | number>; cls: string } | null {
+  switch (mark) {
+    case 'short':
+      return { tag: 'path', attrs: { d: `M${x + r + 2} ${y}h5` }, cls: 'tm' };
+    case 'long':
+      return { tag: 'path', attrs: { d: `M${x + r + 2} ${y}h14m0 -3v6` }, cls: 'tm' };
+    case 'roll':
+      return { tag: 'path', attrs: { d: `M${x - r - 5} ${y - 9}q3 3 0 6q-3 3 0 6q3 3 0 6` }, cls: 'tm' };
+    case 'voiced':
+    case 'flat':
+      return { tag: 'circle', attrs: { cx: x, cy: y - 14, r: 2.4 }, cls: mark === 'voiced' ? 'tm dot' : 'tm hollow' };
+    case 'soft':
+      return { tag: 'circle', attrs: { cx: x, cy: y + 10, r: 2.2 }, cls: 'tm hollow' };
+    case 'thumb':
+      return { tag: 'path', attrs: { d: `M${x - 4} ${y - 16}l8 2.5l-8 2.5` }, cls: 'tm' };
+    case 'jump':
+    case 'peak':
+      return { tag: 'path', attrs: { d: `M${x - 4} ${y - 11}l4 -4l4 4` }, cls: 'tm' };
+    case 'blur':
+      return { tag: 'path', attrs: { d: `M${x - 6} ${y + 12}l3 -3l3 3l3 -3l3 3` }, cls: 'tm' };
+    // second round: an accent where none is written (a small > above), a hesitation before the note (a break), a late landing after a leap (an arrow after)
+    case 'extra':
+      return { tag: 'path', attrs: { d: `M${x - 4} ${y - 18}l8 2.5l-8 2.5` }, cls: 'tm hollow' };
+    case 'gap':
+      return { tag: 'path', attrs: { d: `M${x - r - 6} ${y - 6}v12` }, cls: 'tm' };
+    case 'land':
+      return { tag: 'path', attrs: { d: `M${x + r + 2} ${y + 8}h7m-3 -3l3 3l-3 3` }, cls: 'tm' };
+  }
+  return null;
+}
+
 export function drawTouch(svg: SVGSVGElement | null, spots: { x: number; y: number; hw: number; mark: import('../engine/drills/types').TouchMark }[]): void {
   if (!svg) return;
   svg.querySelector('g.mk-touch')?.remove();
   if (!spots.length) return;
   const g = el('g', { 'data-touch-marks': spots.length }, 'mk-touch');
   for (const s of spots) {
-    const r = s.hw;
     const one = el('g', { 'data-touch-mark': s.mark });
-    if (s.mark === 'short') one.appendChild(el('path', { d: `M${s.x + r + 2} ${s.y}h5` }, 'tm'));
-    else if (s.mark === 'long') one.appendChild(el('path', { d: `M${s.x + r + 2} ${s.y}h14m0 -3v6` }, 'tm'));
-    else if (s.mark === 'roll') one.appendChild(el('path', { d: `M${s.x - r - 5} ${s.y - 9}q3 3 0 6q-3 3 0 6q3 3 0 6` }, 'tm'));
-    else if (s.mark === 'voiced' || s.mark === 'flat') one.appendChild(el('circle', { cx: s.x, cy: s.y - 14, r: 2.4 }, s.mark === 'voiced' ? 'tm dot' : 'tm hollow'));
-    else if (s.mark === 'soft') one.appendChild(el('circle', { cx: s.x, cy: s.y + 10, r: 2.2 }, 'tm hollow'));
-    else if (s.mark === 'thumb') one.appendChild(el('path', { d: `M${s.x - 4} ${s.y - 16}l8 2.5l-8 2.5` }, 'tm'));
-    else if (s.mark === 'jump' || s.mark === 'peak') one.appendChild(el('path', { d: `M${s.x - 4} ${s.y - 11}l4 -4l4 4` }, 'tm'));
-    else if (s.mark === 'blur') one.appendChild(el('path', { d: `M${s.x - 6} ${s.y + 12}l3 -3l3 3l3 -3l3 3` }, 'tm'));
-    // second round: an accent where none is written (a small > above), a hesitation before the note (a break), a late landing after a leap (an arrow after)
-    else if (s.mark === 'extra') one.appendChild(el('path', { d: `M${s.x - 4} ${s.y - 18}l8 2.5l-8 2.5` }, 'tm hollow'));
-    else if (s.mark === 'gap') one.appendChild(el('path', { d: `M${s.x - r - 6} ${s.y - 6}v12` }, 'tm'));
-    else if (s.mark === 'land') one.appendChild(el('path', { d: `M${s.x + r + 2} ${s.y + 8}h7m-3 -3l3 3l-3 3` }, 'tm'));
+    const sh = touchShape(s.mark, s.x, s.y, s.hw);
+    if (sh) one.appendChild(el(sh.tag, sh.attrs, sh.cls));
     g.appendChild(one);
   }
   svg.appendChild(g);

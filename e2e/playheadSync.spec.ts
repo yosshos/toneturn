@@ -16,7 +16,7 @@ async function sampleTake(page: Page, level: string, family: string, bpm: number
   const row = page.locator(`[data-level="${level}"]`);
   if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
   await page.locator(`[data-level-start="${level}"]`).click();
-  await expect(page.locator('.drill-staff svg').first()).toBeVisible();
+  await expect(page.locator('.take-staff svg').first()).toBeVisible();
   // the take's zero (the moment beat 0 is heard, performance.now ms), straight from the audio engine
   // (Listen: the moment the first note is heard)
   await page.evaluate(() => {
@@ -58,7 +58,7 @@ async function sampleTake(page: Page, level: string, family: string, bpm: number
       shots.push({ t: performance.now(), beat: Number(b), x: cr ? cr.left + cr.width / 2 : NaN, line, lastLine: lines.length - 1, lastHead: lh.length ? Math.max(...lh) : NaN, heads: line >= 0 ? headsOf(lines[line]) : [] });
     }
     const zero = (window as unknown as { __zero?: number }).__zero ?? NaN;
-    const lastOnset = Number(document.querySelector('.drill-staff')?.getAttribute('data-last-onset') ?? NaN);
+    const lastOnset = Number(document.querySelector('.take-staff')?.getAttribute('data-last-onset') ?? NaN);
     return { shots, zero, lastOnset };
   });
   return r;
@@ -154,7 +154,7 @@ test('coach: every take and the demo start the cursor afresh and stop it on the 
       await new Promise((res) => requestAnimationFrame(() => res(null)));
       // a new kind of take waits on its brief (owner 2026-11-24): Ready
       document.querySelector<HTMLButtonElement>('.coach-run [data-brief-ready]')?.click();
-      const box = document.querySelector<HTMLElement>('.coach-run .drill-staff');
+      const box = document.querySelector<HTMLElement>('.coach-run .take-staff');
       const b = box?.getAttribute('data-now-beat');
       if (!box || b === null || b === undefined) {
         if (cur) out.push(cur);

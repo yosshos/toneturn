@@ -317,14 +317,14 @@
   visibility: hidden;
 }
 /* SPEC-PLAYBACK-VISUAL §2.4: the progress line atop the score card — sticky, of no height (never a scroll) */
-:root:root .drill-staff > .pv-progress {
+:root:root :is(.drill-staff, .take-staff) > .pv-progress {
   position: sticky;
   top: 0;
   height: 0;
   z-index: 3;
   pointer-events: none;
 }
-:root:root .drill-staff > .pv-progress > i {
+:root:root :is(.drill-staff, .take-staff) > .pv-progress > i {
   position: absolute;
   inset-inline: 10px;
   top: 2px;

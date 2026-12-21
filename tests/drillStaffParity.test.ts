@@ -249,7 +249,7 @@ describe('drill staff parity: the take features (what ScoreView has, what the mo
   });
 
   it('the grey other hand\'s legend under the take', () => {
-    expect(ts).toMatch(/<AlongLegend other=\{along\} lang=\{lang\} graded=\{!!alongGraded\} marks=\{kinds\} \/>/);
+    expect(ts).toMatch(/<AlongLegend other=\{along\} lang=\{lang\} graded=\{!!alongGraded\} marks=\{kinds\} touch=\{touch \? \[\.\.\.new Set\(touch\.values\(\)\)\] : undefined\} \/>/);
   });
 
   it('the legend\'s early / late heads are the staff\'s colours (--fb-early / --fb-late), one colour per mark', () => {
@@ -303,5 +303,22 @@ describe('held notes: a second voice, as the old drill staff drew them (coordina
   });
   it('a brief overlap (a trill note, a cross-rhythm) stays one voice; a drill that writes its voices keeps them', () => {
     for (const d of [generate({ family: 'fingers', kind: 'trill', hands: 'R', option: 1, perBeat: 6, key: 0, tempo: 80 } as DrillSpec)]) expect(drillPiece(d).piece.notes.some((n) => n.voice), d.itemId).toBe(false);
+  });
+});
+
+describe('touch marks have a legend (coordinator 2026-12-21: every set of marks has a legend)', () => {
+  it('each touch mark the staff draws has a word (he, en) and the same shape in the legend', () => {
+    const dt = readFileSync('src/ui/DrillTake.tsx', 'utf8');
+    const kinds = ['short', 'long', 'roll', 'flat', 'voiced', 'soft', 'thumb', 'blur', 'jump', 'peak', 'extra', 'gap', 'land'];
+    const words = dt.slice(dt.indexOf('const TOUCH_WORDS'), dt.indexOf('function TouchIcon'));
+    for (const k of kinds) expect(words.match(new RegExp(`\\b${k}: '`, 'g'))?.length, k).toBe(2);
+    expect(dt).toMatch(/const sh = touchShape\(k, 15, 13, 5\);/);
+    expect(readFileSync('src/ui/markLayer.ts', 'utf8')).toMatch(/const sh = touchShape\(s\.mark, s\.x, s\.y, s\.hw\);/);
+    expect(dt).toMatch(/for \(const k of touch\) items\.push\(\{ id: `t-\$\{k\}`, mark: <TouchIcon k=\{k\} \/>/);
+  });
+  it('a played head gets room beside its note (the drawing reserves it once the review shows played heads)', () => {
+    const sv = readFileSync('src/ui/ScoreView.tsx', 'utf8');
+    expect(sv).toMatch(/if \(!rest && opts\.room && e\.refs\.some\(\(r\) => opts\.room!\.has\(r\)\)\)/);
+    expect(sv).toMatch(/chordRow, room \}\);/);
   });
 });

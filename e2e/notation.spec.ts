@@ -41,7 +41,7 @@ const problems = (page: Page) =>
     return out;
   });
 /** SVG groups matching `sel` inside `root` that are drawn on the screen now; and the smallest main notehead's height. */
-const onScreen = (page: Page, sel: string, root = '.drill-staff') =>
+const onScreen = (page: Page, sel: string, root = '.take-staff') =>
   page.evaluate(
     ({ sel, root }) =>
       [...document.querySelectorAll(`${root} ${sel}`)].filter((g) => {
@@ -53,7 +53,7 @@ const onScreen = (page: Page, sel: string, root = '.drill-staff') =>
 /** Voice-2 stems point down: each voice-2 note's stem bottom lies below its head. */
 const stemsDown = (page: Page) =>
   page.evaluate(() =>
-    [...document.querySelectorAll('.drill-staff g[id^="vf-v2-"]')].every((g) => {
+    [...document.querySelectorAll('.take-staff g[id^="vf-v2-"]')].every((g) => {
       const head = g.querySelector('.vf-notehead');
       const stem = g.querySelector('.vf-stem');
       if (!head || !stem) return true; // a rest or a whole note
@@ -67,7 +67,7 @@ const stemsDown = (page: Page) =>
 const headPx = (page: Page, sel: string) =>
   page.evaluate(
     (sel) =>
-      [...document.querySelectorAll('.drill-staff .note-staff svg')]
+      [...document.querySelectorAll('.take-staff .score-view svg')]
         .filter((svg) => svg.querySelector(sel))
         .map((svg) => (svg.getBoundingClientRect().width / Number(svg.getAttribute('viewBox')!.split(' ')[2])) * 10),
     sel,
@@ -87,7 +87,7 @@ const htDense = (page: Page) =>
 /** The largest head the run screen's CSS lets a staff draw (its max-height over the SVG's height, in staff spaces). */
 const headCap = (page: Page) =>
   page.evaluate(() => {
-    const svg = document.querySelector('.drill-staff .note-staff svg');
+    const svg = document.querySelector('.take-staff .score-view svg');
     if (!svg) return 99;
     const mh = parseFloat(getComputedStyle(svg).maxHeight);
     return Number.isFinite(mh) ? (mh / Number(svg.getAttribute('viewBox')!.split(' ')[3])) * 10 : 99;
@@ -139,7 +139,7 @@ for (const lang of ['en', 'he'] as const) {
     ] as const) {
       // the level's grace-note item: the acciaccatura (ornaments level), the crush lick (blues level)
       await open(page, lang, family, level, '', family === 'fingers' ? /acciaccatura|אקצ׳קטורה/ : family === 'jazz' ? /crush|הריסוק/ : undefined);
-      await expect(page.locator('.drill-staff svg').first()).toBeVisible();
+      await expect(page.locator('.take-staff svg').first()).toBeVisible();
       const bad: string[] = [];
       const seen = await pageUntil(page, 'g[id^="vf-grace-"]', bad);
       expect(seen, level).toBeGreaterThan(0);
@@ -164,7 +164,7 @@ for (const lang of ['en', 'he'] as const) {
       ['k-read', 'k-read-11', 'fourvoice'],
     ] as const) {
       await open(page, lang, family, level);
-      await expect(page.locator('.drill-staff svg').first()).toBeVisible();
+      await expect(page.locator('.take-staff svg').first()).toBeVisible();
       const bad: string[] = [];
       const seen = await pageUntil(page, 'g[id^="vf-v2-"]', bad);
       expect(seen, level).toBeGreaterThan(0);

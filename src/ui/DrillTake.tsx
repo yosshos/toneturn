@@ -11,7 +11,8 @@ import { AxisLines } from './ExprTake';
 import type { Drill, PlayedNote, TakeMetrics, DrillCalibration } from '../engine/drills/types';
 import { analyzeTake, improvNotes, micUnmeasurable, verdictOf, VERDICT_PROFILES } from '../engine/drills/analyze';
 import { earlyEndOk, tailPlayed } from '../engine/drills/earlyEnd';
-import type { ExpNote, NoteResult } from '../engine/drills/types';
+import type { ExpNote, NoteResult, TouchMark } from '../engine/drills/types';
+import { touchShape } from './markLayer';
 import { sungMidi, sungTolOf } from '../engine/drills/sungPitch';
 import { glidePos, TabLine, type NoteMark } from './NoteViews';
 import { LineScore } from './ScoreView';
@@ -542,7 +543,23 @@ const Head = ({ along }: { along: boolean }) => (
 /** SPEC-LH-FOUNDATIONS Q6 (owner 2026-12-19): the legend of a one-hand item's two hands: the other one is shown, never sounded in a take. */
 /** The staff's one legend (the kit's Legend; every set of marks has one): a one-hand item's two hands, and after a take
  *  the marks it left on the staff (only the kinds drawn). Nothing when there is neither. */
-export function AlongLegend({ other, lang, graded = false, marks = [] }: { other: 'L' | 'R' | null; lang?: Lang; /** The keyboard heard that hand too: it was graded, with the same marks (bothHands.ts). */ graded?: boolean; /** The mark kinds on the staff after a take. */ marks?: readonly MarkKind[] }) {
+/** Coordinator 2026-12-21 (every set of marks has a legend): the touch marks' words, by the shape the staff draws. */
+const TOUCH_WORDS: Record<Lang, Record<TouchMark, string>> = {
+  en: { short: 'Cut short', long: 'Rang on', roll: 'Rolled chord', voiced: 'Top note sang', flat: 'Top note not out', soft: 'Too soft', thumb: 'Bump after the thumb', jump: 'Jump in loudness', peak: 'Peak too early', blur: 'Pedal blurred', extra: 'Accent not written', gap: 'Hesitation', land: 'Late landing' },
+  he: { short: 'קוצר', long: 'נמשך הלאה', roll: 'אקורד מפוזר', voiced: 'הצליל העליון בלט', flat: 'הצליל העליון לא בלט', soft: 'חלש מדי', thumb: 'הדגשה אחרי האגודל', jump: 'קפיצה בעוצמה', peak: 'שיא מוקדם מדי', blur: 'הפדל ערבב', extra: 'הדגשה שלא כתובה', gap: 'היסוס', land: 'נחיתה מאוחרת' },
+};
+/** A touch mark as the staff draws it (markLayer touchShape), by a plain head. */
+function TouchIcon({ k }: { k: TouchMark }) {
+  const sh = touchShape(k, 15, 13, 5);
+  return (
+    <svg className="mk-icon tm-icon mk-touch" viewBox="0 -6 30 32" aria-hidden="true" style={{ direction: 'ltr' }}>
+      <ellipse cx={15} cy={13} rx={5.4} ry={4} transform="rotate(-20 15 13)" className="tm-head" />
+      {sh?.tag === 'circle' ? <circle {...sh.attrs} className={sh.cls} /> : sh ? <path {...sh.attrs} className={sh.cls} /> : null}
+    </svg>
+  );
+}
+
+export function AlongLegend({ other, lang, graded = false, marks = [], touch = [] }: { other: 'L' | 'R' | null; lang?: Lang; /** The keyboard heard that hand too: it was graded, with the same marks (bothHands.ts). */ graded?: boolean; /** The mark kinds on the staff after a take. */ marks?: readonly MarkKind[]; /** The touch marks on the staff after a take. */ touch?: readonly TouchMark[] }) {
   const he = lang === 'he';
   const items: LegendItem[] = [];
   if (other) {
@@ -552,8 +569,9 @@ export function AlongLegend({ other, lang, graded = false, marks = [] }: { other
     items.push({ id: 'along', mark: <Head along />, label: graded ? (he ? `${theirs}: ניגנתם גם אותה, נבדקת` : `${theirs}: you played it too, graded`) : he ? `${theirs}: להצגה, לא נבדקת` : `${theirs}: shown, not graded` });
   }
   for (const k of marks) items.push({ id: k, mark: <MarkIcon k={k} />, label: MARK_WORDS[he ? 'he' : 'en'][k] });
+  for (const k of touch) items.push({ id: `t-${k}`, mark: <TouchIcon k={k} />, label: TOUCH_WORDS[he ? 'he' : 'en'][k] });
   if (!items.length) return null;
-  return <Legend items={items} lang={he ? 'he' : 'en'} className="staff-legend" data-along-legend={other ?? undefined} data-mark-kinds={marks.length ? marks.join(' ') : undefined} />;
+  return <Legend items={items} lang={he ? 'he' : 'en'} className="staff-legend" data-along-legend={other ?? undefined} data-mark-kinds={marks.length ? marks.join(' ') : undefined} data-touch-kinds={touch.length ? touch.join(' ') : undefined} />;
 }
 
 /** The band part of a bass drill as audio events (B5 drums, B11 ear prompts), in seconds from the timeline's start. */

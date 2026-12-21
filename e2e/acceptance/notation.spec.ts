@@ -9,7 +9,7 @@ test.describe.configure({ timeout: 360_000 });
 
 const staffFacts = (page: Page) =>
   page.evaluate(() => {
-    const svgs = [...document.querySelectorAll('.drill-staff svg')] as SVGSVGElement[];
+    const svgs = [...document.querySelectorAll('.take-staff svg')] as SVGSVGElement[];
     const box = document.querySelector('.drill-staff') as HTMLElement | null;
     const staved = svgs.filter((s) => s.querySelectorAll('.vf-stave').length > 0);
     const lines = staved.map((s) => s.querySelectorAll('.vf-stave path, .vf-stave line').length);
@@ -138,14 +138,14 @@ test('chord symbols over the right beat (the first family whose stage 1 shows ch
     await page.locator('[data-level-start]').first().click({ timeout: 8000 }).catch(() => {});
     await page.locator('[data-brief-play]').click({ timeout: 2500 }).catch(() => {});
     await page.waitForTimeout(2000);
-    if (!(await page.locator('[data-staff-chord]').count())) continue;
+    if (!(await page.locator('.vf-annotation[data-chord]').count())) continue;
     found = f;
     off = await page.evaluate(() => {
       const out: number[] = [];
-      for (const c of document.querySelectorAll('[data-staff-chord]')) {
+      for (const c of document.querySelectorAll('.vf-annotation[data-chord]')) {
         const r = c.getBoundingClientRect();
         if (r.width === 0) continue;
-        const svg = c.closest('.drill-staff')?.querySelector('svg');
+        const svg = c.closest('.take-staff')?.querySelector('svg');
         const heads = svg ? [...svg.querySelectorAll('.vf-notehead')].map((h) => h.getBoundingClientRect()).filter((h) => Math.abs(h.top - r.top) < 260) : [];
         if (!heads.length) continue;
         out.push(Math.min(...heads.map((h) => Math.abs(h.left - r.left))));
