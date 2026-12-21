@@ -118,7 +118,7 @@ export function RuleExamplePanel({ card, takeKey, lang, every }: { card: string;
         {RULE_TX.exampleOf[lang]}: <bdi dir="ltr">{ex.chart[0]}</bdi> · <bdi dir="ltr">{ex.chart[1]}</bdi>
       </small>
       {single && <LineScore line={{ ...staffOf(ex.notes), ...(low ? { clef: 'bass' as const } : {}) }} lang={lang} spacing={28} />}
-      {pairs && <ScoreView piece={handsPiece(ex.notes)} grand look="card" barsPerLine={2} units={Math.max(110, 45 + 8 * 14)} lang={lang} />}
+      {pairs && <ScoreView piece={handsPiece(ex.notes)} grand look="card" timeSig={false} barsPerLine={2} units={Math.max(220, 90 + new Set(ex.notes.map((n) => n.beat)).size * 28) / 2} lang={lang} />}
       <Button size="sm" variant="tonal" onClick={listen} data-rule-example-play="1">
         {playing ? RULE_TX.stop[lang] : RULE_TX.listen[lang]}
       </Button>

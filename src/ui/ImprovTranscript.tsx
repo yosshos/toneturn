@@ -970,7 +970,7 @@ export function TakeTranscript({
       {!listen && !selecting && mode === 'graded' && credit && (twoHandTake(t) || credit.ok) && (
         <p className="tx-note" data-tx-credit={credit.ok ? 'both' : credit.acc ? `acc-${credit.acc.worst ?? 'none'}` : 'written'}>
           <Icon k="pads" size={16} />
-          {credit.ok ? tx('both', lang) : credit.acc ? <AccLine a={credit.acc} lang={lang} /> : tx('bothWritten', lang)}
+          <span>{credit.ok ? tx('both', lang) : credit.acc ? <AccLine a={credit.acc} lang={lang} /> : tx('bothWritten', lang)}</span>
         </p>
       )}
       {wide && (
