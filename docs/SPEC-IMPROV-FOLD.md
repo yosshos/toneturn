@@ -1,4 +1,4 @@
-# SPEC-IMPROV-FOLD v1.2 (2026-12-21): the improvisation studio folds into one take engine
+# SPEC-IMPROV-FOLD v1.3 (2026-12-21): the improvisation studio folds into one take engine
 
 Doc status: canonical — v1.0 built for the piano (`keys`): the owner's §10 answers applied, Q7 changed to one ladder (§6.4), the rule picker and examples (§2.1), the rules and challenges table (Appendix A), the as-built differences (§12); the Studio stays for guitar, bass, voice and ear (2026-12-20)
 
@@ -12,6 +12,7 @@ Docs only. Code read on `redesign-v2` (commit `2b92955e2`): `src/ui/ImprovStudio
 - **תוכן הבלוק היומי:** רק טייקים. חלק הסטודיו שבא אחריהם יוצא.
 - **המדידה:** לא משתנה. אותם כללי מעבר, אותו סבב, אותה עדות לתחום אלתור.
 - **המשך (21.12, §15):** נגינה עם להקה היא אותו מסך כמו תרגילים · אלתור: ליד שיט חי בזמן הנגינה, ואחריו התמליל עם שליחה להדרן. התמליל קריא יותר: השהיה קבועה מתוקנת, סווינג או שמיניות ישרות לפי משפט (עם סימון), צלילי קישוט קצרים נכתבים כקישוט. כלל חדש: הטרצה הכחולה מעוכה (בלוז, מרמה <bdi>2</bdi>). כלל הקישוט של ביבופ זוהה אך לא נכנס: לא נמצא מקור מאומת.
+- **החלטה 21.12 (v1.3, §15.6):** נגינה עם להקה היא נגינה חופשית בלבד: בלי פאנל כללים, בלי תוצאת כללים ובלי בחירת כלל. גם מהלך של רמת אלתור מתנגן חופשי. כללים יש רק בתרגילים · אלתור.
 - **פער חשוב:** שלבי האלתור קיימים רק בפסנתר. גיטרה, בס, קול ואוזן עדיין משתמשים בסטודיו, ולכן הוא נמחק מהפסנתר בלבד עד שיהיה להם סולם שלבים משלהם.
 
 ## 0. Summary
@@ -390,16 +391,16 @@ The take's lick pool now resolves every id the learner keeps: the library, the l
 
 Frozen. The new cards are extra rules (shadow, never a verdict), as every §2 constraint; the accompaniment grade decides only the LH part (the also-credit) and the two-hand share of the difficulty.
 
-## 15. Follow-up: Play-along on the one screen, readable transcripts, ornaments (owner 2026-12-21; built v1.2)
+## 15. Follow-up: Play-along on the one screen, readable transcripts, ornaments (owner 2026-12-21; built v1.2; §15.6 v1.3)
 
 Code: `improv/transcript.ts` (`quantiseTake`, `layBack`, `chartKeyOf`), `improv/graces.ts` (`graceTargets`), `improv/sendToEncore.ts` (`EncoreSrc`, `encoreSrcOf`), `ui/ImprovTranscript.tsx` (`LiveLeadSheet` takes a source, `usePhraseBook`, `encoreSender`), `ui/Charts.tsx`, `ruleCards.ts` (`blue-crush`, `blueCrushes`, `bopGraces`), `drills/variationAxes.ts` (`orn-blue`, `bluesForm`), `improv/ruleExample.ts`, `improv/profile.ts` (`orn`). Tests: `improvQuantise` (ten crafted takes, the ornament rules), `improvTranscript`.
 
 ### 15.1 Play-along is the Drills improvisation screen
 
-- **During the take:** the live lead sheet (the line written in ink as it is played, the cursor on the take's beat, the page turning by itself, "Colours while playing") replaces the chord chart; the chart's editors (chords, rules, styles, tempo, key) are hidden until the take ends. The chord table is the strip under the sheet. The colours switch shows open colours (chord tones green, the rest ink), never red.
+- **During the take:** the live lead sheet (the line written in ink as it is played, the cursor on the take's beat, the page turning by itself, "Colours while playing") replaces the chord chart; the chart's editors (chords, styles, tempo, key) are hidden until the take ends. The chord table is the strip under the sheet. The colours switch shows open colours (chord tones green, the rest ink), never red.
 - **After the take:** the open transcript (§4, mockup frame "open") with Select bars → Send to Encore. One path: `encoreSend` takes a source (`EncoreSrc`: a stage drill's form, or Play-along's open form over its chart); Drills and Play-along call the same `encoreSender` and phrase book (`usePhraseBook`). The Encore take is kind `chart` (Play-along) or `improv` (a stage take).
 - **The key:** the transcript is spelled in the chart's key, not C major: a standard's home moved with the chart; else `chartKeyOf` (Encore's key detector over the chart's chord tones, preferring of its two best the one on the first chord's root).
-- **Free play:** a chart of one's own starts with no rule (an improvisation level's chart keeps its scale rule). The old Keep button and "Listen to your solo" give way to the transcript's own on a MIDI take (a microphone take keeps its recorded sound).
+- **Free play:** every chart plays with no rule (v1.3, §15.6). The old Keep button and "Listen to your solo" give way to the transcript's own on a MIDI take (a microphone take keeps its recorded sound).
 - **The live notes** are written from bar 2, as the take is judged (bar 1 is for listening). MIDI only; a microphone take shows the sheet and cursor without notes until it ends.
 
 ### 15.2 Readable quantising (display only; the grade reads the raw times)
@@ -432,6 +433,16 @@ A note shorter than 70 ms or a 32nd at the tempo, of the same hand, starting at 
 - Play-along's live take has no "Recording · chorus n of m" bar (the screen's own "Listen… / Now play!" cue stays) and no rules card (it has none).
 - The open frame's "Play again" is the screen's own Play / Improvise buttons below the transcript; the chart, band and tempo boxes are the screen's own controls (hidden during the take).
 - The feel marks are new (not in the mockup): a small italic word over the staff.
+
+### 15.6 Play-along is free play only (owner 2026-12-21; built v1.3)
+
+- **Decision:** Play-along has no rules. Rules live only in Drills › Improvisation (the stage take and its rule picker, §2.1).
+- **Removed from Play-along:** the rules panel (`RulesPanel`: the rule pickers, the challenge library, the random challenge), its gate (`pickableForChart`, `cardPickable`, the `ruleAcquired` prop and its App wiring), the per-bar scale picker (`BAR_SCALES`, the cell's `noteSet`), the rule check after a take (`checkRules` from Charts), the rules result card and its debrief (`improvCoach.ts`: `debrief`, `stepChallenge`), the rule state saved with a chart (`MyChart.rules`, `MyChart.scales`), `TODAYS_LICK_RULES`, `randomChallenge` and its offer-gate selector `improv.random`.
+- **Kept:** the live lead sheet with its cursor, the open transcript after the take, Select bars → Send to Encore, "Colours while playing" (chord tones green, never red), the free-play line, Listen back, the licks of mine found in a take.
+- **An improvisation level's chart** (opened from the Studio or a `lvl:` link) used to keep its scale rule (v1.2); it now plays free.
+- **A chart opened from a lick's page** ("use it in improvisation") still marks the bars where that lick fits before the take: an aid tied to the chart (`MyChart.lick`), not a rule.
+- **Entries that still open Play-along with a rules intent** (left for an owner decision, not changed here): the Studio's Rules tab for guitar, bass, voice and ear (its challenge list now opens a free chart titled with the challenge), and a teacher's "improvise under rules" assignment (`chartOfRulesRef`; the take is handed in with its open score). Recommended: hide the Studio's Rules tab, and send rule assignments to the stage take.
+- **Tests:** `rulesPanelGate` (the one gate on ids; Charts and App carry no rule wiring), `offerGateEverywhere` (44 selectors), `improvRules`, `phase8Extras`, e2e `practice.spec` 0.53.
 
 ## Appendix A. The studio's rules and challenges on the piano (owner Q2: table review)
 
