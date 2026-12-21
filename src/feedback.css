@@ -913,7 +913,8 @@ html[data-motion='reduced'] .hw-wrong { animation: none; opacity: 0.9; }
 .tx-kv dt { color: var(--ink-dim); }
 .tx-kv dd { margin: 0; color: var(--ink); }
 .tx-chords { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; font-size: var(--fs-xs); }
-.tx-chords span { padding: var(--space-1); text-align: center; color: var(--ink-soft); border-inline-end: 1px solid var(--line); border-top: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* a bar with two chords (Play-along's charts) wraps at the space between them, never cut off; a chord itself never breaks */
+.tx-chords span { padding: var(--space-1); text-align: center; color: var(--ink-soft); border-inline-end: 1px solid var(--line); border-top: 1px solid var(--line); white-space: normal; word-break: keep-all; overflow: hidden; }
 .tx-chords span.past { color: var(--ink-dim); }
 .tx-chords span.now { background: var(--lemon); color: var(--ink); font-weight: var(--fw-semibold); }
 .tx-live { display: flex; flex-direction: column; gap: var(--space-2); }

@@ -1,4 +1,4 @@
-// Dev-only (#/dev/improvtx?lang=he|en&v=live|strict|loose|play|hands|select|saved|open|takes|pa-live|pa-result|pa-saved|rules):
+// Dev-only (#/dev/improvtx?lang=he|en&v=live|strict|loose|play|hands|select|saved|open|takes|pa-live|pa-result|pa-select|pa-saved|rules):
 // the improvisation transcript
 // (docs/mockups/improv-transcript.html) on the real components and styles, for the screenshots. The played line is a
 // mechanical exercise pattern over the stage's own chords (an arpeggio up, the scale down, a chromatic note now and then,
@@ -103,7 +103,7 @@ export function ImprovTxGallery() {
         </section>
       </div>
     );
-  if (v === 'pa-live' || v === 'pa-result' || v === 'pa-saved') {
+  if (v === 'pa-live' || v === 'pa-result' || v === 'pa-select' || v === 'pa-saved') {
     const tpl = CHART_TEMPLATES.find((x) => x.id === 'jazz-blues')!;
     const p = parseChart(tpl.text, 4);
     const og = openGoal(p.chords, p.bars, 4, 1, 'swing');
@@ -121,7 +121,7 @@ export function ImprovTxGallery() {
               <LiveLeadSheet src={src} chart={chart} open bpm={bpm} heard={pnotes.filter((n) => n.beat < 26.4).map((n) => ({ beat: n.beat, midi: n.midi, dur: n.dur }))} beat={26.4} lang={lang} colours={colours} onColours={setColours} />
             </>
           ) : (
-            <TakeTranscript src={src} notes={pnotes} bpm={bpm} lang={lang} mode="open" actions={{ onSend: sentPa }} start={v === 'pa-saved' ? { sel: [5, 6], saved: true } : undefined} />
+            <TakeTranscript src={src} notes={pnotes} bpm={bpm} lang={lang} mode="open" actions={{ onSend: sentPa }} start={v === 'pa-saved' || v === 'pa-select' ? { sel: [5, 6], saved: v === 'pa-saved' } : undefined} />
           )}
         </main>
       </div>
