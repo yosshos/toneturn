@@ -40,6 +40,13 @@ for (const [lang, w, h] of [['he', 390, 844], ['en', 390, 844], ['en', 1280, 800
     await shot('2-paused');
     const paused = await box(page);
     const tPaused = await tog(page);
+    // owner 2026-12-21: the paused tempo stepper sits on the top line, never over the staff (it hid the start of bar 1), clear of Resume
+    const step = await page.locator('.pc-own-top').boundingBox();
+    expect(step, 'the stepper is on the top line while paused').not.toBeNull();
+    expect(step!.y + step!.height, 'the stepper ends above the score').toBeLessThanOrEqual(paused.top);
+    expect(await page.locator('.pl-paused').count() === 0 || !(await page.locator('.pl-paused').isVisible()), 'no floating stepper box over the score').toBe(true);
+    const rs = tPaused!;
+    expect(lang === 'he' ? step!.x >= rs.x + rs.width : step!.x + step!.width <= rs.x, 'the stepper does not run under the Resume button').toBe(true);
     // owner 2026-12-21: ONE toggle button in ONE place: Pause becomes Resume where it stood (top / inline-end edge, same line)
     await expect(page.locator('[data-piece-toggle]')).toHaveCount(1);
     await expect(page.locator('[data-piece-toggle]')).toHaveAttribute('data-piece-toggle', 'paused');

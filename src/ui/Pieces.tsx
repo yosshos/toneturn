@@ -2399,6 +2399,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
       {he ? 'לסיים את התרגול' : 'End session'}
     </Button>
   );
+  /** Paused inside the take frame (not listening): the tempo stepper sits on the top line, in the tempo readout's place. */
+  const topStep = paused && !!pausedFrame && !listening && !(untimed && wait) && !!ownCtl && ownCoach > 0;
   const pauseBar = (
     <div className={`pc-pausebar${paused ? ' on' : ''}`} data-piece-pausebar={paused ? 'paused' : 'running'}>
       {toggleBtn}
@@ -2515,9 +2517,10 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
               {!(untimed && wait) && (
                 <>
                   {' '}
-                  ·{' '}
-                  <bdi dir="ltr">
-                    {tx.tempo} {bpm}
+                  <span className="pc-sep">·</span>{' '}
+                  <bdi dir="ltr" className={topStep ? 'pc-top-tempo' : undefined}>
+                    {/* owner 2026-12-21: paused, the tempo stepper takes the readout's place on this line (it floated over bar 1) */}
+                    {topStep ? <OwnTempo lang={lang} plan={ownCtl!} coach={ownCoach} steps={ownSteps} onSteps={setOwnSteps} running={running} className="pc-own pc-own-top" /> : `${tx.tempo} ${bpm}`}
                     {/* coordinator 2026-12-08: inside the trouble spot the number climbed to is the spot's own target (the
                         piece's working tempo), not the piece's final goal */}
                     <small data-piece-goal="piece"> / {plan.target}</small>
@@ -2542,7 +2545,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
           <div className={`pl-line${paused && pausedFrame ? ` pl-over${listening ? '' : ' pl-paused'}` : ''}`}>
             {/* SPEC-PRACTICE-LOOP §3.7: the learner's own tempo — always there (owner 2026-12-11): a tap during a take shows
               "next ♩88" and applies to the next take; a held stage says why */}
-            {ownCtl && ownCoach > 0 && <OwnTempo lang={lang} plan={ownCtl} coach={ownCoach} steps={ownSteps} onSteps={setOwnSteps} running={running} className="pc-own" />}
+            {ownCtl && ownCoach > 0 && !topStep && <OwnTempo lang={lang} plan={ownCtl} coach={ownCoach} steps={ownSteps} onSteps={setOwnSteps} running={running} className="pc-own" />}
             {/* owner 2026-12-13: Listen to the task's bars (or any range / the whole piece, from the bar picker), at the
               task's tempo or slower, a hand or both, once or looped — always there between takes */}
             {!ft.memory && (
