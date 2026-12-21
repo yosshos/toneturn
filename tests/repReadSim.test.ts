@@ -10,6 +10,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { makeLearners, simulateRR, uploadCandidates, type ProfileName, type RRResult } from '../src/engine/measure/sim/repReadSim';
 import { loadLibraryPiece } from '../src/content/classicalLibrary';
 import { libraryTarget } from '../src/engine/piece/libraryTarget';
+import { CREDIT_LESS } from '../src/engine/piece/repState';
 import { spearman } from '../src/engine/encore/calibration';
 import type { Piece } from '../src/engine/piece/score';
 import { startedWords, toLevelHint } from '../src/ui/SkillMap';
@@ -235,8 +236,12 @@ describe('§7.2 targets (measured)', () => {
     expect(b.nullShare).toBeLessThanOrEqual(0.1);
     expect(b.rho!).toBeGreaterThanOrEqual(0.85);
   });
-  it('slow-careful: never null (full scale: 0/30 null)', () => {
-    for (const r of of('slow-careful')) expect(r.rep).not.toBeNull();
+  // rule B (owner 2026-12-21; SPEC-REPERTOIRE-READING §7.2 amendment): "never null once a clean run reaches the credit floor
+  // (acc × u ≥ CREDIT_LESS)". The slow-careful learner plays at u ≤ 0.6, under the 0.70 floor, so it earns no credit and
+  // shows no level (full scale: 30/30 null, learned 0). A learner whose best run clears the floor is credited: pieceCreditRuleB.test.ts.
+  it('slow-careful (u ≤ 0.6, under the credit floor): no credit by rule B, null (full scale: 30/30 null)', () => {
+    expect(0.6).toBeLessThan(CREDIT_LESS);
+    for (const r of of('slow-careful')) expect(r.rep).toBeNull();
   });
   // full scale: careful above sloppy in 2 of 30 pairs, equal 6, below 22. The run rule takes the best 2 clean runs, so a
   // 30 %-clean player is credited at full tempo; the careful player's u ≈ 0.6 sits below most floors (finding B).
