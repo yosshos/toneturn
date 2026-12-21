@@ -299,6 +299,8 @@ interface Align {
   valid: number[];
   /** Played notes matched to nothing (not in the free bars): the extras ("wrong" counts them). */
   extra: number[];
+  /** The chord-set members counted wrong ("wrong" counts them too), with the hand of their chord (SPEC-LH-COMP-AXIS §4). */
+  setWrong: { j: number; hand: Hand }[];
 }
 
 function align(drill: Drill, bpm: number, played: PlayedNote[]): Align {
@@ -310,6 +312,7 @@ function align(drill: Drill, bpm: number, played: PlayedNote[]): Align {
   const ok: boolean[] = exp.map(() => false);
   const used = new Set<number>();
   let wrong = 0;
+  const setWrong: Align['setWrong'] = [];
 
   // 0) PIANO_JAZZ landings in free bars (trading fours): any of the chord's tones, any octave, within a quarter beat —
   // the nearest such note in time; a note there of another pitch class is matched but wrong.
@@ -359,10 +362,20 @@ function align(drill: Drill, bpm: number, played: PlayedNote[]): Align {
       const low = members.reduce((a, j, k) => (played[j].pitch < played[members[a]].pitch ? k : a), 0);
       if (mod12(played[members[low]].pitch) !== set.bottom) verdict.wrong[low] = true;
     }
+    // SPEC-LH-COMP-AXIS §3.3: the 3rd on top (1-7-10) — the chord's highest note must be the set's `top` (the 9th under
+    // it or the 5th for the root stay allowed: they are in the set)
+    if (set.top !== undefined && members.length) {
+      const high = members.reduce((a, j, k) => (played[j].pitch > played[members[a]].pitch ? k : a), 0);
+      if (mod12(played[members[high]].pitch) !== set.top) verdict.wrong[high] = true;
+    }
+    const setHand: Hand = exp[c.idx[0]].hand === 'R' ? 'R' : 'L';
     let bad = 0;
     members.forEach((j, k) => {
       used.add(j);
-      if (verdict.wrong[k]) bad++;
+      if (verdict.wrong[k]) {
+        bad++;
+        setWrong.push({ j, hand: setHand });
+      }
     });
     wrong += bad;
     const correct = bad === 0 && [...required].every((p) => pcs.has(p));
@@ -445,7 +458,7 @@ function align(drill: Drill, bpm: number, played: PlayedNote[]): Align {
       wrong++;
       extra.push(j);
     }
-  return { match, ok, wrong, valid, extra };
+  return { match, ok, wrong, valid, extra, setWrong };
 }
 
 /** PIANO_JAZZ: is a played onset (ms) inside the player's free bars (from a quarter beat before each window)? */
@@ -846,6 +859,25 @@ function onsetPts(per: readonly NoteResult[]): { t: number; d: number }[] {
   return [...by.values()].map((e) => ({ t: e.t, d: mean(e.d) }));
 }
 
+/**
+ * SPEC-LH-COMP-AXIS v0.2 §4 (Q2): does this take's verdict leave its comping hand out? An improvisation stage take with a
+ * comping hand — written LH notes, or a walking rung's own line (`lhFree`) — except a ladder chart's take (the block
+ * verdict) and a tune's Solo-piano Role (`tune.lh`: the left-hand pattern is the role's own skill, graded as notes).
+ */
+export function rhOnlyVerdict(drill: Drill): boolean {
+  const g = drill.goal.stage;
+  return !!g && !g.block && !drill.spec.tune?.lh && (!!g.lhFree || drill.notes.some((n) => n.hand === 'L'));
+}
+
+/** The touch of the take; with the comping hand out of the verdict (rhOnlyVerdict), of the verdict's notes only (the
+ *  marks keep pointing at the take's own notes). */
+function touchOf(lhOut: boolean, inV: (i: number) => boolean, drill: Drill, bpm: number, perNote: NoteResult[], ...rest: Parameters<typeof analyzeTouch> extends [Drill, number, NoteResult[], ...infer R] ? R : never): ReturnType<typeof analyzeTouch> {
+  if (!lhOut) return analyzeTouch(drill, bpm, perNote, ...rest);
+  const idx = perNote.map((_, i) => i).filter(inV);
+  const t = analyzeTouch({ ...drill, notes: idx.map((i) => drill.notes[i]) }, bpm, idx.map((i) => perNote[i]), ...rest);
+  return { ...t, report: { ...t.report, marks: t.report.marks.map((m) => ({ ...m, i: idx[m.i] ?? m.i })) } };
+}
+
 function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: DrillCalibration | undefined, opts: AnalyzeOpts): TakeMetrics {
   // Voice leading (k-vl / g-vl): the voicing chosen at each chord, graded by type + smallest motion (voiceLeadAnalyze.ts).
   // By microphone the piano can't tell which voicing was played: the take is not measured (below, like loudness goals).
@@ -868,7 +900,17 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   // appoggiatura's main note comes late by design). gradedInput — the same list takeSpots reads for display.
   const ga = gradedInput(drill, bpm, played0);
   const played = ga.played;
-  const { match, ok, wrong, extra } = align(drill, bpm, played);
+  const al = align(drill, bpm, played);
+  const { match, ok, extra } = al;
+  // SPEC-LH-COMP-AXIS v0.2 §4 (Q2, red team H6): a stage take's comping hand never decides the take's verdict. The verdict
+  // is computed as an lh: 'none' stage take's: the written LH notes leave its counts (accuracy, wrong, missing, nExp), its
+  // timing (the SD, the far onset, the drift), its hesitations and evenness (cvL), its chord spread and voice leading, and
+  // its touch; a played note on the comping side (below the split) is never "wrong". One pass: the LH notes are aligned
+  // with the rest, and their own results stay in perNote, where they feed the LH part verdict (lhPartVerdicts).
+  const lhOut = rhOnlyVerdict(drill);
+  const inV = (i: number): boolean => !lhOut || exp[i].hand !== 'L';
+  const lhSplit = lhOut ? (goal.stage?.split ?? Math.max(...exp.filter((n) => n.hand === 'L').map((n) => n.pitch)) + 1) : 0;
+  const wrong = lhOut ? al.setWrong.filter((w) => w.hand !== 'L').length + extra.filter((j) => played[j].pitch >= lhSplit).length : al.wrong;
   // Played-only notes (not in the score): where and what, for the small ✕ above the staff (COURSE-FEEDBACK-UI §4.1).
   const extras = extra.map((j) => ({ pitch: played[j].pitch, on: played[j].on, beat: Math.max(0, beatAtMs(drill, played[j].on, bpm)) })).sort((a, b) => a.on - b.on);
   // MEASUREMENT-AUDIT B2 / G5: swung 8ths are graded against the phrase's own ratio (drill.swingRatio), or the player's
@@ -888,20 +930,22 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     return Math.abs(f - 0.5) < EPS ? (Math.floor(b) + swingR) * beatMs : b * beatMs;
   };
   const T = exp.map((n) => expT(n.beat));
-  const nExp = exp.length;
-  const okCount = ok.filter(Boolean).length;
+  const nExp = lhOut ? exp.filter((_, i) => inV(i)).length : exp.length;
+  const okCount = ok.filter((x, i) => x && inV(i)).length;
   const accuracy = nExp ? okCount / nExp : 1;
   const missing = nExp - okCount;
   const dev = exp.map((_, i) => (match[i] !== null ? played[match[i]!].on - T[i] : null));
-  const devs = dev.filter((d): d is number => d !== null);
+  // (the verdict's timing reads the verdict's notes only; perNote keeps every note's own deviation)
+  const vdev = lhOut ? dev.map((d, i) => (inV(i) ? d : null)) : dev;
+  const devs = vdev.filter((d): d is number => d !== null);
   const timingMean = devs.length ? mean(devs) : null;
   // PIANO_AUDIT A4: the SD over the onsets (a chord's notes are one onset, at their mean), not over the notes — four
   // notes of one chord counted as four samples made 3 chords look like 12 and halved a sloppy take's SD.
   const onsetDev = new Map<string, number[]>();
   exp.forEach((n, i) => {
-    if (dev[i] === null) return;
+    if (vdev[i] === null) return;
     const k = `${n.hand}:${Math.round(n.beat * 1e4)}`;
-    onsetDev.set(k, [...(onsetDev.get(k) ?? []), dev[i]!]);
+    onsetDev.set(k, [...(onsetDev.get(k) ?? []), vdev[i]!]);
   });
   const onsetDevs = [...onsetDev.values()].map(mean);
   // Sample SD (n − 1): a drill of 3–5 chords has only that many onsets.
@@ -939,7 +983,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     R: onsetsOf(drill, bpm, 'R', match, played, expT),
     L: onsetsOf(drill, bpm, 'L', match, played, expT),
   };
-  for (const h of ['R', 'L'] as Hand[]) {
+  for (const h of (lhOut ? ['R'] : ['R', 'L']) as Hand[]) {
     const os = series[h];
     const rs: { r: number; o: Onset; prev: Onset }[] = [];
     for (let k = 1; k < os.length; k++) {
@@ -993,7 +1037,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   {
     const g = new Map<string, number[]>();
     exp.forEach((n, i) => {
-      if (n.chordId === undefined || match[i] === null) return;
+      if (n.chordId === undefined || match[i] === null || !inV(i)) return;
       const k = `${n.chordId}:${n.hand}`;
       const a = g.get(k) ?? [];
       a.push(played[match[i]!].on);
@@ -1154,7 +1198,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   // Voice leading between successive chords (the hand that carries the voicing).
   let voiceLeading: number | null = null;
   let expVL = 0;
-  if (goal.chordSets?.length) {
+  if (goal.chordSets?.length && !lhOut) {
     const cnt: Record<Hand, number> = { R: 0, L: 0 };
     for (const n of exp) if (n.chordId !== undefined) cnt[n.hand]++;
     const vh: Hand = cnt.R >= cnt.L ? 'R' : 'L';
@@ -1222,7 +1266,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     return r;
   });
   // MEASUREMENT-AUDIT: the touch of the take (touch.ts): shapes, levels, fingers, lengths, drift, swing, pedal, chords.
-  const touch: ReturnType<typeof analyzeTouch> = opts.live ? { report: { lines: [], marks: [], spans: [] }, factors: [], chordMedian: null } : analyzeTouch(drill, bpm, perNote, cal, { mic: opts.mic, pedal: opts.pedal, rubato: opts.rubato, softPedal: opts.softPedal, frames: opts.frames, velMap: opts.velMap }, expT, swingMeasured ? { ratio: swingMeasured.ratio, sd: swingMeasured.sd, band: sBand } : null);
+  const touch: ReturnType<typeof analyzeTouch> = opts.live ? { report: { lines: [], marks: [], spans: [] }, factors: [], chordMedian: null } : touchOf(lhOut, inV, drill, bpm, perNote, cal, { mic: opts.mic, pedal: opts.pedal, rubato: opts.rubato, softPedal: opts.softPedal, frames: opts.frames, velMap: opts.velMap }, expT, swingMeasured ? { ratio: swingMeasured.ratio, sd: swingMeasured.sd, band: sBand } : null);
   // B12: the IOI ratio per note (computed for evenness) marks the hesitations on the staff, note by note.
   const hesLim = (opts.voice ? VOICE_TIMING.hesitation : 1.5) * Math.sqrt(tolK);
   ioiRatio.forEach((x, i) => {
@@ -1649,7 +1693,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   // Owner 2026-12-06 (L-143: "a little slower" after a take that rushed): a take that ran steadily ahead of the click (or
   // fell behind it) is named so — and when that was its only fault (every note right, nothing else missed), the coaches
   // hold the tempo (tempoRule noTempoPenalty): slowing down is not the cure for rushing.
-  const drift = verdict !== 'clean' && timingFail && !opts.rubato && !opts.voice && !goal.improv ? onsetDrift(exp, T, dev, th.sd, beatMs) : null;
+  const drift = verdict !== 'clean' && timingFail && !opts.rubato && !opts.voice && !goal.improv ? onsetDrift(exp, T, vdev, th.sd, beatMs) : null;
   const driftOnly = !!drift && accClean && hesitations === 0 && graceMiss === 0 && others.every((f) => timingF.includes(f) || f.sev <= 1 || /^(Rushed|Dragged|Speeding|Slowing)/.test(f.en));
   if (drift) {
     // owner 2026-12-11: how far, and the limit (the timing band's SD)
@@ -1758,11 +1802,14 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   // SPEC-SOLO-PIANO §5.2 (shadow): the two-role independence check, on the onsets matched above (never the pitches)
   const indep = soloIndependence(drill, bpm, perNote, played0, opts, { handsAbs, cvL: cv.L, sdLim: th.sd, handsLim: th.hands });
   // SPEC-SOLO-PIANO v0.6 §10.2 item 3: the LH components' own note verdicts (two-hand instruments; never the voice)
-  const written = !opts.voice && !drill.sung && twoHandsOn(drillInst(drill)) ? lhPartVerdicts(drill, perNote) : null;
+  // (SPEC-LH-COMP-AXIS §4, red team H13: a stage take by microphone cannot tell the hands apart — the comping hand is not
+  // measured and credits nothing)
+  const micStage = !!opts.mic && !!goal.stage;
+  const written = !opts.voice && !drill.sung && !micStage && twoHandsOn(drillInst(drill)) ? lhPartVerdicts(drill, perNote) : null;
   // SPEC-IMPROV-FOLD §14.3: an improvisation take's free left hand (no written LH, no hand rule) is accompaniment: graded as
   // a bass line or voicings (lhAccomp), its verdict the take's LH part — the same solo-piano also-credit as a written LH
   const captured = goal.stage ? capturedNotes(goal.stage, bpm, played0) : null;
-  const lhAcc = goal.stage && captured && !written && !opts.voice && twoHandsOn(drillInst(drill)) && !drill.notes.some((n) => n.hand === 'L') ? lhAccomp(goal.stage, captured, bpm, drill.meter || 4) : null;
+  const lhAcc = goal.stage && captured && !written && !opts.voice && !micStage && twoHandsOn(drillInst(drill)) && !drill.notes.some((n) => n.hand === 'L') ? lhAccomp(goal.stage, captured, bpm, drill.meter || 4) : null;
   const parts = written ?? (lhAcc ? { [lhAcc.part]: lhAcc.ok } : null);
   // §14.4: both hands, the left hand counted (a written stage LH whose part was clean, or a free one graded clean)
   const twoHand = !!goal.stage && !!captured?.some((n) => n.hand === 'R') && !!parts && Object.values(parts).some((v) => v === true);
