@@ -848,7 +848,7 @@ the real scheduler.
 | Profile | Must show |
 |---|---|
 | typical | Spearman(true repertoire, measured) ≥ 0.85; bias ≤ 0.5 level; reading the same |
-| slow-careful (u ≈ 0.6 on everything) | credited levels below the labels by the model's Δ, never null; above a fast-sloppy learner of equal true skill |
+| slow-careful (u ≈ 0.6 on everything) | credited levels below the labels by the model's Δ; never null once a clean run reaches the credit floor (amended 2026-12-21, rule B: u ≈ 0.6 is under it, so this learner shows no level until its tempo share reaches 0.70); above a fast-sloppy learner of equal true skill |
 | fast easy pieces only | Repertoire held back by the character condition; Technique not inflated (transfer cap) |
 | memoriser (repeats the same `k-read` items) | Reading level does not rise (it rises under today's rule: a regression test of W1) |
 | reads a lot, plays few pieces | Reading rises, Repertoire does not (separation, R.2) |
@@ -979,6 +979,7 @@ credited at level 2 from ♩101 of the typesetter's 156 (65 %), a tempo that was
   reason (`creditCard.ts reasonSegs`: "♩101 of 120 (84%), 97% notes", the one text the level-up line and the piece page also use),
   and, when the level is below the piece's own, the next target computed from the constants ("At ♩103 with every note right, or
   ♩108 at 95% notes, it counts at level 2"). The end-of-session level-up stays; it does not repeat a reason a card already gave.
+- **§7.2 slow-careful target:** "never null" becomes "never null once a clean run reaches the credit floor" (`s = acc × u ≥ CREDIT_LESS`). The sim's slow-careful learner plays at u ≤ 0.6, under the floor, so under rule B it is null by the owner's decision (no credit below 0.70: the piece stays "learning", never a zero); the test pins that, and `tests/pieceCreditRuleB.test.ts` pins the other half (a clean run at or above the floor is credited).
 - **Targets:** the stored difficulty table (`pieceFacts.ts`) is read against the record's target tempo, so a changed target
   regenerates it (`PIECE_FACTS_WRITE=1`; `tests/pieceDifficulty.test.ts` fails on a stale table). Clementi Op. 36 No. 1 mvt I is at its
   editorial 120 (not the MIDI 156).

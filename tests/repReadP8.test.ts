@@ -14,7 +14,7 @@ import { repStateOf, withRep } from '../src/engine/piece/repState';
 import { repCtxOf, type RepPieceLike } from '../src/engine/repertoireArea';
 import { axisSessionWrite, sourcesFromRows } from '../src/engine/axisWrite';
 import { axisReaders, mergeAxisRows, type AxisRow } from '../src/storage/axisRows';
-import { readingArea, repertoireArea } from '../src/engine/progressView';
+import { piecesRowOf, readingArea, repertoireArea } from '../src/engine/progressView';
 import { libraryFor } from '../src/content/classicalLibrary';
 import { labelOf } from '../src/content/library/pieceLabels';
 import { PIECE_FACTS } from '../src/content/library/pieceFacts';
@@ -51,7 +51,10 @@ function learnedPieces(): RepPieceLike[] {
 // SPEC-TRACKS T2: library pieces of a period are Classical Repertoire, so the level is the Classical track's (in the
 // Jazz track, the default, they do not count — on purpose, §3)
 const write = (rows: Record<string, AxisRow> | undefined, pieces: RepPieceLike[], d: number) => mergeAxisRows(rows, axisSessionWrite({ course: 'keys', rows, pieces, deviceId: 'dev', now: new Date(at(d, 20)), day: at(d).slice(0, 10), track: 'classical' }).rows)!;
-const levelOf = (rows: Record<string, AxisRow> | undefined, pieces: RepPieceLike[], d: number) => repertoireArea('keys', sourcesFromRows({ rows, pieces, deviceId: 'dev', now: new Date(at(d, 20)), track: 'classical' }))!.row.level;
+// SPEC-ETUDES §14: on the classical track the Repertoire row's level is min(Pieces, Études); these learners play pieces only,
+// so the Pieces line is what they raise (the app's shelf reads it the same way: piecesRowOf)
+const piecesLevel = (row: Parameters<typeof piecesRowOf>[0]) => piecesRowOf(row).level;
+const levelOf = (rows: Record<string, AxisRow> | undefined, pieces: RepPieceLike[], d: number) => piecesLevel(repertoireArea('keys', sourcesFromRows({ rows, pieces, deviceId: 'dev', now: new Date(at(d, 20)), track: 'classical' }))!.row);
 
 describe('teacher marks never reach the stored high-waters (§2.10, §7.2 "undo restores")', () => {
   it('Confirm level raises the shown level live; after the undo the level and the stored rank are the measured ones', () => {
@@ -80,7 +83,7 @@ describe('SPEC-MULTI-TRACK MT1: each track keeps its own Repertoire row and its 
     const w = (rows: Record<string, AxisRow> | undefined, d: number, tracks?: readonly ('jazz' | 'classical')[]) =>
       mergeAxisRows(rows, axisSessionWrite({ course: 'keys', rows, pieces, deviceId: 'dev', now: new Date(at(d, 20)), day: at(d).slice(0, 10), track: 'jazz', ...(tracks ? { tracks } : {}) }).rows)!;
     const shown = (rows: Record<string, AxisRow> | undefined, d: number, track: 'jazz' | 'classical') =>
-      repertoireArea('keys', sourcesFromRows({ rows, pieces, deviceId: 'dev', now: new Date(at(d, 20)), track }))!.row.level;
+      piecesLevel(repertoireArea('keys', sourcesFromRows({ rows, pieces, deviceId: 'dev', now: new Date(at(d, 20)), track }))!.row);
     // the Jazz track alone does not count the library pieces (they are Classical Repertoire)
     let jazzOnly = w(undefined, 6);
     jazzOnly = w(jazzOnly, 7);
@@ -88,15 +91,18 @@ describe('SPEC-MULTI-TRACK MT1: each track keeps its own Repertoire row and its 
     // the same learner with both tracks: the Classical track's row shows the level and its own section stores it
     let rows = w(undefined, 6, both);
     rows = w(rows, 7, both);
-    const classical = repertoireArea('keys', sourcesFromRows({ rows: undefined, pieces, deviceId: 'dev', now: new Date(at(7, 20)), track: 'classical' }))!.row.level;
+    const classical = piecesLevel(repertoireArea('keys', sourcesFromRows({ rows: undefined, pieces, deviceId: 'dev', now: new Date(at(7, 20)), track: 'classical' }))!.row);
     expect(classical).not.toBeNull();
     expect(shown(rows, 7, 'classical')).toBe(classical);
-    expect(axisReaders(rows).trackHW!('keys', 'classical')?.shownHW?.repertoire).toBe(classical);
+    // the store keeps the Repertoire row's own level, min(Pieces, Études) on the classical track (SPEC-ETUDES §14): this learner
+    // has no études, so the row, and the section, hold no level while its Pieces line has one
+    const rowLevel = repertoireArea('keys', sourcesFromRows({ rows, pieces, deviceId: 'dev', now: new Date(at(7, 20)), track: 'classical' }))!.row.level;
+    expect(axisReaders(rows).trackHW!('keys', 'classical')?.shownHW?.repertoire).toBe(rowLevel ?? undefined);
     // the Jazz track's own row and section never take the Classical level
     expect(shown(rows, 7, 'jazz')).toBeNull();
     expect(axisReaders(rows).trackHW!('keys', 'jazz')?.shownHW?.repertoire).toBeUndefined();
     // old app versions read the course-wide high-water: the higher track's (SPEC-MULTI-TRACK §4.3)
-    expect(axisReaders(rows).shownHW('keys', 'repertoire')).toBe(classical);
+    expect(axisReaders(rows).shownHW('keys', 'repertoire')).toBe(rowLevel);
   });
 });
 
