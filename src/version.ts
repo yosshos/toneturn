@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.249.0',
+    date: '2026-12-21',
+    en: ['Drills now use the same staff as the piece coach: wrong keys no longer cover the next note, marks have a legend', 'Phone: the score glides one line at a time with the next line in view', 'A tie across two lines is drawn in two halves'],
+    he: ['התרגילים משתמשים עכשיו באותו חמשה כמו מאמן היצירות: צליל שגוי לא מכסה את הצליל הבא, ולסימונים יש מקרא', 'בטלפון: התווים גולשים שורה אחת בכל פעם והשורה הבאה גלויה', 'קשת שעוברת בין שתי שורות מצוירת בשני חצאים'],
+  },
+  {
     version: '0.248.2',
     date: '2026-12-21',
     en: ['Piece coach: when paused, the tempo control sits on the top line and no longer covers the first bar', 'Piece coach: a locked tempo button says why, under the score'],
