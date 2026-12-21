@@ -586,10 +586,11 @@ export function gridFixStimulus(q: Pick<GridQuestion, 'slots' | 'extras' | 'voic
 export function gridLine(q: Pick<GridQuestion, 'slots' | 'extras'>, answer: string, lang: 'en' | 'he'): string {
   const g = gradeGrid(q, answer);
   const he = lang === 'he';
-  const part = (ok: number, of: number) => (ok === of ? '✓' : `${ok}/${of}`);
+  // No discouraging zero (owner 2026-11-29): a part with nothing right names what is left to fix, never "0/8".
+  const part = (name: string, ok: number, of: number) => (ok === of ? `${name} ✓` : ok > 0 ? `${name} ${ok}/${of}` : he ? `${name}: ${of} לתיקון` : `${name}: ${of} to fix`);
   const third = q.extras.some((x) => x.startsWith('/')) ? (he ? 'בס' : 'bass') : he ? 'צבע' : 'colour';
-  const xs = [`${he ? 'שורשים' : 'Roots'} ${part(g.roots.ok, g.roots.of)}`, `${he ? 'סוג' : 'quality'} ${part(g.qualities.ok, g.qualities.of)}`];
-  if (g.extras) xs.push(`${third} ${part(g.extras.ok, g.extras.of)}`);
+  const xs = [part(he ? 'שורשים' : 'Roots', g.roots.ok, g.roots.of), part(he ? 'סוג' : 'quality', g.qualities.ok, g.qualities.of)];
+  if (g.extras) xs.push(part(third, g.extras.ok, g.extras.of));
   return xs.join(' · ');
 }
 

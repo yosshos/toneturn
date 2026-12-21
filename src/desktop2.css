@@ -104,3 +104,11 @@
   /* in an exercise, the keys guide moves to the panel */
   .app.with-side:has(.lesson-aside) main.lesson .stage .controls::after { content: none; }
 }
+/* An exercise fits one screen on a computer (owner rule; design stage 3 audit: a degree question scrolled 45 px at 1280x800):
+   the shell's 24 px of bottom padding sits under the control row, which already carries its own, so on a lesson it
+   was the scroll; the head and the control row give back 5 px each for the note-sequence keypad. */
+@media (min-width: 1100px) and (max-height: 900px) {
+  .app:has(> main.lesson) { padding-bottom: 0; }
+  .lesson .lesson-top { padding-block: 0; }
+  .lesson .stage .controls { padding-block: var(--space-1); }
+}

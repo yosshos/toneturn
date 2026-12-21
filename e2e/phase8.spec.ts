@@ -251,8 +251,11 @@ test('Licks › Ear challenges: the combined sentence by ear, find the lick, tra
   await page.locator('[data-ev-seg] [data-seg="transpose"]').click();
   await expect(page.locator('[data-ev-transpose]')).toHaveAttribute('data-ev-from', '0');
   await page.screenshot({ path: 'test-results/phase8-ear-transpose-he.png' });
+  const from = await page.locator('[data-ev-transpose]').getAttribute('data-ev-from');
+  const to = await page.locator('[data-ev-transpose]').getAttribute('data-ev-to');
   await page.locator('[data-ev-start="transpose"]').click();
-  await expect(page.locator('[data-ev-note="transpose"]')).toBeVisible();
+  // the run says where it was heard and where to play it: the take's note line (KeysDiagram, data-heard-in="from>to")
+  await expect(page.locator(`[data-heard-in="${from}>${to}"]`)).toBeVisible();
   await fits(page);
 });
 

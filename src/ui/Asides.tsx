@@ -39,9 +39,14 @@ export function LessonAside({ lang, index, total, firstTry, answered, title }: {
       {answered > 0 && (
         <section>
           <h3>{he ? 'בניסיון ראשון' : 'First try'}</h3>
-          <b className="sp-num" dir="ltr">
-            {firstTry} / {answered}
-          </b>
+          {firstTry > 0 ? (
+            <b className="sp-num" dir="ltr">
+              {firstTry} / {answered}
+            </b>
+          ) : (
+            // no discouraging zero (owner 2026-11-29): nothing right yet names the next step, never "0 / 1"
+            <small data-aside-first-none="1">{he ? 'התשובה הבאה נספרת' : 'The next answer counts'}</small>
+          )}
         </section>
       )}
       <section>
