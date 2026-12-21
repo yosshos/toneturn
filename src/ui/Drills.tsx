@@ -234,6 +234,8 @@ import type { Outcome as LtOutcome, Scope as LtScope, TestUnit as LtUnit } from 
 import { isPlacedHow, unitsRun, type UnitsRun } from '../engine/levelTest/write';
 import { stepKeys, stepKeysAt, testEdges, unitStarts } from '../engine/testUnits';
 import { testProbeBpm } from '../engine/tempo/start';
+import { echoesBefore, echoProbeDrill } from '../engine/levelTest/echo';
+import { isEchoCall } from '../engine/drills/echoFree';
 import { placedT } from '../engine/placedRec';
 import { TEST_XP, testBonusDue } from '../storage/progress';
 import { micUnmeasurable, sightVerdict } from '../engine/drills/analyze';
@@ -5548,7 +5550,13 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
     if (!probe) return null;
     const d0 = drillFor(probe.step, probe.key);
     if (!d0) return null;
-    return d0.untimed || d0.rubatoOnly ? d0 : { ...d0, startBpm: testProbeBpm(itemTargetBpm(d0)) };
+    if (d0.untimed || d0.rubatoOnly) return d0;
+    // owner 2026-12-21 ("Echo timing"): a by-ear echo opens the unit in free time (own time, own pulse); its next echo probes
+    // start at the engine's slow start and rise by its step, never past the probe tempo (tempo/start.ts echoProbeBpm)
+    const prior = (view?.state ?? st)?.units[probe.unit]?.probes ?? [];
+    const echo = echoProbeDrill(d0, echoesBefore(prior, (r) => { const x = drillFor(r.step, r.key); return !!x && isEchoCall(x); }), itemTargetBpm(d0));
+    if (echo) return echo;
+    return { ...d0, startBpm: testProbeBpm(itemTargetBpm(d0)) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [probe?.unit, probe?.step, probe?.key, probe?.level, take]);
   const prevChips = useRef<{ key: string; bpm: number; mode?: string } | null>(null);
@@ -5598,8 +5606,13 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
     const ldg0 = levelDiag(d, m, played, defaultChannel(d, stt), measured);
     const lf = levelFast(d, m, played, defaultChannel(d, stt), measured);
     const ldg = lf ?? markShown(ldg0);
-    const lad = applyDrillTake({}, stt, m, d.startBpm, new Date().toISOString(), ds, { targetBpm: itemTargetBpm(d), channel: defaultChannel(d, stt), activeMs: drillTakeMs(d, d.startBpm), vary: hasDrawTable(d.spec), test: true });
-    onTake(lad.state, drillEvents(d, m, new Date().toISOString(), session.current, n.current++), drillXp(m), takeInfo(d, m));
+    if (d.rubatoOnly && isEchoCall(d)) {
+      // a free echo (owner 2026-12-21): a stage take, never a take at a tempo — it counts as the item's free take and moves no tempo
+      onTake(withStageTake(stt, 'free', m), [], Math.max(1, Math.floor(drillXp(m) / 2)), takeInfo(d, { ...m, bpm: 0 }, { stage: 'rubato', status: itemStatus(stt.takes ? stt : undefined, d.startBpm, itemTargetBpm(d)), tier: itemTier(d) }));
+    } else {
+      const lad = applyDrillTake({}, stt, m, d.startBpm, new Date().toISOString(), ds, { targetBpm: itemTargetBpm(d), channel: defaultChannel(d, stt), activeMs: drillTakeMs(d, d.startBpm), vary: hasDrawTable(d.spec), test: true });
+      onTake(lad.state, drillEvents(d, m, new Date().toISOString(), session.current, n.current++), drillXp(m), takeInfo(d, m));
+    }
     setLast(withDiag(m, ldg));
     prevChips.current = { key: `${drillKeyOf(d)}`, bpm: d.startBpm, mode: probe?.presentation ?? 'staff' };
     const s = record(outcomeOf(m), passiveObsOf(m, d));
@@ -5725,7 +5738,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
   const freshMode = !!pc && pc.mode !== undefined && pc.mode !== probeMode && !probe.firstOfUnit;
   const anyFresh = freshKey || freshBpm || freshMode;
   const mode = unit.area === 'reading' ? 'read' : unit.area === 'byear' ? 'ear' : undefined;
-  const rb = gate.prop(taskBriefOf(drill, { section: unit.sub, level: probe.step, ...(mode ? { mode: mode as 'read' | 'ear' } : {}) }));
+  const rb = gate.prop(taskBriefOf(drill, { section: unit.sub, level: probe.step, ...(mode ? { mode: mode as 'read' | 'ear' } : {}), ...(drill.rubatoOnly && isEchoCall(drill) ? { free: true } : {}) }));
   // the reviewed take's move: a step of the bracket (recordTake), or the unit's placement (set when the engine moves on)
   const after = review ? ltNextProbe(review, c) : null;
   const mv = review ? (review.last ?? after?.state.last ?? null) : null;
@@ -6045,7 +6058,9 @@ function ProbeTake({ drill, ds, last, bpm, lang, cal, kit, onDone, autoStart = f
     <>
       {!(brief?.open && brief.brief.hideMaterial && !last) && <DrillScore drill={drill} ds={ds} result={last} beat={last ? -1 : beat} lang={lang} bpm={bpm} mode={bare && peek ? 'staff' : mode} onReveal={bare && !peek && !last ? () => (setPeek(true), onPeek?.()) : undefined} />}
       {last && <MarkLegend lang={lang} />}
-      {!last && <DrillTake hear={false} help={null} drill={drill} bpm={bpm} lang={lang} cal={cal} kit={kit} autoStart={autoStart} brief={brief} onBeat={setBeat} onDone={(m, played) => (setBeat(-1), onDone(m, played))} />}
+      {/* owner 2026-12-21: the first echo probe of a by-ear unit is a free-time take (no click, no count-in: the call, then your own time) */}
+      {!last && drill.rubatoOnly && isEchoCall(drill) && <RubatoTake hear={false} help={null} drill={drill} lang={lang} cal={cal} autoStart={autoStart} brief={brief} onBeat={setBeat} onDone={(m, played) => (setBeat(-1), onDone(m, played))} />}
+      {!last && !(drill.rubatoOnly && isEchoCall(drill)) && <DrillTake hear={false} help={null} drill={drill} bpm={bpm} lang={lang} cal={cal} kit={kit} autoStart={autoStart} brief={brief} onBeat={setBeat} onDone={(m, played) => (setBeat(-1), onDone(m, played))} />}
     </>
   );
 }

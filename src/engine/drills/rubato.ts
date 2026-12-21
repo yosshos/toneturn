@@ -10,6 +10,8 @@ import { freeGraces } from './grace';
 import { analyzeVoiceLeadTake } from './voiceLeadAnalyze';
 import { analyzeHeldChoiceTake } from './ctFreeAnalyze';
 import { analyzeRbrTake } from './rbrDrills';
+import { isEchoCall } from './echoFree';
+import { SLOW_START_BPM } from '../tempo/start';
 import { changeAcc, FREE_PAUSE, measureSwitches, stretchSwitches, switchAcc, SWITCH_ALMOST, switchWhy } from './switchMeasure';
 
 /** Clean free-time takes before the item moves into time. */
@@ -17,7 +19,8 @@ export const RUBATO_CLEAN = 2;
 /** Clean quarter-note takes before the item's own tempo. */
 export const QUARTERS_CLEAN = 1;
 /** The quarter-note stage's tempo (♩): one note a second. */
-export const QUARTERS_BPM = 60;
+/** The quarter-note stage's tempo (♩): one note a second. The engine's one slow start (tempo/start.ts), also a by-ear echo's first click. */
+export const QUARTERS_BPM = SLOW_START_BPM;
 /** A timed take this inaccurate offers a free-time take again. */
 export const BACK_TO_RUBATO = 0.6;
 /** Played notes within this many ms of each other are one chord (a slower split chord is joined by the alignment). */
@@ -31,17 +34,17 @@ export interface RubatoState {
   skipped?: boolean;
 }
 
-/** Items that have a free-time stage: played notes with a pitch to find (not drums, ear call-and-response, writing, improv, untimed note finding, singing). */
+/** Items that have a free-time stage: played notes with a pitch to find (not drums, ear call-and-response, writing, improv, untimed note finding, singing). A by-ear echo (echoFree.ts: a call, then the same notes played back) is the one call-and-response that has it (owner 2026-12-21: AUDIT-BY-EAR §4.2 stage a). */
 export function hasRubato(drill: Drill): boolean {
   // Time and groove drills (a band behind the take, a form to follow, a click on 2 & 4 / off-beats / fading) are about
   // the time itself: they stay timed.
   const timeDrill = !!drill.drums || !!drill.form || (drill.click !== undefined && drill.click !== 'all') || !!drill.tempoMap?.length;
-  return !drill.untimed && !timeDrill && !isDrumDrill(drill) && !drill.listen && !drill.write && !drill.drumWrite && drill.freeAbove === undefined && !drill.sung && drill.notes.length > 0;
+  return !drill.untimed && !timeDrill && !isDrumDrill(drill) && (!drill.listen || isEchoCall(drill)) && !drill.write && !drill.drumWrite && drill.freeAbove === undefined && !drill.sung && drill.notes.length > 0;
 }
 
 /** A quarter-note version makes sense: faster than quarters, one plain meter, no tempo map / swing / eighth pulse. */
 export function hasQuarters(drill: Drill): boolean {
-  return notesPerBeat(drill) > 1.2 && !drill.tempoMap?.length && !drill.meters?.length && !drill.spec.swing && drill.pulse !== 8 && !drill.groups?.length && !drill.drums && !drill.form;
+  return !isEchoCall(drill) && notesPerBeat(drill) > 1.2 && !drill.tempoMap?.length && !drill.meters?.length && !drill.spec.swing && drill.pulse !== 8 && !drill.groups?.length && !drill.drums && !drill.form;
 }
 
 /** The stage a take of this item is in (null = its own tempo, the ladder as before). */

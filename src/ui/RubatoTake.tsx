@@ -2,14 +2,15 @@
 // now-cue waits on the next note to play; the take ends by itself when every note is in (or on "Done"). Graded on the
 // notes only (rubato.ts analyzeFree).
 
-import { silentTake, withSource } from './DrillTake';
+import { backingEvents, silentTake, withSource } from './DrillTake';
 import { e2eTakeArm, e2eTakeEnd, e2eTakePending } from './e2eTake';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { TakeButton } from './kit';
 import { recKindNow, useKeptTakes } from './recKeep';
 import { armCapture, beginCaptureTake } from '../speech/practiceCapture';
-import { analyzeFree, freeProgress } from '../engine/drills/rubato';
+import { analyzeFree, freeProgress, playedGroups } from '../engine/drills/rubato';
+import { echoCallOf, echoRounds, isEchoCall } from '../engine/drills/echoFree';
 import { captureOptsFor, detectOnsets, onsetOptsFor, type GFrame } from '../engine/drills/guitarAnalyze';
 import { isGuitarDrill } from '../engine/drills/events';
 import type { Drill, DrillCalibration, PlayedNote, TakeMetrics } from '../engine/drills/types';
@@ -34,8 +35,8 @@ import { useLessonLink } from './LessonLink';
 
 type Lang = 'en' | 'he';
 const TX = {
-  en: { play: 'Start', done: 'Done', hint: 'No click: play the notes at your own pace. The marker waits for you.', listening: 'Listening — at your own pace' },
-  he: { play: 'להתחיל', done: 'סיימתי', hint: 'בלי קליק: מנגנים את הצלילים בקצב שלכם. הסמן מחכה לכם.', listening: 'מקשיב — בקצב שלכם' },
+  en: { play: 'Start', done: 'Done', hint: 'No click: play the notes at your own pace. The marker waits for you.', listening: 'Listening — at your own pace', echoHint: 'No click: hear the call, then play it back in your own time.', calling: 'Listen to the call', turn: 'Your turn — in your own time' },
+  he: { play: 'להתחיל', done: 'סיימתי', hint: 'בלי קליק: מנגנים את הצלילים בקצב שלכם. הסמן מחכה לכם.', listening: 'מקשיב — בקצב שלכם', echoHint: 'בלי קליק: שומעים את הצלילים, ואז מנגנים אותם בחזרה בקצב שלכם.', calling: 'מקשיבים לצלילים', turn: 'התור שלכם — בקצב שלכם' },
 };
 /** Silence after the last note that ends a take once at least half the notes are in. */
 const QUIET_MS = 5000;
@@ -44,6 +45,9 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
   onDone = useKeptTakes(drill, 0, onDone); // My recordings: free-time takes are kept too (no tempo)
   const tx = TX[lang];
   const [on, setOn] = useState(false);
+  // a by-ear echo (echoFree.ts): each call plays, then the learner answers in their own time
+  const echo = useMemo(() => (isEchoCall(drill) ? echoRounds(drill) : null), [drill]);
+  const [calling, setCalling] = useState(false);
   // Owner 2026-11-28: no input at all = a technical failure (not graded, not counted).
   const [silent, setSilent] = useState(false);
   // Input check: free time has no first-note time, so the watchdog gives the player 2 s to begin, then its usual wait.
@@ -71,7 +75,9 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
     onBeat?.(0);
     // acceptance 2026-12-08: a free take started by a note ("Start when ready — or play a note") keeps that note as its
     // first one — the learner starts the scale on its first note; it was dropped and graded missing
-    const zero = first && byMidi ? Math.min(performance.now(), first.at) : performance.now();
+    const zero = first && byMidi && !echo ? Math.min(performance.now(), first.at) : performance.now();
+    // an echo's answer window: closed while a call sounds (the speaker is never taken for the answer)
+    let answering = !echo;
     e2eTakeArm(drill, 0, cal.latencyMs, 0, 'free', zero);
     setArmAt(zero);
     // SPEC-PRACTICE-CAPTURE: the microphone beside this free-time MIDI take (null when its switch is off); no tempo
@@ -134,7 +140,7 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
       : null;
     const offMidi = midi.onNote((m, isOn, at, vel, ch = 0) => {
       // a microphone take never mixes in a connected keyboard's notes
-      if (!byMidi) return;
+      if (!byMidi || !answering) return;
       const t = at - zero - cal.latencyMs;
       if (isOn) {
         const n: PlayedNote = { pitch: m, on: t, off: null, vel };
@@ -156,7 +162,7 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
       }
     });
     const openCh = new Map<number, ChannelNote>();
-    if (first && byMidi) {
+    if (first && byMidi && !echo) {
       const n: PlayedNote = { pitch: first.pitch, on: 0, off: null, vel: first.vel };
       notes.push(n);
       const c: ChannelNote = { ...n, ch: first.ch };
@@ -196,7 +202,7 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
             since = now;
             return;
           }
-          if (now - since > 60 && m !== last) {
+          if (now - since > 60 && m !== last && answering) {
             last = m;
             notes.push({ pitch: m, on: since - zero - cal.latencyMs, off: null, vel: 64 });
             lastAt = now;
@@ -204,9 +210,42 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
         });
       }
     }
+    // An echo: the call of round r plays (no click), then the answer window opens; the next call comes once the round's
+    // onsets are in. The grader reads every answer onset in order (analyzeFree), so the calls are never part of the notes.
+    let round = 0;
+    const playCall = async (r: number) => {
+      const cd = echoCallOf(drill, r);
+      if (!cd || finished) return;
+      answering = false;
+      setCalling(true);
+      const ev = backingEvents(cd, 60 / Math.max(30, drill.startBpm), false);
+      const len = ev.reduce((x, e) => Math.max(x, e.start + e.duration), 0) + 0.3;
+      try {
+        await piano.play(ev, len, abort.signal);
+      } catch {
+        return;
+      }
+      if (finished) return;
+      setCalling(false);
+      answering = true;
+      lastAt = performance.now();
+    };
+    if (echo) void playCall(0);
     // The now-cue follows the player; the take ends when every note is in, or after a long silence past half-way.
     const tick = window.setInterval(() => {
       const played = current();
+      if (echo) {
+        if (!answering) return;
+        const need = echo.slice(0, round + 1).reduce((s, x) => s + x.groups, 0);
+        if (playedGroups(played).length >= need) {
+          answering = false;
+          if (++round >= echo.length) window.setTimeout(finish, 600);
+          else window.setTimeout(() => void playCall(round), 900);
+          return;
+        }
+        if (played.length >= drill.notes.length / 2 && performance.now() - lastAt > QUIET_MS) finish();
+        return;
+      }
       const at = guitar && !drill.goal.vl && !drill.goal.ct ? guitarFreeProgress(drill, played) : freeProgress(drill, played);
       onBeat?.(Math.min(at, drill.beats - 0.001));
       if (at >= drill.beats) return void window.setTimeout(finish, 600);
@@ -270,7 +309,7 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
     <div className="drill-take rubato" data-rubato-take={on ? 'on' : 'ready'}>
       {brief && (on || !briefOpen) && <BriefLine brief={brief.brief} lang={lang} back={!!brief.compact} />}
       {brief && !on && briefOpen && <BriefCard brief={brief.brief} lang={lang} free auto={autoLeft > 0 ? autoLeft : undefined} onPause={autoLeft > 0 ? () => setAutoPaused(true) : undefined} waitNote={!!brief.noAuto}>{theory.link}</BriefCard>}
-      <p className="field-hint">{on ? tx.listening : tx.hint}</p>
+      <p className="field-hint" data-echo-free={echo ? (calling ? 'call' : on ? 'answer' : 'ready') : undefined}>{echo ? (on ? (calling ? tx.calling : tx.turn) : tx.echoHint) : on ? tx.listening : tx.hint}</p>
       {!on && silent && (
         <p className="kit-warn" role="alert" data-take-silent="1">
           {lang === 'he' ? 'לא נקלט שום צליל, אז הניסיון לא נספר. בדקו את החיבור ונסו שוב.' : 'No input arrived, so this take did not count. Check the connection and try again.'}
