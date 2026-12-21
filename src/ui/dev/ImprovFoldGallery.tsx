@@ -1,6 +1,8 @@
 // Dev-only (#/dev/improvfold?lang=he|en&v=brief|how|picker|result): SPEC-IMPROV-FOLD for screenshots — a stage take's
 // rules (the rule that counts, the extra rules, Choose), the how lines with a rule's example, the rule picker, and a
 // ladder chart take's verdict with the round tally, on the real components and styles.
+// SPEC-LH-COMP-AXIS B1 (&lh=level|frontier|stage): the brief's Left hand line for a learner at LH harmony / Bass 4 with
+// every step learned (a round: the level's rung; a take: the frontier), or with no level yet (Q1: the stage's).
 import { useState } from 'react';
 import '../../engine/topics';
 import { generate } from '../../engine/drills/generate';
@@ -9,6 +11,7 @@ import { STAGES } from '../../engine/improv/stageLadder';
 import type { Drill, DrillSpec } from '../../engine/drills/types';
 import { ChartRuleResult, StageRulesBrief, type LickLearn, type LickOpt, type RulePick } from '../StageRules';
 import { lickById, lickDrill, LICKS } from '../../engine/licks';
+import { lhCompTake } from '../../engine/improv/stageGen';
 import type { TakeMetrics } from '../../engine/drills/types';
 
 const stage = (code: string): Drill => {
@@ -24,7 +27,9 @@ export function ImprovFoldGallery() {
   const base = stage(q.get('stage') ?? '4a');
   // &cons=lh-line,hands-10th: the take's extra rules (default steps + a lick duty); &ex=: the example open under How
   const cons = q.get('cons')?.split(',') ?? ['steps', 'duty-lick'];
-  const d = cons.reduce<Drill>((x, id) => axisDrill(x, { kind: 'con', id: id as 'steps' }) ?? x, base);
+  const d0 = cons.reduce<Drill>((x, id) => axisDrill(x, { kind: 'con', id: id as 'steps' }) ?? x, base);
+  const lh = q.get('lh');
+  const d = lh ? lhCompTake(d0, { level: () => (lh === 'stage' ? null : 4), known: () => true }, { kind: lh === 'frontier' ? 'take' : 'round' }) : d0;
   const [pick, setPick] = useState<RulePick | null>(v === 'picker' ? { ids: cons as 'steps'[], ...(cons.includes('duty-lick') ? { lick: q.get('licks') ? 'own-demo' : 'demo' } : {}) } : null);
   // SPEC-CONTENT-PREREQ A.3 (v=picker&licks=1): the lick list's states; &learn=<lick id>&take=clean|miss|later: the quick
   // learn sheet before a take / after a clean take / after a miss / after the second miss; &known=N: the known lines level

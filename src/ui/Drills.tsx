@@ -2838,7 +2838,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   // take is put on the screen (frozen with it, like the draw above: the result, replay and "Why?" show the call just
   // heard). The salt is kept on the device until the take ends, so a reload inside the take replays the same call.
   // B5 W5: an improvisation stage's lick cards count the learner's own pool (frozen per drill: the result and replay agree)
-  const poolFreeze = useRef<{ base: Drill; d: Drill; pick: RulePick | null; lh: unknown } | null>(null);
+  const poolFreeze = useRef<{ base: Drill; d: Drill; pick: RulePick | null; lh: string } | null>(null);
   // SPEC-IMPROV-FOLD §2 (owner 2026-12-20): the learner's own extra rules for the take (null: the engine's choice); the
   // rule that counts stays the stage's. "A lick every N bars" counts the one lick picked.
   const [rulePick, setRulePick] = useState<RulePick | null>(null);
@@ -2887,7 +2887,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   };
   const withPool = (base: Drill): Drill => {
     if (!base || base.spec.family !== 'k-istage') return base;
-    if (poolFreeze.current?.base === base && poolFreeze.current.pick === rulePick && poolFreeze.current.lh === lhFreeze.current) return poolFreeze.current.d;
+    if (poolFreeze.current?.base === base && poolFreeze.current.pick === rulePick && poolFreeze.current.lh === `${base.itemId}|${take}`) return poolFreeze.current.d;
     const picked = rulePick && base.goal.stage ? pickedRulesDrill(base, rulePick.ids, ruleOpts(base)) : base;
     const pool = rulePick?.lick && picked.goal.stage?.constraints?.some((c) => c.id === 'duty-lick') ? [rulePick.lick] : (lickIds ?? []);
     // lick-new-key: each pool lick's closed keys (the learner's items, as Play-along's vocab.closed was)
@@ -2899,7 +2899,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       if (con) for (const id of con.split(',')) d = axisDrill(d, { kind: 'con', id: id as ConId }) ?? d;
     }
     d = withLh(d);
-    poolFreeze.current = { base, d, pick: rulePick, lh: lhFreeze.current };
+    poolFreeze.current = { base, d, pick: rulePick, lh: `${base.itemId}|${take}` };
     return d;
   };
   // SPEC-SIGHT-READING-LADDER §4 / §8: a reading item is served as the learner's current stage in its key (a, b, then c;

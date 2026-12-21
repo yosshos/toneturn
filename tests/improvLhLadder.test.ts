@@ -115,20 +115,20 @@ describe('the generated stages play their rhythm (all 12 keys, both modes)', () 
         if (!stageRunsIn(i0, minor)) continue;
         for (const key of [0, 3, 7, 10]) {
           // the take's rhythm: the rung's, or at most the ballad exception's long notes (Q20)
-          const st = { ...i0, lhRhythm: patternOf(i0, stageForm(i0, key, minor, 'lh').std) };
-          if (st.lhRhythm === 'pool') continue;
+          const st = { ...i0, pattern: patternOf(i0, stageForm(i0, key, minor, 'lh').std) };
+          if (st.pattern === 'pool') continue;
           const d = genImprovStage(spec(i, key, minor, 'lh'));
           const meter = d.meter || 4;
           const starts = new Set(chordStarts(d).map((x) => Math.round(x * 1000) / 1000));
           const allowed: Record<string, number[]> = { whole: [], half: meter === 4 ? [0, 2] : meter === 5 ? [0, 3] : [0], charleston: [0, 1.5], 'charleston-push': [0, 1.5, meter - 0.5] };
           for (const h of hitsOf(d)) {
             const onChord = starts.has(Math.round(h.beat * 1000) / 1000);
-            const ok = st.lhRhythm === 'whole' ? onChord || pos(h.beat, meter) === 0 : allowed[st.lhRhythm].includes(pos(h.beat, meter)) || onChord;
+            const ok = st.pattern === 'whole' ? onChord || pos(h.beat, meter) === 0 : allowed[st.pattern].includes(pos(h.beat, meter)) || onChord;
             expect(ok, `${st.code}${minor ? 'm' : ''} key ${key} hit at ${h.beat}`).toBe(true);
             n++;
           }
           // the anticipation stages: every pushed "and" of 4 voices the next bar's chord, and that chord's downbeat is silent
-          if (st.lhRhythm === 'charleston-push')
+          if (st.pattern === 'charleston-push')
             for (const h of hitsOf(d).filter((x) => pos(x.beat, meter) === meter - 0.5)) {
               const next = chordAt(d, h.beat + 0.5);
               expect(sameChord(next, chordAt(d, h.beat)), `${st.code} ${key} push at ${h.beat} brings a new chord`).toBe(false);
@@ -138,7 +138,7 @@ describe('the generated stages play their rhythm (all 12 keys, both modes)', () 
               expect(hitsOf(d).some((x) => Math.abs(x.beat - (h.beat + 0.5)) < 1e-6), `${st.code} ${key} downbeat after the push is tied`).toBe(false);
             }
           // half notes from L3: never just one hit a bar of 4
-          if (st.lhRhythm === 'half' && meter === 4) expect(hitsOf(d).length, st.code).toBeGreaterThanOrEqual(2 * (d.beats / 4));
+          if (st.pattern === 'half' && meter === 4) expect(hitsOf(d).length, st.code).toBeGreaterThanOrEqual(2 * (d.beats / 4));
         }
       }
     });
