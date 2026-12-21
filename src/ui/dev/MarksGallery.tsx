@@ -48,7 +48,8 @@ function readingItem(step: number, stage: Stage, key: number, salt: string): Dri
  *  the 6th 180 ms early): the review's result and the live take. */
 function takeItem(kind: string, key: number, wrong: boolean, mid = false, timing = false): { drill: Drill; result: TakeMetrics; live: LiveTake } {
   const spec = catalog().flatMap((f) => f.levels).flatMap((l) => l.specs).find((s) => s.kind === kind)!;
-  const drill = generate({ ...spec, key } as Parameters<typeof generate>[0]);
+  // (`hands=RL`: the same item hands together)
+  const drill = generate({ ...spec, key, ...(q.get('hands') ? { hands: q.get('hands') } : {}) } as Parameters<typeof generate>[0]);
   const bpm = 60;
   const beats = [...new Set(drill.notes.map((n) => n.beat))].sort((a, b) => a - b);
   const top = (b: number) => drill.notes.filter((n) => n.beat === b).reduce((a, n) => (n.pitch > a.pitch ? n : a));
