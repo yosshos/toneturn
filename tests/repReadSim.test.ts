@@ -167,6 +167,15 @@ describe('§7.2 engine invariants (hard: a failure here is a bug, fixed at its r
   it('fast easy pieces only: the Études level comes from a learned étude, never from transfer alone', () => {
     for (const r of of('easy-agile')) if (r.etudes && r.etudes.level !== null) expect(r.etudes.learned).toBeGreaterThan(0);
   });
+  // SPEC-ETUDES §14: the Repertoire level is the lower of Pieces and Études once the catalogue holds every level. These learners
+  // play pieces only, so the harness measures Repertoire › Pieces (`rep`) and the Repertoire level itself (`repAll`) is held by
+  // the rule at no level while no étude is learned; it is never above the Pieces line.
+  it('Repertoire is the lower of Pieces and Études: never above Pieces, none while no étude is learned', () => {
+    for (const p of Object.keys(COUNTS) as ProfileName[]) for (const r of of(p)) {
+      expect(lv(r.repAll)).toBeLessThanOrEqual(lv(r.rep));
+      expect(r.repAll).toBeNull();
+    }
+  });
   it('teacher override (§2.10, §7.2): the rank follows the marks; undo restores the level and the stored high-water', () => {
     const te = of('teacher').filter((r) => r.teach && r.teach.nMarked > 0);
     expect(te.length).toBeGreaterThan(0);

@@ -10,7 +10,7 @@
 //   • the axis store persists what the session-end writer persists (rankHW, the sticky passes, shownHW, barHW).
 // Measurement only: nothing here is used by the app, and nothing here tunes a constant (the pass rule is frozen).
 
-import { courseAreas, readingArea, freshRoundDrills, repertoireArea, instrumentExercises, type AreaRow, type ProgressSources } from '../../progressView';
+import { courseAreas, readingArea, freshRoundDrills, repertoireArea, instrumentExercises, piecesRowOf, type AreaRow, type ProgressSources } from '../../progressView';
 import { sightDrill } from '../../channelPlan';
 import { areasOf } from '../../areaMap';
 import type { AxisStore } from '../../progressSources';
@@ -40,6 +40,11 @@ import type { LibraryItem } from '../../library/schema';
 const COURSE: CourseId = 'keys';
 const DAY0 = Date.UTC(2027, 0, 4, 0, 0, 0);
 const sig = (x: number) => 1 / (1 + Math.exp(-x));
+/** The level this harness measures: Repertoire › Pieces. SPEC-ETUDES §14: on the classical track the Repertoire level is the
+ *  lower of Pieces and Études (once the catalogue holds every level, 2026-12-21), and a simulated learner plays pieces only
+ *  (no étude: its pool skips them, below), so the Repertoire level itself is null for it by the rule. What these learners
+ *  practise, and what the app's own shelf is built from (ui/RepShelf: piecesRowOf), is the Pieces line. */
+const piecesLevel = (row: AreaRow | null | undefined): number | null => (row ? piecesRowOf(row).level : null);
 const isoAt = (day: number, minute: number) => new Date(DAY0 + day * 86_400_000 + (11 * 60 + minute) * 60_000).toISOString();
 
 // ---------------------------------------------------------------------------------------------------------------- truth
@@ -261,7 +266,10 @@ export interface RRResult {
   /** Truth at the end (and at the return for a returner, before it plays). */
   repTrue: number;
   readTrue: number;
+  /** The Repertoire › Pieces level (what the simulated learner practises). */
   rep: number | null;
+  /** The Repertoire level itself: the lower of Pieces and Études, null while no étude is learned (SPEC-ETUDES §14). */
+  repAll: number | null;
   read: number | null;
   learned: number;
   pieces: number;
@@ -332,7 +340,8 @@ export function simulateRR(l: RRLearner, o: RROpts): RRResult {
   };
   const check = (row: AreaRow, passes: AxisPass[]) => {
     const best = passes.reduce((m, p) => Math.max(m, p.tier), -1);
-    if (row.level !== null && row.level > best) res.noEvidenceRise!++;
+    const lv = piecesLevel(row);
+    if (lv !== null && lv > best) res.noEvidenceRise!++;
     if (row.bar && row.level !== null && row.level < row.top && row.bar.into > 0.92 + 1e-9) res.fullBar!++;
   };
   const record = (day: number) => {
@@ -370,7 +379,7 @@ export function simulateRR(l: RRLearner, o: RROpts): RRResult {
     if (l.easyMax !== undefined) cand = [...L.values()].filter((p) => p.cls === 'A' && p.level <= l.easyMax! && !started.has(p.exId));
     else if (S.repRow && S.repInp) {
       const lead = new Set(pieces.filter((p) => p.doneDay === null).map((p) => 'rep:' + (p.sp.libId ? libraryPieceId(p.sp.libId) : p.sp.id)));
-      const sh = shelfOf(S.repRow, S.repInp.inp.exercises, S.repPasses, undefined, DAY0 + day * 86_400_000, lead);
+      const sh = shelfOf(piecesRowOf(S.repRow), S.repInp.inp.exercises, S.repPasses, undefined, DAY0 + day * 86_400_000, lead);
       cand = (sh?.picks ?? []).map((x) => L.get(x.exId.slice(4))!).filter((p) => p && !started.has(p.exId));
     }
     // the learner takes a pick they can play; else (no shelf yet, nothing playable) a library piece at their level
@@ -392,7 +401,7 @@ export function simulateRR(l: RRLearner, o: RROpts): RRResult {
   const weekly: (number | null)[] = [];
   for (let day = 0; day < endDay; day++) {
     if (day % 7 === 0) {
-      if (day > 0) weekly.push(S.repRow?.level ?? null);
+      if (day > 0) weekly.push(piecesLevel(S.repRow));
       const d = [0, 1, 2, 3, 4, 5, 6].sort(() => rng() - 0.5).slice(0, l.daysPerWeek);
       practiceDays = new Set(d.map((x) => day + x));
     }
@@ -401,7 +410,7 @@ export function simulateRR(l: RRLearner, o: RROpts): RRResult {
     if (l.backDay !== undefined && day === l.backDay) {
       record(day);
       const st = S.repInp?.inp.pieces ?? [];
-      res.ret = { repBefore: res.ret?.repBefore ?? null, readBefore: res.ret?.readBefore ?? null, repBack: S.repRow?.level ?? null, readBack: S.readRow?.level ?? null, refreshAtBack: st.filter((p) => p.state.state === 'refresh').length, learnedAtBack: st.filter((p) => p.state.u !== null || p.state.tierHW !== null).length, keptAfter: 0, refreshAfter: 0 };
+      res.ret = { repBefore: res.ret?.repBefore ?? null, readBefore: res.ret?.readBefore ?? null, repBack: piecesLevel(S.repRow), readBack: S.readRow?.level ?? null, refreshAtBack: st.filter((p) => p.state.state === 'refresh').length, learnedAtBack: st.filter((p) => p.state.u !== null || p.state.tierHW !== null).length, keptAfter: 0, refreshAfter: 0 };
       // one clean cold run of every learned piece (at its learned u)
       let m = 0;
       for (const p of pieces) if (p.doneDay !== null || p.sp.plan.rep?.learned) take(p, () => 0.5, isoAt(day, m++ * 3), p.sp.plan.rep?.learned?.u ?? p.uCur, 1, true);
@@ -412,7 +421,7 @@ export function simulateRR(l: RRLearner, o: RROpts): RRResult {
       res.ret.notKept = st2.filter((p) => (p.state.u !== null || p.state.tierHW !== null) && p.state.state !== 'kept').map((p) => `${p.key} ${p.state.state} u=${p.state.u} hw=${p.state.tierHW} learned=${JSON.stringify(pieces.find((x) => (x.sp.libId ? libraryPieceId(x.sp.libId) : x.sp.id) === p.key)?.sp.plan.rep?.learned ?? null)} done=${pieces.find((x) => (x.sp.libId ? libraryPieceId(x.sp.libId) : x.sp.id) === p.key)?.doneDay}}`);
       continue;
     }
-    if (l.awayFrom !== undefined && day === l.awayFrom) res.ret = { repBefore: S.repRow?.level ?? null, readBefore: S.readRow?.level ?? null } as RRResult['ret'];
+    if (l.awayFrom !== undefined && day === l.awayFrom) res.ret = { repBefore: piecesLevel(S.repRow), readBefore: S.readRow?.level ?? null } as RRResult['ret'];
     if (away || !practiceDays.has(day)) continue;
     const theta = repTrue(l, pw);
     const thetaR = readTrue(l, pw);
@@ -485,26 +494,26 @@ export function simulateRR(l: RRLearner, o: RROpts): RRResult {
     //    high-water are what they were before the marks (no practice happened in between).
     if (l.profile === 'teacher' && day >= 56 && !res.teach) {
       record(day);
-      const before = S.repRow?.level ?? null;
+      const before = piecesLevel(S.repRow);
       const hwBefore = store.rankHW(COURSE, 'repertoire');
       const tier = Math.min(8, (before ?? 0) + 2);
       marked = pieces.filter((p) => p.sp.plan.rep?.tierHW !== undefined).slice(0, 3);
       for (const p of marked) p.sp.plan = { ...p.sp.plan, rep: { ...p.sp.plan.rep, teacher: { tier, reason: 'sim', by: 't', at: isoAt(day, 600) } } };
       for (let k = 0; k < 7; k++) record(day + k);
-      const withMarks = S.repRow?.level ?? null;
+      const withMarks = piecesLevel(S.repRow);
       for (const p of marked) {
         const { teacher: _t, ...rest } = p.sp.plan.rep ?? {};
         p.sp.plan = { ...p.sp.plan, rep: rest };
       }
       record(day + 6);
-      res.teach = { before, hwBefore, marked: withMarks, undone: S.repRow?.level ?? null, hwAfterUndo: store.rankHW(COURSE, 'repertoire'), nMarked: marked.length };
+      res.teach = { before, hwBefore, marked: withMarks, undone: piecesLevel(S.repRow), hwAfterUndo: store.rankHW(COURSE, 'repertoire'), nMarked: marked.length };
       day += 6;
       continue;
     }
     record(day);
   }
   record(endDay);
-  weekly.push(S.repRow?.level ?? null);
+  weekly.push(piecesLevel(S.repRow));
   const fin = S.repInp?.inp.pieces ?? [];
   if (l.profile === 'easy-agile') {
     const xs = transferPasses(COURSE, pieces.map((p) => p.sp), isoAt(endDay, 0));
@@ -512,7 +521,9 @@ export function simulateRR(l: RRLearner, o: RROpts): RRResult {
     for (const x of xs) per.set(x.exerciseId, (per.get(x.exerciseId) ?? 0) + 1);
     res.xferCells = xs.length;
     res.xferMaxPerId = Math.max(0, ...per.values());
-    res.missing = S.repRow?.bar?.missing ?? [];
+    // the Pieces line's named condition (its need: the character condition before the bare count)
+    const pn = S.repRow?.pieceSubs?.find((x) => x.sub === 'pieces')?.need;
+    res.missing = pn ? [pn.kind] : [];
     const rows = courseAreas(COURSE, src(endDay));
     res.otherAreas = Object.fromEntries(rows.filter((a) => a.area !== 'repertoire' && a.area !== 'reading').map((a) => [a.area, a.level]));
     const er = rows.find((a) => a.area === 'repertoire')?.pieceSubs?.find((l) => l.sub === 'etudes');
@@ -526,7 +537,8 @@ export function simulateRR(l: RRLearner, o: RROpts): RRResult {
     learner: l,
     repTrue: repTrue(l, weeksTotal),
     readTrue: readTrue(l, weeksTotal),
-    rep: S.repRow?.level ?? null,
+    rep: piecesLevel(S.repRow),
+    repAll: S.repRow?.level ?? null,
     read: S.readRow?.level ?? null,
     learned: fin.filter((p) => p.state.tierHW !== null).length,
     starts,
