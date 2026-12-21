@@ -64,6 +64,8 @@ export function LessonGallery() {
   useEffect(() => {
     document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
     document.documentElement.lang = lang;
+    // the app's theme attribute (App sets it; the gallery has no App): the pictures and tiles read their themed rules
+    document.documentElement.dataset.theme = q.get('theme') === 'dark' || (!q.get('theme') && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
   }, []);
   const def = useMemo<LessonDef>(() => ({ id: "review", version: 1, skill: 'notes', scoring: { xpPerCorrect: 10, attemptLimit: 3 }, intro: [], questions: questionsOf() }) as unknown as LessonDef, []);
   if (scenario === 'beat') return <BeatGallery />;

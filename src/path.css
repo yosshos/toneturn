@@ -1929,7 +1929,6 @@ button.chip.on {
 .drill-take.rubato { display: grid; gap: 8px; justify-items: center; }
 /* 0.89: the teacher's hint joins the bottom bar — on phones it is the icon alone, so the row stays one line. */
 @media (max-width: 420px) {
-  :root .lesson .controls .k-btn.ctl-ai-hint { padding-inline: var(--space-5); }
   .lesson .controls .ctl-ai-hint .ctl-label { display: none; }
 }
 /* With four buttons on a narrow phone, Refresh is its icon too (Repeat and Skip keep their words). */
