@@ -798,16 +798,19 @@
   :root:root .drills-screen[data-drills='run'] > .drill-run > .take-staff[data-review='1'] > .score-view {
     overflow-y: hidden;
   }
-  /* the review's rows give back height the way the piece coach's take frame does (path.css .pc-fit): Clear marks floats
-     over the score's bottom edge as a small pill at its corner (its 22 px pulled back), and the marks legend is the
-     compact one (its title inline, small type, tight gaps) */
-  :root:root .drills-screen[data-drills='run'] > .drill-run > .take-staff > .score-clear-row {
+  /* the review's rows give back height the way the piece coach's take frame does (path.css .pc-fit): Clear marks is a
+     small pill that takes no row of its own — at the end of the pager's row (the pager moves to the start), never over
+     the score's ink — and the marks legend is the compact one (its title inline, small type, tight gaps) */
+  :root:root .drills-screen[data-drills='run'] > .drill-run > .take-staff > .score-clear-row:has(+ .tab-pager) {
     position: relative;
     z-index: 3;
-    height: 22px;
-    margin-block-start: -22px;
+    height: 36px;
+    margin-block-end: -36px;
     pointer-events: none;
-    padding-inline: 8px;
+    padding-inline: 0;
+  }
+  :root:root .drills-screen[data-drills='run'] > .drill-run > .take-staff > .score-clear-row:not(.is-idle) + .tab-pager {
+    justify-content: flex-start;
   }
   :root:root .drills-screen[data-drills='run'] > .drill-run > .take-staff > .score-clear-row > * {
     pointer-events: auto;
