@@ -59,7 +59,9 @@ const spots = (page: Page) =>
         .map((n) => (n.querySelector('.vf-notehead') ?? n).getBoundingClientRect())
         .filter((r) => r.top > tb.bottom - 2 && r.top < staffTop + 160)
         .map((r) => r.left + r.width / 2);
-      const head = heads.reduce((best, x) => (Math.abs(x - (tb.left + 6)) < Math.abs(best - (tb.left + 6)) ? x : best), Infinity);
+      // (the shared staff centres a symbol over its note, as a lead sheet's: the head nearest the text's centre)
+      const mid = (tb.left + tb.right) / 2;
+      const head = heads.reduce((best, x) => (Math.abs(x - mid) < Math.abs(best - mid) ? x : best), Infinity);
       return { sym: el.getAttribute('data-chord')!, q: Number(el.getAttribute('data-chord-q')), anchor: tb.left, head, textL: tb.left, textR: tb.right, textB: tb.bottom, staffTop };
     }),
   );
@@ -91,9 +93,11 @@ for (const [w, h] of [
       expect(s.length).toBe(6);
       for (const x of s) {
         expect(Number.isFinite(x.head), `${x.sym}@${x.q}: a head under it`).toBe(true);
-        // the symbol's text starts just before the head's centre and runs over it
+        // the symbol stands over its head: its text spans the head's centre, centred on it (staff part 4: the shared
+        // staff writes a symbol centred over its note; the old drill staff's row started it at the head)
         expect(x.textL, x.sym).toBeLessThan(x.head);
-        expect(x.textL, x.sym).toBeGreaterThan(x.head - 14);
+        expect(x.textR, x.sym).toBeGreaterThan(x.head);
+        expect(Math.abs((x.textL + x.textR) / 2 - x.head), `${x.sym}: centred on its head`).toBeLessThanOrEqual(8);
         // above the staff's drawing, not on it
         expect(x.textB, x.sym).toBeLessThanOrEqual(x.staffTop + 2);
       }
