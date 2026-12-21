@@ -18,7 +18,7 @@ import { bandOfBpm, notesPerBeat, thresholds } from '../src/engine/drills/analyz
 import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
 import type { FamilyDef } from '../src/engine/drills/generate';
 import { pickBudget, pickSet, pickUnits, sessionSlots } from '../src/engine/drills/select';
-import { cellUnits, pickCells, type CandCell } from '../src/engine/dailyAllocation';
+import { CARRIER_NEED, cellUnits, CONFIRM_TAKE_MINUTES, FRONTIER_NEED, isFrontier, pickCells, REVIEW_SHARE_WITH_FRONTIER, type CandCell } from '../src/engine/dailyAllocation';
 import { daPlan, matrixSource, type Ctx } from '../src/ui/dailyPlan';
 import { keyMatrix, cellKey, type MatrixCell } from '../src/engine/drills/keyMatrix';
 import { planFamily } from '../src/engine/drills/todayPlan';
@@ -115,9 +115,18 @@ describe("the workout's picks equal the engine's picks for the same state", () =
     const cands = matrixSource(c)!.candidates();
     for (const axis of ['technique', 'harmony', 'comping']) {
       const pool = cands.filter((x) => x.axis === axis && x.offered && !x.cool && !(x.placed && !x.confirm) && (x.s < 2 || (x.due ?? '') <= `${DAY}T23:59:59.999Z`));
-      const bc = (xs: typeof pool) => xs.map((x) => ({ id: x.key, group: x.rung, order: x.i, gap: x.s === 2 || x.placed ? 0 : Math.max(0, Math.min(1, 1 - x.share)), last: x.last ? x.last.slice(0, 10) : '', week: x.week ?? 0, ready: true, minutes: x.minutes }));
-      const { byUnit, units } = cellUnits(pool, axis, DAY);
-      const want = pickUnits(units, 12).flatMap((u) => pickBudget(bc(byUnit.get(u.id)!), u.minutes, DAY, undefined, 0));
+      // the frontier rules (53fad2505, owner 2026-12-20): while the pool holds an open cell above its sub-area's level the due
+      // reviews leave the open pick (they take their own share, after it), a frontier cell carries FRONTIER_NEED and a carrier
+      // CARRIER_NEED; the open pick then has the block's minutes less the reviews' share
+      const front = pool.some(isFrontier);
+      const open = front ? pool.filter((x) => x.s !== 2) : pool;
+      const bc = (xs: typeof pool) => xs.map((x) => {
+        const bonus = (isFrontier(x) ? FRONTIER_NEED : 0) + (x.offered && x.s < 2 && x.carries?.length ? CARRIER_NEED : 0);
+        return { id: x.key, group: x.rung, order: x.i, gap: x.s === 2 || x.placed ? 0 : Math.max(0, Math.min(1, 1 - x.share)), last: x.last ? x.last.slice(0, 10) : '', week: x.week ?? 0, ready: true, minutes: x.confirm ? CONFIRM_TAKE_MINUTES : x.minutes, ...(x.confirm ? { confirm: x.confirm } : {}), ...(bonus > 0 ? { bonus } : {}) };
+      });
+      const { byUnit, units } = cellUnits(open, axis, DAY);
+      const left0 = 12 - (front ? Math.round(REVIEW_SHARE_WITH_FRONTIER * 12) : 0);
+      const want = pickUnits(units, left0).flatMap((u) => pickBudget(bc(byUnit.get(u.id)!), u.minutes, DAY, undefined, 0));
       const got = pickCells(cands, axis, 12, { day: DAY, weekRoot: null });
       expect(got.slice(0, want.length)).toEqual(want);
     }
