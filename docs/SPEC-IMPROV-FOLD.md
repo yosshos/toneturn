@@ -155,7 +155,7 @@ levels); they are the ladder's chart takes beside its stages, and they never cou
 | 9 | Rhythm changes (A) | L5 | B♭ | 160 | chord-tones, eighths | 3 7 11 |
 | 10 | Backdoor and borrowed chords | L4 | C | 76 | scale | 2 6 10 |
 | 11 | ii–V–Is down in whole steps | L5 | C | 132 | target-3, eighths | 3 7 11 |
-| 12 | Secondary dominants, altered | L6 | C | 132 | scale, eighths | 3 7 11 |
+| 12 | Secondary dominants, altered | L7 | C | 132 | scale, eighths | 3 7 11 |
 | 13 | Coltrane changes | L8 | C | 120 | chord-tones | 2 6 10 |
 | 14 | Coltrane changes at tempo | L8 | B | 176 | guide-beats, eighths | 1 5 9 |
 
@@ -170,10 +170,14 @@ changed: no level, step or item id moved). Stored takes keep the `tier` they wer
 | 5 Minor ii–V–i | L3 | L5 (5a) |
 | 7 Tritone substitutes | L4 | L8 (8e) |
 | 9 Rhythm changes (A) | L6 | L5 (5b) |
+| 12 Secondary dominants, altered | L6 | L7 (7u, unseen secondary dominants) |
 | 1, 6, 13, 14 | same | L1 (1a), L3 (3b), L8 (8f) |
 
-Levels 2 and 7 have no chart of their own, so a round at such a level takes the next level's charts (as Level 7 always did).
-Chart 12 (secondary dominants, altered) stays at L6; its stage-twin family, 7u (unseen secondary dominants), is L7.
+Levels 0, 2 and 6 have no chart of their own. A round never serves a chart above its level, and never one from below
+(`recordTries` reads a record at its lowest take tier, so a lower chart could not count for the level it was held for): the
+level's own charts only, each in its held-out keys (a chart gives 3 keys, so one chart is enough for 3 items). A level with
+no chart has no block round: its round is the cold-takes kind (`roundKindOf` reads `CHART_TIERS`), so nobody is stuck on it.
+The studio (practice, not counted) takes the chart at the learner's next level, else the nearest one below.
 
 **The no-drop check** (`tests/helpers/improvLadderSim.ts`, snapshot `tests/fixtures/improvLadderBaseline.json`, compared in
 `tests/improvFoldAdapter.test.ts`): 400 seeded learners on the stored log shapes (`ax:<course>:log:improv` entries and

@@ -405,8 +405,9 @@ export interface ImprovLevel {
    * SPEC-IMPROV-FOLD Q7 (owner 2026-12-20): the chart's place on the ONE improvisation ladder (Level 0–8, the stage
    * ladder's levels), the level of its stage twin (owner 2026-12-21: the stage is the source of truth; Blues in F = 4a at
    * L4, ii–V–I = 3d at L3, minor ii–V–i = 5a at L5, tritone substitutes = 8e at L8, rhythm changes A = 5b at L5). It is
-   * the block tier a chart's take counts at (SM §4.6 BLOCK_TIER, read from here); 14 is a tempo sub-band of 13. Levels 2
-   * and 7 have no chart of their own (a round at such a level takes the next level's charts). Spec §6.4 has the table.
+   * the block tier a chart's take counts at (SM §4.6 BLOCK_TIER, read from here); 14 is a tempo sub-band of 13. Levels 0, 2
+   * and 6 have no chart of their own (a round or the studio at such a level takes the nearest chart BELOW it, never above;
+   * improvEvidence.ts blockRoundItems). Chart 12 moved L6 -> L7 with its stage family 7u (2026-12-21). Spec §6.4 has the table.
    */
   level: number;
   /** The chart's home tonic as written (pitch class; `minor` = a minor home): an engine take's key is this tonic moved. */
@@ -426,7 +427,9 @@ export const IMPROV_LEVELS: ImprovLevel[] = [
   { n: 9, id: 'rhythm-changes', title: { en: 'Rhythm changes (A)', he: 'ריתם צ׳יינג׳ס (A)' }, focus: { en: 'Fast ii–Vs, two a bar', he: 'ii–V מהירים, שניים בתיבה' }, text: 'Bb G7 | Cm7 F7 | Dm7 G7 | Cm7 F7 | Fm7 Bb7 | Eb Edim7 | Dm7 G7 | Cm7 F7', style: 'swing', bpm: 160, rules: { note: 'chord-tones', interval: null, rhythm: 'eighths' }, level: 5, home: 10 },
   { n: 10, id: 'backdoor', title: { en: 'Backdoor and borrowed chords', he: 'בקדור ואקורדים שאולים' }, focus: { en: 'iv7 – ♭VII7 – I, ♭VI, the minor plagal', he: 'iv7 – ♭VII7 – I, ♭VI, הפלגלי המינורי' }, text: 'Cmaj7 | Fm7 Bb7 | Cmaj7 | Abmaj7 | Fm6 | Bb7 | Cmaj7 | Dm7 G7', style: 'ballad', bpm: 76, rules: { note: 'scale', interval: null, rhythm: null }, level: 4, home: 0 },
   { n: 11, id: 'keys-cycle', title: { en: 'ii–V–Is down in whole steps', he: 'ii–V–I יורדים בטונים' }, focus: { en: 'A new key every two bars', he: 'סולם חדש כל שתי תיבות' }, text: 'Dm7 G7 | Cmaj7 | Cm7 F7 | Bbmaj7 | Bbm7 Eb7 | Abmaj7 | Abm7 Db7 | Gbmaj7', style: 'swing', bpm: 132, rules: { note: 'target-3', interval: null, rhythm: 'eighths' }, level: 5, home: 0 },
-  { n: 12, id: 'altered-chain', title: { en: 'Secondary dominants, altered', he: 'דומיננטות משניות, אלטרד' }, focus: { en: 'A chain of altered dominants falling in fifths', he: 'שרשרת דומיננטות אלטרד בקווינטות' }, text: 'E7alt | A7alt | D7alt | G7alt | Cmaj7 | A7b9 | Dm9 | G13', style: 'swing', bpm: 132, rules: { note: 'scale', interval: null, rhythm: 'eighths' }, level: 6, home: 0 },
+  { n: 12, id: 'altered-chain', title: { en: 'Secondary dominants, altered', he: 'דומיננטות משניות, אלטרד' }, focus: { en: 'A chain of altered dominants falling in fifths', he: 'שרשרת דומיננטות אלטרד בקווינטות' }, text: 'E7alt | A7alt | D7alt | G7alt | Cmaj7 | A7b9 | Dm9 | G13', style: 'swing', bpm: 132, rules: { note: 'scale', interval: null, rhythm: 'eighths' }, level: 7, home: 0 },
   { n: 13, id: 'coltrane', title: { en: 'Coltrane changes', he: 'קולטריין צ׳יינג׳ס' }, focus: { en: 'Three keys a major third apart', he: 'שלושה סולמות במרחק טרצה גדולה' }, text: 'Cmaj7 Eb7 | Abmaj7 B7 | Emaj7 G7 | Cmaj7 | Dm7 G7 | Cmaj7 Eb7 | Abmaj7 B7 | Emaj7', style: 'swing', bpm: 120, rules: { note: 'chord-tones', interval: null, rhythm: null }, level: 8, home: 0 },
   { n: 14, id: 'coltrane-fast', title: { en: 'Coltrane changes at tempo', he: 'קולטריין צ׳יינג׳ס בטמפו' }, focus: { en: 'Keep the line going through the keys', he: 'להמשיך את הקו דרך הסולמות' }, text: 'Bmaj7 D7 | Gmaj7 Bb7 | Ebmaj7 | Am7 D7 | Gmaj7 Bb7 | Ebmaj7 F#7 | Bmaj7 | Fm7 Bb7', style: 'swing', bpm: 176, rules: { note: 'guide-beats', interval: null, rhythm: 'eighths' }, level: 8, home: 11 },
 ];
+/** The ladder levels that have a chart of their own (the others, 0, 2 and 6, have no block round: promotion.ts roundKindOf). */
+export const CHART_TIERS: ReadonlySet<number> = new Set(IMPROV_LEVELS.map((l) => l.level));

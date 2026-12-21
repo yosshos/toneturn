@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import '../src/engine/topics';
-import { IMPROV_LEVELS } from '../src/engine/charts';
+import { CHART_TIERS, IMPROV_LEVELS } from '../src/engine/charts';
 import {
   addBlockRoundTake,
   BLOCK_TIER,
@@ -153,18 +153,25 @@ describe('im-heldout: 3 keys per level are never practised; rounds use only them
       for (let k = 0; k < 12; k++) expect(h, `${L.id} ${k}`).not.toContain(practiceKey(L.n, k));
     }
   });
-  it('a round uses only held-out keys, at least one item at the lowest tier ≥ t; after 3 uses a level falls back', () => {
-    for (const t of [2, 3, 4, 6, 7, 8]) {
+  it('a round uses only held-out keys and only the level\'s own charts, never one above or below (owner 2026-12-21), per level 0–8', () => {
+    for (let t = 0; t <= 8; t++) {
       const items = blockRoundItems(t, [], [], T0);
+      if (!CHART_TIERS.has(t)) {
+        // Levels 0, 2 and 6 have no chart of their own: no block round, and the round kind is cold-takes (no stall)
+        expect(items, `T${t}`).toEqual([]);
+        if (t >= 2) expect(roundKindOf('keys', 'improv', { t, blockRoute: true }), `kind T${t}`).toBe('cold-takes');
+        continue;
+      }
       expect(items.length, `T${t}`).toBe(3);
       for (const it of items) {
         expect(heldOutKeys(it.level)).toContain(it.key);
-        expect(it.tier).toBeGreaterThanOrEqual(t);
+        expect(it.tier, `T${t} chart ${it.level}`).toBe(t);
+        expect(BLOCK_TIER[it.level]).toBe(t);
       }
-      const low = Math.min(...Object.values(BLOCK_TIER).filter((x) => x >= t));
-      expect(items.some((x) => x.tier === low)).toBe(true);
+      if (t >= 2) expect(roundKindOf('keys', 'improv', { t, blockRoute: true }), `kind T${t}`).toBe('unseen-blocks');
     }
-    // three rounds spend T8's held-out keys (levels 7, 13, 14: 9 keys, one per level each round); the fourth falls back to keys not played lately
+    expect([...CHART_TIERS].sort()).toEqual([1, 3, 4, 5, 7, 8]);
+    // three rounds spend T8's held-out keys (charts 7, 13, 14: 9 keys, one per chart each round); the fourth falls back to keys not played lately
     let rounds = [] as ReturnType<typeof openBlockRound>[];
     for (let i = 0; i < 3; i++) {
       const items = blockRoundItems(8, [], rounds, T0);
@@ -240,9 +247,9 @@ describe('area readiness moves from studio practice (blk: records in the one ran
 });
 
 describe('im-round: the improvisation round counts only when the app announced it (owner Q2)', () => {
-  const items = blockRoundItems(2, [], [], T0);
+  const items = blockRoundItems(3, [], [], T0);
   const entry = (i: number, clean: boolean, cardsPass = true): ImprovLogEntry => ({ takeId: `x${i}`, at: T0 + 25 * H + i * 60_000, level: items[i].level, key: items[i].key, tier: items[i].tier, score: clean ? 0.8 : 0.5, cardsPass, clean, fresh: true, novel: true, src: 'check', lineKey: '' });
-  const play = (vs: [boolean, boolean?][]) => vs.reduce((r, [c, cp], i) => addBlockRoundTake(r, entry(i, c, cp ?? true)), openBlockRound('keys', 2, items, 'dev', T0 + 25 * H));
+  const play = (vs: [boolean, boolean?][]) => vs.reduce((r, [c, cp], i) => addBlockRoundTake(r, entry(i, c, cp ?? true)), openBlockRound('keys', 3, items, 'dev', T0 + 25 * H));
   const sessions = sessionsOf([{ at: T0 }, { at: T0 + 25 * H }]);
   // SKILLS-FIX §1.6: the improvisation round is a round record like every other kind (promotion.ts reads them all)
   const blockRoundTries = (recs: readonly RoundRecord[], t: number, after: number, now: number, ses: typeof sessions) => recordTries(closedRecords(recs, ses, now), t, after);
@@ -253,30 +260,30 @@ describe('im-round: the improvisation round counts only when the app announced i
     expect(play([[true], [false], [false]]).status).toBe('failed');
   });
   it('practice block takes in the same keys make no try; the same takes in an announced record make one', () => {
-    expect(blockRoundTries([], 2, T0, T0 + 30 * H, sessions)).toEqual([]);
-    const tries = blockRoundTries([play([[true], [true], [true]])], 2, T0, T0 + 30 * H, sessions);
-    // Level 2 has no chart of its own (owner 2026-12-21): its round serves the next charts up, and a try counts at their tier
-    expect(tries).toEqual([{ at: T0 + 25 * H + 2 * 60_000, pass: true, t: items[0].tier }]);
+    expect(blockRoundTries([], 3, T0, T0 + 30 * H, sessions)).toEqual([]);
+    const tries = blockRoundTries([play([[true], [true], [true]])], 3, T0, T0 + 30 * H, sessions);
+    expect(tries).toEqual([{ at: T0 + 25 * H + 2 * 60_000, pass: true, t: 3 }]);
   });
   it('quitting: an open record of an ended session is failed with a non-clean take, else abandoned (no try)', () => {
     const late = T0 + 40 * H;
     expect(blockRoundStatus(play([[false]]), late)).toBe('failed');
     expect(blockRoundStatus(play([[true]]), late)).toBe('abandoned');
     expect(blockRoundStatus(play([[true]]), T0 + 25 * H + 5 * 60_000)).toBe('open');
-    expect(blockRoundTries([play([[true]])], 2, T0, late, sessions)).toEqual([]);
-    expect(blockRoundTries([play([[false]])], 2, T0, late, sessions)).toEqual([expect.objectContaining({ pass: false })]);
+    expect(blockRoundTries([play([[true]])], 3, T0, late, sessions)).toEqual([]);
+    expect(blockRoundTries([play([[false]])], 3, T0, late, sessions)).toEqual([expect.objectContaining({ pass: false })]);
   });
-  it('promote(): a passed record promotes Level 2; without one the tier waits (a cold-takes round does not count on a block route)', () => {
+  it('promote(): a passed record promotes Level 3; without one the tier waits (a cold-takes round does not count on a block route)', () => {
     const ses = sessionsOf([{ at: T0 }, { at: T0 + 60_000 }, { at: T0 + 25 * H }]);
-    const base = { ready: 2, hw: 0, readyAt: () => T0, sessions: ses };
-    expect(promote({ ...base, tries: (t, after) => blockRoundTries([], t, after, T0 + 30 * H, ses) })).toMatchObject({ level: 0, waiting: 2 });
+    const base = { ready: 3, hw: 0, readyAt: () => T0, sessions: ses };
+    expect(promote({ ...base, tries: (t, after) => blockRoundTries([], t, after, T0 + 30 * H, ses) })).toMatchObject({ level: 0, waiting: 3 });
     const rec = play([[true], [true], [false]]);
-    expect(promote({ ...base, tries: (t, after) => blockRoundTries([rec], t, after, T0 + 30 * H, ses) })).toMatchObject({ level: 2, waiting: null });
+    expect(promote({ ...base, tries: (t, after) => blockRoundTries([rec], t, after, T0 + 30 * H, ses) })).toMatchObject({ level: 3, waiting: null });
   });
   it('rf-kind-route: L1 cold-takes; L2 with a block route unseen-blocks; no MIDI, guitar, bass: cold-takes; improv is live', () => {
     expect(roundKindOf('keys', 'improv', { t: 1, blockRoute: true })).toBe('cold-takes');
-    expect(roundKindOf('keys', 'improv', { t: 2, blockRoute: true })).toBe('unseen-blocks');
-    expect(roundKindOf('keys', 'improv', { t: 2, blockRoute: false })).toBe('cold-takes');
+    expect(roundKindOf('keys', 'improv', { t: 3, blockRoute: true })).toBe('unseen-blocks');
+    expect(roundKindOf('keys', 'improv', { t: 2, blockRoute: true })).toBe('cold-takes'); // no chart at Level 2 (2026-12-21)
+    expect(roundKindOf('keys', 'improv', { t: 3, blockRoute: false })).toBe('cold-takes');
     expect(roundKindOf('guitar', 'improv', { t: 3 })).toBe('cold-takes');
     expect(roundPending('keys', 'improv')).toBeNull();
     expect(roundPending('guitar', 'improv')).toBeNull();
@@ -289,7 +296,7 @@ describe('the rows: improvLog and the round records merge as unions and survive 
     expect(mergeImprovLog(log.slice(0, 3), log.slice(2))).toEqual(log);
     const many = Array.from({ length: 250 }, (_, i) => ({ ...log[0], takeId: `t${i}`, at: T0 + i }));
     expect(mergeImprovLog(many, []).length).toBe(200);
-    const r = openBlockRound('keys', 2, blockRoundItems(2, [], [], T0), 'dev', T0);
+    const r = openBlockRound('keys', 3, blockRoundItems(3, [], [], T0), 'dev', T0);
     const done = { ...r, status: 'passed' as const };
     expect(mergeRoundRecords([r], [done])[0].status).toBe('passed');
     expect(mergeRoundRecords([done], [r])[0].status).toBe('passed');
@@ -332,8 +339,12 @@ describe('im-replay: existing users never drop (old improvBest records, the pend
   it('the studio level follows the area level; a level shown from old best scores is not re-read', () => {
     expect(studioLevelOf(null)).toBe(1);
     expect(studioLevelOf(0)).toBe(1);
-    expect(BLOCK_TIER[studioLevelOf(1)]).toBe(3); // no chart at Level 2 since 2026-12-21: the next one up
-    expect(BLOCK_TIER[studioLevelOf(5)]).toBe(6);
+    // never a chart above the learner's next level (2026-12-21); where that level has no chart, the nearest one below
+    expect(BLOCK_TIER[studioLevelOf(1)]).toBe(1); // next = 2: no chart, so Level 1
+    expect(BLOCK_TIER[studioLevelOf(2)]).toBe(3);
+    expect(BLOCK_TIER[studioLevelOf(5)]).toBe(5); // next = 6: no chart, so Level 5
+    expect(BLOCK_TIER[studioLevelOf(6)]).toBe(7);
+    for (let lv = 0; lv <= 7; lv++) expect(BLOCK_TIER[studioLevelOf(lv)], `area level ${lv}`).toBeLessThanOrEqual(lv + 1);
     expect(studioLevelOf(8)).toBe(IMPROV_LEVELS[IMPROV_LEVELS.length - 1].n);
   });
 });
