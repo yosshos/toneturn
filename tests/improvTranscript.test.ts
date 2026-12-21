@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DEFAULT_DRILL_SETTINGS, type TakeMetrics } from '../src/engine/drills/types';
 import { DrillScore, transcriptTake } from '../src/ui/Drills';
+import { TxCounts } from '../src/ui/ImprovTranscript';
 import { ChartPrefsProvider } from '../src/ui/ChartPrefs';
 import type { Settings } from '../src/storage/progress';
 import '../src/engine/topics';
@@ -274,5 +275,20 @@ describe('what the screens claim is true', () => {
     expect(src).toMatch(/credit\.ok \? tx\('both', lang\)/);
     expect(src.match(/solo-piano take/g)?.length).toBe(1);
     expect(src).not.toMatch(/tap for why/);
+  });
+});
+
+describe('the counts under the transcript: no zero tiles (owner rule)', () => {
+  const counts = (mode: 'open' | 'graded', c: Record<string, number>) =>
+    renderToStaticMarkup(h(TxCounts, { t: { counts: { notes: 10, in: 0, ink: 0, appr: 0, out: 0, ...c }, pool: 'chord' } as never, mode, lang: 'en' }));
+  it('a count of 0 gets no tile; a take with no counts shows no row', () => {
+    const open = counts('open', { in: 88 });
+    expect(open).toContain('data-tx-count="ct"');
+    expect(open).not.toContain('data-tx-count="ink"');
+    expect(open).not.toMatch(/>0</);
+    const graded = counts('graded', { out: 3 });
+    expect(graded).not.toContain('data-tx-count="in"');
+    expect(graded).toContain('data-tx-count="out"');
+    expect(counts('open', {})).toBe('');
   });
 });

@@ -508,28 +508,37 @@ export function TxLegend({ t, mode, lang }: { t: Transcript; mode: TranscriptMod
   );
 }
 
-/** The counts under the sheet: by the rules / approaches / not (graded), chord tones / other (open). Never a lone zero. */
+/** The counts under the sheet: by the rules / approaches / not (graded), chord tones / other (open). A count of 0 gets no
+ * tile (owner rule: no zero tiles); the tiles left share the row. */
 export function TxCounts({ t, mode, lang }: { t: Transcript; mode: TranscriptMode; lang: Lang }) {
   const c = t.counts;
-  const cell = (k: string, mk: ReactNode, n: number, label: string) => (
-    <div className="tx-n" key={k} data-tx-count={k}>
-      <b>
-        {mk}
-        {bd(n)}
-      </b>
-      <small>{label}</small>
+  const he = lang === 'he';
+  const rows: [string, ReactNode, number, string][] =
+    mode === 'open'
+      ? [
+          ['ct', <TxHead c="in" />, c.in, he ? 'צלילי אקורד' : 'chord tones'],
+          ['ink', <TxHead c="ink" />, c.ink, he ? 'צלילים אחרים' : 'other notes'],
+        ]
+      : [
+          ['in', <TxHead c="in" />, c.in, t.pool !== 'scale' ? (he ? 'צלילי אקורד' : 'chord tones') : he ? 'לפי הכללים' : 'by the rules'],
+          ['appr', <TxApproach />, c.appr, he ? 'גישה' : 'approach'],
+          ['out', <TxHead c="out" />, c.out, he ? 'לא לפי הכללים' : 'not by the rules'],
+        ];
+  const shown = rows.filter(([, , n]) => n > 0);
+  if (!shown.length) return null;
+  return (
+    <div className="tx-counts">
+      {shown.map(([k, mk, n, label]) => (
+        <div className="tx-n" key={k} data-tx-count={k}>
+          <b>
+            {mk}
+            {bd(n)}
+          </b>
+          <small>{label}</small>
+        </div>
+      ))}
     </div>
   );
-  const he = lang === 'he';
-  const cells =
-    mode === 'open'
-      ? [cell('ct', <TxHead c="in" />, c.in, he ? 'צלילי אקורד' : 'chord tones'), cell('ink', <TxHead c="ink" />, c.ink, he ? 'צלילים אחרים' : 'other notes')]
-      : [
-          cell('in', <TxHead c="in" />, c.in, t.pool !== 'scale' ? (he ? 'צלילי אקורד' : 'chord tones') : he ? 'לפי הכללים' : 'by the rules'),
-          ...(c.appr ? [cell('appr', <TxApproach />, c.appr, he ? 'גישה' : 'approach')] : []),
-          ...(c.out ? [cell('out', <TxHead c="out" />, c.out, he ? 'לא לפי הכללים' : 'not by the rules')] : []),
-        ];
-  return <div className="tx-counts">{cells}</div>;
 }
 
 /** One "Why?" line of a red note: the bar, the note and chord, what the rules wanted; fine jazz in general behind "Why?". */

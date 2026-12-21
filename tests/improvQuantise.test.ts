@@ -38,15 +38,17 @@ describe('ten crafted takes are written plainly', () => {
       expect(t.offset).toBeLessThan(ms(late) + 0.04);
       plainEighths(t.q);
       expect(t.q.map((x) => x.start)).toEqual(ns.map((_, k) => k / 2));
+      expect(t.q[0].start).toBe(0); // the first note on beat 1, never moved by the correction
       expect(t.feel).toEqual([]);
     }
   });
-  it('2. rushing (50 ms ahead, straight): written on the beat, not an eighth early', () => {
+  it('2. rushing (50 ms ahead, straight, the take starts on beat 2): written on the beat, not an eighth early', () => {
     const ns = eighths(1, 8, { late: -50 });
     const t = quantiseTake(ns, { swing: false, bpm: BPM });
     expect(t.offset).toBeLessThan(0);
     plainEighths(t.q);
     expect(t.q.map((x) => x.start)).toEqual(ns.map((_, k) => 1 + k / 2));
+    expect(t.q[0].start).toBe(1); // starts on beat 2 as played (the caption says so), not moved a beat by the rush correction
   });
   it('3. swing → straight → swing: all eighths straight, a mark at each change, none at the start (the band swings)', () => {
     const a = eighths(0, 8, { ratio: 0.66 });
