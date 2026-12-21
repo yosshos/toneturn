@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.247.1',
+    date: '2026-12-21',
+    en: ['Improvisation charts sit at the level of their stage; a check never serves a chart above its level', 'New chart: secondary dominants chain, b9 b13 toward minor chords and 9 13 toward major', 'New optional rule from level 5: the altered scale on every dominant'],
+    he: ['מהלכי האלתור נמצאים ברמה של השלב שלהם; בדיקה לעולם לא מגישה מהלך מעל הרמה', 'מהלך חדש: שרשרת דומיננטות משניות, b9 b13 לקראת אקורד מינורי ו־9 13 לקראת מז׳ורי', 'כלל רשות חדש מרמה 5: סולם אלטרד על כל דומיננטה'],
+  },
+  {
     version: '0.247.0',
     date: '2026-12-21',
     en: ['Promotion checks now come inside your practice session, cold and on random items', 'After a missed check the next try waits 2, then 3, then at most 4 practice sessions', 'A passed item stays passed once you play it clean in practice; the retry checks only the rest', 'A missed check shows three short lines: what missed, when it comes back, what to practise'],
