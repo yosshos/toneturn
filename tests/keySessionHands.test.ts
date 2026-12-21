@@ -8,7 +8,7 @@ import '../src/engine/topics';
 import { families, itemTargetBpm } from '../src/engine/drills/plan';
 import { coachAfter, coachStart, coachTake, type CoachState, type CoachTake } from '../src/engine/drills/coach';
 import { applyTake, newItem } from '../src/engine/drills/ladder';
-import { withStageTake } from '../src/engine/drills/rubato';
+import { hasRubato, withStageTake } from '../src/engine/drills/rubato';
 import { bandOfBpm, thresholds } from '../src/engine/drills/analyze';
 import { withCeiling } from '../src/engine/drills/itemStatus';
 import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
@@ -25,6 +25,8 @@ import { stepInfo } from '../src/engine/practice/keyState';
 import { ROUND_MAX_SESSIONS } from '../src/engine/practice/keyRound';
 
 const fams = families('piano');
+/** `family:kind` of a row's ckey (`family:kind:hands`). */
+const kindOf = (ckey: string): string => ckey.split(':').slice(0, 2).join(':');
 const T0 = Date.parse('2026-12-13T07:30:00Z');
 type Grade = 'perfect' | 'tight' | 'loose' | 'almost' | 'miss';
 type Player = (t: CoachTake) => Grade;
@@ -64,6 +66,8 @@ interface Row {
   click: ThinClick;
   /** A stretch-climb take (owner 2026-12-09: past the goal; the thinned click then runs back at the goal tempo). */
   stretch: boolean;
+  /** The drill has a free-time form at all (rubato.ts hasRubato). */
+  rub: boolean;
 }
 
 function run(opts: { tier: number; player: Player; minutes?: number; items?: Record<string, ItemState>; maxTakes?: number; now?: number; root?: number; skilled?: boolean }) {
@@ -98,7 +102,7 @@ function run(opts: { tier: number; player: Player; minutes?: number; items?: Rec
     const sp = d.spec as { hands: string; octaves?: number; motion?: string };
     // the straight ladder only: a variation take (variation.ts: a dynamics lens, an approach lick) is on its own item and
     // never part of the climb these invariants read (tests/variationSweep.test.ts checks it)
-    if (!t.variation) rows.push({ n, min: (now - now0) / 60000, visit: s.visit, rung: s.rung, code: s.code, kind: s.kind, hands: sp.hands, oct: String(sp.octaves ?? (d.spec.family === 'k-sharm' ? 2 : '-')), motion: sp.motion ?? 'parallel', per: t.stage === 'free' ? null : (t.play?.per ?? null), bpm: t.stage === 'free' ? null : (t.play?.bpm ?? t.bpm), nps: t.stage === 'free' ? 0 : (t.nps ?? 0), grade: g, said: (nx.line.say ?? []).join(' '), line: nx.line.en, probe, closing: !!s.closing, ckey: `${d.spec.family}:${d.spec.kind}:${d.spec.hands}`, chal: !!t.challenge, item: d.itemId, sayHe: (nx.line.sayHe ?? []).join(' '), click: t.thin ?? 'all', stretch: !!t.stretch, warm: !!t.warm });
+    if (!t.variation) rows.push({ n, min: (now - now0) / 60000, visit: s.visit, rung: s.rung, code: s.code, kind: s.kind, hands: sp.hands, oct: String(sp.octaves ?? (d.spec.family === 'k-sharm' ? 2 : '-')), motion: sp.motion ?? 'parallel', per: t.stage === 'free' ? null : (t.play?.per ?? null), bpm: t.stage === 'free' ? null : (t.play?.bpm ?? t.bpm), nps: t.stage === 'free' ? 0 : (t.nps ?? 0), grade: g, said: (nx.line.say ?? []).join(' '), line: nx.line.en, probe, closing: !!s.closing, ckey: `${d.spec.family}:${d.spec.kind}:${d.spec.hands}`, chal: !!t.challenge, item: d.itemId, sayHe: (nx.line.sayHe ?? []).join(' '), click: t.thin ?? 'all', stretch: !!t.stretch, warm: !!t.warm, rub: hasRubato(d) });
     c = nx.state;
     if (nx.end) {
       ended = true;
@@ -224,4 +228,45 @@ describe('per-hand chain, end to end: a simulated key round in C', () => {
         if (b.kind === 'speed' && b.code === 'B-6' && b.hands === 'L' && a.item !== b.item && b.n > 1) expect(a.line, `#${a.n} → #${b.n}`).toMatch(/Left hand/);
       }
     }, 120_000);
+});
+
+// ------------------------------------------------------------------------------------------- a hand's first meeting
+// Owner 2026-12-21 ("Held notes: hold 1 and 3, fingers 2-4-5 move", C, left hand: opened timed at the right hand's tempo with
+// no free take). Rubato then tempo (owner 2026-12-08): a one-hand item of a rotating run stage whose hand has never been played clean on its rung
+// (the same hand, or both together) is met untimed once - a free take - and only then at a pulse; the other hand's clean
+// take, in any key, is no evidence for it. Over simulated key rounds with the REAL ladder and coach.
+describe('a hand never played clean on its rung meets it in free time first (owner 2026-12-21)', () => {
+  for (const [tier, root] of [[1, 0], [3, 0], [2, 6]] as const)
+    it(`Level ${tier}, root ${root}: the first take of a one-hand item is free, the next one timed`, () => {
+      let items: Record<string, ItemState> = {};
+      const seen: Row[] = [];
+      let free = 0;
+      let freeThenTimed = 0;
+      for (let k = 0; k < 4; k++) {
+        const r = run({ tier, player: () => 'tight', minutes: 30, items, now: T0 + k * 86_400_000, root });
+        const known = new Set(Object.keys(items));
+        items = r.items;
+        const metThisRound = new Set<string>();
+        r.rows.forEach((row, i) => {
+          const first = !known.has(row.item) && !metThisRound.has(row.item);
+          metThisRound.add(row.item);
+          if (!first || row.probe || row.warm || row.closing || !row.rub || row.code !== 'run' || (row.hands !== 'R' && row.hands !== 'L')) return;
+          // the rung's clean timed takes by this hand (or both together) before this one, over every earlier session and take
+          const prior = [...seen, ...r.rows.slice(0, i)].some((x) => (x.rung === row.rung || kindOf(x.ckey) === kindOf(row.ckey)) && x.per !== null && (x.grade === 'perfect' || x.grade === 'tight') && (x.hands === row.hands || x.hands === 'RL'));
+          if (prior) return;
+          // (a rung's very first meeting - nothing clean on it by anyone - is the old rule, free or probed; checked below too)
+          expect(row.per, `#${row.n} ${row.ckey} ${row.code}: first take of a hand never played clean on the rung is untimed`).toBeNull();
+          free++;
+          const nx = r.rows.slice(i + 1).find((x) => x.item === row.item);
+          if (nx) {
+            expect(nx.per, `#${nx.n} ${nx.ckey}: the take after the free one is timed`).not.toBeNull();
+            expect(nx.bpm ?? 0, `#${nx.n}`).toBeGreaterThan(0);
+            freeThenTimed++;
+          }
+        });
+        seen.push(...r.rows);
+      }
+      expect(free, 'a first-meeting hand was met in the round').toBeGreaterThan(0);
+      expect(freeThenTimed, 'and its timed take followed').toBeGreaterThan(0);
+    }, 180_000);
 });
