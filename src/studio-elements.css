@@ -27,43 +27,43 @@
 
 /* ================================================================ 4. on-screen instruments */
 /* keyboard: warm whites, black keys with a top layer, no outlines, the active key teal */
-:root:root[data-theme] .keyboard { background: #e9e2f3; border: 0; box-shadow: none; border-radius: 12px; }
+:root:root[data-theme] .keyboard { background: var(--key-edge); border: 0; box-shadow: none; border-radius: 12px; }
 :root:root[data-theme] .keyboard .wk,
-:root:root[data-theme] .keys-pad .wk { background: #fffdfb; border: 0; border-inline-end: 2px solid #e9e2f3; box-shadow: inset 0 -6px 0 #e9e2f3; border-radius: 0 0 6px 6px; }
+:root:root[data-theme] .keys-pad .wk { background: var(--key-white); border: 0; border-inline-end: 2px solid var(--key-edge); box-shadow: inset 0 -6px 0 var(--key-edge); border-radius: 0 0 6px 6px; }
 :root:root[data-theme] .keyboard .bk,
-:root:root[data-theme] .keys-pad .bk { background: linear-gradient(#1e1033 0 88%, #2a1a40 88%); border: 0; box-shadow: 0 2px 0 #2a1a40; border-radius: 0 0 5px 5px; }
+:root:root[data-theme] .keys-pad .bk { background: linear-gradient(var(--key-black) 0 88%, var(--key-black-top) 88%); border: 0; box-shadow: 0 2px 0 var(--key-black-top); border-radius: 0 0 5px 5px; }
 :root:root[data-theme] .keyboard .wk.lit,
-:root:root[data-theme] .keys-pad .wk.mk:is(.mine, .ok) { background: #bff0e8; box-shadow: inset 0 -6px 0 #12c9b4; }
+:root:root[data-theme] .keys-pad .wk.mk:is(.mine, .ok) { background: var(--key-on-soft); box-shadow: inset 0 -6px 0 var(--key-on); }
 :root:root[data-theme] .keyboard .bk.lit,
-:root:root[data-theme] .keys-pad .bk.mk:is(.mine, .ok) { background: #12c9b4; }
-:root:root[data-theme] .keyboard .wk.mark { background: #e6dcff; }
-:root:root[data-theme] .keyboard .bk.mark { background: #5b2fc4; }
+:root:root[data-theme] .keys-pad .bk.mk:is(.mine, .ok) { background: var(--key-on); }
+:root:root[data-theme] .keyboard .wk.mark { background: var(--key-given-soft); }
+:root:root[data-theme] .keyboard .bk.mark { background: var(--key-given-black); }
 /* the note-view keyboard aid and the keys picture's given / answer marks (v2.css restated them for the base keys; the
    warm-white keys above would hide them again) */
-:root:root[data-theme] .keyboard .wk.aid { background: #e6dcff; box-shadow: inset 0 -6px 0 #7c3aed; }
-:root:root[data-theme] .keyboard .bk.aid { background: #5b2fc4; }
-:root:root[data-theme] .keyboard .wk.aid-tonic { background: #bff0e8; box-shadow: inset 0 -6px 0 #0d8f80; }
-:root:root[data-theme] .keyboard .bk.aid-tonic { background: #0d8f80; }
-:root:root[data-theme] .keys-pad .wk.mk.given { background: #e6dcff; box-shadow: inset 0 -6px 0 #7c3aed; }
-:root:root[data-theme] .keys-pad .bk.mk.given { background: #5b2fc4; }
-:root:root[data-theme] .keys-pad .wk.mk.answer { background: #ccf7ef; box-shadow: inset 0 0 0 3px #0d8f80; }
-:root:root[data-theme] .keys-pad .bk.mk.answer { background: #0d8f80; box-shadow: inset 0 0 0 2px #12c9b4; }
-:root:root[data-theme] .keys-pad .wk.mk.wrong { background: #fbd0d9; box-shadow: inset 0 -6px 0 var(--wrong); }
+:root:root[data-theme] .keyboard .wk.aid { background: var(--key-given-soft); box-shadow: inset 0 -6px 0 var(--key-given); }
+:root:root[data-theme] .keyboard .bk.aid { background: var(--key-given-black); }
+:root:root[data-theme] .keyboard .wk.aid-tonic { background: var(--key-on-soft); box-shadow: inset 0 -6px 0 var(--key-answer); }
+:root:root[data-theme] .keyboard .bk.aid-tonic { background: var(--key-answer); }
+:root:root[data-theme] .keys-pad .wk.mk.given { background: var(--key-given-soft); box-shadow: inset 0 -6px 0 var(--key-given); }
+:root:root[data-theme] .keys-pad .bk.mk.given { background: var(--key-given-black); }
+:root:root[data-theme] .keys-pad .wk.mk.answer { background: var(--key-answer-soft); box-shadow: inset 0 0 0 3px var(--key-answer); }
+:root:root[data-theme] .keys-pad .bk.mk.answer { background: var(--key-answer); box-shadow: inset 0 0 0 2px var(--key-on); }
+:root:root[data-theme] .keys-pad .wk.mk.wrong { background: var(--key-wrong-soft); box-shadow: inset 0 -6px 0 var(--wrong); }
 :root:root[data-theme] .keys-pad .bk.mk.wrong { background: var(--wrong); }
 
 /* fretboard: dark neck, light frets, notes by chord role */
-:root:root .neck-wood { fill: #3b2a52; }
-:root:root .neck.fretless .neck-wood { fill: #2a1d3d; }
-:root:root .fret-wire { stroke: #c9bfd8; stroke-width: 3; }
-:root:root .nut { stroke: #f3ead9; }
-:root:root .inlay { fill: #5a4672; opacity: 1; }
-:root:root .neck .str { stroke: #e8dcc8; }
-:root:root .neck-dot circle { stroke: none; fill: #ffffff; }
-:root:root .neck-dot text { fill: #1e1033; }
-:root:root .neck-dot.root circle { fill: #12c9b4; }
-:root:root .neck-dot.given circle { fill: #b794ff; }
-:root:root .neck-dot:is(.mine, .ok) circle { fill: #12c9b4; }
-:root:root .neck-dot.answer circle { fill: transparent; stroke: #12c9b4; stroke-width: 3; }
+:root:root .neck-wood { fill: var(--neck-wood); }
+:root:root .neck.fretless .neck-wood { fill: var(--neck-wood-fretless); }
+:root:root .fret-wire { stroke: var(--neck-fret); stroke-width: 3; }
+:root:root .nut { stroke: var(--neck-nut); stroke-width: 5; }
+:root:root .inlay { fill: var(--neck-inlay); opacity: 1; }
+:root:root .neck .str { stroke: var(--neck-string); }
+:root:root .neck-dot circle { stroke: none; fill: var(--neck-dot); stroke-width: 1.5; }
+:root:root .neck-dot text { fill: var(--neck-dot-ink); }
+:root:root .neck-dot.root circle { fill: var(--key-on); }
+:root:root .neck-dot.given circle { fill: var(--neck-given); }
+:root:root .neck-dot:is(.mine, .ok) circle { fill: var(--key-on); }
+:root:root .neck-dot.answer circle { fill: transparent; stroke: var(--key-on); stroke-width: 3; stroke-dasharray: 4 3; }
 
 /* drum kit pads as Paper sheets */
 :root:root .tap-pad.big { background: var(--pc, #7c3aed); box-shadow: 0 8px 0 color-mix(in srgb, var(--pc, #7c3aed) 55%, #12052e); border: 0; }

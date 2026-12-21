@@ -127,26 +127,12 @@
 /* Exercises on a computer (SPEC-DESKTOP §5): focused width, the shortcut number on each answer, a one-line key guide.
    Only with a mouse (hover + fine pointer): touch laptops and tablets keep the touch layout. */
 @media (min-width: 1100px) {
-  main.lesson .answers,
+  main.lesson .lesson-ans,
   main.lesson .controls,
   main.lesson .fb-actions,
   main.lesson .feedback { max-width: 760px; margin-inline: auto; }
 }
 @media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
-  main.lesson .answers { counter-reset: ans; }
-  main.lesson .answers > .answer { position: relative; counter-increment: ans; }
-  main.lesson .answers > .answer::before {
-    content: counter(ans);
-    position: absolute;
-    top: 7px;
-    inset-inline-start: 9px;
-    min-width: 1.3em;
-    padding: 0 4px;
-    border: 1px solid currentColor;
-    border-radius: 5px;
-    font: 600 11px/1.5 ui-monospace, 'Cascadia Mono', Consolas, monospace;
-    opacity: 0.5;
-  }
   main.lesson .stage .controls { flex-wrap: wrap; justify-content: center; }
   main.lesson .controls::after {
     flex-basis: 100%;
@@ -157,7 +143,7 @@
     content: 'Keys: 1–9 answer · Space repeat · Enter continue · C compare · H hint · S skip · Esc pause';
   }
   html[lang='he'] main.lesson .controls::after { content: 'מקשים: 1–9 תשובה · רווח השמעה חוזרת · Enter המשך · C השוואה · H רמז · S דילוג · Esc השהיה'; }
-  .answer:hover:not(:disabled), .btn:hover:not(:disabled) { filter: brightness(1.06); }
+  .btn:hover:not(:disabled) { filter: brightness(1.06); }
 }
 
 /* Settings on a computer (0.52): a category column and the open category as a page — like desktop settings apps. */

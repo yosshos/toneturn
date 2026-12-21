@@ -144,7 +144,7 @@ test.describe('placement, Skill Map, review, weekly puzzle', () => {
     await page.locator('.tab[data-tab="arcade"]').click();
     await openGames(page);
     await page.getByRole('button', { name: /Weekly puzzle/ }).click();
-    await expect(page.locator('.seq-keys .seq-key')).toHaveCount(7, { timeout: 60_000 });
+    await expect(page.locator('.seq-digits .seq-key')).toHaveCount(7, { timeout: 60_000 });
     const slots = await page.locator('.seq-slots .slot').count();
     expect(slots).toBeGreaterThanOrEqual(3);
     for (let i = 0; i < slots; i++) await page.locator('.seq-key[data-degree="1"]').click();

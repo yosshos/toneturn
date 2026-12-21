@@ -115,26 +115,6 @@
 .tournament.single .half-head {
   display: none;
 }
-.tournament.duel .answer {
-  min-height: 84px;
-}
-.tournament.duel .answer b {
-  font-size: 2.3rem;
-}
-.answer.locked {
-  outline: 4px solid var(--ink);
-  outline-offset: 2px;
-}
-.answer.right {
-  outline: 4px solid var(--mint);
-  outline-offset: 2px;
-  opacity: 1 !important;
-}
-.answer.wrongpick {
-  outline: 4px solid var(--red);
-  outline-offset: 2px;
-  opacity: 0.8 !important;
-}
 .half-result {
   margin: 0;
   text-align: center;
@@ -414,9 +394,6 @@
   grid-template-columns: 1fr 1fr;
   gap: 14px;
   width: 100%;
-}
-.tf-buttons .answer b {
-  font-size: 2.6rem;
 }
 .tf-play.flash-ok .tf-art {
   filter: none; /* v2: no glow */

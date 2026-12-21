@@ -458,29 +458,6 @@ code {
   flex: 1;
   max-width: 220px;
 }
-.pill {
-  flex: 1;
-  height: 14px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  transition: background 0.3s;
-}
-.pill.current {
-  background: var(--lilac);
-  box-shadow: 0 0 0 3px rgba(169, 139, 255, 0.25);
-}
-.pill.correct {
-  background: var(--gold);
-}
-.pill.correct-retry {
-  background: var(--mint);
-}
-.pill.revealed {
-  background: var(--red);
-}
-.pill.skipped {
-  background: var(--ink-dim);
-}
 
 .stage {
   display: grid;
@@ -747,48 +724,6 @@ code {
   color: var(--gold);
 }
 
-.answers {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-  width: 100%;
-}
-.answer {
-  min-height: 120px;
-  border: 0;
-  border-radius: 26px;
-  display: grid;
-  place-items: center;
-  align-content: center;
-  gap: 2px;
-  color: #2a1747;
-  transition: transform 0.08s, box-shadow 0.08s;
-}
-.answer b {
-  font-size: 3.4rem;
-  font-weight: 900;
-  line-height: 1;
-}
-.answer small {
-  font-weight: 800;
-  font-size: 1rem;
-}
-.answer.deg-1 {
-  background: linear-gradient(180deg, #7bf0cc, var(--mint));
-  box-shadow: 0 8px 0 #1f8f6c;
-}
-.answer.deg-5 {
-  background: linear-gradient(180deg, #c6b2ff, var(--lilac));
-  box-shadow: 0 8px 0 #6a4fc4;
-}
-.answer:active:not(:disabled) {
-  transform: translateY(6px);
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
-}
-.answer:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
 .controls {
   display: flex;
   gap: 10px;
@@ -1388,9 +1323,6 @@ select {
   .stage {
     gap: 12px;
   }
-  .answer {
-    min-height: 100px;
-  }
 }
 
 .spoken-ex {
@@ -1533,41 +1465,6 @@ select {
   background: var(--lilac);
   box-shadow: 6px 0 0 var(--gold);
   margin-inline-end: 8px;
-}
-.answers.n-3 {
-  grid-template-columns: repeat(3, 1fr);
-}
-.answers.n-3 .answer b {
-  font-size: 2.8rem;
-}
-.answer.tone-mint {
-  background: linear-gradient(180deg, #7bf0cc, var(--mint));
-  box-shadow: 0 8px 0 #1f8f6c;
-}
-.answer.tone-lilac {
-  background: linear-gradient(180deg, #c6b2ff, var(--lilac));
-  box-shadow: 0 8px 0 #6a4fc4;
-}
-.answer.tone-gold {
-  background: linear-gradient(180deg, #ffe08a, var(--gold));
-  box-shadow: 0 8px 0 #c9771c;
-}
-.answer.tone-coral {
-  background: linear-gradient(180deg, #ff9f87, var(--coral));
-  box-shadow: 0 8px 0 #b33d22;
-}
-.btn.record {
-  min-height: 84px;
-  width: 100%;
-  font-size: 1.4rem;
-  font-weight: 900;
-  border-radius: 26px;
-  background: linear-gradient(180deg, #ff8a6d, var(--coral));
-  color: #fff;
-  box-shadow: 0 8px 0 #b33d22;
-}
-.btn.record:disabled {
-  opacity: 0.5;
 }
 
 /* intro cards for every lesson kind */
@@ -1824,7 +1721,7 @@ main svg:not(.league-badge) { height: auto; }
 /* 2026-12-05 (owner: "Finger inde-pendence" on the path): no automatic hyphen inside a word anywhere — text wraps on
    words; only a single word longer than its whole line still breaks (overflow-wrap) */
 p, h1, h2, h3, li, button, small, b, label { overflow-wrap: break-word; hyphens: manual; }
-.answers > *, .seg > *, .perf-controls > *, .modes-levels > *, .theme-grid > *, .learned-grid > * { min-width: 0; }
+ .seg > *, .perf-controls > *, .modes-levels > *, .theme-grid > *, .learned-grid > * { min-width: 0; }
 
 /* Fluency (0.36): section score, pace goal, time you can see. */
 @keyframes scorePop {

@@ -60,7 +60,7 @@ export const stimStarts = (page: Page): Promise<StimStart[]> => page.evaluate(()
 /** Buttons mode: tap "Sing now" (the simulator sings) until `n` question stimuli have started. */
 export async function singUntil(page: Page, n: number, timeoutMs = 120_000): Promise<void> {
   const end = Date.now() + timeoutMs;
-  const rec = page.locator('.btn.record:not([disabled])');
+  const rec = page.locator('.lesson-record:not([disabled])');
   while ((await stimStarts(page)).length < n) {
     if (Date.now() > end) throw new Error(`only ${(await stimStarts(page)).length} of ${n} stimuli started`);
     if (await rec.first().isVisible().catch(() => false)) await rec.first().click({ timeout: 2000 }).catch(() => {});

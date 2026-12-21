@@ -3,6 +3,7 @@
 // with "Open the lesson anyway". One sheet, one primary button.
 import { useEffect } from 'react';
 import { isTypingTarget } from './typingTarget';
+import { Button } from './kit';
 
 type Lang = 'en' | 'he';
 
@@ -56,12 +57,12 @@ export function LessonGate({ lang, spec, onClose }: { lang: Lang; spec: LessonGa
         <h2 dir="auto">{spec.title}</h2>
         <p>{spec.known ? t.knownBody : t.newBody}</p>
         <div className="c2-gate-acts">
-          <button type="button" className="c2-btn" onClick={spec.known ? spec.practice : spec.lesson} data-gate-primary>
+          <Button size="lg" variant="primary" block onClick={spec.known ? spec.practice : spec.lesson} data-gate-primary>
             {spec.known ? t.practise : t.start}
-          </button>
-          <button type="button" className="c2-link" onClick={spec.known ? spec.lesson : (spec.skip ?? spec.practice)} data-gate-alt>
+          </Button>
+          <Button size="md" variant="ghost" onClick={spec.known ? spec.lesson : (spec.skip ?? spec.practice)} data-gate-alt>
             {spec.known ? t.anyway : t.skip}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

@@ -3,6 +3,7 @@
 // (easy / medium / hard) at the start. Solo 60-second run, a duel on one device, or online (a room with the
 // same topics and level). After a wrong answer the reason is shown, so every miss teaches something.
 
+import { AnswerTile } from './kit';
 import { Glyph, glyphForEmoji } from './Glyph';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { clearSlot, loadSlot, saveSlot } from '../storage/resume';
@@ -379,14 +380,12 @@ function SoloRun({ t, settings, topics, level, tier, perMs, best, bestKey, resum
       <p className="tf-ask">{fact.trio ? t.tfAskTrio : t.tfAsk}</p>
       {flash && !flash.ok && <Why fact={fact} t={t} lang={lang} />}
       <div className="tf-buttons">
-        <button className="answer tone-mint tf-true" onPointerDown={(e) => (e.preventDefault(), answer(true))} disabled={!!flash}>
-          <b>✓</b>
-          <small>{t.tfTrue}</small>
-        </button>
-        <button className="answer tone-coral tf-false" onPointerDown={(e) => (e.preventDefault(), answer(false))} disabled={!!flash}>
-          <b>✗</b>
-          <small>{t.tfFalse}</small>
-        </button>
+        <AnswerTile className="tf-true" state={flash ? 'dim' : 'idle'} onPointerDown={(e) => (e.preventDefault(), answer(true))} disabled={!!flash} sub={t.tfTrue}>
+          ✓
+        </AnswerTile>
+        <AnswerTile className="tf-false" state={flash ? 'dim' : 'idle'} onPointerDown={(e) => (e.preventDefault(), answer(false))} disabled={!!flash} sub={t.tfFalse}>
+          ✗
+        </AnswerTile>
       </div>
       {hasSound(fact) && (
         <button className="btn small" onClick={() => playFact(fact)}>
@@ -483,14 +482,12 @@ function DuelRun({ t, settings, topics, level, onExit, onAgain }: { t: Strings; 
       {/* The statement faces each player (the top half is turned around). */}
       {!fact.trio && <p className="half-ask tf-half-text">{fact.text[lang]}</p>}
       <div className="tf-buttons">
-        <button className="answer tone-mint" data-player={p} data-answer="true" disabled={locked[p] || winner !== null} onPointerDown={(e) => (e.preventDefault(), answer(p, true))}>
-          <b>✓</b>
-          <small>{t.tfTrue}</small>
-        </button>
-        <button className="answer tone-coral" data-player={p} data-answer="false" disabled={locked[p] || winner !== null} onPointerDown={(e) => (e.preventDefault(), answer(p, false))}>
-          <b>✗</b>
-          <small>{t.tfFalse}</small>
-        </button>
+        <AnswerTile className="tf-true" state={locked[p] || winner !== null ? 'dim' : 'idle'} data-player={p} data-answer="true" disabled={locked[p] || winner !== null} onPointerDown={(e) => (e.preventDefault(), answer(p, true))} sub={t.tfTrue}>
+          ✓
+        </AnswerTile>
+        <AnswerTile className="tf-false" state={locked[p] || winner !== null ? 'dim' : 'idle'} data-player={p} data-answer="false" disabled={locked[p] || winner !== null} onPointerDown={(e) => (e.preventDefault(), answer(p, false))} sub={t.tfFalse}>
+          ✗
+        </AnswerTile>
       </div>
     </section>
   );

@@ -110,7 +110,7 @@ async function playLesson(page: Page) {
   });
   for (let i = 0; i < 200; i++) {
     if (await page.getByRole('button', { name: 'See your first result' }).isVisible().catch(() => false)) break;
-    const ans = page.locator('main.lesson .answer:enabled').first();
+    const ans = page.locator('main.lesson .k-tile:enabled').first();
     if (await ans.isVisible().catch(() => false)) await ans.click({ timeout: 2000 }).catch(() => {});
     // After a revealed answer the lesson waits for Continue.
     const cont = page.locator('main.lesson').getByRole('button', { name: 'Continue', exact: true });

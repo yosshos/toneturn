@@ -25,7 +25,7 @@
 :root:root .eyebrow { font-weight: 700; } /* styles.css */
 :root:root .goal-ring .ring-text { font-weight: 700; } /* styles.css */
 :root:root .node.current .node-text small { font-weight: 700; } /* styles.css */
-:root:root .btn.record { font-weight: 700; } /* styles.css */
+/* styles.css */
 :root:root .step-coin { font-weight: 700; } /* styles.css */
 :root:root .tuner-deg { font-weight: 700; } /* styles.css */
 :root:root .tuner-cents { font-weight: 700; } /* styles.css */
@@ -34,7 +34,7 @@
 :root:root .chip-mini.pace-fast { font-weight: 700; } /* styles.css */
 :root:root .panel-screen.settings .screen-head h1 { font-weight: 700; } /* styles.css */
 :root:root .count-badge { font-weight: 700; } /* features.css */
-:root:root .seq-key { font-weight: 700; } /* features.css */
+/* features.css */
 :root:root .seq-target b { font-weight: 700; } /* features.css */
 :root:root .read-words { font-weight: 700; } /* features.css */
 :root:root .run-dot small { font-weight: 700; } /* features.css */
@@ -79,7 +79,7 @@
 :root:root .talk-toggle { font-weight: 700; } /* features.css */
 :root:root .frame-preview { border: 1px solid var(--line-strong); } /* v2.css */
 :root:root[data-theme] .side-nav .sn-subitem.current { font-weight: 700; } /* v2.css */
-:root:root .feedback .why-btn { font-weight: 700; border: 1px solid var(--line-strong); } /* v2.css */
+/* v2.css */
 :root:root .feedback .fb-detail.open { border: 1px solid var(--line-strong); } /* v2.css */
 :root:root[data-theme] .path2 .road .node .node-text b { font-weight: 700; } /* v2.css */
 :root:root .course-row b { font-weight: 700; } /* v2.css */

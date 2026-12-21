@@ -1,7 +1,8 @@
 // Mini-lesson player (spec X): narrated steps with examples and visuals, skip to practice, and a
 // celebration when every step was heard — the topic then joins "Topics I learned".
 
-import { Glyph, glyphForEmoji } from './Glyph';
+import { DOMAIN_COLOR, Glyph, glyphForEmoji } from './Glyph';
+import { Button, Card, Chip, IconButton, TakeButton } from './kit';
 import { Icon } from './icons';
 import { TalkToggle, useNarration } from './TalkToggle';
 import { TypedText } from './TypedText';
@@ -165,20 +166,18 @@ export function MiniLessonPlayer({ t, settings, lesson, name, onFinish, startDee
         <div className="mini-celebrate" data-mini-learned={lesson.id}>
           <div className="mini-card-flip ps-host">
             <PaperSheets tone="lilac" />
-            <span className="mini-big-emoji"><Glyph kind={glyphForEmoji(lesson.emoji)} color="#A78BFA" size={110} shadow /></span>
+            <span className="mini-big-emoji"><Glyph kind={glyphForEmoji(lesson.emoji)} color={DOMAIN_COLOR.harmony} size={110} shadow /></span>
           </div>
           <h2>{deep ? dx.kicker + ' ✓' : t.miniLearnedTitle}</h2>
           <p className="mini-learned-name">
             {lesson.title[lang]}
           </p>
           <p className="mini-takeaway">{lesson.takeaway[lang]}</p>
-          <button className="k-take k-take-lg k-take-go k-block" data-mini-go="1" onClick={() => (clearSlot(slotKey), onFinish(true))}>
-            {t.miniPractise} <Icon k="fwd" />
-          </button>
+          <TakeButton state={{ k: 'play' }} lang={lang} label={<>{t.miniPractise} <Icon k="fwd" /></>} icon={null} block data-mini-go="1" onClick={() => (clearSlot(slotKey), onFinish(true))} />
           {canDeep && (
-            <button className="btn ghost mini-deep" data-mini-deep="1" onClick={goDeep}>
+            <Button size="md" variant="ghost" className="mini-deep" data-mini-deep="1" onClick={goDeep}>
               {dx.go} <small>· {dx.hint}</small>
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -189,7 +188,7 @@ export function MiniLessonPlayer({ t, settings, lesson, name, onFinish, startDee
       <div className="mini-player" data-mini={lesson.id}>
         <header className="mini-head">
           <span className="mini-emoji" aria-hidden="true">
-            <Glyph kind={glyphForEmoji(lesson.emoji)} color="#A78BFA" size={40} />
+            <Glyph kind={glyphForEmoji(lesson.emoji)} color={DOMAIN_COLOR.harmony} size={40} />
           </span>
           <div>
             <small>{deep ? dx.kicker : t.miniKicker}</small>
@@ -223,38 +222,28 @@ export function MiniLessonPlayer({ t, settings, lesson, name, onFinish, startDee
           {term && <TermCard term={term} lang={lang} onReplay={() => void playSound(term.play)} onClose={() => setTerm(null)} closeLabel={t.termClose} />}
         </div>
         <div className="mini-controls">
-          <button className="icon-btn" aria-label={t.miniBack} disabled={i === 0} onClick={() => jump(i - 1)}>
-            <Icon k="prev" className="flip-rtl" />
-          </button>
+          <IconButton boxed className="mini-ctl" label={t.miniBack} disabled={i === 0} onClick={() => jump(i - 1)} icon={<Icon k="prev" className="flip-rtl" />} />
           {phase === 'playing' ? (
-            <button className="icon-btn big" aria-label={t.miniPause} onClick={() => (ctl.current?.abort(), setPhase('paused'))}>
-              <Icon k="pause" />
-            </button>
+            <IconButton boxed className="mini-ctl big" label={t.miniPause} onClick={() => (ctl.current?.abort(), setPhase('paused'))} icon={<Icon k="pause" />} />
           ) : (
-            <button className="icon-btn big" aria-label={t.miniPlay} onClick={() => jump(phase === 'done' ? 0 : i)}>
-              <Icon k={phase === 'done' ? 'again' : 'play'} size={22} />
-            </button>
+            <IconButton boxed className="mini-ctl big" label={t.miniPlay} onClick={() => jump(phase === 'done' ? 0 : i)} icon={<Icon k={phase === 'done' ? 'again' : 'play'} size={22} />} />
           )}
           {step.play?.length ? (
-            <button className="icon-btn" aria-label={t.miniReplay} onClick={() => void piano.unlock().then(() => playExample(new AbortController().signal)).catch(() => {})}>
-              <Icon k="repeat" />
-            </button>
+            <IconButton boxed className="mini-ctl" label={t.miniReplay} onClick={() => void piano.unlock().then(() => playExample(new AbortController().signal)).catch(() => {})} icon={<Icon k="repeat" />} />
           ) : (
-            <span className="icon-btn ghost" aria-hidden="true" />
+            <span className="mini-ctl-gap" aria-hidden="true" />
           )}
-          <button className="icon-btn" aria-label={t.miniNext} disabled={i >= steps.length - 1} onClick={() => jump(i + 1)}>
-            <Icon k="next" className="flip-rtl" />
-          </button>
+          <IconButton boxed className="mini-ctl" label={t.miniNext} disabled={i >= steps.length - 1} onClick={() => jump(i + 1)} icon={<Icon k="next" className="flip-rtl" />} />
         </div>
         {phase === 'done' && !heardAll && <p className="field-hint">{t.miniHearAll}</p>}
         {canDeep && phase === 'done' && (
-          <button className="btn ghost mini-deep" data-mini-deep="1" onClick={goDeep}>
+          <Button size="md" variant="ghost" className="mini-deep" data-mini-deep="1" onClick={goDeep}>
             {dx.go}
-          </button>
+          </Button>
         )}
-        <button className="btn ghost mini-skip" data-mini-skip="1" onClick={() => (ctl.current?.abort(), clearSlot(slotKey), onFinish(learned()))}>
+        <Button size="md" variant="ghost" className="mini-skip" data-mini-skip="1" onClick={() => (ctl.current?.abort(), clearSlot(slotKey), onFinish(learned()))}>
           {phase === 'done' ? t.miniPractise : t.miniSkip} <Icon k="fwd" />
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -278,9 +267,9 @@ export function TermChips({ words, lang, active, onPick, label }: { words: Term[
         ?
       </span>
       {words.map((w) => (
-        <button key={w.id} className={`term-chip ${active?.id === w.id ? 'on' : ''}`} data-term={w.id} onClick={() => onPick(w)}>
+        <Chip key={w.id} className="term-chip" on={active?.id === w.id} data-term={w.id} onClick={() => onPick(w)}>
           {w.label[lang]}
-        </button>
+        </Chip>
       ))}
     </div>
   );
@@ -293,14 +282,8 @@ export function TermCard({ term, lang, onReplay, onClose, closeLabel }: { term: 
       <p>{term.explain[lang]}</p>
       {term.example && <p className="term-example">{term.example[lang]}</p>}
       <div className="term-card-actions">
-        <button className="btn ghost small" onClick={onReplay} aria-label={lang === 'en' ? 'Play' : 'השמעה'}>
-          <Icon k="speaker" />
-        </button>
-        {onClose && (
-          <button className="btn ghost small" onClick={onClose} aria-label={closeLabel}>
-            <Icon k="close" />
-          </button>
-        )}
+        <IconButton onClick={onReplay} label={lang === 'en' ? 'Play' : 'השמעה'} icon={<Icon k="speaker" />} />
+        {onClose && <IconButton onClick={onClose} label={closeLabel} icon={<Icon k="close" />} />}
       </div>
     </div>
   );
@@ -310,14 +293,13 @@ export function TermCard({ term, lang, onReplay, onClose, closeLabel }: { term: 
 export function GlossaryList({ lang, title, hint }: { lang: 'en' | 'he'; title: string; hint: string }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
-    <section className="set-card glossary" data-glossary="1">
-      <h2>{title}</h2>
-      <p className="field-hint">{hint}</p>
+    <Card className="glossary" title={title} caption={hint} data-glossary="1">
       <div className="term-chips wrap">
         {GLOSSARY.map((w) => (
-          <button
+          <Chip
             key={w.id}
-            className={`term-chip ${open === w.id ? 'on' : ''}`}
+            className="term-chip"
+            on={open === w.id}
             data-term={w.id}
             onClick={() => {
               setOpen(open === w.id ? null : w.id);
@@ -325,10 +307,10 @@ export function GlossaryList({ lang, title, hint }: { lang: 'en' | 'he'; title: 
             }}
           >
             {w.label[lang]}
-          </button>
+          </Chip>
         ))}
       </div>
       {open && <TermCard term={GLOSSARY.find((w) => w.id === open)!} lang={lang} onReplay={() => void playSound(GLOSSARY.find((w) => w.id === open)!.play)} closeLabel="" />}
-    </section>
+    </Card>
   );
 }

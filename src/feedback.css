@@ -449,31 +449,6 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
    COURSE-FEEDBACK-UI §4.6. Flat fills under ink glyphs; never colour alone; no glow. */
 /* answer buttons: the right one teal with an ink ✓, the chosen wrong one pink with an ink ✕ (text stays ink in both
    themes — the fills are light) */
-:root[data-theme] .answers .answer { position: relative; }
-:root[data-theme] .answers .answer.is-right,
-:root[data-theme] .answers .answer.is-wrong {
-  opacity: 1;
-  outline: 0;
-  color: var(--ink-c);
-  border-color: var(--ink-c);
-  box-shadow: var(--sx) 4px 0 var(--ink-c);
-}
-:root[data-theme] .answers .answer:is(.is-right, .is-wrong) :is(b, small) { color: var(--ink-c); }
-.ans-glyph {
-  position: absolute;
-  top: 5px;
-  inset-inline-end: 6px;
-  display: grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  border: 2px solid var(--ink-c);
-  color: var(--ink-c);
-  font-style: normal;
-  box-sizing: border-box;
-  pointer-events: none;
-}
 /* Toni's note head: no halo ring in any state — Toni's face does the work */
 :root[data-theme] .orb-row .orb,
 :root[data-theme] .orb-row .orb.sounding { box-shadow: var(--sx) 5px 0 var(--outline); }
@@ -482,24 +457,7 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 :root[data-theme] .lesson .keyboard .bk.lit { background: var(--sky); box-shadow: inset 0 0 0 2px var(--ink-c); }
 /* Yours ▶ / Right ▶: two small chips under the one-line miss card */
 .fb-actions.replay-pair { gap: var(--space-4); margin: var(--space-2) 0 0; }
-.replay-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 34px;
-  padding: 0 var(--space-7);
-  border: 2px solid var(--outline);
-  border-radius: 11px;
-  background: var(--card);
-  color: var(--ink);
-  font: inherit;
-  font-weight: 800;
-  font-size: 0.9rem;
-  cursor: pointer;
-}
-.replay-chip svg { flex: none; }
 /* the side that is sounding: sky fill (the keyboard's colour) with ink text */
-.replay-chip.on { background: var(--sky); color: var(--ink-c); border-color: var(--ink-c); }
 :root[data-theme] .lesson.await-next .fb-actions.replay-pair { margin-block: var(--space-1); }
 /* the streak after the recap: a bottom sheet, not a full screen in front of it */
 .streak-after-backdrop { z-index: 60; }
@@ -523,10 +481,6 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 /* one screen after a miss: once answered, "tap your answer" has nothing to say — the pair takes its row */
 .lesson.await-next .stage > .hint { display: none; }
 /* …and with Continue in the bottom bar, Refresh is its icon on a narrow phone so Repeat / Skip / Refresh stay one row */
-@media (max-width: 380px) {
-  .lesson .controls.with-continue .refresh-concept .ctl-label { display: none; }
-  :root .lesson .controls.with-continue .refresh-concept.btn { padding-inline: var(--space-5); }
-}
 /* recap rows at phone width: the text keeps the row, the replay buttons sit under it (no letter-per-line column) */
 @media (max-width: 420px) {
   .recap-row { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'mark q' 'mark given'; row-gap: var(--space-3); }
@@ -822,8 +776,6 @@ html[data-motion='reduced'] .hw-wrong { animation: none; opacity: 0.9; }
 :root:root:root .rule-chips li { border: 1px solid var(--line-strong); }
 :root:root:root .cc-row { border: 1px solid var(--line-strong); border-right: 0; margin-block: -1px; } /* the closing top and bottom edge sits in the gap between rows: the chart keeps its height */
 :root:root:root .cc-bar { border-right: 1px solid var(--line-strong); }
-:root:root:root .ans-glyph { border: 1px solid var(--line-strong); }
-:root:root:root .replay-chip { font-weight: 700; border: 1px solid var(--line-strong); }
 :root:root:root .limb-chips li { border: 1px solid var(--line-strong); }
 :root:root:root[data-theme] .recap-row .recap-mark { border: 0; }
 /* the staff legend sits on the page, not on the staff's white card: in dark its hollow heads take the page ink */
@@ -884,16 +836,8 @@ html[data-motion='reduced'] .hw-wrong { animation: none; opacity: 0.9; }
 .fb-mark[data-fb-mark='almost'] { background: var(--fb-almost); color: var(--fb-almost-on); }
 
 /* ---------------------------------------------------------------- answer buttons, Toni's note head, the round pills */
-:root:root:root[data-theme] .answers .answer.is-right { background: var(--fb-right); color: var(--fb-right-on); border-color: transparent; }
-:root:root:root[data-theme] .answers .answer.is-wrong { background: var(--fb-wrong); color: var(--fb-wrong-on); border-color: transparent; }
-:root:root:root[data-theme] .answers .answer.is-right :is(b, small) { color: var(--fb-right-on); }
-:root:root:root[data-theme] .answers .answer.is-wrong :is(b, small) { color: var(--fb-wrong-on); }
-:root:root:root[data-theme] .answers .answer.is-right .ans-glyph { color: var(--fb-right-on); border-color: currentColor; --cs: initial; --ce: initial; --cl: initial; }
-:root:root:root[data-theme] .answers .answer.is-wrong .ans-glyph { color: var(--fb-wrong-on); border-color: currentColor; --cs: initial; --ce: initial; --cl: initial; }
 :root:root:root[data-theme] .orb-row .orb:is(.correct, .correct-retry) { background: var(--fb-right); color: var(--fb-right-on); }
 :root:root:root[data-theme] .orb-row .orb:is(.retry, .reveal) { background: var(--fb-wrong); color: var(--fb-wrong-on); }
-:root:root:root[data-theme] .rounds .pill:is(.correct, .correct-retry) { background: var(--fb-right); }
-:root:root:root[data-theme] .rounds .pill:is(.revealed, .skipped) { background: var(--fb-wrong); }
 
 /* ---------------------------------------------------------------- rapid-fire items (one note at a time): the flash only */
 :root:root:root[data-theme] .feedback.rapid { display: flex; align-items: center; justify-content: center; gap: var(--space-5); min-height: 40px; padding: var(--space-3) var(--space-6); animation: count-pop 0.28s ease-out; }

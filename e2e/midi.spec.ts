@@ -70,7 +70,7 @@ test('MIDI keyboard (stub device): enable in Settings, answer a degree question 
   await openPath(page);
   await page.getByRole('button', { name: /2\. / }).first().click();
   await page.getByRole('button', { name: 'Skip intro' }).click();
-  await expect(page.locator('.answers .answer:not([disabled])').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.k-tiles .k-tile:not([disabled])').first()).toBeVisible({ timeout: 30_000 });
   // Play every note of an octave; the first one that is a choice answers.
   await page.evaluate(async () => {
     const inp = (window as unknown as { __midiIn: { onmidimessage: (e: { data: Uint8Array; timeStamp: number }) => void } }).__midiIn;

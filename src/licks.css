@@ -87,13 +87,11 @@
 .lk-share { display: inline-flex; align-items: center; gap: 6px; align-self: center; }
 /* Phase 8: ear challenges — the combined sentence, find the lick, transpose by ear (SPEC-EAR-AND-READING §3). */
 .ev { display: grid; gap: 10px; }
-.ev-seg { display: flex; }
-.ev-seg button { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.82rem; }
 .ev-panel { display: grid; gap: 8px; }
 .ev-pair { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--ink); }
 .ev-why { margin: 0; font-size: 0.85rem; color: var(--ink-soft); }
 .ev-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.ev-actions .btn.primary { flex: 1 1 140px; }
+.ev-actions .k-btn.k-primary { flex: 1 1 140px; }
 .ev-track { position: relative; height: 18px; border-radius: 9px; background: var(--card-2, var(--line)); overflow: hidden; }
 .ev-barline { position: absolute; top: 3px; bottom: 3px; width: 1px; background: var(--ink-dim); opacity: 0.5; }
 .ev-target { position: absolute; top: 0; bottom: 0; background: color-mix(in oklab, #1baf7a 45%, transparent); }

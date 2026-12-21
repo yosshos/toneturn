@@ -1068,31 +1068,17 @@
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
+/* the True / Bluff tiles (the kit's AnswerTile): their mark is the tone's colour, not a coloured box */
+:root:root main[data-gframe] .tf-buttons .k-tile { min-block-size: 92px; }
+:root:root main[data-gframe] .tf-buttons .k-tile-l { font-size: 2rem; line-height: var(--lh-none); }
+:root:root main[data-gframe] .tf-buttons .k-tile.tf-true .k-tile-l { color: color-mix(in srgb, var(--teal) 70%, var(--ink)); }
+:root:root main[data-gframe] .tf-buttons .k-tile.tf-false .k-tile-l { color: color-mix(in srgb, var(--pink) 75%, var(--ink)); }
+:root:root main[data-gframe] .tf-buttons .k-tile-sub { font-size: 0.9rem; font-weight: var(--fw-semibold); }
+/* a tournament's and an online round's answer tiles: the locked pick has the accent ring until the reveal */
+:root:root .game-ans .k-tile.locked { box-shadow: inset 0 0 0 2px var(--accent); }
+:root:root .tournament.duel .game-ans .k-tile { min-height: 84px; }
+:root:root .tournament.duel .game-ans .k-tile-l { font-size: 2.3rem; }
 /* the True / Bluff tiles: clean cards; their mark is the tone's colour, not a coloured box */
-:root:root main[data-gframe] .tf-buttons .answer {
-  min-block-size: 92px;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: var(--card);
-  box-shadow: var(--gs-soft);
-  color: var(--ink);
-}
-:root:root main[data-gframe] .tf-buttons .answer b {
-  font-size: 2rem;
-  font-weight: 600;
-  line-height: 1;
-}
-:root:root main[data-gframe] .tf-buttons .answer.tone-mint b {
-  color: color-mix(in srgb, var(--teal, #12c9b4) 70%, var(--ink));
-}
-:root:root main[data-gframe] .tf-buttons .answer.tone-coral b {
-  color: color-mix(in srgb, var(--pink, #ff5fa2) 75%, var(--ink));
-}
-:root:root main[data-gframe] .tf-buttons .answer small {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--ink-dim);
-}
 :root:root main[data-gframe].tf-play > .btn.small {
   align-self: center;
   border: 0;
@@ -1187,38 +1173,6 @@
   text-align: center;
 }
 /* the answer tiles: clean cards (tone colours stay on the label, the tile itself is card white) */
-:root:root main[data-gframe].tournament .answers .answer {
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--card);
-  box-shadow: var(--gs-soft);
-  color: var(--ink);
-  outline: 0;
-}
-:root:root main[data-gframe].tournament .answer b {
-  font-family: var(--font);
-  font-weight: 600;
-}
-:root:root main[data-gframe].tournament .answer small {
-  font-weight: 500;
-  color: var(--ink-dim);
-}
-:root:root main[data-gframe].tournament .answer.locked {
-  outline: 0;
-  box-shadow: inset 0 0 0 2px var(--accent);
-}
-:root:root main[data-gframe].tournament .answer.right {
-  outline: 0;
-  border-color: transparent;
-  background: color-mix(in srgb, var(--teal, #12c9b4) 22%, var(--card));
-  box-shadow: inset 0 0 0 2px var(--teal, #12c9b4);
-}
-:root:root main[data-gframe].tournament .answer.wrongpick {
-  outline: 0;
-  border-color: transparent;
-  background: color-mix(in srgb, var(--pink, #ff5fa2) 18%, var(--card));
-  box-shadow: inset 0 0 0 2px var(--pink, #ff5fa2);
-}
 :root:root main[data-gframe] .half-result {
   margin: 0;
   text-align: center;
