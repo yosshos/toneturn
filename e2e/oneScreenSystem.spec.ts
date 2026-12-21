@@ -9,7 +9,7 @@ const SHOT = process.env.SHOT_DIR ?? 'test-results/one-screen-system';
 
 test.describe.configure({ timeout: 240_000 });
 
-type Geo = { docScroll: number; nextTop: number; sysTop: number; sysBottom: number; boxTop: number; boxBottom: number; pagerTop: number | null; panelTop: number; coachText: string; coachH: number; coachLine: boolean; svgH: number[]; tight: boolean; fit: string | null; how: string };
+type Geo = { docScroll: number; nextTop: number; sysTop: number; sysBottom: number; boxTop: number; boxBottom: number; pagerTop: number | null; panelTop: number; coachText: string; coachH: number; coachLine: boolean; coachCtl: number; svgH: number[]; tight: boolean; fit: string | null; how: string };
 
 async function geo(page: Page): Promise<Geo> {
   return page.evaluate(() => {
@@ -46,6 +46,7 @@ async function geo(page: Page): Promise<Geo> {
       coachText: bar.querySelector('.coach-line')?.textContent?.trim() ?? '',
       coachH: bar.getBoundingClientRect().height,
       coachLine: !!bar.querySelector('.coach-line'),
+      coachCtl: bar.querySelectorAll('button, [role="button"], input, a').length,
       svgH: [...box.querySelectorAll('svg')].map((s) => Math.round(s.getBoundingClientRect().height)),
       tight: false, // (the old staff's tight fit; the shared staff gives way in its column instead: studio-screens.css)
       fit: box.querySelector('.score-inner')?.getAttribute('data-score-fit') ?? null,
@@ -62,8 +63,8 @@ function fits(g: Geo, what: string) {
   expect(g.sysBottom, `${what}: nothing of the system under the row below the score`).toBeLessThanOrEqual(g.nextTop + 1);
   if (g.pagerTop !== null) expect(g.pagerTop, `${what}: the pager is under the system, not over it`).toBeGreaterThanOrEqual(g.sysBottom - 1);
   expect(g.panelTop, `${what}: the take panel is under the score`).toBeGreaterThanOrEqual(g.boxBottom - 1);
-  // no blank card: the coach's card shows a line, or collapses to one row
-  if (!g.coachLine || !g.coachText) expect(g.coachH, `${what}: an empty coach card collapses`).toBeLessThanOrEqual(64);
+  // no blank card: the coach's card shows a line or its controls (the tempo, Ready, End: since the card carries them), or collapses to one row
+  if ((!g.coachLine || !g.coachText) && g.coachCtl === 0) expect(g.coachH, `${what}: an empty coach card collapses`).toBeLessThanOrEqual(64);
 }
 
 for (const vp of [
@@ -73,14 +74,17 @@ for (const vp of [
 ])
   test(`the hands-together system fits one screen, brief open and after "No input" (${vp.name})`, async ({ page }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height });
-    // the quick check (both hands) misses (synthesized), right and left hand clean (synthesized); back to both hands —
-    // its brief opens on the hands-together system, and that take is on the MIDI stub (no notes: the notice)
-    await page.addInitScript(() => ((window as unknown as { __probed?: boolean }).__probed = false));
-    await midiSession(page, "if (/scale:11:R:/.test(s.drill)) window.__probed = true; if (/Both/.test(s.stage) && /scale:/.test(s.drill)) return window.__probed ? undefined : 'weak'; return 'clean';");
+    // a learner with no evidence opens a key on the right hand and goes R -> L -> both hands (SPEC-KEY-SESSION-2 2.1; the
+    // timed hands-together check is for a learner with evidence, L-156): R and L are clean (synthesized); the hands-together
+    // stage comes up on its brief, and its take is on the MIDI stub (no notes: the notice)
+    // the score is what this test measures: pin the presentation to the staff (a stage after two learned hands is otherwise
+    // played from the name first, SPEC-PRESENTATION-MODES, and draws no system on its brief)
+    await page.addInitScript(() => ((window as unknown as { __mode?: string }).__mode = 'staff'));
+    await midiSession(page, "if (/scale:11:RL:/.test(s.drill)) return undefined; return 'clean';");
     await openKeySession(page, 11);
     // 1. the brief card open on the hands-together system (held with Pause)
-    await expect(page.locator('.coach-run')).toHaveAttribute('data-drill', /scales:scale:11:RL:/, { timeout: 30_000 });
-    await expect(page.locator('.coach-run')).toHaveAttribute('data-drill', /scales:scale:11:R:/, { timeout: 90_000 });
+    await expect(page.locator('.coach-run')).toHaveAttribute('data-drill', /scales:scale:11:R:/, { timeout: 30_000 });
+    await expect(page.locator('.coach-run')).toHaveAttribute('data-drill', /scales:scale:11:L:/, { timeout: 90_000 });
     await expect(page.locator('.coach-run')).toHaveAttribute('data-drill', /scales:scale:11:RL:/, { timeout: 120_000 });
     await page.locator('[data-task-brief]').waitFor({ timeout: 30_000 });
     // the fit holds still (it once grew and shrank every frame at 320×640, and the brief's Pause could not be pressed)

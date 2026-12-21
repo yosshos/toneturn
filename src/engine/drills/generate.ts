@@ -6683,6 +6683,20 @@ export function drawVary(spec: DrillSpec, vyN: number, open?: readonly ('up' | '
   const T = drawTable(spec);
   return T ? drawVaryFor(itemIdOf(spec), T, vyN, open) : undefined;
 }
+/**
+ * The drill a take of `base` plays once its draw `vary` is known (§4.2): the same item generated with that draw — its
+ * title, notes and switches all from the one drawing, so the title a player sees names the keys he plays. No draw (0 /
+ * undefined) or a generator refusal keeps the base. Every screen that names or shows a take of a drawn item goes through
+ * this one function (the take's staff, the run's header, the coach's lead), never the base drill's own title.
+ */
+export function withVary(base: Drill, vary: number | undefined): Drill {
+  if (!vary) return base;
+  try {
+    return generate({ ...base.spec, vary });
+  } catch {
+    return base;
+  }
+}
 
 /**
  * SPEC-SCALE-SWITCHING §2.1, §3, §4 (P0, piano): the switch rungs.

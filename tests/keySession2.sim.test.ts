@@ -225,6 +225,28 @@ describe('key session 2: the simulator', () => {
     expect(rows.slice(0, timed).every((r) => r.per === null)).toBe(true);
   });
 
+  it('the hand order of the scale (SPEC-KEY-SESSION-2 §2.1): with no evidence the session opens on the right hand and goes R → L → both hands (never opens on hands together); with evidence it opens on the hands-together probe and a miss goes back to R → L → both', () => {
+    const order = (rows: Row[]) => rows.reduce<string[]>((a, r) => (r.rung === 'scale' && !r.closing && a[a.length - 1] !== r.code ? [...a, r.code] : a), []);
+    const handsOf = (rows: Row[], code: string) => rows.find((r) => r.code === code)?.hands;
+    // no evidence: A-1 (R), A-2 (L), A-3 (RL)
+    const fresh = run({ tier: 0, player: tight, maxTakes: 40, skilled: false }).rows;
+    expect(order(fresh).slice(0, 3)).toEqual(['A-1', 'A-2', 'A-3']);
+    expect([handsOf(fresh, 'A-1'), handsOf(fresh, 'A-2'), handsOf(fresh, 'A-3')]).toEqual(['R', 'L', 'RL']);
+    expect(fresh[0].hands).toBe('R');
+    // evidence (a self-report): the probe is the hands-together stage; a miss there plays R, then L, then both again
+    let first = true;
+    const miss: Player = () => (first ? ((first = false), 'miss') : 'tight');
+    const probed = run({ tier: 0, player: miss, maxTakes: 40, skilled: true }).rows;
+    expect(probed[0]).toMatchObject({ code: 'A-3', hands: 'RL', probe: true });
+    expect(probed.slice(1, 6).map((r) => r.hands)).toContain('R');
+    const iR = probed.findIndex((r, i) => i > 0 && r.hands === 'R');
+    const iL = probed.findIndex((r, i) => i > iR && r.hands === 'L');
+    const iRL = probed.findIndex((r, i) => i > iL && r.hands === 'RL');
+    expect(iR).toBeGreaterThan(0);
+    expect(iL).toBeGreaterThan(iR);
+    expect(iRL).toBeGreaterThan(iL);
+  });
+
   it('clean and easy (an advanced player): the probe skips to A-4 within 2 takes; thirds start at B-3', () => {
     const { rows } = run({ tier: 4, player: () => 'perfect' });
     expect(rows[0]).toMatchObject({ code: 'A-3', probe: true });
