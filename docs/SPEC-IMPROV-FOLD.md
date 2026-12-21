@@ -146,40 +146,41 @@ levels); they are the ladder's chart takes beside its stages, and they never cou
 |---|---|---|---|---|---|---|
 | 1 | One chord: D dorian vamp | L1 | C | 100 | scale, quarters | 3 7 11 |
 | 2 | Two chords: Dm7 – G7 | L1 | C | 104 | chord-tones, quarters | 3 7 11 |
-| 3 | Blues in F | L2 | F | 112 | target-3 | 3 7 11 |
-| 4 | ii–V–I in C | L2 | C | 116 | guide-beats, eighths | 2 6 10 |
-| 5 | Minor ii–V–i | L3 | C minor | 116 | scale, eighths | 3 7 11 |
+| 3 | Blues in F | L4 | F | 112 | target-3 | 3 7 11 |
+| 4 | ii–V–I in C | L3 | C | 116 | guide-beats, eighths | 2 6 10 |
+| 5 | Minor ii–V–i | L5 | C minor | 116 | scale, eighths | 3 7 11 |
 | 6 | I–vi–ii–V turnaround | L3 | C | 126 | chord-tones, eighths | 1 5 9 |
-| 7 | Tritone substitutes | L4 | C | 126 | guide-beats, steps | 2 6 10 |
+| 7 | Tritone substitutes | L8 | C | 126 | guide-beats, steps | 2 6 10 |
 | 8 | Extensions and alterations | L4 | C | 120 | scale, eighths | 1 5 9 |
-| 9 | Rhythm changes (A) | L6 | B♭ | 160 | chord-tones, eighths | 3 7 11 |
+| 9 | Rhythm changes (A) | L5 | B♭ | 160 | chord-tones, eighths | 3 7 11 |
 | 10 | Backdoor and borrowed chords | L4 | C | 76 | scale | 2 6 10 |
 | 11 | ii–V–Is down in whole steps | L5 | C | 132 | target-3, eighths | 3 7 11 |
 | 12 | Secondary dominants, altered | L6 | C | 132 | scale, eighths | 3 7 11 |
 | 13 | Coltrane changes | L8 | C | 120 | chord-tones | 2 6 10 |
 | 14 | Coltrane changes at tempo | L8 | B | 176 | guide-beats, eighths | 1 5 9 |
 
-**Where a chart and a stage of the same form sit at different Levels** (reported, not a conflict: the chart's place is
-the Level its round was always held at, so no learner's measurement moves):
+**Re-placed 2026-12-21 (owner: the stage is the source of truth).** Five charts had been left at the Level their round was
+first held at, which disagreed with their stage twin; each now stands at its stage's Level (only the chart's `level`
+changed: no level, step or item id moved). Stored takes keep the `tier` they were written with.
 
-| Chart | Chart's place | Stage of the same form |
+| Chart | Was | Now = its stage twin |
 |---|---|---|
-| 1 Dorian vamp | L1 | 1a at L1 (same) |
-| 3 Blues in F | L2 | 4a at L4 |
-| 4 ii–V–I | L2 | 3d at L3, 4c at L4 |
-| 5 Minor ii–V–i | L3 | 5a at L5 |
-| 6 Turnaround | L3 | 3b at L3 (same) |
-| 7 Tritone substitutes | L4 | 8e at L8 |
-| 9 Rhythm changes (A) | L6 | 5b at L5 |
-| 13, 14 Coltrane changes | L8 | 8f at L8 (same) |
-| — | L7 | no chart at Level 7: a Level-7 round serves the L8 charts, unchanged |
+| 3 Blues in F | L2 | L4 (4a) |
+| 4 ii–V–I | L2 | L3 (3d; 4c at L4 is the 8-bar form) |
+| 5 Minor ii–V–i | L3 | L5 (5a) |
+| 7 Tritone substitutes | L4 | L8 (8e) |
+| 9 Rhythm changes (A) | L6 | L5 (5b) |
+| 1, 6, 13, 14 | same | L1 (1a), L3 (3b), L8 (8f) |
 
-**The no-drop check** (`tests/helpers/improvLadderSim.ts`, snapshot `tests/fixtures/improvLadderBefore.json` taken on the
-code before the merge, compared in `tests/improvFoldAdapter.test.ts`): 400 seeded learners on the stored log shapes
-(`ax:<course>:log:improv` entries and `blk:` passes) plus the one stored learner (3 rotation entries, level 4):
-112 learners with a block pass, 150 block passes; the tiers, held-out keys, rounds per tier, the studio level, the
-exercise list (194) and every learner's block passes and shown rank are **identical** before and after; 0 shown levels
-dropped, 0 raised.
+Levels 2 and 7 have no chart of their own, so a round at such a level takes the next level's charts (as Level 7 always did).
+Chart 12 (secondary dominants, altered) stays at L6; its stage-twin family, 7u (unseen secondary dominants), is L7.
+
+**The no-drop check** (`tests/helpers/improvLadderSim.ts`, snapshot `tests/fixtures/improvLadderBaseline.json`, compared in
+`tests/improvFoldAdapter.test.ts`): 400 seeded learners on the stored log shapes (`ax:<course>:log:improv` entries and
+`blk:` passes) plus the one stored learner (3 rotation entries, level 4). The snapshot was first taken on the code before
+the merge (every number identical after it) and re-taken 2026-12-21 for the re-placement above: on the same 400 learners
+every shown rank is identical (0 lower, 0 higher); the block passes, tier table, rounds per tier and studio level follow the
+new placement.
 
 ## 7. What gets deleted (grep list)
 

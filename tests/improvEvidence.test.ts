@@ -164,9 +164,9 @@ describe('im-heldout: 3 keys per level are never practised; rounds use only them
       const low = Math.min(...Object.values(BLOCK_TIER).filter((x) => x >= t));
       expect(items.some((x) => x.tier === low)).toBe(true);
     }
-    // three rounds spend T8's held-out keys (levels 13, 14: 6 keys); the fourth falls back to keys not played lately
+    // three rounds spend T8's held-out keys (levels 7, 13, 14: 9 keys, one per level each round); the fourth falls back to keys not played lately
     let rounds = [] as ReturnType<typeof openBlockRound>[];
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 3; i++) {
       const items = blockRoundItems(8, [], rounds, T0);
       let r = openBlockRound('keys', 8, items, 'dev', T0 + i * 48 * H);
       for (const it of items) r = { ...r, takes: [...r.takes, { exerciseId: `lv:${it.level}`, key: it.key, verdict: 'clean', tier: it.tier, at: T0 + i * 48 * H }] };
@@ -212,7 +212,7 @@ describe('the fresh pass: counted takes of a block tier write the sticky blk: re
     expect(log.filter(counted).length).toBe(9);
     expect(log.every((e) => e.clean)).toBe(true);
     const ps = blockPasses('keys', log);
-    expect(ps).toEqual([expect.objectContaining({ exerciseId: 'blk:keys:2', tier: 2, key: null, fresh: true, transfer: true })]);
+    expect(ps).toEqual([expect.objectContaining({ exerciseId: `blk:keys:${BLOCK_TIER[4]}`, tier: BLOCK_TIER[4], key: null, fresh: true, transfer: true })]);
     expect(blockPasses('keys', log.slice(0, 3))).toEqual([]);
   });
   it('im-no-double: the studio writes only blk: records (never an improvisation exercise pass)', () => {
@@ -230,7 +230,7 @@ describe('area readiness moves from studio practice (blk: records in the one ran
   const rank = (passes: AxisPass[]) => axisRankStageA({ exercises: ex, passes, rankHW: null, placedTier: null, courseTop: 8, started: true }).rank;
   it('two stage passes: not Level 2; with two studio tiers passed (2 × XFER_WEIGHT) the breadth is met', () => {
     expect(rank(stage) ?? -1).toBeLessThan(2);
-    const blk = [...blockPasses('keys', cleanLog(4, 9)), { exerciseId: 'blk:keys:3', tier: 3, key: null, at: T0, fresh: true as const, transfer: true as const }];
+    const blk = [...blockPasses('keys', cleanLog(4, 9)), { exerciseId: `blk:keys:${BLOCK_TIER[4] + 1}`, tier: BLOCK_TIER[4] + 1, key: null, at: T0, fresh: true as const, transfer: true as const }];
     expect(rank([...stage, ...blk])).toBe(2);
   });
   it('studio records alone never rank (no stage pass, no level)', () => {
@@ -255,7 +255,8 @@ describe('im-round: the improvisation round counts only when the app announced i
   it('practice block takes in the same keys make no try; the same takes in an announced record make one', () => {
     expect(blockRoundTries([], 2, T0, T0 + 30 * H, sessions)).toEqual([]);
     const tries = blockRoundTries([play([[true], [true], [true]])], 2, T0, T0 + 30 * H, sessions);
-    expect(tries).toEqual([{ at: T0 + 25 * H + 2 * 60_000, pass: true, t: 2 }]);
+    // Level 2 has no chart of its own (owner 2026-12-21): its round serves the next charts up, and a try counts at their tier
+    expect(tries).toEqual([{ at: T0 + 25 * H + 2 * 60_000, pass: true, t: items[0].tier }]);
   });
   it('quitting: an open record of an ended session is failed with a non-clean take, else abandoned (no try)', () => {
     const late = T0 + 40 * H;
@@ -331,7 +332,7 @@ describe('im-replay: existing users never drop (old improvBest records, the pend
   it('the studio level follows the area level; a level shown from old best scores is not re-read', () => {
     expect(studioLevelOf(null)).toBe(1);
     expect(studioLevelOf(0)).toBe(1);
-    expect(BLOCK_TIER[studioLevelOf(1)]).toBe(2);
+    expect(BLOCK_TIER[studioLevelOf(1)]).toBe(3); // no chart at Level 2 since 2026-12-21: the next one up
     expect(BLOCK_TIER[studioLevelOf(5)]).toBe(6);
     expect(studioLevelOf(8)).toBe(IMPROV_LEVELS[IMPROV_LEVELS.length - 1].n);
   });

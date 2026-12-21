@@ -200,7 +200,8 @@ describe('11. "part of today" for pieces and improvisation levels', () => {
     const imp = blocks([{ id: 'i', minutes: 5, target: { kind: 'improv' } }]);
     // owner Q2 2026-12-13: the studio level follows the improvisation AREA level (block tier above it), never best scores
     expect(improvLevelToday(IMPROV_LEVELS, null, imp)).toBe(IMPROV_LEVELS[0].n);
-    expect(improvLevelToday(IMPROV_LEVELS, 1, imp)).toBe(3);
+    // 2026-12-21: charts stand at their stage twin's Level; Level 2 has none, so a Level 1 learner works the next one up, ii–V–I (n 4, L3)
+    expect(improvLevelToday(IMPROV_LEVELS, 1, imp)).toBe(4);
     expect(improvLevelToday(IMPROV_LEVELS, null, [])).toBeNull();
     expect(src('src/ui/ImprovStudio.tsx')).toMatch(/lv === todayLevel && <TodayMark/);
   });

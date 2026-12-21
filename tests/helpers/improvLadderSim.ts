@@ -3,7 +3,8 @@
 // fresh, novel, src, rid) and stage passes, every number the improvisation area level and its round read from the
 // block evidence: the tiers of the 14 charts, the sticky blk: passes, the improvisation area rank, the round items of
 // every tier and the studio / practice level. The "before" numbers were captured on the code before the merge
-// (tests/fixtures/improvLadderBefore.json); the test compares the merged ladder's numbers with them.
+// (tests/fixtures/improvLadderBaseline.json, re-taken 2026-12-21 after the charts were placed at their stage's level);
+// the test compares the current ladder's numbers with them.
 import { IMPROV_LEVELS } from '../../src/engine/charts';
 import { blockPasses, blockRoundItems, blockTierOf, heldOutKeys, studioLevelOf, type ImprovLogEntry } from '../../src/engine/improvEvidence';
 import { axisRankStageA, type AxisExercise, type AxisPass } from '../../src/engine/axisRank';
