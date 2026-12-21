@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.247.2',
+    date: '2026-12-21',
+    en: ['Three new level 7 etudes: Czerny Op. 740 Nos. 5, 6 and 8', 'Piece coach: Pause and Resume are one button in one place', 'Piece coach: marks cleared on Pause stay cleared after Resume'],
+    he: ['שלושה אטיודים חדשים ברמה 7: צ׳רני אופוס 740 מס׳ 5, 6 ו־8', 'מאמן היצירות: השהיה והמשך הם כפתור אחד באותו מקום', 'מאמן היצירות: סימונים שנמחקו בהשהיה לא חוזרים אחרי המשך'],
+  },
+  {
     version: '0.247.1',
     date: '2026-12-21',
     en: ['Improvisation charts sit at the level of their stage; a check never serves a chart above its level', 'New chart: secondary dominants chain, b9 b13 toward minor chords and 9 13 toward major', 'New optional rule from level 5: the altered scale on every dominant'],
