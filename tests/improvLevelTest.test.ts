@@ -289,3 +289,38 @@ describe('spec-check sims (§7): the placement of lines', () => {
 });
 
 void ((u: TestUnit) => u);
+
+// ───────────────────────────── the screens' own words and gates (mockup frames 7–8) ─────────────────────────────
+
+describe('§B the offer and the probe card (ui/ImprovTest.tsx)', () => {
+  it('the offer shows only while a rule is closed above the known Lines level', async () => {
+    const { improvSomethingClosed } = await import('../src/ui/ImprovTest');
+    const top = Math.max(...CONSTRAINTS.map((c) => c.from));
+    expect(improvSomethingClosed(null)).toBe(true);
+    expect(improvSomethingClosed(top - 1)).toBe(true);
+    expect(improvSomethingClosed(top)).toBe(false);
+  });
+  it('the improvisation scope is the area improv alone', async () => {
+    const { isImprovScope } = await import('../src/ui/ImprovTest');
+    expect(isImprovScope({ kind: 'area', areas: ['improv'] })).toBe(true);
+    expect(isImprovScope({ kind: 'area', areas: ['improv', 'technique'] })).toBe(false);
+    expect(isImprovScope({ kind: 'course' })).toBe(false);
+    expect(isImprovScope(undefined)).toBe(false);
+  });
+  it('the copy: Hebrew "level" is רמה, never דרגה; no emoji; the result line has no zero form', async () => {
+    const { IMPROV_TEST_TX: t } = await import('../src/ui/ImprovTest');
+    const all: string[] = [];
+    for (const v of Object.values(t)) for (const l of ['en', 'he'] as const) {
+      const x = v[l] as string | ((...a: number[]) => string);
+      all.push(typeof x === 'function' ? x(2, 3) : x);
+    }
+    expect(t.level.he(5)).toBe('רמה 5');
+    for (const s of all) {
+      expect(s).not.toMatch(/דרגה/);
+      expect(s).not.toMatch(/\p{Extended_Pictographic}/u);
+    }
+    expect(t.check.en(3, 6)).toBe('Check 3 of about 6');
+    expect(t.check.he(3, 6)).toBe('בדיקה 3 מתוך כ־6');
+    expect(t.rulesMet.en(4, 5)).toBe('Rules met: 4 of 5');
+  });
+});
