@@ -187,11 +187,13 @@ function genFirst(s: DrillSpec): Drill {
       return done(s, n, kt(`A first piece: "${pc.en}"`, `יצירה ראשונה: "${pc.he}"`, { ...s, hands: 'RL' }), 60, { hands: true });
     }
     case 'kf-block': {
-      // Chord symbols as block chords in the right hand: I–V–vi–IV twice, each chord near the one before.
-      const vs = ledTriads(POP.map((d) => triadPcs(key, d)));
+      // Chord symbols as block chords in the right hand: I–V–vi–IV twice, each chord near the one before. SPEC-HAND-BALANCE
+      // B1: the left hand plays the same chords an octave lower (the same voice leading, below middle C).
+      const hand: 'R' | 'L' = s.hands === 'L' ? 'L' : 'R';
+      const vs = hand === 'L' ? ledTriads(POP.map((d) => triadPcs(key, d)), 43, 62) : ledTriads(POP.map((d) => triadPcs(key, d)));
       const per = op === 1 ? 2 : 4;
-      for (let bar = 0; bar < 8; bar++) for (let k = 0; k < 4 / per; k++) n.add(bar * 4 + k * per, per, vs[bar % 4].map((p) => ({ p, hand: 'R' as const })));
-      n.add(32, 4, vs[0].map((p) => ({ p, hand: 'R' as const })));
+      for (let bar = 0; bar < 8; bar++) for (let k = 0; k < 4 / per; k++) n.add(bar * 4 + k * per, per, vs[bar % 4].map((p) => ({ p, hand })));
+      n.add(32, 4, vs[0].map((p) => ({ p, hand })));
       const chart = [...Array.from({ length: 8 }, (_, bar) => popLabel(key, POP[bar % 4])), popLabel(key, 0)];
       const nm = op === 1 ? t('two a bar', 'שניים בתיבה') : t('one a bar', 'אחד בתיבה');
       return done(s, n, kt(`Chord symbols: block chords I–V–vi–IV, ${nm.en}`, `סימני אקורדים: אקורדים חסומים I–V–vi–IV, ${nm.he}`, s), 60, { evenness: true }, { chart });
@@ -436,14 +438,16 @@ export function keysFirstFamily(): FamilyDef {
     levels: [
       L(1, 'Posture and finger numbers: five fingers in C', 'ישיבה ומספרי אצבעות: חמש אצבעות בדו', [fs('five', 'R'), fs('five', 'L')], [0], [50, 72]),
       L(2, 'C position, hands together', 'עמדת דו, ידיים יחד', [fs('five', 'RL'), fs('five', 'RL', { option: 1 })], [0], [50, 72]),
-      L(3, 'The thumb passes under', 'האגודל עובר מתחת', [fs('thumb-under', 'R'), fs('thumb-under', 'L')], [0], [48, 66]),
+      // SPEC-HAND-BALANCE B1: then hands together (parallel), appended
+      L(3, 'The thumb passes under', 'האגודל עובר מתחת', [fs('thumb-under', 'R'), fs('thumb-under', 'L'), fs('thumb-under', 'RL')], [0], [48, 66]),
       L(4, 'The black keys: groups of two and three', 'הקלידים השחורים: קבוצות של שניים ושלושה', [fs('kf-black', 'R'), fs('kf-black', 'L', { option: 1 }), fs('kf-black', 'R', { option: 1 })], [0], [50, 80]),
       L(5, 'Five-finger positions: C, G and F', 'עמדות חמש אצבעות: דו, סול ופה', [fs('kf-pos', 'R'), fs('kf-pos', 'L'), fs('kf-pos', 'R', { option: 1 })], CGF, [50, 84]),
       L(6, 'Hands separately, then together', 'כל יד לחוד, ואז יחד', [fs('kf-pos', 'L', { option: 1 }), fs('kf-tog', 'RL'), fs('kf-tog', 'RL', { option: 1 })], CGF, [50, 80]),
       L(7, 'Reading the treble clef', 'קריאה במפתח סול', [0, 1, 2].map((o) => fs('kf-read', 'R', { option: o })), CGF, [50, 84]),
       L(8, 'Reading the bass clef', 'קריאה במפתח פה', [0, 1, 2].map((o) => fs('kf-read', 'L', { option: o })), CGF, [50, 84]),
       L(9, 'A first piece, both hands', 'יצירה ראשונה בשתי ידיים', [fs('kf-piece', 'RL'), fs('kf-piece', 'RL', { option: 1 })], CGF, [56, 88]),
-      L(10, 'Chord symbols: block chords', 'סימני אקורדים: אקורדים חסומים', [fs('kf-block', 'R', { perBeat: 0.25 }), fs('kf-block', 'R', { option: 1, perBeat: 0.5 })], CGF, [50, 80]),
+      // SPEC-HAND-BALANCE B1: the left hand's block chords, appended
+      L(10, 'Chord symbols: block chords', 'סימני אקורדים: אקורדים חסומים', [fs('kf-block', 'R', { perBeat: 0.25 }), fs('kf-block', 'R', { option: 1, perBeat: 0.5 }), fs('kf-block', 'L', { perBeat: 0.25 })], CGF, [50, 80]),
       L(11, 'Pop accompaniment: LH root, RH triad', 'ליווי פופ: שורש ביד שמאל, משולש ביד ימין', [fs('kf-pop', 'RL', { perBeat: 0.5 }), fs('kf-pop', 'RL', { option: 1 })], CGF, [56, 92]),
     ],
   };

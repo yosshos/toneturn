@@ -34,9 +34,12 @@ describe('the new levels', () => {
 
   it('Hanon Nos. 2–20 are all encoded and on the path, hands together in 16ths', () => {
     expect(HANON_NUMBERS).toEqual(Array.from({ length: 19 }, (_, i) => i + 2));
-    const onPath = ['fingers-15', 'fingers-16', 'fingers-17', 'fingers-18'].flatMap((id) => lv(id).specs.map((s) => s.option));
+    // (SPEC-HAND-BALANCE B1: fingers-15 also holds No. 2's each-hand part items, appended; the numbers are the RL items)
+    const ht = (id: string) => lv(id).specs.filter((s) => !s.part);
+    const onPath = ['fingers-15', 'fingers-16', 'fingers-17', 'fingers-18'].flatMap((id) => ht(id).map((s) => s.option));
     expect(onPath).toEqual(HANON_NUMBERS);
-    for (const id of ['fingers-15', 'fingers-16', 'fingers-17', 'fingers-18']) for (const s of lv(id).specs) expect([s.kind, s.hands, s.perBeat]).toEqual(['hanon', 'RL', 4]);
+    for (const id of ['fingers-15', 'fingers-16', 'fingers-17', 'fingers-18']) for (const s of ht(id)) expect([s.kind, s.hands, s.perBeat]).toEqual(['hanon', 'RL', 4]);
+    expect(lv('fingers-15').specs.filter((s) => s.part).map((s) => [s.option, s.hands, s.part])).toEqual([[2, 'R', 'R'], [2, 'L', 'L']]);
   });
 });
 

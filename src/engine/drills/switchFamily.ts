@@ -8,6 +8,7 @@
 import type { DrillSpec, FamilyId, ItemState } from './types';
 import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
 import { itemIdOf } from './generate';
+import { handParts } from './part';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
@@ -34,17 +35,18 @@ function lv(level: number, en: string, he: string, specs: SpecTemplate[], nps: [
 export function keysSwitchFamily(): FamilyDef {
   const levels: LevelDef[] = [
     // SW0: the key's scale from degree n, an octave up and back (the start degree is drawn per take, §4.2)
-    lv(1, 'The scale from any degree: each hand', 'הסולם מכל דרגה: כל יד', RL2('sw-degree'), NPS[2]),
+    // SPEC-HAND-BALANCE B1: then hands together (appended, here and in SW2 and SW5's each-hand parts)
+    lv(1, 'The scale from any degree: each hand, then hands together', 'הסולם מכל דרגה: כל יד, ואז ידיים יחד', [...RL2('sw-degree'), sp('sw-degree', 'RL')], NPS[2]),
     // SW1: two keys a 5th apart, a switch every 2 bars (the partner side drawn among the open ones, §6.1)
     lv(2, 'Two keys a 5th apart, switching every 2 bars: each hand', 'שני סולמות בהפרש קווינטה, מחליפים כל 2 תיבות: כל יד', RL2('sw-pair', 0), NPS[3]),
     // SW2: up in one key, down in the other
-    lv(3, 'Up in one key, down in the next: each hand', 'למעלה בסולם אחד, למטה בבא: כל יד', RL2('sw-updown', 0), NPS[3]),
+    lv(3, 'Up in one key, down in the next: each hand, then hands together', 'למעלה בסולם אחד, למטה בבא: כל יד, ואז ידיים יחד', [...RL2('sw-updown', 0), sp('sw-updown', 'RL', 0)], NPS[3]),
     // SW3: all 12 keys round the cycle, 2 bars each (Train only: a 12-key item, §6.2)
     lv(4, 'All 12 keys round the cycle, 2 bars each: each hand', 'כל 12 הסולמות במעגל, 2 תיבות לכל אחד: כל יד', [...RL2('sw-cycle', 0), ...RL2('sw-cycle', 1)], NPS[4]),
     // SW4: a new key every bar round the cycle; more distant pairs (a step, a minor 3rd, a tritone above), hands together
     lv(5, 'A new key every bar; distant pairs: hands together', 'סולם חדש בכל תיבה; זוגות רחוקים: ידיים יחד', [sp('sw-cycle', 'RL', 2), sp('sw-cycle', 'RL', 3), sp('sw-pair', 'RL', 1), sp('sw-pair', 'RL', 2), sp('sw-pair', 'RL', 3)], NPS[4]),
     // SW5: one root, the scale type changes every 2 bars (P4)
-    lv(6, 'One root, the scale changes every 2 bars: hands together', 'שורש אחד, הסולם מתחלף כל 2 תיבות: ידיים יחד', [0, 1, 2].map((o) => sp('sw-par', 'RL', o)), NPS[5]),
+    lv(6, 'One root, the scale changes every 2 bars: hands together, then each hand', 'שורש אחד, הסולם מתחלף כל 2 תיבות: ידיים יחד, ואז כל יד', [...[0, 1, 2].map((o) => sp('sw-par', 'RL', o)), ...handParts(sp('sw-par', 'RL', 0))], NPS[5]),
     // SW6: SW3 / SW4 at speed, 4 octaves in 16ths (P4)
     lv(7, 'The cycle and the pairs at speed: 4 octaves', 'המעגל והזוגות במהירות: 4 אוקטבות', [...[0, 1, 2, 3].map((o) => sp('sw-cycle', 'RL', o, { perBeat: 4, octaves: 4 })), ...[1, 2, 3].map((o) => sp('sw-pair', 'RL', o, { perBeat: 4, octaves: 4 }))], NPS[6]),
   ];
