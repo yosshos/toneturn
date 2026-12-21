@@ -37,7 +37,7 @@ describe('one far-off onset, every note right', () => {
     const w = missWhy(m);
     expect(w.src).toBe('factor');
     expect(w.en).toMatch(/^One note \d+ ms early, bar 2 beat 4; aim under \d+ ms$/);
-    expect(w.he).toMatch(/צליל אחד \d+ ms מוקדם, תיבה 2 פעמה 4/);
+    expect(w.he).toMatch(/צליל אחד \d+ מ״ש מוקדם, תיבה 2 פעמה 4/);
     // the limit is the grader's own (2.5 x the timing SD limit), not a number of this test
     const lim = Number(/aim under (\d+) ms/.exec(w.en)![1]);
     expect(lim).toBe(Math.round(2.5 * m.sdLim!));
@@ -49,7 +49,7 @@ describe('one far-off onset, every note right', () => {
     // the staff's spot line (the coach's "again") names the same bar and beat
     const line = spotLine(d, takeSpots(d, m, played, bpm).spots, bpm)!;
     expect(line.en).toMatch(/^Bar 2, beat 4 came \d+ ms early$/);
-    expect(line.he).toMatch(/מוקדם ב־\d+ ms/);
+    expect(line.he).toMatch(/מוקדם ב־\d+ מ״ש/);
     // ...and with that line read (the screen's order) the diagnosis is it: where, how far, which way, in a line
     expect(missWhy({ ...m, mistake: line }).en).toBe(line.en);
   });

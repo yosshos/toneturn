@@ -46,7 +46,7 @@ export function measureLine(t: Pick<TakeWords, 'wrong' | 'clean' | 'issue' | 'sa
   const he = lang === 'he';
   const { total, acc, bar } = t.measure;
   const w = Math.min(Math.max(1, Math.round(t.wrong)), Math.max(1, total));
-  const head = he ? `${w} מתוך ${total} ${w === 1 ? 'צליל שגוי' : 'צלילים שגויים'}, ${pctOf(acc)}%` : `${w} of ${total} ${w === 1 ? 'note' : 'notes'} wrong, ${pctOf(acc)}%`;
+  const head = he ? `${w} מתוך ${total} ${w === 1 ? 'צליל שגוי' : 'צלילים שגויים'}, ${pctOf(acc)}% נכונים` : `${w} of ${total} ${w === 1 ? 'note' : 'notes'} wrong, ${pctOf(acc)}% right`;
   const under = acc < bar - 1e-9;
   const verdict = t.clean
     ? he ? 'נקי מספיק' : 'clean enough'

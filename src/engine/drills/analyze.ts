@@ -1292,8 +1292,8 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     F.push({
       sev: worstOnset / (2.5 * th.sd),
       en: worstAt ? `One note ${Math.round(worstOnset)} ms ${worstAt.dir}, bar ${worstAt.bar} beat ${worstAt.beat}` : `One note far off the beat (${Math.round(worstOnset)} ms)`,
-      he: worstAt ? `צליל אחד ${Math.round(worstOnset)} ms ${worstAt.dir === 'early' ? 'מוקדם' : 'מאוחר'}, תיבה ${worstAt.bar} פעמה ${worstAt.beat}` : `צליל אחד רחוק מהפעמה (${Math.round(worstOnset)} ms)`,
-      aim: { en: `under ${Math.round(2.5 * th.sd)} ms`, he: `מתחת ל־${Math.round(2.5 * th.sd)} ms` },
+      he: worstAt ? `צליל אחד ${Math.round(worstOnset)} מ״ש ${worstAt.dir === 'early' ? 'מוקדם' : 'מאוחר'}, תיבה ${worstAt.bar} פעמה ${worstAt.beat}` : `צליל אחד רחוק מהפעמה (${Math.round(worstOnset)} מ״ש)`,
+      aim: { en: `under ${Math.round(2.5 * th.sd)} ms`, he: `מתחת ל־${Math.round(2.5 * th.sd)} מ״ש` },
     });
   if (goal.hands && handsAbs !== null) {
     const lead = (handsMean ?? 0) > 0 ? 'LH' : 'RH';
