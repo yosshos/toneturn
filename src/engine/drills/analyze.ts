@@ -504,7 +504,7 @@ export function improvChecks(drill: Drill, bpm: number, played0: PlayedNote[]): 
   const g = drill.goal.improv;
   if (!g) return [];
   const notes = improvNotes(drill, bpm, played0);
-  const ctx = { notes, spans: g.spans, meter: drill.meter || 4, bpm, opt: { ...(g.licks ? { lickIds: g.licks } : {}), ...(drill.freeAbove !== undefined ? { split: drill.freeAbove } : {}), ...(g.melody?.length ? { melody: g.melody } : {}) } };
+  const ctx = { notes, spans: g.spans, meter: drill.meter || 4, bpm, opt: { ...(g.licks ? { lickIds: g.licks } : {}), ...(g.closed ? { closedKeys: g.closed } : {}), ...(drill.freeAbove !== undefined ? { split: drill.freeAbove } : {}), ...(g.melody?.length ? { melody: g.melody } : {}) } };
   const out: NonNullable<TakeMetrics['improv']> = [];
   for (const card of g.cards) {
     const c = ruleCheck(card, ctx);
