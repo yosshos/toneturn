@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.247.0',
+    date: '2026-12-21',
+    en: ['Promotion checks now come inside your practice session, cold and on random items', 'After a missed check the next try waits 2, then 3, then at most 4 practice sessions', 'A passed item stays passed once you play it clean in practice; the retry checks only the rest', 'A missed check shows three short lines: what missed, when it comes back, what to practise'],
+    he: ['בדיקות הקידום מגיעות עכשיו בתוך סשן התרגול, קרות ועל פריטים אקראיים', 'אחרי בדיקה שלא עברה, הניסיון הבא מחכה 2, אחר כך 3, ולכל היותר 4 סשני תרגול', 'פריט שעבר נשאר עובר אחרי שניגנתם אותו נקי בתרגול; הניסיון החוזר בודק רק את השאר', 'בדיקה שלא עברה מוצגת בשלוש שורות קצרות: מה פוספס, מתי חוזרת, ומה לתרגל'],
+  },
+  {
     version: '0.246.1',
     date: '2026-12-21',
     en: ['Two new level 5 etudes: Czerny Op. 849 No. 12 and Burgmuller La Tarentelle (Op. 100 No. 20)', 'Czerny Op. 849 No. 14: left-hand chords in bar 17 corrected'],
