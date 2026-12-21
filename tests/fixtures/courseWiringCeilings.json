@@ -97,8 +97,8 @@
    "ui/TodayCards.tsx": 1,
    "ui/todayTech.ts": 3,
    "ui/Tournament.tsx": 3,
-   "ui/Vocal.tsx": 2,
-   "ui/VocabLicks.tsx": 2
+   "ui/VocabLicks.tsx": 2,
+   "ui/Vocal.tsx": 2
   },
   "partialRecord": {
    "content/openers.ts": 1,
@@ -162,6 +162,7 @@
    "ui/courseRows.ts": 1,
    "ui/dailyPlan.ts": 3,
    "ui/Drills.tsx": 2,
+   "ui/drillSettings.ts": 2,
    "ui/HearPlay.tsx": 1,
    "ui/Highway.tsx": 1,
    "ui/Lesson.tsx": 1,
@@ -186,8 +187,7 @@
    "ui/StyleTaster.tsx": 1,
    "ui/TodayCards.tsx": 1,
    "ui/todayTech.ts": 3,
-   "ui/TuneUp.tsx": 1,
-   "ui/drillSettings.ts": 2
+   "ui/TuneUp.tsx": 1
   },
   "instCompare": {
    "engine/badgeCatalog.ts": 2,
@@ -203,6 +203,7 @@
    "engine/drills/keyCoach.ts": 2,
    "engine/drills/keyIndex.ts": 17,
    "engine/drills/ladderAreas.ts": 1,
+   "engine/drills/lickRungs.ts": 1,
    "engine/drills/micTouch.ts": 2,
    "engine/drills/offerLevel.ts": 4,
    "engine/drills/phraseDrills.ts": 4,
@@ -266,7 +267,8 @@
    "ui/itemRoutes.ts": 1,
    "ui/keyIndexStore.ts": 1,
    "ui/Lesson.tsx": 4,
-   "ui/levelTestUnits.ts": 4,
+   "ui/levelTestUnits.ts": 3,
+   "ui/lickShared.tsx": 4,
    "ui/noteViewPref.ts": 2,
    "ui/Path.tsx": 5,
    "ui/pieceLinks.ts": 2,
@@ -286,10 +288,8 @@
    "ui/TranscribeCoach.tsx": 3,
    "ui/Tuner.tsx": 2,
    "ui/TuneUp.tsx": 2,
-   "ui/Vocal.tsx": 1,
    "ui/VocabLicks.tsx": 5,
-   "ui/lickShared.tsx": 4,
-   "engine/drills/lickRungs.ts": 1
+   "ui/Vocal.tsx": 1
   },
   "caseLabel": {
    "engine/activity.ts": 1,
@@ -321,7 +321,6 @@
    "engine/badgeCtx.ts": 1,
    "engine/badgeMigrate.ts": 1,
    "engine/channelPlan.ts": 1,
-   "engine/dailyAllocation.ts": 0,
    "engine/intakeVoice.ts": 2,
    "engine/path.ts": 15,
    "engine/pathBonus.ts": 1,
