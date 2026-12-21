@@ -90,6 +90,8 @@ const CASES: Case[] = [
     check: async (page) => {
       await expect(page.locator('[data-name-card]')).toBeVisible();
       await expect(page.locator('[data-mode-word="name"]')).toBeVisible();
+      // owner 2026-12-21: every view without the notation can show them
+      await expect(page.locator('[data-name-card] [data-show-notes]')).toBeVisible();
     },
   },
   {
@@ -236,3 +238,57 @@ for (const lang of ['he', 'en'] as const)
     await expect(page.locator('[data-mode-cause]').first()).toBeVisible({ timeout: 60_000 });
     await shot(page, `pm-cause-${lang}-390`);
   });
+
+
+// Owner 2026-12-21 (live 0.250.1): "Held notes ... C · LH" was served as the bare name on a first meeting — no staff, no way
+// to see the notes. A first meeting is a staff take whatever else of its step is clean; Show notes opens the staff on a name take.
+for (const lang of ['he', 'en'] as const) {
+  test(`a first meeting of a technique item shows its staff, not the bare name (${lang} 390)`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(() => {
+      (window as unknown as { __fakeTake?: string }).__fakeTake = 'mixed';
+    });
+    await seed(page, lang);
+    // another item of the same step (the left hand) is clean: the step's name is "taught", this item is still new
+    await page.evaluate(async () => {
+      const id = 'k-indep:ind-hold:0:L:op0';
+      const at = new Date(Date.now() - 3 * 24 * 3600_000).toISOString();
+      const st = { itemId: id, family: 'k-indep', key: 0, hands: 'L', cleanBpm: 60, goalBpm: 60, streak: 2, fails: 0, ewma: { cv: 0, sd: 0, vsd: 0, hands: 0, acc: 1 }, takes: 3, last: at, history: [] };
+      await new Promise((res, rej) => {
+        const r = indexedDB.open('toneturn', 1);
+        r.onsuccess = () => {
+          const tx = r.result.transaction('kv', 'readwrite');
+          const kv = tx.objectStore('kv');
+          const g = kv.get('progress');
+          g.onsuccess = () => kv.put({ ...g.result, drillItems: { ...(g.result.drillItems ?? {}), [id]: st } }, 'progress');
+          tx.oncomplete = res;
+          tx.onerror = rej;
+        };
+        r.onerror = rej;
+      });
+    });
+    await open(page, lang, 'k-indep', 'k-indep-1');
+    await expect(page.locator('[data-name-card]')).toHaveCount(0);
+    await expect(page.locator('[data-mode-word="name"]')).toHaveCount(0);
+    await expect(page.locator('.take-staff, .score-view').first()).toBeVisible();
+    await shot(page, `pm-first-meeting-${lang}-390`);
+  });
+  for (const w of [390, 1280])
+    test(`Show notes on a name take opens the staff and the header says so (${lang} ${w})`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: w === 390 ? 844 : 800 });
+      await page.addInitScript(() => {
+        const x = window as unknown as { __mode?: string; __fakeTake?: string };
+        x.__mode = 'symbol';
+        x.__fakeTake = 'mixed';
+      });
+      await seed(page, lang);
+      await open(page, lang, 'scales', 'scales-3');
+      await expect(page.locator('[data-name-card]')).toBeVisible();
+      await shot(page, `pm-name-showbtn-${lang}-${w}`);
+      await page.locator('[data-name-card] [data-show-notes]').click();
+      await expect(page.locator('[data-name-card]')).toHaveCount(0);
+      await expect(page.locator('.take-staff, .score-view').first()).toBeVisible();
+      await expect(page.locator('[data-mode-word="staff"]')).toBeVisible();
+      await shot(page, `pm-name-shown-${lang}-${w}`);
+    });
+}

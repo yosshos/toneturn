@@ -9,7 +9,7 @@
 import { bracketOf, isClean, newGame, nextMove, recordOutcome, skipConfirm, type UnitGame } from './game';
 import { chooseProbe, hashOf, pickAnchor, pickKey } from './probe';
 import { candidateOf, prereqUnits, unitOrder } from './order';
-import { strongestMode, symbolReprobeMode, type Mode } from '../presentationMode';
+import { candidateModes, strongestMode, symbolReprobeMode, type Mode } from '../presentationMode';
 import type { Outcome, Presentation, Scope, StepEdge, TestUnit, UseData } from './types';
 import { drillXp } from '../drills/events';
 import type { TakeMetrics } from '../drills/types';
@@ -74,6 +74,10 @@ export interface TestCtx {
   /** The step's own presentation modes (drills/takeMode.ts stepModesOf; null / absent = any): a probe is never shown in a
    *  mode its step cannot be (the bars of an improvisation are read, never heard; a heard call is not put on the staff). */
   stepModes?: (stepId: string, key: number | null) => readonly Mode[] | null;
+  /** Owner 2026-12-21: may this probe be shown by its bare name (the symbol view with no chart on screen)? Only for a name
+   *  taught and played from the notation (drills/takeMode.ts symbolTaught, playedFromNotation); a first meeting is the
+   *  staff. A probe with a chart on screen needs no such evidence. Absent = no bare-name rule (units without items). */
+  symbolOk?: (stepId: string, key: number | null) => boolean;
   /** §5.4: an area flagged for re-test (practice ≥ 2 levels from its placed level); flagged areas lead a re-test. */
   retest?: (area: string) => boolean;
 }
@@ -219,12 +223,17 @@ export function openLevelTest(scope: Scope, ctx: TestCtx, o: { seed: string; cat
     const rank = (u: TestUnit): number => (ctx.retest?.(u.area) ? 0 : ctx.knownArea(u.area) === null ? 1 : 2);
     queue.push(...order.map((u, i) => ({ u, i })).sort((a, b) => rank(a.u) - rank(b.u) || a.i - b.i).map(({ u }) => u.key));
   }
-  // owner decisions 2026-12-17 (evening): the Reading and By-ear units open the test when their level is unknown (every
-  // later unit is shown by the strongest channel); a known one is skipped (nothing written: no silent lowering)
+  // owner decisions 2026-12-17 (evening), amended 2026-12-21: the Reading unit opens the test when its level is unknown;
+  // By-ear follows after two technique units (a warm-in: the ear is not the first thing asked); every later unit is shown by
+  // the strongest channel. A known channel unit is skipped (nothing written: no silent lowering)
   const um0 = unitMap(ctx);
   const chKnown = (u: TestUnit): boolean => (ctx.known(u.key) ?? ctx.knownArea(u.area)) !== null;
   const chOf = (k: string): TestUnit | null => (um0.get(k)?.channel ? um0.get(k)! : null);
-  const ordered = [...queue.filter((k) => chOf(k) && !chKnown(chOf(k)!)), ...queue.filter((k) => !chOf(k))];
+  const chOpen = (c: 'reading' | 'byear') => queue.filter((k) => chOf(k)?.channel === c && !chKnown(chOf(k)!));
+  const rest = queue.filter((k) => !chOf(k));
+  // the warm-in: the first two units of the order (the registry's first area is the technique one; no area is named here)
+  const warm = rest.slice(0, WARM_IN);
+  const ordered = [...chOpen('reading'), ...warm, ...chOpen('byear'), ...rest.filter((k) => !warm.includes(k))];
   queue.length = 0;
   queue.push(...ordered);
   return { v: 1, scope, seed: o.seed, catalogue: o.catalogue, queue, fixed, preTop, at: 0, units: {}, passive: {}, dims: {}, sitting: { n: 1, usedSec: 0, ended: false }, pending: null, last: null, done: false, takes: 0 };
@@ -336,13 +345,23 @@ function channelLevel(st: TestState, ctx: TestCtx, ch: 'reading' | 'byear'): num
   return best ?? (area ? ctx.knownArea(area) : null);
 }
 
+/** Owner 2026-12-21: technique units between the Reading unit and the By-ear unit (the warm-in). */
+export const WARM_IN = 2;
+
 /** How a probe is shown (owner decisions 2026-12-17 evening item 4): the one mode rule of practice and the test
  *  (presentationMode.ts strongestMode) over the channel levels measured so far. The runner draws it through DrillScore's
  *  `mode` (SPEC-PRESENTATION-MODES §9): the staff, the keyboard diagram, the name or chord symbols, or by ear. */
 export function presentationFor(st: TestState, ctx: TestCtx, u: TestUnit, level: number, step: string, key: number | null): Presentation {
-  const m = strongestMode({ level, reading: channelLevel(st, ctx, 'reading'), byEar: channelLevel(st, ctx, 'byear'), shape: ctx.stepShape?.(step, key) ?? null, channel: u.channel ?? null });
+  const strong = strongestMode({ level, reading: channelLevel(st, ctx, 'reading'), byEar: channelLevel(st, ctx, 'byear'), shape: ctx.stepShape?.(step, key) ?? null, channel: u.channel ?? null });
+  const m: Presentation = strong;
   const own = ctx.stepModes?.(step, key)?.filter((x): x is Presentation => x !== 'memory');
-  return own?.length && !own.includes(m) ? own[0] : m;
+  // the ONE mode filter of practice (presentationMode.ts candidateModes): the sub-area's row (Touch and Time: the staff
+  // only) narrowed by the step's own list; a unit with no row (an area-level unit, another instrument) has the step's list
+  const cands = (u.modes ? candidateModes(u.modes, own?.length ? own : null) : (own ?? [])).filter((x): x is Presentation => x !== 'memory');
+  const pick: Presentation = cands.length && !cands.includes(m) ? cands[0] : m;
+  // owner 2026-12-21: the bare name (no chart on screen) only for a name taught and played from the notation; otherwise the
+  // staff, the view every instrument has (Show notes is always there)
+  return pick === 'symbol' && ctx.symbolOk && !ctx.symbolOk(step, key) ? 'staff' : pick;
 }
 
 /** What a take shows the passive units (§3.6): notes clean, notes played, each measure's severity (1 = at its limit,
@@ -642,7 +661,7 @@ export function recordTake(st: TestState, ctx: TestCtx, o: Outcome, obs?: Passiv
   }
   // SPEC-PRESENTATION-MODES (owner 2026-12-18): a Harmony probe missed from the chord symbols is re-probed once, written out
   // on the staff; a learner whose Reading is 2 or more levels below the item gets the diagram up to Level 3, none above
-  if (!run.ded && p.presentation === 'symbol' && !isClean(o) && u.symbolReprobe) {
+  if (!run.ded && p.presentation === 'symbol' && !isClean(o) && u.modes?.allow.includes('symbol')) {
     const m = symbolReprobeMode(p.level, channelLevel(st, ctx, 'reading'));
     if (m) {
       const { confirm: _c, firstOfUnit: _f, firstOfArea: _a, dedicated: _d, ...base } = p;

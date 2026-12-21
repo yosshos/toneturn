@@ -41,7 +41,7 @@ export const TX_TAKES: TxTake[] = [
   { id: 'layback', name: { en: '1. Laid back 70 ms, swung', he: '1. מאחורי הפעמה ב־70 מ״ש, בסווינג' }, notes: eighths(0, 8, { ratio: 0.64, late: 70 }), swing: true },
   { id: 'rush', name: { en: '2. Rushing 50 ms, straight, from beat 2', he: '2. ממהרים ב־50 מ״ש, ישר, מפעמה 2' }, notes: eighths(1, 8, { late: -50 }), swing: false },
   { id: 'feels', name: { en: '3. Swing, straight, swing', he: '3. סווינג, ישר, סווינג' }, notes: [...eighths(0, 8, { ratio: 0.66 }), ...eighths(10, 8, { ratio: 0.5 }), ...eighths(20, 8, { ratio: 0.66 })], swing: true },
-  { id: 'loose', name: { en: '4. Loose swing (0.56–0.64)', he: '4. סווינג רופף (0.56–0.64)' }, notes: eighths(0, 8, { ratio: (k) => [0.56, 0.64, 0.6, 0.58, 0.62][k % 5] }), swing: true },
+  { id: 'loose', name: { en: '4. Loose swing (0.56–0.64)', he: '4. סווינג רופף (⁨0.56–0.64⁩)' }, notes: eighths(0, 8, { ratio: (k) => [0.56, 0.64, 0.6, 0.58, 0.62][k % 5] }), swing: true },
   { id: 'legato', name: { en: '5. Legato, then staccato', he: '5. לגאטו, ואז סטקטו' }, notes: [...eighths(0, 4, { dur: 0.46 }), ...eighths(4, 4, { dur: 0.2 })], swing: false },
   { id: 'grace', name: { en: '6. A grace a half step below', he: '6. צליל קישוט חצי טון מתחת' }, notes: [R(0, 62), R(0.5, 65), R(1 - msB(45), 68, msB(35)), R(1, 69), R(1.5, 72), R(2, 74, 1.4)], swing: true },
   { id: 'double', name: { en: '7. A double grace', he: '7. קישוט כפול' }, notes: [R(0, 60), R(1 - msB(90), 62, msB(35)), R(1 - msB(45), 63, msB(35)), R(1, 64, 0.9), R(2, 67)], swing: true },

@@ -1,4 +1,4 @@
-import type { ProbeMode } from '../presentationMode';
+import type { ModesDef, ProbeMode } from '../presentationMode';
 // The adaptive level test's shared shapes (docs/SPEC-LEVEL-TEST-ADAPTIVE.md v0.4). Pure data types: the engine files of
 // this folder read units only through these, never a course, level id, family or key by name (spec §9 test 8).
 
@@ -51,8 +51,10 @@ export interface TestUnit {
   /** §3.5: features / families no anchor covers, with the reason. */
   anchorExempt?: Readonly<Record<string, string>>;
   passiveFrom?: PassiveFrom;
-  /** SPEC-PRESENTATION-MODES: a miss on a chord-symbol take is re-probed once on the staff (registry data). */
-  symbolReprobe?: boolean;
+  /** SPEC-PRESENTATION-MODES §2: the modes the sub-area's takes may use (registry data, the same row as practice): a probe is
+   *  shown only in one of them, and a miss on a symbol take (the name) is re-probed once on the staff wherever it allows
+   *  the symbol. Absent (an area-level unit, another instrument): the step's own list decides. */
+  modes?: ModesDef;
   /** §2.1: false = one take cannot judge it ("measured in practice"). */
   probe: boolean;
   /** §2.1: not measurable on this input ("not measured on this input"). */

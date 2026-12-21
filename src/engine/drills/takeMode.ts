@@ -12,7 +12,7 @@
 //   a declared staff step and written-only content         -> staff
 
 import type { Drill, ItemState } from './types';
-import { candidateModes, modeEvidence, pickMode, type Mode, type ModeCtx, type ModesDef } from '../presentationMode';
+import { candidateModes, modeEvidence, MODE_LOG, pickMode, type Mode, type ModeCtx, type ModesDef } from '../presentationMode';
 import { SUB_AREA, STEP_SUB, type PianoSubId } from '../subAreas';
 import { isFromSymbols, stepClean, stepOfDrill, voicingClassOf, HARMONY_STEPS } from './symbolsView';
 import { isDrumDrill, isGuitarDrill } from './events';
@@ -89,8 +89,44 @@ export interface TakeModeRun {
   memoryOpen?: boolean;
 }
 
-/** The take's mode: the sub-area's data, the step's list, the learner's channels and the one picker. */
+/** An item's id without its seed: the same pattern in the same key, hands and options (a seeded variation of it). */
+const patternOf = (id: string): string => id.split(':').filter((t) => !/^sd\d+$/.test(t)).join(':');
+
+/** One item's clean take was played from the notation: a clean take (at tempo, or free time) whose mode ring holds no
+ *  other evidence than the staff or the keyboard diagram (a ring with no entry is an old take: all were staff; a full ring
+ *  may have lost it, so it is not held against the item). */
+function cleanFromNotation(s: ItemState): boolean {
+  if (!(s.cleanBpm > 0) && !((s.rubato?.free ?? 0) > 0)) return false;
+  const log = s.modeLog;
+  return !log?.length || log.length >= MODE_LOG || log.some((e) => e.ok && (e.m === 'staff' || e.m === 'diagram'));
+}
+
+/**
+ * Owner 2026-12-21 (a technique exercise must let you see the notes): a presentation without the notation — the name of
+ * the pattern (the symbol mode of an item with no chart) or memory — is only for material the learner has already played
+ * clean from the notation: this item, or the same pattern in this key (its seeded variations). Another item of the same
+ * step being clean never made this one known. Pure, one rule for every module and instrument.
+ */
+export function playedFromNotation(d: Drill, items: Readonly<Record<string, ItemState>>): boolean {
+  const own = items[d.itemId];
+  if (own && cleanFromNotation(own)) return true;
+  const pat = patternOf(d.itemId);
+  return Object.values(items).some((s) => s.itemId !== d.itemId && patternOf(s.itemId) === pat && cleanFromNotation(s));
+}
+
+/** The take's mode: the sub-area's data, the step's list, the learner's channels and the one picker. A mode with no
+ *  notation on screen (the name of an item with no chart, memory) falls back to the staff for an item not yet played
+ *  clean from the notation (a first meeting): `playedFromNotation`. A forced mode (a path step, an assignment, a test) is
+ *  the requirement and stays. */
 export function takeModeOf(d: Drill, run: TakeModeRun): Mode {
+  const m = pickTakeMode(d, run);
+  const bare = m === 'memory' || (m === 'symbol' && !d.chart?.length);
+  if (!bare || run.force || playedFromNotation(d, run.items)) return m;
+  // the staff is the universal view (every instrument, every sub-area: a Comping step too, its bridge): Show notes' own view
+  return 'staff';
+}
+
+function pickTakeMode(d: Drill, run: TakeModeRun): Mode {
   const sub = subOfDrill(d);
   const step = stepModesOf(d);
   const def = modesOfSub(sub, step);

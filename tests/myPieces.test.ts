@@ -12,14 +12,15 @@
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { LIBRARY, libraryItem, libraryPieceId } from '../src/content/classicalLibrary';
+import { LIBRARY, libraryFor, libraryItem, libraryPieceId } from '../src/content/classicalLibrary';
+import { labelOf } from '../src/content/library/pieceLabels';
 import { browseLibrary, compareStanding, sortByStanding, type PieceStanding } from '../src/engine/library/browse';
 import { standingOf, myPieces } from '../src/engine/piece/continue';
 import { repStateOf } from '../src/engine/piece/repState';
 import { courseAreas } from '../src/engine/progressView';
 import type { PlanState, RepLog } from '../src/engine/piece/coach';
 import type { Piece } from '../src/engine/piece/score';
-import type { RepPieceLike } from '../src/engine/repertoireArea';
+import { etudeExercises, type RepPieceLike } from '../src/engine/repertoireArea';
 import { libraryPreview, libraryStandings, MyPiecesList, myPieceCards, MY_PIECES_MAX } from '../src/ui/Pieces';
 import type { StoredPiece } from '../src/storage/pieceStore';
 import { axisSessionWrite } from '../src/engine/axisWrite';
@@ -53,6 +54,21 @@ const inProgress = (lib: string, at: string) => stored(lib, planOf([run(at, 0.5,
 /** Owner decision 2026-12-19: his Czerny 599-21 (an étude) counts in Études only, so Repertoire needs a third tier-1 piece. */
 const bach = (at: string) => stored('bach-applicatio-994', planOf([run(at, 1)], true));
 const third = (): StoredPiece[] => [...ownerPieces(), bach('2026-12-17T07:00:00.000Z')];
+/** SPEC-ETUDES §14 (the catalogue latch opened 2026-12-21: every level holds its études): on the classical track the Repertoire
+ *  level is the lower of Pieces and Études, so a Repertoire level needs a learned étude beside its pieces. There is no verified
+ *  catalogue étude at tier 0 or 1 yet (the verified ones start at tier 2), and a learned étude of a higher tier counts for the
+ *  lower level, so this is the lowest verified étude at or above the level, one whole clean run at target on two days. */
+const learnedEtude = (level: number): StoredPiece[] => {
+  const lib = (id: string) => libraryFor('piano').find((i) => libraryPieceId(i.id) === id.slice(4))!;
+  const e = etudeExercises().filter((x) => x.tier >= level && labelOf(lib(x.id)).verified).sort((a, b) => a.tier - b.tier)[0];
+  const libId = lib(e.id).id;
+  // Études counts only a real étude (>= 150 notes), so the fixture gets a long score (as in test 4's Czerny)
+  const long = { ...P, notes: Array.from({ length: 200 }, (_, i) => ({ midi: 40 + (i % 30), start: i, dur: 1, hand: 'R', bar: Math.floor(i / 8) })) } as unknown as Piece;
+  const log = [run('2026-12-10T09:00:00.000Z', 1), run('2026-12-13T09:00:00.000Z', 1)];
+  return [{ ...stored(libId, planOf(log, true)), piece: long }];
+};
+/** Third piece at tier 1 plus a learned étude for Level 1 (SPEC-ETUDES §14). */
+const thirdWithEtudes = (): StoredPiece[] => [...third(), ...learnedEtude(1)];
 
 describe('1. the one status comparator', () => {
   const L: PieceStanding = { status: 'learned', at: '2026-12-15T10:00:00Z' };
@@ -148,7 +164,8 @@ describe('4. owner decision 2026-12-18: no Repertoire promotion round; 3 learned
     expect(myPieces(ownerPieces()).map((r) => r.id)).toContain(libraryPieceId('czerny-599-21')); // still listed under "My pieces"
   });
   it('Repertoire is Level 1 once a third piece at tier 1 is learned: no round waits, nothing is "ready" behind a check', () => {
-    const row = rep(third());
+    // SPEC-ETUDES §14: a learned étude is there too, so Études holds Level 1 as well
+    const row = rep(thirdWithEtudes());
     expect(row.level).toBe(1);
     expect(row.round).toBeUndefined();
     expect(row.bar?.missing ?? []).not.toContain('round');
@@ -157,7 +174,7 @@ describe('4. owner decision 2026-12-18: no Repertoire promotion round; 3 learned
   it('two pieces at a tier are not enough, and the level is the learner\'s even in the very session the third was learned', () => {
     expect(rep(ownerPieces().slice(0, 2)).level).not.toBe(1);
     // the third piece at tier 1 learned a minute ago: Level 1 at once
-    const fresh = [...ownerPieces().filter((sp) => sp.libId !== 'czerny-599-21'), bach('2026-12-18T19:59:00.000Z')];
+    const fresh = [...ownerPieces().filter((sp) => sp.libId !== 'czerny-599-21'), bach('2026-12-18T19:59:00.000Z'), ...learnedEtude(1)]; // SPEC-ETUDES §14: with a learned étude
     expect(rep(fresh, '2026-12-18T20:00:00Z').level).toBe(1);
   });
 });
@@ -174,11 +191,11 @@ describe('5. the level a piece session raises is celebrated by the ONE session-e
     expect(first.seeded).toBe(true);
     expect(first.ups).toEqual([]);
     // the session that learns the third piece at tier 1 (the étude counts in Études): Repertoire Level 1 at once (no round), recorded with its XP
-    const next = write(first.rows, third(), 1);
+    const next = write(first.rows, thirdWithEtudes(), 1); // SPEC-ETUDES §14: Études holds the level too
     const rep = next.ups.filter((u) => u.area === 'repertoire');
     expect(rep.map((u) => u.to)).toEqual([1]);
     // written once: the same pieces again make no second record
-    expect(write(next.rows, third(), 1).ups.filter((u) => u.area === 'repertoire')).toEqual([]);
+    expect(write(next.rows, thirdWithEtudes(), 1).ups.filter((u) => u.area === 'repertoire')).toEqual([]);
   });
 
   const walk = (dir: string): string[] => readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : /\.tsx$/.test(f) ? [join(dir, f)] : []));

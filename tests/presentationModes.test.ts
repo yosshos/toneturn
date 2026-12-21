@@ -218,7 +218,7 @@ describe('level test: the symbol-miss re-probe (owner 2026-12-18 morning)', () =
 
   // a Harmony unit whose probes are too long for the diagram: the neutral probe is the chord symbols
   const runTest = (knownReading: number | null, clean: (level: number) => boolean, reprobeClean: boolean) => {
-    const harm = { ...fakeUnit('build', 'harmony', 0), symbolReprobe: true as const }; // the registry flag (subAreas.ts) a real build unit carries
+    const harm = { ...fakeUnit('build', 'harmony', 0), modes: SUB_AREA.build.modes }; // the registry row (subAreas.ts) a real build unit carries
     const read = { ...fakeUnit('read', 'reading', 1), channel: 'reading' as const };
     const ctx = ctxOf([harm, read], [], { stepShape: () => ({ notes: DIAG_MAX_STEPS + 8, octaves: 2 }), knownArea: (a) => (a === 'reading' ? knownReading : null) });
     let st: TestState = openLevelTest({ kind: 'course' }, ctx, { seed: '3', catalogue: 't' });

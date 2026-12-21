@@ -271,7 +271,7 @@ import { loadPieces as loadStoredPieces } from '../storage/pieceStore';
 import { KeysDiagram, ModeEarCard, NameCard, DiagramLegend, EarModeLegend, ModeWord, earPromptDrill, CauseLine, ModeChip } from './KeysDiagram';
 import { modeCause, type ModeCause } from '../engine/modeCause';
 import type { Mode } from '../engine/presentationMode';
-import { itemLevelOf, modeHash, stepModesOf, subOfDrill, takeModeOf } from '../engine/drills/takeMode';
+import { itemLevelOf, modeHash, playedFromNotation, stepModesOf, subOfDrill, symbolTaught, takeModeOf } from '../engine/drills/takeMode';
 import { NewBestTempo, newBestOf } from './studio/NewBestTempo';
 import { syncOwnFingering } from '../storage/analysis';
 import { ErrorMap, barMarks, worstBar } from './ErrorMap'; // slice 3: loop the spot
@@ -519,7 +519,7 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
         <DiagramLegend drill={drill} lang={lang} />
       </>
     );
-  if (!result && mode === 'symbol' && !drill.chart?.length && !isGuitarDrill(drill)) return <NameCard drill={drill} lang={lang} bpm={bpm} reason />;
+  if (!result && mode === 'symbol' && !drill.chart?.length && !isGuitarDrill(drill)) return <NameCard drill={drill} lang={lang} bpm={bpm} reason onReveal={onReveal} />;
   // the ear mode (PM8: one mode system — the step's own list when no take mode is given). A heard call (the ear families,
   // bass B11, the drummer's ear, a melody by ear: `listen` / `phrase`) keeps its card; a written item heard first gets the
   // ear prompt's card. The answer stays hidden until the result.
@@ -3277,8 +3277,9 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   /** The take brief's words for a faded staff or a memory take; by ear (owner 2026-12-14). */
   const briefModeOf = (m: Mode | undefined, f: Fade): { mode?: 'ear' | 'memory'; fade?: 'rhythm' | 'none' } => (m === 'ear' ? { mode: 'ear' } : f !== 'full' ? { mode: 'memory', fade: f } : {});
   useEffect(() => {
-    onMode?.(!drill || !mode ? null : mode === 'symbol' && !drill.chart?.length ? 'name' : mode);
-  }, [mode, drill?.itemId]); // eslint-disable-line react-hooks/exhaustive-deps
+    // (a name take whose notes were revealed is a staff take: the header says so)
+    onMode?.(!drill || !mode ? null : mode === 'symbol' && !drill.chart?.length ? (shownIds.has(drill.itemId) ? 'staff' : 'name') : mode);
+  }, [mode, drill?.itemId, shownIds]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => onMode?.(null), []); // eslint-disable-line react-hooks/exhaustive-deps
   /** After a take: the session's tally of the sub-area's modes (pickMode's caps). */
   const noteMode = (d: Drill, m: Mode) => {
@@ -3294,8 +3295,11 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   // dictation take (events.ts); "Show the notes" before it makes it a staff take that counts less. The card shows the staff then.
   const earOn = !!drill && mode === 'ear' && earRated(drill);
   const earNow: EarTake | undefined = earOn ? { revealed: shownNow } : undefined;
-  const viewMode: Mode | undefined = mode === 'ear' && shownNow ? 'staff' : mode;
-  const onReveal = earOn && !shownNow ? showNotes : undefined;
+  // Owner 2026-12-21: the name view (the symbol mode of an item with no chart) has Show notes too, like the ear card and the
+  // faded staff: the staff then, and the take is a staff take (shownNow, channelOf / takeMode below)
+  const nameOn = !!drill && mode === 'symbol' && !drill.chart?.length && !isGuitarDrill(drill);
+  const viewMode: Mode | undefined = (mode === 'ear' || nameOn) && shownNow ? 'staff' : mode;
+  const onReveal = (earOn || nameOn) && !shownNow ? showNotes : undefined;
   // SPEC-DIAGNOSTIC-FEEDBACK §6.1: the looked mark (per run, today on the device, or persisted)
   const lookedOf = (d: Drill, st0: ItemState) => lookedIds.current.has(d.itemId) || lookedToday(d.itemId) || !!st0.lookedAt;
   /** The take's channel, from its mode (Show notes, or the left-hand notes seen: a staff take). */
@@ -5463,6 +5467,11 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
         const d = drillFor(id, key);
         return d ? stepModesOf(d) : null;
       },
+      // owner 2026-12-21: a bare name (no chart on screen) only for a name taught and played from the notation
+      symbolOk: (id, key) => {
+        const d = drillFor(id, key);
+        return !d || !!d.chart?.length || (symbolTaught(d, items) && playedFromNotation(d, items));
+      },
       // the mode rule's item size (presentationMode.ts): distinct onsets and the octave span of the probe's drill
       stepShape: (id, key) => {
         const d = drillFor(id, key);
@@ -5574,8 +5583,13 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
   const record = (o: LtOutcome, obs?: LtPassiveObs): LtState | null => {
     if (!st || !c) return null;
     window.clearTimeout(timer.current);
-    return ltRecordTake(nx?.state ?? st, c, o, obs);
+    // owner 2026-12-21: a peek at the notes makes the take a staff take (a miss is then not a name miss: no re-probe)
+    const base = nx?.state ?? st;
+    const peeked = peekRef.current;
+    peekRef.current = false;
+    return ltRecordTake(peeked && base.pending ? { ...base, pending: { ...base.pending, presentation: 'staff' } } : base, c, o, obs);
   };
+  const peekRef = useRef(false);
   const done = (m: TakeMetrics, played: PlayedNote[] = []) => {
     if (!drill || !unit || !probe) return;
     const d = drill;
@@ -5818,7 +5832,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
         </p>
       )}
       {last?.octaveShift !== undefined && <OctaveFix lang={lang} shift={last.octaveShift} current={midiOctave} onFix={onOctave} />}
-      <ProbeTake key={`${probe.unit}:${take}`} mode={probe.presentation} drill={drill} ds={ds} last={last} bpm={drill.startBpm} lang={lang} cal={cal} kit={kit} autoStart={!probe.firstOfUnit && take > 0} brief={rb} onDone={(m, p) => done(m, p)} />
+      <ProbeTake key={`${probe.unit}:${take}`} mode={probe.presentation} drill={drill} ds={ds} last={last} bpm={drill.startBpm} lang={lang} cal={cal} kit={kit} autoStart={!probe.firstOfUnit && take > 0} brief={rb} onPeek={() => (peekRef.current = true)} onDone={(m, p) => done(m, p)} />
       {review && autoAt && (
         <div className={`lt2-auto${paused ? ' paused' : ''}`} data-lt-auto={paused ? 'paused' : 'on'}>
           <svg className="ring" viewBox="0 0 26 26" aria-hidden="true">
@@ -6023,11 +6037,13 @@ function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, compl
 }
 
 /** A placement probe's score and take, with the score's now-cue following the take. */
-function ProbeTake({ drill, ds, last, bpm, lang, cal, kit, onDone, autoStart = false, brief, mode }: { /** SPEC-PRESENTATION-MODES §9: the probe's mode (presentationFor: the strongest fitting channel, the neutral diagram up to L3). */ mode?: Mode; /** The step's brief (taskBrief.ts): open on a new kind — the count-in waits for Ready; a cold read hides the score until then. */ brief?: BriefProp; autoStart?: boolean; drill: Drill; ds: DrillSettings; last: TakeMetrics | null; bpm: number; lang: Lang; cal: DrillCalibration; kit?: Settings['drumKit']; onDone: (m: TakeMetrics, played: PlayedNote[]) => void }) {
+function ProbeTake({ drill, ds, last, bpm, lang, cal, kit, onDone, autoStart = false, brief, mode, onPeek }: { /** Owner 2026-12-21: the probe is shown by its bare name and the learner opened the staff: the take is a staff take. */ onPeek?: () => void; /** SPEC-PRESENTATION-MODES §9: the probe's mode (presentationFor: the strongest fitting channel, the neutral diagram up to L3). */ mode?: Mode; /** The step's brief (taskBrief.ts): open on a new kind — the count-in waits for Ready; a cold read hides the score until then. */ brief?: BriefProp; autoStart?: boolean; drill: Drill; ds: DrillSettings; last: TakeMetrics | null; bpm: number; lang: Lang; cal: DrillCalibration; kit?: Settings['drumKit']; onDone: (m: TakeMetrics, played: PlayedNote[]) => void }) {
   const [beat, setBeat] = useState(-1);
+  const [peek, setPeek] = useState(false);
+  const bare = mode === 'symbol' && !drill.chart?.length && !isGuitarDrill(drill);
   return (
     <>
-      {!(brief?.open && brief.brief.hideMaterial && !last) && <DrillScore drill={drill} ds={ds} result={last} beat={last ? -1 : beat} lang={lang} bpm={bpm} mode={mode} />}
+      {!(brief?.open && brief.brief.hideMaterial && !last) && <DrillScore drill={drill} ds={ds} result={last} beat={last ? -1 : beat} lang={lang} bpm={bpm} mode={bare && peek ? 'staff' : mode} onReveal={bare && !peek && !last ? () => (setPeek(true), onPeek?.()) : undefined} />}
       {last && <MarkLegend lang={lang} />}
       {!last && <DrillTake hear={false} help={null} drill={drill} bpm={bpm} lang={lang} cal={cal} kit={kit} autoStart={autoStart} brief={brief} onBeat={setBeat} onDone={(m, played) => (setBeat(-1), onDone(m, played))} />}
     </>

@@ -450,6 +450,10 @@ Supersedes Q9 and the parts of §5.1, §9 and §10.3 that conflict.
    - Target profile: even. Exams test every component at the same grade.
    - Applies in practice, the daily workout and by-key / by-topic runs.
 
+## Owner decision 2026-12-21 (the bare name)
+
+- A presentation without the notation (the name of an item with no chart, memory) is only for an item already played clean from the notation (`takeMode.ts` `playedFromNotation`); a first meeting is the staff. Every such view has Show notes, and a peek makes the take a staff take. The level test follows the same rule (SPEC-LEVEL-TEST-ADAPTIVE v0.5 A-LTA-2..4).
+
 ## Owner decision 2026-12-18 (morning)
 
 - The mockup `docs/mock-presentation-modes.html` is approved. Build step 2 (renderers) may start.
