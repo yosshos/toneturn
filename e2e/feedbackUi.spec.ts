@@ -595,7 +595,7 @@ const staffCheck = (page: Page) =>
       const r = svg.getBoundingClientRect();
       const byWidth = (r.width / vb[2]) * 10;
       const head = Math.min(byWidth, (r.height / vb[3]) * 10);
-      // a hands-together system: its two staves (first system) share one width ג€” drawn in one SVG, bar for bar
+      // a hands-together system: its two staves (first system) share one width — drawn in one SVG, bar for bar
       const ht = !!svg.closest('.take-staff[data-hands-together]');
       const st = [...svg.querySelectorAll('.vf-stave')].map((s) => s.getBoundingClientRect()).sort((a, b) => a.top - b.top || a.left - b.left);
       const row0 = st.filter((q) => Math.abs(q.top - st[0].top) < 2);

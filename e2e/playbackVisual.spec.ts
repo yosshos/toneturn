@@ -23,7 +23,7 @@ async function listen(page: Page, shot: string): Promise<{ samples: Sample[]; sy
     const loop = () => {
       if (!w.__pvOn) return;
       const fk = document.querySelector('[data-keys-diagram]'); // the keyboard is its own mode since SPEC-PRESENTATION-MODES Q8
-      // staff part 4: the shared staff (TakeStaff ג†’ ScoreView): its cursor, and the heads it lights in place (data-lit)
+      // staff part 4: the shared staff (TakeStaff → ScoreView): its cursor, and the heads it lights in place (data-lit)
       const st = document.querySelector('.take-staff');
       const cur = st?.querySelector<HTMLElement>('.score-cursor');
       const now = cur && cur.style.display !== 'none' ? cur : null;

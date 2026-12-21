@@ -41,7 +41,7 @@ async function sampleTake(page: Page, level: string, family: string, bpm: number
     let seen = false;
     while (performance.now() - t0 < 40000) {
       await new Promise((res) => requestAnimationFrame(() => res(null)));
-      // staff part 4: the shared staff (TakeStaff ג†’ ScoreView): one drawing, its systems told by their stave rows
+      // staff part 4: the shared staff (TakeStaff → ScoreView): one drawing, its systems told by their stave rows
       const box = document.querySelector<HTMLElement>('.take-staff');
       const b = box?.getAttribute('data-now-beat');
       if (!box || b === null || b === undefined) {

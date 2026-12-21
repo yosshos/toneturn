@@ -14,7 +14,7 @@ for (const size of [{ width: 1400, height: 900 }, { width: 390, height: 844 }])
       const out: { t: number; top: number; lines: number; nowLine: number; nextVisible: boolean; scrollable: boolean }[] = [];
       const t0 = performance.now();
       while (performance.now() - t0 < 20000) {
-        // staff part 4: the shared staff (TakeStaff ג†’ ScoreView) scrolls its score box a system at a time; its systems are
+        // staff part 4: the shared staff (TakeStaff → ScoreView) scrolls its score box a system at a time; its systems are
         // told by their stave rows (two a system on a grand staff), the system played by the cursor's height
         const box = document.querySelector('.take-staff .score-view') as HTMLElement | null;
         const cur = box?.querySelector<HTMLElement>('.score-cursor');

@@ -671,6 +671,8 @@ function StaffScore({
   // engraved music in their own layer (markLayer, as the tab draws them), placed on the drawn heads — no redraw
   const tickSvg = useRef<SVGSVGElement>(null);
   const mapKey = (m?: ReadonlyMap<number, unknown> | null) => (m ? [...m.entries()].map(([k, v]) => `${k}:${String(v)}`).join(',') : '');
+  // (only a take's staff has the layer: a staff that never marks a take keeps its one SVG)
+  const tickLayer = !!(devs || liveDevs || prior || touch || extras);
   const tickKey = `${mapKey(devs)}|${mapKey(liveDevs)}|${win}|${prior ? `${mapKey(prior.marks)}/${mapKey(prior.devs)}/${prior.win}` : ''}|${mapKey(touch)}|${(extras ?? []).map((e) => `${e.q.toFixed(3)}${e.low ? 'l' : ''}`).join(',')}`;
   useEffect(() => {
     const svg = tickSvg.current;
@@ -716,7 +718,7 @@ function StaffScore({
         p.y = hit.y - 7;
       }
     drawExtras(svg, pts.map((p) => p.x), pts.map((p) => p.y));
-  }, [geo, tickKey, markKey, liveKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [geo, tickKey, markKey, liveKey, tickLayer]); // eslint-disable-line react-hooks/exhaustive-deps
   // the count-in cue: the heads of the range's first onset (the asked hand's) pulse while the count-in runs
   useEffect(() => {
     const el = ref.current;
@@ -774,7 +776,7 @@ function StaffScore({
           })}
         {geo && repeats && <RepeatMarks geo={geo} piece={piece} from={from} count={bars.length} perLine={perLine} activeBar={activeBar ?? null} style={repeats} lang={lang} />}
         {geo && <PlayedHeads geo={geo} played={played} marks={live ?? marks} piece={piece} />}
-        {geo && <svg ref={tickSvg} className="score-marks" viewBox={`0 0 ${geo.width} ${geo.height}`} preserveAspectRatio="none" aria-hidden="true" data-score-marks="1" />}
+        {geo && tickLayer && <svg ref={tickSvg} className="score-marks" viewBox={`0 0 ${geo.width} ${geo.height}`} preserveAspectRatio="none" aria-hidden="true" data-score-marks="1" />}
         {geo && (fadeAhead || geo.chords?.length) ? (
           <svg ref={takeSvg} className="score-take" viewBox={`0 0 ${geo.width} ${geo.height}`} preserveAspectRatio="none" aria-hidden="true" data-score-take="1">
             {fadeAhead &&

@@ -2,12 +2,16 @@ import { expect, test, type Page } from '@playwright/test';
 
 // 0.85 (owner): the staff playhead sat off the notes. It must pass over every notehead (it stands on the head when the
 // note is due) and stay inside the drawn staff — on a wide screen, where the staff is narrower than its row, and on a phone.
+// (A drill's take on the shared staff: the level test now opens on a by-ear item, which draws no staff.)
 async function sample(page: Page) {
-  await page.goto('/?sim=1#/drills');
-  await page.locator('[data-drills-test]').click();
-  await page.locator('[data-test-start]').click();
-  // a new kind of task opens on its brief (owner 2026-11-24): Ready starts it, like Play
-  await page.getByRole('button', { name: /^(Play|Ready)/ }).first().click();
+  await page.goto('/?sim=1&unlock=all#/drills');
+  await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').click();
+  const row = page.locator('[data-level="scales-1"]');
+  if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
+  await page.locator('[data-level-start="scales-1"]').click();
+  await page.locator('[data-brief-play]').click({ timeout: 2500 }).catch(() => {});
+  await expect(page.locator('.take-staff svg').first()).toBeVisible();
+  await page.locator('[data-drill-play]').click();
   return page.evaluate(async () => {
     const shots: { cx: number; heads: number[]; s0: number; s1: number }[] = [];
     const t0 = performance.now();

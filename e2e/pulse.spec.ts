@@ -47,9 +47,13 @@ test('sight-singing: the due note lights on the staff after the count-in', async
 });
 
 test('piano drill: a now-cue column moves over the staff during the take', async ({ page }) => {
-  await page.goto('/?sim=1#/drills');
+  await page.goto('/?sim=1&unlock=all#/drills');
   await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').click();
+  // (a level's row opens on a tap: its Start inside it)
+  const row = page.locator('[data-level="scales-1"]');
+  if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
   await page.locator('[data-level-start="scales-1"]').click();
+  await page.locator('[data-brief-play]').click({ timeout: 2500 }).catch(() => {});
   await expect(page.locator('[data-drills="run"] .take-staff svg').first()).toBeVisible();
   await page.locator('[data-drill-play]').click();
   const col = page.locator('[data-drills="run"] .take-staff .score-cursor');

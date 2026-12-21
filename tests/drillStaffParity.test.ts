@@ -334,3 +334,11 @@ describe('the take staff draws once per drill (coordinator 2026-12-21: the key s
     expect(ts).toMatch(/const dp = useMemo\(\(\) => drillPiece\(drill, written\), \[drill, written\]\);/);
   });
 });
+
+describe('a staff that marks no take keeps one SVG (the rhythm and reading staves; e2e reads `.rhythm-staff svg`)', () => {
+  it('the ticks layer is drawn only for a take (devs, live devs, the last take, touch marks or extra notes)', () => {
+    const sv = readFileSync('src/ui/ScoreView.tsx', 'utf8');
+    expect(sv).toMatch(/const tickLayer = !!\(devs \|\| liveDevs \|\| prior \|\| touch \|\| extras\);/);
+    expect(sv).toMatch(/\{geo && tickLayer && <svg ref=\{tickSvg\} className="score-marks"/);
+  });
+});

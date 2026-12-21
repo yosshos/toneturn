@@ -31,7 +31,7 @@ async function sample(page: Page, level: string, bpm: number): Promise<Shot[]> {
     let seen = false;
     while (performance.now() - t0 < 40000) {
       await new Promise((res) => requestAnimationFrame(() => res(null)));
-      // staff part 4: the shared staff (TakeStaff ג†’ ScoreView), one drawing for every system, one cursor over a system
+      // staff part 4: the shared staff (TakeStaff → ScoreView), one drawing for every system, one cursor over a system
       const box = document.querySelector<HTMLElement>('.take-staff');
       const b = box?.getAttribute('data-now-beat');
       if (!box || b === null || b === undefined) {
