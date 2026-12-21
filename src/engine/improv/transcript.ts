@@ -25,6 +25,8 @@ import { poolKindOf, type CapturedNote, type PoolKind, type StageGoal } from './
 import { scaleName } from './stageGen';
 import type { LhAccomp } from './lhAccomp';
 import { graceTargets } from './graces';
+import { detectKeyChords } from '../encore/detect';
+import { fifthsOf } from '../piece/fromChart';
 
 export type NoteColour = 'in' | 'out' | 'ink';
 export type TranscriptMode = 'graded' | 'open' | 'live';
@@ -380,7 +382,7 @@ export function scaleLabel(mode: string, root: number, fifths: number, lang: 'en
  * colours), 'open' (chord tones green, the rest ink), 'live' (ink; `colours` = the switch: the graded colours while
  * playing). Bars past the form are dropped, as are notes before its first beat (the count-in).
  */
-export function transcriptOf(g: StageGoal, notes: readonly CapturedNote[], o: { meter: number; fifths: number; mode: TranscriptMode; colours?: boolean; title?: string; /** The take's tempo (a grace is under 70 ms). */ bpm?: number }): Transcript {
+export function transcriptOf(g: StageGoal, notes: readonly CapturedNote[], o: { meter: number; fifths: number; mode: TranscriptMode; colours?: boolean; title?: string; /** The take's tempo (a grace is under 70 ms). */ bpm?: number; /** During the take (no feel marks yet: they would come and go). */ live?: boolean }): Transcript {
   const meter = o.meter || 4;
   const total = g.chorusBeats * Math.max(1, g.choruses);
   const bars = Math.max(1, Math.ceil(total / meter - EPS));
@@ -388,7 +390,7 @@ export function transcriptOf(g: StageGoal, notes: readonly CapturedNote[], o: { 
   const hands = kept.map(({ n }) => (n.hand === 'L' ? 'L' : 'R') as 'L' | 'R');
   const qt = quantiseTake(
     kept.map(({ n }, k) => ({ beat: Math.max(0, n.beat), dur: n.dur, midi: n.midi, hand: hands[k] })),
-    { swing: g.feel === 'swing', bpm: o.bpm, meter, marks: o.mode !== 'live' },
+    { swing: g.feel === 'swing', bpm: o.bpm, meter, marks: o.mode !== 'live' && !o.live },
   );
   const q = qt.q;
   // the piece: notes in time order (the layout and the marks index them); a grace rides on its main note
@@ -509,6 +511,22 @@ export const twoHandTake = (t: Pick<Transcript, 'lh' | 'counts' | 'piece'>): boo
 
 /** The bars a selection covers as beats of the take's clock (for Encore: from the first bar's first beat to the last bar's end). */
 export const selectionBeats = (sel: [number, number], meter: number): { from: number; to: number } => ({ from: (Math.min(sel[0], sel[1]) - 1) * meter, to: Math.max(sel[0], sel[1]) * meter });
+
+/**
+ * Play-along's key (owner 2026-12-21: the transcript spells by the chart's key, not C major): the key the chart's chords sound
+ * in — Encore's key detector over their chord tones — preferring, of its two best, the one on the first chord's root (a chart
+ * starts at home: a turnaround in C reads C, not G). As key-signature fifths and the home.
+ */
+export function chartKeyOf(chords: readonly { bar: number; at: number; beats: number; root: number; iv: number[] }[], meter: number): { key: number; minor: boolean; fifths: number } {
+  if (!chords.length) return { key: 0, minor: false, fifths: 0 };
+  const notes = chords.flatMap((c) => pcsAbove(c.root, c.iv).map((pc) => ({ midi: 60 + pc, beat: c.bar * meter + c.at, dur: c.beats })));
+  const r = detectKeyChords(notes, meter);
+  const c0 = chords[0];
+  const minor0 = c0.iv.includes(3) && !c0.iv.includes(4);
+  const home = r.second.tonic === mod12(c0.root) && r.second.minor === minor0 && r.best.tonic !== mod12(c0.root) ? r.second : r.best;
+  const h = { key: home.tonic, minor: home.minor };
+  return { ...h, fifths: fifthsOf(h) };
+}
 
 /**
  * Open play (Tools › Play-along, owner 2026-12-20): a chart's chords as the transcript's form — chord tones only (open

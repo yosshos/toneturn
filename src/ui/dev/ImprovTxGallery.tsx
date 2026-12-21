@@ -78,7 +78,7 @@ export function ImprovTxGallery() {
     <div dir={lang === 'he' ? 'rtl' : 'ltr'} lang={lang} className="drills">
       <section data-shot={v} className="drill-run" style={{ maxWidth: 1180, marginInline: 'auto' }}>
         {v === 'live' ? (
-          <LiveLeadSheet drill={drill} heard={heard} beat={22.6} lang={lang} colours={colours} onColours={setColours} />
+          <LiveLeadSheet src={txSourceOf(drill)} chart={drill.chart} heard={heard} beat={22.6} lang={lang} colours={colours} onColours={setColours} />
         ) : (
           <TakeTranscript src={txSourceOf(drill)} notes={notes} bpm={bpm} lang={lang} mode={v === 'open' ? 'open' : 'graded'} actions={{ onSend: sent }} credit={credit} start={v === 'play' ? { listenAt: 14 } : v === 'select' || v === 'saved' ? { sel: [9, 12], saved: v === 'saved' } : undefined} />
         )}

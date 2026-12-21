@@ -11,7 +11,7 @@ import { chartChords, chordsFor, draftFrom, newPhraseId, type TrimState } from '
 import { defaultPlan, makePhrase } from '../encore/phrase';
 import { detectKeyChords } from '../encore/detect';
 import type { EncoreTake } from '../encore/takeSource';
-import type { CapturedNote } from './stageMeasure';
+import type { CapturedNote, StageGoal } from './stageMeasure';
 import { selectionBeats } from './transcript';
 
 const mod12 = (x: number) => ((x % 12) + 12) % 12;
@@ -35,29 +35,45 @@ export function homeOf(d: Drill): { key: number; minor: boolean } {
   return { key: mod12(d.spec.key ?? 0), minor: !!d.spec.minor };
 }
 
+/** What a take was played over (owner 2026-12-21: one path for a Drills / Repertoire take and a Play-along take): its form
+ *  (the stage goal, or Play-along's open goal), meter, chart (one entry a bar), home key, title and item. */
+export interface EncoreSrc {
+  g: StageGoal;
+  meter: number;
+  title: EncoreTake['title'];
+  chart?: readonly string[];
+  itemId?: string;
+  key: number;
+  minor: boolean;
+  /** The Encore take's kind: a graded improvisation take, or a free take over a chart. */
+  kind: 'improv' | 'chart';
+}
+/** A stage drill's source (Drills › Improvisation, a tune's Improvise role). */
+export const encoreSrcOf = (d: Drill): EncoreSrc => ({ g: d.goal.stage!, meter: d.meter || 4, title: d.title ?? '', ...(d.chart?.length ? { chart: d.chart } : {}), itemId: d.itemId, ...homeOf(d), kind: 'improv' });
+
 /**
  * The phrase for bars `sel` (1-based, inclusive) of a take. `takeId`: the id the stored take got (putMemoryTake) — the
  * phrase's source points at it. `swingFeel`: the take was swung (the phrase is written straight with the swing kept).
  */
-export function encoreSend(d: Drill, notes: readonly CapturedNote[], bpm: number, sel: [number, number], takeId: string, o: { id?: string; now?: string; allKeys?: boolean } = {}): EncoreSend | null {
+export function encoreSend(d: EncoreSrc, notes: readonly CapturedNote[], bpm: number, sel: [number, number], takeId: string, o: { id?: string; now?: string; allKeys?: boolean } = {}): EncoreSend | null {
   const meter = d.meter || 4;
-  const g = d.goal.stage;
+  const g = d.g;
   if (!g || !notes.length) return null;
   const P = 60000 / Math.max(1, bpm);
   const take: Omit<EncoreTake, 'id' | 'at'> = {
-    kind: 'improv',
+    kind: d.kind,
     instrument: 'piano',
-    title: d.title ?? '',
+    title: d.title,
     source: 'midi',
     notes: notes.map((n) => ({ pitch: n.midi, on: Math.round(n.beat * P), off: Math.round((n.beat + n.dur) * P), vel: n.vel ?? 80 })),
     bpm,
     meter,
     t0: 0,
     ...(d.chart?.length ? { chart: d.chart.join(' | ') } : {}),
-    itemId: d.itemId,
+    ...(d.itemId ? { itemId: d.itemId } : {}),
   };
   const { from, to } = selectionBeats(sel, meter);
-  const { key, minor } = homeOf(d);
+  const { key, minor } = d;
   const lh = notes.some((n) => n.hand === 'L');
   const split = g.split ?? (lh ? Math.max(...notes.filter((n) => n.hand === 'L').map((n) => n.midi)) + 1 : null);
   const s: TrimState = { takeId, from, to, view: 'score', key, minor, chordsOn: true, quant: g.feel === 'swing' ? 'swing' : 'grid', split: lh ? split : -1, name: '', bpm, meter: meter as TrimState['meter'], swing: g.feel === 'swing' ? 0.62 : 0.5, edits: {}, t0: 0 };

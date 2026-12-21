@@ -8,7 +8,7 @@
 // draws the transcript's own marks over it through ScoreView's overlay (chord symbols, rings, approach arcs, a voicing's
 // tick or ringed cross, the selection). Kit controls only; tokens only; music runs left to right in both languages.
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { ScoreView, cursorPos, type ScoreOverlayCtx } from './ScoreView';
 import { Button, Legend, Segmented, Sheet, Tap, Toggle } from './kit';
 import { Icon } from './icons';
@@ -32,6 +32,10 @@ import { piano } from './services';
 import { LH_ACCOMP, type LhAccomp } from '../engine/improv/lhAccomp';
 import { backingEvents } from './DrillTake';
 import type { NoteEvent } from '../engine/lesson';
+import { encoreSend, withKeys, type EncoreSrc } from '../engine/improv/sendToEncore';
+import { putMemoryTake } from '../engine/encore/takeSource';
+import type { Lick, LickBook } from '../engine/licks';
+import { encoreHashFor } from './encoreBridge';
 
 type Lang = 'en' | 'he';
 
@@ -116,6 +120,7 @@ function overlayOf(
     sel: [number, number] | null;
     now: number | null;
     cursor?: number | null;
+    lang: Lang;
   },
 ) {
   return (c: ScoreOverlayCtx) => {
@@ -194,6 +199,19 @@ function overlayOf(
       out.push(
         <text key={`n${bi}`} className="tx-barno" fontSize={10} x={g.x0 * geo.width - 4} y={y + 8}>
           {bi + 1}
+        </text>,
+      );
+    }
+    // the feel marks (owner 2026-12-21): where a stable phrase changes between swing and straight eighths, a word over the
+    // staff at its first note
+    for (const f of t.feel) {
+      const within = f.beat - from * t.meter;
+      const g = geo.bars[Math.floor(within / t.meter + 1e-6)];
+      const p = within >= 0 && g ? cursorPos(geo, bars, within) : null;
+      if (!p || !g) continue;
+      out.push(
+        <text key={`f${f.beat}`} className="tx-feel" fontSize={11} x={(p.left / 100) * geo.width + 4} y={g.y0 + 8} data-tx-feel={f.feel}>
+          {TX[f.feel === 'swing' ? 'feelSwing' : 'feelStraight'][o.lang]}
         </text>,
       );
     }
@@ -280,7 +298,7 @@ export function LeadSheet({
         onBar={onBar ? (b) => onBar(b + 1) : undefined}
         timeSig={from === 0}
         chordRow={chords}
-        overlay={overlayOf(t, { sel, now, cursor })}
+        overlay={overlayOf(t, { sel, now, cursor, lang })}
       />
     </div>
   );
@@ -357,6 +375,8 @@ const TX = {
     he: 'הליין נכתב תוך כדי נגינה',
   },
   swing: { en: 'swing, written straight', he: 'סווינג, כתוב ישר' },
+  feelSwing: { en: 'swing', he: 'סווינג' },
+  feelStraight: { en: 'straight 8ths', he: 'שמיניות ישרות' },
   swipe: { en: 'Swipe for more bars', he: 'החליקו לעוד תיבות' },
   tapSel: { en: 'Tap a bar to select', he: 'הקשה על תיבה לבחירה' },
   turns: { en: 'Turns the page by itself.', he: 'הדף מתחלף לבד.' },
@@ -705,6 +725,58 @@ export interface SentPhrase {
   onNow: () => void;
 }
 
+/** The learner's own phrases (Encore's My phrases in the lick book): save one, or take it back (Fix notes). The ref goes
+ *  first, so a keys switch right after a save builds on it. */
+export interface PhraseBook {
+  save: (l: Lick) => void;
+  drop: (id: string) => void;
+}
+export function usePhraseBook(book: LickBook | undefined, onSettings: (p: { lickBook: LickBook }) => void, shared?: MutableRefObject<LickBook | undefined>): PhraseBook {
+  const own = useRef<LickBook | undefined>(book);
+  const cur = shared ?? own;
+  useEffect(() => {
+    if (!shared) own.current = book;
+  }, [book, shared]);
+  return {
+    save: (l) => {
+      const b = cur.current ?? {};
+      cur.current = { ...b, own: [...(b.own ?? []).filter((x) => x.id !== l.id), l] };
+      onSettings({ lickBook: cur.current });
+    },
+    drop: (id) => {
+      const b = cur.current ?? {};
+      cur.current = { ...b, own: (b.own ?? []).filter((x) => x.id !== id) };
+      onSettings({ lickBook: cur.current });
+    },
+  };
+}
+/**
+ * Select bars → Send to Encore, one path for every take (Drills, Repertoire, Play-along): the take is stored as an Encore
+ * take and the selected bars saved as the learner's own phrase (Encore's own draft); Fix notes hands it to Encore's note
+ * fixing, Practise now opens its run.
+ */
+export const encoreSender =
+  (src: EncoreSrc, phrases: PhraseBook): NonNullable<TranscriptActions['onSend']> =>
+  (sel, notes, tbpm) => {
+    const pre = encoreSend(src, notes, tbpm, sel, 'mem:pending');
+    if (!pre) return null;
+    const takeId = putMemoryTake(pre.take);
+    const e = encoreSend(src, notes, tbpm, sel, takeId);
+    if (!e) return null;
+    const home = src.key;
+    phrases.save(e.lick);
+    return {
+      id: e.lick.id,
+      chords: e.chords,
+      key: home,
+      keepsOut: e.keepsOut,
+      twoHands: e.twoHands,
+      onKeys: (all) => phrases.save(withKeys(e.lick, all, home)),
+      onFix: () => (phrases.drop(e.lick.id), (location.hash = encoreHashFor(takeId, e.span))),
+      onNow: () => (location.hash = `#/encore/run/${e.lick.id}~${home}`),
+    };
+  };
+
 /**
  * The take's line written out after the take: the lead sheet (a page at a time, turned sideways or from the bar map), the
  * map, the legend, the counts and the red notes' "Why?" lines; Select bars → Send to Encore; Listen back. `mode`
@@ -731,7 +803,7 @@ export function TakeTranscript({
   credit?: TxCredit | null;
 }) {
   const { g, meter, fifths } = src;
-  const t = useMemo(() => transcriptOf(g, notes, { meter, fifths, mode }), [g, notes, meter, fifths, mode]);
+  const t = useMemo(() => transcriptOf(g, notes, { meter, fifths, mode, bpm }), [g, notes, meter, fifths, mode, bpm]);
   const wide = useWide();
   const grand = t.lh !== 'none';
   const shape = pageShape(wide, grand, false);
@@ -1099,23 +1171,30 @@ export function ChordStrip({ chart, now }: { chart: readonly string[]; now: numb
  * `heard`: the notes heard so far (beats on the form, swing already straightened); `beat`: the take's beat (−1 idle).
  */
 export function LiveLeadSheet({
-  drill,
+  src,
+  chart,
+  open = false,
+  bpm,
   heard,
   beat,
   lang,
   colours,
   onColours,
 }: {
-  drill: Drill;
+  /** The take's form (a stage drill's txSourceOf, or Play-along's open goal over its chart). */
+  src: TxSource;
+  /** The chord table, one entry a bar (the strip under the sheet). */
+  chart?: readonly string[];
+  /** Play-along (no rules): the colours switch shows chord tones green and the rest ink, never red. */
+  open?: boolean;
+  bpm?: number;
   heard: readonly { beat: number; midi: number; dur?: number }[] | null;
   beat: number;
   lang: Lang;
   colours: boolean;
   onColours: (on: boolean) => void;
 }) {
-  const g = drill.goal.stage!;
-  const meter = drill.meter || 4;
-  const fifths = fifthsOfSig(drill.keySig);
+  const { g, meter, fifths } = src;
   const notes = useMemo(
     () =>
       classifyNotes(
@@ -1133,10 +1212,12 @@ export function LiveLeadSheet({
       transcriptOf({ ...g, feel: 'straight' }, notes, {
         meter,
         fifths,
-        mode: 'live',
+        mode: open && colours ? 'open' : 'live',
+        live: true,
         colours,
+        ...(bpm ? { bpm } : {}),
       }),
-    [g, notes, meter, fifths, colours],
+    [g, notes, meter, fifths, colours, open, bpm],
   );
   const wide = useWide();
   const shape = pageShape(wide, false, true);
@@ -1155,7 +1236,7 @@ export function LiveLeadSheet({
           <Toggle checked={colours} onChange={onColours} label={tx('colours', lang)} data-tx-colours={colours ? 'on' : 'off'} />
         </div>
       </section>
-      {drill.chart?.length ? <ChordStrip chart={drill.chart.slice(0, t.bars)} now={beat >= 0 ? bar : null} /> : null}
+      {chart?.length ? <ChordStrip chart={chart.slice(0, t.bars)} now={beat >= 0 ? bar : null} /> : null}
     </div>
   );
 }

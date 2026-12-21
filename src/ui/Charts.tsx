@@ -79,8 +79,12 @@ import { firstRootPc } from './chartRoot';
 import { ReportButton } from './ReportProblem';
 import { STANDARDS, STANDARD_GROUPS, standardById, type StandardGroup, chartText } from '../engine/standardsLib';
 import { ChartTake } from './ChartTake';
-import { TakeTranscript } from './ImprovTranscript';
-import { openGoal } from '../engine/improv/transcript';
+import { LiveLeadSheet, TakeTranscript, encoreSender, usePhraseBook, type PhraseBook } from './ImprovTranscript';
+import { useTxColours } from './ChartPrefs';
+import { chartKeyOf, openGoal } from '../engine/improv/transcript';
+import type { EncoreSrc } from '../engine/improv/sendToEncore';
+import { moved, refHome } from '../engine/stdKey';
+import { fifthsOf } from '../engine/piece/fromChart';
 import { classifyNotes, type CapturedNote } from '../engine/improv/stageMeasure';
 import type { PassLike } from '../engine/practice/keyState';
 export { firstRootPc };
@@ -117,6 +121,8 @@ export function ChartsScreen({ settings, onChange, onBack, onImprov, onDrill, on
     onChange({ myCharts: [...made, ...mine].slice(0, 120) });
     if (made.length === 1) setOpen(made[0]);
   };
+  // the improvisation transcript's Send to Encore (Play-along, owner 2026-12-21): the phrase into the learner's book
+  const txPhrases = usePhraseBook(settings.lickBook, onChange);
   const coachStd = open?.std ? standardById(open.std) : undefined;
   if (open && coached && coachStd)
     return (
@@ -126,6 +132,7 @@ export function ChartsScreen({ settings, onChange, onBack, onImprov, onDrill, on
     );
   if (open)
     return (
+      <ChartPrefsProvider settings={settings} onSettings={onChange}>
       <ChartPlayer
         onCoach={coachStd ? () => setCoached(true) : undefined}
         lang={lang}
@@ -144,8 +151,10 @@ export function ChartsScreen({ settings, onChange, onBack, onImprov, onDrill, on
         onImprov={onImprov}
         best={settings.challengeBest}
         onDrill={onDrill}
+        phrases={txPhrases}
         vocab={vocab ? { ...vocab, today: (open.lick ? vocab.pool.find((l) => l.id === open.lick) : null) ?? vocab.today } : undefined}
       />
+      </ChartPrefsProvider>
     );
   return (
     <main className="panel-screen charts" data-charts="1">
@@ -247,7 +256,7 @@ export function ChartsScreen({ settings, onChange, onBack, onImprov, onDrill, on
   );
 }
 
-function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, onDrill, best, capture, vocab, onCoach }: { /** A standard: open its coached take. */ onCoach?: () => void; vocab?: VocabCtx; best?: Record<string, number>; /** BASS_NICHE_PLAN J3b: the bass's low-register capture in the bass course (E1 = 41 Hz). */ capture?: { minHz: number; fftSize: number } | null; lang: 'en' | 'he'; chart: MyChart; saved: boolean; onSave: (c: MyChart) => void; onDelete: () => void; onBack: () => void; onImprov?: (score: number, bpm: number, chords: number, level?: string, challenge?: string, /** The take's channel: the lead sheet in view (page, known) or hidden (from memory). */ channel?: 'page-known' | 'unaided', /** The played notes of a chart-player take (beats from the chart's first beat), for the block writer. */ take?: { notes: { beat: number; midi: number; dur: number }[]; text: string; bars: number; midi: boolean }) => void; onDrill?: (kind: string, stride: boolean) => void }) {
+function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, onDrill, best, capture, vocab, onCoach, phrases }: { /** Owner 2026-12-21: the open transcript's Send to Encore (the learner's phrase book). */ phrases?: PhraseBook; /** A standard: open its coached take. */ onCoach?: () => void; vocab?: VocabCtx; best?: Record<string, number>; /** BASS_NICHE_PLAN J3b: the bass's low-register capture in the bass course (E1 = 41 Hz). */ capture?: { minHz: number; fftSize: number } | null; lang: 'en' | 'he'; chart: MyChart; saved: boolean; onSave: (c: MyChart) => void; onDelete: () => void; onBack: () => void; onImprov?: (score: number, bpm: number, chords: number, level?: string, challenge?: string, /** The take's channel: the lead sheet in view (page, known) or hidden (from memory). */ channel?: 'page-known' | 'unaided', /** The played notes of a chart-player take (beats from the chart's first beat), for the block writer. */ take?: { notes: { beat: number; midi: number; dur: number }[]; text: string; bars: number; midi: boolean }) => void; onDrill?: (kind: string, stride: boolean) => void }) {
   const tx = TX[lang];
   const ix = IMP[lang];
   const [headphones, setHeadphones] = useHeadphones();
@@ -256,8 +265,17 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
   // Owner 2026-12-20 (open play, docs/mockups/improv-transcript.html frame "open"): a free take's line written out —
   // chord tones green, every other note ink, no red, no score; Listen back with the band
   const [openTx, setOpenTx] = useState<{ notes: CapturedNote[]; bpm: number; loops: number; g: ReturnType<typeof openGoal> } | null>(null);
+  // Owner 2026-12-21: Play-along is the same screen as Drills › Improvisation — during the take the live lead sheet (the line
+  // written as it is played, the cursor on the take's beat, the chord table a strip under it), then the open transcript.
+  // `liveTx`: the take's form while it runs; `heard`: the notes so far (beats from the solo's first beat, MIDI)
+  const [liveTx, setLiveTx] = useState<{ g: ReturnType<typeof openGoal>; loops: number; head: number } | null>(null);
+  const [heard, setHeard] = useState<{ beat: number; midi: number; dur: number }[]>([]);
+  const [txColours, setTxColours] = useTxColours();
   const rx = RX[lang];
-  const [rules, setRules] = useState<RuleSet>(chart.rules ?? { note: 'scale', interval: null, rhythm: null });
+  // Play-along is free play (owner 2026-12-21: no rules, no grade): a chart of one's own starts with no rule; an improvisation
+  // level's chart keeps its scale rule
+  const rules0: RuleSet = chart.rules ?? { note: chart.level ? 'scale' : null, interval: null, rhythm: null };
+  const [rules, setRules] = useState<RuleSet>(rules0);
   const [scales, setScales] = useState<Record<number, ModeId>>(chart.scales ?? {});
   const [pickBar, setPickBar] = useState<number | null>(null);
   const [rulesRep, setRulesRep] = useState<RulesReport | null>(null);
@@ -305,7 +323,7 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
   const parsed = useMemo(() => parseChart(text, meter), [text, meter]);
   const ctl = useRef<AbortController | null>(null);
   useEffect(() => () => ctl.current?.abort(), []);
-  const dirty = title !== chart.title || text !== chart.text || style !== chart.style || bpm !== chart.bpm || JSON.stringify(rules) !== JSON.stringify(chart.rules ?? { note: 'scale', interval: null, rhythm: null }) || JSON.stringify(scales) !== JSON.stringify(chart.scales ?? {}) || !saved;
+  const dirty = title !== chart.title || text !== chart.text || style !== chart.style || bpm !== chart.bpm || JSON.stringify(rules) !== JSON.stringify(rules0) || JSON.stringify(scales) !== JSON.stringify(chart.scales ?? {}) || !saved;
 
   const stop = () => {
     ctl.current?.abort();
@@ -403,10 +421,12 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
     setOpenTx(null);
     setFound(null);
     setLiveBars(new Set());
+    setHeard([]);
     setImprov('on');
     setPlaying(true);
     const loops = parsed.bars * meter < 24 ? 2 : 1;
     const headBeats = head && melody.length ? parsed.bars * meter : 0;
+    setLiveTx({ g: openGoal(parsed.chords, parsed.bars, meter, loops, style === 'swing' ? 'swing' : 'straight'), loops, head: headBeats });
     const b = chartBacking(parsed, style, bpm, loops + (headBeats ? 1 : 0), meter, { countIn: true, drums });
     if (headBeats) b.events.push(...headEvents(b.startBeat));
     const beatS = 60 / bpm;
@@ -429,6 +449,9 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
     } else if (useMidi) {
       const open = new Map<number, number>();
       const vel = new Map<number, number>();
+      // the live lead sheet's notes (beats from the solo's first beat; a note's length set at its release)
+      const live: { beat: number; midi: number; dur: number }[] = [];
+      const liveAt = new Map<number, number>();
       // the lick marks while playing: the notes so far, looked at once a second at most, on a note (no timer, no sound,
       // no popup)
       let lookedAt = 0;
@@ -446,7 +469,19 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
         if (on) {
           open.set(m, t);
           vel.set(m, v);
+          // (the first bar is for listening: written from bar 2, as the take is judged)
+          if (t >= meter * beatS - 0.05) {
+            liveAt.set(m, live.length);
+            live.push({ beat: t / beatS, midi: m, dur: 0.5 });
+            setHeard([...live]);
+          }
         } else if (open.has(m)) {
+          const k = liveAt.get(m);
+          if (k !== undefined) {
+            live[k] = { ...live[k], dur: Math.max(0.05, t / beatS - live[k].beat) };
+            liveAt.delete(m);
+            setHeard([...live]);
+          }
           // the velocity rides along for the touch rules (ghost notes, accents)
           midiNotes.push({ midi: m, start: open.get(m)!, end: t, ...(vel.has(m) ? { vel: vel.get(m) } : {}) });
           open.delete(m);
@@ -495,6 +530,7 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
     const aborted = c.signal.aborted && !SIMULATED;
     setPlaying(false);
     setImprov('idle');
+    setLiveTx(null);
     if (aborted) return;
     const pcsAt = (bt: number) => {
       const ch = chordAtBeat(parsed, meter, bt);
@@ -572,9 +608,24 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
   const r0 = stdText ? firstRootPc(stdText) : null;
   const r1 = firstRootPc(text);
   const practiceKey = stdRef ? (r0 !== null && r1 !== null ? keyUp(stdRef.appKey, r1 - r0) : stdRef.appKey) : undefined;
+  // the transcript's key (owner 2026-12-21: spelled by the chart's key, not C major): a standard's home moved with the
+  // chart, else the key its chords sound in
+  const home = useMemo(() => {
+    if (chart.std && r0 !== null && r1 !== null) {
+      const h = moved(refHome(`std:${chart.std}`, stdText), r1 - r0);
+      return { key: h.key, minor: !!h.minor, fifths: fifthsOf(h) };
+    }
+    return chartKeyOf(parsed.chords, meter);
+  }, [chart.std, r0, r1, stdText, parsed, meter]);
   const barChords = Array.from({ length: parsed.bars }, (_, i) => parsed.chords.filter((c) => c.bar === i));
   // the chart as a chart piece: the bar grid ScoreView draws and times (the parsed chart's chords a bar)
-  const jamPiece = chartPieceOfBars(barChords.map((cs) => cs.map((c) => c.sym).join(' ')), meter);
+  const barSyms = barChords.map((cs) => cs.map((c) => c.sym).join(' '));
+  const jamPiece = chartPieceOfBars(barSyms, meter);
+  /** The take's chord table, one entry a bar, through its loops. */
+  const txChart = (loops: number) => Array.from({ length: loops }, () => barSyms).flat();
+  // the take's beat on the form (the head's chorus before the solo is not the take's)
+  const soloBeat = liveTx && clockBeat !== null && clockBeat - liveTx.head >= 0 ? clockBeat - liveTx.head : -1;
+  const encSrc = (o: NonNullable<typeof openTx>): EncoreSrc => ({ g: o.g, meter, title: title || chart.title, chart: txChart(o.loops), ...(chart.std ? { itemId: `chart:${chart.std}` } : {}), key: home.key, minor: home.minor, kind: 'chart' });
   // phase 4: where today's lick fits (marked before the take) and where my licks were found (after it)
   const lickCard = rules.vocab === 'todays-lick' || rules.vocab === 'lick-every-4' || rules.vocab === 'use-lick' || rules.vocab === 'lick-new-key' || rules.vocab === 'lick-varied' || rules.vocab === 'lick-three';
   const today = vocab?.today ?? null;
@@ -590,7 +641,7 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
         <input className="ch-title" value={title} onChange={(e) => setTitle(e.target.value.slice(0, 40))} aria-label={tx.name} />
         <ReportButton />
       </header>
-      {stdRef && (
+      {stdRef && !liveTx && (
         <ListenOriginal
           id={chart.std}
           lang={lang}
@@ -607,15 +658,30 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
           }
         />
       )}
-      {onCoach && (
+      {onCoach && !liveTx && (
         <button type="button" className="btn small ghost ch-coach" onClick={() => (stop(), onCoach())} data-chart-coach="1">
           {lang === 'he' ? 'תרגול עם מאמן: התיבות הקשות' : 'Coached practice: the hard bars'}
         </button>
       )}
-      {tuneIdOfChart(chart.id) && <OfficialEmbed id={tuneIdOfChart(chart.id)!} title={chart.title} lang={lang} />}
+      {tuneIdOfChart(chart.id) && !liveTx && <OfficialEmbed id={tuneIdOfChart(chart.id)!} title={chart.title} lang={lang} />}
       {/* COURSE-FEEDBACK-UI §4.7: the shared chord chart — four bars a row, the bar being played lit (lemon strip and an
           underline across the bar), a pink corner tab on a bar that broke a rule; with "scale" rules each bar names its
-          scale and opens the scale picker. Long charts scroll inside the grid; while playing, the rows around now. */}
+          scale and opens the scale picker. Long charts scroll inside the grid; while playing, the rows around now. An
+          improvisation take writes the line on the lead sheet instead (owner 2026-12-21: the same screen as Drills ›
+          Improvisation). */}
+      {liveTx ? (
+        <LiveLeadSheet
+          src={{ g: liveTx.g, meter, fifths: home.fifths, band: () => [] }}
+          chart={txChart(liveTx.loops)}
+          open
+          bpm={bpm}
+          heard={heard}
+          beat={soloBeat}
+          lang={lang}
+          colours={txColours}
+          onColours={setTxColours}
+        />
+      ) : (
       <div
         className="ch-grid"
         onPointerDown={() => {
@@ -658,6 +724,9 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
           attrs={{ 'data-chart-bars': parsed.bars, 'data-sheet-hidden': hideSheet && playing ? 1 : undefined, 'data-chart-page': playing && phone ? 1 : undefined, ...(cur ? { 'data-chart-now': cur.sym } : {}), ...(loop ? { 'data-chart-loop': `${Math.min(...loop) + 1}-${Math.max(...loop) + 1}` } : {}) }}
         />
       </div>
+      )}
+      {!liveTx && (
+      <>
       <textarea className="ch-text" dir="ltr" rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder={tx.chords} aria-label={tx.chords} data-chart-text="1" />
       {parsed.errors.length > 0 && (
         <p className="field-hint ch-err">
@@ -755,6 +824,8 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
           </label>
         )}
       </div>
+      </>
+      )}
       {playing ? (
         <>
           {improv === 'on' && (
@@ -818,12 +889,13 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
           <input type="checkbox" checked={hideSheet} onChange={(e) => setHideSheet(e.target.checked)} /> {lang === 'he' ? 'בלי דף האקורדים (מהזיכרון)' : 'Without the lead sheet (from memory)'}
         </label>
       )}
-      {hasTake && !playing && (
+      {/* the open transcript has its own Listen back (MIDI); a microphone take keeps the recorded sound */}
+      {hasTake && !playing && !(openTx && lastTake.current?.notes) && (
         <button className="btn ghost small ch-listen" onClick={() => void listenBack()} data-chart-listen="1">
           <Icon k="play" /> {lang === 'he' ? 'להאזין לסולו שלכם' : 'Listen to your solo'}
         </button>
       )}
-      {hasTake && !playing && (lastTake.current?.notes?.length ?? 0) >= 3 && (
+      {hasTake && !playing && !openTx && (lastTake.current?.notes?.length ?? 0) >= 3 && (
         // Encore (SPEC-PHRASE-STUDIO §4.1): keep a phrase from this solo (guided improv when rules were on).
         <KeepButton lang={lang} wide onKeep={() => keepPhrase({ kind: rulesRep ? 'guided' : 'chart', instrument: 'piano', title: title || (lang === 'he' ? 'סולו' : 'Solo'), source: 'midi', notes: (lastTake.current?.notes ?? []).map((n) => ({ pitch: n.midi, on: n.start * 1000, off: n.end * 1000, vel: n.vel ?? 80 })), bpm, t0: 0, meter, chart: text })} />
       )}
@@ -880,11 +952,12 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
       )}
       {openTx && !playing && (
         <TakeTranscript
-          src={{ g: openTx.g, meter, fifths: 0, band: (beatS, b0) => chartBacking(parsed, style, openTx.bpm, openTx.loops, meter, { countIn: false, drums }).events.map((e) => ({ ...e, start: e.start - b0 * beatS + 0.06 })) }}
+          src={{ g: openTx.g, meter, fifths: home.fifths, band: (beatS, b0) => chartBacking(parsed, style, openTx.bpm, openTx.loops, meter, { countIn: false, drums }).events.map((e) => ({ ...e, start: e.start - b0 * beatS + 0.06 })) }}
           notes={openTx.notes}
           bpm={openTx.bpm}
           lang={lang}
           mode="open"
+          actions={phrases ? { onSend: encoreSender(encSrc(openTx), phrases) } : {}}
         />
       )}
       {report && !playing && !openTx && (

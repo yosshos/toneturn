@@ -858,6 +858,8 @@ html[data-motion='reduced'] .hw-wrong { animation: none; opacity: 0.9; }
 .tx-swipe { touch-action: pan-y; }
 .score-view .score-over { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .tx-barno { font-family: var(--font); fill: var(--ink-dim); }
+/* a feel mark over the staff (swing / straight 8ths): a quiet italic word, read left to right with the music */
+.tx-feel { font-family: var(--font); font-style: italic; fill: var(--ink-soft); direction: ltr; unicode-bidi: plaintext; }
 .tx-ring { fill: none; stroke: var(--fb-wrong); stroke-width: 1.6; }
 .tx-arc { fill: none; stroke: var(--fb-right); stroke-width: 1.4; }
 .tx-fit-ok { fill: var(--fb-right-soft); }

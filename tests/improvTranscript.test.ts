@@ -17,7 +17,7 @@ import { STAGES } from '../src/engine/improv/stageLadder';
 import { capturedNotes, classifyNotes, inferHands, type StageGoal } from '../src/engine/improv/stageMeasure';
 import { openGoal, quantiseLine, transcriptOf, twoHandTake, selectionBeats } from '../src/engine/improv/transcript';
 import { parseChart } from '../src/engine/charts';
-import { encoreSend, homeOf, withKeys } from '../src/engine/improv/sendToEncore';
+import { encoreSend, encoreSrcOf, homeOf, withKeys } from '../src/engine/improv/sendToEncore';
 import type { Drill, DrillSpec, PlayedNote } from '../src/engine/drills/types';
 
 const stage = (code: string): Drill => {
@@ -203,7 +203,7 @@ describe('Select bars → Send to Encore', () => {
     const sel: [number, number] = [2, 3];
     const { from, to } = selectionBeats(sel, 4);
     expect([from, to]).toEqual([4, 12]);
-    const e = encoreSend(d4c, notes, bpm, sel, 'mem:test', { id: 'enc-test', now: '2026-12-21T00:00:00.000Z' })!;
+    const e = encoreSend(encoreSrcOf(d4c), notes, bpm, sel, 'mem:test', { id: 'enc-test', now: '2026-12-21T00:00:00.000Z' })!;
     expect(e).not.toBeNull();
     const picked = notes.filter((n) => n.beat >= from && n.beat < to);
     expect(e.lick.notes.length).toBe(picked.length);
