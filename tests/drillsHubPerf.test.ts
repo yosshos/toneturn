@@ -87,23 +87,27 @@ describe('the hub card reads in one pass', () => {
 describe('the lick pool in one pass', () => {
   it('the same licks as a scan per lick', () => {
     const items = history();
-    // a library lick and a line lick played; an own lick listed as mine
+    // a library lick and a line lick played CLEAN (a lick is known after one clean take, known.ts: SPEC-CONTENT-PREREQ A.3); an own lick listed as mine
     const lib = LICKS[3];
     const line = lineLicks()[0];
-    items[`lick:${lib.id}:5:R`] = { itemId: `lick:${lib.id}:5:R`, family: 'licks', key: 5, takes: 1 } as unknown as ItemState;
+    items[`lick:${lib.id}:5:R`] = { itemId: `lick:${lib.id}:5:R`, family: 'licks', key: 5, takes: 1, cleanBpm: 80 } as unknown as ItemState;
     const lid = line.src!.item.replace('{k}', '7');
-    items[lid] = { ...(items[lid] ?? ({ itemId: lid, family: lid.slice(0, lid.indexOf(':')), key: 7 } as ItemState)), takes: 2 };
-    items['k-keylick:kl-2-a:0:R'] = { itemId: 'k-keylick:kl-2-a:0:R', family: 'k-keylick', key: 0, takes: 1 } as unknown as ItemState;
+    items[lid] = { ...(items[lid] ?? ({ itemId: lid, family: lid.slice(0, lid.indexOf(':')), key: 7 } as ItemState)), takes: 2, cleanBpm: 80 };
+    items['k-keylick:kl-2-a:0:R'] = { itemId: 'k-keylick:kl-2-a:0:R', family: 'k-keylick', key: 0, takes: 1, cleanBpm: 80 } as unknown as ItemState;
+    // a lick played but never clean is not known: not in the pool
+    const unclean = LICKS[7];
+    items[`lick:${unclean.id}:2:R`] = { itemId: `lick:${unclean.id}:2:R`, family: 'licks', key: 2, takes: 3, cleanBpm: 0 } as unknown as ItemState;
     const book = { mine: [LICKS[5].id] } as never;
     const ids = lickPool(items, book).map((l) => l.id);
     expect(ids).toContain(lib.id);
     expect(ids).toContain(line.id);
     expect(ids).toContain(LICKS[5].id);
-    // the reference: one scan of the items per lick (the old reading)
+    expect(ids).not.toContain(unclean.id);
+    // the reference: one scan of the items per lick (the old reading), a clean take counting
     const played = (id: string) => {
       const ln = id.startsWith('ln-') ? lineLicks().find((l) => l.id === id)?.src : undefined;
       const set = ln ? new Set(Array.from({ length: 12 }, (_, k) => ln.item.replace('{k}', String(k)))) : null;
-      return Object.values(items).some((s) => s.takes > 0 && (s.itemId?.startsWith(`lick:${id}:`) || (!!set && set.has(s.itemId ?? ''))));
+      return Object.values(items).some((s) => s.takes > 0 && s.cleanBpm > 0 && (s.itemId?.startsWith(`lick:${id}:`) || (!!set && set.has(s.itemId ?? ''))));
     };
     expect(ids).toEqual([...LICKS, ...lineLicks()].filter((l) => played(l.id) || l.id === LICKS[5].id).map((l) => l.id));
     const vocab = vocabPool(items, book).map((l) => l.id);

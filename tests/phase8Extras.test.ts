@@ -499,7 +499,9 @@ describe('everything connects (XP, league, path, level test, workout) for the ne
     expect(src('ui/ImprovStudio.tsx')).toContain('onTake={onTake} vocab={vocab} />}');
     // App books each take once: one completion, and the block writer only for a take that carries a block
     expect(src('ui/App.tsx')).toContain('if (t.block) void writeBlockTake(t.block).then((r) => r && setProgress(r.progress));');
-    expect(src('ui/App.tsx')).toMatch(/recordCompletion\(\{ lessonId: t\.lessonId/);
+    // the one booking helper writes the completion (XP by channel, the rated item); the studio's take goes through it with its own lesson id
+    expect(src('ui/App.tsx').replace(/\r\n/g, '\n')).toMatch(/const bookImprovResult = [^\n]*\n[^\n]*\n[^\n]*store\.recordCompletion\(\{ lessonId, [^\n]*xp: xpOfChannel\(t\.xp, ch, e\.correct\)[^\n]*items: \[/);
+    expect(src('ui/App.tsx')).toContain('bookImprovResult(t, t.lessonId, channel ??');
   });
   it('the sentence and the transposition run as lick takes (drill item, rated events, XP); find the lick books its events + XP', () => {
     const l: Lick = combinedSentence(LICKS[0], LICKS[1]).lick;
