@@ -156,7 +156,6 @@ describe('§3.1 ranges and hands', () => {
       expect(d.switches!.length).toBe(sw);
       expect(d.notes.length).toBe(it.kind === 'sw-degree' ? 15 : beats * 2);
       expect(d.meter).toBe(4);
-      expect(!!d.paged).toBe(beats > 32);
       if (sw) expect(sw).toBeGreaterThanOrEqual(5);
       for (const s of d.switches!) expect(s.bar).toBe(Math.floor(s.beat / 4));
     }

@@ -48,7 +48,6 @@ export function sliceDrill(drill: Drill, fromBar: number, toBar: number): Drill 
   const z = Math.max(a, Math.min(bars.length - 1, Math.max(fromBar, toBar)));
   const start = bars[a].start;
   const end = bars[z].start + bars[z].beats;
-  const nBars = z - a + 1;
   const rebar = (b: number) => b - a;
   // Meters: the one in force at the first bar becomes bar 0; later changes inside the slice move with it.
   const meters = drill.meters?.length
@@ -103,10 +102,9 @@ export function sliceDrill(drill: Drill, fromBar: number, toBar: number): Drill 
     drumWrite: undefined,
     prep: undefined,
     phrase: drill.phrase ? { ...drill.phrase, at: Math.max(0, drill.phrase.at - start) } : undefined,
-    paged: drill.paged && nBars > 4 ? true : undefined,
   };
   if (!out.meters) delete out.meters;
   if (!out.tempoMap) delete out.tempoMap;
-  for (const k of ['form', 'write', 'drumWrite', 'prep', 'phrase', 'paged'] as const) if (out[k] === undefined) delete out[k];
+  for (const k of ['form', 'write', 'drumWrite', 'prep', 'phrase'] as const) if (out[k] === undefined) delete out[k];
   return out;
 }

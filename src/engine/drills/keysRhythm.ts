@@ -469,7 +469,7 @@ export function genKeysRhythm(s: DrillSpec): Drill {
       n.add(sp.bars * 4, 4, 'L', [B]);
       const say = { '13': t('click on 1 and 3', 'קליק על 1 ו־3'), '24': t('click on 2 and 4', 'קליק על 2 ו־4'), one: t('click on 1 only', 'קליק רק על 1'), gap: t('click every other bar', 'קליק בתיבה כן, בתיבה לא'), bar2: t('click on 1 every 2\u00a0bars', 'קליק על 1 כל 2\u00a0תיבות'), bar4: t('click on 1 every 4\u00a0bars', 'קליק על 1 כל 4\u00a0תיבות') }[sp.click as '13' | '24' | 'one' | 'gap' | 'bar2' | 'bar4'];
       const d = done(s, n, tk(`Scale in 8ths, ${say.en}`, `סולם בשמיניות, ${say.he}`, key), 60, { evenness: true, hands: true });
-      return withClick(d.beats > 32 ? { ...d, paged: true } : d, sp.click);
+      return withClick(d, sp.click);
     }
     case 'kr-mod': {
       // Metric modulation: two bars, then the pivot value becomes the new quarter (the tempo map; the click follows).

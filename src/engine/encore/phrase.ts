@@ -393,7 +393,6 @@ export function phraseDrill(l: Lick, key: number, hand: Hand = finalHand(l), o: 
     startBpm: Math.max(30, Math.round(o.startBpm ?? plan.startBpm)),
     ...(l.chords.length ? { chart: phraseChart(l, k) } : {}),
     // one phone screen: a phrase longer than two bars shows two lines at a time, following the take
-    ...(phraseBars(l) > 2 ? { paged: true } : {}),
     ...(inst === 'voice' ? { sung: true } : {}),
     // MEASUREMENT-AUDIT B2: graded against the phrase's own measured swing (0.58, 0.72 …), not always the triplet's 2/3
     ...(l.swing !== undefined && l.swing > 0.54 ? { swingRatio: l.swing } : {}),

@@ -365,7 +365,7 @@ function genLh(s: DrillSpec): Drill {
           const ten = fresh ? lo + 12 + SQI[c.q].third : lo + 12 + mod12(SQI[c.q].seventh - SQI[c.q].fifth);
           n.add(bar * 4 + b, 2, 'L', [lo, ten]);
         }
-      return mk(s, n, { title: ttl(what, key, t(head.title.en, head.title.he)), bpm: 76, chart: hi.bars.map(pretty), tonic: hi.tonic, extra: { paged: true }, spec: { swing: true } });
+      return mk(s, n, { title: ttl(what, key, t(head.title.en, head.title.he)), bpm: 76, chart: hi.bars.map(pretty), tonic: hi.tonic, spec: { swing: true } });
     }
     case 'lh-break': {
       // [7SS #1] take breaks: 2 bars of stride, 2 bars the LH rests while the RH cascades (free bars, graded by scale and
@@ -823,7 +823,6 @@ function genTex(s: DrillSpec): Drill {
         const d = genTex({ ...s, kind: k, option: idx * 16 + p });
         for (const x of d.notes) n.list.push({ ...x, beat: r6(x.beat + 16 + p * 16), ...(x.chordId !== undefined ? { chordId: 2000 + p * 200 + x.chordId } : {}) });
       }
-      extra.paged = true;
       const chart = [...hi.bars.slice(-4), ...hi.bars].map(pretty);
       return mk(s, n, { title: t(`${TEX_TITLE[base].en} · ${head.title.en} · ${menu.map((k) => TEX_TITLE[texBase(k)].en.split(' ')[0]).join(' / ')} · ${keyT(key)}`, `${TEX_TITLE[base].he} · ${head.title.he} · ${keyT(key)}`), bpm, chart, tonic: hi.tonic, extra });
     }

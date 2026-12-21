@@ -4865,7 +4865,7 @@ function harrisChromatic(s: DrillSpec): Drill {
             ? H(16, `all 12 dominants round the cycle of 4ths as lines${each.en}: ${names} → ${kn}6, a half step into each chord`, `כל 12 הדומיננטות במעגל הקוורטות כקווים${each.he}: ${names} → ${kn}6, חצי טון לכל אקורד`)
             : H(16, `the family of dominants into each other, ${o === 4 ? 'descending' : 'ascending'}${each.en}: ${names} → ${kn}6, a half step into each chord`, `משפחת הדומיננטות זו לתוך זו, ${o === 4 ? 'בירידה' : 'בעלייה'}${each.he}: ${names} → ${kn}6, חצי טון לכל אקורד`);
     const d = lineDrill(s, line, title([ttl], s), { chordTonesOnBeats: true }, SIG[key]);
-    return o >= 2 && d.beats > 32 ? { ...d, paged: true } : d;
+    return d;
   }
   if (s.kind === 'h17-chromatic') {
     const o = opOf(s, 2);
@@ -5054,7 +5054,7 @@ function harrisM6Chain(s: DrillSpec): Drill {
   const dr = lineDrill(s, line, title([ttl], s), { chordTonesOnBeats: true }, 'C');
   const at = new Map(line.map((x, i) => [r6(x.beat), names[i]]));
   for (const nt of dr.notes) nt.spell = at.get(r6(nt.beat));
-  return { ...dr, ...(toMinor ? { tonic: { key, minor: true } } : {}), ...(dr.beats > 32 ? { paged: true } : {}) };
+  return { ...dr, ...(toMinor ? { tonic: { key, minor: true } } : {}) };
 }
 
 // ───────────────────────────── harris 19–24: the pivot (BH-G) ─────────────────────────────
@@ -6886,7 +6886,6 @@ export function genSwitch(s: DrillSpec): Drill {
     }
     d.lane = chart;
   }
-  if (d.beats > 32) d.paged = true;
   return d;
 }
 

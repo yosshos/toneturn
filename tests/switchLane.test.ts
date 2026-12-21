@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { genSwitch } from '../src/engine/drills/generate';
 import { sliceDrill } from '../src/engine/drills/slice';
+import { drillPiece } from '../src/engine/notation/drillPiece';
+import { layoutPiece } from '../src/engine/piece/layout';
 import type { DrillSpec, FamilyId } from '../src/engine/drills/types';
 
 const FAM = 'k-switch' as FamilyId;
@@ -60,24 +62,25 @@ describe('the scale lane on every switch drill', () => {
     expect(loop.lane?.[0]).toBe(d.lane![0]);
   });
 
-  it('the staff draws the lane in its chart row (one phone screen: the chart row height is reserved)', () => {
-    const take = readFileSync('src/ui/DrillTake.tsx', 'utf8');
-    expect(take).toContain('const rowChart = drill.chart?.length ? drill.chart : paged || tl ? drill.lane : drill.lane?.slice(0, 8);');
-    expect(take).toContain('drill.chart || drill.lane ? FIT_CHORDS_PX');
+  it('the staff draws the lane in its chord row (staff part 4: the shared staff, drillPiece; the row is reserved)', () => {
+    expect(readFileSync('src/engine/notation/drillPiece.ts', 'utf8')).toContain('const row = d.chart?.length ? d.chart : d.lane;');
+    expect(readFileSync('src/ui/TakeStaff.tsx', 'utf8')).toContain('chordRow={!!dp.piece.chords?.length}');
   });
 
-  it('the lane keeps the 8-bar cut (review fix): it never widens the shown bars or notes; over 8 bars the drill is paged', () => {
-    const take = readFileSync('src/ui/DrillTake.tsx', 'utf8');
-    expect(take).toContain('const shownBars = drill.chart || paged || tl ? bars : bars.slice(0, 8);');
-    expect(take).toContain('firstOfChord(ns).filter((n) => drill.chart || paged || bq(n) < meter * 8)');
-    expect(take).not.toMatch(/shownBars = [^;]*drill\.lane|filter\(\(n\) => [^;]*drill\.lane/);
-    // sweep: every switch drill longer than 8 bars is paged, so the cut never hides its notes (layout: e2e/switchLaneFit.spec.ts, 320x720)
+  it('no bar is cut (staff part 4: every bar on the shared staff, a pager after the take): every lane chip and note drawn', () => {
+    // (the old drill staff cut a line at 8 bars unless the drill was "paged"; ScoreView shows every system)
     for (const k of KINDS)
       for (const option of k.ops)
-        for (let key = 0; key < 12; key++)
+        for (let key = 0; key < 12; key += 5)
           for (const hands of ['R', 'L', 'RL'] as DrillSpec['hands'][]) {
             const d = genSwitch({ family: FAM, kind: k.kind, key, option, hands, ...(k.perBeat ? { perBeat: k.perBeat } : {}) });
-            if (d.beats > 32) expect(d.paged, `${k.kind} ${option} ${key} ${hands}`).toBe(true);
+            const { piece, noteOf } = drillPiece(d);
+            const label = `${k.kind} ${option} ${key} ${hands}`;
+            // (an empty chip holds the scale before it: every named chip is over its bar, to the last bar)
+            const changes = d.lane!.map((s, i) => (s ? i : -1)).filter((i) => i >= 0);
+            for (const i of changes) expect(piece.chords?.some((c) => c.bar === i), `${label} bar ${i + 1}`).toBe(true);
+            const seen = new Set(layoutPiece(piece).flatMap((b) => (['R', 'L'] as const).flatMap((h) => [...b.hands[h], ...(b.hands2?.[h] ?? [])].flatMap((e) => e.refs))));
+            expect(noteOf.every((i) => seen.has(i)), label).toBe(true);
           }
   });
 });

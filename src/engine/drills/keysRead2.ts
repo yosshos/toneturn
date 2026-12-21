@@ -346,7 +346,7 @@ function genQuick2(s: DrillSpec): Drill {
     const step = last ? 4 : eighths ? 0.5 : 1;
     fig.forEach((x, q) => n.add(bar * 4 + q * step, step, [{ p: deg(L, x, ints), hand: 'L' }]));
   }
-  return done(s, n, title(s.minor ? 'quick study in a minor key, 8 bars' : 'quick study, 8 bars', s.minor ? 'לימוד מהיר בסולם מינורי, 8 תיבות' : 'לימוד מהיר, 8 תיבות', s), {}, { prep: 30, paged: true });
+  return done(s, n, title(s.minor ? 'quick study in a minor key, 8 bars' : 'quick study, 8 bars', s.minor ? 'לימוד מהיר בסולם מינורי, 8 תיבות' : 'לימוד מהיר, 8 תיבות', s), {}, { prep: 30 });
 }
 
 /** Build a k-read item of levels 11–15. */
