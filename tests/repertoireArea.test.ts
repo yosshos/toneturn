@@ -5,7 +5,8 @@ import { charClassOf, creditedTier, DELTA, learnedU, mergeRep, REFRESH_R, repSta
 import { dayNumber } from '../src/engine/mastery/tempoEstimate';
 import { axisRankStageA, mergePassRecords, mergeRepPasses, type AxisExercise, type AxisPass } from '../src/engine/axisRank';
 import { isCounted } from '../src/engine/progressModel';
-import { courseAreas } from '../src/engine/progressView';
+import { courseAreas, courseView } from '../src/engine/progressView';
+import { etudeExercises } from '../src/engine/repertoireArea';
 import { libraryFor, libraryPieceId } from '../src/content/classicalLibrary';
 import { PIECE_FACTS } from '../src/content/library/pieceFacts';
 import { labelOf } from '../src/content/library/pieceLabels';
@@ -134,6 +135,17 @@ const libPieces = (level: number) => libraryFor('piano').filter((it) => labelOf(
 const learnedPiece = (libId: string, u = 1, d0 = 0, perf = true): RepPieceLike => ({ id: libraryPieceId(libId), libId, instrument: 'piano', plan: planOf([run(d0, u, { cold: true }), ...(perf ? [run(d0 + 3, u, { cold: true })] : [])]) });
 const repRow = (pieces: RepPieceLike[], c: CourseId = 'keys') => courseAreas(c, { items: {}, pieces, track: 'classical', now: Date.parse(DAY(5)) }).find((a) => a.area === 'repertoire')!;
 
+/** SPEC-ETUDES §14 (the catalogue latch opened 2026-12-21: every level 0-8 holds its études): on the classical track the
+ *  Repertoire level is the lower of Pieces and Études. These are the learned études a level asks (one of each kind from
+ *  Level 3, verified catalogue études at that tier, one whole clean run each), so a test of the Repertoire level has both. */
+const learnedEtudes = (level: number): RepPieceLike[] =>
+  (['fingers', 'figures'] as const).map((part) => {
+    const e = etudeExercises().find((x) => x.part === part && x.tier === level && labelOf(libraryFor('piano').find((i) => libraryPieceId(i.id) === x.id.slice(4))!).verified)!;
+    const libId = libraryFor('piano').find((i) => libraryPieceId(i.id) === e.id.slice(4))!.id;
+    const bars = PIECE_FACTS[libId].b;
+    return { id: libraryPieceId(libId), libId, instrument: 'piano', plan: planOf([run(0, 1, { cold: true, from: 0, to: bars - 1 }), run(3, 1, { cold: true, from: 0, to: bars - 1 })], { chunks: [{ id: 'all', kind: 'chunk', from: 0, to: bars - 1, tempo: 60, status: 'open', recent: [], fails: 0, downs: 0, best: 0 }] }) };
+  });
+
 /** Up to n pieces of a level meeting the wanted spread of keys and classes. */
 function pick(level: number, n: number, ok: (xs: ReturnType<typeof libPieces>) => boolean) {
   const pool = libPieces(level);
@@ -151,10 +163,11 @@ describe('§2.6 the repertoire ladder in one rule (piano library pieces)', () =>
   it('3 learned pieces of a level, 2 keys, 2 characters → that level; Repertoire counts in the course (Q1)', () => {
     const xs = pick(3, 3, (x) => keysOf(x) >= 2 && clsOf(x) >= 2)!;
     expect(xs).not.toBeNull();
-    const row = repRow(xs.map((x) => learnedPiece(x.id)));
+    // SPEC-ETUDES §14: the étude sub-area holds the level too, so the level's études are learned as well
+    const row = repRow([...xs.map((x) => learnedPiece(x.id)), ...learnedEtudes(3)]);
     expect(row.status).not.toBe('not-measured');
     expect(row.level).toBe(3);
-    expect(row.persist?.passes.map((p) => p.exerciseId.startsWith('rep:lib:'))).toEqual([true, true, true]);
+    expect(row.persist?.passes.map((p) => p.exerciseId.startsWith('rep:lib:'))).toEqual([true, true, true, true, true]); // three pieces and the two études (SPEC-ETUDES §14: études are stored under Repertoire)
     expect(isCounted({ area: 'repertoire', status: row.status, course: 'keys' })).toBe(true);
     expect(isCounted({ area: 'repertoire', status: 'ranked', course: 'guitar' })).toBe(true);
     expect(isCounted({ area: 'repertoire', status: 'ranked', course: 'bass' })).toBe(false);
@@ -171,7 +184,8 @@ describe('§2.6 the repertoire ladder in one rule (piano library pieces)', () =>
   it('one character and one period only → held below Level 2, and the bar names the character', () => {
     const xs = pick(3, 3, (x) => keysOf(x) >= 2 && clsOf(x) === 1 && perOf(x) === 1);
     if (!xs) return;
-    const row = repRow(xs.map((x) => learnedPiece(x.id)));
+    // SPEC-ETUDES §14: the piece rules, read on the Pieces line (the étude sub-area is a separate line)
+    const row = repRow([...xs.map((x) => learnedPiece(x.id)), ...learnedEtudes(3)]);
     expect(row.level === null || row.level < 2).toBe(true);
     expect(row.bar?.missing).toContain('character');
     expect(toLevelHint(row, 'en')).toMatch(/another character/);
@@ -249,7 +263,8 @@ describe('§2.7 refresh, the retention trigger (R < 0.7, bps per-bar, lower quar
 describe('§4.2 Repertoire has NO promotion round (owner 2026-12-18): 3 learned pieces in 2 keys are the level at once', () => {
   const xs = () => pick(3, 3, (x) => keysOf(x) >= 2 && clsOf(x) >= 2)!;
   it('3 learned pieces (one clean run each, no second take) make Level 3 at once: no round, no round line on the bar', () => {
-    const ps = xs().map((x) => learnedPiece(x.id, 1, 0, false));
+    // SPEC-ETUDES §14: with the level's learned études beside the pieces
+    const ps = [...xs().map((x) => learnedPiece(x.id, 1, 0, false)), ...learnedEtudes(3)];
     const r = repRow(ps);
     expect(r.level).toBe(3);
     expect(r.round).toBeUndefined();
@@ -259,7 +274,8 @@ describe('§4.2 Repertoire has NO promotion round (owner 2026-12-18): 3 learned 
     expect(toLevelHint(r, 'en')).not.toMatch(/Ready for Level/);
   });
   it('a later cold take (a miss or a pass) changes nothing: there is no round to fail', () => {
-    const ps = xs().map((x) => learnedPiece(x.id, 1, 0, false));
+    // SPEC-ETUDES §14: with the level's learned études beside the pieces
+    const ps = [...xs().map((x) => learnedPiece(x.id, 1, 0, false)), ...learnedEtudes(3)];
     const p0 = ps[0];
     const missed = [{ ...p0, plan: planOf([...p0.plan.log, run(4, 1, { cold: true, clean: false, acc: 0.8 })]) }, ...ps.slice(1)];
     const r = repRow(missed);
@@ -274,5 +290,31 @@ describe('§4.2 Repertoire has NO promotion round (owner 2026-12-18): 3 learned 
     const ps = xs().map((x) => learnedPiece(x.id, 1, 0, false));
     const axis = { passes: () => [], rankHW: () => 3, shownHW: () => 3, barHW: () => null, placedTier: () => null, courseHW: () => null } as never;
     expect(courseAreas('keys', { items: {}, pieces: ps, axis, track: 'classical', now: Date.parse(DAY(5)) }).find((a) => a.area === 'repertoire')!.level).toBe(3);
+  });
+});
+
+// SPEC-ETUDES §14 "Repertoire's high-water stays": when the catalogue latch opened (2026-12-21) Études began to hold the
+// Repertoire level. A learner who already had a shown level (stored high-waters) and has learned no étude never sees it fall,
+// neither the Repertoire row nor the course level.
+describe('SPEC-ETUDES §14: the latch opening never lowers a shown level', () => {
+  const xs = () => pick(3, 3, (x) => keysOf(x) >= 2 && clsOf(x) >= 2)!;
+  const stored = (o: { rank: number | null; shown: number | null; course?: { l: number; nLast: number } | null }) =>
+    ({ passes: () => [], rankHW: () => o.rank, shownHW: () => o.shown, barHW: () => null, placedTier: () => null, courseHW: () => o.course ?? null }) as never;
+  const src = (pieces: RepPieceLike[], axis: never) => ({ items: {}, pieces, axis, track: 'classical' as const, now: Date.parse(DAY(5)) });
+  it('stored Repertoire high-water 3, three learned pieces, no étude: the row still reads Level 3, Études below it', () => {
+    const row = courseAreas('keys', src(xs().map((x) => learnedPiece(x.id, 1, 0, false)), stored({ rank: 3, shown: 3 }))).find((a) => a.area === 'repertoire')!;
+    expect(row.level).toBe(3);
+    const sub = row.pieceSubs!;
+    expect(sub.find((l) => l.sub === 'pieces')!.level).toBe(3);
+    expect((sub.find((l) => l.sub === 'etudes')!.level ?? -1)).toBeLessThan(3);
+  });
+  it('stored high-water 3 and nothing else played yet on this device: the shown level is not lost', () => {
+    const row = courseAreas('keys', src([], stored({ rank: 3, shown: 3 }))).find((a) => a.area === 'repertoire')!;
+    expect(row.level).toBeGreaterThanOrEqual(3);
+  });
+  it('the stored course high-water is the shown course level, whatever Études read', () => {
+    const v = courseView('keys', src(xs().map((x) => learnedPiece(x.id, 1, 0, false)), stored({ rank: 3, shown: 3, course: { l: 4, nLast: 9 } })));
+    expect(v.level.level).toBe(4);
+    expect(v.areas.find((a) => a.area === 'repertoire')!.level).toBeGreaterThanOrEqual(3);
   });
 });
