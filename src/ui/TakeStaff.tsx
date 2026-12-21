@@ -60,7 +60,12 @@ export function takeMarks(drill: Drill, dp: DrillPiece, rs: readonly NoteResult[
 }
 
 export function TakeStaff({ drill: drill0, result, live, beat = -1, upTo, cue = false, fingering = false, prior, roles, rhythmOnly = false, lang = 'en' }: { drill: Drill; result?: TakeMetrics | null; live?: LiveTake | null; /** The running take's beat (drill beats; −1 idle, negative in the count-in). */ beat?: number; /** Only the notes before this beat (the written bars of a free-choice drill). */ upTo?: number; /** The count-in is running: the first heads pulse. */ cue?: boolean; fingering?: boolean; /** The last take of this item: its timing ticks, faded, under the review's. */ prior?: TakeMetrics | null; /** Note-role dots per bar of the chord row (played notes, live). */ roles?: NoteRole[][] | null; /** Owner 2026-12-14: the rhythm-only view (channelPlan rhythmDrill) on one percussion line — no clef, no key signature, no fingering. */ rhythmOnly?: boolean; lang?: Lang }) {
-  const drill = useMemo(() => (upTo === undefined ? drill0 : { ...drill0, notes: drill0.notes.filter((n) => n.beat < upTo - 1e-6) }), [drill0, upTo]);
+  // (a host that builds its drill object anew on every render — the key session's run does — keeps the same drawing: the
+  // drill is the same while its content is; otherwise each render drew the score again, and the drawing's own state
+  // update re-rendered the host: "Maximum update depth exceeded", the take's staff gone — coordinator 2026-12-21 e2e)
+  const sig = JSON.stringify(drill0);
+  const drillSame = useMemo(() => drill0, [sig]); // eslint-disable-line react-hooks/exhaustive-deps
+  const drill = useMemo(() => (upTo === undefined ? drillSame : { ...drillSame, notes: drillSame.notes.filter((n) => n.beat < upTo - 1e-6) }), [drillSame, upTo]);
   // B1 (0.64): bass is written in the bass clef an octave above where it sounds; the upright's upper register in the tenor
   // clef, its thumb position in the treble clef (ABRSM Gr 8), also an octave up
   const bass = !rhythmOnly && isBassDrill(drill);

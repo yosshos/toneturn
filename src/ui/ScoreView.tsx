@@ -500,8 +500,9 @@ function StaffScore({
       const boxW = box.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
       let w = s0 && s1 ? scoreFitWidth({ boxW, availH, widthU: geo.width, pitchU: s1.y0 - s0.y0, sysU: s1.y1 - s1.y0, systems: 2, minGapPx: phone ? 9 : 7, whole: phone }) : null;
       // one system only (a two-bar item hands together on a wide screen): drawn no taller than the box, so it never
-      // scrolls (coordinator 2026-12-21: a scrollbar on a 2-bar two-hand box at 1280)
-      if (!s1) {
+      // scrolls (coordinator 2026-12-21: a scrollbar on a 2-bar two-hand box at 1280) — only a box with a height of its own
+      // (a max-height): a box as tall as its drawing would shrink the drawing, then itself, round and round
+      if (!s1 && Number.isFinite(mh)) {
         const vb1 = box.querySelector('svg')?.viewBox?.baseVal;
         const room = availH - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0) - 2;
         if (vb1 && vb1.width > 0 && vb1.height > 0 && room > 0 && (boxW * vb1.height) / vb1.width > room) w = Math.floor((room * vb1.width) / vb1.height);
