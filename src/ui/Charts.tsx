@@ -82,6 +82,7 @@ import { ChartTake } from './ChartTake';
 import { LiveLeadSheet, TakeTranscript, encoreSender, usePhraseBook, type PhraseBook } from './ImprovTranscript';
 import { useTxColours } from './ChartPrefs';
 import { chartKeyOf, openGoal } from '../engine/improv/transcript';
+import { pickableForChart } from '../engine/drills/variationAxes';
 import type { EncoreSrc } from '../engine/improv/sendToEncore';
 import { moved, refHome } from '../engine/stdKey';
 import { fifthsOf } from '../engine/piece/fromChart';
@@ -106,7 +107,7 @@ const TX = {
 
 const newId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
 
-export function ChartsScreen({ settings, onChange, onBack, onImprov, onDrill, onMixer, initial, vocab, chartLearner }: { /** SPEC-CHART-PLAYER §4: the learner's Comping level and passes (the coached take's keys and variants). */ chartLearner?: () => { level: number | null; passes: readonly PassLike[] } | null; /** The lick pool and today's lick (phase 4). */ vocab?: VocabCtx; settings: Settings; onChange: (p: Partial<Settings>) => void; onBack: () => void; onImprov?: (score: number, bpm: number, chords: number, level?: string, challenge?: string, /** The take's channel: the lead sheet in view (page, known) or hidden (from memory). */ channel?: 'page-known' | 'unaided', /** The played notes of a chart-player take (beats from the chart's first beat), for the block writer. */ take?: { notes: { beat: number; midi: number; dur: number }[]; text: string; bars: number; midi: boolean }) => void; onDrill?: (kind: string, stride: boolean) => void; onMixer?: () => void; initial?: () => MyChart | null }) {
+export function ChartsScreen({ settings, onChange, onBack, onImprov, onDrill, onMixer, initial, vocab, chartLearner, ruleAcquired }: { /** The learner's improvisation stage is acquired (varyAcquired, the Drills gate): the rules panel's textures and hand rules open. */ ruleAcquired?: () => boolean; /** SPEC-CHART-PLAYER §4: the learner's Comping level and passes (the coached take's keys and variants). */ chartLearner?: () => { level: number | null; passes: readonly PassLike[] } | null; /** The lick pool and today's lick (phase 4). */ vocab?: VocabCtx; settings: Settings; onChange: (p: Partial<Settings>) => void; onBack: () => void; onImprov?: (score: number, bpm: number, chords: number, level?: string, challenge?: string, /** The take's channel: the lead sheet in view (page, known) or hidden (from memory). */ channel?: 'page-known' | 'unaided', /** The played notes of a chart-player take (beats from the chart's first beat), for the block writer. */ take?: { notes: { beat: number; midi: number; dur: number }[]; text: string; bars: number; midi: boolean }) => void; onDrill?: (kind: string, stride: boolean) => void; onMixer?: () => void; initial?: () => MyChart | null }) {
   const lang = settings.uiLang;
   const tx = TX[lang];
   const mine = settings.myCharts ?? [];
@@ -150,6 +151,7 @@ export function ChartsScreen({ settings, onChange, onBack, onImprov, onDrill, on
         onBack={close}
         onImprov={onImprov}
         best={settings.challengeBest}
+        acquired={ruleAcquired?.() ?? false}
         onDrill={onDrill}
         phrases={txPhrases}
         vocab={vocab ? { ...vocab, today: (open.lick ? vocab.pool.find((l) => l.id === open.lick) : null) ?? vocab.today } : undefined}
@@ -256,7 +258,7 @@ export function ChartsScreen({ settings, onChange, onBack, onImprov, onDrill, on
   );
 }
 
-function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, onDrill, best, capture, vocab, onCoach, phrases }: { /** Owner 2026-12-21: the open transcript's Send to Encore (the learner's phrase book). */ phrases?: PhraseBook; /** A standard: open its coached take. */ onCoach?: () => void; vocab?: VocabCtx; best?: Record<string, number>; /** BASS_NICHE_PLAN J3b: the bass's low-register capture in the bass course (E1 = 41 Hz). */ capture?: { minHz: number; fftSize: number } | null; lang: 'en' | 'he'; chart: MyChart; saved: boolean; onSave: (c: MyChart) => void; onDelete: () => void; onBack: () => void; onImprov?: (score: number, bpm: number, chords: number, level?: string, challenge?: string, /** The take's channel: the lead sheet in view (page, known) or hidden (from memory). */ channel?: 'page-known' | 'unaided', /** The played notes of a chart-player take (beats from the chart's first beat), for the block writer. */ take?: { notes: { beat: number; midi: number; dur: number }[]; text: string; bars: number; midi: boolean }) => void; onDrill?: (kind: string, stride: boolean) => void }) {
+function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, onDrill, best, capture, vocab, onCoach, phrases, acquired = false }: { acquired?: boolean; /** Owner 2026-12-21: the open transcript's Send to Encore (the learner's phrase book). */ phrases?: PhraseBook; /** A standard: open its coached take. */ onCoach?: () => void; vocab?: VocabCtx; best?: Record<string, number>; /** BASS_NICHE_PLAN J3b: the bass's low-register capture in the bass course (E1 = 41 Hz). */ capture?: { minHz: number; fftSize: number } | null; lang: 'en' | 'he'; chart: MyChart; saved: boolean; onSave: (c: MyChart) => void; onDelete: () => void; onBack: () => void; onImprov?: (score: number, bpm: number, chords: number, level?: string, challenge?: string, /** The take's channel: the lead sheet in view (page, known) or hidden (from memory). */ channel?: 'page-known' | 'unaided', /** The played notes of a chart-player take (beats from the chart's first beat), for the block writer. */ take?: { notes: { beat: number; midi: number; dur: number }[]; text: string; bars: number; midi: boolean }) => void; onDrill?: (kind: string, stride: boolean) => void }) {
   const tx = TX[lang];
   const ix = IMP[lang];
   const [headphones, setHeadphones] = useHeadphones();
@@ -321,6 +323,9 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
   const press = useRef<number | null>(null);
   const meter = style === 'waltz' ? 3 : 4;
   const parsed = useMemo(() => parseChart(text, meter), [text, meter]);
+  // The rules panel's one gate (pickableFor, as Drills' rule picker): a level chart at its tier, a free chart at the top
+  // level; textures and hand rules once the learner's stage is acquired; the blue third on a blues form.
+  const openRules = useMemo(() => pickableForChart(chart.level, openGoal(parsed.chords, parsed.bars, meter, 1, 'swing').scales, acquired), [chart.level, parsed, meter, acquired]);
   const ctl = useRef<AbortController | null>(null);
   useEffect(() => () => ctl.current?.abort(), []);
   const dirty = title !== chart.title || text !== chart.text || style !== chart.style || bpm !== chart.bpm || JSON.stringify(rules) !== JSON.stringify(rules0) || JSON.stringify(scales) !== JSON.stringify(chart.scales ?? {}) || !saved;
@@ -733,7 +738,7 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
           {tx.bad} <span dir="ltr">{parsed.errors.join(' ')}</span>
         </p>
       )}
-      <RulesPanel lang={lang} rules={rules} onRules={setRules} disabled={playing} best={best} />
+      <RulesPanel lang={lang} rules={rules} onRules={setRules} disabled={playing} best={best} open={openRules} />
       {lickCard && vocab && (
         <p className="field-hint ch-today-lick" data-today-lick={today?.id ?? ''} data-lick-fits={fits.length}>
           {!vocab.pool.length

@@ -20,6 +20,7 @@ import { drillInst } from './tierBounds';
 import { constraintName } from '../improv/stageMeasure';
 import { tfOffered, type TfState } from '../improv/timeFeel';
 import { subAxisFrom } from './pairMatrix';
+import { IMPROV_LEVELS } from '../charts';
 
 export type AxisClass = 'parameter' | 'organisation' | 'material' | 'progression' | 'memory' | 'constraint';
 export type AxisId =
@@ -338,7 +339,24 @@ export function pickableRules(d: Drill, o: { licks: boolean; acquired?: boolean 
   const g = p.goal.stage;
   if (!g) return [];
   const harris = p.goal.improv?.cards.includes('harris') ?? false;
-  return constraintsFor(g, { ...o, harris, bpm: o.bpm ?? p.startBpm }).map((c) => c.id);
+  return pickableFor(g, { ...o, harris, bpm: o.bpm ?? p.startBpm });
+}
+/** The one gate of the pickable rules, on a goal (Drills' stage take, Play-along's chart): the constraints open by level,
+ *  form and the learner's `acquired`. */
+export function pickableFor(g: Parameters<typeof constraintsFor>[0], o: Parameters<typeof constraintsFor>[1]): ConId[] {
+  return constraintsFor(g, o).map((c) => c.id);
+}
+/** Play-along's rules panel on the same gate: a chart from an improvisation level at its tier, a free chart at the top
+ *  level (L8); never Harris. */
+export function pickableForChart(levelId: string | undefined, scales: Parameters<typeof constraintsFor>[0]['scales'], acquired: boolean): ConId[] {
+  const tier = IMPROV_LEVELS.find((l) => l.id === levelId)?.level ?? 8;
+  return pickableFor({ level: tier, scales }, { harris: false, acquired });
+}
+/** A rule card in a free rules list (Play-along's rules panel): the card of a learner-gated constraint (a texture, an
+ *  ornament, a hand rule) only where pickableFor opens it; a card no constraint gates, as before. */
+export function cardPickable(card: string, open: readonly ConId[]): boolean {
+  const gated = CONSTRAINTS.filter((c) => c.card === card && (c.slot === 'texture' || c.slot === 'ornament' || HAND_CONS.includes(c.id)));
+  return !gated.length || gated.some((c) => open.includes(c.id));
 }
 /** The learner's pick (owner 2026-12-20: the rule that counts is the stage's; the learner chooses the extra rules only):
  *  the plain stage under exactly these constraints, kept only where open and fitting together (in the picked order). */
