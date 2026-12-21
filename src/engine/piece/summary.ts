@@ -397,11 +397,6 @@ export const slowFirstBars = (w: readonly WeakSpot[], takes: readonly SummaryTak
 
 // ---------------------------------------------------------------- words
 
-/**
- * Hebrew: every tempo ("♩ = 77", "♩ 70+") and number range ("9–12") as a left-to-right isolate, so a right-to-left
- * sentence never reorders it ("77 = ♩", "12–9"); the summary card renders each isolate as <bdi dir="ltr">.
- */
-export const ltrRuns = (s: string): string => s.replace(/\u2066[^\u2069]*\u2069|♩\s*=?\s*\d+\+?|\d+\s*[–-]\s*\d+/g, (m) => (m.startsWith('\u2066') ? m : `\u2066${m}\u2069`));
 
 /** §9.2: "Day 5 in a row on the Minuet" from day 2; "Back to the Minuet: day 1 of a new run" after a gap; else null. */
 export function streakLine(st: PieceStreak, title: string, lang: Lang): string | null {

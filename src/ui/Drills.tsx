@@ -7,7 +7,8 @@ import { SessionOffNote } from './CrossCredit';
 import { endSitting, lastSoundingOf, noteAudience } from './dayCreditStore';
 import { glueTempo, tempoMark } from '../engine/drills/isoLatin';
 import { RUN_TITLE_STEPS, titleLen } from './titleFit';
-import { Bar, Button, Chip, IconButton, Row, RowIcon, Rows, Tap, Toggle } from './kit';
+import { Bar, Button, Chip, IconButton, Row, RowIcon, Rows, Tap, TF, TF_KEEP, Toggle } from './kit';
+import { holdTaking } from './takeFrame';
 import type { Starts } from '../storage/testRows';
 import { legacyStarts, startsMirror } from '../storage/drillStarts';
 import { reportError } from '../cloud/errlog';
@@ -115,7 +116,7 @@ function RuleChips({ drill, lang }: { drill: Drill; lang: Lang }) {
   const cards = drill.goal.improv?.cards;
   if (!cards?.length) return null;
   return (
-    <ul className="rule-chips" aria-label={lang === 'he' ? 'כללים' : 'rules'} data-rule-chips={cards.length}>
+    <ul className={`rule-chips ${TF_KEEP}`} aria-label={lang === 'he' ? 'כללים' : 'rules'} data-rule-chips={cards.length}>
       {cards.map((c, k) => (
         <li key={c} data-rule-n={k + 1}>
           {cards.length > 1 && (
@@ -134,7 +135,7 @@ function StageScales({ drill, lang }: { drill: Drill; lang: Lang }) {
   const line = drill.goal.stage ? stageScaleLine(drill.goal.stage, lang) : [];
   if (!line.length) return null;
   return (
-    <p className="stage-scales" data-stage-scales={line.length}>
+    <p className={`stage-scales ${TF_KEEP}`} data-stage-scales={line.length}>
       {line.map((x, k) => (
         <Fragment key={x.sym + x.name}>
           {k > 0 ? ' ' : ''}
@@ -1355,7 +1356,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
   const phraseDs = phraseLick && view.k === 'run' && view.vocab?.phrase && !isGuitarDrill(view.vocab.queue[0]) && !view.vocab.queue[0].sung && planOf(phraseLick).fingering ? { ...ds, showFingering: true } : undefined;
   if (view.k === 'run')
     return (
-      <main className="drills-screen" data-drills="run" data-run-item={(runQueue[runIdx ?? view.i] ?? view.queue[view.i])?.itemId}>
+      <main className={`drills-screen ${TF}`} data-drills="run" data-run-item={(runQueue[runIdx ?? view.i] ?? view.queue[view.i])?.itemId}>
         {head((view.coach ? (coachTitle ?? view.coach.title[lang]) : null) ?? runQueue[runIdx ?? view.i]?.title[lang] ?? view.queue[view.i]?.title[lang] ?? tx.title, () => (queue?.length || (startToday && view.today) || view.block ? onBack() : leaveRun(view.from)))}
         {/* docs/mock-closed-step.html: a Harmony step's run says what it opens; its first clean take, what opened */}
         {!view.coach && <RunOpens key={`opens:${view.queue[view.i]?.itemId ?? ''}`} items={items} stepId={(() => { const d = runQueue[runIdx ?? view.i] ?? view.queue[view.i]; return d ? stepOfItem(d.spec) : null; })()} lang={lang} />}
@@ -2930,7 +2931,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   const [runShowAt, setRunShowAt] = useState(-1);
   // ONE-ENGINE item 2: the hands-free line, pause, rest and take-over are the shared loop (handsFree.tsx), as in Licks and
   // Encore; only the hold of an open fingering report window (SPEC-FINGERING §8.2) is this screen's
-  const { hf, paused: hfPaused, schedule: hfSchedule, stop: hfStop, takeOver: hfTakeOver, barWith: hfBarWith } = useHandsFree(lang, {
+  const { hf, paused: hfPaused, schedule: hfSchedule, stop: hfStop, takeOver: hfTakeOver, barWith: hfBarWith, frameWith: hfFrameWith, after: hfAfter } = useHandsFree(lang, {
     defer: (go) => (fgHold.current.open ? ((fgHold.current.pending = go), true) : false),
   });
   // SPEC-FINGERING (0.182): where a fingering broke this run (item → stop; the ladder never rises above it), the open
@@ -3198,6 +3199,11 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   };
   const [bpm, setBpm] = useState(() => devBpm() ?? (coach && cTake ? cTake.bpm : drill ? bpmOf(drill) : 60));
   const [res, setRes] = useState<{ m: TakeMetrics; lad: LadderResult; voided?: boolean; played?: PlayedNote[]; /** Owner 2026-12-05: the result view's marks (takeSpots: where and what; the grade is `m`). */ shown?: TakeMetrics } | null>(null);
+  // Design harvest item 5 (owner 2026-12-21, mockup frame 7): a hands-free list run between takes stays on the take screen —
+  // the staff with its marks, the take's line with Pause, the result as a toast over the staff (Next beside it) — and the
+  // full review card shows only when the flow stops: Pause (one tap), hands-free off, or the set's last take
+  const hfToastOn = !!res && !!hf && !hfPaused && !coach && !(i >= queue.length - 1 && !(drill && isFreshCall(drill.spec)));
+  useEffect(() => (hfToastOn ? holdTaking() : undefined), [hfToastOn]);
   const session = useRef(Date.now().toString(36));
   const count = useRef({ takes: saved0?.takes ?? 0, clean: saved0?.clean ?? 0, voids: 0 });
   // SPEC-PRESENTATION-MODES §3 (PM8: the weekly channel mix and its by-ear / memory draws are gone): the take's mode comes
@@ -4156,7 +4162,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
         const passed = loop.passes >= LOOP_PASSES;
         const nextTx = passed ? (he ? `${LOOP_PASSES} נקיים — בחזרה לכל התרגיל` : `${LOOP_PASSES} clean — back to the whole item`) : he ? `נקי ${loop.passes}/${LOOP_PASSES} ב־${tempoMark(lb, 'he', ' ')}` : `Clean ${loop.passes}/${LOOP_PASSES} at ♩ ${lb}`;
         return (
-          <div className="drill-run" data-drill={drill.itemId} data-loop={label} data-loop-passes={loop.passes} {...(coach ? { 'data-coach-loop-run': '1' } : {})}>
+          <div className={`drill-run ${TF} ${TF_KEEP}`} data-drill={drill.itemId} data-loop={label} data-loop-passes={loop.passes} {...(coach ? { 'data-coach-loop-run': '1' } : {})}>
             <p className="loop-bar" data-loop-bar="1">
               <b>{he ? 'לולאה' : 'Loop'}</b>
               <span>
@@ -4523,7 +4529,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     const ownPlan = ownRaw && coachRef.current ? coachOwnTake(coachRef.current, ownRaw, ownSteps, { ...items, ...local.current }).plan : null;
     const ownEl = ownRaw && ownPlan ? <OwnTempo lang={lang} plan={ownPlan} coach={ownRaw.play?.bpm ?? ownRaw.bpm} steps={ownSteps} onSteps={setOwnSteps} running={!cLine && cStarted} className="coach-own" /> : null;
     const bar = (
-      <div className={`coach-bar ${cLine ? (cLine.clean ? 'ok' : cLine.clean === null ? 'void' : 'miss') : ''}${barText ? '' : ' no-line'}`} data-coach-bar="1" data-coach-at={atTx} data-coach-takes={count.current.takes}>
+      <div className={`coach-bar ${TF_KEEP} ${cLine ? (cLine.clean ? 'ok' : cLine.clean === null ? 'void' : 'miss') : ''}${barText ? '' : ' no-line'}`} data-coach-bar="1" data-coach-at={atTx} data-coach-takes={count.current.takes}>
         {barText ? (
           <p className="coach-line" aria-live="polite" data-coach-line={cLine ? '1' : '0'} {...(cLine && resLine ? { 'data-diag-line': 'bar' } : {})}>
             {glueTempo(barText)}
@@ -4593,7 +4599,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       const aFade = shownIds.has(aheadDrill.itemId) ? 'full' : fadeOf(aheadDrill, aMode, cAhead.bpm);
       const aStaff = <DrillScore drill={shownDrill(aheadTakeDrill, own)} ds={ds} beat={-1} lang={lang} bpm={cAhead.play?.bpm ?? cAhead.bpm} mode={aMode} />;
       return (
-        <div className="drill-run coach-run" data-drill={drill.itemId} data-coach="result" data-coach-shown={aheadDrill.itemId} data-coach-ahead="1">
+        <div className={`drill-run coach-run ${TF} ${TF_KEEP}`} data-drill={drill.itemId} data-coach="result" data-coach-shown={aheadDrill.itemId} data-coach-ahead="1">
           {bar}
           {strip}
           {aFade !== 'full' ? <FadedScore drill={aheadDrill} fade={aFade} shown={false} onShow={() => setShownIds((x) => new Set(x).add(aheadDrill.itemId))} beat={-1} lang={lang} full={aStaff} rhythm={<DrillScore drill={rhythmDrill(aheadTakeDrill)} ds={ds} beat={-1} lang={lang} bpm={cAhead.bpm} rhythmOnly />} /> : aStaff}
@@ -4604,7 +4610,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     }
     if (shownRes)
       return (
-        <div className="drill-run coach-run" data-drill={drill.itemId} data-coach="result" data-coach-shown={drill.itemId}>
+        <div className={`drill-run coach-run ${TF} ${TF_KEEP}`} data-drill={drill.itemId} data-coach="result" data-coach-shown={drill.itemId}>
           {bar}
           {strip}
           {faded(<DrillScore drill={stageRes?.stage === 'quarters' ? quartersDrill(drill) : ksPlay ? takeDrill : drill} ds={ds} result={res?.voided || showing ? null : markRes} beat={showing ? beat : -1} lang={lang} tx={txActs(true)} />, { result: true, clean: shownRes.verdict === 'clean' })}
@@ -4615,7 +4621,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       );
     if (cDemo)
       return (
-        <div className="drill-run coach-run" data-drill={drill.itemId} data-coach="demo">
+        <div className={`drill-run coach-run ${TF} ${TF_KEEP}`} data-drill={drill.itemId} data-coach="demo">
           {bar}
           {strip}
           {faded(<DrillScore drill={takeDrill} ds={ds} beat={beat} lang={lang} bpm={playBpm} mode={fadedOn ? undefined : viewMode} onReveal={onReveal} />, { autoListen: false })}
@@ -4625,7 +4631,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
         </div>
       );
     return (
-      <div className="drill-run coach-run" data-drill={drill.itemId} data-coach="take" data-coach-stage={stage ?? 'tempo'}>
+      <div className={`drill-run coach-run ${TF} ${TF_KEEP}`} data-drill={drill.itemId} data-coach="take" data-coach-stage={stage ?? 'tempo'}>
         {bar}
         {strip}
         {condEl}
@@ -4644,7 +4650,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     // the one phrase source (coachPhrases RUN_LINES), as in Encore
     const line = (stageRes.m.verdict !== 'clean' ? RUN_LINES.noRushAgain() : nextStage === null ? RUN_LINES.readyForTempo(stateOf(drill).goalBpm) : nextStage === 'quarters' ? RUN_LINES.quartersNext() : RUN_LINES.oneMoreFree())[lang];
     return (
-      <div className="drill-run" data-drill={drill.itemId} data-rubato-result={stageRes.stage} onClickCapture={hfTakeOver}>
+      <div className={`drill-run ${TF} ${TF_KEEP}`} data-drill={drill.itemId} data-rubato-result={stageRes.stage} onClickCapture={hfTakeOver}>
         {hfBar}
         {diagEl}
         <DrillScore drill={stageRes.stage === 'quarters' ? quartersDrill(drill) : drill} ds={ds} result={stageRes.shown ?? stageRes.m} beat={-1} lang={lang} />
@@ -4667,7 +4673,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     const free = st.step === 'free';
     const tBrief: BriefProp = { brief: { kind: `fg-train:${td.itemId}`, mode: 'play', what: TRAIN.what, how: trainHow(st.stop.hand, free ? null : st.bpm), hideMaterial: false }, open: st.takes === 0 };
     return (
-      <div className="drill-run" data-drill={drill.itemId} data-fg-train={st.step} data-fg-train-bpm={free ? 0 : st.bpm} onClickCapture={hfTakeOver}>
+      <div className={`drill-run ${TF} ${TF_KEEP}`} data-drill={drill.itemId} data-fg-train={st.step} data-fg-train-bpm={free ? 0 : st.bpm} onClickCapture={hfTakeOver}>
         {hfBar}
         <p className="loop-bar" data-fg-train-bar="1">
           <b>{TRAIN.title[lang]}</b>
@@ -4692,8 +4698,10 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   const loopSel: [number, number] | null = sel ?? (wb !== null ? [wb, wb] : null);
   const pickBar = (i: number) => setSel((cur) => (cur && cur[0] === cur[1] && cur[0] !== i ? [Math.min(cur[0], i), Math.max(cur[0], i)] : [i, i]));
   return (
-    <div className="drill-run" data-drill={drill.itemId} onClickCapture={hfTakeOver}>
-      {res && hfBar}
+    <div className={`drill-run ${TF} ${TF_KEEP}`} data-drill={drill.itemId} onClickCapture={hfTakeOver} data-hf-toast={hfToastOn ? '1' : undefined}>
+      {hfToastOn && hfFrameWith({ what: drill.title[lang], bpm: Math.round(res!.m.bpm || bpm), target: itemTargetBpm(drill), unit: drill.pulse === 8 ? '♪' : '♩' })}
+      {res && !hfToastOn && hfBar}
+      {!res && (taking || counting) && hfAfter}
       {res && fgEl}
       {res && !hf && fgOfferStop?.itemId === drill.itemId && (
         <p className="fg-note" data-fg-stop="1">
@@ -4791,12 +4799,12 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
         />
       )}
       {!res && !writing && stage === 'free' && <RubatoTake key={`${drill.itemId}:free:${take}`} autoStart={again} brief={briefFor()} drill={drill} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), stageDone(m, 'free', p))} onBeat={setBeat} hear={!noHear} />}
-      {!res && !writing && stage === 'quarters' && <DrillTake key={`${drill.itemId}:q:${take}`} autoStart={again} brief={briefFor()} drill={takeDrill} bpm={QUARTERS_BPM} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), stageDone(m, 'quarters', p))} onBeat={setBeat} drumsOk={headphones} onDrums={onHeadphones} kit={kit} liveMarks={liveOn} onLive={setLive} onCount={setCounting} hear={!noHear} />}
-      {!res && !writing && !stage && <DrillTake key={`${drill.itemId}:${take}`} autoStart={again} brief={briefFor()} drill={takeDrill} bpm={playBpm} lang={lang} cal={cal} onDone={(m, p, f) => (setBeat(-1), drill.write || drill.drumWrite ? setWriting({ m, p }) : done(ksPlay ? { ...m, bpm } : m, p, f))} onBeat={setBeat} drumsOk={headphones} onDrums={onHeadphones} kit={kit} liveMarks={liveOn} onLive={setLive} onCount={setCounting} onTaking={setTaking} hear={!noHear} onHeard={setHeard} />}
+      {!res && !writing && stage === 'quarters' && <DrillTake line={{ what: drill.title[lang], target: QUARTERS_BPM }} key={`${drill.itemId}:q:${take}`} autoStart={again} brief={briefFor()} drill={takeDrill} bpm={QUARTERS_BPM} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), stageDone(m, 'quarters', p))} onBeat={setBeat} drumsOk={headphones} onDrums={onHeadphones} kit={kit} liveMarks={liveOn} onLive={setLive} onCount={setCounting} hear={!noHear} />}
+      {!res && !writing && !stage && <DrillTake line={{ what: drill.title[lang], target: itemTargetBpm(drill) }} key={`${drill.itemId}:${take}`} autoStart={again} brief={briefFor()} drill={takeDrill} bpm={playBpm} lang={lang} cal={cal} onDone={(m, p, f) => (setBeat(-1), drill.write || drill.drumWrite ? setWriting({ m, p }) : done(ksPlay ? { ...m, bpm } : m, p, f))} onBeat={setBeat} drumsOk={headphones} onDrums={onHeadphones} kit={kit} liveMarks={liveOn} onLive={setLive} onCount={setCounting} onTaking={setTaking} hear={!noHear} onHeard={setHeard} />}
       {/* Ear L7: write the line after playing it; the written grade joins the take's verdict. */}
       {!res && writing && !drill.drumWrite && <TranscribeWrite drill={drill} lang={lang} onDone={(g) => (setWriting(null), done(withWritten(writing.m, g), writing.p))} />}
       {!res && writing && drill.drumWrite && <DrumWrite drill={drill} lang={lang} onDone={(g) => (setWriting(null), done(withDrumWrite(writing.m, g, drill), writing.p))} />}
-      {res && (
+      {res && !hfToastOn && (
         <>
           {!res.voided && !transcriptTake(drill) && <ErrorMap marks={bm} touch={bt} sel={loopSel} onPick={pickBar} lang={lang} />}
           {bandEl}

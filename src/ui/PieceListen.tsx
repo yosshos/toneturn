@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Piece } from '../engine/piece/score';
 import { barLabel } from '../engine/piece/toDrill';
 import { passOf } from '../engine/piece/repeats';
-import { ltrRuns } from '../engine/piece/summary';
+import { ltrRuns } from '../engine/drills/isoLatin';
 import { LISTEN_DEFAULT, LISTEN_SLOW, listenBpm, listenDrill, twoHands, type ListenHand, type ListenOpts } from '../engine/piece/listen';
 import { playDrill } from './HearDrill';
 import { Icon } from './icons';

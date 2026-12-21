@@ -252,4 +252,49 @@ export function Slider({ value, min, max, step, onChange, label, className, ...d
 }
 
 // Stage 0 (docs/AUDIT-DESIGN-CONFORMANCE-2026-12-20.md): the form controls and exercise parts, one import path for all.
-export { Toggle, Field, Input, AnswerTile, AnswerGrid, TakeButton, takeBtnLabel, Legend, Swatch, FeedbackLine, type FieldOption, type TileState, type LegendItem, type TakeBtnState } from './exercise';
+export { Toggle, Field, Input, AnswerTile, AnswerGrid, TakeButton, takeBtnLabel, Legend, Swatch, FeedbackLine, TakeLine, TakeToggle, Toast, Reason, Where, TF, TF_KEEP, type FieldOption, type TileState, type LegendItem, type TakeBtnState } from './exercise';
+
+// ───────── What next (piece-coach design harvest A9, owner 2026-12-21) ─────────
+
+export interface NextItem {
+  id: string;
+  /** The pick's name. */
+  name: ReactNode;
+  /** Why it fits, in a few words (every pick says why it fits: the piece coach's done page). */
+  why?: ReactNode;
+  /** A short line before the why (a composer and a level). */
+  meta?: ReactNode;
+  icon?: ReactNode;
+  onClick?: () => void;
+}
+/** "What next": one to three rows, each with the why it fits — the piece coach's done page, every module's debrief. */
+export function NextCard({ items, lang, title, caption, className, ...data }: { items: NextItem[]; lang: 'he' | 'en'; title?: ReactNode; caption?: ReactNode; className?: string } & Record<`data-${string}`, string | number | undefined>) {
+  if (!items.length) return null;
+  return (
+    <Card flush title={title ?? (lang === 'he' ? 'מה הלאה' : 'What next')} caption={caption} className={`k-next${className ? ` ${className}` : ''}`} {...data}>
+      <Rows>
+        {items.map((n) => (
+          <Row
+            key={n.id}
+            icon={n.icon}
+            name={n.name}
+            hint={
+              n.meta || n.why ? (
+                <>
+                  {n.meta}
+                  {n.why && (
+                    <span className="k-next-why" data-next-why={n.id}>
+                      {n.why}
+                    </span>
+                  )}
+                </>
+              ) : undefined
+            }
+            onClick={n.onClick}
+            data-next-pick={n.id}
+          />
+        ))}
+      </Rows>
+    </Card>
+  );
+}

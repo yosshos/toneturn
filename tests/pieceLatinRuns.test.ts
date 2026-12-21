@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { gateLine, keepRanges, latinRuns, titleLen } from '../src/ui/Pieces';
+import { gateLine, latinRuns, titleLen } from '../src/ui/Pieces';
+import { keepRanges } from '../src/engine/drills/isoLatin';
 import { readFileSync } from 'node:fs';
 import { RUN_TITLE_STEPS } from '../src/ui/titleFit';
 

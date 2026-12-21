@@ -753,6 +753,13 @@ html[data-motion='reduced'] .hw-wrong { animation: none; opacity: 0.9; }
 /* staff part 4 (every mark as the staff draws it): the take's shared staff (ScoreView MARK.wrong) paints a wrong note's
    written head in the wrong-note colour and the key played beside it in the same colour — its legend shows both so */
 :root:root:root .staff-legend .mk.wrong :is(.mk-head, .mk-ghost) { fill: var(--score-wrong); stroke: none; }
+/* design harvest 2026-12-21 (one marks legend for the shared staff: the piece coach's and the drills' were two, in two
+   palettes): every head in the colour the staff paints it (ScoreView MARK = the --score-* tokens); not played = the staff's
+   dashed ring in the wrong-note colour */
+:root:root:root .staff-legend .mk.ok .mk-head { fill: var(--score-right); stroke: none; }
+:root:root:root .staff-legend .mk.early .mk-head { fill: var(--score-early); stroke: none; }
+:root:root:root .staff-legend .mk.late .mk-head { fill: var(--score-late); stroke: none; }
+:root:root:root .staff-legend .mk.missed .mk-head { fill: var(--card); stroke: var(--score-wrong); }
 :root:root:root .take-review .tr-verdict { font-family: var(--font); font-weight: 650; }
 :root:root:root .tr-chips b { font-family: var(--font); font-weight: 650; }
 :root:root:root .loop-bar b { font-family: var(--font); font-weight: 650; }

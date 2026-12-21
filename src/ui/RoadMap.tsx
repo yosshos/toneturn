@@ -5,7 +5,8 @@
 import { useMemo } from 'react';
 import type { Drill } from '../engine/drills/types';
 import { expandForm, type FormSection } from '../engine/drills/roadmap';
-import { timeMapOf } from '../engine/drills/timeline';
+import { timeMapOf } from '../engine/drills/timeline';
+import { TF_KEEP } from './kit';
 
 type Lang = 'en' | 'he';
 const NAME_HE: Record<string, string> = { Intro: 'פתיחה', Head: 'נושא', Walk: 'בס מהלך', Blues: 'בלוז', Stops: 'עצירות', Swing: 'סווינג', 'Last A': 'A אחרון', Tag: 'טאג', End: 'סיום', Interlude: 'מעבר', Bridge: 'גשר', Solo: 'סולו', Vamp: 'וואמפ', Outro: 'סיום' };
@@ -37,7 +38,7 @@ export function RoadMapStrip({ drill, beat, bpm, lang }: { drill: Drill; beat: n
   const cue = next ? `${nameOf(next.name, lang)}${sectionCue(sections[next.section], lang) ? ` — ${sectionCue(sections[next.section], lang)}` : ''}` : null;
   const he = lang === 'he';
   return (
-    <figure className="roadmap" data-roadmap={spans.length} aria-label={he ? 'מפת הדרך של השיר' : 'Road map of the tune'}>
+    <figure className={`roadmap ${TF_KEEP}`} data-roadmap={spans.length} aria-label={he ? 'מפת הדרך של השיר' : 'Road map of the tune'}>
       <div className="rm-strip" dir="ltr">
         {spans.map((s, i) => (
           <div key={i} className={`rm-sec k-${s.kind} ${i === cur ? 'now' : i < cur ? 'past' : ''}`} style={{ flexGrow: s.bars }} data-rm-section={i}>

@@ -98,7 +98,8 @@ describe('2b. "not played" reads apart from a played half note by shape, not col
   it('the hollow ring of a written note not played is dashed on the score and in its legend, as on the drills staff', () => {
     const sv = src('src/ui/ScoreView.tsx');
     expect(sv).toMatch(/stroke="#d6337a" strokeWidth=\{1\.5\} strokeDasharray=\{`\$\{\(h\.sp \* 0\.3\)/);
-    expect(sv).toMatch(/strokeDasharray=\{stroke \? '2\.2 1\.8' : undefined\}/);
+    // (the legend is the one marks legend, DrillTake's MarkLegend — design harvest A4: ScoreView's own legend is gone)
+    expect(sv).not.toMatch(/ScoreLegend/);
     expect(src('src/feedback.css')).toMatch(/\.mk\.missed \.mk-head \{[^}]*stroke-dasharray/);
   });
 });

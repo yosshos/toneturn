@@ -833,19 +833,22 @@
     width: 36px;
     height: 36px;
   }
-  :root:root .drills-screen[data-drills='run'] > .drill-run > .k-legend {
-    gap: 0 var(--space-5);
-    margin-top: 0;
-    font-size: var(--fs-xs);
-    line-height: 1.25;
-  }
   /* (and the page's own bottom padding, as the piece coach's take gives it back) */
   :root:root .app:has(> .drills-screen[data-drills='run'] > .drill-run > .take-staff[data-review='1']) {
     padding-bottom: calc(var(--space-1) + env(safe-area-inset-bottom));
   }
-  :root:root .drills-screen[data-drills='run'] > .drill-run > .k-legend > .k-legend-t {
-    width: auto;
-    margin-inline-end: var(--space-2);
+  /* the take frame (kit.css .k-tf, design harvest 2026-12-21): while a take plays the header and the chrome step aside and the
+     staff takes the height they leave — the page is the viewport, the score box grows into it */
+  :root:root[data-taking] .app:has(> .drills-screen[data-drills='run'] > .drill-run > .take-staff) {
+    height: 100dvh;
+  }
+  :root:root[data-taking] .drills-screen[data-drills='run']:has(> .drill-run > .take-staff),
+  :root:root[data-taking] .drills-screen[data-drills='run'] > .drill-run:has(> .take-staff) {
+    flex: 1 1 auto;
+  }
+  :root:root[data-taking] .drills-screen[data-drills='run'] > .drill-run > .take-staff:not([data-review]) > .score-view {
+    flex: 1 1 auto;
+    max-height: none;
   }
 }
 /* the input line ("Microphone (no keyboard connected) · Connect a keyboard") is centred in the take: it never grows
@@ -1195,4 +1198,11 @@ html[data-motion='reduced'] .stage-strip .ss-fill { transition: none; }
   :root:root .drill-run .coach-bar .coach-btns :is(.icon-btn, .k-ib) { width: 36px; min-width: 36px; }
   /* the longest take label ("Connect MIDI") beside About and x: 246 px in a 236 px strip pushed the x past its edge */
   :root:root .coach-bar .coach-btns .k-take-sm { padding-inline: 10px; gap: 5px; }
+}
+/* the hands-free toast in a drill (design harvest item 5): a row of its own under the take line, never over the staff's ink
+   (a drill's line is up to two lines; the staff box has no empty room at its top as the piece coach's has) — it keeps its
+   place through the next take's count-in, so nothing moves when that take starts */
+:root:root .drill-run > .k-toast {
+  position: static;
+  margin-block: var(--space-1);
 }

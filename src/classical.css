@@ -116,12 +116,7 @@
 .pc-striprow { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 12px; min-width: 0; margin: 2px 0 4px; }
 .pc-striprow > .cl-stages { margin: 0; }
 .pc-striprow > .pc-rep-in { margin: 0; text-align: end; white-space: nowrap; }
-/* 2026-12-09 the piece's progress as ONE thin strip (owner: no tick forest, no second meter): the playable share in a
-   light tone, this take's passage in the accent, inside the same 6 px bar */
-.pc-prog { position: relative; height: 6px; margin-bottom: 4px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--ink) 10%, transparent); }
-.pc-prog > i { position: absolute; top: 0; bottom: 0; }
-.pc-prog-fill { left: 0; background: color-mix(in srgb, var(--c2-acc) 35%, var(--card)); }
-.pc-prog-now { min-width: 6px; border-radius: 3px; background: var(--c2-acc); }
+/* 2026-12-09 the piece's progress as ONE thin strip: the kit's Where since 2026-12-21 (design harvest A7) */
 /* owner 2026-12-13: on-demand Listen in the piece coach (ui/PieceListen.tsx) — one small row in the app's chrome size */
 .pl-row { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0 0 2px; }
 .pl-row .pl-go { flex: none; }

@@ -162,3 +162,15 @@ const RUN_TOK = '[A-Za-z0-9♭♯](?:[A-Za-z0-9♭♯#°ø+/–-]|(?<=\\d)\\.(?=
 const RUN_RE = new RegExp(`(?:(?<![A-Za-z0-9♭♯#°ø+/–%-])[+−](?=\\d))?${RUN_TOK}(?:(?:\\.(?= [A-Z\\d]))? ${RUN_TOK})*%?`, 'g');
 const isoPlainRuns = (he: string): string =>
   he.replace(RUN_RE, (m) => (/[A-Za-z♭♯]/.test(m) || /\d–\d/.test(m) || /^[+−]|%$/.test(m) ? `${FSI}${m}${PDI}` : m));
+
+/**
+ * Hebrew: every tempo ("♩ = 77", "♩ 70+") and number range ("9–12") as a left-to-right isolate, so a right-to-left
+ * sentence never reorders it ("77 = ♩", "12–9"); a screen renders each isolate as <bdi dir="ltr">. (The piece coach's
+ * helper, moved here with keepRanges: the one bidi helper set, design harvest A8 2026-12-21.)
+ */
+export const ltrRuns = (s: string): string => s.replace(/\u2066[^\u2069]*\u2069|♩\s*=?\s*\d+\+?|\d+\s*[–-]\s*\d+/g, (m) => (m.startsWith('\u2066') ? m : `\u2066${m}\u2069`));
+/** A bar range ("2–3", "29–32") never breaks at its dash: a word joiner after each dash between digits (2026-12-09:
+ *  "bars 2–" / "3." on a 320 px phone). Pure. */
+export const keepRanges = <T extends string | null | undefined>(t: T): T => (t ? (t.replace(/(\d)([–-])(?=\d)/g, '$1$2\u2060') as T) : t);
+/** A line for the screen in either language: Hebrew gets its tempos and ranges isolated (ltrRuns), both keep ranges whole. */
+export const bidiLine = (s: string, lang: 'en' | 'he'): string => keepRanges(lang === 'he' ? ltrRuns(s) : s);

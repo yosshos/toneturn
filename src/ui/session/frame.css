@@ -609,16 +609,6 @@ svg.sf-chart text {
   font-weight: 600;
   color: var(--ink-dim);
 }
-.sf-next {
-  margin: 0;
-  font-size: 13.5px;
-  color: var(--ink-soft);
-  padding: 0 2px;
-}
-.sf-next b {
-  font-weight: 600;
-  color: var(--ink);
-}
 
 /* the action bar, pinned */
 .sf-act {

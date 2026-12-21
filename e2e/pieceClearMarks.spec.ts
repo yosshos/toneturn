@@ -34,7 +34,7 @@ for (const lang of ['he', 'en'] as const)
     await key(page, 63);
     await page.waitForTimeout(300);
     await expect.poll(() => onStaff(page)).toBeGreaterThan(0);
-    await expect(page.locator('[data-score-legend]')).toBeVisible();
+    await expect(page.locator('[data-mark-legend]')).toBeVisible();
     await page.screenshot({ path: `docs/mt-shots/pn-clear-1-marks-${lang}-390.png` });
     await page.locator('[data-score-clear]').click();
     await expect.poll(() => onStaff(page)).toBe(0);

@@ -9,7 +9,7 @@
 // Kit only (Sheet, Toggle, Field, Button); no emoji; names of licks and chords in <bdi>.
 
 import { useRef, useState } from 'react';
-import { Button, Row, Rows, Sheet } from './kit';
+import { Button, Row, Rows, Sheet, TF_KEEP } from './kit';
 import { Field, Toggle } from './kit/exercise';
 import { RULE_NAME } from '../engine/improvRules';
 import { RULE_CARDS } from '../engine/ruleCards';
@@ -206,7 +206,7 @@ export function StageRulesBrief({ d, lang, pick, onPick, licks, fixed, opts, sta
   const rules = countingRules(d);
   const lickName = pick?.lick ? licks.find((l) => l.id === pick.lick)?.name[lang] : undefined;
   return (
-    <div data-stage-rules={rules.length}>
+    <div className={TF_KEEP} data-stage-rules={rules.length}>
       {rules.length > 0 && (
         <div className="round-rules">
           <small className="round-rules-label">{RULE_TX.rule[lang]}</small>

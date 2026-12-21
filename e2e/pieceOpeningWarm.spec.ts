@@ -41,17 +41,17 @@ for (const lang of ['he', 'en'] as const)
       w.__toast = [];
       const t0 = performance.now();
       setInterval(() => {
-        const el = document.querySelector('[data-piece-toast] .pc-coach') as HTMLElement | null;
+        const el = document.querySelector('[data-piece-toast] .k-toast-l') as HTMLElement | null;
         const last = w.__toast[w.__toast.length - 1];
         const text = el?.textContent ?? '';
         if (!last || last.text !== text) w.__toast.push({ t: Math.round(performance.now() - t0), text });
       }, 100);
     });
-    const shown = page.locator('[data-piece-toast] .pc-coach').first().waitFor({ timeout: 30_000 });
+    const shown = page.locator('[data-piece-toast] .k-toast-l').first().waitFor({ timeout: 30_000 });
     if (await entry.count()) await entry.getByRole('button').last().click();
     await shown;
     // (one line: no word wraps alone)
-    const h = await page.evaluate(() => (document.querySelector('[data-piece-toast] .pc-coach') as HTMLElement | null)?.getBoundingClientRect().height ?? 0);
+    const h = await page.evaluate(() => (document.querySelector('[data-piece-toast] .k-toast-l') as HTMLElement | null)?.getBoundingClientRect().height ?? 0);
     expect(h, 'the opening line is one line').toBeGreaterThan(0);
     expect(h, 'the opening line is one line').toBeLessThanOrEqual(34);
     await page.screenshot({ path: `docs/mt-shots/open-warm-start-${lang}-390.png` });

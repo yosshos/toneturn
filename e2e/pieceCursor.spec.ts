@@ -154,7 +154,7 @@ test('slowly, no tempo (wait mode): a wrong key is named and marked', async ({ p
     }
   });
   // owner 2026-12-04: one short line, the count only — the staff shows which note (the full line goes to the server row)
-  await expect(page.locator('.pc-coach').first()).toContainText('צליל שגוי אחד — שוב.');
+  await expect(page.locator(':is(.k-toast-l, .pc-coach)').first()).toContainText('צליל שגוי אחד — שוב.');
   await expect(page.locator('[data-piece-issue]')).toHaveCount(0);
   const pink = await page.evaluate(() => [...document.querySelectorAll('[data-score] svg *')].some((e) => (e.getAttribute('fill') ?? '').toLowerCase() === '#d6337a' || (e.getAttribute('style') ?? '').toLowerCase().includes('#d6337a')));
   expect(pink).toBe(true);
@@ -310,7 +310,7 @@ test('hands-free: Pause holds the next count-in, Resume (Space) counts in, Esc p
   await playPassage(page);
   await expect(page.locator('[data-piece-next]')).toBeVisible({ timeout: 5000 });
   // the one line after the take is on screen (never empty)
-  await expect(page.locator('.pc-coach')).not.toHaveText('');
+  await expect(page.locator(':is(.k-toast-l, .pc-coach)')).not.toHaveText('');
   await page.locator('[data-piece-pause]').click();
   await expect(page.locator('[data-piece-paused]')).toBeVisible();
   await expect(page.locator('[data-drill-play]')).toHaveCount(0);

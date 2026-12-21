@@ -7,7 +7,7 @@
 import type { ReactNode } from 'react';
 import { TitleText } from './BidiText';
 import { ComposerPortrait } from './ComposerPortrait';
-import { Button, Card, Row, Rows } from './kit';
+import { Button, NextCard } from './kit';
 import { levelWord } from './RepShelf';
 import { TECHNIQUE_NAME, type Bi } from '../engine/library/schema';
 import type { NextWhy } from '../engine/piece/whatNext';
@@ -45,35 +45,31 @@ export function nextWhyText(w: NextWhy, lang: Lang): string {
 /** "What next": 2–3 library picks at the learner's level or one step up, each with why it fits (the celebration and the
  *  learned page share it). */
 export function PieceNextCard({ next, lang, onOpen }: { next: PieceDoneNext[]; lang: Lang; onOpen: (libId: string) => void }) {
-  if (!next.length) return null;
   const he = lang === 'he';
+  // the kit's NextCard (design harvest A9, 2026-12-21): the same "what next, and why it fits" every debrief shows
   return (
-    <Card flush title={he ? 'מה הלאה' : 'What next'} caption={he ? 'ברמה שלכם או צעד אחד מעל' : 'At your level or one step up'} className="pd-next" data-piece-next={next.length}>
-      <Rows>
-        {next.map((n) => (
-          <Row
-            key={n.id}
-            icon={<ComposerPortrait k={n.composerKey} size={40} />}
-            name={
-              <span dir="auto">
-                <TitleText text={n.title[lang]} />
-              </span>
-            }
-            hint={
-              <>
-                <Name text={surname(n.composer[lang])} /> · {levelWord(n.level, lang)}
-                <span className="rs-fills" data-piece-next-why={n.id}>
-                  {nextWhyText(n.why, lang)}
-                </span>
-              </>
-            }
-            onClick={() => onOpen(n.id)}
-            className="lb-row"
-            data-piece-next-pick={n.id}
-          />
-        ))}
-      </Rows>
-    </Card>
+    <NextCard
+      lang={lang}
+      caption={he ? 'ברמה שלכם או צעד אחד מעל' : 'At your level or one step up'}
+      className="pd-next"
+      data-piece-next={next.length}
+      items={next.map((n) => ({
+        id: n.id,
+        icon: <ComposerPortrait k={n.composerKey} size={40} />,
+        name: (
+          <span dir="auto">
+            <TitleText text={n.title[lang]} />
+          </span>
+        ),
+        meta: (
+          <>
+            <Name text={surname(n.composer[lang])} /> · {levelWord(n.level, lang)}
+          </>
+        ),
+        why: nextWhyText(n.why, lang),
+        onClick: () => onOpen(n.id),
+      }))}
+    />
   );
 }
 

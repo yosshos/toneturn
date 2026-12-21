@@ -887,10 +887,6 @@ html[data-motion='reduced'] .award-toast {
   .lesson .tuner {
     width: min(280px, 80vw, 30vh);
   }
-  .lesson .aid-chip {
-    font-size: 0.75rem;
-    padding: 2px 10px;
-  }
   /* The neck scrolls sideways already: size it by height, width follows the drawing. */
   .lesson .neck {
     height: clamp(110px, 24vh, 300px);
@@ -1618,16 +1614,9 @@ button.chip.on {
 .pieces .pc-tag .k-chip { height: 28px; font-size: 13px; }
 .pieces .pc-field { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 10px 0; }
 .pc-practice { display: flex; flex-direction: column; gap: 8px; }
-/* 2026-12-08 (balanced): the reason line and its one choice */
-/* 2026-12-09 (owner: "After one run" broke into two lines beside the reason): the reason takes the room left beside its
-   one choice (a kit Button, never wrapping); under ~10em left, the choice moves to its own row instead */
-.pc-why { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 2px; }
-.pc-why .field-hint { margin: 0; flex: 1 1 10em; min-width: 0; max-width: 36em; }
-.pc-why > .k-btn { flex: none; margin-inline-start: auto; }
+/* 2026-12-08 (balanced): the reason line and its one choice — the kit's Reason since 2026-12-21 (design harvest A6) */
 /* owner 2026-12-10: the announced challenge take (the drills' tempo-bar chip, same look) */
 .pc-chal { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--purple); color: var(--paper); font-weight: 600; white-space: nowrap; }
-/* wide: the choice right after the reason, not across the screen */
-@media (min-width: 900px) { .pc-why .field-hint { flex: 0 1 auto; } .pc-why > .k-btn { margin-inline-start: 0; } }
 /* 2026-12-09: what opens the next part / raises the run tempo — one quiet line in the reason line's own style (one
    hint style on the take screen), wraps at spaces rather than cuts */
 .pc-gate { margin: 0; overflow-wrap: break-word; }
@@ -1672,7 +1661,6 @@ button.chip.on {
 .set-card .pm-status { justify-content: flex-start; margin-block: 6px; }
 .set-card .pm-legend { align-items: flex-start; margin-block: 6px; }
 /* the why line may take two lines (never cut mid-word at 390 px) */
-:root:root .pd-next .lb-row .k-row-tx small .rs-fills { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 /* owner 2026-12-04: the rest prompt — a small question that holds the session; the end-of-session debrief */
 .pc-rest-back { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(20, 12, 40, 0.32); }
 .pc-rest { min-width: 240px; max-width: 320px; padding: 16px 18px; border-radius: 14px; background: var(--card, #fff); color: var(--ink, #1e1033); box-shadow: 0 10px 30px rgba(20, 12, 40, 0.25); }
@@ -2216,10 +2204,12 @@ html[data-motion='reduced'] .score-view [data-cue='1'] > .vf-notehead, html[data
    line (what + tempo) and a compact Pause button on that line's end steps aside: the header, the stage strip, the
    progress strip, the reason, the hint, the issue, the touch lines, the condition line, the listen row. An allow-list, so
    a line added above the score later cannot take room from it. Everything comes back with the result, a Pause or the end.
-   The same fit at 900 px and wider: the page is the viewport while a take plays. */
-html[data-taking] .pc-practice.pc-fit > :not(.score-view):not(.pc-take):not(.pc-pausebar):not(.pc-tab):not(.pc-rest-back):not(.pc-task):not(.wait-mode):not(.mark-legend):not(.score-clear-row):not(.pc-paused):not(.pl-over):not(.pc-toast):not(.pc-gate-slot:not(:empty)) { display: none; }
+   The same fit at 900 px and wider: the page is the viewport while a take plays.
+   2026-12-21 (design harvest A1): the allow-list is the kit's take frame (kit.css .k-tf, ui/kit TF / TF_KEEP), one rule for
+   every take screen; this screen marks what it keeps (k-tf-keep). An empty timing-check slot is no row. */
+.pc-gate-slot:empty { display: none; }
 /* the marks legend: the marks of a wait pass are on the staff, so its legend stays; a timed take's last marks are off it */
-html[data-taking] .pc-practice.pc-fit:not(:has(> .wait-mode)) > .mark-legend { display: none; }
+html[data-taking] .pc-practice.pc-fit:not(:has(> .wait-mode)) > .k-legend-1 { display: none; }
 /* owner 2026-12-18: Listen and Clear stay inside the take frame WITHOUT taking height from the score (it keeps >= 85 %): the tools row
    (ScoreView score-clear-row) floats over the score's bottom edge as two small pills at the corners — its own 22 px and the frame's
    gap pulled back by a negative margin, so the layout is what it was without it */
@@ -2230,14 +2220,13 @@ html[data-taking] .app:has(> .pc-practice.pc-fit) { padding-top: 4px; padding-bo
 html[data-taking] .pc-practice.pc-fit { position: relative; gap: 4px; height: calc(100dvh - 6px - env(safe-area-inset-bottom)); box-sizing: border-box; overflow: clip; }
 html[data-taking] .pc-practice.pc-fit .pc-take .k-take { min-height: 40px; }
 /* the compact line: what + tempo on one row, the Pause pill on the end of that same row */
-html[data-taking] .pc-practice.pc-fit > .pc-task { flex-wrap: nowrap; justify-content: flex-start; align-items: center; gap: 8px; min-height: 28px; padding-inline-end: 92px; font-size: 0.86em; line-height: 1.2; overflow: hidden; }
+/* (the line itself is the kit's TakeLine; here: room for the Pause pill that floats on its end, and its chips step aside) */
+html[data-taking] .pc-practice.pc-fit > .pc-task { padding-inline-end: 92px; overflow: hidden; }
 html[data-taking] .pc-practice.pc-fit > .pc-task > :not(b):not(span) { display: none; }
-html[data-taking] .pc-practice.pc-fit > .pc-task > b { flex: 0 4 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html[data-taking] .pc-practice.pc-fit > .pc-task > span { flex: 0 0 auto; max-width: none; overflow: visible; }
 html[data-taking] .pc-practice.pc-fit > .pc-pausebar { position: absolute; inset-block-start: 0; inset-inline-end: 0; z-index: 2; }
 /* the Pause pill floats over the top corner: the timing check's title (it is the first line of the slot) keeps clear of it */
 html[data-taking] .pc-practice.pc-fit .pc-gate-slot .lc-title { padding-inline-end: 6rem; }
-html[data-taking] .pc-practice.pc-fit > .pc-pausebar .k-btn { flex: 0 0 auto; min-height: 28px; height: 28px; padding: 2px 12px; font-size: 0.9em; }
 html[data-taking] .pc-practice.pc-fit > .wait-mode .pc-coach { margin: 0; padding: 6px 10px; }
 /* owner 2026-12-18 ("Resume makes the whole top banner shrink at once, so the score jumps"): the paused screen KEEPS the take frame
    (Pieces holds html[data-taking] from Pause until the next take takes it over). Nothing moves: Resume / End session sit in the
@@ -2283,14 +2272,10 @@ html[data-taking] .pc-practice.pc-fit > .pc-task:has(.own-reset) .pc-top-tempo s
    floats over the score's top edge (no height of its own, the score never moves), one short line, with the bar-compare and
    Next beside it while the result waits, gone with the next take; the failsafe fades it if the gap runs long. The one-time timing
    check card (.pc-gate-slot) is a question, so it keeps its place when there is one. */
-html[data-taking] .pc-practice.pc-fit > .pc-toast { position: absolute; inset-block-start: 29px; inset-inline: 8px; z-index: 4; display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; pointer-events: none; animation: pc-toast-out 0.3s ease 12s forwards; }
-html[data-taking] .pc-practice.pc-fit > .pc-toast > * { pointer-events: auto; flex: none; background: var(--card, #fff); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16), 0 0 0 1px var(--line, rgba(0, 0, 0, 0.12)); }
-html[data-taking] .pc-practice.pc-fit > .pc-toast > .pc-coach { flex: 0 1 auto; min-width: 0; margin: 0; padding: 4px 12px; border-radius: 14px; font-size: 0.88em; line-height: 1.25; text-align: center; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; pointer-events: none; }
-html[data-taking] .pc-practice.pc-fit > .pc-toast .btn, html[data-taking] .pc-practice.pc-fit > .pc-toast .k-btn { min-height: 26px; padding-block: 0; border-radius: 999px; font-size: 0.86em; white-space: nowrap; }
-html[data-taking] .pc-practice.pc-fit > .pc-toast > .bar-compare { display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 10px; border: 0; border-radius: 999px; font: inherit; font-size: 0.86em; font-weight: 700; color: var(--ink); text-decoration: none; white-space: nowrap; }
-@media (max-width: 480px) { html[data-taking] .pc-practice.pc-fit > .pc-toast .pc-next-t { display: none; } }
-@keyframes pc-toast-out { to { opacity: 0; visibility: hidden; } }
-@media (prefers-reduced-motion: reduce) { html[data-taking] .pc-practice.pc-fit > .pc-toast { animation-duration: 0.01s; } }
+/* (the toast itself is the kit's Toast, 2026-12-21; here: its place under this screen's line, and the bar-compare in it) */
+.pc-practice.pc-fit { --k-toast-top: 29px; }
+.k-toast > .bar-compare { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 28px; padding: 0 var(--space-5); border: 0; border-radius: var(--radius-pill); font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-bold); color: var(--ink); text-decoration: none; white-space: nowrap; }
+@media (max-width: 480px) { .k-toast .pc-next-t { display: none; } }
 @media (min-width: 900px) {
   html[data-taking] .pc-practice.pc-fit { height: calc(100dvh - 6px); }
   html[data-taking] .pc-practice.pc-fit > * { flex: none; min-width: 0; }
@@ -2363,3 +2348,5 @@ html[data-taking] .pc-practice.pc-fit > .pc-toast > .bar-compare { display: inli
 .lesson .block-btn:disabled { opacity: 0.45; }
 /* Explain more under the miss line: the kit's small ghost button at text height */
 :root:root main.lesson .feedback .ai-link { justify-self: center; height: auto; min-height: 0; padding-block: var(--space-1); }
+/* the lesson's aid line (design harvest frame 9): the kit's reason line, centred under the prompt */
+:root:root .lesson .lesson-aid { justify-content: center; text-align: center; }

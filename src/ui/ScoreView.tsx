@@ -1195,34 +1195,6 @@ export function headCentre(geo: ScoreGeometry, piece: Piece, i: number): { x: nu
   return { x: h.x, y: h.top + ((topStep - (sp.octave * 7 + STEP[sp.letter])) * h.sp) / 2, sp: h.sp, top: h.top, bass: h.bass };
 }
 
-/** A small legend for the piece's score: what each colour and shape means. */
-export function ScoreLegend({ lang }: { lang: 'he' | 'en' }) {
-  const he = lang === 'he';
-  const head = (fill: string, stroke?: string) => (
-    <svg viewBox="0 0 16 12" width="16" height="12" aria-hidden="true">
-      <ellipse cx="8" cy="6" rx="6" ry="4" transform="rotate(-20 8 6)" fill={fill} stroke={stroke ?? 'none'} strokeWidth={stroke ? 1.6 : 0} strokeDasharray={stroke ? '2.2 1.8' : undefined} />
-    </svg>
-  );
-  const items: [ReactElement, string][] = [
-    [head('#0b7a6d'), he ? 'נכון' : 'Right'],
-    [head('#c25a12'), he ? 'מוקדם' : 'Early'],
-    [head('#6d28d9'), he ? 'מאוחר' : 'Late'],
-    [head('#fff', '#d6337a'), he ? 'לא ניגנתם' : 'Not played'],
-    // 2026-12-09: a short label, so the legend is one line on a phone ("You played (wrong)" wrapped alone to a second line)
-    [head('#d6337a'), he ? 'תו שגוי' : 'Wrong note'],
-  ];
-  return (
-    <p className="mark-legend" data-score-legend="1">
-      {items.map(([icon, label]) => (
-        <span key={label} className="ml-item">
-          {icon}
-          {label}
-        </span>
-      ))}
-    </p>
-  );
-}
-
 /** One octave-shift line over (8va, 15ma) or under (8vb, 15mb) its notes, clear of their heads; the end hook only where
  *  the line really stops (not where a system cuts it); a line running on from the system before is written "(8va)"
  *  as the edition writes its continuation. Returns the vertical extent it drew (null: nothing drawn), so the system

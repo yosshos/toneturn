@@ -16,7 +16,8 @@ import { hintFor, isDrumMode, isMidiMode, METER_BARS, meterBars, noteLabel, onIn
 import { yin } from '../engine/yin';
 import { openCapture, registerCheckCapture, stopStream } from '../speech/mic';
 import { midi } from '../speech/midi';
-import { Icon } from './icons';
+import { Icon } from './icons';
+import { TF_KEEP } from './kit';
 
 type Lang = 'en' | 'he';
 
@@ -421,7 +422,7 @@ export function InputWatchdog({ lang, mode, arm }: { lang: Lang; mode: InputChec
   }, [arm?.start, arm?.due]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!show) return null;
   return (
-    <div className="input-watchdog" role="status" aria-live="polite" data-input-watchdog={mode}>
+    <div className={`input-watchdog ${TF_KEEP}`} role="status" aria-live="polite" data-input-watchdog={mode}>
       <span className="ic-led warn" aria-hidden="true" />
       <b>{tx.notHeard}</b>
       <a className="ic-link" href={settingsHref(mode)}>

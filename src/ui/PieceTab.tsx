@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import type { Piece } from '../engine/piece/score';
 import { tabLines } from '../engine/piece/tab';
 import { TabLine } from './NoteViews';
+import { TF_KEEP } from './kit';
 
 const KEY = 'tt.piece.tab';
 const shown = () => {
@@ -30,7 +31,7 @@ export function PieceTab({ piece, from, to, lang }: { piece: Piece; from: number
     }
   };
   return (
-    <div className="pc-tab" data-piece-tab={on ? lines.length : 0}>
+    <div className={`pc-tab ${TF_KEEP}`} data-piece-tab={on ? lines.length : 0}>
       <button className="link" onClick={toggle} aria-pressed={on} data-piece-tab-toggle="1">
         {on ? (lang === 'he' ? 'להסתיר את הטאב' : 'Hide tab') : lang === 'he' ? 'להציג טאב' : 'Show tab'}
       </button>

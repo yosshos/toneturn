@@ -8,7 +8,7 @@ import { deltaOf, effortLine, footLine, frameHeadline, graphStart, type Bi, type
 import { BRIEF_ARM_MS } from '../TaskBrief';
 import { useAnyNote } from '../anyNote';
 import { Icon, type IconKey } from '../icons';
-import { Segmented } from '../kit';
+import { NextCard, Segmented } from '../kit';
 import { graphTitle, SessionStrips } from './SessionGraph';
 import { Goals } from './Goals';
 import { Lead } from './Lead';
@@ -217,11 +217,16 @@ export function SessionFrame({ mode, frame: f, lang, onBack, onStart, onDone, pr
             ))}
           </div>
         )}
+        {/* "What next" (design harvest A9): the kit's card, as the piece coach's done page — the line's head ("Next time",
+            "Next review") is its title, the rest its row */}
         {mode === 'exit' && nx && (
-          <p className="sf-next" data-sf-next="1">
-            <b>{nxi > 0 ? nx.slice(0, nxi + 1) : ''}</b>
-            <HeText text={nxi > 0 ? nx.slice(nxi + 1) : nx} lang={lang} values />
-          </p>
+          <NextCard
+            className="sf-next"
+            lang={lang}
+            title={nxi > 0 ? nx.slice(0, nxi) : undefined}
+            items={[{ id: 'next', name: <HeText text={(nxi > 0 ? nx.slice(nxi + 1) : nx).trim()} lang={lang} values /> }]}
+            data-sf-next="1"
+          />
         )}
         {extra}
         {mode === 'exit' && details && (

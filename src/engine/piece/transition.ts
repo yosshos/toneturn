@@ -5,7 +5,7 @@
 
 import { composeTake } from '../../speech/takeSpeech';
 import { takeFeedbackParts } from './feedback';
-import { ltrRuns } from './summary';
+import { ltrRuns } from '../drills/isoLatin';
 
 export interface TransitionIn {
   lang: 'en' | 'he';

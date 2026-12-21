@@ -32,23 +32,56 @@ describe('the take screen is the frame from its first render to its end', () => 
   });
 });
 
-/** The allow-list of the take frame: what may stay above / over the score (path.css, the rule that hides the rest). */
+/** Design harvest 2026-12-21: ONE take frame for every module — the kit's rule (kit.css .k-tf) hides a frame's children while a
+ *  take plays, except the music (the shared renderers), the take line, the one-line legend, the toast and what a screen keeps
+ *  (k-tf-keep). The piece coach's own allow-list (path.css) is gone. */
+const kit = src('src/kit.css');
 const allowList = (): string[] => {
-  const rule = css.split(/\r?\n/).find((l) => l.startsWith('html[data-taking] .pc-practice.pc-fit > :not('))!;
-  return [...rule.matchAll(/:not\(\.([a-z-]+)(?::not\(:empty\))?\)/g)].map((m) => m[1]).sort();
+  const rule = kit.split(/\r?\n/).find((l) => l.startsWith('html[data-taking] .k-tf > :not('))!;
+  return [...rule.matchAll(/:not\(\.([a-z0-9-]+)\)/g)].map((m) => m[1]).sort();
 };
-describe('the frame\'s allow-list: the compact row, the score, the toast', () => {
-  it('lists exactly the compact row (task line, Pause / Resume, Clear + Listen pills), the score, the take control and the toast', () => {
-    expect(allowList()).toEqual(['mark-legend', 'pc-gate-slot', 'pc-paused', 'pc-pausebar', 'pc-rest-back', 'pc-tab', 'pc-take', 'pc-task', 'pc-toast', 'pl-over', 'score-clear-row', 'score-view', 'wait-mode'].sort());
+describe('the frame\'s allow-list: the take line, the music, the toast', () => {
+  it('the kit rule lists the take line, the shared renderers, the one-line legend, the toast and the kept parts', () => {
+    expect(allowList()).toEqual(['chord-chart', 'drill-staff', 'ear-card', 'fs-rhythm', 'k-legend-1', 'k-take-line', 'k-tf-keep', 'k-toast', 'score-clear-row', 'score-view', 'symbols-view', 'take-staff', 'vl-score', 'wait-mode'].sort());
   });
-  it('the stage strip, progress strip, stage line, reason, hint, issue, touch lines and tempo row are not on it', () => {
-    for (const c of ['pc-striprow', 'pc-prog', 'pc-stage-last', 'pc-why', 'pc-gate', 'pc-issue', 'cl-focus', 'touch-lines', 'pc-coach-row', 'pl-line', 'pc-own', 'field-hint']) expect(allowList(), c).not.toContain(c);
+  it('no second layer: the piece coach\'s own allow-list rule is gone', () => {
+    expect(css).not.toMatch(/html\[data-taking\] \.pc-practice\.pc-fit > :not\(/);
   });
-  it('the tempo stepper shows on the paused float only, and the result is a floating toast with no height of its own', () => {
+  it('the piece screen is a frame and keeps exactly its compact row, its take block, the paused slot and the toast', () => {
+    expect(pieces).toMatch(/pc-practice\$\{task && drill && !summary && !doneNow \? ` pc-fit \$\{TF\}` : ''\}/);
+    for (const c of ['pc-pausebar', 'pc-gate-slot', 'pc-take', 'pc-rest-back', 'pc-paused pc-paused-slot', 'pc-paused field-hint', 'pc-task', 'pc-toast']) expect(pieces, c).toMatch(new RegExp(`className=\\{\`${c} \\$\\{TF_KEEP\\}`));
+    expect(pieces).toMatch(/pl-over \$\{TF_KEEP\}/);
+    expect(src('src/ui/PieceTab.tsx')).toMatch(/pc-tab \$\{TF_KEEP\}/);
+  });
+  it('the stage strip, progress strip, stage line, reason, hint, issue, touch lines and tempo row are not kept', () => {
+    for (const c of ['pc-striprow', 'pc-prog', 'pc-stage-last', 'pc-why', 'pc-gate', 'pc-issue', 'cl-focus', 'touch-lines', 'pc-coach-row', 'pc-own', 'field-hint']) {
+      expect(allowList(), c).not.toContain(c);
+      expect(pieces, c).not.toMatch(new RegExp(`className=\\{?["\`]${c} \\$\\{TF_KEEP`));
+    }
+  });
+  it('the tempo stepper shows on the paused float only, and the result is the kit toast (no height of its own)', () => {
     expect(css).toMatch(/\.pc-practice\.pc-fit > \.pl-over:not\(\.pl-paused\) > \.pc-own \{ display: none; \}/);
-    expect(css).toMatch(/\.pc-practice\.pc-fit > \.pc-toast \{ position: absolute;/);
-    expect(pieces).toMatch(/className="pc-toast"/);
+    expect(kit).toMatch(/:root:root \.k-toast \{ position: absolute;/);
+    expect(pieces).toMatch(/<Toast[\s\S]{0,80}className=\{`pc-toast/);
     expect(pieces).not.toMatch(/pc-coach-row/);
+  });
+});
+
+describe('drills: the same frame', () => {
+  const drills = src('src/ui/Drills.tsx');
+  const take = src('src/ui/DrillTake.tsx');
+  it('the run screen and each run are frames; the take block keeps itself and draws the line with Pause', () => {
+    expect(drills).toMatch(/<main className=\{`drills-screen \$\{TF\}`\} data-drills="run"/);
+    expect(drills).toMatch(/drill-run \$\{TF\} \$\{TF_KEEP\}/);
+    expect(take).toMatch(/className=\{`drill-take \$\{TF\} \$\{TF_KEEP\}`\}/);
+    expect(take).toMatch(/line && \(phase !== 'ready' \|\| paused\) && <TakeLine/);
+    expect(kit).toMatch(/html\[data-taking\] \.k-tf > \.k-tf:has\(> \.k-take-line\) \{ display: contents; \}/);
+  });
+  it('Pause stops the take ungraded (abort, no onDone) and holds the frame; nothing starts by itself while paused', () => {
+    expect(take).toMatch(/const pauseTake = \(\) => \{\s*setPaused\(true\);\s*ac\.current\?\.abort\(\);/);
+    expect(take).toMatch(/useEffect\(\(\) => \(paused \? holdTaking\(\) : undefined\), \[paused\]\)/);
+    expect(take).toMatch(/const autoGo = autoStart && !paused/);
+    expect(take).toMatch(/held: hold \|\| paused/);
   });
 });
 

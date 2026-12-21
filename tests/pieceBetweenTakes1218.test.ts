@@ -185,10 +185,10 @@ describe('Listen and Clear are reachable in the take frame', () => {
     expect(sv).toMatch(/<ClearMarksButton lang=\{lang\} onClick=\{clearHere\} idle=\{!marksShown\} \/>/);
   });
   it('the take frame no longer hides the tools row (only the marks legend of a timed take)', () => {
-    expect(path).toMatch(/html\[data-taking\] \.pc-practice\.pc-fit:not\(:has\(> \.wait-mode\)\) > \.mark-legend \{ display: none; \}/);
+    expect(path).toMatch(/html\[data-taking\] \.pc-practice\.pc-fit:not\(:has\(> \.wait-mode\)\) > \.k-legend-1 \{ display: none; \}/);
     expect(path).not.toMatch(/:is\(\.mark-legend, \.score-clear-row\)/);
     // allow-listed in the frame, shown there even when idle; hidden outside it while idle (the ready screen keeps its height)
-    expect(path).toMatch(/:not\(\.score-clear-row\)/);
+    expect(readFileSync('src/kit.css', 'utf8')).toMatch(/:not\(\.score-clear-row\)/);
     expect(fb).toMatch(/html\[data-taking\] \.score-clear-row\.is-idle \{ display: flex; \}/);
     expect(fb).toMatch(/\.score-clear-row\.is-idle \{ display: none; \}/);
   });
