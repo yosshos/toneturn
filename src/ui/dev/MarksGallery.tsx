@@ -19,7 +19,8 @@ import { ladderDrill, type Stage } from '../../engine/reading/ladder';
 import { K_READ_LEVEL } from '../../engine/reading/phraseMarks';
 import { libraryItem, loadLibraryPiece } from '../../content/classicalLibrary';
 import { TakeStaff } from '../TakeStaff';
-import { ScoreLegend, ScoreView } from '../ScoreView';
+import { ScoreView } from '../ScoreView';
+import { MarkLegend } from '../DrillTake';
 import { catalog } from '../../engine/drills/generate';
 import { analyzeTake, expTimeMs } from '../../engine/drills/analyze';
 import { shownResult, spotLine, spotWhy, takeSpots } from '../../engine/drills/takeSpots';
@@ -150,7 +151,7 @@ export function MarksGallery() {
         <div className="pc-practice" style={{ display: 'grid', gap: 8 }}>
           <h2 style={{ margin: 0, fontSize: 17 }}>{piece.title}</h2>
           <ScoreView piece={piece} from={Number(q.get('from') ?? 3)} to={Number(q.get('to') ?? 3)} cursorBeat={null} activeBar={null} marks={waitMarks(piece, Number(q.get('from') ?? 3), Number(q.get('to') ?? 3))} lang={lang} />
-          <ScoreLegend lang={lang} />
+          <MarkLegend lang={lang} />
         </div>
       )}
       {part === 'piece' && piece && (

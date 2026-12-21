@@ -634,6 +634,51 @@ button:where(.k-tap) { appearance: none; -webkit-appearance: none; margin: 0; pa
 :root:root .k-legend-i { display: inline-flex; align-items: center; gap: var(--space-3); }
 :root:root .k-legend-m { display: inline-flex; flex: none; }
 :root:root .k-swatch { display: inline-block; width: 10px; height: 10px; border-radius: var(--radius-xs); background: var(--k-sw, var(--line-strong)); }
+/* Legend, one line (the piece coach's marks legend, harvest A4): no title, small words, centred under the staff */
+:root:root .k-legend-1 { justify-content: center; gap: var(--space-2) var(--space-6); margin: 0; font-size: var(--fs-xs); line-height: var(--lh-tight); }
+:root:root .k-legend-1 .k-legend-i { gap: var(--space-2); white-space: nowrap; }
+
+/* The take frame (harvest A1, owner 2026-12-21; was the piece coach's own .pc-practice.pc-fit allow-list in path.css): while a
+   take plays (html[data-taking], ui/takeFrame.ts) a frame's children step aside, except the music (the shared renderers:
+   ScoreView, TakeStaff, the chord chart, the tab, the voice-leading and symbols views, the ear card, the drum score, the
+   live lead sheet, the keys diagram, the ear and name modes, the sung staff: no instrument assumed), the take line, the
+   one-line legend, the toast and what the screen keeps (k-tf-keep: its take block, a nested frame) */
+html[data-taking] .k-tf { position: relative; display: flex; flex-direction: column; }
+/* a take block that draws its own line (DrillTake) lends it to the frame around it: the line is the frame's first row */
+html[data-taking] .k-tf > .k-tf:has(> .k-take-line) { display: contents; }
+html[data-taking] .k-tf > .k-tf:has(> .k-take-line) > .k-take-line { order: -1; }
+html[data-taking] .k-tf > :not(.k-tf-keep):not(.score-view):not(.take-staff):not(.chord-chart):not(.drill-staff):not(.vl-score):not(.symbols-view):not(.ear-card):not(.fs-rhythm):not(.drum-score):not(.tx-live):not(.keys-diagram):not(.kd-legend):not(.mode-ear):not(.name-mode):not(.sung-staff):not(.score-clear-row):not(.wait-mode):not(.k-take-line):not(.k-legend-1):not(.k-toast) { display: none; }
+/* TakeLine: what · tempo, and the Pause / Resume toggle at the line's end — one row of about 28 px */
+:root:root .k-take-line { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--space-4); min-width: 0; min-height: 28px; margin: 0; font-size: var(--fs-md); line-height: var(--lh-tight); white-space: nowrap; color: var(--ink); }
+:root:root .k-take-line > .k-tl-what { flex: 0 4 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: var(--fw-bold); }
+:root:root .k-take-line > .k-tl-tempo { flex: none; font-variant-numeric: tabular-nums; }
+:root:root .k-take-line small { font-size: inherit; color: var(--ink-dim); }
+:root:root .k-tl-sep { flex: none; color: var(--ink-dim); }
+:root:root .k-tl-end { display: inline-flex; flex: none; margin-inline-start: auto; }
+:root:root .k-btn.k-tl-toggle { min-height: 28px; height: 28px; gap: var(--space-2); padding: 0 var(--space-6); border-radius: var(--radius-pill); }
+/* Toast: a take's result floating over the staff's top edge, no height of its own; it fades after a while */
+:root:root .k-toast { position: absolute; inset-block-start: var(--k-toast-top, 34px); inset-inline: var(--space-4); z-index: 4; display: flex; align-items: center; justify-content: center; gap: var(--space-3); margin: 0; pointer-events: none; animation: k-toast-in var(--dur-slow) var(--ease-out) both, k-toast-out 0.3s ease 12s forwards; }
+:root:root .k-toast > * { flex: none; pointer-events: auto; background: var(--card); box-shadow: var(--shadow-pop), 0 0 0 1px var(--line); }
+:root:root .k-toast > .k-toast-l { display: flex; align-items: center; gap: var(--space-3); flex: 0 1 auto; min-width: 0; margin: 0; padding: var(--space-2) var(--space-6); border-radius: var(--radius-xl); font-size: var(--fs-sm); line-height: var(--lh-snug); text-align: center; pointer-events: none; }
+:root:root .k-toast-l > span { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+:root:root .k-toast > .k-btn { min-height: 28px; height: 28px; padding-block: 0; border-radius: var(--radius-pill); white-space: nowrap; }
+@keyframes k-toast-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+/* the failsafe: a gap that runs long fades the toast (it goes with the next take anyway) */
+@keyframes k-toast-out { to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { :root:root .k-toast { animation: k-toast-out 0.01s linear 12s forwards; } }
+
+/* Reason: one quiet hint line, and one small ghost choice at its end (wraps below under 10em) */
+:root:root .k-reason { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-5); row-gap: var(--space-1); min-width: 0; }
+:root:root .k-reason-l { flex: 1 1 10em; min-width: 0; max-width: 36em; margin: 0; font-size: var(--fs-sm); line-height: var(--lh-relaxed); color: var(--ink-soft); }
+:root:root .k-reason > .k-btn { flex: none; margin-inline-start: auto; }
+@media (min-width: 900px) { :root:root .k-reason-l { flex: 0 1 auto; } :root:root .k-reason > .k-btn { margin-inline-start: 0; } }
+/* Where: one thin strip, the share done light, the part now in the accent */
+:root:root .k-where { position: relative; height: 6px; margin: 0 0 var(--space-2); border-radius: var(--radius-pill); overflow: hidden; background: color-mix(in srgb, var(--ink) 10%, transparent); }
+:root:root .k-where > i { position: absolute; top: 0; bottom: 0; }
+:root:root .k-where-done { left: 0; background: color-mix(in srgb, var(--c2-acc) 35%, var(--card)); }
+:root:root .k-where-now { min-width: 6px; border-radius: var(--radius-pill); background: var(--c2-acc); }
+/* What next: each row's why on its own line (two lines at most) */
+:root:root .k-next .k-row-tx small .k-next-why { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; color: var(--c2-acc); font-weight: var(--fw-medium); }
 
 /* FeedbackLine: the one-line feedback card (.feedback): the soft tint, the words in the state's text colour */
 :root:root .k-fb { display: grid; gap: var(--space-1); min-height: 56px; align-content: center; padding: var(--space-4) var(--space-7); border-radius: var(--radius-xl); color: var(--ink); }

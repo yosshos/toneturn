@@ -33,7 +33,8 @@ describe('the latency gate in the Licks trainer and the piece coach', () => {
     const pc = src('Pieces.tsx');
     expect(pc).toContain('data-gate-slot="1"');
     expect(pc).toContain('gateHost={gateHost}');
-    expect(pc.indexOf('data-gate-slot')).toBeLessThan(pc.indexOf('<div className="pc-task">'));
+    expect(pc.indexOf('data-gate-slot')).toBeLessThan(pc.indexOf('<TakeLine className={`pc-task'));
+    expect(pc.indexOf('<TakeLine className={`pc-task')).toBeGreaterThan(-1);
     const dt = src('DrillTake.tsx');
     expect(dt).toMatch(/<LatencyGateCard[^>]*hold=\{hold\} host=\{gateHost\}/);
   });

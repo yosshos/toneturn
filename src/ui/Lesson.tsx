@@ -87,7 +87,7 @@ import { isTypingTarget } from './typingTarget';
 import { longPad, noHyphenBreak, tileCols } from './answerFit';
 import { Handoff, HANDOFF_HOLD_MS } from './handoff';
 import { countNoun } from '../engine/plural';
-import { AnswerGrid, AnswerTile, Button, Chip, IconButton, Tap, TakeButton } from './kit';
+import { AnswerGrid, AnswerTile, Button, Chip, IconButton, Reason, Tap, TakeButton } from './kit';
 
 /** §11.5: the answer tilt per area of the active course (the ledger's last 7 days; never blocks a lesson). */
 function lessonAreaTilt(course: CourseId | undefined, ratings: Ratings | undefined): Partial<Record<string, number>> {
@@ -781,7 +781,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
           {playCh && v.stage === 'question' && !paused && !v.error && (
             <PlayAnswer key={`${v.index}-${answered ? 'r' : 'q'}-${placeRec?.attempts.length ?? 0}`} q={q} settings={settings} lang={lang} disabled={!awaiting || answered} result={answered ? playedPlaceKey(q, placeLast ?? '') : null} onAnswer={(a) => ctrl.answer(a)} />
           )}
-          {q.aid && !answered && <p className="aid-chip">{t.aidOn}</p>}
+          {q.aid && !answered && <Reason className="lesson-aid" data-lesson-aid="1">{t.aidOn}</Reason>}
           {canHint && (
             <div className="hint-row">
               <Button size="sm" variant="ghost" className="hint-btn" onClick={() => ctrl.useHint()} data-hint="1">

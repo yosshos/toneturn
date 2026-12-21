@@ -1530,7 +1530,6 @@
    (Generated from every rule with color: var(--gold); chips that are dark when on, and the Highway stage, keep the lemon.) */
 :root[data-theme='light'] { --gold-ink: #8a6200; }
 :root[data-theme='light'] :is(
-  .aid-chip,
 .arrow,
 .behind-tag,
 .best-chip,

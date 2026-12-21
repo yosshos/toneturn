@@ -1,6 +1,7 @@
 // My pieces (SPEC-PIECE, phase B): bring a score (MusicXML or MIDI), set a target tempo, and the coach runs the
 // practice — chunk by chunk, tempo step by tempo step, joining as it goes. Pieces live on this device (IndexedDB).
 
+import { bidiLine, keepRanges, ltrRuns } from '../engine/drills/isoLatin';
 import { pieceInstOf, pieceInstOfInstrument } from '../engine/registry';
 import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
 import { pieceStageOf, stageLineOf } from './pieceStage';
@@ -66,10 +67,10 @@ import { normCourse } from '../engine/courses';
 import { endSitting, noteAudience, pieceTakeFact, recordTake } from './dayCreditStore';
 import { SessionOffNote } from './CrossCredit';
 import { localDay, type Settings } from '../storage/progress';
-import { AlongLegend, DrillTake } from './DrillTake';
+import { AlongLegend, DrillTake, MarkLegend } from './DrillTake';
 import { useTakeFrame } from './takeFrame';
 import { TouchLines } from './TouchLines';
-import { ScoreLegend, ScoreView } from './ScoreView';
+import { ScoreView } from './ScoreView';
 import { WaitMode, type WaitBoth } from './WaitMode';
 import { PassageBar } from './PassageBar';
 import { noteNameIn, waitMissLine, type WaitMiss } from '../engine/piece/waitTake';
@@ -80,7 +81,7 @@ import { speakTake } from '../speech/takeSpeech';
 import { takeTransition } from '../engine/piece/transition';
 import { traceSpeech } from '../speech/tts';
 import { useAnyNote } from './anyNote';
-import { activeMinutes, addTake, preLeftTake, dayMinutes, cleanTake, creditDay, pieceStreak, pieceSummary, playableOf, practiseBars, slowFirstBars, ltrRuns, pushStat, resumable, sessionStartOf, statOf, streakLine, type PieceSession, type PieceSummaryData, type SummaryTake } from '../engine/piece/summary';
+import { activeMinutes, addTake, preLeftTake, dayMinutes, cleanTake, creditDay, pieceStreak, pieceSummary, playableOf, practiseBars, slowFirstBars, pushStat, resumable, sessionStartOf, statOf, streakLine, type PieceSession, type PieceSummaryData, type SummaryTake } from '../engine/piece/summary';
 import { SessionFrame } from './session/SessionFrame';
 import { pieceFrame, pieceGoalSpecs, pieceNewSession } from '../engine/sessionFrame/piece';
 import { frameHeadline, type Frame } from '../engine/sessionFrame/model';
@@ -106,7 +107,7 @@ import { afterRunLine, catalogueText, courseOfInstrument, ladderOf, levelWord, p
 import { timingOf } from '../engine/piece/teacherMarks';
 import { progressStores } from './courseProgress';
 import { isEtudeLib } from '../engine/etudes';
-import { Button, Chip, IconButton, Row, Rows } from './kit';
+import { Button, Chip, IconButton, Reason, Row, Rows, TakeLine, TakeToggle, TF, TF_KEEP, Toast, Where } from './kit';
 import { pieceInTrack } from '../engine/tracks';
 import type { TrackId } from '../engine/styles';
 import { ExitLevelUp } from './session/ExitLevelUp';
@@ -686,9 +687,6 @@ import { pieceSlowStartBpm } from '../engine/tempo/start';
 /** The piece header's title size step (shared with the drill run's header: titleFit.ts, kit.css .fit-title). */
 export { titleLen } from './titleFit';
 
-/** A bar range ("2–3", "29–32") never breaks at its dash: a word joiner after each dash between digits (2026-12-09:
- *  "bars 2–" / "3." on a 320 px phone). Pure. */
-export const keepRanges = <T extends string | null | undefined>(t: T): T => (t ? (t.replace(/(\d)([–-])(?=\d)/g, '$1$2\u2060') as T) : t);
 
 /**
  * Owner 2026-12-09 ("it isn't clear when the fixing ends"): what opens the next part, or raises the run tempo, and where he
@@ -2384,14 +2382,11 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   /** The one Pause / Resume button (owner 2026-12-21): ONE button, ONE place, it toggles Pause <-> Resume (icon + label, the kit
    *  Button) — it never moves to another spot of the screen on Pause. It is the first line of the screen (the compact pill in
    *  the take frame's top corner). */
+  // (the kit's TakeToggle: the one Pause / Resume of every take frame, design harvest 2026-12-21)
   const toggleBtn = paused ? (
-    <Button size="md" variant="primary" className="pc-toggle pc-resume" onClick={resume} icon={<Icon k="play" size={18} />} data-piece-toggle="paused" data-piece-resume="1" autoFocus>
-      {he ? 'להמשיך' : 'Resume'}
-    </Button>
+    <TakeToggle paused lang={he ? 'he' : 'en'} onToggle={resume} className="pc-toggle pc-resume" data-piece-toggle="paused" data-piece-resume="1" autoFocus />
   ) : (
-    <Button size="md" variant="tonal" className="pc-toggle pc-pause" onClick={pause} icon={<Icon k="pause" size={18} />} data-piece-toggle="running" data-piece-pause="1" aria-keyshortcuts="Space Escape">
-      {he ? 'השהיה' : 'Pause'}
-    </Button>
+    <TakeToggle paused={false} lang={he ? 'he' : 'en'} onToggle={pause} className="pc-toggle pc-pause" data-piece-toggle="running" data-piece-pause="1" />
   );
   /** End session (the summary after any take; with no take yet there is nothing to sum up: leave) — only while paused. */
   const endBtn = (
@@ -2402,14 +2397,14 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   /** Paused inside the take frame (not listening): the tempo stepper sits on the top line, in the tempo readout's place. */
   const topStep = paused && !!pausedFrame && !listening && !(untimed && wait) && !!ownCtl && ownCoach > 0;
   const pauseBar = (
-    <div className={`pc-pausebar${paused ? ' on' : ''}`} data-piece-pausebar={paused ? 'paused' : 'running'}>
+    <div className={`pc-pausebar ${TF_KEEP}${paused ? ' on' : ''}`} data-piece-pausebar={paused ? 'paused' : 'running'}>
       {toggleBtn}
       {/* paused inside the take frame, End session takes the slot the take / wait block leaves (below), the toggle stays put */}
       {paused && !pausedFrame && endBtn}
     </div>
   );
   return (
-    <main className={`panel-screen pieces pc-practice${task && drill && !summary && !doneNow ? ' pc-fit' : ''}`} data-piece-practice={sp.id} data-flow-stage={ft.stage}>
+    <main className={`panel-screen pieces pc-practice${task && drill && !summary && !doneNow ? ` pc-fit ${TF}` : ''}`} data-piece-practice={sp.id} data-flow-stage={ft.stage}>
       {head}
       {/* §2.7 the repertoire line beside the stage strip (no extra height on an exercise screen) */}
       <div className="pc-striprow">
@@ -2423,10 +2418,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
           underline and a pink mark still read as one): ONE thin proportional strip — the share of playable bars in a
           light tone and the passage of this take in the accent, inside the bar; nothing above or under it */}
       {!summary && !doneNow && (
-        <div className="pc-prog" dir="ltr" role="img" data-piece-prog={Math.round(playable * 100)} aria-label={`${Math.round(playable * 100)}% ${tx.progress}`}>
-          <i className="pc-prog-fill" style={{ width: `${(playable * 100).toFixed(1)}%` }} />
-          {task && !(task.from === 0 && task.to >= p.bars.length - 1) && <i className="pc-prog-now" style={{ left: `${((task.from / Math.max(1, p.bars.length)) * 100).toFixed(1)}%`, width: `${(((task.to - task.from + 1) / Math.max(1, p.bars.length)) * 100).toFixed(1)}%` }} />}
-        </div>
+        <Where className="pc-prog" done={playable} now={task && !(task.from === 0 && task.to >= p.bars.length - 1) ? { from: task.from / Math.max(1, p.bars.length), to: (task.to + 1) / Math.max(1, p.bars.length) } : null} label={`${Math.round(playable * 100)}% ${tx.progress}`} data-piece-prog={Math.round(playable * 100)} />
       )}
       {/* owner 2026-12-18: the line follows the live task (what the score shows now: the next passage while Toni speaks) — "Last stage"
           only over a real whole-piece run; a take of bars 25–28 reads "Whole piece ♩101 of ♩120 · now bars 25–28" */}
@@ -2500,9 +2492,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
           {/* owner 2026-12-05: every take starts by itself, so a clear way out — a big Pause inside the exercise
               (Space / Esc too); paused: Resume (count-in again) or End session (the summary, never the main menu) */}
           {rest === 'closed' && pauseBar}
-          {!paused && <div ref={setGateHost} className="pc-gate-slot" data-gate-slot="1" />}
-          <div className="pc-task">
-            <b>{memLabel ?? preLabel ?? kindLabel(task)}</b>
+          {!paused && <div ref={setGateHost} className={`pc-gate-slot ${TF_KEEP}`} data-gate-slot="1" />}
+          <TakeLine className={`pc-task ${TF_KEEP}`} what={memLabel ?? preLabel ?? kindLabel(task)}>
             {/* 2026-12-10: the line takes the language's direction (an LTR span read "96 / 115 = ♩ • ⁨17–16⁩ תיבות" in
                 Hebrew: the numbers after a Hebrew word ran right to left); the range and the tempo are isolated runs */}
             <span dir={he ? 'rtl' : 'ltr'}>
@@ -2540,9 +2531,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
                 {he ? 'לנגן בקצב' : 'Play in time'}
               </Button>
             )}
-          </div>
+          </TakeLine>
           {/* one row: the learner's own tempo and Listen (2026-12-13: the take screen keeps its height) */}
-          <div className={`pl-line${paused && pausedFrame ? ` pl-over${listening ? '' : ' pl-paused'}` : ''}`}>
+          <div className={`pl-line${paused && pausedFrame ? ` pl-over ${TF_KEEP}${listening ? '' : ' pl-paused'}` : ''}`}>
             {/* SPEC-PRACTICE-LOOP §3.7: the learner's own tempo — always there (owner 2026-12-11): a tap during a take shows
               "next ♩88" and applies to the next take; a held stage says why */}
             {ownCtl && ownCoach > 0 && !topStep && <OwnTempo lang={lang} plan={ownCtl} coach={ownCoach} steps={ownSteps} onSteps={setOwnSteps} running={running} className="pc-own" />}
@@ -2601,8 +2592,17 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
           )}
           {/* 2026-12-08 (balanced): one reason line, and one small choice — these bars now, or after one run */}
           {task.bps && !paused && (
-            <div className="pc-why">
-              <p className="field-hint" data-piece-why={task.bps.why} dir="auto">
+            <Reason
+              className="pc-why"
+              data-piece-why={task.bps.why}
+              action={
+                canDefer && (
+                  <Button size="sm" variant="ghost" className="pc-defer" onClick={defer} data-piece-defer="1">
+                    {he ? 'אחרי ניגון אחד' : 'After one run'}
+                  </Button>
+                )
+              }
+            >
                 {/* owner 2026-12-10: the challenge is announced before its count-in, as the drills' tempo bar does */}
                 {task.bps.chal ? (
                   <>
@@ -2618,15 +2618,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
                 ) : (
                   // (Hebrew: each bar range and tempo an isolated left-to-right run, as the task row above — 2026-12-11
                   // screenshot review: "(כמו תיבות 1–2)" read "2–1" in the right-to-left line)
-                  keepRanges(he ? ltrRuns(whyLine(task, p, lang) ?? '') : whyLine(task, p, lang))
+                  bidiLine(whyLine(task, p, lang) ?? '', lang)
                 )}
-              </p>
-              {canDefer && (
-                <Button size="sm" variant="ghost" className="pc-defer" onClick={defer} data-piece-defer="1">
-                  {he ? 'אחרי ניגון אחד' : 'After one run'}
-                </Button>
-              )}
-            </div>
+            </Reason>
           )}
           {/* while a challenge is the take, the gate line would repeat it (chalRun) or contradict it (tempoNext): one message */}
           {task.bps && !paused && gate && !task.bps.chal && (
@@ -2636,23 +2630,27 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
           )}
           {/* the result line, and "Next" beside it while the result waits on screen (2026-12-09: under Play it fell
               below a 320 px screen) */}
-          {/* owner 2026-12-20: the result is a floating toast over the score's top edge (path.css .pc-toast; no height of its own):
+          {/* owner 2026-12-20: the result is a floating toast over the score's top edge (the kit's Toast; no height of its own):
               one short line — what the take earned; the instruction for the next take is the task line's and Toni's — with the
               bar-compare and "Next" beside it, while the result waits (or Toni speaks); never a block above the score */}
           {!paused && ((toast && (waiting || talking) && !running) || (waiting && rest === 'closed') || (barCmp && waiting)) && (
-            <div className="pc-toast" role="status" aria-live="polite" data-piece-toast="1">
-              {toast && (waiting || talking) && !running && (
-                <p className="pc-coach" key={toast}>
-                  {toast}
-                </p>
-              )}
-              {waiting && barCmp}
-              {waiting && rest === 'closed' && (
-                <Button size="sm" variant="ghost" className="pc-next" onClick={next} data-piece-next="1" aria-label={he ? 'הלאה' : 'Next'}>
-                  <span className="pc-next-t">{he ? 'הלאה' : 'Next'}</span> <Icon k="fwd" size={14} />
-                </Button>
-              )}
-            </div>
+            <Toast
+              key={toast ?? ''}
+              className={`pc-toast ${TF_KEEP}`}
+              data-piece-toast="1"
+              action={
+                <>
+                  {waiting && barCmp}
+                  {waiting && rest === 'closed' && (
+                    <Button size="sm" variant="ghost" className="pc-next" onClick={next} data-piece-next="1" aria-label={he ? 'הלאה' : 'Next'}>
+                      <span className="pc-next-t">{he ? 'הלאה' : 'Next'}</span> <Icon k="fwd" size={14} />
+                    </Button>
+                  )}
+                </>
+              }
+            >
+              {toast && (waiting || talking) && !running ? toast : null}
+            </Toast>
           )}
           {ft.stage === 'music' && ft.musicNew && (
             <p className="field-hint cl-focus" data-music-focus={focus ?? ''}>
@@ -2702,19 +2700,19 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
           )}
           {inst.notation.tab && !ft.memory && <PieceTab piece={p} from={task.from} to={task.to} lang={lang} />}
           {alongHand && !ft.memory ? <AlongLegend other={alongHand} lang={lang} graded={alongGraded} /> : null}
-          {(last || (untimed && wait)) && !ft.memory && <ScoreLegend lang={he ? 'he' : 'en'} />}
+          {(last || (untimed && wait)) && !ft.memory && <MarkLegend lang={he ? 'he' : 'en'} />}
           {paused ? (
             // paused: no take is mounted, so nothing can count in, listen or start on a note
             pausedFrame ? (
               // inside the take frame: Resume / End session take the slot of the take / wait block (its measured height), so nothing moves
-              <div className="pc-paused pc-paused-slot" data-piece-paused="1" aria-live="polite" style={{ minHeight: pausedFrame.slotH }}>
+              <div className={`pc-paused pc-paused-slot ${TF_KEEP}`} data-piece-paused="1" aria-live="polite" style={{ minHeight: pausedFrame.slotH }}>
                 {/* owner 2026-12-21: a locked tempo button or a miss hint says why here, in words (the stepper is on the top line) */}
                 {topStep && ownCtl && <OwnNote lang={lang} plan={ownCtl} coach={ownCoach} steps={ownSteps} />}
                 {endBtn}
                 <span className="sr-only">{he ? 'בהשהיה' : 'Paused'}</span>
               </div>
             ) : (
-              <p className="pc-paused field-hint" data-piece-paused="1" aria-live="polite">
+              <p className={`pc-paused field-hint ${TF_KEEP}`} data-piece-paused="1" aria-live="polite">
                 {he ? 'בהשהיה. להמשיך: רווח, או הכפתור למעלה.' : 'Paused. Resume with Space or the button above.'}
               </p>
             )
@@ -2745,7 +2743,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
               onLeft={(acc, _stops, _miss, log) => onPreLeft(acc, log)}
             />
           ) : (
-            <div className={waiting ? 'pc-take wait' : 'pc-take'} aria-busy={waiting}>
+            <div className={`pc-take ${TF_KEEP}${waiting ? ' wait' : ''}`} aria-busy={waiting}>
               <DrillTake
                 key={`${task.chunk}-${task.kind}-${bpm}-${ft.pre ?? ''}-${ft.memory ?? ''}-${gen}`}
                 drill={drill}
@@ -2784,7 +2782,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
           )}
           {rest === 'open' && (
             // owner 2026-12-04: a rest is a question — nothing plays or moves on until it is answered
-            <div className="pc-rest-back" data-rest-prompt="1">
+            <div className={`pc-rest-back ${TF_KEEP}`} data-rest-prompt="1">
               <div className="pc-rest" role="dialog" aria-modal="true" aria-labelledby="pc-rest-q">
                 <p id="pc-rest-q">{he ? 'הפסקה קצרה?' : 'Take a break?'}</p>
                 <div className="pc-rest-go">

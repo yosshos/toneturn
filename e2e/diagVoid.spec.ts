@@ -48,9 +48,13 @@ for (const lang of ['en', 'he'] as const)
       await page.locator('[data-level-start="scales-3"]').click();
       await page.locator('[data-drill-play]').click();
       const review = page.locator('[data-review="void"]');
+      // hands-free (design harvest item 5): between takes the staff and the toast; Pause opens the review and it stays
+      // (the line is in the bar, the review keeps only Show me)
+      if (hf) {
+        await expect(page.locator('[data-hf-toast="1"]')).toBeVisible();
+        await page.locator('[data-take-line="hf"] [data-hf-pause="running"]').click();
+      }
       await expect(review).toBeVisible();
-      // hands-free: pause, so the review stays (the line is in the bar, the review keeps only Show me)
-      if (hf) await page.locator('[data-hf-pause]').click();
       const lines = page.locator('[data-diag-line]:not([data-diag-line="bare"])');
       await expect(lines).toHaveCount(1);
       const text = (await lines.first().innerText()).trim();

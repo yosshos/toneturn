@@ -66,7 +66,7 @@ for (const lang of ['he', 'en'] as const)
       // (the take's own block under the score trades its count-in cue for Play, the input line and the bar-count chips: its height
       // is the take block's, not the banner's — what is above the score is what must not move)
       expect(after.share, 'score share with the result').toBeGreaterThanOrEqual(0.75);
-      const toast = page.locator('[data-piece-toast] .pc-coach');
+      const toast = page.locator('[data-piece-toast] .k-toast-l');
       // (the toast goes with the next take's start: read it without waiting)
       const t = await toast.first().boundingBox({ timeout: 2000 }).catch(() => null);
       const txt = await toast.first().innerText({ timeout: 2000 }).catch(() => null);
@@ -88,7 +88,7 @@ for (const lang of ['he', 'en'] as const)
       await shot('4-wait-pass');
       const wait = await scoreShare(page);
       for (const sel of hiddenWhileTaking) expect(await visible(page, sel), `${sel} hidden during the wait pass`).toBe(false);
-      expect(await visible(page, '[data-score-legend]'), 'the marks legend stays with a wait pass').toBe(true);
+      expect(await visible(page, '[data-mark-legend]'), 'the marks legend stays with a wait pass').toBe(true);
       expect(wait.share, 'score share during a wait pass').toBeGreaterThanOrEqual(0.8);
       expect(wait.sh).toBeLessThanOrEqual(wait.ih);
     });

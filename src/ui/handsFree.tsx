@@ -3,7 +3,7 @@
 // A small Pause holds it; any other button of the review (Again, Slower, Loop, Share …) takes over. A new kind of task
 // still opens with its brief (taskBrief.ts: the count-in waits for Ready). ONE loop for Drills, Licks and Encore (ONE-ENGINE
 // item 2, owner 2026-12-18): the line is said by the one take speaker and capped (between.ts), never waited on for ever.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BetweenTakes, speechCeilingMs, speechWithCap, untilAbort, type BetweenPhase } from '../engine/piece/between';
 import { SpeechProgress } from '../speech/speechProgress';
 import { speakTake } from '../speech/takeSpeech';
@@ -13,6 +13,7 @@ import { nextTail, RUN_LINES } from '../engine/drills/coachPhrases';
 import { missGrade, nextMissRun, retryStep, type MissRun, type RetryRun } from '../engine/tempo/step';
 import { tts } from './services';
 import { Icon } from './icons';
+import { Button, TakeLine, TakeToggle, Toast } from './kit';
 import { glueTempo } from '../engine/drills/isoLatin';
 import { clearMarksNow } from './MarksClear';
 import { blockOver, expireBlock, pauseActivity, resumeActivity } from './activity';
@@ -125,6 +126,8 @@ export interface HfLoopDeps {
  */
 export class HandsFreeLoop {
   show: HfShow | null = null;
+  /** The line that was showing when its take started (the take frame's toast keeps it over the next count-in). */
+  last: T2 | null = null;
   private act: (() => void) | null = null;
   private readonly between: BetweenTakes;
   constructor(private readonly d: HfLoopDeps) {
@@ -150,6 +153,7 @@ export class HandsFreeLoop {
   private fired() {
     const a = this.act;
     this.act = null;
+    this.last = this.show?.line ?? null;
     this.show = null;
     this.d.onChange();
     if (!a) return;
@@ -182,6 +186,7 @@ export class HandsFreeLoop {
     this.between.stop();
     this.act = null;
     this.show = null;
+    this.last = null;
     this.d.onChange();
   }
 }
@@ -237,10 +242,35 @@ export function useHandsFree(lang: Lang, o: { defer?: (go: () => void) => boolea
         </span>
       </div>
     ) : null;
+  /** The take frame between takes (design harvest item 5, mockup frame 7): the take's line with Pause, and the result as a
+   *  toast over the staff with Next — instead of the bar over a review card. Null when paused (the host shows its review). */
+  const frameWith = (l: { what: ReactNode; bpm: number; target?: number | null; unit?: string }) =>
+    hf && !paused ? (
+      <>
+        <TakeLine what={l.what} bpm={l.bpm} target={l.target} unit={l.unit} toggle={<TakeToggle paused={false} lang={lang} onToggle={() => loop.toggle()} data-hf-pause="running" />} data-take-line="hf" />
+        <Toast
+          data-hf-bar="1"
+          data-hf-toast-line="1"
+          action={
+            <Button size="sm" variant="ghost" onClick={() => loop.skip()} data-hf-next="1">
+              {he ? 'הלאה' : 'Next'}
+            </Button>
+          }
+        >
+          {glueTempo(hf.line[lang])}
+        </Toast>
+      </>
+    ) : null;
+  /** The same line kept over the next take's count-in and start, until it fades (kit Toast). */
+  const after = !hf && loop.last ? (
+    <Toast key={loop.last.en} data-hf-toast-line="after">
+      {glueTempo(loop.last[lang])}
+    </Toast>
+  ) : null;
   /** A button of the review pressed (not the bar's, not a calibration label's): the player takes over, the timer stops. */
   const takeOver = (e: React.MouseEvent) => {
     const b = (e.target as HTMLElement).closest('button');
-    if (hf && b && !b.closest('[data-hf-bar]') && !b.closest('[data-diag-ask]')) loop.stop();
+    if (hf && b && !b.closest('[data-hf-bar], [data-take-line="hf"]') && !b.closest('[data-diag-ask]')) loop.stop();
   };
   /** The line announced the next item and the run is not paused: show it (hfShown). */
   const ahead = !!hf?.ahead && !paused;
@@ -249,9 +279,13 @@ export function useHandsFree(lang: Lang, o: { defer?: (go: () => void) => boolea
     paused,
     bar: barWith(),
     barWith,
+    frameWith,
+    after,
     schedule: (line: T2, clean: boolean | null, act: () => void, so: { ahead?: boolean; rest?: boolean } = {}) => loop.schedule(line, clean, act, so),
     stop: () => loop.stop(),
     skip: () => loop.skip(),
+    /** Pause / Resume (the take frame's one toggle, design harvest 2026-12-21; the bar's own button does the same). */
+    toggle: () => loop.toggle(),
     takeOver,
     miss,
     ahead,

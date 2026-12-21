@@ -56,8 +56,6 @@
 .pd-sq.mid { background: var(--ok-soft); border-color: var(--ok); }
 .pd-sq.hi { background: var(--ok); border-color: var(--ok); }
 
-.pd-next p { margin: 2px 0 0; font-weight: 600; }
-.pd-next small { color: var(--ink-dim); }
 .pd-write { display: grid; gap: 8px; }
 .pd-text,
 .pd-search,

@@ -2,7 +2,9 @@
 // AnswerTile (+ AnswerGrid), TakeButton, Legend, FeedbackLine. Same API style as kit/index.tsx (size / variant / state
 // props, className passed through, data-* spread). Styles in src/kit.css (`k-*`), built only on src/tokens.css: no colour,
 // radius, type or spacing literal (tests/designConformance.test.ts keeps this file and its rules at zero).
-// No screen uses them yet; each migration stage swaps a screen's legacy control for one of these and deletes the old rules.
+// The piece-coach design harvest (owner 2026-12-21, docs/AUDIT-PIECE-COACH-DESIGN-SOURCE.md, mockup
+// docs/mockups/piece-coach-harvest-phone.html) adds the take frame (TakeLine, TakeToggle, Toast; the rule in kit.css), the
+// one-line Legend, and the debrief parts every module shares (Reason, Where, NextCard).
 
 import { useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
 import { LineIcon } from '../LineIcon';
@@ -161,11 +163,12 @@ export interface LegendItem {
   label: ReactNode;
   id?: string;
 }
-/** Every set of marks has a legend (product rule): a quiet title ("Marks"), then each mark beside its words. */
-export function Legend({ items, lang, title, className, ...data }: { items: LegendItem[]; lang: Lang; title?: ReactNode; className?: string } & Data) {
+/** Every set of marks has a legend (product rule): a quiet title ("Marks"), then each mark beside its words. `inline` (the
+ *  piece coach's form, harvest 2026-12-21): one row under the staff, no title, small words — the take frame keeps it. */
+export function Legend({ items, lang, title, inline, className, ...data }: { items: LegendItem[]; lang: Lang; title?: ReactNode; inline?: boolean; className?: string } & Data) {
   return (
-    <div className={`k-legend${className ? ` ${className}` : ''}`} role="note" {...data}>
-      <span className="k-legend-t">{title ?? (lang === 'he' ? 'סימנים' : 'Marks')}</span>
+    <div className={`k-legend${inline ? ' k-legend-1' : ''}${className ? ` ${className}` : ''}`} role="note" aria-label={inline ? (title ? undefined : lang === 'he' ? 'סימנים' : 'Marks') : undefined} {...data}>
+      {!inline && <span className="k-legend-t">{title ?? (lang === 'he' ? 'סימנים' : 'Marks')}</span>}
       {items.map((it, i) => (
         <span key={it.id ?? i} className="k-legend-i" data-legend={it.id}>
           <span className="k-legend-m" aria-hidden="true">
@@ -204,6 +207,96 @@ export function FeedbackLine({ tone, children, why, lang, className, ...data }: 
           {why}
         </div>
       )}
+    </div>
+  );
+}
+
+// ───────── The take frame (harvest A1 / A2 / A3): one frame for every take screen ─────────
+//
+// While a take screen is a take (html[data-taking], ui/takeFrame.ts), a frame (`TF`, kit.css) shows only what the take
+// needs: the staff (ScoreView), the TakeLine (what + tempo + Pause), the one-line Legend, the Toast, and whatever the
+// screen marks `TF_KEEP` (its take block, its Stop). Everything else steps aside; the staff takes the height it leaves.
+
+/** The frame's class: a take screen's column. Its direct children hide while a take plays unless kept. */
+export const TF = 'k-tf';
+/** A child the frame keeps while a take plays (a take block, a Stop row, a frame nested inside). */
+export const TF_KEEP = 'k-tf-keep';
+
+/** The one Pause / Resume button of a take (owner 2026-12-21: ONE button in ONE place that toggles, never a Resume
+ *  somewhere else): Pause is tonal, Resume the accent. */
+export function TakeToggle({ paused, onToggle, lang, className, autoFocus, ...data }: { paused: boolean; onToggle: () => void; lang: Lang; className?: string; autoFocus?: boolean } & Data) {
+  const he = lang === 'he';
+  return (
+    <button type="button" className={`k-btn k-sm ${paused ? 'k-primary' : 'k-tonal'} k-tl-toggle${className ? ` ${className}` : ''}`} onClick={onToggle} autoFocus={autoFocus} aria-keyshortcuts={paused ? undefined : 'Space Escape'} data-take-toggle={paused ? 'paused' : 'running'} {...data}>
+      <Icon k={paused ? 'play' : 'pause'} size={16} />
+      <span className="k-btn-l">{paused ? (he ? 'להמשיך' : 'Resume') : he ? 'השהיה' : 'Pause'}</span>
+    </button>
+  );
+}
+
+/** The take's one compact line (the piece coach's task line): what (clipped to the line), the tempo as one left-to-right
+ *  run ("♩ = 41 / 60": now / target), the screen's own small parts, and the toggle at the line's end. About 28 px. */
+export function TakeLine({ what, bpm, target, unit = '♩', toggle, children, className, ...data }: { what: ReactNode; bpm?: number | null; target?: number | null; /** The beat's note (♪ for an eighth-note pulse). */ unit?: string; toggle?: ReactNode; children?: ReactNode; className?: string } & Data) {
+  return (
+    <div className={`k-take-line${className ? ` ${className}` : ''}`} {...data}>
+      <b className="k-tl-what">{what}</b>
+      {bpm ? (
+        <>
+          <span className="k-tl-sep" aria-hidden="true">
+            ·
+          </span>
+          <bdi dir="ltr" className="k-tl-tempo" data-take-line-bpm={bpm}>
+            {unit} = {bpm}
+            {target && target > bpm ? <small> / {target}</small> : null}
+          </bdi>
+        </>
+      ) : null}
+      {children}
+      {toggle && <span className="k-tl-end">{toggle}</span>}
+    </div>
+  );
+}
+
+/** A take's result floating over the staff's top edge (no height of its own): one short line, and at most one small
+ *  action beside it ("Next", "Full review"). Announced politely. */
+export function Toast({ children, action, tone, className, ...data }: { /** The line (none: only the action floats). */ children?: ReactNode; action?: ReactNode; tone?: FeedbackTone; className?: string } & Data) {
+  return (
+    <div className={`k-toast${className ? ` ${className}` : ''}`} role="status" aria-live="polite" {...data}>
+      {children != null && children !== false && (
+        <p className={`k-toast-l${tone ? ` k-toast-${tone}` : ''}`}>
+          {tone && <FeedbackMark tone={tone} />}
+          <span>{children}</span>
+        </p>
+      )}
+      {action}
+    </div>
+  );
+}
+
+// ───────── Debrief and hint parts (harvest A6 / A7 / A9) ─────────
+
+/** The reason line (the piece coach's "why this take"): one quiet hint line and at most one small ghost choice at its end;
+ *  under 10em the choice wraps below. */
+export function Reason({ children, action, className, ...data }: { children: ReactNode; action?: ReactNode; className?: string } & Data) {
+  return (
+    <div className={`k-reason${className ? ` ${className}` : ''}`} {...data}>
+      <p className="k-reason-l" dir="auto">
+        {children}
+      </p>
+      {action}
+    </div>
+  );
+}
+
+/** "Where am I" (the piece coach's progress strip): one thin strip — the share done in a light tone, the part now in the
+ *  accent. Fractions 0..1; `now` absent = no accent part. Reads left to right in both languages (as the music). */
+export function Where({ done, now, label, className, ...data }: { done: number; now?: { from: number; to: number } | null; label: string; className?: string } & Data) {
+  const c = (x: number) => Math.max(0, Math.min(1, x));
+  const pct = (x: number) => `${(c(x) * 100).toFixed(1)}%`;
+  return (
+    <div className={`k-where${className ? ` ${className}` : ''}`} dir="ltr" role="img" aria-label={label} {...data}>
+      <i className="k-where-done" style={{ width: pct(done) }} />
+      {now && now.to > now.from && <i className="k-where-now" style={{ left: pct(now.from), width: pct(now.to - now.from) }} />}
     </div>
   );
 }

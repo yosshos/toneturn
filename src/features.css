@@ -1494,15 +1494,6 @@
 .keyboard .wk {
   position: absolute;
 }
-.aid-chip {
-  margin: 0;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: rgba(255, 201, 77, 0.14);
-  color: var(--gold);
-  font-weight: 800;
-  font-size: 0.85rem;
-}
 .keyboard .bk.aid-tonic {
   background: #1f8f6c;
 }

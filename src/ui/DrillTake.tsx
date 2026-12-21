@@ -5,7 +5,7 @@ import { DEVICE_ONLY_ABOVE, MIDI_IN_MS } from '../engine/latency';
 import { e2eTakeArm, e2eTakeEnd, e2eTakeZero } from './e2eTake';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Button, IconButton, Legend, TakeButton, type LegendItem, type TakeBtnState } from './kit';
+import { Button, IconButton, Legend, TakeButton, TakeLine, TakeToggle, TF, TF_KEEP, type LegendItem, type TakeBtnState } from './kit';
 import { scoreInformedNotes } from '../engine/drills/pianoMic';
 import { AxisLines } from './ExprTake';
 import type { Drill, PlayedNote, TakeMetrics, DrillCalibration } from '../engine/drills/types';
@@ -453,8 +453,11 @@ export function OrnamentLegend({ drill, lang }: { drill: Drill; lang: Lang }) {
 }
 
 export type MarkKind = 'ok' | 'early' | 'late' | 'wrong' | 'missed' | 'extra';
-const MARK_KINDS: readonly MarkKind[] = ['ok', 'early', 'late', 'wrong', 'missed'];
-const MARK_WORDS: Record<Lang, Record<MarkKind, string>> = { he: { ok: 'נכון', early: 'מוקדם', late: 'מאוחר', wrong: 'צליל שגוי', missed: 'חסר', extra: 'צליל נוסף' }, en: { ok: 'Right', early: 'Early', late: 'Late', wrong: 'Wrong note', missed: 'Missed', extra: 'Extra note' } };
+/** The shared staff's marks in the legend's order (the piece coach's: right, early, late, not played, wrong note). */
+export const MARK_KINDS: readonly MarkKind[] = ['ok', 'early', 'late', 'missed', 'wrong'];
+/** ONE set of words for the staff's marks (design harvest 2026-12-21: the piece coach's legend and the drills' were two;
+ *  "Not played" is the piece coach's word for a written note with nothing heard, "Wrong note" the feedback lines'). */
+const MARK_WORDS: Record<Lang, Record<MarkKind, string>> = { he: { ok: 'נכון', early: 'מוקדם', late: 'מאוחר', wrong: 'צליל שגוי', missed: 'לא ניגנתם', extra: 'צליל נוסף' }, en: { ok: 'Correct', early: 'Early', late: 'Late', wrong: 'Wrong note', missed: 'Not played', extra: 'Extra note' } };
 
 /** One mark as a small picture (the same shapes the staff draws): a head in its mark's colour (early / late: the
  *  timing tone, as the staff paints it, with its tick), the ✕ of a note played that is not in the score. */
@@ -476,10 +479,12 @@ function MarkIcon({ k }: { k: MarkKind }) {
   );
 }
 
-/** The key to the marks (shape + word in ink, never colour-only text; the shapes are LTR like the music). */
-export function MarkLegend({ lang }: { lang: Lang }) {
+/** The key to the staff's marks (shape + word in ink, never colour-only text; the shapes are LTR like the music), on one
+ *  line under the staff (the kit's inline Legend: the piece coach's form, design harvest 2026-12-21). The ONE marks legend
+ *  of the shared staff: the piece coach, the drills' review, a placement probe. */
+export function MarkLegend({ lang, kinds = MARK_KINDS }: { lang: Lang; kinds?: readonly MarkKind[] }) {
   const L = lang === 'he' ? 'he' : 'en';
-  return <Legend lang={L} items={MARK_KINDS.map((k) => ({ id: k, mark: <MarkIcon k={k} />, label: MARK_WORDS[L][k] }))} data-mark-legend="1" />;
+  return <Legend inline lang={L} items={kinds.map((k) => ({ id: k, mark: <MarkIcon k={k} />, label: MARK_WORDS[L][k] }))} className="staff-legend" data-mark-legend="1" />;
 }
 
 export function EvennessStrip({ m, lang }: { m: TakeMetrics; lang: Lang }) {
@@ -563,15 +568,16 @@ export function AlongLegend({ other, lang, graded = false, marks = [], touch = [
   const he = lang === 'he';
   const items: LegendItem[] = [];
   if (other) {
-    const mine = other === 'R' ? (he ? 'יד שמאל' : 'Left hand') : he ? 'יד ימין' : 'Right hand';
-    const theirs = other === 'R' ? (he ? 'יד ימין' : 'Right hand') : he ? 'יד שמאל' : 'Left hand';
-    items.push({ id: 'mine', mark: <Head along={false} />, label: he ? `${mine}: החלק שלך, נבדק` : `${mine}: your part, graded` });
-    items.push({ id: 'along', mark: <Head along />, label: graded ? (he ? `${theirs}: ניגנתם גם אותה, נבדקת` : `${theirs}: you played it too, graded`) : he ? `${theirs}: להצגה, לא נבדקת` : `${theirs}: shown, not graded` });
+    // one line under the staff (the approved harvest mockup, frame 6): the hand and its state in two or three words
+    const mine = other === 'R' ? (he ? 'שמאל' : 'Left') : he ? 'ימין' : 'Right';
+    const theirs = other === 'R' ? (he ? 'ימין' : 'Right') : he ? 'שמאל' : 'Left';
+    items.push({ id: 'mine', mark: <Head along={false} />, label: he ? `${mine}: נבדק` : `${mine}: graded` });
+    items.push({ id: 'along', mark: <Head along />, label: graded ? (he ? `${theirs}: גם נבדק` : `${theirs}: graded too`) : he ? `${theirs}: להצגה בלבד` : `${theirs}: shown only` });
   }
   for (const k of marks) items.push({ id: k, mark: <MarkIcon k={k} />, label: MARK_WORDS[he ? 'he' : 'en'][k] });
   for (const k of touch) items.push({ id: `t-${k}`, mark: <TouchIcon k={k} />, label: TOUCH_WORDS[he ? 'he' : 'en'][k] });
   if (!items.length) return null;
-  return <Legend items={items} lang={he ? 'he' : 'en'} className="staff-legend" data-along-legend={other ?? undefined} data-mark-kinds={marks.length ? marks.join(' ') : undefined} data-touch-kinds={touch.length ? touch.join(' ') : undefined} />;
+  return <Legend inline items={items} lang={he ? 'he' : 'en'} className="staff-legend" data-along-legend={other ?? undefined} data-mark-kinds={marks.length ? marks.join(' ') : undefined} data-touch-kinds={touch.length ? touch.join(' ') : undefined} />;
 }
 
 /** The band part of a bass drill as audio events (B5 drums, B11 ear prompts), in seconds from the timeline's start. */
@@ -616,7 +622,9 @@ function usePrep(drill: Drill): { left: number; skip: () => void } {
 /** Owner 2026-12-03: a note this long before beat 0 (at most half a beat) still counts — early, not missing. */
 export const PRE_ROLL_MS = 250;
 
-export function DrillTake({ drill: drillIn, bpm, lang, onDone, onBeat, drumsOk, onDrums, kit, hold = false, startOn = 0, autoStart = false, liveMarks = false, onLive, onCount, onTaking, onHeard, hear = true, hearNote, onHear, brief, briefAutoMs, cal: calIn, help, tempoShown = false, ctlSlot, gateHost }: { /** Owner 2026-12-18: the host's slot at the top of the exercise for the one-time timing check (the piece coach: the score above would push it below the fold); undefined = the card stands in place of Start, null = the slot is not mounted yet. */ gateHost?: HTMLElement | null; /** Owner 2026-12-11: the coach strip's own row (key session, By topic, the workout) — the take's start/stop control is drawn there (TakeButton, sm), no second one at the foot of the screen. */ ctlSlot?: HTMLElement | null; /** A line under Listen (the piece coach, SPEC-REPERTOIRE-READING §3.1: listening before a passage's first read-through costs its reading credit). */ hearNote?: string; /** Called when Listen starts. */ onHear?: () => void; /** The host's task line already shows the take's tempo (the piece coach: "♩ = 82 / 140"): no second "♩ = 82" before the take. */ tempoShown?: boolean; /** A counter the host bumps when a note ended the speech that held this take: if it waits for a note to start, that note starts it (once the hold lifts, within 1.5 s). */ startOn?: number; /** Owner 2026-12-03 (the piece coach): Toni is speaking / the last result is on screen: a note on the keyboard does not start the take (only Play does). */ hold?: boolean; /** AUDIT-THEORY-HELP: the concept behind the take (undefined = the drill's level; null = none, e.g. a level test). */ help?: TheoryTarget | null; /** Owner 2026-11-26 (continuous practice): an open brief in a flowing run starts by itself after this long (the card shows a countdown; Ready or a note starts it sooner). */ briefAutoMs?: number; /** Owner 2026-11-24 (taskBrief.ts): the task's brief — open (a new kind: the card, and the count-in waits for Ready, never auto-starts) or only the compact line during the take. */ brief?: BriefProp; /** The Listen button beside Play (off in a level test: reading is measured). */ hear?: boolean; /** The count-in is running (true) or not: the score's first head pulses. */ onCount?: (on: boolean) => void; /** Owner rule 2026-12-18: the count-in or the take is running (the host's "at any moment of the take"). */ onTaking?: (on: boolean) => void; /** Rule-card items (§4.7 note roles): the improvised notes heard so far, in beats (null when the take ends). */ onHeard?: (notes: { beat: number; midi: number }[] | null) => void; /** Slice 5: grade each note as it is played and hand the marks to the score (practice); off = calm (the meter only). */ liveMarks?: boolean; /** The running take's settled notes (null when it ends). */ onLive?: (l: LiveTake | null) => void; /** Owner 2026-11-13: "Again" starts the take at once (count-in), no second Play press. */ autoStart?: boolean; drill: Drill; bpm: number; lang: Lang; cal: DrillCalibration; /** SPEC-DIAGNOSTIC-FEEDBACK §3.1: the third argument is the take's raw microphone frames (absent on MIDI / untimed takes). */ onDone: (m: TakeMetrics, played: PlayedNote[], frames?: readonly { t: number; hz: number | null }[]) => void; /** Beat index of the take (after the count-in; −1 when idle) — for a score cursor. */ onBeat?: (beat: number) => void; /** B5: headphones / line-in confirmed (undefined = never asked). An audio-routing choice only — it never passes anything. */ drumsOk?: boolean; onDrums?: (headphones: boolean) => void; /** Drums: the player's kit (map, velocity bands, practice-pad mode). */ kit?: KitProfile }) {
+export function DrillTake({ line, drill: drillIn, bpm, lang, onDone, onBeat, drumsOk, onDrums, kit, hold = false, startOn = 0, autoStart = false, liveMarks = false, onLive, onCount, onTaking, onHeard, hear = true, hearNote, onHear, brief, briefAutoMs, cal: calIn, help, tempoShown = false, ctlSlot, gateHost }: { /** Design harvest 2026-12-21 (the take frame, mockup frame 6): the take's one compact line while it plays — what, the tempo
+   *  (now / the target) and Pause, which toggles to Resume in the same place. A host with its own line (the piece coach, a coach
+   *  run's strip) passes none. */ line?: { what: ReactNode; target?: number | null }; /** Owner 2026-12-18: the host's slot at the top of the exercise for the one-time timing check (the piece coach: the score above would push it below the fold); undefined = the card stands in place of Start, null = the slot is not mounted yet. */ gateHost?: HTMLElement | null; /** Owner 2026-12-11: the coach strip's own row (key session, By topic, the workout) — the take's start/stop control is drawn there (TakeButton, sm), no second one at the foot of the screen. */ ctlSlot?: HTMLElement | null; /** A line under Listen (the piece coach, SPEC-REPERTOIRE-READING §3.1: listening before a passage's first read-through costs its reading credit). */ hearNote?: string; /** Called when Listen starts. */ onHear?: () => void; /** The host's task line already shows the take's tempo (the piece coach: "♩ = 82 / 140"): no second "♩ = 82" before the take. */ tempoShown?: boolean; /** A counter the host bumps when a note ended the speech that held this take: if it waits for a note to start, that note starts it (once the hold lifts, within 1.5 s). */ startOn?: number; /** Owner 2026-12-03 (the piece coach): Toni is speaking / the last result is on screen: a note on the keyboard does not start the take (only Play does). */ hold?: boolean; /** AUDIT-THEORY-HELP: the concept behind the take (undefined = the drill's level; null = none, e.g. a level test). */ help?: TheoryTarget | null; /** Owner 2026-11-26 (continuous practice): an open brief in a flowing run starts by itself after this long (the card shows a countdown; Ready or a note starts it sooner). */ briefAutoMs?: number; /** Owner 2026-11-24 (taskBrief.ts): the task's brief — open (a new kind: the card, and the count-in waits for Ready, never auto-starts) or only the compact line during the take. */ brief?: BriefProp; /** The Listen button beside Play (off in a level test: reading is measured). */ hear?: boolean; /** The count-in is running (true) or not: the score's first head pulses. */ onCount?: (on: boolean) => void; /** Owner rule 2026-12-18: the count-in or the take is running (the host's "at any moment of the take"). */ onTaking?: (on: boolean) => void; /** Rule-card items (§4.7 note roles): the improvised notes heard so far, in beats (null when the take ends). */ onHeard?: (notes: { beat: number; midi: number }[] | null) => void; /** Slice 5: grade each note as it is played and hand the marks to the score (practice); off = calm (the meter only). */ liveMarks?: boolean; /** The running take's settled notes (null when it ends). */ onLive?: (l: LiveTake | null) => void; /** Owner 2026-11-13: "Again" starts the take at once (count-in), no second Play press. */ autoStart?: boolean; drill: Drill; bpm: number; lang: Lang; cal: DrillCalibration; /** SPEC-DIAGNOSTIC-FEEDBACK §3.1: the third argument is the take's raw microphone frames (absent on MIDI / untimed takes). */ onDone: (m: TakeMetrics, played: PlayedNote[], frames?: readonly { t: number; hz: number | null }[]) => void; /** Beat index of the take (after the count-in; −1 when idle) — for a score cursor. */ onBeat?: (beat: number) => void; /** B5: headphones / line-in confirmed (undefined = never asked). An audio-routing choice only — it never passes anything. */ drumsOk?: boolean; onDrums?: (headphones: boolean) => void; /** Drums: the player's kit (map, velocity bands, practice-pad mode). */ kit?: KitProfile }) {
   // owner 2026-12-19: a one-hand step's other hand is attached once, here (otherHand.ts): the grade leaves what is played in it, it sounds
   // softly with the take until the learner plays it themselves, and both hands are graded when the keyboard heard both
   const drill = useMemo(() => withOtherHand(drillIn), [drillIn]);
@@ -748,12 +756,16 @@ export function DrillTake({ drill: drillIn, bpm, lang, onDone, onBeat, drumsOk, 
   // pocket meter measures the player's own timing — while a preview of this item plays it is hidden (its place kept),
   // the staff's playhead, lit heads and progress line carry the preview
   const previewing = useDemoProgress(drill.itemId) !== null;
-  const autoGo = autoStart && !briefOpen && !drill.untimed && !askDrums && !drumBlocked && !pianoBlocked && !midiMissing && !calNeeded;
+  // Pause inside the take frame (design harvest 2026-12-21): the take stops ungraded (as About or Stop never grade an
+  // aborted take), the frame stays (nothing moves), the line's Pause turns into Resume in its place; nothing starts by itself
+  const [paused, setPaused] = useState(false);
+  useEffect(() => (paused ? holdTaking() : undefined), [paused]);
+  const autoGo = autoStart && !paused && !briefOpen && !drill.untimed && !askDrums && !drumBlocked && !pianoBlocked && !midiMissing && !calNeeded;
   // Owner 2026-11-26: in a flowing run (the coach) a new task's brief is read, then the count-in starts by itself.
   // Owner 2026-12-06 (Q41): about 4 s after the brief is spoken AND shown — the countdown waits for Toni's line (hold) —
   // with a Pause on the card; never a wait for Ready. Pause (or the "About" sheet) stops it: then Ready or a note.
   const [autoPaused, setAutoPaused] = useState(false);
-  const briefAuto = briefAutoArmed({ autoMs: briefAutoMs, flowing: autoStart, open: briefOpen, noAuto: brief?.noAuto, hold, paused: autoPaused, blocked: !!drill.untimed || askDrums || drumBlocked || pianoBlocked || midiMissing || calNeeded });
+  const briefAuto = briefAutoArmed({ autoMs: briefAutoMs, flowing: autoStart, open: briefOpen, noAuto: brief?.noAuto, hold: hold || paused, paused: autoPaused, blocked: !!drill.untimed || askDrums || drumBlocked || pianoBlocked || midiMissing || calNeeded });
   const [autoLeft, setAutoLeft] = useState(briefAuto ? Math.ceil((briefAutoMs ?? 0) / 1000) : 0);
   const autoTimer = useRef<number | null>(null);
   const briefAutoFired = useRef(false);
@@ -798,7 +810,7 @@ export function DrillTake({ drill: drillIn, bpm, lang, onDone, onBeat, drumsOk, 
   });
   // A note on the keyboard (or any computer key) = Play: the count-in starts (owner 2026-11-21, hands stay on the keys);
   // on an open brief only after a reading moment.
-  const noteStarts = noteStartsTake({ ready: phase === 'ready', held: hold, autoGo, silent, blocked: askDrums || drumBlocked || pianoBlocked || midiMissing || calNeeded || !!drill.untimed || theory.busy });
+  const noteStarts = noteStartsTake({ ready: phase === 'ready', held: hold || paused, autoGo, silent, blocked: askDrums || drumBlocked || pianoBlocked || midiMissing || calNeeded || !!drill.untimed || theory.busy });
   useAnyNote(noteStarts, () => void startRef.current?.(), briefOpen ? BRIEF_ARM_MS : undefined);
   // what arms or holds this take, as it changes (the evidence of a stalled take: cloud/evidence.ts, one tap in Report a problem)
   useEffect(() => {
@@ -1314,8 +1326,18 @@ export function DrillTake({ drill: drillIn, bpm, lang, onDone, onBeat, drumsOk, 
     }
   };
   startRef.current = start;
+  const pauseTake = () => {
+    setPaused(true);
+    ac.current?.abort();
+  };
+  const resumeTake = () => {
+    setPaused(false);
+    void start();
+  };
+  const he = lang === 'he';
   return (
-    <div className="drill-take" data-previewing={previewing ? 1 : undefined}>
+    <div className={`drill-take ${TF_KEEP}${line ? ` ${TF}` : ''}`} data-previewing={previewing ? 1 : undefined} data-take-paused={paused ? '1' : undefined}>
+      {line && (phase !== 'ready' || paused) && <TakeLine what={line.what} bpm={bpm} target={line.target} unit={drill.pulse === 8 ? '♪' : '♩'} toggle={<TakeToggle paused={paused} lang={he ? 'he' : 'en'} onToggle={paused ? resumeTake : pauseTake} data-drill-pause={paused ? 'paused' : 'running'} />} data-take-line="drill" />}
       {/* 0.91 (one screen): when the take is blocked without MIDI, the warning below says it — no second MIDI line. */}
       {/* Input check: the microphone strip's MIDI link says what MIDI adds (it replaced the old MIDI hint line). */}
       {/* 2026-12-11 screenshot review: in a coach run (ctlSlot) the strip's own line says the take — the compact line here
@@ -1347,7 +1369,7 @@ export function DrillTake({ drill: drillIn, bpm, lang, onDone, onBeat, drumsOk, 
       )}
       {/* Slice 5: velocity bars under the score (loudness / accent / velocity-evenness goals only). */}
       {/* 2026-12-09 (owner review): not on the microphone (it can't measure loudness), and not past 32 notes (a barcode) */}
-      {velOn && (!pianoBlocked || fakeTakeOn()) && drill.notes.length <= 32 && <VelocityBars bars={velBars(drill, pocket?.perNote, cal)} />}
+      {velOn && (!pianoBlocked || fakeTakeOn()) && drill.notes.length <= 32 && <VelocityBars className={TF_KEEP} bars={velBars(drill, pocket?.perNote, cal)} />}
       {/* Owner 2026-12-09 (one time engine): a click that isn't full says so in one line before the take (timeline.ts
           clickNotice) — while ready and through the count-in; not with the drums / band keeping time in headphones. */}
       {notice && phase !== 'play' && !drums && !drill.untimed && (
@@ -1508,15 +1530,25 @@ export function DrillTake({ drill: drillIn, bpm, lang, onDone, onBeat, drumsOk, 
             // in a coach run the About bulb sits in the strip's row beside the take's control, as the strip keeps it
             // between takes (2026-12-11: a lone bulb under the keyboard)
             const side = (hear || (theory.icon && !ctlSlot)) && (
-              <div className="take-start">
+              <div className={`take-start ${TF_KEEP}`}>
                 {hear && <HearButton drill={drill} bpm={bpm} lang={lang === 'he' ? 'he' : 'en'} onBeat={onBeat} {...(onHear ? { onPlay: onHear } : {})} />}
                 {!ctlSlot && theory.icon}
                 {!ctlSlot && btn}
               </div>
             );
+            // paused (the take frame holds): Resume is the line's toggle up top, in Pause's place; here only the way out of the
+            // pause to the take's own screen (the piece coach's paused slot: End session in the take block's place)
+            if (paused)
+              return (
+                <div className={`take-start ${TF_KEEP}`}>
+                  <Button size="md" variant="ghost" onClick={() => setPaused(false)} data-drill-pause-end="1">
+                    {he ? 'לעצור כאן' : 'Stop here'}
+                  </Button>
+                </div>
+              );
             return (
               <>
-                {side || (!ctlSlot && <div className="take-start">{btn}</div>)}
+                {side || (!ctlSlot && <div className={`take-start ${TF_KEEP}`}>{btn}</div>)}
                 {ctlSlot &&
                   createPortal(
                     <>
@@ -1537,7 +1569,7 @@ export function DrillTake({ drill: drillIn, bpm, lang, onDone, onBeat, drumsOk, 
           return (
             <>
               {!ctlSlot && (
-                <div className="take-start">
+                <div className={`take-start ${TF_KEEP}`}>
                   {theory.icon}
                   {stop}
                 </div>
@@ -1781,14 +1813,14 @@ function UntimedTake({ drill, lang, cal, onDone }: { drill: Drill; lang: Lang; c
           </p>
           <LineScore line={{ notes: [cur.pitch + 12], keyPc: k, clef: 'bass' }} />
           <p className="field-hint">{lang === 'he' ? 'מצאו את התו הזה על הבס ונגנו אותו' : 'Find this note on your bass and play it'}</p>
-          <div className="take-start">
+          <div className={`take-start ${TF_KEEP}`}>
             <TakeButton state={{ k: 'stop' }} lang={lang === 'he' ? 'he' : 'en'} onClick={() => (ac.current?.abort(), setI(-1))} data-drill-stop="1" />
           </div>
         </>
       ) : (
         <>
           <p className="field-hint">{lang === 'he' ? `תו אחד בכל פעם, בלי קצב — עד ${maxMs / 1000} שניות לכל תו.` : `One note at a time, no beat — up to ${maxMs / 1000} s each.`}</p>
-          <div className="take-start">
+          <div className={`take-start ${TF_KEEP}`}>
             <TakeButton state={{ k: 'play' }} lang={lang === 'he' ? 'he' : 'en'} onClick={run} data-drill-play="1" />
           </div>
         </>

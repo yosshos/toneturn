@@ -1119,13 +1119,9 @@ export function choiceLabel(_q: Question, a: Answer, l: Lang, nm: Naming = 'lett
     return { big: displayNote(asPc, nm, l), small: '', tone: tones['CDEFGAB'.indexOf(asPc.letter) % 4] };
   }
   if (typeof a === 'number') {
-    const small: Record<number, Record<Lang, string>> = {
-      1: { en: 'Home', he: 'בית' },
-      3: { en: 'Third', he: 'טרצה' },
-      5: { en: 'Five', he: 'חמש' },
-    };
+    // owner 2026-12-21 (piece-coach design harvest, item 6): a degree tile is its number only, app-wide; no name under it
     const tone = a === 1 ? 'mint' : a === 3 ? 'gold' : a === 5 ? 'lilac' : 'coral';
-    return { big: String(a), small: small[a]?.[l] ?? '', tone };
+    return { big: String(a), small: '', tone };
   }
   const map: Record<string, ChoiceLabel & { he: string; heSmall: string }> = {
     maj: { big: '☼', small: 'Major', he: '☼', heSmall: "מז׳ור", tone: 'gold' },

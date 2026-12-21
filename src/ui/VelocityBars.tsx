@@ -8,13 +8,13 @@ import type { VelBar } from '../engine/drills/velBars';
 const H = 18;
 const STEP = 4;
 
-export function VelocityBars({ bars }: { bars: VelBar[] }) {
+export function VelocityBars({ bars, className }: { bars: VelBar[]; /** The host's class (the take frame keeps the bars: kit TF_KEEP). */ className?: string }) {
   if (!bars.length) return null;
   const W = 288;
   const slot = W / bars.length;
   const bw = Math.max(2, Math.min(10, slot - 2));
   return (
-    <svg className="vel-bars" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ direction: 'ltr' }} aria-hidden="true" data-vel-bars={bars.length} data-vel-played={bars.filter((b) => b.step !== null).length}>
+    <svg className={`vel-bars${className ? ` ${className}` : ''}`} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ direction: 'ltr' }} aria-hidden="true" data-vel-bars={bars.length} data-vel-played={bars.filter((b) => b.step !== null).length}>
       <line x1={0} x2={W} y1={H - 0.5} y2={H - 0.5} className="vb-base" />
       {bars.map((b, i) => {
         const x = i * slot + (slot - bw) / 2;

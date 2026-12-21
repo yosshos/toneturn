@@ -609,16 +609,6 @@ svg.sf-chart text {
   font-weight: 600;
   color: var(--ink-dim);
 }
-.sf-next {
-  margin: 0;
-  font-size: 13.5px;
-  color: var(--ink-soft);
-  padding: 0 2px;
-}
-.sf-next b {
-  font-weight: 600;
-  color: var(--ink);
-}
 
 /* the action bar, pinned */
 .sf-act {
@@ -1122,3 +1112,7 @@ html[data-motion='reduced'] .sf .se-big {
   font-weight: 700;
   color: var(--ink);
 }
+
+/* "What next" (the kit's NextCard): its title in the frame's section-head size, its row a quiet line */
+:root:root .sf .sf-next .k-card-tt h3 { font-size: var(--fs-sm); font-weight: 600; }
+:root:root .sf .sf-next .k-row-tx b { font-size: var(--fs-sm); }
