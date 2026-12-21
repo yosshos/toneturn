@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.253.0',
+    date: '2026-12-21',
+    en: ['A piece counts at a level by accuracy and tempo together; playing faster than the target never makes up for wrong notes', 'Right after the run that counts a piece: its level, why, and what would earn the full level', 'Chord progressions and finger patterns read in the right order in Hebrew and never break across lines'],
+    he: ['יצירה נספרת לרמה לפי דיוק וטמפו יחד; נגינה מהירה מהיעד לא מכסה על צלילים שגויים', 'מיד אחרי הרן שמכניס יצירה: לאיזו רמה היא נספרה, למה, ומה יביא את הרמה המלאה', 'מהלכי אקורדים ודפוסי אצבעות נקראים בסדר הנכון בעברית ולא נשברים בין שורות'],
+  },
+  {
     version: '0.252.0',
     date: '2026-12-21',
     en: ['Each-hand and hands-together forms added where a technique drill missed one (7th-chord arpeggios left hand, Hanon and velocity each hand, double thirds and more)', 'A new hand form opens on the staff with a free first take'],
