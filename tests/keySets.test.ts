@@ -111,7 +111,10 @@ describe('Q13 coverage: Level N ready needs one pass in every key of the set', (
   });
   it('end to end through the one area row (progressView): C + G is not ready, C + G + F is', () => {
     const stub = (ps: AxisPass[]) => ({ passes: (_c: string, area: string) => (area === 'harmony' ? ps : []), rankHW: () => null, shownHW: () => null, barHW: () => null, placedTier: () => null, courseHW: () => null }) as never;
-    const two: AxisPass[] = [pass('cadences-1', 0, C), pass('cadences-1', 0, G), pass('k-sharm-7', 0, C), pass('k-sharm-7', 0, G), pass('k-sharm-8', 0, C), pass('k-sharm-8', 0, G)];
+    // owner 2026-12-20 (area level = the minimum of its required sub-areas): the area waits for Build and Connect to hold Level 0
+    // themselves, each by the one rank rule (3 distinct exercises: its tier 0 steps and one at tier 1); the fixture gives each
+    // sub-area those, in C and G only, so the key gate is the only thing still open
+    const two: AxisPass[] = [['k-sharm-7', 0], ['k-sharm-8', 0], ['k-sharm-65', 1], ['cadences-1', 0], ['cadences-11', 0], ['k-vl-1', 1]].flatMap(([id, tier]) => [pass(id as string, tier as number, C), pass(id as string, tier as number, G)]);
     const row = (ps: AxisPass[]) => courseAreas('keys', { items: {}, axis: stub(ps), now: T0 + 10 * DAY, track: 'classical' }).find((a) => a.area === 'harmony')!;
     expect(row(two).level).toBeNull();
     expect(row(two).bar?.missing).toEqual(['key']);
