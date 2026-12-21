@@ -120,8 +120,9 @@ test.describe('phone', () => {
     await open(page, 'en', '/repertoire/t/2/p/rep%3Akeys%3Ablues-basic');
     await page.locator('[data-rep-action="improvise"]').click();
     await expect(page.locator('[data-improv-studio]')).toBeVisible();
-    await expect(page.locator('[data-is-chart-src]')).toHaveValue('piece:');
-    await expect(page.locator('[data-is-free]')).toBeVisible();
+    // the scale rotation over the piece's chart (the Rules tab is gone, owner 2026-12-21)
+    await expect(page.locator('[data-rs-src]')).toHaveValue('piece:');
+    await expect(page.locator('[data-is-mode="rules"]')).toHaveCount(0);
   });
 
   test('from the path: "Continue the step" and "The full practice of the step"; Back returns to the path', async ({ page }) => {

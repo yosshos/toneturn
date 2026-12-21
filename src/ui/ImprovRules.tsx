@@ -1,59 +1,13 @@
-// Improvising under rules — the shared UI (owner 2026-11-09): the challenge list (ready rule sets with the idea behind
-// each, by level; the Studio's rules mode) and the lead-sheet import that brings any tune's chords in. Play-along has no
-// rules (owner 2026-12-21): its rule pickers, challenge library and random challenge are gone.
-import { STYLE_TEXT, type StyleId } from '../engine/styles';
+// Improvising under rules — the shared UI: the lead-sheet import that brings any tune's chords in, and the teacher's rules
+// assignment refs. Play-along has no rules (owner 2026-12-21): its rule pickers, the challenge library and list, and the
+// random challenge are gone; rules are played on the stage take (Drills › Improvisation).
 import { useRef, useState } from 'react';
-import { CHALLENGES, CHALLENGE_GROUPS, type Challenge, type RuleSet } from '../engine/improvRules';
+import { CHALLENGES, type RuleSet } from '../engine/improvRules';
 import { readLeadSheet, type LeadSheet } from '../engine/leadsheet';
 import { IMPROV_LEVELS } from '../engine/charts';
 import { standardById, chartText } from '../engine/standardsLib';
 
 type Lang = 'en' | 'he';
-/** A challenge's level as 5 waveform bars (the v2 progress motif, 14 px tall; COURSE-FEEDBACK-UI §4.7). */
-const WAVE = [5, 8, 11, 14, 10];
-const dots = (n: number) => (
-  <svg className="ir-wave" viewBox="0 0 30 14" role="img" aria-label={`${n}/5`} data-level={n}>
-    {WAVE.map((h, k) => (
-      <rect key={k} x={k * 6 + 0.5} y={14 - h} width={4.5} height={h - 0.5} rx={1.2} className={k < n ? 'on' : ''} />
-    ))}
-  </svg>
-);
-
-/** All challenges, grouped. */
-export function ChallengeList({ lang, current, onPick, best, style }: { lang: Lang; current?: string; onPick: (c: Challenge) => void; best?: Record<string, number>; /** SPEC-STYLE-FOCUS §4: the band's style — its challenges (the clave, the samba phrase) come first; other styles' last. */ style?: StyleId }) {
-  const groups = Object.keys(CHALLENGE_GROUPS) as Challenge['group'][];
-  const mine = !!style && CHALLENGES.some((c) => c.style === style);
-  const order = mine ? ['styles' as const, ...groups.filter((g) => g !== 'styles')] : groups;
-  const inGroup = (g: Challenge['group']) => CHALLENGES.filter((c) => c.group === g).sort((x, y) => (g === 'styles' ? Number(y.style === style) - Number(x.style === style) : 0));
-  return (
-    <div className="ir-groups">
-      {order.map((g) => (
-        <section key={g} className="ir-group" data-challenge-group={g}>
-          <h3 className="menu-group-h">{g === 'styles' && mine && style ? `${CHALLENGE_GROUPS[g][lang]} · ${STYLE_TEXT[style][lang]}` : CHALLENGE_GROUPS[g][lang]}</h3>
-          <ul className="ch-list ir-list">
-            {inGroup(g).map((c) => (
-              <li key={c.id}>
-                <button className={`ch-row ir-row ${current === c.id ? 'on' : ''}`} onClick={() => onPick(c)} data-challenge={c.id}>
-                  <span className="lv-text">
-                    <b>{c.title[lang]}</b>
-                    <small>{c.idea[lang]}</small>
-                  </span>
-                  {best?.[c.id] !== undefined && (
-                    <small className={`ir-best ${best[c.id] >= 0.85 ? 'good' : ''}`} dir="ltr" data-challenge-best={c.id}>
-                      {Math.round(best[c.id] * 100)}%
-                    </small>
-                  )}
-                  {dots(c.level)}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-    </div>
-  );
-}
-
 const IMP = {
   en: {
     title: 'Import a lead sheet',

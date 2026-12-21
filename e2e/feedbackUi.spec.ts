@@ -559,9 +559,8 @@ for (const lang of ['en', 'he'] as const)
       expect(b.h, 'one line').toBeLessThan(48);
       expect(b.over, 'label fits').toBe(false);
     }
-    await page.locator('[data-is-mode="rules"]').click(); // phase 5: Improvise opens on the scale rotation
-    await expect(page.locator('.ir-wave').first()).toBeVisible();
-    expect(await page.locator('.ir-level').count()).toBe(0);
+    // no Rules tab (owner 2026-12-21: rules are played on the piano's stage take; nothing serves the other courses)
+    expect(await page.locator('[data-is-mode="rules"]').count()).toBe(0);
     expect((await overflow(page)).wide).toBeLessThanOrEqual(1);
     if (lang === 'he') expect(await latinLeft(page)).toEqual([]);
     await shot(page, `s8-improv-studio-${lang}`);

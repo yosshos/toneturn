@@ -104,6 +104,9 @@ import { MySongScreen } from './lazyScreens';
 import { setPendingScore } from './pendingScore';
 import { ChartsScreen } from './lazyScreens'; import type { MyChart, VocabCtx } from './Charts';
 import { chartOfRulesRef } from './ImprovRules';
+import { challengeStageTake } from '../engine/improv/challengeTake';
+import { varyAcquired } from '../engine/drills/variation';
+import { plainStageDrill } from '../engine/drills/variationAxes';
 import { PracticeLogSheet } from './lazyScreens';
 import { makeLogResult, type LogKind } from '../engine/practiceLog';
 import { IntakeScreen } from './lazyScreens';
@@ -2447,6 +2450,18 @@ export function App() {
       return true;
     }
     if (a.kind === 'chart' && a.ref?.startsWith('rules:')) {
+      // Owner 2026-12-21 (Play-along is free play only; rules live in Drills › Improvisation): on the piano, a challenge the
+      // stage engine serves runs as the stage take with the challenge's rules, handed in as a drills run (clean / takes)
+      if (improvInDrills(s.activeCourse)) {
+        const d = challengeStageTake(a.ref, { acquired: (x) => varyAcquired(progress.drillItems?.[plainStageDrill(x).itemId], 0, Date.now()) });
+        if (d) {
+          beginRun({ origin: 'drills', label: 'technique-assign', drillFrom: 'assign', chartQueue: [d] });
+          go('drills');
+          return true;
+        }
+      }
+      // not served by the stage engine (other courses; most challenges' rules are not stage rules yet): the chart opens in
+      // Play-along, free play, and the take is handed in as free play (no rule was checked)
       const c = chartOfRulesRef(a.ref, s.uiLang);
       if (c) {
         chartInit.current = c;
@@ -7302,8 +7317,9 @@ export function App() {
             go('drills');
           }}
           onImprov={(score, bpm) => {
-            // an "improvise under rules" assignment: the take is the submission (a hand-in, not credit)
-            if (activeAssign.current?.a.kind === 'chart' && activeAssign.current.a.ref?.startsWith('rules:')) submitAssign(score, { bpm, rules: true });
+            // an "improvise under rules" assignment the stage engine does not serve: the free take is the submission (a
+            // hand-in, not credit; no rule was checked, owner 2026-12-21)
+            if (activeAssign.current?.a.kind === 'chart' && activeAssign.current.a.ref?.startsWith('rules:')) submitAssign(score, { bpm, rules: false });
             // SPEC-IMPROV-FOLD §4 (owner 2026-12-20): the chart player is Play-along: ungraded, no rating, XP, block take or
             // best on any chart (the ladder's charts are graded as engine takes, Drills › Improvisation)
           }}

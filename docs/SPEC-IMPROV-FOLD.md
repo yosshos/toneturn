@@ -1,4 +1,4 @@
-# SPEC-IMPROV-FOLD v1.3 (2026-12-21): the improvisation studio folds into one take engine
+# SPEC-IMPROV-FOLD v1.4 (2026-12-21): the improvisation studio folds into one take engine
 
 Doc status: canonical — v1.0 built for the piano (`keys`): the owner's §10 answers applied, Q7 changed to one ladder (§6.4), the rule picker and examples (§2.1), the rules and challenges table (Appendix A), the as-built differences (§12); the Studio stays for guitar, bass, voice and ear (2026-12-20)
 
@@ -13,6 +13,7 @@ Docs only. Code read on `redesign-v2` (commit `2b92955e2`): `src/ui/ImprovStudio
 - **המדידה:** לא משתנה. אותם כללי מעבר, אותו סבב, אותה עדות לתחום אלתור.
 - **המשך (21.12, §15):** נגינה עם להקה היא אותו מסך כמו תרגילים · אלתור: ליד שיט חי בזמן הנגינה, ואחריו התמליל עם שליחה להדרן. התמליל קריא יותר: השהיה קבועה מתוקנת, סווינג או שמיניות ישרות לפי משפט (עם סימון), צלילי קישוט קצרים נכתבים כקישוט. כלל חדש: הטרצה הכחולה מעוכה (בלוז, מרמה <bdi>2</bdi>). כלל הקישוט של ביבופ זוהה אך לא נכנס: לא נמצא מקור מאומת.
 - **החלטה 21.12 (v1.3, §15.6):** נגינה עם להקה היא נגינה חופשית בלבד: בלי פאנל כללים, בלי תוצאת כללים ובלי בחירת כלל. גם מהלך של רמת אלתור מתנגן חופשי. כללים יש רק בתרגילים · אלתור.
+- **המשך 21.12 (v1.4, §15.6):** מטלת מורה "לאלתר תחת כללים" בפסנתר רצה כצעד הבמה בתרגילים כשהבמה מכסה את כל כללי האתגר (7 מתוך 99); אחרת נפתחת נגינה חופשית. לשונית הכללים בסטודיו הוסרה: בגיטרה, בס, קול ואוזן אין צעד במה שיכסה אותה. נגינה של פחות מ־3 צלילים: שורה אחת ניטרלית ו"לנגן שוב".
 - **פער חשוב:** שלבי האלתור קיימים רק בפסנתר. גיטרה, בס, קול ואוזן עדיין משתמשים בסטודיו, ולכן הוא נמחק מהפסנתר בלבד עד שיהיה להם סולם שלבים משלהם.
 
 ## 0. Summary
@@ -391,7 +392,7 @@ The take's lick pool now resolves every id the learner keeps: the library, the l
 
 Frozen. The new cards are extra rules (shadow, never a verdict), as every §2 constraint; the accompaniment grade decides only the LH part (the also-credit) and the two-hand share of the difficulty.
 
-## 15. Follow-up: Play-along on the one screen, readable transcripts, ornaments (owner 2026-12-21; built v1.2; §15.6 v1.3)
+## 15. Follow-up: Play-along on the one screen, readable transcripts, ornaments (owner 2026-12-21; built v1.2; §15.6 v1.3–v1.4)
 
 Code: `improv/transcript.ts` (`quantiseTake`, `layBack`, `chartKeyOf`), `improv/graces.ts` (`graceTargets`), `improv/sendToEncore.ts` (`EncoreSrc`, `encoreSrcOf`), `ui/ImprovTranscript.tsx` (`LiveLeadSheet` takes a source, `usePhraseBook`, `encoreSender`), `ui/Charts.tsx`, `ruleCards.ts` (`blue-crush`, `blueCrushes`, `bopGraces`), `drills/variationAxes.ts` (`orn-blue`, `bluesForm`), `improv/ruleExample.ts`, `improv/profile.ts` (`orn`). Tests: `improvQuantise` (ten crafted takes, the ornament rules), `improvTranscript`.
 
@@ -434,15 +435,17 @@ A note shorter than 70 ms or a 32nd at the tempo, of the same hand, starting at 
 - The open frame's "Play again" is the screen's own Play / Improvise buttons below the transcript; the chart, band and tempo boxes are the screen's own controls (hidden during the take).
 - The feel marks are new (not in the mockup): a small italic word over the staff.
 
-### 15.6 Play-along is free play only (owner 2026-12-21; built v1.3)
+### 15.6 Play-along is free play only (owner 2026-12-21; built v1.3, follow-up v1.4)
 
 - **Decision:** Play-along has no rules. Rules live only in Drills › Improvisation (the stage take and its rule picker, §2.1).
 - **Removed from Play-along:** the rules panel (`RulesPanel`: the rule pickers, the challenge library, the random challenge), its gate (`pickableForChart`, `cardPickable`, the `ruleAcquired` prop and its App wiring), the per-bar scale picker (`BAR_SCALES`, the cell's `noteSet`), the rule check after a take (`checkRules` from Charts), the rules result card and its debrief (`improvCoach.ts`: `debrief`, `stepChallenge`), the rule state saved with a chart (`MyChart.rules`, `MyChart.scales`), `TODAYS_LICK_RULES`, `randomChallenge` and its offer-gate selector `improv.random`.
 - **Kept:** the live lead sheet with its cursor, the open transcript after the take, Select bars → Send to Encore, "Colours while playing" (chord tones green, never red), the free-play line, Listen back, the licks of mine found in a take.
 - **An improvisation level's chart** (opened from the Studio or a `lvl:` link) used to keep its scale rule (v1.2); it now plays free.
 - **A chart opened from a lick's page** ("use it in improvisation") still marks the bars where that lick fits before the take: an aid tied to the chart (`MyChart.lick`), not a rule.
-- **Entries that still open Play-along with a rules intent** (left for an owner decision, not changed here): the Studio's Rules tab for guitar, bass, voice and ear (its challenge list now opens a free chart titled with the challenge), and a teacher's "improvise under rules" assignment (`chartOfRulesRef`; the take is handed in with its open score). Recommended: hide the Studio's Rules tab, and send rule assignments to the stage take.
-- **Tests:** `rulesPanelGate` (the one gate on ids; Charts and App carry no rule wiring), `offerGateEverywhere` (44 selectors), `improvRules`, `phase8Extras`, e2e `practice.spec` 0.53.
+- **Rules for every course (v1.4, owner follow-up 2026-12-21):** a teacher's "improvise under rules" assignment on the piano runs as the Drills stage take (`challengeStageTake`, src/engine/improv/challengeTake.ts) when the stage engine serves every rule of the challenge: over an improvisation level's chart (its chart take) or a standard (a lines or vocabulary stage over the tune's form), the challenge's rules as the stage's own cards or picked extra rules; it is handed in as a drills run (clean / takes, `drillFrom: 'assign'`). Today that is 7 of the 99 challenges (`step-enclose-3`, `lick-every-4`, `lick-new-key`, `lick-varied`, `lick-three`, `dialogue`, `altered-colours`). Every other challenge, and every assignment on guitar, bass, voice or Ear, opens Play-along free and is handed in as free play (`rules: false`: no rule was checked). The Studio's Rules tab is removed for every course: on the piano the rules are on the stage take; on guitar, bass, voice and Ear no stage take exists (the stage ladder, `k-istage`, is generated for the piano only), so nothing can serve it. Missing before rules can play there: a stage ladder per instrument (generate.ts family lists), and rule cards or constraints for the 92 challenges whose rules are studio data only (Appendix A). Repertoire › Improvise on it (Studio courses) opens the Studio's scale rotation over the piece.
+- **lick-new-key on the stage take (v1.4):** the take's lick pool carries the learner's closed keys per lick (`withLickPool(d, pool, closed)` → `goal.improv.closed` → `improvChecks` → `closedKeys`), from the learner's items, as Play-along's `vocab.closed` was.
+- **A take too short to write out (v1.4):** under 3 judged notes, Play-along shows one neutral line ("Too few notes to write out." / "מעט מדי צלילים כדי לכתוב את הקו.") and Play again; the old score card (percent, ✗) is gone.
+- **Tests:** `rulesPanelGate` (the one gate on ids; Charts and App carry no rule wiring), `offerGateEverywhere` (44 selectors), `improvRules`, `phase8Extras`, e2e `practice.spec` 0.53, `stageLickNewKey`, `challengeTake`; e2e `practice3` (Improvise on it), `feedbackUi` (no Rules tab).
 
 ## Appendix A. The studio's rules and challenges on the piano (owner Q2: table review)
 

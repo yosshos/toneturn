@@ -16,8 +16,6 @@ import { midi } from '../speech/midi';
 import { useHasMidi } from './useHasMidi';
 import { piano } from './services';
 import { holdTake } from './activity';
-import { ChallengeList } from './ImprovRules';
-import { ListenOriginal } from './ListenOriginal';
 import { keepChartTake } from './recKeep';
 import type { MyChart, VocabCtx } from './Charts';
 import { LicksFound, type FoundUses } from './LicksFound';
@@ -52,18 +50,17 @@ import type { ModeStats } from '../engine/rotation';
 import { ReportButton } from './ReportProblem';
 import { NO_COUNT_IN, clickRun, countInBeats } from '../engine/drills/timeline';
 import { useExitMoment } from './session/ExitLevelUp';
-import { STANDARDS, standardById, chartText } from '../engine/standardsLib';
 
 type Lang = 'en' | 'he';
-type Mode = 'scales' | 'rules' | 'phrasing' | 'vary' | 'trade' | 'useit';
+type Mode = 'scales' | 'phrasing' | 'vary' | 'trade' | 'useit';
 /** The segmented control's short labels (COURSE-FEEDBACK-UI §4.7: Rules / Phrase / Vary / Trade). */
 const SEG: Record<'en' | 'he', Record<Mode, string>> = {
-  en: { scales: 'Scales', rules: 'Rules', phrasing: 'Phrase', vary: 'Vary', trade: 'Trade', useit: 'Lick' },
-  he: { scales: 'סולמות', rules: 'כללים', phrasing: 'משפט', vary: 'וריאציה', trade: 'חילופים', useit: 'ליק' },
+  en: { scales: 'Scales', phrasing: 'Phrase', vary: 'Vary', trade: 'Trade', useit: 'Lick' },
+  he: { scales: 'סולמות', phrasing: 'משפט', vary: 'וריאציה', trade: 'חילופים', useit: 'ליק' },
 };
 const TX = {
   en: {
-    title: 'Improvisation studio', scales: 'Scale rotation', scalesHow: 'Improvise over the chords with the scale written on each one. The scales change as you go; the colour notes are what each scale adds.', todayLick: "Today's lick", todayLickHow: 'Work it in once a chorus', inWorkout: "Part of today's workout", useIt: 'Improvise with it', covLine: 'Colour coverage', inSetLine: 'in the scale', useit: "Today's lick", useitHow: 'One of your licks, picked by need (due for review, or the newest). Improvise over a chart and work it in where the chart marks it — or over the band through four keys.', overChart: 'Over a chart', overBand: 'Over the band, four keys', picked: 'Picked for you', rules: 'Rules', rulesHow: 'Improvise over a chart under rules — every note is checked. Choose a chart, then a challenge; or set your own rules in the chart.', chartFrom: 'Chart to play over', levels: 'Improvisation stages', standards: 'Standards', mine: 'My charts', phrasing: 'Phrasing', vary: 'Vary it', trade: 'Trading fours', chart: 'Chart', rule: 'Rule', start: 'Start', stop: 'Stop', tempo: 'Tempo', back: 'Back',
+    title: 'Improvisation studio', scales: 'Scale rotation', scalesHow: 'Improvise over the chords with the scale written on each one. The scales change as you go; the colour notes are what each scale adds.', todayLick: "Today's lick", todayLickHow: 'Work it in once a chorus', inWorkout: "Part of today's workout", useIt: 'Improvise with it', covLine: 'Colour coverage', inSetLine: 'in the scale', useit: "Today's lick", useitHow: 'One of your licks, picked by need (due for review, or the newest). Improvise over a chart and work it in where the chart marks it — or over the band through four keys.', overChart: 'Over a chart', overBand: 'Over the band, four keys', picked: 'Picked for you', phrasing: 'Phrasing', vary: 'Vary it', trade: 'Trading fours', chart: 'Chart', rule: 'Rule', start: 'Start', stop: 'Stop', tempo: 'Tempo', back: 'Back',
     ruleNames: ['At most one note a beat', 'At most 2 notes a beat', 'Phrases of one bar', 'Phrases of two bars', 'Phrases of four bars', 'A bar of rest between phrases'],
     phrasingHow: 'Improvise over the band. Think in sentences: say something, then leave space. The rule shapes it.',
     varyHow: 'Listen to the phrase, then play it back changed as asked. Keep something of it — its shape or its rhythm.',
@@ -75,7 +72,7 @@ const TX = {
     round: 'Round',
   },
   he: {
-    title: 'סטודיו לאלתור', scales: 'מחזור סולמות', scalesHow: 'אלתרו מעל האקורדים בסולם שכתוב על כל אחד. הסולמות מתחלפים תוך כדי; צלילי הצבע הם מה שכל סולם מוסיף.', todayLick: 'הליק של היום', todayLickHow: 'שלבו אותו פעם בכל כורוס', inWorkout: 'חלק מהאימון של היום', useIt: 'לאלתר איתו', covLine: 'כיסוי צבע', inSetLine: 'בתוך הסולם', useit: 'הליק של היום', useitHow: 'אחד הליקים שלכם, לפי הצורך (חזרה שהגיע זמנה, או החדש ביותר). אלתרו על מהלך ושלבו אותו איפה שהמהלך מסמן — או מעל הלהקה בארבעה סולמות.', overChart: 'על מהלך', overBand: 'מעל הלהקה, ארבעה סולמות', picked: 'נבחר בשבילכם', rules: 'אלתור עם כללים', rulesHow: 'מאלתרים מעל מהלך תחת כללים — כל צליל נבדק. בחרו מהלך ואז אתגר; או קבעו כללים משלכם בתוך המהלך.', chartFrom: 'מהלך לאלתר עליו', levels: 'שלבי אלתור', standards: 'סטנדרטים', mine: 'המהלכים שלי', phrasing: 'פרייזינג', vary: 'וריאציה', trade: 'חילופי ארבע', chart: 'מהלך', rule: 'חוק', start: 'להתחיל', stop: 'עצירה', tempo: 'טמפו', back: 'חזרה',
+    title: 'סטודיו לאלתור', scales: 'מחזור סולמות', scalesHow: 'אלתרו מעל האקורדים בסולם שכתוב על כל אחד. הסולמות מתחלפים תוך כדי; צלילי הצבע הם מה שכל סולם מוסיף.', todayLick: 'הליק של היום', todayLickHow: 'שלבו אותו פעם בכל כורוס', inWorkout: 'חלק מהאימון של היום', useIt: 'לאלתר איתו', covLine: 'כיסוי צבע', inSetLine: 'בתוך הסולם', useit: 'הליק של היום', useitHow: 'אחד הליקים שלכם, לפי הצורך (חזרה שהגיע זמנה, או החדש ביותר). אלתרו על מהלך ושלבו אותו איפה שהמהלך מסמן — או מעל הלהקה בארבעה סולמות.', overChart: 'על מהלך', overBand: 'מעל הלהקה, ארבעה סולמות', picked: 'נבחר בשבילכם', rules: 'אלתור עם כללים', phrasing: 'פרייזינג', vary: 'וריאציה', trade: 'חילופי ארבע', chart: 'מהלך', rule: 'חוק', start: 'להתחיל', stop: 'עצירה', tempo: 'טמפו', back: 'חזרה',
     ruleNames: ['לכל היותר צליל אחד לפעמה', 'לכל היותר 2 צלילים לפעמה', 'משפטים של תיבה אחת', 'משפטים של שתי תיבות', 'משפטים של ארבע תיבות', 'תיבה של שקט בין משפטים'],
     phrasingHow: 'אלתרו מעל הלהקה. חשבו במשפטים: להגיד משהו, ואז להשאיר מקום. החוק מעצב את זה.',
     varyHow: 'הקשיבו למשפט, ואז נגנו אותו בחזרה בשינוי שהתבקש. שמרו משהו ממנו — הצורה או הקצב.',
@@ -181,7 +178,9 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
   const exit = useExitMoment(lang, onBack, courseOf(settings.activeCourse).id);
   const tx = TX[lang];
   const midiOn = useHasMidi();
-  const [mode, setMode] = useState<Mode>(workout || !initialChart ? 'scales' : onOpenChart ? 'rules' : 'phrasing');
+  // a piece's chart (Repertoire › Improvise on it) opens on the scale rotation over that chart (the Rules tab is gone, owner
+  // 2026-12-21: no stage take serves guitar, bass, voice or Ear; the free take over the piece is Play-along, its Band action)
+  const [mode, setMode] = useState<Mode>('scales');
   // phase 8: the scales tab holds two tracks (A the scale rotation, B the Barry Harris way); A by default
   const [track, setTrack] = useState<'A' | 'B'>('A');
   // the mode's description sits behind the header's "?" (the keyboard below it must fit the screen: owner 2026-12-14)
@@ -192,7 +191,6 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
   const styleBand: ChartStyle | BandStyle | null = STYLE_CHART[bandStyleId] ?? null;
   const [band, setBand] = useState<'level' | 'style'>(styleBand ? 'style' : 'level');
   const startedAt = useRef<number | null>(null);
-  const [src, setSrc] = useState(initialChart ? 'piece:' : 'lv:4');
   const [lvPage, setLvPage] = useState<number | null>(openLevel?.n ?? null);
   // PM §15.4 improv.level: the preselected level is today's gated level (improvLevelToday) when there is one
   const [lv, setLv] = useState(todayLevel ?? IMPROV_LEVELS[3].n);
@@ -494,7 +492,6 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
         onBack={() => setLvPage(null)}
         onPlay={() => {
           setLv(lvOpen.n);
-          if (src.startsWith('lv:')) setSrc(`lv:${lvOpen.n}`);
           setLvPage(null);
         }}
       />
@@ -519,7 +516,7 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
       {/* COURSE-FEEDBACK-UI §4.7: the modes as one segmented control with short labels (fits 288 px); the full name is
           the button's accessible name. */}
       <div className="seg is-seg" role="tablist" aria-label={tx.title}>
-        {(['scales', ...(onOpenChart ? ['rules', 'phrasing', 'vary', 'trade'] : ['phrasing', 'vary', 'trade']), ...(myLicks.length ? ['useit'] : [])] as Mode[]).map((m) => (
+        {(['scales', 'phrasing', 'vary', 'trade', ...(myLicks.length ? ['useit'] : [])] as Mode[]).map((m) => (
           <button key={m} role="tab" aria-selected={mode === m} aria-label={tx[m]} title={tx[m]} className={mode === m ? 'on' : ''} onClick={() => (stop(), setMode(m), setResult(null))} data-is-mode={m}>
             {SEG[lang][m]}
           </button>
@@ -530,7 +527,7 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
           <b aria-hidden="true">?</b> {lang === 'he' ? 'איך זה עובד' : 'How it works'}
         </button>
       )}
-      {how && !(mode === 'scales' && track === 'B') && <p className="field-hint" id="is-how" data-is-how-text>{mode === 'scales' ? tx.scalesHow : mode === 'useit' ? tx.useitHow : mode === 'rules' ? tx.rulesHow : mode === 'phrasing' ? tx.phrasingHow : mode === 'vary' ? tx.varyHow : lead === 'band' ? tx.tradeEarHow : tx.tradeHow}</p>}
+      {how && !(mode === 'scales' && track === 'B') && <p className="field-hint" id="is-how" data-is-how-text>{mode === 'scales' ? tx.scalesHow : mode === 'useit' ? tx.useitHow : mode === 'phrasing' ? tx.phrasingHow : mode === 'vary' ? tx.varyHow : lead === 'band' ? tx.tradeEarHow : tx.tradeHow}</p>}
       {/* SPEC-LICKS-IN-IMPROV §5.1: today's lick at the top of Improvise's setup, always (not only from the workout) */}
       {vocab?.today && mode !== 'useit' && !(mode === 'scales' && track === 'B') && <TodayLickCard lick={vocab.today} dayKey={dayKey} lang={lang} onOpen={onOpenChart} workout={workout} />}
       {mode === 'trade' && (
@@ -596,90 +593,6 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
           {rotLicks.found && rotLicks.found.uses.length > 0 && <LicksFound found={rotLicks.found} pool={vocab?.pool ?? []} lang={lang} />}
         </div>
       )}
-      {mode === 'rules' && onOpenChart && (
-        <>
-          <label className="field-row is-src">
-            <span>{tx.chartFrom}</span>
-            {src.startsWith('lv:') && Number(src.slice(3)) === todayLevel && <TodayMark lang={lang} short />}
-            {src.startsWith('lv:') && lvPageBtn(Number(src.slice(3)))}
-            <select value={src} onChange={(e) => setSrc(e.target.value)} data-is-chart-src="1">
-              {initialChart && (
-                <option value="piece:" data-is-piece="1">
-                  {initialChart.title}
-                </option>
-              )}
-              <optgroup label={tx.levels}>
-                {IMPROV_LEVELS.map((l) => (
-                  <option key={l.id} value={`lv:${l.n}`} data-today={l.n === todayLevel ? '1' : undefined}>
-                    {l.n}. {l.title[lang]}
-                    {l.n === todayLevel ? ` · ${lang === 'he' ? 'היום' : 'Today'}` : ''}
-                  </option>
-                ))}
-              </optgroup>
-              <optgroup label={tx.standards}>
-                {STANDARDS.map((s) => (
-                  <option key={s.id} value={`std:${s.id}`}>
-                    {s.title.en} — {s.part[lang]}
-                  </option>
-                ))}
-              </optgroup>
-              {(settings.myCharts ?? []).length > 0 && (
-                <optgroup label={tx.mine}>
-                  {(settings.myCharts ?? []).map((c) => (
-                    <option key={c.id} value={`my:${c.id}`}>
-                      {c.title}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-            </select>
-          </label>
-          {src.startsWith('std:') && <ListenOriginal id={src.slice(4)} lang={lang} />}
-          {/* Phase 3: Charts' improvisation levels live here — over the chart with its own suggested rules, no challenge
-              (owner Q2 2026-12-13: the per-level best scores are retired; the level's block takes feed the area). */}
-          <button
-            className="btn ghost is-free"
-            data-is-free="1"
-            onClick={() => {
-              const id = `${Date.now()}`;
-              const [kind, key] = [src.slice(0, src.indexOf(':')), src.slice(src.indexOf(':') + 1)];
-              if (kind === 'piece' && initialChart) return onOpenChart(initialChart);
-              if (kind === 'my') {
-                const c = (settings.myCharts ?? []).find((x) => x.id === key);
-                if (c) return onOpenChart(c);
-              }
-              if (kind === 'std') {
-                const s = standardById(key) ?? STANDARDS[0];
-                return onOpenChart({ id, title: `${s.title.en} — ${s.part[lang]}`, text: chartText(s), style: s.style, bpm: s.bpm, std: s.id });
-              }
-              const L = IMPROV_LEVELS.find((x) => String(x.n) === key) ?? IMPROV_LEVELS[0];
-              onOpenChart({ id, title: L.title[lang], text: L.text, style: L.style, bpm: L.bpm, level: L.id });
-            }}
-          >
-            {lang === 'he' ? 'לאלתר על המהלך, בלי אתגר' : 'Improvise over it, no challenge'}
-          </button>
-          <ChallengeList
-            style={band === 'style' ? bandStyleId : undefined}
-            best={settings.challengeBest}
-            lang={lang}
-            onPick={(ch) => {
-              const id = `${Date.now()}`;
-              const [kind, key] = [src.slice(0, src.indexOf(':')), src.slice(src.indexOf(':') + 1)];
-              if (kind === 'piece' && initialChart) return onOpenChart({ ...initialChart, title: `${initialChart.title} — ${ch.title[lang]}` });
-              if (kind === 'my') {
-                const c = (settings.myCharts ?? []).find((x) => x.id === key);
-                if (c) return onOpenChart(c);
-              }
-              if (kind === 'std') {
-                const s = standardById(key) ?? STANDARDS[0];
-                return onOpenChart({ id, title: `${s.title.en} — ${ch.title[lang]}`, text: chartText(s), style: s.style, bpm: s.bpm, std: s.id });
-              }
-              const L = IMPROV_LEVELS.find((x) => String(x.n) === key) ?? IMPROV_LEVELS[0];
-              onOpenChart({ id, title: `${L.title[lang]} — ${ch.title[lang]}`, text: L.text, style: L.style, bpm: L.bpm, level: L.id });
-            }}
-          />
-        </>
-      )}
       {mode === 'useit' && myLicks.length > 0 && (
         <>
           <label className="field-row">
@@ -724,7 +637,7 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
           })()}
         </>
       )}
-      {mode !== 'vary' && mode !== 'rules' && mode !== 'useit' && mode !== 'scales' && (
+      {mode !== 'vary' && mode !== 'useit' && mode !== 'scales' && (
         <label className="field-row">
           <span>{tx.chart}</span>
           <select value={lv} onChange={(e) => setLv(Number(e.target.value))} disabled={running}>
@@ -760,7 +673,7 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
         </div>
       )}
       {mode === 'vary' && <p className="is-ask" data-is-ask={VARS[askIdx % VARS.length]}>{tx.asks[VARS[askIdx % VARS.length]]}</p>}
-      {mode !== 'rules' && mode !== 'useit' && mode !== 'scales' && <div className="ch-step" dir="ltr">
+      {mode !== 'useit' && mode !== 'scales' && <div className="ch-step" dir="ltr">
         <small>{tx.tempo}</small>
         <button className="icon-btn" onClick={() => setBpm((b) => Math.max(50, b - 6))} disabled={running} aria-label="−">
           <Icon k="minus" />
@@ -770,7 +683,7 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
           <Icon k="plus" />
         </button>
       </div>}
-      {mode === 'rules' || mode === 'useit' || mode === 'scales' ? null : running ? (
+      {mode === 'useit' || mode === 'scales' ? null : running ? (
         <button className="btn primary" onClick={stop}>
           <Icon k="stop" /> {tx.stop} {round ? `· ${tx.round} ${round}/3` : ''}
           {turn && <span className="is-turn" data-is-turn={turn}> · {turn === 'band' ? tx.listen : tx.yourTurn}</span>}
@@ -780,7 +693,7 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
           <Icon k="play" /> {tx.start}
         </button>
       )}
-      {!midiOn && mode !== 'rules' && mode !== 'useit' && mode !== 'scales' && (
+      {!midiOn && mode !== 'useit' && mode !== 'scales' && (
         <>
           <small className="field-hint">{tx.keys}</small>
           <KeyStrip onKey={onScreenKey} />

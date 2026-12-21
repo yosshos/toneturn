@@ -1,6 +1,5 @@
 import { expect, test } from '@playwright/test';
 import { switchCourse } from './practice';
-import { CHALLENGES } from '../src/engine/improvRules';
 
 // Practice tab (0.44): the hub (Songs, Technique, Games, Singing + tools) → the songbook, the games list and back;
 // the menu in groups; a Progress area opens its sheet instead of playing.
@@ -184,13 +183,12 @@ test.describe('practice hub', () => {
     await expect(area.locator('.sm-def')).toBeVisible();
   });
 
-  test('0.53: the studio lists every challenge; Play-along opens free (no rules); a pasted lead sheet becomes a chart', async ({ page }) => {
+  test('0.53: the studio has no Rules tab; Play-along opens free (no rules); a pasted lead sheet becomes a chart', async ({ page }) => {
     await page.goto('/?unlock=all#/improv');
-    await page.locator('[data-is-mode="rules"]').click(); // phase 5: Improvise opens on the scale rotation
-    // The list holds every challenge (it grew with phase 4's licks, phase 8's lick cards and the style challenges).
-    await expect(page.locator('[data-challenge]')).toHaveCount(CHALLENGES.length);
-    await page.locator('[data-is-chart-src]').selectOption('std:blue-bossa');
-    await page.locator('[data-challenge="bebop-test"]').click();
+    // owner 2026-12-21: rules are played on the piano's stage take; nothing serves the Studio's courses, so no Rules tab
+    await expect(page.locator('[data-improv-studio]')).toBeVisible();
+    await expect(page.locator('[data-is-mode="rules"], [data-challenge]')).toHaveCount(0);
+    await page.goto('/?unlock=all#/repertoire/chart/tpl:blues-f');
     await expect(page.locator('[data-chart-player]')).toBeVisible();
     // Play-along is free play only (owner 2026-12-21): no rules panel, no rule result after a take
     await expect(page.locator('[data-rules-panel], [data-rule]')).toHaveCount(0);
@@ -199,9 +197,6 @@ test.describe('practice hub', () => {
     await expect(page.locator('[data-rules-score], [data-debrief], [data-chart-report]')).toHaveCount(0);
     // the simulator plays no notes: one neutral line and Play again, never a score
     await expect(page.locator('[data-chart-few] [data-chart-again]')).toBeVisible();
-    // phase 3: the chart's Back returns to Improvise (where it was opened from)
-    await page.locator('.screen-head :is(.icon-btn, .k-ib)').first().click();
-    await expect(page.locator('[data-improv-studio]')).toBeVisible();
     // a pasted lead sheet (Repertoire › Add a piece › Lead sheet) becomes my chart, a piece with the band
     await page.goto('/?unlock=all#/repertoire/mine');
     await page.locator('[data-rep-add]').click();

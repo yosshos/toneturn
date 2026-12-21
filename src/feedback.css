@@ -420,10 +420,6 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 /* the improvisation studio: the modes as one segmented control (fits 288 px) */
 .is-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-1); }
 .is-seg button { min-width: 0; min-height: 36px; padding: var(--space-2) var(--space-1); font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
-/* the challenge level: 5 waveform bars (the v2 progress motif), 14 px tall */
-.ir-wave { width: 30px; height: 14px; flex: none; }
-.ir-wave rect { fill: var(--card-2); stroke: var(--ink-c); stroke-width: 0.9; }
-.ir-wave rect.on { fill: var(--purple); }
 /* hands together (one screen): one system — the RH and LH lines of the same bars — slightly shorter, with the chords and
    the pager, inside the score box with no inner scroll */
 /* (the staves are cropped to their music and one bar a system on a phone, so the cap no longer shrinks the heads) */
