@@ -19,6 +19,8 @@ export function defaultOutputTag(devs: readonly { kind: string; deviceId: string
 
 let tag: string | null = null;
 let started = false;
+/** The device list has been read once this visit (a result, or none to read). */
+let listRead = false;
 const subs = new Set<() => void>();
 
 /**
@@ -47,12 +49,18 @@ async function refresh(settled = false): Promise<void> {
     if (settleTimer) clearTimeout(settleTimer);
     settleTimer = null;
     if (n.pending) settleTimer = setTimeout(() => void refresh(true), SETTLE_MS);
+    const first = !listRead;
+    listRead = true;
     if (n.tag !== tag) {
       tag = n.tag;
       subs.forEach((f) => f());
-    }
+    } else if (first) subs.forEach((f) => f()); // the first reading found the same (no) device: whoever waited for it asks again
   } catch {
     /* no device list: the route stays "default" */
+    if (!listRead) {
+      listRead = true;
+      subs.forEach((f) => f());
+    }
   }
 }
 
@@ -71,6 +79,13 @@ export function watchDefaultOutput(): void {
 /** The device behind "default" now (null: unknown — no device list, or no permission to read it). */
 export const defaultOutputNow = (): string | null => tag;
 
+/**
+ * Owner 2026-12-21 (the timing check offered twice in one practice, after a reload): until the device list has been read once,
+ * the device behind "default" is unknown (null), and a route recorded WITH its device looks like a new route. False only while
+ * a list is being read for the first time; true when it was read, or when there is no list to read.
+ */
+export const defaultOutputRead = (): boolean => listRead || !started;
+
 /** A change of the device behind "default". */
 export function onDefaultOutput(f: () => void): () => void {
   subs.add(f);
@@ -80,5 +95,13 @@ export function onDefaultOutput(f: () => void): () => void {
 /** Tests: set the tag as if read from the device list. */
 export function setDefaultOutputForTest(t: string | null): void {
   tag = t;
+  listRead = true;
   subs.forEach((f) => f());
+}
+
+/** Tests: a visit that has started to follow the output and has not read the device list yet (the first moments after a load). */
+export function setOutputListUnreadForTest(): void {
+  started = true;
+  listRead = false;
+  tag = null;
 }

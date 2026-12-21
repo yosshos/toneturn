@@ -74,7 +74,7 @@ export function setSpeechLog(fn: ((from: number, to: number) => void) | null) {
  * (the host cut a line that never ended). The last 60 entries.
  */
 export interface SpeechTraceEntry {
-  kind: 'take-end' | 'speech-start' | 'speech-end' | 'speech-cut';
+  kind: 'take-end' | 'speech-start' | 'speech-end' | 'speech-cut' | 'go-held';
   at: number;
   /** The line (first 40 characters), for the speech entries. */
   text?: string;

@@ -7,7 +7,7 @@
 import { routeKey, routeMs, routeStatus, seedLegacyRoutes, withCalibrated, withSkipped, type LatencyRoutes, type RouteParts, type RouteStatus } from '../engine/latencyRoute';
 import { adaptStep, type LatencySource, type SteadyTake } from '../engine/latency';
 import { piano } from './services';
-import { defaultOutputNow, onDefaultOutput } from '../audio/outputDevice';
+import { defaultOutputNow, defaultOutputRead, onDefaultOutput } from '../audio/outputDevice';
 import { useEffect, useState } from 'react';
 
 export interface LatencyEnv {
@@ -99,6 +99,9 @@ export function liveRouteStatus(source: LatencySource, midiName?: string | null)
   const p = liveRoute(source, midiName);
   if (!p || !env) return 'calibrated';
   const st = routeStatus(env.routes, p, env.flat[source]);
+  // owner 2026-12-21 (offered twice in one practice): until the device list is read the device behind "default" is unknown and a
+  // route calibrated WITH its device reads as a new one. Not asked yet: the reading is a moment, then it asks (or not) once.
+  if (st === 'needed' && p.physical == null && !defaultOutputRead()) return 'calibrated';
   // an answered route starts its practice window (an unanswered one is asked: the latch follows the answer)
   if (st !== 'needed' && !fresh(latches.get(inputOf(p)), p.output)) setLatch(p);
   return st;

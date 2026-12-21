@@ -1236,6 +1236,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   const liveSig = useRef('');
   /** A take is running (count-in on until it ends): the last take's marks step aside for the live ones. */
   const [running, setRunning] = useState(false);
+  const runningRef = useRef(false);
+  runningRef.current = running;
   useEffect(() => {
     setRunning(false);
     setLive(undefined);
@@ -1487,6 +1489,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
       // `speak` above already runs under speechWithCap (never-started / started cap): this class's own cap is only the ceiling behind it
       capMs: speechCeilingMs,
       go: () => goRef.current(),
+      // owner 2026-12-21: never start the next take under one that is running (a stale timer after a pause / resume, a take that began by key)
+      busy: () => runningRef.current,
+      onHeld: () => traceSpeech('go-held'),
       gapMs: NEXT_MS,
     });
   const title = lib?.title[lang] ?? p.title;

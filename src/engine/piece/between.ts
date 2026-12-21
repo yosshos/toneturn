@@ -73,6 +73,11 @@ export interface BetweenDeps {
   onPhase?: (p: BetweenPhase) => void;
   /** A line was cut off at the cap (the host logs it). */
   onCut?: () => void;
+  /** Owner 2026-12-21 (a take ended in the middle and another began elsewhere): a take is running right now. The timer that would start
+   *  the next take never starts one under it; a take ends only at its end bar, on Stop / Pause, or by a rule the screen shows. */
+  busy?: () => boolean;
+  /** `go` was held back because a take is running (the host logs it). */
+  onHeld?: () => void;
 }
 
 /** `p`, or (when the signal aborts first) an early end: an abort settles a line at once, even when the speech under it
@@ -142,6 +147,10 @@ export class BetweenTakes {
   private fire() {
     this.cancel();
     this.set('idle');
+    if (this.d.busy?.()) {
+      this.d.onHeld?.();
+      return;
+    }
     this.d.go();
   }
 
