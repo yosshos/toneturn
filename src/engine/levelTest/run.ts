@@ -233,7 +233,7 @@ export function openLevelTest(scope: Scope, ctx: TestCtx, o: { seed: string; cat
   const chOpen = (c: 'reading' | 'byear') => queue.filter((k) => chOf(k)?.channel === c && !chKnown(chOf(k)!));
   const rest = queue.filter((k) => !chOf(k));
   // the warm-in: the first two units of the order (the registry's first area is the technique one; no area is named here)
-  const warm = rest.slice(0, WARM_IN);
+  const warm = rest.slice(0, LEAD_UNITS);
   const ordered = [...chOpen('reading'), ...warm, ...chOpen('byear'), ...rest.filter((k) => !warm.includes(k))];
   queue.length = 0;
   queue.push(...ordered);
@@ -347,7 +347,7 @@ function channelLevel(st: TestState, ctx: TestCtx, ch: 'reading' | 'byear'): num
 }
 
 /** Owner 2026-12-21: technique units between the Reading unit and the By-ear unit (the warm-in). */
-export const WARM_IN = 2;
+export const LEAD_UNITS = 2;
 
 /** How a probe is shown (owner decisions 2026-12-17 evening item 4): the one mode rule of practice and the test
  *  (presentationMode.ts strongestMode) over the channel levels measured so far. The runner draws it through DrillScore's

@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { DIAGRAM_PRACTICE_MAX_LEVEL, DIAGRAM_TEST_MAX_LEVEL, DIAG_MAX_STEPS, EAR_MAX_NOTES, EAR_STRONGER_BY, strongestMode } from '../../src/engine/presentationMode';
-import { nextProbe, openLevelTest, recordTake, resultsOf, WARM_IN, type TestState } from '../../src/engine/levelTest/run';
+import { nextProbe, openLevelTest, recordTake, resultsOf, LEAD_UNITS, type TestState } from '../../src/engine/levelTest/run';
 import type { Outcome } from '../../src/engine/levelTest/types';
 import { testUnits } from '../../src/engine/testUnits';
 import { fakeCatalogue } from './fakeCatalogue';
@@ -54,8 +54,8 @@ describe('the test opens with the channel units', () => {
     const st = openLevelTest({ kind: 'course' }, ctxOf(withCh, edges), { seed: '1', catalogue: 't' });
     const at = (c: string) => st.queue.findIndex((k) => withCh.find((u) => u.key === k)?.channel === c);
     expect(at('reading')).toBe(0);
-    expect(at('byear')).toBe(1 + WARM_IN);
-    for (const k of st.queue.slice(1, 1 + WARM_IN)) expect(withCh.find((u) => u.key === k)?.channel).toBeUndefined();
+    expect(at('byear')).toBe(1 + LEAD_UNITS);
+    for (const k of st.queue.slice(1, 1 + LEAD_UNITS)) expect(withCh.find((u) => u.key === k)?.channel).toBeUndefined();
   });
 
   it('known: the channel units are skipped (not asked, nothing written)', () => {
