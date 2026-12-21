@@ -20,6 +20,7 @@ import { hasTracks } from '../engine/tracks';
 import type { TrackId } from '../engine/styles';
 import { progressStores } from './courseProgress';
 import { riseWhy } from '../engine/riseWhy';
+import { countNoun } from '../engine/plural';
 import { libraryItem } from '../content/classicalLibrary';
 import { tempoMark } from '../engine/drills/isoLatin';
 import { trackName } from './TrackParts';
@@ -95,7 +96,7 @@ export function riseWhyLine(r: LevelUp, lang: Lang): ReactNode {
   if (!w) return null;
   const he = lang === 'he';
   if (w.kind === 'passes') {
-    return he ? `הושג בזכות ${w.n} תרגילים שעברו ברמה ${w.level} ומעלה.` : `Earned by ${w.n} exercises passed at level ${w.level} or above.`;
+    return he ? `הושג בזכות ${countNoun(w.n, 'תרגילים', 'he')} שעברו ברמה ${w.level} ומעלה.` : `Earned by ${countNoun(w.n, 'exercises', 'en')} passed at level ${w.level} or above.`;
   }
   const nameOf = (libId?: string): string => (libId ? (libraryItem(libId)?.title[he ? 'he' : 'en'] ?? '') : '');
   const n = nameOf(w.newest.libId);
