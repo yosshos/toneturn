@@ -640,13 +640,14 @@ button:where(.k-tap) { appearance: none; -webkit-appearance: none; margin: 0; pa
 
 /* The take frame (harvest A1, owner 2026-12-21; was the piece coach's own .pc-practice.pc-fit allow-list in path.css): while a
    take plays (html[data-taking], ui/takeFrame.ts) a frame's children step aside, except the music (the shared renderers:
-   ScoreView, TakeStaff, the chord chart, the tab, the voice-leading and symbols views, the ear card), the take line, the
+   ScoreView, TakeStaff, the chord chart, the tab, the voice-leading and symbols views, the ear card, the drum score, the
+   live lead sheet, the keys diagram, the ear and name modes, the sung staff: no instrument assumed), the take line, the
    one-line legend, the toast and what the screen keeps (k-tf-keep: its take block, a nested frame) */
 html[data-taking] .k-tf { position: relative; display: flex; flex-direction: column; }
 /* a take block that draws its own line (DrillTake) lends it to the frame around it: the line is the frame's first row */
 html[data-taking] .k-tf > .k-tf:has(> .k-take-line) { display: contents; }
 html[data-taking] .k-tf > .k-tf:has(> .k-take-line) > .k-take-line { order: -1; }
-html[data-taking] .k-tf > :not(.k-tf-keep):not(.score-view):not(.take-staff):not(.chord-chart):not(.drill-staff):not(.vl-score):not(.symbols-view):not(.ear-card):not(.fs-rhythm):not(.score-clear-row):not(.wait-mode):not(.k-take-line):not(.k-legend-1):not(.k-toast) { display: none; }
+html[data-taking] .k-tf > :not(.k-tf-keep):not(.score-view):not(.take-staff):not(.chord-chart):not(.drill-staff):not(.vl-score):not(.symbols-view):not(.ear-card):not(.fs-rhythm):not(.drum-score):not(.tx-live):not(.keys-diagram):not(.kd-legend):not(.mode-ear):not(.name-mode):not(.sung-staff):not(.score-clear-row):not(.wait-mode):not(.k-take-line):not(.k-legend-1):not(.k-toast) { display: none; }
 /* TakeLine: what · tempo, and the Pause / Resume toggle at the line's end — one row of about 28 px */
 :root:root .k-take-line { display: flex; align-items: center; gap: var(--space-4); min-width: 0; min-height: 28px; margin: 0; font-size: var(--fs-md); line-height: var(--lh-tight); white-space: nowrap; color: var(--ink); }
 :root:root .k-take-line > .k-tl-what { flex: 0 4 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: var(--fw-bold); }
