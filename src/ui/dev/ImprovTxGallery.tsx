@@ -92,7 +92,7 @@ export function ImprovTxGallery() {
             const t = transcriptOf(g1, classifyNotes(g1, tk.notes), { meter: 4, fifths: 0, mode: tk.strict ? 'graded' : 'open', bpm: TX_BPM });
             const last = Math.max(...t.piece.notes.map((n) => n.bar)) + 1;
             return (
-              <div key={tk.id} className="tx-card k-card" data-tx-take={tk.id} style={{ marginBlock: 8 }}>
+              <div key={tk.id} className="tx-card k-card" data-tx-take={tk.id} style={{ marginBlock: 'var(--space-4)' }}>
                 <h4 className="tx-h">
                   <span>{tk.name[lang]}</span>
                 </h4>
