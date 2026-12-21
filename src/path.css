@@ -2252,7 +2252,10 @@ html[data-taking] .pc-practice.pc-fit > .wait-mode .pc-coach { margin: 0; paddin
    slot of the take / wait block they replace (that block's measured height, inline), so the score keeps its top and its height
    through Pause, Listen and Resume, and stays clean to look at. */
 html[data-taking] .pc-practice.pc-fit > .pc-paused { display: flex; align-items: center; box-sizing: border-box; min-height: 44px; }
-html[data-taking] .pc-practice.pc-fit .pc-paused-slot { justify-content: center; }
+html[data-taking] .pc-practice.pc-fit .pc-paused-slot { flex-direction: column; justify-content: center; gap: 0; }
+/* the reason a tempo button is locked (OwnNote), one line above End session; End session gives back height so the slot keeps its size */
+html[data-taking] .pc-practice.pc-fit .pc-paused-slot > .own-note { max-width: 100%; text-align: center; font-size: 0.8125rem; color: var(--ink-dim); }
+html[data-taking] .pc-practice.pc-fit .pc-paused-slot:has(> .own-note) .pc-end { min-height: 32px; }
 html[data-taking] .pc-practice.pc-fit .pc-paused-slot .pc-end { flex: 0 1 auto; min-height: 44px; }
 /* Listen from the paused screen: its row (the Stop button) floats under the task line instead of pushing the score down */
 html[data-taking] .pc-practice.pc-fit > .pl-over { position: absolute; inset-block-start: 32px; inset-inline: auto 8px; z-index: 3; margin: 0; padding: 2px 6px; width: max-content; max-width: calc(100% - 16px); justify-content: flex-end; border-radius: 10px; background: var(--card, #fff); box-shadow: 0 0 0 1px var(--line, rgba(0, 0, 0, 0.12)); }
@@ -2260,6 +2263,29 @@ html[data-taking] .pc-practice.pc-fit > .pl-over:not(.pl-paused) > .pc-own { dis
 /* owner 2026-12-20: the tempo stepper lives on the paused screen only (a Pause is where the tempo is changed); its Listen row is the
    score's own Listen pill, so the paused float is the stepper alone */
 html[data-taking] .pc-practice.pc-fit > .pl-paused > .pl-row { display: none; }
+/* owner 2026-12-21: paused, the stepper no longer floats over bar 1: it sits on the top line in the tempo readout's place (Pieces
+   topStep), so the paused float (.pl-paused) is empty and gone. The line is 28 px: a compact stepper, the reason / miss notes go to
+   the buttons' tooltips (the buttons stay disabled with their reason as the title). */
+html[data-taking] .pc-practice.pc-fit > .pl-paused { display: none; }
+html[data-taking] .pc-practice.pc-fit > .pc-task .pc-top-tempo { display: inline-flex; align-items: center; gap: var(--space-2); vertical-align: middle; }
+html[data-taking] .pc-practice.pc-fit > .pc-task .pc-own-top { flex-direction: row; align-items: center; gap: var(--space-2); }
+html[data-taking] .pc-practice.pc-fit > .pc-task .pc-own-top .own-row { flex-wrap: nowrap; gap: var(--space-2); }
+html[data-taking] .pc-practice.pc-fit > .pc-task .pc-own-top .own-note { display: none; }
+html[data-taking] .pc-practice.pc-fit > .pc-task .pc-own-top .own-step { gap: 0; }
+html[data-taking] .pc-practice.pc-fit > .pc-task .pc-own-top :is(.own-btn, .k-ib) { min-width: 26px; min-height: 26px; width: 26px; height: 26px; padding: 0; }
+html[data-taking] .pc-practice.pc-fit > .pc-task .pc-own-top .own-bpm { min-width: 40px; min-height: 26px; padding-inline: var(--space-1); font-size: 0.95em; }
+html[data-taking] .pc-practice.pc-fit > .pc-task .pc-own-top .own-reset { min-height: 26px; height: 26px; padding-inline: var(--space-3); }
+/* the Resume pill is up to 104 px wide: the line keeps clear of it (the label shrinks first, its ellipsis) */
+html[data-taking] .pc-practice.pc-fit > .pc-task:has(.pc-top-tempo) { padding-inline-end: calc(var(--space-9) * 5 + var(--space-8)); }
+/* with the reset showing the line is full: the target ("/ 112") waits for the next take */
+html[data-taking] .pc-practice.pc-fit > .pc-task:has(.own-reset) .pc-top-tempo small { display: none; }
+/* a phone: no label (it shrank to "N…"); a narrow phone (320): the line holds the stepper and the bars; the label, the target and the "next" word go, and with the
+   reset showing the bars go too (the score's tinted bars say where) */
+@media (max-width: 420px) { html[data-taking] .pc-practice.pc-fit > .pc-task:has(.pc-top-tempo) > b { display: none; } }
+@media (max-width: 360px) {
+  html[data-taking] .pc-practice.pc-fit > .pc-task:has(.pc-top-tempo) > b, html[data-taking] .pc-practice.pc-fit > .pc-task .pc-top-tempo + small, html[data-taking] .pc-practice.pc-fit > .pc-task .pc-top-tempo small, html[data-taking] .pc-practice.pc-fit > .pc-task .pc-own-top .own-next, html[data-taking] .pc-practice.pc-fit > .pc-task .pc-own-top .own-reset-n { display: none; }
+  html[data-taking] .pc-practice.pc-fit > .pc-task:has(.own-reset) [data-piece-range], html[data-taking] .pc-practice.pc-fit > .pc-task:has(.own-reset) .pc-sep { display: none; }
+}
 /* owner 2026-12-20 (the full banner on every gap between takes, and again after Resume): the take screen is the frame from its
    first render to its end (Pieces useTakeFrame). Above the score only the compact task line + Pause; the result is a TOAST: it
    floats over the score's top edge (no height of its own, the score never moves), one short line, with the bar-compare and
