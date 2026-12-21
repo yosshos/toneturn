@@ -812,6 +812,10 @@
   :root:root .drills-screen[data-drills='run'] > .drill-run > .take-staff > .score-clear-row:not(.is-idle) + .tab-pager {
     justify-content: flex-start;
   }
+  /* (the pager is drawn left to right in both languages: in Hebrew the pill is at the left, so the pager goes right) */
+  :root:root .drills-screen[data-drills='run'] > .drill-run:dir(rtl) > .take-staff > .score-clear-row:not(.is-idle) + .tab-pager {
+    justify-content: flex-end;
+  }
   :root:root .drills-screen[data-drills='run'] > .drill-run > .take-staff > .score-clear-row > * {
     pointer-events: auto;
     height: 22px;
