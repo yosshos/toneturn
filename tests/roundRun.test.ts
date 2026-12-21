@@ -7,7 +7,7 @@ import '../src/engine/topics';
 import { applyDrillTake } from '../src/engine/drills/exerciseGroup';
 import { WARM_EXCUSE_SHARE } from '../src/engine/drills/ladder';
 import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics, type Verdict } from '../src/engine/drills/types';
-import { mergeRoundRecords, recordTries, closedRecords, type RoundRecord } from '../src/engine/promotion';
+import { mergeRoundRecords, recordTries, closedRecords, retryWait, type RoundRecord } from '../src/engine/promotion';
 import { courseAreas } from '../src/engine/progressView';
 import { nextRound, type RoundCand, type RoundCtx, type RoundItem, type SessionRounds } from '../src/engine/roundPlan';
 import { countableDrill, runLater, runLeave, runPlayed, runStart, runStep, sessionRoundsOf, startRun, type RoundRun } from '../src/engine/roundRun';
@@ -345,5 +345,33 @@ describe('fresh-items, blocks and vocal items (§1.4 step 3): no own warm-up; th
     }
     expect(kinds).toEqual(['warm', 'take', 'take', 'warm', 'take']);
     expect(run.status).toBe('passed');
+  });
+});
+
+describe("the retry through the real writer and reader (owner 2026-12-21, C + default')", () => {
+  it('a clean round take is kept only once played clean in practice since the round; the next try waits retryWait(k + 1)', () => {
+    const c = served();
+    const bad = play(c, PIANO_ITEMS, T0, { takes: ['clean', 'not', 'clean'] });
+    expect(bad.row[0].status).toBe('failed');
+    const ids = c.items.map((x) => (x as DrillItem).exerciseId);
+    const down = tech(bad.items, bad.row, bad.at + 5 * MIN);
+    expect(down.round!.retryIn).toBe(retryWait(1));
+    expect(down.round!.nextWait).toBe(retryWait(2));
+    // nothing practised since: nothing kept, every item of the round is re-tested, the clean ones pending
+    expect(down.round!.retry).toMatchObject({ retest: true, kept: [], pending: [ids[0], ids[2]] });
+    expect(down.round!.retry!.failed).toEqual(ids);
+    // a clean practice take of the first item a day later confirms it: kept; the other clean one still pending
+    const d = c.items[0] as DrillItem;
+    const at = bad.at + DAY;
+    const res = applyDrillTake(bad.items, bad.items[d.itemId], metrics('clean', d.bpm), d.bpm, iso(at), DEFAULT_DRILL_SETTINGS, { coldOk: true, targetBpm: d.bpm });
+    const items = { ...bad.items, [d.itemId]: res.state };
+    const later = tech(items, bad.row, at + 5 * MIN);
+    expect(later.round!.retry!.kept.map((x) => x.exerciseId)).toEqual([ids[0]]);
+    expect(later.round!.retry!.pending).toEqual([ids[2]]);
+    expect(later.round!.retry!.failed).toEqual([ids[1], ids[2]]);
+    // a practice miss of it afterwards takes it back out
+    const miss = applyDrillTake(items, items[d.itemId], metrics('not', d.bpm), d.bpm, iso(at + 3 * H), DEFAULT_DRILL_SETTINGS, { coldOk: true, targetBpm: d.bpm });
+    const after = tech({ ...items, [d.itemId]: miss.state }, bad.row, at + 3 * H + 5 * MIN);
+    expect(after.round!.retry!.kept).toEqual([]);
   });
 });

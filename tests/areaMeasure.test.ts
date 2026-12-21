@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import '../src/engine/topics';
-import { promote, RETRY_SESSIONS, retryWait, roundKindOf, roundPending, type RoundKind } from '../src/engine/promotion';
+import { promote, RETRY_SESSIONS_FIRST, RETRY_SESSIONS_MAX, retryWait, roundKindOf, roundPending, type RoundKind } from '../src/engine/promotion';
 import { roundView } from '../src/engine/earLevel';
 import { COLD_GAP_H, isCold, sessionsOf } from '../src/engine/measure/sessionsAdapter';
 import { creditOf, entryCounts, MODULE_CREDIT, MODULE_KINDS, type Credit, type TakeRecord, type TakeRole } from '../src/engine/credit';
@@ -44,16 +44,17 @@ describe('am-sessions (D0): sessions ≥ 2 h apart, never calendar days, in ever
   });
 });
 
-describe('am-one-retry (§2.5): one fixed wait for every round kind (owner 2026-12-20)', () => {
-  it('retryWait is RETRY_SESSIONS after every failed round, no doubling; Ear re-exports it', () => {
-    expect(RETRY_SESSIONS).toBe(2);
-    expect([0, 1, 2, 3, 4].map(retryWait)).toEqual([0, RETRY_SESSIONS, RETRY_SESSIONS, RETRY_SESSIONS, RETRY_SESSIONS]);
+describe('am-one-retry (§2.5): one growing wait for every round kind (owner 2026-12-21, variant C)', () => {
+  it('retryWait grows 2, 3, then 4 sessions at most after the k-th failed round; Ear re-exports it', () => {
+    expect(RETRY_SESSIONS_FIRST).toBe(2);
+    expect(RETRY_SESSIONS_MAX).toBe(4);
+    expect([0, 1, 2, 3, 4, 9].map(retryWait)).toEqual([0, RETRY_SESSIONS_FIRST, RETRY_SESSIONS_FIRST + 1, RETRY_SESSIONS_MAX, RETRY_SESSIONS_MAX, RETRY_SESSIONS_MAX]);
     // Ear's retry wait is the shared one, counted in practice sessions (owner 2026-12-18)
     expect(roundView([], 'harmony', 3, 'A').retryIn).toBeNull();
     expect(typeof retryWait(1)).toBe('number');
   });
   it('no flat retry constant and no second wait formula is left in src', () => {
-    // owner 2026-12-20: the doubling wait is gone everywhere (one fixed wait, promotion.ts RETRY_SESSIONS)
+    // owner 2026-12-20: the doubling wait is gone everywhere (one wait, promotion.ts retryWait: 2, 3, 4 since 2026-12-21)
     const hits = srcFiles('src').filter((f) => /ROUND_RETRY_DAYS|Math\.pow\(2, k - 1\)|2 \*\* \(k - 1\)/.test(readFileSync(f, 'utf8')));
     expect(hits).toEqual([]);
   });
@@ -63,10 +64,10 @@ describe('am-one-retry (§2.5): one fixed wait for every round kind (owner 2026-
     const D = (h: number) => T0 + h * H;
     const base = { ready: 2, hw: null, readyAt: () => D(0) };
     const fail = { at: D(3), pass: false };
-    // sessions at 0, 3 (the failed round), 6, 9, 12 (more than RETRY_SESSIONS): the count is met, but 15 is only 12 h later
+    // sessions at 0, 3 (the failed round), 6, 9, 12 (more than retryWait(1)): the count is met, but 15 is only 12 h later
     expect(promote({ ...base, sessions: q([0, 3, 6, 9, 12, 15], D), tries: () => [fail, { at: D(15), pass: true }] }).level).toBe(0);
     expect(promote({ ...base, sessions: q([0, 3, 6, 9, 12, 24], D), tries: () => [fail, { at: D(24), pass: true }] }).level).toBe(2);
-    // exactly RETRY_SESSIONS qualifying sessions between (6, 9) and 21 h: the retry counts; one session fewer: it does not
+    // exactly retryWait(1) qualifying sessions between (6, 9) and 21 h: the retry counts; one session fewer: it does not
     expect(promote({ ...base, sessions: q([0, 3, 6, 9, 24], D), tries: () => [fail, { at: D(24), pass: true }] }).level).toBe(2);
     expect(promote({ ...base, sessions: q([0, 3, 6, 24], D), tries: () => [fail, { at: D(24), pass: true }] }).level).toBe(0);
   });
@@ -75,7 +76,7 @@ describe('am-one-retry (§2.5): one fixed wait for every round kind (owner 2026-
     const tiny = sessionsOf([{ at: D(0) }, { at: D(3) }, { at: D(6) }, { at: D(9) }, { at: D(12) }, { at: D(30) }]);
     const r = promote({ ready: 2, hw: null, readyAt: () => D(0), sessions: tiny, tries: () => [{ at: D(3), pass: false }, { at: D(30), pass: true }] });
     expect(r.level).toBe(0);
-    expect(r.retryIn).toBe(RETRY_SESSIONS);
+    expect(r.retryIn).toBe(retryWait(1));
   });
   it('a failed round at t never blocks t − 1 (RT9): its own round promotes it', () => {
     const D = (h: number) => T0 + h * H;

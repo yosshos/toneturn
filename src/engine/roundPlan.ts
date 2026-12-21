@@ -68,8 +68,11 @@ export interface RoundCand {
   leadIn: RoundItem | null;
   minutes: number;
   /** Owner 2026-12-20: a retry tests only the items that failed; these clean takes of the failed attempt stay passed and
-   *  go on the new record (`RoundRecord.kept`). Absent = a whole round. */
+   *  go on the new record (`RoundRecord.kept`). Absent = a whole round; empty = a retry with nothing confirmed in
+   *  practice since (owner 2026-12-21: it re-tests the failed round's items). */
   kept?: RoundTake[];
+  /** Owner 2026-12-21: a retry's next wait, should it miss (`AreaRound.nextWait`): the brief says it. */
+  nextWait?: number;
   /** Owner 2026-12-20: the round is folded into the session as its first cold takes — served before any take of this
    *  session (a round that found too few cold items last session, a retry whose wait ended, a Later carried over): no
    *  separate brief screen, the runner starts at once (roundRun `startRun`) and the take's brief says so in one line. */
@@ -156,7 +159,7 @@ export function roundFocusOf(rows: readonly Pick<AreaRow, 'round'>[]): Set<strin
  * when the route has one and the tier is band-capable (AM §3.8). fresh-items: one fresh passage per sampled key, and a
  * seen lead-in. unseen-blocks: the row's 3 held-out-key block items.
  */
-export function roundItems(row: AreaRow, kind: RoundKind, ctx: RoundCtx): Pick<RoundCand, 'items' | 'spares' | 'leadIn'> {
+export function roundItems(row: AreaRow, kind: RoundKind, ctx: RoundCtx): Pick<RoundCand, 'items' | 'spares' | 'leadIn' | 'kept'> {
   const none = { items: [], spares: [], leadIn: null };
   const r = row.round;
   const t = servedTier(row);
@@ -172,8 +175,9 @@ export function roundItems(row: AreaRow, kind: RoundKind, ctx: RoundCtx): Pick<R
     const cands = pool.cands.filter((c) => cold(c.exLast) && cold(c.last) && !claimed(c));
     const passed = new Map<string, number>();
     for (const c of pool.cands) passed.set(c.exerciseId, Math.max(passed.get(c.exerciseId) ?? -1, c.tier));
-    // a retry serves only the items that failed (the failed item first, in the key it failed in); the rest stay passed
-    const retry = r.retry && r.retry.kind === kind && r.retry.kept.length ? r.retry : null;
+    // a retry serves only the items that failed or are not confirmed in practice yet (the failed item first, in the key it
+    // failed in); the kept ones stay passed (owner 2026-12-21: kept only once played clean in practice since the round)
+    const retry = r.retry && r.retry.kind === kind && r.retry.retest && t === r.tier ? r.retry : null;
     const opts = { passed, keyed: pool.keyed, seed: roundSeed(`${ctx.deviceId}|${row.course}|${row.area}|${t}|${start}`), ...(retry ? { kept: retry.kept, prefer: Object.fromEntries(retry.failed.map((id) => [id, retry.keys[id] ?? null])) } : {}) };
     // §1.5 rule 4 (default 2026-12-20): the learner's pick is kept, but it is no exam item — it opens the round as its
     // lead-in (played, never counted) and stays out of the random cold draw
@@ -202,7 +206,7 @@ export function roundItems(row: AreaRow, kind: RoundKind, ctx: RoundCtx): Pick<R
     const bs = r.blocks ?? [];
     if (bs.length < 3) return none;
     // a retry plays only the blocks that failed (their held-out keys); the passed ones stay passed
-    const retry = r.retry && r.retry.kind === kind && r.retry.kept.length ? r.retry : null;
+    const retry = r.retry && r.retry.kind === kind && r.retry.retest && t === r.tier ? r.retry : null;
     const keptIds = new Set((retry?.kept ?? []).map((x) => x.exerciseId));
     const need = 3 - keptIds.size;
     const failed = new Set(retry?.failed ?? []);
@@ -244,7 +248,7 @@ export function roundQueue(rows: readonly AreaRow[], ctx: RoundCtx, session?: Se
     }
     // owner 2026-12-20: before any take of this session the round is folded in as the session's first cold takes
     const folded = sessionStartOf(ctx.sessions, ctx.now) === ctx.now && kind !== 'fresh-items';
-    out.push({ course: row.course, area: row.area, t: servedTier(row)!, kind, refresh: false, ...got, minutes: ROUND_MINUTES, ...(folded ? { folded: true } : {}) });
+    out.push({ course: row.course, area: row.area, t: servedTier(row)!, kind, refresh: false, ...got, minutes: ROUND_MINUTES, ...(folded ? { folded: true } : {}), ...(got.kept && row.round!.nextWait ? { nextWait: row.round!.nextWait } : {}) });
   }
   return out;
 }

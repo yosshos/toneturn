@@ -1,8 +1,9 @@
-// spec-check §2 adversarial sims for the promotion round (owner decision 2026-12-20): the round is an exam, cold + random,
-// offered the same session once ready; a fixed retry wait; the retry tests only the failed items. Real engine functions
-// (promote, recordTries, closedRecords, roundPasses, composeColdRound, roundCountsNow, retryBasis), never a copy. Practice
-// takes carry verdicts too (the kept items' expiry). ROUND_SIM_B=1 measures variant B (the retry waits until the failed
-// items came back clean in practice) as a harness gate only.
+// spec-check §2 adversarial sims for the promotion round (owner decisions 2026-12-20 and 2026-12-21): the round is an exam,
+// cold + random, offered the same session once ready; the retry wait grows 2, 3, 4 sessions (retryWait, RETRY_SESSIONS_FIRST
+// / RETRY_SESSIONS_MAX); the retry tests only the failed items, and a clean take is kept only once the item was played
+// clean in practice since the round (default', retryBasis + RetryPractice). Real engine functions (promote, recordTries,
+// closedRecords, roundPasses, composeColdRound, roundCountsNow, retryBasis), never a copy; the retry composed as the
+// planner composes it (roundPlan.ts roundItems: kept + prefer only when the basis re-tests). Practice takes carry verdicts.
 // BEFORE (the rule up to 0.240: a later session than ready, the most rested items, a whole retry after 3·2^(k−1) sessions)
 // was measured with this harness on the old engine; both sets of numbers are in SPEC-AREA-MEASURE §2.5 (owner 2026-12-20).
 // Learner model: each take is clean with chance p, else almost (60 %) or not (40 %); one 40-minute session a day (20
@@ -10,17 +11,10 @@
 import { appendFileSync } from 'fs';
 import { describe, expect, it } from 'vitest';
 import { composeColdRound, roundSeed, type ColdCand } from '../src/engine/areaRound';
-import { closedRecords, promote, recordTries, retryBasis, roundCountsNow, roundPasses, roundTakesOf, type PromotionIn, type RoundRecord, type RoundTake } from '../src/engine/promotion';
+import { closedRecords, promote, recordTries, retryBasis, retryWait, RETRY_SESSIONS_FIRST, RETRY_SESSIONS_MAX, roundCountsNow, roundPasses, roundTakesOf, type PromotionIn, type RetryPractice, type RoundRecord, type RoundTake } from '../src/engine/promotion';
 import { COLD_GAP_MS, sessionsOf } from '../src/engine/measure/sessionsAdapter';
 import type { Verdict } from '../src/engine/drills/types';
 
-/** Sim-only variants for the owner's decision (none is an engine rule; the engine is the default, A):
- *  B  = the retry waits until every failed item came back clean in practice;
- *  C  = a gently growing wait: 2, 3, 4 sessions (cap 4) since the failed round, with the 20 h floor;
- *  CB = C and B;
- *  D  = fixed 2, and from the SECOND retry on (never the first) every failed item needs one clean COLD practice take since the round;
- *  Ap = default': a kept item counts only if it was played clean in practice since the round, else it is re-tested. */
-const VARIANT = process.env.ROUND_SIM_VARIANT ?? (process.env.ROUND_SIM_B === '1' ? 'B' : 'A');
 const H = 3600_000;
 const MIN = 60_000;
 const T = 3;
@@ -68,14 +62,11 @@ export function simulate(L: Learner, seed: number): Out {
   const exLast = new Map<number, number>();
   const takes: number[] = [];
   const records: RoundRecord[] = [];
-  // practice takes that were not clean (exercise → times): the kept items' expiry (retryBasis `missedSince`)
+  // practice takes by verdict (exercise → times): what keeps a clean round take (retryBasis `RetryPractice`)
   const misses = new Map<string, number[]>();
-  // practice takes that were clean (exercise → times): variant B's gate (measured here only, never in the engine)
   const cleans = new Map<string, number[]>();
-  const missedSince = (id: string, since: number) => (misses.get(id) ?? []).some((at) => at > since);
-  // practice takes that were clean and cold (the exercise not played in the last COLD_GAP): variant D's gate
-  const coldCleans = new Map<string, number[]>();
   const since = (log: Map<string, number[]>, id: string, t: number) => (log.get(id) ?? []).some((at) => at > t);
+  const practice: RetryPractice = { cleanSince: (id, t) => since(cleans, id, t), missedSince: (id, t) => since(misses, id, t) };
   const passed = new Map(Array.from({ length: EXS }, (_, e) => [`ex${e}`, T] as [string, number]));
   let readyAt: number | null = null;
   let rounds = 0;
@@ -102,21 +93,8 @@ export function simulate(L: Learner, seed: number): Out {
     const i = pin(now);
     if (!roundCountsNow(i, T, now)) return now;
     const sessions = sessionsOf(takes.map((at) => ({ at })));
-    let basis = retryBasis(closedRecords(records, sessions, now), T, missedSince);
-    if (basis) {
-      const lastAt = records[records.length - 1].takes.at(-1)?.at ?? 0;
-      const fails = records.filter((x) => x.status === 'failed').length;
-      // C, CB: 2, 3, 4 completed sessions since the failed round (the engine already holds 2 and the 20 h floor)
-      const done = sessions.filter((x) => x.start > lastAt && x.start < sessStart).length;
-      if ((VARIANT === 'C' || VARIANT === 'CB') && done < Math.min(fails + 1, 4)) return now;
-      if ((VARIANT === 'B' || VARIANT === 'CB') && !basis.failed.every((id) => since(cleans, id, lastAt))) return now;
-      if (VARIANT === 'D' && fails >= 2 && !basis.failed.every((id) => since(coldCleans, id, lastAt))) return now;
-      if (VARIANT === 'Ap') {
-        const b = basis;
-        const unplayed = b.kept.filter((x) => !since(cleans, x.exerciseId, lastAt));
-        basis = { ...b, kept: b.kept.filter((x) => !unplayed.includes(x)), failed: [...b.failed, ...unplayed.map((x) => x.exerciseId)], keys: { ...b.keys, ...Object.fromEntries(unplayed.map((x) => [x.exerciseId, x.key])) } };
-      }
-    }
+    const b = retryBasis(closedRecords(records, sessions, now), T, practice);
+    const basis = b && b.retest ? b : null;
     const got = composeColdRound(cands(now), T, { passed, keyed: true, seed: roundSeed(`sim|${sim.seed}|${sessStart}`), ...(basis ? { kept: basis.kept, prefer: Object.fromEntries(basis.failed.map((x) => [x, basis.keys[x] ?? null])) } : {}) });
     if (!got) return now;
     rounds++;
@@ -148,14 +126,12 @@ export function simulate(L: Learner, seed: number): Out {
       now += 2 * MIN;
       const e = pool[Math.floor(r() * pool.length)];
       const k = Math.floor(r() * KEYS);
-      const wasCold = (exLast.get(e) ?? -Infinity) <= now - COLD_GAP_MS;
       takes.push(now);
       last.set(`${e}:${k}`, now);
       exLast.set(e, now);
       const pv = verdict(L.p(e, day), r);
       const log = pv === 'clean' ? cleans : misses;
       log.set(`ex${e}`, [...(log.get(`ex${e}`) ?? []), now]);
-      if (pv === 'clean' && wasCold) coldCleans.set(`ex${e}`, [...(coldCleans.get(`ex${e}`) ?? []), now]);
       if (day === 0 && n === 9) {
         readyAt = now;
         // the same session, once ready: offered at once when a cold round draws
@@ -202,14 +178,17 @@ describe('round exam sims (spec-check §2)', () => {
     const fresh35 = run('fresh-material control p=0.35', flat(0.35));
     run('returner (away days 1-21, p 0.9 -> 0.5 on return)', { p: (_, d) => (d === 0 ? 0.9 : 0.5), away: (d) => d >= 1 && d <= 21 });
     const strong = run('genuine strong p=0.9', flat(0.9));
-    if (VARIANT !== 'A') return;
     expect(lucky3.firstPass).toBeLessThan(0.4);
     expect(lucky5.firstPass).toBeGreaterThan(0);
     expect(mem.firstPass).toBeLessThanOrEqual(fresh35.firstPass + 0.1);
     expect(strong.passIn30d).toBeGreaterThan(0.95);
-    // default 2026-12-20 (kept for one retry, expiring on a practice miss): the lucky-sloppy player no longer piles up kept
-    // takes into a near-certain level (as asked, 99 % within 30 days; this default 81 %, SPEC-AREA-MEASURE §2.5 table)
-    expect(lucky3.passIn30d).toBeLessThan(0.9);
+    // owner 2026-12-21 (C + default'): the wait grows 2, 3, 4 sessions and a clean take is kept only once played clean in
+    // practice: the lucky-sloppy player reaches the level within 30 days about 2 times in 3 (66 %; fixed wait as asked
+    // 99 %, the 2026-12-20 default 81 %, before 0.241 45 %: SPEC-AREA-MEASURE §2.5 table)
+    expect([1, 2, 3, 4, 5].map(retryWait)).toEqual([RETRY_SESSIONS_FIRST, RETRY_SESSIONS_FIRST + 1, RETRY_SESSIONS_MAX, RETRY_SESSIONS_MAX, RETRY_SESSIONS_MAX]);
+    expect(lucky3.passIn30d).toBeLessThan(0.75);
+    // the memoriser gains no more than he did under the fixed wait (within 0.15 of the fresh-material control over a month)
+    expect(mem.passIn30d).toBeLessThanOrEqual(fresh35.passIn30d + 0.15);
     // a genuine learner is not slowed by it
     expect(lucky5.medianHours ?? Infinity).toBeLessThanOrEqual(72);
     // a genuine strong learner is not slowed: the round comes the same session (median 0 h from ready; 24 h before)

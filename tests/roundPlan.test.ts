@@ -356,3 +356,29 @@ describe('fresh-items rounds (§1.3 step 3; SPEC-SIGHT-READING-LADDER §3.4): on
     expect(nextRound([{ ...read, round: { ...read.round!, keys: [] } }], ctxOf({ items: {} }), sess())).toBeNull();
   });
 });
+
+describe("the retry (owner 2026-12-21, C + default'): re-tests the failed round's items, says when the next try would come", () => {
+  const kept = (id: string): RoundRecord['takes'][number] => ({ exerciseId: id, key: 0, verdict: 'clean', tier: 2, at: T0 - DAY });
+  const retryRow = (retry: Record<string, unknown>, nextWait?: number): AreaRow => {
+    const r = rowOf('time', { level: 1, t: 2, nEx: 5 });
+    return { ...r, round: { ...r.round!, retryIn: 0, retry: { of: 'r1', kind: 'cold-takes', keys: {}, pending: [], ...retry }, ...(nextWait ? { nextWait } : {}) } } as unknown as AreaRow;
+  };
+  it('nothing confirmed in practice: a retry with nothing kept re-tests the failed round items (preferred), with the next wait', () => {
+    // mid-session (a take 10 minutes ago): the round comes with its brief (not folded)
+    const c = roundQueue([retryRow({ retest: true, kept: [], failed: ['time-ex1', 'time-ex2', 'time-ex3'], pending: ['time-ex1'] }, 3)], ctxOf({ sessions: sessionsOf([{ at: T0 - 10 * 60_000 }]) }))[0];
+    expect(c.kept).toEqual([]);
+    expect(c.nextWait).toBe(3);
+    expect(c.items.map((x) => (x as Extract<RoundItem, { kind: 'drill' }>).exerciseId).sort()).toEqual(['time-ex1', 'time-ex2', 'time-ex3']);
+    expect(runStep(startRun(c, { deviceId: 'dev', items: PIANO_ITEMS, now: T0 }))).toMatchObject({ kind: 'brief', line: 'roundBriefRetry' });
+  });
+  it('a kept take: the retry plays only the rest; a failed retry (retest false) is a whole fresh round with no next-wait line', () => {
+    const c = roundQueue([retryRow({ retest: true, kept: [kept('time-ex0')], failed: ['time-ex1', 'time-ex2'] }, 4)], ctxOf())[0];
+    expect(c.kept!.map((x) => x.exerciseId)).toEqual(['time-ex0']);
+    expect(c.items.length).toBe(2);
+    expect(c.nextWait).toBe(4);
+    const whole = roundQueue([retryRow({ retest: false, kept: [], failed: ['time-ex1'] }, 4)], ctxOf())[0];
+    expect(whole.kept).toBeUndefined();
+    expect(whole.nextWait).toBeUndefined();
+    expect(whole.items.length).toBe(3);
+  });
+});

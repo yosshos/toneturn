@@ -7,7 +7,7 @@ import {
   roundOffer, roundTiers, roundView, seededCap, sprtBounds, sprtDecide, sprtStep, workingTier, compactRounds, retainTrials,
   type EarArea, type EarRound, type EarTierEntry, type EarTrial,
 } from '../src/engine/earLevel';
-import { RETRY_SESSIONS } from '../src/engine/promotion';
+import { retryWait } from '../src/engine/promotion';
 import { courseLevel } from '../src/engine/progressModel';
 import { mulberry32 } from '../src/engine/measure/sim/prng';
 import { EAR_TIER_FIXTURE as T } from './pmEarTierFixture';
@@ -191,7 +191,7 @@ describe('§3.3 abandonment, resume, the 7-day close, cooldown, retries (G8-i)',
     expect(asSeenBy([a], 'B')[0].status).toBe('closed');
     const v = roundView([a], 'harmony', 3, 'B', undefined, [], T0 + 2);
     expect(v.k).toBe(1);
-    expect(v.retryIn).toBe(RETRY_SESSIONS);
+    expect(v.retryIn).toBe(retryWait(1));
     expect(v.waiting).toBe(true);
     expect(roundView([a], 'harmony', 3, 'A').k).toBe(0);
   });
@@ -207,17 +207,18 @@ describe('§3.3 abandonment, resume, the 7-day close, cooldown, retries (G8-i)',
   });
   // owner 2026-12-18: the shared retry wait, in practice sessions (cold = a new session ≥ 2 h later), not calendar days
   const sess = (start: number, n = 3) => ({ id: `s${start}`, start, end: start + (n >= 3 ? 10 : 1) * 60_000, n });
-  it('a fixed retry wait of RETRY_SESSIONS qualifying sessions after every failed one, no doubling (owner 2026-12-20)', () => {
+  it('the shared growing retry wait: retryWait(k) qualifying sessions after the k-th failed one (owner 2026-12-21)', () => {
     const f1 = open({ status: 'failed', closedAt: T0, id: 'f1' });
     const f2 = open({ status: 'failed', closedAt: T0 + 10 * D, id: 'f2', startedAt: T0 + 10 * D });
-    expect(roundView([f1, f2], 'harmony', 3, 'A', undefined, [], T0 + 11 * D).retryIn).toBe(RETRY_SESSIONS);
-    expect(roundView([f1], 'harmony', 3, 'A', undefined, [], T0 + 11 * D).retryIn).toBe(RETRY_SESSIONS);
+    expect(roundView([f1, f2], 'harmony', 3, 'A', undefined, [], T0 + 11 * D).retryIn).toBe(retryWait(2));
+    expect(retryWait(2)).toBe(3);
+    expect(roundView([f1], 'harmony', 3, 'A', undefined, [], T0 + 11 * D).retryIn).toBe(retryWait(1));
   });
   it('Later is the next session: sessions, not days, count down the wait; tiny sessions and the current one do not', () => {
     const f = open({ status: 'failed', closedAt: T0 + 5 * 60_000, id: 'f' });
     const failed = sess(T0 - 60_000);
-    // ten days with no practice: still RETRY_SESSIONS sessions to go
-    expect(roundView([f], 'harmony', 3, 'A', undefined, [failed], T0 + 10 * D).retryIn).toBe(RETRY_SESSIONS);
+    // ten days with no practice: still retryWait(1) sessions to go
+    expect(roundView([f], 'harmony', 3, 'A', undefined, [failed], T0 + 10 * D).retryIn).toBe(retryWait(1));
     // two qualifying sessions 2 h+ apart the same day clear it (after the 20 h floor)
     const three = [failed, sess(T0 + 3 * H), sess(T0 + 6 * H)];
     const v = roundView([f], 'harmony', 3, 'A', undefined, three, T0 + 21 * H);
@@ -285,7 +286,7 @@ describe('§3.3 the offer and §3A.4 the seeded cap', () => {
   it('after a fail: the shared retry wait in sessions, then fresh readiness (only trials newer than the round count), and the next round is a retry', () => {
     const f = { ...newRound({ area: 'pitch', t: 0, deviceId: 'A', startedAt: T0 + 5 * D, localDay: 'x', retry: false }), status: 'failed' as const, closedAt: T0 + 5 * D, llr: -2 };
     expect(roundOffer({ ...base, rounds: [f] }).reason).toBe('not-ready'); // old trials no longer count
-    // owner 2026-12-20: a second fail waits the same RETRY_SESSIONS (no doubling): four practice sessions after it clear it
+    // owner 2026-12-21: a second fail waits retryWait(2) = 3 sessions (no doubling): four practice sessions after it clear it
     const f0 = { ...f, id: 'f0', startedAt: T0 + D, closedAt: T0 + D };
     const fresh = practise('pitch', 0, ex0, { days: 4, perDay: 5, correct: () => true, start: T0 + 6 * D });
     expect(roundOffer({ ...base, rounds: [f0, f], trials: fresh, now: T0 + 11 * D })).toMatchObject({ kind: 'new', retry: true });

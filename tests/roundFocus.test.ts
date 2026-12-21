@@ -14,7 +14,7 @@ const pool = (): CandCell[] => Array.from({ length: 10 }, (_, k) => cell({ rung:
 describe('the planner focuses on the failed round items until the retry', () => {
   it('the focus is every row\'s retry basis failed items; a row with no failed round has none', () => {
     const rows = [
-      { round: { tier: 3, kind: 'cold-takes', retryIn: 2, retry: { of: 'r', kind: 'cold-takes', kept: [], failed: ['step7', 'step9'], keys: {} } } },
+      { round: { tier: 3, kind: 'cold-takes', retryIn: 2, retry: { of: 'r', kind: 'cold-takes', retest: true, pending: [], kept: [], failed: ['step7', 'step9'], keys: {} } } },
       { round: { tier: 2, kind: 'cold-takes', retryIn: null } },
       {},
     ] as unknown as Pick<AreaRow, 'round'>[];

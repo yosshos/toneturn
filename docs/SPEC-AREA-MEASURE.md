@@ -1,6 +1,6 @@
-# SPEC — One measure for every skill-map area (v1.5, 2026-12-20)
+# SPEC — One measure for every skill-map area (v1.6, 2026-12-21)
 Doc status: canonical — draft 1 accepted by the owner 2026-12-09 with the session rule; v1.1 freshness decay (§1.2), v1.2 per-learner memory (§1.3), v1.3 red-team round 2 fixes (§0.3), 2 owner questions open (2026-12-09)
-Version: v1.5 (v1.5, 2026-12-20: owner decision on the promotion round, §2.4 and §2.5 notes: an exam, cold + random, the same session once ready, folded into the next session when too few cold items; a fixed retry wait; the retry tests only the failed items. v1.4, 2026-12-14: the piano-depth amendments to §3.6–§3.8, last section. v1 = draft 1, accepted with the session rule: measurement counts sessions ≥ 2 h apart, never calendar days; days matter only for the streak. v1.1, owner request 2026-12-09: a re-read, re-heard or re-played item counts partly by freshness w = 1 − R(elapsed gap), §1.2; owner answered Q-F1–Q-F3 the same day. v1.2: Q-F1 yes (count from the release); Q-F2 and Q-F3 replaced by a learned per-learner memory model, §1.3; owner questions Q-M1, Q-M2 in §8. v1.3: red-team round 2, the coordinator's decisions applied, §0.3). Model: docs/SPEC-REPERTOIRE-READING.md v1 (REP), whose engine this spec extends to every area.
+Version: v1.6 (v1.6, 2026-12-21: owner decision on the round retry, §2.5: a growing wait of 2, 3, then 4 sessions, and a clean round take kept only once played clean in practice since the round. v1.5, 2026-12-20: owner decision on the promotion round, §2.4 and §2.5 notes: an exam, cold + random, the same session once ready, folded into the next session when too few cold items; a fixed retry wait; the retry tests only the failed items. v1.4, 2026-12-14: the piano-depth amendments to §3.6–§3.8, last section. v1 = draft 1, accepted with the session rule: measurement counts sessions ≥ 2 h apart, never calendar days; days matter only for the streak. v1.1, owner request 2026-12-09: a re-read, re-heard or re-played item counts partly by freshness w = 1 − R(elapsed gap), §1.2; owner answered Q-F1–Q-F3 the same day. v1.2: Q-F1 yes (count from the release); Q-F2 and Q-F3 replaced by a learned per-learner memory model, §1.3; owner questions Q-M1, Q-M2 in §8. v1.3: red-team round 2, the coordinator's decisions applied, §0.3). Model: docs/SPEC-REPERTOIRE-READING.md v1 (REP), whose engine this spec extends to every area.
 
 **Scope.** Every skill-map area in every course that is not yet specified to REP's standard: Technique and the
 drill-content areas (Harmony & voicings, Comping, Solo piano, Chord-melody, Lines & harmony, Coordination, Grooves,
@@ -700,7 +700,48 @@ export interface RoundRecord { id: string; course: CourseId; area: string; t: nu
 
 ### 2.5 One retry rule
 
-> **Owner decision 2026-12-20 (supersedes the growing wait below; pass rules otherwise unchanged).** After a failed round:
+> **Owner decision 2026-12-21 (approved; supersedes the fixed wait and the 2026-12-20 default below; pass rules
+> otherwise unchanged): variant C + default'.**
+> - **C, a gently growing wait:** after the k-th failed round at (area, t) the next one counts after
+>   `retryWait(k)` = min(k + 1, `RETRY_SESSIONS_MAX`) qualifying practice sessions in the area: 2, 3, then 4 at most
+>   (`RETRY_SESSIONS_FIRST` = 2, `RETRY_SESSIONS_MAX` = 4, promotion.ts), with the 20 h floor and fresh evidence as before.
+>   Ear's retry reads the same `retryWait`.
+> - **default', kept only once played clean:** a clean take from a failed round is kept for the retry only when the
+>   learner has played that item clean in practice since the round (a clean counting take, or a clean cold take / check
+>   outside a round; an improvisation block by a clean studio take) and no practice of it missed since; otherwise the retry
+>   tests it again (`retryBasis(records, t, practice: RetryPractice)`: `kept`, `pending` = clean takes still waiting for
+>   that practice take, `failed` = what the retry tests, `pending` included). Kept takes still hold for ONE retry: a failed
+>   retry (kept or not) is followed by a whole fresh round (`RetryBasis.retest` false). When nothing is confirmed yet, the
+>   retry re-tests the failed round's items (preferred, in their keys) rather than a new random draw.
+> - **Screens (never a bare not-yet):** the failed round's end card says when the check comes back ("The check comes back
+>   after 2 practice sessions") and names what the retry tests ("The check tests only: … The rest stay passed once you have
+>   played them clean in practice."); the retry's brief says "Only what is not confirmed yet, each after a light warm-up ·
+>   about {m} min" and when the next try would come should it miss ("Next try, if needed: after 3 practice sessions":
+>   `AreaRound.nextWait` = `retryWait(k + 1)`, promotion.ts `roundFails`). Mockup: the round screens of SKILLS-FIX §1.4 /
+>   §1.9; the next-try line is the brief's existing `tb-why` line.
+>
+> Sims (tests/roundExamSim.test.ts on the real engine, 600 learners each, one 40-minute session a day, ready at Level 3 on
+> day 0; the retry composed as the planner composes it):
+>
+> | Learner | Level within 30 days: before / fixed 2 as asked / default 12-20 / **C + default'** | Median hours ready → level: before / as asked / default / **C + default'** | First round passes / rounds to pass (C + default') |
+> |---|---|---|---|
+> | lucky p=0.3 | 45 % / 99 % / 81 % / **66 %** | 120 / 144 / 216 / **168** | 13 % / 3.43 |
+> | lucky p=0.5 | 81 % / 100 % / 99 % / **93 %** | 120 / 72 / 72 / **72** | 30 % / 2.52 |
+> | lucky p=0.7 | 98 % / 100 % / 100 % / **100 %** | 24 / 0 / 0 / **0** | 59 % / 1.62 |
+> | memoriser (0.95 on 3 rehearsed, 0.35 else) | 68 % / 100 % / 99 % / **89 %** | 24 / 72 / 72 / **168** | 20 % / 3.16 |
+> | fresh-material control p=0.35 | 55 % / 100 % / 86 % / **76 %** | 120 / 144 / 144 / **168** | 19 % / 3.14 |
+> | returner (away days 1-21, p 0.9 -> 0.5 on return) | 57 % / 100 % / 94 % / **94 %** | 528 / 0 / 0 / **0** | 88 % / 1.09 |
+> | genuine strong p=0.9 | 100 % / 100 % / 100 % / **100 %** | 24 / 0 / 0 / **0** | 88 % / 1.14 |
+>
+> Reading: the lucky-sloppy player at p = 0.3 reaches the level within 30 days about 2 times in 3 (66 %; 81 % with the
+> 12-20 default, 45 % before 0.241). The memoriser's first round is no easier than the fresh-material control's (20 % vs
+> 19 %); over a month he keeps the same 13-point lead over the control as under the fixed wait (89 % vs 76 %; 99 % vs 86 %):
+> the items he rehearses come up in the random draw and are confirmed by his practice. A genuine learner is not slowed: the
+> strong learner is promoted the same session (median 0 h, 100 % within 30 days), p = 0.5 keeps its 72 h median and the
+> returner its 0 h. The test gates: p = 0.3 under 0.75 within 30 days, the memoriser within 0.15 of the control, the strong
+> learner ≥ 0.95 and ≤ 24 h, p = 0.5 ≤ 72 h.
+
+> **Owner decision 2026-12-20 (the fixed wait: superseded by the 2026-12-21 decision above; kept for the record).** After a failed round:
 > a FIXED wait of `RETRY_SESSIONS` = 2 qualifying sessions in the area and `RETRY_FLOOR_H` = 20 h, no doubling; the same
 > for the Ear course's retry (earLevel.ts `roundView` reads the one `retryWait`). The retry tests ONLY the items that
 > failed (not clean, or served and never played): the passed ones stay passed, carried on the retry's record
@@ -728,7 +769,7 @@ export interface RoundRecord { id: string; course: CourseId; area: string; t: nu
 > at p = 0.3, 99.5 % reach the level within 30 days (45 % before). The spec-check gate "p = 0.3 passes at most about 0.4
 > of the time" holds per round, not over a month. Flagged to the owner with the build report.
 >
-> **Default 2026-12-20 (the coordinator's, pending the owner's answer; owner's intent "retry only what failed" kept).**
+> **Default 2026-12-20 (the coordinator's; superseded by the owner's 2026-12-21 decision above; kept for the record).**
 > Kept takes hold for ONE retry only: when that retry fails, the next round is a whole fresh cold random round (nothing
 > kept; `retryBasis` returns no kept takes when the failed record was itself a retry). A kept item also expires when the
 > learner's practice of it after the round misses (a cold take not clean outside a round, or the item's latest takes

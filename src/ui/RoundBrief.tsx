@@ -49,8 +49,13 @@ export function RoundBriefCard({ cand, line, note, lang, onStart, onLater }: { c
         <RoundTitle course={cand.course} area={cand.area} t={cand.t} lang={lang} />
       </p>
       <p className="tb-how">
-        <LevelText k={line} lang={lang} />
+        <LevelText k={line} lang={lang} vars={{ m: Math.max(1, cand.items.length) }} />
       </p>
+      {cand.nextWait ? (
+        <p className="tb-why" data-round-next={cand.nextWait}>
+          <LevelText k="roundNextTry" lang={lang} vars={{ k: cand.nextWait }} />
+        </p>
+      ) : null}
       {note && (
         <p className="tb-why" data-round-note={note.k}>
           {note.k === 'counts' ? <LevelText k="roundCounts" lang={lang} vars={{ n: cand.t }} /> : <LevelText k="roundOtherKeys" lang={lang} vars={{ key: note.key }} />}
@@ -122,7 +127,7 @@ export function RoundEndCard({ cand, status, lang, onContinue, line, record, ret
  *  round is then a whole one). */
 function RetryOnlyEnd({ cand, record, lang }: { cand: RoundCand; record: Pick<RoundRecord, 'takes'> & Partial<Pick<RoundRecord, 'kept'>>; lang: Lang }) {
   // default 2026-12-20: kept takes hold for one retry — a failed retry is followed by a whole fresh round (nothing to name)
-  if (cand.kept?.length) return null;
+  if (cand.kept) return null;
   const all = [...(record.kept ?? []), ...record.takes];
   if (!all.some((x) => x.verdict === 'clean')) return null;
   const ok = new Set(all.filter((x) => x.verdict === 'clean').map((x) => x.exerciseId));

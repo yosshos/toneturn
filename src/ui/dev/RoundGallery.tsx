@@ -1,7 +1,8 @@
-// Dev-only (#/dev/round?v=offer|pick|folded|failed&lang=he|en): the promotion round as an exam (owner decision 2026-12-20) for
+// Dev-only (#/dev/round?v=offer|pick|folded|failed|retry&lang=he|en): the promotion round as an exam (owner decision 2026-12-20) for
 // screenshots — the round offered the same session once ready (its brief), a round folded into the next session (the
 // take's brief line "These first takes are your Level n check"), and a failed round: its end card (what missed, when the
-// check comes back) and the Skill map section with the wait and the items the retry tests. Real components and real
+// check comes back) and the Skill map section with the wait and the items the retry tests; the retry's brief (what it
+// tests, and when the next try would come should it miss: owner 2026-12-21, the growing wait). Real components and real
 // drills; only the round state is built here.
 import { useEffect } from 'react';
 import { familyById, levelDrills } from '../../engine/drills/plan';
@@ -50,7 +51,7 @@ export function RoundGallery() {
   const row = {
     course: 'keys', area: 'technique', level: 2, top: 8, status: 'ranked', placed: null, counted: true, provisional: false, basis: 'rank',
     bar: { next: 3, have: 3, need: 3, into: 0.9, missing: ['round'] },
-    round: { tier: 3, kind: 'cold-takes', retryIn: 2, pool: { cands: pool, keyed: true, band: false }, retry: { of: record.id, kind: 'cold-takes', kept: [record.takes[0]], failed: [items[1].exerciseId, items[2].exerciseId], keys: { [items[1].exerciseId]: items[1].key, [items[2].exerciseId]: items[2].key } } },
+    round: { tier: 3, kind: 'cold-takes', retryIn: 2, pool: { cands: pool, keyed: true, band: false }, retry: { of: record.id, kind: 'cold-takes', retest: true, pending: [], kept: [record.takes[0]], failed: [items[1].exerciseId, items[2].exerciseId], keys: { [items[1].exerciseId]: items[1].key, [items[2].exerciseId]: items[2].key } } },
   } as unknown as AreaRow;
   const he = lang === 'he';
   // the folded round's first take: the take screen's brief, with the run header's step and the fold line
@@ -76,6 +77,11 @@ export function RoundGallery() {
           </p>
           <BriefCard brief={folded} lang={lang} />
         </div>
+      )}
+      {v === 'retry' && (
+        <RoundScreen lang={lang}>
+          <RoundBriefCard cand={{ ...cand, items: items.slice(1), kept: [record.takes[0]], nextWait: 3 }} line="roundBriefRetry" lang={lang} onStart={() => {}} onLater={() => {}} />
+        </RoundScreen>
       )}
       {v === 'failed' && (
         <>

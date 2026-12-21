@@ -122,8 +122,8 @@ const recorded = (c: RoundCand): boolean => c.kind !== 'fresh-items';
 /** The brief's line by round kind and item kind. */
 function briefLine(c: RoundCand): RoundBriefKey {
   if (c.kind === 'ear-sprt') return 'roundBriefEar';
-  // owner 2026-12-20: a retry plays only what missed last time
-  if (c.kept?.length) return 'roundBriefRetry';
+  // owner 2026-12-20: a retry plays only what missed last time (2026-12-21: and what is not confirmed in practice yet)
+  if (c.kept) return 'roundBriefRetry';
   if (c.kind === 'unseen-blocks') return 'roundBriefBlock';
   if (c.kind === 'fresh-items') return c.items[0]?.kind === 'fresh' && c.items[0].mode === 'ear' ? 'roundBriefEar' : 'roundBriefRead';
   if (c.items[0]?.kind === 'vocal') return 'roundBriefVoice';

@@ -25,7 +25,7 @@ import { courseLevel, isCounted, majorityLevel, topOf, type AreaLevel, type Cour
 import { earAreaLevel, EAR_AREAS, roundOffer, type EarArea, type EarTierEntry as EngineTierEntry, type EarState, type RoundOffer } from './earLevel';
 import { EAR_TIER, roundEligible } from '../content/earTier';
 import { stageAPasses, warmEvidenceOf, type AverageRule, type AxisStore, type EarRoundStore, type EarTrialStore, type ImprovStore, type LevelUpLog } from './progressSources';
-import { blockPasses, blockRoundItems, type BlockItem } from './improvEvidence';
+import { blockItemId, blockPasses, blockRoundItems, type BlockItem } from './improvEvidence';
 import { DEFAULT_DRILL_SETTINGS, type Drill, type DrillSpec, type FamilyId, type ItemState } from './drills/types';
 import { familyById, itemTargetBpm, levelDrills, levelKeys } from './drills/plan';
 import { contentTier, countsTowardLevels } from './contentTier';
@@ -47,7 +47,7 @@ import { measuringItem, measuringTakes } from './measure/freshItemPass';
 import { stageOfItemId } from './reading/stages';
 import { hearingAllowance } from './practice/hearings';
 import { isPoolAttempt, pieceReadAttempts, POOL_ID } from './measure/readingPool';
-import { closedRecords, freshItemsSince, promote, readyAtOf, recordTries, retryBasis, roundCountsNow, roundKindOf, roundPending, roundTakeTimes, type PromotionIn, type PromotionOut, type RetryBasis, type RoundKind, type RoundRecord, type RoundTake } from './promotion';
+import { closedRecords, freshItemsSince, promote, readyAtOf, recordTries, retryBasis, retryWait, roundCountsNow, roundFails, roundKindOf, roundPending, roundTakeTimes, type PromotionIn, type PromotionOut, type RetryBasis, type RetryPractice, type RoundKind, type RoundRecord, type RoundTake } from './promotion';
 import { freshRoundKeyCount, freshRoundTries, roundSalt, roundTierOfSalt, stalestKeys, type FreshRoundArea, type FreshRoundTry, type RoundTakeIn } from './practice/freshRound';
 import { COLD_GAP_MS, sessionsIn, sessionsOf, type PracticeTake } from './measure/sessionsAdapter';
 import { pieceInstrument } from './piece/instrument';
@@ -246,6 +246,9 @@ export interface AreaRound {
    *  passed takes that stay passed and the items still to test — the retry serves only those, the practice planner
    *  focuses on them until then, and the Skill map names them. */
   retry?: RetryBasis;
+  /** Owner 2026-12-21 (the growing wait): after a failed round at the waiting tier, the practice sessions the next try
+   *  would wait should this retry miss too (`retryWait(k + 1)`); the retry's brief says it. */
+  nextWait?: number;
 }
 
 /** The level bar of a row (courses with key sets only): to the waiting round's tier, else the shown level + 1. */
@@ -684,15 +687,31 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
             if (composes(fb)) poolCands = fb;
           }
         }
-        // default 2026-12-20: a kept item expires when the learner's practice of it after the round missed (a cold take
-        // not clean outside a round, or the item's latest takes failing)
-        const missedSince = (id: string, since: number) =>
-          played.some((m) => m.levelId === id && ((m.st.cold ?? []).some((c) => !c.rid && !c.clean && Date.parse(c.at) > since) || (m.st.fails > 0 && Date.parse(m.st.last) > since)));
-        const basis = retryBasis(recs, pr.waiting, missedSince);
+        // owner 2026-12-21 (default'): a clean round take is kept only once the learner played the item clean in practice
+        // since the round (a clean counting take, or a clean cold take / check outside a round) and no practice of it
+        // missed since (a cold take not clean outside a round, or the item's latest takes failing); an improvisation
+        // block by its studio takes. Round takes never count as practice (their times are left out).
+        const roundAts = roundTakeTimes(records);
+        const practiceAt = (at: number, since: number) => at > since && !roundAts.some((r) => Math.abs(r - at) < 1000);
+        const blockLog = isImprov ? (src.improv?.improvLog(course) ?? []) : [];
+        const blockTakes = (id: string) => blockLog.filter((e) => !e.rid && blockItemId(e.level) === id);
+        const practice: RetryPractice = {
+          cleanSince: (id, since) =>
+            blockTakes(id).some((e) => e.clean && practiceAt(e.at, since)) ||
+            played.some((m) => m.levelId === id && ((m.st.passLog ?? []).some((x) => practiceAt(Date.parse(x.at), since)) || [...(m.st.cold ?? []), ...(m.st.checks ?? [])].some((c) => !c.rid && c.clean && practiceAt(Date.parse(c.at), since)))),
+          missedSince: (id, since) =>
+            blockTakes(id).some((e) => !e.clean && practiceAt(e.at, since)) ||
+            played.some((m) => m.levelId === id && ((m.st.cold ?? []).some((c) => !c.rid && !c.clean && Date.parse(c.at) > since) || (m.st.fails > 0 && Date.parse(m.st.last) > since))),
+        };
+        const basis = retryBasis(recs, pr.waiting, practice);
+        // owner 2026-12-21: the wait grows (2, 3, 4 sessions); a retry's brief says when the next try would come
+        const fails = roundFails(pin, pr.waiting);
         roundOf = {
           ...g,
           readyAt: readyAt(t),
-          ...(basis && t === pr.waiting ? { retry: basis } : {}),
+          // both describe the waiting tier (the planner uses them only when it serves that tier: roundPlan.ts)
+          ...(basis ? { retry: basis } : {}),
+          ...(fails > 0 ? { nextWait: retryWait(fails + 1) } : {}),
           ...(served && kind === 'cold-takes' ? { pool: { cands: poolCands, keyed, band: BAND_AREAS.has(axis.id) && t >= BAND_FROM } } : {}),
           ...(served && kind === 'unseen-blocks' ? { blocks: blockRoundItems(t, src.improv?.improvLog(course) ?? [], records, now) } : {}),
         };

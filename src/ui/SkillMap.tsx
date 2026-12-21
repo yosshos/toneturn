@@ -217,7 +217,7 @@ export function SkillMap({
                   </p>
                 )}
                 {/* owner 2026-12-20: after a failed round, the retry tests only the items that missed; the rest stay passed */}
-                {a.round?.retry && a.round.retry.kept.length > 0 && a.round.retry.failed.length > 0 && <RetryItemsLine round={a.round} lang={lang} />}
+                {a.round?.retry && a.round.retry.retest && a.round.retry.kept.length + a.round.retry.pending.length > 0 && a.round.retry.failed.length > a.round.retry.pending.length && <RetryItemsLine round={a.round} lang={lang} />}
                 {a.keys && !(a.bar?.missing.includes('key') && a.keys.left.left > 0) && a.keys.left.subs.length > 0 && (
                   <p className="sm-def" data-section-keys={a.area}>
                     <KeysLeftLine k={a.keys} lang={lang} />
@@ -549,7 +549,8 @@ export function startedWords(a: Pick<AreaRow, 'status' | 'interim' | 'passed' | 
  *  its key. One line for the Skill map and the failed round's end card (RetryOnlyLine). */
 export function RetryItemsLine({ round, lang }: { round: NonNullable<AreaRow['round']>; lang: Lang }) {
   const b = round.retry!;
-  const names = b.failed.map((id) => {
+  // owner 2026-12-21: the clean takes still waiting for a clean practice take (`pending`) are "the rest" of the line
+  const names = b.failed.filter((id) => !b.pending.includes(id)).map((id) => {
     const c = round.pool?.cands.find((x) => x.exerciseId === id);
     if (c) return titleHead(c.drill.title[lang]);
     const lv = levelOfExercise(id);
