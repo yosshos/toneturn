@@ -59,14 +59,14 @@ export const VARIATION_AXES: Axis[] = [
   A('dynamics', 'parameter', 'Dynamics (cresc., accents, p, f)', 'דינמיקה (קרשנדו, הטעמות, p, f)', true, { stacks: true, improv: true }),
   A('touch', 'parameter', 'Touch (staccato)', 'מגע (סטקטו)', true, { stacks: true }),
   A('feel', 'parameter', 'Feel (swung 8ths)', 'פיל (שמיניות בסווינג)', true, { stacks: true }),
-  A('register', 'parameter', 'Register (an octave away; in improvisation top, low, a switch per phrase, one or two octaves)', 'רגיסטר (אוקטבה אחרת; באלתור גבוה, נמוך, החלפה בכל משפט, אוקטבה אחת או שתיים)', true, { stacks: true, improv: true }),
+  A('register', 'parameter', 'Register (an octave away; in improvisation top, low, a switch per phrase, one or two octaves, the left hand alone)', 'רגיסטר (אוקטבה אחרת; באלתור גבוה, נמוך, החלפה בכל משפט, אוקטבה אחת או שתיים, יד שמאל לבד)', true, { stacks: true, improv: true }),
   A('order', 'organisation', 'Order (down first)', 'סדר (קודם למטה)', false, { held: NO_TRANSFORM }),
   A('rhythm', 'organisation', 'Rhythm (dotted, reverse dotted; in improvisation rhythm on one note)', 'ריתמוס (מנוקד, מנוקד הפוך; באלתור ריתמוס על צליל אחד)', true, { improv: true }),
   A('hands', 'organisation', 'Hands (the other hand)', 'ידיים (היד השנייה)', false, { held: 'hands apart is the floor help of the ladder, not a variation' }),
   // owner 2026-12-08 (memory hand-split-axis): the same voicing with another LH / RH split, for hand independence
   A('hand-split', 'organisation', 'Hand split (1+3, 2+2, 3+1)', 'חלוקת הידיים (1+3, 2+2, 3+1)', true),
   A('inversion', 'organisation', 'Inversion (start from another position)', 'היפוך (התחלה ממצב אחר)', false, { held: `${NO_TRANSFORM} (Drills); improvisation: the inversions constraint`, improv: true }),
-  A('hand-interval', 'organisation', 'The hands a 3rd / 6th / 10th apart; in improvisation the right hand in dyads', 'הידיים בטרצה / סקסטה / דצימה; באלתור יד ימין בצמדים', false, { held: 'its own core items (scales-8 / 13 / 35 / 39), not a variation (Drills); improvisation: the RH dyads constraint', improv: true }),
+  A('hand-interval', 'organisation', 'The hands a 3rd / 6th / 10th apart; in improvisation the right hand in dyads, or the line in both hands an octave, a sixth or a tenth apart', 'הידיים בטרצה / סקסטה / דצימה; באלתור יד ימין בצמדים, או הליין בשתי הידיים באוקטבה, בסקסטה או בדצימה', false, { held: 'its own core items (scales-8 / 13 / 35 / 39), not a variation (Drills); improvisation: the RH dyads and the both-hands constraints', improv: true }),
   A('texture', 'organisation', 'Block, broken, Alberti', 'בבת אחת, מפורק, אלברטי', false, { held: `${NO_TRANSFORM} (Drills); improvisation: block chords and arpeggios`, improv: true }),
   A('comp-rhythm', 'organisation', 'Comping rhythm (Charleston, anticipation)', 'ריתמוס קומפינג (צ׳רלסטון, הקדמה)', false, { held: NO_TRANSFORM }),
   A('canon', 'organisation', 'The hands in canon', 'הידיים בקנון', false, { held: NO_TRANSFORM }),
@@ -137,7 +137,9 @@ export type ConId =
   // SPEC-VARIATION-STEPS §9–§10
   | 'reg-top' | 'reg-low' | 'reg-switch' | 'reg-octave' | 'reg-wide'
   | 'pool-ct' | 'pool-37' | 'pool-three' | 'target-3' | 'one-note' | 'space-rest' | 'space-call' | 'seq-chords'
-  | 'dyn-p' | 'dyn-f' | 'dyn-cresc' | 'dyn-accent-off' | 'tf-behind' | 'tf-ahead' | 'tf-centre';
+  | 'dyn-p' | 'dyn-f' | 'dyn-cresc' | 'dyn-accent-off' | 'tf-behind' | 'tf-ahead' | 'tf-centre'
+  // SPEC-IMPROV-FOLD §14 (owner 2026-12-20): the hands
+  | 'lh-line' | 'hands-8ve' | 'hands-6th' | 'hands-10th';
 export type ConSlot = 'line' | 'texture' | 'density' | 'duty' | 'mode' | 'range' | 'pool' | 'target' | 'touch' | 'feel';
 export interface Constraint {
   id: ConId;
@@ -197,10 +199,19 @@ export const CONSTRAINTS: readonly Constraint[] = [
   C('tf-behind', 'behind', 'time-feel', 'feel', 4, undefined, 1),
   C('tf-ahead', 'ahead', 'time-feel', 'feel', 4, undefined, 1),
   C('tf-centre', 'on-beat', 'time-feel', 'feel', 4, undefined, 1),
+  // SPEC-IMPROV-FOLD §14 (owner 2026-12-20): the left hand improvises (a register rule: the line from middle C down) from
+  // L3; the same line in both hands (a texture: every onset a pair) at the octave from L4, at a sixth or a tenth from L5.
+  // Only where the learner's left hand is free (the band comps: no split). The reasons are in the spec, §14.2.
+  C('lh-line', 'lh-line', 'register', 'range', 3, undefined, 8),
+  C('hands-8ve', 'hands-8ve', 'hand-interval', 'texture', 4, undefined, 8),
+  C('hands-6th', 'hands-6th', 'hand-interval', 'texture', 5, undefined, 8),
+  C('hands-10th', 'hands-10th', 'hand-interval', 'texture', 5, undefined, 8),
 ];
 /** The space constraints: their take's goal lifts the stage's thin-bar and longest-gap measures for the rest they ask
  *  (stageMeasure restBars / restGap: the constraint item's goal only, never the plain stage's frozen pass rule). */
 export const SPACE_CONS: readonly ConId[] = ['space-rest', 'space-call'];
+/** SPEC-IMPROV-FOLD §14: the hand rules (the left hand's line, both hands in parallel). */
+export const HAND_CONS: readonly ConId[] = ['lh-line', 'hands-8ve', 'hands-6th', 'hands-10th'];
 /** The time-feel constraints (§10). */
 export const TF_CONS: readonly ConId[] = ['tf-behind', 'tf-ahead', 'tf-centre'];
 export const conById = (id: ConId): Constraint => CONSTRAINTS.find((c) => c.id === id)!;
@@ -232,6 +243,9 @@ export function conFits(a: Constraint, b: Constraint): boolean {
   // space distorts the on-beat sample; a block chord has one velocity per hand
   if (has('feel') && has('density')) return false;
   if (has('touch') && has('texture') && /^block-/.test(other('touch').id)) return false;
+  // §14: the left hand's line leaves the right hand silent (no texture); the line in both hands keeps no register rule
+  if (a.id === 'lh-line' || b.id === 'lh-line') return !has('texture');
+  if (HAND_CONS.includes(a.id) || HAND_CONS.includes(b.id)) return !has('range');
   return true;
 }
 /** What the take's input and the session allow (§8, §13): velocity rules need MIDI and a velocity calibration; time-feel
@@ -256,7 +270,7 @@ export function conInputOk(c: Constraint, o: ConInputs): boolean {
 /** The constraints open on a stage take: by the stage's level; never a mode constraint on a Harris stage (owner: Harris
  *  takes no modes); the colour notes only where the take has colour spans; the lick duty only with a lick pool; a
  *  texture only once the plain stage is acquired (REVIEW §5.4 rule of thumb: never block reading the chart first). */
-export function constraintsFor(g: { level: number; colour?: unknown[]; split?: number }, o: { harris: boolean; licks?: boolean; acquired?: boolean } & ConInputs): Constraint[] {
+export function constraintsFor(g: { level: number; colour?: unknown[]; split?: number; checks?: readonly string[] }, o: { harris: boolean; licks?: boolean; acquired?: boolean } & ConInputs): Constraint[] {
   return CONSTRAINTS.filter((c) => {
     if (g.level < c.from || (c.to !== undefined && g.level > c.to)) return false;
     if (c.slot === 'mode' && (o.harris || !g.colour?.length)) return false;
@@ -264,6 +278,8 @@ export function constraintsFor(g: { level: number; colour?: unknown[]; split?: n
     if (c.slot === 'texture' && !o.acquired) return false;
     // the bottom register needs room above the left hand
     if (c.id === 'reg-low' && g.split !== undefined && g.split > 60) return false;
+    // the hand rules lay out the stage's left-hand part (freeLeftHand); never on a quick study (its given bars are written)
+    if (HAND_CONS.includes(c.id) && g.checks?.includes('given')) return false;
     return conInputOk(c, o);
   });
 }
@@ -507,6 +523,20 @@ export const axisVarLong = (v: AxisVar, level?: number): T2 => {
   return { en: n.en.charAt(0).toLowerCase() + n.en.slice(1), he: n.he };
 };
 
+/** SPEC-IMPROV-FOLD §14: a hand rule's take frees the left hand — the stage's written left-hand part (its comping notes,
+ *  their chord sets, the split above them) is laid out; the band's piano comps as on every stage take. The rule says what the left hand
+ *  plays (the line alone, or the line under the right hand). */
+export function freeLeftHand(d: Drill): Drill {
+  const g = d.goal.stage;
+  if (!g) return d;
+  const { split: _s, ...stage } = g;
+  void _s;
+  const { chordSets: _c, ...goal } = d.goal;
+  void _c;
+  const { freeAbove: _f, ...rest } = d;
+  void _f;
+  return { ...rest, notes: d.notes.filter((n) => n.hand !== 'L'), goal: { ...goal, stage } };
+}
 /** The plain drill through an axis variation, on its own item id; null when it cannot be built here. */
 export function axisDrill(d: Drill, v: AxisVar): Drill | null {
   const suffix = axisVarSuffix(v);
@@ -521,7 +551,8 @@ export function axisDrill(d: Drill, v: AxisVar): Drill | null {
       const sc = stageConstraint(v.id, g.level);
       // §9.5: a space rule's take lets the line rest a bar more (this item's goal only, never the plain stage's)
       const space = SPACE_CONS.includes(v.id) ? { restBars: true as const, restGap: true as const } : {};
-      return { ...d, itemId: `${d.itemId}${suffix}`, goal: { ...d.goal, stage: { ...g, ...space, constraints: [...(g.constraints ?? []), sc] } } };
+      const x: Drill = { ...d, itemId: `${d.itemId}${suffix}`, goal: { ...d.goal, stage: { ...g, ...space, constraints: [...(g.constraints ?? []), sc] } } };
+      return HAND_CONS.includes(v.id) ? freeLeftHand(x) : x;
     }
     case 'reg': {
       if (regDir(d) !== v.dir) return null;

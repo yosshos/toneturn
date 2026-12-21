@@ -19,7 +19,7 @@
 import type { PlayedNote } from '../drills/types';
 import { isoLatin, tempoMark, FSI, LRI, PDI } from '../drills/isoLatin';
 import { rotationMetrics, type HarmonySpan } from '../rotation';
-import { RULE_CARDS, cardKept, checkCard } from '../ruleCards';
+import { LH_LINE_TOP, RULE_CARDS, cardKept, checkCard } from '../ruleCards';
 import type { ModeId } from '../modes';
 import { countNoun } from '../plural';
 import { tfChip, tfTake, type TfRule } from './timeFeel';
@@ -342,6 +342,16 @@ export function inferHands<T extends { midi: number }>(ns: readonly T[]): ('L' |
   }
   return ns.map((n) => (best && n.midi < best.at ? 'L' : 'R'));
 }
+/** SPEC-IMPROV-FOLD §14: the hands a take's hand rule names (no split: the left hand is free) — the left hand's line
+ *  (from middle C down: the left hand), or the line in both hands (each onset's lowest note the left hand's). Null: no
+ *  hand rule (the register decides, inferHands). */
+export function ruleHands<T extends { beat: number; midi: number }>(g: Pick<StageGoal, 'constraints' | 'split'>, ns: readonly T[]): ('L' | 'R')[] | null {
+  if (g.split !== undefined) return null;
+  const cards = new Set((g.constraints ?? []).map((c) => c.card));
+  if (cards.has('lh-line')) return ns.map((n) => (n.midi <= LH_LINE_TOP ? 'L' : 'R'));
+  if (!['hands-8ve', 'hands-6th', 'hands-10th'].some((c) => cards.has(c))) return null;
+  return ns.map((n) => (ns.some((o) => o !== n && Math.abs(o.beat - n.beat) <= 0.1 && o.midi > n.midi) ? 'L' : 'R'));
+}
 export function capturedNotes(g: StageGoal, bpm: number, played: readonly PlayedNote[]): CapturedNote[] {
   const beatMs = 60000 / Math.max(1, bpm);
   const ns = [...played]
@@ -351,7 +361,7 @@ export function capturedNotes(g: StageGoal, bpm: number, played: readonly Played
 }
 /** What the take's rules say of each note (capturedNotes' verdicts) — the take's notes, or the live notes heard so far. */
 export function classifyNotes(g: StageGoal, notes: readonly BeatNoteIn[]): CapturedNote[] {
-  const inferred = inferHands(notes);
+  const inferred = ruleHands(g, notes) ?? inferHands(notes);
   const ns = notes.map((n, k) => ({ beat: n.beat, dur: n.dur, midi: n.midi, ...(Number.isFinite(n.vel) ? { vel: n.vel } : {}), hand: n.hand && n.hand !== 'unknown' ? n.hand : inferred[k] }));
   const kind = poolKindOf(g);
   const poolOf = (sc: StageGoal['scales'][number]): number[] => (kind === '37' ? sc.cts.filter((pc) => [3, 4, 10, 11].includes(mod12(pc - sc.root))) : kind === 'ct' ? sc.cts : sc.pcs);
@@ -446,6 +456,8 @@ export function measureConstraints(g: StageGoal, bpm: number, ns: readonly { bea
         ...(licks ? { lickIds: licks } : {}),
         ...(colour?.length ? { colour } : {}),
         chorusBeats: g.chorusBeats,
+        // §14: the both-hands cards count a sixth or a tenth inside the scale shown over the chord
+        scales: g.scales.map((s) => ({ at: s.at, beats: s.beats, pcs: s.pcs })),
         ...(o.velBand ? { velBand: o.velBand } : {}),
         // §10: the time-feel cards read the raw onsets against the session's baseline (no raw notes: not measured)
         ...(feel ? { tfBase: c.tfBase ?? 0, raw: o.raw ?? [] } : {}),
