@@ -38,6 +38,7 @@
 // derived on read from the merged take times (RT5); the promoted high-water is the area's stored `rankHW` (sticky).
 
 import type { CourseId } from './courses';
+import { CHART_TIERS } from './charts';
 import { COURSE_DEFS } from './registry';
 import type { Verdict } from './drills/types';
 import type { RoundMeas } from './roundMiss';
@@ -99,14 +100,15 @@ export interface RoundKindCtx {
 }
 
 /** §2.4 / §3.1 the round kind of an area: one registry for every course (Ear's areas → ear-sprt). Improvisation is
- *  route-aware (SPEC-SKILLS-FIX M10): unseen-blocks from Level 2 where this device has a block route, else cold-takes on
+ *  route-aware (SPEC-SKILLS-FIX M10): unseen-blocks from Level 2 where this device has a block route and the level has a
+ *  chart of its own (never a chart above or below it: 2026-12-21, so Levels 2 and 6 are cold-takes), else cold-takes on
  *  its drill families (owner Q4: guitar, bass and voice rise from drills). A record keeps the kind it was played as.
  *  Null = the area has no round: Repertoire (owner 2026-12-18), whose ready tier is its level at once. */
 export function roundKindOf(course: CourseId, area: string, ctx: RoundKindCtx = {}): RoundKind | null {
   if (COURSE_DEFS[course].modes[0].instrument === null) return 'ear-sprt'; // the course with no instrument: Ear
   if (area === 'repertoire') return null;
   if (area === 'reading' || area === 'byear') return 'fresh-items';
-  if (area === 'improv') return ctx.blockRoute && (ctx.t ?? 0) >= 2 ? 'unseen-blocks' : 'cold-takes';
+  if (area === 'improv') return ctx.blockRoute && (ctx.t ?? 0) >= 2 && CHART_TIERS.has(ctx.t ?? 0) ? 'unseen-blocks' : 'cold-takes';
   return 'cold-takes';
 }
 

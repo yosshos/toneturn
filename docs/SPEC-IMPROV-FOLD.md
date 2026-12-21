@@ -146,40 +146,68 @@ levels); they are the ladder's chart takes beside its stages, and they never cou
 |---|---|---|---|---|---|---|
 | 1 | One chord: D dorian vamp | L1 | C | 100 | scale, quarters | 3 7 11 |
 | 2 | Two chords: Dm7 – G7 | L1 | C | 104 | chord-tones, quarters | 3 7 11 |
-| 3 | Blues in F | L2 | F | 112 | target-3 | 3 7 11 |
-| 4 | ii–V–I in C | L2 | C | 116 | guide-beats, eighths | 2 6 10 |
-| 5 | Minor ii–V–i | L3 | C minor | 116 | scale, eighths | 3 7 11 |
+| 3 | Blues in F | L4 | F | 112 | target-3 | 3 7 11 |
+| 4 | ii–V–I in C | L3 | C | 116 | guide-beats, eighths | 2 6 10 |
+| 5 | Minor ii–V–i | L5 | C minor | 116 | scale, eighths | 3 7 11 |
 | 6 | I–vi–ii–V turnaround | L3 | C | 126 | chord-tones, eighths | 1 5 9 |
-| 7 | Tritone substitutes | L4 | C | 126 | guide-beats, steps | 2 6 10 |
+| 7 | Tritone substitutes | L8 | C | 126 | guide-beats, steps | 2 6 10 |
 | 8 | Extensions and alterations | L4 | C | 120 | scale, eighths | 1 5 9 |
-| 9 | Rhythm changes (A) | L6 | B♭ | 160 | chord-tones, eighths | 3 7 11 |
+| 9 | Rhythm changes (A) | L5 | B♭ | 160 | chord-tones, eighths | 3 7 11 |
 | 10 | Backdoor and borrowed chords | L4 | C | 76 | scale | 2 6 10 |
 | 11 | ii–V–Is down in whole steps | L5 | C | 132 | target-3, eighths | 3 7 11 |
-| 12 | Secondary dominants, altered | L6 | C | 132 | scale, eighths | 3 7 11 |
+| 12 | Secondary dominants chain | L7 | C | 132 | scale, eighths | 3 7 11 |
 | 13 | Coltrane changes | L8 | C | 120 | chord-tones | 2 6 10 |
 | 14 | Coltrane changes at tempo | L8 | B | 176 | guide-beats, eighths | 1 5 9 |
 
-**Where a chart and a stage of the same form sit at different Levels** (reported, not a conflict: the chart's place is
-the Level its round was always held at, so no learner's measurement moves):
+**Re-placed 2026-12-21 (owner: the stage is the source of truth).** Five charts had been left at the Level their round was
+first held at, which disagreed with their stage twin; each now stands at its stage's Level (only the chart's `level`
+changed: no level, step or item id moved). Stored takes keep the `tier` they were written with.
 
-| Chart | Chart's place | Stage of the same form |
+| Chart | Was | Now = its stage twin |
 |---|---|---|
-| 1 Dorian vamp | L1 | 1a at L1 (same) |
-| 3 Blues in F | L2 | 4a at L4 |
-| 4 ii–V–I | L2 | 3d at L3, 4c at L4 |
-| 5 Minor ii–V–i | L3 | 5a at L5 |
-| 6 Turnaround | L3 | 3b at L3 (same) |
-| 7 Tritone substitutes | L4 | 8e at L8 |
-| 9 Rhythm changes (A) | L6 | 5b at L5 |
-| 13, 14 Coltrane changes | L8 | 8f at L8 (same) |
-| — | L7 | no chart at Level 7: a Level-7 round serves the L8 charts, unchanged |
+| 3 Blues in F | L2 | L4 (4a) |
+| 4 ii–V–I | L2 | L3 (3d; 4c at L4 is the 8-bar form) |
+| 5 Minor ii–V–i | L3 | L5 (5a) |
+| 7 Tritone substitutes | L4 | L8 (8e) |
+| 9 Rhythm changes (A) | L6 | L5 (5b) |
+| 12 Secondary dominants chain | L6 | L7 (7u, unseen secondary dominants; by demand, below) |
+| 1, 6, 13, 14 | same | L1 (1a), L3 (3b), L8 (8f) |
 
-**The no-drop check** (`tests/helpers/improvLadderSim.ts`, snapshot `tests/fixtures/improvLadderBefore.json` taken on the
-code before the merge, compared in `tests/improvFoldAdapter.test.ts`): 400 seeded learners on the stored log shapes
-(`ax:<course>:log:improv` entries and `blk:` passes) plus the one stored learner (3 rotation entries, level 4):
-112 learners with a block pass, 150 block passes; the tiers, held-out keys, rounds per tier, the studio level, the
-exercise list (194) and every learner's block passes and shown rank are **identical** before and after; 0 shown levels
-dropped, 0 raised.
+**Chart 12 (owner 2026-12-21: the dominant-tension rule, levels by demand).** It is now "Secondary dominants chain":
+`E7b9b13 | A7b9b13 | D13 | G13 | Cmaj7 | A7b9b13 | Dm9 | G13` (title, focus, text only; the id `altered-chain` stays). In
+C, E7 is V/vi and A7 is V/ii (a minor target: ♭9 ♭13), D7 is V/V and G7 is V (a major target: 9 13, Mixolydian). The
+symbols carry the tensions, so the `scale` rule checks each chord against its own chord-scale: the reader (rotation.ts
+`harmonyOf`) now calls a dominant that resolves to another dominant a V-min when that dominant stands on a minor degree of
+the key (ii, iii, vi), so E7 and A7 take the Phrygian dominant (or the altered scale where the tier opens it) and D13, G13
+the Mixolydian family; the voicing reader (`defaultScale`) reads a bare ♭9 ♭13 as the Phrygian dominant.
+
+**Levels are set by demand, not by name** (owner: playing one altered colour on every dominant is easier than switching
+between two or three dominant scales by function). A level's demand is the sum of three things: the level of the scale(s)
+a learner must already own, how many scale switches a bar asks for, and the tempo.
+- *Per-function chain (chart 12): L7.* It needs both dominant colours (Phrygian dominant and Mixolydian, the altered scale
+  as the optional upgrade) and a switch at nearly every bar, at ♩132. Its stage family 7u (unseen secondary dominants) is L7.
+  L6 therefore has no chart; its round is cold-takes (the rule above).
+- *All altered on every dominant: Level 5.* One scale, no switching. It opens where the altered scale itself is first
+  taught: the rotation's tier 2 (stageGen `rotTierOf` = Level − 3; the menus `V-maj` and `V-min` list `altered` at min 2),
+  and stage 5a (minor ii–V–i, G7alt) is at L5. It is the rule card `mm-alt` as the picker rule `alt-all` (an extra rule,
+  an ungraded trial like the other extra rules; the stage's own rule is the one that counts), with its example made by
+  the generator from the altered scale over the dominant and kept only when `mm-alt`'s checker passes it. The studio's older
+  rule `altered-colours` (Level 4 in its own ladder, other courses) is not the stage ladder and is unchanged.
+- No existing chart fits L6 by its stage: the charts at L5 (5, 9, 11) and L7 (12) bracket it, and no stage at L6 has a chart
+  of its own form (6a standards, 6b bebop blues, 6d motif, 6e comp and solo).
+
+Levels 0, 2 and 6 have no chart of their own. A round never serves a chart above its level, and never one from below
+(`recordTries` reads a record at its lowest take tier, so a lower chart could not count for the level it was held for): the
+level's own charts only, each in its held-out keys (a chart gives 3 keys, so one chart is enough for 3 items). A level with
+no chart has no block round: its round is the cold-takes kind (`roundKindOf` reads `CHART_TIERS`), so nobody is stuck on it.
+The studio (practice, not counted) takes the chart at the learner's next level, else the nearest one below.
+
+**The no-drop check** (`tests/helpers/improvLadderSim.ts`, snapshot `tests/fixtures/improvLadderBaseline.json`, compared in
+`tests/improvFoldAdapter.test.ts`): 400 seeded learners on the stored log shapes (`ax:<course>:log:improv` entries and
+`blk:` passes) plus the one stored learner (3 rotation entries, level 4). The snapshot was first taken on the code before
+the merge (every number identical after it) and re-taken 2026-12-21 for the re-placement above: on the same 400 learners
+every shown rank is identical (0 lower, 0 higher); the block passes, tier table, rounds per tier and studio level follow the
+new placement.
 
 ## 7. What gets deleted (grep list)
 

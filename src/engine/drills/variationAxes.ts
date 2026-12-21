@@ -133,7 +133,7 @@ export const axisVarSuffix = (v: AxisVar): string => (v.kind === 'con' ? `:con-$
 export type ConId =
   | 'steps' | 'thirds' | 'fourths' | 'skip-step' | 'skip-step-rev' | 'arpeggio'
   | 'block-triads' | 'block-7ths' | 'dyad-3rds' | 'dyad-6ths' | 'dyad-4ths' | 'dyad-mixed' | 'inversions'
-  | 'density' | 'duty-chrom' | 'duty-enc' | 'duty-lick' | 'colour'
+  | 'density' | 'duty-chrom' | 'duty-enc' | 'duty-lick' | 'colour' | 'alt-all'
   // SPEC-VARIATION-STEPS §9–§10
   | 'reg-top' | 'reg-low' | 'reg-switch' | 'reg-octave' | 'reg-wide'
   | 'pool-ct' | 'pool-37' | 'pool-three' | 'target-3' | 'one-note' | 'space-rest' | 'space-call' | 'seq-chords'
@@ -176,6 +176,10 @@ export const CONSTRAINTS: readonly Constraint[] = [
   C('duty-lick', 'lick-every-4', 'approach', 'duty', 5),
   // a mode constraint: the colour notes of the scale shown over each dominant / tonic span (never on a Harris stage)
   C('colour', 'colour-notes', 'colour', 'mode', 4),
+  // the altered scale on EVERY dominant (owner 2026-12-21): easier than switching between two or three dominant scales by
+  // function, so it opens where the altered scale is first taught — the rotation's tier 2 (stageGen rotTierOf: Level 5; menus
+  // V-maj / V-min `altered`, min 2) and stage 5a's G7alt — and not at the chain's Level 7. An extra rule, never the stage's own
+  C('alt-all', 'mm-alt', 'colour', 'mode', 5),
   // SPEC-VARIATION-STEPS §9 (owner 2026-12-14): the next pack. The min counts are guesses calibrated in shadow (§15.17).
   C('reg-top', 'reg-top', 'register', 'range', 2, undefined, 8),
   C('reg-low', 'reg-low', 'register', 'range', 2, undefined, 8),

@@ -30,19 +30,20 @@
   --radius-sheet: 22px; /* sheet top corners */
   --radius-pill: 999px; /* chips, pills, bars */
 
-  /* type: sizes (rem on a 16 px root) */
-  --fs-2xs: 0.6875rem; /* 11 */
-  --fs-xs: 0.75rem; /* 12 */
-  --fs-caption: 0.8rem; /* 12.8: the studio caption */
-  --fs-sm: 0.8125rem; /* 13 */
-  --fs-md: 0.875rem; /* 14 */
-  --fs-base: 0.9375rem; /* 15: body */
-  --fs-lg: 1rem; /* 16 */
-  --fs-xl: 1.125rem; /* 18: card title, xl button */
-  --fs-2xl: 1.25rem; /* 20: stat value */
-  --fs-title: 1.65rem; /* ≈ 26.5: screen title */
-  --fs-3xl: 2.125rem; /* 34: an answer tile's label */
-  --fs-display: 3.5rem; /* 56: the workout's block timer */
+  /* type: sizes. rem on the 18 px root (styles.css html), so the number in each comment is the RENDERED px = rem x 18;
+     tests/designConformance.test.ts keeps every comment true. The names are steps, not pixel counts. */
+  --fs-2xs: 0.6875rem; /* 12.4 */
+  --fs-xs: 0.75rem; /* 13.5 */
+  --fs-caption: 0.8rem; /* 14.4: the studio caption */
+  --fs-sm: 0.8125rem; /* 14.6 */
+  --fs-md: 0.875rem; /* 15.8 */
+  --fs-base: 0.9375rem; /* 16.9: body */
+  --fs-lg: 1rem; /* 18 */
+  --fs-xl: 1.125rem; /* 20.3: card title, xl button */
+  --fs-2xl: 1.25rem; /* 22.5: stat value */
+  --fs-title: 1.65rem; /* 29.7: screen title */
+  --fs-3xl: 2.125rem; /* 38.3: an answer tile's label */
+  --fs-display: 3.5rem; /* 63: the workout's block timer */
   /* type: weights */
   --fw-regular: 400;
   --fw-medium: 500;

@@ -270,15 +270,17 @@ export function blockPasses(course: CourseId, log: readonly ImprovLogEntry[]): A
 // ---------------------------------------------------------------------------------------------------- the studio's level
 
 /**
- * The improvisation level the studio works at today (owner Q2, 2026-12-13: the measure, never `improvBest`): the first
- * level whose block tier is above the learner's level, so the studio's block takes build evidence for the next one. The
- * level is the Lines sub-area's own (owner 2026-12-20, area-level-min-rule: a strong sub-area is not held to its area's
- * minimum; courseProgress studioSubLevel). At the top: the last level.
+ * The improvisation level the studio works at today (owner Q2, 2026-12-13: the measure, never `improvBest`): the chart at
+ * the learner's next level, so the studio's block takes build evidence for it; where that level has no chart, the nearest
+ * one BELOW it, never above (owner 2026-12-21). The level is the Lines sub-area's own (owner 2026-12-20,
+ * area-level-min-rule: a strong sub-area is not held to its area's minimum; courseProgress studioSubLevel). At the top
+ * (next level past 8): the last level.
  */
 export function studioLevelOf(level: number | null): number {
   const want = (level ?? 0) + 1;
-  const ok = IMPROV_LEVELS.filter((l) => (blockTierOf(l.n) ?? 0) >= want).sort((a, b) => (blockTierOf(a.n)! - blockTierOf(b.n)!) || a.n - b.n);
-  return ok[0]?.n ?? IMPROV_LEVELS[IMPROV_LEVELS.length - 1].n;
+  if (want > 8) return IMPROV_LEVELS[IMPROV_LEVELS.length - 1].n;
+  const ok = IMPROV_LEVELS.filter((l) => (blockTierOf(l.n) ?? 99) <= want).sort((a, b) => (blockTierOf(b.n)! - blockTierOf(a.n)!) || a.n - b.n);
+  return ok[0]?.n ?? IMPROV_LEVELS[0].n;
 }
 /** SM §4.6 current form of a level: the median score of its last ≤ 10 block takes in 30 days (undefined = none). */
 export function levelForm(log: readonly ImprovLogEntry[], n: number, now: number): number | undefined {
@@ -318,14 +320,16 @@ export interface BlockItem {
 export const blockItemId = (level: number): string => `lv:${level}`;
 
 /**
- * §3.4 the round's 3 items at tier ≥ t: ≥ 1 at the lowest block tier ≥ t (exactly t where one exists), each in one of
- * the level's held-out keys not used by an earlier round; a spent level falls back to a key not played at the level in
- * ROUND_FALLBACK_DAYS. Distinct levels first. Fewer than 3 = not served.
+ * §3.4 the round's 3 items: the level's OWN charts (tier t), never a chart above it (owner 2026-12-21) and never one from
+ * below, which could not count: `recordTries` reads a record at its lowest take tier, so a lower chart would make the try
+ * miss the level it was held for. Each item is in one of the chart's held-out keys not used by an earlier round; a spent
+ * level falls back to a key not played at the level in ROUND_FALLBACK_DAYS. Distinct charts first, then a second key.
+ * Fewer than 3 = not served. A level with no chart of its own (Levels 0, 2 and 6) has no block round at all: its round is
+ * the cold-takes kind (promotion.ts `roundKindOf`, which asks `CHART_TIERS`), so a learner is never stuck on it.
  */
 export function blockRoundItems(t: number, log: readonly ImprovLogEntry[], rounds: readonly RoundRecord[], now: number): BlockItem[] {
-  const levels = IMPROV_LEVELS.map((l) => ({ n: l.n, tier: blockTierOf(l.n) })).filter((x): x is { n: number; tier: number } => x.tier !== null && x.tier >= t);
+  const levels = IMPROV_LEVELS.map((l) => ({ n: l.n, tier: blockTierOf(l.n) })).filter((x): x is { n: number; tier: number } => x.tier === t);
   if (!levels.length) return [];
-  const low = Math.min(...levels.map((x) => x.tier));
   const used = new Set(rounds.flatMap((r) => r.takes.map((x) => `${x.exerciseId}|${x.key}`)));
   const keysOf = (n: number): number[] => {
     const held = heldOutKeys(n).filter((k) => !used.has(`${blockItemId(n)}|${k}`));
@@ -333,10 +337,10 @@ export function blockRoundItems(t: number, log: readonly ImprovLogEntry[], round
     const recent = new Set(log.filter((e) => e.level === n && now - e.at < ROUND_FALLBACK_DAYS * DAY_MS).map((e) => e.key));
     return Array.from({ length: 12 }, (_, k) => k).filter((k) => !recent.has(k) && !used.has(`${blockItemId(n)}|${k}`));
   };
-  const order = [...levels].sort((a, b) => (a.tier === low ? 0 : 1) - (b.tier === low ? 0 : 1) || a.tier - b.tier || a.n - b.n);
+  const order = [...levels].sort((a, b) => a.n - b.n);
   const out: BlockItem[] = [];
   const taken = new Set<string>();
-  // pass 1: one item per level (the lowest tier first); pass 2: a second key of a level when levels run out
+  // pass 1: one item per chart; later passes: a second and third key of a chart when charts run out
   for (let pass = 0; pass < 3 && out.length < BLOCK_ROUND_N; pass++)
     for (const l of order) {
       if (out.length >= BLOCK_ROUND_N) break;
@@ -345,7 +349,7 @@ export function blockRoundItems(t: number, log: readonly ImprovLogEntry[], round
       taken.add(`${l.n}|${k}`);
       out.push({ level: l.n, key: k, tier: l.tier });
     }
-  return out.some((o) => o.tier === low) ? out : [];
+  return out;
 }
 
 /** A take's verdict in the round: clean; almost (cards kept, score under the bar); not (a failed card). */

@@ -14,6 +14,7 @@ import { capturedNotes } from '../src/engine/improv/stageMeasure';
 import { generate } from '../src/engine/drills/generate';
 import { roundPasses } from '../src/engine/promotion';
 import { ladderSnapshot, type LadderSnapshot } from './helpers/improvLadderSim';
+import { STAGES } from '../src/engine/improv/stageLadder';
 
 const AT = '2026-12-20T10:00:00.000Z';
 const NOW = Date.parse(AT);
@@ -135,7 +136,8 @@ describe('test 5: the mode × function stats are fed by engine takes', () => {
 
 describe('test 6: the round runs as engine takes; its result equals the studio check on the same takes', () => {
   it('3 held-out items, each an engine take; roundPasses of the adapter entries = of the studio entries', () => {
-    for (const t of [2, 3, 4, 5, 6, 7, 8]) {
+    // the levels with a chart of their own (Levels 2 and 6 have none: their round is cold-takes, 2026-12-21)
+    for (const t of [3, 4, 5, 7, 8]) {
       const items = blockRoundItems(t, [], [], NOW);
       expect(items).toHaveLength(3);
       for (const it0 of items) expect(heldOutKeys(it0.level)).toContain(it0.key);
@@ -158,9 +160,21 @@ describe('test 6: the round runs as engine takes; its result equals the studio c
 });
 
 describe('Q7: one ladder; no learner\'s shown level drops (sim on the stored improvLog shapes)', () => {
-  const before = JSON.parse(readFileSync('tests/fixtures/improvLadderBefore.json', 'utf8')) as LadderSnapshot;
+  // baseline re-taken 2026-12-21 (owner: the stage is the source of truth): five charts moved to their stage twin's level,
+  // so the block passes, tiers, rounds per tier and studio level follow it; the ranks of the 400 learners did not move
+  const before = JSON.parse(readFileSync('tests/fixtures/improvLadderBaseline.json', 'utf8')) as LadderSnapshot;
   const after = ladderSnapshot();
-  it('the 14 charts sit on Level 0–8 at the tier they always counted at; the tier table is read from the ladder', () => {
+  it('a chart stands at the Level of its stage twin (owner 2026-12-21: the stage is the source of truth)', () => {
+    // chart id -> the stage of the same form; charts 2, 8, 10, 11 and 14 have no stage of their own form
+    // and are not bound here
+    const twin: Record<string, string> = { 'vamp-dorian': '1a', blues: '4a', 'two-five-one': '3d', 'minor-two-five': '5a', turnaround: '3b', 'tritone-subs': '8e', 'rhythm-changes': '5b', coltrane: '8f', 'altered-chain': '7u' };
+    for (const [id, code] of Object.entries(twin)) {
+      const L = IMPROV_LEVELS.find((x) => x.id === id)!;
+      const st = STAGES.find((x) => x.code === code)!;
+      expect(L.level, `${id} vs stage ${code}`).toBe(Math.min(8, st.level));
+    }
+  });
+  it('the 14 charts sit on Level 0–8; the tier table is read from the ladder', () => {
     expect(after.tiers).toEqual(before.tiers);
     expect(BLOCK_TIER).toEqual(Object.fromEntries(IMPROV_LEVELS.map((l) => [l.n, l.level])));
     for (const l of IMPROV_LEVELS) expect(l.level).toBeGreaterThanOrEqual(0), expect(l.level).toBeLessThanOrEqual(8);
