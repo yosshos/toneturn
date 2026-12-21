@@ -93,11 +93,12 @@ describe('a rated learner keeps every measured chain, in order (stage 10d review
       for (const jazz of [false, true]) {
         const key = `${c}${jazz ? '+jazz' : ''}@${r}`;
         it(`${key}: no measured level lost, level N never before N − 1`, () => {
-          // 90 units, not the base's 70: SPEC-REHARM v2 put 42 Reharm steps into the keys Harmony units, so keys+jazz reached
+          // 100 units, not the base's 70: SPEC-REHARM v2 put 42 Reharm steps into the keys Harmony units, so keys+jazz reached
           // transcribe:keys:6 in unit 74 (it was 69); the piano rating derived from the content tier (owner 2026-12-19,
           // AUDIT-RATING-TIER: 344 levels re-placed, 8 families open at their lowest level) put it in unit 86 (79 before the
-          // merge, bisected). The level is kept and the order check below is unchanged; only the horizon of the walk moves
-          const at = walk(c, jazz, r, 90);
+          // merge, bisected). Piano content gaps S4 (59cef5151, 14 steps in 7 gating cells, bisected) and the steps since put it in
+          // unit 90, hence 100. The level is kept and the order check below is unchanged; only the horizon of the walk moves
+          const at = walk(c, jazz, r, 100);
           const got = [...at.keys()].filter((id) => /^(licks|transcribe):/.test(id));
           for (const id of ids(BASE[key])) expect(got, `${key} lost ${id}`).toContain(id);
           const bad: string[] = [];
