@@ -1,7 +1,7 @@
 // SPEC-REPERTOIRE-READING P2 (§7.1 rr-one-role, rr-no-zero; §2.5 D3; §2.4; §2.6 the ladder in one rule; Q1): the take
 // classifier, the one "learned" rule, and the Repertoire area through the one engine.
 import { describe, expect, it } from 'vitest';
-import { charClassOf, creditedTier, DELTA, learnedU, mergeRep, REFRESH_R, repStateOf, retentionOf, takeRole, withRep, type TakeFacts } from '../src/engine/piece/repState';
+import { charClassOf, CREDIT_FULL, CREDIT_LESS, CREDIT_STEP, creditedTier, DELTA, learnedU, mergeRep, REFRESH_R, repStateOf, retentionOf, takeRole, withRep, type TakeFacts } from '../src/engine/piece/repState';
 import { dayNumber } from '../src/engine/mastery/tempoEstimate';
 import { axisRankStageA, mergePassRecords, mergeRepPasses, type AxisExercise, type AxisPass } from '../src/engine/axisRank';
 import { isCounted } from '../src/engine/progressModel';
@@ -110,7 +110,13 @@ describe('§2.4 the credited tier', () => {
     expect(creditedTier(1, { level: 4, verified: false })?.l).toBeCloseTo(3.5);
     expect(creditedTier(0.2, { level: 4, verified: true })).toBeNull();
     const model = { levelAtTarget: 4, dropAt: (u: number) => (u < 0.3 ? null : (1 - u) * 2) };
-    expect(creditedTier(0.5, { level: 4, verified: true, model })?.tier).toBe(3);
+    // owner 2026-12-21 rule B: the score acc x u decides (CREDIT_FULL: the full level, CREDIT_LESS: one less, under it nothing)
+    const at = (u: number, acc = 1) => creditedTier(u, { level: 4, verified: true, model }, acc);
+    expect(at(CREDIT_LESS - 0.01)).toBeNull();
+    expect(at(CREDIT_LESS)?.l).toBeCloseTo(4 - 2 * (1 - CREDIT_LESS) - CREDIT_STEP);
+    expect(at(CREDIT_FULL, 1)?.l).toBeCloseTo(4 - 2 * (1 - CREDIT_FULL));
+    expect(at(1, CREDIT_LESS - 0.01)).toBeNull(); // accuracy counts: a perfect tempo does not rescue wrong notes
+    expect(at(1.3, 0.95)?.l).toBeCloseTo(at(1, 0.95)!.l); // a tempo above the target never makes up for wrong notes
   });
 });
 
@@ -190,11 +196,16 @@ describe('§2.6 the repertoire ladder in one rule (piano library pieces)', () =>
     expect(row.bar?.missing).toContain('character');
     expect(toLevelHint(row, 'en')).toMatch(/another character/);
   });
-  it('a slow but secure piece counts at a lower credited tier, never null (Q14)', () => {
+  it('a slow but secure piece counts at a lower credited tier, never null (Q14; rule B: from CREDIT_LESS of the tempo)', () => {
     const it0 = libPieces(5)[0];
-    const st = repStateOf(learnedPiece(it0.id, 0.6).plan, { level: 5, verified: false });
-    expect(st.u).toBeCloseTo(0.6);
+    const u = CREDIT_LESS + 0.1;
+    const st = repStateOf(learnedPiece(it0.id, u).plan, { level: 5, verified: false });
+    expect(st.u).toBeCloseTo(u);
     expect(st.tier).not.toBeNull();
+    // below CREDIT_LESS the run is practice, the piece stays learning (no tier, never a zero)
+    const slow = repStateOf(learnedPiece(it0.id, CREDIT_LESS - 0.1).plan, { level: 5, verified: false });
+    expect(slow.u).toBeNull();
+    expect(slow.state).toBe('learning');
   });
   it('rr-no-zero: a learner with a piece in progress never reads a zero', () => {
     const it0 = libPieces(2)[0];

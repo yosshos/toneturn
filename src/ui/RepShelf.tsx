@@ -18,6 +18,7 @@ import { myStandards, type MyPieceRow } from '../engine/piece/continue';
 import type { TrackId } from '../engine/styles';
 import { repResults, withLearnedStandards, type RepBest, type RepCourse } from '../engine/repertoire';
 import { pieceInstOfCourse, pieceKeyOf, repCtxOf, type RepPieceLike } from '../engine/repertoireArea';
+import { reasonSegs, segsText } from '../engine/piece/creditCard';
 import { creditedTier, DELTA, repStateOf, type CharClass, type RepState } from '../engine/piece/repState';
 import { estimateWhy, type FreeK } from '../engine/piece/pieceDifficulty';
 import { teacherLine } from '../engine/piece/teacherMarks';
@@ -436,9 +437,10 @@ export function repPageLines(sp: RepPieceLike, lang: Lang, now = Date.now()): { 
     return { state, short: st.bestU > 0 ? bpm(st.bestU) : he ? 'בלמידה' : 'Learning', kind: 'learning', need: he ? `נלמדה = ריצה נקייה אחת של כל היצירה ב־${iso(`♩${target}`)}` : `Learned = one clean run of the whole piece at ♩${target}` }; // owner 2026-12-13: the one-performance rule
   }
   const u = st.u ?? (st.sections.length ? Math.min(...st.sections.map((x) => x.u)) : 1);
-  const c = creditedTier(u, ctx);
+  const acc = st.acc ?? 1;
+  const c = creditedTier(u, ctx, acc);
   const lv = c ? c.tier : st.tierHW;
-  const next = nextTierTempo(u, lv, (x) => creditedTier(x, ctx)?.tier ?? null, target);
+  const next = nextTierTempo(u, lv, (x) => creditedTier(x, ctx, acc)?.tier ?? null, target);
   const levelPart = lv !== null ? (he ? `${levelWord(lv, lang)} ב־${bpm(u)}` : `${levelWord(lv, lang)} at ${bpm(u)}`) : bpm(u);
   const nextPart = next ? (he ? `${levelWord(next.tier, lang)} ב־${iso(`♩${next.bpm}`)}` : `${levelWord(next.tier, lang)} at ♩${next.bpm}`) : null;
   const short = lv !== null ? `${levelWord(lv, lang)} · ${bpm(u)}` : bpm(u);
@@ -446,7 +448,9 @@ export function repPageLines(sp: RepPieceLike, lang: Lang, now = Date.now()): { 
   if (st.state === 'kept') return { state: [he ? 'נשמרת' : 'Kept', st.lastCold ? (he ? `נגינה קרה ${daysAgo(st.lastCold, lang, now)}` : `cold run ${daysAgo(st.lastCold, lang, now)}`) : null, levelPart].filter(Boolean).join(' · '), short, kind: 'kept', need: nextPart };
   // owner 2026-12-21 (Repertoire rose with a piece "I did not finish"): a clean whole run BELOW the target tempo counts at a
   // lower level (§2.4) but is not "learned" (that is the target tempo): it says what it counts as and how far from the target
-  if (belowTarget(u) && lv !== null) return { state: [he ? `נספרת ב${levelWord(lv, lang)}` : `Counts at ${levelWord(lv, lang)}`, he ? `${bpm(u)} מתוך ${target}` : `${bpm(u)} of ${target}`].join(' · '), short, kind: 'learned', need: nextPart };
+  // (rule B, owner 2026-12-21: the credit is accuracy × tempo share, so the line names both: creditCard.ts `reasonSegs`, the one
+  //  reason text of the take card and the level-up)
+  if (belowTarget(u) && lv !== null) return { state: [he ? `נספרת ב${levelWord(lv, lang)}` : `Counts at ${levelWord(lv, lang)}`, segsText(reasonSegs({ tempo: Math.round(u * target), target, acc: st.acc === null ? null : Math.round(st.acc * 100), slower: true }, lang), lang)].join(' · '), short, kind: 'learned', need: nextPart };
   return { state: [he ? 'נלמדה' : 'Learned', levelPart].join(' · '), short, kind: 'learned', need: nextPart };
 }
 

@@ -696,6 +696,11 @@ html[data-taking] .k-tf > :not(.k-tf-keep):not(.score-view):not(.take-staff):not
 :root:root .k-reason-l { flex: 1 1 10em; min-width: 0; max-width: 36em; margin: 0; font-size: var(--fs-sm); line-height: var(--lh-relaxed); color: var(--ink-soft); }
 :root:root .k-reason > .k-btn { flex: none; margin-inline-start: auto; }
 @media (min-width: 900px) { :root:root .k-reason-l { flex: 0 1 auto; } :root:root .k-reason > .k-btn { margin-inline-start: 0; } }
+/* the card a take earns the moment it credits a piece (owner 2026-12-21, rule B): level and why, and what earns the full level */
+:root:root .pc-credit { margin: 0 var(--space-4); padding: var(--space-3) var(--space-5); border-radius: var(--radius-lg); background: var(--card); box-shadow: 0 0 0 1px var(--line); display: grid; gap: var(--space-1); min-width: 0; }
+:root:root .pc-credit p { margin: 0; min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-sm); line-height: var(--lh-snug); color: var(--ink-soft); }
+:root:root .pc-credit .pc-credit-h { color: var(--ink); font-weight: 600; }
+:root:root .pc-credit .pc-credit-h b { font-weight: 700; }
 /* Where: one thin strip, the share done light, the part now in the accent */
 :root:root .k-where { position: relative; height: 6px; margin: 0 0 var(--space-2); border-radius: var(--radius-pill); overflow: hidden; background: color-mix(in srgb, var(--ink) 10%, transparent); }
 :root:root .k-where > i { position: absolute; top: 0; bottom: 0; }

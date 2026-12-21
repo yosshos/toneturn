@@ -1,5 +1,5 @@
 # SPEC — Measuring repertoire and reading (v1.1, 2026-12-14)
-Doc status: canonical — approved by the owner, all 14 defaults; v1.1 applies the piano-depth amendments (last section); exact-terms and ladder amendments; build pending (2026-12-08)
+Doc status: canonical — approved by the owner, all 14 defaults; v1.1 applies the piano-depth amendments (last section); exact-terms and ladder amendments; amendment 2026-12-21: the credit of a clean whole run is accuracy x tempo share (§2.4, rule B); build pending (2026-12-08)
 
 Earlier status: **draft for owner review**. When accepted, it supersedes SPEC-SKILL-MAP §7 (Repertoire beside rank) and the
 Sight-reading rows of SPEC-SKILL-MAP §5.3 / §6 where they differ. It also supersedes repertoire.ts's "learned at 80 %"
@@ -284,6 +284,7 @@ tier      = clamp( round(L_cred(u)), 0, 8 )          (round, as gradeOf)
 ```
 
 - **No credit below the lowest floor**, and none from untimed takes. The piece shows "learning" (never 0).
+- **Amendment 2026-12-21 (owner, rule B): the credit at u is read through the run's score, accuracy x tempo share** (the amendment near the end of this spec).
 - **A rise in u raises the tier** (high-water `tierHW`, §5).
 - **A drop never lowers it** (P1).
 
@@ -956,6 +957,31 @@ Applied from the amendment lists of SPEC-PIANO-DEPTH v1's six sections. Where a 
 - **§2.5 (a)–(b) (E §12).** Both are owner rules:
   - "learned" = one clean whole run at the target tempo ([A] 2026-12-13);
   - memorisation is optional at L1–L7 and **required at L8** in the memory sub-area ([A] 2026-12-11). It replaces "memorisation never a gate".
+
+## Amendment 2026-12-21 (owner): rule B, the credit of a piece run is accuracy x tempo share
+
+Owner decision 2026-12-21 (a pass-rule change, approved; memory `piece-credit-rule-b`). It replaces "credit at u whatever the
+accuracy" in §2.4 and "one clean run counts at its own u" in §2.5. The first case that showed it: Clementi Op. 36 No. 1 was
+credited at level 2 from ♩101 of the typesetter's 156 (65 %), a tempo that was not the piece's own.
+
+- **The gate stays:** a whole-piece run must be clean (coach.ts `runOk`: 95 % of the notes, no stop, at most one restart).
+- **Score of a run:** `s = acc × u`, with `acc` the run's note accuracy (the measure the clean judge reads) and
+  `u = min(1, played tempo / target)`. A tempo above the target never makes up for wrong notes.
+- **Credit by score:** `s ≥ CREDIT_FULL` (0.855): the full level, the rest of §2.4 unchanged; `s ≥ CREDIT_LESS` (0.70): one level
+  less; under `CREDIT_LESS`: no credit, the piece stays "learning" (never a zero) and the run is practice.
+- **Final level** = the model's `L − δ − drop(u)` less the step above (repState `creditedTier(u, ctx, acc)`; one function, the
+  caller passes the run's accuracy; `learnedU` picks the run the credit ranks highest, not simply the fastest).
+- **The constants are guesses** anchored on exam criteria (ABRSM "suitable tempo", RIAM "cautious tempo" still passes; no board
+  gives a tempo percentage). They live in one place, `repState.ts` (`CREDIT_FULL`, `CREDIT_LESS`, `CREDIT_STEP`), and tests read
+  them. Calibrate with the sims and the calibration accounts; change them only on an owner decision (the pass rules are frozen).
+- **A teacher's "Mark learned"** and a plan learned before the log was kept credit at accuracy 1 (a person heard it).
+- **At once:** the take that makes a piece learned or raises its credited level shows a card in the take result: the level, the
+  reason (`creditCard.ts reasonSegs`: "♩101 of 120 (84%), 97% notes", the one text the level-up line and the piece page also use),
+  and, when the level is below the piece's own, the next target computed from the constants ("At ♩103 with every note right, or
+  ♩108 at 95% notes, it counts at level 2"). The end-of-session level-up stays; it does not repeat a reason a card already gave.
+- **Targets:** the stored difficulty table (`pieceFacts.ts`) is read against the record's target tempo, so a changed target
+  regenerates it (`PIECE_FACTS_WRITE=1`; `tests/pieceDifficulty.test.ts` fails on a stale table). Clementi Op. 36 No. 1 mvt I is at its
+  editorial 120 (not the MIDI 156).
 
 ## Amendment 2026-12-19 (owner): Études inside Repertoire on the classical track
 

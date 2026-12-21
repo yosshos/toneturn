@@ -103,6 +103,9 @@ import { layerGo } from './PieceDone';
 import type { TouchLine } from '../engine/drills/types';
 import { pieceKeyOf, repCtxOf } from '../engine/repertoireArea';
 import { repStateOf } from '../engine/piece/repState';
+import { creditCardOf, type CreditCard } from '../engine/piece/creditCard';
+import { markCreditTold } from '../engine/piece/creditSeen';
+import { PieceCredit } from './PieceCredit';
 import { afterRunLine, catalogueText, courseOfInstrument, ladderOf, levelWord, pieceLevelNote, repPageLines, softLine } from './RepShelf';
 import { timingOf } from '../engine/piece/teacherMarks';
 import { progressStores } from './courseProgress';
@@ -1172,6 +1175,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [flow, setFlow] = useState<FlowState>(() => flowFor(pFull, sp.plan, sp.flow, lib?.timing ?? 'strict'));
   const [line, setLine] = useState<string | null>(null);
+  // owner 2026-12-21 (rule B): the card the take that just credited the piece earned (what it counts at, why, what earns its full level)
+  const [credit, setCredit] = useState<CreditCard | null>(null);
+  const creditNext = useRef<CreditCard | null>(null);
   /** The floating toast over the score (owner 2026-12-20): what the last take earned, one short line (transition.ts toast). */
   const [toast, setToast] = useState<string | null>(null);
   /** What the last take did against the score (one line; null on a clean take). */
@@ -1822,6 +1828,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     const tr = tr0.line && !tts.speaksLine(tr0.line, lang) ? takeTransition({ ...tin, voiced: false }) : tr0;
     const ln = tr.line;
     setLine(ln);
+    setCredit(creditNext.current);
+    creditNext.current = null;
     setToast(tr.toast);
     setIssue(o.take ? null : (o.issue ?? null));
     save(pl, fl);
@@ -2126,7 +2134,12 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     const c = pieceCele(coachEvs, lang);
     if (c) setDoneNow({ tempo: c.tempo, target: c.target, mark: c.k, ...(c.both ? { both: true } : {}) });
     // §6 "After a run": the take that made the piece learned (or raised its level) says so, in place of the coach's line
-    const learnedLn = afterRunLine(repStateOf(plan, repCtx), repStateOf(out.plan, repCtx), plan.target, lang);
+    const stBefore = repStateOf(plan, repCtx);
+    const stAfter = repStateOf(out.plan, repCtx);
+    const learnedLn = afterRunLine(stBefore, stAfter, plan.target, lang);
+    // the card, at once: the take that made the piece learned or raised its credited level says what it counts at and why
+    creditNext.current = creditCardOf(stBefore, stAfter, repCtx, plan.target);
+    if (creditNext.current) markCreditTold(sp.id, creditNext.current.at);
     // owner 2026-12-13 (ornaments: two marks): a played ornament is checked from the first take — on a clean take, the
     // first one that was not clean (or moved the beat) is named, unless a bigger moment has the line
     const topK = coachPick(coachEvs)[0]?.k;
@@ -2670,6 +2683,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
               {inst.id !== 'piano' ? (he ? `עכשיו גם המוזיקה: ${inst.musicWords.he}. המיקרופון מודד את הצלילים והזמן.` : `Now the music too: ${inst.musicWords.en}. The microphone grades the notes and the time.`) : hasMidi ? (musicStageLine(lvl, lang) ?? (he ? 'עכשיו גם המוזיקה: הדינמיקה, הארטיקולציה והפדל הכתובים.' : 'Now the music too: the written dynamics, articulation and pedal.')) : he ? 'המוזיקה נמדדת עם מקלדת MIDI; במיקרופון נמדדים הצלילים והזמן.' : 'The music layer is graded with a MIDI keyboard; the microphone grades notes and time.'}
             </p>
           )}
+          {credit && waiting && !running && !paused && <PieceCredit card={credit} lang={lang} />}
           {issue && (
             <p className="pc-issue" data-piece-issue="1" dir="auto">
               {issue}
