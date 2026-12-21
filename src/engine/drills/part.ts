@@ -6,7 +6,7 @@
 // `:p<hand>` (generate.ts itemIdOf), so a part item never shares a pass with its source.
 
 import type { Drill, DrillGoal, DrillSpec, ExpNote } from './types';
-import { itemIdOf } from './generate';
+import { HANDS_T, itemIdOf } from './generate';
 
 const pc = (n: number): number => ((n % 12) + 12) % 12;
 
@@ -14,6 +14,13 @@ const pc = (n: number): number => ((n % 12) + 12) % 12;
 const BOTH_HANDS_GOALS: (keyof DrillGoal)[] = ['vl', 'pairVoicing', 'freeComp', 'improv', 'phrase', 'playRest', 'rbr', 'ct', 'chordTonesOnBeats', 'free', 'prog', 'handArt'];
 
 const HAND_T = { L: { en: 'LH alone', he: 'יד שמאל לבד' }, R: { en: 'RH alone', he: 'יד ימין לבד' }, 'L+top': { en: 'LH and the melody line', he: 'יד שמאל וקו המנגינה' } } as const;
+
+/** A source title without its "hands together" segment (a one-hand part is not hands together: "Hanon No. 2 in C · RH alone"). */
+const oneHand = (title: string, ht: string): string => title.split(' · ').filter((x) => x !== ht).join(' · ');
+
+/** SPEC-HAND-BALANCE B1: a two-hand item's right-hand and left-hand parts as catalogue items (the one way a hands-together-only
+ *  technique item gets its each-hand forms: no second generator). */
+export const handParts = <T extends { hands: DrillSpec['hands']; part?: DrillSpec['part'] }>(x: T): T[] => (['R', 'L'] as const).map((h) => ({ ...x, hands: h, part: h }));
 
 export function partOf(src: Drill, spec: DrillSpec): Drill {
   const part = spec.part!;
@@ -54,7 +61,7 @@ export function partOf(src: Drill, spec: DrillSpec): Drill {
     ...src,
     spec: outSpec,
     itemId: itemIdOf({ ...spec, hands, part }),
-    title: { en: `${src.title.en} · ${HAND_T[part].en}`, he: `${src.title.he} · ${HAND_T[part].he}` },
+    title: { en: `${oneHand(src.title.en, HANDS_T.RL.en)} · ${HAND_T[part].en}`, he: `${oneHand(src.title.he, HANDS_T.RL.he)} · ${HAND_T[part].he}` },
     notes,
     beats: Math.max(src.beats, end),
     goal,

@@ -61,7 +61,7 @@ import { LINE_CLICHE, RQ_SYM, RQ_TONES, pairLineUp, pentGroups, upFrom, pairById
 import { gateFamilies } from '../verifiedContent';
 import { DOM_FAMILY, HARRIS_SCALES, m6FromFifth, isHarrisScale, harrisBlockUnder, harrisChordAt, harrisInts, harrisUpDown, type HarrisScaleId } from '../harrisEngine'; // canon wave 6: the one Harris engine
 import { hearAndContinue } from '../repMelody';
-import { partOf } from './part';
+import { handParts, partOf } from './part';
 import { withHarmony } from './chordSymbols';
 import { capColours, specCore } from './colourLimit';
 import { withInstruction } from './typeInstruction';
@@ -443,7 +443,8 @@ export function itemIdOf(s: DrillSpec): string {
   return p.join(':');
 }
 
-const HANDS_T: Record<'R' | 'L' | 'RL', T2> = {
+/** The hands' label every title ends its name with (part.ts drops the HT one from a one-hand part's title). */
+export const HANDS_T: Record<'R' | 'L' | 'RL', T2> = {
   R: t('RH', 'יד ימין'),
   L: t('LH', 'יד שמאל'),
   RL: t('HT', 'ידיים יחד'),
@@ -3078,7 +3079,8 @@ function genVoicings(s: DrillSpec): Drill {
         });
       });
       line.push({ p: pitchIn(key, 60), beat: 8, dur: 1, ct: true });
-      const sp = { ...s, hands: s.hands === 'L' ? 'L' : 'R' } as DrillSpec;
+      // SPEC-HAND-BALANCE B1: hands together is the line in octaves (lineDrill: the LH an octave below)
+      const sp = { ...s, hands: s.hands === 'L' || s.hands === 'RL' ? s.hands : 'R' } as DrillSpec;
       return lineDrill(
         sp,
         line,
@@ -3574,14 +3576,21 @@ function genDoubleNotes(s: DrillSpec): Drill {
   const ints = s.minor ? SCALE_INTERVALS.harmonic : SCALE_INTERVALS.major;
   const oct = s.octaves ?? 1;
   const N = 7 * oct;
-  const hand: Hand = s.hands === 'L' ? 'L' : 'R';
-  let base = hand === 'R' ? rhBase(s.key) : rhBase(s.key) - (oct >= 2 ? 24 : 12);
-  if (hand === 'R' && degPitch(base, ints, N + gap) > 92) base -= 12;
+  // SPEC-HAND-BALANCE B1: hands together = each hand's own form at once (the LH in its own register), parallel
+  const hands: Hand[] = s.hands === 'RL' ? ['R', 'L'] : [s.hands === 'L' ? 'L' : 'R'];
+  const baseOf = (hand: Hand): number => {
+    let base = hand === 'R' ? rhBase(s.key) : rhBase(s.key) - (oct >= 2 ? 24 : 12);
+    if (hand === 'R' && degPitch(base, ints, N + gap) > 92) base -= 12;
+    return base;
+  };
+  const bases = hands.map(baseOf);
   const ks = [...Array.from({ length: N + 1 }, (_, k) => k), ...Array.from({ length: N }, (_, k) => N - 1 - k)];
-  const steps: Step[] = ks.map((k) => [
-    { pitch: degPitch(base, ints, k), hand },
-    { pitch: degPitch(base, ints, k + gap), hand },
-  ]);
+  const steps: Step[] = ks.map((k) =>
+    hands.flatMap((hand, i) => [
+      { pitch: degPitch(bases[i], ints, k), hand },
+      { pitch: degPitch(bases[i], ints, k + gap), hand },
+    ]),
+  );
   const perBeat = s.perBeat ?? 2;
   const buf = new Buf();
   buf.steps(steps, 1 / perBeat, s.variant, s.dynamics);
@@ -7573,6 +7582,8 @@ export function buildCatalog(): FamilyDef[] {
           sc({ scale: 'blues' }),
           sc({ scale: 'pentatonic' }),
           sc({ scale: 'six-dim' }),
+          // SPEC-HAND-BALANCE B1: the right hand of the bebop chord-scale whose left hand and hands together are scales-34
+          sc({ kind: 'jscale', option: 6 }),
         ]),
         L(
           'scales',
@@ -7716,7 +7727,8 @@ export function buildCatalog(): FamilyDef[] {
           ar({ hands: 'RL', octaves: 4, perBeat: 4 }),
           ar({ hands: 'RL', octaves: 2, motion: 'contrary' }),
         ], 'major', [AN[4], AN[7]]),
-        L('arpeggios', 7, 'maj7 / m7 / ø7 (jazz)', "maj7 / m7 / ø7 (ג'אז)", [ar({ kind: 'arp-maj7' }), ar({ kind: 'arp-m7' }), ar({ kind: 'arp-hd7' })], cyc4),
+        // SPEC-HAND-BALANCE B1: each jazz 7th's left hand (appended: the right-hand items keep their places)
+        L('arpeggios', 7, 'maj7 / m7 / ø7 (jazz)', "maj7 / m7 / ø7 (ג'אז)", [ar({ kind: 'arp-maj7' }), ar({ kind: 'arp-m7' }), ar({ kind: 'arp-hd7' }), ar({ kind: 'arp-maj7', hands: 'L' }), ar({ kind: 'arp-m7', hands: 'L' }), ar({ kind: 'arp-hd7', hands: 'L' })], cyc4),
         L('arpeggios', 8, 'Broken chords through the inversions', 'אקורדים שבורים דרך ההיפוכים', [
           ar({ kind: 'broken' }),
           ar({ kind: 'broken', option: 1 }),
@@ -7908,7 +7920,9 @@ export function buildCatalog(): FamilyDef[] {
           2,
           'Hanon No. 1 and Hanon-style patterns',
           'האנון מס׳ 1 ותבניות בסגנון האנון',
-          [f({ kind: 'hanon-1', hands: 'RL' }), ...[1, 2, 3, 4, 5, 6].map((o) => f({ kind: 'hanon-style', hands: 'RL', option: o }))],
+          // SPEC-HAND-BALANCE B1: each hand alone of Hanon No. 1 and the first Hanon-style pattern (part.ts parts of the
+          // hands-together items), appended
+          [f({ kind: 'hanon-1', hands: 'RL' }), ...[1, 2, 3, 4, 5, 6].map((o) => f({ kind: 'hanon-style', hands: 'RL', option: o })), ...handParts(f({ kind: 'hanon-1', hands: 'RL' })), ...handParts(f({ kind: 'hanon-style', hands: 'RL', option: 1 }))],
           [0],
         ),
         L('fingers', 3, 'Held-note independence', 'צליל מוחזק', [f({ kind: 'held' }), f({ kind: 'held', hands: 'L' })], [0, 7, 5]),
@@ -7975,6 +7989,8 @@ export function buildCatalog(): FamilyDef[] {
         L('fingers', 13, 'Czerny-style velocity: runs and figuration over the LH', 'מהירות בסגנון צ׳רני: ריצות ופיגורציה מעל יד שמאל', [
           f({ kind: 'velocity', hands: 'RL' }),
           f({ kind: 'velocity', hands: 'RL', option: 1 }),
+          // SPEC-HAND-BALANCE B1: each hand's part of the first study alone (part.ts)
+          ...handParts(f({ kind: 'velocity', hands: 'RL' })),
         ]),
         L('fingers', 14, 'Repeated notes and Hanon-style patterns in all keys', 'צלילים חוזרים ותבניות בסגנון האנון בכל הסולמות', [
           f({ kind: 'repeated', perBeat: 3 }),
@@ -7984,7 +8000,8 @@ export function buildCatalog(): FamilyDef[] {
         ], 'major', [SN[3], SN[5]]),
         // TECHNIQUE-COVERAGE-AUDIT §4.6 #2: Hanon Part I Nos. 2–20 as printed (two octaves, 16ths, hands together), in all
         // 12 keys — Hanon's own advice is to learn them a few at a time. No. 20 spans three octaves (octaves: 3 marks its range).
-        L('fingers', 15, 'Hanon Nos. 2–5, hands together', 'האנון מס׳ 2–5, ידיים יחד', [2, 3, 4, 5].map((o) => f({ kind: 'hanon', hands: 'RL', option: o, perBeat: 4 })), 'major', [SN[2], SN[4]]),
+        // SPEC-HAND-BALANCE B1: No. 2 each hand alone (part.ts), after the four hands-together items
+        L('fingers', 15, 'Hanon Nos. 2–5, hands together; No. 2 each hand', 'האנון מס׳ 2–5, ידיים יחד; מס׳ 2 בכל יד', [...[2, 3, 4, 5].map((o) => f({ kind: 'hanon', hands: 'RL', option: o, perBeat: 4 })), ...handParts(f({ kind: 'hanon', hands: 'RL', option: 2, perBeat: 4 }))], 'major', [SN[2], SN[4]]),
         L('fingers', 16, 'Hanon Nos. 6–10, hands together', 'האנון מס׳ 6–10, ידיים יחד', [6, 7, 8, 9, 10].map((o) => f({ kind: 'hanon', hands: 'RL', option: o, perBeat: 4 })), 'major', [SN[2], SN[4]]),
         L('fingers', 17, 'Hanon Nos. 11–15, hands together', 'האנון מס׳ 11–15, ידיים יחד', [11, 12, 13, 14, 15].map((o) => f({ kind: 'hanon', hands: 'RL', option: o, perBeat: 4 })), 'major', [SN[3], SN[5]]),
         L('fingers', 18, 'Hanon Nos. 16–20, hands together', 'האנון מס׳ 16–20, ידיים יחד', [16, 17, 18, 19, 20].map((o) => f({ kind: 'hanon', hands: 'RL', option: o, perBeat: 4, ...(o === 20 ? { octaves: 3 } : {}) })), 'major', [SN[3], SN[5]]),
@@ -8127,6 +8144,8 @@ export function buildCatalog(): FamilyDef[] {
           k({ kind: 'five', hands: 'L', octaves: undefined, articulation: 'legato' }),
           k({ kind: 'five', octaves: undefined, articulation: 'staccato', minor: true }),
           k({ kind: 'five', hands: 'L', octaves: undefined, articulation: 'staccato', minor: true }),
+          // SPEC-HAND-BALANCE B1: the parallel five-finger pattern hands together, staccato
+          k({ kind: 'five', hands: 'RL', octaves: undefined, articulation: 'staccato' }),
         ], ALL12, [1.4, 1.8]),
         L('control', 18, 'Staccato scales: harmonic minor, each hand', 'סולמות בסטקטו: מינור הרמוני, כל יד', [
           k({ articulation: 'staccato', scale: 'harmonic', minor: true }),
@@ -8258,12 +8277,14 @@ export function buildCatalog(): FamilyDef[] {
         L('advanced', 11, 'Polyrhythm with moving figures: a scale in 3 against broken chords in 4', 'פוליריתמיקה עם דמויות נעות: סולם ב־3 מול אקורדים שבורים ב־4', [x('polyrhythm', { option: 4 }), x('polyrhythm', { option: 5 })], 'major'),
         // B10 (SPEC-PRACTICE-BY-SUBAREA §10; CALIBRATION-PIANO-GRADES §3.1 / §3.7, ABRSM [V]): Touch · articulation at
         // L7–L8 — ABRSM G7 legato and staccato double 3rds, each hand, 2 octaves; ABRSM G8 staccato double 6ths, each
-        // hand. The existing double-notes kind (diatonic, up and down), every major key.
-        L('advanced', 12, 'Double 3rds legato and staccato, each hand, 2 octaves', 'טרצות כפולות בלגאטו ובסטקטו, כל יד, 2 אוקטבות', [
+        // hand. The existing double-notes kind (diatonic, up and down), every major key. SPEC-HAND-BALANCE B1: then the
+        // legato thirds hands together (parallel, each hand in its own register), appended.
+        L('advanced', 12, 'Double 3rds legato and staccato, each hand and hands together, 2 octaves', 'טרצות כפולות בלגאטו ובסטקטו, כל יד וידיים יחד, 2 אוקטבות', [
           x('double-notes', { hands: 'R', option: 0, octaves: 2, articulation: 'legato' }),
           x('double-notes', { hands: 'R', option: 0, octaves: 2, articulation: 'staccato' }),
           x('double-notes', { hands: 'L', option: 0, octaves: 2, articulation: 'legato' }),
           x('double-notes', { hands: 'L', option: 0, octaves: 2, articulation: 'staccato' }),
+          x('double-notes', { hands: 'RL', option: 0, octaves: 2, articulation: 'legato' }),
         ], 'major'),
         L('advanced', 13, 'Double 6ths staccato, each hand', 'סקסטות כפולות בסטקטו, כל יד', [
           x('double-notes', { hands: 'R', option: 1, articulation: 'staccato' }),
@@ -8475,7 +8496,8 @@ export function buildCatalog(): FamilyDef[] {
           [j('guide-tones'), j('guide-tones', { option: 1 }), j('guide-tones', { hands: 'RL' })],
           cyc4,
         ),
-        L('jazz', 2, 'Digital patterns 1-2-3-5', 'תבניות דיגיטליות 1-2-3-5', [j('digital', { swing: true }), j('digital', { option: 1, swing: true })], cyc4),
+        // SPEC-HAND-BALANCE B1: the pattern hands together, in octaves
+        L('jazz', 2, 'Digital patterns 1-2-3-5', 'תבניות דיגיטליות 1-2-3-5', [j('digital', { swing: true }), j('digital', { option: 1, swing: true }), j('digital', { swing: true, hands: 'RL' })], cyc4),
         L(
           'jazz',
           3,
@@ -8484,6 +8506,9 @@ export function buildCatalog(): FamilyDef[] {
           [
             { ...sc({ scale: 'blues' }), family: 'jazz' },
             { ...sc({ scale: 'pentatonic' }), family: 'jazz' },
+            // SPEC-HAND-BALANCE B1: the blues scale in the left hand and hands together
+            { ...sc({ scale: 'blues', hands: 'L' }), family: 'jazz' },
+            { ...sc({ scale: 'blues', hands: 'RL' }), family: 'jazz' },
           ],
           cyc4,
         ),
@@ -8500,7 +8525,8 @@ export function buildCatalog(): FamilyDef[] {
           5,
           'Chord scales: dorian, lydian dominant, altered, whole-tone, diminished, bebop, melodic minor',
           'סולמות אקורד: דורי, לידי דומיננטי, אלטרד, טון שלם, מוקטן, ביבופ, מינור מלודי',
-          JAZZ_SCALES.map((_, o) => j('jscale', { option: o })),
+          // SPEC-HAND-BALANCE B1: the first chord scale (dorian) in the left hand and hands together, after the ten
+          [...JAZZ_SCALES.map((_, o) => j('jscale', { option: o })), j('jscale', { option: 0, hands: 'L' }), j('jscale', { option: 0, hands: 'RL' })],
           cyc4,
         ),
         L('jazz', 6, 'Target notes over forms: blues, minor blues, rhythm changes, a standard', 'צלילי מטרה על צורות: בלוז, בלוז מינורי, ריתם צ׳יינג׳ס, סטנדרט', [0, 1, 2, 3].map((o) => j('form-thirds', { option: o })), [5, 10, 0, 7, 3]),

@@ -327,9 +327,11 @@ export function keyLickFamily(): FamilyDef {
   for (const [sh, en, he] of SH) LV(`Lick 3, the long enclosure into ${en}, each hand: major, harmonic minor`, `ליק 3, הכיתור הארוך אל ${he}, כל יד: מז׳ור, מינור הרמוני`, each('3', sh), tempoOf(sh));
   // hands together in octaves, on the scale degrees, the triads and the 7th chords
   const ht = (licks: Lick[]): SpecTemplate[] => licks.flatMap((l) => (['1', 't', '7'] as Shape[]).flatMap((sh) => [it(l, sh, 'up', 0, 'RL'), it(l, sh, 'down', 0, 'RL'), it(l, sh, 'up', 7, 'RL'), it(l, sh, 'down', 7, 'RL')]));
-  LV('Hands together in octaves: lick 1 into the scale degrees, triads and 7th chords', 'ידיים יחד באוקטבות: ליק גישה 1 אל הדרגות, המשולשים והספטאקורדים', ht(['1']), [50, 100]);
-  LV('Hands together in octaves: lick 2 into the scale degrees, triads and 7th chords', 'ידיים יחד באוקטבות: ליק 2 אל הדרגות, המשולשים והספטאקורדים', ht(['2ba', '2ab']), [50, 96]);
-  LV('Hands together in octaves: lick 3 into the scale degrees, triads and 7th chords', 'ידיים יחד באוקטבות: ליק 3 אל הדרגות, המשולשים והספטאקורדים', ht(['3']), [46, 92]);
+  // SPEC-HAND-BALANCE B1: the diatonic 3rds hands together too (up and down, major), appended so the items above keep their places
+  const ht3 = (licks: Lick[]): SpecTemplate[] => licks.flatMap((l) => [it(l, '3', 'up', 0, 'RL'), it(l, '3', 'down', 0, 'RL')]);
+  LV('Hands together in octaves: lick 1 into the scale degrees, 3rds, triads and 7th chords', 'ידיים יחד באוקטבות: ליק גישה 1 אל הדרגות, הטרצות, המשולשים והספטאקורדים', [...ht(['1']), ...ht3(['1'])], [50, 100]);
+  LV('Hands together in octaves: lick 2 into the scale degrees, 3rds, triads and 7th chords', 'ידיים יחד באוקטבות: ליק 2 אל הדרגות, הטרצות, המשולשים והספטאקורדים', [...ht(['2ba', '2ab']), ...ht3(['2ba', '2ab'])], [50, 96]);
+  LV('Hands together in octaves: lick 3 into the scale degrees, 3rds, triads and 7th chords', 'ידיים יחד באוקטבות: ליק 3 אל הדרגות, הטרצות, המשולשים והספטאקורדים', [...ht(['3']), ...ht3(['3'])], [46, 92]);
   // BUILD-PLAN phase 7 (matrix breadth): the Aeolian inside the major key (from its 6th degree, so the relative major's
   // signature), the modes from the root, melodic minor — appended, so the levels above keep their ids and their items.
   const one = (licks: Lick[], shapes: Shape[], options: number[]): SpecTemplate[] => options.flatMap((o) => licks.flatMap((l) => shapes.flatMap((sh) => [it(l, sh, 'up', o), it(l, sh, 'down', o)])));
