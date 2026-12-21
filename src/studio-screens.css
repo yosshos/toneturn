@@ -787,10 +787,8 @@
   :root:root .drills-screen[data-drills='run'] > .drill-run:has(> .take-staff) > .take-staff {
     display: contents;
   }
-  /* (it takes the column's room, grown or shrunk — never sized by its own drawing: ScoreView fits its drawing to the
-     box's height, so a box as tall as its drawing would shrink both round and round) */
   :root:root .drills-screen[data-drills='run'] > .drill-run > .take-staff > .score-view {
-    flex: 1 1 0;
+    flex: 0 1 auto;
     min-height: min(var(--sys-h, 150px), 46vh);
   }
   :root:root .drills-screen[data-drills='run'] > .drill-run > .take-staff > :not(.score-view) {
