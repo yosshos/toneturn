@@ -133,7 +133,7 @@ export const STYLE_SONGS: VoiceSong[] = [
     level: 5,
     style: 'ballad',
     bpm: 76,
-    form: { en: 'Musical theatre: the build to the top note', he: 'תיאטרון מוזיקלי: הבנייה אל הצליל העליון' },
+    form: { en: 'Musical theater: the build to the top note', he: 'תיאטרון מוזיקלי: הבנייה אל הצליל העליון' },
   },
   {
     id: 'st-lanterns',
@@ -149,7 +149,7 @@ export const STYLE_SONGS: VoiceSong[] = [
     level: 5,
     style: 'waltz',
     bpm: 132,
-    form: { en: 'Musical theatre waltz, a tenth wide', he: 'ואלס של תיאטרון מוזיקלי, מנעד של דצימה' },
+    form: { en: 'Musical theater waltz, a tenth wide', he: 'ואלס של תיאטרון מוזיקלי, מנעד של דצימה' },
   },
 ];
 

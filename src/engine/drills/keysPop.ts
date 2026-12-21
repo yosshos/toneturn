@@ -409,7 +409,7 @@ export function keysPedalFamily(): FamilyDef {
   const L = (level: number, en: string, he: string, specs: SpecTemplate[], tempo: [number, number]): LevelDef => ({ id: `${fam}-${level}`, level, title: t(en, he), specs: specs.map((x) => ({ ...x, tempo: tempo[0] })), keys: KEYS, tempo });
   return {
     id: fam,
-    title: t('Pedalling', 'פדל'),
+    title: t('Pedaling', 'פדל'),
     levels: [
       L(1, 'Legato pedal through broken chords', 'פדל לגאטו דרך אקורדים שבורים', [0, 1, 2].map((o) => sp('kped-legato', o)), [56, 84]),
       L(2, 'Syncopated pedal: change with the harmony', 'פדל מסונכפ: מחליפים עם ההרמוניה', [0, 1, 2].map((o) => sp('kped-synco', o)), [56, 84]),

@@ -133,7 +133,7 @@ export function ctxItem(kind: string, key: number, op: number): Item {
       if (op % 3 === 1) return { chords: P(BACKDOOR), what: 'guide', name: t('Backdoor iv7–♭VII7–I: guide-tone line', 'דלת אחורית iv7–♭VII7–I: קו צלילים מנחים') };
       return { chords: P(BACKDOOR_LINE), what: 'line', name: t('Bebop line over ♭VII7 → I', 'קו ביבופ על ♭VII7 ← I') };
     case 'cx-tune':
-      return op % 2 ? { chords: P(TUNE), what: 'comp', name: t('16-bar tune with borrowed colours: comping', 'שיר של 16 תיבות עם צבעים שאולים: ליווי') } : { chords: P(TUNE), what: 'line', name: t('16-bar tune with borrowed colours: line', 'שיר של 16 תיבות עם צבעים שאולים: קו') };
+      return op % 2 ? { chords: P(TUNE), what: 'comp', name: t('16-bar tune with borrowed colors: comping', 'שיר של 16 תיבות עם צבעים שאולים: ליווי') } : { chords: P(TUNE), what: 'line', name: t('16-bar tune with borrowed colors: line', 'שיר של 16 תיבות עם צבעים שאולים: קו') };
     case 'cx-tpair':
       if (op % 3 === 1) return { chords: P(II_V_I_ALT_MINOR), what: 'tpair', minor: true, name: t('Triad pairs over minor ii–V–i', 'זוגות משולשים על ii–V–i מינורי') };
       if (op % 3 === 2) return { chords: P(BLUES), what: 'tpair', name: t('Triad pairs over a blues', 'זוגות משולשים על בלוז') };
@@ -525,7 +525,7 @@ export function keysCtxFamily(): FamilyDef {
       JT(4, 'All four brothers in turn', 'ארבעת האחים בתורם', [v('cx-bro-all', 0), v('cx-bro-all', 1, { hands: 'L' })], [70, 140]),
       JT(5, 'Brothers in a turnaround and a blues', 'אחים בטרנאראונד ובבלוז', vs('cx-bro-forms', [0, 1]), [80, 150]),
       JT(6, 'The backdoor: comping, guide tones, a bebop line', 'הדלת האחורית: ליווי, צלילים מנחים, קו ביבופ', [v('cx-backdoor', 0, { hands: 'L' }), v('cx-backdoor', 1), v('cx-backdoor', 2)], [60, 130]),
-      JT(7, 'Borrowed colours inside a tune', 'צבעים שאולים בתוך שיר', [v('cx-tune', 0), v('cx-tune', 1, { hands: 'L' })], [80, 150]),
+      JT(7, 'Borrowed colors inside a tune', 'צבעים שאולים בתוך שיר', [v('cx-tune', 0), v('cx-tune', 1, { hands: 'L' })], [80, 150]),
       JT(8, 'Triad pairs over ii–V–I and a form', 'זוגות משולשים על ii–V–I ועל צורה', vs('cx-tpair', [0, 1, 2]), [70, 140]),
       JT(9, 'Superimposed pentatonics over ii–V–I and a form', 'פנטטוניות מונחות על ii–V–I ועל צורה', vs('cx-pent', [0, 1, 2]), [70, 140]),
       JT(10, 'The Coltrane sub over ii–V–I', 'תחליף קולטריין על ii–V–I', [v('cx-trane', 0), v('cx-trane', 1, { hands: 'L' })], [60, 130]),

@@ -285,7 +285,7 @@ describe('the harmony grader (synthetic takes)', () => {
   it('the written answer: roots, colours and bass all right', () => {
     const r = gradeHarmony(d.harmony!, evidenceFromNotes(d, d.harmony!, bpm, takeOf(d, bpm)));
     expect(r.score).toBe(1);
-    expect(r.line.en).toBe('roots ✓ · colours ✓ · bass ✓');
+    expect(r.line.en).toBe('roots ✓ · colors ✓ · bass ✓');
     const m = withHarmony(metrics(), d, bpm, takeOf(d, bpm));
     expect(m.verdict).toBe('clean');
     expect(m.harmony?.score).toBe(1);
@@ -299,10 +299,10 @@ describe('the harmony grader (synthetic takes)', () => {
     expect(r.roots.ok).toBe(3);
     expect(r.colours!.ok).toBe(0);
     expect(r.score).toBeCloseTo(0.7, 5);
-    expect(r.line.en).toBe('roots ✓ · colours 0/3 · bass ✓');
+    expect(r.line.en).toBe('roots ✓ · colors 0/3 · bass ✓');
     const m = withHarmony(metrics(), d, bpm, take);
     expect(m.verdict).toBe('almost');
-    expect(m.why.en).toContain('colours 0/3');
+    expect(m.why.en).toContain('colors 0/3');
   });
   it('a wrong bass under the right guide tones (G under D♭7) is a wrong root and a wrong bass', () => {
     const t = generate({ family: 'k-ear', kind: 'prog-subs', key: 0, hands: 'RL', tempo: 72 });
@@ -344,7 +344,7 @@ describe('the harmony grader (synthetic takes)', () => {
         }));
       });
     const ok = gradeHarmony(plan, evidenceFromChroma(g, plan, bpm, frames(null)));
-    expect(ok.line.en).toBe('roots ✓ · colours ✓');
+    expect(ok.line.en).toBe('roots ✓ · colors ✓');
     const m3 = gradeHarmony(plan, evidenceFromChroma(g, plan, bpm, frames(plan.chords[0].guide[0] - plan.chords[0].root + 12)));
     expect(m3.chords[0].colour).toBe(false);
     expect(m3.roots.ok).toBe(3);

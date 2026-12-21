@@ -193,7 +193,7 @@ describe('catalogue sweep: every item the content classifier flags carries the r
       if (!es.some((e) => e.source === 'cad' && e.keys === 'same-or-transfer' && src.every((x) => e.from.some((f) => `${f.node}~${f.pick ?? ''}` === x)))) missing.push(`${h.level} ${h.kind} o${h.option ?? ''} ${h.row}`);
     }
     expect(missing, 'flagged specs with no edge from the plain ii–V–I').toEqual([]);
-    expect(SCAN.length, 'the scan finds the catalogue material').toBeGreaterThan(500);
+    expect(SCAN.length, 'the scan finds the catalog material').toBeGreaterThan(500);
     for (const n of scanNodes()) expect(edgesInto(n.node).filter(isRows13).length, n.node).toBeGreaterThan(0);
   });
   it('no source of the rule is itself flagged (no cycle: the plain ii–V–I specs are never substitution material)', () => {

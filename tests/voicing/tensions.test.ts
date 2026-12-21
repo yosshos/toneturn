@@ -76,7 +76,7 @@ describe('T1 the table by family and context (§4.2), all 12 keys', () => {
     const G7 = C(k + 7, [0, 4, 7, 10]);
     const Cm = C(k, [0, 3, 7, 10]);
     const Cmaj = C(k, [0, 4, 7, 11]);
-    it(`key ${k}: G7 → Cm takes ♭9 ♭13 as the default colour; ♮11 avoid; maj7 outside`, () => {
+    it(`key ${k}: G7 → Cm takes ♭9 ♭13 as the default color; ♮11 avoid; maj7 outside`, () => {
       const ctx = { next: Cm };
       expect(roleAt(G7, 1, ctx)).toBe('available');
       expect(roleAt(G7, 8, ctx)).toBe('available');
@@ -84,13 +84,13 @@ describe('T1 the table by family and context (§4.2), all 12 keys', () => {
       expect(roleAt(G7, 5, ctx)).toBe('avoid');
       expect(roleAt(G7, 11, ctx)).toBe('outside');
     });
-    it(`key ${k}: G7 → C takes 9 13; altered colour never wrong (Q2)`, () => {
+    it(`key ${k}: G7 → C takes 9 13; altered color never wrong (Q2)`, () => {
       const ctx = { next: Cmaj };
       expect(roleAt(G7, 2, ctx)).toBe('available');
       expect(roleAt(G7, 9, ctx)).toBe('available');
       for (const i of [1, 3, 6, 8]) expect(roleAt(G7, i, ctx)).toBe('altered');
     });
-    it(`key ${k}: A7 → Dm (V/ii), E7 → Am (♯9 colour)`, () => {
+    it(`key ${k}: A7 → Dm (V/ii), E7 → Am (♯9 color)`, () => {
       const A7 = C(k + 9, [0, 4, 7, 10]);
       const E7 = C(k + 4, [0, 4, 7, 10]);
       expect(roleAt(A7, 1, { next: C(k + 2, [0, 3, 7, 10]) })).toBe('available');

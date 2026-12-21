@@ -80,7 +80,7 @@ export function socialMessage(items: SocialItem[], lang: 'en' | 'he', text?: Pus
   if (done) parts.push(he ? (done === 1 ? 'תוצאת דו־קרב מחכה לכם' : `${done} תוצאות דו־קרב מחכות לכם`) : done === 1 ? 'A duel result is in' : `${done} duel results are in`);
   // gifts between friends (20261205000000): quiet, Hebrew first, no emoji
   const together = from('together');
-  if (together.length) parts.push(he ? `${whoText(together, lang)} מזמין/ה לתרגל יחד עכשיו` : `${whoText(together, lang)} invited you to practise together now`);
+  if (together.length) parts.push(he ? `${whoText(together, lang)} מזמין/ה לתרגל יחד עכשיו` : `${whoText(together, lang)} invited you to practice together now`);
   const fermatas = items.filter((i) => i.kind === 'gift' && i.data?.gift === 'fermata').map((i) => i.data?.from ?? '');
   if (fermatas.length) parts.push(he ? `פרמטה מ־${whoText(fermatas, lang)}: יום אחד ברצף שמור` : `A fermata from ${whoText(fermatas, lang)}: one streak day held`);
   const dedications = items.filter((i) => i.kind === 'gift' && i.data?.gift !== 'fermata').map((i) => i.data?.from ?? '');

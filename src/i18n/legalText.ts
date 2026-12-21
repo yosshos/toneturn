@@ -38,7 +38,7 @@ const EN: Record<LegalDoc, LegalPage> = {
         h: 'With an account (Google sign-in)',
         p: [
           'Signing in keeps your progress across devices. Google tells us your email address, your name and the address of your Google profile picture. We do not receive your Google password.',
-          'We then store on our server: your profile (nickname, flag, picture icon and colour, and a profile photo only if you upload one), your privacy choices, your year of birth, your time zone and your app settings; your practice results (what you practised, when, how accurately and how fast, XP), your streak days, game bests, drill progress and progress snapshots.',
+          'We then store on our server: your profile (nickname, flag, picture icon and color, and a profile photo only if you upload one), your privacy choices, your year of birth, your time zone and your app settings; your practice results (what you practiced, when, how accurately and how fast, XP), your streak days, game bests, drill progress and progress snapshots.',
           'If you use them: friends and friend requests, blocks and reports, duels, the weekly league, duets, nudges, cheers and gifts, online rooms and their quick messages, shared licks and phrases (with their audio clip only when you choose to attach it), classes, assignments, submissions and teacher comments, and the notes of starred takes when you turn on their sync.',
         ],
       },
@@ -120,7 +120,7 @@ const EN: Record<LegalDoc, LegalPage> = {
         p: ['Keep your sign-in to yourself. You are responsible for what is done with your account. You can delete it at any time in Settings → Account.'],
       },
       {
-        h: 'Behaviour',
+        h: 'Behavior',
         p: [
           'Be respectful. Do not harass or impersonate anyone, do not use offensive nicknames or photos, and do not try to contact children you do not know.',
           'Do not upload audio or text you have no right to share. Do not try to break, overload or reverse-engineer the service, or to read other players’ data.',

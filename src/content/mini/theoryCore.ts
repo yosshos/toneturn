@@ -120,7 +120,7 @@ export const LESSONS: MiniLesson[] = [
         show: { notes: [63, 64], text: { en: 'Cm7 · C7', he: 'Cm7 · C7' } },
       },
       {
-        say: { en: 'To keep: a triad plus a seventh. Five colours: maj7, 7, m7, ø7 and °7.', he: 'לזכור: משולש ועוד ספטימה. חמישה צבעים: maj7, ‏7, ‏m7, ‏ø7 ו־°7.' },
+        say: { en: 'To keep: a triad plus a seventh. Five colors: maj7, 7, m7, ø7 and °7.', he: 'לזכור: משולש ועוד ספטימה. חמישה צבעים: maj7, ‏7, ‏m7, ‏ø7 ו־°7.' },
         show: { text: { en: 'maj7 · 7 · m7 · ø7 · °7', he: 'maj7 · 7 · m7 · ø7 · °7' } },
       },
     ],
@@ -168,7 +168,7 @@ export const LESSONS: MiniLesson[] = [
     ],
     more: [
       {
-        say: { en: 'Why these colours? Stack thirds from each note with C major’s notes only. C, E, G is major; D, F, A is minor; B, D, F is diminished.', he: 'למה דווקא הצבעים האלה? בונים טרצות מכל צליל רק עם הצלילים של דו מז׳ור. דו, מי, סול הוא מז׳ור; רה, פה, לה מינור; סי, רה, פה מוקטן.' },
+        say: { en: 'Why these colors? Stack thirds from each note with C major’s notes only. C, E, G is major; D, F, A is minor; B, D, F is diminished.', he: 'למה דווקא הצבעים האלה? בונים טרצות מכל צליל רק עם הצלילים של דו מז׳ור. דו, מי, סול הוא מז׳ור; רה, פה, לה מינור; סי, רה, פה מוקטן.' },
         play: [chord([60, 64, 67], 1.0, true), chord([62, 65, 69], 1.0, true), chord([71, 74, 77], 1.0, true)],
         show: { text: { en: 'C E G · D F A · B D F', he: 'דו מי סול · רה פה לה · סי רה פה' } },
       },
@@ -198,7 +198,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: '1 – 4 – 6m – 5', he: '1 – 4 – 6m – 5' } },
       },
       {
-        say: { en: 'To keep: the numeral is the step of the root, the case is the colour, and V7 pulls home to I.', he: 'לזכור: הספרה היא הדרגה של השורש, גודל האות הוא הצבע, ו־V7 מושך הביתה ל־I.' },
+        say: { en: 'To keep: the numeral is the step of the root, the case is the color, and V7 pulls home to I.', he: 'לזכור: הספרה היא הדרגה של השורש, גודל האות הוא הצבע, ו־V7 מושך הביתה ל־I.' },
         show: { text: { en: 'I ii iii IV V vi vii°', he: 'I ii iii IV V vi vii°' } },
       },
     ],
@@ -282,7 +282,7 @@ export const LESSONS: MiniLesson[] = [
     id: 'mode-colours',
     area: 'theory',
     emoji: 'scale',
-    title: { en: 'Modes: colours of one scale', he: 'מודוסים: צבעים של סולם אחד' },
+    title: { en: 'Modes: colors of one scale', he: 'מודוסים: צבעים של סולם אחד' },
     takeaway: { en: 'A mode is the major scale from another step. On one tonic, each is major or minor with one note changed: Lydian ♯4, Mixolydian ♭7, Dorian 6, Phrygian ♭2.', he: 'מודוס הוא סולם המז׳ור מדרגה אחרת. על אותה טוניקה, כל אחד הוא מז׳ור או מינור עם צליל אחד שונה: לידי ♯4, מיקסולידי ♭7, דורי 6, פריגי ♭2.' },
     source: { class: 'T', ref: 'standard theory texts: key signatures, seventh chords, scales and modes, harmony of the key, post-tonal modes' },
     steps: [
@@ -338,7 +338,7 @@ export const LESSONS: MiniLesson[] = [
         show: { notes: up(MIXO, 55), key: 'C', text: { en: 'G A B C D E F G', he: 'סול לה סי דו רה מי פה סול' } },
       },
       {
-        say: { en: 'A listening tip: keep the tonic sounding, play the scale, and wait for the one note that differs from plain major or minor. That note is the colour.', he: 'טיפ להאזנה: השאירו את הטוניקה מצלצלת, נגנו את הסולם, וחכו לצליל האחד ששונה ממז׳ור או ממינור רגיל. הצליל הזה הוא הצבע.' },
+        say: { en: 'A listening tip: keep the tonic sounding, play the scale, and wait for the one note that differs from plain major or minor. That note is the color.', he: 'טיפ להאזנה: השאירו את הטוניקה מצלצלת, נגנו את הסולם, וחכו לצליל האחד ששונה ממז׳ור או ממינור רגיל. הצליל הזה הוא הצבע.' },
         play: [overDrone(60, [60, 62, 64, 66, 67, 66, 64, 60], 0.4)],
         show: { notes: [66], text: { en: 'F♯ = Lydian', he: 'פה♯ = לידי' } },
       },
@@ -383,7 +383,7 @@ export const LESSONS: MiniLesson[] = [
         show: { notes: [48, 62, 65, 69], text: { en: '9 → 2 · 11 → 4 · 13 → 6', he: '9 → 2 · 11 → 4 · 13 → 6' } },
       },
       {
-        say: { en: 'Chords use them on top: a ninth above a seventh chord adds colour.', he: 'אקורדים משתמשים בהם למעלה: נונה מעל ספטאקורד מוסיפה צבע.' },
+        say: { en: 'Chords use them on top: a ninth above a seventh chord adds color.', he: 'אקורדים משתמשים בהם למעלה: נונה מעל ספטאקורד מוסיפה צבע.' },
         play: [chord([48, 64, 67, 70], 1.2), rest(0.2), chord([48, 64, 67, 70, 74], 1.6)],
         show: { notes: [48, 64, 67, 70, 74], text: { en: 'C7 → C9', he: 'C7 → C9' } },
       },
@@ -395,7 +395,7 @@ export const LESSONS: MiniLesson[] = [
         show: { notes: [48, 52, 55, 58, 62, 65, 69], text: { en: '1 3 5 7 9 11 13', he: '1 3 5 7 9 11 13' } },
       },
       {
-        say: { en: 'Why call it a ninth and not a second? Above the seventh it sits on top of the chord as a colour, not crowded against the root.', he: 'למה קוראים לזה נונה ולא סקונדה? מעל הספטימה הצליל יושב בראש האקורד כצבע, ולא צפוף ליד השורש.' },
+        say: { en: 'Why call it a ninth and not a second? Above the seventh it sits on top of the chord as a color, not crowded against the root.', he: 'למה קוראים לזה נונה ולא סקונדה? מעל הספטימה הצליל יושב בראש האקורד כצבע, ולא צפוף ליד השורש.' },
         play: [chord([60, 62, 64, 67], 1.2), rest(0.3), chord([48, 64, 67, 70, 74], 1.4)],
         show: { text: { en: 'C D E G · C E G B♭ D', he: 'דו רה מי סול · דו מי סול סי♭ רה' } },
       },
@@ -745,7 +745,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'Dø7 → G7 → Cm7', he: 'Dø7 → G7 → Cm7' } },
       },
       {
-        say: { en: 'Not every ii–V lands. Some move on to another ii–V instead: the tune keeps travelling before it comes home.', he: 'לא כל ii–V נוחת. חלק ממשיכים במקום זאת ל־ii–V אחר: השיר ממשיך לנסוע לפני שהוא חוזר הביתה.' },
+        say: { en: 'Not every ii–V lands. Some move on to another ii–V instead: the tune keeps traveling before it comes home.', he: 'לא כל ii–V נוחת. חלק ממשיכים במקום זאת ל־ii–V אחר: השיר ממשיך לנסוע לפני שהוא חוזר הביתה.' },
         play: [jazz(C, [[4, 'm7'], [9, '7'], [2, 'm7'], [7, '7'], [0, 'maj7']], 0.8)],
         show: { text: { en: 'Em7 A7 | Dm7 G7 | Cmaj7', he: 'Em7 A7 | Dm7 G7 | Cmaj7' } },
       },
@@ -781,7 +781,7 @@ export const LESSONS: MiniLesson[] = [
     area: 'jazz',
     emoji: 'jazz',
     title: { en: 'Backdoor, chains, Coltrane cycles', he: 'דלת אחורית, שרשראות, מעגלי קולטריין' },
-    takeaway: { en: 'Other roads home: the backdoor iv–♭VII7–I, the tritone sub ii–♭II7–I, ii–Vs chained step by step, and Coltrane’s key centres a major third apart.', he: 'דרכים אחרות הביתה: הדלת האחורית iv–♭VII7–I, תחליף הטריטון ii–♭II7–I, שרשראות ii–V צעד אחר צעד, והמרכזים של קולטריין במרחק טרצה גדולה.' },
+    takeaway: { en: 'Other roads home: the backdoor iv–♭VII7–I, the tritone sub ii–♭II7–I, ii–Vs chained step by step, and Coltrane’s key centers a major third apart.', he: 'דרכים אחרות הביתה: הדלת האחורית iv–♭VII7–I, תחליף הטריטון ii–♭II7–I, שרשראות ii–V צעד אחר צעד, והמרכזים של קולטריין במרחק טרצה גדולה.' },
     source: { class: 'J', ref: 'standard jazz theory and jazz piano texts: the topic of this lesson (triad pairs, guide tones, spread voicings, scale choice, walking lines, ii-V-I and substitutes, voicings, jazz comping)' },
     steps: [
       {
@@ -805,7 +805,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'Em7 A7 | Dm7 G7 | Cmaj7', he: 'Em7 A7 | Dm7 G7 | Cmaj7' } },
       },
       {
-        say: { en: 'Coltrane cycles: key centres a major third apart, each reached by its own V7.', he: 'מעגלי קולטריין: מרכזים טונליים במרחק טרצה גדולה, לכל אחד ה־V7 שלו.' },
+        say: { en: 'Coltrane cycles: key centers a major third apart, each reached by its own V7.', he: 'מעגלי קולטריין: מרכזים טונליים במרחק טרצה גדולה, לכל אחד ה־V7 שלו.' },
         play: [jazz(C, [[0, 'maj7'], [3, '7'], [8, 'maj7'], [11, '7'], [4, 'maj7'], [7, '7'], [0, 'maj7']], 0.75)],
         show: { text: { en: 'C · E♭7 A♭ · B7 E · G7 C', he: 'C · E♭7 A♭ · B7 E · G7 C' } },
       },
@@ -832,7 +832,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'E7 A7 D7 G7 Cmaj7', he: 'E7 A7 D7 G7 Cmaj7' } },
       },
       {
-        say: { en: 'John Coltrane built Giant Steps on centres a major third apart. Three keys divide the octave into equal parts, and each is reached by its own dominant.', he: 'ג׳ון קולטריין בנה את Giant Steps על מרכזים במרחק טרצה גדולה. שלושה סולמות מחלקים את האוקטבה לחלקים שווים, ולכל אחד יש דומיננט משלו.' },
+        say: { en: 'John Coltrane built Giant Steps on centers a major third apart. Three keys divide the octave into equal parts, and each is reached by its own dominant.', he: 'ג׳ון קולטריין בנה את Giant Steps על מרכזים במרחק טרצה גדולה. שלושה סולמות מחלקים את האוקטבה לחלקים שווים, ולכל אחד יש דומיננט משלו.' },
         play: [jazz(C, [[0, 'maj7'], [3, '7'], [8, 'maj7']], 0.9)],
         show: { text: { en: 'C → A♭ → E → C', he: 'C → A♭ → E → C' } },
       },

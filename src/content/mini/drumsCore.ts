@@ -312,7 +312,7 @@ export const LESSONS: MiniLesson[] = [
       { say: { en: 'Your turn: dum and tak on kick and snare; the ka comes later.', he: 'תורכם: דום ותק בקיק ובסנר; הקה יבוא בהמשך.' }, show: { text: { en: 'D → kick · T → snare', he: 'ד ← קיק · ת ← סנר' } } },
     ],
     more: [
-      { say: { en: 'On the darbuka, the dum is the strong hand near the centre of the head, the tak the strong hand on the rim, and the ka the other hand on the rim.', he: 'על הדרבוקה, הדום הוא היד החזקה ליד מרכז העור, התק הוא היד החזקה על השפה, והקה היא היד השנייה על השפה.' } },
+      { say: { en: 'On the darbuka, the dum is the strong hand near the center of the head, the tak the strong hand on the rim, and the ka the other hand on the rim.', he: 'על הדרבוקה, הדום הוא היד החזקה ליד מרכז העור, התק הוא היד החזקה על השפה, והקה היא היד השנייה על השפה.' } },
       { say: { en: 'Learn a rhythm by speaking it: say "dum tak, tak dum, tak" over a steady pulse, then play exactly what you said.', he: 'לומדים מקצב בדיבור: אומרים ״דום תק, תק דום, תק״ מעל דופק יציב, ואז מנגנים בדיוק את מה שאמרתם.' } },
       { say: { en: 'Maqsum and baladi differ in one stroke: the second stroke is a tak in maqsum and a dum in baladi. Maqsum, then baladi.', he: 'מקסום ובלדי נבדלים במכה אחת: המכה השנייה היא תק במקסום ודום בבלדי. מקסום, ואז בלדי.' }, play: [darbuka('DT-TD-T-', 100, 2), darbuka('DD-TD-T-', 100, 2)] },
       { say: { en: 'Some levels move the dum to the floor tom for a deeper, hand-drum sound. The rhythm stays the same; only the drum changes.', he: 'בחלק מהשלבים הדום עובר לטום הרצפה, לצליל עמוק יותר שדומה לתוף יד. המקצב נשאר אותו דבר; רק התוף מתחלף.' }, play: [kit(96, [bar4({ s: '.x.x..x.', t3: 'x...x...' })])] },

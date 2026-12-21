@@ -128,7 +128,7 @@ const overflow = (page: Page) =>
 
 for (const lang of ['en', 'he'] as const)
   for (const [plays, family, level] of RUNS)
-    test(`marks after a take: two signals per note, v2 colours (${plays}, ${lang})`, async ({ page }) => {
+    test(`marks after a take: two signals per note, v2 colors (${plays}, ${lang})`, async ({ page }) => {
       await page.addInitScript(() => ((window as unknown as { __fakeTake?: string }).__fakeTake = 'mixed'));
       await seed(page, lang, plays);
       await openLevel(page, lang, family, level);

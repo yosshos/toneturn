@@ -185,12 +185,12 @@ const SHORT: Record<string, L2> = {
   'pedal-ear': { en: 'Pedal point', he: 'פדל' },
   'approach-chord': { en: 'Approach chords', he: 'אקורדי גישה' },
   'counter-line': { en: 'Counter-line', he: 'קו נגדי' },
-  'modern-color': { en: 'Modern colours', he: 'צבעים מודרניים' },
+  'modern-color': { en: 'Modern colors', he: 'צבעים מודרניים' },
   'func-color': { en: 'Pull or paint', he: 'מושך או צובע' },
   'modal-mix': { en: 'Borrowed by ear', he: 'שאולים בשמיעה' },
   'function-ear': { en: 'T · PD · D', he: 'T · PD · D' },
   'modal-cadence': { en: 'Modal cadences', he: 'קדנצות מודאליות' },
-  'borrowed-ext': { en: 'Borrowed colours', he: 'צבעים שאולים' },
+  'borrowed-ext': { en: 'Borrowed colors', he: 'צבעים שאולים' },
   'jazz-dictation': { en: 'Jazz dictation', he: 'הכתבת ג׳אז' },
   planing: { en: 'Planing', he: 'פליינינג' },
   'form-ear': { en: 'Form by ear', he: 'צורה בשמיעה' },
@@ -203,7 +203,7 @@ const SHORT: Record<string, L2> = {
   'vl-ear': { en: 'Hear the voices', he: 'שומעים קולות' },
   // AUDIT-GAPS-2 #5/#19
   'modulation-means': { en: 'How it modulates', he: 'איך עוברים סולם' },
-  'key-centres': { en: 'Key centres', he: 'מרכזים טונליים' },
+  'key-centres': { en: 'Key centers', he: 'מרכזים טונליים' },
   // AUDIT-DEPTH-3 C1/C3
   'melody-fit': { en: 'Melody vs chords', he: 'מנגינה מול אקורדים' },
   // Solo jazz piano by ear (Siskind)

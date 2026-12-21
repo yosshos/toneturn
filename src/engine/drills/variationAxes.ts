@@ -79,7 +79,7 @@ export const VARIATION_AXES: Axis[] = [
   A('top-voice', 'progression', 'Top voice', 'הקול העליון', false, { held: NO_TRANSFORM }),
   A('lead-direction', 'progression', 'Lead direction', 'כיוון ההובלה', false, { held: NO_TRANSFORM }),
   A('substitution', 'progression', 'Substitutions (tritone, backdoor)', 'תחליפים (טריטון, דלת אחורית)', false, { held: 'its own core levels (k-cadlib-36 … 41)' }),
-  A('colour', 'progression', 'Dominant colour (♯9 on V7/iii, V7/vi)', 'צבע הדומיננט (♯9 על V7/iii, V7/vi)', true),
+  A('colour', 'progression', 'Dominant color (♯9 on V7/iii, V7/vi)', 'צבע הדומיננט (♯9 על V7/iii, V7/vi)', true),
   A('decoration', 'progression', 'Harmonic decoration (V7/x, ii–V/x)', 'קישוט הרמוני (V7/x, ii–V/x)', false, { held: NO_TRANSFORM }),
   A('pedal', 'progression', 'Pedal under the progression', 'פדאל מתחת למהלך', false, { held: NO_SOURCE }),
   // owner 2026-12-17 late (SPEC-HARMONY-ORDER, last section): the order of roots inside one rootless take (voicingRoutes.ts

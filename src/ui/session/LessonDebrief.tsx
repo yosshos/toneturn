@@ -315,7 +315,7 @@ export function LessonDebrief({ t, view, settings, onReplay, onCompare, onAgain,
               )}
               {stepOpen && (
                 <button type="button" className="sf-btn ghost" onClick={stepOpen.open} data-step-full="recap">
-                  {L === 'he' ? 'להמשיך לתרגל עכשיו' : 'Keep practising now'}
+                  {L === 'he' ? 'להמשיך לתרגל עכשיו' : 'Keep practicing now'}
                 </button>
               )}
               {onNext && (

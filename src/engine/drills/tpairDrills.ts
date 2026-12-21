@@ -183,7 +183,7 @@ function genBlock(s: DrillSpec, key: number): Drill {
 type Prog = [number, CoreId, number][];
 export const TP_PROGS: { id: string; prog: Prog; n: T2 }[] = [
   { id: 'iivi', prog: [[2, 'dorian', 1], [7, 'mixo-no11', 1], [0, 'ionian', 2]], n: t('ii–V–I', 'ii–V–I') },
-  { id: 'iivi-col', prog: [[2, 'dorian', 1], [7, 'altered', 1], [0, 'lydian', 2]], n: t('ii–V–I with colours (altered V, lydian I)', 'ii–V–I עם צבעים (V אלטרד, I לידי)') },
+  { id: 'iivi-col', prog: [[2, 'dorian', 1], [7, 'altered', 1], [0, 'lydian', 2]], n: t('ii–V–I with colors (altered V, lydian I)', 'ii–V–I עם צבעים (V אלטרד, I לידי)') },
   { id: 'iivi-min', prog: [[2, 'half-dim', 1], [7, 'phryg-dom', 1], [0, 'mel-minor', 2]], n: t('minor iiø–V–i', 'iiø–V–i במינור') },
   {
     id: 'blues',

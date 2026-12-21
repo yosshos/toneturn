@@ -30,11 +30,11 @@ test('timing tolerance: a human ±35 ms scatter grades clean; the stage strip sh
 
 test('manual drills content rows', async () => {
   manual('L-021', 'Open every drill family whose items move in pairs (broken 3rds, 6ths, 2-note groups) at levels 1–3: none is written in triplets; triplet feel only on 3-note figures.');
-  manual('L-027', 'Musician review of Drills By topic: every family (scales, arpeggios, 3rds, chords, voicings, licks, comping, progressions) has items at every level 1–8 for piano, no thin sub-topic (see drills-catalogue.txt from drills.spec).');
+  manual('L-027', 'Musician review of Drills By topic: every family (scales, arpeggios, 3rds, chords, voicings, licks, comping, progressions) has items at every level 1–8 for piano, no thin sub-topic (see drills-catalog.txt from drills.spec).');
   manual('L-028', 'Choose a style focus (e.g. Latin): the daily workout still includes scales, arpeggios and chords; only their frequency changes.');
   manual('L-036', 'Play an arpeggio through inversions with a crossing fingering on MIDI: the result reports the thumb-crossing (or explains it cannot be measured).');
   manual('L-039', 'Progressions with two dominants per bar appear only from the advanced levels (check the level each such item opens at).');
-  manual('L-043', 'Advanced colours (altered tensions) open from level 4, other colours from level 2: check the level gates in Drills → Voicings.');
+  manual('L-043', 'Advanced colors (altered tensions) open from level 4, other colors from level 2: check the level gates in Drills → Voicings.');
   manual('L-055, L-062', 'Content research review: Goulding (common-tone reharm, triad pairs), Siskind, mediants, modal interchange, polychords, polyrhythms are present in Drills / Study.');
   manual('L-056', 'Content research review: the Open Studio exercise set (Thomas) is covered by drills; exercises seed games.');
   manual('L-066', 'Improv drills progress from plain ii–V–I to tritone subs and extensions gradually (no jump at the first improv item).');

@@ -41,11 +41,11 @@ export const LESSONS: MiniLesson[] = [
     ],
     more: [
       {
-        say: { en: 'Borrowing: one voice of the 6th chord steps to its neighbour in the diminished while the others hold. G to A flat over C, E, A gives a new colour, then back.', he: 'השאלה: קול אחד של אקורד השישית צועד לשכן שלו במוקטן, והאחרים נשארים. סול ללה במול מעל דו, מי, לה נותן צבע חדש, ואז חוזרים.' },
+        say: { en: 'Borrowing: one voice of the 6th chord steps to its neighbor in the diminished while the others hold. G to A flat over C, E, A gives a new color, then back.', he: 'השאלה: קול אחד של אקורד השישית צועד לשכן שלו במוקטן, והאחרים נשארים. סול ללה במול מעל דו, מי, לה נותן צבע חדש, ואז חוזרים.' },
         play: [chord([60, 64, 67, 69], 0.8), chord([60, 64, 68, 69], 0.8), chord([60, 64, 67, 69])],
       },
       {
-        say: { en: 'Lower one note of a diminished chord a half step and you get a dominant 7th. Keep the diminished and put a bass a half step below any of its notes: a dominant with a flat 9. Borrowing from the neighbours moves a note to the next note of the scale: a half step or a whole step.', he: 'מורידים צליל אחד של אקורד מוקטן בחצי טון ומקבלים ספטאקורד דומיננטי. משאירים את המוקטן ושמים בס חצי טון מתחת לאחד הצלילים שלו: דומיננט עם ♭9. בהשאלה מהשכנים צליל עובר לצליל הבא בסולם: חצי טון או טון שלם.' },
+        say: { en: 'Lower one note of a diminished chord a half step and you get a dominant 7th. Keep the diminished and put a bass a half step below any of its notes: a dominant with a flat 9. Borrowing from the neighbors moves a note to the next note of the scale: a half step or a whole step.', he: 'מורידים צליל אחד של אקורד מוקטן בחצי טון ומקבלים ספטאקורד דומיננטי. משאירים את המוקטן ושמים בס חצי טון מתחת לאחד הצלילים שלו: דומיננט עם ♭9. בהשאלה מהשכנים צליל עובר לצליל הבא בסולם: חצי טון או טון שלם.' },
         play: [chord([59, 62, 65, 68], 0.8), chord([59, 62, 65, 67], 0.8), chord([43, 59, 62, 65, 68], 0.9), chord([60, 64, 67, 69])],
       },
       {
@@ -67,7 +67,7 @@ export const LESSONS: MiniLesson[] = [
     area: 'play',
     emoji: '𝄞',
     title: { en: 'Jazz chords', he: 'אקורדי ג׳אז' },
-    takeaway: { en: 'Jazz pianists leave the root to the bass and play the 3rd, 7th and colours: rootless A and B, upper structures, 4ths.', he: 'פסנתרני ג׳אז משאירים את השורש לבס ומנגנים טרצה, ספטימה וצבעים: בלי שורש A ו־B, מבנים עליונים, קוורטות.' },
+    takeaway: { en: 'Jazz pianists leave the root to the bass and play the 3rd, 7th and colors: rootless A and B, upper structures, 4ths.', he: 'פסנתרני ג׳אז משאירים את השורש לבס ומנגנים טרצה, ספטימה וצבעים: בלי שורש A ו־B, מבנים עליונים, קוורטות.' },
     steps: [
       {
         say: { en: 'Hi {name}! The bass plays the root, so the piano can drop it. D minor 9 without D: F, A, C, E. That is the A form, the 3rd at the bottom.', he: 'היי {name}! הבס מנגן את השורש, אז הפסנתר יכול לוותר עליו. רה מינור 9 בלי רה: פה, לה, דו, מי. זו צורה A, הטרצה למטה.' },
@@ -83,7 +83,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([48, 52, 53, 57])],
       },
       {
-        say: { en: 'Why drop the root? It frees a finger for the colours, the 9th and the 13th, and it keeps the left hand out of the bass player’s way.', he: 'למה לוותר על השורש? זה משחרר אצבע לצבעים, הנונה והשלוש-עשרה, ומשאיר את יד שמאל מחוץ לדרכו של הבסיסט.' },
+        say: { en: 'Why drop the root? It frees a finger for the colors, the 9th and the 13th, and it keeps the left hand out of the bass player’s way.', he: 'למה לוותר על השורש? זה משחרר אצבע לצבעים, הנונה והשלוש-עשרה, ומשאיר את יד שמאל מחוץ לדרכו של הבסיסט.' },
         play: [chord([38, 53, 57, 60, 64], 0.9), rest(0.1), chord([53, 57, 60, 64])],
       },
       {
@@ -93,7 +93,7 @@ export const LESSONS: MiniLesson[] = [
     ],
     more: [
       {
-        say: { en: 'Upper structures: the left hand holds 3rd and 7th, the right hand plays a plain triad that adds colours. Over G7, an E flat triad gives flat 13, root and sharp 9.', he: 'מבנים עליונים: יד שמאל מחזיקה טרצה וספטימה, יד ימין מנגנת משולש פשוט שמוסיף צבעים. מעל G7, משולש מי במול נותן ♭13, שורש ו-♯9.' },
+        say: { en: 'Upper structures: the left hand holds 3rd and 7th, the right hand plays a plain triad that adds colors. Over G7, an E flat triad gives flat 13, root and sharp 9.', he: 'מבנים עליונים: יד שמאל מחזיקה טרצה וספטימה, יד ימין מנגנת משולש פשוט שמוסיף צבעים. מעל G7, משולש מי במול נותן ♭13, שורש ו-♯9.' },
         play: [chord([47, 53, 63, 67, 70])],
       },
       {
@@ -105,12 +105,12 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([59, 65, 70, 75], 0.9), rest(0.1), chord([60, 64, 67, 71])],
       },
       {
-        say: { en: 'In a minor ii–V–i the colours change: D half-diminished, G7 with a flat 9 and flat 13, then C minor 6. The flat notes come from the minor key itself.', he: 'ב-ii–V–i מינורי הצבעים משתנים: רה חצי מוקטן, G7 עם ♭9 ו-♭13, ואז דו מינור 6. הצלילים המונמכים באים מהסולם המינורי עצמו.' },
+        say: { en: 'In a minor ii–V–i the colors change: D half-diminished, G7 with a flat 9 and flat 13, then C minor 6. The flat notes come from the minor key itself.', he: 'ב-ii–V–i מינורי הצבעים משתנים: רה חצי מוקטן, G7 עם ♭9 ו-♭13, ואז דו מינור 6. הצלילים המונמכים באים מהסולם המינורי עצמו.' },
         play: [chord([53, 56, 60, 64], 0.8), chord([53, 56, 59, 63], 0.8), chord([51, 55, 57, 62])],
       },
       {
-        say: { en: 'To keep: the 3rd and 7th name the chord, the rest is colour. Find the shape, then let it move as little as it can to the next chord.', he: 'מה לזכור: הטרצה והספטימה קובעות את האקורד, השאר צבע. מוצאים את הצורה, ונותנים לה לזוז כמה שפחות לאקורד הבא.' },
-        show: { text: { en: '3 · 7 · colour', he: '3 · 7 · צבע' } },
+        say: { en: 'To keep: the 3rd and 7th name the chord, the rest is color. Find the shape, then let it move as little as it can to the next chord.', he: 'מה לזכור: הטרצה והספטימה קובעות את האקורד, השאר צבע. מוצאים את הצורה, ונותנים לה לזוז כמה שפחות לאקורד הבא.' },
+        show: { text: { en: '3 · 7 · color', he: '3 · 7 · צבע' } },
       },
     ],
   },

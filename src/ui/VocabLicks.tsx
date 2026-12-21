@@ -64,7 +64,7 @@ export interface VocabRun {
 
 /** The item page's main button by the way in (SPEC-PATH-TODAY-PRACTICE §2). */
 const ITEM_MAIN: Record<WayIn, { en: string; he: string }> = {
-  practice: { en: 'Practise', he: 'לתרגל' },
+  practice: { en: 'Practice', he: 'לתרגל' },
   path: { en: 'Continue the step', he: 'להמשיך את הצעד' },
   today: { en: "Today's dose", he: 'המנה של היום' },
   teacher: { en: 'The assignment', he: 'המשימה' },
@@ -72,7 +72,7 @@ const ITEM_MAIN: Record<WayIn, { en: string; he: string }> = {
 
 const TX = {
   en: {
-    title: 'Vocabulary', all: 'Licks', review: 'Review', mine: 'My licks', phrases: 'My phrases', earTab: 'Ear challenges', none: 'Nothing due — your licks are fresh.', noneMine: 'Licks you know (3 stars) and your own transcribed phrases land here.', nonePhrases: 'Phrases you capture in Encore land here, to practise in every key.',
+    title: 'Vocabulary', all: 'Licks', review: 'Review', mine: 'My licks', phrases: 'My phrases', earTab: 'Ear challenges', none: 'Nothing due — your licks are fresh.', noneMine: 'Licks you know (3 stars) and your own transcribed phrases land here.', nonePhrases: 'Phrases you capture in Encore land here, to practice in every key.',
     add: 'Add to my licks', remove: 'Remove from my licks', lv: 'Level', byEar: 'By ear', fromPage: 'From the page', improvise: 'Use it in improvisation', inLang: 'In my language',
     used: (n: number, k: number) => `used ${n} ${n === 1 ? 'time' : 'times'} in ${k} ${k === 1 ? 'key' : 'keys'}`, fits: 'Where it fits in the repertoire', bars: 'bars', encore: 'Open Encore', absorb: 'Absorb',
     keys: 'Keys', legend: ['clean once', 'part of the way', 'at the target tempo'], tapKey: 'Tap a key to start there.', full: 'The full practice of the step', allStyles: 'All styles', style: 'Style',

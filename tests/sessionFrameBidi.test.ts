@@ -58,7 +58,7 @@ describe('the frame isolates every range and tempo on its own (he + en)', () => 
   for (const f of fs)
     for (const lang of ['he', 'en'] as const)
       it(`${f.mode} · ${lang}`, () => {
-        const html = renderToStaticMarkup(h(SessionFrame, { mode: f.mode, frame: f, lang, onBack: () => {}, onStart: () => {}, onDone: () => {}, practise: { label: { en: 'Practise bar 21', he: 'לתרגל את תיבה 21' }, go: () => {} } }));
+        const html = renderToStaticMarkup(h(SessionFrame, { mode: f.mode, frame: f, lang, onBack: () => {}, onStart: () => {}, onDone: () => {}, practise: { label: { en: 'Practice bar 21', he: 'לתרגל את תיבה 21' }, go: () => {} } }));
         const { outside, isolates } = split(html);
         // nothing left bare: every token is inside an isolate (the chart's own SVG text is LTR already)
         expect(outside.match(TOKEN) ?? []).toEqual([]);

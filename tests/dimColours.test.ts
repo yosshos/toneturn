@@ -137,11 +137,11 @@ describe('colours of the diminished (k-dimcol)', () => {
           const harris = DC_HARRIS_KINDS.includes(s.kind);
           expect(/Barry Harris/.test(d.title.en), d.title.en).toBe(harris);
           expect(/בארי האריס/.test(d.title.he), d.title.he).toBe(harris);
-          if (!harris) expect(d.title.en).toMatch(/^Colours of /);
+          if (!harris) expect(d.title.en).toMatch(/^Colors of /);
           expect(keyFacet(d)!.role).toBe(harris ? 'harris' : 'colour');
         }
     }
-    expect(generate({ family: 'k-dimcol', kind: 'dc-whole', key: 0, hands: 'R', option: 0 }).title.en).toMatch(/^Colours of B°7: raise one note a whole step — the 7♭9/);
+    expect(generate({ family: 'k-dimcol', kind: 'dc-whole', key: 0, hands: 'R', option: 0 }).title.en).toMatch(/^Colors of B°7: raise one note a whole step — the 7♭9/);
   });
 
   it('levels: close position first, drop 2 in level 6, the run in both', () => {

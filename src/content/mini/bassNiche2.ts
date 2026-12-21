@@ -52,7 +52,7 @@ export const LESSONS: MiniLesson[] = [
         say: { en: 'Up-tempo, think in half-bars: aim for the chord tone of the next change and let the passing notes take care of themselves.', he: 'בטמפו מהיר חושבים בחצאי תיבות: מכוונים לצליל האקורד של החילוף הבא ונותנים לצלילים העוברים להסתדר לבד.' },
       },
       {
-        say: { en: 'Coltrane changes move by major thirds. Learn the three key centres as shapes on the neck before you add speed.', he: 'קולטריין צ׳יינג׳ס זזים בטרצות גדולות. לומדים את שלושת המרכזים הטונליים כצורות על הצוואר לפני שמוסיפים מהירות.' },
+        say: { en: 'Coltrane changes move by major thirds. Learn the three key centers as shapes on the neck before you add speed.', he: 'קולטריין צ׳יינג׳ס זזים בטרצות גדולות. לומדים את שלושת המרכזים הטונליים כצורות על הצוואר לפני שמוסיפים מהירות.' },
         play: [notes([35, 43, 39, 47], 0.6)],
       },
       {

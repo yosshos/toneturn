@@ -288,7 +288,7 @@ const GAIN: Partial<Record<StyleId, Partial<Record<StyleId, { en: string; he: st
   pop: {
     soul: { en: 'From soul: a richer groove.', he: 'מהסול: גרוב עשיר יותר.' },
     jazz: { en: 'From jazz: 7th chords and voicings, and a first step into improvising.', he: 'מהג׳אז: ספטאקורדים וקולות, וצעד ראשון לאלתור.' },
-    brazil: { en: 'From Brazil: a richer groove and new chord colours.', he: 'מברזיל: גרוב עשיר יותר וצבעי אקורדים חדשים.' },
+    brazil: { en: 'From Brazil: a richer groove and new chord colors.', he: 'מברזיל: גרוב עשיר יותר וצבעי אקורדים חדשים.' },
   },
 };
 export function tasterSentence(main: StyleId, style: StyleId): { en: string; he: string } {

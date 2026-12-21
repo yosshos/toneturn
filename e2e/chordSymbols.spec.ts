@@ -97,7 +97,7 @@ for (const [w, h] of [
         // staff writes a symbol centred over its note; the old drill staff's row started it at the head)
         expect(x.textL, x.sym).toBeLessThan(x.head);
         expect(x.textR, x.sym).toBeGreaterThan(x.head);
-        expect(Math.abs((x.textL + x.textR) / 2 - x.head), `${x.sym}: centred on its head`).toBeLessThanOrEqual(8);
+        expect(Math.abs((x.textL + x.textR) / 2 - x.head), `${x.sym}: centered on its head`).toBeLessThanOrEqual(8);
         // above the staff's drawing, not on it
         expect(x.textB, x.sym).toBeLessThanOrEqual(x.staffTop + 2);
       }

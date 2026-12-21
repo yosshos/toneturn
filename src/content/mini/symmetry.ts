@@ -176,7 +176,7 @@ export const LESSONS: MiniLesson[] = [
     },
     steps: [
       {
-        say: { en: 'Any chord is a set of intervals. Count every pair of notes and you can read its colour on paper.', he: 'כל אקורד הוא אוסף של מרווחים. סופרים כל זוג צלילים ואפשר לקרוא את הצבע שלו על הנייר.' },
+        say: { en: 'Any chord is a set of intervals. Count every pair of notes and you can read its color on paper.', he: 'כל אקורד הוא אוסף של מרווחים. סופרים כל זוג צלילים ואפשר לקרוא את הצבע שלו על הנייר.' },
         play: [notes([60, 64, 67], 0.4), chord([60, 64, 67], 1.2)],
       },
       {

@@ -71,7 +71,7 @@ const DEFS: readonly Def[] = [
   // ---- Level 5: 9-11 notes in 4-5 bars, chromatic neighbour and passing notes, a leap of a minor sixth (ABRSM G5, RCM L6)
   { id: 'ee-anh120-b', lib: 'minuet-a-minor-anh120', bars: [4, 8], ask: 'R', level: 5, tonic: 9, minor: true, meter: 3, pickup: 0,
     name: { en: 'Minuet in A minor, second phrase', he: 'מינואט בלה מינור, המשפט השני' },
-    why: 'ten notes in four bars: a leap of a minor sixth up, then a chromatic neighbour note and a chromatic step down' },
+    why: 'ten notes in four bars: a leap of a minor sixth up, then a chromatic neighbor note and a chromatic step down' },
   { id: 'ee-ricercar-a', lib: 'bach-ricercar-a-3', bars: [0, 5], take: 9, ask: 'R', level: 5, tonic: 0, minor: true, meter: 4, pickup: 0,
     name: { en: 'The royal theme (Musical Offering), opening', he: 'הנושא המלכותי (מנחה מוזיקלית), הפתיחה' },
     why: 'nine notes in five slow bars of 2/2: the arpeggio of the minor triad, a leap of a minor sixth and a chromatic descent' },

@@ -174,7 +174,7 @@ describe('round exam sims (spec-check §2)', () => {
     const lucky3 = run('lucky p=0.3', flat(0.3));
     const lucky5 = run('lucky p=0.5', flat(0.5));
     run('lucky p=0.7', flat(0.7));
-    const mem = run('memoriser (0.95 on 3 rehearsed, 0.35 else)', { p: (e) => (e < 3 ? 0.95 : 0.35), practises: [0, 1, 2] });
+    const mem = run('memorizer (0.95 on 3 rehearsed, 0.35 else)', { p: (e) => (e < 3 ? 0.95 : 0.35), practises: [0, 1, 2] });
     const fresh35 = run('fresh-material control p=0.35', flat(0.35));
     run('returner (away days 1-21, p 0.9 -> 0.5 on return)', { p: (_, d) => (d === 0 ? 0.9 : 0.5), away: (d) => d >= 1 && d <= 21 });
     const strong = run('genuine strong p=0.9', flat(0.9));

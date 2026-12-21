@@ -107,7 +107,7 @@ interface Fixture { id: string; families: string[]; inst: string | null; lick: s
 
 const realDrill = (fam: string, inst: HubInst): Drill => {
   const f = families(inst).find((x) => x.id === fam);
-  if (!f) throw new Error(`fixture family ${fam} is not in the ${inst} catalogue`);
+  if (!f) throw new Error(`fixture family ${fam} is not in the ${inst} catalog`);
   return levelDrills(f.levels[0], 'fifths-up')[0];
 };
 const realFixture = (c: CourseId): Fixture => {
@@ -522,7 +522,7 @@ const intended = (f: string, o: Owner, fn: Col): unknown => {
 const allOwners = (): Map<string, Owner> => {
   const m = new Map<string, Owner>();
   const put = (id: string, o: Owner) => {
-    if (m.has(id) && JSON.stringify(m.get(id)) !== JSON.stringify(o)) throw new Error(`${id}: two catalogue owners`);
+    if (m.has(id) && JSON.stringify(m.get(id)) !== JSON.stringify(o)) throw new Error(`${id}: two catalog owners`);
     m.set(id, o);
   };
   for (const f of families('piano')) put(f.id, P);
@@ -1107,7 +1107,7 @@ const LITERAL_LISTS: ListSite[] = [
   { file: 'engine/analysis/insightCards.ts', anchor: 'confusions: ', name: 'APPLIES.confusions', decide: 'insight confusions', space: 'course', why: 'coach card applicability' },
   { file: 'engine/analysis/insightCards.ts', anchor: '\'trouble-bars\': ', name: 'APPLIES.trouble-bars', decide: 'insight trouble-bars', space: 'course', why: 'coach card applicability' },
   { file: 'partner/counts.ts', anchor: 'for (const id of ', name: 'partner counts', decide: 'partner counts', space: 'inst', why: 'Open Studio counts per instrument (PartnerInstrument has voice; the loop does not)' },
-  { file: 'partner/openstudio.ts', anchor: 'courses: ', name: 'Open Studio courses', content: 'the partner\'s own course catalogue, not ours' },
+  { file: 'partner/openstudio.ts', anchor: 'courses: ', name: 'Open Studio courses', content: 'the partner\'s own course catalog, not ours' },
   { file: 'ui/App.tsx', anchor: 'const instrumentCourse = !!settings && ', name: 'instrumentCourse', rule: 'courses-with:HubInst' },
   { file: 'ui/App.tsx', anchor: 'lickWhereOf={(level) => (', name: 'lick level whereOf', rule: 'courses-with:LickInstrument+jazz' },
   { file: 'ui/App.tsx', anchor: 'onSongbook={', name: 'songbook entry', decide: 'songbook', space: 'course', why: 'courses with the songbook' },

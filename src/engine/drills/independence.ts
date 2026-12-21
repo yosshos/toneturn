@@ -258,7 +258,7 @@ export function soloLine(ind: Independence, sh: SoloShadow, opts: { counts?: boo
     const Q = Math.round(ind.i2.quiet);
     return {
       id: 'i2',
-      en: `The left hand wavers when the right hand moves: ±${L} ms against ±${Q} when it rests (aim ±${sh.aimSd}). Practise the left hand alone, then add the right.`,
+      en: `The left hand wavers when the right hand moves: ±${L} ms against ±${Q} when it rests (aim ±${sh.aimSd}). Practice the left hand alone, then add the right.`,
       he: `יד שמאל מתנדנדת כשיד ימין זזה: ${ltr(`±${L}`)} מ״ש לעומת ${ltr(`±${Q}`)} כשהיא נחה (יעד ${ltr(`±${sh.aimSd}`)}). תרגלו יד שמאל לבד, ואז הוסיפו את ימין.`,
     };
   }

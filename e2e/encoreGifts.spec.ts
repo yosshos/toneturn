@@ -155,7 +155,7 @@ for (const lang of ['en', 'he'] as Lang[]) {
     await check(page, lang, 'reactions-mine');
   });
 
-  test(`one gift per practice day: practise first, then a fermata; the allowance is used (${lang})`, async ({ page }) => {
+  test(`one gift per practice day: practice first, then a fermata; the allowance is used (${lang})`, async ({ page }) => {
     test.setTimeout(90_000);
     await seed(page, lang);
     await page.goto(`/?lang=${lang}#/challenges/gifts`);
@@ -227,7 +227,7 @@ for (const lang of ['en', 'he'] as Lang[]) {
     await check(page, lang, 'library-dedication', false);
   });
 
-  test(`practise together: accept an invite (live mark), five measured minutes each → duet streak +1; my own invite too (${lang})`, async ({ page }) => {
+  test(`practice together: accept an invite (live mark), five measured minutes each → duet streak +1; my own invite too (${lang})`, async ({ page }) => {
     test.setTimeout(120_000);
     await seed(page, lang, { gifts: true, measuredMin: 2 });
     await page.goto(`/?lang=${lang}#/challenges/gifts`);

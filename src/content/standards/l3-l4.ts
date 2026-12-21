@@ -496,7 +496,7 @@ export const LEVELS_3_4: Body[] = [
       verification: {
         firstPublished: 1930,
         notice: 'Copyright MCMXXX by Harms Inc., N.Y.; Made in U.S.A.',
-        periodSheet: 'https://archive.org/details/what-is-this-thing-called-love-sheet-music-1929 (Harms, refrain pp. 4-5; the 1929 in the item name is the catalogue date, the printed notice reads MCMXXX)',
+        periodSheet: 'https://archive.org/details/what-is-this-thing-called-love-sheet-music-1929 (Harms, refrain pp. 4-5; the 1929 in the item name is the catalog date, the printed notice reads MCMXXX)',
         leadSheetAgrees: 'freedjazz.org lead sheet agrees on all 32 refrain bars in pitch and rhythm (bar by bar); two differences, both resolved to the period sheet: the tie from the eighth G to the half G in A2 bar 6 is on the sheet and missing in freedjazz, and the sheet prints the pickup B-flat after bar 32, freedjazz omits it',
         sources: ['period sheet (archive.org)', 'freedjazz.org'],
         checked: '2026-12-16',

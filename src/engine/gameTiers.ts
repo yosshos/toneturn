@@ -289,7 +289,7 @@ export const GAME_TIERS: Record<string, GameTierSpec> = {
       mf: { label: L('Octave bands, closer', 'פסי אוקטבה, מדויק יותר'), levels: [2], target: 85 },
       f: { label: L('Narrow bands', 'פסים צרים'), levels: [3], target: 75 },
       // 0.75: peakHunter.ts level 4 — third-octave neighbours on a full mix, and the amount (+3 / +6 / +9 dB)
-      ff: { label: L('Third-octave neighbours and the amount, full mix', 'שכנים בשליש אוקטבה והכמות, מיקס מלא'), levels: [4], target: 85 },
+      ff: { label: L('Third-octave neighbors and the amount, full mix', 'שכנים בשליש אוקטבה והכמות, מיקס מלא'), levels: [4], target: 85 },
     },
   },
   tuneup: {
@@ -619,7 +619,7 @@ GAME_TIERS.walkchanges = {
     mp: { label: L('ii–V–I: chord tones, an approach note on 4', 'ii–V–I: צלילי אקורד, צליל גישה ב־4'), levels: [3], params: { bpm: 100 }, target: 85 },
     mf: { label: L('Rhythm changes A: two chords a bar', 'ריתם צ׳יינג׳ס A: שני אקורדים בתיבה'), levels: [4], params: { bpm: 110 }, target: 85 },
     f: { label: L('Rhythm changes bridge, faster', 'הגשר של ריתם צ׳יינג׳ס, מהר יותר'), levels: [5], params: { bpm: 140 }, target: 85 },
-    ff: { label: L('Giant Steps: key centres in thirds', 'ג׳איינט סטפס: מרכזים טונליים בטרצות'), levels: [6], params: { bpm: 160 }, target: 85 },
+    ff: { label: L('Giant Steps: key centers in thirds', 'ג׳איינט סטפס: מרכזים טונליים בטרצות'), levels: [6], params: { bpm: 160 }, target: 85 },
   },
 };
 
@@ -711,7 +711,7 @@ GAME_TIERS.bordercontrol = {
     mp: { label: L('+ the common diminished', '+ המוקטן המשותף'), levels: [3], params: { cases: 8 }, target: 80 },
     mf: { label: L('+ a tritone sub into it', '+ תחליף טריטון לתוכו'), levels: [4], params: { cases: 8 }, target: 80 },
     f: { label: L('All five, distant keys', 'כל החמישה, סולמות רחוקים'), levels: [5], params: { cases: 8 }, target: 80 },
-    ff: { label: L('A tune’s key centres', 'המרכזים הטונליים של שיר'), levels: [6], params: { cases: 8 }, target: 80 },
+    ff: { label: L('A tune’s key centers', 'המרכזים הטונליים של שיר'), levels: [6], params: { cases: 8 }, target: 80 },
   },
 };
 
@@ -898,8 +898,8 @@ GAME_TIERS.whichpair = {
     pp: { label: L('Three pairs: dorian, mixolydian, lydian', 'שלושה זוגות: דורי, מיקסולידי, לידי'), levels: [1], target: 80 },
     p: { label: L('Six pairs, every key', 'שישה זוגות, כל הסולמות'), levels: [2], target: 80 },
     mp: { label: L('+ melodic minor, half-diminished, harmonic minor', '+ מינור מלודי, חצי מוקטן, מינור הרמוני'), levels: [3], target: 80 },
-    mf: { label: L('By ear: which colour is the pair?', 'בשמיעה: איזה צבע הזוג?'), levels: [4], target: 80 },
-    f: { label: L('The colours a pair adds', 'הצבעים שזוג מוסיף'), levels: [5], target: 80 },
+    mf: { label: L('By ear: which color is the pair?', 'בשמיעה: איזה צבע הזוג?'), levels: [4], target: 80 },
+    f: { label: L('The colors a pair adds', 'הצבעים שזוג מוסיף'), levels: [5], target: 80 },
     ff: { label: L('Play the pair (MIDI)', 'מנגנים את הזוג (MIDI)'), levels: [6], target: 80 },
   },
 };

@@ -109,7 +109,7 @@ export const LESSON_META: Record<LessonId, LessonMeta> = {
     tip: { en: 'Sing a major scale, then lower 3, 6 and 7: you just sang natural minor.', he: 'שירו סולם מז׳ור, ואז הנמיכו את 3, ‏6 ו־7: שרתם מינור טבעי.' },
   },
   'mode-colours': {
-    title: { en: 'Modes: colours of one scale', he: 'מודוסים: צבעים של סולם אחד' },
+    title: { en: 'Modes: colors of one scale', he: 'מודוסים: צבעים של סולם אחד' },
     blurb: { en: 'Dorian, Mixolydian, Lydian, Phrygian: major or minor with one note changed.', he: 'דורי, מיקסולידי, לידי, פריגי: מז׳ור או מינור עם צליל אחד שונה.' },
     icon: 'steps',
     tip: { en: 'Hold a low note and play the white keys from it: every starting note gives another mode.', he: 'החזיקו צליל נמוך ונגנו את הקלידים הלבנים ממנו: כל צליל התחלה נותן מודוס אחר.' },

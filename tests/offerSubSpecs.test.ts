@@ -55,7 +55,7 @@ describe('the catalogue scan (piano, guitar, bass) and its generated data', () =
 
   it('subSpecs.ts is the scan (regenerate with SUB_SPECS_WRITE=1)', () => {
     const body = [
-      '// GENERATED from the catalogue scan (src/engine/offer/subScan.ts) by tests/offerSubSpecs.test.ts — do not edit by hand:',
+      '// GENERATED from the catalog scan (src/engine/offer/subScan.ts) by tests/offerSubSpecs.test.ts — do not edit by hand:',
       '// `SUB_SPECS_WRITE=1 npx vitest run tests/offerSubSpecs.test.ts` rewrites the rows below. Each row: the level, the spec',
       "// kind, its option (null: none), the row it waits on (M: the plain major ii–V–I, m: the minor one), the rules found",
       "// (subMaterial.ts R1–R8) and how the content was read (chart, notes, table: the generator's own chord table, hand).",

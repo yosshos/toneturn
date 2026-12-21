@@ -127,6 +127,6 @@ export function roundMissLines(x: RoundMiss, lang: 'en' | 'he', areaName: string
   const miss = he ? `${head}${got}, יעד: ${aim}.` : `${head}${got}, aim ${aim}.`;
   const when = retryWhen(x.retryIn, lang);
   const what = x.title ? (he ? (x.title.he.includes(FSI) ? x.title.he : isoTitle(x.title.he)) : x.title.en) : he ? `${FSI}${areaName}${PDI}` : areaName;
-  const meanwhile = he ? `בינתיים לתרגל: ${what}${tmp ? ` ב־${tmp}` : ''}.` : `Meanwhile practise ${what}${tmp ? ` at ${tmp}` : ''}.`;
+  const meanwhile = he ? `בינתיים לתרגל: ${what}${tmp ? ` ב־${tmp}` : ''}.` : `Meanwhile practice ${what}${tmp ? ` at ${tmp}` : ''}.`;
   return [miss, `${when}.`, meanwhile];
 }

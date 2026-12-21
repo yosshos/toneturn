@@ -35,7 +35,7 @@ for (const lang of ['he', 'en'] as const) {
     });
   }
 
-  test(`voice P2 my song: the demo recording is analysed, then sung with (${lang})`, async ({ page }) => {
+  test(`voice P2 my song: the demo recording is analyzed, then sung with (${lang})`, async ({ page }) => {
     await page.goto(`/?sim=1&unlock=all&lang=${lang}&vlevel=1308#/vocal`);
     await page.locator('[data-my-song-demo]').click({ timeout: 60_000 });
     const next = page.locator('.vt-mine .k-take');

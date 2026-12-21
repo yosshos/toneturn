@@ -200,7 +200,7 @@ export const GRID_LEVELS: GridLevel[] = [
   { rating: 1350, en: 'Eight bars with secondary dominants', he: 'שמונה תיבות עם דומיננטות משניות', qualities: ['maj7', 'm7', '7', 'm7b5'], extras: [], voicing: 'close', bpm: 108 },
   { rating: 1450, en: 'Eight bars with inversions and slash bass', he: 'שמונה תיבות עם היפוכים ובס סלאש', qualities: ['maj', 'm', 'maj7', 'm7', '7'], extras: ['none', '/3', '/5', '/7'], voicing: 'close', bpm: 100 },
   { rating: 1550, en: 'Tritone subs, backdoor, minor ii–V', he: 'תחליף טריטון, דלת אחורית, ii–V מינורי', qualities: ['maj7', 'm7', '7', 'm7b5'], extras: ['none', 'b9'], voicing: 'shell', bpm: 108 },
-  { rating: 1650, en: 'Colours on every chord: 9, 11, 13, altered', he: 'צבע על כל אקורד: 9, 11, 13, אלטרד', qualities: ['maj7', 'm7', '7', 'm7b5'], extras: ['9', '11', '13', 'b9', '#9', '#11', 'b13', 'alt'], voicing: 'rootless', bpm: 96 },
+  { rating: 1650, en: 'Colors on every chord: 9, 11, 13, altered', he: 'צבע על כל אקורד: 9, 11, 13, אלטרד', qualities: ['maj7', 'm7', '7', 'm7b5'], extras: ['9', '11', '13', 'b9', '#9', '#11', 'b13', 'alt'], voicing: 'rootless', bpm: 96 },
   { rating: 1750, en: 'A 12-bar jazz blues', he: 'בלוז ג׳אז של 12 תיבות', qualities: ['maj7', 'm7', '7', 'm7b5', 'dim7'], extras: ['none', '9', '13', 'b9'], voicing: 'rootless', bpm: 132 },
   { rating: 1850, en: 'A 32-bar AABA form', he: 'צורת AABA של 32 תיבות', qualities: ['maj7', 'm7', '7', 'm7b5'], extras: ['none', '9', '13', 'b9'], voicing: 'rootless', bpm: 150 },
 ];
@@ -627,7 +627,7 @@ export function gridWhy(q: Pick<GridQuestion, 'slots' | 'extras' | 'spell'>, ans
           : 'listen to the lowest note'
         : he
           ? `צליל הצבע: ${GX_LABEL[w.x]}`
-          : `the colour note: ${GX_LABEL[w.x]}`;
+          : `the color note: ${GX_LABEL[w.x]}`;
   // Chord symbols read left to right inside Hebrew text (isolates).
   return he ? `תיבה ${i + 1}: ⁦${w.sym}⁩, לא ⁦${gotSym}⁩ — ${part}.` : `Bar ${i + 1}: ${w.sym}, not ${gotSym} — ${part}.`;
 }

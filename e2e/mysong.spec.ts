@@ -65,7 +65,7 @@ for (const [course, lang] of [
   ['keys', 'he'],
   ['drums', 'en'],
 ] as const) {
-  test(`my song (${course}, ${lang}): add, analyse, keep, play along, resume`, async ({ page }) => {
+  test(`my song (${course}, ${lang}): add, analyze, keep, play along, resume`, async ({ page }) => {
     await seed(page, course, lang);
     await page.goto('/#/repertoire/recording');
     await expect(page.locator('[data-my-song]')).toBeVisible({ timeout: 60_000 });

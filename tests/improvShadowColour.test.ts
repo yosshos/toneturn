@@ -100,13 +100,13 @@ describe('what the debrief says: measured, then target, figures in isolates, nev
   it('a miss with a value: "Colour 1 of 2 dominants · target 75%" with the fix; he figures in LTR isolates', () => {
     const m = measureStage(goal(DOMS), BPM, take([[0, 68], [1, 67], [8, 71], [9, 67]]));
     const l = onlyColour(m);
-    expect(l.en).toBe('Colour 1 of 2 dominants · target 75% — Reach for the colour notes of the scale');
+    expect(l.en).toBe('Color 1 of 2 dominants · target 75% — Reach for the color notes of the scale');
     expect(l.he).toBe(`צבע: ${ltr('1')} מתוך ${ltr('2')} דומיננטים, יעד ${ltr('75%')} — נגנו את צלילי הצבע של הסולם`);
   });
   it('a measured zero says only the target and the fix: no bare 0 in either language', () => {
     const m = measureStage(goal(DOMS), BPM, take([[0, 67], [1, 71], [8, 71], [9, 67]]));
     const l = onlyColour(m);
-    expect(l.en).toBe('Target colour in 75% of the dominants: reach for the colour notes of the scale');
+    expect(l.en).toBe('Target color in 75% of the dominants: reach for the color notes of the scale');
     expect(l.he).toBe(`יעד: צבע ב־${ltr('75%')} מהדומיננטים. נגנו את צלילי הצבע של הסולם`);
     for (const t of [l.en, l.he]) expect(t).not.toMatch(/(^|[^\d.])0(%| of|\b)/);
   });

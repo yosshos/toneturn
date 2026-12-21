@@ -125,7 +125,7 @@ export const UNVERIFIED_CLAIMS: Claim[] = [
   // game, cm-expand and the levels now start every floor there). What still rests on inference:
   {
     id: 'echols-elevator-melody',
-    why: "The elevator under a melody: the app's realisation of a forum student's Autumn Leaves remark; the floors start off the tonic. Owner does not know; no other source found — omitted for lack of verified knowledge.",
+    why: "The elevator under a melody: the app's realization of a forum student's Autumn Leaves remark; the floors start off the tonic. Owner does not know; no other source found — omitted for lack of verified knowledge.",
     hides: ['item:cm-elevator'],
     unsourced: true,
   },

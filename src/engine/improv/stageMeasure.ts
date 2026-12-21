@@ -891,8 +891,8 @@ function itemText(s: ShadowItem, bpm: number): { measured: T2; target: T2; zero:
       const hit = Math.round(s.value * of);
       const n = s.kind === 'tonic' ? { en: 'tonic chords', he: 'אקורדי טוניקה', heDef: 'אקורדי הטוניקה' } : s.kind === 'dom' ? { en: 'dominants', he: 'דומיננטים', heDef: 'הדומיננטים' } : { en: 'chords', he: 'אקורדים', heDef: 'האקורדים' };
       return {
-        measured: { en: `Colour ${hit} of ${of} ${n.en} · target ${pct(s.target)}%`, he: `צבע: ${ltr(String(hit))} מתוך ${ltr(String(of))} ${n.he}, יעד ${ltr(`${pct(s.target)}%`)}` },
-        target: { en: `Target colour in ${pct(s.target)}% of the ${n.en}`, he: `יעד: צבע ב־${ltr(`${pct(s.target)}%`)} מ${n.heDef}` },
+        measured: { en: `Color ${hit} of ${of} ${n.en} · target ${pct(s.target)}%`, he: `צבע: ${ltr(String(hit))} מתוך ${ltr(String(of))} ${n.he}, יעד ${ltr(`${pct(s.target)}%`)}` },
+        target: { en: `Target color in ${pct(s.target)}% of the ${n.en}`, he: `יעד: צבע ב־${ltr(`${pct(s.target)}%`)} מ${n.heDef}` },
         zero: hit === 0,
       };
     }
@@ -923,7 +923,7 @@ const FIX: Record<ShadowItem['id'], T2> = {
   gap: { en: 'Keep the line going', he: 'המשיכו את הקו' },
   bars: { en: 'Put more notes in every bar', he: 'הכניסו יותר צלילים בכל תיבה' },
   swing: { en: 'Play the eighths long–short', he: 'נגנו שמיניות ארוך–קצר' },
-  colour: { en: 'Reach for the colour notes of the scale', he: 'נגנו את צלילי הצבע של הסולם' },
+  colour: { en: 'Reach for the color notes of the scale', he: 'נגנו את צלילי הצבע של הסולם' },
   form: { en: 'Count the sections: eight bars each', he: 'ספרו את החלקים: שמונה תיבות כל אחד' },
   bridge: { en: 'Count the sections and hear the new key coming', he: 'ספרו את החלקים ושמעו את הסולם החדש מגיע' },
 };

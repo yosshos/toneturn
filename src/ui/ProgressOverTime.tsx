@@ -244,7 +244,7 @@ export function ProgressOverTime({ lang, areaName, today = localDay(new Date()),
   const neutral = dark ? '#9aa0a8' : '#8a8f98';
   const medTempo: Point[] | undefined = med?.length ? med.map((m) => ({ day: m.day, v: m.tempo })) : undefined;
   const medWeeks: Record<string, number> | undefined = med?.length ? med.reduce<Record<string, number>>((acc, m) => ((acc[weekStartOf(m.day, weekStartDay)] = (acc[weekStartOf(m.day, weekStartDay)] ?? 0) + m.minutes), acc), {}) : undefined;
-  const medNote = med?.length ? (he ? 'קו אפור: חציון הכיתה' : 'Grey line: the class median') : null;
+  const medNote = med?.length ? (he ? 'קו אפור: חציון הכיתה' : 'Gray line: the class median') : null;
   // chart 4: the areas with a tempo index, up to 4 chosen in the filter (the first 4 by default)
   const tempoAreas = areas.filter((a) => tempoSeries(snaps, a).length > 1);
   const chosen = (picked ?? tempoAreas.slice(0, 4)).filter((a) => tempoAreas.includes(a)).slice(0, 4);
@@ -433,10 +433,10 @@ export function ProgressOverTime({ lang, areaName, today = localDay(new Date()),
       )}
 
       {(cov.length > 1 || inScale.length > 1 || grid) && (
-        <Card lang={lang} title={he ? 'אלתור' : 'Improvisation'} table={[[he ? 'כיסוי צלילי צבע' : 'Colour coverage', cov.length ? pct(cov.at(-1)!.v) : '–'], [he ? 'בתוך הסולם' : 'In the scale', inScale.length ? pct(inScale.at(-1)!.v) : '–'], ...(grid ? grid.fns.flatMap((f) => grid.modes.filter((m) => grid.cell(f, m) !== null).map((m): [string, string] => [`${FN_NAME[f] ?? f} · ${modeName(m)}`, pct(grid.cell(f, m)!)])) : [])]}>
+        <Card lang={lang} title={he ? 'אלתור' : 'Improvisation'} table={[[he ? 'כיסוי צלילי צבע' : 'Color coverage', cov.length ? pct(cov.at(-1)!.v) : '–'], [he ? 'בתוך הסולם' : 'In the scale', inScale.length ? pct(inScale.at(-1)!.v) : '–'], ...(grid ? grid.fns.flatMap((f) => grid.modes.filter((m) => grid.cell(f, m) !== null).map((m): [string, string] => [`${FN_NAME[f] ?? f} · ${modeName(m)}`, pct(grid.cell(f, m)!)])) : [])]}>
           <div className="pt-multiples" data-improv-charts="1">
             <div className="pt-multiple">
-              <span className="pt-mname">{he ? 'כיסוי צלילי צבע' : 'Colour coverage'}</span>
+              <span className="pt-mname">{he ? 'כיסוי צלילי צבע' : 'Color coverage'}</span>
               <SmallLine pts={cov} color={areaColor('improv', mode)} name="colour" lang={lang} fmt={pct} lo={0} hi={1} />
             </div>
             <div className="pt-multiple">
@@ -446,7 +446,7 @@ export function ProgressOverTime({ lang, areaName, today = localDay(new Date()),
           </div>
           {grid && (
             <div data-mode-grid={`${grid.fns.length}x${grid.modes.length}`}>
-              <span className="pt-mname">{he ? 'מוד × תפקיד: צלילי הצבע' : 'Mode × function: the colour notes'}</span>
+              <span className="pt-mname">{he ? 'מוד × תפקיד: צלילי הצבע' : 'Mode × function: the color notes'}</span>
               <HeatGrid lang={lang} label={he ? 'מוד מול תפקיד' : 'Mode by function'} rows={grid.fns.map((f) => ({ id: f, name: FN_NAME[f] ?? f }))} cols={grid.modes.map((m) => ({ id: m, name: modeName(m) }))} cell={grid.cell} color={areaColor('improv', mode)} />
             </div>
           )}

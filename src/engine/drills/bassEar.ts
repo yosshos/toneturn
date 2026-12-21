@@ -43,7 +43,7 @@ const ASK: Record<string, { en: string; he: string }> = {
   quality: tt('Hear a chord over its root — then play its arpeggio: root, 3rd, 5th, 7th', 'שמעו אקורד מעל השורש שלו — ואז נגנו את הארפג׳יו שלו: שורש, טרצה, קווינטה, ספטימה'),
   slash: tt('Hear the chords — play the BASS note of each (not always the root)', 'שמעו את האקורדים — נגנו את צליל הבס של כל אחד (לא תמיד השורש)'),
   quality2: tt('Hear a chord over its root — then play its four notes: root, 3rd or 4th, 5th, 6th or 7th', 'שמעו אקורד מעל השורש שלו — ואז נגנו את ארבעת הצלילים שלו: שורש, טרצה או קוורטה, קווינטה, סקסטה או ספטימה'),
-  quality3: tt('Hear a colourful dominant or major chord — play root, 3rd, 7th and its colour note', 'שמעו אקורד דומיננטי או מז׳ורי צבעוני — נגנו שורש, טרצה, ספטימה ואת צליל הצבע שלו'),
+  quality3: tt('Hear a colorful dominant or major chord — play root, 3rd, 7th and its color note', 'שמעו אקורד דומיננטי או מז׳ורי צבעוני — נגנו שורש, טרצה, ספטימה ואת צליל הצבע שלו'),
   motion: tt('Hear a cadence — then play its bass line, one note a bar', 'שמעו קדנצה — ואז נגנו את קו הבס שלה, צליל אחד בתיבה'),
   mixear: tt('Hear a loop with a borrowed chord — then play its roots, one a bar', 'שמעו לופ עם אקורד שאול — ואז נגנו את השורשים שלו, אחד בתיבה'),
   secdom: tt('Hear the chords — then play the bass note of each, one a bar', 'שמעו את האקורדים — ואז נגנו את צליל הבס של כל אחד, אחד בתיבה'),

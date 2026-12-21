@@ -57,7 +57,7 @@ function run(id: string, p: Piece, target: number, profile: Profile, seed: numbe
       if (b !== undefined) {
         plan = balancedFirst(plan, [b]);
         const t = nextTask(plan)!;
-        if (t.from !== b - 1 || t.to !== b) err(`"Practise these bars" ${b}: the next take is bars ${t.from + 1}–${t.to + 1} (${t.bps?.why})`);
+        if (t.from !== b - 1 || t.to !== b) err(`"Practice these bars" ${b}: the next take is bars ${t.from + 1}–${t.to + 1} (${t.bps?.why})`);
       }
     }
     let secs = 0;

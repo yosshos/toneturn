@@ -52,7 +52,7 @@ describe('the My pieces rows', () => {
     expect(renderToStaticMarkup(h(MyPiecesList, { rows: [], lang: 'en', onOpen: () => {} }))).toBe('');
   });
   for (const lang of ['en', 'he'] as const)
-    it(`up to ${MY_PIECES_MAX} rows in progress, then "Show all N" (${lang}); each row: title, composer, share, last practised, x`, () => {
+    it(`up to ${MY_PIECES_MAX} rows in progress, then "Show all N" (${lang}); each row: title, composer, share, last practiced, x`, () => {
       const html = renderToStaticMarkup(h(MyPiecesList, { rows: [1, 2, 3, 4, 5, 6].map((i) => row(i)), lang, onOpen: () => {} }));
       expect(html.match(/data-piece-mine-row=/g)?.length).toBe(MY_PIECES_MAX);
       expect(html.match(/data-piece-mine-hide=/g)?.length).toBe(MY_PIECES_MAX);

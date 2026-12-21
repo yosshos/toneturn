@@ -232,7 +232,7 @@ export function GiftsView({ lang, settings, head, friend, dedicate }: ChallengeP
                 {L(lang, 'All friends', 'כל החברים')}
               </button>
             )}
-            <small className="tiny">{L(lang, `Practise-together invites: ${left} left today (of 3).`, `הזמנות לתרגול משותף: נשארו ${left} היום (מתוך 3).`)}</small>
+            <small className="tiny">{L(lang, `Practice-together invites: ${left} left today (of 3).`, `הזמנות לתרגול משותף: נשארו ${left} היום (מתוך 3).`)}</small>
           </section>
         )}
         {v && v.sent.some((g) => g.kind === 'dedication') && (

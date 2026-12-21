@@ -58,7 +58,7 @@ export const ROLE_NAME: Record<FacetRole, { en: string; he: string }> = {
   harmony: { en: 'Scale harmonization', he: 'הרמוניזציה של הסולם' },
   voicing: { en: 'Voicings', he: 'ווייסינגים' },
   line: { en: 'Lines', he: 'קווים' },
-  colour: { en: 'Colours', he: 'צבעים' },
+  colour: { en: 'Colors', he: 'צבעים' },
   comping: { en: 'Comping', he: 'ליווי' },
   apply: { en: 'In music', he: 'ביישום' },
 };
@@ -314,7 +314,7 @@ export function KeyPage({ resumable, prior, gatePrior, onRung, gained = 0, today
           <Icon k="play" size={20} />
           <span>
             <b>
-              {ladder && resumable?.(g) ? (he ? 'להמשיך מאיפה שעצרתם · ' : 'Continue where you stopped · ') : he ? 'לתרגל את ' : 'Practise '}
+              {ladder && resumable?.(g) ? (he ? 'להמשיך מאיפה שעצרתם · ' : 'Continue where you stopped · ') : he ? 'לתרגל את ' : 'Practice '}
               <bdi dir="ltr">{nameOf(root, g)}</bdi>
             </b>
             <small>{ladder ? `${he ? `${countNoun(ladder.levels.filter((l) => !l.id.endsWith('-again')).length, 'תרגילים', 'he')}: הסולם, טרצות, משולשים וספטאקורדים לאורך כל הסולם, ומה שהכי צריך חיזוק` : `${countNoun(ladder.levels.filter((l) => !l.id.endsWith('-again')).length, 'exercises', 'en')}: the scale, 3rds, triads and 7th chords along the whole scale, and what needs work most`}${focus ? (he ? `. בדגש היום: ${focus.title.he}` : `. Today's focus: ${focus.title.en}`) : ''}` : he ? 'סולם, ארפג׳יו, קדנצה, תבנית ושליטה לסירוגין, כל אחד ברמה שלכם' : 'Scale, arpeggio, cadence, pattern and control in turn, each at your level'}</small>
@@ -324,7 +324,7 @@ export function KeyPage({ resumable, prior, gatePrior, onRung, gained = 0, today
       {onPractise && practiseMin && ladder && (g === 'major' || g === 'minor') ? (
         // SPEC-PRACTICE-SESSION §12: today's session in this key (its ladder, then improvisation in the key)
         <button type="button" className="link practise-this" onClick={() => onPractise({ kind: 'key', root, group: g })} data-practise-this="key">
-          {he ? `לתרגל את הסולם הזה · ${practiseMin} דק׳` : `Practise this key · ${practiseMin} min`}
+          {he ? `לתרגל את הסולם הזה · ${practiseMin} דק׳` : `Practice this key · ${practiseMin} min`}
         </button>
       ) : null}
       <p className="field-hint kp-legend" dir="auto">
@@ -389,7 +389,7 @@ export function KeyPage({ resumable, prior, gatePrior, onRung, gained = 0, today
 }
 
 const RUNG_MAIN: Record<WayIn, { en: string; he: string }> = {
-  practice: { en: 'Practise', he: 'לתרגל' },
+  practice: { en: 'Practice', he: 'לתרגל' },
   path: { en: 'Continue the step', he: 'להמשיך את הצעד' },
   today: { en: "Today's dose", he: 'המנה של היום' },
   teacher: { en: 'The assignment', he: 'המשימה' },
@@ -443,7 +443,7 @@ function RungCard({ rung, idx, root, items, lang, ds, today, onRun, onPractise, 
         // SPEC-PRACTICE-SESSION §12: this item (then its other keys), or the exercise through the 12 keys, as today's session
         <div className="practise-this-row">
           <button type="button" className="link practise-this" onClick={() => onPractise({ kind: 'item', id: (e.drills.find((d) => !cleanAt(items[d.itemId], d)) ?? e.drills[0]).itemId })} data-practise-this="item">
-            {he ? `לתרגל את זה · ${practiseMin} דק׳` : `Practise this · ${practiseMin} min`}
+            {he ? `לתרגל את זה · ${practiseMin} דק׳` : `Practice this · ${practiseMin} min`}
           </button>
           {(g === 'major' || g === 'minor') && (
             <button type="button" className="link practise-this" onClick={() => onPractise({ kind: 'rung', rung: rung.id, group: g })} data-practise-this="rung">

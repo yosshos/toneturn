@@ -16,7 +16,7 @@ export const LESSONS: MiniLesson[] = [
     emoji: '🎼',
     title: { en: 'Modes by ear', he: 'מודוסים בשמיעה' },
     takeaway: {
-      en: 'Over a drone, every mode has one colour note: Lydian’s ♯4, Mixolydian’s ♭7, Dorian’s 6, Phrygian’s ♭2. Listen for it against the home note.',
+      en: 'Over a drone, every mode has one color note: Lydian’s ♯4, Mixolydian’s ♭7, Dorian’s 6, Phrygian’s ♭2. Listen for it against the home note.',
       he: 'מעל צליל ממושך לכל מודוס יש צליל צבע אחד: ♯4 בלידי, ♭7 במיקסולידי, 6 בדורי, ♭2 בפריגי. הקשיבו לו מול צליל הבית.',
     },
     steps: [
@@ -42,7 +42,7 @@ export const LESSONS: MiniLesson[] = [
       },
       {
         say: { en: 'First ask bright or dark — the 3rd tells you. Then find the one note that differs from plain major or minor. Your turn.', he: 'קודם שואלים בהיר או כהה — הטרצה אומרת. אחר כך מחפשים את הצליל האחד ששונה ממז׳ור או ממינור רגיל. תורכם.' },
-        show: { text: { en: '3rd → colour note → name', he: 'טרצה ← צליל צבע ← שם' } },
+        show: { text: { en: '3rd → color note → name', he: 'טרצה ← צליל צבע ← שם' } },
       },
     ],
     more: [
@@ -56,7 +56,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'Locrian ♭2 ♭5', he: 'לוקרי ♭2 ♭5' } },
       },
       {
-        say: { en: 'In a tune the colour note is the one the melody leans on. Dorian tunes keep touching the bright 6th; Mixolydian riffs land on the ♭7.', he: 'במנגינה צליל הצבע הוא זה שהמנגינה נשענת עליו. מנגינות דוריות נוגעות שוב ושוב ב־6 הבהיר; ריפים מיקסולידיים נוחתים על ה־♭7.' },
+        say: { en: 'In a tune the color note is the one the melody leans on. Dorian tunes keep touching the bright 6th; Mixolydian riffs land on the ♭7.', he: 'במנגינה צליל הצבע הוא זה שהמנגינה נשענת עליו. מנגינות דוריות נוגעות שוב ושוב ב־6 הבהיר; ריפים מיקסולידיים נוחתים על ה־♭7.' },
       },
       {
         say: { en: 'Jazz adds the modes of melodic minor: Lydian dominant (♯4 and ♭7) over a 7♯11 chord, and Altered (every tension lowered or raised) over 7alt.', he: 'הג׳אז מוסיף את המודוסים של המינור המלודי: לידי דומיננטי (♯4 ו־♭7) מעל 7♯11, ואלטרד (כל המתחים מונמכים או מוגבהים) מעל 7alt.' },
@@ -167,7 +167,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'Fm9 B♭9 Cmaj9', he: 'Fm9 B♭9 Cmaj9' } },
       },
       {
-        say: { en: 'Listen to the bass first: fourths up means a ii–V, a half step down means a tritone sub, a whole step up from below means the backdoor. Then check the colours: a minor home sounds darker and the dominant before it has a ♭9.', he: 'הקשיבו קודם לבס: קוורטות למעלה זה ii–V, חצי טון למטה זה תחליף טריטון, טון שלם למעלה מלמטה זו הדלת האחורית. אחר כך בדקו את הצבעים: בית מינורי נשמע כהה יותר, והדומיננט שלפניו עם ♭9.' },
+        say: { en: 'Listen to the bass first: fourths up means a ii–V, a half step down means a tritone sub, a whole step up from below means the backdoor. Then check the colors: a minor home sounds darker and the dominant before it has a ♭9.', he: 'הקשיבו קודם לבס: קוורטות למעלה זה ii–V, חצי טון למטה זה תחליף טריטון, טון שלם למעלה מלמטה זו הדלת האחורית. אחר כך בדקו את הצבעים: בית מינורי נשמע כהה יותר, והדומיננט שלפניו עם ♭9.' },
       },
     ],
     more: [
@@ -196,7 +196,7 @@ export const LESSONS: MiniLesson[] = [
         say: { en: 'The common mistake is naming every dominant a V. Ask where it resolves: a dominant that falls a fifth is a V of the next chord, one that falls a half step is a tritone sub.', he: 'הטעות הנפוצה היא לקרוא לכל דומיננט V. שאלו לאן הוא נפתר: דומיננט שיורד קווינטה הוא V של האקורד הבא, ודומיננט שיורד חצי טון הוא תחליף טריטון.' },
       },
       {
-        say: { en: 'To keep: bass first, then the chord colours, then name what the changes do — ii–V, substitute, borrowed chord, or a jump to a new key.', he: 'לזכור: קודם הבס, אחר כך צבעי האקורדים, ואז שם למה שהמהלך עושה — ii–V, תחליף, אקורד שאול, או קפיצה לסולם חדש.' },
+        say: { en: 'To keep: bass first, then the chord colors, then name what the changes do — ii–V, substitute, borrowed chord, or a jump to a new key.', he: 'לזכור: קודם הבס, אחר כך צבעי האקורדים, ואז שם למה שהמהלך עושה — ii–V, תחליף, אקורד שאול, או קפיצה לסולם חדש.' },
       },
     ],
   },
@@ -235,7 +235,7 @@ export const LESSONS: MiniLesson[] = [
     ],
     more: [
       {
-        say: { en: 'Tritone sub: G7 becomes D♭7. The two share their 3rd and 7th, so the colour barely changes but the bass slides down by half steps.', he: 'תחליף טריטון: G7 הופך ל־D♭7. לשניהם אותה טרצה וספטימה, ולכן הצבע כמעט לא משתנה, אבל הבס מחליק למטה בחצאי טון.' },
+        say: { en: 'Tritone sub: G7 becomes D♭7. The two share their 3rd and 7th, so the color barely changes but the bass slides down by half steps.', he: 'תחליף טריטון: G7 הופך ל־D♭7. לשניהם אותה טרצה וספטימה, ולכן הצבע כמעט לא משתנה, אבל הבס מחליק למטה בחצאי טון.' },
         play: [jazzProgStim(C, [[2, 'm7', 4], [1, 'dom7', 4], [0, 'maj7', 4]], 152)],
       },
       {
@@ -253,7 +253,7 @@ export const LESSONS: MiniLesson[] = [
         say: { en: 'Why they work: a secondary dominant aims at the next chord; a tritone sub shares the dominant’s tritone; a diminished chord connects two chords a whole step apart by a half step in the bass.', he: 'למה זה עובד: דומיננטה משנית מכוונת אל האקורד הבא; תחליף טריטון חולק עם הדומיננט את הטריטון שלו; אקורד מוקטן מחבר שני אקורדים במרחק טון בחצי טון בבס.' },
       },
       {
-        say: { en: 'The common mistake is listening to the top of the piano. The bass tells the story; the voicings only colour it.', he: 'הטעות הנפוצה היא להקשיב לחלק העליון של הפסנתר. הבס מספר את הסיפור; הוויסינגים רק צובעים אותו.' },
+        say: { en: 'The common mistake is listening to the top of the piano. The bass tells the story; the voicings only color it.', he: 'הטעות הנפוצה היא להקשיב לחלק העליון של הפסנתר. הבס מספר את הסיפור; הוויסינגים רק צובעים אותו.' },
       },
       {
         say: { en: 'To keep: same tune, new chords. Find where the bass moves differently, then name the trick.', he: 'לזכור: אותה מנגינה, אקורדים חדשים. מצאו איפה הבס זז אחרת, ואז תנו שם לטריק.' },
@@ -374,7 +374,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'A 1–8 · A 9–16 · B 17–24 · A 25–32', he: 'A 1–8 · A 9–16 · B 17–24 · A 25–32' } },
       },
       {
-        say: { en: 'The common mistake is losing count of the bars. Feel each four-bar phrase as one breath, and listen for the IV chord in bar 5. To keep: count bars, follow the bass, and notice when the chord colours change.', he: 'הטעות הנפוצה היא לאבד את ספירת התיבות. הרגישו כל משפט של ארבע תיבות כנשימה אחת, והקשיבו לאקורד IV בתיבה 5. לזכור: ספרו תיבות, עקבו אחרי הבס, ושימו לב מתי צבעי האקורדים משתנים.' },
+        say: { en: 'The common mistake is losing count of the bars. Feel each four-bar phrase as one breath, and listen for the IV chord in bar 5. To keep: count bars, follow the bass, and notice when the chord colors change.', he: 'הטעות הנפוצה היא לאבד את ספירת התיבות. הרגישו כל משפט של ארבע תיבות כנשימה אחת, והקשיבו לאקורד IV בתיבה 5. לזכור: ספרו תיבות, עקבו אחרי הבס, ושימו לב מתי צבעי האקורדים משתנים.' },
       },
     ],
   },
@@ -393,7 +393,7 @@ LESSONS.push({
   source: { class: 'J', ref: 'standard jazz piano texts: rootless voicings and upper structures' },
   steps: [
     {
-      say: { en: 'Pianists in a band leave the root to the bass player. The hands play the colour: the 3rd, the 7th and a tension or two.', he: 'פסנתרנים בלהקה משאירים את השורש לבסיסט. הידיים מנגנות את הצבע: הטרצה, הספטימה ומתח אחד או שניים.' },
+      say: { en: 'Pianists in a band leave the root to the bass player. The hands play the color: the 3rd, the 7th and a tension or two.', he: 'פסנתרנים בלהקה משאירים את השורש לבסיסט. הידיים מנגנות את הצבע: הטרצה, הספטימה ומתח אחד או שניים.' },
       play: [rootlessStim(2, [3, 7, 10, 14])],
       show: { text: { en: 'Dm9: ♭3 5 ♭7 9 — no D in the hands', he: 'Dm9: ♭3 5 ♭7 9 — אין רה בידיים' } },
     },
@@ -429,14 +429,14 @@ LESSONS.push({
       show: { text: { en: 'VI: 13 ♭9 3 · ♭III: ♯9 5 ♭7 · ♭V: ♯11 ♭7 ♭9', he: 'VI: 13 ♭9 3 · ♭III: ♯9 5 ♭7 · ♭V: ♯11 ♭7 ♭9' } },
     },
     {
-      say: { en: 'Where do you hear these? Behind a soloist, a pianist moves the upper structure while the left hand keeps the 3rd and 7th: II for a bright, lydian dominant colour, ♭VI or ♭III when the line goes altered into the next chord.', he: 'איפה שומעים אותם? מאחורי סולן, הפסנתרן מזיז את המבנה העליון בזמן שיד שמאל שומרת על הטרצה והספטימה: II לצבע בהיר, לידי דומיננטי, ‏♭VI או ♭III כשהקו נעשה אלטרד אל האקורד הבא.' },
+      say: { en: 'Where do you hear these? Behind a soloist, a pianist moves the upper structure while the left hand keeps the 3rd and 7th: II for a bright, lydian dominant color, ♭VI or ♭III when the line goes altered into the next chord.', he: 'איפה שומעים אותם? מאחורי סולן, הפסנתרן מזיז את המבנה העליון בזמן שיד שמאל שומרת על הטרצה והספטימה: II לצבע בהיר, לידי דומיננטי, ‏♭VI או ♭III כשהקו נעשה אלטרד אל האקורד הבא.' },
       play: [rootless251Stim(5, true)],
     },
     {
       say: { en: 'Rootless voicings came from the pianists of the late 1950s, who wanted the bass player free and the chords light. With the root gone, the 9th and 13th fit under the hands, and A and B forms keep every chord in the middle of the keyboard.', he: 'הוויסינגים בלי שורש הגיעו מפסנתרני סוף שנות החמישים, שרצו שהבסיסט יהיה חופשי והאקורדים קלים. בלי השורש, ה־9 וה־13 נכנסים מתחת לידיים, וצורות A ו־B שומרות כל אקורד באמצע המקלדת.' },
     },
     {
-      say: { en: 'The common mistake is naming the triad by its top note. Hear the whole triad as one colour against the bass: bright or dark first, then which.', he: 'הטעות הנפוצה היא לקרוא למשולש לפי הצליל העליון שלו. שמעו את כל המשולש כצבע אחד מול הבס: קודם בהיר או כהה, ואז איזה.' },
+      say: { en: 'The common mistake is naming the triad by its top note. Hear the whole triad as one color against the bass: bright or dark first, then which.', he: 'הטעות הנפוצה היא לקרוא למשולש לפי הצליל העליון שלו. שמעו את כל המשולש כצבע אחד מול הבס: קודם בהיר או כהה, ואז איזה.' },
     },
   ],
 });

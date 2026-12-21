@@ -65,7 +65,7 @@ export const LESSONS: MiniLesson[] = [
         say: { en: 'To hear which voice moved, sing the top note of both chords, then the bass. If neither changed, the move is inside: alto or tenor.', he: 'כדי לשמוע איזה קול זז, שירו את הצליל העליון של שני האקורדים, ואחר כך את הבס. אם אף אחד מהם לא השתנה, התנועה בפנים: אלט או טנור.' },
       },
       {
-        say: { en: 'The common mistake: hearing a new chord and assuming everything moved. Often two notes stay put and only the colour changes. Listen for the notes that ring on.', he: 'הטעות הנפוצה: לשמוע אקורד חדש ולהניח שהכול זז. לעיתים קרובות שני צלילים נשארים במקום, ורק הצבע משתנה. הקשיבו לצלילים שממשיכים לצלצל.' },
+        say: { en: 'The common mistake: hearing a new chord and assuming everything moved. Often two notes stay put and only the color changes. Listen for the notes that ring on.', he: 'הטעות הנפוצה: לשמוע אקורד חדש ולהניח שהכול זז. לעיתים קרובות שני צלילים נשארים במקום, ורק הצבע משתנה. הקשיבו לצלילים שממשיכים לצלצל.' },
         play: pair(C, Am),
       },
       {

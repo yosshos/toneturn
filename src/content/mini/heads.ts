@@ -167,7 +167,7 @@ export const LESSONS: MiniLesson[] = [
       { say: { en: 'The Coltrane sub turns a ii–V into the Giant Steps cycle: three keys a major third apart, landing on the same tonic.', he: 'תחליף קולטריין הופך ii–V למעגל של Giant Steps: שלושה סולמות במרחק טרצה גדולה, שנוחתים על אותה טוניקה.' }, play: compStim(['coltrane'], 4) },
       { say: { en: 'Common mistake: too many devices at once. Leave a bar as written between changes; the melody needs a place to breathe.', he: 'טעות נפוצה: יותר מדי תחבולות בבת אחת. השאירו תיבה כפי שנכתבה בין השינויים; המנגינה צריכה מקום לנשום.' }, play: compStim(['tritone', 'iiV'], 4) },
       { say: { en: 'Where it lives: every jazz record of a standard. Players rarely play the changes exactly as written, but the melody always fits.', he: 'איפה זה חי: בכל הקלטת ג׳אז של סטנדרט. נגנים כמעט אף פעם לא מנגנים את האקורדים בדיוק כפי שנכתבו, אבל המנגינה תמיד מתאימה.' } },
-      { say: { en: 'To keep: change a bar, check the melody, play it on your instrument, and hear the new colour. A good reharm makes the old melody sound new.', he: 'מה לזכור: משנים תיבה, בודקים את המנגינה, מנגנים אותה בכלי, ושומעים את הצבע החדש. הרמון טוב גורם למנגינה הישנה להישמע חדשה.' } },
+      { say: { en: 'To keep: change a bar, check the melody, play it on your instrument, and hear the new color. A good reharm makes the old melody sound new.', he: 'מה לזכור: משנים תיבה, בודקים את המנגינה, מנגנים אותה בכלי, ושומעים את הצבע החדש. הרמון טוב גורם למנגינה הישנה להישמע חדשה.' } },
     ],
   },
 ];

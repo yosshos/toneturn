@@ -26,7 +26,7 @@ const TX = {
     skip: 'Skip, I know this',
     knownEyebrow: 'Known from your playing',
     knownBody: 'Your playing already shows this. Straight to practice.',
-    practise: 'Practise',
+    practise: 'Practice',
     anyway: 'Open the lesson anyway',
     close: 'Close',
   },

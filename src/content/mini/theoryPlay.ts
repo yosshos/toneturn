@@ -39,7 +39,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'D + Em / Cmaj7♯11', he: 'D + Em / Cmaj7♯11' } },
       },
       {
-        say: { en: 'Your turn: name the pair for each chord, then hear its colour over the chord and tell dorian, lydian and altered apart.', he: 'תורכם: מצאו את הזוג לכל אקורד, ואז שמעו את הצבע שלו מעל האקורד והבדילו בין דורי, לידי ואלטרד.' },
+        say: { en: 'Your turn: name the pair for each chord, then hear its color over the chord and tell dorian, lydian and altered apart.', he: 'תורכם: מצאו את הזוג לכל אקורד, ואז שמעו את הצבע שלו מעל האקורד והבדילו בין דורי, לידי ואלטרד.' },
       },
     ],
     more: [
@@ -74,7 +74,7 @@ export const LESSONS: MiniLesson[] = [
     area: 'jazz',
     emoji: '𝄞',
     title: { en: 'Pentatonic superimposition', he: 'פנטטוני מוסט' },
-    takeaway: { en: 'A pentatonic built on another note colours the chord: G major pentatonic over Cmaj7 is inside, D major is lydian, E♭ minor over C7alt is altered.', he: 'פנטטוני שנבנה על צליל אחר צובע את האקורד: סול מז׳ור פנטטוני מעל Cmaj7 פנימי, רה מז׳ור לידי, מי במול מינור מעל C7alt אלטרד.' },
+    takeaway: { en: 'A pentatonic built on another note colors the chord: G major pentatonic over Cmaj7 is inside, D major is lydian, E♭ minor over C7alt is altered.', he: 'פנטטוני שנבנה על צליל אחר צובע את האקורד: סול מז׳ור פנטטוני מעל Cmaj7 פנימי, רה מז׳ור לידי, מי במול מינור מעל C7alt אלטרד.' },
     steps: [
       {
         say: { en: 'Hi {name}! Over C major 7, G major pentatonic gives 5, 13, 7, 9, 3. Every note is safe.', he: 'היי {name}! מעל Cmaj7, סול מז׳ור פנטטוני נותן 5, 13, 7, 9, 3. כל צליל בטוח.' },
@@ -82,12 +82,12 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'G pent / Cmaj7', he: 'G פנט׳ / Cmaj7' } },
       },
       {
-        say: { en: 'Move it up to D: D, E, F sharp, A, B. Now the F sharp is a sharp 11. That is the lydian colour.', he: 'מזיזים לרה: רה, מי, פה דיאז, לה, סי. עכשיו פה דיאז הוא ♯11. זה הצבע הלידי.' },
+        say: { en: 'Move it up to D: D, E, F sharp, A, B. Now the F sharp is a sharp 11. That is the lydian color.', he: 'מזיזים לרה: רה, מי, פה דיאז, לה, סי. עכשיו פה דיאז הוא ♯11. זה הצבע הלידי.' },
         play: [chord([48, 64, 67, 71], 1), notes([62, 64, 66, 69, 71])],
         show: { text: { en: '9 3 ♯11 13 7', he: '9 3 ♯11 13 7' } },
       },
       {
-        say: { en: 'Over C7alt, E flat minor pentatonic: sharp 9, flat 5, flat 13, flat 7, flat 9. Five notes, all altered colour.', he: 'מעל C7alt, מי במול מינור פנטטוני: ‏♯9, ‏♭5, ‏♭13, ‏♭7, ‏♭9. חמישה צלילים, כולם צבע אלטרד.' },
+        say: { en: 'Over C7alt, E flat minor pentatonic: sharp 9, flat 5, flat 13, flat 7, flat 9. Five notes, all altered color.', he: 'מעל C7alt, מי במול מינור פנטטוני: ‏♯9, ‏♭5, ‏♭13, ‏♭7, ‏♭9. חמישה צלילים, כולם צבע אלטרד.' },
         play: [chord([48, 64, 70, 75], 1), notes([63, 66, 68, 70, 73])],
       },
       {
@@ -95,7 +95,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([48, 63, 67, 70], 1), notes([62, 65, 67, 69, 72])],
       },
       {
-        say: { en: 'Your turn: pick the pentatonic for a colour, read its degrees over the chord, then hear which one is playing.', he: 'תורכם: בחרו פנטטוני לצבע, קראו את הדרגות שלו מעל האקורד, ואז שמעו איזה מתנגן.' },
+        say: { en: 'Your turn: pick the pentatonic for a color, read its degrees over the chord, then hear which one is playing.', he: 'תורכם: בחרו פנטטוני לצבע, קראו את הדרגות שלו מעל האקורד, ואז שמעו איזה מתנגן.' },
       },
     ],
     more: [
@@ -117,10 +117,10 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([48, 64, 70, 75], 1), notes([75, 73, 70, 68, 66], 0.24), chord([41, 57, 64, 69], 1.2)],
       },
       {
-        say: { en: 'Practice it slowly over a vamp first, then over a ii–V–I: a different pentatonic on each chord, chosen for the colour you want to hear, not for the key of the tune.', he: 'תרגלו קודם לאט מעל וואמפ, ואז מעל ii–V–I: פנטטוני אחר על כל אקורד, שנבחר לפי הצבע שאתם רוצים לשמוע, לא לפי הסולם של השיר.' },
+        say: { en: 'Practice it slowly over a vamp first, then over a ii–V–I: a different pentatonic on each chord, chosen for the color you want to hear, not for the key of the tune.', he: 'תרגלו קודם לאט מעל וואמפ, ואז מעל ii–V–I: פנטטוני אחר על כל אקורד, שנבחר לפי הצבע שאתם רוצים לשמוע, לא לפי הסולם של השיר.' },
       },
       {
-        say: { en: 'To keep: same five-note shape, new root, new colour.', he: 'מה לזכור: אותה צורה של חמישה צלילים, שורש חדש, צבע חדש.' },
+        say: { en: 'To keep: same five-note shape, new root, new color.', he: 'מה לזכור: אותה צורה של חמישה צלילים, שורש חדש, צבע חדש.' },
         show: { text: { en: 'G = inside · D = ♯11 · E♭m = alt', he: 'G = פנימי · D = ♯11 · E♭m = אלטרד' } },
       },
     ],
@@ -130,7 +130,7 @@ export const LESSONS: MiniLesson[] = [
     area: 'jazz',
     emoji: '𝄞',
     title: { en: 'Polychords and what they do', he: 'פוליאקורדים ותפקידם' },
-    takeaway: { en: 'C/E is an inversion, D/C an upper structure (lydian), F/G a dominant sus. A triad over a 7th chord names its colour: D/C7 = 13♯11, A♭/C7 = 7♯9♭13.', he: 'C/E הוא היפוך, D/C מבנה עליון (לידי), F/G דומיננט sus. משולש מעל ספטאקורד קובע את הצבע: D/C7 = 13♯11‏, A♭/C7 = 7♯9♭13.' },
+    takeaway: { en: 'C/E is an inversion, D/C an upper structure (lydian), F/G a dominant sus. A triad over a 7th chord names its color: D/C7 = 13♯11, A♭/C7 = 7♯9♭13.', he: 'C/E הוא היפוך, D/C מבנה עליון (לידי), F/G דומיננט sus. משולש מעל ספטאקורד קובע את הצבע: D/C7 = 13♯11‏, A♭/C7 = 7♯9♭13.' },
     steps: [
       {
         say: { en: 'Hi {name}! Three slash chords look alike. C over E: E is in the C triad, so it is just C with the 3rd in the bass.', he: 'היי {name}! שלושה אקורדים עם לוכסן נראים דומה. C מעל E: מי נמצא במשולש של דו, אז זה פשוט דו עם הטרצה בבס.' },
@@ -148,7 +148,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'F/G = G9sus', he: 'F/G = G9sus' } },
       },
       {
-        say: { en: 'Over a dominant, the triad names the colour. D over C7: 13 sharp 11, lydian dominant. A flat over C7: sharp 9, flat 13, altered.', he: 'מעל דומיננט, המשולש קובע את הצבע. D מעל C7: ‏13♯11, לידי דומיננטי. A♭ מעל C7: ‏♯9, ‏♭13, אלטרד.' },
+        say: { en: 'Over a dominant, the triad names the color. D over C7: 13 sharp 11, lydian dominant. A flat over C7: sharp 9, flat 13, altered.', he: 'מעל דומיננט, המשולש קובע את הצבע. D מעל C7: ‏13♯11, לידי דומיננטי. A♭ מעל C7: ‏♯9, ‏♭13, אלטרד.' },
         play: [chord([36, 52, 58, 62, 66, 69], 1.4), rest(), chord([36, 52, 58, 63, 68, 72], 1.4)],
       },
       {
@@ -172,13 +172,13 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([36, 52, 59, 62, 67, 71], 1.4), rest(), chord([36, 51, 58, 65, 69, 72], 1.4)],
       },
       {
-        say: { en: 'Pianists voice these with the left hand on 3rd and 7th and the right hand on the triad, so the colour sits on top and the function stays clear underneath.', he: 'פסנתרנים מנגנים אותם עם יד שמאל על הטרצה והספטימה ויד ימין על המשולש, כך שהצבע יושב למעלה והתפקיד נשאר ברור מתחת.' },
+        say: { en: 'Pianists voice these with the left hand on 3rd and 7th and the right hand on the triad, so the color sits on top and the function stays clear underneath.', he: 'פסנתרנים מנגנים אותם עם יד שמאל על הטרצה והספטימה ויד ימין על המשולש, כך שהצבע יושב למעלה והתפקיד נשאר ברור מתחת.' },
       },
       {
         say: { en: 'By ear, start from the bass: if it doubles a note of the triad you hear an inversion; if it sits under it, a new chord.', he: 'בשמיעה, התחילו מהבס: אם הוא מכפיל צליל של המשולש, זה היפוך; אם הוא יושב מתחתיו, זה אקורד חדש.' },
       },
       {
-        say: { en: 'To keep: read the triad against the bass. Its notes are the chord’s colours.', he: 'מה לזכור: קראו את המשולש מול הבס. הצלילים שלו הם הצבעים של האקורד.' },
+        say: { en: 'To keep: read the triad against the bass. Its notes are the chord’s colors.', he: 'מה לזכור: קראו את המשולש מול הבס. הצלילים שלו הם הצבעים של האקורד.' },
         show: { text: { en: 'in = inv · +2 = lydian · −2 = sus', he: 'בפנים = היפוך · ‎+2 = לידי · ‎−2 = sus' } },
       },
     ],
@@ -240,7 +240,7 @@ export const LESSONS: MiniLesson[] = [
     area: 'play',
     emoji: '𝄞',
     title: { en: 'Theory you play', he: 'תאוריה בביצוע' },
-    takeaway: { en: 'The colours you learned by ear, under the hands: pentatonics and triad pairs over a vamp, upper structures, line clichés and your own reharm.', he: 'הצבעים שלמדתם באוזן, מתחת לידיים: פנטטוניים וזוגות משולשים מעל וואמפ, מבנים עליונים, ליין קלישה וריהרמון משלכם.' },
+    takeaway: { en: 'The colors you learned by ear, under the hands: pentatonics and triad pairs over a vamp, upper structures, line clichés and your own reharm.', he: 'הצבעים שלמדתם באוזן, מתחת לידיים: פנטטוניים וזוגות משולשים מעל וואמפ, מבנים עליונים, ליין קלישה וריהרמון משלכם.' },
     source: { class: 'T', ref: 'standard theory texts: key signatures, seventh chords, scales and modes, harmony of the key, post-tonal modes' },
     steps: [
       {
@@ -271,7 +271,7 @@ export const LESSONS: MiniLesson[] = [
         say: { en: 'Chords are checked by their notes in any octave and any order. A voicing that holds the right pitch classes passes, so you may spread it over both hands as you like.', he: 'אקורדים נבדקים לפי הצלילים שלהם בכל אוקטבה ובכל סדר. וויסינג שמחזיק את הצלילים הנכונים עובר, אז אפשר לפרוש אותו על שתי הידיים איך שנוח.' },
       },
       {
-        say: { en: 'The V changes colour halfway: A over G7 for a lydian dominant, then E flat over G7, altered, into C. Hear the pull grow.', he: 'ה־V מחליף צבע באמצע: A מעל G7 ללידי דומיננטי, ואז E♭ מעל G7, אלטרד, אל דו. שמעו איך המשיכה גדלה.' },
+        say: { en: 'The V changes color halfway: A over G7 for a lydian dominant, then E flat over G7, altered, into C. Hear the pull grow.', he: 'ה־V מחליף צבע באמצע: A מעל G7 ללידי דומיננטי, ואז E♭ מעל G7, אלטרד, אל דו. שמעו איך המשיכה גדלה.' },
         play: [chord([43, 59, 65, 69, 73, 76], 0.9), chord([43, 59, 65, 70, 75, 79], 0.9), chord([48, 64, 71, 74, 79], 1.2)],
       },
       {
@@ -279,10 +279,10 @@ export const LESSONS: MiniLesson[] = [
         play: [notes([64, 67, 69, 71, 61, 65, 68, 63, 66, 70, 74, 76], 0.2)],
       },
       {
-        say: { en: 'Keep the left hand relaxed and low in the upper structures; the right hand carries the colour and should sing a little louder than the shell.', he: 'השאירו את יד שמאל רפויה ונמוכה במבנים העליונים; יד ימין נושאת את הצבע וצריכה לשיר קצת חזק יותר מהשלד.' },
+        say: { en: 'Keep the left hand relaxed and low in the upper structures; the right hand carries the color and should sing a little louder than the shell.', he: 'השאירו את יד שמאל רפויה ונמוכה במבנים העליונים; יד ימין נושאת את הצבע וצריכה לשיר קצת חזק יותר מהשלד.' },
       },
       {
-        say: { en: 'To keep: hear it, name it, then play it. The ear lessons and these drills are the same colours from two sides.', he: 'מה לזכור: לשמוע, לתת שם, ואז לנגן. שיעורי האוזן והתרגילים האלה הם אותם צבעים משני צדדים.' },
+        say: { en: 'To keep: hear it, name it, then play it. The ear lessons and these drills are the same colors from two sides.', he: 'מה לזכור: לשמוע, לתת שם, ואז לנגן. שיעורי האוזן והתרגילים האלה הם אותם צבעים משני צדדים.' },
       },
     ],
   },
@@ -332,7 +332,7 @@ export const LESSONS: MiniLesson[] = [
         say: { en: 'A line cliché sits well on guitar: the root rings on a low string while one finger walks the moving voice down a string by half steps, the other notes held.', he: 'ליין קלישה יושב טוב על הגיטרה: השורש מצלצל על מיתר נמוך בזמן שאצבע אחת מורידה את הקול הנע לאורך מיתר בחצאי טונים, והשאר מוחזקים.' },
       },
       {
-        say: { en: 'To keep: fewer notes, chosen well. The root belongs to the bass; your notes are the 3rd, the 7th and the colours.', he: 'מה לזכור: פחות צלילים, נבחרים היטב. השורש שייך לבס; הצלילים שלכם הם הטרצה, הספטימה והצבעים.' },
+        say: { en: 'To keep: fewer notes, chosen well. The root belongs to the bass; your notes are the 3rd, the 7th and the colors.', he: 'מה לזכור: פחות צלילים, נבחרים היטב. השורש שייך לבס; הצלילים שלכם הם הטרצה, הספטימה והצבעים.' },
       },
     ],
   },

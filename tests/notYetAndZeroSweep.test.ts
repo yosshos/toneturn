@@ -44,7 +44,7 @@ describe('no bare not-yet: the failed Ear round', () => {
         const text = plain(roundMissText(earRoundMiss({ answered, score }, 3), lang, 'Melody'));
         expect(text).toMatch(lang === 'en' ? /aim about 3 in 4 right/ : /יעד: בערך 3 מתוך 4 נכונות/);
         expect(text).toMatch(lang === 'en' ? /comes back after 3 practice sessions/ : /חוזרת אחרי 3 סשני תרגול/);
-        expect(text).toMatch(lang === 'en' ? /Meanwhile practise Melody/ : /בינתיים לתרגל: Melody/);
+        expect(text).toMatch(lang === 'en' ? /Meanwhile practice Melody/ : /בינתיים לתרגל: Melody/);
         if (score > 0) expect(text).toContain(lang === 'en' ? `${score} of ${answered} right` : `${score} מתוך ${answered} נכונות`);
         expect(text).not.toMatch(BARE);
         expect(text).not.toMatch(/(^|[^\d.])0(?![\d.])/);
@@ -57,7 +57,7 @@ describe('no bare not-yet: the failed Ear round', () => {
 
 describe('no bare not-yet: the Ear round ends on the shared end card with its line', () => {
   for (const lang of ['en', 'he'] as const)
-    it(`${lang}: a failed round shows the measure, the target, the wait and what to practise`, () => {
+    it(`${lang}: a failed round shows the measure, the target, the wait and what to practice`, () => {
       const miss = earRoundMiss({ answered: 14, score: 9 }, 3);
       const cand = { kind: 'ear-sprt', course: 'ear', area: 'pitch', t: 3 } as never;
       const line = h('p', { className: 'round-miss', 'data-round-miss': 'pitch' }, h(MissText, { text: roundMissText(miss, lang, 'Ear'), lang }));
@@ -65,7 +65,7 @@ describe('no bare not-yet: the Ear round ends on the shared end card with its li
       const t = textOf(html).replace(/\s+/g, ' ');
       expect(html).toContain('data-round-miss="pitch"');
       expect(html).toContain('data-round-end="failed"');
-      expect(t).toMatch(lang === 'en' ? /Level 3 check.*9 of 14 right, aim about 3 in 4 right\. The check comes back after 3 practice sessions\. Meanwhile practise/ : /בדיקת רמה 3.*9 מתוך 14 נכונות, יעד: בערך 3 מתוך 4 נכונות\. הבדיקה חוזרת אחרי 3 סשני תרגול\. בינתיים לתרגל/);
+      expect(t).toMatch(lang === 'en' ? /Level 3 check.*9 of 14 right, aim about 3 in 4 right\. The check comes back after 3 practice sessions\. Meanwhile practice/ : /בדיקת רמה 3.*9 מתוך 14 נכונות, יעד: בערך 3 מתוך 4 נכונות\. הבדיקה חוזרת אחרי 3 סשני תרגול\. בינתיים לתרגל/);
       expect(t).not.toMatch(BARE);
     });
 });
@@ -176,7 +176,7 @@ describe('no discouraging zero: Level 0 is First steps wherever a phrase names a
     });
   }
   it('the MissText renderer keeps a tempo in its own isolate', () => {
-    expect(renderToStaticMarkup(h(MissText, { text: 'Meanwhile practise X at ♩90.', lang: 'en' }))).toContain('<bdi dir="ltr"');
+    expect(renderToStaticMarkup(h(MissText, { text: 'Meanwhile practice X at ♩90.', lang: 'en' }))).toContain('<bdi dir="ltr"');
   });
 });
 

@@ -70,21 +70,21 @@ async function holdOnResult(page: Page) {
 }
 
 for (const lang of ['en', 'he'] as const)
-test(`no "Continuous practice" button: the family and the key simply practise (${lang})`, async ({ page }) => {
+test(`no "Continuous practice" button: the family and the key simply practice (${lang})`, async ({ page }) => {
   {
     await page.goto(`/?unlock=all&lang=${lang}#/drills`);
     await page.locator('[data-practice-view="topic"]').click().catch(() => {});
     await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').click();
     const entry = page.locator('[data-coach-open="scales"]');
     await expect(entry).toBeVisible();
-    await expect(entry).toContainText(lang === 'en' ? 'Practise' : 'לתרגל');
+    await expect(entry).toContainText(lang === 'en' ? 'Practice' : 'לתרגל');
     await expect(page.locator('main')).not.toContainText(/Continuous practice|אימון רציף|תרגול רציף/);
     await page.locator('.screen-head :is(.icon-btn, .k-ib)').first().click();
     await page.locator('[data-practice-view="key"]').click();
     await expect(page.locator('[data-key-grid]')).toBeVisible();
     await expect(page.locator('main')).not.toContainText(/Continuous practice|אימון רציף|תרגול רציף/);
     await page.locator('[data-key-card="0"]').click();
-    await expect(page.locator('[data-key-session="0"]')).toContainText(lang === 'en' ? 'Practise' : 'לתרגל');
+    await expect(page.locator('[data-key-session="0"]')).toContainText(lang === 'en' ? 'Practice' : 'לתרגל');
     await expect(page.locator('main')).not.toContainText(/Continuous practice|אימון רציף|תרגול רציף/);
     await page.locator('[data-key-session="0"]').click();
     await expect(page.locator('[data-coach-intro]')).toBeVisible({ timeout: 20_000 });

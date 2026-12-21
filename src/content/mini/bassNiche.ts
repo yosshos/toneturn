@@ -31,7 +31,7 @@ export const LESSONS: MiniLesson[] = [
       },
       {
         say: { en: 'Second, your place against the ride cymbal. On top is a few milliseconds ahead, laid back a few behind. A good bassist chooses, and stays there.', he: 'שנית, המקום שלכם מול מצלתיית הרייד. על הקצה זה כמה אלפיות שנייה לפני, מאחור זה כמה אחרי. בסיסט טוב בוחר, ונשאר שם.' },
-        show: { text: { en: 'ahead · centre · behind', he: 'לפני · במרכז · אחרי' } },
+        show: { text: { en: 'ahead · center · behind', he: 'לפני · במרכז · אחרי' } },
       },
       {
         say: { en: 'Third, no drift. The third chorus is as fast as the first, even when the drums drop out.', he: 'שלישית, בלי לזוז. הסבב השלישי מהיר כמו הראשון, גם כשהתופים יוצאים.' },

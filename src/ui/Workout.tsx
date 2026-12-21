@@ -89,7 +89,7 @@ const W = {
     first: 'first:',
     shorter: 'Shorter',
     longer: 'Longer',
-    sheet: { key: 'Practise one key', exercise: 'One exercise through the keys', family: 'One family' },
+    sheet: { key: 'Practice one key', exercise: 'One exercise through the keys', family: 'One family' },
     close: 'Close',
     group: { major: 'major', minor: 'minor' },
     state: { working: 'Working', closed: 'Closed', due: 'Due' } as Record<Exclude<CellState, 'new'>, string>,
@@ -651,7 +651,7 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onReset, leadsTo
       </Button>
       {onElse && (
         <Button size="md" variant="ghost" className="wk-else" onClick={onElse} data-wk-else="1">
-          {lang === 'he' ? 'לתרגל משהו אחר' : 'Practise something else'}
+          {lang === 'he' ? 'לתרגל משהו אחר' : 'Practice something else'}
           <Icon k="fwd" size={16} />
         </Button>
       )}

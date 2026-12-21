@@ -38,7 +38,7 @@ const ALLOWED: Record<string, { n: number; why: string }> = {
   'src/engine/drills/guitar.ts': { n: 1, why: 'family name: lead techniques' },
   'src/engine/courseStart.ts': { n: 2, why: 'classical track promise and ladder rung name the Technique area itself (owner 2026-12-19 track entry), not the Drills container' },
   'src/engine/drills/guitarTop.ts': { n: 1, why: 'family name: speed technique' },
-  'src/engine/topicsTheoryPlay.ts': { n: 2, why: 'Hebrew for a reharmonisation device' },
+  'src/engine/topicsTheoryPlay.ts': { n: 2, why: 'Hebrew for a reharmonization device' },
   'src/i18n/strings.ts': { n: 2, why: 'the vocal-technique skill name and the voice area hint' },
   'src/ui/dev/XpGallery.tsx': { n: 2, why: 'dev sample: a level-up line for the Technique area itself (keys:technique), not the Drills container' },
   'src/ui/Workout.tsx': { n: 2, why: 'the plan note names the Technique AREA that stays in today (with reading and ear), not the Drills container' },
@@ -116,7 +116,7 @@ describe('Drills / תרגילים: the container never says Technique', () => {
 });
 
 /** The new labels, and the locale's own word for "technique" that their translation must not use. */
-const LABELS = ['Drills', 'My drills', 'Voice drills', "Today's drills", 'Key work', 'Drill', 'drills', 'Drill level', 'Other drills', 'Practise it in Drills', 'Piano drills', 'Guitar drills', 'Bass drills', 'Drum drills', 'Drills · {0} of {1} min left', 'Your playing level is set', 'Rudiments'];
+const LABELS = ['Drills', 'My drills', 'Voice drills', "Today's drills", 'Key work', 'Drill', 'drills', 'Drill level', 'Other drills', 'Practice it in Drills', 'Piano drills', 'Guitar drills', 'Bass drills', 'Drum drills', 'Drills · {0} of {1} min left', 'Your playing level is set', 'Rudiments'];
 const TECH_WORD: Record<string, RegExp> = { es: /técnica/i, pt: /técnica/i, fr: /technique/i, de: /technik/i, it: /tecnica/i, ja: /テクニック/, ko: /테크닉/, zh: /技巧|技术/ };
 
 describe('the translated catalogs follow', () => {

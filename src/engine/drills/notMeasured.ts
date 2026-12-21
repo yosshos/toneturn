@@ -23,7 +23,7 @@ export function notMeasuredLine(drill: Drill, src: 'midi' | 'mic' | undefined): 
       : { en: 'Not measured: tone (buzz, muting), time feel (laying back or pushing) and posture. Chords are checked against the chord asked for, not string by string.', he: 'לא נמדדים: הצליל (זמזום, השתקה), תחושת הזמן (מאחורי הפעמה או לפניה) ויציבה. אקורדים נבדקים מול האקורד המבוקש, לא מיתר אחר מיתר.' };
   return src === 'mic'
     ? { en: 'Not measured: tone, time feel (laying back or pushing) and posture. By microphone, inside a chord only which notes sound is heard.', he: 'לא נמדדים: הצליל, תחושת הזמן (מאחורי הפעמה או לפניה) ויציבה. במיקרופון, בתוך אקורד נשמע רק אילו צלילים מנגנים.' }
-    : { en: 'Not measured: tone colour beyond loudness, time feel (laying back or pushing) and posture.', he: 'לא נמדדים: גוון הצליל מעבר לעוצמה, תחושת הזמן (מאחורי הפעמה או לפניה) ויציבה.' };
+    : { en: 'Not measured: tone color beyond loudness, time feel (laying back or pushing) and posture.', he: 'לא נמדדים: גוון הצליל מעבר לעוצמה, תחושת הזמן (מאחורי הפעמה או לפניה) ויציבה.' };
 }
 
 /** The line for a take graded with the route's timing calibration skipped. */

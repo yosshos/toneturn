@@ -116,7 +116,7 @@ ${keyTx}`);
     await go.click();
     rule = await page.locator('select[data-rule="vocab"]').first().inputValue({ timeout: 15_000 }).catch(() => '');
   }
-  judge('L-018', [[`every key page has the lick row ("Language in the key", ${licks} licks for a learner with none practised)`, rows.includes('lang') && /lick you have played/i.test(keyTx)], ['licks listed in technique', has(/lick/i)], [`a lick practised in C only appears in F's ladder (the key session's language block): ${inF}; closed in C it offers "now improvise with it" (${offer}) with the today's-lick rule (${rule || 'none'})`, inF && offer && rule === 'todays-lick']]);
+  judge('L-018', [[`every key page has the lick row ("Language in the key", ${licks} licks for a learner with none practiced)`, rows.includes('lang') && /lick you have played/i.test(keyTx)], ['licks listed in technique', has(/lick/i)], [`a lick practiced in C only appears in F's ladder (the key session's language block): ${inF}; closed in C it offers "now improvise with it" (${offer}) with the today's-lick rule (${rule || 'none'})`, inF && offer && rule === 'todays-lick']]);
   judge('L-020, L-012, S-025', [['10ths / offset intervals', has(/10ths|tenths/i, A + keyTx)], ['register jumps', has(/register|jump/i, A + keyTx)], ['two-hand arpeggios (split / hand over hand / interlocking)', has(/hand over hand|hand-over-hand|two-hand arpeggio|interlock/i, A + keyTx)], [`key page complete (rows: ${rows.join(',')})`, rows.length >= 6]]);
   judge('L-022', [[`triad pairs covered deeply (${count(/triad pair/i)} mentions)`, count(/triad pair/i) >= 3], ['voicings / spread / voice-leading', has(/triad pair[^\n]*(spread|voic|lead)/i)]]);
   judge('L-023', [['a touch / control family (the Touch area, By topic tree)', has(/control|\bTouch\b/i, cat.hub)], ['dynamics or evenness stages', has(/dynamic|even|crescendo|legato|staccato/i)]]);
@@ -139,7 +139,7 @@ ${keyTx}`);
   judge('L-051', [['a drill creator / My drills on the Drills screen', creator], ['capture a phrase (mark up to 8 bars → My drills)', has(/phrase/i)]]);
   judge('L-052, L-054', [['Harris scale-outlining lines', has(/Harris|outlin/i)]]);
   judge('L-053', [['shells', has(/shell/i)]]);
-  judge('L-057', [['combining concepts / reharmonising standards', has(/reharm/i)]]);
+  judge('L-057', [['combining concepts / reharmonizing standards', has(/reharm/i)]]);
   judge('L-058, L-059', [['6-diminished scale', has(/6(th)?.?dim|sixth.?dim|diminished sixth/i, A + keyTx)], ['borrowed notes', has(/borrow/i)]]);
   judge('L-060', [['modulation via the common diminished chord', has(/modulat/i)]]);
   judge('L-061', [['Harris pivot', has(/pivot/i)]]);
@@ -155,7 +155,7 @@ ${keyTx}`);
     ['L-028', 'Settings → Learning → Style focus: pick only Gospel; back on Drills the Scales, Arpeggios and Cadences families must still be listed (only their frequency may change).'],
     ['L-036', 'MIDI: play an arpeggio stage through inversions with a wrong thumb crossing (thumb skipped); the result should name the crossing as a place, as a suggestion.'],
     ['L-039', 'Open the cadences / ii-V families at stages 1–3: no bar with two dominants. Pass: two-dominants-per-bar appears only at the advanced stages.'],
-    ['L-043', 'Fresh learner at level 1: advanced colour items must be closed/marked until level 4, other colours from level 2. Check Drills → Harmony colours stage badges.'],
+    ['L-043', 'Fresh learner at level 1: advanced color items must be closed/marked until level 4, other colors from level 2. Check Drills → Harmony colors stage badges.'],
     ['L-055, L-056, L-062', 'Research/process rows (Goulding, Siskind, Open Studio exercises, polychords): no single screen; review the content audit.'],
     ['L-066', 'Run the improv family over several sessions: progressions get tritone subs / extensions only after the plain forms are clean.'],
     ['L-069', 'Ear, Voice and Keys courses each list Harris material (6-dim scale, dim→dom, pivots): open each course map.'],
@@ -200,7 +200,7 @@ test('drills: settings page, key order, creator; By topic / By key; 12 keys; min
   const dHead = await page.locator('h1').first().innerText().catch(() => '');
   const dTitle = await page.locator('[data-key-page="2"]').innerText();
   const dShot = await shot(page, 'drills-keypage-D-390');
-  judge('L-063 (label)', [[`the D key page is labelled D (heading "${dHead}"; page starts "${dTitle.replace(/\s+/g, ' ').slice(0, 40)}")`, /\bD\b/.test(dHead) || /^D\b|\bD major\b/.test(dTitle)]], dShot);
+  judge('L-063 (label)', [[`the D key page is labeled D (heading "${dHead}"; page starts "${dTitle.replace(/\s+/g, ' ').slice(0, 40)}")`, /\bD\b/.test(dHead) || /^D\b|\bD major\b/.test(dTitle)]], dShot);
   // topic session: key order + lens
   await page.locator('.screen-head .icon-btn').first().click();
   await page.locator('[data-practice-view="topic"]').click();

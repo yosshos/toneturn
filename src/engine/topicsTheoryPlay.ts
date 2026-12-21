@@ -78,12 +78,12 @@ TOPIC_GEN['triad-pairs'] = {
   skill: 'modes',
   levels: [
     { en: 'Which pair for the chord?', he: 'איזה זוג לאקורד?' },
-    { en: 'Which colour? Dorian, lydian, altered', he: 'איזה צבע? דורי, לידי, אלטרד' },
+    { en: 'Which color? Dorian, lydian, altered', he: 'איזה צבע? דורי, לידי, אלטרד' },
     { en: 'Over a dominant: mixolydian, lydian dominant, altered', he: 'מעל דומיננט: מיקסולידי, לידי דומיננטי, אלטרד' },
     { en: 'Over maj7: lydian or lydian augmented', he: 'מעל maj7: לידי או לידי מוגדל' },
     { en: 'Which scale tone does the pair leave out?', he: 'איזה צליל של הסולם הזוג משמיט?' },
     // Triad pairs, deep (2026-11-16): src/engine/triadPairs.ts.
-    { en: 'Which colours does the pair add?', he: 'אילו צבעים הזוג מוסיף?' },
+    { en: 'Which colors does the pair add?', he: 'אילו צבעים הזוג מוסיף?' },
     { en: 'Which pair fits the chord? (all 12 keys)', he: 'איזה זוג מתאים לאקורד? (12 סולמות)' },
     { en: 'Play back the pair you hear', he: 'נגנו את הזוג ששמעתם' },
     { en: 'Inside, or a half step out?', he: 'בפנים, או חצי טון בחוץ?' },
@@ -119,7 +119,7 @@ TOPIC_GEN['triad-pairs'] = {
       // Levels 3–4: every choice over the same chord (a dominant / a maj7), so only the pair tells them apart.
       const under = (c: PairId) => (level === 3 ? CHORD_IVS['7'] : level === 4 ? CHORD_IVS.maj7 : CHORD_IVS[pairById(c).chord]);
       const stim = (c: PairId) => lineOver(root, under(c), pairLine(pairById(c), root));
-      return choiceQ({ ...base, ask: { en: 'Which colour?', he: 'איזה צבע?' }, names, answer: ans, choices: shuffleR(rnd, pool), stimulus: [stim(ans)], choiceStim: Object.fromEntries(pool.map((c) => [c, [stim(c)]])) });
+      return choiceQ({ ...base, ask: { en: 'Which color?', he: 'איזה צבע?' }, names, answer: ans, choices: shuffleR(rnd, pool), stimulus: [stim(ans)], choiceStim: Object.fromEntries(pool.map((c) => [c, [stim(c)]])) });
     }
     // 5: the scale tone the pair leaves out (a degree over the chord).
     const p = pickR(rnd, TRIAD_PAIRS.filter((x) => x.id !== 'lydian-aug'));
@@ -164,7 +164,7 @@ function deepPairQ(seed: number, level: number, id: string): ChoiceQuestion | Pl
     const choices = shuffleR(rnd, [ans, ...shuffleR(rnd, pool.filter((x) => x !== ans)).slice(0, 3)]);
     const names: Names = Object.fromEntries(choices.map((c) => [c.id, { en: earColour(c).join(' '), he: earColour(c).join(' ') }]));
     const stim = (c: CorePair) => lineOver(root, EAR_GROUPS[g].ivs, corePairLine(c, root));
-    return choiceQ({ ...base, ask: { en: 'Which colours does the pair add?', he: 'אילו צבעים הזוג מוסיף?' }, names, answer: ans.id, choices: choices.map((c) => c.id), stimulus: [stim(ans)], choiceStim: Object.fromEntries(choices.map((c) => [c.id, [stim(c)]])) });
+    return choiceQ({ ...base, ask: { en: 'Which colors does the pair add?', he: 'אילו צבעים הזוג מוסיף?' }, names, answer: ans.id, choices: choices.map((c) => c.id), stimulus: [stim(ans)], choiceStim: Object.fromEntries(choices.map((c) => [c.id, [stim(c)]])) });
   }
   if (level === 7) {
     // which pair for the chord: the distractors' six notes do not all lie in the chord's scale (only one answer fits)
@@ -214,7 +214,7 @@ TOPIC_GEN['pent-super'] = {
   title: { en: 'Pentatonic superimposition', he: 'פנטטוני מוסט' },
   skill: 'modes',
   levels: [
-    { en: 'Which pentatonic for the colour?', he: 'איזה פנטטוני לצבע?' },
+    { en: 'Which pentatonic for the color?', he: 'איזה פנטטוני לצבע?' },
     { en: 'Its degrees over the chord', he: 'הדרגות שלו מעל האקורד' },
     { en: 'Over maj7: inside or lydian?', he: 'מעל maj7: פנימי או לידי?' },
     { en: 'Inside, lydian, dorian or altered?', he: 'פנימי, לידי, דורי או אלטרד?' },
@@ -245,7 +245,7 @@ TOPIC_GEN['pent-super'] = {
     const pool = level === 3 ? PENTS.filter((x) => x.id === 'inside-maj' || x.id === 'lydian') : PENTS.filter((x) => x.id !== 'inside-dom');
     const p = pickR(rnd, pool);
     const names: Names = Object.fromEntries(pool.map((x) => [x.id, { en: x.colour.en.split(':')[0], he: x.colour.he.split(':')[0] }]));
-    return choiceQ({ ...base, ask: { en: 'Which colour?', he: 'איזה צבע?' }, names, answer: p.id, choices: shuffleR(rnd, pool.map((x) => x.id)), stimulus: [pentStim(p, root)], choiceStim: Object.fromEntries(pool.map((x) => [x.id, [pentStim(x, root)]])) });
+    return choiceQ({ ...base, ask: { en: 'Which color?', he: 'איזה צבע?' }, names, answer: p.id, choices: shuffleR(rnd, pool.map((x) => x.id)), stimulus: [pentStim(p, root)], choiceStim: Object.fromEntries(pool.map((x) => [x.id, [pentStim(x, root)]])) });
   },
 };
 TOPIC_TAGS['pent-super'] = (l) => (l <= 2 ? tg(['modes', 'scales', 0.6], ['improv', 'vocab', 0.4]) : tg(['modes', 'scales', 0.5], ['improv', 'vocab', 0.5]));
@@ -307,7 +307,7 @@ TOPIC_GEN.polychords = {
       const cls = domColour(u);
       const keys: ('natural' | 'lydian-dom' | 'altered')[] = ['natural', 'lydian-dom', 'altered'];
       const rep = { natural: USTS.find((x) => x.id === 'vim-dom')!, 'lydian-dom': USTS.find((x) => x.id === 'ii-dom')!, altered: USTS.find((x) => x.id === 'bvi-dom')! };
-      return choiceQ({ ...base, ask: { en: 'Which dominant colour?', he: 'איזה צבע דומיננטי?' }, names: Object.fromEntries(keys.map((k) => [k, DOM_COLOUR_NAME[k]])), answer: cls, choices: keys, stimulus: [ustStim(u, root)], choiceStim: Object.fromEntries(keys.map((k) => [k, [ustStim(rep[k], root)]])) });
+      return choiceQ({ ...base, ask: { en: 'Which dominant color?', he: 'איזה צבע דומיננטי?' }, names: Object.fromEntries(keys.map((k) => [k, DOM_COLOUR_NAME[k]])), answer: cls, choices: keys, stimulus: [ustStim(u, root)], choiceStim: Object.fromEntries(keys.map((k) => [k, [ustStim(rep[k], root)]])) });
     }
     // 5: over maj7 and m7.
     const pool = USTS.filter((u) => u.q !== '7');

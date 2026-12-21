@@ -10,7 +10,7 @@ import { clippedText, openPiece, preparePieces, seedLearner, stubMidi } from './
 // English. Checked to fail on the 12-09 header (one clamped bidi run with a nowrap catalogue).
 
 for (const lang of ['he', 'en'] as const)
-  test(`piece take header: nothing clipped, the catalogue always whole (${lang})`, async ({ page }) => {
+  test(`piece take header: nothing clipped, the catalog always whole (${lang})`, async ({ page }) => {
     test.setTimeout(600_000);
     await stubMidi(page);
     await seedLearner(page, lang);
@@ -36,7 +36,7 @@ for (const lang of ['he', 'en'] as const)
         const head = '[data-piece-practice] > .screen-head';
         // the catalogue is on screen, whole
         const cat = (await page.locator(`${head} [data-piece-cat]`).count()) ? await page.locator(`${head} [data-piece-cat]`).first().textContent() : null;
-        if (!cat?.trim()) bad.push(`${longest[i]} ${w}: no catalogue in the header`);
+        if (!cat?.trim()) bad.push(`${longest[i]} ${w}: no catalog in the header`);
         for (const c of await clippedText(page, head)) bad.push(`${longest[i]} ${w}: ${c}`);
       }
       await page.setViewportSize({ width: 390, height: 844 });

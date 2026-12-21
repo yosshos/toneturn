@@ -122,7 +122,7 @@ describe('takeSpots reads the engine', () => {
     const s = ts.spots.find((x) => x.kind === 'extra')!;
     expect(s.cls).toBe('colour');
     const line = spotLine(d, ts.spots, bpm)!;
-    expect(line.en).toMatch(/^Bar \d+: D \(9\) is colour, not in this voicing$/);
+    expect(line.en).toMatch(/^Bar \d+: D \(9\) is color, not in this voicing$/);
     expect(line.he).toMatch(/הוא צבע, לא בפריסה הזאת$/);
     // the chart drill itself allows the 9 over its C (tensions in context): no fault there, as in the grade
     const m0 = analyzeTake(d0, bpm, played);

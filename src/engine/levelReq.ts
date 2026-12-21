@@ -151,7 +151,7 @@ const ROW_CITE: Partial<Record<PianoSubId, string[]>> = {
   dynamics: ['A0-S f, p; T0-T mf', 'A1-S mf, mp, hairpins, accents', 'A2-S pp; T2-T f or p HT', 'T3-T f or p HT; offbeats [I]', 'T4-T dynamic + touch; cross-accents [I]', 'A5-S ff; T5-T', 'T6-T f / mf / p', 'T7-T cresc./dim. p–f–p', 'T8-S ff and pp, a level per hand'],
   articulation: ['R0-T, A0-S legato and staccato', 'A1-S slurs; T1-T 1 octave', 'A2-S ties', 'T3-S slurs', 'T4-T legato or staccato', 'A5-T staccato HS; portato [I]', 'A6-T legato or staccato HT', 'A7-T staccato 3rds', 'A8-T staccato 6ths; T8-S tenuto'],
   balance: ['—', 'Trinity group 1 tone and balance', 'KNOWN_EMPTY', 'Trinity G3; top [I]', 'CAL §3.6 Alberti', 'KNOWN_EMPTY', 'CAL §3.6 [I]', 'KNOWN_EMPTY', 'T8-S a level per hand'],
-  pedal: ['—', '—', '—', '—', 'T5-S, A6-S; CAL §3.8', 'T5-S', 'T6-S unmarked pedalling', 'T7-S pedalling essential', 'T8-S'],
+  pedal: ['—', '—', '—', '—', 'T5-S, A6-S; CAL §3.8', 'T5-S', 'T6-S unmarked pedaling', 'T7-S pedaling essential', 'T8-S'],
   pulse: ['A0, T0 clap the pulse', 'A1 strong beat', 'ABRSM Jazz G1–2', 'sparse click [A]; RST', 'A4-S pause; VS §10.1 [A]; RST', '1-only [A]; A5-S', 'RST; London', 'every 2 bars [A]', 'every 4 bars [A]'],
   subdivision: ['—', '—', 'A2-S', 'A3-S semiquavers, 3/8', 'A4-S 6/8; RST', 'A5-S syncopation', 'A6-S triplets, 9/8', 'A7-S tempo changes', 'T8-S duplets, triplets'],
   oddmeter: ['—', '—', '—', '—', '—', '—', 'A6-S 5/4, 5/8, 9/8', 'A7-S 7/8, 7/4', 'T8-S changing time'],

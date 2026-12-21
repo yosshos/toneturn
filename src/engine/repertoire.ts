@@ -201,7 +201,7 @@ const JAZZ: RepItem[] = [
   C('rhythm-full', 4, b('Rhythm changes: the whole AABA', 'ריתם צ׳יינג׳ס: כל ה־AABA'), [CH('rhythm-full'), PIANO('rhythm-full', 'rootless', 'charleston'), T('jazz-form', 2)]),
   C('bird-blues', 4, b('Bird blues: a ii–V in every bar', 'בלוז בירד: ii–V בכל תיבה'), [CH('bird-blues'), T('jazz-form', 3)]),
   C('ladybird', 4, b('Tritone subs and the Ladybird turnaround', 'תחליפי טריטון והטרנאראונד של Lady Bird'), [CH('ladybird'), T('turnarounds', 3)]),
-  C('giant', 4, b('Coltrane changes: three tonal centres', 'קולטריין צ׳יינג׳ס: שלושה מרכזים טונאליים'), [CH('giant-slow'), CH('giant'), T('jazz-changes', 5)]),
+  C('giant', 4, b('Coltrane changes: three tonal centers', 'קולטריין צ׳יינג׳ס: שלושה מרכזים טונאליים'), [CH('giant-slow'), CH('giant'), T('jazz-changes', 5)]),
   // AUDIT-6 §5: the advanced tier reaches past 1400 — more standards and the hardest forms, from their chord charts.
   C('tune-up', 4, b('ii–V–Is down a whole step', 'ii–V–I שיורדים בטון שלם'), [CH('tune-up'), PIANO('tune-up', 'rootless', 'charleston')]),
   C('never-another', 4, b('Back-cycling dominants over 32 bars', 'דומיננטות במעגל לאחור על 32 תיבות'), [CH('never-another'), PIANO('never-another', 'rootless', 'charleston')]),

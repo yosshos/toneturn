@@ -122,7 +122,7 @@ export function whyOf(pitches: readonly number[], notes: readonly JudgedNote[], 
     const colour = notes.filter((n) => n.cls === 'altered').map((n) => degTxt(c, n.pitch));
     if (colour.length) {
       const into = ctx.next ? ` into ${noteName(ctx.next.root)}${ctx.next.family === 'min' || ctx.next.family === 'hdim' ? ' minor' : ''}` : '';
-      out.push({ en: `${colour.join(' ')} on ${sym}: colour${into}.`, he: isoLatin(`${colour.join(' ')} על ${sym}: צבע.`) });
+      out.push({ en: `${colour.join(' ')} on ${sym}: color${into}.`, he: isoLatin(`${colour.join(' ')} על ${sym}: צבע.`) });
     }
   }
   return out;

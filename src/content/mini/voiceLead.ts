@@ -208,7 +208,7 @@ export const LESSONS: MiniLesson[] = [
         show: { notes: [55, 60, 64, 71], chord: true },
       },
       {
-        say: { en: 'That is drop 2: G, C, E, B. On the piano the low note goes to the left hand. On the guitar it fits four neighbouring strings.', he: 'זה דרופ 2: סול, דו, מי, סי. בפסנתר הצליל הנמוך עובר ליד שמאל. בגיטרה זה נכנס בארבעה מיתרים שכנים.' },
+        say: { en: 'That is drop 2: G, C, E, B. On the piano the low note goes to the left hand. On the guitar it fits four neighboring strings.', he: 'זה דרופ 2: סול, דו, מי, סי. בפסנתר הצליל הנמוך עובר ליד שמאל. בגיטרה זה נכנס בארבעה מיתרים שכנים.' },
         show: { text: { en: 'drop 2', he: 'דרופ 2' } },
       },
       {

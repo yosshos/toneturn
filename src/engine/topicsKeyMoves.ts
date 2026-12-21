@@ -128,12 +128,12 @@ const centre = (k: number): KChord[] => [
 const MOVES = [2, 10, 3, 9, 4, 8, 5, 7];
 
 TOPIC_GEN['key-centres'] = {
-  title: { en: 'Key centres', he: 'מרכזים טונליים' },
+  title: { en: 'Key centers', he: 'מרכזים טונליים' },
   skill: 'cadences',
   levels: [
     { en: 'Where to: distant keys', he: 'לאן: סולמות רחוקים' },
     { en: 'Name the new key', he: 'מה הסולם החדש?' },
-    { en: 'A tune’s key centres, in order', he: 'המרכזים הטונליים של שיר, לפי הסדר' },
+    { en: 'A tune’s key centers, in order', he: 'המרכזים הטונליים של שיר, לפי הסדר' },
   ],
   gen(seed, level, id) {
     const rnd = rng(seed);
@@ -186,7 +186,7 @@ TOPIC_GEN['key-centres'] = {
     const answer = seqOf(b, c);
     return choiceQ({
       id, topic: 'key-centres', level, seed, skill: 'cadences', difficulty: 1600,
-      ask: { en: `Three key centres, each with its ii–V–I. It starts in ${KEY_NAMES[A]}. Which order?`, he: `שלושה מרכזים טונליים, כל אחד עם ii–V–I. מתחיל ב${KEY_NAMES_HE[A]}. באיזה סדר?` },
+      ask: { en: `Three key centers, each with its ii–V–I. It starts in ${KEY_NAMES[A]}. Which order?`, he: `שלושה מרכזים טונליים, כל אחד עם ii–V–I. מתחיל ב${KEY_NAMES_HE[A]}. באיזה סדר?` },
       text: { en: `1st: ${KEY_NAMES[A]}`, he: `ראשון: ${KEY_NAMES_HE[A]}` },
       names, answer, choices: shuffleR(rnd, [...set.keys()]), stimulus: choiceStim[answer], choiceStim,
     });

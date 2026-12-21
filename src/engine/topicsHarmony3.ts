@@ -199,7 +199,7 @@ TOPIC_GEN['modal-cadence'] = {
   levels: [
     { en: 'Which cadence?', he: 'איזו קדנצה?' },
     { en: 'Which mode? A vamp of chords', he: 'איזה מודוס? וואמפ של אקורדים' },
-    { en: 'Which mode? Sevenths and colours', he: 'איזה מודוס? ספטאקורדים וצבעים' },
+    { en: 'Which mode? Sevenths and colors', he: 'איזה מודוס? ספטאקורדים וצבעים' },
   ],
   gen(seed, level, id) {
     const rnd = rng(seed);
@@ -257,7 +257,7 @@ const BORROW3: Record<string, { c: JL; n: ReturnType<typeof nm> }> = {
 };
 
 TOPIC_GEN['borrowed-ext'] = {
-  title: { en: 'Borrowed chords in jazz colours', he: 'אקורדים שאולים בצבעי ג׳אז' },
+  title: { en: 'Borrowed chords in jazz colors', he: 'אקורדים שאולים בצבעי ג׳אז' },
   skill: 'cadences',
   levels: [
     { en: 'Which borrowed chord?', he: 'איזה אקורד שאול?' },
@@ -393,7 +393,7 @@ TOPIC_GEN['jazz-dictation'] = {
     { en: 'Secondary ii–Vs', he: 'ii–V משניים' },
     { en: 'Tritone substitutes', he: 'תחליפי טריטון' },
     { en: 'The backdoor', he: 'הדלת האחורית' },
-    { en: 'The dominant’s colour', he: 'הצבע של הדומיננט' },
+    { en: 'The dominant’s color', he: 'הצבע של הדומיננט' },
     { en: 'A walking bass line', he: 'קו בס מהלך' },
     // The audit's Ear list E1 (zoom-out A 2026-12-01): the walking line written note by note (a written format: never
     // in a promotion round, earTier.ts).

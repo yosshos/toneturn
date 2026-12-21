@@ -107,7 +107,7 @@ export function AlertCards({ alerts, lang, who, itemName = (id) => id }: { alert
             <div key={i} className="pt-multiple" data-alert="few-days">
               <span className="pt-mname">
                 <i style={{ background: areaColor('time', dark ? 'dark' : 'light') }} />
-                {he ? `התאמנ/ה ${countNoun(a.days, 'ימים', 'he')} מתוך ${a.of}` : `Practised ${countNoun(a.days, 'days', 'en')} out of ${a.of}`}
+                {he ? `התאמנ/ה ${countNoun(a.days, 'ימים', 'he')} מתוך ${a.of}` : `Practiced ${countNoun(a.days, 'days', 'en')} out of ${a.of}`}
               </span>
               <SmallLine pts={a.pts} color={areaColor('time', dark ? 'dark' : 'light')} name={he ? 'דקות ביום' : 'Minutes a day'} lang={lang} lo={0} />
             </div>

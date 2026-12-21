@@ -72,8 +72,8 @@ const PATTERN: Record<string, { en: string; he: string }> = {
   'stride-tenth': { en: 'stride with 10ths', he: 'סטרייד עם עשיריות' },
   'stride-broken': { en: 'stride, broken 10ths', he: 'סטרייד, עשיריות שבורות' },
   'hm-triad': { en: 'triads under the melody', he: 'משולשים מתחת למנגינה' },
-  'tn-rh1': { en: 'a reharmonised chorus', he: 'פזמון בהרמוניה מחודשת' },
-  'tn-rh2': { en: 'a reharmonised chorus', he: 'פזמון בהרמוניה מחודשת' },
+  'tn-rh1': { en: 'a reharmonized chorus', he: 'פזמון בהרמוניה מחודשת' },
+  'tn-rh2': { en: 'a reharmonized chorus', he: 'פזמון בהרמוניה מחודשת' },
 };
 const VOICING: Record<string, { en: string; he: string }> = {
   root: { en: 'LH root, RH the chord', he: 'שורש ביד שמאל, האקורד ביד ימין' },
@@ -503,7 +503,7 @@ export function TunePage({ lang, record, ctx, inPane, onBack }: { lang: Lang; re
   const youLine = v.you !== null ? <p className="line tp-you">{T(lang, `Jazz · your level ${v.you}`, `ג׳אז · הרמה שלכם ${v.you}`)}</p> : null;
   const goBtn = picking ? (
     <button type="button" className="btn tp-go" onClick={start} disabled={!v.sel} data-tune-go={v.takeRole}>
-      <span>{v.sel ? T(lang, <>Practise {A(roleName(v.takeRole, lang))} in {keyWord(v.sel, lang)}</>, <>לתרגל {A(roleName(v.takeRole, lang))} {inKey(v.sel, lang)}</>) : T(lang, <>Practise {A(roleName(v.takeRole, lang))}</>, <>לתרגל {A(roleName(v.takeRole, lang))}</>)}</span>
+      <span>{v.sel ? T(lang, <>Practice {A(roleName(v.takeRole, lang))} in {keyWord(v.sel, lang)}</>, <>לתרגל {A(roleName(v.takeRole, lang))} {inKey(v.sel, lang)}</>) : T(lang, <>Practice {A(roleName(v.takeRole, lang))}</>, <>לתרגל {A(roleName(v.takeRole, lang))}</>)}</span>
     </button>
   ) : below ? (
     <>
@@ -511,13 +511,13 @@ export function TunePage({ lang, record, ctx, inPane, onBack }: { lang: Lang; re
         <span>{T(lang, `Play at Level ${v.you}`, `לנגן ברמה ${v.you}`)}</span>
       </button>
       <button type="button" className="lnk" onClick={() => (setAt(v.below!.own), setPicking(true))} data-tune-practise-at={v.below!.own}>
-        <u>{T(lang, `Practise at Level ${v.below!.own}`, `לתרגל ברמה ${v.below!.own}`)}</u>
+        <u>{T(lang, `Practice at Level ${v.below!.own}`, `לתרגל ברמה ${v.below!.own}`)}</u>
         <small>{T(lang, `Easier. Counts only for Level ${v.below!.own} and below.`, `קל יותר. נספר רק עד רמה ${v.below!.own}.`)}</small>
       </button>
     </>
   ) : (
     <button type="button" className="btn tp-go" onClick={() => setPicking(true)} data-tune-go={v.takeRole}>
-      <span>{T(lang, <>Practise {A(roleName(v.takeRole, lang))}</>, <>לתרגל {A(roleName(v.takeRole, lang))}</>)}</span>
+      <span>{T(lang, <>Practice {A(roleName(v.takeRole, lang))}</>, <>לתרגל {A(roleName(v.takeRole, lang))}</>)}</span>
     </button>
   );
   return (

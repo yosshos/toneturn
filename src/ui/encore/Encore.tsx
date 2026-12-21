@@ -836,10 +836,10 @@ function TrimInner({ lang, head, take, from, to, step, settings, onSave }: { lan
       </div>
       <div className="enc-card col enc-q">
         <div className="row">
-          <b className="t2 grow">{he ? 'קוונטיזציה' : 'Quantise'}</b>
+          <b className="t2 grow">{he ? 'קוונטיזציה' : 'Quantize'}</b>
           <small className="tiny">{he ? 'מדויק ← → טבעי' : 'tight ← → natural'}</small>
         </div>
-        <Seg<QuantMode> value={s.quant} label={he ? 'קוונטיזציה' : 'Quantise'} onChange={(q) => setS({ ...s, quant: q })} options={[{ k: 'grid', t: he ? 'רשת' : 'Grid' }, { k: 'swing', t: he ? 'סווינג' : 'Swing' }, { k: 'played', t: he ? 'כמו שניגנתי' : 'As played' }]} />
+        <Seg<QuantMode> value={s.quant} label={he ? 'קוונטיזציה' : 'Quantize'} onChange={(q) => setS({ ...s, quant: q })} options={[{ k: 'grid', t: he ? 'רשת' : 'Grid' }, { k: 'swing', t: he ? 'סווינג' : 'Swing' }, { k: 'played', t: he ? 'כמו שניגנתי' : 'As played' }]} />
         {hands.lh.length > 0 || s.split === -1 ? (
           <Seg<'auto' | 'one'> value={s.split === -1 ? 'one' : 'auto'} label={he ? 'ידיים' : 'Hands'} onChange={(v) => setS({ ...s, split: v === 'one' ? -1 : null })} options={[{ k: 'auto', t: he ? 'שתי ידיים' : 'Two hands' }, { k: 'one', t: he ? 'יד אחת' : 'One hand' }]} />
         ) : null}

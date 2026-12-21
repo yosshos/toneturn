@@ -206,7 +206,7 @@ export const LESSONS: MiniLesson[] = [
     ],
     more: [
       {
-        say: { en: 'Why the staff and not only TAB? Charts, big-band parts and theatre books are written on the staff. Reading lets you play a new part right the first time.', he: 'למה חמשה ולא רק טאבים? צ׳ארטים, תפקידים לביג בנד וספרי תיאטרון כתובים על החמשה. קריאה מאפשרת לנגן תפקיד חדש נכון כבר בפעם הראשונה.' },
+        say: { en: 'Why the staff and not only TAB? Charts, big-band parts and theater books are written on the staff. Reading lets you play a new part right the first time.', he: 'למה חמשה ולא רק טאבים? צ׳ארטים, תפקידים לביג בנד וספרי תיאטרון כתובים על החמשה. קריאה מאפשרת לנגן תפקיד חדש נכון כבר בפעם הראשונה.' },
         play: [notes([33, 36, 38, 40, 43, 40, 38, 36], 0.35)],
       },
       {

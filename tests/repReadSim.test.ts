@@ -95,7 +95,7 @@ function report() {
   const ea = of('easy-agile');
   lines.push(`easy-agile: rep levels ${JSON.stringify(count(ea.map((r) => r.rep)))}; bar missing 'character' ${ea.filter((r) => r.missing?.includes('character')).length}/${ea.length}; transfer cells mean ${f2(mean(ea.map((r) => r.xferCells ?? 0)))}; other areas ranked ${ea.filter((r) => Object.values(r.otherAreas ?? {}).some((x) => x !== null)).length}/${ea.length} ${JSON.stringify(ea[0]?.otherAreas ?? {})}`);
   const mem = of('memoriser');
-  lines.push(`memoriser: reading levels ${JSON.stringify(count(mem.map((r) => r.read)))} (reads/learner ${f2(mean(mem.map((r) => r.reads)))})`);
+  lines.push(`memorizer: reading levels ${JSON.stringify(count(mem.map((r) => r.read)))} (reads/learner ${f2(mean(mem.map((r) => r.reads)))})`);
   const rd = of('reader');
   lines.push(`reader: reading levels ${JSON.stringify(count(rd.map((r) => r.read)))}, repertoire levels ${JSON.stringify(count(rd.map((r) => r.rep)))}`);
   const dz = of('dose-only');

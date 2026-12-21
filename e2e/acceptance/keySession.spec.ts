@@ -82,7 +82,7 @@ test('key session C major: eight hands-free takes, stop, resume @pacing', async 
   const firstContrary = items.findIndex((x) => x.includes('contrary'));
   const firstHarm = items.findIndex((x) => /3rds|thirds|triad|7th|harm|:b-/i.test(x) && !x.startsWith('scales:scale'));
   judge('L-003, S-001, S-002, S-003', [
-    [`the session walks the scale stages before anything harmonised (items: ${items.join(' > ')})`, firstHarm === -1 || firstHarm > firstContrary],
+    [`the session walks the scale stages before anything harmonized (items: ${items.join(' > ')})`, firstHarm === -1 || firstHarm > firstContrary],
     ['two octaves come before contrary motion', items.findIndex((x) => /o2/.test(x)) !== -1 && (firstContrary === -1 || items.findIndex((x) => /o2/.test(x)) < firstContrary)],
     [`a fresh learner starts on one hand (A-1 RH) or the announced level check; first take: ${items[0]} ("${intro.split('\n').slice(2, 4).join(' ')}")`, /:R:|:RL:/.test(items[0])],
   ]);

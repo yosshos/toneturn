@@ -241,8 +241,8 @@ describe('tv-z2-day-cap', () => {
   });
   it('the rhythm line: gap only when ≥ 1, the no-practice fallbacks', () => {
     const days = ['2026-12-05', '2026-12-04', '2026-12-01'].map((day) => ({ day, practised: true, minutes: 10 }));
-    expect(rhythmLine(days, TODAY, '2026-10-01', null, 'en')).toBe('Practised on 3 of the last 14 days · longest gap 2 days');
-    expect(rhythmLine(days.slice(0, 2), TODAY, '2026-10-01', null, 'en')).toBe('Practised on 2 of the last 14 days');
+    expect(rhythmLine(days, TODAY, '2026-10-01', null, 'en')).toBe('Practiced on 3 of the last 14 days · longest gap 2 days');
+    expect(rhythmLine(days.slice(0, 2), TODAY, '2026-10-01', null, 'en')).toBe('Practiced on 2 of the last 14 days');
     expect(rhythmLine([], TODAY, '2026-12-01', null, 'he')).toBe('אין אימון מאז ההצטרפות');
     expect(rhythmLine([], TODAY, '2026-10-01', null, 'en', '2026-11-24')).toBe('No practice since Tue 24.11');
   });

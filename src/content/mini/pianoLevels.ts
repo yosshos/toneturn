@@ -74,7 +74,7 @@ export const LESSONS: MiniLesson[] = [
     ],
     more: [
       {
-        say: { en: 'Built from the natural minor scale, it leaves out the 2 and the flat 6, the two notes a half step from their neighbours.', he: 'הוא נבנה מהמינור הטבעי ומשמיט את ה־2 ואת ה־6 במול, שני הצלילים שבמרחק חצי טון משכניהם.' },
+        say: { en: 'Built from the natural minor scale, it leaves out the 2 and the flat 6, the two notes a half step from their neighbors.', he: 'הוא נבנה מהמינור הטבעי ומשמיט את ה־2 ואת ה־6 במול, שני הצלילים שבמרחק חצי טון משכניהם.' },
         play: [notes([57, 59, 60, 62, 64, 65, 67, 69], 0.22)],
         show: { notes: [57, 59, 60, 62, 64, 65, 67, 69], text: { en: 'natural minor without 2 and ♭6', he: 'מינור טבעי בלי 2 ובלי ♭6' } },
       },
@@ -139,7 +139,7 @@ export const LESSONS: MiniLesson[] = [
     ],
     more: [
       {
-        say: { en: 'The 2 is the 9th of the chord. It is the one note of the four outside the triad, so it adds colour without leaving the chord.', he: 'ה־2 הוא הנונה של האקורד. זה הצליל היחיד מהארבעה שמחוץ למשולש, אז הוא מוסיף צבע בלי לעזוב את האקורד.' },
+        say: { en: 'The 2 is the 9th of the chord. It is the one note of the four outside the triad, so it adds color without leaving the chord.', he: 'ה־2 הוא הנונה של האקורד. זה הצליל היחיד מהארבעה שמחוץ למשולש, אז הוא מוסיף צבע בלי לעזוב את האקורד.' },
         play: [chord([48, 60, 64, 67], 1), rest(0.2), notes(C1235, 0.3)],
         show: { notes: [60, 62, 64, 67], chord: true, text: { en: '2 = 9', he: '2 = 9' } },
       },
@@ -160,7 +160,7 @@ export const LESSONS: MiniLesson[] = [
         say: { en: 'A common mistake is starting every cell from the same low root, which makes big leaps and late changes. Take the nearest root instead.', he: 'טעות נפוצה היא להתחיל כל תא מאותו שורש נמוך, מה שיוצר קפיצות גדולות והחלפות מאוחרות. לוקחים במקום זה את השורש הקרוב.' },
       },
       {
-        say: { en: 'Practise each order slowly first, in time, then raise the tempo step by step. Over the minor chord only the 3rd changes, so keep the hand shape and lower one finger.', he: 'מתרגלים כל סדר קודם לאט, בזמן, ואז מעלים את הטמפו בהדרגה. מעל האקורד המינורי משתנה רק הטרצה, אז שומרים על צורת היד ומורידים אצבע אחת.' },
+        say: { en: 'Practice each order slowly first, in time, then raise the tempo step by step. Over the minor chord only the 3rd changes, so keep the hand shape and lower one finger.', he: 'מתרגלים כל סדר קודם לאט, בזמן, ואז מעלים את הטמפו בהדרגה. מעל האקורד המינורי משתנה רק הטרצה, אז שומרים על צורת היד ומורידים אצבע אחת.' },
       },
       {
         say: { en: 'These drills follow the 1-2-3-5 practice in Jerry Bergonzi’s Melodic Structures. Recap: one cell, every order, every key, the nearest root.', he: 'התרגילים האלה הולכים לפי תרגול ה־1-2-3-5 בספר Melodic Structures של ג׳רי ברגונזי. סיכום: תא אחד, כל סדר, כל סולם, השורש הקרוב.' },

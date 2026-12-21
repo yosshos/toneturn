@@ -285,10 +285,10 @@ const CHAINS: Record<string, { ch: Ch[]; n: ReturnType<typeof nm> }>[] = [
   },
   {
     // Coltrane cycles: the answer is the key centres; each centre is reached by its own V7
-    down: { ch: [[0, 'maj7', 2], [3, 'dom7', 2], [8, 'maj7', 2], [11, 'dom7', 2], [4, 'maj7', 2], [7, 'dom7', 2], [0, 'maj7', 4]], n: nm('Centres down in major 3rds (I–♭VI–III)', 'מרכזים יורדים בטרצות גדולות (I–♭VI–III)', 'down major thirds', 'giant steps') },
-    up: { ch: [[0, 'maj7', 2], [11, 'dom7', 2], [4, 'maj7', 2], [3, 'dom7', 2], [8, 'maj7', 2], [7, 'dom7', 2], [0, 'maj7', 4]], n: nm('Centres up in major 3rds (I–III–♭VI)', 'מרכזים עולים בטרצות גדולות (I–III–♭VI)', 'up major thirds', 'countdown') },
-    min3: { ch: [[0, 'maj7', 2], [4, 'dom7', 2], [9, 'maj7', 2], [1, 'dom7', 2], [6, 'maj7', 2], [7, 'dom7', 2], [0, 'maj7', 4]], n: nm('Centres down in minor 3rds (I–VI–♯IV)', 'מרכזים יורדים בטרצות קטנות (I–VI–♯IV)', 'minor thirds') },
-    whole: { ch: [[0, 'maj7', 2], [5, 'dom7', 2], [10, 'maj7', 2], [3, 'dom7', 2], [8, 'maj7', 2], [7, 'dom7', 2], [0, 'maj7', 4]], n: nm('Centres down in whole steps (I–♭VII–♭VI)', 'מרכזים יורדים בטונים (I–♭VII–♭VI)', 'whole steps') },
+    down: { ch: [[0, 'maj7', 2], [3, 'dom7', 2], [8, 'maj7', 2], [11, 'dom7', 2], [4, 'maj7', 2], [7, 'dom7', 2], [0, 'maj7', 4]], n: nm('Centers down in major 3rds (I–♭VI–III)', 'מרכזים יורדים בטרצות גדולות (I–♭VI–III)', 'down major thirds', 'giant steps') },
+    up: { ch: [[0, 'maj7', 2], [11, 'dom7', 2], [4, 'maj7', 2], [3, 'dom7', 2], [8, 'maj7', 2], [7, 'dom7', 2], [0, 'maj7', 4]], n: nm('Centers up in major 3rds (I–III–♭VI)', 'מרכזים עולים בטרצות גדולות (I–III–♭VI)', 'up major thirds', 'countdown') },
+    min3: { ch: [[0, 'maj7', 2], [4, 'dom7', 2], [9, 'maj7', 2], [1, 'dom7', 2], [6, 'maj7', 2], [7, 'dom7', 2], [0, 'maj7', 4]], n: nm('Centers down in minor 3rds (I–VI–♯IV)', 'מרכזים יורדים בטרצות קטנות (I–VI–♯IV)', 'minor thirds') },
+    whole: { ch: [[0, 'maj7', 2], [5, 'dom7', 2], [10, 'maj7', 2], [3, 'dom7', 2], [8, 'maj7', 2], [7, 'dom7', 2], [0, 'maj7', 4]], n: nm('Centers down in whole steps (I–♭VII–♭VI)', 'מרכזים יורדים בטונים (I–♭VII–♭VI)', 'whole steps') },
   },
 ];
 TOPIC_GEN['jazz-chains'] = {
@@ -297,7 +297,7 @@ TOPIC_GEN['jazz-chains'] = {
   levels: [
     { en: 'ii–V, backdoor, tritone sub or minor?', he: 'ii–V, דלת אחורית, תחליף טריטון או מינורי?' },
     { en: 'ii–V chains: which way do they move?', he: 'שרשראות ii–V: לאן הן זזות?' },
-    { en: 'Coltrane cycles: name the key centres', he: 'מעגלי קולטריין: מה המרכזים הטונליים?' },
+    { en: 'Coltrane cycles: name the key centers', he: 'מעגלי קולטריין: מה המרכזים הטונליים?' },
   ],
   gen(seed, level, id) {
     const rnd = rng(seed);
@@ -312,7 +312,7 @@ TOPIC_GEN['jazz-chains'] = {
     for (const k of choices) names[k] = set[k].n;
     return choiceQ({
       id, topic: 'jazz-chains', level: lv, seed, skill: 'cadences', difficulty: [1440, 1540, 1660][lv - 1],
-      ask: lv === 3 ? { en: 'Which key centres?', he: 'אילו מרכזים טונליים?' } : { en: 'What are the changes?', he: 'מה המהלך?' },
+      ask: lv === 3 ? { en: 'Which key centers?', he: 'אילו מרכזים טונליים?' } : { en: 'What are the changes?', he: 'מה המהלך?' },
       names, answer: ans, choices, stimulus: [jazzProgStim(key, set[ans].ch, bpm)], choiceStim: Object.fromEntries(choices.map((k) => [k, [jazzProgStim(key, set[k].ch, bpm)]])),
     });
   },

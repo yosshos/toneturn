@@ -253,7 +253,7 @@ function genMeter(s: DrillSpec): Drill {
     n.add(b0, len, [{ p: deg(T - 12, c === 3 ? -4 : c === 4 ? -3 : 0, ints), hand: 'L' }]);
     at += len;
   });
-  const drill = done(s, n, title(`changing metres (${plan.join(' · ')})`, `משקלים מתחלפים (⁦${plan.join(' · ')}⁩)`, s), {});
+  const drill = done(s, n, title(`changing meters (${plan.join(' · ')})`, `משקלים מתחלפים (⁦${plan.join(' · ')}⁩)`, s), {});
   return withBarPlan({ ...drill, meter: lens[0] }, plan);
 }
 

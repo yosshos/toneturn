@@ -63,7 +63,7 @@ const latinLeft = (page: Page) =>
   });
 
 for (const lang of ['he', 'en'] as const) {
-  test(`Improvise opens on the scale rotation: the lead sheet in colour, tags, the next chip, one screen (${lang})`, async ({ page }) => {
+  test(`Improvise opens on the scale rotation: the lead sheet in color, tags, the next chip, one screen (${lang})`, async ({ page }) => {
     await seed(page, lang, { rotationTier: 2 });
     await page.goto(`/?unlock=all&lang=${lang}#/improv`);
     await expect(page.locator('[data-improv-studio]')).toBeVisible();

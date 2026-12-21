@@ -588,7 +588,7 @@ export function PathView2({
             {isCur && <small className="node-go">{studioText(lang).goPill}</small>}
             {isCur && x.probe && <small className="node-tag">{tx.probe}</small>}
             {st === 'quick' && <small className="node-tag">{tx.quick}</small>}
-            {st === 'placed' && placedQuick.has(x.step.id) && <small className="node-tag" data-placed-action={placedQuick.get(x.step.id) ? 'quick' : 'practise'}>{placedQuick.get(x.step.id) ? tx.quick : lang === 'he' ? 'תרגול' : 'Practise'}</small>}
+            {st === 'placed' && placedQuick.has(x.step.id) && <small className="node-tag" data-placed-action={placedQuick.get(x.step.id) ? 'quick' : 'practise'}>{placedQuick.get(x.step.id) ? tx.quick : lang === 'he' ? 'תרגול' : 'Practice'}</small>}
             {x.step.bonus && st !== 'done' && st !== 'mastered' && <small className="node-tag" data-bonus="1">{tx.bonus}</small>}
             {(st === 'refresh' || x.fade) && <small className="node-tag">{tx.refresh}</small>}
             {opened && stepsInWorkout().has(x.step.id) && <small className="node-tag node-inwk" data-in-workout="1">{lang === 'he' ? 'באימון' : 'in workout'}</small>}
@@ -963,7 +963,7 @@ function MissingSheet({ x, unit, ctx, lang, title, onClose, onPractice, onFull }
           </button>
           {onFull && (
             <button className="btn ghost" data-step-full="1" onClick={onFull}>
-              {lang === 'he' ? 'להמשיך לתרגל עכשיו' : 'Keep practising now'}
+              {lang === 'he' ? 'להמשיך לתרגל עכשיו' : 'Keep practicing now'}
             </button>
           )}
         </div>

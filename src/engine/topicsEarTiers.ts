@@ -86,7 +86,7 @@ const ODD_LEVELS: (Bi & { difficulty: number })[] = [
 const QUAL_NAME: Record<Qual, Bi> = { maj: qualityWord('maj'), min: qualityWord('min'), dim: qualityWord('dim') };
 
 TOPIC_GEN['odd-chord'] = {
-  title: { en: 'Odd one out: chord colours', he: 'יוצא הדופן: צבעי אקורדים' },
+  title: { en: 'Odd one out: chord colors', he: 'יוצא הדופן: צבעי אקורדים' },
   skill: 'chords',
   levels: ODD_LEVELS.map(({ en, he }) => ({ en, he })),
   gen(seed, level, id) {

@@ -234,7 +234,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'close · drop 2 · drop 3', he: 'צמוד · דרופ 2 · דרופ 3' } },
       },
       {
-        say: { en: 'On the guitar each drop lives on a string set: drop 2 on four neighbouring strings, drop 3 with a string skipped under the top three.', he: 'בגיטרה כל דרופ גר על קבוצת מיתרים: דרופ 2 על ארבעה מיתרים שכנים, דרופ 3 עם מיתר מדולג מתחת לשלושה העליונים.' },
+        say: { en: 'On the guitar each drop lives on a string set: drop 2 on four neighboring strings, drop 3 with a string skipped under the top three.', he: 'בגיטרה כל דרופ גר על קבוצת מיתרים: דרופ 2 על ארבעה מיתרים שכנים, דרופ 3 עם מיתר מדולג מתחת לשלושה העליונים.' },
       },
     ],
     more: [
@@ -243,7 +243,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([62, 65, 69, 72], 0.5), chord([64, 67, 71, 74], 0.5), chord([65, 69, 72, 76], 0.5), chord([67, 71, 74, 77], 0.7)],
       },
       {
-        say: { en: 'Harmonic and melodic minor bring their own colours: an augmented triad on the 3rd, a diminished 7th on the 7th, a dominant on the 4th of melodic minor.', he: 'מינור הרמוני ומלודי מביאים צבעים משלהם: משולש מוגדל על הדרגה השלישית, מוקטן על השביעית, דומיננט על הרביעית של המינור המלודי.' },
+        say: { en: 'Harmonic and melodic minor bring their own colors: an augmented triad on the 3rd, a diminished 7th on the 7th, a dominant on the 4th of melodic minor.', he: 'מינור הרמוני ומלודי מביאים צבעים משלהם: משולש מוגדל על הדרגה השלישית, מוקטן על השביעית, דומיננט על הרביעית של המינור המלודי.' },
         play: [chord([63, 67, 71], 0.6), chord([59, 62, 65, 68], 0.6), chord([65, 69, 72, 75], 0.7)],
       },
       {

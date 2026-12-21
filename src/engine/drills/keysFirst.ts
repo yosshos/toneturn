@@ -473,7 +473,7 @@ export function keysReadFamily(): FamilyDef {
       // AUDIT-7 #4: grades 7–8 and the RSL quick study (keysRead2.ts), 1450–1800 on the path.
       L(11, 'Four voices: a chorale texture', 'ארבעה קולות: מרקם של כוראל', four('kr-four', ['RL', 'RL', 'RL', 'RL']), all12([0, 7, 5]), [50, 76]),
       L(12, 'Written-out ornaments: mordents, turns, a trill', 'קישוטים כתובים: מורדנטים, גרופטו, טריל', four('kr-orn', ['RL', 'RL', 'RL', 'RL']), all12([7, 2, 0]), [44, 72]),
-      L(13, 'Changing metres: 4/4, 3/4 and 2/4', 'משקלים מתחלפים: 4/4, 3/4 ו־2/4', four('kr-meter', ['RL', 'RL', 'RL', 'RL']), all12([0, 5, 7]), [56, 92]),
+      L(13, 'Changing meters: 4/4, 3/4 and 2/4', 'משקלים מתחלפים: 4/4, 3/4 ו־2/4', four('kr-meter', ['RL', 'RL', 'RL', 'RL']), all12([0, 5, 7]), [56, 92]),
       L(14, 'A lead sheet with band hits', 'דף אקורדים עם מכות להקה', [0, 1, 2].map((o) => sp('kr-lead', 'RL', o)), all12([5, 10, 0]), [60, 100]),
       L(15, 'Quick study: any key, a 30-second look', 'לימוד מהיר: כל סולם, הצצה של 30 שניות', [sp('kr-quick2', 'RL', 0), sp('kr-quick2', 'RL', 1), sp('kr-quick2', 'RL', 2, { minor: true }), sp('kr-quick2', 'RL', 3, { minor: true })], all12([2, 10, 4, 8]), [56, 96]),
     ],

@@ -73,7 +73,7 @@ function vlGoal(it: VLItem, tuning?: string): VLGoal {
     ...(it.strings ? { strings: [it.strings], tuning: tuning ?? 'standard' } : {}),
   };
   const all = candidates(it.chords[0], base);
-  if (!all.length) throw new Error(`colour drill: no first voicing for ${it.title.en}`);
+  if (!all.length) throw new Error(`color drill: no first voicing for ${it.title.en}`);
   const aim = it.aim ?? (it.lo + it.hi) / 2;
   const score = (v: number[]): number => {
     if (it.strings) {
@@ -604,10 +604,10 @@ function genColorReharm(s: DrillSpec): Drill {
       // maj7♯5 as a tonic colour (C.9 L3): Cmaj7 – Cmaj7♯5 (E/C: E G♯ B over C) – C6 – Cmaj7♯5; op 1 ii–V into it.
       const bars: Bar[] = op === 1 ? [[2, 'm7', 2], [7, '7', 2], [0, 'maj7#5', 4], [0, 'maj7', 4]] : [[0, 'maj7', 4], [0, 'maj7#5', 4], [0, '6', 4], [0, 'maj7#5', 4], [0, 'maj7', 4]];
       const ccs = progCC(key, bars, 'root').map((c) => (c.q === 'maj7#5' ? { ...c, name: spellHeld(c.root, 'maj7#5', c.root + 8, fl)!.sym } : c));
-      return comp(s, ccs, { title: t(`maj7♯5 as a tonic colour in ${kn}: ${ccs.map((c) => c.name).join(' – ')}`, `maj7♯5 כצבע טוניקה ב־${kn}: ${ccs.map((c) => c.name).join(' – ')}`), keySig: SIG[key] });
+      return comp(s, ccs, { title: t(`maj7♯5 as a tonic color in ${kn}: ${ccs.map((c) => c.name).join(' – ')}`, `maj7♯5 כצבע טוניקה ב־${kn}: ${ccs.map((c) => c.name).join(' – ')}`), keySig: SIG[key] });
     }
   }
-  throw new Error(`Unknown colour reharm kind ${s.kind}`);
+  throw new Error(`Unknown color reharm kind ${s.kind}`);
 }
 
 // ───────────────────────────── k-organ: organ comping (Goldings) ─────────────────────────────
@@ -815,7 +815,7 @@ export const RH_ROWS: Row[] = [
   { kind: 'rh-modern', ops: [0, 1], rating: 1660, en: 'Non-functional sus and maj7 sequences', he: 'רצפי סאס ו־maj7 לא פונקציונליים' },
   { kind: 'rh-mi', ops: [7], rating: 1700, en: 'Borrowing in minor: Dorian IV7, the Picardy third', he: 'השאלה במינור: IV7 דורי, הטרצה הפיקרדית' },
   { kind: 'rh-slip', ops: [0], rating: 1710, en: 'Side-slip comping on a dorian vamp', he: 'ליווי בהחלקה הצידה על וואמפ דורי', tempo: [80, 140] },
-  { kind: 'rh-maj7s5', ops: [0, 1], rating: 1750, en: 'maj7♯5: the lydian-augmented tonic colour', he: 'maj7♯5: צבע הטוניקה הלידי־מוגדל' },
+  { kind: 'rh-maj7s5', ops: [0, 1], rating: 1750, en: 'maj7♯5: the lydian-augmented tonic color', he: 'maj7♯5: צבע הטוניקה הלידי־מוגדל' },
   // AUDIT-DEPTH-3 #2 L1–L2: each device under one held melody note, then under a moving melody (the guide-tone line).
   { kind: 'rh-dev', ops: [0, 2, 4, 6, 8], rating: 1350, en: 'Each reharm device under one held melody note', he: 'כל תחבולת הרמון מתחת לצליל מנגינה מוחזק' },
   { kind: 'rh-dev', ops: [1, 3, 5, 7, 9], rating: 1420, en: 'Each device in a ii–V–I, the melody on top', he: 'כל תחבולה ב־ii–V–I, המנגינה למעלה' },
@@ -1255,7 +1255,7 @@ export function guitarCtoneFamily(LT: LTFn, fam: GFamFn): GuitarFamilyDef {
   return fam('g-ctone', 'One note, many chords on guitar', 'צליל אחד, הרבה אקורדים בגיטרה', ['jazz'], gFam('g-ctone', GCT_ROWS, LT));
 }
 export function guitarColorFamily(LT: LTFn, fam: GFamFn): GuitarFamilyDef {
-  return fam('g-color', 'Colour harmony on guitar', 'הרמוניית צבע בגיטרה', ['jazz'], gFam('g-color', GCOL_ROWS, LT));
+  return fam('g-color', 'Color harmony on guitar', 'הרמוניית צבע בגיטרה', ['jazz'], gFam('g-color', GCOL_ROWS, LT));
 }
 
 // ───────────────────────────── bass: b-counter ─────────────────────────────

@@ -86,7 +86,7 @@ export const LESSONS: MiniLesson[] = [
     emoji: '♭',
     title: { en: 'Modal cadences and vamps', he: 'קדנצות מודאליות ווואמפים' },
     takeaway: {
-      en: 'A mode’s colour note makes the cadence: ♭VII–I Mixolydian, IV–i Dorian, ♭II–i Phrygian — no leading note, unlike V–I. A vamp’s chords name the mode: I–II Lydian, I–♭VII Mixolydian, i–IV Dorian, i–♭II Phrygian, i–♭VI–♭VII Aeolian.',
+      en: 'A mode’s color note makes the cadence: ♭VII–I Mixolydian, IV–i Dorian, ♭II–i Phrygian — no leading note, unlike V–I. A vamp’s chords name the mode: I–II Lydian, I–♭VII Mixolydian, i–IV Dorian, i–♭II Phrygian, i–♭VI–♭VII Aeolian.',
       he: 'צליל הצבע של המודוס יוצר את הקדנצה: ♭VII–I מיקסולידי, ‏IV–i דורי, ‏♭II–i פריגי — בלי צליל מוביל, בניגוד ל־V–I. האקורדים של וואמפ קובעים את המודוס: I–II לידי, ‏I–♭VII מיקסולידי, ‏i–IV דורי, ‏i–♭II פריגי, ‏i–♭VI–♭VII איאולי.',
     },
     steps: [
@@ -96,7 +96,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: '♭VII → I', he: '♭VII → I' } },
       },
       {
-        say: { en: 'In minor, a major IV gives the Dorian colour. ♭II to i is Phrygian: flamenco, metal.', he: 'במינור, IV מז׳ורי נותן את הצבע הדורי. ‏♭II ל־i הוא פריגי: פלמנקו, מטאל.' },
+        say: { en: 'In minor, a major IV gives the Dorian color. ♭II to i is Phrygian: flamenco, metal.', he: 'במינור, IV מז׳ורי נותן את הצבע הדורי. ‏♭II ל־i הוא פריגי: פלמנקו, מטאל.' },
         play: [T(i, IV, i), rest(), T(i, ch('♭II', 1, [1, 5, 8]), i)],
         show: { text: { en: 'IV → i · ♭II → i', he: 'IV → i · ♭II → i' } },
       },
@@ -127,13 +127,13 @@ export const LESSONS: MiniLesson[] = [
         play: [T(I, bVII, IV, I)],
       },
       {
-        say: { en: 'Modes over a drone and modes over chords are different skills. Over a drone you hear each note against home; over a vamp you hear the chords’ colours, as a band plays them.', he: 'מודוסים מעל צליל ממושך ומודוסים מעל אקורדים הם מיומנויות שונות. מעל צליל ממושך שומעים כל צליל מול הבית; מעל וואמפ שומעים את הצבעים של האקורדים, כמו שלהקה מנגנת אותם.' },
+        say: { en: 'Modes over a drone and modes over chords are different skills. Over a drone you hear each note against home; over a vamp you hear the chords’ colors, as a band plays them.', he: 'מודוסים מעל צליל ממושך ומודוסים מעל אקורדים הם מיומנויות שונות. מעל צליל ממושך שומעים כל צליל מול הבית; מעל וואמפ שומעים את הצבעים של האקורדים, כמו שלהקה מנגנת אותם.' },
       },
       {
         say: { en: 'Where you hear them: ♭VII–I ends countless rock songs; i–IV is the Dorian groove of soul and modal jazz; i–♭II is the sound of flamenco; I–II floats over film scores.', he: 'איפה שומעים אותם: ♭VII–I מסיים אינספור שירי רוק; ‏i–IV הוא הגרוב הדורי של סול וג׳אז מודאלי; ‏i–♭II הוא הצליל של הפלמנקו; ‏I–II מרחף מעל מוזיקת סרטים.' },
       },
       {
-        say: { en: 'Recap: home first, then the colour chord. ♭VII Mixolydian, II Lydian, IV in minor Dorian, ♭II Phrygian, ♭VI with ♭VII Aeolian.', he: 'לסיכום: קודם הבית, ואז אקורד הצבע. ‏♭VII מיקסולידי, ‏II לידי, ‏IV במינור דורי, ‏♭II פריגי, ‏♭VI עם ♭VII איאולי.' },
+        say: { en: 'Recap: home first, then the color chord. ♭VII Mixolydian, II Lydian, IV in minor Dorian, ♭II Phrygian, ♭VI with ♭VII Aeolian.', he: 'לסיכום: קודם הבית, ואז אקורד הצבע. ‏♭VII מיקסולידי, ‏II לידי, ‏IV במינור דורי, ‏♭II פריגי, ‏♭VI עם ♭VII איאולי.' },
       },
     ],
   },
@@ -141,7 +141,7 @@ export const LESSONS: MiniLesson[] = [
     id: 'borrowed-ext',
     area: 'jazz',
     emoji: '♭',
-    title: { en: 'Borrowed chords in jazz colours', he: 'אקורדים שאולים בצבעי ג׳אז' },
+    title: { en: 'Borrowed chords in jazz colors', he: 'אקורדים שאולים בצבעי ג׳אז' },
     takeaway: {
       en: 'From the minor side jazz borrows ivm7, ivm6, ♭VImaj7, ♭VII7, ♭IIImaj7 and ♭IImaj7. On the way home: ♭VImaj7–♭VII7–I, the backdoor ivm7–♭VII7–I, and Tadd Dameron’s ♭IIImaj7–♭VImaj7–♭IImaj7–Imaj7.',
       he: 'מהצד המינורי הג׳אז שואל ivm7, ‏ivm6, ‏♭VImaj7, ‏♭VII7, ‏♭IIImaj7 ו־♭IImaj7. בדרך הביתה: ♭VImaj7–♭VII7–I, הדלת האחורית ivm7–♭VII7–I, והסיום של טאד דמרון ♭IIImaj7–♭VImaj7–♭IImaj7–Imaj7.',
@@ -149,7 +149,7 @@ export const LESSONS: MiniLesson[] = [
     source: { class: 'J', ref: 'standard jazz theory and reharmonization texts: borrowed chords, planing, pedal point, chromatic mediants, sus chords and the organ trio sound' },
     steps: [
       {
-        say: { en: 'From the parallel minor and its modes, jazz borrows major-7th colours: ♭VImaj7, ♭IIImaj7, ♭IImaj7 — and ivm7.', he: 'מהמינור המקביל והמודוסים שלו, הג׳אז שואל צבעים של מז׳ור 7: ♭VImaj7, ‏♭IIImaj7, ‏♭IImaj7 — ו־ivm7.' },
+        say: { en: 'From the parallel minor and its modes, jazz borrows major-7th colors: ♭VImaj7, ♭IIImaj7, ♭IImaj7 — and ivm7.', he: 'מהמינור המקביל והמודוסים שלו, הג׳אז שואל צבעים של מז׳ור 7: ♭VImaj7, ‏♭IIImaj7, ‏♭IImaj7 — ו־ivm7.' },
         play: [jazzProgStim(0, [[0, 'maj7', 4], [8, 'maj7', 4], [0, 'maj7', 4]], 108)],
         show: { text: { en: 'Imaj7 – ♭VImaj7 – Imaj7', he: 'Imaj7 – ♭VImaj7 – Imaj7' } },
       },
@@ -168,7 +168,7 @@ export const LESSONS: MiniLesson[] = [
         play: [jazzProgStim(0, [[0, 'maj7', 4], [3, 'maj7', 2], [8, 'maj7', 2], [1, 'maj7', 4], [0, 'maj7', 4]], 108)],
       },
       {
-        say: { en: 'To name them, follow the bass: ♭II sits a half step above home, ♭III a minor 3rd above, ♭VI a major 3rd below, ♭VII a whole step below, and iv a 4th above. Then check the colour: major 7th or minor.', he: 'כדי לתת שם, עוקבים אחרי הבס: ♭II יושב חצי טון מעל הבית, ‏♭III טרצה קטנה מעל, ‏♭VI טרצה גדולה מתחת, ‏♭VII טון מתחת, ו־iv קוורטה מעל. ואז בודקים את הצבע: מז׳ור 7 או מינור.' },
+        say: { en: 'To name them, follow the bass: ♭II sits a half step above home, ♭III a minor 3rd above, ♭VI a major 3rd below, ♭VII a whole step below, and iv a 4th above. Then check the color: major 7th or minor.', he: 'כדי לתת שם, עוקבים אחרי הבס: ♭II יושב חצי טון מעל הבית, ‏♭III טרצה קטנה מעל, ‏♭VI טרצה גדולה מתחת, ‏♭VII טון מתחת, ו־iv קוורטה מעל. ואז בודקים את הצבע: מז׳ור 7 או מינור.' },
       },
     ],
     more: [
@@ -184,14 +184,14 @@ export const LESSONS: MiniLesson[] = [
         play: [jazzProgStim(0, [[1, 'dom7', 4], [0, 'maj7', 4]], 100), rest(), jazzProgStim(0, [[1, 'maj7', 4], [0, 'maj7', 4]], 100)],
       },
       {
-        say: { en: 'The Tadd Dameron turnaround keeps the bass moving by 4ths and half steps: E♭, A♭, D♭, C. Each chord is a major 7th, so the colour stays bright while the roots wander.', he: 'הטרנאראונד של טאד דמרון שומר על בס שזז בקוורטות ובחצאי טונים: מי במול, לה במול, רה במול, דו. כל אקורד הוא מז׳ור 7, ולכן הצבע נשאר בהיר בזמן שהשורשים נודדים.' },
+        say: { en: 'The Tadd Dameron turnaround keeps the bass moving by 4ths and half steps: E♭, A♭, D♭, C. Each chord is a major 7th, so the color stays bright while the roots wander.', he: 'הטרנאראונד של טאד דמרון שומר על בס שזז בקוורטות ובחצאי טונים: מי במול, לה במול, רה במול, דו. כל אקורד הוא מז׳ור 7, ולכן הצבע נשאר בהיר בזמן שהשורשים נודדים.' },
       },
       {
         say: { en: 'IV to iv is the most common borrowing of all, in jazz and in pop alike: the 6th degree falls a half step, A to A♭ in C, and the line keeps falling to G.', he: 'IV ל־iv הוא השאילה הנפוצה מכולן, בג׳אז ובפופ כאחד: הדרגה השישית יורדת חצי טון, לה ללה במול ב־C, והקו ממשיך לרדת לסול.' },
         play: [chord([53, 65, 69, 72], 1), chord([53, 65, 68, 72], 1), chord([48, 64, 67, 72], 1.3)],
       },
       {
-        say: { en: 'Recap: borrowed chords colour a major key from the minor side; the bass tells you which one.', he: 'לסיכום: אקורדים שאולים צובעים סולם מז׳ורי מהצד המינורי; הבס אומר לכם איזה.' },
+        say: { en: 'Recap: borrowed chords color a major key from the minor side; the bass tells you which one.', he: 'לסיכום: אקורדים שאולים צובעים סולם מז׳ורי מהצד המינורי; הבס אומר לכם איזה.' },
       },
     ],
   },
@@ -201,7 +201,7 @@ export const LESSONS: MiniLesson[] = [
     emoji: '7',
     title: { en: 'Writing the changes', he: 'לכתוב את המהלך' },
     takeaway: {
-      en: 'Bass first, then each chord’s quality. A secondary ii–V aims at another chord (Em7 A7 → Dm7); a tritone substitute keeps the 3rd and 7th and moves the root a tritone (D♭7 for G7); the V’s colour: 13 bright, 7♭9 and 7alt dark, 7♯11 lydian.',
+      en: 'Bass first, then each chord’s quality. A secondary ii–V aims at another chord (Em7 A7 → Dm7); a tritone substitute keeps the 3rd and 7th and moves the root a tritone (D♭7 for G7); the V’s color: 13 bright, 7♭9 and 7alt dark, 7♯11 lydian.',
       he: 'קודם הבס, ואז האיכות של כל אקורד. ii–V משני מכוון לאקורד אחר (Em7 A7 → Dm7); תחליף טריטון שומר על הטרצה והספטימה ומזיז את השורש בטריטון (D♭7 במקום G7); הצבע של ה־V: ‏13 בהיר, ‏7♭9 ו־7alt כהים, ‏7♯11 לידי.',
     },
     steps: [
@@ -220,7 +220,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'Dm7 D♭7 Cmaj7', he: 'Dm7 D♭7 Cmaj7' } },
       },
       {
-        say: { en: 'The V’s colour: 13 bright, 7♭9 dark, 7alt darkest, 7♯11 lydian.', he: 'הצבע של ה־V: ‏13 בהיר, ‏7♭9 כהה, ‏7alt הכי כהה, ‏7♯11 לידי.' },
+        say: { en: 'The V’s color: 13 bright, 7♭9 dark, 7alt darkest, 7♯11 lydian.', he: 'הצבע של ה־V: ‏13 בהיר, ‏7♭9 כהה, ‏7alt הכי כהה, ‏7♯11 לידי.' },
         play: [jazzProgStim(0, [[7, 'thirteen', 2], [7, 'b9', 2], [7, 'alt', 2], [7, 's11', 2]], 96)],
         show: { text: { en: 'G13 · G7♭9 · G7alt · G7♯11', he: 'G13 · G7♭9 · G7alt · G7♯11' } },
       },
@@ -291,7 +291,7 @@ export const LESSONS: MiniLesson[] = [
     ],
     more: [
       {
-        say: { en: 'Planing came into harmony with Debussy, who moved whole chords in parallel to colour a melody instead of leading voices toward a goal.', he: 'הפליינינג נכנס להרמוניה עם דביסי, שהזיז אקורדים שלמים במקביל כדי לצבוע מנגינה, במקום להוביל קולות אל יעד.' },
+        say: { en: 'Planing came into harmony with Debussy, who moved whole chords in parallel to color a melody instead of leading voices toward a goal.', he: 'הפליינינג נכנס להרמוניה עם דביסי, שהזיז אקורדים שלמים במקביל כדי לצבוע מנגינה, במקום להוביל קולות אל יעד.' },
       },
       {
         say: { en: 'In diatonic planing the melody note decides each chord: build the same kind of stack below it, using only notes of the key.', he: 'בפליינינג דיאטוני צליל המנגינה קובע כל אקורד: בונים מתחתיו את אותה ערימה, רק מצלילי הסולם.' },
@@ -405,7 +405,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'Dm7 G7 C ↔ Gm7 Fm6 C', he: 'Dm7 G7 C ↔ Gm7 Fm6 C' } },
       },
       {
-        say: { en: 'It is a way to find minor-side colours for a major tune, not a rule of harmony. Your turn.', he: 'זו דרך למצוא צבעים מהצד המינורי לשיר במז׳ור, לא חוק של הרמוניה. תורכם.' },
+        say: { en: 'It is a way to find minor-side colors for a major tune, not a rule of harmony. Your turn.', he: 'זו דרך למצוא צבעים מהצד המינורי לשיר במז׳ור, לא חוק של הרמוניה. תורכם.' },
       },
     ],
     more: [
@@ -428,7 +428,7 @@ export const LESSONS: MiniLesson[] = [
         play: [notes([64, 62, 60], 0.45), rest(0.3), notes([63, 65, 67], 0.45)],
       },
       {
-        say: { en: 'Recap: mirror around the 3rds of I. V becomes iv, the colours come from the minor side, and the pull home stays.', he: 'לסיכום: משקפים סביב הטרצות של I. ‏V נעשה iv, הצבעים באים מהצד המינורי, והמשיכה הביתה נשארת.' },
+        say: { en: 'Recap: mirror around the 3rds of I. V becomes iv, the colors come from the minor side, and the pull home stays.', he: 'לסיכום: משקפים סביב הטרצות של I. ‏V נעשה iv, הצבעים באים מהצד המינורי, והמשיכה הביתה נשארת.' },
       },
     ],
   },

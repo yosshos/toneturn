@@ -17,8 +17,8 @@ const TX = {
   listening: { en: 'Listening…', he: 'מקשיבים…' },
   how: { en: 'How did it cross?', he: 'איך עבר?' },
   where: { en: 'Where to?', he: 'לאן?' },
-  second: { en: '2nd centre', he: 'מרכז שני' },
-  third: { en: '3rd centre', he: 'מרכז שלישי' },
+  second: { en: '2nd center', he: 'מרכז שני' },
+  third: { en: '3rd center', he: 'מרכז שלישי' },
 };
 
 function play(c: BorderCase, signal: AbortSignal) {

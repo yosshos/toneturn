@@ -256,7 +256,7 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
       if (b !== undefined) {
         plan = balancedFirst(plan, [b], profile === 'ceiling' ? [b] : []);
         const t = nextTask(plan)!;
-        if (t.from !== b - 1 || t.to !== b || (t.bps?.why !== 'chosen' && t.spot !== 'free')) bad('I15', 0, `"Practise these bars" ${b}: the next take is bars ${t.from + 1}–${t.to + 1} (${t.bps?.why})`);
+        if (t.from !== b - 1 || t.to !== b || (t.bps?.why !== 'chosen' && t.spot !== 'free')) bad('I15', 0, `"Practice these bars" ${b}: the next take is bars ${t.from + 1}–${t.to + 1} (${t.bps?.why})`);
       }
     }
     c.session = si;

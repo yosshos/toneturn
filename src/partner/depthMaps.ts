@@ -49,14 +49,14 @@ const ALL_DEPTH_MAPS: DepthMap[] = [
   },
   {
     id: 'reharm',
-    title: { en: 'Reharmonization and colour', he: 'הרמוניה מחדש וצבע' },
-    lead: { en: 'Functional and colour reharm, from common tones to modern sounds.', he: 'הרמוניה מחדש פונקציונלית וצבעונית, מצליל משותף ועד צלילים מודרניים.' },
+    title: { en: 'Reharmonization and color', he: 'הרמוניה מחדש וצבע' },
+    lead: { en: 'Functional and color reharm, from common tones to modern sounds.', he: 'הרמוניה מחדש פונקציונלית וצבעונית, מצליל משותף ועד צלילים מודרניים.' },
     rows: [
       { name: { en: 'One note, many chords (common tone)', he: 'צליל אחד, אקורדים רבים (צליל משותף)' }, links: [F('k-ctone'), F('g-ctone'), T('ct-degree')] },
       { name: { en: 'Chromatic mediants, borrowed chords', he: 'מדיאנטות כרומטיות, אקורדים שאולים' }, links: [F('k-mediant'), T('mediants'), T('borrowed-ext')] },
       { name: { en: 'Substitutions, approach chords, planing', he: 'תחליפים, אקורדי גישה, פליינינג' }, links: [F('k-reharm'), T('approach-chord'), T('planing'), T('reharm-spot')] },
-      { name: { en: 'Colour on guitar, the bass reharmonizes', he: 'צבע בגיטרה, הבס מהרמן מחדש' }, links: [F('g-color'), F('b-counter'), T('counter-line')] },
-      { name: { en: 'Organ comping, modern colour', he: 'ליווי עוגב, צבע מודרני' }, links: [F('k-organ'), T('modern-color'), T('func-color')] },
+      { name: { en: 'Color on guitar, the bass reharmonizes', he: 'צבע בגיטרה, הבס מהרמן מחדש' }, links: [F('g-color'), F('b-counter'), T('counter-line')] },
+      { name: { en: 'Organ comping, modern color', he: 'ליווי עוגב, צבע מודרני' }, links: [F('k-organ'), T('modern-color'), T('func-color')] },
     ],
   },
   {

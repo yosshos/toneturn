@@ -149,7 +149,7 @@ function Measure({ lang }: { lang: Lang }) {
     { id: 'keys', title: L(lang, 'Per-key mastery', 'שליטה לפי סולם'), line: L(lang, 'Each skill in all 12 keys; weak keys come back first', 'כל מיומנות ב־12 הסולמות; החלשים חוזרים ראשונים'), chart: <KeyRow values={[0.95, 0.9, 0.85, 0.7, 0.55, 0.35, 0.3, 0.5, 0.62, 0.8, 0.88, 0.92]} /> },
     { id: 'ladder', title: L(lang, 'Tempo ladder', 'סולם טמפו'), line: L(lang, 'Rubato first, then up the ladder to the target tempo', 'קודם רובאטו, ואז במעלה הסולם עד טמפו היעד'), chart: <Line points={[60, 60, 66, 66, 72, 72, 72, 80, 88, 88, 96]} ref1={100} steps /> },
     { id: 'plateau', title: L(lang, 'Plateau and fade', 'מישור ודעיכה'), line: L(lang, 'Flags a stall, and skills that fade without review', 'מסמן תקיעות, ומיומנויות שדועכות בלי חזרה'), chart: <Line points={[40, 52, 61, 67, 70, 71, 71, 70, 71, 66, 61]} color="var(--near)" /> },
-    { id: 'phrase', title: L(lang, 'Phrase organisation', 'ארגון משפטים'), line: L(lang, 'Phrase lengths, rests and where lines start in a chorus', 'אורכי משפטים, הפסקות ואיפה הקווים מתחילים בכורוס'), chart: <Phrases /> },
+    { id: 'phrase', title: L(lang, 'Phrase organization', 'ארגון משפטים'), line: L(lang, 'Phrase lengths, rests and where lines start in a chorus', 'אורכי משפטים, הפסקות ואיפה הקווים מתחילים בכורוס'), chart: <Phrases /> },
   ];
   return (
     <div className="dp-measure">
@@ -211,7 +211,7 @@ export function DepthScreen({ lang, onBack, onOpen, partner = ACTIVE_PARTNER }: 
       <section className="dp-hero">
         {partner && <p className="dp-eyebrow">{partner.tagline[lang]}</p>}
         <h2>{copy('depth.title', lang, { en: 'Depth you can measure', he: 'עומק שאפשר למדוד' }, partner)}</h2>
-        <p>{L(lang, 'Every number below is counted from the app’s own catalogues, live.', 'כל מספר כאן נספר מהקטלוגים של האפליקציה עצמה, בזמן אמת.')}</p>
+        <p>{L(lang, 'Every number below is counted from the app’s own catalogs, live.', 'כל מספר כאן נספר מהקטלוגים של האפליקציה עצמה, בזמן אמת.')}</p>
         {partner?.mascot === 'teacher-frame' && (
           <div className="dp-teacher">
             <TeacherFrame state="draw" size={72} lang={lang} />

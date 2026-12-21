@@ -40,6 +40,6 @@ describe('tv render smoke', () => {
     expect(week).toMatch(/ימי אימון|יום אימון אחד|אין אימון/);
     const cal = renderToStaticMarkup(h(CalendarZoom, { data: ts, row, today, weekStart: 0, lang: 'en' }));
     expect((cal.match(/role="gridcell"/g) ?? []).length).toBe(84);
-    expect(cal).toMatch(/Practised on \d+ of the last \d+ days|No practice since/);
+    expect(cal).toMatch(/Practiced on \d+ of the last \d+ days|No practice since/);
   });
 });

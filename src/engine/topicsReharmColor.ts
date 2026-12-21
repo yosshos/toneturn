@@ -434,7 +434,7 @@ TOPIC_TAGS['counter-line'] = tg(['cadences', 'reharm', 0.6], ['dictation', 'bass
 // ───────────────────────────── modern-color ─────────────────────────────
 
 TOPIC_GEN['modern-color'] = {
-  title: { en: 'Modern colours: sus, maj7♯5', he: 'צבעים מודרניים: סאס, maj7♯5' },
+  title: { en: 'Modern colors: sus, maj7♯5', he: 'צבעים מודרניים: סאס, maj7♯5' },
   skill: 'cadences',
   levels: [
     { en: 'ii–V or the sus chord?', he: 'ii–V או אקורד הסאס?' },
@@ -456,7 +456,7 @@ TOPIC_GEN['modern-color'] = {
     if (level === 2) {
       const func = rnd() < 0.5;
       const mk = (f: boolean) => [seq((f ? [[4, 'm7'], [9, '7'], [2, 'm7'], [7, '7']] : [[0, '7sus4'], [8, '7sus4'], [10, '7sus4'], [7, '7sus4']]).map(([d, q]) => ({ midis: v(key + (d as number), q as CtQ, key + (d as number) + 10) })), 1)];
-      const names: Names = { func: nm('Functional: ii–Vs that pull', 'פונקציונלי: ii–V שמושכים', 'functional'), color: nm('Colour: sus chords that float', 'צבע: אקורדי סאס שמרחפים', 'colour', 'color') };
+      const names: Names = { func: nm('Functional: ii–Vs that pull', 'פונקציונלי: ii–V שמושכים', 'functional'), color: nm('Color: sus chords that float', 'צבע: אקורדי סאס שמרחפים', 'colour', 'color') };
       return choiceQ({ ...base, difficulty: 1650, ask: { en: 'Do the chords pull, or float?', he: 'האקורדים מושכים, או מרחפים?' }, names, answer: func ? 'func' : 'color', choices: ['func', 'color'], stimulus: mk(func), choiceStim: { func: mk(true), color: mk(false) } });
     }
     const aug = rnd() < 0.5;
@@ -484,12 +484,12 @@ const DEMO: Record<string, [number, CtQ][]> = {
   slip: [[2, 'm7'], [3, 'm7'], [2, 'm7']],
 };
 TOPIC_GEN['func-color'] = {
-  title: { en: 'Functional or colour?', he: 'פונקציונלי או צבע?' },
+  title: { en: 'Functional or color?', he: 'פונקציונלי או צבע?' },
   skill: 'cadences',
   levels: [
     { en: 'Sort the device: pull or paint?', he: 'למיין את התחבולה: מושך או צובע?' },
     { en: 'By ear: pull or paint?', he: 'בשמיעה: מושך או צובע?' },
-    { en: 'Which colour device?', he: 'איזו תחבולת צבע?' },
+    { en: 'Which color device?', he: 'איזו תחבולת צבע?' },
   ],
   gen(seed, level, id) {
     const rnd = rng(seed);
@@ -499,16 +499,16 @@ TOPIC_GEN['func-color'] = {
       const ks = ['mediant', 'mi', 'planing', 'slip'];
       const a = pickR(rnd, ks);
       const names3: Names = Object.fromEntries(ks.map((k) => [k, nm(DEVICE_FAMILY.find((x) => x.id === k)!.name.en, DEVICE_FAMILY.find((x) => x.id === k)!.name.he)]));
-      return choiceQ({ id, topic: 'func-color', level, seed, skill: 'cadences', difficulty: 1550, ask: { en: 'A colour reharm. Which device?', he: 'הרמון צבע. איזו תחבולה?' }, names: names3, answer: a, choices: ks, stimulus: play(a), choiceStim: Object.fromEntries(ks.map((k) => [k, play(k)])) });
+      return choiceQ({ id, topic: 'func-color', level, seed, skill: 'cadences', difficulty: 1550, ask: { en: 'A color reharm. Which device?', he: 'הרמון צבע. איזו תחבולה?' }, names: names3, answer: a, choices: ks, stimulus: play(a), choiceStim: Object.fromEntries(ks.map((k) => [k, play(k)])) });
     }
     const dv = pickR(rnd, DEVICE_FAMILY);
     const demo = DEMO[dv.id];
     const pedal = dv.id === 'pedal';
     const stim = [seq(demo.map(([d, q]) => ({ midis: pedal ? [pin(key, 36), ...triV({ root: mod12(key + d), minor: false }, 60)] : under(mod12(key + d), q, pin(key + d + (q === 'M' ? 7 : 10), 67), 3) })), 0.9)];
-    const names: Names = { functional: nm('Functional: it pulls', 'פונקציונלי: מושך', 'functional', 'pull'), colour: nm('Colour: it paints', 'צבע: צובע', 'colour', 'color', 'paint') };
+    const names: Names = { functional: nm('Functional: it pulls', 'פונקציונלי: מושך', 'functional', 'pull'), colour: nm('Color: it paints', 'צבע: צובע', 'colour', 'color', 'paint') };
     return choiceQ({
       id, topic: 'func-color', level, seed, skill: 'cadences', difficulty: level === 1 ? 1350 : 1450,
-      ask: level === 1 ? { en: `${dv.name.en}: functional or colour?`, he: `${dv.name.he}: פונקציונלי או צבע?` } : { en: 'Does it pull, or paint?', he: 'זה מושך, או צובע?' },
+      ask: level === 1 ? { en: `${dv.name.en}: functional or color?`, he: `${dv.name.he}: פונקציונלי או צבע?` } : { en: 'Does it pull, or paint?', he: 'זה מושך, או צובע?' },
       ...(level === 1 ? { text: { en: dv.name.en, he: dv.name.he } } : {}),
       names, answer: dv.fam, choices: ['functional', 'colour'], stimulus: stim,
     });
@@ -581,7 +581,7 @@ TOPIC_GEN['modal-mix'] = {
     const a = pickR(rnd, opts);
     const mk = (o: (typeof opts)[number]) => [seq(o[1].map(([d, q], i) => ({ midis: jz(key, d, q), dur: i === o[1].length - 1 ? 1.6 : 1 })), 1)];
     const names: Names = Object.fromEntries(opts.map((o) => [o[0], nm(o[2], o[3])]));
-    return choiceQ({ ...base, difficulty: 1700, ask: { en: `In ${kn} minor: which borrowed colour?`, he: `ב־${kn} מינור: איזה צבע שאול?` }, names, answer: a[0], choices: opts.map((o) => o[0]), stimulus: mk(a), choiceStim: Object.fromEntries(opts.map((o) => [o[0], mk(o)])) });
+    return choiceQ({ ...base, difficulty: 1700, ask: { en: `In ${kn} minor: which borrowed color?`, he: `ב־${kn} מינור: איזה צבע שאול?` }, names, answer: a[0], choices: opts.map((o) => o[0]), stimulus: mk(a), choiceStim: Object.fromEntries(opts.map((o) => [o[0], mk(o)])) });
   },
 };
 TOPIC_TAGS['modal-mix'] = tg(['cadences', 'chromatic', 1]);
