@@ -90,6 +90,7 @@ function standardLine(course: CourseId, level: number, lang: Lang): string | nul
 
 /** The one "why" line of a level-up (every area, engine/riseWhy.ts): the piece that came last with the pieces beside it, or the
  *  exercises passed. Each piece name is its own isolate; the names are joined outside any isolate. Null when the evidence is silent. */
+const NOWRAP = { whiteSpace: 'nowrap' } as const;
 export function riseWhyLine(r: LevelUp, lang: Lang): ReactNode {
   const st = progressStores();
   const w = riseWhy(r, { pieces: st.pieces ?? [], passes: st.axis?.passes(r.course, r.area) ?? [] });
@@ -107,12 +108,12 @@ export function riseWhyLine(r: LevelUp, lang: Lang): ReactNode {
   const list = others.flatMap((o, i) => [i > 0 ? (he ? ' ו' : ' and ') : '', <bdi key={i}>{o}</bdi>]);
   return he ? (
     <>
-      בזכות <bdi>{n}</bdi>: {w.newest.slower ? `${bpm} מתוך ${target}` : bpm}, נספרת ב{lw('level', 'he', { n: w.newest.level })}.
+      בזכות <bdi>{n}</bdi>: {w.newest.slower ? <><bdi dir="ltr" style={NOWRAP}>{bpm}</bdi> מתוך <bdi dir="ltr" style={NOWRAP}>{target}</bdi></> : <bdi dir="ltr" style={NOWRAP}>{bpm}</bdi>}, נספרת ב{lw('level', 'he', { n: w.newest.level })}.
       {others.length ? <> יחד עם {list}.</> : null}
     </>
   ) : (
     <>
-      Earned by <bdi>{n}</bdi>: {w.newest.slower ? `${bpm} of ${target}` : bpm}, counts at {lw('level', 'en', { n: w.newest.level }).toLowerCase()}.
+      Earned by <bdi>{n}</bdi>: {w.newest.slower ? <><bdi style={NOWRAP}>{bpm}</bdi> of <bdi style={NOWRAP}>{target}</bdi></> : <bdi style={NOWRAP}>{bpm}</bdi>}, counts at {lw('level', 'en', { n: w.newest.level }).toLowerCase()}.
       {others.length ? <> With {list}.</> : null}
     </>
   );
