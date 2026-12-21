@@ -108,8 +108,8 @@ for (const lang of ['en', 'he'] as const) {
     await expect(page.locator(`.k-tile[data-tile="wrong"][data-answer="${pick}"] .k-tile-mark`)).toBeVisible();
     await expect(page.locator('.k-tile[data-tile="right"] .k-tile-mark')).toBeVisible();
     const bg = (sel: string) => page.locator(sel).first().evaluate((e) => getComputedStyle(e).backgroundColor);
-    await expect.poll(() => bg('.k-tile[data-tile="right"]')).toBe('rgb(18, 201, 180)');
-    await expect.poll(() => bg('.k-tile[data-tile="wrong"]')).toBe('rgb(226, 58, 90)'); // the studio raspberry wrong colour (--wrong, studio-elements.css)
+    await expect.poll(() => bg('.k-tile[data-tile="right"]')).toBe('rgb(8, 133, 119)'); // --fb-right (tokens.css)
+    await expect.poll(() => bg('.k-tile[data-tile="wrong"]')).toBe('rgb(214, 48, 79)'); // --fb-wrong (tokens.css)
     // the pair under the one-line card
     const pair = page.locator('.replay-pair');
     await expect(pair).toBeVisible();
