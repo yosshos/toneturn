@@ -1,6 +1,6 @@
 import { chordScales } from '../src/engine/voicing';
 import { describe, expect, it } from 'vitest';
-import { CHALLENGES, INTERVAL_RULES, NOTE_RULES, RHYTHM_RULES, RULE_NAME, SHAPE_RULES, challengeOf, checkRules, randomChallenge, type PlayedNote, type RuleSet } from '../src/engine/improvRules';
+import { CHALLENGES, INTERVAL_RULES, NOTE_RULES, RHYTHM_RULES, RULE_NAME, SHAPE_RULES, challengeOf, checkRules, type PlayedNote, type RuleSet } from '../src/engine/improvRules';
 import { parseChart } from '../src/engine/charts';
 
 const bpm = 120;
@@ -99,13 +99,12 @@ describe('the rule library (2026-11-09)', () => {
     for (const r of [...NOTE_RULES, ...INTERVAL_RULES, ...RHYTHM_RULES, ...SHAPE_RULES]) expect(RULE_NAME[r].how.he.length).toBeGreaterThan(5);
   });
 
-  it('every rule can be checked on a take without crashing, and a random challenge exists', () => {
+  it('every rule can be checked on a take without crashing', () => {
     const take: [number, number][] = Array.from({ length: 24 }, (_, i) => [i * 0.5 + (i > 12 ? 2 : 0), 60 + ((i * 5) % 14)]);
     for (const n of NOTE_RULES) expect(Number.isFinite(checkRules(line(take), chart, 4, bpm, R({ note: n })).score)).toBe(true);
     for (const n of INTERVAL_RULES) expect(Number.isFinite(checkRules(line(take), chart, 4, bpm, R({ interval: n })).score)).toBe(true);
     for (const n of RHYTHM_RULES) expect(Number.isFinite(checkRules(line(take), chart, 4, bpm, R({ rhythm: n })).score)).toBe(true);
     for (const n of SHAPE_RULES) expect(Number.isFinite(checkRules(line(take), chart, 4, bpm, R({ shape: n })).score)).toBe(true);
-    expect(randomChallenge(1, () => 0.99).level).toBe(1);
   });
 
   it('notes: one note, guide tones, no roots, land on the 7th, pentatonic', () => {

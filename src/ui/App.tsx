@@ -104,8 +104,6 @@ import { MySongScreen } from './lazyScreens';
 import { setPendingScore } from './pendingScore';
 import { ChartsScreen } from './lazyScreens'; import type { MyChart, VocabCtx } from './Charts';
 import { chartOfRulesRef } from './ImprovRules';
-import { STAGE_FAMILY } from '../engine/improv/stageLadder';
-import { varyAcquired } from '../engine/drills/variation';
 import { PracticeLogSheet } from './lazyScreens';
 import { makeLogResult, type LogKind } from '../engine/practiceLog';
 import { IntakeScreen } from './lazyScreens';
@@ -415,7 +413,7 @@ import { tuneBassSpec, tuneDrumText, tuneGuitarSpec } from '../engine/realTunes'
 import { realTuneById } from '../content/realMusic';
 import { ownSongKind } from '../engine/drills/drumSong';
 import { chartKind } from '../engine/drills/chartDrills';
-import { licksThatFit, lickImprovChart, TODAYS_LICK_RULES } from '../engine/lickImprov';
+import { licksThatFit, lickImprovChart } from '../engine/lickImprov';
 import { channelGroup, channelXp, courseOfInstrument, MEMORY_XP, noteChannelWeek, profileOf, strongOf, takeChannelOf } from '../engine/channelPlan';
 import type { Channel } from '../engine/drills/channel';
 import { setPreferredMic } from '../speech/mic';
@@ -7294,8 +7292,6 @@ export function App() {
           onChange={updateSettings}
           onBack={() => backToRep(() => go(toolFrom.current))}
           onMixer={openMixer}
-          // the rules panel's textures and hand rules: the Drills gate (an improvisation stage acquired)
-          ruleAcquired={() => Object.values(progress.drillItems ?? {}).some((st) => st.family === STAGE_FAMILY && varyAcquired(st, 0, Date.now()))}
           vocab={vocabCtx()}
           // SPEC-CHART-PLAYER Q4 (owner 2026-12-15): the chart player is Jam: the player's own tempo, no coach and NO credit.
           // Its comping-by-ear and free improvisation takes write no row, XP, rating or style time; credited chart practice
@@ -7354,7 +7350,7 @@ export function App() {
           onImproviseLick={(l, key) => {
             // SPEC-LICKS-IN-IMPROV §5.4: the lick's progression in the key, today's lick = this lick
             const c = lickImprovChart(l, key);
-            chartInit.current = { id: `lick-${l.id}-${Date.now()}`, title: `${l.name[s.uiLang]} · ${keyNameOf(key, !!isMinorLick(l))}${isMinorLick(l) ? 'm' : ''}`, text: c.text, style: c.style, bpm: c.bpm, rules: TODAYS_LICK_RULES, lick: l.id };
+            chartInit.current = { id: `lick-${l.id}-${Date.now()}`, title: `${l.name[s.uiLang]} · ${keyNameOf(key, !!isMinorLick(l))}${isMinorLick(l) ? 'm' : ''}`, text: c.text, style: c.style, bpm: c.bpm, lick: l.id };
             toolFrom.current = 'drills';
             go('charts');
           }}

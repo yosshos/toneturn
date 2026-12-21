@@ -391,7 +391,6 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 .chord-chart.tappable .cc-bar { cursor: pointer; }
 .chord-chart.tappable .cc-bar:focus-visible { outline: 3px solid var(--ink-c); outline-offset: -3px; }
 .cc-bar.sel { box-shadow: inset 0 0 0 3px var(--ink-c); }
-.cc-sub.set { color: var(--ink); font-weight: 700; text-decoration: underline 2px var(--purple); text-underline-offset: 2px; }
 .cc-tab.changed { background: var(--purple); min-width: 14px; }
 /* note roles while a rule-card take runs: ink = chord tone, lilac = tension, dashed = outside */
 .cc-dots { position: absolute; right: 4px; top: 10px; display: inline-grid; grid-template-columns: repeat(2, 6px); gap: var(--space-1); pointer-events: none; }

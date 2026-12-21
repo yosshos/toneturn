@@ -1700,9 +1700,6 @@ button.chip.on {
 .ch-bar.broke { border-color: var(--bad, #e66); }
 .ch-rules { display: grid; grid-template-columns: auto repeat(3, minmax(0, 1fr)); gap: 6px; align-items: center; }
 .ch-rules select { min-width: 0; font: inherit; font-size: 0.8rem; padding: 6px 4px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel, transparent); color: inherit; }
-.ch-scalepick { border: 1px solid var(--line); border-radius: 12px; padding: 8px; background: var(--panel, var(--bg)); }
-.ch-scalepick .ch-sp-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-.ch-scalepick .chips.wrap { flex-wrap: wrap; }
 @media (max-width: 420px) { .ch-rules { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ch-rules > b { grid-column: 1 / -1; } }
 .ch-bar .ch-chords { flex-wrap: wrap; column-gap: 4px; row-gap: 0; font-size: 0.82rem; }
 .ch-bar { min-width: 0; overflow: hidden; }

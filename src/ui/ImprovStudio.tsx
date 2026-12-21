@@ -28,7 +28,7 @@ import type { ParsedChart } from '../engine/charts';
 import type { Channel } from '../engine/drills/channel';
 import { UseIt, lickInstrumentOf } from './lickShared';
 import { lickById, type Lick } from '../engine/licks';
-import { lickImprovChart, TODAYS_LICK_RULES } from '../engine/lickImprov';
+import { lickImprovChart } from '../engine/lickImprov';
 import { kName } from './encore/bits';
 import { isMinorLick } from '../engine/licks';
 import type { RatingEvent } from '../engine/rating';
@@ -164,7 +164,7 @@ export function TodayLickCard({ lick, dayKey, lang, onOpen, workout = true }: { 
           data-is-today-lick-open="1"
           onClick={() => {
             const c = lickImprovChart(lick, dayKey);
-            onOpen({ id: `lick-${lick.id}-${Date.now()}`, title: `${tx.todayLick}: ${lick.name[lang]} · ${kName(dayKey, minor)}`, text: c.text, style: c.style, bpm: c.bpm, rules: TODAYS_LICK_RULES, lick: lick.id });
+            onOpen({ id: `lick-${lick.id}-${Date.now()}`, title: `${tx.todayLick}: ${lick.name[lang]} · ${kName(dayKey, minor)}`, text: c.text, style: c.style, bpm: c.bpm, lick: lick.id });
           }}
         >
           {tx.useIt}
@@ -653,7 +653,7 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
                 return onOpenChart({ id, title: `${s.title.en} — ${s.part[lang]}`, text: chartText(s), style: s.style, bpm: s.bpm, std: s.id });
               }
               const L = IMPROV_LEVELS.find((x) => String(x.n) === key) ?? IMPROV_LEVELS[0];
-              onOpenChart({ id, title: L.title[lang], text: L.text, style: L.style, bpm: L.bpm, rules: L.rules, level: L.id });
+              onOpenChart({ id, title: L.title[lang], text: L.text, style: L.style, bpm: L.bpm, level: L.id });
             }}
           >
             {lang === 'he' ? 'לאלתר על המהלך, בלי אתגר' : 'Improvise over it, no challenge'}
@@ -665,17 +665,17 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
             onPick={(ch) => {
               const id = `${Date.now()}`;
               const [kind, key] = [src.slice(0, src.indexOf(':')), src.slice(src.indexOf(':') + 1)];
-              if (kind === 'piece' && initialChart) return onOpenChart({ ...initialChart, title: `${initialChart.title} — ${ch.title[lang]}`, rules: ch.rules });
+              if (kind === 'piece' && initialChart) return onOpenChart({ ...initialChart, title: `${initialChart.title} — ${ch.title[lang]}` });
               if (kind === 'my') {
                 const c = (settings.myCharts ?? []).find((x) => x.id === key);
-                if (c) return onOpenChart({ ...c, rules: ch.rules });
+                if (c) return onOpenChart(c);
               }
               if (kind === 'std') {
                 const s = standardById(key) ?? STANDARDS[0];
-                return onOpenChart({ id, title: `${s.title.en} — ${ch.title[lang]}`, text: chartText(s), style: s.style, bpm: s.bpm, rules: ch.rules, std: s.id });
+                return onOpenChart({ id, title: `${s.title.en} — ${ch.title[lang]}`, text: chartText(s), style: s.style, bpm: s.bpm, std: s.id });
               }
               const L = IMPROV_LEVELS.find((x) => String(x.n) === key) ?? IMPROV_LEVELS[0];
-              onOpenChart({ id, title: `${L.title[lang]} — ${ch.title[lang]}`, text: L.text, style: L.style, bpm: L.bpm, rules: ch.rules, level: L.id });
+              onOpenChart({ id, title: `${L.title[lang]} — ${ch.title[lang]}`, text: L.text, style: L.style, bpm: L.bpm, level: L.id });
             }}
           />
         </>
@@ -703,7 +703,7 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
                   data-is-lick-chart={l.id}
                   onClick={() => {
                     const c = lickImprovChart(l, k);
-                    onOpenChart({ id: `lick-${l.id}-${Date.now()}`, title: `${tx.useit}: ${l.name[lang]} · ${kName(k, isMinorLick(l))}`, text: c.text, style: c.style, bpm: c.bpm, rules: TODAYS_LICK_RULES, lick: l.id });
+                    onOpenChart({ id: `lick-${l.id}-${Date.now()}`, title: `${tx.useit}: ${l.name[lang]} · ${kName(k, isMinorLick(l))}`, text: c.text, style: c.style, bpm: c.bpm, lick: l.id });
                   }}
                 >
                   {tx.overChart}

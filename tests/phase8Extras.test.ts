@@ -458,7 +458,8 @@ describe('the "new key" and "varied" lick cards (SPEC-LICKS-IN-IMPROV §2)', () 
     expect(CHALLENGES.map((c) => c.id)).toEqual(expect.arrayContaining(['lick-new-key', 'lick-varied']));
     expect(RULE_NAME['lick-new-key'].he).toBe('ליק בסולם חדש');
     expect(src('ui/App.tsx')).toContain('closed: Object.fromEntries(pool.map((l) => [l.id, closedKeys(items, l.id)]))');
-    expect(src('ui/Charts.tsx')).toContain('closedKeys: vocab.closed');
+    // Play-along has no rules (owner 2026-12-21): the closed keys reach its licks-found (a use in a new key)
+    expect(src('ui/Charts.tsx')).toContain('closed: vocab.closed');
   });
 });
 

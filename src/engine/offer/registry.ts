@@ -57,7 +57,6 @@ export const SELECTORS: readonly SelectorDef[] = [
   S('workout.suggest', 'D', 'src/engine/workout2.ts', ['suggestWorkout'], ['plan', 'retained'], 'inherits', { inherits: 'key.matrix', note: 'its blocks name kinds; the items are chosen by gated selectors when the block runs (key.matrix, strengthen, workout.game, improv.level, path.next)' }),
   S('workout.game', 'D', 'src/engine/workout2.ts', ['workoutGame'], ['plan'], 'gated'),
   S('improv.level', 'D', 'src/engine/workout2.ts', ['improvLevelToday'], ['plan', 'retained'], 'gated', { note: 'callers pass the gate (improvOffered); ImprovStudio preselects that level' }),
-  S('improv.random', 'D', 'src/engine/improvRules.ts', ['randomChallenge'], ['plan'], 'gated', { note: 'callers pass the gate (ImprovRules.tsx)' }),
   S('strengthen', 'D', 'src/engine/pathMastery.ts', ['strengthenGate', 'strengthenDrills'], ['retained', 'plan'], 'gated'),
   S('licks.today', 'D', 'src/ui/App.tsx', ['vocabCtx'], ['plan', 'retained'], 'gated', { note: 'todaysLick: the pool through lickOffered (App vocabCtx); block G: the ceiling in openKeyRungs and the lick edges through rungReady (key.matrix / key.session)' }),
   S('licks.due', 'D', 'src/engine/encore/connect.ts', ['duePhrases'], ['retained', 'plan'], 'pending', { note: 'Encore phrases are the learner\'s own (exempt, Q-OG-5) or entered (E4)' }),

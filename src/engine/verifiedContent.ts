@@ -105,7 +105,7 @@ export const UNVERIFIED_CLAIMS: Claim[] = [
   },
   {
     id: 'bh-compose',
-    why: "'Write a line once, play it in every tune': owner 2026-11-15 — that is the rule-based improv the app already has (improvCoach, ruleCards); this duplicate stays out.",
+    why: "'Write a line once, play it in every tune': owner 2026-11-15 — that is the rule-based improv the app already has (ruleCards, the stage take's rules); this duplicate stays out.",
     hides: ['item:hl-compose', 'card:bh-compose'],
     notPursued: true,
   },
