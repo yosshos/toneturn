@@ -103,7 +103,8 @@ const word = (w: string) => new RegExp(`(?<![\\w-])${w}(?![\\w-])`, 'g');
 
 type Kind = 'css' | 'ts';
 interface Ratchet { id: string; count: (code: string, kind: Kind, rel: string) => number }
-const HEX = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])/g;
+// (an IMSLP edition number, `IMSLP #856415` or `edition #856415` in the library's source credits, is not a colour)
+const HEX = /(?<!(?:IMSLP|edition) )#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])/g;
 const FN = /\b(?:rgba?|hsla?)\(/g;
 const PX = '(?<![\\w.-])(?:[1-9]\\d*(?:\\.\\d+)?|0?\\.\\d*[1-9]\\d*)px';
 const RENDER_SVG = /<svg\b(?:[^>]|=>)*?\b(?:className|id)=\{?["'`][^"'`]*\b(?:clef|staff|stave|fret|fretboard|neck|keys|keyboard|piano)\b/g;
