@@ -69,6 +69,9 @@ export interface TestUnit {
   first?: number;
   /** Untimed probes (§3.3: sing-back by ear, free-time harmonize). */
   untimed?: boolean;
+  /** §4.2 item 6 (SPEC-CONTENT-PREREQ B.2, owner 2026-12-21): how the borderline confirmation asks. 'tempo': the bracket's own
+   *  step, key and variant again, one tempo step up (`Probe.tempoUp`), instead of another anchor. Absent: another anchor. */
+  confirmBy?: 'tempo';
 }
 
 /** A hard prerequisite edge between steps (§2.2): `to` waits for any one of `from`. */

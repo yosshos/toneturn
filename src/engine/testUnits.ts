@@ -108,7 +108,9 @@ function makeUnit(base: Omit<TestUnit, 'levels' | 'anchors' | 'anchorGap'>, decl
   const levels = [...new Set(base.steps.map((s) => s.level))].sort((a, b) => a - b);
   const d = defaultAnchors(base.steps, levels);
   const anchors = declared?.length ? [...declared] : d.anchors;
-  return { ...base, levels, anchors, ...(d.gap.length ? { anchorGap: d.gap } : {}) };
+  // a level where the anchors used do not play two different families (declared anchors: their own gaps)
+  const gap = declared?.length ? levels.filter((L) => new Set(anchors.map((a) => [...a.families].reverse().find((f) => base.steps.some((s) => s.level === L && s.family === f))).filter(Boolean)).size < 2) : d.gap;
+  return { ...base, levels, anchors, ...(gap.length ? { anchorGap: gap } : {}) };
 }
 
 export interface TestUnitOpts {
@@ -134,6 +136,13 @@ function dimsOf(stepId: string, sub: string): string[] {
   if (sub === 'dynamics') out.push('dyn-contrast');
   if (sub === 'articulation') out.push('art-contrast');
   return out;
+}
+
+/** §3.5: a sub-area's declared anchors leave its other families out, each exempt with the row's `anchorRest` reason. */
+function restExempt(d: SubAreaDef, steps: readonly UnitStep[]): Record<string, string> {
+  if (!d.anchors || !d.anchorRest) return {};
+  const covered = new Set(d.anchors.flatMap((a) => a.families));
+  return Object.fromEntries([...new Set(steps.map((s) => s.family))].filter((f) => !covered.has(f)).map((f) => [f, d.anchorRest!]));
 }
 
 function pianoUnits(o: TestUnitOpts): TestUnit[] {
@@ -165,7 +174,8 @@ function pianoUnits(o: TestUnitOpts): TestUnit[] {
         ...(d.first !== null ? { first: d.first } : {}),
         ...(d.passiveFrom ? { passiveFrom: d.passiveFrom } : {}),
         ...(d.modes ? { modes: d.modes } : {}),
-        ...(d.anchorExempt ? { anchorExempt: d.anchorExempt } : {}),
+        ...(d.anchorExempt || d.anchorRest ? { anchorExempt: { ...restExempt(d, steps), ...(d.anchorExempt ?? {}) } } : {}),
+        ...(d.testConfirm ? { confirmBy: d.testConfirm } : {}),
       },
       d.anchors,
     );

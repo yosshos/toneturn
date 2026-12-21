@@ -34,13 +34,21 @@ export interface UnitGame {
   confirmDone: boolean;
   /** The confirmation was wanted but no realisation existed (§4.2 item 6: marked borderline in the log). */
   borderline?: true;
+  /** SPEC-CONTENT-PREREQ B.2 (a unit confirming by tempo): a placement that rests on one clean take reached by a jump (the level
+   *  below it never shown clean, above the start) is borderline too: one lucky take never places more than one level up. */
+  confirmJump?: true;
 }
 
 export const isClean = (o: Outcome): boolean => o === 'clean' || o === 'near';
+/** The latest outcome at index i is clean. */
+const isCleanAt = (log: readonly GameEntry[], i: number): boolean => {
+  const e = [...log].reverse().find((x) => x.i === i);
+  return !!e && isClean(e.o);
+};
 
-export function newGame(n: number, start: number, o: { cap?: number; seeded?: boolean } = {}): UnitGame {
+export function newGame(n: number, start: number, o: { cap?: number; seeded?: boolean; confirmJump?: boolean } = {}): UnitGame {
   const cap = Math.max(0, Math.min(n - 1, o.cap ?? n - 1));
-  return { n, start: Math.max(0, Math.min(cap, start)), cap, seeded: !!o.seeded, log: [], confirmDone: false };
+  return { n, start: Math.max(0, Math.min(cap, start)), cap, seeded: !!o.seeded, log: [], confirmDone: false, ...(o.confirmJump ? { confirmJump: true as const } : {}) };
 }
 
 /** The top bound when nothing above was missed: just above the cap. */
@@ -94,6 +102,8 @@ export function nextMove(g: UnitGame): Next {
       const latestAt = (i: number): Outcome | undefined => [...g.log].reverse().find((e) => e.i === i)?.o;
       if (high < top && latestAt(high) === 'almost') return { kind: 'confirm', i: high, dir: 'up' };
       if (low >= 0 && latestAt(low) === 'near') return { kind: 'confirm', i: low, dir: 'down' };
+      // a lucky jump: the placed level's one clean came by a jump (the level below never clean) above the start
+      if (g.confirmJump && low > g.start && low > 0 && !isCleanAt(g.log, low - 1)) return { kind: 'confirm', i: low, dir: 'down' };
     }
     return { kind: 'stop', placed: low, ...(capped ? { capped } : {}) };
   }

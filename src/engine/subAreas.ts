@@ -77,9 +77,13 @@ export interface SubAreaDef {
   anchors?: readonly AnchorDef[];
   /** §3.5: features or families no anchor covers, with the reason. */
   anchorExempt?: Readonly<Record<string, string>>;
+  /** §3.5: with declared `anchors`, the reason every family they leave out is exempt (testUnits names each one). */
+  anchorRest?: string;
   /** SPEC-PRESENTATION-MODES §2: the presentation modes a take of this sub-area may use (data; presentationMode.ts
    *  pickMode chooses among them). */
   modes: ModesDef;
+  /** SPEC-LEVEL-TEST-ADAPTIVE §4.2 item 6 (TestUnit.confirmBy): the borderline confirmation by tempo. */
+  testConfirm?: 'tempo';
 }
 
 /** SPEC-PRESENTATION-MODES §2.2 (piano): the modes per sub-area. Technique by ear only for short patterns (mockup
@@ -111,6 +115,9 @@ export const SUB_MODES: Readonly<Record<PianoSubId, ModesDef>> = {
 
 const S = (id: PianoSubId, area: PianoAreaId, first: number | null, keyKind: SubKeyKind, en: string, he: string, extra: Partial<SubAreaDef> = {}): SubAreaDef => ({ id, area, first, keyKind, gates: first !== null, name: { en, he }, modes: SUB_MODES[id], ...extra });
 
+/** SPEC-CONTENT-PREREQ B.2: the improvisation units of the level test — probed on the stages (one anchor, `k-istage`), the
+ *  other line families measured in practice, the confirmation by tempo. */
+const IMPROV_TEST_UNIT: Partial<SubAreaDef> = { anchors: [{ id: 'stage', families: ['k-istage'] }], anchorRest: 'SPEC-CONTENT-PREREQ B.2: an improvisation probe is the plain stage at its level plus one rule; the other line families are measured in practice', testConfirm: 'tempo' };
 /** Ordered as SPEC-PRACTICE-BY-SUBAREA §6.1 (By topic shows the sub-areas in this order). */
 export const SUB_AREAS: readonly SubAreaDef[] = [
   S('scales', 'technique', 0, 'key', 'Scales', 'סולמות'),
@@ -141,8 +148,11 @@ export const SUB_AREAS: readonly SubAreaDef[] = [
   // SOLO v0.6 §10.1: moved whole from Harmony to Solo piano; the id stays so no stored record changes.
   S('reharm', 'solo', 1, 'key', 'Harmonize a melody', 'הרמוניזציה של מנגינה', { roundFree: true }),
   S('chordmelody', 'solo', 5, 'key', 'Chord melody', 'מנגינה באקורדים'),
-  S('vocabulary', 'improv', 2, 'key', 'Vocabulary', 'אוצר מילים'),
-  S('lines', 'improv', 0, 'key', 'Lines', 'בניית קווים'),
+  // SPEC-CONTENT-PREREQ B.2 (owner 2026-12-21): an improvisation probe is the plain stage at its level (the one stage anchor)
+  // plus one rule card of that level; its borderline confirmation is the same stage and rule one tempo step up (rising tempo
+  // only there), not another anchor
+  S('vocabulary', 'improv', 2, 'key', 'Vocabulary', 'אוצר מילים', IMPROV_TEST_UNIT),
+  S('lines', 'improv', 0, 'key', 'Lines', 'בניית קווים', IMPROV_TEST_UNIT),
   // AUDIT-BY-EAR §4.1 / §6.1 (owner 2026-12-12): melodic L0; harmonic L3 (credit only L0–L2); transpose from L1, the
   // first level whose key set holds two keys of one mode, source and target both in K_T(L)
   // B3b (owner 2026-12-12): melody and harmony by ear are measured like scales — item = stage × key, fresh content, the
