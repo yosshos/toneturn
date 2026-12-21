@@ -9,7 +9,8 @@ import { generate } from '../src/engine/drills/generate';
 import { STAGES } from '../src/engine/improv/stageLadder';
 import { CONSTRAINTS, axesFor, axisDrill, conById, conFits, pickableRules, pickedRulesDrill, plainStageDrill, type ConId } from '../src/engine/drills/variationAxes';
 import { CONSTRAINT_LEGEND } from '../src/engine/improv/stageMeasure';
-import { chartRules, chartTakeSpec } from '../src/engine/improv/stageGen';
+import { chartRules, chartTakeSpec, rotTierOf } from '../src/engine/improv/stageGen';
+import { MENUS } from '../src/engine/rotation';
 import { IMPROV_LEVELS } from '../src/engine/charts';
 import { COURSE_NAV, courseRows, improvInDrills } from '../src/ui/courseRows';
 import { STUDIO_FOLDED } from '../src/ui/dailyPlan';
@@ -19,6 +20,7 @@ import { countingRules } from '../src/ui/StageRules';
 import type { Drill, DrillSpec } from '../src/engine/drills/types';
 import { exampleKey, exampleable, ruleExample } from '../src/engine/improv/ruleExample';
 import { cardKept, checkCard } from '../src/engine/ruleCards';
+import { chordScales } from '../src/engine/voicing';
 import type { CourseId } from '../src/engine/courses';
 
 const SRC = join(__dirname, '..', 'src');
@@ -143,6 +145,56 @@ describe('rule examples (owner 2026-12-20): two bars from the app\'s generator, 
         expect(cardKept(card, checkCard(card, { notes: ex.notes, spans: ex.spans, meter: 4, bpm: ex.bpm, opt: { every: 2 } })), card).toBe(true);
       }
     expect(n).toBeGreaterThan(80);
+  });
+  it('"the altered scale on every dominant" (owner 2026-12-21): a picker rule from Level 5, where the altered scale is first taught, with its own example in every key that passes its checker', () => {
+    const c = conById('alt-all');
+    expect(c.card).toBe('mm-alt');
+    // the rotation's tier of Level 5 is the one where `altered` opens in the menus over a V (min 2): the rule opens no earlier
+    expect(rotTierOf(c.from)).toBe(MENUS['V-maj'].find((e) => e.mode === 'altered')!.min);
+    expect(rotTierOf(c.from - 1)).toBeLessThan(MENUS['V-maj'].find((e) => e.mode === 'altered')!.min);
+    let opened = 0;
+    for (let i = 0; i < STAGES.length; i++) {
+      const st = STAGES[i];
+      if (st.sub !== 'lines' || st.form.kind === 'unseen') continue;
+      const open = pickableRules(stageDrill(i), OPTS).includes('alt-all');
+      if (st.level < c.from) expect(open, `${st.code} is below Level ${c.from}`).toBe(false);
+      else if (open) opened++;
+    }
+    expect(opened, 'it is offered on the stages from Level 5').toBeGreaterThan(0);
+    for (let key = 0; key < 12; key++) {
+      const ex = ruleExample('mm-alt', key);
+      expect(ex, `key ${key}`).not.toBeNull();
+      expect(cardKept('mm-alt', checkCard('mm-alt', { notes: ex!.notes, spans: ex!.spans, meter: 4, bpm: ex!.bpm })), `key ${key}`).toBe(true);
+      // the example really is the altered scale over the dominant, not a Mixolydian line
+      const v = ex!.spans[1];
+      const colour = ex!.notes.filter((n) => n.beat >= v.at).some((n) => [1, 3, 6, 8].includes((((n.midi - v.root) % 12) + 12) % 12));
+      expect(colour, `key ${key}`).toBe(true);
+    }
+  });
+  it('the secondary dominants chain (chart 12, owner 2026-12-21): ♭9 ♭13 toward a minor target, 9 13 toward a major one, read from the symbols', () => {
+    const L = IMPROV_LEVELS.find((x) => x.id === 'altered-chain')!;
+    expect(L.text).toBe('E7b9b13 | A7b9b13 | D13 | G13 | Cmaj7 | A7b9b13 | Dm9 | G13');
+    expect(L.level).toBe(7);
+    // V/vi and V/ii (E7, A7 in C): the Phrygian dominant, or the altered scale at the tier that opens it; V/V and V (D13, G13): Mixolydian-family only
+    const minorTarget = new Set(['phrygian-dominant', 'altered']);
+    const modes = new Set<string>();
+    for (const salt of ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']) {
+      const d = generate(chartTakeSpec(L.n, 0, { salt }));
+      for (const sc of d.goal.stage!.scales) {
+        const rel = (((sc.root - 0) % 12) + 12) % 12;
+        if (rel === 4 || rel === 9) {
+          if (/b9b13/.test(sc.sym)) expect(minorTarget.has(sc.mode), `${rel} ${sc.mode}`).toBe(true);
+        } else if (rel === 2 || rel === 7) {
+          if (/13$/.test(sc.sym)) expect(['mixolydian', 'lydian-dominant', 'bebop-dominant'], `${rel} ${sc.mode}`).toContain(sc.mode);
+        }
+        modes.add(`${rel}:${sc.mode}`);
+      }
+    }
+    expect(modes.has('4:phrygian-dominant') || modes.has('9:phrygian-dominant')).toBe(true);
+    // the voicing reader agrees on a bare symbol: ♭9 ♭13 with the natural 5th is the Phrygian dominant, 7alt stays altered
+    expect(chordScales([0, 4, 7, 10, 13, 20])[0]).toBe('phrygian-dominant');
+    expect(chordScales([0, 4, 7, 10, 13, 15, 20])[0]).toBe('altered');
+    expect(chordScales([0, 4, 7, 10, 14, 21])[0]).toBe('mixolydian');
   });
   it('the core line rules all have one; a rule needing more than one line has none', () => {
     for (const c of ['steps', 'thirds', 'fourths', 'skip-step', 'skip-step-rev', 'arpeggio', 'pool-ct', 'pool-37', 'inside', 'target-ct', 'guide-target', 'block-triads', 'dyad-3rds', 'call-response', 'reg-top']) expect(ruleExample(c, 0), c).not.toBeNull();

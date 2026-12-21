@@ -27,6 +27,8 @@ const mod12 = (x: number) => ((x % 12) + 12) % 12;
 const SCALE = { m7: [0, 2, 3, 5, 7, 9, 10], d7: [0, 2, 4, 5, 7, 9, 10] } as const;
 const CT = { m7: [0, 3, 7, 10], d7: [0, 4, 7, 10] } as const;
 /** Rules a two-bar single line cannot show (they need more than the line, or more than two bars). */
+/** The altered scale over a dominant (`mm-alt`: its example's line is drawn from it, not from Mixolydian). */
+const ALT = [0, 1, 3, 4, 6, 8, 10] as const;
 const NO_EXAMPLE = new Set(['lick-every-4', 'use-lick', 'todays-lick', 'lick-new-key', 'lick-varied', 'lick-three', 'quote-head', 'motif-develop']);
 
 /** A seeded generator (the same rule and key give the same example). */
@@ -86,13 +88,13 @@ function onsets(r: Rhythm, rnd: () => number): { beat: number; dur: number }[] {
   return out;
 }
 
-function line(move: Move, rhythm: Rhythm, spans: CSpan[], rnd: () => number): CNote[] {
+function line(move: Move, rhythm: Rhythm, spans: CSpan[], rnd: () => number, scale: Readonly<Record<'m7' | 'd7', readonly number[]>> = SCALE): CNote[] {
   const at = onsets(rhythm, rnd);
   const spanAt = (beat: number) => spans.find((s) => beat >= s.at && beat < s.at + s.beats) ?? spans[spans.length - 1];
   const pool = (beat: number, ct: boolean) => {
     const s = spanAt(beat);
     const q = s.iv[1] === 3 ? 'm7' : 'd7';
-    return pcsAbove(s.root, ct ? CT[q] : SCALE[q]);
+    return pcsAbove(s.root, ct ? CT[q] : scale[q]);
   };
   const inPool = (p: number, beat: number, ct: boolean) => pool(beat, ct).includes(mod12(p));
   const out: CNote[] = [];
@@ -119,7 +121,7 @@ function line(move: Move, rhythm: Rhythm, spans: CSpan[], rnd: () => number): CN
 
 /** The line as a texture: each onset gets its upper note(s) — a scale note about an interval above, or the chord's
  *  tones stacked from the line note down to the nearest root (a triad, a 7th chord). */
-function textured(base: CNote[], t: Texture, spans: CSpan[], rnd: () => number): CNote[] {
+function textured(base: CNote[], t: Texture, spans: CSpan[], rnd: () => number, scale: Readonly<Record<'m7' | 'd7', readonly number[]>> = SCALE): CNote[] {
   if (t === null) return base;
   const spanAt = (beat: number) => spans.find((s) => beat >= s.at && beat < s.at + s.beats) ?? spans[spans.length - 1];
   const out: CNote[] = [];
@@ -127,7 +129,7 @@ function textured(base: CNote[], t: Texture, spans: CSpan[], rnd: () => number):
     const s = spanAt(n.beat);
     const q = s.iv[1] === 3 ? 'm7' : 'd7';
     if (t === 'h8' || t === 'h6' || t === 'h10') {
-      const sc = pcsAbove(s.root, SCALE[q]);
+      const sc = pcsAbove(s.root, scale[q]);
       const want = t === 'h8' ? null : t === 'h6' ? 5 : 9;
       let lo = n.midi - 12;
       if (want !== null) for (lo = n.midi - 1; lo > n.midi - 20 && diatonicSteps(lo, n.midi, sc) !== want; lo--);
@@ -146,7 +148,7 @@ function textured(base: CNote[], t: Texture, spans: CSpan[], rnd: () => number):
       for (const m of tones) out.push({ beat: n.beat, dur: n.dur, midi: m });
       continue;
     }
-    const sc = pcsAbove(s.root, SCALE[q]);
+    const sc = pcsAbove(s.root, scale[q]);
     const size = t === 'mix' ? [3, 4, 8, 9][Math.floor(rnd() * 4)] : t;
     const cands = [size, size + 1, size - 1].map((d) => n.midi + d).filter((m) => sc.includes(mod12(m)));
     out.push(n, { beat: n.beat, dur: n.dur, midi: cands[0] ?? n.midi + size });
@@ -178,6 +180,7 @@ export function ruleExample(card: string, takeKey: number, o: { every?: number |
       { at: 4, beats: 4, root: v, iv: [0, 4, 7, 10] },
     ];
     const rnd = rng(k);
+    const scale = card === 'mm-alt' ? { ...SCALE, d7: ALT } : SCALE;
     // (a duty every N bars shows one use: the two bars are its window)
     const opt = o.every !== undefined ? { every: 2 } : undefined;
     search: for (const { shift, tex: texs } of SEARCHES)
@@ -186,7 +189,7 @@ export function ruleExample(card: string, takeKey: number, o: { every?: number |
         for (const rhythm of RHYTHMS)
           for (const tex of texs) {
           if (tex !== null && round > 3) continue;
-          const notes = textured(line(move, rhythm, spans, rnd).map((n) => ({ ...n, midi: n.midi + shift })), tex, spans, rnd);
+          const notes = textured(line(move, rhythm, spans, rnd, scale).map((n) => ({ ...n, midi: n.midi + shift })), tex, spans, rnd, scale);
           const c = checkCard(card, { notes, spans, meter: 4, bpm: 100, ...(opt ? { opt } : {}) });
           if (cardKept(card, c)) {
             found = { notes, spans, chart: [`${NAMES[ii]}m7`, `${NAMES[v]}7`], key, bpm: 100, meter: 4 };

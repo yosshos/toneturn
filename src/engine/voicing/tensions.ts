@@ -137,6 +137,8 @@ function defaultScale(iv: readonly number[]): ModeId {
   if (has(11) && has(18)) return 'lydian';
   if (has(4) && has(8) && has(10)) return 'whole-tone';
   if (has(5) && has(10) && has(13)) return 'phrygian';
+  // ♭9 ♭13 and nothing else altered (the dominant to a minor target, owner 2026-12-08 / 2026-12-21): Phrygian dominant, with its natural 5th
+  if (has(4) && has(7) && has(10) && has(13) && has(20) && !has(15) && !has(18)) return 'phrygian-dominant';
   if (has(4) && has(10) && (has(13) || has(15) || has(20))) return 'altered';
   if (has(4) && has(10) && has(18)) return 'lydian-dominant';
   if (has(4) && has(10)) return 'mixolydian';
