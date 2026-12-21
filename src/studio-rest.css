@@ -288,11 +288,7 @@
 }
 
 /* SPEC-PLAYBACK-VISUAL §2.2: the heads sounding in a preview, filled in the hand's tone with a thin ink line (the shared
-   staff paints its heads with the same two tones: feedback.css data-lit) */
-:root {
-  --pv-r: #6d4fd1;
-  --pv-l: #0f8f80;
-}
+   staff paints its heads with the same two tones: feedback.css data-lit; tokens.css --pv-r / --pv-l) */
 :root:root .pv-layer {
   pointer-events: none;
 }
