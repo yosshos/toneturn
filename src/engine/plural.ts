@@ -36,6 +36,7 @@ const NOUNS: readonly [string, string, Gender, string, string][] = [
   ['משימות', 'משימה', 'f', 'assignments', 'assignment'],
   ['חידות', 'חידה', 'f', 'puzzles', 'puzzle'],
   ['משחקים', 'משחק', 'm', 'games', 'game'],
+  ['שיעורים', 'שיעור', 'm', 'lessons', 'lesson'],
   ['קורסים', 'קורס', 'm', 'courses', 'course'],
   ['נקודות', 'נקודה', 'f', 'points', 'point'],
   ['חלקים', 'חלק', 'm', 'parts', 'part'],

@@ -8,6 +8,7 @@ import type { AreaId, MiniLesson } from '../content/miniTypes';
 import type { Strings } from '../i18n/strings';
 import type { Settings } from '../storage/progress';
 import { GlossaryList, MiniLessonPlayer } from './MiniLesson';
+import { countNoun } from '../engine/plural';
 import { Icon } from './icons';
 import { Card, Chip, IconButton, Input, Tap } from './kit';
 import { LESSON_FILTER_KEY, lessonsForCourse, searchLessons } from './TheoryHelp';
@@ -71,15 +72,21 @@ export function LearnedScreen({ t, settings, name, onLearned, onBack }: { t: Str
         <h1>{he ? 'שיעורים' : 'Lessons'}</h1>
       </header>
       <section className="ls-summary">
-        <span className="ls-meter" aria-hidden="true">
-          <span style={{ width: `${Math.round((got / Math.max(1, total)) * 100)}%` }} />
-        </span>
-        <small>
-          <b dir="ltr">
-            {got}/{total}
-          </b>{' '}
-          {he ? 'שיעורים שהשלמתם' : 'lessons completed'}
-        </small>
+        {got > 0 ? (
+          <>
+            <span className="ls-meter" aria-hidden="true">
+              <span style={{ width: `${Math.round((got / Math.max(1, total)) * 100)}%` }} />
+            </span>
+            <small>
+              <b dir="ltr">
+                {got}/{total}
+              </b> {he ? 'שיעורים שהשלמתם' : 'lessons completed'}
+            </small>
+          </>
+        ) : (
+          // no discouraging zero (owner 2026-11-29): before the first lesson a start line, not "0/443"
+          <small data-ls-start="1">{he ? `${countNoun(total, 'שיעורים', 'he')} קצרים מחכים לכם. בחרו נושא ותתחילו` : `${countNoun(total, 'lessons', 'en')} are waiting. Pick a topic to start`}</small>
+        )}
       </section>
       {topic !== 'glossary' && (
         <div className="ls-search">
@@ -117,9 +124,7 @@ export function LearnedScreen({ t, settings, name, onLearned, onBack }: { t: Str
               <Card key={a} className="learned-area" data-area={a}>
                 <h2>
                   {t.areaNames[a]}{' '}
-                  <small dir="ltr">
-                    {n}/{ls.length}
-                  </small>
+                  {n > 0 ? <small dir="ltr">{n}/{ls.length}</small> : <small>{countNoun(ls.length, he ? 'שיעורים' : 'lessons', lang)}</small>}
                 </h2>
                 <ul className="ls-list">
                   {ls.map((l) => {

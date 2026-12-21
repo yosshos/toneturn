@@ -1745,7 +1745,8 @@ p, h1, h2, h3, li, button, small, b, label { overflow-wrap: break-word; hyphens:
   position: relative;
   width: min(320px, 80%);
   height: 6px;
-  margin: 6px auto 0;
+  /* the time label hangs 15 px under the bar: its own room, so the hint line below never touches it (390 px, design stage 3 audit) */
+  margin: 0 auto 10px;
   border-radius: 99px;
   background: rgba(255, 255, 255, 0.08);
   overflow: visible;
@@ -1769,7 +1770,7 @@ p, h1, h2, h3, li, button, small, b, label { overflow-wrap: break-word; hyphens:
 .pace-bar span {
   position: absolute;
   inset-inline-end: 0;
-  top: 9px;
+  top: 7px;
   font-size: 0.72rem;
   color: var(--ink-soft);
 }

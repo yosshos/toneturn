@@ -1401,7 +1401,17 @@ function FeedbackBanner({ v, t, lang, settings, onExplain }: { v: LessonView; t:
       )}
       <div className="fb-line">
         {tone && <FeedbackMark tone={tone} />}
-        <b>{text}</b>
+        <b>
+          {q.kind === 'grid' && text.includes(' · ')
+            ? // the grid's parts ("Roots ✓ · quality 5/8 · bass 4/8"): a wrap falls between parts, never inside one
+              text.split(' · ').map((part, i) => (
+                <span key={i}>
+                  {i > 0 ? ' · ' : ''}
+                  <span className="fb-part">{part}</span>
+                </span>
+              ))
+            : text}
+        </b>
         {bad && hasDetail && (
           <Button size="sm" variant="tonal" className="why-btn" aria-expanded={why} onClick={() => setWhy((w) => !w)} data-why="1">
             {lang === 'he' ? 'למה?' : 'Why?'}

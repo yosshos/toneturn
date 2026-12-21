@@ -82,7 +82,7 @@ export function LessonGallery() {
   };
   const gate = scenario === 'gate' ? { title: lang === 'he' ? 'מרווחים' : 'Intervals', known: q.get('known') === '1', lesson: () => {}, practice: () => {}, skip: () => {} } : null;
   return (
-    <div className="app">
+    <div className="app with-side">
     {gate && <LessonGate lang={lang} spec={gate} onClose={() => {}} />}
     <LessonScreen
       t={STRINGS[lang]}
