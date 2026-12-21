@@ -268,6 +268,8 @@ export const VERIFIED_LABELS: Readonly<Record<string, VerifiedLabel>> = {
   'burgmuller-100-16': hBurg(1, 'easy', '16. Soft Complaint'),
   'burgmuller-100-17': hBurg(2, 'easy', '17. Chatterbox'),
   'burgmuller-100-18': hBurg(2, 'easy', '18. Anxiety'),
+  // No. 20 (IMSLP #935040, vector reading, 2026-12-21): ABRSM 2025–26 Grade 5, List A item 1 (Henle's level for it was not checked)
+  'burgmuller-100-20': abrsm(5, 'A1 (La tarantelle, No. 20 from 25 études faciles et progressives, Op. 100)'),
   // Nos. 21 and 23 (IMSLP #935040, vector reading). 21: RCM 2022 Level 5 list; Henle gives 2 (→ 3), RCM is the only exam-board listing
   'burgmuller-100-21': rcm('L5', 'Burgmüller, Harmony of the Angels, op. 100, no. 21', 'Henle HN 1726 level 2 (→ 3)'),
   'burgmuller-100-23': hBurg(3, 'easy', '23. The Homecoming'),

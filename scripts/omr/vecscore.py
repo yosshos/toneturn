@@ -367,7 +367,7 @@ def read_etude(eid, systems, doc, gidmap):
             else:
                 hit = [g for g in hit if 0.3 * sp < g[1] - xhi < 2.6 * sp]
             return len(hit) == 2 and abs(abs(hit[0][2] - hit[1][2]) - sp) < 0.4 * sp
-        starts, ends = set(), set()
+        starts, ends, dbls = set(), set(), set()
         for (xlo, xhi) in rr['barlines']:
             if xlo <= rr['x0'] + 0.5 * sp:
                 if dotpair_near(xlo, xhi, 'right'):
@@ -375,14 +375,20 @@ def read_etude(eid, systems, doc, gidmap):
                 continue
             left = next((i for i, (lo, hi) in enumerate(rr['intervals']) if abs(hi - xlo) < 0.3 * sp), None)
             if left is None:
+                # the bar before this line holds nothing (only a courtesy key change): the line still opens the repeat of the next bar
+                nxt = next((i for i, (lo, hi) in enumerate(rr['intervals']) if abs(lo - xhi) < 0.3 * sp), None)
+                if nxt is not None and dotpair_near(xlo, xhi, 'right'):
+                    starts.add(nxt)
                 continue
             if dotpair_near(xlo, xhi, 'left'):
                 ends.add(left)
+            elif xhi - xlo > 0.5 * sp and not dotpair_near(xlo, xhi, 'right'):
+                dbls.add(left)  # two lines (or a thick one) and no repeat dots: a double barline
             if dotpair_near(xlo, xhi, 'right'):
                 starts.add(left + 1)
         for bi, b in enumerate(r['bars']):
             lo, hi = rr['intervals'][bi]
-            info = dict(sys=si + 1, bi=bi, key=fifths, time=time, L=L, fwd=bi in starts, back=bi in ends, volta=None, sysfirst=bi == 0, sp=sp,
+            info = dict(sys=si + 1, bi=bi, key=fifths, time=time, L=L, fwd=bi in starts, back=bi in ends, dbl=bi in dbls, volta=None, sysfirst=bi == 0, sp=sp,
                         clefchg={}, graces=0, lo=lo, hi=hi, pno=pno)
             for k in (1, 2):
                 cc = [c for c in clefs[k - 1] if (lo - 0.2 * sp <= c[0] or bi == 0) and c[0] < hi]  # a system's start clef stands left of its first bar's interval
@@ -394,6 +400,8 @@ def read_etude(eid, systems, doc, gidmap):
     for gi, (b, info, spell, sysd, rr, pd) in enumerate(bars):
         sp, L = info['sp'], info['L']
         short_ok = gi == 0 or gi == n_total - 1 or info['back'] or (gi > 0 and bars[gi - 1][1]['back'])
+        # the bar after a short bar completes it (a closing bar and its pick-up around a double bar)
+        short_ok = short_ok or bool(out and out[-1][0]['len'] < out[-1][0]['L'])
         per = {}
         for k in (1, 2):
             try:
@@ -406,10 +414,28 @@ def read_etude(eid, systems, doc, gidmap):
                     for src, off in ((evs, 0), (alt, 1)):
                         if src:
                             opts += [(lvl * 2 + off, o) for o in tile(src, L, sp, False, lvl)]
-                if not opts and short_ok:
+                if short_ok or info['fwd']:
+                    # a bar at a repeat sign (or the piece's ends) that holds fewer values than the time signature asks is a pick-up /
+                    # closing bar, not a voice that starts late: its printed values alone are the (short) bar; the late-start guesses
+                    # (rank 10, 11) are dropped when such a reading exists, the voices of the other staff must then be as short
+                    short_opts = []
                     for src, off in ((evs, 0), (alt, 1)):
                         if src:
-                            opts += [(20 + off, o) for o in tile(src, L, sp, True, 2)]
+                            short_opts += [(20 + off, o) for o in tile(src, L, sp, True, 2)]
+                    if short_opts:
+                        opts = [o for o in opts if o[0] < 10] + short_opts
+                # the bar that closes a repeated section opened by a short (pick-up) bar makes up what the pick-up lacks
+                if info['back']:
+                    opener = next((p_ for p_ in reversed(out) if p_[0]['fwd']), None)
+                    if opener is not None and opener[0]['len'] < opener[0]['L']:
+                        need = opener[0]['L'] - opener[0]['len']
+                        alltiles = list(opts)
+                        for src, off in ((evs, 0), (alt, 1)):
+                            if src:
+                                alltiles += [(20 + off, o) for o in tile(src, L, sp, True, 2)]
+                        exact = [o for o in alltiles if all(sum(e['dur'] for e in v) == need for v in o[1])]
+                        if exact:
+                            opts = exact
             except Bad as e:
                 raise Bad(f'bar {gi + 1} (system {info["sys"]}, bar {info["bi"] + 1}) staff {k}: {e}')
             if not opts:
@@ -419,7 +445,8 @@ def read_etude(eid, systems, doc, gidmap):
             per[k] = opts
         # combine staves: the most trusted combination (lowest rank) whose onsets agree with the page
         def sig(o1, o2):
-            return sorted((e['t'], e['dur'], tuple(e['notes']), e['kind'], bool(e.get('hidden'))) for v in o1 + o2 for e in v)
+            # what sounds and what is printed: hidden (unprinted) rests only fill gaps and do not tell two readings apart
+            return sorted((e['t'], e['dur'], tuple(e['notes']), e['kind']) for v in o1 + o2 for e in v if not e.get('hidden'))
         good = []
         why = None
         for r1, o1 in per[1]:
@@ -655,6 +682,9 @@ def to_xml(eid, out, title, composer, rights, software):
             bl = ET.SubElement(m, 'barline', location='right')
             ET.SubElement(bl, 'bar-style').text = 'light-heavy'
             ET.SubElement(bl, 'repeat', direction='backward')
+        elif info['dbl'] and gi < len(out) - 1:
+            bl = ET.SubElement(m, 'barline', location='right')
+            ET.SubElement(bl, 'bar-style').text = 'light-light'
     ET.indent(root)
     return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding='unicode') + '\n'
 

@@ -3919,6 +3919,7 @@
         <chord />
         <pitch>
           <step>F</step>
+          <alter>1</alter>
           <octave>3</octave>
         </pitch>
         <duration>12</duration>
@@ -3969,6 +3970,7 @@
         <chord />
         <pitch>
           <step>C</step>
+          <alter>1</alter>
           <octave>3</octave>
         </pitch>
         <duration>12</duration>
