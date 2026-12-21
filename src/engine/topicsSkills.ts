@@ -4,6 +4,7 @@
 import type { ChoiceQuestion, NoteEvent, Stimulus } from './lesson';
 import { factItem, factQuestion, SILENT_TOPICS } from './theoryFacts';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, chordStim, notesStim, eventsStim, nm } from './topicKit';
+import { INTERVALS_FIRST_POOL } from './intervalPool';
 
 // ---------------------------------------------------------------- Tempo & pulse
 
@@ -110,7 +111,7 @@ TOPIC_GEN['intervals-all'] = {
   ],
   gen(seed, level, id) {
     const rnd = rng(seed);
-    const pool = level === 1 ? IV.filter((x) => [3, 4, 5, 7, 12].includes(x.s)) : IV;
+    const pool = level === 1 ? IV.filter((x) => INTERVALS_FIRST_POOL.includes(x.s)) : IV;
     const ans = pickR(rnd, pool);
     const choices = level === 1 ? pool : shuffleR(rnd, [ans, ...IV.filter((x) => x !== ans).sort((a, b) => Math.abs(a.s - ans.s) - Math.abs(b.s - ans.s)).slice(0, 3)]);
     const low = 55 + Math.floor(rnd() * 8);

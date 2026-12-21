@@ -16,7 +16,8 @@ import { courseLick, courseStored } from './registry/owner';
 import type { FamilyId } from './drills/types';
 import { families } from './drills/plan';
 import { contentTier, countsTowardLevels } from './contentTier';
-import { SUB_AREAS, SUB_SCOPE, type SubAreaDef } from './subAreas';
+import { STEP_SUB, SUB_AREAS, SUB_SCOPE, type SubAreaDef } from './subAreas';
+import { FORM_NEW_AT, keySet } from './practice/keySets';
 import { stepsOfSub } from './subAreaLevels';
 import { itemInTrack } from './tracks';
 import { areasOf, channelOfArea, familyOfLevelId, rankAreaOf } from './areaMap';
@@ -37,15 +38,29 @@ export const instOfTestCourse = (c: CourseId): Inst | null => courseStored(c);
 const HUB_INSTS: readonly Inst[] = [...new Set(COURSE_IDS.map((c) => courseStored(c)).filter((x): x is Inst => !!x))];
 
 /** The catalogue's level defs by id (every instrument). */
-const LEVELS = new Map<string, { keys?: unknown; level: number; family: string }>();
-function levelDef(id: string): { keys?: unknown; level: number; family: string } | undefined {
-  if (!LEVELS.size) for (const inst of HUB_INSTS) for (const f of families(inst)) for (const l of f.levels) if (!LEVELS.has(l.id)) LEVELS.set(l.id, { keys: (l as { keys?: unknown }).keys, level: l.level, family: f.id });
+const LEVELS = new Map<string, { keys?: unknown; level: number; family: string; minor: boolean }>();
+function levelDef(id: string): { keys?: unknown; level: number; family: string; minor: boolean } | undefined {
+  if (!LEVELS.size) for (const inst of HUB_INSTS) for (const f of families(inst)) for (const l of f.levels) if (!LEVELS.has(l.id)) LEVELS.set(l.id, { keys: (l as { keys?: unknown }).keys, level: l.level, family: f.id, minor: !!l.specs[0]?.minor });
   return LEVELS.get(id);
 }
 /** The keys a step can be asked in ([] = keyless: drums, untimed by-ear calls with no key list). */
 export function stepKeys(stepId: string): number[] {
   const k = levelDef(stepId)?.keys;
   return Array.isArray(k) ? k.filter((x): x is number => typeof x === 'number') : [];
+}
+/**
+ * The keys a level test may probe a step in at a level (owner 2026-12-21: the first probe was in A♭, a key the level's set
+ * does not hold): the step's keys that are in the sub-area's key set for that level (practice/keySets.ts: the keys the
+ * promotion to the level needs), in the set's order (C first), for the step's own form (a minor step: the minors). A step
+ * outside the piano's key-based sub-areas (not in STEP_SUB, or key-free), or one whose keys miss the set, keeps its own keys.
+ */
+export function stepKeysAt(stepId: string, level: number): number[] {
+  const all = stepKeys(stepId);
+  const sub = STEP_SUB[stepId];
+  if (!all.length || !sub) return all;
+  const set = keySet(sub, level, levelDef(stepId)?.minor ? 'minor' : 'major', FORM_NEW_AT[stepId]);
+  const inSet = set.filter((k) => all.includes(k));
+  return inSet.length ? inSet : all;
 }
 const familyOf = (id: string): string => levelDef(id)?.family ?? familyOfLevelId(id);
 

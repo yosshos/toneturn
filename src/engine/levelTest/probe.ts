@@ -68,12 +68,13 @@ export function pickStep(steps: readonly UnitStep[], use: UseData, avoid: Readon
 }
 
 /** §3.2: the least practised key of a step (rankAxes over the step's keys: the key's takes; the keys this test asked
- *  go last, so every take of a test is a new key while one is left). null: a step with no key. */
-export function pickKey(stepId: string, keys: readonly number[], use: UseData, asked: readonly number[], seed: string): number | null {
+ *  go last, so every take of a test is a new key while one is left). `first`: the unit's first probe, where the least practised
+ *  keys tie, the NEAREST key goes (the first of `keys`: the caller lists them nearest first), not a random one. null: a step with no key. */
+export function pickKey(stepId: string, keys: readonly number[], use: UseData, asked: readonly number[], seed: string, first = false): number | null {
   if (!keys.length) return null;
   const takes: Record<string, number> = {};
   for (const k of keys) takes[String(k)] = use.keyTakesOf?.(stepId, k) ?? use.keyTakes?.[`${stepId}|${k}`] ?? 0;
-  const r = rankAxes(keys, { use: takes, weak: Object.fromEntries(keys.map((k) => [String(k), 0])) }, { axisOf: (k) => String(k), markOf: (k) => String(k), avoid: asked.map(String), avoidMode: 'last', tie: (k) => hashOf(seed, `${stepId}:${k}`) });
+  const r = rankAxes(keys, { use: takes, weak: Object.fromEntries(keys.map((k) => [String(k), 0])) }, { axisOf: (k) => String(k), markOf: (k) => String(k), avoid: asked.map(String), avoidMode: 'last', tie: (k) => (first ? keys.indexOf(k) : hashOf(seed, `${stepId}:${k}`)) });
   return r[0]?.c ?? keys[0];
 }
 
