@@ -21,10 +21,10 @@ export function etudeCounts(): Record<EtudePart, number[]> {
   return out;
 }
 
-// The counts reached on 2026-12-21 after Czerny Op. 849 Nos. 3, 8, 12, 14, 16, 21 (typeset, Hayashi), Burgmüller Op. 100 No. 20 (typeset, Zhang) and Op. 299 No. 6 (levels 0-8). A retired or relabelled étude must be replaced: counts never fall.
+// The counts reached on 2026-12-21 after Czerny Op. 740 Nos. 5 and 8 (Peters scan), Op. 849 Nos. 3, 8, 12, 14, 16, 21 (typeset, Hayashi), Burgmüller Op. 100 No. 20 (typeset, Zhang) and Op. 299 No. 6 (levels 0-8). A retired or relabelled étude must be replaced: counts never fall.
 const FROZEN: Record<EtudePart, number[]> = {
-  fingers: [10, 27, 15, 9, 3, 3, 4, 2, 3],
-  figures: [5, 3, 10, 8, 3, 7, 3, 0, 3],
+  fingers: [10, 27, 15, 9, 3, 3, 4, 3, 3],
+  figures: [5, 3, 10, 8, 3, 7, 3, 1, 3],
 };
 
 describe('Études catalogue floor', () => {

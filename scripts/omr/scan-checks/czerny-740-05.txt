@@ -1,0 +1,136 @@
+# ---- c740-05.mxl: 60 bars
+@ fifths=-3 time=4/4 clef1=G clef2=F pickup=0
+1 1: g3:16 ab3 bb3 c4 d4 eb4 f4 g4 ab4 bb4 c5 d5 eb5 f5 g5 ab5
+1 3: eb2:16 f2 g2 ab2 bb2 c3 d3 eb3 f3 g3 ab3 bb3 c4 d4 eb4 f4
+@ fifths=-3 time=4/4 clef1=G clef2=G
+2 1: bb5:16 ab5 g5 ab5 bb5 ab5 g5 ab5 bb5 ab5 g5 ab5 bb5 ab5 g5 ab5
+2 3: g4:16 f4 eb4 f4 g4 f4 eb4 f4 g4 f4 eb4 f4 g4 f4 eb4 f4
+3 1: bb5:16 c6 bb5 ab5 g5 ab5 bb5 ab5 g5 f5 eb5 d5 c5 bb4 ab4 g4
+3 3: g4:16 ab4 g4 f4 eb4 f4 g4 f4 eb4 d4 c4 bb3 ab3 g3 f3 eb3
+@ fifths=-3 time=4/4 clef1=G clef2=F
+4 1: ab4:16 bb4 c5 bb4 ab4 g4 f4 eb4 d4 eb4 f4 eb4 d4 eb4 f4 eb4
+4 3: f3:16 g3 ab3 g3 f3 eb3 d3 c3 bb2 c3 d3 c3 bb2 c3 d3 c3
+5 1: d4:16 eb4 f4 g4 ab4 bb4 c5 d5 eb5 f5 g5 ab5 bb5 c6 d6 eb6
+5 3: bb2:16 c3 d3 eb3 f3 g3 ab3 bb3 c4 d4 eb4 f4 g4 ab4 bb4 c5
+@ fifths=-3 time=4/4 clef1=G clef2=G
+6 1: f6:16 g6 f6 eb6 d6 eb6 f6 g6 ab6 g6 f6 g6 ab6 g6 f6 g6
+6 3: d5:16 eb5 d5 c5 bb4 c5 d5 eb5 f5 eb5 d5 eb5 f5 eb5 d5 eb5
+7 1: ab6:16 bb6 c7 bb6 ab6 bb6 ab6 g6 f6 g6 f6 eb6 d6 c6 bb5 ab5
+7 3: f5:16 g5 ab5 g5 f5 g5 f5 eb5 d5 eb5 d5 c5 bb4 ab4 g4 f4
+8 1: g5:16 ab5 bb5 ab5 g5 ab5 bb5 ab5 g5 ab5 bb5 c6 d6 eb6 f6 g6
+8 3: eb4:16 f4 g4 f4 eb4 f4 g4 f4 eb4 f4 g4 ab4 bb4 c5 d5 eb5
+9 1: ab6:16 g6 f6 g6 ab6 g6 f6 g6 ab6 g6 f6 eb6 d6 c6 bb5 ab5
+9 3: f5:16 eb5 d5 eb5 f5 eb5 d5 eb5 f5 eb5 d5 c5 bb4 ab4 g4 f4
+10 1: g5:16 ab5 bb5 ab5 g5 ab5 bb5 ab5 g5 ab5 bb5 c6 d6 eb6 f6 g6
+10 3: eb4:16 f4 g4 f4 eb4 f4 g4 f4 eb4 f4 g4 ab4 bb4 c5 d5 eb5
+11 1: ab6:16 g6 f6 g6 ab6 g6 f6 g6 ab6 g6 f6 eb6 d6 c6 bb5 ab5
+11 3: f5:16 eb5 d5 eb5 f5 eb5 d5 eb5 f5 eb5 d5 c5 bb4 ab4 g4 f4
+12 1: g5:16 ab5 bb5 ab5 g5 ab5 bb5 ab5 g5 ab5 bb5 c6 d6 eb6 f6 g6
+12 3: eb4:16 f4 g4 f4 eb4 f4 g4 f4 eb4 f4 g4 ab4 bb4 c5 d5 eb5
+13 1: a6:16 bb6 c7 bb6 a6 bb6 c7 bb6 a6 g6 f6 eb6 d6 c6 bb5 a5
+13 3: c5:16 d5 eb5 d5 c5 d5 eb5 d5 c5 bb4 a4 g4 f4 eb4 d4 c4
+14 1: bb5:16 c6 d6 c6 bb5 c6 d6 c6 bb5 c6 d6 eb6 f6 g6 a6 bb6
+14 3: d4:16 eb4 f4 eb4 d4 eb4 f4 eb4 d4 eb4 f4 g4 a4 bb4 c5 d5
+15 1: c7:16 d7 eb7 f7 eb7 d7 c7 bb6 a6 bb6 c7 bb6 a6 g6 f6 eb6
+15 3: a4:16 bb4 c5 d5 c5 bb4 a4 g4 f4 g4 a4 bb4 c5 bb4 a4 c5
+16 1: d6:16 c6 d6 eb6 f6 g6 f6 eb6 d6 c6 bb5 a5 g5 f5 eb5 d5
+16 3: bb4:16 a4 bb4 c5 d5 eb5 d5 c5 bb4 a4 g4 f4 eb4 d4 c4 bb3
+17 1: c5:16 d5 eb5 d5 c5 bb4 a4 bb4 c5 d5 eb5 f5 g5 a5 bb5 c6
+17 3: a3:16 bb3 c4 bb3 a3 g3 f3 g3 a3 bb3 c4 d4 eb4 f4 g4 a4
+18 1: d6:16 c6 d6 eb6 f6 g6 f6 eb6 d6 c6 bb5 a5 g5 f5 eb5 d5
+18 3: bb4:16 a4 bb4 c5 d5 eb5 d5 c5 bb4 a4 g4 f4 eb4 d4 c4 bb3
+19 1: c5:16 d5 eb5 d5 c5 bb4 a4 bb4 c5 d5 eb5 f5 g5 a5 bb5 c6
+19 3: a3:16 bb3 c4 bb3 a3 g3 f3 g3 a3 bb3 c4 d4 eb4 f4 g4 a4
+20 1: d6:16 eb6 d6 c6 d6 eb6 f6 eb6 d6 c6 bb5 a5 g5 f5 eb5 d5
+20 3: bb4:16 c5 bb4 a4 bb4 c5 d5 c5 bb4 a4 g4 f4 eb4 d4 c4 bb3
+21 1: eb5:16 f5 eb5 d5 eb5 f5 g5 f5 eb5 d5 c5 bb4 a4 g4 f4 eb4
+21 3: c4:16 d4 c4 bb3 c4 d4 eb4 d4 c4 bb3 a3 g3 f3 eb3 d3 c3
+@ fifths=-3 time=4/4 clef1=G clef2=F
+22 1: f4:16 g4 f4 eb4 f4 g4 ab4 g4 f4 eb4 d4 c4 bb3 ab3 g3 f3
+22 3: d3:16 eb3 d3 c3 d3 eb3 f3 eb3 d3 c3 bb2 ab2 g2 f2 eb2 d2
+23 1: g3:16 ab3 g3 f3 g3 ab3 bb3 ab3 g3 ab3 bb3 c4 d4 eb4 f4 g4
+23 3: eb2:16 f2 eb2 d2 eb2 f2 g2 f2 eb2 f2 g2 ab2 bb2 c3 d3 eb3
+24 1: f4:16 g4 f4 eb4 d4 eb4 d4 eb4 f4 g4 f4 eb4 d4 eb4 d4 eb4
+24 3: d3:16 eb3 d3 c3 bb2 c3 bb2 c3 d3 eb3 d3 c3 bb2 c3 bb2 c3
+25 1: f4:16 d4 eb4 f4 g4 ab4 bb4 c5 d5 eb5 f5 eb5 d5 c5 bb4 ab4
+25 3: d3:16 bb2 c3 d3 eb3 f3 g3 ab3 bb3 c4 d4 c4 bb3 ab3 g3 f3
+26 1: bb4:16 c5 bb4 ab4 g4 ab4 g4 ab4 bb4 c5 bb4 ab4 g4 ab4 g4 ab4
+26 3: g3:16 ab3 g3 f3 eb3 f3 eb3 f3 g3 ab3 g3 f3 eb3 f3 eb3 f3
+27 1: bb4:16 g4 ab4 bb4 c5 db5 eb5 f5 g5 ab5 bb5 ab5 g5 f5 eb5 db5
+27 3: g3:16 eb3 f3 g3 ab3 bb3 c4 db4 eb4 f4 g4 f4 eb4 db4 c4 bb3
+@ fifths=-3 time=4/4 clef1=G clef2=G
+28 1: c5:16 db5 eb5 f5 g5 ab5 bb5 c6 db6 eb6 f6 g6 ab6 bb6 c7 db7
+28 3: ab3:16 bb3 c4 db4 eb4 f4 g4 ab4 bb4 c5 db5 eb5 f5 g5 ab5 bb5
+29 1: eb7:16 db7 c7 bb6 ab6 g6 f6 eb6 db6 c6 bb5 ab5 g5 f5 eb5 db5
+29 3: c6:16 bb5 ab5 g5 f5 eb5 db5 c5 bb4 ab4 g4 f4 eb4 db4 c4 bb3
+30 1: c5:16 db5 eb5 f5 g5 ab5 bb5 c6 db6 eb6 f6 g6 ab6 bb6 c7 db7
+30 3: ab3:16 bb3 c4 db4 eb4 f4 g4 ab4 bb4 c5 db5 eb5 f5 g5 ab5 bb5
+31 1: eb7:16 db7 c7 bb6 ab6 g6 f6 eb6 db6 c6 bb5 ab5 g5 f5 eb5 db5
+31 3: c6:16 bb5 ab5 g5 f5 eb5 db5 c5 bb4 ab4 g4 f4 eb4 db4 c4 bb3
+32 1: c5:16 db5 eb5 f5 g5 ab5 bb5 c6 bb5 ab5 g5 f5 e5 db5 c5 bb4
+32 3: ab3:16 bb3 c4 db4 eb4 f4 g4 ab4 g4 f4 e4 db4 c4 bb3 ab3 g3
+@ fifths=-3 time=4/4 clef1=G clef2=F
+33 1: ab4:16 bb4 c5 d5 e5 f5 g5 ab5 g5 f5 e5 db5 c5 bb4 ab4 g4
+33 3: f3:16 g3 ab3 bb3 c4 d4 eb4 f4 eb4 db4 c4 bb3 ab3 g3 f3 e3
+34 1: ab4:16 bb4 ab4 g4 ab4 bb4 c5 bb4 ab4 bb4 ab4 g4 f4 g4 f4 eb4
+34 3: f3:16 g3 f3 e3 f3 g3 ab3 g3 f3 g3 f3 eb3 d3 eb3 d3 c3
+35 1: d4:16 eb4 f4 g4 ab4 bb4 ab4 g4 f4 g4 f4 eb4 d4 c4 bb3 ab3
+35 3: bb2:16 c3 d3 eb3 f3 g3 f3 eb3 d3 eb3 d3 c3 bb2 ab2 g2 f2
+36 1: g3:16 f3 eb3 f3 g3 ab3 bb3 c4 d4 eb4 f4 g4 ab4 bb4 c5 d5
+36 3: eb2:16 f2 g2 ab2 bb2 c3 d3 eb3 f3 g3 ab3 bb3 c4 d4 eb4 f4
+37 1: eb5:16 f5 g5 f5 eb5 d5 c5 bb4 ab4 g4 f4 eb4 d4 c4 bb3 ab3
+37 3: g4:16 f4 eb4 d4 c4 bb3 ab3 g3 f3 eb3 d3 c3 bb2 ab2 g2 f2
+38 1: g3:16 f3 eb3 f3 g3 ab3 bb3 c4 d4 eb4 f4 g4 ab4 bb4 c5 d5
+38 3: eb2:16 f2 g2 ab2 bb2 c3 d3 eb3 f3 g3 ab3 bb3 c4 d4 eb4 f4
+39 1: eb5:16 f5 g5 f5 eb5 d5 c5 bb4 ab4 g4 f4 eb4 d4 c4 bb3 ab3
+39 3: g4:16 f4 eb4 d4 c4 bb3 ab3 g3 f3 eb3 d3 c3 bb2 ab2 g2 f2
+40 1: g3:16 bb3 ab3 g3 ab3 bb3 c4 d4 eb4 f4 g4 f4 eb4 d4 c4 bb3
+40 3: eb2:16 g2 f2 eb2 f2 g2 ab2 bb2 c3 d3 eb3 d3 c3 bb2 ab2 g2
+41 1: ab3:16 c4 bb3 ab3 bb3 c4 d4 eb4 f4 g4 ab4 g4 f4 eb4 d4 c4
+41 3: f2:16 ab2 g2 f2 g2 ab2 bb2 c3 d3 eb3 f3 eb3 d3 c3 bb2 ab2
+42 1: bb3:16 d4 c4 bb3 c4 d4 eb4 f4 g4 ab4 bb4 ab4 g4 f4 eb4 d4
+42 3: g2:16 bb2 ab2 g2 ab2 bb2 c3 d3 eb3 f3 g3 f3 eb3 d3 c3 bb2
+43 1: c4:16 eb4 d4 c4 d4 eb4 f4 g4 ab4 bb4 c5 bb4 ab4 g4 f4 eb4
+43 3: ab2:16 c3 bb2 ab2 bb2 c3 d3 eb3 f3 g3 ab3 g3 f3 eb3 d3 c3
+44 1: d4:16 c4 bb3 c4 d4 eb4 f4 g4 ab4 bb4 c5 d5 eb5 f5 g5 ab5
+44 3: bb2:16 c3 d3 eb3 f3 g3 ab3 bb3 c4 d4 eb4 f4 g4 ab4 bb4 c5
+@ fifths=-3 time=4/4 clef1=G clef2=G
+45 1: bb5:16 c6 d6 eb6 f6 g6 ab6 bb6 c7 d7 eb7 f7 eb7 d7 c7 bb6
+45 3: d5:16 eb5 f5 g5 ab5 bb5 c6 d6 g6 ab6 bb6 c7 bb6 ab6 g6 f6
+46 1: ab6:16 c7 bb6 ab6 g6 bb6 ab6 g6 f6 ab6 g6 f6 eb6 g6 f6 eb6
+46 3: c6:16 eb6 d6 c6 bb5 d6 c6 bb5 ab5 c6 bb5 ab5 g5 bb5 ab5 g5
+47 1: d6:16 f6 eb6 d6 c6 eb6 d6 c6 bb5 d6 c6 bb5 ab5 c6 bb5 ab5
+47 3: f5:16 ab5 g5 f5 eb5 g5 f5 eb5 d5 f5 eb5 d5 bb4 d5 f5 d5
+48 1: g5:16 ab5 bb5 c6 d6 eb6 f6 g6 ab6 g6 f6 eb6 d6 c6 bb5 ab5
+48 3: eb5:16 f5 g5 ab5 bb5 c6 d6 eb6 f6 eb6 d6 c6 bb5 ab5 g5 f5
+49 1: g5:16 f5 eb5 d5 c5 bb4 ab4 g4 f4 bb4 g4 bb4 ab4 bb4 f4 bb4
+49 3: eb5:16 d5 c5 bb4 ab4 g4 f4 eb4 d4 bb3 eb4 bb3 f4 bb3 d4 bb3
+50 1: g4:16 ab4 bb4 c5 d5 eb5 f5 g5 ab5 g5 f5 eb5 d5 c5 bb4 ab4
+50 3: eb4:16 f4 g4 ab4 bb4 c5 d5 eb5 f5 eb5 d5 c5 bb4 ab4 g4 f4
+51 1: g4:16 f4 eb4 d4 c4 bb3 ab3 g3 f3 bb3 g3 bb3 ab3 bb3 f3 bb3
+51 3: eb4:16 d4 c4 bb3 ab3 g3 f3 eb3 d3 bb2 eb3 bb2 f3 bb2 d3 bb2
+@ fifths=-3 time=4/4 clef1=G clef2=F
+52 1: g3:16 ab3 bb3 c4 d4 eb4 f4 g4 c4 d4 eb4 f4 g4 ab4 bb4 c5
+52 3: eb2:16 f2 g2 ab2 bb2 c3 d3 eb3 ab2 bb2 c3 d3 eb3 f3 g3 ab3
+53 1: f4:16 g4 ab4 bb4 c5 d5 eb5 f5 bb4 c5 d5 eb5 f5 g5 ab5 bb5
+53 3: d3:16 eb3 f3 g3 ab3 bb3 c4 d4 g3 ab3 bb3 c4 d4 eb4 f4 g4
+@ fifths=-3 time=4/4 clef1=G clef2=G
+54 1: eb5:16 f5 g5 ab5 bb5 c6 d6 eb6 ab5 bb5 c6 d6 eb6 f6 g6 ab6
+54 3: c4:16 d4 eb4 f4 g4 ab4 bb4 c5 f4 g4 ab4 bb4 c5 d5 eb5 f5
+55 1: d6:16 eb6 f6 g6 ab6 bb6 c7 bb6 ab6 g6 f6 eb6 d6 c6 bb5 ab5
+55 3: bb4:16 c5 d5 eb5 f5 g5 ab5 g5 f5 eb5 d5 c5 bb4 ab4 g4 f4
+56 1: g5:8 r [g4,bb4,eb5,g5] r [ab4,eb5,ab5] r [a4,eb5,gb5,a5] r
+56 3: eb4:8 r [db2,db3] r [c2,eb2,c3] r [cb2,eb2,cb3] r
+@ fifths=-3 time=4/4 clef1=G clef2=F
+57 1: [bb4,eb5,g5,bb5]:8 r:8 r:2 c4:16 d4 eb4 f4
+57 3: r:8 g2:16 ab2 bb2 c3 d3 eb3 f3 g3 ab3 bb3 r:4
+57 4: [bb1,eb2,g2,bb2]:8 eb2:16 f2 g2 ab2 bb2 c3 d3 eb3 f3 g3 ab3 bb3 c4 d4
+@ fifths=-3 time=4/4 clef1=G clef2=G
+58 1: g4:16 ab4 bb4 c5 d5 eb5 f5 g5 ab5 bb5 c6 d6 eb6 f6 g6 ab6
+58 3: eb4:16 f4 g4 ab4 bb4 c5 d5 eb5 f5 g5 ab5 bb5 c6 d6 eb6 f6
+@ fifths=-3 time=4/4 clef1=G clef2=G
+59 1: bb6:8 r r:4 [d4,f4,ab4,bb4,d5]:8 r r:4
+59 3: g6:8 r r:4 [bb2,d3,f3,bb3]:8 r r:4
+@ fifths=-3 time=4/4 clef1=G clef2=F
+60 1: [eb4,g4,bb4,eb5]:8 r r:4 r:2
+60 3: [eb2,g2,bb2,eb3]:8 r r:4 r:2
