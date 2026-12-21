@@ -1,6 +1,6 @@
-# SPEC-IMPROV-FOLD v1.4 (2026-12-21): the improvisation studio folds into one take engine
+# SPEC-IMPROV-FOLD v1.5 (2026-12-21): the improvisation studio folds into one take engine
 
-Doc status: canonical — v1.0 built for the piano (`keys`): the owner's §10 answers applied, Q7 changed to one ladder (§6.4), the rule picker and examples (§2.1), the rules and challenges table (Appendix A), the as-built differences (§12); the Studio stays for guitar, bass, voice and ear (2026-12-20)
+Doc status: canonical — v1.5 (2026-12-21, SPEC-LH-COMP-AXIS v0.3 B1 + B2): §14.8 the stage's left hand is the learner's comping rung (a free line also on the walking rungs, under `W_SPLIT`), the right-hand verdict excludes the comping hand, the +60 share on a stage only on `twoHand`, the also-credit one id per rung at the rung's tier, the stages' `lh` / `lhRhythm` values replaced by the form constraints, 7f renamed "Comp and solo". v1.0 built for the piano (`keys`): the owner's §10 answers applied, Q7 changed to one ladder (§6.4), the rule picker and examples (§2.1), the rules and challenges table (Appendix A), the as-built differences (§12); the Studio stays for guitar, bass, voice and ear (2026-12-20)
 
 Docs only. Code read on `redesign-v2` (commit `2b92955e2`): `src/ui/ImprovStudio.tsx` (modes, `workout`, `check`), `src/engine/improv/{stageLadder,stageGen,stageMeasure}.ts`, `src/engine/improvEvidence.ts`, `src/ui/dailyPlan.ts` 341, 427-453, `src/ui/App.tsx` 2398, 3299, 3361-3376, 3431, 3622-3630, 4357-4363, 5442-5455, 6908-6940, `src/ui/navRegistry.ts` 56-95, 150-175, `src/engine/practice/subTree.ts` 40, 169, `src/engine/drills/variationAxes.ts` 36-70, 157, `src/engine/ruleCards.ts` 549-640, `src/engine/tuneRoleTakes.ts` 221-224, docs `REVIEW-IMPROV-LADDER-2026-12-13.md`, `AUDIT-IMPROV-FINAL-2026-12-13.md`, SPEC-LICKS-IN-IMPROV, SPEC-STANDARDS-LIBRARY §13, memory `improv-constraint-variety`.
 
@@ -376,9 +376,19 @@ Fewer than 4 left-hand or right-hand notes in the windows: no grade (one hand).
 Both paths existed and are reused; no new scorer:
 
 - **(a) Solo piano.** The take's LH verdict is the existing `TakeMetrics.parts` (bass / chord): from the written left hand (`lhPartVerdicts`) or from §14.3. The Lines and Vocabulary stage steps (`k-istage-N`) join `STEP_ALSO`: a clean bass part credits **Bass**, a clean chord part **LH harmony**, through `partLog` → `alsoPasses` (one source, never a sub-area level alone; EVIDENCE_SESSIONS separate sessions).
-- **(b) A harder improvisation take.** `drillDifficulty`'s existing two-hand share (+60) applies when the spec is two-handed or when the take's left hand counted (`TakeMetrics.twoHand`: a written part played clean, or a free one graded clean).
+- **(b) A harder improvisation take.** `drillDifficulty`'s existing two-hand share (+60) applies when the spec is two-handed or when the take's left hand counted (`TakeMetrics.twoHand`: a written part played clean, or a free one graded clean). v1.5 (§14.8): a **stage** take gets it only on `twoHand` (a silent left hand is a one-hand take); every other drill keeps both.
 - **The screen.** The transcript's credit line is the owner's line only when the credit was given: "Both hands: counts as a harder improvisation take and as a solo-piano take." / "שתי ידיים: נספר כטייק אלתור קשה יותר וכטייק סולו פסנתר." When the free left hand did not count, the line names the measure under its aim, measured and target (never a bare "not yet", never a zero).
 - **Limits (reported, not built):** an also-record lands only for a take whose item has a step home (a stage step); a chart take of Play-along or the coach gets the difficulty share and the parts on its metrics, and the also-record only if its item resolves to a step. A partLog entry is written on counting takes only (ladder.ts).
+
+### 14.8 The left hand's comping rung (v1.5, SPEC-LH-COMP-AXIS v0.3, built B1 + B2)
+
+The stage's left hand is no longer fixed per stage. LH-COMP-AXIS owns the ladder; this section names what changed here.
+
+- **The stage table.** The per-stage `lh` values `fifth | root | root5 | root7 | shell | rootless` and every `lhRhythm` are gone. A stage keeps only the form constraints (`lh: 'none' | 'bassline' | 'quartal'`, a ballad's rhythm row, the free-window forms capped at shells); otherwise its take serves the learner's rung (`lhRungFor`, by the Solo piano level: LH harmony, Bass). Item ids are unchanged (`tests/fixtures/stageItemIds.json`).
+- **§14.3 on the walking rungs.** W1 (bass in 2) and W2 (walking in 4) write no left-hand notes and keep a split (`W_SPLIT`, G3) with `stage.lhFree`: the line under it is graded by `lhAccomp` (`freeLhTake` accepts `lhFree`). W2 targets every beat (`beats: 'all'`), so a two-feel line under it fails cover. Voicings played on a walking rung are not the asked hand: no part credit (`lhMismatch`).
+- **§14.4 (a), the right-hand verdict.** A stage take with a comping hand is judged on the right hand only (`rhOnlyVerdict`); the left hand's notes feed only its part verdict. A weak left hand never fails the improvisation (LH-COMP Q2).
+- **§14.4 (a), the also-credit.** A take that served a rung credits only that rung's part, MIDI only, and its `partLog` entry carries `rung`. `alsoPasses` then writes `also:<sub>:lhcomp-<rung>:<tier>` at the rung's tier (not the stage's), the sessions counted per (part, rung) in the item, a higher rung's clean entry counting toward the lower rungs played. Every comping record of a sub-area is one source (`AxisPass.srcKey`), so comping never ranks Bass or LH harmony alone. Legacy entries (no `rung`) keep `also:<sub>:<stepId>:<tier>`.
+- **7f** is renamed "Comp and solo" / "ליווי וסולו" (it promised rootless; the left hand is now the learner's rung).
 
 ### 14.5 The playing-profile seed
 

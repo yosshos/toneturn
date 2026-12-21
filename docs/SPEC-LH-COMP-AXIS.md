@@ -1,6 +1,6 @@
-# SPEC-LH-COMP-AXIS v0.2 (2026-12-21): the left hand's comping under an improvisation as its own ladder
+# SPEC-LH-COMP-AXIS v0.3 (2026-12-21): the left hand's comping under an improvisation as its own ladder
 
-Doc status: draft — v0.2: owner answered Q1–Q5 (all five defaults, 2026-12-21); red-team round 1 applied (13 holes fixed: one also-record id per LH rung, so stages can no longer pile up into a level; the walking rung keeps a register split; a rung's part must match what was played; walking in 4 is graded on every beat; the rung rides in the take spec, outside the item id; the frontier raises the voicing only and the tier is the voicing's; a session step-down replaces the tempo cap; free-window forms cap at shells; 7f renamed; the verdict split named field by field; the +60 rule scoped to stage takes; legacy entries kept); sims run with the real `alsoPasses` and `axisRankStageA`; pointer to SPEC-HAND-BALANCE; B1 brief ready. v0.1: the stage take's LH chosen by the learner's Solo piano level, not the RH stage; voicing and rhythm rungs; stage form keeps priority; RH credit to improvisation, LH credit to Solo piano; instrument seam; display needs a mockup (2026-12-21)
+Doc status: draft — v0.3: B1 (engine, verdict split) and B2 (credit) built, to ship in one release; §8.2 B2 as built: every LH-comping record of a sub-area is one source whatever its rung (`AxisPass.srcKey`), sessions counted per (part, rung) inside the item, the §7.2 sims re-run with the built functions; the IMPROV-FOLD v1.5 and SOLO-PIANO v0.7 amendments applied. v0.2: owner answered Q1–Q5 (all five defaults, 2026-12-21); red-team round 1 applied (13 holes fixed: one also-record id per LH rung, so stages can no longer pile up into a level; the walking rung keeps a register split; a rung's part must match what was played; walking in 4 is graded on every beat; the rung rides in the take spec, outside the item id; the frontier raises the voicing only and the tier is the voicing's; a session step-down replaces the tempo cap; free-window forms cap at shells; 7f renamed; the verdict split named field by field; the +60 rule scoped to stage takes; legacy entries kept); sims run with the real `alsoPasses` and `axisRankStageA`; pointer to SPEC-HAND-BALANCE; B1 brief ready. v0.1: the stage take's LH chosen by the learner's Solo piano level, not the RH stage; voicing and rhythm rungs; stage form keeps priority; RH credit to improvisation, LH credit to Solo piano; instrument seam; display needs a mockup (2026-12-21)
 
 ## תקציר בעברית
 
@@ -244,6 +244,31 @@ Round 1 (fresh context, 2026-12-21): 13 holes, all fixed in this version (H1 pil
 - **B2 credit (≈ 3):** partLog `rung`; per-rung also-id; sessions per rung with higher-counts-down; part-must-match; `lhAccomp` `beats: 'all'`; the §7.2 sims with the built functions; the engine sweep set; amendments applied.
 - **B3 seam (≈ 1):** the guitar stub smoke test (may join B2).
 - **B4 display (≈ 3, after the mockup is approved):** brief line, Why line, frontier mark, result lines, legend, 7f title, screenshots.
+
+### 8.2 B2 as built (2026-12-21)
+
+Built: `partLog` `rung`; `lhRungCredit` (the rung's one part and tier; forms carry `part` in the profile); the take credits only the served rung's part, MIDI only (`TakeMetrics.lhRung`, `lhMismatch`); `lhAccomp` `beats: 'all'` for W2; `alsoPasses` writes `also:<sub>:lhcomp-<rung>:<tier>` (and takes the profile, the seam test's stub included); the tier test reads `AxisPass.srcKey`. Differences from the text above, each the narrower reading:
+
+1. **One source across rungs, not only within one.** With one id per rung, a learner who moved V2 → V3 → V4 would hold three distinct ids and rank LH harmony from comping alone. §4 says an LH-comping record "never stands beside another LH-comping record", so every comping record of a sub-area carries one `srcKey` (`also:<sub>:lhcomp`) and counts once in the tier test (`tierTest`: the breadth count, `atT`, `drillIn`). The ids stay per rung (the display and the tier).
+2. **Sessions per (part, rung) inside the item**, not pooled across stages: pooling would let a sloppy learner fill both sessions from many stage takes in one sitting (S2 at p = 0.3 would rise well above 0.4). The record id is still one across stages and keys.
+3. **Records only for rungs the item served.** Higher counts down toward a lower rung the learner played; no record is made for a rung never served.
+4. **A silent or mismatched left hand on a walking rung** gives `parts = { bass: false }` (the asked part, not clean), as a written rung's silent hand gives `{ chord: false }`; the session step-down reads it.
+5. **Not changed (reported):** the `lh: 'none'` stages (1b, 2q, 3q) still credit a free left hand by the per-step id (no rung is served there); three such stages remain three sources. Closing that is an owner decision (SPEC-HAND-BALANCE or here).
+
+**Sims (built functions: `analyzeTake` → `applyTake` → `alsoPasses` → `subCore` on the real Solo piano exercise list; tests/lhCompCredit.test.ts, 2000 runs):**
+
+| Sim | Result |
+|---|---|
+| S1 pile-up, 3 stages × 2 sessions at V4 | one id `also:lhharmony:lhcomp-V4:4`, rank null (per-stage ids: 4) |
+| S1 across rungs, V3 + V4 + V5 records | three ids, one source, rank null |
+| S2 P(record), 1 take a session, after 2 / 4 sessions | p 0.3 / 0.5 / 0.7 = 0.08 / 0.24 / 0.47; 0.35 / 0.69 / 0.92 |
+| S2 P(record), 3 takes a session, after 2 / 4 sessions | 0.44 / 0.76 / 0.95; 0.87 / 0.99 / 1.00 |
+| S2 a level from comping alone (p 0.7, 4 × 3, 300 runs) | 0 |
+| S1b genuine learner | own 2 + comping = 4 = own 2 + another source; own 1 + comping = null = own 1 + another source |
+| S3 memoriser vs fresh | one id each, rank null; the memoriser no earlier |
+| S4 returner | the record stands (no freshness, existing); the rung follows the current level |
+
+The p = 0.3 row at 3 takes a session (0.44) is the existing SOLO v0.6 also rule at the edge of the gate; the owner put its fix in SPEC-HAND-BALANCE (2026-12-21). Comping alone never makes a level.
 
 ### 8.1 B1 build brief
 
