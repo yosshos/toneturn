@@ -194,7 +194,8 @@ describe('Phrase / Vary / Trade record results (one rated result each)', () => {
     expect(ui).toContain("onTake?.({ ...improvTake('trade'");
     expect(ui.match(/gradeRotation\(/g)?.length).toBeGreaterThanOrEqual(2);
     expect(ui).toContain('<CovLine g={g} />');
-    expect(ui).toContain("['scales', ...(onOpenChart");
+    // the scales first; no Rules tab (owner 2026-12-21: rules are played on the piano's stage take)
+    expect(ui).toContain("['scales', 'phrasing', 'vary', 'trade'");
   });
   it('the app books every take: the stats into settings, one completion (XP, league, course share, rating)', () => {
     const app = src('ui/App.tsx');
@@ -234,7 +235,7 @@ describe("the workout's improvisation block (D2) and today's lick", () => {
     expect(app).toContain('ensureDayKey(s, drillSettingsOf(s)');
     expect(app).toContain("improvWorkout.current ? ((improvWorkout.current = false), go('workoutrun')) : improvInit.current");
     const ui = src('ui/ImprovStudio.tsx');
-    expect(ui).toContain("useState<Mode>(workout || !initialChart ? 'scales'");
+    expect(ui).toContain("useState<Mode>('scales')");
     // SPEC-LICKS-IN-IMPROV §5.1 (2026-11-23): today's lick at the top of the setup always; the workout marks it as its part
     expect(ui).toContain('<TodayLickCard lick={vocab.today} dayKey={dayKey} lang={lang} onOpen={onOpenChart} workout={workout} />');
     expect(ui).toMatch(/const c = lickImprovChart\(lick, dayKey\);/);
