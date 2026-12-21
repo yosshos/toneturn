@@ -47,6 +47,17 @@ export function hasQuarters(drill: Drill): boolean {
   return !isEchoCall(drill) && notesPerBeat(drill) > 1.2 && !drill.tempoMap?.length && !drill.meters?.length && !drill.spec.swing && drill.pulse !== 8 && !drill.groups?.length && !drill.drums && !drill.form;
 }
 
+/**
+ * The tempo steps the take screen's chips show (COURSE-FEEDBACK-UI §4.1): only the steps the item really has. An echo (a
+ * call answered by playing it back) has the free answer and then its click, never a quarter-note step, so its chips are
+ * free, then tempo; a timed-only item shows its tempo alone.
+ */
+export function tempoChipSteps(drill: Drill, o: { rubatoOnly?: boolean; noRubato?: boolean }): ('free' | 'quarters' | 'tempo')[] {
+  if (o.rubatoOnly) return ['free'];
+  if (o.noRubato || !hasRubato(drill)) return ['tempo'];
+  return hasQuarters(drill) ? ['free', 'quarters', 'tempo'] : ['free', 'tempo'];
+}
+
 /** The stage a take of this item is in (null = its own tempo, the ladder as before). */
 export function rubatoStage(st: ItemState | undefined, drill: Drill): RubatoStage | null {
   if (!hasRubato(drill)) return null;

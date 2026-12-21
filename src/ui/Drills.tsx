@@ -89,7 +89,7 @@ import { ChartLegend, ChordChart } from './ChordChart';
 import { ChartPrefsProvider, ExtSwitch, NotesSwitch, useChartExt, useShowNotes, useTxColours } from './ChartPrefs';
 import { isFreeRole, isFromSymbols, showNotesDefault, stepOfDrill, symbolCells } from '../engine/drills/symbolsView';
 import { INSTRUCTION_FADE, instructionText, type DrillInstruction } from '../engine/drills/typeInstruction';
-import { BACK_TO_RUBATO, hasRubato, QUARTERS_BPM, quartersDrill, RUBATO_CLEAN, rubatoStage, skipRubato, withStageTake, type RubatoStage } from '../engine/drills/rubato';
+import { BACK_TO_RUBATO, hasRubato, QUARTERS_BPM, quartersDrill, RUBATO_CLEAN, rubatoStage, skipRubato, tempoChipSteps, withStageTake, type RubatoStage } from '../engine/drills/rubato';
 import { RubatoTake } from './RubatoTake';
 import { RUBATO_OFF } from './rubatoOff';
 import { hearable, playDrill } from './HearDrill';
@@ -4767,7 +4767,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
         </span>
         {/* COURSE-FEEDBACK-UI §4.1: the tempo steps as chips — free → quarters → tempo (current ink, passed ✓). */}
         <ol className="tl-chips" aria-label={he ? 'שלבי טמפו' : 'tempo steps'}>
-          {(rubatoOnly ? ['free'] : noRubato || !hasRubato(drill) ? ['tempo'] : ['free', 'quarters', 'tempo']).map((k, j, all) => {
+          {tempoChipSteps(drill, { rubatoOnly, noRubato }).map((k, j, all) => {
             const cur = (stage ?? 'tempo') === k;
             const passed = all.indexOf(stage ?? 'tempo') > j;
             return (

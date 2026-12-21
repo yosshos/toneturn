@@ -5,8 +5,17 @@
 // by the one free grader (rubato.ts analyzeFree: the notes, in order, no timing). Pure; the screen (RubatoTake) plays the calls.
 import type { Drill, ExpNote } from './types';
 
-/** The pianist's-ear kinds that are a call and its echo (the rest — chords, progressions, harmonise, transpose — stay timed). */
-const ECHO_KINDS = new Set(['echo-note', 'echo-motif', 'echo-melody', 'echo-tones', 'intervals']);
+/**
+ * The pianist's-ear kinds answered by playing back what was heard, as written notes: a call, then the same line (owner
+ * 2026-12-21: free first, then a slow click). The bass line (one bass note per chord) and the transpositions (the heard
+ * line in the heard or another key) are one written line each, so the one free grader (rubato.ts analyzeFree: the notes,
+ * in order, no timing) judges them. The kinds NOT listed (chords, harmonise, two-part, the progressions) are answered with
+ * voicings the timed grader reads as pitch-class sets (`goal.chordSets`: any inversion, any octave), which the free
+ * grader (exact pitches in order) cannot judge: they stay timed from the engine's own start (VOICED_EAR_KINDS).
+ */
+const ECHO_KINDS = new Set(['echo-note', 'echo-motif', 'echo-melody', 'echo-tones', 'intervals', 'bass-line', 'transpose', 'transpose-k']);
+/** The pianist's-ear kinds answered with voicings: timed from the first take (see ECHO_KINDS). */
+export const VOICED_EAR_KINDS: readonly string[] = ['chords', 'harmonise', 'two-part', 'prog-iivi', 'prog-rootless', 'prog-secinv', 'prog-subs', 'prog-altered', 'prog-blues', 'prog-bridge'];
 
 /** An echo item: a piano call in `listen`, its answer in `notes`, in rounds (a call window then the answer). */
 export function isEchoCall(d: Drill): boolean {
