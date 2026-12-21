@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.250.1',
+    date: '2026-12-21',
+    en: ['Closed improvisation rules show the level that opens them, with a level test button', 'Library licks: Learn this lick in about a minute, hear it, play it once at your own pace', 'A lick counts as yours after one clean take', 'Your level test placement now also opens Harmony steps'],
+    he: ['כללי אלתור סגורים מראים באיזו רמה הם נפתחים, עם כפתור למבחן רמה', 'ליקים מהספרייה: ללמוד את הליק בכדקה, לשמוע ולנגן פעם אחת בקצב שלכם', 'ליק נחשב שלכם אחרי טייק נקי אחד', 'השיבוץ במבחן הרמה פותח עכשיו גם שלבים בהרמוניה'],
+  },
+  {
     version: '0.250.0',
     date: '2026-12-21',
     en: ['One take screen everywhere: a single take line with tempo and Pause, only the music on screen while you play', 'Hands-free sets: a short result line between takes, the full review when you pause or finish the set', 'Scale degree tiles show the number only', 'Every debrief ends with what comes next'],
