@@ -206,6 +206,38 @@ def _from_diatonic(d):
     return STEPS[d % 7], d // 7
 
 
+# The lines a key signature's signs stand on, in order (diatonic number: octave * 7 + step; C = 0): sharps F C G D A E B, flats B E A D G C F.
+_SHARPS_G = [_diatonic(x, o) for x, o in (('F', 5), ('C', 5), ('G', 5), ('D', 5), ('A', 4), ('E', 5), ('B', 4))]
+_FLATS_G = [_diatonic(x, o) for x, o in (('B', 4), ('E', 5), ('A', 4), ('D', 5), ('G', 4), ('C', 5), ('F', 4))]
+_SHARPS_F = [d - 14 for d in _SHARPS_G]  # the bass clef's signature stands two octaves lower
+_FLATS_F = [d - 14 for d in _FLATS_G]
+
+
+def _ksig_positions_ok(run, clefs, top_of_staff, sp):
+    """A run of accidentals after a barline is a key change only if its sharps / flats stand on a key signature's lines
+    (the first n of the order for the clef in force); naturals (cancelling the old key) may stand on any of those lines."""
+    for a in run:
+        cl = [c for c in clefs if c[0] < a[1]]
+        clef = cl[-1][1] if cl else (clefs[0][1] if clefs else 'G')
+        d = (_diatonic('F', 5) if clef == 'G' else _diatonic('A', 3)) - round((a[2] - top_of_staff) / (sp / 2))
+        if ACC[a[0]] == 0:
+            if d not in (_SHARPS_G + _FLATS_G if clef == 'G' else _SHARPS_F + _FLATS_F):
+                return False
+    for sign, order_g, order_f in ((1, _SHARPS_G, _SHARPS_F), (-1, _FLATS_G, _FLATS_F)):
+        mine = [a for a in run if ACC[a[0]] == sign]
+        if not mine:
+            continue
+        ds = []
+        for a in mine:
+            cl = [c for c in clefs if c[0] < a[1]]
+            clef = cl[-1][1] if cl else (clefs[0][1] if clefs else 'G')
+            ds.append((_diatonic('F', 5) if clef == 'G' else _diatonic('A', 3)) - round((a[2] - top_of_staff) / (sp / 2)))
+            order = order_g if clef == 'G' else order_f
+        if sorted(ds) != sorted(order[:len(ds)]):
+            return False
+    return True
+
+
 SEMI = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
 SHARP_ORDER = 'FCGDAEB'
 
@@ -423,6 +455,8 @@ def read_system(page, system, gl=None, vlines=None, all_staves=None, olines=None
                 elif a[1] - end_ <= 1.7 * sp:
                     run.append(a)
                     end_ = a[1]
+            if run and not _ksig_positions_ok(run, clefs, top_of_staff=s['top'], sp=sp):
+                run = []  # not a key signature's pattern of lines (a note's courtesy sign on the bar's first note, say)
             if run:
                 sharps = sum(1 for a in run if ACC[a[0]] == 1)
                 flats = sum(1 for a in run if ACC[a[0]] == -1)

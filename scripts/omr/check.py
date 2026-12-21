@@ -72,6 +72,20 @@ def check_bar_sums(bars, errs):
     targets = [bar_target(b['state']['time']) for b in bars]
     short = [i for i in range(n) if lens[i] != targets[i]]
     ok_short = set()
+    # a pick-up bar and the short bar that completes it need not stand side by side: with repeats and endings a section's pick-up is
+    # completed by the bar that closes it (or by a second ending). Short bars are matched in order, each with the earliest open
+    # short bar of one repeat-sign neighbourhood that makes up the time signature exactly (sums are exact, so a stray match is rare)
+    open_ = []
+    for i in short:
+        if lens[i] > targets[i]:
+            continue
+        k = next((k for k in open_ if lens[k] + lens[i] == targets[i]), None)
+        if k is not None and (bars[k]['repeat_start'] or bars[i]['repeat_end'] or bars[i]['ending'] or bars[k]['barstyle'] in ('light-light', 'light-heavy', 'heavy-light')
+                              or bars[i]['barstyle'] in ('light-light', 'light-heavy', 'heavy-light') or (k + 1 < n and bars[k + 1]['repeat_start'])):
+            open_.remove(k)
+            ok_short.update((k, i))
+        else:
+            open_.append(i)
     for i in short:
         if lens[i] > targets[i]:
             continue
