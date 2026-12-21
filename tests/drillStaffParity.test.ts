@@ -263,6 +263,9 @@ describe('drill staff parity: the take features (what ScoreView has, what the mo
     expect(sv).toMatch(/new VF\.Annotation\(sym\)\.setFont\(CHORD_FONT, 15, 'bold'\)/);
     expect(sv).toMatch(/const CHORD_FONT = 'Rubik';/);
     expect(css).toMatch(/\.score-view \.vf-annotation\[data-chord\] text \{ font-family: var\(--font\);/);
+    // one chord row a system: every symbol on the highest one's line (never one per chord's height, never on the staff)
+    expect(sv).toMatch(/for \(const \{ c, bb \} of drawn\) rowY\.set\(c\.sys, Math\.min\(rowY\.get\(c\.sys\) \?\? Infinity, bb\.y\)\);/);
+    expect(sv).toMatch(/g\.setAttribute\('transform', `translate\(0 \$\{dy\.toFixed\(2\)\}\)`\)/);
   });
 
   it('the old drill staff is gone: no NoteStaff, DrillStaff, ReadingStaff or their CSS', () => {

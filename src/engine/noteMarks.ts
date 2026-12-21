@@ -31,24 +31,6 @@ export interface HeadResult {
 }
 
 /**
- * A drawn item's heads, lowest first (`drawn`: the written pitches as drawn, `shift` above the sound), each with the
- * result of ITS OWN written note in `group` (the notes the item stands for). A unison's two heads take a note each.
- * Undefined when a drawn head has no note in the group (the caller then marks every head with the item's mark).
- */
-export function headResults<N extends { pitch: number }>(drawn: readonly number[], group: readonly N[], shift: number, resOf: (n: N) => NoteResult | undefined, timingMs: number): HeadResult[] | undefined {
-  const used = new Set<N>();
-  const out: HeadResult[] = [];
-  for (const p of [...drawn].sort((a, b) => a - b)) {
-    const g = group.find((y) => y.pitch + shift === p && !used.has(y));
-    if (!g) return undefined;
-    used.add(g);
-    const r = resOf(g);
-    out.push({ mark: markOf(r, timingMs), ghost: r?.played && r.played.pitch !== g.pitch ? r.played.pitch + shift : null, dev: r?.dev ?? null });
-  }
-  return out;
-}
-
-/**
  * Owner 2026-12-13 (G♭ double thirds; Applicatio bar 4): every drawn head of an item gets a mark — its own when the item
  * has one per head (`heads`, as many as drawn), else the item's mark on each head (its ghost on the first). Never only
  * the lowest head, the others left plain black.

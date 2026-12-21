@@ -1708,18 +1708,26 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
   const top = svg ? placeSigns(svg, ornSigns, geo, ottDrawn.map((d) => ({ sys: d.li, y: d.top }))) : 0;
   // the chord symbols' boxes (in the geometry's units: moved down by the room made over the drawing), tagged for the page
   if (svg && chordAnns.length) {
-    geo.chords = chordAnns.flatMap((c) => {
+    const drawn = chordAnns.flatMap((c) => {
       const g = svg.querySelector<SVGGraphicsElement>(`#vf-${c.id}`);
       if (!g) return [];
       g.setAttribute('data-chord', c.sym);
       g.setAttribute('data-chord-q', String(Math.round(c.q0 * 1e4) / 1e4));
       g.setAttribute('data-chord-bar', String(c.bar));
       try {
-        const bb = g.getBBox();
-        return [{ x: bb.x, y: bb.y + top, w: bb.width, h: bb.height, q0: c.q0, q1: c.q1, bar: c.bar, sys: c.sys }];
+        return [{ g, c, bb: g.getBBox() }];
       } catch {
         return [];
       }
+    });
+    // one chord row a system (staff part 4: a symbol over a high chord stood higher than its neighbours, one over a chord
+    // in the staff sat on its top line): every symbol of the system on the highest one's line
+    const rowY = new Map<number, number>();
+    for (const { c, bb } of drawn) rowY.set(c.sys, Math.min(rowY.get(c.sys) ?? Infinity, bb.y));
+    geo.chords = drawn.map(({ g, c, bb }) => {
+      const dy = (rowY.get(c.sys) ?? bb.y) - bb.y;
+      if (dy < -0.5) g.setAttribute('transform', `translate(0 ${dy.toFixed(2)})`);
+      return { x: bb.x, y: bb.y + Math.min(0, dy) + top, w: bb.width, h: bb.height, q0: c.q0, q1: c.q1, bar: c.bar, sys: c.sys };
     });
   }
   if (svg) {
