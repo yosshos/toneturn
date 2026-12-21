@@ -89,8 +89,9 @@ export function encoreSend(d: EncoreSrc, notes: readonly CapturedNote[], bpm: nu
   const l0 = makePhrase(draft);
   const lick: Lick = { ...l0, plan: { ...defaultPlan(l0, bpm), keys: o.allKeys === false ? [key] : 'all' } };
   const syms = (d.chart ?? []).slice(sel[0] - 1, sel[1]).flatMap((c) => c.split(/\s+/)).filter(Boolean);
+  // (Play-along has no rules: nothing is "kept outside" them)
   const keepsOut = notes
-    .filter((n) => n.rule === 'out' && n.beat >= from - 0.12 && n.beat < to - 0.12)
+    .filter((n) => d.kind === 'improv' && n.rule === 'out' && n.beat >= from - 0.12 && n.beat < to - 0.12)
     .map((n) => ({ bar: Math.floor(n.beat / meter + 0.03) + 1, midi: n.midi }));
   return { take, lick, span: [from * (P / 1000), to * (P / 1000)], chords: syms.filter((c, i) => c !== syms[i - 1]), keepsOut, twoHands: lh && draft.lh.length > 0 };
 }

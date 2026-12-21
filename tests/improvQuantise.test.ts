@@ -7,27 +7,16 @@ import '../src/engine/topics';
 import { generate } from '../src/engine/drills/generate';
 import { STAGES } from '../src/engine/improv/stageLadder';
 import { classifyNotes, type StageGoal } from '../src/engine/improv/stageMeasure';
-import { quantiseTake, transcriptOf, type QIn } from '../src/engine/improv/transcript';
+import { quantiseTake, transcriptOf } from '../src/engine/improv/transcript';
 import { graceTargets } from '../src/engine/improv/graces';
 import type { DrillSpec } from '../src/engine/drills/types';
+import { RULE_CARDS, bopGraces, cardKept, checkCard } from '../src/engine/ruleCards';
+import { constraintsFor } from '../src/engine/drills/variationAxes';
+import { ruleExample } from '../src/engine/improv/ruleExample';
+import { playingProfile } from '../src/engine/improv/profile';
 
-const BPM = 132;
-const MS = 60000 / BPM;
-const ms = (x: number) => x / MS; // ms → beats
-/** A small fixed jitter (ms), never random: the same take every run. */
-const jit = (k: number, amp = 10) => ms(((k * 37) % 21) - 10) * (amp / 10);
-const R = (beat: number, midi = 64, dur = 0.42): QIn => ({ beat, dur, midi, hand: 'R' });
-/** An eighth line over `beats` beats from `from`: off-beats at `ratio`, everything `late` ms late, a fixed jitter. */
-function eighths(from: number, beats: number, o: { ratio?: number | ((k: number) => number); late?: number; dur?: number; midi0?: number } = {}): QIn[] {
-  const out: QIn[] = [];
-  for (let b = 0; b < beats; b++)
-    for (const h of [0, 1]) {
-      const k = out.length;
-      const r = typeof o.ratio === 'function' ? o.ratio(k) : (o.ratio ?? 0.5);
-      out.push(R(from + b + (h ? r : 0) + ms(o.late ?? 0) + jit(k), (o.midi0 ?? 62) + ((k * 3) % 9), o.dur ?? 0.42));
-    }
-  return out;
-}
+// the takes and their builders are shared with the dev gallery (#/dev/improvtx?v=takes)
+import { TX_BPM as BPM, TX_TAKES, eighths, jit, msB as ms, R } from '../src/ui/dev/txTakes';
 const onGrid = (xs: number[], u: number) => xs.every((x) => Math.abs(x / u - Math.round(x / u)) < 1e-6);
 /** Plain: every onset on the eighth grid, no triplet, every length a whole number of eighths. */
 function plainEighths(q: { start: number; dur: number; trip?: true }[]) {
@@ -142,9 +131,69 @@ describe('ten crafted takes are written plainly', () => {
   });
 });
 
+describe('every gallery take', () => {
+  it('is written on a plain grid, with no cluster of a 2nd and no red note', () => {
+    for (const tk of TX_TAKES) {
+      const g = tk.strict ? strict : { ...g0, feel: tk.swing ? ('swing' as const) : ('straight' as const) };
+      const t = transcriptOf(g, classifyNotes(g, tk.notes), { meter: 4, fifths: 0, mode: tk.strict ? 'graded' : 'open', bpm: BPM });
+      for (const n of t.piece.notes) expect(onGrid([n.start], 0.25) || Math.abs(n.start * 3 - Math.round(n.start * 3)) < 1e-4, `${tk.id} ${n.start}`).toBe(true);
+      const at = new Map<number, number[]>();
+      for (const n of t.piece.notes) at.set(n.start, [...(at.get(n.start) ?? []), n.midi]);
+      for (const ms2 of at.values()) expect(ms2.some((m) => ms2.some((x) => Math.abs(x - m) === 1 || Math.abs(x - m) === 2)), tk.id).toBe(false);
+      expect(t.colour.includes('out'), tk.id).toBe(false);
+    }
+  });
+});
+
 describe('the feel never flickers', () => {
   it('a straight phrase under two beats prints no mark', () => {
     const t = quantiseTake([...eighths(0, 4, { ratio: 0.66 }), ...eighths(6, 1, { ratio: 0.5 }), ...eighths(9, 4, { ratio: 0.66 })], { swing: true, bpm: BPM });
     expect(t.feel).toEqual([]);
+  });
+});
+
+describe('ornament rules (SPEC-IMPROV-FOLD §15.4)', () => {
+  // G7 for two bars (a dominant), ♩100
+  const spans = [{ at: 0, beats: 8, root: 7, iv: [0, 4, 7, 10] }];
+  const ctx = (notes: { beat: number; dur: number; midi: number }[]) => ({ notes, spans, meter: 4, bpm: 100 });
+  const crushed = (b: number) => [
+    { beat: b - 0.06, dur: 0.04, midi: 70 },
+    { beat: b, dur: 0.9, midi: 71 },
+  ];
+  it('the blue third crushed into the 3rd over a dominant is kept; played as two eighths it is an attempt not kept', () => {
+    expect(checkCard('blue-crush', ctx([...crushed(1), ...crushed(5)]))).toMatchObject({ ok: 2, total: 2 });
+    const slow = [
+      { beat: 1, dur: 0.45, midi: 70 },
+      { beat: 1.5, dur: 0.45, midi: 71 },
+    ];
+    expect(checkCard('blue-crush', ctx([...slow, ...crushed(5)]))).toMatchObject({ ok: 1, total: 2 });
+    // no minor 3rd at all: nothing to judge (never a zero)
+    expect(checkCard('blue-crush', ctx([{ beat: 0, dur: 1, midi: 71 }])).total).toBe(0);
+  });
+  it('opens on the blues stages from L2 only, and its example passes its own checker', () => {
+    const blues = STAGES.findIndex((s) => s.code === '2a');
+    const gb = generate({ family: 'k-istage', kind: 'is-stage', hands: 'R', option: blues, key: 0, tempo: 100 } as DrillSpec).goal.stage!;
+    expect(constraintsFor(gb, { harris: false, acquired: true }).some((c) => c.id === 'orn-blue')).toBe(true);
+    expect(constraintsFor(g0, { harris: false, acquired: true }).some((c) => c.id === 'orn-blue')).toBe(false);
+    expect(constraintsFor({ ...gb, level: 1 }, { harris: false, acquired: true }).some((c) => c.id === 'orn-blue')).toBe(false);
+    for (const key of [0, 5, 10]) {
+      const ex = ruleExample('blue-crush', key)!;
+      expect(ex).not.toBeNull();
+      expect(cardKept('blue-crush', checkCard('blue-crush', { notes: ex.notes, spans: ex.spans, meter: 4, bpm: ex.bpm }))).toBe(true);
+      expect(graceTargets(ex.notes, ex.bpm).some((x) => x >= 0)).toBe(true);
+    }
+  });
+  it('the bebop grace is detected (a chromatic grace from below into a chord tone on beat 1 or 3), with no card yet', () => {
+    const ns = [...crushed(0).map((n) => ({ ...n, midi: n.midi - 1 + 0 })), { beat: 1 - 0.06, dur: 0.04, midi: 73 }, { beat: 1, dur: 0.9, midi: 74 }];
+    // G7: F♯ crushed into G (root) on beat 1 is kept; C♯ into D (5th) on beat 2 is not a strong beat
+    const hits = bopGraces(ctx([{ beat: -0.06, dur: 0.04, midi: 66 }, { beat: 0, dur: 0.9, midi: 67 }, ...ns.slice(2)]));
+    expect(hits.map((h) => h.ok)).toEqual([true, false]);
+    expect(RULE_CARDS['bop-grace']).toBeUndefined();
+  });
+  it('ornament use joins the playing profile (a stat only)', () => {
+    const line = [R(0, 62), R(0.5, 65), R(1 - ms(45), 68, ms(35)), R(1, 69), R(1.5, 72), R(2, 74, 1.4)];
+    const pf = playingProfile({ strong: { ok: 1, of: 1 } }, classifyNotes(g0, line), BPM)!;
+    expect(pf.orn).toBe(0.2);
+    expect(pf.range).toBe(12);
   });
 });

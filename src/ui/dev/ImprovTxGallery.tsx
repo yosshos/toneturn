@@ -1,4 +1,5 @@
-// Dev-only (#/dev/improvtx?lang=he|en&v=live|strict|loose|play|hands|select|saved|open): the improvisation transcript
+// Dev-only (#/dev/improvtx?lang=he|en&v=live|strict|loose|play|hands|select|saved|open|takes|pa-live|pa-result|pa-saved|rules):
+// the improvisation transcript
 // (docs/mockups/improv-transcript.html) on the real components and styles, for the screenshots. The played line is a
 // mechanical exercise pattern over the stage's own chords (an arpeggio up, the scale down, a chromatic note now and then,
 // swung eighths, a triplet) — generated, not composed — classified by the real capture (stageMeasure capturedNotes).
@@ -6,9 +7,14 @@ import { useState } from 'react';
 import '../../engine/topics';
 import { generate } from '../../engine/drills/generate';
 import { STAGES } from '../../engine/improv/stageLadder';
-import { capturedNotes, type CapturedNote, type StageGoal } from '../../engine/improv/stageMeasure';
+import { capturedNotes, classifyNotes, type CapturedNote, type StageGoal } from '../../engine/improv/stageMeasure';
 import type { Drill, DrillSpec, PlayedNote } from '../../engine/drills/types';
-import { LiveLeadSheet, TakeTranscript, txSourceOf, type SentPhrase } from '../ImprovTranscript';
+import { LeadSheet, LiveLeadSheet, TakeTranscript, txSourceOf, type SentPhrase } from '../ImprovTranscript';
+import { chartKeyOf, openGoal, transcriptOf } from '../../engine/improv/transcript';
+import { CHART_TEMPLATES, parseChart } from '../../engine/charts';
+import { RULE_CARDS } from '../../engine/ruleCards';
+import { RuleExamplePanel } from '../StageRules';
+import { TX_BPM, TX_TAKES } from './txTakes';
 import { lhAccomp } from '../../engine/improv/lhAccomp';
 import { txCredit } from '../../engine/improv/transcript';
 
@@ -74,6 +80,69 @@ export function ImprovTxGallery() {
   const credit = acc ? txCredit({ lhAcc: acc, ...(acc.ok ? { twoHand: true as const } : {}) }) : null;
   // the take's onHeard gives beats with the swing already straightened
   const heard = pattern(g, bpm, { lh: false, chromatic: true, straight: true }).filter((p) => p.on < 22.6 * beatMs).map((p) => ({ beat: p.on / beatMs, midi: p.pitch, dur: ((p.off ?? p.on) - p.on) / beatMs }));
+  // SPEC-IMPROV-FOLD §15: the ten crafted takes, Play-along (its live sheet and its open transcript over a B♭ jazz blues,
+  // spelled in B♭), and the ornament rule card with its example
+  const wide = typeof matchMedia !== 'undefined' && matchMedia('(min-width: 900px)').matches;
+  if (v === 'takes')
+    return (
+      <div dir={lang === 'he' ? 'rtl' : 'ltr'} lang={lang} className="drills">
+        <section data-shot={v} className="drill-run" style={{ maxWidth: 1180, marginInline: 'auto' }}>
+          {TX_TAKES.map((tk) => {
+            const g1: StageGoal = tk.strict ? { ...d0.goal.stage!, constraints: [{ id: 'pool-ct', card: 'chord-tones' }] } : { ...d0.goal.stage!, feel: tk.swing ? 'swing' : 'straight' };
+            const t = transcriptOf(g1, classifyNotes(g1, tk.notes), { meter: 4, fifths: 0, mode: tk.strict ? 'graded' : 'open', bpm: TX_BPM });
+            const last = Math.max(...t.piece.notes.map((n) => n.bar)) + 1;
+            return (
+              <div key={tk.id} className="tx-card k-card" data-tx-take={tk.id} style={{ marginBlock: 8 }}>
+                <h4 className="tx-h">
+                  <span>{tk.name[lang]}</span>
+                </h4>
+                <LeadSheet t={t} from={0} count={last} line={wide ? 4 : 2} lang={lang} />
+              </div>
+            );
+          })}
+        </section>
+      </div>
+    );
+  if (v === 'pa-live' || v === 'pa-result' || v === 'pa-saved') {
+    const tpl = CHART_TEMPLATES.find((x) => x.id === 'jazz-blues')!;
+    const p = parseChart(tpl.text, 4);
+    const og = openGoal(p.chords, p.bars, 4, 1, 'swing');
+    const home = chartKeyOf(p.chords, 4);
+    const chart = Array.from({ length: p.bars }, (_, i) => p.chords.filter((c) => c.bar === i).map((c) => c.sym).join(' '));
+    const pnotes = capturedNotes(og, bpm, pattern(og, bpm, { lh: false, chromatic: false })).filter((n) => n.beat >= 4);
+    const src = { g: og, meter: 4, fifths: home.fifths, band: () => [] };
+    const sentPa = (sel: [number, number]): SentPhrase => ({ id: 'enc-demo', chords: chart.slice(sel[0] - 1, sel[1]).flatMap((c) => c.split(/\s+/)).filter((c, i, a) => c && a.indexOf(c) === i), key: home.key, keepsOut: [], twoHands: false, onKeys: () => {}, onFix: () => {}, onNow: () => {} });
+    return (
+      <div dir={lang === 'he' ? 'rtl' : 'ltr'} lang={lang}>
+        <main data-shot={v} className="panel-screen charts ch-play" style={{ maxWidth: 1180, marginInline: 'auto' }}>
+          {v === 'pa-live' ? (
+            <>
+              <p className="vocal-cue">{lang === 'he' ? 'עכשיו לנגן!' : 'Now play!'}</p>
+              <LiveLeadSheet src={src} chart={chart} open bpm={bpm} heard={pnotes.filter((n) => n.beat < 26.4).map((n) => ({ beat: n.beat, midi: n.midi, dur: n.dur }))} beat={26.4} lang={lang} colours={colours} onColours={setColours} />
+            </>
+          ) : (
+            <TakeTranscript src={src} notes={pnotes} bpm={bpm} lang={lang} mode="open" actions={{ onSend: sentPa }} start={v === 'pa-saved' ? { sel: [5, 6], saved: true } : undefined} />
+          )}
+        </main>
+      </div>
+    );
+  }
+  if (v === 'rules')
+    return (
+      <div dir={lang === 'he' ? 'rtl' : 'ltr'} lang={lang} className="drills">
+        <section data-shot={v} className="drill-run" style={{ maxWidth: 1180, marginInline: 'auto' }}>
+          {['blue-crush'].map((id) => (
+            <div key={id} className="tx-card k-card" data-rule-card={id}>
+              <h4 className="tx-h">
+                <span>{RULE_CARDS[id].name[lang]}</span>
+              </h4>
+              <p className="tx-small">{RULE_CARDS[id].how[lang]}</p>
+              <RuleExamplePanel card={id} takeKey={0} lang={lang} />
+            </div>
+          ))}
+        </section>
+      </div>
+    );
   return (
     <div dir={lang === 'he' ? 'rtl' : 'ltr'} lang={lang} className="drills">
       <section data-shot={v} className="drill-run" style={{ maxWidth: 1180, marginInline: 'auto' }}>

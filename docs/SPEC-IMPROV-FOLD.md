@@ -1,4 +1,4 @@
-# SPEC-IMPROV-FOLD v1.1 (2026-12-21): the improvisation studio folds into one take engine
+# SPEC-IMPROV-FOLD v1.2 (2026-12-21): the improvisation studio folds into one take engine
 
 Doc status: canonical — v1.0 built for the piano (`keys`): the owner's §10 answers applied, Q7 changed to one ladder (§6.4), the rule picker and examples (§2.1), the rules and challenges table (Appendix A), the as-built differences (§12); the Studio stays for guitar, bass, voice and ear (2026-12-20)
 
@@ -11,6 +11,7 @@ Docs only. Code read on `redesign-v2` (commit `2b92955e2`): `src/ui/ImprovStudio
 - **מה זז:** שבעת מצבי הסטודיו (סולמות, כללים, משפט, וריאציה, חילופים, ליק, דרך האריס) הופכים לצורות, כללים ואילוצים של הטייק האחד. מסך הסטודיו והאריח "אלתור" ב"לנגן" נמחקים.
 - **תוכן הבלוק היומי:** רק טייקים. חלק הסטודיו שבא אחריהם יוצא.
 - **המדידה:** לא משתנה. אותם כללי מעבר, אותו סבב, אותה עדות לתחום אלתור.
+- **המשך (21.12, §15):** נגינה עם להקה היא אותו מסך כמו תרגילים · אלתור: ליד שיט חי בזמן הנגינה, ואחריו התמליל עם שליחה להדרן. התמליל קריא יותר: השהיה קבועה מתוקנת, סווינג או שמיניות ישרות לפי משפט (עם סימון), צלילי קישוט קצרים נכתבים כקישוט. כלל חדש: הטרצה הכחולה מעוכה (בלוז, מרמה <bdi>2</bdi>). כלל הקישוט של ביבופ זוהה אך לא נכנס: לא נמצא מקור מאומת.
 - **פער חשוב:** שלבי האלתור קיימים רק בפסנתר. גיטרה, בס, קול ואוזן עדיין משתמשים בסטודיו, ולכן הוא נמחק מהפסנתר בלבד עד שיהיה להם סולם שלבים משלהם.
 
 ## 0. Summary
@@ -388,6 +389,49 @@ The take's lick pool now resolves every id the learner keeps: the library, the l
 ### 14.7 Pass rules
 
 Frozen. The new cards are extra rules (shadow, never a verdict), as every §2 constraint; the accompaniment grade decides only the LH part (the also-credit) and the two-hand share of the difficulty.
+
+## 15. Follow-up: Play-along on the one screen, readable transcripts, ornaments (owner 2026-12-21; built v1.2)
+
+Code: `improv/transcript.ts` (`quantiseTake`, `layBack`, `chartKeyOf`), `improv/graces.ts` (`graceTargets`), `improv/sendToEncore.ts` (`EncoreSrc`, `encoreSrcOf`), `ui/ImprovTranscript.tsx` (`LiveLeadSheet` takes a source, `usePhraseBook`, `encoreSender`), `ui/Charts.tsx`, `ruleCards.ts` (`blue-crush`, `blueCrushes`, `bopGraces`), `drills/variationAxes.ts` (`orn-blue`, `bluesForm`), `improv/ruleExample.ts`, `improv/profile.ts` (`orn`). Tests: `improvQuantise` (ten crafted takes, the ornament rules), `improvTranscript`.
+
+### 15.1 Play-along is the Drills improvisation screen
+
+- **During the take:** the live lead sheet (the line written in ink as it is played, the cursor on the take's beat, the page turning by itself, "Colours while playing") replaces the chord chart; the chart's editors (chords, rules, styles, tempo, key) are hidden until the take ends. The chord table is the strip under the sheet. The colours switch shows open colours (chord tones green, the rest ink), never red.
+- **After the take:** the open transcript (§4, mockup frame "open") with Select bars → Send to Encore. One path: `encoreSend` takes a source (`EncoreSrc`: a stage drill's form, or Play-along's open form over its chart); Drills and Play-along call the same `encoreSender` and phrase book (`usePhraseBook`). The Encore take is kind `chart` (Play-along) or `improv` (a stage take).
+- **The key:** the transcript is spelled in the chart's key, not C major: a standard's home moved with the chart; else `chartKeyOf` (Encore's key detector over the chart's chord tones, preferring of its two best the one on the first chord's root).
+- **Free play:** a chart of one's own starts with no rule (an improvisation level's chart keeps its scale rule). The old Keep button and "Listen to your solo" give way to the transcript's own on a MIDI take (a microphone take keeps its recorded sound).
+- **The live notes** are written from bar 2, as the take is judged (bar 1 is for listening). MIDI only; a microphone take shows the sheet and cursor without notes until it ends.
+
+### 15.2 Readable quantising (display only; the grade reads the raw times)
+
+| Step | Rule | Constant, and why |
+|---|---|---|
+| Lay-back | The offset whose neighbourhood holds the most onsets, counting the beat and its off-beat eighth (straight to swung), refined to the median of the onsets near it, is taken off before the grid is chosen. | Read from ≥ 4 notes, applied from 0.03 beat, within −0.15…+0.25 beat (a steady push or lay-back; more is another beat). Counting the off-beat with the beat keeps a laid-back swung "and" from reading as an early beat. |
+| Hysteresis | A beat keeps its neighbour's grid (before, else after) unless its own fits better by more than `GRID_SWITCH`. | 0.06 beat: a steady player's onsets spread about ±0.03 beat; a gain under twice that is noise, and switching on noise writes rhythms the player did not mean. |
+| Legato | A rest shorter than an eighth after a note is absorbed: the note is held to the next onset. | 0.5 beat. |
+| Swing per phrase | A phrase ends at a rest of a beat or more, or after two bars. Its swing ratio is the median off-beat of its beats with one or two onsets (≥ 2 off-beats). Swung from 0.57, straight to 0.545; between, the feel before it stays. All eighths are written straight. | 0.583 is the midpoint of straight (0.5) and triplet swing (0.667); the gap keeps a loose swing (0.58–0.6) swung. |
+| Feel marks | Where a phrase of two beats or more changes the feel, a word over the staff at its first note: "swing" / "straight 8ths" (he: "סווינג" / "שמיניות ישרות"). The take starts in the band's feel. None while playing. | ≥ 2 beats: never flickering. |
+
+### 15.3 Grace notes from playing
+
+A note shorter than 70 ms or a 32nd at the tempo, of the same hand, starting at most 110 ms (and under a fifth of a beat) before a note a half or whole step away, or with it, is an acciaccatura on that note (the main note itself not short). A second such note just before it, within a major 3rd of the main note, makes a double grace. The shared staff draws them small on the main note (a single grace slashed); never a cluster chord. A grace is never coloured, counted or given a "Why?" line of its own: it takes its main note's verdict. The stage grade is unchanged (it reads the raw notes). A 16th run is never read as graces (its onsets are a quarter beat apart).
+
+### 15.4 Ornament rule cards (no counting rule: each attempt judged by its quality)
+
+| Card | Attempt | Kept | Opens | Source |
+|---|---|---|---|---|
+| `blue-crush` The blue third, crushed (constraint `orn-blue`) | Over a dominant, a minor 3rd moving up a half step to the major 3rd within a beat | the minor 3rd is a grace of the 3rd (crushed); 75 % of the attempts; scored from 2 attempts | L2, blues stages only (≥ half the form on dominant 7ths) | Tim Richards, "The blue third" (Music Gurus, Beginning Jazz Piano 1): the blue third is played as a grace note or a passing note, always in front of the major third. |
+| Bebop grace (detection only: `bopGraces`) | A chromatic grace from below | its note is a chord tone on beat 1 or 3 | ~L5 when its source is verified | Not built as a card: no verified source found for this device as a named bebop ornament (searched 2026-12-21; enclosure and chromatic-approach sources exist, not one for the grace itself). |
+
+- **Slot:** a new constraint slot `ornament` on the `ornaments` axis; never with a note pool (a crushed minor 3rd is outside a chord-tone pool) or a texture.
+- **Example:** `blue-crush` has its generated two-bar example (the app's line with a grace of 0.04 beat crushed into each 3rd over the dominant), kept only when its checker passes; drawn on the staff with the grace on its note.
+- **Profile:** `orn` (the share of the line's notes with a grace) joins the playing profile (§14.5); a stat only. The line's other numbers are read without the graces.
+
+### 15.5 Differences from the mockup (docs/mockups/improv-transcript.html)
+
+- Play-along's live take has no "Recording · chorus n of m" bar (the screen's own "Listen… / Now play!" cue stays) and no rules card (it has none).
+- The open frame's "Play again" is the screen's own Play / Improvise buttons below the transcript; the chart, band and tempo boxes are the screen's own controls (hidden during the take).
+- The feel marks are new (not in the mockup): a small italic word over the staff.
 
 ## Appendix A. The studio's rules and challenges on the piano (owner Q2: table review)
 
