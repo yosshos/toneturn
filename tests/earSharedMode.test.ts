@@ -112,6 +112,7 @@ describe('one path: the run rates and shows by-ear takes itself', () => {
   it('DrillRun passes the ear take to the one event producer and the one XP rule, and the reveal to the score', () => {
     const t = src('src/ui/Drills.tsx');
     expect(t).toMatch(/drillEvents\(drill, m, new Date\(\)\.toISOString\(\), session\.current, n, earNow\), drillXp\(m, earNow\)/);
-    expect((t.match(/onReveal=\{onReveal\}/g) ?? []).length).toBe(4);
+    // the four ear / staff reveals, plus the name card's Show notes (every no-notation view has one, owner 2026-12-21)
+    expect((t.match(/onReveal=\{onReveal\}/g) ?? []).length).toBe(5);
   });
 });

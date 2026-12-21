@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { DIAGRAM_PRACTICE_MAX_LEVEL, DIAGRAM_TEST_MAX_LEVEL, DIAG_MAX_STEPS, EAR_MAX_NOTES, EAR_STRONGER_BY, strongestMode } from '../../src/engine/presentationMode';
-import { nextProbe, openLevelTest, recordTake, resultsOf, type TestState } from '../../src/engine/levelTest/run';
+import { nextProbe, openLevelTest, recordTake, resultsOf, WARM_IN, type TestState } from '../../src/engine/levelTest/run';
 import type { Outcome } from '../../src/engine/levelTest/types';
 import { testUnits } from '../../src/engine/testUnits';
 import { fakeCatalogue } from './fakeCatalogue';
@@ -49,10 +49,13 @@ describe('the test opens with the channel units', () => {
   const withCh = units.map((u, i) => (i === units.length - 1 ? { ...u, channel: 'reading' as const } : i === units.length - 2 ? { ...u, channel: 'byear' as const } : u));
   const chKeys = withCh.filter((u) => u.channel).map((u) => u.key);
 
-  it('unknown: the channel units come first in the queue', () => {
+  // owner 2026-12-21 (amends 2026-12-17 evening): Reading opens the test; By-ear follows two warm-in units
+  it('unknown: Reading first, then two other units, then By-ear (both channel units still ahead of the rest)', () => {
     const st = openLevelTest({ kind: 'course' }, ctxOf(withCh, edges), { seed: '1', catalogue: 't' });
-    const firstTwo = st.queue.slice(0, chKeys.length);
-    expect(new Set(firstTwo)).toEqual(new Set(chKeys.filter((k) => st.queue.includes(k))));
+    const at = (c: string) => st.queue.findIndex((k) => withCh.find((u) => u.key === k)?.channel === c);
+    expect(at('reading')).toBe(0);
+    expect(at('byear')).toBe(1 + WARM_IN);
+    for (const k of st.queue.slice(1, 1 + WARM_IN)) expect(withCh.find((u) => u.key === k)?.channel).toBeUndefined();
   });
 
   it('known: the channel units are skipped (not asked, nothing written)', () => {

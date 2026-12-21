@@ -2,6 +2,8 @@
 
 Doc status: canonical — v2.14 files the Solo piano section by the four Solo sub-areas and moves the Reharm strand into it (SPEC-SOLO-PIANO v0.6 §10); v2.13 notes which built Comping sections are Solo piano by SPEC-SOLO-PIANO v0.4; instrument and voice level-test rules: search, start point, drillStart and placedTier, re-tests, Placed steps, the durable ✓ (2026-12-01)
 
+**Amended 2026-12-21 (no version change; owner decisions in SPEC-LEVEL-TEST-ADAPTIVE v0.5):** the order of the opening units (Reading, two technique units, then By-ear) and the bare-name probe (only for a learned item, else the staff with Show notes) replace the Reading-and-By-ear-first opening and the neutral name of the 2026-12-17 decisions wherever this spec's piano probe order or probe display says otherwise.
+
 **Status.** v2.12: owner decision 2026-12-01 (no review round needed): a level test's row keeps the streak (§7). v2.11: review round 11 (docs/REVIEW-LEVEL-TEST-round11.md) was **CLEAN**; v2.11 is its minor-note pass
 (m1–m5), with no structural change; §4.2.0 of SPEC-TEACHER-VIEW v32.3 (`6c57558e`, unchanged from v32.2) is
 adopted exactly (TV is canonical for the id grammar); v2.8 is the round-8 text. **This spec is the

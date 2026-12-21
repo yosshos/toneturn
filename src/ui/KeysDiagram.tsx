@@ -22,6 +22,7 @@ import { playDrill } from './HearDrill';
 import { levelOfDrill } from '../engine/drills/plan';
 import type { ModeCause } from '../engine/modeCause';
 import { axisNameText } from './AxisName';
+import { ShowNotesButton } from './FadedScore';
 
 type Lang = 'en' | 'he';
 const T = (lang: Lang, en: string, he: string) => (lang === 'he' ? he : en);
@@ -175,7 +176,7 @@ export function DiagramLegend({ lang, drill, demo = false }: { lang: Lang; drill
 
 /** The item's name for the symbol mode with no chart: the step's title, and why there is no keyboard picture when the
  *  neutral mode fell back to the name (§7.5, mockup state c-diagram). */
-export function NameCard({ drill, lang, bpm, reason = false }: { drill: Drill; lang: Lang; bpm?: number; reason?: boolean }) {
+export function NameCard({ drill, lang, bpm, reason = false, onReveal }: { drill: Drill; lang: Lang; bpm?: number; reason?: boolean; /** Owner 2026-12-21: every view without the notation has Show notes (the take is then a staff take). */ onReveal?: () => void }) {
   // the item's own name (key and pattern first, then its details), as the take's header names it; the step's title
   // only when the item has none
   const title = (drill.title?.[lang] || levelOfDrill(drill)?.title[lang]) ?? '';
@@ -207,6 +208,11 @@ export function NameCard({ drill, lang, bpm, reason = false }: { drill: Drill; l
           </span>
         )}
       </div>
+      {onReveal && (
+        <div className="fs-actions">
+          <ShowNotesButton lang={lang} onShow={onReveal} />
+        </div>
+      )}
     </div>
   );
 }
