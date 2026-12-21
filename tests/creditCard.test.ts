@@ -114,3 +114,13 @@ describe('the level-up does not repeat the reason a card already gave (level-up 
     expect(html('he')).toContain('נספרת');
   });
 });
+
+describe('reason above the target (owner 2026-12-21: tempo above the target never makes up for wrong notes)', () => {
+  it('says above the target and keeps the accuracy', async () => {
+    const { reasonSegs, segsText } = await import('../src/engine/piece/creditCard');
+    const en = segsText(reasonSegs({ tempo: 126, target: 120, acc: 98, slower: false }, 'en'), 'en');
+    expect(en).toBe('♩126, above the target ♩120, 98% notes');
+    const at = segsText(reasonSegs({ tempo: 120, target: 120, acc: 98, slower: false }, 'en'), 'en');
+    expect(at).toBe('♩120, the target tempo, 98% notes');
+  });
+});
