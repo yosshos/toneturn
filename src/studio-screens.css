@@ -846,6 +846,10 @@
   :root:root[data-taking] .drills-screen[data-drills='run'] > .drill-run:has(> .take-staff) {
     flex: 1 1 auto;
   }
+  /* (the one-line legend keeps a little air above the error map under it) */
+  :root:root .drills-screen[data-drills='run'] > .drill-run > .take-staff > .k-legend-1 {
+    padding-block-end: var(--space-2);
+  }
   :root:root[data-taking] .drills-screen[data-drills='run'] > .drill-run > .take-staff:not([data-review]) > .score-view {
     flex: 1 1 auto;
     max-height: none;

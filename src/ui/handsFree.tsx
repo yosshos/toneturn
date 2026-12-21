@@ -247,7 +247,7 @@ export function useHandsFree(lang: Lang, o: { defer?: (go: () => void) => boolea
   const frameWith = (l: { what: ReactNode; bpm: number; target?: number | null; unit?: string }) =>
     hf && !paused ? (
       <>
-        <TakeLine what={l.what} bpm={l.bpm} target={l.target} unit={l.unit} toggle={<TakeToggle paused={false} lang={lang} onToggle={() => loop.toggle()} data-hf-pause="running" />} data-take-line="hf" data-hf-bar="1" />
+        <TakeLine what={l.what} bpm={l.bpm} target={l.target} unit={l.unit} toggle={<TakeToggle paused={false} lang={lang} onToggle={() => loop.toggle()} data-hf-pause="running" />} data-take-line="hf" />
         <Toast
           data-hf-bar="1"
           data-hf-toast-line="1"
@@ -270,7 +270,7 @@ export function useHandsFree(lang: Lang, o: { defer?: (go: () => void) => boolea
   /** A button of the review pressed (not the bar's, not a calibration label's): the player takes over, the timer stops. */
   const takeOver = (e: React.MouseEvent) => {
     const b = (e.target as HTMLElement).closest('button');
-    if (hf && b && !b.closest('[data-hf-bar]') && !b.closest('[data-diag-ask]')) loop.stop();
+    if (hf && b && !b.closest('[data-hf-bar], [data-take-line="hf"]') && !b.closest('[data-diag-ask]')) loop.stop();
   };
   /** The line announced the next item and the run is not paused: show it (hfShown). */
   const ahead = !!hf?.ahead && !paused;

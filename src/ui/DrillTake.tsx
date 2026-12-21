@@ -457,7 +457,7 @@ export type MarkKind = 'ok' | 'early' | 'late' | 'wrong' | 'missed' | 'extra';
 export const MARK_KINDS: readonly MarkKind[] = ['ok', 'early', 'late', 'missed', 'wrong'];
 /** ONE set of words for the staff's marks (design harvest 2026-12-21: the piece coach's legend and the drills' were two;
  *  "Not played" is the piece coach's word for a written note with nothing heard, "Wrong note" the feedback lines'). */
-const MARK_WORDS: Record<Lang, Record<MarkKind, string>> = { he: { ok: 'נכון', early: 'מוקדם', late: 'מאוחר', wrong: 'צליל שגוי', missed: 'לא ניגנתם', extra: 'צליל נוסף' }, en: { ok: 'Right', early: 'Early', late: 'Late', wrong: 'Wrong note', missed: 'Not played', extra: 'Extra note' } };
+const MARK_WORDS: Record<Lang, Record<MarkKind, string>> = { he: { ok: 'נכון', early: 'מוקדם', late: 'מאוחר', wrong: 'צליל שגוי', missed: 'לא ניגנתם', extra: 'צליל נוסף' }, en: { ok: 'Correct', early: 'Early', late: 'Late', wrong: 'Wrong note', missed: 'Not played', extra: 'Extra note' } };
 
 /** One mark as a small picture (the same shapes the staff draws): a head in its mark's colour (early / late: the
  *  timing tone, as the staff paints it, with its tick), the ✕ of a note played that is not in the score. */

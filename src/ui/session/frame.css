@@ -1112,3 +1112,7 @@ html[data-motion='reduced'] .sf .se-big {
   font-weight: 700;
   color: var(--ink);
 }
+
+/* "What next" (the kit's NextCard): its title in the frame's section-head size, its row a quiet line */
+:root:root .sf .sf-next .k-card-tt h3 { font-size: var(--fs-sm); font-weight: 600; }
+:root:root .sf .sf-next .k-row-tx b { font-size: var(--fs-sm); }
