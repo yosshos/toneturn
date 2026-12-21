@@ -9,6 +9,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Tap } from './kit';
 import { Icon } from './icons';
 import { clock } from './handoff';
+import { isTypingTarget } from './typingTarget';
 
 type Lang = 'en' | 'he';
 
@@ -81,7 +82,7 @@ export function WorkoutMap({ lang, blocks, at, used: used0 = 0, leftMs, plannedM
   }, []);
   useEffect(() => {
     if (!open) return;
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const k = (e: KeyboardEvent) => !isTypingTarget(e) && e.key === 'Escape' && setOpen(false);
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [open]);

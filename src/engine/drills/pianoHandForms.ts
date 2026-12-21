@@ -71,7 +71,7 @@ export const PIANO_HAND_EXCEPTIONS: readonly HandFormException[] = [
   {
     id: 'E2',
     title: 'Right-hand roles',
-    reason: 'Bebop and Harris lines, phrases, lick vocabulary, RH block-chord melody: the improvised line is the right hand\'s role over LH comping. A left-hand form is optional (owner Q2, 2026-12-21): only where the catalogue already has one.',
+    reason: 'Bebop and Harris lines, phrases, lick vocabulary, RH block-chord melody: the improvised line is the right hand\'s role over LH comping. A left-hand form is optional (owner Q2, 2026-12-21): only where the catalog already has one.',
     waives: ['L', 'RL'],
     shape: 'rh-role',
   },
@@ -101,7 +101,7 @@ export const PIANO_HAND_EXCEPTIONS: readonly HandFormException[] = [
   {
     id: 'E3',
     title: 'Two-hand textures',
-    reason: 'Chorale cadences, solo textures, two-hand comping, reharmonisation, tunes, independence, polyrhythm, balance, pedalling, grand-staff reading: the skill is the coordination of two different parts; a one-hand form is the hands-separate study of one part (part.ts), not a skill of its own.',
+    reason: 'Chorale cadences, solo textures, two-hand comping, reharmonization, tunes, independence, polyrhythm, balance, pedaling, grand-staff reading: the skill is the coordination of two different parts; a one-hand form is the hands-separate study of one part (part.ts), not a skill of its own.',
     waives: ['R', 'L'],
     shape: 'two-hand',
   },
