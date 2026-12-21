@@ -122,8 +122,8 @@ export function takeModeOf(d: Drill, run: TakeModeRun): Mode {
   const m = pickTakeMode(d, run);
   const bare = m === 'memory' || (m === 'symbol' && !d.chart?.length);
   if (!bare || run.force || playedFromNotation(d, run.items)) return m;
-  const def = modesOfSub(subOfDrill(d), stepModesOf(d));
-  return candidateModes(def, stepModesOf(d)).includes('staff') ? 'staff' : m;
+  // the staff is the universal view (every instrument, every sub-area: a Comping step too, its bridge): Show notes' own view
+  return 'staff';
 }
 
 function pickTakeMode(d: Drill, run: TakeModeRun): Mode {
