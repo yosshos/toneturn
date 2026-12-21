@@ -117,7 +117,8 @@ const TRACK_PLACE_TX: Partial<Record<TrackId, Record<string, Tx2>>> = {
 };
 const placeEntry = (row: string, course: CourseId, tracks?: readonly TrackId[]): NavEntry | null => {
   const only = hasTracks(course) ? soleTrack(tracks) : null;
-  const tx = (only && !COURSE_PLACE_TX[course][row] ? TRACK_PLACE_TX[only]?.[row] : undefined) ?? COURSE_PLACE_TX[course][row] ?? PLACE_TX[row];
+  // the track's own line comes first: the course's line (the piano Drills line, "licks and improvisation included") is the shared one
+  const tx = (only ? TRACK_PLACE_TX[only]?.[row] : undefined) ?? COURSE_PLACE_TX[course][row] ?? PLACE_TX[row];
   const id = PLACE_ID[row];
   if (!tx || !id) return null;
   // A course's own name for a place still answers to the shared name in search (review 2026-12-04: the voice's
