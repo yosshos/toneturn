@@ -32,7 +32,7 @@ import { applyDrillTake } from '../engine/drills/exerciseGroup';
 import { DEFAULT_DRILL_SETTINGS } from '../engine/drills/types';
 import type { ItemState } from '../engine/drills/types';
 import type { PianoSubId } from '../engine/subAreas';
-import { runOk } from '../engine/piece/coach';
+import { runOk, CLEAN_ACC } from '../engine/piece/coach';
 import { styleWeight } from '../engine/trackRecord';
 import { adoptBalanced, balancedDefer, balancedGate, drainRateEvents, isBalanced, pieceOwnTask, withPace } from '../engine/piece/balanced';
 import { OwnNote, OwnTempo, ownAnchor, useOwnSteps } from './OwnTempo';
@@ -1790,7 +1790,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   /** Same kind of task (the short "Next:" line names the new passage; a new kind says its brief). */
   const sameKind = (a: FlowTask, b: FlowTask) => !!a.task && !!b.task && a.stage === b.stage && a.pre === b.pre && a.memory === b.memory && a.task.kind === b.task.kind;
   const changed = (a: FlowTask, b: FlowTask) => !b.task || !a.task || !sameKind(a, b) || a.task.chunk !== b.task.chunk || a.task.from !== b.task.from || a.task.to !== b.task.to;
-  const after = (pl0: PlanState, fl: FlowState, ln0: string | null, o: { issue?: string | null; recovery?: string | null; take?: boolean; rest?: boolean; wrong?: number; clean?: boolean; bars?: { from: number; to: number } | null; /** The coach line names the next task's bars and tempo itself (a trouble-spot move): no brief beside it. */ own?: boolean; /** The flow line announces the next step itself (NEXT_STEP_EVENTS): the brief of that step is said instead of it. */ stepLine?: boolean } = {}) => {
+  const after = (pl0: PlanState, fl: FlowState, ln0: string | null, o: { /** What the take measured (the graded notes, its accuracy, the pass bar) — the line names it with the verdict. */ measure?: { total: number; acc: number; bar: number }; /** The passage the coach moved on from without a clean take (it comes back later). */ back?: { from: number; to: number } | null; issue?: string | null; recovery?: string | null; take?: boolean; rest?: boolean; wrong?: number; clean?: boolean; bars?: { from: number; to: number } | null; /** The coach line names the next task's bars and tempo itself (a trouble-spot move): no brief beside it. */ own?: boolean; /** The flow line announces the next step itself (NEXT_STEP_EVENTS): the brief of that step is said instead of it. */ stepLine?: boolean } = {}) => {
     // owner 2026-12-04 (round-1 N5): a repeat going to the ladder starts at the tempo its learned copy reached
     const pl = seedRepeatTempo(pl0, p);
     // Owner 2026-12-04: after a take ONE short line — the count of wrong notes (the staff marks which), or the one
@@ -1811,7 +1811,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     // Owner 2026-12-17: the next step is said ONCE, in ONE sentence with what the take earned (engine/piece/transition.ts);
     // owner 2026-12-05: never silent after a take — "X wrong notes — again." or "Passed." at the least. The line on
     // screen is the line Toni says.
-    const tin = { lang, take: !!o.take, rest: !!o.rest, wrong: o.wrong ?? 0, clean: !!o.clean, issue: o.issue ?? null, recovery: o.recovery ?? null, coachLine: ln0, same: !o.rest && !changed(ft, nft), flowOn, brief, ahead: !!ahead, short: next, twice, stepLine: !!o.stepLine };
+    const tin = { lang, take: !!o.take, rest: !!o.rest, wrong: o.wrong ?? 0, clean: !!o.clean, issue: o.issue ?? null, recovery: o.recovery ?? null, coachLine: ln0, same: !o.rest && !changed(ft, nft), flowOn, brief, ahead: !!ahead, short: next, twice, stepLine: !!o.stepLine, ...(o.measure ? { measure: o.measure } : {}), back: o.back ? barLabel(p, o.back.from, o.back.to, lang) : null };
     // (a line only read — Hebrew, the talk switch off, no voice yet — has its whole earned part in the toast: nothing is lost)
     const tr0 = takeTransition(tin);
     const tr = tr0.line && !tts.speaksLine(tr0.line, lang) ? takeTransition({ ...tin, voiced: false }) : tr0;
@@ -2094,7 +2094,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     setTouchLn(touchLineOf(out, task));
     const w = colour(m, task.from);
     record({ durMs: takeMs(task.from, task.to, bpm), kind: out.kind, chunk: task.chunk, from: task.from, to: task.to, tempo: out.kind === 'pre' ? 0 : task.tempo, clean: out.clean, acc: out.res.acc, wrongBars: w.wrongBars, issue: out.issue ?? null }, out.src);
-    const said = { take: true, wrong: w.wrong, clean: out.clean };
+    // owner 2026-12-21: the line after a take names what it measured against the bar (CLEAN_ACC: the one pass rule, read here)
+    const nTot = Object.values(out.res.barNotes ?? {}).reduce((a, b) => a + b, 0);
+    const said = { take: true, wrong: w.wrong, clean: out.clean, ...(nTot > 0 ? { measure: { total: nTot, acc: out.res.acc, bar: CLEAN_ACC } } : {}) };
     if (out.kind === 'pre') {
       noteDetail(m, played, out.res, out.clean, out.whyEn, bpm);
       // review 3 N3: a counted pass with a pink note is not "clean" here either
@@ -2124,7 +2126,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     // first one that was not clean (or moved the beat) is named, unless a bigger moment has the line
     const topK = coachPick(coachEvs)[0]?.k;
     const ornNote = out.clean && out.ornWhy && !(topK && ['allOpen', 'pieceFull', 'pieceDone', 'fullRun', 'ornStep', 'challenge', 'chalDone'].includes(topK)) ? out.ornWhy : null;
-    after(out.plan, out.flow, learnedLn ?? fl0 ?? ornNote ?? coachLine(coachEvs, lang, p, out.plan, w.wrong), { ...said, issue: out.why, recovery: out.recovery?.[lang] ?? null, rest: coachEvs.some((e) => e.k === 'rest'), bars: fl0 ? null : coachBars(coachEvs, out.plan), own: !fl0 && coachEvs.some((e) => SPOT_OWN.has(e.k)), stepLine: announcesNext(flowEvs) });
+    after(out.plan, out.flow, learnedLn ?? fl0 ?? ornNote ?? coachLine(coachEvs, lang, p, out.plan, w.wrong), { ...said, back: (() => { const pk = coachEvs.find((e) => e.k === 'park'); return pk && pk.k === 'park' ? { from: pk.from, to: pk.to } : coachEvs.some((e) => e.k === 'rotate') ? { from: task.from, to: task.to } : null; })(), issue: out.why, recovery: out.recovery?.[lang] ?? null, rest: coachEvs.some((e) => e.k === 'rest'), bars: fl0 ? null : coachBars(coachEvs, out.plan), own: !fl0 && coachEvs.some((e) => SPOT_OWN.has(e.k)), stepLine: announcesNext(flowEvs) });
   };
   // (SPEC-PRACTICE-LOOP P5: the learner's chosen bars are named as such, never "Next part" — 2026-12-11 review)
   const kindLabel = (t: Task) => (t.bps?.orn ? (hasOrn(plan) ? tx.orn : he ? 'מוסיפים את המגע' : 'Adding the touch') : t.bps?.why === 'chosen' ? tx.chosen : t.kind === 'review' || t.bps?.why === 'review' ? tx.review : t.kind === 'trouble' ? tx.trouble : t.kind === 'seam' ? tx.seam : t.kind === 'join' ? tx.join : t.kind === 'spot' ? tx.spot : tx.chunk1);

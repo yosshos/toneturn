@@ -38,6 +38,9 @@ export interface TransitionIn {
    *  never a first phrase alone (owner 2026-12-21: "Toni said nothing at the start and was inconsistent through the session").
    *  Default true. */
   voiced?: boolean;
+  /** Owner 2026-12-21: what the take measured (total notes, accuracy, the pass bar) and the passage that comes back later. */
+  measure?: { total: number; acc: number; bar: number };
+  back?: string | null;
 }
 export interface TransitionOut {
   /** What the take earned, in the line. */
@@ -63,7 +66,7 @@ export function takeTransition(i: TransitionIn): TransitionOut {
   const instr = i.rest ? null : i.take ? (next ?? ((!i.flowOn || i.ahead) && i.brief ? i.brief : null)) : i.brief;
   // the coach's own line is dropped when the instruction already says what it announces
   const result = i.rest || next || i.twice || (instr && i.stepLine) ? null : i.coachLine;
-  const parts = i.take ? takeFeedbackParts({ wrong: i.wrong, clean: i.clean, issue: i.issue, recovery: i.recovery, result, same: i.same }, i.lang) : i.coachLine ? [i.coachLine] : [];
+  const parts = i.take ? takeFeedbackParts({ wrong: i.wrong, clean: i.clean, issue: i.issue, recovery: i.recovery, result, same: i.same, ...(i.measure ? { measure: i.measure } : {}), ...(i.back ? { back: i.back } : {}) }, i.lang) : i.coachLine ? [i.coachLine] : [];
   const line = he(composeTake({ feedback: parts, next: instr ? [instr] : [] }, { sentence: true }).line, i.lang) || null;
   const question = i.lang === 'he' ? 'הפסקה קצרה?' : 'Take a break?';
   const restLine = i.rest ? he(composeTake({ feedback: parts, question }).line, i.lang) : null;
