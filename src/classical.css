@@ -5,36 +5,36 @@
    is the share of the piece, .pc-prog) */
 .cl-stages { margin: 2px 0 6px; font-size: 0.8125rem; line-height: 1.3; white-space: nowrap; }
 .cl-stages b { font-weight: 600; }
-.cl-stages small { color: var(--ink-dim, #6b6380); font-size: inherit; font-variant-numeric: tabular-nums; }
+.cl-stages small { color: var(--ink-dim); font-size: inherit; font-variant-numeric: tabular-nums; }
 
 /* meet the piece: the map of chunks */
 .cl-sub { margin: 10px 0 4px; font-size: 0.95rem; }
 /* §6.7: the bar map is one row of segments (widths by bars), the labels clipped inside, never wrapping to rows */
 .cl-map { display: flex; flex-wrap: nowrap; gap: 2px; margin: 0 0 6px; padding: 0; list-style: none; min-width: 0; }
-.cl-map li { flex: var(--w, 1) 1 0; min-width: 2px; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--c2-acc, #6250d6) 30%, var(--card, #fff)); overflow: hidden; }
-.cl-map li.spot { background: var(--c2-acc, #6250d6); }
+.cl-map li { flex: var(--w, 1) 1 0; min-width: 2px; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--c2-acc) 30%, var(--card)); overflow: hidden; }
+.cl-map li.spot { background: var(--c2-acc); }
 .cl-map-cap { margin: 0 0 8px; }
 /* SPEC-REPERTOIRE-READING §2.9 (c): the piece's technique passages, each one tap into its drill (one line each) */
 .pc-links { margin: 0 0 6px; padding: 0; list-style: none; }
-.pc-link { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 6px 2px; border: 0; border-bottom: 1px solid var(--line, rgba(0, 0, 0, 0.08)); background: none; color: inherit; font: inherit; font-size: 0.9rem; text-align: start; cursor: pointer; }
+.pc-link { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 6px 2px; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; font: inherit; font-size: 0.9rem; text-align: start; cursor: pointer; }
 .pc-link-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .pc-link-what { overflow-wrap: anywhere; }
-.pc-link-bars { color: var(--ink-dim, #6b6380); font-size: 0.8rem; }
-.pc-link > svg { flex: none; color: var(--c2-acc, #6250d6); }
+.pc-link-bars { color: var(--ink-dim); font-size: 0.8rem; }
+.pc-link > svg { flex: none; color: var(--c2-acc); }
 .cl-meet-go { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 6px; }
 .cl-meet-go .btn { white-space: nowrap; } /* "Read it first" stays one line at 320 px */
 .cl-focus { margin: 0; }
-.cl-hidden { margin: 0; padding: 22px 12px; border-radius: 12px; text-align: center; background: var(--card-2, #eee8f5); color: var(--ink-dim, #6b6380); }
+.cl-hidden { margin: 0; padding: 22px 12px; border-radius: 12px; text-align: center; background: var(--card-2); color: var(--ink-dim); }
 .cl-hidden p { margin: 0 0 14px; }
 /* the passage from memory, bar by bar (PassageBar) */
 .passage-bar { width: 100%; }
-.pb-track { position: relative; height: 34px; border-radius: 8px; background: var(--card, #fff); overflow: hidden; }
-.pb-fill { position: absolute; inset: 0 auto 0 0; width: 0; background: color-mix(in srgb, #0b7a6d 22%, transparent); }
+.pb-track { position: relative; height: 34px; border-radius: 8px; background: var(--card); overflow: hidden; }
+.pb-fill { position: absolute; inset: 0 auto 0 0; width: 0; background: color-mix(in srgb, var(--fb-right) 22%, transparent); }
 .pb-segs { position: absolute; inset: 0; display: flex; }
-.pb-seg { flex-basis: 0; display: flex; align-items: flex-end; justify-content: flex-start; padding: 0 0 3px 5px; border-left: 1.5px solid var(--line, #d9d2e6); font-size: 0.72rem; font-variant-numeric: tabular-nums; color: var(--ink-dim, #6b6380); }
+.pb-seg { flex-basis: 0; display: flex; align-items: flex-end; justify-content: flex-start; padding: 0 0 3px 5px; border-left: 1.5px solid var(--line); font-size: 0.72rem; font-variant-numeric: tabular-nums; color: var(--ink-dim); }
 .pb-seg:first-child { border-left: 0; }
-.pb-seg.done { color: #0b7a6d; }
-.pb-seg.now { color: var(--ink, #1e1033); font-weight: 700; box-shadow: inset 0 -3px 0 #0b7a6d; }
+.pb-seg.done { color: var(--fb-right-text); }
+.pb-seg.now { color: var(--ink); font-weight: 700; box-shadow: inset 0 -3px 0 var(--fb-right); }
 .cl-memory { align-self: center; }
 
 /* the library rows shared with My pieces (the library screen itself: kit.css, .lb) */
@@ -43,14 +43,14 @@
 .cl-list { display: grid; grid-template-columns: 1fr; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .cl-row {
   width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: start;
-  padding: 9px 12px; border-radius: 12px; border: 1.5px solid var(--stroke, #d9d2e6);
-  background: var(--card, #fff); color: var(--ink, #1d1530); font: inherit; cursor: pointer;
+  padding: 9px 12px; border-radius: 12px; border: 1.5px solid var(--stroke);
+  background: var(--card); color: var(--ink); font: inherit; cursor: pointer;
 }
 .cl-row-text { display: flex; flex-direction: column; min-width: 0; }
 .cl-row-text b { font-size: 0.95rem; line-height: 1.2; display: flex; align-items: center; gap: 6px; }
-.cl-row-text small { color: var(--ink-dim, #6b6380); font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cl-stage { flex: none; font-size: 0.75rem; font-weight: 700; padding: 3px 9px; border-radius: 12px; background: var(--card-2, #eee8f5); }
-.cl-stage.learned { background: var(--teal, #12c9b4); color: #08332d; }
+.cl-row-text small { color: var(--ink-dim); font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-stage { flex: none; font-size: 0.75rem; font-weight: 700; padding: 3px 9px; border-radius: 12px; background: var(--card-2); }
+.cl-stage.learned { background: var(--teal); color: var(--teal-on); }
 /* owner 2026-12-20 (docs/mock-repertoire-etudes.html frame `mine`): My pieces, two lists (In progress, Learned) of the kit's
    rows; a row under way carries its x beside it (the row opens the piece) */
 .mp { margin: var(--space-3) 0 var(--space-7); min-width: 0; }
@@ -74,15 +74,15 @@
 }
 
 /* Practice: the library's slim entry under the places */
-.pt-lib { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--stroke, #d9d2e6); background: var(--card, #fff); color: var(--ink, #1d1530); font: inherit; text-align: start; cursor: pointer; }
+.pt-lib { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--stroke); background: var(--card); color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
 .pt-lib span { display: flex; flex-direction: column; min-width: 0; }
-.pt-lib small { color: var(--ink-dim, #6b6380); }
+.pt-lib small { color: var(--ink-dim); }
 
 @media (min-width: 960px) {
   .cl-list { grid-template-columns: 1fr 1fr; }
 }
 /* The guitar library (Beta until real recordings validate the microphone grading) and its optional tab */
-.cl-beta { flex: none; align-self: center; margin-inline-start: 8px; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.02em; padding: 1px 7px; border-radius: 9px; background: var(--card-2, #eee8f5); color: var(--ink-dim, #6b6380); }
+.cl-beta { flex: none; align-self: center; margin-inline-start: 8px; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.02em; padding: 1px 7px; border-radius: 9px; background: var(--card-2); color: var(--ink-dim); }
 .pc-tab { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; overflow-x: auto; }
 
 /* SPEC-REPERTOIRE-READING §6.1 the ladder: "Toward Level N" shelf, the Fills line on a card, the round, the piece-page line */
@@ -120,29 +120,29 @@
    light tone, this take's passage in the accent, inside the same 6 px bar */
 .pc-prog { position: relative; height: 6px; margin-bottom: 4px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--ink) 10%, transparent); }
 .pc-prog > i { position: absolute; top: 0; bottom: 0; }
-.pc-prog-fill { left: 0; background: color-mix(in srgb, var(--c2-acc, #6250d6) 35%, var(--card, #fff)); }
-.pc-prog-now { min-width: 6px; border-radius: 3px; background: var(--c2-acc, #6250d6); }
+.pc-prog-fill { left: 0; background: color-mix(in srgb, var(--c2-acc) 35%, var(--card)); }
+.pc-prog-now { min-width: 6px; border-radius: 3px; background: var(--c2-acc); }
 /* owner 2026-12-13: on-demand Listen in the piece coach (ui/PieceListen.tsx) — one small row in the app's chrome size */
 .pl-row { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0 0 2px; }
 .pl-row .pl-go { flex: none; }
-.pl-opts { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; height: 30px; padding: 0 10px; border: 1px solid var(--line, rgba(30, 16, 51, 0.14)); border-radius: 15px; background: none; color: var(--ink-soft); font: inherit; font-size: 0.8125rem; cursor: pointer; }
+.pl-opts { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 15px; background: none; color: var(--ink-soft); font: inherit; font-size: 0.8125rem; cursor: pointer; }
 .pl-opts:disabled { opacity: 0.5; cursor: default; }
 .pl-sum { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .pl-note { margin: 0 0 4px; font-size: 0.8125rem; }
 .pl-h { margin: 12px 0 6px; font-size: 0.8125rem; font-weight: 500; color: var(--ink-soft); }
 .pl-h:first-child { margin-top: 0; }
 .pl-bars { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 4px; }
-.pl-bar { position: relative; height: 36px; border: 1px solid var(--line, rgba(30, 16, 51, 0.14)); border-radius: 8px; background: var(--card, #fff); color: inherit; font: inherit; font-size: 0.875rem; font-variant-numeric: tabular-nums; cursor: pointer; }
-.pl-bar.task { border-color: var(--c2-acc, #6250d6); }
-.pl-bar.on { background: color-mix(in srgb, var(--c2-acc, #6250d6) 16%, var(--card, #fff)); color: var(--ink, #1e1033); font-weight: 600; }
+.pl-bar { position: relative; height: 36px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: inherit; font: inherit; font-size: 0.875rem; font-variant-numeric: tabular-nums; cursor: pointer; }
+.pl-bar.task { border-color: var(--c2-acc); }
+.pl-bar.on { background: color-mix(in srgb, var(--c2-acc) 16%, var(--card)); color: var(--ink); font-weight: 600; }
 .pl-bar.rep { border-style: dashed; }
-.pl-key.rep { border: 1px dashed var(--ink-soft, #6b6380); }
-.pl-heard, .pl-key.heard { position: absolute; top: 4px; inset-inline-end: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--ink-soft, #6b6380); }
+.pl-key.rep { border: 1px dashed var(--ink-soft); }
+.pl-heard, .pl-key.heard { position: absolute; top: 4px; inset-inline-end: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--ink-soft); }
 .pl-quick { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
 .pl-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 8px 0 0; font-size: 0.75rem; }
 .pl-leg { display: inline-flex; align-items: center; gap: 6px; }
 .pl-key { position: relative; display: inline-block; flex: none; width: 14px; height: 14px; border-radius: 4px; }
-.pl-key.task { border: 1px solid var(--c2-acc, #6250d6); }
+.pl-key.task { border: 1px solid var(--c2-acc); }
 .pl-key.heard { position: static; width: 6px; height: 6px; margin-inline-start: 8px; }
 .pl-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; margin: 0 0 4px; }
 .pl-line > .pc-own { margin: 0; }

@@ -29,7 +29,7 @@ export function MarkGlyph({ k, size = 14 }: { k: PieceMarkKind; size?: number })
   return (
     <svg className={`pm-glyph pm-${k}`} width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" focusable="false">
       <circle cx="8" cy="8" r="6.6" fill={full ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.6" />
-      <path d="M4.9 8.3l2.1 2.1 4.1-4.4" fill="none" stroke={full ? 'var(--card, #fff)' : 'currentColor'} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M4.9 8.3l2.1 2.1 4.1-4.4" fill="none" stroke={full ? 'var(--card)' : 'currentColor'} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

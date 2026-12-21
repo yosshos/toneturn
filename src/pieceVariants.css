@@ -4,7 +4,7 @@
 .pv-offer { border-color: color-mix(in srgb, var(--accent) 28%, var(--line)); background: color-mix(in srgb, var(--accent) 7%, var(--card)); }
 .pv-offer-line { display: flex; align-items: center; gap: 10px; color: var(--accent); }
 .pv-offer-txt { flex: 1; min-width: 0; font-size: 16px; font-weight: 500; color: var(--ink); }
-.pv-pill { flex: none; height: 40px; padding: 0 18px; border-radius: 12px; border: 0; background: var(--accent); color: #fff; font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.pv-pill { flex: none; height: 40px; padding: 0 18px; border-radius: 12px; border: 0; background: var(--accent); color: var(--accent-ink); font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; white-space: nowrap; }
 .pv-offer-small { font-size: 13px; color: var(--ink-soft); margin: 6px 0 0; }
 .pv-offer-links { display: flex; gap: 18px; margin-top: 8px; font-size: 14px; }
 .pv-offer-links .link { color: var(--accent); background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
@@ -12,7 +12,7 @@
 .pv-h3 { font-size: 13px; color: var(--ink-dim); margin: 0 0 8px; }
 .pv-marks { display: flex; gap: 10px; align-items: center; justify-content: flex-start; }
 .pv-mk { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; box-sizing: border-box; color: var(--accent); }
-.pv-mk.full { background: var(--accent); color: #fff; }
+.pv-mk.full { background: var(--accent); color: var(--accent-ink); }
 .pv-mk.ring { border: 2px solid var(--accent); }
 .pv-played { font-size: 14px; color: var(--ink-soft); margin: 8px 0 0; }
 .pv-legend { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--ink-soft); }
