@@ -101,6 +101,18 @@ describe('2. the take: the rung’s part only, the asked hand only, MIDI only', 
     const s = applyTake(newItem(d), m, bpm, at(0), undefined, { targetBpm: bpm }).state;
     expect(s.partLog).toEqual([{ at: at(0), bpm, chord: true, rung: 'V3' }]);
   });
+  it('every written rung and form, played as written, credits its own part (never a part the rung does not play)', () => {
+    const cases: [string, string, string][] = [['3d', 'V0', 'bass'], ['3d', 'V1', 'bass'], ['3d', 'V2', 'chord'], ['3d', 'V3', 'chord'], ['3d', 'V4', 'chord'], ['3d', 'V5', 'chord'], ['3d', 'M', 'chord'], ['8b', 'V4', 'chord'], ['4q', 'V3', 'bass']];
+    for (const [code, v, part] of cases) {
+      // (M rotates the open written rungs from V3 up: lhRungFor gives it its mix)
+      const d = v === 'M' ? genImprovStage(specOf(code, 0, { lhComp: { ...comp('M', 'R1'), mix: ['V3', 'V4', 'V5'] } })) : gen(code, v, 0, 'R1');
+      const bpm = d.startBpm;
+      const m = analyzeTake(d, bpm, sorted([...rhLine(d, bpm), ...writtenL(d, bpm)]));
+      const served = d.goal.stage!.lh!.v;
+      expect(m.parts, `${code} ${v}`).toEqual({ [part]: true });
+      expect(m.lhRung, `${code} ${v}`).toBe(served);
+    }
+  });
   it('a silent written rung: the part not clean, no entry (no LH credit, RH credit stands — Q2)', () => {
     const d = gen('3d', 'V3', 0, 'R1');
     const bpm = d.startBpm;
