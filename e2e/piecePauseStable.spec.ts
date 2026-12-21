@@ -45,6 +45,12 @@ for (const [lang, w, h] of [['he', 390, 844], ['en', 390, 844], ['en', 1280, 800
     expect(step, 'the stepper is on the top line while paused').not.toBeNull();
     expect(step!.y + step!.height, 'the stepper ends above the score').toBeLessThanOrEqual(paused.top);
     expect(await page.locator('.pl-paused').count() === 0 || !(await page.locator('.pl-paused').isVisible()), 'no floating stepper box over the score').toBe(true);
+    // a locked stepper button never without its reason in words (no tooltip-only reason on a phone): one line in the paused slot
+    if (await page.locator('.pc-own-top button[disabled]').count()) {
+      const note = page.locator('.pc-paused-slot .own-note');
+      await expect(note, 'a disabled tempo button has its reason in the paused slot').toBeVisible();
+      expect(await note.evaluate((e) => e.scrollWidth <= e.clientWidth), 'the reason fits one line').toBe(true);
+    }
     const rs = tPaused!;
     expect(lang === 'he' ? step!.x >= rs.x + rs.width : step!.x + step!.width <= rs.x, 'the stepper does not run under the Resume button').toBe(true);
     // owner 2026-12-21: ONE toggle button in ONE place: Pause becomes Resume where it stood (top / inline-end edge, same line)

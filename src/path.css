@@ -2252,7 +2252,10 @@ html[data-taking] .pc-practice.pc-fit > .wait-mode .pc-coach { margin: 0; paddin
    slot of the take / wait block they replace (that block's measured height, inline), so the score keeps its top and its height
    through Pause, Listen and Resume, and stays clean to look at. */
 html[data-taking] .pc-practice.pc-fit > .pc-paused { display: flex; align-items: center; box-sizing: border-box; min-height: 44px; }
-html[data-taking] .pc-practice.pc-fit .pc-paused-slot { justify-content: center; }
+html[data-taking] .pc-practice.pc-fit .pc-paused-slot { flex-direction: column; justify-content: center; gap: 0; }
+/* the reason a tempo button is locked (OwnNote), one line above End session; End session gives back height so the slot keeps its size */
+html[data-taking] .pc-practice.pc-fit .pc-paused-slot > .own-note { max-width: 100%; text-align: center; font-size: 0.8125rem; color: var(--ink-dim); }
+html[data-taking] .pc-practice.pc-fit .pc-paused-slot:has(> .own-note) .pc-end { min-height: 32px; }
 html[data-taking] .pc-practice.pc-fit .pc-paused-slot .pc-end { flex: 0 1 auto; min-height: 44px; }
 /* Listen from the paused screen: its row (the Stop button) floats under the task line instead of pushing the score down */
 html[data-taking] .pc-practice.pc-fit > .pl-over { position: absolute; inset-block-start: 32px; inset-inline: auto 8px; z-index: 3; margin: 0; padding: 2px 6px; width: max-content; max-width: calc(100% - 16px); justify-content: flex-end; border-radius: 10px; background: var(--card, #fff); box-shadow: 0 0 0 1px var(--line, rgba(0, 0, 0, 0.12)); }

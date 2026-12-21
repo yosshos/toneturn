@@ -139,6 +139,29 @@ function ownMarksCapped(plan: OwnPlan, coach: number, steps: number): number {
   return plan.top && b > plan.top ? Math.max(coach, plan.top) : b;
 }
 
+/** The one short line under the control: the miss hint at the learner's own tempo, or why a choice waits / a button stops
+ *  (owner 2026-12-11: never silently locked). Also shown on its own in the piece coach's paused slot (a phone has no tooltip). */
+export function OwnNote({ lang, plan, coach, steps, running }: { lang: 'he' | 'en'; plan: OwnPlan; coach: number; steps: number; running?: boolean }) {
+  const he = lang === 'he';
+  const v = ownView(plan, coach, steps, lang, running);
+  return (
+    <>
+      {plan.kind === 'fast' && !running && ownMissRun() && (
+        <small className="own-note" data-own-note="miss">
+          {he ? `${OWN_MISS_HINT} החמצות בקצב שלכם. קצב המאמן: ` : `${OWN_MISS_HINT} misses at your tempo. Coach's tempo: `}
+          <BidiText text={tempoMark(coach, lang)} />
+        </small>
+      )}
+      {/* owner 2026-12-11: a held choice / a stopped button says why, in one short line (never silently locked) */}
+      {v.reason && !(plan.kind === 'fast' && !running && ownMissRun()) && (
+        <small className="own-note" data-own-note={plan.kind === 'measure' ? 'measure' : plan.hold ?? 'limit'}>
+          {v.reason}
+        </small>
+      )}
+    </>
+  );
+}
+
 export function OwnTempo({ lang, plan, coach, steps, onSteps, running, className }: { lang: 'he' | 'en'; plan: OwnPlan; coach: number; steps: number; onSteps: (n: number) => void; /** A take is running: taps still work and apply to the next take ("next ♩88"). */ running?: boolean; className?: string }) {
   const he = lang === 'he';
   const set = steps !== 0;
@@ -192,18 +215,7 @@ export function OwnTempo({ lang, plan, coach, steps, onSteps, running, className
           </Button>
         )}
       </div>
-      {plan.kind === 'fast' && !running && ownMissRun() && (
-        <small className="own-note" data-own-note="miss">
-          {he ? `${OWN_MISS_HINT} החמצות בקצב שלכם. קצב המאמן: ` : `${OWN_MISS_HINT} misses at your tempo. Coach's tempo: `}
-          <BidiText text={tempoMark(coach, lang)} />
-        </small>
-      )}
-      {/* owner 2026-12-11: a held choice / a stopped button says why, in one short line (never silently locked) */}
-      {v.reason && !(plan.kind === 'fast' && !running && ownMissRun()) && (
-        <small className="own-note" data-own-note={plan.kind === 'measure' ? 'measure' : plan.hold ?? 'limit'}>
-          {v.reason}
-        </small>
-      )}
+      <OwnNote lang={lang} plan={plan} coach={coach} steps={steps} running={running} />
     </div>
   );
 }

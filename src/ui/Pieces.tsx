@@ -34,7 +34,7 @@ import type { PianoSubId } from '../engine/subAreas';
 import { runOk } from '../engine/piece/coach';
 import { styleWeight } from '../engine/trackRecord';
 import { adoptBalanced, balancedDefer, balancedGate, drainRateEvents, isBalanced, pieceOwnTask, withPace } from '../engine/piece/balanced';
-import { OwnTempo, ownAnchor, useOwnSteps } from './OwnTempo';
+import { OwnNote, OwnTempo, ownAnchor, useOwnSteps } from './OwnTempo';
 import type { BpsGate } from '../engine/piece/bps';
 import { isDefaultTempo, libraryTarget, LILYPOND_DEFAULT_QPM } from '../engine/piece/libraryTarget';
 import { bookWithEvents, paceOf, type RateBook } from '../engine/mastery/learnerRate';
@@ -2708,6 +2708,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
             pausedFrame ? (
               // inside the take frame: Resume / End session take the slot of the take / wait block (its measured height), so nothing moves
               <div className="pc-paused pc-paused-slot" data-piece-paused="1" aria-live="polite" style={{ minHeight: pausedFrame.slotH }}>
+                {/* owner 2026-12-21: a locked tempo button or a miss hint says why here, in words (the stepper is on the top line) */}
+                {topStep && ownCtl && <OwnNote lang={lang} plan={ownCtl} coach={ownCoach} steps={ownSteps} />}
                 {endBtn}
                 <span className="sr-only">{he ? 'בהשהיה' : 'Paused'}</span>
               </div>
