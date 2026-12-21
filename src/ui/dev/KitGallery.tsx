@@ -3,7 +3,7 @@
 // AnswerGrid, TakeButton (each state, both sizes), Legend, FeedbackLine (right, almost, wrong with "Why?"). Built from the
 // kit only (tests/designConformance.test.ts keeps this file at zero), so it is also the kit's reference page.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnswerGrid, AnswerTile, Card, FeedbackLine, Field, Legend, Swatch, TakeButton, Toggle } from '../kit';
 import { FeedbackMark } from '../FeedbackMark';
 
@@ -17,6 +17,7 @@ const TX = {
     field: 'שדה', name: 'שם', nameHint: 'כך יראו אותך בליגה', email: 'אימייל', emailErr: 'חסר @', key: 'סולם', keys: ['דו מז׳ור', 'סול מז׳ור', 'פה מז׳ור'],
     tiles: 'אריחי תשובה', ask: 'איזה תו הוא הטרצה?', take: 'כפתור טייק', legend: 'מקרא', feedback: 'שורת משוב',
     right: 'נכון', wrong: 'טעות', almost: 'כמעט', mine: 'יד ימין: החלק שלך, נבדק', now: 'התיבה עכשיו',
+    scale: 'סולם הגדלים', scaleNote: 'הגודל המוצג בפיקסלים, נמדד בדף עצמו', sample: 'אבגד',
     fbRight: 'נכון, רה', fbAlmost: 'קצת גבוה, כמעט', fbWrong: 'לא, זה מי במול', why: 'נוגן E במקום E♭: חצי טון גבוה. נסו שוב בקצב שלכם.',
   },
   en: {
@@ -24,9 +25,32 @@ const TX = {
     field: 'Field', name: 'Name', nameHint: 'How you appear in the league', email: 'Email', emailErr: 'Missing @', key: 'Key', keys: ['C major', 'G major', 'F major'],
     tiles: 'Answer tiles', ask: 'Which note is degree 3?', take: 'Take button', legend: 'Legend', feedback: 'Feedback line',
     right: 'Right', wrong: 'Wrong', almost: 'Almost', mine: 'Right hand: your part, graded', now: 'The bar now',
+    scale: 'Type scale', scaleNote: 'Rendered size in px, measured on this page', sample: 'Aa',
     fbRight: 'Right, D', fbAlmost: 'A little sharp, almost', fbWrong: 'No, that was E-flat', why: 'You played E for E♭: a half step high. Try again in your own time.',
   },
 } as const;
+
+/** The --fs-* steps, smallest first: the token file's own list (tests/designConformance.test.ts keeps the labels true). */
+const FS = ['2xs', 'xs', 'caption', 'sm', 'md', 'base', 'lg', 'xl', '2xl', 'title', '3xl', 'display'] as const;
+
+/** One type step: the sample set in the token, and the size the browser actually rendered it at (rem on the page's root). */
+function ScaleRow({ step, sample }: { step: string; sample: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [px, setPx] = useState('');
+  useEffect(() => {
+    if (ref.current) setPx(`${Math.round(parseFloat(getComputedStyle(ref.current).fontSize) * 100) / 100}`);
+  }, []);
+  return (
+    <p className="k-field-n" data-fs={step} data-px={px}>
+      <span ref={ref} style={{ fontSize: `var(--fs-${step})` }}>
+        {sample}
+      </span>{' '}
+      <bdi dir="ltr">
+        --fs-{step}: {px} px
+      </bdi>
+    </p>
+  );
+}
 
 export function KitGallery() {
   useEffect(() => {
@@ -84,6 +108,11 @@ export function KitGallery() {
             { id: 'now', mark: <Swatch color="var(--fb-almost-soft)" />, label: t.now },
           ]}
         />
+      </Card>
+      <Card title={t.scale} caption={t.scaleNote}>
+        {FS.map((n) => (
+          <ScaleRow key={n} step={n} sample={t.sample} />
+        ))}
       </Card>
       <Card title={t.feedback}>
         <FeedbackLine tone="right" lang={lang}>

@@ -320,6 +320,15 @@ describe('design conformance (one design language from one source)', () => {
     expect(elsewhere).toEqual([]);
   });
 
+  it('the --fs-* comments in tokens.css are the rendered px (rem x the html font-size), so a label cannot drift from the screen', () => {
+    const base = readFileSync(join(SRC, 'styles.css'), 'utf8');
+    const root = Number(/html,\s*body\s*\{[^}]*?font-size:\s*(\d+(?:\.\d+)?)px/.exec(base)?.[1]);
+    expect(root).toBe(18);
+    const tok = readFileSync(join(SRC, 'tokens.css'), 'utf8');
+    const rows = [...tok.matchAll(/--fs-([\w]+):\s*([\d.]+)rem;\s*\/\*\s*([\d.]+)/g)];
+    expect(rows.length).toBe(12);
+    for (const [, name, rem, label] of rows) expect(Math.abs(Number(rem) * root - Number(label)), `--fs-${name}: ${rem}rem x ${root} = ${Number(rem) * root}, labelled ${label}`).toBeLessThanOrEqual(0.05 + 1e-9);
+  });
   it('--radius and the --st-* names are aliases of the new tokens, defined only in tokens.css', () => {
     const tok = readFileSync(join(SRC, 'tokens.css'), 'utf8');
     for (const [k, v] of [['--radius', 'var(--radius-3xl)'], ['--st-title', 'var(--fs-title)'], ['--st-card-title', 'var(--fs-xl)'], ['--st-body', 'var(--fs-base)'], ['--st-caption', 'var(--fs-caption)']]) expect(tok, k).toContain(`${k}: ${v};`);
