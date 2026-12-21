@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.249.3',
+    date: '2026-12-21',
+    en: ['Switching drills name the keys you actually play in this take (for example C and F major)'],
+    he: ['תרגילי מעבר בין סולמות מציגים את הסולמות שמנגנים בפועל בטייק (למשל C ו־F מז׳ור)'],
+  },
+  {
     version: '0.249.2',
     date: '2026-12-21',
     en: ['Play-along is free play: no rules and no score, your line written out after the take', 'An improvise-under-rules assignment from a teacher opens as an improvisation stage take on piano', 'A very short take says it has too few notes instead of a score'],
