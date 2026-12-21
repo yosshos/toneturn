@@ -11,7 +11,7 @@
 import { chordScales } from './voicing';
 import { MODE_STEPS } from './modes';
 import type { ParsedChart } from './charts';
-import { LICKS, type Lick } from './licks';
+import { LICKS, lickById, type Lick } from './licks';
 import { findLick, qualityOfIntervals, type ChartSpan, type ImpNote, type LickHit } from './lickDetect';
 import { TRIAD_PAIRS, pairTriads } from './theoryPlay';
 import { tfTake, type TfRule } from './improv/timeFeel';
@@ -1906,7 +1906,9 @@ export function ctxOfSeconds(played: { start: number; end: number; midi: number;
 function poolOf(ctx: CardCtx): Lick[] {
   const own = (ctx.opt?.licks ?? []).filter((l) => !l.cell);
   if (own.length) return own;
-  if (ctx.opt?.lickIds) return LICKS.filter((l) => ctx.opt!.lickIds!.includes(l.id));
+  // SPEC-IMPROV-FOLD §14.6: every id of the learner's pool resolves — the library, the line families' licks (ln-), and the
+  // learner's own Encore / Vocabulary phrases (registered by vocab.lickPoolIds); before, only library ids were kept
+  if (ctx.opt?.lickIds) return ctx.opt.lickIds.flatMap((id) => lickById(id) ?? []);
   return LICKS;
 }
 /** Clean uses of any of the licks over their chords (exact or varied, in time; one per occurrence). */

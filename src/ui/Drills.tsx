@@ -310,7 +310,7 @@ import { referenceOf } from '../content/references';
 import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
 import { GROUP_NAME, KeyGrid, KeyPage, ViewSwitch, type PracticeView } from './PracticeKeys';
-import { lickPool } from '../engine/vocab';
+import { lickPool, lickPoolIds } from '../engine/vocab';
 import { lineLicksSteps } from '../engine/licks';
 import { PlaceSpark } from './PlaceSpark';
 import type { CourseId } from '../engine/courses';
@@ -1391,7 +1391,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
         >
         <DrillRun
           subW={subWOf(pianoGatesOf(settings, ds, items, starts)).subW}
-          lickIds={lickPool(items, settings.lickBook).map((l) => l.id)}
+          lickIds={lickPoolIds(items, settings.lickBook)}
           phrases={{ save: (l) => savePhraseToBook(l), drop: (id) => dropPhraseFromBook(id) }}
           onLeave={() => (queue?.length || (startToday && view.today) || view.block ? onBack() : leaveRun(view.from))}
           key={view.coach ? `coach:${view.coach.id}:${view.rk ?? ''}:${view.today ? 'today' : ''}` : 'run'}

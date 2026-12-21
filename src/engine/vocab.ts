@@ -9,7 +9,7 @@
 // Pure.
 
 import type { ItemState } from './drills/types';
-import { dueLicks, LICKS, lickById, lineLicks, type Lick, type LickBook } from './licks';
+import { dueLicks, knowLicks, LICKS, lickById, lineLicks, type Lick, type LickBook } from './licks';
 import { findLick, LICK_TIMING_TOL, qualityOfIntervals, type ImpNote, type LickHit } from './lickDetect';
 import { itemStatus } from './drills/itemStatus';
 
@@ -77,6 +77,15 @@ export function lickPool(items: Record<string, ItemState>, book: LickBook | unde
   const own = book?.own ?? [];
   const isPlayed = playedLicks(items);
   return [...LICKS, ...lineLicks(), ...own].filter((l) => isPlayed(l.id) || (book?.mine ?? []).includes(l.id));
+}
+
+/**
+ * SPEC-IMPROV-FOLD §14.6: the pool's ids for an improvisation take (goal.improv.licks), the learner's own phrases (Encore's
+ * Send, Vocabulary's own) registered so the rule cards resolve them by id (licks.knowLicks): a take that plays one counts it.
+ */
+export function lickPoolIds(items: Record<string, ItemState>, book: LickBook | undefined): string[] {
+  knowLicks(book?.own ?? []);
+  return lickPool(items, book).map((l) => l.id);
 }
 
 /**
