@@ -185,10 +185,6 @@ export function drawTicks(svg: SVGSVGElement | null, spots: readonly TickSpot[],
 }
 
 /**
- * The count-in cue (§4.1 now-cue): the first note head pulses once (scale 1.15, no glow) while the count runs; with
- * reduced motion a static ink outline instead. Its own layer over the engraved music.
- */
-/**
  * SPEC-PLAYBACK-VISUAL §2.2: the heads (tab digits) sounding in a preview, filled in the hand's tone for exactly as long
  * as they sound — a layer of its own over the engraved music (never a redraw). `hand` R / L picks the tone; none = one tone.
  */
@@ -216,6 +212,10 @@ export function drawLit(svg: SVGSVGElement | null, spots: readonly { x: number; 
   svg.appendChild(g);
 }
 
+/**
+ * The count-in cue (§4.1 now-cue): the first note head pulses once (scale 1.15, no glow) while the count runs; with
+ * reduced motion a static ink outline instead. Its own layer over the engraved music.
+ */
 export function drawCue(svg: SVGSVGElement | null, spot: { x: number; y: number; hw: number; text?: string } | null, kind: 'staff' | 'tab'): void {
   if (!svg) return;
   svg.querySelector('g.mk-cue')?.remove();

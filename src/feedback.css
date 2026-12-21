@@ -346,7 +346,7 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 /* owner rule 2026-12-11: a loudness take's velocities under the staff — the band shaded, notes outside it hatched with
    ▲ / ▼, the note the line names ringed (never colour alone; theme ink, so both themes read) */
 /* Owner rule 2026-12-11: the velocity graph sits on the staff's paper, which is light in BOTH themes
-   (studio-elements.css .note-staff #fbf8ff) — so it is drawn in paper ink, never the theme's --ink (light in dark). */
+   (studio-elements.css .score-card #fbf8ff) — so it is drawn in paper ink, never the theme's --ink (light in dark). */
 .vel-graph { --vg-ink: var(--ink-c, #1e1033); --vg-soft: #5b4d6e; --vg-band: #6d28d9; --vg-ring: #c2185b; --vg-paper: #fbf8ff; margin: var(--space-2) auto 0; max-width: 360px; width: 100%; }
 .vel-graph svg { display: block; width: 100%; height: auto; overflow: visible; }
 .vel-graph .vg-band { fill: var(--vg-band); opacity: 0.18; }

@@ -6,14 +6,16 @@ import { keysRhythmFamily } from '../src/engine/drills/keysRhythm';
 import { alongOf, oneHandOf } from '../src/engine/drills/otherHand';
 import { drillPiece, drillQ } from '../src/engine/notation/drillPiece';
 import { layoutPiece } from '../src/engine/piece/layout';
-import type { Drill, DrillSpec } from '../src/engine/drills/types';
+import { softTick, tickLen } from '../src/engine/noteMarks';
+import { phoneSystem, spellAs } from '../src/ui/ScoreView';
+import { takeMarks } from '../src/ui/TakeStaff';
+import type { Drill, DrillSpec, NoteResult } from '../src/engine/drills/types';
 
 // One staff renderer, part 2: the parity gate for moving the drill take's staff (DrillStaff → NoteStaff, src/ui/DrillTake.tsx)
 // to ScoreView. Two halves:
 //  1. content parity, computed on real catalogue items: what DrillStaff writes (its notes, their onsets per hand, the
 //     other hand grey, triplets) is what ScoreView gets through engine/notation/drillPiece + the shared layout;
-//  2. the take features, one by one: the ones ScoreView already has (checked in its source), and the ones it does not
-//     have yet (it.todo) — the move waits until this list is empty (never a half-wired drill screen).
+//  2. the take features, one by one, all on ScoreView now (staff part 4: TakeStaff draws every keyboard take).
 
 const r6 = (x: number) => Math.round(x * 1e6) / 1e6;
 const SCALE = { family: 'scales', kind: 'scale', hands: 'R', key: 0, scale: 'major', octaves: 1, tempo: 60 } as unknown as DrillSpec;
@@ -149,15 +151,123 @@ describe('drill staff parity: the take features (what ScoreView has, what the mo
   ];
   for (const [what, re] of has) it(`ScoreView has: ${what}`, () => expect(sv).toMatch(re));
 
-  // Not in ScoreView yet: each is drawn by NoteStaff today (src/ui/NoteViews.tsx); the drill take stays on NoteStaff until
-  // every line below is a passing check above.
-  it.todo('timing ticks (devs + win: the tick\'s length off the click), and the last take\'s ticks faded under them (prior)');
-  it.todo('the preview lights the sounding heads in their hand\'s tone (lit, SPEC-PLAYBACK-VISUAL)');
-  it.todo('extras: a small ✕ above the staff where a note not in the score was played');
-  it.todo('the chord row\'s now-chord and role dots (StaffChord; the symbols over their onsets are done: chordRow)');
-  it.todo('touch marks under the heads (MEASUREMENT-AUDIT)');
-  it.todo('faded look-ahead lines while a take runs (ahead); the paged review window is done for reading (ReadingStaff: useLineWindow over ScoreView from / to)');
-  it.todo('the drill\'s fit: one screen at 320 / 390 (usePhoneFit) and the wide-screen fit (useStaffRoom, fitBars)');
-  it.todo('a drill\'s own spelling per note (ExpNote.spell) and the bass written an octave up (bass / tenor clef for the upright)');
-  it.todo('the grey other hand\'s legend under the take (otherHand legend) read from ScoreView');
+  // Staff part 4: the drill take is on ScoreView (TakeStaff); each feature NoteStaff drew is a passing check here.
+  const ts = readFileSync('src/ui/TakeStaff.tsx', 'utf8');
+  const ml = readFileSync('src/ui/markLayer.ts', 'utf8');
+  const dt = readFileSync('src/ui/DrillTake.tsx', 'utf8');
+  const css = readFileSync('src/feedback.css', 'utf8');
+
+  it('timing ticks: early / late ticks off the click (their length by dev and the window), a soft tick inside the window, the last take faded under them', () => {
+    // the take gives each note its dev (ms off the click), by piece note
+    const d = oneHand;
+    const dp = drillPiece(d);
+    const rs = d.notes.slice(0, 4).map((n, i) => ({ exp: n, ok: true, played: { pitch: n.pitch, t: 0, vel: 80 }, dev: [0, 30, -90, 120][i] })) as unknown as NoteResult[];
+    const { marks, devs } = takeMarks(d, dp, rs, 40);
+    expect([0, 1, 2, 3].map((i) => marks.get(dp.noteOf[i]))).toEqual(['ok', 'ok', 'early', 'late']);
+    expect([0, 1, 2, 3].map((i) => devs.get(dp.noteOf[i]))).toEqual([0, 30, -90, 120]);
+    // a right note 30 ms late in a 40 ms window: the faint soft tick; 10 ms: none; the tick grows from the window's edge
+    expect(softTick(30, 40)).toBe('late');
+    expect(softTick(-25, 40)).toBe('early');
+    expect(softTick(10, 40)).toBeNull();
+    expect(tickLen(120, 40)).toBeGreaterThan(tickLen(50, 40));
+    // ScoreView draws them in their own layers (the result, the live take, the last take faded first, under the rest)
+    expect(sv).toMatch(/drawTicks\(svg, spots\(marks, devs, win\), 'mk-ticks'\)/);
+    expect(sv).toMatch(/drawTicks\(svg, spots\(live, liveDevs, win\), 'mk-live-ticks'\)/);
+    expect(sv).toMatch(/drawTicks\(svg, prior && !live\?\.size \? spots\(new Map\(prior\.marks\), prior\.devs, prior\.win\) : \[\], 'mk-prior'\)/);
+    expect(ml).toMatch(/const st = layer !== 'mk-prior' && s\.mark === 'ok' \? softTick\(s\.dev, s\.win\) : null;/);
+    expect(ml).toMatch(/if \(layer === 'mk-prior'\) svg\.insertBefore\(g, svg\.firstChild\);/);
+    expect(ts).toMatch(/prior=\{pr \?\? undefined\}|prior=\{pr\}/);
+  });
+
+  it('the preview lights the sounding heads in their hand\'s tone (lit), the same tones as the tab\'s preview', () => {
+    expect(sv).toMatch(/const on = lit \? own\.find\(\(i\) => lit\.has\(i\)\) : undefined;/);
+    expect(ts).toMatch(/lit=\{lit\}/);
+    expect(css).toMatch(/\[data-lit='R'\][^{]*\{ fill: var\(--pv-r\); stroke: var\(--pv-r\); \}/);
+    expect(css).toMatch(/\[data-lit='L'\][^{]*\{ fill: var\(--pv-l\); stroke: var\(--pv-l\); \}/);
+    expect(readFileSync('src/studio-rest.css', 'utf8')).toMatch(/\.pv-lit\.pv-r \{\s+fill: var\(--pv-r\);/);
+  });
+
+  it('extras: a small ✕ above the staff where a note not in the score was played, and its legend entry', () => {
+    expect(sv).toMatch(/drawExtras\(svg, pts\.map\(\(p\) => p\.x\), pts\.map\(\(p\) => p\.y\)\)/);
+    expect(ts).toMatch(/\.\.\.\(extras\.length \? \(\['extra'\] as const\) : \[\]\)/);
+    expect(dt).toMatch(/extra: \{ en: 'Extra note', he: 'צליל נוסף' \}|'Extra note'/);
+    expect(dt).toMatch(/'צליל נוסף'/);
+    expect(css).toMatch(/\.mk-icon\.mk\.extra \.mk-x \{/);
+  });
+
+  it('the chord row: the chord sounding now underlined, the role dots beside its bar\'s symbol', () => {
+    // the symbols are recorded with their span, so the cursor's beat finds the one sounding
+    expect(sv).toMatch(/chordAnns\.push\(\{ id: ann\.getAttribute\('id'\) as string, sym, bar: b\.index, q0, q1, sys: li \}\)/);
+    expect(sv).toMatch(/rect\[data-now-chord\]/);
+    expect(sv).toMatch(/className=\{`cc-dot-svg \$\{d\}`\}/);
+    expect(ts).toMatch(/chordDots=\{dots\}/);
+    expect(css).toMatch(/\.score-view \.score-now-chord \{ fill: var\(--now\); \}/);
+    // the chord row rides on the piece for a lead sheet and for a switch drill's scale lane
+    const lead = find(allSpecs(families('piano')), (x) => !!x.chart?.length && x.notes.length > 0);
+    expect(drillPiece(lead).piece.chords?.length).toBeGreaterThan(0);
+    const laned = { ...oneHand, lane: ['C', 'G'] } as unknown as Drill;
+    expect(drillPiece(laned).piece.chords?.map((c) => c.sym)).toEqual(['C', 'G']);
+  });
+
+  it('touch marks under the heads after a take (MEASUREMENT-AUDIT), by piece note', () => {
+    expect(sv).toMatch(/drawTouch\(/);
+    expect(ts).toMatch(/new Map<number, TouchMark>\(ms\.flatMap\(\(x\) => \(dp\.noteOf\[x\.i\] !== undefined/);
+  });
+
+  it('faded look-ahead: while a take runs the systems not being played are faded; the review pages its systems', () => {
+    expect(sv).toMatch(/className="score-ahead" data-fade-sys=\{s\}/);
+    expect(sv).toMatch(/r\.setAttribute\('display', s >= 0 && Number\(r\.dataset\.fadeSys\) !== s \? 'inline' : 'none'\)/);
+    expect(ts).toMatch(/fadeAhead=\{playing\}/);
+    expect(ts).toMatch(/useLineWindow\(nSys, -1, 1, focusSys, size/);
+  });
+
+  it('the fit: two bars a phone system (one when the bars are busy, then with room after its signatures), the shared systems on a wide screen', () => {
+    expect(ts).toMatch(/systemsFor\(layout, twoStaves\)/);
+    // a scale of eighths on the grand staff (the asked hand and the grey one): one bar a system, with room after its signatures
+    // (the light case, two bars a system, is checked in scoreViewNotation.test.ts)
+    for (const d of [oneHand, together]) {
+      const sys = phoneSystem(layoutPiece(drillPiece(d).piece), true);
+      expect(sys.perLine, d.itemId).toBe(1);
+      expect(sys.units ?? 0, d.itemId).toBeGreaterThanOrEqual(300);
+    }
+  });
+
+  it('a drill\'s own spelling per note (ExpNote.spell) and the bass written an octave up (bass / tenor / treble clef)', () => {
+    // the written name rides on the piece note; ScoreView draws that name when it is the same key
+    const d = { ...oneHand, notes: oneHand.notes.map((n, i) => (i === 3 ? { ...n, spell: 'E♯' } : n)) } as Drill;
+    expect(drillPiece(d).piece.notes[3].spell).toBe('E♯');
+    expect(spellAs(65, 'E♯')).toEqual({ letter: 'E', acc: 1, octave: 4 });
+    expect(spellAs(60, 'B♯')).toEqual({ letter: 'B', acc: 1, octave: 3 });
+    expect(spellAs(64, 'F♭')).toEqual({ letter: 'F', acc: -1, octave: 4 });
+    expect(spellAs(65, 'F♭')).toBeNull(); // a name that is not this pitch is never used
+    expect(sv).toMatch(/spellNote\(m, name, key/);
+    // the bass: written 12 up, in its clef
+    const dp = drillPiece(oneHand, 12);
+    expect(dp.noteOf.map((i) => dp.piece.notes[i].midi)).toEqual(oneHand.notes.map((n) => n.pitch + 12));
+    expect(ts).toMatch(/const written = bass \? 12 : 0;/);
+    expect(ts).toMatch(/drill\.spec\.kind === 'tenor' \? 'tenor' : drill\.spec\.kind === 'treble' \? 'treble' : 'bass'/);
+  });
+
+  it('the grey other hand\'s legend under the take', () => {
+    expect(ts).toMatch(/<AlongLegend other=\{along\} lang=\{lang\} graded=\{!!alongGraded\} marks=\{kinds\} \/>/);
+  });
+
+  it('the legend\'s early / late heads are the staff\'s colours (--fb-early / --fb-late), one colour per mark', () => {
+    expect(css).toMatch(/:root:root:root \.mk-icon\.mk\.early \.mk-head \{ fill: var\(--fb-early\); \}/);
+    expect(css).toMatch(/:root:root:root \.mk-icon\.mk\.late \.mk-head \{ fill: var\(--fb-late\); \}/);
+    const path = readFileSync('src/path.css', 'utf8');
+    for (const k of ['early', 'late']) expect(path).toContain(`.vf-notehead[data-mark='${k}'] > path:first-of-type { fill: var(--fb-${k}); stroke: var(--fb-${k}); }`);
+  });
+
+  it('chord symbols in the app font at 15 px (never VexFlow\'s Arial 13)', () => {
+    expect(sv).toMatch(/new VF\.Annotation\(sym\)\.setFont\(CHORD_FONT, 15, 'bold'\)/);
+    expect(sv).toMatch(/const CHORD_FONT = 'Rubik';/);
+    expect(css).toMatch(/\.score-view \.vf-annotation\[data-chord\] text \{ font-family: var\(--font\);/);
+  });
+
+  it('the old drill staff is gone: no NoteStaff, DrillStaff, ReadingStaff or their CSS', () => {
+    expect(readFileSync('src/ui/NoteViews.tsx', 'utf8')).not.toMatch(/function NoteStaff\b/);
+    expect(dt).not.toMatch(/function DrillStaff\b|useStaffRoom|usePhoneFit|marksFitPx/);
+    for (const f of ['src/feedback.css', 'src/path.css', 'src/drills.css', 'src/desktop.css', 'src/studio-screens.css']) expect(readFileSync(f, 'utf8'), f).not.toMatch(/\.note-staff\b|\.staff-chord\b|\.ht-system\b|data-fit-tight/);
+  });
 });
