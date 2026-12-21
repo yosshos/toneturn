@@ -412,8 +412,7 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 /* a paged staff (two systems and the arrows) is shown whole on a 390 x 844 phone: the arrows are 36 px and the box's cap
    makes room for them, so the second system is not left half under the sticky arrows (owner walk 2026-12-19: the jazz
    left-hand blues ran 7 px past the screen). A shorter phone still shrinks the box and scrolls it (studio-screens.css). */
-.drills-screen[data-drills='run'] .drill-staff .tab-pager { min-height: 36px; }
-.drills-screen[data-drills='run'] .drill-staff:has(> .tab-pager) { max-height: calc(46vh + 44px); gap: 3px; }
+.drills-screen[data-drills='run'] .take-staff > .tab-pager { min-height: 36px; }
 
 /* ================================================================ slice 7: ear replay pair, keyboard lights, ✓/✕
    COURSE-FEEDBACK-UI §4.6. Flat fills under ink glyphs; never colour alone; no glow. */

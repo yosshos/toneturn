@@ -794,6 +794,48 @@
   :root:root .drills-screen[data-drills='run'] > .drill-run > .take-staff > :not(.score-view) {
     flex-shrink: 0;
   }
+  /* (the review pages a system at a time with its pager: the box clips the drawing's empty room under the system) */
+  :root:root .drills-screen[data-drills='run'] > .drill-run > .take-staff[data-review='1'] > .score-view {
+    overflow-y: hidden;
+  }
+  /* the review's rows give back height the way the piece coach's take frame does (path.css .pc-fit): Clear marks floats
+     over the score's bottom edge as a small pill at its corner (its 22 px pulled back), and the marks legend is the
+     compact one (its title inline, small type, tight gaps) */
+  :root:root .drills-screen[data-drills='run'] > .drill-run > .take-staff > .score-clear-row {
+    position: relative;
+    z-index: 3;
+    height: 22px;
+    margin-block-start: -22px;
+    pointer-events: none;
+    padding-inline: 8px;
+  }
+  :root:root .drills-screen[data-drills='run'] > .drill-run > .take-staff > .score-clear-row > * {
+    pointer-events: auto;
+    height: 22px;
+    background: var(--card, #fff);
+    box-shadow: 0 0 0 1px var(--line, rgba(0, 0, 0, 0.12));
+  }
+  :root:root .drills-screen[data-drills='run'] > .drill-run > .take-staff > .tab-pager {
+    min-height: 36px;
+  }
+  :root:root .drills-screen[data-drills='run'] > .drill-run > .take-staff > .tab-pager .k-ib {
+    width: 36px;
+    height: 36px;
+  }
+  :root:root .drills-screen[data-drills='run'] > .drill-run > .k-legend {
+    gap: 0 var(--space-5);
+    margin-top: 0;
+    font-size: var(--fs-xs);
+    line-height: 1.25;
+  }
+  /* (and the page's own bottom padding, as the piece coach's take gives it back) */
+  :root:root .app:has(> .drills-screen[data-drills='run'] > .drill-run > .take-staff[data-review='1']) {
+    padding-bottom: calc(2px + env(safe-area-inset-bottom));
+  }
+  :root:root .drills-screen[data-drills='run'] > .drill-run > .k-legend > .k-legend-t {
+    width: auto;
+    margin-inline-end: var(--space-2);
+  }
 }
 /* the input line ("Microphone (no keyboard connected) · Connect a keyboard") is centred in the take: it never grows
    wider than the take (it spilled past both edges at 320 px in English); its label ellipsizes instead */

@@ -514,8 +514,30 @@ function StaffScore({
       const vb = svg?.viewBox?.baseVal;
       if (svg && vb && vb.height > 0) {
         const k = svg.getBoundingClientRect().height / vb.height;
+        // (several systems: the first system as drawn — its staves, heads, stems, beams, marks and words, down to the
+        // lowest of them — not the whole pitch with the gap kept for the next system's ledger lines; the review pages a
+        // system at a time, so the box needs no more)
         const pitch = s0 && s1 ? s1.y0 - s0.y0 + 12 : vb.height;
-        const px = Math.ceil(Math.min(vb.height, pitch) * k + (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) + 2);
+        let drawn = Math.min(vb.height, pitch) * k;
+        // (on screen: the staves' tops, one or two a system; the first system is what lies above the gap between its
+        // last staff and the next system's first — or all of a lone system — down to its lowest drawn mark: the drawing's
+        // own room under it is empty, and the review on a phone clips it, studio-screens.css)
+        const sr = svg.getBoundingClientRect();
+        const staves = [...svg.querySelectorAll('.vf-stave')].map((s) => s.getBoundingClientRect());
+        const tops = [...new Set(staves.map((r) => Math.round(r.top)))].sort((a, b) => a - b);
+        const per = s0 && s0.y1 - s0.y0 > 150 ? 2 : 1;
+        const last = staves.filter((r) => Math.round(r.top) === tops[per - 1]);
+        if (last.length) {
+          const cut = tops.length > per ? (last[0].bottom + tops[per]) / 2 : Infinity;
+          let low = last[0].bottom;
+          for (const g of svg.querySelectorAll('*')) {
+            if (g.children.length) continue;
+            const r = g.getBoundingClientRect();
+            if (r.height > 0 && r.top + r.height / 2 < cut) low = Math.max(low, r.bottom);
+          }
+          drawn = Math.min(drawn, low - sr.top + 1);
+        }
+        const px = Math.ceil(drawn + (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) + 2);
         if (px > 0) box.style.setProperty('--sys-h', `${px}px`);
       }
     };

@@ -36,7 +36,8 @@ async function fit(page: Page): Promise<Fit> {
     }
     const ctl = document.querySelector('[data-drill-play], [data-drill-again], .drill-take button') as HTMLElement | null;
     // the rows of the take's staff under the box (pager, legends) and the take's panel: each starts under the one above
-    const els = [...new Set([...(document.querySelector('.take-staff')?.children ?? []), document.querySelector('.take-staff')?.nextElementSibling, document.querySelector('.drill-take')])].filter((e): e is HTMLElement => !!e && getComputedStyle(e).position !== 'absolute' && e.getBoundingClientRect().height > 0);
+    // (Clear marks is a pill floating on the score's bottom corner, as in the piece coach: not a row)
+    const els = [...new Set([...(document.querySelector('.take-staff')?.children ?? []), document.querySelector('.take-staff')?.nextElementSibling, document.querySelector('.drill-take')])].filter((e): e is HTMLElement => !!e && getComputedStyle(e).position !== 'absolute' && !e.matches('.score-clear-row') && e.getBoundingClientRect().height > 0);
     const rows = els.map((e) => e.getBoundingClientRect());
     let overlap = 0;
     for (let i = 1; i < rows.length; i++) overlap = Math.max(overlap, rows[i - 1].bottom - rows[i].top);

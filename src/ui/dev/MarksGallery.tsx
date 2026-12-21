@@ -27,7 +27,7 @@ import { TakeReview } from '../TakeReview';
 import { DiagLine } from '../DiagLine';
 import { harmonyItemOf, notesLine } from '../../engine/drills/notesShown';
 import { liveGrade } from '../../engine/drills/liveGrade';
-import type { PlayedNote, TakeMetrics } from '../../engine/drills/types';
+import type { PlayedNote, TakeMetrics, TouchMark } from '../../engine/drills/types';
 import type { LiveTake } from '../../engine/drills/liveGrade';
 import type { NoteMark } from '../../engine/noteMarks';
 import { WaitJudge } from '../WaitMode';
@@ -164,7 +164,22 @@ export function MarksGallery() {
 }
 
 function TakePart() {
-  const [t] = useState(() => takeItem(q.get('kind') ?? 'hl-3t', Number(q.get('key') ?? 6), q.get('wrong') === '1', q.get('at') === 'mid', q.get('timing') === '1'));
+  const [t] = useState(() => {
+    const t0 = takeItem(q.get('kind') ?? 'hl-3t', Number(q.get('key') ?? 6), q.get('wrong') === '1', q.get('at') === 'mid', q.get('timing') === '1');
+    // `touch=short,roll,…`: those touch marks on the take's notes in turn (the 1st, 3rd, 5th note …) — their legend;
+    // `extra=1`: one note played that is not in the score, a tone over the 3rd onset (its ✕ against the beams)
+    const tm = (q.get('touch') ?? '').split(',').filter(Boolean) as TouchMark[];
+    const beats = [...new Set(t0.drill.notes.map((n) => n.beat))].sort((a, b) => a - b);
+    const ex = q.get('extra') === '1' && beats[2] !== undefined ? [{ pitch: Math.max(...t0.drill.notes.filter((n) => n.beat === beats[2]).map((n) => n.pitch)) + 2, on: 0, beat: beats[2] }] : [];
+    return {
+      ...t0,
+      result: {
+        ...t0.result,
+        ...(tm.length ? { touch: { lines: [], marks: tm.map((mark, k) => ({ i: Math.min(k * 2, t0.drill.notes.length - 1), mark })) } } : {}),
+        ...(ex.length ? { extras: [...(t0.result.extras ?? []), ...ex] } : {}),
+      } as TakeMetrics,
+    };
+  });
   return (
     <div className="drill-run" style={{ display: 'grid', gap: 8 }}>
       <h2 style={{ margin: 0, fontSize: 17 }}><BidiText text={t.drill.title[lang]} /> · {part === 'live' ? (lang === 'he' ? 'בזמן הנגינה' : 'live') : lang === 'he' ? 'אחרי הנגינה' : 'review'}</h2>
