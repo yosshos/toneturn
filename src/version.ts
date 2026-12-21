@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.244.0',
+    date: '2026-12-21',
+    en: ['Improvisation: your line is written on a lead sheet as you play; at the end each note is green (by the rules) or red, with a short why', 'Listen back to your take with the band, the playing bar lit on the sheet', 'Select bars of your line and send them to Encore to practise in all keys', 'Play-along in Tools shows your line too, with chord tones marked, no grading'],
+    he: ['אלתור: הליין שלכם נכתב על ליד שיט תוך כדי נגינה; בסוף כל צליל ירוק (לפי הכללים) או אדום, עם הסבר קצר', 'האזנה חוזרת לטייק עם הלהקה, והתיבה המתנגנת מוארת על הדף', 'מסמנים תיבות מהליין ושולחים להדרן כדי לתרגל בכל הסולמות', 'נגינה עם להקה בכלים מציגה גם את הליין, עם צלילי האקורד מסומנים, בלי ציון'],
+  },
+  {
     version: '0.243.1',
     date: '2026-12-21',
     en: ['Classical melody by ear now has exercises at every level: excerpts from Bach, Schumann, Clementi and Mozart, played back in chunks'],
