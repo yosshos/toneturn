@@ -20,6 +20,10 @@ export interface PieceEv {
   tempo: number;
   target: number;
   level: number;
+  /** The run's note accuracy as a whole percent (rule B: the credit is accuracy x tempo share); null on an older record. */
+  acc: number | null;
+  /** The record's time (a card already told the learner about this piece in this visit: ui/PieceCredit, creditSeen). */
+  at: string;
   /** Counts below the target tempo (the line says "of target", never "learned"). */
   slower: boolean;
 }
@@ -36,7 +40,7 @@ const evOf = (sp: RiseWhyPiece): PieceEv | null => {
   const l = sp.plan.rep?.learned;
   const target = sp.plan.target;
   if (!l || !(target > 0)) return null;
-  return { pieceId: sp.id, ...(sp.libId ? { libId: sp.libId } : {}), tempo: Math.round(l.u * target), target, level: l.tier, slower: l.u < 1 - 1e-9 };
+  return { pieceId: sp.id, ...(sp.libId ? { libId: sp.libId } : {}), tempo: Math.round(l.u * target), target, level: l.tier, acc: typeof l.acc === 'number' ? Math.round(l.acc * 100) : null, at: l.at, slower: l.u < 1 - 1e-9 };
 };
 
 /** Why an area rose, or null when the evidence does not say (no piece learned lately, no pass record). */

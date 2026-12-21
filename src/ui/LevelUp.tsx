@@ -22,7 +22,9 @@ import { progressStores } from './courseProgress';
 import { riseWhy } from '../engine/riseWhy';
 import { countNoun } from '../engine/plural';
 import { libraryItem } from '../content/classicalLibrary';
-import { tempoMark } from '../engine/drills/isoLatin';
+import { reasonSegs } from '../engine/piece/creditCard';
+import { creditTold } from '../engine/piece/creditSeen';
+import { segsNode } from './PieceCredit';
 import { trackName } from './TrackParts';
 import '../progress-levels.css';
 
@@ -90,7 +92,6 @@ function standardLine(course: CourseId, level: number, lang: Lang): string | nul
 
 /** The one "why" line of a level-up (every area, engine/riseWhy.ts): the piece that came last with the pieces beside it, or the
  *  exercises passed. Each piece name is its own isolate; the names are joined outside any isolate. Null when the evidence is silent. */
-const NOWRAP = { whiteSpace: 'nowrap' } as const;
 export function riseWhyLine(r: LevelUp, lang: Lang): ReactNode {
   const st = progressStores();
   const w = riseWhy(r, { pieces: st.pieces ?? [], passes: st.axis?.passes(r.course, r.area) ?? [] });
@@ -102,18 +103,20 @@ export function riseWhyLine(r: LevelUp, lang: Lang): ReactNode {
   const nameOf = (libId?: string): string => (libId ? (libraryItem(libId)?.title[he ? 'he' : 'en'] ?? '') : '');
   const n = nameOf(w.newest.libId);
   if (!n) return null;
-  const bpm = tempoMark(w.newest.tempo, lang, ' = ');
-  const target = tempoMark(w.newest.target, lang, ' = ');
+  // rule B (owner 2026-12-21): the reason is creditCard.ts `reasonSegs` (the take card's own text). A piece whose card already
+  // told the learner this visit (creditSeen) is not told twice: the line keeps the piece and the level
+  const told = creditTold(w.newest.pieceId, w.newest.at);
+  const why = segsNode(reasonSegs(w.newest, lang));
   const others = w.with.map((x) => nameOf(x.libId)).filter(Boolean);
   const list = others.flatMap((o, i) => [i > 0 ? (he ? ' ו' : ' and ') : '', <bdi key={i}>{o}</bdi>]);
   return he ? (
     <>
-      בזכות <bdi>{n}</bdi>: {w.newest.slower ? <><bdi dir="ltr" style={NOWRAP}>{bpm}</bdi> מתוך <bdi dir="ltr" style={NOWRAP}>{target}</bdi></> : <bdi dir="ltr" style={NOWRAP}>{bpm}</bdi>}, נספרת ב{lw('level', 'he', { n: w.newest.level })}.
+      בזכות <bdi>{n}</bdi>: {told ? null : <>{why}, </>}נספרת ב{lw('level', 'he', { n: w.newest.level })}.
       {others.length ? <> יחד עם {list}.</> : null}
     </>
   ) : (
     <>
-      Earned by <bdi>{n}</bdi>: {w.newest.slower ? <><bdi style={NOWRAP}>{bpm}</bdi> of <bdi style={NOWRAP}>{target}</bdi></> : <bdi style={NOWRAP}>{bpm}</bdi>}, counts at {lw('level', 'en', { n: w.newest.level }).toLowerCase()}.
+      Earned by <bdi>{n}</bdi>: {told ? null : <>{why}, </>}counts at {lw('level', 'en', { n: w.newest.level }).toLowerCase()}.
       {others.length ? <> With {list}.</> : null}
     </>
   );

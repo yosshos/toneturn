@@ -7,13 +7,14 @@
 //   • `isColdAt(log, i)`: §2.5 (b) cold = the first take of the piece that local day, ≥ 8 h after its last take.
 //   • `runOk(e)`: §2.5.1 clean for a learned run — coach.ts's one predicate (clean at 95 %, no stop; owner 2026-12-14; wait mode is
 //     never in the log).
-//   • `learnedU(runs)`: §2.5 the credited u: ONE clean continuous run of the span at u (owner 2026-12-13, the
+//   • `learnedU(runs)`: §2.5 the credited run: ONE clean continuous run of the span at u (owner 2026-12-13, the
 //     one-performance rule, as music exams pass a piece on one performance; it replaced "2 runs on 2 local days, one of
 //     them cold" and D11's 120 % one-cold-run margin). A run is one take covering the span: sections played as separate
 //     takes never make the whole piece's run.
 //   • `repStateOf(plan, ctx)`: the state (learning / learned / kept / refresh), u, the credited tier and its
 //     high-water, the learned sections and λ (§2.5 partial), the last clean cold run.
-//   • `creditedTier(u, ctx)`: §2.4 L_cred(u) and the tier (clamp(round(·), 0, 8)); null below the lowest floor.
+//   • `creditedTier(u, ctx, acc)`: §2.4 L_cred(u, acc) and the tier (clamp(round(·), 0, 8)); null below the lowest floor or when
+//     accuracy × tempo share is under CREDIT_LESS (owner 2026-12-21, rule B: `creditShare`, `creditShortfall`).
 //   • `withRep(plan, ctx)`: the plan with its cached `rep` (the log is the source of truth; the cache keeps the tier
 //     high-water past the log's cap and across devices: `mergeRep`).
 //   • `repPassOf(...)`: the sticky Repertoire record `{exerciseId: 'rep:' + pieceKey, tier: tierHW, key: tonic, …}`.
@@ -79,6 +80,18 @@ export function retentionOf(plan: Pick<PlanState, 'bps'>, nowDay: number): numbe
 export const DELTA = 0.5;
 /** §2.2 the lowest tempo-free floor: below it, no credit (the piece shows "learning", never 0). */
 export const LOWEST_FLOOR = 0.3;
+/**
+ * Owner 2026-12-21 (rule B, piece level credit): a clean run (coach.ts runOk: the 95 % gate, unchanged) is credited by its
+ * score s = acc × u, where acc is the run's note accuracy (the measure the clean judge reads) and u = min(1, tempo / target):
+ * a tempo above the target never makes up for wrong notes. s ≥ CREDIT_FULL: the full level; s ≥ CREDIT_LESS: one level less;
+ * below that no credit (the piece stays "learning"). Both numbers are GUESSES anchored on exam criteria (ABRSM "suitable
+ * tempo", RIAM "cautious tempo" still passes; no board states a tempo percentage), to be calibrated with the sims and the
+ * calibration accounts; change them only on an owner decision (pass rules are frozen).
+ */
+export const CREDIT_FULL = 0.855;
+export const CREDIT_LESS = 0.7;
+/** The levels one step below full credit costs. */
+export const CREDIT_STEP = 1;
 /** §2.5 partial: a piece counts as one exercise from this learned share of its bars. */
 export const PARTIAL_MIN = 0.5;
 
@@ -105,15 +118,32 @@ export interface Run {
   day: string;
   at: string;
   u: number;
+  /** The run's note accuracy (the take's `acc`); absent = 1 (a run kept without one). */
+  acc?: number;
   cold: boolean;
 }
 
-/** §2.5 (owner 2026-12-13, the one-performance rule): the credited u — the best single qualifying run — and when it was
- *  first played at that u, or null. Pure over the qualifying runs (each one take covering the span: repStateOf). */
-export function learnedU(runs: readonly Run[]): { u: number; at: string } | null {
-  let best: { u: number; at: string } | null = null;
-  for (const a of runs) if (!best || a.u > best.u + 1e-9 || (Math.abs(a.u - best.u) <= 1e-9 && a.at < best.at)) best = { u: a.u, at: a.at };
-  return best;
+/** Rule B (see CREDIT_FULL): the score of a run, accuracy × the tempo share (capped at 1). */
+export const creditShare = (u: number, acc = 1): number => Math.max(0, Math.min(1, acc)) * Math.max(0, Math.min(1, u));
+
+/** Rule B: the levels a run's score takes off the credit: 0 (full), CREDIT_STEP (one less), or null (no credit). */
+export function creditShortfall(u: number, acc = 1): number | null {
+  const s = creditShare(u, acc);
+  if (s >= CREDIT_FULL - 1e-9) return 0;
+  if (s >= CREDIT_LESS - 1e-9) return CREDIT_STEP;
+  return null;
+}
+
+/** §2.5 (owner 2026-12-13, the one-performance rule): the credited run — the best single qualifying run — and when it was
+ *  first played at that credit, or null. Pure over the qualifying runs (each one take covering the span: repStateOf).
+ *  `rank`: a run's worth (default its u; repStateOf ranks by the credited level, which rule B makes depend on accuracy too). */
+export function learnedU(runs: readonly Run[], rank: (r: Run) => number = (r) => r.u): { u: number; acc: number; at: string } | null {
+  let best: { u: number; acc: number; at: string; w: number } | null = null;
+  for (const a of runs) {
+    const w = rank(a);
+    if (!best || w > best.w + 1e-9 || (Math.abs(w - best.w) <= 1e-9 && a.at < best.at)) best = { u: a.u, acc: a.acc ?? 1, at: a.at, w };
+  }
+  return best ? { u: best.u, acc: best.acc, at: best.at } : null;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -140,15 +170,21 @@ export interface RepCtx {
 
 const clampTier = (x: number) => Math.max(0, Math.min(8, Math.round(x)));
 
-/** §2.4: L_cred(u) and its tier; null below the lowest floor or with no level source. */
-export function creditedTier(u: number, ctx: Pick<RepCtx, 'level' | 'verified' | 'model'>): { l: number; tier: number } | null {
+/**
+ * §2.4: L_cred(u, acc) and its tier; null below the lowest floor, below rule B's CREDIT_LESS, or with no level source.
+ * L = label − δ − the model's drop at u, less CREDIT_STEP when the run's score (acc × u) is under CREDIT_FULL. `acc` is the
+ * run's note accuracy; 1 when there is no run to ask (a tempo the learner has not played, the target itself).
+ */
+export function creditedTier(u: number, ctx: Pick<RepCtx, 'level' | 'verified' | 'model'>, acc = 1): { l: number; tier: number } | null {
   if (!(u >= LOWEST_FLOOR - 1e-9)) return null;
+  const short = creditShortfall(u, acc);
+  if (short === null) return null;
   const drop = ctx.model ? ctx.model.dropAt(Math.min(1, u)) : 0;
   if (drop === null) return null;
   const delta = ctx.verified ? 0 : DELTA;
   const base = ctx.level ?? (ctx.model ? ctx.model.levelAtTarget : null);
   if (base === null) return null;
-  const l = base - delta - drop;
+  const l = base - delta - drop - short;
   return { l, tier: clampTier(l) };
 }
 
@@ -158,7 +194,7 @@ export function creditedTier(u: number, ctx: Pick<RepCtx, 'level' | 'verified' |
 export type RepStateKind = 'learning' | 'learned' | 'kept' | 'refresh';
 
 export interface RepCache {
-  learned?: { u: number; tier: number; runs: string[]; at: string };
+  learned?: { u: number; tier: number; runs: string[]; at: string; /** The credited run's note accuracy (rule B); absent on older records. */ acc?: number };
   tierHW?: number;
   sections?: Record<string, { u: number; at: string }>;
   memoryAt?: string;
@@ -184,6 +220,8 @@ export interface RepState {
   state: RepStateKind;
   /** The credited u of the whole piece (null while not learned). */
   u: number | null;
+  /** The note accuracy of the credited run (rule B; null while not learned). */
+  acc: number | null;
   /** The tier the evidence gives now, and the stored high-water (never falls, P1). */
   tier: number | null;
   tierHW: number | null;
@@ -227,12 +265,17 @@ export function repStateOf(plan: PlanState, ctx: RepCtx): RepState {
       const sp = spanOf(plan, e);
       if (!sp || sp[0] > from || sp[1] < to) continue;
       if (!runOk(e)) continue;
-      out.push({ day: localDayOf(e.at), at: e.at, u: e.u ?? e.tempo / target, cold: isColdAt(log, i) });
+      const u = e.u ?? e.tempo / target;
+      // rule B: a run scoring under CREDIT_LESS (acc × the tempo share) earns no credit, it is practice
+      if (creditShortfall(u, e.acc) === null) continue;
+      out.push({ day: localDayOf(e.at), at: e.at, u, acc: e.acc, cold: isColdAt(log, i) });
     }
     return out;
   };
   const whole = runsFor(0, end);
-  let full = learnedU(whole);
+  // the best run is the one the credit ranks highest (rule B: accuracy counts, so not simply the fastest)
+  const rankOf = (r: Run) => creditedTier(r.u, ctx, r.acc ?? 1)?.l ?? -9 + r.u;
+  let full = learnedU(whole, rankOf);
   // §5 migration: a piece done before this keeps "learned at the target" (u = 1)
   // (SPEC-PRACTICE-LOOP P5: the full runs are derived from the log, fullRunsOf; a learned plan had two by construction —
   //  when the log no longer holds them, its last take dates it)
@@ -240,14 +283,14 @@ export function repStateOf(plan: PlanState, ctx: RepCtx): RepState {
     const fr = fullRunsOf(plan);
     // (an empty log — a plan learned before the log was kept — is dated by the plan's own day)
     const at = fr.length ? `${fr[Math.min(1, fr.length - 1)]}T12:00:00.000Z` : (plan.log[plan.log.length - 1]?.at ?? (plan.day ? `${plan.day}T12:00:00.000Z` : undefined));
-    if (at) full = { u: 1, at };
+    if (at) full = { u: 1, acc: 1, at };
   }
   const secs = sectionsOf(plan);
-  const learnedSecs: { from: number; to: number; u: number }[] = [];
-  if (full) for (const [a, b] of secs) learnedSecs.push({ from: a, to: b, u: full.u });
+  const learnedSecs: { from: number; to: number; u: number; acc?: number }[] = [];
+  if (full) for (const [a, b] of secs) learnedSecs.push({ from: a, to: b, u: full.u, acc: full.acc });
   else for (const [a, b] of secs) {
-    const l = learnedU(runsFor(a, b));
-    if (l) learnedSecs.push({ from: a, to: b, u: l.u });
+    const l = learnedU(runsFor(a, b), rankOf);
+    if (l) learnedSecs.push({ from: a, to: b, u: l.u, acc: l.acc });
   }
   const bars = end + 1;
   const lambda = full ? 1 : learnedSecs.reduce((s, x) => s + (x.to - x.from + 1), 0) / Math.max(1, bars);
@@ -255,11 +298,12 @@ export function repStateOf(plan: PlanState, ctx: RepCtx): RepState {
   let tier: number | null = null;
   let at: string | null = null;
   if (full) {
-    const c = creditedTier(full.u, ctx);
+    const c = creditedTier(full.u, ctx, full.acc);
     if (c) (tier = c.tier), (at = full.at);
   } else if (learnedSecs.length && lambda >= PARTIAL_MIN) {
-    const u = Math.min(...learnedSecs.map((x) => x.u));
-    const c = creditedTier(u, ctx);
+    // the weakest section's credit (rule B: its own tempo and accuracy)
+    const cs = learnedSecs.map((x) => creditedTier(x.u, ctx, x.acc ?? 1));
+    const c = cs.some((x) => !x) ? null : cs.reduce((m, x) => (x!.l < m!.l ? x : m), cs[0]);
     if (c) {
       tier = clampTier(c.l - (1 - lambda));
       at = log.length ? log[log.length - 1].at : null;
@@ -274,9 +318,9 @@ export function repStateOf(plan: PlanState, ctx: RepCtx): RepState {
   let byTeacher = false;
   if (tm?.learned && !full) {
     const u = bestU0 >= LOWEST_FLOOR ? bestU0 : 1;
-    const c = creditedTier(u, ctx);
+    const c = creditedTier(u, ctx); // a teacher heard it: accuracy 1
     if (c && (tier === null || c.tier > tier)) (tier = c.tier), (at = tm.at);
-    full = { u, at: tm.at };
+    full = { u, acc: 1, at: tm.at };
     byTeacher = true;
   }
   if (tm?.tier !== undefined && (tier === null || tm.tier > tier)) {
@@ -308,7 +352,7 @@ export function repStateOf(plan: PlanState, ctx: RepCtx): RepState {
     else if (lastCold && (plan.rep?.learned?.at ?? learnedAt) && lastCold > (plan.rep?.learned?.at ?? learnedAt)!) state = 'kept';
     else state = 'learned';
   }
-  return { state, u: full?.u ?? null, tier, tierHW, at, sections: learnedSecs, sectionCount: secs.length, lambda, lastCold, R, bestU, hwMeasured, byTeacher };
+  return { state, u: full?.u ?? null, acc: full?.acc ?? null, tier, tierHW, at, sections: learnedSecs, sectionCount: secs.length, lambda, lastCold, R, bestU, hwMeasured, byTeacher };
 }
 
 /** The plan with its `rep` cache refreshed from the log (call after every logged take). */
@@ -320,7 +364,7 @@ export function withRep(plan: PlanState, ctx: RepCtx): PlanState {
   if (r.tierHW !== null) rep.tierHW = r.tierHW;
   if (r.u !== null && r.tier !== null && r.at) {
     const keep = prev.learned && prev.learned.tier >= r.tier;
-    if (!keep) rep.learned = { u: Math.round(r.u * 1000) / 1000, tier: r.tier, runs: [], at: r.at };
+    if (!keep) rep.learned = { u: Math.round(r.u * 1000) / 1000, tier: r.tier, runs: [], at: r.at, ...(r.acc !== null ? { acc: Math.round(r.acc * 1000) / 1000 } : {}) };
   }
   if (r.sections.length && r.u === null) rep.sections = Object.fromEntries(r.sections.map((s) => [`${s.from}-${s.to}`, { u: Math.round(s.u * 1000) / 1000, at: plan.log[plan.log.length - 1]?.at ?? '' }]));
   return JSON.stringify(rep) === JSON.stringify(prev) ? plan : { ...plan, rep };

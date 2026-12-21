@@ -9,7 +9,7 @@ const ex = (id: string, tier: number, cls: 'A' | 'B' | 'C', period: string, key:
 const exs = [ex('a', 3, 'A', 'baroque', 0), ex('b', 3, 'A', 'baroque', 0), ex('c', 3, 'A', 'baroque', 7), ex('d', 3, 'B', 'baroque', 5), ex('e', 3, 'A', 'baroque', 0), ex('f', 1, 'B', 'baroque', 2), ex('g', 1, 'C', 'romantic', 9)];
 const pass = (e: AxisExercise): AxisPass => ({ exerciseId: e.id, tier: e.tier, key: e.keySet![0], at: 1, cls: e.cls, period: e.period });
 const passes = (ids: string[]) => exs.filter((e) => ids.includes(e.id)).map(pass);
-const state = (o: Partial<RepState>): RepState => ({ state: 'learned', u: 1, tier: 3, tierHW: 3, at: '2026-12-01T10:00:00.000Z', sections: [], sectionCount: 1, lambda: 1, lastCold: null, R: null, bestU: 1, ...o });
+const state = (o: Partial<RepState>): RepState => ({ state: 'learned', u: 1, tier: 3, tierHW: 3, at: '2026-12-01T10:00:00.000Z', sections: [], sectionCount: 1, lambda: 1, lastCold: null, R: null, bestU: 1, acc: 1, ...o });
 
 describe('repLadder shelf (§6.1)', () => {
   it('two agile pieces in C: the lyrical piece in F fills the level, a new key and the character', () => {
