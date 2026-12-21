@@ -313,6 +313,11 @@ export const kindPlayed = (items: Record<string, ItemState>, kind: string): bool
 
 export const kindClean = (items: Record<string, ItemState>, kind: string): boolean => ofKind(items, kind).some((x) => x.cleanBpm > 0);
 
+/** Played clean at a pulse in any key, by a hand that covers `hands`: the same hand, or both together (one hand's clean take is no evidence
+ *  for the other: the owner's held notes, right hand known, left hand never played). An item with no hand tag counts for every hand. */
+export const kindCleanInHand = (items: Record<string, ItemState>, kind: string, hands: 'R' | 'L' | 'RL'): boolean =>
+  ofKind(items, kind).some((x) => x.cleanBpm > 0 && (!x.hands || x.hands === hands || x.hands === 'RL'));
+
 
 
 /**

@@ -22,7 +22,7 @@ import { warmNext, warmOn, warmPlan, WARM_MAX } from '../tempo/warm';
 import { itemTargetBpm } from './plan';
 import { comfortStart, freshFloorNps, learnerAt, ownStartNps, runComfortNps, type StartWhy } from '../tempo/firstTempo';
 import { notchUnder } from '../tempo/start';
-import { STRETCH, STRETCH_RUN, bestCleanNps, CLOSING_MIN, comfortKey, FRESH_NPS, handPeers, kindClean, kindOf, kindOrOwn, kindPlayed, lastCleanNps, MAELZEL, ownCleanNps, markStage, markUp, passedElsewhere, playOf, SHARE, snapDown, snapNear, stageDrill, stagePassed, stretchTarget, subDrill, targetNps, upLimit, withStage, type StageInfo } from './stages';
+import { STRETCH, STRETCH_RUN, bestCleanNps, CLOSING_MIN, comfortKey, FRESH_NPS, handPeers, kindClean, kindCleanInHand, kindOf, kindOrOwn, kindPlayed, lastCleanNps, MAELZEL, ownCleanNps, markStage, markUp, passedElsewhere, playOf, SHARE, snapDown, snapNear, stageDrill, stagePassed, stretchTarget, subDrill, targetNps, upLimit, withStage, type StageInfo } from './stages';
 import { fitLine, line, PHRASES, tempoText, type CoachLine, type FitPart, type LinePart, type PhraseId, type T2 } from './coachPhrases';
 import type { CoachBackground, CoachNext, CoachState, CoachTake, FreeOk, ThinClick } from './coach';
 import { easyTake, missLine, sessionStartOf } from './coach';
@@ -412,6 +412,26 @@ function isOpen(fam: FamilyDef, c: CoachState, l: LevelDef, items: Record<string
 /** Open and not at its limit today (#8: a stage at its limit comes back only as a short review). */
 const playable = (fam: FamilyDef, c: CoachState, l: LevelDef, items: Record<string, ItemState>) => isOpen(fam, c, l, items) && !c.ks!.limited.includes(baseId(l));
 const rungKinds = (fam: FamilyDef, rung: string): string[] => [...new Set(fam.levels.filter((l) => l.stage?.rung === rung).map((l) => kindOf(stageDrill(l, 0))))];
+
+/** A clean timed take this session on this rung by this hand (`cleanRungs`: `rung|hands`; a bare `rung` from a saved session
+ *  counts for every hand). Both hands together cover each hand. */
+const cleanHere = (ks: KsState, rung: string, hands: string): boolean => ks.cleanRungs.some((x) => x === rung || x === `${rung}|${hands}` || (hands !== 'RL' && x === `${rung}|RL`));
+
+/** Owner rule "rubato then tempo" (2026-12-08, 12-21): an item's first take is untimed, one free take, unless the learner has
+ *  played its kind clean already. A one-hand item of a rotating run stage reads that evidence by hand: the right hand clean
+ *  says nothing of the left, so a never-played left hand of a known kind meets it untimed (before: any hand's clean take, in
+ *  any key, opened it timed at the other hand's tempo - Held notes, left hand, ♩88). Every other stage, and a probe, keep
+ *  the kind-wide rule. */
+function firstMeeting(fam: FamilyDef, c: CoachState, s: StageInfo, d: Drill, items: Record<string, ItemState>): boolean {
+  const ks = c.ks!;
+  if (ks.probe || !hasRubato(d)) return false;
+  const h = d.spec.hands;
+  // (a rotating run stage: its items are the hands' own, met one after the other; the ladder's hand stages — A-1 right, A-2 left,
+  // B-4 … — keep their stated order and tempi: SPEC-KEY-SESSION-2 §4.2 puts the left hand at min(1.0, 0.9 × the probe) after the right)
+  const single = (h === 'R' || h === 'L') && s.code === 'run';
+  if (single ? cleanHere(ks, s.rung, h) : ks.cleanRungs.some((x) => x === s.rung || x.startsWith(`${s.rung}|`))) return false;
+  return !rungKinds(fam, s.rung).some((k) => (single ? kindCleanInHand(items, k, h) : kindClean(items, k)));
+}
 const minutesOf = (c: CoachState) => c.minutes ?? KS_MINUTES;
 /** The key session's time budget is spent (SPEC-DIAGNOSTIC-FEEDBACK §5.3: a void then falls through to the summary). */
 export const ksTimeUp = (c: CoachState, now: number): boolean => now - c.startedAt >= minutesOf(c) * 60_000;
@@ -665,7 +685,7 @@ function enter(fam: FamilyDef, c: CoachState, step: number, items: Record<string
   }
   if (s.what === 'scale' && !at) ks.scaleComfort = ks.nps;
   if (fromPulse && fromPulse.nps > ks.nps) setPulse(fam, c, fromPulse.nps, fromPulse.per);
-  ks.free = !ks.probe && hasRubato(d) && !ks.cleanRungs.includes(s.rung) && !rungKinds(fam, s.rung).some((k) => kindClean(items, k));
+  ks.free = firstMeeting(fam, c, s, d, items);
   // SPEC-VARIATION-STEPS §2.6: a step-down return owed from an earlier session is paid when its item's speed stage opens:
   // the full take (timed, hands together) at the tempo it left, before anything new (never over a warm-up or a probe)
   if (s.kind === 'speed' && !ks.probe && !at) {
@@ -708,6 +728,10 @@ function switchSpec(fam: FamilyDef, c: CoachState, spec: number, items: Record<s
   ks.prior = ks.bestBy[d.itemId] ?? 0;
   const own = ks.itemPulse[d.itemId];
   setPulse(fam, c, own?.nps ?? comfortOf(c, l, items), own?.per);
+  // a hand never played clean on this rung meets its item untimed when the run stage rotates to it, as the stage's entry did for
+  // its first item (the other hand's clean take, this session or before, is no evidence for it)
+  const h = d.spec.hands;
+  if (inf(l).code === 'run' && (h === 'R' || h === 'L')) ks.free = !own && firstMeeting(fam, c, inf(l), d, items);
 }
 
 /** One take of the next pulse, in milliseconds (the count-in and the line included): what a stage needs to be worth opening (S2). */
@@ -2114,7 +2138,7 @@ function ksAfterCore(fam: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMet
     } else if (ks.probeRH) {
       ks.probeRH = false;
       if (clean) {
-        ks.cleanRungs.push(s.rung);
+        ks.cleanRungs.push(`${s.rung}|${d.spec.hands}`);
         setComfort(c, s.rung, comfortKey(d), probeNps);
         ks.lastGood[d.itemId] = { nps: probeNps, per: take.play?.per ?? ks.per, bpm: take.play?.bpm ?? ks.bpm };
         for (const st of markStage(level, items)) saveMark(st);
@@ -2127,7 +2151,7 @@ function ksAfterCore(fam: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMet
     } else {
       const pr = s.probe!;
       if (clean) {
-        ks.cleanRungs.push(s.rung);
+        ks.cleanRungs.push(`${s.rung}|${d.spec.hands}`);
         setComfort(c, s.rung, comfortKey(d), probeNps);
         if (s.what === 'scale') ks.scaleComfort = probeNps;
         ks.sessionBest = Math.max(ks.sessionBest, probeNps);
@@ -2261,7 +2285,7 @@ function ksAfterCore(fam: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMet
       }
     }
     if (clean) {
-      if (!ks.cleanRungs.includes(s.rung)) ks.cleanRungs.push(s.rung);
+      if (!cleanHere(ks, s.rung, d.spec.hands)) ks.cleanRungs.push(`${s.rung}|${d.spec.hands}`);
       if (s.code !== 'run') {
         const fk = flowKey(fam, s, d);
         const up = upFrom(at, per);
