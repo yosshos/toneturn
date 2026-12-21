@@ -1377,14 +1377,22 @@ function cropCard(svg: SVGSVGElement | null, geo: ScoreGeometry, grand: boolean)
 /**
  * The score box to `top`: at once, or (following the take) a calm ease of its own — the browser's smooth scroll moved a
  * system in ~150 ms, 86 px a frame-pair on a phone (coordinator 2026-12-21: one system at a time, no step over ~60 px
- * in 40 ms). Sine in-out over SCROLL_MS, longer for a longer way (its fastest step stays under SCROLL_PX_PER_40MS);
- * reduced motion: at once.
+ * in 40 ms). An even glide with soft ends (a quarter of the time speeding up, a quarter slowing down) over SCROLL_MS,
+ * longer for a longer way (its fastest step stays under SCROLL_PX_PER_40MS); reduced motion: at once.
  */
-export const SCROLL_MS = 320;
-export const SCROLL_PX_PER_40MS = 50;
+export const SCROLL_MS = 340;
+export const SCROLL_PX_PER_40MS = 40;
+const RAMP = 0.25;
+/** The share of the way done at time share k (0..1): speeds up evenly, glides, slows down evenly. */
+export function scrollEase(k: number): number {
+  const a = 2 * RAMP * (1 - RAMP);
+  if (k <= RAMP) return (k * k) / a;
+  if (k >= 1 - RAMP) return 1 - ((1 - k) * (1 - k)) / a;
+  return (k - RAMP / 2) / (1 - RAMP);
+}
 export function scrollEaseMs(dist: number): number {
-  // the sine ease's fastest speed is pi/2 x the mean: (pi/2) x dist / ms x 40 <= SCROLL_PX_PER_40MS
-  return Math.min(900, Math.max(SCROLL_MS, Math.ceil((Math.PI / 2) * Math.abs(dist) * 40 / SCROLL_PX_PER_40MS)));
+  // the glide's speed is 1/(1-RAMP) x the mean: dist / (1-RAMP) / ms x 40 <= SCROLL_PX_PER_40MS
+  return Math.min(900, Math.max(SCROLL_MS, Math.ceil((Math.abs(dist) * 40) / (1 - RAMP) / SCROLL_PX_PER_40MS)));
 }
 const scrollAnim = new WeakMap<HTMLElement, number>();
 function scrollBox(box: HTMLElement, top: number, instant = false) {
@@ -1401,7 +1409,7 @@ function scrollBox(box: HTMLElement, top: number, instant = false) {
   const t0 = performance.now();
   const step = (now: number) => {
     const k = Math.min(1, (now - t0) / ms);
-    box.scrollTop = from + (top - from) * (0.5 - Math.cos(Math.PI * k) / 2);
+    box.scrollTop = from + (top - from) * scrollEase(k);
     if (k < 1) scrollAnim.set(box, requestAnimationFrame(step));
     else scrollAnim.delete(box);
   };
