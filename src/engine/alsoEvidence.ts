@@ -9,7 +9,7 @@ import { EVIDENCE_SESSIONS } from './levelReq';
 import { sessionsOf } from './measureSession';
 import { alsoCreditsOf, alsoRecordId, STEP_SUB } from './subAreas';
 import type { ItemState } from './drills/types';
-import { lhRungCredit, PIANO_LH } from './improv/lhRung';
+import { lhRungCredit, PIANO_LH, type LhCompProfile } from './improv/lhRung';
 
 /** SPEC-LH-COMP-AXIS §4 (red team H1): the step part of an LH-comping record's id (`also:<sub>:lhcomp-<rung>:<tier>`). */
 export const LHCOMP_STEP = 'lhcomp-';
@@ -43,7 +43,7 @@ function put(best: Map<string, AxisPass>, p: AxisPass): void {
  * comping never ranks a sub-area alone and never stands beside another comping record. Entries without `rung` (legacy,
  * written before B2, and every other step) keep the per-step record.
  */
-export function alsoPasses(items: readonly AlsoItem[]): AxisPass[] {
+export function alsoPasses(items: readonly AlsoItem[], /** The comping instrument's rungs (§5 seam). */ profile: LhCompProfile = PIANO_LH): AxisPass[] {
   const best = new Map<string, AxisPass>();
   for (const it of items) {
     if (!it.partLog?.length) continue;
@@ -54,7 +54,7 @@ export function alsoPasses(items: readonly AlsoItem[]): AxisPass[] {
       const es: { at: string; rung: string; tier: number }[] = [];
       for (const e of it.partLog) {
         if (!e.rung || e[c.part] !== true) continue;
-        const cr = lhRungCredit(PIANO_LH, e.rung, it.tier);
+        const cr = lhRungCredit(profile, e.rung, it.tier);
         if (cr && cr.part === c.part) es.push({ at: e.at, rung: e.rung, tier: cr.tier });
       }
       for (const r of new Map(es.map((e) => [`${e.rung}:${e.tier}`, e])).values()) {

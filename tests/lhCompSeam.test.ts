@@ -2,13 +2,16 @@
 // stub guitar profile (two rungs: root–5th dyads at level 0, 3–7 shells at level 2; its own rhythm row R0–R2) runs
 // through the same lhRungFor (the rung by the stub's level, the frontier by the stub's known steps) and the same hit
 // planner (stageGen lhHits) and stage priority (stageLhPlan) as the piano. And lhRung.ts's shared part holds no piano
-// literal: everything the piano knows sits in PIANO_LH.
+// literal: everything the piano knows sits in PIANO_LH. B2: the stub's rung credits through the same partLog → alsoPasses
+// path, one record per rung, `also:<sub>:lhcomp-<rung>:<tier>`, one source.
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import '../src/engine/topics';
 import { STAGES } from '../src/engine/improv/stageLadder';
 import { lhHits, stageLhPlan } from '../src/engine/improv/stageGen';
 import { lhBrief, lhRungFor, RHYTHM_PATTERN, type LhCompProfile, type LhLearner, type LhVoiced } from '../src/engine/improv/lhRung';
+import { alsoPasses, lhCompSource } from '../src/engine/alsoEvidence';
+import { STEP_ALSO } from '../src/engine/subAreas';
 
 const mod = (n: number) => ((n % 12) + 12) % 12;
 const T = (en: string) => ({ en, he: en });
@@ -65,6 +68,16 @@ describe('the seam: a stub guitar profile through the same engine', () => {
       const v = GUITAR.voice(comp.v, { spans: [C7, F7], hits, meter: 4, keyPcs: [0, 2, 4, 5, 7, 9, 10] });
       expect(v.map((x) => x.ps.map(mod))).toEqual(lv === 0 ? [[0, 7], [5, 0]] : [...Array(4).fill([4, 10]), ...Array(4).fill([9, 3])]);
     }
+  });
+  it('the credit: the stub’s rung through the same partLog → alsoPasses path, one record per rung at its level, one source', () => {
+    const step = Object.keys(STEP_ALSO).find((id) => id.startsWith('k-istage-'))!;
+    const at = (d: number) => new Date(Date.UTC(2026, 11, 1 + d, 9)).toISOString();
+    const log = [0, 1].map((d) => ({ at: at(d), bpm: 100, chord: true as const, rung: 'G2' }));
+    const ps = alsoPasses([0, 7].map((key) => ({ levelId: step, tier: 6, key, partLog: log })), GUITAR);
+    expect(ps.map((p) => [p.exerciseId, p.tier, p.key, p.srcKey])).toEqual([
+      ['also:lhharmony:lhcomp-G2:2', 2, 0, lhCompSource('lhharmony')],
+      ['also:lhharmony:lhcomp-G2:2', 2, 7, lhCompSource('lhharmony')],
+    ]);
   });
   it('the brief reads the stub’s names', () => {
     expect(lhBrief({ v: 'G2', r: 'R1', why: 'level', by: { sub: 'gcomp', level: 2 } }, GUITAR).why.en).toBe('Set by your Guitar level (Comping L2), not by this stage.');
