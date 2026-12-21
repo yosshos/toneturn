@@ -24,7 +24,8 @@ const soloSteps = Object.keys(STEP_SUB).filter((id) => SOLO.has(STEP_SUB[id]) &&
 describe('SP13: every Solo step has one home, and the §10.3 rule reproduces the table from step data', () => {
   it('one home each; the also table only on mixed or chord-melody-over-bass steps, never the home itself', () => {
     for (const [id, cs] of Object.entries(STEP_ALSO)) {
-      expect(SOLO.has(STEP_SUB[id]), id).toBe(true);
+      // (SPEC-IMPROV-FOLD §14.4, owner 2026-12-20: an improvisation stage take with both hands credits Bass / LH harmony too)
+      expect(SOLO.has(STEP_SUB[id]) || /^k-istage-\d+$/.test(id), id).toBe(true);
       for (const c of cs) expect(c.sub, id).not.toBe(STEP_SUB[id]);
     }
     expect(soloSteps.length).toBeGreaterThan(70);

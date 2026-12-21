@@ -117,6 +117,12 @@ export const EAR_PREREQ: Readonly<Record<string, readonly string[]>> = {
   'k-ear-14': ['voicings-16'],
   'k-ear-15': ['voicings-6'],
   'k-ear-16': ['voicings-3'],
+  // AUDIT-BY-EAR §4.4: the classical melody rows of By ear (L4, L5, L7, L8) climb one step at a time from the L3 melody echoes; the
+  // lower part of two parts (L7) also needs the two-part step (k-ear-9)
+  'k-ear-30': ['@scale', 'k-ear-24|k-ear-25'],
+  'k-ear-31': ['k-ear-30'],
+  'k-ear-32': ['k-ear-31', 'k-ear-9'],
+  'k-ear-33': ['k-ear-32'],
   // owner 2026-12-20: the first jazz line by ear needs the by-ear melody level just below it (the T3 echoes of a melody
   // with leaps, either hand) played back clean, as well as the harmony it sits on
   'k-phrase-1': ['voicings-2|k-sharm-11', 'k-ear-24|k-ear-25'],

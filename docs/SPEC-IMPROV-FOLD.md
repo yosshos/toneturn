@@ -1,4 +1,4 @@
-# SPEC-IMPROV-FOLD v1.0 (2026-12-20): the improvisation studio folds into one take engine
+# SPEC-IMPROV-FOLD v1.1 (2026-12-21): the improvisation studio folds into one take engine
 
 Doc status: canonical — v1.0 built for the piano (`keys`): the owner's §10 answers applied, Q7 changed to one ladder (§6.4), the rule picker and examples (§2.1), the rules and challenges table (Appendix A), the as-built differences (§12); the Studio stays for guitar, bass, voice and ear (2026-12-20)
 
@@ -297,6 +297,69 @@ Hard stop for the builder: no pass rule, bar, weight or threshold changes; if th
 - **A learner who liked the Studio's modes:** their content lives on as stage rules and constraints; Play-along gives the free band. What goes is the learner-chosen mode screen (Q4 is the sharpest example).
 - **Guitar, bass, voice, ear learners** see no change (D8).
 - **No discouraging zeros:** the Play-along note says what the screen is for, not what it lacks.
+
+## 14. Follow-up: hands, two-hand credit, profile, lick recognition (owner 2026-12-20; built v1.1)
+
+Code: `ruleCards.ts` (`lh-line`, `hands-8ve`, `hands-6th`, `hands-10th`, `handsPairOk`, `diatonicSteps`), `variationAxes.ts` (`HAND_CONS`, `freeLeftHand`), `improv/lhAccomp.ts`, `improv/profile.ts`, `improv/ruleExample.ts`, `subAreas.ts` (`STEP_ALSO` k-istage row), `drills/events.ts` (`drillDifficulty`), `vocab.ts` (`lickPoolIds`). Tests: `improvHands`, `improvTwoHand`, `improvProfile`, `improvLickRecog`.
+
+### 14.1 The hand rules (new rule cards)
+
+| Card | What counts | Kept |
+|---|---|---|
+| `lh-line` Improvise with the left hand | the line one note at a time at or below middle C (MIDI 60); a group of 2+ notes or a note above C4 breaks it | 90 % of the onsets |
+| `hands-8ve` Both hands, an octave apart | each onset a pair: two notes within 60 ms (`HANDS_TOGETHER_MS`, or 0.05 beat if longer), 12 or 24 semitones apart | 80 % of the pairs |
+| `hands-6th` Both hands, a sixth apart | the pair a diatonic sixth (5 scale steps) or a sixth plus an octave (12 steps), counted inside the scale shown over the chord, never by semitones | 80 % |
+| `hands-10th` Both hands, a tenth apart | the pair a diatonic tenth (9 scale steps) inside the shown scale | 80 % |
+
+- **The scale decides the size.** A sixth over G7 in C harmonic minor may be minor (B under G) or major (D under B); E♭ under B (8 semitones, an augmented 5th in that scale) is not a sixth. A scale that is not seven notes (blues, diminished, whole-tone) counts both notes in the scale and 8–9 (sixth) or 15–16 (tenth) semitones.
+- **The take frees the left hand.** A hand rule's take lays out the stage's written left-hand part (its notes, chord sets and split, `freeLeftHand`); the band's piano comps, as on every stage take. Hands are read by the rule (`ruleHands`: the lower note of a pair is the left hand; `lh-line`: notes at or below C4), never by the register guess.
+- **Where they never go:** on a quick study (its given bars are written). `lh-line` never with a texture rule (the right hand is silent); the both-hands rules never with a register rule.
+- **Examples:** each card has its generated two-bar example that passes its own checker (`ruleExample.ts`): `lh-line` on the bass clef, the both-hands pairs on a grand staff.
+
+### 14.2 Opening levels, with the reasons
+
+| Card | Opens | Why |
+|---|---|---|
+| `lh-line` | L3 | The right-hand line rules (chord tones, scale, approach) are steady by L3; the left hand then plays the same line in a register it has only comped in. Below L3 the line itself is still the task. |
+| `hands-8ve` | L4 | Octaves are the first two-hand texture in the jazz canon (Garner, Peterson) and need no new theory: the same notes, so the load is co-ordination only. L4 is where the ladder's lines run at eighths. |
+| `hands-6th`, `hands-10th` | L5 | A diatonic sixth or tenth means each hand thinks in the chord's scale at once (the size changes with the step). L5 is where the shown scale changes per chord (modes, melodic and harmonic minor colours). |
+
+### 14.3 A free left hand under the solo is accompaniment
+
+A take where the right hand improvises and the left hand is the learner's own (no written left hand, no hand rule) grades the left hand **as accompaniment** (`lhAccomp`), never as more improvisation; its notes are not counted with the line (the transcript's counts and red bars are the right hand's).
+
+- **A bass line** (most onsets one note): each strong beat (1 and 3 in 4/4; 1 in 3/4; 1 and 4 in 5/4) holds a chord tone of its chord, or on the strong beat before a change an approach into the next root (chromatic, its 5th, a scale step: the bass course's `walkRules` labels). A 9th or 11th on a strong beat does not count.
+- **Voicings** (half the onsets or more 2+ notes): each in the scale shown over its chord with its 3rd or 7th; every chord of the form (a run of the same chord once) gets one, an anticipation up to 0.6 beat early allowed (a pushed eighth).
+- **Time:** the mean distance of the left hand's onsets from the eighth grid (swung eighths at 2/3).
+
+| Measure | Target (first guess, shadow-calibrated like the stage's other new measures) |
+|---|---|
+| fit: strong beats (a line) or voicings that fit | ≥ 80 % (`LH_ACCOMP.fit`) |
+| cover: strong beats with a note, or chords voiced | ≥ 75 % (`LH_ACCOMP.cover`) |
+| time: mean distance from the grid | ≤ 60 ms (`LH_ACCOMP.timeMs`) |
+
+Fewer than 4 left-hand or right-hand notes in the windows: no grade (one hand).
+
+### 14.4 The two-hand credit
+
+Both paths existed and are reused; no new scorer:
+
+- **(a) Solo piano.** The take's LH verdict is the existing `TakeMetrics.parts` (bass / chord): from the written left hand (`lhPartVerdicts`) or from §14.3. The Lines and Vocabulary stage steps (`k-istage-N`) join `STEP_ALSO`: a clean bass part credits **Bass**, a clean chord part **LH harmony**, through `partLog` → `alsoPasses` (one source, never a sub-area level alone; EVIDENCE_SESSIONS separate sessions).
+- **(b) A harder improvisation take.** `drillDifficulty`'s existing two-hand share (+60) applies when the spec is two-handed or when the take's left hand counted (`TakeMetrics.twoHand`: a written part played clean, or a free one graded clean).
+- **The screen.** The transcript's credit line is the owner's line only when the credit was given: "Both hands: counts as a harder improvisation take and as a solo-piano take." / "שתי ידיים: נספר כטייק אלתור קשה יותר וכטייק סולו פסנתר." When the free left hand did not count, the line names the measure under its aim, measured and target (never a bare "not yet", never a zero).
+- **Limits (reported, not built):** an also-record lands only for a take whose item has a step home (a stage step); a chart take of Play-along or the coach gets the difficulty share and the parts on its metrics, and the also-record only if its item resolves to a step. A partLog entry is written on counting takes only (ladder.ts).
+
+### 14.5 The playing-profile seed
+
+Every stage take stores, in its device stage log record and its server row (`ss.pf`), four numbers about the right hand's line (`improv/profile.ts`): `ct` chord tones on the strong beats / strong-beat notes; `range` lowest to highest note (semitones); `rhy` distinct gaps between onsets on a 1/12-beat grid; `motif` the share of 4-note interval shapes heard again later in the take. No screen reads them yet; they never move a verdict.
+
+### 14.6 Automatic lick recognition
+
+The take's lick pool now resolves every id the learner keeps: the library, the line families' licks (`ln-`) and their own Encore / Vocabulary phrases (`lickPoolIds` registers the own phrases). A take that plays one counts it for "a lick every N bars" (and the other lick cards). The match is `lickDetect.findLick`: transposition-free (intervals and rhythm, any key); exact = from its first note ≥ 80 % of the notes on the same intervals in their places; varied = ≥ 60 % in order (≥ 3 notes); each matched note within 0.75 beat of its place, the mean onset deviation from the fitted placement ≤ 0.2 beat (`LICK_TIMING_TOL`, or the tier's `lickTimingTol`); over the lick's own chords. Before this, only library ids were kept, so an own phrase never counted.
+
+### 14.7 Pass rules
+
+Frozen. The new cards are extra rules (shadow, never a verdict), as every §2 constraint; the accompaniment grade decides only the LH part (the also-credit) and the two-hand share of the difficulty.
 
 ## Appendix A. The studio's rules and challenges on the piano (owner Q2: table review)
 

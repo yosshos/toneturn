@@ -206,6 +206,38 @@ def _from_diatonic(d):
     return STEPS[d % 7], d // 7
 
 
+# The lines a key signature's signs stand on, in order (diatonic number: octave * 7 + step; C = 0): sharps F C G D A E B, flats B E A D G C F.
+_SHARPS_G = [_diatonic(x, o) for x, o in (('F', 5), ('C', 5), ('G', 5), ('D', 5), ('A', 4), ('E', 5), ('B', 4))]
+_FLATS_G = [_diatonic(x, o) for x, o in (('B', 4), ('E', 5), ('A', 4), ('D', 5), ('G', 4), ('C', 5), ('F', 4))]
+_SHARPS_F = [d - 14 for d in _SHARPS_G]  # the bass clef's signature stands two octaves lower
+_FLATS_F = [d - 14 for d in _FLATS_G]
+
+
+def _ksig_positions_ok(run, clefs, top_of_staff, sp):
+    """A run of accidentals after a barline is a key change only if its sharps / flats stand on a key signature's lines
+    (the first n of the order for the clef in force); naturals (cancelling the old key) may stand on any of those lines."""
+    for a in run:
+        cl = [c for c in clefs if c[0] < a[1]]
+        clef = cl[-1][1] if cl else (clefs[0][1] if clefs else 'G')
+        d = (_diatonic('F', 5) if clef == 'G' else _diatonic('A', 3)) - round((a[2] - top_of_staff) / (sp / 2))
+        if ACC[a[0]] == 0:
+            if d not in (_SHARPS_G + _FLATS_G if clef == 'G' else _SHARPS_F + _FLATS_F):
+                return False
+    for sign, order_g, order_f in ((1, _SHARPS_G, _SHARPS_F), (-1, _FLATS_G, _FLATS_F)):
+        mine = [a for a in run if ACC[a[0]] == sign]
+        if not mine:
+            continue
+        ds = []
+        for a in mine:
+            cl = [c for c in clefs if c[0] < a[1]]
+            clef = cl[-1][1] if cl else (clefs[0][1] if clefs else 'G')
+            ds.append((_diatonic('F', 5) if clef == 'G' else _diatonic('A', 3)) - round((a[2] - top_of_staff) / (sp / 2)))
+            order = order_g if clef == 'G' else order_f
+        if sorted(ds) != sorted(order[:len(ds)]):
+            return False
+    return True
+
+
 SEMI = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
 SHARP_ORDER = 'FCGDAEB'
 
@@ -389,7 +421,7 @@ def read_system(page, system, gl=None, vlines=None, all_staves=None, olines=None
         # sign (a flat standing close to the first note is a key-signature flat, not that note's accidental)
         sig_ids, run_end, run_sign = set(), None, None
         for a in sorted(accs, key=lambda a: a[1]):
-            if not clefs or a[1] < clefs[0][0] or (heads and a[1] > heads[0][1] - 0.2 * sp):
+            if not clefs or a[1] < clefs[0][0] or (heads and a[1] > min(h_[1] for h_ in heads) - 0.2 * sp):
                 continue
             # a key signature stands in the same column on every staff of the system: an accidental with no partner on the
             # other staff is a note's accidental (a first note right after the clef), not part of the signature
@@ -413,12 +445,18 @@ def read_system(page, system, gl=None, vlines=None, all_staves=None, olines=None
             for a in sorted(accs, key=lambda a: a[1]):
                 if a[1] <= bhi or a[1] >= lim:
                     continue
+                # as for the system-start signature: a key change stands in the same column on every staff; an accidental with no
+                # partner on the other staff is the first note's own sign (after a start-repeat barline, say)
+                if len(system) > 1 and not any(abs(a[1] - x_) < 0.8 * sp for j, xs in enumerate(acc_x) if j != k for x_ in xs):
+                    continue
                 if not run:
                     if a[1] - bhi < 3.5 * sp:
                         run, end_ = [a], a[1]
                 elif a[1] - end_ <= 1.7 * sp:
                     run.append(a)
                     end_ = a[1]
+            if run and not _ksig_positions_ok(run, clefs, top_of_staff=s['top'], sp=sp):
+                run = []  # not a key signature's pattern of lines (a note's courtesy sign on the bar's first note, say)
             if run:
                 sharps = sum(1 for a in run if ACC[a[0]] == 1)
                 flats = sum(1 for a in run if ACC[a[0]] == -1)
@@ -440,7 +478,7 @@ def read_system(page, system, gl=None, vlines=None, all_staves=None, olines=None
                 keyish.append(a)
         keyish.sort()
         # key signature at the system start: the unattached accidentals before the first head / time signature
-        first_head_x = heads[0][1] if heads else x1
+        first_head_x = min(h_[1] for h_ in heads) if heads else x1  # heads sort by glyph code first, not by x
         start_key = [a for a in keyish if a[1] < first_head_x and (not barlines or a[1] < barlines[0][0] or barlines[0][0] < x0 + 2 * sp)]
         fifths = 0
         if start_key:

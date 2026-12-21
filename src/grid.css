@@ -244,18 +244,25 @@
 .lesson.kind-grid .grid-dictation {
   gap: 5px;
 }
-/* One line of feedback on the grid (the marks on the slots say the rest). */
-.lesson.kind-grid .feedback {
+/* One line of feedback on the grid (the marks on the slots say the rest). The sheets that style every feedback card
+   (v2.css, feedback.css, kit.css) outrank a plain .lesson.kind-grid rule, so these carry the prefix those use: without
+   it the card kept its full-size words and the screen scrolled 20 px at 320x720 after Check. */
+:root:root:root[data-theme] .lesson.kind-grid .feedback {
   min-height: 0;
   padding: 4px 10px;
 }
-.lesson.kind-grid .feedback b {
+:root:root:root[data-theme] .lesson.kind-grid .feedback b {
   font-size: 0.95rem;
+  line-height: 1.25;
 }
-.lesson.kind-grid .feedback .fb-line {
+:root:root:root[data-theme] .lesson.kind-grid .feedback .fb-line {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 4px 6px;
+}
+.lesson.kind-grid .feedback .fb-part {
+  display: inline-block;
+  white-space: nowrap;
 }

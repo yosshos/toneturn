@@ -205,7 +205,7 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   // SOLO v0.6 §10.3: the mixed patterns (stride, walking-and-stride groups) home in LH harmony and credit Bass by component
   // (STEP_ALSO); accomp-7 (pop LH: the 1-5-8-9-10 sweep, a line that never strikes a note again: lhParts.ts) Bass, as §10.3
   ['accomp', { lhharmony: [1, 3, 4, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, ...range(30, 37)], bass: [2, 5, 7, 8, ...range(21, 29)], comping: [6] }],
-  ['k-ear', { harmonic: [5, 6, 7, 10, 11, 12, 13, 14, 15, 16, 26, 27, 28, 29], melodic: [1, 2, 3, 4, 9, 24, 25], transpose: [8, 17, 18, 19, 20, 21, 22, 23] }],
+  ['k-ear', { harmonic: [5, 6, 7, 10, 11, 12, 13, 14, 15, 16, 26, 27, 28, 29], melodic: [1, 2, 3, 4, 9, 24, 25, 30, 31, 32, 33], transpose: [8, 17, 18, 19, 20, 21, 22, 23] }],
   ['k-rhythm', { subdivision: [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], oddmeter: [4], pulse: range(16, 27) }],
   ['k-vl', { connect: range(1, 8) }],
   ['k-keys', { connect: range(1, 12) }],
@@ -319,6 +319,13 @@ const ALSO_ROWS: [string, number[], AlsoCredit[]][] = [
   ['k-tex', [4, 5, 7, 9, 13, 17, 21, 22, 37], [{ sub: 'bass', part: 'bass' }]],
   // SOLO §1.5 / SPEC-LH-FOUNDATIONS S12: the montuno and cha-cha octave figures in the LH (octave bass + inner tones)
   ['k-montuno', [31, 34], [{ sub: 'bass', part: 'bass' }]],
+  // SPEC-IMPROV-FOLD §14.4 (owner 2026-12-20): an improvisation stage take with both hands — the right hand's line over a
+  // left-hand bass line or voicings (written by the stage, or the learner's own graded as accompaniment, improv/lhAccomp.ts)
+  // — is a solo-piano take too: its clean bass part credits Bass, its clean chord part LH harmony
+  ['k-istage', [...stageNumsOf('lines'), ...stageNumsOf('vocabulary')], [
+    { sub: 'bass', part: 'bass' },
+    { sub: 'lhharmony', part: 'chord' },
+  ]],
 ];
 export const STEP_ALSO: Readonly<Record<string, readonly AlsoCredit[]>> = Object.fromEntries(ALSO_ROWS.flatMap(([fam, ns, cs]) => ns.map((n) => [`${fam}-${n}`, cs])));
 /** §10.2 item 3 "on harmonize material": a home sub-area whose takes carry whatever LH the player puts under the melody

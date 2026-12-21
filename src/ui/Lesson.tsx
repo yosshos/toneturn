@@ -84,10 +84,10 @@ import { loadVF } from './vexflowLoad';
 import { ReportButton } from './ReportProblem';
 import { setReportContext } from '../cloud/bugReport';
 import { isTypingTarget } from './typingTarget';
-import { longPad, noHyphenBreak } from './answerFit';
+import { longPad, noHyphenBreak, tileCols } from './answerFit';
 import { Handoff, HANDOFF_HOLD_MS } from './handoff';
 import { countNoun } from '../engine/plural';
-import { Button } from './kit';
+import { AnswerGrid, AnswerTile, Button, Chip, IconButton, Tap, TakeButton } from './kit';
 
 /** §11.5: the answer tilt per area of the active course (the ledger's last 7 days; never blocks a lesson). */
 function lessonAreaTilt(course: CourseId | undefined, ratings: Ratings | undefined): Partial<Record<string, number>> {
@@ -622,9 +622,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
       {aiSheet}
       {isStaircase && <PlacementMeter s={v.session} t={t} />}
       <header className="lesson-top">
-        <button className="icon-btn" onClick={() => (paused ? onExit() : ctrl.pause())} aria-label={paused ? t.exit : t.pause}>
-          <Icon k={paused ? 'close' : 'pause'} />
-        </button>
+        <IconButton boxed className="lesson-exit" icon={<Icon k={paused ? 'close' : 'pause'} />} label={paused ? t.exit : t.pause} onClick={() => (paused ? onExit() : ctrl.pause())} />
         <Rounds v={v} t={t} />
         <TalkToggle lang={lang} />
         {onSettings && settings.midiInput && courseInstrumentKind(settings.activeCourse) !== 'kit' && <KeysSoundButton on={settings.midiSound !== false} toggle={() => onSettings({ midiSound: settings.midiSound === false, midiSoundAsked: true })} lang={lang} />}
@@ -648,21 +646,17 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
         <section className="paused-card">
           <h2>{t.paused}</h2>
           <p>{t.pausedHint}</p>
-          <button className="k-take k-take-lg k-take-go k-block" onClick={() => void ctrl.resume()}>
-            {t.resume}
-          </button>
-          <button className="btn ghost" onClick={onExit}>
+          <TakeButton state={{ k: 'play' }} lang={L2} label={t.resume} icon={null} block onClick={() => void ctrl.resume()} />
+          <Button size="md" variant="ghost" onClick={onExit}>
             {t.exit}
-          </button>
+          </Button>
         </section>
       ) : v.stage === 'starting' && brief && !briefSeen ? (
         <ExerciseBrief brief={brief} lang={lang} input={briefInput(lesson.questions[0], v.mode === 'voice')} how={howText(lesson.questions[0]?.kind, lang)} refresher={lesson.questions[0] ? theoryForQuestion(lesson.questions[0], lesson.id) : null} onPlay={() => void ctrl.start()} voice={v.mode === 'voice'} onKeep={onKeepStep} onFullPractice={onFullPractice} onExplain={() => openAi('explain', 'topic')} />
       ) : v.stage === 'starting' ? (
         <section className="paused-card">
           <h2>{withNote(meta.title[lang], bb)}</h2>
-          <button className="k-take k-take-lg k-take-go k-block" onClick={() => void ctrl.start()}>
-            {v.mode === 'voice' && <MicIcon />} {t.startLesson}
-          </button>
+          <TakeButton state={{ k: 'play' }} lang={L2} label={t.startLesson} icon={v.mode === 'voice' ? 'mic' : null} block onClick={() => void ctrl.start()} />
         </section>
       ) : v.stage === 'intro' ? (
         <section className="stage intro">
@@ -683,9 +677,9 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
           {/* 2026-11-12 (owner): a rhythm lesson's intro shows no keyboard either. */}
           {!lesson.questions.every(isTimeOnly) && <KeysPad look="strip" lo={48} hi={76} live />}
           <Caption text={v.caption} />
-          <button className="btn ghost small" onClick={() => ctrl.skipIntro()}>
+          <Button size="sm" variant="ghost" onClick={() => ctrl.skipIntro()}>
             {t.introSkip}
-          </button>
+          </Button>
         </section>
       ) : (
         <section className="stage question">
@@ -790,17 +784,18 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
           {q.aid && !answered && <p className="aid-chip">{t.aidOn}</p>}
           {canHint && (
             <div className="hint-row">
-              <button className="btn ghost small hint-btn" onClick={() => ctrl.useHint()} data-hint="1">
+              <Button size="sm" variant="ghost" className="hint-btn" onClick={() => ctrl.useHint()} data-hint="1">
                 {lang === 'he' ? 'רמז: להציג מקלדת' : 'Hint: show the keyboard'}
-              </button>
+              </Button>
             </div>
           )}
           {!phones && itemNeedsHeadphones(q) && (
             <div className="phones-card" role="alert">
               <p><Icon k="phones" /> {lang === 'en' ? 'Needs headphones (low notes, left / right)' : 'צריך אוזניות (צלילים נמוכים, שמאל / ימין)'}</p>
               <div className="phones-actions">
-                <button
-                  className="btn primary small"
+                <Button
+                  size="sm"
+                  variant="primary"
                   onClick={() => {
                     setPhones(true);
                     onSettings?.({ headphones: true });
@@ -808,7 +803,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
                   }}
                 >
                   {lang === 'en' ? 'I’m wearing headphones' : 'אני עם אוזניות'}
-                </button>
+                </Button>
               </div>
             </div>
           )}
@@ -821,16 +816,32 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
             <RhythmBuilder key={`${v.index}-${v.session.turn}`} q={q} lang={lang} t={t} disabled={!awaiting} onSubmit={(a) => ctrl.answer(a)} />
           )}
           {showButtons && !(q.kind === 'rhythm-dict' && q.mode === 'build') && !(q.kind === 'choice' && q.cycle?.build) && (
-            <div className={`answers n-${q.choices.length} fmt-${fmt}${q.kind === 'choice' && q.cycle?.choices ? ' rc-answers' : ''}${fmt !== 'staff' && q.kind === 'choice' && longPad(q.choices.map((c) => choiceLabel(q, c, lang, nm).small)) ? ' answers-long' : ''}`}>
-              {q.choices.map((c) => {
+            <AnswerGrid cols={tileCols(q.choices.length)} label={askTemplate(q, lang, nm)} className={`lesson-ans fmt-${fmt}${q.kind === 'choice' && q.cycle?.choices ? ' rc-answers' : ''}${fmt !== 'staff' && q.kind === 'choice' && longPad(q.choices.map((c) => choiceLabel(q, c, lang, nm).small)) ? ' answers-long' : ''}`}>
+              {q.choices.map((c, i) => {
                 const lb = choiceLabel(q, c, lang, nm);
+                const mark = markOf(v, c);
+                // EAR_THEORY_AUDIT: a label with no Hebrew letters ("♭7 1 2 3", "7–3–7", "♭9") reads left to right
+                // even in the Hebrew interface — otherwise the RTL paragraph reverses the order and shows "7♭".
+                const big = typeof lb.big === 'string' && lb.big && !/[֐-׿]/.test(lb.big) ? <bdi dir="ltr">{lb.big}</bdi> : lb.big;
                 return (
-                  <button
+                  // the kit's answer tile (Slice 7: never colour alone — the right answer carries ✓, the chosen wrong one ✕)
+                  <AnswerTile
                     key={String(c)}
-                    className={`answer tone-${lb.tone} ${q.kind === 'rhythm-dict' ? 'rhythm-opt' : ''} ${markOf(v, c)}`}
+                    state={mark ?? (!awaiting ? 'dim' : 'idle')}
+                    markLabel={mark === 'right' ? (lang === 'he' ? 'נכון' : 'right') : mark === 'wrong' ? (lang === 'he' ? 'הבחירה שלכם' : 'your pick') : undefined}
+                    kbd={i < 9 ? i + 1 : undefined}
+                    className={q.kind === 'rhythm-dict' ? 'rhythm-opt' : undefined}
                     disabled={!awaiting}
                     onClick={() => ctrl.answer(c)}
                     data-answer={String(c)}
+                    sub={fmt !== 'staff' && lb.small ? <bdi dir={!/[֐-׿]/.test(lb.small) ? 'ltr' : undefined}>{noHyphenBreak(lb.small)}</bdi> : undefined}
+                    after={
+                      fmt === 'hint' && staffOf(c) ? (
+                        <span className="answer-hint" dir="ltr" aria-hidden="true">
+                          <LineScore line={staffOf(c)!} />
+                        </span>
+                      ) : undefined
+                    }
                   >
                     {q.kind === 'rhythm-dict' ? (
                       <RhythmScore rhythm={rhythmFromKey(String(c), q.rhythm.bars)} label={lb.small} compact />
@@ -841,26 +852,12 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
                         <LineScore line={staffOf(c)!} />
                       </span>
                     ) : (
-                      // EAR_THEORY_AUDIT: a label with no Hebrew letters ("♭7 1 2 3", "7–3–7", "♭9") reads left to right
-                      // even in the Hebrew interface — otherwise the RTL paragraph reverses the order and shows "7♭".
-                      <b dir={typeof lb.big === 'string' && !/[֐-׿]/.test(lb.big) ? 'ltr' : undefined}>{lb.big}</b>
+                      big
                     )}
-                    {fmt !== 'staff' && <small dir={lb.small && !/[֐-׿]/.test(lb.small) ? 'ltr' : undefined}>{noHyphenBreak(lb.small)}</small>}
-                    {fmt === 'hint' && staffOf(c) && (
-                      <span className="answer-hint" dir="ltr" aria-hidden="true">
-                        <LineScore line={staffOf(c)!} />
-                      </span>
-                    )}
-                    {/* Slice 7: never colour alone — the right answer carries ✓, the chosen wrong one ✕ (ink glyphs). */}
-                    {markOf(v, c) && (
-                      <i className="ans-glyph" data-ans-glyph={markOf(v, c) === 'is-right' ? 'right' : 'wrong'} aria-label={markOf(v, c) === 'is-right' ? (lang === 'he' ? 'נכון' : 'right') : lang === 'he' ? 'הבחירה שלכם' : 'your pick'}>
-                        <MarkGlyph ok={markOf(v, c) === 'is-right'} />
-                      </i>
-                    )}
-                  </button>
+                  </AnswerTile>
                 );
               })}
-            </div>
+            </AnswerGrid>
           )}
           {showButtons && q.kind === 'choice' && q.strum && courseInstrument(settings) === 'guitar' && !settings.midiInput && (
             // Song chords (GUITAR_DEEPENING): strum the answer; the buttons above stay as the fallback.
@@ -875,14 +872,12 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
           )}
           {showKeypad && q.kind === 'degree-seq' && <SeqKeypad key={`${v.index}-${v.session.turn}`} t={t} length={q.degrees.length} disabled={!awaiting} onSubmit={(a) => ctrl.answer(a)} />}
           {showRecord && (
-            <button className="btn record" disabled={!awaiting} onClick={() => ctrl.record()}>
-              <MicIcon /> {playing ? t.playNow : t.singNow}
-            </button>
+            <TakeButton state={{ k: 'play' }} lang={L2} label={playing ? t.playNow : t.singNow} icon="mic" block className="lesson-record" disabled={!awaiting} onClick={() => ctrl.record()} />
           )}
           {v.needsListenTap && v.mode === 'voice' && !isSing && (
-            <button className="btn primary" onClick={() => ctrl.listenNow()}>
-              <MicIcon /> {t.listenAgain}
-            </button>
+            <Button size="lg" variant="primary" icon={<MicIcon />} onClick={() => ctrl.listenNow()}>
+              {t.listenAgain}
+            </Button>
           )}
           {v.listen && <ListenStrip key={v.listen.id} l={v.listen} />}
           <Caption text={v.caption} />
@@ -894,15 +889,15 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
                 {lang === 'he' ? 'המשך' : 'Continue'}
               </Button>
             )}
-            <Button size="md" variant="tonal" className="ctl-btn" icon={<CtlIcon k="repeat" />} onClick={() => ctrl.repeat()} disabled={!!q.once && !v.awaitNext} data-once={q.once ? '1' : undefined}>
+            <Button size="md" variant="tonal" className="lesson-ctl" icon={<CtlIcon k="repeat" />} onClick={() => ctrl.repeat()} disabled={!!q.once && !v.awaitNext} data-once={q.once ? '1' : undefined}>
               {t.repeat}
             </Button>
-            <Button size="md" variant="tonal" className="ctl-btn" icon={<CtlIcon k="skip" />} onClick={() => ctrl.skip()}>
+            <Button size="md" variant="tonal" className="lesson-ctl" icon={<CtlIcon k="skip" />} onClick={() => ctrl.skip()}>
               {t.skip}
             </Button>
             {/* 0.89 (one screen): the teacher's hint sits in the bottom bar, not in a row of its own. */}
             {hintAllowed && !answered && !v.awaitNext && v.session.records[v.index]?.outcome === 'pending' && (
-              <Button size="md" variant="tonal" className="ctl-btn ctl-ai-hint" icon={<CtlIcon k="hint" />} onClick={() => openAi('hint', 'hint')} data-ai-hint="1" aria-label={lang === 'he' ? 'רמז מהמורה' : 'Hint from the teacher'}>
+              <Button size="md" variant="tonal" className="lesson-ctl ctl-ai-hint" icon={<CtlIcon k="hint" />} onClick={() => openAi('hint', 'hint')} data-ai-hint="1" aria-label={lang === 'he' ? 'רמז מהמורה' : 'Hint from the teacher'}>
                 <span className="ctl-label">{lang === 'he' ? 'רמז' : 'Hint'}</span>
               </Button>
             )}
@@ -912,7 +907,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
               <Button
                 size="md"
                 variant="tonal"
-                className="ctl-btn skip-section"
+                className="lesson-ctl skip-section"
                 icon={<CtlIcon k="skip" />}
                 onClick={() => {
                   ctrl.updateLesson({ placementSkipped: [...(v.session.lesson.placementSkipped ?? []), placementSkill] });
@@ -1151,7 +1146,7 @@ function Rounds({ v, t }: { v: LessonView; t: Strings }) {
       {v.session.records.map((r, i) => (
         <li
           key={i}
-          className={`pill ${r.outcome} ${i === v.index && v.stage === 'question' ? 'current' : ''}`}
+          className={`round-dot ${r.outcome} ${i === v.index && v.stage === 'question' ? 'current' : ''}`}
           aria-label={`${t.round} ${i + 1}: ${r.outcome}`}
         />
       ))}
@@ -1272,11 +1267,6 @@ function Listening({ v, t, hint, quiet }: { v: LessonView; t: Strings; hint: str
   );
 }
 
-/** An ink ✓ or ✕ as a Paper chrome symbol (no font glyph, so it never renders as an emoji). */
-function MarkGlyph({ ok }: { ok: boolean }) {
-  return <Icon k={ok ? 'check' : 'close'} size={12} />;
-}
-
 function PlayTri() {
   return <Icon k="play" size={12} />;
 }
@@ -1303,25 +1293,25 @@ function ReplayChips({ q, given, lang, onPlay }: { q: Question; given: unknown; 
   return (
     <div className="fb-actions replay-pair" data-await-next="1" data-replay-playing={playing ?? ''}>
       {pair.yours && (
-        <button type="button" className={`replay-chip yours${playing === 'yours' ? ' on' : ''}`} onClick={() => play('yours')} data-replay="yours" aria-pressed={playing === 'yours'}>
+        <Chip on={playing === 'yours'} onClick={() => play('yours')} data-replay="yours">
           {lang === 'he' ? 'שלכם' : 'Yours'} <PlayTri />
-        </button>
+        </Chip>
       )}
-      <button type="button" className={`replay-chip right${playing === 'right' ? ' on' : ''}`} onClick={() => play('right')} data-replay="right" aria-pressed={playing === 'right'}>
+      <Chip on={playing === 'right'} onClick={() => play('right')} data-replay="right">
         {lang === 'he' ? 'הנכון' : 'Right'} <PlayTri />
-      </button>
+      </Chip>
     </div>
   );
 }
 
 /** After an answer the buttons show it (0.50.2): yours red when wrong, the right one green once it is revealed or got. */
-function markOf(v: LessonView, c: unknown): string {
+function markOf(v: LessonView, c: unknown): 'right' | 'wrong' | null {
   const f = v.feedback;
-  if (!f) return '';
+  if (!f) return null;
   const same = (a: unknown) => a !== undefined && String(a) === String(c);
-  if ((f.kind === 'correct' || f.kind === 'correct-retry' || f.kind === 'reveal') && same(f.answer)) return 'is-right';
-  if ((f.kind === 'retry' || f.kind === 'reveal') && same(f.given)) return 'is-wrong';
-  return '';
+  if ((f.kind === 'correct' || f.kind === 'correct-retry' || f.kind === 'reveal') && same(f.answer)) return 'right';
+  if ((f.kind === 'retry' || f.kind === 'reveal') && same(f.given)) return 'wrong';
+  return null;
 }
 
 function FeedbackBanner({ v, t, lang, settings, onExplain }: { v: LessonView; t: Strings; lang: 'he' | 'en'; settings: Settings; onExplain?: () => void }) {
@@ -1411,19 +1401,29 @@ function FeedbackBanner({ v, t, lang, settings, onExplain }: { v: LessonView; t:
       )}
       <div className="fb-line">
         {tone && <FeedbackMark tone={tone} />}
-        <b>{text}</b>
+        <b>
+          {q.kind === 'grid' && text.includes(' · ')
+            ? // the grid's parts ("Roots ✓ · quality 5/8 · bass 4/8"): a wrap falls between parts, never inside one
+              text.split(' · ').map((part, i) => (
+                <span key={i}>
+                  {i > 0 ? ' · ' : ''}
+                  <span className="fb-part">{part}</span>
+                </span>
+              ))
+            : text}
+        </b>
         {bad && hasDetail && (
-          <button className="why-btn" aria-expanded={why} onClick={() => setWhy((w) => !w)} data-why="1">
+          <Button size="sm" variant="tonal" className="why-btn" aria-expanded={why} onClick={() => setWhy((w) => !w)} data-why="1">
             {lang === 'he' ? 'למה?' : 'Why?'}
             <Icon k={why ? 'up' : 'down'} size={12} />
-          </button>
+          </Button>
         )}
       </div>
       {(!bad || why) && <div className={`fb-detail ${bad ? 'open' : ''}`}>{detail}</div>}
       {bad && onExplain && !performed && q.kind !== 'sing' && (
-        <button className="link ai-link" onClick={onExplain} data-ai-explain="1">
+        <Button size="sm" variant="ghost" className="ai-link" onClick={onExplain} data-ai-explain="1">
           {lang === 'he' ? 'עוד הסבר' : 'Explain more'}
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -1489,19 +1489,20 @@ function NameKeypad({ t, length, keys, lang, nm, disabled, onSubmit }: { t: Stri
           </span>
         ))}
       </div>
-      <div className="seq-keys" dir="ltr">
+      <div className="seq-digits" dir="ltr">
         {keys.map((k) => (
-          <button key={k} className="seq-key" disabled={disabled || seq.length >= length} onClick={() => setSeq((s) => [...s, k])} data-note={k}>
+          <Tap key={k} className="seq-key" disabled={disabled || seq.length >= length} onClick={() => setSeq((s) => [...s, k])} data-note={k}>
             {show(k)}
-          </button>
+          </Tap>
         ))}
       </div>
       <div className="row center">
-        <button className="btn small" disabled={!seq.length} onClick={() => setSeq((s) => s.slice(0, -1))}>
-          <Icon k="backspace" /> {t.backspace}
-        </button>
-        <button
-          className="btn primary"
+        <Button size="md" variant="tonal" icon={<Icon k="backspace" />} disabled={!seq.length} onClick={() => setSeq((s) => s.slice(0, -1))}>
+          {t.backspace}
+        </Button>
+        <Button
+          size="md"
+          variant="primary"
           disabled={disabled || seq.length !== length}
           onClick={() => {
             onSubmit(seq.join('.'));
@@ -1509,7 +1510,7 @@ function NameKeypad({ t, length, keys, lang, nm, disabled, onSubmit }: { t: Stri
           }}
         >
           {t.submit}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -1526,19 +1527,20 @@ function SeqKeypad({ t, length, disabled, onSubmit }: { t: Strings; length: numb
           </span>
         ))}
       </div>
-      <div className="seq-keys" dir="ltr">
+      <div className="seq-digits" dir="ltr">
         {[1, 2, 3, 4, 5, 6, 7].map((d) => (
-          <button key={d} className="seq-key" disabled={disabled || seq.length >= length} onClick={() => setSeq((s) => [...s, d])} data-degree={d}>
+          <Tap key={d} className="seq-key" disabled={disabled || seq.length >= length} onClick={() => setSeq((s) => [...s, d])} data-degree={d}>
             {d}
-          </button>
+          </Tap>
         ))}
       </div>
       <div className="row center">
-        <button className="btn small" disabled={!seq.length} onClick={() => setSeq((s) => s.slice(0, -1))}>
-          <Icon k="backspace" /> {t.backspace}
-        </button>
-        <button
-          className="btn primary"
+        <Button size="md" variant="tonal" icon={<Icon k="backspace" />} disabled={!seq.length} onClick={() => setSeq((s) => s.slice(0, -1))}>
+          {t.backspace}
+        </Button>
+        <Button
+          size="md"
+          variant="primary"
           disabled={disabled || seq.length !== length}
           onClick={() => {
             onSubmit(seq.join('-'));
@@ -1546,7 +1548,7 @@ function SeqKeypad({ t, length, disabled, onSubmit }: { t: Strings; length: numb
           }}
         >
           {t.submit}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -1672,29 +1674,25 @@ function RhythmBuilder({ q, lang, t, disabled, onSubmit }: { q: Extract<Question
       </div>
       <div className="builder-palette">
         {palette.map((c) => (
-          <button
+          <Tap
             key={c}
-            className="btn small block-btn"
+            className="block-btn"
             data-cell={c}
             disabled={disabled || have + CELLS[c].beats > need + 1e-9}
             onClick={() => setCells((xs) => [...xs, c])}
             aria-label={describeRhythm({ ...q.rhythm, cells: [c], bars: 1 }, 'names', lang).replace(/^[^:]*: /, '')}
           >
             <RhythmScore rhythm={{ ...q.rhythm, cells: [c], bars: 1 }} label="" compact bare />
-          </button>
+          </Tap>
         ))}
       </div>
       <div className="controls">
-        <button className="btn small" disabled={!cells.length} onClick={() => setCells((xs) => xs.slice(0, -1))}>
-          <Icon k="backspace" /> {t.undo}
-        </button>
-        <button
-          className="btn primary"
-          disabled={disabled || !full}
-          onClick={() => onSubmit(sameRhythm(built, q.rhythm) ? q.answer : rhythmKey(built))}
-        >
+        <Button size="md" variant="tonal" icon={<Icon k="backspace" />} disabled={!cells.length} onClick={() => setCells((xs) => xs.slice(0, -1))}>
+          {t.undo}
+        </Button>
+        <Button size="md" variant="primary" disabled={disabled || !full} onClick={() => onSubmit(sameRhythm(built, q.rhythm) ? q.answer : rhythmKey(built))}>
           {t.done}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -1745,7 +1743,7 @@ function ReadPrompt({ q, v, lang, onTap, onRelease, t, onLane }: { q: Extract<Qu
         {v.beat?.count ? <CountInBeat left={v.beat.count} total={v.beat.of ?? v.beat.count} lang={lang} /> : null}
         <div className="lane-pads" dir="ltr">
           {q.lanes.map((ln, i) => (
-            <button
+            <Tap
               key={i}
               className={`tap-pad lane-pad ${v.phase === 'listening' ? 'live' : ''}`}
               data-lane={i}
@@ -1755,7 +1753,7 @@ function ReadPrompt({ q, v, lang, onTap, onRelease, t, onLane }: { q: Extract<Qu
               }}
             >
               {ln.name[lang]}
-            </button>
+            </Tap>
           ))}
         </div>
       </div>
@@ -1821,7 +1819,7 @@ function ReadStrip({ hits, extra, t }: { hits: (number | null)[]; extra: number;
 export function TapPad({ live, count, label, hint, beat, accent, onTap, onRelease, countdown, lang }: { live: boolean; count: number; label: string; hint?: string; beat: number; accent: boolean; onTap: (ms: number) => void; onRelease?: (ms: number) => void; /** The count-in beats left of all (the shared CountInBeat). */ countdown?: { left: number; total: number }; lang?: 'he' | 'en' }) {
   const [ripples, setRipples] = useState<{ id: number; x: number; y: number }[]>([]);
   return (
-    <button
+    <Tap
       className={`tap-pad big ${live ? 'live' : ''}`}
       data-tap-pad="1"
       onPointerDown={(e) => {
@@ -1846,7 +1844,7 @@ export function TapPad({ live, count, label, hint, beat, accent, onTap, onReleas
       )}
       {hint && !countdown && <small className="tap-hint">{hint}</small>}
       <small className="tap-count" dir="ltr">{count ? count : ''}</small>
-    </button>
+    </Tap>
   );
 }
 
@@ -1915,23 +1913,23 @@ function ExerciseBrief({ brief, lang, input, how, refresher, onPlay, voice, onKe
       <p className="ex-about">{brief.about}</p>
       <p className="ex-how">{how}</p>
       {onExplain && (
-        <button className="link ai-link ex-explain" onClick={onExplain} data-ai-explain="topic">
+        <Button size="sm" variant="ghost" className="ai-link ex-explain" onClick={onExplain} data-ai-explain="topic">
           {he ? 'הסבר מעמיק על הנושא' : 'Explain this topic in depth'}
-        </button>
+        </Button>
       )}
       {input && <InputCheck mode={input} lang={lang} className="ex-input" />}
       <div className="ex-actions">
         {/* SPEC-LESSONS-PASS R5: the brief's lesson is the one link ("About: <concept>", "New idea" until seen) */}
         {help.link}
         {help.sheet}
-        <button className="ex-play" onClick={onPlay} aria-label={he ? 'התחלה' : 'Start'} data-brief-play="1">
+        <Tap className="ex-play" onClick={onPlay} aria-label={he ? 'התחלה' : 'Start'} data-brief-play="1">
           <Icon k={voice ? 'mic' : 'play'} size={38} />
-        </button>
+        </Tap>
       </div>
       {onFullPractice && (
-        <button className="link ex-full" onClick={onFullPractice} data-brief-full="1">
+        <Button size="sm" variant="ghost" className="ex-full" onClick={onFullPractice} data-brief-full="1">
           {he ? 'התרגול המלא של הצעד' : 'The full practice of the step'}
-        </button>
+        </Button>
       )}
       <AnyNoteHint lang={lang} />
       {/* §20.11: the whole-session recording also from the gate page of an exercise that listens */}
@@ -1939,9 +1937,9 @@ function ExerciseBrief({ brief, lang, input, how, refresher, onPlay, voice, onKe
       {onKeep && (
         <div className="ex-links">
           {onKeep && (
-            <button className="link" disabled={kept} onClick={() => (onKeep(), setKept(true))}>
+            <Button size="sm" variant="ghost" disabled={kept} onClick={() => (onKeep(), setKept(true))}>
               {kept ? (he ? 'נשאר במסלול ✓' : 'Kept on my path ✓') : he ? 'להשאיר במסלול' : 'Keep it on my path'}
-            </button>
+            </Button>
           )}
         </div>
       )}

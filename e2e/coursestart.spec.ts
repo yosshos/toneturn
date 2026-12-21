@@ -110,7 +110,7 @@ async function playLesson(page: Page) {
   });
   for (let i = 0; i < 200; i++) {
     if (await page.getByRole('button', { name: 'See your first result' }).isVisible().catch(() => false)) break;
-    const ans = page.locator('main.lesson .answer:enabled').first();
+    const ans = page.locator('main.lesson .k-tile:enabled').first();
     if (await ans.isVisible().catch(() => false)) await ans.click({ timeout: 2000 }).catch(() => {});
     // After a revealed answer the lesson waits for Continue.
     const cont = page.locator('main.lesson').getByRole('button', { name: 'Continue', exact: true });
@@ -176,7 +176,7 @@ test.describe('course start', () => {
         await page.locator('main.lesson header .icon-btn, main.lesson .icon-btn').first().click();
       } else {
         await expect(page.locator('[data-drills="run"]')).toBeVisible({ timeout: 15_000 });
-        await page.locator('[data-drills="run"] .icon-btn').first().click();
+        await page.locator('[data-drills="run"] :is(.icon-btn, .k-ib)').first().click();
       }
       await expect(page.locator('[data-course-start-cta]')).toContainText('Continue:');
     });
@@ -190,7 +190,7 @@ test.describe('course start', () => {
     await setup(page, 'keys');
     await begin(page, 'keys', 'bit', 'zero');
     await expect(page.locator('[data-drills="run"]')).toBeVisible({ timeout: 15_000 });
-    await page.locator('[data-drills="run"] .icon-btn').first().click();
+    await page.locator('[data-drills="run"] :is(.icon-btn, .k-ib)').first().click();
     await expect(page.locator('[data-course-start-cta]')).toContainText('Continue: I–IV–V with both hands');
     await fits(page, 'Home hero');
     await openPath(page);
@@ -243,7 +243,7 @@ test.describe('course start', () => {
     await welcome(page, 'keys', 'new');
     await setup(page, 'keys');
     await expect(page.locator('[data-drills="run"]')).toBeVisible({ timeout: 15_000 });
-    await page.locator('[data-drills="run"] .icon-btn').first().click();
+    await page.locator('[data-drills="run"] :is(.icon-btn, .k-ib)').first().click();
     await page.locator('[data-course-chip]:visible').first().click();
     await expect(page.locator('[data-course-settings-link="keys"]')).toBeVisible();
     await page.locator('[data-course-add]').click();

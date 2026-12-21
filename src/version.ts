@@ -18,6 +18,60 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.246.1',
+    date: '2026-12-21',
+    en: ['Two new level 5 etudes: Czerny Op. 849 No. 12 and Burgmuller La Tarentelle (Op. 100 No. 20)', 'Czerny Op. 849 No. 14: left-hand chords in bar 17 corrected'],
+    he: ['שני אטיודים חדשים ברמה 5: צ׳רני אופ׳ 849 מס׳ 12 ובורגמילר הטרנטלה (אופ׳ 100 מס׳ 20)', 'צ׳רני אופ׳ 849 מס׳ 14: אקורדי יד שמאל בתיבה 17 תוקנו'],
+  },
+  {
+    version: '0.246.0',
+    date: '2026-12-21',
+    en: ['Sight-reading now uses the same score as pieces: two bars per line on a phone, a bar pager on the review, early and late notes coloured', 'Dynamics written as words (dim., cresc.) stay as words; fingering and dynamics no longer overlap'],
+    he: ['קריאה מהדף משתמשת עכשיו באותו תווים כמו היצירות: שתי תיבות בשורה בטלפון, מעבר בין תיבות בסקירה, צלילים מוקדמים ומאוחרים צבועים', 'דינמיקה שכתובה במילים (dim., cresc.) נשארת במילים; אצבוע ודינמיקה כבר לא עולים זה על זה'],
+  },
+  {
+    version: '0.245.1',
+    date: '2026-12-21',
+    en: ['Lessons: no more zero counts before you start; grid dictation and degree questions fit one screen'],
+    he: ['שיעורים: בלי ספירות אפס לפני שמתחילים; הכתבת רשת ושאלות דרגה נכנסות במסך אחד'],
+  },
+  {
+    version: '0.245.0',
+    date: '2026-12-21',
+    en: ['New improvisation rules: a line in the left hand, and the same line in both hands an octave, sixth or tenth apart', 'Improvising over your own left-hand voicings or bass line now also counts for solo piano and as a harder take', 'Licks you saved yourself are now recognised in your improvisation'],
+    he: ['כללי אלתור חדשים: ליין ביד שמאל, ואותו ליין בשתי הידיים באוקטבה, בסקסטה או בדצימה', 'אלתור מעל וויסינגים או בס משלכם ביד שמאל נספר עכשיו גם לסולו פסנתר וכטייק קשה יותר', 'ליקים ששמרתם בעצמכם מזוהים עכשיו באלתור'],
+  },
+  {
+    version: '0.244.1',
+    date: '2026-12-21',
+    en: ['Lessons and ear questions in the unified design: answer tiles, lesson buttons and keypads from one kit'],
+    he: ['שיעורים ושאלות שמיעה בעיצוב האחיד: אריחי תשובה, כפתורי שיעור ומקלדות מערכה אחת'],
+  },
+  {
+    version: '0.244.0',
+    date: '2026-12-21',
+    en: ['Improvisation: your line is written on a lead sheet as you play; at the end each note is green (by the rules) or red, with a short why', 'Listen back to your take with the band, the playing bar lit on the sheet', 'Select bars of your line and send them to Encore to practise in all keys', 'Play-along in Tools shows your line too, with chord tones marked, no grading'],
+    he: ['אלתור: הליין שלכם נכתב על ליד שיט תוך כדי נגינה; בסוף כל צליל ירוק (לפי הכללים) או אדום, עם הסבר קצר', 'האזנה חוזרת לטייק עם הלהקה, והתיבה המתנגנת מוארת על הדף', 'מסמנים תיבות מהליין ושולחים להדרן כדי לתרגל בכל הסולמות', 'נגינה עם להקה בכלים מציגה גם את הליין, עם צלילי האקורד מסומנים, בלי ציון'],
+  },
+  {
+    version: '0.243.1',
+    date: '2026-12-21',
+    en: ['Classical melody by ear now has exercises at every level: excerpts from Bach, Schumann, Clementi and Mozart, played back in chunks'],
+    he: ['למנגינה בשמיעה בקלאסי יש עכשיו תרגילים בכל רמה: קטעים מבאך, שומאן, קלמנטי ומוצרט, מושמעים בחלקים'],
+  },
+  {
+    version: '0.243.0',
+    date: '2026-12-21',
+    en: ['Drill screens in the unified design: chips, buttons, sheets and switches from one kit', 'The staff after a take has a legend for every mark shown', 'A disabled take button now looks clearly disabled'],
+    he: ['מסכי התרגילים בעיצוב האחיד: צ׳יפים, כפתורים, גיליונות ומתגים מערכה אחת', 'לחמשה אחרי טייק יש מקרא לכל סימן שמוצג', 'כפתור טייק לא פעיל נראה עכשיו בבירור לא פעיל'],
+  },
+  {
+    version: '0.242.0',
+    date: '2026-12-21',
+    en: ['Improvisation lives in Drills: one take engine for progressions, vamps, blues and the Solo role on standards; the old studio is gone on the piano', 'Choose extra rules for a take, from the rules open at your level; each rule has a short example you can see and hear', 'A lick every N bars: pick which practised lick', 'Play-along with the band is in Tools, without grading'],
+    he: ['האלתור עבר לתרגילים: מנוע טייק אחד למהלכים, ומפים, בלוז ותפקיד הסולו בסטנדרטים; הסטודיו הישן הוסר בפסנתר', 'בחירת כללים נוספים לטייק מתוך הכללים הפתוחים ברמה שלכם; לכל כלל דוגמה קצרה לראות ולשמוע', 'ליק כל כמה תיבות: בוחרים איזה ליק שתרגלתם', 'נגינה עם להקה נמצאת בכלים, בלי ציון'],
+  },
+  {
     version: '0.241.0',
     date: '2026-12-20',
     en: ['MIDI timing check: asked once per keyboard and speaker, never in the middle of practice; a count-in before the clicks; new look', 'One take button and one set of feedback colours in every exercise and game'],

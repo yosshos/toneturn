@@ -1,0 +1,88 @@
+// Dev-only (#/dev/improvtx?lang=he|en&v=live|strict|loose|play|hands|select|saved|open): the improvisation transcript
+// (docs/mockups/improv-transcript.html) on the real components and styles, for the screenshots. The played line is a
+// mechanical exercise pattern over the stage's own chords (an arpeggio up, the scale down, a chromatic note now and then,
+// swung eighths, a triplet) — generated, not composed — classified by the real capture (stageMeasure capturedNotes).
+import { useState } from 'react';
+import '../../engine/topics';
+import { generate } from '../../engine/drills/generate';
+import { STAGES } from '../../engine/improv/stageLadder';
+import { capturedNotes, type CapturedNote, type StageGoal } from '../../engine/improv/stageMeasure';
+import type { Drill, DrillSpec, PlayedNote } from '../../engine/drills/types';
+import { LiveLeadSheet, TakeTranscript, txSourceOf, type SentPhrase } from '../ImprovTranscript';
+import { lhAccomp } from '../../engine/improv/lhAccomp';
+import { txCredit } from '../../engine/improv/transcript';
+
+const stage = (code: string): Drill => {
+  const i = STAGES.findIndex((s) => s.code === code);
+  const st = STAGES[i];
+  return generate({ family: 'k-istage', kind: 'is-stage', hands: 'R', option: i, key: 0, tempo: st.tempo[0], ...(st.mode === 'minor' ? { minor: true } : {}) } as DrillSpec);
+};
+
+/** The exercise pattern: per chord span, eighths — the chord's tones up from its root near C5, then its scale down. */
+function pattern(g: StageGoal, bpm: number, o: { lh: boolean; chromatic: boolean; straight?: boolean }): PlayedNote[] {
+  const ms = 60000 / bpm;
+  const out: PlayedNote[] = [];
+  const swingAt = (b: number) => (o.straight ? b : Math.floor(b) + (b % 1 > 0.25 ? 0.64 : 0));
+  let k = 0;
+  for (const s of g.scales) {
+    const root = 60 + (((s.root % 12) + 12) % 12);
+    const cts = [...s.cts].map((pc) => root + ((((pc - s.root) % 12) + 12) % 12)).sort((a, b) => a - b);
+    const sc = [...s.pcs].map((pc) => root + ((((pc - s.root) % 12) + 12) % 12)).sort((a, b) => a - b);
+    const up = cts.concat(cts[0] + 12);
+    const down = [...sc].filter((p) => p > root).reverse();
+    const line = [...up, ...down].slice(0, Math.round(s.beats * 2));
+    const bar = Math.floor(s.at / 4);
+    line.forEach((p, j) => {
+      const b = s.at + j * 0.5;
+      // a triplet in bars 7 and 14, a rest at the start of bars 1 and 16
+      if ((bar === 0 || bar === 15) && j < 2) return;
+      const trip = (bar === 6 || bar === 13) && j < 3;
+      const beat = trip ? s.at + (j * 1) / 3 : swingAt(b);
+      // a chromatic note: a half step under the next note (bars 5, 13) or a leap away (bar 13's second)
+      const chrom = o.chromatic && bar === 4 && j === 2 ? p - 1 : o.chromatic && bar === 4 && j === 3 ? line[2] : o.chromatic && bar === 12 && j === 3 ? p - 1 : o.chromatic && bar === 12 && j === 5 ? p + 6 : p;
+      out.push({ pitch: chrom, on: beat * ms + (k++ % 3) * 6, off: (beat + (trip ? 0.3 : 0.45)) * ms, vel: 70 + ((j * 7) % 20) } as PlayedNote);
+    });
+    if (o.lh) {
+      // shells: the 7th, 3rd and 5th under middle C; bars 9 and 14 one note a half step off
+      const low = (p: number) => 48 + ((((p - 48) % 12) + 12) % 12);
+      const v = [low(cts[3] ?? cts[0]), low(cts[1]), low(cts[2])].sort((a, b) => a - b);
+      if (bar === 8 || bar === 13) v[1] += 1;
+      for (const p of v) out.push({ pitch: p, on: s.at * ms, off: (s.at + Math.min(2, s.beats) - 0.1) * ms, vel: 60 } as PlayedNote);
+    }
+  }
+  return out.sort((a, b) => a.on - b.on);
+}
+
+export function ImprovTxGallery() {
+  const q = new URLSearchParams(location.hash.split('?')[1] ?? '');
+  const lang = (q.get('lang') as 'he' | 'en') ?? 'en';
+  const v = q.get('v') ?? 'loose';
+  const d0 = stage(q.get('stage') ?? '4c');
+  const strict = v === 'strict';
+  const g: StageGoal = { ...d0.goal.stage!, ...(strict ? { constraints: [{ id: 'pool-ct', card: 'chord-tones' }] } : {}), split: v === 'hands' || v === 'select' || v === 'saved' || v === 'wide' ? 60 : undefined };
+  const drill: Drill = { ...d0, goal: { ...d0.goal, stage: g } };
+  const bpm = 132;
+  const played = pattern(g, bpm, { lh: g.split !== undefined, chromatic: true });
+  const notes: CapturedNote[] = capturedNotes(g, bpm, played);
+  const [colours, setColours] = useState(false);
+  const sent = (sel: [number, number]): SentPhrase => ({ id: 'enc-demo', chords: (drill.chart ?? []).slice(sel[0] - 1, sel[1]).flatMap((c) => c.split(/\s+/)).filter((c, i, a) => c && a.indexOf(c) === i), key: 0, keepsOut: [], twoHands: g.split !== undefined, onKeys: () => {}, onFix: () => {}, onNow: () => {} });
+  const beatMs = 60000 / bpm;
+  // §14.4: the left hand graded as the learner's own accompaniment (the split only reads the hands here); &lh=late: a left
+  // hand a third of a beat late (the time measure under its aim)
+  const late = q.get('lh') === 'late';
+  const acc = g.split !== undefined ? lhAccomp({ ...g, split: undefined }, late ? notes.map((n) => (n.hand === 'L' ? { ...n, beat: n.beat + 0.3 } : n)) : notes, bpm) : null;
+  const credit = acc ? txCredit({ lhAcc: acc, ...(acc.ok ? { twoHand: true as const } : {}) }) : null;
+  // the take's onHeard gives beats with the swing already straightened
+  const heard = pattern(g, bpm, { lh: false, chromatic: true, straight: true }).filter((p) => p.on < 22.6 * beatMs).map((p) => ({ beat: p.on / beatMs, midi: p.pitch, dur: ((p.off ?? p.on) - p.on) / beatMs }));
+  return (
+    <div dir={lang === 'he' ? 'rtl' : 'ltr'} lang={lang} className="drills">
+      <section data-shot={v} className="drill-run" style={{ maxWidth: 1180, marginInline: 'auto' }}>
+        {v === 'live' ? (
+          <LiveLeadSheet drill={drill} heard={heard} beat={22.6} lang={lang} colours={colours} onColours={setColours} />
+        ) : (
+          <TakeTranscript src={txSourceOf(drill)} notes={notes} bpm={bpm} lang={lang} mode={v === 'open' ? 'open' : 'graded'} actions={{ onSend: sent }} credit={credit} start={v === 'play' ? { listenAt: 14 } : v === 'select' || v === 'saved' ? { sel: [9, 12], saved: v === 'saved' } : undefined} />
+        )}
+      </section>
+    </div>
+  );
+}

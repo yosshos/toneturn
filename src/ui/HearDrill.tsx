@@ -6,6 +6,7 @@ import type { Drill } from '../engine/drills/types';
 import { isDrumDrill } from '../engine/drills/events';
 import { piano } from './services';
 import { Icon } from './icons';
+import { Button } from './kit';
 import { demoEvents, demoFrame, demoPulse, demoOnGrand, demoTimeline, soundingKey, type DemoNote } from '../engine/demoTimeline';
 import { demoProgress, demoSounding } from './demoStore';
 import { frameLead } from '../engine/playhead';
@@ -107,9 +108,9 @@ export function HearButton({ drill, bpm, lang, onBeat, first, onPlay }: { drill:
   };
   const label = lang === 'he' ? (on ? 'לעצור' : first ? 'להקשיב קודם' : 'להקשיב') : on ? 'Stop' : first ? 'Listen first' : 'Listen';
   return (
-    <button type="button" className="btn ghost hear-btn" onClick={toggle} aria-pressed={on} data-hear={on ? 'on' : 'off'}>
-      <Icon k={on ? 'stop' : 'speaker'} size={18} /> {label}
-    </button>
+    <Button size="md" variant="ghost" className="hear-btn" icon={<Icon k={on ? 'stop' : 'speaker'} size={18} />} onClick={toggle} aria-pressed={on} data-hear={on ? 'on' : 'off'}>
+      {label}
+    </Button>
   );
 }
 
@@ -139,8 +140,8 @@ export function BarCompareButton({ written, mine, bpm, label, lang }: { written:
     })();
   };
   return (
-    <button type="button" className="link bar-compare" onClick={toggle} aria-pressed={on} data-bar-compare={on ? 'on' : 'off'}>
-      <Icon k={on ? 'stop' : 'speaker'} size={16} /> {on ? (lang === 'he' ? 'לעצור' : 'Stop') : label}
-    </button>
+    <Button size="sm" variant="ghost" className="bar-compare" icon={<Icon k={on ? 'stop' : 'speaker'} size={16} />} onClick={toggle} aria-pressed={on} data-bar-compare={on ? 'on' : 'off'}>
+      {on ? (lang === 'he' ? 'לעצור' : 'Stop') : label}
+    </Button>
   );
 }

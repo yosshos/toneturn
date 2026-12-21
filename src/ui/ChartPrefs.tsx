@@ -1,7 +1,7 @@
 // The chord chart's two switches (owner 2026-12-18, mock-from-symbols.html + the Extensions addition): "Extensions" at
 // the top of the chart (chord names as written, or with the extensions of the voicing asked / played) and "Show notes"
 // under it on a step played from chord symbols. Both are remembered on this device (Settings.chartExtensions,
-// Settings.showNotesBy, DEVICE_SETTINGS). A screen without the provider keeps the switches for its own lifetime.
+// Settings.showNotesBy, DEVICE_SETTINGS). The improvisation lead sheet's "Colours while playing" too (Settings.txColoursLive). A screen without the provider keeps the switches for its own lifetime.
 
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import type { Settings } from '../storage/progress';
@@ -16,6 +16,9 @@ interface Prefs {
   notesOf: (step: string) => boolean | undefined;
   setNotes: (step: string, on: boolean) => void;
   items: Readonly<Record<string, ItemState>>;
+  /** The live lead sheet's "Colours while playing" (Settings.txColoursLive). */
+  txColours: boolean;
+  setTxColours: (on: boolean) => void;
 }
 const Ctx = createContext<Prefs | null>(null);
 
@@ -26,6 +29,8 @@ export function ChartPrefsProvider({ settings, onSettings, items = {}, children 
     notesOf: (step) => settings.showNotesBy?.[step],
     setNotes: (step, on) => onSettings?.({ showNotesBy: { ...(settings.showNotesBy ?? {}), [step]: on } }),
     items,
+    txColours: !!settings.txColoursLive,
+    setTxColours: (on) => onSettings?.({ txColoursLive: on }),
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -35,6 +40,13 @@ export function useChartExt(): [boolean, (on: boolean) => void] {
   const p = useContext(Ctx);
   const [own, setOwn] = useState(false);
   return p ? [p.ext, p.setExt] : [own, setOwn];
+}
+
+/** The improvisation lead sheet's "Colours while playing" (remembered per device under a provider; off by default). */
+export function useTxColours(): [boolean, (on: boolean) => void] {
+  const p = useContext(Ctx);
+  const [own, setOwn] = useState(false);
+  return p ? [p.txColours, p.setTxColours] : [own, setOwn];
 }
 
 /** A step's Show notes switch: the remembered choice, else `dflt` (from the items, when the provider gives them). */

@@ -46,8 +46,8 @@ async function problems(page: Page): Promise<string[]> {
 const ROUTES = ['', '#/path', '#/arcade', '#/settings', '#/games', '#/friends', '#/skills', '#/daily', '#/online', '#/drone', '#/classes', '#/ghost', '#/truefalse', '#/studio', '#/vocal', '#/achievements', '#/singalong', '#/perform', '#/learned', '#/tuner', '#/workout', '#/highway', '#/flight', '#/melodypuzzle', '#/nametune', '#/tuneup', '#/pitchmemory', '#/peakhunter', '#/rush-chord', '#/rush-note', '#/rush-fretboard', '#/rush-interval', '#/rush-keysig', '#/rush-progression', '#/drills'];
 
 async function setup(page: Page) {
-  await page.addLocatorHandler(page.locator('.sheet-backdrop .sheet'), async () => {
-    await page.locator('.sheet-backdrop .btn.ghost').first().click();
+  await page.addLocatorHandler(page.locator(':is(.sheet-backdrop .sheet, [data-drums-gate])'), async () => {
+    await page.locator(':is(.sheet-backdrop .btn.ghost, [data-drums-choice="speaker"])').first().click();
   });
 }
 function recorder(page: Page) {
@@ -138,7 +138,7 @@ for (const lang of ['en', 'he', 'es'] as const) {
       // Each topic opens through its deep link (#/topic/<id>/1) — the Path tab is heavy to re-render 109 times.
       await page.goto(`${base}#/topic/${id}/1`);
       // Voice mode asks for the microphone first: answer with "Buttons instead".
-      await page.locator('.sheet-backdrop .btn.ghost').first().click({ timeout: 4000 }).catch(() => {});
+      await page.locator(':is(.sheet-backdrop .btn.ghost, [data-drums-choice="speaker"])').first().click({ timeout: 4000 }).catch(() => {});
       await page.locator('main.lesson').waitFor({ timeout: 10_000 }).catch(() => {});
       const label = `topic ${id} #${i}`;
       await page.waitForTimeout(1200);

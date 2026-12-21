@@ -9,6 +9,8 @@ import { describe, expect, it } from 'vitest';
 //  - src/ui/NoteViews.tsx: NoteStaff — the drill take's staff (DrillTake / DrillStaff: the take's live marks, timing
 //    ticks, cue, preview light, chord row, touch marks, tuplets, two voices, hands-together systems…) and the studio
 //    elements gallery; and the guitar tab (TabLine, GuitarTab: a TabStave).
+// Moved: sight-reading (staff part 3): a reading item's take is drawn by ReadingStaff → ScoreView (tests/readingStaff.test.ts),
+// never by DrillStaff / NoteStaff.
 // Moved: the rhythm lessons' one-line rhythm staff (RhythmStaff) is RhythmScore → LineScore `perc`, its triplets and
 // cross-rhythm brackets real tuplets of the shared layout (engine/piece/layout `tup`).
 // Out of scope: KitStaff (drums) and SingLane (the voice lane) draw their own SVG, not a VexFlow staff.

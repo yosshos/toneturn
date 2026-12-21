@@ -79,13 +79,13 @@ for (const lang of ['he', 'en'] as const) {
     await expect(page.locator('[data-mode-ear]')).toBeVisible();
     await fits(page, true);
     await page.screenshot({ path: `test-results/vocab-lick-ear-${lang}.png` });
-    await page.locator('.screen-head .icon-btn').first().click();
+    await page.locator('.screen-head :is(.icon-btn, .k-ib)').first().click();
     // from the page: the notes show
     await page.locator('[data-lick-practice]').click();
     await expect(page.locator('.drill-take')).toBeVisible();
     await fits(page, true);
     await page.screenshot({ path: `test-results/vocab-lick-page-mode-${lang}.png` });
-    await page.locator('.screen-head .icon-btn').first().click();
+    await page.locator('.screen-head :is(.icon-btn, .k-ib)').first().click();
     // use it in improvisation: the chart player with today's lick, marked where it fits
     await page.locator('[data-lick-improvise]').click();
     await expect(page.locator('[data-chart-player]')).toBeVisible();

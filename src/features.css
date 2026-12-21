@@ -215,19 +215,6 @@
 }
 
 /* Answers with many choices */
-.answers.n-4 {
-  grid-template-columns: repeat(2, 1fr);
-}
-.answers.n-4 .answer,
-.answers.n-7 .answer {
-  min-height: 84px;
-}
-.answers.n-7 {
-  grid-template-columns: repeat(4, 1fr);
-}
-.answers.n-7 .answer b {
-  font-size: 2.2rem;
-}
 
 /* Degree sequence keypad */
 .seq-pad {
@@ -255,27 +242,10 @@
   border-color: var(--gold);
   background: var(--card-2);
 }
-.seq-keys {
+.seq-digits {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 6px;
-}
-.seq-key {
-  min-height: 60px;
-  border: 0;
-  border-radius: 14px;
-  font-size: 1.5rem;
-  font-weight: 900;
-  color: #2a1747;
-  background: linear-gradient(180deg, #c6b2ff, var(--lilac));
-  box-shadow: 0 5px 0 #6a4fc4;
-}
-.seq-key:active:not(:disabled) {
-  transform: translateY(4px);
-  box-shadow: 0 1px 0 #6a4fc4;
-}
-.seq-key:disabled {
-  opacity: 0.45;
 }
 
 /* Calibration */
@@ -386,14 +356,6 @@
   font-size: 1.3rem;
   font-weight: 800;
   text-align: center;
-}
-.answer.rhythm-opt {
-  min-height: 0;
-  padding: 8px 8px 10px;
-}
-.answers.n-4 .answer.rhythm-opt small {
-  font-size: 0.78rem;
-  line-height: 1.25;
 }
 .read-strip {
   display: flex;
@@ -518,11 +480,6 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
   gap: 8px;
-}
-.block-btn {
-  padding: 4px;
-  background: var(--card-2);
-  min-height: 72px;
 }
 .swing-mark {
   display: block;
@@ -1591,8 +1548,10 @@
 .mini-text { font-size: 1.6rem; font-weight: 800; margin: 0; text-align: center; color: var(--gold); }
 .mini-caption { font-size: 1.08rem; line-height: 1.5; margin: 0; text-align: center; }
 .mini-controls { display: flex; justify-content: center; gap: 14px; align-items: center; }
-.mini-controls .icon-btn.big { width: 60px; height: 60px; font-size: 1.5rem; }
-.mini-controls .icon-btn.ghost { visibility: hidden; }
+:root:root .mini-controls .k-ib.mini-ctl { width: 48px; height: 48px; border-radius: var(--radius-xl); color: var(--tonal-ink); }
+:root:root .mini-controls .k-ib.mini-ctl.big { width: 60px; height: 60px; }
+:root:root .mini-controls .k-ib.mini-ctl:disabled { opacity: 0.45; }
+.mini-controls .mini-ctl-gap { width: 48px; height: 48px; flex: none; }
 .mini-skip { justify-self: center; }
 @keyframes miniIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .mini-celebrate { text-align: center; justify-items: center; position: relative; overflow: hidden; }
@@ -1772,8 +1731,6 @@
 .term-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; margin-top: 4px; }
 .term-chips.wrap { justify-content: flex-start; }
 .term-q { width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 0.75rem; font-weight: 800; background: var(--gold); color: #1b1b1b; }
-.term-chip { border: 1px dashed currentColor; background: transparent; color: inherit; border-radius: 999px; padding: 3px 10px; font-size: 0.85rem; cursor: pointer; opacity: 0.85; }
-.term-chip.on, .term-chip:hover { opacity: 1; border-style: solid; color: var(--gold); }
 .term-card { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.07); text-align: start; display: grid; gap: 4px; }
 .term-card p { margin: 0; line-height: 1.45; }
 .term-card-actions { display: flex; gap: 6px; justify-content: flex-end; }

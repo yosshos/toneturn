@@ -71,12 +71,18 @@ export function Field({ label, hint, error, options, className, ...rest }: { lab
   );
 }
 
+/** A bare input on the field look, for an inline edit with no label row (a tempo typed in place): `aria-label` names it.
+ *  `size` 'sm' fits a text line (the tempo stepper's number). */
+export function Input({ size = 'md', className, ...rest }: { size?: 'md' | 'sm' } & Omit<InputHTMLAttributes<HTMLInputElement>, 'size'>) {
+  return <input type="text" {...rest} className={`k-input${size === 'sm' ? ' k-input-sm' : ''}${className ? ` ${className}` : ''}`} />;
+}
+
 // ───────── AnswerTile: the answer button of lessons and games ─────────
 
 export type TileState = 'idle' | 'right' | 'wrong' | 'dim';
 /** One answer: a card-white tile with a big label (and an optional small line). After the verdict the chosen tile takes
  *  the right / wrong fill and its mark (never colour alone); the others can dim. `kbd` shows the desktop key (1–9). */
-export function AnswerTile({ state = 'idle', sub, kbd, children, className, ...rest }: { state?: TileState; sub?: ReactNode; kbd?: number; children: ReactNode } & ButtonHTMLAttributes<HTMLButtonElement>) {
+export function AnswerTile({ state = 'idle', sub, kbd, after, markLabel, children, className, ...rest }: { state?: TileState; sub?: ReactNode; kbd?: number; /** A last line under the label (a lesson's staff hint). */ after?: ReactNode; /** The mark's words for assistive tech ("right", "your pick"); none = the mark is decoration. */ markLabel?: string; children: ReactNode } & ButtonHTMLAttributes<HTMLButtonElement> & Data) {
   const tone: FeedbackTone | null = state === 'right' ? 'right' : state === 'wrong' ? 'wrong' : null;
   return (
     <button type="button" {...rest} className={`k-tile k-tile-${state}${className ? ` ${className}` : ''}`} data-tile={state}>
@@ -86,19 +92,21 @@ export function AnswerTile({ state = 'idle', sub, kbd, children, className, ...r
         </kbd>
       )}
       {tone && (
-        <span className="k-tile-mark">
+        <span className="k-tile-mark" role={markLabel ? 'img' : undefined} aria-label={markLabel}>
           <FeedbackMark tone={tone} />
         </span>
       )}
       <b className="k-tile-l">{children}</b>
       {sub && <small className="k-tile-sub">{sub}</small>}
+      {after}
     </button>
   );
 }
-/** The tiles' grid: `cols` equal columns (4 fits seven or eight one-word answers at 320 px). */
-export function AnswerGrid({ cols = 4, label, children }: { cols?: 2 | 3 | 4; label?: string; children: ReactNode }) {
+/** The tiles' grid: `cols` equal columns (4 fits seven or eight one-word answers at 320 px). `className`: the screen's own
+ *  layout modifiers (a lesson's long-label and staff pads). */
+export function AnswerGrid({ cols = 4, label, className, children }: { cols?: 2 | 3 | 4; label?: string; className?: string; children: ReactNode }) {
   return (
-    <div className={`k-tiles k-tiles-${cols}`} role="group" aria-label={label}>
+    <div className={`k-tiles k-tiles-${cols}${className ? ` ${className}` : ''}`} role="group" aria-label={label}>
       {children}
     </div>
   );

@@ -222,6 +222,10 @@
   --wrong: var(--fb-wrong);
   --wrong-edge: var(--fb-wrong-edge);
   --near: var(--fb-almost);
+  /* timing marks on the staff (early / late ticks), and the soft wrong tint of the older screens */
+  --fb-early: #ff8a3d;
+  --fb-late: #7c3aed;
+  --bad-soft: #fde3e8;
   /* the shared danger / Delete button: the wrong fill with its own on-fill text (white in light 4.78:1, ink in dark
      4.69:1); never the fixed ink on the light red (3.7:1, below the 4.5:1 rule) */
   --danger: var(--fb-wrong);
@@ -239,4 +243,41 @@
   --fb-right-soft: color-mix(in srgb, var(--fb-right) 18%, var(--card, #1e1033));
   --fb-wrong-soft: color-mix(in srgb, var(--fb-wrong) 20%, var(--card, #1e1033));
   --fb-almost-soft: color-mix(in srgb, var(--fb-almost) 18%, var(--card, #1e1033));
+}
+:root:root:root[data-theme='dark'] {
+  --bad-soft: #4a1424; /* (was studio-elements.css) */
+}
+
+/* The instrument pictures (stage 3, docs/AUDIT-DESIGN-CONFORMANCE-2026-12-20.md): the keys (the Piano keyboard and the
+   keys pad), the neck and the staff pad. Paper and ink in every theme (the pictures keep their own light surface);
+   the marks are the app's tones. One source here; the rules in studio-elements.css and path.css read them. */
+:root:root {
+  --key-white: #fffdfb;
+  --key-edge: #e9e2f3; /* the line between white keys, the key's bottom lip, the keyboard's frame */
+  --key-black: #1e1033;
+  --key-black-top: #2a1a40;
+  --key-middle-c: #a9a6c9;
+  --key-on: #12c9b4; /* played / right */
+  --key-on-soft: #bff0e8;
+  --key-given: #7c3aed; /* given by the question (the aid) */
+  --key-given-soft: #e6dcff;
+  --key-given-black: #5b2fc4;
+  --key-answer: #0d8f80; /* the answer shown after a miss; the tonic aid */
+  --key-answer-soft: #ccf7ef;
+  --key-wrong-soft: #fbd0d9;
+  --neck-wood: #3b2a52;
+  --neck-wood-fretless: #2a1d3d;
+  --neck-fret: #c9bfd8;
+  --neck-nut: #f3ead9;
+  --neck-inlay: #5a4672;
+  --neck-string: #e8dcc8;
+  --neck-dot: #ffffff;
+  --neck-dot-ink: #1e1033;
+  --neck-given: #b794ff;
+  --neck-hover: rgb(92 242 181 / 0.18);
+  --score-paper: #f4f1ff;
+  --score-ink: #1b1d36;
+  --score-ok: #1f8f67;
+  --score-rhythm: #b8861b;
+  --score-given: #5a62c8;
 }

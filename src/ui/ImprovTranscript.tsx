@@ -1,0 +1,1163 @@
+// The improvisation line written out (owner 2026-12-20/21, approved mockup docs/mockups/improv-transcript.html): the lead
+// sheet of an improvisation take — the take's chords over the staff, the played line written on it live (ink) and coloured
+// when the take ends (two colours: by this take's rules / not, each with its shape, and a legend) — with its bar map,
+// the page turned sideways (the take fits one screen), "Why?" lines for the red notes, Listen back (the notes as
+// recorded with the band, the playing bar lit on the sheet and the map), and Select bars → Send to Encore.
+//
+// The staff is the ONE shared renderer (ScoreView): this file only builds the piece (engine/improv/transcript.ts) and
+// draws the transcript's own marks over it through ScoreView's overlay (chord symbols, rings, approach arcs, a voicing's
+// tick or ringed cross, the selection). Kit controls only; tokens only; music runs left to right in both languages.
+
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ScoreView, cursorPos, type ScoreOverlayCtx } from './ScoreView';
+import { Button, Legend, Segmented, Sheet, Tap, Toggle } from './kit';
+import { Icon } from './icons';
+import { LineIcon } from './LineIcon';
+import type { NoteMark } from '../engine/noteMarks';
+import type { Drill } from '../engine/drills/types';
+import { classifyNotes, type CapturedNote, type StageGoal } from '../engine/improv/stageMeasure';
+import {
+  fifthsOfSig,
+  noteName,
+  scaleLabel,
+  transcriptOf,
+  twoHandTake,
+  type TxCredit,
+  selectionBeats,
+  type Transcript,
+  type TranscriptMode,
+  type WhyLine,
+} from '../engine/improv/transcript';
+import { piano } from './services';
+import { LH_ACCOMP, type LhAccomp } from '../engine/improv/lhAccomp';
+import { backingEvents } from './DrillTake';
+import type { NoteEvent } from '../engine/lesson';
+
+type Lang = 'en' | 'he';
+
+// ───────────────────────────── layout ─────────────────────────────
+
+/** Bars a page and a line: a phone two bars a line (two lines; one line of a grand staff; three lines while playing), a
+ *  desk four a line (the whole 16-bar form on the review page). */
+function useWide(): boolean {
+  const q = '(min-width: 900px)';
+  const [w, setW] = useState(() => typeof matchMedia !== 'undefined' && matchMedia(q).matches);
+  useEffect(() => {
+    if (typeof matchMedia === 'undefined') return;
+    const m = matchMedia(q);
+    const on = () => setW(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return w;
+}
+export const pageShape = (wide: boolean, grand: boolean, live: boolean): { per: number; line: number } =>
+  wide ? { per: live ? 8 : 16, line: 4 } : { per: grand ? 2 : live ? 6 : 4, line: 2 };
+
+const bd = (s: ReactNode) => <bdi dir="ltr">{s}</bdi>;
+const range = (a: number, b: number) => (a === b ? `${a}` : `${a}–${b}`);
+
+// ───────────────────────────── the lead sheet ─────────────────────────────
+
+/** The marks the shared staff paints: 'in' as its right mark, 'out' as its wrong mark (+ the ring here); 'ink' none. */
+function marksOf(t: Transcript): Map<number, NoteMark> {
+  const m = new Map<number, NoteMark>();
+  t.colour.forEach((c, i) => c !== 'ink' && m.set(i, c === 'in' ? 'ok' : 'wrong'));
+  return m;
+}
+
+/** A head as drawn in the legend (the staff's own shape), with the ring of a red note. */
+export function TxHead({ c }: { c: 'in' | 'out' | 'ink' }) {
+  return (
+    <svg width="20" height="16" viewBox="0 0 20 16" className="tx-mk" aria-hidden="true">
+      <ellipse
+        cx="10"
+        cy="8"
+        rx="4.6"
+        ry="3.4"
+        transform="rotate(-20 10 8)"
+        fill={c === 'in' ? 'var(--fb-right)' : c === 'out' ? 'var(--fb-wrong)' : 'var(--ink)'}
+      />
+      {c === 'out' && <circle cx="10" cy="8" r="7" fill="none" stroke="var(--fb-wrong)" strokeWidth="1.6" />}
+    </svg>
+  );
+}
+export function TxApproach() {
+  return (
+    <svg width="30" height="16" viewBox="0 0 30 16" className="tx-mk" aria-hidden="true">
+      <ellipse cx="6" cy="10" rx="4.4" ry="3.2" transform="rotate(-20 6 10)" fill="var(--fb-right)" />
+      <path d="M8 5 Q 15 0 23 5" fill="none" stroke="var(--fb-right)" strokeWidth="1.4" />
+      <ellipse cx="25" cy="11" rx="4.4" ry="3.2" transform="rotate(-20 25 11)" fill="var(--fb-right)" />
+    </svg>
+  );
+}
+export function TxFit({ ok }: { ok: boolean }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" className="tx-mk" aria-hidden="true">
+      {ok ? (
+        <>
+          <circle cx="9" cy="9" r="8" fill="var(--fb-right-soft)" />
+          <path d="M5 9 l3 3 l5.5 -6" stroke="var(--fb-right)" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      ) : (
+        <>
+          <circle cx="9" cy="9" r="7.5" fill="var(--card)" stroke="var(--fb-wrong)" strokeWidth="1.6" />
+          <path d="M5.8 5.8 l6.4 6.4 M12.2 5.8 l-6.4 6.4" stroke="var(--fb-wrong)" strokeWidth="2" strokeLinecap="round" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/** The transcript's own marks over the shared staff (SVG in the drawing's units). */
+function overlayOf(
+  t: Transcript,
+  o: {
+    sel: [number, number] | null;
+    now: number | null;
+    cursor?: number | null;
+  },
+) {
+  return (c: ScoreOverlayCtx) => {
+    const { geo, bars, from } = c;
+    const out: ReactNode[] = [];
+    const sysTop = (bi: number) => geo.bars[bi - from]?.y0;
+    // the playing bar (lemon, the one "now" colour) and the selection, under everything
+    if (o.now !== null) {
+      const g = geo.bars[o.now - 1 - from];
+      if (g)
+        out.push(
+          <rect
+            key="now"
+            className="tx-now"
+            x={g.x0 * geo.width - 6}
+            y={g.y0 + 4}
+            width={(g.x1 - g.x0) * geo.width + 6}
+            height={g.y1 - g.y0 + 6}
+            rx={8}
+            data-tx-now={o.now}
+          />,
+        );
+    }
+    // the take's now: a lemon line at the beat being played (during the take)
+    if (o.cursor !== null && o.cursor !== undefined) {
+      const within = o.cursor - from * t.meter;
+      const p = within >= 0 ? cursorPos(geo, bars, within) : null;
+      const g = geo.bars[Math.floor(within / t.meter)];
+      if (p && g)
+        out.push(
+          <line
+            key="cur"
+            className="tx-cur"
+            x1={(p.left / 100) * geo.width}
+            x2={(p.left / 100) * geo.width}
+            y1={g.y0 + 32}
+            y2={g.y0 + 88}
+            data-tx-cursor={o.cursor}
+          />,
+        );
+    }
+    if (o.sel) {
+      const [a, b] = [Math.min(...o.sel) - 1, Math.max(...o.sel) - 1];
+      const shown = geo.bars.map((g, k) => ({ g, bi: k + from })).filter((x) => x.bi >= a && x.bi <= b);
+      const bySys = new Map<number, typeof shown>();
+      for (const x of shown) bySys.set(x.g.sys, [...(bySys.get(x.g.sys) ?? []), x]);
+      for (const [sys, xs] of bySys) {
+        const x0 = xs[0].g.x0 * geo.width - 6;
+        const x1 = xs[xs.length - 1].g.x1 * geo.width;
+        const y0 = xs[0].g.y0 + 4;
+        const y1 = xs[0].g.y1 + 8;
+        out.push(<rect key={`sel${sys}`} className="tx-sel" x={x0} y={y0} width={x1 - x0} height={y1 - y0} rx={4} />);
+        if (xs[0].bi === a)
+          out.push(
+            <g key={`ha${sys}`} className="tx-handle">
+              <line x1={x0} x2={x0} y1={y0} y2={y1} />
+              <circle cx={x0} cy={(y0 + y1) / 2} r={9} />
+            </g>,
+          );
+        if (xs[xs.length - 1].bi === b)
+          out.push(
+            <g key={`hb${sys}`} className="tx-handle">
+              <line x1={x1} x2={x1} y1={y0} y2={y1} />
+              <circle cx={x1} cy={(y0 + y1) / 2} r={9} />
+            </g>,
+          );
+      }
+    }
+    // bar numbers over the top line (VexFlow's staff: its top line 40 units under the system's top); the chord symbols are
+    // the staff's own chord row (ScoreView chordRow)
+    for (let k = 0; k < bars.length; k++) {
+      const bi = from + k;
+      const y = sysTop(bi);
+      const g = geo.bars[k];
+      if (y === undefined || !g) continue;
+      out.push(
+        <text key={`n${bi}`} className="tx-barno" fontSize={10} x={g.x0 * geo.width - 4} y={y + 8}>
+          {bi + 1}
+        </text>,
+      );
+    }
+    // rings on the red heads, arcs from a resolved approach to its target
+    t.colour.forEach((col, i) => {
+      if (col !== 'out') return;
+      const h = c.head(i);
+      if (h) out.push(<circle key={`r${i}`} className="tx-ring" cx={h.x} cy={h.y} r={h.sp * 0.95} data-tx-ring={i} />);
+    });
+    for (const [a, b] of t.arcs) {
+      const h1 = c.head(a);
+      const h2 = c.head(b);
+      if (!h1 || !h2 || Math.abs(h1.top - h2.top) > 1) continue;
+      const y = Math.min(h1.y, h2.y) - h1.sp * 1.1;
+      out.push(
+        <path
+          key={`a${a}`}
+          className="tx-arc"
+          d={`M${h1.x + h1.sp * 0.4} ${y + h1.sp * 0.3} Q ${(h1.x + h2.x) / 2} ${y - h1.sp * 1.2} ${h2.x - h1.sp * 0.3} ${y + h1.sp * 0.3}`}
+        />,
+      );
+    }
+    // a voicing's verdict under the bass staff
+    for (const v of t.voicings) {
+      const h = c.head(v.notes[0]);
+      const y = sysTop(v.bar - 1);
+      if (!h || y === undefined) continue;
+      const cy = y + 214;
+      out.push(
+        v.fits ? (
+          <g key={`v${v.notes[0]}`} data-tx-fit="1">
+            <circle cx={h.x} cy={cy} r={8} className="tx-fit-ok" />
+            <path d={`M${h.x - 4} ${cy} l3 3 l5.5 -6`} className="tx-fit-tick" />
+          </g>
+        ) : (
+          <g key={`v${v.notes[0]}`} data-tx-fit="0">
+            <circle cx={h.x} cy={cy} r={8} className="tx-fit-no" />
+            <path d={`M${h.x - 3.2} ${cy - 3.2} l6.4 6.4 M${h.x + 3.2} ${cy - 3.2} l-6.4 6.4`} className="tx-fit-x" />
+          </g>
+        ),
+      );
+    }
+    return out;
+  };
+}
+
+/** The lead sheet: one page of the take's bars on the shared staff, with the transcript's marks. */
+export function LeadSheet({
+  t,
+  from,
+  count,
+  line,
+  lang,
+  sel = null,
+  now = null,
+  cursor = null,
+  onBar,
+  chords = true,
+}: {
+  t: Transcript;
+  from: number;
+  count: number;
+  line: number;
+  lang: Lang;
+  sel?: [number, number] | null;
+  now?: number | null;
+  /** The take's beat (during the take): a line at it. */ cursor?: number | null;
+  onBar?: (bar: number) => void;
+  chords?: boolean;
+}) {
+  const marks = useMemo(() => marksOf(t), [t]);
+  const to = Math.min(t.bars - 1, from + count - 1);
+  const grand = t.piece.notes.some((n) => n.hand === 'L');
+  return (
+    <div className={`tx-sheet${grand ? ' grand' : ''}`} data-tx-sheet={`${from + 1}-${to + 1}`} data-tx-notes={t.piece.notes.length}>
+      <ScoreView
+        piece={t.piece}
+        from={from}
+        to={to}
+        barsPerLine={line}
+        units={line >= 4 ? 220 : 240}
+        lang={lang}
+        marks={marks}
+        onBar={onBar ? (b) => onBar(b + 1) : undefined}
+        timeSig={from === 0}
+        chordRow={chords}
+        overlay={overlayOf(t, { sel, now, cursor })}
+      />
+    </div>
+  );
+}
+
+/** The map of every bar: the page on screen outlined, a red ring where a note broke the rules, a diamond where a voicing
+ *  didn't fit, the selection filled, the playing bar lemon. A tap turns the page (or picks a bar while selecting). */
+export function BarMap({
+  t,
+  vis,
+  sel,
+  now,
+  lang,
+  onBar,
+  onDrag,
+  mode,
+}: {
+  t: Transcript;
+  vis: [number, number];
+  sel: [number, number] | null;
+  now: number | null;
+  lang: Lang;
+  onBar: (bar: number) => void;
+  onDrag?: (bar: number) => void;
+  mode: TranscriptMode;
+}) {
+  const drag = useRef(false);
+  const cellAt = (x: number, y: number): number | null => {
+    const el = document.elementFromPoint(x, y)?.closest('[data-tx-bar]');
+    return el ? Number(el.getAttribute('data-tx-bar')) : null;
+  };
+  return (
+    <div
+      className="tx-map"
+      dir="ltr"
+      role="group"
+      aria-label={lang === 'he' ? 'מפת התיבות' : 'Bar map'}
+      onPointerMove={(e) => {
+        if (!drag.current || !onDrag) return;
+        const b = cellAt(e.clientX, e.clientY);
+        if (b) onDrag(b);
+      }}
+      onPointerUp={() => (drag.current = false)}
+      onPointerLeave={() => (drag.current = false)}
+    >
+      {Array.from({ length: t.bars }, (_, k) => k + 1).map((b) => {
+        const inSel = !!sel && b >= Math.min(...sel) && b <= Math.max(...sel);
+        const v = b >= vis[0] && b <= vis[1];
+        return (
+          <Tap
+            key={b}
+            className={`tx-cell${inSel ? ' sel' : v ? ' vis' : ''}${now === b ? ' now' : ''}`}
+            onClick={() => onBar(b)}
+            onPointerDown={() => (drag.current = !!onDrag && inSel)}
+            aria-label={lang === 'he' ? `תיבה ${b}` : `Bar ${b}`}
+            aria-pressed={inSel || undefined}
+            data-tx-bar={b}
+          >
+            {b}
+            {mode === 'graded' && t.outBars.includes(b) && <i className="tx-o" aria-hidden="true" />}
+            {mode === 'graded' && t.lhBadBars.includes(b) && <i className="tx-d" aria-hidden="true" />}
+          </Tap>
+        );
+      })}
+    </div>
+  );
+}
+
+const TX = {
+  yourLine: { en: 'Your line', he: 'הליין שלכם' },
+  sheet: { en: 'Lead sheet', he: 'ליד שיט' },
+  written: {
+    en: 'your line is written as you play',
+    he: 'הליין נכתב תוך כדי נגינה',
+  },
+  swing: { en: 'swing, written straight', he: 'סווינג, כתוב ישר' },
+  swipe: { en: 'Swipe for more bars', he: 'החליקו לעוד תיבות' },
+  tapSel: { en: 'Tap a bar to select', he: 'הקשה על תיבה לבחירה' },
+  turns: { en: 'Turns the page by itself.', he: 'הדף מתחלף לבד.' },
+  colours: { en: 'Colours while playing', he: 'צבעים בזמן נגינה' },
+  in: { en: 'By the rules', he: 'לפי הכללים' },
+  ctIn: { en: 'Chord tone: by the rules', he: 'צליל אקורד: לפי הכללים' },
+  appr: {
+    en: 'Approach, resolved (allowed here)',
+    he: 'צליל גישה שנפתר (מותר כאן)',
+  },
+  out: { en: 'Not by the rules', he: 'לא לפי הכללים' },
+  ct: { en: 'Chord tone', he: 'צליל אקורד' },
+  other: { en: 'Other note', he: 'צליל אחר' },
+  rh: { en: 'Right hand', he: 'יד ימין' },
+  lhT: { en: 'Left hand', he: 'יד שמאל' },
+  fits: { en: 'Voicing fits', he: 'הווייסינג מתאים' },
+  noFit: { en: 'Doesn’t fit (note ringed)', he: 'לא מתאים (הצליל מוקף)' },
+  mapOut: { en: 'a note not by the rules', he: 'צליל לא לפי הכללים' },
+  mapLh: { en: 'a voicing that doesn’t fit', he: 'ווייסינג לא מתאים' },
+  onScreen: { en: 'bars shown above', he: 'התיבות שמוצגות למעלה' },
+  rhLine: { en: 'Right hand: the line', he: 'יד ימין: הליין' },
+  lhVoicings: { en: 'Left hand: voicings', he: 'יד שמאל: ווייסינגים' },
+  lhLine: { en: 'Left hand: the bass line', he: 'יד שמאל: קו הבס' },
+  // owner 2026-12-20, restored by SPEC-IMPROV-FOLD §14.4 now that the credit exists (drillDifficulty's two-hand share and
+  // the solo-piano also-credit of the left hand's part)
+  both: {
+    en: 'Both hands: counts as a harder improvisation take and as a solo-piano take.',
+    he: 'שתי ידיים: נספר כטייק אלתור קשה יותר וכטייק סולו פסנתר.',
+  },
+  bothWritten: {
+    en: 'Both hands: the left hand counts for solo piano when every voicing the stage writes is played.',
+    he: 'שתי ידיים: יד שמאל נספרת לסולו פסנתר כשכל הווייסינגים שהשלב כותב מנוגנים.',
+  },
+  open: {
+    en: 'Open play, no rules: does not count toward your level. Practice time counts.',
+    he: 'נגינה פתוחה, בלי כללים: לא נספר לרמה. זמן התרגול נספר.',
+  },
+  select: { en: 'Select bars', he: 'לבחור תיבות' },
+  listen: { en: 'Listen back', he: 'האזנה חוזרת' },
+  cancel: { en: 'Cancel', he: 'ביטול' },
+  dragH: { en: 'Drag the handles to change', he: 'גררו את הידיות כדי לשנות' },
+  send: { en: 'Send to Encore', he: 'לשלוח להדרן' },
+  why: { en: 'Why?', he: 'למה?' },
+  withBand: { en: 'With the band', he: 'עם הלהקה' },
+  lineOnly: { en: 'My line only', he: 'רק הליין שלי' },
+  loopSel: { en: 'Loop the selection', he: 'לולאה על הבחירה' },
+  followHint: {
+    en: 'The yellow bar follows the music; tap any bar to jump there.',
+    he: 'התיבה הצהובה עוקבת אחרי המוזיקה; הקשה על תיבה קופצת אליה.',
+  },
+  play: { en: 'Play', he: 'לנגן' },
+  pause: { en: 'Pause', he: 'השהיה' },
+  saved: { en: 'Saved to Encore', he: 'נשמר בהדרן' },
+  savedSub: {
+    en: 'Your own phrase, ready to practise',
+    he: 'פראזה משלכם, מוכנה לתרגול',
+  },
+  name: { en: 'Name', he: 'שם' },
+  barsK: { en: 'Bars', he: 'תיבות' },
+  savedK: { en: 'Saved', he: 'נשמר' },
+  keys12: { en: 'Practise it in all 12 keys', he: 'לתרגל בכל 12 הסולמות' },
+  keys12h: { en: 'Encore’s usual plan', he: 'התוכנית הרגילה של הדרן' },
+  fix: { en: 'Fix notes', he: 'לתקן צלילים' },
+  now: { en: 'Practise now', he: 'לתרגל עכשיו' },
+  backTake: { en: 'Back to the take', he: 'חזרה לטייק' },
+  myLine: { en: 'My line', he: 'הליין שלי' },
+} as const;
+const tx = (k: keyof typeof TX, lang: Lang) => TX[k][lang];
+
+/** §14.4: the free left hand did not count as accompaniment — the measure under its aim, measured and target (never a
+ *  bare "not yet", never a zero: with nothing kept the aim alone). */
+function AccLine({ a, lang }: { a: LhAccomp; lang: Lang }) {
+  const he = lang === 'he';
+  const pct = (x: number) => bd(`${Math.round(x * 100)}%`);
+  const got = (x: { ok: number; of: number }) => (x.ok > 0 ? <>{bd(x.ok)} {he ? 'מתוך' : 'of'} {bd(x.of)}, </> : null);
+  const line = a.kind === 'line';
+  if (a.worst === 'time')
+    return he ? <>שתי ידיים: יד שמאל נספרת לסולו פסנתר כשהיא בזמן: {bd(`${a.timeMs} ms`)} מהפעמה בממוצע, היעד עד {bd(`${LH_ACCOMP.timeMs} ms`)}.</> : <>Both hands: the left hand counts for solo piano in time: {bd(`${a.timeMs} ms`)} off the beat on average, aim {bd(`${LH_ACCOMP.timeMs} ms`)} or less.</>;
+  if (a.worst === 'cover')
+    return line
+      ? he ? <>שתי ידיים: קו הבס נספר לסולו פסנתר כשהוא מנגן בפעמות 1 ו־3: {got(a.cover)}היעד {pct(LH_ACCOMP.cover)}.</> : <>Both hands: the bass line counts for solo piano when it plays beats 1 and 3: {got(a.cover)}aim {pct(LH_ACCOMP.cover)}.</>
+      : he ? <>שתי ידיים: הווייסינגים נספרים לסולו פסנתר כשכל אקורד מקבל אחד: {got(a.cover)}היעד {pct(LH_ACCOMP.cover)}.</> : <>Both hands: the voicings count for solo piano when every chord gets one: {got(a.cover)}aim {pct(LH_ACCOMP.cover)}.</>;
+  return line
+    ? he ? <>שתי ידיים: קו הבס נספר לסולו פסנתר עם צליל אקורד או צליל גישה בפעמות 1 ו־3: {got(a.fit)}היעד {pct(LH_ACCOMP.fit)}.</> : <>Both hands: the bass line counts for solo piano with a chord tone or an approach on beats 1 and 3: {got(a.fit)}aim {pct(LH_ACCOMP.fit)}.</>
+    : he ? <>שתי ידיים: הווייסינגים נספרים לסולו פסנתר כשכל אחד מתאים לאקורד (בסולם, עם הטרצה או הספטימה): {got(a.fit)}היעד {pct(LH_ACCOMP.fit)}.</> : <>Both hands: the voicings count for solo piano when each fits its chord (in the scale, with its 3rd or 7th): {got(a.fit)}aim {pct(LH_ACCOMP.fit)}.</>;
+}
+
+/** The legend of the colours on screen (every set of marks has one). */
+export function TxLegend({ t, mode, lang }: { t: Transcript; mode: TranscriptMode; lang: Lang }) {
+  if (mode === 'open')
+    return (
+      <Legend
+        lang={lang}
+        items={[
+          { mark: <TxHead c="in" />, label: tx('ct', lang), id: 'ct' },
+          { mark: <TxHead c="ink" />, label: tx('other', lang), id: 'ink' },
+        ]}
+        data-tx-legend="open"
+      />
+    );
+  const strict = t.pool !== 'scale';
+  const rh = [
+    {
+      mark: <TxHead c="in" />,
+      label: strict ? tx('ctIn', lang) : tx('in', lang),
+      id: 'in',
+    },
+    ...(!strict ? [{ mark: <TxApproach />, label: tx('appr', lang), id: 'appr' }] : []),
+    {
+      mark: <TxHead c="out" />,
+      label: tx('out', lang),
+      id: 'out',
+    },
+  ];
+  if (t.lh !== 'voicings') return <Legend lang={lang} items={rh} data-tx-legend="rh" />;
+  return (
+    <>
+      <Legend lang={lang} title={tx('rh', lang)} items={rh} data-tx-legend="rh" />
+      <Legend
+        lang={lang}
+        title={tx('lhT', lang)}
+        items={[
+          { mark: <TxFit ok />, label: tx('fits', lang), id: 'fit' },
+          { mark: <TxFit ok={false} />, label: tx('noFit', lang), id: 'nofit' },
+        ]}
+        data-tx-legend="lh"
+      />
+    </>
+  );
+}
+
+/** The counts under the sheet: by the rules / approaches / not (graded), chord tones / other (open). Never a lone zero. */
+export function TxCounts({ t, mode, lang }: { t: Transcript; mode: TranscriptMode; lang: Lang }) {
+  const c = t.counts;
+  const cell = (k: string, mk: ReactNode, n: number, label: string) => (
+    <div className="tx-n" key={k} data-tx-count={k}>
+      <b>
+        {mk}
+        {bd(n)}
+      </b>
+      <small>{label}</small>
+    </div>
+  );
+  const he = lang === 'he';
+  const cells =
+    mode === 'open'
+      ? [cell('ct', <TxHead c="in" />, c.in, he ? 'צלילי אקורד' : 'chord tones'), cell('ink', <TxHead c="ink" />, c.ink, he ? 'צלילים אחרים' : 'other notes')]
+      : [
+          cell('in', <TxHead c="in" />, c.in, t.pool !== 'scale' ? (he ? 'צלילי אקורד' : 'chord tones') : he ? 'לפי הכללים' : 'by the rules'),
+          ...(c.appr ? [cell('appr', <TxApproach />, c.appr, he ? 'גישה' : 'approach')] : []),
+          ...(c.out ? [cell('out', <TxHead c="out" />, c.out, he ? 'לא לפי הכללים' : 'not by the rules')] : []),
+        ];
+  return <div className="tx-counts">{cells}</div>;
+}
+
+/** One "Why?" line of a red note: the bar, the note and chord, what the rules wanted; fine jazz in general behind "Why?". */
+export function whyText(w: WhyLine, fifths: number, lang: Lang): { line: ReactNode; why?: ReactNode } {
+  const he = lang === 'he';
+  const n = bd(noteName(w.midi, fifths));
+  const ch = bd(w.sym);
+  const bar = he ? <>תיבה {bd(w.bar)}: </> : <>Bar {bd(w.bar)}: </>;
+  let line: ReactNode;
+  if (w.want.kind === 'ct')
+    line = he ? (
+      <>
+        {bar}
+        {n} על {ch} הוא לא צליל אקורד.
+      </>
+    ) : (
+      <>
+        {bar}
+        {n} over {ch} is not a chord tone.
+      </>
+    );
+  else if (w.want.kind === '37')
+    line = he ? (
+      <>
+        {bar}
+        {n} על {ch} הוא לא טרצה או ספטימה.
+      </>
+    ) : (
+      <>
+        {bar}
+        {n} over {ch} is not a 3rd or a 7th.
+      </>
+    );
+  else if (w.want.kind === 'has')
+    line = he ? (
+      <>
+        {bar}
+        {n} על {ch}; באקורד יש {bd(noteName(60 + w.want.pc, fifths))}.
+      </>
+    ) : (
+      <>
+        {bar}
+        {n} over {ch}; the chord has {bd(noteName(60 + w.want.pc, fifths))}.
+      </>
+    );
+  else {
+    const sc = scaleLabel(w.want.mode, w.want.root, fifths, lang);
+    const near = bd(noteName(60 + w.want.near, fifths));
+    line = sc ? (
+      he ? (
+        <>
+          {bar}
+          {n} על {ch}, מחוץ לסולם. הסולם כאן {bd(sc)}, עם {near}.
+        </>
+      ) : (
+        <>
+          {bar}
+          {n} over {ch}, outside the scale. The scale here is {bd(sc)} ({near}).
+        </>
+      )
+    ) : he ? (
+      <>
+        {bar}
+        {n} על {ch}, מחוץ לסולם.
+      </>
+    ) : (
+      <>
+        {bar}
+        {n} over {ch}, outside the scale.
+      </>
+    );
+  }
+  // one short line per note (the rule is named in the line); "Why?" holds only what jazz in general would say
+  const e = w.elsewhere;
+  const why = !e || (w.want.kind !== 'ct' && w.want.kind !== '37') ? undefined : e.kind === 'approach' ? (
+      he ? (
+        <>בג׳אז באופן כללי: צליל גישה טוב ל־{bd(noteName(e.to, fifths))}.</>
+      ) : (
+        <>In jazz in general: a good approach to {bd(noteName(e.to, fifths))}.</>
+      )
+    ) : he ? (
+      <>בג׳אז באופן כללי: צליל של הסולם.</>
+    ) : (
+      <>In jazz in general: a note of the scale.</>
+    );
+  return { line, why };
+}
+function WhyRow({ w, fifths, lang }: { w: WhyLine; fifths: number; lang: Lang }) {
+  const [open, setOpen] = useState(false);
+  const { line, why } = whyText(w, fifths, lang);
+  return (
+    <div className="tx-why" data-tx-why={w.bar}>
+      {w.hand === 'L' && w.want.kind === 'has' ? <TxFit ok={false} /> : <TxHead c="out" />}
+      <span>
+        {line}
+        {why && (
+          <>
+            {' '}
+            <Tap className="tx-whyx" onClick={() => setOpen((x) => !x)} aria-expanded={open} data-why="1">
+              {tx('why', lang)}
+            </Tap>
+            {open && <small>{why}</small>}
+          </>
+        )}
+      </span>
+    </div>
+  );
+}
+
+// ───────────────────────────── listen back ─────────────────────────────
+
+type PlayMode = 'band' | 'line' | 'loop';
+/** What a transcript is drawn over: the take's form (its chords and, for a graded take, its rules), the meter, the key
+ *  signature, and the band for Listen back (`band(beatS, b0)`: the band's events with beat `b0` at 0.06 s). */
+export interface TxSource {
+  g: StageGoal;
+  meter: number;
+  fifths: number;
+  band: (beatS: number, b0: number) => NoteEvent[];
+}
+/** A Drills / Repertoire improvisation take's source: its stage goal, its key, its own band. */
+export const txSourceOf = (d: Drill): TxSource => ({ g: d.goal.stage!, meter: d.meter || 4, fifths: fifthsOfSig(d.keySig), band: (beatS, b0) => backingEvents(d, beatS, true, (b) => (b - b0) * beatS) });
+/** The take played back: the notes as recorded (MIDI on the app's piano) and, by choice, the band — the playing bar reported. */
+function usePlayback(src: TxSource, notes: readonly CapturedNote[], bpm: number, meter: number) {
+  const [on, setOn] = useState(false);
+  const [bar, setBar] = useState<number | null>(null);
+  const ctl = useRef<AbortController | null>(null);
+  const raf = useRef(0);
+  useEffect(() => () => (ctl.current?.abort(), cancelAnimationFrame(raf.current)), []);
+  const stop = () => {
+    ctl.current?.abort();
+    cancelAnimationFrame(raf.current);
+    setOn(false);
+  };
+  const play = async (mode: PlayMode, from: number, to: number, total: number) => {
+    stop();
+    const c = new AbortController();
+    ctl.current = c;
+    const beatS = 60 / Math.max(1, bpm);
+    const b0 = (from - 1) * meter;
+    const b1 = to * meter;
+    const ev: NoteEvent[] = [];
+    if (mode !== 'line')
+      for (const e of src.band(beatS, b0)) if (e.start >= 0 && e.start < (b1 - b0) * beatS + 0.06) ev.push(e);
+    for (const n of notes)
+      if (n.beat >= b0 - 0.12 && n.beat < b1 - 0.12)
+        ev.push({
+          midi: n.midi,
+          start: 0.06 + Math.max(0, n.beat - b0) * beatS,
+          duration: Math.max(0.08, n.dur * beatS),
+          velocity: Math.max(0.25, Math.min(1, (n.vel ?? 80) / 127)),
+        });
+    setOn(true);
+    let t0: number | null = null;
+    const tick = () => {
+      raf.current = requestAnimationFrame(tick);
+      if (t0 === null) return;
+      const beat = b0 + (performance.now() - t0) / 1000 / beatS;
+      setBar(Math.min(total, Math.max(1, Math.floor(beat / meter) + 1)));
+    };
+    raf.current = requestAnimationFrame(tick);
+    try {
+      await piano.unlock();
+      await piano.play(ev, (b1 - b0) * beatS + 0.3, c.signal, (heard) => (t0 = heard + 60));
+    } catch {
+      /* stopped */
+    }
+    if (ctl.current === c) {
+      cancelAnimationFrame(raf.current);
+      if (mode === 'loop' && !c.signal.aborted) return void play(mode, from, to, total);
+      setOn(false);
+    }
+  };
+  return { on, bar, play, stop };
+}
+
+// ───────────────────────────── the result card ─────────────────────────────
+
+export interface TranscriptActions {
+  /** Interaction with the transcript (the coach run pauses its flow). */
+  onTouch?: () => void;
+  /** Send the selected bars to Encore; returns what was saved (the confirmation sheet). */
+  onSend?: (sel: [number, number], notes: readonly CapturedNote[], bpm: number) => SentPhrase | null;
+}
+export interface SentPhrase {
+  id: string;
+  chords: string[];
+  key: number;
+  keepsOut: { bar: number; midi: number }[];
+  twoHands: boolean;
+  onKeys: (all: boolean) => void;
+  onFix: () => void;
+  onNow: () => void;
+}
+
+/**
+ * The take's line written out after the take: the lead sheet (a page at a time, turned sideways or from the bar map), the
+ * map, the legend, the counts and the red notes' "Why?" lines; Select bars → Send to Encore; Listen back. `mode`
+ * 'graded' (a Drills or Repertoire take: its rules' two colours) or 'open' (Play-along: chord tones green, the rest ink).
+ */
+export function TakeTranscript({
+  src,
+  notes,
+  bpm,
+  lang,
+  mode = 'graded',
+  actions = {},
+  start,
+  credit = null,
+}: {
+  src: TxSource;
+  notes: readonly CapturedNote[];
+  bpm: number;
+  lang: Lang;
+  mode?: 'graded' | 'open';
+  actions?: TranscriptActions;
+  /** Dev gallery: open on Listen back, or on a selection (and its confirmation). */ start?: { listenAt: number } | { sel: [number, number]; saved?: boolean };
+  /** SPEC-IMPROV-FOLD §14.4: what a take with both hands counted for (txCredit of the take). */
+  credit?: TxCredit | null;
+}) {
+  const { g, meter, fifths } = src;
+  const t = useMemo(() => transcriptOf(g, notes, { meter, fifths, mode }), [g, notes, meter, fifths, mode]);
+  const wide = useWide();
+  const grand = t.lh !== 'none';
+  const shape = pageShape(wide, grand, false);
+  const firstRed = Math.min(t.outBars[0] ?? t.bars, t.lhBadBars[0] ?? t.bars, t.bars) - 1;
+  const startSel = start && 'sel' in start ? start.sel : null;
+  const demoNow = start && 'listenAt' in start ? start.listenAt : null;
+  const [page, setPage] = useState(() => Math.floor((startSel ? startSel[0] - 1 : demoNow ? demoNow - 1 : firstRed) / shape.per) * shape.per);
+  const [sel, setSel] = useState<[number, number] | null>(startSel);
+  const [selecting, setSelecting] = useState(!!startSel);
+  const [listen, setListen] = useState(!!demoNow);
+  const [pmode, setPmode] = useState<PlayMode>('band');
+  const [sent, setSent] = useState<SentPhrase | null>(() =>
+    startSel && start && 'saved' in start && start.saved ? (actions.onSend?.(startSel, notes, bpm) ?? null) : null,
+  );
+  const [all12, setAll12] = useState(true);
+  const pb = usePlayback(src, notes, bpm, meter);
+  const he = lang === 'he';
+  const per = shape.per;
+  const pageOf = (bar: number) => Math.floor((bar - 1) / per) * per;
+  useEffect(() => {
+    if (pb.on && pb.bar !== null && pageOf(pb.bar) !== page) setPage(pageOf(pb.bar));
+  }, [pb.bar]); // eslint-disable-line react-hooks/exhaustive-deps
+  const vis: [number, number] = [page + 1, Math.min(t.bars, page + per)];
+  const allShown = per >= t.bars;
+  const nowBar = pb.bar ?? demoNow ?? vis[0];
+  const chorusOf = (b: number) => Math.min(g.choruses, Math.floor(((b - 1) * meter) / Math.max(1, g.chorusBeats)) + 1);
+  const touch = () => actions.onTouch?.();
+  const turn = (d: number) => setPage((p) => Math.max(0, Math.min(Math.floor((t.bars - 1) / per) * per, p + d * per)));
+  const sx = useRef<number | null>(null);
+  const tapBar = (b: number) => {
+    touch();
+    if (selecting) {
+      setSel((s) => (!s ? [b, b] : s[0] === s[1] && s[0] !== b ? [Math.min(s[0], b), Math.max(s[0], b)] : [b, b]));
+      return;
+    }
+    if (listen && pb.on) return void pb.play(pmode, b, pmode === 'loop' && sel ? Math.max(...sel) : t.bars, t.bars);
+    setPage(pageOf(b));
+  };
+  const dragTo = (b: number) =>
+    setSel((s) => (!s ? [b, b] : Math.abs(b - s[0]) <= Math.abs(b - s[1]) ? [Math.min(b, s[1]), Math.max(b, s[1])] : [Math.min(s[0], b), Math.max(s[0], b)]));
+  const why = t.why.filter((w) => w.bar >= vis[0] && w.bar <= vis[1]).slice(0, 2);
+  const pct = t.counts.notes ? Math.round((t.counts.in / t.counts.notes) * 100) : 0;
+  const fit = t.voicings.filter((v) => v.fits).length;
+  const lhWhy = t.lh === 'voicings' ? t.why.filter((w) => w.hand === 'L') : [];
+  const sheet = (
+    <div
+      className="tx-swipe"
+      onPointerDown={(e) => (sx.current = e.clientX)}
+      onPointerUp={(e) => {
+        if (sx.current !== null && Math.abs(e.clientX - sx.current) > 48) turn(e.clientX < sx.current ? 1 : -1);
+        sx.current = null;
+      }}
+    >
+      <LeadSheet t={t} from={page} count={per} line={shape.line} lang={lang} sel={sel} now={listen ? (pb.on ? pb.bar : demoNow) : null} onBar={tapBar} />
+    </div>
+  );
+  return (
+    <div className="tx-wrap" data-tx-mode={mode} data-tx-bars={t.bars} data-tx-lh={t.lh}>
+      <section className="tx-card k-card" data-tx-card="1">
+        <h4 className="tx-h">
+          <span>{tx('yourLine', lang)}</span>
+          <small>
+            {he ? 'תיבות' : 'bars'} {bd(range(vis[0], vis[1]))}
+            {t.swing ? ` · ${tx('swing', lang)}` : ''}
+          </small>
+        </h4>
+        {grand && (
+          <div className="tx-hand" data-tx-hand="R">
+            <span>{tx('rhLine', lang)}</span>
+            {mode === 'graded' && <span>{he ? <>{bd(`${pct}%`)} לפי הכללים</> : <>{bd(`${pct}%`)} in the rules</>}</span>}
+          </div>
+        )}
+        {sheet}
+        {grand && (
+          <div className="tx-hand" data-tx-hand="L">
+            <span>{t.lh === 'voicings' ? tx('lhVoicings', lang) : tx('lhLine', lang)}</span>
+            {mode === 'graded' && t.lh === 'voicings' && (
+              <span>
+                {he ? (
+                  <>
+                    {bd(fit)} מתוך {bd(t.voicings.length)} מתאימים
+                  </>
+                ) : (
+                  <>
+                    {bd(fit)} of {bd(t.voicings.length)} fit
+                  </>
+                )}
+              </span>
+            )}
+          </div>
+        )}
+        {!allShown && (
+          <>
+            <div className="tx-hint">
+              <span>
+                <Icon k="swap" size={14} />
+                {tx('swipe', lang)}
+              </span>
+              {!listen && !selecting && actions.onSend && (
+                <Tap className="tx-sel-go" onClick={() => (touch(), setSelecting(true))} data-tx-select="1">
+                  {tx('tapSel', lang)}
+                </Tap>
+              )}
+            </div>
+            <BarMap
+              t={t}
+              vis={vis}
+              sel={sel}
+              now={listen ? (pb.on ? pb.bar : demoNow) : null}
+              lang={lang}
+              onBar={tapBar}
+              onDrag={selecting ? dragTo : undefined}
+              mode={mode}
+            />
+            <div className="tx-mapleg">
+              {mode === 'graded' && t.outBars.length > 0 && (
+                <span>
+                  <i className="tx-o" aria-hidden="true" />
+                  {tx('mapOut', lang)}
+                </span>
+              )}
+              {mode === 'graded' && t.lhBadBars.length > 0 && (
+                <span>
+                  <i className="tx-d" aria-hidden="true" />
+                  {tx('mapLh', lang)}
+                </span>
+              )}
+              <span>
+                <i className="tx-v" aria-hidden="true">
+                  <i />
+                </i>
+                {tx('onScreen', lang)}
+              </span>
+            </div>
+          </>
+        )}
+        {allShown && !listen && !selecting && actions.onSend && (
+          <div className="tx-hint">
+            <span />
+            <Tap className="tx-sel-go" onClick={() => (touch(), setSelecting(true))} data-tx-select="1">
+              {tx('tapSel', lang)}
+            </Tap>
+          </div>
+        )}
+        {!wide && <TxLegend t={t} mode={mode} lang={lang} />}
+      </section>
+      {mode === 'open' && (
+        <p className="tx-note tx-open-note" data-tx-open-note="1">
+          <Icon k="tip" size={16} />
+          {tx('open', lang)}
+        </p>
+      )}
+      {listen && (
+        <section className="tx-card k-card tx-trans" data-tx-listen={pb.on ? 'on' : 'off'}>
+          <div className="tx-trow">
+            <Button
+              variant="primary"
+              size="sm"
+              icon={<Icon k={pb.on ? 'pause' : 'play'} size={16} />}
+              aria-label={pb.on ? tx('pause', lang) : tx('play', lang)}
+              onClick={() =>
+                pb.on
+                  ? pb.stop()
+                  : void pb.play(pmode, pmode === 'loop' && sel ? Math.min(...sel) : vis[0], pmode === 'loop' && sel ? Math.max(...sel) : t.bars, t.bars)
+              }
+              data-tx-play="1"
+            />
+            <span className="tx-tpos">
+              <b>
+                {he ? (
+                  <>
+                    תיבה {bd(nowBar)} מתוך {bd(t.bars)}
+                  </>
+                ) : (
+                  <>
+                    Bar {bd(nowBar)} of {bd(t.bars)}
+                  </>
+                )}
+              </b>
+              <small>
+                {he ? (
+                  <>
+                    סבב {bd(chorusOf(nowBar))} מתוך {bd(g.choruses)}
+                  </>
+                ) : (
+                  <>
+                    Chorus {bd(chorusOf(nowBar))} of {bd(g.choruses)}
+                  </>
+                )}{' '}
+                · {pmode === 'line' ? (he ? 'רק הליין שלכם' : 'your line only') : he ? 'הטייק שלכם עם הלהקה' : 'your take with the band'}
+              </small>
+            </span>
+            <span className="tx-tempo">{bd(`♩ ${Math.round(bpm)}`)}</span>
+          </div>
+          <div className="tx-pbar" aria-hidden="true">
+            <i
+              style={{
+                width: `${Math.round(((nowBar - 1) / Math.max(1, t.bars)) * 100)}%`,
+              }}
+            />
+          </div>
+          <Segmented<PlayMode>
+            size="sm"
+            value={pmode}
+            onChange={(v) => (setPmode(v), pb.on && pb.stop())}
+            label={tx('listen', lang)}
+            options={[
+              { id: 'band', label: tx('withBand', lang) },
+              { id: 'line', label: tx('lineOnly', lang) },
+              { id: 'loop', label: tx('loopSel', lang), disabled: !sel },
+            ]}
+            data-tx-pmode={pmode}
+          />
+          <p className="tx-small">{tx('followHint', lang)}</p>
+        </section>
+      )}
+      {!listen && mode === 'open' && <TxCounts t={t} mode={mode} lang={lang} />}
+      {!listen && mode === 'graded' && (!grand || wide) && <TxCounts t={t} mode={mode} lang={lang} />}
+      {!listen &&
+        !selecting &&
+        mode === 'graded' &&
+        (t.lh === 'voicings' ? lhWhy.slice(0, 2) : why).map((w) => <WhyRow key={`${w.bar}:${w.ni}`} w={w} fifths={fifths} lang={lang} />)}
+      {!listen && !selecting && mode === 'graded' && credit && (twoHandTake(t) || credit.ok) && (
+        <p className="tx-note" data-tx-credit={credit.ok ? 'both' : credit.acc ? `acc-${credit.acc.worst ?? 'none'}` : 'written'}>
+          <Icon k="pads" size={16} />
+          <span>{credit.ok ? tx('both', lang) : credit.acc ? <AccLine a={credit.acc} lang={lang} /> : tx('bothWritten', lang)}</span>
+        </p>
+      )}
+      {wide && (
+        <section className="tx-card k-card" data-tx-legend-card="1">
+          <TxLegend t={t} mode={mode} lang={lang} />
+        </section>
+      )}
+      {selecting ? (
+        <>
+          <div className="tx-selbar" data-tx-selbar={sel ? `${sel[0]}-${sel[1]}` : ''}>
+            <span>
+              <b>{sel ? he ? <>נבחרו תיבות {bd(range(sel[0], sel[1]))}</> : <>Bars {bd(range(sel[0], sel[1]))} selected</> : tx('tapSel', lang)}</b>
+              <small>{tx('dragH', lang)}</small>
+            </span>
+            <Button variant="ghost" size="sm" onClick={() => (setSelecting(false), setSel(null))} data-tx-cancel="1">
+              {tx('cancel', lang)}
+            </Button>
+          </div>
+          <Button
+            variant="primary"
+            block
+            icon={<LineIcon k="encore" size={18} />}
+            disabled={!sel}
+            onClick={() => sel && setSent(actions.onSend?.(sel, notes, bpm) ?? null)}
+            data-tx-send="1"
+          >
+            {tx('send', lang)}
+          </Button>
+        </>
+      ) : (
+        <div className="tx-acts">
+          {actions.onSend && (
+            <Button size="md" onClick={() => (touch(), setSelecting(true), setListen(false), pb.stop())} data-tx-select-btn="1">
+              {tx('select', lang)}
+            </Button>
+          )}
+          <Button
+            size="md"
+            icon={<Icon k={listen ? 'close' : 'play'} size={16} />}
+            onClick={() => (touch(), listen ? (pb.stop(), setListen(false)) : setListen(true))}
+            data-tx-listen-btn="1"
+          >
+            {listen ? (he ? 'סגירה' : 'Close') : tx('listen', lang)}
+          </Button>
+        </div>
+      )}
+      {sent && sel && (
+        <Sheet
+          lang={lang}
+          title={tx('saved', lang)}
+          onClose={() => (setSent(null), setSelecting(false), setSel(null))}
+          data-tx-saved={sent.id}
+          actions={
+            <>
+              <Button onClick={sent.onFix} data-tx-fix="1">
+                {tx('fix', lang)}
+              </Button>
+              <Button variant="primary" icon={<Icon k="play" size={16} />} onClick={sent.onNow} data-tx-now="1">
+                {tx('now', lang)}
+              </Button>
+            </>
+          }
+        >
+          <p className="tx-small">{tx('savedSub', lang)}</p>
+          <LeadSheet
+            t={{
+              ...t,
+              colour: t.colour.map((c, i) => (t.piece.notes[i].hand === 'R' ? c : 'ink')),
+              voicings: [],
+            }}
+            from={Math.min(...sel) - 1}
+            count={Math.min(2, Math.abs(sel[1] - sel[0]) + 1)}
+            line={2}
+            lang={lang}
+          />
+          <dl className="tx-kv">
+            <dt>{tx('name', lang)}</dt>
+            <dd>
+              {tx('myLine', lang)} ·{' '}
+              {sent.chords.map((c, k) => (
+                <span key={k}>
+                  {k > 0 ? ' ' : ''}
+                  {bd(c)}
+                </span>
+              ))}
+            </dd>
+            <dt>{tx('barsK', lang)}</dt>
+            <dd>
+              {he ? <>{bd(range(Math.min(...sel), Math.max(...sel)))} מהטייק</> : <>{range(Math.min(...sel), Math.max(...sel))} of the take</>} ·{' '}
+              {bd(`♩ ${Math.round(bpm)}`)}
+            </dd>
+            <dt>{tx('savedK', lang)}</dt>
+            <dd>
+              {he ? 'כפי שניגנתם' : 'as played'}
+              {sent.twoHands ? (he ? ', עם הווייסינגים של יד שמאל' : ', with the left-hand voicings') : ''}
+              {sent.keepsOut[0] ? (
+                he ? (
+                  <>
+                    ; ה־{bd(noteName(sent.keepsOut[0].midi, fifths))} בתיבה {bd(sent.keepsOut[0].bar)} נשאר
+                  </>
+                ) : (
+                  <>
+                    ; the {bd(noteName(sent.keepsOut[0].midi, fifths))} in bar {sent.keepsOut[0].bar} is kept
+                  </>
+                )
+              ) : (
+                ''
+              )}
+            </dd>
+          </dl>
+          <Toggle checked={all12} onChange={(v) => (setAll12(v), sent.onKeys(v))} label={tx('keys12', lang)} hint={tx('keys12h', lang)} data-tx-keys="1" />
+          <Tap className="tx-back" onClick={() => (setSent(null), setSelecting(false), setSel(null))} data-tx-back="1">
+            {tx('backTake', lang)}
+          </Tap>
+        </Sheet>
+      )}
+    </div>
+  );
+}
+
+// ───────────────────────────── during the take ─────────────────────────────
+
+/** The chord table as a secondary strip: the form's chords, the bar being played lit. */
+export function ChordStrip({ chart, now }: { chart: readonly string[]; now: number | null }) {
+  return (
+    <div className="tx-chords" dir="ltr" aria-hidden="true">
+      {chart.map((c, k) => (
+        <span key={k} className={now === k + 1 ? 'now' : now !== null && k + 1 < now ? 'past' : ''}>
+          {c}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * During the take (frame "live"): the lead sheet is the screen — the line written on it in ink as it is played, the page
+ * turning by itself, a small "Colours while playing" switch (off by default), the chord table as a strip under it.
+ * `heard`: the notes heard so far (beats on the form, swing already straightened); `beat`: the take's beat (−1 idle).
+ */
+export function LiveLeadSheet({
+  drill,
+  heard,
+  beat,
+  lang,
+  colours,
+  onColours,
+}: {
+  drill: Drill;
+  heard: readonly { beat: number; midi: number; dur?: number }[] | null;
+  beat: number;
+  lang: Lang;
+  colours: boolean;
+  onColours: (on: boolean) => void;
+}) {
+  const g = drill.goal.stage!;
+  const meter = drill.meter || 4;
+  const fifths = fifthsOfSig(drill.keySig);
+  const notes = useMemo(
+    () =>
+      classifyNotes(
+        { ...g, feel: 'straight' },
+        (heard ?? []).map((n) => ({
+          beat: n.beat,
+          dur: n.dur ?? 0.5,
+          midi: n.midi,
+        })),
+      ),
+    [g, heard],
+  );
+  const t = useMemo(
+    () =>
+      transcriptOf({ ...g, feel: 'straight' }, notes, {
+        meter,
+        fifths,
+        mode: 'live',
+        colours,
+      }),
+    [g, notes, meter, fifths, colours],
+  );
+  const wide = useWide();
+  const shape = pageShape(wide, false, true);
+  const bar = beat >= 0 ? Math.min(t.bars, Math.floor(beat / meter) + 1) : 1;
+  const from = Math.floor((bar - 1) / shape.per) * shape.per;
+  return (
+    <div className="tx-live" data-tx-live={bar}>
+      <section className="tx-card k-card">
+        <h4 className="tx-h">
+          <span>{tx('sheet', lang)}</span>
+          <small>{tx('written', lang)}</small>
+        </h4>
+        <LeadSheet t={t} from={from} count={shape.per} line={shape.line} lang={lang} cursor={beat >= 0 ? beat : null} />
+        <div className="tx-hint">
+          <span>{tx('turns', lang)}</span>
+          <Toggle checked={colours} onChange={onColours} label={tx('colours', lang)} data-tx-colours={colours ? 'on' : 'off'} />
+        </div>
+      </section>
+      {drill.chart?.length ? <ChordStrip chart={drill.chart.slice(0, t.bars)} now={beat >= 0 ? bar : null} /> : null}
+    </div>
+  );
+}
+
+export { selectionBeats };

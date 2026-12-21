@@ -116,8 +116,7 @@
 :root:root :is(.c2-today, .c2-week) :is(.taster-card, .st-news, .today-cards, .st-more, .assigned-card) .btn.primary { background: var(--card); color: var(--ink) !important; border: 1px solid var(--line); box-shadow: none; }
 :root:root .c2-today .find-level-btn { color: var(--c2-acc); }
 
-.c2-gate-acts { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 8px; }
-.c2-gate-acts .c2-btn { margin-top: 0; }
+.c2-gate-acts { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); margin-top: var(--space-4); }
 :root:root:root .c2-today svg.ico-play path { fill: currentColor !important; stroke: none !important; }
 :root:root:root .c2-today svg.ico-play .pe { display: none; }
 /* Tablet and computer: the side menu is the nav (desktop.css hides the tab bar there; the c2 nav keeps that). */
@@ -133,8 +132,6 @@
 :root:root:root .c2-drills .practice-view { display: flex; background: var(--c2-soft); border: 0; border-radius: 12px; padding: 4px; gap: 4px; margin: 0 0 12px; box-shadow: none; }
 :root:root:root .c2-drills .practice-view button { flex: 1; border: 0; background: none; border-radius: 9px; padding: 9px; font: 500 0.9375rem var(--font); color: var(--ink-dim); min-height: 40px; box-shadow: none; }
 :root:root:root .c2-drills .practice-view button.on, :root:root:root .c2-drills .practice-view button[aria-checked='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
-:root:root:root .c2-drills .drill-topics .chip { background: var(--card); border: 1px solid var(--line); color: var(--ink-dim); box-shadow: none; font-weight: 500; }
-:root:root:root .c2-drills .drill-topics .chip.on { background: var(--c2-soft); border-color: transparent; color: var(--c2-acc); }
 :root:root:root .c2-drills .drill-topic { margin: 0; }
 /* SPEC-ETUDES §8: the Track and Topic chip rows each open with a small label above them (the section-header type), so the
    two "All" chips are told apart; above, not beside, so four track chips keep one line at 390 px in every language */
@@ -195,8 +192,8 @@
 .tt-legend dd { margin: 0; flex: 1; min-width: 0; }
 /* Levels on Drills by topic (docs/mock-drills-levels.html, owner 2026-12-18): the level on the area chips and headings
    (lighter than the name), the sub-area pill, the start line, the "Now" tag, the step list's bands */
-:root:root:root .c2-drills .drill-topics .chip .tt-cl { font-weight: 400; color: var(--ink-dim); }
-:root:root:root .c2-drills .drill-topics .chip.on .tt-cl { color: var(--c2-acc); }
+.k-chip .tt-cl { font-weight: var(--fw-regular); color: var(--ink-dim); }
+.k-chip.on .tt-cl { color: var(--c2-acc); }
 :root:root:root .c2-drills .c2-gt .tt-gl { font-weight: 400; }
 :root:root:root .c2-drills > .lb-card { margin: 0 0 4px; }
 .tt-lvp { font-size: 0.78rem; font-weight: 600; color: var(--c2-acc); background: var(--c2-soft); border-radius: 999px; padding: 1px 9px; white-space: nowrap; line-height: 1.4; }

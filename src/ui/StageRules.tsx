@@ -18,7 +18,8 @@ import { StageConstraintEntry } from './StageConstraintChips';
 import { conFits, conById, pickableRules, stageConstraint, type ConId } from '../engine/drills/variationAxes';
 import type { Drill } from '../engine/drills/types';
 import type { ChartVerdict } from './TakeLine';
-import { LineScore } from './ScoreView';
+import { LineScore, ScoreView } from './ScoreView';
+import type { Piece } from '../engine/piece/score';
 import { piano } from './services';
 import { ruleExample } from '../engine/improv/ruleExample';
 
@@ -74,6 +75,18 @@ function staffOf(notes: readonly { beat: number; dur: number; midi: number }[]):
   if (at < 8 - 1e-6) item(71, 8 - at, true);
   return out;
 }
+/** SPEC-IMPROV-FOLD §14: a both-hands example on a grand staff — each onset's lower note the left hand's. */
+function handsPiece(notes: readonly { beat: number; dur: number; midi: number }[]): Piece {
+  const lowAt = new Map<number, number>();
+  for (const n of notes) lowAt.set(n.beat, Math.min(lowAt.get(n.beat) ?? 999, n.midi));
+  return {
+    title: '',
+    source: 'midi',
+    fifths: 0,
+    bars: [0, 1].map((b) => ({ number: String(b + 1), start: b * 4, beats: 4, sig: [4, 4] as [number, number] })),
+    notes: [...notes].sort((a, b) => a.beat - b.beat || a.midi - b.midi).map((n) => ({ midi: n.midi, start: n.beat, dur: n.dur, bar: Math.floor(n.beat / 4 + 1e-6), hand: n.midi === lowAt.get(n.beat) ? ('L' as const) : ('R' as const) })),
+  };
+}
 /** A rule's two-bar example (owner 2026-12-20): made by the app's generator in another key, kept only when the rule's
  *  own checker passes it; the chords above (each its own isolate), the line on a staff, and Listen (line and chords). */
 export function RuleExamplePanel({ card, takeKey, lang, every }: { card: string; takeKey: number; lang: Lang; every?: number | 'chord' }) {
@@ -82,12 +95,15 @@ export function RuleExamplePanel({ card, takeKey, lang, every }: { card: string;
   const [playing, setPlaying] = useState(false);
   if (!ex) return null;
   const single = new Set(ex.notes.map((n) => n.beat)).size === ex.notes.length;
+  // §14: the left hand's line on the bass clef; the line in both hands on a grand staff
+  const low = ex.notes.every((n) => n.midi < 60);
+  const pairs = !single && ex.notes.length === 2 * new Set(ex.notes.map((n) => n.beat)).size && /^hands-/.test(card);
   const listen = () => {
     if (playing) return ab.current?.abort();
     const a = new AbortController();
     ab.current = a;
     const sec = 60 / ex.bpm;
-    const comp = ex.spans.flatMap((sp) => sp.iv.slice(1).map((iv) => ({ midi: 48 + ((sp.root + iv) % 12), start: sp.at * sec, duration: sp.beats * sec * 0.9, velocity: 0.35 })));
+    const comp = ex.spans.flatMap((sp) => sp.iv.slice(1).map((iv) => ({ midi: (low ? 60 : 48) + ((sp.root + iv) % 12), start: sp.at * sec, duration: sp.beats * sec * 0.9, velocity: 0.35 })));
     const line = ex.notes.map((n) => ({ midi: n.midi, start: n.beat * sec, duration: n.dur * sec * 0.95, velocity: 0.7 }));
     setPlaying(true);
     void piano
@@ -101,7 +117,8 @@ export function RuleExamplePanel({ card, takeKey, lang, every }: { card: string;
       <small className="round-rules-label">
         {RULE_TX.exampleOf[lang]}: <bdi dir="ltr">{ex.chart[0]}</bdi> · <bdi dir="ltr">{ex.chart[1]}</bdi>
       </small>
-      {single && <LineScore line={staffOf(ex.notes)} lang={lang} spacing={28} />}
+      {single && <LineScore line={{ ...staffOf(ex.notes), ...(low ? { clef: 'bass' as const } : {}) }} lang={lang} spacing={28} />}
+      {pairs && <ScoreView piece={handsPiece(ex.notes)} grand look="card" timeSig={false} barsPerLine={2} units={Math.max(220, 90 + new Set(ex.notes.map((n) => n.beat)).size * 28) / 2} lang={lang} />}
       <Button size="sm" variant="tonal" onClick={listen} data-rule-example-play="1">
         {playing ? RULE_TX.stop[lang] : RULE_TX.listen[lang]}
       </Button>

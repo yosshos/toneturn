@@ -164,7 +164,7 @@ for (const lang of ['he', 'en'] as const)
       // the score opens in the piece coach; Back returns to My song
       await row.click();
       await expect(page.locator('[data-piece-practice]')).toBeVisible({ timeout: 30_000 });
-      await page.locator('.screen-head .icon-btn').first().click();
+      await page.locator('.screen-head :is(.icon-btn, .k-ib)').first().click();
       await expect(row).toBeVisible({ timeout: 30_000 });
       // Pieces: the library and the way to My song; the import is not listed twice
       await page.goto(`/?lang=${lang}#/repertoire/score`);

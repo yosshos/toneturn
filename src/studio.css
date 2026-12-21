@@ -85,9 +85,6 @@
 :root:root .enc-map th.k { font-family: var(--font); font-weight: 650; } /* encore.css */
 :root:root .enc-key { font-family: var(--font); font-weight: 650; } /* encore.css */
 :root:root .enc-yours-h { font-family: var(--font); font-weight: 650; } /* encore.css */
-:root:root .take-review .tr-verdict { font-family: var(--font); font-weight: 650; } /* feedback.css */
-:root:root .tr-chips b { font-family: var(--font); font-weight: 650; } /* feedback.css */
-:root:root .loop-bar b { font-family: var(--font); font-weight: 650; } /* feedback.css */
 :root:root .pocket .pm-lead { font-family: var(--font); font-weight: 650; } /* feedback.css */
 :root:root .cc-chord { font-family: var(--font); font-weight: 650; } /* feedback.css */
 :root:root .rh-sheet-head h2 bdi { font-family: var(--font); font-weight: 650; } /* feedback.css */
@@ -278,26 +275,12 @@
   background: color-mix(in srgb, var(--st-tonal) 70%, transparent);
 }
 /* the exercise's small round controls (Repeat / Skip / Hint / Refresh): tonal pills */
-:root:root main.lesson .controls .ctl-btn,
-:root:root .ctl-btn {
-  border: 0;
-  background: var(--st-tonal);
-  color: var(--st-tonal-ink);
-  box-shadow: none;
-  font-weight: 600;
-}
 /* buttons that used a dashed border: solid and quiet now */
 :root:root .course-add {
   border: 0;
   background: var(--st-tonal);
   color: var(--st-tonal-ink);
   font-weight: 600;
-}
-:root:root .term-chip {
-  border: 0;
-  background: var(--st-tonal);
-  color: var(--st-tonal-ink);
-  opacity: 1;
 }
 :root:root .gd-chip:disabled {
   border: 1px solid var(--line);
@@ -347,8 +330,8 @@
   font-weight: 500;
   box-shadow: none;
 }
-:root:root :is(.chip.on, button.chip.on, .chip[aria-pressed='true'], .chip[aria-selected='true'], .drill-inst .chip.on, .drill-opts .chip.on, .slot-row .chip.on, .intake-chips .chip.on, .tf-topics .chip.on, .panel-screen.settings .chip.on, .enc-screen .ch.on, .tier-chip.on),
-:root:root:root[data-theme] :is(.chip.on, button.chip.on, .chip[aria-pressed='true'], .chip[aria-selected='true'], .drill-inst .chip.on, .drill-opts .chip.on, .slot-row .chip.on, .intake-chips .chip.on, .tf-topics .chip.on, .panel-screen.settings .chip.on) {
+:root:root :is(.chip.on, button.chip.on, .chip[aria-pressed='true'], .chip[aria-selected='true'], .drill-opts .chip.on, .slot-row .chip.on, .intake-chips .chip.on, .tf-topics .chip.on, .panel-screen.settings .chip.on, .enc-screen .ch.on, .tier-chip.on),
+:root:root:root[data-theme] :is(.chip.on, button.chip.on, .chip[aria-pressed='true'], .chip[aria-selected='true'], .drill-opts .chip.on, .slot-row .chip.on, .intake-chips .chip.on, .tf-topics .chip.on, .panel-screen.settings .chip.on) {
   background: var(--st-tonal);
   color: var(--st-tonal-ink);
   border-color: transparent;
@@ -782,27 +765,6 @@
 }
 
 /* ================================================================ exercises: answer tiles, keyboard, feedback */
-:root:root .answer {
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--card);
-  box-shadow: var(--shadow-s);
-}
-:root:root .answer:active:not(:disabled) {
-  transform: scale(0.98);
-  box-shadow: var(--st-press);
-}
-:root:root .answer b {
-  font-weight: 600;
-}
-:root:root .answer.is-right {
-  border: 1.5px solid var(--ok);
-  box-shadow: none;
-}
-:root:root .answer.is-wrong {
-  border: 1.5px solid var(--bad);
-  box-shadow: none;
-}
 :root:root .keyboard {
   box-shadow: var(--shadow-s);
 }
@@ -811,9 +773,6 @@
 }
 :root:root .orb {
   border-width: 2px;
-}
-:root:root .rounds .pill {
-  border-width: 1px;
 }
 :root:root .feedback:is(.correct, .correct-retry, .retry, .reveal) {
   border: 0;

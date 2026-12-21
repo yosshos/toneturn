@@ -64,7 +64,7 @@ test('the technique screen runs today’s plan: "part of today’s workout", mar
   // the key of the week's page says so too
   await page.locator('.key-card.week').click();
   await expect(page.locator('[data-kp-today]')).toBeVisible();
-  await page.locator('.screen-head .icon-btn').first().click();
+  await page.locator('.screen-head :is(.icon-btn, .k-ib)').first().click();
   await run.click();
   await expect(page.locator('[data-coach-intro]')).toBeVisible({ timeout: 20_000 });
 });

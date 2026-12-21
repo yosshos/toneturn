@@ -27,7 +27,7 @@ const rep = (ps: number[], k: number) => Array.from({ length: k }, () => ps).fla
 describe('S7: the new constraints, kept / broken / unscored', () => {
   it('every new constraint has its rule card, en / he names, and a min', () => {
     const fresh = CONSTRAINTS.filter((c) => c.min !== undefined);
-    expect(fresh.map((c) => c.id).sort()).toEqual(['dyn-accent-off', 'dyn-cresc', 'dyn-f', 'dyn-p', 'one-note', 'pool-37', 'pool-three', 'pool-ct', 'reg-low', 'reg-octave', 'reg-switch', 'reg-top', 'reg-wide', 'seq-chords', 'space-call', 'space-rest', 'target-3', 'tf-ahead', 'tf-behind', 'tf-centre'].sort());
+    expect(fresh.map((c) => c.id).sort()).toEqual(['dyn-accent-off', 'dyn-cresc', 'dyn-f', 'dyn-p', 'one-note', 'pool-37', 'pool-three', 'pool-ct', 'reg-low', 'reg-octave', 'reg-switch', 'reg-top', 'reg-wide', 'seq-chords', 'space-call', 'space-rest', 'target-3', 'tf-ahead', 'tf-behind', 'tf-centre', 'lh-line', 'hands-8ve', 'hands-6th', 'hands-10th'].sort());
     for (const c of fresh) {
       const card = RULE_CARDS[c.card];
       expect(card, c.id).toBeDefined();

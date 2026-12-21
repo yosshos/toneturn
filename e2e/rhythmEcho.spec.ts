@@ -49,17 +49,17 @@ test('Ear course Rhythm 1: the first heard bar is picked by tapping, the second 
   });
 
   // The first heard bar: pick the written one of four, by tapping — no syllables anywhere.
-  await expect(page.locator('.answer.rhythm-opt')).toHaveCount(4, { timeout: 180_000 });
+  await expect(page.locator('.k-tile.rhythm-opt')).toHaveCount(4, { timeout: 180_000 });
   await expect(page.locator('body')).not.toContainText(/טי-טי|ti-ti/);
   await page.screenshot({ path: 'docs/fresh-shots/ear-choose-he.png' });
   // The second: played back.
   for (let i = 0; i < 240 && !(await page.locator('.read-prompt[data-by-ear="1"]').isVisible()); i++) {
     if (await page.locator('[data-continue]').isVisible()) await page.locator('[data-continue]').click().catch(() => {});
-    else if (await page.locator('.answer.rhythm-opt:not([disabled])').first().isVisible()) await page.locator('.answer.rhythm-opt').first().click().catch(() => {});
+    else if (await page.locator('.k-tile.rhythm-opt:not([disabled])').first().isVisible()) await page.locator('.k-tile.rhythm-opt').first().click().catch(() => {});
     await page.waitForTimeout(500);
   }
   await expect(page.locator('.read-prompt[data-by-ear="1"]')).toBeVisible();
-  await expect(page.locator('.answer.rhythm-opt')).toHaveCount(0);
+  await expect(page.locator('.k-tile.rhythm-opt')).toHaveCount(0);
   await expect(page.locator('body')).not.toContainText(/טי-טי|ti-ti/);
   await page.screenshot({ path: 'docs/fresh-shots/ear-echo-he.png' });
   await expect(page.locator('.feedback.correct')).toBeVisible({ timeout: 60_000 });

@@ -13,14 +13,14 @@ const LEVELS: [string, number][] = [
 for (const lang of ['en', 'he'] as const) {
   test(`new harmony and Barry Harris topics fit one screen (${lang})`, async ({ page }) => {
     test.setTimeout(300_000);
-    await page.addLocatorHandler(page.locator('.sheet-backdrop .sheet'), async () => {
-      await page.locator('.sheet-backdrop .btn.ghost').first().click();
+    await page.addLocatorHandler(page.locator(':is(.sheet-backdrop .sheet, [data-drums-gate])'), async () => {
+      await page.locator(':is(.sheet-backdrop .btn.ghost, [data-drums-choice="speaker"])').first().click();
     });
     const bad: string[] = [];
     for (const [id, n] of LEVELS)
       for (let l = id === 'counterpoint' ? 4 : 1; l <= n; l++) {
         await page.goto(`/?sim=1&brief=1&lang=${lang}#/topic/${id}/${l}`);
-        await page.locator('.sheet-backdrop .btn.ghost').first().click({ timeout: 4000 }).catch(() => {});
+        await page.locator(':is(.sheet-backdrop .btn.ghost, [data-drums-choice="speaker"])').first().click({ timeout: 4000 }).catch(() => {});
         await page.locator('main.lesson').waitFor({ timeout: 15_000 });
         // past the brief page to the question
         await page.locator('[data-brief-play]').click({ timeout: 5000 }).catch(() => {});

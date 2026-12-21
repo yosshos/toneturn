@@ -279,25 +279,7 @@ html[data-motion='reduced'] .back-to-step {
   width: 100%;
   height: auto;
 }
-.neck-wood {
-  fill: #3a2a1f;
-}
-.neck.fretless .neck-wood {
-  fill: #241a14;
-}
-.inlay {
-  fill: #d9c9a8;
-  opacity: 0.7;
-}
-.fret-wire {
-  stroke: #b9b2a5;
-  stroke-width: 2;
-}
-.nut {
-  stroke: #efe6d2;
-  stroke-width: 5;
-}
-.neck .str,
+
 .chord-box .str {
   stroke: #d8d5f0;
 }
@@ -309,46 +291,19 @@ html[data-motion='reduced'] .back-to-step {
   font-size: 10px;
   text-anchor: middle;
 }
+.neck-dot text {
+  font-size: 10px;
+  font-weight: 700;
+  text-anchor: middle;
+}
 .neck-hit {
   fill: transparent;
   cursor: pointer;
 }
 .neck-hit:hover,
 .neck-hit:focus-visible {
-  fill: rgb(92 242 181 / 0.18);
+  fill: var(--neck-hover);
   outline: none;
-}
-.neck-dot circle {
-  fill: var(--card-2);
-  stroke: var(--ink);
-  stroke-width: 1.5;
-}
-.neck-dot text {
-  fill: var(--ink);
-  font-size: 10px;
-  font-weight: 700;
-  text-anchor: middle;
-}
-.neck-dot.given circle {
-  fill: #7c8cff;
-}
-.neck-dot.root circle {
-  fill: var(--gold);
-}
-.neck-dot.mine circle {
-  fill: var(--mint);
-}
-.neck-dot.ok circle {
-  fill: var(--mint);
-}
-.neck-dot.wrong circle {
-  fill: #ff6b5c;
-}
-.neck-dot.answer circle {
-  fill: transparent;
-  stroke: var(--mint);
-  stroke-width: 3;
-  stroke-dasharray: 4 3;
 }
 .chord-box {
   width: 150px;
@@ -356,9 +311,6 @@ html[data-motion='reduced'] .back-to-step {
   height: auto;
   display: block;
   margin: 0 auto;
-}
-.chord-box .fret-wire {
-  stroke-width: 1.5;
 }
 .box-mark {
   fill: #ff6b5c;
@@ -389,19 +341,17 @@ html[data-motion='reduced'] .back-to-step {
 .keys-pad button {
   position: absolute;
   top: 0;
-  border: 1px solid #0f1020;
+  border: 0;
   border-radius: 0 0 8px 8px;
   padding: 0;
   cursor: pointer;
 }
 .keys-pad .wk {
   height: 100%;
-  background: #f4f1ff;
   z-index: 1;
 }
 .keys-pad .bk {
   height: 62%;
-  background: #1b1d36;
   z-index: 2;
 }
 .keys-pad .middle-c::after {
@@ -412,21 +362,8 @@ html[data-motion='reduced'] .back-to-step {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #a9a6c9;
+  background: var(--key-middle-c);
   transform: translateX(-50%);
-}
-.keys-pad .mk.mine,
-.keys-pad .mk.ok {
-  background: var(--mint);
-}
-.keys-pad .mk.wrong {
-  background: #ff6b5c;
-}
-.keys-pad .mk.given {
-  background: #7c8cff;
-}
-.keys-pad .mk.answer {
-  box-shadow: inset 0 0 0 3px var(--mint);
 }
 .keys-pad button:disabled {
   cursor: default;
@@ -435,7 +372,7 @@ html[data-motion='reduced'] .back-to-step {
 .staff-pad-wrap {
   overflow-x: auto;
   max-width: 100%;
-  background: #f4f1ff;
+  background: var(--score-paper);
   border-radius: 14px;
   padding: 4px 0;
 }
@@ -452,55 +389,48 @@ html[data-motion='reduced'] .back-to-step {
   touch-action: manipulation;
 }
 .staff-pad .staff-line {
-  stroke: #1b1d36;
+  stroke: var(--score-ink);
   stroke-width: 1;
 }
 .staff-pad .clef {
   font-size: 40px;
-  fill: #1b1d36;
+  fill: var(--score-ink);
 }
 .staff-pad .sig,
 .staff-pad .acc {
   font-size: 16px;
-  fill: #1b1d36;
+  fill: var(--score-ink);
 }
 .staff-pad .head {
-  fill: #f4f1ff;
-  stroke: #1b1d36;
+  fill: var(--score-paper);
+  stroke: var(--score-ink);
   stroke-width: 1.6;
 }
 .staff-pad .head.filled {
-  fill: #1b1d36;
+  fill: var(--score-ink);
 }
 .staff-pad .stem,
 .staff-pad .flag {
-  stroke: #1b1d36;
+  stroke: var(--score-ink);
   stroke-width: 1.4;
   fill: none;
 }
 .staff-pad .dot {
-  fill: #1b1d36;
+  fill: var(--score-ink);
 }
 .staff-pad .snote.ok .head.filled,
 .staff-pad .snote.ok .stem {
-  fill: #1f8f67;
-  stroke: #1f8f67;
-}
-.staff-pad .snote.wrong .head,
-.staff-pad .snote.wrong .stem {
-  stroke: #d43c2c;
-}
-.staff-pad .snote.wrong .head.filled {
-  fill: #d43c2c;
+  fill: var(--score-ok);
+  stroke: var(--score-ok);
 }
 .staff-pad .snote.rhythm .head.filled {
-  fill: #b8861b;
+  fill: var(--score-rhythm);
 }
 .staff-pad .snote.given .head.filled {
-  fill: #5a62c8;
+  fill: var(--score-given);
 }
 .staff-pad .snote.answer .head.filled {
-  fill: #1f8f67;
+  fill: var(--score-ok);
 }
 .staff-tools {
   display: flex;
@@ -811,9 +741,6 @@ html[data-motion='reduced'] .award-toast {
   padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
   background: linear-gradient(to bottom, transparent, var(--bg) 28%);
 }
-.lesson .controls .refresh-concept {
-  white-space: nowrap;
-}
 .feedback.empty {
   min-height: 40px;
 }
@@ -826,12 +753,6 @@ html[data-motion='reduced'] .award-toast {
     gap: 8px;
     padding-top: 2px;
   }
-  .lesson .answer {
-    min-height: 70px;
-  }
-  .lesson .answer b {
-    font-size: 2.6rem;
-  }
   .lesson .key-badge {
     padding-block: 6px;
   }
@@ -843,9 +764,6 @@ html[data-motion='reduced'] .award-toast {
   }
 }
 @media (max-height: 640px) {
-  .lesson .answer {
-    min-height: 58px;
-  }
   .lesson .note-views :is(.note-staff, .score-card) svg {
     max-height: 96px;
   }
@@ -896,19 +814,6 @@ html[data-motion='reduced'] .award-toast {
   }
   .lesson .feedback.empty {
     min-height: 18px;
-  }
-  .lesson .answers {
-    gap: clamp(6px, 1.3vh, 14px);
-  }
-  .lesson .answer {
-    min-height: clamp(46px, 8.5vh, 100px);
-    border-radius: 18px;
-  }
-  .lesson .answer b {
-    font-size: clamp(1.5rem, 4.6vh, 3rem);
-  }
-  .lesson .answer small {
-    font-size: 0.85rem;
   }
   .lesson .stage .controls {
     margin-top: 0;
@@ -971,13 +876,6 @@ html[data-motion='reduced'] .award-toast {
 }
 
 @media (max-height: 900px) {
-  .lesson .answers.n-4 .answer,
-  .lesson .answers.n-7 .answer {
-    min-height: clamp(46px, 8.5vh, 84px);
-  }
-  .lesson .answers.n-7 .answer b {
-    font-size: clamp(1.4rem, 4vh, 2.2rem);
-  }
   .lesson .choice-text {
     font-size: clamp(1rem, 3vh, 1.8rem);
     line-height: 1.2;
@@ -994,11 +892,6 @@ html[data-motion='reduced'] .award-toast {
   .lesson .aid-chip {
     font-size: 0.75rem;
     padding: 2px 10px;
-  }
-  .lesson .btn.record {
-    min-height: clamp(50px, 9vh, 84px);
-    font-size: clamp(1.05rem, 2.6vh, 1.4rem);
-    border-radius: 20px;
   }
   /* The neck scrolls sideways already: size it by height, width follows the drawing. */
   .lesson .neck {
@@ -1044,7 +937,7 @@ html[data-motion='reduced'] .award-toast {
 
 @media (max-height: 900px) {
   /* The record button says what to do; the hint line repeats it. */
-  .lesson .stage:has(.btn.record) .hint {
+  .lesson .stage:has(.lesson-record) .hint {
     display: none;
   }
   .lesson .choice-show {
@@ -1405,9 +1298,6 @@ html[data-motion='reduced'] .award-toast {
     padding-inline: 10px;
     font-size: 0.85rem;
   }
-  .lesson .controls .refresh-concept {
-    font-size: 0.85rem;
-  }
 }
 .lesson .phones-card {
   flex-wrap: wrap;
@@ -1425,9 +1315,6 @@ html[data-motion='reduced'] .award-toast {
   .lesson .builder-palette {
     grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
     gap: 6px;
-  }
-  .lesson .block-btn {
-    min-height: clamp(48px, 8vh, 72px);
   }
   .lesson .place-actions {
     gap: 6px;
@@ -1573,53 +1460,16 @@ button.chip.on {
 }
 
 /* 0.42: the exercise's bottom controls — one quiet style (owner: Repeat / Skip / Refresh looked different) */
-:root .lesson .controls .ctl-btn.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 38px;
-  min-height: 38px;
-  padding: 0 12px;
-  line-height: 1;
-  font-size: 0.88rem;
-  border: 1px solid var(--line, #333);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ink-dim, #aaa);
-  font-weight: 600;
-  text-decoration: none;
-  box-shadow: none;
-}
-:root .lesson .controls .ctl-btn.btn:hover {
-  color: var(--ink, #fff);
-  border-color: color-mix(in srgb, var(--ink, #fff) 30%, transparent);
-}
-.lesson .controls .ctl-btn .ctl-icon {
+.lesson .controls .lesson-ctl .ctl-icon {
   flex: none;
 }
-[dir='rtl'] .lesson .controls .ctl-btn .ctl-icon {
+[dir='rtl'] .lesson .controls .lesson-ctl .ctl-icon {
   transform: scaleX(-1);
 }
 
-/* 0.42: calmer lesson header — progress pills without the glow, a quieter pause button */
+/* 0.42: calmer lesson header */
 .rounds-spacer {
   flex: 1;
-}
-:root:not([data-theme='violet']) .lesson .pill {
-  height: 6px;
-}
-:root:not([data-theme='violet']) .lesson .pill.current {
-  background: var(--accent, #86dcbd);
-  box-shadow: none;
-}
-:root:not([data-theme='violet']) .lesson .lesson-top > .icon-btn:first-child {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  font-size: 0.85rem;
-  border: 1px solid var(--line, #333);
-  background: transparent;
-  color: var(--ink-dim, #aaa);
 }
 
 /* 0.42.2 — path history: the units you already know (level test ✓), folded above the road */
@@ -1677,7 +1527,6 @@ button.chip.on {
 
 /* 0.44 — Technique topics: one scrolling chip row, sections like the games list */
 .drill-topics { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; scrollbar-width: none; padding-bottom: 2px; }
-.drill-topics .chip { flex: none; }
 .drill-topic { display: grid; gap: 8px; }
 .drill-topic h2, .drill-songs h2 { margin: 6px 0 0; }
 .drill-songs { display: grid; gap: 6px; }
@@ -1690,7 +1539,6 @@ button.chip.on {
 .lessons2 .ls-meter { display: block; height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 10%, transparent); overflow: hidden; }
 .lessons2 .ls-meter > span { display: block; height: 100%; border-radius: inherit; background: var(--accent, var(--mint)); }
 .lessons2 .ls-topics { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; scrollbar-width: none; padding-bottom: 2px; }
-.lessons2 .ls-topics .chip { flex: none; }
 .lessons2 .learned-area h2 { font-size: 1.05rem; margin: 0 0 4px; }
 .lessons2 .learned-area h2 small { color: var(--ink-dim); font-weight: 500; }
 .lessons2 .ls-list { list-style: none; margin: 0; padding: 0; display: grid; }
@@ -1709,7 +1557,7 @@ button.chip.on {
 .lessons2 .ls-list li .ls-row { border-top: 0; flex: 1; min-width: 0; }
 .lessons2 .ls-deep { all: unset; box-sizing: border-box; flex: none; font-size: 0.78rem; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-dim); cursor: pointer; }
 .lessons2 .ls-deep:hover, .lessons2 .ls-deep:focus-visible { color: var(--ink); border-color: currentColor; }
-.mini-deep { margin-top: 6px; }
+.mini-deep { margin-top: var(--space-3); }
 .mini-deep small { opacity: 0.7; font-weight: 400; }
 
 /* SPEC-0.48 §P1: practice log sheet */
@@ -1920,16 +1768,22 @@ button.chip.on {
 /* owner 2026-12-19: the other hand of a one-hand passage, grey (the marks below are more specific and keep their colours) */
 .score-view [data-along='1'] path { fill: #857aa3; stroke: #857aa3; }
 :root[data-theme='dark'] .score-view [data-along='1'] path { fill: #a79dc4; stroke: #a79dc4; }
-.score-view [data-mark='ok'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='ok'] > path:first-of-type { fill: #0b7a6d; stroke: #0b7a6d; }
-.score-view [data-mark='early'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='early'] > path:first-of-type { fill: #c25a12; stroke: #c25a12; }
-.score-view [data-mark='late'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='late'] > path:first-of-type { fill: #6d28d9; stroke: #6d28d9; }
-.score-view [data-mark='wrong'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='wrong'] > path:first-of-type, .score-view [data-mark='missed'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='missed'] > path:first-of-type { fill: #d6337a; stroke: #d6337a; }
+.score-view [data-mark='ok'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='ok'] > path:first-of-type { fill: var(--fb-right); stroke: var(--fb-right); }
+.score-view [data-mark='early'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='early'] > path:first-of-type { fill: var(--fb-early); stroke: var(--fb-early); }
+.score-view [data-mark='late'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='late'] > path:first-of-type { fill: var(--fb-late); stroke: var(--fb-late); }
+.score-view [data-mark='wrong'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='wrong'] > path:first-of-type, .score-view [data-mark='missed'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='missed'] > path:first-of-type { fill: var(--fb-wrong); stroke: var(--fb-wrong); }
 .score-view [data-mark='extra'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='extra'] > path:first-of-type { fill: #1e1033; stroke: #1e1033; }
 /* live marks while the take runs (owner 2026-12-03): painted on the drawn notes, the same colours as after the take */
 .score-view [data-live='ok'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-live='ok'] > path:first-of-type { fill: #0b7a6d; stroke: #0b7a6d; }
-.score-view [data-live='early'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-live='early'] > path:first-of-type { fill: #c25a12; stroke: #c25a12; }
-.score-view [data-live='late'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-live='late'] > path:first-of-type { fill: #6d28d9; stroke: #6d28d9; }
+.score-view [data-live='early'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-live='early'] > path:first-of-type { fill: var(--fb-early); stroke: var(--fb-early); }
+.score-view [data-live='late'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-live='late'] > path:first-of-type { fill: var(--fb-late); stroke: var(--fb-late); }
 .score-view [data-live='wrong'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-live='wrong'] > path:first-of-type, .score-view [data-live='missed'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-live='missed'] > path:first-of-type { fill: #d6337a; stroke: #d6337a; }
+/* sight-reading's review (ReadingStaff): the staff gives the take review its room, so the result fits one phone screen */
+.reading-staff[data-review='1'] .score-view { max-height: 30vh; }
+/* the count-in cue (a drill take read from the shared staff): the first heads pulse once (feedback.css cue-pulse) */
+.score-view [data-cue='1'] > .vf-notehead, .score-view .vf-notehead[data-cue='1'] { transform-box: fill-box; transform-origin: center; animation: cue-pulse 520ms ease-out 1; }
+html[data-motion='reduced'] .score-view [data-cue='1'] > .vf-notehead, html[data-motion='reduced'] .score-view .vf-notehead[data-cue='1'] { animation: none; }
+@media (prefers-reduced-motion: reduce) { .score-view [data-cue='1'] > .vf-notehead, .score-view .vf-notehead[data-cue='1'] { animation: none; } }
 /* the note played instead of the written one (owner 2026-12-03, as in Piano Marvel) */
 .score-view .score-played { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 /* SPEC-SUNG-TIME §4.6: the sung line and the window bars sit under the notes; ear items hide the notes while singing */
@@ -2074,23 +1928,16 @@ button.chip.on {
 .ai-coach { border-inline-start: 3px solid var(--accent); padding: 4px 10px; margin: 8px 0; text-align: start; }
 .ai-coach p { margin: 2px 0; line-height: 1.5; }
 .ai-coach-label { color: var(--ink-dim); font-weight: 700; letter-spacing: 0.02em; }
-.ai-link { display: inline-flex; align-items: center; gap: 4px; }
 .in-weekly { display: grid; gap: 4px; justify-items: start; margin-top: 10px; }
 .hint-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-.hint-row .hint-btn { display: inline-flex; align-items: center; gap: 4px; }
 .drill-stage { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 4px 0; }
 .drill-stage .link { font-size: 0.85rem; }
 .drill-take.rubato { display: grid; gap: 8px; justify-items: center; }
 /* 0.89: the teacher's hint joins the bottom bar — on phones it is the icon alone, so the row stays one line. */
 @media (max-width: 420px) {
-  :root .lesson .controls .ctl-ai-hint.btn { padding-inline: 10px; }
   .lesson .controls .ctl-ai-hint .ctl-label { display: none; }
 }
 /* With four buttons on a narrow phone, Refresh is its icon too (Repeat and Skip keep their words). */
-@media (max-width: 380px) {
-  .lesson .controls:has(.ctl-ai-hint) .refresh-concept .ctl-label { display: none; }
-  :root .lesson .controls:has(.ctl-ai-hint) .refresh-concept.btn { padding-inline: 10px; }
-}
 
 /* ---------------------------------------------------------------- opened vs mastered (SPEC-PATH-ROLE §8) */
 :root {
@@ -2324,7 +2171,8 @@ button.chip.on {
 .coach-bar .coach-btns { display: flex; align-items: center; gap: 6px; margin-inline-start: auto; flex: none; }
 /* 2026-12-11 screenshot review: one row, one height — the take's control (k-take-sm, 40 px) and the strip's round
    buttons (About, Pause, the session's ×) the same size, so the row reads as one group */
-:root:root .coach-bar .coach-btns .icon-btn { width: 40px; height: 40px; min-width: 40px; min-height: 40px; padding: 0; border-radius: 12px; }
+:root:root .coach-bar .coach-btns .icon-btn { width: 40px; height: 40px; min-width: 40px; min-height: 40px; padding: 0; border-radius: var(--radius-lg); }
+:root:root .coach-bar .coach-btns .k-ib { width: 40px; height: 40px; min-width: 40px; }
 /* S-100 / S-129: the offered asides after a miss (Slower, Loop bar N) — small text links, never a row of big buttons */
 .coach-bar .coach-aside { display: inline-flex; gap: 12px; font-size: 13px; white-space: nowrap; }
 /* L-092: the notation settings (cursor switch, bar-highlight slider) — one compact block, the same in Settings and Drills */
@@ -2340,8 +2188,8 @@ button.chip.on {
 .coach-clock-tx { color: var(--ink-dim); font-size: 13px; white-space: nowrap; }
 .coach-demo { padding: 6px 0; }
 .coach-take-slot { display: contents; }
-.hear-btn { flex: none; display: inline-flex; align-items: center; gap: 6px; margin: 0; }
-@media (max-width: 520px) { .hear-btn { padding-inline: 12px; } }
+:root:root .k-btn.hear-btn { flex: none; margin: 0; }
+@media (max-width: 520px) { :root:root .k-btn.hear-btn { padding-inline: var(--space-6); } }
 @media (max-width: 420px) { .coach-bar .coach-meta { display: none; } }
 /* L-127 (owner 2026-12-06): the line after a take is one line on a phone — its own full row, first, a touch smaller */
 @media (max-width: 420px) {
@@ -2441,3 +2289,60 @@ html[data-taking] .pc-practice.pc-fit > .pc-toast > .bar-compare { display: inli
 /* P7: a whole-piece run with or without the repeats (§2.8) */
 .pc-practice .pc-task > .k-chip { flex: none; margin-inline-start: auto; }
 .kit-warn.kit-warn-1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.8125rem; line-height: 1.3; padding-block: 6px; }
+
+/* ================================================================ Stage 3 (docs/AUDIT-DESIGN-CONFORMANCE-2026-12-20.md):
+   the lesson on the kit. The answer pad is the kit's AnswerGrid / AnswerTile (src/ui/kit/exercise.tsx; was `.answer` in
+   14 sheets); the controls are kit Buttons (was ctl-btn), the replay pair kit Chips (was replay-chip). Only the lesson's
+   own layout lives here, on the tokens. */
+:root:root main.lesson .lesson-ans { gap: clamp(var(--space-3), 1.3vh, var(--space-7)); }
+:root:root main.lesson .lesson-ans .k-tile { min-height: clamp(46px, 8.5vh, 84px); padding: var(--space-1) var(--space-3); }
+:root:root main.lesson .lesson-ans .k-tile-l { font-size: clamp(1.5rem, 4.6vh, 2.3rem); }
+:root:root main.lesson .lesson-ans.k-tiles-4 .k-tile-l { font-size: clamp(1.4rem, 4vh, 2.2rem); }
+:root:root main.lesson .lesson-ans .k-tile-sub { font-size: 0.9rem; font-weight: var(--fw-medium); line-height: 1.15; color: var(--ink-soft); }
+:root:root main.lesson .lesson-ans :is(.k-tile-right, .k-tile-wrong) .k-tile-sub { color: inherit; }
+/* the desktop key number (1–9) shows only with a mouse, below */
+:root:root main.lesson .lesson-ans .k-tile-kbd { display: none; }
+@media (max-width: 360px), (max-height: 740px) {
+  :root:root main.lesson .lesson-ans .k-tile { min-height: 50px; padding-block: var(--space-3); line-height: 1.15; }
+}
+/* a pad of more than four choices with a long label (src/ui/answerFit.ts): two to a row, no label clips or breaks inside a word */
+@media (max-width: 520px) {
+  :root:root main.lesson .lesson-ans.answers-long { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :root:root main.lesson .lesson-ans.answers-long .k-tile { min-height: 52px; }
+  :root:root main.lesson .lesson-ans.answers-long .k-tile-sub { overflow-wrap: break-word; text-wrap: balance; }
+}
+/* the answer ladder: a staff as the answer, or a staff hint under the name */
+:root:root main.lesson .lesson-ans.fmt-staff .k-tile { padding: var(--space-2); }
+.lesson-ans :is(.answer-staff, .answer-hint) { display: block; width: 100%; line-height: 0; }
+.lesson-ans :is(.answer-staff, .answer-hint) :is(.note-staff, .score-card) { border: 0; background: transparent; margin: 0; }
+.lesson-ans .answer-hint { opacity: 0.85; max-height: 56px; overflow: hidden; }
+/* rhythm choices: the written bar is the answer */
+:root:root main.lesson .lesson-ans .k-tile.rhythm-opt { min-height: 0; padding: var(--space-4) var(--space-4) var(--space-5); }
+:root:root main.lesson .lesson-ans.k-tiles-2 .k-tile.rhythm-opt .k-tile-sub { font-size: 0.78rem; line-height: 1.25; }
+@media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
+  :root:root main.lesson .lesson-ans .k-tile-kbd { display: inline-block; }
+}
+/* the bottom bar: Repeat / Skip / Hint are the kit's tonal md buttons; their words never wrap */
+:root:root main.lesson .controls .lesson-ctl { white-space: nowrap; }
+@media (max-width: 360px), (max-height: 740px) {
+  :root:root main.lesson .controls .lesson-ctl { padding-inline: var(--space-4); }
+}
+/* the lesson's progress: one round dot per question; done right is the right colour, missed the wrong colour (the
+   lesson's legend), the one now the accent */
+:root:root .rounds .round-dot { flex: 1; height: 6px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--accent) 14%, var(--card)); transition: background var(--dur-base); }
+:root:root .rounds .round-dot.current { background: var(--lemon); border-color: var(--outline); }
+:root:root .rounds .round-dot:is(.correct, .correct-retry) { background: var(--fb-right); border-color: var(--outline); }
+:root:root .rounds .round-dot:is(.revealed, .skipped) { background: var(--fb-wrong); border-color: var(--outline); }
+/* the pause / exit control at the head of the lesson: a round outlined icon button */
+:root:root main.lesson .lesson-top > .lesson-exit { width: 40px; height: 40px; border-radius: 50%; border-color: var(--line); background: transparent; color: var(--ink-dim); }
+/* the record take (a sung or played answer): the kit's take button, sized to the screen */
+:root:root main.lesson .lesson-record { min-height: clamp(50px, 9vh, 72px); }
+/* the degree and note keypads: one row of tiles on the card */
+.lesson .seq-key { min-height: 60px; border: 1px solid var(--line); border-radius: var(--radius-xl); background: var(--card); color: var(--ink); font-size: 1.5rem; font-weight: var(--fw-semibold); box-shadow: var(--shadow-raised); }
+.lesson .seq-key:active:not(:disabled) { transform: scale(0.98); box-shadow: var(--shadow-press); }
+.lesson .seq-key:disabled { opacity: 0.45; }
+/* the rhythm builder's blocks: a quiet tile each */
+.lesson .block-btn { display: grid; place-items: center; min-height: clamp(48px, 8vh, 72px); padding: var(--space-2); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--card-2); color: var(--ink); }
+.lesson .block-btn:disabled { opacity: 0.45; }
+/* Explain more under the miss line: the kit's small ghost button at text height */
+:root:root main.lesson .feedback .ai-link { justify-self: center; height: auto; min-height: 0; padding-block: var(--space-1); }

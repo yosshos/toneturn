@@ -13,3 +13,6 @@ export const LONG_LABEL = 9;
 
 /** The pad's grid: more than four choices with a long label go two to a row. */
 export const longPad = (labels: readonly string[]): boolean => labels.length > 4 && labels.some((x) => visible(x) > LONG_LABEL);
+
+/** The answer pad's columns (the kit's AnswerGrid): three answers in one row, seven in rows of four, else two to a row. */
+export const tileCols = (n: number): 2 | 3 | 4 => (n === 3 ? 3 : n === 7 ? 4 : 2);

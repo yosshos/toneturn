@@ -24,6 +24,10 @@ import { registerProgressStores } from '../src/ui/courseProgress';
 import { STRINGS } from '../src/i18n/strings';
 import { MT } from '../src/i18n/measureText';
 import { notesSummary } from '../src/ui/TakeReview';
+import { LearnedScreen } from '../src/ui/Learned';
+import { LessonAside } from '../src/ui/Asides';
+import { MINI_LESSONS } from '../src/content/miniStore';
+import { gridItem, gridKey, gridLine, parseGrid, type GridCell } from '../src/engine/progGrid';
 import type { Progress } from '../src/storage/progress';
 import { PIANO_AXIS, PIANO_ITEMS, PLAYED_ITEMS } from './pmFixtures';
 
@@ -212,4 +216,41 @@ describe('no discouraging zero: the take review and the shared touch lines (revi
     const ax = readFileSync('src/engine/drills/axisGrade.ts', 'utf8');
     expect(ax).toMatch(/okN > 0 \?/);
   });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+describe('no discouraging zero: the Lessons page, the lesson side panel and the grid-dictation line (design stage 3 audit)', () => {
+  const ZERO_COUNT = /(^|[^\d.])0\s*\/\s*\d|(^|[^\d.])0 (of|מתוך)\b/;
+  const learnedPage = (lang: 'en' | 'he', learned: Record<string, string>): string =>
+    textOf(renderToStaticMarkup(h(LearnedScreen, { t: STRINGS[lang], settings: { uiLang: lang, learned } as never, name: null, onLearned: () => {}, onBack: () => {} })));
+  const some = Object.keys(MINI_LESSONS).slice(0, 3);
+  for (const lang of ['en', 'he'] as const) {
+    it(`${lang}: before any lesson the Lessons page shows a start line, never "0/443" nor "Ear 0/36"`, () => {
+      const t = learnedPage(lang, {});
+      expect(t).not.toMatch(ZERO_COUNT);
+      expect(t).toContain(String(Object.keys(MINI_LESSONS).length));
+      expect(t).toContain(lang === 'en' ? 'Pick a topic to start' : 'בחרו נושא ותתחילו');
+    });
+    it(`${lang}: after real lessons the count shows, and an area with none done shows its total, not "0/n"`, () => {
+      const t = learnedPage(lang, Object.fromEntries(some.map((id) => [id, '2026-12-01'])));
+      expect(t).toMatch(new RegExp(`(^|[^\\d])${some.length}\\s*/\\s*${Object.keys(MINI_LESSONS).length}`));
+      expect(t).not.toMatch(ZERO_COUNT);
+    });
+    it(`${lang}: the lesson side panel never reads "First try 0 / n"`, () => {
+      const aside = (firstTry: number, answered: number) => textOf(renderToStaticMarkup(h(LessonAside, { lang, index: 1, total: 5, firstTry, answered, title: 'Intervals' })));
+      expect(aside(0, 1)).not.toMatch(ZERO_COUNT);
+      expect(aside(0, 1)).toContain(lang === 'en' ? 'The next answer counts' : 'התשובה הבאה נספרת');
+      expect(aside(2, 3)).toMatch(/2 \/ 3/);
+      expect(aside(0, 0)).not.toMatch(/First try|בניסיון ראשון/);
+    });
+    it(`${lang}: a grid dictation with no root right says what is left to fix, never "Roots 0/8"`, () => {
+      const q = gridItem(3, 4, 'zero-roots', (() => { let x = 7; return () => ((x = (x * 16807) % 2147483647) - 1) / 2147483646; })());
+      const want = parseGrid(q.answer, q.slots.length) as GridCell[];
+      const wrongRoots = want.map((c) => ({ ...c, root: (c.root + 1) % 12 }));
+      const line = gridLine(q, gridKey(wrongRoots), lang);
+      expect(line).not.toMatch(ZERO_COUNT);
+      expect(line).toContain(lang === 'en' ? `Roots: ${q.slots.length} to fix` : `שורשים: ${q.slots.length} לתיקון`);
+      expect(gridLine(q, q.answer, lang)).not.toMatch(/\d\/\d/);
+    });
+  }
 });

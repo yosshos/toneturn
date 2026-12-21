@@ -17,13 +17,13 @@ test.describe('practice hub', () => {
     await page.locator('[data-lesson-topic="glossary"]').click();
     await expect(page.locator('[data-glossary]')).toBeVisible();
     await page.locator('[data-lesson-topic="all"]').click();
-    await page.locator('.screen-head .icon-btn').click();
+    await page.locator('.screen-head :is(.icon-btn, .k-ib)').click();
     await page.locator('[data-hub="games"]').click();
     await expect(page.locator('.play-hero')).toBeVisible();
     await page.locator('.play-screen .screen-head .icon-btn').first().click();
     await page.locator('[data-hub="metronome"]').click();
     await expect(page.locator('[data-metro-play]')).toBeVisible();
-    await page.locator('.screen-head .icon-btn').first().click();
+    await page.locator('.screen-head :is(.icon-btn, .k-ib)').first().click();
     await expect(page.locator('[data-practice-hub]')).toBeVisible();
     // The guitar course brings songs and technique.
     await switchCourse(page, 'guitar');
@@ -37,9 +37,9 @@ test.describe('practice hub', () => {
     await page.locator('[data-rep-songbook]').click();
     await expect(page.locator('[data-drills="songs"]')).toBeVisible();
     expect(await page.locator('.song-drills li').count()).toBeGreaterThanOrEqual(16);
-    await page.locator('.screen-head .icon-btn').first().click();
+    await page.locator('.screen-head :is(.icon-btn, .k-ib)').first().click();
     await expect(page.locator('[data-repertoire="guitar"]')).toBeVisible();
-    await page.locator('.screen-head .icon-btn').first().click();
+    await page.locator('.screen-head :is(.icon-btn, .k-ib)').first().click();
     // 0.64: technique in the guitar course is the guitar's only (no instrument switch there).
     await page.locator('[data-hub="drills"]').click();
     await expect(page.locator('[data-drills="hub"]')).toBeVisible();
@@ -74,7 +74,7 @@ test.describe('practice hub', () => {
     await expect(page.locator('[data-chart-improv]')).toBeVisible();
     await page.locator('[data-chart-save]').click();
     // Back from the chart returns to Repertoire, where the saved chart is in Mine
-    await page.locator('.screen-head .icon-btn').first().click();
+    await page.locator('.screen-head :is(.icon-btn, .k-ib)').first().click();
     await expect(page.locator('[data-repertoire="ear"]')).toBeVisible();
     await page.locator('[data-rep-tier="mine"]').click();
     await expect(page.locator('[data-rep-key^="chart:"]')).toHaveCount(1);
@@ -88,9 +88,9 @@ test.describe('practice hub', () => {
     await page.locator('[data-practice-go]').click();
     await expect(page.locator('.drill-run')).toBeVisible();
     await expect(page.locator('[data-song-chart="32"]')).toBeVisible();
-    await page.locator('.screen-head .icon-btn').first().click();
+    await page.locator('.screen-head :is(.icon-btn, .k-ib)').first().click();
     await expect(page.locator('[data-chart-player]')).toBeVisible();
-    await page.locator('.screen-head .icon-btn').first().click();
+    await page.locator('.screen-head :is(.icon-btn, .k-ib)').first().click();
     await expect(page.locator('[data-rep-piece]')).toBeVisible();
     // Practice log (Progress, beside the diary): kind + minutes → saved, shown in the week total.
     await page.goto('/?sim=1#/skills');
@@ -112,12 +112,12 @@ test.describe('practice hub', () => {
     await expect(page.locator('[data-mx-ch="bass"] .mx-knob b').first()).toHaveText('-6 dB');
     await page.locator('[data-mx-reset]').click();
     await expect(page.locator('[data-mx-ch="bass"] .mx-knob b').first()).toHaveText('0 dB');
-    await page.locator('.screen-head .icon-btn').first().click();
+    await page.locator('.screen-head :is(.icon-btn, .k-ib)').first().click();
     // Slow down opens with its file picker.
     await page.goto('/?sim=1#/arcade');
     await page.locator('[data-hub="slowdown"]').click();
     await expect(page.locator('[data-slowdown-file]')).toBeAttached();
-    await page.locator('.screen-head .icon-btn').first().click();
+    await page.locator('.screen-head :is(.icon-btn, .k-ib)').first().click();
     // Own score (keys course): Repertoire → Add a piece → From your device (My song's one import button): a small
     // MusicXML, set up, the first chunk.
     await switchCourse(page, 'keys');
@@ -141,7 +141,7 @@ test.describe('practice hub', () => {
     await page.locator('[data-rep-key^="score:"]').click();
     await page.locator('[data-rep-way="score"]').click();
     await expect(page.locator('[data-piece-practice]')).toBeVisible();
-    await page.locator('.screen-head .icon-btn').first().click();
+    await page.locator('.screen-head :is(.icon-btn, .k-ib)').first().click();
     await expect(page.locator('[data-rep-piece^="score:"]')).toBeVisible();
   });
 
@@ -202,7 +202,7 @@ test.describe('practice hub', () => {
     await expect(page.locator('[data-debrief]')).toBeVisible({ timeout: 60000 });
     await expect(page.locator('[data-debrief-next]')).toBeVisible();
     // phase 3: the chart's Back returns to Improvise (where it was opened from)
-    await page.locator('.screen-head .icon-btn').first().click();
+    await page.locator('.screen-head :is(.icon-btn, .k-ib)').first().click();
     await expect(page.locator('[data-improv-studio]')).toBeVisible();
     // a pasted lead sheet (Repertoire › Add a piece › Lead sheet) becomes my chart, a piece with the band
     await page.goto('/?unlock=all#/repertoire/mine');

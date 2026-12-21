@@ -17,7 +17,7 @@ const overflow = (page: Page) =>
 async function open(page: Page, hash: string) {
   await page.goto(`/?sim=1&unlock=all&lang=en${hash}`);
   // Voice mode asks for the microphone first: answer with buttons.
-  await page.locator('.sheet-backdrop .btn.ghost').first().click({ timeout: 6000 }).catch(() => {});
+  await page.locator(':is(.sheet-backdrop .btn.ghost, [data-drums-choice="speaker"])').first().click({ timeout: 6000 }).catch(() => {});
   const play = page.locator('[data-brief-play]');
   if (await play.isVisible({ timeout: 10_000 }).catch(() => false)) await play.click();
 }

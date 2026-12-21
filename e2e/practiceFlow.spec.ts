@@ -79,7 +79,7 @@ test(`no "Continuous practice" button: the family and the key simply practise ($
     await expect(entry).toBeVisible();
     await expect(entry).toContainText(lang === 'en' ? 'Practise' : 'לתרגל');
     await expect(page.locator('main')).not.toContainText(/Continuous practice|אימון רציף|תרגול רציף/);
-    await page.locator('.screen-head .icon-btn').first().click();
+    await page.locator('.screen-head :is(.icon-btn, .k-ib)').first().click();
     await page.locator('[data-practice-view="key"]').click();
     await expect(page.locator('[data-key-grid]')).toBeVisible();
     await expect(page.locator('main')).not.toContainText(/Continuous practice|אימון רציף|תרגול רציף/);
@@ -127,7 +127,7 @@ test('key session: takes flow with no tap between takes of one task; stopped and
   expect(after.takes).toBeGreaterThan(before.takes);
 
   // Back: the key page offers to continue (the primary button), and opening it continues again
-  await page.locator('.screen-head .icon-btn').first().click();
+  await page.locator('.screen-head :is(.icon-btn, .k-ib)').first().click();
   const entry = page.locator('[data-key-session="0"]');
   // after the reload the run opened straight on its intro, so no key index was built yet: the key page builds it cold behind
   // its "Getting the 12 keys ready" bar (keyIndexStore.ts, L-024: ~13 s cold in a production build, ~20 s in dev), then shows
@@ -147,7 +147,7 @@ test('family coach: stopped with Back, it continues from the family page; Start 
   await page.locator('[data-coach-start]').click();
   await drive(page, 3);
   const before = await holdOnResult(page);
-  await page.locator('.screen-head .icon-btn').first().click();
+  await page.locator('.screen-head :is(.icon-btn, .k-ib)').first().click();
   const entry = page.locator('[data-coach-open="scales"]');
   await expect(entry).toHaveAttribute('data-coach-resume', '1');
   await expect(entry).toContainText('להמשיך מאיפה שעצרתם');

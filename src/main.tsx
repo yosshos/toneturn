@@ -123,6 +123,9 @@ if (import.meta.env.DEV && location.hash.startsWith('#/dev/glyphs')) {
 } else if (import.meta.env.DEV && location.hash.startsWith('#/dev/credit')) {
   // Dev-only: the off-plan note on a real EXIT (#/dev/credit), for screenshots (SPEC-CROSS-MODULE-CREDIT §4).
   void import('./ui/dev/CreditGallery').then(({ CreditGallery }) => createRoot(document.getElementById('root')!).render(<CreditGallery />));
+} else if (import.meta.env.DEV && location.hash.startsWith('#/dev/improvtx')) {
+  // Dev-only: the improvisation line written out (#/dev/improvtx?v=live|strict|loose|play|hands|select|saved|open), for screenshots.
+  void import('./ui/dev/ImprovTxGallery').then(({ ImprovTxGallery }) => createRoot(document.getElementById('root')!).render(<ImprovTxGallery />));
 } else if (import.meta.env.DEV && location.hash.startsWith('#/dev/improvfold')) {
   // Dev-only: SPEC-IMPROV-FOLD, the take's rules, the picker, an example and a chart take's verdict (#/dev/improvfold), for screenshots.
   void import('./ui/dev/ImprovFoldGallery').then(({ ImprovFoldGallery }) => createRoot(document.getElementById('root')!).render(<ImprovFoldGallery />));

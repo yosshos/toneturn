@@ -236,9 +236,9 @@ test('Licks › Ear challenges: the combined sentence by ear, find the lick, tra
   await page.locator('[data-ev-start="sentence"]').click();
   await expect(page.locator('[data-mode-ear]')).toBeVisible();
   await page.screenshot({ path: 'test-results/phase8-ear-sentence-run-he.png' });
-  await page.locator('.screen-head .icon-btn').first().click();
+  await page.locator('.screen-head :is(.icon-btn, .k-ib)').first().click();
   // find the lick: count-in, the click and the moving now-cue, a big "There"
-  await page.locator('[data-ev-tab="find"]').click();
+  await page.locator('[data-ev-seg] [data-seg="find"]').click();
   await expect(page.locator('[data-ev-find]')).toBeVisible();
   await page.locator('[data-ev-start="find"]').click();
   await expect(page.locator('[data-ev-there]')).toBeVisible();
@@ -248,11 +248,14 @@ test('Licks › Ear challenges: the combined sentence by ear, find the lick, tra
   // transpose by ear: heard in a closed key, played in the next one
   await page.goto('/?unlock=all&lang=he#/licks');
   await page.locator('[data-lick-tab="ear"]').click();
-  await page.locator('[data-ev-tab="transpose"]').click();
+  await page.locator('[data-ev-seg] [data-seg="transpose"]').click();
   await expect(page.locator('[data-ev-transpose]')).toHaveAttribute('data-ev-from', '0');
   await page.screenshot({ path: 'test-results/phase8-ear-transpose-he.png' });
+  const from = await page.locator('[data-ev-transpose]').getAttribute('data-ev-from');
+  const to = await page.locator('[data-ev-transpose]').getAttribute('data-ev-to');
   await page.locator('[data-ev-start="transpose"]').click();
-  await expect(page.locator('[data-ev-note="transpose"]')).toBeVisible();
+  // the run says where it was heard and where to play it: the take's note line (KeysDiagram, data-heard-in="from>to")
+  await expect(page.locator(`[data-heard-in="${from}>${to}"]`)).toBeVisible();
   await fits(page);
 });
 
