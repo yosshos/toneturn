@@ -20,14 +20,16 @@ export function ImprovFoldGallery() {
   const lang = (q.get('lang') as 'he' | 'en') ?? 'en';
   const v = q.get('v') ?? 'brief';
   const base = stage(q.get('stage') ?? '4a');
-  const d = ['steps', 'duty-lick'].reduce<Drill>((x, id) => axisDrill(x, { kind: 'con', id: id as 'steps' }) ?? x, base);
-  const [pick, setPick] = useState<RulePick | null>(v === 'picker' ? { ids: ['steps', 'duty-lick'], lick: 'demo' } : null);
+  // &cons=lh-line,hands-10th: the take's extra rules (default steps + a lick duty); &ex=: the example open under How
+  const cons = q.get('cons')?.split(',') ?? ['steps', 'duty-lick'];
+  const d = cons.reduce<Drill>((x, id) => axisDrill(x, { kind: 'con', id: id as 'steps' }) ?? x, base);
+  const [pick, setPick] = useState<RulePick | null>(v === 'picker' ? { ids: cons as 'steps'[], ...(cons.includes('duty-lick') ? { lick: 'demo' } : {}) } : null);
   const licks = [{ id: 'demo', name: { en: 'Blues lick 2', he: 'ליק בלוז 2' } }];
   return (
     <div dir={lang === 'he' ? 'rtl' : 'ltr'} lang={lang} className="drills">
       {v !== 'result' && (
         <section data-shot={v} className="drill-run">
-          <StageRulesBrief d={d} lang={lang} pick={pick} onPick={setPick} licks={licks} opts={{ licks: true, acquired: true }} start={{ how: v === 'how', ex: v === 'how' ? 'steps' : undefined, picker: v === 'picker' }} />
+          <StageRulesBrief d={d} lang={lang} pick={pick} onPick={setPick} licks={licks} opts={{ licks: true, acquired: true }} start={{ how: v === 'how', ex: v === 'how' ? (q.get('ex') ?? 'steps') : undefined, picker: v === 'picker' }} />
         </section>
       )}
       {v === 'result' && (

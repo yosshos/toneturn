@@ -11,6 +11,7 @@
 
 import type { Drill, PlayedNote, TakeMetrics } from './drills/types';
 import { stageShadowRecord } from './improv/stageMeasure';
+import type { PlayingProfile } from './improv/profile';
 import { arcShadowOf, takeArcStart, type ArcShadow } from './tempo/arc';
 import { tempoStep } from './tempo/step';
 import { warmBpm } from './tempo/warm';
@@ -192,10 +193,11 @@ export interface DrillCtx {
 
 /** A DrillTake take as a detail row (null: a piece chunk — the piece coach keeps its own row). Pure. */
 /** The stage's shadow items for the take's detail (`ss`), or nothing (not a stage take, or nothing measured). */
-function stageShadowDetail(drill: Drill, m: TakeMetrics): { ss?: { code: string; level: number; feel: string; items: { id: string; v: number; t: number; ok: boolean; of?: number }[] } } {
+function stageShadowDetail(drill: Drill, m: TakeMetrics): { ss?: { code: string; level: number; feel: string; items: { id: string; v: number; t: number; ok: boolean; of?: number }[]; pf?: PlayingProfile } } {
   const g = drill.goal?.stage;
-  const r = g && m.stage ? stageShadowRecord(m.stage, g, m.bpm || 0, m.verdict, '') : null;
-  return r ? { ss: { code: r.code, level: r.level, feel: r.feel, items: r.items } } : {};
+  const r = g && m.stage ? stageShadowRecord(m.stage, g, m.bpm || 0, m.verdict, '', m.captured) : null;
+  // SPEC-IMPROV-FOLD §14.5: the playing-profile seed rides with the take
+  return r ? { ss: { code: r.code, level: r.level, feel: r.feel, items: r.items, ...(r.pf ? { pf: r.pf } : {}) } } : {};
 }
 
 /** A Solo take's independence shadow for the take's detail (`so`), or nothing (not a Solo take). */

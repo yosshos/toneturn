@@ -1229,6 +1229,12 @@ export interface TakeMetrics {
   indep?: import('./independence').Independence;
   /** SPEC-SOLO-PIANO v0.6 §10.2 item 3: each LH component's own note verdict (lhParts.ts; only the parts the drill holds). */
   parts?: Partial<Record<import('../subAreas').TakePart, boolean>>;
+  /** SPEC-IMPROV-FOLD §14.3: an improvisation take's free left hand graded as accompaniment (a bass line or voicings under
+   *  the right hand's line); its verdict is `parts` (bass / chord). Absent: no free left hand. */
+  lhAcc?: import('../improv/lhAccomp').LhAccomp;
+  /** §14.4: the take was played with both hands — the right hand's line over a left-hand accompaniment that counted (a
+   *  written left hand of the stage, or a free one graded clean): a harder improvisation take (drillDifficulty). */
+  twoHand?: true;
   /** IOI CV per hand (0..1). */
   cvR: number | null;
   cvL: number | null;

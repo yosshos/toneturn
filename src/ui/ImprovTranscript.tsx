@@ -22,12 +22,14 @@ import {
   scaleLabel,
   transcriptOf,
   twoHandTake,
+  type TxCredit,
   selectionBeats,
   type Transcript,
   type TranscriptMode,
   type WhyLine,
 } from '../engine/improv/transcript';
 import { piano } from './services';
+import { LH_ACCOMP, type LhAccomp } from '../engine/improv/lhAccomp';
 import { backingEvents } from './DrillTake';
 import type { NoteEvent } from '../engine/lesson';
 
@@ -391,11 +393,15 @@ const TX = {
   rhLine: { en: 'Right hand: the line', he: 'יד ימין: הליין' },
   lhVoicings: { en: 'Left hand: voicings', he: 'יד שמאל: ווייסינגים' },
   lhLine: { en: 'Left hand: the bass line', he: 'יד שמאל: קו הבס' },
-  // owner 2026-12-21 (coordinator): only what is true — the left hand is checked on this screen; the take's grade is the
-  // stage's own (no extra solo-piano / harder-take credit exists yet)
+  // owner 2026-12-20, restored by SPEC-IMPROV-FOLD §14.4 now that the credit exists (drillDifficulty's two-hand share and
+  // the solo-piano also-credit of the left hand's part)
   both: {
-    en: 'Both hands: the left hand is checked here too; the take is graded by this stage’s rules.',
-    he: 'שתי ידיים: גם יד שמאל נבדקת כאן; הטייק מדורג לפי הכללים של השלב.',
+    en: 'Both hands: counts as a harder improvisation take and as a solo-piano take.',
+    he: 'שתי ידיים: נספר כטייק אלתור קשה יותר וכטייק סולו פסנתר.',
+  },
+  bothWritten: {
+    en: 'Both hands: the left hand counts for solo piano when every voicing the stage writes is played.',
+    he: 'שתי ידיים: יד שמאל נספרת לסולו פסנתר כשכל הווייסינגים שהשלב כותב מנוגנים.',
   },
   open: {
     en: 'Open play, no rules: does not count toward your level. Practice time counts.',
@@ -432,6 +438,24 @@ const TX = {
   myLine: { en: 'My line', he: 'הליין שלי' },
 } as const;
 const tx = (k: keyof typeof TX, lang: Lang) => TX[k][lang];
+
+/** §14.4: the free left hand did not count as accompaniment — the measure under its aim, measured and target (never a
+ *  bare "not yet", never a zero: with nothing kept the aim alone). */
+function AccLine({ a, lang }: { a: LhAccomp; lang: Lang }) {
+  const he = lang === 'he';
+  const pct = (x: number) => bd(`${Math.round(x * 100)}%`);
+  const got = (x: { ok: number; of: number }) => (x.ok > 0 ? <>{bd(x.ok)} {he ? 'מתוך' : 'of'} {bd(x.of)}, </> : null);
+  const line = a.kind === 'line';
+  if (a.worst === 'time')
+    return he ? <>שתי ידיים: יד שמאל נספרת לסולו פסנתר כשהיא בזמן: {bd(`${a.timeMs} ms`)} מהפעמה בממוצע, היעד עד {bd(`${LH_ACCOMP.timeMs} ms`)}.</> : <>Both hands: the left hand counts for solo piano in time: {bd(`${a.timeMs} ms`)} off the beat on average, aim {bd(`${LH_ACCOMP.timeMs} ms`)} or less.</>;
+  if (a.worst === 'cover')
+    return line
+      ? he ? <>שתי ידיים: קו הבס נספר לסולו פסנתר כשהוא מנגן בפעמות 1 ו־3: {got(a.cover)}היעד {pct(LH_ACCOMP.cover)}.</> : <>Both hands: the bass line counts for solo piano when it plays beats 1 and 3: {got(a.cover)}aim {pct(LH_ACCOMP.cover)}.</>
+      : he ? <>שתי ידיים: הווייסינגים נספרים לסולו פסנתר כשכל אקורד מקבל אחד: {got(a.cover)}היעד {pct(LH_ACCOMP.cover)}.</> : <>Both hands: the voicings count for solo piano when every chord gets one: {got(a.cover)}aim {pct(LH_ACCOMP.cover)}.</>;
+  return line
+    ? he ? <>שתי ידיים: קו הבס נספר לסולו פסנתר עם צליל אקורד או צליל גישה בפעמות 1 ו־3: {got(a.fit)}היעד {pct(LH_ACCOMP.fit)}.</> : <>Both hands: the bass line counts for solo piano with a chord tone or an approach on beats 1 and 3: {got(a.fit)}aim {pct(LH_ACCOMP.fit)}.</>
+    : he ? <>שתי ידיים: הווייסינגים נספרים לסולו פסנתר כשכל אחד מתאים לאקורד (בסולם, עם הטרצה או הספטימה): {got(a.fit)}היעד {pct(LH_ACCOMP.fit)}.</> : <>Both hands: the voicings count for solo piano when each fits its chord (in the scale, with its 3rd or 7th): {got(a.fit)}aim {pct(LH_ACCOMP.fit)}.</>;
+}
 
 /** The legend of the colours on screen (every set of marks has one). */
 export function TxLegend({ t, mode, lang }: { t: Transcript; mode: TranscriptMode; lang: Lang }) {
@@ -707,6 +731,7 @@ export function TakeTranscript({
   mode = 'graded',
   actions = {},
   start,
+  credit = null,
 }: {
   src: TxSource;
   notes: readonly CapturedNote[];
@@ -715,6 +740,8 @@ export function TakeTranscript({
   mode?: 'graded' | 'open';
   actions?: TranscriptActions;
   /** Dev gallery: open on Listen back, or on a selection (and its confirmation). */ start?: { listenAt: number } | { sel: [number, number]; saved?: boolean };
+  /** SPEC-IMPROV-FOLD §14.4: what a take with both hands counted for (txCredit of the take). */
+  credit?: TxCredit | null;
 }) {
   const { g, meter, fifths } = src;
   const t = useMemo(() => transcriptOf(g, notes, { meter, fifths, mode }), [g, notes, meter, fifths, mode]);
@@ -940,10 +967,10 @@ export function TakeTranscript({
         !selecting &&
         mode === 'graded' &&
         (t.lh === 'voicings' ? lhWhy.slice(0, 2) : why).map((w) => <WhyRow key={`${w.bar}:${w.ni}`} w={w} fifths={fifths} lang={lang} />)}
-      {!listen && !selecting && mode === 'graded' && twoHandTake(t) && (
-        <p className="tx-note" data-tx-credit="both">
+      {!listen && !selecting && mode === 'graded' && credit && (twoHandTake(t) || credit.ok) && (
+        <p className="tx-note" data-tx-credit={credit.ok ? 'both' : credit.acc ? `acc-${credit.acc.worst ?? 'none'}` : 'written'}>
           <Icon k="pads" size={16} />
-          {tx('both', lang)}
+          <span>{credit.ok ? tx('both', lang) : credit.acc ? <AccLine a={credit.acc} lang={lang} /> : tx('bothWritten', lang)}</span>
         </p>
       )}
       {wide && (

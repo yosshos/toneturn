@@ -30,6 +30,7 @@ import type { PitchClass } from '../pitch';
 import { specOnNeck } from '../registry/owner';
 import { twoHandsOn } from '../registry';
 import { capturedNotes, measureStage, stageFactors, stageLine, type StageGoal } from '../improv/stageMeasure';
+import { lhAccomp } from '../improv/lhAccomp';
 import { placeRaws, tfBaseline, tfMean } from './placement';
 import { countNoun } from '../plural';
 import { independenceOf, roleTakeOf, type Independence, type LhOnset, type RhOnset } from './independence';
@@ -1721,7 +1722,14 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   // SPEC-SOLO-PIANO §5.2 (shadow): the two-role independence check, on the onsets matched above (never the pitches)
   const indep = soloIndependence(drill, bpm, perNote, played0, opts, { handsAbs, cvL: cv.L, sdLim: th.sd, handsLim: th.hands });
   // SPEC-SOLO-PIANO v0.6 §10.2 item 3: the LH components' own note verdicts (two-hand instruments; never the voice)
-  const parts = !opts.voice && !drill.sung && twoHandsOn(drillInst(drill)) ? lhPartVerdicts(drill, perNote) : null;
+  const written = !opts.voice && !drill.sung && twoHandsOn(drillInst(drill)) ? lhPartVerdicts(drill, perNote) : null;
+  // SPEC-IMPROV-FOLD §14.3: an improvisation take's free left hand (no written LH, no hand rule) is accompaniment: graded as
+  // a bass line or voicings (lhAccomp), its verdict the take's LH part — the same solo-piano also-credit as a written LH
+  const captured = goal.stage ? capturedNotes(goal.stage, bpm, played0) : null;
+  const lhAcc = goal.stage && captured && !written && !opts.voice && twoHandsOn(drillInst(drill)) && !drill.notes.some((n) => n.hand === 'L') ? lhAccomp(goal.stage, captured, bpm, drill.meter || 4) : null;
+  const parts = written ?? (lhAcc ? { [lhAcc.part]: lhAcc.ok } : null);
+  // §14.4: both hands, the left hand counted (a written stage LH whose part was clean, or a free one graded clean)
+  const twoHand = !!goal.stage && !!captured?.some((n) => n.hand === 'R') && !!parts && Object.values(parts).some((v) => v === true);
 
   return {
     bpm,
@@ -1770,7 +1778,9 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     ...(drill.goal.improv ? { improv } : {}),
     ...(stageM ? { stage: stageM } : {}),
     // SPEC-IMPROV-FOLD: the take's every note with its rule verdict and hand (the transcript and the two-hand takes read it)
-    ...(goal.stage ? { captured: capturedNotes(goal.stage, bpm, played0) } : {}),
+    ...(captured ? { captured } : {}),
+    ...(lhAcc ? { lhAcc } : {}),
+    ...(twoHand ? { twoHand: true as const } : {}),
     // SPEC-LICKS-IN-IMPROV §3: the improvised line, for the lick search at the take boundary (not kept)
     ...(drill.goal.improv ? { improvLine: improvLineOf(drill, bpm, played0) } : {}),
     ...(drill.goal.improv ? (() => { const l = improvLandings(drill, bpm, played0); return l.length ? { landings: l } : {}; })() : {}),

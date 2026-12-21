@@ -5,7 +5,7 @@
 // velocity calibration, a melody, the guitar's string, the learner's licks or a whole chorus — has no example (null),
 // and its how line stands alone.
 
-import { cardKept, checkCard, RULE_CARDS, type CNote, type CSpan } from '../ruleCards';
+import { cardKept, checkCard, diatonicSteps, RULE_CARDS, type CNote, type CSpan } from '../ruleCards';
 
 export interface RuleExample {
   /** Two bars of one line, beats from 0. */
@@ -41,8 +41,20 @@ function rng(seed: string): () => number {
 
 type Move = 'step' | 'third' | 'fourth' | 'arp' | 'skipstep' | 'skipstepRev' | 'any' | 'chrom' | 'one';
 /** A texture: each onset two or more notes (dyads a fixed interval apart in the scale, or stacked chord tones). */
-type Texture = null | 3 | 4 | 5 | 8 | 9 | 'mix' | 'triad' | 'seventh';
+type Texture = null | 3 | 4 | 5 | 8 | 9 | 'mix' | 'triad' | 'seventh' | HandTex;
 const TEXTURES: Texture[] = [null, 3, 4, 5, 8, 9, 'mix', 'triad', 'seventh'];
+/** SPEC-IMPROV-FOLD §14: the line in both hands — the left hand's note an octave, a sixth or a tenth below (the sixth and
+ *  the tenth counted inside the chord's scale). */
+type HandTex = 'h8' | 'h6' | 'h10';
+const HAND_TEX: Texture[] = ['h8', 'h6', 'h10'];
+/** The searches, in order: the line as written (and its textures); then the line two octaves down (the left hand's own
+ *  register); then the line in both hands. Each later search runs only when the ones before found nothing, so a rule's
+ *  example never changes when a search is added after it. */
+const SEARCHES: { shift: number; tex: Texture[] }[] = [
+  { shift: 0, tex: TEXTURES },
+  { shift: -24, tex: [null] },
+  { shift: 0, tex: HAND_TEX },
+];
 type Rhythm = 'eighths' | 'quarters' | 'call' | 'mixed' | 'halves' | 'offbeat' | 'callresp' | 'dense1';
 const MOVES: Move[] = ['step', 'third', 'fourth', 'arp', 'skipstep', 'skipstepRev', 'any', 'chrom', 'one'];
 const RHYTHMS: Rhythm[] = ['eighths', 'quarters', 'call', 'mixed', 'halves', 'offbeat', 'callresp', 'dense1'];
@@ -113,6 +125,14 @@ function textured(base: CNote[], t: Texture, spans: CSpan[], rnd: () => number):
   for (const n of base) {
     const s = spanAt(n.beat);
     const q = s.iv[1] === 3 ? 'm7' : 'd7';
+    if (t === 'h8' || t === 'h6' || t === 'h10') {
+      const sc = SCALE[q].map((x) => mod12(s.root + x));
+      const want = t === 'h8' ? null : t === 'h6' ? 5 : 9;
+      let lo = n.midi - 12;
+      if (want !== null) for (lo = n.midi - 1; lo > n.midi - 20 && diatonicSteps(lo, n.midi, sc) !== want; lo--);
+      out.push({ beat: n.beat, dur: n.dur, midi: lo }, n);
+      continue;
+    }
     if (t === 'triad' || t === 'seventh') {
       const want = CT[q].slice(0, t === 'triad' ? 3 : 4).map((x) => mod12(s.root + x));
       let p = n.midi;
@@ -159,12 +179,13 @@ export function ruleExample(card: string, takeKey: number, o: { every?: number |
     const rnd = rng(k);
     // (a duty every N bars shows one use: the two bars are its window)
     const opt = o.every !== undefined ? { every: 2 } : undefined;
-    search: for (let round = 0; round < 12; round++)
+    search: for (const { shift, tex: texs } of SEARCHES)
+     for (let round = 0; round < 12; round++)
       for (const move of MOVES)
         for (const rhythm of RHYTHMS)
-          for (const tex of TEXTURES) {
+          for (const tex of texs) {
           if (tex !== null && round > 3) continue;
-          const notes = textured(line(move, rhythm, spans, rnd), tex, spans, rnd);
+          const notes = textured(line(move, rhythm, spans, rnd).map((n) => ({ ...n, midi: n.midi + shift })), tex, spans, rnd);
           const c = checkCard(card, { notes, spans, meter: 4, bpm: 100, ...(opt ? { opt } : {}) });
           if (cardKept(card, c)) {
             found = { notes, spans, chart: [`${NAMES[ii]}m7`, `${NAMES[v]}7`], key, bpm: 100, meter: 4 };

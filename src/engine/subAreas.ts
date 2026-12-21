@@ -319,6 +319,13 @@ const ALSO_ROWS: [string, number[], AlsoCredit[]][] = [
   ['k-tex', [4, 5, 7, 9, 13, 17, 21, 22, 37], [{ sub: 'bass', part: 'bass' }]],
   // SOLO §1.5 / SPEC-LH-FOUNDATIONS S12: the montuno and cha-cha octave figures in the LH (octave bass + inner tones)
   ['k-montuno', [31, 34], [{ sub: 'bass', part: 'bass' }]],
+  // SPEC-IMPROV-FOLD §14.4 (owner 2026-12-20): an improvisation stage take with both hands — the right hand's line over a
+  // left-hand bass line or voicings (written by the stage, or the learner's own graded as accompaniment, improv/lhAccomp.ts)
+  // — is a solo-piano take too: its clean bass part credits Bass, its clean chord part LH harmony
+  ['k-istage', [...stageNumsOf('lines'), ...stageNumsOf('vocabulary')], [
+    { sub: 'bass', part: 'bass' },
+    { sub: 'lhharmony', part: 'chord' },
+  ]],
 ];
 export const STEP_ALSO: Readonly<Record<string, readonly AlsoCredit[]>> = Object.fromEntries(ALSO_ROWS.flatMap(([fam, ns, cs]) => ns.map((n) => [`${fam}-${n}`, cs])));
 /** §10.2 item 3 "on harmonize material": a home sub-area whose takes carry whatever LH the player puts under the melody

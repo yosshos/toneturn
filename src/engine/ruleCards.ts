@@ -11,7 +11,7 @@
 import { chordScales } from './voicing';
 import { MODE_STEPS } from './modes';
 import type { ParsedChart } from './charts';
-import { LICKS, type Lick } from './licks';
+import { LICKS, lickById, type Lick } from './licks';
 import { findLick, qualityOfIntervals, type ChartSpan, type ImpNote, type LickHit } from './lickDetect';
 import { TRIAD_PAIRS, pairTriads } from './theoryPlay';
 import { tfTake, type TfRule } from './improv/timeFeel';
@@ -69,6 +69,9 @@ export interface CardOpt {
   /** §10.2: the line's raw beat positions (not swing-straightened; the stored delay added back) for the time-feel cards.
    *  Absent: the notes' own beats. */
   raw?: number[];
+  /** SPEC-IMPROV-FOLD §14 (owner 2026-12-20): the scale shown over each chord (the lead sheet's rotating scale, pitch
+   *  classes) — the both-hands cards count a sixth or a tenth inside it. Absent: the chord's default scale. */
+  scales?: { at: number; beats: number; pcs: number[] }[];
 }
 export interface CardCtx {
   notes: CNote[];
@@ -364,6 +367,61 @@ const dyadCard = (id: string, name: Bi, how: Bi, level: number, diff: number, se
     return set.length > 3 && kinds.size < 2 && items.length ? { ok: c.ok, total: c.total + 1, miss: [...(c.miss ?? []), items[0].beat] } : c;
   },
 });
+
+// ---- SPEC-IMPROV-FOLD §14 (owner 2026-12-20): the hands in improvisation. MIDI has no hand: the hand is read from the
+// register (the lower note of a pair is the left hand's; a line from middle C down is the left hand's), as the
+// transcript's inferHands does. Notes sound together when their onsets are within HANDS_TOGETHER_MS (twice the analyzer's
+// loosest hands-together limit, 30 ms, analyze.ts thresholds), at least 0.05 beat.
+export const HANDS_TOGETHER_MS = 60;
+/** The onset groups of the whole take (both hands), low to high. */
+function handGroups(ctx: CardCtx): { beat: number; ns: CNote[] }[] {
+  const tol = Math.max(0.05, (HANDS_TOGETHER_MS / 1000) * (ctx.bpm / 60));
+  const out: { beat: number; ns: CNote[] }[] = [];
+  for (const n of sorted(ctx)) {
+    const last = out[out.length - 1];
+    if (last && Math.abs(last.ns[0].beat - n.beat) <= tol + EPS) last.ns.push(n);
+    else out.push({ beat: n.beat, ns: [n] });
+  }
+  for (const g of out) g.ns.sort((a, b) => a.midi - b.midi);
+  return out;
+}
+/** The scale shown over a beat (opt.scales), else the chord's default scale; pitch classes. */
+function scalePcsAt(ctx: CardCtx, beat: number): number[] | null {
+  const shown = ctx.opt?.scales?.find((s) => beat >= s.at - 0.15 - EPS && beat < s.at + s.beats - 0.15 - EPS);
+  if (shown) return shown.pcs.map(mod12);
+  const s = spanAt(ctx, beat + 0.15) ?? spanAt(ctx, beat);
+  return s ? [...new Set([...scaleOf(s.iv), ...s.iv.map((x) => x % 12)])].map((x) => mod12(x + s.root)) : null;
+}
+/** Scale steps from `lo` up to `hi` inside a seven-note scale (a 6th = 5, a 10th = 9, an octave = 7); null when either
+ *  note is outside the scale or the scale is not seven notes. */
+export function diatonicSteps(lo: number, hi: number, pcs: readonly number[]): number | null {
+  const set = new Set(pcs.map(mod12));
+  if (set.size !== 7 || !set.has(mod12(lo)) || !set.has(mod12(hi))) return null;
+  let n = 0;
+  for (let p = Math.round(lo) + 1; p <= Math.round(hi); p++) if (set.has(mod12(p))) n++;
+  return n;
+}
+export type HandsInterval = 'octave' | 'sixth' | 'tenth';
+/** Is a pair (low, high) the hands' interval? An octave (or two); a sixth (simple or an octave higher) or a tenth counted
+ *  inside the scale shown over the chord — major or minor as the scale gives it, never a fixed semitone count. A scale
+ *  that is not seven notes (a pentatonic, a bebop scale): both notes in it and the sixth's or tenth's semitones. */
+export function handsPairOk(lo: number, hi: number, iv: HandsInterval, pcs: readonly number[] | null): boolean {
+  const d = Math.round(hi) - Math.round(lo);
+  if (iv === 'octave') return d === 12 || d === 24;
+  if (!pcs) return false;
+  const st = diatonicSteps(lo, hi, pcs);
+  if (st !== null) return iv === 'sixth' ? st === 5 || st === 12 : st === 9;
+  const set = new Set(pcs.map(mod12));
+  if (set.size === 7 || !set.has(mod12(lo)) || !set.has(mod12(hi))) return false;
+  return iv === 'sixth' ? [8, 9, 20, 21].includes(d) : [15, 16].includes(d);
+}
+/** The same line in both hands: every onset two notes (the left hand's below), at the interval. */
+const handsCard = (id: string, iv: HandsInterval, name: Bi, how: Bi, level: number, diff: number): CardDef => ({
+  id, fam: 'inst', name, how, level, diff, pass: 0.8,
+  check: (ctx) => tally(handGroups(ctx).map((g) => ({ ok: g.ns.length === 2 && handsPairOk(g.ns[0].midi, g.ns[1].midi, iv, scalePcsAt(ctx, g.beat)), beat: g.beat }))),
+});
+/** The highest note the left-hand line may reach: middle C. */
+export const LH_LINE_TOP = 60;
 
 /** The linked moves of the line (semitones, signed), each with the move before it in the same phrase (0 after a rest). */
 function moves(ctx: CardCtx): { mv: number; prev: number; beat: number }[] {
@@ -1339,6 +1397,20 @@ const CARDS: CardDef[] = [
   dyadCard('dyad-6ths', { en: 'Right hand in 6ths', he: 'יד ימין בסקסטות' }, { en: 'Every onset two notes a 6th apart, both in the scale.', he: 'כל הקשה שני צלילים בסקסטה, שניהם בסולם.' }, 3, 1500, [8, 9]),
   dyadCard('dyad-4ths', { en: 'Right hand in 4ths', he: 'יד ימין בקוורטות' }, { en: 'Every onset two notes a perfect 4th apart, both in the scale.', he: 'כל הקשה שני צלילים בקוורטה זכה, שניהם בסולם.' }, 4, 1600, [5]),
   dyadCard('dyad-mixed', { en: 'Right hand in mixed dyads', he: 'יד ימין בצמדים מעורבים' }, { en: 'Every onset two notes, a 3rd, 4th or 6th apart, both in the scale; at least two of them.', he: 'כל הקשה שני צלילים, בטרצה, קוורטה או סקסטה, שניהם בסולם; לפחות שניים מהם.' }, 4, 1650, [3, 4, 5, 8, 9]),
+  // ---- SPEC-IMPROV-FOLD §14 (owner 2026-12-20): the left hand improvises; the same line in both hands
+  {
+    id: 'lh-line',
+    fam: 'inst',
+    name: { en: 'Improvise with the left hand', he: 'לאלתר ביד שמאל' },
+    how: { en: 'The line in the left hand alone: one note at a time, from middle C down.', he: 'הליין ביד שמאל בלבד: צליל אחד בכל פעם, מדו האמצעי ומטה.' },
+    level: 3,
+    diff: 1350,
+    pass: 0.9,
+    check: (ctx) => tally(handGroups(ctx).map((g) => ({ ok: g.ns.length === 1 && Math.round(g.ns[0].midi) <= LH_LINE_TOP, beat: g.beat }))),
+  },
+  handsCard('hands-8ve', 'octave', { en: 'Both hands, an octave apart', he: 'שתי הידיים, באוקטבה' }, { en: 'The same line in both hands, the left hand an octave below: every note together.', he: 'אותו ליין בשתי הידיים, יד שמאל אוקטבה מתחת: כל צליל יחד.' }, 3, 1450),
+  handsCard('hands-6th', 'sixth', { en: 'Both hands, a sixth apart', he: 'שתי הידיים, בסקסטה' }, { en: 'The same line in both hands, the left hand a sixth below inside the scale (major or minor as the scale gives).', he: 'אותו ליין בשתי הידיים, יד שמאל סקסטה מתחת בתוך הסולם (גדולה או קטנה, לפי הסולם).' }, 4, 1600),
+  handsCard('hands-10th', 'tenth', { en: 'Both hands, a tenth apart', he: 'שתי הידיים, בדצימה' }, { en: 'The same line in both hands, the left hand a tenth below inside the scale (an octave and a third).', he: 'אותו ליין בשתי הידיים, יד שמאל דצימה מתחת בתוך הסולם (אוקטבה וטרצה).' }, 4, 1650),
   {
     id: 'inversions',
     fam: 'inst',
@@ -1834,7 +1906,9 @@ export function ctxOfSeconds(played: { start: number; end: number; midi: number;
 function poolOf(ctx: CardCtx): Lick[] {
   const own = (ctx.opt?.licks ?? []).filter((l) => !l.cell);
   if (own.length) return own;
-  if (ctx.opt?.lickIds) return LICKS.filter((l) => ctx.opt!.lickIds!.includes(l.id));
+  // SPEC-IMPROV-FOLD §14.6: every id of the learner's pool resolves — the library, the line families' licks (ln-), and the
+  // learner's own Encore / Vocabulary phrases (registered by vocab.lickPoolIds); before, only library ids were kept
+  if (ctx.opt?.lickIds) return ctx.opt.lickIds.flatMap((id) => lickById(id) ?? []);
   return LICKS;
 }
 /** Clean uses of any of the licks over their chords (exact or varied, in time; one per occurrence). */

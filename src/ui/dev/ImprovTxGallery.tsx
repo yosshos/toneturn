@@ -9,6 +9,8 @@ import { STAGES } from '../../engine/improv/stageLadder';
 import { capturedNotes, type CapturedNote, type StageGoal } from '../../engine/improv/stageMeasure';
 import type { Drill, DrillSpec, PlayedNote } from '../../engine/drills/types';
 import { LiveLeadSheet, TakeTranscript, txSourceOf, type SentPhrase } from '../ImprovTranscript';
+import { lhAccomp } from '../../engine/improv/lhAccomp';
+import { txCredit } from '../../engine/improv/transcript';
 
 const stage = (code: string): Drill => {
   const i = STAGES.findIndex((s) => s.code === code);
@@ -65,6 +67,11 @@ export function ImprovTxGallery() {
   const [colours, setColours] = useState(false);
   const sent = (sel: [number, number]): SentPhrase => ({ id: 'enc-demo', chords: (drill.chart ?? []).slice(sel[0] - 1, sel[1]).flatMap((c) => c.split(/\s+/)).filter((c, i, a) => c && a.indexOf(c) === i), key: 0, keepsOut: [], twoHands: g.split !== undefined, onKeys: () => {}, onFix: () => {}, onNow: () => {} });
   const beatMs = 60000 / bpm;
+  // §14.4: the left hand graded as the learner's own accompaniment (the split only reads the hands here); &lh=late: a left
+  // hand a third of a beat late (the time measure under its aim)
+  const late = q.get('lh') === 'late';
+  const acc = g.split !== undefined ? lhAccomp({ ...g, split: undefined }, late ? notes.map((n) => (n.hand === 'L' ? { ...n, beat: n.beat + 0.3 } : n)) : notes, bpm) : null;
+  const credit = acc ? txCredit({ lhAcc: acc, ...(acc.ok ? { twoHand: true as const } : {}) }) : null;
   // the take's onHeard gives beats with the swing already straightened
   const heard = pattern(g, bpm, { lh: false, chromatic: true, straight: true }).filter((p) => p.on < 22.6 * beatMs).map((p) => ({ beat: p.on / beatMs, midi: p.pitch, dur: ((p.off ?? p.on) - p.on) / beatMs }));
   return (
@@ -73,7 +80,7 @@ export function ImprovTxGallery() {
         {v === 'live' ? (
           <LiveLeadSheet drill={drill} heard={heard} beat={22.6} lang={lang} colours={colours} onColours={setColours} />
         ) : (
-          <TakeTranscript src={txSourceOf(drill)} notes={notes} bpm={bpm} lang={lang} mode={v === 'open' ? 'open' : 'graded'} actions={{ onSend: sent }} start={v === 'play' ? { listenAt: 14 } : v === 'select' || v === 'saved' ? { sel: [9, 12], saved: v === 'saved' } : undefined} />
+          <TakeTranscript src={txSourceOf(drill)} notes={notes} bpm={bpm} lang={lang} mode={v === 'open' ? 'open' : 'graded'} actions={{ onSend: sent }} credit={credit} start={v === 'play' ? { listenAt: 14 } : v === 'select' || v === 'saved' ? { sel: [9, 12], saved: v === 'saved' } : undefined} />
         )}
       </section>
     </div>

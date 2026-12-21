@@ -10,7 +10,9 @@
 //     take (Tools › Play-along, no rules): chord tones 'in', every other note 'ink' — never red. A live take: 'ink' until
 //     the take ends (or the "Colours while playing" switch).
 //   • The left hand: voicings (most of its onsets are 2+ notes) are graded per voicing — fits when every note is by the
-//     rules, else the wrong notes are named; a left hand of single notes (a bass line) is graded note by note.
+//     rules, else the wrong notes are named; a left hand of single notes (a bass line) is graded note by note. Under a
+//     right-hand line the left hand is accompaniment (SPEC-IMPROV-FOLD §14.3): never in the line's counts or red bars; its
+//     own grade is improv/lhAccomp.ts (the credit line, `txCredit`).
 //   • Why lines: for each red note, the bar, the note, the chord and what the rules wanted; that it is fine jazz in general
 //     is the "Why?" detail only (`elsewhere`), never a colour.
 // DISPLAY ONLY: no grade reads this (the frozen measure and pass rules are unchanged). Pure.
@@ -20,6 +22,7 @@ import type { PitchClass } from '../pitch';
 import { spellIn } from '../aids';
 import { poolKindOf, type CapturedNote, type PoolKind, type StageGoal } from './stageMeasure';
 import { scaleName } from './stageGen';
+import type { LhAccomp } from './lhAccomp';
 
 export type NoteColour = 'in' | 'out' | 'ink';
 export type TranscriptMode = 'graded' | 'open' | 'live';
@@ -250,7 +253,9 @@ export function transcriptOf(g: StageGoal, notes: readonly CapturedNote[], o: { 
       const t = pnotes.findIndex((x, j) => j > i && x.hand === pnotes[i].hand && x.start > pnotes[i].start + EPS);
       if (t >= 0) arcs.push([i, t]);
     });
-  const lineNotes = pnotes.map((_, i) => i).filter((i) => pnotes[i].hand === 'R' || lh === 'line');
+  // the line's notes: the right hand's; a left hand alone (its own line, no right hand) is the line itself
+  const hasR = pnotes.some((n) => n.hand === 'R');
+  const lineNotes = pnotes.map((_, i) => i).filter((i) => pnotes[i].hand === 'R' || (lh === 'line' && !hasR));
   const c = (k: NoteColour) => lineNotes.filter((i) => colour[i] === k).length;
   const pool = poolKindOf(g);
   const scaleAt = (b: number) => g.scales.find((s) => b >= s.at - EPS && b < s.at + s.beats - EPS) ?? null;
@@ -284,6 +289,19 @@ export function transcriptOf(g: StageGoal, notes: readonly CapturedNote[], o: { 
     swing,
     pool,
   };
+}
+
+/** SPEC-IMPROV-FOLD §14.4: what a take with both hands counted for — the left hand counted (`twoHand`: a harder
+ *  improvisation take and a solo-piano take), or the free left hand's accompaniment grade when it did not. Null: one hand. */
+export interface TxCredit {
+  ok: boolean;
+  acc?: LhAccomp;
+}
+export function txCredit(m: { twoHand?: true; lhAcc?: LhAccomp; parts?: Partial<Record<'bass' | 'chord', boolean>> }): TxCredit | null {
+  if (m.twoHand) return { ok: true };
+  if (m.lhAcc) return { ok: false, acc: m.lhAcc };
+  if (m.parts && Object.keys(m.parts).length) return { ok: false };
+  return null;
 }
 
 /**

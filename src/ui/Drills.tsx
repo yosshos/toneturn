@@ -310,7 +310,7 @@ import { referenceOf } from '../content/references';
 import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
 import { GROUP_NAME, KeyGrid, KeyPage, ViewSwitch, type PracticeView } from './PracticeKeys';
-import { lickPool } from '../engine/vocab';
+import { lickPool, lickPoolIds } from '../engine/vocab';
 import { lineLicksSteps } from '../engine/licks';
 import { PlaceSpark } from './PlaceSpark';
 import type { CourseId } from '../engine/courses';
@@ -328,6 +328,7 @@ import { getGradeTier, setGradeTier } from '../engine/drills/analyze';
 import { askAi } from '../cloud/ai';
 import { byEarDrill, chartOnlyHidden, chartStep, defaultChannel, hiddenHeard, READ_FAMILIES } from '../engine/drills/channel';
 import { LiveLeadSheet, TakeTranscript, txSourceOf, type SentPhrase, type TranscriptActions } from './ImprovTranscript';
+import { txCredit } from '../engine/improv/transcript';
 import { encoreSend, homeOf, withKeys } from '../engine/improv/sendToEncore';
 import type { CapturedNote } from '../engine/improv/stageMeasure';
 import { putMemoryTake } from '../engine/encore/takeSource';
@@ -503,7 +504,7 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
   // take's rules when it ends, with its bar map, Listen back and Send to Encore
   if (transcriptTake(drill))
     return result ? (
-      <TakeTranscript key={`${drill.itemId}:${result.captured?.length ?? 0}:${result.bpm}`} src={txSourceOf(drill)} notes={result.captured ?? NO_NOTES} bpm={result.bpm || bpm || drill.startBpm} lang={lang} actions={tx} />
+      <TakeTranscript key={`${drill.itemId}:${result.captured?.length ?? 0}:${result.bpm}`} src={txSourceOf(drill)} notes={result.captured ?? NO_NOTES} bpm={result.bpm || bpm || drill.startBpm} lang={lang} actions={tx} credit={txCredit(result)} />
     ) : (
       <LiveLeadSheet drill={drill} heard={heard ?? null} beat={beat} lang={lang} colours={txColours} onColours={setTxColours} />
     );
@@ -1390,7 +1391,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
         >
         <DrillRun
           subW={subWOf(pianoGatesOf(settings, ds, items, starts)).subW}
-          lickIds={lickPool(items, settings.lickBook).map((l) => l.id)}
+          lickIds={lickPoolIds(items, settings.lickBook)}
           phrases={{ save: (l) => savePhraseToBook(l), drop: (id) => dropPhraseFromBook(id) }}
           onLeave={() => (queue?.length || (startToday && view.today) || view.block ? onBack() : leaveRun(view.from))}
           key={view.coach ? `coach:${view.coach.id}:${view.rk ?? ''}:${view.today ? 'today' : ''}` : 'run'}
@@ -3584,7 +3585,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     // The take also moves the player profile's timeline (SPEC-AI §8). A void is no take of the item (§5.5).
     if (sk.recordTakeAnalysis) void recordTakeAnalysis(drill, m, bpm, own).then(() => refreshProfile(undefined, undefined, { ...items, ...local.current })).catch(() => {});
     // B2 / B3 (shadow): an improvisation stage's new measures, logged for the 2027-01-08 review; they never touch the verdict
-    if (sk.recordTakeAnalysis && m.stage && drill.goal.stage) logStageShadow(stageShadowRecord(m.stage, drill.goal.stage, m.bpm || bpm, m.verdict, new Date().toISOString()));
+    if (sk.recordTakeAnalysis && m.stage && drill.goal.stage) logStageShadow(stageShadowRecord(m.stage, drill.goal.stage, m.bpm || bpm, m.verdict, new Date().toISOString(), m.captured));
     // SPEC-SOLO-PIANO §5.2 (shadow): the two-role independence check of a Solo take, logged for the 2027-01-08 review with
     // the `solo:` record it would write; it never touches the verdict
     if (sk.recordTakeAnalysis && m.indep) {
