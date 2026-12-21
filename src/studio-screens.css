@@ -804,8 +804,9 @@
   :root:root .drills-screen[data-drills='run'] > .drill-run > .take-staff > .score-clear-row:has(+ .tab-pager) {
     position: relative;
     z-index: 3;
-    height: 36px;
-    margin-block-end: -36px;
+    --pg-h: 36px;
+    height: var(--pg-h);
+    margin-block-end: calc(-1 * var(--pg-h));
     pointer-events: none;
     padding-inline: 0;
   }
@@ -819,8 +820,8 @@
   :root:root .drills-screen[data-drills='run'] > .drill-run > .take-staff > .score-clear-row > * {
     pointer-events: auto;
     height: 22px;
-    background: var(--card, #fff);
-    box-shadow: 0 0 0 1px var(--line, rgba(0, 0, 0, 0.12));
+    background: var(--card);
+    box-shadow: 0 0 0 1px var(--line);
   }
   :root:root .drills-screen[data-drills='run'] > .drill-run > .take-staff > .tab-pager {
     min-height: 36px;
@@ -837,7 +838,7 @@
   }
   /* (and the page's own bottom padding, as the piece coach's take gives it back) */
   :root:root .app:has(> .drills-screen[data-drills='run'] > .drill-run > .take-staff[data-review='1']) {
-    padding-bottom: calc(2px + env(safe-area-inset-bottom));
+    padding-bottom: calc(var(--space-1) + env(safe-area-inset-bottom));
   }
   :root:root .drills-screen[data-drills='run'] > .drill-run > .k-legend > .k-legend-t {
     width: auto;

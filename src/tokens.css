@@ -278,6 +278,7 @@
   --score-paper: #f4f1ff;
   --pv-r: #6d4fd1; /* a preview's sounding heads: right hand */
   --pv-l: #0f8f80; /* left hand */
+  --score-wrong: #d6337a; /* the shared staff's wrong-note heads (ScoreView MARK.wrong, PlayedHeads): their legend */
   --score-ink: #1b1d36;
   --score-ok: #1f8f67;
   --score-rhythm: #b8861b;

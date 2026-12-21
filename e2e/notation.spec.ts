@@ -75,8 +75,9 @@ const headPx = (page: Page, sel: string) =>
 /** A hands-together system of two staves on a screen at most 360 px wide, its width (not the height cap) limiting the heads. */
 const htDense = (page: Page) =>
   page.evaluate(() => {
-    const svgs = [...document.querySelectorAll('.drill-staff .ht-system .note-staff svg')];
-    if (innerWidth > 360 || svgs.length !== 2) return false;
+    // (the shared staff draws a hands-together system's two staves in one SVG)
+    const svgs = [...document.querySelectorAll('.take-staff[data-hands-together] .score-view svg')];
+    if (innerWidth > 360 || svgs.length !== 1) return false;
     return svgs.every((svg) => {
       const vb = svg.getAttribute('viewBox')!.split(' ').map(Number);
       const r = svg.getBoundingClientRect();
