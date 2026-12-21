@@ -44,6 +44,7 @@ export const COMFORT_ALIAS: Readonly<Record<string, string>> = {
   "b-walk:lowb:R": "b-walk:chrom:R",
   "control:art-group:RL": "scales:scale:RL",
   "control:balance:RL": "scales:scale:RL",
+  "control:five:RL": "fingers:five:RL",
   "control:scale:L": "scales:scale:L",
   "control:scale:RL:pb4": "scales:scale:RL:pb4",
   "g-brazil:gs-band:R": "g-brazil:gs-ant:R",
@@ -69,7 +70,11 @@ export const COMFORT_ALIAS: Readonly<Record<string, string>> = {
   "g-speed:g-picking>sweep3:R": "g-picking:sweep3:R",
   "g-speed:g-picking>sweep5:R": "g-picking:sweep5:R",
   "g-speed:g-picking>tremolo:R": "g-picking:tremolo:R",
+  "jazz:jscale:L": "scales:scale:L",
+  "jazz:jscale:RL": "scales:scale:RL",
+  "jazz:scale:L": "scales:scale:L",
   "jazz:scale:R": "scales:scale:R",
+  "jazz:scale:RL": "scales:scale:RL",
   "k-brazil:sb-band:RL": "k-brazil:sb-ant:RL",
   "k-gospel:gs-band:RL": "k-gospel:gs-68:RL",
   "k-hlfast:k-harrisline>hl-3b9:R": "k-harrisline:hl-3b9:R",
@@ -90,6 +95,7 @@ export const COMFORT_ALIAS: Readonly<Record<string, string>> = {
   "k-sharm:locked:RL": "jazz:locked:RL",
   "k-sharm:sf-borrow:R": "k-sharm:bw-walk:R",
   "k-switch:sw-degree:R:op0": "scales:scale:R",
+  "k-switch:sw-degree:RL:op0": "scales:scale:RL",
   "k-tex:tx-shared:RL": "k-harm:hm-shared:RL",
   // </generated>
 };
