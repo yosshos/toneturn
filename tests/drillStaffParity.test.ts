@@ -342,3 +342,15 @@ describe('a staff that marks no take keeps one SVG (the rhythm and reading stave
     expect(sv).toMatch(/\{geo && tickLayer && <svg ref=\{tickSvg\} className="score-marks"/);
   });
 });
+
+describe('a tie over a system break is drawn as two halves (coordinator 2026-12-21: a long diagonal from bar 4 to bar 5)', () => {
+  it('the tie keeps the system of its first note; across a break: one half to the system end, one from the next start', () => {
+    const sv = readFileSync('src/ui/ScoreView.tsx', 'utf8');
+    expect(sv).toMatch(/pendingTie\[tk\] = e\.tie \? \{ sn, midis: e\.midis, li \}/);
+    expect(sv).toMatch(/const cross = pt\.li !== li;/);
+    expect(sv).toMatch(/\{ first_note: tie\.a, last_note: null, /);
+    expect(sv).toMatch(/\{ first_note: null, last_note: tie\.b, /);
+    // never one StaveTie between two notes of two systems
+    expect(sv).toMatch(/const parts = tie\.cross\n?\s*\?/);
+  });
+});

@@ -1405,9 +1405,10 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
   // owner 2026-12-07: the written repeat signs at every level (old stored pieces: from the jumps)
   const signs = signsFrom !== null ? repeatBarlines(piece) : [];
   // a tie joins the lowest heads, or (a note held on in its voice while the others move) the heads `ix` names
-  const ties: { a: InstanceType<VF['StaveNote']>; b: InstanceType<VF['StaveNote']> | null; ix?: [number[], number[]] }[] = [];
+  // `cross`: the tie runs over a system break (its two notes on two systems) — drawn as two halves, never one curve
+  const ties: { a: InstanceType<VF['StaveNote']>; b: InstanceType<VF['StaveNote']> | null; ix?: [number[], number[]]; cross?: boolean }[] = [];
   const tagged: [InstanceType<VF['StaveNote']>, readonly number[], InstanceType<VF['Stave']>, Clef2, { midis: readonly number[]; hand: 'R' | 'L'; at: number }][] = [];
-  let pendingTie: Record<string, { sn: InstanceType<VF['StaveNote']>; midis: number[]; only?: number[] } | null> = {};
+  let pendingTie: Record<string, { sn: InstanceType<VF['StaveNote']>; midis: number[]; only?: number[]; li: number } | null> = {};
   // the ornament signs drawn, for their collision-free place (notation polish 2026-12-13)
   const ornSigns: ScoreSign[] = [];
   // a lead sheet's chord symbols as drawn (their boxes are read once everything is placed)
@@ -1671,13 +1672,14 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
             if (pt && (e.cont || e.heldIn?.length)) {
               // which heads go on: all (a plain tie, the lowest head drawn as before) or only the held ones
               const held = pt.only ?? (e.cont ? null : e.heldIn!);
-              if (!held) ties.push({ a: pt.sn, b: sn });
+              const cross = pt.li !== li;
+              if (!held) ties.push({ a: pt.sn, b: sn, cross });
               else {
                 const both = held.filter((m) => e.midis.includes(m) && pt.midis.includes(m));
-                if (both.length) ties.push({ a: pt.sn, b: sn, ix: [both.map((m) => pt.midis.indexOf(m)), both.map((m) => e.midis.indexOf(m))] });
+                if (both.length) ties.push({ a: pt.sn, b: sn, ix: [both.map((m) => pt.midis.indexOf(m)), both.map((m) => e.midis.indexOf(m))], cross });
               }
             }
-            pendingTie[tk] = e.tie ? { sn, midis: e.midis } : e.tieHeads?.length ? { sn, midis: e.midis, only: e.tieHeads } : null;
+            pendingTie[tk] = e.tie ? { sn, midis: e.midis, li } : e.tieHeads?.length ? { sn, midis: e.midis, only: e.tieHeads, li } : null;
             // the octave-shift run of this staff: voice 1 opens and closes it, voice 2 only extends an open one
             const run = ottOpen[hand];
             const lead = !sysNoteSeen[hand];
@@ -1787,11 +1789,21 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
       return drawScore(VF, el, piece, bars, perLine, octaveClef, units, signsFrom, { ...opts, ottRoom: need });
     }
   }
+  // a tie over a system break: one half from the note to its system's end, the other from the next system's start into
+  // the note it holds into (one curve between the two systems was a long diagonal across the page, bar 4 to bar 5)
   for (const tie of ties) {
-    try {
-      new VF.StaveTie({ first_note: tie.a, last_note: tie.b, first_indices: tie.ix?.[0] ?? [0], last_indices: tie.ix?.[1] ?? [0] }).setContext(ctx).draw();
-    } catch {
-      /* a tie across systems can fail to draw — skip it */
+    const parts = tie.cross
+      ? [
+          { first_note: tie.a, last_note: null, first_indices: tie.ix?.[0] ?? [0], last_indices: tie.ix?.[0] ?? [0] },
+          { first_note: null, last_note: tie.b, first_indices: tie.ix?.[1] ?? [0], last_indices: tie.ix?.[1] ?? [0] },
+        ]
+      : [{ first_note: tie.a, last_note: tie.b, first_indices: tie.ix?.[0] ?? [0], last_indices: tie.ix?.[1] ?? [0] }];
+    for (const p of parts) {
+      try {
+        new VF.StaveTie(p).setContext(ctx).draw();
+      } catch {
+        /* a tie VexFlow cannot place: skip it */
+      }
     }
   }
   pendingTie = {};
