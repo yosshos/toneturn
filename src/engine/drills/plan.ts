@@ -1,6 +1,7 @@
 // Technique drills: where the player is in each family, and which drills are candidates for Today / the workout
 // block / the path's drill steps. Pure.
 
+import { sharedSig, type ExerciseSig } from './exerciseSig';
 import type { CustomDrill, Drill, DrillSettings, FamilyId, ItemState } from './types';
 import { catalog, generate, keysInOrder, type FamilyDef, type LevelDef } from './generate';
 import { customIncluded, customKeys, customToDrill } from './custom';
@@ -229,6 +230,24 @@ export function specDrills(level: LevelDef, specIndex: number, order: DrillSetti
     const { stdKey, ...sp } = level.specs[specIndex] as LevelDef['specs'][number] & { stdKey?: number };
     return uniq(levelKeys(level, order).map((key) => gen({ ...sp, key: stdKey === undefined ? key : (((key - stdKey) % 12) + 12) % 12 })));
   });
+}
+
+const LEVEL_SIGS = new WeakMap<LevelDef, ExerciseSig | null>();
+/** A step's signature for its list row (exerciseSig.ts sharedSig): what its items share, one drill read per kind of item. */
+export function levelSig(level: LevelDef, order: DrillSettings['keyOrder']): ExerciseSig | null {
+  const kept = LEVEL_SIGS.get(level);
+  if (kept !== undefined) return kept;
+  const seen = new Set<string>();
+  const sigs: (ExerciseSig | undefined)[] = [];
+  level.specs.forEach((s, i) => {
+    const k = [s.family, s.kind, s.hands, s.part, s.motion, s.octaves, s.articulation, s.swing, s.kind.includes('~') || s.octaves ? '' : (s.option ?? 0) % 16].join('|');
+    if (seen.has(k) || seen.size >= 12) return;
+    seen.add(k);
+    sigs.push(firstSpecDrill(level, i, order)?.sig);
+  });
+  const sig = sharedSig(sigs);
+  LEVEL_SIGS.set(level, sig);
+  return sig;
 }
 
 /**

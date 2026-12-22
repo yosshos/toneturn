@@ -142,7 +142,7 @@ export function SessionFrame({ mode, frame: f, lang, onBack, onStart, onDone, pr
         {headExtra}
       </header>
       <div className="sf-body">
-        {segs.length > 0 && <Lead lang={lang} kicker={mode === 'entry' ? T.plan[lang] : (f.kicker ?? T.result)[lang]} segs={segs} small={small ? <HeText text={small} lang={lang} values /> : undefined} steps={mode === 'entry' ? f.plan?.steps?.map((s) => s[lang]) : undefined} />}
+        {segs.length > 0 && <Lead lang={lang} kicker={mode === 'entry' ? T.plan[lang] : (f.kicker ?? T.result)[lang]} segs={segs} small={small ? <HeText text={small} lang={lang} values /> : undefined} steps={mode === 'entry' ? f.plan?.steps?.map((s) => ({ text: s[lang], sig: s.sig })) : undefined} />}
         {(!none || g.session) && (
           <section className={`sf-card${view === 'session' ? ' sg' : ''}`} data-sf-chart-card="1" data-sg={view}>
             <div className="sf-ch-head">

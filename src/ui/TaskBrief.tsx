@@ -5,7 +5,7 @@
 import { useState, type ReactNode } from 'react';
 import { BidiText, plainText } from './BidiText';
 import { Button } from './kit';
-import { briefStateOf, recalledBriefs, rememberBrief, type BriefGlyph, type TaskBrief } from '../engine/drills/taskBrief';
+import { briefStateOf, recalledBriefs, rememberBrief, type TaskBrief } from '../engine/drills/taskBrief';
 
 type Lang = 'en' | 'he';
 
@@ -24,57 +24,6 @@ export interface BriefProp {
   /** Owner 2026-12-22 (level test): the card says the task in ONE line — what, hands and tempo — and keeps the rest (why,
    *  the legend, how it starts) behind "More". */
   oneLine?: boolean;
-}
-
-/**
- * SPEC-DIAGNOSTIC-FEEDBACK §7.3: the variant glyph, Paper style (tonal strips, no outlines). The RH strip above the LH
- * strip: rising together (parallel), apart from one point (contrary), offset (a 3rd / 6th / 10th apart), or one strip
- * (one hand); humps for the octaves; a beamed group for the note value, a long-short pair for swing. The axes that changed
- * from the item before are drawn in the accent colour.
- */
-export function VariantGlyph({ g, size = 24 }: { g: BriefGlyph; size?: number }) {
-  const ch = (a: string) => (g.changed.includes(a) ? 'vg-on' : 'vg-off');
-  const H = 24;
-  const oct = Math.max(1, Math.min(4, g.octaves ?? 1));
-  const per = g.per && g.per >= 2 ? Math.min(4, Math.round(g.per)) : 0;
-  const motion = g.motion ?? 'parallel';
-  const handsCls = ch('hands');
-  const motionCls = ch('motion');
-  const strips: ReactNode[] = [];
-  const strip = (d: string, cls: string, k: string) => <path key={k} d={d} className={`vg-strip ${cls}`} strokeWidth={3} strokeLinecap="round" fill="none" />;
-  if (g.hands === 'RL') {
-    if (motion === 'contrary') strips.push(strip('M3 12 L29 4', motionCls, 'r'), strip('M3 12 L29 20', motionCls, 'l'));
-    else if (motion === 'parallel') strips.push(strip('M3 10 L29 4', motionCls, 'r'), strip('M3 20 L29 14', motionCls, 'l'));
-    // a 3rd / 6th / 10th apart: the strips close together, the lower one offset
-    else strips.push(strip('M3 9 L29 3', motionCls, 'r'), strip('M9 16 L29 11', motionCls, 'l'));
-  } else {
-    strips.push(strip(g.hands === 'R' ? 'M3 10 L29 4' : 'M3 20 L29 14', handsCls, 'one'));
-    // the hand not played: a faint dotted trace
-    strips.push(<path key="ghost" d={g.hands === 'R' ? 'M3 20 L29 14' : 'M3 10 L29 4'} className={`vg-ghost ${handsCls}`} strokeWidth={1.5} strokeDasharray="1.5 3" fill="none" />);
-  }
-  const humps: ReactNode[] = [];
-  if (g.octaves) {
-    const w = 16 / oct;
-    let d = 'M34 20';
-    for (let i = 0; i < oct; i++) d += ` q ${w / 2} -10 ${w} 0`;
-    humps.push(<path key="h" d={d} className={`vg-hump ${ch('octaves')}`} strokeWidth={2.2} fill="none" strokeLinecap="round" />);
-  }
-  const group: ReactNode[] = [];
-  if (g.swing) {
-    group.push(<rect key="s1" x={55} y={14} width={5} height={6} rx={2} className={`vg-note ${ch('swing')}`} />, <rect key="s2" x={64} y={16} width={3.5} height={4} rx={1.5} className={`vg-note ${ch('swing')}`} />, <path key="sb" d="M57 6 L66 6" className={`vg-beam ${ch('swing')}`} strokeWidth={2} />);
-  } else if (per) {
-    const gap = 14 / (per - 1);
-    for (let i = 0; i < per; i++) group.push(<rect key={`n${i}`} x={54 + i * gap} y={15} width={3.5} height={5} rx={1.5} className={`vg-note ${ch('per')}`} />);
-    group.push(<path key="b" d={`M55.5 6 L${55.5 + (per - 1) * gap} 6`} className={`vg-beam ${ch('per')}`} strokeWidth={2} />);
-  }
-  const W = group.length ? 72 : g.octaves ? 52 : 32;
-  return (
-    <svg className="variant-glyph" data-variant-glyph={g.changed.join(',') || 'none'} width={(W * size) / H} height={size} viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false">
-      {strips}
-      {humps}
-      {group}
-    </svg>
-  );
 }
 
 /** A note or key counts as Ready only after this long on an open brief (a slow reader; the last note of a take). */
@@ -131,7 +80,6 @@ export function BriefCard({ brief, lang, free = false, auto, onPause, waitNote =
       {/* the "About" link shares the how-line when it fits (a short "♩ 56"), else wraps under it: its own line ran a
           brief 22 px past a 320×720 phone (Stage C e2e) */}
       <div className="tb-how">
-        {brief.glyph && <VariantGlyph g={brief.glyph} size={24} />}
         <bdi><BidiText text={brief.how[lang]} /></bdi>
         {children}
       </div>
@@ -177,7 +125,6 @@ export function BriefCard({ brief, lang, free = false, auto, onPause, waitNote =
 export function BriefLine({ brief, lang, back = false }: { brief: TaskBrief; lang: Lang; /** B8: a return to an earlier variant — the line is marked (the task changed back). */ back?: boolean }) {
   return (
     <p className={back ? 'task-brief-line tb-back' : 'task-brief-line'} data-task-brief-line={brief.mode} {...(back ? { 'data-task-brief-back': '1', role: 'status' } : {})}>
-      {brief.glyph && <VariantGlyph g={brief.glyph} size={16} />}
       <b>
         <BidiText text={brief.what[lang]} />
       </b>{' '}

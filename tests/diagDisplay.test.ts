@@ -3,18 +3,16 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { createElement } from 'react';
 import { generate } from '../src/engine/drills/generate';
 import type { DrillSpec, ItemState } from '../src/engine/drills/types';
 import { defaultChannel } from '../src/engine/drills/channel';
 import { channelOfMode } from '../src/engine/channelPlan';
-import { glyphOf, taskBriefOf } from '../src/engine/drills/taskBrief';
+import { taskBriefOf } from '../src/engine/drills/taskBrief';
 import { coachPhraseList } from '../src/engine/drills/coachPhrases';
 import { diagSayList, lineFor, CATALOGUE } from '../src/engine/diagnose/lines';
 import { LINE_LIVE, lineShown } from '../src/engine/diagnose/cases';
 import { diagnose } from '../src/engine/diagnose';
-import { gateProp, gateReopen, gateSeen, gateStart, VariantGlyph } from '../src/ui/TaskBrief';
+import { gateProp, gateReopen, gateSeen, gateStart } from '../src/ui/TaskBrief';
 import { diagHead, fastPolicy, heSays, markShown, shownLine } from '../src/ui/diagFast';
 import { gateClear } from '../src/ui/TaskBrief';
 import { precise, verdictOf } from './diagGen';
@@ -77,34 +75,10 @@ describe('diag-reopen', () => {
   });
 });
 
-describe('axis-diff (the glyph and the how line)', () => {
-  it('the changed axes against the previous item: motion, hands, octaves, note value, swing', () => {
-    expect(glyphOf(S({ octaves: 2 }), { hands: 'RL', motion: 'contrary', octaves: 2 })!.changed).toEqual(['motion']);
-    expect(glyphOf(S({ octaves: 2 }), { hands: 'R', octaves: 2 })!.changed).toEqual(['hands']);
-    expect(glyphOf(S({ octaves: 2 }), { hands: 'RL', octaves: 1 })!.changed).toEqual(['octaves']);
-    expect(glyphOf(S({ octaves: 2, swing: true }), { hands: 'RL', octaves: 2 })!.changed).toEqual(['swing']);
-    expect(glyphOf(S({ octaves: 2 }), null)!.changed).toEqual([]);
-    // the owner's case A-5 → A-6: "parallel" named on the how line, the motion strips in the accent
+describe('axis-diff (the how line)', () => {
+  it("the owner's case A-5 → A-6: \"parallel\" is named on the how line (the glyphs are the exercise signature: tests/exerciseSig.test.ts)", () => {
     const brief = taskBriefOf(generate(S({ octaves: 2 })), { prev: { hands: 'RL', motion: 'contrary', octaves: 2 } });
     expect(brief.how.en).toContain('parallel');
-    expect(brief.glyph?.changed).toEqual(['motion']);
-    // no glyph off the piano
-    expect(glyphOf({ ...S({}), instrument: 'guitar' } as DrillSpec, null)).toBeUndefined();
-  });
-});
-
-describe('brief-fit (the variant glyph)', () => {
-  it('24 px on the card and 16 px on the line; never wider than 72 px; the changed axis in the accent class', () => {
-    const g = glyphOf(S({ octaves: 2, perBeat: 3 }), { hands: 'RL', motion: 'contrary', octaves: 2 })!;
-    const card = renderToStaticMarkup(createElement(VariantGlyph, { g, size: 24 }));
-    const line = renderToStaticMarkup(createElement(VariantGlyph, { g, size: 16 }));
-    const dim = (h: string) => ({ w: Number(/width="([\d.]+)"/.exec(h)![1]), h: Number(/height="([\d.]+)"/.exec(h)![1]) });
-    expect(dim(card).h).toBe(24);
-    expect(dim(card).h).toBeLessThanOrEqual(28);
-    expect(dim(card).w).toBeLessThanOrEqual(72);
-    expect(dim(line).h).toBe(16);
-    expect(card).toContain('vg-on');
-    expect(card).not.toMatch(/stroke="#|fill="#/);
   });
 });
 

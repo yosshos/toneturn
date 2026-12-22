@@ -3,7 +3,8 @@
 // working / closed / due from the key × exercise matrix — and the cells a session walks for one exercise or one item.
 // Pure.
 
-import { specDrills } from './plan';
+import { levelSig, specDrills } from './plan';
+import type { ExerciseSig } from './exerciseSig';
 import { keyFacet, type FacetRole } from './keyFacet';
 import { ROLE_ORDER } from './keyIndex';
 import { cellItemIds, matrixOrder, type MatrixCell, type MatrixGroup } from './keyMatrix';
@@ -21,6 +22,8 @@ export interface SheetRung {
   role: FacetRole;
   title: { en: string; he: string };
   state: CellState;
+  /** The exercise in glyphs (drills/exerciseSig.ts). */
+  sig: ExerciseSig | null;
 }
 export interface FocusSheet {
   groups: MatrixGroup[];
@@ -66,7 +69,7 @@ export function focusSheet(cells: readonly MatrixCell[], day: string, keyOrder: 
   for (const c of shown) byRung.set(`${c.group}:${c.rung}`, [...(byRung.get(`${c.group}:${c.rung}`) ?? []), c]);
   const rungs = [...byRung.values()]
     .map((cs) => ({ cs, first: cs.slice().sort((a, b) => keyOrder.indexOf(a.root) - keyOrder.indexOf(b.root))[0] }))
-    .map(({ cs, first }) => ({ rung: first.rung, group: first.group, role: roleOfCell(first), title: first.level.title, state: cellsState(cs, day), i: first.i }))
+    .map(({ cs, first }) => ({ rung: first.rung, group: first.group, role: roleOfCell(first), title: first.level.title, sig: levelSig(first.level, 'fifths-up'), state: cellsState(cs, day), i: first.i }))
     .sort((a, b) => (a.group === b.group ? 0 : a.group === 'major' ? -1 : 1) || ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role) || a.i - b.i)
     .map(({ i: _i, ...r }) => r);
   return { groups, keys, rungs };

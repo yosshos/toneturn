@@ -10,7 +10,7 @@ import { countNoun } from '../engine/plural';
 
 type Lang = 'en' | 'he';
 
-export function StageStrip({ view, lang }: { view: StageView; lang: Lang }) {
+export function StageStrip({ view, lang, className }: { view: StageView; lang: Lang; className?: string }) {
   const he = lang === 'he';
   const t = view.tempo;
   const all = view.stages;
@@ -30,7 +30,7 @@ export function StageStrip({ view, lang }: { view: StageView; lang: Lang }) {
   // the target in the note value it will be played at (eighths above ♩120 quarters, #9)
   const tUnit = t ? UNIT[t.targetPer]?.[lang] : '';
   return (
-    <div className="stage-strip" data-stage-strip={all[nowAt]?.code ?? ''}>
+    <div className={`stage-strip${className ? ` ${className}` : ''}`} data-stage-strip={all[nowAt]?.code ?? ''}>
       {all.length > 1 && (
         <ol className="ss-row" aria-label={he ? `שלב ${nowAt + 1} מתוך ${all.length}` : `Stage ${nowAt + 1} of ${all.length}`}>
           {done.length > 0 && (

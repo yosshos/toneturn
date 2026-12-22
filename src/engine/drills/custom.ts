@@ -17,6 +17,7 @@ import { noteAt, tuningById, type Tuning } from '../fretboard';
 import type { NoteEvent } from '../lesson';
 import { specOnNeck, specStoredAs } from '../registry/owner';
 import { BOUNDARY_DEFAULTS } from '../registry/owner';
+import { withSig } from './exerciseSig';
 
 type PatNote = CustomDrill['pattern'][number];
 export type NoteMarks = NonNullable<NonNullable<CustomDrill['marks']>[number]>;
@@ -482,7 +483,7 @@ function build(c: CustomDrill, key: number): Built {
   const ht = guitar ? null : mode === 'mixed' ? HANDS_T[c.hands] : HANDS_T[mode];
   const title = ht ? t2(`${c.name} · ${kn} · ${ht.en}`, `${c.name} · ${kn} · ${ht.he}`) : t2(`${c.name} · ${kn}`, `${c.name} · ${kn}`);
   return {
-    drill: {
+    drill: withSig({
       spec,
       itemId: `custom:${c.id}:${k}:${hands}`,
       title,
@@ -492,7 +493,7 @@ function build(c: CustomDrill, key: number): Built {
       keySig: c.v === 2 ? keySigOf(sc, k) : keySigV1(c.scale, k),
       goal,
       startBpm: c.startBpm ? clamp(Math.round(c.startBpm), 20, 300) : Math.max(40, Math.min(200, Math.round(120 * minDur))),
-    },
+    }),
     unplayable,
   };
 }

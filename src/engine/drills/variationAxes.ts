@@ -20,6 +20,7 @@ import { drillInst } from './tierBounds';
 import { constraintName } from '../improv/stageMeasure';
 import { tfOffered, type TfState } from '../improv/timeFeel';
 import { subAxisFrom } from './pairMatrix';
+import { takeSig, withSig } from './exerciseSig';
 
 export type AxisClass = 'parameter' | 'organisation' | 'material' | 'progression' | 'memory' | 'constraint';
 export type AxisId =
@@ -652,7 +653,7 @@ export function axisDrill(d: Drill, v: AxisVar): Drill | null {
     case 'reg': {
       if (regDir(d) !== v.dir) return null;
       const sh = v.dir === 'up' ? 12 : -12;
-      return titled({ ...d, notes: d.notes.map((n) => ({ ...n, pitch: n.pitch + sh })) });
+      return titled({ ...d, ...(d.sig ? { sig: takeSig(d.sig, { register: v.dir }) } : {}), notes: d.notes.map((n) => ({ ...n, pitch: n.pitch + sh })) });
     }
     case 'rhy': {
       try {
@@ -671,7 +672,7 @@ export function axisDrill(d: Drill, v: AxisVar): Drill | null {
         const { finger: _f, ...rest } = n;
         return { ...rest, hand };
       });
-      return titled({ ...d, notes, spec: { ...d.spec, hands: 'RL' } });
+      return withSig(titled({ ...d, notes, spec: { ...d.spec, hands: 'RL' } }));
     }
     case 'colour': {
       const ck = parseChartKind(d.spec.kind);
@@ -693,7 +694,7 @@ export function axisDrill(d: Drill, v: AxisVar): Drill | null {
       try {
         const { option: _o, ...spec } = d.spec;
         const g = generate({ ...spec, kind: chartKind(routeRef(r.id, minor), voicing, 'whole', 'comp') });
-        return { ...g, itemId: `${d.itemId}${suffix}`, title: { en: `${r.name.en}${v.start ? `, ${startName(v.start).en}` : ''}`, he: `${r.name.he}${v.start ? `, ${startName(v.start).he}` : ''}` } };
+        return { ...g, ...(g.sig ? { sig: takeSig(g.sig, { route: true }) } : {}), itemId: `${d.itemId}${suffix}`, title: { en: `${r.name.en}${v.start ? `, ${startName(v.start).en}` : ''}`, he: `${r.name.he}${v.start ? `, ${startName(v.start).he}` : ''}` } };
       } catch {
         return null;
       }

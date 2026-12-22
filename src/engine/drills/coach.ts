@@ -2410,6 +2410,9 @@ export const OWN_SLOW_HINT = 4;
 /** §3.7: own slower takes in a row on one item before the rotation moves on — the coach's own longest visit. */
 export const OWN_SLOW_VISIT = VISIT_TAKES + VISIT_EXTRA;
 
+/** "Too hard, next" on a reading look (owner 2026-12-22): the session's own next item, no credit and no miss. */
+export const coachSkip = (fam: FamilyDef, c: CoachState, items: Record<string, ItemState>, order: Order, now = Date.now()): CoachState | null => ownSlowRotate(fam, c, items, order, now);
+
 /** §3.7: the session's next item or key after a visit of own slower takes (no credit); null when nothing else is open. */
 function ownSlowRotate(fam0: FamilyDef, c0: CoachState, items: Record<string, ItemState>, order: Order, now: number): CoachState | null {
   if (c0.ks) return ksMoveOn(fam0, c0, items, now);

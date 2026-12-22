@@ -597,6 +597,20 @@
     height: 36px;
   }
 }
+/* SPEC-EXERCISE-GLYPHS: the run's top line on a wide screen — the key large, the signature beside it in the free width. Its
+   height comes from the page's own padding, never from the score (tests: e2e/wideScore.spec.ts, e2e/exerciseSignature.spec.ts) */
+@media (min-width: 1024px) {
+  :root:root .app:has(> .drills-screen:is([data-drills='run'], [data-drills='test'])) { padding-block: var(--space-2) var(--space-4); }
+  :root:root .drills-screen[data-drills='run'] .screen-head h1 { flex: 0 1 auto; margin-inline-end: var(--space-6); }
+  :root:root .drills-screen[data-drills='run'] .screen-head h1 .st-title { font-size: var(--fs-title); line-height: var(--lh-tight); }
+  :root:root .drills-screen[data-drills='run'] .screen-head > .k-sig { margin-inline-end: auto; }
+}
+/* a phone: the header keeps its row, the signature is a row of its own under it */
+@media (max-width: 1023px) {
+  :root:root .drills-screen[data-drills='run'] .screen-head { flex-wrap: wrap; }
+  :root:root .drills-screen[data-drills='run'] .screen-head > .k-sig { order: 9; flex: 1 0 100%; }
+  :root:root .drills-screen[data-drills='run'] .screen-head h1 { flex: 1 1 0; }
+}
 :root:root .drill-run .tempo-ladder {
   display: flex;
   align-items: center;

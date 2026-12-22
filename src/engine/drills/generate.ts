@@ -72,6 +72,7 @@ import type { Drill, DrillGoal, DrillSpec, DrillSwitch, DynamicsGoal, ExpNote, F
 // SPEC-SCALE-SWITCHING §3, §4: the switch rungs' line core.
 import { drawTable, drawVaryFor, inRange, majorPcs, majorSpell, MAJOR_INTS, parseName, partnerOf, run, sameSet, spellUp, stayLine, switchLine, varyEntry, type PartnerKind, type Seg } from './switchLines';
 import { familyOnNeck, isKitFamily } from '../registry/owner';
+import { withSig } from './exerciseSig';
 import { INTERVALS_FIRST_POOL } from '../intervalPool';
 
 type T2 = { en: string; he: string };
@@ -7155,7 +7156,8 @@ export function generate(spec: DrillSpec): Drill {
   // SPEC-LH-FOUNDATIONS v0.2 §14.3: the chord symbol under every chord group (data, not graded)
   // SPEC-HARMONY-ORDER §18 R1: a Comping / Solo item plays only the colours taught before its step (colourLimit.ts)
   // SPEC-LH-FOUNDATIONS Q8 (owner 2026-12-19): a from-symbols item's voicing instruction at its level, and its demand
-  const d0 = unvalued(askedOf(withInstruction(capColours(withHarmony(generateNoIso(spec)), spec), INSTRUCTION[specCore(spec)]), spec));
+  // SPEC-EXERCISE-GLYPHS: the exercise signature, last (it reads the finished drill's own fields and notes)
+  const d0 = withSig(unvalued(askedOf(withInstruction(capColours(withHarmony(generateNoIso(spec)), spec), INSTRUCTION[specCore(spec)]), spec)));
   return lfItem(spec) ? { ...d0, title: { en: d0.title.en, he: isoTokens(d0.title.he) } } : d0;
 }
 /**

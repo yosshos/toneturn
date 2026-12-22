@@ -168,19 +168,26 @@ export function LineScore({ line, lang, fill = false, labels, marks, now, timeSi
  * or a tablet, a card, a sung staff (each as before).
  */
 function useTakePlan(o: { on: boolean; box: { current: HTMLDivElement | null }; whole: boolean; /** The take plays (a free-time take has no take frame). */ running: boolean; bars: number; barU: number; fifths: number; /** The drawing's identity: a new one (another piece, finger numbers shown or gone) is measured anew. */ id: object }): { plan: LookPlan | null; drawn: (k: number, u: number) => void } {
-  const room = usePageRoom(o.box, o.on, o.whole ? 0 : 0.4);
+  const room = usePageRoom(o.box, o.on, o.whole ? 0 : 0.4, o.id);
   // a system's height as drawn, by bars a line (the music's own ledger lines, marks and finger numbers)
   const seen = useRef<{ id: object | null; u: Map<number, number>; last: number }>({ id: null, u: new Map(), last: 0 });
   if (seen.current.id !== o.id) seen.current = { id: o.id, u: new Map(), last: 0 };
   const [tick, setTick] = useState(0);
+  // (while a take plays, the bars a line it was first drawn with stay: a measured height never sets the music again mid-take)
+  const held = useRef<{ id: object; w: number; k: number } | null>(null);
+  const roomRef = useRef(room);
+  roomRef.current = room;
   const plan = useMemo(() => {
     if (!o.on || !room) return null;
+    if (!room.taking || held.current?.id !== o.id || Math.abs(held.current.w - room.w) > 1) held.current = null;
     const { u, last } = seen.current;
-    return takeLayout({ bars: o.bars, barU: o.barU, headU: takeHeadUnits(o.fifths), sysU: (k) => u.get(k) ?? (last || 120), boxW: room.w, boxH: room.h, next: room.taking || o.running, whole: o.whole });
+    return takeLayout({ bars: o.bars, barU: o.barU, headU: takeHeadUnits(o.fifths), sysU: (k) => u.get(k) ?? (last || 120), boxW: room.w, boxH: room.h, next: room.taking || o.running, whole: o.whole, ...(held.current ? { keepK: held.current.k } : {}) });
   }, [o.on, room, o.bars, o.barU, o.fifths, o.id, o.whole, o.running, tick]); // eslint-disable-line react-hooks/exhaustive-deps
   return {
     plan,
     drawn: (k, h) => {
+      const r = roomRef.current;
+      if (r?.taking && !held.current && o.id) held.current = { id: o.id, w: r.w, k };
       const s = seen.current;
       const was = s.u.get(k) ?? 0;
       // (the tallest page of the piece sets the size, so the pages of a review keep one size)
@@ -463,6 +470,8 @@ function StaffScore({
   const barU = useMemo(() => takeBarUnits(Math.max(1, ...layout.map(barOnsets))), [layout]);
   const drawing = useMemo(() => ({}), [piece, labelKey, roomKey]);
   const cardRoom = usePageRoom(wrap, useWide() && fill && look === 'card');
+  /** The pitch of the systems the box last snapped to (px). */
+  const pitchRef = useRef(0);
   const { plan, drawn: noteDrawn } = useTakePlan({ on: wideOn, box: wrap, whole: fitNext === 'whole', running: fadeAhead, bars: pageOf ?? last - from + 1, barU, fifths: perc ? 0 : piece.fifths, id: drawing });
   const smallFig = !!plan && plan.scale * LABEL_WIDE_U.big >= 20;
   const planKey = plan ? `${plan.k}|${plan.lines}|${plan.shown}` : '';
@@ -564,9 +573,27 @@ function StaffScore({
       box.style.minHeight = '0';
       const first = () => Math.min(total - n, Math.max(0, Math.round(box.scrollTop / P)));
       setPage(n < total ? { first: first(), n, total, pitch: P } : null);
-      const onScroll = () => setPage((x) => (x && x.first !== first() ? { ...x, first: first() } : x));
+      // coordinator 2026-12-22: whole systems only, wherever the scroll stops — a new size, a follow cut short by the take's
+      // end, a hand's own scroll: the box settles on the nearest system's top
+      let settle = 0;
+      const to = (i: number) => {
+        if (!scrollAnim.has(box) && Math.abs(box.scrollTop - i * P) > 1) box.scrollTop = i * P;
+      };
+      const snap = () => to(first());
+      // (another size: the system that was on top stays on top — once now, once at the new drawing's height)
+      const keep = pitchRef.current ? Math.min(total - n, Math.round(box.scrollTop / pitchRef.current)) : first();
+      pitchRef.current = P;
+      to(keep);
+      const raf = requestAnimationFrame(() => to(keep));
+      const onScroll = () => {
+        setPage((x) => (x && x.first !== first() ? { ...x, first: first() } : x));
+        window.clearTimeout(settle);
+        settle = window.setTimeout(snap, 140);
+      };
       box.addEventListener('scroll', onScroll, { passive: true });
       return () => {
+        window.clearTimeout(settle);
+        cancelAnimationFrame(raf);
         box.removeEventListener('scroll', onScroll);
         box.style.maxHeight = '';
         box.style.minHeight = '';

@@ -19,7 +19,7 @@ import { isFreeGroup } from '../practice/subGate';
 import { alsoCreditsOf, isPianoSub, SUB_AREA } from '../subAreas';
 import type { KsPlanRow } from '../drills/keyCoach';
 import { sessionsOf } from '../measureSession';
-import { isNewSession, type Bi, type Frame, type FrameGoal, type FrameSession, type FrameToday, type FrameUnit, type UnitState } from './model';
+import { isNewSession, type Bi, type PlanStep, type Frame, type FrameGoal, type FrameSession, type FrameToday, type FrameUnit, type UnitState } from './model';
 import { countNoun } from '../plural';
 
 /** At most this many sessions are drawn (§4.3); the numbers and the footer count all of them. */
@@ -211,7 +211,7 @@ export interface DrillFrameInput {
  * line, so it is not a step either (SPEC-WARMUP Q6: no warm-up row; the warm-up is each item's own first take). A plan
  * of one exercise has no list (it would repeat the line).
  */
-export function keyPlanLead(rows: readonly Pick<KsPlanRow, 'kind' | 'title'>[], first: Bi): { text: Bi; brief: Bi; steps: Bi[] } {
+export function keyPlanLead(rows: readonly Pick<KsPlanRow, 'kind' | 'title' | 'sig'>[], first: Bi): { text: Bi; brief: Bi; steps: PlanStep[] } {
   const play = rows.filter((r) => r.kind !== 'closing');
   const lead = play[0];
   const closers = play.filter((r) => r.kind === 'closer' && r !== lead);
@@ -221,7 +221,7 @@ export function keyPlanLead(rows: readonly Pick<KsPlanRow, 'kind' | 'title'>[], 
   const en = more ? `${t.en} · then ${more === 1 ? 'one more exercise' : `${more} more exercises`}` : t.en;
   const he = more ? `${t.he} · ${more === 1 ? 'ועוד תרגיל אחד' : `ועוד ${countNoun(more, 'תרגילים', 'he')}`}` : t.he;
   const closer = closers.length > 0;
-  const steps = [t, ...others.map((r) => r.title), ...closers.map((r) => r.title)].map((x) => ({ en: x.en, he: x.he }));
+  const steps = [{ title: t, sig: lead?.sig }, ...others, ...closers].map((x) => ({ en: x.title.en, he: x.title.he, ...(x.sig ? { sig: x.sig } : {}) }));
   return {
     text: { en: closer ? `${en}${more ? ',' : ' ·'} then improvise` : en, he: closer ? `${he}${more ? ',' : ' ·'} ואז אלתור` : he },
     // no small line: the session's length is the header's subtitle (keySessionSub), as mockup p4 has it

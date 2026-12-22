@@ -3,10 +3,12 @@
 // percentages are LTR isolates (<bdi dir="ltr">) so a Hebrew line never reorders them. Props only.
 import type { ReactNode } from 'react';
 import { HeText } from '../BidiText';
+import { ExerciseSignature } from '../kit';
+import type { ExerciseSig } from '../../engine/drills/exerciseSig';
 
 /** `steps` (ENTRY, owner Q5 2026-12-14): the plan's exercises as a short numbered list under the main line, one per line;
  *  each name is its own line of text (its English runs isolated one by one), never one isolate around the list. */
-export function Lead({ lang, kicker, segs, small, steps }: { lang: 'en' | 'he'; kicker: string; segs: readonly string[]; small?: ReactNode; steps?: readonly string[] }) {
+export function Lead({ lang, kicker, segs, small, steps }: { lang: 'en' | 'he'; kicker: string; segs: readonly string[]; small?: ReactNode; steps?: readonly { text: string; sig?: ExerciseSig }[] }) {
   return (
     <div className="sf-lead" data-sf-lead="1">
       <span className="sf-k">{kicker}</span>
@@ -28,8 +30,9 @@ export function Lead({ lang, kicker, segs, small, steps }: { lang: 'en' | 'he'; 
                 {i + 1}
               </span>
               <span className="sf-st">
-                <HeText text={s} lang={lang} values />
+                <HeText text={s.text} lang={lang} values />
               </span>
+              <ExerciseSignature plain sig={s.sig} lang={lang} />
             </li>
           ))}
         </ol>

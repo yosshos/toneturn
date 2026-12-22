@@ -161,3 +161,15 @@ for (const lang of ['he', 'en'] as const)
     expect(left).toBeLessThanOrEqual(120);
     await page.screenshot({ path: `${SHOTS}/gallery-stage-a-${lang}-390.png` });
   });
+
+test('the look has the test\'s "Too hard — next": it leaves the passage at once (owner 2026-12-22)', async ({ page }) => {
+  test.setTimeout(300_000);
+  await openTest(page, 'en', 1280, 800);
+  const look = page.locator('[data-glance-page]');
+  await expect(look).toBeVisible({ timeout: 60_000 });
+  const step = await page.locator('[data-test-probe]').getAttribute('data-test-step');
+  const passage = await page.locator('[data-glance-what]').innerText();
+  await page.locator('[data-glance-skip]').click();
+  await expect.poll(async () => `${await page.locator('[data-test-probe]').getAttribute('data-test-step').catch(() => '')}|${(await look.count()) ? await page.locator('[data-glance-what]').innerText().catch(() => '') : ''}`).not.toBe(`${step}|${passage}`);
+  await expect(page.locator('[data-drill-stop]')).toHaveCount(0);
+});

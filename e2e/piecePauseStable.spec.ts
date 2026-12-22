@@ -73,7 +73,8 @@ for (const [lang, w, h] of [['he', 390, 844], ['en', 390, 844], ['en', 1280, 800
     expect(resumed.top, 'the score does not move on Resume').toBe(paused.top);
     expect(resumed.h, 'the score keeps its height on Resume').toBe(paused.h);
     for (const s of [running, paused, resumed]) {
-      expect(s.share).toBeGreaterThanOrEqual(0.85);
+      // (a wide screen's box is as tall as its whole systems, 2026-12-22: the size rule, not the box, fills the room there)
+      expect(s.share).toBeGreaterThanOrEqual(w >= 1024 ? 0.75 : 0.85);
       expect(s.sh).toBeLessThanOrEqual(s.ih);
     }
     await expect(page.locator('[data-piece-end]')).toHaveCount(0);
