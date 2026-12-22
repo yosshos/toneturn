@@ -136,7 +136,7 @@ describe('wiring', () => {
     expect(p).toMatch(/const pl = seedRepeatTempo\(pl0, p\)/);
     // (2026-12-08: the plan opens on the balanced scheduler, at the learner's pace — still seeded)
     // (SPEC-PIECE-TOUCH §4, §8: the touch layer attached first, then the log's promotions)
-    expect(p).toMatch(/withTouchLayer\(adoptBalanced\(plan0/);
+    expect(p).toMatch(/withTouchLayer\(adoptBalanced\(sp\.plan/);
     expect(p).toMatch(/promoteLearned\(touched\)/);
     expect(p).toMatch(/seedRepeatTempo\(withPace\(startDay\(pr\.state/);
     // owner 2026-12-04: a played-out repeat is named on the task line (never a silent jump back to bar 1)
