@@ -509,6 +509,7 @@
 /* the improvisation level test (SPEC-CONTENT-PREREQ B; mockup content-prereq-phone frames 7-8): the offer card, the probe card */
 :root:root .lt2-lbl { display: block; color: var(--c2-acc); font-size: var(--fs-sm); font-weight: 500; margin-bottom: 2px; }
 :root:root :is(.lt2-offer, .lt2-iprobe) { margin: 0; }
+:root:root .lt2-iprobe { padding: 8px 12px; }
 :root:root :is(.lt2-offer, .lt2-iprobe) h3 { margin: 0 0 4px; font-size: var(--fs-xl); font-weight: 600; line-height: 1.3; }
 :root:root .lt2-offer { background: var(--c2-soft); border: 0; margin: 0 0 10px; }
 :root:root .lt2-offer-tx { margin: 0; color: var(--ink-soft); font-size: var(--fs-sm); line-height: 1.4; }
@@ -516,15 +517,21 @@
 :root:root .lt2-offer-row { display: flex; gap: 8px; flex-wrap: wrap; }
 :root:root .lt2-pills { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 0; }
 :root:root .k-pill.lt2-pn { color: var(--ink-soft); background: var(--bg-2); }
-:root:root .lt2-rule { background: var(--bg-2); border-radius: 12px; padding: 10px 12px; margin: 10px 0 0; }
-:root:root .lt2-rule .lt2-lbl { color: var(--ink-dim); }
+:root:root .lt2-rule { background: var(--bg-2); border-radius: 12px; padding-block: 2px; padding-inline: 12px 4px; margin: 6px 0 0; }
+:root:root .lt2-rule .lt2-lbl { display: inline; margin: 0; color: var(--ink-dim); }
+/* the improvisation test's runner title (mockup frame 8's top bar, 1.15rem on a phone): one line at 390 px */
+:root:root .drills-screen[data-drills='test'] .screen-head h1 .lt2-ititle { font-size: clamp(1rem, 4.2vw, var(--st-title)); line-height: 1.15; white-space: nowrap; }
+:root:root .lt2-iline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+:root:root .lt2-iline .lt2-lbl { display: inline; margin: 0; }
+:root:root .lt2-stage { font-size: var(--fs-base); font-weight: 600; line-height: 1.3; }
+:root:root .lt2-rline { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+:root:root .lt2-rline .k-btn { flex-shrink: 0; }
 :root:root .lt2-rule b { font-weight: 600; }
 :root:root .lt2-dim { color: var(--ink-dim); font-size: var(--fs-sm); line-height: 1.4; }
 :root:root .lt2-inote { margin: 0 2px; }
+:root:root .lt2.lt2-improv { gap: 6px; }
 :root:root .lt2-rmet { margin: 0; color: var(--ink-soft); font-size: var(--fs-sm); }
 @media (max-height: 760px) {
-  :root:root .lt2-iprobe { padding: 10px 14px; }
-  :root:root .lt2-rule { padding: 6px 10px; margin-top: 6px; }
   :root:root .lt2-inote { display: none; }
 }
 /* an exercise fits one screen (320 x 720 too): on a short screen the plain label above the take goes, gaps tighten */

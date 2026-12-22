@@ -3,7 +3,7 @@
 // card (frame 8: the unit, the stage, its level, tempo and choruses, the one rule of this check, the one-take note). The test
 // itself is the one level test (Drills SectionLevelTest on levelTest/run.ts); nothing here grades or decides.
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button } from './kit';
 import { countNoun } from '../engine/plural';
 import { CONSTRAINTS } from '../engine/drills/variationAxes';
@@ -29,7 +29,10 @@ export const IMPROV_TEST_TX = {
   check: T((a: number, b: number) => `Check ${a} of about ${b}`, (a: number, b: number) => `בדיקה ${a} מתוך כ־${b}`),
   level: T((n: number) => `Level ${n}`, (n: number) => `רמה ${n}`),
   choruses: T((n: number) => (n === 1 ? '1 chorus' : `${n} choruses`), (n: number) => (n === 1 ? 'סבב אחד' : `${n} סבבים`)),
-  ruleNow: T('The rule in this check', 'הכלל בבדיקה הזאת'),
+  /** Frame 8's "The rule in this check", shortened to sit on the rule's own line (one screen). */
+  ruleNow: T('Rule:', 'הכלל:'),
+  more: T('More', 'עוד'),
+  less: T('Less', 'פחות'),
   note: T('One take per check. What does not go, you move on from. The test has no clock.', 'טייק אחד לכל בדיקה. מה שלא הולך, ממשיכים הלאה. אין שעון למבחן.'),
   pause: T('Stop and continue later', 'לעצור ולהמשיך אחר כך'),
   /** §B.2 the result's line (scored rules only; omitted with none met: no zero). */
@@ -72,15 +75,16 @@ export function ImprovTestOffer({ lang, units, onStart, onNotNow }: { lang: Lang
   );
 }
 
-/** Frame 8: the probe card — the unit (Lines / Vocabulary), the stage's name, its level, tempo (free: no tempo pill) and
- *  choruses, and the one rule of this check with its how line. */
+/** Frame 8, compacted for one screen (coordinator 2026-12-22): one line for the unit, the stage, its level, tempo (free: no
+ *  tempo pill) and choruses; the one rule of this check by name, its how line behind More. */
 export function ImprovProbeCard({ lang, unit, stage, level, bpm, choruses, rule }: { lang: Lang; unit: T2; stage: T2; level: number; bpm: number | null; choruses: number; rule: { name: T2; how?: T2 } | null }) {
   const t = IMPROV_TEST_TX;
+  const [how, setHow] = useState(false);
   return (
     <section className="k-card lt2-iprobe" data-lt-improv-probe="1">
-      <span className="lt2-lbl">{unit[lang]}</span>
-      <h3>{stage[lang]}</h3>
-      <div className="lt2-pills">
+      <div className="lt2-iline">
+        <span className="lt2-lbl">{unit[lang]}</span>
+        <b className="lt2-stage">{stage[lang]}</b>
         <span className="k-pill">{t.level[lang](level)}</span>
         {bpm !== null && (
           <span className="k-pill lt2-pn">
@@ -91,9 +95,17 @@ export function ImprovProbeCard({ lang, unit, stage, level, bpm, choruses, rule 
       </div>
       {rule && (
         <div className="lt2-rule" data-lt-improv-rule="1">
-          <span className="lt2-lbl">{t.ruleNow[lang]}</span>
-          <b>{rule.name[lang]}</b>
-          {rule.how && <div className="lt2-dim">{rule.how[lang]}</div>}
+          <div className="lt2-rline">
+            <span>
+              <span className="lt2-lbl">{t.ruleNow[lang]}</span> <b>{rule.name[lang]}</b>
+            </span>
+            {rule.how && (
+              <Button size="sm" variant="ghost" onClick={() => setHow((x) => !x)} aria-expanded={how} data-lt-rule-how={how ? 'open' : 'closed'}>
+                {how ? t.less[lang] : t.more[lang]}
+              </Button>
+            )}
+          </div>
+          {how && rule.how && <div className="lt2-dim">{rule.how[lang]}</div>}
         </div>
       )}
     </section>

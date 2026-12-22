@@ -349,4 +349,17 @@ describe('§B the offer and the probe card (ui/ImprovTest.tsx)', () => {
     expect(t.check.he(3, 6)).toBe('בדיקה 3 מתוך כ־6');
     expect(t.rulesMet.en(4, 5)).toBe('Rules met: 4 of 5');
   });
+  it('the probe card is compact (one screen): one line for unit, stage, level, tempo, choruses; the rule by name, its how behind More', async () => {
+    const { createElement: h } = await import('react');
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const { ImprovProbeCard } = await import('../src/ui/ImprovTest');
+    const T2 = (en: string, he: string) => ({ en, he });
+    const s = renderToStaticMarkup(h(ImprovProbeCard, { lang: 'he', unit: T2('Vocabulary', 'אוצר מילים'), stage: T2('Lick of the day', 'הליק של היום'), level: 2, bpm: 101, choruses: 1, rule: { name: T2('Thirds only', 'טרצות בלבד'), how: T2('Only the 3rds of each chord.', 'רק הטרצות של כל אקורד.') } }));
+    const line = s.match(/<div class="lt2-iline">.*?<\/div>/)?.[0] ?? '';
+    for (const x of ['אוצר מילים', 'הליק של היום', 'רמה 2', '101', 'סבב אחד']) expect(line).toContain(x);
+    expect(s).toContain('טרצות בלבד');
+    expect(s).toContain('data-lt-rule-how="closed"');
+    expect(s).not.toContain('רק הטרצות של כל אקורד.');
+    expect(s).not.toMatch(/<h3/);
+  });
 });

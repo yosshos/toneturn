@@ -514,7 +514,7 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
     return result ? (
       <TakeTranscript key={`${drill.itemId}:${result.captured?.length ?? 0}:${result.bpm}`} src={txSourceOf(drill)} notes={result.captured ?? NO_NOTES} bpm={result.bpm || bpm || drill.startBpm} lang={lang} actions={tx} credit={txCredit(result)} />
     ) : (
-      <LiveLeadSheet src={txSourceOf(drill)} chart={drill.chart} heard={heard ?? null} beat={beat} lang={lang} colours={txColours} onColours={setTxColours} />
+      <LiveLeadSheet src={txSourceOf(drill)} heard={heard ?? null} beat={beat} lang={lang} colours={txColours} onColours={setTxColours} />
     );
   // SPEC-PRESENTATION-MODES §6: one renderer per mode, chosen by the take's mode only. After the take every mode shows
   // the staff with its marks (what happened), as the ear card's reveal always did.
@@ -1466,7 +1466,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
         {head(
           ltHead ? (
             <>
-              <span className="st-title">{isImprovScope(view.scope) ? IMPROV_TEST_TX.title[lang] : tx.ltRun}</span>
+              <span className={`st-title${isImprovScope(view.scope) ? ' lt2-ititle' : ''}`}>{isImprovScope(view.scope) ? IMPROV_TEST_TX.title[lang] : tx.ltRun}</span>
               <small className="st-sub" data-lt-progress="1">
                 {ltHead}
               </small>
@@ -5818,7 +5818,7 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
   // choruses and the one rule of this check) in place of the orientation line and the chips
   const stageCard = drill.goal.stage ? (stageOfStep(probe.step)?.stage ?? null) : null;
   return (
-    <div className="drill-run lt2" data-test-probe={probe.level} data-test-unit={unit.key} data-test-step={probe.step} data-test-presentation={probe.presentation} data-test-reprobe={probe.reprobe ? 1 : undefined} data-test-brief={last ? 'done' : rb.open ? 'open' : 'line'}>
+    <div className={`drill-run lt2${improv ? ' lt2-improv' : ''}`} data-test-probe={probe.level} data-test-unit={unit.key} data-test-step={probe.step} data-test-presentation={probe.presentation} data-test-reprobe={probe.reprobe ? 1 : undefined} data-test-brief={last ? 'done' : rb.open ? 'open' : 'line'}>
       {stageCard ? (
         <ImprovProbeCard lang={lang} unit={unit.name} stage={stageCard.name} level={probe.level} bpm={drill.rubatoOnly ? null : drill.startBpm} choruses={stageCard.choruses} rule={probeRuleCard(probe.variant, probe.level)} />
       ) : (
@@ -5920,7 +5920,8 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
       )}
       {last?.octaveShift !== undefined && <OctaveFix lang={lang} shift={last.octaveShift} current={midiOctave} onFix={onOctave} />}
       <ProbeTake key={`${probe.unit}:${take}`} mode={probe.presentation} drill={drill} ds={ds} last={last} bpm={drill.startBpm} lang={lang} cal={cal} kit={kit} autoStart={!probe.firstOfUnit && take > 0} brief={rb} onPeek={() => (peekRef.current = true)} onDone={(m, p) => done(m, p)} />
-      {improv && !last && <ImprovProbeNote lang={lang} />}
+      {/* frame 8's note: once, on the test's first check (one screen: later checks need its room) */}
+      {improv && !last && (view?.state ?? st)?.takes === 0 && <ImprovProbeNote lang={lang} />}
       {review && autoAt && (
         <div className={`lt2-auto${paused ? ' paused' : ''}`} data-lt-auto={paused ? 'paused' : 'on'}>
           <svg className="ring" viewBox="0 0 26 26" aria-hidden="true">

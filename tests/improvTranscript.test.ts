@@ -229,11 +229,12 @@ describe('the run screen: an improvisation stage over a chart is the lead sheet'
   const html = (extra: Record<string, unknown>) =>
     renderToStaticMarkup(h(ChartPrefsProvider, { settings: {} as Settings, children: h(DrillScore, { drill: d4c, ds: DEFAULT_DRILL_SETTINGS as never, lang: 'en', beat: -1, ...extra }) }));
   it('a 4c take is a transcript take', () => expect(transcriptTake(d4c)).toBe(true));
-  it('during the take: the live lead sheet (ink), the colours switch off, the chord strip; no chord-chart card', () => {
+  it('during the take: the live lead sheet (ink), the colours switch off; no chord strip (the sheet carries the chords) and no chord-chart card', () => {
     const s = html({ beat: 5, heard: line.map((n) => ({ beat: n.beat, midi: n.midi, dur: n.dur })) });
     expect(s).toContain('data-tx-live="2"');
     expect(s).toContain('data-tx-colours="off"');
-    expect(s).toContain('tx-chords');
+    expect(s).not.toContain('tx-chords');
+    expect(s).not.toContain('data-chord-chart');
     expect(s).not.toContain('data-tx-mode');
   });
   it('after the take: the graded transcript with its bar map and legend; the old rule chart is gone', () => {
