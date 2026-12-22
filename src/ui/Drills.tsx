@@ -4044,15 +4044,19 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
           return hfSchedule(stopHeld(sb, nt), true, () => go(i + 1, true));
         }
         // practice flows by default (owner 2026-11-25: no "continuous" switch): the ladder's raise climbs at once
-        if (lad.next.action === 'raise')
-          return hfSchedule(RUN_LINES.faster(lad.next.bpm), true, () => (setRes(null), setBpm(lad.next.bpm), setAgain(true), setTake((t) => t + 1)));
-        if (solo) {
+        const raised = lad.next.action === 'raise';
+        let to: number | null = raised ? lad.next.bpm : null;
+        if (to === null && solo) {
           const top = itemTargetBpm(drill);
           const takes = count.current.takes;
           const step = soloAfterClean({ bpm, target: top, takes });
           const up = step === 'climb' ? clampToStop(drill.itemId, climbFrom(bpm, m, drill, top), fgStops.current) : bpm;
           // (held at a fingering stop: nowhere to climb, once more and done)
-          if (step === 'again' || up > bpm || takes < 2) return hfSchedule(up > bpm ? RUN_LINES.faster(up) : RUN_LINES.onceMore(), true, () => (setRes(null), setBpm(up), setAgain(true), setTake((t) => t + 1)));
+          if (step === 'again' || up > bpm || takes < 2) to = up;
+        }
+        if (to !== null) {
+          const next = to;
+          return hfSchedule(raised || next > bpm ? RUN_LINES.faster(next) : RUN_LINES.onceMore(), true, () => (setRes(null), setBpm(next), setAgain(true), setTake((t) => t + 1)));
         }
         return hfSchedule(RUN_LINES.clean(nextTx), true, goNext);
       }
