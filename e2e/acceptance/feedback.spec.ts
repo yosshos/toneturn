@@ -1,6 +1,7 @@
 import { test } from '@playwright/test';
 import { boot, gate, instrument, judge, manual, playTake, seed, shot, tap, textOf } from './kit';
 import { flowTake, openKeySession, type Line, type TakeRec } from './journey';
+import { startLevel } from '../drillLevels';
 
 // AREA: feedback & Toni. A key session with misunderstandings and repeated errors (one hand only, the same wrong note
 // twice), the drill take's buttons in a topic run, a Hebrew learner, and the narrator settings.
@@ -113,7 +114,7 @@ test('drill take in a topic run: one line, Again / Slower −10 % / Loop the spo
   await instrument(page);
   await page.locator('[data-practice-view="topic"]').click();
   await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').first().click();
-  await page.locator('[data-level-start="scales-1"]').click();
+  await startLevel(page, 'scales-1');
   await page.locator('[data-brief-play]').click({ timeout: 3000 }).catch(() => {});
   if (await page.locator('[data-rubato-skip]').isVisible({ timeout: 5000 }).catch(() => false)) await page.locator('[data-rubato-skip]').click();
   await page.locator('[data-drill-play]').click({ timeout: 15_000 });

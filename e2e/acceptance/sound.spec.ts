@@ -1,6 +1,7 @@
 import { test } from '@playwright/test';
 import { boot, gate, instrument, judge, key, manual, playTake, seed, shot, tap } from './kit';
 import { openKeySession, type Timeline } from './journey';
+import { startLevel } from '../drillLevels';
 
 // AREA: sound & playback. Observed through the engine's own calls and the Web Audio node starts, never by ear.
 test.describe.configure({ timeout: 300_000 });
@@ -117,7 +118,7 @@ test('demo / Listen: velocities vary (dynamics); a rhythm item plays drums', asy
   await instrument(page);
   await page.locator('[data-practice-view="topic"]').click();
   await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').first().click();
-  await page.locator('[data-level-start="scales-1"]').click();
+  await startLevel(page, 'scales-1');
   await page.locator('[data-brief-play]').click({ timeout: 3000 }).catch(() => {});
   const listen = page.getByRole('button', { name: /^(Listen|Hear it)/i }).first();
   await listen.click({ timeout: 10_000 }).catch(() => {});

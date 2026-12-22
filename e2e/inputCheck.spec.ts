@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { revealLevel } from './drillLevels';
 
 // Input check (owner 2026-11-15): before an exercise starts, a one-row strip shows the microphone or MIDI signal
 // arriving — on a mic drill, a MIDI drill (stubbed Web MIDI), a lesson gate with a sung item and the Highway; never on
@@ -61,8 +62,8 @@ const openScales = async (page: Page, lang: 'en' | 'he', beforeStart?: () => Pro
   const all = page.locator('[data-topic="all"]');
   if (await all.count()) await all.click();
   await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').click();
-  const card = page.locator('[data-level="scales-1"]');
-  if ((await card.count()) && (await card.getAttribute('aria-expanded')) === 'false') await card.click();
+  const card = await revealLevel(page, 'scales-1');
+  if ((await card.getAttribute('aria-expanded')) === 'false') await card.click();
   await beforeStart?.();
   await page.locator('[data-level-start="scales-1"]').click();
   await expect(page.locator('[data-drills="run"]')).toBeVisible();

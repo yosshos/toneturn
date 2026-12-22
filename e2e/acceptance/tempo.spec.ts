@@ -1,6 +1,7 @@
 import { test, type Page } from '@playwright/test';
 import { boot, gate, instrument, judge, manual, playTake, seed, shot, tap, textOf, type TakeInfo } from './kit';
 import { flowTake, openKeySession, type TakeRec, type Timeline } from './journey';
+import { startLevel } from '../drillLevels';
 
 // AREA: tempo & progression. Real key / topic sessions on the stub keyboard; tempi read from the take the app arms.
 test.describe.configure({ timeout: 600_000 });
@@ -231,7 +232,7 @@ test('a new technique item starts in free time, then quarters, then tempo (topic
   step('free: hub');
   await page.locator('[data-practice-view="topic"]').click({ timeout: 20_000 });
   await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').first().click({ timeout: 20_000 });
-  await page.locator('[data-level-start="scales-1"]').click({ timeout: 20_000 });
+  await startLevel(page, 'scales-1');
   step('free: level started');
   await page.locator('[data-brief-play]').click({ timeout: 3000 }).catch(() => {});
   const free = await page.locator('[data-rubato-stage="free"]').isVisible({ timeout: 10_000 }).catch(() => false);

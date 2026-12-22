@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { startLevel } from './drillLevels';
 
 // SPEC-PRACTICE-CAPTURE §7: the microphone beside MIDI takes (Chromium's fake microphone, a stubbed MIDI keyboard).
 // Off means off (no getUserMedia, no database); on: the pill, one take per MIDI take with its audio and every MIDI
@@ -56,7 +57,7 @@ async function setUp(page: Page, capture: boolean, extra: Record<string, unknown
 async function openScales(page: Page) {
   await page.goto('/?unlock=all#/drills');
   await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').click();
-  await page.locator('[data-level-start="scales-1"]').click();
+  await startLevel(page, 'scales-1');
   const play = page.locator('[data-drill-play]');
   await expect(play).toBeVisible();
   // a brief card waits for Ready (or Play) — Play starts the take either way

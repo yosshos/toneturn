@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { startLevel } from './drillLevels';
 
 // My recordings (SPEC-PHRASE-STUDIO §6): a drill take lands in the library and survives a reload; rename, star,
 // folder, delete (to the bin) and restore work; the player loops an A–B span; the library and the player fit 320×720
@@ -40,10 +41,7 @@ const playOneTake = async (page: Page, lang: 'en' | 'he') => {
   await page.goto(`/?unlock=all&lang=${lang}#/drills`);
   await page.locator('[data-topic="all"]').click();
   await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').click();
-  const card = page.locator('[data-level="scales-1"]');
-  await card.scrollIntoViewIfNeeded();
-  if ((await card.getAttribute('aria-expanded')) !== 'true') await card.click();
-  await page.locator('[data-level-start="scales-1"]').click();
+  await startLevel(page, 'scales-1');
   await page.locator('[data-brief-play]').click({ timeout: 3000 }).catch(() => {});
   await expect(page.locator('[data-drills="run"]')).toBeVisible();
   await page.waitForTimeout(100);

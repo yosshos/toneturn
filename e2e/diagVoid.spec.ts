@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { startLevel } from './drillLevels';
 
 // SPEC-DIAGNOSTIC-FEEDBACK §5.5 (Phase 1b′): a fast-path void at 320×720, English and Hebrew, hands-free on and off.
 // The dev-only fake take `__fakeTake = 'as'` plays the item's contrary-motion sibling cleanly on a keyboard (MIDI).
@@ -44,8 +45,7 @@ for (const lang of ['en', 'he'] as const)
       await page.goto('about:blank');
       await page.goto(`/?unlock=all&lang=${lang}${hf ? '&handsfree' : ''}#/drills`);
       await page.locator('[data-family-levels="scales"]').click();
-      await page.locator('[data-level="scales-3"]').click();
-      await page.locator('[data-level-start="scales-3"]').click();
+      await startLevel(page, 'scales-3');
       await page.locator('[data-drill-play]').click();
       const review = page.locator('[data-review="void"]');
       // hands-free (design harvest item 5): between takes the staff and the toast; Pause opens the review and it stays
