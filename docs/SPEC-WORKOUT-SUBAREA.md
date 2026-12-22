@@ -205,3 +205,22 @@ A step passed anywhere (practice, level test, a confirmation take) never leaves 
 ## Owner decision 2026-12-17 (late): level-gap weight
 
 The pick also weighs each area's and sub-area's gap below the learner's weighted level in the other areas (target: an even profile), capped at about one third of a session. One term in `rankAxes`, shared with every mode of practice; see SPEC-PRESENTATION-MODES, owner decisions 2026-12-17 (late).
+
+## Owner decision 2026-12-22: when material returns
+
+1. **Checks owed lead a block.** An item at its target that still owes checks is back every 2–3 sessions, before new work, in at most half of the block's minutes (`CandCell.check`, `select.ts checkCarriers`, `CHECK_SHARE`). A check counts one minute of the budget. The rest of the block is planned as in §4. The rule is in SPEC-SPIRAL-PRACTICE §5.
+2. **A return after a break** (`engine/comeback.ts`):
+
+| Days away | Plan | Tempo |
+|---|---|---|
+| 1–6 | the usual plan | as left |
+| 7–14 | the comeback: one short easy block (10 minutes) | as left |
+| 15–30 | the comeback | down with the gap (`decayOf`, SPEC-WARMUP §2.1) |
+| more than 30 | the **return session** (`RETURN_MINUTES` = 15, never over the learner's own length) | down with the gap |
+
+   The return session: a short welcome line; first the exercises the learner was on (at most 3, one area), opened down by the gap; then the cold checks (`dailyPlan.ts returnChecksOf`, at most 6 takes): passed cells whose review is due, in a key their level requires, one per sub-area before a second, the highest level first; then items that still owe a check. Each is one take at the target, every hand. A clean one restores the key at once. A missed one costs nothing and is practised after the checks.
+   The level test is offered on Today to a tested learner: never forced, once per gap (`courseStart.returnOfferFor`).
+   Nothing shown counts days, names a loss or shows a zero (the streak chip shows the flame alone at 0).
+3. **The challenge clock is the session's.** A workout is one coach run per block. Each block started the hazard's clock again, so in blocks of 5–9 minutes almost no challenge came. `chalSessionStart` carries the clock, the gap and the count over the blocks (SPEC-PRACTICE-LOOP §3.6.2).
+
+Guesses: `CHECK_RETURN`, `CHECK_SHARE`, `RETURN_GAP_DAYS`' session length, 3 easy exercises, 6 checks.

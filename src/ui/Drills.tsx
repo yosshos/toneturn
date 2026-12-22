@@ -3362,7 +3362,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   // run) makes the take a staff take.
   const [shownIds, setShownIds] = useState<Set<string>>(() => new Set());
   const missedIds = useRef<Record<string, boolean>>({});
-  const gateOf = (d: Drill, takeBpm?: number): GateInput => ({ drill: d, items: { ...items, ...local.current }, targetBpm: itemTargetBpm(d), takeBpm, missedLast: missedIds.current[d.itemId] });
+  const gateOf = (d: Drill, takeBpm?: number): GateInput => ({ drill: d, items: { ...items, ...local.current }, targetBpm: itemTargetBpm(d), takeBpm, missedLast: missedIds.current[d.itemId], now: Date.now() });
   const modeSess = useRef<Record<string, { takes: number; weak: number; sinceHome: number }>>({});
   /** The mode of the next take of `d`. The draw is keyed by the item's own take count (spec §16 #14), so a demonstration
    *  before the take (which is no take) never changes it. */

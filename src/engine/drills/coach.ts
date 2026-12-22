@@ -11,11 +11,12 @@ import { missWhy } from '../diagnose/missWhy';
 import { firstSpecDrill, firstSpecDrillWarm, itemTargetBpm, levelKeys, specDrills, targetBpmOf } from './plan';
 import { itemPass, ladderStep, newItem, PASS_SHARE, wholeBpm } from './ladder';
 import { measureBpm, measureDue } from './measure';
+import { checkBack, checkFirst, type CheckLevel } from './returns';
 import { warmNext, warmOn, warmPlan, WARM_MAX, type WarmOn } from '../tempo/warm';
 import { bandOfBpm, thresholds } from './analyze';
 import { hasQuarters, hasRubato, QUARTERS_BPM, QUARTERS_CLEAN, RUBATO_CLEAN, rubatoStage, type RubatoStage } from './rubato';
 import { isStaged, nextStretch, snapDown, STRETCH, STRETCH_RUN, takePlay, type StageInfo } from './stages';
-import { CHAL_GAP, chalSessionNote, chalSessionWindow, chalClose, chalDue, chalEnd, chalFollowLabel, chalGrade, chalOpen, chalOwnEnd, chalOwnLog, ownAfterLine, ownResolve, runClean, runNext, runVerdict, owedChanges, owedKey, owedOfItems, stepDue, stepEasy, stepOpen, stepOwe, stepPay, STEP_RUN_MISSES, type ChalEpisode, type ChalModule, type OwnHold, type OwnPlan, type PracticeRun, type StepOwed } from '../challenge';
+import { CHAL_GAP, chalSessionNote, chalSessionStart, chalClose, chalDue, chalEnd, chalFollowLabel, chalGrade, chalOpen, chalOwnEnd, chalOwnLog, ownAfterLine, ownResolve, runClean, runNext, runVerdict, owedChanges, owedKey, owedOfItems, stepDue, stepEasy, stepOpen, stepOwe, stepPay, STEP_RUN_MISSES, type ChalEpisode, type ChalModule, type OwnHold, type OwnPlan, type PracticeRun, type StepOwed } from '../challenge';
 import { chalAreaOf, chalInstOf, chalTakeOf, drillChalSize, drillLambda, drillOwnEp } from './chalDrill';
 import { MIN_BPM as KS_MIN_BPM, ksAfter, missDrop, ksMoveOn, ksStart, ksSummary, ksTake, ksTargetNps, ksTimeUp, stepQuality, type KsState } from './keyCoach';
 import { notesPerBeat } from './analyze';
@@ -221,6 +222,8 @@ export interface CoachState {
   coldDone?: string[];
   /** SPEC-LEVEL-TEST-ADAPTIVE §6.6: the steps whose quick confirmation take was played this session (one each). */
   confirmDone?: string[];
+  /** The return session's checks missed (their steps): practised once the checks are done. */
+  checkMissed?: number[];
   /** SPEC-WARMUP (tempo/warm.ts warmNext): the item's warm take missed — played once more at this ♩. */
   warmRedo?: number;
   /** SPEC-WARMUP: the items warmed up in this session (one warm-up per item and session, both coaches). */
@@ -457,6 +460,9 @@ export function shiftedBy(c: CoachState, ms: number): CoachState {
   if (!(ms > 0)) return c;
   const s: CoachState = { ...c, clockShift: (c.clockShift ?? (c.seed !== undefined ? c.startedAt - c.seed : 0)) + ms, startedAt: c.startedAt + ms };
   if (c.ks) s.ks = { ...c.ks, visitAt: c.ks.visitAt + ms };
+  // (the challenge's hazard clock counts the time played too: an episode before the break is no older for it)
+  if (s.ks?.chal?.lastMs !== undefined) s.ks.chal = { ...s.ks.chal, lastMs: s.ks.chal.lastMs + ms };
+  if (c.chal?.lastMs !== undefined) s.chal = { ...c.chal, lastMs: c.chal.lastMs + ms };
   return s;
 }
 
@@ -469,9 +475,10 @@ export function coachStart(fam0: FamilyDef, items: Record<string, ItemState>, or
   const sub = bg.subGap && Object.keys(bg.subGap).length ? { ...sub0, subGap: bg.subGap } : sub0;
   const c1 = owed && !c0.ks ? { ...sub, owed } : sub;
   // a workout's later block (a walk of cells) starts from the session's last timed verdicts of the blocks before it, so the
-  // challenge's slump rule (I18) reads the session, not this block alone (challenge.ts chalSessionWindow)
-  const win = bg.walk && !c1.ks && !c1.chal ? chalSessionWindow(now) : [];
-  const c = win.length ? { ...c1, chal: { lastAt: -CHAL_GAP, eligible: 0, had: 0, fails: {}, recent: win } } : c1;
+  // challenge's slump rule (I18) reads the session, not this block alone (challenge.ts chalSessionStart)
+  // and its hazard clock and gap run on over the blocks (owner 2026-12-22: chalSessionStart)
+  const win = bg.walk && !c1.ks && !c1.chal ? chalSessionStart(now) : null;
+  const c = win ? { ...c1, chal: { ...win, fails: {} } } : c1;
   // owner 2026-12-06 (variation.ts): the variation layer is on by default; off for a teacher's "!" and the settings toggle
   return bg.exact || bg.noVary ? { ...c, vary: { off: true, items: {}, had: { expr: 0, lick: 0 } } } : c;
 }
@@ -579,7 +586,9 @@ export function slotCand(id: string, i: number, drills: readonly Drill[], items:
   const last = played.map((x) => (x.last ?? '').slice(0, 10)).sort().pop() ?? '';
   const week = new Set(played.flatMap((x) => (x.history ?? []).filter((h) => Date.parse(h.at) >= now - 7 * 86_400_000).map((h) => h.at.slice(0, 10)))).size;
   const due = played.length > 0 && share >= PASS_SHARE - 1e-9 && sts.some(({ d, st }) => !!st && measureDue(st, now) && !itemPass(st, itemTargetBpm(d), itemTargetBpm(d)).target);
-  return { id, order: i, gap: Math.max(0, 1 - Math.min(1, share)), last, week, ready: true, ...(due ? { due: true } : {}) };
+  // owner 2026-12-22: at its target, owing a check and back for it (returns.ts): it opens the set (select.ts checkCarriers)
+  const check = sts.some(({ d }) => checkBack(items, d.itemId, itemTargetBpm(d), now));
+  return { id, order: i, gap: Math.max(0, 1 - Math.min(1, share)), last, week, ready: true, ...(due ? { due: true } : {}), ...(check ? { check: true } : {}) };
 }
 
 /**
@@ -593,6 +602,8 @@ export function slotCand(id: string, i: number, drills: readonly Drill[], items:
 function armKeySpiral(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>, order: Order): void {
   const ids = c.steps.map((_, i) => i).filter((i) => i >= c.step);
   if (ids.length < 2) return;
+  // (the return session's checks are asked in their order, one after the other: no rotation)
+  if (ids.every((i) => (levelOf(fam, c.steps[i]) as CheckLevel).each)) return;
   const now = sessionStartOf(c);
   const keyOf = (l: LevelDef) => levelKeys(l, order)[0];
   const cands = ids.map((i) => {
@@ -625,6 +636,7 @@ function keyAxisNext(fam: FamilyDef, c0: CoachState, c: CoachState, take: CoachT
   const was = String(c0.step);
   let s = c.spiral;
   if (s.cur !== was) s = { ...s, cur: was, visitTakes: 0, visitClean: 0 };
+  if (checkHeld(fam, c0, c, take, m, items, order, s)) return;
   const stay = c.step === c0.step && c.at !== undefined ? c.at : Infinity;
   const leftAt = Math.min(stay, take.bpm, m.verdict === 'clean' || m.verdict === 'almost' ? Infinity : missBpm(take.bpm, notesPerBeat(take.drill), mg ?? missGrade(m)));
   let mv: SpiralMove = spiralTake(s, m.verdict === 'clean', take.stage === null, leftAt, notesPerBeat(take.drill), take.spec);
@@ -678,6 +690,47 @@ function keyAxisNext(fam: FamilyDef, c0: CoachState, c: CoachState, take: CoachT
 }
 
 /**
+ * Owner 2026-12-22 (a list run's key axis): a check held clean at the target is all that exercise owes today. The level's next
+ * item back for its own check (the other hand) comes at once; then the exercise leaves the rotation while another one still
+ * waits for its first visit, so the block's minutes go to new work. A missed check, or nothing else waiting: the visit goes on.
+ */
+function checkHeld(fam: FamilyDef, c0: CoachState, c: CoachState, take: CoachTake, m: TakeMetrics, items: Record<string, ItemState>, order: Order, s: Spiral): boolean {
+  if (!take.coldCheck || m.verdict !== 'clean' || take.bpm < PASS_SHARE * itemTargetBpm(take.drill) - 1e-9) return false;
+  const lv = levelOf(fam, c0.steps[c0.step]);
+  const key = c0.keys[c0.keyIdx];
+  const now = sessionStartOf(c);
+  const more = lv.specs.findIndex((_, k) => {
+    if (k === take.spec) return false;
+    const d = drillOf(lv, k, key, order);
+    return !c.coldDone?.includes(d.itemId) && checkBack(items, d.itemId, itemTargetBpm(d), now);
+  });
+  const waits = s.slots.some((x) => x.id !== s.cur && !x.done && x.visits === 0);
+  if (more < 0 && !waits) return false;
+  let to = c0.step;
+  if (more < 0) {
+    const d = spiralDone(s, s.cur);
+    c.spiral = d.s;
+    if (d.move === null) return false;
+    to = Number(d.move);
+    toStep(fam, c, to, items, order);
+    c.at = d.at;
+    c.spec = Math.min(levelOf(fam, c.steps[to]).specs.length - 1, Math.max(0, d.spec ?? 0));
+    c.demo = (d.s.slots.find((x) => x.id === d.move)?.visits ?? 1) <= 1;
+  } else {
+    c.spiral = s;
+    if (c.step !== c0.step) toStep(fam, c, c0.step, items, order);
+    c.keys = [...c0.keys];
+    c.keyIdx = c0.keyIdx;
+    c.spec = more;
+    c.at = undefined;
+  }
+  c.peak = 0;
+  c.stall = 0;
+  c.over = false;
+  return true;
+}
+
+/**
  * What the coach tells the planner about the slot just played (owner 2026-12-10, drills no-stall recs 3 and 4): the climb
  * step it made (`stay`: its next tempo on the same slot, Infinity = it moved on) and, clean at the level's target, the
  * tempo one step above that target.
@@ -713,7 +766,7 @@ function challengeDue(c: CoachState, take: CoachTake, m: TakeMetrics, items: Rec
   const d = take.drill;
   const id = d.itemId;
   const npb = Math.max(0.25, notesPerBeat(d));
-  const base = Math.max(take.bpm, reachedBpm(achieved(items, d)));
+  const base = Math.max(take.bpm, reachedBpm(achieved(items, d, now)));
   const target = targetBpmOf(take.level, d) || itemTargetBpm(d) || base;
   // the size first (§3.6.3): nothing harder than the normal climb to try → no challenge (and no draw spent)
   const it = items[id];
@@ -1100,7 +1153,7 @@ function resumeWarmTake(fam0: FamilyDef, c: CoachState, items: Record<string, It
   const t = coachTake(fam0, { ...c, resumeWarm: undefined }, items, order, freeOk);
   if (t.stage !== null || t.warm || t.challenge || t.probe || t.variation || t.own || t.kind === 'warmup' || t.kind === 'lead') return null;
   // the one warm-up engine (tempo/warm.ts): the run checked the cold break itself (`resume`)
-  const p = c.resumeWarm?.redo !== undefined ? { bpm: c.resumeWarm.redo, max: WARM_MAX } : warmPlan({ ref: reachedBpm(achieved(items, t.drill)), next: t.bpm, now: sessionStartOf(c), resume: true, floor: MIN_BPM });
+  const p = c.resumeWarm?.redo !== undefined ? { bpm: c.resumeWarm.redo, max: WARM_MAX } : warmPlan({ ref: reachedBpm(achieved(items, t.drill, sessionStartOf(c))), next: t.bpm, now: sessionStartOf(c), resume: true, floor: MIN_BPM });
   if (!warmOn(p) || p.bpm >= t.bpm) return null;
   const w = p.bpm;
   const f = w / t.bpm;
@@ -1150,7 +1203,7 @@ function coachTakeCore(fam0: FamilyDef, c: CoachState, items: Record<string, Ite
     const L = c.lead;
     const drill = drillOf(L.level, L.spec, L.key, order);
     const s0 = st(items, drill);
-    const r0 = reachedOf(s0);
+    const r0 = reachedOf(s0, sessionStartOf(c));
     const comfy = r0 > 0 ? Math.max(drill.startBpm, Math.round(r0 * LEAD_EASE)) : drill.startBpm;
     // (a miss never raises the tempo: the item's miss today in another module caps it too — achievement.ts missCap)
     const bpm = Math.max(30, Math.round(Math.min(L.at ?? Math.min(targetBpmOf(L.level, drill), comfy), missCap(s0, sessionStartOf(c)))));
@@ -1163,7 +1216,7 @@ function coachTakeCore(fam0: FamilyDef, c: CoachState, items: Record<string, Ite
     // (I4: a review of a spot missed in quarters comes back in quarters, not at a timed tempo over it)
     const stage = c.side.kind === 'review' && c.side.miss?.quarters && c.side.miss.id === drill.itemId && stage0 === null && freeOk(drill) ? ('quarters' as const) : stage0;
     // the shared memory (achievement.ts): a notch under the tempo reached here, by whichever module reached it
-    const start = startBpm(items, drill, targetBpmOf(level, drill), undefined, learnerAt(c.subW, drill));
+    const start = startBpm(items, drill, targetBpmOf(level, drill), sessionStartOf(c), learnerAt(c.subW, drill));
     // a miss never raises the tempo (I4): a weak spot's review no faster than the take it was missed at
     // — and once a quarters take has answered that miss, still no faster than the item's last timed miss today
     // (achievement.ts missCap, as the lead's take)
@@ -1184,8 +1237,10 @@ function coachTakeCore(fam0: FamilyDef, c: CoachState, items: Record<string, Ite
   // before this session) is its declared warm-up, at least a mark under the take after it (the measuring take at last
   // time's finishing tempo when due, else the working tempo); an in-session return gets none; the clean takes climb from there
   const st0 = items[drill.itemId];
-  const after = measureDue(st0, sessionStartOf(c)) && !c.coldDone?.includes(drill.itemId) ? measureBpm(st0, sessionStartOf(c)) || work : work;
-  const plan = stage === null && c.at === undefined && !c.probe && !c.warmDone?.includes(drill.itemId) ? warmPlan({ st: st0, ref: reachedBpm(achieved(items, drill)), next: after, now: sessionStartOf(c) }) : null;
+  const after = measureDue(st0, sessionStartOf(c)) && !c.coldDone?.includes(drill.itemId) ? measureBpm(st0, sessionStartOf(c), itemTargetBpm(drill)) || work : work;
+  // (owner 2026-12-22: an item at its target that owes checks opens on the check itself: returns.ts checkFirst)
+  const check1 = stage === null && c.at === undefined && !c.probe && !c.coldDone?.includes(drill.itemId) && !c.warmDone?.includes(drill.itemId) && checkFirst(items, drill.itemId, itemTargetBpm(drill), sessionStartOf(c), c.takes);
+  const plan = stage === null && c.at === undefined && !c.probe && !check1 && !c.warmDone?.includes(drill.itemId) ? warmPlan({ st: st0, ref: reachedBpm(achieved(items, drill, sessionStartOf(c))), next: after, now: sessionStartOf(c) }) : null;
   const first = warmOn(plan);
   // the item's warm take missed — once more, a notch lower (warmNext; then on, whatever it does)
   if (c.warmRedo !== undefined && stage === null && !c.probe) return { drill, level, stage, bpm: c.warmRedo, demo: false, kind: 'main', spec: c.spec, warm: true, declared: true };
@@ -1199,7 +1254,7 @@ function coachTakeCore(fam0: FamilyDef, c: CoachState, items: Record<string, Ite
   // earlier day, none measured today) and played at last time's finishing tempo, whatever the warm-up did (a measurement
   // never moves with the warm-up); one per item and session.
   if (!first && stage === null && !c.probe && !c.coldDone?.includes(drill.itemId) && measureDue(items[drill.itemId], sessionStartOf(c))) {
-    const bpm = Math.max(MIN_BPM, measureBpm(items[drill.itemId], sessionStartOf(c)) || work);
+    const bpm = Math.max(MIN_BPM, measureBpm(items[drill.itemId], sessionStartOf(c), itemTargetBpm(drill)) || work);
     return { drill, level, stage, bpm, demo: false, kind: 'main', spec: c.spec, coldCheck: true };
   }
   const warm = first;
@@ -1231,8 +1286,8 @@ function tempoOf(c: CoachState, level: LevelDef, drill: Drill, items: Record<str
   // is never its fastest, and a missed first take eases from there (SLOWER), never back up to a goal.
   // The share of the target reached earlier in the run carries only into an item with its own clean history (the hands
   // are warm), never above the level target.
-  const here = reachedBpm(achieved(items, drill));
-  const start = startBpm(items, drill, target, undefined, learnerAt(c.subW, drill));
+  const here = reachedBpm(achieved(items, drill, sessionStartOf(c)));
+  const start = startBpm(items, drill, target, sessionStartOf(c), learnerAt(c.subW, drill));
   // (a notch under the share carried: the one rule's single drop, §9.2b)
   const npb = notesPerBeat(drill);
   const carry = c.skilled && c.carry && here > 0 ? Math.min(target, afterMiss(Math.round(target * c.carry), npb)) : 0;
@@ -1325,7 +1380,7 @@ function nextKeyIdx(c: CoachState): number {
  */
 export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetrics, items: Record<string, ItemState>, order: Order, now = Date.now(), freeOk: FreeOk = () => true, voided?: { line: CoachLine }): CoachNext {
   const nx = coachAfterIn(fam0, c0, take, m, items, order, now, freeOk, voided);
-  chalSessionNote(nx.state.chal?.recent, now);
+  chalSessionNote(nx.state.chal?.recent, now, nx.state.chal, nx.state.takes);
   // the owed step-down returns that changed go to the screen with the items they belong to (saved as ItemState.owed)
   const ch = owedChanges(c0.owed, nx.state.owed);
   return ch.length ? { ...nx, owedItems: ch } : nx;
@@ -1454,6 +1509,21 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     c.almost = 0;
     c.slower = 0;
     c.up = 0;
+    // the return session's check asks every item of the step (each hand); after the last one, a missed step is practised
+    if ((take.level as CheckLevel).each) {
+      if (clean && c.spec + 1 < take.level.specs.length) {
+        c.confirmDone = c0.confirmDone;
+        c.spec++;
+        return next(praise);
+      }
+      if (!clean) c.checkMissed = [...(c0.checkMissed ?? []), c.step];
+      const back = c.checkMissed?.[0];
+      if (!timeUp && c.step + 1 >= c.steps.length && back !== undefined && back !== c.step) {
+        toStep(fam, c, back, items, order);
+        c.demo = true;
+        return next(clean ? praise : RUN_LINES.confirmMiss(missLine(m)));
+      }
+    }
     if (!timeUp && c.step + 1 < c.steps.length) {
       const nl = toStep(fam, c, c.step + 1, items, order);
       c.demo = true;

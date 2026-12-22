@@ -7,6 +7,7 @@
 
 // Pure.
 
+import { DECAY_GRACE_DAYS } from './drills/reached';
 import type { Drill, DrillSettings, FamilyId, ItemState } from './drills/types';
 import { CHANNELS, channelProfile, declaredModes, defaultChannel, type Channel } from './drills/channel';
 import { itemStatus } from './drills/itemStatus';
@@ -120,7 +121,14 @@ export interface GateInput {
   takeBpm?: number;
   /** The item's last take in this run was a miss (else: the item's stored fails). */
   missedLast?: boolean;
+  /** Owner 2026-12-22 (a return after a break): the time of the take, ms. An item left for more than two weeks (reached.ts
+   *  DECAY_GRACE_DAYS) shows its notation in full, never from memory, until it is played again. Absent: not asked. */
+  now?: number;
 }
+const longLeft = (o: GateInput): boolean => {
+  const last = o.items[o.drill.itemId]?.last;
+  return o.now !== undefined && !!last && (o.now - Date.parse(last)) / 86_400_000 > DECAY_GRACE_DAYS;
+};
 
 const missedOf = (o: GateInput): boolean => o.missedLast ?? (!!o.items[o.drill.itemId] && o.items[o.drill.itemId].fails > 0);
 
@@ -130,7 +138,7 @@ const missedOf = (o: GateInput): boolean => o.missedLast ?? (!!o.items[o.drill.i
  * or learning item, a take above the tempo it closed at, and the take after a miss show the notation in full.
  */
 export function staffFade(o: GateInput): 'full' | 'rhythm' {
-  if (!fadeable(o.drill) || aboveClosedTempo(o.takeBpm, o.targetBpm) || missedOf(o)) return 'full';
+  if (!fadeable(o.drill) || aboveClosedTempo(o.takeBpm, o.targetBpm) || missedOf(o) || longLeft(o)) return 'full';
   return itemStatus(o.items[o.drill.itemId], o.drill.startBpm, o.targetBpm) === 'closed' ? 'rhythm' : 'full';
 }
 
@@ -139,7 +147,7 @@ export function staffFade(o: GateInput): 'full' | 'rhythm' {
  * and never above the tempo it closed at (a new tempo is new material for the hands).
  */
 export function memoryOpenOf(o: GateInput): boolean {
-  if (!fadeable(o.drill) || aboveClosedTempo(o.takeBpm, o.targetBpm) || missedOf(o)) return false;
+  if (!fadeable(o.drill) || aboveClosedTempo(o.takeBpm, o.targetBpm) || missedOf(o) || longLeft(o)) return false;
   const st = o.items[o.drill.itemId];
   return memoryPassed(st) || itemStatus(st, o.drill.startBpm, o.targetBpm) === 'closed';
 }

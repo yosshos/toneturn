@@ -639,7 +639,7 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
   // today) and at that tempo (warmUp.ts isMeasuringTake): recorded whatever its verdict (one per day); clean, it is the
   // pass log's measuring entry. A take the coach offered at another tempo is a working take only.
   if (opts.retainFrom && (!s.retainFrom || opts.retainFrom < s.retainFrom)) s.retainFrom = opts.retainFrom;
-  const meas = !!opts.measure && !metrics.nc && isMeasuringTake(state, B, at);
+  const meas = !!opts.measure && !metrics.nc && isMeasuringTake(state, B, at, s.targetBpm);
   if (meas) {
     s.measAt = at;
     if (!s.measSince) s.measSince = at;

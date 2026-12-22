@@ -166,7 +166,7 @@ describe('shared achievement memory: practise in A, open in B', () => {
 describe('shared achievement memory: the rules', () => {
   it("a list run's goal above the tempo reached never becomes another module's start (coach.ts:500, the audit)", () => {
     const items: Record<string, ItemState> = { [X.itemId]: { ...newItem(X), takes: 6, cleanBpm: 100, goalBpm: 140, last: '2026-12-04T10:00:00Z', history: [{ at: '2026-12-04T10:00:00Z', bpm: 100, cv: 0 }] } };
-    expect(startBpm(items, X, itemTargetBpm(X))).toBe(90);
+    expect(startBpm(items, X, itemTargetBpm(X), T0)).toBe(90);
     const takes = runCoach(cellFam(), items, { skilled: true, noProbe: true, walk: true, resumeAt: 0 }, 2, T0);
     // (a run of one item in one key, due for its measuring take: the declared warm-up on it at 80 % first — owner Q42,
     // L-149 2026-12-08 — then the measuring take at last time's finishing tempo — owner Q42/Q44, an item from before it:
@@ -210,10 +210,10 @@ describe('shared achievement memory: the rules', () => {
     const o1 = specDrills(fam('scales').levels.find((l) => l.specs.some((s) => (s as { hands?: string }).hands === 'RL' && (s as { octaves?: number }).octaves === 1))!, 0, order).find((d) => d.spec.key === AB && d.spec.hands === 'RL')!;
     expect(o1.itemId).not.toBe(X.itemId);
     const items: Record<string, ItemState> = { [o1.itemId]: { ...newItem(o1), takes: 4, cleanBpm: 120, last: '2026-12-04T10:00:00Z', history: [{ at: '2026-12-04T10:00:00Z', bpm: 120, cv: 0 }] } };
-    expect(startBpm(items, X, itemTargetBpm(X))).toBe(108);
+    expect(startBpm(items, X, itemTargetBpm(X), T0)).toBe(108);
     const C = specDrills(scales3, 0, order).find((d) => d.spec.key === 0)!;
-    expect(startBpm(items, C, 80)).toBe(80);
-    expect(startBpm(items, C, 200)).toBe(102);
+    expect(startBpm(items, C, 80, T0)).toBe(80);
+    expect(startBpm(items, C, 200, T0)).toBe(102);
   });
   it('keys in progress lead a by-topic run, then the key practised last, then the order; closed keys last', () => {
     const items: Record<string, ItemState> = { [X.itemId]: { ...newItem(X), takes: 3, cleanBpm: 70, last: '2026-12-04T10:00:00Z' } };

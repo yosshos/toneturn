@@ -17,6 +17,7 @@ import { keySessionLadder } from '../src/engine/drills/stages';
 import { achieved, reachedBpm } from '../src/engine/drills/achievement';
 import { reachedOf } from '../src/engine/drills/reached';
 import { isMeasuringTake, measureBpm, measureDue } from '../src/engine/drills/measure';
+import { checkFirst } from '../src/engine/drills/returns';
 import { startRun } from '../src/engine/roundRun';
 import type { RoundCand } from '../src/engine/roundPlan';
 import { isCold } from '../src/engine/measureSession';
@@ -153,6 +154,7 @@ describe('W1 the module sweep: every family\'s first step', () => {
 
   it('the family coach: every item\'s first timed take in a new session is its warm-up (per item, not only the session\'s first take)', () => {
     let warmed = 0;
+    let checked = 0;
     for (const { fam } of STEPS.slice(0, 40)) {
       const l = fam.levels[0];
       const items: Record<string, ItemState> = {};
@@ -168,6 +170,12 @@ describe('W1 the module sweep: every family\'s first step', () => {
       for (const [id, i] of firstOf) {
         const r = rows[i];
         if (!before[id] || r.t.probe || r.t.challenge || r.t.variation || !isCold(before[id].last, t1)) continue;
+        // owner 2026-12-22: an item at its target that owes checks opens on the check itself, once the hands are warm (returns.ts)
+        if (r.t.coldCheck && checkFirst(before, id, itemTargetBpm(r.t.drill), t1, i)) {
+          expect(r.t.bpm, `${fam.id} ${id}: a check under its target`).toBeGreaterThanOrEqual(0.95 * itemTargetBpm(r.t.drill) - 1e-9);
+          checked++;
+          continue;
+        }
         expect(r.t.warm && r.t.declared, `${fam.id} ${id}: the first take is no warm-up`).toBe(true);
         warmed++;
         const nx = rows[i + 1]?.t;
@@ -184,6 +192,7 @@ describe('W1 the module sweep: every family\'s first step', () => {
       expect(again.filter((r) => r.t.warm && played.has(r.t.drill.itemId)).map((r) => r.t.drill.itemId), `${fam.id}: warm-up on an in-session return`).toEqual([]);
     }
     expect(warmed).toBeGreaterThan(20);
+    expect(checked).toBeGreaterThan(0);
   });
 
   it('the family coach: a missed warm take is played once more, lower; never a third (W1, W4 nothing measured lowers)', () => {

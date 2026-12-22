@@ -13,6 +13,7 @@ import { earStepOpen } from '../practice/freshSlot';
 import { itemStatusIn } from '../practice/passUnion';
 import { PASS_SHARE } from './ladder';
 import { reachedOf } from './reached';
+import { checkBack } from './returns';
 import { fsrsDue, fsrsInit, fsrsReview } from '../fsrs';
 import type { Lick } from '../licks';
 import type { StyleId } from '../styles';
@@ -41,8 +42,9 @@ export interface MatrixCell {
   /**
    * `cool`: every open item of the cell rests after a plateau (BUILD-PLAN §0.2) — skipped by the views and the projection.
    * `due` (closed cells): when the cell is due for review (FSRS over the days it was passed at its target, §4).
+   * `check` (open cells, owner 2026-12-22): an item of the cell is at its target, owes checks and is back for one (returns.ts).
    */
-  need: { s: 0 | 1 | 2; share: number; last: string; cool?: boolean; due?: string };
+  need: { s: 0 | 1 | 2; share: number; last: string; cool?: boolean; due?: string; check?: true };
   /** Estimated minutes to work the cell now (to its target or the player's limit). */
   minutes: number;
   /** Block H: the cell's style and its rank in the learner's track record (trackRecord.trackRank). */
@@ -210,7 +212,7 @@ export function matrixShapeSteps(fams: FamilyDef[], tier: number, opts: ShapeOpt
 const statesOf = (ds: CellDrill[], items: Record<string, ItemState>): (ItemState | undefined)[] => ds.map((d) => items[d.itemId]);
 
 /** How much a cell needs work (as rungNeed), from its precomputed items. */
-function needOf(ds: CellDrill[], items: Record<string, ItemState>, day: string, sts: (ItemState | undefined)[] = statesOf(ds, items)): MatrixCell['need'] {
+function needOf(ds: CellDrill[], items: Record<string, ItemState>, day: string, sts: (ItemState | undefined)[] = statesOf(ds, items), now = Date.now()): MatrixCell['need'] {
   // one pass (drills perf 2026-12-04; every cell of the matrix asks it on each build, each item looked up once): the
   // lowest share of target, the earliest last take of the played items
   let played = false;
@@ -228,10 +230,12 @@ function needOf(ds: CellDrill[], items: Record<string, ItemState>, day: string, 
   }
   if (!played) return { s: 0, share: 0, last: '' };
   // closed = every item closed by the one rule (BUILD-PLAN D1: 3 clean takes at ≥ 95 % of target on 2 days)
-  const open = sts.filter((_st, i) => itemStatusIn(items, ds[i].itemId, ds[i].startBpm, ds[i].target) !== 'closed');
+  const isOpen = ds.map((d) => itemStatusIn(items, d.itemId, d.startBpm, d.target) !== 'closed');
+  const open = sts.filter((_st, i) => isOpen[i]);
   // the plateau (BUILD-PLAN §0.2): every open item rests after the coach's limit rule
   const cool = open.length > 0 && open.every((st) => coolingDown(st, day));
-  return { s: open.length ? 1 : 2, share, last, ...(cool ? { cool } : {}), ...(open.length ? {} : { due: cellDue(ds, items, last) }) };
+  const check = open.length > 0 && ds.some((d, i) => isOpen[i] && checkBack(items, d.itemId, d.target, now, true));
+  return { s: open.length ? 1 : 2, share, last, ...(cool ? { cool } : {}), ...(check ? { check: true as const } : {}), ...(open.length ? {} : { due: cellDue(ds, items, last) }) };
 }
 
 /**
@@ -309,14 +313,14 @@ export function keyMatrix(fams: FamilyDef[], tier: number, items: Record<string,
     // level + 1 and its prerequisites), never by the content tier alone — a learner at the first echoes met an enclosure call
     if (src && isEarCallRung(src) && !earStepOpen(src.id, c0.root, c0.group === 'minor', items, opts.gates, tier)) return [];
     const sts0 = played ? statesOf(ds0, items) : new Array<undefined>(ds0.length);
-    const need0 = src ? (played ? needOf(ds0, items, day, sts0) : unplayed()) : null;
+    const need0 = src ? (played ? needOf(ds0, items, day, sts0, now) : unplayed()) : null;
     // C21: a cell closed on its full drills is never removed by the edges — due, it is an E4 (i) review; not due, it
     // stays a listed, non-offered cell (closed cells sort last and fill no minutes), so the summary counts it every day
     const closed = !!need0 && need0.s === 2;
     // a closed cell of a track the learner did not pick stays listed (nothing earned disappears), never due for review
     if (other) return closed ? [{ ...c0, need: { s: 2 as const, share: need0!.share, last: need0!.last }, minutes: minutesOf(ds0, items, sts0, now) }] : [];
     // owner 2026-12-22: an untouched rung wholly below its sub-area's placement is no cell (openKeyRungs, the one floor)
-    if (below && (need0 ?? (played ? needOf(ds0, items, day, sts0) : unplayed())).s === 0) return [];
+    if (below && (need0 ?? (played ? needOf(ds0, items, day, sts0, now) : unplayed())).s === 0) return [];
     // (the due-closed call only writes the verdict stamp: skipped when no learner stamps)
     if (src && closed && stamps && !!need0!.due && need0!.due <= day) rungReady(fams, c0.root, c0.group, inst, { rung: src, lvl: c0.level }, items, memo, 'key.matrix', 'due-closed');
     if (src && !closed && (stamps || needsGate(src))) {
@@ -338,7 +342,7 @@ export function keyMatrix(fams: FamilyDef[], tier: number, items: Record<string,
       return [{ ...c, need: need0 ?? unplayed(), minutes }];
     }
     const sts = drills === ds0 ? sts0 : statesOf(drills, items);
-    return [{ ...c, need: need0 && drills === ds0 ? need0 : needOf(drills, items, day, sts), minutes: minutesOf(drills, items, sts, now) }];
+    return [{ ...c, need: need0 && drills === ds0 ? need0 : needOf(drills, items, day, sts, now), minutes: minutesOf(drills, items, sts, now) }];
   });
 }
 

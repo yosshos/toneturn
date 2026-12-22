@@ -64,6 +64,8 @@ export interface CourseStartState {
   offerSnoozeUntil?: string;
   /** SPEC-LEVEL-TEST §5.3: the re-test card was answered ("Test now" / "Not now"), ISO; hidden for 30 days. */
   retestOfferAt?: string;
+  /** Owner 2026-12-22: the return offer to retake the level test, answered for the gap that began after this practice day. */
+  returnOfferFor?: string;
   goal?: PersonalGoal;
   /** Day 3: the first "real music" moment (a full chorus with the band). */
   real?: RealMusicState;
@@ -108,6 +110,8 @@ const put = (m: CourseStartMap | undefined, c: CourseId, patch: Partial<CourseSt
 
 /** SPEC-LEVEL-TEST §5.3: the re-test card answered (either button), never on show. */
 export const answerRetest = (m: CourseStartMap | undefined, c: CourseId, now: string): CourseStartMap => put(m, c, { retestOfferAt: now });
+/** The return offer answered (either button), once per gap (`lastDay`: the last practice day before it). */
+export const answerReturn = (m: CourseStartMap | undefined, c: CourseId, lastDay: string): CourseStartMap => put(m, c, { returnOfferFor: lastDay });
 export const reportCourse = (m: CourseStartMap | undefined, c: CourseId, report: SelfReport, now: string): CourseStartMap => put(m, c, { report, welcomeAt: m?.[c]?.welcomeAt ?? now });
 export const markRatings = (m: CourseStartMap | undefined, c: CourseId, now: string): CourseStartMap => put(m, c, { ratingsAt: now });
 export const markStartChoice = (m: CourseStartMap | undefined, c: CourseId, choice: 'test' | 'zero' | undefined): CourseStartMap => put(m, c, { startChoice: choice });

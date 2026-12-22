@@ -45,6 +45,10 @@ A take gets a declared warm-up when **all** hold:
 2. **Cold for this item.** Its last take is at least `COLD_GAP_H` ago (`isCold`, `measureSession.ts`). An in-session return is **not** a warm-up: it starts a notch under (`RETURN_SHARE`, `tempo/start.ts`), as today. A key left past its target comes back where it left, never lower (2026-12-18: a notch under each single-take visit made a clean key fall ♩104 → 102 → 101).
 3. **A plain timed take.** Not: an untimed / rubato take (new material starts untimed: memory rubato-then-tempo), a probe, a challenge take, a variation's first take (`VARY_SHARE`, its own rule), a level-test take (§2.7), a stage `quarters` / slow-block take.
 
+**Two amendments (owner 2026-12-22):**
+- An item at its target that owes checks opens on the check itself, with no warm-up on it, once the hands are warm (`drills/returns.ts checkFirst`; SPEC-SPIRAL-PRACTICE §5).
+- The gap function is one, `drills/reached.ts decayOf`: the tempo reached is unchanged up to 14 days away, then 10 % lower for each doubling of the gap (30 days 0.89, 60 days 0.79, 90 days 0.73), never under 0.6. Reason: a practised motor skill fades with the logarithm of the time away, and comes back fast, so the first clean working take restores the best at once. It sets the warm-up, the start and the measuring take's tempo (`measureBpm`). The 10 % and the 0.6 are guesses. It replaces the 1 % a week (floor 0.9), which the last clean take cancelled, so a break of 90 days opened like one of 14.
+
 Every module asks `warmPlan(ctx)`; `null` means "no warm-up" with a reason (`new` / `warm-session` / `in-session` / `untimed` / `probe` / `challenge` / `variation` / `test`).
 
 **How many items per session.** Every item that meets 2.1 gets one warm-up on its first take of the session. The depth shrinks as the session warms up (§2.3 `bodyF`), so the 6th item of a 30-minute session gets a shallow warm-up (often one mark under), not a long slow take. No item gets more than `WARM_MAX` = 2 warm takes.
@@ -208,7 +212,7 @@ The audit's sweep list (docs/research/WORKOUT-LEVELTEST-AUDIT.md "Sweep tests", 
 8. Modules: table §2.7.
 9. Inputs: MIDI and mic the same (the grader decides the verdict); "none" input (untimed tap games): no tempo, n/a.
 10. Beginner day 1: nothing played yet → no warm-up (§2.1 rule 1); the first take is the start engine's (untimed for new material).
-11. Returner after 2 weeks / 3 months: gapF at its cap (1.6); after 60 days the refresh trigger (calendar, forgetting) re-serves the item; its first take is still a warm-up from the last tempo, clamped by the floor.
+11. Returner after 2 weeks / 3 months: the reached tempo steps down with the gap (`decayOf`, §2.1), and over 30 days the return session (SPEC-WORKOUT-SUBAREA, owner decision 2026-12-22); gapF at its cap (1.6); after 60 days the refresh trigger (calendar, forgetting) re-serves the item; its first take is still a warm-up from the last tempo, clamped by the floor.
 12. Strong player placed high: placed items have no `endBpm` → no warm-up until played once; the test's start is the start engine's.
 13. Teacher view: shows warm takes greyed as "Warm-up" in the take list (today's `takeDetail` field); no new view.
 14. Offline / reload / device switch: the warm state is `{ plan, played }` inside each coach's resumable state (memory never-lose-progress); a reload mid-warm-up resumes at the same warm take; a device switch reads `endBpm` / last take from the synced records.

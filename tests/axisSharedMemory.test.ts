@@ -77,7 +77,7 @@ const T0 = Date.parse('2026-12-10T08:00:00Z');
 const DAY = 86_400_000;
 const timed = (x: Take) => x.t.kind === 'main' && x.t.stage === null && !x.t.warm && !x.t.challenge && !x.t.probe && !x.t.variation;
 /** The tempo reached (notes a second) on an item, the one reading rule (achievement.ts). */
-const reachedNps = (items: Record<string, ItemState>, t: CoachTake): number => (reachedBpm(achieved(items, t.drill)) * notesPerBeat(t.drill)) / 60;
+const reachedNps = (items: Record<string, ItemState>, t: CoachTake): number => (reachedBpm(achieved(items, t.drill, T0)) * notesPerBeat(t.drill)) / 60;
 
 describe('one achievement memory: By topic → By key (the same key)', () => {
   // two By topic sessions on the scales family, then the key the topic run played most opens By key
@@ -243,7 +243,7 @@ describe('one achievement memory: the daily workout reads and writes the same st
       // clean last). A sibling By topic opened earlier in the same session is a notch under the workout's reach (RETURN_SHARE), so
       // this item opens a notch under that one: two notches, never from scratch. Since the frontier workout (commit 53fad2505) plays other
       // sibling kinds of the same scale, the item met here is such a second step (3.43 after 4.07 = 0.84).
-      const own = achieved(afterW, x.t.drill).ownLast > 0;
+      const own = achieved(afterW, x.t.drill, T0).ownLast > 0;
       const share = x.t.warm ? 0.75 : own ? 0.85 : RETURN_SHARE * RETURN_SHARE - 0.01;
       expect(x.nps, `${id}: By topic ${x.nps.toFixed(2)} after the workout's ${was.toFixed(2)}`).toBeGreaterThanOrEqual(share * was - 1e-6);
     }

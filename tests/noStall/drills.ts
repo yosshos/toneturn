@@ -39,7 +39,7 @@ import { bandOfBpm, notesPerBeat, thresholds } from '../../src/engine/drills/ana
 import { DEFAULT_DRILL_SETTINGS, type Drill, type ItemState, type TakeMetrics } from '../../src/engine/drills/types';
 import type { FamilyDef } from '../../src/engine/drills/generate';
 import { keySessionLadder, subDrill, targetNps } from '../../src/engine/drills/stages';
-import { isRaise, ksTargetNps, stageView, THIN_TAKES } from '../../src/engine/drills/keyCoach';
+import { dropPendingChallenge, isRaise, ksTargetNps, stageView, THIN_TAKES } from '../../src/engine/drills/keyCoach';
 import { returnBpm, VISIT_EXTRA, VISIT_TAKES } from '../../src/engine/drills/spiral';
 import { subGatesFrom } from '../../src/engine/practice/subGate';
 import { applyDrillTake } from '../../src/engine/drills/exerciseGroup';
@@ -248,7 +248,7 @@ export function runCoach(mod: CoachMod, profile: Profile, seed: number, o: { ses
       // Back to …: the run left resumes exactly (its saved family and state), the shared items as they are now
       const back = run.resume && run.tag ? saved[run.tag] : undefined;
       const fam = back?.fam ?? run.fam;
-      let c: CoachState = back?.c ?? coachStart(fam, items, order, now, run.bg);
+      let c: CoachState = (back && dropPendingChallenge(back.c)) ?? coachStart(fam, items, order, now, run.bg);
       const end = now + run.minutes * 60_000;
       for (let n = 0; n < 300; n++) {
         const t0 = coachTake(fam, c, items, order, () => true);

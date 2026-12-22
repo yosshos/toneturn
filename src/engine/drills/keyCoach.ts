@@ -19,9 +19,10 @@ import { hasRubato } from './rubato';
 import { drillInst } from './tierBounds';
 import { itemPass, newItem, PASS_SHARE, wholeBpm } from './ladder';
 import { endTempo, measureBpm, measureDue } from './measure';
+import { checkBack, checkFirst } from './returns';
 import { warmNext, warmOn, warmPlan, WARM_MAX } from '../tempo/warm';
 import { itemTargetBpm } from './plan';
-import { comfortStart, freshFloorNps, learnerAt, ownStartNps, runComfortNps, type StartWhy } from '../tempo/firstTempo';
+import { comfortStart, freshFloorNps, freshRunNps, learnerAt, ownStartNps, runComfortNps, type StartWhy } from '../tempo/firstTempo';
 import { notchUnder } from '../tempo/start';
 import { STRETCH, STRETCH_RUN, bestCleanNps, CLOSING_MIN, comfortKey, FRESH_NPS, handPeers, kindClean, kindCleanInHand, kindOf, kindOrOwn, kindPlayed, lastCleanNps, MAELZEL, ownCleanNps, markStage, markUp, passedElsewhere, playOf, SHARE, snapDown, snapNear, stageDrill, stagePassed, stretchTarget, subDrill, targetNps, upLimit, withStage, type StageInfo } from './stages';
 import { fitLine, line, PHRASES, tempoText, type CoachLine, type FitPart, type LinePart, type PhraseId, type T2 } from './coachPhrases';
@@ -34,7 +35,7 @@ import { reachedOf } from './reached';
 import { drillKnobs } from '../mastery/learnerRate';
 import { frustration, FRUSTRATION, isPreciseTake, missBars, missGrade, missGradeLine, missShare, nextMissRun, stepCtx, stepVerdict, takeQuality, tempoStep, upNps, type MissCtx, type MissGrade, type UpCtx } from '../tempo/step';
 import { barOfBeat } from './slice';
-import { confirmCap, leadRotate as rotateLead, needOf, pickSet, pickUnits, sessionSlots, type LeadWhy, type SelectCand, type UnitCand } from './select';
+import { checkCarriers, CHECK_SHARE, confirmCap, leadRotate as rotateLead, needOf, pickSet, pickUnits, sessionSlots, type LeadWhy, type SelectCand, type UnitCand } from './select';
 import { freeGap, KEY_ROUND_BONUS, ROUND_SHORT_MINUTES, roundQuota, roundWindow, sessionsSince } from '../practice/keyRound';
 import { isFreeGroup } from '../practice/subGate';
 import { isPianoSub, SUB_AREA } from '../subAreas';
@@ -86,6 +87,8 @@ export interface KsState {
   bpm: number;
   /** The last pulsed take of each exercise (kind and hands; each item of a rotating rung): the 10 % rule. */
   lastBy: Record<string, number>;
+  /** The rung each `lastBy` take was on (a return reads only its own rung's). */
+  lastRung?: Record<string, string>;
   /** Comfort kinds (an item's kind and hands) that reached eighths: they stay in eighths / triplets (U7, B2, S9). */
   eighths: string[];
   /** Rungs whose triplet feel has been explained once ("Triplets." after that); rungs whose limit was said today. */
@@ -572,26 +575,27 @@ function comfortOf(c: CoachState, l: LevelDef, items: Record<string, ItemState>)
   const s = inf(l);
   const npb = notesPerBeat(d);
   // S9: a hand that played clean in eighths before stays in eighths
-  if (s.sub && npb >= 1.99 && !ks.eighths.includes(key) && lastCleanNps(items, key, npb) >= 1.99) ks.eighths.push(key);
+  if (s.sub && npb >= 1.99 && !ks.eighths.includes(key) && lastCleanNps(items, key, npb, sessionStartOf(c)) >= 1.99) ks.eighths.push(key);
   if (ks.comfort[key] === undefined) {
     if (s.code === 'run') {
       const st = items[d.itemId];
-      const own = ((st?.goalBpm ?? d.startBpm) * npb) / 60;
-      const last = kindOrOwn(lastCleanNps(items, key, npb), ownCleanNps(st, npb));
+      const last = kindOrOwn(lastCleanNps(items, key, npb, sessionStartOf(c)), ownCleanNps(st, npb, sessionStartOf(c)));
+      const own0 = ((st?.goalBpm ?? d.startBpm) * npb) / 60;
+      const own = last > 0 ? own0 : freshRunNps(st, d, own0, targetNps(l, d), learnerAt(c.subW, d));
       const cap = Math.min(targetNps(l, d), ks.sessionBest > 0 ? Math.max(ks.sessionBest, own) : Infinity);
       setComfort(c, s.rung, key, runComfortNps(last, own, cap));
     } else {
       let fresh = ks.scaleComfort > 0 ? ks.scaleComfort * (npb <= 1.01 ? 0.75 : 1) : FRESH_NPS;
       fresh = Math.min(fresh, ks.rungMin[s.rung] ?? Infinity);
       // the shared memory: the item's own last clean speed, else the same exercise in this key (another module's takes)
-      const ownOf = (x: Drill) => ownCleanNps(items[x.itemId], npb) || (reachedBpm(achieved(items, x)) * npb) / 60;
+      const ownOf = (x: Drill) => ownCleanNps(items[x.itemId], npb, sessionStartOf(c)) || (reachedBpm(achieved(items, x, sessionStartOf(c))) * npb) / 60;
       const ownN = ownOf(d);
       // owner 2026-12-06 (B major thirds: right hand ♩48, left hand ♩88): a one-hand item reads the other hand's tempo on
       // the same exercise in this key too, and takes the higher (a clean take is a lower bound; the right hand's was its
       // slow first take); then the kind in any key, both hands; the player's level under it (comfortStart)
       const other = d.spec.hands === 'R' ? 'L' : d.spec.hands === 'L' ? 'R' : null;
       const ownP = other ? ownOf({ ...d, itemId: d.itemId.split(':').map((x, i) => (i === 3 ? other : x)).join(':'), spec: { ...d.spec, hands: other } }) : 0;
-      const w = comfortStart(items, key, npb, s.tier, targetNps(l, d), fresh, drillInst(d), Math.max(ownN, ownP), ownP > ownN + 1e-9 ? (other as 'R' | 'L') : undefined);
+      const w = comfortStart(items, key, npb, s.tier, targetNps(l, d), fresh, drillInst(d), Math.max(ownN, ownP), ownP > ownN + 1e-9 ? (other as 'R' | 'L') : undefined, sessionStartOf(c));
       // a hand struggling this session (a missed probe, a step back) caps what the other hand or the level would set
       const cap = ks.rungMin[s.rung];
       const w1 = cap !== undefined && (w.src === 'hand' || w.src === 'level') && w.nps > cap ? { ...w, nps: cap } : w;
@@ -636,7 +640,7 @@ function enter(fam: FamilyDef, c: CoachState, step: number, items: Record<string
   const d = stageDrill(l, spec);
   ks.target = s.kind === 'speed' ? stretchTarget(l, d, items) : 0;
   const st = items[d.itemId];
-  ks.prior = reachedOf(st) ? npsOf(reachedOf(st), notesPerBeat(d)) : 0;
+  ks.prior = npsOf(reachedOf(st, sessionStartOf(c)), notesPerBeat(d));
   if (spec === 0) {
     ks.best = 0;
     ks.meet = 0;
@@ -649,7 +653,7 @@ function enter(fam: FamilyDef, c: CoachState, step: number, items: Record<string
     if (src) {
       const sd = stageDrill(src, 0);
       const st0 = items[sd.itemId];
-      const r0 = reachedOf(st0);
+      const r0 = reachedOf(st0, sessionStartOf(c));
       const g = ks.lastGood[sd.itemId] ?? (r0 ? { nps: npsOf(r0, notesPerBeat(sd)), per: playOf(sd, npsOf(r0, notesPerBeat(sd)), !s.sub || ks.eighths.includes(comfortKey(sd))).per, bpm: 0 } : null);
       if (g) fromPulse = { nps: g.nps * s.from.k, per: g.per === 3 ? 2 : g.per };
     }
@@ -659,7 +663,7 @@ function enter(fam: FamilyDef, c: CoachState, step: number, items: Record<string
   // there (achievement.ts RETURN_SHARE) — the session's comfort for the kind (set by a slower form: contrary motion) never
   // holds it below. Review B1: not capped at the stage's target either — a learner past it starts a notch under where
   // they are (capped, the start fell to the target every session and the take there was saved as the new tempo)
-  const ownR = (achieved(items, d).ownLast * Math.max(0.25, notesPerBeat(d))) / 60;
+  const ownR = (achieved(items, d, sessionStartOf(c)).ownLast * Math.max(0.25, notesPerBeat(d))) / 60;
   const ownStart = ownStartNps(ownR);
   const comfort = Math.max(cf, (s.code !== 'run' && ks.flow?.[flowKey(fam, s, d)]) || 0, ownStart);
   // the brief's reason (owner 2026-12-06): the comfort tempo's evidence when it set the start, the item's own tempo when
@@ -819,7 +823,7 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
     // AUDIT-KEY-SESSION-FLOW #2: a review is at a tempo already played on this item (today's last clean take, else its
     // best clean one), never above the stretched target - "a short review at the target" had been 10 % above the best
     const st6 = items[d6.itemId];
-    const played6 = g?.nps ?? (reachedOf(st6) ? npsOf(reachedOf(st6), notesPerBeat(d6)) : 0);
+    const played6 = g?.nps ?? npsOf(reachedOf(st6, now), notesPerBeat(d6));
     const revNps = Math.min(stretchTarget(fam.levels[a6], d6, items), played6 || targetNps(fam.levels[a6], d6));
     review(a6, { nps: revNps, ...(g && g.nps === revNps ? { per: g.per === 3 ? 2 : g.per } : {}), known: true }, false);
     // held under the target by the 10 % rule (a slower take just before): then it is a review at this tempo
@@ -836,7 +840,7 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
     const at = sp ?? idx[idx.length - 1];
     const d = stageDrill(fam.levels[at], 0);
     const st = items[d.itemId];
-    const best = reachedOf(st) ? npsOf(reachedOf(st), notesPerBeat(d)) : 0;
+    const best = npsOf(reachedOf(st, now), notesPerBeat(d));
     const g = ks.lastGood[d.itemId];
     c.demo = false;
     // SPEC-WARMUP (tempo/warm.ts, the one warm-up engine): the rung's first take in a new session (its last take
@@ -844,8 +848,9 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
     // tempo (the measuring take when due); an in-session return gets the review (a take at 0.9 × the best).
     const npbD = notesPerBeat(d);
     const due = !g && !!st && measureDue(st, now);
-    const endB = !g && st ? (due ? measureBpm(st, now) : endTempo(st, now)?.bpm ?? 0) : 0;
-    const wp = !g && best && !c.warmDone?.includes(d.itemId) ? warmPlan({ st, next: endB, now }) : null;
+    const endB = !g && st ? (due ? measureBpm(st, now, itemTargetBpm(d)) : endTempo(st, now)?.bpm ?? 0) : 0;
+    // (owner 2026-12-22: at its target and owing checks, the item opens on the check itself: returns.ts checkFirst)
+    const wp = !g && best && !c.warmDone?.includes(d.itemId) && !(due && checkFirst(items, d.itemId, itemTargetBpm(d), now, c.takes)) ? warmPlan({ st, next: endB, now }) : null;
     if (warmOn(wp)) {
       c.warmDone = [...(c.warmDone ?? []), d.itemId];
       enter(fam, c, at, items, 0, { nps: npsOf(wp.bpm, npbD) });
@@ -909,7 +914,8 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
       setPulse(fam, c, npsOf(wp.bpm, notesPerBeat(d0)));
       ks.free = false;
       ks.warmLeft = 1;
-      ks.warmTo = owedBpm ? { bpm: owedBpm, meas: false, stay: true } : { bpm: e0!.bpm, meas: measureDue(st0, now), stay: true };
+      const meas0 = measureDue(st0, now);
+      ks.warmTo = owedBpm ? { bpm: owedBpm, meas: false, stay: true } : { bpm: meas0 ? measureBpm(st0, now, itemTargetBpm(d0)) : e0!.bpm, meas: meas0, stay: true };
     }
   }
 }
@@ -1052,6 +1058,14 @@ function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
       return !!st && st.takes > 0 && (st.cleanBpm ?? 0) >= PASS_SHARE * itemTargetBpm(d) - 1e-9 && measureDue(st, sessionStartOf(c)) && !itemPass(st, itemTargetBpm(d), itemTargetBpm(d)).target;
     });
   };
+  // owner 2026-12-22: at its target, owing a check and back for it (returns.ts): it comes before new work (select.ts checkCarriers)
+  const backOf = (v: number): boolean => {
+    const l = fam.levels[speedOf(v)];
+    return l.specs.some((_, k) => {
+      const d = stageDrill(l, k);
+      return checkBack(items, d.itemId, itemTargetBpm(d), start);
+    });
+  };
   // SPEC-VARIATION-STEPS §2.6: a step-down return owed from an earlier session is paid in the next one: the unit of its rung
   // is always among the session's units (pickUnits, SPEC-WORKOUT-SUBAREA §4.10, would rotate a sub-area visited yesterday out)
   const owedKeys = Object.keys(c.owed ?? {});
@@ -1103,7 +1117,7 @@ function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
     const lg = a.area ? inf(fam.levels[visitSteps(fam, x.v)[0]]).levelGap : undefined;
     // SPEC-LEVEL-TEST-ADAPTIVE §6.6: an unconfirmed rung (never played) is a confirmation candidate, capped by the set
     const cf = !x.last ? inf(fam.levels[visitSteps(fam, x.v)[0]]).confirm : undefined;
-    return { id: x.id, order: x.v, gap: gapOf(x.v), last: x.last, week: x.week, ready: ok(x.id) && ready(x) && !(noLines && a.area === 'lines'), ...(dueOf(x.v) ? { due: true } : {}), ...(x.scale && scaleMust ? { must: true } : {}), ...(bonus ? { bonus } : {}), ...(a.due ? { cover: true } : {}), ...(a.area ? { group: a.area } : {}), ...(lg ? { levelGap: lg } : {}), ...(cf ? { confirm: cf } : {}) };
+    return { id: x.id, order: x.v, gap: gapOf(x.v), last: x.last, week: x.week, ready: ok(x.id) && ready(x) && !(noLines && a.area === 'lines'), ...(dueOf(x.v) ? { due: true } : {}), ...(backOf(x.v) ? { check: true } : {}), ...(x.scale && scaleMust ? { must: true } : {}), ...(bonus ? { bonus } : {}), ...(a.due ? { cover: true } : {}), ...(a.area ? { group: a.area } : {}), ...(lg ? { levelGap: lg } : {}), ...(cf ? { confirm: cf } : {}) };
   });
   // SPEC-WORKOUT-SUBAREA §4.10: the one selector picks the session's planning units first (pickUnits over the key's
   // sub-areas: by need, a block of minutes each), then the set inside them (pickSet); a must stays whatever its unit
@@ -1119,6 +1133,8 @@ function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
   // (a unit holding an owed return is always among them: the return is one take, paid in the next session)
   if (chosen) for (const [id, xs] of byUnit) if (xs.some((x) => owedOf(x.order))) chosen.add(id);
   const slots = sessionSlots(minutesOf(c), !c.skilled);
+  // (a unit holding one of today's checks is always among them)
+  if (chosen) for (const x of checkCarriers(cands.filter((y) => y.ready || y.must), Math.floor(CHECK_SHARE * slots))) if (x.group) chosen.add(x.group);
   const rAll = pickSet(cands, slots, today, drillKnobs(c.pace).newMax, false, confirmCap(minutesOf(c)));
   const rIn = chosen ? pickSet(cands.filter((x) => !x.group || x.must || chosen.has(x.group)), slots, today, drillKnobs(c.pace).newMax, false, confirmCap(minutesOf(c))) : rAll;
   // (the set from the chosen units; every other offered id stays in the order, by need, for the session's later fills)
@@ -1322,7 +1338,10 @@ function resumeVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<str
     return;
   }
   const per = L.per === 3 ? 2 : L.per;
-  const played = ks.lastBy[capKeyOf(stageDrill(fam.levels[step], spec), inf(fam.levels[step]))] || L.nps;
+  // (only this rung's own takes: another rung of the same kind, the scale in thirds after the plain scale, left at its own
+  // tempo, and the plain scale's return fell two marks to it: practiceNoStall rec 1, 2026-12-22)
+  const ck = capKeyOf(stageDrill(fam.levels[step], spec), inf(fam.levels[step]));
+  const played = ((ks.lastRung?.[ck] ?? inf(fam.levels[step]).rung) === inf(fam.levels[step]).rung && ks.lastBy[ck]) || L.nps;
   // (left in triplets: their ♩ in eighths falls between marks — the mark under it is already the step back)
   const eq = ((handNps ?? Math.min(L.nps, played)) * 60) / per;
   // (a return never starts above the take it left: the eighths mark that a triplet take rounds to — 103.5 → 104 — can be
@@ -2198,7 +2217,10 @@ function ksAfterCore(fam: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMet
     // a take at a pulse
     const ck = capKeyOf(d, s);
     // (a variation take, a lens on its own item at its own tempo, is not where the climb stands: a return never drops to it)
-    if (!take.variation) ks.lastBy[ck] = take.nps ?? 0;
+    if (!take.variation) {
+      ks.lastBy[ck] = take.nps ?? 0;
+      ks.lastRung = { ...(ks.lastRung ?? {}), [ck]: s.rung };
+    }
     ks.stepTakes++;
     const per = take.play?.per ?? ks.per;
     if (per >= 2 && s.sub && !ks.eighths.includes(comfortKey(d))) ks.eighths.push(comfortKey(d));
@@ -2570,8 +2592,16 @@ function ksAfterCore(fam: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMet
     if (!ch || take.stage !== null || !clean || ks.probe || ks.free || ks.sep.length || ks.warmLeft > 0 || ks.review || ks.closing || newStage || c.thin?.hold) return;
     const l = lv(fam, c);
     const s1 = inf(l);
-    if (s1.code === 'run' || l !== take.level || c.spec !== take.spec || take.probe || ch.pending) return;
-    const d1 = stageDrill(l, c.spec);
+    if (l !== take.level || take.probe || ch.pending) return;
+    // owner 2026-12-22 (levels 6–8 had no challenge from the third session on: once the scale and the harmonised rungs are
+    // known, every rung left is a rotating one, and those were shut out here since 0.140): SPEC-PRACTICE-LOOP §3.6.6, the item
+    // in its key, any rung. A rotating rung has already moved on to its next item: the challenge is on the item just played,
+    // above its own raised pulse, then the rotation goes on. Never on an item only just met, nor on one done for today.
+    const moved = c.spec !== take.spec;
+    const run1 = s1.code === 'run';
+    const d1 = stageDrill(l, take.spec);
+    if (moved && !run1) return;
+    if (run1 && ((items[d1.itemId]?.takes ?? 0) < 2 || ks.itemDone.includes(d1.itemId) || (moved && !ks.itemPulse[d1.itemId]))) return;
     const k1 = comfortKey(d1);
     // (never on a variation's first take, nor before the item's measuring take of the day)
     if (take.variation || ks.coldCheck) return;
@@ -2583,7 +2613,7 @@ function ksAfterCore(fam: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMet
     const base = (at * 60) / npb1;
     // ONE target (ksTargetNps): the one the strip shows is the one the size aims under and the 120 % cap reads — never the
     // item's own level target, which sits above the stage's on a hand-alone speed stage (B-6: ♩92 over a strip's ♩76)
-    const tgt = (ksTargetNps(c, l, d1) * 60) / npb1 || base;
+    const tgt = ((moved ? targetNps(l, d1) : ksTargetNps(c, l, d1)) * 60) / npb1 || base;
     const cn = ceilOf(c, d1, items, now);
     const ce = ch.edge?.[k1] ?? items[d1.itemId]?.ceil?.e;
     const sz = drillChalSize(d1, { base, target: tgt, st: items[d1.itemId], now, extra: [{ bpm: base, clean: true, at: now }], ceil: cn > 0 ? { m: (cn * 60) / npb1, e: ce ? (ce * 60) / npb1 : base } : null, pace: c.pace });
@@ -2591,10 +2621,11 @@ function ksAfterCore(fam: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMet
     // I24: the marks a challenge must clear (two above the take, one above the climb's next pulse) fit under 120 % of the
     // target — else no room for one here (the screenshot of 2026-12-10: ♩92 over a ♩76 target, the grid's next mark)
     const capNps = (CHAL_CAP * tgt * npb1) / 60 + 1e-6;
-    if (Math.max(markUp(markUp(at, per0), per0), markUp(ks.nps, ks.per)) > capNps + (0.5 * npb1) / 60) return;
+    const from: Pulse = moved ? { ...ks.itemPulse[d1.itemId] } : { nps: ks.nps, per: ks.per, bpm: ks.bpm };
+    if (Math.max(markUp(markUp(at, per0), per0), markUp(from.nps, from.per)) > capNps + (0.5 * npb1) / 60) return;
     // the one hazard (../challenge.ts chalDue): counts the eligible take and, on yes, the episode
     if (!chalDue(ch, { module: 'keySession', tidy: runClean(ch.run, s1.rung), takes: c.takes, fails: ch.fails[k1] ?? 0, seed: ch.seed, startedAt: c.startedAt, now, minutes: minutesOf(c), recent: ch.recent, pace: c.pace, stuck: (ks.stepTakes ?? 0) >= 3, mat: d1.itemId })) return;
-    const from: Pulse = { nps: ks.nps, per: ks.per, bpm: ks.bpm };
+    if (moved) switchSpec(fam, c, take.spec, items);
     setPulse(fam, c, (sz.bpm * npb1) / 60, undefined, true);
     // at least two marks above the take just played
     const two = markUp(markUp(at, per0), per0);
@@ -2659,6 +2690,10 @@ function ksAfterCore(fam: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMet
       const r = spiralTake(sp, clean, true, leftNps * 60, 1, c.spec, ok);
       sp = r.s;
       if (r.move) mv = r;
+    } else if (take.challenge && clean && (take.nps ?? 0) > (ks.left?.[id]?.nps ?? 0)) {
+      // (drills no-stall rec 1, as on the other two axes: a clean challenge is where the rung left off — its return is a mark
+      // under it, never under the take before it)
+      ks.left = { ...(ks.left ?? {}), [id]: { step: c0.step, spec: take.spec, nps: take.nps!, per: take.play?.per ?? ks.per } };
     }
     // §10.2 a short visit is one visit: over (its takes, or its coordination budget), it leaves the rotation for today
     if (ks.short?.includes(s.visit) && (mv || leave === 'budget') && !ks.finished.includes(s.visit)) ks.finished.push(s.visit);
@@ -2782,6 +2817,18 @@ function ksAfterCore(fam: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMet
   const pri = (p: LinePart, k: number): number => (p === 'free' || p === 'challenge' || p === 'pulse' || p === 'target' || p === 'backTo' ? 0 : 1 + k / 100);
   const out = fitLine([vPart, { l: lim, must: true }, ...tail.map((p, k) => ({ l: line(p), ...(typeof p === 'string' && (HOW_PHRASES.has(p as PhraseId) || p === 'backTo') ? { must: true } : { pri: pri(p, k) }) })), { l: tempoPart ? line(tempoPart) : null, must: true }]);
   return { state: c, line: out, end: false, items: marks, ...(ceiling ? { ceiling } : {}), ...gx };
+}
+
+/**
+ * A run resumed after something else was practised (a jump to another axis, a saved run): a challenge still waiting is let go —
+ * it was armed on a clean streak that is over (SPEC-PRACTICE-LOOP I18) — and the run asks the take it would have asked.
+ */
+export function dropPendingChallenge(c: CoachState): CoachState {
+  const ch = c.ks?.chal;
+  if (!c.ks || !ch?.pending) return c;
+  const { ep: _e, follow: _f, ...rest } = ch;
+  const p = ch.pending;
+  return { ...c, ks: { ...c.ks, nps: p.nps, per: p.per, bpm: p.bpm, chal: { ...rest, had: Math.max(0, ch.had - 1), pending: null } } };
 }
 
 /** The strip above the music (§6): the rung's stages — passed, now, to come — and the speed stage's tempo bar, every tempo

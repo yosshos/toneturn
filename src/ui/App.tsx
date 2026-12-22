@@ -178,7 +178,7 @@ import { drillSync } from '../cloud/drillSync';
 import { markDrillDirty, onDrillDirty } from '../storage/drillDirty';
 import { AccountCard, PathExtras } from './lazyScreens'; import type { SyncState } from './Account';
 import { Home, lessonStates, TopBar } from './Home';
-import { COMEBACK_LINE, comebackBlocks, comebackOf, lastPracticeBefore } from '../engine/comeback';
+import { COMEBACK_LINE, comebackBlocks, comebackOf, lastPracticeBefore, RETURN_LINE, returnBlocks } from '../engine/comeback';
 import { KeysSoundAsk, useMidiDevices, type KeysSoundProp } from './KeysSound';
 import { LessonScreen } from './lazyScreens';
 import { EarRoundScreen } from './lazyScreens';
@@ -228,7 +228,7 @@ import { drillSettingsOf } from './drillSettings';
 import { earTestPriors, earTestRows, retestOffer } from './levelTestWrite';
 import type { EarTestLessonDef } from '../engine/earLevelTest';
 import { EAR_AREA_IDS } from '../engine/earAreas';
-import { LevelTestScopeSheet, RetestCard, TestResumeCard } from './LevelTestSummary';
+import { LevelTestScopeSheet, RetestCard, ReturnCard, TestResumeCard } from './LevelTestSummary';
 import { loadSavedTest } from './levelTestSaved';
 import { testUnits as ltTestUnits } from '../engine/testUnits';
 import { levelTestEstimateFromSettings, levelTestUnitsFromSettings } from './levelTestUnits';
@@ -364,7 +364,7 @@ import { clearPendingFriend, friendFromHash, pendingFriend, savePendingFriend, s
 import { addFriend, enablePush, refreshPush, reportGameBest, reportRating, reportStreakCover, reportStreakDays, setProfile, uploadAvatar, type CourseLevelRec } from '../cloud/social';
 import { freshOf, loadSeen } from '../storage/classSeen';
 import { BellButton, BellSheet, useClassInbox } from './ClassBell';
-import { answerRetest, courseHasProgress, firstWeekDay, levelOfReport, levelTested, markRatings, markSetup, markStartChoice, markTasteDone, markTasteOpened, markWinSeen, migrateCourseStart, offerDue, pickProbes, reportCourse, sessionsSince, setPersonalGoal, setupNeeded, snoozeOffer, stageOf, goalById, tasteFor, type CourseStartMap, type ProgressFacts, type SelfReport } from '../engine/courseStart';
+import { answerRetest, answerReturn, courseHasProgress, firstWeekDay, levelOfReport, levelTested, markRatings, markSetup, markStartChoice, markTasteDone, markTasteOpened, markWinSeen, migrateCourseStart, offerDue, pickProbes, reportCourse, sessionsSince, setPersonalGoal, setupNeeded, snoozeOffer, stageOf, goalById, tasteFor, type CourseStartMap, type ProgressFacts, type SelfReport } from '../engine/courseStart';
 import { jazzFocusOn, jazzOpenIn } from '../engine/jazzFold';
 import { coursePathMode, leftOut, optedOut } from '../engine/registry/settings';
 import { logStyleMinutes, migrateStyleFocus, weakAreaOf } from '../engine/styleFocus';
@@ -4524,6 +4524,9 @@ export function App() {
       return undefined;
     }
   }, [today, homeEpoch.current, settings?.activeCourse]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Back after a gap (src/engine/comeback.ts), from the last practice day before today. */
+  const lastPractice = useMemo(() => lastPracticeBefore([...Object.entries(progress.statsDays ?? {}).filter(([, v]) => (v?.ms ?? 0) > 0).map(([d]) => d), ...progress.history.map((h) => localDay(new Date(h.completedAt)))], today), [today, progress.history.length, progress.statsDays]); // eslint-disable-line react-hooks/exhaustive-deps
+  const comeback = useMemo(() => comebackOf(lastPractice, today, baseMinutes), [lastPractice, today, baseMinutes]);
   const suggestion = useMemo(() => {
     // 0.61 (SPEC-COURSES): the workout belongs to the active course — its own areas, its goal, its warm-ups only.
     const course = courseOf(s.activeCourse);
@@ -4538,7 +4541,7 @@ export function App() {
     // §12.2 (owner 2026-12-20): one automatic plan — no saved templates, no manual block composition.
     if (daOn(s, course.id)) {
       try {
-        const da = daPlan({ s, starts: startsNow(), ds: dsW, items: progress.drillItems ?? {}, course: course.id, day: today, now: sessionStamp(today), T: Math.max(5, baseMinutes - (teacherTp ? teacherTp.minutes - teacherTp.extend : 0)), reviewsDue: inp.reviewsDue, view: pathView, midi: !!s.midiInput, input: !!s.midiInput || !leftOut(s, course.id, 'mic'), ...(course.id === 'keys' ? { currentPiece: curPiece, currentTune: curTune } : {}), ledger: ledgerFromDays(dayRowsOf(progress.axisRows), course.id), testClean: testCleanNow, ...(pieceLinks.length ? { pieceLinks } : {}), studioSessions: studioSessionsOf(axisReaders(progress.axisRows).improvLog(course.id), Object.values(progress.drillItems ?? {}).flatMap((st) => (st.history ?? []).map((h) => Date.parse(h.at)))), ...(course.id === 'voice' ? { voice: { vocal: progress.vocal, axisRows: progress.axisRows, mic: !leftOut(s, course.id, 'mic') } } : {}), round: (claimed) => {
+        const da = daPlan({ s, starts: startsNow(), ds: dsW, items: progress.drillItems ?? {}, course: course.id, day: today, now: sessionStamp(today), T: Math.max(5, baseMinutes - (teacherTp ? teacherTp.minutes - teacherTp.extend : 0)), reviewsDue: inp.reviewsDue, view: pathView, ...(comeback?.back ? { back: true } : {}), midi: !!s.midiInput, input: !!s.midiInput || !leftOut(s, course.id, 'mic'), ...(course.id === 'keys' ? { currentPiece: curPiece, currentTune: curTune } : {}), ledger: ledgerFromDays(dayRowsOf(progress.axisRows), course.id), testClean: testCleanNow, ...(pieceLinks.length ? { pieceLinks } : {}), studioSessions: studioSessionsOf(axisReaders(progress.axisRows).improvLog(course.id), Object.values(progress.drillItems ?? {}).flatMap((st) => (st.history ?? []).map((h) => Date.parse(h.at)))), ...(course.id === 'voice' ? { voice: { vocal: progress.vocal, axisRows: progress.axisRows, mic: !leftOut(s, course.id, 'mic') } } : {}), round: (claimed) => {
           // SKILLS-FIX §1.4: the session's round after the warm-up (never its material)
           const c = planBlockRound({ ...roundWorld(course.id), claimed });
           return c ? { area: c.area, t: c.t, minutes: c.minutes } : null;
@@ -4553,14 +4556,10 @@ export function App() {
     const why = sessionReason(inp);
     return { blocks: suggestWorkout(inp), reason: why ? reasonLine(why, improvMode(course.id, improvises)) : null, da: null as DaPlan | null };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathView, baseMinutes, s.examPrep, s.courseSet, s.jazzOpen, s.styleFocus, s.courseTracks, s.trackLead, s.styleTaste, s.aiTilt, s.mode, progress.review.length, today, progress.history.length, piecesDueN, curPiece, curTune, pieceLinks, teacherTp, sessionNeed, s.dailyPlan, s.pace, s.practiceDays, s.midiInput, progress.drillItems, progress.vocal, progress.axisRows]);
-  // Zoom-out D #5: back after a gap of COMEBACK_GAP_DAYS or more, today's suggestion is one short, easy block — never
-  // the full-length plan (src/engine/comeback.ts; the plan builders stay as they are).
-  const comeback = useMemo(() => {
-    const days = [...Object.entries(progress.statsDays ?? {}).filter(([, v]) => (v?.ms ?? 0) > 0).map(([d]) => d), ...progress.history.map((h) => localDay(new Date(h.completedAt)))];
-    return comebackOf(lastPracticeBefore(days, today), today, baseMinutes);
-  }, [today, progress.history.length, baseMinutes]); // eslint-disable-line react-hooks/exhaustive-deps
-  const suggestedWorkout = comeback ? comebackBlocks(suggestion.blocks, comeback.minutes) : suggestion.blocks;
+  }, [pathView, baseMinutes, s.examPrep, s.courseSet, s.jazzOpen, s.styleFocus, s.courseTracks, s.trackLead, s.styleTaste, s.aiTilt, s.mode, progress.review.length, today, progress.history.length, piecesDueN, curPiece, curTune, pieceLinks, teacherTp, sessionNeed, s.dailyPlan, s.pace, s.practiceDays, s.midiInput, progress.drillItems, progress.vocal, progress.axisRows, comeback?.back]);
+  // Zoom-out D #5: back after a gap of COMEBACK_GAP_DAYS or more, today's suggestion is one short, easy block, never the
+  // full-length plan; after more than RETURN_GAP_DAYS the return session (src/engine/comeback.ts): it, then the cold checks.
+  const suggestedWorkout = comeback?.back ? returnBlocks(suggestion.blocks, comeback.minutes, suggestion.da?.back) : comeback ? comebackBlocks(suggestion.blocks, comeback.minutes) : suggestion.blocks;
   // Today's edits keep the teacher's section (it is added, never replaced: §5.1).
   const todayEdits = todayEditsFor(s.workoutToday, today, wCourse);
   const wFocus: SessionFocus = todayFocusFor(s.workoutToday, today, wCourse);
@@ -5184,6 +5183,7 @@ export function App() {
       course: wCourse,
       courseName: c.short[s.uiLang],
       pace: da.pace,
+      ...(comeback ? { short: true } : {}),
       presets: { daily: presetPace(wCourse as CourseId, 'daily', rowOf(wCourse)), '3x': presetPace(wCourse as CourseId, '3x', rowOf(wCourse)), '1x': presetPace(wCourse as CourseId, '1x', rowOf(wCourse)) },
       below: da.below,
       minimum: da.minimum,
@@ -5590,7 +5590,7 @@ export function App() {
       const cs = tg.cells.map((k) => byKey.get(k)).filter((c): c is MatrixCell => !!c);
       if (cs.length) {
         // SPEC-LEVEL-TEST-ADAPTIVE §6.6: the block's "Not yet checked" steps are quick confirmation takes (once, at the target)
-        fam = planFamily(cs.map((cell) => ({ cell, why: tg.confirm?.includes(cellKey(cell)) ? ('confirm' as const) : ('strengthen' as const) })), { en: axisName(wCourse, tg.axis ?? 'technique', 'en'), he: axisName(wCourse, tg.axis ?? 'technique', 'he') });
+        fam = planFamily(cs.map((cell) => ({ cell, why: tg.back ? ('check' as const) : tg.confirm?.includes(cellKey(cell)) ? ('confirm' as const) : ('strengthen' as const) })), tg.back ? { en: blockLabel(t, tg, 'en'), he: blockLabel(t, tg, 'he') } : { en: axisName(wCourse, tg.axis ?? 'technique', 'en'), he: axisName(wCourse, tg.axis ?? 'technique', 'he') });
         walk = true;
       }
     } else if (tg.kind === 'rung' || tg.kind === 'item') {
@@ -5999,7 +5999,16 @@ export function App() {
         }}
       />
     ) : null;
-  const retestCard = csRetest && csRetest.areas.length > 0 ? (
+  // owner 2026-12-22: back after more than RETURN_GAP_DAYS, the whole test is offered again — never forced, once per gap
+  const returnCard = comeback?.back && lastPractice && !csOffer && !ltSaved && cStart?.returnOfferFor !== lastPractice && levelTested(activeC, progress.testsDone, Object.keys(startsNow())) ? (
+    <ReturnCard
+      lang={s.uiLang === 'he' ? 'he' : 'en'}
+      course={activeC}
+      onTest={() => (updateCourseStart((m) => answerReturn(m, activeC, lastPractice)), openLevelTest())}
+      onLater={() => updateCourseStart((m) => answerReturn(m, activeC, lastPractice))}
+    />
+  ) : null;
+  const retestCard = !returnCard && csRetest && csRetest.areas.length > 0 ? (
     <RetestCard
       lang={s.uiLang === 'he' ? 'he' : 'en'}
       course={activeC}
@@ -6407,7 +6416,7 @@ export function App() {
               focusAreas={focusAreas(COURSE_AREAS[wCourse])}
               onFocus={onWorkoutFocus}
               onLength={onWorkoutLength}
-              reason={todayEdits ? null : comeback ? COMEBACK_LINE : suggestion.reason}
+              reason={todayEdits ? null : comeback ? (comeback.back ? RETURN_LINE : COMEBACK_LINE) : suggestion.reason}
               focusModes={focusModesOf(wCourse)}
               loadSheet={wCourse === 'keys' || wCourse === 'guitar' || wCourse === 'bass' || wCourse === 'drums' ? loadFocusSheet : undefined}
               da={daInfo}
@@ -6445,6 +6454,7 @@ export function App() {
               <DepthCard lang={s.uiLang} onOpen={() => go('depth')} />
               {csOffer && <LevelOfferCard lang={s.uiLang} length={levelTestEstimateFromSettings(s, activeC)} onFind={findLevel} onLater={() => updateCourseStart((m) => snoozeOffer(m, activeC, localDay(new Date())))} />}
               {ltResumeCard}
+              {returnCard}
               {retestCard}
               {csReal && cStage === 'done' && (
                 <RealMusicCard

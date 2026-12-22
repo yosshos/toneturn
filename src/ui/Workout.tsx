@@ -36,6 +36,7 @@ type Lang = 'he' | 'en';
 const W = {
   en: {
     title: "Today's workout",
+    backCheck: 'What you played before',
     start: 'Start',
     cont: 'Continue',
     left: '{m} min left',
@@ -98,6 +99,7 @@ const W = {
   },
   he: {
     title: 'האימון של היום',
+    backCheck: 'מה שכבר ניגנתם',
     start: 'להתחיל',
     cont: 'להמשיך',
     left: 'נשארו {m} דק׳',
@@ -188,6 +190,7 @@ export function blockLabel(t: Strings, b: BlockTarget, lang: Lang, id?: string):
       if (b.axis) return axisName(courseOfLabel, b.axis, lang);
       return familyById(b.family as FamilyId)?.title[lang] ?? tx.kinds.family;
     case 'rung':
+      if (b.back) return tx.backCheck;
       return b.axis ? axisName(courseOfLabel, b.axis, lang) : (tx.kinds.rung ?? 'rung');
     case 'round':
       // SKILLS-FIX §1.9: "Level 3 check · Harmony" (the area's English name, SM D10)
@@ -326,6 +329,8 @@ const sheetOfFocus = (focus: string): SheetWhich | null => {
 
 /** The new daily workout on Today's card (DA §10): the pace pill and sheet, one status line, the minimum line. */
 export interface DaCardInfo {
+  /** A short re-entry after a break (engine/comeback.ts): the bar counts its parts, not the full plan's skills. */
+  short?: boolean;
   course: string;
   courseName: string;
   pace: Pace;
@@ -491,7 +496,7 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onReset, leadsTo
   const skillBs = blocks.filter((b) => !NOT_A_SKILL.has(b.target.kind));
   const otherBs = blocks.filter((b) => NOT_A_SKILL.has(b.target.kind));
   const plus = otherBs.length ? ` + ${otherBs.map((b) => blockLabel(t, b.target, lang, b.id)).join(lang === 'he' ? ' ו' : ', ')}` : '';
-  const caption = (da ? daStatus(da, lang) : fill(tx.parts, { n: skillBs.length })) + (da?.noInput ? '' : plus);
+  const caption = (da && (!da.short || da.noInput) ? daStatus(da, lang) : fill(tx.parts, { n: skillBs.length })) + (da?.noInput ? '' : plus);
   const ctxOn = !!ctx && (ctx.nomic || ctx.quiet || ctx.noinst);
   const ctxNames = ctx ? (['nomic', 'quiet', 'noinst'] as const).filter((k) => ctx[k]).map((k) => tx.ctx[k]) : [];
   const legendItem = (b: Block) => (

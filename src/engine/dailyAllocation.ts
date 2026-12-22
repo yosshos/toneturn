@@ -8,7 +8,7 @@ import { GAP_CAP, GAP_PER_LEVEL, gapShares } from './variation/rank';
 import { COURSE_IDS, type CourseId } from './courses';
 import { areasOf, legacyAreaId } from './areaMap';
 import { reviewMinutes, warmMinutes } from './workout2';
-import { pickBudget, pickUnits, pieceLinkBonuses, type BudgetCand, type PieceLinkLike, type UnitCand } from './drills/select';
+import { checkCarriers, CHECK_SHARE, pickBudget, pickUnits, pieceLinkBonuses, type BudgetCand, type PieceLinkLike, type UnitCand } from './drills/select';
 import { activeTilt, TILT_MAX, type TiltAnswer } from './aiTilt';
 import { countNoun } from './plural';
 import { weekStartOf } from './streak';
@@ -329,6 +329,8 @@ export interface CandCell {
   /** Owner 2026-12-20 (confirm by the harder step): the unconfirmed steps (level ids) a clean take of this cell confirms. The cell
    *  carries them: picked, it replaces a separate low take of each (CARRIER_NEED, pickCells). */
   carries?: readonly string[];
+  /** Owner 2026-12-22: at its target, still owes checks and back for one (keyMatrix `need.check`): it leads its area's block. */
+  check?: boolean;
 }
 /** The frontier: an offered open cell (never played or in progress) above its sub-area's level. */
 export const isFrontier = (c: Pick<CandCell, 'offered' | 's' | 'lvl' | 'cool'>): boolean => c.offered && !c.cool && c.s < 2 && (c.lvl ?? 0) >= 1;
@@ -428,6 +430,7 @@ export function pickCells(cands: readonly CandCell[], axis: string, minutes: num
       ready: true,
       minutes: c.confirm ? CONFIRM_TAKE_MINUTES : c.minutes,
       ...(c.confirm ? { confirm: c.confirm } : {}),
+      ...(c.check && c.s < 2 ? { check: true } : {}),
       ...(bonus > 0 ? { bonus } : {}),
     };
   });
@@ -455,10 +458,16 @@ export function pickCells(cands: readonly CandCell[], axis: string, minutes: num
   // table is one unit per area (the area id). The known cells below the placed start fill what is left (nothing leaves
   // the pool); the confirmation takes share the block's cap across its units.
   const known = new Set(main.filter(isKnown).map((c) => c.key));
-  const { byUnit, units } = cellUnits(main.filter((c) => !known.has(c.key)), axis, today, o.unitLevels);
+  // owner 2026-12-22: the cells back for a check they owe open the block (cold), in at most CHECK_SHARE of its minutes; the
+  // rest of the block is planned as always, so new material still enters
+  // (a check is one take and its cell then gives way, coach.ts checkHeld: CONFIRM_TAKE_MINUTES each, not the cell's own time)
+  const back = checkCarriers(main.filter((c) => !known.has(c.key)).map((c) => byId.get(c.key)!), CHECK_SHARE * left0, () => CONFIRM_TAKE_MINUTES).map((c) => c.id);
+  ids.push(...back);
+  used += back.length * CONFIRM_TAKE_MINUTES;
+  const { byUnit, units } = cellUnits(main.filter((c) => !known.has(c.key) && !back.includes(c.key)), axis, today, o.unitLevels);
   let confirmLeft = o.confirmMax ?? 0;
   if (units.length) {
-    for (const u of pickUnits(units, left0)) {
+    for (const u of left0 - used > 0 ? pickUnits(units, left0 - used) : []) {
       const got = pickBudget(byUnit.get(u.id)!.map((c) => byId.get(c.key)!), u.minutes, today, undefined, confirmLeft);
       confirmLeft -= got.filter((id) => (byId.get(id)!.confirm ?? 0) > 0).length;
       add(got);
