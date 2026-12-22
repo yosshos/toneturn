@@ -413,6 +413,8 @@ export interface TopicTreeProps {
   /** Tap a row: practise it (or open its page when it cannot start at once); `steps` = open the step list. */
   onRow: (row: TreeExercise, steps: boolean) => void;
   onExtra: (k: TreeExtra) => void;
+  /** A row of its own at the head of a sub-area (the comping ladder under LH harmony, SPEC-LH-COMP-AXIS B4). */
+  lead?: (sub: string) => ReactNode;
   /** A learner of two tracks (AUDIT-TRACK-SUBAREAS items 9-12): each track's own levels, for the per-track line of a sub-area
    *  both tracks read. Absent / one track = no track marks at all (nothing to tell apart). */
   trackView?: TrackLevelsView | null;
@@ -553,6 +555,7 @@ export function TopicTree(p: TopicTreeProps) {
           </p>
         )}
         <div className="drill-families">
+          {p.lead?.(s.id)}
           {s.extra.filter((k) => k !== 'stages').map((k) => extraRow(k))}
           {shown.map((r) => row(r, m))}
         </div>

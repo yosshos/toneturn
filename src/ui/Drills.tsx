@@ -27,7 +27,7 @@ import { readsLibraryOn } from '../engine/reading/ladder';
 import { servedReadingDrill } from '../engine/reading/stages';
 import { useReadingSources } from './useReadingSources';
 import { lhCompTake, stageScaleLine, withLickPool } from '../engine/improv/stageGen';
-import { lhStepDown, type LhLearner, type LhTakeCtx } from '../engine/improv/lhRung';
+import { lhStepDown, PIANO_LH, type LhLearner, type LhTakeCtx } from '../engine/improv/lhRung';
 import { constraintName, stageChips, stageShadowRecord } from '../engine/improv/stageMeasure';
 import { stageOfStep } from '../engine/improv/stageLadder';
 import { RULE_CARDS } from '../engine/ruleCards';
@@ -334,8 +334,9 @@ import { xpV2Live } from '../engine/xp';
 import { getGradeTier, setGradeTier } from '../engine/drills/analyze';
 import { askAi } from '../cloud/ai';
 import { byEarDrill, chartOnlyHidden, chartStep, defaultChannel, hiddenHeard, READ_FAMILIES } from '../engine/drills/channel';
+import { LhCompSteps } from './LhCompSteps';
 import { LiveLeadSheet, TakeTranscript, encoreSender, txSourceOf, usePhraseBook, type TranscriptActions } from './ImprovTranscript';
-import { txCredit } from '../engine/improv/transcript';
+import { lhTakeResult, type LhTakeResult } from '../engine/alsoEvidence';
 import { encoreSrcOf } from '../engine/improv/sendToEncore';
 import type { CapturedNote } from '../engine/improv/stageMeasure';
 import { aboveClosedTempo, channelOfMode, courseOfInstrument, fadeable, memoryOpenOf, READING_FAMILY, rhythmDrill, sightForToday, staffFade, type GateInput } from '../engine/channelPlan';
@@ -500,7 +501,7 @@ const NO_NOTES: CapturedNote[] = [];
 /** An improvisation stage over a chart on the keys (no notes to read, no call to hear): its take is the lead sheet. */
 export const transcriptTake = (d: Drill): boolean => !!d.goal.stage && chartOnlyHidden(d) && !isGuitarDrill(d);
 
-export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, live, loop, cue = false, prior, heard, rhythmOnly = false, mode, autoDemo = false, onReveal, tx }: { /** Owner 2026-12-21 (the improvisation line written out): the transcript's actions — Send to Encore, and a touch that pauses a flowing run. */ tx?: TranscriptActions; /** Owner 2026-11-14 (by ear, every drill): the ear card's "Show the notes (less credit)" — the run's Show notes; a heard call has none. */ onReveal?: () => void; /** §7.2 / §8 in a list run: the diagram shows itself once, the ear prompt plays once, on open (a coach run plays them as its demo). */ autoDemo?: boolean; /** SPEC-PRESENTATION-MODES §6: the take's presentation mode (drills/takeMode.ts takeModeOf, or a level-test probe's); absent = the step's own (stepModesOf). The renderer is chosen by the mode only. */ mode?: Mode; /** Owner 2026-12-14: the rhythm-only view (rhythmDrill) — always the one-line percussion staff, whatever the instrument. */ rhythmOnly?: boolean; drill: Drill; ds: DrillSettings; result?: TakeMetrics | null; beat?: number; lang?: Lang; /** The take's tempo (phrases by ear: the call's replay). */ bpm?: number; /** Slice 5: the running take's settled notes (live marks). */ live?: LiveTake | null; /** Slice 8: bars picked on the error map, hatched on a chart. */ loop?: [number, number] | null; /** Slice 5: the count-in is running — the first note head pulses once. */ cue?: boolean; /** Slice 5: the last take of this item, its ticks faded under the review's ("Last take"). */ prior?: TakeMetrics | null; /** Slice 8: the improvised notes heard so far (rule-card items) — note-role dots on the chart; an improvisation stage's live lead sheet. */ heard?: { beat: number; midi: number; dur?: number }[] | null }) {
+export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, live, loop, cue = false, prior, heard, rhythmOnly = false, mode, autoDemo = false, onReveal, tx, lhRes }: { /** SPEC-LH-COMP-AXIS B4: what the take's left hand counted for (the transcript's heading and credit row). */ lhRes?: LhTakeResult | null; /** Owner 2026-12-21 (the improvisation line written out): the transcript's actions — Send to Encore, and a touch that pauses a flowing run. */ tx?: TranscriptActions; /** Owner 2026-11-14 (by ear, every drill): the ear card's "Show the notes (less credit)" — the run's Show notes; a heard call has none. */ onReveal?: () => void; /** §7.2 / §8 in a list run: the diagram shows itself once, the ear prompt plays once, on open (a coach run plays them as its demo). */ autoDemo?: boolean; /** SPEC-PRESENTATION-MODES §6: the take's presentation mode (drills/takeMode.ts takeModeOf, or a level-test probe's); absent = the step's own (stepModesOf). The renderer is chosen by the mode only. */ mode?: Mode; /** Owner 2026-12-14: the rhythm-only view (rhythmDrill) — always the one-line percussion staff, whatever the instrument. */ rhythmOnly?: boolean; drill: Drill; ds: DrillSettings; result?: TakeMetrics | null; beat?: number; lang?: Lang; /** The take's tempo (phrases by ear: the call's replay). */ bpm?: number; /** Slice 5: the running take's settled notes (live marks). */ live?: LiveTake | null; /** Slice 8: bars picked on the error map, hatched on a chart. */ loop?: [number, number] | null; /** Slice 5: the count-in is running — the first note head pulses once. */ cue?: boolean; /** Slice 5: the last take of this item, its ticks faded under the review's ("Last take"). */ prior?: TakeMetrics | null; /** Slice 8: the improvised notes heard so far (rule-card items) — note-role dots on the chart; an improvisation stage's live lead sheet. */ heard?: { beat: number; midi: number; dur?: number }[] | null }) {
   const roles = useMemo(() => (heard && !result && drill.goal.improv ? noteRoles(drill, heard) : null), [heard, result, drill]);
   const [model, setModel] = useState(false);
   // Owner 2026-12-21: "Colours while playing" (off by default) — the live lead sheet's switch, remembered on this device
@@ -511,7 +512,7 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
   // take's rules when it ends, with its bar map, Listen back and Send to Encore
   if (transcriptTake(drill))
     return result ? (
-      <TakeTranscript key={`${drill.itemId}:${result.captured?.length ?? 0}:${result.bpm}`} src={txSourceOf(drill)} notes={result.captured ?? NO_NOTES} bpm={result.bpm || bpm || drill.startBpm} lang={lang} actions={tx} credit={txCredit(result)} />
+      <TakeTranscript key={`${drill.itemId}:${result.captured?.length ?? 0}:${result.bpm}`} src={txSourceOf(drill)} notes={result.captured ?? NO_NOTES} bpm={result.bpm || bpm || drill.startBpm} lang={lang} actions={tx} lh={lhRes} />
     ) : (
       <LiveLeadSheet src={txSourceOf(drill)} heard={heard ?? null} beat={beat} lang={lang} colours={txColours} onColours={setTxColours} />
     );
@@ -1985,6 +1986,14 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
   // card per track); one track reads the course view as before
   const trackView = useMemo(() => (tree && tfShown ? trackLevelsOf(drillCourseOf(ds.instrument), { drillItems: items, vocal: undefined }) : null), [tree, tfShown, items, ds.instrument]); // eslint-disable-line react-hooks/exhaustive-deps
   const areaCards = areaRow && trackView ? areaRowsByTrack(trackView, areaRow.def.id) : null;
+  // SPEC-LH-COMP-AXIS B4: the comping hand's ladder, one row under LH harmony where the tree shows Improvisation; a tap
+  // starts the improvisation stages as their own row does
+  const lhRow = (sub: string) => {
+    const f = famById.get('k-istage');
+    if (sub !== PIANO_LH.rhythmSub || !f || !treeTopics.includes('improv')) return null;
+    const kl = knownLearner(items, knownLevelsNow(items));
+    return <LhCompSteps items={items} learner={lhLearnerOf(kl)} stageLevel={knownLinesLevel(kl) ?? 0} lang={lang} onPractise={() => (onFamilyPractise && (cards.get(f.id)?.direct ?? familyDirect(f, ds)) ? onFamilyPractise(f) : onFamily(f))} />;
+  };
   /** A row as a family the screens already run: the family's id (its lessons, its coach), the row's name, its steps. */
   const rowFamily = (r: TreeExercise): FamilyDef => ({ ...famById.get(r.family as FamilyId)!, title: { en: r.name.en, he: isoRuns(r.name.he) }, levels: r.steps.map((s) => s.def) });
   const famCard = (f: FamilyDef) => {
@@ -2162,6 +2171,7 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
             if (k === 'licks') onVocab?.('all');
             else if (k === 'phrases') onVocab?.('phrases');
           }}
+          lead={lhRow}
         />
       ) : null}
       {famTopics.filter(show).map((k) => (
@@ -3262,7 +3272,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     return round ? (round.bpm ?? itemTargetBpm(d)) : atTarget ? itemTargetBpm(d) : startBpm({ ...items, ...local.current }, d, itemTargetBpm(d), undefined, learnerAt(subW ?? coachBg?.subW, d));
   };
   const [bpm, setBpm] = useState(() => devBpm() ?? (coach && cTake ? cTake.bpm : drill ? bpmOf(drill) : 60));
-  const [res, setRes] = useState<{ m: TakeMetrics; lad: LadderResult; voided?: boolean; played?: PlayedNote[]; /** Owner 2026-12-05: the result view's marks (takeSpots: where and what; the grade is `m`). */ shown?: TakeMetrics } | null>(null);
+  const [res, setRes] = useState<{ m: TakeMetrics; lad: LadderResult; voided?: boolean; played?: PlayedNote[]; /** SPEC-LH-COMP-AXIS B4: the take's left hand. */ lh?: LhTakeResult | null; /** Owner 2026-12-05: the result view's marks (takeSpots: where and what; the grade is `m`). */ shown?: TakeMetrics } | null>(null);
   // Design harvest item 5 (owner 2026-12-21, mockup frame 7): a hands-free list run between takes stays on the take screen —
   // the staff with its marks, the take's line with Pause, the result as a toast over the staff (Next beside it) — and the
   // full review card shows only when the flow stops: Pause (one tap), hands-free off, or the set's last take
@@ -3775,7 +3785,8 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     // §4.1 (PM6): a miss names its cause when another mode of the item was clean in the window (read before this take)
     const takeAt = new Date().toISOString();
     causeRef.current = { id: drill.itemId, take, cause: m.verdict === 'clean' ? null : modeCause({ mode: takeMode, log: st0.modeLog, now: takeAt, reading: (subW ?? coachBg?.subW)?.reading ?? null, level: itemLevelOf(drill), sub: subOfDrill(drill) }) };
-    const lad = applyDrillTake({ ...items, ...local.current }, st0, m, bpm, new Date().toISOString(), ds, { ...readF, mode: { m: takeMode, ...(subOfDrill(drill) ? { sub: subOfDrill(drill) } : {}) }, targetBpm: itemTargetBpm(drill), slower: slowerTake, channel: chNow, activeMs: drillTakeMs(drill, bpm), vary: hasDrawTable(drill.spec), ...takeKindOf(coach ? cTake : null), ...measureOf(coach ? cTake : null), ...(coldOk ? { coldOk: true } : {}), ...(hearOver ? { own: 'slow' as const, channel: 'ear-known' as const } : {}), ...(round?.opts.kind ? { kind: round.opts.kind } : {}), ...(round?.opts.round ? { round: round.opts.round } : {}) });
+    const appliedAt = new Date().toISOString();
+    const lad = applyDrillTake({ ...items, ...local.current }, st0, m, bpm, appliedAt, ds, { ...readF, mode: { m: takeMode, ...(subOfDrill(drill) ? { sub: subOfDrill(drill) } : {}) }, targetBpm: itemTargetBpm(drill), slower: slowerTake, channel: chNow, activeMs: drillTakeMs(drill, bpm), vary: hasDrawTable(drill.spec), ...takeKindOf(coach ? cTake : null), ...measureOf(coach ? cTake : null), ...(coldOk ? { coldOk: true } : {}), ...(hearOver ? { own: 'slow' as const, channel: 'ear-known' as const } : {}), ...(round?.opts.kind ? { kind: round.opts.kind } : {}), ...(round?.opts.round ? { round: round.opts.round } : {}) });
     notePresented(drill, m.verdict === 'clean');
     // Studio look: a ladder step cleared above the previous best tempo is the moment (one tap continues).
     const nb = newBestOf(st0.cleanBpm, lad.state.cleanBpm, m.verdict === 'clean');
@@ -3826,7 +3837,19 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     lastTake.current = { id: drill.itemId, m };
     setSel(null);
     // the diagnosis rides on the result; its line shows when it is a fast-path one or its case is at the Line stage
-    setRes({ m: withDiag(m, dg), lad, played: diagPlayed ?? _played, ...(spots ? { shown: shownResult(withDiag(mLine, dg), spots) } : {}) });
+    // SPEC-LH-COMP-AXIS B4: what the take's left hand counted for, read from what was written to the item
+    const tgtL = itemTargetBpm(drill);
+    const goalL = st0.goalBpm || bpm;
+    const warmL = !!(round?.opts.kind || takeKindOf(coach ? cTake : null).kind || takeKindOf(coach ? cTake : null).own || hearOver);
+    const lhRes = drill.goal.stage
+      ? lhTakeResult(drill, m, {
+          wrote: (lad.state.partLog ?? []).some((e) => e.at === appliedAt),
+          log: lad.state.partLog,
+          others: Object.values({ ...items, ...local.current }).flatMap((s) => (s.itemId !== drill.itemId && s.partLog ? [s.partLog] : [])),
+          ...(warmL ? {} : { countFrom: Math.ceil(tgtL > 0 ? Math.min(goalL, PASS_SHARE * tgtL) : goalL) }),
+        })
+      : null;
+    setRes({ m: withDiag(m, dg), lad, played: diagPlayed ?? _played, lh: lhRes, ...(spots ? { shown: shownResult(withDiag(mLine, dg), spots) } : {}) });
     if (coach) return coachNext(mLine, drillXp(m), dLine ? { gradedLine: dLine } : undefined);
     if (round) {
       // SKILLS-FIX §1.4 (K7): one take per round step — reported at once (the record is written), one short line, then the
@@ -4684,7 +4707,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
         <div className={`drill-run coach-run ${TF} ${TF_KEEP}`} data-drill={drill.itemId} data-coach="result" data-coach-shown={drill.itemId}>
           {bar}
           {strip}
-          {faded(<DrillScore drill={stageRes?.stage === 'quarters' ? quartersDrill(drill) : ksPlay ? takeDrill : drill} ds={ds} result={res?.voided || showing ? null : markRes} beat={showing ? beat : -1} lang={lang} tx={txActs(true)} />, { result: true, clean: shownRes.verdict === 'clean' })}
+          {faded(<DrillScore drill={stageRes?.stage === 'quarters' ? quartersDrill(drill) : ksPlay ? takeDrill : drill} ds={ds} result={res?.voided || showing ? null : markRes} beat={showing ? beat : -1} lang={lang} tx={txActs(true)} lhRes={res?.lh} />, { result: true, clean: shownRes.verdict === 'clean' })}
           {shownRes.verdict !== 'clean' && !res?.voided && causeEl(drill)}
           {bestPop}
           {resHelp.sheet}
@@ -4846,7 +4869,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
           )}
         </p>
       )}
-      {faded(<DrillScore drill={shownDrill(takeDrill, own)} ds={ds} result={res?.voided ? null : (res?.shown ?? res?.m)} beat={res && !showing ? -1 : beat} lang={lang} bpm={playBpm} live={res ? null : live} loop={res ? loopSel : null} cue={!res && counting} prior={res && ghost ? prior : null} heard={res ? null : heard} mode={fadedOn ? undefined : viewMode} onReveal={onReveal} autoDemo={!res && listDemo} tx={txActs(false)} />, { result: !!res, clean: res?.m.verdict === 'clean' })}
+      {faded(<DrillScore drill={shownDrill(takeDrill, own)} ds={ds} result={res?.voided ? null : (res?.shown ?? res?.m)} beat={res && !showing ? -1 : beat} lang={lang} bpm={playBpm} live={res ? null : live} loop={res ? loopSel : null} cue={!res && counting} prior={res && ghost ? prior : null} heard={res ? null : heard} mode={fadedOn ? undefined : viewMode} onReveal={onReveal} autoDemo={!res && listDemo} tx={txActs(false)} lhRes={res?.lh} />, { result: !!res, clean: res?.m.verdict === 'clean' })}
       {drill.spec.kind === 'sl-chorus' && !res && (
         <p className="drill-stage">
           <Button size="sm" variant="ghost" onClick={() => setChorusEd(true)} data-chorus-open="1">

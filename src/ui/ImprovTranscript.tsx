@@ -10,7 +10,7 @@
 
 import { useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { ScoreView, cursorPos, type ScoreOverlayCtx } from './ScoreView';
-import { Button, Legend, Segmented, Sheet, Tap, Toggle, type LegendItem } from './kit';
+import { Button, Legend, Pill, Segmented, Sheet, Tap, Toggle, type LegendItem } from './kit';
 import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
 import type { NoteMark } from '../engine/noteMarks';
@@ -21,8 +21,6 @@ import {
   noteName,
   scaleLabel,
   transcriptOf,
-  twoHandTake,
-  type TxCredit,
   selectionBeats,
   type Transcript,
   type TranscriptMode,
@@ -30,6 +28,8 @@ import {
 } from '../engine/improv/transcript';
 import { piano } from './services';
 import { LH_ACCOMP, type LhAccomp } from '../engine/improv/lhAccomp';
+import { lhStepName, lhStepRhythm, PIANO_LH } from '../engine/improv/lhRung';
+import type { LhResultCredit, LhTakeResult } from '../engine/alsoEvidence';
 import { backingEvents } from './DrillTake';
 import type { NoteEvent } from '../engine/lesson';
 import { encoreSend, withKeys, type EncoreSrc } from '../engine/improv/sendToEncore';
@@ -414,16 +414,12 @@ const TX = {
   rhLine: { en: 'Right hand: the line', he: 'יד ימין: הליין' },
   lhVoicings: { en: 'Left hand: voicings', he: 'יד שמאל: ווייסינגים' },
   lhLine: { en: 'Left hand: the bass line', he: 'יד שמאל: קו הבס' },
-  // owner 2026-12-20, restored by SPEC-IMPROV-FOLD §14.4 now that the credit exists (drillDifficulty's two-hand share and
-  // the solo-piano also-credit of the left hand's part)
-  both: {
-    en: 'Both hands: counts as a harder improvisation take and as a solo-piano take.',
-    he: 'שתי ידיים: נספר כטייק אלתור קשה יותר וכטייק סולו פסנתר.',
-  },
-  bothWritten: {
-    en: 'Both hands: the left hand counts for solo piano when every voicing the stage writes is played.',
-    he: 'שתי ידיים: יד שמאל נספרת לסולו פסנתר כשכל הווייסינגים שהשלב כותב מנוגנים.',
-  },
+  // SPEC-LH-COMP-AXIS B4: the take header's and the result's left hand
+  mapT: { en: 'Bar map', he: 'מפת תיבות' },
+  fresh: { en: 'new', he: 'חדש' },
+  lhIn: { en: 'Left hand counted', he: 'יד שמאל נספרה' },
+  lhNot: { en: 'Left hand not counted', he: 'יד שמאל לא נספרה' },
+  lhMic: { en: 'Left hand: not measured', he: 'יד שמאל: לא נמדדה' },
   open: {
     en: 'Open play, no rules: does not count toward your level. Practice time counts.',
     he: 'נגינה פתוחה, בלי כללים: לא נספר לרמה. זמן התרגול נספר.',
@@ -460,22 +456,69 @@ const TX = {
 } as const;
 const tx = (k: keyof typeof TX, lang: Lang) => TX[k][lang];
 
-/** §14.4: the free left hand did not count as accompaniment — the measure under its aim, measured and target (never a
- *  bare "not yet", never a zero: with nothing kept the aim alone). */
-function AccLine({ a, lang }: { a: LhAccomp; lang: Lang }) {
+/** §14.4: why the free left hand did not count as accompaniment — the measure under its aim, measured and target (never a
+ *  bare "not yet", never a zero: with nothing kept the aim alone). `every`: walking in 4, graded on every beat. */
+function AccWhy({ a, lang, every }: { a: LhAccomp; lang: Lang; every?: boolean }) {
   const he = lang === 'he';
   const pct = (x: number) => bd(`${Math.round(x * 100)}%`);
   const got = (x: { ok: number; of: number }) => (x.ok > 0 ? <>{bd(x.ok)} {he ? 'מתוך' : 'of'} {bd(x.of)}, </> : null);
   const line = a.kind === 'line';
+  const beats = he ? (every ? <>בכל פעמה</> : <>בפעמות {bd(1)} ו־{bd(3)}</>) : every ? <>every beat</> : <>beats 1 and 3</>;
   if (a.worst === 'time')
-    return he ? <>שתי ידיים: יד שמאל נספרת לסולו פסנתר כשהיא בזמן: {bd(`${a.timeMs} ms`)} מהפעמה בממוצע, היעד עד {bd(`${LH_ACCOMP.timeMs} ms`)}.</> : <>Both hands: the left hand counts for solo piano in time: {bd(`${a.timeMs} ms`)} off the beat on average, aim {bd(`${LH_ACCOMP.timeMs} ms`)} or less.</>;
+    return he ? <>{bd(`${a.timeMs} ms`)} מהפעמה בממוצע, היעד עד {bd(`${LH_ACCOMP.timeMs} ms`)}.</> : <>{bd(`${a.timeMs} ms`)} off the beat on average, aim {bd(`${LH_ACCOMP.timeMs} ms`)} or less.</>;
   if (a.worst === 'cover')
     return line
-      ? he ? <>שתי ידיים: קו הבס נספר לסולו פסנתר כשהוא מנגן בפעמות 1 ו־3: {got(a.cover)}היעד {pct(LH_ACCOMP.cover)}.</> : <>Both hands: the bass line counts for solo piano when it plays beats 1 and 3: {got(a.cover)}aim {pct(LH_ACCOMP.cover)}.</>
-      : he ? <>שתי ידיים: הווייסינגים נספרים לסולו פסנתר כשכל אקורד מקבל אחד: {got(a.cover)}היעד {pct(LH_ACCOMP.cover)}.</> : <>Both hands: the voicings count for solo piano when every chord gets one: {got(a.cover)}aim {pct(LH_ACCOMP.cover)}.</>;
+      ? he ? <>קו הבס מנגן {beats}: {got(a.cover)}היעד {pct(LH_ACCOMP.cover)}.</> : <>the bass line plays {beats}: {got(a.cover)}aim {pct(LH_ACCOMP.cover)}.</>
+      : he ? <>כל אקורד מקבל ווייסינג: {got(a.cover)}היעד {pct(LH_ACCOMP.cover)}.</> : <>every chord gets a voicing: {got(a.cover)}aim {pct(LH_ACCOMP.cover)}.</>;
   return line
-    ? he ? <>שתי ידיים: קו הבס נספר לסולו פסנתר עם צליל אקורד או צליל גישה בפעמות 1 ו־3: {got(a.fit)}היעד {pct(LH_ACCOMP.fit)}.</> : <>Both hands: the bass line counts for solo piano with a chord tone or an approach on beats 1 and 3: {got(a.fit)}aim {pct(LH_ACCOMP.fit)}.</>
-    : he ? <>שתי ידיים: הווייסינגים נספרים לסולו פסנתר כשכל אחד מתאים לאקורד (בסולם, עם הטרצה או הספטימה): {got(a.fit)}היעד {pct(LH_ACCOMP.fit)}.</> : <>Both hands: the voicings count for solo piano when each fits its chord (in the scale, with its 3rd or 7th): {got(a.fit)}aim {pct(LH_ACCOMP.fit)}.</>;
+    ? he ? <>צליל אקורד או צליל גישה {beats}: {got(a.fit)}היעד {pct(LH_ACCOMP.fit)}.</> : <>a chord tone or an approach on {beats}: {got(a.fit)}aim {pct(LH_ACCOMP.fit)}.</>
+    : he ? <>כל ווייסינג מתאים לאקורד (בסולם, עם הטרצה או הספטימה): {got(a.fit)}היעד {pct(LH_ACCOMP.fit)}.</> : <>each voicing fits its chord (in the scale, with its 3rd or 7th): {got(a.fit)}aim {pct(LH_ACCOMP.fit)}.</>;
+}
+
+/** SPEC-LH-COMP-AXIS B4: the result's one left-hand row — counted with the sessions so far (a mark per session), or not
+ *  counted and what was asked. */
+function CreditRow({ c, lang, every }: { c: LhResultCredit; lang: Lang; every?: boolean }) {
+  const he = lang === 'he';
+  const not = tx('lhNot', lang);
+  return (
+    <p className={`tx-note tx-credit${c.state === 'counted' || c.state === 'fit' ? ' tx-credit-1' : ''}`} data-lh-credit={c.state === 'acc' ? `acc-${c.acc.worst ?? 'none'}` : c.state}>
+      <span>
+        {c.state === 'counted' ? (
+          tx('lhIn', lang)
+        ) : c.state === 'mic' ? (
+          tx('lhMic', lang)
+        ) : (
+          <>
+            {not}:{' '}
+            {c.state === 'fit' ? (
+              he ? <>צריך שכל ה־{bd(c.of)} יתאימו</> : <>all {bd(c.of)} must fit</>
+            ) : c.state === 'asked' ? (
+              <>
+                {he ? 'צריך לנגן ' : 'play '}
+                <bdi>{lhStepName(c.step, PIANO_LH)[lang]}</bdi>
+              </>
+            ) : c.state === 'tempo' ? (
+              he ? <>נספרת מ־{bd(`♩ = ${c.bpm}`)}</> : <>counts from {bd(`♩ = ${c.bpm}`)}</>
+            ) : (
+              <AccWhy a={c.acc} lang={lang} every={every} />
+            )}
+          </>
+        )}
+      </span>
+      {c.state === 'counted' && (
+        <span className="tx-sess">
+          <span className="tx-seg" aria-hidden="true">
+            {Array.from({ length: c.of }, (_, i) => (
+              <i key={i} className={i < c.sessions ? 'on' : ''} />
+            ))}
+          </span>
+          <span>
+            {bd(c.sessions)} {he ? 'מתוך' : 'of'} {bd(c.of)} {he ? 'אימונים' : 'sessions'}
+          </span>
+        </span>
+      )}
+    </p>
+  );
 }
 
 /** The legend of the colours on screen (every set of marks has one). `inline` (the phone): the kit's one-line legend,
@@ -526,17 +569,14 @@ export function TxLegend({ t, mode, lang, inline, more = [] }: { t: Transcript; 
     ...more.filter((x) => !Object.values(twin).includes(x.id ?? '')),
     ...items.filter((it) => it.id === 'appr'),
   ];
-  if (t.lh !== 'voicings') return <Legend lang={lang} items={inline ? joined(rh) : rh} inline={inline} data-tx-legend="rh" />;
-  if (inline) return <Legend lang={lang} items={joined([...rh, ...lh])} inline data-tx-legend="both" />;
+  const voiced = t.lh === 'voicings';
+  if (inline) return <Legend lang={lang} items={joined(voiced ? [...rh, ...lh] : rh)} inline data-tx-legend={voiced ? 'both' : 'rh'} />;
+  // the desk (SPEC-LH-COMP-AXIS B4 mockup): one card — the right hand, the left hand, the bar map, each with its title
   return (
     <>
-      <Legend lang={lang} title={tx('rh', lang)} items={rh} data-tx-legend="rh" />
-      <Legend
-        lang={lang}
-        title={tx('lhT', lang)}
-        items={lh}
-        data-tx-legend="lh"
-      />
+      <Legend lang={lang} title={voiced ? tx('rh', lang) : undefined} items={rh} data-tx-legend="rh" />
+      {voiced && <Legend lang={lang} title={tx('lhT', lang)} items={lh} data-tx-legend="lh" />}
+      {more.length > 0 && <Legend lang={lang} title={tx('mapT', lang)} items={more} data-tx-legend="map" />}
     </>
   );
 }
@@ -832,7 +872,7 @@ export function TakeTranscript({
   mode = 'graded',
   actions = {},
   start,
-  credit = null,
+  lh: lhRes = null,
 }: {
   src: TxSource;
   notes: readonly CapturedNote[];
@@ -841,8 +881,8 @@ export function TakeTranscript({
   mode?: 'graded' | 'open';
   actions?: TranscriptActions;
   /** Dev gallery: open on Listen back, or on a selection (and its confirmation). */ start?: { listenAt: number } | { sel: [number, number]; saved?: boolean };
-  /** SPEC-IMPROV-FOLD §14.4: what a take with both hands counted for (txCredit of the take). */
-  credit?: TxCredit | null;
+  /** SPEC-LH-COMP-AXIS B4: what the take's left hand counted for (lhTakeResult of the take). */
+  lh?: LhTakeResult | null;
 }) {
   const { g, meter, fifths } = src;
   const t = useMemo(() => transcriptOf(g, notes, { meter, fifths, mode, bpm }), [g, notes, meter, fifths, mode, bpm]);
@@ -890,6 +930,10 @@ export function TakeTranscript({
   const pct = t.counts.notes ? Math.round((t.counts.in / t.counts.notes) * 100) : 0;
   const fit = t.voicings.filter((v) => v.fits).length;
   const lhWhy = t.lh === 'voicings' ? t.why.filter((w) => w.hand === 'L') : [];
+  // the left hand's heading: the comping step the take asked for (the mic never measures it), else what was played; its
+  // count: a written step's chords as the take judged them, else the transcript's own voicings
+  const served = g.lh && !g.lh.mic ? g.lh : null;
+  const lhFit = lhRes?.fit ?? (t.lh === 'voicings' ? { ok: fit, of: t.voicings.length } : null);
   // the bar map's marks: under the map on the desk; on the phone they join the one-line legend (one screen, no scroll)
   const mapMarks: LegendItem[] = [
     ...(mode === 'graded' && t.outBars.length > 0 ? [{ mark: <i className="tx-o" />, label: tx('mapOut', lang), id: 'map-out' }] : []),
@@ -935,17 +979,28 @@ export function TakeTranscript({
         )}
         {sheet}
         {grand && (
-          <div className="tx-hand" data-tx-hand="L">
-            <span>{t.lh === 'voicings' ? tx('lhVoicings', lang) : tx('lhLine', lang)}</span>
-            {mode === 'graded' && t.lh === 'voicings' && (
+          <div className="tx-hand tx-hand-l" data-tx-hand="L">
+            <span>
+              {served ? (
+                <>
+                  {tx('lhT', lang)}:{' '}
+                  <bdi className="tx-step">{lhStepName(served.v, PIANO_LH)[lang]}</bdi>
+                </>
+              ) : t.lh === 'voicings' ? (
+                tx('lhVoicings', lang)
+              ) : (
+                tx('lhLine', lang)
+              )}
+            </span>
+            {mode === 'graded' && lhFit && (
               <span>
                 {he ? (
                   <>
-                    {bd(fit)} מתוך {bd(t.voicings.length)} מתאימים
+                    {bd(lhFit.ok)} מתוך {bd(lhFit.of)} מתאימים
                   </>
                 ) : (
                   <>
-                    {bd(fit)} of {bd(t.voicings.length)} fit
+                    {bd(lhFit.ok)} of {bd(lhFit.of)} fit
                   </>
                 )}
               </span>
@@ -979,16 +1034,6 @@ export function TakeTranscript({
               onDrag={selecting ? dragTo : undefined}
               mode={mode}
             />
-            {wide && (
-              <div className="tx-mapleg">
-                {mapMarks.filter((m) => m.id !== 'map-swipe').map((m) => (
-                  <span key={m.id}>
-                    {m.mark}
-                    {m.label}
-                  </span>
-                ))}
-              </div>
-            )}
           </>
         )}
         {allShown && !listen && !selecting && actions.onSend && (
@@ -1077,15 +1122,10 @@ export function TakeTranscript({
         !selecting &&
         mode === 'graded' &&
         (t.lh === 'voicings' ? lhWhy.slice(0, 2) : why).slice(0, wide ? 2 : 1).map((w) => <WhyRow key={`${w.bar}:${w.ni}`} w={w} fifths={fifths} lang={lang} />)}
-      {!listen && !selecting && mode === 'graded' && credit && (twoHandTake(t) || credit.ok) && (
-        <p className="tx-note" data-tx-credit={credit.ok ? 'both' : credit.acc ? `acc-${credit.acc.worst ?? 'none'}` : 'written'}>
-          <Icon k="pads" size={16} />
-          <span>{credit.ok ? tx('both', lang) : credit.acc ? <AccLine a={credit.acc} lang={lang} /> : tx('bothWritten', lang)}</span>
-        </p>
-      )}
+      {!listen && !selecting && mode === 'graded' && lhRes?.credit && <CreditRow c={lhRes.credit} lang={lang} every={g.lhFree === 'line4'} />}
       {wide && (
         <section className="tx-card k-card" data-tx-legend-card="1">
-          <TxLegend t={t} mode={mode} lang={lang} />
+          <TxLegend t={t} mode={mode} lang={lang} more={allShown ? [] : mapMarks.filter((m) => m.id !== 'map-swipe')} />
         </section>
       )}
       {selecting ? (
@@ -1209,6 +1249,25 @@ export function TakeTranscript({
  * (coordinator 2026-12-22, one screen).
  * `heard`: the notes heard so far (beats on the form, swing already straightened); `beat`: the take's beat (−1 idle).
  */
+/** SPEC-LH-COMP-AXIS B4: the take's left hand in the lead sheet's header — the step's short name, "new" on a step one up
+ *  from the learner's level, and the rhythm (a walking step carries its own). No row of its own during the take. */
+function LhTakeHint({ lh, lang }: { lh: NonNullable<StageGoal['lh']>; lang: Lang }) {
+  const rhythm = lhStepRhythm(lh, PIANO_LH);
+  return (
+    <small className="tx-lhhint" data-lh-take={lh.v}>
+      <span>
+        {tx('lhT', lang)}: <bdi>{lhStepName(lh.v, PIANO_LH)[lang]}</bdi>
+      </span>
+      {lh.frontier && !lh.mic && <Pill data-lh-frontier="1">{tx('fresh', lang)}</Pill>}
+      {rhythm && (
+        <span>
+          · <bdi>{rhythm[lang]}</bdi>
+        </span>
+      )}
+    </small>
+  );
+}
+
 export function LiveLeadSheet({
   src,
   open = false,
@@ -1263,9 +1322,9 @@ export function LiveLeadSheet({
   return (
     <div className="tx-live" data-tx-live={bar}>
       <section className="tx-card k-card">
-        <h4 className="tx-h">
+        <h4 className={`tx-h${g.lh ? ' tx-h-lh' : ''}`}>
           <span>{tx('sheet', lang)}</span>
-          <small>{tx('written', lang)}</small>
+          {g.lh ? <LhTakeHint lh={g.lh} lang={lang} /> : <small>{tx('written', lang)}</small>}
         </h4>
         <LeadSheet t={t} from={from} count={shape.per} line={shape.line} lang={lang} cursor={beat >= 0 ? beat : null} />
         <div className="tx-hint">

@@ -11,7 +11,7 @@ import { drillDifficulty } from '../src/engine/drills/events';
 import { chartTakeSpec } from '../src/engine/improv/stageGen';
 import { IMPROV_LEVELS } from '../src/engine/charts';
 import { LH_ACCOMP, freeLhTake, lhAccomp } from '../src/engine/improv/lhAccomp';
-import { txCredit } from '../src/engine/improv/transcript';
+import { lhTakeResult } from '../src/engine/alsoEvidence';
 import { alsoCreditsOf, alsoRecordsOf } from '../src/engine/subAreas';
 import type { CapturedNote, StageGoal } from '../src/engine/improv/stageMeasure';
 import type { Drill, PlayedNote } from '../src/engine/drills/types';
@@ -90,6 +90,11 @@ describe('§14.4 the credit: a solo-piano take (also-credit) and a harder improv
       }
     return out.sort((x, y) => x.on - y.on || x.pitch - y.pitch);
   };
+  /** The result's left-hand row for a take that wrote its clean part now. */
+  const creditOf = (m: ReturnType<typeof analyzeTake>) => {
+    const log = Object.values(m.parts ?? {}).some(Boolean) ? [{ at: '2026-12-22T10:00:00.000Z', bpm, ...(m.parts?.bass ? { bass: true as const } : {}), ...(m.parts?.chord ? { chord: true as const } : {}) }] : [];
+    return lhTakeResult(d, m, { wrote: log.length > 0, log, others: [] })?.credit;
+  };
   it('a chart take with a clean bass line under the solo: parts.bass, twoHand, +60 difficulty', () => {
     expect(g.split).toBeUndefined();
     const m = analyzeTake(d, bpm, take((b) => 36 + at(b).root));
@@ -98,19 +103,19 @@ describe('§14.4 the credit: a solo-piano take (also-credit) and a harder improv
     expect(m.twoHand).toBe(true);
     const one = drillDifficulty(d, { ...m, twoHand: undefined });
     expect(drillDifficulty(d, m)).toBe(Math.min(1600, one + 60));
-    expect(txCredit(m)).toEqual({ ok: true });
+    expect(creditOf(m)).toEqual({ state: 'counted', sessions: 1, of: 2 });
   });
   it('near miss: the left hand a tritone off the root on every beat → parts.bass false, no two-hand credit, the measure named', () => {
     const m = analyzeTake(d, bpm, take((b) => 36 + ((at(b).root + 6) % 12)));
     expect(m.parts).toEqual({ bass: false });
     expect(m.twoHand).toBeUndefined();
-    expect(txCredit(m)).toMatchObject({ ok: false, acc: { worst: 'fit' } });
+    expect(creditOf(m)).toMatchObject({ state: 'acc', acc: { worst: 'fit' } });
   });
   it('a right-hand line alone: no part, no credit line', () => {
     const m = analyzeTake(d, bpm, take(() => -1).filter((p) => p.pitch >= 60));
     expect(m.lhAcc).toBeUndefined();
     expect(m.twoHand).toBeUndefined();
-    expect(txCredit(m)).toBeNull();
+    expect(creditOf(m)).toBeUndefined();
   });
   it('the stage steps (Lines, Vocabulary) credit Bass by a clean bass part and LH harmony by a clean chord part', () => {
     const step = 'k-istage-1';

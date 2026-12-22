@@ -1,4 +1,6 @@
-// Dev-only (#/dev/improvtx?lang=he|en&v=live|strict|loose|play|hands|select|saved|open|takes|pa-live|pa-result|pa-select|pa-saved|rules):
+// Dev-only (#/dev/improvtx?lang=he|en&v=live|strict|loose|play|hands|select|saved|open|takes|pa-live|pa-result|pa-select|pa-saved|rules|
+// lh-live|lh-counted|lh-miss): the lh- ones are SPEC-LH-COMP-AXIS B4 (the jazz blues 4a with the comping step of a learner at
+// level 4, a frontier take, through the real take analysis):
 // the improvisation transcript
 // (docs/mockups/improv-transcript.html) on the real components and styles, for the screenshots. The played line is a
 // mechanical exercise pattern over the stage's own chords (an arpeggio up, the scale down, a chromatic note now and then,
@@ -16,7 +18,9 @@ import { RULE_CARDS } from '../../engine/ruleCards';
 import { RuleExamplePanel } from '../StageRules';
 import { TX_BPM, TX_TAKES } from './txTakes';
 import { lhAccomp } from '../../engine/improv/lhAccomp';
-import { txCredit } from '../../engine/improv/transcript';
+import { analyzeTake } from '../../engine/drills/analyze';
+import { lhCompTake } from '../../engine/improv/stageGen';
+import { lhTakeResult, type LhTakeResult } from '../../engine/alsoEvidence';
 
 const stage = (code: string): Drill => {
   const i = STAGES.findIndex((s) => s.code === code);
@@ -77,12 +81,44 @@ export function ImprovTxGallery() {
   // hand a third of a beat late (the time measure under its aim)
   const late = q.get('lh') === 'late';
   const acc = g.split !== undefined ? lhAccomp({ ...g, split: undefined }, late ? notes.map((n) => (n.hand === 'L' ? { ...n, beat: n.beat + 0.3 } : n)) : notes, bpm) : null;
-  const credit = acc ? txCredit({ lhAcc: acc, ...(acc.ok ? { twoHand: true as const } : {}) }) : null;
+  const credit: LhTakeResult | null = acc ? { credit: acc.ok ? { state: 'counted', sessions: 1, of: 2 } : { state: 'acc', acc } } : null;
   // the take's onHeard gives beats with the swing already straightened
   const heard = pattern(g, bpm, { lh: false, chromatic: true, straight: true }).filter((p) => p.on < 22.6 * beatMs).map((p) => ({ beat: p.on / beatMs, midi: p.pitch, dur: ((p.off ?? p.on) - p.on) / beatMs }));
   // SPEC-IMPROV-FOLD §15: the ten crafted takes, Play-along (its live sheet and its open transcript over a B♭ jazz blues,
   // spelled in B♭), and the ornament rule card with its example
   const wide = typeof matchMedia !== 'undefined' && matchMedia('(min-width: 900px)').matches;
+  if (v.startsWith('lh-')) {
+    const base = generate({ ...stage('4a').spec, hands: 'RL', key: 0, tempo: 112 } as DrillSpec);
+    const d = lhCompTake(base, { level: () => 4, known: () => true }, { kind: 'take' });
+    const g2 = d.goal.stage!;
+    const ms = 60000 / 112;
+    // the written left hand as asked (lh-miss: two chords with one note a half step up), under the pattern's right hand
+    const bars = new Set(v === 'lh-miss' ? [8, 16] : []);
+    const hit = new Set<number>();
+    const lhPlayed = d.notes
+      .filter((n) => n.hand === 'L')
+      .map((n) => {
+        const bar = Math.floor(n.beat / 4);
+        const bend = bars.has(bar) && !hit.has(bar);
+        if (bend) hit.add(bar);
+        return { pitch: n.pitch + (bend ? 1 : 0), on: n.beat * ms, off: (n.beat + Math.max(0.5, n.dur - 0.1)) * ms, vel: 60 } as PlayedNote;
+      });
+    const rhPlayed = pattern(g2, 112, { lh: false, chromatic: false });
+    const m = analyzeTake(d, 112, [...lhPlayed, ...rhPlayed].sort((a, b) => a.on - b.on));
+    const clean = !!m.parts && Object.values(m.parts).some(Boolean);
+    const lhRes = lhTakeResult(d, m, { wrote: clean, log: clean ? [{ at: new Date().toISOString(), bpm: 112, ...(m.parts?.bass ? { bass: true as const } : {}), ...(m.parts?.chord ? { chord: true as const } : {}), rung: m.lhRung }] : [], others: [], countFrom: 100 });
+    return (
+      <div dir={lang === 'he' ? 'rtl' : 'ltr'} lang={lang} className="drills">
+        <section data-shot={v} className="drill-run" style={{ maxWidth: 1180, marginInline: 'auto' }}>
+          {v === 'lh-live' ? (
+            <LiveLeadSheet src={txSourceOf(d)} heard={heard} beat={22.6} lang={lang} colours={colours} onColours={setColours} />
+          ) : (
+            <TakeTranscript src={txSourceOf(d)} notes={m.captured ?? []} bpm={112} lang={lang} actions={{ onSend: sent }} lh={lhRes} />
+          )}
+        </section>
+      </div>
+    );
+  }
   if (v === 'takes')
     return (
       <div dir={lang === 'he' ? 'rtl' : 'ltr'} lang={lang} className="drills">
@@ -149,7 +185,7 @@ export function ImprovTxGallery() {
         {v === 'live' ? (
           <LiveLeadSheet src={txSourceOf(drill)} heard={heard} beat={22.6} lang={lang} colours={colours} onColours={setColours} />
         ) : (
-          <TakeTranscript src={txSourceOf(drill)} notes={notes} bpm={bpm} lang={lang} mode={v === 'open' ? 'open' : 'graded'} actions={{ onSend: sent }} credit={credit} start={v === 'play' ? { listenAt: 14 } : v === 'select' || v === 'saved' ? { sel: [9, 12], saved: v === 'saved' } : undefined} />
+          <TakeTranscript src={txSourceOf(drill)} notes={notes} bpm={bpm} lang={lang} mode={v === 'open' ? 'open' : 'graded'} actions={{ onSend: sent }} lh={credit} start={v === 'play' ? { listenAt: 14 } : v === 'select' || v === 'saved' ? { sel: [9, 12], saved: v === 'saved' } : undefined} />
         )}
       </section>
     </div>
