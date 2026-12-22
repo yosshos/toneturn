@@ -31,6 +31,11 @@ for (const [w, h] of [
         continue;
       }
       if (!(await probe.count())) break;
+      // (a sight-reading probe opens on its look page, SPEC-READ-PREVIEW: Start ends it, then the take view below)
+      if (await page.locator('[data-look-page]').isVisible()) {
+        await page.locator('[data-look-start]').click();
+        await page.waitForTimeout(300);
+      }
       const step = await probe.getAttribute('data-test-step');
       const r = await page.evaluate(() => {
         const box = document.querySelector('.drill-run .score-view[data-score]') as HTMLElement | null;

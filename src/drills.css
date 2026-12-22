@@ -1043,10 +1043,10 @@ html[data-motion='reduced'] .phs-note { transition: none; }
 html[data-look] body { overflow: hidden; }
 .look-page { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; gap: var(--space-2); box-sizing: border-box; padding: max(8px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)); background: var(--bg); color: var(--ink); }
 .look-line { display: flex; align-items: center; gap: var(--space-3); min-width: 0; min-height: 30px; font-size: var(--fs-md); line-height: var(--lh-tight); white-space: nowrap; }
-.look-what { flex: 0 4 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.look-what { flex: 0 1 auto; min-width: 3em; overflow: hidden; text-overflow: ellipsis; }
 .look-sep { flex: none; color: var(--ink-dim); }
 .look-tempo { flex: none; font-variant-numeric: tabular-nums; }
-.look-hands { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.look-hands { flex: none; }
 .look-clock { flex: none; margin-inline-start: auto; display: inline-flex; align-items: center; gap: var(--space-2); padding: 3px var(--space-5); border-radius: var(--radius-pill); background: var(--card); box-shadow: 0 0 0 1px var(--line); font-weight: 600; font-variant-numeric: tabular-nums; }
 .start-way { margin: var(--space-1) 0; font-size: var(--fs-sm); line-height: var(--lh-snug); color: var(--ink-soft); text-align: center; }
 .look-page .start-way { margin: 0; text-align: start; }

@@ -83,13 +83,12 @@ test.describe('bass course', () => {
     await fitsScreen(page);
   });
 
-  test('quick study: prep time to read before Play, skippable', async ({ page }) => {
+  test('quick study: a timed look before the take (SPEC-READ-PREVIEW), Start ends it', async ({ page }) => {
     await open(page, 'b-read', 'b-read-12');
     await page.locator('[data-drums-choice="speaker"]').click();
-    await expect(page.locator('[data-prep]')).toBeVisible();
-    await expect(page.locator('[data-drill-play]')).toHaveCount(0);
-    await page.locator('[data-prep-ready]').click();
-    await expect(page.locator('[data-drill-play]')).toBeVisible();
+    await expect(page.locator('[data-look-page]')).toBeVisible();
+    await page.locator('[data-look-start]').click();
+    await expect(page.locator('[data-look-page]')).toHaveCount(0);
     await fitsScreen(page);
   });
 

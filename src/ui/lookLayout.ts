@@ -8,6 +8,8 @@
 export const LOOK_FLOOR_GAP = 6;
 /** The largest (px): a wide screen does not blow a short passage up past a printed page's size. */
 export const LOOK_CAP_GAP = 11;
+/** Past this staff gap a bigger drawing gains nothing: the layout with fewer lines wins (8 px; a phone's two bars a line). */
+export const LOOK_COMFY_GAP = 8;
 /** A staff gap in drawing units (VexFlow). */
 const GAP_U = 10;
 
@@ -28,6 +30,7 @@ export interface LookPlan {
 export function lookLayout(o: { bars: number; unitsPerBar: number; sysU: number; boxW: number; boxH: number; floorGap?: number; capGap?: number; maxK?: number }): LookPlan {
   const floor = (o.floorGap ?? LOOK_FLOOR_GAP) / GAP_U;
   const cap = (o.capGap ?? LOOK_CAP_GAP) / GAP_U;
+  const comfy = Math.max(floor, LOOK_COMFY_GAP / GAP_U);
   const n = Math.max(1, o.bars);
   const maxK = Math.max(1, Math.min(n, o.maxK ?? 8));
   let best: LookPlan | null = null;
@@ -36,8 +39,10 @@ export function lookLayout(o: { bars: number; unitsPerBar: number; sysU: number;
     const W = k * o.unitsPerBar;
     const s = Math.min(o.boxW / W, o.boxH / (lines * o.sysU), cap);
     if (s < floor) continue;
-    // (the largest size; on a tie the fewer lines)
-    if (!best || s > best.scale + 1e-9) best = { k, scale: s, w: Math.floor(W * s), lines, shown: lines, paged: false };
+    // (the largest size up to a comfortable one; then the fewer lines; then the fewer bars a line, so lines stay even)
+    const sc = Math.min(s, comfy);
+    const bsc = best ? Math.min(best.scale, comfy) : -1;
+    if (!best || sc > bsc + 1e-9 || (Math.abs(sc - bsc) <= 1e-9 && lines < best.lines)) best = { k, scale: s, w: Math.floor(W * s), lines, shown: lines, paged: false };
   }
   if (best) return best;
   // too long for one screen at the floor: the most bars in view, whole lines

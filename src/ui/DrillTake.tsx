@@ -1451,7 +1451,7 @@ export function DrillTake({ line, drill: drillIn, bpm, lang, onDone, onBeat, dru
           {/* SPEC-READ-PREVIEW: the look's own page over the take (the whole passage, the countdown, Start) */}
           {look.on && <LookPage drill={drill} bpm={bpm} lang={lang === 'he' ? 'he' : 'en'} left={look.left} pedal={useMidi} onStart={() => (look.end(), void goRef.current())} />}
           {/* owner 2026-12-22: how this take starts, in one line — the first meeting (the button or the pedal) or a repeat (any key) */}
-          {!autoGo && !lookHolds && !paused && !takeBlocked && <StartWay first={look.firstMeet} pedal={useMidi} lang={lang === 'he' ? 'he' : 'en'} />}
+          {!autoGo && !lookHolds && !paused && !takeBlocked && <StartWay first={look.firstMeet} pedal={useMidi} lang={lang === 'he' ? 'he' : 'en'} passage={look.passage} />}
           {silent && (
             <p className="kit-warn" role="alert" data-take-silent="1">
               {lang === 'he' ? 'לא נקלט שום צליל, אז הניסיון לא נספר. בדקו את החיבור ונסו שוב.' : 'No input arrived, so this take did not count. Check the connection and try again.'}

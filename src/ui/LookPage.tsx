@@ -45,6 +45,8 @@ export const freshReadingTake = (d: Drill): boolean => isReadingCall(d.spec) && 
 const levelOf = (d: Drill): number => readingLevelOfKind(String(d.spec.kind)) ?? Math.max(0, Math.min(8, itemTier(d)));
 
 export interface LookState {
+  /** The passage's identity (lookStore). */
+  passage: string;
   /** Seconds of look for this passage (null: none). */
   seconds: number | null;
   /** The look is running. */
@@ -145,6 +147,7 @@ export function useLook(drill: Drill, o: { ready: boolean; ctx?: LookCtx; onEnd:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, passage]);
   return {
+    passage,
     seconds: init.seconds,
     on: phase === 'on',
     left: Math.max(1, left),
@@ -184,11 +187,11 @@ export function usePedalStart(on: boolean, fire: () => void): void {
 }
 
 /** The one line that says how this take starts: the first meeting (try freely; the button or the pedal) or a repeat (any key). */
-export function StartWay({ first, pedal, lang }: { first: boolean; pedal: boolean; lang: Lang }) {
+export function StartWay({ first, pedal, lang, passage }: { first: boolean; pedal: boolean; lang: Lang; passage?: string }) {
   const he = lang === 'he';
   const text = first ? (pedal ? (he ? 'נסו בחופשיות. מתחילים בכפתור או בדוושה' : 'Try freely. Start with the button or pedal') : he ? 'נסו בחופשיות. מתחילים בכפתור' : 'Try freely. Start with the button') : he ? 'לחצו על מקש כלשהו כדי להתחיל' : 'Press any key to start';
   return (
-    <p className={`start-way${first ? ' first' : ''}`} data-start-way={first ? 'first' : 'any'}>
+    <p className={`start-way${first ? ' first' : ''}`} data-start-way={first ? 'first' : 'any'} data-passage={passage}>
       <span>{text}</span>
     </p>
   );
