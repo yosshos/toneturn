@@ -316,7 +316,7 @@ export function LeadSheet({
         timeSig={from === 0}
         chordRow={chords}
         overlay={overlayOf(t, { sel, now, cursor, lang })}
-        {...(fill ? { fitNext: 'whole' as const } : {})}
+        {...(fill ? { fitNext: 'whole' as const, writing: true } : {})}
       />
     </div>
   );

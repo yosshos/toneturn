@@ -605,6 +605,14 @@
   :root:root .drills-screen[data-drills='run'] .screen-head h1 .st-title { font-size: var(--fs-title); line-height: var(--lh-tight); }
   :root:root .drills-screen[data-drills='run'] .screen-head > .k-sig { margin-inline-end: auto; }
 }
+/* owner 2026-12-22 (a take that leaves the bottom of a wide screen empty): while a take plays the frame is as tall as the screen
+   and the music stands in the middle of the room between its line and its controls (pageRoom.ts data-mid) */
+@media (min-width: 1024px) {
+  :root:root[data-taking] .app:has(> .drills-screen[data-drills='run'] > .drill-run > .take-staff) { display: flex; flex-direction: column; box-sizing: border-box; min-height: 100dvh; }
+  :root:root[data-taking] .drills-screen[data-drills='run']:has(> .drill-run > .take-staff),
+  :root:root[data-taking] .drills-screen[data-drills='run'] > .drill-run:has(> .take-staff) { flex: 1 1 auto; width: 100%; box-sizing: border-box; }
+  :root:root[data-taking] .drills-screen[data-drills='run'] > .drill-run > .take-staff[data-mid] { margin-block: auto; }
+}
 /* a phone: the header keeps its row, the signature is a row of its own under it */
 @media (max-width: 1023px) {
   :root:root .drills-screen[data-drills='run'] .screen-head { flex-wrap: wrap; }

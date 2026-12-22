@@ -3,15 +3,14 @@
 // is as it was. Geometry over varied drills at 1280×800, 1180×820 and 390×844, before the take and while it runs.
 // SHOT_DIR: a folder for the screenshots; WIDE_REPORT=1: print the sizes and check nothing (the before / after table);
 // WIDE_LANG=he: the same in Hebrew.
-import { expect, test, type Page } from '@playwright/test';
-import { revealLevel, startLevel } from './drillLevels';
+import { expect, test } from '@playwright/test';
 import { preparePieces, seedLearner, stubMidi } from './pieceScreenKit';
 import { wideScore, type WideScore } from './wideScoreKit';
+import { GROUPS, openTake } from './wideTake';
 
 const REPORT = !!process.env.WIDE_REPORT;
 const LANG = process.env.WIDE_LANG === 'he' ? 'he' : 'en';
 const SHOT = process.env.SHOT_DIR;
-const GROUPS = ['byear', 'chordmelody', 'comping', 'coord', 'expression', 'form', 'grooves', 'harmony', 'improv', 'lines', 'melody', 'other', 'pitch', 'range', 'reading', 'repertoire', 'rhythm', 'solo', 'technique', 'theory', 'time', 'touch'];
 test.describe.configure({ timeout: 240_000 });
 test.use({ actionTimeout: 60_000, ...(process.env.E2E_BASE ? { baseURL: process.env.E2E_BASE } : {}) });
 
@@ -54,38 +53,6 @@ const ITEMS: Item[] = [
   { name: 'diagram-chords', family: 'voicings', level: 'voicings-3', mode: 'diagram' },
 ];
 
-async function openTake(page: Page, it: Item) {
-  await page.addInitScript(
-    ({ g, m }) => {
-      localStorage.setItem('toneturn.drillgroups', JSON.stringify(g));
-      if (m) (window as unknown as { __mode?: string }).__mode = m;
-    },
-    { g: GROUPS, m: it.mode },
-  );
-  await stubMidi(page);
-  await seedLearner(page, LANG);
-  await page.goto('about:blank');
-  await page.goto(`/?unlock=all&lang=${LANG}#/drills`);
-  await page.locator('[data-topic="all"]').click();
-  // (a family split over the hub's groups: the card that holds this step)
-  await page.locator(`[data-family-levels="${it.family}"][data-steps~="${it.level}"], [data-family="${it.family}"][data-steps~="${it.level}"]:not([data-family-direct])`).first().click();
-  if (it.key) {
-    const card = await revealLevel(page, it.level);
-    if ((await card.getAttribute('aria-expanded')) !== 'true') await card.click();
-    await page.locator(`[data-level="${it.level}"] ~ .drill-opts .heat-cell, .drill-level-block:has([data-level="${it.level}"]) .heat-cell`).filter({ hasText: new RegExp(`^${it.key}$`) }).first().click();
-  } else await startLevel(page, it.level);
-  await page.locator('[data-brief-play]').click({ timeout: 2500 }).catch(() => {});
-  await expect(page.locator('[data-drills="run"]')).toBeVisible();
-  const speaker = page.locator('[data-drums-choice="speaker"]');
-  if (await speaker.isVisible().catch(() => false)) await speaker.click();
-  const look = page.locator('[data-glance-start]');
-  if (await look.isVisible().catch(() => false)) await look.click();
-  const skip = page.locator('[data-rubato-skip]');
-  if (await skip.isVisible().catch(() => false)) await skip.click();
-  await page.locator('.score-view svg, .keys-pad, .chord-chart').first().waitFor({ timeout: 60_000 });
-  await page.waitForTimeout(1200);
-}
-
 function check(m: WideScore, what: string, wide: boolean, it: { gap?: number; mode?: string; review?: boolean; crowded?: boolean }) {
   const crowded = it.crowded && what.endsWith('|ready');
   console.log(`WS|${what}|${JSON.stringify(m)}`);
@@ -103,25 +70,35 @@ function check(m: WideScore, what: string, wide: boolean, it: { gap?: number; mo
     expect.soft(m.fingerOnHead, `${what}: no finger number on a head`).toBe(0);
     expect.soft(m.gap, `${what}: the staff gap`).toBeGreaterThanOrEqual(crowded ? 9 : (it.gap ?? 10));
     if (m.finger) expect.soft(m.finger, `${what}: the finger numbers`).toBeGreaterThanOrEqual(15);
-    // (before the take the first system alone may be the bigger page; the next one is there while it runs)
-    expect.soft(m.inView, `${what}: whole systems in view`).toBeGreaterThanOrEqual(what.endsWith('|take') ? Math.min(2, m.systems) : 1);
+    // (before the take the first system alone may be the bigger page; the next one is there while it runs — or the whole part
+    // being played already is)
+    const whole = m.part > 0 && m.partIn === m.part;
+    expect.soft(m.inView, `${what}: whole systems in view`).toBeGreaterThanOrEqual(what.endsWith('|take') && !whole ? Math.min(2, m.systems) : 1);
+    // (under the largest size the lines are as wide as their box: never a narrow block in the middle)
+    if (m.gap < 19.5) expect.soft(m.share, `${what}: the lines fill the box's width`).toBeGreaterThanOrEqual(0.93);
   }
 }
 
-for (const vp of SIZES)
-  for (const it of ITEMS)
+/** A low laptop screen and a large one: a drill and a reading take (the pieces run at every size). */
+const MORE_SIZES = [
+  { w: 1280, h: 720 },
+  { w: 1536, h: 864 },
+];
+const MORE = ['scale-ht-1oct', 'reading-ht'];
+for (const vp of [...SIZES, ...MORE_SIZES])
+  for (const it of MORE_SIZES.includes(vp) ? ITEMS.filter((x) => MORE.includes(x.name)) : ITEMS)
     test(`${it.name} ${vp.w}x${vp.h}: the score fills the room`, async ({ page }) => {
       const wide = vp.w >= 1024;
       await page.setViewportSize({ width: vp.w, height: vp.h });
-      await openTake(page, it);
-      const what = `${it.name}|${vp.w}|${LANG}`;
-      if (SHOT) await page.screenshot({ path: `${SHOT}/${it.name}-${vp.w}-${LANG}-ready.png` });
+      await openTake(page, it, LANG);
+      const what = `${it.name}|${vp.w}x${vp.h}|${LANG}`;
+      if (SHOT) await page.screenshot({ path: `${SHOT}/${it.name}-${vp.w}x${vp.h}-${LANG}-ready.png` });
       check(await wideScore(page), `${what}|ready`, wide, it);
       const play = page.locator('[data-drill-play]').first();
       if (await play.isVisible().catch(() => false)) {
         await play.click();
         await page.waitForTimeout(2600);
-        if (SHOT) await page.screenshot({ path: `${SHOT}/${it.name}-${vp.w}-${LANG}-take.png` });
+        if (SHOT) await page.screenshot({ path: `${SHOT}/${it.name}-${vp.w}x${vp.h}-${LANG}-take.png` });
         check(await wideScore(page), `${what}|take`, wide, it);
         // the review: the take stopped, one taken for the learner, its marks on the score
         const stop = page.locator('[data-drill-stop]').first();
@@ -131,34 +108,58 @@ for (const vp of SIZES)
         const rev = page.locator('.take-staff[data-review="1"]').first();
         if (await rev.waitFor({ timeout: 25_000 }).then(() => true, () => false)) {
           await page.waitForTimeout(900);
-          if (SHOT) await page.screenshot({ path: `${SHOT}/${it.name}-${vp.w}-${LANG}-review.png` });
+          if (SHOT) await page.screenshot({ path: `${SHOT}/${it.name}-${vp.w}x${vp.h}-${LANG}-review.png` });
           check(await wideScore(page), `${what}|review`, wide, { ...it, gap: 8, review: true });
         }
       }
     });
 
-for (const vp of SIZES)
-  test(`piece coach ${vp.w}x${vp.h}: the score fills the room`, async ({ page }) => {
-    const wide = vp.w >= 1024;
-    await page.setViewportSize({ width: vp.w, height: vp.h });
-    await stubMidi(page);
-    await seedLearner(page, LANG);
-    const [id] = await preparePieces(page, LANG, ['minuet-g-anh114']);
-    // (its session opens on the day's plan: Start)
-    await page.goto(`/?lang=${LANG}#/repertoire/score/${encodeURIComponent(id)}`);
-    await page.reload();
-    await page.locator('[data-piece-practice], [data-sf-start]').first().waitFor({ timeout: 90_000 });
-    if (!(await page.locator('[data-piece-practice]').count())) await page.locator('[data-sf-start]').first().click();
-    await expect(page.locator('[data-piece-practice]')).toBeVisible({ timeout: 60_000 });
-    const what = `piece-minuet|${vp.w}|${LANG}`;
-    await page.waitForTimeout(800);
-    if (SHOT) await page.screenshot({ path: `${SHOT}/piece-minuet-${vp.w}-${LANG}-ready.png` });
-    check(await wideScore(page), `${what}|ready`, wide, {});
-    await page.locator('[data-drill-play]').first().click();
-    await page.waitForTimeout(2600);
-    if (SHOT) await page.screenshot({ path: `${SHOT}/piece-minuet-${vp.w}-${LANG}-take.png` });
-    check(await wideScore(page), `${what}|take`, wide, {});
-  });
+// Owner 2026-12-22 (Czerny op. 599 no. 89 on his laptop: "bars 1–4", three of them in view, the bottom of the screen empty):
+// the whole part being played is in view where it fits at the floor, the lines fill the box's width, and lines that leave
+// room stand in its middle. `fits`: the part fits one screen at the floor on every wide size.
+const PIECES: { name: string; lib: string; part?: [number, number]; fits: boolean }[] = [
+  { name: 'czerny-599-89-1', lib: 'czerny-599-89', part: [0, 3], fits: true },
+  { name: 'czerny-599-89-9', lib: 'czerny-599-89', part: [8, 11], fits: true },
+  { name: 'clementi-36-1', lib: 'clementi-36-1-i', fits: false },
+  { name: 'minuet', lib: 'minuet-g-anh114', fits: true },
+];
+const PIECE_SIZES = [...SIZES, ...MORE_SIZES];
+for (const vp of PIECE_SIZES)
+  for (const pc of PIECES)
+    test(`piece coach ${pc.name} ${vp.w}x${vp.h}: the part in view, the width used`, async ({ page }) => {
+      const wide = vp.w >= 1024;
+      await page.setViewportSize({ width: vp.w, height: vp.h });
+      await stubMidi(page);
+      await seedLearner(page, LANG);
+      const [id] = await preparePieces(page, LANG, [pc.lib], pc.part ? { part: pc.part } : {});
+      // (its session opens on the day's plan: Start)
+      await page.goto(`/?lang=${LANG}#/repertoire/score/${encodeURIComponent(id)}`);
+      await page.reload();
+      await page.locator('[data-piece-practice], [data-sf-start]').first().waitFor({ timeout: 90_000 });
+      if (!(await page.locator('[data-piece-practice]').count())) await page.locator('[data-sf-start]').first().click();
+      await expect(page.locator('[data-piece-practice]')).toBeVisible({ timeout: 60_000 });
+      const what = `piece-${pc.name}|${vp.w}x${vp.h}|${LANG}`;
+      const shot = (n: string) => (SHOT ? page.screenshot({ path: `${SHOT}/piece-${pc.name}-${vp.w}x${vp.h}-${LANG}-${n}.png` }) : null);
+      const look = async (n: string) => {
+        const m = await wideScore(page);
+        await shot(n);
+        check(m, `${what}|${n}`, wide, { gap: pc.fits ? 10 : 9 });
+        if (!wide || REPORT) return m;
+        if (pc.fits) expect.soft(m.partIn, `${what}|${n}: the whole part in view`).toBe(m.part);
+        expect.soft(m.part, `${what}|${n}: the part is known`).toBeGreaterThan(0);
+        expect.soft(Math.abs(m.over - m.under), `${what}|${n}: in the middle of its room`).toBeLessThanOrEqual(3);
+        return m;
+      };
+      await page.waitForTimeout(1500);
+      const a = await look('ready');
+      await page.locator('[data-drill-play]').first().click();
+      await page.waitForTimeout(2600);
+      const b = await look('take');
+      await page.locator('[data-piece-pause]').first().click().catch(() => {});
+      await page.waitForTimeout(700);
+      const c = await look('paused');
+      if (wide && !REPORT) expect.soft([b.gap, c.gap], `${what}: one size before, during and paused`).toEqual([a.gap, a.gap]);
+    });
 
 for (const vp of SIZES)
   test(`level-test probes ${vp.w}x${vp.h}: the score fills the room`, async ({ page }) => {

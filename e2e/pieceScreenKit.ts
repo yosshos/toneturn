@@ -43,9 +43,9 @@ export async function seedLearner(page: Page, lang: 'en' | 'he', extra: Record<s
  * tempo ladder runs). `owner`: the Minuet gets the owner's plan of 2026-12-09 (tests/fixtures/minuetRun-2026-12-09.json).
  * Returns the stored piece ids, in the order given.
  */
-export async function preparePieces(page: Page, lang: 'en' | 'he', libIds: string[], o: { owner?: boolean } = {}): Promise<string[]> {
+export async function preparePieces(page: Page, lang: 'en' | 'he', libIds: string[], o: { owner?: boolean; /** Only this part of the plan is left (bars from–to, 0-based): the session plays it. */ part?: [number, number] } = {}): Promise<string[]> {
   return page.evaluate(
-    async ({ lang, libIds, owner }) => {
+    async ({ lang, libIds, owner, part }) => {
       const imp = (x: string): Promise<any> => import(/* @vite-ignore */ x); // eslint-disable-line @typescript-eslint/no-explicit-any
       const lib = await imp('/src/content/classicalLibrary.ts');
       const Pieces = await imp('/src/ui/Pieces.tsx');
@@ -61,12 +61,18 @@ export async function preparePieces(page: Page, lang: 'en' | 'he', libIds: strin
           const { sections: _s, phraseEnds: _p, ...p0 } = coach.initPlan(sp.piece, { target: fix.target }, new Date().toISOString().slice(0, 10));
           sp.plan = { ...p0, chunks: fix.chunks.map((c: object) => ({ ...c, recent: [] })), order: [...fix.order], cursor: 'j0-47', trouble: fix.trouble, warm: [], log: [...fix.log], totalUps: fix.totalUps, troubleQueue: [] };
         }
+        if (part) {
+          const fit = sp.plan.chunks.filter((c: { from: number; to: number }) => c.from === part[0] && c.to === part[1]);
+          // (a stretch the plan does not name: its first part, stretched)
+          const only = fit.length ? fit.slice(0, 1) : [{ ...sp.plan.chunks[0], from: part[0], to: part[1] }];
+          sp.plan = { ...sp.plan, chunks: only.map((c: object) => ({ ...c, status: 'open' })), order: only.map((c: { id: string }) => c.id) };
+        }
         sp.flow = { ...sp.flow, met: true, chunks: Object.fromEntries(sp.plan.chunks.map((c: { id: string }) => [c.id, { probe: 1, hands: false, R: 9, L: 9, rubato: 9 }])) };
       }
       await store.savePieces(ps);
       return ids;
     },
-    { lang, libIds, owner: !!o.owner },
+    { lang, libIds, owner: !!o.owner, part: o.part },
   );
 }
 

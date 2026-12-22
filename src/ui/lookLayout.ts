@@ -26,6 +26,8 @@ export interface LookPlan {
   /** Whole lines in view (= lines when the whole passage fits). */
   shown: number;
   paged: boolean;
+  /** A take: drawing units a bar (its music's own, or wider: the line fills the box). */
+  bar?: number;
 }
 
 /** `sysU`: one system's height in drawing units (its pitch, measured on the drawing). */
@@ -67,16 +69,22 @@ export function lookLayout(o: { bars: number; unitsPerBar: number; sysU: number;
 
 // ---------------------------------------------------------------- a take on a wide screen
 
-/** Readable at arm's length (px between staff lines): a layout that reaches it is as good as a bigger one, so past it the
- *  whole passage in view, then more bars in view, win. */
+/** Readable at arm's length (px between staff lines): a layout that reaches it is as good as a bigger one, so past it more
+ *  of the music in view wins. */
 export const TAKE_COMFY_GAP = 14;
 /** The largest (px): a staff of 80 px. */
 export const TAKE_CAP_GAP = 20;
+/** The whole part being played in view beats a bigger staff, down to this gap (px; owner 2026-12-22: "bars 1–4", three in view). */
+export const TAKE_PART_GAP = 10;
 /** Under this (px) two systems of a grand staff do not share the room: the one being played is drawn larger. */
 export const TAKE_FLOOR_GAP = 9;
+/** Bars a line, at most; and where only the height limits the size (the line has width to spare). */
 export const TAKE_MAX_K = 4;
+export const TAKE_WIDE_K = 6;
 /** The row under the score that says which lines are in view (px). */
 export const PAGE_ROW = 20;
+/** At the largest size a short line is drawn wider than its music needs, up to this much, then stands in the middle. */
+const CAP_STRETCH = 1.6;
 
 /** Drawing units a bar needs for its busiest bar (`onsets`): the heads, their signs and finger numbers apart. */
 export const takeBarUnits = (onsets: number): number => Math.max(120, 28 + onsets * (onsets > 12 ? 22 : onsets > 8 ? 25 : 28));
@@ -86,59 +94,108 @@ export const takeBarNeeds = (min: number): number => (min > 0 ? Math.ceil(min * 
 /** Drawing units of a system's clef, key signature and time signature. */
 export const takeHeadUnits = (fifths: number): number => 96 + 11 * Math.abs(fifths);
 
+export interface TakeRoom {
+  bars: number;
+  barU: number;
+  headU: number;
+  /** One system's height in drawing units at k bars a line. */
+  sysU: (k: number) => number;
+  boxW: number;
+  boxH: number;
+  /** The bars being played now (indexes into `bars`): the part of a piece. Absent: all of them (a drill). */
+  part?: { from: number; to: number };
+  /** While the take runs: the next system is always in view (before it, the first system alone may be the bigger page). */
+  next?: boolean;
+  /** Every line in view while the take runs, whatever the size (a lead sheet that turns its own pages). */
+  whole?: boolean;
+  /** The lines as already drawn (a take running): only the size may still settle, the music is not set again. */
+  keep?: { k: number; bar: number };
+  /** The height of the row that says which lines are in view, where the screen has one. */
+  pageRow?: number;
+}
+
 /**
- * A take's systems on a wide screen: as large as the room allows with the next system in view (whole systems only), and
- * the whole passage where that stays readable. `sysU(k)`: one system's height in drawing units at k bars a line.
+ * A take's systems on a wide screen, whole systems only:
+ *   1. the whole part being played in view, as large as that allows (down to TAKE_PART_GAP);
+ *   2. a part too long for that: as large as the room allows with the next line in view;
+ *   3. the lines fill the box's width wherever the height is what limits the size.
  */
-export function takeLayout(o: { /** The bars a line already drawn (a take running): only the size may still settle, the music is not set again. */ keepK?: number; bars: number; barU: number; headU: number; sysU: (k: number) => number; boxW: number; boxH: number; /** While the take runs: the next system is always in view (before it, the first system alone may be the bigger page). */ next?: boolean; /** Every line in view while the take runs, whatever the size (a lead sheet that turns its own pages). */ whole?: boolean }): LookPlan {
+export function takeLayout(o: TakeRoom): LookPlan {
   const n = Math.max(1, o.bars);
+  const at = (i: number) => Math.max(0, Math.min(n - 1, i));
+  const p0 = at(o.part?.from ?? 0);
+  const p1 = Math.max(p0, at(o.part?.to ?? n - 1));
+  const partBars = p1 - p0 + 1;
+  /** The lines the part stands on, k bars a line. */
+  const partLines = (k: number) => Math.floor(p1 / k) - Math.floor(p0 / k) + 1;
   const cap = TAKE_CAP_GAP / GAP_U;
   const comfy = TAKE_COMFY_GAP / GAP_U;
   const floor = TAKE_FLOOR_GAP / GAP_U;
-  const plan = (k: number, rows: number): LookPlan => {
+  const barU = o.keep?.bar ?? o.barU;
+  const pageRow = o.pageRow ?? PAGE_ROW;
+  const plan = (k: number, rows: number): LookPlan & { tall: boolean } => {
     const lines = Math.ceil(n / k);
-    const W = o.headU + k * o.barU;
-    const h = o.boxH - (rows < lines ? PAGE_ROW : 0);
-    const scale = Math.max(0.3, Math.min(o.boxW / W, h / (rows * o.sysU(k)), cap));
+    const byW = o.boxW / (o.headU + k * barU);
+    const h = o.boxH - (rows < lines ? pageRow : 0);
+    const byH = h / (rows * o.sysU(k));
+    const scale = Math.max(0.3, Math.min(byW, byH, cap));
     const shown = Math.max(rows, Math.min(lines, Math.floor(h / (scale * o.sysU(k)) + 1e-6)));
-    return { k, scale, w: Math.floor(W * scale), lines, shown, paged: shown < lines };
+    return { k, scale, w: 0, lines, shown, paged: shown < lines, tall: byH <= byW };
   };
-  // the size up to a readable one, and a little for how much of the passage is in view (the eye reads ahead): the whole of it
-  // is worth a quarter; a single bar in view at a time is no way to read
-  const worth = (p: LookPlan): number => {
-    const seen = Math.min(n, p.shown * p.k);
-    return Math.min(p.scale, comfy) * (0.75 + (0.25 * seen) / n) * (seen < 2 && n > 1 ? 0.8 : 1);
+  /** The line as wide as the box: always where the height limits the size; at the cap up to CAP_STRETCH. */
+  const fill = ({ tall: _t, ...p }: LookPlan & { tall: boolean }): LookPlan => {
+    let bar = barU;
+    if (!o.keep) {
+      const free = (o.boxW / p.scale - o.headU) / p.k;
+      const most = p.scale >= cap - 1e-6 ? Math.min(free, barU * CAP_STRETCH) : free;
+      bar = Math.max(barU, Math.floor(most / 4) * 4);
+    }
+    return { ...p, bar, w: Math.floor(Math.min(o.boxW, (o.headU + p.k * bar) * p.scale)) };
   };
-  const better = (a: LookPlan, b: LookPlan): boolean => {
-    const d = worth(a) - worth(b);
-    if (Math.abs(d) > 1e-3) return d > 0;
-    // (the whole passage in view, both readable: fewer lines — the eye turns back less, and the page before a take is the
-    // take's page)
-    if (!a.paged && a.lines !== b.lines && Math.min(a.scale, b.scale) >= comfy) return a.lines < b.lines;
-    return a.scale > b.scale + 1e-6;
-  };
-  const pick = (rowsOf: (lines: number) => number[]): LookPlan => {
-    let best: LookPlan | null = null;
-    for (let k = 1; k <= Math.min(n, TAKE_MAX_K); k++) {
-      if (o.keepK && k !== Math.min(n, o.keepK)) continue;
+  /** Every layout with at least `rows(k)` lines in view, up to six. */
+  const all = (rows: (k: number, lines: number) => number) => {
+    const out: (LookPlan & { tall: boolean })[] = [];
+    for (let k = 1; k <= Math.min(n, TAKE_WIDE_K); k++) {
+      if (o.keep && k !== Math.min(n, o.keep.k)) continue;
       const lines = Math.ceil(n / k);
-      for (const r of rowsOf(lines)) {
+      for (let r = Math.min(lines, rows(k, lines)); r <= Math.max(Math.min(lines, 6), Math.min(lines, rows(k, lines))); r++) {
         const p = plan(k, r);
-        if (!best || better(p, best)) best = p;
+        // (five and six bars a line only where they cost no size: the height is the limit)
+        if (k <= TAKE_MAX_K || p.tall || o.keep) out.push(p);
       }
     }
-    return best!;
+    return out;
   };
-  // (every count of rows, from the fewest that may be in view to the whole passage)
-  const from = (least: number) => pick((lines) => Array.from({ length: Math.max(1, Math.min(lines, 6) - least + 1) }, (_, i) => Math.min(lines, i + least)));
+  const best = (xs: (LookPlan & { tall: boolean })[], better: (a: LookPlan, b: LookPlan) => boolean) => xs.reduce<(LookPlan & { tall: boolean }) | null>((b, p) => (!b || better(p, b) ? p : b), null);
+  // the size up to a readable one, and a little for how much of the part is in view (the eye reads ahead); a single bar in
+  // view at a time is no way to read
+  const worth = (p: LookPlan): number => {
+    const seen = Math.min(partBars, p.shown * p.k);
+    return Math.min(p.scale, comfy) * (0.75 + (0.25 * seen) / partBars) * (seen < 2 && partBars > 1 ? 0.8 : 1);
+  };
+  // (the whole part is in view in both: a line turn inside it costs a tenth of the size — four bars on one line read as one)
+  const partWorth = (p: LookPlan): number => Math.min(p.scale, comfy) * Math.max(0.5, 1 - 0.1 * (partLines(p.k) - 1));
+  const by = (value: (p: LookPlan) => number) => (a: LookPlan, b: LookPlan): boolean => {
+    const d = value(a) - value(b);
+    if (Math.abs(d) > 1e-3) return d > 0;
+    // (everything in view, both readable: fewer lines — the eye turns back less, and the page before a take is the take's page)
+    if (!a.paged && !b.paged && a.lines !== b.lines && Math.min(a.scale, b.scale) >= comfy) return a.lines < b.lines;
+    // (the same size: what comes after the part in view too)
+    const more = Math.min(n, a.shown * a.k) - Math.min(n, b.shown * b.k);
+    if (more && Math.min(a.scale, comfy) >= Math.min(b.scale, comfy) - 1e-3) return more > 0;
+    return a.scale > b.scale + 1e-6;
+  };
+  const from = (least: number) => best(all((_, lines) => Math.min(lines, least)), by(worth))!;
   if (o.whole) {
-    const all = pick((lines) => [lines]);
+    const page = best(all((_, lines) => lines), by(worth))!;
     // (before the take, a page crowded with the rules: its first lines, legible, rather than all of them tiny)
-    return all.scale >= floor || o.next ? all : from(1);
+    return fill(page.scale >= floor || o.next ? page : from(1));
   }
-  if (!o.next) return from(1);
+  const part = best(all((k) => partLines(k)).filter((p) => p.scale >= TAKE_PART_GAP / GAP_U - 1e-6), by(partWorth));
+  if (part) return fill(part);
+  if (!o.next) return fill(from(1));
   const two = from(2);
-  if (two.scale >= floor) return two;
+  if (two.scale >= floor) return fill(two);
   const one = from(1);
-  return one.scale > two.scale * 1.15 ? one : two;
+  return fill(one.scale > two.scale * 1.15 ? one : two);
 }

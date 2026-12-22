@@ -145,6 +145,7 @@ export function TakeStaff({ drill: drill0, result, live, beat = -1, upTo, cue = 
       <div
         className="take-staff"
         data-take-staff="1"
+        data-mid={plan ? '1' : undefined}
         data-review={result ? 1 : undefined}
         data-take-page={paged ? `${from}-${to}` : undefined}
         data-now-beat={playing ? beat.toFixed(3) : undefined}

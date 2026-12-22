@@ -3,6 +3,7 @@
 // and a callback for tapping a bar. Drawn with VexFlow (already in the app); the layout comes from engine/piece/layout.
 
 import { createContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { flushSync } from 'react-dom';
 import type { Piece } from '../engine/piece/score';
 import { compoundBar, layoutPiece, VF_DUR, type LayoutBar, type LayoutEv } from '../engine/piece/layout';
 import { spellIn } from '../engine/aids';
@@ -167,46 +168,89 @@ export function LineScore({ line, lang, fill = false, labels, marks, now, timeSi
  * systems — bars a line, size, whole lines in view — are takeLayout's, on the height a system takes as drawn. Null: a phone
  * or a tablet, a card, a sung staff (each as before).
  */
-function useTakePlan(o: { on: boolean; box: { current: HTMLDivElement | null }; whole: boolean; /** The take plays (a free-time take has no take frame). */ running: boolean; bars: number; barU: number; fifths: number; /** The drawing's identity: a new one (another piece, finger numbers shown or gone) is measured anew. */ id: object }): { plan: LookPlan | null; /** A bar's drawing units: the guess, or what the music as drawn needs. */ barU: number; drawn: (k: number, u: number, minBar: number) => void } {
+function useTakePlan(o: {
+  on: boolean;
+  box: { current: HTMLDivElement | null };
+  whole: boolean;
+  /** The take plays (a free-time take has no take frame). */
+  running: boolean;
+  bars: number;
+  /** The bars being played now (indexes into `bars`): absent = all of them. */
+  part?: { from: number; to: number };
+  barU: number;
+  fifths: number;
+  /** The music drawn, by its content (its notes, finger numbers, staves): what was measured of it is remembered. */
+  id: string;
+}): {
+  plan: LookPlan | null;
+  /** The spacing of the drawings of this music so far (a sheet written as it is played keeps its staves where they are). */
+  fit: () => TightFit | undefined;
+  /** What a drawing measured (its lines, their height, the least room of a bar): the layout that follows from it, at once. */
+  measured: (k: number, bar: number, h: number, minBar: number, fit?: TightFit) => LookPlan | null;
+  /** The drawing that stands: its lines are kept while the take frame is up. */
+  settled: (p: LookPlan) => void;
+} {
   const room = usePageRoom(o.box, o.on, o.whole ? 0 : 0.4, o.id);
-  // a system's height as drawn, by bars a line (the music's own ledger lines, marks and finger numbers)
-  const seen = useRef<{ id: object | null; u: Map<number, number>; last: number; bar: number }>({ id: null, u: new Map(), last: 0, bar: 0 });
-  if (seen.current.id !== o.id) seen.current = { id: o.id, u: new Map(), last: 0, bar: 0 };
-  const barU = Math.max(o.barU, seen.current.bar);
-  const [tick, setTick] = useState(0);
-  // (while a take plays, the bars a line it was first drawn with stay: a measured height never sets the music again mid-take)
-  const held = useRef<{ id: object; w: number; k: number } | null>(null);
-  const roomRef = useRef(room);
-  roomRef.current = room;
-  const plan = useMemo(() => {
+  const [, setTick] = useState(0);
+  // The take frame is up (a take, and in the piece coach the ready screen, Pause and the review too): its lines stay as they
+  // are drawn — other music, another part of the piece or another width sets them again, nothing else does.
+  const key = room?.taking ? `${o.id}|${o.part ? `${o.part.from}-${o.part.to}` : ''}|${Math.round(room.w)}` : '';
+  const held = useRef<{ key: string; keep: { k: number; bar: number } | null }>({ key: '', keep: null });
+  if (held.current.key !== key) held.current = { key, keep: null };
+  const m = measuresOf(o.id);
+  const layOut = (): LookPlan | null => {
     if (!o.on || !room) return null;
-    if (!room.taking || held.current?.id !== o.id || Math.abs(held.current.w - room.w) > 1) held.current = null;
-    const { u, last } = seen.current;
-    return takeLayout({ bars: o.bars, barU, headU: takeHeadUnits(o.fifths), sysU: (k) => u.get(k) ?? (last || 120), boxW: room.w, boxH: room.h, next: room.taking || o.running, whole: o.whole, ...(held.current ? { keepK: held.current.k } : {}) });
-  }, [o.on, room, o.bars, barU, o.fifths, o.id, o.whole, o.running, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+    const { u, last, bar } = m;
+    const keep = held.current.keep;
+    return takeLayout({ bars: o.bars, barU: Math.max(o.barU, bar), headU: takeHeadUnits(o.fifths), sysU: (k) => u.get(k) ?? (last || 120), boxW: room.w, boxH: room.h, next: room.taking || o.running, whole: o.whole, ...(o.part ? { part: o.part } : {}), ...(room.pageRow !== undefined ? { pageRow: room.pageRow } : {}), ...(keep ? { keep } : {}) });
+  };
   return {
-    plan,
-    barU,
-    drawn: (k, h, minBar) => {
-      const r = roomRef.current;
-      if (r?.taking && !held.current && o.id) held.current = { id: o.id, w: r.w, k };
-      const s = seen.current;
+    plan: layOut(),
+    fit: () => m.fit,
+    measured: (k, bar, h, minBar, fit) => {
       const need = takeBarNeeds(minBar);
-      if (need > Math.max(o.barU, s.bar) + 1) {
-        // (drawn too narrow: these heights are of a crowded drawing — set again with the room the music needs)
-        s.bar = need;
-        s.u.clear();
-        held.current = null;
-        return setTick((x) => x + 1);
-      }
-      const was = s.u.get(k) ?? 0;
+      m.bar = Math.max(m.bar, need);
+      if (fit) m.fit = { above: Math.max(fit.above, m.fit?.above ?? 0), apart: Math.max(fit.apart, m.fit?.apart ?? 0), below: Math.max(fit.below, m.fit?.below ?? 0) };
+      // (drawn too narrow: this height is of a crowded drawing — set again with the room the music needs)
+      if (need > bar + 1) held.current.keep = null;
       // (the tallest page of the piece sets the size, so the pages of a review keep one size)
-      if (!(h > was + 1)) return;
-      s.u.set(k, h);
-      s.last = h;
+      else if (h > (m.u.get(k) ?? 0) + 1) {
+        m.u.set(k, h);
+        m.last = h;
+      }
+      return layOut();
+    },
+    settled: (p) => {
+      if (held.current.key && !held.current.keep) held.current.keep = { k: p.k, bar: p.bar ?? o.barU };
       setTick((x) => x + 1);
     },
   };
+}
+
+/** What the drawings of a piece of music measured: a system's height by bars a line (its own ledger lines, marks and finger
+ *  numbers), the room its fullest bar needs. Remembered by the music, so the next take of an item is drawn once, at its size. */
+interface Measures { u: Map<number, number>; last: number; bar: number; fit?: TightFit }
+const MEASURES = new Map<string, Measures>();
+const measuresOf = (id: string): Measures => {
+  const m = MEASURES.get(id) ?? { u: new Map(), last: 0, bar: 0 };
+  MEASURES.delete(id);
+  MEASURES.set(id, m);
+  if (MEASURES.size > 80) MEASURES.delete(MEASURES.keys().next().value as string);
+  return m;
+};
+/** Drawings of one layout search, at most (each pass is measured before anything is painted). */
+const PASSES = 5;
+
+/** The same piece handed over again as a new object (a session's next take, a host that builds it at every beat) is the same
+ *  piece: nothing is drawn again. */
+function useSamePiece(p: Piece): { piece: Piece; sig: string } {
+  const was = useRef<{ given: Piece; piece: Piece; sig: string } | null>(null);
+  const w = was.current;
+  if (w && (w.given === p || w.piece === p)) return w;
+  const sig = JSON.stringify([p.notes, p.bars, p.fifths, p.chords, p.ornaments, p.sharps, p.pedal, p.layout]);
+  const next = w && w.sig === sig ? { ...w, given: p } : { given: p, piece: p, sig };
+  was.current = next;
+  return next;
 }
 
 /** The chart layout: cursorBeat → the strip and its underline (by the bars' real lengths), rangeFrom/To → the loop,
@@ -295,6 +339,8 @@ function StaffScore({
   units: unitsProp,
   fitNext = false,
   pageOf,
+  part,
+  writing = false,
   onPlan,
   repeats,
   lang = 'en',
@@ -419,6 +465,10 @@ function StaffScore({
   units?: number;
   /** Owner 2026-12-04 (the piece coach): keep the system being played and the whole next one in view (narrower drawing). */
   fitNext?: boolean | /** A wide screen only: every line of the page in view (a lead sheet that turns its own pages). */ 'whole';
+  /** A sheet written as it is played (an improvisation): one sheet for the whole take — its lines and its size are set once. */
+  writing?: boolean;
+  /** A piece: the bars being played now (its own bar indexes) — a wide screen keeps all of them in view where it can. */
+  part?: { from: number; to: number };
   /** Bars of the whole item when `from`..`to` is one page of it (a review): every page keeps the whole item's size. */
   pageOf?: number;
   /** A wide screen's systems (takeLayout), told whenever they change (null: this screen has none) — the host pages by them. */
@@ -471,23 +521,27 @@ function StaffScore({
   // owner 2026-12-22: a take on a wide screen fills its room (useTakePlan), its high and low stretches written without
   // piles of ledger lines (8va, a clef change)
   const wideOn = useWide() && !!fitNext && !sung && look !== 'card';
-  const piece = useMemo(() => (wideOn && !perc && !staffClef ? relieveLedgers(pieceIn) : pieceIn), [pieceIn, wideOn, !!perc, staffClef]);
+  const { piece: pieceSame, sig: pieceSig } = useSamePiece(pieceIn);
+  const piece = useMemo(() => (wideOn && !perc && !staffClef ? relieveLedgers(pieceSame) : pieceSame), [pieceSame, wideOn, !!perc, staffClef]);
   const layout = useMemo(() => layoutPiece(piece), [piece]);
   const last = Math.min(layout.length - 1, to ?? layout.length - 1);
   const bars = layout.slice(from, last + 1);
   const ref = useRef<HTMLDivElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const barGuess = useMemo(() => takeBarUnits(Math.max(1, ...layout.map(barOnsets))), [layout]);
-  const drawing = useMemo(() => ({}), [piece, labelKey, roomKey]);
   const cardRoom = usePageRoom(wrap, useWide() && fill && look === 'card');
   /** The pitch of the systems the box last snapped to (px). */
   const pitchRef = useRef(0);
-  const { plan, barU, drawn: noteDrawn } = useTakePlan({ on: wideOn, box: wrap, whole: fitNext === 'whole', running: fadeAhead, bars: pageOf ?? last - from + 1, barU: barGuess, fifths: perc ? 0 : piece.fifths, id: drawing });
-  const smallFig = !!plan && plan.scale * LABEL_WIDE_U.big >= 20;
+  // (the played heads' room after a take is the same music: it never changes the lines. A sheet written as it is played is one
+  // sheet from its first bar to its last: its form, with room kept for eighths)
+  const music = `${writing ? `w${piece.fifths}|${piece.bars.length}|${from}` : pieceSig}|${labelKey}|${grand}|${staffClef}|${perc}|${chordRow}|${octaveClef}`;
+  const { plan, fit: fitSoFar, measured, settled } = useTakePlan({ on: wideOn, box: wrap, whole: fitNext === 'whole', running: fadeAhead, bars: pageOf ?? last - from + 1, ...(part ? { part: { from: part.from - from, to: part.to - from } } : {}), barU: writing ? Math.max(barGuess, takeBarUnits(8)) : barGuess, fifths: perc ? 0 : piece.fifths, id: music });
+  const smallOf = (p: LookPlan | null) => !!p && p.scale * LABEL_WIDE_U.big >= 20;
+  const smallFig = smallOf(plan);
   const planKey = plan ? `${plan.k}|${plan.lines}|${plan.shown}` : '';
   useEffect(() => onPlan?.(plan), [planKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // the geometry belongs to the piece it was measured on: a new piece with more bars must not read the old one's
-  const [drawn, setDrawn] = useState<{ geo: ScoreGeometry; piece: Piece; /** Drawn again for the played heads' room only: the same passage, the scroll stays. */ roomOnly?: boolean } | null>(null);
+  const [drawn, setDrawn] = useState<{ geo: ScoreGeometry; piece: Piece; /** The played heads it left room for. */ room: string; /** Drawn again for the played heads' room only: the same passage, the scroll stays. */ roomOnly?: boolean } | null>(null);
   const drawSig = useRef('');
   const drawnRef = useRef<typeof drawn>(null);
   const roomSeen = useRef<ScoreGeometry | null>(null);
@@ -497,7 +551,8 @@ function StaffScore({
   // its heads at 9 px or more (one bar when its bars are busy; COURSE-FEEDBACK-UI follow-up).
   const auto = useMemo(() => (barsPerLine === undefined ? systemsFor(layout.slice(from, last + 1), grand) : null), [barsPerLine, layout, from, last, grand]);
   const perLine = plan?.k ?? barsPerLine ?? auto?.perLine ?? 4;
-  const units = plan ? Math.round(takeHeadUnits(perc ? 0 : piece.fifths) / plan.k + barU) : (unitsProp ?? auto?.units);
+  const unitsOf = (p: LookPlan) => Math.round(takeHeadUnits(perc ? 0 : piece.fifths) / p.k + (p.bar ?? barGuess));
+  const units = plan ? unitsOf(plan) : (unitsProp ?? auto?.units);
   const markKey = marks ? [...marks.entries()].map(([k, v]) => `${k}${v}`).join(',') : '';
   // owner 2026-12-12: the performance marks this score shows, for the "Marks" legend by it (not on a sung staff)
   const perfKinds = useMemo(() => (sung ? [] : piecePerfKinds(piece, from, last)), [piece, from, last, !!sung]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -508,20 +563,41 @@ function StaffScore({
       .then((VF) => {
         const el = ref.current;
         if (cancelled || !el) return;
-        el.innerHTML = '';
-        const geo = drawScore(VF, el, piece, bars, perLine, octaveClef, units, repeats ? from : null, { timeSig, grand, clef: staffClef, labels, perc, chordRow, room, ...(wideOn ? { tight: true, headroom: (overlay ? 12 : 0) + (room ? 10 : 0), labelU: smallFig ? LABEL_WIDE_U.small : LABEL_WIDE_U.big } : {}) });
-        if (wideOn) noteDrawn(perLine, geo.height / Math.max(1, Math.ceil(bars.length / perLine)), geo.minBar ?? 0);
+        const sigOf = (k: number, u: number | undefined, small: boolean) => `${from}|${last}|${k}|${octaveClef}|${u ?? ''}|${repeats ?? ''}|${timeSig}|${grand}|${staffClef}|${look}|${labelKey}|${perc ? 1 : 0}|${chordRow ? 1 : 0}|${wideOn ? 1 : 0}|${small ? 1 : 0}`;
+        // (what stands on the screen is this very drawing: the layout search below already drew it)
+        const stands = drawnRef.current;
+        if (stands && stands.piece === piece && stands.room === roomKey && drawSig.current === sigOf(perLine, units, smallFig) && el.firstChild) return;
+        let p = plan;
+        let k = perLine;
+        let u = units;
+        let geo: ScoreGeometry;
+        // Owner 2026-12-22 (0.261.0: every new take flashed through four or five sizes): the layout follows from the music as
+        // drawn — it is searched here, before anything is painted, and what is painted is its end.
+        for (let pass = 1; ; pass++) {
+          el.innerHTML = '';
+          geo = drawScore(VF, el, piece, bars, k, octaveClef, u, repeats ? from : null, { timeSig, grand, clef: staffClef, labels, perc, chordRow, room, ...(wideOn ? { tight: true, headroom: (overlay ? 12 : 0) + (room || holdRoom !== undefined ? 10 : 0), labelU: smallOf(p) ? LABEL_WIDE_U.small : LABEL_WIDE_U.big, ...(writing ? { atLeast: { ...WRITING, ...fitSoFar() } } : {}) } : {}) });
+          if (!wideOn || !p) break;
+          const next = measured(k, p.bar ?? barGuess, geo.height / Math.max(1, Math.ceil(bars.length / k)), geo.minBar ?? 0, writing ? geo.fit : undefined);
+          if (!next || pass >= PASSES || (next.k === k && unitsOf(next) === u && smallOf(next) === smallOf(p))) break;
+          p = next;
+          k = next.k;
+          u = unitsOf(next);
+        }
         // a card's line: the box cropped to the drawn music as the line staff cropped it (staffBox: the plain box, grown to
         // hold a far ledger note), so the heads keep their size under the screen's height cap (no overlay reads this box)
         if (look === 'card') cropCard(el.querySelector('svg'), geo, grand);
         // a later run that draws clears the text fallback of an earlier failed one
         setFailed(false);
-        const sig = `${from}|${last}|${perLine}|${octaveClef}|${units ?? ''}|${repeats ?? ''}|${timeSig}|${grand}|${staffClef}|${look}|${labelKey}|${perc ? 1 : 0}|${chordRow ? 1 : 0}|${wideOn ? 1 : 0}|${smallFig ? 1 : 0}`;
+        const sig = sigOf(k, u, smallOf(p));
         const roomOnly = drawSig.current === sig && !!drawnRef.current && drawnRef.current.piece === piece;
         drawSig.current = sig;
-        const d = { geo, piece, ...(roomOnly ? { roomOnly: true } : {}) };
+        const d = { geo, piece, room: roomKey, ...(roomOnly ? { roomOnly: true } : {}) };
         drawnRef.current = d;
-        setDrawn(d);
+        // (a wide screen: the drawing, its width and its place in one frame)
+        if (wideOn && p) {
+          const at = p;
+          flushSync(() => (settled(at), setDrawn(d)));
+        } else setDrawn(d);
         onStatus?.('drawn');
       })
       .catch(() => {
@@ -546,7 +622,7 @@ function StaffScore({
   // coordinator 2026-12-22 (level test walk): a box that can't hold every system shows WHOLE systems only — never half a
   // staff at its foot — and says which lines are in view ("Lines 1–2 of 3"); scrolling moves a whole line
   const [page, setPage] = useState<{ first: number; n: number; total: number; pitch: number } | null>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const box = wrap.current;
     // a card's line under the screen's height cap (LineScore): the drawing narrows to the width the cap leaves, so it is
     // never letterboxed inside a wider box — the cursor and the missed / played heads are placed on the box's width
@@ -581,6 +657,8 @@ function StaffScore({
       // (nothing of the system under the last whole one: its bar number stands on its very top)
       box.style.maxHeight = `${Math.ceil(n * P + (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0)) + (n < total ? -8 : 1)}px`;
       box.style.minHeight = '0';
+      // (in a take frame as tall as the screen the lines stand in the middle of the room the controls leave)
+      box.style.marginBlock = 'auto';
       const first = () => Math.min(total - n, Math.max(0, Math.round(box.scrollTop / P)));
       setPage(n < total ? { first: first(), n, total, pitch: P } : null);
       // coordinator 2026-12-22: whole systems only, wherever the scroll stops — a new size, a follow cut short by the take's
@@ -607,6 +685,7 @@ function StaffScore({
         box.removeEventListener('scroll', onScroll);
         box.style.maxHeight = '';
         box.style.minHeight = '';
+        box.style.marginBlock = '';
       };
     }
     // only where asked (the piece coach), never the sung staff (it sizes its own staff from SPACE_PX)
@@ -921,7 +1000,7 @@ function StaffScore({
 
   return (
     <>
-    <div className={`score-view${hideNotes ? ' hide-notes' : ''}${sung ? ' sung' : ''}${look === 'card' ? ` score-card${grand ? ' grand' : ''}` : ''}`} ref={wrap} data-score="1" data-hide-notes={hideNotes ? '1' : undefined} data-perc={perc ? '1' : undefined} data-fill={cardRoom ? '1' : undefined}>
+    <div className={`score-view${hideNotes ? ' hide-notes' : ''}${sung ? ' sung' : ''}${look === 'card' ? ` score-card${grand ? ' grand' : ''}` : ''}`} ref={wrap} data-score="1" data-mid={plan ? '1' : undefined} data-part={part && plan ? `${part.from}-${part.to}` : undefined} data-hide-notes={hideNotes ? '1' : undefined} data-perc={perc ? '1' : undefined} data-fill={cardRoom ? '1' : undefined}>
       <div className="score-inner" style={fitW ? { width: fitW, marginInline: 'auto' } : undefined} data-score-fit={fitW ?? undefined}>
         {geo && sung && <SungLayer geo={geo} bars={bars} piece={piece} sung={sung} marks={marks} />}
         <div ref={ref} />
@@ -1470,6 +1549,8 @@ export function ottRoomOf(drawn: readonly { li: number; top: number; bottom: num
 /** A tight score's spacing (drawing units): the first line of a system's top staff under the system's top, the bass staff's
  *  first line under the treble's, and the room under the last staff. */
 export type TightFit = { above: number; apart: number; below: number };
+/** A sheet written as it is played: room for the lines over and under the staff a melody will need, from the first beat. */
+const WRITING: TightFit = { above: 34, apart: 0, below: 34 };
 /** A finger number's size in a wide screen's take (drawing units): 15 px or more at every size a take is drawn at — bigger
  *  against the heads where the score is small. */
 const LABEL_WIDE_U = { big: 16, small: 13 };
@@ -1675,7 +1756,7 @@ function scrollBox(box: HTMLElement, top: number, instant = false) {
   scrollAnim.set(box, requestAnimationFrame(step));
 }
 
-function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, octaveClef = false, units?: number, signsFrom: number | null = null, opts: { timeSig?: boolean; grand?: boolean; clef?: Clef2; labels?: ReadonlyMap<number, string>; perc?: PercLook; ottRoom?: OttRoom; /** Write `piece.chords` over the top staff (a lead sheet). */ chordRow?: boolean; /** Piece notes a played head is drawn beside (PlayedHeads): room on their right. */ room?: ReadonlySet<number>; /** A wide screen's take: the staves and the systems stand as far apart as the music drawn needs — no less (nothing of one touches the other), no more (the room goes to the size). `true` measures a first drawing. */ tight?: true | TightFit; /** Room over each system's ink for the overlay's own row (the lead sheet's bar numbers) and for a played head over it. */ headroom?: number; /** The labels' size under the heads (drawing units; absent: VexFlow's own). */ labelU?: number } = {}): ScoreGeometry {
+function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, octaveClef = false, units?: number, signsFrom: number | null = null, opts: { timeSig?: boolean; grand?: boolean; clef?: Clef2; labels?: ReadonlyMap<number, string>; perc?: PercLook; ottRoom?: OttRoom; /** Write `piece.chords` over the top staff (a lead sheet). */ chordRow?: boolean; /** Piece notes a played head is drawn beside (PlayedHeads): room on their right. */ room?: ReadonlySet<number>; /** A wide screen's take: the staves and the systems stand as far apart as the music drawn needs — no less (nothing of one touches the other), no more (the room goes to the size). `true` measures a first drawing. */ tight?: true | TightFit; /** …and no less than this (a sheet written as it is played). */ atLeast?: TightFit; /** Room over each system's ink for the overlay's own row (the lead sheet's bar numbers) and for a played head over it. */ headroom?: number; /** The labels' size under the heads (drawing units; absent: VexFlow's own). */ labelU?: number } = {}): ScoreGeometry {
   const roomed = new Set<object>();
   // a wide take's finger numbers as drawn, and each hand's beams (clearLabels)
   const labelled: { ann: InstanceType<VF['Annotation']>; li: number; hand: 'R' | 'L' }[] = [];
@@ -1706,7 +1787,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
   const renderer = new VF.Renderer(el, VF.Renderer.Backends.SVG);
   renderer.resize(W, H);
   const ctx = renderer.getContext();
-  const geo: ScoreGeometry = { bars: [], width: W, height: H, ...(tight ? { topLine, ...(hasL ? { staffGap } : {}) } : {}) };
+  const geo: ScoreGeometry = { bars: [], width: W, height: H, ...(tight ? { topLine, fit: tight, ...(hasL ? { staffGap } : {}) } : {}) };
   // a tight score: what each hand drew in each system (its first drawing's spacing, tightOf; its finger numbers' place)
   const inked: { li: number; hand: 'R' | 'L'; el: Element }[] = [];
   const ink = (li: number, hand: 'R' | 'L', draw: () => void) => {
@@ -2118,7 +2199,9 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
   // missing room added where it is missing; nothing else moves.
   // a wide screen's take: drawn again with the staves and the systems as far apart as the first drawing's ink needs
   if (measuring) {
-    const fit = tightOf(inked, (li, h) => staveY(li) + 40 + (h === 'L' ? staffGap : 0), hasL, signsFrom !== null, opts.headroom);
+    const own = tightOf(inked, (li, h) => staveY(li) + 40 + (h === 'L' ? staffGap : 0), hasL, signsFrom !== null, opts.headroom);
+    const min = opts.atLeast;
+    const fit = own && min ? { above: Math.max(own.above, min.above), apart: Math.max(own.apart, min.apart), below: Math.max(own.below, min.below) } : own;
     if (fit) {
       el.innerHTML = '';
       return drawScore(VF, el, piece, bars, perLine, octaveClef, units, signsFrom, { ...opts, tight: fit });

@@ -14,6 +14,14 @@ export type WideScore = {
   /** Heads and accidentals standing on a barline; heads of one hand running into the next onset's. */
   onBarline: number;
   runInto: number;
+  /** The bars of the part being played, and how many of them are whole in view (a piece). */
+  part: number;
+  partIn: number;
+  /** The drawing's share of the box's inner width. */
+  share: number;
+  /** The room left over the box's top and under its bottom, to the line above and the controls below (px). */
+  over: number;
+  under: number;
   /** Which marks clash (for a failure's message). */
   clashes: string[];
   /** Systems drawn, systems whole in view, staves of a system cut by the box's edge. */
@@ -38,7 +46,7 @@ export const wideScore = (page: Page, root = 'body'): Promise<WideScore> =>
     const host = document.querySelector(root) ?? document.body;
     const vis = (e: Element) => e.getClientRects().length > 0;
     const box = [...host.querySelectorAll<HTMLElement>('.score-view[data-score]')].find(vis) ?? null;
-    const out = { gap: 0, staff: 0, head: 0, finger: 0, fingerOnHead: 0, staffClash: 0, onBarline: 0, runInto: 0, clashes: [] as string[], systems: 0, inView: 0, cut: 0, boxW: 0, boxH: 0, scrollY: 0, scrollX: 0, keysH: 0, chord: 0, play: false };
+    const out = { gap: 0, staff: 0, head: 0, finger: 0, fingerOnHead: 0, staffClash: 0, onBarline: 0, runInto: 0, part: 0, partIn: 0, share: 0, over: 0, under: 0, clashes: [] as string[], systems: 0, inView: 0, cut: 0, boxW: 0, boxH: 0, scrollY: 0, scrollX: 0, keysH: 0, chord: 0, play: false };
     const se = document.scrollingElement!;
     out.scrollY = se.scrollHeight - innerHeight;
     out.scrollX = se.scrollWidth - innerWidth;
@@ -57,6 +65,23 @@ export const wideScore = (page: Page, root = 'body'): Promise<WideScore> =>
     out.boxW = Math.round(b.width);
     out.boxH = Math.round(b.height);
     const s = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+    const bcs = getComputedStyle(box);
+    out.share = Math.round((100 * svg.getBoundingClientRect().width) / (box.clientWidth - parseFloat(bcs.paddingLeft) - parseFloat(bcs.paddingRight))) / 100;
+    const [pf, pt] = (box.dataset.part ?? '').split('-').map(Number);
+    if (box.dataset.part)
+      for (let i = pf; i <= pt; i++) {
+        const r = box.querySelector(`[data-score-bar="${i}"]`)?.getBoundingClientRect();
+        out.part++;
+        if (r && r.top >= b.top - 3 && r.bottom <= b.bottom + 3 && r.left >= b.left - 2 && r.right <= b.right + 2) out.partIn++;
+      }
+    // (the box as laid out against the box at the top of its room: what is over it; the rest of its column is under it)
+    const mb = box.style.marginBlock;
+    const mid = box.getBoundingClientRect();
+    box.style.marginBlock = '0 auto';
+    out.over = Math.round(mid.top - box.getBoundingClientRect().top);
+    box.style.marginBlock = 'auto 0';
+    out.under = Math.round(box.getBoundingClientRect().top - mid.top);
+    box.style.marginBlock = mb;
     out.gap = Math.round(s * 100) / 10;
     out.staff = Math.round(s * 40);
     const rect = (e: Element): R => e.getBoundingClientRect();
