@@ -5,6 +5,7 @@
 // learned"). The engine is engine/piece/pieceVariants.ts; nothing here judges or tiers.
 
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
+import { AreaSubName } from './AxisName';
 import { TitleText } from './BidiText';
 import { Icon } from './icons';
 import { DrillTake } from './DrillTake';
@@ -104,7 +105,7 @@ function Credits({ o, lang }: { o: Pick<VariantOffer, 'credits'>; lang: Lang }) 
       {xs.map((x, i) => (
         <Fragment key={x.sub}>
           {i > 0 ? (lang === 'he' ? ' ו־' : ' and ') : null}
-          <bdi>{x.area}</bdi> · <bdi>{x.sub}</bdi>
+          <AreaSubName area={x.area} sub={x.sub} />
         </Fragment>
       ))}
     </>

@@ -39,6 +39,12 @@ for (const lang of ['en', 'he'] as const)
         console.log(`[learned] ${lang} ${w}x${h} next=${next} offer=${offer} ${JSON.stringify({ ...s, text: undefined })}`);
         // owner 2026-12-22: 390 high lists two picks; a short screen one, and none while the variant offer (the coach's next step) shows
         expect(await page.locator('.pv-offer').count(), 'the variant offer card is there when asked for').toBe(offer === '1' ? 1 : 0);
+        // "Time · Subdivision": the area left of its sub-area in Hebrew too (the right-to-left line swapped the two names)
+        if (offer === '1') {
+          const xs = await page.locator('.pv-offer-small bdi').evaluateAll((els) => els.map((e) => { const b = e.getBoundingClientRect(); return { x: b.left, y: Math.round(b.top) }; }));
+          expect(xs.length).toBeGreaterThanOrEqual(2);
+          if (xs[0].y === xs[1].y) expect(xs[0].x, 'area before sub-area').toBeLessThan(xs[1].x);
+        }
         expect(s.picks, 'picks listed at once').toBe(h < 700 ? (offer === '1' ? 0 : 1) : 2);
         expect(s.card, 'the credit card is shown').not.toBeNull();
         expect(s.card!.top).toBeGreaterThanOrEqual(0);
