@@ -9,6 +9,7 @@ Counts: 67 canonical, 22 draft, 30 partly superseded, 5 superseded, 5 historical
 ## Who owns what
 
 - **Levels, the skill scale, effort and XP, the Path as a level ladder, retired words and the leftover guards:** SPEC-PROGRESS-MODEL (XP amounts, the take formula and the bonus table: SPEC-XP once approved).
+- **Engine unification (one path per concern) and its work list:** docs/AUDIT-UNIFY-FINAL.md (2026-12-22), enforced by tests/unifyGuard.test.ts; supersedes AUDIT-UNIFY-2026-12-06.
 - **Badges and the records strip:** SPEC-BADGES.
 - **Shared progress mechanisms and the server progress functions:** SPEC-TEACHER-VIEW §4.2–§4.3.
 - **Social server functions (friends, league, week XP, class board, feed, practised_on):** SPEC-SOCIAL v2.6.
