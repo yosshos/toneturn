@@ -925,3 +925,10 @@
     max-height: max(220px, calc(100dvh - 560px));
   }
 }
+/* a score box that holds only some of its lines says which (ScoreView: whole systems only, coordinator 2026-12-22) */
+:root:root .score-page {
+  margin: var(--space-1) 0 0;
+  text-align: center;
+  font: 500 0.72rem/1.2 var(--font);
+  color: var(--ink-soft);
+}

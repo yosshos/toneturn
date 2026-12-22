@@ -54,6 +54,38 @@ export function echoRounds(d: Drill): EchoRound[] {
   return out;
 }
 
+/** Show notes on a call-and-response item (coordinator 2026-12-22): only the notes to be played, round after round —
+ *  the key lead-in and the listening bars are not drawn as bars of rests. Each round's answer keeps its own rhythm and
+ *  starts on the bar after the previous answer; the item's listen part goes (nothing is heard in this view). */
+const ANSWER_LINE = new WeakMap<Drill, Drill>();
+export function answerLine(d: Drill): Drill {
+  const hit = ANSWER_LINE.get(d);
+  if (hit) return hit;
+  const v = answerLineOf(d);
+  ANSWER_LINE.set(d, v);
+  return v;
+}
+
+function answerLineOf(d: Drill): Drill {
+  const w = d.listen?.windows ?? [];
+  if (!w.length || !d.notes.length) return d;
+  const M = d.meter || 4;
+  const out: ExpNote[] = [];
+  let at = 0;
+  w.forEach(([, b], r) => {
+    const next = w[r + 1]?.[0] ?? Infinity;
+    const ans = d.notes.filter((n) => n.beat >= b - 1e-6 && n.beat < next - 1e-6);
+    if (!ans.length) return;
+    const lo = Math.floor(Math.min(...ans.map((n) => n.beat)) / M + 1e-6) * M;
+    const hi = Math.max(...ans.map((n) => n.beat + n.dur));
+    for (const n of ans) out.push({ ...n, beat: n.beat - lo + at });
+    at += Math.max(M, Math.ceil((hi - lo) / M - 1e-6) * M);
+  });
+  if (!out.length) return d;
+  const { listen: _l, ...rest } = d;
+  return { ...rest, notes: out, beats: at };
+}
+
 /** Every answer onset of the item (the groups the free grader expects), in all rounds. */
 export const echoGroups = (d: Drill): number => echoRounds(d).reduce((s, r) => s + r.groups, 0);
 

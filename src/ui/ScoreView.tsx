@@ -483,6 +483,9 @@ function StaffScore({
   // drawing a little narrower (smaller) where the box is too low for two systems at full width. The follow scroll puts
   // the system being played at the top, so the next one is always read ahead; the finished line is what scrolls away.
   const [fitW, setFitW] = useState<number | null>(null);
+  // coordinator 2026-12-22 (level test walk): a box that can't hold every system shows WHOLE systems only — never half a
+  // staff at its foot — and says which lines are in view ("Lines 1–2 of 3"); scrolling moves a whole line
+  const [page, setPage] = useState<{ first: number; n: number; total: number; pitch: number } | null>(null);
   useEffect(() => {
     const box = wrap.current;
     // a card's line under the screen's height cap (LineScore): the drawing narrows to the width the cap leaves, so it is
@@ -508,6 +511,8 @@ function StaffScore({
     const s0 = geo.bars.find((g) => g.sys === 0);
     const s1 = geo.bars.find((g) => g.sys === 1);
     const fit = () => {
+      // (the whole-systems snap below is this box's own inline cap: measured without it, so it never ratchets down)
+      box.style.maxHeight = '';
       const mh = parseFloat(getComputedStyle(box).maxHeight);
       // (a box sized by its column — the piece take on a phone, flex with no max-height — is as high as it is drawn)
       const availH = Number.isFinite(mh) ? mh : box.clientHeight > 0 ? box.clientHeight : window.innerHeight * 0.46;
@@ -562,15 +567,32 @@ function StaffScore({
         // owner 2026-12-22 (level test): two systems as drawn — a take that holds this much always shows the next line
         // before it is reached (the follow scroll puts the cursor's system at the top)
         if (px > 0 && s0 && s1) box.style.setProperty('--sys2-h', `${Math.ceil(px + (s1.y0 - s0.y0) * k)}px`);
+        // whole systems only: the box's room (as its own layout gives it) holds n whole systems; its height snaps to them
+        const total = new Set(geo.bars.map((g) => g.sys)).size;
+        const P = s0 && s1 ? (s1.y0 - s0.y0) * k : 0;
+        const H = box.clientHeight;
+        if (P > 0 && px > 0 && total > 1 && box.scrollHeight > H + 2 && px <= H) {
+          const n = Math.max(1, Math.min(total, 1 + Math.floor((H - px) / P)));
+          const hs = Math.ceil(px + (n - 1) * P);
+          if (hs < H - 1) box.style.maxHeight = `${hs}px`;
+          setPage((x) => (x && x.n === n && x.total === total && Math.abs(x.pitch - P) < 0.5 ? x : { first: Math.round(box.scrollTop / P), n, total, pitch: P }));
+        } else setPage(null);
       }
     };
     fit();
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
     ro?.observe(box);
+    // (the column it sits in: a brief folding or a chip leaving gives the box room it can't see while capped)
+    const col = box.closest('.drill-run') ?? box.parentElement;
+    if (col) ro?.observe(col);
     window.addEventListener('resize', fit);
+    const onScroll = () => setPage((x) => (x ? { ...x, first: Math.min(x.total - x.n, Math.max(0, Math.round(box.scrollTop / x.pitch))) } : x));
+    box.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       ro?.disconnect();
       window.removeEventListener('resize', fit);
+      box.removeEventListener('scroll', onScroll);
+      box.style.maxHeight = '';
     };
   }, [geo, fitNext, !!sung, look]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -841,6 +863,14 @@ function StaffScore({
       </div>
       {failed && <p className="staff-fallback">{piece.title}</p>}
     </div>
+    {page && page.n < page.total ? (
+      <p className="score-page" data-score-page={`${page.first + 1}-${page.first + page.n}/${page.total}`}>
+        {lang === 'he' ? 'שורות ' : 'Lines '}
+        <bdi>{page.n > 1 ? `${page.first + 1}–${page.first + page.n}` : `${page.first + 1}`}</bdi>
+        {lang === 'he' ? ' מתוך ' : ' of '}
+        {page.total}
+      </p>
+    ) : null}
     {(marksShown || toolsAlways) && !hideNotes && !sung && (look !== 'card' || toolsAlways) ? (
       <div className={`score-clear-row${marksShown ? '' : ' is-idle'}`} data-score-tools={toolsAlways ? '1' : undefined}>
         {toolsExtra}
