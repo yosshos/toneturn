@@ -105,7 +105,7 @@ export interface LhCompProfile {
   mixFrom: number;
   /** The stage-form voicings (§3.2: a modal stage's, the quick studies' written line), each with its name and tier rung
    *  (null: the stage's own level). */
-  forms: Readonly<Record<string, { name: T2; tierOf: string | null; /** The take part it plays (its credit, §4). */ part?: TakePart }>>;
+  forms: Readonly<Record<string, { name: T2; tierOf: string | null; /** The take part it plays (its credit, §4). */ part?: TakePart; /** A written line with rhythms of its own: no rhythm is named beside it. */ ownRhythm?: true }>>;
   /** The sub-areas' names (the Why line). */
   subName: Readonly<Record<string, T2>>;
   /** The area whose level chooses the rung (the Why line: "your Solo piano level"). */
@@ -263,7 +263,7 @@ export const lhStepName = (id: string, profile: LhCompProfile): T2 => {
  *  their own. */
 export const lhStepRhythm = (lh: { v: string; r: LhRhythmRung }, profile: LhCompProfile): T2 | null => {
   const kind = rungOf(profile, lh.v)?.kind;
-  return kind === 'line' || kind === 'line4' || profile.forms[lh.v]?.part === 'bass' ? null : RHYTHM_NAME[lh.r];
+  return kind === 'line' || kind === 'line4' || profile.forms[lh.v]?.ownRhythm ? null : RHYTHM_NAME[lh.r];
 };
 
 /** The served rung as the brief names it (stageMeasure StageGoal.lh's shape). */
@@ -426,7 +426,7 @@ export const PIANO_LH: LhCompProfile = {
   mixFrom: 3,
   forms: {
     quartal: { name: T('quartal voicings', 'קוורטות'), tierOf: 'V4', part: 'chord' },
-    bassline: { name: T('the written bass line', 'קו הבס הכתוב'), tierOf: null, part: 'bass' },
+    bassline: { name: T('the written bass line', 'קו הבס הכתוב'), tierOf: null, part: 'bass', ownRhythm: true },
   },
   subName: { lhharmony: T('LH harmony', 'הרמוניה ביד שמאל'), bass: T('Bass', 'בס') },
   areaName: T('Solo piano', 'סולו פסנתר'),
