@@ -1,4 +1,5 @@
-// Dev-only (#/dev/improvfold?lang=he|en&v=brief|how|picker|result): SPEC-IMPROV-FOLD for screenshots — a stage take's
+// Dev-only (#/dev/improvfold?lang=he|en&v=brief|how|picker|result|lh-area|lh-sheet|lh-all; the lh- ones are SPEC-LH-COMP-AXIS
+// B4's Drills row and steps sheet for a learner at LH harmony 4: rootless counted, the 3rd on top 1 of 2 sessions): SPEC-IMPROV-FOLD for screenshots — a stage take's
 // rules (the rule that counts, the extra rules, Choose), the how lines with a rule's example, the rule picker, and a
 // ladder chart take's verdict with the round tally, on the real components and styles.
 // SPEC-LH-COMP-AXIS B1 (&lh=level|frontier|stage|mic): the brief's Left hand line for a learner at LH harmony / Bass 4 with
@@ -12,7 +13,8 @@ import type { Drill, DrillSpec } from '../../engine/drills/types';
 import { ChartRuleResult, StageRulesBrief, type LickLearn, type LickOpt, type RulePick } from '../StageRules';
 import { lickById, lickDrill, LICKS } from '../../engine/licks';
 import { lhCompTake } from '../../engine/improv/stageGen';
-import type { TakeMetrics } from '../../engine/drills/types';
+import type { ItemState, TakeMetrics } from '../../engine/drills/types';
+import { LhCompSteps } from '../LhCompSteps';
 
 const stage = (code: string): Drill => {
   const i = STAGES.findIndex((s) => s.code === code);
@@ -45,6 +47,19 @@ export function ImprovFoldGallery() {
   const takes = take === 'clean' ? [fake([])] : take === 'miss' ? [fake(bad)] : take === 'later' ? [fake(bad), fake(bad)] : undefined;
   const learn: LickLearn = { cal: { offsetMs: 0 } as never, drillOf: (id) => { const l = lickById(id); return l ? lickDrill(l, 0, 'piano') : null; }, onTake: () => {} };
   const known = q.get('known');
+  if (v.startsWith('lh-')) {
+    const e = (day: number, rung: string) => ({ at: `2026-12-${day}T10:00:00.000Z`, bpm: 112, chord: true as const, rung });
+    const items = { demo: { itemId: 'demo', partLog: [e(18, 'V4'), e(19, 'V4'), e(20, 'V5')] } as unknown as ItemState };
+    return (
+      <div dir={lang === 'he' ? 'rtl' : 'ltr'} lang={lang} className="drills">
+        <main className="drills-screen c2-drills" data-shot={v}>
+          <div className="drill-families">
+            <LhCompSteps items={items} learner={{ level: () => 4, known: () => true }} stageLevel={4} lang={lang} onPractise={() => {}} start={{ sheet: v !== 'lh-area', all: v === 'lh-all' }} />
+          </div>
+        </main>
+      </div>
+    );
+  }
   return (
     <div dir={lang === 'he' ? 'rtl' : 'ltr'} lang={lang} className="drills">
       {v !== 'result' && (

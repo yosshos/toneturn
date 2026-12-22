@@ -55,6 +55,8 @@ export interface LhRungDef {
   teaches: readonly string[];
   kind: LhRungKind;
   name: T2;
+  /** The step's short name where room is one line (the take header, the result heading, the steps sheet); absent: `name`. */
+  short?: T2;
 }
 /** One chord of the take (beats; root pitch class and intervals; the lead sheet's symbol). */
 export interface LhSpan {
@@ -252,6 +254,18 @@ export function lhRungCredit(profile: LhCompProfile, id: string, fallback: numbe
   return { part: f.part, tier: t ?? fallback };
 }
 
+/** §6 (B4): the step's short name, the one place every short line reads it (a form has one name). */
+export const lhStepName = (id: string, profile: LhCompProfile): T2 => {
+  const r = rungOf(profile, id);
+  return r ? (r.short ?? r.name) : (profile.forms[id]?.name ?? { en: id, he: id });
+};
+/** The rhythm a short line names beside the step (§2.2): none for a walking rung or a written bass line, which carry
+ *  their own. */
+export const lhStepRhythm = (lh: { v: string; r: LhRhythmRung }, profile: LhCompProfile): T2 | null => {
+  const kind = rungOf(profile, lh.v)?.kind;
+  return kind === 'line' || kind === 'line4' || profile.forms[lh.v]?.part === 'bass' ? null : RHYTHM_NAME[lh.r];
+};
+
 /** The served rung as the brief names it (stageMeasure StageGoal.lh's shape). */
 export interface LhServed {
   v: string;
@@ -400,11 +414,11 @@ export const PIANO_LH: LhCompProfile = {
     { id: 'V1', level: 1, sub: 'bass', part: 'bass', teaches: ['k-lh-19'], kind: 'written', name: T('root and 5th', 'שורש וקווינטה') },
     { id: 'V2', level: 2, sub: 'lhharmony', part: 'chord', teaches: ['k-lh-4'], kind: 'written', name: T('root and 7th', 'שורש וספטימה') },
     { id: 'V3', level: 3, sub: 'lhharmony', part: 'chord', teaches: ['k-lh-3', 'k-lh-4', 'k-lh-5'], kind: 'written', name: T('shells', 'שלדים') },
-    { id: 'V4', level: 4, sub: 'lhharmony', part: 'chord', teaches: ['voicings-18'], kind: 'written', name: T('rootless A/B', 'בלי שורש A/B') },
-    { id: 'V5', level: 5, sub: 'lhharmony', part: 'chord', teaches: ['k-lh-6'], kind: 'written', name: T('shells with the 3rd on top', 'שלדים עם הטרצה למעלה') },
+    { id: 'V4', level: 4, sub: 'lhharmony', part: 'chord', teaches: ['voicings-18'], kind: 'written', name: T('rootless A/B', 'בלי שורש A/B'), short: T('rootless', 'בלי שורש') },
+    { id: 'V5', level: 5, sub: 'lhharmony', part: 'chord', teaches: ['k-lh-6'], kind: 'written', name: T('shells with the 3rd on top', 'שלדים עם הטרצה למעלה'), short: T('shells, 3rd on top', 'שלדים, טרצה למעלה') },
     { id: 'W1', level: 6, sub: 'bass', part: 'bass', teaches: ['k-lh-19'], kind: 'line', name: T('bass in 2', 'בס בשניים') },
     { id: 'W2', level: 7, sub: 'bass', part: 'bass', teaches: ['accomp-8'], kind: 'line4', name: T('walking bass', 'קו בס הולך') },
-    { id: 'M', level: 8, sub: 'lhharmony', part: null, teaches: [], kind: 'mixed', name: T('mixed, a new one each chorus', 'מעורב, אחר בכל סבב') },
+    { id: 'M', level: 8, sub: 'lhharmony', part: null, teaches: [], kind: 'mixed', name: T('mixed, a new one each chorus', 'מעורב, אחר בכל סבב'), short: T('mixed', 'מעורב') },
   ],
   rhythms: ['R0', 'R0', 'R0', 'R1', 'R1', 'R2', 'R3', 'R3', 'R4'],
   rhythmSub: 'lhharmony',

@@ -879,8 +879,6 @@ html[data-motion='reduced'] .hw-wrong { animation: none; opacity: 0.9; }
 :root:root:root .tx-v::before, :root:root:root .tx-v > i { content: ''; display: block; width: 14px; height: 9px; border-radius: var(--radius-xs); border: 1.5px solid var(--ink-soft); background: var(--card); }
 :root:root:root .tx-cell .tx-o { position: absolute; top: 3px; inset-inline-end: 3px; }
 :root:root:root .tx-cell .tx-d { position: absolute; bottom: 3px; inset-inline-start: 3px; }
-:root:root:root .tx-mapleg { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); font-size: var(--fs-xs); color: var(--ink-dim); }
-:root:root:root .tx-mapleg > span { display: inline-flex; align-items: center; gap: var(--space-1); }
 :root:root:root .tx-mk { flex: none; vertical-align: middle; }
 :root:root:root .tx-counts { display: flex; gap: var(--space-2); }
 :root:root:root .tx-n { flex: 1; display: flex; flex-direction: column; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--bg-2); }
@@ -918,5 +916,28 @@ html[data-motion='reduced'] .hw-wrong { animation: none; opacity: 0.9; }
 /* the phone: the kit's one-line legend (both hands' marks and the bar map's), from the start edge as the mockup's list */
 :root:root:root .tx-wrap .k-legend-1 { justify-content: flex-start; gap: var(--space-2) var(--space-5); }
 :root:root:root .tx-twin { display: inline-flex; align-items: center; gap: var(--space-1); }
+/* the desk's legend card (SPEC-LH-COMP-AXIS B4): each group's title beside its marks, one mark a line */
+:root:root:root .tx-wrap [data-tx-legend-card] .k-legend { display: grid; grid-template-columns: 6em 1fr; align-items: center; }
+:root:root:root .tx-wrap [data-tx-legend-card] .k-legend-t { grid-column: 1; grid-row: 1; margin: 0; }
+:root:root:root .tx-wrap [data-tx-legend-card] .k-legend-i { grid-column: 2; }
+/* SPEC-LH-COMP-AXIS B4: the take's left hand in the lead sheet header (a gap under Pause), the result's left-hand heading
+   line and its one credit row with a mark per session */
+:root:root:root .tx-h-lh { align-items: center; flex-wrap: wrap; row-gap: var(--space-1); }
+:root:root:root .tx-h-lh > span:first-child { flex: none; }
+:root:root:root .tx-lhhint { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; }
+:root:root:root .tx-lhhint .k-pill { padding: 0 var(--space-4); }
+:root:root:root .tx-live > .tx-card:has(> .tx-h-lh) { margin-top: var(--space-4); }
+:root:root:root .tx-hand-l { gap: var(--space-2); }
+:root:root:root .tx-hand-l .tx-step { font-weight: var(--fw-regular); }
+:root:root:root .tx-credit > span:first-child { flex: 1; min-width: 0; }
+:root:root:root .tx-credit-1 { white-space: nowrap; }
+:root:root:root .tx-sess { display: inline-flex; align-items: center; gap: var(--space-2); flex: none; font-size: var(--fs-xs); color: var(--ink-soft); }
+:root:root:root .tx-seg { display: inline-flex; gap: var(--space-1); }
+:root:root:root .tx-seg > i { width: 14px; height: 4px; border-radius: var(--radius-pill); background: var(--c2-acc); opacity: 0.25; }
+:root:root:root .tx-seg > i.on { opacity: 1; }
+/* SPEC-LH-COMP-AXIS B4: the comping ladder's steps sheet */
+:root:root:root .lhc-all .k-row-tx b { font-weight: var(--fw-semibold); }
+:root:root:root .lhc-legend { justify-content: flex-start; margin: var(--space-4) var(--space-1) 0; }
+:root:root:root .lhc-legend .xc-mk { width: 11px; height: 11px; }
 
 :root:root:root .tx-wrap > .tx-open-note { order: -1; }

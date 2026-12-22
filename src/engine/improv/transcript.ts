@@ -12,7 +12,7 @@
 //   • The left hand: voicings (most of its onsets are 2+ notes) are graded per voicing — fits when every note is by the
 //     rules, else the wrong notes are named; a left hand of single notes (a bass line) is graded note by note. Under a
 //     right-hand line the left hand is accompaniment (SPEC-IMPROV-FOLD §14.3): never in the line's counts or red bars; its
-//     own grade is improv/lhAccomp.ts (the credit line, `txCredit`).
+//     own grade is improv/lhAccomp.ts (the result's credit row, alsoEvidence.ts lhTakeResult).
 //   • Why lines: for each red note, the bar, the note, the chord and what the rules wanted; that it is fine jazz in general
 //     is the "Why?" detail only (`elsewhere`), never a colour.
 // DISPLAY ONLY: no grade reads this (the frozen measure and pass rules are unchanged). Pure.
@@ -23,7 +23,6 @@ import { spellIn } from '../aids';
 import { pcsAbove } from '../chordPcs';
 import { poolKindOf, type CapturedNote, type PoolKind, type StageGoal } from './stageMeasure';
 import { scaleName } from './stageGen';
-import type { LhAccomp } from './lhAccomp';
 import { graceTargets } from './graces';
 import { detectKeyChords } from '../encore/detect';
 import { fifthsOf } from '../piece/fromChart';
@@ -488,26 +487,6 @@ export function transcriptOf(g: StageGoal, notes: readonly CapturedNote[], o: { 
     pool,
   };
 }
-
-/** SPEC-IMPROV-FOLD §14.4: what a take with both hands counted for — the left hand counted (`twoHand`: a harder
- *  improvisation take and a solo-piano take), or the free left hand's accompaniment grade when it did not. Null: one hand. */
-export interface TxCredit {
-  ok: boolean;
-  acc?: LhAccomp;
-}
-export function txCredit(m: { twoHand?: true; lhAcc?: LhAccomp; parts?: Partial<Record<'bass' | 'chord', boolean>> }): TxCredit | null {
-  if (m.twoHand) return { ok: true };
-  if (m.lhAcc) return { ok: false, acc: m.lhAcc };
-  if (m.parts && Object.keys(m.parts).length) return { ok: false };
-  return null;
-}
-
-/**
- * Owner 2026-12-20: a take with both hands — a right-hand line over left-hand voicings — counts as a harder improvisation
- * take and as a solo-piano take (the screen's one line says so). A left hand of single notes is accompaniment graded
- * note by note; it is a two-hand take too.
- */
-export const twoHandTake = (t: Pick<Transcript, 'lh' | 'counts' | 'piece'>): boolean => t.lh !== 'none' && t.piece.notes.some((n) => n.hand === 'R');
 
 /** The bars a selection covers as beats of the take's clock (for Encore: from the first bar's first beat to the last bar's end). */
 export const selectionBeats = (sel: [number, number], meter: number): { from: number; to: number } => ({ from: (Math.min(sel[0], sel[1]) - 1) * meter, to: Math.max(sel[0], sel[1]) * meter });

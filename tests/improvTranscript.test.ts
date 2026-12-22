@@ -16,7 +16,7 @@ import '../src/engine/topics';
 import { generate } from '../src/engine/drills/generate';
 import { STAGES } from '../src/engine/improv/stageLadder';
 import { capturedNotes, classifyNotes, inferHands, type StageGoal } from '../src/engine/improv/stageMeasure';
-import { openGoal, quantiseLine, transcriptOf, twoHandTake, selectionBeats } from '../src/engine/improv/transcript';
+import { openGoal, quantiseLine, transcriptOf, selectionBeats } from '../src/engine/improv/transcript';
 import { parseChart } from '../src/engine/charts';
 import { encoreSend, encoreSrcOf, homeOf, withKeys } from '../src/engine/improv/sendToEncore';
 import type { Drill, DrillSpec, PlayedNote } from '../src/engine/drills/types';
@@ -182,10 +182,6 @@ describe('two hands', () => {
     expect(t.voicings).toEqual([]);
     expect(t.counts.notes).toBe(rh.length);
   });
-  it('the credit line: a two-hand take is named (harder take + solo-piano take); a right-hand line alone is not', () => {
-    expect(twoHandTake(transcriptOf(g0, classifyNotes(g0, all), { ...T, mode: 'graded' }))).toBe(true);
-    expect(twoHandTake(transcriptOf(g0, classifyNotes(g0, rh), { ...T, mode: 'graded' }))).toBe(false);
-  });
 });
 
 describe('Select bars → Send to Encore', () => {
@@ -284,10 +280,10 @@ describe('what the screens claim is true', () => {
     const { DEVICE_SETTINGS } = await import('../src/storage/progress');
     expect(DEVICE_SETTINGS).toContain('txColoursLive');
   });
-  it('the two-hand line claims the credit only when the engine gave it (txCredit ok: twoHand)', () => {
+  it('the left-hand row claims only what the engine counted: the old two-hand note is gone', () => {
     const src = readFileSync(join(__dirname, '../src/ui/ImprovTranscript.tsx'), 'utf8');
-    expect(src).toMatch(/credit\.ok \? tx\('both', lang\)/);
-    expect(src.match(/solo-piano take/g)?.length).toBe(1);
+    expect(src).not.toMatch(/solo-piano take|harder improvisation|data-tx-credit|bothWritten|txCredit/);
+    expect(src).toMatch(/lhRes\?\.credit && <CreditRow/);
     expect(src).not.toMatch(/tap for why/);
   });
 });

@@ -124,16 +124,30 @@ export function lhPartsOf(drill: Pick<Drill, 'notes'>): Partial<Record<TakePart,
   return { ...(p.bass.length ? { bass: true as const } : {}), ...(p.chord.length ? { chord: true as const } : {}) };
 }
 
+/** Was a written note played in its window (by onset, pitch and hand: the per-note results may hold copies of it). */
+function playedOk(per: readonly NoteResult[]): (n: ExpNote) => boolean {
+  const key = (n: ExpNote) => `${onsetKey(n.beat)}|${n.pitch}|${n.hand}`;
+  const ok = new Map<string, boolean>();
+  for (const r of per) ok.set(key(r.exp), (ok.get(key(r.exp)) ?? true) && r.ok);
+  return (n) => ok.get(key(n)) === true;
+}
+
+/** SPEC-LH-COMP-AXIS B4: the written LH hits of a take (its onset groups) and how many were played whole — the result's
+ *  "N of M fit", the same per-note verdict the part is judged by. Null: no written LH. */
+export function lhHitsRead(drill: Pick<Drill, 'notes'>, per: readonly NoteResult[]): { ok: number; of: number } | null {
+  const hits = lhGroupParts(drill.notes);
+  if (!hits.length) return null;
+  const played = playedOk(per);
+  return { ok: hits.filter((h) => h.notes.every(played)).length, of: hits.length };
+}
+
 /** §10.2 item 3: each LH component's own note verdict from the take's per-note results (true = every note of the part
  *  played in its window). Only the parts the drill holds are present; null when the drill has no LH part. */
 export function lhPartVerdicts(drill: Pick<Drill, 'notes'>, per: readonly NoteResult[]): Partial<Record<TakePart, boolean>> | null {
   const parts = lhPartNotes(drill.notes);
   if (!parts.bass.length && !parts.chord.length) return null;
-  // by onset, pitch and hand (the per-note results may hold copies of the written notes)
-  const key = (n: ExpNote) => `${onsetKey(n.beat)}|${n.pitch}|${n.hand}`;
-  const ok = new Map<string, boolean>();
-  for (const r of per) ok.set(key(r.exp), (ok.get(key(r.exp)) ?? true) && r.ok);
-  const verdict = (xs: ExpNote[]) => xs.every((n) => ok.get(key(n)) === true);
+  const played = playedOk(per);
+  const verdict = (xs: ExpNote[]) => xs.every(played);
   return { ...(parts.bass.length ? { bass: verdict(parts.bass) } : {}), ...(parts.chord.length ? { chord: verdict(parts.chord) } : {}) };
 }
 
