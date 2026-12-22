@@ -4,7 +4,7 @@
 // learner's level or one step up, each with why it fits (engine/piece/whatNext.ts over the Repertoire ladder's shelf);
 // a quiet "Keep it in my repertoire" (a light review now and then, never a gate); and "Continue practice". Design kit.
 
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { TitleText } from './BidiText';
 import { ComposerPortrait } from './ComposerPortrait';
 import { Button, NextCard } from './kit';
@@ -32,30 +32,74 @@ const latin = (s: string) => /^[^֐-׿]*$/.test(s);
 const Name = ({ text }: { text: string }) => (latin(text) ? <bdi dir="ltr">{text}</bdi> : <bdi>{text}</bdi>);
 const surname = (c: string) => c.replace(/\s*\(.*\)\s*$/, '');
 
-/** Why a pick fits, in a few words: what the learned piece trained that it builds on, and the step. */
+/** Why a pick fits, in a few words: the main thing the learned piece trained that it builds on. The step is named only when it is not
+ *  the same level (the caption says "your level or a step up" and each row names its level): one short line at 320 px. */
 export function nextWhyText(w: NextWhy, lang: Lang): string {
   const he = lang === 'he';
-  const step = w.step >= 1 ? (he ? 'צעד אחד מעל' : 'one step up') : w.step === 0 ? (he ? 'באותה רמה' : 'same level') : he ? 'רמה קלה יותר' : 'a level easier';
+  const step = w.step >= 1 ? (he ? ' · צעד למעלה' : ' · a step up') : w.step < 0 ? (he ? ' · קלה יותר' : ' · easier') : '';
   if (w.shared.length) {
-    const t = w.shared.map((x) => TECHNIQUE_NAME[x][lang]).join(he ? ' ו' : ' and ');
-    return he ? `ממשיכה את ${t} · ${step}` : `Builds on ${t.toLowerCase()} · ${step}`;
+    const t = TECHNIQUE_NAME[w.shared[0]][lang]; // the main one: two names made the reason three lines at 320 px
+    return (he ? `ממשיכה את ${t}` : `Builds on ${t.toLowerCase()}`) + step;
   }
-  if (w.fills.length) return he ? `משלימה את הרמה הבאה ברפרטואר · ${step}` : `Fills your next Repertoire level · ${step}`;
-  return he ? `מוסיפה צבע חדש · ${step}` : `Something new · ${step}`;
+  if (w.fills.length) return (he ? 'משלימה את הרמה הבאה' : 'Fills your next level') + step;
+  return (he ? 'מוסיפה צבע חדש' : 'Something new') + step;
 }
+
+/** The most picks the learned screen shows at once: the rest wait behind "More picks". Owner 2026-12-22: the screen is one
+ *  screen at 320 x 640 and 390 x 844 — two picks; on a short screen (under 700 px high) one. */
+export const NEXT_SHOWN = 2;
+export const NEXT_SHOWN_SHORT = 1;
+export const SHORT_SCREEN = '(max-height: 700px)';
+/** Owner 2026-12-22: on a short screen the variant offer is the coach's next step and keeps its place: with it showing, no pick
+ *  is listed at once (only "More picks"). */
+export const nextShown = (all: boolean, short: boolean, offer = false): number => (all ? Infinity : short ? (offer ? 0 : NEXT_SHOWN_SHORT) : NEXT_SHOWN);
+/** Whether `selector` is in the element now (the variant offer card hides itself on "Not now", so the DOM is the truth). */
+function usePresent(ref: { current: HTMLElement | null }, selector: string): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const f = () => setOn(!!el.querySelector(selector));
+    f();
+    if (typeof MutationObserver === 'undefined') return;
+    const mo = new MutationObserver(f);
+    mo.observe(el, { childList: true, subtree: true });
+    return () => mo.disconnect();
+  }, [ref, selector]);
+  return on;
+}
+function useShortScreen(): boolean {
+  const mq = () => (typeof matchMedia === 'function' ? matchMedia(SHORT_SCREEN) : null);
+  const [short, setShort] = useState(() => !!mq()?.matches);
+  useEffect(() => {
+    const m = mq();
+    if (!m) return;
+    const f = () => setShort(m.matches);
+    f();
+    m.addEventListener('change', f);
+    return () => m.removeEventListener('change', f);
+  }, []);
+  return short;
+}
+/** A composer by surname alone (the last word): the row's meta line stays one line at 320 px. */
+const lastWord = (c: string) => {
+  const w = surname(c).trim().split(/\s+/);
+  return w[w.length - 1] || c;
+};
 
 /** "What next": 2–3 library picks at the learner's level or one step up, each with why it fits (the celebration and the
  *  learned page share it). */
-export function PieceNextCard({ next, lang, onOpen }: { next: PieceDoneNext[]; lang: Lang; onOpen: (libId: string) => void }) {
+export function PieceNextCard({ next, lang, onOpen, limit = Infinity }: { next: PieceDoneNext[]; lang: Lang; onOpen: (libId: string) => void; limit?: number }) {
   const he = lang === 'he';
+  const shown = next.slice(0, limit);
   // the kit's NextCard (design harvest A9, 2026-12-21): the same "what next, and why it fits" every debrief shows
   return (
     <NextCard
       lang={lang}
-      caption={he ? 'ברמה שלכם או צעד אחד מעל' : 'At your level or one step up'}
+      caption={he ? 'ברמה שלכם או צעד מעל' : 'Your level or a step up'}
       className="pd-next"
-      data-piece-next={next.length}
-      items={next.map((n) => ({
+      data-piece-next={shown.length}
+      items={shown.map((n) => ({
         id: n.id,
         icon: <ComposerPortrait k={n.composerKey} size={40} />,
         name: (
@@ -65,7 +109,7 @@ export function PieceNextCard({ next, lang, onOpen }: { next: PieceDoneNext[]; l
         ),
         meta: (
           <>
-            <Name text={surname(n.composer[lang])} /> · {levelWord(n.level, lang)}
+            <Name text={lastWord(n.composer[lang])} /> · {levelWord(n.level, lang)}
           </>
         ),
         why: nextWhyText(n.why, lang),
@@ -123,10 +167,16 @@ export function PieceDone({ lang, title, composer, tempo, target, mark = 'learne
   onSummary?: () => void;
 }) {
   const he = lang === 'he';
+  const [allNext, setAllNext] = useState(false);
+  const short = useShortScreen();
+  const root = useRef<HTMLElement | null>(null);
+  const offer = usePresent(root, '.pv-offer');
+  const limit = nextShown(allNext, short, offer);
+  const moreNext = Math.max(0, next.length - limit);
   const full = mark === 'full';
   const played = tempo > target ? (he ? <>נוגנה ב־<bdi dir="ltr">♩{tempo}</bdi>, מעל היעד <bdi dir="ltr">♩{target}</bdi></> : <>Played at ♩{tempo}, above the ♩{target} target</>) : he ? <>נוגנה ביעד, <bdi dir="ltr">♩{target}</bdi></> : <>Played at the ♩{target} target</>;
   return (
-    <section className="pd-done" data-piece-done="1" dir={he ? 'rtl' : 'ltr'}>
+    <section className="pd-done" ref={root} data-piece-done="1" dir={he ? 'rtl' : 'ltr'}>
       <div className="pd-cele" role="status" data-piece-cele={full ? 'full' : 'learned'} data-piece-cele-both={both ? '1' : undefined}>
         <h2 className="pd-cele-title">{full ? (he ? 'היצירה נלמדה במלואה' : 'Fully learned') : he ? 'היצירה נלמדה' : 'Piece learned'}</h2>
         <p className="pd-cele-piece" dir="auto">
@@ -150,22 +200,30 @@ export function PieceDone({ lang, title, composer, tempo, target, mark = 'learne
         )}
       </div>
       {variants}
-      <PieceNextCard next={next} lang={lang} onOpen={onOpen} />
+      <PieceNextCard next={next} lang={lang} onOpen={onOpen} limit={limit} />
       <div className="pd-more">
         {onLayer && (
           <Button size="sm" variant="ghost" onClick={onLayer} data-piece-add-orn="1" data-piece-add-layer={layers.join(' ')}>
             {layerGo(layers, lang)}
           </Button>
         )}
-        {kept ? (
-          <p className="field-hint pd-kept" data-piece-kept="1">
-            {he ? 'ברפרטואר שלכם · ריצת חזרה קלה מדי פעם' : 'In your repertoire · a light review run now and then'}
-          </p>
-        ) : (
-          <Button size="sm" variant="ghost" onClick={onKeep} data-piece-keep="1">
-            {he ? 'לשמור ברפרטואר שלי' : 'Keep it in my repertoire'}
-          </Button>
-        )}
+        {/* More picks and Keep share one row: the screen stays one screen at 320 px */}
+        <div className="pd-more-row">
+          {moreNext > 0 && (
+            <Button size="sm" variant="ghost" onClick={() => setAllNext(true)} data-piece-next-more={moreNext}>
+              {he ? 'עוד הצעות' : 'More picks'}
+            </Button>
+          )}
+          {kept ? (
+            <p className="field-hint pd-kept" data-piece-kept="1">
+              {he ? 'ברפרטואר שלכם · ריצת חזרה קלה מדי פעם' : 'In your repertoire · a light review run now and then'}
+            </p>
+          ) : (
+            <Button size="sm" variant="ghost" onClick={onKeep} data-piece-keep="1">
+              {he ? 'לשמור ברפרטואר שלי' : 'Keep it in my repertoire'}
+            </Button>
+          )}
+        </div>
         <Button size="md" variant="tonal" block onClick={onContinue} data-piece-continue="1">
           {he ? 'להמשיך באימון' : 'Continue practice'}
         </Button>

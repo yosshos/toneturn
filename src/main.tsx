@@ -114,6 +114,9 @@ if (import.meta.env.DEV && location.hash.startsWith('#/dev/glyphs')) {
 } else if (import.meta.env.DEV && location.hash.startsWith('#/dev/variants')) {
   // Dev-only: a learned piece's variant offer, its take and report on the real Minuet (#/dev/variants), for screenshots (LBC §6.4).
   void import('./ui/dev/VariantGallery').then(({ VariantGallery }) => createRoot(document.getElementById('root')!).render(<VariantGallery />));
+} else if (import.meta.env.DEV && location.hash.startsWith('#/dev/learned')) {
+  // Dev-only: the piece coach's learned screen with the credit card and What next (#/dev/learned), for screenshots and the one-screen fit check.
+  void import('./ui/dev/LearnedGallery').then(({ LearnedGallery }) => createRoot(document.getElementById('root')!).render(<LearnedGallery />));
 } else if (import.meta.env.DEV && location.hash.startsWith('#/dev/expr')) {
   // Dev-only: a two-axis expression take and its axis lines (#/dev/expr), for screenshots (SPEC-VARIATIONS v2).
   void import('./ui/dev/ExprGallery').then(({ ExprGallery }) => createRoot(document.getElementById('root')!).render(<ExprGallery />));
