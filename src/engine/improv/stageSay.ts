@@ -181,7 +181,8 @@ export function stageSay(d: Drill, x: SayInput): StageSay | null {
         return {
           line: { en: `The lick “${lick.name.en}” was not heard. Play it once as written${at ? `, for example from ${at.en}` : ''}`, he: `הליק ״${FSI}${isoLatin(lick.name.he)}${PDI}״ לא נשמע. נגנו אותו פעם אחת כמו שהוא כתוב${at ? `, למשל מ${at.he}` : ''}` },
           aim: { en: 'the lick, once', he: 'הליק, פעם אחת' },
-          bars: v?.bars ?? [],
+          // (where it could go is in the line; no bar was wrong)
+          bars: [],
         };
       }
     }

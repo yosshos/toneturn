@@ -11,7 +11,7 @@
 import { useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { ScoreView, cursorPos, type ScoreOverlayCtx } from './ScoreView';
 import { useWide as useFills } from './pageRoom';
-import { Button, Legend, Pill, Segmented, Sheet, Tap, Toggle, type LegendItem } from './kit';
+import { Button, Legend, Segmented, Sheet, Tap, Toggle, type LegendItem } from './kit';
 import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
 import type { NoteMark } from '../engine/noteMarks';
@@ -30,7 +30,7 @@ import {
 } from '../engine/improv/transcript';
 import { piano } from './services';
 import { LH_ACCOMP, type LhAccomp } from '../engine/improv/lhAccomp';
-import { lhStepName, lhStepRhythm, PIANO_LH } from '../engine/improv/lhRung';
+import { lhStepName, PIANO_LH } from '../engine/improv/lhRung';
 import type { LhResultCredit, LhTakeResult } from '../engine/alsoEvidence';
 import { backingEvents } from './DrillTake';
 import type { NoteEvent } from '../engine/lesson';
@@ -139,6 +139,8 @@ function overlayOf(
     lang: Lang;
     /** The take's bars by what they are (stageTask barRoles): tinted and named; improvised bars with no note yet get slashes. */
     roles?: readonly BarRole[];
+    /** A phone's drawing is small: the bars' words larger in it. */
+    big?: boolean;
     /** The bars a take's line is about (stageSay): outlined on the result. */
     say?: readonly number[];
   },
@@ -159,9 +161,9 @@ function overlayOf(
         const first = k === 0 || o.roles![bi - 1] !== role || geo.bars[k - 1]?.sys !== g.sys;
         out.push(
           <g key={`role${bi}`} className={`tx-role ${role}`} data-tx-role={role} data-tx-role-bar={bi + 1}>
-            <rect x={x0 + 1} y={staff - 32} width={Math.max(0, x1 - x0 - 3)} height={96} rx={6} />
+            <rect x={x0 + 1} y={g.y0 - 1} width={Math.max(0, x1 - x0 - 3)} height={staff - g.y0 + 48} rx={6} />
             {first && (
-              <text x={x0 + 7} y={staff + 58} fontSize={11}>
+              <text x={x0 + 7} y={g.y0 + (o.big ? 12 : 9)} fontSize={o.big ? 14 : 10}>
                 {ROLE_WORD[role][o.lang]}
               </text>
             )}
@@ -177,7 +179,7 @@ function overlayOf(
     }
     for (const b of o.say ?? []) {
       const g = geo.bars[b - 1 - from];
-      if (g) out.push(<rect key={`say${b}`} className="tx-say" x={g.x0 * geo.width + 1} y={g.y0 + (geo.topLine ?? 40) - 32} width={(g.x1 - g.x0) * geo.width - 3} height={96} rx={6} data-tx-say={b} />);
+      if (g) out.push(<rect key={`say${b}`} className="tx-say" x={g.x0 * geo.width + 1} y={g.y0 - 1} width={(g.x1 - g.x0) * geo.width - 3} height={(geo.topLine ?? 40) + 48} rx={6} data-tx-say={b} />);
     }
     // the playing bar (lemon, the one "now" colour) and the selection, under everything
     if (o.now !== null) {
@@ -363,7 +365,7 @@ export function LeadSheet({
         onBar={onBar ? (b) => onBar(b + 1) : undefined}
         timeSig={from === 0}
         chordRow={chords}
-        overlay={overlayOf(t, { sel, now, cursor, lang, roles, say })}
+        overlay={overlayOf(t, { sel, now, cursor, lang, roles, say, big: line < 4 })}
         noRest={noRest}
         {...(fill ? { fitNext: 'whole' as const } : {})}
       />
@@ -474,7 +476,6 @@ const TX = {
   lhLine: { en: 'Left hand: the bass line', he: 'יד שמאל: קו הבס' },
   // SPEC-LH-COMP-AXIS B4: the take header's and the result's left hand
   mapT: { en: 'Bar map', he: 'מפת תיבות' },
-  fresh: { en: 'new', he: 'חדש' },
   lhIn: { en: 'Left hand counted', he: 'יד שמאל נספרה' },
   lhNot: { en: 'Left hand not counted', he: 'יד שמאל לא נספרה' },
   lhMic: { en: 'Left hand: not measured', he: 'יד שמאל: לא נמדדה' },
@@ -1003,7 +1004,6 @@ export function TakeTranscript({
   const lhFit = lhRes?.fit ?? (t.lh === 'voicings' ? { ok: fit, of: t.voicings.length } : null);
   // the bar map's marks: under the map on the desk; on the phone they join the one-line legend (one screen, no scroll)
   const mapMarks: LegendItem[] = [
-    ...(say?.length ? [{ mark: <i className="tx-w" />, label: tx('mapSay', lang), id: 'map-say' }] : []),
     ...(mode === 'graded' && t.outBars.length > 0 ? [{ mark: <i className="tx-o" />, label: tx('mapOut', lang), id: 'map-out' }] : []),
     ...(mode === 'graded' && t.lhBadBars.length > 0 ? [{ mark: <i className="tx-d" />, label: tx('mapLh', lang), id: 'map-lh' }] : []),
     {
@@ -1046,6 +1046,7 @@ export function TakeTranscript({
           </div>
         )}
         {sheet}
+        {say?.length ? <Legend inline lang={lang} items={[{ mark: <i className="tx-w" />, label: tx('mapSay', lang), id: 'say' }]} data-tx-say-legend="1" /> : null}
         {grand && (
           <div className="tx-hand tx-hand-l" data-tx-hand="L">
             <span>
@@ -1317,25 +1318,6 @@ export function TakeTranscript({
  * (coordinator 2026-12-22, one screen).
  * `heard`: the notes heard so far (beats on the form, swing already straightened); `beat`: the take's beat (−1 idle).
  */
-/** SPEC-LH-COMP-AXIS B4: the take's left hand in the lead sheet's header — the step's short name, "new" on a step one up
- *  from the learner's level, and the rhythm (a walking step carries its own). No row of its own during the take. */
-function LhTakeHint({ lh, lang }: { lh: NonNullable<StageGoal['lh']>; lang: Lang }) {
-  const rhythm = lhStepRhythm(lh, PIANO_LH);
-  return (
-    <small className="tx-lhhint" data-lh-take={lh.v}>
-      <span>
-        {tx('lhT', lang)}: <bdi>{lhStepName(lh.v, PIANO_LH)[lang]}</bdi>
-      </span>
-      {lh.frontier && !lh.mic && <Pill data-lh-frontier="1">{tx('fresh', lang)}</Pill>}
-      {rhythm && (
-        <span>
-          · <bdi>{rhythm[lang]}</bdi>
-        </span>
-      )}
-    </small>
-  );
-}
-
 export function LiveLeadSheet({
   src,
   open = false,
@@ -1393,15 +1375,21 @@ export function LiveLeadSheet({
   return (
     <div className="tx-live" data-tx-live={bar}>
       <section className="tx-card k-card">
-        <h4 className={`tx-h${g.lh ? ' tx-h-lh' : ''}`}>
-          <span>{tx('sheet', lang)}</span>
-          {g.lh ? <LhTakeHint lh={g.lh} lang={lang} /> : <small>{tx('written', lang)}</small>}
-        </h4>
+        {/* (a stage's take has its own heading: the task, and the hands' jobs by the keyboard) */}
+        {!roles && (
+          <h4 className="tx-h">
+            <span>{tx('sheet', lang)}</span>
+            <small>{tx('written', lang)}</small>
+          </h4>
+        )}
         <LeadSheet t={t} from={from} count={shape.per} line={shape.line} lang={lang} cursor={beat >= 0 ? beat : null} fill={fills} roles={roles} />
-        <div className="tx-hint">
-          <span>{tx('turns', lang)}</span>
-          <Toggle checked={colours} onChange={onColours} label={tx('colours', lang)} data-tx-colours={colours ? 'on' : 'off'} />
-        </div>
+        {/* (a stage's take keeps the switch by its "To pass") */}
+        {!roles && (
+          <div className="tx-hint">
+            <span>{tx('turns', lang)}</span>
+            <Toggle checked={colours} onChange={onColours} label={tx('colours', lang)} data-tx-colours={colours ? 'on' : 'off'} />
+          </div>
+        )}
       </section>
     </div>
   );

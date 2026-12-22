@@ -17,7 +17,7 @@ import { KeysPad, type KeyDot } from './Instrument';
 import { LiveLeadSheet, txSourceOf, type HeardNote } from './ImprovTranscript';
 import { ScoreView } from './ScoreView';
 import { StageRulesHelp } from './StageRules';
-import { Button, TF_KEEP } from './kit';
+import { Button, Pill, TF_KEEP, Toggle } from './kit';
 
 type Lang = 'en' | 'he';
 
@@ -26,11 +26,21 @@ const TX = {
   left: { en: 'Left hand:', he: 'יד שמאל:' },
   right: { en: 'Right hand:', he: 'יד ימין:' },
   any: { en: 'any of these notes', he: 'כל אחד מהצלילים האלה' },
+  play: { en: 'Play any of these notes', he: 'נגנו כל אחד מהצלילים האלה' },
   over: { en: 'over', he: 'מעל' },
   target: { en: 'as the chord starts', he: 'כשהאקורד מתחיל' },
+  fresh: { en: 'new', he: 'חדש' },
+  colours: { en: 'Colors while playing', he: 'צבעים בזמן נגינה' },
   lick: { en: 'The lick', he: 'הליק' },
   listen: { en: 'Listen', he: 'להאזין' },
   stop: { en: 'Stop', he: 'עצירה' },
+};
+
+/** Where the lick fits: "Start it on bar 3 or 11" (the first few places). */
+const startAt = (bars: readonly number[], lang: Lang): string => {
+  const xs = bars.slice(0, 4).map((b) => (lang === 'he' ? `\u2066${b}\u2069` : `${b}`));
+  const list = xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} ${lang === 'he' ? 'או' : 'or'} ${xs[xs.length - 1]}`;
+  return lang === 'he' ? `אפשר להתחיל אותו בתיבה ${list}` : `Start it on bar ${list}`;
 };
 
 /** Today's lick on the staff in the take's key, with Listen (`once`: the level test plays it one time). */
@@ -63,6 +73,7 @@ function LickCard({ drill, lang, once, taking }: { drill: Drill; lang: Lang; onc
       <div className="impro-lick-h">
         <span>
           {TX.lick[lang]}: <bdi>{v.lick.name[lang]}</bdi>
+          <small data-impro-lick-at={v.bars.join(',')}>{startAt(v.bars, lang)}</small>
         </span>
         {!taking && (
           <Button size="sm" variant="tonal" onClick={listen} disabled={once && heard && !playing} data-impro-lick-listen="1">
@@ -84,15 +95,21 @@ function HandsKeys({ drill, beat, lang }: { drill: Drill; beat: number; lang: La
   const from = now.split ?? 60;
   // from the left hand's lowest key (two octaves under the right hand at most) to the top of the right hand's octave
   const lo = lows.length ? Math.max(from - 24, Math.floor(Math.min(...lows) / 12) * 12) : Math.floor(from / 12) * 12;
-  const hi = from + 12 - (from % 12 === 0 ? 1 : 0);
+  // (a line alone has the whole keyboard: two octaves of it)
+  const alone = !job;
+  const hi = from + (alone ? 24 : 12) - (from % 12 === 0 ? 1 : 0);
+  const right = alone ? [...now.right, ...now.right.map((m) => m + 12)] : now.right;
+  const target = new Set(now.target.map((m) => m % 12));
   const fifths = fifthsOfSig(drill.keySig);
   const name = (m: number) => noteName(m, fifths);
   const dots: KeyDot[] = [
     ...now.left.filter((m) => m >= lo).map((m) => ({ m, kind: 'now' as const, hand: 'L' as const, text: name(m) })),
-    ...now.right.map((m) => ({ m, kind: now.target.includes(m) ? ('keep' as const) : ('now' as const), hand: 'R' as const, text: name(m) })),
+    ...right.map((m) => ({ m, kind: target.has(m % 12) ? ('keep' as const) : ('now' as const), hand: 'R' as const, text: name(m) })),
   ];
   const zone = Array.from({ length: hi - from + 1 }, (_, i) => ({ m: from + i, tone: 'zone' }));
   const start = splitName(from);
+  // (a step one up from the learner's level is marked: SPEC-LH-COMP-AXIS B4)
+  const lh = drill.goal.stage!.lh;
   const he = lang === 'he';
   const chords = new Set(drill.goal.stage!.scales.map((s) => s.sym)).size > 1;
   return (
@@ -102,11 +119,12 @@ function HandsKeys({ drill, beat, lang }: { drill: Drill; beat: number; lang: La
           <span data-impro-left="1">
             <i className="kd-dot lg lh" aria-hidden="true" />
             {TX.left[lang]} {job[lang]}
+            {lh?.frontier && !lh.mic && <Pill data-lh-frontier="1">{TX.fresh[lang]}</Pill>}
           </span>
         )}
         <span data-impro-right="1">
           <i className="kd-dot lg rh" aria-hidden="true" />
-          {TX.right[lang]} {TX.any[lang]}
+          {job ? `${TX.right[lang]} ${TX.any[lang]}` : TX.play[lang]}
           {chords && (
             <>
               {' '}
@@ -138,15 +156,19 @@ export function ImproTake({ drill, heard, beat, lang, colours, onColours, lickOn
   const extra = extraRule(drill);
   return (
     <section className={`impro ${TF_KEEP}`} data-impro={drill.goal.stage!.code} data-impro-taking={taking ? '1' : undefined}>
-      <h2 className="impro-task" data-impro-task="1">
-        {taskSentence(drill)[lang]}
-      </h2>
-      {extra && (
-        <p className="impro-extra" data-impro-extra="1">
-          {extra[lang]}
-        </p>
-      )}
+      <div className="impro-top">
+        <div>
+          <h2 className="impro-task" data-impro-task="1">
+            {taskSentence(drill)[lang]}
+          </h2>
+          {extra && (
+            <p className="impro-extra" data-impro-extra="1">
+              {extra[lang]}
+            </p>
+          )}
+        </div>
       {drill.goal.improv?.today && <LickCard drill={drill} lang={lang} once={lickOnce} taking={taking} />}
+      </div>
       <LiveLeadSheet src={src} heard={heard} beat={beat} lang={lang} colours={colours} onColours={onColours} roles={roles} given={given} />
       <div className="impro-foot">
         <HandsKeys drill={drill} beat={beat} lang={lang} />
@@ -160,7 +182,10 @@ export function ImproTake({ drill, heard, beat, lang, colours, onColours, lickOn
               </span>
             ))}
           </p>
-          <StageRulesHelp d={drill} lang={lang} />
+          <div className="impro-pass-foot">
+            <StageRulesHelp d={drill} lang={lang} />
+            <Toggle checked={colours} onChange={onColours} label={TX.colours[lang]} data-tx-colours={colours ? 'on' : 'off'} />
+          </div>
         </div>
       </div>
     </section>

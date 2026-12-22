@@ -4,9 +4,9 @@
 // open on the keyboard, and "To pass": every condition the take is really judged on (analyze.ts: the rule cards with their
 // share, stageMeasure stageFactors, the phrasing and the play / rest pattern). Pure.
 
-import type { Drill } from '../drills/types';
+import type { Drill, TakeMetrics } from '../drills/types';
 import { RULE_CARDS, cardNeed } from '../ruleCards';
-import { STAGE_LIMITS, constraintName, poolKindOf, type StageFactorId, type StageGoal } from './stageMeasure';
+import { STAGE_LIMITS, constraintName, poolKindOf, stageFactors, type StageFactorId, type StageGoal } from './stageMeasure';
 import { lhStepName, lhStepRhythm, PIANO_LH } from './lhRung';
 import { isoLatin, LRI, PDI } from '../drills/isoLatin';
 import { TODAY_CARD } from './todayLick';
@@ -39,9 +39,9 @@ export const CARD_ASK: Record<string, T2> = {
   'lick-every-4': T('play a lick in every 4 bars, over its chord', 'שלבו ליק בכל 4 תיבות, מעל האקורד שלו'),
   'motif-dev': T('build every phrase from your first three notes, changed in at least two ways', 'בנו כל משפט משלושת הצלילים הראשונים שלכם, בשינוי של שתי דרכים לפחות'),
   pivot: T('once every 4 bars, drop a 6th from a high chord note and climb back up the chord', 'פעם ב־4 תיבות רדו סקסטה מצליל אקורד גבוה, וטפסו חזרה על האקורד'),
-  flat9: T('play the ♭9 on a beat over every dominant chord', 'נגנו את ה־♭9 על פעמה מעל כל אקורד דומיננטי'),
+  flat9: T('play the ♭9 on a beat over every dominant chord', `נגנו את ה־${ltr('♭9')} על פעמה מעל כל אקורד דומיננטי`),
   'triad-pair': T('over each chord use the notes of two triads only, and use both', 'מעל כל אקורד נגנו רק צלילים של שני משולשים, ושל שניהם'),
-  'pent-super': T('over each chord play a pentatonic from its 5th or its 2nd (its ♭3 over an altered chord)', 'מעל כל אקורד נגנו פנטטוני מהדרגה החמישית או השנייה שלו (מה־♭3 מעל אקורד אלטרד)'),
+  'pent-super': T('over each chord play a pentatonic from its 5th or its 2nd (its ♭3 over an altered chord)', `מעל כל אקורד נגנו פנטטוני מהדרגה החמישית או השנייה שלו (מה־${ltr('♭3')} מעל אקורד אלטרד)`),
   wide: T('make every move a 4th or wider', 'כל מעבר יהיה קוורטה או יותר'),
   'double-bar': T('play one bar of 16th notes in every 4 bars', 'נגנו תיבה אחת של שש־עשריות בכל 4 תיבות'),
   'tritone-sub': T('over dominant chords, play the dominant a tritone away', 'מעל אקורדים דומיננטיים נגנו את הדומיננט שבמרחק טריטון'),
@@ -135,7 +135,8 @@ export function passLines(d: Drill): PassLine[] {
   const cards = cardsOf(d);
   const has = (c: StageGoal['checks'][number]) => g.checks.includes(c);
   const pr = d.goal.playRest;
-  if (pr) add('playRest', T('at least one right-hand note in every IMPROVISE bar, no right-hand notes in REST', 'לפחות צליל אחד ביד ימין בכל תיבת אלתור, בלי צלילים ביד ימין במנוחה'), ['playRest', 'notes', 'thin', 'gap']);
+  // (the right hand is named only beside a left-hand part)
+  if (pr) add('playRest', leftJob(d) ? T('at least one right-hand note in every IMPROVISE bar, no right-hand notes in REST', 'לפחות צליל אחד ביד ימין בכל תיבת אלתור, בלי צלילים ביד ימין במנוחה') : T('at least one note in every IMPROVISE bar, no notes in REST', 'לפחות צליל אחד בכל תיבת אלתור, בלי צלילים במנוחה'), ['playRest', 'notes', 'thin', 'gap']);
   if (barRoles(d).includes('written')) add('written', T('the written bars as written', 'התיבות הכתובות כמו שהן'));
   if (g.calls?.length) {
     const need = Math.ceil(L.answerShare * g.calls.length);
@@ -173,6 +174,28 @@ export function passLines(d: Drill): PassLine[] {
   if (g.refs?.length) add('novelty', T('not a line you played before', 'לא קו שכבר ניגנתם'));
   add('time', T('in time with the click', 'בקצב של המטרונום'), ['tempo', 'steady']);
   return out;
+}
+/** The conditions of a take that was played: which it kept and which it did not (the grader's own results, by name). */
+export function passKept(d: Drill, m: Pick<TakeMetrics, 'stage' | 'improv' | 'phraseOrg' | 'playRest' | 'wrong' | 'missing' | 'bpm'>): { kept: PassLine[]; missed: PassLine[] } {
+  const fails = failedIds(d, m);
+  const kept: PassLine[] = [];
+  const missed: PassLine[] = [];
+  // (with no line played there is nothing else to say than that)
+  if (m.stage?.notes === 0) return { kept, missed };
+  for (const x of passLines(d)) (x.covers.some((c) => fails.has(c)) ? missed : kept).push(x);
+  return { kept, missed };
+}
+/** What kept the take from clean, by name: the stage's measures, the rule cards, the phrasing, the pattern, written notes. */
+export function failedIds(d: Drill, m: Pick<TakeMetrics, 'stage' | 'improv' | 'phraseOrg' | 'playRest' | 'wrong' | 'missing' | 'bpm'>): Set<string> {
+  const g = d.goal.stage;
+  if (!g || !m.stage) return new Set();
+  return new Set([
+    ...stageFactors(m.stage, g, m.bpm).filter((f) => f.sev > 1).map((f) => f.id as string),
+    ...(m.improv ?? []).filter((c) => !c.pass).map((c) => c.card),
+    ...(d.goal.phrase && m.phraseOrg && !d.goal.phrase.pass.includes(m.phraseOrg.band) ? ['phrase'] : []),
+    ...(m.playRest && m.playRest.ok / Math.max(1, m.playRest.total) < 0.85 ? ['playRest'] : []),
+    ...(m.wrong || m.missing ? ['written'] : []),
+  ]);
 }
 /** Every stage measure passLines must name when the take can fail on it (the sweep's list). */
 export type JudgedId = StageFactorId | 'phrase' | 'playRest' | 'written';

@@ -575,6 +575,8 @@
 :root:root .lt2-move .mi { width: 26px; height: 26px; flex: none; border-radius: 8px; background: var(--c2-soft); color: var(--c2-acc); display: grid; place-items: center; }
 :root:root .lt2-rev { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; display: grid; gap: 8px; }
 :root:root .lt2-rev .drill-why { margin: 0; }
+:root:root .lt2-asked { margin: 0; font-size: var(--fs-sm); line-height: 1.4; color: var(--ink-soft); }
+:root:root .lt2-asked b { font-weight: 600; color: var(--ink); }
 :root:root .lt2-rev .lt2-move { border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 8px 0 0; background: none; }
 :root:root .lt2-next { border-color: var(--line-strong); font-size: 14.5px; }
 :root:root .lt2-scope { margin: 0; font-weight: 500; color: var(--ink-soft); }
@@ -912,7 +914,8 @@
 /* (a wide screen: the probe's score is drawn to fit the room the chrome leaves — ScoreView fits two systems into its
    max-height — so Ready and Too hard stay on screen at 1280 × 860; a take lets it grow) */
 @media (min-width: 521px) {
-  :root:root .drills-screen[data-drills='test'] > .drill-run.lt2:not([data-lt-taking]) .score-view[data-score] {
+  /* (an improvisation's lead sheet and its written-out result size themselves: ScoreView's room rule) */
+  :root:root .drills-screen[data-drills='test'] > .drill-run.lt2:not([data-lt-taking]) .score-view[data-score]:not(.impro *, .tx-sheet *) {
     max-height: max(220px, calc(100dvh - 560px));
   }
 }

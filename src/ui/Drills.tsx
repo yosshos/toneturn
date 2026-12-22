@@ -43,6 +43,7 @@ import { logSoloShadow } from '../storage/soloShadow';
 import { StageConstraintChips } from './StageConstraintChips';
 import { ChartRuleResult, RulePickButton, type RulePick } from './StageRules';
 import { ImproTake } from './ImproTake';
+import { passKept, taskSentence } from '../engine/improv/stageTask';
 import { axisDrill, pickedRulesDrill, plainStageDrill, type ConId } from '../engine/drills/variationAxes';
 import { withCloser } from '../engine/improv/closer';
 import { logStageShadow } from '../storage/stageShadow';
@@ -5421,6 +5422,9 @@ const LT_TX = {
     change: (a: number, b: number) => `Level\u00a0${a} → Level\u00a0${b}`,
     areaStartLine: 'is just starting',
     othersSame: 'Your other areas are unchanged.',
+    asked: 'The task:',
+    kept: 'Kept:',
+    missed: 'Not kept:',
     subAreas: (n: number) => (n === 1 ? 'one sub-area' : countNoun(n, 'sub-areas', 'en')),
     saved: (n: number) => `Saved — part ${n} done`,
     // no discouraging zero: with nothing placed yet the line names only what is left
@@ -5494,6 +5498,9 @@ const LT_TX = {
     change: (a: number, b: number) => `רמה\u00a0${a} ← רמה\u00a0${b}`,
     areaStartLine: 'בהתחלה',
     othersSame: 'שאר התחומים לא השתנו.',
+    asked: 'המשימה:',
+    kept: 'נשמר:',
+    missed: 'לא נשמר:',
     subAreas: (n: number) => (n === 1 ? 'תת־תחום אחד' : `${n} תת־תחומים`),
     saved: (n: number) => `נשמר — חלק ${n} הסתיים`,
     savedSub: (d: number, g: number) => (d === 0 ? `עוד ${g}` : `${d === 1 ? 'תת־תחום אחד שובץ' : `${d} תת־תחומים שובצו`} · עוד ${g}`),
@@ -6034,6 +6041,18 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
           <p className={`drill-why lt-verdict v-${last.verdict}`} data-lt-verdict={last.verdict} {...(last.diag && lineShown(last.diag) ? { 'data-diag-line': 'level' } : {})}>
             {last.diag && lineShown(last.diag) ? last.diag.line[lang] : last.verdict === 'clean' ? last.why[lang] : missWhy(last)[lang]}
           </p>
+          {/* owner 2026-12-22: the result says what was asked, and which of its conditions were kept */}
+          <p className="lt2-asked" data-lt-asked="1">
+            <b>{tx.asked}</b> {drill.goal.stage ? taskSentence(drill)[lang] : <BidiText text={drill.title[lang]} />}
+          </p>
+          {(() => {
+            const pk = drill.goal.stage ? passKept(drill, last) : null;
+            return pk ? ([['kept', pk.kept], ['missed', pk.missed]] as const).map(([k, xs]) => (xs.length ? (
+              <p key={k} className="lt2-asked" data-lt-pass={k}>
+                <b>{tx[k]}</b> {xs.map((x) => x[lang]).join(' · ')}
+              </p>
+            ) : null)) : null;
+          })()}
           {showMove && (
             <p className="lt2-move" data-lt-move={mv!.kind}>
               <span className="mi">
@@ -6283,7 +6302,7 @@ function ProbeTake({ drill, ds, last, bpm, lang, cal, kit, onDone, autoStart = f
           <DrillScore drill={drill} ds={ds} result={last} beat={last ? -1 : beat} lang={lang} bpm={bpm} mode={peek ? 'staff' : mode} onReveal={aids.show && !peek && !last ? () => (setPeek(true), onPeek?.()) : undefined} revealCost={aids.showCosts} heard={drill.goal.stage ? heard : null} lickOnce />
         </CompactScore.Provider>
       )}
-      {last && <MarkLegend lang={lang} />}
+      {last && !transcriptTake(drill) && <MarkLegend lang={lang} />}
       {/* owner 2026-12-21: the first echo probe of a by-ear unit is a free-time take (no click, no count-in: the call, then your own time) */}
       {!last && drill.rubatoOnly && isEchoCall(drill) && <RubatoTake {...listenAid} help={null} drill={drill} lang={lang} cal={cal} autoStart={autoStart} brief={brief} onBeat={setBeat} onDone={(m, played) => (setBeat(-1), onDone(m, played))} />}
       {!last && !(drill.rubatoOnly && isEchoCall(drill)) && <DrillTake {...listenAid} help={null} drill={drill} bpm={bpm} lang={lang} cal={cal} kit={kit} autoStart={autoStart} brief={brief} look={look} onBeat={setBeat} onHeard={drill.goal.stage ? setHeard : undefined} onDone={(m, played) => (setBeat(-1), onDone(m, played))} />}

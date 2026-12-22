@@ -6,11 +6,10 @@ import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { generate } from '../src/engine/drills/generate';
 import { analyzeTake, expTimeMs } from '../src/engine/drills/analyze';
-import { stageFactors } from '../src/engine/improv/stageMeasure';
 import { stageRunsIn, STAGES } from '../src/engine/improv/stageLadder';
 import { stageSpecOf } from '../src/engine/improv/stageGen';
 import { probeLickIds, probeRuleOf, stageProbeDrill } from '../src/engine/improv/testProbe';
-import { barRoles, CARD_ASK, extraRule, givenNotes, handKeys, leftJob, passLines, taskSentence } from '../src/engine/improv/stageTask';
+import { barRoles, CARD_ASK, extraRule, failedIds, givenNotes, handKeys, leftJob, passKept, passLines, taskSentence } from '../src/engine/improv/stageTask';
 import { ImproTake } from '../src/ui/ImproTake';
 import type { Drill, PlayedNote } from '../src/engine/drills/types';
 import { chordToneLine, perfectLine, played, type LineNote } from './helpers/stagePerfect';
@@ -60,6 +59,25 @@ describe('the task', () => {
   });
 });
 
+describe('improvisation is the right-hand line (owner 2026-12-22): the left hand is spoken of only where the stage has a part for it', () => {
+  it('no task says "both hands"; without a left-hand part nothing on the screen names one', () => {
+    let without = 0;
+    for (const { code, d } of probes) {
+      expect(taskSentence(d).en, code).not.toMatch(/both hands|left hand/i);
+      const solo: Drill = { ...d, notes: d.notes.filter((n) => n.hand !== 'L'), goal: { ...d.goal, stage: { ...d.goal.stage!, lh: undefined, lhFree: undefined, split: undefined } } };
+      without++;
+      expect(leftJob(solo), code).toBeNull();
+      for (const lang of ['en', 'he'] as const) {
+        const s = renderToStaticMarkup(h(ImproTake, { drill: solo, heard: null, beat: -1, lang, colours: false, onColours: () => {} }));
+        expect(s, code).not.toContain('data-impro-left');
+        expect(plain(s), code).not.toMatch(/left hand|right-hand|יד שמאל|ביד ימין/i);
+        expect(s).toContain('data-impro-right="1"');
+      }
+    }
+    expect(without).toBeGreaterThan(60);
+  });
+});
+
 describe('every condition that can fail the take is said before it', () => {
   const lines: ((d: Drill) => LineNote[])[] = [
     () => [],
@@ -86,13 +104,11 @@ describe('every condition that can fail the take is said before it', () => {
         for (const withGiven of [true, false]) {
           const given = written(d).filter((p) => withGiven || p.pitch < (d.freeAbove ?? d.goal.stage!.split ?? 0));
           const m = analyzeTake(d, d.startBpm, [...given, ...played(d, mk(d))].sort((a, b) => a.on - b.on));
-          const fails = [
-            ...stageFactors(m.stage!, d.goal.stage!, d.startBpm).filter((f) => f.sev > 1).map((f) => f.id as string),
-            ...(m.improv ?? []).filter((c) => !c.pass).map((c) => c.card),
-            ...(d.goal.phrase && m.phraseOrg && !d.goal.phrase.pass.includes(m.phraseOrg.band) ? ['phrase'] : []),
-            ...(m.playRest && m.playRest.ok / m.playRest.total < 0.85 ? ['playRest'] : []),
-            ...(m.wrong || m.missing ? ['written'] : []),
-          ];
+          const fails = failedIds(d, m);
+          // the result's two lists hold every condition, each once
+          const pk = passKept(d, m);
+          if (m.stage!.notes) expect(pk.kept.length + pk.missed.length).toBe(passLines(d).length);
+          if (m.stage!.notes && m.verdict === 'clean') expect(pk.missed, `${code} line ${k}`).toEqual([]);
           for (const f of fails) {
             seen.add(f);
             expect(covers.has(f), `${code} line ${k}: "${f}" can fail and is not said (${m.why.en})`).toBe(true);
