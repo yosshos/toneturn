@@ -128,7 +128,14 @@ export interface UnitRun {
   /** §3.6: dedicated takes asked (level index of the next one). */
   ded?: { base: number; asked: number; at: number };
   result?: UnitResult;
+  /** Probes of this unit taken with an aid that spoils its measure (Listen on Reading, Show notes on By ear): AID_VOID_MAX
+   *  of them close the unit as not measured, so pressing Listen every time never loops the test. */
+  voids?: number;
 }
+
+/** Owner 2026-12-22: a unit whose probes were taken with its measure spoiled this many times is closed, not measured (each
+ *  voided probe already serves a new passage; the test moves on instead of asking forever). */
+export const AID_VOID_MAX = 2;
 
 /** The pending probe (saved before it is shown, §5.4). */
 export interface Probe {
@@ -704,7 +711,9 @@ export function recordTake(st: TestState, ctx: TestCtx, o: Outcome, obs?: Passiv
   if (aids && !p.reprobe && probeAidVoids(u.channel, aids)) {
     // owner 2026-12-22 (drills/takeAids.ts): Listen on a Reading probe, Show notes on a By-ear probe — the take never moves
     // this unit (its line said so before the press); it still counts for what it shows (the passive units)
-    const s: TestState = { ...st, pending: null, takes: st.takes + 1, xp: (st.xp ?? 0) + takeXp(o), sitting: { ...st.sitting, usedSec: st.sitting.usedSec + ctx.secondsOf(u) } };
+    let s: TestState = { ...st, pending: null, takes: st.takes + 1, xp: (st.xp ?? 0) + takeXp(o), sitting: { ...st.sitting, usedSec: st.sitting.usedSec + ctx.secondsOf(u) } };
+    const voids = (run?.voids ?? 0) + 1;
+    if (run) s = { ...s, units: { ...s.units, [p.unit]: { ...run, voids, ...(voids >= AID_VOID_MAX ? { result: { level: null, how: 'notMeasured' as const } } : {}) } } };
     return { ...withPassive(s, ctx, u, p.level, obs), last: null };
   }
   if (p.reprobe) {
