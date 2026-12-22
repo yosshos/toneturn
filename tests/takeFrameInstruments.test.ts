@@ -38,6 +38,7 @@ const RENDERERS: Record<string, { file: string; root: string | null }> = {
   // after the take only (the frame is not held then) / controls that step aside while a take plays
   TakeTranscript: { file: 'src/ui/ImprovTranscript.tsx', root: null },
   Button: { file: 'src/ui/kit/index.tsx', root: null },
+  ShowNotesButton: { file: 'src/ui/FadedScore.tsx', root: null },
   NotesSwitch: { file: 'src/ui/Drills.tsx', root: null },
   ExtSwitch: { file: 'src/ui/Drills.tsx', root: null },
 };

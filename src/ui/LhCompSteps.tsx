@@ -1,6 +1,6 @@
 // SPEC-LH-COMP-AXIS B4 (approved mockup 2026-12-22): the comping hand's own ladder where the learner reads it, under Solo
 // piano in Drills — one row like its neighbours (the current step's level, its sessions, a bar) and its steps sheet (the
-// step before, now and after; all of them folded; the marks' legend; Practise in Improvisation). The standing is the
+// step before, now and after; all of them folded; the marks' legend; Practice in Improvisation). The standing is the
 // engine's (alsoEvidence lhStanding: the rung a take would serve now, each rung's sessions); nothing is stored.
 import { useState } from 'react';
 import { lhStanding } from '../engine/alsoEvidence';
@@ -18,7 +18,7 @@ const TX = {
   title: { en: 'Left hand in improvisation', he: 'יד שמאל באלתור' },
   steps: { en: 'Steps', he: 'השלבים' },
   starts: { en: 'Starts practice', he: 'מתחיל תרגול' },
-  practise: { en: 'Practise in Improvisation', he: 'לתרגל באלתור' },
+  practise: { en: 'Practice in Improvisation', he: 'לתרגל באלתור' },
   done: { en: 'counted', he: 'נספר' },
   part: { en: 'under way', he: 'בדרך' },
   todo: { en: 'ahead', he: 'בהמשך' },
