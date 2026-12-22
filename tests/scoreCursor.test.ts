@@ -186,6 +186,6 @@ describe('two systems in view (owner 2026-12-04: the next line, both hands, read
   it('wiring: only the piece coach asks for it, never the sung staff', () => {
     expect(src('src/ui/Pieces.tsx')).toMatch(/\n\s+fitNext\r?\n/);
     expect(src('src/ui/SungStaff.tsx')).not.toMatch(/fitNext/);
-    expect(src('src/ui/ScoreView.tsx')).toMatch(/!fitNext \|\| sung\) return setFitW\(null\)/);
+    expect(src('src/ui/ScoreView.tsx')).toMatch(/fitNext !== true \|\| sung\) return setFitW\(null\)/);
   });
 });

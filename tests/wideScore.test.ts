@@ -101,7 +101,7 @@ describe('one rule, in the shared path', () => {
   it('the wide rule is ScoreView\'s, on a measured room; no host sets a size', () => {
     const sv = src('src/ui/ScoreView.tsx');
     expect(sv).toMatch(/const wideOn = useWide\(\) && !!fitNext && !sung && look !== 'card'/);
-    expect(sv).toMatch(/usePageRoom\(o\.box, o\.on\)/);
+    expect(sv).toMatch(/usePageRoom\(o\.box, o\.on,/);
     expect(src('src/ui/TakeStaff.tsx')).toMatch(/onPlan=\{setPlan\}/);
     expect(src('src/ui/pageRoom.ts')).toMatch(/WIDE_MIN = 1024/);
   });

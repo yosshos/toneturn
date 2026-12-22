@@ -167,8 +167,8 @@ export function LineScore({ line, lang, fill = false, labels, marks, now, timeSi
  * systems — bars a line, size, whole lines in view — are takeLayout's, on the height a system takes as drawn. Null: a phone
  * or a tablet, a card, a sung staff (each as before).
  */
-function useTakePlan(o: { on: boolean; box: { current: HTMLDivElement | null }; whole: boolean; bars: number; barU: number; fifths: number; /** The drawing's identity: a new one (another piece, finger numbers shown or gone) is measured anew. */ id: object }): { plan: LookPlan | null; drawn: (k: number, u: number) => void } {
-  const room = usePageRoom(o.box, o.on);
+function useTakePlan(o: { on: boolean; box: { current: HTMLDivElement | null }; whole: boolean; /** The take plays (a free-time take has no take frame). */ running: boolean; bars: number; barU: number; fifths: number; /** The drawing's identity: a new one (another piece, finger numbers shown or gone) is measured anew. */ id: object }): { plan: LookPlan | null; drawn: (k: number, u: number) => void } {
+  const room = usePageRoom(o.box, o.on, o.whole ? 0 : 0.4);
   // a system's height as drawn, by bars a line (the music's own ledger lines, marks and finger numbers)
   const seen = useRef<{ id: object | null; u: Map<number, number>; last: number }>({ id: null, u: new Map(), last: 0 });
   if (seen.current.id !== o.id) seen.current = { id: o.id, u: new Map(), last: 0 };
@@ -176,8 +176,8 @@ function useTakePlan(o: { on: boolean; box: { current: HTMLDivElement | null }; 
   const plan = useMemo(() => {
     if (!o.on || !room) return null;
     const { u, last } = seen.current;
-    return takeLayout({ bars: o.bars, barU: o.barU, headU: takeHeadUnits(o.fifths), sysU: (k) => u.get(k) ?? (last || 120), boxW: room.w, boxH: room.h, next: room.taking, whole: o.whole });
-  }, [o.on, room, o.bars, o.barU, o.fifths, o.id, o.whole, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+    return takeLayout({ bars: o.bars, barU: o.barU, headU: takeHeadUnits(o.fifths), sysU: (k) => u.get(k) ?? (last || 120), boxW: room.w, boxH: room.h, next: room.taking || o.running, whole: o.whole });
+  }, [o.on, room, o.bars, o.barU, o.fifths, o.id, o.whole, o.running, tick]); // eslint-disable-line react-hooks/exhaustive-deps
   return {
     plan,
     drawn: (k, h) => {
@@ -463,7 +463,7 @@ function StaffScore({
   const barU = useMemo(() => takeBarUnits(Math.max(1, ...layout.map(barOnsets))), [layout]);
   const drawing = useMemo(() => ({}), [piece, labelKey, roomKey]);
   const cardRoom = usePageRoom(wrap, useWide() && fill && look === 'card');
-  const { plan, drawn: noteDrawn } = useTakePlan({ on: wideOn, box: wrap, whole: fitNext === 'whole', bars: pageOf ?? last - from + 1, barU, fifths: perc ? 0 : piece.fifths, id: drawing });
+  const { plan, drawn: noteDrawn } = useTakePlan({ on: wideOn, box: wrap, whole: fitNext === 'whole', running: fadeAhead, bars: pageOf ?? last - from + 1, barU, fifths: perc ? 0 : piece.fifths, id: drawing });
   const smallFig = !!plan && plan.scale * LABEL_WIDE_U.big >= 20;
   const planKey = plan ? `${plan.k}|${plan.lines}|${plan.shown}` : '';
   useEffect(() => onPlan?.(plan), [planKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -559,7 +559,8 @@ function StaffScore({
       const n = Math.min(total, plan.shown);
       const cs = getComputedStyle(box);
       setFitW((x) => (x === plan.w ? x : plan.w));
-      box.style.maxHeight = `${Math.ceil(n * P + (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0)) + 1}px`;
+      // (nothing of the system under the last whole one: its bar number stands on its very top)
+      box.style.maxHeight = `${Math.ceil(n * P + (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0)) + (n < total ? -8 : 1)}px`;
       box.style.minHeight = '0';
       const first = () => Math.min(total - n, Math.max(0, Math.round(box.scrollTop / P)));
       setPage(n < total ? { first: first(), n, total, pitch: P } : null);
@@ -1431,16 +1432,16 @@ export function ottRoomOf(drawn: readonly { li: number; top: number; bottom: num
 
 /** A tight score's spacing (drawing units): the first line of a system's top staff under the system's top, the bass staff's
  *  first line under the treble's, and the room under the last staff. */
-export type TightFit = { above: number; gap: number; below: number };
+export type TightFit = { above: number; apart: number; below: number };
 /** A finger number's size in a wide screen's take (drawing units): 15 px or more at every size a take is drawn at — bigger
  *  against the heads where the score is small. */
 const LABEL_WIDE_U = { big: 16, small: 13 };
-/** The least room between two staves (their own lines apart), over and under a system, and the air around ink. */
-const TIGHT = { gap: 92, above: 16, below: 14, air: 7 };
-/** Finger numbers clear of every head, beam and stem they stand on: moved down (at most a few staff spaces), each the least. */
-function clearLabels(labels: readonly { ann: { getSVGElement?: () => SVGElement | undefined } }[]): void {
-  const svg = labels[0].ann.getSVGElement?.()?.ownerSVGElement;
-  if (!svg || typeof svg.getBBox !== 'function') return;
+/** The least room between two staves (their own lines apart), over and under a system (the treble clef's own reach), and the
+ *  air around ink. */
+const TIGHT = { apart: 92, above: 19, below: 19, air: 7 };
+/** Finger numbers clear of every head, beam and stem of their own hand: moved down (at most a few staff spaces), each the
+ *  least. (The other hand's are kept clear of by the staves' own distance, tightOf.) */
+function clearLabels(labels: readonly { ann: { getSVGElement?: () => SVGElement | undefined }; li: number; hand: 'R' | 'L' }[], inked: readonly { li: number; hand: 'R' | 'L'; el: Element }[]): void {
   const box = (e: Element): Box | null => {
     try {
       const b = (e as SVGGraphicsElement).getBBox();
@@ -1449,7 +1450,12 @@ function clearLabels(labels: readonly { ann: { getSVGElement?: () => SVGElement 
       return null;
     }
   };
-  const ink = [...svg.querySelectorAll('.vf-notehead > path, .vf-beam path, .vf-stem')].flatMap((e) => box(e) ?? []);
+  const INK = '.vf-notehead > path, .vf-beam path, .vf-stem';
+  const mine = new Map<string, Box[]>();
+  for (const { li, hand, el } of inked) {
+    const k = `${li}${hand}`;
+    mine.set(k, [...(mine.get(k) ?? []), ...[...el.querySelectorAll(INK)].flatMap((e) => box(e) ?? [])]);
+  }
   for (const l of labels) {
     const g = l.ann.getSVGElement?.();
     const b = g ? box(g) : null;
@@ -1458,7 +1464,7 @@ function clearLabels(labels: readonly { ann: { getSVGElement?: () => SVGElement 
     const at = { x: b.x, w: b.w, y: b.y + b.h * 0.2, h: b.h * 0.62 };
     let dy = 0;
     for (let k = 0; k < 12; k++) {
-      const hit = ink.find((o) => o.x < at.x + at.w && at.x < o.x + o.w && o.y < at.y + dy + at.h + 1 && at.y + dy < o.y + o.h + 2);
+      const hit = (mine.get(`${l.li}${l.hand}`) ?? []).find((o) => o.x < at.x + at.w && at.x < o.x + o.w && o.y < at.y + dy + at.h + 1 && at.y + dy < o.y + o.h + 2);
       if (!hit) break;
       dy = hit.y + hit.h + 2.5 - at.y;
     }
@@ -1487,14 +1493,14 @@ export function tightOf(inked: readonly { li: number; hand: 'R' | 'L'; el: Eleme
   if (!bs.length) return null;
   const R = bs.filter((b) => b.hand === 'R');
   const L = bs.filter((b) => b.hand === 'L');
-  let gap = TIGHT.gap;
-  for (const r of R) for (const l of L) if (l.li === r.li && r.x0 < l.x1 + 5 && l.x0 < r.x1 + 5) gap = Math.max(gap, r.b - l.t + TIGHT.air);
+  let apart = TIGHT.apart;
+  for (const r of R) for (const l of L) if (l.li === r.li && r.x0 < l.x1 + 5 && l.x0 < r.x1 + 5) apart = Math.max(apart, r.b - l.t + TIGHT.air);
   // (and each hand clear of the other's staff lines)
-  for (const r of R) gap = Math.max(gap, grand ? r.b + TIGHT.air : 0);
-  for (const l of L) gap = Math.max(gap, 40 - l.t + TIGHT.air);
+  for (const r of R) apart = Math.max(apart, grand ? r.b + TIGHT.air : 0);
+  for (const l of L) apart = Math.max(apart, 40 - l.t + TIGHT.air);
   const top = Math.max(0, ...R.map((b) => -b.t));
   const low = Math.max(0, ...(grand ? L : R).map((b) => b.b - 40));
-  return { above: Math.ceil(Math.max(TIGHT.above, top + TIGHT.air, signs ? 34 : 0) + headroom), gap: Math.ceil(gap), below: Math.ceil(Math.max(TIGHT.below, low + TIGHT.air)) };
+  return { above: Math.ceil(Math.max(TIGHT.above, top + TIGHT.air, signs ? 34 : 0) + headroom), apart: Math.ceil(apart), below: Math.ceil(Math.max(TIGHT.below, low + TIGHT.air)) };
 }
 
 /** An ornament sign drawn on a note: VexFlow writes it above the note; placeSigns moves it clear. */
@@ -1648,7 +1654,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
   const measuring = opts.tight === true;
   // a staff's first line under its system's top, the bass staff's first line under the treble's, a system's height
   const topLine = tight ? tight.above : 40;
-  const staffGap = tight ? tight.gap : 100;
+  const staffGap = tight ? tight.apart : 100;
   const sysH = tight ? topLine + (hasL ? staffGap : 0) + 40 + tight.below : hasL ? 230 : 130;
   // (VexFlow draws a stave's first line 40 units under its y)
   const staveY = (li: number) => (tight ? li * sysH : 10 + roomBefore(li) + li * sysH) + topLine - 40;
@@ -1663,10 +1669,10 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
   renderer.resize(W, H);
   const ctx = renderer.getContext();
   const geo: ScoreGeometry = { bars: [], width: W, height: H, ...(tight ? { topLine, ...(hasL ? { staffGap } : {}) } : {}) };
-  // the first drawing of a tight score: what each hand drew in each system (for tightOf)
+  // a tight score: what each hand drew in each system (its first drawing's spacing, tightOf; its finger numbers' place)
   const inked: { li: number; hand: 'R' | 'L'; el: Element }[] = [];
   const ink = (li: number, hand: 'R' | 'L', draw: () => void) => {
-    const root = measuring ? el.querySelector('svg') : null;
+    const root = opts.tight ? el.querySelector('svg') : null;
     const n0 = root?.childElementCount ?? 0;
     draw();
     if (root) for (const e of [...root.children].slice(n0)) inked.push({ li, hand, el: e });
@@ -2020,7 +2026,8 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
       const fmt = new VF.Formatter();
       fmt.joinVoices(tv.map((x) => x.v));
       if (bvs.length) fmt.joinVoices(bvs.map((x) => x.v));
-      const fw = Math.max(40, w - keyX[k] - (k === 0 ? firstExtra + 20 : 24));
+      // (a wide take: the bar's real room, its repeat sign and every clef and signature as drawn taken off)
+      const fw = Math.max(40, opts.tight ? Math.min(...[top, ...(bot ? [bot] : [])].map((s) => s.getNoteEndX() - s.getNoteStartX())) - 22 : w - keyX[k] - (k === 0 ? firstExtra + 20 : 24));
       fmt.format(voices, fw);
       if (opts.tight && [...tv, ...bvs].some((x) => x.v.getTickables().some((t) => t instanceof VF.ClefNote))) evenAroundClefs(VF, fmt, fw, b.beats);
       if (roomed.size) roomFor(fmt, roomed, fw, top.getSpacingBetweenLines());
@@ -2065,7 +2072,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
     flushPerf(li, piece.bars[row[0].index]?.start ?? 0, nextBar ? (piece.bars[nextBar.index]?.start ?? Infinity) : Infinity);
   }
   // a finger number under a note of a beamed group stood on the beam, or on a neighbour's head: it moves down clear of them
-  if (opts.labelU && labelled.length) clearLabels(labelled);
+  if (opts.labelU && labelled.length) clearLabels(labelled, inked);
   // The lines' room (the first pass drew them without any): each system's lines are measured against the edge they must
   // stay inside (the drawing's top, the system before, the drawing's bottom) and the drawing is made again with the
   // missing room added where it is missing; nothing else moves.

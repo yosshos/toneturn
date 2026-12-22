@@ -52,8 +52,8 @@ describe('the phone systems (reading ahead is the skill)', () => {
   });
   it('a caller that sets its systems keeps them; with no screen the score draws four bars a system', () => {
     expect(systemsFor([])).toEqual({ perLine: 4 });
-    expect(sv()).toMatch(/const perLine = barsPerLine \?\? auto\?\.perLine \?\? 4;/);
-    expect(sv()).toMatch(/const units = unitsProp \?\? auto\?\.units;/);
+    expect(sv()).toMatch(/const perLine = plan\?\.k \?\? barsPerLine \?\? auto\?\.perLine \?\? 4;/);
+    expect(sv()).toMatch(/: \(unitsProp \?\? auto\?\.units\);/);
   });
 });
 
@@ -139,7 +139,7 @@ describe('the review: every bar reachable, timing on the notes', () => {
     const s = rs();
     expect(s).toMatch(/systemsFor\(layout, twoStaves(, compact)?\)/);
     expect(s).toMatch(/useLineWindow\(nSys, -1, 1, focusSys, size/);
-    expect(s).toMatch(/from=\{from\}\s+to=\{to\}\s+barsPerLine=\{sys\.perLine\}\s+units=\{sys\.units\}/);
+    expect(s).toMatch(/from=\{from\}\s+to=\{to\}\s+barsPerLine=\{sys\.perLine\}\s+units=\{narrow\.units\}/);
     expect(s).toMatch(/\{paged \? win\.pager : null\}/);
   });
   it('a note played early or late is coloured so (the marks legend names both); the head colours are the legend\'s tokens', () => {

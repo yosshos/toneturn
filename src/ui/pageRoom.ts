@@ -71,8 +71,12 @@ export interface PageRoom {
  *  left for them (px), so the music never changes its size under the player's eyes. */
 const TAKE_SLACK = 24;
 
-/** An element's room, kept up to date: the page's rows fold, come and go (a brief, the take's chrome). Null when `on` is false. */
-export function usePageRoom(box: { current: HTMLElement | null }, on: boolean): PageRoom | null {
+/** Under this (px) the page is no one-screen take (a preview in a long page, a sheet that scrolls): the room is `least`. */
+const ONE_SCREEN = 200;
+
+/** An element's room, kept up to date: the page's rows fold, come and go (a brief, the take's chrome). Null when `on` is false.
+ *  `least`: its height where the page leaves it none (a share of the screen's height; absent: 120 px). */
+export function usePageRoom(box: { current: HTMLElement | null }, on: boolean, least = 0): PageRoom | null {
   const [room, setRoom] = useState<PageRoom | null>(null);
   useLayoutEffect(() => {
     const el = box.current;
@@ -80,7 +84,8 @@ export function usePageRoom(box: { current: HTMLElement | null }, on: boolean): 
     const read = () => {
       const cs = getComputedStyle(el);
       const w = el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
-      const h = Math.max(120, pageRoom(el) - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0) - 2);
+      const free = pageRoom(el) - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0) - 2;
+      const h = free < ONE_SCREEN ? Math.max(120, free, least * innerHeight) : free;
       const taking = document.documentElement.hasAttribute('data-taking');
       if (!(w > 0)) return;
       setRoom((r) => {

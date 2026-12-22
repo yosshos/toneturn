@@ -43,7 +43,7 @@ export const wideScore = (page: Page, root = 'body'): Promise<WideScore> =>
     if (kd && vis(kd)) out.keysH = Math.round(kd.getBoundingClientRect().height);
     const cc = [...host.querySelectorAll('.chord-chart .cc-chord')].filter(vis);
     if (cc.length) out.chord = Math.min(...cc.map((e) => parseFloat(getComputedStyle(e).fontSize)));
-    const btn = [...document.querySelectorAll<HTMLElement>('[data-drill-play], [data-drill-stop], [data-test-ready], [data-wait-stop]')].filter(vis)[0];
+    const btn = [...document.querySelectorAll<HTMLElement>('[data-drill-play], [data-drill-stop], .drill-take.rubato .k-take')].filter(vis)[0];
     if (btn) {
       const r = btn.getBoundingClientRect();
       out.play = r.top >= 0 && r.bottom <= innerHeight + 1;
@@ -63,7 +63,8 @@ export const wideScore = (page: Page, root = 'body'): Promise<WideScore> =>
       const ls = [...g.children].map(rect).filter((r) => r.right - r.left > 20 && r.bottom - r.top < 4).slice(0, 5);
       return { left: Math.min(...ls.map((r) => r.left)), right: Math.max(...ls.map((r) => r.right)), top: Math.min(...ls.map((r) => r.top)), bottom: Math.max(...ls.map((r) => r.bottom)) };
     });
-    const heads = [...svg.querySelectorAll('.vf-notehead')].map((h) => ({ r: rect(h.querySelector('path') ?? h), staff: h.closest('[data-staff]')?.getAttribute('data-staff') ?? 'R' }));
+    // (a rest is drawn as a note head too: only a written note carries its staff)
+    const heads = [...svg.querySelectorAll('[data-staff] .vf-notehead, .vf-notehead[data-staff]')].map((h) => ({ r: rect(h.querySelector('path') ?? h), staff: h.closest('[data-staff]')?.getAttribute('data-staff') ?? 'R' }));
     const fing = [...svg.querySelectorAll('.vf-annotation:not([data-chord]) text')].map((t) => {
       const r = rect(t);
       const fs = parseFloat(getComputedStyle(t).fontSize) * s;

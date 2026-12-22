@@ -430,7 +430,7 @@
 }
 :root .keys-diagram[data-grown] .kd-dot {
   width: min(calc(19px * var(--room-k)), 84%);
-  font-size: calc(11px * var(--room-k));
+  font-size: calc(var(--fs-2xs) * var(--room-k));
 }
 :root .keys-diagram[data-grown] .bk .kd-dot {
   width: min(calc(17px * var(--room-k)), 92%);
@@ -442,18 +442,18 @@
   width: calc(11px * var(--room-k));
 }
 :root .keys-diagram[data-grown] .kd-oct {
-  font-size: calc(9.5px * var(--room-k));
+  font-size: calc(var(--fs-2xs) * var(--room-k));
 }
 :root .keys-diagram[data-grown] .keys-pad.kd {
-  margin-bottom: calc(16px * var(--room-k));
+  margin-bottom: calc(var(--space-9) * var(--room-k));
 }
 :root .keys-diagram[data-grown] .kd-strip {
   grid-auto-columns: minmax(0, calc(96px * var(--room-k)));
 }
 :root .keys-diagram[data-grown] .kd-cell {
   height: calc(44px * var(--room-k));
-  font-size: calc(16px * var(--room-k));
+  font-size: calc(var(--fs-base) * var(--room-k));
 }
 :root .keys-diagram[data-grown] .kd-n {
-  font-size: calc(9.5px * var(--room-k));
+  font-size: calc(var(--fs-2xs) * var(--room-k));
 }

@@ -472,14 +472,14 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 /* a wide screen (owner 2026-12-22, read from 60–90 cm): the chart a take is read from grows into its room (ui/pageRoom.ts) */
 .chord-chart[data-grown] { max-width: calc(560px * var(--room-k)); }
 .chord-chart.wide[data-grown] { max-width: none; }
-.chord-chart[data-grown] .cc-bar { min-height: calc(52px * var(--room-k)); padding: calc(8px * var(--room-k)) calc(6px * var(--room-k)) calc(6px * var(--room-k)); }
-.chord-chart.compact[data-grown] .cc-bar { min-height: calc(30px * var(--room-k)); padding: calc(5px * var(--room-k)); }
-.chord-chart[data-grown] .cc-chord { font-size: calc(18px * var(--room-k)); }
-.chord-chart.compact[data-grown] .cc-chord { font-size: calc(15px * var(--room-k)); }
-.chord-chart[data-grown] .cc-bar.multi3 .cc-chord { font-size: calc(12.5px * var(--room-k)); }
-.chord-chart[data-grown] .cc-slash { font-size: calc(0.8rem * var(--room-k)); }
-.chord-chart[data-grown] .cc-sub { font-size: calc(0.72rem * var(--room-k)); }
-.chord-chart[data-grown] .cc-num { font-size: calc(10px * var(--room-k)); }
+.chord-chart[data-grown] .cc-bar { min-height: calc(52px * var(--room-k)); padding: calc(var(--space-4) * var(--room-k)) calc(var(--space-3) * var(--room-k)) calc(var(--space-3) * var(--room-k)); }
+.chord-chart.compact[data-grown] .cc-bar { min-height: calc(30px * var(--room-k)); padding: calc(var(--space-2) * var(--room-k)); }
+.chord-chart[data-grown] .cc-chord { font-size: calc(var(--fs-lg) * var(--room-k)); }
+.chord-chart.compact[data-grown] .cc-chord { font-size: calc(var(--fs-md) * var(--room-k)); }
+.chord-chart[data-grown] .cc-bar.multi3 .cc-chord { font-size: calc(var(--fs-xs) * var(--room-k)); }
+.chord-chart[data-grown] .cc-slash { font-size: calc(var(--fs-caption) * var(--room-k)); }
+.chord-chart[data-grown] .cc-sub { font-size: calc(var(--fs-2xs) * var(--room-k)); }
+.chord-chart[data-grown] .cc-num { font-size: calc(var(--fs-2xs) * var(--room-k)); }
 .cc-num { position: absolute; right: 5px; bottom: 6px; font-size: 10px; line-height: 1; color: var(--ink-dim); pointer-events: none; }
 .cc-tab.two { right: 18px; }
 .cc-legend { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-7); margin-top: var(--space-5); font-size: 13px; color: var(--ink-soft); }
@@ -840,6 +840,7 @@ html[data-motion='reduced'] .hw-wrong { animation: none; opacity: 0.9; }
 :root:root:root .tx-h small, :root:root:root .tx-small { font-size: var(--fs-xs); font-weight: var(--fw-regular); color: var(--ink-dim); margin: 0; }
 :root:root:root .tx-hand { display: flex; justify-content: space-between; font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--ink); }
 :root:root:root .tx-sheet .score-view { max-height: none; overflow: visible; padding-inline-start: var(--space-1); background: var(--card); color: var(--ink); }
+:root:root:root .tx-live .score-view[style*='max-height'] { overflow: hidden; } /* (a wide screen: ScoreView's whole lines) */
 :root:root:root .tx-sheet { direction: ltr; touch-action: pan-y; }
 :root:root:root .tx-swipe { touch-action: pan-y; }
 :root:root:root .score-view .score-over { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }

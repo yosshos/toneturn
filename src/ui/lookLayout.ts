@@ -87,7 +87,7 @@ export const takeHeadUnits = (fifths: number): number => 96 + 11 * Math.abs(fift
  * A take's systems on a wide screen: as large as the room allows with the next system in view (whole systems only), and
  * the whole passage where that stays readable. `sysU(k)`: one system's height in drawing units at k bars a line.
  */
-export function takeLayout(o: { bars: number; barU: number; headU: number; sysU: (k: number) => number; boxW: number; boxH: number; /** While the take runs: the next system is always in view (before it, the first system alone may be the bigger page). */ next?: boolean; /** Every line in view, whatever the size (a lead sheet that turns its own pages). */ whole?: boolean }): LookPlan {
+export function takeLayout(o: { bars: number; barU: number; headU: number; sysU: (k: number) => number; boxW: number; boxH: number; /** While the take runs: the next system is always in view (before it, the first system alone may be the bigger page). */ next?: boolean; /** Every line in view while the take runs, whatever the size (a lead sheet that turns its own pages). */ whole?: boolean }): LookPlan {
   const n = Math.max(1, o.bars);
   const cap = TAKE_CAP_GAP / GAP_U;
   const comfy = TAKE_COMFY_GAP / GAP_U;
@@ -127,7 +127,11 @@ export function takeLayout(o: { bars: number; barU: number; headU: number; sysU:
   };
   // (every count of rows, from the fewest that may be in view to the whole passage)
   const from = (least: number) => pick((lines) => Array.from({ length: Math.max(1, Math.min(lines, 6) - least + 1) }, (_, i) => Math.min(lines, i + least)));
-  if (o.whole) return pick((lines) => [lines]);
+  if (o.whole) {
+    const all = pick((lines) => [lines]);
+    // (before the take, a page crowded with the rules: its first lines, legible, rather than all of them tiny)
+    return all.scale >= floor || o.next ? all : from(1);
+  }
   if (!o.next) return from(1);
   const two = from(2);
   if (two.scale >= floor) return two;

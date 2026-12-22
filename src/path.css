@@ -1730,6 +1730,8 @@ button.chip.on {
 @media (min-width: 1024px) {
   .take-staff > .score-clear-row { position: relative; z-index: 3; height: 28px; margin-block-start: -28px; pointer-events: none; }
   .take-staff > .score-clear-row > * { pointer-events: auto; background: var(--card); }
+  /* (in the review it stands at the end of the pager's row, clear of the music) */
+  .take-staff > .score-clear-row:has(~ .tab-pager) { margin-block: 0 -28px; }
 }
 @media (min-width: 900px) { .pc-practice .score-view { max-height: max(46vh, min(64vh, calc(100vh - 330px))); } }
 .score-view .score-inner { position: relative; }
