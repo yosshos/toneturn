@@ -133,6 +133,8 @@ function metrics(d: Drill, bpm: number, nps: number, v: V, free: boolean): TakeM
 interface Learner {
   profile: Profile;
   rng: Rng;
+  /** A learner clean with this probability whatever the tempo (instead of the profile's own rule). */
+  p?: number;
   weak: string | null;
   ceil: number;
   /** returning: per item, the best clean nps of earlier sessions, and timed takes this session */
@@ -144,6 +146,7 @@ interface Learner {
 const learner = (profile: Profile, seed: number): Learner => ({ profile, rng: mulberry32(seed), weak: null, ceil: 0, prev: {}, sess: {}, sessTakes: {}, session: 0 });
 function play(L: Learner, item: string, nps: number, tgtNps = Infinity): V {
   if (nps <= 0) return 'clean';
+  if (L.p !== undefined) return L.rng() < L.p ? 'clean' : 'not';
   if (L.profile === 'expert') return nps <= tgtNps * 1.05 ? 'clean' : 'not';
   L.sessTakes[item] = (L.sessTakes[item] ?? 0) + 1;
   if (L.profile === 'mostly') {
@@ -231,10 +234,11 @@ export interface CoachOut {
 }
 
 /** One learner through a coach module, session by session, as the screen drives it. */
-export function runCoach(mod: CoachMod, profile: Profile, seed: number, o: { sessions: number; tier?: number; placed?: boolean; root?: number; fam?: string; minutes?: number; items?: Record<string, ItemState>; verdicts?: V[]; t0?: number; /** §3.7: the learner's own tempo, marks off the coach's ask (Drills.tsx withOwn → coachOwnTake). */ own?: number }): CoachOut {
+export function runCoach(mod: CoachMod, profile: Profile, seed: number, o: { sessions: number; tier?: number; placed?: boolean; root?: number; fam?: string; minutes?: number; items?: Record<string, ItemState>; verdicts?: V[]; t0?: number; /** clean with this probability on every take */ p?: number; /** §3.7: the learner's own tempo, marks off the coach's ask (Drills.tsx withOwn → coachOwnTake). */ own?: number }): CoachOut {
   // each run is its own learner: the shared challenge memory (β, the cross-module gap, the log) starts empty
   chalMemSet(null);
   const L = learner(profile, seed);
+  if (o.p !== undefined) L.p = o.p;
   const items: Record<string, ItemState> = { ...(o.items ?? {}) };
   const rows: Row[] = [];
   const out: CoachOut = { rows, items, passed: [], promoted: [], own: [], fast: 0, slow: 0 };

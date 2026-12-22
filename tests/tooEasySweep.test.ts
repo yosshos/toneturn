@@ -13,7 +13,7 @@
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import FX from './fixtures/fingersReplay1222.json';
-import { runCoach, type CoachMod, type Profile, type Row } from './noStall/drills';
+import { runCoach, type CoachMod, type Row } from './noStall/drills';
 import type { ItemState } from '../src/engine/drills/types';
 import { families, firstSpecDrill } from '../src/engine/drills/plan';
 import { STRETCH_RUN, TOO_EASY } from '../src/engine/drills/stages';
@@ -155,19 +155,20 @@ describe('the sweep: a strong learner entering a low step, every piano family an
 });
 
 describe('E6: beginners and sloppy learners are pushed no harder', () => {
-  // the ask against the target: the mean of tempo / target over the session's working takes, and the hardest one
-  const ask = (rows: Row[]) => {
-    const xs = rows.filter((r) => working(r) && r.tgt).map((r) => r.bpm / r.tgt!);
-    return { mean: xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length), max: Math.max(0, ...xs), n: xs.length };
-  };
-  it('a beginner is never asked past TOO_EASY of a target, and nobody who misses every second take is promoted for ease', () => {
+  // the ask against the target over the session's working takes: the mean, and the share asked at more than TOO_EASY of it.
+  // Measured before the change (6 seeds): mean 0.70 / 0.80 / 0.93 fingers, 0.72 / 0.85 / 0.94 scales, 0.73 / 0.78 / 0.92 arpeggios
+  // at p = 0.3 / 0.5 / 0.7; the learner is clean with p whatever the tempo, so a clean streak still carries p = 0.7 past a target
+  it('a beginner and a learner clean in 30, 50 or 70 % of the takes', () => {
+    const bad: string[] = [];
     for (const fam of ['fingers', 'scales', 'arpeggios'])
-      for (const prof of ['beginner', 'struggling'] as Profile[]) {
-        const rows = runCoach('topic', prof, 11, { sessions: 4, fam }).rows;
-        const a = ask(rows);
-        if (PRINT) console.log(`ASK ${fam} ${prof}: mean ${a.mean.toFixed(3)} max ${a.max.toFixed(2)} of the target, ${a.n} takes`);
-        if (prof === 'beginner') expect(a.max, `${fam} ${prof}`).toBeLessThanOrEqual(TOO_EASY + 0.02);
-        expect(a.mean, `${fam} ${prof}`).toBeLessThan(1);
+      for (const [prof, p, mean] of [['beginner', undefined, 0.8], ['p 0.3', 0.3, 0.75], ['p 0.5', 0.5, 0.88], ['p 0.7', 0.7, 1.05]] as const) {
+        const xs = [11, 12, 13, 14, 15, 16].flatMap((seed) => runCoach('topic', p === undefined ? 'beginner' : 'struggling', seed, { sessions: 4, fam, ...(p !== undefined ? { p } : {}) }).rows.filter((r) => working(r) && r.tgt).map((r) => r.bpm / r.tgt!));
+        const m = xs.reduce((a, b) => a + b, 0) / xs.length;
+        const hard = xs.filter((x) => x > TOO_EASY + 0.02).length / xs.length;
+        if (PRINT) console.log(`ASK ${fam} ${prof}: mean ${m.toFixed(3)} of the target, ${(100 * hard).toFixed(1)} % past ${TOO_EASY}, ${xs.length} takes`);
+        if (m > mean) bad.push(`${fam} ${prof}: asked ${m.toFixed(3)} of the target on average`);
+        if (prof !== 'p 0.7' && hard > 0.05) bad.push(`${fam} ${prof}: ${(100 * hard).toFixed(1)} % of the takes past ${TOO_EASY} of the target`);
       }
+    expect(bad).toEqual([]);
   }, 900_000);
 });

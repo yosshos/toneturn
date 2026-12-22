@@ -176,6 +176,8 @@ export interface CoachState {
   /** Owner 2026-12-22: the item's clean takes in a row past its target this session (a miss or an "almost" starts it again):
    *  at STRETCH_RUN the item is done for today, however the takes were spread over the rotation's visits. */
   overN?: Record<string, number>;
+  /** The session's misses at a tempo (an "almost" is none): sureOf. */
+  missN?: number;
   /** Every form of a step is played (a teacher's homework): an easy one never skips its easier siblings. */
   allForms?: boolean;
   /** Today's limit on that item (the wave's top): the next wave climbs to just above it, in small steps. */
@@ -277,6 +279,12 @@ export function thinLv(c: CoachState, d: Drill): number {
   const lv = c.thin.id === d.itemId ? c.thin.lv : Math.max(0, c.thin.lv - 1);
   return Math.max(0, Math.min(clickLadder(c.thin).length - 1, lv));
 }
+/** Owner 2026-12-22: is this item simply easy for the learner today? No miss on it this session (an "almost" is none) and the
+ *  misses in the session rare (SURE_MISS of its takes). Only then does the climb past the target run at the
+ *  step rule's full pace, a return open above it and an easy item hand over to a harder one; a learner who misses now and
+ *  then keeps the measured stretch (nextStretch) and the notch back. */
+const SURE_MISS = 0.15;
+const sureOf = (c: CoachState, id: string): boolean => c.missLow?.[id] === undefined && (c.missN ?? 0) <= SURE_MISS * c.takes;
 /** Above its target, how far the climb may go (a ceiling for the arithmetic, never a goal). */
 const OVER_MAX = 1.6;
 /** After the limit with nowhere else to go: back by tempoStep's two-step drop (§9.2b, tempoRule missBpm "two"), and up
@@ -649,7 +657,7 @@ function keyAxisNext(fam: FamilyDef, c0: CoachState, c: CoachState, take: CoachT
   const stay = c.step === c0.step && c.at !== undefined ? c.at : Infinity;
   const leftAt = Math.min(stay, take.bpm, m.verdict === 'clean' || m.verdict === 'almost' ? Infinity : missBpm(take.bpm, notesPerBeat(take.drill), mg ?? missGrade(m)));
   let mv: SpiralMove = spiralTake(s, m.verdict === 'clean', take.stage === null, leftAt, notesPerBeat(take.drill), take.spec);
-  s = spiralNote(mv.s, was, slotNoteOf(levelOf(fam, c0.steps[c0.step]), take, m, stay));
+  s = spiralNote(mv.s, was, slotNoteOf(levelOf(fam, c0.steps[c0.step]), take, m, stay, sureOf(c, take.drill.itemId)));
   // (the coach went on to the step's next item: a return picks up there, never back on the one just finished)
   if (c.step === c0.step && c.spec !== take.spec) s = spiralItem(s, was, c.spec);
   // the coach promoted (the step's key clean at its tempo): the step passed and leaves the rotation
@@ -746,7 +754,7 @@ function checkHeld(fam: FamilyDef, c0: CoachState, c: CoachState, take: CoachTak
  * step it made (`stay`: its next tempo on the same slot, Infinity = it moved on) and, clean at the level's target, the
  * tempo one step above that target.
  */
-function slotNoteOf(level: LevelDef, take: CoachTake, m: TakeMetrics, stay: number): { timed: boolean; clean: boolean; spec: number; step?: number; next?: number; over?: number; tg?: number } {
+function slotNoteOf(level: LevelDef, take: CoachTake, m: TakeMetrics, stay: number, sure: boolean): { timed: boolean; clean: boolean; spec: number; step?: number; next?: number; over?: number; tg?: number } {
   const clean = m.verdict === 'clean';
   const target = targetBpmOf(level, take.drill);
   return {
@@ -754,7 +762,7 @@ function slotNoteOf(level: LevelDef, take: CoachTake, m: TakeMetrics, stay: numb
     clean,
     spec: take.spec,
     ...(clean && Number.isFinite(stay) && stay > take.bpm + 0.5 ? { step: Math.round(stay - take.bpm) } : {}),
-    ...(clean && target > 0 && take.bpm >= target - 0.5 && Number.isFinite(stay) ? { next: Math.round(stay) } : {}),
+    ...(clean && sure && target > 0 && take.bpm >= target - 0.5 && Number.isFinite(stay) ? { next: Math.round(stay) } : {}),
     ...(clean && target > 0 && take.bpm >= target - 0.5 ? { over: Math.round(target) + ladderStep(target), tg: Math.round(target) } : {}),
   };
 }
@@ -820,7 +828,7 @@ function spiralNext(fam0: FamilyDef, c0: CoachState, c: CoachState, take: CoachT
   const stay = c.keys[c.keyIdx] === was && c.at !== undefined ? c.at : Infinity;
   const leftAt = Math.min(stay, take.bpm, m.verdict === 'clean' || m.verdict === 'almost' ? Infinity : missBpm(take.bpm, notesPerBeat(take.drill), mg ?? missGrade(m)));
   let mv: SpiralMove = spiralTake(s, m.verdict === 'clean', take.stage === null, leftAt, notesPerBeat(take.drill), take.spec);
-  s = spiralNote(mv.s, String(was), slotNoteOf(levelOf(fam, c.steps[c.step]), take, m, stay));
+  s = spiralNote(mv.s, String(was), slotNoteOf(levelOf(fam, c.steps[c.step]), take, m, stay, sureOf(c, take.drill.itemId)));
   if (c.keys[c.keyIdx] === was && c.spec !== take.spec) s = spiralItem(s, String(was), c.spec);
   // the tidy streak a challenge needs (SPEC-CLIMB-SYNC §2.1: 2 clean takes in a row of quality ≥ 0.6)
   const ch0 = c.chal ?? { lastAt: -CHAL_GAP, eligible: 0, had: 0, fails: {} };
@@ -1473,6 +1481,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     ? missGrade(m, { nps: tNps, best: itNow?.cleanBpm ? (itNow.cleanBpm * npbT) / 60 : undefined, lastClean: c0.lastClean?.[gid], reliable: itNow ? (reachedOf(itNow, now) * npbT) / 60 : undefined, run: c0.miss?.id === gid ? c0.miss : null, bars, warm: warmish, start: (startOf() * npbT) / 60 })
     : null;
   if (timed && !chalTake) c.miss = nextMissRun(c0.miss, gid, m.verdict, mg, bars, tNps);
+  if (timed && !clean && m.verdict !== 'almost' && !warmish && !chalTake) c.missN = (c0.missN ?? 0) + 1;
   if (timed && !clean && !warmish && !chalTake && c0.overN?.[gid]) c.overN = { ...c0.overN, [gid]: 0 };
   if (timed && clean && !warmish && !chalTake) c.lastClean = { ...(c0.lastClean ?? {}), [gid]: tNps };
   const graded = (n: CoachNext): CoachNext => (mg && mg.grade !== 'hold' ? { ...n, grade: mg.grade, ...(mg.showMe ? { showMe: true as const } : {}) } : mg ? { ...n, grade: mg.grade, ...(mg.rest ? { rest: true as const } : {}), ...(mg.showMe ? { showMe: true as const } : {}), ...(mg.spot !== undefined ? { spot: mg.spot } : {}) } : n);
@@ -1828,7 +1837,8 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     const overN = (c.overN?.[gid] ?? 0) + (target > 0 && take.bpm > target + 0.5 ? 1 : 0);
     if (overN) c.overN = { ...c.overN, [gid]: overN };
     const enough = overN >= STRETCH_RUN && take.bpm > target + 0.5;
-    const tooEasy = enough && take.bpm >= TOO_EASY * target - 0.5 && !c.exact && !c.allForms;
+    const sure = sureOf(c, gid);
+    const tooEasy = enough && sure && take.bpm >= TOO_EASY * target - 0.5 && !c.exact && !c.allForms;
     if (STRETCH.on && !c.over && !enough && c.slower === 0 && target > take.drill.startBpm) {
       const id = take.drill.itemId;
       const n = c.stretchN?.[id];
@@ -1876,7 +1886,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
       // (challenge-rises-without-rank: past the target the ceiling is the stretch over the best, not a fixed 1.6 × target)
       const roof = Math.max(Math.round(target * OVER_MAX), climbCap(items, take.drill, target));
       // (just above the limit: one expected step over it, tempoRule typicalUpNps — §9.2b, no share of its own)
-      const top = c.over ? (c.limit ? Math.max(c.limit + 2, Math.round((typicalUpNps((c.limit * npbT) / 60) * 60) / npbT), take.bpm + 2) : roof) : take.bpm >= target - 0.5 ? roof : passAt;
+      const top = c.over ? (c.limit ? Math.max(c.limit + 2, Math.round((typicalUpNps((c.limit * npbT) / 60) * 60) / npbT), take.bpm + 2) : roof) : sure && take.bpm >= target - 0.5 ? roof : passAt;
       c.at = climbFrom(take.bpm, m, take.drill, Math.min(top, roof), c.over ? upCtx : { ...stepCtx(itNow, { npb: npbT, now, targetBpm: target, startNps: (c.dayStart ?? c0.dayStart)?.[gid], missedNps }), ...(stepMul > 1 ? { stepMul } : {}) });
       if (c.limit && take.bpm > c.limit) c.limit = take.bpm;
       const nb = coachTake(fam0, c, items, order, freeOk).bpm;
