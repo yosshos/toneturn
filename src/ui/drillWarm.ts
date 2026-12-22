@@ -7,14 +7,11 @@ import type { Settings } from '../storage/progress';
 import { bassTuningOf } from '../storage/progress';
 import type { Starts } from '../storage/testRows';
 import type { ItemState } from '../engine/drills/types';
-import { families, levelMaybeDone, levelWarmSteps, passableKinds, shownFamilies } from '../engine/drills/plan';
-import { matrixShapeSteps } from '../engine/drills/keyMatrix';
-import { lickPool } from '../engine/vocab';
-import { lineLicksSteps } from '../engine/licks';
-import { inJazz, planRecordOf } from '../engine/trackRecord';
+import { levelMaybeDone, levelWarmSteps, passableKinds, shownFamilies } from '../engine/drills/plan';
 import { courseOfInstrument } from '../engine/channelPlan';
 import { drumMicOf } from '../engine/drumKit';
-import { coreTierJob, matrixInst, matrixTierOf, pianoGatesOf, priorTier } from './todayTech';
+import { coreTierJob, matrixInst } from './todayTech';
+import { matrixSteps } from './bootWarm';
 import { drillSettingsOf } from './drillSettings';
 import { drillAreaOf, drillAreaOrder } from './drillAreas';
 import { runSliced, type IdleJob, type Step } from './idleWork';
@@ -41,19 +38,8 @@ export function* drillWarmSteps(settings: Settings, items: Record<string, ItemSt
       if (!familyDirectWarm(f, ds)) yield () => void familyDirect(f, ds);
       for (const l of f.levels.filter((x) => levelMaybeDone(x, passable))) yield* levelWarmSteps(l, ds.keyOrder);
     }
-  // the key matrix's shape at the player's tier, with the hub's options
-  const mi = matrixInst(ds.instrument);
-  if (!mi) return;
-  // matrixTierOf, from the tier read above; the lick pool in a step of its own
-  let tier = 0;
-  // (a tier job that could not read every level leaves it to matrixTierOf itself)
-  yield () => void (tier = measured === null ? matrixTierOf(settings, ds, items, starts) : measured >= 0 ? measured : priorTier(settings, ds, starts));
-  let licks: ReturnType<typeof lickPool> = [];
-  if (mi === 'piano') {
-    yield* lineLicksSteps();
-    yield () => void (licks = lickPool(items, settings.lickBook));
-  }
-  yield* matrixShapeSteps(families(mi), tier, { jazz: inJazz(settings, courseOfInstrument(ds.instrument)), instrument: mi, ...(mi === 'piano' ? { licks, gates: pianoGatesOf(settings, ds, items, starts) } : {}), tracks: planRecordOf(settings, courseOfInstrument(ds.instrument)) });
+  // the key matrix's shape at the player's tier, with the hub's options (nothing left when the start built it)
+  yield* matrixSteps(settings, items, starts, measured);
 }
 
 /**

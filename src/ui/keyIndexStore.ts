@@ -9,6 +9,8 @@
 import type { DrillSettings } from '../engine/drills/types';
 import type { FamilyDef } from '../engine/drills/generate';
 import { keyIndexBuild, type KeyIndex } from '../engine/drills/keyIndex';
+import { FAMILY_FACETS } from '../engine/drills/keyFacet';
+import { specWarmSteps } from '../engine/drills/plan';
 import { keyIndexStamp, restoreKeyIndex, saveKeyIndexSteps, type SavedKeyIndex } from '../engine/drills/keyIndexCache';
 import { indexedKV, memoryKV, type KV } from '../storage/kv';
 import { APP_BUILT, APP_COMMIT, APP_VERSION } from '../version';
@@ -138,11 +140,30 @@ function startWatchdog(j: Job) {
   }, 250);
 }
 
+/** The build's steps with each spec's drills generated one a step just before it is folded (a spec's 12 keys in one step
+ *  held the page for 100–400 ms while the 12 keys were already on screen). The fold steps come in the families' order. */
+function* warmed(steps: Iterator<() => void>, fams: FamilyDef[], order: Order): Generator<() => void> {
+  const one = () => steps.next();
+  const first = one();
+  if (first.done) return;
+  yield first.value;
+  for (const f of fams)
+    if (FAMILY_FACETS[f.id]?.scope !== 'neutral')
+      for (const l of f.levels)
+        for (let k = 0; k < l.specs.length; k++) {
+          yield* specWarmSteps(l, k, order);
+          const r = one();
+          if (r.done) return;
+          yield r.value;
+        }
+  for (let r = one(); !r.done; r = one()) yield r.value;
+}
+
 function beginBuild(j: Job, fams = j.fams(), order = j.order) {
   if (j.steps || j.idx || j.dead) return;
   const b = keyIndexBuild(fams, order, (pct) => setPct(j, pct));
   j.build = b;
-  j.steps = b.steps;
+  j.steps = warmed(b.steps, fams, order);
   j.lastStepAt = Date.now();
   // saved once built (idle time); a restored index is never saved again
   const onBuilt = () => {

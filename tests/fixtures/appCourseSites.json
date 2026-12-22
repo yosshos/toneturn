@@ -138,16 +138,6 @@
    "why": "drill origin 'keys' (the key session), not the course"
   },
   {
-   "text": "if (!consented && s.mode === 'voice' && !s.voiceConsent) {",
-   "n": 1,
-   "hits": 0,
-   "check": "not-course",
-   "at": [
-    2176
-   ],
-   "why": "answer mode (s.mode: sung or played), not a course"
-  },
-  {
    "text": "const gameTierPlacement = () => tierPlacement(progress.gameTiers, s.activeCourse ?? 'ear', ratingsOf(progress));",
    "n": 1,
    "hits": 1,
@@ -236,16 +226,6 @@
    "at": [
     2907
    ]
-  },
-  {
-   "text": "if (step.kind === 'lesson' && step.lesson) return s.mode === 'voice' && !s.voiceConsent ? setConsentThen(() => () => openLesson(step.lesson!)) : openLesson(step.lesson);",
-   "n": 1,
-   "hits": 0,
-   "check": "not-course",
-   "at": [
-    2932
-   ],
-   "why": "answer mode (s.mode: sung or played), not a course"
   },
   {
    "text": "if (parts.questions.length) return openGenerated(checkpointSession(unit, seed), undefined, false, { key: pathStepKey(s.activeCourse ?? 'ear', step.id), title });",
@@ -847,26 +827,6 @@
    ]
   },
   {
-   "text": "onContinue={() => (s.mode === 'voice' && !s.voiceConsent ? setConsentThen(() => () => startWorkout()) : startWorkout())}",
-   "n": 1,
-   "hits": 0,
-   "check": "not-course",
-   "at": [
-    6324
-   ],
-   "why": "answer mode (s.mode: sung or played), not a course"
-  },
-  {
-   "text": "onStart={() => (s.mode === 'voice' && !s.voiceConsent ? setConsentThen(() => () => startWorkout()) : startWorkout())}",
-   "n": 1,
-   "hits": 0,
-   "check": "not-course",
-   "at": [
-    6337
-   ],
-   "why": "answer mode (s.mode: sung or played), not a course"
-  },
-  {
    "text": "loadSheet={wCourse === 'keys' || wCourse === 'guitar' || wCourse === 'bass' || wCourse === 'drums' ? loadFocusSheet : undefined}",
    "n": 1,
    "hits": 4,
@@ -903,7 +863,7 @@
    ]
   },
   {
-   "text": "<SettingsScreen t={t} settings={s} readingLevel={pianoReadingLevel(progress.drillItems ?? {})} ratings={ratingsOf(progress)} courseLevels={courseLevelsOf(s.courses ?? ['ear'], progress)} onChange={updateSettings} onBack={() => go(meBack())} onPlans={() => go('plans')} onAdmin={plan?.admin ? () => go('admin') : undefined} onIntake={() => go('intake')} onDepth={() => go('depth')} onMixer={openMixer} account={<AccountCard t={t} user={user} sync={sync} />} />",
+   "text": "<SettingsScreen t={t} settings={s} readingLevel={pianoReadingLevel(progress.drillItems ?? {})} ratings={ratingsOf(progress)} courseLevels={courseLevelsOf(s.courses ?? ['ear'], progress)} onChange={changeSettings} onBack={() => go(meBack())} onPlans={() => go('plans')} onAdmin={plan?.admin ? () => go('admin') : undefined} onIntake={() => go('intake')} onDepth={() => go('depth')} onMixer={openMixer} account={<AccountCard t={t} user={user} sync={sync} />} />",
    "n": 1,
    "hits": 0,
    "check": "verbatim",
@@ -930,7 +890,7 @@
    ]
   },
   {
-   "text": "next={<>{cStage === 'done' && <CourseGoalCard course={activeC} track={entryTrack(activeC)} lang={s.uiLang} cs={cStart} facts={s.pathFacts} section={pathView.units.find((u) => u.status === 'current')?.section} />}<WhatsNext lang={s.uiLang} bare={tracksMulti} units={cStage === 'done' && !tracksMulti ? mview.units : []} title={(x) => nodeTitle(x.step, s, s.uiLang)} onOpen={(x, unit) => openFromPath(x, unit, 'step')} closed={(x) => closedOfPathStep(x, progress.drillItems ?? {})} skips={s.conceptSkips} onAboutUnit={openersOn ? (u) => setOpener({ spec: unitOpenerSpec(u, true) }) : undefined} onAboutCourse={openersOn && courseOpenerSeen(s.openers, activeC) ? () => setOpener({ spec: { kind: 'course', course: activeC, report: cStart?.report ?? 'new', replay: true, taste: tasteFor(activeC, cStart?.report, tasteJazz(activeC), entryTrack(activeC)).title, jazz: jazzOpenIn(s, activeC), track: entryTrack(activeC) } }) : undefined} rooms={<PathExtras t={t} progress={progress} view={pathView} lang={s.uiLang} onTopic={openTopic} onModes={openModes} onWrongNotes={openWrongNotes} onAbsolute={openAbsolute} onReview={() => openReview()} onRuns={openRuns} onDrone={() => go('drone')} onLearned={() => go('learned')} learnedCount={learnedCount(s)} onDrills={() => go('drills')} onVocal={(warm) => (setVocalWarmup(warm), go('vocal'))} />} /><AllLessons lang={s.uiLang} naming={s.naming} onLesson={(id) => (s.mode === 'voice' && !s.voiceConsent ? setConsentThen(() => () => openLesson(id)) : openLesson(id))} /></>}",
+   "text": "next={<>{cStage === 'done' && <CourseGoalCard course={activeC} track={entryTrack(activeC)} lang={s.uiLang} cs={cStart} facts={s.pathFacts} section={pathView.units.find((u) => u.status === 'current')?.section} />}<WhatsNext lang={s.uiLang} bare={tracksMulti} units={cStage === 'done' && !tracksMulti ? mview.units : []} title={(x) => nodeTitle(x.step, s, s.uiLang)} onOpen={(x, unit) => openFromPath(x, unit, 'step')} closed={(x) => closedOfPathStep(x, progress.drillItems ?? {})} skips={s.conceptSkips} onAboutUnit={openersOn ? (u) => setOpener({ spec: unitOpenerSpec(u, true) }) : undefined} onAboutCourse={openersOn && courseOpenerSeen(s.openers, activeC) ? () => setOpener({ spec: { kind: 'course', course: activeC, report: cStart?.report ?? 'new', replay: true, taste: tasteFor(activeC, cStart?.report, tasteJazz(activeC), entryTrack(activeC)).title, jazz: jazzOpenIn(s, activeC), track: entryTrack(activeC) } }) : undefined} rooms={<PathExtras t={t} progress={progress} view={pathView} lang={s.uiLang} onTopic={openTopic} onModes={openModes} onWrongNotes={openWrongNotes} onAbsolute={openAbsolute} onReview={() => openReview()} onRuns={openRuns} onDrone={() => go('drone')} onLearned={() => go('learned')} learnedCount={learnedCount(s)} onDrills={() => go('drills')} onVocal={(warm) => (setVocalWarmup(warm), go('vocal'))} />} /><AllLessons lang={s.uiLang} naming={s.naming} onLesson={(id) => (mustAskVoice() ? setConsentThen(() => () => openLesson(id)) : openLesson(id))} /></>}",
    "n": 1,
    "hits": 0,
    "check": "not-course",
