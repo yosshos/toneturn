@@ -29,6 +29,8 @@ describe('piece variants on the screen (M15)', () => {
       const html = renderToStaticMarkup(createElement(VariantOfferCard, { offers, pieceKey: ID, lang, onPlay: () => {} }));
       expect(html).toContain('<bdi dir="ltr">♩66</bdi>');
       expect(html).toContain('<bdi>Time</bdi> · <bdi>Subdivision</bdi>');
+      // left-to-right marks around the pair: a Hebrew line shows "Time · Subdivision", not the two names swapped
+      expect(html).toContain('\u200E<bdi>Time</bdi> · <bdi>Subdivision</bdi>\u200E');
       expect(html).not.toMatch(/<bdi[^>]*>[^<]*(,|·)[^<]*<\/bdi>/);
       expect(html).toContain(lang === 'he' ? 'נגנו' : 'Play');
       expect(html).toContain(lang === 'he' ? 'אחרת' : 'Another');

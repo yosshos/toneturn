@@ -51,3 +51,16 @@ export function SubName({ sub, hand, lang = 'en' }: { sub: PianoSubId | string |
     );
   return <bdi {...attrs}>{hand ? subWithHand(name, hand, 'en') : name}</bdi>;
 }
+
+/** "Touch · Dynamics": an area and its sub-area, each English name in its own isolate and no isolate over the pair. The
+ *  left-to-right marks (U+200E) at both ends keep the pair in its English order inside a Hebrew line (without them the
+ *  right-to-left line showed "Dynamics · Touch"). */
+export function AreaSubName({ area, sub }: { area: string; sub: string }) {
+  return (
+    <>
+      {'\u200E'}
+      <bdi>{area}</bdi> · <bdi>{sub}</bdi>
+      {'\u200E'}
+    </>
+  );
+}
