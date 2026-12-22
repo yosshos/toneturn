@@ -2068,6 +2068,9 @@ const ALBERTI_ROOTS = [0, 5, 7, 0];
 function genAlberti(s: DrillSpec, melody: boolean): Drill {
   const key = mod(s.key, 12);
   const buf = new Buf();
+  // 4/4 in 8ths, or 2/4 in 16ths (Touch · balance L5: eight notes a bar either way, so the page stays readable)
+  const per = s.perBeat ?? 2;
+  const M = per === 4 ? 2 : 4;
   let prevL: number[] | null = null;
   let prevR: number[] | null = null;
   // Root-position I with the 5th on top inside E♭2…D4 (46–62) for C, G, F; other keys (A: the root would fall below 46)
@@ -2080,27 +2083,25 @@ function genAlberti(s: DrillSpec, melody: boolean): Drill {
     const v: number[] = prevL ? voiceNear(pcs, prevL, loL, 62) : voiceNear(pcs, null, loL, 62, c[2] + key, fits ? 55 : 52);
     prevL = v;
     const [lo, mid, hi] = v;
-    // 8ths, or 16ths under the same half notes (Touch · balance L5: the accompaniment flows faster, the melody does not)
     const pat = [lo, hi, mid, hi];
     const fing = [5, 1, 3, 1];
-    const per = s.perBeat ?? 2;
-    for (let i = 0; i < 4 * per; i++) buf.add(bar * 4 + i / per, 1 / per, [{ pitch: pat[i % 4], hand: 'L', finger: fing[i % 4] }]);
+    for (let i = 0; i < 8; i++) buf.add(bar * M + i / per, 1 / per, [{ pitch: pat[i % 4], hand: 'L', finger: fing[i % 4] }]);
     if (melody) {
       const rpcs = [ALBERTI_ROOTS[bar], ...c].map((p) => p + key);
       const rv: number[] = prevR ? voiceNear(rpcs.slice(1), prevR, 64, 84) : voiceNear(rpcs.slice(1), null, 64, 84, c[1] + key, 76);
       prevR = rv;
-      buf.add(bar * 4, 2, [{ pitch: rv[rv.length - 1], hand: 'R', accent: true }]);
-      buf.add(bar * 4 + 2, 2, [{ pitch: rv[rv.length - 2], hand: 'R', accent: true }]);
+      buf.add(bar * M, M / 2, [{ pitch: rv[rv.length - 1], hand: 'R', accent: true }]);
+      buf.add(bar * M + M / 2, M / 2, [{ pitch: rv[rv.length - 2], hand: 'R', accent: true }]);
     }
   });
-  buf.add(16, 2, [{ pitch: pitchIn(key, 46), hand: 'L', finger: 5 }, ...(melody ? [{ pitch: pitchIn(key, 72), hand: 'R' as Hand, accent: true }] : [])]);
+  buf.add(4 * M, M / 2, [{ pitch: pitchIn(key, 46), hand: 'L', finger: 5 }, ...(melody ? [{ pitch: pitchIn(key, 72), hand: 'R' as Hand, accent: true }] : [])]);
   const g = goalOf(melody ? { ...s, dynamics: 'voicing' } : s, true, {
     hands: melody,
   });
   const name = melody
     ? t(`Melody over Alberti bass in ${keyLabel(s)}`, `מנגינה מעל בס אלברטי ב־${keyLabel(s)}`)
     : t(`Alberti bass I–IV–V7–I in ${keyLabel(s)}`, `בס אלברטי I–IV–V7–I ב־${keyLabel(s)}`);
-  return finish(s, buf, title([name], s), g, bpmFor(2.0, s.perBeat ?? 2));
+  return finish(s, buf, title([name], s), g, bpmFor(2.0, per), M);
 }
 
 /**
@@ -3506,6 +3507,15 @@ function genBalancePiece(s: DrillSpec): Drill {
     }
     buf.notes.push(n);
   }
+  // drawing only: a left-hand chord far under the bass staff is written an octave up, under 8vb
+  // (and a bar the score writes in two voices is written so all through, the melody stems up: no rest lands on a chord)
+  const barOf2 = (n: ExpNote) => `${n.hand}${Math.floor(n.beat / ex.meter + 1e-6)}`;
+  const two = new Set(buf.notes.filter((n) => n.staffVoice === 2).map(barOf2));
+  const on2 = new Set(buf.notes.filter((n) => n.staffVoice === 2).map((n) => `${n.hand}${n.beat}`));
+  for (const n of buf.notes) {
+    if (n.hand === 'R' && !n.accent && two.has(barOf2(n)) && !on2.has(`${n.hand}${n.beat}`)) n.staffVoice = 2;
+    if (n.hand === 'L' && Math.min(...buf.notes.filter((o) => o.hand === 'L' && o.beat === n.beat).map((o) => o.pitch)) < 33) n.ott = -12;
+  }
   const d = finish(s, buf, title([ex.name, `${keyName(key, ex.minor)}${ex.minor ? 'm' : ''}`], s), goalOf(s, false, { dynamics: 'voicing' }), 60, ex.meter, SIG[mod(ex.minor ? key + 3 : key, 12)]);
   return ex.raised ? { ...d, sharps: ex.raised.map((x) => mod(key + x, 12)) } : d;
 }
@@ -3522,8 +3532,7 @@ function genBalanceTop(s: DrillSpec): Drill {
   ks.forEach((k, i) => {
     for (const h of hs) {
       const v = [k - 5, k - 3, k].map((x) => degPitch(top[h], ints, x)); // 3rd, 5th, root on top
-      const f = triadFinger(v, mod(v[2], 12), h);
-      buf.add(i, i === ks.length - 1 ? 2 : 1, v.map((p, j) => ({ pitch: p, hand: h, finger: f[j], accent: j === 2 })));
+      buf.add(i, i === ks.length - 1 ? 2 : 1, v.map((p, j) => ({ pitch: p, hand: h, accent: j === 2 }))); // one shape all the way: no fingering
     }
   });
   if (s.option === 1) for (const h of hs) buf.notes = swellOf(buf.notes, h, 7);
@@ -3544,10 +3553,10 @@ function genBalanceBlock(s: DrillSpec): Drill {
     chords.forEach((c, ci) => {
       const last = ci === chords.length - 1;
       const kinds = ROOTLESS_AB[c.q];
-      buf.add(beat, c.beats, [{ pitch: pitchIn(c.r, 36), hand: 'L', chordTone: true }]);
-      const first = rootlessNear(kinds, c.r, prev, 55, 79, 60);
+      buf.add(beat, c.beats, [{ pitch: pitchIn(c.r, 38), hand: 'L', chordTone: true }]);
+      const first = rootlessNear(kinds, c.r, prev, 50, 72, 55);
       const other = kinds.filter((v) => mod(v[0] + c.r, 12) !== mod(first[0], 12));
-      const vs = last ? [first] : [first, rootlessNear(other, c.r, first, 55, 79, 60)];
+      const vs = last ? [first] : [first, rootlessNear(other, c.r, first, 50, 72, 55)];
       vs.forEach((v, i) => buf.add(beat + i * 2, last ? c.beats : 2, v.map((p, j) => ({ pitch: p, hand: 'R' as Hand, chordTone: true, accent: j === v.length - 1 }))));
       prev = vs[vs.length - 1];
       beat += c.beats;
@@ -3556,7 +3565,7 @@ function genBalanceBlock(s: DrillSpec): Drill {
     const d = finish(hs, buf, title([t(`ii–V–I in ${keyName(key)}: the top note of each chord louder, the root in the left hand`, `ii–V–I ב־${keyName(key)}: הצליל העליון בכל אקורד חזק יותר, השורש ביד שמאל`)], hs), { evenness: false, hands: true, dynamics: 'voicing' }, 56, 4, SIG[key]);
     return { ...d, chart: chartOf(form.bars, key) };
   }
-  for (const e of lockedBlocks(key, !!s.minor)) buf.add(e.beat, e.dur, e.rh.map((p, j) => ({ pitch: p, hand: 'R' as Hand, accent: j === 0 })));
+  for (const e of lockedBlocks(key, !!s.minor, 4)) buf.add(e.beat, e.dur, e.rh.map((p, j) => ({ pitch: p, hand: 'R' as Hand, accent: j === 0 })));
   return finish(s, buf, title([t(`${sixName(key, !!s.minor)} / diminished block chords, top note louder`, `אקורדי בלוק ${sixName(key, !!s.minor)} / מוקטן, הצליל העליון חזק יותר`)], s), { evenness: false, hands: false, dynamics: 'voicing' }, 56, 4, SIG[s.minor ? mod(key + 3, 12) : key]);
 }
 
@@ -3564,7 +3573,7 @@ function genBalanceBlock(s: DrillSpec): Drill {
 function genBalanceLocked(s: DrillSpec): Drill {
   const key = mod(s.key, 12);
   const buf = new Buf();
-  for (const e of lockedBlocks(key, !!s.minor)) {
+  for (const e of lockedBlocks(key, !!s.minor, 4)) {
     buf.add(e.beat, e.dur, e.rh.map((p, j) => ({ pitch: p, hand: 'R' as Hand, accent: j === 0 })));
     buf.add(e.beat, e.dur, [{ pitch: e.rh[0] - 12, hand: 'L' }]);
   }
@@ -3615,12 +3624,13 @@ function genBalanceLine(s: DrillSpec): Drill {
 }
 
 /** Dynamics L8 (`scale-extremes`): one scale with both extremes, ff all the way up and pp all the way down: two written levels
- *  graded zone by zone as the terraced scales are (touch.ts zonesOf). */
+ *  graded zone by zone as the terraced scales are (touch.ts zonesOf). The top of a long scale is written under 8va. */
 function genScaleExtremes(s: DrillSpec): Drill {
   const d = genScale(s);
   const turn = Math.max(...d.notes.map((n) => n.beat)) / 2;
   const nm = t('ff up, pp down', 'ff למעלה, pp למטה');
-  return { ...d, notes: d.notes.map((n) => ({ ...n, dynMark: n.beat <= turn + 1e-6 ? ('ff' as const) : ('pp' as const) })), title: { en: `${d.title.en} · ${nm.en}`, he: isoLatin(`${d.title.he} · ${nm.he}`) }, goal: { ...d.goal, dynamics: 'terraced' } };
+  const high = (n: ExpNote) => (s.octaves ?? 2) > 2 && n.pitch >= (n.hand === 'R' ? 86 : 74);
+  return { ...d, notes: d.notes.map((n) => ({ ...n, dynMark: n.beat <= turn + 1e-6 ? ('ff' as const) : ('pp' as const), ...(high(n) ? { ott: 12 } : {}) })), title: { en: `${d.title.en} · ${nm.en}`, he: isoLatin(`${d.title.he} · ${nm.he}`) }, goal: { ...d.goal, dynamics: 'terraced' } };
 }
 
 /** Blocked (solid) chords through the inversions (ABRSM / RCM "solid chords"): the tonic triad (`blocked`), or the four-note V7 / vii°7 (`blocked-7`, RCM
@@ -4158,14 +4168,14 @@ function genFormLine(s: DrillSpec): Drill {
 }
 
 /** The 6th-diminished scale up and back with its four-note block under every note (the one Harris engine): `rh` = the block,
- *  melody first (top down). */
-function lockedBlocks(key: number, minor: boolean): { beat: number; dur: number; rh: number[]; chord: number[] }[] {
+ *  melody first (top down). The last block is held `last` beats. */
+function lockedBlocks(key: number, minor: boolean, last = 2): { beat: number; dur: number; rh: number[]; chord: number[] }[] {
   const hs: HarrisScaleId = minor ? 'six-dim-m' : 'six-dim';
   const mel0 = pitchIn(key, 67);
   const ks = [0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1, 0];
   return ks.map((k, i) => {
     const chord = harrisChordAt(key, hs, k);
-    return { beat: i, dur: i === ks.length - 1 ? 2 : 1, rh: harrisBlockUnder(degPitch(mel0, harrisInts(hs), k), chord).reverse(), chord };
+    return { beat: i, dur: i === ks.length - 1 ? last : 1, rh: harrisBlockUnder(degPitch(mel0, harrisInts(hs), k), chord).reverse(), chord };
   });
 }
 const sixName = (key: number, minor: boolean): string => (minor ? `${keyName(key, true)}m6` : `${keyName(key)}6`);
@@ -8450,12 +8460,11 @@ export function buildCatalog(): FamilyDef[] {
         //   walking bass at p;
         // - dynamics L8: ff and pp in one scale (Trinity G8 "ff and pp"; ♩140 in 8ths = 4.67 notes a second, LBC §4.1).
         L('control', 24, 'Fortissimo up, pianissimo down: four octaves hands together', 'פורטיסימו למעלה, פיאניסימו למטה: ארבע אוקטבות בידיים יחד', [
-          k({ kind: 'scale-extremes', hands: 'RL', octaves: 4, perBeat: 4 }),
-          k({ kind: 'scale-extremes', hands: 'RL', octaves: 4, perBeat: 4, scale: 'harmonic', minor: true }),
+          k({ kind: 'scale-extremes', hands: 'RL', octaves: 4 }),
+          k({ kind: 'scale-extremes', hands: 'RL', octaves: 4, scale: 'harmonic', minor: true }),
         ], ALL12, [SN[3], T8_NPS]),
-        L('control', 42, 'Fortissimo up, pianissimo down: the bebop dominant scale', 'פורטיסימו למעלה, פיאניסימו למטה: סולם ביבופ דומיננטי', [
-          k({ kind: 'scale-extremes', scale: 'bebop-dom' }),
-          k({ kind: 'scale-extremes', scale: 'bebop-dom', hands: 'L' }),
+        L('control', 42, 'Fortissimo up, pianissimo down: the dominant scales', 'פורטיסימו למעלה, פיאניסימו למטה: הסולמות הדומיננטיים', [
+          k({ kind: 'scale-extremes', scale: 'mixolydian', hands: 'RL' }),
           k({ kind: 'scale-extremes', scale: 'bebop-dom', hands: 'RL' }),
         ], ALL12, [SN[3], T8_NPS]),
         L('control', 35, 'Melody over a flowing accompaniment', 'מנגינה מעל ליווי זורם', [

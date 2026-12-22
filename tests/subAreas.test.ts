@@ -53,7 +53,8 @@ describe('STEP_SUB', () => {
     // + AUDIT-PIANO-READY S4's 14 (control-22, -23, -31…34; k-ear-24…29; k-rhythm-26, -27)
     // + the classical harmony gaps' 12 (cadences-17…28: Building chords L6–8, Connecting chords L8)
     // + the classical melody-by-ear rows' 4 (k-ear-30…33: By ear · melodic L4, L5, L7, L8)
-    expect(shown).toHaveLength(850 + 42 + 9 + 23 + 30 + 6 + 12 + 17 + 14 + 12 + 4 + STAGES.length);
+    // + Touch above Level 4's 10 (owner 2026-12-22: control-24, -25, -35…42; balance L5–8, dynamics L8)
+    expect(shown).toHaveLength(850 + 42 + 9 + 23 + 30 + 6 + 12 + 17 + 14 + 12 + 4 + 10 + STAGES.length);
     const ids = shown.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(Object.keys(STEP_SUB).sort()).toEqual([...ids].sort());

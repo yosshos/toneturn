@@ -170,7 +170,7 @@ export const TIER_OVERRIDE: Readonly<Record<string, Ov>> = Object.fromEntries<Ov
     ['control-25', 8, 'LBC §4.3 (balance@8)', 'one hand shaped, the other at p: Trinity G8 sight-reading, different dynamics for RH and LH'],
     ['control-41', 8, 'LBC §4.3 (balance@8, jazz)', 'a swung line over a walking bass at p: the same Trinity G8 demand on the solo-piano texture of Dave McKenna'],
     ['control-24', 8, 'LBC §4.1 (dynamics@8)', 'ff up and pp down a four-octave scale: Trinity G8 sight-reading, ff and pp; G8 scales at a quarter of 140 in 8ths'],
-    ['control-42', 8, 'LBC §4.1 (dynamics@8, jazz)', 'the same two extremes on the bebop dominant scale'],
+    ['control-42', 8, 'LBC §4.1 (dynamics@8, jazz)', 'the same two extremes on the dominant and the bebop dominant scale'],
     // AUDIT-PIANO-READY S4 (the known-empty cells a tester at Level 1-4 meets first), SPEC-PIANO-DEPTH B2.2 / AUDIT-BY-EAR §4.4 /
     // SPEC-TIME-DEPTH §3.3; the grade sources are the verified entries of those specs (CALIBRATION-PIANO-GRADES, LBC §1)
     ['control-31', 1, 'AUDIT-PIANO-READY S4 (articulation@1)', 'legato and staccato over one octave, each hand: ABRSM G1 / Trinity G1 one-octave scales, ABRSM G1 sight-reading legato and staccato (B2.2 L1)'],

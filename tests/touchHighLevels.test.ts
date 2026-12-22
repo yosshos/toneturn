@@ -16,6 +16,10 @@ import { stepInTracks } from '../src/engine/tracks';
 import { axesOf } from '../src/engine/axes';
 import { courseAreas, instrumentExercises, subLevel } from '../src/engine/progressView';
 import { demoVelocity } from '../src/engine/demoTimeline';
+import { testEdges, testUnits } from '../src/engine/testUnits';
+import { areaOutcomes } from '../src/engine/levelTest/result';
+import { resultsOf } from '../src/engine/levelTest/run';
+import { ctxOf, rng, simulate } from './levelTest/simHarness';
 import { askedVel } from './askedVel';
 
 const CELLS: Record<string, { classical: string[]; jazz: string[] }> = {
@@ -181,6 +185,27 @@ describe('the measures (the existing balance and dynamics measures; their limits
 });
 
 describe('sim: a strong player in Touch', () => {
+  // The level test places an area at its weakest sub-area (levelTest/result.ts): Balance had content to Level 4 only, so every
+  // strong run was placed at Touch 4 (docs/audit-piano/advanced-he.md #5). Pedal's content ends at Level 7, so Touch reads 7.
+  const placeTouch = (track: 'classical' | 'jazz', theta: number, seed: number, withNew: boolean): number | null => {
+    const units = testUnits('keys', { tracks: [track] })
+      .map((u) => (withNew ? u : { ...u, steps: u.steps.filter((s) => !IDS.includes(s.id)) }))
+      .map((u) => ({ ...u, levels: u.levels.filter((l) => u.steps.some((s) => s.level === l)) }));
+    const ctx = ctxOf(units, testEdges(units));
+    const run = simulate(ctx, { theta: Object.fromEntries(units.map((u) => [u.key, theta])) }, { kind: 'area', areas: ['touch'] }, rng(seed));
+    return areaOutcomes(units, resultsOf(run.st), [track]).find((x) => x.area === 'touch')?.level[track] ?? null;
+  };
+  it.each(['classical', 'jazz'] as const)('%s: the level test places a strong player above Touch 4 (7 at the median); without the new steps never above 4; a Level 3 player is still placed at 3 or below 5', (track) => {
+    const seeds = Array.from({ length: 40 }, (_, i) => i + 1);
+    const mid = (xs: (number | null)[]) => xs.map((x) => x ?? -1).sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+    const strong = seeds.map((s) => placeTouch(track, 9.5, s, true));
+    const before = seeds.map((s) => placeTouch(track, 9.5, s, false));
+    expect(mid(strong)).toBe(7);
+    expect(strong.filter((x) => (x ?? 0) > 4).length / strong.length).toBeGreaterThanOrEqual(0.9);
+    expect(Math.max(...before.map((x) => x ?? 0))).toBeLessThanOrEqual(4);
+    expect(mid(seeds.map((s) => placeTouch(track, 3, s, true)))).toBeLessThanOrEqual(3);
+  }, 300_000);
+
   const passed = (items: Record<string, ItemState>, id: string) => {
     const lv = familyById(id.replace(/-\d+$/, '') as FamilyId)?.levels.find((l) => l.id === id);
     if (!lv) return;
@@ -189,20 +214,20 @@ describe('sim: a strong player in Touch', () => {
       items[d.itemId] = { ...newItem(d), takes: 6, cleanBpm: t, targetBpm: t, last: '2026-12-20T18:00:00Z', passLog: ['2026-12-18T18:00:00Z', '2026-12-19T18:00:00Z', '2026-12-20T18:00:00Z'].map((at) => ({ at, bpm: t })) };
     }
   };
-  it.each(['classical', 'jazz'] as const)('%s: every Touch step passed: Balance and Dynamics read 8, where without the new steps Balance stopped at 4', (track) => {
+  // (the step passes alone: the R3 combination condition of SPEC-LEVELS-BY-COMBINATION §3 is a condition of its own on top)
+  it.each(['classical', 'jazz'] as const)('%s: the passes of every Touch step carry Balance and Dynamics to 8; without the new steps Balance ends at 4', (track) => {
     const axis = axesOf('keys').find((a) => a.id === 'touch')!;
     const exs = instrumentExercises('keys', axis);
     const run = (skip: (id: string) => boolean) => {
       const items: Record<string, ItemState> = {};
       for (const e of exs) if (stepInTracks(e.id, [track]) && !skip(e.id)) passed(items, e.id);
-      const row = courseAreas('keys', { items, track } as never).find((r) => r.area === 'touch')!;
+      const row = courseAreas('keys', { items, track }).find((r) => r.area === 'touch')!;
       const d = { exercises: exs.filter((e) => stepInTracks(e.id, [track])), passes: row.persist?.passes ?? [] };
       return { balance: subLevel(d, 'balance'), dynamics: subLevel(d, 'dynamics') };
     };
     const now = run(() => false);
     const before = run((id) => IDS.includes(id));
-    expect(now.balance, 'balance now').toBe(8);
-    expect(now.dynamics, 'dynamics now').toBe(8);
+    expect(now).toEqual({ balance: 8, dynamics: 8 });
     expect(before.balance ?? 0, 'balance without the new steps').toBeLessThanOrEqual(4);
   }, 300_000);
 });
