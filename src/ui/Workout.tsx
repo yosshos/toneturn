@@ -263,7 +263,9 @@ export interface TrackChips {
   on: string;
   onPick: (id: string) => void;
 }
-export function WorkoutCard({ t, lang, blocks, run, nextLine, edited, onStart, onReset, leadsTo, subs, ctx, onCtx, focus, focusAreas, onFocus, onLength, reason, focusModes, loadSheet, focusLabel, da, rep, trackChips, onElse }: {
+export function WorkoutCard({ t, lang, blocks, run, nextLine, edited, onStart, onReset, leadsTo, subs, ctx, onCtx, focus, focusAreas, onFocus, onLength, reason, focusModes, loadSheet, focusLabel, da, rep, trackChips, onElse, nextStep }: {
+  /** The one next step (TodayNextStep), under the plan's title. */
+  nextStep?: React.ReactNode;
   /** SPEC-WORKOUT-PICKER §6: the Repertoire line on the plan card. */
   rep?: PlanRep | null;
   /** §12.1: today's track chips. */
@@ -301,7 +303,7 @@ export function WorkoutCard({ t, lang, blocks, run, nextLine, edited, onStart, o
   const extra = ctx && onCtx && !run?.finished ? <WorkoutCtxChips ctx={ctx} onCtx={onCtx} lang={lang} /> : null;
   // Before Start (§2): length, focus, the split and Start. Running or done: the card as it was.
   // 2026-12-05 (owner: "too many chips"): the plan card folds today's conditions behind one small icon in its header
-  if (!active && !run?.finished && onLength && onFocus) return <PlanCard {...{ t, lang, blocks, nextLine, edited, onStart, onReset, leadsTo, subs, onLength, onFocus, reason, loadSheet, focusLabel, da, ctx, onCtx, rep, trackChips, onElse }} focus={focus ?? 'plan'} focusAreas={focusAreas ?? []} focusModes={focusModes ?? []} />;
+  if (!active && !run?.finished && onLength && onFocus) return <PlanCard {...{ t, lang, blocks, nextLine, edited, onStart, onReset, leadsTo, subs, onLength, onFocus, reason, loadSheet, focusLabel, da, ctx, onCtx, rep, trackChips, onElse, nextStep }} focus={focus ?? 'plan'} focusAreas={focusAreas ?? []} focusModes={focusModes ?? []} />;
   return <StudioWorkoutCard {...{ t, lang, blocks, run, nextLine, edited, onStart, onReset, leadsTo, subs, active: !!active, leftMin, at, extra }} />;
 }
 
@@ -451,7 +453,7 @@ function LengthSheet({ lang, minutes, onLength, onClose }: { lang: Lang; minutes
   );
 }
 
-function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onReset, leadsTo, subs, extra, focus, focusAreas, onFocus, onLength, reason, focusModes, loadSheet, focusLabel, da, ctx, onCtx, rep, trackChips, onElse }: { rep?: PlanRep | null; trackChips?: TrackChips | null; onElse?: () => void; ctx?: WorkoutCtx; onCtx?: (c: WorkoutCtx) => void; da?: DaCardInfo | null; t: Strings; lang: Lang; blocks: Block[]; nextLine: string | null; edited: boolean; onStart: () => void; onReset: () => void; leadsTo?: string | null; subs?: Partial<Record<string, string>>; extra?: React.ReactNode; focus: string; focusAreas: DomainId[]; onFocus: (f: string) => void; onLength: (m: number, keep: boolean) => void; reason?: { en: string; he: string } | null; focusModes: FocusMode[]; loadSheet?: (which: SheetWhich) => SheetData | null; focusLabel?: string | null }) {
+function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onReset, leadsTo, subs, extra, focus, focusAreas, onFocus, onLength, reason, focusModes, loadSheet, focusLabel, da, ctx, onCtx, rep, trackChips, onElse, nextStep }: { nextStep?: React.ReactNode; rep?: PlanRep | null; trackChips?: TrackChips | null; onElse?: () => void; ctx?: WorkoutCtx; onCtx?: (c: WorkoutCtx) => void; da?: DaCardInfo | null; t: Strings; lang: Lang; blocks: Block[]; nextLine: string | null; edited: boolean; onStart: () => void; onReset: () => void; leadsTo?: string | null; subs?: Partial<Record<string, string>>; extra?: React.ReactNode; focus: string; focusAreas: DomainId[]; onFocus: (f: string) => void; onLength: (m: number, keep: boolean) => void; reason?: { en: string; he: string } | null; focusModes: FocusMode[]; loadSheet?: (which: SheetWhich) => SheetData | null; focusLabel?: string | null }) {
   const tx = W[lang];
   const T = total(blocks);
   const [sel, setSel] = useState<string | null>(null);
@@ -541,6 +543,7 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onReset, leadsTo
           </>
         )}
       </h2>
+      {nextStep}
       {/* one track chosen for today: its chip already names it (mockup 'chipsjazz': no lead line) */}
       {da?.lead && (!trackChips || trackChips.on === 'all') && <LeadLine lead={da.lead} lang={lang} />}
       {ctx && onCtx && (ctxOpen ? <WorkoutCtxChips ctx={ctx} onCtx={onCtx} lang={lang} /> : ctxOn && <p className="wk-ctx-line" dir="auto" data-wk-ctx-line="1">{ctxNames.join(' · ')}</p>)}

@@ -169,7 +169,7 @@ export type JazzElective = (typeof TRACK_DEFS)['jazz']['electives'][number];
 export const JAZZ_ELECTIVES: readonly JazzElective[] = TRACK_DEFS.jazz.electives;
 /**
  * The ONE track tag of every piano drill step, library piece and standard (§6). Untagged is an error (tests/trackTags).
- * - `shared`: the shared core. Every step of an S sub-area (§2) is shared. In a V sub-area, `shared` marks material that
+ * - `shared`: the shared core. Every step of an S sub-area (§2) is shared but the jazz scales (owner 2026-12-22, TRACK_OF_LEVEL). In a V sub-area, `shared` marks material that
  *   both tracks' columns of the §2 table name (plain triads and 7ths in Building, score reading in Sight-reading), so it
  *   counts for both tracks; the L0–2 pop on-ramp (§1) is shared too.
  * - `classical`, `jazz`: the material of one track (a V cell or an O sub-area).
@@ -232,7 +232,6 @@ export const TRACK_OF_FAMILY: Readonly<Record<string, TrackTag>> = {
   'k-indep': 'shared',
   'k-keyx': 'shared',
   'k-modes': 'shared',
-  'k-mmhm': 'shared',
   'k-switch': 'shared',
   'k-pedal': 'shared',
   'k-rhythm': 'shared',
@@ -245,7 +244,9 @@ export const TRACK_OF_FAMILY: Readonly<Record<string, TrackTag>> = {
   // instead"); voice leading of triads and plain 7ths is both columns' material (jazz steps below)
   cadences: 'classical',
   'k-vl': 'shared',
-  // jazz material (the former "jazz core"): Harmony V / O, Comping O, Solo V, Improvisation O
+  // jazz material (the former "jazz core"): Harmony V / O, Comping O, Solo V, Improvisation O; k-mmhm: the altered, lydian-
+  // dominant, whole-tone and diminished scales (owner 2026-12-22)
+  'k-mmhm': 'jazz',
   harris: 'jazz',
   'k-sixdim': 'jazz',
   voicings: 'jazz',
@@ -283,8 +284,12 @@ export const TRACK_OF_FAMILY: Readonly<Record<string, TrackTag>> = {
  *  its track without a row here). */
 export const TRACK_OF_LEVEL: Readonly<Record<string, TrackTag>> = Object.fromEntries([
   // S sub-areas inside jazz families: scales, pulse (§2: an S sub-area's material is shared)
-  ...each('harris', [1, 25, 26], 'shared'),
-  ...each('jazz', [3, 5], 'shared'),
+  // Owner 2026-12-22 (piano audit #17): the jazz scales are jazz — the Barry Harris 6th-diminished and dominant-diminished
+  // scales (harris-1, 25, 26 and jazz-3, 5 by their family's row; the scales-family copies below), blues, bebop, the chord
+  // scales and the altered / lydian-dominant / symmetric family (k-mmhm). The sub-area itself stays shared: a pass on one
+  // counts in both tracks as before (tracks.ts itemInTrack), only what is OFFERED follows the tag.
+  ...each('scales', [12, 29, 30, 31, 34, 38, 39, 40], 'jazz'),
+  ...each('k-modes', [3, 4], 'jazz'),
   ...each('k-vocab', [1, 10], 'shared'),
   ...each('k-sharm', [1, 2, 3, 4, 5, 6, 45, 46], 'shared'),
   ...each('k-gospel', [12], 'shared'),

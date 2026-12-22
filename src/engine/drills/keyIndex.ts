@@ -116,14 +116,14 @@ export function buildKeyIndex(fams: FamilyDef[], order: Order): KeyIndex {
  * skill map use): the built index with every entry whose step is tagged only for a track the learner did not pick left
  * out (a classical-only learner's key page holds no Barry Harris or ii–V row). The index itself stays whole and shared
  * (the device's save, the background job); this is the view of it. No tracks recorded = the index itself. One view per
- * (index, tracks), so the screens keep a stable object.
+ * (index, tracks), so the screens keep a stable object. `kept`: other-track steps the learner passed (keptSteps.ts) stay.
  */
 const NARROWED = new WeakMap<KeyIndex, Map<string, KeyIndex>>();
-export function narrowKeyIndex(idx: KeyIndex, tracks: readonly TrackId[] | undefined): KeyIndex;
-export function narrowKeyIndex(idx: KeyIndex | null, tracks: readonly TrackId[] | undefined): KeyIndex | null;
-export function narrowKeyIndex(idx: KeyIndex | null, tracks: readonly TrackId[] | undefined): KeyIndex | null {
+export function narrowKeyIndex(idx: KeyIndex, tracks: readonly TrackId[] | undefined, kept?: ReadonlySet<string>): KeyIndex;
+export function narrowKeyIndex(idx: KeyIndex | null, tracks: readonly TrackId[] | undefined, kept?: ReadonlySet<string>): KeyIndex | null;
+export function narrowKeyIndex(idx: KeyIndex | null, tracks: readonly TrackId[] | undefined, kept?: ReadonlySet<string>): KeyIndex | null {
   if (!idx || !tracks?.length) return idx;
-  const key = tracks.join();
+  const key = `${tracks.join()}|${kept ? [...kept].join() : ''}`;
   const seen = NARROWED.get(idx);
   const hit = seen?.get(key);
   if (hit) return hit;
@@ -133,12 +133,12 @@ export function narrowKeyIndex(idx: KeyIndex | null, tracks: readonly TrackId[] 
     pages[root] = { major: {}, minor: {}, mmhm: {}, symmetric: {} };
     for (const g of Object.keys(idx.pages[root]) as FacetGroup[]) {
       for (const [role, es] of Object.entries(idx.pages[root][g]) as [FacetRole, KeyEntry[] | undefined][]) {
-        const kept = (es ?? []).filter((e) => stepInTracks(e.level.id, tracks));
-        if (kept.length) pages[root][g][role] = kept;
+        const own = (es ?? []).filter((e) => stepInTracks(e.level.id, tracks, kept));
+        if (own.length) pages[root][g][role] = own;
       }
     }
   }
-  const out: KeyIndex = { pages, general: idx.general.filter((f) => levelsInTracks(f.levels, tracks).length > 0) };
+  const out: KeyIndex = { pages, general: idx.general.filter((f) => levelsInTracks(f.levels, tracks, kept).length > 0) };
   (seen ?? NARROWED.set(idx, new Map()).get(idx)!).set(key, out);
   return out;
 }

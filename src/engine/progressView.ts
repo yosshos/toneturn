@@ -65,7 +65,7 @@ import { REP_PREFIX } from './piece/repState';
 import { AREA_COMBO_SCOPE, CELL_PREFIX, cellId, comboCells, comboChecks, comboItemsOf, comboMastered, directCells, variantCells, joinChecks, slowChecks, slowItemsOf, subComboScope, type BaseResolver, type CellRecord, type ComboItem, type SlowItem } from './levelReq';
 import { AXIS_INFO, materialOf, plainOfExpr, withExpr, type ExprValue } from './drills/expr';
 import { notesPerBeat } from './drills/analyze';
-import { SUB_AREA, areaInTrack, firstLevelOf } from './subAreas';
+import { SUB_AREA, areaInTrack, firstLevelOf, isSole, type TrackLike } from './subAreas';
 import { stepsOfSub } from './subAreaLevels';
 import { defaultTrackOf } from './styles';
 import { alsoPasses } from './alsoEvidence';
@@ -157,6 +157,9 @@ export interface ProgressSources {
    *  Absent = the default track. A course with tracks has one view per track: trackLevels.ts gives them all (the
    *  interim higher-of rule is gone, MT1). */
   track?: TrackId;
+  /** `track` is the learner's only one (subAreas.ts SoleTrack): the shared sub-areas ask, and their gaps open, only the
+   *  steps this learner is offered (owner 2026-12-22: the jazz scales are jazz). */
+  sole?: boolean;
 }
 
 /** One row plus what the row screens need beyond `AreaLevel`. */
@@ -287,7 +290,7 @@ export const nextLevelOf = (row: { level: number | null; placed?: number | null 
 };
 
 /** The level bar of a row (courses with key sets only) to `nextLevelOf`; a placed level is marked on it, never a level reached. */
-export function levelBarOf(course: CourseId, row: Pick<AreaRow, 'area' | 'level' | 'top' | 'status'> & { placed?: number | null }, waiting: number | null, learner: KeyLearner, track?: TrackId | null): AreaBar | undefined {
+export function levelBarOf(course: CourseId, row: Pick<AreaRow, 'area' | 'level' | 'top' | 'status'> & { placed?: number | null }, waiting: number | null, learner: KeyLearner, track?: TrackLike): AreaBar | undefined {
   if (!hasKeySets(course) || row.status === 'not-measured' || (row.level !== null && row.level >= row.top)) return undefined;
   const next = nextLevelOf(row, waiting);
   if (next > 8) return undefined;
@@ -302,15 +305,19 @@ export interface AreaKeys {
   left: KeysLeft;
   /** Keys of Level `level + 1` already passed with its items. */
   done: ReturnType<typeof alreadyDoneNext>;
+  /** The learner's only track (the gaps open its steps). */
+  track?: TrackLike;
 }
 
 /** The key lines of an area for its next level, or undefined when there is nothing to say. */
-function areaKeys(area: string, target: number, learner: KeyLearner, track?: TrackId | null): AreaKeys | undefined {
+function areaKeys(area: string, target: number, learner: KeyLearner, track?: TrackLike): AreaKeys | undefined {
   if (target > 8) return undefined;
   const left = keysLeft(area, target, learner, track);
   const done = target < 8 ? alreadyDoneNext(area, target, learner.passes, track) : [];
-  return left.subs.length || done.length ? { level: target, left, done } : undefined;
+  return left.subs.length || done.length ? { level: target, left, done, ...(isSole(track) ? { track } : {}) } : undefined;
 }
+/** A course's track as the key rules read it: marked when it is the learner's only one. */
+const keyTrackOf = (track: TrackId | null, sole?: boolean): TrackLike => (track && sole ? `only:${track}` : track);
 
 /** The review evidence of played items (keyState `keyFading`): passing takes and cold takes per exercise and key. */
 function keyEvidenceOf(played: readonly { st: ItemState; levelId: string; drill: Drill; tier: number }[]): KeyEvidence[] {
@@ -662,7 +669,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     // SPEC-PRACTICE-BY-SUBAREA §4.3 / Q13: "Level N ready" also needs one pass in every key of the level's key set in
     // each key-based gating sub-area with content at the level (D1, SPEC-REHARM v2 §3.1: no "takes part" exemption); a
     // sub-area the learner's input cannot measure is not required (G-R19) — practice/keyState.ts, the one gate
-    const gated = hasKeySets(course) ? keyGatedReady({ course, area: axis.id, ready, hw, readyAt, passes: coursePassesOf(), track, micOnly: !!src.micOnly }) : null;
+    const gated = hasKeySets(course) ? keyGatedReady({ course, area: axis.id, ready, hw, readyAt, passes: coursePassesOf(), track: keyTrackOf(track, src.sole), micOnly: !!src.micOnly }) : null;
     if (gated) {
       ready = gated.ready;
       readyAt = gated.readyAt;
@@ -752,7 +759,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     const { row } = instrumentAreaLevel(course, axis.id, core, stored?.shownHW(course, axis.id) ?? null, top, null, counted);
     // §4.5–§4.6 the key lines for the level the learner works towards (the same coverage the gate read); D1: an area with
     // no counted pass yet gets none (its gate blocks, but a key list for work never begun is noise)
-    const keys = gated && all.length && !axis.repertoire ? areaKeys(axis.id, nextLevelOf({ level: core.rank, placed: row.placed }, pr?.waiting ?? null), { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now(), micOnly: !!src.micOnly }, track) : undefined;
+    const keys = gated && all.length && !axis.repertoire ? areaKeys(axis.id, nextLevelOf({ level: core.rank, placed: row.placed }, pr?.waiting ?? null), { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now(), micOnly: !!src.micOnly }, keyTrackOf(track, src.sole)) : undefined;
     const playedEx = new Set((mine ?? []).map((m) => m.levelId));
     const waiting = (mine ?? []).filter((m) => {
       const tgt = itemTargetBpm(m.drill);
@@ -761,11 +768,11 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     }).length;
     // §2.8 Touch is measured on MIDI only: a microphone learner with no Touch level shows no number and is not counted
     const notMeasured = !!axis.repertoire || (axis.id === 'touch' && !!src.micOnly && row.level === null);
-    const levelBar = notMeasured ? undefined : levelBarOf(course, row, pr?.waiting ?? null, { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now() }, track);
+    const levelBar = notMeasured ? undefined : levelBarOf(course, row, pr?.waiting ?? null, { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now() }, keyTrackOf(track, src.sole));
     return { ...row, ...(levelBar ? { levelBar } : {}), status: notMeasured ? 'not-measured' : row.status, counted: row.counted && !notMeasured && !outOfTrack, ...(outOfTrack ? { outOfTrack: true as const } : {}), def: axis, played: playedEx.size, passed: new Set(passes.filter((p) => !p.exerciseId.startsWith(BLOCK_PREFIX)).map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes: persistPasses }, waiting, ...(pr && pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id, { t: pr.waiting, blockRoute: !!src.blockRoute })!, retryIn: pr.retryIn, ...roundOf } } : {}), ...(keys ? { keys } : {}), ...(subsOf(axis.id) ? { subs: subsOf(axis.id) } : {}) };
   }).map((row): AreaRow => (hasKeySets(course) && row.placed !== null ? { ...row, ...placedOf(stored, course, row, (s) => row.subs?.[s] ?? null) } : row));
   // B8: the one key learner of the course (the By key grid and entry read the same records the gate read)
-  if (hasKeySets(course)) ROWS_LEARNER.set(rows, { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now(), ...(track ? { track } : {}) });
+  if (hasKeySets(course)) ROWS_LEARNER.set(rows, { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now(), ...(track ? { track: keyTrackOf(track, src.sole) } : {}) });
   return rows;
 }
 
@@ -935,7 +942,7 @@ function readingRow(course: CourseId, axis: AreaDef, items: Record<string, ItemS
   const ready0 = axisRankStageA({ exercises: exs, passes: all, rankHW: hw, placedTier: stored?.placedTier(course, axis.id) ?? null, courseTop: top, started, barHW: stored?.barHW(course, axis.id) ?? null });
   // SPEC-PRACTICE-BY-SUBAREA Q13 / SPEC-SIGHT-READING-LADDER §3.4 / §9.2: the key gate of every key-based sub-area —
   // reading K_R(L), melody and harmony by ear K_E(L), transposition K_T(L)
-  const gated = keyGatedReady({ course, area: axis.id, ready: ready0, hw, readyAt: (t) => readyAtOf(all, t), passes: all, track });
+  const gated = keyGatedReady({ course, area: axis.id, ready: ready0, hw, readyAt: (t) => readyAtOf(all, t), passes: all, track: keyTrackOf(track, src.sole) });
   const ready = gated.ready;
   // SPEC-SIGHT-READING-LADDER §3.4 / AUDIT-BY-EAR §4.8 the promotion round (practice/freshRound.ts; the interim "4 fresh
   // takes in one sitting, ≥ 3 clean" is gone): 2–3 keys sampled from the level's set, stalest first, one fresh stage-c take
@@ -955,8 +962,8 @@ function readingRow(course: CourseId, axis: AreaDef, items: Record<string, ItemS
   const core = promotedCore(ready, pr);
   const { row } = instrumentAreaLevel(course, axis.id, core, stored?.shownHW(course, axis.id) ?? null, top, null, true);
   const levelsRead = new Set(attempts.map((a) => levelOfAttempt(a)?.levelId).filter(Boolean));
-  const keys = hasKeySets(course) ? areaKeys(axis.id, nextLevelOf({ level: core.rank, placed: row.placed }, pr.waiting), { passes: all, now: src.now ?? Date.now() }, track) : undefined;
-  const levelBar = levelBarOf(course, row, pr.waiting, { passes: all, now: src.now ?? Date.now() }, track);
+  const keys = hasKeySets(course) ? areaKeys(axis.id, nextLevelOf({ level: core.rank, placed: row.placed }, pr.waiting), { passes: all, now: src.now ?? Date.now() }, keyTrackOf(track, src.sole)) : undefined;
+  const levelBar = levelBarOf(course, row, pr.waiting, { passes: all, now: src.now ?? Date.now() }, keyTrackOf(track, src.sole));
   return { ...row, ...(levelBar ? { levelBar } : {}), def: axis, played: levelsRead.size, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting: 0, fresh: freshCount(attempts, practice), ...(pr.waiting !== null && gate && servedT !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id)!, retryIn: pr.retryIn, keys: freshRoundKeys(course, area, pr.waiting, all, items, src.now ?? Date.now()), ...gate, readyAt: gated.readyAt(servedT) } } : {}), ...(roundLast ? { roundLast } : {}), ...(keys ? { keys } : {}) };
 }
 

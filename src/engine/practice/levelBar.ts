@@ -19,7 +19,7 @@
 //   • `paceLine`: sessions to the next level from the learner's own level-ups (median sessions per level, see there).
 
 import { areaWorking } from '../workingLevel';
-import { aheadOf, aheadSubs, firstLevelOf, SUB_AREA, SUB_AREAS, type TrackLike, type PianoSubId } from '../subAreas';
+import { aheadOf, aheadSubs, firstLevelOf, isSole, SUB_AREA, SUB_AREAS, trackIdOf, type TrackLike, type PianoSubId } from '../subAreas';
 import { KNOWN_EMPTY } from '../subAreaLevels';
 import { subHasStepsIn } from '../tracks';
 import { contentAt, keyMissingHand, keyPassedAt, keyState, requiredKeys, stepInfo, type KeyLearner, type PassLike } from './keyState';
@@ -81,7 +81,7 @@ const PIECES_PER_LEVEL = 3;
 /** The ahead sub-areas a learner of this track lists: one whose drill steps are all another track's has nothing to practise
  *  here, so no list names it (Chord melody "from Level 5" for a classical-only learner; owner 2026-12-19, AUDIT S11). */
 export const aheadIn = (area: string, next: number, track?: TrackLike): { sub: PianoSubId; first: number }[] =>
-  aheadSubs(area, next, track).filter((a) => !track || subHasStepsIn(a.sub, [track]));
+  aheadSubs(area, next, track).filter((a) => !track || subHasStepsIn(a.sub, [trackIdOf(track)!]));
 
 /** The ahead sub-areas of an area row, with or without a level bar (a started area whose next level has no required
  *  segment yet has no bar, but its sub-areas are still listed): the next level = the waiting round's tier, else level + 1.
@@ -104,8 +104,8 @@ export function requiredSubs(area: string, next: number, track?: TrackLike): Pia
 }
 
 /** The first step of a sub-area's level-L content, as a tap target (its first key and form). */
-function subTarget(sub: PianoSubId, level: number): GapTarget | null {
-  const s = contentAt(sub, level)[0];
+export function subTarget(sub: PianoSubId, level: number, track?: TrackLike): GapTarget | null {
+  const s = contentAt(sub, level, isSole(track) ? track : undefined)[0];
   if (!s) return null;
   return { levelId: s.id, exerciseId: s.ex ?? s.id, key: s.keys[0] ?? 0, minor: s.forms[0] === 'minor' };
 }
@@ -142,12 +142,12 @@ export function areaBar(o: { area: string; level: number | null; next: number; l
         const mark: BarMark = st === 'req-passed' ? 'ready' : st === 'req-fading' ? 'fading' : 'left';
         // per-hand tracking: a left key whose other hand passed names the hand it still misses
         const hand = mark === 'left' ? keyMissingHand(sub, key, L, o.learner.passes, o.track) : null;
-        return { id: keyId(key), key, mark, at: keyPassedAt(sub, key, L, o.learner.passes, o.track), target: gapTarget(sub, L, key, hand), ...(hand ? { hand } : {}) };
+        return { id: keyId(key), key, mark, at: keyPassedAt(sub, key, L, o.learner.passes, o.track), target: gapTarget(sub, L, key, hand, o.track), ...(hand ? { hand } : {}) };
       });
       segs.push({ id: sub, sub, kind: 'keys', cells });
     } else {
       const at = subPassedAt(sub, L, o.learner.passes);
-      segs.push({ id: sub, sub, kind: 'one', cells: [{ id: sub, mark: at === null ? 'left' : 'ready', at, target: subTarget(sub, L) }] });
+      segs.push({ id: sub, sub, kind: 'one', cells: [{ id: sub, mark: at === null ? 'left' : 'ready', at, target: subTarget(sub, L, o.track) }] });
     }
   }
   return finish(o.area, o.level, o.next, segs, !!o.round, o.track);

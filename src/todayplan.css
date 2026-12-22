@@ -36,6 +36,8 @@
 .k-ib.k-ib-boxed.wk-ctx-btn.on { border-color: var(--c2-acc); color: var(--c2-acc); }
 .wk-ctx { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .wk-ctx-note { font-size: var(--fs-xs); color: var(--ink-dim); line-height: var(--lh-normal); }
+/* The one next step under the plan's title (TodayNextStep): a quiet text button, one line that may wrap. */
+.wk-next-step { display: flex; align-items: center; gap: var(--space-1); min-height: 32px; margin: calc(-1 * var(--space-2)) 0 0; padding: 0; border: 0; background: none; font: inherit; font-size: var(--fs-caption); font-weight: var(--fw-medium); color: var(--ink-dim); text-align: start; cursor: pointer; }
 .wk-ctx-line { margin: calc(-1 * var(--space-2)) 0 0; font-size: var(--fs-caption); font-weight: var(--fw-medium); color: var(--ink-dim); }
 /* today's tracks (§12.1): All + one kit Chip per track */
 .trk-chips { display: flex; flex-wrap: wrap; gap: var(--space-3); }

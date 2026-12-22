@@ -42,8 +42,8 @@ import { fsrsDue, fsrsInit, fsrsReview } from '../fsrs';
 import { localDayOf } from '../localDay';
 import { COLD_GAP_MS } from '../measure/sessionsAdapter';
 import type { AxisRankCore } from '../axisRank';
-import { familySubs, firstLevelOf, STEP_SUB, SUB_AREA, SUB_AREAS, subOf, type TrackLike, type PianoAreaId, type PianoSubId } from '../subAreas';
-import { itemInTrack } from '../tracks';
+import { familySubs, firstLevelOf, STEP_SUB, SUB_AREA, SUB_AREAS, subOf, isSole, trackIdOf, type TrackLike, type PianoAreaId, type PianoSubId } from '../subAreas';
+import { itemInTrack, stepInTracks } from '../tracks';
 import { areasOf } from '../areaMap';
 import type { CourseId } from '../courses';
 import { stepsOfSub } from '../subAreaLevels';
@@ -134,7 +134,8 @@ export function stepInfo(exerciseId: string): StepInfo | null {
 }
 
 /** The sub-area's content at exactly level L: its steps and the rungs of its steps (Technique) at tier L. With a track
- *  (SPEC-TRACKS §3), only the items that count in it (tracks.ts itemInTrack: a V cell's own tags and `shared`). */
+ *  (SPEC-TRACKS §3), only the items that count in it (tracks.ts itemInTrack: a V cell's own tags and `shared`); for a
+ *  learner's only track (subAreas.ts SoleTrack), only the steps they are offered (tracks.ts stepInTracks). */
 const CONTENT = new Map<string, StepInfo[]>();
 export function contentAt(sub: PianoSubId, level: number, track?: TrackLike): StepInfo[] {
   const tag = `${sub}@${level}@${track ?? ''}`;
@@ -147,7 +148,8 @@ export function contentAt(sub: PianoSubId, level: number, track?: TrackLike): St
       if (s.tier === level) xs.push({ ...s, ex: id });
       if (rungTiersOf('keys', id, s.tier).includes(level)) xs.push({ ...s, ex: `${id}#r${level}`, tier: level, newAt: undefined });
     }
-    if (track) xs = xs.filter((s) => itemInTrack(s.ex!, track));
+    const t = trackIdOf(track);
+    if (t) xs = xs.filter((s) => itemInTrack(s.ex!, t) && (!isSole(track) || stepInTracks(s.id, [t])));
     CONTENT.set(tag, xs);
   }
   return xs;

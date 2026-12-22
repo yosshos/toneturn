@@ -1,10 +1,15 @@
-// Two small cards at the top of Today: "continue where I stopped" (SPEC-PATH-TODAY-PRACTICE §3.4 — the same point as
+// Small lines and cards at the top of Today: the one next step (under the plan's title), "continue where I stopped" (SPEC-PATH-TODAY-PRACTICE §3.4 — the same point as
 // Practice's, continuePlace.ts) and the workout's one-time question about an area that keeps waiting (SPEC-WORKOUT §9.4).
 
 import { useMemo } from 'react';
 import { lastPlace, lastPlaceTitle } from './continuePlace';
 import type { DomainId } from '../engine/rating';
 import { Button, Card } from './kit';
+import type { CourseId } from '../engine/courses';
+import type { Progress } from '../storage/progress';
+import { useNextSteps } from './courseProgress';
+import { NextStepName } from './NextStepName';
+import { LineIcon } from './LineIcon';
 import '../todayplan.css';
 
 type Lang = 'he' | 'en';
@@ -24,6 +29,21 @@ export function ContinueStrip({ lang, course }: { lang: Lang; course: string }) 
         {lang === 'he' ? 'להמשיך' : 'Continue'}
       </Button>
     </div>
+  );
+}
+
+/** The one next step (engine/nextStep.ts) on Today: the same step Progress names; a tap opens Progress, where it starts. */
+export function TodayNextStep({ lang, course, progress, onOpen }: { lang: Lang; course: CourseId; progress: Pick<Progress, 'drillItems' | 'vocal'>; onOpen: () => void }) {
+  const next = useNextSteps(course, progress)[0];
+  if (!next?.doNext) return null;
+  return (
+    <button type="button" className="wk-next-step" onClick={onOpen} data-today-next="1">
+      <span>
+        {lang === 'he' ? 'הצעד הבא: ' : 'Next step: '}
+        <NextStepName next={next} lang={lang} />
+      </span>
+      <LineIcon k="chev" size={14} className="c2-chev" />
+    </button>
   );
 }
 

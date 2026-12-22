@@ -5,7 +5,11 @@
 import { drillStartOf, legacyStarts, voicePlacedAll } from '../storage/drillStarts';
 import { PaperGlyph, type GlyphKind } from './Glyph';
 import { FILM, UNIT_THEMES, unitThemeOf } from '../content/openers';
-import { ladderFamiliesFor, ladderHiddenFor, withLadderFacts } from '../engine/ladderFacts';
+import { ladderFamiliesFor, ladderHiddenFor, withLadderFacts, withLevelPlaced } from '../engine/ladderFacts';
+import { majorityLevel } from '../engine/progressModel';
+import { areasOf } from '../engine/areaMap';
+import { placedFloor } from '../engine/workingLevel';
+import { axisReaders } from '../storage/axisRows';
 import { drillSettingsOf } from './drillSettings';
 import { HeText } from './BidiText';
 import { courseInput } from '../engine/courses';
@@ -211,8 +215,14 @@ export function pathInputFrom(s: Settings, p: Progress, now = new Date()): PathI
     ...inp,
     ladderFamilies: families,
     ladderHidden: ladderHiddenFor(course, s.bassTuning, drumMicOf(s.drumKit), !!s.drills?.pianoMicOnly, ds, focus),
-    facts: withLadderFacts(inp.facts, { families, items: p.drillItems ?? {}, order: ds.keyOrder, start: drillStartOf(p, s), placedLevels: new Set(Object.keys(daysOf(p.axisRows, 'placedlv'))), vocalPlaced: voicePlacedAll(p.axisRows, legacyStarts(s)), vocalPassed: p.vocal?.passed ?? [], at: now.toISOString() }),
+    facts: withLevelPlaced(withLadderFacts(inp.facts, { families, items: p.drillItems ?? {}, order: ds.keyOrder, start: drillStartOf(p, s), placedLevels: new Set(Object.keys(daysOf(p.axisRows, 'placedlv'))), vocalPlaced: voicePlacedAll(p.axisRows, legacyStarts(s)), vocalPassed: p.vocal?.passed ?? [], at: now.toISOString() }), hasTracks(course) ? coursePlacedFloor(course, p.axisRows) : undefined),
   };
+}
+
+/** The placement floor of the course as a whole: from the level most of its areas were placed at (undefined: none). */
+function coursePlacedFloor(course: CourseId, rows: Progress['axisRows']): number | undefined {
+  const r = axisReaders(rows);
+  return placedFloor(majorityLevel(areasOf(course).filter((a) => !a.repertoire).map((a) => r.placedTier(course, a.id))));
 }
 
 /** The path, memoised on its inputs (P19). */

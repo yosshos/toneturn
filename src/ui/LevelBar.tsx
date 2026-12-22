@@ -23,6 +23,8 @@ import { keyLabel, sameKey, type KeyRef } from '../engine/practice/keySets';
 import { type PianoSubId } from '../engine/subAreas';
 import { courseOf } from '../engine/courses';
 import { AxisName, SubName } from './AxisName';
+import { NextStepName } from './NextStepName';
+import type { TrackNext } from '../engine/nextStep';
 import { Icon } from './icons';
 import { LevelName, PlacedLevel } from './LevelName';
 import { LevelText } from './LevelText';
@@ -396,18 +398,16 @@ export function CourseLine({ view, lang }: { view: CourseViewModel; lang: Lang }
 }
 
 /** The course bar: one block per area, one cell per required sub-area; a dashed mark where enough areas are reached. */
-export function CourseBarCard({ view, lang, legend = true, gap = true }: { view: CourseViewModel; lang: Lang; legend?: boolean; gap?: boolean }) {
+export function CourseBarCard({ view, lang, legend = true, next: step }: { view: CourseViewModel; lang: Lang; legend?: boolean; /** The one next step (engine/nextStep.ts); null where the screen already names it. */ next: TrackNext | null }) {
   const he = lang === 'he';
   const lv = view.interim ? null : view.level.level;
   const cb = courseBarOf(view);
   // with no course level yet the bar leads to the first one (courseBarOf's fallback: Level 1)
   const next = cb?.next ?? (lv ?? 0) + 1;
   const areas = courseBar(view.areas, next - 1);
-  const w = view.placed ?? lv ?? -1;
   if (!areas.length || view.interim) return null;
   const need = cb?.need ?? 0;
   const there = areas.filter((a) => a.there).length;
-  const closest = areas.filter((a) => !a.there && (a.level ?? -1) >= w).slice(0, 2);
   const c = courseOf(view.course);
   return (
     <section className="lb-card lb-course-card" data-course-bar={areas.length} data-lb-next={next}>
@@ -452,15 +452,9 @@ export function CourseBarCard({ view, lang, legend = true, gap = true }: { view:
           ]
         ))}
       </div>
-      {gap && closest.length > 0 && (
+      {step?.doNext && (
         <p className="lb-gap">
-          <b>{he ? 'הכי קרובים:' : 'Closest:'}</b>{' '}
-          {closest.map((a, i) => (
-            <span key={a.area}>
-              {i > 0 && ', '}
-              <AxisName course={view.course} axis={a.area} />
-            </span>
-          ))}
+          <b>{he ? 'הצעד הבא:' : 'Next step:'}</b> <NextStepName next={step} lang={lang} />
         </p>
       )}
       {legend && <BarLegend lang={lang} unit={he ? 'בלוק = תחום, משבצת = תת־תחום' + (need ? ' · קו מקווקו: כמה תחומים צריך' : '') : 'block = area, cell = sub-area' + (need ? ' · dashed: areas needed' : '')} />}

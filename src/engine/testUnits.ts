@@ -22,7 +22,7 @@ import { contentTier, countsTowardLevels } from './contentTier';
 import { STEP_SUB, SUB_AREAS, SUB_SCOPE, type SubAreaDef } from './subAreas';
 import { FORM_NEW_AT, keySet } from './practice/keySets';
 import { stepsOfSub } from './subAreaLevels';
-import { itemInTrack } from './tracks';
+import { itemInTrack, stepInTracks } from './tracks';
 import { areasOf, channelOfArea, familyOfLevelId, rankAreaOf } from './areaMap';
 import { EAR_AREA_DEFS } from './earAreas';
 import { earTiers } from './earPlacedTier';
@@ -170,7 +170,8 @@ function pianoUnits(o: TestUnitOpts): TestUnit[] {
   const out: TestUnit[] = [];
   let order = 0;
   const unitFor = (d: SubAreaDef, track: TrackId | null): TestUnit => {
-    const ids = stepsOfSub(d.id).filter((id) => ok(id) && (track ? itemInTrack(id, track) : tracks.some((t) => itemInTrack(id, t))));
+    // (and only the steps the learner is offered: a classical-only test asks no jazz scale, owner 2026-12-22)
+    const ids = stepsOfSub(d.id).filter((id) => ok(id) && stepInTracks(id, tracks) && (track ? itemInTrack(id, track) : tracks.some((t) => itemInTrack(id, t))));
     const all: UnitStep[] = ids.flatMap((id) => {
       const t = contentTier(id);
       return t !== null && countsTowardLevels(t) ? [{ id, level: t, family: familyOf(id), load: loadOf(id), dims: dimsOf(id, d.id) }] : [];

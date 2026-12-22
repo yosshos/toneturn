@@ -15,7 +15,7 @@ import type { ItemState } from '../engine/drills/types';
 import type { AreaRow } from '../engine/progressView';
 import type { KeyRef } from '../engine/practice/keySets';
 import { SUB_AREA, type PianoSubId } from '../engine/subAreas';
-import { useCourseView } from './courseProgress';
+import { useCourseView, useNextSteps } from './courseProgress';
 import { AdvanceLine, AreaBarCard, ByAreaRows, CourseBarCard, CourseLine } from './LevelBar';
 import { openGapTarget } from './gapOpen';
 
@@ -30,12 +30,13 @@ const areaOfSub = (rows: readonly AreaRow[], sub: PianoSubId | null | undefined)
 /** Before a drills session. `sub` (By topic): the sub-area of the step about to be practised. `byKey`: the key session. */
 export function DrillEntryBar({ course, items, lang, sub, byKey }: { course: CourseId; items: Record<string, ItemState>; lang: Lang; sub?: PianoSubId | null; byKey?: boolean }) {
   const view = useCourseView(course, { drillItems: items, vocal: undefined });
+  const next = useNextSteps(course, { drillItems: items, vocal: undefined })[0] ?? null;
   if (byKey) {
     const rows = keyAreas(view.areas);
     if (!rows.length) return null;
     return (
       <div className="lb-ctx" data-lb-ctx="key-entry">
-        <CourseBarCard view={view} lang={lang} />
+        <CourseBarCard view={view} lang={lang} next={next} />
         <ByAreaRows rows={rows} lang={lang} />
       </div>
     );
@@ -68,7 +69,7 @@ export function DrillExitBar({ course, items, lang, sub, inKey, since, stamp, pa
     return (
       <div className="lb-ctx" data-lb-ctx="key-exit">
         {part === 'all' && <AdvanceLine rows={rows} since={since} lang={lang} inKey={inKey} open={openOf(items)} />}
-        <CourseBarCard view={view} lang={lang} legend={false} gap={false} />
+        <CourseBarCard view={view} lang={lang} legend={false} next={null} />
         <ByAreaRows rows={rows} lang={lang} since={since} defaultOpen />
       </div>
     );
