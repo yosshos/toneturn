@@ -36,6 +36,7 @@ type Lang = 'he' | 'en';
 const W = {
   en: {
     title: "Today's workout",
+    backCheck: 'What you played before',
     start: 'Start',
     cont: 'Continue',
     left: '{m} min left',
@@ -98,6 +99,7 @@ const W = {
   },
   he: {
     title: 'האימון של היום',
+    backCheck: 'מה שכבר ניגנתם',
     start: 'להתחיל',
     cont: 'להמשיך',
     left: 'נשארו {m} דק׳',
@@ -188,6 +190,7 @@ export function blockLabel(t: Strings, b: BlockTarget, lang: Lang, id?: string):
       if (b.axis) return axisName(courseOfLabel, b.axis, lang);
       return familyById(b.family as FamilyId)?.title[lang] ?? tx.kinds.family;
     case 'rung':
+      if (b.back) return tx.backCheck;
       return b.axis ? axisName(courseOfLabel, b.axis, lang) : (tx.kinds.rung ?? 'rung');
     case 'round':
       // SKILLS-FIX §1.9: "Level 3 check · Harmony" (the area's English name, SM D10)

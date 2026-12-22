@@ -61,7 +61,9 @@ import {
 import { weekStartOn } from '../engine/datedLog';
 import { matrixInst, matrixTierOf, dayKeyIfKept, pianoGatesOf } from './todayTech';
 import { belowPlaced, stepOverGate, subCeilingOf, subGapShares, unitLevels, type SubGates } from '../engine/practice/subGate';
-import { SUB_AREAS } from '../engine/subAreas';
+import { SUB_AREAS, subOf } from '../engine/subAreas';
+import { contentTier } from '../engine/contentTier';
+import { requiredKeys } from '../engine/practice/keyState';
 import { areaWorking } from '../engine/workingLevel';
 import { closedIndexOf, pickMatches } from '../engine/offer/graph';
 import { legacyStarts, voiceDone, voiceKeptOpen, voicePlaced, voiceStickyRefs } from '../storage/drillStarts';
@@ -76,6 +78,7 @@ import { REP_REVIEW_DAYS } from '../engine/repLibrary';
 import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
 import { coursePathMode } from '../engine/registry/settings';
 import { localDayOf } from '../engine/localDay';
+import type { ReturnPart } from '../engine/comeback';
 import { confirmCap, confirmWindow, nextVisit, type PieceLinkLike, type VisitCand } from '../engine/drills/select';
 import { unconfirmedOf } from '../engine/practice/unconfirmedOf';
 import { instrumentOfCourse } from '../engine/testPlacement';
@@ -137,6 +140,8 @@ export interface DaPlan {
   /** SPEC-WORKOUT-PICKER §4.1: the one offer gate the Repertoire block uses for a piece (`piece:<stored id>`), for the
    *  picker's suggestions (a library piece's stored id is `lib:<id>`). */
   offerPiece?: (storedId: string) => boolean;
+  /** The return session's two parts (`Ctx.back`; comeback.ts returnBlocks): what the learner was on, and the cold checks. */
+  back?: ReturnPart;
 }
 
 /** §5.2: the context's starts (through drillStartOf; a test context with only settings reads their legacy base). */
@@ -183,6 +188,8 @@ export interface Ctx {
   ledger?: readonly TrackMinutes[];
   /** SPEC-LEVEL-TEST-ADAPTIVE §6.6: the steps the level test played clean (`placedlv` day ids); absent = none. */
   testClean?: Iterable<string>;
+  /** Owner 2026-12-22: a return after more than RETURN_GAP_DAYS (comeback.ts `back`): the plan also names its cold checks. */
+  back?: boolean;
 }
 
 /** An area's name for the screens: the area map's English name in every locale (SM D10, as AxisName renders it). In
@@ -379,6 +386,8 @@ export interface DaSource {
   doses(owed: { time: boolean; touch: boolean }): { time: string[]; touch: string[] };
   /** Which doses this course owes at all this week (DA §3.4: area level ≥ 3; Touch with MIDI); absent = none. */
   doseOn?(): { time: boolean; touch: boolean };
+  /** The return session's cells (returnChecksOf). Absent: none for this course. */
+  returnChecks?(): ReturnType<typeof returnChecksOf>;
   /** A floor that depends on the session length (voice Range, DA rule 1). */
   floorOf?(axis: string, T: number): number | undefined;
   /** Voice (DA rule 1): the vocal warm-up starts every session. */
@@ -428,7 +437,7 @@ export function matrixSource(c: Ctx): DaSource | null {
     const lvl = gates ? (it0.kind === 'rung' ? stepOverGate(it0.levelId, gates, tier) : it0.kind === 'lick' ? stepOverGate(null, gates, tier, { sub: 'vocabulary', tier: it0.level ?? 1 }) : undefined) : undefined;
     // confirm by the harder step: an open cell whose clean take confirms unchecked placed steps carries them
     const carries = it0.kind === 'rung' && !confirm && cell.need.s < 2 ? uc.confirms(it0.levelId) : [];
-    return { ...(placedBelow ? { placed: true } : {}), ...(confirm ? { confirm } : {}), ...(lvl !== undefined ? { lvl } : {}), ...(carries.length ? { carries } : {}), key: cellKey(cell), axis: home ?? '', fam: cellFam(cell), ...(it0.kind === 'rung' ? { level: it0.levelId } : {}), rung: cell.rung, root: cell.root, group: cell.group, i: cell.i, offered: v.ok && !exposure && home !== null, s: cell.need.s, share: cell.need.share, last: cell.need.last, minutes: cell.minutes, ...(cell.need.cool ? { cool: true } : {}), ...(cell.need.due ? { due: cell.need.due } : {}) };
+    return { ...(placedBelow ? { placed: true } : {}), ...(confirm ? { confirm } : {}), ...(lvl !== undefined ? { lvl } : {}), ...(carries.length ? { carries } : {}), key: cellKey(cell), axis: home ?? '', fam: cellFam(cell), ...(it0.kind === 'rung' ? { level: it0.levelId } : {}), rung: cell.rung, root: cell.root, group: cell.group, i: cell.i, offered: v.ok && !exposure && home !== null, s: cell.need.s, share: cell.need.share, last: cell.need.last, minutes: cell.minutes, ...(cell.need.cool ? { cool: true } : {}), ...(cell.need.check ? { check: true } : {}), ...(cell.need.due ? { due: cell.need.due } : {}) };
   });
   const cellsByKey = new Map(cells.map((x) => [cellKey(x), x]));
   const week = dayKeyIfKept(inst, `${c.day}T12:00:00`);
@@ -469,6 +478,7 @@ export function matrixSource(c: Ctx): DaSource | null {
       return false;
     },
     learner: () => learner,
+    returnChecks: () => returnChecksOf(cells, cands, inst, c.day, rec?.tracks),
     segmentTarget: (axis, m, pick) => {
       const host = hostOf(axis);
       if (host === 'sight') return { target: { kind: 'family', family: READING_FAMILY[inst], sight: true, axis: 'reading' }, picked: [] };
@@ -641,6 +651,56 @@ export function earSource(c: Ctx): DaSource | null {
 }
 /** An Ear exercise's part: a set of questions at one topic level, about three minutes. */
 const EAR_LEVEL_MINUTES = 3;
+
+/** The return session asks at most this many cold takes (about five minutes: a take, its count-in and its line; a guess). */
+export const RETURN_CHECK_TAKES = 6;
+/**
+ * Owner 2026-12-22, the return session's cold checks: the passed cells whose review is due (fading, keyMatrix.ts cellDue) in a
+ * key their step's level requires (practice/keyState.ts requiredKeys; a step with no key set counts in any key), then the
+ * cells at their target that still owe a check. One per sub-area before a second one, the highest level first (its clean
+ * take says the most), then the most overdue. A clean check restores the key at once; a missed one is practised after them.
+ * `easy`: the exercises played last before the break and not checked today (one per exercise), all of one area.
+ */
+export function returnChecksOf(cells: readonly MatrixCell[], cands: readonly CandCell[], inst: LadderInst, day: string, tracks?: readonly TrackId[]): { cells: MatrixCell[]; takes: number; easy: MatrixCell[]; axis: string } {
+  const by = new Map(cells.map((x) => [cellKey(x), x]));
+  const pool = cands.flatMap((k) => {
+    const cell = by.get(k.key);
+    if (!cell || !k.axis || k.placed) return [];
+    const it = cellItem(cell, inst, []);
+    const id = it.kind === 'rung' ? it.levelId : '';
+    const sub = id ? subOf(id) : undefined;
+    const lv = contentTier(id) ?? 0;
+    if (k.s === 1 ? !k.check : k.s !== 2 || !k.due || k.due > day) return [];
+    if (k.s === 2 && sub) {
+      const req = (tracks?.length ? tracks : [undefined]).flatMap((t) => requiredKeys(sub, lv, t));
+      if (req.length && !req.some((q) => q.pc === cell.root && q.minor === (cell.group === 'minor'))) return [];
+    }
+    return [{ cell, sub: sub ?? k.axis, lv, s: k.s, due: k.due ?? k.last }];
+  });
+  pool.sort((a, b) => b.s - a.s || b.lv - a.lv || a.due.localeCompare(b.due) || a.cell.i - b.cell.i || a.cell.root - b.cell.root);
+  const out: MatrixCell[] = [];
+  let takes = 0;
+  const seen = new Map<string, number>();
+  for (let round = 0; round < 3 && takes < RETURN_CHECK_TAKES; round++)
+    for (const x of pool) {
+      if ((seen.get(x.sub) ?? 0) !== round || out.includes(x.cell)) continue;
+      const n = x.cell.level.specs.length;
+      if (out.length && takes + n > RETURN_CHECK_TAKES) continue;
+      out.push(x.cell);
+      takes += n;
+      seen.set(x.sub, round + 1);
+      if (takes >= RETURN_CHECK_TAKES) break;
+    }
+  const left = cands
+    .filter((k) => k.s > 0 && !!k.axis && !k.placed && by.has(k.key) && !out.some((x) => x.rung === k.rung && x.root === k.root && x.group === k.group))
+    .sort((a, b) => b.last.localeCompare(a.last) || a.i - b.i || a.root - b.root);
+  // (a drill area first: improvisation closes a session, so it is always the last thing played)
+  const axis = (left.find((k) => k.axis !== 'improv') ?? left[0])?.axis ?? '';
+  const easy = left.filter((k) => k.axis === axis).filter((k, i, xs) => xs.findIndex((y) => y.rung === k.rung) === i).slice(0, RETURN_EASY_CELLS);
+  return { cells: out, takes, easy: easy.map((k) => by.get(k.key)!), axis };
+}
+/** The return session's easy part holds at most this many exercises. */
+export const RETURN_EASY_CELLS = 3;
 
 /** Each course's candidate source (one table: no course check in the plan). */
 const SOURCE_OF: Record<CourseId, (c: Ctx) => DaSource | null> = { keys: matrixSource, guitar: matrixSource, bass: matrixSource, voice: vocalSource, drums: drumsSource, ear: earSource };
@@ -941,7 +1001,9 @@ function planOf(c: Ctx, src: DaSource): DaPlan | null {
   }
   if (!blocks.length) return null;
   const segAxes = plan.filter((p) => p.axis).map((p) => p.axis!);
-  return { blocks, pace, axes: segAxes, waiting: alloc.waiting, below: belowMinimum(c.course, pace, row), minimum: recommendedMinimum(c.course, row), noInput: !src.input(), ...(tp ? { tilt: { ...tp.tilt, minutes: alloc.tilted ?? 0 } } : {}), dose: { quota, on: src.doseOn?.() ?? { time: false, touch: false } }, weekStart: ws, ...(lead ? { lead: { track: lead.lead, reason: lead.reason } } : {}), ...(src.unconfirmed ? { confirm: { open: src.unconfirmed, ...confirmWindow(src.unconfirmed, confirmCap(T)) } } : {}), offerPiece: (id: string) => canOffer({ kind: 'tune', ref: `piece:${id}` }, src.learner(), { selector: 'da.piece', mode: 'plan', course: c.course, day: c.day }).ok };
+  const rc = c.back ? src.returnChecks?.() : undefined;
+  const rungBlock = (id: string, cs: MatrixCell[], minutes: number, o: { axis?: string; back?: true }): Block | null => (cs.length ? { id, target: { kind: 'rung', rung: cs[0].rung, group: cs[0].group, cells: cs.map(cellKey), ...o }, minutes } : null);
+  return { ...(rc ? { back: { easy: rungBlock('da-easy', rc.easy, T, { axis: rc.axis }), checks: rungBlock('da-return', rc.cells, rc.takes, { back: true }) } } : {}), blocks, pace, axes: segAxes, waiting: alloc.waiting, below: belowMinimum(c.course, pace, row), minimum: recommendedMinimum(c.course, row), noInput: !src.input(), ...(tp ? { tilt: { ...tp.tilt, minutes: alloc.tilted ?? 0 } } : {}), dose: { quota, on: src.doseOn?.() ?? { time: false, touch: false } }, weekStart: ws, ...(lead ? { lead: { track: lead.lead, reason: lead.reason } } : {}), ...(src.unconfirmed ? { confirm: { open: src.unconfirmed, ...confirmWindow(src.unconfirmed, confirmCap(T)) } } : {}), offerPiece: (id: string) => canOffer({ kind: 'tune', ref: `piece:${id}` }, src.learner(), { selector: 'da.piece', mode: 'plan', course: c.course, day: c.day }).ok };
 }
 
 /** The sight dose as an offer item: its REAL level (the level sightDrill reads from), so the gate checks that level

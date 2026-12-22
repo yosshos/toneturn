@@ -8,7 +8,7 @@ import { isExprId, migrateExprId } from './expr';
 import type { ItemState } from './types';
 import { localDayOf } from '../localDay';
 import { isCold } from '../measureSession';
-import { reachedOf } from './reached';
+import { DECAY_GRACE_DAYS, decayOf, reachedOf } from './reached';
 
 /** Q44 / Q46: clean measuring takes needed, in this many different sessions (owner 2026-12-09: not local days). */
 export const MEASURE_TAKES = 2;
@@ -54,8 +54,22 @@ export function measureDue(st: ItemState | undefined, at: string | number): bool
   return !st.measAt || isCold(st.measAt, ms);
 }
 
-/** The measuring take's tempo: last time's finishing tempo (0 = none). */
-export const measureBpm = (st: ItemState | undefined, now: number = Date.now()): number => endTempo(st, now)?.bpm ?? 0;
+/**
+ * The measuring take's tempo: last time's finishing tempo (0 = none) — for an item already clean at its target, never
+ * under that target (owner 2026-12-22: a session that ended on a slower take asked the next check under the target, where
+ * it counts for nothing, so the checks never added up). A check above the target stays there. After more than two weeks away
+ * the take opens down with the gap instead (reached.ts decayOf); the return session asks its cold checks itself.
+ */
+export function measureBpm(st: ItemState | undefined, now: number = Date.now()): number {
+  const end = endTempo(st, now);
+  const idle = end ? (now - Date.parse(end.at ?? `${end.day}T12:00:00Z`)) / 86_400_000 : 0;
+  // (an old item with no finishing tempo reads the tempo reached, which has stepped down already)
+  const e = !end ? 0 : st!.endBpm && st!.endBpm.bpm > 0 ? Math.round(end.bpm * decayOf(idle)) : end.bpm;
+  const t = st?.targetBpm ?? 0;
+  return e > 0 && t > 0 && idle <= DECAY_GRACE_DAYS && (st!.cleanBpm ?? 0) >= AT_TARGET_SHARE * t - 1e-9 ? Math.max(e, t) : e;
+}
+/** Clean at this share of its target or more = at its target (ladder.ts PASS_SHARE, the pass band; ladder.ts imports this file). */
+export const AT_TARGET_SHARE = 0.95;
 
 /** Is a take at `bpm` at `at` the item's measuring take? Due, and at last time's finishing tempo. */
 export function isMeasuringTake(st: ItemState | undefined, bpm: number, at: string | number): boolean {

@@ -138,7 +138,18 @@ export function freshFloorNps(w: StartWhy, d: Drill, targetNps: number, npb: num
   }
   return { ...w, nps: Math.max(w.nps, Math.min(targetNps, r2((comfortFloorBpm(d, target) * npb) / 60))) };
 }
-/** The key session's run stage (§3.2): a notch under the evidence, else the item's own goal; never above `cap`. */
+/**
+ * Owner 2026-12-22 (By key at levels 6–8 opened every new exercise at its written start, ♩40 for a Level 7 player): a rotating
+ * rung's item with no evidence opens at the learner's level like every other new item (levelStartBpm), never under its
+ * written start; a goal lowered by misses stays. `startNps`: the written start or the goal, nps.
+ */
+export function freshRunNps(st: ItemState | undefined, d: Drill, startNps: number, targetNps: number, learner?: StartLearner): number {
+  const fresh = !st || !(st.goalBpm > 0) || Math.abs(st.goalBpm - d.startBpm) < 0.5;
+  if (!fresh || !hasLevel(learner)) return startNps;
+  const npb = Math.max(0.25, notesPerBeat(d));
+  return Math.max(startNps, r2((levelStartBpm(d, learner.level, (targetNps * 60) / npb) * npb) / 60));
+}
+/** The key session's run stage (§3.2): a notch under the evidence, else the item's own start (freshRunNps); never above `cap`. */
 export const runComfortNps = (last: number, own: number, cap: number): number => r2(Math.min(cap, last > 0 ? notchUnder(last) : own));
 /** The item's own start in the key session: a notch under its own reached speed (0 = none). */
 export const ownStartNps = (ownReached: number): number => (ownReached > 0 ? r2(notchUnder(ownReached)) : 0);

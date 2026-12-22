@@ -230,6 +230,31 @@ export function RetestCard({ lang, course, areas, down, onTest, onLater }: { lan
   );
 }
 
+/** Owner 2026-12-22: after a long break the level test is offered again (the re-test card's own look and buttons). */
+export const RETURN_TX = {
+  en: { text: 'After a break, a new level test shows where to pick up. It is up to you: everything you reached stays.', ear: 'After a break, a new check shows where to pick up. It is up to you: everything you reached stays.' },
+  he: { text: 'אחרי הפסקה, מבחן רמה חדש מראה מאיפה להמשיך. זו בחירה שלכם: כל מה שהגעתם אליו נשמר.', ear: 'אחרי הפסקה, בדיקה חדשה מראה מאיפה להמשיך. זו בחירה שלכם: כל מה שהגעתם אליו נשמר.' },
+} as const;
+export function ReturnCard({ lang, course, onTest, onLater }: { lang: Lang; course: CourseId; onTest: () => void; onLater: () => void }) {
+  const tx = RETEST_TX[lang];
+  const ear = course === 'ear';
+  return (
+    <div className="cs-card cs-offer" data-return-offer={course}>
+      <span>
+        <small>{ear ? RETURN_TX[lang].ear : RETURN_TX[lang].text}</small>
+      </span>
+      <div className="row">
+        <button className="btn primary small" onClick={onTest} data-return-test="1">
+          {ear ? tx.check : tx.test}
+        </button>
+        <button className="btn ghost small" onClick={onLater} data-return-later="1">
+          {tx.later}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 // SPEC-LEVEL-TEST-ADAPTIVE §5.4 (mockup lt-resume): the Today card that offers the rest of a saved level test: the part,
 // "Continue the level test (about N min)", the next sub-area, what is placed and what is left; Later hides it for today.
 const RESUME_TX = {
