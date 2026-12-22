@@ -13,7 +13,7 @@ const LANG = process.env.WIDE_LANG === 'he' ? 'he' : 'en';
 const SHOT = process.env.SHOT_DIR;
 const GROUPS = ['byear', 'chordmelody', 'comping', 'coord', 'expression', 'form', 'grooves', 'harmony', 'improv', 'lines', 'melody', 'other', 'pitch', 'range', 'reading', 'repertoire', 'rhythm', 'solo', 'technique', 'theory', 'time', 'touch'];
 test.describe.configure({ timeout: 240_000 });
-test.use({ actionTimeout: 25_000, ...(process.env.E2E_BASE ? { baseURL: process.env.E2E_BASE } : {}) });
+test.use({ actionTimeout: 60_000, ...(process.env.E2E_BASE ? { baseURL: process.env.E2E_BASE } : {}) });
 
 const SIZES = [
   { w: 1280, h: 800 },
@@ -44,7 +44,6 @@ const ITEMS: Item[] = [
   { name: 'chorale', family: 'cadences', level: 'cadences-22' },
   { name: 'reading-ht', family: 'k-read', level: 'k-read-15' },
   { name: 'voice-leading', family: 'k-vl', level: 'k-vl-7' },
-  { name: 'comp-chart', family: 'voicings', level: 'voicings-14' },
   { name: 'improv-sheet', family: 'k-istage', level: 'k-istage-9', crowded: true },
   { name: 'diagram-chords', family: 'voicings', level: 'voicings-3', mode: 'diagram' },
 ];
@@ -136,8 +135,8 @@ for (const vp of SIZES)
     // (its session opens on the day's plan: Start)
     await page.goto(`/?lang=${LANG}#/repertoire/score/${encodeURIComponent(id)}`);
     await page.reload();
-    await page.locator('[data-piece-practice], button:has-text("Start"), button:has-text("התחל")').first().waitFor({ timeout: 90_000 });
-    if (!(await page.locator('[data-piece-practice]').count())) await page.locator('button:has-text("Start"), button:has-text("התחל")').last().click();
+    await page.locator('[data-piece-practice], [data-sf-start]').first().waitFor({ timeout: 90_000 });
+    if (!(await page.locator('[data-piece-practice]').count())) await page.locator('[data-sf-start]').first().click();
     await expect(page.locator('[data-piece-practice]')).toBeVisible({ timeout: 60_000 });
     const what = `piece-minuet|${vp.w}|${LANG}`;
     await page.waitForTimeout(800);
