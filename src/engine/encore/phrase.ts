@@ -16,6 +16,7 @@ import { tuningById } from '../fretboard';
 import { instrumentCtx, neckPlace, neckStats, singerRange, voiceOctave, type NeckResult, type Range } from './placement';
 import { suggestFingers } from './fingering';
 import { BOUNDARY_DEFAULTS } from '../registry/owner';
+import { withSig } from '../registry/exerciseSig';
 import { localDayOf } from '../localDay';
 import { chordLabel, type ChordParts } from '../drills/chartCells';
 
@@ -381,7 +382,7 @@ export function phraseDrill(l: Lick, key: number, hand: Hand = finalHand(l), o: 
   const sig = ROOT_FLAT[minor ? mod(k + 3) : k];
   const plan = planOf(l);
   const p = pickupOf(l);
-  const drill: Drill = {
+  const drill: Drill = withSig({
     spec: { family: 'licks', kind: `lick:${l.id}`, key: k, hands: hand, swing: (l.swing ?? (l.straight ? 0.5 : 0.62)) > 0.54, ...(minor ? { minor: true } : {}), ...(inst === 'guitar' || inst === 'bass' ? { instrument: inst, tuning: tuningOf(inst).id } : {}) },
     itemId: phraseItemId(l, inst, k, hand),
     title: { en: `${l.name.en} · ${kn}`, he: `${l.name.he} · ${kn}` },
@@ -397,7 +398,7 @@ export function phraseDrill(l: Lick, key: number, hand: Hand = finalHand(l), o: 
     // MEASUREMENT-AUDIT B2: graded against the phrase's own measured swing (0.58, 0.72 …), not always the triplet's 2/3
     ...(l.swing !== undefined && l.swing > 0.54 ? { swingRatio: l.swing } : {}),
     ...(o.band && l.chords.length ? { band: { style: 'swing' as const, bass: true } } : {}),
-  };
+  });
   // 6/8: one drill beat is an eighth (pulse 8, the tempo counts eighths), two groups of three a bar
   const m = l.meter ?? 4;
   const den = m === 6 ? 8 : 4;

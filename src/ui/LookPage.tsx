@@ -39,7 +39,11 @@ export interface LookCtx {
   /** A look was left (Back, reload, a hidden page): `burns` = the scope's count now; `same`: the passage on screen is the
    *  one burned (a hidden page) — the host draws a new one; else the screen already shows a new passage (a reload). */
   onBurn?: (burns: number, same: boolean) => void;
+  /** "Too hard, next" (owner 2026-12-22): leaves this passage for the host's next item, so nobody waits out the time. */
+  onSkip?: () => void;
 }
+/** The one wording of that action (the look page, the level test). */
+export const TOO_HARD: Record<Lang, string> = { en: 'Too hard — next', he: 'קשה מדי — הלאה' };
 
 /** Is this drill a passage served fresh for reading measurement (a salted reading take)? */
 export const freshReadingTake = (d: Drill): boolean => isReadingCall(d.spec) && !!d.spec.salt;
@@ -205,7 +209,7 @@ export const lookTitle = (t: string): string => t.split(' · ').filter((p) => !/
 const HANDS: Record<'R' | 'L' | 'RL', Record<Lang, string>> = { R: { en: 'Right hand', he: 'יד ימין' }, L: { en: 'Left hand', he: 'יד שמאל' }, RL: { en: 'Both hands', he: 'שתי ידיים' } };
 
 /** The look page: the slim line, the start line, the whole passage, Start. */
-export function LookPage({ drill, bpm, lang, left, pedal, onStart }: { drill: Drill; /** null: free time (stage a) — the line says so. */ bpm: number | null; lang: Lang; left: number; pedal: boolean; onStart: () => void }) {
+export function LookPage({ drill, bpm, lang, left, pedal, onStart, onSkip }: { drill: Drill; /** null: free time (stage a) — the line says so. */ bpm: number | null; lang: Lang; left: number; pedal: boolean; onStart: () => void; onSkip?: () => void }) {
   const he = lang === 'he';
   // (two hands on keys: the instrument profile says so, engine/registry twoHandsOn)
   const hands = twoHandsOn(drillInst(drill)) ? HANDS[drill.spec.hands]?.[lang] : null;
@@ -254,6 +258,11 @@ export function LookPage({ drill, bpm, lang, left, pedal, onStart }: { drill: Dr
           {/* (free time has no count-in: the take itself starts) */}
           {bpm ? (he ? 'כשהזמן נגמר, הספירה מתחילה' : 'When the time ends, the count-in starts') : he ? 'כשהזמן נגמר, הנגינה מתחילה' : 'When the time ends, the take starts'}
         </span>
+        {onSkip && (
+          <Button size="md" variant="ghost" onClick={onSkip} data-glance-skip="1">
+            {TOO_HARD[lang]}
+          </Button>
+        )}
         <Button size="md" variant="primary" icon={<Icon k="play" />} onClick={onStart} data-glance-start="1" autoFocus>
           {he ? 'התחל' : 'Start'}
         </Button>

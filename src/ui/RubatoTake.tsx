@@ -331,7 +331,7 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
   }, []);
   return (
     <div className="drill-take rubato" data-rubato-take={on ? 'on' : 'ready'}>
-      {!on && look.on && <LookPage drill={drill} bpm={null} lang={lang === 'he' ? 'he' : 'en'} left={look.left} pedal={byMidi} onStart={() => (look.end(), void goRef.current())} />}
+      {!on && look.on && <LookPage drill={drill} bpm={null} lang={lang === 'he' ? 'he' : 'en'} left={look.left} pedal={byMidi} onStart={() => (look.end(), void goRef.current())} onSkip={lookCtx?.onSkip && (() => (look.end(), lookCtx.onSkip!()))} />}
       {brief && (on || !briefOpen) && <BriefLine brief={brief.brief} lang={lang} back={!!brief.compact} />}
       {brief && !on && briefOpen && <BriefCard brief={brief.brief} lang={lang} oneLine={!!brief.oneLine} free auto={autoLeft > 0 ? autoLeft : undefined} onPause={autoLeft > 0 ? () => setAutoPaused(true) : undefined} waitNote={!!brief.noAuto}>{theory.link}</BriefCard>}
       {/* (a level-test probe says "free time" in its brief: the hint before the take is not said twice) */}

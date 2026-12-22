@@ -189,6 +189,14 @@
   .drills-screen:is([data-drills='run'], [data-drills='test']) > .screen-head,
   .drills-screen:is([data-drills='run'], [data-drills='test']) .drill-run > :not(:is(.drill-staff:not(.drill-tab), .take-staff, .keys-diagram, .vl-score, .symbols-view, .tx-live, .ear-card)) { width: 100%; max-width: 880px; margin-inline: auto; box-sizing: border-box; }
 }
+/* Owner 2026-12-22: while a take plays (from the count-in) the side menu is away and the music takes its width; Pause, Stop and
+   leaving bring it back (ui/takeFrame.ts). The width changes at once, so the score is laid out once; only the menu fades. */
+@media (min-width: 1024px) {
+  .side-nav { transition: opacity 0.18s ease-out; }
+  html[data-menu-away]:not(:has([data-take-toggle='paused'], [data-coach-pause='paused'])) .app.with-side { margin-inline-start: 0; padding-inline: max(24px, calc((100vw - var(--main-max)) / 2)); }
+  html[data-menu-away]:not(:has([data-take-toggle='paused'], [data-coach-pause='paused'])) .side-nav { opacity: 0; visibility: hidden; pointer-events: none; }
+}
+@media (prefers-reduced-motion: reduce) { .side-nav { transition: none; } }
 /* Sheets become dialogs on a computer (owner 2026-11-08: "a panel stuck to the bottom is not desktop design"):
    centred, a measured width, rounded on all sides, the page dimmed and blurred behind; buttons at a normal size. */
 @media (min-width: 700px) {

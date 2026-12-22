@@ -3,7 +3,7 @@
 // automatic plan — the block editor and saved defaults are gone.
 
 import { Icon } from './icons';
-import { Bar, Button, Card, Chip, IconButton, Segmented, Sheet, Slider, Tap, Toggle } from './kit';
+import { Bar, Button, Card, Chip, ExerciseSignature, IconButton, Segmented, Sheet, Slider, Tap, Toggle } from './kit';
 import { WorkoutDebrief, type WorkoutDebriefProps } from './session/WorkoutDebrief';
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { Strings } from '../i18n/strings';
@@ -747,6 +747,7 @@ function FocusSheetPanel({ lang, which, data, focus, onPick, onClose }: { t: Str
                   <li key={id}>
                     <Tap className={`wk-sh-row ${curRung === id ? 'on' : ''}`} aria-pressed={curRung === id} onClick={() => onPick(id)} data-sheet-rung={r.rung}>
                       <span dir="auto">{r.title[lang]}</span>
+                      <ExerciseSignature plain sig={r.sig} lang={lang} />
                       {mark(r.state)}
                     </Tap>
                   </li>

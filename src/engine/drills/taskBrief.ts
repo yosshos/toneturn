@@ -73,8 +73,6 @@ export interface TaskBrief {
   how: T2;
   /** The material is hidden until Ready (a cold read); never the brief itself. */
   hideMaterial: boolean;
-  /** SPEC-DIAGNOSTIC-FEEDBACK §7.3 (Phase 1b): the variant glyph's axes (piano items), the changed ones in the accent. */
-  glyph?: BriefGlyph;
   /** Why it starts at this tempo (the player's own data), under the how line. */
   why?: T2;
   /** A play-along (the app plays all through the take, the player's part shown: a tap-along on a piece): what the app
@@ -86,39 +84,6 @@ export interface TaskBrief {
   /** The legend of the marks the board draws (owner rule: every set of marks has a legend): one line under the how line.
    *  A game's brief (engine/gameBrief.ts) carries it; a drill's marks keep their own legend after the take. */
   legend?: T2;
-}
-
-/** §7.3 VariantGlyph: RH / LH strips (parallel, contrary, apart, one hand), octave humps, the note group, swing. */
-export interface BriefGlyph {
-  hands: 'R' | 'L' | 'RL';
-  motion?: string;
-  octaves?: number;
-  per?: number;
-  swing?: boolean;
-  /** The axes that differ from the item played before (rule B1): drawn in the accent colour. */
-  changed: string[];
-}
-
-/** The glyph of a piano item, its changed axes against the previous item (the same axis diff as the how line). */
-export function glyphOf(s: DrillSpec, prev: SiblingSpec | null | undefined, per?: number): BriefGlyph | undefined {
-  if ((s.instrument ?? 'piano') !== 'piano' || !HANDS[s.hands]) return undefined;
-  const scaleLike = SCALE_LIKE.test(s.kind);
-  const changed: string[] = [];
-  if (prev) {
-    if (prev.hands !== s.hands) changed.push('hands');
-    if (s.hands === 'RL' && prev.hands === 'RL' && (prev.motion ?? 'parallel') !== (s.motion ?? 'parallel')) changed.push('motion');
-    if (scaleLike && prev.octaves !== undefined && (prev.octaves ?? 2) !== (s.octaves ?? 2)) changed.push('octaves');
-    if ((prev.perBeat ?? 2) !== (s.perBeat ?? 2)) changed.push('per');
-    if (!!prev.swing !== !!s.swing) changed.push('swing');
-  }
-  return {
-    hands: s.hands,
-    ...(s.hands === 'RL' ? { motion: s.motion ?? 'parallel' } : {}),
-    ...(scaleLike ? { octaves: s.octaves ?? 2 } : {}),
-    ...(per || s.perBeat ? { per: per ?? s.perBeat } : {}),
-    ...(s.swing ? { swing: true } : {}),
-    changed,
-  };
 }
 
 /** The mode of a drill: the caller's word, else its channel (ear families and by-ear drills; reading families). */
@@ -311,19 +276,8 @@ const READ_PREFIX_HE = /^קריאה מהדף:\s*/;
 const TITLE_HAND_HE = /\s*[·•]\s*(?:יד ימין|יד שמאל|שתי ידיים)\s*$/;
 const TITLE_HAND_EN = /\s*[·•]\s*(?:RH|LH|right hand|left hand|hands together|both hands)\s*$/i;
 
-/** What a short phrase of a title or the how line says (hands, octaves, motion, note value, feel), or null. The brief
- *  says each once (coordinator 2026-12-22, level test walk: "תנועה מקבילה · 3 אוק׳ · ידיים יחד · שתי ידיים · תנועה
- *  מקבילה · 3 אוקטבות"): a title phrase the how line also says is dropped; the how line is where it lives. */
-export function briefMeaning(seg: string): 'hands' | 'octaves' | 'motion' | 'per' | 'feel' | 'number' | null {
-  const x = seg.trim().replace(/[.,;:]+$/, '');
-  if (/^\d+$/.test(x)) return 'number';
-  if (/^(?:יד ימין|יד שמאל|שתי ידיים|ידיים יחד|ידיים נפרדות|כל יד לחוד|RH|LH|HT|HS|right hand|left hand|hands together|both hands|hands separately|hands apart)$/i.test(x)) return 'hands';
-  if (/^(?:\d+\s*(?:אוק['׳]?|אוקטבות|אוקטבה|oct\.?|octaves?)|אוקטבה אחת|שתי אוקטבות|one octave|two octaves)$/i.test(x)) return 'octaves';
-  if (/^(?:תנועה (?:מקבילה|נגדית)|parallel(?: motion)?|contrary(?: motion)?|in contrary motion|in parallel|בהפרש (?:טרצה|סקסטה|דצימה)|a (?:3rd|6th|10th) apart|תבנית פורמולה|formula pattern)$/i.test(x)) return 'motion';
-  if (/^(?:ב?(?:רבעים|שמיניות|טריולות|חצאים|שש־עשריות)|(?:in )?(?:quarters|eighths|triplets|half notes|sixteenths))$/i.test(x)) return 'per';
-  if (/^(?:סווינג|ישר|swing|straight)$/i.test(x)) return 'feel';
-  return null;
-}
+export { briefMeaning } from './briefMeaning';
+import { briefMeaning } from './briefMeaning';
 
 /** A brief line's phrases: split on its " · " outside brackets (a list in brackets is one phrase). */
 export function briefPhrases(line: string): string[] {
@@ -411,8 +365,7 @@ export function taskBriefOf(drill: Drill, ctx: TaskCtx = {}): TaskBrief {
     what = { en, he };
   }
   const how: T2 = { en: fresh.map((p) => p.en).join(' · '), he: fresh.map((p) => p.he).join(' · ') };
-  const glyph = drill.sung ? undefined : glyphOf(drill.spec, ctx.prev, ctx.per);
   // a play-along: the app plays through the whole take (no call-and-response windows) while the player's part is shown
   const plays = drill.listen && !drill.listen.windows.length && !notationHidden(drill) ? drill.listen.ask : undefined;
-  return { kind: taskKindOf(drill, ctx), mode, what, how, hideMaterial: mode === 'read' && !!ctx.cold, ...(glyph ? { glyph } : {}), ...(plays ? { plays: { en: plays.en, he: plays.he } } : {}), ...(ctx.why && !ctx.free ? { why: { en: ctx.why.en, he: ctx.why.he } } : {}), ...(ctx.needs ? { needs: { en: ctx.needs.en, he: ctx.needs.he } } : {}) };
+  return { kind: taskKindOf(drill, ctx), mode, what, how, hideMaterial: mode === 'read' && !!ctx.cold, ...(plays ? { plays: { en: plays.en, he: plays.he } } : {}), ...(ctx.why && !ctx.free ? { why: { en: ctx.why.en, he: ctx.why.he } } : {}), ...(ctx.needs ? { needs: { en: ctx.needs.en, he: ctx.needs.he } } : {}) };
 }

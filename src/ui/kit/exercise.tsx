@@ -9,6 +9,7 @@
 import { useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
 import { LineIcon } from '../LineIcon';
 import { Icon, type IconKey } from '../icons';
+import { BidiText } from '../BidiText';
 import { FeedbackMark, type FeedbackTone } from '../FeedbackMark';
 
 type Lang = 'he' | 'en';
@@ -264,10 +265,17 @@ export function TakeToggle({ paused, onToggle, lang, className, autoFocus, ...da
 
 /** The take's one compact line (the piece coach's task line): what (clipped to the line), the tempo as one left-to-right
  *  run ("♩ = 41 / 60": now / target), the screen's own small parts, and the toggle at the line's end. About 28 px. */
-export function TakeLine({ what, bpm, target, unit = '♩', toggle, children, className, ...data }: { what: ReactNode; bpm?: number | null; target?: number | null; /** The beat's note (♪ for an eighth-note pulse). */ unit?: string; toggle?: ReactNode; children?: ReactNode; className?: string } & Data) {
+export function TakeLine({ sig, what, bpm, target, unit = '♩', toggle, children, className, ...data }: { /** The exercise signature, first in the line. */ sig?: ReactNode; what: ReactNode; bpm?: number | null; target?: number | null; /** The beat's note (♪ for an eighth-note pulse). */ unit?: string; toggle?: ReactNode; children?: ReactNode; className?: string } & Data) {
   return (
     <div className={`k-take-line${className ? ` ${className}` : ''}`} {...data}>
-      <b className="k-tl-what">{what}</b>
+      {sig}
+      <b className="k-tl-what">{typeof what === 'string' ? <BidiText text={what.split(' · ')[0]} /> : what}</b>
+      {/* the name's facts ("parallel · 1 oct · HT") small beside it: the one text line of the take */}
+      {typeof what === 'string' && what.includes(' · ') && (
+        <small className="k-tl-facts">
+          <BidiText text={what.slice(what.indexOf(' · ') + 3)} />
+        </small>
+      )}
       {bpm ? (
         <>
           <span className="k-tl-sep" aria-hidden="true">

@@ -10,7 +10,8 @@ import type { CourseTracks } from '../engine/trackRecord';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Drill, DrillSettings, ItemState } from '../engine/drills/types';
 import type { FacetGroup, FacetRole } from '../engine/drills/keyFacet';
-import { families as familiesOf, itemTargetBpm } from '../engine/drills/plan';
+import { families as familiesOf, itemTargetBpm, levelSig } from '../engine/drills/plan';
+import { ExerciseSignature } from './kit';
 import { estimateWords } from '../engine/estimateWords';
 import { lickDrill, type Lick } from '../engine/licks';
 import { lickGroup, lickKeyDrill } from '../engine/drills/lickRungs';
@@ -367,6 +368,7 @@ export function KeyPage({ loading, resumable, prior, gatePrior, onRung, gained =
                           </small>
                           {e.level.title[lang]}
                         </span>
+                        <ExerciseSignature plain sig={levelSig(e.level, ds.keyOrder)} lang={lang} />
                         {em.tried > 0 && (
                           <span className="kp-nums" dir="ltr">
                             {em.bestBpm ? `♩${em.bestBpm}` : '♩—'} · {pct(em.accuracy)} · {em.evenness === null ? '—' : `±${Math.round(em.evenness * 100)}%`}

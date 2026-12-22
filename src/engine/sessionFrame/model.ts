@@ -10,6 +10,7 @@ import { isCold } from '../measureSession';
 import { localDayOf } from '../localDay';
 import { oneCount } from '../plural';
 import { countNoun } from '../plural';
+import type { ExerciseSig } from '../registry/exerciseSig';
 
 export type Lang = 'en' | 'he';
 export interface Bi {
@@ -19,6 +20,11 @@ export interface Bi {
 
 /** §4.1: not opened · opened with nothing clean timed · clean below the target · at the target. */
 export type UnitState = 'none' | 'learning' | 'clean' | 'target';
+
+/** A step of the plan: its name, and its exercise in glyphs (registry/exerciseSig.ts). */
+export interface PlanStep extends Bi {
+  sig?: ExerciseSig;
+}
 
 export interface FrameUnit {
   /** Piece: the written bar index; drills: the item id. */
@@ -134,7 +140,7 @@ export interface Frame {
     brief: Bi;
     /** Owner Q5 2026-12-14: the plan's steps as a short numbered list under the main line (names only, one per line;
      *  the closer, when there is one, last). Absent or empty: the main line alone. */
-    steps?: Bi[];
+    steps?: PlanStep[];
   } | null;
   goals: FrameGoal[];
   today: FrameToday | null;

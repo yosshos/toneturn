@@ -9,6 +9,7 @@
 // the session closes on the scale. Its lines are fixed
 // phrases (coachPhrases.ts), spoken one by one. Pure: coach.ts hands a staged ladder (stages.ts) to these functions.
 
+import { sharedSig, type ExerciseSig } from '../registry/exerciseSig';
 import type { Drill, DrillSettings, ItemState, TakeMetrics } from './types';
 import type { FamilyDef, LevelDef } from './generate';
 import { notesPerBeat } from './analyze';
@@ -1453,6 +1454,8 @@ export interface KsPlanRow {
   /** Never played (no take on any of its items). */
   isNew: boolean;
   fresh?: StageInfo['fresh'];
+  /** What its takes share, in glyphs (registry/exerciseSig.ts). */
+  sig?: ExerciseSig;
 }
 
 /**
@@ -1472,7 +1475,8 @@ export function ksPlan(fam: FamilyDef, c: CoachState, items: Record<string, Item
   const add = (v: number, kind: KsPlanRow['kind'], min: number) => {
     const l = first(v);
     if (!l?.stage) return;
-    rows.push({ v, kind, title: l.stage.title, ...(l.stage.area ? { area: l.stage.area } : {}), minutes: min, isNew: isNew(v), ...(l.stage.fresh ? { fresh: l.stage.fresh } : {}) });
+    const sig = sharedSig(l.specs.map((_, k) => stageDrill(l, k).sig));
+    rows.push({ v, kind, title: l.stage.title, ...(sig ? { sig } : {}), ...(l.stage.area ? { area: l.stage.area } : {}), minutes: min, isNew: isNew(v), ...(l.stage.fresh ? { fresh: l.stage.fresh } : {}) });
   };
   const short = new Set(ks.short ?? []);
   const set = ks.spiral.set.map(Number);

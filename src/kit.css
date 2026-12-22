@@ -692,11 +692,39 @@ html[data-taking] .k-tf > :not(.k-tf-keep):not(.score-view):not(.take-staff):not
 /* TakeLine: what · tempo, and the Pause / Resume toggle at the line's end — one row of about 28 px */
 :root:root .k-take-line { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--space-4); min-width: 0; min-height: 28px; margin: 0; font-size: var(--fs-md); line-height: var(--lh-tight); white-space: nowrap; color: var(--ink); }
 :root:root .k-take-line > .k-tl-what { flex: 0 4 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: var(--fw-bold); }
+:root:root .k-take-line > .k-tl-what:has(+ .k-tl-facts) { flex: 0 1 auto; }
+:root:root .k-take-line > .k-tl-facts { flex: 0 4 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-sm); }
 :root:root .k-take-line > .k-tl-tempo { flex: none; font-variant-numeric: tabular-nums; }
 :root:root .k-take-line small { font-size: inherit; color: var(--ink-dim); }
 :root:root .k-tl-sep { flex: none; color: var(--ink-dim); }
 :root:root .k-tl-end { display: inline-flex; flex: none; margin-inline-start: auto; }
 :root:root .k-btn.k-tl-toggle { min-height: 28px; height: 28px; gap: var(--space-2); padding: 0 var(--space-6); border-radius: var(--radius-pill); }
+/* The exercise signature (kit/signature.tsx, docs/SPEC-EXERCISE-GLYPHS.md): one ink, tiles on the take screen, bare in a row */
+:root:root .k-sig { display: inline-flex; flex: none; align-items: center; gap: var(--space-3); margin: 0; padding: 0; border: 0; background: none; color: var(--accent); }
+:root:root button.k-sig { cursor: pointer; }
+:root:root .k-sig-i { display: inline-flex; flex: none; width: var(--sig, 28px); height: var(--sig, 28px); }
+:root:root .k-sig-i > svg { display: block; width: 100%; height: 100%; }
+:root:root .k-sig-take { --sig: 40px; }
+:root:root .k-sig-take > .k-sig-i { box-sizing: content-box; padding: var(--space-2); border-radius: var(--radius-lg); background: var(--card-2); }
+:root:root .k-sig-legend { display: grid; gap: var(--space-5); margin: 0; padding: 0; list-style: none; }
+:root:root .k-sig-legend > li { display: flex; align-items: center; gap: var(--space-6); }
+@media (min-width: 1024px) {
+  :root:root .k-sig-row { --sig: 36px; }
+  :root:root .k-sig-take { --sig: 56px; }
+  :root:root .k-sig-take > .k-sig-i { padding: 8px; }
+  /* while a take plays: the line is 52 px (the page's padding gives it back), the key its largest text */
+  :root:root .k-take-line > .k-sig-take { --sig: 48px; }
+  :root:root .k-take-line > .k-sig-take > .k-sig-i { padding: var(--space-1); }
+  :root:root .k-take-line:has(> .k-sig) > .k-tl-what { font-size: var(--fs-title); }
+}
+/* a phone: the signature takes the line's second row while a take plays, where the screen is tall enough for one */
+@media (max-width: 1023px) {
+  :root:root .k-take-line:has(> .k-sig) { flex-wrap: wrap; row-gap: var(--space-1); }
+  :root:root .k-take-line > .k-sig { order: 9; flex: 1 0 100%; }
+}
+@media (max-width: 1023px) and (max-height: 700px) {
+  :root:root .k-take-line > .k-sig-take, :root:root .screen-head > .k-sig-take { --sig: 28px; }
+}
 /* Toast: a take's result floating over the staff's top edge, no height of its own; it fades after a while */
 :root:root .k-toast { position: absolute; inset-block-start: var(--k-toast-top, 34px); inset-inline: var(--space-4); z-index: 4; display: flex; align-items: center; justify-content: center; gap: var(--space-3); margin: 0; pointer-events: none; animation: k-toast-in var(--dur-slow) var(--ease-out) both, k-toast-out 0.3s ease 12s forwards; }
 :root:root .k-toast > * { flex: none; pointer-events: auto; background: var(--card); box-shadow: var(--shadow-pop), 0 0 0 1px var(--line); }

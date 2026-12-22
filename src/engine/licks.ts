@@ -19,6 +19,7 @@ import { tuningById } from './fretboard';
 import { fromLeitner, fsrsInit, fsrsReview, nextInterval, type FsrsCard } from './fsrs';
 import { BOUNDARY_DEFAULTS } from './registry/owner';
 import type { IdsIn } from './registry';
+import { withSig } from './registry/exerciseSig';
 
 export type LickInstrument = IdsIn<'inLickInstrument'>;
 export type LickContext = 'major-251' | 'minor-251' | 'dominant' | 'altered' | 'blues' | 'barry' | 'enclosure' | 'guide' | 'lines' | 'style';
@@ -576,7 +577,7 @@ export function lickDrill(l: Lick, key: number, inst: LickInstrument = BOUNDARY_
   const kn = keyName(k, minor) + (minor ? 'm' : '');
   const goal: DrillGoal = { evenness: false, hands: false };
   const sig = ROOT_FLAT[minor ? mod(k + 3) : k];
-  return {
+  return withSig({
     spec: { family: 'licks', kind: `lick:${l.id}`, key: k, hands: 'R', swing: !l.straight, ...(guitar ? { instrument: inst as 'guitar' | 'bass', tuning: tu!.id } : {}) },
     itemId: lickItemId(l, inst, k),
     title: { en: `${l.name.en} · ${kn}`, he: `${l.name.he} · ${kn}` },
@@ -589,7 +590,7 @@ export function lickDrill(l: Lick, key: number, inst: LickInstrument = BOUNDARY_
     chart: lickChart(l, k),
     ...(inst === 'voice' ? { sung: true } : {}),
     ...(o.band ? { band: { style: lickBandStyle(l), bass: true } } : {}),
-  };
+  });
 }
 
 /** The band under a lick: a Brazilian device over the bossa, every other lick over swing. */

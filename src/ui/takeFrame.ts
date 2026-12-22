@@ -9,11 +9,35 @@
 import { useEffect } from 'react';
 
 let taking = 0;
+let running = 0;
+let linger: ReturnType<typeof setTimeout> | null = null;
+/** The gap between two takes of one passage (the finished take unmounts, the next one counts in): the menu stays away. */
+const MENU_LINGER_MS = 700;
 const sync = (): void => {
   if (typeof document === 'undefined') return;
-  if (taking > 0) document.documentElement.setAttribute('data-taking', '1');
-  else document.documentElement.removeAttribute('data-taking');
+  const root = document.documentElement;
+  if (taking > 0) root.setAttribute('data-taking', '1');
+  else root.removeAttribute('data-taking');
+  // Owner 2026-12-22: on a wide screen the side menu steps aside with the count-in and comes back when the learner stops or
+  // leaves (desktop.css, the one rule: html[data-menu-away]). It follows the take's own state; a run that goes on by itself
+  // (useMenuAway) keeps it through the short result, so the score is laid out once, at the count-in, and never moves again.
+  if (linger) clearTimeout(linger);
+  linger = null;
+  if (taking > 0 || running > 0) root.setAttribute('data-menu-away', '1');
+  else if (root.hasAttribute('data-menu-away')) linger = setTimeout(() => root.removeAttribute('data-menu-away'), MENU_LINGER_MS);
 };
+/** A run between two takes that starts the next one by itself (a coach run, hands-free): the menu stays away. */
+export function useMenuAway(active: boolean): void {
+  useEffect(() => {
+    if (!active) return;
+    running++;
+    sync();
+    return () => {
+      running = Math.max(0, running - 1);
+      sync();
+    };
+  }, [active]);
+}
 /** A take is playing: hold the flag; the returned function releases it (once). */
 export function holdTaking(): () => void {
   taking++;

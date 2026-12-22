@@ -102,6 +102,12 @@
   text-align: start;
   cursor: pointer;
 }
+/* the step's signature: beside the status on a wide row, under the words on a phone (docs/SPEC-EXERCISE-GLYPHS.md) */
+.drill-level:has(> .lvl-sig) { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+@media (max-width: 640px) {
+  .drill-level:has(> .lvl-sig) { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .drill-level > .lvl-sig { grid-column: 2; grid-row: 2; }
+}
 .drill-level .n {
   font-family: var(--display);
   color: var(--ink);
@@ -331,6 +337,10 @@ html[data-motion='reduced'] .drill-beat .beat-dot {
 .heat-row {
   grid-template-columns: 32px repeat(var(--cols), minmax(0, 1fr));
 }
+/* a piano row: its signature and one text line over the 12 keys (docs/SPEC-EXERCISE-GLYPHS.md) */
+.heat-row:has(> .heat-sig) { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
+.heat-sig { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-4); min-width: 0; margin-top: var(--space-4); }
+.heat-sig > small { min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-sm); line-height: var(--lh-tight); color: var(--ink-soft); }
 button.heat-cell {
   border: 0;
   padding: 0;
@@ -821,6 +831,8 @@ svg.bk-sel { flex: none; margin: 0 -2px 0 -1px; }
 .kp-row-head:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 .kp-entries { list-style: none; margin: 0 0 var(--space-2); padding: 0 0 0 0; display: grid; gap: var(--space-2); }
 .kp-entry { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--space-5); width: 100%; padding: var(--space-4) var(--space-6); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--card) 70%, transparent); border: 1px solid var(--line); cursor: pointer; min-width: 0; }
+.kp-entry:has(> .k-sig) { grid-template-columns: minmax(0, 1fr) auto auto; }
+@media (max-width: 640px) { .kp-entry:has(> .k-sig) { grid-template-columns: minmax(0, 1fr) auto; } .kp-entry > .k-sig { grid-column: 1; grid-row: 2; } }
 .kp-entry.done { border-color: color-mix(in srgb, var(--purple) 45%, var(--line)); }
 .kp-name { display: grid; gap: 1px; min-width: 0; font-size: 14px; }
 .kp-name small { color: var(--ink-soft); font-size: 11px; }
@@ -886,19 +898,8 @@ svg.bk-sel { flex: none; margin: 0 -2px 0 -1px; }
 .task-brief-line b { font-weight: 600; color: var(--ink); }
 /* SPEC-DIAGNOSTIC-FEEDBACK B8: back to a variant briefed earlier: the compact line is marked, two lines allowed (no page) */
 .task-brief-line.tb-back { padding: var(--space-2) var(--space-5); border-radius: var(--radius-md); background: color-mix(in srgb, var(--ink) 6%, transparent); border-inline-start: 3px solid var(--lilac); color: var(--ink); white-space: normal; }
-/* SPEC-DIAGNOSTIC-FEEDBACK §7.3: the variant glyph (Paper: tonal strips, no outlines); the changed axis in the accent */
-.variant-glyph { flex: none; vertical-align: middle; margin-inline-end: var(--space-3); }
 .task-brief .tb-how { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-6); min-height: 24px; }
 .task-brief .tb-how > .th-about { flex: 1 1 150px; min-width: 0; margin-block-start: 0; }
-/* with the glyph, the how-text wraps beside it (it took a line of its own under a lone glyph: four rows, a hands-together
-   arpeggio's open brief ran 9 px past a 320×720 phone); the "About" link then goes under both */
-.task-brief .tb-how:has(> .variant-glyph) > bdi { flex: 1 1 120px; min-width: 0; }
-.task-brief-line .variant-glyph { margin-inline-end: var(--space-2); vertical-align: -3px; }
-.variant-glyph .vg-strip, .variant-glyph .vg-hump, .variant-glyph .vg-beam { stroke: color-mix(in srgb, var(--ink) 38%, transparent); }
-.variant-glyph .vg-note { fill: color-mix(in srgb, var(--ink) 38%, transparent); }
-.variant-glyph .vg-ghost { stroke: color-mix(in srgb, var(--ink) 22%, transparent); }
-.variant-glyph .vg-on.vg-strip, .variant-glyph .vg-on.vg-hump, .variant-glyph .vg-on.vg-beam { stroke: var(--lilac); }
-.variant-glyph .vg-on.vg-note { fill: var(--lilac); }
 /* §6.1: the diagnosis line in place of "Not yet", with Show me; a void review is neutral (neither pass nor failure) */
 .diag-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); margin: 0; padding: var(--space-3) var(--space-5); border-radius: var(--radius-md); background: color-mix(in srgb, var(--ink) 6%, transparent); border-inline-start: 3px solid var(--lilac); color: var(--ink); font-size: 14px; line-height: 1.35; text-align: start; }
 .diag-line .diag-text { flex: 1 1 12em; font-weight: 600; }
