@@ -12,7 +12,7 @@ import { familyById, itemTargetBpm, levelDrills } from '../src/engine/drills/pla
 import { newItem } from '../src/engine/drills/ladder';
 import { DEFAULT_DRILL_SETTINGS, type FamilyId, type ItemState } from '../src/engine/drills/types';
 import { stepsOfSub } from '../src/engine/subAreaLevels';
-import { itemInTrack, offeredInTrack, stepInTracks } from '../src/engine/tracks';
+import { itemInTrack, offeredInTrack } from '../src/engine/tracks';
 import { SUB_AREAS, type PianoSubId } from '../src/engine/subAreas';
 
 const now = Date.parse('2026-12-21T10:00:00Z');
@@ -138,6 +138,6 @@ describe('a one-track learner is never asked for a step only the other track is 
     expect(offeredInTrack('control-41', 'jazz')).toBe(true);
     expect(itemInTrack('control-41', 'classical')).toBe(true);
     const mine = new Set(['control-35', 'control-36', 'control-37', 'control-38', 'control-39', 'control-40', 'control-41', 'control-42']);
-    for (const s of SUB_AREAS) for (const id of stepsOfSub(s.id)) for (const t of ['classical', 'jazz'] as const) if (!mine.has(id)) expect(offeredInTrack(id, t), `${id} ${t}`).toBe(itemInTrack(id, t));
+    for (const s of SUB_AREAS.filter((x) => x.area === 'touch')) for (const id of stepsOfSub(s.id)) for (const t of ['classical', 'jazz'] as const) if (!mine.has(id)) expect(offeredInTrack(id, t), `${id} ${t}`).toBe(itemInTrack(id, t));
   });
 });

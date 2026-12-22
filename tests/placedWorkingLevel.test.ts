@@ -236,7 +236,8 @@ describe('each reader reads the working level', () => {
 describe('a learner with no placement gets exactly what they got before', () => {
   const HW = (n: number) => storeRows(Object.fromEntries(['technique', 'touch', 'time', 'harmony', 'comping', 'solo', 'improv'].map((a) => [a, n])));
   const well = { ...S, courseStart: { keys: { report: 'well' } } } as never;
-  const sha = (x: string) => createHash('sha1').update(x).digest('hex');
+  // without the drill's glyphs (Drill.sig, 2026-12-22): they are how it is drawn, not what is offered
+  const sha = (x: string) => createHash('sha1').update(x.replace(/,"sig":\{[^{}]*\}/g, '')).digest('hex');
   // the same dump: tests/placedLib.ts dumpOf. Taken at 861eb5c69 (before the placement change); re-taken 2026-12-22 for the
   // track rule: this learner is jazz only, and the one difference is that the classical cells (cadences-1 …) left the matrix
   // and the plan, and a gap opens a step of the learner's own track
