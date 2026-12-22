@@ -208,6 +208,8 @@ export interface AxisStore {
   placedTier(course: CourseId, area: string): number | null;
   /** The level each sub-area of the area was placed at (`placedTier[area].subs`); absent (an older store) = none. */
   placedSubs?(course: CourseId, area: string): Record<string, number> | null;
+  /** The sub-areas the test found just starting (`placedTier[area].just`): the area's placed level never stands for them. */
+  placedJust?(course: CourseId, area: string): readonly string[] | null;
   passes(course: CourseId, area: string): AxisPass[];
   /** SKILLS-FIX §1.6 the announced round records of an instrument or voice area (`ax:<course>:log:round:<area>`, union by
    *  id; improvisation's unseen-blocks and cold-takes rounds alike). Absent (an older store) = none: no try. */

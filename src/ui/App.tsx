@@ -146,6 +146,7 @@ import type { DomainId } from '../engine/rating';
 import { adaptEarTest, earTestLesson, puzzleBand, reviewLesson, weekId, weeklyPuzzle } from '../engine/adaptive';
 import { loadRunRungs } from './runRungStore';
 import { SkillMap, openTracksSetting } from './SkillMap';
+import { subWorking } from '../engine/workingLevel';
 import { courseLevelsOf, courseLevelsPayloadOf, improvAreaOf, knownLevelsNow, readingTierOf, studioSubLevel, trackLevelsOf } from './courseProgress';
 import { courseTrackViewsOf } from './CourseLevels';
 import { NickPrompt } from './Profile';
@@ -3495,7 +3496,7 @@ export function App() {
     const tl = trackLevelsOf(tt.course, progress).tracks.find((x) => x.track === tt.track);
     // §14.12 the realisation Role's area holds the Solo sub-areas (their levels pick the suggested LH pattern)
     const real = tl?.areas.find((a) => a.area === tt.roles.find((r) => r.credit === 'realisation')?.area);
-    return { tt, store: settings.tunes?.[tuneStoreKey(tt)] ?? EMPTY_TUNES, you: tl?.level ?? null, soloLevel: (sub: string) => (real?.subs as Record<string, number | null> | undefined)?.[sub] ?? null };
+    return { tt, store: settings.tunes?.[tuneStoreKey(tt)] ?? EMPTY_TUNES, you: tl?.level ?? null, soloLevel: (sub: string) => subWorking(real, sub) };
   };
   /** v1.8 §13.5: one take of a tune Role, saved with its key (home + interval), variant, level asked, the Role's area level
    *  when played, tempo and verdict; the counts it makes are stored with it (never lost). */

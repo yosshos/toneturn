@@ -143,6 +143,8 @@ export const LEVEL_WORDS = {
   // owner 2026-12-20: too few items not played in the last 2 hours → the round opens the next session (its first takes)
   roundNextSession: { en: 'Too few exercises rested for 2 hours: the check opens your next session', he: 'אין מספיק תרגילים שנחו שעתיים: הבדיקה תפתח את התרגול הבא' },
   // owner 2026-12-20: the placed (hollow) level marks' legend (the level test placed it, practice opens it)
+  placedBy: { en: 'Level {n}, placed by the test', he: 'רמה {n}, נקבעה במבחן' },
+  placedByFirst: { en: 'First steps, placed by the test', he: 'צעדים ראשונים, נקבע במבחן' },
   placedLegend: { en: 'Placed by the test · opens by practice', he: 'נקבע במבחן · נפתח בתרגול' },
   roundWarm: { en: 'Light warm-up', he: 'חימום קל' },
   roundTake: { en: 'Check {n} of {m}', he: 'בדיקה {n} מתוך {m}' },
@@ -244,6 +246,8 @@ export const roundBackLabel = (n: number, retryIn: number | null | undefined, la
 export const levelLabel = (n: number, lang: Lang): string => (n <= 0 ? LEVEL_WORDS.first[lang] : lw('level', lang, { n }));
 /** "Placed: Level n" / "Placed: First steps" (§6.16). */
 export const placedLabel = (n: number, lang: Lang): string => (n <= 0 ? LEVEL_WORDS.placedFirst[lang] : lw('placed', lang, { n }));
+/** "Level n, placed by the test" (owner 2026-12-22: the hollow mark on an area's bar; never a level reached). */
+export const placedByLabel = (n: number, lang: Lang): string => (n <= 0 ? LEVEL_WORDS.placedByFirst[lang] : lw('placedBy', lang, { n }));
 export const formLabel = (n: number, lang: Lang): string => lw('form', lang, { n });
 export const reachedLabel = (n: number, lang: Lang): string => lw('reached', lang, { n });
 export const readyLabel = (n: number, lang: Lang): string => lw('ready', lang, { n });

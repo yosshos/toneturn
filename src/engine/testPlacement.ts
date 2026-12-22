@@ -202,7 +202,7 @@ function intoAfter(course: CourseId, area: string, prev: PlacedRec | undefined, 
 }
 
 /** §4.4: the record a result writes for an area, or 'keep'. */
-export function placedRecord(course: CourseId, area: string, r: AreaResult | null, prev: PlacedRec | undefined, at: string, into?: string[], subs?: Record<string, number>): PlacedRec | 'keep' {
+export function placedRecord(course: CourseId, area: string, r: AreaResult | null, prev: PlacedRec | undefined, at: string, into?: string[], subs?: Record<string, number>, just?: string[]): PlacedRec | 'keep' {
   if (r === null) return 'keep';
   const base = prev ? prev.at : undefined;
   const t = r.t === null ? null : snapDown(course, area, r.t);
@@ -210,7 +210,7 @@ export function placedRecord(course: CourseId, area: string, r: AreaResult | nul
   if (lowering && r.steps < 2) return 'keep';
   if (r.steps === 0 && isPrior(prev) && (t === null || t < prev.t)) return 'keep';
   if (t === null) return isPrior(prev) || lowering ? { gone: true, src: 'test', at, ...(base ? { base } : {}) } : 'keep';
-  return { t, src: 'test', at, ...(base ? { base } : {}), ...(into && into.length ? { into } : {}), ...(subs && Object.keys(subs).length ? { subs } : {}) };
+  return { t, src: 'test', at, ...(base ? { base } : {}), ...(into && into.length ? { into } : {}), ...(subs && Object.keys(subs).length ? { subs } : {}), ...(just && just.length ? { just } : {}) };
 }
 
 /** Owner 2026-12-20: the level each of the area's sub-areas was placed at, by the run's own placements (the units placed
@@ -219,6 +219,17 @@ function subsAfter(area: string, prev: PlacedRec | undefined, runs: readonly Run
   const out: Record<string, number> = prev && !('gone' in prev) && prev.subs ? { ...prev.subs } : {};
   for (const r of runs) for (const u of r.units) if (u.area === area && u.level !== null && u.sub && isPlacedHow(u.how)) out[u.sub] = u.level;
   return Object.keys(out).length ? out : undefined;
+}
+/** Owner 2026-12-22: the area's sub-areas the test found just starting (an earlier one stays until a test places it). */
+function justAfter(area: string, prev: PlacedRec | undefined, runs: readonly Run[]): string[] | undefined {
+  const out = new Set<string>(prev && !('gone' in prev) ? (prev.just ?? []) : []);
+  for (const r of runs)
+    for (const u of r.units) {
+      if (u.area !== area || !u.sub) continue;
+      if (u.level === null && u.how === 'just') out.add(u.sub);
+      else if (u.level !== null && isPlacedHow(u.how)) out.delete(u.sub);
+    }
+  return out.size ? [...out].sort() : undefined;
 }
 
 /** One tested area's line on the summary (§4.6). */
@@ -239,7 +250,7 @@ export function testPlacement(course: CourseId, runs: readonly Run[], setup: Set
     const r = areaResult(course, ax.id, runs, setup);
     if (r === null) continue;
     const before = prev[ax.id];
-    const rec = placedRecord(course, ax.id, r, before, at, intoAfter(course, ax.id, before, runs, setup), subsAfter(ax.id, before, runs));
+    const rec = placedRecord(course, ax.id, r, before, at, intoAfter(course, ax.id, before, runs, setup), subsAfter(ax.id, before, runs), justAfter(ax.id, before, runs));
     if (rec === 'keep') {
       const t = placedT(before);
       const lower = isMeasured(before) && (r.t === null || (snapDown(course, ax.id, r.t) ?? -1) < before.t);

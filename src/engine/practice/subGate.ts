@@ -21,6 +21,7 @@ import { firstLevelOf, STEP_SUB, SUB_AREA, SUB_AREAS, subInTrack, type PianoArea
 import { stepsOfSub } from '../subAreaLevels';
 import type { TrackId } from '../styles';
 import { gapShares } from '../variation/rank';
+import { PLACED_REVIEW, placedFloor, workingLevel } from '../workingLevel';
 
 /** The gate level per sub-area (absent sub-areas: the caller's tier). SPEC-TRACKS §3, §5: `byTrack` holds a V sub-area's
  *  level in each of the learner's tracks (a V item opens at its own track's level; S and O items read the plain row). */
@@ -33,15 +34,30 @@ export type SubGates = Partial<Record<PianoSubId, number>> & {
   placedSubs?: Partial<Record<PianoSubId, number>>;
   /** … and the sub-area's own practice level (the "by" of a known ref: placed or practice). */
   ownSubs?: Partial<Record<PianoSubId, number>>;
+  /** Owner 2026-12-22: the lowest level an UNTOUCHED step of a placed sub-area is offered at (workingLevel.ts placedFloor);
+   *  absent: no placement, nothing hidden. Read by `belowPlaced` only. */
+  floors?: Partial<Record<PianoSubId, number>>;
 };
 
 /** §3.3: a step opens up to this many levels above the gate (the stretch) … */
 export const GATE_STRETCH = 1;
 /** … and stays offered for review down to this many below it. */
-export const GATE_REVIEW = 2;
+export const GATE_REVIEW = PLACED_REVIEW;
 
 /** The gate level of a sub-area: the gates' value (a V item's: its track's), else the caller's tier. */
 export const gateOf = (gates: SubGates | undefined, sub: PianoSubId, tier: number, track?: TrackId | null): number => Math.max(0, (track ? gates?.byTrack?.[track]?.[sub] : undefined) ?? gates?.[sub] ?? tier);
+
+/**
+ * Owner 2026-12-22, the ONE placement floor: does a step lie wholly below what the level test placed its sub-area at (its
+ * highest content level, `top`, under the placement − GATE_REVIEW)? An untouched one is then not offered by any selector
+ * (openKeyRungs, the matrix, the doses) and holds nothing back as a prerequisite (offer/graph.ts `hidden`); a step the
+ * learner played keeps its place. Always false without a placement and for a step outside STEP_SUB.
+ */
+export function belowPlaced(levelId: string, floors: SubGates['floors'], top: number | null = contentTier(levelId)): boolean {
+  const sub = STEP_SUB[levelId] as PianoSubId | undefined;
+  const lo = sub ? floors?.[sub] : undefined;
+  return lo !== undefined && top !== null && top < lo;
+}
 
 /**
  * The frontier rule's level of a step: its content level against its sub-area's gate (1 = the frontier, the sub-area's
@@ -152,29 +168,37 @@ export function rungSubOf(r: { id: string; block: string; mode?: string; fam?: s
 export const isKeyBasedSub = (g: string): g is PianoSubId => g in SUB_AREA && SUB_AREA[g as PianoSubId].keyKind === 'key' && !SUB_AREA[g as PianoSubId].fresh && !SUB_AREA[g as PianoSubId].roundFree;
 
 /**
- * The gate per sub-area from the progress view (§3.3): the sub-area's own level (its practice level or the level the test
- * placed it at, the higher), else one under its area's level or the self-report, whichever is higher (0 at the least).
+ * The gate per sub-area from the progress view (§3.3): the sub-area's WORKING level (workingLevel.ts: its practice level or
+ * its placement, the higher), else one under its area's level or the self-report, whichever is higher (0 at the least).
  */
-export function subGatesFrom(o: { subLevel: (sub: PianoSubId) => number | null | undefined; areaLevel: (area: PianoAreaId) => number | null | undefined; /** The sub-area's own placed level (the level test, `AreaRow.placedSubs`). */ placedSub?: (sub: PianoSubId) => number | null | undefined; /** The floor for a sub-area with neither a level nor a placement: the self-report's tier (todayTech selfTier). */ placed?: number | null }): SubGates {
+export function subGatesFrom(o: { subLevel: (sub: PianoSubId) => number | null | undefined; areaLevel: (area: PianoAreaId) => number | null | undefined; /** The sub-area's own placed level (the level test, `AreaRow.placedSubs`). */ placedSub?: (sub: PianoSubId) => number | null | undefined; /** The placement of a sub-area the test placed only through its area (`AreaRow.placedRest`). */ placedRest?: (sub: PianoSubId) => number | null | undefined; /** The floor for a sub-area with neither a level nor a placement: the self-report's tier (todayTech selfTier). */ placed?: number | null }): SubGates {
   const out: SubGates = {};
   const levels: Partial<Record<PianoSubId, number>> = {};
   const placedSubs: Partial<Record<PianoSubId, number>> = {};
   const ownSubs: Partial<Record<PianoSubId, number>> = {};
+  const floors: Partial<Record<PianoSubId, number>> = {};
   for (const s of SUB_AREAS) {
-    const own = o.subLevel(s.id);
+    const own = o.subLevel(s.id) ?? null;
     const area = o.areaLevel(s.area);
-    const placedSub = o.placedSub?.(s.id);
-    const has = (x: number | null | undefined): x is number => x !== null && x !== undefined;
-    if (has(own)) ownSubs[s.id] = own;
-    if (has(placedSub)) placedSubs[s.id] = placedSub;
+    // the test placed the sub-area itself, or (`placedRest`) only its area
+    const direct = o.placedSub?.(s.id) ?? null;
+    const placed = direct ?? o.placedRest?.(s.id) ?? null;
+    if (own !== null) ownSubs[s.id] = own;
+    if (placed !== null) placedSubs[s.id] = placed;
     // owner 2026-12-20 (area-level-min-rule §4): a sub-area above its area uses its OWN level — its practice level, or the
     // level the test placed it at, whichever is higher (a placement is where practice enters; it never lowers a level)
-    out[s.id] = has(own) || has(placedSub) ? Math.max(own ?? 0, placedSub ?? 0) : Math.max(0, (area ?? 0) - 1, o.placed ?? 0);
-    if (has(own) || has(placedSub)) levels[s.id] = out[s.id] as number;
+    const w = workingLevel(own, placed);
+    const under = Math.max(0, (area ?? 0) - 1, o.placed ?? 0);
+    out[s.id] = own !== null || direct !== null ? (w as number) : Math.max(under, w ?? 0);
+    // (the measured level: never the one under the area)
+    if (own !== null || direct !== null) levels[s.id] = workingLevel(own, direct) as number;
+    const lo = placedFloor(placed);
+    if (lo !== undefined) floors[s.id] = lo;
   }
   if (Object.keys(levels).length) out.levels = levels;
   if (Object.keys(placedSubs).length) out.placedSubs = placedSubs;
   if (Object.keys(ownSubs).length) out.ownSubs = ownSubs;
+  if (Object.keys(floors).length) out.floors = floors;
   return out;
 }
 
@@ -196,4 +220,4 @@ export function subGapShares(gates: SubGates | undefined): Partial<Record<PianoS
 }
 
 /** A short signature of the gates (cache keys). */
-export const gatesSig = (g: SubGates | undefined): string => (g ? SUB_AREAS.map((s) => g[s.id] ?? '-').join('') + Object.entries(g.byTrack ?? {}).map(([t, x]) => `|${t}:${SUB_AREAS.map((s) => x?.[s.id] ?? '-').join('')}`).join('') + (g.levels ? `|m:${SUB_AREAS.map((s) => g.levels?.[s.id] ?? '-').join('')}` : '') : '');
+export const gatesSig = (g: SubGates | undefined): string => (g ? SUB_AREAS.map((s) => g[s.id] ?? '-').join('') + Object.entries(g.byTrack ?? {}).map(([t, x]) => `|${t}:${SUB_AREAS.map((s) => x?.[s.id] ?? '-').join('')}`).join('') + (g.levels ? `|m:${SUB_AREAS.map((s) => g.levels?.[s.id] ?? '-').join('')}` : '') + (g.floors ? `|f:${SUB_AREAS.map((s) => g.floors?.[s.id] ?? '-').join('')}` : '') : '');

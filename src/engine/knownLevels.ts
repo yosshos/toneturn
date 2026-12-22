@@ -9,6 +9,7 @@
 // learner's own evidence counts, as before. Derived on read, never stored.
 
 import type { PianoSubId } from './subAreas';
+import { placedFloor } from './workingLevel';
 
 export interface KnownLevels {
   /** The latest level test's placed level per sub-area (placedRec's merge keeps the later result, never the max). */
@@ -39,6 +40,17 @@ export function levelKnownBy(lv: KnownLevels | null | undefined, sub: PianoSubId
 export function knownLevelsOf(g: { placedSubs?: Partial<Record<PianoSubId, number>>; ownSubs?: Partial<Record<PianoSubId, number>> } | null | undefined): KnownLevels | null {
   if (!g || (!g.placedSubs && !g.ownSubs)) return null;
   return { placed: { ...(g.placedSubs ?? {}) }, practice: { ...(g.ownSubs ?? {}) } };
+}
+
+/** Owner 2026-12-22: the placement floor per sub-area from the known levels (workingLevel.ts placedFloor), as the session gates
+ *  hold it (subGate.ts `floors`); undefined without a placement. */
+export function placedFloorsOf(lv: KnownLevels | null | undefined): Partial<Record<PianoSubId, number>> | undefined {
+  const out: Partial<Record<PianoSubId, number>> = {};
+  for (const [s, p] of Object.entries(lv?.placed ?? {})) {
+    const lo = placedFloor(p);
+    if (lo !== undefined) out[s as PianoSubId] = lo;
+  }
+  return Object.keys(out).length ? out : undefined;
 }
 
 let PROVIDER: ((items: object) => KnownLevels | null) | null = null;

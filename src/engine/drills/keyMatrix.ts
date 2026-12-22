@@ -126,7 +126,7 @@ function minutesOf(ds: CellDrill[], items: Record<string, ItemState>, sts?: (Ite
  * B3 (SPEC-PRACTICE-BY-SUBAREA §3.3): the piano's cells open by the key session's own sub-area gate (keyIndex
  * openKeyRungs / pianoRungGate: content level ≤ gate + 1, empty levels skipped), one rule for the matrix and the session.
  */
-type CellShape = Omit<MatrixCell, 'need' | 'minutes'> & { drills: CellDrill[]; /** The ladder rung (not the warm-up): its prerequisites are checked per player. */ src?: LadderRung };
+type CellShape = Omit<MatrixCell, 'need' | 'minutes'> & { drills: CellDrill[]; /** The ladder rung (not the warm-up): its prerequisites are checked per player. */ src?: LadderRung; /** Below its sub-area's placement (keyIndex BuiltRung `below`): a cell only where the learner played it. */ below?: true };
 /** The matrix's structure per tier / track record / groups: it does not depend on the player's items, so it is built once. */
 const shapeCache = new Map<string, CellShape[]>();
 
@@ -169,7 +169,7 @@ function* shapeBuild(fams: FamilyDef[], tier: number, opts: ShapeOpts, key: stri
       // SPEC-PRACTICE-BY-SUBAREA §10 B3a: the sub-area rungs outside the area ladders (subRungs.ts) are the key session's only
       for (const b of built.filter((x) => !x.warm && x.rung.block !== 'K' && !x.rung.keyOnly)) {
         yield* specSteps(b.lvl);
-        yield () => void out.push({ ...cell(b.lvl, rungIdOf(b.rung), b.rung.block, b.i, b.rung.mode), src: b.rung,...(b.rung.style ? { style: b.rung.style } : {}), ...(b.rung.tier ? { tier: b.rung.tier } : {}) });
+        yield () => void out.push({ ...cell(b.lvl, rungIdOf(b.rung), b.rung.block, b.i, b.rung.mode), src: b.rung, ...(b.below ? { below: true as const } : {}), ...(b.rung.style ? { style: b.rung.style } : {}), ...(b.rung.tier ? { tier: b.rung.tier } : {}) });
       }
     }
   }
@@ -286,7 +286,7 @@ export function keyMatrix(fams: FamilyDef[], tier: number, items: Record<string,
   const touched = touchedCells(shape, items);
   const stamps = stamping({});
   return shape.flatMap((cell, idx) => {
-    const { drills: ds0, src, ...c0 } = cell;
+    const { drills: ds0, src, below, ...c0 } = cell;
     const played = touched.has(idx);
     // the key session's prerequisites (keyIndex rungReady): a cadence rung waits for the step before it in the harmony
     // flow (plain ii–V–I first), Harris / HS options for their scales — not offered until then
@@ -302,6 +302,8 @@ export function keyMatrix(fams: FamilyDef[], tier: number, items: Record<string,
     // C21: a cell closed on its full drills is never removed by the edges — due, it is an E4 (i) review; not due, it
     // stays a listed, non-offered cell (closed cells sort last and fill no minutes), so the summary counts it every day
     const closed = !!need0 && need0.s === 2;
+    // owner 2026-12-22: an untouched rung wholly below its sub-area's placement is no cell (openKeyRungs, the one floor)
+    if (below && need0?.s === 0) return [];
     // (the due-closed call only writes the verdict stamp: skipped when no learner stamps)
     if (src && closed && stamps && !!need0!.due && need0!.due <= day) rungReady(fams, c0.root, c0.group, inst, { rung: src, lvl: c0.level }, items, memo, 'key.matrix', 'due-closed');
     if (src && !closed && (stamps || needsGate(src))) {

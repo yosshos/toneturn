@@ -28,7 +28,7 @@ export function axisForTrack(a: AxisStore | null | undefined, course: CourseId, 
 /** The same store with every high-water taken away (records stay): what a track with no stored level reads (§3.3). */
 export function recordsOnly(a: AxisStore | null | undefined): AxisStore | null {
   if (!a) return null;
-  const out: AxisStore = { rankHW: () => null, shownHW: () => null, barHW: () => null, courseHW: () => null, placedTier: (c, ar) => a.placedTier(c, ar), ...(a.placedSubs ? { placedSubs: (c: CourseId, ar: string) => a.placedSubs!(c, ar) } : {}), passes: (c, ar) => a.passes(c, ar), ...(a.roundRecords ? { roundRecords: (c: CourseId, ar: string) => a.roundRecords!(c, ar) } : {}) };
+  const out: AxisStore = { rankHW: () => null, shownHW: () => null, barHW: () => null, courseHW: () => null, placedTier: (c, ar) => a.placedTier(c, ar), ...(a.placedSubs ? { placedSubs: (c: CourseId, ar: string) => a.placedSubs!(c, ar) } : {}), ...(a.placedJust ? { placedJust: (c: CourseId, ar: string) => a.placedJust!(c, ar) } : {}), passes: (c, ar) => a.passes(c, ar), ...(a.roundRecords ? { roundRecords: (c: CourseId, ar: string) => a.roundRecords!(c, ar) } : {}) };
   SCOPED.add(out);
   return out;
 }
@@ -42,7 +42,7 @@ export function axisWithHW(a: AxisStore | null | undefined, course: CourseId, se
     barHW: (c, ar) => (c === course ? (sec.barHW?.[ar] ?? null) : a.barHW(c, ar)),
     courseHW: (c) => (c === course ? (sec.courseHW ?? null) : a.courseHW(c)),
     placedTier: (c, ar) => a.placedTier(c, ar),
-    ...(a.placedSubs ? { placedSubs: (c: CourseId, ar: string) => a.placedSubs!(c, ar) } : {}),
+    ...(a.placedSubs ? { placedSubs: (c: CourseId, ar: string) => a.placedSubs!(c, ar) } : {}), ...(a.placedJust ? { placedJust: (c: CourseId, ar: string) => a.placedJust!(c, ar) } : {}),
     passes: (c, ar) => a.passes(c, ar),
     ...(a.roundRecords ? { roundRecords: (c: CourseId, ar: string) => a.roundRecords!(c, ar) } : {}),
   };

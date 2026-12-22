@@ -11,7 +11,7 @@ import type { Block, BlockTarget } from '../engine/workout2';
 import type { Drill, DrillSettings, ItemState } from '../engine/drills/types';
 import type { Settings } from '../storage/progress';
 import type { FamilyDef } from '../engine/drills/generate';
-import { families, currentLevel, levelDone, levelDrills, levelOfDrill } from '../engine/drills/plan';
+import { families, currentLevel, itemKinds, levelDone, levelDrills, levelOfDrill, levelPlayed } from '../engine/drills/plan';
 import { keyMatrix, cellKey, type MatrixCell } from '../engine/drills/keyMatrix';
 import { ladderRungs, laterRungs, prereqEstablished, rungIdOf, styleRungTier, type LadderInst } from '../engine/drills/keyIndex';
 import { areaName, areaOf, areasOf, daHostOf } from '../engine/areaMap';
@@ -22,7 +22,7 @@ import { tunesTrackOf } from '../engine/tunes/tunesTrack';
 import { leadTrackOf, sessionTrackWeights, type LeadReason, type TrackMinutes } from '../engine/leadTrack';
 import { improvSplit } from '../engine/improvEvidence';
 import { READING_FAMILY, sightForToday, sightLevelOf, type StoredSight } from '../engine/channelPlan';
-import { canOffer, offerFilter, plainLearner, type OfferCtx, type OfferItem, type OfferLearner } from '../engine/offer/gate';
+import { canOffer, offerAreaOf, offerFilter, plainLearner, type OfferCtx, type OfferItem, type OfferLearner } from '../engine/offer/gate';
 import { conceptStepOf, skippedSteps, warmMinutes, workoutGame } from '../engine/workout2';
 import { EAR_TIER } from '../content/earTier';
 import { TOPIC_GEN } from '../engine/topicKit';
@@ -60,8 +60,9 @@ import {
 } from '../engine/dailyAllocation';
 import { weekStartOn } from '../engine/datedLog';
 import { matrixInst, matrixTierOf, dayKeyIfKept, pianoGatesOf } from './todayTech';
-import { stepOverGate, subCeilingOf, subGapShares, unitLevels, type SubGates } from '../engine/practice/subGate';
+import { belowPlaced, stepOverGate, subCeilingOf, subGapShares, unitLevels, type SubGates } from '../engine/practice/subGate';
 import { SUB_AREAS } from '../engine/subAreas';
+import { areaWorking } from '../engine/workingLevel';
 import { closedIndexOf, pickMatches } from '../engine/offer/graph';
 import { legacyStarts, voiceDone, voiceKeptOpen, voicePlaced, voiceStickyRefs } from '../storage/drillStarts';
 import type { Progress } from '../storage/progress';
@@ -211,7 +212,9 @@ export function daLearner(c: Pick<Ctx, 's' | 'ds' | 'items' | 'course' | 'starts
   const inst = CHAIN_INSTS[c.course] ?? BOUNDARY_DEFAULTS.chainInstDefault;
   const ids = areasOf(c.course).map((a) => a.id);
   const rows = courseAreas(c.course, { ...sourcesOf({ drillItems: c.items }), ...(c.day ? { now: Date.parse(`${c.day}T12:00:00Z`) } : {}) });
-  const areaTier = daAreaTiers(rows, ids);
+  // owner 2026-12-22: the WORKING level (engine/workingLevel.ts: the measured one or the placement, the higher)
+  const areaTier = daAreaTiers(rows.map((r) => ({ area: r.area, level: areaWorking(r) })), ids);
+  const rowOf = new Map(rows.map((r) => [r.area as string, r]));
   const roundFocus = roundFocusOf(rows);
   // the rungs of the ladder by id, both rows (their opening tier = the interim content tier)
   const rungs = new Map<string, { min: number; jazz?: boolean; fam: string; id: string }>();
@@ -226,7 +229,11 @@ export function daLearner(c: Pick<Ctx, 's' | 'ds' | 'items' | 'course' | 'starts
   };
   const areaOfFam = (fam: string, levelId: string): string => areaOf(c.course, fam, levelId) ?? 'technique';
   const areas: OfferLearner['areas'] = {};
-  for (const id of ids) areas[id] = { level: areaTier[id] ?? null, placed: null, ceiling: opts.tier };
+  for (const id of ids) {
+    const row = rowOf.get(id);
+    // a placed area's ceiling is never under what its placement opens (the one ceiling, offer/gate.ts offerAreaOf)
+    areas[id] = row && row.placed !== null ? { ...offerAreaOf(row), ceiling: Math.max(opts.tier, offerAreaOf(row).ceiling) } : { level: row?.level ?? null, placed: null, ceiling: opts.tier };
+  }
   const learner: OfferLearner = {
     course: c.course,
     areas,
@@ -280,6 +287,7 @@ export function daLearner(c: Pick<Ctx, 's' | 'ds' | 'items' | 'course' | 'starts
     closedIn: (k, src) => prereqEstablished(opts.fams, k, { fam: src.fam, id: src.id, ...(src.pick ? { pick: (sp) => pickMatches(src.pick!, sp as { kind?: string; option?: number }) } : {}) }, c.items),
     // the per-snapshot closed index (C13): no gate check scans the items list
     touched: (fam) => closedIndexOf(c.items).cleanFams.has(fam),
+    ...(opts.gates?.floors ? { hidden: (node: string) => belowPlaced(node.replace(/^tech:/, ''), opts.gates!.floors) } : {}),
   };
   return { learner, areaTier, roundFocus };
 }
@@ -951,7 +959,9 @@ export function doseLevelsOf(fams: FamilyDef[], fam: string, items: Record<strin
   const f = fams.find((x) => x.id === fam);
   if (!f) return [];
   const cur = currentLevel(f, items, order, starts?.[f.id]);
-  const upTo = f.levels.slice(0, f.levels.indexOf(cur) + 1);
+  // owner 2026-12-22: an untouched level wholly below its sub-area's placement is not part of the dose (`hidden`, the one floor)
+  const kinds = learner.hidden ? itemKinds(items) : null;
+  const upTo = f.levels.slice(0, f.levels.indexOf(cur) + 1).filter((l) => !learner.hidden?.(`tech:${l.id}`) || levelPlayed(l, kinds!));
   return offerFilter(upTo, (l) => ({ kind: 'level', fam: f.id, levelId: l.id }), learner, { selector: 'da.dose', mode: 'plan', course, day }).map((l) => l.id);
 }
 

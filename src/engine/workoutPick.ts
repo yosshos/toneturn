@@ -116,7 +116,7 @@ export function pickerOf(ctx: PickerCtx): PickerView {
     const seen = new Set(picks.map((p) => p.exId));
     const level = Math.max(0, shelf.target - (pieceNeedOf(shelf) ? 0 : 1));
     const rest = shelf.near
-      .filter((x) => !seen.has(x.exId) && x.tier <= shelf.target)
+      .filter((x) => !seen.has(x.exId) && x.tier <= shelf.target && x.tier >= (shelf.floor ?? 0))
       .sort((a, b) => Math.abs(a.tier - level) - Math.abs(b.tier - level) || (ctx.order ? ctx.order(a.exId) - ctx.order(b.exId) : 0) || (a.exId < b.exId ? -1 : 1));
     for (const x of rest) {
       if (picks.length >= limit) break;

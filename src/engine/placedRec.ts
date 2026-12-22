@@ -21,6 +21,9 @@ export interface LiveRec {
    *  probes (a unit's placed level; never an inferred one without evidence). The sub-area's own gate reads it where it has
    *  no practice level of its own, or a lower one — a sub-area above its area uses its own level. */
   subs?: Record<string, number>;
+  /** Owner 2026-12-22: the sub-areas the test found just starting (placed at no level): the area's placed level never stands
+   *  for them (workingLevel.ts placedSubLevel). */
+  just?: string[];
 }
 export interface GoneRec {
   gone: true;

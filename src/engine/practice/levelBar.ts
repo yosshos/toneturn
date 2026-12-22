@@ -18,6 +18,7 @@
 //   • `courseBar`: one segment per area, one cell per required sub-area, for the next course level.
 //   • `paceLine`: sessions to the next level from the learner's own level-ups (median sessions per level, see there).
 
+import { areaWorking } from '../workingLevel';
 import { aheadOf, aheadSubs, firstLevelOf, SUB_AREA, SUB_AREAS, type TrackLike, type PianoSubId } from '../subAreas';
 import { KNOWN_EMPTY } from '../subAreaLevels';
 import { subHasStepsIn } from '../tracks';
@@ -60,6 +61,9 @@ export interface AreaBar {
   area: string;
   /** The area's level now (null = none yet). */
   level: number | null;
+  /** Owner 2026-12-22: the level the test placed the area at, when it is above `level` (shown hollow, "placed by the test";
+   *  never a level reached). */
+  placed?: number;
   /** The level the bar leads to. */
   next: number;
   segs: BarSeg[];
@@ -82,10 +86,10 @@ export const aheadIn = (area: string, next: number, track?: TrackLike): { sub: P
 /** The ahead sub-areas of an area row, with or without a level bar (a started area whose next level has no required
  *  segment yet has no bar, but its sub-areas are still listed): the next level = the waiting round's tier, else level + 1.
  *  Empty for a course without sub-areas (`subs` absent), an area not started yet (no bar to hang rows on) and at the top level. */
-export function aheadOfRow(row: { area: string; level: number | null; status?: string; round?: { tier: number } | null; subs?: unknown; levelBar?: { ahead: { sub: PianoSubId; first: number }[] } }, track?: TrackLike): { sub: PianoSubId; first: number }[] {
+export function aheadOfRow(row: { area: string; level: number | null; placed?: number | null; status?: string; round?: { tier: number } | null; subs?: unknown; levelBar?: { ahead: { sub: PianoSubId; first: number }[] } }, track?: TrackLike): { sub: PianoSubId; first: number }[] {
   if (row.levelBar) return row.levelBar.ahead;
   if (!row.subs || row.status === 'not-started') return [];
-  return aheadIn(row.area, row.round?.tier ?? (row.level ?? -1) + 1, track);
+  return aheadIn(row.area, row.round?.tier ?? (areaWorking({ level: row.level, placed: row.placed }) ?? -1) + 1, track);
 }
 
 /** The sub-areas of an area the next level requires, in SUB_AREAS order (Q15 empty cells and key-less content out). */
@@ -249,11 +253,12 @@ export function courseBar(rows: readonly { area: string; level: number | null; l
     if (!b) return [];
     const segs = b.segs.filter((s) => s.kind !== 'check');
     const n = Math.max(1, segs.length);
-    const lv = r.level ?? -1;
-    if (lv >= next) return [{ area: r.area, level: r.level, cells: Array(n).fill('ready'), there: true }];
-    if (lv < next - 1 || b.next !== next) return [{ area: r.area, level: r.level, cells: Array(n).fill('left'), there: false }];
+    if ((r.level ?? -1) >= next) return [{ area: r.area, level: r.level, cells: Array(n).fill('ready'), there: true }];
+    // (a placed area stands at its placement on the way, but is never "there": only practice reaches a level)
+    const level = b.placed ?? r.level;
+    if ((level ?? -1) < next - 1 || b.next !== next) return [{ area: r.area, level, cells: Array(n).fill('left'), there: false }];
     const cells = segs.length ? segs.map((s): BarMark => (s.cells.every((c) => c.mark === 'ready') ? 'ready' : s.cells.some((c) => c.mark === 'left') ? 'left' : 'fading')) : ['left' as BarMark];
-    return [{ area: r.area, level: r.level, cells, there: false }];
+    return [{ area: r.area, level, cells, there: false }];
   });
   const open = (x: CourseBarArea) => x.cells.filter((c) => c !== 'ready').length;
   const near = (x: CourseBarArea) => Number((x.level ?? -1) >= next - 1);

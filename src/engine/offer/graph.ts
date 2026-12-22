@@ -262,6 +262,10 @@ export interface EdgeLearner {
   /** SPEC-CONTENT-PREREQ A.1 sources 1–2(a) (owner 2026-12-21; known.ts): the source step's level is at or below the
    *  learner's placed or practice level of its sub-area — meets a 'needs' edge in every key. */
   knownLevel?: (node: NodeId) => boolean;
+  /** Owner 2026-12-22 (practice/subGate.ts belowPlaced): the source step lies wholly below what the level test placed its
+   *  sub-area at, so no selector offers it untouched — such a source meets EVERY edge (musical ones too): a step that is
+   *  never served must not hold the next one back. */
+  hidden?: (node: NodeId) => boolean;
 }
 
 /** Is one source of a keyed edge closed in enough keys? */
@@ -307,6 +311,7 @@ function keyedMet(e: PrereqEdge, f: EdgeFrom, learner: EdgeLearner, key: number 
 export function edgeMet(e: PrereqEdge, learner: EdgeLearner, key?: number): boolean {
   const live = e.from.filter((f) => !learner.available || learner.available(f.node));
   if (!live.length) return true;
+  if (learner.hidden && live.some((f) => learner.hidden!(f.node))) return true;
   // SPEC-LH-FOUNDATIONS v0.2 §7 (owner 2026-12-18): a Harmony prerequisite is met by any clean take of it, at once, or by
   // its level closing (keyedMet's non-keyed branch) — never held back by keys; SPEC-CONTENT-PREREQ A (owner 2026-12-21):
   // or by the placed / practice level of its sub-area (known.ts, through the learner adapter), in every key

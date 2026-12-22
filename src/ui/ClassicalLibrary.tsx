@@ -661,6 +661,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
       course={course!}
       lang={lang}
       level={repLv.level}
+      placed={repLv.placed}
       subs={repLv.subs}
       track={LIB_TRACK ?? 'classical'}
       picks={(sub, shelf) => {

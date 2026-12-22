@@ -348,6 +348,7 @@ export function RepertoireScreen(p: RepertoireProps) {
           course={course}
           lang={lang}
           level={levels.level}
+          placed={levels.placed}
           subs={levels.subs}
           track={tabTrack ?? 'all'}
           picks={(sub, shelf) => (

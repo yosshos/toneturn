@@ -32,14 +32,14 @@ import type { IdsIn } from '../registry';
 import { localDayOf } from '../localDay';
 import { daysBetween, weekStartOf } from '../streak';
 import { contentTier } from '../contentTier';
-import { gateOf, rungLevelOf, rungSubOf, subWindow, type SubGates } from '../practice/subGate';
+import { belowPlaced, gateOf, rungLevelOf, rungSubOf, subWindow, type SubGates } from '../practice/subGate';
 import { STEP_SUB, type PianoSubId } from '../subAreas';
 import { PIANO_SUB_RUNGS } from './subRungs';
 import { harmonyNeedsOf } from '../offer/needsEdges';
 import type { KeyLeadMap, KeyRoundMap } from '../practice/keyRound';
 import { stageFrontier, type FrontierCand } from '../improv/closer';
 import { COLD_GAP_MS } from '../measureSession';
-import { knownLevelsFor, levelKnownBy } from '../knownLevels';
+import { knownLevelsFor, levelKnownBy, placedFloorsOf } from '../knownLevels';
 
 type Order = DrillSettings['keyOrder'];
 
@@ -732,7 +732,7 @@ export function rowAdmitsSpec(r: Pick<LadderRung, 'fam' | 'tag' | 'block'>, sp: 
 }
 
 /** A built rung of a key: its teaching order i, the rung, its level in this key; `warm` = the warm-up's own cell. */
-export type BuiltRung = { i: number; rung: LadderRung; lvl: LevelDef; warm?: true };
+export type BuiltRung = { i: number; rung: LadderRung; lvl: LevelDef; warm?: true; /** Below its sub-area's placement (belowPlacement): offered only when played in the key — the caller without items (the matrix's shape) drops the untouched ones. */ below?: true };
 export type OpenKeyOpts = {
   jazz?: boolean;
   /** The player's lick pool (vocab.lickPool): block G (piano). */
@@ -765,8 +765,9 @@ export const isEarCallRung = (r: { block: string; ear?: string; fam?: string }):
  * B3 §3.3: does a piano rung open at the learner's level in its sub-area — its level (content tier, never below its min)
  * at most the top of the sub-area's window (gate + 1, the next content level past an empty one); a jazz rung outside a
  * jazz focus only at the gate itself (no stretch); a form a later form replaces (`until` / `max`) closes past it. The
- * window's floor (gate − 2) is the session's review rule (`belowReview`: a rung closed in the key below it is not
- * reviewed) — never a gate here, so an unfinished lower step (a prerequisite of the next) stays reachable. The by-ear call
+ * window's floor (gate − 2) is the session's review rule for a CLOSED rung (`belowReview`); for an UNTOUCHED one it is the
+ * placement floor (`belowPlacement`, owner 2026-12-22: a placed learner is never offered the untouched steps far below the
+ * placement); a played, unfinished lower step stays reachable. The by-ear call
  * (isEarCallRung) opens by the melody-by-ear window too, and by the fresh slot's prerequisites (keyMatrix earStepOpen); hear-and-continue
  * keeps the tier rule, and so does a rung outside STEP_SUB. Returns the gate (the tier the rung's picks
  * read), -1 when it stays shut, or null when the tier rule applies.
@@ -797,6 +798,10 @@ export function belowReview(r: LadderRung, tier: number, gates: SubGates | undef
   const w = subWindow(sub, gateOf(gates, sub, tier, itemTrack(r.id)), tracks?.tracks);
   return !!w && Math.max(rungLevelOf(r), r.max ?? 0) < w.lo;
 }
+
+/** Owner 2026-12-22: does a piano rung lie wholly below its sub-area's placement (subGate.ts belowPlaced, the one floor)? It
+ *  is then offered only where the learner already played it in the key. */
+const belowPlacement = (r: LadderRung, gates: SubGates | undefined): boolean => !!gates?.floors && belowPlaced(r.id, gates.floors, Math.max(rungLevelOf(r), r.max ?? 0, r.block === 'H' ? (contentTier(r.id) ?? 0) : 0));
 
 /**
  * The jazz early opening (RESEARCH-TOP-TIERS §1.3): with a jazz main style a `jazz` rung opens early only if its content
@@ -882,9 +887,13 @@ export function openKeyRungs(fams: FamilyDef[], root: number, group: 'major' | '
   const opened = all.filter((r) => opensAt(r, plus2)).map((r): LadderRung => (isUnl(r) ? { ...r, unlock: true } : r));
   const unlockRungs = [...unl].filter((id) => !opened.some((r) => r.id === id && !r.mode && !r.tag)).map((id): LadderRung => ({ ...(all.find((r) => r.id === id && !r.mode && !r.tag) ?? { fam: id.replace(/-\d+$/, ''), id, min: contentTier(id) ?? 0, block: 'E' as const, rows: 'b' as const, keyOnly: true as const }), unlock: true }));
   const open = [...opened, ...unlockRungs];
+  // owner 2026-12-22: an untouched rung wholly below its sub-area's placement is not opened (a played one keeps its place);
+  // without items (the matrix's shape, one for every item set) it is marked and the caller asks its own need
+  const placedOut = (r: LadderRung, lvl: LevelDef): boolean => piano && belowPlacement(r, opts.gates) && !!opts.items && rungNeed(lvl, opts.items).s === 0;
   const built: BuiltRung[] = open
     .map((r, i) => ({ i, rung: r, lvl: make(r.fam, r.id, r.pick, r) }))
-    .filter((x): x is { i: number; rung: LadderRung; lvl: LevelDef } => !!x.lvl)
+    .filter((x): x is { i: number; rung: LadderRung; lvl: LevelDef } => !!x.lvl && !placedOut(x.rung, x.lvl))
+    .map((x): BuiltRung => (piano && belowPlacement(x.rung, opts.gates) ? { ...x, below: true } : x))
     // the warm-up's own rung stays (rank and coverage count it) but is marked so it is not played twice
     .map((x) => (warm && x.rung.fam === w.fam && x.rung.id === w.id && x.lvl.keys[0] === warm.keys[0] && JSON.stringify(x.lvl.specs) === warmSig ? { ...x, warm: true as const } : x));
   // B5 (SPEC-PRACTICE-BY-SUBAREA §5.5): the improvisation ladder offers its frontier only — the first open stage not yet
@@ -892,8 +901,11 @@ export function openKeyRungs(fams: FamilyDef[], root: number, group: 'major' | '
   // (each would owe its own week visits and crowd the other sub-areas out of the session)
   // Build item 6 (AUDIT-IMPROV-FINAL §5 point 3, owner lead-rotation-rule): the frontier prefers a stage that did not lead
   // the last session in this key, except a tempo build mid-climb and the hierarchy gate (improv/closer.ts stageFrontier)
-  const stageAt = built.map((b, k) => (b.rung.fam === STAGE_FAMILY ? k : -1)).filter((k) => k >= 0);
-  if (stageAt.length > 1) {
+  const stages = built.map((b, k) => (b.rung.fam === STAGE_FAMILY ? k : -1)).filter((k) => k >= 0);
+  // (without items the marked stages below the placement are no frontier: the shape keeps the first one the placement offers)
+  const placedStages = opts.items ? stages : stages.filter((k) => !built[k].below);
+  const stageAt = placedStages.length ? placedStages : stages;
+  if (stages.length > 1) {
     const its = opts.items ?? {};
     const cands = stageAt.map((k): FrontierCand => {
       const n = rungNeed(built[k].lvl, its);
@@ -903,7 +915,7 @@ export function openKeyRungs(fams: FamilyDef[], root: number, group: 'major' | '
     });
     const now = typeof opts.now === 'number' ? opts.now : opts.now ? Date.parse(opts.now) : Date.now();
     const front = stageFrontier(cands, now, COLD_GAP_MS)?.k ?? stageAt[stageAt.length - 1];
-    for (const k of [...stageAt].reverse()) if (k !== front) built.splice(k, 1);
+    for (const k of [...stages].reverse()) if (k !== front) built.splice(k, 1);
   }
   // block G, language in the key (SPEC-DAILY-WORKOUT §6, phase 4): every lick of the pool in this key, after the ladder (piano)
   if (inst === 'piano')
@@ -918,7 +930,8 @@ export function openKeyRungs(fams: FamilyDef[], root: number, group: 'major' | '
     // (owner 2026-12-18: a piano style rung's level is its step's path level, contentTier — never a second rule)
     for (const r of styleRungs(fams, t, opts.tracks, { root, ...(piano ? { levelOf: pianoStyleLevel, admit: (l: LevelDef) => { const g = pianoRungGate({ fam: '', id: l.id, min: pianoStyleLevel(l), block: 'H' }, t, opts.gates, true, opts.tracks); return g === null ? pianoStyleLevel(l) <= t : g >= 0; } } : {}) })) {
       const lvl = make(r.fam, r.id);
-      if (lvl) built.push({ i: open.length + built.length, rung: r, lvl });
+      const below = piano && belowPlacement(r, opts.gates);
+      if (lvl && !placedOut(r, lvl)) built.push({ i: open.length + built.length, rung: r, lvl, ...(below ? { below: true as const } : {}) });
     }
   return { warm, built };
 }
@@ -1117,12 +1130,15 @@ function anyCleanSpec(l: LevelDef, ix: ReturnType<typeof closedIndexOf>, pick?: 
     return (ix.cleanByHead.get(`${s.family}:${String(s.kind).split(':')[0]}`) ?? []).some((id) => id.startsWith(pre));
   });
 }
-const LEARNERS = new WeakMap<object, Map<FamilyDef[], OfferLearner>>();
+const LEARNERS = new WeakMap<object, Map<FamilyDef[], { learner: OfferLearner; floors: string }>>();
 export function keyLearner(fams: FamilyDef[], inst: LadderInst | 'drums', items: Record<string, ItemState>, opts: { stamp?: boolean } = {}): OfferLearner {
   let byFams = LEARNERS.get(items);
   if (!byFams) LEARNERS.set(items, (byFams = new Map()));
+  // (a verdict is kept per learner object: a placement read later — a re-test, the course view built after — is a new one)
+  const floors = placedFloorsOf(knownLevelsFor(items));
+  const sig = floors ? JSON.stringify(floors) : '';
   const hit = byFams.get(fams);
-  if (hit && !opts.stamp) return hit;
+  if (hit && hit.floors === sig && !opts.stamp) return hit.learner;
   const ix = closedIndexOf(items);
   const m: PrereqMemo = ix.closed;
   const levelOf = (node: string): LevelDef | undefined => levelIndexOf(fams).get(node.replace(/^tech:/, ''));
@@ -1184,9 +1200,10 @@ export function keyLearner(fams: FamilyDef[], inst: LadderInst | 'drums', items:
       const t = sub ? contentTier(id) : null;
       return t !== null && levelKnownBy(knownLevelsFor(items), sub, t) !== null;
     },
+    ...(floors ? { hidden: (node: string) => belowPlaced(node.replace(/^tech:/, ''), floors) } : {}),
     ...(opts.stamp ? { stamp: true } : {}),
   };
-  if (!opts.stamp) byFams.set(fams, learner);
+  if (!opts.stamp) byFams.set(fams, { learner, floors: sig });
   return learner;
 }
 /**
@@ -1256,6 +1273,8 @@ export function keyWeekCoverage(fams: FamilyDef[], root: number, group: 'major' 
   // C24 (PM §15.4 key.week): only the rungs the gate keeps (the session can never serve a waiting cadence rung)
   const inst = opts.instrument ?? 'piano';
   const gated = openKeyRungs(fams, root, group, tier, opts).built.flatMap((b) => {
+    // (an untouched rung below the placement is never served: it is no debt of the week)
+    if (b.below && rungNeed(b.lvl, items).s === 0) return [];
     if (b.warm) return [b];
     const lvl = rungReady(fams, root, group, inst, b, items, undefined, 'key.week');
     return lvl ? [lvl === b.lvl ? b : { ...b, lvl }] : [];
