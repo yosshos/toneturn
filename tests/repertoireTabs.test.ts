@@ -4,7 +4,8 @@
 //   2. Per tab: the one track rule of a piece (tracks.ts pieceInTrack) — a learned classical piece is never on the Jazz tab.
 //   3. Classical opens first for anyone with the classical track.
 //   4. The level header and sub-area rows (RepLevels): the progress screen's area rows, a bar of slots read from the shelf
-//      (green = learned and counted, accent = in progress, grey = missing) with the kit's legend; no "Toward Level N" line.
+//      (green = learned and counted, accent = in progress, grey = missing) with the kit's legend; no "Toward Level N" line. The card's words (owner 2026-12-22):
+//      repLevelCard.test.ts.
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
@@ -176,15 +177,15 @@ describe('4. the sub-area slots come from the shelf (no level logic of their own
   for (const lang of ['en', 'he'] as const)
     it(`${lang}: the card is the area rows (ar-row, LevelName, a bar of slots) with the kit legend; no "Toward Level" line`, () => {
       const subs = [
-        { sub: 'pieces' as const, level: 2, shelf: shelf({ have: 1, picks: [pick('rep:lib:x')] }), slots: ['done', 'progress', 'missing'] as const },
-        { sub: 'etudes' as const, level: 1, shelf: shelf({ target: 2, need: 1 }), slots: ['missing'] as const },
+        { sub: 'pieces' as const, level: 2, shelf: shelf({ have: 1, picks: [pick('rep:lib:x')] }), slots: ['done', 'progress', 'missing'] as const, counted: [], holds: true },
+        { sub: 'etudes' as const, level: 1, shelf: shelf({ target: 2, need: 1 }), slots: ['missing'] as const, counted: [], holds: true },
       ];
       const html = renderToStaticMarkup(h(RepLevels, { course: 'keys', lang, level: 1, subs: subs.map((x) => ({ ...x, slots: [...x.slots] })), track: 'classical', picks: () => h('p', { 'data-pick-row': 1 }, 'pick') }));
       expect(html.match(/class="ar-row"/g)?.length).toBe(2);
       expect(html).toContain('data-ar-slots="done progress missing"');
       expect(html).toContain('data-rep-sub="etudes"');
       expect(html).toContain('k-legend');
-      expect(html).toContain(lang === 'en' ? 'learned, counts' : 'נלמדה ונספרת');
+      expect(html).toContain(lang === 'en' ? 'counts for ' : 'נספרת ל');
       expect(html).toContain(lang === 'en' ? 'Level 2' : 'רמה 2');
       // the picks open under the row (the shelf with picks only)
       expect(html.match(/data-pick-row/g)?.length).toBe(1);

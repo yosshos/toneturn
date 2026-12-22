@@ -9,6 +9,7 @@ import type { PieceNeed } from '../engine/repLadder';
 import type { PieceSub } from '../engine/progressView';
 import { ETUDE_PART_NAME, type EtudePart } from '../engine/etudes';
 import { levelLabel } from '../engine/levelLabel';
+import { countNoun } from '../engine/plural';
 import { LevelName } from './LevelName';
 
 type Lang = 'en' | 'he';
@@ -80,5 +81,68 @@ export function PieceNeedLine({ need, lang, area, className = 'sm-hint', lead }:
       {lead ? <>{lead} · </> : null}
       {lang === 'he' ? 'לקראת' : 'Toward'} <LevelName n={need.target} lang={lang} />: <NeedKind need={need} lang={lang} area={area} />
     </small>
+  );
+}
+
+/** A level named inside a sentence: the level renderer in its own isolate, read as words, not a pill. */
+export const InlineLevel = ({ n, lang }: { n: number; lang: Lang }) => (
+  <bdi className="lv-in">
+    <LevelName n={n} lang={lang} />
+  </bdi>
+);
+
+// ───────── owner 2026-12-22: the counted form ("For Level 2: 1 of 3 pieces. 2 more to go"), the card and Today ─────────
+
+type CountArea = PieceArea | 'standards';
+/** A count of what the area takes: "3 pieces" / "1 étude" / "שיר אחד". */
+function unitCount(n: number, area: CountArea, lang: Lang): string {
+  if (area === 'pieces') return countNoun(n, lang === 'he' ? 'יצירות' : 'pieces', lang);
+  if (lang === 'he') return area === 'etudes' ? (n === 1 ? 'אטיוד אחד' : `${n} אטיודים`) : n === 1 ? 'שיר אחד' : `${n} שירים`;
+  const word = area === 'etudes' ? 'étude' : 'tune';
+  return `${n} ${word}${n === 1 ? '' : 's'}`;
+}
+
+/**
+ * The words after "For Level M: ", from the need alone. Never "0 of" (nothing counted yet: what the level takes) and never
+ * "0 more" (the count is met: the condition still missing). A named condition stays named. `going`: one is under way
+ * (études); `short` (Today): the count only.
+ */
+export function needCountText(need: PieceNeed, lang: Lang, area: CountArea, opts: { going?: boolean; short?: boolean } = {}): string {
+  const he = lang === 'he';
+  const { have, need: of } = need;
+  const left = of - have;
+  if (left <= 0) return needKindText(need.kind, need, lang, area);
+  const going = !!opts.going && area === 'etudes';
+  if (have <= 0) {
+    if (going && of === 1) return he ? 'אטיוד אחד, בתהליך' : 'one étude, in progress';
+    const kinds = area === 'etudes' && need.parts.length > 1 ? (he ? ' משני סוגים' : ' of 2 kinds') : '';
+    return `${unitCount(of, area, lang)}${kinds}${going ? (he ? ', אחד בתהליך' : ', one in progress') : ''}`;
+  }
+  const base = `${have} ${he ? 'מתוך' : 'of'} ${unitCount(of, area, lang)}`;
+  if (opts.short) return base;
+  const fem = area === 'pieces';
+  const more = !he ? `${left} more to go` : left === 1 ? (fem ? 'חסרה עוד אחת' : 'חסר עוד אחד') : `${fem ? 'חסרות' : 'חסרים'} עוד ${left}`;
+  const part = area === 'etudes' && need.kind === 'part' && need.parts.length === 1;
+  const what =
+    need.kind === 'exercise'
+      ? ''
+      : part
+        ? `: ${partName(need.parts[0], lang)}`
+        : left === 1
+          ? `: ${needKindText(need.kind, need, lang, area)}`
+          : `, ${he ? (fem ? 'ביניהן' : 'ביניהם') : 'including'} ${needKindText(need.kind, need, lang, area)}`;
+  return `${base}. ${more}${what}${going ? (he ? ', בתהליך' : ', in progress') : ''}`;
+}
+
+/** "For Level 2: 1 of 3 pieces. 2 more to go" as an element (the level in its own isolate). */
+export function PieceCountLine({ need, lang, area, going, short, lead, className }: { need: PieceNeed; lang: Lang; area: CountArea; going?: boolean; short?: boolean; /** Words before the line. */ lead?: ReactNode; className?: string }) {
+  return (
+    <span className={className} data-piece-count={area} data-piece-count-target={need.target}>
+      {lead ? <>{lead} · </> : null}
+      {lang === 'he' ? 'ל' : 'For '}
+      <InlineLevel n={need.target} lang={lang} />
+      {lang === 'he' ? ': \u200F' : ': '}
+      {needCountText(need, lang, area, { going, short })}
+    </span>
   );
 }

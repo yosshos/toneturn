@@ -128,8 +128,19 @@
 .gap-item:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; border-radius: 3px; }
 span.gap-item { cursor: default; text-decoration: none; color: inherit; }
 /* owner 2026-12-20: the Repertoire level card (ui/RepLevels.tsx, the progress screen's area rows); its picks open under a row */
-.rl-card .k-card-tt h3 .ar-head { gap: var(--space-4); }
+/* owner 2026-12-22: the header sentence, its caption under it, the counting pieces' names under each bar, and the same
+   level words inside My pieces' rows and Today's line */
+.rl-card .k-card-tt { flex-direction: column; align-items: flex-start; }
+.lv-in .level-name { background: none; padding: 0; color: inherit; font: inherit; border-radius: 0; }
+.rl-names { display: grid; gap: var(--space-1); min-width: 0; font-size: var(--fs-xs); color: var(--ink-soft); }
+.rl-name { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.rl-name > bdi:first-of-type { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.mp-counts { display: block; color: var(--ink); }
+.rs-need { margin: 0; font-size: var(--fs-sm); color: var(--ink); }
+.k-flush > .rs-need { padding: var(--space-3) var(--space-2) var(--space-2); }
 .rl-card .ar-more { display: block; }
+/* the need line takes its full width; the "Which pieces" cue drops below it when both do not fit */
+.rl-card .ar-next { flex-wrap: wrap; }
 .rl-card .rl-picks { margin: var(--space-2) 0 0; }
 .rl-card .rl-which { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--c2-acc); font-weight: var(--fw-medium); }
 .rl-card details[open] .rl-which svg { transform: rotate(180deg); }
