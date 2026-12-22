@@ -15,6 +15,8 @@ const q = new URLSearchParams(location.hash.split('?')[1] ?? '');
 const lang = (q.get('lang') === 'en' ? 'en' : 'he') as 'he' | 'en';
 const want = Number(q.get('bars') ?? 8);
 const from = Number(q.get('step') ?? 5);
+// stage=a: the free-time look (RubatoTake): double time, the line says "Free time" instead of a tempo
+const stageA = q.get('stage') === 'a';
 
 function passage(step: number, salt: string): Drill | null {
   const lv = familyById('k-read')?.levels[step - 1];
@@ -52,10 +54,10 @@ export function LookGallery() {
   const drill = useMemo(() => (got ? (want > 8 ? joined(got.drill, got.step) : got.drill) : null), [got]);
   if (!drill || !got) return <p>no passage</p>;
   const f = previewFacts(drill);
-  const secs = lookSeconds(f, { level: K_READ_LEVEL[got.step], stage: 'c' }) ?? 30;
+  const secs = lookSeconds(f, { level: K_READ_LEVEL[got.step], stage: stageA ? 'a' : 'c' }) ?? 30;
   return (
     <main data-look-gallery={f.bars} data-look-step={got.step} data-look-together={f.together ? 1 : 0}>
-      <LookPage drill={drill} bpm={drill.startBpm} lang={lang} left={secs} pedal onStart={() => undefined} />
+      <LookPage drill={drill} bpm={stageA ? null : drill.startBpm} lang={lang} left={secs} pedal onStart={() => undefined} />
     </main>
   );
 }

@@ -163,3 +163,21 @@ describe('a short passage uses a desktop (coordinator 2026-12-22)', () => {
     expect(lookTitle('קריאה מהדף: מנגינה · 1 · C · יד ימין')).toBe('קריאה מהדף: מנגינה · 1 · C');
   });
 });
+
+describe('stage a (free time) gets the look too (SPEC-READ-PREVIEW §11, owner Q4)', () => {
+  it('double time over stage c, inside the 120 s bound', () => {
+    const f = facts({ together: true, onsetsPerBar: 4 });
+    const a = lookSeconds(f, { level: 3, stage: 'a' })!;
+    const c = lookSeconds(f, { level: 3, stage: 'c' })!;
+    expect(a).toBeGreaterThan(c);
+    expect(a).toBeLessThanOrEqual(120);
+  });
+  it('RubatoTake runs the one look (useLook, the pedal, no key start during the look or at first meeting)', async () => {
+    const fs = await import('node:fs');
+    const src = fs.readFileSync('src/ui/RubatoTake.tsx', 'utf8');
+    expect(src).toMatch(/useLook\(drill/);
+    expect(src).toMatch(/usePedalStart\(/);
+    expect(src).toMatch(/<LookPage /);
+    expect(src).toMatch(/useAnyNote\([^)]*!look\.on && !look\.pending && !look\.firstMeet/);
+  });
+});

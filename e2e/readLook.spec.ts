@@ -147,3 +147,17 @@ for (const bars of [8, 20])
           expect(r.rows).toBe(2 * Math.ceil(8 / r.k));
         } else if (r.fit === 'paged') expect(r.mark).toBeTruthy();
       });
+
+// stage a (RubatoTake, free time): the same look page, double time, "Free time" where the tempo stands
+for (const lang of ['he', 'en'] as const)
+  test(`the look page in free time, stage a (${lang} 390×844)`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/#/dev/look?lang=${lang}&bars=8&stage=a`);
+    await expect(page.locator('[data-look-page]')).toBeVisible({ timeout: 60_000 });
+    await page.waitForTimeout(1200);
+    await expect(page.locator('.look-meta')).toContainText(lang === 'he' ? 'בזמן חופשי' : 'Free time');
+    const left = Number(await page.locator('[data-look-left]').getAttribute('data-look-left'));
+    expect(left).toBeGreaterThan(30);
+    expect(left).toBeLessThanOrEqual(120);
+    await page.screenshot({ path: `${SHOTS}/gallery-stage-a-${lang}-390.png` });
+  });

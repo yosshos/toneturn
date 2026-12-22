@@ -205,7 +205,7 @@ export const lookTitle = (t: string): string => t.split(' · ').filter((p) => !/
 const HANDS: Record<'R' | 'L' | 'RL', Record<Lang, string>> = { R: { en: 'Right hand', he: 'יד ימין' }, L: { en: 'Left hand', he: 'יד שמאל' }, RL: { en: 'Both hands', he: 'שתי ידיים' } };
 
 /** The look page: the slim line, the start line, the whole passage, Start. */
-export function LookPage({ drill, bpm, lang, left, pedal, onStart }: { drill: Drill; bpm: number; lang: Lang; left: number; pedal: boolean; onStart: () => void }) {
+export function LookPage({ drill, bpm, lang, left, pedal, onStart }: { drill: Drill; /** null: free time (stage a) — the line says so. */ bpm: number | null; lang: Lang; left: number; pedal: boolean; onStart: () => void }) {
   const he = lang === 'he';
   // (two hands on keys: the instrument profile says so, engine/registry twoHandsOn)
   const hands = twoHandsOn(drillInst(drill)) ? HANDS[drill.spec.hands]?.[lang] : null;
@@ -220,9 +220,13 @@ export function LookPage({ drill, bpm, lang, left, pedal, onStart }: { drill: Dr
         <p className="look-head">
           <b className="look-what" data-look-what="1">{lookTitle(drill.title[lang])}</b>
           <span className="look-meta">
-            <bdi dir="ltr" className="look-tempo">
-              {drill.pulse === 8 ? '♪' : '♩'} = {bpm}
-            </bdi>
+            {bpm ? (
+              <bdi dir="ltr" className="look-tempo">
+                {drill.pulse === 8 ? '♪' : '♩'} = {bpm}
+              </bdi>
+            ) : (
+              <span className="look-tempo">{he ? 'בזמן חופשי' : 'Free time'}</span>
+            )}
             {hands && (
               <>
                 <span className="look-sep" aria-hidden="true">·</span>
@@ -247,7 +251,8 @@ export function LookPage({ drill, bpm, lang, left, pedal, onStart }: { drill: Dr
       <div className="look-foot">
         <span className="look-legend">
           <Icon k="clock" size={14} />
-          {he ? 'כשהזמן נגמר, הספירה מתחילה' : 'When the time ends, the count-in starts'}
+          {/* (free time has no count-in: the take itself starts) */}
+          {bpm ? (he ? 'כשהזמן נגמר, הספירה מתחילה' : 'When the time ends, the count-in starts') : he ? 'כשהזמן נגמר, הנגינה מתחילה' : 'When the time ends, the take starts'}
         </span>
         <Button size="md" variant="primary" icon={<Icon k="play" />} onClick={onStart} data-look-start="1" autoFocus>
           {he ? 'התחל' : 'Start'}
