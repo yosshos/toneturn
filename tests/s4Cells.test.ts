@@ -94,7 +94,8 @@ describe('S4: By ear', () => {
   });
   it('L3 uses only I, IV and V; L4 adds ii and vi (the bass notes of the call)', () => {
     const MAJ_DEG = [0, 2, 4, 5, 7, 9, 11];
-    const rootsOf = (d: ReturnType<typeof levelDrills>[number]) => (d.listen?.notes ?? []).filter((_, i) => i % 1 === 0).map((n) => n.midi[0]);
+    // (the call's chords, after each window's key lead-in bar)
+    const rootsOf = (d: ReturnType<typeof levelDrills>[number]) => (d.listen?.notes ?? []).filter((n) => !(d.listen?.windows ?? []).some(([a]) => n.beat >= a - 1e-6 && n.beat < a + 4 - 1e-6)).map((n) => n.midi[0]);
     for (const d of levelDrills(level('k-ear-26'), 'fifths-up').filter((x) => !x.spec.minor)) {
       const key = d.spec.key;
       const pcs = new Set(rootsOf(d).map((m) => (((m - key) % 12) + 12) % 12));

@@ -57,12 +57,17 @@ function firstTake(cell: Parameters<typeof planFamily>[0][number]['cell'], items
 }
 
 /** An ear call's first chord is a tonic chord of its key (or of its source key for a transposition). */
+// owner 2026-12-22: the key opens the call — the tonic chord, or the ii–V–I lead-in (generate.ts keyLeadIn)
 function opensOnTonic(d: Drill): boolean {
-  const first = (d.listen?.notes ?? []).filter((x) => x.beat === 0).flatMap((x) => x.midi);
+  const at = (b: number) => (d.listen?.notes ?? []).filter((x) => x.beat === b).flatMap((x) => x.midi);
+  const first = at(0);
   if (!first.length) return false;
-  const tonic = mod(Math.min(...first), 12);
+  const lowest = mod(Math.min(...first), 12);
   const pcs = new Set(first.map((p) => mod(p, 12)));
+  const iiVI = at(1).length > 2 && at(2).length > 2;
+  const tonic = iiVI ? mod(Math.min(...at(2)), 12) : lowest;
   const key = d.spec.kind === 'transpose-k' ? tonic : mod(d.spec.key ?? 0, 12);
+  if (iiVI) return tonic === key && lowest === mod(key + 2, 12) && mod(Math.min(...at(1)), 12) === mod(key + 7, 12);
   return tonic === key && [3, 4, 7].some((i) => pcs.has(mod(tonic + i, 12)));
 }
 

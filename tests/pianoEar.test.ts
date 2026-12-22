@@ -22,9 +22,10 @@ const EAR = catalog().find((f) => f.id === 'k-ear')!;
 const ear = (): Drill[] => EAR.levels.flatMap((lv) => levelDrills(lv, 'fifths-up'));
 const pc = (m: number) => ((m % 12) + 12) % 12;
 /** The notes of the call itself: what sounds inside its last window, after the key lead-in bar (the cadence) when there is one. */
+// (the last window's call, after its key lead-in bar: owner 2026-12-22, every excerpt opens with the key)
 const callOf = (d: Drill) => {
   const [a, b] = d.listen!.windows[d.listen!.windows.length - 1];
-  return d.listen!.notes.filter((n) => n.beat >= a - 1e-6 && n.beat < b - 1e-6);
+  return d.listen!.notes.filter((n) => n.beat >= a + 4 - 1e-6 && n.beat < b - 1e-6);
 };
 const inWin = (d: Drill, beat: number) => d.listen!.windows.some(([a, b]) => beat >= a - 1e-6 && beat < b - 1e-6);
 
@@ -66,7 +67,7 @@ describe("the pianist's ear: content", () => {
     for (const d of ear().filter((x) => x.spec.kind === 'chords')) {
       // the half-note chords of the call (the key lead-in bar before them, when there is one, is in quarters)
       const sets = d.goal.chordSets!;
-      const calls = d.listen!.notes.filter((n) => n.dur > 1).map((n) => [...new Set(n.midi.map(pc))].sort((a, b) => a - b));
+      const calls = d.listen!.notes.filter((n) => n.dur > 1 && !d.listen!.windows.some(([a]) => n.beat >= a - 1e-6 && n.beat < a + 4 - 1e-6)).map((n) => [...new Set(n.midi.map(pc))].sort((a, b) => a - b));
       expect(sets.map((s) => s.required)).toEqual(calls);
     }
   });

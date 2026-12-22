@@ -9,7 +9,7 @@
 import { bracketOf, isClean, newGame, nextMove, recordOutcome, skipConfirm, type UnitGame } from './game';
 import { chooseProbe, hashOf, pickAnchor, pickKey } from './probe';
 import { candidateOf, prereqUnits, unitOrder } from './order';
-import { candidateModes, strongestMode, symbolReprobeMode, type Mode } from '../presentationMode';
+import { candidateModes, diagrammable, strongestMode, symbolReprobeMode, type Mode } from '../presentationMode';
 import type { Outcome, Presentation, Scope, StepEdge, TestUnit, UseData } from './types';
 import { drillXp } from '../drills/events';
 import type { TakeMetrics } from '../drills/types';
@@ -370,20 +370,37 @@ function channelLevel(st: TestState, ctx: TestCtx, ch: 'reading' | 'byear'): num
 /** Owner 2026-12-21: technique units between the Reading unit and the By-ear unit (the warm-in). */
 export const LEAD_UNITS = 2;
 
-/** How a probe is shown (owner decisions 2026-12-17 evening item 4): the one mode rule of practice and the test
- *  (presentationMode.ts strongestMode) over the channel levels measured so far. The runner draws it through DrillScore's
- *  `mode` (SPEC-PRESENTATION-MODES §9): the staff, the keyboard diagram, the name or chord symbols, or by ear. */
+/** How a probe is shown: a Reading item on the staff, a By-ear item by ear, every other probe by probeModeOf (owner
+ *  2026-12-22: one rule, by the Reading level measured so far) inside the practice mode filter. The runner draws it through
+ *  DrillScore's `mode` (SPEC-PRESENTATION-MODES §9): the staff, the keyboard diagram, the name or chord symbols, or by ear. */
 export function presentationFor(st: TestState, ctx: TestCtx, u: TestUnit, level: number, step: string, key: number | null): Presentation {
-  const strong = strongestMode({ level, reading: channelLevel(st, ctx, 'reading'), byEar: channelLevel(st, ctx, 'byear'), shape: ctx.stepShape?.(step, key) ?? null, channel: u.channel ?? null });
-  const m: Presentation = strong;
+  // the Reading and By-ear units keep their own channel (fresh, unnamed material)
+  if (u.channel) return strongestMode({ level, reading: null, byEar: null, shape: null, channel: u.channel });
   const own = ctx.stepModes?.(step, key)?.filter((x): x is Presentation => x !== 'memory');
   // the ONE mode filter of practice (presentationMode.ts candidateModes): the sub-area's row (Touch and Time: the staff
   // only) narrowed by the step's own list; a unit with no row (an area-level unit, another instrument) has the step's list
   const cands = (u.modes ? candidateModes(u.modes, own?.length ? own : null) : (own ?? [])).filter((x): x is Presentation => x !== 'memory');
-  const pick: Presentation = cands.length && !cands.includes(m) ? cands[0] : m;
-  // owner 2026-12-21: the bare name (no chart on screen) only for a name taught and played from the notation; otherwise the
-  // staff, the view every instrument has (Show notes is always there)
-  return pick === 'symbol' && ctx.symbolOk && !ctx.symbolOk(step, key) ? 'staff' : pick;
+  return probeModeOf({ level, reading: channelLevel(st, ctx, 'reading'), cands, shape: ctx.stepShape?.(step, key) ?? null, nameOk: !ctx.symbolOk || ctx.symbolOk(step, key) });
+}
+
+/**
+ * The level test's one presentation rule for a probe that is not a Reading or By-ear item (owner 2026-12-22: "sometimes
+ * notes, sometimes the keyboard, not by my reading result"). One sentence: a written item is always notes; a named item
+ * (a scale, a chord, a voicing: its step may be shown as a name or a keyboard picture) is notes when the measured Reading
+ * level reaches its level, otherwise the keyboard picture where it fits (at any level), else its name when that name was
+ * learned from the notes, else notes (the staff, even where the sub-area's row has no staff: the view every probe has). No level cap on the picture and no ear for a named item: the probe's level never
+ * flips the view, only the reading result does. Listen and Show notes stay on every probe. `cands`: the probe's allowed
+ * modes (the sub-area row and the step's own list); `reading` null = not measured or just starting (below every level).
+ */
+export function probeModeOf(x: { level: number; reading: number | null; cands: readonly Presentation[]; shape: { notes: number; octaves: number } | null; nameOk: boolean }): Presentation {
+  const has = (m: Presentation) => !x.cands.length || x.cands.includes(m);
+  const named = has('diagram') || has('symbol');
+  if (!named) return has('staff') ? 'staff' : x.cands[0];
+  if (x.reading !== null && x.reading >= x.level) return 'staff';
+  if (has('diagram') && diagrammable(x.shape)) return 'diagram';
+  if (has('symbol') && x.nameOk) return 'symbol';
+  // (owner 2026-12-21: a name not learned from the notes is never shown bare — the staff, the view every instrument has)
+  return 'staff';
 }
 
 /** What a take shows the passive units (§3.6): notes clean, notes played, each measure's severity (1 = at its limit,
