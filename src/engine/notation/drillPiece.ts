@@ -7,6 +7,7 @@
 
 import type { Drill, ExpNote, Hand } from '../drills/types';
 import { alongOf, oneHandOf } from '../drills/otherHand';
+import { leadMarks } from '../drills/leadMarks';
 import type { Piece, PieceBar, PieceChord, PieceNote } from '../piece/score';
 import { fifthsOfKey } from './linePiece';
 import type { PitchClass } from '../pitch';
@@ -100,7 +101,10 @@ export function drillPiece(d: Drill, written = 0): DrillPiece {
   const greyHand = asked ? OPP[asked] : null;
   const along = greyHand ? alongOf(d) : [];
   const up = (n: ExpNote): ExpNote => (written ? { ...n, pitch: n.pitch + written, ...(n.graces?.length ? { graces: n.graces.map((g) => ({ ...g, pitch: g.pitch + written })) } : {}) } : n);
-  const notes: PieceNote[] = d.notes.map((n) => pieceNote(up(n), qk, n.hand));
+  // a balance drill's leading notes are not accents: each staff gets its dynamic instead (leadMarks.ts)
+  const lead = leadMarks(d);
+  const asWritten = (n: ExpNote): ExpNote => (lead ? { ...n, accent: undefined, dynMark: lead.dyn[n.hand] ?? n.dynMark } : n);
+  const notes: PieceNote[] = d.notes.map((n) => pieceNote(asWritten(up(n)), qk, n.hand));
   const noteOf = d.notes.map((_, i) => i);
   if (greyHand) for (const a of along) notes.push(pieceNote(up({ pitch: a.pitch, beat: a.beat, dur: a.dur ?? 1, hand: greyHand }), qk, greyHand));
   const per = (d.meter || 4) * qk;

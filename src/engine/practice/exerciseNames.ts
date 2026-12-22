@@ -24,6 +24,9 @@ export const EXERCISE_NAME_NARROW: Readonly<Record<string, ExerciseName>> = {
   'voicings@connect:classical': N('Triads I–IV–V, smooth', 'משולשים I–IV–V, חלק'),
   'accomp@bass:classical': N('Classical bass lines in the cadences', 'קווי בס קלאסיים בקדנצות'),
   'accomp@lhharmony:classical': N('Block chords, Alberti and waltz left hands', 'אקורדים סגורים, אלברטי וואלס ביד שמאל'),
+  // the jazz scales left these two rows (owner 2026-12-22); what is left is what the names already say
+  'scales@scales:classical': N('Major, minor, chromatic and pentatonic scales', 'סולמות מז׳ור, מינור, כרומטי ופנטטוני'),
+  'k-modes@scales:classical': N('Modes: each hand, together, a 3rd and 6th apart', 'מודוסים: כל יד, יחד, בטרצה ובסקסטה'),
   'accomp@bass:jazz': N('Walking, boogie and pop bass', 'בס מהלך, בוגי ופופ'),
   'accomp@lhharmony:jazz': N('Stride left hands', 'יד שמאל בסטרייד'),
   // the by-ear classical steps (k-ear-5-7, 12, 30-33) leave a jazz learner's rows; what is left is still the broad row's lines

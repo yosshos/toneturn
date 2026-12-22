@@ -10,7 +10,8 @@
 //     track an empty cell in the normal style (not a mark: no legend item); the legend for every mark shown.
 //   • `TrackRadars` (§2.1): one radar per track, only its own areas as axes; side by side (wide) or stacked; no switch.
 //   • `TrackHero` (§2.1 hero): one block per track with its own exam hint, then the held line.
-//   • `TrackNextCards` (§2.3 v0.4): "What's next", one card per track — one Do next row with Start, what the next level
+//   • `NextStepName`: the one next step (engine/nextStep.ts) in one line, the same words on every screen that names it.
+//   • `TrackNextCards` (§2.3 v0.4): "What's next", one card per track (one track: its one card) — one Do next row with Start, what the next level
 //     needs (now → needed, what is left), "Already at Level N", the shared tag and its legend, the held sentence.
 
 import { Fragment, type ReactNode } from 'react';
@@ -18,32 +19,26 @@ import { isShownArea } from '../engine/progressModel';
 import type { CourseId } from '../engine/courses';
 import { courseOf } from '../engine/courses';
 import type { TrackId } from '../engine/styles';
-import { sharedAreas, type TrackLevel, type TrackLevelsView } from '../engine/trackLevels';
-import { SUB_AREA, type PianoSubId } from '../engine/subAreas';
+import { sharedAreas, type TrackLevelsView } from '../engine/trackLevels';
+import { heldOf, leftOf, nextStepId, nextSteps, type TrackNext } from '../engine/nextStep';
+import { SUB_AREA } from '../engine/subAreas';
 import type { AreaRow, CourseViewModel } from '../engine/progressView';
 import { levelHint, lw, type Lang } from '../engine/levelLabel';
 import { countNoun } from '../engine/plural';
-import { keyGaps, type GapTarget } from '../engine/practice/keyGaps';
-import { axisNameText } from './AxisName';
+import type { GapTarget } from '../engine/practice/keyGaps';
 import { isPlacedLevel } from '../engine/workingLevel';
 import { LevelRadar } from './SkillMap';
+import { PlacedLevel } from './LevelName';
 import '../track-parts.css';
 
 const SEP = ' · ';
 
 import { trackName } from './trackName';
+import { Area, leftText, NextStepName, subWord } from './NextStepName';
 import { isMulti, startingWord, TrackPairs, trackPairsText } from './TrackPairs';
 export { trackName, isMulti, TrackPairs, trackPairsText };
 
 
-/** An English area name in its own isolate (never a list inside one). */
-function Area({ course, area }: { course: CourseId; area: string }) {
-  return (
-    <bdi dir="ltr" lang="en" translate="no" className="axis-name notranslate" data-axis={`${course}:${area}`}>
-      {axisNameText(course, area)}
-    </bdi>
-  );
-}
 /** A list of English area names: each name its own isolate, the separator outside every isolate. */
 function AreaList({ course, areas }: { course: CourseId; areas: readonly string[] }) {
   return (
@@ -86,24 +81,11 @@ export function CapIcon({ size = 13 }: { size?: number }) {
   );
 }
 
-/** A held track: the S sub-area that holds it, its area and the keys it still misses at the track's next level. */
-function heldOf(_view: TrackLevelsView, t: TrackLevel): { sub: PianoSubId; area: string; left: number } | null {
-  if (!t.heldBy || t.uncapped === null || t.level === null || t.uncapped <= t.level) return null;
-  const area = SUB_AREA[t.heldBy]?.area;
-  if (!area) return null;
-  const row = t.areas.find((r) => r.area === area);
-  const left = row?.keys?.left.subs.find((s) => s.sub === t.heldBy)?.left.length ?? 0;
-  return { sub: t.heldBy, area, left };
-}
-const subWord = (sub: PianoSubId, lang: Lang) => {
-  const n = SUB_AREA[sub]?.name[lang] ?? sub;
-  return lang === 'he' ? n : n.charAt(0).toLowerCase() + n.slice(1);
-};
 const keysLeftWords = (n: number, lang: Lang) => (lang === 'he' ? `${n === 1 ? 'נשאר' : 'נשארו'} ${countNoun(n, 'סולמות', 'he')}` : `${countNoun(n, 'keys', 'en')} left`);
 
 /** §2.0 rule 4 (owner 2026-12-16): "Classical is ready for Level 6, held at 5 by Technique · scales (shared): 3 keys left." */
 export function HeldLine({ view, lang }: { view: TrackLevelsView; lang: Lang }) {
-  const out = view.tracks.map((t) => ({ t, h: heldOf(view, t) })).filter((x) => x.h);
+  const out = view.tracks.map((t) => ({ t, h: heldOf(t) })).filter((x) => x.h);
   if (!out.length || !isMulti(view)) return null;
   const he = lang === 'he';
   return (
@@ -155,7 +137,7 @@ export function TrackTable({ view, lang, compact = false, held = true, legend = 
   const he = lang === 'he';
   const rows = tableRows(view);
   const n = view.tracks.length;
-  const anyHeld = view.tracks.some((t) => heldOf(view, t));
+  const anyHeld = view.tracks.some((t) => heldOf(t));
   const anyPlaced = rows.some((r) => r.cells.some((c) => c.row && isPlacedLevel(c.row.level, c.row.placed)));
   const anyOff = rows.some((r) => r.cells.some((c) => c.row && c.row.level === null && !isPlacedLevel(c.row.level, c.row.placed)));
   const anyShared = rows.some((r) => r.shared);
@@ -175,7 +157,7 @@ export function TrackTable({ view, lang, compact = false, held = true, legend = 
             <b>{trackName(t.track, lang)}</b>
             <small>
               {t.level === null ? startingWord(lang) : lw('level', lang, { n: t.level })}
-              {heldOf(view, t) && <CapIcon size={12} />}
+              {heldOf(t) && <CapIcon size={12} />}
             </small>
           </div>
         ))}
@@ -312,7 +294,7 @@ export function TrackHero({ view, lang, after }: { view: TrackLevelsView; lang: 
               {t.level === null ? <span className="trk-start">{he ? 'הרמה הראשונה בדרך' : 'First level in progress'}</span> : (
                 <span className="trk-big">
                   {t.level}
-                  {heldOf(view, t) && <CapIcon size={18} />}
+                  {heldOf(t) && <CapIcon size={18} />}
                 </span>
               )}
               <span className="trk-hint">{h ? <bdi dir="ltr">{h}</bdi> : ' '}</span>
@@ -321,7 +303,7 @@ export function TrackHero({ view, lang, after }: { view: TrackLevelsView; lang: 
         })}
       </div>
       <HeldLine view={view} lang={lang} />
-      {view.tracks.some((t) => heldOf(view, t)) && (
+      {view.tracks.some((t) => heldOf(t)) && (
         <div className="trk-lg">
           <span className="t">{he ? 'סימנים' : 'Marks'}</span>
           <span>
@@ -337,87 +319,24 @@ export function TrackHero({ view, lang, after }: { view: TrackLevelsView; lang: 
 
 // ------------------------------------------------------------------------------------------------ What's next (§2.3)
 
-/** What is left in an area for its next level, in plain words: the first sub-area with keys left, else the exercises. */
-function leftOf(row: AreaRow, lang: Lang): { what: string | null; n: number; words: string } | null {
-  const he = lang === 'he';
-  const s = row.keys?.left.subs.find((x) => x.left.length > 0);
-  if (s) {
-    const n = s.left.length;
-    // a sub-area named like its area ("Sight-reading · sight-reading") says nothing more: the area name alone
-    const w = subWord(s.sub, lang);
-    const same = (SUB_AREA[s.sub]?.name.en ?? '').toLowerCase() === axisNameText(row.course, row.area).toLowerCase();
-    return { what: same ? null : w, n, words: he ? countNoun(n, 'סולמות', 'he') : countNoun(n, 'keys', 'en') };
-  }
-  const b = row.bar;
-  if (b && b.need > b.have) {
-    const n = b.need - b.have;
-    return { what: null, n, words: he ? countNoun(n, 'תרגילים', 'he') : countNoun(n, 'exercises', 'en') };
-  }
-  if (row.round) return { what: null, n: 1, words: he ? 'בדיקה קצרה 1' : '1 short check' };
-  return null;
-}
-const leftSentence = (l: { n: number; words: string }, lang: Lang) => (lang === 'he' ? `${l.n === 1 ? 'נשאר' : 'נשארו'} ${l.words}` : `${l.words} left`);
-
-export interface TrackNext {
-  track: TrackId;
-  /** The next level of the track (held: the uncapped level). */
-  to: number;
-  now: number | null;
-  held: { sub: PianoSubId; area: string; left: number } | null;
-  /** The one Do next row: an area of `need` (held: the capping S area). */
-  doNext: AreaRow | null;
-  /** The areas that get the player to `to`, closest first. */
-  need: AreaRow[];
-  /** "Or, in place of one of them": other areas one step away. */
-  also: string[];
-  /** Areas already at `to`. */
-  have: string[];
-  /** Every listed area is required (the head reads "these N areas"). */
-  all: boolean;
-}
-
-/** §2.3 one track's card data (PM §2.3 the majority rule; the S cap): only the areas that reach the next level. */
-export function trackNextOf(view: TrackLevelsView, t: TrackLevel): TrackNext | null {
-  const counted = t.areas.filter((a) => a.counted);
-  if (!counted.length) return null;
-  const top = counted[0].top;
-  const held = heldOf(view, t);
-  const to = held ? t.uncapped! : (t.level ?? -1) + 1;
-  if (to > top) return null;
-  const S = new Set(sharedAreas());
-  const lv = (a: AreaRow) => a.level ?? -1;
-  const leftN = (a: AreaRow) => leftOf(a, 'en')?.n ?? 99;
-  const closest = (a: AreaRow, b: AreaRow) => lv(b) - lv(a) || leftN(a) - leftN(b);
-  const have = counted.filter((a) => lv(a) >= to);
-  // the S cap: a shared area below the next level holds every track there (it is required whatever the majority)
-  const cap = view.shared.level !== null && view.shared.level < to ? counted.filter((a) => S.has(a.area) && lv(a) < to).sort(closest) : [];
-  const needN = Math.floor(counted.length / 2) + 1;
-  const more = Math.max(0, needN - have.length - cap.length);
-  const pool = counted.filter((a) => lv(a) < to && !cap.includes(a)).sort(closest);
-  const need = [...cap, ...pool.slice(0, more)];
-  const also = more > 0 ? pool.slice(more).filter((a) => lv(a) === to - 1).map((a) => a.area) : [];
-  const heldRow = held ? (t.areas.find((r) => r.area === held.area) ?? null) : null;
-  const doNext = heldRow ?? [...need].sort((a, b) => leftN(a) - leftN(b) || closest(a, b))[0] ?? null;
-  return { track: t.track, to, now: t.level, held, doNext, need, also, have: have.map((a) => a.area), all: !also.length && !have.length };
-}
-
 /** §2.3 v0.4: "What's next", one card per track (main first): stacked at 390, side by side when wide. */
 export function TrackNextCards({ view, lang, onOpenGap, onArea }: { view: TrackLevelsView; lang: Lang; onOpenGap?: (t: GapTarget) => void; onArea?: (area: string) => void }) {
   const he = lang === 'he';
-  const cards = view.tracks.map((t) => trackNextOf(view, t)).filter((x): x is TrackNext => !!x);
+  const cards = nextSteps(view);
   if (!cards.length) return null;
-  const S = new Set(sharedAreas());
   const n = view.tracks.length;
+  // one track: every practice counts in it, so "shared" says nothing
+  const S = new Set(n > 1 ? sharedAreas() : []);
   const tag = (
     <span className="trk-tag" data-shared-tag="1">
       {n === 2 ? (he ? 'משותף · נספר בשניהם' : 'Shared · counts for both') : he ? 'משותף · נספר בכולם' : 'Shared · counts for all'}
     </span>
   );
   const usesTag = cards.some((c) => (c.doNext && S.has(c.doNext.area)) || c.need.some((r) => S.has(r.area)));
-  const start = (row: AreaRow) => {
-    const g = keyGaps([row]).find((x) => x.target)?.target;
+  const start = (c: TrackNext) => {
+    const g = c.step?.target;
     if (g && onOpenGap) return () => onOpenGap(g);
-    return onArea ? () => onArea(row.area) : undefined;
+    return onArea && c.doNext ? () => onArea(c.doNext!.area) : undefined;
   };
   return (
     <div className="trk-next" data-track-next={n}>
@@ -425,13 +344,10 @@ export function TrackNextCards({ view, lang, onOpenGap, onArea }: { view: TrackL
         {cards.map((c) => {
           const tn = trackName(c.track, lang);
           const d = c.doNext;
-          // a held track's Do next names the holding sub-skill and its keys left (mock: "Technique · scales", "3 keys left")
-          const hd = c.held && d && d.area === c.held.area ? c.held : null;
-          const dl0 = d ? leftOf(d, lang) : null;
-          const dl = hd ? { what: subWord(hd.sub, lang), n: hd.left, words: '' } : dl0;
-          const dlLine = hd ? (hd.left > 0 ? keysLeftWords(hd.left, lang) : null) : dl0 ? leftSentence(dl0, lang) : null;
+          // (a held track's Do next names the holding sub-skill and its keys left: "Technique · scales", "3 keys left")
+          const dl = d ? leftText(c.step, d, lang) : null;
           const onlyDo = !!c.held && c.need.length === 1 && c.need[0] === d;
-          const go = d ? start(d) : undefined;
+          const go = d ? start(c) : undefined;
           const lvTo = lw('level', lang, { n: c.to });
           const na = c.need.length;
           const head = na === 1 ? (he ? `ל${lvTo}: עוד ${countNoun(1, 'תחומים', 'he')} ב${lvTo}` : `For Level ${c.to}: 1 more area at ${c.to}`) : c.all ? (he ? `ל${lvTo}: ${na} התחומים האלה ב${lvTo}` : `For Level ${c.to}: these ${countNoun(na, 'areas', 'en')} at ${c.to}`) : he ? `ל${lvTo}: עוד ${countNoun(na, 'תחומים', 'he')} ב${lvTo}` : `For Level ${c.to}: ${na} more areas at ${c.to}`;
@@ -444,7 +360,7 @@ export function TrackNextCards({ view, lang, onOpenGap, onArea }: { view: TrackL
                   {he ? 'הבא: ' : 'next: '}
                   {lvTo}
                 </b>
-                {c.now !== null && <small>{he ? `עכשיו ${lw('level', lang, { n: c.now })}` : `now Level ${c.now}`}</small>}
+                {c.placed !== undefined ? <PlacedLevel n={c.placed} lang={lang} /> : c.now !== null && <small>{he ? `עכשיו ${lw('level', lang, { n: c.now })}` : `now Level ${c.now}`}</small>}
               </div>
               {c.held && (
                 <p className="trk-nx-held" data-next-held={c.held.sub}>
@@ -453,7 +369,7 @@ export function TrackNextCards({ view, lang, onOpenGap, onArea }: { view: TrackL
                 </p>
               )}
               {d && (
-                <div className="trk-nx-do" data-next-do={d.area}>
+                <div className="trk-nx-do" data-next-do={d.area} data-next-step-of={nextStepId(c)}>
                   <span className="t">
                     <small>{he ? 'הצעד הבא' : 'Do next'}</small>
                     <b>
@@ -465,7 +381,7 @@ export function TrackNextCards({ view, lang, onOpenGap, onArea }: { view: TrackL
                         </>
                       )}
                     </b>
-                    {dlLine && <span data-next-left="1">{dlLine}</span>}
+                    {dl?.line && <span data-next-left="1">{dl.line}</span>}
                     {S.has(d.area) && <span className="tg">{tag}</span>}
                   </span>
                   {go && (
@@ -479,22 +395,23 @@ export function TrackNextCards({ view, lang, onOpenGap, onArea }: { view: TrackL
                 <div className="trk-nx-need">
                   <div className="nh">{head}</div>
                   {c.need.map((r) => {
-                    const l = leftOf(r, lang);
+                    const l = leftText(leftOf(r, c.to), r, lang);
                     return (
                       <div className="nr" key={r.area} data-next-need={r.area}>
                         <span className="t">
                           <b>
                             <Area course={view.course} area={r.area} />
                           </b>
-                          {(l || S.has(r.area)) && (
+                          {(l.line || S.has(r.area)) && (
                             <small>
-                              {l && (l.what ? `${l.what}: ${leftSentence(l, lang)}` : leftSentence(l, lang))}
+                              {l.line && (l.what ? `${l.what}: ${l.line}` : l.line)}
                               {S.has(r.area) && <> {tag}</>}
                             </small>
                           )}
                         </span>
+                        {/* the first level is "first steps", never the number 0 (the head says it) */}
                         <bdi dir="ltr" className="lv">
-                          {r.level === null ? `→ ${c.to}` : he ? `${c.to} ← ${r.level}` : `${r.level} → ${c.to}`}
+                          {c.to === 0 ? null : r.level === null ? (he ? `${c.to} ←` : `→ ${c.to}`) : he ? `${c.to} ← ${r.level}` : `${r.level} → ${c.to}`}
                         </bdi>
                       </div>
                     );
@@ -548,7 +465,7 @@ export function TrackWeek({ view, lang, minutes }: { view: TrackLevelsView; lang
   const color = (t: TrackId) => TRACK_SWATCH[view.tracks.findIndex((x) => x.track === t) % TRACK_SWATCH.length];
   const played = minutes.filter((m) => Math.round(m.minutes) >= 1);
   const tot = played.reduce((a, m) => a + m.minutes, 0);
-  const nexts = view.tracks.map((t) => trackNextOf(view, t)).filter((x): x is TrackNext => !!x && !!x.doNext);
+  const nexts = nextSteps(view).filter((x) => !!x.doNext);
   if (!played.length && !nexts.length) return null;
   return (
     <section className="k-card trk-week" data-track-week={played.map((m) => `${m.track}:${Math.round(m.minutes)}`).join(',')}>
@@ -573,19 +490,10 @@ export function TrackWeek({ view, lang, minutes }: { view: TrackLevelsView; lang
         </>
       )}
       {nexts.map((x) => {
-        const d = x.doNext!;
-        const l = leftOf(d, lang);
         return (
           <p className="trk-week-next" key={x.track} data-week-next={x.track}>
             {he ? `הבא ב${trackName(x.track, lang)}: ` : `Next in ${trackName(x.track, lang)}: `}
-            <Area course={view.course} area={d.area} />
-            {l?.what && (
-              <>
-                {SEP}
-                {l.what}
-              </>
-            )}
-            {l && `, ${leftSentence(l, lang)}`}
+            <NextStepName next={x} lang={lang} />
             {` (${lw('level', lang, { n: x.to })})`}
           </p>
         );

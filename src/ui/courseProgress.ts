@@ -8,6 +8,7 @@ import { useMemo } from 'react';
 import { courseView, readingArea, type CourseViewModel, type ProgressSources } from '../engine/progressView';
 import { courseLevelsPayload, type CourseLevelRecV3, type PayloadCourse } from '../engine/progressModel';
 import { trackLevels, type TrackLevelsView } from '../engine/trackLevels';
+import { nextSteps, type TrackNext } from '../engine/nextStep';
 import { hasTracks } from '../engine/tracks';
 import type { AxisStore, EarRoundStore, EarTrialStore, ImprovStore, LevelUpLog } from '../engine/progressSources';
 import type { CourseId } from '../engine/courses';
@@ -53,8 +54,8 @@ export const progressStores = (): ProgressStores => STORES;
 /** The sources of one course from the synced progress and the registered stores. */
 export function sourcesOf(progress: Pick<Progress, 'drillItems' | 'vocal'>, improvGated?: boolean): ProgressSources {
   // the registered track list is the learner's record (trackLevels reads it); one view ranks one track (`track`)
-  const { tracks: _tracks, ...stores } = STORES;
-  return { items: progress.drillItems ?? {}, vocalPassed: progress.vocal?.passed ?? [], vocalTakes: progress.vocal?.takes ?? [], improvGated, ...stores };
+  const { tracks, ...stores } = STORES;
+  return { items: progress.drillItems ?? {}, vocalPassed: progress.vocal?.passed ?? [], vocalTakes: progress.vocal?.takes ?? [], improvGated, ...stores, ...(tracks?.length === 1 ? { sole: true } : {}) };
 }
 
 /** The improvisation area's row of a course (owner Q2 2026-12-13: what the studio level and the need signal read, in
@@ -112,6 +113,14 @@ export function useTrackLevels(course: CourseId, progress: Pick<Progress, 'drill
   const vocal = progress.vocal;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   return useMemo(() => trackLevelsOf(course, { drillItems: items, vocal }), [course, items, vocal, VERSION]);
+}
+
+/** THE next step of a course (engine/nextStep.ts), one per track, the main track first: the one read every screen that says
+ *  what to do next uses (the level card, the skill map, What's next, the track week, Today). Memoised on the stores. */
+export function useNextSteps(course: CourseId, progress: Pick<Progress, 'drillItems' | 'vocal'>, improvGated?: boolean): TrackNext[] {
+  const tv = useTrackLevels(course, progress);
+  const view = useCourseView(course, progress, improvGated);
+  return useMemo(() => nextSteps(tv, view.areas), [tv, view]);
 }
 
 /** Each course's shown level (CourseLevels, Profile): null while none is shown (no majority yet, or no level source). */

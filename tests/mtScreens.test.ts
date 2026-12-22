@@ -5,7 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { CourseTrackChip, HeldLine, TrackNextCards, TrackRadars, TrackTable, TrackWeek, trackNextOf, trackPairsText } from '../src/ui/TrackParts';
+import { CourseTrackChip, HeldLine, TrackNextCards, TrackRadars, TrackTable, TrackWeek, trackPairsText } from '../src/ui/TrackParts';
+import { trackNextOf } from '../src/engine/nextStep';
 import { MAIN_TRACK_LINE, TrackPicker, trackChangeLine } from '../src/ui/TrackPicker';
 import { courseTrackIds, TRACK_COURSES } from '../src/engine/styles';
 import { migrateCourseTracks, normTracks } from '../src/engine/trackRecord';

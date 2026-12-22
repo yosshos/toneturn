@@ -1313,7 +1313,9 @@ export function buildPath(inp: PathInput): PathView {
       const ms = masteryStars(s, d, subs.get(s.sub), inp.speed?.[s.sub], doneSteps, inp.facts.tests);
       return { step: s, state: ms >= 5 ? 'mastered' : 'done', stars: d.stars, mstars: ms, ...extra };
     }
-    const v = verdict.get(s.id);
+    // (a unit's practice copy, `<id>~u<n>p<k>`, is placed with the step it copies)
+    const copied = s.id.includes('~') ? verdict.get(s.id.split('~')[0]) : undefined;
+    const v = verdict.get(s.id) ?? (copied?.state === 'placed' ? copied : undefined);
     if (v?.state === 'tested') return { step: s, state: 'tested', why: v.why, mstars: 0, ...extra };
     if (v?.state === 'placed') return { step: s, state: 'placed', why: v.why, mstars: 0, ...extra };
     if (v?.state === 'refresh') return { step: s, state: 'refresh', why: v.why, ...extra };
@@ -2157,7 +2159,8 @@ export function pendingChecks(view: PathView): { unit: PathUnit; step: UnitStep 
     const chk = u.steps.find((x) => x.step.kind === 'check');
     if (!chk || chk.state === 'done' || chk.state === 'mastered' || chk.state === 'tested') continue;
     const rest = u.steps.filter((x) => x.step.kind !== 'check' && !x.step.bonus);
-    if (rest.every((x) => x.state === 'done' || x.state === 'mastered' || x.state === 'tested' || x.state === 'placed')) out.push({ unit: u, step: chk });
+    // (a unit the level test placed whole was never walked: its checkpoint waits for nobody)
+    if (rest.some((x) => x.state !== 'placed') && rest.every((x) => x.state === 'done' || x.state === 'mastered' || x.state === 'tested' || x.state === 'placed')) out.push({ unit: u, step: chk });
   }
   return out;
 }

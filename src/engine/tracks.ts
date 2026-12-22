@@ -13,7 +13,7 @@
 
 import { catalog } from './drills/generate';
 import { contentTier } from './contentTier';
-import { TRACK_COURSES, TRACK_OF_FAMILY, TRACK_OF_STYLE, styleOfFamily, trackOfLevel, trackOfTag, type TrackId, type TrackTag } from './styles';
+import { TRACK_COURSES, TRACK_OF_FAMILY, TRACK_OF_LEVEL, TRACK_OF_STYLE, styleOfFamily, trackOfLevel, trackOfTag, type TrackId, type TrackTag } from './styles';
 import { areaInTrack, scopeOf, STEP_SUB, subInTrack, subOf, SUB_SCOPE, type PianoSubId } from './subAreas';
 import { tracksOf, type TrackSettings } from './trackRecord';
 
@@ -72,7 +72,8 @@ export function itemTrackTag(exerciseId: string): { tag: TrackTag; sub: PianoSub
 
 /**
  * Does an exercise (or a pass record of it) count in a track's level? S sub-areas: always. O: only in its own track.
- * V: an item of the track's tags or `shared`. Anything that is not a tagged piano item (other instruments, pieces, unknown
+ * V: an item of the track's tags or `shared`. (A jazz scale is tagged jazz but sits in an S sub-area: a pass on it still
+ * counts in both tracks — owner 2026-12-22, nobody loses a pass; what is offered follows the tag, `stepInTracks`.) Anything that is not a tagged piano item (other instruments, pieces, unknown
  * ids) counts as today.
  */
 export function itemInTrack(exerciseId: string, track: TrackId): boolean {
@@ -96,6 +97,19 @@ export function itemInTrack(exerciseId: string, track: TrackId): boolean {
 export function pieceInTrack(x: { src?: string; period?: string | null }, track: TrackId | null | undefined): boolean {
   if (!track) return true;
   return x.src === 'std' ? track === 'jazz' : track === 'classical';
+}
+
+/**
+ * Is an exercise offered to a track, as the supply a level is read against? As `itemInTrack`, but in an S sub-area a step
+ * whose own row names the other track (Touch · balance and dynamics from Level 5 hold one classical and one jazz form a
+ * level) is not: a classical learner is never asked for a step no list shows him. Its passes still count for everyone
+ * (`itemInTrack`).
+ */
+export function offeredInTrack(exerciseId: string, track: TrackId): boolean {
+  if (!itemInTrack(exerciseId, track)) return false;
+  const own = TRACK_OF_LEVEL[exerciseId];
+  const t = own ? trackOfTag(own) : null;
+  return t === null || t === track;
 }
 
 /** The track a V or O item belongs to (null: it counts for both — an S item or a `shared` one). The key session opens a
@@ -131,15 +145,16 @@ export function trackFilterOf(levelId: string, f: TrackFilter): boolean {
 }
 /** The learner's own tracks as the one rule for what is shown (owner 2026-12-19): a step tagged with a track the learner
  *  did not pick (a classical-only learner's stride steps) is not listed; a shared or untagged step always is. The same tag
- *  read as `trackFilterOf`, over the learner's record instead of a chip. No tracks recorded = everything. */
-export function stepInTracks(levelId: string, tracks: readonly TrackId[] | undefined): boolean {
-  if (!tracks?.length) return true;
+ *  read as `trackFilterOf`, over the learner's record instead of a chip. No tracks recorded = everything. `kept`: the
+ *  steps a list keeps whatever their tag, because the learner passed them (practice/keptSteps.ts). */
+export function stepInTracks(levelId: string, tracks: readonly TrackId[] | undefined, kept?: ReadonlySet<string>): boolean {
+  if (!tracks?.length || kept?.has(levelId)) return true;
   const t = tagTrack(levelId);
   return t === undefined || t === null || tracks.includes(t);
 }
 /** A family's steps in the learner's tracks (a family with none left is not listed by its callers). */
-export function levelsInTracks<L extends { id: string }>(levels: readonly L[], tracks: readonly TrackId[] | undefined): L[] {
-  return tracks?.length ? levels.filter((l) => stepInTracks(l.id, tracks)) : [...levels];
+export function levelsInTracks<L extends { id: string }>(levels: readonly L[], tracks: readonly TrackId[] | undefined, kept?: ReadonlySet<string>): L[] {
+  return tracks?.length ? levels.filter((l) => stepInTracks(l.id, tracks, kept)) : [...levels];
 }
 /** The one track a single-track learner follows (the track the course's own text, games and lists lean on); null = none
  *  recorded or two or more (the course's default preset). */

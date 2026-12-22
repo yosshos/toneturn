@@ -109,7 +109,7 @@ const ratingOf = (id: string): number | undefined => {
 
 /** Build the tree of the shown families (their order = the menu order). Rows sort by lowest level, then menu order;
  *  steps by level, then rating (where the source rates), then their place in the family. A sub-area with no row and no extra is left out; so is an area. */
-export function buildTree(src: TreeSource, shown: readonly FamilyDef[], tracks?: readonly TrackId[]): Tree {
+export function buildTree(src: TreeSource, shown: readonly FamilyDef[], tracks?: readonly TrackId[], /** Other-track steps the learner passed (keptSteps.ts): they stay listed. */ kept?: ReadonlySet<string>): Tree {
   const own = tracks?.length ? tracks : undefined;
   const kind = new Map(src.subs.map((s) => [s.id, s.keyKind]));
   const rows = new Map<string, TreeExercise & { order: number }>();
@@ -117,7 +117,7 @@ export function buildTree(src: TreeSource, shown: readonly FamilyDef[], tracks?:
   shown.forEach((f, fi) => {
     f.levels.forEach((l) => {
       const sub = src.stepSub(l.id);
-      if (own && !stepInTracks(l.id, own)) return;
+      if (own && !stepInTracks(l.id, own, kept)) return;
       if (own && sub !== undefined && src.inTracks && !src.inTracks(sub, own)) return;
       const level = src.stepLevel(l.id);
       // key-free and fresh sub-areas take no key; a piece (outside) keeps its own key count
@@ -192,9 +192,9 @@ export function treeSourceOf(shown: readonly FamilyDef[]): TreeSource | null {
 }
 
 /** The tree of the shown families (one course's menu); null = their course has no tree source yet. */
-export function subTree(shown: readonly FamilyDef[], tracks?: readonly TrackId[]): Tree | null {
+export function subTree(shown: readonly FamilyDef[], tracks?: readonly TrackId[], kept?: ReadonlySet<string>): Tree | null {
   const src = treeSourceOf(shown);
-  return src ? buildTree(src, shown, tracks) : null;
+  return src ? buildTree(src, shown, tracks, kept) : null;
 }
 
 /** The tree steps of a row given as a family (the step list of a By topic row), in the row's order; null = no source. */

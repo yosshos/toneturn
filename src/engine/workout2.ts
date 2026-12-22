@@ -987,7 +987,7 @@ export function conceptStepOf(view: PathView, done: Set<string> = new Set()): { 
   if (!cur) return null;
   const all = [...view.history, ...view.units].flatMap((u) => u.steps);
   const onPath = new Set(all.map((x) => x.step.id));
-  const ticked = new Set(all.filter((x) => x.state === 'done' || x.state === 'mastered' || x.state === 'tested').map((x) => x.step.id));
+  const ticked = new Set(all.filter((x) => x.state === 'done' || x.state === 'mastered' || x.state === 'tested' || x.state === 'placed').map((x) => x.step.id)); // (a step the level test placed holds nothing back)
   for (const id of done) ticked.add(id);
   const learner: OfferLearner = { course: 'ear', areas: {}, items: {}, ticked, available: (n) => onPath.has(n), memo: new Map(), tierOf: () => 0, areaOf: () => '', steps: STEP_PREREQ };
   // item 17: a lesson served earlier in this session (under any of its step ids) waits for another session

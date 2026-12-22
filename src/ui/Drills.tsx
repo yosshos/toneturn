@@ -253,6 +253,7 @@ import { levelTestUnitsFromSettings, levelTestUnitsOf, stepDrillOf } from './lev
 import { type GuitarLevelDef } from '../engine/drills/guitar';
 import { inJazz, planRecordOf, tracksOf } from '../engine/trackRecord';
 import { levelsInTracks, TRACK_FILTERS, trackFilterOf, type TrackFilter } from '../engine/tracks';
+import { keptSteps } from '../engine/practice/keptSteps';
 import { hasTracks } from '../engine/styles';
 import type { TrackId } from '../engine/styles';
 import { FAMILY_LESSON } from '../content/mini/guitar';
@@ -350,6 +351,7 @@ import { aboveClosedTempo, channelOfMode, courseOfInstrument, fadeable, memoryOp
 import type { Fade } from '../engine/presentation'; // phase 6: channels, visible
 import { FadedScore, ShowNotesButton } from './FadedScore';
 import { TakeStaff } from './TakeStaff';
+import { topDirection } from '../engine/drills/leadMarks';
 import { CompactScore } from './ScoreView';
 import { ChannelStrip, type RunChan } from './ChannelStrip';
 import { keyMatrix, matrixShapeSteps, matrixSummary, type MatrixCell, type MatrixView } from '../engine/drills/keyMatrix';
@@ -593,7 +595,20 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
   if (isFromSymbols(drill) || (mode === 'symbol' && drill.chart?.length && !isGuitarDrill(drill) && !chartOnlyHidden(drill))) return <SymbolsScore drill={drill} ds={ds} result={result} beat={beat} lang={lang} live={live} loop={loop} cue={cue} prior={prior} hidden={mode === 'symbol' && !isFromSymbols(drill)} />;
   // the staff (owner Q8, 2026-12-18: the keyboard under the staff is gone; the fingering shows on the staff): technique and
   // sight-reading alike on the one shared staff renderer, ScoreView, as pieces use it (staff parts 3 and 4)
-  if (!isGuitarDrill(drill)) return <TakeStaff drill={drill} fingering={ds.showFingering} result={result} beat={beat} live={live} lang={lang} cue={cue} prior={prior} roles={roles} />;
+  if (!isGuitarDrill(drill)) {
+    // a melody inside one hand's chords: the direction a score writes once at the start, never a mark on every note
+    const top = topDirection(drill);
+    return (
+      <>
+        {top && (
+          <p className="sv-voicing sv-direction" data-direction="top">
+            {top[lang]}
+          </p>
+        )}
+        <TakeStaff drill={drill} fingering={ds.showFingering} result={result} beat={beat} live={live} lang={lang} cue={cue} prior={prior} roles={roles} />
+      </>
+    );
+  }
   // AUDIT-6 TAB reading: show 'tab' draws TAB only, whatever the player's view.
   const view = drill.show === 'staff' ? 'staff' : drill.show === 'tab' ? 'tab' : (ds.guitarView ?? 'tab');
   // The guitar trade (g-impro 7), like the piano's: after the result, a model line for your bars on request — in the
@@ -1203,7 +1218,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
   const keyIdxBuilt = useSyncExternalStore(subscribeKeyIndex, () => keyIndexState(keyIdxKey)?.idx ?? null);
   // owner 2026-12-19: the learner's own tracks decide the key pages too (keyIndex.ts narrowKeyIndex, the rule of By topic)
   const ownTracks = hasTracks(drillCourseOf(ds.instrument)) ? tracksOf(settings, drillCourseOf(ds.instrument)).tracks : undefined;
-  const keyIdx: KeyIndex | null = keyIdxKey && keyIdxShown ? narrowKeyIndex(keyIdxBuilt, ownTracks) : null;
+  const keyIdx: KeyIndex | null = keyIdxKey && keyIdxShown ? narrowKeyIndex(keyIdxBuilt, ownTracks, keptSteps(items, ownTracks, ds.keyOrder)) : null;
   const keyIdxLoading = !!keyIdxKey && !keyIdx && keyIdxShown;
   // a layout effect: the reset runs before the run's own effects report the item (a resumed list run's title, the coach's)
   useLayoutEffect(() => (setRunIdx(null), setCoachTitle(null)), [view]);
@@ -1954,7 +1969,10 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
   const trackCourse = !drums && hasTracks(drillCourseOf(ds.instrument));
   const myTracks = trackCourse ? tracksOf(settings, drillCourseOf(ds.instrument)).tracks : undefined;
   const tfShown = trackCourse && (myTracks?.length ?? 0) > 1;
-  const ownFams = useMemo(() => (myTracks?.length ? fams.map((f) => ({ ...f, levels: levelsInTracks(f.levels, myTracks) })).filter((f) => f.levels.length) : fams), [fams, myTracks?.join()]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (a step of another track the learner already passed stays listed: keptSteps.ts)
+  const kept = useMemo(() => keptSteps(items, myTracks, ds.keyOrder), [items, myTracks?.join(), ds.keyOrder]); // eslint-disable-line react-hooks/exhaustive-deps
+  const keptSig = [...kept].join();
+  const ownFams = useMemo(() => (myTracks?.length ? fams.map((f) => ({ ...f, levels: levelsInTracks(f.levels, myTracks, kept) })).filter((f) => f.levels.length) : fams), [fams, myTracks?.join(), keptSig]); // eslint-disable-line react-hooks/exhaustive-deps
   const [tfRaw, setTfState] = useState<TrackFilter>(() => {
     try {
       const v = localStorage.getItem(DRILL_TRACK_KEY) as TrackFilter | null;
@@ -1974,7 +1992,7 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
   };
   const tfFams = useMemo(() => (tf === 'all' ? ownFams : ownFams.map((f) => ({ ...f, levels: f.levels.filter((l) => trackFilterOf(l.id, tf)) })).filter((f) => f.levels.length)), [ownFams, tf]);
   // owner 2026-12-19: études live in Repertoire (Classical), never in Drills: no topic, no card, no pointer
-  const tree = useMemo(() => (drums ? null : subTree(tfFams, myTracks)), [tfFams, drums, myTracks?.join()]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tree = useMemo(() => (drums ? null : subTree(tfFams, myTracks, kept)), [tfFams, drums, myTracks?.join(), keptSig]); // eslint-disable-line react-hooks/exhaustive-deps
   const famTopics = tree ? [] : drillAreaOrder(ds.instrument).filter((k) => fams.some((f) => drillAreaOf(ds.instrument, f.id) === k));
   const treeTopics = tree ? [...tree.areas.map((a) => a.id), ...(tree.loose.length ? ['other'] : [])] : [];
   // Drums: no songbook or drill creator (melody / chords) — the course's own families only.

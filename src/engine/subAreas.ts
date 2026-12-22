@@ -479,9 +479,16 @@ export const sharedSubs = (): PianoSubId[] => SUB_AREAS.filter((s) => SUB_SCOPE[
 
 // ------------------------------------------------------------------------------------------------ gates
 
+/** The one track of a learner with no other (`only:classical`): what a level asks in a shared sub-area is then read from the
+ *  steps that learner is offered (owner 2026-12-22: the jazz scales are jazz), never from a step only the other track is
+ *  offered. With two tracks a plain track id: both read the shared sub-areas whole, the same in each. */
+export type SoleTrack = `only:${TrackId}`;
 /** The learner's track for a gate (SPEC-TRACKS §3). Absent = the default track (jazz, as the default course record). */
-export type TrackLike = TrackId | null | undefined;
-const trackOr = (t: TrackLike): TrackId => t ?? FIRST_DEFAULT_TRACK;
+export type TrackLike = TrackId | SoleTrack | null | undefined;
+/** The track itself, and whether it is the learner's only one. */
+export const trackIdOf = (t: TrackLike): TrackId | null => (t ? (t.replace(/^only:/, '') as TrackId) : null);
+export const isSole = (t: TrackLike): t is SoleTrack => !!t && t.startsWith('only:');
+const trackOr = (t: TrackLike): TrackId => trackIdOf(t) ?? FIRST_DEFAULT_TRACK;
 
 /** The first level whose promotion needs the sub-area in this track (null = never required: `sing`, or an O sub-area of
  *  the other track). */

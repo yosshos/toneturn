@@ -3,12 +3,14 @@
 // (progressTime.weekMinutes, the learner's own week, ledger + synced results), the same figures the session end and the
 // diary show. No "0" after real practice; an empty week is one line.
 
-import { keyGaps, type GapTarget } from '../engine/practice/keyGaps';
+import type { GapTarget } from '../engine/practice/keyGaps';
+import { nextStepId, nextSteps } from '../engine/nextStep';
+import { hasTracks } from '../engine/tracks';
 import { isShownArea } from '../engine/progressModel';
 import { NextGapsLine } from './AreaProgress';
 import { useMemo, type ReactNode } from 'react';
 import { useCourse } from './courseContext';
-import { useCourseView, useTrackLevels } from './courseProgress';
+import { useCourseView, useNextSteps, useTrackLevels } from './courseProgress';
 import { isMulti, TrackHero, TrackNextCards, TrackTable, TrackWeek } from './TrackParts';
 import { dayRowsOf, ledgerFromDays, weekTrackMinutes } from '../engine/leadTrack';
 import { useLedger } from './useLedger';
@@ -27,9 +29,10 @@ import { useDark } from './ProgressOverTime';
 import { LevelName, PlacedLevel } from './LevelName';
 import { isPlacedLevel } from '../engine/workingLevel';
 import { LevelText } from './LevelText';
+import { NextStepName } from './NextStepName';
 import { AxisName } from './AxisName';
 import { LevelHint, courseBarOf } from './AreaProgress';
-import { LevelRadar, nextToWork, strongestArea } from './SkillMap';
+import { LevelRadar, strongestArea } from './SkillMap';
 import { LineIcon } from './LineIcon';
 import { WeeklySummaryCard } from './PlaceCharts';
 import { WeekLevelLine } from './AreaProgress';
@@ -52,7 +55,9 @@ function LevelHero({ lang, progress, promotion, onOpenGap }: { lang: Lang; progr
   const shown = view.interim ? null : lv.level;
   const top = view.areas[0]?.top ?? 8;
   const bar = courseBarOf(view);
-  const gaps = useMemo(() => keyGaps(view.areas), [view]);
+  const he = lang === 'he';
+  const next = useNextSteps(course, progress)[0] ?? null;
+  const gap = next?.step?.gap ?? null;
   // SPEC-MULTI-TRACK §2.1 (MT4): two or more tracks — one block per track, its own hint, the held line; one track as before
   if (isMulti(tv)) return <TrackHero view={tv} lang={lang} after={promotion && <div className="pv-ready">{promotion}</div>} />;
   return (
@@ -106,10 +111,18 @@ function LevelHero({ lang, progress, promotion, onOpenGap }: { lang: Lang; progr
           <LevelText k="courseBar" lang={lang} vars={{ next: bar.next, have: bar.have, need: bar.need }} />
         </p>
       )}
-      {/* owner 2026-12-12: what is left for the next level, named exactly (sub-area, keys); a tap opens that drill */}
-      {!view.interim && gaps.length > 0 && (
-        <p className="pv-why pv-gaps">
-          <NextGapsLine gaps={gaps} lang={lang} onOpen={onOpenGap} />
+      {/* owner 2026-12-12: what is left for the next level, named exactly (sub-area, keys); a tap opens that drill. Owner
+          2026-12-22: the one next step, the same the skill map, What's next and Today name — never a list of its own */}
+      {!view.interim && hasTracks(course) && next?.doNext && (
+        <p className="pv-why pv-gaps" data-next-step-of={nextStepId(next)}>
+          {gap ? (
+            <NextGapsLine gaps={[gap]} lang={lang} onOpen={onOpenGap} />
+          ) : (
+            <span>
+              {he ? 'הצעד הבא: ' : 'Next step: '}
+              <NextStepName next={next} lang={lang} />
+            </span>
+          )}
         </p>
       )}
       {promotion && <div className="pv-ready">{promotion}</div>}
@@ -138,7 +151,7 @@ function RadarCard({ lang, progress, onAll }: { lang: Lang; progress: Progress; 
       </section>
     );
   const strong = strongestArea(areas);
-  const next = nextToWork(view, areas);
+  const next = useNextSteps(course, progress, gated)[0] ?? null;
   const anyLevel = areas.some((a) => a.level !== null);
   const anyPlaced = areas.some((a) => isPlacedLevel(a.level, a.placed));
   return (
@@ -154,10 +167,10 @@ function RadarCard({ lang, progress, onAll }: { lang: Lang; progress: Progress; 
             </>
           )}
           {strong && next && ' · '}
-          {next && (
+          {next?.doNext && (
             <>
-              {played.length === 1 ? (he ? 'הבא לפתוח: ' : 'Next to open: ') : he ? 'הבא לעבודה: ' : 'Next to work on: '}
-              <AxisName course={course} axis={next.area} />
+              {he ? 'הצעד הבא: ' : 'Next step: '}
+              <NextStepName next={next} lang={lang} left={false} />
             </>
           )}
           {!strong && !next && anyPlaced && <LevelText k="placedLegend" lang={lang} />}
@@ -275,11 +288,12 @@ function TrackWeekCard({ lang, progress, settings }: { lang: Lang; progress: Pro
   return <TrackWeek view={tv} lang={lang} minutes={minutes} />;
 }
 
-/** SPEC-MULTI-TRACK §2.3 v0.4: "What's next", one card per track (two or more tracks; the path's list serves one). */
+/** SPEC-MULTI-TRACK §2.3 v0.4: "What's next", one card per track. Owner 2026-12-22: a one-track learner has the same card
+ *  (the path's list, which knows no level, serves only the courses without tracks). */
 function TrackNext({ lang, progress, onOpenGap, onArea }: { lang: Lang; progress: Progress; onOpenGap?: (t: GapTarget) => void; onArea: (area: string) => void }) {
   const { active: course } = useCourse();
   const tv = useTrackLevels(course, progress);
-  if (!isMulti(tv)) return null;
+  if (!hasTracks(course) || !nextSteps(tv).length) return null;
   return (
     <>
       <GroupLabel>{lang === 'he' ? 'מה הלאה' : "What's next"}</GroupLabel>

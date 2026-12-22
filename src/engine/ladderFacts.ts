@@ -21,6 +21,7 @@ import { courseStored } from './registry/owner';
 import { closeBelowPlaced } from './placedClosure';
 import { subOf } from './subAreas';
 import { contentTier } from './contentTier';
+import { difficultyTier } from './pathLadder';
 
 let DIFFS: Map<string, number> | null = null;
 /** A technique level's path rating (its placement by difficulty, levelPlacement.ts / path.ts). */
@@ -271,4 +272,20 @@ export function testedLevelIds(levels: readonly { id: string; level: number }[],
  *  stages hold lines and vocabulary: a placed lines stage proves no vocabulary stage); a step of no sub-area is one ladder. */
 export function closeLevelIds(levelIds: readonly string[], placed: ReadonlySet<string>): Set<string> {
   return closeBelowPlaced(levelIds, placed, contentTier, (id) => subOf(id) ?? '');
+}
+
+/**
+ * Owner 2026-12-22 (piano audit #7): the path starts where the level test placed the learner. A step wholly below the
+ * placement floor (workingLevel.ts placedFloor: placement − 2) is Placed, as a step the test itself proved: it stays on the
+ * path, hollow, and is not served as new — a learner placed at 6 opened the day on "Two clefs 1". A technique step is read
+ * at its content level, a lesson or a topic at its difficulty's (pathLadder.ts difficultyTier). No floor: the facts as they are.
+ */
+export function withLevelPlaced(f: PathFacts, floor: number | undefined): PathFacts {
+  if (floor === undefined) return f;
+  const placedBy: Record<string, true> = { ...(f.placedBy ?? {}) };
+  for (const s of stepCatalogue()) {
+    const t = s.id.startsWith('tech:') ? contentTier(s.id.slice(5)) : s.kind === 'topic' || s.kind === 'lesson' ? difficultyTier(s.difficulty) : null;
+    if (t !== null && t < floor) placedBy[s.id] = true;
+  }
+  return { ...f, placedBy };
 }

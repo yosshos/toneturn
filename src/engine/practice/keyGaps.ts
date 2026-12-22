@@ -9,7 +9,7 @@
 // Per hand (owner 2026-12-12): keys whose other hand already passed form their own item, named with the hand still
 // missing — "Left-hand arpeggios in D" / "ארפג׳יו ביד שמאל ב־D".
 
-import { SUB_AREA, SUB_AREAS, type PianoSubId } from '../subAreas';
+import { isSole, SUB_AREA, SUB_AREAS, type PianoSubId, type TrackLike } from '../subAreas';
 import { levelLabel } from '../levelLabel';
 import { keyId, keyLabel, type KeyRef } from './keySets';
 import { contentAt } from './keyState';
@@ -49,15 +49,16 @@ export const GAPS_SHOWN = 3;
 const SUB_ORDER = new Map(SUB_AREAS.map((s, i) => [s.id, i]));
 
 /** The step of a sub-area's level-L content that offers this key in this form (the lowest in STEP_SUB order); for a
- *  missing hand, a step with items for each hand first. */
-export function gapTarget(sub: PianoSubId, level: number, key: KeyRef, hand?: OneHand | null): GapTarget | null {
-  const offers = contentAt(sub, level).filter((x) => x.forms.includes(key.minor ? 'minor' : 'major') && x.keys.includes(key.pc));
+ *  missing hand, a step with items for each hand first. A one-track learner's gap opens a step of their own track
+ *  (`track`: subAreas.ts SoleTrack). */
+export function gapTarget(sub: PianoSubId, level: number, key: KeyRef, hand?: OneHand | null, track?: TrackLike): GapTarget | null {
+  const offers = contentAt(sub, level, isSole(track) ? track : undefined).filter((x) => x.forms.includes(key.minor ? 'minor' : 'major') && x.keys.includes(key.pc));
   const s = (hand ? offers.find((x) => x.eachHand) : undefined) ?? offers[0];
   return s ? { levelId: s.id, exerciseId: s.ex ?? s.id, key: key.pc, minor: key.minor, ...(hand ? { hand } : {}) } : null;
 }
 
 /** The gap items of area rows (each row's `keys.left`, practice/keyState `keysLeft`), closest first. */
-export function keyGaps(rows: readonly { area: string; keys?: { left: KeysLeft } }[]): KeyGap[] {
+export function keyGaps(rows: readonly { area: string; keys?: { left: KeysLeft; track?: TrackLike } }[]): KeyGap[] {
   const out: KeyGap[] = [];
   for (const r of rows) {
     const left = r.keys?.left;
@@ -67,7 +68,7 @@ export function keyGaps(rows: readonly { area: string; keys?: { left: KeysLeft }
         // per-hand tracking: the keys missing whole, then the keys missing only the left hand, then only the right
         for (const hand of [undefined, 'L', 'R'] as const) {
           const keys = s.left.filter((k) => k.minor === minor && s.hand?.[keyId(k)] === hand);
-          if (keys.length) out.push({ area: r.area, sub: s.sub, level: left.level, keys, minor, ...(hand ? { hand } : {}), target: gapTarget(s.sub, left.level, keys[0], hand) });
+          if (keys.length) out.push({ area: r.area, sub: s.sub, level: left.level, keys, minor, ...(hand ? { hand } : {}), target: gapTarget(s.sub, left.level, keys[0], hand, r.keys?.track) });
         }
   }
   // stable: closest gap first
