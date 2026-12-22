@@ -24,7 +24,8 @@ import { Legend } from './kit/charts/Frame';
 import { KIND_COLOR, KIND_NAME, IN_APP } from './kit/charts/palette';
 import { chartWeekday, tipDay } from './kit/charts/format';
 import { useDark } from './ProgressOverTime';
-import { LevelName } from './LevelName';
+import { LevelName, PlacedLevel } from './LevelName';
+import { isPlacedLevel } from '../engine/workingLevel';
 import { LevelText } from './LevelText';
 import { AxisName } from './AxisName';
 import { LevelHint, courseBarOf } from './AreaProgress';
@@ -61,15 +62,26 @@ function LevelHero({ lang, progress, promotion, onOpenGap }: { lang: Lang; progr
           <small>
             <LevelText k="levelWord" lang={lang} />
           </small>
-          <b className="pv-big" data-level={shown ?? ''}>
-            {shown ?? '–'}
-          </b>
+          {view.placed !== undefined ? (
+            // owner 2026-12-22: the level the test placed the course at, hollow (its words beside it); never a level reached
+            <b className="pv-big placed" data-placed-level={view.placed}>
+              {view.placed}
+            </b>
+          ) : (
+            <b className="pv-big" data-level={shown ?? ''}>
+              {shown ?? '–'}
+            </b>
+          )}
         </div>
         <div className="pv-hero-tx">
           <b>
             <LevelText k="courseKicker" lang={lang} vars={{ course: c.short[lang] }} />
           </b>
-          {shown !== null ? (
+          {view.placed !== undefined ? (
+            <small>
+              <PlacedLevel n={view.placed} lang={lang} />
+            </small>
+          ) : shown !== null ? (
             <small>
               <LevelName n={shown} lang={lang} />
               <LevelHint course={view.course} level={shown} lang={lang} />
@@ -83,7 +95,7 @@ function LevelHero({ lang, progress, promotion, onOpenGap }: { lang: Lang; progr
       </div>
       <div className="pv-ladder" dir="ltr" aria-hidden="true">
         {Array.from({ length: top + 1 }, (_, i) => (
-          <span key={i} className={shown !== null && i < shown ? 'done' : shown === i ? 'now' : ''}>
+          <span key={i} className={shown !== null && i < shown ? 'done' : shown === i ? 'now' : i === view.placed ? 'placed' : ''}>
             <i />
             <small>{i}</small>
           </span>
@@ -128,9 +140,10 @@ function RadarCard({ lang, progress, onAll }: { lang: Lang; progress: Progress; 
   const strong = strongestArea(areas);
   const next = nextToWork(view, areas);
   const anyLevel = areas.some((a) => a.level !== null);
+  const anyPlaced = areas.some((a) => isPlacedLevel(a.level, a.placed));
   return (
     <button type="button" className="k-card pv-radar" onClick={onAll} data-pv-radar={course}>
-      {!(course === 'ear' && !anyLevel) && played.length > 0 && <LevelRadar view={view} areas={areas} lang={lang} mini labels={false} />}
+      {!(course === 'ear' && !anyLevel) && (played.length > 0 || anyPlaced) && <LevelRadar view={view} areas={areas} lang={lang} mini labels={false} />}
       <span className="pv-radar-tx">
         <b>{he ? 'מפת המיומנויות' : 'Skill map'}</b>
         <small>
@@ -147,7 +160,8 @@ function RadarCard({ lang, progress, onAll }: { lang: Lang; progress: Progress; 
               <AxisName course={course} axis={next.area} />
             </>
           )}
-          {!strong && !next && (he ? 'התחומים יופיעו אחרי התרגילים הראשונים' : 'Your areas show after your first exercises')}
+          {!strong && !next && anyPlaced && <LevelText k="placedLegend" lang={lang} />}
+          {!strong && !next && !anyPlaced && (he ? 'התחומים יופיעו אחרי התרגילים הראשונים' : 'Your areas show after your first exercises')}
         </small>
         <em>
           {he ? 'כל התחומים' : 'All areas'}

@@ -52,6 +52,16 @@
 .lb-lg > span.lb-u { white-space: normal; color: var(--ink-dim); }
 /* the ahead legend and the lock line are sentences: they wrap inside the card at 390 (never past its edge) */
 .lb-lg > span.ahead-legend, .lb-lg > span[data-lb-legend-closed] { white-space: normal; min-width: 0; }
+/* owner 2026-12-22: the placed (hollow) mark's legend sample: the Path's marker, its dot only */
+/* "Level 7, placed by the test": one hollow pill (the level word brings no pill of its own) */
+.lv-placed-by .level-name { background: none; color: inherit; font: inherit; padding: 0; border-radius: 0; box-shadow: none; }
+.lb-lg-placed.lv-marker { padding: var(--space-1); }
+.sm-radar-placed { display: flex; align-items: center; justify-content: center; gap: var(--space-1); }
+.pv-big.placed { color: var(--ink-dim); }
+.pv-ladder span.placed i { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink-dim); }
+.trk-table .trk-nc.placed, .trk-table .span .trk-nc.placed { background: transparent; color: var(--ink-dim); box-shadow: inset 0 0 0 1.5px var(--ink-dim); }
+.lb-lg > span[data-lb-legend-placed] { white-space: normal; min-width: 0; }
+.lb-lvl:has(.lv-marker) { white-space: normal; }
 .lb-lg .lb-c { display: inline-block; width: 8px; height: 13px; flex: none; }
 .lb-tri { display: inline-block; width: 0; height: 0; border: 4px solid transparent; border-top: 5px solid var(--ink); border-bottom: 0; }
 

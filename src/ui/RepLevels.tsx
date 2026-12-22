@@ -14,6 +14,7 @@ import { Card, Legend, Swatch } from './kit';
 import { InlineLevel, PieceCountLine } from './pieceNeed';
 import { pieceNeedOf } from '../engine/repLadder';
 import { levelLabel } from '../engine/levelLabel';
+import { PlacedLevel } from './LevelName';
 import type { RepSlot, RepSubRow } from './RepShelf';
 import '../progress-levels.css';
 
@@ -53,7 +54,7 @@ function Counted({ counted, lang }: { counted: RepSubRow['counted']; lang: Lang 
   );
 }
 
-export function RepLevels({ course, lang, level, subs, picks, track }: { course: CourseId; lang: Lang; level: number | null; subs: readonly RepSubRow[]; /** The rows under a sub-area's row: what fills which slot (its shelf's picks). */ picks: (sub: RepSubRow['sub'], shelf: Shelf) => ReactNode; track: string }) {
+export function RepLevels({ course, lang, level, placed, subs, picks, track }: { course: CourseId; lang: Lang; level: number | null; /** Repertoire's placed level (RepShelf repTabLevels), above `level`. */ placed?: number; subs: readonly RepSubRow[]; /** The rows under a sub-area's row: what fills which slot (its shelf's picks). */ picks: (sub: RepSubRow['sub'], shelf: Shelf) => ReactNode; track: string }) {
   const he = lang === 'he';
   if (!subs.length) return null;
   const used = new Set(subs.flatMap((s) => s.slots));
@@ -71,7 +72,9 @@ export function RepLevels({ course, lang, level, subs, picks, track }: { course:
       className="rl-card"
       data-rep-levels={track}
       title={
-        level !== null ? (
+        placed !== undefined ? (
+          <PlacedLevel n={placed} lang={lang} />
+        ) : level !== null ? (
           <span data-rep-you={level}>
             {he ? 'אתה ב' : 'You are at '}
             <InlineLevel n={level} lang={lang} />
@@ -96,10 +99,10 @@ export function RepLevels({ course, lang, level, subs, picks, track }: { course:
                   <SubName sub={s.sub} lang={lang} />
                 </span>
               }
-              level={s.level}
+              level={s.placed !== undefined ? null : s.level}
               course={course}
               lang={lang}
-              noLevel={he ? 'עוד אין רמה' : 'No level yet'}
+              noLevel={s.placed !== undefined ? <PlacedLevel n={s.placed} lang={lang} /> : he ? 'עוד אין רמה' : 'No level yet'}
               bar={
                 s.shelf && (
                   <>

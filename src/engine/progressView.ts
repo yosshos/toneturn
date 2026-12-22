@@ -55,6 +55,8 @@ import type { AxisRankCore } from './axisRank';
 import { generate, TRANSPOSE_STEPS, type LevelDef, type SpecTemplate } from './drills/generate';
 import { keySet, type KeyRef } from './practice/keySets';
 import { SUB_AREAS, subOf as pianoSubOf, type PianoSubId } from './subAreas';
+import { contentLevelsOf } from './practice/subGate';
+import { areaWorking, isPlacedLevel, placedFloor, placedSubLevel, type PlacedArea } from './workingLevel';
 import { alreadyDoneNext, contentAt, hasKeySets, keyGatedReady, keysLeft, requiredKeys, roundKeyOk, roundKeys, subMeasurable, type KeyEvidence, type KeyLearner, type KeysLeft } from './practice/keyState';
 import { areaBar, repertoireBar, repertoireBarOf, type AreaBar } from './practice/levelBar';
 import { itemHandOf, tagPassHands, type PassHand } from './practice/passHand';
@@ -198,9 +200,15 @@ export interface AreaRow extends AreaLevel {
   /** Owner 2026-12-20 (area-level-min-rule §4), the piano: the level each sub-area of this area was placed at by the level
    *  test (`placedTier[area].subs`). The sub-area's gate reads it beside its own level (practice/subGate.ts subGatesFrom). */
   placedSubs?: Partial<Record<PianoSubId, number>>;
+  /** Owner 2026-12-22, the piano: the placement of the sub-areas the test placed only through their area (one under the
+   *  area's placed level; workingLevel.ts placedSubLevel). Never a sub-area `placedSubs` names. */
+  placedRest?: Partial<Record<PianoSubId, number>>;
   /** Owner 2026-12-19 (docs/mock-repertoire-etudes.html): Repertoire's piece-fed sub-areas on the piano's classical track,
    *  Pieces then Études, each with its level, cells, need and whether it holds the Repertoire level yet. */
   pieceSubs?: PieceSubLine[];
+  /** Owner 2026-12-22, the piano's Repertoire: where the placement starts the Pieces shelf (`placedRepStart`), when above the
+   *  level reached; the shelf leads to one above it. Never a level reached, never shown as one. */
+  repStart?: number;
   /** Owner 2026-12-19, Repertoire: what the next level still misses, named (repLadder pieceNeedOf: "a piece from another
    *  period", "one more étude of finger work"), of the sub-area that holds the level; null when nothing is missing. Read
    *  without picks: `pieceNeed` adds the 2–3 pieces that fill it. */
@@ -251,13 +259,40 @@ export interface AreaRound {
   nextWait?: number;
 }
 
-/** The level bar of a row (courses with key sets only): to the waiting round's tier, else the shown level + 1. */
-function levelBarOf(course: CourseId, row: Pick<AreaRow, 'area' | 'level' | 'top' | 'status'>, waiting: number | null, learner: KeyLearner, track?: TrackId | null): AreaBar | undefined {
+/** Owner 2026-12-22: what the level test placed an area's sub-areas at (workingLevel.ts placedSubLevel): themselves
+ *  (`placedSubs`), or only through the area (`placedRest`). */
+function placedOf(stored: AxisStore | null | undefined, course: CourseId, row: { area: string; placed: number | null }, own: (s: PianoSubId) => number | null): Pick<AreaRow, 'placedSubs' | 'placedRest'> {
+  const p: PlacedArea = { t: row.placed, subs: stored?.placedSubs?.(course, row.area) ?? null, just: stored?.placedJust?.(course, row.area) ?? null };
+  const direct: Partial<Record<PianoSubId, number>> = {};
+  const rest: Partial<Record<PianoSubId, number>> = {};
+  for (const s of SUB_AREAS) {
+    if (s.area !== row.area) continue;
+    const x = placedSubLevel(s.id, p, own(s.id));
+    if (x === null) continue;
+    // (read from the area, never above what the sub-area holds: a placement snaps down to its content, testPlacement snapDown)
+    if (p.subs?.[s.id] !== undefined) direct[s.id] = x;
+    else rest[s.id] = Math.min(x, ...contentLevelsOf(s.id).slice(-1));
+  }
+  return { ...(Object.keys(direct).length ? { placedSubs: direct } : {}), ...(Object.keys(rest).length ? { placedRest: rest } : {}) };
+}
+
+/**
+ * The level an area works toward: the waiting round's tier, else its WORKING level + 1 (workingLevel.ts: the shown level, or
+ * the level the test placed it at when that is higher — owner 2026-12-22: placed at 7, the bar leads to 8). A round waiting at
+ * or under the placement is still offered, never the bar's target. Without a placement: the shown level + 1, as before.
+ */
+export const nextLevelOf = (row: { level: number | null; placed?: number | null }, waiting: number | null): number => {
+  const w = areaWorking({ level: row.level, placed: row.placed });
+  return isPlacedLevel(row.level, row.placed) && (waiting === null || waiting <= (w as number)) ? (w as number) + 1 : (waiting ?? (row.level ?? -1) + 1);
+};
+
+/** The level bar of a row (courses with key sets only) to `nextLevelOf`; a placed level is marked on it, never a level reached. */
+export function levelBarOf(course: CourseId, row: Pick<AreaRow, 'area' | 'level' | 'top' | 'status'> & { placed?: number | null }, waiting: number | null, learner: KeyLearner, track?: TrackId | null): AreaBar | undefined {
   if (!hasKeySets(course) || row.status === 'not-measured' || (row.level !== null && row.level >= row.top)) return undefined;
-  const next = waiting ?? (row.level ?? -1) + 1;
+  const next = nextLevelOf(row, waiting);
   if (next > 8) return undefined;
-  const b = areaBar({ area: row.area, level: row.level, next, learner, round: waiting !== null, track });
-  return b.segs.length ? b : undefined;
+  const b = areaBar({ area: row.area, level: row.level, next, learner, round: waiting !== null && waiting === next, track });
+  return b.segs.length ? { ...b, ...(isPlacedLevel(row.level, row.placed) ? { placed: row.placed as number } : {}) } : undefined;
 }
 
 /** The key lines' data of an area row (practice/keyState.ts `keysLeft`, `alreadyDoneNext`). */
@@ -521,10 +556,6 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     subLv = new Map(SUB_AREAS.map((s) => [s.id, s.id === 'etudes' ? (et?.area.rank ?? null) : tunesSub(s.id) ? standardsLevel(src, tunesSub(s.id)) : passes.length ? subCore({ exercises, passes, checksOf: subChecks }, s.id).rank : null]));
     return subLv;
   };
-  const placedSubsOf = (area: string): Partial<Record<PianoSubId, number>> | undefined => {
-    const m = stored?.placedSubs?.(course, area);
-    return m ? (Object.fromEntries(Object.entries(m).filter(([k]) => SUB_AREAS.some((s) => s.id === k && s.area === area))) as Partial<Record<PianoSubId, number>>) : undefined;
-  };
   const subsOf = (area: string): Partial<Record<PianoSubId, number | null>> | undefined => (course === 'keys' ? Object.fromEntries(SUB_AREAS.filter((s) => s.area === area).map((s) => [s.id, subLevelsOf().get(s.id) ?? null])) : undefined);
   let courseEvidence: KeyEvidence[] | null = null;
   const courseEvidenceOf = (): KeyEvidence[] => (courseEvidence ??= keyEvidenceOf(drillAxes.flatMap((a) => evidenceOf(a).played)).filter((e) => inT(e.exerciseId)));
@@ -721,7 +752,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     const { row } = instrumentAreaLevel(course, axis.id, core, stored?.shownHW(course, axis.id) ?? null, top, null, counted);
     // §4.5–§4.6 the key lines for the level the learner works towards (the same coverage the gate read); D1: an area with
     // no counted pass yet gets none (its gate blocks, but a key list for work never begun is noise)
-    const keys = gated && all.length && !axis.repertoire ? areaKeys(axis.id, pr?.waiting ?? (core.rank ?? -1) + 1, { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now(), micOnly: !!src.micOnly }, track) : undefined;
+    const keys = gated && all.length && !axis.repertoire ? areaKeys(axis.id, nextLevelOf({ level: core.rank, placed: row.placed }, pr?.waiting ?? null), { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now(), micOnly: !!src.micOnly }, track) : undefined;
     const playedEx = new Set((mine ?? []).map((m) => m.levelId));
     const waiting = (mine ?? []).filter((m) => {
       const tgt = itemTargetBpm(m.drill);
@@ -731,8 +762,8 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     // §2.8 Touch is measured on MIDI only: a microphone learner with no Touch level shows no number and is not counted
     const notMeasured = !!axis.repertoire || (axis.id === 'touch' && !!src.micOnly && row.level === null);
     const levelBar = notMeasured ? undefined : levelBarOf(course, row, pr?.waiting ?? null, { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now() }, track);
-    return { ...row, ...(levelBar ? { levelBar } : {}), status: notMeasured ? 'not-measured' : row.status, counted: row.counted && !notMeasured && !outOfTrack, ...(outOfTrack ? { outOfTrack: true as const } : {}), def: axis, played: playedEx.size, passed: new Set(passes.filter((p) => !p.exerciseId.startsWith(BLOCK_PREFIX)).map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes: persistPasses }, waiting, ...(pr && pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id, { t: pr.waiting, blockRoute: !!src.blockRoute })!, retryIn: pr.retryIn, ...roundOf } } : {}), ...(keys ? { keys } : {}), ...(subsOf(axis.id) ? { subs: subsOf(axis.id) } : {}), ...(hasKeySets(course) && placedSubsOf(axis.id) ? { placedSubs: placedSubsOf(axis.id) } : {}) };
-  });
+    return { ...row, ...(levelBar ? { levelBar } : {}), status: notMeasured ? 'not-measured' : row.status, counted: row.counted && !notMeasured && !outOfTrack, ...(outOfTrack ? { outOfTrack: true as const } : {}), def: axis, played: playedEx.size, passed: new Set(passes.filter((p) => !p.exerciseId.startsWith(BLOCK_PREFIX)).map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes: persistPasses }, waiting, ...(pr && pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id, { t: pr.waiting, blockRoute: !!src.blockRoute })!, retryIn: pr.retryIn, ...roundOf } } : {}), ...(keys ? { keys } : {}), ...(subsOf(axis.id) ? { subs: subsOf(axis.id) } : {}) };
+  }).map((row): AreaRow => (hasKeySets(course) && row.placed !== null ? { ...row, ...placedOf(stored, course, row, (s) => row.subs?.[s] ?? null) } : row));
   // B8: the one key learner of the course (the By key grid and entry read the same records the gate read)
   if (hasKeySets(course)) ROWS_LEARNER.set(rows, { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now(), ...(track ? { track } : {}) });
   return rows;
@@ -924,7 +955,7 @@ function readingRow(course: CourseId, axis: AreaDef, items: Record<string, ItemS
   const core = promotedCore(ready, pr);
   const { row } = instrumentAreaLevel(course, axis.id, core, stored?.shownHW(course, axis.id) ?? null, top, null, true);
   const levelsRead = new Set(attempts.map((a) => levelOfAttempt(a)?.levelId).filter(Boolean));
-  const keys = hasKeySets(course) ? areaKeys(axis.id, pr.waiting ?? (core.rank ?? -1) + 1, { passes: all, now: src.now ?? Date.now() }, track) : undefined;
+  const keys = hasKeySets(course) ? areaKeys(axis.id, nextLevelOf({ level: core.rank, placed: row.placed }, pr.waiting), { passes: all, now: src.now ?? Date.now() }, track) : undefined;
   const levelBar = levelBarOf(course, row, pr.waiting, { passes: all, now: src.now ?? Date.now() }, track);
   return { ...row, ...(levelBar ? { levelBar } : {}), def: axis, played: levelsRead.size, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting: 0, fresh: freshCount(attempts, practice), ...(pr.waiting !== null && gate && servedT !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id)!, retryIn: pr.retryIn, keys: freshRoundKeys(course, area, pr.waiting, all, items, src.now ?? Date.now()), ...gate, readyAt: gated.readyAt(servedT) } } : {}), ...(roundLast ? { roundLast } : {}), ...(keys ? { keys } : {}) };
 }
@@ -1229,6 +1260,36 @@ function etudeRecordOut(course: CourseId, track: TrackId | null, exerciseId: str
   return isEtudeLib(libraryIdOf(exerciseId.slice(REP_PREFIX.length)));
 }
 
+/**
+ * Owner 2026-12-22: the level the placement starts a piece-fed sub-area of the piano's Repertoire at (null: no placement).
+ * Repertoire's own placed level where a record gives one; the level test never probes a piece (testUnits `repertoire`), so
+ * else the lower median of the areas it placed (the test's own course estimate, levelTest/run.ts courseEstimate). Pieces and
+ * Standards start there, Études one under it. It only sets which pieces are offered (the shelf's target and floor).
+ */
+export function placedRepStart(course: CourseId, axis: AxisStore | null | undefined, sub: PieceSub | 'standards'): number | null {
+  if (!axis || !hasKeySets(course)) return null;
+  const own = axis.placedSubs?.(course, 'repertoire')?.[sub];
+  if (typeof own === 'number') return own;
+  const others = areasOf(course).filter((a) => !a.repertoire).map((a) => axis.placedTier(course, a.id)).filter((x): x is number => x !== null).sort((a, b) => a - b);
+  const t = axis.placedTier(course, 'repertoire') ?? (others.length ? others[Math.floor((others.length - 1) / 2)] : null);
+  return t === null ? null : Math.max(0, sub === 'etudes' ? t - 1 : t);
+}
+/** The level a piece-fed sub-area leads to from its start: one above the placement while that is higher than what practice
+ *  reached, never above the hardest piece the catalogue holds (`cat`); else the caller's own next level. */
+const aimOf = (level: number | null, start: number | null, next: number | null, cat: readonly AxisExercise[]): number | null => {
+  if (next === null || !isPlacedLevel(level, start)) return next;
+  const a = Math.min(8, (start as number) + 1, ...(cat.length ? [cat.reduce((m, e) => Math.max(m, e.tier), 0)] : []));
+  return a > (level ?? -1) ? a : next;
+};
+/** A shelf row aimed so (repLadder shelfOf reads its `bar.next`); unchanged without a placement. */
+const aimed = <T extends Pick<AreaRow, 'bar' | 'round'> & { level: number | null }>(row: T, start: number | null, cat: readonly AxisExercise[]): T =>
+  isPlacedLevel(row.level, start) ? { ...row, bar: { next: aimOf(row.level, start, row.bar?.next ?? (row.level ?? -1) + 1, cat) as number, have: 0, need: 0, into: 0, missing: [] } as AreaRow['bar'] } : row;
+/** The shelf with the lowest level it still tops up with (workingLevel.ts placedFloor). */
+const floored = (shelf: Shelf | null, start: number | null): Shelf | null => {
+  const lo = placedFloor(start);
+  return shelf && lo !== undefined ? { ...shelf, floor: Math.min(lo, shelf.target) } : shelf;
+};
+
 function repertoireRow(course: CourseId, axis: AreaDef, src: ProgressSources, given?: ReturnType<typeof repAreaInputs>): AreaRow {
   const top = topOf(course);
   const now = new Date(src.now ?? Date.now()).toISOString();
@@ -1283,14 +1344,20 @@ function repertoireRow(course: CourseId, axis: AreaDef, src: ProgressSources, gi
   // the level each sub-area leads to is the shelf's (repLadder.ts shelfOf): its bar's next, else Level 1 at the start
   const atTop = (r: { level: number | null; top: number }) => r.level !== null && r.level >= r.top;
   // owner 2026-12-19: each sub-area's next need, named (the one shelf engine, read without picks)
-  const piecesNeed = atTop(piecesRow) ? null : pieceNeedOf(shelfOf(piecesRow, repExercises, all, undefined, Date.parse(now), undefined, REP_RULE, 0));
-  const repNext = piecesRow.bar?.next ?? (piecesRow.level === null ? FIRST_TARGET : piecesRow.level + 1);
+  // owner 2026-12-22: a placed learner's shelf starts from the placement (placedRepStart)
+  const pStart = placedRepStart(course, stored, 'pieces');
+  // (a track whose repertoire is tunes only holds no piece: its hardest tune bounds the start)
+  const tt = pStart !== null && !repExercises.length && track ? tunesTracks().find((x) => x.course === course && x.track === track) : undefined;
+  const cat = tt ? tunesExercises(tt, STANDARD_RECORDS, new Date(now)) : repExercises;
+  const eStart = placedRepStart(course, stored, 'etudes');
+  const piecesNeed = atTop(piecesRow) ? null : pieceNeedOf(shelfOf(aimed(piecesRow, pStart, cat), repExercises, all, undefined, Date.parse(now), undefined, REP_RULE, 0));
+  const repNext = aimOf(piecesRow.level, pStart, piecesRow.bar?.next ?? (piecesRow.level === null ? FIRST_TARGET : piecesRow.level + 1), cat) as number;
   const pieceSegs = (next: number) => repertoireBar({ level: piecesRow.level, next, passes: all, learning: inp.pieces.filter((p) => p.state.state === 'learning').map((p) => ({ key: p.key, u: p.state.bestU, tier: exTier.get(REP_PREFIX + p.key) ?? null })), condition: next === repNext && !!piecesNeed && piecesNeed.kind !== 'exercise' }).segs.filter((s) => s.kind !== 'check');
   const pieceCells = !atTop(piecesRow) && repNext <= 8 ? pieceSegs(repNext) : [];
-  const etLine = et ? etudeLine(et, top, src.now ?? Date.now()) : null;
+  const etLine = et ? etudeLine(et, top, src.now ?? Date.now(), eStart) : null;
   // the bar to the Repertoire level: the Pieces cells, and the Études cells while Études holds the level (both toward the
   // Repertoire level's next, the lower sub-area's)
-  const barNext = etCounts ? (row.bar?.next ?? (row.level ?? -1) + 1) : repNext;
+  const barNext = etCounts ? (aimOf(row.level, pStart === null || eStart === null ? null : Math.min(pStart, eStart), row.bar?.next ?? (row.level ?? -1) + 1, cat) as number) : repNext;
   const segs = etCounts && barNext <= 8 ? [...pieceSegs(barNext), ...etudeSegsAt(et!, barNext)] : pieceCells;
   const levelBar = hasKeySets(course) && segs.length && !atTop(row) && barNext <= 8 ? repertoireBarOf(row.level, barNext, segs) : undefined;
   // the row's one need line: the sub-area that holds the level (the lower one; Pieces on a tie)
@@ -1304,7 +1371,7 @@ function repertoireRow(course: CourseId, axis: AreaDef, src: ProgressSources, gi
   const subs = et ? { pieces: piecesRow.level, etudes: etLine!.level } : undefined;
   // what the session write stores: the measured piece records and the étude records (under Repertoire; Pieces skips them)
   const persistPasses = et ? mergeRepPasses(inp.measured, et.inp.passes.filter((p) => p.src !== 'teacher')) : inp.measured;
-  return { ...row, ...(levelBar ? { levelBar } : {}), need, ...(subs ? { subs } : {}), ...(pieceSubs ? { pieceSubs } : {}), def: axis, played: inp.pieces.filter((p) => p.state.bestU > 0).length + (et?.inp.pieces.filter((p) => p.state.bestU > 0).length ?? 0), passed: new Set(all.map((p) => p.exerciseId)).size + new Set(et?.all.map((p) => p.exerciseId) ?? []).size, ear: null, interim: false, persist: { rankHW: meas.core.rankHW, passes: persistPasses, ...(inp.teacher ? { shown: meas.row.level } : {}) }, waiting: 0, rep };
+  return { ...row, ...(levelBar ? { levelBar: isPlacedLevel(row.level, row.placed) ? { ...levelBar, placed: row.placed as number } : levelBar } : {}), ...(isPlacedLevel(piecesRow.level, pStart) ? { repStart: pStart as number } : {}), need, ...(subs ? { subs } : {}), ...(pieceSubs ? { pieceSubs } : {}), def: axis, played: inp.pieces.filter((p) => p.state.bestU > 0).length + (et?.inp.pieces.filter((p) => p.state.bestU > 0).length ?? 0), passed: new Set(all.map((p) => p.exerciseId)).size + new Set(et?.all.map((p) => p.exerciseId) ?? []).size, ear: null, interim: false, persist: { rankHW: meas.core.rankHW, passes: persistPasses, ...(inp.teacher ? { shown: meas.row.level } : {}) }, waiting: 0, rep };
 }
 
 /** The lower of two ready cores (null below any level): the Repertoire level needs both of its sub-areas at a level. */
@@ -1362,10 +1429,10 @@ const LEGACY_ETUDES_STORE = 'etudes';
 
 /** The Études line: level, cells toward the next level (one per étude the level asks: one, then two of contrasting kind),
  *  the need, and the études by state. */
-function etudeLine(et: ReturnType<typeof etudesCores>, top: number, now: number): { level: number | null; next: number | null; segs: AreaBar['segs']; need: PieceNeed | null; facts: { learning: number; learned: number } } {
+function etudeLine(et: ReturnType<typeof etudesCores>, top: number, now: number, start: number | null = null): { level: number | null; next: number | null; segs: AreaBar['segs']; need: PieceNeed | null; facts: { learning: number; learned: number } } {
   const level = et.area.rank;
-  const next = level !== null && level >= top ? null : (et.area.bar?.next ?? (level === null ? 0 : level + 1));
-  const rowLike = { level, bar: et.area.bar ? { ...et.area.bar } : null } as Pick<AreaRow, 'bar' | 'round'> & { level: number | null };
+  const next = aimOf(level, start, level !== null && level >= top ? null : (et.area.bar?.next ?? (level === null ? 0 : level + 1)), et.inp.exercises);
+  const rowLike = aimed({ level, bar: et.area.bar ? { ...et.area.bar } : null } as Pick<AreaRow, 'bar' | 'round'> & { level: number | null }, start, et.inp.exercises);
   const need = next === null ? null : pieceNeedOf(shelfOf(rowLike, et.inp.exercises, et.all, undefined, now, undefined, etudeRule(et.tierParts), 0));
   const segs = next !== null && next <= 8 ? etudeSegsAt(et, next) : [];
   const st = et.inp.pieces.map((p) => p.state);
@@ -1411,7 +1478,8 @@ export function pieceShelf(course: CourseId, src: ProgressSources, sub: PieceSub
     const passes = store ? tunesPasses(tt, tuneStates(tt, store.takes, { byId: standardById, level: null, counts: store.counts, now: nowD }), standardById) : [];
     const core = tunesRank(tt, { exercises, passes, rankHW: null, placedTier: null, courseTop: topOf(course) });
     if (core.rank !== null && core.rank >= topOf(course)) return null;
-    return shelfOf({ level: core.rank, bar: core.bar ? { ...core.bar } : null } as Pick<AreaRow, 'bar' | 'round'> & { level: number | null }, exercises, passes, order, now, lead, standardsRule(tt), pickLimit);
+    const start = placedRepStart(course, src.axis, 'standards');
+    return floored(shelfOf(aimed({ level: core.rank, bar: core.bar ? { ...core.bar } : null } as Pick<AreaRow, 'bar' | 'round'> & { level: number | null }, start, exercises), exercises, passes, order, now, lead, standardsRule(tt), pickLimit), start);
   }
   const r = repertoireArea(course, src);
   if (!r) return null;
@@ -1420,12 +1488,13 @@ export function pieceShelf(course: CourseId, src: ProgressSources, sub: PieceSub
     if (row.level !== null && row.level >= r.row.top) return null;
     const track: TrackId | null = hasTracks(course) ? (src.track ?? defaultTrackOf(course)!) : null;
     const repIn = (x: { src?: string; period?: string }): boolean => pieceInTrack(x, track);
-    return shelfOf(row, r.inp.exercises.filter(repIn), r.passes.filter(repIn), order, now, lead, REP_RULE, pickLimit);
+    return floored(shelfOf(row, r.inp.exercises.filter(repIn), r.passes.filter(repIn), order, now, lead, REP_RULE, pickLimit), placedRepStart(course, src.axis, 'pieces'));
   }
   const line = r.row.pieceSubs?.find((x) => x.sub === 'etudes');
   if (!line || line.next === null) return null;
   const et = etudesCores(course, src);
-  return shelfOf({ level: line.level, bar: et.area.bar ? { ...et.area.bar } : null } as Pick<AreaRow, 'bar' | 'round'> & { level: number | null }, et.inp.exercises, et.all, order, now, lead, etudeRule(et.tierParts), pickLimit);
+  const start = placedRepStart(course, src.axis, 'etudes');
+  return floored(shelfOf(aimed({ level: line.level, bar: et.area.bar ? { ...et.area.bar } : null } as Pick<AreaRow, 'bar' | 'round'> & { level: number | null }, start, et.inp.exercises), et.inp.exercises, et.all, order, now, lead, etudeRule(et.tierParts), pickLimit), start);
 }
 /** SPEC-WORKOUT-PICKER §4.3: the tunes sub-area's rule for the one shelf, its rank's own conditions and checks (no pass
  *  rule of its own); the shelf starts toward the first level. */
@@ -1437,7 +1506,7 @@ export type PieceSub = 'pieces' | 'etudes';
  *  classical track), else the row itself. */
 export function piecesRowOf(row: AreaRow): Pick<AreaRow, 'bar' | 'round'> & { level: number | null } {
   const l = row.pieceSubs?.find((x) => x.sub === 'pieces');
-  return l ? { level: l.level, bar: l.next === null ? null : ({ next: l.next, have: 0, need: 0, into: 0, missing: [] } as AreaRow['bar']) } : row;
+  return l ? { level: l.level, bar: l.next === null ? null : ({ next: l.next, have: 0, need: 0, into: 0, missing: [] } as AreaRow['bar']) } : row.repStart === undefined ? row : { level: row.level, bar: { next: row.levelBar?.next ?? Math.min(8, row.repStart + 1), have: 0, need: 0, into: 0, missing: [] } as AreaRow['bar'] };
 }
 
 /** The needs of Repertoire's piece-fed sub-areas, Pieces first (the "My pieces" block): Pieces, and Études where it is in
@@ -1551,6 +1620,9 @@ export interface CourseViewModel {
   derived: boolean;
   /** The course has no level source yet (Ear §3.6, voice before SM 2a): no course level is shown. */
   interim: boolean;
+  /** Owner 2026-12-22, the piano: the course level by the areas' working levels (the same majority rule), when it is above the
+   *  shown one: the course bar starts there, marked "placed by the test". Never stored, never a level reached. */
+  placed?: number;
   levelUps: LevelUp[];
 }
 
@@ -1570,7 +1642,8 @@ export function courseView(course: CourseId, src: ProgressSources): CourseViewMo
   const hw: CourseHW | null = interim ? null : stored ?? (counted.length ? { l: majorityLevel(counted.map((a) => a.level), undefined, topOf(course)), nLast: counted.length } : null);
   const level = courseLevel(areas, hw, { practised, gatedImprov: src.improvGated, top: topOf(course) });
   const ups = (src.levelUps?.levelUps(course) ?? []).filter((u) => !u.track || u.track === track);
-  return { course, areas, level, derived: !stored && !interim, interim, levelUps: ups };
+  const placed = hasKeySets(course) && !interim && counted.some((a) => a.placed !== null) ? majorityLevel(counted.map(areaWorking), undefined, topOf(course)) : null;
+  return { course, areas, level, derived: !stored && !interim, interim, ...(placed !== null && isPlacedLevel(level.level, placed) ? { placed } : {}), levelUps: ups };
 }
 
 /** SPEC-CHART-PLAYER §4: the piano course's Comping row as the chart player reads it (its shown level and the sticky

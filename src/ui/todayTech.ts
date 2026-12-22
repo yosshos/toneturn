@@ -12,7 +12,7 @@ import { weekOf, type LadderInst } from '../engine/drills/keyIndex';
 import { playerTier, playerTierAcc } from '../engine/drills/tiers';
 import { keyMatrix, type MatrixCell, type MatrixGroup, type MatrixView } from '../engine/drills/keyMatrix';
 import { lickPool } from '../engine/vocab';
-import { keyPreferOf, keySubGates } from './courseProgress';
+import { keyPreferOf, keySubGates, progressStores } from './courseProgress';
 import { startsTierOf } from '../engine/testPlacement';
 import { inJazz, planRecordOf, weightedFocus } from '../engine/trackRecord';
 import { courseOfInstrument } from '../engine/channelPlan';
@@ -85,11 +85,22 @@ export function* coreTierJob(inst: DrillSettings['instrument'], order: DrillSett
  * tier (the matrix, today's plan, the "new exercises" note, a take's grading) runs after that or on another view.
  */
 export const provisionalTier = (o: { planReady: boolean; hub: boolean; keyView: boolean; known: boolean }): boolean => !o.planReady && o.hub && !o.keyView && !o.known;
-/** The matrix tier: the measured tier, else past the basics by the course answers / level test (2), else 0. */
+/** The matrix tier: the measured tier or the level test's, the higher; before any measured take also the course answers. */
 export function matrixTierOf(settings: Pick<Settings, 'courseStart'>, ds: DrillSettings, items: Record<string, ItemState>, starts: Starts): number {
-  const tier = coreTier(ds.instrument, ds.keyOrder, items);
-  if (tier >= 0) return tier;
-  return priorTier(settings, ds, starts);
+  return matrixTierFrom(coreTier(ds.instrument, ds.keyOrder, items), settings, ds, starts);
+}
+/** matrixTierOf from a measured tier already read (−1: none; the drills screen and its warm-up read it in slices). Owner
+ *  2026-12-22: a measured tier never replaces a higher placement. */
+export function matrixTierFrom(measured: number, settings: Pick<Settings, 'courseStart'>, ds: Pick<DrillSettings, 'instrument'>, starts: Starts): number {
+  return measured >= 0 ? Math.max(measured, placedTierOf(ds, starts)) : priorTier(settings, ds, starts);
+}
+/** The tier the level test gives the matrix: a start past the first levels (at least T2; else the hardest tier the starts
+ *  place, startsTierOf), or Technique's placed level; 0 without a placement. */
+function placedTierOf(ds: Pick<DrillSettings, 'instrument'>, starts0: Starts): number {
+  const starts = Object.values(starts0).map((x) => x ?? 1);
+  const inst = matrixInst(ds.instrument);
+  const area = inst ? (progressStores().axis?.placedTier(courseOfInstrument(inst), 'technique') ?? 0) : 0;
+  return Math.max(starts.some((x) => x > 1) ? Math.max(2, startsTierOf(starts0)) : 0, area);
 }
 
 /** SPEC-PRACTICE-BY-SUBAREA §3.3 (B3): the piano's key-session gate per sub-area (courseProgress keySubGates, never
@@ -106,15 +117,13 @@ export function selfTier(settings: Pick<Settings, 'courseStart'>, ds: Pick<Drill
 }
 /**
  * SPEC-KEY-SESSION-2 §4.1: the starting tier before any measured take — the course self-report (selfTier) or the level
- * test (a start past the first levels: at least T2; else the hardest tier the starts place, startsTierOf), the higher.
+ * test (placedTierOf), the higher.
  * Owner 2026-12-20: the placement is not capped at 4 — it is the matrix's tier prior only; the sub-area gates read the
  * placed level of each sub-area (AreaRow.placedSubs), never this one number.
  */
 export function priorTier(settings: Pick<Settings, 'courseStart'>, ds: Pick<DrillSettings, 'instrument'>, starts0: Starts): number {
   // SPEC-LEVEL-TEST §5.2: the starts through drillStartOf (the caller's `starts`)
-  const starts = Object.values(starts0).map((x) => x ?? 1);
-  const test = starts.some((x) => x > 1) ? Math.max(2, startsTierOf(starts0)) : 0;
-  return Math.max(selfTier(settings, ds), test);
+  return Math.max(selfTier(settings, ds), placedTierOf(ds, starts0));
 }
 
 /** The key of the week for an instrument and a tab: picked once a week (by `pick`) and kept on this device. */

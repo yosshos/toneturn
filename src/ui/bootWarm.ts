@@ -17,7 +17,7 @@ import { inJazz, planRecordOf } from '../engine/trackRecord';
 import { courseOfInstrument } from '../engine/channelPlan';
 import type { CourseId } from '../engine/courses';
 import { atInstrument } from '../engine/answerMode';
-import { coreTierJob, matrixInst, matrixTierOf, pianoGatesOf, priorTier } from './todayTech';
+import { coreTierJob, matrixInst, matrixTierFrom, matrixTierOf, pianoGatesOf } from './todayTech';
 import { drillSettingsOf } from './drillSettings';
 import { reportBackgroundError, type Step } from './idleWork';
 
@@ -49,7 +49,7 @@ export function* matrixSteps(settings: Settings, items: Record<string, ItemState
   const course = courseOfInstrument(ds.instrument);
   let tier = 0;
   // (a tier job that could not read every level leaves it to matrixTierOf itself)
-  yield () => void (tier = measured === null ? matrixTierOf(settings, ds, items, starts) : measured >= 0 ? measured : priorTier(settings, ds, starts));
+  yield () => void (tier = measured === null ? matrixTierOf(settings, ds, items, starts) : matrixTierFrom(measured, settings, ds, starts));
   let licks: ReturnType<typeof lickPool> = [];
   if (mi === 'piano') {
     yield* lineLicksSteps();

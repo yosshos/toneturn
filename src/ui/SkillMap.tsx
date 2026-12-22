@@ -36,7 +36,8 @@ import { matrixGained } from './todayTech';
 import { instrumentOfCourse } from '../engine/testPlacement';
 import { useCourseView } from './courseProgress';
 import { AxisDef, AxisName, axisNameText } from './AxisName';
-import { LevelName } from './LevelName';
+import { LevelName, PlacedLevel } from './LevelName';
+import { areaWorking, isPlacedLevel } from '../engine/workingLevel';
 import { LevelText } from './LevelText';
 import { drawnOf, KeysDoneLine, KeysLeftLine, NextGapsLine, noLevelWords } from './AreaProgress';
 import { PieceNeedLine, type PieceArea } from './pieceNeed';
@@ -175,6 +176,11 @@ export function SkillMap({
           <LevelRadar view={view} areas={areas} lang={lang} onPick={pick} selected={open} labels />
           <p className="k-note sm-radar-note">
             <LevelText k="radarNote" lang={lang} />
+            {areas.some((a) => isPlacedLevel(a.level, a.placed) && a.level === null) && (
+              <span className="sm-radar-placed">
+                <i className="lv-marker hollow lb-lg-placed" aria-hidden="true" /> <LevelText k="placedLegend" lang={lang} />
+              </span>
+            )}
           </p>
         </Card>
       )}
@@ -195,7 +201,7 @@ export function SkillMap({
               {he ? (gained === 1 ? 'תרגיל חדש אחד נפתח' : `+${gained} תרגילים חדשים נפתחו`) : `+${gained} new ${gained === 1 ? 'exercise' : 'exercises'} opened`}
             </p>
           )}
-          <BarLegend lang={lang} hand={areas.some((a) => barHasHand(a.levelBar))} ahead={areas.some(barHasAhead)} closed={!!onOpenGap && areas.some((a) => !!a.levelBar && barHasClosed(a.levelBar, null, { closed: closedOf }))} unit={he ? 'בלוק = תת־תחום · משבצת = סולם, יצירה או פריט חדש · הקו: העליות שלך לאורך הסשנים' : 'block = sub-area · cell = key, piece or fresh item · the line: your rises over sessions'} />
+          <BarLegend lang={lang} hand={areas.some((a) => barHasHand(a.levelBar))} ahead={areas.some(barHasAhead)} placed={view.placed !== undefined || areas.some((a) => isPlacedLevel(a.level, a.placed))} closed={!!onOpenGap && areas.some((a) => !!a.levelBar && barHasClosed(a.levelBar, null, { closed: closedOf }))} unit={he ? 'בלוק = תת־תחום · משבצת = סולם, יצירה או פריט חדש · הקו: העליות שלך לאורך הסשנים' : 'block = sub-area · cell = key, piece or fresh item · the line: your rises over sessions'} />
         </div>
       )}
       <GroupLabel>{he ? 'תחומים' : 'Areas'}</GroupLabel>
@@ -444,7 +450,7 @@ export function AreaLine({ a, lang, onOpenGap, steps, sessions = 0, closed }: { 
         <AheadRows ahead={aheadOfRow(a)} lang={lang} />
       </span>
     );
-  const drawn = drawnOf(a.bar, a.level !== null && a.level >= a.top);
+  const drawn = isPlacedLevel(a.level, a.placed) ? null : drawnOf(a.bar, a.level !== null && a.level >= a.top);
   const st = a.level === null ? startedWords(a, lang) : null;
   const b = a.bar;
   const left = b ? Math.max(1, b.need - b.have) : 0;
@@ -458,7 +464,9 @@ export function AreaLine({ a, lang, onOpenGap, steps, sessions = 0, closed }: { 
         <b>
           <AxisName course={a.course} axis={a.area} />
         </b>
-        {a.level !== null ? (
+        {isPlacedLevel(a.level, a.placed) ? (
+          <PlacedLevel n={a.placed as number} lang={lang} />
+        ) : a.level !== null ? (
           <span className="k-pill">
             <LevelName n={a.level} lang={lang} />
           </span>
@@ -510,7 +518,7 @@ export function AreaLine({ a, lang, onOpenGap, steps, sessions = 0, closed }: { 
 export function nextToWork(view: CourseViewModel, areas: AreaRow[]): AreaRow | null {
   const played = areas.filter((a) => a.status !== 'not-started');
   const courseLv = view.interim ? null : view.level.level;
-  const lag = (a: AreaRow) => (courseLv ?? 0) - (a.level ?? -1);
+  const lag = (a: AreaRow) => (courseLv ?? 0) - (areaWorking(a) ?? -1);
   return played.length > 1 ? played.reduce((a, b) => (lag(b) > lag(a) ? b : a)) : played.length === 1 ? (areas.find((a) => a.status === 'not-started') ?? null) : null;
 }
 /** The strongest measured area (the highest radar value), or null before any level. */

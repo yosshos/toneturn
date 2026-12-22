@@ -24,7 +24,7 @@ import { type PianoSubId } from '../engine/subAreas';
 import { courseOf } from '../engine/courses';
 import { AxisName, SubName } from './AxisName';
 import { Icon } from './icons';
-import { LevelName } from './LevelName';
+import { LevelName, PlacedLevel } from './LevelName';
 import { LevelText } from './LevelText';
 import { KeyNames, latinSep } from './keyNames';
 import { AheadLegend, AheadTag } from './AheadTag';
@@ -103,7 +103,7 @@ export function BarSegs({ bar, cur, lang, closed = new Set<string>(), merge = fa
 }
 
 /** The legend: the three marks (and the session's triangle), and what a block and a cell are. */
-export function BarLegend({ lang, now = false, unit, hand = false, ahead = false, closed = false }: { lang: Lang; now?: boolean; unit?: ReactNode; /** Some cell misses one hand only (per-hand tracking). */ hand?: boolean; /** Some sub-area is not required yet (AheadRows). */ ahead?: boolean; /** A gap's step is closed by its Harmony step (the lock). */ closed?: boolean }) {
+export function BarLegend({ lang, now = false, unit, hand = false, ahead = false, closed = false, placed = false }: { lang: Lang; /** Some area's level is the test's placement (PlacedLevel's hollow mark). */ placed?: boolean; now?: boolean; unit?: ReactNode; /** Some cell misses one hand only (per-hand tracking). */ hand?: boolean; /** Some sub-area is not required yet (AheadRows). */ ahead?: boolean; /** A gap's step is closed by its Harmony step (the lock). */ closed?: boolean }) {
   const he = lang === 'he';
   return (
     <div className="lb-lg" data-lb-legend="1">
@@ -129,6 +129,12 @@ export function BarLegend({ lang, now = false, unit, hand = false, ahead = false
         <span>
           <i className="lb-tri" />
           {he ? 'נסגר בסשן הזה' : 'closed this session'}
+        </span>
+      )}
+      {placed && (
+        <span data-lb-legend-placed="1">
+          <i className="lv-marker hollow lb-lg-placed" aria-hidden="true" />
+          <LevelText k="placedLegend" lang={lang} />
         </span>
       )}
       {ahead && <AheadLegend lang={lang} />}
@@ -300,7 +306,12 @@ export function BarHead({ course, bar, lang, end }: { course: CourseId; bar: Are
         <AxisName course={course} axis={bar.area} />
       </span>
       <span className="lb-lvl">
-        {bar.level !== null && (
+        {bar.placed !== undefined ? (
+          <>
+            <PlacedLevel n={bar.placed} lang={lang} />
+            {' · '}
+          </>
+        ) : bar.level !== null && (
           <>
             <LevelName n={bar.level} lang={lang} />
             {' · '}
@@ -349,7 +360,7 @@ export function AreaBarCard({ row, lang, cur, since, open, pieceName, gap = true
       <BarSegs bar={bar} cur={cur} lang={lang} closed={closed} labels={bar.segs.length > 1 || bar.segs[0]?.kind !== 'pieces'} onCheck={onCheck} />
       {gap && <GapLine bar={bar} cur={cur} lang={lang} open={open} pieceName={pieceName} />}
       <AheadRows ahead={bar.ahead} lang={lang} />
-      {legend && <BarLegend lang={lang} now={closed.size > 0} unit={unit} hand={barHasHand(bar)} ahead={barHasAhead(row)} closed={gap && barHasClosed(bar, cur, open)} />}
+      {legend && <BarLegend lang={lang} now={closed.size > 0} unit={unit} hand={barHasHand(bar)} placed={bar.placed !== undefined} ahead={barHasAhead(row)} closed={gap && barHasClosed(bar, cur, open)} />}
       {below}
     </section>
   );
@@ -392,10 +403,11 @@ export function CourseBarCard({ view, lang, legend = true, gap = true }: { view:
   // with no course level yet the bar leads to the first one (courseBarOf's fallback: Level 1)
   const next = cb?.next ?? (lv ?? 0) + 1;
   const areas = courseBar(view.areas, next - 1);
+  const w = view.placed ?? lv ?? -1;
   if (!areas.length || view.interim) return null;
   const need = cb?.need ?? 0;
   const there = areas.filter((a) => a.there).length;
-  const closest = areas.filter((a) => !a.there && (a.level ?? -1) >= next - 1).slice(0, 2);
+  const closest = areas.filter((a) => !a.there && (a.level ?? -1) >= w).slice(0, 2);
   const c = courseOf(view.course);
   return (
     <section className="lb-card lb-course-card" data-course-bar={areas.length} data-lb-next={next}>
@@ -404,7 +416,12 @@ export function CourseBarCard({ view, lang, legend = true, gap = true }: { view:
           <LevelText k="courseKicker" lang={lang} vars={{ course: c.short[lg(lang)] }} />
         </span>
         <span className="lb-lvl">
-          {lv !== null && (
+          {view.placed !== undefined ? (
+            <>
+              <PlacedLevel n={view.placed} lang={lang} />
+              {' · '}
+            </>
+          ) : lv !== null && (
             <>
               <LevelName n={lv} lang={lang} />
               {' · '}
@@ -489,7 +506,7 @@ export function ByAreaRows({ rows, lang, since, defaultOpen = false }: { rows: r
               </div>
             );
           })}
-          <BarLegend lang={lang} now={anyNow} hand={list.some((r) => barHasHand(r.levelBar))} unit={he ? 'רצף מלא = סולמות מוכנים, כל משבצת ריקה = סולם אחד' : 'solid run = keys ready, each open cell = one key'} />
+          <BarLegend lang={lang} now={anyNow} hand={list.some((r) => barHasHand(r.levelBar))} placed={list.some((r) => r.levelBar!.placed !== undefined)} unit={he ? 'רצף מלא = סולמות מוכנים, כל משבצת ריקה = סולם אחד' : 'solid run = keys ready, each open cell = one key'} />
         </div>
       )}
     </div>

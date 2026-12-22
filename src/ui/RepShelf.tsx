@@ -8,6 +8,7 @@ import { TitleText } from './BidiText';
 import { libraryItem, libraryIdOf } from '../content/classicalLibrary';
 import { posInLevel } from '../engine/library/levelStep';
 import { COURSE_IDS, type CourseId } from '../engine/courses';
+import { isPlacedLevel } from '../engine/workingLevel';
 import { pieceShelf, piecesRowOf, repertoireArea, standardsLevel, type PieceSub } from '../engine/progressView';
 import { tunesTracks } from '../engine/tunes/tunesTrack';
 import { tunePassId, tuneStates } from '../engine/tunes/rank';
@@ -138,6 +139,8 @@ export type RepSlot = 'done' | 'progress' | 'missing';
 export interface RepSubRow {
   sub: PieceSub | 'standards';
   level: number | null;
+  /** The level a placement gives Repertoire itself, when above `level` (shown hollow, never a level reached). */
+  placed?: number;
   shelf: Shelf | null;
   slots: RepSlot[];
   /** The pieces behind the green slots, by short name. */
@@ -222,14 +225,17 @@ export function todayRepNeed(course: CourseId, pieces: readonly StoredPiece[], n
  * then each sub-area (Classical: Pieces and Études; Jazz: Standards) with its level and its shelf (the one need engine,
  * progressView `pieceShelf`, picks in the library's order). Null for a course without a piece source.
  */
-export function repTabLevels(course: CourseId, pieces: readonly StoredPiece[], track: TrackId | null, now = Date.now()): { level: number | null; subs: RepSubRow[] } | null {
+export function repTabLevels(course: CourseId, pieces: readonly StoredPiece[], track: TrackId | null, now = Date.now()): { level: number | null; placed?: number; subs: RepSubRow[] } | null {
   const src = { ...progressStores(), pieces, now, ...(track ? { track } : {}) };
   const a = repertoireArea(course, src);
   if (!a) return null;
   const { learning, order } = libraryOrderOf(pieces);
+  // owner 2026-12-22: Repertoire's own placement where a record holds one (the level test probes no piece: then only the
+  // shelves start from the placement, progressView placedRepStart, and no level is claimed)
+  const placedAt = (level: number | null): { placed?: number } => (isPlacedLevel(level, a.row.placed) ? { placed: a.row.placed as number } : {});
   const row = (sub: PieceSub | 'standards', level: number | null, holds = true): RepSubRow => {
     const shelf = pieceShelf(course, src, sub, order, learning);
-    return { sub, level, shelf, slots: slotsOf(shelf, learning), counted: countedOf(shelf, pieces), holds };
+    return { sub, level, ...placedAt(level), shelf, slots: slotsOf(shelf, learning), counted: countedOf(shelf, pieces), holds };
   };
   // owner 2026-12-20: the Jazz tab's Repertoire is standards only — one row, Standards, and the level is the standards' level;
   // a standard under way (takes, no count yet) is its accent slot
@@ -238,10 +244,10 @@ export function repTabLevels(course: CourseId, pieces: readonly StoredPiece[], t
     const lv = standardsLevel(src, tt);
     const going = new Set(tt ? standardsMine(course, src.now).filter((r) => !r.learned).map((r) => tunePassId(tt, r.id.slice(4))) : []);
     const shelf = pieceShelf(course, src, 'standards', order, going);
-    return { level: lv, subs: [{ sub: 'standards', level: lv, shelf, slots: slotsOf(shelf, going), counted: countedOf(shelf, pieces), holds: true }] };
+    return { level: lv, ...placedAt(lv), subs: [{ sub: 'standards', level: lv, ...placedAt(lv), shelf, slots: slotsOf(shelf, going), counted: countedOf(shelf, pieces), holds: true }] };
   }
   const et = a.row.pieceSubs?.find((l) => l.sub === 'etudes');
-  return { level: a.row.level, subs: [row('pieces', piecesRowOf(a.row).level), ...(et ? [row('etudes', et.level, et.counts)] : [])] };
+  return { level: a.row.level, ...placedAt(a.row.level), subs: [row('pieces', piecesRowOf(a.row).level), ...(et ? [row('etudes', et.level, et.counts)] : [])] };
 }
 
 const jazzTunes = (course: CourseId) => tunesTracks().find((t) => t.course === course && t.track === 'jazz') ?? null;

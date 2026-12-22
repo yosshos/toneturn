@@ -352,7 +352,7 @@ import { keyMatrix, matrixShapeSteps, matrixSummary, type MatrixCell, type Matri
 import { planFamily, rungMinutes, weekKeyFromMatrix, whyCounts, type PlanCell } from '../engine/drills/todayPlan';
 import { learnerAt, startBpm } from '../engine/tempo/firstTempo';
 import { floorBpm, missBars, missBpm, missGrade, missGradeLine, nextMissRun, retryStep, slowerBpm, slowerOffer, type MissGrade, type MissRun, type RetryRun } from '../engine/tempo/step';
-import { coreTier, coreTierJob, dayKeyIfKept, provisionalTier, improvRootOf, keptWeekKey, matrixInst, pianoGatesOf, priorTier, selfTier, noteMatrixSeen, readMatrixView, saveMatrixView, setPlanAt, todayTech, type TodayTech } from './todayTech';
+import { coreTier, coreTierJob, dayKeyIfKept, provisionalTier, improvRootOf, keptWeekKey, matrixInst, pianoGatesOf, matrixTierFrom, selfTier, noteMatrixSeen, readMatrixView, saveMatrixView, setPlanAt, todayTech, type TodayTech } from './todayTech';
 import { coolingDown, heatLevel, itemStatus, withCeiling, type ItemStatus } from '../engine/drills/itemStatus';
 import { keySessionLadder, subDrill, takePlay } from '../engine/drills/stages';
 import { withKeyLead, withKeyRound } from '../engine/practice/keyRound';
@@ -364,7 +364,7 @@ import { KS_MINUTES, ksPlan, stageView, startLine } from '../engine/drills/keyCo
 import { RUN_LINES, UNIT } from '../engine/drills/coachPhrases';
 import { setCoachQuiet } from './coachQuiet';
 import { StageStrip } from './StageStrip';
-import { keySession, narrowKeyIndex, pickWeekKey, type KeyIndex } from '../engine/drills/keyIndex';
+import { keySession, narrowKeyIndex, pickWeekKey, type KeyIndex, placedHidden } from '../engine/drills/keyIndex';
 import { ensureKeyIndex, keyIndexKey, keyIndexState, subscribeKeyIndex } from './keyIndexStore';
 import { keysInOrder } from '../engine/drills/generate';
 import { levelTempoOf } from '../engine/drills/levelTempo';
@@ -1095,11 +1095,13 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
   const keysAdvanced = coachBackground(settings, ds, 'scales', -1, starts).skilled || Object.values(starts).some((x) => (x ?? 1) > 1);
   // SPEC-DAILY-WORKOUT: the key × exercise matrix (piano; phase 7: guitar and bass too), its summary and the projection at the player's minutes a day
   // SPEC-KEY-SESSION-2 §4.1: unmeasured — the self-report / level test (new T0, a bit T2, well T4)
-  const matrixTier = techTier >= 0 ? techTier : priorTier(settings, ds, starts);
+  const matrixTier = matrixTierFrom(techTier, settings, ds, starts);
   // Owner 2026-12-06 (L-153: a ±35 ms take at ♩88 with every head green failed as "Not yet"): before any measured tier the
   // takes are graded by the starting tier (the course answers / level test, else T0) — never by the tempo band's limits,
   // which held a beginner to tighter timing than the top tier's (30 ms SD and 5 % IOI spread at any slow tempo).
-  useEffect(() => setGradeTier(matrixTier), [matrixTier]);
+  // (never by a placement above a measured tier: the grading rule reads the measured tier once there is one, as before)
+  const gradeTier = techTier >= 0 ? techTier : matrixTier;
+  useEffect(() => setGradeTier(gradeTier), [gradeTier]);
   // Phase 2: the hub's "part of today's workout" shows today's cells too — built a moment after the hub paints (planReady)
   // the matrix's options (block G (phase 4): the lick pool's licks are rungs of every key, piano)
   const matrixMi = matrixInst(ds.instrument);
@@ -1127,7 +1129,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
       let at = 0;
       if (matrixMi === 'piano') yield* lineLicksSteps();
       yield () => void (opts = matrixOptsOf());
-      yield () => void (at = tier >= 0 ? tier : priorTier(settings, ds, starts));
+      yield () => void (at = matrixTierFrom(tier, settings, ds, starts));
       if (opts) yield* matrixShapeSteps(familiesOf(matrixMi!), at, opts);
     }
     const job = runSliced(steps(), () => setPlanReady(true), { sliceMs: 16 });
@@ -1615,7 +1617,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
     return (
       <main className="drills-screen" data-drills="keypage">
         {head(keyHeadTitle(view.root, kGroup, lang), () => (view.from ? setView(view.from) : opened ? onBack() : setView({ k: 'hub' })))}
-        <KeyPage gained={gainedCells} onRung={(id) => setView({ k: 'keypage', root: view.root, rung: { id, wayIn: view.rung?.wayIn === 'today' ? 'today' : 'practice' }, ...(view.from ? { from: view.from } : {}) })} rung={view.rung ? { id: view.rung.id, wayIn: view.rung.wayIn, where: whereOf?.(view.rung.id) ?? null, onWhere } : undefined} tracks={planRecordOf(settings, courseOfInstrument(ds.instrument))} jazz={inJazz(settings, courseOfInstrument(ds.instrument))} today={todayMarks ? { n: todayMarks.byKey.get(`${kGroup}-${view.root}`) ?? 0, ids: todayMarks.ids } : undefined} matrix={keyMatrixSum} idx={keyIdx} loading={<KeysLoading lang={lang} k={keyIdxKey} />} root={view.root} group={kGroup} items={items} lang={lang} ds={ds} onGroup={setKGroup} advanced={keysAdvanced} onOpenKey={(root, g) => (setKGroup(g), setView({ k: 'keypage', root }))} tier={techTier} prior={priorTier(settings, ds, starts)} gatePrior={selfTier(settings, ds)} onCoach={(f, g) => gateRound('by-key', hasCoachRun(`key:${inst}:${g}:${view.root}`), () => setView({ k: 'run', queue: [], i: 0, from: view, coach: f, ladder: true, rk: `key:${inst}:${g}:${view.root}` }), { keyName: keyPageTitle(view.root, g, lang) })} resumable={(g) => hasCoachRun(`key:${inst}:${g}:${view.root}`)} onRun={(q) => setView({ k: 'run', queue: q, i: 0, from: view })} licks={lickPool(items, settings.lickBook)} onImproviseLick={onImproviseLick} onPractise={onPractiseThis} practiseMin={practiseMin} />
+        <KeyPage gained={gainedCells} onRung={(id) => setView({ k: 'keypage', root: view.root, rung: { id, wayIn: view.rung?.wayIn === 'today' ? 'today' : 'practice' }, ...(view.from ? { from: view.from } : {}) })} rung={view.rung ? { id: view.rung.id, wayIn: view.rung.wayIn, where: whereOf?.(view.rung.id) ?? null, onWhere } : undefined} tracks={planRecordOf(settings, courseOfInstrument(ds.instrument))} jazz={inJazz(settings, courseOfInstrument(ds.instrument))} today={todayMarks ? { n: todayMarks.byKey.get(`${kGroup}-${view.root}`) ?? 0, ids: todayMarks.ids } : undefined} matrix={keyMatrixSum} idx={keyIdx} loading={<KeysLoading lang={lang} k={keyIdxKey} />} root={view.root} group={kGroup} items={items} lang={lang} ds={ds} onGroup={setKGroup} advanced={keysAdvanced} onOpenKey={(root, g) => (setKGroup(g), setView({ k: 'keypage', root }))} tier={techTier >= 0 ? matrixTier : techTier} prior={matrixTier} gatePrior={selfTier(settings, ds)} onCoach={(f, g) => gateRound('by-key', hasCoachRun(`key:${inst}:${g}:${view.root}`), () => setView({ k: 'run', queue: [], i: 0, from: view, coach: f, ladder: true, rk: `key:${inst}:${g}:${view.root}` }), { keyName: keyPageTitle(view.root, g, lang) })} resumable={(g) => hasCoachRun(`key:${inst}:${g}:${view.root}`)} onRun={(q) => setView({ k: 'run', queue: q, i: 0, from: view })} licks={lickPool(items, settings.lickBook)} onImproviseLick={onImproviseLick} onPractise={onPractiseThis} practiseMin={practiseMin} />
       </main>
     );
   if (view.k === 'family')
@@ -2884,7 +2886,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   const withDraw = (base: Drill): Drill => {
     if (!base || base.spec.vary !== undefined || !hasDrawTable(base.spec)) return base;
     const k = `${base.itemId}|${take}`;
-    if (vyFreeze.current?.k !== k) vyFreeze.current = { k, vary: drawVary(base.spec, (local.current[base.itemId] ?? items[base.itemId])?.vyN ?? 0, linkOpenSides(base.spec, { ...items, ...local.current })) };
+    if (vyFreeze.current?.k !== k) vyFreeze.current = { k, vary: drawVary(base.spec, (local.current[base.itemId] ?? items[base.itemId])?.vyN ?? 0, linkOpenSides(base.spec, { ...items, ...local.current }, placedHidden(items))) };
     const v = vyFreeze.current.vary;
     if (!v) return base;
     if (vyDrill.current?.base === base && vyDrill.current.vary === v) return vyDrill.current.d;
@@ -3504,7 +3506,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       const vyN = (local.current[base.itemId] ?? items[base.itemId])?.vyN ?? 0;
       if (aheadDraw.current?.id === base.itemId && aheadDraw.current.vyN === vyN) d = aheadDraw.current.d;
       else {
-        d = withVary(base, drawVary(base.spec, vyN, linkOpenSides(base.spec, { ...items, ...local.current })));
+        d = withVary(base, drawVary(base.spec, vyN, linkOpenSides(base.spec, { ...items, ...local.current }, placedHidden(items))));
         aheadDraw.current = { id: base.itemId, vyN, d };
       }
     }

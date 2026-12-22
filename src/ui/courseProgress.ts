@@ -17,6 +17,7 @@ import { subGatesFrom, type SubGates } from '../engine/practice/subGate';
 import { knownLevelsOf, registerKnownLevels, type KnownLevels } from '../engine/knownLevels';
 import { keySuggestRank } from '../engine/practice/keyRound';
 import type { KeysLeft } from '../engine/practice/keyState';
+import { areaWorking, subWorking, workingLevel, type WorkingRow } from '../engine/workingLevel';
 import { SUB_AREAS, SUB_SCOPE, type PianoAreaId, type PianoSubId } from '../engine/subAreas';
 
 export interface ProgressStores {
@@ -59,8 +60,9 @@ export function sourcesOf(progress: Pick<Progress, 'drillItems' | 'vocal'>, impr
 /** The improvisation area's row of a course (owner Q2 2026-12-13: what the studio level and the need signal read, in
  *  place of the retired per-level best scores); undefined where the course has none or it cannot be derived. */
 /** Owner 2026-12-20: the level the Improvisation studio works from — its sub-area's own (Lines: the studio plays lines over
- *  changes), the area's only where Lines has no level yet. A strong Lines sub-area is not held to the area's minimum. */
-export const studioSubLevel = (row: Pick<import('../engine/progressView').AreaRow, 'level' | 'subs'> | undefined): number | null => (row?.subs?.lines ?? row?.level ?? null);
+ *  changes), the area's only where Lines has no level yet. A strong Lines sub-area is not held to the area's minimum. Both
+ *  are the WORKING level (engine/workingLevel.ts: practice or placement, the higher). */
+export const studioSubLevel = (row: WorkingRow | undefined): number | null => subWorking(row, 'lines') ?? areaWorking(row);
 
 /** The learner's own practice levels of a course: per sub-area (the area rows' `subs`: practice passes only, never a placement)
  *  and per area (the area level). The level test reads them (levelTest/run.ts TestCtx.practice, the start's known level). */
@@ -81,11 +83,12 @@ export function improvAreaOf(course: CourseId, progress: Pick<Progress, 'drillIt
   }
 }
 
-/** The course's current Reading tier: the Sight-reading row's level (progressView `readingArea`, the registered stores);
- *  null = not measured yet. The daily sight dose reads at this tier and one above (SPEC-REPERTOIRE-READING §4.3). */
+/** The course's current Reading tier: the Sight-reading row's WORKING level (its own level or the placement, the higher;
+ *  progressView `readingArea`, the registered stores); null = not measured and not placed yet. The daily sight dose reads at this tier and one above (SPEC-REPERTOIRE-READING §4.3). */
 export function readingTierOf(course: CourseId, items: Progress['drillItems'], now?: number): number | null {
   try {
-    return readingArea(course, { ...STORES, items: items ?? {}, ...(now !== undefined ? { now } : {}) })?.level ?? null;
+    const row = readingArea(course, { ...STORES, items: items ?? {}, ...(now !== undefined ? { now } : {}) });
+    return workingLevel(row?.level, subWorking(row, 'reading') ?? row?.placed);
   } catch {
     return null;
   }
@@ -145,8 +148,8 @@ export function courseLevelsPayloadOf(courses: CourseId[], progress: Pick<Progre
   return courseLevelsPayload(rows);
 }
 
-/** SPEC-PRACTICE-BY-SUBAREA §3.3 (B3): the piano key session's gate per sub-area: the learner's own level in it (practice, or the
- *  level the test placed it at, `placedSubs`), else one under its area's level, never under the self-report floor `placed`.
+/** SPEC-PRACTICE-BY-SUBAREA §3.3 (B3): the piano key session's gate per sub-area: the learner's WORKING level in it (practice, or
+ *  the level the test placed it at, the higher: engine/workingLevel.ts), else one under its area's level, never under the self-report floor `placed`.
  *  Owner 2026-12-20: a sub-area above its area keeps its own level. Memoised on the items and the registered stores (the
  *  key session, the matrix and the key page read the same gates). Null when the course view cannot be built. */
 /** A course view is being built (keySubGates): the known-levels provider never starts a second one inside it. */
@@ -168,13 +171,15 @@ export function keySubGates(items: Progress['drillItems'], placed?: number | nul
     const sub = new Map<PianoSubId, number | null>();
     const area = new Map<string, number | null>();
     const placedSub = new Map<PianoSubId, number>();
+    const placedRest = new Map<PianoSubId, number>();
     for (const r of v.areas) {
       area.set(r.def.id, r.level);
       if (r.keys) lefts.push(r.keys.left);
       for (const [k, x] of Object.entries(r.subs ?? {})) sub.set(k as PianoSubId, x ?? null);
       for (const [k, x] of Object.entries(r.placedSubs ?? {})) placedSub.set(k as PianoSubId, x as number);
+      for (const [k, x] of Object.entries(r.placedRest ?? {})) placedRest.set(k as PianoSubId, x as number);
     }
-    g = subGatesFrom({ subLevel: (s) => sub.get(s), areaLevel: (a: PianoAreaId) => area.get(a), placedSub: (s) => placedSub.get(s), placed: p });
+    g = subGatesFrom({ subLevel: (s) => sub.get(s), areaLevel: (a: PianoAreaId) => area.get(a), placedSub: (s) => placedSub.get(s), placedRest: (s) => placedRest.get(s), placed: p });
     // SPEC-TRACKS §3, §5: a second track's V sub-areas open at that track's own level
     for (const t of (STORES.tracks ?? []).filter((x) => x !== (STORES.track ?? 'jazz'))) {
       const vt = courseView('keys', { ...sourcesOf({ drillItems: items, vocal: undefined }), track: t, ...(now !== undefined ? { now } : {}) });
@@ -184,7 +189,7 @@ export function keySubGates(items: Progress['drillItems'], placed?: number | nul
         areaT.set(r.def.id, r.level);
         for (const [k, x] of Object.entries(r.subs ?? {})) subT.set(k as PianoSubId, x ?? null);
       }
-      const gt = subGatesFrom({ subLevel: (s) => subT.get(s), areaLevel: (a: PianoAreaId) => areaT.get(a), placedSub: (s) => placedSub.get(s), placed: p });
+      const gt = subGatesFrom({ subLevel: (s) => subT.get(s), areaLevel: (a: PianoAreaId) => areaT.get(a), placedSub: (s) => placedSub.get(s), placedRest: (s) => placedRest.get(s), placed: p });
       g.byTrack = { ...(g.byTrack ?? {}), [t]: Object.fromEntries(SUB_AREAS.filter((s) => SUB_SCOPE[s.id].kind === 'V').map((s) => [s.id, gt[s.id]])) };
     }
   } catch {

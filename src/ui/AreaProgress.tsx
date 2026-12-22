@@ -6,7 +6,8 @@
 import { useMemo, type ReactNode } from 'react';
 import type { CourseId } from '../engine/courses';
 import { courseOf } from '../engine/courses';
-import { barView, BAR_DRAW_MAX, isShownArea } from '../engine/progressModel';
+import { barView, BAR_DRAW_MAX, isShownArea, majorityNeed } from '../engine/progressModel';
+import { isPlacedLevel } from '../engine/workingLevel';
 import { levelHint, lw, roundBackOf, HINT_TIP, type Lang } from '../engine/levelLabel';
 import type { AreaKeys, AreaRow, CourseViewModel } from '../engine/progressView';
 import { keyLabel, type KeyRef } from '../engine/practice/keySets';
@@ -49,7 +50,7 @@ function stateLine(r: AreaRow, lang: Lang): ReactNode {
   if (r.ear) {
     if (r.ear.state === 'ready' && r.ear.readyTier !== null) return <LevelText k="earReady" lang={lang} vars={{ n: r.ear.readyTier }} />;
     if (r.level === null && r.placed !== null) return <LevelText k="placedEar" lang={lang} vars={{ n: r.placed }} />;
-  } else if (r.level === null && r.placed !== null) return <LevelText k="placedPlay" lang={lang} vars={{ n: r.placed }} />;
+  } else if (isPlacedLevel(r.level, r.placed)) return <LevelText k="placedPlay" lang={lang} vars={{ n: r.placed as number }} />;
   // SPEC-AREA-MEASURE §2.4: a ready tier waiting for its round names the check, never "1 exercise"
   if (r.round) return r.round.retryIn ? <LevelText k={roundBackOf(r.round.tier, r.round.retryIn).key} lang={lang} vars={roundBackOf(r.round.tier, r.round.retryIn).vars} /> : <LevelText k="roundReady" lang={lang} vars={{ n: r.round.tier }} />;
   if (r.status === 'material-top' && r.level !== null) return <LevelText k="materialTop" lang={lang} vars={{ n: r.level }} />;
@@ -251,7 +252,8 @@ export function SlotBar({ slots, label }: { slots: readonly ('done' | 'progress'
 /** One area: AxisName, LevelName and hint, the bar, "Next: Level n · k exercises" / "2 of 3 exercises"; tap for more. */
 export function AreaLevelRow({ r, lang }: { r: AreaRow; lang: Lang }) {
   const he = lang === 'he';
-  const drawn = drawnOf(r.bar, r.level !== null && r.level >= r.top);
+  // (the rank's own bar leads to the level after the reached one: under a placement it would point down)
+  const drawn = isPlacedLevel(r.level, r.placed) ? null : drawnOf(r.bar, r.level !== null && r.level >= r.top);
   const st = stateLine(r, lang);
   const left = r.bar ? Math.max(1, r.bar.need - r.bar.have) : 0;
   const keyBar = !!r.bar?.missing.includes('key') && !!r.keys?.left.left;
@@ -354,6 +356,12 @@ export function AreaProgressCard({ view, lang }: { view: CourseViewModel; lang: 
 export function courseBarOf(view: CourseViewModel): { next: number; have: number; need: number } | null {
   if (view.interim) return null;
   const lv = view.level;
+  // a placed course works toward the level after its placement (owner 2026-12-22); only levels reached by practice count
+  if (view.placed !== undefined && view.placed < 8) {
+    const next = view.placed + 1;
+    const counted = view.areas.filter((a) => a.counted && a.status !== 'not-measured' && a.status !== 'opens-later' && a.status !== 'placed-only');
+    return { next, have: counted.filter((a) => (a.level ?? -1) >= next).length, need: majorityNeed(counted.length) };
+  }
   if (lv.level !== null) return lv.bar;
   if (lv.fallback !== 'first-steps' || !lv.bar) return null;
   const counted = view.areas.filter((a) => a.counted && a.status !== 'not-measured' && a.status !== 'opens-later' && a.status !== 'placed-only');

@@ -41,6 +41,7 @@ import type { FamilyDef } from '../../src/engine/drills/generate';
 import { keySessionLadder, subDrill, targetNps } from '../../src/engine/drills/stages';
 import { isRaise, ksTargetNps, stageView, THIN_TAKES } from '../../src/engine/drills/keyCoach';
 import { returnBpm, VISIT_EXTRA, VISIT_TAKES } from '../../src/engine/drills/spiral';
+import { subGatesFrom } from '../../src/engine/practice/subGate';
 import { applyDrillTake } from '../../src/engine/drills/exerciseGroup';
 import { drillDecision, type LoopState } from '../../src/engine/practice/loop';
 /** SPEC-PRACTICE-LOOP P6: the loop states the drills' takes were labelled with, over the whole sweep. */
@@ -179,7 +180,7 @@ function cellsOf(items: Record<string, ItemState>, keys: string[], day: string):
  *  then Back to the key session — resumed where it stopped (Drills.tsx: the saved run), all in one session. */
 export type CoachMod = 'key' | 'topic' | 'workout' | 'jump';
 /** The runs of one session of a coach module: the family and its background, as the screen builds them. */
-function runsOf(mod: CoachMod, items: Record<string, ItemState>, day: string, now: number, o: { tier?: number; root?: number; fam?: string; minutes?: number }): { fam: FamilyDef; bg: CoachBackground; minutes: number; tag?: string; resume?: boolean }[] {
+function runsOf(mod: CoachMod, items: Record<string, ItemState>, day: string, now: number, o: { tier?: number; placed?: boolean; root?: number; fam?: string; minutes?: number }): { fam: FamilyDef; bg: CoachBackground; minutes: number; tag?: string; resume?: boolean }[] {
   if (mod === 'jump') {
     const [k] = runsOf('key', items, day, now, { ...o, minutes: 18 });
     if (!k) return [];
@@ -188,7 +189,9 @@ function runsOf(mod: CoachMod, items: Record<string, ItemState>, day: string, no
     return [{ ...k, minutes: 6, tag: 'key' }, { fam, bg: { skilled: true, gate: 'piano', spiral: true, startKey: o.root ?? 0 }, minutes: 6, tag: 'topic' }, { ...k, minutes: 6, tag: 'key', resume: true }];
   }
   if (mod === 'key') {
-    const fam = keySessionLadder(P, o.root ?? 0, 'major', o.tier ?? 1, items, { instrument: 'piano', now }) as FamilyDef;
+    // owner 2026-12-22: `placed` = a learner the level test placed at the tier (the gates' placement floor on)
+    const gates = o.placed ? subGatesFrom({ subLevel: () => null, areaLevel: () => null, placedSub: () => o.tier }) : undefined;
+    const fam = keySessionLadder(P, o.root ?? 0, 'major', o.tier ?? 1, items, { instrument: 'piano', now, ...(gates ? { gates } : {}) }) as FamilyDef;
     // Drills.tsx coachBg for a key session (view.ladder): noProbe, skilled, the daily minutes
     return fam ? [{ fam, bg: { skilled: (o.tier ?? 1) >= 2, noProbe: true, minutes: o.minutes ?? 20 }, minutes: o.minutes ?? 20 }] : [];
   }
@@ -224,7 +227,7 @@ export interface CoachOut {
 }
 
 /** One learner through a coach module, session by session, as the screen drives it. */
-export function runCoach(mod: CoachMod, profile: Profile, seed: number, o: { sessions: number; tier?: number; root?: number; fam?: string; minutes?: number; items?: Record<string, ItemState>; verdicts?: V[]; t0?: number; /** §3.7: the learner's own tempo, marks off the coach's ask (Drills.tsx withOwn → coachOwnTake). */ own?: number }): CoachOut {
+export function runCoach(mod: CoachMod, profile: Profile, seed: number, o: { sessions: number; tier?: number; placed?: boolean; root?: number; fam?: string; minutes?: number; items?: Record<string, ItemState>; verdicts?: V[]; t0?: number; /** §3.7: the learner's own tempo, marks off the coach's ask (Drills.tsx withOwn → coachOwnTake). */ own?: number }): CoachOut {
   // each run is its own learner: the shared challenge memory (β, the cross-module gap, the log) starts empty
   chalMemSet(null);
   const L = learner(profile, seed);
@@ -375,7 +378,10 @@ export function check(rows: Row[], mod: string, profile: Profile): Violation[] {
       if (named.length && nx && !r.end && nx.shown !== null && !named.includes(nx.shown)) bad('I5', nx, `the line "${r.line}" after ${r.item} ♩${r.shown}, the next take ${nx.item} at ♩${nx.shown}`);
       // I1: the strip's target for the stage just played clean never rises before it is reached; stages passed never fall
       if (r.v === 'clean' && nx && nx.s === r.s) {
-        if (r.stage && nx.stage === r.stage && !otherHand(r.item, nx.item) && r.target !== undefined && nx.target !== undefined && nx.target > r.target + 1e-6 && r.nps < r.target - 1e-6) bad('I1', nx, `stage ${r.stage}: target ${r.target.toFixed(2)} → ${nx.target.toFixed(2)} nps after a clean take at ${r.nps.toFixed(2)}`);
+        // (another item of the rung keeps the goal on screen: the same ♩ over another count of notes a beat — one chord every 3
+        // beats, then one a beat: Borrowing in drop 2, Level 7, 2026-12-22)
+        const sameMark = r.item !== nx.item && !!r.shown && !!nx.shown && r.nps > 0 && nx.nps > 0 && r.target !== undefined && nx.target !== undefined && (nx.target * nx.shown) / nx.nps <= (r.target * r.shown) / r.nps + 1;
+        if (r.stage && nx.stage === r.stage && !sameMark && !otherHand(r.item, nx.item) && r.target !== undefined && nx.target !== undefined && nx.target > r.target + 1e-6 && r.nps < r.target - 1e-6) bad('I1', nx, `stage ${r.stage}: target ${r.target.toFixed(2)} → ${nx.target.toFixed(2)} nps after a clean take at ${r.nps.toFixed(2)}`);
         // (the strip is the rung's title and its stage codes: thirds and triads both read B-1 … B-6, so a move from the thirds'
         // speed stage to the triads' first stages is a new strip, not stages lost — seen once the piano speeds moved, 2026-12-12)
         if (r.done !== undefined && nx.done !== undefined && nx.done < r.done && nx.strip === r.strip) bad('I1', nx, `stages passed ${r.done} → ${nx.done} after a clean take`);
@@ -506,9 +512,13 @@ const SEED = 20261210;
 SUITES.push(() =>
   (process.env.NOSTALL_LIB ? describe.skip : describe)('the Drills never stall (principle sweep over every drill module)', () => {
   const all: Violation[] = [];
-  const COACH: { mod: CoachMod; label: string; o: { sessions: number; tier?: number; fam?: string; minutes?: number; root?: number } }[] = [
+  const COACH: { mod: CoachMod; label: string; o: { sessions: number; tier?: number; placed?: boolean; fam?: string; minutes?: number; root?: number } }[] = [
     { mod: 'key', label: 'key T1', o: { sessions: 5, tier: 1 } },
     { mod: 'key', label: 'key T3', o: { sessions: 5, tier: 3 } },
+    // owner 2026-12-22: the learner the level test placed at the top levels (nothing under the placement − 2 to lean on)
+    { mod: 'key', label: 'key placed T6', o: { sessions: 4, tier: 6, placed: true } },
+    { mod: 'key', label: 'key placed T7', o: { sessions: 4, tier: 7, placed: true } },
+    { mod: 'key', label: 'key placed T8', o: { sessions: 4, tier: 8, placed: true } },
     { mod: 'topic', label: 'topic scales', o: { sessions: 5, fam: 'scales' } },
     { mod: 'topic', label: 'topic arpeggios', o: { sessions: 5, fam: 'arpeggios' } },
     { mod: 'workout', label: 'workout', o: { sessions: 4 } },

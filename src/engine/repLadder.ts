@@ -55,6 +55,8 @@ export interface Shelf {
   /** The pieces near the target the learner has no record of, in the exercises' order (the picker's top-up when fewer
    *  than three fill something, SPEC-WORKOUT-PICKER §3.3; no ranking of its own). */
   near: { exId: string; tier: number }[];
+  /** Owner 2026-12-22: the lowest level a placed learner is topped up with (progressView placedRepStart); absent: none. */
+  floor?: number;
 }
 
 export interface LadderPiece {

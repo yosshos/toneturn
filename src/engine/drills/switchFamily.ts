@@ -64,8 +64,14 @@ export const SIDE_OFF: Record<'up' | 'down', number> = { up: 7, down: 5 };
 const STAGE_OF: Record<'R' | 'L' | 'RL', string> = { R: 'A-1', L: 'A-2', RL: 'A-3' };
 /** The one-octave major scale item of a key in one hand form (the key session's A-1 / A-2 / A-3 item). */
 export const scaleItemId = (key: number, hands: 'R' | 'L' | 'RL'): string => itemIdOf({ family: 'scales', kind: 'scale', key: mod12(key), hands, octaves: 1 } as DrillSpec);
-/** That item carries its stage (A-1 / A-2 / A-3) or a clean take. */
-export function scaleStageMet(key: number, hands: 'R' | 'L' | 'RL', items: Record<string, ItemState>): boolean {
+/** The step that item is taught in, per hand form. */
+const SCALE_STEP: Record<'R' | 'L' | 'RL', string> = { R: 'scales-1', L: 'scales-1', RL: 'scales-16' };
+/** Owner 2026-12-22: `hidden` = the step lies wholly below the learner's placement (practice/subGate.ts belowPlaced), so it is
+ *  never served untouched: it then holds no link back, in any key. */
+export type HiddenStep = (levelId: string) => boolean;
+/** That item carries its stage (A-1 / A-2 / A-3) or a clean take (or lies below the placement: `hidden`). */
+export function scaleStageMet(key: number, hands: 'R' | 'L' | 'RL', items: Record<string, ItemState>, hidden?: HiddenStep): boolean {
+  if (hidden?.(SCALE_STEP[hands])) return true;
   const st = items[scaleItemId(key, hands)];
   return !!st && ((st.cleanBpm ?? 0) > 0 || !!st.stages?.includes(STAGE_OF[hands]));
 }
@@ -74,10 +80,10 @@ export function scaleStageMet(key: number, hands: 'R' | 'L' | 'RL', items: Recor
  * §6.1 the partner sides of a 5th-pair item that are open: the neighbour's left-hand one-octave scale carries A-2 or a
  * clean take (hands-together items: A-3). Undefined for items without sides (every side then counts as open).
  */
-export function linkOpenSides(s: Pick<DrillSpec, 'family' | 'kind' | 'option' | 'key' | 'hands'>, items: Record<string, ItemState>): ('up' | 'down')[] | undefined {
+export function linkOpenSides(s: Pick<DrillSpec, 'family' | 'kind' | 'option' | 'key' | 'hands'>, items: Record<string, ItemState>, hidden?: HiddenStep): ('up' | 'down')[] | undefined {
   if (s.family !== F || !((s.kind === 'sw-pair' && (s.option ?? 0) === 0) || s.kind === 'sw-updown')) return undefined;
   const h: 'L' | 'RL' = s.hands === 'RL' ? 'RL' : 'L';
-  return (['up', 'down'] as const).filter((side) => scaleStageMet(s.key + SIDE_OFF[side], h, items));
+  return (['up', 'down'] as const).filter((side) => scaleStageMet(s.key + SIDE_OFF[side], h, items, hidden));
 }
 
 /**
@@ -85,12 +91,12 @@ export function linkOpenSides(s: Pick<DrillSpec, 'family' | 'kind' | 'option' | 
  * the item's hand; hands together A-3), and for a pair at least one open partner side (SW1, SW2; the fixed SW4 pairs:
  * the partner's A-3). Never a lock: the planner only skips the item until then (Train and the path keep it open).
  */
-export function linkReady(s: Pick<DrillSpec, 'family' | 'kind' | 'option' | 'key' | 'hands'>, items: Record<string, ItemState>): boolean {
+export function linkReady(s: Pick<DrillSpec, 'family' | 'kind' | 'option' | 'key' | 'hands'>, items: Record<string, ItemState>, hidden?: HiddenStep): boolean {
   if (s.family !== F) return true;
   const own: 'R' | 'L' | 'RL' = s.hands === 'RL' ? 'RL' : s.hands === 'L' ? 'L' : 'R';
-  if (!scaleStageMet(s.key, own, items)) return false;
-  const sides = linkOpenSides(s, items);
+  if (!scaleStageMet(s.key, own, items, hidden)) return false;
+  const sides = linkOpenSides(s, items, hidden);
   if (sides) return sides.length > 0;
-  if (s.kind === 'sw-pair') return scaleStageMet(s.key + (FIXED_PARTNER[s.option ?? 0] ?? 0), 'RL', items);
+  if (s.kind === 'sw-pair') return scaleStageMet(s.key + (FIXED_PARTNER[s.option ?? 0] ?? 0), 'RL', items, hidden);
   return true;
 }
