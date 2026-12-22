@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.255.0',
+    date: '2026-12-22',
+    en: ['Improvisation stages now serve almost all studio challenges, each at its level', 'The improvisation result fits one screen'],
+    he: ['שלבי האלתור מגישים עכשיו כמעט את כל אתגרי הסטודיו, כל אחד ברמה שלו', 'מסך התוצאה באלתור נכנס למסך אחד'],
+  },
+  {
     version: '0.254.1',
     date: '2026-12-22',
     en: ['The piece learned screen fits a small phone screen'],
