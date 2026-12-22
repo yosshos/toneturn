@@ -151,6 +151,10 @@ export const TEACHES: Record<string, readonly string[]> = {
   // AUDIT-PIANO-READY S4: melodic L3 echoes with the chord-tone degrees; harmonic L3-L4 hears the bass first, then the colour
   'tech:k-ear-24': ['degrees-135'],
   'tech:k-ear-26': ['hearing-progressions'],
+  // classical Melody by ear; k-ear-32 (lower part) and -33 keep the lesson they carried before these two
+  'tech:k-ear-30': ['melody-minor-pickup'],
+  'tech:k-ear-31': ['melody-sixth-chromatic'],
+  'tech:k-ear-32': ['hearing-progressions'],
   'tech:k-ear-17': ['transpose'],
   'tech:k-rhythm-1': ['click-subdivide'],
   'tech:k-rhythm-2': ['poly-tap'],

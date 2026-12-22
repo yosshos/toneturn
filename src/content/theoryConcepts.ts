@@ -255,6 +255,8 @@ export const LESSON_CONCEPTS: readonly string[] = [
   'major-minor',
   'maqam',
   'melody-change',
+  'melody-minor-pickup',
+  'melody-sixth-chromatic',
   'messiaen-modes',
   'meter',
   'metric-tap',
