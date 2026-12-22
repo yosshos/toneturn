@@ -131,7 +131,7 @@ describe('ornaments: the sign drawn, the realisation graded', () => {
     expect(bar3.map((n) => n.midi)).toEqual([76, 72, 71, 72, 74, 76, 78]); // E5, C5 B4 C5, D5 E5 F♯5
     expect(bar3.reduce((a, n) => a + n.dur, 0)).toBeCloseTo(3);
     expect(() => parseVoiceFull('C5/1@mordent(B4) D5/2', 3, 'R')).not.toThrow();
-    expect(() => parseVoiceFull('C5/1@mordent() D5/2', 3, 'R')).toThrow(/neighbour/);
+    expect(() => parseVoiceFull('C5/1@mordent() D5/2', 3, 'R')).toThrow(/neighbor/);
   });
   it('the k-classic drill carries the signs; the coach lays each one out as one head with its sign', () => {
     const d = levelDrills(lv('k-classic-2'), 'fifths-up')[0];

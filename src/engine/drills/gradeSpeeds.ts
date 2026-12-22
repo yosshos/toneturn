@@ -31,7 +31,9 @@ export function cappedSpec(fam: string, sp: Pick<DrillSpec, 'kind' | 'target'>):
   if (sp.target !== undefined) return false;
   if (fam === 'k-modes' || fam === 'k-mmhm') return true;
   const k = String(sp.kind);
-  return k === 'scale' || k === 'five' || k.startsWith('hanon') || (fam === 'arpeggios' && /^(arp-|broken)/.test(k));
+  // a jazz chord scale in the scales family (the bebop dorian of scales-12, scales-34) is a scale for the speed table: the level's
+  // other scales keep their cap when it joins them (SPEC-HAND-BALANCE B1 added one to scales-12, which dropped the cap of its five scales)
+  return k === 'scale' || k === 'five' || k.startsWith('hanon') || (fam === 'scales' && k === 'jscale') || (fam === 'arpeggios' && /^(arp-|broken)/.test(k));
 }
 /** The level's speed-table factor: every spec an arpeggio → the piano arpeggio factor, else 1. */
 const factorOf = (fam: string, l: LevelDef): number => (fam === 'arpeggios' && l.specs.every((s) => /^(arp-|broken)/.test(String(s.kind))) ? ARPEGGIO_FACTOR.piano : 1);

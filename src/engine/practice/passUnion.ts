@@ -143,9 +143,14 @@ export const PASS_TWINS: readonly (readonly [readonly string[], string?])[] = [
   [["k-montuno:mt-hands:{0}:RL:op2","k-montuno:mb-fast:{0}:RL:op2"]],
   [["k-sharm:bw-walk:{0}:R:op10","k-sharm:sf-borrow:{10}:R:op0"]],
   [["k-sharm:bw-walk:{0}:R:op20","k-sharm:sf-borrow:{11}:R:op1"]],
+  [["scales:scale:{0}:L:blues:o2","jazz:scale:{0}:L:blues"]],
+  [["scales:scale:{0}:L:dorian:o2","jazz:jscale:{0}:L:op0"]],
   [["scales:scale:{0}:R:blues","jazz:scale:{0}:R:blues"]],
   [["scales:scale:{0}:R:o1","k-switch:sw-degree:{0}:R"]],
   [["scales:scale:{0}:R:pentatonic","jazz:scale:{0}:R:pentatonic"]],
+  [["scales:scale:{0}:RL:blues:o2","jazz:scale:{0}:RL:blues"]],
+  [["scales:scale:{0}:RL:dorian:o2","jazz:jscale:{0}:RL:op0"]],
+  [["scales:scale:{0}:RL:o1","k-switch:sw-degree:{0}:RL"]],
   // </generated>
 ];
 

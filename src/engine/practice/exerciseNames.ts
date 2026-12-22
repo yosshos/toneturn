@@ -26,6 +26,9 @@ export const EXERCISE_NAME_NARROW: Readonly<Record<string, ExerciseName>> = {
   'accomp@lhharmony:classical': N('Block chords, Alberti and waltz left hands', 'אקורדים סגורים, אלברטי וואלס ביד שמאל'),
   'accomp@bass:jazz': N('Walking, boogie and pop bass', 'בס מהלך, בוגי ופופ'),
   'accomp@lhharmony:jazz': N('Stride left hands', 'יד שמאל בסטרייד'),
+  // the by-ear classical steps (k-ear-5-7, 12, 30-33) leave a jazz learner's rows; what is left is still the broad row's lines
+  'k-ear@melodic:jazz': N('Notes, intervals and melodies back by ear', 'צלילים, מרווחים ומנגינות בחזרה מהשמיעה'),
+  'k-ear@harmonic:jazz': N('Bass lines and progressions by ear', 'קווי בס ומהלכי אקורדים מהשמיעה'),
 };
 
 export const EXERCISE_NAME: Readonly<Record<string, ExerciseName>> = {

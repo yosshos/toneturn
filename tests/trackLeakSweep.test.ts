@@ -128,14 +128,18 @@ describe.each(LEARNERS)('$name learner: no surface lists the other track\'s cont
     }
   });
 
-  it('practice hub: places and their lines follow the tracks (a classical-only learner has no Improvise place)', () => {
+  it('practice hub: places and their lines follow the tracks (no Improvise place on the piano: it is inside Drills)', () => {
     const places = practicePlaces(navCtxOf({ active: 'keys', examPrep: false, jazzOn: true, jazzFocus: false, tracks }));
     const text = JSON.stringify(places);
     expect(places.length).toBeGreaterThan(0);
     if (soleTrack(tracks) === 'classical') {
       expect(places.some((p) => p.hub === 'improv')).toBe(false);
       expect(text).not.toMatch(/Jazz standards|ג׳אז/);
-    } else expect(places.some((p) => p.hub === 'improv')).toBe(true);
+    }
+    // SPEC-IMPROV-FOLD §8 (owner 2026-12-20): the piano's improvisation lives inside Drills, so no track has an Improvise place; the
+    // Drills line says it for a learner who has the jazz track, and a classical-only learner's line does not (the first test above)
+    expect(places.some((p) => p.hub === 'improv')).toBe(false);
+    if (tracks.includes('jazz')) expect(places.find((p) => p.hub === 'drills')?.blurb?.en).toMatch(/improvisation/);
   });
 
   it('the skill map lists no family and no sub-area of the other track', () => {

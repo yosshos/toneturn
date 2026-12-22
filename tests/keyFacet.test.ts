@@ -34,11 +34,12 @@ describe('key facet (SPEC-PRACTICE-KEYS §5)', () => {
     expect(wrong.map((d) => `${d.spec.family} ${d.title.en}`)).toEqual([]);
   });
 
+  // a scale has one title per hand form since the hand balance (RH, LH, parallel HT): the facet is the same for each, so the test reads the set
   it('the major modes on the root sit with major; melodic / harmonic minor modes and symmetric scales get their own tabs', () => {
-    expect(g(/^C dorian scale/)).toEqual(['major']);
-    expect(g(/^C lydian dominant scale/)).toEqual(['mmhm']);
-    expect(g(/^C altered \(super-locrian\) scale/)).toEqual(['mmhm']);
-    expect(g(/^C whole-tone scale · 2 oct/)).toEqual(['symmetric']);
+    expect(new Set(g(/^C dorian scale/))).toEqual(new Set(['major']));
+    expect(new Set(g(/^C lydian dominant scale/))).toEqual(new Set(['mmhm']));
+    expect(new Set(g(/^C altered \(super-locrian\) scale/))).toEqual(new Set(['mmhm']));
+    expect(new Set(g(/^C whole-tone scale · 2 oct/))).toEqual(new Set(['symmetric']));
     expect(new Set(g(/^C chromatic · 2 oct · RH$/))).toEqual(new Set(['symmetric']));
     expect(new Set(g(/^C harmonic minor · 2 oct/))).toEqual(new Set(['minor']));
   });
