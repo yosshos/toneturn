@@ -6,7 +6,7 @@
 //   E1 past the target the climb is the step rule's own (upNps with the target behind it), never the smallest step;
 //   E2 a clean item past its target returns where the coach's climb puts it, never lower;
 //   E3 at most STRETCH_RUN clean takes in a row past the target, over all the visits of a session, then the item is done;
-//   E4 no more than FLAT_MAX_S of playing one item again, clean, inside a window of ±3 ♩, any family and axis;
+//   E4 no more than FLAT_MAX_S (and two takes) of playing one item again, clean, inside a window of ±3 ♩, any family and axis;
 //   E5 a family opens no step more than the review span under the hardest one the learner's own takes reached;
 //   E6 beginners and sloppy learners are asked no more than before (they reach E1–E5 only by clean takes past a target).
 // TOOEASY_PRINT=1 prints the numbers per family.
@@ -31,8 +31,8 @@ const fingers = P.find((f) => f.id === 'fingers')!;
 const working = (r: Row) => r.nps > 0 && !r.meet && !r.warm && !r.vary;
 /** The most seconds one item was played AGAIN inside a window of ±3 ♩ (its own ♩), clean, in a row on that item: the window's
  *  first take is not counted (Hanon No. 1 as printed is two minutes long by itself). */
-function flat(rows: Row[]): { sec: number; item: string; bpm: number } {
-  let best = { sec: 0, item: '', bpm: 0 };
+function flat(rows: Row[]): { sec: number; item: string; bpm: number; again: number } {
+  let best = { sec: 0, item: '', bpm: 0, again: 0 };
   const by = new Map<string, Row[]>();
   for (const r of rows) if (working(r)) by.set(`${r.s}|${r.item}`, [...(by.get(`${r.s}|${r.item}`) ?? []), r]);
   for (const rs of by.values())
@@ -40,23 +40,27 @@ function flat(rows: Row[]): { sec: number; item: string; bpm: number } {
       let lo = rs[i].bpm;
       let hi = lo;
       let sec = 0;
+      let again = 0;
       for (let k = i; k < rs.length && rs[k].v === 'clean'; k++) {
         lo = Math.min(lo, rs[k].bpm);
         hi = Math.max(hi, rs[k].bpm);
         if (hi - lo > 6) break;
-        if (k > i) sec += rs[k].sec;
+        if (k > i) (sec += rs[k].sec), again++;
       }
-      if (sec > best.sec) best = { sec, item: rs[i].item, bpm: rs[i].bpm };
+      if (sec > best.sec) best = { sec, item: rs[i].item, bpm: rs[i].bpm, again };
     }
   return best;
 }
-/** The most clean takes in a row past its target one item got in a session. */
+/** The most clean takes in a row past its target one item got in a session. An item with nothing after it (one item, one key:
+ *  the coach's own "Past the target. On above it.") climbs on by design and is left out from there. */
 function over(rows: Row[]): { n: number; item: string } {
   let best = { n: 0, item: '' };
   const run = new Map<string, number>();
+  const alone = new Set<string>();
   for (const r of rows) {
-    if (!working(r) || !r.tgt) continue;
     const k = `${r.s}|${r.item}`;
+    if (!working(r) || !r.tgt || alone.has(k)) continue;
+    if (r.line.includes('On above it.')) alone.add(k);
     const n = r.v !== 'clean' && !r.chal ? 0 : (run.get(k) ?? 0) + (r.v === 'clean' && r.bpm > r.tgt + 0.5 ? 1 : 0);
     run.set(k, n);
     if (n > best.n) best = { n, item: r.item };
@@ -141,7 +145,7 @@ describe('the sweep: a strong learner entering a low step, every piano family an
       const f = flat(rows);
       const n = over(rows);
       if (PRINT) console.log(`SWEEP ${label}: ${rows.length} takes, ${new Set(rows.map((r) => r.item)).size} items, flat ${Math.round(f.sec)} s (${f.item} ♩${f.bpm}), over target ${n.n} (${n.item})`);
-      if (f.sec > FLAT_MAX_S) long.push(`${label}: ${Math.round(f.sec)} s on ${f.item} around ♩${f.bpm}`);
+      if (f.sec > FLAT_MAX_S && f.again > 2) /* (a take of a minute and a half: two more are no circling) */ long.push(`${label}: ${Math.round(f.sec)} s on ${f.item} around ♩${f.bpm}`);
       if (mod !== 'key' && n.n > STRETCH_RUN) many.push(`${label}: ${n.n} clean takes past the target of ${n.item}`);
     }
     return (done = { long, many });

@@ -754,7 +754,7 @@ function slotNoteOf(level: LevelDef, take: CoachTake, m: TakeMetrics, stay: numb
     clean,
     spec: take.spec,
     ...(clean && Number.isFinite(stay) && stay > take.bpm + 0.5 ? { step: Math.round(stay - take.bpm) } : {}),
-    ...(clean && target > 0 && take.bpm > target + 0.5 && Number.isFinite(stay) ? { next: Math.round(stay) } : {}),
+    ...(clean && target > 0 && take.bpm >= target - 0.5 && Number.isFinite(stay) ? { next: Math.round(stay) } : {}),
     ...(clean && target > 0 && take.bpm >= target - 0.5 ? { over: Math.round(target) + ladderStep(target), tg: Math.round(target) } : {}),
   };
 }
@@ -1923,7 +1923,8 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     // another item next: it starts one click level lower, at its own tempo
     if (c.thin) c.thin = { ...c.thin, hold: false };
     // The other hand / the next item of the step, same key.
-    const spec1 = tooEasy ? harderSpec(level, c.spec, c.keys[c.keyIdx], order) : c.spec + 1 < level.specs.length ? c.spec + 1 : null;
+    // (on the last step there is nothing harder to hurry to: every form of it is played)
+    const spec1 = tooEasy && c.step + 1 < c.steps.length ? harderSpec(level, c.spec, c.keys[c.keyIdx], order) : c.spec + 1 < level.specs.length ? c.spec + 1 : null;
     if (spec1 !== null) {
       c.spec = spec1;
       // (too easy in one key is too easy in the others: they go on to the same harder item)
