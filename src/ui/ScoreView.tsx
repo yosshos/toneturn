@@ -1450,7 +1450,8 @@ function clearLabels(labels: readonly { ann: { getSVGElement?: () => SVGElement 
       return null;
     }
   };
-  const INK = '.vf-notehead > path, .vf-beam path, .vf-stem';
+  // (a staccato dot, an accent or a tenuto line under the head too)
+  const INK = '.vf-notehead > path, .vf-beam path, .vf-stem, [data-perf="stac"], [data-perf="accent"], [data-perf="ten"]';
   const mine = new Map<string, Box[]>();
   for (const { li, hand, el } of inked) {
     const k = `${li}${hand}`;

@@ -116,6 +116,9 @@ export function usePageRoom(box: { current: HTMLElement | null }, on: boolean, l
   return room;
 }
 
+/** Kept free under a scaled part (px): what its own unscaled gaps and the rounding of the scale may add. */
+const SCALE_SLACK = 8;
+
 /**
  * How many times its own size a part of a take is drawn to fill its room (the keyboard diagram, the chord chart): 1 to `max`,
  * no wider than the room (`w`: its width at 1). Its style sheet scales by `--room-k`.
@@ -133,7 +136,7 @@ export function useRoomScale(box: { current: HTMLElement | null }, on: boolean, 
     if (s.room !== room || Math.abs(own - s.own) > 0.08 * own) s.tries = 0;
     s.room = room;
     s.own = own;
-    const want = Math.max(1, Math.min(o.max, room.w / o.w, room.h / Math.max(1, own)));
+    const want = Math.max(1, Math.min(o.max, room.w / o.w, (room.h - SCALE_SLACK) / Math.max(1, own)));
     // (its height is measured as drawn: a gap that does not grow with it is settled in a pass or two)
     if (Math.abs(want - k) > 0.02 && s.tries++ < 4) setK(Math.floor(want * 100) / 100);
   });

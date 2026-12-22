@@ -37,14 +37,14 @@ const ITEMS: Item[] = [
   { name: 'first-melody', family: 'k-first', level: 'k-first-7', gap: 14 },
   { name: 'five-finger-ht', family: 'k-first', level: 'k-first-2' },
   { name: 'scale-ht-1oct', family: 'scales', level: 'scales-16' },
-  { name: 'scale-ht-4oct-16ths', family: 'scales', level: 'scales-10' },
+  { name: 'scale-ht-4oct-16ths', family: 'scales', level: 'scales-10', gap: 9.5 },
   { name: 'arp-ht-4oct', family: 'arpeggios', level: 'arpeggios-16' },
   { name: 'hanon-ht-16ths', family: 'fingers', level: 'fingers-6' },
   { name: 'rootless-lh', family: 'voicings', level: 'voicings-4', gap: 14 },
   { name: 'chorale', family: 'cadences', level: 'cadences-22' },
   { name: 'reading-ht', family: 'k-read', level: 'k-read-15' },
   { name: 'voice-leading', family: 'k-vl', level: 'k-vl-7' },
-  { name: 'comp-chart', family: 'k-first', level: 'k-first-11' },
+  { name: 'comp-chart', family: 'voicings', level: 'voicings-14' },
   { name: 'improv-sheet', family: 'k-istage', level: 'k-istage-9', crowded: true },
   { name: 'diagram-chords', family: 'voicings', level: 'voicings-3', mode: 'diagram' },
 ];
@@ -73,6 +73,7 @@ async function openTake(page: Page, it: Item) {
   if (await look.isVisible().catch(() => false)) await look.click();
   const skip = page.locator('[data-rubato-skip]');
   if (await skip.isVisible().catch(() => false)) await skip.click();
+  await page.locator('.score-view svg, .keys-pad, .chord-chart').first().waitFor({ timeout: 60_000 });
   await page.waitForTimeout(1200);
 }
 
@@ -80,6 +81,7 @@ function check(m: WideScore, what: string, wide: boolean, it: { gap?: number; mo
   const crowded = it.crowded && what.endsWith('|ready');
   console.log(`WS|${what}|${JSON.stringify(m)}`);
   if (REPORT) return;
+  expect.soft(m.gap + m.keysH + m.chord, `${what}: something to read`).toBeGreaterThan(0);
   if (!crowded) expect.soft(m.scrollY, `${what}: the page does not scroll`).toBeLessThanOrEqual(2);
   expect.soft(m.scrollX, `${what}: nothing sticks out sideways`).toBeLessThanOrEqual(1);
   expect.soft(m.cut, `${what}: whole systems only`).toBe(0);
