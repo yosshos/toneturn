@@ -3601,7 +3601,7 @@ function genBalanceLine(s: DrillSpec): Drill {
   const form = BEBOP_FORMS[s.option === 1 ? 'minor-ii-v-i' : 'ii-v-i'];
   const chords = formChords(form.bars, key);
   const buf = new Buf();
-  for (const n of bebopLine(chords, `${s.kind}:${key}:${s.option ?? 0}`, walk ? { lo: 62, hi: 84, start: 69 } : { lo: 67, hi: 88, start: 76 })) buf.add(n.beat, n.dur, [{ pitch: n.p, hand: 'R', chordTone: n.ct, accent: true }]);
+  for (const n of bebopLine(chords, `${s.kind}:${key}:${s.option ?? 0}`, walk ? { lo: 62, hi: 84, start: 69 } : { lo: 70, hi: 89, start: 77 })) buf.add(n.beat, n.dur, [{ pitch: n.p, hand: 'R', chordTone: n.ct, accent: true }]);
   if (walk) {
     walkInto(buf, chords.map((c) => ({ root: c.r, ints: LINE_Q[c.q].ct, beats: c.beats })), key, true);
     buf.notes = swellOf(buf.notes, 'R', 8).map((n) => (n.hand === 'L' ? { ...n, dynMark: 'p' as const } : n));
@@ -3609,7 +3609,7 @@ function genBalanceLine(s: DrillSpec): Drill {
     let prev: number[] = [];
     let beat = 0;
     for (const c of chords) {
-      prev = rootlessNear(ROOTLESS_AB[c.q] ?? ROOTLESS_AB['7'], c.r, prev, 50, 66, 55);
+      prev = rootlessNear(ROOTLESS_AB[c.q] ?? ROOTLESS_AB['7'], c.r, prev, 48, 68, 55);
       buf.add(beat, c.beats, prev.map((p) => ({ pitch: p, hand: 'L' as Hand, chordTone: true })));
       beat += c.beats;
     }
@@ -3618,7 +3618,7 @@ function genBalanceLine(s: DrillSpec): Drill {
   const kn = `${keyName(key, !!form.minor)}${form.minor ? 'm' : ''}`;
   const nm = walk
     ? t(`${form.name.en} in ${kn}: the line grows and falls, the walking bass stays p`, `${form.name.he} ב־${kn}: הקו מתחזק ונחלש, הבס המהלך נשאר ב־p`)
-    : t(`${form.name.en} in ${kn}: the line louder, the left-hand voicings quiet`, `${form.name.he} ב־${kn}: הקו חזק יותר, הוויסינגים ביד שמאל שקטים`);
+    : t(`${form.name.en} in ${kn}: the line louder, the left-hand chords quiet`, `${form.name.he} ב־${kn}: הקו חזק יותר, האקורדים ביד שמאל שקטים`);
   const d = finish(hs, buf, title([nm], hs), { evenness: false, hands: true, dynamics: 'voicing' }, 70, 4, SIG[mod(form.minor ? key + 3 : key, 12)]);
   return { ...d, chart: chartOf(form.bars, key, form.minor) };
 }
@@ -8459,11 +8459,11 @@ export function buildCatalog(): FamilyDef[] {
         // - balance L8: one hand shaped, the other at p (Trinity G8 "different dynamics for RH and LH"); jazz: the line over a
         //   walking bass at p;
         // - dynamics L8: ff and pp in one scale (Trinity G8 "ff and pp"; ♩140 in 8ths = 4.67 notes a second, LBC §4.1).
-        L('control', 24, 'Fortissimo up, pianissimo down: four octaves hands together', 'פורטיסימו למעלה, פיאניסימו למטה: ארבע אוקטבות בידיים יחד', [
+        L('control', 24, 'Fortissimo up, pianissimo down, hands together', 'פורטיסימו למעלה, פיאניסימו למטה, ידיים יחד', [
           k({ kind: 'scale-extremes', hands: 'RL', octaves: 4 }),
           k({ kind: 'scale-extremes', hands: 'RL', octaves: 4, scale: 'harmonic', minor: true }),
         ], ALL12, [SN[3], T8_NPS]),
-        L('control', 42, 'Fortissimo up, pianissimo down: the dominant scales', 'פורטיסימו למעלה, פיאניסימו למטה: הסולמות הדומיננטיים', [
+        L('control', 42, 'Fortissimo up, pianissimo down: jazz scales', 'פורטיסימו למעלה, פיאניסימו למטה: סולמות ג׳אז', [
           k({ kind: 'scale-extremes', scale: 'mixolydian', hands: 'RL' }),
           k({ kind: 'scale-extremes', scale: 'bebop-dom', hands: 'RL' }),
         ], ALL12, [SN[3], T8_NPS]),
@@ -8471,7 +8471,7 @@ export function buildCatalog(): FamilyDef[] {
           k({ kind: 'melody-alberti', hands: 'RL', octaves: undefined, perBeat: 4 }),
           ...touchExcerptsOfLevel(5).map((o) => k({ kind: 'balance-piece', hands: 'RL', octaves: undefined, option: o })),
         ], ALL12, [SN[2], 3.67]),
-        JT('control', 36, 'A right-hand line over quiet left-hand voicings', 'קו ביד ימין מעל וויסינגים שקטים ביד שמאל', [0, 1].map((o) => k({ kind: 'balance-over', hands: 'RL', octaves: undefined, option: o, swing: true })), ALL12, [60, 100]),
+        JT('control', 36, 'A right-hand line over quiet left-hand chords', 'קו ביד ימין מעל אקורדים שקטים ביד שמאל', [0, 1].map((o) => k({ kind: 'balance-over', hands: 'RL', octaves: undefined, option: o, swing: true })), ALL12, [60, 100]),
         JT('control', 37, 'Melody on top of chords, in one hand', 'מנגינה בראש אקורדים, ביד אחת', [
           ...(['R', 'L', 'RL'] as const).map((hands) => k({ kind: 'balance-top', hands, octaves: undefined, option: 0 })),
           ...touchExcerptsOfLevel(6).map((o) => k({ kind: 'balance-piece', hands: 'RL', octaves: undefined, option: o })),
@@ -8492,7 +8492,7 @@ export function buildCatalog(): FamilyDef[] {
           k({ kind: 'balance-shape', hands: 'RL', option: 0, scale: 'harmonic', minor: true }),
           k({ kind: 'balance-shape', hands: 'RL', option: 1, scale: 'harmonic', minor: true }),
         ], ALL12, [SN[2], T8_NPS]),
-        JT('control', 41, 'A solo line over a quiet walking bass', 'קו סולו מעל בס מהלך שקט', [0, 1].map((o) => k({ kind: 'balance-walk', hands: 'RL', octaves: undefined, option: o, swing: true })), ALL12, [72, 120]),
+        JT('control', 41, 'A solo line over a quiet quarter-note bass', 'קו סולו מעל בס מהלך שקט', [0, 1].map((o) => k({ kind: 'balance-walk', hands: 'RL', octaves: undefined, option: o, swing: true })), ALL12, [72, 120]),
       ],
     },
     {

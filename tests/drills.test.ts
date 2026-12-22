@@ -113,7 +113,8 @@ describe('drills: generate', () => {
             // a Reharm-by-rule item shows the melody the learner reharmonises: one note for a note rule (SPEC-REHARM v2 §5)
             expect(d.notes.length).toBeGreaterThan(d.goal.rbr ? 0 : 1);
             for (let i = 1; i < d.notes.length; i++) expect(d.notes[i].beat).toBeGreaterThanOrEqual(d.notes[i - 1].beat);
-            const wide = (d.spec.octaves ?? 0) >= 3;
+            // (a passage copied from a score keeps the score's own low octaves: Chopin Op. 28 No. 20 reaches C1)
+            const wide = (d.spec.octaves ?? 0) >= 3 || d.spec.kind === 'balance-piece';
             for (const n of d.notes) {
               expect(n.pitch).toBeGreaterThanOrEqual(wide ? 21 : 28);
               expect(n.pitch).toBeLessThanOrEqual(wide ? 104 : 100);

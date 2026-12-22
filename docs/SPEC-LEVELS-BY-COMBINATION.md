@@ -354,6 +354,8 @@ Every step: the `control` family, all 12 keys, the existing voicing goal (balanc
 - the leading line's crescendo and diminuendo when it carries a hairpin (`leadShapeOf`: the scale's own halves, `half`);
 - the level of a hand that only accompanies when it is written (`softHandOf`: the even level's band, ≥ 85 % of the notes, and creep).
 
+**Open (found in this build, not changed: the promotion rule is frozen).** The level test now places Touch above 4. By practice alone Touch still cannot pass Level 3: R3 (§3) asks from Level 4 for a mastered combination whose credited value counts at the level (`comboTier` ≥ t), and a value's own grade is its opening level (`expr.ts`): balance ends at 3 (`lh-over`, `top`), articulation at 6, dynamics at 7. Fix to decide: ask R3 only up to the highest grade a built value of the sub-area has.
+
 ### 4.4 Touch · pedal (first L4; own axis `pedal`; MIDI with a device pedal only)
 
 | L | (a) new grade | (b) | (c) | Anchors |
