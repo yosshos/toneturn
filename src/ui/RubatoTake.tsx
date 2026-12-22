@@ -10,7 +10,7 @@ import { TakeButton } from './kit';
 import { recKindNow, useKeptTakes } from './recKeep';
 import { armCapture, beginCaptureTake } from '../speech/practiceCapture';
 import { analyzeFree, freeProgress, playedGroups } from '../engine/drills/rubato';
-import { echoCallOf, echoRounds, isEchoCall } from '../engine/drills/echoFree';
+import { ECHO_ROUND_PAUSE_MS, echoCallOf, echoRoundOk, echoRounds, isEchoCall } from '../engine/drills/echoFree';
 import { captureOptsFor, detectOnsets, onsetOptsFor, type GFrame } from '../engine/drills/guitarAnalyze';
 import { isGuitarDrill } from '../engine/drills/events';
 import type { Drill, DrillCalibration, PlayedNote, TakeMetrics } from '../engine/drills/types';
@@ -35,19 +35,21 @@ import { useLessonLink } from './LessonLink';
 
 type Lang = 'en' | 'he';
 const TX = {
-  en: { play: 'Start', done: 'Done', hint: 'No click: play the notes at your own pace. The marker waits for you.', listening: 'Listening — at your own pace', echoHint: 'No click: hear the call, then play it back in your own time.', calling: 'Listen to the call', turn: 'Your turn — in your own time' },
-  he: { play: 'להתחיל', done: 'סיימתי', hint: 'בלי קליק: מנגנים את הצלילים בקצב שלכם. הסמן מחכה לכם.', listening: 'מקשיב — בקצב שלכם', echoHint: 'בלי קליק: שומעים את הצלילים, ואז מנגנים אותם בחזרה בקצב שלכם.', calling: 'מקשיבים לצלילים', turn: 'התור שלכם — בקצב שלכם' },
+  en: { play: 'Start', done: 'Done', hint: 'No click: play the notes at your own pace. The marker waits for you.', listening: 'Listening — at your own pace', echoHint: 'No click: hear the call, then play it back in your own time.', calling: 'Listen: the key, then the call', turn: 'Your turn — in your own time', round: (r: number, n: number) => `Round ${r} of ${n}:`, right: 'right.', notQuite: 'not quite. Next: the key, then a new call.' },
+  he: { play: 'להתחיל', done: 'סיימתי', hint: 'בלי קליק: מנגנים את הצלילים בקצב שלכם. הסמן מחכה לכם.', listening: 'מקשיב — בקצב שלכם', echoHint: 'בלי קליק: שומעים את הצלילים, ואז מנגנים אותם בחזרה בקצב שלכם.', calling: 'מקשיבים: הסולם, ואז הצלילים', turn: 'התור שלכם — בקצב שלכם', round: (r: number, n: number) => `סבב ${r} מתוך ${n}:`, right: 'נכון.', notQuite: 'לא בדיוק. הבא: הסולם, ואז צלילים חדשים.' },
 };
 /** Silence after the last note that ends a take once at least half the notes are in. */
 const QUIET_MS = 5000;
 
-export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false, hear = true, brief, help, briefAutoMs, hold = false, ctlSlot }: { /** The coach strip's own row: the take's control is drawn there (TakeButton). */ ctlSlot?: HTMLElement | null; /** Owner 2026-12-06 (Q41): an open brief in a flowing run opens the free take by itself after this long (a note sooner). */ briefAutoMs?: number; /** Toni is speaking the brief: the countdown waits. */ hold?: boolean; /** AUDIT-THEORY-HELP: the concept behind the take (undefined = the drill's level; null = none). */ help?: TheoryTarget | null; /** Owner 2026-11-24 (taskBrief.ts): open = a new task kind — the card, and the take waits for Ready; else the compact line. */ brief?: BriefProp; drill: Drill; lang: Lang; cal: DrillCalibration; onDone: (m: TakeMetrics, played: PlayedNote[]) => void; onBeat?: (beat: number) => void; autoStart?: boolean; /** The Listen button beside Play (off in a level test). */ hear?: boolean }) {
+export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false, hear = true, brief, help, briefAutoMs, hold = false, ctlSlot, compact = false }: { /** A level-test probe: the free-time hint is not repeated before the take (the brief's one line says it). */ compact?: boolean; /** The coach strip's own row: the take's control is drawn there (TakeButton). */ ctlSlot?: HTMLElement | null; /** Owner 2026-12-06 (Q41): an open brief in a flowing run opens the free take by itself after this long (a note sooner). */ briefAutoMs?: number; /** Toni is speaking the brief: the countdown waits. */ hold?: boolean; /** AUDIT-THEORY-HELP: the concept behind the take (undefined = the drill's level; null = none). */ help?: TheoryTarget | null; /** Owner 2026-11-24 (taskBrief.ts): open = a new task kind — the card, and the take waits for Ready; else the compact line. */ brief?: BriefProp; drill: Drill; lang: Lang; cal: DrillCalibration; onDone: (m: TakeMetrics, played: PlayedNote[]) => void; onBeat?: (beat: number) => void; autoStart?: boolean; /** The Listen button beside Play (off in a level test). */ hear?: boolean }) {
   onDone = useKeptTakes(drill, 0, onDone); // My recordings: free-time takes are kept too (no tempo)
   const tx = TX[lang];
   const [on, setOn] = useState(false);
   // a by-ear echo (echoFree.ts): each call plays, then the learner answers in their own time
   const echo = useMemo(() => (isEchoCall(drill) ? echoRounds(drill) : null), [drill]);
   const [calling, setCalling] = useState(false);
+  // owner 2026-12-22: a round's answer is in — its result shows until the next round's lead-in
+  const [roundRes, setRoundRes] = useState<{ r: number; ok: boolean } | null>(null);
   // Owner 2026-11-28: no input at all = a technical failure (not graded, not counted).
   const [silent, setSilent] = useState(false);
   // Input check: free time has no first-note time, so the watchdog gives the player 2 s to begin, then its usual wait.
@@ -217,6 +219,7 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
       const cd = echoCallOf(drill, r);
       if (!cd || finished) return;
       answering = false;
+      setRoundRes(null);
       setCalling(true);
       const ev = backingEvents(cd, 60 / Math.max(30, drill.startBpm), false);
       const len = ev.reduce((x, e) => Math.max(x, e.start + e.duration), 0) + 0.3;
@@ -239,8 +242,10 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
         const need = echo.slice(0, round + 1).reduce((s, x) => s + x.groups, 0);
         if (playedGroups(played).length >= need) {
           answering = false;
+          // the round's result, then (after a pause) the next round's own lead-in and call — never straight on
+          setRoundRes({ r: round, ok: echoRoundOk(drill, round, played) });
           if (++round >= echo.length) window.setTimeout(finish, 600);
-          else window.setTimeout(() => void playCall(round), 900);
+          else window.setTimeout(() => void playCall(round), ECHO_ROUND_PAUSE_MS);
           return;
         }
         if (played.length >= drill.notes.length / 2 && performance.now() - lastAt > QUIET_MS) finish();
@@ -308,8 +313,14 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
   return (
     <div className="drill-take rubato" data-rubato-take={on ? 'on' : 'ready'}>
       {brief && (on || !briefOpen) && <BriefLine brief={brief.brief} lang={lang} back={!!brief.compact} />}
-      {brief && !on && briefOpen && <BriefCard brief={brief.brief} lang={lang} free auto={autoLeft > 0 ? autoLeft : undefined} onPause={autoLeft > 0 ? () => setAutoPaused(true) : undefined} waitNote={!!brief.noAuto}>{theory.link}</BriefCard>}
-      <p className="field-hint" data-echo-free={echo ? (calling ? 'call' : on ? 'answer' : 'ready') : undefined}>{echo ? (on ? (calling ? tx.calling : tx.turn) : tx.echoHint) : on ? tx.listening : tx.hint}</p>
+      {brief && !on && briefOpen && <BriefCard brief={brief.brief} lang={lang} oneLine={!!brief.oneLine} free auto={autoLeft > 0 ? autoLeft : undefined} onPause={autoLeft > 0 ? () => setAutoPaused(true) : undefined} waitNote={!!brief.noAuto}>{theory.link}</BriefCard>}
+      {/* (a level-test probe says "free time" in its brief: the hint before the take is not said twice) */}
+      {(on || !(compact || brief?.oneLine)) && <p className="field-hint" data-echo-free={echo ? (calling ? 'call' : on ? 'answer' : 'ready') : undefined}>{echo ? (on ? (calling ? tx.calling : tx.turn) : tx.echoHint) : on ? tx.listening : tx.hint}</p>}
+      {on && echo && roundRes && !calling && (
+        <p className={`echo-round ${roundRes.ok ? 'ok' : 'miss'}`} role="status" data-echo-round={roundRes.ok ? 'ok' : 'miss'}>
+          {tx.round(roundRes.r + 1, echo.length)} {roundRes.ok ? tx.right : tx.notQuite}
+        </p>
+      )}
       {!on && silent && (
         <p className="kit-warn" role="alert" data-take-silent="1">
           {lang === 'he' ? 'לא נקלט שום צליל, אז הניסיון לא נספר. בדקו את החיבור ונסו שוב.' : 'No input arrived, so this take did not count. Check the connection and try again.'}

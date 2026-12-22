@@ -5821,7 +5821,8 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
   const freshMode = !!pc && pc.mode !== undefined && pc.mode !== probeMode && !probe.firstOfUnit;
   const anyFresh = freshKey || freshBpm || freshMode;
   const mode = unit.area === 'reading' ? 'read' : unit.area === 'byear' ? 'ear' : undefined;
-  const rb = gate.prop(taskBriefOf(drill, { section: unit.sub, level: probe.step, ...(mode ? { mode: mode as 'read' | 'ear' } : {}), ...(drill.rubatoOnly && isEchoCall(drill) ? { free: true } : {}) }));
+  // owner 2026-12-22: a probe says its task in ONE line (what, hands, tempo); the rest behind "More"
+  const rb = { ...gate.prop(taskBriefOf(drill, { section: unit.sub, level: probe.step, ...(mode ? { mode: mode as 'read' | 'ear' } : {}), ...(drill.rubatoOnly && isEchoCall(drill) ? { free: true } : {}) })), oneLine: true };
   // the reviewed take's move: a step of the bracket (recordTake), or the unit's placement (set when the engine moves on)
   const after = review ? ltNextProbe(review, c) : null;
   const mv = review ? (review.last ?? after?.state.last ?? null) : null;
@@ -6150,7 +6151,7 @@ function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, compl
 }
 
 /** A placement probe's score and take, with the score's now-cue following the take. */
-function ProbeTake({ drill, ds, last, bpm, lang, cal, kit, onDone, autoStart = false, brief, mode, onPeek }: { /** Owner 2026-12-21: the probe is shown by its bare name and the learner opened the staff: the take is a staff take. */ onPeek?: () => void; /** SPEC-PRESENTATION-MODES §9: the probe's mode (presentationFor: the strongest fitting channel, the neutral diagram up to L3). */ mode?: Mode; /** The step's brief (taskBrief.ts): open on a new kind — the count-in waits for Ready; a cold read hides the score until then. */ brief?: BriefProp; autoStart?: boolean; drill: Drill; ds: DrillSettings; last: TakeMetrics | null; bpm: number; lang: Lang; cal: DrillCalibration; kit?: Settings['drumKit']; onDone: (m: TakeMetrics, played: PlayedNote[]) => void }) {
+function ProbeTake({ drill, ds, last, bpm, lang, cal, kit, onDone, autoStart = false, brief, mode, onPeek }: { /** Owner 2026-12-21: the probe is shown by its bare name and the learner opened the staff: the take is a staff take. */ onPeek?: () => void; /** SPEC-PRESENTATION-MODES §9: the probe's mode (levelTest/run.ts presentationFor: notes for a written item; a named item notes at or under the Reading level, else the keyboard picture, else its learned name). */ mode?: Mode; /** The step's brief (taskBrief.ts): open on a new kind — the count-in waits for Ready; a cold read hides the score until then. */ brief?: BriefProp; autoStart?: boolean; drill: Drill; ds: DrillSettings; last: TakeMetrics | null; bpm: number; lang: Lang; cal: DrillCalibration; kit?: Settings['drumKit']; onDone: (m: TakeMetrics, played: PlayedNote[]) => void }) {
   const [beat, setBeat] = useState(-1);
   const [peek, setPeek] = useState(false);
   const bare = mode === 'symbol' && !drill.chart?.length && !isGuitarDrill(drill);

@@ -20,6 +20,9 @@ export interface BriefProp {
   /** SPEC-DIAGNOSTIC-FEEDBACK V12 / §5.3: the brief reopened after a void — it never auto-starts (waits for Ready or a
    *  MIDI note), even in a flowing coach run. Cleared when the take starts. */
   noAuto?: boolean;
+  /** Owner 2026-12-22 (level test): the card says the task in ONE line — what, hands and tempo — and keeps the rest (why,
+   *  the legend, how it starts) behind "More". */
+  oneLine?: boolean;
 }
 
 /**
@@ -77,7 +80,42 @@ export function VariantGlyph({ g, size = 24 }: { g: BriefGlyph; size?: number })
 export const BRIEF_ARM_MS = 2500;
 
 /** The open brief: two short lines and when the count-in starts. */
-export function BriefCard({ brief, lang, free = false, auto, onPause, waitNote = false, bare = false, children }: { brief: TaskBrief; lang: Lang; free?: boolean; /** A page whose own Start button is the gate (a game's cover): the card has no "starts on Ready" line. */ bare?: boolean; /** Owner 2026-11-26: seconds until the count-in starts by itself (a flowing run). */ auto?: number; /** Q41 (2026-12-06): stops that countdown (then Ready or a note). */ onPause?: () => void; /** §5.3: reopened after a void — it waits for Ready. */ waitNote?: boolean; /** AUDIT-THEORY-HELP: the "About: <concept>" link (TheoryHelp.tsx), under the two lines. */ children?: ReactNode }) {
+export function BriefCard({ brief, lang, free = false, auto, onPause, waitNote = false, bare = false, oneLine = false, children }: { /** BriefProp.oneLine: the one line, the rest behind "More". */ oneLine?: boolean; brief: TaskBrief; lang: Lang; free?: boolean; /** A page whose own Start button is the gate (a game's cover): the card has no "starts on Ready" line. */ bare?: boolean; /** Owner 2026-11-26: seconds until the count-in starts by itself (a flowing run). */ auto?: number; /** Q41 (2026-12-06): stops that countdown (then Ready or a note). */ onPause?: () => void; /** §5.3: reopened after a void — it waits for Ready. */ waitNote?: boolean; /** AUDIT-THEORY-HELP: the "About: <concept>" link (TheoryHelp.tsx), under the two lines. */ children?: ReactNode }) {
+  const [more, setMore] = useState(false);
+  if (oneLine) {
+    const rest = brief.plays ?? brief.why ?? brief.needs ?? brief.legend;
+    return (
+      <div className="task-brief tb-one" data-task-brief={brief.mode} data-tb-one={more ? 'more' : '1'} role="note">
+        <p className="tb-what" title={`${plainText(brief.what[lang])} · ${plainText(brief.how[lang])}`}>
+          <BidiText text={brief.what[lang]} />
+          <span className="tb-sep"> · </span>
+          <bdi className="tb-how-in">
+            <BidiText text={brief.how[lang]} />
+          </bdi>
+        </p>
+        {more && (
+          <>
+            {brief.plays && <p className="tb-why tb-plays" data-tb-plays><BidiText text={brief.plays[lang]} /></p>}
+            {brief.why && <p className="tb-why" data-tb-why><BidiText text={brief.why[lang]} /></p>}
+            {brief.needs && <p className="tb-why tb-needs" data-tb-needs><BidiText text={brief.needs[lang]} /></p>}
+            {brief.legend && <p className="tb-why tb-legend" data-tb-legend><BidiText text={brief.legend[lang]} /></p>}
+            {children}
+            {!bare && <p className="tb-when">{free ? (lang === 'he' ? 'מתחילים כשמוכנים — או נגנו צליל' : 'Start when ready — or play a note') : lang === 'he' ? 'הספירה מתחילה ב״מוכנים״ — או צליל' : 'The count-in starts on Ready — or a note'}</p>}
+          </>
+        )}
+        {auto && onPause ? (
+          <button type="button" className="link tb-pause" onClick={onPause} data-brief-pause="1">
+            {lang === 'he' ? 'השהיה' : 'Pause'}
+          </button>
+        ) : null}
+        {(rest || !bare || children) && (
+          <button type="button" className="link tb-more" onClick={() => setMore((x) => !x)} aria-expanded={more} data-tb-more="1">
+            {more ? (lang === 'he' ? 'פחות' : 'Less') : lang === 'he' ? 'עוד' : 'More'}
+          </button>
+        )}
+      </div>
+    );
+  }
   return (
     <div className="task-brief" data-task-brief={brief.mode} role="note">
       {/* the full line is the tooltip: on a short phone the line is clamped to two lines (studio-screens.css) */}
