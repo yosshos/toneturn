@@ -918,3 +918,10 @@
 :root:root .drill-run.lt2[data-lt-taking] .score-view[data-score] {
   min-height: min(var(--sys2-h, var(--sys-h, 150px)), 62vh);
 }
+/* (a wide screen: the probe's score is drawn to fit the room the chrome leaves — ScoreView fits two systems into its
+   max-height — so Ready and Too hard stay on screen at 1280 × 860; a take lets it grow) */
+@media (min-width: 521px) {
+  :root:root .drills-screen[data-drills='test'] > .drill-run.lt2:not([data-lt-taking]) .score-view[data-score] {
+    max-height: max(220px, calc(100dvh - 560px));
+  }
+}
