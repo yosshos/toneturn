@@ -214,7 +214,7 @@ import { AssignedCard, ClassesScreen } from './Classes';
 import { assignsOfCourse, teacherWorkOfCourse } from '../engine/assignCourse';
 import { myClasses, openAssignments, withAssignOpts } from '../cloud/classes';
 import { CHANNEL_WORD } from '../engine/assignChannel';
-import { ContinueStrip, WaitingAsk } from './TodayExtras';
+import { ContinueStrip, TodayNextStep, WaitingAsk } from './TodayExtras';
 import type { SetKind } from '../engine/tournament';
 import type { GameKind } from '../game/memoryGame';
 import { MenuSheet } from './lazyScreens';
@@ -646,7 +646,8 @@ export function App() {
   if (settings && progressStores().blockRoute !== blockRouteNow) registerProgressStores({ blockRoute: blockRouteNow });
   // SPEC-TRACKS T2: every screen ranks the piano on the learner's first track until T4 shows both (engine/trackLevels.ts)
   const tracksNow = settings ? shownTracks(settings) : undefined;
-  // SPEC-MULTI-TRACK §2.3: two or more tracks on the active course — "What's next" is one card per track (ProgressOverview)
+  // SPEC-MULTI-TRACK: two or more tracks on the active course (a course with tracks has "What's next" as one card per track,
+  // ProgressOverview; the path's list serves the courses without tracks)
   const tracksMulti = !!settings && hasTracks(settings.activeCourse) && (tracksNow?.length ?? 0) > 1;
   // §2.7 the course chip in the top bar: two or more tracks add their short form ("Classical 5 · Jazz 3") as a second line
   const topItems = progress.drillItems;
@@ -2893,7 +2894,7 @@ export function App() {
     return { kicker: `${shortName(topic, T.title, s.uiLang)} ${level}`, title: T.title[s.uiLang], about: T.levels[level - 1]?.[s.uiLang] ?? '', topic, ...extra };
   };
   /** Progress on a tab: the Skill Map (after a level test, "See my Skill Map"), Over time (Today's weekly ring). */
-  const openProgressTab = (tab: 'skills' | 'time' | 'badges') => {
+  const openProgressTab = (tab: 'overview' | 'skills' | 'time' | 'badges') => {
     try {
       sessionStorage.setItem('toneturn.progressTab', tab);
     } catch {
@@ -6390,6 +6391,7 @@ export function App() {
               blocks={wrun && wrun.day === today && !wrun.finished ? wrun.blocks : todayBlocks}
               run={wrun && wrun.day === today ? wrun : null}
               view={pathView}
+              nextStep={hasTracks(wCourse) ? <TodayNextStep lang={s.uiLang} course={wCourse as CourseId} progress={progress} onOpen={() => openProgressTab('overview')} /> : null}
               nextLine={workoutNext(wrun && wrun.day === today && !wrun.finished ? wrun : newRun(withContext(todayBlocks)))?.title ?? null}
               edited={!!todayEdits && wFocus === 'plan'}
               onStart={() => (mustAskVoice() ? setConsentThen(() => () => startWorkout()) : startWorkout())}
@@ -6672,7 +6674,7 @@ export function App() {
           lang={s.uiLang}
           progress={vp}
           // IA 2026-12-07: the Ear course's "Level N ready" check sits under its areas (instrument areas say it in their rows)
-          next={<>{cStage === 'done' && <CourseGoalCard course={activeC} track={entryTrack(activeC)} lang={s.uiLang} cs={cStart} facts={s.pathFacts} section={pathView.units.find((u) => u.status === 'current')?.section} />}<WhatsNext lang={s.uiLang} bare={tracksMulti} units={cStage === 'done' && !tracksMulti ? mview.units : []} title={(x) => nodeTitle(x.step, s, s.uiLang)} onOpen={(x, unit) => openFromPath(x, unit, 'step')} closed={(x) => closedOfPathStep(x, progress.drillItems ?? {})} skips={s.conceptSkips} onAboutUnit={openersOn ? (u) => setOpener({ spec: unitOpenerSpec(u, true) }) : undefined} onAboutCourse={openersOn && courseOpenerSeen(s.openers, activeC) ? () => setOpener({ spec: { kind: 'course', course: activeC, report: cStart?.report ?? 'new', replay: true, taste: tasteFor(activeC, cStart?.report, tasteJazz(activeC), entryTrack(activeC)).title, jazz: jazzOpenIn(s, activeC), track: entryTrack(activeC) } }) : undefined} rooms={<PathExtras t={t} progress={progress} view={pathView} lang={s.uiLang} onTopic={openTopic} onModes={openModes} onWrongNotes={openWrongNotes} onAbsolute={openAbsolute} onReview={() => openReview()} onRuns={openRuns} onDrone={() => go('drone')} onLearned={() => go('learned')} learnedCount={learnedCount(s)} onDrills={() => go('drills')} onVocal={(warm) => (setVocalWarmup(warm), go('vocal'))} />} /><AllLessons lang={s.uiLang} naming={s.naming} onLesson={(id) => (mustAskVoice() ? setConsentThen(() => () => openLesson(id)) : openLesson(id))} /></>}
+          next={<>{cStage === 'done' && <CourseGoalCard course={activeC} lang={s.uiLang} cs={cStart} facts={s.pathFacts} />}<WhatsNext lang={s.uiLang} bare={hasTracks(activeC)} units={cStage === 'done' && !hasTracks(activeC) ? mview.units : []} title={(x) => nodeTitle(x.step, s, s.uiLang)} onOpen={(x, unit) => openFromPath(x, unit, 'step')} closed={(x) => closedOfPathStep(x, progress.drillItems ?? {})} skips={s.conceptSkips} onAboutUnit={openersOn ? (u) => setOpener({ spec: unitOpenerSpec(u, true) }) : undefined} onAboutCourse={openersOn && courseOpenerSeen(s.openers, activeC) ? () => setOpener({ spec: { kind: 'course', course: activeC, report: cStart?.report ?? 'new', replay: true, taste: tasteFor(activeC, cStart?.report, tasteJazz(activeC), entryTrack(activeC)).title, jazz: jazzOpenIn(s, activeC), track: entryTrack(activeC) } }) : undefined} rooms={<PathExtras t={t} progress={progress} view={pathView} lang={s.uiLang} onTopic={openTopic} onModes={openModes} onWrongNotes={openWrongNotes} onAbsolute={openAbsolute} onReview={() => openReview()} onRuns={openRuns} onDrone={() => go('drone')} onLearned={() => go('learned')} learnedCount={learnedCount(s)} onDrills={() => go('drills')} onVocal={(warm) => (setVocalWarmup(warm), go('vocal'))} />} /><AllLessons lang={s.uiLang} naming={s.naming} onLesson={(id) => (mustAskVoice() ? setConsentThen(() => () => openLesson(id)) : openLesson(id))} /></>}
           links={
             // 2026-11-29: one list with one icon column (the diary's big "16 s" squeezed its row, the log row had no icon).
             // 2026-12-04: the rows and their order are the registry's (the side menu's Progress lists the same).

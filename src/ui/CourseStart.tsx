@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { courseOf, type CourseId } from '../engine/courses';
 import { isBetaCourse } from '../engine/registry';
 import type { TrackId } from '../engine/styles';
-import { goalById, goalsOf, ladderOf, promiseOf, goalProgress, rungOf, tasteFor, type CourseStartState, type SelfReport, type Stage, type TasteDef } from '../engine/courseStart';
+import { goalById, goalsOf, ladderOf, promiseOf, goalProgress, tasteFor, type CourseStartState, type SelfReport, type Stage, type TasteDef } from '../engine/courseStart';
 import type { PathFacts, PathUnit, UnitStep } from '../engine/path';
 import type { Settings } from '../storage/progress';
 import { BrowserPitchCapture } from '../speech/pitchCapture';
@@ -709,10 +709,11 @@ export function FirstWeekCard({ lang, day, picks, onOpen }: { lang: Lang; day: 2
 }
 
 /** Progress › Overview: the goal line in the page's own language (a group label and a card, as Level and Areas above
- *  it); nothing when the line has nothing to say (no goal and the ladder's top rung reached). */
-export function CourseGoalCard(p: { course: CourseId; track?: TrackId | null; lang: Lang; cs?: CourseStartState; facts?: PathFacts; section?: string }) {
+ *  it); nothing without a personal goal (owner 2026-12-22: the "next goal" read off the path's section is gone — it knew no
+ *  level; what comes next is the one next step, engine/nextStep.ts). */
+export function CourseGoalCard(p: { course: CourseId; lang: Lang; cs?: CourseStartState; facts?: PathFacts }) {
   const g = p.cs?.goal;
-  if (!(g && goalById(p.course, g.id)) && rungOf(p.section) >= 3) return null;
+  if (!g || !goalById(p.course, g.id)) return null;
   return (
     <>
       <GroupLabel>{p.lang === 'he' ? 'יעד' : 'Goal'}</GroupLabel>
@@ -723,8 +724,8 @@ export function CourseGoalCard(p: { course: CourseId; track?: TrackId | null; la
   );
 }
 
-/** The path header line: the personal goal's progress, else the next rung of the destination ladder. */
-export function CourseGoalLine({ course, track, lang, cs, facts, section }: { course: CourseId; track?: TrackId | null; lang: Lang; cs?: CourseStartState; facts?: PathFacts; section?: string }) {
+/** The personal goal's progress. */
+function CourseGoalLine({ course, lang, cs, facts }: { course: CourseId; lang: Lang; cs?: CourseStartState; facts?: PathFacts }) {
   const he = lang === 'he';
   const g = cs?.goal;
   const def = g ? goalById(course, g.id) : undefined;
@@ -742,17 +743,7 @@ export function CourseGoalLine({ course, track, lang, cs, facts, section }: { co
       </div>
     );
   }
-  const at = rungOf(section);
-  const next = ladderOf(course, track)[Math.min(3, at + 1)];
-  if (at >= 3) return null;
-  return (
-    <div className="cs-goal-line" data-goal-line="ladder">
-      <span>
-        <small>{he ? 'היעד הבא' : 'Next goal'}</small>
-        <b>{L(lang, next)}</b>
-      </span>
-    </div>
-  );
+  return null;
 }
 
 /**

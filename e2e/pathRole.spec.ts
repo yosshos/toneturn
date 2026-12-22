@@ -129,38 +129,14 @@ for (const lang of ['en', 'he'] as const) {
   });
 }
 
-test("keys: a technique step in What's next opens its drill run (its open keys lead the queue)", async ({ page }) => {
+// Owner 2026-12-22: a course with tracks has no path list on Progress; its What's next is the one next step's card.
+test("keys: What's next is one card per track; Start opens the step", async ({ page }) => {
   await page.goto('/manifest.webmanifest');
   await put(page, { lang: 'en', course: 'keys' });
   await page.goto('/?unlock&lang=en#/path');
-  const o = page.locator('[data-next-step^="tech:"]').first();
-  await expect(o).toBeVisible();
+  await expect(page.locator('[data-next-card]').first()).toBeVisible();
+  await expect(page.locator('[data-next-step]')).toHaveCount(0);
   await noSideScroll(page, "keys what's next");
-  await o.click();
+  await page.locator('[data-next-start]').first().click();
   await intoRun(page);
-});
-
-test('keys: a unit waiting for its checkpoint — the checkpoint is the row left and opens on its technique part', async ({ page }) => {
-  await page.goto('/manifest.webmanifest');
-  await put(page, { lang: 'en', course: 'keys' });
-  await page.goto('/?unlock&lang=en#/path');
-  await expect(page.locator('[data-next-step]').first()).toBeVisible();
-  // A technique-only unit: its checkpoint is the technique part alone (the unit's levels in random keys at the target).
-  const tech = (await nextIds(page)).filter((id) => id.startsWith('tech:')).slice(0, 3);
-  test.skip(!tech.length, 'the keys start has no technique step in its first rows');
-  const u1 = [...tech, 'check:u1'];
-  const steps = Object.fromEntries(tech.map((id) => [id, { stars: 3, at: ago(1), times: 2, firstAt: ago(2) }]));
-  await page.goto('/manifest.webmanifest');
-  await put(page, { lang: 'en', course: 'keys', facts: { units: [{ id: 'u1', n: 1, steps: u1, checked: [], at: ago(3) }], steps } });
-  await page.goto('/?unlock&lang=en#/path');
-  // Not a gate: unit 1 is past and the next unit is current, yet its checkpoint leads What's next as "Rank up".
-  const chk = page.locator('[data-next-step="check:u1"]');
-  await expect(chk).toBeVisible();
-  await expect(chk).toHaveAttribute('data-next-promo', 'u1');
-  await expect(page.locator('[data-whats-next]')).not.toHaveAttribute('data-whats-next', 'u1');
-  await noSideScroll(page, 'pending checkpoint');
-  await chk.click();
-  await intoRun(page);
-  await noSideScroll(page, 'checkpoint technique part');
-  await page.screenshot({ path: 'test-results/path-role-checkpoint-tech.png' });
 });

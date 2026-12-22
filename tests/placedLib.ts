@@ -33,7 +33,11 @@ export interface PlacedLearner {
   rows: Record<string, AxisRow>;
   items?: Record<string, ItemState>;
   starts?: Record<string, number>;
+  /** The learner's tracks, main first (default: jazz only). */
+  tracks?: readonly ('jazz' | 'classical')[];
 }
+/** The learner's settings: the default learner's, with their own track record when one is given. */
+export const settingsOf = (l: PlacedLearner, s: Settings = S): Settings => (l.tracks ? ({ ...s, courseTracks: { keys: { tracks: [...l.tracks], electives: [] } } } as unknown as Settings) : s);
 const P = families('piano');
 /** A rung's own level (a speed step's top; a view's: the ladder writes it, contentTier knows only the step it plays). */
 const rungTop = (r: LadderRung): number => Math.max(r.min, r.max ?? 0, contentTier(r.id) ?? 0);
@@ -50,7 +54,7 @@ export function placedAt(level: number, areas: readonly string[] = [...new Set(S
 
 export function register(l: PlacedLearner): void {
   const r = axisReaders(l.rows);
-  registerProgressStores({ axis: r, earTrials: r, earRounds: r, levelUps: r, improv: r, track: 'jazz', tracks: ['jazz'], pieces: [], tunes: null } as never);
+  registerProgressStores({ axis: r, earTrials: r, earRounds: r, levelUps: r, improv: r, track: l.tracks?.[0] ?? 'jazz', tracks: l.tracks ?? ['jazz'], pieces: [], tunes: null } as never);
 }
 
 const playedOf = (specs: readonly { itemId: string }[], items: Record<string, ItemState>): boolean => specs.some((d) => (items[d.itemId]?.takes ?? 0) > 0);
@@ -58,6 +62,7 @@ const playedOf = (specs: readonly { itemId: string }[], items: Record<string, It
 /** Every selector's offers. `roots`: the keys of the by-key session (default C and E♭). */
 export function offersOf(l: PlacedLearner, roots: readonly number[] = [0, 3]): Record<string, Offer[]> {
   register(l);
+  const S = settingsOf(l);
   const items = l.items ?? {};
   const starts = (l.starts ?? {}) as never;
   const tier = matrixTierOf(S, DS, items, starts);
@@ -111,7 +116,8 @@ export function offersOf(l: PlacedLearner, roots: readonly number[] = [0, 3]): R
 
 /** Everything a learner reads that the working level can touch, as one text (the no-placement golden): each selector's offers,
  *  three daily plans, the course view on each track, the studio, reading and matrix levels. */
-export function dumpOf(l: PlacedLearner, s: Settings = S): string {
+export function dumpOf(l: PlacedLearner, s0: Settings = S): string {
+  const s = settingsOf(l, s0);
   const o = offersOf(l);
   const items = l.items ?? {};
   const starts = (l.starts ?? {}) as never;

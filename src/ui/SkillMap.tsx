@@ -34,10 +34,10 @@ import { RoundNextNote } from './RoundBrief';
 import { localDay } from '../storage/progress';
 import { matrixGained } from './todayTech';
 import { instrumentOfCourse } from '../engine/testPlacement';
-import { useCourseView } from './courseProgress';
+import { useCourseView, useNextSteps } from './courseProgress';
 import { AxisDef, AxisName, axisNameText } from './AxisName';
 import { LevelName, PlacedLevel } from './LevelName';
-import { areaWorking, isPlacedLevel } from '../engine/workingLevel';
+import { isPlacedLevel } from '../engine/workingLevel';
 import { LevelText } from './LevelText';
 import { drawnOf, KeysDoneLine, KeysLeftLine, NextGapsLine, noLevelWords } from './AreaProgress';
 import { PieceNeedLine, type PieceArea } from './pieceNeed';
@@ -55,6 +55,8 @@ import { titleHead } from '../engine/drills/coach';
 import { AheadRows, barHasAhead, barHasClosed, barHasHand, BarHead, BarLegend, BarSegs, CourseBarCard, GapLine, LevelSteps, PaceLine, sessionStartsOf, stepsOf } from './LevelBar';
 import { progressStores, useTrackLevels } from './courseProgress';
 import { hasTracks, levelsInTracks } from '../engine/tracks';
+import { NextStepName } from './NextStepName';
+import { keptSteps } from '../engine/practice/keptSteps';
 import { ETUDE_CHOICE_MIN } from '../engine/etudes';
 import { isMulti, TrackRadars, TrackTable } from './TrackParts';
 
@@ -124,8 +126,8 @@ export function SkillMap({
   const vocal = progress.vocal;
   const axisRows = progress.axisRows;
   const voiceDoneRefs = useMemo(() => (course === 'voice' ? new Set([...(vocal?.passed ?? []), ...voiceStickyRefs(axisRows)]) : null), [course, vocal, axisRows]);
-  const played = areas.filter((a) => a.status !== 'not-started');
-  const next = nextToWork(view, areas);
+  // the one next step (engine/nextStep.ts), the same one the overview, What's next and Today name
+  const next = useNextSteps(course, progress, gated)[0] ?? null;
   // owner 2026-12-12 (docs/mock-level-progress.html): the piano's segmented bars, a step chart per area, the pace line
   const barred = areas.some((a) => a.levelBar);
   const starts = useMemo(() => (barred ? sessionStartsOf(view, items, progressStores().pieces ?? []) : []), [barred, view, items]);
@@ -184,15 +186,15 @@ export function SkillMap({
           </p>
         </Card>
       )}
-      {next && (
-        <p className="sm-next" data-section-next={next.area}>
-          {played.length === 1 ? (he ? 'הבא לפתוח: ' : 'Next to open: ') : he ? 'הבא לעבודה: ' : 'Next to work on: '}
-          <AxisName course={course} axis={next.area} />
+      {next?.doNext && (
+        <p className="sm-next" data-section-next={next.doNext.area}>
+          {he ? 'הצעד הבא: ' : 'Next step: '}
+          <NextStepName next={next} lang={lang} />
         </p>
       )}
       {barred && (
         <div className="sm-lb" data-sm-level-bars="1">
-          <CourseBarCard view={view} lang={lang} legend={false} />
+          <CourseBarCard view={view} lang={lang} legend={false} next={null} />
           <PaceLine view={view} lang={lang} sessionStarts={starts} />
           {/* SPEC-DAILY-WORKOUT §5 (Progress page and key page): "+N new exercises opened" when the tier rose, beside the pace
               line since the keys projection panel left (2026-12-13, no two layers); read only, kept by the drills screen */}
@@ -290,7 +292,7 @@ export function SkillMap({
                       if (!fam) return null;
                       // the learner's tracks decide which steps a family lists (tracks.ts stepInTracks): a classical-only learner's
                       // accompaniment row has no stride steps, and a family that is all another track's is not listed at all
-                      const f = hasTracks(course) ? { ...fam, levels: levelsInTracks(fam.levels, progressStores().tracks) } : fam;
+                      const f = hasTracks(course) ? { ...fam, levels: levelsInTracks(fam.levels, progressStores().tracks, keptSteps(items, progressStores().tracks)) } : fam;
                       if (!f.levels.length) return null;
                       const done = f.levels.filter((l) => techStars(l, items, DEFAULT_DRILL_SETTINGS.keyOrder) >= TECH_DONE_STARS).length;
                       // 2026-12-05 (owner: no discouraging zeros; SM §4.5 never "0 of N"): a family practised with no stage
@@ -514,13 +516,6 @@ export function AreaLine({ a, lang, onOpenGap, steps, sessions = 0, closed }: { 
   );
 }
 
-/** The next area to work on: the started area furthest below the course level, else the next one to open. */
-export function nextToWork(view: CourseViewModel, areas: AreaRow[]): AreaRow | null {
-  const played = areas.filter((a) => a.status !== 'not-started');
-  const courseLv = view.interim ? null : view.level.level;
-  const lag = (a: AreaRow) => (courseLv ?? 0) - (areaWorking(a) ?? -1);
-  return played.length > 1 ? played.reduce((a, b) => (lag(b) > lag(a) ? b : a)) : played.length === 1 ? (areas.find((a) => a.status === 'not-started') ?? null) : null;
-}
 /** The strongest measured area (the highest radar value), or null before any level. */
 export function strongestArea(areas: AreaRow[]): AreaRow | null {
   const m = areas.map((a) => ({ a, v: radarValue(a).v })).filter((x) => x.v !== null) as { a: AreaRow; v: number }[];

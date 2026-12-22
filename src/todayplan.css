@@ -29,13 +29,16 @@
 .wk-today .wk-title { margin: 0; font-size: var(--fs-xl); font-weight: var(--fw-bold); line-height: var(--lh-snug); color: var(--ink); overflow-wrap: break-word; text-wrap: pretty; }
 .wk-plan .wk-title { font-size: var(--fs-lg); overflow-wrap: normal; hyphens: manual; }
 /* the minutes chip (tappable: today's length) */
-.wk-today-h .wk-min-chip { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 32px; padding: var(--space-2) var(--space-1); font-size: var(--fs-sm); color: var(--ink-dim); white-space: nowrap; }
+.wk-today-h .wk-min-chip { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-1); font-size: var(--fs-sm); color: var(--ink-dim); white-space: nowrap; }
 .wk-min-chip .wk-min-ed { opacity: 0.8; }
 .wk-today-min { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--fs-sm); color: var(--ink-dim); white-space: nowrap; }
 /* "where you are today": the settings icon is marked while a condition is on */
 .k-ib.k-ib-boxed.wk-ctx-btn.on { border-color: var(--c2-acc); color: var(--c2-acc); }
 .wk-ctx { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .wk-ctx-note { font-size: var(--fs-xs); color: var(--ink-dim); line-height: var(--lh-normal); }
+/* The one next step under the plan's title (TodayNextStep): the kit's quiet text button, at the title's edge. */
+:root:root .wk-next-step.k-btn { align-self: flex-start; max-width: 100%; margin: calc(-1 * var(--space-2)) 0 0; padding-inline: 0; }
+.wk-next-step .k-btn-l { white-space: normal; text-align: start; }
 .wk-ctx-line { margin: calc(-1 * var(--space-2)) 0 0; font-size: var(--fs-caption); font-weight: var(--fw-medium); color: var(--ink-dim); }
 /* today's tracks (§12.1): All + one kit Chip per track */
 .trk-chips { display: flex; flex-wrap: wrap; gap: var(--space-3); }
@@ -61,7 +64,7 @@
 .wk-split-bar .wk-split-seg.on { opacity: 1; outline: 2px solid var(--ink); outline-offset: 1px; }
 @media (prefers-reduced-motion: reduce) { .wk-split-bar .wk-split-seg { transition: none; } }
 html[data-motion='reduced'] .wk-split-bar .wk-split-seg { transition: none; }
-.wk-split .wk-split-cap { align-self: flex-start; display: inline-flex; align-items: center; gap: var(--space-3); min-height: 32px; font-size: var(--fs-sm); font-weight: var(--fw-medium); line-height: var(--lh-normal); color: var(--ink); text-align: start; }
+.wk-split .wk-split-cap { align-self: flex-start; display: inline-flex; align-items: center; gap: var(--space-3); font-size: var(--fs-sm); font-weight: var(--fw-medium); line-height: var(--lh-normal); color: var(--ink); text-align: start; }
 .wk-split-cap[aria-expanded='true'] svg { transform: rotate(180deg); }
 .wk-split-legend { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-6); font-size: var(--fs-caption); font-weight: var(--fw-medium); line-height: 1.5; color: var(--ink-dim); }
 .wk-split-legend .wk-split-item { display: inline; color: var(--ink); white-space: nowrap; }

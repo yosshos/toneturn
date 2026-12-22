@@ -108,6 +108,17 @@ const CONCERNS: Concern[] = [
     },
   },
   {
+    id: 'nextStep',
+    item: 'piano audit #7',
+    rule: 'the one next step comes from engine/nextStep.ts nextSteps (the working level and the tracks), named by ui/NextStepName.tsx; the path\'s list (ui/WhatsNext.tsx) serves only the courses without tracks',
+    canonical: (f) => ['engine/nextStep.ts', 'engine/practice/keyGaps.ts', 'ui/NextStepName.tsx', 'ui/WhatsNext.tsx'].includes(f),
+    // an own pick of what comes next (by name), an own "next step / next goal / next to work on / closest" pointer in words, or
+    // an own order of the gaps of several areas
+    detect: (_f, t) => count(/(?:function|const)\s+(?:nextToWork|nextGoal|trackNextOf|stepsAhead|whatsNext|nextGap)\b|'(?:Next goal|Next to open: |Next to work on: |Closest:|היעד הבא|הבא לפתוח: |הבא לעבודה: |הכי קרובים:)'|\bkeyGaps\((?!\[)|<WhatsNext\b(?![^\n]*!hasTracks\()/, t),
+    exempt: { 'ui/Repertoire.tsx': 'the next tune-style goal inside the Repertoire page (repStyleGoal.ts), not the learner\'s next step' },
+    debt: {},
+  },
+  {
     id: 'xp',
     item: 'W4',
     rule: 'XP is computed only in engine/xp.ts (booked by storage/xpShadow.ts bookTake); the legacy calculators are frozen in oneXpSource.test.ts',
