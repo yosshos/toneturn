@@ -37,8 +37,8 @@ const TABLE: [DrillFrom, SessionOpener, string, 'page' | 'own'][] = [
   ['test', at('me'), '#/me', 'page'],
   ['test', at('lesson', '#/play'), 'home', 'page'],
   // the plan's own screens
-  ['path', at('skills'), 'path', 'page'],
-  ['assign', at('classes'), 'home', 'page'],
+  ['path', at('skills'), 'path', 'own'],
+  ['assign', at('classes'), 'home', 'own'],
   ['taste', at('coursestart'), 'home', 'own'],
   ['check', at('skills'), 'path', 'own'],
   ['workout', at('workoutrun'), 'workoutrun', 'own'],

@@ -42,6 +42,11 @@ export function openerNow(route: string, hash: string, y: number, running: { ope
   return route === 'drills' && running?.opener ? running.opener : { route, hash, y };
 }
 
-/** The sessions whose next screen IS their result (the between-blocks card, the first win, the checkpoint's stars): no
- *  result page of their own before it. Every other list ends on its result page and is left by its button. */
-export const endsOnItsOwn = (from: DrillFrom | null | undefined): boolean => from === 'workout' || from === 'taste' || from === 'check';
+/** The sessions whose next screen IS their result (PLAN: the step's closing sheet, the homework card, the between-blocks
+ *  card, the first win): no result page of their own before it, and the step or the homework is credited at once, whatever
+ *  is tapped next. Every other list ends on its result page and is left by its button. */
+export const endsOnItsOwn = (from: DrillFrom | null | undefined): boolean => !!from && !!PLAN[from];
+
+/** The lists whose plan sets how often an exercise is played (a block's minutes, the first taste, a checkpoint at its
+ *  tempo): a list of one there is not stretched (stepSession.ts soloAfterClean). */
+export const planCounts = (from: DrillFrom | null | undefined): boolean => from === 'workout' || from === 'taste' || from === 'check';

@@ -7,7 +7,7 @@ import { libraryOrderOf, TodayRefreshCard } from './RepShelf';
 import { courseView, compingLearner } from '../engine/progressView';
 import { RoundResultLine } from './FreshRound';
 import { openGapTarget, setGapOpener } from './gapOpen';
-import { drillReturn, endsOnItsOwn, openerNow, type DrillFrom, type SessionOpener } from './drillReturn';
+import { drillReturn, endsOnItsOwn, openerNow, planCounts, type DrillFrom, type SessionOpener } from './drillReturn';
 import { stepOfItemId, stepRunKey, stepStart, type StepTarget } from '../engine/drills/stepSession';
 import { drillMinorOf } from '../engine/drills/ladder';
 import { COURSE_DEFS, COURSE_IDS, pieceInstOfCourse } from '../engine/registry';
@@ -7503,6 +7503,7 @@ export function App() {
           queue={drillQueue}
           openStep={runRef.current?.step ?? null}
           ownEnd={endsOnItsOwn(drillFrom.current)}
+          planCounts={planCounts(drillFrom.current)}
           queueKey={drillFrom.current === 'workout' ? blockQueueKey.current : null}
           onQueueDone={(takes, clean) => {
             const { run, step } = detach();
