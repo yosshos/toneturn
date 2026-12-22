@@ -11,6 +11,9 @@ export type WideScore = {
   /** Fingering digits touching a head; heads or digits of one staff touching the other staff's lines, heads or digits. */
   fingerOnHead: number;
   staffClash: number;
+  /** Heads and accidentals standing on a barline; heads of one hand running into the next onset's. */
+  onBarline: number;
+  runInto: number;
   /** Which marks clash (for a failure's message). */
   clashes: string[];
   /** Systems drawn, systems whole in view, staves of a system cut by the box's edge. */
@@ -35,7 +38,7 @@ export const wideScore = (page: Page, root = 'body'): Promise<WideScore> =>
     const host = document.querySelector(root) ?? document.body;
     const vis = (e: Element) => e.getClientRects().length > 0;
     const box = [...host.querySelectorAll<HTMLElement>('.score-view[data-score]')].find(vis) ?? null;
-    const out = { gap: 0, staff: 0, head: 0, finger: 0, fingerOnHead: 0, staffClash: 0, clashes: [] as string[], systems: 0, inView: 0, cut: 0, boxW: 0, boxH: 0, scrollY: 0, scrollX: 0, keysH: 0, chord: 0, play: false };
+    const out = { gap: 0, staff: 0, head: 0, finger: 0, fingerOnHead: 0, staffClash: 0, onBarline: 0, runInto: 0, clashes: [] as string[], systems: 0, inView: 0, cut: 0, boxW: 0, boxH: 0, scrollY: 0, scrollX: 0, keysH: 0, chord: 0, play: false };
     const se = document.scrollingElement!;
     out.scrollY = se.scrollHeight - innerHeight;
     out.scrollX = se.scrollWidth - innerWidth;
@@ -76,6 +79,13 @@ export const wideScore = (page: Page, root = 'body'): Promise<WideScore> =>
     if (heads.length) out.head = Math.round(heads.map((h) => h.r.right - h.r.left).sort((x, y) => x - y)[Math.floor(heads.length / 2)] * 10) / 10;
     if (fing.length) out.finger = Math.round(Math.min(...fing.map((f) => f.fs)) * 10) / 10;
     out.fingerOnHead = fing.filter((f) => heads.some((h) => hit(f.r, h.r, 0.5))).length;
+    // (a barline: a thin tall mark of the stave; a note of the bar stands on its own side of it)
+    const inks = heads.map((h) => ({ ...h, note: null as Element | null }));
+    [...svg.querySelectorAll('.vf-stavenote[data-staff], [data-staff] .vf-stavenote')].forEach((n) => [...n.querySelectorAll('.vf-modifiers path')].map(rect).filter((r) => r.bottom - r.top > s * 12 && r.right - r.left < s * 14 && r.right - r.left > s * 4).forEach((r) => inks.push({ r, staff: '', note: n })));
+    const lines = [...svg.querySelectorAll('.vf-stave rect, .vf-stavebarline rect, .vf-stavebarline path')].map(rect).filter((r) => r.right - r.left < s * 5 && r.bottom - r.top > s * 30);
+    out.onBarline = inks.filter((x) => lines.some((l) => x.r.left < l.left - 1 && x.r.right > l.right + 1 && x.r.top < l.bottom + s * 40 && x.r.bottom > l.top - s * 40)).length;
+    const cols = (staff: string) => [...svg.querySelectorAll('.vf-stavenote')].filter((n) => (n.getAttribute('data-staff') ?? n.closest('[data-staff]')?.getAttribute('data-staff')) === staff).map((n) => { const hs = [...n.querySelectorAll('.vf-notehead')].map((h) => rect(h.querySelector('path') ?? h)); return hs.length ? { left: Math.min(...hs.map((r) => r.left)), right: Math.max(...hs.map((r) => r.right)), top: Math.min(...hs.map((r) => r.top)), bottom: Math.max(...hs.map((r) => r.bottom)) } : null; }).filter((r): r is R => !!r);
+    for (const h of ['R', 'L']) { const c = cols(h); for (let i = 1; i < c.length; i++) if (c[i].left > c[i - 1].left && c[i].left < c[i - 1].right - 1 && Math.abs(c[i].top - c[i - 1].top) < s * 60) out.runInto++; }
     const tops = [...new Set(staves.map((r) => Math.round(r.top)))].sort((x, y) => x - y);
     // (data-staves: the drawing says it is a grand staff; an older drawing: both hands' notes)
     const grand = svg.dataset.staves ? svg.dataset.staves === '2' : !!svg.querySelector('.vf-stavenote[data-staff="L"]') && !!svg.querySelector('.vf-stavenote[data-staff="R"]') && staves.length > 1;

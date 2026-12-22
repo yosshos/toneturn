@@ -80,6 +80,9 @@ export const PAGE_ROW = 20;
 
 /** Drawing units a bar needs for its busiest bar (`onsets`): the heads, their signs and finger numbers apart. */
 export const takeBarUnits = (onsets: number): number => Math.max(120, 28 + onsets * (onsets > 12 ? 22 : onsets > 8 ? 25 : 28));
+/** Drawing units for a bar whose music takes `min` at the least as drawn (heads, seconds, accidentals, ledger lines): a little
+ *  air between the notes — a justified bar shares its room by their length — and the bar's own edges. */
+export const takeBarNeeds = (min: number): number => (min > 0 ? Math.ceil(min * 1.15 + 28) : 0);
 /** Drawing units of a system's clef, key signature and time signature. */
 export const takeHeadUnits = (fifths: number): number => 96 + 11 * Math.abs(fifths);
 

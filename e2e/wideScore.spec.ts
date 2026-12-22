@@ -4,7 +4,7 @@
 // SHOT_DIR: a folder for the screenshots; WIDE_REPORT=1: print the sizes and check nothing (the before / after table);
 // WIDE_LANG=he: the same in Hebrew.
 import { expect, test, type Page } from '@playwright/test';
-import { startLevel } from './drillLevels';
+import { revealLevel, startLevel } from './drillLevels';
 import { preparePieces, seedLearner, stubMidi } from './pieceScreenKit';
 import { wideScore, type WideScore } from './wideScoreKit';
 
@@ -28,6 +28,8 @@ interface Item {
   /** The staff gap a wide screen must reach (px) before the take and while it runs. */
   gap?: number;
   mode?: 'diagram' | 'symbol' | 'staff';
+  /** The key the step is opened in (its cell); absent: the step's own first. */
+  key?: string;
   /** Its rules stand over the score before the take: the page scrolls then, as it did (the rule cards' own design). */
   crowded?: boolean;
 }
@@ -45,6 +47,10 @@ const ITEMS: Item[] = [
   { name: 'reading-ht', family: 'k-read', level: 'k-read-15' },
   { name: 'voice-leading', family: 'k-vl', level: 'k-vl-7' },
   { name: 'improv-sheet', family: 'k-istage', level: 'k-istage-9', crowded: true },
+  // (four-note blocks with accidentals and seconds: a bar needs its music's real width, coordinator 2026-12-22)
+  { name: 'jazz-block-flat', family: 'control', level: 'control-38', key: 'D♭' },
+  { name: 'locked-hands-flat', family: 'control', level: 'control-40', key: 'D♭' },
+  { name: 'locked-hands', family: 'control', level: 'control-40' },
   { name: 'diagram-chords', family: 'voicings', level: 'voicings-3', mode: 'diagram' },
 ];
 
@@ -63,7 +69,11 @@ async function openTake(page: Page, it: Item) {
   await page.locator('[data-topic="all"]').click();
   // (a family split over the hub's groups: the card that holds this step)
   await page.locator(`[data-family-levels="${it.family}"][data-steps~="${it.level}"], [data-family="${it.family}"][data-steps~="${it.level}"]:not([data-family-direct])`).first().click();
-  await startLevel(page, it.level);
+  if (it.key) {
+    const card = await revealLevel(page, it.level);
+    if ((await card.getAttribute('aria-expanded')) !== 'true') await card.click();
+    await page.locator(`[data-level="${it.level}"] ~ .drill-opts .heat-cell, .drill-level-block:has([data-level="${it.level}"]) .heat-cell`).filter({ hasText: new RegExp(`^${it.key}$`) }).first().click();
+  } else await startLevel(page, it.level);
   await page.locator('[data-brief-play]').click({ timeout: 2500 }).catch(() => {});
   await expect(page.locator('[data-drills="run"]')).toBeVisible();
   const speaker = page.locator('[data-drums-choice="speaker"]');
@@ -88,6 +98,8 @@ function check(m: WideScore, what: string, wide: boolean, it: { gap?: number; mo
   if (!it.review && !crowded) expect.soft(m.play, `${what}: the take's button on screen`).toBe(true);
   if (m.gap) {
     expect.soft(m.staffClash, `${what}: the two staves never collide`).toBe(0);
+    expect.soft(m.onBarline, `${what}: no note stands on a barline`).toBe(0);
+    expect.soft(m.runInto, `${what}: no note runs into the next`).toBe(0);
     expect.soft(m.fingerOnHead, `${what}: no finger number on a head`).toBe(0);
     expect.soft(m.gap, `${what}: the staff gap`).toBeGreaterThanOrEqual(crowded ? 9 : (it.gap ?? 10));
     if (m.finger) expect.soft(m.finger, `${what}: the finger numbers`).toBeGreaterThanOrEqual(15);
