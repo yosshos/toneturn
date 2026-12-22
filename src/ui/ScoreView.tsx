@@ -1245,10 +1245,10 @@ export function hairEdges(notes: Piece['notes'], h: 'R' | 'L', sysStart: number,
 /** The systems a score draws on this screen when its caller sets none: a phone's (phoneSystem), two bars a system
  *  under 560 px, four above. */
 /** coordinator 2026-12-22 (sight-reading probe): a page read before the take is engraved compactly — on a phone a grand
- *  staff keeps two bars a line down to a 6.5 px staff gap (the box's --fit-min-gap), where a take keeps 9 px. */
+ *  staff keeps two bars a line down to a 6 px staff gap (the box's --fit-min-gap), where a take keeps 9 px. */
 export const CompactScore = createContext(false);
-/** The busiest grand-staff bar (drawing units) that keeps two bars a line in a compact page: 9 px → 6.5 px. */
-export const PHONE_GRAND_MAX_COMPACT = Math.round((190 * 9) / 6.5);
+/** The busiest grand-staff bar (drawing units) that keeps two bars a line in a compact page: 9 px → 6 px. */
+export const PHONE_GRAND_MAX_COMPACT = Math.round((190 * 9) / 6);
 
 export function systemsFor(bars: readonly LayoutBar[], grand = false, compact = false): { perLine: number; units?: number } {
   if (typeof window === 'undefined') return { perLine: 4 };

@@ -5897,7 +5897,7 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
   // choruses and the one rule of this check) in place of the orientation line and the chips
   const stageCard = drill.goal.stage ? (stageOfStep(probe.step)?.stage ?? null) : null;
   return (
-    <div className={`drill-run lt2${improv ? ' lt2-improv' : ''}`} data-lt-taking={taking ? '1' : undefined} data-lt-read={unit.channel === 'reading' && !last ? '1' : undefined} data-test-probe={probe.level} data-test-unit={unit.key} data-test-step={probe.step} data-test-presentation={probe.presentation} data-test-reprobe={probe.reprobe ? 1 : undefined} data-test-brief={last ? 'done' : rb.open ? 'open' : 'line'}>
+    <div className={`drill-run lt2${improv ? ' lt2-improv' : ''}`} data-lt-taking={taking ? '1' : undefined} data-lt-read={unit.channel === 'reading' && !last ? '1' : undefined} data-lt-ear={unit.channel === 'byear' && !last ? '1' : undefined} data-test-probe={probe.level} data-test-unit={unit.key} data-test-step={probe.step} data-test-presentation={probe.presentation} data-test-reprobe={probe.reprobe ? 1 : undefined} data-test-brief={last ? 'done' : rb.open ? 'open' : 'line'}>
       {stageCard ? (
         <ImprovProbeCard lang={lang} unit={unit.name} stage={stageCard.name} level={probe.level} bpm={drill.rubatoOnly ? null : drill.startBpm} choruses={stageCard.choruses} rule={probeRuleCard(probe.variant, probe.level)} />
       ) : (
