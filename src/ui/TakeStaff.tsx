@@ -8,7 +8,7 @@
 // dots) and, after the take, the legend of the marks on it. The take itself (count-in, click, grading, hands-free between
 // takes) is the drill run's, unchanged.
 
-import { useMemo, useRef } from 'react';
+import { useContext, useMemo, useRef } from 'react';
 import type { Drill, ExpNote, NoteResult, TakeMetrics, TouchMark } from '../engine/drills/types';
 import type { LiveTake } from '../engine/drills/liveGrade';
 import type { NoteRole } from '../engine/drills/chartCells';
@@ -17,7 +17,7 @@ import { alongOf } from '../engine/drills/otherHand';
 import { drillPiece, drillQ, type DrillPiece } from '../engine/notation/drillPiece';
 import { markOf, markWin, type NoteMark } from '../engine/noteMarks';
 import { layoutPiece } from '../engine/piece/layout';
-import { ScoreView, systemsFor } from './ScoreView';
+import { CompactScore, ScoreView, systemsFor } from './ScoreView';
 import { AlongLegend, isBassDrill, OrnamentLegend, PlayProgress, useLineWindow, type MarkKind } from './DrillTake';
 import { ExprLabel } from './ExprTake';
 import { VelGraph } from './VelGraph';
@@ -125,7 +125,8 @@ export function TakeStaff({ drill: drill0, result, live, beat = -1, upTo, cue = 
   // opened at the first bar that went wrong — every bar reachable, never a hidden scroll box
   const layout = useMemo(() => layoutPiece(dp.piece), [dp]);
   const twoStaves = !!along || layout.some((b) => b.hands.L.some((e) => e.midis.length));
-  const sys = useMemo(() => systemsFor(layout, twoStaves), [layout, twoStaves]);
+  const compact = useContext(CompactScore);
+  const sys = useMemo(() => systemsFor(layout, twoStaves, compact), [layout, twoStaves, compact]);
   const nSys = Math.max(1, Math.ceil(layout.length / sys.perLine));
   const size = twoStaves ? 1 : 2;
   const focusSys = Number.isFinite(firstBad) ? Math.floor(firstBad / sys.perLine) : 0;

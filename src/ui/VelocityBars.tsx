@@ -16,7 +16,8 @@ const LEGEND = {
 };
 
 export function VelocityBars({ bars, className, lang }: { bars: VelBar[]; /** The host's class (the take frame keeps the bars: kit TF_KEEP). */ className?: string; /** With a language: the one-line legend under the row (the live take; the "Why?" sheet has its own caption). */ lang?: 'en' | 'he' }) {
-  if (!bars.length) return null;
+  // coordinator 2026-12-22: never before the take — empty outlines read as missing glyphs and say nothing yet
+  if (!bars.length || !bars.some((b) => b.step !== null)) return null;
   const svg = <VelSvg bars={bars} className={className} />;
   if (!lang) return svg;
   const t = LEGEND[lang];

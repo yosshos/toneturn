@@ -932,3 +932,25 @@
   font: 500 0.72rem/1.2 var(--font);
   color: var(--ink-soft);
 }
+/* coordinator 2026-12-22 (sight-reading probe): before a reading take the score gets the screen — the key and the tempo
+   are on the task line, so the chips and their legend step aside, and a connected keyboard's status row folds away */
+:root:root .drill-run.lt2[data-lt-read] > .lt2-chips,
+:root:root .drill-run.lt2[data-lt-read] > .lt2-pclg,
+:root:root .drill-run.lt2[data-lt-read] .input-check.midi {
+  display: none;
+}
+/* (and the score box takes the room they leave: it grows into the column, whole lines snapped by ScoreView) */
+:root:root .drills-screen[data-drills='test'] > .drill-run.lt2[data-lt-read]:not([data-lt-taking]) .score-view[data-score] {
+  flex: 1 1 auto;
+  max-height: none;
+}
+@media (min-width: 521px) {
+  :root:root .drills-screen[data-drills='test'] > .drill-run.lt2[data-lt-read]:not([data-lt-taking]) .score-view[data-score] {
+    max-height: max(260px, calc(100dvh - 400px));
+  }
+}
+/* (ScoreView draws up to four whole lines at a 6.5 px staff gap; kept through the take, so Ready never rescales the page) */
+:root:root .drills-screen[data-drills='test'] > .drill-run.lt2[data-lt-read] .score-view[data-score] {
+  --fit-systems: 4;
+  --fit-min-gap: 6.5;
+}

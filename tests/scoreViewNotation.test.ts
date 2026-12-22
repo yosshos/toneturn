@@ -137,7 +137,7 @@ describe('one way to write chord symbols on a staff', () => {
 describe('the review: every bar reachable, timing on the notes', () => {
   it('TakeStaff pages the review with the kit pager over the shared systems', () => {
     const s = rs();
-    expect(s).toMatch(/systemsFor\(layout, twoStaves\)/);
+    expect(s).toMatch(/systemsFor\(layout, twoStaves(, compact)?\)/);
     expect(s).toMatch(/useLineWindow\(nSys, -1, 1, focusSys, size/);
     expect(s).toMatch(/from=\{from\}\s+to=\{to\}\s+barsPerLine=\{sys\.perLine\}\s+units=\{sys\.units\}/);
     expect(s).toMatch(/\{paged \? win\.pager : null\}/);

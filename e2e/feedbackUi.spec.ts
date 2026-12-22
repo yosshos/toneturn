@@ -444,7 +444,8 @@ for (const lang of ['en', 'he'] as const)
     await shot(page, `s5-hands-keys-${lang}`);
   });
 
-// Velocity bars: only on loudness / accent goals; hollow targets before the take, bars filling as it is played.
+// Velocity bars: only on loudness / accent goals, and only in the result (coordinator 2026-12-22: never empty outlines
+// before the take, no row appearing mid-take).
 for (const lang of ['en', 'he'] as const)
   for (const [plays, family, level] of [
     ['keys', 'control', 'control-3'],
@@ -455,13 +456,13 @@ for (const lang of ['en', 'he'] as const)
       await seed(page, lang, plays, { headphones: false });
       await openLevel(page, lang, family, level);
       const vb = page.locator('[data-vel-bars]');
-      await expect(vb).toBeVisible();
-      expect(await vb.getAttribute('data-vel-played')).toBe('0');
-      if (plays === 'keys') expect(await vb.locator('.vb-target').count()).toBeGreaterThan(0);
+      await expect(vb).toHaveCount(0);
       await fits(page, 'velocity before');
       await page.locator('[data-drill-play]').click();
-      await expect.poll(async () => Number(await vb.getAttribute('data-vel-played')), { timeout: 20_000 }).toBeGreaterThan(1);
-      await fits(page, 'velocity during');
+      await expect.poll(async () => Number((await vb.count()) ? await vb.getAttribute('data-vel-played') : 0), { timeout: 40_000 }).toBeGreaterThan(1);
+      if (plays === 'keys') expect(await vb.locator('.vb-target').count()).toBeGreaterThan(0);
+      await expect(page.locator('[data-vel-legend]')).toBeVisible();
+      await fits(page, 'velocity after');
       if (lang === 'he') expect(await latinLeft(page)).toEqual([]);
       await shot(page, `s5-velocity-${plays}-${lang}`);
     });

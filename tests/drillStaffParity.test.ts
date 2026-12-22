@@ -222,7 +222,7 @@ describe('drill staff parity: the take features (what ScoreView has, what the mo
   });
 
   it('the fit: two bars a phone system (one when the bars are busy, then with room after its signatures), the shared systems on a wide screen', () => {
-    expect(ts).toMatch(/systemsFor\(layout, twoStaves\)/);
+    expect(ts).toMatch(/systemsFor\(layout, twoStaves(, compact)?\)/);
     // a scale of eighths on the grand staff (the asked hand and the grey one): one bar a system, with room after its signatures
     // (the light case, two bars a system, is checked in scoreViewNotation.test.ts)
     for (const d of [oneHand, together]) {

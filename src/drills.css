@@ -1031,8 +1031,7 @@ html[data-motion='reduced'] .phs-note { transition: none; }
 .task-brief.tb-one { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
 .task-brief.tb-one > .tb-what { flex: 1 1 200px; min-width: 0; margin: 0; }
 .task-brief.tb-one .tb-how-in { display: block; font-weight: 500; color: var(--ink-soft); }
-.task-brief.tb-one .tb-one-w { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.task-brief.tb-one[data-tb-one='more'] .tb-one-w { white-space: normal; }
+.task-brief.tb-one .tb-one-w { display: block; }
 /* (More sits at the what line's end, so the hands-and-tempo line has the card's whole width: two lines at 390) */
 .task-brief.tb-one { position: relative; }
 .task-brief.tb-one > .tb-what { flex-basis: 100%; }

@@ -2,7 +2,7 @@
 // that wrap to the screen, ties, rests — with a moving cursor and a highlighted bar, colour marks per note after a take,
 // and a callback for tapping a bar. Drawn with VexFlow (already in the app); the layout comes from engine/piece/layout.
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { createContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import type { Piece } from '../engine/piece/score';
 import { compoundBar, layoutPiece, VF_DUR, type LayoutBar, type LayoutEv } from '../engine/piece/layout';
 import { spellIn } from '../engine/aids';
@@ -522,7 +522,24 @@ function StaffScore({
       // the drawing's room: the box less its padding (§6.7's 12 px inset before the first bar)
       const cs = getComputedStyle(box);
       const boxW = box.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
-      let w = s0 && s1 ? scoreFitWidth({ boxW, availH, widthU: geo.width, pitchU: s1.y0 - s0.y0, sysU: s1.y1 - s1.y0, systems: 2, minGapPx: phone ? 9 : 7, whole: phone }) : null;
+      // coordinator 2026-12-22 (sight-reading probe): a box that asks for more lines (--fit-systems, with its legible floor
+      // --fit-min-gap) draws as many whole lines as fit at that floor, down to the two every take keeps
+      const nSysAll = new Set(geo.bars.map((g) => g.sys)).size;
+      const wantSys = Math.min(nSysAll, Math.round(parseFloat(cs.getPropertyValue('--fit-systems'))) || 2);
+      const gapFloor = parseFloat(cs.getPropertyValue('--fit-min-gap')) || 0;
+      let w: number | null = null;
+      if (s0 && s1) {
+        // (k whole systems: k − 1 pitches and one system's own height; drawn no smaller than the floor's staff gap)
+        let fitK = 0;
+        for (let k = wantSys; k >= 2 && !fitK && gapFloor > 0; k--) {
+          const sc = (availH - 8) / ((k - 1) * (s1.y0 - s0.y0) + (s1.y1 - s1.y0) + 20);
+          if (sc * geo.width >= (gapFloor / 10) * geo.width) {
+            fitK = k;
+            w = sc * geo.width >= boxW - 1 ? null : Math.round(sc * geo.width);
+          }
+        }
+        if (!fitK) w = scoreFitWidth({ boxW, availH, widthU: geo.width, pitchU: s1.y0 - s0.y0, sysU: s1.y1 - s1.y0, systems: 2, minGapPx: phone ? 9 : 7, whole: phone });
+      }
       // one system only (a two-bar item hands together on a wide screen): drawn no taller than the box, so it never
       // scrolls (coordinator 2026-12-21: a scrollbar on a 2-bar two-hand box at 1280) — only a box with a height of its own
       // (a max-height): a box as tall as its drawing would shrink the drawing, then itself, round and round
@@ -1130,7 +1147,7 @@ export const PHONE_GRAND_MAX = 190;
  * the bars are light, never cramped when they are busy); a grand staff draws two bars when its busiest bar fits
  * PHONE_GRAND_MAX (heads at 9 px or more), else one bar a system as before.
  */
-export function phoneSystem(bars: readonly LayoutBar[], grand = false): { perLine: number; units?: number } {
+export function phoneSystem(bars: readonly LayoutBar[], grand = false, compact = false): { perLine: number; units?: number } {
   const onsets = (b: LayoutBar) => {
     const at = new Set<number>();
     for (const h of ['R', 'L'] as const) for (const e of [...b.hands[h], ...(b.hands2?.[h] ?? [])]) if (e.midis.length) at.add(Math.round(e.at * 1e4));
@@ -1142,7 +1159,7 @@ export function phoneSystem(bars: readonly LayoutBar[], grand = false): { perLin
   if (!twoStaves) return { perLine: 2, units: Math.min(300, Math.max(175, need)) };
   // one bar a system: the bar keeps its busiest music's room after the clef, key and time signature (staff part 4: a scale
   // of eighths in G♭ hands together had ~150 units left for its eight heads and their marks)
-  return need <= PHONE_GRAND_MAX ? { perLine: 2, units: Math.max(175, need) } : { perLine: 1, units: Math.min(PHONE_ONE_BAR_MAX, Math.max(300, need + PHONE_HEADER)) };
+  return need <= (compact ? PHONE_GRAND_MAX_COMPACT : PHONE_GRAND_MAX) ? { perLine: 2, units: Math.max(175, need) } : { perLine: 1, units: Math.min(PHONE_ONE_BAR_MAX, Math.max(300, need + PHONE_HEADER)) };
 }
 /** A one-bar phone system: the room its clef, key and time signature take, and the most drawing units it may have. */
 export const PHONE_HEADER = 120;
@@ -1227,9 +1244,15 @@ export function hairEdges(notes: Piece['notes'], h: 'R' | 'L', sysStart: number,
 
 /** The systems a score draws on this screen when its caller sets none: a phone's (phoneSystem), two bars a system
  *  under 560 px, four above. */
-export function systemsFor(bars: readonly LayoutBar[], grand = false): { perLine: number; units?: number } {
+/** coordinator 2026-12-22 (sight-reading probe): a page read before the take is engraved compactly — on a phone a grand
+ *  staff keeps two bars a line down to a 6.5 px staff gap (the box's --fit-min-gap), where a take keeps 9 px. */
+export const CompactScore = createContext(false);
+/** The busiest grand-staff bar (drawing units) that keeps two bars a line in a compact page: 9 px → 6.5 px. */
+export const PHONE_GRAND_MAX_COMPACT = Math.round((190 * 9) / 6.5);
+
+export function systemsFor(bars: readonly LayoutBar[], grand = false, compact = false): { perLine: number; units?: number } {
   if (typeof window === 'undefined') return { perLine: 4 };
-  if (window.innerWidth < 400) return phoneSystem(bars, grand);
+  if (window.innerWidth < 400) return phoneSystem(bars, grand, compact);
   return { perLine: window.innerWidth < 560 ? 2 : 4 };
 }
 
