@@ -5,6 +5,7 @@
 // every scale has is the review's "Even" chip, not this row.
 
 import { velocityBand } from './analyze';
+import { leadMarks } from './leadMarks';
 import type { Drill, DrillCalibration, ExpNote, NoteResult } from './types';
 
 /** 1…4: pp, p, mf, f (and louder). */
@@ -26,6 +27,9 @@ export function velBarsShown(drill: Drill): boolean {
   if (g.dynamics && g.dynamics !== 'voicing') return true;
   const dg = g.drum;
   if (dg && (dg.velCv !== undefined || dg.levels !== undefined || dg.accentGap !== undefined || dg.ghost !== undefined || dg.balance !== undefined)) return true;
+  // (a balance drill: when it writes a level; its leading notes are no accents, leadMarks.ts)
+  const lead = leadMarks(drill);
+  if (lead) return !!lead.dyn.R || !!lead.dyn.L || drill.notes.some((n) => n.dynMark);
   return drill.notes.some((n) => n.accent || n.ghost || n.dyn || n.dynMark);
 }
 
@@ -44,8 +48,9 @@ export function velTarget(drill: Drill, n: ExpNote, cal?: DrillCalibration): Vel
     const x = d === 'cresc' ? share : 1 - share;
     return velStep(c.velMin + (c.velMax - c.velMin) * (0.12 + 0.76 * x), cal);
   }
-  if (n.dynMark) {
-    const [a, b] = velocityBand(n.dynMark === 'mp' ? 'p' : n.dynMark, calOf(cal));
+  const mark = leadMarks(drill)?.dyn[n.hand] ?? n.dynMark;
+  if (mark) {
+    const [a, b] = velocityBand(mark === 'mp' ? 'p' : mark, calOf(cal));
     return velStep((a + b) / 2, cal);
   }
   const level = n.dyn ?? (n.ghost ? 'pp' : d && d.startsWith('even-') ? (d.slice(5) as 'pp' | 'p' | 'mf' | 'f' | 'ff') : null);
@@ -66,6 +71,7 @@ export function velBars(drill: Drill, results: NoteResult[] | null | undefined, 
   const key = (n: ExpNote) => `${n.hand}:${n.voice ?? ''}:${n.beat}:${n.pitch}`;
   const got = new Map<string, number>();
   for (const r of results ?? []) if (r.played) got.set(key(r.exp), r.played.vel);
+  const accents = !leadMarks(drill);
   const groups = new Map<string, ExpNote[]>();
   for (const n of drill.notes) {
     const k = n.chordId !== undefined ? `c${n.chordId}` : n.voice ? `${n.beat}:${n.voice}` : `${n.beat}:${n.hand}:${n.pitch}`;
@@ -75,6 +81,6 @@ export function velBars(drill: Drill, results: NoteResult[] | null | undefined, 
     .sort((a, b) => a[0].beat - b[0].beat)
     .map((g) => {
       const vs = g.map((n) => got.get(key(n))).filter((v): v is number => v !== undefined);
-      return { step: vs.length ? velStep(Math.max(...vs), cal) : null, target: velTarget(drill, g[0], cal), accent: g.some((n) => !!n.accent) };
+      return { step: vs.length ? velStep(Math.max(...vs), cal) : null, target: velTarget(drill, g[0], cal), accent: accents && g.some((n) => !!n.accent) };
     });
 }

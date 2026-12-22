@@ -582,6 +582,8 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 .cc-type.lg { position: static; flex: none; font-size: 11.5px; font-style: normal; }
 .chord-chart .cc-one.typed .cc-mk { left: 26px; }
 .sv-voicing { margin: 0 var(--space-1) var(--space-3); font-size: 14px; color: var(--ink-soft, var(--ink)); }
+/* a direction over the staff, as a score writes it once at the start (drills/leadMarks.ts) */
+.sv-direction { margin-bottom: var(--space-1); font-style: italic; color: var(--ink); text-align: left; } /* (left: where the music begins, in Hebrew too) */
 .sv-voicing b { font-weight: 500; color: var(--c2-acc, var(--acc)); }
 /* the fade ladder (a wide screen only: a phone shows the level in the header and the Voicing line) */
 .sv-fade { display: none; margin: var(--space-5) 0 0; padding: var(--space-5) var(--space-6); border: 1px solid var(--line); border-radius: var(--radius-xl); background: var(--card); }

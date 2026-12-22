@@ -346,6 +346,7 @@ import { aboveClosedTempo, channelOfMode, courseOfInstrument, fadeable, memoryOp
 import type { Fade } from '../engine/presentation'; // phase 6: channels, visible
 import { FadedScore, ShowNotesButton } from './FadedScore';
 import { TakeStaff } from './TakeStaff';
+import { topDirection } from '../engine/drills/leadMarks';
 import { CompactScore } from './ScoreView';
 import { ChannelStrip, type RunChan } from './ChannelStrip';
 import { keyMatrix, matrixShapeSteps, matrixSummary, type MatrixCell, type MatrixView } from '../engine/drills/keyMatrix';
@@ -590,7 +591,20 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
   if (isFromSymbols(drill) || (mode === 'symbol' && drill.chart?.length && !isGuitarDrill(drill) && !chartOnlyHidden(drill))) return <SymbolsScore drill={drill} ds={ds} result={result} beat={beat} lang={lang} live={live} loop={loop} cue={cue} prior={prior} hidden={mode === 'symbol' && !isFromSymbols(drill)} />;
   // the staff (owner Q8, 2026-12-18: the keyboard under the staff is gone; the fingering shows on the staff): technique and
   // sight-reading alike on the one shared staff renderer, ScoreView, as pieces use it (staff parts 3 and 4)
-  if (!isGuitarDrill(drill)) return <TakeStaff drill={drill} fingering={ds.showFingering} result={result} beat={beat} live={live} lang={lang} cue={cue} prior={prior} roles={roles} />;
+  if (!isGuitarDrill(drill)) {
+    // a melody inside one hand's chords: the direction a score writes once at the start, never a mark on every note
+    const top = topDirection(drill);
+    return (
+      <>
+        {top && (
+          <p className="sv-voicing sv-direction" data-direction="top">
+            {top[lang]}
+          </p>
+        )}
+        <TakeStaff drill={drill} fingering={ds.showFingering} result={result} beat={beat} live={live} lang={lang} cue={cue} prior={prior} roles={roles} />
+      </>
+    );
+  }
   // AUDIT-6 TAB reading: show 'tab' draws TAB only, whatever the player's view.
   const view = drill.show === 'staff' ? 'staff' : drill.show === 'tab' ? 'tab' : (ds.guitarView ?? 'tab');
   // The guitar trade (g-impro 7), like the piano's: after the result, a model line for your bars on request — in the
