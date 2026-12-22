@@ -581,7 +581,7 @@ function comfortOf(c: CoachState, l: LevelDef, items: Record<string, ItemState>)
       const st = items[d.itemId];
       const last = kindOrOwn(lastCleanNps(items, key, npb, sessionStartOf(c)), ownCleanNps(st, npb, sessionStartOf(c)));
       const own0 = ((st?.goalBpm ?? d.startBpm) * npb) / 60;
-      const own = last > 0 ? own0 : freshRunNps(st, d, own0, targetNps(l, d), learnerAt(c.subW, d));
+      const own = last > 0 ? own0 : freshRunNps(st, d, own0, targetNps(l, d), learnerAt(c.subW, d), items, sessionStartOf(c));
       const cap = Math.min(targetNps(l, d), ks.sessionBest > 0 ? Math.max(ks.sessionBest, own) : Infinity);
       setComfort(c, s.rung, key, runComfortNps(last, own, cap));
     } else {
@@ -602,7 +602,7 @@ function comfortOf(c: CoachState, l: LevelDef, items: Record<string, ItemState>)
       // a fresh start reads the tempo arc's comfortable floor in notes per second (the tempo engine, tempo/firstTempo.ts comfortFloorBpm: density, not ♩)
       const tgtN = targetNps(l, d);
       // the learner's level in the sub-area (the engine's priority 2) only while this session has no evidence on the rung
-      const w2 = freshFloorNps(w1, d, tgtN, npb, ks.scaleComfort > 0 || ks.rungMin[s.rung] !== undefined ? undefined : learnerAt(c.subW, d));
+      const w2 = freshFloorNps(w1, d, tgtN, npb, ks.scaleComfort > 0 || ks.rungMin[s.rung] !== undefined ? undefined : learnerAt(c.subW, d), items, sessionStartOf(c));
       ks.why = { ...(ks.why ?? {}), [key]: w2 };
       setComfort(c, s.rung, key, w2.nps);
     }

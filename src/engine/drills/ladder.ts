@@ -609,7 +609,8 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
     // item from before endBpm dates its finishing tempo by `last`, which this take moved to today: keep last time's
     // finishing tempo, so the warm-up never cancels the measuring take after it
     if (!state.endBpm) {
-      const e = endTempo(state, Date.parse(at));
+      // (as it stood then: the time away is taken off where it is read, measureBpm — stored stepped down, it stepped down twice)
+      const e = endTempo(state, Date.parse(state.last || at));
       if (e) s.endBpm = e;
     }
     // a warm-up or lead-in: no evidence (review B2) — the day's trend point only when the day has nothing else

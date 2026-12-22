@@ -40,8 +40,8 @@ export interface SpiralSlot {
   /** Owner 2026-12-10 (drills no-stall rec 3): the climb step the coach last made on this slot (♩, its own note value) —
    *  a return's notch is never bigger than it. */
   step?: number;
-  /** Owner 2026-12-22: the take left off clean at the item's target or past it — the coach's own next tempo there (its climb), where
-   *  the return opens: material already at its target is never stepped back under where it was left. */
+  /** Owner 2026-12-22: the take left off clean, in a session with few misses (coach.ts sureOf) — the coach's own next tempo
+   *  there (its climb), where the return opens: no layer steps the engine back after a clean take. */
   next?: number;
   /** The slot's last timed take was not clean (a return then never opens above where it left). */
   missed?: boolean;
@@ -102,7 +102,7 @@ export function returnBpm(at: number, _npb = 1, step?: number): number {
  *  CALIBRATION-PIANO-GRADES §8.6: with a level's own speed as its target, a key passed its target within one session and
  *  left at ♩68 past a ♩66 target; "one step above the target" (♩69) then opened the return above where the key left off.
  *  A key left past its target but under that raised tempo comes back where it left (still over the target).
- *  Owner 2026-12-22 (♩63 → 65 → 63 → 65 for thirteen minutes, over a ♩54 target): left clean at the target or past it, the return opens
+ *  Owner 2026-12-22 (♩63 → 65 → 63 → 65 for thirteen minutes, over a ♩54 target): left clean, the return opens
  *  at the coach's own next tempo (`next`) — two takes a visit and a notch back each time was no climb at all. */
 export function slotReturnBpm(x: SpiralSlot): number | undefined {
   if (x.at === undefined) return undefined;

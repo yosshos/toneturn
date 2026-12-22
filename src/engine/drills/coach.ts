@@ -659,7 +659,7 @@ function keyAxisNext(fam: FamilyDef, c0: CoachState, c: CoachState, take: CoachT
   let mv: SpiralMove = spiralTake(s, m.verdict === 'clean', take.stage === null, leftAt, notesPerBeat(take.drill), take.spec);
   s = spiralNote(mv.s, was, slotNoteOf(levelOf(fam, c0.steps[c0.step]), take, m, stay, sureOf(c, take.drill.itemId)));
   // (the coach went on to the step's next item: a return picks up there, never back on the one just finished)
-  if (c.step === c0.step && c.spec !== take.spec) s = spiralItem(s, was, c.spec);
+  if (m.verdict === 'clean' && c.step === c0.step && c.spec !== take.spec) s = spiralItem(s, was, c.spec);
   // the coach promoted (the step's key clean at its tempo): the step passed and leaves the rotation
   const passed = c.promoted > c0.promoted;
   if (passed) {
@@ -762,7 +762,7 @@ function slotNoteOf(level: LevelDef, take: CoachTake, m: TakeMetrics, stay: numb
     clean,
     spec: take.spec,
     ...(clean && Number.isFinite(stay) && stay > take.bpm + 0.5 ? { step: Math.round(stay - take.bpm) } : {}),
-    ...(clean && sure && target > 0 && take.bpm >= target - 0.5 && Number.isFinite(stay) ? { next: Math.round(stay) } : {}),
+    ...(clean && sure && Number.isFinite(stay) ? { next: Math.round(stay) } : {}),
     ...(clean && target > 0 && take.bpm >= target - 0.5 ? { over: Math.round(target) + ladderStep(target), tg: Math.round(target) } : {}),
   };
 }
@@ -829,7 +829,7 @@ function spiralNext(fam0: FamilyDef, c0: CoachState, c: CoachState, take: CoachT
   const leftAt = Math.min(stay, take.bpm, m.verdict === 'clean' || m.verdict === 'almost' ? Infinity : missBpm(take.bpm, notesPerBeat(take.drill), mg ?? missGrade(m)));
   let mv: SpiralMove = spiralTake(s, m.verdict === 'clean', take.stage === null, leftAt, notesPerBeat(take.drill), take.spec);
   s = spiralNote(mv.s, String(was), slotNoteOf(levelOf(fam, c.steps[c.step]), take, m, stay, sureOf(c, take.drill.itemId)));
-  if (c.keys[c.keyIdx] === was && c.spec !== take.spec) s = spiralItem(s, String(was), c.spec);
+  if (m.verdict === 'clean' && c.keys[c.keyIdx] === was && c.spec !== take.spec) s = spiralItem(s, String(was), c.spec);
   // the tidy streak a challenge needs (SPEC-CLIMB-SYNC §2.1: 2 clean takes in a row of quality ≥ 0.6)
   const ch0 = c.chal ?? { lastAt: -CHAL_GAP, eligible: 0, had: 0, fails: {} };
   const rv = runVerdict(m, mg, take.stage === null && stepQuality(m, take.drill) >= 0.6);

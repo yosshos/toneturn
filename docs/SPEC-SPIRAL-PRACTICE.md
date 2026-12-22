@@ -110,7 +110,7 @@ and the log in §11 maps each one to its fix.
   - The re-entry take never counts toward the limit.
 - **Owner 2026-12-22, an item already past its target** (♩63 → 65 → 63 → 65 for thirteen minutes, every take clean over a ♩54 target; `tests/tooEasySweep.test.ts`):
   - Past the target the climb is the one step rule's own (SPEC-CLIMB-SYNC §9.2b: a target behind the take is neither an edge nor a cap), up to 1.6 × the target.
-  - Left clean at its target or past it, the item returns at the coach's own next tempo. The notch down stays for an item under its target, and after a miss.
+  - Left clean (few misses in the session, none on the item), an item returns at the coach's own next tempo. The notch down stays after a miss.
   - `STRETCH_RUN` (3) clean takes in a row past the target, over all of the session's visits, and the item is done for today. A miss or an "almost" starts the count again.
   - Those takes ending at `TOO_EASY` (1.2) × the target or more = too easy: the run goes to the step's next harder item (hands together, a harder form; the other keys go with it), else to the next step without waiting for a second key (on a family's last step every form is played). A teacher's homework plays every form. Nothing is passed by it: the pass rule reads the takes as before.
   - Where a run opens: a step more than 2 levels under the hardest step of the family the learner reached at its target is passed over (`offerLevel.ts easyLevels`, the hub card and the run alike), unless the learner is in the middle of it.
