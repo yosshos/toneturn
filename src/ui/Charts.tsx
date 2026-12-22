@@ -650,7 +650,6 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
       {liveTx ? (
         <LiveLeadSheet
           src={{ g: liveTx.g, meter, fifths: home.fifths, band: () => [] }}
-          chart={txChart(liveTx.loops)}
           open
           bpm={bpm}
           heard={heard}

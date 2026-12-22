@@ -70,6 +70,13 @@ export function echoProbeBpm(n: number, targetBpm: number): number | null {
   for (let i = 1; i < n && b < cap; i++) b = Math.min(cap, markAtOrAbove(stretchTryBpm(b, b, 1), b));
   return b;
 }
+/** SPEC-CONTENT-PREREQ B.2 (owner 2026-12-21): an improvisation probe's borderline confirmation is the same take one tempo
+ *  step up — one typical step of the one step rule (stretchTryBpm) above the probe's tempo, on the metronome marks, inside
+ *  the stage's tempo band (never past its target) and never more than that one step. `npb`: the line's notes per beat. */
+export function testConfirmBpm(probeBpm: number, targetBpm: number, npb = 2): number {
+  const up = markAtOrAbove(stretchTryBpm(probeBpm, probeBpm, npb), probeBpm);
+  return Math.max(probeBpm, Math.min(up, Math.round(targetBpm)));
+}
 /** The first metronome mark at or above `x`, and always above `over` (at least one mark up). */
 const markAtOrAbove = (x: number, over: number): number => MAELZEL.find((m) => m >= x - 1e-9 && m > over) ?? Math.max(Math.ceil(x), over + 1);
 /** The key session's probe (the first take of a kind never played at the rung's tier) is lower: this share. */

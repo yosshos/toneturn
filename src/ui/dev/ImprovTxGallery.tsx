@@ -118,7 +118,7 @@ export function ImprovTxGallery() {
           {v === 'pa-live' ? (
             <>
               <p className="vocal-cue">{lang === 'he' ? 'עכשיו לנגן!' : 'Now play!'}</p>
-              <LiveLeadSheet src={src} chart={chart} open bpm={bpm} heard={pnotes.filter((n) => n.beat < 26.4).map((n) => ({ beat: n.beat, midi: n.midi, dur: n.dur }))} beat={26.4} lang={lang} colours={colours} onColours={setColours} />
+              <LiveLeadSheet src={src} open bpm={bpm} heard={pnotes.filter((n) => n.beat < 26.4).map((n) => ({ beat: n.beat, midi: n.midi, dur: n.dur }))} beat={26.4} lang={lang} colours={colours} onColours={setColours} />
             </>
           ) : (
             <TakeTranscript src={src} notes={pnotes} bpm={bpm} lang={lang} mode="open" actions={{ onSend: sentPa }} start={v === 'pa-saved' || v === 'pa-select' ? { sel: [5, 6], saved: v === 'pa-saved' } : undefined} />
@@ -147,7 +147,7 @@ export function ImprovTxGallery() {
     <div dir={lang === 'he' ? 'rtl' : 'ltr'} lang={lang} className="drills">
       <section data-shot={v} className="drill-run" style={{ maxWidth: 1180, marginInline: 'auto' }}>
         {v === 'live' ? (
-          <LiveLeadSheet src={txSourceOf(drill)} chart={drill.chart} heard={heard} beat={22.6} lang={lang} colours={colours} onColours={setColours} />
+          <LiveLeadSheet src={txSourceOf(drill)} heard={heard} beat={22.6} lang={lang} colours={colours} onColours={setColours} />
         ) : (
           <TakeTranscript src={txSourceOf(drill)} notes={notes} bpm={bpm} lang={lang} mode={v === 'open' ? 'open' : 'graded'} actions={{ onSend: sent }} credit={credit} start={v === 'play' ? { listenAt: 14 } : v === 'select' || v === 'saved' ? { sel: [9, 12], saved: v === 'saved' } : undefined} />
         )}

@@ -29,14 +29,16 @@ import { servedReadingDrill } from '../engine/reading/stages';
 import { readingExercises, useReadingSources } from './useReadingSources';
 import { lhCompTake, stageScaleLine, withLickPool } from '../engine/improv/stageGen';
 import { lhStepDown, type LhLearner, type LhTakeCtx } from '../engine/improv/lhRung';
-import { stageChips, stageShadowRecord } from '../engine/improv/stageMeasure';
+import { constraintName, stageChips, stageShadowRecord } from '../engine/improv/stageMeasure';
+import { stageOfStep } from '../engine/improv/stageLadder';
+import { RULE_CARDS } from '../engine/ruleCards';
 import { StageShadowChips } from './StageShadowChips';
 import { SoloShadowLine } from './SoloShadowLine';
 import { soloReadingOf, soloShadowRecord } from '../engine/soloEvidence';
 import { logSoloShadow } from '../storage/soloShadow';
 import { StageConstraintChips } from './StageConstraintChips';
 import { ChartRuleResult, StageRulesBrief, type RulePick } from './StageRules';
-import { axisDrill, pickedRulesDrill, plainStageDrill, type ConId } from '../engine/drills/variationAxes';
+import { axisDrill, conById, pickedRulesDrill, plainStageDrill, stageConstraint, type ConId } from '../engine/drills/variationAxes';
 import { withCloser } from '../engine/improv/closer';
 import { logStageShadow } from '../storage/stageShadow';
 import { diagTraceOf, patchTrace, recordDiagTrace, recordTrace, withDiagTrace, withLabel, type DiagTrace } from '../storage/takeTraces';
@@ -232,12 +234,14 @@ import { drawVary, generate, hasDrawTable, itemIdOf, withVary } from '../engine/
 import { passiveSeverity } from '../engine/levelTest/passive';
 import { loadSavedTest, saveTest } from './levelTestSaved';
 import { LevelTestScopeSheet } from './LevelTestSummary';
-import { knownFresh, nextProbe as ltNextProbe, nextSitting as ltNextSitting, onCatalogue as ltOnCatalogue, openLevelTest, progressOf as ltProgress, recordTake as ltRecordTake, resultsOf as ltResults, stopHere as ltStopHere, testSeed as ltSeed, type Move as LtMove, type PassiveObs as LtPassiveObs, type TestCtx as LtCtx, type TestState as LtState } from '../engine/levelTest/run';
+import { checkOf as ltCheckOf, knownFresh, nextProbe as ltNextProbe, variantsMet as ltVariantsMet, nextSitting as ltNextSitting, onCatalogue as ltOnCatalogue, openLevelTest, progressOf as ltProgress, recordTake as ltRecordTake, resultsOf as ltResults, stopHere as ltStopHere, testSeed as ltSeed, type Move as LtMove, type PassiveObs as LtPassiveObs, type TestCtx as LtCtx, type TestState as LtState } from '../engine/levelTest/run';
 import type { Outcome as LtOutcome, Scope as LtScope, TestUnit as LtUnit } from '../engine/levelTest/types';
 import { isPlacedHow, unitsRun, type UnitsRun } from '../engine/levelTest/write';
 import { stepKeys, stepKeysAt, testEdges, unitStarts } from '../engine/testUnits';
 import { testProbeBpm } from '../engine/tempo/start';
 import { echoesBefore, echoProbeDrill } from '../engine/levelTest/echo';
+import { probeLickIds, probeOutcome, probeRuleMet, probeRuleOf, stageProbeDrill } from '../engine/improv/testProbe';
+import { IMPROV_TEST_TX, ImprovProbeCard, ImprovProbeNote, ImprovTestOffer, improvSomethingClosed, isImprovScope } from './ImprovTest';
 import { isEchoCall } from '../engine/drills/echoFree';
 import { placedT } from '../engine/placedRec';
 import { TEST_XP, testBonusDue } from '../storage/progress';
@@ -511,7 +515,7 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
     return result ? (
       <TakeTranscript key={`${drill.itemId}:${result.captured?.length ?? 0}:${result.bpm}`} src={txSourceOf(drill)} notes={result.captured ?? NO_NOTES} bpm={result.bpm || bpm || drill.startBpm} lang={lang} actions={tx} credit={txCredit(result)} />
     ) : (
-      <LiveLeadSheet src={txSourceOf(drill)} chart={drill.chart} heard={heard ?? null} beat={beat} lang={lang} colours={txColours} onColours={setTxColours} />
+      <LiveLeadSheet src={txSourceOf(drill)} heard={heard ?? null} beat={beat} lang={lang} colours={txColours} onColours={setTxColours} />
     );
   // SPEC-PRESENTATION-MODES §6: one renderer per mode, chosen by the take's mode only. After the take every mode shows
   // the staff with its marks (what happened), as the ear card's reveal always did.
@@ -876,7 +880,7 @@ const JUMP_LABEL = {
   key: { en: 'More in this key', he: 'עוד בסולם הזה' },
 } as const;
 
-type View = { k: 'test'; /** §2.3: an area or sub-area test (the level card's Level check). */ scope?: LtScope } | { k: 'hub' } | { k: 'songs' } | { k: 'family'; f: FamilyDef; /** A By topic row (SPEC-PRACTICE-BY-SUBAREA §2): `f` holds only its steps, under its name. */ row?: string; /** The row's sub-area: its name and its marks then (subMarks.ts: the step list's bands and "above your level"). */ sub?: { name: { en: string; he: string }; marks: SubMarks | null } } | { k: 'run'; queue: Drill[]; i: number; from: View; /** The practice coach on this family (coach.ts). */ coach?: FamilyDef; /** The coach over a key's ladder (no placement probe). */ ladder?: boolean; /** §12: a workout block's coach run — its minutes, and walked step by step in order. */ block?: { minutes: number; walk?: boolean; assign?: boolean; note?: string; exact?: boolean }; /** Today's technique plan (walked cell by cell, resumed where it stopped, as long as the block). */ today?: { at: number; minutes: number }; /** Owner 2026-11-25: the run's key for the day (storage/coachRun.ts) — stopped, it continues there. */ rk?: string; /** Reopened after a reload: `coach` is the saved ladder (Start over builds it afresh). */ reopened?: boolean; /** Owner 2026-12-10 (jump between axes): the session this run was jumped to from (its run key, saved where it stopped) — the "Back to …" chip resumes it. */ back?: RunBack; /** By topic opened from a key session: the run starts in that key. */ startKey?: number; /** Owner 2026-12-19: a run of Improvisation › Vocabulary's licks (their ids, a review, by ear): its end books the lick review. */ vocab?: VocabRun } | { k: 'vocab'; at: VocabAt; /** Opened from outside Drills (Back leaves Drills). */ ext?: boolean } | { k: 'settings' } | { k: 'calib' } | { k: 'creator'; edit?: CustomDrill } | { k: 'kit'; then?: 'test'; start?: KitKind } | { k: 'keypage'; root: number; /** SPEC-PATH-TODAY-PRACTICE §2: the rung's item page lit on the key page, and how it was reached. */ rung?: { id: string; wayIn: WayIn }; /** Where Back goes (a family's level row, Today's cells). */ from?: View };
+type View = { k: 'test'; /** §2.3: an area or sub-area test (the level card's Level check). */ scope?: LtScope; /** SPEC-CONTENT-PREREQ B (mockup frame 7): started from an offer that already said what the test is — the first probe at once. */ begin?: true } | { k: 'hub' } | { k: 'songs' } | { k: 'family'; f: FamilyDef; /** A By topic row (SPEC-PRACTICE-BY-SUBAREA §2): `f` holds only its steps, under its name. */ row?: string; /** The row's sub-area: its name and its marks then (subMarks.ts: the step list's bands and "above your level"). */ sub?: { name: { en: string; he: string }; marks: SubMarks | null } } | { k: 'run'; queue: Drill[]; i: number; from: View; /** The practice coach on this family (coach.ts). */ coach?: FamilyDef; /** The coach over a key's ladder (no placement probe). */ ladder?: boolean; /** §12: a workout block's coach run — its minutes, and walked step by step in order. */ block?: { minutes: number; walk?: boolean; assign?: boolean; note?: string; exact?: boolean }; /** Today's technique plan (walked cell by cell, resumed where it stopped, as long as the block). */ today?: { at: number; minutes: number }; /** Owner 2026-11-25: the run's key for the day (storage/coachRun.ts) — stopped, it continues there. */ rk?: string; /** Reopened after a reload: `coach` is the saved ladder (Start over builds it afresh). */ reopened?: boolean; /** Owner 2026-12-10 (jump between axes): the session this run was jumped to from (its run key, saved where it stopped) — the "Back to …" chip resumes it. */ back?: RunBack; /** By topic opened from a key session: the run starts in that key. */ startKey?: number; /** Owner 2026-12-19: a run of Improvisation › Vocabulary's licks (their ids, a review, by ear): its end books the lick review. */ vocab?: VocabRun } | { k: 'vocab'; at: VocabAt; /** Opened from outside Drills (Back leaves Drills). */ ext?: boolean } | { k: 'settings' } | { k: 'calib' } | { k: 'creator'; edit?: CustomDrill } | { k: 'kit'; then?: 'test'; start?: KitKind } | { k: 'keypage'; root: number; /** SPEC-PATH-TODAY-PRACTICE §2: the rung's item page lit on the key page, and how it was reached. */ rung?: { id: string; wayIn: WayIn }; /** Where Back goes (a family's level row, Today's cells). */ from?: View };
 
 /**
  * L-024: the key pages are still being built (in slices, keyIndexStore.ts): how far the build is, as a bar and a
@@ -1463,11 +1467,13 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
         {head(
           ltHead ? (
             <>
-              <span className="st-title">{tx.ltRun}</span>
+              <span className={`st-title${isImprovScope(view.scope) ? ' lt2-ititle' : ''}`}>{isImprovScope(view.scope) ? IMPROV_TEST_TX.title[lang] : tx.ltRun}</span>
               <small className="st-sub" data-lt-progress="1">
                 {ltHead}
               </small>
             </>
+          ) : isImprovScope(view.scope) ? (
+            IMPROV_TEST_TX.title[lang]
           ) : (
             tx.test
           ),
@@ -1476,6 +1482,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
         <TechLevelTest
           lang={lang}
           ds={ds}
+          lickBook={settings.lickBook}
           noJazz={!!settings.activeCourse && !jazzOpenIn(settings, settings.activeCourse)}
           tracks={tracksOf(settings, courseOfInstrument(ds.instrument)).tracks}
           cal={calOf(settings)}
@@ -1491,6 +1498,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
           legacyStarts={legacyStarts(settings)}
           report={(settings.courseStart as Record<string, { report?: 'new' | 'bit' | 'well' } | undefined> | undefined)?.[courseOfInstrument(ds.instrument)]?.report ?? null}
           scope={view.scope ?? testScope}
+          autoBegin={view.begin}
           onHead={setLtHead}
           onDone={(result) => {
             // §4.4–§6.1: placedTier, the start outcomes (a lower start only when confirmed) and the mark days; the
@@ -1674,6 +1682,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
       onRun={(q) => setView({ k: 'run', queue: q, i: 0, from: { k: 'hub' } })}
       onSettings={() => setView({ k: 'settings' })}
       onCreate={(edit) => setView({ k: 'creator', edit })}
+      onImprovTest={() => setView({ k: 'test', scope: { kind: 'area', areas: ['improv'] }, begin: true })}
       onTest={(scope, level) =>
         ds.instrument === 'drums' && !settings.drumKit?.done
           ? setView({ k: 'kit' })
@@ -1858,7 +1867,7 @@ function TodayPart({ lang, plan, cells, minutes, left, gained, matrix, week, onR
   );
 }
 
-function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, onFamilyPractise, onRun, onSettings, onCreate, onTest, onInstrument, onVoice, onKit, onKitSave, pView, onPView, keyGrid, todayPart, todayLevels, onVocab }: { /** Owner 2026-12-19: open Improvisation › Vocabulary's licks (its Licks or My phrases tab). */ onVocab?: (tab: 'all' | 'phrases') => void; /** SPEC-LEVEL-TEST §5.2: the starts (drillStartOf). */ starts: Starts; /** Phase 2: part of today's workout (replaces the old private "Today"). */ todayPart?: React.ReactNode; /** §3.4: today's technique levels (the family cards' mark). */ todayLevels?: Set<string> | null; /** By topic / by key (SPEC-PRACTICE-KEYS). */ pView?: PracticeView; onPView?: (v: PracticeView) => void; keyGrid?: ((general: React.ReactNode) => React.ReactNode) | null; /** Phase 6: the week's channel mix and today's sight dose. */ channelStrip?: React.ReactNode; onAddOns?: (v: NonNullable<DrillSettings['guitarAddOns']>) => void; onKit?: (start?: KitKind) => void; onKitSave?: (k: NonNullable<Settings['drumKit']>) => void; onVoice?: () => void; lang: Lang; ds: DrillSettings; settings: Settings; items: Record<string, ItemState>; head: React.ReactNode; /** A family, or a By topic row (its family with the row's name and steps; `row` = its id). */ onFamily: (f: FamilyDef, row?: string, sub?: { name: { en: string; he: string }; marks: SubMarks | null }) => void; /** Owner 2026-11-25: a family whose page holds nothing beyond its levels starts at once (brief, then practice). */ onFamilyPractise?: (f: FamilyDef, row?: string) => void; onRun: (q: Drill[]) => void; onSettings: () => void; onCreate: (edit?: CustomDrill) => void; onTest: (scope?: LtScope, /** From a level's check: the level it leads to (opens the scope sheet). */ level?: number | null) => void; onInstrument: (i: 'piano' | 'guitar' | 'bass' | 'drums') => void }) {
+function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, onFamilyPractise, onRun, onSettings, onCreate, onTest, onImprovTest, onInstrument, onVoice, onKit, onKitSave, pView, onPView, keyGrid, todayPart, todayLevels, onVocab }: { /** Owner 2026-12-19: open Improvisation › Vocabulary's licks (its Licks or My phrases tab). */ onVocab?: (tab: 'all' | 'phrases') => void; /** SPEC-LEVEL-TEST §5.2: the starts (drillStartOf). */ starts: Starts; /** Phase 2: part of today's workout (replaces the old private "Today"). */ todayPart?: React.ReactNode; /** §3.4: today's technique levels (the family cards' mark). */ todayLevels?: Set<string> | null; /** By topic / by key (SPEC-PRACTICE-KEYS). */ pView?: PracticeView; onPView?: (v: PracticeView) => void; keyGrid?: ((general: React.ReactNode) => React.ReactNode) | null; /** Phase 6: the week's channel mix and today's sight dose. */ channelStrip?: React.ReactNode; onAddOns?: (v: NonNullable<DrillSettings['guitarAddOns']>) => void; onKit?: (start?: KitKind) => void; onKitSave?: (k: NonNullable<Settings['drumKit']>) => void; onVoice?: () => void; lang: Lang; ds: DrillSettings; settings: Settings; items: Record<string, ItemState>; head: React.ReactNode; /** A family, or a By topic row (its family with the row's name and steps; `row` = its id). */ onFamily: (f: FamilyDef, row?: string, sub?: { name: { en: string; he: string }; marks: SubMarks | null }) => void; /** Owner 2026-11-25: a family whose page holds nothing beyond its levels starts at once (brief, then practice). */ onFamilyPractise?: (f: FamilyDef, row?: string) => void; onRun: (q: Drill[]) => void; onSettings: () => void; onCreate: (edit?: CustomDrill) => void; onTest: (scope?: LtScope, /** From a level's check: the level it leads to (opens the scope sheet). */ level?: number | null) => void; /** SPEC-CONTENT-PREREQ B: the improvisation test's offer starts it at once. */ onImprovTest?: () => void; onInstrument: (i: 'piano' | 'guitar' | 'bass' | 'drums') => void }) {
   const tx = T[lang];
   // N10: the bass tuning hides the low-B levels on a bass without a low B.
   const bassTuning = bassTuningOf(settings);
@@ -1934,6 +1943,9 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
   // Drums: no songbook or drill creator (melody / chords) — the course's own families only.
   const topics: DrillTopic[] = drums ? ['all', ...famTopics] : ['all', ...famTopics, ...treeTopics, 'songs', 'mine'];
   const topic: DrillTopic = topics.includes(topicRaw) ? topicRaw : 'all';
+  // SPEC-CONTENT-PREREQ B (frame 7): the improvisation test's offer (jazz track, a rule still closed, not put off here)
+  const [improvOfferOff, setImprovOfferOff] = useState(() => lsGet(IMPROV_OFFER_KEY) === '1');
+  const improvOffer = topic === 'improv' && !improvOfferOff && fams.some((f) => f.id === 'k-istage') && inJazz(settings, courseOfInstrument(ds.instrument)) && improvSomethingClosed(knownLinesLevel(knownLearner(items, knownLevelsNow(items))));
   // Drills perf (2026-12-04): the cards' numbers, read once per item snapshot, only for the cards on screen and, on a cold
   // start, filled in card by card between frames (hubCards.ts) — the hub paints at once
   const keyView = !drums && pView === 'key' && !!keyGrid;
@@ -2105,6 +2117,11 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
       </div>
       </div>
       {topic === 'all' && todayPart}
+      {/* SPEC-CONTENT-PREREQ B (mockup frame 7): the improvisation level test's offer at the top of Improvisation — the jazz
+          track only, only while a rule is closed above the known Lines level; Not now hides it on this device */}
+      {topic === 'improv' && improvOffer && (
+        <ImprovTestOffer lang={lang} units={2} onStart={() => onImprovTest?.()} onNotNow={() => (lsSet(IMPROV_OFFER_KEY, '1'), setImprovOfferOff(true))} />
+      )}
       {/* one area's tab: its level bar (the approved card, ui/LevelBar.tsx), never on "All" */}
       {areaRow && !areaCards && <AreaBarCard row={areaRow} lang={lang} open={{ drill: openGapTarget, closed: (id) => closedSteps(items).get(id) ?? null }} onCheck={() => onTest({ kind: 'area', areas: [areaRow.def.id] }, areaRow.bar?.next ?? null)} />}
       {areaRow && areaCards && (
@@ -2311,6 +2328,8 @@ function FamilyLesson({ family, settings }: { family: string; settings: Settings
 
 /** The steps shown closed on this device (the step shows opened, edged in the accent, once when it opens; docs/mock-closed-step.html). */
 const CLOSED_SEEN_KEY = 'toneturn.closedSeen';
+/** SPEC-CONTENT-PREREQ B: the improvisation test's offer was put off on this device ("Not now"). */
+const IMPROV_OFFER_KEY = 'toneturn.improvTestOfferOff';
 function readClosedSeen(): Set<string> {
   try {
     return new Set(JSON.parse(localStorage.getItem(CLOSED_SEEN_KEY) ?? '[]') as string[]);
@@ -5190,7 +5209,7 @@ function Calibration({ lang, cal, onSave }: { lang: Lang; cal: DrillCalibration;
   );
 }
 
-type LevelTestProps = { lang: Lang; ds: DrillSettings; cal: DrillCalibration; items: Record<string, ItemState>; onTake: DrillsProps['onTake']; /** §5.5: the level test's fast-path take sounds toCell. */ onDiag?: (op: DiagOp) => void; onDone: (result: LevelTestResult | null, /** A whole-course test finished (its bonus). */ complete?: boolean) => void; /** §2.3: what the test covers (default the whole course). */ scope?: LtScope; /** §3.1: settings.drillStart (the legacy base of the starts fold). */ legacyStarts?: Partial<Record<FamilyId, number>>; /** The course's self-report ("well" is a prior). */ report?: 'new' | 'bit' | 'well' | null; midiOctave: number; onOctave: (o: number) => void; onBassTuning?: (t: string) => void; kit?: Settings['drumKit']; /** SPEC-JAZZ-FOLD: the jazz pack is closed in the course — no jazz sections or steps. */ noJazz?: boolean; /** SPEC-TRACKS: the learner's chosen tracks (tracksOf): the piano test asks only their sections. */ tracks?: readonly TrackId[]; /** The mockup's runner header: "Level test" with the part's progress as its subtitle (null off a probe). */ onHead?: (progress: string | null) => void };
+type LevelTestProps = { lang: Lang; ds: DrillSettings; /** SPEC-CONTENT-PREREQ B.2: the learner's phrases (an improvisation probe's own licks). */ lickBook?: LickBook; cal: DrillCalibration; items: Record<string, ItemState>; onTake: DrillsProps['onTake']; /** §5.5: the level test's fast-path take sounds toCell. */ onDiag?: (op: DiagOp) => void; onDone: (result: LevelTestResult | null, /** A whole-course test finished (its bonus). */ complete?: boolean) => void; /** §2.3: what the test covers (default the whole course). */ scope?: LtScope; /** §3.1: settings.drillStart (the legacy base of the starts fold). */ legacyStarts?: Partial<Record<FamilyId, number>>; /** The course's self-report ("well" is a prior). */ report?: 'new' | 'bit' | 'well' | null; midiOctave: number; onOctave: (o: number) => void; onBassTuning?: (t: string) => void; kit?: Settings['drumKit']; /** SPEC-JAZZ-FOLD: the jazz pack is closed in the course — no jazz sections or steps. */ noJazz?: boolean; /** SPEC-TRACKS: the learner's chosen tracks (tracksOf): the piano test asks only their sections. */ tracks?: readonly TrackId[]; /** The mockup's runner header: "Level test" with the part's progress as its subtitle (null off a probe). */ onHead?: (progress: string | null) => void; /** Begin at once (no intro; a saved run still offers Resume). */ autoBegin?: boolean };
 /** The playing level test: piano runs the section test (SPEC-LEVEL-TEST); the other instruments their probes. */
 function TechLevelTest({ onTestEnd, onTestActive, ...p }: LevelTestProps & { bassTuning?: string; onTestEnd?: DrillsProps['onTestEnd']; onTestActive?: DrillsProps['onTestActive'] }) {
   // TV §4.2 step 5 (build shape from BADGES v8): the counts, the complete flag, the course (captured at mount) and the
@@ -5288,6 +5307,8 @@ const LT_TX = {
     fromOther: 'from your other takes',
     ownTake: 'from your other takes + its own take',
     capped: (a: string) => `capped by ${a}`,
+    preCap: (a: string) => `tested up to what ${a} needs`,
+    lgPreCap: 'Tested only as high as the next topic needs. Its own test goes higher.',
     after: (a: string) => `comes after ${a}`,
     afterPre: 'comes after what it builds on',
     notMeasured: 'measured in practice',
@@ -5362,6 +5383,8 @@ const LT_TX = {
     fromOther: 'מהנגינה שלך עד עכשיו',
     ownTake: 'מהנגינה שלך ועוד ניסיון משלו',
     capped: (a: string) => `מוגבל בגלל ${a}`,
+    preCap: (a: string) => `נבדק עד הנדרש ל־${a}`,
+    lgPreCap: 'נבדק רק עד מה שהנושא הבא צריך. מבחן משלו בודק גבוה יותר.',
     after: (a: string) => `אחרי ${a}`,
     afterPre: 'אחרי מה שהוא בנוי עליו',
     notMeasured: 'נמדד בתרגול',
@@ -5377,6 +5400,15 @@ const LT_TX = {
     lgPractice: 'ניסיון אחד לא מספיק כדי לשפוט אותו; התרגול שלך מודד אותו.',
   },
 };
+
+/** SPEC-CONTENT-PREREQ B.2: the probe's one rule as its card shows it (the rule's name at the level, its how line). */
+function probeRuleCard(id: string | undefined, level: number): { name: { en: string; he: string }; how?: { en: string; he: string } } | null {
+  if (!id) return null;
+  const c = conById(id as ConId);
+  if (!c) return null;
+  const how = RULE_CARDS[c.card]?.how;
+  return { name: constraintName(stageConstraint(c.id, level)), ...(how ? { how } : {}) };
+}
 
 /** An English area name in its own isolate (CLAUDE.md: English area names go in a <bdi>). */
 const AreaName = ({ course, area }: { course: CourseId; area: string }) => (
@@ -5395,18 +5427,21 @@ const LT_OF_VERDICT: Record<NonNullable<TakeMetrics['verdict']>, LtOutcome> = { 
 const outcomeOf = (m: TakeMetrics): LtOutcome => LT_OF_VERDICT[m.verdict];
 
 /** The playing level test on the one engine (docs/SPEC-LEVEL-TEST-ADAPTIVE.md v0.4): units, bracket search, sittings. */
-function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOctave, onOctave, kit, bassTuning, noJazz, tracks, legacyStarts, report, scope, onHead }: LevelTestProps & { bassTuning?: string }) {
+function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, onDiag, onDone, midiOctave, onOctave, kit, bassTuning, noJazz, tracks, legacyStarts, report, scope, onHead }: LevelTestProps & { bassTuning?: string }) {
   const tx = LT_TX[lang];
+  // SPEC-CONTENT-PREREQ B: the improvisation level test (its header line, its note and Stop words; mockup frame 8)
+  const improv = isImprovScope(scope);
   const inst = ds.instrument ?? 'piano';
   const course = courseOfInstrument(ds.instrument);
   const byMic = inputSource(inputKindOf(inst)).src !== 'midi';
   // the main track: piano units carry a track whenever tracks exist (one chosen track too; testUnits defaults to classical first)
   const lane = inst === 'piano' ? (tracks?.[0] ?? 'classical') : '';
   const loaded = useRef<Progress | null>(null);
+  const [progReady, setProgReady] = useState(false);
   useEffect(() => {
     let live = true;
     void store.loadProgress().then((p) => {
-      if (live) loaded.current = p;
+      if (live) (loaded.current = p), setProgReady(true);
     });
     return () => {
       live = false;
@@ -5458,6 +5493,9 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
       const ys = xs.filter((x): x is number => typeof x === 'number');
       return ys.length ? Math.max(...ys) : null;
     };
+    // SPEC-CONTENT-PREREQ B.2: the learner's takes of each rule (its `:con-<id>` items): the probe's rule is the least practised
+    const conTakes: Record<string, number> = {};
+    for (const it of Object.values(items)) if (it) for (const x of it.itemId.matchAll(/:con-([a-z0-9-]+?)(?=:con-|$)/g)) conTakes[x[1]] = (conTakes[x[1]] ?? 0) + (it.takes ?? 0);
     return {
       units,
       edges,
@@ -5483,6 +5521,11 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
       use: { takes, last, keyTakesOf: keyTakesOf, stepTakesOf: (id) => stepKeys(id).reduce((n, k) => n + keyTakesOf(id, k), 0) || keyTakesOf(id, -1) },
       keysOf: (id, at) => (at ? stepKeysAt(id, at.level) : stepKeys(id)),
       secondsOf: () => 45,
+      // SPEC-CONTENT-PREREQ B.2: an improvisation probe = the plain stage + one rule of its level (improv/testProbe.ts)
+      variantOf: (id, key, _level, asked) => {
+        const d = drillFor(id, key);
+        return d?.goal.stage ? probeRuleOf(d, { inputs: { midi: !byMic }, licks: true, asked, takesOf: (r) => conTakes[r] ?? 0, seed: session.current }) : null;
+      },
       stepModes: (id, key) => {
         const d = drillFor(id, key);
         return d ? stepModesOf(d) : null;
@@ -5512,6 +5555,14 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
     const s0 = resume && saved ? ltOnCatalogue(saved.sitting.ended ? ltNextSitting(saved) : saved, catalogue) : openLevelTest(scope ?? { kind: 'course' }, ctx.current, { seed: ltSeed(`${course}:${Date.now()}`), catalogue });
     setSt(s0);
   };
+  // SPEC-CONTENT-PREREQ B: the offer said what the test is; its Start opens the first probe (a saved run shows Resume)
+  const began = useRef(false);
+  useEffect(() => {
+    if (!autoBegin || !progReady || began.current || saved || st) return;
+    began.current = true;
+    begin(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoBegin, progReady, saved, st]);
   const [last, setLast] = useState<TakeMetrics | null>(null);
   const [take, setTake] = useState(0);
   const [result, setResult] = useState<{ run: UnitsRun; takes: number; xp: number; complete: boolean; bonus: boolean; before?: Record<string, number | null> } | null>(null);
@@ -5571,6 +5622,9 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
     // SPEC-LH-COMP-AXIS §3.1: an improvisation stage probe serves the learner's at-level comping rung (never the frontier;
     // the test does not grade the left hand: the verdict is the right hand's, §4)
     const d0 = lhCompTake(d1, lhLearnerOf(knownLearner(items, knownLevelsNow(items))), { kind: 'test', mic: inputSource(d1).src !== 'midi' });
+    // SPEC-CONTENT-PREREQ B.2: an improvisation stage — its one rule, the library licks up to its level, the probe tempo (a free
+    // first probe where the stage has a free stage; the borderline confirmation one tempo step up)
+    if (d0.goal.stage) return stageProbeDrill(d0, { rule: (probe.variant as ConId | undefined) ?? null, first: !!probe.firstOfUnit, up: !!probe.tempoUp, licks: probeLickIds(probe.level, lickPoolIds(items, lickBook)), inputs: { midi: !byMic } });
     if (d0.untimed || d0.rubatoOnly) return d0;
     // owner 2026-12-21 ("Echo timing"): a by-ear echo opens the unit in free time (own time, own pulse); its next echo probes
     // start at the engine's slow start and rise by its step, never past the probe tempo (tempo/start.ts echoProbeBpm)
@@ -5579,7 +5633,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
     if (echo) return echo;
     return { ...d0, startBpm: testProbeBpm(itemTargetBpm(d0)) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [probe?.unit, probe?.step, probe?.key, probe?.level, take]);
+  }, [probe?.unit, probe?.step, probe?.key, probe?.level, probe?.variant, probe?.tempoUp, take]);
   const prevChips = useRef<{ key: string; bpm: number; mode?: string } | null>(null);
   const finish = (s: LtState, complete: boolean) => {
     if (!c) return;
@@ -5609,14 +5663,14 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
     setLast(null);
     setTake((t) => t + 1);
   };
-  const record = (o: LtOutcome, obs?: LtPassiveObs): LtState | null => {
+  const record = (o: LtOutcome, obs?: LtPassiveObs, variantOk?: boolean): LtState | null => {
     if (!st || !c) return null;
     window.clearTimeout(timer.current);
     // owner 2026-12-21: a peek at the notes makes the take a staff take (a miss is then not a name miss: no re-probe)
     const base = nx?.state ?? st;
     const peeked = peekRef.current;
     peekRef.current = false;
-    return ltRecordTake(peeked && base.pending ? { ...base, pending: { ...base.pending, presentation: 'staff' } } : base, c, o, obs);
+    return ltRecordTake(peeked && base.pending ? { ...base, pending: { ...base.pending, presentation: 'staff' } } : base, c, o, obs, variantOk);
   };
   const peekRef = useRef(false);
   const done = (m: TakeMetrics, played: PlayedNote[] = []) => {
@@ -5636,7 +5690,9 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
     }
     setLast(withDiag(m, ldg));
     prevChips.current = { key: `${drillKeyOf(d)}`, bpm: d.startBpm, mode: probe?.presentation ?? 'staff' };
-    const s = record(outcomeOf(m), passiveObsOf(m, d));
+    // B.2: the rule's own measure is logged with the probe; the outcome is the stage take's (TEST_RULE_GATES)
+    const met = probe.variant ? probeRuleMet(m, probe.variant) : undefined;
+    const s = record(probeOutcome(outcomeOf(m), met), passiveObsOf(m, d), met);
     if (!s) return;
     // the take line and the move line, then on by itself (hands-free); Stop here stays open
     setReview(s);
@@ -5672,6 +5728,11 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
   // the header's subtitle (the mockup's head): the part's progress while a probe shows; no discouraging zero
   const headLine = (() => {
     if (!probe || !c || !st || result) return null;
+    // the improvisation test (mockup frame 8): "Check 3 of about 6"
+    if (improv) {
+      const ck = ltCheckOf(view?.state ?? st);
+      return IMPROV_TEST_TX.check[lang](ck.n, ck.about);
+    }
     const pr = ltProgress(review ?? view?.state ?? st, c);
     return pr.first || pr.done === 0 ? tx.progFirst(pr.toGo, pr.minLeft) : tx.prog(pr.done, pr.toGo, pr.minLeft);
   })();
@@ -5681,6 +5742,8 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
   useEffect(() => () => onHead?.(null), [onHead]);
   const moveIcon = (mv: LtMove | null): IconKey => (!mv ? 'next' : mv.kind === 'up' ? 'up' : mv.kind === 'down' ? 'down' : mv.kind === 'confirm' ? 'again' : mv.kind === 'agree' ? 'check' : 'check');
   if (result) return <LevelTestResultView lang={lang} course={course} units={c?.units ?? []} run={result.run} takes={result.takes} xp={result.xp} bonus={result.bonus} complete={result.complete} before={result.before} state={st} onDone={() => writeAndClose(result)} />;
+  // the improvisation test's own intro (mockup frame 7) when it opens without the offer (the rule picker, a level check)
+  if ((!st || !c) && improv && !saved && !autoBegin) return <ImprovTestOffer lang={lang} units={2} onStart={() => begin(false)} onNotNow={() => onDone(null)} />;
   if (!st || !c)
     return (
       <div className="drill-opts card" data-level-test={inst} data-lt-scope={scope?.kind ?? 'course'}>
@@ -5770,8 +5833,15 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
   const nextArea = nextUnit && after?.kind === 'probe' && after.probe.firstOfArea && nextUnit.area !== unit.area ? nextUnit : null;
   const whyMv = !probe.firstOfUnit && !probe.reprobe && view?.state.last && (view.state.last.kind === 'up' || view.state.last.kind === 'down' || view.state.last.kind === 'confirm') ? view.state.last : null;
   const autoLeft = autoAt && review ? Math.max(1, Math.ceil((autoAt.at - (nowMs || Date.now())) / 1000)) : null;
+  // SPEC-CONTENT-PREREQ B (mockup frame 8): an improvisation stage's probe shows its card (the unit, the stage, level, tempo,
+  // choruses and the one rule of this check) in place of the orientation line and the chips
+  const stageCard = drill.goal.stage ? (stageOfStep(probe.step)?.stage ?? null) : null;
   return (
-    <div className="drill-run lt2" data-test-probe={probe.level} data-test-unit={unit.key} data-test-step={probe.step} data-test-presentation={probe.presentation} data-test-reprobe={probe.reprobe ? 1 : undefined} data-test-brief={last ? 'done' : rb.open ? 'open' : 'line'}>
+    <div className={`drill-run lt2${improv ? ' lt2-improv' : ''}`} data-test-probe={probe.level} data-test-unit={unit.key} data-test-step={probe.step} data-test-presentation={probe.presentation} data-test-reprobe={probe.reprobe ? 1 : undefined} data-test-brief={last ? 'done' : rb.open ? 'open' : 'line'}>
+      {stageCard ? (
+        <ImprovProbeCard lang={lang} unit={unit.name} stage={stageCard.name} level={probe.level} bpm={drill.rubatoOnly ? null : drill.startBpm} choruses={stageCard.choruses} rule={probeRuleCard(probe.variant, probe.level)} />
+      ) : (
+      <>
       <div className={`lt2-orient${probe.firstOfUnit ? ' flash' : ''}`} data-lt-orient="1">
         <span className="ar">
           <AreaName course={course} area={unit.area} />
@@ -5803,6 +5873,8 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
         {anyFresh && <i />}
         {anyFresh ? tx.lgNew : tx.lgFirst}
       </span>
+      </>
+      )}
       {/* §6.3: every probe says why it is at this level (the move that brought the test here; a new unit's first probe
           is explained by its header and the line before it) */}
       {/* SPEC-PRESENTATION-MODES (owner 2026-12-18): the symbol-miss re-probe says what it is for */}
@@ -5867,6 +5939,8 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
       )}
       {last?.octaveShift !== undefined && <OctaveFix lang={lang} shift={last.octaveShift} current={midiOctave} onFix={onOctave} />}
       <ProbeTake key={`${probe.unit}:${take}`} mode={probe.presentation} drill={drill} ds={ds} last={last} bpm={drill.startBpm} lang={lang} cal={cal} kit={kit} autoStart={!probe.firstOfUnit && take > 0} brief={rb} onPeek={() => (peekRef.current = true)} onDone={(m, p) => done(m, p)} />
+      {/* frame 8's note: once, on the test's first check (one screen: later checks need its room) */}
+      {improv && !last && (view?.state ?? st)?.takes === 0 && <ImprovProbeNote lang={lang} />}
       {review && autoAt && (
         <div className={`lt2-auto${paused ? ' paused' : ''}`} data-lt-auto={paused ? 'paused' : 'on'}>
           <svg className="ring" viewBox="0 0 26 26" aria-hidden="true">
@@ -5893,7 +5967,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
           </Button>
         )}
         <Button size="md" variant="ghost" onClick={() => (window.clearTimeout(timer.current), finish(ltStopHere(review ?? view?.state ?? st), false))} data-test-stop="1">
-          {tx.stop}
+          {improv ? IMPROV_TEST_TX.pause[lang] : tx.stop}
         </Button>
       </div>
     </div>
@@ -5902,7 +5976,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
 
 /** §6.1, §6.6: the result screen — per area the placed level (hollow marker) and each sub-area's level with its mark; a
  *  legend for every mark shown; XP per take and the test bonus line (whole course only). */
-function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, complete, before, onDone }: { lang: Lang; course: CourseId; units: readonly LtUnit[]; run: UnitsRun; takes: number; xp: number; bonus: boolean; complete: boolean; state: LtState | null; /** §2.3 an area or sub-area test: each tested area's placed level before it (the change lines); absent = a whole-course test. */ before?: Readonly<Record<string, number | null>>; onDone: () => void }) {
+function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, complete, before, state, onDone }: { lang: Lang; course: CourseId; units: readonly LtUnit[]; run: UnitsRun; takes: number; xp: number; bonus: boolean; complete: boolean; state: LtState | null; /** §2.3 an area or sub-area test: each tested area's placed level before it (the change lines); absent = a whole-course test. */ before?: Readonly<Record<string, number | null>>; onDone: () => void }) {
   const tx = LT_TX[lang];
   const marks = new Set<string>();
   const byArea = new Map<string, UnitsRun['units']>();
@@ -5936,9 +6010,10 @@ function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, compl
       } else if (u.how === 'dedicated') {
         extra = <small className="w">{tx.ownTake}</small>;
         rowMarks.add('ownTake');
-      } else if (u.capped) {
-        extra = <small className="w">{tx.capped(u.with?.[0] ? nameOf(u.with[0]) : '…')}</small>;
-        rowMarks.add('capped');
+      } else if (u.capped && u.with?.[0]) {
+        // a prerequisite asked first (§2.2) is bounded by what its dependent needs; any other cap names what it builds on
+        extra = <small className="w">{u.pre ? tx.preCap(nameOf(u.with[0])) : tx.capped(nameOf(u.with[0]))}</small>;
+        rowMarks.add(u.pre ? 'preCap' : 'capped');
       } else {
         rowMarks.add('placed');
         plain = true;
@@ -5963,9 +6038,12 @@ function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, compl
       </div>
     );
   };
+  // SPEC-CONTENT-PREREQ B.2: the improvisation card's line "Rules met: 4 of 5" (scored rules only; none met: no line)
+  const rulesMet = state ? ltVariantsMet(state) : { met: 0, of: 0 };
   const cards = run.areas.map((a) => {
     const rows = (byArea.get(a.area) ?? []).map(row);
     const w = wholeOf.get(a.area);
+    const rm = a.area === 'improv' && rulesMet.met > 0 ? <p className="lt2-rmet" data-lt-rules-met={`${rulesMet.met}/${rulesMet.of}`}>{IMPROV_TEST_TX.rulesMet[lang](rulesMet.met, rulesMet.of)}</p> : null;
     return (
       <div key={a.area} className="lt2-acard" data-lt-area={a.area} {...(w ? { 'data-lt-unit': w.key, 'data-lt-how': w.how } : {})}>
         <div className="ah">
@@ -5975,6 +6053,7 @@ function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, compl
         </div>
         {w?.extra && <p className="lt2-wmark">{w.extra}</p>}
         {rows}
+        {rm}
       </div>
     );
   });
@@ -5984,6 +6063,7 @@ function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, compl
     ['passive', <small className="w">{tx.fromOther}</small>, tx.lgFromOther],
     ['ownTake', <small className="w">{tx.ownTake}</small>, tx.lgOwnTake],
     ['capped', <small className="w">{tx.capped('…')}</small>, tx.lgCapped],
+    ['preCap', <small className="w">{tx.preCap('…')}</small>, tx.lgPreCap],
     ['after', <span className="lt2-stag">{tx.after('…')}</span>, tx.lgAfter],
     ['start', <span className="lt2-stag">{tx.areaStart}</span>, tx.lgStart],
     ['practice', <span className="lt2-stag">{tx.notMeasured}</span>, tx.lgPractice],
@@ -6004,8 +6084,8 @@ function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, compl
             const b0 = before[a.area] ?? null;
             return (
               <b key={a.area} data-lt-change={a.area}>
-                <AreaName course={course} area={a.area} />{' '}
-                {a.t === null ? tx.areaStartLine : b0 === a.t ? tx.stays(a.t) : b0 === null ? `: ${tx.lvl(a.t)}` : `: ${tx.change(b0, a.t)}`}
+                <AreaName course={course} area={a.area} />
+                {a.t === null ? ` ${tx.areaStartLine}` : b0 === a.t ? ` ${tx.stays(a.t)}` : b0 === null ? `: ${tx.lvl(a.t)}` : `: ${tx.change(b0, a.t)}`}
               </b>
             );
           })

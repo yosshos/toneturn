@@ -81,6 +81,10 @@ export interface TestCtx {
   symbolOk?: (stepId: string, key: number | null) => boolean;
   /** §5.4: an area flagged for re-test (practice ≥ 2 levels from its placed level); flagged areas lead a re-test. */
   retest?: (area: string) => boolean;
+  /** §3.4 (SPEC-CONTENT-PREREQ B.2): the probe's variant — one more measure on the same take (an improvisation probe's one rule
+   *  card of its level), chosen by the registry from the step in its key at the level; `asked`: the variants this test already
+   *  asked. null / absent: the plain step. The variant's measure is logged with the probe and never moves the bracket. */
+  variantOf?: (stepId: string, key: number | null, level: number, asked: readonly string[]) => string | null;
 }
 
 export type ResultHow = 'own' | 'seed' | 'agreed' | 'passive' | 'dedicated' | 'passive-low' | 'just' | 'notReached' | 'notMeasured' | 'practice';
@@ -110,6 +114,10 @@ export interface ProbeRec {
   /** SPEC-PRESENTATION-MODES (owner 2026-12-18): a Harmony symbol miss re-probed once on the staff (or the diagram): its
    *  mode and outcome. The miss stays a miss; a clean re-probe names the cause "the name", a miss "the playing". */
   reprobe?: { m: Presentation; o: Outcome };
+  /** The probe's variant (TestCtx.variantOf) and its own measure: true met, false missed; absent = not scored (too few
+   *  items to judge: neither met nor missed). */
+  variant?: string;
+  variantOk?: boolean;
 }
 
 export interface UnitRun {
@@ -141,6 +149,10 @@ export interface Probe {
   firstOfArea?: true;
   /** The symbol-miss re-probe (owner 2026-12-18): the same step and key, written out; it records only the cause. */
   reprobe?: true;
+  /** The probe's variant (TestCtx.variantOf; a confirmation by tempo keeps its bracket probe's). */
+  variant?: string;
+  /** A confirmation by tempo (TestUnit.confirmBy 'tempo'): the same take one tempo step up (tempo/start.ts testConfirmBpm). */
+  tempoUp?: true;
 }
 
 export interface TestState {
@@ -193,6 +205,13 @@ function fixedReason(u: TestUnit): UnitResult | null {
 const unitMap = (ctx: TestCtx): Map<string, TestUnit> => new Map(ctx.units.map((u) => [u.key, u]));
 
 /** §2.3: open a test of a scope. */
+/** The edges into a unit that its probes can meet: an edge into one of its steps counts only when that step's family is one
+ *  of its anchors' (a probe is always an anchor's step, probe.ts pickAnchor / chooseProbe). */
+function probeEdges(u: TestUnit, edges: readonly StepEdge[]): readonly StepEdge[] {
+  const fams = new Set(u.anchors.flatMap((a) => a.families));
+  const off = new Set(u.steps.filter((x) => !fams.has(x.family)).map((x) => x.id));
+  return off.size ? edges.filter((e) => !off.has(e.to)) : edges;
+}
 export function openLevelTest(scope: Scope, ctx: TestCtx, o: { seed: string; catalogue: string }): TestState {
   const inScope = (u: TestUnit): boolean => (scope.kind === 'course' ? true : scope.kind === 'area' ? scope.areas.includes(u.area) : scope.units.includes(u.key) || scope.units.includes(u.sub));
   const scoped = ctx.units.filter(inScope);
@@ -208,7 +227,9 @@ export function openLevelTest(scope: Scope, ctx: TestCtx, o: { seed: string; cat
   if (scope.kind !== 'course') {
     const um = unitMap(ctx);
     for (const u of order) {
-      for (const pk of prereqUnits(ctx.units, ctx.edges, u.key)) {
+      // SPEC-CONTENT-PREREQ B.1: only an edge into a step the unit can probe (its anchors' families) asks its prerequisite
+      // first — the improvisation units probe the stages alone (k-istage has no needs rows), so no Scales take before Lines
+      for (const pk of prereqUnits(ctx.units, probeEdges(u, ctx.edges), u.key)) {
         const p = um.get(pk);
         if (!p || inScope(p) || queue.includes(pk) || !isTested(p) || ctx.known(pk) !== null) continue;
         const startL = ctx.known(u.key) ?? ctx.knownArea(u.area) ?? ctx.selfLevel ?? 1;
@@ -529,7 +550,7 @@ export function nextProbe(st0: TestState, ctx: TestCtx): Step {
     let run = st.units[key];
     if (!run) {
       const s0 = startOf(st, ctx, u);
-      run = { game: newGame(u.levels.length, s0.i, { cap: capIdx, seeded: s0.seeded }), probes: [] };
+      run = { game: newGame(u.levels.length, s0.i, { cap: capIdx, seeded: s0.seeded, confirmJump: u.confirmBy === 'tempo' }), probes: [] };
     }
     // §3.6 dedicated takes
     if (run.ded) {
@@ -551,7 +572,8 @@ export function nextProbe(st0: TestState, ctx: TestCtx): Step {
     const mv = nextMove(run.game);
     if (mv.kind === 'stop') {
       const how: ResultHow = mv.placed < 0 ? 'just' : mv.seedStop ? 'seed' : 'own';
-      const capBy = mv.capped ? prereqUnits(ctx.units, ctx.edges, key) : [];
+      // capped: what it builds on (its prerequisites); a prerequisite asked first (§2.2, preTop) is bounded by its dependents
+      const capBy = !mv.capped ? [] : st.preTop[key] !== undefined ? st.queue.filter((k2) => k2 !== key && prereqUnits(ctx.units, probeEdges(unitMap(ctx).get(k2)!, ctx.edges), k2).includes(key)) : prereqUnits(ctx.units, ctx.edges, key);
       const r: UnitResult = { level: mv.placed < 0 ? null : u.levels[mv.placed], how, ...(mv.capped ? { capped: true as const } : {}), ...(capBy.length ? { with: capBy } : {}), ...(run.game.borderline ? { borderline: true as const } : {}), ...(st.preTop[key] !== undefined ? { pre: true as const } : {}) };
       st = { ...st, units: { ...st.units, [key]: { ...run, result: r } } };
       const ag = how === 'just' ? { st, move: null } : applyAgreement(st, ctx, u);
@@ -566,6 +588,13 @@ export function nextProbe(st0: TestState, ctx: TestCtx): Step {
     }
     const i = mv.i;
     const L = u.levels[i];
+    // §4.2 item 6 by tempo (SPEC-CONTENT-PREREQ B.2): the bracket's own probe at that level again, one tempo step up
+    const own = mv.kind === 'confirm' && u.confirmBy === 'tempo' ? [...run.probes].reverse().find((r) => r.level === L && !r.confirm && !r.dedicated) : undefined;
+    if (own) {
+      const probe: Probe = { unit: key, level: L, i, step: own.step, anchor: own.anchor, key: own.key, presentation: presentationFor(st, ctx, u, L, own.step, own.key), confirm: true, tempoUp: true, ...(own.variant ? { variant: own.variant } : {}) };
+      st = { ...st, pending: probe };
+      return { kind: 'probe', probe, state: st };
+    }
     const asked = new Set(Object.values(st.units).flatMap((r) => r.probes.map((p) => p.step)));
     let anchor = run.anchor ? view.anchors.find((a) => a.id === run!.anchor) : undefined;
     if (!anchor) anchor = pickAnchor(view, L, ctx.use, st.seed) ?? undefined;
@@ -582,6 +611,7 @@ export function nextProbe(st0: TestState, ctx: TestCtx): Step {
     const keyAsked = Object.values(st.units).flatMap((r) => r.probes.filter((p) => p.step === pick.step.id).map((p) => p.key ?? -1));
     const k = pickKey(pick.step.id, ctx.keysOf(pick.step.id, { level: L }), ctx.use, keyAsked, `${st.seed}:${run.probes.length}`, !run.probes.length);
     const firstArea = !Object.values(st.units).some((r) => r.probes.length && ctx.units.find((x) => x.key === Object.keys(st.units).find((kk) => st.units[kk] === r))?.area === u.area);
+    const variant = ctx.variantOf?.(pick.step.id, k, L, variantsAsked(st)) ?? null;
     const probe: Probe = {
       unit: key,
       level: L,
@@ -594,6 +624,7 @@ export function nextProbe(st0: TestState, ctx: TestCtx): Step {
       ...(pick.sameAnchor ? { sameAnchor: true as const } : {}),
       ...(run.probes.length ? {} : { firstOfUnit: true as const }),
       ...(run.probes.length === 0 && firstArea ? { firstOfArea: true as const } : {}),
+      ...(variant ? { variant } : {}),
     };
     // §3.5: the bracket's anchor is kept (a confirmation's other anchor is not stored as the bracket's)
     const keep = run.anchor ?? (mv.kind === 'confirm' ? anchor?.id : pick.anchor.id);
@@ -604,8 +635,27 @@ export function nextProbe(st0: TestState, ctx: TestCtx): Step {
 }
 
 
-/** Record the pending probe's take: its outcome for the unit, and what it shows the passive units (§3.6). */
-export function recordTake(st: TestState, ctx: TestCtx, o: Outcome, obs?: PassiveObs): TestState {
+/** Every variant this test asked (TestCtx.variantOf's `asked`). */
+export const variantsAsked = (st: TestState): string[] => Object.values(st.units).flatMap((r) => r.probes.flatMap((p) => (p.variant ? [p.variant] : [])));
+
+/** SPEC-CONTENT-PREREQ B.2: the variants scored on this test's takes and how many of them were met (the result's "Rules met:
+ *  4 of 5"; a variant too thin to judge is neither). */
+export function variantsMet(st: TestState): { met: number; of: number } {
+  const rs = Object.values(st.units).flatMap((r) => r.probes.filter((p) => p.variant && p.variantOk !== undefined));
+  return { met: rs.filter((p) => p.variantOk).length, of: rs.length };
+}
+
+/** The probe header's "Check n of about m" (the improvisation test, mockup content-prereq frame 8): this take's number and the
+ *  test's estimated total (the takes so far, the open units' TAKES_PER_UNIT each less the probes they already had). */
+export function checkOf(st: TestState): { n: number; about: number } {
+  const n = st.takes + 1;
+  const left = st.queue.filter((k) => !st.units[k]?.result).reduce((a, k) => a + Math.max(1, Math.round(TAKES_PER_UNIT - (st.units[k]?.probes.length ?? 0))), 0);
+  return { n, about: Math.max(n, st.takes + left) };
+}
+
+/** Record the pending probe's take: its outcome for the unit, and what it shows the passive units (§3.6). `variantOk`: the
+ *  probe variant's own measure (absent: not scored); logged with the probe, never moving the bracket. */
+export function recordTake(st: TestState, ctx: TestCtx, o: Outcome, obs?: PassiveObs, variantOk?: boolean): TestState {
   const p = st.pending;
   if (!p) return st;
   const u = unitMap(ctx).get(p.unit)!;
@@ -615,7 +665,7 @@ export function recordTake(st: TestState, ctx: TestCtx, o: Outcome, obs?: Passiv
     const probes = run.probes.map((r, i) => (i === run.probes.length - 1 ? { ...r, reprobe: { m: p.presentation, o } } : r));
     return { ...st, pending: null, takes: st.takes + 1, xp: (st.xp ?? 0) + takeXp(o), sitting: { ...st.sitting, usedSec: st.sitting.usedSec + ctx.secondsOf(u) }, units: { ...st.units, [p.unit]: { ...run, probes } } };
   }
-  const rec: ProbeRec = { level: p.level, step: p.step, anchor: p.anchor, key: p.key, o, ...(p.confirm ? { confirm: true as const } : {}), ...(p.dedicated ? { dedicated: p.dedicated } : {}) };
+  const rec: ProbeRec = { level: p.level, step: p.step, anchor: p.anchor, key: p.key, o, ...(p.confirm ? { confirm: true as const } : {}), ...(p.dedicated ? { dedicated: p.dedicated } : {}), ...(p.variant ? { variant: p.variant, ...(variantOk !== undefined ? { variantOk } : {}) } : {}) };
   let s: TestState = { ...st, pending: null, takes: st.takes + 1, xp: (st.xp ?? 0) + takeXp(o), sitting: { ...st.sitting, usedSec: st.sitting.usedSec + ctx.secondsOf(u) } };
   let move: Move | null = null;
   if (run.ded) {

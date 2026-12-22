@@ -13,7 +13,7 @@ export interface UnitsRun {
   /** Per touched area: its level on the main lane (null = just starting) and how many own probes measured it. */
   areas: { area: string; t: number | null; steps: number }[];
   /** Per unit with a result: where it is placed and the families of its steps up to that level. */
-  units: { key: string; sub: string; area: string; level: number | null; how: ResultHow; probed: string[]; families: string[]; capped?: true; with?: string[] }[];
+  units: { key: string; sub: string; area: string; level: number | null; how: ResultHow; probed: string[]; families: string[]; capped?: true; with?: string[]; /** §2.2: a prerequisite asked first (its top bounded by its dependents, `with`). */ pre?: true }[];
   /** Steps the test's own probes played clean (§6.1 per-level placed records). */
   clean: string[];
 }
@@ -36,7 +36,7 @@ export function unitsRun(units: readonly TestUnit[], st: TestState, lane: string
     if (!r) continue;
     const level = r.level;
     const families = level === null || !isPlacedHow(r.how) ? [] : [...new Set(u.steps.filter((s) => s.level <= level).map((s) => s.family))].sort();
-    out.push({ key: u.key, sub: u.sub, area: u.area, level, how: r.how, probed: probedOf(u.key), families, ...(r.capped ? { capped: true as const } : {}), ...(r.with ? { with: r.with } : {}) });
+    out.push({ key: u.key, sub: u.sub, area: u.area, level, how: r.how, probed: probedOf(u.key), families, ...(r.capped ? { capped: true as const } : {}), ...(r.with ? { with: r.with } : {}), ...(r.pre ? { pre: true as const } : {}) });
   }
   const clean = [...new Set(Object.values(st.units).flatMap((r) => r.probes.filter((p) => p.o === 'clean' && !p.dedicated).map((p) => p.step)))].sort();
   return { kind: 'units', areas, units: out, clean };

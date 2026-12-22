@@ -41,8 +41,9 @@ type Lang = 'en' | 'he';
 
 // ───────────────────────────── layout ─────────────────────────────
 
-/** Bars a page and a line: a phone two bars a line (two lines; one line of a grand staff; three lines while playing), a
- *  desk four a line (the whole 16-bar form on the review page). */
+/** Bars a page and a line: a phone two bars a line (two lines; one line of a grand staff), a desk four a line (the whole
+ *  16-bar form on the review page). While playing (coordinator 2026-12-22: an exercise fits one screen) the live sheet
+ *  is two lines on a phone and, on a short desk screen (under 940 px high), one line of four. */
 function useWide(): boolean {
   const q = '(min-width: 900px)';
   const [w, setW] = useState(() => typeof matchMedia !== 'undefined' && matchMedia(q).matches);
@@ -55,8 +56,21 @@ function useWide(): boolean {
   }, []);
   return w;
 }
-export const pageShape = (wide: boolean, grand: boolean, live: boolean): { per: number; line: number } =>
-  wide ? { per: live ? 8 : 16, line: 4 } : { per: grand ? 2 : live ? 6 : 4, line: 2 };
+export const pageShape = (wide: boolean, grand: boolean, live: boolean, short = false): { per: number; line: number } =>
+  wide ? { per: live ? (short ? 4 : 8) : 16, line: 4 } : { per: grand ? 2 : 4, line: 2 };
+/** A desk screen too short for two live lines with the take's controls (the live sheet's own sizing). */
+function useShort(): boolean {
+  const q = '(max-height: 939px)';
+  const [w, setW] = useState(() => typeof matchMedia !== 'undefined' && matchMedia(q).matches);
+  useEffect(() => {
+    if (typeof matchMedia === 'undefined') return;
+    const m = matchMedia(q);
+    const on = () => setW(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return w;
+}
 
 const bd = (s: ReactNode) => <bdi dir="ltr">{s}</bdi>;
 const range = (a: number, b: number) => (a === b ? `${a}` : `${a}–${b}`);
@@ -1161,27 +1175,14 @@ export function TakeTranscript({
 
 // ───────────────────────────── during the take ─────────────────────────────
 
-/** The chord table as a secondary strip: the form's chords, the bar being played lit. */
-export function ChordStrip({ chart, now }: { chart: readonly string[]; now: number | null }) {
-  return (
-    <div className="tx-chords" dir="ltr" aria-hidden="true">
-      {chart.map((c, k) => (
-        <span key={k} className={now === k + 1 ? 'now' : now !== null && k + 1 < now ? 'past' : ''}>
-          {c}
-        </span>
-      ))}
-    </div>
-  );
-}
-
 /**
  * During the take (frame "live"): the lead sheet is the screen — the line written on it in ink as it is played, the page
- * turning by itself, a small "Colours while playing" switch (off by default), the chord table as a strip under it.
+ * turning by itself, a small "Colours while playing" switch (off by default). The sheet carries the chords: no strip under it
+ * (coordinator 2026-12-22, one screen).
  * `heard`: the notes heard so far (beats on the form, swing already straightened); `beat`: the take's beat (−1 idle).
  */
 export function LiveLeadSheet({
   src,
-  chart,
   open = false,
   bpm,
   heard,
@@ -1192,8 +1193,6 @@ export function LiveLeadSheet({
 }: {
   /** The take's form (a stage drill's txSourceOf, or Play-along's open goal over its chart). */
   src: TxSource;
-  /** The chord table, one entry a bar (the strip under the sheet). */
-  chart?: readonly string[];
   /** Play-along (no rules): the colours switch shows chord tones green and the rest ink, never red. */
   open?: boolean;
   bpm?: number;
@@ -1229,7 +1228,8 @@ export function LiveLeadSheet({
     [g, notes, meter, fifths, colours, open, bpm],
   );
   const wide = useWide();
-  const shape = pageShape(wide, false, true);
+  const short = useShort();
+  const shape = pageShape(wide, false, true, short);
   const bar = beat >= 0 ? Math.min(t.bars, Math.floor(beat / meter) + 1) : 1;
   const from = Math.floor((bar - 1) / shape.per) * shape.per;
   return (
@@ -1245,7 +1245,6 @@ export function LiveLeadSheet({
           <Toggle checked={colours} onChange={onColours} label={tx('colours', lang)} data-tx-colours={colours ? 'on' : 'off'} />
         </div>
       </section>
-      {chart?.length ? <ChordStrip chart={chart.slice(0, t.bars)} now={beat >= 0 ? bar : null} /> : null}
     </div>
   );
 }
