@@ -763,48 +763,49 @@
 /* Staff part 4 (coordinator 2026-12-21: a take fits one screen at 390×844, 375×667 and 360×740): on a phone a take's run
    is a screen-tall column and the take's staff box (TakeStaff → ScoreView) is the part that gives way — down to one whole
    system as drawn (ScoreView sets --sys-h), never below; the chrome around it keeps its size. The old drill staff's
-   squeeze (.drill-staff:has(> .staff-line …), deleted with it) on the shared staff. */
+   squeeze (.drill-staff:has(> .staff-line …), deleted with it) on the shared staff. The level test's probe (data-drills
+   'test', owner 2026-12-22) is the same take on the same rows. */
 @media (max-width: 520px) {
-  :root:root .app:has(> .drills-screen[data-drills='run'] > .drill-run > .take-staff) {
+  :root:root .app:has(> .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run > .take-staff) {
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
     max-height: 100dvh;
   }
-  :root:root .drills-screen[data-drills='run']:has(> .drill-run > .take-staff) {
+  :root:root .drills-screen:is([data-drills='run'], [data-drills='test']):has(> .drill-run > .take-staff) {
     display: flex;
     flex-direction: column;
     width: 100%;
     min-height: 0;
   }
-  :root:root .drills-screen[data-drills='run'] > .drill-run:has(> .take-staff) {
+  :root:root .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run:has(> .take-staff) {
     display: flex;
     flex-direction: column;
     min-height: 0;
   }
-  :root:root .drills-screen[data-drills='run'] > .drill-run:has(> .take-staff) > * {
+  :root:root .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run:has(> .take-staff) > * {
     flex-shrink: 0;
   }
   /* (the take's staff box is no box here: its rows — the score box, the clear-marks row, the pager, the legends — are
      the column's own rows, so only the score box gives way and nothing below it is ever overlapped) */
-  :root:root .drills-screen[data-drills='run'] > .drill-run:has(> .take-staff) > .take-staff {
+  :root:root .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run:has(> .take-staff) > .take-staff {
     display: contents;
   }
-  :root:root .drills-screen[data-drills='run'] > .drill-run > .take-staff > .score-view {
+  :root:root .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run > .take-staff > .score-view {
     flex: 0 1 auto;
     min-height: min(var(--sys-h, 150px), 46vh);
   }
-  :root:root .drills-screen[data-drills='run'] > .drill-run > .take-staff > :not(.score-view) {
+  :root:root .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run > .take-staff > :not(.score-view) {
     flex-shrink: 0;
   }
   /* (the review pages a system at a time with its pager: the box clips the drawing's empty room under the system) */
-  :root:root .drills-screen[data-drills='run'] > .drill-run > .take-staff[data-review='1'] > .score-view {
+  :root:root .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run > .take-staff[data-review='1'] > .score-view {
     overflow-y: hidden;
   }
   /* the review's rows give back height the way the piece coach's take frame does (path.css .pc-fit): Clear marks is a
      small pill that takes no row of its own — at the end of the pager's row (the pager moves to the start), never over
      the score's ink — and the marks legend is the compact one (its title inline, small type, tight gaps) */
-  :root:root .drills-screen[data-drills='run'] > .drill-run > .take-staff > .score-clear-row:has(+ .tab-pager) {
+  :root:root .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run > .take-staff > .score-clear-row:has(+ .tab-pager) {
     position: relative;
     z-index: 3;
     --pg-h: 36px;
@@ -813,40 +814,40 @@
     pointer-events: none;
     padding-inline: 0;
   }
-  :root:root .drills-screen[data-drills='run'] > .drill-run > .take-staff > .score-clear-row:not(.is-idle) + .tab-pager {
+  :root:root .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run > .take-staff > .score-clear-row:not(.is-idle) + .tab-pager {
     justify-content: flex-start;
   }
   /* (the pager is drawn left to right in both languages: in Hebrew the pill is at the left, so the pager goes right) */
-  :root:root .drills-screen[data-drills='run'] > .drill-run:dir(rtl) > .take-staff > .score-clear-row:not(.is-idle) + .tab-pager {
+  :root:root .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run:dir(rtl) > .take-staff > .score-clear-row:not(.is-idle) + .tab-pager {
     justify-content: flex-end;
   }
-  :root:root .drills-screen[data-drills='run'] > .drill-run > .take-staff > .score-clear-row > * {
+  :root:root .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run > .take-staff > .score-clear-row > * {
     pointer-events: auto;
     height: 22px;
     background: var(--card);
     box-shadow: 0 0 0 1px var(--line);
   }
-  :root:root .drills-screen[data-drills='run'] > .drill-run > .take-staff > .tab-pager {
+  :root:root .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run > .take-staff > .tab-pager {
     min-height: 36px;
   }
-  :root:root .drills-screen[data-drills='run'] > .drill-run > .take-staff > .tab-pager .k-ib {
+  :root:root .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run > .take-staff > .tab-pager .k-ib {
     width: 36px;
     height: 36px;
   }
   /* (and the page's own bottom padding, as the piece coach's take gives it back) */
-  :root:root .app:has(> .drills-screen[data-drills='run'] > .drill-run > .take-staff[data-review='1']) {
+  :root:root .app:has(> .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run > .take-staff[data-review='1']) {
     padding-bottom: calc(var(--space-1) + env(safe-area-inset-bottom));
   }
   /* the take frame (kit.css .k-tf, design harvest 2026-12-21): while a take plays the header and the chrome step aside and the
      staff takes the height they leave — the page is the viewport, the score box grows into it */
-  :root:root[data-taking] .app:has(> .drills-screen[data-drills='run'] > .drill-run > .take-staff) {
+  :root:root[data-taking] .app:has(> .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run > .take-staff) {
     height: 100dvh;
   }
-  :root:root[data-taking] .drills-screen[data-drills='run']:has(> .drill-run > .take-staff),
-  :root:root[data-taking] .drills-screen[data-drills='run'] > .drill-run:has(> .take-staff) {
+  :root:root[data-taking] .drills-screen:is([data-drills='run'], [data-drills='test']):has(> .drill-run > .take-staff),
+  :root:root[data-taking] .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run:has(> .take-staff) {
     flex: 1 1 auto;
   }
-  :root:root[data-taking] .drills-screen[data-drills='run'] > .drill-run > .take-staff:not([data-review]) > .score-view {
+  :root:root[data-taking] .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run > .take-staff:not([data-review]) > .score-view {
     flex: 1 1 auto;
     max-height: none;
   }

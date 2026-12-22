@@ -1344,7 +1344,7 @@ export function DrillTake({ line, drill: drillIn, bpm, lang, onDone, onBeat, dru
       {/* 2026-12-11 screenshot review: in a coach run (ctlSlot) the strip's own line says the take — the compact line here
           repeated it, cut short ("יד ימין, אוקטבה אחת. • יד ימין • אוקטבה…"): one message per screen */}
       {brief && !ctlSlot && (phase !== 'ready' || !briefOpen || calNeeded) && <BriefLine brief={brief.brief} lang={lang} back={!!brief.compact} />}
-      {brief && phase === 'ready' && briefOpen && !askDrums && !calNeeded && <BriefCard brief={brief.brief} lang={lang} auto={autoLeft > 0 ? autoLeft : undefined} onPause={autoLeft > 0 ? pauseAuto : undefined} waitNote={!!brief.noAuto || autoPaused}>{ctlSlot ? null : theory.link}</BriefCard>}
+      {brief && phase === 'ready' && briefOpen && !askDrums && !calNeeded && <BriefCard brief={brief.brief} lang={lang} oneLine={!!brief.oneLine} auto={autoLeft > 0 ? autoLeft : undefined} onPause={autoLeft > 0 ? pauseAuto : undefined} waitNote={!!brief.noAuto || autoPaused}>{ctlSlot ? null : theory.link}</BriefCard>}
       {checkMode && phase !== 'ready' && <InputWatchdog lang={lang} mode={checkMode} arm={arm} />}
       {drumBlocked && (
         <p className="kit-warn" data-drum-needs-kit="1">

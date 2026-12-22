@@ -559,6 +559,9 @@ function StaffScore({
         }
         const px = Math.ceil(drawn + (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) + 2);
         if (px > 0) box.style.setProperty('--sys-h', `${px}px`);
+        // owner 2026-12-22 (level test): two systems as drawn — a take that holds this much always shows the next line
+        // before it is reached (the follow scroll puts the cursor's system at the top)
+        if (px > 0 && s0 && s1) box.style.setProperty('--sys2-h', `${Math.ceil(px + (s1.y0 - s0.y0) * k)}px`);
       }
     };
     fit();

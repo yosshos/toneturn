@@ -4251,17 +4251,25 @@ function genWalkChanges(s: DrillSpec): Drill {
 type EarListen = NonNullable<Drill['listen']>;
 /**
  * The key lead-in of every tonal by-ear call (AUDIT-BY-EAR §2 axis 2, §6 "hearing in the key"), the one function that
- * every by-ear generator plays before its call, in the drills and so in the level test: I–IV–V–I, a chord a beat from
- * `b0` (a shorter metre passes fewer degrees), the bass an octave and a half below the triad. `tonic` is the key's
- * tonic pitch, `ints` its scale.
+ * every by-ear generator plays before EACH excerpt it calls (owner 2026-12-22, level test: the key was heard once, then
+ * excerpt after excerpt), in the drills, the workout and the level test alike. Up to Level 6 the cadence ii–V–I (ii and V a
+ * beat each, I to the end of the lead-in); from LEAD_TONIC_FROM one tonic chord, held. `beats`: the lead-in's length (one
+ * bar of 3 or 4, two bars of 2); the bass an octave and a half below the triad. `tonic` is the key's tonic pitch, `ints`
+ * its scale (harmonic minor: ii° V i). `level`: the item's level (absent: the cadence).
  */
-export function keyLeadIn(tonic: number, ints: number[], b0 = 0, degs: readonly number[] = [0, 3, 4, 0]): EarListen['notes'] {
-  return degs.map((d, i) => ({
-    beat: b0 + i,
-    dur: 0.9,
+export const LEAD_TONIC_FROM = 7;
+/** The beats a lead-in takes in a metre: one bar of 3 or 4, two bars of 2. */
+export const leadBeats = (meter: number): number => (meter >= 3 ? meter : meter * Math.ceil(3 / Math.max(1, meter)));
+export function keyLeadIn(tonic: number, ints: number[], b0 = 0, o: { level?: number; beats?: number } = {}): EarListen['notes'] {
+  const beats = o.beats ?? 4;
+  const chord = (d: number, at: number, dur: number) => ({
+    beat: b0 + at,
+    dur,
     midi: [pitchIn(degPitch(tonic, ints, d), 40), ...[0, 2, 4].map((x) => pitchIn(degPitch(tonic, ints, d + x), 55)).sort((a, b) => a - b)],
     inst: 'piano' as const,
-  }));
+  });
+  if ((o.level ?? 0) >= LEAD_TONIC_FROM) return [chord(0, 0, beats - 0.1)];
+  return [chord(1, 0, 0.9), chord(4, 1, 0.9), chord(0, 2, Math.max(0.9, beats - 2.1))];
 }
 const EAR_PROGS = [
   [0, 3, 4, 0],
@@ -4377,10 +4385,11 @@ function genKeysProgEar(s: DrillSpec): Drill {
   const heard = kind === 'bridge' ? [...A_SECTION, ...ds] : ds;
   const callLen = beatsOf(heard);
   // The key first, as in every by-ear call: a progression that opens on the tonic (the blues, the bridge's A) states it
-  // itself; one that opens off it (a ii–V–I opens on ii) gets the cadence bar before the call.
+  // itself; one that opens off it (a ii–V–I opens on ii) gets the key's tonic chord before the call — never the ii–V–I
+  // cadence, which would play the answer of a ii–V–I item before it is asked.
   const lead = mod(placeChords(key, heard, 0)[0].c.root, 12) === key ? 0 : 4;
   const callPlaced = placeChords(key, heard, lead);
-  const notes: NonNullable<Drill['listen']>['notes'] = [...(lead ? keyLeadIn(pitchIn(key, 60), SCALE_INTERVALS.major) : []), ...callNotes(callPlaced, style)];
+  const notes: NonNullable<Drill['listen']>['notes'] = [...(lead ? keyLeadIn(pitchIn(key, 60), SCALE_INTERVALS.major, 0, { level: LEAD_TONIC_FROM }) : []), ...callNotes(callPlaced, style)];
   // The answer: the progression (the bridge only) again, right after the call.
   const ans = placeChords(key, ds, lead + callLen);
   const vs = voiceChords(ans.map((a) => a.c), style);
@@ -4403,6 +4412,11 @@ function genKeysProgEar(s: DrillSpec): Drill {
   return { ...d, modes: ['ear'], chart: ans.map((a) => a.c.sym), harmony: harmonyPlan(ans, 'chords', true), listen: { notes, windows: lead ? [[0, lead], [lead, lead + callLen]] : [[0, callLen]], ask } };
 }
 
+/** The level of a k-ear kind for its lead-in (keyLeadIn), where it is above Level 6: the harmonisation is a Level 8 item
+ *  (tierOverride.ts k-ear-7). The excerpts carry their own level, a transposition its level as its option; every other
+ *  kind sits at Level 6 or below (tests/earLeadIn.test.ts holds this table to the registry). */
+export const EAR_LEAD_LEVEL: Readonly<Record<string, number>> = { harmonise: 8 };
+
 function genKeysEar(s: DrillSpec): Drill {
   if (s.kind.startsWith('prog-')) return genKeysProgEar(s);
   const key = mod(s.key, 12);
@@ -4422,11 +4436,12 @@ function genKeysEar(s: DrillSpec): Drill {
   const call = (beat: number, dur: number, midi: number[]) => notes.push({ beat, dur, midi, inst: 'piano' });
   const ans = (beat: number, dur: number, pitches: number[], hand: Hand = 'R', required = pitches) =>
     evs.push({ beat, dur, notes: pitches.map((p) => ({ pitch: p, hand })), required, allowed: [...required, ...pitches] });
-  /** The key: I–IV–V–I in quarters (one bar). */
-  const cadenceBar = (b0: number) => {
-    notes.push(...keyLeadIn(tonic, maj, b0));
-    windows.push([b0, b0 + 4]);
-  };
+  // Owner 2026-12-22: the key before EVERY excerpt (keyLeadIn: ii–V–I up to Level 6, one tonic chord above). A round is
+  // the lead-in bar, the call, then the answer; its listening window holds the lead-in and the call (echoFree.ts plays a
+  // round's window as its call), so no excerpt follows the last answer without its own key.
+  const leadLevel = EAR_LEAD_LEVEL[s.kind] ?? 0;
+  /** The key (one bar of four) from `b0`. */
+  const leadBar = (b0: number) => notes.push(...keyLeadIn(tonic, maj, b0, { level: leadLevel }));
   if (s.kind.startsWith('echo-ee-')) {
     // AUDIT-BY-EAR §4.4, the classical rows of Melody by ear (L4, L5, L7, L8): the call is an excerpt copied from a library
     // score (content/earExcerpts.ts, checked against the score by tests/earExcerpts.test.ts), nothing generated or composed.
@@ -4437,13 +4452,13 @@ function genKeysEar(s: DrillSpec): Drill {
     if (!ex || !ex.notes.length) throw new Error(`Unknown k-ear excerpt ${s.kind}`);
     const M = ex.meter;
     const sh = mod(key - ex.tonic + 6, 12) - 6;
-    const first = M * (ex.pickup > 0 ? 2 : 1);
+    const LB = leadBeats(M);
+    const first = LB + (ex.pickup > 0 ? M : 0);
     const bars = Math.max(1, Math.ceil(Math.max(...ex.notes.map((n) => n[0] + n[1])) / M - 1e-6));
     const back = first + bars * M + (ex.pickup > 0 ? M : 0);
-    notes.push(...keyLeadIn(tonic, maj, 0, M === 4 ? [0, 3, 4, 0] : M === 3 ? [0, 3, 4] : [0, 4]));
-    windows.push([0, M]);
+    notes.push(...keyLeadIn(tonic, maj, 0, { level: ex.level, beats: LB }));
     for (const [at, dur, midi] of ex.notes) call(first + at, Math.min(dur * 0.95, 3), [midi + sh]);
-    windows.push([first - ex.pickup, first + bars * M]);
+    windows.push([0, first + bars * M]);
     for (const [at, dur, midi, hand] of ex.notes) if (hand === ex.ask) ans(back + at, dur, [midi + sh], hand);
     const askTx = ex.ask === 'L'
       ? t('Hear two parts — play the lower part back, in the left hand', 'שמעו שני קולות — נגנו בחזרה את הקול התחתון, ביד שמאל')
@@ -4456,25 +4471,24 @@ function genKeysEar(s: DrillSpec): Drill {
   let name: T2;
   switch (s.kind) {
     case 'echo-note': {
-      // Four rounds: I and V under beats 1–2, the note on beat 3 (half note); play it in the next bar.
+      // Four rounds: the key, the note (a half note), then play it in the next bar.
       for (let r = 0; r < 4; r++) {
-        const b0 = r * 8;
-        call(b0, 0.9, [bassOf(0), ...triad(0)]);
-        call(b0 + 1, 0.9, [bassOf(4), ...triad(4)]);
+        const b0 = r * 12;
+        leadBar(b0);
         const p = deg(Math.floor(rnd() * 8));
-        call(b0 + 2, 1.8, [p]);
-        windows.push([b0, b0 + 4]);
-        ans(b0 + 4, 4, [p]);
+        call(b0 + 4, 1.8, [p]);
+        windows.push([b0, b0 + 8]);
+        ans(b0 + 8, 4, [p]);
       }
       ask = t('Hear the key, then a note — play the note', 'שמעו את הסולם ואז צליל — נגנו את הצליל');
       name = t('One note in the key', 'צליל אחד בסולם');
       break;
     }
     case 'echo-motif': {
-      // The key, then four rounds: three notes by step in quarters; play them back in the next bar.
-      cadenceBar(0);
+      // Four rounds: the key, three notes by step in quarters; play them back in the next bar.
       for (let r = 0; r < 4; r++) {
-        const b0 = 4 + r * 8;
+        const b0 = 4 + r * 12;
+        leadBar(b0 - 4);
         let d = Math.floor(rnd() * 6);
         const ds = [d];
         for (let i = 1; i < 3; i++) {
@@ -4482,7 +4496,7 @@ function genKeysEar(s: DrillSpec): Drill {
           ds.push(d);
         }
         ds.forEach((x, i) => call(b0 + i, 0.9, [deg(x)]));
-        windows.push([b0, b0 + 4]);
+        windows.push([b0 - 4, b0 + 4]);
         ds.forEach((x, i) => ans(b0 + 4 + i, i === 2 ? 2 : 1, [deg(x)]));
       }
       ask = t('Hear three notes — play them back', 'שמעו שלושה צלילים — נגנו אותם בחזרה');
@@ -4490,10 +4504,10 @@ function genKeysEar(s: DrillSpec): Drill {
       break;
     }
     case 'echo-melody': {
-      // The key, then two rounds: a two-bar diatonic melody (8ths and quarters, leaps up to a 5th), echoed.
-      cadenceBar(0);
+      // Two rounds: the key, a two-bar diatonic melody (8ths and quarters, leaps up to a 5th), echoed.
       for (let r = 0; r < 2; r++) {
-        const b0 = 4 + r * 16;
+        const b0 = 4 + r * 20;
+        leadBar(b0 - 4);
         const rh = pick(EAR_RHYTHMS);
         let d = pick([0, 2, 4, 7]);
         rh.forEach((at, i) => {
@@ -4505,7 +4519,7 @@ function genKeysEar(s: DrillSpec): Drill {
           d = Math.max(-1, Math.min(9, d + step));
           if (i === rh.length - 2) d = pick([0, 2, 4, 7]);
         });
-        windows.push([b0, b0 + 8]);
+        windows.push([b0 - 4, b0 + 8]);
       }
       ask = t('Hear two bars — play them back', 'שמעו שתי תיבות — נגנו אותן בחזרה');
       name = op === 1 ? t('A two-bar melody with leaps', 'מנגינה של שתי תיבות עם קפיצות') : t('A two-bar melody', 'מנגינה של שתי תיבות');
@@ -4515,11 +4529,11 @@ function genKeysEar(s: DrillSpec): Drill {
       // AUDIT-BY-EAR §4.4 melodic L3 (AUDIT-PIANO-READY S4; RCM L4 playback of 5-6 notes): the key, then two rounds of a
       // two-bar melody over the full octave, built on the chords of I / IV / V (a chord tone on the beat, a passing step
       // between) with a dotted quarter in the rhythm. Op 1 plays it in the left hand's register, an octave lower.
-      cadenceBar(0);
       const low = op === 1;
       const tones = (c: number) => [0, 1, 2, 3, 4, 5, 6, 7].filter((x) => [0, 2, 4].includes(mod(x - c, 7)));
       for (let r = 0; r < 2; r++) {
-        const b0 = 4 + r * 16;
+        const b0 = 4 + r * 20;
+        leadBar(b0 - 4);
         const rh = pick([EAR_RHYTHMS[0], EAR_RHYTHMS[2], ...EAR_RHYTHMS_DOT]);
         const chords = [pick([0, 3]), pick([4, 0])];
         let d = pick(tones(chords[0]).filter((x) => x <= 4));
@@ -4537,7 +4551,7 @@ function genKeysEar(s: DrillSpec): Drill {
           call(b0 + at, Math.min(dur, 2) * 0.9, [p]);
           ans(b0 + 8 + at, dur, [p], low ? 'L' : 'R');
         });
-        windows.push([b0, b0 + 8]);
+        windows.push([b0 - 4, b0 + 8]);
       }
       ask = t('Hear two bars — play them back', 'שמעו שתי תיבות — נגנו אותן בחזרה');
       name = low ? t('A two-bar melody in the left hand', 'מנגינה של שתי תיבות ביד שמאל') : t('A two-bar melody with leaps in the chords', 'מנגינה של שתי תיבות עם קפיצות באקורדים');
@@ -4548,12 +4562,12 @@ function genKeysEar(s: DrillSpec): Drill {
       // both. The notes are degrees of the key inside its tonic octave, so a header that says A♭ major is true of every
       // note, and the sizes are the first interval pool of the app (the 3rds, 4th, 5th and octave: INTERVALS_FIRST_POOL,
       // the Ear course's first level). The chromatic sizes and the wider range wait for a later tier; none is built here.
-      cadenceBar(0);
       const pairs: [number, number][] = [];
       for (let lo = 0; lo <= 7; lo++) for (let hi = lo + 1; hi <= 7; hi++) if (INTERVALS_FIRST_POOL.includes(deg(hi) - deg(lo))) pairs.push([lo, hi]);
       let prev = -1;
       for (let r = 0; r < 4; r++) {
-        const b0 = 4 + r * 8;
+        const b0 = 4 + r * 12;
+        leadBar(b0 - 4);
         const fresh = pairs.map((_, i) => i).filter((i) => i !== prev);
         prev = pick(fresh);
         const [dl, dh] = pairs[prev];
@@ -4565,7 +4579,7 @@ function genKeysEar(s: DrillSpec): Drill {
           call(b0, 1.8, [a]);
           call(b0 + 2, 1.8, [b]);
         }
-        windows.push([b0, b0 + 4]);
+        windows.push([b0 - 4, b0 + 4]);
         if (op === 2) ans(b0 + 4, 4, [Math.min(a, b), Math.max(a, b)]);
         else {
           ans(b0 + 4, 2, [a]);
@@ -4581,15 +4595,15 @@ function genKeysEar(s: DrillSpec): Drill {
       // AUDIT-PIANO-READY S4, harmonic L3 / L4: op 2 the roots of I, IV, V only; op 3 + ii and vi (AUDIT-BY-EAR §4.4)
       const prog = pick(op === 2 ? EAR_PROGS_145 : op === 3 ? EAR_PROGS_L4 : EAR_PROGS);
       const inv = op === 1 ? [0, 2, 0, 1] : [0, 0, 0, 0];
-      // a progression that opens on the tonic states the key itself; one that opens elsewhere gets the cadence first
-      const o = prog[0] === 0 ? 0 : 4;
-      if (o) cadenceBar(0);
+      // the key first, always (owner 2026-12-22: every excerpt has its own lead-in)
+      const o = 4;
+      leadBar(0);
       prog.forEach((d, i) => {
         const b = bassOf(d + inv[i]);
         call(o + i * 4, 3.8, [b, ...triad(d)]);
         ans(o + 16 + i * 4, 4, [b], 'L');
       });
-      windows.push([o, o + 16]);
+      windows.push([0, o + 16]);
       ask = o ? t('Hear the key, then four chords — play their bass notes with the left hand', 'שמעו את הסולם ואז ארבעה אקורדים — נגנו את צלילי הבס ביד שמאל') : t('Hear four chords — play their bass notes with the left hand', 'שמעו ארבעה אקורדים — נגנו את צלילי הבס ביד שמאל');
       name = op === 1 ? t('The bass line, with inversions', 'קו הבס, עם היפוכים') : op === 2 ? t('The bass line of I, IV and V', 'קו הבס של הדרגות 1, 4 ו־5') : op === 3 ? t('The bass line with ii and vi', 'קו הבס עם הדרגות 2 ו־6') : t('The bass line of four chords', 'קו הבס של ארבעה אקורדים');
       break;
@@ -4597,11 +4611,11 @@ function genKeysEar(s: DrillSpec): Drill {
     case 'chords': {
       // Two rounds: four chords in half notes (op 1: with V7 and ii7) — play them back, any voicing.
       const progs = [0, 1].map(() => pick(op === 2 ? EAR_PROGS_145 : op === 3 ? EAR_PROGS_L4 : EAR_PROGS));
-      // a progression that opens on the tonic states the key itself; if one round opens elsewhere, the cadence comes first
-      const o = progs.every((p) => p[0] === 0) ? 0 : 4;
-      if (o) cadenceBar(0);
+      // the key before each round (owner 2026-12-22)
+      const o = 4;
       for (let r = 0; r < 2; r++) {
-        const b0 = o + r * 16;
+        const b0 = o + r * 20;
+        leadBar(b0 - 4);
         const prog = progs[r];
         prog.forEach((d, i) => {
           const seventh = (op === 1 && (d === 4 || d === 1)) || (op === 3 && d === 4);
@@ -4609,7 +4623,7 @@ function genKeysEar(s: DrillSpec): Drill {
           call(b0 + i * 2, 1.8, [bassOf(d), ...pcs]);
           ans(b0 + 8 + i * 2, 2, voiceNear(pcs, null, 55, 72), 'R', [...pcs, bassOf(d)]);
         });
-        windows.push([b0, b0 + 8]);
+        windows.push([b0 - 4, b0 + 8]);
       }
       ask = o ? t('Hear the key, then four chords — play them back (any voicing)', 'שמעו את הסולם ואז ארבעה אקורדים — נגנו אותם בחזרה (בכל קול)') : t('Hear four chords — play them back (any voicing)', 'שמעו ארבעה אקורדים — נגנו אותם בחזרה (בכל קול)');
       name = op === 1 ? t('A progression with 7th chords', 'מהלך עם ספטאקורדים') : op === 2 ? t('A progression of I, IV and V', 'מהלך של הדרגות 1, 4 ו־5') : op === 3 ? t('A progression with ii, vi and V7', 'מהלך עם הדרגות 2 ו־6 וספטאקורד דומיננטי') : t('A progression of triads', 'מהלך של משולשים');
@@ -4632,7 +4646,7 @@ function genKeysEar(s: DrillSpec): Drill {
       }
       mel.push([2, 0]);
       let prevV: number[] | null = null;
-      cadenceBar(0);
+      leadBar(0);
       mel.forEach(([md, cd], i) => {
         call(4 + i * 4, 3.6, [pitchIn(deg(md), 67)]);
         const pcs = triad(cd);
@@ -4641,7 +4655,7 @@ function genKeysEar(s: DrillSpec): Drill {
         // The bass in the LH, the chord in the RH, moving smoothly (any voicing passes: pitch classes).
         evs.push({ beat: 20 + i * 4, dur: 4, notes: [{ pitch: bassOf(cd), hand: 'L' }, ...v.map((p) => ({ pitch: p, hand: 'R' as Hand }))], required: pcs, allowed: pcs });
       });
-      windows.push([4, 20]);
+      windows.push([0, 20]);
       ask = t('Hear the key, then a melody — play a chord under each note: I, IV or V', 'שמעו את הסולם ואז מנגינה — נגנו אקורד מתחת לכל צליל: I, IV או V');
       name = t('Harmonize a melody with I, IV, V', 'הרמוניזציה של מנגינה ב-I, IV, V');
       break;
@@ -4649,7 +4663,7 @@ function genKeysEar(s: DrillSpec): Drill {
     case 'transpose': {
       // Hear a two-bar melody in the key (the key first), then play it in another key, from the note named.
       const to = mod(key + (op === 1 ? 5 : 7), 12);
-      cadenceBar(0);
+      leadBar(0);
       const rh = pick(EAR_RHYTHMS);
       let d = 0;
       const t2 = pitchIn(to, 60);
@@ -4660,7 +4674,7 @@ function genKeysEar(s: DrillSpec): Drill {
         d = Math.max(0, Math.min(7, d + pick([-2, -1, 1, 1, 2])));
         if (i === rh.length - 2) d = pick([0, 2, 4]);
       });
-      windows.push([4, 12]);
+      windows.push([0, 12]);
       const first = keyName(to);
       ask = t(`Hear two bars in ${keyName(key)} — play them in ${first}, from ${first}`, isoLatin(`שמעו שתי תיבות ב־${keyName(key)} — נגנו אותן ב־${first}, מ־${first}`));
       name = op === 1 ? t('Transpose a melody up a 4th', 'טרנספוזיציה של מנגינה קוורטה למעלה') : t('Transpose a melody up a 5th', 'טרנספוזיציה של מנגינה קווינטה למעלה');
@@ -4675,10 +4689,8 @@ function genKeysEar(s: DrillSpec): Drill {
       const ints = s.minor ? SCALE_INTERVALS.harmonic : maj;
       const sT = pitchIn(src, 60);
       const tT = pitchIn(key, 60);
-      const cad = (tonic: number, b0: number) => {
-        notes.push(...keyLeadIn(tonic, ints, b0));
-        windows.push([b0, b0 + 4]);
-      };
+      const tl = Math.max(1, Math.min(8, op || 1));
+      const cad = (tonic: number, b0: number) => notes.push(...keyLeadIn(tonic, ints, b0, { level: tl }));
       const onsets = row.rhythm ? pick(EAR_RHYTHMS).slice(0, row.n) : Array.from({ length: row.n }, (_, i) => i);
       const span = row.rhythm ? 8 : row.n + 1;
       let d = pick([...row.starts]);
@@ -4693,8 +4705,8 @@ function genKeysEar(s: DrillSpec): Drill {
         call(4 + at, Math.min(dur, 2) * 0.9, [degPitch(sT, ints, ds[i])]);
         ans(ans0 + at, dur, [degPitch(tT, ints, ds[i])]);
       });
-      windows.push([4, 4 + span]);
       cad(tT, 4 + span);
+      windows.push([0, 8 + span]);
       const [from, to] = [keyName(src, !!s.minor), keyName(key, !!s.minor)];
       ask = t(`Hear it in ${from}, then play it in ${to}`, isoLatin(`שמעו ב-${from}, ואז נגנו ב-${to}`));
       name = t(`Transpose ${onsets.length} notes: ${from} to ${to}`, isoLatin(`טרנספוזיציה של ${onsets.length} צלילים: מ-${from} ל-${to}`));
@@ -4705,7 +4717,6 @@ function genKeysEar(s: DrillSpec): Drill {
       // bass (LH) — played back with both hands. Op 0: the bass in half notes on the roots, the melody in quarters (a
       // chord tone on the beat, a step after it). Op 1: the bass walks in quarters (root, then a step into the next
       // root), the melody holds a chord tone for each chord.
-      cadenceBar(0);
       const mel = (md: number) => deg(md);
       /** The chord tone of degree `d`'s triad nearest to melody degree `md` (inside 0–9). */
       const nearTone = (d: number, md: number) => {
@@ -4719,7 +4730,8 @@ function genKeysEar(s: DrillSpec): Drill {
         return best;
       };
       for (let r = 0; r < 2; r++) {
-        const b0 = 4 + r * 16;
+        const b0 = 4 + r * 20;
+        leadBar(b0 - 4);
         const prog = pick(EAR_PROGS);
         const parts: { beat: number; dur: number; p: number; hand: Hand }[] = [];
         let md = pick([2, 4, 7]);
@@ -4743,7 +4755,7 @@ function genKeysEar(s: DrillSpec): Drill {
           }
         });
         for (const x of parts) call(b0 + x.beat, x.dur * 0.9, [x.p]);
-        windows.push([b0, b0 + 8]);
+        windows.push([b0 - 4, b0 + 8]);
         for (let beat = 0; beat < 8; beat++) {
           const on = parts.filter((x) => x.beat === beat);
           if (on.length) evs.push({ beat: b0 + 8 + beat, dur: 1, notes: on.map((x) => ({ pitch: x.p, hand: x.hand })), required: on.map((x) => x.p), allowed: on.map((x) => x.p) });
