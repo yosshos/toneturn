@@ -5391,6 +5391,7 @@ const LT_TX = {
     intro: 'One take per check, at the level’s own tempo. A clean take goes up, a miss comes down, until your level is found. About 20 minutes a part; it stops and resumes any time.',
     start: 'Start',
     resume: 'Continue the test',
+    startOver: 'Start over',
     skip: 'Skip the test',
     tooHard: TOO_HARD.en,
     lvl: (n: number) => `Level\u00a0${n}`,
@@ -5467,6 +5468,7 @@ const LT_TX = {
     intro: 'ניסיון אחד לכל בדיקה, בקצב של הרמה. ניסיון נקי עולה, טעות יורדת, עד שהרמה שלך נמצאת. כ־20 דקות לחלק; אפשר לעצור ולהמשיך מתי שרוצים.',
     start: 'להתחיל',
     resume: 'להמשיך את המבחן',
+    startOver: 'להתחיל מחדש',
     skip: 'לדלג על המבחן',
     tooHard: TOO_HARD.he,
     lvl: (n: number) => `רמה\u00a0${n}`,
@@ -5681,7 +5683,7 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
     setSt0(s);
     saveTest(course, s);
   };
-  const saved = useMemo(() => loadSavedTest(course), [course]);
+  const saved = useMemo(() => loadSavedTest(course, scope), [course]); // eslint-disable-line react-hooks/exhaustive-deps
   const begin = (resume: boolean) => {
     ctx.current = makeCtx(loaded.current);
     // SPEC-READ-PREVIEW: a new test forgets the burns of an earlier one (a resumed test keeps its own)
@@ -5768,7 +5770,7 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
     const placedBefore = p && !whole && (scope?.kind ?? 'course') !== 'course' ? placedRecsOf(p.axisRows, course) : null;
     const before = placedBefore ? Object.fromEntries(run.areas.map((a) => [a.area, placedT(placedBefore[a.area])])) : undefined;
     setResult({ run, takes: s.takes, xp: s.xp ?? 0, complete, bonus: whole && (!p || testBonusDue(p, course, new Date().toISOString())), ...(before ? { before } : {}) });
-    saveTest(course, complete ? null : s);
+    saveTest(course, complete ? null : s, s.scope);
   };
   const writeAndClose = (r: { run: UnitsRun; complete: boolean } | null) => {
     if (!r) return onDone(null);
@@ -5886,7 +5888,7 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
             </Button>
           )}
           <Button size="md" variant={saved ? 'ghost' : 'primary'} icon={<Icon k="play" />} onClick={() => begin(false)} data-test-start="1">
-            {tx.start}
+            {saved ? tx.startOver : tx.start}
           </Button>
           <Button size="md" variant="ghost" onClick={() => onDone(null)}>
             {tx.skip}
