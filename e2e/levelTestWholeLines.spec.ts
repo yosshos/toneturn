@@ -25,6 +25,11 @@ for (const [w, h] of [
     let staffProbes = 0;
     for (let i = 0; i < 40; i++) {
       await page.waitForTimeout(450);
+      // (the end of a sitting: carry on)
+      if (await page.locator('[data-test-sitting-end]').isVisible()) {
+        await page.locator('[data-test-continue]').click();
+        continue;
+      }
       if (!(await probe.count())) break;
       const step = await probe.getAttribute('data-test-step');
       const r = await page.evaluate(() => {
