@@ -19,6 +19,11 @@ export const D4_EAR_FAMILIES: ReadonlySet<string> = new Set([...EAR_FAMILIES, 'd
 /** Families of fresh reading material (sight-reading). */
 export const READ_FAMILIES: ReadonlySet<string> = new Set(['k-read', 'g-reading', 'b-read', 'b-posread', 'b-up-read', 'd-read']);
 
+/** Where a take's answer is given (owner 2026-12-22, levelTest/earAnswer.ts): 'screen' = entered on the screen after the
+ *  take (drums ear: a pick among buttons, `drumWrite.kind` 'pick', or a step grid; guitar ear: the pitches on the neck,
+ *  `write`); 'instrument' = played on the instrument (every hear-then-play call). */
+export const answerOf = (d: Pick<Drill, 'drumWrite' | 'write'>): 'instrument' | 'screen' => (d.drumWrite || d.write ? 'screen' : 'instrument');
+
 /** What the step-mode readers look at. */
 type StepData = Partial<Pick<Drill, 'modes' | 'reveal' | 'show' | 'listen' | 'phrase'>>;
 

@@ -11,9 +11,12 @@
 // `testEdges(units)`: the hard step edges of the one graph (PREREQ_EDGES, soft and conditional ones out). Pure.
 
 import type { CourseId } from './courses';
-import { COURSE_IDS, type HubInst } from './registry';
+import { COURSE_DEFS, COURSE_IDS, type HubInst } from './registry';
 import { courseLick, courseStored } from './registry/owner';
-import type { FamilyId } from './drills/types';
+import type { DrillSpec, FamilyId } from './drills/types';
+import { generate } from './drills/generate';
+import { answerOf } from './drills/channel';
+import { earRuleSteps, type EarAnswerRule, type StepAnswer } from './levelTest/earAnswer';
 import { families } from './drills/plan';
 import { contentTier, countsTowardLevels } from './contentTier';
 import { STEP_SUB, SUB_AREAS, SUB_SCOPE, type SubAreaDef } from './subAreas';
@@ -38,10 +41,24 @@ export const instOfTestCourse = (c: CourseId): Inst | null => courseStored(c);
 const HUB_INSTS: readonly Inst[] = [...new Set(COURSE_IDS.map((c) => courseStored(c)).filter((x): x is Inst => !!x))];
 
 /** The catalogue's level defs by id (every instrument). */
-const LEVELS = new Map<string, { keys?: unknown; level: number; family: string; minor: boolean }>();
-function levelDef(id: string): { keys?: unknown; level: number; family: string; minor: boolean } | undefined {
-  if (!LEVELS.size) for (const inst of HUB_INSTS) for (const f of families(inst)) for (const l of f.levels) if (!LEVELS.has(l.id)) LEVELS.set(l.id, { keys: (l as { keys?: unknown }).keys, level: l.level, family: f.id, minor: !!l.specs[0]?.minor });
+type LevelRow = { keys?: unknown; level: number; family: string; minor: boolean; specs: readonly Omit<DrillSpec, 'key'>[] };
+const LEVELS = new Map<string, LevelRow>();
+function levelDef(id: string): LevelRow | undefined {
+  if (!LEVELS.size) for (const inst of HUB_INSTS) for (const f of families(inst)) for (const l of f.levels) if (!LEVELS.has(l.id)) LEVELS.set(l.id, { keys: (l as { keys?: unknown }).keys, level: l.level, family: f.id, minor: !!l.specs[0]?.minor, specs: l.specs });
   return LEVELS.get(id);
+}
+/** How a step is answered (levelTest/earAnswer.ts): on the instrument only when every item of it is (drills/channel.ts
+ *  answerOf, read from the item generated in the level's first key). Cached: the content does not change in a session. */
+const ANSWERS = new Map<string, StepAnswer>();
+export function stepAnswer(stepId: string): StepAnswer {
+  let a = ANSWERS.get(stepId);
+  if (!a) {
+    const l = levelDef(stepId);
+    const key = Array.isArray(l?.keys) && typeof l.keys[0] === 'number' ? l.keys[0] : 0;
+    a = l && !l.specs.every((sp) => answerOf(generate({ ...sp, key } as DrillSpec)) === 'instrument') ? 'screen' : 'instrument';
+    ANSWERS.set(stepId, a);
+  }
+  return a;
 }
 /** The keys a step can be asked in ([] = keyless: drums, untimed by-ear calls with no key list). */
 export function stepKeys(stepId: string): number[] {
@@ -120,6 +137,8 @@ export interface TestUnitOpts {
   stepOk?: (stepId: string) => boolean;
   /** The input is a microphone (micBlind units are "not measured on this input"). */
   mic?: boolean;
+  /** How the by-ear units are answered (levelTest/earAnswer.ts); default the course's registry rule (entry.levelTestEar). */
+  earAnswer?: EarAnswerRule;
   /** Voice: the singer's range (a step is probed only with an item one take can judge in it). */
   voiceRange?: VoiceRange | null;
 }
@@ -152,10 +171,11 @@ function pianoUnits(o: TestUnitOpts): TestUnit[] {
   let order = 0;
   const unitFor = (d: SubAreaDef, track: TrackId | null): TestUnit => {
     const ids = stepsOfSub(d.id).filter((id) => ok(id) && (track ? itemInTrack(id, track) : tracks.some((t) => itemInTrack(id, t))));
-    const steps: UnitStep[] = ids.flatMap((id) => {
+    const all: UnitStep[] = ids.flatMap((id) => {
       const t = contentTier(id);
       return t !== null && countsTowardLevels(t) ? [{ id, level: t, family: familyOf(id), load: loadOf(id), dims: dimsOf(id, d.id) }] : [];
     });
+    const steps = earRuleSteps(all, channelOfArea(d.area), o.earAnswer ?? 'any', stepAnswer);
     return makeUnit(
       {
         key: track ? `${d.id}@${track}` : d.id,
@@ -195,13 +215,14 @@ function areaUnits(course: CourseId, inst: Inst, o: TestUnitOpts): TestUnit[] {
   const ok = o.stepOk ?? (() => true);
   let order = 0;
   return areasOf(course).map((a) => {
-    const steps: UnitStep[] = families(inst).flatMap((f) =>
+    const all: UnitStep[] = families(inst).flatMap((f) =>
       f.levels.flatMap((l) => {
         if (!ok(l.id) || rankAreaOf(course, f.id, l.id) !== a.id) return [];
         const t = contentTier(l.id);
         return t !== null && countsTowardLevels(t) ? [{ id: l.id, level: t, family: f.id, load: l.level }] : [];
       }),
     );
+    const steps = earRuleSteps(all, channelOfArea(a.id), o.earAnswer ?? 'any', stepAnswer);
     return makeUnit({ key: a.id, sub: a.id, area: a.id, track: null, order: order++, name: { en: a.name, he: a.name }, steps, probe: true, micBlind: false, gates: true, repertoire: !!a.repertoire, ...(channelOfArea(a.id) ? { channel: channelOfArea(a.id)! } : {}) });
   });
 }
@@ -231,7 +252,7 @@ function earUnits(): TestUnit[] {
 
 /** §2.1: the units of a course's level test. */
 export function testUnits(course: CourseId, o: TestUnitOpts = {}): TestUnit[] {
-  return UNIT_BUILDERS[course](o);
+  return UNIT_BUILDERS[course]({ earAnswer: COURSE_DEFS[course].entry.levelTestEar, ...o });
 }
 /** Every course, explicitly (a new course fails the type check here): piano by sub-area, other instruments by area. */
 const UNIT_BUILDERS: Readonly<Record<CourseId, (o: TestUnitOpts) => TestUnit[]>> = {
