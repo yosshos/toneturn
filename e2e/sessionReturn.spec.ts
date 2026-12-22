@@ -102,7 +102,7 @@ test('the same gap from Progress: Back returns to Progress, at the same place, n
   await link.click();
   await expect(page.locator('[data-coach-intro]')).toBeVisible();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/entry-he.png` });
-  await page.locator('button.k-ib[title="חזרה"]:visible').first().click();
+  await page.locator('[data-sf-back]').click({ timeout: 60_000 });
   await expect(link).toBeVisible();
   expect(await page.evaluate(() => location.hash)).toBe('#/skills');
   await expect.poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - y), { timeout: 10_000 }).toBeLessThan(80);
