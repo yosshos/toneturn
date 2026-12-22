@@ -678,7 +678,8 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
   // SPEC-SOLO-PIANO v0.6 §10.2 item 3: a counting take's clean LH components, each on its own verdict (a failed part
   // credits nothing; the home pass follows the whole take as above)
   const cleanParts = metrics.parts ? { ...(metrics.parts.bass ? { bass: true as const } : {}), ...(metrics.parts.chord ? { chord: true as const } : {}) } : null;
-  if (counting && cleanParts && (cleanParts.bass || cleanParts.chord)) s.partLog = trimPassLog([...(s.partLog ?? []), { at, bpm: B, ...cleanParts }], 60);
+  // (SPEC-LH-COMP-AXIS §4: a stage take's comping rung rides on the entry: it credits the rung's record, not the step's)
+  if (counting && cleanParts && (cleanParts.bass || cleanParts.chord)) s.partLog = trimPassLog([...(s.partLog ?? []), { at, bpm: B, ...cleanParts, ...(metrics.lhRung ? { rung: metrics.lhRung } : {}) }], 60);
   if (clean) {
     s.cleanBpm = Math.max(s.cleanBpm, B);
     const day = localDayOf(at);

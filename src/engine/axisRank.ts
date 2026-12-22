@@ -51,6 +51,9 @@ export interface AxisPass extends PassRecord {
   /** SPEC-SOLO-PIANO v0.6 §10.2 item 3: an also-record (`also:<sub>:<stepId>:<tier>`, alsoEvidence.ts): one item from its
    *  source, counted 1 in the breadth rule, but never alone at a tier and never alone a rank (EV E4: a second source). */
   also?: true;
+  /** SPEC-LH-COMP-AXIS §4 (red team H1): records with the same `srcKey` are ONE source in the tier test, whatever their ids
+   *  (an LH-comping record of every rung of a sub-area: `also:<sub>:lhcomp`). Absent: the record's own id is its source. */
+  srcKey?: string;
   /** SPEC-STANDARDS-LIBRARY §14.4 (a tunes repertoire): the highest level of a clean direction-Role take of this tune that
    *  fills each slot (a head-only take: melody; an improvised take: improv; head–solo–head: both). Absent = none. */
   dirs?: { melody?: number; improv?: number };
@@ -230,14 +233,16 @@ function tierTest(ex: AxisExercise[], passes: AxisPass[], t: number, ceiling: nu
   const above = passes.filter((p) => p.tier >= lo);
   // §2.9 (b) the transfer caps: a transfer cell counts XFER_WEIGHT of a drill pass (shown floored, never "1.5 of 3"); at
   // tier t it stands only beside a drill or a second family's cell; with no drill pass in range nothing ranks
+  // (SPEC-LH-COMP-AXIS §4: records sharing a `srcKey` are one source — every LH-comping rung of a sub-area)
+  const srcOf = (p: AxisPass): string => p.srcKey ?? p.exerciseId;
   const ids = new Map<string, { xfer: boolean; also: boolean }>();
-  for (const p of above) ids.set(p.exerciseId, { xfer: !!p.transfer, also: !!p.also });
+  for (const p of above) ids.set(srcOf(p), { xfer: !!p.transfer, also: !!p.also });
   const haveW = [...ids.values()].reduce((s, x) => s + (x.xfer ? XFER_WEIGHT : 1), 0);
   const have = Math.floor(haveW + 1e-9);
   const atTp = above.filter((p) => (creditDown ? p.tier >= t : p.tier === t));
   // a transfer record or an also-record (SOLO v0.6 §10.2 item 3, EV E4) never stands alone at a tier or in a rank: beside a
   // drill pass of the sub-area's own, or a second source
-  const atT = atTp.some((p) => !p.transfer && !p.also) || new Set(atTp.map((p) => p.exerciseId)).size >= 2;
+  const atT = atTp.some((p) => !p.transfer && !p.also) || new Set(atTp.map(srcOf)).size >= 2;
   const drillIn = [...ids.values()].some((x) => !x.xfer && !x.also) || [...ids.entries()].filter(([, x]) => x.also).length >= 2;
   const keys = new Set(above.filter((p) => p.key !== null).map((p) => p.key)).size;
   const availIds = new Set(avail.map((e) => e.id));

@@ -25,6 +25,7 @@ import type { Scope } from './levelTest/types';
 import { knownLevel, levelKnownBy, type KnownLevels } from './knownLevels';
 import { varyAcquired } from './drills/variation';
 import { STAGES } from './improv/stageLadder';
+import type { LhLearner } from './improv/lhRung';
 
 export type ContentRef =
   /** A CONSTRAINTS row: sub-area 'lines', level c.from. `stage`: the take's stage level (a rule open on it is source 3). */
@@ -300,6 +301,15 @@ export function known(ref: ContentRef, l: KnownLearner): Known {
   if (!lvOf() || !lv) return { known: false };
   const improv = lv.sub === 'lines' || lv.sub === 'vocabulary';
   return { known: false, opensAt: lv.level, ...(improv ? { test: IMPROV_TEST } : {}) };
+}
+
+/**
+ * SPEC-LH-COMP-AXIS v0.2 §3.1 steps 1–3: the comping ladder's reader of a learner (lhRung.ts LhLearner) — a sub-area's
+ * level is its known level (the latest level test's placement or its own practice level, the larger), a teaching step is
+ * learned by this one predicate. Null levels (none yet) leave Q1 to lhRungFor (the stage's level stands in).
+ */
+export function lhLearnerOf(l: KnownLearner): LhLearner {
+  return { level: (sub) => knownLevel(l.levels, sub as PianoSubId), known: (id) => known({ kind: 'step', id }, l).known };
 }
 
 /** The known level of improvisation · lines (the rule picker's `from` test reads max(stage level, this)). */

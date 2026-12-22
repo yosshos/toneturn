@@ -27,9 +27,10 @@ import { MODE_NAMES, type ModeId } from '../modes';
 import { pcsOfChord } from '../chordPcs';
 import { TARGET_CARDS, targetPcs, tonesOf } from '../ruleCards';
 import { applyVariant, tierDevices, type VariantDensity } from '../harmony/variant';
-import { cardsFor, LH_RHYTHM_BY_GROUP, NO_SUBS_GROUPS, STAGES, STAGE_FAMILY, STD_TONIC, stagePlayLevel, stageStepId, type ImprovStage, type StageFeel, type StageLhRhythm } from './stageLadder';
+import { cardsFor, LH_RHYTHM_BY_GROUP, NO_SUBS_GROUPS, STAGES, STAGE_FAMILY, STD_TONIC, stagePlayLevel, stageStepId, type ImprovStage, type StageFeel } from './stageLadder';
+import { capRung, defaultLhComp, lhRungFor, minRhythm, PIANO_LH, RHYTHM_PATTERN, rungOf, type LhComp, type LhCompProfile, type LhLearner, type LhPattern, type LhRungKind, type LhTakeCtx } from './lhRung';
+import { HAND_CARDS } from './lhAccomp';
 import { chartDrillData, COMP_HITS } from '../drills/chartDrills';
-import { voiceAll } from '../voicing/build';
 import { refHome } from '../stdKey';
 import type { StageGoal } from './stageMeasure';
 import { FSI, isoLatin, isoLatinRest, PDI } from '../drills/isoLatin';
@@ -201,18 +202,6 @@ export function stageForm(st: ImprovStage, key: number, minor: boolean, salt?: s
 
 // ───────────────────────────── the left hand ─────────────────────────────
 
-const lowRoot = (pc: number): number => {
-  const m = 36 + mod12(pc);
-  return m < 40 ? m + 12 : m;
-};
-/** Under middle C: every LH note below the improvising right hand's split. */
-const under = (p: number, root: number): number => {
-  let x = p;
-  while (x <= root) x += 12;
-  while (x >= 60) x -= 12;
-  return x;
-};
-
 /** One LH hit: its beat, length, the span it voices (an anticipation voices the next span early), whether it is one. */
 export interface LhHit {
   at: number;
@@ -228,7 +217,7 @@ export const LH_POOL = ['charleston', 'garland', 'reverse', 'anticip'] as const;
  * A bar's hit positions for a pattern (beats; COMP_HITS is written in 4/4: its "and" of 4 is the bar's last offbeat in any
  * meter). `pushOnly`: the last offbeat sounds only as an anticipation of a new chord (Charleston + anticipation).
  */
-function barHits(r: StageLhRhythm | (typeof LH_POOL)[number], meter: number): { pos: number; pushOnly?: boolean }[] {
+function barHits(r: LhPattern | (typeof LH_POOL)[number], meter: number): { pos: number; pushOnly?: boolean }[] {
   const last = meter - 0.5;
   const fit = (xs: number[]) => xs.map((x) => (x === 3.5 ? last : x)).filter((x) => x < meter - 1e-6);
   if (r === 'half') return meter === 4 ? [{ pos: 0 }, { pos: 2 }] : meter === 5 ? [{ pos: 0 }, { pos: 3 }] : [{ pos: 0 }];
@@ -239,29 +228,29 @@ function barHits(r: StageLhRhythm | (typeof LH_POOL)[number], meter: number): { 
   return [{ pos: 0 }];
 }
 
-/** The pattern a chorus plays: the stage's rhythm, or at L8 the pool's pattern for this chorus (a new one every chorus). */
-export const lhPatternOf = (r: StageLhRhythm, chorus: number, turn: number): StageLhRhythm | (typeof LH_POOL)[number] => (r === 'pool' ? LH_POOL[(turn + chorus) % LH_POOL.length] : r);
+/** The pattern a chorus plays: the rhythm rung's, or the pool's pattern for this chorus (a new one every chorus). */
+export const lhPatternOf = (r: LhPattern, chorus: number, turn: number): LhPattern | (typeof LH_POOL)[number] => (r === 'pool' ? LH_POOL[(turn + chorus) % LH_POOL.length] : r);
 
 /**
- * The LH's hits over the take's spans (REVIEW-IMPROV-LADDER §3.3, owner Q4 2026-12-13; the rhythms are app choices [A/I]):
- * `whole` one hit a chord (a long chord re-struck every 2 bars, the L0 drone every 4); otherwise the pattern's positions in
+ * The shared hit planner (SPEC-LH-COMP-AXIS §3.3; the rhythms REVIEW-IMPROV-LADDER §3.3, app choices [A/I]): `whole` one
+ * hit a chord (a long chord re-struck every 2 bars; the L0 drone, `drone`, every 4); otherwise the pattern's positions in
  * every bar. An offbeat half a beat before a new chord voices that chord (an anticipation, tied over: the chord's own next
- * downbeat is not struck again); every chord gets at least one hit.
+ * downbeat is not struck again); every chord gets at least one hit. Instrument-free: the profile voices the hits.
  */
-export function lhHits(st: Pick<ImprovStage, 'lh' | 'lhRhythm'>, spans: Pick<Span, 'at' | 'beats' | 'root' | 'iv'>[], meter: number, chorusBeats: number, turn: number): LhHit[] {
-  if (st.lh === 'none' || !spans.length) return [];
+export function lhHits(p: { pattern: LhPattern; drone?: boolean }, spans: Pick<Span, 'at' | 'beats' | 'root' | 'iv'>[], meter: number, chorusBeats: number, turn: number): LhHit[] {
+  if (!spans.length) return [];
   const total = spans.reduce((a, s) => Math.max(a, s.at + s.beats), 0);
   const kAt = (b: number) => spans.findIndex((s) => b >= s.at - 1e-6 && b < s.at + s.beats - 1e-6);
   let hits: LhHit[] = [];
-  if (st.lhRhythm === 'whole') {
-    const every = st.lh === 'fifth' ? meter * 4 : meter * 2;
+  if (p.pattern === 'whole') {
+    const every = p.drone ? meter * 4 : meter * 2;
     spans.forEach((s, k) => {
       for (let b = s.at; b < s.at + s.beats - 1e-6; b += every) hits.push({ at: r6(b), beats: r6(Math.min(every, s.at + s.beats - b)), k, push: false });
     });
     return hits;
   }
   for (let bar = 0; bar < total - 1e-6; bar += meter) {
-    const pat = lhPatternOf(st.lhRhythm, Math.floor((bar + 1e-6) / chorusBeats), turn);
+    const pat = lhPatternOf(p.pattern, Math.floor((bar + 1e-6) / chorusBeats), turn);
     for (const { pos, pushOnly } of barHits(pat, meter)) {
       const at = r6(bar + pos);
       if (at >= total - 1e-6) continue;
@@ -291,101 +280,88 @@ export function lhHits(st: Pick<ImprovStage, 'lh' | 'lhRhythm'>, spans: Pick<Spa
   });
   // lengths: to the next hit, at most a half note (the bar of 3/4) for half notes, a beat for a comping hit, a beat and a
   // half for an anticipation (held over the bar line)
-  const cap = st.lhRhythm === 'half' ? (meter === 4 ? 2 : meter === 5 ? 3 : meter) : 1;
+  const cap = p.pattern === 'half' ? (meter === 4 ? 2 : meter === 5 ? 3 : meter) : 1;
   return hits.map((h, i) => ({ ...h, beats: r6(Math.min(h.push ? 1.5 : cap, (hits[i + 1]?.at ?? total) - h.at, total - h.at)) }));
 }
 
-/** The LH notes and chord sets of a stage over its spans: the role's voicing (lhVoicing) on the rhythm's hits (lhHits). */
-function leftHand(st: ImprovStage, spans: Span[], meter: number, chorusBeats: number, turn: number, keyPcs: number[]): { notes: ExpNote[]; sets: NonNullable<Drill['goal']['chordSets']> } {
-  const notes: ExpNote[] = [];
-  const sets: NonNullable<Drill['goal']['chordSets']> = [];
-  if (st.lh === 'none') return { notes, sets };
-  let id = 0;
-  let prevTop = 52;
-  let prevQuart: number[] | null = null;
-  const hits = lhHits(st, spans, meter, chorusBeats, turn);
-  // rootless A / B (Levine: after the 3-note voicings [V-repo]): the shared chart engine plans the whole take at once, the
-  // forms alternating on 4th / 5th root motion and every voice moving as little as it can (owner 2026-12-07,
-  // voice-leading-default). The window keeps them low (bottom A2, top G4: every form fits in every key), so the soloing
-  // right hand stays clear above them (the split follows the voicings' top)
-  const rootless = st.lh === 'rootless' ? voiceAll(spans.map((s) => ({ root: s.root, iv: s.iv, bass: s.root, sym: s.sym, beats: s.beats, bar: Math.floor(s.at / meter), at: s.at % meter })), 'rootless', null, ROOTLESS_WIN) : [];
-  for (let i = 0; i < hits.length; i++) {
-    const h = hits[i];
-    const s = spans[h.k];
-    const t = tonesOf(s.iv);
-    const r = lowRoot(s.root);
-    const third = t.third !== undefined ? s.root + t.third : undefined;
-    const fifth = s.root + (t.fifth ?? 7);
-    const sev = t.seventh !== undefined ? s.root + t.seventh : undefined;
-    let ps: number[];
-    switch (st.lh) {
-      case 'fifth':
-      case 'root5':
-        ps = [r, under(fifth, r)];
-        break;
-      case 'root':
-        ps = [r];
-        break;
-      case 'bassline': {
-        // a two-feel line (REVIEW-IMPROV-LADDER §3.3 / B4): the root where the chord starts; a later hit in the chord is an
-        // approach note (a half step from the next root: the side in the key first, E to F in C, written without an
-        // accidental; else the side nearer this root) when the next hit brings a new root, else the chord's 5th
-        const first = !hits[i - 1] || hits[i - 1].k !== h.k;
-        const nx = hits[i + 1] ? spans[hits[i + 1].k] : undefined;
-        if (first) ps = [r];
-        else if (nx && mod12(nx.root) !== mod12(s.root)) {
-          const nr = lowRoot(nx.root);
-          const inKey = (p: number) => (keyPcs.includes(mod12(p)) ? 0 : 1);
-          ps = [[nr - 1, nr + 1].sort((a, z) => inKey(a) - inKey(z) || Math.abs(a - r) - Math.abs(z - r) || a - z)[0]];
-        } else ps = [r + (t.fifth ?? 7) <= 52 ? r + (t.fifth ?? 7) : r + (t.fifth ?? 7) - 12];
-        break;
-      }
-      case 'root7':
-        ps = [r, under(sev ?? fifth, r)];
-        break;
-      case 'shell': {
-        // shells 1–3 / 1–7: the guide tone nearest the last one (voice leading by default)
-        // the root may drop an octave (E1–E♭2) when that lets the guide tone stay near the last one: a high root
-        // would push both guide tones up an octave (B♭7 → E7: the D stays, over E1). Low down only the wide shell
-        // (root and 7th, a 6th or wider) stays clear; a 3rd sits over B♭1 or higher
-        const roots = r - 12 >= 28 ? [r, r - 12] : [r];
-        // (a guide tone folded under middle C may land below its root: never a shell with the root on top)
-        const opts = roots.flatMap((root) => [third, sev].filter((x): x is number => x !== undefined).map((x) => ({ root, g: under(x, root) }))).filter((o) => o.g > o.root && (o.root >= 34 || o.g - o.root >= 9));
-        const best = opts.sort((a, b) => Math.abs(a.g - prevTop) - Math.abs(b.g - prevTop) || b.root - a.root)[0] ?? { root: r, g: under(fifth, r) };
-        prevTop = best.g;
-        ps = [best.root, best.g];
-        break;
-      }
-      case 'rootless':
-        ps = rootless[h.k]?.lh.length ? rootless[h.k].lh : [r];
-        break;
-      case 'quartal': {
-        // a block of 4ths on the root (So What, sus) in the octave nearest the last one, its top folded under middle C
-        // when it would cross it (voice leading by default, owner 2026-12-07: no register jump when the root moves)
-        const base = [r, r + 5, r + 10];
-        const opts = [-12, 0, 12].map((o) => base.map((x) => x + o).map((x) => (x >= 60 ? x - 12 : x)).sort((a, z) => a - z)).filter((xs) => xs[0] >= 36 && xs[2] < 60);
-        const last = prevQuart;
-        const cost = (xs: number[]) => (last ? xs.reduce((a, x, i) => a + Math.abs(x - last[i]), 0) : 0);
-        ps = last && opts.length ? [...opts].sort((a, z) => cost(a) - cost(z))[0] : base.map((x) => (x >= 60 ? x - 12 : x)).sort((a, z) => a - z);
-        prevQuart = ps;
-        break;
-      }
-      default:
-        ps = [r];
-    }
-    // every role but rootless sits under middle C; rootless sits under the take's split (its own top + 1)
-    ps = [...new Set(ps)].filter((p) => st.lh === 'rootless' || p < 60);
-    id++;
-    for (const p of ps) notes.push({ pitch: p, beat: r6(h.at), dur: r6(h.beats), hand: 'L', chordId: id, chordTone: true });
-    const req = [...new Set(ps.map(mod12))].sort((a, b) => a - b);
-    const tones = pcsOfChord(s);
-    sets.push({ chordId: id, required: req, allowed: [...new Set([...req, ...tones])].sort((a, b) => a - b) });
-  }
-  return { notes, sets };
+/** The comping plan of one take (§3.2 applied): the profile's voicing ids (a mixed rung rotates several, one a chorus),
+ *  the hit pattern, the L0 drone, how it is played, and what the take serves (StageGoal.lh). */
+export interface LhPlan {
+  voices: string[];
+  pattern: LhPattern;
+  drone: boolean;
+  kind: Exclude<LhRungKind, 'mixed'>;
+  served: NonNullable<StageGoal['lh']>;
 }
 
-/** The rootless voicings' register in a stage: bottom A2 (the chart engine's own floor), top G4, the first top near A3. */
-const ROOTLESS_WIN = { lo: 45, hi: 67, ref: 57 };
+/** The free-window forms (calls, motif, quick study, trading): every note in time, the left hand written out exactly. */
+const isFreeForm = (f: ImprovStage['form']): boolean => f.kind === 'calls' || f.kind === 'motif' || f.kind === 'quick' || f.kind === 'trade';
+
+/**
+ * SPEC-LH-COMP-AXIS §3.2: the stage keeps priority where its form fixes the left hand; the first row that applies wins.
+ *   a hand rule's take                    the rule's left hand (lhCompTake leaves it; variationAxes freeLeftHand)
+ *   `lh: 'none'`, a ladder chart take     none (null)
+ *   a tune's written LH pattern           the tune's (null here: tuneLhNotes writes it)
+ *   `bassline` (4q, 5q)                   the written two-feel line
+ *   `quartal` (8b)                        quartal voicings on the learner's rhythm rung; tier = the profile's `tierOf` rung
+ *   a free-window form                    the rung, capped at the profile's `freeCap` (exact pitches there, red team H11)
+ *   a ballad (LH_RHYTHM_BY_GROUP)         the rung; the rhythm at most the ballad's row
+ *   otherwise                             the learner's rung (`comp`, lhRungFor)
+ * Pure.
+ */
+export function stageLhPlan(st: ImprovStage, comp: LhComp, o: { std?: string; tuneLh?: boolean; profile?: LhCompProfile } = {}): LhPlan | null {
+  const profile = o.profile ?? PIANO_LH;
+  if (st.lh === 'none' || st.chart !== undefined || o.tuneLh) return null;
+  const level = stagePlayLevel(st);
+  const grp = groupOf(o.std);
+  const row = grp ? LH_RHYTHM_BY_GROUP[grp] : undefined;
+  const r = row ? minRhythm(comp.r, row[Math.max(0, Math.min(row.length - 1, comp.lv))]) : comp.r;
+  if (st.lh === 'bassline') return { voices: ['bassline'], pattern: 'half', drone: false, kind: 'written', served: { v: 'bassline', r: 'R1', tier: level, why: 'form', ...(comp.mic ? { mic: true as const } : {}) } };
+  if (st.lh === 'quartal') {
+    const t = profile.forms.quartal?.tierOf;
+    return { voices: ['quartal'], pattern: RHYTHM_PATTERN[r], drone: false, kind: 'written', served: { v: 'quartal', r, tier: (t ? rungOf(profile, t)?.level : undefined) ?? level, why: 'form', ...(comp.mic ? { mic: true as const } : {}) } };
+  }
+  const v = isFreeForm(st.form) ? capRung(profile, comp.v, profile.freeCap) : comp.v;
+  const rung = rungOf(profile, v) ?? profile.rungs[0];
+  const capped = rung.id !== comp.v;
+  const voices = rung.kind === 'mixed' ? (comp.mix?.length ? [...comp.mix] : [profile.rungs[0].id]) : [rung.id];
+  const served: LhPlan['served'] = {
+    v: rung.id,
+    r,
+    tier: rung.level,
+    why: capped ? 'form' : comp.by ? 'level' : 'stage',
+    ...(comp.by && !capped ? { by: { ...comp.by } } : {}),
+    ...(comp.frontier && !capped ? { frontier: true as const } : {}),
+    ...(comp.down ? { down: true as const } : {}),
+    ...(comp.mic ? { mic: true as const } : {}),
+    ...(rung.kind === 'mixed' ? { mix: voices } : {}),
+  };
+  return { voices, pattern: RHYTHM_PATTERN[r], drone: rung.id === profile.rungs[0].id && level === 0, kind: rung.kind === 'mixed' ? 'written' : rung.kind, served };
+}
+
+/** The LH notes and chord sets of a take: the profile's voicing of each hit of the shared hit planner (lhHits), one chord
+ *  set per hit (the written pitch classes required unless the voicing says otherwise, the chord's tones allowed). */
+function leftHand(plan: LhPlan | null, spans: Span[], meter: number, chorusBeats: number, turn: number, keyPcs: number[], profile: LhCompProfile): { notes: ExpNote[]; sets: NonNullable<Drill['goal']['chordSets']> } {
+  const notes: ExpNote[] = [];
+  const sets: NonNullable<Drill['goal']['chordSets']> = [];
+  if (!plan || plan.kind !== 'written') return { notes, sets };
+  const hits = lhHits(plan, spans, meter, chorusBeats, turn);
+  const ctx = { spans, hits, meter, keyPcs };
+  const byVoice = new Map(plan.voices.map((v) => [v, profile.voice(v, ctx)]));
+  const voiceOf = (h: LhHit) => plan.voices[plan.voices.length === 1 ? 0 : (Math.floor((h.at + 1e-6) / chorusBeats) + Math.abs(turn)) % plan.voices.length];
+  const uniq = (xs: number[]) => [...new Set(xs.map(mod12))].sort((a, b) => a - b);
+  let id = 0;
+  hits.forEach((h, i) => {
+    const vc = byVoice.get(voiceOf(h))![i];
+    if (!vc?.ps.length) return;
+    id++;
+    for (const p of vc.ps) notes.push({ pitch: p, beat: r6(h.at), dur: r6(h.beats), hand: 'L', chordId: id, chordTone: true });
+    const written = uniq(vc.ps);
+    const req = vc.required ? uniq(vc.required) : written;
+    sets.push({ chordId: id, required: req, allowed: uniq([...written, ...req, ...pcsOfChord(spans[h.k]), ...(vc.extra ?? [])]), ...(vc.top !== undefined ? { top: mod12(vc.top) } : {}) });
+  });
+  return { notes, sets };
+}
 
 // ───────────────────────────── generated material ─────────────────────────────
 
@@ -481,18 +457,6 @@ export function stageHarmony(st: ImprovStage, form: { spans: Span[]; meter: numb
 }
 
 /**
- * The LH rhythm of one take: the stage's (its level's row of the LH ladder), except over a standard whose group has its
- * own row (Q20, owner 2026-12-14: a ballad plays long notes, LH_RHYTHM_BY_GROUP). The quick studies' bass line keeps its
- * two-feel half notes.
- */
-export function takeLhRhythm(st: Pick<ImprovStage, 'lh' | 'lhRhythm' | 'level'>, std?: string): StageLhRhythm {
-  if (st.lh === 'bassline') return st.lhRhythm;
-  const grp = groupOf(std);
-  const row = grp ? LH_RHYTHM_BY_GROUP[grp] : undefined;
-  return row ? row[stagePlayLevel(st)] : st.lhRhythm;
-}
-
-/**
  * §13.1 the Solo-piano Role's left hand under an improvised right hand: the chart engine's pattern (`voicing~rhythm`) over
  * the tune's whole form, moved to the take's tonic, written out (graded as notes). Null when the chart's form does not
  * match the stage's chorus (a tune in 3/4: the chart engine writes 4/4).
@@ -534,7 +498,6 @@ export function chartStage(n: number): ImprovStage | null {
     cards: [],
     form: { kind: 'chart', text: transposeChart(L.text, mod12(-L.home)), ...(L.minor ? { minor: true } : {}) },
     lh: 'none',
-    lhRhythm: 'whole',
     tempo: [L.bpm, L.bpm],
     choruses: bars >= 8 ? 1 : 2,
     given: true,
@@ -558,11 +521,11 @@ export function chartTakeSpec(n: number, blockKey: number, o: { tempo?: number; 
 export function genImprovStage(s: DrillSpec): Drill {
   const i = (s.option ?? 0) % STAGES.length;
   // SPEC-STANDARDS-LIBRARY §13.1: a tune's Role take plays the stage's rule over the tune's whole form, one chorus, the LH
-  // on roots (the Improvise Role) or on the Solo-piano Role's chart pattern (below)
+  // on the learner's comping rung (the Improvise Role, SPEC-LH-COMP-AXIS §3.2) or on the Solo-piano Role's chart pattern
   const tuneRec = s.tune ? standardById(s.tune.std) : undefined;
   // (the tune's own changes: no logical substitutions on a Role take, reharmonising is Harmonize's, SOLO §10.1)
   const chartSt = s.kind === CHART_KIND ? chartStage(s.option ?? 0) : null;
-  const st: ImprovStage = chartSt ?? (tuneRec ? { ...STAGES[i], choruses: 1, lh: 'root', given: false, form: { kind: 'std', ids: [tuneRec.id] } } : STAGES[i]);
+  const st: ImprovStage = chartSt ?? (tuneRec ? { ...STAGES[i], choruses: 1, given: false, form: { kind: 'std', ids: [tuneRec.id] } } : STAGES[i]);
   const key = mod12(s.key);
   const minor = st.mode === 'minor' || (st.mode === 'either' && !!s.minor);
   const turn = turnOf(s.salt);
@@ -607,10 +570,12 @@ export function genImprovStage(s: DrillSpec): Drill {
   const f = st.form;
   // free-window forms (calls, motif, quick study, trading) grade every note in time, both hands: the left hand is written
   // out exactly there (chord sets would accept a right-hand chord tone as the left hand's chord)
-  const freeForm = f.kind === 'calls' || f.kind === 'motif' || f.kind === 'quick' || f.kind === 'trade';
-  // the take's LH rhythm: the level's, or a ballad's long notes (Q20, by the standard's group)
-  const lh0 = leftHand({ ...st, lhRhythm: takeLhRhythm(st, form.std) }, all, meter, chorusBeats, turn, (minor ? MIN : MAJ).map((x) => mod12(key + x)));
+  const freeForm = isFreeForm(f);
+  // SPEC-LH-COMP-AXIS §3: the comping hand is the take's rung (spec.lhComp: the learner's, chosen at the one seam,
+  // lhCompTake), under the stage's own constraints (stageLhPlan); a spec without one serves the first rung (Q1, day one)
   const tuneLh = tuneRec && s.tune?.lh ? tuneLhNotes(tuneRec.id, s.tune.lh, key, chorusBeats, meter) : null;
+  const lhPlan = stageLhPlan(st, s.lhComp ?? defaultLhComp(level, PIANO_LH), { std: form.std, tuneLh: !!tuneLh });
+  const lh0 = leftHand(lhPlan, all, meter, chorusBeats, turn, (minor ? MIN : MAJ).map((x) => mod12(key + x)), PIANO_LH);
   const lhPart = tuneLh ? { notes: tuneLh, sets: [] as typeof lh0.sets } : freeForm ? { notes: lh0.notes.map(({ chordId: _c, ...n }) => n), sets: [] as typeof lh0.sets } : lh0;
   const notes: ExpNote[] = [...lhPart.notes];
   let windows: [number, number][] = [[0, beats]];
@@ -682,9 +647,11 @@ export function genImprovStage(s: DrillSpec): Drill {
   }
   // the play / rest pattern's rest bars are the learner's too (0a): windows stay whole, the pattern is the check
   const free = freeForm;
-  // rootless voicings reach over middle C (bottom A2, top G4): the soloing right hand starts above their top
-  const lhTop = Math.max(59, ...lhPart.notes.map((n) => n.pitch));
-  const split = st.lh === 'none' || st.lh === 'bassline' ? (f.kind === 'quick' && f.hands === 'RL' ? 60 : undefined) : lhTop + 1;
+  // the split: above the comping hand's top (rootless voicings reach over middle C: the soloing right hand starts above
+  // their top); a walking rung keeps the profile's line split (red team H2: the line never feeds the rule cards); none
+  // without a comping hand (the quick studies with both hands: middle C)
+  const lhPs = lhPart.notes.map((n) => n.pitch);
+  const split = tuneLh ? PIANO_LH.split('written', lhPs) : !lhPlan || st.lh === 'bassline' ? (f.kind === 'quick' && f.hands === 'RL' ? 60 : undefined) : PIANO_LH.split(lhPlan.kind, lhPs);
   // targets for the target card at every change of chord
   const want = cards.map((c) => TARGET_CARDS[c]).find(Boolean) ?? (cards.includes('target-ct') ? null : undefined);
   const targets: StageGoal['targets'] = [];
@@ -714,6 +681,8 @@ export function genImprovStage(s: DrillSpec): Drill {
     minPerBar: st.minPerBar,
     ...(cards.includes('rest-bar') ? { restBars: true as const } : {}),
     ...(split !== undefined ? { split } : {}),
+    ...(lhPlan && lhPlan.kind !== 'written' ? { lhFree: lhPlan.kind } : {}),
+    ...(lhPlan ? { lh: lhPlan.served } : {}),
     windows,
     scales: scales.map((x) => ({ ...x, at: r6(x.at), beats: r6(x.beats) })),
     chorusBeats,
@@ -783,6 +752,41 @@ export function improvStageFamily(): FamilyDef {
     title: { en: 'The improvisation ladder', he: 'סולם האלתור' },
     levels: STAGES.map((st, i): LevelDef => ({ id: stageStepId(i), level: i + 1, title: st.name, specs: specsOf(st, i), keys: ALL12, tempo: st.tempo })),
   };
+}
+
+/**
+ * SPEC-LH-COMP-AXIS v0.2 §3.1 "Where it is called": THE one place a stage take gets its comping rung. Every module's stage
+ * take (the key session, by topic, the daily workout's blocks, rounds, assigned challenges, the tune Improvise role) runs
+ * through the drill runner's take line (ui/Drills.tsx DrillRun), and the level test's through its probe line; both call
+ * this, and nothing else writes `spec.lhComp`. The learner's rung (lhRungFor) is written into the spec (a replay, a
+ * transcript or Encore regenerates the take as played) and the comping hand of the take is replaced by the rung's — the
+ * take's item id, title, rules and constraints stay as they were (a round's constraint take keeps its constraints). A hand
+ * rule's take keeps the rule's left hand (§3.2 row 1); a stage with no comping hand, a tune's written LH pattern, a chart
+ * take or a non-stage drill is returned as it is. Pure.
+ */
+export function lhCompTake(d: Drill, learner: LhLearner, take: LhTakeCtx, profile: LhCompProfile = PIANO_LH): Drill {
+  const g0 = d.goal.stage;
+  if (d.spec.family !== STAGE_FAMILY || d.spec.kind !== 'is-stage' || !g0) return d;
+  const st = STAGES[(d.spec.option ?? 0) % STAGES.length];
+  if (st.lh === 'none' || d.spec.tune?.lh || (g0.constraints ?? []).some((c) => HAND_CARDS.has(c.card))) return d;
+  // (lhRungFor's `frontier` is a boolean beside the rung; the spec keeps the mark only when it is set)
+  const { tier: _t, frontier, ...rung } = lhRungFor({ level: stagePlayLevel(st) }, take, learner, profile);
+  void _t;
+  const comp: LhComp = frontier ? { ...rung, frontier: true } : rung;
+  if (d.spec.lhComp && JSON.stringify(d.spec.lhComp) === JSON.stringify(comp)) return d;
+  const g = genImprovStage({ ...d.spec, lhComp: comp });
+  const { split: _s, lhFree: _l, lh: _h, ...stage0 } = g0;
+  void _s;
+  void _l;
+  void _h;
+  const ng = g.goal.stage;
+  const stage: StageGoal = { ...stage0, ...(ng?.split !== undefined ? { split: ng.split } : {}), ...(ng?.lhFree ? { lhFree: ng.lhFree } : {}), ...(ng?.lh ? { lh: ng.lh } : {}) };
+  const { chordSets: _c, ...goal0 } = d.goal;
+  void _c;
+  const { freeAbove: _a, ...rest } = d;
+  void _a;
+  const notes = [...d.notes.filter((n) => n.hand !== 'L'), ...g.notes.filter((n) => n.hand === 'L')].sort((a, b) => a.beat - b.beat || a.pitch - b.pitch);
+  return { ...rest, spec: { ...d.spec, lhComp: comp }, notes, goal: { ...goal0, ...(g.goal.chordSets?.length ? { chordSets: g.goal.chordSets } : {}), stage }, ...(g.freeAbove !== undefined ? { freeAbove: g.freeAbove } : {}) };
 }
 
 /**

@@ -91,11 +91,11 @@ describe('B13.2: every level has a density row and an LH row', () => {
       expect(xs.length, `L${L}`).toBeGreaterThan(0);
       for (const { stage: st } of xs) {
         expect(Number.isInteger(st.minPerBar) && st.minPerBar >= 1, `${st.code} minPerBar`).toBe(true);
-        expect(st.lh, `${st.code} lh`).toBeTruthy();
+        // (SPEC-LH-COMP-AXIS §3.2: absent = the learner's comping rung; a spec without one writes the first rung)
         if (st.lh === 'none' || st.lh === 'bassline') continue;
         const i = STAGES.indexOf(st);
         const d = genImprovStage(spec(i, 0, st.mode === 'minor', 'lh'));
-        expect(d.notes.some((n) => n.hand === 'L'), `${st.code} writes an LH (${st.lh})`).toBe(true);
+        expect(d.notes.some((n) => n.hand === 'L'), `${st.code} writes an LH (${st.lh ?? 'rung'})`).toBe(true);
       }
     }
   });

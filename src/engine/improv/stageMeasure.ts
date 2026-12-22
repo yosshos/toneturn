@@ -55,6 +55,18 @@ export interface StageGoal {
   tfBaseline?: true;
   /** The improvised line is the notes at or above this pitch (the LH comps below); absent = every note in the windows. */
   split?: number;
+  /**
+   * SPEC-LH-COMP-AXIS §3.3 (Q3, red team H2): a walking rung — the comping hand is the learner's own line under the split
+   * (no written LH notes), graded by lhAccomp ('line': bass in 2, strong beats; 'line4': walking in 4).
+   */
+  lhFree?: 'line' | 'line4';
+  /**
+   * SPEC-LH-COMP-AXIS §3.1–§3.2: the comping hand this take serves, after the stage's own constraints — the rung or form
+   * voicing (`v`), the rhythm rung, the tier (the voicing's level), why it was chosen ('level': the learner's level in
+   * `by`; 'stage': the stage's level stood in, Q1; 'form': the stage's form fixed or capped it), the frontier mark and the
+   * session step-down. Absent: no comping hand (lh none, a tune's written pattern, a hand rule).
+   */
+  lh?: { v: string; r: import('./lhRung').LhRhythmRung; tier: number; why: 'level' | 'stage' | 'form'; by?: { sub: string; level: number }; frontier?: true; down?: true; mix?: string[]; mic?: true };
   /** Where the learner improvises (beats). */
   windows: [number, number][];
   /** The scale shown over each chord (the lead sheet; rotation.ts), with the chord's tones. */

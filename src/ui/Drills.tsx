@@ -27,7 +27,8 @@ import { readingItemPassage } from '../engine/reading/itemPassage';
 import { readsLibraryOn } from '../engine/reading/ladder';
 import { servedReadingDrill } from '../engine/reading/stages';
 import { readingExercises, useReadingSources } from './useReadingSources';
-import { stageScaleLine, withLickPool } from '../engine/improv/stageGen';
+import { lhCompTake, stageScaleLine, withLickPool } from '../engine/improv/stageGen';
+import { lhStepDown, type LhLearner, type LhTakeCtx } from '../engine/improv/lhRung';
 import { stageChips, stageShadowRecord } from '../engine/improv/stageMeasure';
 import { StageShadowChips } from './StageShadowChips';
 import { SoloShadowLine } from './SoloShadowLine';
@@ -376,7 +377,7 @@ import { trackLevelsOf } from './courseProgress';
 import { unconfirmedOf } from '../engine/practice/unconfirmedOf';
 import type { PlacedState } from '../engine/practice/unconfirmed';
 import { keySubGates, knownLevelsNow, practiceLevelsOf, useCourseView } from './courseProgress';
-import { known, knownLearner, knownLinesLevel, knownVocabLevel, lickChoices, stageAcquired } from '../engine/known'; // SPEC-CONTENT-PREREQ A: the one "learned" rule
+import { known, knownLearner, knownLinesLevel, knownVocabLevel, lickChoices, lhLearnerOf, stageAcquired } from '../engine/known'; // SPEC-CONTENT-PREREQ A: the one "learned" rule
 import { stepBand, subMarksOf, type StepBand, type SubMarks } from '../engine/practice/subMarks';
 import { AreaBarCard } from './LevelBar';
 import { LockIcon, NeedsLine, openStep, RunOpens } from './ClosedStep';
@@ -2841,7 +2842,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   // take is put on the screen (frozen with it, like the draw above: the result, replay and "Why?" show the call just
   // heard). The salt is kept on the device until the take ends, so a reload inside the take replays the same call.
   // B5 W5: an improvisation stage's lick cards count the learner's own pool (frozen per drill: the result and replay agree)
-  const poolFreeze = useRef<{ base: Drill; d: Drill; pick: RulePick | null } | null>(null);
+  const poolFreeze = useRef<{ base: Drill; d: Drill; pick: RulePick | null; lh: string } | null>(null);
   // SPEC-IMPROV-FOLD §2 (owner 2026-12-20): the learner's own extra rules for the take (null: the engine's choice); the
   // rule that counts stays the stage's. "A lick every N bars" counts the one lick picked.
   const [rulePick, setRulePick] = useState<RulePick | null>(null);
@@ -2876,9 +2877,21 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     const p = plainStageDrill(d);
     return { licks: true, acquired: stageAcquired(items, p.itemId, p.goal.stage, knownL, Date.now()), known: knownLinesLevel(knownL) };
   };
+  // SPEC-LH-COMP-AXIS v0.2 §3.1: the take's comping rung — the learner's (lhRungFor at the one seam, stageGen lhCompTake),
+  // frozen with the take until the next one starts (the result, "Why?" and the replay show the left hand just played). A
+  // round serves the at-level rung, the microphone the rung by level (no frontier); the session step-down reads this
+  // run's own takes of the item (lhParts: the comping part clean or not, nothing stored)
+  const lhParts = useRef<Record<string, (boolean | null)[]>>({});
+  const lhFreeze = useRef<{ k: string; learner: LhLearner; ctx: LhTakeCtx } | null>(null);
+  const withLh = (d: Drill): Drill => {
+    if (!d || d.spec.family !== 'k-istage' || d.spec.kind !== 'is-stage') return d;
+    const k = `${d.itemId}|${take}`;
+    if (lhFreeze.current?.k !== k) lhFreeze.current = { k, learner: lhLearnerOf(knownL), ctx: { kind: round ? 'round' : 'take', mic: inputSource(d).src !== 'midi', stepDown: lhStepDown(lhParts.current[d.itemId] ?? []) } };
+    return lhCompTake(d, lhFreeze.current.learner, lhFreeze.current.ctx);
+  };
   const withPool = (base: Drill): Drill => {
     if (!base || base.spec.family !== 'k-istage') return base;
-    if (poolFreeze.current?.base === base && poolFreeze.current.pick === rulePick) return poolFreeze.current.d;
+    if (poolFreeze.current?.base === base && poolFreeze.current.pick === rulePick && poolFreeze.current.lh === `${base.itemId}|${take}`) return poolFreeze.current.d;
     const picked = rulePick && base.goal.stage ? pickedRulesDrill(base, rulePick.ids, ruleOpts(base)) : base;
     const pool = rulePick?.lick && picked.goal.stage?.constraints?.some((c) => c.id === 'duty-lick') ? [rulePick.lick] : (lickIds ?? []);
     // lick-new-key: each pool lick's closed keys (the learner's items, as Play-along's vocab.closed was)
@@ -2889,7 +2902,8 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       const con = new URLSearchParams(location.search).get('con');
       if (con) for (const id of con.split(',')) d = axisDrill(d, { kind: 'con', id: id as ConId }) ?? d;
     }
-    poolFreeze.current = { base, d, pick: rulePick };
+    d = withLh(d);
+    poolFreeze.current = { base, d, pick: rulePick, lh: `${base.itemId}|${take}` };
     return d;
   };
   // SPEC-SIGHT-READING-LADDER §4 / §8: a reading item is served as the learner's current stage in its key (a, b, then c;
@@ -3569,6 +3583,8 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     const m: TakeMetrics = sightTake ? { ...m0, verdict: sightVerdict(m0) } : m0;
     lastPlayed.current = _played;
     playedSpec.current = drill.spec;
+    // SPEC-LH-COMP-AXIS §3.1 step 5: this run's comping parts of the item (the session step-down's input)
+    if (drill.goal.stage?.lh) (lhParts.current[drill.itemId] ??= []).push(m.parts ? Object.values(m.parts).every(Boolean) : drill.goal.stage.lhFree && !m.lhAcc ? false : null);
     // §5.2 the bridge: a take with the left-hand notes seen at any moment is a staff take (what was read)
     const toHarmony = notesToHarmony(drill, notesSeen.current || shownNow ? 'staff' : (mode ?? 'staff'));
     notesSeen.current = false;
@@ -5550,8 +5566,11 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
   // §3.3: the probe's drill — its step in its key, at testProbeBpm of the level's target (the tempo engine's API)
   const drill = useMemo(() => {
     if (!probe) return null;
-    const d0 = drillFor(probe.step, probe.key);
-    if (!d0) return null;
+    const d1 = drillFor(probe.step, probe.key);
+    if (!d1) return null;
+    // SPEC-LH-COMP-AXIS §3.1: an improvisation stage probe serves the learner's at-level comping rung (never the frontier;
+    // the test does not grade the left hand: the verdict is the right hand's, §4)
+    const d0 = lhCompTake(d1, lhLearnerOf(knownLearner(items, knownLevelsNow(items))), { kind: 'test', mic: inputSource(d1).src !== 'midi' });
     if (d0.untimed || d0.rubatoOnly) return d0;
     // owner 2026-12-21 ("Echo timing"): a by-ear echo opens the unit in free time (own time, own pulse); its next echo probes
     // start at the engine's slow start and rise by its step, never past the probe tempo (tempo/start.ts echoProbeBpm)

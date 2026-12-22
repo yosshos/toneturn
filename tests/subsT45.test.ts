@@ -59,7 +59,8 @@ function stageTakes(codes: string[], keys: number[], salts: string[]) {
         const i = STAGES.findIndex((s) => s.code === code);
         const st = STAGES[i];
         const minor = st.mode === 'minor';
-        const d = genImprovStage({ family: 'k-istage', kind: 'is-stage', key, hands: 'RL', option: i, salt, ...(minor ? { minor: true } : {}) });
+        // (the comping hand on shells, the rung of a learner at these stages' level: SPEC-LH-COMP-AXIS lhComp)
+        const d = genImprovStage({ family: 'k-istage', kind: 'is-stage', key, hands: 'RL', option: i, salt, ...(minor ? { minor: true } : {}), lhComp: { v: 'V3', r: 'R3', lv: 7 } });
         const form = stageForm(st, key, minor, salt);
         const { h } = stageHarmony(st, form, key, false);
         const cb = form.bars * form.meter;
