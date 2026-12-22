@@ -112,12 +112,12 @@ export function KeysDiagram({ drill, beat = -1, lang, live, labels = false, fing
     if (beat >= 0) demoAc.current?.abort();
   }, [beat >= 0]); // eslint-disable-line react-hooks/exhaustive-deps
   const root = useRef<HTMLDivElement>(null);
-  const grow = useRoomScale(root, useWide(), { w: 704, max: 1.9 });
   const steps = useMemo(() => diagramSteps(drill), [drill]);
   const [lo, hi] = useMemo(() => diagramRange(steps), [steps]);
   const sounding = useDemoSounding(drill.itemId);
   const prog = useDemoProgress(drill.itemId);
   const demo = !!sounding;
+  const grow = useRoomScale(root, useWide(), { w: 704, max: 1.9, id: `${drill.itemId}|${demo}` });
   const demoAt = demo ? stepAt(steps, Math.max(-1, ...sounding.map((n) => n.beat))) : -1;
   const at = demo ? Math.max(0, demoAt) : Math.max(0, stepAt(steps, beat));
   const chords = isChordRun(steps);

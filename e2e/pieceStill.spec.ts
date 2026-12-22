@@ -77,7 +77,12 @@ for (const [w, h] of SIZES)
         await page.locator('[data-drill-play]').first().waitFor({ timeout: 60_000 });
         await page.locator('.score-view[data-score] svg').first().waitFor();
         await page.waitForTimeout(1500);
+        // (coordinator 2026-12-23: what was played never moves a written note — every head's place, in every state)
+        const heads: { n: string; at: number[] }[] = [];
+        const headsAt = async (n: string) =>
+          heads.push({ n, at: await page.evaluate(() => { const s = document.querySelector('.score-view[data-score] .score-inner > div > svg')!; const o = s.getBoundingClientRect(); return [...s.querySelectorAll('.vf-notehead')].flatMap((e) => { const r = e.getBoundingClientRect(); return [r.left - o.left, r.top - o.top]; }); }) });
         const geometry = async (n: string) => {
+          await headsAt(n);
           const m = await wideScore(page);
           await shot(n);
           console.log(`PART|${what}|${n}|${JSON.stringify({ gap: m.gap, part: m.part, partIn: m.partIn, share: m.share, over: m.over, under: m.under, inView: m.inView, systems: m.systems, boxH: m.boxH, onBarline: m.onBarline, runInto: m.runInto, clash: m.staffClash, scrollY: m.scrollY })}`);
@@ -112,7 +117,7 @@ for (const [w, h] of SIZES)
             return !!w.__was && !on;
           }, null, { timeout: 200_000 })
           .then(() => page.waitForTimeout(350))
-          .then(() => shot('review'));
+          .then(() => Promise.all([headsAt('review'), shot('review')]));
         const sent = await playPassage(page, { id, missEvery: 5 });
         await review;
         expect(sent).toBeGreaterThan(3);
@@ -122,13 +127,17 @@ for (const [w, h] of SIZES)
         const go = page.locator('[data-piece-next], [data-drill-play]').first();
         if (await go.isVisible().catch(() => false)) await go.click({ timeout: 4000 }).catch(() => {});
         await page.waitForTimeout(3500);
+        await headsAt('next');
         await shot('next');
+        for (const x of heads.slice(1)) {
+          expect.soft(x.at.length, `${x.n}: the same heads`).toBe(heads[0].at.length);
+          expect.soft(Math.max(0, ...x.at.map((v, i) => Math.abs(v - (heads[0].at[i] ?? 1e9)))), `${x.n}: every written head where it stood before the take`).toBeLessThanOrEqual(0.5);
+        }
         const all = await frames(page);
         const seq = all.filter((x, i) => !i || x.at !== all[i - 1].at || x.draws !== all[i - 1].draws);
         const bars = all.filter((x) => x.cur).map((x) => x.bar).filter((b) => b >= 0).filter((x, i, a) => !i || x !== a[i - 1]);
         console.log(`FRAMES|${what}|${all.length} frames in ${Math.round((all.at(-1)!.t - all[0].t) / 1000)} s|redraws ${all.at(-1)!.draws}|places ${seq.map((x) => `${x.draws}:${x.at}`).join(' → ')}|cursor ${bars.map((b) => b + 1).join(' ')}|out of view ${all.filter((x) => x.under).length}|scrollbar ${[...new Set(all.map((x) => x.sb))].join(',')}`);
-        // (after a take the drawing may be made again once for the played heads beside the written ones, in its place)
-        expect.soft(all.at(-1)!.draws, 'redraws').toBeLessThanOrEqual(3);
+        expect.soft(all.at(-1)!.draws, 'redraws').toBe(0);
         expect.soft([...new Set(all.map((x) => x.at))], 'one size, one place, from ready to the next take').toHaveLength(1);
         // the cursor goes through the part's bars in order, from its first, never outside it
         expect.soft(bars.every((b) => b >= part[0] && b <= part[1]), `the cursor stays in the part: ${bars.map((b) => b + 1).join(' ')}`).toBe(true);

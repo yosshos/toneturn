@@ -2753,7 +2753,6 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
               }
               live={rawLive}
               played={toWritten(rawPlayed)}
-              holdRoom={running || (untimed && wait && !waiting)}
               cursorSource={untimed && wait ? waitSource : cursorSource}
               fitNext
               repeats={repeatStyleFor(lib?.level)}

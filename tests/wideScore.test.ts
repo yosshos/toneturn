@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import '../src/engine/topics';
 import { TAKE_CAP_GAP, TAKE_COMFY_GAP, TAKE_FLOOR_GAP, TAKE_MAX_K, TAKE_PART_GAP, takeBarUnits, takeHeadUnits, takeLayout } from '../src/ui/lookLayout';
-import { settleRoom, type PageRoom } from '../src/ui/pageRoom';
+import { settleRoom, settleScale, type PageRoom, type PartScale } from '../src/ui/pageRoom';
 import { LEDGER_MAX, ledgersOf, relieveLedgers } from '../src/engine/notation/ledgerRelief';
 import { families, specDrills } from '../src/engine/drills/plan';
 import { drillPiece } from '../src/engine/notation/drillPiece';
@@ -161,6 +161,45 @@ describe('settleRoom: a room is settled once (0.261.0 flashed)', () => {
   it('another window, the side menu away or back, a take begun or over: read afresh', () => {
     const r = settleRoom(null, read({ h: 280 }));
     for (const o of [{ win: '1536x730|0px' }, { win: '1280x720|232px' }, { taking: false }]) expect(settleRoom(r, read({ h: 500, ...o })).h).toBeGreaterThan(400);
+  });
+});
+
+describe('settleScale: a scaled part is settled once (the level test crashed: "Maximum update depth exceeded")', () => {
+  const base = { key: 'a', own: 200, w: 1200, h: 400, partW: 704, max: 1.9 };
+  it('whatever its height and its room do as it is scaled, it is set again four times at most', () => {
+    let seed = 11;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const answers: ((k: number, i: number) => { own: number; h: number })[] = [
+      // (taller than its share when large, much smaller when small: the case that went round)
+      (k) => ({ own: k > 1.4 ? 330 : 180, h: 400 }),
+      // (the room follows the part)
+      (k) => ({ own: 200, h: k > 1.3 ? 260 : 460 }),
+      () => ({ own: 100 + rnd() * 400, h: 200 + rnd() * 500 }),
+    ];
+    for (const f of answers)
+      for (let t = 0; t < 50; t++) {
+        let s: PartScale | null = null;
+        let changes = 0;
+        for (let i = 0; i < 300; i++) {
+          const n: PartScale = settleScale(s, { ...base, ...f(s?.k ?? 1, i) });
+          if (n.k !== s?.k) changes++;
+          s = n;
+        }
+        expect(changes).toBeLessThanOrEqual(5);
+      }
+  });
+  it('no key holds a size of the part or of its room (the count would start again)', () => {
+    const pr = src('src/ui/pageRoom.ts');
+    expect(pr).toMatch(/key: `\$\{room\.win\}\|\$\{room\.taking\}\|\$\{o\.id\}`/);
+    expect(pr).toMatch(/win: `\$\{innerWidth\}x\$\{innerHeight\}\|\$\{cs\.getPropertyValue\('--side-w'\)\}`/);
+    for (const f of ['src/ui/ChordChart.tsx', 'src/ui/KeysDiagram.tsx']) expect(src(f).match(/useRoomScale\(.*id: `([^`]*)`/)![1], f).not.toMatch(/height|width|rect|grow|offset/i);
+  });
+  it('fills its room, another diagram is read afresh', () => {
+    const s = settleScale(null, base);
+    expect(s.k).toBe(1.7);
+    expect(settleScale(s, base)).toBe(s);
+    expect(settleScale(s, { ...base, own: 300 }).k).toBe(1.3);
+    expect(settleScale(s, { ...base, key: 'b', h: 280 }).k).toBe(1.36);
   });
 });
 

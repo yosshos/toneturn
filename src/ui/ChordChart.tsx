@@ -76,7 +76,7 @@ export function ChordChart({ cells, meter, beat = -1, first = 0, maxRows = 4, si
 }) {
   const he = lang === 'he';
   const root = useRef<HTMLDivElement>(null);
-  const grow = useRoomScale(root, useWide() && fill, { w: 560, max: 1.8 });
+  const grow = useRoomScale(root, useWide() && fill, { w: 560, max: 1.8, id: `${cells.length}|${maxRows}|${size}` });
   const curF = beat >= 0 ? beat / Math.max(1, meter) : -1;
   const cur = curF >= 0 ? Math.floor(curF + 1e-6) : -1;
   const progress = curF >= 0 ? Math.min(1, Math.max(0, curF - cur)) : 0;

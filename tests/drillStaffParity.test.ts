@@ -7,7 +7,7 @@ import { alongOf, oneHandOf } from '../src/engine/drills/otherHand';
 import { drillPiece, drillQ } from '../src/engine/notation/drillPiece';
 import { layoutPiece } from '../src/engine/piece/layout';
 import { softTick, tickLen } from '../src/engine/noteMarks';
-import { phoneSystem, spellAs } from '../src/ui/ScoreView';
+import { playedShift, phoneSystem, spellAs } from '../src/ui/ScoreView';
 import { takeMarks } from '../src/ui/TakeStaff';
 import type { Drill, DrillSpec, NoteResult } from '../src/engine/drills/types';
 
@@ -316,13 +316,23 @@ describe('touch marks have a legend (coordinator 2026-12-21: every set of marks 
     expect(readFileSync('src/ui/markLayer.ts', 'utf8')).toMatch(/const sh = touchShape\(s\.mark, s\.x, s\.y, s\.hw\);/);
     expect(dt).toMatch(/for \(const k of touch\) items\.push\(\{ id: `t-\$\{k\}`, mark: <TouchIcon k=\{k\} \/>/);
   });
-  it('a played head gets room beside its note (the drawing reserves it once the review shows played heads)', () => {
+  it('a played head is a layer over the fixed drawing: what was played never moves a written note (coordinator 2026-12-23)', () => {
     const sv = readFileSync('src/ui/ScoreView.tsx', 'utf8');
-    expect(sv).toMatch(/if \(!rest && opts\.room && e\.refs\.some\(\(r\) => opts\.room!\.has\(r\)\)\)/);
-    expect(sv).toMatch(/chordRow, room, \.\.\.\(wideOn/);
-    // a justified bar spaces notes by length only: the beats after a roomed note move over (roomFor), the bar keeps its width
-    expect(sv).toMatch(/if \(roomed\.size\) roomFor\(fmt, roomed, fw, top\.getSpacingBetweenLines\(\)\);/);
-    expect(sv).toMatch(/const x = h\.x \+ h\.sp \* \(\(acc \? 2\.7 : 2\) \+ j \* 2\.4\);/);
+    expect(sv).not.toMatch(/roomKey|roomFor|holdRoom|opts\.room\b/);
+    // the drawing's own effect depends on nothing that was played
+    const deps = sv.match(/\}, \[piece, from, last, perLine, [^\]]*\]\);/)![0];
+    expect(deps).not.toMatch(/played|marks|live|room/);
+    // in the written head's column where it is clear (a third and more away), beside it where it is a step away
+    expect(playedShift([{ dx: 0, dy: 1.5 }])).toBe(0);
+    expect(Math.abs(playedShift([{ dx: 0, dy: 0.5 }]))).toBeCloseTo(1.3);
+    expect(Math.abs(playedShift([{ dx: 0, dy: 0 }]))).toBeCloseTo(1.3);
+    // on no written head: sixteenths three spaces apart, the next one on the played pitch
+    for (const gap of [2.6, 3, 4])
+      for (const next of [0, 0.5, 1]) {
+        const near = [{ dx: 0, dy: 0.5 }, { dx: gap, dy: next }, { dx: -gap, dy: -next }];
+        const x = playedShift(near);
+        for (const o of near) expect(Math.abs(o.dy) >= 0.9 || Math.abs(o.dx - x) >= 1, `${gap} ${next}: ${x}`).toBe(true);
+      }
   });
 });
 

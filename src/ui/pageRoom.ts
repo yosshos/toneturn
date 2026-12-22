@@ -177,26 +177,45 @@ export function usePageRoom(box: { current: HTMLElement | null }, on: boolean, l
 /** Kept free under a scaled part (px): what its own unscaled gaps and the rounding of the scale may add. */
 const SCALE_SLACK = 8;
 
+/** A part's scale and what it was settled for. */
+export interface PartScale {
+  key: string;
+  k: number;
+  ups: number;
+  downs: number;
+}
+/** How often a part may still be made larger or smaller for one thing drawn in one window and phase (its height is measured as
+ *  drawn: a gap that does not grow with it is settled in a pass or two). */
+const RESCALE = { ups: 1, downs: 3 };
+/**
+ * The scale after a drawing. It is asked in the layout step of every drawing, and every answer is a new drawing: coordinator
+ * 2026-12-23, the level test stopped with "Maximum update depth exceeded" — the tries started again whenever the part's own
+ * height or the room changed, and a scale changes both. So the count is by what is drawn, the window and the phase (`key`, none
+ * of them a size the scale can change) and never starts again within it: at most 1 + RESCALE answers, whatever is measured.
+ */
+export function settleScale(s: PartScale | null, now: { key: string; own: number; w: number; h: number; partW: number; max: number }): PartScale {
+  const want = Math.floor(100 * Math.max(1, Math.min(now.max, now.w / now.partW, (now.h - SCALE_SLACK) / Math.max(1, now.own)))) / 100;
+  if (!s || s.key !== now.key) return { key: now.key, k: want, ups: 0, downs: 0 };
+  if (want > s.k + 0.02 && s.ups < RESCALE.ups) return { ...s, k: want, ups: s.ups + 1 };
+  if (want < s.k - 0.02 && s.downs < RESCALE.downs) return { ...s, k: want, downs: s.downs + 1 };
+  return s;
+}
+
 /**
  * How many times its own size a part of a take is drawn to fill its room (the keyboard diagram, the chord chart): 1 to `max`,
- * no wider than the room (`w`: its width at 1). Its style sheet scales by `--room-k`.
+ * no wider than the room (`w`: its width at 1). `id`: what is drawn (another diagram, a row of its own that comes or goes) — a
+ * word for the content, never a size. Its style sheet scales by `--room-k`.
  */
-export function useRoomScale(box: { current: HTMLElement | null }, on: boolean, o: { w: number; max: number }): number {
+export function useRoomScale(box: { current: HTMLElement | null }, on: boolean, o: { w: number; max: number; id: string }): number {
   const room = usePageRoom(box, on);
   const [k, setK] = useState(1);
-  const seen = useRef({ tries: 0, own: 0, room });
+  const at = useRef<PartScale | null>(null);
   // (after every drawing: a row of the part's own — the demonstration's bar — takes its share too)
   useLayoutEffect(() => {
     const el = box.current;
     if (!room || !el) return setK(1);
-    const own = el.offsetHeight / k;
-    const s = seen.current;
-    if (s.room !== room || Math.abs(own - s.own) > 0.08 * own) s.tries = 0;
-    s.room = room;
-    s.own = own;
-    const want = Math.max(1, Math.min(o.max, room.w / o.w, (room.h - SCALE_SLACK) / Math.max(1, own)));
-    // (its height is measured as drawn: a gap that does not grow with it is settled in a pass or two)
-    if (Math.abs(want - k) > 0.02 && s.tries++ < 4) setK(Math.floor(want * 100) / 100);
+    at.current = settleScale(at.current, { key: `${room.win}|${room.taking}|${o.id}`, own: el.offsetHeight / k, w: room.w, h: room.h, partW: o.w, max: o.max });
+    setK(at.current.k);
   });
   return k;
 }
