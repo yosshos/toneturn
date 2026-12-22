@@ -55,8 +55,8 @@
 /* owner 2026-12-22: the placed (hollow) mark's legend sample: the Path's marker, its dot only */
 /* "Level 7, placed by the test": one hollow pill (the level word brings no pill of its own) */
 .lv-placed-by .level-name { background: none; color: inherit; font: inherit; padding: 0; border-radius: 0; box-shadow: none; }
-.lb-lg-placed.lv-marker { padding: 4px; }
-.sm-radar-placed { display: flex; align-items: center; justify-content: center; gap: 5px; }
+.lb-lg-placed.lv-marker { padding: var(--space-1); }
+.sm-radar-placed { display: flex; align-items: center; justify-content: center; gap: var(--space-1); }
 .pv-big.placed { color: var(--ink-dim); }
 .pv-ladder span.placed i { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink-dim); }
 .trk-table .trk-nc.placed, .trk-table .span .trk-nc.placed { background: transparent; color: var(--ink-dim); box-shadow: inset 0 0 0 1.5px var(--ink-dim); }

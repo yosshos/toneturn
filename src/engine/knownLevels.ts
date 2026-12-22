@@ -45,13 +45,19 @@ export function knownLevelsOf(g: { placedSubs?: Partial<Record<PianoSubId, numbe
 /** Owner 2026-12-22: the placement floor per sub-area from the known levels (workingLevel.ts placedFloor), as the session gates
  *  hold it (subGate.ts `floors`); undefined without a placement. */
 export function placedFloorsOf(lv: KnownLevels | null | undefined): Partial<Record<PianoSubId, number>> | undefined {
+  if (!lv) return undefined;
+  // (asked for every rung of the matrix: read once per levels object, so the same levels give the same object)
+  if (FLOORS.has(lv)) return FLOORS.get(lv);
   const out: Partial<Record<PianoSubId, number>> = {};
-  for (const [s, p] of Object.entries(lv?.placed ?? {})) {
+  for (const [s, p] of Object.entries(lv.placed)) {
     const lo = placedFloor(p);
     if (lo !== undefined) out[s as PianoSubId] = lo;
   }
-  return Object.keys(out).length ? out : undefined;
+  const v = Object.keys(out).length ? out : undefined;
+  FLOORS.set(lv, v);
+  return v;
 }
+const FLOORS = new WeakMap<KnownLevels, Partial<Record<PianoSubId, number>> | undefined>();
 
 let PROVIDER: ((items: object) => KnownLevels | null) | null = null;
 /** The app registers how to read the levels for an items snapshot (the course view's memo). */

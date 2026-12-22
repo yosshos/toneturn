@@ -1136,15 +1136,14 @@ export function placedHidden(items: Record<string, ItemState>): ((levelId: strin
   const floors = placedFloorsOf(knownLevelsFor(items));
   return floors ? (id) => belowPlaced(id, floors) : undefined;
 }
-const LEARNERS = new WeakMap<object, Map<FamilyDef[], { learner: OfferLearner; floors: string }>>();
+const LEARNERS = new WeakMap<object, Map<FamilyDef[], { learner: OfferLearner; floors: ReturnType<typeof placedFloorsOf> }>>();
 export function keyLearner(fams: FamilyDef[], inst: LadderInst | 'drums', items: Record<string, ItemState>, opts: { stamp?: boolean } = {}): OfferLearner {
   let byFams = LEARNERS.get(items);
   if (!byFams) LEARNERS.set(items, (byFams = new Map()));
   // (a verdict is kept per learner object: a placement read later — a re-test, the course view built after — is a new one)
   const floors = placedFloorsOf(knownLevelsFor(items));
-  const sig = floors ? JSON.stringify(floors) : '';
   const hit = byFams.get(fams);
-  if (hit && hit.floors === sig && !opts.stamp) return hit.learner;
+  if (hit && hit.floors === floors && !opts.stamp) return hit.learner;
   const ix = closedIndexOf(items);
   const m: PrereqMemo = ix.closed;
   const levelOf = (node: string): LevelDef | undefined => levelIndexOf(fams).get(node.replace(/^tech:/, ''));
@@ -1209,7 +1208,7 @@ export function keyLearner(fams: FamilyDef[], inst: LadderInst | 'drums', items:
     ...(floors ? { hidden: (node: string) => belowPlaced(node.replace(/^tech:/, ''), floors) } : {}),
     ...(opts.stamp ? { stamp: true } : {}),
   };
-  if (!opts.stamp) byFams.set(fams, { learner, floors: sig });
+  if (!opts.stamp) byFams.set(fams, { learner, floors });
   return learner;
 }
 /**
