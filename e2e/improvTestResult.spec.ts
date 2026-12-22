@@ -109,12 +109,24 @@ test('by ear: the same waiting result; the pedal goes on', async ({ page }) => {
   await page.locator('[data-test-start]').click();
   await settle(page);
   const unit = page.locator('[data-test-probe]');
-  for (let k = 0; k < 20 && !(await page.locator('[data-lt-ear]').isVisible().catch(() => false)); k++) await page.locator('[data-test-too-hard]').click();
+  for (let k = 0; k < 20 && !(await page.locator('[data-lt-ear]').isVisible().catch(() => false)); k++) await page.locator('[data-glance-skip], [data-test-too-hard]').first().click();
   await expect(unit).toBeVisible();
   // a free-time echo first (own time): the next echo is timed — either way the result waits
   await reconnect(page);
   await page.locator('[data-drill-play], [data-rubato-start], [data-brief-ready]').first().click();
   const verdict = page.locator('[data-lt-verdict]');
+  // own time: a few notes, then Done
+  const done = page.locator('[data-rubato-done]');
+  await expect(done.or(verdict).first()).toBeVisible({ timeout: 90_000 });
+  if (await done.isVisible()) {
+    for (const n of [60, 64, 67, 72]) {
+      await send(page, 0x90, n, 70);
+      await page.waitForTimeout(350);
+      await send(page, 0x80, n, 0);
+      await page.waitForTimeout(150);
+    }
+    await done.click();
+  }
   await expect(verdict).toBeVisible({ timeout: 90_000 });
   await page.waitForTimeout(6000);
   await expect(verdict).toBeVisible();

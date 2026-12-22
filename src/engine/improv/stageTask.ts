@@ -45,7 +45,7 @@ export const CARD_ASK: Record<string, T2> = {
   wide: T('make every move a 4th or wider', 'כל מעבר יהיה קוורטה או יותר'),
   'double-bar': T('play one bar of 16th notes in every 4 bars', 'נגנו תיבה אחת של שש־עשריות בכל 4 תיבות'),
   'tritone-sub': T('over dominant chords, play the dominant a tritone away', 'מעל אקורדים דומיננטיים נגנו את הדומיננט שבמרחק טריטון'),
-  'todays-lick': T('play the lick below once', 'שלבו פעם אחת את הליק שלמטה'),
+  'todays-lick': T('play today’s lick once', 'שלבו פעם אחת את הליק של היום'),
   'lick-new-key': T('play one lick in a key where it is not closed yet', 'שלבו ליק אחד בסולם שבו הוא עוד לא סגור'),
   'lick-varied': T('play one lick changed, not exactly as it is', 'שלבו ליק אחד בשינוי, לא בדיוק כמו שהוא'),
   'lick-three': T('play three different licks', 'שלבו שלושה ליקים שונים'),

@@ -944,6 +944,9 @@ html[data-motion='reduced'] .hw-wrong { animation: none; opacity: 0.9; }
 /* a phone: the lick small, a black key's dot without its name */
 @media (max-width: 599px) {
   :root:root .impro-lick .score-view { max-width: 290px; }
+  :root:root .impro-pass-foot { flex-wrap: nowrap; }
+  :root:root .impro-pass-foot .k-toggle, :root:root .impro-pass-foot label { font-size: var(--fs-sm); }
+  :root:root .drill-run:has(.impro-lick) .lt2-inote { display: none; }
   :root .impro-keys .bk .kd-dot { font-size: 0; }
 }
 /* a wide screen: the lick beside the task */

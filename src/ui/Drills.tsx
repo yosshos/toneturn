@@ -6091,7 +6091,7 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
       <ProbeTake key={`${probe.unit}:${take}`} mode={probe.presentation} drill={drill} ds={ds} last={last} bpm={drill.startBpm} lang={lang} cal={cal} kit={kit} autoStart={!probe.firstOfUnit && take > 0 && !drill.goal.stage} brief={rb} unitChannel={unit?.channel} onTaking={setTaking} look={probeLook} onPeek={() => (peekRef.current = true)} onHeard={() => (heardRef.current = true)} onDone={(m, p) => done(m, p)} />
       {/* frame 8's note: once, on the test's first check (one screen: later checks need its room) */}
       {improv && !last && (view?.state ?? st)?.takes === 0 && <ImprovProbeNote lang={lang} />}
-      {review && <GoOnBar key={take} lang={lang} input={byMic ? 'mic' : inst === 'drums' ? 'drums' : inst === 'piano' ? 'keys' : 'strings'} onGo={() => advanceTo(review)} />}
+      {review && <GoOnBar key={take} lang={lang} input={byMic ? 'mic' : isDrumDrill(drill) ? 'drums' : isGuitarDrill(drill) ? 'strings' : 'keys'} onGo={() => advanceTo(review)} />}
       <div className="drill-actions">
         {!last && (
           <Button size="md" variant="ghost" onClick={() => { const s2 = record('miss'); if (s2) advanceTo(s2); }} data-test-too-hard="1">

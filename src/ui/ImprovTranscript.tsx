@@ -163,7 +163,7 @@ function overlayOf(
           <g key={`role${bi}`} className={`tx-role ${role}`} data-tx-role={role} data-tx-role-bar={bi + 1}>
             <rect x={x0 + 1} y={g.y0 - 1} width={Math.max(0, x1 - x0 - 3)} height={staff - g.y0 + 48} rx={6} />
             {first && (
-              <text x={x0 + 7} y={g.y0 + (o.big ? 12 : 9)} fontSize={o.big ? 14 : 10}>
+              <text x={x0 + 7} y={g.y0 + 9} fontSize={o.big ? 12 : 10}>
                 {ROLE_WORD[role][o.lang]}
               </text>
             )}
@@ -1042,7 +1042,8 @@ export function TakeTranscript({
         {grand && (
           <div className="tx-hand" data-tx-hand="R">
             <span>{tx('rhLine', lang)}</span>
-            {mode === 'graded' && <span>{he ? <>{bd(`${pct}%`)} לפי הכללים</> : <>{bd(`${pct}%`)} in the rules</>}</span>}
+            {/* (bars to fix: the notes' own share would read as "all is well") */}
+            {mode === 'graded' && !say?.length && <span>{he ? <>{bd(`${pct}%`)} לפי הכללים</> : <>{bd(`${pct}%`)} in the rules</>}</span>}
           </div>
         )}
         {sheet}
@@ -1102,6 +1103,7 @@ export function TakeTranscript({
               onBar={tapBar}
               onDrag={selecting ? dragTo : undefined}
               mode={mode}
+              say={say}
             />
           </>
         )}

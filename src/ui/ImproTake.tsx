@@ -31,7 +31,7 @@ const TX = {
   target: { en: 'as the chord starts', he: 'כשהאקורד מתחיל' },
   fresh: { en: 'new', he: 'חדש' },
   colours: { en: 'Colors while playing', he: 'צבעים בזמן נגינה' },
-  lick: { en: 'The lick', he: 'הליק' },
+  lick: { en: 'Today’s lick', he: 'הליק של היום' },
   listen: { en: 'Listen', he: 'להאזין' },
   stop: { en: 'Stop', he: 'עצירה' },
 };
