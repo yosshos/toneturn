@@ -890,16 +890,6 @@
    ]
   },
   {
-   "text": "next={<>{cStage === 'done' && <CourseGoalCard course={activeC} track={entryTrack(activeC)} lang={s.uiLang} cs={cStart} facts={s.pathFacts} section={pathView.units.find((u) => u.status === 'current')?.section} />}<WhatsNext lang={s.uiLang} bare={tracksMulti} units={cStage === 'done' && !tracksMulti ? mview.units : []} title={(x) => nodeTitle(x.step, s, s.uiLang)} onOpen={(x, unit) => openFromPath(x, unit, 'step')} closed={(x) => closedOfPathStep(x, progress.drillItems ?? {})} skips={s.conceptSkips} onAboutUnit={openersOn ? (u) => setOpener({ spec: unitOpenerSpec(u, true) }) : undefined} onAboutCourse={openersOn && courseOpenerSeen(s.openers, activeC) ? () => setOpener({ spec: { kind: 'course', course: activeC, report: cStart?.report ?? 'new', replay: true, taste: tasteFor(activeC, cStart?.report, tasteJazz(activeC), entryTrack(activeC)).title, jazz: jazzOpenIn(s, activeC), track: entryTrack(activeC) } }) : undefined} rooms={<PathExtras t={t} progress={progress} view={pathView} lang={s.uiLang} onTopic={openTopic} onModes={openModes} onWrongNotes={openWrongNotes} onAbsolute={openAbsolute} onReview={() => openReview()} onRuns={openRuns} onDrone={() => go('drone')} onLearned={() => go('learned')} learnedCount={learnedCount(s)} onDrills={() => go('drills')} onVocal={(warm) => (setVocalWarmup(warm), go('vocal'))} />} /><AllLessons lang={s.uiLang} naming={s.naming} onLesson={(id) => (mustAskVoice() ? setConsentThen(() => () => openLesson(id)) : openLesson(id))} /></>}",
-   "n": 1,
-   "hits": 0,
-   "check": "not-course",
-   "at": [
-    6617
-   ],
-   "why": "What's next replays the ACTIVE course's own opener (course: activeC) and shows its own goal line; the opener now also takes the learner's entry track (entryTrack(activeC), one source: courseStart); no per-course branch"
-  },
-  {
    "text": "{courseFamilies(s.activeCourse ?? 'ear') && <CourseLearnCard lang={s.uiLang} course={s.activeCourse ?? 'ear'} learned={s.learned} onOpen={() => go('learned')} />}",
    "n": 1,
    "hits": 2,

@@ -9,7 +9,6 @@ import type { CourseId } from '../engine/courses';
 import type { Progress } from '../storage/progress';
 import { useNextSteps } from './courseProgress';
 import { NextStepName } from './NextStepName';
-import { LineIcon } from './LineIcon';
 import '../todayplan.css';
 
 type Lang = 'he' | 'en';
@@ -37,13 +36,10 @@ export function TodayNextStep({ lang, course, progress, onOpen }: { lang: Lang; 
   const next = useNextSteps(course, progress)[0];
   if (!next?.doNext) return null;
   return (
-    <button type="button" className="wk-next-step" onClick={onOpen} data-today-next="1">
-      <span>
-        {lang === 'he' ? 'הצעד הבא: ' : 'Next step: '}
-        <NextStepName next={next} lang={lang} />
-      </span>
-      <LineIcon k="chev" size={14} className="c2-chev" />
-    </button>
+    <Button size="sm" variant="ghost" className="wk-next-step" onClick={onOpen} data-today-next="1">
+      {lang === 'he' ? 'הצעד הבא: ' : 'Next step: '}
+      <NextStepName next={next} lang={lang} />
+    </Button>
   );
 }
 

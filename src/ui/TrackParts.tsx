@@ -409,8 +409,9 @@ export function TrackNextCards({ view, lang, onOpenGap, onArea }: { view: TrackL
                             </small>
                           )}
                         </span>
+                        {/* the first level is "first steps", never the number 0 (the head says it) */}
                         <bdi dir="ltr" className="lv">
-                          {r.level === null ? (he ? `${c.to} ←` : `→ ${c.to}`) : he ? `${c.to} ← ${r.level}` : `${r.level} → ${c.to}`}
+                          {c.to === 0 ? null : r.level === null ? (he ? `${c.to} ←` : `→ ${c.to}`) : he ? `${c.to} ← ${r.level}` : `${r.level} → ${c.to}`}
                         </bdi>
                       </div>
                     );

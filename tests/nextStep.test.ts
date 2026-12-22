@@ -20,7 +20,7 @@ import { ProgressOverview } from '../src/ui/ProgressOverview';
 import { SkillMap } from '../src/ui/SkillMap';
 import { TodayNextStep } from '../src/ui/TodayExtras';
 import { STRINGS } from '../src/i18n/strings';
-import { buildPath, type PathFacts, type UnitStep } from '../src/engine/path';
+import { buildPath, pendingChecks, type PathFacts, type UnitStep } from '../src/engine/path';
 import { difficultyTier } from '../src/engine/pathLadder';
 import { withLevelPlaced } from '../src/engine/ladderFacts';
 import { conceptStepOf } from '../src/engine/workout2';
@@ -140,6 +140,8 @@ describe('the path starts where the learner was placed (Today’s "First: …" n
     expect(u1.steps.some((x) => x.step.id.includes('~u1p'))).toBe(true);
     expect(conceptStepOf(v)?.unitId).not.toBe(u1.id);
     expect(v.units.find((u) => u.status === 'current')?.id).not.toBe(u1.id);
+    // nor does its checkpoint wait: the learner never walked it
+    expect(pendingChecks(v).map((x) => x.unit.id)).not.toContain(u1.id);
   });
   it('no placement: nothing is marked', () => expect(withLevelPlaced({}, undefined)).toEqual({}));
 });

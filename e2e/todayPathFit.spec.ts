@@ -74,27 +74,17 @@ async function cutOrBroken(page: Page, sel: string): Promise<string[]> {
 
 const TODAY_SEL = ['[data-plan-card] h2', '[data-plan-card] .k-chip', '[data-plan-card] .wk-split-cap', '[data-plan-card] .wk-split-item', '[data-plan-card] .wk-ctx .k-chip', '[data-plan-card] .wk-len-step b', '.wk-waiting p', '.wk-waiting button', '.st-stats .st-stat small', '.st-stats .st-stat b', '.v2-topbar .cc-name'].join(', ');
 // IA 2026-12-07: the path screen is gone; its order lives in Progress › Overview "What's next" (old #/path lands there).
-const NEXT_SEL = ['[data-whats-next] .c2-txt > span', '[data-whats-next] .c2-txt small', '[data-whats-next] .c2-gt', '[data-whats-next] .c2-link', '[data-next-unit]', '[data-next-rooms-list] .row-title, [data-next-rooms-list] b'].join(', ');
+const NEXT_SEL = ['.trk-nx b', '.trk-nx small', '.trk-go', '[data-whats-next] .c2-txt > span', '[data-whats-next] .c2-txt small', '[data-whats-next] .c2-gt', '[data-whats-next] .c2-link', '[data-next-unit]', '[data-next-rooms-list] .row-title, [data-next-rooms-list] b'].join(', ');
 
 for (const lang of ['en', 'he'] as const)
   for (const w of WIDTHS)
     test(`Today plan card and What's next: nothing cut or broken mid-word at ${w} px (${lang})`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: 760 });
       await seed(page, lang);
-      // What's next first (it freezes unit 1), then two of its steps opened, so the order moves on to a practice step
-      await page.goto('/?unlock#/path');
-      await expect(page.locator('[data-next-step]').first()).toBeVisible({ timeout: 45_000 });
-      await page.waitForTimeout(400);
-      const u1 = await page.locator('[data-next-step]').evaluateAll((els) => els.map((e) => e.getAttribute('data-next-step')!));
-      const at = new Date(Date.now() - 86400000).toISOString();
-      await seed(page, lang, { units: [{ id: 'u1', n: 1, steps: u1, checked: [], at }], steps: { [u1[0]]: { stars: 1, at, times: 1, firstAt: at }, ...(u1[2] ? { [u1[2]]: { stars: 1, at, times: 1, firstAt: at } } : {}) } });
       await page.goto('/?unlock#/path');
       await expect(page.locator('[data-whats-next]')).toBeVisible({ timeout: 45_000 });
       await page.waitForTimeout(600);
       expect(await cutOrBroken(page, NEXT_SEL), "what's next").toEqual([]);
-      // no two rows read the same
-      const titles = await page.locator('[data-next-step] .c2-txt > span').evaluateAll((els) => els.map((e) => e.textContent));
-      expect(new Set(titles).size).toBe(titles.length);
       // the practice rooms and topics open in place and are not cut either
       await page.locator('[data-next-rooms]').click();
       await expect(page.locator('[data-next-rooms-list]')).toBeVisible();

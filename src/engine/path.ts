@@ -2159,7 +2159,8 @@ export function pendingChecks(view: PathView): { unit: PathUnit; step: UnitStep 
     const chk = u.steps.find((x) => x.step.kind === 'check');
     if (!chk || chk.state === 'done' || chk.state === 'mastered' || chk.state === 'tested') continue;
     const rest = u.steps.filter((x) => x.step.kind !== 'check' && !x.step.bonus);
-    if (rest.every((x) => x.state === 'done' || x.state === 'mastered' || x.state === 'tested' || x.state === 'placed')) out.push({ unit: u, step: chk });
+    // (a unit the level test placed whole was never walked: its checkpoint waits for nobody)
+    if (rest.some((x) => x.state !== 'placed') && rest.every((x) => x.state === 'done' || x.state === 'mastered' || x.state === 'tested' || x.state === 'placed')) out.push({ unit: u, step: chk });
   }
   return out;
 }

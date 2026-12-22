@@ -43,14 +43,15 @@ test.describe('AUDIT-6: every course path loads and fits a small phone', () => {
         await page.goto('/?unlock#/path');
         await expect(page).toHaveURL(/#\/skills/);
         await expect(page.locator('[data-whats-next]')).toBeVisible();
-        await expect(page.locator('[data-next-step]').first()).toBeAttached();
+        // a course with tracks (the piano) shows the one next step's card in place of the path's list (owner 2026-12-22)
+        await expect(page.locator(course === 'keys' ? '[data-next-card]' : '[data-next-step]').first()).toBeAttached();
         await expect(page.locator('[data-next-rooms]')).toBeVisible();
         if (course === 'ear-jazz') {
           // A student's Ear path holds the jazz pack (swing, the blues, guide tones …) among its steps.
           await expect(page.locator('[data-next-step^="topic:"], [data-next-step^="lesson:"]').first()).toBeAttached();
         }
         // An instrument's path carries performed steps (technique levels or sung ones) from its first unit.
-        if (['keys', 'guitar', 'bass', 'drums', 'voice'].includes(course)) await expect(page.locator('[data-next-step^="tech:"], [data-next-step^="vocal:"]').first()).toBeAttached();
+        if (['guitar', 'bass', 'drums', 'voice'].includes(course)) await expect(page.locator('[data-next-step^="tech:"], [data-next-step^="vocal:"]').first()).toBeAttached();
         expect(await page.evaluate(() => document.scrollingElement!.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
         expect(errors).toEqual([]);
       });

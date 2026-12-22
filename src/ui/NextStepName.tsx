@@ -8,8 +8,6 @@ import { SUB_AREA, type PianoSubId } from '../engine/subAreas';
 import type { Lang } from '../engine/levelLabel';
 import { axisNameText } from './AxisName';
 
-const SEP = ' · ';
-
 /** An English area name in its own isolate (never a list inside one). */
 export function Area({ course, area }: { course: CourseId; area: string }) {
   return (
@@ -41,12 +39,15 @@ export function NextStepName({ next, lang, left = true }: { next: TrackNext; lan
   const w = leftText(next.step, d, lang);
   return (
     <span data-next-step-of={nextStepId(next)}>
-      <Area course={d.course} area={d.area} />
-      {w.what && (
+      {w.what ? (
         <>
-          {SEP}
+          <span className="trk-nw">
+            <Area course={d.course} area={d.area} /> ·
+          </span>{' '}
           {w.what}
         </>
+      ) : (
+        <Area course={d.course} area={d.area} />
       )}
       {left && w.line && `, ${w.line}`}
     </span>

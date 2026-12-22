@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 // SPEC-MULTI-TRACK v0.4 (docs/mock-multi-track.html, owner 2026-12-16): the Progress overview (one hero block per track,
 // the compact table, "What's next" with one card per track, the week per track), the skill map (the table with a column
 // per track, the held line, the legend, one radar per track), Today (the lead line and its swap) and the course
-// settings' Tracks row. One track looks exactly as before (no track parts at all).
+// settings' Tracks row. One track has no track parts but its own What's next card.
 // MT_SHOTS=<dir>: Hebrew and English at 390 and 1280 px, a one-track and a two-track learner.
 
 const SHOTS = process.env.MT_SHOTS;
@@ -107,7 +107,10 @@ for (const lang of ['en', 'he'] as const) {
           if (width < 600) await expect(page.locator('.v2-topbar [data-course-tracks="classical,jazz"] [data-track-pair]')).toHaveCount(2);
           await fits(page, '.trk-nx b, .trk-nx small, .trk-go');
         } else {
-          await expect(page.locator('[data-track-hero], [data-track-table], [data-next-card]')).toHaveCount(0);
+          await expect(page.locator('[data-track-hero], [data-track-table]')).toHaveCount(0);
+          // owner 2026-12-22: one track has the same What's next card, without the "shared" tag
+          await expect(page.locator('[data-next-card]')).toHaveCount(1);
+          await expect(page.locator('[data-shared-tag]')).toHaveCount(0);
         }
         await shot(page, `mt-overview-${tag}`);
         if (multi) await shot(page, `mt-next-${tag}`, '[data-track-next]');
