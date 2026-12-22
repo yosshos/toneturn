@@ -300,7 +300,8 @@ function StaffScore({
   lit?: ReadonlySet<number>;
   /** Note-role dots of each bar's chord (a rule-card take while it runs), by bar index: beside the bar's first symbol. */
   chordDots?: ReadonlyMap<number, readonly NoteRole[]>;
-  /** While the take runs (cursorSource), every system but the one being played is drawn faded: the look-ahead. */
+  /** While the take runs (cursorSource), the systems already played are drawn faded; the one being played and every line still
+   *  to come stay in full ink (owner 2026-12-22: a faded line ahead read as "not to be played", and the eye reads ahead). */
   fadeAhead?: boolean;
   /** The count-in is running: the first head of the range pulses (the drill take's cue, SPEC-PLAYBACK-VISUAL). */
   cue?: boolean;
@@ -588,7 +589,7 @@ function StaffScore({
   useEffect(() => {
     if (cur && !cursorSource) follow(cur);
   }); // eslint-disable-line react-hooks/exhaustive-deps
-  // the take's layer over the music, set every frame with the cursor: the systems not being played faded (fadeAhead), and
+  // the take's layer over the music, set every frame with the cursor: the systems already played faded (fadeAhead), and
   // the chord sounding now underlined in the "now" tone
   const takeSvg = useRef<SVGSVGElement>(null);
   const fadeRef = useRef(fadeAhead);
@@ -599,7 +600,7 @@ function StaffScore({
     const s = fadeRef.current ? sys : -1;
     if (svg.dataset.sys !== String(s)) {
       svg.dataset.sys = String(s);
-      svg.querySelectorAll<SVGRectElement>('rect[data-fade-sys]').forEach((r) => r.setAttribute('display', s >= 0 && Number(r.dataset.fadeSys) !== s ? 'inline' : 'none'));
+      svg.querySelectorAll<SVGRectElement>('rect[data-fade-sys]').forEach((r) => r.setAttribute('display', s >= 0 && Number(r.dataset.fadeSys) < s ? 'inline' : 'none'));
     }
     const abs = b === null ? null : (piece.bars[from]?.start ?? 0) + b;
     const k = abs === null ? -1 : (geo.chords ?? []).findIndex((c) => abs >= c.q0 - 1e-6 && abs < c.q1 - 1e-6);

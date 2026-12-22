@@ -216,7 +216,7 @@ describe('drill staff parity: the take features (what ScoreView has, what the mo
 
   it('faded look-ahead: while a take runs the systems not being played are faded; the review pages its systems', () => {
     expect(sv).toMatch(/className="score-ahead" data-fade-sys=\{s\}/);
-    expect(sv).toMatch(/r\.setAttribute\('display', s >= 0 && Number\(r\.dataset\.fadeSys\) !== s \? 'inline' : 'none'\)/);
+    expect(sv).toMatch(/r\.setAttribute\('display', s >= 0 && Number\(r\.dataset\.fadeSys\) < s \? 'inline' : 'none'\)/);
     expect(ts).toMatch(/fadeAhead=\{playing\}/);
     expect(ts).toMatch(/useLineWindow\(nSys, -1, 1, focusSys, size/);
   });
