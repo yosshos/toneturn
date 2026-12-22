@@ -574,11 +574,11 @@ function comfortOf(c: CoachState, l: LevelDef, items: Record<string, ItemState>)
   const s = inf(l);
   const npb = notesPerBeat(d);
   // S9: a hand that played clean in eighths before stays in eighths
-  if (s.sub && npb >= 1.99 && !ks.eighths.includes(key) && lastCleanNps(items, key, npb) >= 1.99) ks.eighths.push(key);
+  if (s.sub && npb >= 1.99 && !ks.eighths.includes(key) && lastCleanNps(items, key, npb, sessionStartOf(c)) >= 1.99) ks.eighths.push(key);
   if (ks.comfort[key] === undefined) {
     if (s.code === 'run') {
       const st = items[d.itemId];
-      const last = kindOrOwn(lastCleanNps(items, key, npb), ownCleanNps(st, npb));
+      const last = kindOrOwn(lastCleanNps(items, key, npb, sessionStartOf(c)), ownCleanNps(st, npb, sessionStartOf(c)));
       const own0 = ((st?.goalBpm ?? d.startBpm) * npb) / 60;
       const own = last > 0 ? own0 : freshRunNps(st, d, own0, targetNps(l, d), learnerAt(c.subW, d));
       const cap = Math.min(targetNps(l, d), ks.sessionBest > 0 ? Math.max(ks.sessionBest, own) : Infinity);
@@ -587,14 +587,14 @@ function comfortOf(c: CoachState, l: LevelDef, items: Record<string, ItemState>)
       let fresh = ks.scaleComfort > 0 ? ks.scaleComfort * (npb <= 1.01 ? 0.75 : 1) : FRESH_NPS;
       fresh = Math.min(fresh, ks.rungMin[s.rung] ?? Infinity);
       // the shared memory: the item's own last clean speed, else the same exercise in this key (another module's takes)
-      const ownOf = (x: Drill) => ownCleanNps(items[x.itemId], npb) || (reachedBpm(achieved(items, x)) * npb) / 60;
+      const ownOf = (x: Drill) => ownCleanNps(items[x.itemId], npb, sessionStartOf(c)) || (reachedBpm(achieved(items, x, sessionStartOf(c))) * npb) / 60;
       const ownN = ownOf(d);
       // owner 2026-12-06 (B major thirds: right hand ♩48, left hand ♩88): a one-hand item reads the other hand's tempo on
       // the same exercise in this key too, and takes the higher (a clean take is a lower bound; the right hand's was its
       // slow first take); then the kind in any key, both hands; the player's level under it (comfortStart)
       const other = d.spec.hands === 'R' ? 'L' : d.spec.hands === 'L' ? 'R' : null;
       const ownP = other ? ownOf({ ...d, itemId: d.itemId.split(':').map((x, i) => (i === 3 ? other : x)).join(':'), spec: { ...d.spec, hands: other } }) : 0;
-      const w = comfortStart(items, key, npb, s.tier, targetNps(l, d), fresh, drillInst(d), Math.max(ownN, ownP), ownP > ownN + 1e-9 ? (other as 'R' | 'L') : undefined);
+      const w = comfortStart(items, key, npb, s.tier, targetNps(l, d), fresh, drillInst(d), Math.max(ownN, ownP), ownP > ownN + 1e-9 ? (other as 'R' | 'L') : undefined, sessionStartOf(c));
       // a hand struggling this session (a missed probe, a step back) caps what the other hand or the level would set
       const cap = ks.rungMin[s.rung];
       const w1 = cap !== undefined && (w.src === 'hand' || w.src === 'level') && w.nps > cap ? { ...w, nps: cap } : w;
@@ -639,7 +639,7 @@ function enter(fam: FamilyDef, c: CoachState, step: number, items: Record<string
   const d = stageDrill(l, spec);
   ks.target = s.kind === 'speed' ? stretchTarget(l, d, items) : 0;
   const st = items[d.itemId];
-  ks.prior = reachedOf(st) ? npsOf(reachedOf(st), notesPerBeat(d)) : 0;
+  ks.prior = npsOf(reachedOf(st, sessionStartOf(c)), notesPerBeat(d));
   if (spec === 0) {
     ks.best = 0;
     ks.meet = 0;
@@ -652,7 +652,7 @@ function enter(fam: FamilyDef, c: CoachState, step: number, items: Record<string
     if (src) {
       const sd = stageDrill(src, 0);
       const st0 = items[sd.itemId];
-      const r0 = reachedOf(st0);
+      const r0 = reachedOf(st0, sessionStartOf(c));
       const g = ks.lastGood[sd.itemId] ?? (r0 ? { nps: npsOf(r0, notesPerBeat(sd)), per: playOf(sd, npsOf(r0, notesPerBeat(sd)), !s.sub || ks.eighths.includes(comfortKey(sd))).per, bpm: 0 } : null);
       if (g) fromPulse = { nps: g.nps * s.from.k, per: g.per === 3 ? 2 : g.per };
     }
@@ -662,7 +662,7 @@ function enter(fam: FamilyDef, c: CoachState, step: number, items: Record<string
   // there (achievement.ts RETURN_SHARE) — the session's comfort for the kind (set by a slower form: contrary motion) never
   // holds it below. Review B1: not capped at the stage's target either — a learner past it starts a notch under where
   // they are (capped, the start fell to the target every session and the take there was saved as the new tempo)
-  const ownR = (achieved(items, d).ownLast * Math.max(0.25, notesPerBeat(d))) / 60;
+  const ownR = (achieved(items, d, sessionStartOf(c)).ownLast * Math.max(0.25, notesPerBeat(d))) / 60;
   const ownStart = ownStartNps(ownR);
   const comfort = Math.max(cf, (s.code !== 'run' && ks.flow?.[flowKey(fam, s, d)]) || 0, ownStart);
   // the brief's reason (owner 2026-12-06): the comfort tempo's evidence when it set the start, the item's own tempo when
@@ -822,7 +822,7 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
     // AUDIT-KEY-SESSION-FLOW #2: a review is at a tempo already played on this item (today's last clean take, else its
     // best clean one), never above the stretched target - "a short review at the target" had been 10 % above the best
     const st6 = items[d6.itemId];
-    const played6 = g?.nps ?? (reachedOf(st6) ? npsOf(reachedOf(st6), notesPerBeat(d6)) : 0);
+    const played6 = g?.nps ?? npsOf(reachedOf(st6, now), notesPerBeat(d6));
     const revNps = Math.min(stretchTarget(fam.levels[a6], d6, items), played6 || targetNps(fam.levels[a6], d6));
     review(a6, { nps: revNps, ...(g && g.nps === revNps ? { per: g.per === 3 ? 2 : g.per } : {}), known: true }, false);
     // held under the target by the 10 % rule (a slower take just before): then it is a review at this tempo
@@ -839,7 +839,7 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
     const at = sp ?? idx[idx.length - 1];
     const d = stageDrill(fam.levels[at], 0);
     const st = items[d.itemId];
-    const best = reachedOf(st) ? npsOf(reachedOf(st), notesPerBeat(d)) : 0;
+    const best = npsOf(reachedOf(st, now), notesPerBeat(d));
     const g = ks.lastGood[d.itemId];
     c.demo = false;
     // SPEC-WARMUP (tempo/warm.ts, the one warm-up engine): the rung's first take in a new session (its last take

@@ -114,8 +114,8 @@ export interface StartWhy {
  * most START_LEVEL_OVER × the evidence); fresh: `fresh` (FRESH_NPS, or the scale's comfort this session), never above
  * the tier benchmark nor the target.
  */
-export function comfortStart(items: Record<string, ItemState>, key: string, npb: number, tier: number, target = Infinity, fresh = FRESH_NPS, inst: TierInst = BOUNDARY_DEFAULTS.instrumentDefault, own = 0, /** `own` is the other hand's, on the same exercise in this key. */ ownHand?: 'R' | 'L'): StartWhy {
-  const rel = relatedCleanNps(items, key, npb);
+export function comfortStart(items: Record<string, ItemState>, key: string, npb: number, tier: number, target = Infinity, fresh = FRESH_NPS, inst: TierInst = BOUNDARY_DEFAULTS.instrumentDefault, own = 0, /** `own` is the other hand's, on the same exercise in this key. */ ownHand?: 'R' | 'L', now?: number): StartWhy {
+  const rel = relatedCleanNps(items, key, npb, now);
   const last = kindOrOwn(rel.nps, own);
   if (!(last > 0)) return { nps: r2(Math.min(fresh, benchNps(tier, inst), target)), known: 0, src: 'fresh' };
   const hand = own > 0 ? ownHand : rel.key !== key ? (rel.key.split(':')[2] as 'R' | 'L') : undefined;

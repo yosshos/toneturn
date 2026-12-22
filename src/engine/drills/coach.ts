@@ -460,6 +460,9 @@ export function shiftedBy(c: CoachState, ms: number): CoachState {
   if (!(ms > 0)) return c;
   const s: CoachState = { ...c, clockShift: (c.clockShift ?? (c.seed !== undefined ? c.startedAt - c.seed : 0)) + ms, startedAt: c.startedAt + ms };
   if (c.ks) s.ks = { ...c.ks, visitAt: c.ks.visitAt + ms };
+  // (the challenge's hazard clock counts the time played too: an episode before the break is no older for it)
+  if (s.ks?.chal?.lastMs !== undefined) s.ks.chal = { ...s.ks.chal, lastMs: s.ks.chal.lastMs + ms };
+  if (c.chal?.lastMs !== undefined) s.chal = { ...c.chal, lastMs: c.chal.lastMs + ms };
   return s;
 }
 
@@ -763,7 +766,7 @@ function challengeDue(c: CoachState, take: CoachTake, m: TakeMetrics, items: Rec
   const d = take.drill;
   const id = d.itemId;
   const npb = Math.max(0.25, notesPerBeat(d));
-  const base = Math.max(take.bpm, reachedBpm(achieved(items, d)));
+  const base = Math.max(take.bpm, reachedBpm(achieved(items, d, now)));
   const target = targetBpmOf(take.level, d) || itemTargetBpm(d) || base;
   // the size first (§3.6.3): nothing harder than the normal climb to try → no challenge (and no draw spent)
   const it = items[id];
@@ -1150,7 +1153,7 @@ function resumeWarmTake(fam0: FamilyDef, c: CoachState, items: Record<string, It
   const t = coachTake(fam0, { ...c, resumeWarm: undefined }, items, order, freeOk);
   if (t.stage !== null || t.warm || t.challenge || t.probe || t.variation || t.own || t.kind === 'warmup' || t.kind === 'lead') return null;
   // the one warm-up engine (tempo/warm.ts): the run checked the cold break itself (`resume`)
-  const p = c.resumeWarm?.redo !== undefined ? { bpm: c.resumeWarm.redo, max: WARM_MAX } : warmPlan({ ref: reachedBpm(achieved(items, t.drill)), next: t.bpm, now: sessionStartOf(c), resume: true, floor: MIN_BPM });
+  const p = c.resumeWarm?.redo !== undefined ? { bpm: c.resumeWarm.redo, max: WARM_MAX } : warmPlan({ ref: reachedBpm(achieved(items, t.drill, sessionStartOf(c))), next: t.bpm, now: sessionStartOf(c), resume: true, floor: MIN_BPM });
   if (!warmOn(p) || p.bpm >= t.bpm) return null;
   const w = p.bpm;
   const f = w / t.bpm;
@@ -1200,7 +1203,7 @@ function coachTakeCore(fam0: FamilyDef, c: CoachState, items: Record<string, Ite
     const L = c.lead;
     const drill = drillOf(L.level, L.spec, L.key, order);
     const s0 = st(items, drill);
-    const r0 = reachedOf(s0);
+    const r0 = reachedOf(s0, sessionStartOf(c));
     const comfy = r0 > 0 ? Math.max(drill.startBpm, Math.round(r0 * LEAD_EASE)) : drill.startBpm;
     // (a miss never raises the tempo: the item's miss today in another module caps it too — achievement.ts missCap)
     const bpm = Math.max(30, Math.round(Math.min(L.at ?? Math.min(targetBpmOf(L.level, drill), comfy), missCap(s0, sessionStartOf(c)))));
@@ -1213,7 +1216,7 @@ function coachTakeCore(fam0: FamilyDef, c: CoachState, items: Record<string, Ite
     // (I4: a review of a spot missed in quarters comes back in quarters, not at a timed tempo over it)
     const stage = c.side.kind === 'review' && c.side.miss?.quarters && c.side.miss.id === drill.itemId && stage0 === null && freeOk(drill) ? ('quarters' as const) : stage0;
     // the shared memory (achievement.ts): a notch under the tempo reached here, by whichever module reached it
-    const start = startBpm(items, drill, targetBpmOf(level, drill), undefined, learnerAt(c.subW, drill));
+    const start = startBpm(items, drill, targetBpmOf(level, drill), sessionStartOf(c), learnerAt(c.subW, drill));
     // a miss never raises the tempo (I4): a weak spot's review no faster than the take it was missed at
     // — and once a quarters take has answered that miss, still no faster than the item's last timed miss today
     // (achievement.ts missCap, as the lead's take)
@@ -1237,7 +1240,7 @@ function coachTakeCore(fam0: FamilyDef, c: CoachState, items: Record<string, Ite
   const after = measureDue(st0, sessionStartOf(c)) && !c.coldDone?.includes(drill.itemId) ? measureBpm(st0, sessionStartOf(c), itemTargetBpm(drill)) || work : work;
   // (owner 2026-12-22: an item at its target that owes checks opens on the check itself: returns.ts checkFirst)
   const check1 = stage === null && c.at === undefined && !c.probe && !c.coldDone?.includes(drill.itemId) && !c.warmDone?.includes(drill.itemId) && checkFirst(items, drill.itemId, itemTargetBpm(drill), sessionStartOf(c), c.takes);
-  const plan = stage === null && c.at === undefined && !c.probe && !check1 && !c.warmDone?.includes(drill.itemId) ? warmPlan({ st: st0, ref: reachedBpm(achieved(items, drill)), next: after, now: sessionStartOf(c) }) : null;
+  const plan = stage === null && c.at === undefined && !c.probe && !check1 && !c.warmDone?.includes(drill.itemId) ? warmPlan({ st: st0, ref: reachedBpm(achieved(items, drill, sessionStartOf(c))), next: after, now: sessionStartOf(c) }) : null;
   const first = warmOn(plan);
   // the item's warm take missed — once more, a notch lower (warmNext; then on, whatever it does)
   if (c.warmRedo !== undefined && stage === null && !c.probe) return { drill, level, stage, bpm: c.warmRedo, demo: false, kind: 'main', spec: c.spec, warm: true, declared: true };
@@ -1283,8 +1286,8 @@ function tempoOf(c: CoachState, level: LevelDef, drill: Drill, items: Record<str
   // is never its fastest, and a missed first take eases from there (SLOWER), never back up to a goal.
   // The share of the target reached earlier in the run carries only into an item with its own clean history (the hands
   // are warm), never above the level target.
-  const here = reachedBpm(achieved(items, drill));
-  const start = startBpm(items, drill, target, undefined, learnerAt(c.subW, drill));
+  const here = reachedBpm(achieved(items, drill, sessionStartOf(c)));
+  const start = startBpm(items, drill, target, sessionStartOf(c), learnerAt(c.subW, drill));
   // (a notch under the share carried: the one rule's single drop, §9.2b)
   const npb = notesPerBeat(drill);
   const carry = c.skilled && c.carry && here > 0 ? Math.min(target, afterMiss(Math.round(target * c.carry), npb)) : 0;
