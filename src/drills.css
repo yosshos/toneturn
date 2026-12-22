@@ -1042,8 +1042,11 @@ html[data-motion='reduced'] .phs-note { transition: none; }
    countdown), the line that says how to start, the whole passage, Start. Nothing behind it scrolls. */
 html[data-look] body { overflow: hidden; }
 .look-page { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; gap: var(--space-2); box-sizing: border-box; padding: max(var(--space-4), env(safe-area-inset-top)) var(--space-5) max(var(--space-5), env(safe-area-inset-bottom)); background: var(--bg); color: var(--ink); }
-.look-line { display: flex; align-items: center; gap: var(--space-3); min-width: 0; min-height: 30px; font-size: var(--fs-md); line-height: var(--lh-tight); white-space: nowrap; }
-.look-what { flex: 0 1 auto; min-width: 3em; overflow: hidden; text-overflow: ellipsis; }
+.look-line { display: flex; align-items: flex-start; gap: var(--space-4); min-width: 0; min-height: 30px; font-size: var(--fs-md); line-height: var(--lh-tight); }
+/* (the title takes up to two lines, never cut mid-word with an ellipsis on one; the tempo and the hands follow it, once) */
+.look-head { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-4); row-gap: var(--space-1); min-width: 0; margin: 0; }
+.look-what { flex: 0 1 auto; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.look-meta { flex: none; display: inline-flex; align-items: baseline; gap: var(--space-3); white-space: nowrap; color: var(--ink-soft); }
 .look-sep { flex: none; color: var(--ink-dim); }
 .look-tempo { flex: none; font-variant-numeric: tabular-nums; }
 .look-hands { flex: none; }

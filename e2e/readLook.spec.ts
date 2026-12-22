@@ -106,3 +106,44 @@ for (const lang of ['he', 'en'] as const)
       await page.screenshot({ path: `${SHOTS}/ready-repeat-${lang}-${w}.png` });
     });
 
+
+// 8 bars on a grand staff (required) and 20 bars: a real generated passage hands together on the look page
+// (#/dev/look, dev only) at 390 × 844 and 1280 × 860 — every staff of the 8 bars inside the screen; the 20 bars as whole
+// lines with the page mark where they can't all fit at a legible size.
+for (const bars of [8, 20])
+  for (const lang of ['he', 'en'] as const)
+    for (const [w, h] of [
+      [390, 844],
+      [1280, 860],
+    ] as const)
+      test(`the look page: ${bars} bars of a grand staff (${lang} ${w}×${h})`, async ({ page }) => {
+        await page.setViewportSize({ width: w, height: h });
+        await page.goto(`/#/dev/look?lang=${lang}&bars=${bars}`);
+        await expect(page.locator('[data-look-page]')).toBeVisible({ timeout: 60_000 });
+        await expect(page.locator('.look-score svg')).toBeVisible();
+        await page.waitForTimeout(1500);
+        const r = await page.evaluate(() => {
+          const pg = document.querySelector('.look-page') as HTMLElement;
+          const sv = (pg.querySelector('.look-score .score-view') as HTMLElement).getBoundingClientRect();
+          const staves = [...pg.querySelectorAll('.vf-stave')].map((s) => s.getBoundingClientRect());
+          const inView = staves.filter((s) => s.top >= Math.max(0, sv.top) - 1 && s.bottom <= Math.min(innerHeight, sv.bottom) + 1 && s.left >= -1 && s.right <= innerWidth + 1);
+          const sc = pg.querySelector('.look-score');
+          const g = document.querySelector('[data-look-gallery]');
+          const what = pg.querySelector('[data-look-what]') as HTMLElement;
+          return { bars: Number(g?.getAttribute('data-look-gallery')), together: g?.getAttribute('data-look-together'), staves: staves.length, inView: inView.length, rows: new Set(staves.map((s) => Math.round(s.top))).size, fit: sc?.getAttribute('data-look-fit'), k: Number(sc?.getAttribute('data-look-k')), gap: Number(sc?.getAttribute('data-look-gap')), mark: pg.querySelector('[data-look-page-mark]')?.getAttribute('data-look-page-mark') ?? null, title: what.textContent, titleCut: what.scrollHeight > what.clientHeight + 1, line: (pg.querySelector('.look-line') as HTMLElement).textContent };
+        });
+        console.log(bars, lang, w, JSON.stringify(r));
+        await page.screenshot({ path: `${SHOTS}/gallery-${bars}bars-${lang}-${w}.png` });
+        expect(r.bars).toBe(bars);
+        expect(r.together).toBe('1');
+        expect(r.gap).toBeGreaterThanOrEqual(6);
+        expect(r.k).toBeLessThanOrEqual(4);
+        expect(r.titleCut).toBe(false);
+        // each fact once: the hand is named once on the line
+        expect((r.line!.match(/Right hand|Left hand|Both hands|RH|LH|HT|יד ימין|יד שמאל|שתי ידיים|ידיים יחד/g) ?? []).length).toBeLessThanOrEqual(1);
+        if (bars === 8) {
+          expect(r.fit).toBe('whole');
+          expect(r.inView).toBe(r.staves);
+          expect(r.rows).toBe(2 * Math.ceil(8 / r.k));
+        } else if (r.fit === 'paged') expect(r.mark).toBeTruthy();
+      });

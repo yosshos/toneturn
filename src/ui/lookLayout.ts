@@ -6,8 +6,10 @@
 
 /** The smallest staff gap the look draws (px): the compact reading page's floor (ScoreView --fit-min-gap). */
 export const LOOK_FLOOR_GAP = 6;
-/** The largest (px): a wide screen does not blow a short passage up past a printed page's size. */
-export const LOOK_CAP_GAP = 11;
+/** The largest (px): a wide screen uses its room for a short passage, up to about a large-print page (coordinator 2026-12-22). */
+export const LOOK_CAP_GAP = 16;
+/** At most this many bars a line (coordinator 2026-12-22: a short passage on one long line left most of a desktop empty). */
+export const LOOK_MAX_K = 4;
 /** Past this staff gap a bigger drawing gains nothing: the layout with fewer lines wins (8 px; a phone's two bars a line). */
 export const LOOK_COMFY_GAP = 8;
 /** A staff gap in drawing units (VexFlow). */
@@ -32,7 +34,7 @@ export function lookLayout(o: { bars: number; unitsPerBar: number; sysU: number;
   const cap = (o.capGap ?? LOOK_CAP_GAP) / GAP_U;
   const comfy = Math.max(floor, LOOK_COMFY_GAP / GAP_U);
   const n = Math.max(1, o.bars);
-  const maxK = Math.max(1, Math.min(n, o.maxK ?? 8));
+  const maxK = Math.max(1, Math.min(n, o.maxK ?? LOOK_MAX_K));
   let best: LookPlan | null = null;
   for (let k = 1; k <= maxK; k++) {
     const lines = Math.ceil(n / k);

@@ -82,9 +82,9 @@ describe('previewFacts reads the notes, never labels', () => {
 });
 
 describe('the look page engraves the whole passage', () => {
-  // a grand staff's system ≈ 250 drawing units high, a bar 210 units wide (ScoreView's phone units); the page's room at
+  // a grand staff's system ≈ 210 drawing units high (measured on the look page, e2e readLook #/dev/look), a bar 210 units wide (ScoreView's phone units); the page's room at
   // 390 × 844 and 1280 × 860 less the slim line, the start line and Start (≈ 130 px)
-  const grand = { unitsPerBar: 210, sysU: 250 };
+  const grand = { unitsPerBar: 210, sysU: 210 };
   it('8 bars of a grand staff fit whole at 390 × 844 and 1280 × 860, never under the floor', () => {
     for (const [w, h] of [
       [390 - 24, 844 - 140],
@@ -99,7 +99,8 @@ describe('the look page engraves the whole passage', () => {
     }
   });
   it('20 bars: whole at 1280; on a phone the most bars at the floor, whole lines, paged', () => {
-    const wide = lookLayout({ bars: 20, ...grand, boxW: 1228, boxH: 720 });
+    const wide = lookLayout({ bars: 20, ...grand, boxW: 1228, boxH: 700 });
+    expect(wide.k).toBeLessThanOrEqual(4);
     expect(wide.paged).toBe(false);
     const phone = lookLayout({ bars: 20, ...grand, boxW: 366, boxH: 704 });
     expect(phone.paged).toBe(true);
@@ -146,5 +147,19 @@ describe('one seam: the old prep countdown is gone', () => {
   it('no usePrep, prepped, .drill-prep or Drill.prep', () => {
     const hits = files.filter((f) => /\busePrep\b|\bprepped\b|drill-prep|\bprep\?: number|\.prep\b|\bprep: \d/.test(readFileSync(f, 'utf8')));
     expect(hits).toEqual([]);
+  });
+});
+
+describe('a short passage uses a desktop (coordinator 2026-12-22)', () => {
+  it('at most 4 bars a line; a 6-bar single staff at 1280 draws large (gap up to 16 px)', () => {
+    const p = lookLayout({ bars: 6, unitsPerBar: 210, sysU: 110, boxW: 1228, boxH: 700 });
+    expect(p.k).toBeLessThanOrEqual(4);
+    expect(p.scale * 10).toBeGreaterThan(12);
+    expect(p.scale * 10).toBeLessThanOrEqual(16);
+  });
+  it('the title loses its hand tag (the line names the hands once)', async () => {
+    const { lookTitle } = await import('../src/ui/LookPage');
+    expect(lookTitle('Sight-reading: five-finger melody · 1 · C · RH')).toBe('Sight-reading: five-finger melody · 1 · C');
+    expect(lookTitle('קריאה מהדף: מנגינה · 1 · C · יד ימין')).toBe('קריאה מהדף: מנגינה · 1 · C');
   });
 });

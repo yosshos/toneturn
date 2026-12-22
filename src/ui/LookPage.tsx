@@ -199,6 +199,9 @@ export function StartWay({ first, pedal, lang, passage }: { first: boolean; peda
   );
 }
 
+/** The title without its hand tag (" · RH", " · יד ימין"): the line says the hands once, after the tempo. */
+export const lookTitle = (t: string): string => t.split(' · ').filter((p) => !/^(RH|LH|HT|יד ימין|יד שמאל|ידיים יחד|שתי ידיים)$/.test(p.trim())).join(' · ');
+
 const HANDS: Record<'R' | 'L' | 'RL', Record<Lang, string>> = { R: { en: 'Right hand', he: 'יד ימין' }, L: { en: 'Left hand', he: 'יד שמאל' }, RL: { en: 'Both hands', he: 'שתי ידיים' } };
 
 /** The look page: the slim line, the start line, the whole passage, Start. */
@@ -214,17 +217,20 @@ export function LookPage({ drill, bpm, lang, left, pedal, onStart }: { drill: Dr
   const page: ReactNode = (
     <section className="look-page" dir={he ? 'rtl' : 'ltr'} aria-label={he ? 'הצצה בתווים' : 'Look at the music'} data-look-page={left}>
       <div className="look-line">
-        <b className="look-what">{drill.title[lang]}</b>
-        <span className="look-sep" aria-hidden="true">·</span>
-        <bdi dir="ltr" className="look-tempo">
-          {drill.pulse === 8 ? '♪' : '♩'} = {bpm}
-        </bdi>
-        {hands && (
-          <>
-            <span className="look-sep" aria-hidden="true">·</span>
-            <span className="look-hands">{hands}</span>
-          </>
-        )}
+        <p className="look-head">
+          <b className="look-what" data-look-what="1">{lookTitle(drill.title[lang])}</b>
+          <span className="look-meta">
+            <bdi dir="ltr" className="look-tempo">
+              {drill.pulse === 8 ? '♪' : '♩'} = {bpm}
+            </bdi>
+            {hands && (
+              <>
+                <span className="look-sep" aria-hidden="true">·</span>
+                <span className="look-hands">{hands}</span>
+              </>
+            )}
+          </span>
+        </p>
         <span className="look-clock" role="timer" aria-live="off" data-look-left={left}>
           <Icon k="clock" size={14} />
           {he ? (
