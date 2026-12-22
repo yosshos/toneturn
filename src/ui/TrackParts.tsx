@@ -25,6 +25,7 @@ import { levelHint, lw, type Lang } from '../engine/levelLabel';
 import { countNoun } from '../engine/plural';
 import { keyGaps, type GapTarget } from '../engine/practice/keyGaps';
 import { axisNameText } from './AxisName';
+import { isPlacedLevel } from '../engine/workingLevel';
 import { LevelRadar } from './SkillMap';
 import '../track-parts.css';
 
@@ -143,6 +144,8 @@ function tableRows(view: TrackLevelsView): { area: string; shared: boolean; cell
 }
 
 function Cell({ row }: { row: AreaRow }) {
+  // owner 2026-12-22: the level the test placed the area at, hollow (the table's legend names it)
+  if (isPlacedLevel(row.level, row.placed)) return <span className="trk-nc placed" data-placed-level={row.placed as number}>{row.placed}</span>;
   return row.level === null ? <span className="trk-nc off" data-level="" /> : <span className="trk-nc" data-level={row.level}>{row.level}</span>;
 }
 
@@ -153,7 +156,8 @@ export function TrackTable({ view, lang, compact = false, held = true, legend = 
   const rows = tableRows(view);
   const n = view.tracks.length;
   const anyHeld = view.tracks.some((t) => heldOf(view, t));
-  const anyOff = rows.some((r) => r.cells.some((c) => c.row && c.row.level === null));
+  const anyPlaced = rows.some((r) => r.cells.some((c) => c.row && isPlacedLevel(c.row.level, c.row.placed)));
+  const anyOff = rows.some((r) => r.cells.some((c) => c.row && c.row.level === null && !isPlacedLevel(c.row.level, c.row.placed)));
   const anyShared = rows.some((r) => r.shared);
   return (
     <div className="trk-table-wrap" data-track-table={view.course} data-tracks={view.tracks.map((t) => t.track).join(',')}>
@@ -200,7 +204,7 @@ export function TrackTable({ view, lang, compact = false, held = true, legend = 
         })}
       </div>
       {held && <HeldLine view={view} lang={lang} />}
-      {legend && (anyShared || anyHeld || anyOff) && (
+      {legend && (anyShared || anyHeld || anyOff || anyPlaced) && (
         <div className="trk-lg" data-track-legend="1">
           <span className="t">{he ? 'סימנים' : 'Marks'}</span>
           {anyShared && (
@@ -213,6 +217,12 @@ export function TrackTable({ view, lang, compact = false, held = true, legend = 
             <span>
               <CapIcon size={12} />
               {he ? 'מוחזק על ידי הליבה המשותפת' : 'Held by the shared core'}
+            </span>
+          )}
+          {anyPlaced && (
+            <span data-track-legend-placed="1">
+              <i className="lv-marker hollow lb-lg-placed" aria-hidden="true" />
+              {lw('placedLegend', lang)}
             </span>
           )}
           {anyOff && (

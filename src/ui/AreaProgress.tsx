@@ -19,7 +19,7 @@ import { intlTag } from '../i18n/translate';
 import { localDay } from '../storage/progress';
 import { AxisDef, AxisName, SubName } from './AxisName';
 import { LevelMark } from './LevelMark';
-import { LevelName, PlacedLevel } from './LevelName';
+import { LevelName } from './LevelName';
 import { LevelText } from './LevelText';
 import { KeyNames } from './keyNames';
 import '../progress-overview.css';
@@ -384,9 +384,7 @@ export function CourseLevelCard({ view, lang, week }: { view: CourseViewModel; l
           {week}
         </span>
         <span className="clh-title">
-          {view.placed !== undefined ? (
-            <PlacedLevel n={view.placed} lang={lang} />
-          ) : shown !== null ? (
+          {shown !== null ? (
             <>
               <LevelName n={shown} lang={lang} />
               <LevelHint course={view.course} level={shown} lang={lang} />

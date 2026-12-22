@@ -176,6 +176,11 @@ export function SkillMap({
           <LevelRadar view={view} areas={areas} lang={lang} onPick={pick} selected={open} labels />
           <p className="k-note sm-radar-note">
             <LevelText k="radarNote" lang={lang} />
+            {areas.some((a) => isPlacedLevel(a.level, a.placed) && a.level === null) && (
+              <span className="sm-radar-placed">
+                <i className="lv-marker hollow lb-lg-placed" aria-hidden="true" /> <LevelText k="placedLegend" lang={lang} />
+              </span>
+            )}
           </p>
         </Card>
       )}

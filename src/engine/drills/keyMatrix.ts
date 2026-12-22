@@ -19,7 +19,7 @@ import type { StyleId } from '../styles';
 import type { CourseTracks, TrackRank } from '../trackRecord';
 import { BOUNDARY_DEFAULTS } from '../registry/owner';
 import { localDayOf } from '../localDay';
-import { gatesSig, type SubGates } from '../practice/subGate';
+import { belowPlaced, gatesSig, type SubGates } from '../practice/subGate';
 import { hasEdgesInto } from '../offer/graph';
 import { stamping } from '../offer/gate';
 
@@ -161,8 +161,11 @@ function* shapeBuild(fams: FamilyDef[], tier: number, opts: ShapeOpts, key: stri
       const specSteps = (level: LevelDef) => [() => void (parts = []), ...level.specs.flatMap((_, k) => [...specWarmSteps(level, k, 'fifths-up'), () => void (parts[k] = cellSpecDrills(level, k))])];
       const cell = (level: LevelDef, rung: string, block: MatrixCell['block'], i: number, mode?: KeyMode): CellShape => ({ root, group, rung, block, i, level, ...(mode ? { mode } : {}), drills: parts.flat() });
       if (warm) {
+        // (the session's warm-up scale is an easy one on purpose; as a cell of its own the placement floor holds for it too)
+        const wid = warm.id.replace(`key-${root}-`, '');
+        const below = belowPlaced(wid, opts.gates?.floors);
         yield* specSteps(warm);
-        yield () => void out.push(cell(warm, warm.id.replace(`key-${root}-`, ''), 'W', -1));
+        yield () => void out.push({ ...cell(warm, wid, 'W', -1), ...(below ? { below: true as const } : {}) });
       }
       // SPEC-SCALE-SWITCHING §6.1 (P2): block K (the key linked to its neighbours) is served by the key session's rotation
       // only; it joins the matrix (and the daily workout's Technique segment) with SPEC-DAILY-ALLOCATION's key-session phase
@@ -303,7 +306,7 @@ export function keyMatrix(fams: FamilyDef[], tier: number, items: Record<string,
     // stays a listed, non-offered cell (closed cells sort last and fill no minutes), so the summary counts it every day
     const closed = !!need0 && need0.s === 2;
     // owner 2026-12-22: an untouched rung wholly below its sub-area's placement is no cell (openKeyRungs, the one floor)
-    if (below && need0?.s === 0) return [];
+    if (below && (need0 ?? (played ? needOf(ds0, items, day, sts0) : unplayed())).s === 0) return [];
     // (the due-closed call only writes the verdict stamp: skipped when no learner stamps)
     if (src && closed && stamps && !!need0!.due && need0!.due <= day) rungReady(fams, c0.root, c0.group, inst, { rung: src, lvl: c0.level }, items, memo, 'key.matrix', 'due-closed');
     if (src && !closed && (stamps || needsGate(src))) {

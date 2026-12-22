@@ -364,7 +364,7 @@ import { KS_MINUTES, ksPlan, stageView, startLine } from '../engine/drills/keyCo
 import { RUN_LINES, UNIT } from '../engine/drills/coachPhrases';
 import { setCoachQuiet } from './coachQuiet';
 import { StageStrip } from './StageStrip';
-import { keySession, narrowKeyIndex, pickWeekKey, type KeyIndex } from '../engine/drills/keyIndex';
+import { keySession, narrowKeyIndex, pickWeekKey, type KeyIndex, placedHidden } from '../engine/drills/keyIndex';
 import { ensureKeyIndex, keyIndexKey, keyIndexState, subscribeKeyIndex } from './keyIndexStore';
 import { keysInOrder } from '../engine/drills/generate';
 import { levelTempoOf } from '../engine/drills/levelTempo';
@@ -2885,7 +2885,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   const withDraw = (base: Drill): Drill => {
     if (!base || base.spec.vary !== undefined || !hasDrawTable(base.spec)) return base;
     const k = `${base.itemId}|${take}`;
-    if (vyFreeze.current?.k !== k) vyFreeze.current = { k, vary: drawVary(base.spec, (local.current[base.itemId] ?? items[base.itemId])?.vyN ?? 0, linkOpenSides(base.spec, { ...items, ...local.current })) };
+    if (vyFreeze.current?.k !== k) vyFreeze.current = { k, vary: drawVary(base.spec, (local.current[base.itemId] ?? items[base.itemId])?.vyN ?? 0, linkOpenSides(base.spec, { ...items, ...local.current }, placedHidden(items))) };
     const v = vyFreeze.current.vary;
     if (!v) return base;
     if (vyDrill.current?.base === base && vyDrill.current.vary === v) return vyDrill.current.d;
@@ -3505,7 +3505,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       const vyN = (local.current[base.itemId] ?? items[base.itemId])?.vyN ?? 0;
       if (aheadDraw.current?.id === base.itemId && aheadDraw.current.vyN === vyN) d = aheadDraw.current.d;
       else {
-        d = withVary(base, drawVary(base.spec, vyN, linkOpenSides(base.spec, { ...items, ...local.current })));
+        d = withVary(base, drawVary(base.spec, vyN, linkOpenSides(base.spec, { ...items, ...local.current }, placedHidden(items))));
         aheadDraw.current = { id: base.itemId, vyN, d };
       }
     }

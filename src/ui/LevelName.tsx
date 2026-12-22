@@ -17,8 +17,8 @@ export function LevelName({ n, lang, kind = 'level', className }: { n: number; l
  *  test"; its legend is LEVEL_WORDS.placedLegend (LevelBar BarLegend, the Path's section header). */
 export function PlacedLevel({ n, lang }: { n: number; lang: Lang }) {
   return (
-    <i className="lv-marker hollow" data-placed-level={n}>
+    <span className="lv-marker hollow lv-placed-by" data-placed-level={n}>
       <LevelName n={n} lang={lang} kind="placed-by" />
-    </i>
+    </span>
   );
 }

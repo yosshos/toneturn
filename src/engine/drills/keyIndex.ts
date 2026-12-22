@@ -1130,6 +1130,12 @@ function anyCleanSpec(l: LevelDef, ix: ReturnType<typeof closedIndexOf>, pick?: 
     return (ix.cleanByHead.get(`${s.family}:${String(s.kind).split(':')[0]}`) ?? []).some((id) => id.startsWith(pre));
   });
 }
+/** Owner 2026-12-22: is a step wholly below this learner's placement (the known levels' floors, the session gates' own)?
+ *  undefined without a placement. */
+export function placedHidden(items: Record<string, ItemState>): ((levelId: string) => boolean) | undefined {
+  const floors = placedFloorsOf(knownLevelsFor(items));
+  return floors ? (id) => belowPlaced(id, floors) : undefined;
+}
 const LEARNERS = new WeakMap<object, Map<FamilyDef[], { learner: OfferLearner; floors: string }>>();
 export function keyLearner(fams: FamilyDef[], inst: LadderInst | 'drums', items: Record<string, ItemState>, opts: { stamp?: boolean } = {}): OfferLearner {
   let byFams = LEARNERS.get(items);
@@ -1222,7 +1228,8 @@ export function rungReady(fams: FamilyDef[], root: number, group: 'major' | 'min
   // at its key-session stage in this key (A-1 / A-2, together A-3) and, for a pair, at least one open partner side (the
   // neighbour's A-2; the fixed distant pairs the partner's A-3). Planner only (Train and the path keep the level open).
   if (b.rung.block === 'K') {
-    const specs = b.lvl.specs.filter((sp) => linkReady({ ...(sp as LevelDef['specs'][number]), key: b.lvl.keys[0] as number } as Parameters<typeof linkReady>[0], items));
+    const hidden = placedHidden(items);
+    const specs = b.lvl.specs.filter((sp) => linkReady({ ...(sp as LevelDef['specs'][number]), key: b.lvl.keys[0] as number } as Parameters<typeof linkReady>[0], items, hidden));
     if (!specs.length) return null;
     if (specs.length !== b.lvl.specs.length) b = { ...b, lvl: { ...b.lvl, specs } };
   }
