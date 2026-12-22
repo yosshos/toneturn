@@ -1,5 +1,5 @@
 // What a short phrase of an exercise's name says (a leaf module: the brief and the exercise signature both read it).
-import type { ExerciseSig } from '../registry/exerciseSig';
+import type { ExerciseSig } from './exerciseSig';
 
 /** What a short phrase of a title or the how line says (hands, octaves, motion, note value, feel), or null. The brief
  *  says each once (coordinator 2026-12-22, level test walk: "תנועה מקבילה · 3 אוק׳ · ידיים יחד · שתי ידיים · תנועה

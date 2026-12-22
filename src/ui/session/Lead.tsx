@@ -4,7 +4,7 @@
 import type { ReactNode } from 'react';
 import { HeText } from '../BidiText';
 import { ExerciseSignature } from '../kit';
-import type { ExerciseSig } from '../../engine/registry/exerciseSig';
+import type { ExerciseSig } from '../../engine/drills/exerciseSig';
 
 /** `steps` (ENTRY, owner Q5 2026-12-14): the plan's exercises as a short numbered list under the main line, one per line;
  *  each name is its own line of text (its English runs isolated one by one), never one isolate around the list. */

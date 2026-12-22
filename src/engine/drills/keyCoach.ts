@@ -9,7 +9,7 @@
 // the session closes on the scale. Its lines are fixed
 // phrases (coachPhrases.ts), spoken one by one. Pure: coach.ts hands a staged ladder (stages.ts) to these functions.
 
-import { sharedSig, type ExerciseSig } from '../registry/exerciseSig';
+import { sharedSig, type ExerciseSig } from './exerciseSig';
 import type { Drill, DrillSettings, ItemState, TakeMetrics } from './types';
 import type { FamilyDef, LevelDef } from './generate';
 import { notesPerBeat } from './analyze';
@@ -1454,7 +1454,7 @@ export interface KsPlanRow {
   /** Never played (no take on any of its items). */
   isNew: boolean;
   fresh?: StageInfo['fresh'];
-  /** What its takes share, in glyphs (registry/exerciseSig.ts). */
+  /** What its takes share, in glyphs (drills/exerciseSig.ts). */
   sig?: ExerciseSig;
 }
 

@@ -4,7 +4,7 @@
 // Pure.
 
 import { levelSig, specDrills } from './plan';
-import type { ExerciseSig } from '../registry/exerciseSig';
+import type { ExerciseSig } from './exerciseSig';
 import { keyFacet, type FacetRole } from './keyFacet';
 import { ROLE_ORDER } from './keyIndex';
 import { cellItemIds, matrixOrder, type MatrixCell, type MatrixGroup } from './keyMatrix';
@@ -22,7 +22,7 @@ export interface SheetRung {
   role: FacetRole;
   title: { en: string; he: string };
   state: CellState;
-  /** The exercise in glyphs (registry/exerciseSig.ts). */
+  /** The exercise in glyphs (drills/exerciseSig.ts). */
   sig: ExerciseSig | null;
 }
 export interface FocusSheet {

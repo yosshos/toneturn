@@ -20,7 +20,7 @@ import { drillInst } from './tierBounds';
 import { constraintName } from '../improv/stageMeasure';
 import { tfOffered, type TfState } from '../improv/timeFeel';
 import { subAxisFrom } from './pairMatrix';
-import { takeSig, withSig } from '../registry/exerciseSig';
+import { takeSig, withSig } from './exerciseSig';
 
 export type AxisClass = 'parameter' | 'organisation' | 'material' | 'progression' | 'memory' | 'constraint';
 export type AxisId =

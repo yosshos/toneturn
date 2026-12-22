@@ -4,9 +4,9 @@
 // from a title: the rows below key on the spec's own fields (family, kind, option), on the goal's rule cards and on the
 // notes (which hands play, and whether they move together or apart). A new family adds a row here; a new course adds its
 // glyphs to design/exercise-glyphs and its rows here.
-import type { Drill, DrillSpec } from '../drills/types';
-import type { EXERCISE_GLYPHS } from './exerciseGlyphs.gen';
-import { isKitFamily, specOnNeck } from './owner';
+import type { Drill, DrillSpec } from './types';
+import type { EXERCISE_GLYPHS } from '../registry/exerciseGlyphs.gen';
+import { isKitFamily, specOnNeck } from '../registry/owner';
 
 export type GlyphId = keyof typeof EXERCISE_GLYPHS;
 type TypeId = Extract<GlyphId, `type-${string}`>;

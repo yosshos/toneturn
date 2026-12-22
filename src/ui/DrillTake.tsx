@@ -79,7 +79,7 @@ import { useAnyNote } from './anyNote';
 import { LookPage, StartWay, useLook, usePedalStart, type LookCtx } from './LookPage';
 import { noteStartsTake, startAskDue } from '../audio/takeStart';
 import { recordHold } from '../speech/evidenceRing';
-import type { ExerciseSig } from '../engine/registry/exerciseSig';
+import type { ExerciseSig } from '../engine/drills/exerciseSig';
 import { BRIEF_ARM_MS, BriefCard, BriefLine, type BriefProp } from './TaskBrief';
 import { briefAutoArmed } from '../engine/drills/taskBrief';
 import { theoryForDrill, type TheoryTarget } from './TheoryHelp';

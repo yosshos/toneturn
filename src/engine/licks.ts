@@ -19,7 +19,7 @@ import { tuningById } from './fretboard';
 import { fromLeitner, fsrsInit, fsrsReview, nextInterval, type FsrsCard } from './fsrs';
 import { BOUNDARY_DEFAULTS } from './registry/owner';
 import type { IdsIn } from './registry';
-import { withSig } from './registry/exerciseSig';
+import { withSig } from './drills/exerciseSig';
 
 export type LickInstrument = IdsIn<'inLickInstrument'>;
 export type LickContext = 'major-251' | 'minor-251' | 'dominant' | 'altered' | 'blues' | 'barry' | 'enclosure' | 'guide' | 'lines' | 'style';

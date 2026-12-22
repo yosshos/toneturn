@@ -16,7 +16,7 @@ import { tuningById } from '../fretboard';
 import { instrumentCtx, neckPlace, neckStats, singerRange, voiceOctave, type NeckResult, type Range } from './placement';
 import { suggestFingers } from './fingering';
 import { BOUNDARY_DEFAULTS } from '../registry/owner';
-import { withSig } from '../registry/exerciseSig';
+import { withSig } from '../drills/exerciseSig';
 import { localDayOf } from '../localDay';
 import { chordLabel, type ChordParts } from '../drills/chartCells';
 

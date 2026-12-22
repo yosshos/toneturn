@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { catalog, generate, itemIdOf, type FamilyDef, type LevelDef } from '../src/engine/drills/generate';
 import { families, levelSig, specDrills } from '../src/engine/drills/plan';
 import { EXERCISE_GLYPHS } from '../src/engine/registry/exerciseGlyphs.gen';
-import { hasTypeRow, sharedSig, sigGlyphs, takeSig, VAR_ORDER, type ExerciseSig, type GlyphId } from '../src/engine/registry/exerciseSig';
+import { hasTypeRow, sharedSig, sigGlyphs, takeSig, VAR_ORDER, type ExerciseSig, type GlyphId } from '../src/engine/drills/exerciseSig';
 import type { Drill } from '../src/engine/drills/types';
 import { sigSays } from '../src/engine/drills/briefMeaning';
 import { lickDrill, LICKS } from '../src/engine/licks';
@@ -43,10 +43,10 @@ describe('one registry, generated from design/exercise-glyphs', () => {
       }
     };
     walk('src');
-    expect(hits.sort()).toEqual(['src/engine/registry/exerciseGlyphs.gen.ts', 'src/engine/registry/exerciseSig.ts', 'src/ui/kit/signature.tsx']);
+    expect(hits.sort()).toEqual(['src/engine/drills/exerciseSig.ts', 'src/engine/registry/exerciseGlyphs.gen.ts', 'src/ui/kit/signature.tsx']);
   });
   it('the signature is never read from a title', () => {
-    const src = readFileSync('src/engine/registry/exerciseSig.ts', 'utf8');
+    const src = readFileSync('src/engine/drills/exerciseSig.ts', 'utf8');
     expect(src).not.toMatch(/\.title\b/);
   });
 });

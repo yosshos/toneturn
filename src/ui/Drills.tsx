@@ -9,7 +9,7 @@ import { glueTempo, tempoMark } from '../engine/drills/isoLatin';
 import { RUN_TITLE_STEPS, titleLen } from './titleFit';
 import { rowTexts } from './rowText';
 import { sigSays } from '../engine/drills/briefMeaning';
-import { takeSig, type ExerciseSig } from '../engine/registry/exerciseSig';
+import { takeSig, type ExerciseSig } from '../engine/drills/exerciseSig';
 import { Bar, Button, Chip, ExerciseSignature, IconButton, Row, RowIcon, Rows, Tap, TF, TF_KEEP, Toggle } from './kit';
 import { holdTaking, useMenuAway, useTakeFrame } from './takeFrame';
 import { useWide } from './pageRoom';

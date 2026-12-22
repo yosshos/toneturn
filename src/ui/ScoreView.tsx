@@ -173,14 +173,21 @@ function useTakePlan(o: { on: boolean; box: { current: HTMLDivElement | null }; 
   const seen = useRef<{ id: object | null; u: Map<number, number>; last: number }>({ id: null, u: new Map(), last: 0 });
   if (seen.current.id !== o.id) seen.current = { id: o.id, u: new Map(), last: 0 };
   const [tick, setTick] = useState(0);
+  // (while a take plays, the bars a line it was first drawn with stay: a measured height never sets the music again mid-take)
+  const held = useRef<{ id: object; w: number; k: number } | null>(null);
+  const roomRef = useRef(room);
+  roomRef.current = room;
   const plan = useMemo(() => {
     if (!o.on || !room) return null;
+    if (!room.taking || held.current?.id !== o.id || Math.abs(held.current.w - room.w) > 1) held.current = null;
     const { u, last } = seen.current;
-    return takeLayout({ bars: o.bars, barU: o.barU, headU: takeHeadUnits(o.fifths), sysU: (k) => u.get(k) ?? (last || 120), boxW: room.w, boxH: room.h, next: room.taking || o.running, whole: o.whole });
+    return takeLayout({ bars: o.bars, barU: o.barU, headU: takeHeadUnits(o.fifths), sysU: (k) => u.get(k) ?? (last || 120), boxW: room.w, boxH: room.h, next: room.taking || o.running, whole: o.whole, ...(held.current ? { keepK: held.current.k } : {}) });
   }, [o.on, room, o.bars, o.barU, o.fifths, o.id, o.whole, o.running, tick]); // eslint-disable-line react-hooks/exhaustive-deps
   return {
     plan,
     drawn: (k, h) => {
+      const r = roomRef.current;
+      if (r?.taking && !held.current && o.id) held.current = { id: o.id, w: r.w, k };
       const s = seen.current;
       const was = s.u.get(k) ?? 0;
       // (the tallest page of the piece sets the size, so the pages of a review keep one size)

@@ -5,7 +5,7 @@
 // (each glyph with its name); inside a row that is itself a button the glyphs are a picture with the same name.
 import { useState } from 'react';
 import { EXERCISE_GLYPHS } from '../../engine/registry/exerciseGlyphs.gen';
-import { sigGlyphs, type ExerciseSig, type GlyphId } from '../../engine/registry/exerciseSig';
+import { sigGlyphs, type ExerciseSig, type GlyphId } from '../../engine/drills/exerciseSig';
 import { Sheet } from './index';
 
 type Lang = 'he' | 'en';

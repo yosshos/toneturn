@@ -14,7 +14,7 @@ import { figureCell, hasTripletOnsets } from './crossRhythm';
 import { hairNotation } from '../perfMarks';
 import { axesShare, subAxisFrom, type MatrixAxis } from './pairMatrix';
 import { TF, tfOffered } from './placement';
-import { takeSig } from '../registry/exerciseSig';
+import { takeSig } from './exerciseSig';
 
 // ───────────────────────────── owner defaults (pending answers; each one place, easy to flip) ─────────────────────────────
 

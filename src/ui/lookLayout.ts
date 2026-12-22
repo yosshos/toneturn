@@ -87,7 +87,7 @@ export const takeHeadUnits = (fifths: number): number => 96 + 11 * Math.abs(fift
  * A take's systems on a wide screen: as large as the room allows with the next system in view (whole systems only), and
  * the whole passage where that stays readable. `sysU(k)`: one system's height in drawing units at k bars a line.
  */
-export function takeLayout(o: { bars: number; barU: number; headU: number; sysU: (k: number) => number; boxW: number; boxH: number; /** While the take runs: the next system is always in view (before it, the first system alone may be the bigger page). */ next?: boolean; /** Every line in view while the take runs, whatever the size (a lead sheet that turns its own pages). */ whole?: boolean }): LookPlan {
+export function takeLayout(o: { /** The bars a line already drawn (a take running): only the size may still settle, the music is not set again. */ keepK?: number; bars: number; barU: number; headU: number; sysU: (k: number) => number; boxW: number; boxH: number; /** While the take runs: the next system is always in view (before it, the first system alone may be the bigger page). */ next?: boolean; /** Every line in view while the take runs, whatever the size (a lead sheet that turns its own pages). */ whole?: boolean }): LookPlan {
   const n = Math.max(1, o.bars);
   const cap = TAKE_CAP_GAP / GAP_U;
   const comfy = TAKE_COMFY_GAP / GAP_U;
@@ -117,6 +117,7 @@ export function takeLayout(o: { bars: number; barU: number; headU: number; sysU:
   const pick = (rowsOf: (lines: number) => number[]): LookPlan => {
     let best: LookPlan | null = null;
     for (let k = 1; k <= Math.min(n, TAKE_MAX_K); k++) {
+      if (o.keepK && k !== Math.min(n, o.keepK)) continue;
       const lines = Math.ceil(n / k);
       for (const r of rowsOf(lines)) {
         const p = plan(k, r);

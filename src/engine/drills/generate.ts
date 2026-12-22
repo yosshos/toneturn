@@ -72,7 +72,7 @@ import type { Drill, DrillGoal, DrillSpec, DrillSwitch, DynamicsGoal, ExpNote, F
 // SPEC-SCALE-SWITCHING §3, §4: the switch rungs' line core.
 import { drawTable, drawVaryFor, inRange, majorPcs, majorSpell, MAJOR_INTS, parseName, partnerOf, run, sameSet, spellUp, stayLine, switchLine, varyEntry, type PartnerKind, type Seg } from './switchLines';
 import { familyOnNeck, isKitFamily } from '../registry/owner';
-import { withSig } from '../registry/exerciseSig';
+import { withSig } from './exerciseSig';
 import { INTERVALS_FIRST_POOL } from '../intervalPool';
 
 type T2 = { en: string; he: string };

@@ -17,7 +17,7 @@ import { noteAt, tuningById, type Tuning } from '../fretboard';
 import type { NoteEvent } from '../lesson';
 import { specOnNeck, specStoredAs } from '../registry/owner';
 import { BOUNDARY_DEFAULTS } from '../registry/owner';
-import { withSig } from '../registry/exerciseSig';
+import { withSig } from './exerciseSig';
 
 type PatNote = CustomDrill['pattern'][number];
 export type NoteMarks = NonNullable<NonNullable<CustomDrill['marks']>[number]>;

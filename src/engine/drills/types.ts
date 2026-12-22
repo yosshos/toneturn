@@ -585,8 +585,8 @@ export interface Drill {
   /** Stable id of this item (family + kind + key + hands + motion + options): progress is stored per item. */
   itemId: string;
   title: { en: string; he: string };
-  /** The exercise signature (registry/exerciseSig.ts, its one writer): the glyphs that say what to play. */
-  sig?: import('../registry/exerciseSig').ExerciseSig;
+  /** The exercise signature (drills/exerciseSig.ts, its one writer): the glyphs that say what to play. */
+  sig?: import('./exerciseSig').ExerciseSig;
   notes: ExpNote[];
   /** Length in beats (the take ends one beat after). */
   beats: number;

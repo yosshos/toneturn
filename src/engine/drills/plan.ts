@@ -1,7 +1,7 @@
 // Technique drills: where the player is in each family, and which drills are candidates for Today / the workout
 // block / the path's drill steps. Pure.
 
-import { sharedSig, type ExerciseSig } from '../registry/exerciseSig';
+import { sharedSig, type ExerciseSig } from './exerciseSig';
 import type { CustomDrill, Drill, DrillSettings, FamilyId, ItemState } from './types';
 import { catalog, generate, keysInOrder, type FamilyDef, type LevelDef } from './generate';
 import { customIncluded, customKeys, customToDrill } from './custom';
