@@ -4,6 +4,7 @@
 // lives only in a typed narrator line that vanishes.
 import { useState, type ReactNode } from 'react';
 import { BidiText, plainText } from './BidiText';
+import { Button } from './kit';
 import { briefStateOf, recalledBriefs, rememberBrief, type BriefGlyph, type TaskBrief } from '../engine/drills/taskBrief';
 
 type Lang = 'en' | 'he';
@@ -103,16 +104,18 @@ export function BriefCard({ brief, lang, free = false, auto, onPause, waitNote =
             {!bare && <p className="tb-when">{free ? (lang === 'he' ? 'מתחילים כשמוכנים — או נגנו צליל' : 'Start when ready — or play a note') : lang === 'he' ? 'הספירה מתחילה ב״מוכנים״ — או צליל' : 'The count-in starts on Ready — or a note'}</p>}
           </>
         )}
-        {auto && onPause ? (
-          <button type="button" className="link tb-pause" onClick={onPause} data-brief-pause="1">
-            {lang === 'he' ? 'השהיה' : 'Pause'}
-          </button>
-        ) : null}
-        {(rest || !bare || children) && (
-          <button type="button" className="link tb-more" onClick={() => setMore((x) => !x)} aria-expanded={more} data-tb-more="1">
-            {more ? (lang === 'he' ? 'פחות' : 'Less') : lang === 'he' ? 'עוד' : 'More'}
-          </button>
-        )}
+        <div className="tb-one-acts">
+          {auto && onPause ? (
+            <Button size="sm" variant="ghost" className="tb-pause" onClick={onPause} data-brief-pause="1">
+              {lang === 'he' ? 'השהיה' : 'Pause'}
+            </Button>
+          ) : null}
+          {(rest || !bare || children) && (
+            <Button size="sm" variant="ghost" className="tb-more" onClick={() => setMore((x) => !x)} aria-expanded={more} data-tb-more="1">
+              {more ? (lang === 'he' ? 'פחות' : 'Less') : lang === 'he' ? 'עוד' : 'More'}
+            </Button>
+          )}
+        </div>
       </div>
     );
   }
