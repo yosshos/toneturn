@@ -68,7 +68,7 @@ import { lineScore, type LineClef, type StaffLine } from '../engine/notation/lin
 import { staffBox } from '../engine/staffLayout';
 import { measureLabelGlyphs, type VfTextFormatterApi } from './vfTextMetrics';
 import { relieveLedgers } from '../engine/notation/ledgerRelief';
-import { TAKE_CAP_GAP, takeBarUnits, takeHeadUnits, takeLayout, type LookPlan } from './lookLayout';
+import { TAKE_CAP_GAP, takeBarNeeds, takeBarUnits, takeHeadUnits, takeLayout, type LookPlan } from './lookLayout';
 import { usePageRoom, useWide } from './pageRoom';
 
 /** VexFlow's accidental for an alteration (−2…2). */
@@ -167,11 +167,12 @@ export function LineScore({ line, lang, fill = false, labels, marks, now, timeSi
  * systems — bars a line, size, whole lines in view — are takeLayout's, on the height a system takes as drawn. Null: a phone
  * or a tablet, a card, a sung staff (each as before).
  */
-function useTakePlan(o: { on: boolean; box: { current: HTMLDivElement | null }; whole: boolean; /** The take plays (a free-time take has no take frame). */ running: boolean; bars: number; barU: number; fifths: number; /** The drawing's identity: a new one (another piece, finger numbers shown or gone) is measured anew. */ id: object }): { plan: LookPlan | null; drawn: (k: number, u: number) => void } {
+function useTakePlan(o: { on: boolean; box: { current: HTMLDivElement | null }; whole: boolean; /** The take plays (a free-time take has no take frame). */ running: boolean; bars: number; barU: number; fifths: number; /** The drawing's identity: a new one (another piece, finger numbers shown or gone) is measured anew. */ id: object }): { plan: LookPlan | null; /** A bar's drawing units: the guess, or what the music as drawn needs. */ barU: number; drawn: (k: number, u: number, minBar: number) => void } {
   const room = usePageRoom(o.box, o.on, o.whole ? 0 : 0.4, o.id);
   // a system's height as drawn, by bars a line (the music's own ledger lines, marks and finger numbers)
-  const seen = useRef<{ id: object | null; u: Map<number, number>; last: number }>({ id: null, u: new Map(), last: 0 });
-  if (seen.current.id !== o.id) seen.current = { id: o.id, u: new Map(), last: 0 };
+  const seen = useRef<{ id: object | null; u: Map<number, number>; last: number; bar: number }>({ id: null, u: new Map(), last: 0, bar: 0 });
+  if (seen.current.id !== o.id) seen.current = { id: o.id, u: new Map(), last: 0, bar: 0 };
+  const barU = Math.max(o.barU, seen.current.bar);
   const [tick, setTick] = useState(0);
   // (while a take plays, the bars a line it was first drawn with stay: a measured height never sets the music again mid-take)
   const held = useRef<{ id: object; w: number; k: number } | null>(null);
@@ -181,14 +182,23 @@ function useTakePlan(o: { on: boolean; box: { current: HTMLDivElement | null }; 
     if (!o.on || !room) return null;
     if (!room.taking || held.current?.id !== o.id || Math.abs(held.current.w - room.w) > 1) held.current = null;
     const { u, last } = seen.current;
-    return takeLayout({ bars: o.bars, barU: o.barU, headU: takeHeadUnits(o.fifths), sysU: (k) => u.get(k) ?? (last || 120), boxW: room.w, boxH: room.h, next: room.taking || o.running, whole: o.whole, ...(held.current ? { keepK: held.current.k } : {}) });
-  }, [o.on, room, o.bars, o.barU, o.fifths, o.id, o.whole, o.running, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+    return takeLayout({ bars: o.bars, barU, headU: takeHeadUnits(o.fifths), sysU: (k) => u.get(k) ?? (last || 120), boxW: room.w, boxH: room.h, next: room.taking || o.running, whole: o.whole, ...(held.current ? { keepK: held.current.k } : {}) });
+  }, [o.on, room, o.bars, barU, o.fifths, o.id, o.whole, o.running, tick]); // eslint-disable-line react-hooks/exhaustive-deps
   return {
     plan,
-    drawn: (k, h) => {
+    barU,
+    drawn: (k, h, minBar) => {
       const r = roomRef.current;
       if (r?.taking && !held.current && o.id) held.current = { id: o.id, w: r.w, k };
       const s = seen.current;
+      const need = takeBarNeeds(minBar);
+      if (need > Math.max(o.barU, s.bar) + 1) {
+        // (drawn too narrow: these heights are of a crowded drawing — set again with the room the music needs)
+        s.bar = need;
+        s.u.clear();
+        held.current = null;
+        return setTick((x) => x + 1);
+      }
       const was = s.u.get(k) ?? 0;
       // (the tallest page of the piece sets the size, so the pages of a review keep one size)
       if (!(h > was + 1)) return;
@@ -467,12 +477,12 @@ function StaffScore({
   const bars = layout.slice(from, last + 1);
   const ref = useRef<HTMLDivElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
-  const barU = useMemo(() => takeBarUnits(Math.max(1, ...layout.map(barOnsets))), [layout]);
+  const barGuess = useMemo(() => takeBarUnits(Math.max(1, ...layout.map(barOnsets))), [layout]);
   const drawing = useMemo(() => ({}), [piece, labelKey, roomKey]);
   const cardRoom = usePageRoom(wrap, useWide() && fill && look === 'card');
   /** The pitch of the systems the box last snapped to (px). */
   const pitchRef = useRef(0);
-  const { plan, drawn: noteDrawn } = useTakePlan({ on: wideOn, box: wrap, whole: fitNext === 'whole', running: fadeAhead, bars: pageOf ?? last - from + 1, barU, fifths: perc ? 0 : piece.fifths, id: drawing });
+  const { plan, barU, drawn: noteDrawn } = useTakePlan({ on: wideOn, box: wrap, whole: fitNext === 'whole', running: fadeAhead, bars: pageOf ?? last - from + 1, barU: barGuess, fifths: perc ? 0 : piece.fifths, id: drawing });
   const smallFig = !!plan && plan.scale * LABEL_WIDE_U.big >= 20;
   const planKey = plan ? `${plan.k}|${plan.lines}|${plan.shown}` : '';
   useEffect(() => onPlan?.(plan), [planKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -500,7 +510,7 @@ function StaffScore({
         if (cancelled || !el) return;
         el.innerHTML = '';
         const geo = drawScore(VF, el, piece, bars, perLine, octaveClef, units, repeats ? from : null, { timeSig, grand, clef: staffClef, labels, perc, chordRow, room, ...(wideOn ? { tight: true, headroom: (overlay ? 12 : 0) + (room ? 10 : 0), labelU: smallFig ? LABEL_WIDE_U.small : LABEL_WIDE_U.big } : {}) });
-        if (wideOn) noteDrawn(perLine, geo.height / Math.max(1, Math.ceil(bars.length / perLine)));
+        if (wideOn) noteDrawn(perLine, geo.height / Math.max(1, Math.ceil(bars.length / perLine)), geo.minBar ?? 0);
         // a card's line: the box cropped to the drawn music as the line staff cropped it (staffBox: the plain box, grown to
         // hold a far ledger note), so the heads keep their size under the screen's height cap (no overlay reads this box)
         if (look === 'card') cropCard(el.querySelector('svg'), geo, grand);
@@ -2056,6 +2066,8 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
       if (bvs.length) fmt.joinVoices(bvs.map((x) => x.v));
       // (a wide take: the bar's real room, its repeat sign and every clef and signature as drawn taken off)
       const fw = Math.max(40, opts.tight ? Math.min(...[top, ...(bot ? [bot] : [])].map((s) => s.getNoteEndX() - s.getNoteStartX())) - 22 : w - keyX[k] - (k === 0 ? firstExtra + 20 : 24));
+      // (what this bar's music takes at the least — heads, seconds, accidentals, ledger lines: takeLayout gives it that room)
+      if (opts.tight) geo.minBar = Math.max(geo.minBar ?? 0, fmt.preCalculateMinTotalWidth(voices));
       fmt.format(voices, fw);
       if (opts.tight && [...tv, ...bvs].some((x) => x.v.getTickables().some((t) => t instanceof VF.ClefNote))) evenAroundClefs(VF, fmt, fw, b.beats);
       if (roomed.size) roomFor(fmt, roomed, fw, top.getSpacingBetweenLines());

@@ -12,6 +12,8 @@ export interface ScoreGeometry {
   bars: { x0: number; x1: number; y0: number; y1: number; sys: number; /** Notehead centres by onset (quarter beats in the bar, 0..1 of the width): the cursor glides between them. */ anchors?: { at: number; x: number }[] }[];
   width: number;
   height: number;
+  /** The least drawing units the busiest bar's music takes (a wide screen's take: its layout gives every bar that room). */
+  minBar?: number;
   /** A system's staves under its top (y0), where they are not the usual 40 and 100 units: the top staff's first line, and
    *  the bass staff's under it (a wide screen's take spaces its staves by the music drawn: ScoreView `tight`). */
   topLine?: number;
