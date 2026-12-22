@@ -8492,7 +8492,7 @@ export function buildCatalog(): FamilyDef[] {
           k({ kind: 'balance-shape', hands: 'RL', option: 0, scale: 'harmonic', minor: true }),
           k({ kind: 'balance-shape', hands: 'RL', option: 1, scale: 'harmonic', minor: true }),
         ], ALL12, [SN[2], T8_NPS]),
-        JT('control', 41, 'A solo line over a quiet quarter-note bass', 'קו סולו מעל בס מהלך שקט', [0, 1].map((o) => k({ kind: 'balance-walk', hands: 'RL', octaves: undefined, option: o, swing: true })), ALL12, [72, 120]),
+        JT('control', 41, 'A solo line over a quiet moving bass', 'קו סולו מעל בס מהלך שקט', [0, 1].map((o) => k({ kind: 'balance-walk', hands: 'RL', octaves: undefined, option: o, swing: true })), ALL12, [72, 120]),
       ],
     },
     {
