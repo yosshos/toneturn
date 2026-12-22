@@ -1,0 +1,144 @@
+// How much room the page leaves a part of the screen (owner 2026-12-22, the piano audits: small music on an empty wide
+// screen). The one measure behind the wide screen's size rule: the shared score (ScoreView, lookLayout takeLayout), the
+// keyboard diagram and the chord chart all grow into it — measured on the page as it is, so no screen needs a rule of its own.
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+
+/** From this width (px) a take fills its room: the piano is read from 60–90 cm. */
+export const WIDE_MIN = 1024;
+
+export function useWide(min: number = WIDE_MIN): boolean {
+  const q = `(min-width: ${min}px)`;
+  const [wide, setWide] = useState(() => typeof matchMedia !== 'undefined' && matchMedia(q).matches);
+  useEffect(() => {
+    if (typeof matchMedia === 'undefined') return;
+    const m = matchMedia(q);
+    const on = () => setWide(m.matches);
+    on();
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, [q]);
+  return wide;
+}
+
+/** The height (px) the page leaves an element: the screen less what stands over it and under it, each as it is now. */
+export function pageRoom(el: HTMLElement, skip = '.score-page'): number {
+  const flow = (e: Element) => {
+    const p = getComputedStyle(e);
+    return p.display !== 'none' && p.position !== 'absolute' && p.position !== 'fixed';
+  };
+  const px = (v: string) => parseFloat(v) || 0;
+  let under = 0;
+  let node: HTMLElement = el;
+  let bottom = el.getBoundingClientRect().bottom;
+  for (let p = node.parentElement; p && p !== document.documentElement; p = node.parentElement) {
+    let low = bottom;
+    for (let s = node.nextElementSibling; s; s = s.nextElementSibling) {
+      if (!flow(s)) continue;
+      // (a row with no box of its own, `display: contents`: its children are the rows)
+      if (getComputedStyle(s).display === 'contents') {
+        low = Math.max(low, ...[...s.children].filter(flow).map((c) => c.getBoundingClientRect().bottom));
+        continue;
+      }
+      const r = s.getBoundingClientRect();
+      // (the row that says which lines are in view is the score's own: takeLayout keeps its room)
+      if (s.matches(skip)) {
+        under -= r.height + px(getComputedStyle(s).marginTop) + px(getComputedStyle(s).marginBottom);
+        continue;
+      }
+      if (r.height > 0) low = Math.max(low, r.bottom + px(getComputedStyle(s).marginBottom));
+    }
+    under += low - bottom;
+    const cs = getComputedStyle(p);
+    if (cs.display === 'contents') bottom = low;
+    else {
+      under += px(cs.paddingBottom) + px(cs.borderBottomWidth);
+      bottom = p.getBoundingClientRect().bottom;
+    }
+    node = p;
+  }
+  return innerHeight - (el.getBoundingClientRect().top + scrollY) - under;
+}
+
+export interface PageRoom {
+  /** The element's own width and the height it may take (px, its padding left out). */
+  w: number;
+  h: number;
+  /** A take is running (html[data-taking], ui/takeFrame.ts). */
+  taking: boolean;
+}
+
+/** While a take runs its rows change a little under the score (the timing strip in the count-in's place): this much room is
+ *  left for them (px), so the music never changes its size under the player's eyes. */
+const TAKE_SLACK = 24;
+
+/** Under this (px) the page is no one-screen take (a preview in a long page, a sheet that scrolls): the room is `least`. */
+const ONE_SCREEN = 200;
+
+/** An element's room, kept up to date: the page's rows fold, come and go (a brief, the take's chrome). Null when `on` is false.
+ *  `least`: its height where the page leaves it none (a share of the screen's height; absent: 120 px). */
+export function usePageRoom(box: { current: HTMLElement | null }, on: boolean, least = 0): PageRoom | null {
+  const [room, setRoom] = useState<PageRoom | null>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!on || !el) return setRoom(null);
+    const read = () => {
+      const cs = getComputedStyle(el);
+      const w = el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+      const free = pageRoom(el) - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0) - 2;
+      const h = free < ONE_SCREEN ? Math.max(120, free, least * innerHeight) : free;
+      const taking = document.documentElement.hasAttribute('data-taking');
+      if (!(w > 0)) return;
+      setRoom((r) => {
+        const held = r && r.taking === taking && Math.abs(r.w - w) < 2;
+        if (taking) return held && h >= r.h - 1 && h <= r.h + 2 * TAKE_SLACK ? r : { w, h: h - TAKE_SLACK, taking };
+        return held && Math.abs(r.h - h) < 2 ? r : { w, h, taking };
+      });
+    };
+    read();
+    // the element's width, and every row beside it up to the page
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read);
+    const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver(() => (watch(), read()));
+    const watch = () => {
+      ro?.observe(el);
+      for (let p: HTMLElement | null = el; p && p !== document.body; p = p.parentElement) for (const s of p.parentElement?.children ?? []) if (s !== p) ro?.observe(s);
+    };
+    watch();
+    // (a row that comes or goes, not only one that grows)
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) mo?.observe(p, { childList: true });
+    mo?.observe(document.documentElement, { attributes: true, attributeFilter: ['data-taking'] });
+    window.addEventListener('resize', read);
+    return () => {
+      ro?.disconnect();
+      mo?.disconnect();
+      window.removeEventListener('resize', read);
+    };
+  }, [on]); // eslint-disable-line react-hooks/exhaustive-deps
+  return room;
+}
+
+/** Kept free under a scaled part (px): what its own unscaled gaps and the rounding of the scale may add. */
+const SCALE_SLACK = 8;
+
+/**
+ * How many times its own size a part of a take is drawn to fill its room (the keyboard diagram, the chord chart): 1 to `max`,
+ * no wider than the room (`w`: its width at 1). Its style sheet scales by `--room-k`.
+ */
+export function useRoomScale(box: { current: HTMLElement | null }, on: boolean, o: { w: number; max: number }): number {
+  const room = usePageRoom(box, on);
+  const [k, setK] = useState(1);
+  const seen = useRef({ tries: 0, own: 0, room });
+  // (after every drawing: a row of the part's own — the demonstration's bar — takes its share too)
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!room || !el) return setK(1);
+    const own = el.offsetHeight / k;
+    const s = seen.current;
+    if (s.room !== room || Math.abs(own - s.own) > 0.08 * own) s.tries = 0;
+    s.room = room;
+    s.own = own;
+    const want = Math.max(1, Math.min(o.max, room.w / o.w, (room.h - SCALE_SLACK) / Math.max(1, own)));
+    // (its height is measured as drawn: a gap that does not grow with it is settled in a pass or two)
+    if (Math.abs(want - k) > 0.02 && s.tries++ < 4) setK(Math.floor(want * 100) / 100);
+  });
+  return k;
+}

@@ -1725,6 +1725,14 @@ button.chip.on {
 .score-view { position: relative; max-height: 46vh; overflow-y: auto; border-radius: 12px; background: #fff; color: #111; padding-left: 12px; }
 /* owner 2026-12-04: on a wide screen the score gets the room for the system being played and the whole next one
    (ScoreView narrows the drawing to fit two systems into this height) */
+/* a wide screen's take (owner 2026-12-22): Clear marks takes no row of its own (as in the piece coach's take), so the first
+   mark of a take never moves or shrinks the score */
+@media (min-width: 1024px) {
+  .take-staff > .score-clear-row { position: relative; z-index: 3; height: 28px; margin-block-start: -28px; pointer-events: none; }
+  .take-staff > .score-clear-row > * { pointer-events: auto; background: var(--card); }
+  /* (in the review it stands at the end of the pager's row, clear of the music) */
+  .take-staff > .score-clear-row:has(~ .tab-pager) { margin-block: 0 -28px; }
+}
 @media (min-width: 900px) { .pc-practice .score-view { max-height: max(46vh, min(64vh, calc(100vh - 330px))); } }
 .score-view .score-inner { position: relative; }
 /* one staff renderer: a short line in a question card (LineScore) — the card look the line staff had, no scroll box */

@@ -187,7 +187,7 @@
   .app.with-side:has(.drills-screen:is([data-drills='run'], [data-drills='test'])) { --main-max: 1440px; }
   .app.with-side .drills-screen:is([data-drills='run'], [data-drills='test']) { max-width: none; }
   .drills-screen:is([data-drills='run'], [data-drills='test']) > .screen-head,
-  .drills-screen:is([data-drills='run'], [data-drills='test']) .drill-run > :not(.drill-staff:not(.drill-tab)) { width: 100%; max-width: 880px; margin-inline: auto; box-sizing: border-box; }
+  .drills-screen:is([data-drills='run'], [data-drills='test']) .drill-run > :not(:is(.drill-staff:not(.drill-tab), .take-staff, .keys-diagram, .vl-score, .symbols-view, .tx-live, .ear-card)) { width: 100%; max-width: 880px; margin-inline: auto; box-sizing: border-box; }
 }
 /* Sheets become dialogs on a computer (owner 2026-11-08: "a panel stuck to the bottom is not desktop design"):
    centred, a measured width, rounded on all sides, the page dimmed and blurred behind; buttons at a normal size. */

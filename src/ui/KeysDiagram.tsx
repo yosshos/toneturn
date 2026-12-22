@@ -8,7 +8,8 @@
 //   • ModeEarCard — the ear mode of a written item: what plays, Hear again with the plays left, one empty box per chord.
 //   • ModeWord — the one quiet word in the run header (mockup choice 1).
 import './../keysdiagram.css';
-import { useMemo, useRef, useState, useEffect, type ReactNode } from 'react';
+import { useMemo, useRef, useState, useEffect, type CSSProperties, type ReactNode } from 'react';
+import { useRoomScale, useWide } from './pageRoom';
 import type { Drill } from '../engine/drills/types';
 import type { LiveTake } from '../engine/drills/liveGrade';
 import { diagramRange, diagramSteps, drillShape, marksAt, stepAt, type DiagramStep } from '../engine/drills/diagramSteps';
@@ -110,6 +111,8 @@ export function KeysDiagram({ drill, beat = -1, lang, live, labels = false, fing
   useEffect(() => {
     if (beat >= 0) demoAc.current?.abort();
   }, [beat >= 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  const root = useRef<HTMLDivElement>(null);
+  const grow = useRoomScale(root, useWide(), { w: 704, max: 1.9 });
   const steps = useMemo(() => diagramSteps(drill), [drill]);
   const [lo, hi] = useMemo(() => diagramRange(steps), [steps]);
   const sounding = useDemoSounding(drill.itemId);
@@ -126,7 +129,7 @@ export function KeysDiagram({ drill, beat = -1, lang, live, labels = false, fing
   }
   const label = dots.filter((d) => d.kind !== 'next').map((d) => midiName(d.m)).join(', ');
   return (
-    <div className="keys-diagram" data-keys-diagram={demo ? 'demo' : 'take'} data-diagram-step={at} data-diagram-steps={steps.length} data-sounding={demo ? sounding.map((n) => n.midi).join(' ') : undefined}>
+    <div ref={root} className="keys-diagram" {...(grow > 1 ? { 'data-grown': 1, style: { '--room-k': grow } as CSSProperties } : {})} data-keys-diagram={demo ? 'demo' : 'take'} data-diagram-step={at} data-diagram-steps={steps.length} data-sounding={demo ? sounding.map((n) => n.midi).join(' ') : undefined}>
       {demo && (
         <div className="kd-demo" role="status" data-diagram-demo="1">
           <LineIcon k="mear" size={18} />

@@ -319,7 +319,7 @@ describe('touch marks have a legend (coordinator 2026-12-21: every set of marks 
   it('a played head gets room beside its note (the drawing reserves it once the review shows played heads)', () => {
     const sv = readFileSync('src/ui/ScoreView.tsx', 'utf8');
     expect(sv).toMatch(/if \(!rest && opts\.room && e\.refs\.some\(\(r\) => opts\.room!\.has\(r\)\)\)/);
-    expect(sv).toMatch(/chordRow, room \}\);/);
+    expect(sv).toMatch(/chordRow, room, \.\.\.\(wideOn/);
     // a justified bar spaces notes by length only: the beats after a roomed note move over (roomFor), the bar keeps its width
     expect(sv).toMatch(/if \(roomed\.size\) roomFor\(fmt, roomed, fw, top\.getSpacingBetweenLines\(\)\);/);
     expect(sv).toMatch(/const x = h\.x \+ h\.sp \* \(\(acc \? 2\.7 : 2\) \+ j \* 2\.4\);/);

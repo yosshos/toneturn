@@ -48,11 +48,11 @@ export function VoiceLeadScore({ drill, result, beat = -1, lang }: { drill: Dril
             {melody ? (lang === 'he' ? 'המנגינה למעלה בכל אקורד' : 'The melody on top of each chord') : lang === 'he' ? `מתחילים כאן, ואז ${typeName(g.type).he} הקרוב` : `Start here, then the nearest ${typeName(g.type).en}`}
           </small>
           {melody ? (
-            <LineScore line={{ notes: melody, keyPc, durs: melody.map(() => 1) }} />
+            <LineScore fill line={{ notes: melody, keyPc, durs: melody.map(() => 1) }} />
           ) : (
             <div className="vl-first" dir="ltr">
-              {hi.length > 0 && <LineScore line={{ notes: hi, chord: true, keyPc, clef: 'treble' }} />}
-              {lo.length > 0 && <LineScore line={{ notes: lo, chord: true, keyPc, clef: 'bass' }} />}
+              {hi.length > 0 && <LineScore fill line={{ notes: hi, chord: true, keyPc, clef: 'treble' }} />}
+              {lo.length > 0 && <LineScore fill line={{ notes: lo, chord: true, keyPc, clef: 'bass' }} />}
             </div>
           )}
         </div>

@@ -8,7 +8,7 @@
 // dots) and, after the take, the legend of the marks on it. The take itself (count-in, click, grading, hands-free between
 // takes) is the drill run's, unchanged.
 
-import { useContext, useMemo, useRef } from 'react';
+import { useContext, useMemo, useRef, useState } from 'react';
 import type { Drill, ExpNote, NoteResult, TakeMetrics, TouchMark } from '../engine/drills/types';
 import type { LiveTake } from '../engine/drills/liveGrade';
 import type { NoteRole } from '../engine/drills/chartCells';
@@ -18,6 +18,7 @@ import { drillPiece, drillQ, type DrillPiece } from '../engine/notation/drillPie
 import { markOf, markWin, type NoteMark } from '../engine/noteMarks';
 import { layoutPiece } from '../engine/piece/layout';
 import { CompactScore, ScoreView, systemsFor } from './ScoreView';
+import type { LookPlan } from './lookLayout';
 import { AlongLegend, isBassDrill, OrnamentLegend, PlayProgress, useLineWindow, type MarkKind } from './DrillTake';
 import { ExprLabel } from './ExprTake';
 import { VelGraph } from './VelGraph';
@@ -126,9 +127,12 @@ export function TakeStaff({ drill: drill0, result, live, beat = -1, upTo, cue = 
   const layout = useMemo(() => layoutPiece(dp.piece), [dp]);
   const twoStaves = !!along || layout.some((b) => b.hands.L.some((e) => e.midis.length));
   const compact = useContext(CompactScore);
-  const sys = useMemo(() => systemsFor(layout, twoStaves, compact), [layout, twoStaves, compact]);
+  // (a wide screen: the systems ScoreView drew to fill the room, lookLayout takeLayout; a page is what it keeps in view)
+  const [plan, setPlan] = useState<LookPlan | null>(null);
+  const narrow = useMemo(() => systemsFor(layout, twoStaves, compact), [layout, twoStaves, compact]);
+  const sys = plan ? { perLine: plan.k } : narrow;
   const nSys = Math.max(1, Math.ceil(layout.length / sys.perLine));
-  const size = twoStaves ? 1 : 2;
+  const size = plan ? plan.shown : twoStaves ? 1 : 2;
   const focusSys = Number.isFinite(firstBad) ? Math.floor(firstBad / sys.perLine) : 0;
   const win = useLineWindow(nSys, -1, 1, focusSys, size, { lang: he ? 'he' : 'en', bars: sys.perLine === 1 });
   const paged = !!result && nSys > size;
@@ -156,7 +160,9 @@ export function TakeStaff({ drill: drill0, result, live, beat = -1, upTo, cue = 
           from={from}
           to={to}
           barsPerLine={sys.perLine}
-          units={sys.units}
+          units={narrow.units}
+          pageOf={layout.length}
+          onPlan={setPlan}
           cursorBeat={null}
           cursorSource={source}
           marks={res?.marks}

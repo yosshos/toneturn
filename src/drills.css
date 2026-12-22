@@ -616,6 +616,14 @@ button.heat-cell {
 .vl-hint { color: var(--ink-dim); font-size: 0.8rem; text-align: center; }
 .vl-first { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--space-4); }
 .vl-first > * { max-width: 240px; }
+/* a wide screen (owner 2026-12-22): the written start grows into the take's room (ScoreView `fill`) */
+.vl-score:has([data-fill]) { max-width: none; }
+.vl-score:has([data-fill]) .vl-chords li b { font-size: 1.6rem; }
+.vl-start:has([data-fill]) { width: 100%; justify-items: stretch; }
+.vl-first:has([data-fill]) { flex-wrap: nowrap; }
+.vl-first > [data-fill] { flex: 1 1 0; }
+.score-view.score-card[data-fill] { max-width: none; }
+.score-view.score-card[data-fill] svg { max-height: none; }
 .vl-lanes { margin: 0; display: grid; gap: var(--space-1); }
 .vl-lanes svg { width: 100%; height: auto; max-height: 150px; }
 .vl-lanes .vl-model { fill: none; stroke: var(--ink-dim); stroke-width: 1.2; opacity: 0.7; }

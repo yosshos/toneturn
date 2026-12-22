@@ -674,7 +674,7 @@ function SymbolsScore({ drill, ds, result, beat, lang, live, loop, cue, prior, h
       <ExtSwitch lang={lang} />
       {/* coordinator 2026-12-22 (one screen): with the notes shown the staff carries the chord names, so the chart steps
           aside until the take is done (then its tabs carry the verdict) */}
-      {(!shown || !lh || done) && <ChordChart cells={cells} meter={meter} beat={done ? -1 : beat} lang={lang} maxRows={4} nums wide loop={loop} attrs={{ 'data-chart-only': 1 }} />}
+      {(!shown || !lh || done) && <ChordChart cells={cells} meter={meter} beat={done ? -1 : beat} lang={lang} maxRows={4} nums wide fill={shown ? false : !rh.length} loop={loop} attrs={{ 'data-chart-only': 1 }} />}
       {lh && <NotesSwitch on={shown} onChange={done ? setAfter : setNotes} lang={lang} lh />}
       {!shown && rh.length > 0 && <TakeStaff drill={{ ...drill, notes: rh }} beat={done ? -1 : beat} lang={lang} cue={cue && !done} />}
       {shown &&

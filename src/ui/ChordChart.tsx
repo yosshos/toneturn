@@ -9,11 +9,12 @@
 // SPEC-CHART-PLAYER §1.2, §5: a bar the take's variant changed carries the purple corner beside its result tab; `nums`
 // puts the bar number at the bottom right (the feedback line names the bar); ChartLegend names the marks in use.
 
-import { Fragment } from 'react';
+import { Fragment, useRef, type CSSProperties } from 'react';
 import type { ChartCell, ChordTab } from '../engine/drills/chartCells';
 import { prettyChord, TAB_GLYPH } from '../engine/drills/chartCells';
 import { formLegend } from '../engine/drills/typeInstruction';
 import { BidiText } from './BidiText';
+import { useRoomScale, useWide } from './pageRoom';
 
 type Lang = 'he' | 'en';
 
@@ -44,7 +45,9 @@ const ROLE_NAME: Record<Lang, Record<'chord' | 'tension' | 'outside', string>> =
   he: { chord: 'צליל אקורד', tension: 'טנשן', outside: 'מחוץ' },
 };
 
-export function ChordChart({ cells, meter, beat = -1, first = 0, maxRows = 4, size = 'full', loop, lang, attrs, onBar, sel, page = false, nums = false, wide = false }: {
+export function ChordChart({ cells, meter, beat = -1, first = 0, maxRows = 4, size = 'full', loop, lang, attrs, onBar, sel, page = false, nums = false, wide = false, fill = false }: {
+  /** The chart a take is read from (nothing else to read beside it): on a wide screen it grows into its room (pageRoom). */
+  fill?: boolean;
   /** SPEC-CHART-PLAYER §5 item 7: the bar number at the bottom right of each cell. */
   nums?: boolean;
   /** The chart fills its column (1280 px: 16 bars a page) instead of the 560 px reading width. */
@@ -72,6 +75,8 @@ export function ChordChart({ cells, meter, beat = -1, first = 0, maxRows = 4, si
   sel?: number | null;
 }) {
   const he = lang === 'he';
+  const root = useRef<HTMLDivElement>(null);
+  const grow = useRoomScale(root, useWide() && fill, { w: 560, max: 1.8 });
   const curF = beat >= 0 ? beat / Math.max(1, meter) : -1;
   const cur = curF >= 0 ? Math.floor(curF + 1e-6) : -1;
   const progress = curF >= 0 ? Math.min(1, Math.max(0, curF - cur)) : 0;
@@ -82,7 +87,7 @@ export function ChordChart({ cells, meter, beat = -1, first = 0, maxRows = 4, si
   const start = page ? Math.floor(curRow / Math.max(1, maxRows)) * Math.max(1, maxRows) : Math.max(0, Math.min(rows.length - maxRows, curRow - (maxRows > 2 ? 1 : 0)));
   const slashes = Math.min(meter, 7);
   return (
-    <div className={`chord-chart ${size} ${onBar ? 'tappable' : ''}${wide ? ' wide' : ''}`} dir="ltr" role="group" aria-label={he ? 'דף אקורדים' : 'Chord chart'} data-chord-chart={cells.length} {...attrs}>
+    <div ref={root} className={`chord-chart ${size} ${onBar ? 'tappable' : ''}${wide ? ' wide' : ''}`} {...(fill && grow > 1 ? { 'data-grown': 1, style: { '--room-k': grow } as CSSProperties } : {})} dir="ltr" role="group" aria-label={he ? 'דף אקורדים' : 'Chord chart'} data-chord-chart={cells.length} {...attrs}>
       {rows.slice(start, start + maxRows).map((r, ri) => (
         <ol key={start + ri} className="cc-row">
           {r.map((i) => {
