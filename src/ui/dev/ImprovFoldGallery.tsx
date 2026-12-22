@@ -1,16 +1,17 @@
-// Dev-only (#/dev/improvfold?lang=he|en&v=brief|how|picker|result|lh-area|lh-sheet|lh-all; the lh- ones are SPEC-LH-COMP-AXIS
-// B4's Drills row and steps sheet for a learner at LH harmony 4: rootless counted, the 3rd on top 1 of 2 sessions): SPEC-IMPROV-FOLD for screenshots — a stage take's
-// rules (the rule that counts, the extra rules, Choose), the how lines with a rule's example, the rule picker, and a
-// ladder chart take's verdict with the round tally, on the real components and styles.
-// SPEC-LH-COMP-AXIS B1 (&lh=level|frontier|stage|mic): the brief's Left hand line for a learner at LH harmony / Bass 4 with
-// every step learned (a round: the level's rung; a take: the frontier), or with no level yet (Q1: the stage's).
+// Dev-only (#/dev/improvfold?lang=he|en&v=brief|picker|result|lh-area|lh-sheet|lh-all; &stage=0a|v2|…, &cons=none|steps,…,
+// &beat=N: the take running; the lh- ones are SPEC-LH-COMP-AXIS B4's Drills row and steps sheet for a learner at LH harmony
+// 4): an improvisation stage's take screen (ui/ImproTake.tsx), its rules sheet, the rule picker, and a ladder chart take's
+// verdict with the round tally, on the real components and styles. &lh=level|frontier|stage|mic: the comping hand of a
+// learner at LH harmony / Bass 4 (a round: the level's rung; a take: the frontier), or with no level yet (the stage's).
 import { useState } from 'react';
 import '../../engine/topics';
 import { generate } from '../../engine/drills/generate';
 import { axisDrill } from '../../engine/drills/variationAxes';
 import { STAGES } from '../../engine/improv/stageLadder';
 import type { Drill, DrillSpec } from '../../engine/drills/types';
-import { ChartRuleResult, StageRulesBrief, type LickLearn, type LickOpt, type RulePick } from '../StageRules';
+import { ImproTake } from '../ImproTake';
+import { withTodayLick } from '../../engine/improv/todayLick';
+import { ChartRuleResult, RulePickButton, type LickLearn, type LickOpt, type RulePick } from '../StageRules';
 import { lickById, lickDrill, LICKS } from '../../engine/licks';
 import { lhCompTake } from '../../engine/improv/stageGen';
 import type { ItemState, TakeMetrics } from '../../engine/drills/types';
@@ -28,10 +29,11 @@ export function ImprovFoldGallery() {
   const v = q.get('v') ?? 'brief';
   const base = stage(q.get('stage') ?? '4a');
   // &cons=lh-line,hands-10th: the take's extra rules (default steps + a lick duty); &ex=: the example open under How
-  const cons = q.get('cons')?.split(',') ?? ['steps', 'duty-lick'];
+  const cons = q.get('cons') === 'none' ? [] : (q.get('cons')?.split(',') ?? ['steps', 'duty-lick']);
   const d0 = cons.reduce<Drill>((x, id) => axisDrill(x, { kind: 'con', id: id as 'steps' }) ?? x, base);
   const lh = q.get('lh');
   const d = lh ? lhCompTake(d0, { level: () => (lh === 'stage' ? null : 4), known: () => true }, { kind: lh === 'frontier' || lh === 'mic' ? 'take' : 'round', ...(lh === 'mic' ? { mic: true } : {}) }) : d0;
+  const shown = withTodayLick(d);
   const [pick, setPick] = useState<RulePick | null>(v === 'picker' ? { ids: cons as 'steps'[], ...(cons.includes('duty-lick') ? { lick: q.get('licks') ? 'own-demo' : 'demo' } : {}) } : null);
   // SPEC-CONTENT-PREREQ A.3 (v=picker&licks=1): the lick list's states; &learn=<lick id>&take=clean|miss|later: the quick
   // learn sheet before a take / after a clean take / after a miss / after the second miss; &known=N: the known lines level
@@ -64,7 +66,8 @@ export function ImprovFoldGallery() {
     <div dir={lang === 'he' ? 'rtl' : 'ltr'} lang={lang} className="drills">
       {v !== 'result' && (
         <section data-shot={v} className="drill-run">
-          <StageRulesBrief d={d} lang={lang} pick={pick} onPick={setPick} licks={licks} libUpTo={q.get('licks') ? 2 : null} opts={{ licks: true, acquired: true, ...(known ? { known: Number(known) } : {}) }} onTest={() => {}} learn={learn} start={{ how: v === 'how', ex: v === 'how' ? (q.get('ex') ?? 'steps') : undefined, picker: v === 'picker', ...(learnId ? { learn: learnId } : {}), ...(takes ? { takes } : {}) }} />
+          <ImproTake drill={shown} heard={null} beat={Number(q.get('beat') ?? -1)} lang={lang} colours={false} onColours={() => {}} />
+          <RulePickButton d={d} lang={lang} pick={pick} onPick={setPick} licks={licks} libUpTo={q.get('licks') ? 2 : null} opts={{ licks: true, acquired: true, ...(known ? { known: Number(known) } : {}) }} onTest={() => {}} learn={learn} start={{ picker: v === 'picker', ...(learnId ? { learn: learnId } : {}), ...(takes ? { takes } : {}) }} />
         </section>
       )}
       {v === 'result' && (

@@ -15,6 +15,7 @@ import { Button, Legend, Pill, Segmented, Sheet, Tap, Toggle, type LegendItem } 
 import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
 import type { NoteMark } from '../engine/noteMarks';
+import { ROLE_WORD, type BarRole } from '../engine/improv/stageTask';
 import type { Drill } from '../engine/drills/types';
 import { classifyNotes, type CapturedNote, type StageGoal } from '../engine/improv/stageMeasure';
 import {
@@ -136,12 +137,48 @@ function overlayOf(
     now: number | null;
     cursor?: number | null;
     lang: Lang;
+    /** The take's bars by what they are (stageTask barRoles): tinted and named; improvised bars with no note yet get slashes. */
+    roles?: readonly BarRole[];
+    /** The bars a take's line is about (stageSay): outlined on the result. */
+    say?: readonly number[];
   },
 ) {
   return (c: ScoreOverlayCtx) => {
     const { geo, bars, from } = c;
     const out: ReactNode[] = [];
     const sysTop = (bi: number) => geo.bars[bi - from]?.y0;
+    if (o.roles) {
+      const played = new Set(t.piece.notes.map((n) => n.bar));
+      geo.bars.forEach((g, k) => {
+        const bi = k + from;
+        const role = o.roles![bi];
+        if (!role || !g) return;
+        const x0 = g.x0 * geo.width;
+        const x1 = g.x1 * geo.width;
+        const staff = g.y0 + (geo.topLine ?? 40);
+        const first = k === 0 || o.roles![bi - 1] !== role || geo.bars[k - 1]?.sys !== g.sys;
+        out.push(
+          <g key={`role${bi}`} className={`tx-role ${role}`} data-tx-role={role} data-tx-role-bar={bi + 1}>
+            <rect x={x0 + 1} y={staff - 32} width={Math.max(0, x1 - x0 - 3)} height={96} rx={6} />
+            {first && (
+              <text x={x0 + 7} y={staff + 58} fontSize={11}>
+                {ROLE_WORD[role][o.lang]}
+              </text>
+            )}
+            {role === 'improvise' &&
+              !played.has(bi) &&
+              Array.from({ length: Math.round(t.meter) }, (_, q) => {
+                const x = x0 + ((q + 0.5) * (x1 - x0)) / t.meter;
+                return <path key={q} className="tx-slash" d={`M${x - 7} ${staff + 29}l10 -18h4l-10 18z`} data-tx-slash={q + 1} />;
+              })}
+          </g>,
+        );
+      });
+    }
+    for (const b of o.say ?? []) {
+      const g = geo.bars[b - 1 - from];
+      if (g) out.push(<rect key={`say${b}`} className="tx-say" x={g.x0 * geo.width + 1} y={g.y0 + (geo.topLine ?? 40) - 32} width={(g.x1 - g.x0) * geo.width - 3} height={96} rx={6} data-tx-say={b} />);
+    }
     // the playing bar (lemon, the one "now" colour) and the selection, under everything
     if (o.now !== null) {
       const g = geo.bars[o.now - 1 - from];
@@ -286,6 +323,8 @@ export function LeadSheet({
   onBar,
   chords = true,
   fill = false,
+  roles,
+  say,
 }: {
   t: Transcript;
   from: number;
@@ -298,7 +337,16 @@ export function LeadSheet({
   /** The take's beat (during the take): a line at it. */ cursor?: number | null;
   onBar?: (bar: number) => void;
   chords?: boolean;
+  /** What each bar of the take is (stageTask barRoles). */
+  roles?: readonly BarRole[];
+  /** The bars the take's line is about (stageSay). */
+  say?: readonly number[];
 }) {
+  const noRest = useMemo(() => {
+    if (!roles) return undefined;
+    const played = new Set(t.piece.notes.map((n) => n.bar));
+    return new Set(roles.flatMap((r, b) => (r === 'improvise' && !played.has(b) ? [b] : [])));
+  }, [roles, t]);
   const marks = useMemo(() => marksOf(t), [t]);
   const to = Math.min(t.bars - 1, from + count - 1);
   const grand = t.piece.notes.some((n) => n.hand === 'L');
@@ -315,7 +363,8 @@ export function LeadSheet({
         onBar={onBar ? (b) => onBar(b + 1) : undefined}
         timeSig={from === 0}
         chordRow={chords}
-        overlay={overlayOf(t, { sel, now, cursor, lang })}
+        overlay={overlayOf(t, { sel, now, cursor, lang, roles, say })}
+        noRest={noRest}
         {...(fill ? { fitNext: 'whole' as const } : {})}
       />
     </div>
@@ -333,6 +382,7 @@ export function BarMap({
   onBar,
   onDrag,
   mode,
+  say,
 }: {
   t: Transcript;
   vis: [number, number];
@@ -342,6 +392,8 @@ export function BarMap({
   onBar: (bar: number) => void;
   onDrag?: (bar: number) => void;
   mode: TranscriptMode;
+  /** The bars the take's line names. */
+  say?: readonly number[];
 }) {
   const drag = useRef(false);
   const cellAt = (x: number, y: number): number | null => {
@@ -376,6 +428,7 @@ export function BarMap({
             data-tx-bar={b}
           >
             {b}
+            {say?.includes(b) && <i className="tx-w" aria-hidden="true" data-tx-say-cell={b} />}
             {mode === 'graded' && t.outBars.includes(b) && <i className="tx-o" aria-hidden="true" />}
             {mode === 'graded' && t.lhBadBars.includes(b) && <i className="tx-d" aria-hidden="true" />}
           </Tap>
@@ -413,6 +466,7 @@ const TX = {
   fits: { en: 'Voicing fits', he: 'הווייסינג מתאים' },
   noFit: { en: 'Doesn’t fit (note ringed)', he: 'לא מתאים (הצליל מוקף)' },
   mapOut: { en: 'a note not by the rules', he: 'צליל לא לפי הכללים' },
+  mapSay: { en: 'a bar to fix', he: 'תיבה לתיקון' },
   mapLh: { en: 'a voicing that doesn’t fit', he: 'ווייסינג לא מתאים' },
   onScreen: { en: 'bars shown above', he: 'התיבות שמוצגות למעלה' },
   rhLine: { en: 'Right hand: the line', he: 'יד ימין: הליין' },
@@ -736,6 +790,12 @@ export interface TxSource {
   fifths: number;
   band: (beatS: number, b0: number) => NoteEvent[];
 }
+/** A note heard while the take runs. */
+export interface HeardNote {
+  beat: number;
+  midi: number;
+  dur?: number;
+}
 /** A Drills / Repertoire improvisation take's source: its stage goal, its key, its own band. */
 export const txSourceOf = (d: Drill): TxSource => ({ g: d.goal.stage!, meter: d.meter || 4, fifths: fifthsOfSig(d.keySig), band: (beatS, b0) => backingEvents(d, beatS, true, (b) => (b - b0) * beatS) });
 /** The take played back: the notes as recorded (MIDI on the app's piano) and, by choice, the band — the playing bar reported. */
@@ -877,6 +937,7 @@ export function TakeTranscript({
   actions = {},
   start,
   lh: lhRes = null,
+  say,
 }: {
   src: TxSource;
   notes: readonly CapturedNote[];
@@ -887,13 +948,15 @@ export function TakeTranscript({
   /** Dev gallery: open on Listen back, or on a selection (and its confirmation). */ start?: { listenAt: number } | { sel: [number, number]; saved?: boolean };
   /** SPEC-LH-COMP-AXIS B4: what the take's left hand counted for (lhTakeResult of the take). */
   lh?: LhTakeResult | null;
+  /** The bars the take's line names (TakeMetrics.say): outlined on the sheet and marked on the bar map. */
+  say?: readonly number[];
 }) {
   const { g, meter, fifths } = src;
   const t = useMemo(() => transcriptOf(g, notes, { meter, fifths, mode, bpm }), [g, notes, meter, fifths, mode, bpm]);
   const wide = useWide();
   const grand = t.lh !== 'none';
   const shape = pageShape(wide, grand, false);
-  const firstRed = Math.min(t.outBars[0] ?? t.bars, t.lhBadBars[0] ?? t.bars, t.bars) - 1;
+  const firstRed = Math.min(say?.[0] ?? t.bars, t.outBars[0] ?? t.bars, t.lhBadBars[0] ?? t.bars, t.bars) - 1;
   const startSel = start && 'sel' in start ? start.sel : null;
   const demoNow = start && 'listenAt' in start ? start.listenAt : null;
   const [page, setPage] = useState(() => Math.floor((startSel ? startSel[0] - 1 : demoNow ? demoNow - 1 : firstRed) / shape.per) * shape.per);
@@ -940,6 +1003,7 @@ export function TakeTranscript({
   const lhFit = lhRes?.fit ?? (t.lh === 'voicings' ? { ok: fit, of: t.voicings.length } : null);
   // the bar map's marks: under the map on the desk; on the phone they join the one-line legend (one screen, no scroll)
   const mapMarks: LegendItem[] = [
+    ...(say?.length ? [{ mark: <i className="tx-w" />, label: tx('mapSay', lang), id: 'map-say' }] : []),
     ...(mode === 'graded' && t.outBars.length > 0 ? [{ mark: <i className="tx-o" />, label: tx('mapOut', lang), id: 'map-out' }] : []),
     ...(mode === 'graded' && t.lhBadBars.length > 0 ? [{ mark: <i className="tx-d" />, label: tx('mapLh', lang), id: 'map-lh' }] : []),
     {
@@ -962,7 +1026,7 @@ export function TakeTranscript({
         sx.current = null;
       }}
     >
-      <LeadSheet t={t} from={page} count={per} line={shape.line} lang={lang} sel={sel} now={listen ? (pb.on ? pb.bar : demoNow) : null} onBar={tapBar} />
+      <LeadSheet t={t} from={page} count={per} line={shape.line} lang={lang} sel={sel} now={listen ? (pb.on ? pb.bar : demoNow) : null} onBar={tapBar} say={say} />
     </div>
   );
   return (
@@ -1281,31 +1345,32 @@ export function LiveLeadSheet({
   lang,
   colours,
   onColours,
+  roles,
+  given,
 }: {
   /** The take's form (a stage drill's txSourceOf, or Play-along's open goal over its chart). */
   src: TxSource;
   /** Play-along (no rules): the colours switch shows chord tones green and the rest ink, never red. */
   open?: boolean;
   bpm?: number;
-  heard: readonly { beat: number; midi: number; dur?: number }[] | null;
+  heard: readonly HeardNote[] | null;
   beat: number;
   lang: Lang;
   colours: boolean;
   onColours: (on: boolean) => void;
+  /** A stage's take (ui/ImproTake.tsx): what each bar is, and the notes of the bars that are given. */
+  roles?: readonly BarRole[];
+  given?: readonly { beat: number; dur: number; midi: number }[];
 }) {
   const { g, meter, fifths } = src;
-  const notes = useMemo(
-    () =>
-      classifyNotes(
-        { ...g, feel: 'straight' },
-        (heard ?? []).map((n) => ({
-          beat: n.beat,
-          dur: n.dur ?? 0.5,
-          midi: n.midi,
-        })),
-      ),
-    [g, heard],
-  );
+  const notes = useMemo(() => {
+    const giv = (b: number) => roles?.[Math.floor((b + 0.05) / meter)] === 'written';
+    return classifyNotes({ ...g, feel: 'straight' }, [
+      ...(given ?? []).map((n) => ({ ...n, hand: 'R' as const })),
+      // (a given bar shows its written notes, not a second copy of them as played)
+      ...(heard ?? []).filter((n) => !giv(n.beat)).map((n) => ({ beat: n.beat, dur: n.dur ?? 0.5, midi: n.midi })),
+    ]);
+  }, [g, heard, given, roles, meter]);
   const t = useMemo(
     () =>
       transcriptOf({ ...g, feel: 'straight' }, notes, {
@@ -1332,7 +1397,7 @@ export function LiveLeadSheet({
           <span>{tx('sheet', lang)}</span>
           {g.lh ? <LhTakeHint lh={g.lh} lang={lang} /> : <small>{tx('written', lang)}</small>}
         </h4>
-        <LeadSheet t={t} from={from} count={shape.per} line={shape.line} lang={lang} cursor={beat >= 0 ? beat : null} fill={fills} />
+        <LeadSheet t={t} from={from} count={shape.per} line={shape.line} lang={lang} cursor={beat >= 0 ? beat : null} fill={fills} roles={roles} />
         <div className="tx-hint">
           <span>{tx('turns', lang)}</span>
           <Toggle checked={colours} onChange={onColours} label={tx('colours', lang)} data-tx-colours={colours ? 'on' : 'off'} />

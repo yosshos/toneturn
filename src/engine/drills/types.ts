@@ -859,7 +859,7 @@ export interface DrillGoal {
   phrase?: { pass: import('../phraseOrg').PhraseBand[] };
   /** Play one / rest one (play 1, rest 1), play two / rest two (2, 2): bars of playing, then bars of rest (phraseOrg.ts playRestCheck). */
   playRest?: { play: number; rest: number };
-  improv?: { cards: string[]; spans: { at: number; beats: number; root: number; iv: number[] }[]; /** A card's share to keep on this take when it is not the card's own (`RULE_CARDS[id].pass`): an improvisation stage's lighter share (B12). */ pass?: Record<string, number>; /** Mastered lick ids for the use-a-lick card (absent = the whole library; empty = none, B5 W5). */ licks?: string[]; /** lick-new-key: per pool lick, the keys it is closed in (vocab.closedKeys); a use in another key is a new key. */ closed?: Record<string, number[]>; /** A line that keeps the cards (the improvised part only; tests and the result's model). */ model?: { beat: number; dur: number; pitch: number }[]; /** AUDIT-DEPTH-3 C8: the tune's melody for the quote-head card (beats, MIDI). */ melody?: { beat: number; midi: number }[] };
+  improv?: { cards: string[]; spans: { at: number; beats: number; root: number; iv: number[] }[]; /** A card's share to keep on this take when it is not the card's own (`RULE_CARDS[id].pass`): an improvisation stage's lighter share (B12). */ pass?: Record<string, number>; /** Mastered lick ids for the use-a-lick card (absent = the whole library; empty = none, B5 W5). */ licks?: string[]; /** lick-new-key: per pool lick, the keys it is closed in (vocab.closedKeys); a use in another key is a new key. */ closed?: Record<string, number[]>; /** todays-lick: the one lick this take asks for (improv/todayLick.ts names it; the brief draws it, improvChecks reads it). */ today?: string; /** A line that keeps the cards (the improvised part only; tests and the result's model). */ model?: { beat: number; dur: number; pitch: number }[]; /** AUDIT-DEPTH-3 C8: the tune's melody for the quote-head card (beats, MIDI). */ melody?: { beat: number; midi: number }[] };
   /**
    * AUDIT-DEPTH-3 C8 (the whole tune, gigDrills.ts): the take's sections on the beat line (intro, head, solo chorus, head
    * out, ending). Each is graded by its own checker as before; a section whose written notes slipped is named in the "Why".
@@ -1305,6 +1305,8 @@ export interface TakeMetrics {
   /** Owner 2026-12-11 (no bare "not yet"): what the `why` line's measure should have been ("under 30 ms", "34–64"), on a
    *  take that is not clean — engine/diagnose/missWhy.ts composes the one line every verdict shows. */
   whyAim?: { en: string; he: string };
+  /** Owner 2026-12-22: an improvisation take that did not pass — what happened, what to do, and the bars (improv/stageSay.ts). */
+  say?: import('../improv/stageSay').StageSay;
   /** Reharm by rule (k-rbr): slots kept of all, the chord read per slot (root:q), the bars that broke the rule (the spot-fix). */
   rbr?: { kept: number; of: number; ok: boolean[]; chords: (string | null)[]; trouble: number[] };
   /** Owner 2026-12-11: the velocity diagnosis of a loudness goal (the graph under the staff: per note, the band). */

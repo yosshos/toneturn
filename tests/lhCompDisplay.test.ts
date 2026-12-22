@@ -12,7 +12,7 @@ import { analyzeTake } from '../src/engine/drills/analyze';
 import { lhStanding, lhTakeResult } from '../src/engine/alsoEvidence';
 import { lhStepName, lhStepRhythm, PIANO_LH, rungOf, type LhLearner } from '../src/engine/improv/lhRung';
 import { LiveLeadSheet, txSourceOf } from '../src/ui/ImprovTranscript';
-import { StageRulesBrief } from '../src/ui/StageRules';
+import { ImproTake } from '../src/ui/ImproTake';
 import { LhCompSteps } from '../src/ui/LhCompSteps';
 import type { Drill, DrillSpec, ItemState, PlayedNote } from '../src/engine/drills/types';
 
@@ -62,10 +62,11 @@ describe('the take: the lead sheet header names the left hand', () => {
     expect(s).toContain('your line is written');
     expect(s).not.toContain('data-lh-take');
   });
-  it('the brief’s left-hand row stands before the take only (no extra row while it runs)', () => {
-    const brief = (fixed: boolean) => renderToStaticMarkup(h(StageRulesBrief, { d, lang: 'en', pick: null, onPick: () => {}, licks: [], fixed, opts: { licks: false } }));
-    expect(brief(false)).toContain('data-lh-brief="V5"');
-    expect(brief(true)).not.toContain('data-lh-brief');
+  it('the take screen names the left hand’s job beside the keyboard (owner 2026-12-22: why it was chosen is in the rules sheet)', () => {
+    const take = (lang: 'en' | 'he') => renderToStaticMarkup(h(ImproTake, { drill: d, heard: null, beat: -1, lang, colours: false, onColours: () => {} }));
+    expect(take('en')).toMatch(/data-impro-left="1"[\s\S]*Left hand: [^<]*half notes/);
+    expect(take('he')).toMatch(/יד שמאל: /);
+    expect(take('en')).not.toContain('data-lh-brief');
   });
 });
 

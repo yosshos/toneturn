@@ -28,8 +28,10 @@ import { spellIn } from '../aids';
 import type { PitchClass } from '../pitch';
 import { specOnNeck } from '../registry/owner';
 import { twoHandsOn } from '../registry';
+import { lickById } from '../licks';
 import { capturedNotes, measureStage, stageFactors, stageLine, type StageGoal } from '../improv/stageMeasure';
 import { lhAccomp } from '../improv/lhAccomp';
+import { stageSay } from '../improv/stageSay';
 import { lhRungCredit, PIANO_LH } from '../improv/lhRung';
 import { placeRaws, tfBaseline, tfMean } from './placement';
 import { countNoun } from '../plural';
@@ -536,7 +538,8 @@ export function improvChecks(drill: Drill, bpm: number, played0: PlayedNote[]): 
   const g = drill.goal.improv;
   if (!g) return [];
   const notes = improvNotes(drill, bpm, played0);
-  const ctx = { notes, spans: g.spans, meter: drill.meter || 4, bpm, opt: { ...(g.licks ? { lickIds: g.licks } : {}), ...(g.closed ? { closedKeys: g.closed } : {}), ...(drill.freeAbove !== undefined ? { split: drill.freeAbove } : {}), ...(g.melody?.length ? { melody: g.melody } : {}) } };
+  const today = g.today ? lickById(g.today) : undefined;
+  const ctx = { notes, spans: g.spans, meter: drill.meter || 4, bpm, opt: { ...(today ? { today } : {}), ...(g.licks ? { lickIds: g.licks } : {}), ...(g.closed ? { closedKeys: g.closed } : {}), ...(drill.freeAbove !== undefined ? { split: drill.freeAbove } : {}), ...(g.melody?.length ? { melody: g.melody } : {}) } };
   const out: NonNullable<TakeMetrics['improv']> = [];
   for (const card of g.cards) {
     const c = checkCard(card, ctx);
@@ -639,6 +642,9 @@ interface Factor {
   he: string;
   /** Owner 2026-12-11 (no bare "not yet"): what it should have been, a few words with its number ("under 30 ms"). */
   aim?: { en: string; he: string };
+  /** An improvisation stage's measure (stageMeasure StageFactorId) or the rule card it is about. */
+  id?: string;
+  card?: string;
 }
 
 /**
@@ -1527,6 +1533,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     const nm = RULE_CARDS[c.card]?.name ?? { en: c.card, he: c.card };
     F.push({
       sev: 1.2 + Math.max(0, need - share) * 6,
+      card: c.card,
       en: `Rule broken: ${nm.en} (${c.ok}/${c.total})`,
       he: `כלל לא נשמר: ${nm.he} (${c.ok}/${c.total})`,
       aim: { en: `${Math.round(need * 100)}% kept`, he: `${Math.round(need * 100)}% נשמרים` },
@@ -1716,6 +1723,9 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
       })()
     : null;
   if (ratioInfo?.only) ((why = ratioInfo.line), (whyAim = ratioInfo.aim));
+  // owner 2026-12-22: an improvisation stage's take says what happened and what to do, with the bars (improv/stageSay.ts);
+  // the verdict, its factors and `why` stay the grader's
+  const say = goal.stage && !goal.stage.block && stageM && verdict !== 'clean' ? stageSay(drill, { bpm, played: played0, stage: stageM, worst: worst && worst.sev > 1 ? worst : null, checks: improv, playRestMiss: !!po?.playRest && po.playRest.ok / Math.max(1, po.playRest.total) < 0.85 }) : null;
   // SPEC-SCALE-SWITCHING §5.4: the coach line — the first named switch / change miss, else the wait, else the normal why
   if (swm && verdict !== 'clean') {
     const sl = switchWhy(drill, swm);
@@ -1851,6 +1861,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     verdict,
     why,
     ...(whyAim && verdict !== 'clean' ? { whyAim } : {}),
+    ...(say ? { say } : {}),
     ...(extras.length ? { extras } : {}),
     ...(ga.graces.total ? { graces: ga.graces } : {}),
     ...(octaveShift !== undefined ? { octaveShift } : {}),
@@ -1866,7 +1877,8 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     ...(octOnly ? { octave: octOnly } : octave ? { octave: { shift: octave.shift, scope: octave.scope, hand: octave.hand, bar: octave.bar, line: octave.line } } : octaveShift !== undefined && verdict !== 'clean' ? { octave: { shift: octaveShift, scope: 'all' as const, hand: null, bar: 1, line: why } } : {}),
     ...(unmeasured.length ? { unmeasured } : {}),
     ...(sections ? { sections } : {}),
-    ...(drill.goal.improv ? { improv } : {}),
+    // (an empty line is not a broken rule: with no note of the line, no card is reported)
+    ...(drill.goal.improv ? { improv: stageM && stageM.notes === 0 ? [] : improv } : {}),
     ...(stageM ? { stage: stageM } : {}),
     // SPEC-IMPROV-FOLD: the take's every note with its rule verdict and hand (the transcript and the two-hand takes read it)
     ...(captured ? { captured } : {}),
