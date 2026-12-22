@@ -284,7 +284,7 @@ export interface PerfLayout {
   ferm: { x: number; y: number; box: Box }[];
   dyn: { x: number; y: number; text: Dyn; size: number; box: Box }[];
   hair: { x0: number; x1: number; y: number; h: number; kind: 'cresc' | 'dim'; box: Box; /** Words in place of the wedge (hairNotation). */ text?: string; size?: number; /** The words' dashes going on from the line before (no words). */ cont?: boolean }[];
-  slur: { x0: number; y0: number; x1: number; y1: number; cx: number; cy: number; box: Box; pts: [number, number][] }[];
+  slur: { x0: number; y0: number; x1: number; y1: number; /** The curve's two controls, at one height. */ c0: number; c1: number; cy: number; box: Box; pts: [number, number][] }[];
   ped: { x0: number; x1: number; y: number; text: boolean; cont: boolean; hook: boolean; size: number; box: Box }[];
   ott: { x0: number; x1: number; y: number; text: string; up: boolean; hook: boolean; size: number; box: Box }[];
   clef: { i: number; clef: Clef2 }[];
@@ -361,26 +361,38 @@ export function layoutPerf(items: readonly ItemGeo[], staff: StaffGeo, s: PerfSp
     const pad = 0.55 * sp;
     const x0 = ga.x + 0.2 * sp;
     const x1 = gb.x - 0.2 * sp;
-    const y0 = Math.min(inkTop[sl.a], staff.bottom) - pad;
-    const y1 = Math.min(inkTop[sl.b], staff.bottom) - pad;
-    // the control point: a gentle default arch, raised until the curve clears every item between the ends
     const span = Math.max(1, x1 - x0);
-    let cy = Math.min(y0, y1) - Math.min(1.6 * sp, 0.6 * sp + span * 0.06);
+    // (an end whose neighbours stand higher starts higher itself, at most two spaces: the curve never has to shoot up to them)
+    const near = (end: number, ink: number) => {
+      let top = ink;
+      for (let k = sl.a + 1; k < sl.b; k++) if (Math.abs(items[k].x - end) < Math.max(6 * sp, span / 4)) top = Math.min(top, inkTop[k]);
+      return Math.max(ink - 2 * sp, top);
+    };
+    const y0 = near(x0, Math.min(inkTop[sl.a], staff.bottom)) - pad;
+    const y1 = near(x1, Math.min(inkTop[sl.b], staff.bottom)) - pad;
+    // owner 2026-12-22 (Czerny op. 599 no. 89: a slur over four bars arched a hand's breadth over the bass and held the staves of
+    // the whole piece apart): it rises at its ends and runs flat between them, as engraved — a gentle default arch, raised
+    // until the curve clears every item between the ends
+    const e = Math.min(0.3 * span, 5 * sp);
+    const c0 = x0 + e;
+    const c1 = x1 - e;
+    const xAt = (t: number) => (1 - t) ** 3 * x0 + 3 * t * (1 - t) ** 2 * c0 + 3 * t * t * (1 - t) * c1 + t ** 3 * x1;
+    let cy = Math.min(y0, y1) - Math.min(1.1 * sp, 0.4 * sp + span * 0.04);
     for (let k = sl.a + 1; k < sl.b; k++) {
-      const t = Math.min(0.98, Math.max(0.02, (items[k].x - x0) / span));
-      const want = inkTop[k] - pad;
-      const need = (want - (1 - t) * (1 - t) * y0 - t * t * y1) / (2 * t * (1 - t));
-      cy = Math.min(cy, need);
+      let lo = 0;
+      let hi = 1;
+      for (let i = 0; i < 24; i++) xAt((lo + hi) / 2) < items[k].x ? (lo = (lo + hi) / 2) : (hi = (lo + hi) / 2);
+      const t = Math.min(0.97, Math.max(0.03, lo));
+      cy = Math.min(cy, (inkTop[k] - pad - (1 - t) ** 3 * y0 - t ** 3 * y1) / (3 * t * (1 - t)));
     }
-    const cx = (x0 + x1) / 2;
     const pts: [number, number][] = [];
     for (let k = 0; k <= 16; k++) {
       const t = k / 16;
-      pts.push([(1 - t) * (1 - t) * x0 + 2 * t * (1 - t) * cx + t * t * x1, (1 - t) * (1 - t) * y0 + 2 * t * (1 - t) * cy + t * t * y1]);
+      pts.push([xAt(t), (1 - t) ** 3 * y0 + 3 * t * (1 - t) * cy + t ** 3 * y1]);
     }
     const ys = pts.map((p) => p[1]);
     const box = { x: x0, y: Math.min(...ys) - 0.15 * sp, w: x1 - x0, h: Math.max(...ys) - Math.min(...ys) + 0.3 * sp };
-    L.slur.push({ x0, y0, x1, y1, cx, cy, box, pts });
+    L.slur.push({ x0, y0, x1, y1, c0, c1, cy, box, pts });
     for (let k = sl.a; k <= sl.b; k++) inkTop[k] = Math.min(inkTop[k], box.y);
   }
 

@@ -101,10 +101,23 @@ for (const [w, h] of SIZES)
         await page.waitForTimeout(400);
         const again = page.locator('[data-drill-play]').first();
         if (await again.isVisible().catch(() => false)) await again.click();
+        await page.evaluate(() => delete (window as unknown as { __was?: boolean }).__was);
+        // (the review as it stands when the take ends: the session flows on by itself)
+        const review = page
+          .waitForFunction(() => {
+            const w = window as unknown as { __was?: boolean };
+            const c = document.querySelector<HTMLElement>('.score-cursor');
+            const on = !!c && c.style.display !== 'none' && !!c.style.left;
+            if (on && document.querySelector('.drill-take')?.getAttribute('data-take-phase') !== 'ready') w.__was = true;
+            return !!w.__was && !on;
+          }, null, { timeout: 200_000 })
+          .then(() => page.waitForTimeout(350))
+          .then(() => shot('review'));
         const sent = await playPassage(page, { id, missEvery: 5 });
+        await review;
         expect(sent).toBeGreaterThan(3);
         await page.waitForTimeout(700);
-        await geometry('review');
+        await geometry('after');
         // the next take (the session flows by itself, or its button)
         const go = page.locator('[data-piece-next], [data-drill-play]').first();
         if (await go.isVisible().catch(() => false)) await go.click({ timeout: 4000 }).catch(() => {});

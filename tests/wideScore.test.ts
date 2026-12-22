@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import '../src/engine/topics';
-import { TAKE_CAP_GAP, TAKE_COMFY_GAP, TAKE_MAX_K, TAKE_PART_GAP, takeBarUnits, takeHeadUnits, takeLayout } from '../src/ui/lookLayout';
+import { TAKE_CAP_GAP, TAKE_COMFY_GAP, TAKE_FLOOR_GAP, TAKE_MAX_K, TAKE_PART_GAP, takeBarUnits, takeHeadUnits, takeLayout } from '../src/ui/lookLayout';
 import { settleRoom, type PageRoom } from '../src/ui/pageRoom';
 import { LEDGER_MAX, ledgersOf, relieveLedgers } from '../src/engine/notation/ledgerRelief';
 import { families, specDrills } from '../src/engine/drills/plan';
@@ -48,7 +48,7 @@ describe('takeLayout: a take on a wide screen', () => {
   });
   // Czerny op. 599 no. 89 on a 1280 × 720 screen (owner 2026-12-22): 2/4, eight notes a bar, one sharp, tall systems
   const czerny = (o: Partial<Parameters<typeof takeLayout>[0]> = {}) => takeLayout({ bars: 24, barU: takeBarUnits(8), headU: takeHeadUnits(1), sysU: () => 306, boxW: 1220, boxH: 570, next: true, pageRow: 0, part: { from: 0, to: 3 }, ...o });
-  const inView = (p: ReturnType<typeof takeLayout>, part: { from: number; to: number }) => Math.floor(part.to / p.k) - Math.floor(part.from / p.k) + 1 <= p.shown;
+  const inView = (p: ReturnType<typeof takeLayout>, part: { from: number; to: number }) => Math.floor((part.to + (p.pad ?? 0)) / p.k) - Math.floor((part.from + (p.pad ?? 0)) / p.k) + 1 <= p.shown;
   it('the whole part in view beats a bigger staff, down to the part floor: bars 1–4 on one line, the full width', () => {
     for (const part of [{ from: 0, to: 3 }, { from: 8, to: 11 }]) {
       const p = czerny({ part });
@@ -60,15 +60,25 @@ describe('takeLayout: a take on a wide screen', () => {
     // (without the part, the old rule: three bigger bars)
     expect(czerny({ part: undefined }).k).toBeLessThan(5);
   });
-  it('a part that starts inside a line still has all its bars in view', () => {
-    const part = { from: 2, to: 5 };
-    const p = czerny({ part, sysU: () => 200, boxH: 620 });
-    expect(inView(p, part)).toBe(true);
+  it('a line begins where the part does: any four bars stand on one line, wherever they are in the piece', () => {
+    for (let from = 0; from < 21; from++)
+      for (const boxH of [430, 540, 620]) {
+        const part = { from, to: from + 3 };
+        const p = czerny({ part, boxH });
+        expect((from + (p.pad ?? 0)) % p.k, `${from}`).toBe(0);
+        expect(inView(p, part), `${from}`).toBe(true);
+        expect(gap(p), `${from}`).toBeGreaterThanOrEqual(TAKE_PART_GAP);
+        expect(p.lines).toBe(Math.ceil((24 + (p.pad ?? 0)) / p.k));
+      }
   });
   it('a part too long for that: whole lines, the next one in view', () => {
     const p = czerny({ part: { from: 0, to: 15 }, sysU: () => 210, boxH: 600 });
     expect(p.shown).toBeGreaterThanOrEqual(2);
-    expect(gap(p)).toBeGreaterThanOrEqual(9);
+    expect(gap(p)).toBeGreaterThanOrEqual(TAKE_FLOOR_GAP);
+    // (a low laptop window, a tall grand staff: still two lines)
+    const q = czerny({ part: { from: 0, to: 23 }, sysU: () => 285, boxH: 480 });
+    expect(q.shown).toBe(2);
+    expect(q.k).toBe(4);
   });
   it('where the height limits the size the lines fill the width: more bars a line, or wider ones', () => {
     for (const bars of [2, 4, 8, 16, 32])

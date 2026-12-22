@@ -550,6 +550,7 @@ function StaffScore({
   // A phone (phoneSystem): reading ahead is the skill — one staff keeps two bars a system, a grand staff as many as keep
   // its heads at 9 px or more (one bar when its bars are busy; COURSE-FEEDBACK-UI follow-up).
   const auto = useMemo(() => (barsPerLine === undefined ? systemsFor(layout.slice(from, last + 1), grand) : null), [barsPerLine, layout, from, last, grand]);
+  const pad = plan?.pad ?? 0;
   const perLine = plan?.k ?? barsPerLine ?? auto?.perLine ?? 4;
   const unitsOf = (p: LookPlan) => Math.round(takeHeadUnits(perc ? 0 : piece.fifths) / p.k + (p.bar ?? barGuess));
   const units = plan ? unitsOf(plan) : (unitsProp ?? auto?.units);
@@ -563,10 +564,10 @@ function StaffScore({
       .then((VF) => {
         const el = ref.current;
         if (cancelled || !el) return;
-        const sigOf = (k: number, u: number | undefined, small: boolean) => `${from}|${last}|${k}|${octaveClef}|${u ?? ''}|${repeats ?? ''}|${timeSig}|${grand}|${staffClef}|${look}|${labelKey}|${perc ? 1 : 0}|${chordRow ? 1 : 0}|${wideOn ? 1 : 0}|${small ? 1 : 0}`;
+        const sigOf = (k: number, u: number | undefined, small: boolean, pad = 0) => `${from}|${last}|${k}|${pad}|${octaveClef}|${u ?? ''}|${repeats ?? ''}|${timeSig}|${grand}|${staffClef}|${look}|${labelKey}|${perc ? 1 : 0}|${chordRow ? 1 : 0}|${wideOn ? 1 : 0}|${small ? 1 : 0}`;
         // (what stands on the screen is this very drawing: the layout search below already drew it)
         const stands = drawnRef.current;
-        if (stands && stands.piece === piece && stands.room === roomKey && drawSig.current === sigOf(perLine, units, smallFig) && el.firstChild) return;
+        if (stands && stands.piece === piece && stands.room === roomKey && drawSig.current === sigOf(perLine, units, smallFig, pad) && el.firstChild) return;
         let p = plan;
         let k = perLine;
         let u = units;
@@ -575,10 +576,10 @@ function StaffScore({
         // drawn — it is searched here, before anything is painted, and what is painted is its end.
         for (let pass = 1; ; pass++) {
           el.innerHTML = '';
-          geo = drawScore(VF, el, piece, bars, k, octaveClef, u, repeats ? from : null, { timeSig, grand, clef: staffClef, labels, perc, chordRow, room, ...(wideOn ? { tight: true, headroom: (overlay ? 12 : 0) + (room || holdRoom !== undefined ? 10 : 0), labelU: smallOf(p) ? LABEL_WIDE_U.small : LABEL_WIDE_U.big, ...(writing ? { atLeast: { ...WRITING, ...fitSoFar() } } : {}) } : {}) });
+          geo = drawScore(VF, el, piece, bars, k, octaveClef, u, repeats ? from : null, { timeSig, grand, clef: staffClef, labels, perc, chordRow, room, ...(p?.pad ? { pad: p.pad } : {}), ...(wideOn ? { tight: true, headroom: (overlay ? 12 : 0) + (room || holdRoom !== undefined ? 10 : 0), labelU: smallOf(p) ? LABEL_WIDE_U.small : LABEL_WIDE_U.big, ...(writing ? { atLeast: { ...WRITING, ...fitSoFar() } } : {}) } : {}) });
           if (!wideOn || !p) break;
-          const next = measured(k, p.bar ?? barGuess, geo.height / Math.max(1, Math.ceil(bars.length / k)), geo.minBar ?? 0, writing ? geo.fit : undefined);
-          if (!next || pass >= PASSES || (next.k === k && unitsOf(next) === u && smallOf(next) === smallOf(p))) break;
+          const next = measured(k, p.bar ?? barGuess, geo.height / Math.max(1, Math.ceil((bars.length + (p.pad ?? 0)) / k)), geo.minBar ?? 0, writing ? geo.fit : undefined);
+          if (!next || pass >= PASSES || (next.k === k && (next.pad ?? 0) === (p.pad ?? 0) && unitsOf(next) === u && smallOf(next) === smallOf(p))) break;
           p = next;
           k = next.k;
           u = unitsOf(next);
@@ -588,7 +589,7 @@ function StaffScore({
         if (look === 'card') cropCard(el.querySelector('svg'), geo, grand);
         // a later run that draws clears the text fallback of an earlier failed one
         setFailed(false);
-        const sig = sigOf(k, u, smallOf(p));
+        const sig = sigOf(k, u, smallOf(p), p?.pad);
         const roomOnly = drawSig.current === sig && !!drawnRef.current && drawnRef.current.piece === piece;
         drawSig.current = sig;
         const d = { geo, piece, room: roomKey, ...(roomOnly ? { roomOnly: true } : {}) };
@@ -613,7 +614,7 @@ function StaffScore({
     // Owner 2026-12-04 ("in the no-tempo stage the cursor lags behind what I play"): the marks used to be drawn into the
     // score, so every note played in wait mode (a new 'ok' mark) redrew the whole piece with VexFlow — the main thread
     // busy for each key, the next keys and the cursor waiting behind it. The marks are painted on the drawn notes now.
-  }, [piece, from, last, perLine, octaveClef, units, repeats, timeSig, grand, staffClef, look, labelKey, perc, chordRow, room, wideOn, smallFig]);
+  }, [piece, from, last, perLine, octaveClef, units, repeats, timeSig, grand, staffClef, look, labelKey, perc, chordRow, room, wideOn, smallFig, pad]);
 
   // Owner 2026-12-04: the system being played and the WHOLE next one fit the box (both staves of a grand staff) — the
   // drawing a little narrower (smaller) where the box is too low for two systems at full width. The follow scroll puts
@@ -650,7 +651,8 @@ function StaffScore({
     // a wide screen: the plan's size, its whole lines in view, and which they are
     if (box && geo && plan) {
       const total = new Set(geo.bars.map((g) => g.sys)).size;
-      const P = (geo.height / total) * plan.scale;
+      // (a system's height as it stands: the drawing's own width is rounded, and on the last pages of a long piece that adds up)
+      const P = (geo.height / total) * (plan.w / geo.width);
       const n = Math.min(total, plan.shown);
       const cs = getComputedStyle(box);
       setFitW((x) => (x === plan.w ? x : plan.w));
@@ -1025,7 +1027,7 @@ function StaffScore({
               />
             );
           })}
-        {geo && repeats && <RepeatMarks geo={geo} piece={piece} from={from} count={bars.length} perLine={perLine} activeBar={activeBar ?? null} style={repeats} lang={lang} />}
+        {geo && repeats && <RepeatMarks geo={geo} piece={piece} from={from} count={bars.length} perLine={perLine} pad={pad} activeBar={activeBar ?? null} style={repeats} lang={lang} />}
         {geo && <PlayedHeads geo={geo} played={played} marks={live ?? marks} piece={piece} />}
         {geo && tickLayer && <svg ref={tickSvg} className="score-marks" viewBox={`0 0 ${geo.width} ${geo.height}`} preserveAspectRatio="none" aria-hidden="true" data-score-marks="1" />}
         {geo && (fadeAhead || geo.chords?.length) ? (
@@ -1089,7 +1091,7 @@ function StaffScore({
  * bar number at each system start and after each jump; on the bar before a jump a marker ("↩ back to bar 1"), lit and
  * pulsing from a bar before it while the cursor is there; on the first bar of a later pass its label ("2nd time").
  */
-function RepeatMarks({ geo, piece, from, count, perLine, activeBar, style, lang }: { geo: ScoreGeometry; piece: Piece; from: number; count: number; perLine: number; activeBar: number | null; style: RepeatStyle; lang: 'en' | 'he' }) {
+function RepeatMarks({ geo, piece, from, count, perLine, pad = 0, activeBar, style, lang }: { geo: ScoreGeometry; piece: Piece; from: number; count: number; perLine: number; pad?: number; activeBar: number | null; style: RepeatStyle; lang: 'en' | 'he' }) {
   const he = lang === 'he';
   const jumps = repeatJumps(piece);
   const out: ReactElement[] = [];
@@ -1099,7 +1101,7 @@ function RepeatMarks({ geo, piece, from, count, perLine, activeBar, style, lang 
     if (!g) continue;
     const top = `${(g.y0 / geo.height) * 100}%`;
     const afterJump = jumps.some((j) => j.at === i - 1);
-    if ((i - from) % perLine === 0 || afterJump)
+    if (i === from || (i - from + pad) % perLine === 0 || afterJump)
       out.push(
         <span key={`n${i}`} className="score-num" style={{ left: `${g.x0 * 100}%`, top }} data-score-num={piece.bars[i].number}>
           {piece.bars[i].number}
@@ -1758,7 +1760,7 @@ function scrollBox(box: HTMLElement, top: number, instant = false) {
   scrollAnim.set(box, requestAnimationFrame(step));
 }
 
-function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, octaveClef = false, units?: number, signsFrom: number | null = null, opts: { timeSig?: boolean; grand?: boolean; clef?: Clef2; labels?: ReadonlyMap<number, string>; perc?: PercLook; ottRoom?: OttRoom; /** Write `piece.chords` over the top staff (a lead sheet). */ chordRow?: boolean; /** Piece notes a played head is drawn beside (PlayedHeads): room on their right. */ room?: ReadonlySet<number>; /** A wide screen's take: the staves and the systems stand as far apart as the music drawn needs — no less (nothing of one touches the other), no more (the room goes to the size). `true` measures a first drawing. */ tight?: true | TightFit; /** …and no less than this (a sheet written as it is played). */ atLeast?: TightFit; /** Room over each system's ink for the overlay's own row (the lead sheet's bar numbers) and for a played head over it. */ headroom?: number; /** The labels' size under the heads (drawing units; absent: VexFlow's own). */ labelU?: number } = {}): ScoreGeometry {
+function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, octaveClef = false, units?: number, signsFrom: number | null = null, opts: { timeSig?: boolean; grand?: boolean; clef?: Clef2; labels?: ReadonlyMap<number, string>; perc?: PercLook; ottRoom?: OttRoom; /** Write `piece.chords` over the top staff (a lead sheet). */ chordRow?: boolean; /** Piece notes a played head is drawn beside (PlayedHeads): room on their right. */ room?: ReadonlySet<number>; /** A wide screen's take: the staves and the systems stand as far apart as the music drawn needs — no less (nothing of one touches the other), no more (the room goes to the size). `true` measures a first drawing. */ tight?: true | TightFit; /** …and no less than this (a sheet written as it is played). */ atLeast?: TightFit; /** The first line's missing bars (takeLayout). */ pad?: number; /** Room over each system's ink for the overlay's own row (the lead sheet's bar numbers) and for a played head over it. */ headroom?: number; /** The labels' size under the heads (drawing units; absent: VexFlow's own). */ labelU?: number } = {}): ScoreGeometry {
   const roomed = new Set<object>();
   // a wide take's finger numbers as drawn, and each hand's beams (clearLabels)
   const labelled: { ann: InstanceType<VF['Annotation']>; li: number; hand: 'R' | 'L' }[] = [];
@@ -1779,7 +1781,10 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
   const sysH = tight ? topLine + (hasL ? staffGap : 0) + 40 + tight.below : hasL ? 230 : 130;
   // (VexFlow draws a stave's first line 40 units under its y)
   const staveY = (li: number) => (tight ? li * sysH : 10 + roomBefore(li) + li * sysH) + topLine - 40;
-  const lines = Math.ceil(bars.length / perLine);
+  // (`pad`: the first line is this many bars short, so that a line begins where the part being played does)
+  const pad = opts.pad ?? 0;
+  const lineAt = (li: number) => Math.max(0, li * perLine - pad);
+  const lines = Math.ceil((bars.length + pad) / perLine);
   // room each system has for an 8va / 15ma line over its notes and an 8vb / 15mb under them (opts.ottRoom: measured by a
   // first drawing, see below; none on the first pass): the line is never cut off at the drawing's edge or laid over
   // the system before
@@ -1898,19 +1903,20 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
     delete ottOpen[h];
   };
   for (let li = 0; li < lines; li++) {
-    const row = bars.slice(li * perLine, li * perLine + perLine);
+    const at = lineAt(li);
+    const row = bars.slice(at, lineAt(li + 1));
     const y = staveY(li);
     const sysNoteSeen: Partial<Record<'R' | 'L', boolean>> = {};
     // clef + key + time on the first bar of a system (a percussion line: its clef and time, the time alone, or nothing):
     // the key signature's own width too (three flats and more took the notes' room, and the first bar's notes ran past
     // its bar line on a phone's one-bar system)
-    const firstExtra = (perc === 'bare' ? 10 : perc === 'compact' ? 34 : perc ? 60 : 70) + (perc ? 0 : keyW(keySpecOf(dispKeys[li * perLine] ?? piece.fifths)));
+    const firstExtra = (perc === 'bare' ? 10 : perc === 'compact' ? 34 : perc ? 60 : 70) + (perc ? 0 : keyW(keySpecOf(dispKeys[at] ?? piece.fifths)));
     const totalBeats = row.reduce((a, b) => a + b.beats, 0);
     // the room each bar's key signature takes beyond the plain bar: a key change (the new signature, with the naturals
     // that cancel the old one), or at a system's start the naturals of a change on its first bar
     const keyOfBar = (k: number) => {
-      const ch = keyChangeAt(dispKeys, li * perLine + k);
-      return { ch, spec: keySpecOf(dispKeys[li * perLine + k] ?? piece.fifths), cancel: ch ? keySpecOf(ch.from) : undefined };
+      const ch = keyChangeAt(dispKeys, at + k);
+      return { ch, spec: keySpecOf(dispKeys[at + k] ?? piece.fifths), cancel: ch ? keySpecOf(ch.from) : undefined };
     };
     const keyX = row.map((_, k) => {
       const { ch, spec, cancel } = keyOfBar(k);
@@ -1921,7 +1927,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
     row.forEach((b, k) => {
       const w = (avail * b.beats) / totalBeats + (k === 0 ? firstExtra : 0) + keyX[k];
       const { ch: keyChange, spec: keySpec, cancel: keyCancel } = keyOfBar(k);
-      const keyPc = keyPcOf(dispKeys[li * perLine + k] ?? piece.fifths);
+      const keyPc = keyPcOf(dispKeys[at + k] ?? piece.fifths);
       const vfKey = (m: number, name?: string) => {
         if (perc) return 'b/4';
         const s = spellNote(m, name, keyPc, piece.sharps);
@@ -1945,7 +1951,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
           top.addClef(sysClef.R, 'default', octaveClef && sysClef.R === 'treble' ? '8vb' : undefined).addKeySignature(keySpec, keyCancel);
           bot?.addClef(sysClef.L).addKeySignature(keySpec, keyCancel);
         }
-        const prev = bars[li * perLine - 1];
+        const prev = bars[at - 1];
         if (opts.timeSig !== false && perc !== 'bare' && (!prev || prev.sig.join() !== b.sig.join() || li === 0)) {
           top.addTimeSignature(`${b.sig[0]}/${b.sig[1]}`);
           bot?.addTimeSignature(`${b.sig[0]}/${b.sig[1]}`);
@@ -1959,7 +1965,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
       // owner 2026-12-05 / 2026-12-07 (every level): the written repeat signs on the played-out score: the start and end
       // signs on the first time through, the volta numbers on every ending bar
       if (signsFrom !== null) {
-        const pi = signsFrom + li * perLine + k;
+        const pi = signsFrom + at + k;
         const pb = piece.bars[pi];
         for (const st of [top, bot]) {
           if (!st) continue;
@@ -2175,7 +2181,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
     });
     // the system ends: a line that goes on into the next system's first note is cut here (it starts again there, written
     // "(8va)"); one that ends with the system's last note keeps its end hook
-    const nextBar = bars[(li + 1) * perLine];
+    const nextBar = bars[lineAt(li + 1)];
     const goesOn = (h: 'R' | 'L', o: number) => (nextBar?.hands[h] ?? []).find((e) => e.midis.length)?.ott === o;
     const carryIn = { ...ottCarry };
     for (const h of ['R', 'L'] as const) {

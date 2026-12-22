@@ -28,6 +28,8 @@ export interface LookPlan {
   paged: boolean;
   /** A take: drawing units a bar (its music's own, or wider: the line fills the box). */
   bar?: number;
+  /** A take: the first line is this many bars short, so that the part being played begins a line. */
+  pad?: number;
 }
 
 /** `sysU`: one system's height in drawing units (its pitch, measured on the drawing). */
@@ -76,8 +78,9 @@ export const TAKE_COMFY_GAP = 14;
 export const TAKE_CAP_GAP = 20;
 /** The whole part being played in view beats a bigger staff, down to this gap (px; owner 2026-12-22: "bars 1–4", three in view). */
 export const TAKE_PART_GAP = 10;
-/** Under this (px) two systems of a grand staff do not share the room: the one being played is drawn larger. */
-export const TAKE_FLOOR_GAP = 9;
+/** Under this (px) two systems of a grand staff do not share the room: the one being played is drawn larger. (A printed staff's
+ *  gap is about 7 px: reading ahead into the next line is worth more than a bigger staff down to here.) */
+export const TAKE_FLOOR_GAP = 8;
 /** Bars a line, at most; and where only the height limits the size (the line has width to spare). */
 export const TAKE_MAX_K = 4;
 export const TAKE_WIDE_K = 6;
@@ -126,21 +129,23 @@ export function takeLayout(o: TakeRoom): LookPlan {
   const p0 = at(o.part?.from ?? 0);
   const p1 = Math.max(p0, at(o.part?.to ?? n - 1));
   const partBars = p1 - p0 + 1;
-  /** The lines the part stands on, k bars a line. */
-  const partLines = (k: number) => Math.floor(p1 / k) - Math.floor(p0 / k) + 1;
+  /** A line begins where the part does; the lines the part stands on, and all of them, k bars a line. */
+  const padOf = (k: number) => (k - (p0 % k)) % k;
+  const partLines = (k: number) => Math.ceil(partBars / k);
+  const linesOf = (k: number) => Math.ceil((n + padOf(k)) / k);
   const cap = TAKE_CAP_GAP / GAP_U;
   const comfy = TAKE_COMFY_GAP / GAP_U;
   const floor = TAKE_FLOOR_GAP / GAP_U;
   const barU = o.keep?.bar ?? o.barU;
   const pageRow = o.pageRow ?? PAGE_ROW;
   const plan = (k: number, rows: number): LookPlan & { tall: boolean } => {
-    const lines = Math.ceil(n / k);
+    const lines = linesOf(k);
     const byW = o.boxW / (o.headU + k * barU);
     const h = o.boxH - (rows < lines ? pageRow : 0);
     const byH = h / (rows * o.sysU(k));
     const scale = Math.max(0.3, Math.min(byW, byH, cap));
     const shown = Math.max(rows, Math.min(lines, Math.floor(h / (scale * o.sysU(k)) + 1e-6)));
-    return { k, scale, w: 0, lines, shown, paged: shown < lines, tall: byH <= byW };
+    return { k, ...(padOf(k) ? { pad: padOf(k) } : {}), scale, w: 0, lines, shown, paged: shown < lines, tall: byH <= byW };
   };
   /** The line as wide as the box: always where the height limits the size; at the cap up to CAP_STRETCH. */
   const fill = ({ tall: _t, ...p }: LookPlan & { tall: boolean }): LookPlan => {
@@ -157,7 +162,7 @@ export function takeLayout(o: TakeRoom): LookPlan {
     const out: (LookPlan & { tall: boolean })[] = [];
     for (let k = 1; k <= Math.min(n, TAKE_WIDE_K); k++) {
       if (o.keep && k !== Math.min(n, o.keep.k)) continue;
-      const lines = Math.ceil(n / k);
+      const lines = linesOf(k);
       for (let r = Math.min(lines, rows(k, lines)); r <= Math.max(Math.min(lines, 6), Math.min(lines, rows(k, lines))); r++) {
         const p = plan(k, r);
         // (five and six bars a line only where they cost no size: the height is the limit)

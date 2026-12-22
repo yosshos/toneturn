@@ -40,6 +40,19 @@ function noHeadOverlap(items: ItemGeo[], perf: (ItemPerf | undefined)[]) {
 }
 
 describe('no mark overlaps a note head (bounding boxes)', () => {
+  it('a long slur runs flat over its notes, whatever stands next to its low first note (it held the staves of a piece apart)', () => {
+    for (const bars of [1, 2, 4, 8]) {
+      // (a chord, a low note, a chord …: the left hand of Czerny op. 599 no. 89, the slur from the low note on)
+      const steps = Array.from({ length: bars * 4 + 1 }, (_, i) => (i % 2 ? [1] : [4, 6, 8]));
+      const items = line(steps);
+      const wide = { ...staff, x1: 200 + items.length * 50 };
+      const L = layoutPerf(items, wide, perfSpans(items.map((_, i) => itemPerf({ pitch: 60, beat: i, dur: 1, ...(i ? { slur: 1 } : {}) } as ExpNote, {}))));
+      expect(L.slur).toHaveLength(1);
+      expect(yOf(8) - L.slur[0].box.y, `${bars} bars: its height over the highest note`).toBeLessThan(3.5 * SP);
+      const heads = items.flatMap((it) => it.heads.map((y) => headBox(it.x, y, it.hw, SP)));
+      for (const [x, y] of L.slur[0].pts) for (const h of heads) expect(x > h.x && x < h.x + h.w && y > h.y && y < h.y + h.h).toBe(false);
+    }
+  });
   it('articulations, dynamics, hairpins, slur and pedal on a rising and falling line', () => {
     const steps = [[-2], [0], [2], [4], [6], [8], [10], [8], [6], [4], [2], null];
     const perf: (ItemPerf | undefined)[] = steps.map((s, i) =>
