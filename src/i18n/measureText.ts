@@ -73,6 +73,7 @@ export const MT = {
   tooSoft: (lvl: string): L => ({ en: `Too soft for ${lvl}`, he: `חלש מדי ל־${lvl}` }),
   creep: (d: number): L => ({ en: `Got louder as you went: rose ${d}`, he: `התחזקתם לאורך הנגינה: עלייה של ${d}` }),
   whyLevel: (lvl: string): L => ({ en: `Stay at ${lvl} from the first note to the last, at this tempo too.`, he: `להישאר ב־${lvl} מהצליל הראשון ועד האחרון, גם בטמפו הזה.` }),
+  whySoftHand: (lvl: string): L => ({ en: `This hand only accompanies: keep it at ${lvl} while the other hand grows and falls.`, he: `היד הזאת רק מלווה: להשאיר אותה ב־${lvl} בזמן שהיד השנייה מתחזקת ונחלשת.` }),
   whyCreep: { en: 'Faster is not louder: keep the same touch as the tempo rises.', he: 'מהר יותר זה לא חזק יותר: אותה נגיעה גם כשהטמפו עולה.' },
   // ---- fingers (G3) ----
   fingerSoft: (h: 'R' | 'L' | null, f: number, pct: number): L => (h ? { en: `${HAND_EN[h]} finger ${f} soft (−${pct}%)`, he: `אצבע ${f} ב${HAND_HE[h]} חלשה (−${pct}%)` } : { en: `Finger ${f} soft (−${pct}%)`, he: `אצבע ${f} חלשה (−${pct}%)` }),

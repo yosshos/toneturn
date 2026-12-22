@@ -51,8 +51,9 @@ function census() {
 }
 
 /** The music-layer marks a pass is read under (§5.4: a copy with other marks keeps its own pass): the spec's and the goal's
- *  articulation and dynamics, a hand's own touch, graded written marks. Advice-only goal fields (bass slap advice …) stay out. */
-const passMarks = (d: Drill): string => JSON.stringify([d.spec.articulation ?? null, d.spec.dynamics ?? null, d.goal?.articulation ?? null, d.goal?.dynamics ?? null, d.goal?.handArt ?? null, d.goal?.marks ?? null]);
+ *  articulation and dynamics, a hand's own touch, graded written marks, and the dynamics written on the notes (a hairpin, a level:
+ *  one hand louder, Level 3, is no pass of one hand growing over the other held at p, Level 8). Advice-only goal fields (bass slap advice …) stay out. */
+const passMarks = (d: Drill): string => JSON.stringify([d.spec.articulation ?? null, d.spec.dynamics ?? null, d.goal?.articulation ?? null, d.goal?.dynamics ?? null, d.goal?.handArt ?? null, d.goal?.marks ?? null, d.notes.some((n) => n.hair || n.dynMark) ? d.notes.map((n) => `${n.dynMark ?? ''}${n.hair ?? ''}`).join() : null]);
 
 /**
  * Q12: the pass twin groups — items of one material with one set of marks whose kinds share one comfort record (`alias`)

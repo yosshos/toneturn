@@ -14,6 +14,9 @@
 //               phrase's own ratio, or accepted inside the tempo's stylistic band).
 //   G6 / B5     pedal changes, kept per change; outside pedal drills a blurred harmony change is soft information.
 //   B4 / G7     chords: the share rolled (one rolled chord no longer fails a take) and the share top-voiced.
+//   balance L7–L8 (SPEC-LEVELS-BY-COMBINATION §4.3): a voicing goal whose leading notes carry a hairpin also grades that
+//               line's crescendo / diminuendo with G2's own halves, and the hand that only accompanies, when its level is
+//               written, is held to it with E4's band and creep. The same limits, no second grader.
 // Microphone takes have no velocity or release: only the timing measures (drift, swing) run on them.
 
 import type { Drill, DrillCalibration, Dyn, ExpNote, Hand, NoteResult, PlayedNote, TouchLine, TouchMark, TouchReport, VelDiag } from './types';
@@ -377,8 +380,12 @@ function hairpinsOf(drill: Drill, per: NoteResult[], span: number, add: Adder): 
 
 /** E4: an even level — the band, which way it missed, and no creeping louder through the take. */
 function levelOf(drill: Drill, per: NoteResult[], cal: DrillCalibration | undefined, span: number, add: Adder) {
-  const lvl = drill.goal.dynamics!.slice(5) as Dyn;
-  const vs = per.filter((r) => r.played && !r.exp.accent).map((r) => r.played!.vel);
+  // (the share of the notes in the band is analyzeTake's own factor on an even take: the level line only says which way)
+  evenLevel(per.filter((r) => r.played && !r.exp.accent).map((r) => r.played!.vel), drill.goal.dynamics!.slice(5) as Dyn, cal, span, add, null);
+}
+/** The notes' level against the band of `lvl`, and the creep. `hand`: one hand's level inside a voicing take, where the
+ *  share in the band (≥ 85 %, analyze.ts E4) is graded here. */
+function evenLevel(vs: number[], lvl: Dyn, cal: DrillCalibration | undefined, span: number, add: Adder, hand: Hand | null) {
   if (vs.length < 4) return;
   const [lo, hi] = dynBand(lvl, cal);
   const m = med(vs);
@@ -388,10 +395,60 @@ function levelOf(drill: Drill, per: NoteResult[], cal: DrillCalibration | undefi
   if (rise >= 0.15 * span && f && f.r2 >= 0.25) add({ id: 'creep', ok: false, text: MT.creep(Math.round(rise)), why: MT.whyCreep, aim: { en: `under ${Math.round(0.15 * span)}`, he: `מתחת ל־${Math.round(0.15 * span)}` } }, rise / (0.15 * span), 'creep', []);
   // owner 2026-12-11: the measured velocity (the take's median) and the band it should sit in
   const band: L = { en: `${Math.round(lo)}–${Math.round(hi)}`, he: `${Math.round(lo)}–${Math.round(hi)}` };
-  const at = (x: L): L => ({ en: `${x.en}: velocity ${Math.round(m)}`, he: `${x.he}: עוצמה ${Math.round(m)}` });
+  const tag = handTag(hand);
+  const at = (x: L): L => ({ en: `${tag.en}${x.en}: velocity ${Math.round(m)}`, he: `${tag.he}${x.he}: עוצמה ${Math.round(m)}` });
+  if (hand) {
+    const sev = (1 - vs.filter((v) => v >= lo && v <= hi).length / vs.length) / 0.15;
+    const over = vs.filter((v) => v > hi).length >= vs.filter((v) => v < lo).length;
+    if (sev > 1) add({ id: 'level', ok: false, text: at(over ? MT.tooLoud(lvl) : MT.tooSoft(lvl)), why: MT.whySoftHand(lvl), aim: band }, sev, over ? 'level-loud' : 'level-soft', []);
+    else add({ id: 'level', ok: true, text: { en: tag.en + MT.levelOk(lvl).en, he: tag.he + MT.levelOk(lvl).he } }, sev, null, []);
+    return;
+  }
   if (m > hi) add({ id: 'level', ok: false, text: at(MT.tooLoud(lvl)), why: MT.whyLevel(lvl), aim: band }, 0, 'level-loud', []);
   else if (m < lo) add({ id: 'level', ok: false, text: at(MT.tooSoft(lvl)), why: MT.whyLevel(lvl), aim: band }, 0, 'level-soft', []);
   else add({ id: 'level', ok: true, text: MT.levelOk(lvl) }, 0, null, []);
+}
+
+/**
+ * Balance L7–L8: the shape of the leading line inside a voicing take. The leading notes (`accent`: the top note of each
+ * chord, or the hand that sings) under a written hairpin are graded run by run with the scale's own halves (`half`); the
+ * accompanying notes never hide or lend a shape. No hairpin on the leading notes: nothing to grade.
+ */
+function leadShapeOf(drill: Drill, per: NoteResult[], span: number, add: Adder): TouchReport['shape'] {
+  const out: { dir: 1 | -1; r: HalfResult }[] = [];
+  for (const h of handsOf(drill)) {
+    const runs: { key: string; dir: 1 | -1; os: On[] }[] = [];
+    drill.notes
+      .map((n, i) => ({ n, i }))
+      .filter((x) => x.n.hand === h && x.n.accent)
+      .sort((a, b) => a.n.beat - b.n.beat)
+      .forEach(({ n, i }) => {
+        const key = n.hair ? `${n.hair}|${n.hairSeg ?? 0}` : '';
+        const p = per[i]?.played;
+        const o: On = { beat: n.beat, idx: [i], pitch: n.pitch, vel: p ? p.vel : null, on: p ? p.on : null, dev: per[i]?.dev ?? null };
+        const last = runs[runs.length - 1];
+        if (last && last.key === key) last.os.push(o);
+        // (a hairpin that turns starts its second half on the turning note, as the scale's halves do)
+        else runs.push({ key, dir: n.hair === 'dim' ? -1 : 1, os: key && last?.key ? [last.os[last.os.length - 1], o] : [o] });
+      });
+    for (const r of runs) if (r.key && r.os.length >= 4) out.push({ dir: r.dir, r: half(r.os, 0, r.os.length - 1, r.dir, span, 0, null) });
+  }
+  if (!out.length) return undefined;
+  // one line per direction: the worst run of each
+  const worst = (d: 1 | -1) => out.filter((x) => x.dir === d).reduce<HalfResult | null>((a, x) => (!a || x.r.sev > a.sev ? x.r : a), null);
+  const up = worst(1);
+  const down = worst(-1);
+  for (const r of [up, down]) if (r) add(r.line, r.sev, r.tag, r.mark ? [r.mark] : []);
+  return { up: up?.fit ?? null, down: down?.fit ?? null, peakOff: 0, jump: 0 };
+}
+/** Balance L8: the hand with no leading note, its level written (`dynMark` on every note), held at that level (E4). */
+function softHandOf(drill: Drill, per: NoteResult[], cal: DrillCalibration | undefined, span: number, add: Adder): void {
+  for (const h of handsOf(drill)) {
+    const idx = drill.notes.map((n, i) => ({ n, i })).filter((x) => x.n.hand === h);
+    const lvl = idx[0]?.n.dynMark;
+    if (!lvl || idx.some((x) => x.n.accent || x.n.dynMark !== lvl)) continue;
+    evenLevel(idx.filter((x) => per[x.i]?.played).map((x) => per[x.i].played!.vel), lvl, cal, span, add, h);
+  }
 }
 
 // ───────────────────────────── G3: notes and positions ─────────────────────────────
@@ -1193,6 +1250,11 @@ export function analyzeTouch(drill: Drill, bpm: number, per: NoteResult[], cal: 
     if (g.dynamics === 'terraced' || (dynMarks && drill.notes.some((n) => n.dynMark))) zonesOf(drill, g.dynamics === 'terraced' ? per : perM, cal, g.dynamics === 'terraced' ? span : spanM, add, g.dynamics !== 'terraced');
     if (dynMarks && drill.notes.some((n) => n.hair)) hairpinsOf(drill, perM, spanM, add);
     if (g.dynamics?.startsWith('even-')) levelOf(drill, per, cal, span, add);
+    if (g.dynamics === 'voicing') {
+      const s = leadShapeOf(drill, per, span, add);
+      if (s) report.shape = s;
+      softHandOf(drill, per, cal, span, add);
+    }
     report.fingers = fingersOf(drill, per, span, add);
     // second round: accents in place (G9), sudden marks (G12), the model take (G14), melody over accompaniment
     // (a variation take's accents are its `accent` axis, graded once by axisGrade.ts)

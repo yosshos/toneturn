@@ -68,6 +68,25 @@ export function demoVelocity(d: Pick<Drill, 'notes' | 'goal' | 'spec'>): (n: Exp
   // without a goal a musical default — the phrase rising to its highest note and settling after it, the bar's downbeat
   // leaning a little, the left hand under the right.
   const marked = d.notes.some((n) => n.dynMark);
+  if (g === 'voicing' && d.notes.some((n) => n.accent && n.hair)) {
+    // balance L7–L8: the leading line swells through its hairpin (it holds its last level where none is written), the other
+    // notes of its hand stay under it, a hand that only accompanies keeps its own written level
+    const share = hairShares(d.notes);
+    const lead = d.notes.filter((n) => n.accent).slice().sort((a, b) => a.beat - b.beat);
+    const at = new Map<ExpNote, number>();
+    let v = 0.46;
+    for (const n of lead) {
+      const s = share.get(n);
+      if (n.hair && s !== undefined) v = 0.46 + HAIR_SWING * (n.hair === 'cresc' ? s : 1 - s);
+      at.set(n, v);
+    }
+    const leads = new Set(lead.map((n) => n.hand));
+    const under = (n: ExpNote): number => {
+      const l = lead.reduce<ExpNote | null>((a, x) => (x.hand === n.hand && x.beat <= n.beat + 1e-6 ? x : a), null);
+      return Math.max(0.24, (l ? at.get(l)! : 0.46) - 0.24);
+    };
+    return (n) => at.get(n) ?? (leads.has(n.hand) ? under(n) : n.dynMark ? MARK_VEL[n.dynMark] : under({ ...n, hand: lead[0].hand }));
+  }
   if (marked) {
     // a written hairpin (a piece's, an expression combination's) swells across its run: a crescendo from its mark up about
     // two levels, a diminuendo down to its mark (or from a loud mark down)

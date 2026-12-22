@@ -56,6 +56,9 @@ export const KEYS_PLACEMENT: Record<string, number> = {
   'k-ear-28': 1220, 'k-ear-29': 1222, 'k-rhythm-26': 1224, 'k-rhythm-27': 1226,
   // By ear · melodic, classical (content/earExcerpts.ts): one step at the end of each of Levels 4, 5, 7 and 8's bands (T4 1150-1239, T5 1240-1329, T7 1420-1509, T8 1510 up)
   'k-ear-30': 1232, 'k-ear-31': 1322, 'k-ear-32': 1502, 'k-ear-33': 1560,
+  // Touch · balance L5–L8 and dynamics L8 (owner 2026-12-22): at the end of each level's band
+  'control-35': 1324, 'control-36': 1326, 'control-37': 1412, 'control-38': 1414, 'control-39': 1504, 'control-40': 1506,
+  'control-24': 1562, 'control-42': 1564, 'control-25': 1566, 'control-41': 1568,
   // Classical harmony gaps (owner 2026-12-19, cadences-17…28): the index would rate the new steps 1890-1900, outside their
   // content tier's band (T6 1330-1419, T7 1420-1509); each sits at the end of its band, in the order of the ladder (topLadder).
   // Level 8's cadences-23…28 are rated in the Level 8 band by the index.

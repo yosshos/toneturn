@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.261.0',
+    date: '2026-12-22',
+    en: ['On a computer or tablet the music is 1.5 to 2 times larger, with clear fingering', 'The level you get in the level test now decides what you are offered, and is shown as placed by the test', 'Practice by key opens in about two seconds instead of half a minute', 'No more voice question when you practice at an instrument'],
+    he: ['במחשב ובטאבלט התווים גדולים פי אחד וחצי עד שניים, עם אצבועים ברורים', 'הרמה ממבחן הרמה קובעת עכשיו מה מוצע לכם, ומוצגת כרמה שנקבעה במבחן', 'תרגול לפי סולם נפתח בכשתי שניות במקום חצי דקה', 'אין יותר שאלה על תשובות בקול כשמתרגלים מול כלי'],
+  },
+  {
     version: '0.260.1',
     date: '2026-12-22',
     en: ['Sight reading in minor keys: the right key signature, and music that is really in that key'],
