@@ -572,7 +572,8 @@ export function nextProbe(st0: TestState, ctx: TestCtx): Step {
     const mv = nextMove(run.game);
     if (mv.kind === 'stop') {
       const how: ResultHow = mv.placed < 0 ? 'just' : mv.seedStop ? 'seed' : 'own';
-      const capBy = mv.capped ? prereqUnits(ctx.units, ctx.edges, key) : [];
+      // capped: what it builds on (its prerequisites); a prerequisite asked first (§2.2, preTop) is bounded by its dependents
+      const capBy = !mv.capped ? [] : st.preTop[key] !== undefined ? st.queue.filter((k2) => k2 !== key && prereqUnits(ctx.units, probeEdges(unitMap(ctx).get(k2)!, ctx.edges), k2).includes(key)) : prereqUnits(ctx.units, ctx.edges, key);
       const r: UnitResult = { level: mv.placed < 0 ? null : u.levels[mv.placed], how, ...(mv.capped ? { capped: true as const } : {}), ...(capBy.length ? { with: capBy } : {}), ...(run.game.borderline ? { borderline: true as const } : {}), ...(st.preTop[key] !== undefined ? { pre: true as const } : {}) };
       st = { ...st, units: { ...st.units, [key]: { ...run, result: r } } };
       const ag = how === 'just' ? { st, move: null } : applyAgreement(st, ctx, u);

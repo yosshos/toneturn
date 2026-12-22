@@ -5291,6 +5291,8 @@ const LT_TX = {
     fromOther: 'from your other takes',
     ownTake: 'from your other takes + its own take',
     capped: (a: string) => `capped by ${a}`,
+    preCap: (a: string) => `tested up to what ${a} needs`,
+    lgPreCap: 'Tested only as high as the next topic needs. Its own test goes higher.',
     after: (a: string) => `comes after ${a}`,
     afterPre: 'comes after what it builds on',
     notMeasured: 'measured in practice',
@@ -5365,6 +5367,8 @@ const LT_TX = {
     fromOther: 'מהנגינה שלך עד עכשיו',
     ownTake: 'מהנגינה שלך ועוד ניסיון משלו',
     capped: (a: string) => `מוגבל בגלל ${a}`,
+    preCap: (a: string) => `נבדק עד הנדרש ל־${a}`,
+    lgPreCap: 'נבדק רק עד מה שהנושא הבא צריך. מבחן משלו בודק גבוה יותר.',
     after: (a: string) => `אחרי ${a}`,
     afterPre: 'אחרי מה שהוא בנוי עליו',
     notMeasured: 'נמדד בתרגול',
@@ -5986,9 +5990,10 @@ function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, compl
       } else if (u.how === 'dedicated') {
         extra = <small className="w">{tx.ownTake}</small>;
         rowMarks.add('ownTake');
-      } else if (u.capped) {
-        extra = <small className="w">{tx.capped(u.with?.[0] ? nameOf(u.with[0]) : '…')}</small>;
-        rowMarks.add('capped');
+      } else if (u.capped && u.with?.[0]) {
+        // a prerequisite asked first (§2.2) is bounded by what its dependent needs; any other cap names what it builds on
+        extra = <small className="w">{u.pre ? tx.preCap(nameOf(u.with[0])) : tx.capped(nameOf(u.with[0]))}</small>;
+        rowMarks.add(u.pre ? 'preCap' : 'capped');
       } else {
         rowMarks.add('placed');
         plain = true;
@@ -6038,6 +6043,7 @@ function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, compl
     ['passive', <small className="w">{tx.fromOther}</small>, tx.lgFromOther],
     ['ownTake', <small className="w">{tx.ownTake}</small>, tx.lgOwnTake],
     ['capped', <small className="w">{tx.capped('…')}</small>, tx.lgCapped],
+    ['preCap', <small className="w">{tx.preCap('…')}</small>, tx.lgPreCap],
     ['after', <span className="lt2-stag">{tx.after('…')}</span>, tx.lgAfter],
     ['start', <span className="lt2-stag">{tx.areaStart}</span>, tx.lgStart],
     ['practice', <span className="lt2-stag">{tx.notMeasured}</span>, tx.lgPractice],
@@ -6058,8 +6064,8 @@ function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, compl
             const b0 = before[a.area] ?? null;
             return (
               <b key={a.area} data-lt-change={a.area}>
-                <AreaName course={course} area={a.area} />{' '}
-                {a.t === null ? tx.areaStartLine : b0 === a.t ? tx.stays(a.t) : b0 === null ? `: ${tx.lvl(a.t)}` : `: ${tx.change(b0, a.t)}`}
+                <AreaName course={course} area={a.area} />
+                {a.t === null ? ` ${tx.areaStartLine}` : b0 === a.t ? ` ${tx.stays(a.t)}` : b0 === null ? `: ${tx.lvl(a.t)}` : `: ${tx.change(b0, a.t)}`}
               </b>
             );
           })
