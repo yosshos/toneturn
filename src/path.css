@@ -2297,7 +2297,8 @@ html[data-taking] .pc-practice.pc-fit > .pc-task:has(.own-reset) .pc-top-tempo s
    then the music drawn smaller): the take's block has ONE height, before, during and after a take. Its waiting rows stand beside
    Play in the width there is — the count-in at the start; how to start (or a notice in its place) and the input at the end */
 @media (min-width: 1024px) {
-  html[data-taking] .pc-practice.pc-fit > .pc-take { height: var(--pc-take-h, 96px); overflow: visible; }
+  html[data-taking] .pc-practice.pc-fit, html[data-taking] .coach-run { --take-slack: 0; }
+  html[data-taking] .pc-practice.pc-fit > .pc-take { height: 96px; overflow: visible; }
   html[data-taking] .pc-practice.pc-fit > .pc-take > .drill-take { position: relative; box-sizing: border-box; height: 100%; margin: 0; align-content: center; }
   html[data-taking] .pc-practice.pc-fit > .pc-take > .drill-take[data-take-phase='ready'] { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 0 var(--space-8); align-items: center; }
   html[data-taking] .pc-practice.pc-fit > .pc-take > .drill-take[data-take-phase='ready'] > * { grid-column: 3; min-width: 0; margin: 0; text-align: start; }

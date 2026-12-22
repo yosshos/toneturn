@@ -91,6 +91,9 @@ export function usePageRoom(box: { current: HTMLElement | null }, on: boolean, l
       const free = pageRoom(el) - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0) - 2;
       const h = free < ONE_SCREEN ? Math.max(120, free, least * innerHeight) : free;
       const taking = document.documentElement.hasAttribute('data-taking');
+      // (a take block of one fixed height leaves none: path.css --take-slack)
+      const own = parseFloat(cs.getPropertyValue('--take-slack'));
+      const slack = Number.isFinite(own) ? own : TAKE_SLACK;
       if (!(w > 0)) return;
       const anew = fresh;
       fresh = false;
@@ -98,7 +101,7 @@ export function usePageRoom(box: { current: HTMLElement | null }, on: boolean, l
         const held = r && !anew && r.taking === taking && Math.abs(r.w - w) < 2;
         // (coordinator 2026-12-22: one size before, during and after a take of a passage — while the frame is held the room never
         // grows with a row that steps aside between two takes, so nothing is drawn again; it only gives way to one that must fit)
-        if (taking) return held && r.vh === innerHeight && h >= r.h - 1 ? r : { w, h: h - TAKE_SLACK, taking, vh: innerHeight };
+        if (taking) return held && r.vh === innerHeight && h >= r.h - 1 ? r : { w, h: h - slack, taking, vh: innerHeight };
         return held && Math.abs(r.h - h) < 2 ? r : { w, h, taking };
       });
     };
