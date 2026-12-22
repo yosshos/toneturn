@@ -6,6 +6,7 @@ import { missBpm } from '../src/engine/tempo/step';
 import { customToDrill, patternFromPlayed, validateCustom } from '../src/engine/drills/custom';
 import type { CustomDrill, Drill, DrillSpec, ExpNote, PlayedNote, TakeMetrics } from '../src/engine/drills/types';
 import { DEFAULT_DRILL_SETTINGS } from '../src/engine/drills/types';
+import { askedVel } from './askedVel';
 
 const VEL: Record<string, number> = {
   'even-pp': 32,
@@ -168,7 +169,8 @@ describe('drills: generate', () => {
             vel = d.goal.dynamics === 'cresc' ? (n) => 30 + sh(n) : (n) => 120 - sh(n);
           }
           // MEASUREMENT-AUDIT E3b: each note at the centre of its written level's band
-          if (d.goal.dynamics === 'terraced') vel = (n) => (n.dynMark === 'f' ? 98 : 49);
+          // (and Touch · balance L7–L8: the leading line through its hairpin, the other hand at its level)
+          vel ??= askedVel(d);
           const m = analyzeTake(d, d.startBpm, perfect(d, d.startBpm, { vel }));
           expect({ id: d.itemId, v: m.verdict, why: m.why.en }).toEqual({
             id: d.itemId,

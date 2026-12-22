@@ -160,6 +160,17 @@ export const TIER_OVERRIDE: Readonly<Record<string, Ov>> = Object.fromEntries<Ov
     ['control-28', 1, 'SPEC-PIANO-DEPTH B3.3 (balance@1)', 'a five-finger figure loud over held notes (Trinity: tone and balance from the first grade)'],
     ['control-29', 2, 'SPEC-PIANO-DEPTH B3.3 (balance@2)', 'the same over a moving left hand in quarters'],
     ['control-30', 3, 'SPEC-PIANO-DEPTH B3.3 (left hand louder, L3)', 'the left hand leads over a held right-hand note (Trinity G3 left-hand melody)'],
+    // Owner 2026-12-22, Touch above Level 4 (SPEC-LEVELS-BY-COMBINATION §4.1 / §4.3; the verified sources in its §4.3a)
+    ['control-35', 5, 'LBC §4.3 (balance@5)', 'a melody over an Alberti bass in 16ths, then two sonata openings: Trinity G5 exercise group 1, tone, balance and voicing (syllabus from 2023)'],
+    ['control-36', 5, 'LBC §4.3 (balance@5, jazz)', 'a swung line over quiet rootless voicings: comping chords sit a little under the line (Galper, Comping, Aebersold)'],
+    ['control-37', 6, 'LBC §4.3 (balance@6)', 'the top note inside one hand of chords: Trinity G6 tone, balance and voicing; phrases of Chopin Op. 28 No. 20 and Schubert D. 935 No. 2'],
+    ['control-38', 6, 'LBC §4.3 (balance@6, jazz)', 'block chords and ii-V-I voicings with the melody as the top note of the right hand (Galper: a voicing harmonizes its top note)'],
+    ['control-39', 7, 'LBC §4.3 (balance@7)', 'the same with a crescendo and a diminuendo: Trinity G7 tone, balance and voicing, and the G7 scales with cresc. / dim.'],
+    ['control-40', 7, 'LBC §4.3 (balance@7, jazz)', 'locked hands (Buckner, Shearing), the top voice growing and falling; the shape as in Trinity G7'],
+    ['control-25', 8, 'LBC §4.3 (balance@8)', 'one hand shaped, the other at p: Trinity G8 sight-reading, different dynamics for RH and LH'],
+    ['control-41', 8, 'LBC §4.3 (balance@8, jazz)', 'a swung line over a walking bass at p: the same Trinity G8 demand on the solo-piano texture of Dave McKenna'],
+    ['control-24', 8, 'LBC §4.1 (dynamics@8)', 'ff up and pp down a four-octave scale: Trinity G8 sight-reading, ff and pp; G8 scales at a quarter of 140 in 8ths'],
+    ['control-42', 8, 'LBC §4.1 (dynamics@8, jazz)', 'the same two extremes on the bebop dominant scale'],
     // AUDIT-PIANO-READY S4 (the known-empty cells a tester at Level 1-4 meets first), SPEC-PIANO-DEPTH B2.2 / AUDIT-BY-EAR §4.4 /
     // SPEC-TIME-DEPTH §3.3; the grade sources are the verified entries of those specs (CALIBRATION-PIANO-GRADES, LBC §1)
     ['control-31', 1, 'AUDIT-PIANO-READY S4 (articulation@1)', 'legato and staccato over one octave, each hand: ABRSM G1 / Trinity G1 one-octave scales, ABRSM G1 sight-reading legato and staccato (B2.2 L1)'],

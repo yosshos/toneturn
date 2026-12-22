@@ -43,7 +43,6 @@ export function stepsOfSub(sub: PianoSubId, level?: number): string[] {
     .map((s) => s.id);
 }
 
-const GAP = 'content gap, PIANO-SUBAREAS §5';
 const STD = 'one tune = one item, its pass the tune chip (SPEC-STANDARDS-LIBRARY §14.2, engine/tunes/): no drill steps by design';
 /** Gating cells (first level ≤ L ≤ 8, in a jazz or a classical focus) that hold no drill step, with the reason. The
  *  CALIBRATION §8.4's emptied cells are all refilled. Harmony@1 is not empty here (`k-first-10` block chords count in
@@ -51,14 +50,10 @@ const STD = 'one tune = one item, its pass the tune chip (SPEC-STANDARDS-LIBRARY
  *  at Levels 1–4 meets first (articulation@1–3: control-31 / -32 / -22 / -33 / -23 / -34; melodic@3: k-ear-24 / -25;
  *  harmonic@3–4: k-ear-26…29; pulse@4: k-rhythm-26 / -27). SPEC-PRACTICE-BY-SUBAREA §10 B10 filled 9 cells
  *  (arpeggios@1–2, articulation@0 / 4 / 7 / 8, dynamics@0 / 1 / 7: arpeggios-22 / -23, control-17…21, advanced-12 / -13) and the transposition ladder
- *  (transpose@1–3, @5–8: k-ear-17…23, AUDIT-BY-EAR §4.4);
+ *  (transpose@1–3, @5–8: k-ear-17…23, AUDIT-BY-EAR §4.4). Owner 2026-12-22: balance@5–8 (control-35…41, -25) and dynamics@8
+ *  (control-24, -42), the cells that had stopped the Touch area at Level 4;
  *  the spec's §10 "awaiting verified content" list names the source that would settle each cell left here. */
 export const KNOWN_EMPTY: Readonly<Record<string, string>> = {
-  'dynamics@8': GAP,
-  'balance@5': GAP,
-  'balance@6': GAP,
-  'balance@7': GAP,
-  'balance@8': GAP,
   'pedal@8': 'SPEC-PEDAL §5.4 library check (2026-12-15): 12 public-domain L8 pieces carry engraved pedal, all qa unchecked; a piece-section step waits for the checked marks (P8.1)',
   'pieces@8': 'the k-classic drill set ends at L7; the library has L8 pieces (CLASSICAL-CATALOGUE)',
   'memory@8': 'a run mode of pieces: no drill steps by design (SPEC §6.2)',

@@ -303,6 +303,10 @@ export const TRACK_OF_LEVEL: Readonly<Record<string, TrackTag>> = Object.fromEnt
   ...each('k-ear', [10, 11, 13, 14, 15, 16], 'jazz'),
   // By ear · melodic from Level 4: the k-phrase lines are jazz, so the classical melodies are excerpts of library scores (content/earExcerpts.ts)
   ...each('k-ear', [30, 31, 32, 33], 'classical'),
+  // Touch · balance and dynamics from L5 (owner 2026-12-22): one classical and one jazz form a level; the scale with one hand
+  // shaped (control-25) and the ff / pp scale (control-24) belong to both tracks (the family's `shared`)
+  ...each('control', [35, 37, 39], 'classical'),
+  ...each('control', [36, 38, 40, 41, 42], 'jazz'),
   // Sight-reading from L4 is V: score reading is shared, the lead sheet is jazz
   ...each('k-read', [14], 'jazz'),
   // Solo · left hand is V: the Alberti bass is classical, and so is the classical left hand over the cadences (bass
