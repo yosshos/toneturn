@@ -15,7 +15,7 @@
 
 import { countNoun } from '../engine/plural';
 import { useRef, useState } from 'react';
-import { Button, Pill, Row, Rows, Sheet, TF_KEEP } from './kit';
+import { Button, Pill, Row, Rows, Sheet } from './kit';
 import { FeedbackLine, RadioRow, Toggle } from './kit/exercise';
 import { LineIcon } from './LineIcon';
 import { RubatoTake } from './RubatoTake';
@@ -24,7 +24,7 @@ import { drillPiece } from '../engine/notation/drillPiece';
 import { QUICK_CHECK_TAKES, type LickState } from '../engine/known';
 import type { DrillCalibration, PlayedNote, TakeMetrics } from '../engine/drills/types';
 import type { NoteMark } from '../engine/noteMarks';
-import { RULE_CARDS } from '../engine/ruleCards';
+import { cardNeed, RULE_CARDS } from '../engine/ruleCards';
 import { CONSTRAINT_LEGEND, constraintName } from '../engine/improv/stageMeasure';
 import { StageConstraintEntry } from './StageConstraintChips';
 import { closedRules, conFits, conById, pickableRules, stageConstraint, type ConId, type PickOpts } from '../engine/drills/variationAxes';
@@ -49,14 +49,9 @@ export interface RulePick {
 }
 
 export const RULE_TX = {
-  rule: { en: 'The rule (counts toward your level)', he: 'הכלל (נספר לרמה)' },
   ruleShort: { en: 'The rule', he: 'הכלל' },
   extra: CONSTRAINT_LEGEND,
   how: { en: 'What the rules mean', he: 'מה הכללים אומרים' },
-  howHide: { en: 'Hide', he: 'להסתיר' },
-  rotate: { en: 'The extra rules rotate every take: the ones you used least and missed most come first, never the same set twice in a row.', he: 'הכללים הנוספים מתחלפים בכל טייק: קודם אלה שהכי פחות תרגלתם והחטאתם, ואף פעם לא אותה קבוצה פעמיים ברצף.' },
-  none: { en: 'None this take.', he: 'אין בטייק הזה.' },
-  choose: { en: 'Choose', he: 'לבחור' },
   pickTitle: { en: 'Extra rules for this take', he: 'כללים נוספים לטייק הזה' },
   lh: { en: 'Left hand', he: 'יד שמאל' },
   auto: { en: 'Chosen for you', he: 'נבחרים בשבילכם' },
@@ -459,49 +454,70 @@ function RulePicker({ d, lang, pick, licks, libUpTo, opts, onPick, onClose, onTe
   );
 }
 
-/** The brief's two groups: the rule that counts, this take's extra rules with the picker (fixed while a take runs). */
-export function StageRulesBrief({ d, lang, pick, onPick, licks, libUpTo = null, fixed, opts, start, onTest, learn }: { d: Drill; lang: Lang; pick: RulePick | null; onPick: (p: RulePick | null) => void; licks: readonly LickOpt[]; /** A.3: the known vocabulary level the library part of the lick list shows up to (null: none known). */ libUpTo?: number | null; fixed?: boolean; opts: PickOpts; /** Dev galleries only: the first state (the how lines, an example, the picker open). */ start?: { how?: boolean; ex?: string; picker?: boolean; learn?: string; takes?: TakeMetrics[] }; /** A.4: the improvisation level test (the jazz track only; absent: the closed group names the level only). */ onTest?: () => void; /** A.3: the quick learn of a lick. */ learn?: LickLearn }) {
-  const [open, setOpen] = useState(!!start?.picker);
-  // each rule's how line: open on a wide screen; folded on a phone, so the take still fits one screen
-  const [how, setHow] = useState(() => start?.how ?? (typeof matchMedia !== 'undefined' && matchMedia('(min-width: 1024px)').matches));
-  const [exCard, setExCard] = useState<string | null>(start?.ex ?? null);
+/** Dev galleries only: the picker's first state. */
+interface RulesStart {
+  picker?: boolean;
+  learn?: string;
+  takes?: TakeMetrics[];
+}
+/** What the take's rules mean, behind one small button of the take screen (ImproTake "To pass"): each rule in its own words
+ *  with its share and its example, the left hand's step and why, the extra rules (never graded). */
+export function StageRulesHelp({ d, lang }: { d: Drill; lang: Lang }) {
+  const [open, setOpen] = useState(false);
+  const [exCard, setExCard] = useState<string | null>(null);
+  const g = d.goal.stage;
+  if (!g) return null;
   const takeKey = d.tonic?.key ?? Number(d.spec.key ?? 0);
   const exBtn = (card: string | undefined) =>
-    how && card && ruleExample(card, takeKey) ? (
+    card && ruleExample(card, takeKey) ? (
       <Button size="sm" variant="ghost" onClick={() => setExCard((x) => (x === card ? null : card))} aria-pressed={exCard === card} data-rule-example-open={card}>
         {RULE_TX.example[lang]}
       </Button>
     ) : undefined;
-  const g = d.goal.stage;
-  if (!g) return null;
-  const rules = countingRules(d);
-  const lickName = pick?.lick ? licks.find((l) => l.id === pick.lick)?.name[lang] : undefined;
+  const need = (card: string | undefined) => (card ? <Pill>{lang === 'he' ? <>לפחות <bdi dir="ltr">{Math.round(cardNeed(card, d.goal.improv?.pass) * 100)}%</bdi></> : `${Math.round(cardNeed(card, d.goal.improv?.pass) * 100)}% or more`}</Pill> : null);
   return (
-    <div className={TF_KEEP} data-stage-rules={rules.length}>
-      {rules.length > 0 && (
-        <div className="round-rules">
-          <small className="round-rules-label">{RULE_TX.rule[lang]}</small>
-          <Rows label={RULE_TX.rule[lang]}>
-            {rules.map((r) => (
-              <Row key={r.en} name={r[lang]} hint={how ? r.how?.[lang] : undefined} end={exBtn(r.card)} data-rule-row="1" />
-            ))}
-          </Rows>
-        </div>
+    <>
+      <Button size="sm" variant="ghost" onClick={() => setOpen(true)} data-rule-help="1">
+        {RULE_TX.how[lang]}
+      </Button>
+      {open && (
+        <Sheet title={RULE_TX.how[lang]} onClose={() => setOpen(false)} lang={lang} data-rule-help-sheet="1" actions={<Button variant="primary" block onClick={() => setOpen(false)}>{RULE_TX.done[lang]}</Button>}>
+          <div className="round-rules">
+            <Rows label={RULE_TX.how[lang]}>
+              {countingRules(d).map((r) => (
+                <Row
+                  key={r.en}
+                  name={r[lang]}
+                  hint={r.how?.[lang]}
+                  end={
+                    <>
+                      {need(r.card)}
+                      {exBtn(r.card)}
+                    </>
+                  }
+                  data-rule-row="1"
+                />
+              ))}
+            </Rows>
+          </div>
+          {g.lh && <LhBriefLine lh={g.lh} lang={lang} />}
+          <StageConstraintEntry g={g} lang={lang} end={(card) => exBtn(card)} />
+          {exCard && <RuleExamplePanel card={exCard} takeKey={takeKey} lang={lang} />}
+        </Sheet>
       )}
-      {g.lh && !fixed && <LhBriefLine lh={g.lh} lang={lang} />}
-      <StageConstraintEntry g={g} lang={lang} none={RULE_TX.none[lang]} lick={lickName} how={how} end={(card) => exBtn(card)} />
-      {how && exCard && <RuleExamplePanel card={exCard} takeKey={takeKey} lang={lang} />}
-      {!fixed && (
-        <div className="round-rules rule-pick-line">
-          <Button size="sm" variant="tonal" onClick={() => setOpen(true)} data-rule-pick="1">
-            {RULE_TX.choose[lang]}
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => setHow((x) => !x)} aria-expanded={how} data-rule-how="1">
-            {how ? RULE_TX.howHide[lang] : RULE_TX.how[lang]}
-          </Button>
-        </div>
-      )}
-      {how && !pick && <small className="round-rules-label" data-rule-rotate="1">{RULE_TX.rotate[lang]}</small>}
+    </>
+  );
+}
+
+/** Practice only: the extra rules of the next take, chosen in the picker (fixed while a take runs). */
+export function RulePickButton({ d, lang, pick, onPick, licks, libUpTo = null, opts, start, onTest, learn }: { d: Drill; lang: Lang; pick: RulePick | null; onPick: (p: RulePick | null) => void; licks: readonly LickOpt[]; /** A.3: the known vocabulary level the library part of the lick list shows up to (null: none known). */ libUpTo?: number | null; opts: PickOpts; /** Dev galleries only: the picker open. */ start?: RulesStart; /** The improvisation level test (the jazz track). */ onTest?: () => void; /** The quick learn of a library lick. */ learn?: LickLearn }) {
+  const [open, setOpen] = useState(!!start?.picker);
+  if (!d.goal.stage) return null;
+  return (
+    <div className="rule-pick-line">
+      <Button size="sm" variant="ghost" onClick={() => setOpen(true)} data-rule-pick="1">
+        {RULE_TX.pickTitle[lang]}
+      </Button>
       {open && <RulePicker d={d} lang={lang} pick={pick} licks={licks} libUpTo={libUpTo} opts={opts} onPick={onPick} onClose={() => setOpen(false)} onTest={onTest} learn={learn} start={start} />}
     </div>
   );

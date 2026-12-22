@@ -312,6 +312,7 @@ function StaffScore({
   cue = false,
   chordRow = false,
   overlay,
+  noRest,
   devs,
   liveDevs,
   win = 40,
@@ -352,6 +353,8 @@ function StaffScore({
    * approach arcs, a voicing's tick — placed on the drawn heads and bars. SVG in the drawing's own units, over the notes.
    */
   overlay?: (o: ScoreOverlayCtx) => import('react').ReactNode;
+  /** Bars (by index) whose rests are not drawn: the host's overlay writes there (improvised bars: slashes). */
+  noRest?: ReadonlySet<number>;
   /** A one-line percussion staff (PercLook): a rhythm lesson's line. */
   perc?: PercLook;
   /** A label under a note's head, by Piece.notes index (a lesson's lookup names, a phrase's degrees): help, never graded. */
@@ -498,6 +501,7 @@ function StaffScore({
   const auto = useMemo(() => (barsPerLine === undefined ? systemsFor(layout.slice(from, last + 1), grand) : null), [barsPerLine, layout, from, last, grand]);
   const perLine = plan?.k ?? barsPerLine ?? auto?.perLine ?? 4;
   const units = plan ? Math.round(takeHeadUnits(perc ? 0 : piece.fifths) / plan.k + barU) : (unitsProp ?? auto?.units);
+  const noRestKey = noRest?.size ? [...noRest].join(',') : '';
   const markKey = marks ? [...marks.entries()].map(([k, v]) => `${k}${v}`).join(',') : '';
   // owner 2026-12-12: the performance marks this score shows, for the "Marks" legend by it (not on a sung staff)
   const perfKinds = useMemo(() => (sung ? [] : piecePerfKinds(piece, from, last)), [piece, from, last, !!sung]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -509,14 +513,14 @@ function StaffScore({
         const el = ref.current;
         if (cancelled || !el) return;
         el.innerHTML = '';
-        const geo = drawScore(VF, el, piece, bars, perLine, octaveClef, units, repeats ? from : null, { timeSig, grand, clef: staffClef, labels, perc, chordRow, room, ...(wideOn ? { tight: true, headroom: (overlay ? 12 : 0) + (room ? 10 : 0), labelU: smallFig ? LABEL_WIDE_U.small : LABEL_WIDE_U.big } : {}) });
+        const geo = drawScore(VF, el, piece, bars, perLine, octaveClef, units, repeats ? from : null, { timeSig, grand, clef: staffClef, labels, perc, chordRow, room, ...(noRest?.size ? { noRest } : {}), ...(wideOn ? { tight: true, headroom: (overlay ? 12 : 0) + (room ? 10 : 0), labelU: smallFig ? LABEL_WIDE_U.small : LABEL_WIDE_U.big } : {}) });
         if (wideOn) noteDrawn(perLine, geo.height / Math.max(1, Math.ceil(bars.length / perLine)), geo.minBar ?? 0);
         // a card's line: the box cropped to the drawn music as the line staff cropped it (staffBox: the plain box, grown to
         // hold a far ledger note), so the heads keep their size under the screen's height cap (no overlay reads this box)
         if (look === 'card') cropCard(el.querySelector('svg'), geo, grand);
         // a later run that draws clears the text fallback of an earlier failed one
         setFailed(false);
-        const sig = `${from}|${last}|${perLine}|${octaveClef}|${units ?? ''}|${repeats ?? ''}|${timeSig}|${grand}|${staffClef}|${look}|${labelKey}|${perc ? 1 : 0}|${chordRow ? 1 : 0}|${wideOn ? 1 : 0}|${smallFig ? 1 : 0}`;
+        const sig = `${from}|${last}|${perLine}|${octaveClef}|${units ?? ''}|${repeats ?? ''}|${timeSig}|${grand}|${staffClef}|${look}|${labelKey}|${perc ? 1 : 0}|${chordRow ? 1 : 0}|${wideOn ? 1 : 0}|${smallFig ? 1 : 0}|${noRestKey}`;
         const roomOnly = drawSig.current === sig && !!drawnRef.current && drawnRef.current.piece === piece;
         drawSig.current = sig;
         const d = { geo, piece, ...(roomOnly ? { roomOnly: true } : {}) };
@@ -537,7 +541,7 @@ function StaffScore({
     // Owner 2026-12-04 ("in the no-tempo stage the cursor lags behind what I play"): the marks used to be drawn into the
     // score, so every note played in wait mode (a new 'ok' mark) redrew the whole piece with VexFlow — the main thread
     // busy for each key, the next keys and the cursor waiting behind it. The marks are painted on the drawn notes now.
-  }, [piece, from, last, perLine, octaveClef, units, repeats, timeSig, grand, staffClef, look, labelKey, perc, chordRow, room, wideOn, smallFig]);
+  }, [piece, from, last, perLine, octaveClef, units, repeats, timeSig, grand, staffClef, look, labelKey, perc, chordRow, room, wideOn, smallFig, noRestKey]);
 
   // Owner 2026-12-04: the system being played and the WHOLE next one fit the box (both staves of a grand staff) — the
   // drawing a little narrower (smaller) where the box is too low for two systems at full width. The follow scroll puts
@@ -1675,7 +1679,7 @@ function scrollBox(box: HTMLElement, top: number, instant = false) {
   scrollAnim.set(box, requestAnimationFrame(step));
 }
 
-function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, octaveClef = false, units?: number, signsFrom: number | null = null, opts: { timeSig?: boolean; grand?: boolean; clef?: Clef2; labels?: ReadonlyMap<number, string>; perc?: PercLook; ottRoom?: OttRoom; /** Write `piece.chords` over the top staff (a lead sheet). */ chordRow?: boolean; /** Piece notes a played head is drawn beside (PlayedHeads): room on their right. */ room?: ReadonlySet<number>; /** A wide screen's take: the staves and the systems stand as far apart as the music drawn needs — no less (nothing of one touches the other), no more (the room goes to the size). `true` measures a first drawing. */ tight?: true | TightFit; /** Room over each system's ink for the overlay's own row (the lead sheet's bar numbers) and for a played head over it. */ headroom?: number; /** The labels' size under the heads (drawing units; absent: VexFlow's own). */ labelU?: number } = {}): ScoreGeometry {
+function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, octaveClef = false, units?: number, signsFrom: number | null = null, opts: { timeSig?: boolean; grand?: boolean; clef?: Clef2; labels?: ReadonlyMap<number, string>; perc?: PercLook; ottRoom?: OttRoom; /** Write `piece.chords` over the top staff (a lead sheet). */ chordRow?: boolean; /** Bars whose rests are not drawn (an improvised bar: the overlay writes slashes there). */ noRest?: ReadonlySet<number>; /** Piece notes a played head is drawn beside (PlayedHeads): room on their right. */ room?: ReadonlySet<number>; /** A wide screen's take: the staves and the systems stand as far apart as the music drawn needs — no less (nothing of one touches the other), no more (the room goes to the size). `true` measures a first drawing. */ tight?: true | TightFit; /** Room over each system's ink for the overlay's own row (the lead sheet's bar numbers) and for a played head over it. */ headroom?: number; /** The labels' size under the heads (drawing units; absent: VexFlow's own). */ labelU?: number } = {}): ScoreGeometry {
   const roomed = new Set<object>();
   // a wide take's finger numbers as drawn, and each hand's beams (clearLabels)
   const labelled: { ann: InstanceType<VF['Annotation']>; li: number; hand: 'R' | 'L' }[] = [];
@@ -1934,6 +1938,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
           // its own written name (a mode spelled one letter per degree: ExpNote.spell) keeps it
           const ek = (m: number) => vfKey(m - (e.ott ?? 0), e.refs.map((r) => pn[r]).find((n) => n?.midi === m && n.spell)?.spell);
           const sn = new VF.StaveNote({ keys: rest ? [restKey] : e.midis.map(ek), duration: `${vd.d}${rest ? 'r' : ''}`, clef, ...(stem || perc ? { stem_direction: stem || 1 } : {}) });
+          if (rest && opts.noRest?.has(b.index)) sn.setStyle({ fillStyle: 'transparent', strokeStyle: 'transparent' });
           if (vd.dots) VF.Dot.buildAndAttach([sn], { all: true });
           // a played head beside this one (PlayedHeads, sp × 2 to its right): the notes after it move over (roomFor)
           if (!rest && opts.room && e.refs.some((r) => opts.room!.has(r))) roomed.add(sn);

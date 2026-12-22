@@ -305,6 +305,8 @@ export interface KeyDot {
   kind: 'now' | 'next' | 'keep' | 'sound' | 'wrong';
   hand?: 'L' | 'R';
   finger?: number;
+  /** The note's name in the dot (an improvisation take's keys). */
+  text?: string;
 }
 
 /** How THE keyboard looks: 'pad' = tappable keys (the place surfaces, the games, the keyboard diagram); 'strip' = the
@@ -382,7 +384,7 @@ export function KeysPad({
       {aidLabel.get(m) && (look === 'scroll' ? <span>{aidLabel.get(m)}</span> : <span className="key-label">{aidLabel.get(m)}</span>)}
       {(dotsOf.get(m) ?? []).map((d, i) => (
         <span key={i} className={`kd-dot ${d.kind} ${d.hand === 'R' ? 'rh' : 'lh'}`} data-dot={d.kind}>
-          {d.finger && d.kind !== 'next' && d.kind !== 'wrong' ? d.finger : null}
+          {d.text ?? (d.finger && d.kind !== 'next' && d.kind !== 'wrong' ? d.finger : null)}
         </span>
       ))}
       {octaves && m % 12 === 0 && <span className="kd-oct" aria-hidden="true">{`C${m / 12 - 1}`}</span>}

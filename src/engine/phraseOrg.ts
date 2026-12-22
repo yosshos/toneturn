@@ -155,6 +155,11 @@ export function phraseOrg(notes: PNoteIn[], o: { totalBeats: number; meter: numb
  * a play bar (onsets up to 0.15 beat early count for the next bar). Counts bars.
  */
 export function playRestCheck(notes: PNoteIn[], o: { play: number; rest: number; meter: number; totalBeats: number }): { ok: number; total: number } {
+  const r = playRestBars(notes, o);
+  return { ok: r.total - r.empty.length - r.filled.length, total: r.total };
+}
+/** The same count by bar (from 1): the play bars left empty, and the rest bars played in. */
+export function playRestBars(notes: PNoteIn[], o: { play: number; rest: number; meter: number; totalBeats: number }): { empty: number[]; filled: number[]; total: number } {
   const m = o.meter || 4;
   const bars = Math.max(1, Math.ceil(o.totalBeats / m - 1e-6));
   const cycle = Math.max(1, o.play + o.rest);
@@ -164,16 +169,17 @@ export function playRestCheck(notes: PNoteIn[], o: { play: number; rest: number;
     const b = Math.floor((n.beat + 0.15) / m);
     if (b >= 0 && b < bars) onsets[b].push(n.beat - b * m);
   }
-  let ok = 0;
+  const empty: number[] = [];
+  const filled: number[] = [];
   for (let b = 0; b < bars; b++) {
     if (isPlay(b)) {
-      if (onsets[b].length > 0) ok++;
+      if (!onsets[b].length) empty.push(b + 1);
       continue;
     }
     const pickupOk = b + 1 < bars && isPlay(b + 1);
-    if (onsets[b].every((x) => pickupOk && x >= m - 0.5 - 1e-6)) ok++;
+    if (!onsets[b].every((x) => pickupOk && x >= m - 0.5 - 1e-6)) filled.push(b + 1);
   }
-  return { ok, total: bars };
+  return { empty, filled, total: bars };
 }
 
 /** The profile's line on the last improvised takes: the most common band (null under 3 takes). */

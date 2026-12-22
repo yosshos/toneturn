@@ -742,6 +742,7 @@ export function DrillTake({ line, drill: drillIn, bpm, lang, onDone, onBeat, dru
   const running = useRef(false);
   // An open brief (a new task kind) never auto-starts: the count-in waits for Ready (owner 2026-11-24).
   const briefOpen = !!brief?.open && !drill.untimed;
+  const ownTask = !!drill.goal.stage && !isGuitarDrill(drill);
   // SPEC-PLAYBACK-VISUAL §2.5 (owner 2026-12-06, "basic squares while a passage plays, not in step with its length"): the
   // pocket meter measures the player's own timing — while a preview of this item plays it is hidden (its place kept),
   // the staff's playhead, lit heads and progress line carry the preview
@@ -1356,8 +1357,9 @@ export function DrillTake({ line, drill: drillIn, bpm, lang, onDone, onBeat, dru
       {/* Input check: the microphone strip's MIDI link says what MIDI adds (it replaced the old MIDI hint line). */}
       {/* 2026-12-11 screenshot review: in a coach run (ctlSlot) the strip's own line says the take — the compact line here
           repeated it, cut short ("יד ימין, אוקטבה אחת. • יד ימין • אוקטבה…"): one message per screen */}
-      {brief && !ctlSlot && (phase !== 'ready' || !briefOpen || calNeeded) && <BriefLine brief={brief.brief} lang={lang} back={!!brief.compact} />}
-      {brief && phase === 'ready' && briefOpen && !askDrums && !calNeeded && <BriefCard brief={brief.brief} lang={lang} oneLine={!!brief.oneLine} bare={look.firstMeet} auto={autoLeft > 0 ? autoLeft : undefined} onPause={autoLeft > 0 ? pauseAuto : undefined} waitNote={!!brief.noAuto || autoPaused}>{ctlSlot ? null : theory.link}</BriefCard>}
+      {/* (an improvisation stage's screen says its own task: ui/ImproTake.tsx — the brief only for its Pause or a reason) */}
+      {brief && !ownTask && !ctlSlot && (phase !== 'ready' || !briefOpen || calNeeded) && <BriefLine brief={brief.brief} lang={lang} back={!!brief.compact} />}
+      {brief && phase === 'ready' && briefOpen && !askDrums && !calNeeded && (!ownTask || autoLeft > 0 || !!brief.brief.why || !!brief.brief.needs) && <BriefCard brief={brief.brief} lang={lang} oneLine={!!brief.oneLine} bare={look.firstMeet} auto={autoLeft > 0 ? autoLeft : undefined} onPause={autoLeft > 0 ? pauseAuto : undefined} waitNote={!!brief.noAuto || autoPaused}>{ctlSlot ? null : theory.link}</BriefCard>}
       {checkMode && phase !== 'ready' && <InputWatchdog lang={lang} mode={checkMode} arm={arm} />}
       {drumBlocked && (
         <p className="kit-warn" data-drum-needs-kit="1">
