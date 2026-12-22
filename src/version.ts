@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.260.0',
+    date: '2026-12-22',
+    en: ['Sight reading on two staves: the whole passage fits the look page; larger notes on a computer'],
+    he: ['קריאה מהדף בשתי ידיים: כל הקטע נכנס לדף ההצצה, ובמחשב התווים גדולים יותר'],
+  },
+  {
     version: '0.259.0',
     date: '2026-12-22',
     en: ['Sight reading: a full-page look with a countdown before you play', 'First time on a passage you can try the keys freely; start with the button or the pedal', 'Two new melody-by-ear lessons, and piece card fixes'],
