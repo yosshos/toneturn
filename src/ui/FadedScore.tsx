@@ -9,6 +9,7 @@ import type { Drill } from '../engine/drills/types';
 import type { Fade } from '../engine/presentation';
 import { MEMORY_PLAY, MEMORY_SHOWN, type MemoryFade } from '../engine/drills/taskBrief';
 import { Icon } from './icons';
+import { aidCostLine, type Measured } from '../engine/drills/takeAids';
 
 type Lang = 'he' | 'en';
 
@@ -79,11 +80,21 @@ function Bars({ drill, beat }: { drill: Drill; beat: number; lang: Lang }) {
   return <PhraseStrip drill={drill} beat={beat} />;
 }
 
-export function ShowNotesButton({ lang, onShow }: { lang: Lang; onShow: () => void }) {
+/** Show notes: THE one button of every view without the notation (owner 2026-12-22, drills/takeAids.ts), with the one
+ *  short line of what it costs the take said before the press (`cost`: what the take measures; null = free). */
+export function ShowNotesButton({ lang, onShow, cost = null }: { lang: Lang; onShow: () => void; cost?: Measured }) {
+  const line = aidCostLine(cost, 'show', lang);
   return (
-    <button type="button" className="btn small ghost fs-show" onClick={onShow} data-show-notes="1">
-      <Icon k="eye" size={16} /> {lang === 'he' ? 'להציג תווים' : 'Show notes'}
-    </button>
+    <>
+      <button type="button" className="btn small ghost fs-show" onClick={onShow} data-show-notes="1">
+        <Icon k="eye" size={16} /> {lang === 'he' ? 'להציג תווים' : 'Show notes'}
+      </button>
+      {line && (
+        <small className="aid-cost" data-aid-cost="show">
+          {line}
+        </small>
+      )}
+    </>
   );
 }
 
@@ -99,7 +110,7 @@ export function FadedScore({ drill, fade, shown, onShow, beat, lang, full, rhyth
       <div className="fs-rhythm" data-fade="rhythm">
         <p className="fs-mode">
           <FadeInstr fade="rhythm" title={drill.title} lang={lang} />
-          <ShowNotesButton lang={lang} onShow={onShow} />
+          <ShowNotesButton lang={lang} onShow={onShow} cost="memory" />
         </p>
         {rhythm}
       </div>
@@ -110,7 +121,7 @@ export function FadedScore({ drill, fade, shown, onShow, beat, lang, full, rhyth
         <FadeInstr fade="none" title={drill.title} lang={lang} />
       </p>
       <div className="fs-actions">
-        <ShowNotesButton lang={lang} onShow={onShow} />
+        <ShowNotesButton lang={lang} onShow={onShow} cost="memory" />
       </div>
       <Bars drill={drill} beat={beat} lang={lang} />
     </div>

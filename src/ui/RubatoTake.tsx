@@ -2,6 +2,7 @@
 // now-cue waits on the next note to play; the take ends by itself when every note is in (or on "Done"). Graded on the
 // notes only (rubato.ts analyzeFree).
 
+import { aidCostLine, type Measured } from '../engine/drills/takeAids';
 import { backingEvents, silentTake, withSource } from './DrillTake';
 import { e2eTakeArm, e2eTakeEnd, e2eTakePending } from './e2eTake';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -41,7 +42,7 @@ const TX = {
 /** Silence after the last note that ends a take once at least half the notes are in. */
 const QUIET_MS = 5000;
 
-export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false, hear = true, brief, help, briefAutoMs, hold = false, ctlSlot }: { /** The coach strip's own row: the take's control is drawn there (TakeButton). */ ctlSlot?: HTMLElement | null; /** Owner 2026-12-06 (Q41): an open brief in a flowing run opens the free take by itself after this long (a note sooner). */ briefAutoMs?: number; /** Toni is speaking the brief: the countdown waits. */ hold?: boolean; /** AUDIT-THEORY-HELP: the concept behind the take (undefined = the drill's level; null = none). */ help?: TheoryTarget | null; /** Owner 2026-11-24 (taskBrief.ts): open = a new task kind — the card, and the take waits for Ready; else the compact line. */ brief?: BriefProp; drill: Drill; lang: Lang; cal: DrillCalibration; onDone: (m: TakeMetrics, played: PlayedNote[]) => void; onBeat?: (beat: number) => void; autoStart?: boolean; /** The Listen button beside Play (off in a level test). */ hear?: boolean }) {
+export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false, hear = true, hearCost = null, onHear, brief, help, briefAutoMs, hold = false, ctlSlot }: { /** The coach strip's own row: the take's control is drawn there (TakeButton). */ ctlSlot?: HTMLElement | null; /** Owner 2026-12-06 (Q41): an open brief in a flowing run opens the free take by itself after this long (a note sooner). */ briefAutoMs?: number; /** Toni is speaking the brief: the countdown waits. */ hold?: boolean; /** AUDIT-THEORY-HELP: the concept behind the take (undefined = the drill's level; null = none). */ help?: TheoryTarget | null; /** Owner 2026-11-24 (taskBrief.ts): open = a new task kind — the card, and the take waits for Ready; else the compact line. */ brief?: BriefProp; drill: Drill; lang: Lang; cal: DrillCalibration; onDone: (m: TakeMetrics, played: PlayedNote[]) => void; onBeat?: (beat: number) => void; autoStart?: boolean; /** The Listen button beside Play. */ hear?: boolean; /** Owner 2026-12-22 (drills/takeAids.ts): what Listen costs this take — its one line, said before the press. */ hearCost?: Measured; /** Called when Listen starts. */ onHear?: () => void }) {
   onDone = useKeptTakes(drill, 0, onDone); // My recordings: free-time takes are kept too (no tempo)
   const tx = TX[lang];
   const [on, setOn] = useState(false);
@@ -332,10 +333,15 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
           <>
             {(side || !ctlSlot) && (
               <div className="take-start">
-                {!on && hear && <HearButton drill={drill} bpm={drill.startBpm} lang={L} onBeat={onBeat} />}
+                {!on && hear && <HearButton drill={drill} bpm={drill.startBpm} lang={L} onBeat={onBeat} {...(onHear ? { onPlay: onHear } : {})} />}
                 {theory.icon}
                 {!ctlSlot && btn}
               </div>
+            )}
+            {!on && hear && aidCostLine(hearCost, 'listen', L) && (
+              <p className="field-hint hear-note aid-cost" data-hear-note="1" data-aid-cost="listen" dir="auto">
+                {aidCostLine(hearCost, 'listen', L)}
+              </p>
             )}
             {ctlSlot && createPortal(btn, ctlSlot)}
           </>

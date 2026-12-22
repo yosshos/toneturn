@@ -10,6 +10,7 @@ import { LICKS, lickDrill, lickById } from '../src/engine/licks';
 import { vocabDrill } from '../src/engine/drills/lickRungs';
 import { EAR_BLIND_BONUS, EAR_REVEAL_CREDIT, drillEvents, drillXp, earRated } from '../src/engine/drills/events';
 import { byEarDrill } from '../src/engine/drills/channel';
+import { aidCostLine } from '../src/engine/drills/takeAids';
 import { modeHash, takeModeOf } from '../src/engine/drills/takeMode';
 import { DEFAULT_DRILL_SETTINGS, type Drill, type TakeMetrics } from '../src/engine/drills/types';
 import { DrillScore } from '../src/ui/Drills';
@@ -71,16 +72,16 @@ describe('the ear mode of a lick: hidden notes, a way to show them, on every ins
     expect(long, 'a long lick exists').toBeTruthy();
     expect(takeModeOf(byEarDrill(vocabDrill(long, 0, 'piano')), { items: {}, bpm: 80, hash: 1 })).toBe('ear');
   });
-  it('the card hides the notes and offers "Show the notes" (less credit), in English and Hebrew; the staff shows without it', () => {
+  it('the card hides the notes and offers the one Show notes button with its ear-cost line (owner 2026-12-22, takeAids.ts), in English and Hebrew; none without onReveal', () => {
     for (const inst of ['piano', 'guitar'] as const) {
       const d = byEarDrill(vocabDrill(lick, 0, inst));
       for (const lang of ['en', 'he'] as const) {
         const html = draw(d, lang, { onReveal: () => undefined });
         expect(html, `${inst} ${lang}`).toContain('data-mode-ear');
-        expect(html).toContain('data-ear-reveal');
-        expect(html).toContain(lang === 'he' ? 'להציג את התווים (פחות ניקוד)' : 'Show the notes (less credit)');
+        expect(html).toContain('data-show-notes');
+        expect(html).toContain(aidCostLine('ear', 'show', lang)!);
         expect(html).not.toMatch(/<svg[^>]*data-staff|class="staff/);
-        expect(draw(d, lang)).not.toContain('data-ear-reveal');
+        expect(draw(d, lang)).not.toContain('data-show-notes');
       }
     }
   });

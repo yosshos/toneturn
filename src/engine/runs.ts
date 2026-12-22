@@ -293,7 +293,7 @@ const MATERIAL_NAMES: Record<RunMaterial, { en: string; he: string }> = {
   minor: { en: 'minor scale', he: 'סולם מינור' },
   'maj-penta': { en: 'major pentatonic', he: 'פנטטוני מז׳ורי' },
   'min-penta': { en: 'minor pentatonic', he: 'פנטטוני מינורי' },
-  blues: { en: 'blues scale', he: 'סולם בלוז' },
+  blues: { en: 'minor blues scale', he: 'סולם בלוז מינורי' },
 };
 export const materialName = (m: RunMaterial, l: 'en' | 'he') => MATERIAL_NAMES[m][l];
 
