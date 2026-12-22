@@ -333,10 +333,28 @@ The ladder of AM §2.3 stands:
 | 2 | `rh-over` over a held accompaniment | 0 | ×1 / — | KNOWN_EMPTY `balance@2` |
 | 3 | `lh-over`; `top` voice of a chord louder | 0 | ×1 / — | Trinity G3 exercise (VAR §2.10 anchor); `top` [I] |
 | 4 | melody over an Alberti bass | 1 | ×1 / — | CAL §3.6 |
-| 5 | as L4 at the L5 material floor | 1 | ×0.92 / — | KNOWN_EMPTY `balance@5` |
-| 6 | voicing inside one hand (top of a right-hand chord over its inner notes) | 1 | ×0.83 / — | CAL §3.6 [I]; KNOWN_EMPTY `balance@6` |
-| 7 | as L6 with a `loud-shape` | 1 | ×0.81 / — | KNOWN_EMPTY `balance@7` |
+| 5 | as L4 at the L5 material floor | 1 | ×0.92 / — | Trinity G5 exercise group 1; built, §4.3a |
+| 6 | voicing inside one hand (top of a right-hand chord over its inner notes) | 1 | ×0.83 / — | CAL §3.6 [I]; Trinity G6 exercise group 1; built, §4.3a |
+| 7 | as L6 with a `loud-shape` | 1 | ×0.81 / — | Trinity G7 exercise group 1; built, §4.3a |
 | 8 | a different level per hand inside a shape | 2 | ×0.80 / — | T8-S different dynamics in each hand |
+
+#### 4.3a Built 2026-12-22 (owner): balance L5–L8 and dynamics L8, a classical and a jazz form per level
+
+Every step: the `control` family, all 12 keys, the existing voicing goal (balance) or terraced goal (dynamics), MIDI only. `KNOWN_EMPTY` loses balance@5–8 and dynamics@8.
+
+| Level | Classical | Jazz | Source |
+|---|---|---|---|
+| balance 5 | `control-35`: held melody notes over an Alberti bass in 16ths; the openings of Mozart K. 545 and Kuhlau Op. 20 No. 1 | `control-36`: a swung line over quiet rootless voicings | Trinity 2023, Grade 5 exercises, group 1 "tone, balance and voicing" [V-web]. Jazz: Hal Galper, *Comping* (Aebersold): the chords sit a little under the group's volume [V-web] |
+| balance 6 | `control-37`: the scale on top of 6/3 chords, each hand and together; phrases of Chopin Op. 28 No. 20 and Schubert D. 935 No. 2 | `control-38`: four-note blocks under the 6th-diminished scale; ii–V–I with the melody on top and the root in the left hand | Trinity Grade 6, same group [V-web]; M. Spanswick, *Voicing: 5 tips*: the top note of a chord firmer than the rest [V-web]. Jazz: Galper: a voicing harmonizes its top note [V-web]; **no jazz source found that asks for the top note louder: that part is the general piano rule [I]** |
+| balance 7 | `control-39`: the same with a crescendo up and a diminuendo down; Chopin's last phrase with his own crescendo | `control-40`: locked hands, the top voice growing and falling | Trinity Grade 7, same group, and T7-T (scales with cresc. / dim.) [V-web]. Jazz: the texture (Buckner, Shearing: melody on top, doubled an octave below) [V-web]; **the shape on it [I]** |
+| balance 8 | `control-25` (both tracks): a scale hands together, one hand growing and falling, the other at p | `control-41`: a swung line growing and falling over a walking bass at p | T8-S "different dynamics for RH and LH", p. 81 [V-web]. Jazz: the texture (left-hand walking bass under a line: Dave McKenna, T. G. Cleary, UVM) [V-web]; **no source found that says how loud the bass is: the demand is Trinity's [I]** |
+| dynamics 8 | `control-24` (both tracks): four octaves hands together, ff up, pp down, to ♩140 in 8ths | `control-42`: the same on the dominant (Mixolydian) and the bebop dominant scale | T8-S "ff and pp", p. 81; T8-T ♩140 [V-web]. Jazz: the same demand on the jazz dominant scales [I] |
+
+**Measures.** Nothing new is graded by a second grader; the one touch measure (`touch.ts`) reads two more things, with the limits it already had:
+- the leading line's crescendo and diminuendo when it carries a hairpin (`leadShapeOf`: the scale's own halves, `half`);
+- the level of a hand that only accompanies when it is written (`softHandOf`: the even level's band, ≥ 85 % of the notes, and creep).
+
+**Open (found in this build, not changed: the promotion rule is frozen).** The level test now places Touch above 4. By practice alone Touch still cannot pass Level 3: R3 (§3) asks from Level 4 for a mastered combination whose credited value counts at the level (`comboTier` ≥ t), and a value's own grade is its opening level (`expr.ts`): balance ends at 3 (`lh-over`, `top`), articulation at 6, dynamics at 7. Fix to decide: ask R3 only up to the highest grade a built value of the sub-area has.
 
 ### 4.4 Touch · pedal (first L4; own axis `pedal`; MIDI with a device pedal only)
 

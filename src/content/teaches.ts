@@ -62,6 +62,13 @@ export const TEACHES: Record<string, readonly string[]> = {
   // AUDIT-PIANO-READY S4: the Touch · articulation steps at Levels 1-3 open the touch lesson (legato, staccato, slurs)
   'tech:control-22': ['slurs-and-dots'],
   'tech:control-31': ['slurs-and-dots'],
+  // Touch above Level 4 (owner 2026-12-22), in the family's order: dynamics and the top note of a chord open the control lesson, one
+  // hand over the other the balance lesson, locked hands its own
+  'tech:control-24': ['fam-control'],
+  'tech:control-35': ['hand-balance'],
+  'tech:control-37': ['fam-control'],
+  'tech:control-40': ['locked-hands'],
+  'tech:control-25': ['hand-balance'],
   'tech:advanced-1': ['fam-advanced'],
   'tech:harris-1': ['bh-scale'],
   'tech:harris-8': ['bh-brothers'],

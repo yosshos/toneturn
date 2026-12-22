@@ -6,6 +6,7 @@ import { missBpm } from '../src/engine/tempo/step';
 import { customToDrill, patternFromPlayed, validateCustom } from '../src/engine/drills/custom';
 import type { CustomDrill, Drill, DrillSpec, ExpNote, PlayedNote, TakeMetrics } from '../src/engine/drills/types';
 import { DEFAULT_DRILL_SETTINGS } from '../src/engine/drills/types';
+import { askedVel } from './askedVel';
 
 const VEL: Record<string, number> = {
   'even-pp': 32,
@@ -112,7 +113,8 @@ describe('drills: generate', () => {
             // a Reharm-by-rule item shows the melody the learner reharmonises: one note for a note rule (SPEC-REHARM v2 §5)
             expect(d.notes.length).toBeGreaterThan(d.goal.rbr ? 0 : 1);
             for (let i = 1; i < d.notes.length; i++) expect(d.notes[i].beat).toBeGreaterThanOrEqual(d.notes[i - 1].beat);
-            const wide = (d.spec.octaves ?? 0) >= 3;
+            // (a passage copied from a score keeps the score's own low octaves: Chopin Op. 28 No. 20 reaches C1)
+            const wide = (d.spec.octaves ?? 0) >= 3 || d.spec.kind === 'balance-piece';
             for (const n of d.notes) {
               expect(n.pitch).toBeGreaterThanOrEqual(wide ? 21 : 28);
               expect(n.pitch).toBeLessThanOrEqual(wide ? 104 : 100);
@@ -168,7 +170,8 @@ describe('drills: generate', () => {
             vel = d.goal.dynamics === 'cresc' ? (n) => 30 + sh(n) : (n) => 120 - sh(n);
           }
           // MEASUREMENT-AUDIT E3b: each note at the centre of its written level's band
-          if (d.goal.dynamics === 'terraced') vel = (n) => (n.dynMark === 'f' ? 98 : 49);
+          // (and Touch · balance L7–L8: the leading line through its hairpin, the other hand at its level)
+          vel ??= askedVel(d);
           const m = analyzeTake(d, d.startBpm, perfect(d, d.startBpm, { vel }));
           expect({ id: d.itemId, v: m.verdict, why: m.why.en }).toEqual({
             id: d.itemId,

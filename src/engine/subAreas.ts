@@ -197,7 +197,7 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   // 6ths, the common-tone diminished 7th); 26…28 connect them (a modulation, a chromatic bass, the diminished 7th as a pivot)
   ['cadences', { connect: [...range(1, 16), ...range(26, 28)], build: range(17, 25) }],
   ['fingers', { fingers: [1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20], scales: [7, 8] }],
-  ['control', { dynamics: [3, 4, 5, 13, 14, 15, 16, 19, 20, 21], articulation: [1, 2, 9, 17, 18, 22, 23, 31, 32, 33, 34], balance: [6, 7, 8, 28, 29, 30], reading: [11, 12], pedal: [10] }],
+  ['control', { dynamics: [3, 4, 5, 13, 14, 15, 16, 19, 20, 21, 24, 42], articulation: [1, 2, 9, 17, 18, 22, 23, 31, 32, 33, 34], balance: [6, 7, 8, 28, 29, 30, 35, 36, 37, 38, 39, 40, 25, 41], reading: [11, 12], pedal: [10] }],
   ['advanced', { fingers: [1, 3, 4, 5, 8, 9, 10], hands: [2, 6, 7, 11], articulation: [12, 13] }],
   ['harris', { lines: [2, 3, 4, 5, 6, 7, 8, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 27, 28, 29], scales: [1, 25, 26], build: [9, 10], connect: [13] }],
   ['k-sixdim', { connect: [2, 3, 5, 8, 9, 10, 11, 12], build: [1, 4, 6, 7, 13, 14] }],

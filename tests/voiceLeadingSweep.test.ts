@@ -321,6 +321,12 @@ const TAGS: Record<string, Tag> = {
   'arpeggios:blocked-7': { doubles: 'blocked 7th-chord arpeggio over two octaves (every inversion): the chord tones repeat by definition' },
   'jazz:blues-lick': { leap: 'a blues lick: the double stops are the line itself (a melody in 3rds / 4ths), not a voicing' },
   'jazz:locked': { doubles: 'locked hands: the melody doubled an octave below by definition (Shearing)' },
+  // Touch · balance L5–L7 (owner 2026-12-22)
+  'control:balance-locked': { doubles: LOCKED },
+  'control:balance-over': { outer: MELODY_OUTER },
+  'control:balance-block': { leap: 'two inversions of each chord by design: the top note moves while the harmony stays (ii–V–I, the root in the left hand)' },
+  'control:balance-top': { doubles: 'parallel 6/3 chords under a scale, both hands alike (a touch exercise on plain triads, not a jazz voicing)' },
+  'control:balance-piece': { leap: PIECE, doubles: PIECE },
   // classical 4-part / triad textures
   cadences: { doubles: CLASSICAL_DBL },
   // the classical left hand (accomp:clh:<cadence>, SPEC-PIANO-DEPTH §6) is the same cadence texture: with the right hand on the top voice the final tonic sounds its root twice (bass and top), by rule; the leading tone never (checked)
