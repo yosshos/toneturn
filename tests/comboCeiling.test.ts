@@ -12,7 +12,7 @@ import { familyById, itemTargetBpm, levelDrills } from '../src/engine/drills/pla
 import { newItem } from '../src/engine/drills/ladder';
 import { DEFAULT_DRILL_SETTINGS, type FamilyId, type ItemState } from '../src/engine/drills/types';
 import { stepsOfSub } from '../src/engine/subAreaLevels';
-import { itemInTrack, offeredInTrack } from '../src/engine/tracks';
+import { itemInTrack, offeredInTrack, stepInTracks } from '../src/engine/tracks';
 import { SUB_AREAS, type PianoSubId } from '../src/engine/subAreas';
 
 const now = Date.parse('2026-12-21T10:00:00Z');
