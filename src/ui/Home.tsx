@@ -11,6 +11,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { LESSON_ORDER, type LessonId } from '../engine/lesson';
 import { personalOrder, type Intake } from '../engine/intake';
 import type { InputMode } from '../engine/session';
+import { asksVoice, byVoice, showsModeSwitch } from '../engine/answerMode';
 import type { Strings } from '../i18n/strings';
 import { InstallButton } from './brand/InstallButton';
 import type { Progress, Settings } from '../storage/progress';
@@ -112,7 +113,7 @@ export function Home({ t, settings, progress, streak, onStreak, onPractice, onBu
   // First visit: finding your level is the default first step (spec addendum, user testing).
   const firstRun = !placed && progress.history.length === 0 && !LESSON_ORDER.some((id) => (progress.lessons[id]?.completions ?? 0) > 0);
   const start = (id: LessonId) => {
-    if (settings.mode === 'voice' && !settings.voiceConsent) return setConsentFor(id);
+    if (asksVoice(settings)) return setConsentFor(id);
     onPractice(id, false);
   };
   return (
@@ -127,12 +128,14 @@ export function Home({ t, settings, progress, streak, onStreak, onPractice, onBu
           {startHero}
           {/* How to answer (voice-first), and — before the ear course's welcome is answered — the classic first lesson. */}
           <div className="cs-hero-extra">
-            <div className="cs-answer">
-              <span className="cs-answer-label" aria-hidden="true">
-                {t.answerWith}
-              </span>
-              <ModeSwitch mode={settings.mode} onChange={onMode} t={t} />
-            </div>
+            {showsModeSwitch(settings) && (
+              <div className="cs-answer">
+                <span className="cs-answer-label" aria-hidden="true">
+                  {t.answerWith}
+                </span>
+                <ModeSwitch mode={settings.mode} onChange={onMode} t={t} />
+              </div>
+            )}
             {startLessonLink && (
               <Button size="sm" variant="ghost" onClick={() => start(next)}>
                 {t.startFromLessonOne}
@@ -145,7 +148,7 @@ export function Home({ t, settings, progress, streak, onStreak, onPractice, onBu
           <div className="hero-copy">
             <h1>{t.firstRunTitle}</h1>
             <p className="blurb">{t.firstRunBlurb}</p>
-            <ModeSwitch mode={settings.mode} onChange={onMode} t={t} />
+            {showsModeSwitch(settings) && <ModeSwitch mode={settings.mode} onChange={onMode} t={t} />}
             {beginner ? (
               <>
                 <Button size="lg" variant="primary" block className="first-run-cta" onClick={() => start(next)}>
@@ -157,7 +160,7 @@ export function Home({ t, settings, progress, streak, onStreak, onPractice, onBu
               </>
             ) : (
               <>
-                <Button size="lg" variant="primary" block className="first-run-cta" onClick={() => onFindLevel()} icon={settings.mode === 'voice' ? <MicIcon /> : undefined}>
+                <Button size="lg" variant="primary" block className="first-run-cta" onClick={() => onFindLevel()} icon={byVoice(settings) ? <MicIcon /> : undefined}>
                   {t.findLevel}
                 </Button>
                 <Button size="sm" variant="ghost" onClick={() => start(next)}>

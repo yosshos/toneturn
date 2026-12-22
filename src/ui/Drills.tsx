@@ -908,12 +908,12 @@ const JUMP_LABEL = {
 type View = { k: 'test'; /** §2.3: an area or sub-area test (the level card's Level check). */ scope?: LtScope; /** SPEC-CONTENT-PREREQ B (mockup frame 7): started from an offer that already said what the test is — the first probe at once. */ begin?: true } | { k: 'hub' } | { k: 'songs' } | { k: 'family'; f: FamilyDef; /** A By topic row (SPEC-PRACTICE-BY-SUBAREA §2): `f` holds only its steps, under its name. */ row?: string; /** The row's sub-area: its name and its marks then (subMarks.ts: the step list's bands and "above your level"). */ sub?: { name: { en: string; he: string }; marks: SubMarks | null } } | { k: 'run'; queue: Drill[]; i: number; from: View; /** The practice coach on this family (coach.ts). */ coach?: FamilyDef; /** The coach over a key's ladder (no placement probe). */ ladder?: boolean; /** §12: a workout block's coach run — its minutes, and walked step by step in order. */ block?: { minutes: number; walk?: boolean; assign?: boolean; note?: string; exact?: boolean }; /** Today's technique plan (walked cell by cell, resumed where it stopped, as long as the block). */ today?: { at: number; minutes: number }; /** Owner 2026-11-25: the run's key for the day (storage/coachRun.ts) — stopped, it continues there. */ rk?: string; /** Reopened after a reload: `coach` is the saved ladder (Start over builds it afresh). */ reopened?: boolean; /** Owner 2026-12-10 (jump between axes): the session this run was jumped to from (its run key, saved where it stopped) — the "Back to …" chip resumes it. */ back?: RunBack; /** By topic opened from a key session: the run starts in that key. */ startKey?: number; /** Owner 2026-12-19: a run of Improvisation › Vocabulary's licks (their ids, a review, by ear): its end books the lick review. */ vocab?: VocabRun } | { k: 'vocab'; at: VocabAt; /** Opened from outside Drills (Back leaves Drills). */ ext?: boolean } | { k: 'settings' } | { k: 'calib' } | { k: 'creator'; edit?: CustomDrill } | { k: 'kit'; then?: 'test'; start?: KitKind } | { k: 'keypage'; root: number; /** SPEC-PATH-TODAY-PRACTICE §2: the rung's item page lit on the key page, and how it was reached. */ rung?: { id: string; wayIn: WayIn }; /** Where Back goes (a family's level row, Today's cells). */ from?: View };
 
 /**
- * L-024: the key pages are still being built (in slices, keyIndexStore.ts): how far the build is, as a bar and a
- * percent; the app stays usable. Only this line follows the progress (the screen itself renders once, when it is done).
+ * L-024: a key page's rows are still being built (in slices, keyIndexStore.ts): how far the build is, as a bar and a
+ * percent; the 12 keys and the key's practice never wait for it. Only this line follows the progress (the screen itself renders once, when it is done).
  */
 function KeysLoading({ lang, k }: { lang: Lang; k: string | null }) {
   const pct = useSyncExternalStore(subscribeKeyIndex, () => keyIndexState(k)?.pct ?? 0);
-  const label = lang === 'he' ? 'מכינים את 12 הסולמות' : 'Getting the 12 keys ready';
+  const label = lang === 'he' ? 'מכינים את רשימת התרגילים' : 'Getting the list of exercises ready';
   return (
     <div className="keys-loading" role="status" data-keys-loading="1" data-keys-pct={pct}>
       <div className="keys-loading-l">
@@ -1603,18 +1603,19 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
         />
       </main>
     );
-  if (view.k === 'keypage' && !keyIdx && keyIdxLoading)
+  // a rung's item page is read from the index; the key's own page opens at once and its rows follow
+  if (view.k === 'keypage' && view.rung && !keyIdx && keyIdxLoading)
     return (
       <main className="drills-screen" data-drills="keypage">
         {head(keyHeadTitle(view.root, kGroup, lang), () => (view.from ? setView(view.from) : opened ? onBack() : setView({ k: 'hub' })))}
         <KeysLoading lang={lang} k={keyIdxKey} />
       </main>
     );
-  if (view.k === 'keypage' && keyIdx)
+  if (view.k === 'keypage' && (keyIdx || keyIdxLoading))
     return (
       <main className="drills-screen" data-drills="keypage">
         {head(keyHeadTitle(view.root, kGroup, lang), () => (view.from ? setView(view.from) : opened ? onBack() : setView({ k: 'hub' })))}
-        <KeyPage gained={gainedCells} onRung={(id) => setView({ k: 'keypage', root: view.root, rung: { id, wayIn: view.rung?.wayIn === 'today' ? 'today' : 'practice' }, ...(view.from ? { from: view.from } : {}) })} rung={view.rung ? { id: view.rung.id, wayIn: view.rung.wayIn, where: whereOf?.(view.rung.id) ?? null, onWhere } : undefined} tracks={planRecordOf(settings, courseOfInstrument(ds.instrument))} jazz={inJazz(settings, courseOfInstrument(ds.instrument))} today={todayMarks ? { n: todayMarks.byKey.get(`${kGroup}-${view.root}`) ?? 0, ids: todayMarks.ids } : undefined} matrix={keyMatrixSum} idx={keyIdx} root={view.root} group={kGroup} items={items} lang={lang} ds={ds} onGroup={setKGroup} advanced={keysAdvanced} onOpenKey={(root, g) => (setKGroup(g), setView({ k: 'keypage', root }))} tier={techTier} prior={priorTier(settings, ds, starts)} gatePrior={selfTier(settings, ds)} onCoach={(f, g) => gateRound('by-key', hasCoachRun(`key:${inst}:${g}:${view.root}`), () => setView({ k: 'run', queue: [], i: 0, from: view, coach: f, ladder: true, rk: `key:${inst}:${g}:${view.root}` }), { keyName: keyPageTitle(view.root, g, lang) })} resumable={(g) => hasCoachRun(`key:${inst}:${g}:${view.root}`)} onRun={(q) => setView({ k: 'run', queue: q, i: 0, from: view })} licks={lickPool(items, settings.lickBook)} onImproviseLick={onImproviseLick} onPractise={onPractiseThis} practiseMin={practiseMin} />
+        <KeyPage gained={gainedCells} onRung={(id) => setView({ k: 'keypage', root: view.root, rung: { id, wayIn: view.rung?.wayIn === 'today' ? 'today' : 'practice' }, ...(view.from ? { from: view.from } : {}) })} rung={view.rung ? { id: view.rung.id, wayIn: view.rung.wayIn, where: whereOf?.(view.rung.id) ?? null, onWhere } : undefined} tracks={planRecordOf(settings, courseOfInstrument(ds.instrument))} jazz={inJazz(settings, courseOfInstrument(ds.instrument))} today={todayMarks ? { n: todayMarks.byKey.get(`${kGroup}-${view.root}`) ?? 0, ids: todayMarks.ids } : undefined} matrix={keyMatrixSum} idx={keyIdx} loading={<KeysLoading lang={lang} k={keyIdxKey} />} root={view.root} group={kGroup} items={items} lang={lang} ds={ds} onGroup={setKGroup} advanced={keysAdvanced} onOpenKey={(root, g) => (setKGroup(g), setView({ k: 'keypage', root }))} tier={techTier} prior={priorTier(settings, ds, starts)} gatePrior={selfTier(settings, ds)} onCoach={(f, g) => gateRound('by-key', hasCoachRun(`key:${inst}:${g}:${view.root}`), () => setView({ k: 'run', queue: [], i: 0, from: view, coach: f, ladder: true, rk: `key:${inst}:${g}:${view.root}` }), { keyName: keyPageTitle(view.root, g, lang) })} resumable={(g) => hasCoachRun(`key:${inst}:${g}:${view.root}`)} onRun={(q) => setView({ k: 'run', queue: q, i: 0, from: view })} licks={lickPool(items, settings.lickBook)} onImproviseLick={onImproviseLick} onPractise={onPractiseThis} practiseMin={practiseMin} />
       </main>
     );
   if (view.k === 'family')
@@ -1723,16 +1724,16 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
       pView={pView}
       onPView={setPView}
       keyGrid={
-        keyIdx ? (general: React.ReactNode) => <KeyGrid jazz={inJazz(settings, courseOfInstrument(ds.instrument))} today={todayPlan ? { plan: todayPlan.plan, view: mv, onView: setMv, byKey: todayMarks?.byKey } : undefined} idx={keyIdx} items={items} lang={lang} ds={ds} group={kGroup} onGroup={setKGroup} advanced={keysAdvanced} weekRoot={weekKey(keyIdx, kGroup, items, ds, keyMatrixSum?.cellsList)} onWeek={(root, g) => {
+        keyIdx || keyIdxLoading ? (general: React.ReactNode) => <KeyGrid jazz={inJazz(settings, courseOfInstrument(ds.instrument))} today={todayPlan ? { plan: todayPlan.plan, view: mv, onView: setMv, byKey: todayMarks?.byKey } : undefined} idx={keyIdx} items={items} lang={lang} ds={ds} group={kGroup} onGroup={setKGroup} advanced={keysAdvanced} weekRoot={weekKey(keyIdx, kGroup, items, ds, keyMatrixSum?.cellsList)} onWeek={(root, g) => {
           const mi = matrixInst(ds.instrument);
           const lad = mi ? keySessionLadder(familiesOf(mi), root, g, matrixTier, items, { jazz: inJazz(settings, courseOfInstrument(ds.instrument)), instrument: mi, ...(mi === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: pianoGatesOf(settings, ds, items, starts) } : {}), tracks: planRecordOf(settings, courseOfInstrument(ds.instrument)), keyRound: ds.keyRound, keyLead: ds.keyLead, closerN: ds.keyCloser?.n ?? 0, ...(uc?.covers.size ? { unconfirmed: uc.covers } : {}) }) : null;
-          setView(lad ? { k: 'run', queue: [], i: 0, from: { k: 'hub' }, coach: lad, ladder: true, rk: `key:${inst}:${g}:${root}` } : { k: 'run', queue: keySession(keyIdx, root, g, items, 6, 2, (d) => gateDrills([d], 'key.tab', ds.instrument ?? 'piano', items).length > 0), i: 0, from: { k: 'hub' } });
+          setView(lad ? { k: 'run', queue: [], i: 0, from: { k: 'hub' }, coach: lad, ladder: true, rk: `key:${inst}:${g}:${root}` } : { k: 'run', queue: !keyIdx ? [] : keySession(keyIdx, root, g, items, 6, 2, (d) => gateDrills([d], 'key.tab', ds.instrument ?? 'piano', items).length > 0), i: 0, from: { k: 'hub' } });
         }} weekResumable={(root, g) => hasCoachRun(`key:${inst}:${g}:${root}`)} todayResumable={hasCoachRun(`today:${inst}`)} onToday={() => {
           // BUILD-PLAN phase 2: the same cells as today's workout technique block (one plan), resumed where it stopped;
           // the takes count toward today's workout (App: counting from anywhere)
           const v = todayView(todayPlan, { k: 'hub' });
           if (v) setView(v);
-        }} onKey={(root) => setView({ k: 'keypage', root })} general={general} /> : keyIdxLoading ? () => <KeysLoading lang={lang} k={keyIdxKey} /> : null
+        }} onKey={(root) => setView({ k: 'keypage', root })} general={general} /> : null
       }
     />
     </>
@@ -1780,9 +1781,9 @@ const lsSet = (k: string, v: string) => {
  * workout's technique block reads the same value). On the piano's major / minor tabs it comes from the matrix (BUILD-PLAN
  * §0.2: one per-key model); other tabs and instruments keep the key index's measure.
  */
-function weekKey(idx: KeyIndex, g: FacetGroup, items: Record<string, ItemState>, ds: DrillSettings, cells?: MatrixCell[]): number | null {
+function weekKey(idx: KeyIndex | null, g: FacetGroup, items: Record<string, ItemState>, ds: DrillSettings, cells?: MatrixCell[]): number | null {
   const order = keysInOrder(ds.keyOrder, g === 'minor');
-  return keptWeekKey(g, ds.instrument ?? 'piano', () => (cells && (g === 'major' || g === 'minor') ? weekKeyFromMatrix(cells, g, order, (ds.instrument ?? 'piano') === 'piano' ? keyPreferOf(items, g === 'minor') : undefined) : pickWeekKey(idx, g, items, order, Date.now(), (d) => gateDrills([d], 'today.week', ds.instrument ?? 'piano', items).length > 0)));
+  return keptWeekKey(g, ds.instrument ?? 'piano', () => (cells && (g === 'major' || g === 'minor') ? weekKeyFromMatrix(cells, g, order, (ds.instrument ?? 'piano') === 'piano' ? keyPreferOf(items, g === 'minor') : undefined) : !idx ? null : pickWeekKey(idx, g, items, order, Date.now(), (d) => gateDrills([d], 'today.week', ds.instrument ?? 'piano', items).length > 0)));
 }
 /** "C major" / "C minor" / "C: melodic & harmonic minor modes" / "C: symmetric". */
 function keyPageTitle(root: number, g: FacetGroup, lang: Lang): string {

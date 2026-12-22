@@ -43,6 +43,7 @@ import type { SessionState } from '../engine/session';
 import { displayNote, type Naming, type PitchClass } from '../engine/pitch';
 import { midi } from '../speech/midi';
 import type { InputMode } from '../engine/session';
+import { answerMode, showsModeSwitch } from '../engine/answerMode';
 import { LessonController, type LessonView } from '../game/controller';
 import { answerChannel, answerWord, askTemplate, choiceLabel, courseInstrumentKind, feedbackAnswerText, hintText, keysGiveAway, LESSON_META, playAsk, playVerb, questionBadge } from '../game/content';
 import type { Strings } from '../i18n/strings';
@@ -233,7 +234,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
         // SPEC-EAR-SUNG-CHORD §3.2.4: a sung line on a grid waits (≤ 1.5 s) for its staff before the stimulus
         waitForStaff: true,
       },
-      settings.mode,
+      answerMode(settings),
       {
         onModeChange: onMode,
         // The confusion map (0.50): every wrong choice answer → which answer was mixed up with which, per topic.
@@ -626,7 +627,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
         <Rounds v={v} t={t} />
         <TalkToggle lang={lang} />
         {onSettings && settings.midiInput && courseInstrumentKind(settings.activeCourse) !== 'kit' && <KeysSoundButton on={settings.midiSound !== false} toggle={() => onSettings({ midiSound: settings.midiSound === false, midiSoundAsked: true })} lang={lang} />}
-        <ModeSwitch mode={v.mode} onChange={(m) => ctrl.setMode(m)} t={t} />
+        {(showsModeSwitch(settings) || v.mode === 'voice') && <ModeSwitch mode={v.mode} onChange={(m) => ctrl.setMode(m)} t={t} />}
         <ReportButton lang={lang === 'he' ? 'he' : 'en'} />
       </header>
       {lesson.id === 'placement' && <TopicStrip v={v} t={t} />}

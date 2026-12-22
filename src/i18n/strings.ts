@@ -106,6 +106,7 @@ const en = {
   consentBody:
     'The 7th Sense listens only while it waits for your answer. Your browser’s speech service turns speech into text — in Chrome and Edge this audio may be processed online by the browser vendor. The 7th Sense stores no recordings.',
   consentAllow: 'Use my voice & start',
+  consentAllowOnly: 'Use my voice',
   consentButtons: 'Use buttons instead',
   permTitle: 'Voice isn’t available',
   retry: 'Retry',
@@ -1015,6 +1016,7 @@ const he: Strings = {
   consentBody:
     'החוש ה־7 מקשיב רק בזמן שהוא מחכה לתשובה. שירות הדיבור של הדפדפן הופך דיבור לטקסט — ב-Chrome וב-Edge ייתכן שהשמע יעובד ברשת אצל יצרן הדפדפן. החוש ה־7 לא שומר הקלטות.',
   consentAllow: 'להשתמש בקול ולהתחיל',
+  consentAllowOnly: 'להשתמש בקול',
   consentButtons: 'להשתמש בכפתורים',
   permTitle: 'הקול לא זמין',
   retry: 'לנסות שוב',

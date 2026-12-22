@@ -199,6 +199,8 @@ export function levelWarmSteps(level: LevelDef, order: DrillSettings['keyOrder']
  * step building the list. Nothing when the list is kept.
  */
 export function specWarmSteps(level: LevelDef, specIndex: number, order: DrillSettings['keyOrder']): (() => void)[] {
+  // never cached: nothing to warm (levelWarm's rule)
+  if (!cachableLevel(level)) return [];
   const kept = cachableLevel(level) ? LEVEL_LISTS.get(level) : undefined;
   if (kept && kept.specs === level.specs && kept.keys === level.keys && kept.by.has(`S${specIndex}|${String(order)}`)) return [];
   const { stdKey, ...sp } = level.specs[specIndex] as LevelDef['specs'][number] & { stdKey?: number };

@@ -9,6 +9,7 @@ import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
 import { REGISTRATIONS } from '../audio/organ';
 import { type CourseId } from '../engine/courses';
+import { answerMode } from '../engine/answerMode';
 import { TUNINGS } from '../engine/fretboard';
 import type { libraryCredits } from '../content/classicalLibrary';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -593,7 +594,7 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
                       <section className="k-card set-k">
                         <Seg
                           label={t.inputMode}
-                          value={s.mode}
+                          value={answerMode(s)}
                           options={[
                             ['voice', t.voice],
                             ['buttons', t.buttons],

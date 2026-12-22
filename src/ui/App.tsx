@@ -33,6 +33,8 @@ import { techLevel, techQueue, workoutCreditsStep } from '../engine/ladderFacts'
 import { CourseContext } from './courseContext';
 import { CourseSheet } from './CourseSwitcher';
 import { COURSE_AREAS, coursePlacementSkills, courseOf, switchCourse, type CourseId } from '../engine/courses';
+import { asksVoice, voiceNeedsYes, VOICE_AGREED } from '../engine/answerMode';
+import { bootSteps, runBoot } from './bootWarm';
 import type { Scope as LtScope } from '../engine/levelTest/types';
 import { CHALLENGES } from '../engine/improv/challenges';
 import { InsightsScreen } from './lazyScreens';
@@ -605,6 +607,15 @@ const challengeValue = (p: Progress, month: string): number => challengeMonth(p,
 // Per-take detail rows from the engines (piece coach, sung notes, drills) go to the upload queue (cloud/calibUpload.ts).
 setDetailSink(xp2DetailSink(noteTakeDetail));
 
+/** The learner's tracks as the progress screens' stores hold them. */
+const trackStores = (st: Settings) => {
+  const tracks = shownTracks(st);
+  return { track: tracks?.[0], tracks };
+};
+
+/** "Voice answers" opened from Settings: nothing to go on to. */
+const CHOSE_VOICE = () => {};
+
 export function App() {
   useMiniLoaded();
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -640,7 +651,7 @@ export function App() {
   const topItems = progress.drillItems;
   const topCourse = settings?.activeCourse;
   const topTracks = useMemo(() => (tracksMulti && topCourse ? trackLevelsOf(topCourse, { drillItems: topItems, vocal: undefined }) : null), [tracksMulti, topCourse, topItems, progress.axisRows, tracksNow?.join()]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (settings && (progressStores().tracks ?? []).join() !== (tracksNow ?? []).join()) registerProgressStores({ track: tracksNow?.[0], tracks: tracksNow });
+  if (settings && (progressStores().tracks ?? []).join() !== (tracksNow ?? []).join()) registerProgressStores(trackStores(settings));
   // SPEC-STANDARDS-LIBRARY v1.8 §14.2: the tune take stores feed the `standards` sub-area (progressView standardsLevel)
   if (settings && progressStores().tunes !== settings.tunes) registerProgressStores({ tunes: settings.tunes ?? null });
   useAxisSessionWriter(settings?.activeCourse, progressReady, false, setProgress);
@@ -756,6 +767,9 @@ export function App() {
   /** Generated session in progress (placement / review / weekly puzzle). */
   /** Voice-consent gate for sessions started outside the Practice button. */
   const [consentThen, setConsentThen] = useState<null | (() => void)>(null);
+  /** The sheet was just answered: what it goes on to runs before the new settings render, and must not be asked again
+   *  (the first workout asked twice). */
+  const voiceAnswered = useRef(false);
   const [generated, setGenerated] = useState<{ def: LessonDef; adapt?: (s: SessionState) => Question[] | null } | null>(null);
   /** The running lesson's save slot (every lesson keeps its place after each answer; playtesting, 0.35.2). */
   const [dropTick, setDropTick] = useState(0);
@@ -973,10 +987,16 @@ export function App() {
       .catch(() => false)
       .then((wiped) => {
         if (wiped) setFreshNotice(true);
-        void store.loadSettings().then(setSettings).catch(() => setSettings(DEFAULT_SETTINGS));
         // TV §4.2.2 (M2): the retired Perform tab's local events go once (a no-op write when none are left)
-        void store.updateProgress(retirePerformEvents).then((p) => {
-          setProgress(p);
+        void Promise.all([store.loadSettings().catch(() => DEFAULT_SETTINGS), store.updateProgress(retirePerformEvents).catch(() => null)]).then(async ([st, p]) => {
+          // what the first render of an instrument course reads is built first, in slices (bootWarm.ts): never one long task
+          if (p) registerFromProgress(p);
+          registerProgressStores({ ...trackStores(st), tunes: st.tunes ?? null });
+          await runBoot(bootSteps(st, p?.drillItems ?? {}, drillStartOf(p, st)));
+          // read again: a sync may have written meanwhile
+          setSettings(await store.loadSettings().catch(() => st));
+          if (!p) return;
+          setProgress(await store.loadProgress().catch(() => p));
           setProgressReady(true);
         });
       });
@@ -2171,12 +2191,18 @@ export function App() {
     setOrigin({ workout: !!workoutPending.current, path: openFrom.current.path });
     openFrom.current.path = false;
   };
+  const mustAskVoice = () => asksVoice(s) && !voiceAnswered.current;
+  useEffect(() => {
+    if (asksVoice(s)) voiceAnswered.current = false;
+  }, [s.mode, s.voiceConsent, s.activeCourse]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Settings › Answers: the voice chosen at an instrument is agreed to there (answerMode.ts), on the same sheet. */
+  const changeSettings = (p: Partial<Settings>) => (voiceNeedsYes(s, p) ? setConsentThen(() => CHOSE_VOICE) : updateSettings(p));
   /** Open a generated session in its save slot: an unfinished one in the same slot continues instead. */
   /** Owner 2026-11-13: "Again" on a recap starts the exercise at once — the brief page was already read. */
   const againing = useRef(false);
   const openGenerated = (def0: LessonDef, adapt?: (s: SessionState) => Question[] | null, consented = false, extra: { key?: string; title?: string; seed?: number; resume?: SavedSession; brief?: Brief; sessionId?: string; /** The same kind of session from another seed: a workout round that would open with its block's last round's items is rebuilt. */ rebuild?: (seed: number) => LessonDef } = {}) => {
     if (!extra.resume && cooled()) return;
-    if (!consented && s.mode === 'voice' && !s.voiceConsent) {
+    if (!consented && mustAskVoice()) {
       setConsentThen(() => () => openGenerated(def0, adapt, true, extra));
       return;
     }
@@ -2947,7 +2973,7 @@ export function App() {
     lastStepId.current = step.id;
     const title = stepTitle(step, s, s.uiLang);
     const seed = (Date.now() ^ (Math.random() * 1e9)) >>> 0;
-    if (step.kind === 'lesson' && step.lesson) return s.mode === 'voice' && !s.voiceConsent ? setConsentThen(() => () => openLesson(step.lesson!)) : openLesson(step.lesson);
+    if (step.kind === 'lesson' && step.lesson) return mustAskVoice() ? setConsentThen(() => () => openLesson(step.lesson!)) : openLesson(step.lesson);
     if (step.kind === 'review') {
       pendingStep.current = null;
       return openReview();
@@ -4457,7 +4483,9 @@ export function App() {
   // P4 follow-up: a passage link opens the stage of its line at the passage's tier, never past the learner's reach (the
   // drills hub's level of the family through the one offer gate). The links follow the reach (loaded settings, a take),
   // not only the piece store's load.
-  const pieceVariantIn = useMemo(() => ({ W: pianoGatesOf(s, drillSettingsOf(s), progress.drillItems ?? {}, startsNow()) ?? {}, items: progress.drillItems ?? {}, midi: !!s.midiInput, mic: !s.midiInput }), [progress.drillItems, s.midiInput]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (read by the Pieces screen only: never built on the way to Today)
+  const onPieces = route === 'pieces';
+  const pieceVariantIn = useMemo(() => (!onPieces ? undefined : { W: pianoGatesOf(s, drillSettingsOf(s), progress.drillItems ?? {}, startsNow()) ?? {}, items: progress.drillItems ?? {}, midi: !!s.midiInput, mic: !s.midiInput }), [onPieces, progress.drillItems, s.midiInput]); // eslint-disable-line react-hooks/exhaustive-deps
   const pieceReach = useMemo(() => drillReach(progress.drillItems ?? {}, drillSettingsOf(s).keyOrder, startsNow()), [progress.drillItems, progress.axisRows, s.drills?.keyOrder]); // eslint-disable-line react-hooks/exhaustive-deps
   const [storedPieces, setStoredPieces] = useState<StoredPiece[]>([]);
   const pieceLinks: PieceLinkOf[] = useMemo(() => pieceLinksOf(storedPieces, today, settings?.activeCourse === 'guitar' ? 'guitar' : 'piano', pieceReach), [storedPieces, today, settings?.activeCourse, pieceReach]);
@@ -6350,7 +6378,7 @@ export function App() {
                 lang={s.uiLang}
                 title={s.uiLang === 'he' ? 'האימון של היום' : "Today's workout"}
                 sub={workoutSubs.keys ? `${blocksTotal(todayBlocks)} ${s.uiLang === 'he' ? 'דק׳' : 'min'} · ${workoutSubs.keys}` : null}
-                onContinue={() => (s.mode === 'voice' && !s.voiceConsent ? setConsentThen(() => () => startWorkout()) : startWorkout())}
+                onContinue={() => (mustAskVoice() ? setConsentThen(() => () => startWorkout()) : startWorkout())}
                 onMore={() => setCcAll(true)}
                 onPlus5={() => onWorkoutLength(blocksTotal(todayBlocks) + 5)}
               />
@@ -6363,7 +6391,7 @@ export function App() {
               view={pathView}
               nextLine={workoutNext(wrun && wrun.day === today && !wrun.finished ? wrun : newRun(withContext(todayBlocks)))?.title ?? null}
               edited={!!todayEdits && wFocus === 'plan'}
-              onStart={() => (s.mode === 'voice' && !s.voiceConsent ? setConsentThen(() => () => startWorkout()) : startWorkout())}
+              onStart={() => (mustAskVoice() ? setConsentThen(() => () => startWorkout()) : startWorkout())}
               onReset={() => updateSettings({ workoutToday: withTodayEdits(s.workoutToday, today, wCourse, null, 'plan') })}
               leadsTo={leadsLine}
               subs={repLine ? { ...workoutSubs, repertoire: repLine.item?.join(' · ') ?? (s.uiLang === 'he' ? 'בחרו מה לנגן' : 'Choose what to play') } : workoutSubs}
@@ -6615,7 +6643,7 @@ export function App() {
         />
       )}
       {route === 'settings' && (
-        <SettingsScreen t={t} settings={s} readingLevel={pianoReadingLevel(progress.drillItems ?? {})} ratings={ratingsOf(progress)} courseLevels={courseLevelsOf(s.courses ?? ['ear'], progress)} onChange={updateSettings} onBack={() => go(meBack())} onPlans={() => go('plans')} onAdmin={plan?.admin ? () => go('admin') : undefined} onIntake={() => go('intake')} onDepth={() => go('depth')} onMixer={openMixer} account={<AccountCard t={t} user={user} sync={sync} />} />
+        <SettingsScreen t={t} settings={s} readingLevel={pianoReadingLevel(progress.drillItems ?? {})} ratings={ratingsOf(progress)} courseLevels={courseLevelsOf(s.courses ?? ['ear'], progress)} onChange={changeSettings} onBack={() => go(meBack())} onPlans={() => go('plans')} onAdmin={plan?.admin ? () => go('admin') : undefined} onIntake={() => go('intake')} onDepth={() => go('depth')} onMixer={openMixer} account={<AccountCard t={t} user={user} sync={sync} />} />
       )}
       {route === 'depth' && <DepthScreen lang={s.uiLang} onBack={() => go(ACTIVE_PARTNER ? 'home' : 'settings')} onOpen={openDepthLink} />}
       {route === 'friends' && <AgeGate active={!!user} lang={s.uiLang} birthYear={s.birthYear} onSet={(birthYear) => updateSettings({ birthYear })} onBack={() => go('home')}><FriendsScreen profileErr={profileErr} settings={s} t={t} user={user} sync={sync} progress={progress} streak={gems.streak.count} onBack={() => go('home')} onBestTier={(b) => b > (s.bestLeague ?? 0) && updateSettings({ bestLeague: b })} onLeagueSeen={(leagueSeen) => updateSettings({ leagueSeen })} classes={<ClassesScreen t={t} settings={s} onSettings={updateSettings} user={user} onBack={() => go('friends')} onOpenLesson={(id) => openAssignment(id)} onOpenItem={openAssignItem} embedded />} /></AgeGate>}
@@ -6633,7 +6661,7 @@ export function App() {
           onSettings={() => ((fromMe.current = true), go('settings'))}
           signedIn={!!user}
           onSignIn={() => ((fromMe.current = true), (location.hash = '#/settings/account'))}
-          settingsPane={<SettingsScreen embedded t={t} settings={s} readingLevel={pianoReadingLevel(progress.drillItems ?? {})} onChange={updateSettings} onBack={() => go('me')} onPlans={() => go('plans')} onAdmin={plan?.admin ? () => go('admin') : undefined} onIntake={() => go('intake')} onDepth={() => go('depth')} onMixer={openMixer} account={<AccountCard t={t} user={user} sync={sync} />} />}
+          settingsPane={<SettingsScreen embedded t={t} settings={s} readingLevel={pianoReadingLevel(progress.drillItems ?? {})} onChange={changeSettings} onBack={() => go('me')} onPlans={() => go('plans')} onAdmin={plan?.admin ? () => go('admin') : undefined} onIntake={() => go('intake')} onDepth={() => go('depth')} onMixer={openMixer} account={<AccountCard t={t} user={user} sync={sync} />} />}
         />
       )}
       {route === 'skills' && (
@@ -6643,7 +6671,7 @@ export function App() {
           lang={s.uiLang}
           progress={vp}
           // IA 2026-12-07: the Ear course's "Level N ready" check sits under its areas (instrument areas say it in their rows)
-          next={<>{cStage === 'done' && <CourseGoalCard course={activeC} track={entryTrack(activeC)} lang={s.uiLang} cs={cStart} facts={s.pathFacts} section={pathView.units.find((u) => u.status === 'current')?.section} />}<WhatsNext lang={s.uiLang} bare={tracksMulti} units={cStage === 'done' && !tracksMulti ? mview.units : []} title={(x) => nodeTitle(x.step, s, s.uiLang)} onOpen={(x, unit) => openFromPath(x, unit, 'step')} closed={(x) => closedOfPathStep(x, progress.drillItems ?? {})} skips={s.conceptSkips} onAboutUnit={openersOn ? (u) => setOpener({ spec: unitOpenerSpec(u, true) }) : undefined} onAboutCourse={openersOn && courseOpenerSeen(s.openers, activeC) ? () => setOpener({ spec: { kind: 'course', course: activeC, report: cStart?.report ?? 'new', replay: true, taste: tasteFor(activeC, cStart?.report, tasteJazz(activeC), entryTrack(activeC)).title, jazz: jazzOpenIn(s, activeC), track: entryTrack(activeC) } }) : undefined} rooms={<PathExtras t={t} progress={progress} view={pathView} lang={s.uiLang} onTopic={openTopic} onModes={openModes} onWrongNotes={openWrongNotes} onAbsolute={openAbsolute} onReview={() => openReview()} onRuns={openRuns} onDrone={() => go('drone')} onLearned={() => go('learned')} learnedCount={learnedCount(s)} onDrills={() => go('drills')} onVocal={(warm) => (setVocalWarmup(warm), go('vocal'))} />} /><AllLessons lang={s.uiLang} naming={s.naming} onLesson={(id) => (s.mode === 'voice' && !s.voiceConsent ? setConsentThen(() => () => openLesson(id)) : openLesson(id))} /></>}
+          next={<>{cStage === 'done' && <CourseGoalCard course={activeC} track={entryTrack(activeC)} lang={s.uiLang} cs={cStart} facts={s.pathFacts} section={pathView.units.find((u) => u.status === 'current')?.section} />}<WhatsNext lang={s.uiLang} bare={tracksMulti} units={cStage === 'done' && !tracksMulti ? mview.units : []} title={(x) => nodeTitle(x.step, s, s.uiLang)} onOpen={(x, unit) => openFromPath(x, unit, 'step')} closed={(x) => closedOfPathStep(x, progress.drillItems ?? {})} skips={s.conceptSkips} onAboutUnit={openersOn ? (u) => setOpener({ spec: unitOpenerSpec(u, true) }) : undefined} onAboutCourse={openersOn && courseOpenerSeen(s.openers, activeC) ? () => setOpener({ spec: { kind: 'course', course: activeC, report: cStart?.report ?? 'new', replay: true, taste: tasteFor(activeC, cStart?.report, tasteJazz(activeC), entryTrack(activeC)).title, jazz: jazzOpenIn(s, activeC), track: entryTrack(activeC) } }) : undefined} rooms={<PathExtras t={t} progress={progress} view={pathView} lang={s.uiLang} onTopic={openTopic} onModes={openModes} onWrongNotes={openWrongNotes} onAbsolute={openAbsolute} onReview={() => openReview()} onRuns={openRuns} onDrone={() => go('drone')} onLearned={() => go('learned')} learnedCount={learnedCount(s)} onDrills={() => go('drills')} onVocal={(warm) => (setVocalWarmup(warm), go('vocal'))} />} /><AllLessons lang={s.uiLang} naming={s.naming} onLesson={(id) => (mustAskVoice() ? setConsentThen(() => () => openLesson(id)) : openLesson(id))} /></>}
           links={
             // 2026-11-29: one list with one icon column (the diary's big "16 s" squeezed its row, the log row had no icon).
             // 2026-12-04: the rows and their order are the registry's (the side menu's Progress lists the same).
@@ -6715,17 +6743,19 @@ export function App() {
               onClick={() => {
                 const go2 = consentThen;
                 setConsentThen(null);
-                updateSettings({ voiceConsent: true });
+                voiceAnswered.current = true;
+                updateSettings(VOICE_AGREED);
                 go2();
               }}
             >
-              {t.consentAllow}
+              {consentThen === CHOSE_VOICE ? t.consentAllowOnly : t.consentAllow}
             </button>
             <button
               className="btn ghost"
               onClick={() => {
                 const go2 = consentThen;
                 setConsentThen(null);
+                voiceAnswered.current = true;
                 updateSettings({ mode: 'buttons' });
                 go2();
               }}
