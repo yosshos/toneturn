@@ -190,7 +190,7 @@ function runBlock(fam: FamilyDef, items: Record<string, ItemState>, d: number, s
     const m = metrics(t, v);
     const dr = t.drill;
     const s0 = items[dr.itemId] ?? newItem(dr);
-    const before = reachedBpm(achieved(items, dr));
+    const before = reachedBpm(achieved(items, dr, now));
     items[dr.itemId] = t.stage === 'free' || t.stage === 'quarters' ? withStageTake(s0, t.stage, m) : applyTake(s0, m, t.bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: itemTargetBpm(dr), ...takeKindOf(t), ...measureOf(t), ...(coldOkOf(t, !!c.probe) ? { coldOk: true } : {}) }).state;
     const row: Row = { day: d, t, v, nps, before, after: '' };
     rows.push(row);
