@@ -22,11 +22,10 @@ import { SONGBOOK } from '../content/songbook';
 import { COMMON_CHORDS, keyName as songKeyName, songFit } from '../engine/songChords';
 import { recordTakeAnalysis } from '../storage/analysis';
 import { consumeFreshCall, freshSaltFor, isFreshCall, newSalt, withFreshCall } from '../storage/freshCall';
-import { noteSeen, seenSources } from '../storage/readingSeen';
-import { readingItemPassage } from '../engine/reading/itemPassage';
+import { isReadingCall, saltOfShowing, servedReading } from './freshReading';
 import { readsLibraryOn } from '../engine/reading/ladder';
 import { servedReadingDrill } from '../engine/reading/stages';
-import { readingExercises, useReadingSources } from './useReadingSources';
+import { useReadingSources } from './useReadingSources';
 import { lhCompTake, stageScaleLine, withLickPool } from '../engine/improv/stageGen';
 import { lhStepDown, type LhLearner, type LhTakeCtx } from '../engine/improv/lhRung';
 import { constraintName, stageChips, stageShadowRecord } from '../engine/improv/stageMeasure';
@@ -2935,21 +2934,19 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   // own piece or a source seen before), else its own generated passage (engine/reading/itemPassage.ts)
   const readSrc = useReadingSources(readsLibraryOn(ds.instrument), lang === 'he' ? 'he' : 'en');
   const withFresh = (base: Drill): Drill => {
-    if (!base || !isFreshCall(base.spec) || base.spec.salt) return base;
+    if (!base || !isFreshCall(base.spec)) return base;
+    // owner 2026-12-22: a reading passage once shown is never shown again (ui/freshReading.ts) — a promotion round's take,
+    // salted by the day, is re-salted per showing too; a by-ear or improvisation take already salted stays as it is
+    const reading = isReadingCall(base.spec);
+    if (base.spec.salt && !reading) return base;
     const k = `${base.itemId}|${take}`;
     const same = freshFreeze.current?.k === k ? freshFreeze.current : null;
     if (same && same.base === base) return same.d;
-    // the same take (the base rebuilt: a click or tempo change) keeps its call even after the take consumed the salt
-    const salt = same?.d.spec.salt ?? freshSaltFor(base.itemId, () => newSalt(freshRun.current, take));
-    let d = withFreshCall(base, salt, generate);
-    if (readSrc && READ_FAMILIES.has(String(d.spec.family))) {
-      // (an exercise the learner has played is seen: its notes are known)
-      const seen = seenSources(salt);
-      for (const [id, st] of Object.entries(items)) if (st && st.takes > 0 && READ_FAMILIES.has(String(st.family))) seen.add(`ex:${id}`);
-      const rp = readingItemPassage(d, { ...readSrc, exercises: readingExercises(), seen });
-      if (rp.source) noteSeen(rp.source, salt);
-      d = rp.drill;
-    }
+    // the same take (the base rebuilt: a click or tempo change) keeps its call even after the take consumed the salt; a
+    // by-ear call left unplayed replays after Back or a reload, a reading passage never (a new showing, a new salt)
+    const salt =
+      same?.d.spec.salt ?? (base.spec.salt ? `${base.spec.salt}.${freshRun.current}.${take}` : freshSaltFor(base.itemId, () => newSalt(freshRun.current, take), Date.now(), reading ? saltOfShowing(freshRun.current) : undefined));
+    let d = reading ? servedReading(base, salt, { sources: readSrc, items }) : withFreshCall(base, salt, generate);
     // owner 2026-12-20 (earChunks.ts, AUDIT-BY-EAR §7.4): a long by-ear call grows in chunks — the first notes, then one or two
     // more per clean take, the whole call last; a checkpoint at the target tempo is always the whole call
     if (!atTarget) d = chunkedFor(d, { ...items, ...local.current }[d.itemId]);
@@ -5432,6 +5429,10 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
   const improv = isImprovScope(scope);
   const inst = ds.instrument ?? 'piano';
   const course = courseOfInstrument(ds.instrument);
+  // owner 2026-12-22: a reading probe shows a passage never shown before (ui/freshReading.ts) — this screen's showings are
+  // salted by its own run id, so leaving the test and coming back (the test keeps its place) shows a new passage
+  const ltRun = useRef(`lt${Date.now().toString(36)}`);
+  const readSrc = useReadingSources(readsLibraryOn(ds.instrument), lang === 'he' ? 'he' : 'en');
   const byMic = inputSource(inputKindOf(inst)).src !== 'midi';
   // the main track: piano units carry a track whenever tracks exist (one chosen track too; testUnits defaults to classical first)
   const lane = inst === 'piano' ? (tracks?.[0] ?? 'classical') : '';
@@ -5616,8 +5617,10 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
   // §3.3: the probe's drill — its step in its key, at testProbeBpm of the level's target (the tempo engine's API)
   const drill = useMemo(() => {
     if (!probe) return null;
-    const d1 = drillFor(probe.step, probe.key);
-    if (!d1) return null;
+    const d2 = drillFor(probe.step, probe.key);
+    if (!d2) return null;
+    // a reading probe: a fresh passage of its step (level) in its key, noted as seen as it shows
+    const d1 = isReadingCall(d2.spec) ? servedReading(d2, `${ltRun.current}.${take}`, { sources: readSrc, items }) : d2;
     // SPEC-LH-COMP-AXIS §3.1: an improvisation stage probe serves the learner's at-level comping rung (never the frontier;
     // the test does not grade the left hand: the verdict is the right hand's, §4)
     const d0 = lhCompTake(d1, lhLearnerOf(knownLearner(items, knownLevelsNow(items))), { kind: 'test', mic: inputSource(d1).src !== 'midi' });

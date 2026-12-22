@@ -1,6 +1,7 @@
 // The reading excerpts already shown (docs/SPEC-SIGHT-READING-LADDER.md §1.3: never a source seen before), on this device.
-// Each source is kept with the take's salt that showed it, so a reload inside the take (the same salt,
-// storage/freshCall.ts) shows the same excerpt again instead of counting it as seen.
+// A source is noted the moment it is put on the screen (ui/freshReading.ts), with the salt of that showing; only the same
+// showing (the same salt: a tempo or click change rebuilding the take on the same screen) shows it again. Owner 2026-12-22:
+// leaving, a reload or re-entering is a new showing with a new salt, so the excerpt is never served again.
 
 const KEY = 'toneturn.readSeen.v1';
 const CAP = 600;

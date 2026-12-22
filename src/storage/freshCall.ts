@@ -66,10 +66,12 @@ export const newSalt = (session: string, take: number): string => `${session}.${
  * The salt of the item's current call: the pending one (the take not yet played — a reload replays it), else a new one,
  * kept until the take ends (consumeFreshCall).
  */
-export function freshSaltFor(itemId: string, make: () => string, now = Date.now()): string {
+export function freshSaltFor(itemId: string, make: () => string, now = Date.now(), keep?: (salt: string) => boolean): string {
   const s = read(now);
   const p = s[itemId];
-  if (p) return p.salt;
+  // owner 2026-12-22: a reading passage once shown is never shown again — `keep` says whether the pending salt is still this
+  // showing's (the same screen); a salt of an earlier showing (Back and in, a reload) is replaced by a new one
+  if (p && (!keep || keep(p.salt))) return p.salt;
   const salt = make();
   s[itemId] = { salt, at: now, replays: 0 };
   write(s);
@@ -104,11 +106,13 @@ export function consumeFreshCall(itemId: string, now = Date.now()): { salt: stri
  * The drill with this take's fresh call: regenerated with the salt (`regen` = generate). What the host changed on the
  * served drill (the coach's thinned click, a tempo, a page flag: any top-level field that differs from the item's plain
  * generation) is carried over; the call's own fields come from the salted generation. Not a fresh by-ear item, or
- * already salted: the drill as it is.
+ * already salted: the drill as it is — unless `resalt` (owner 2026-12-22: a promotion round's reading take, salted by
+ * the day, gets a new passage per showing; its salt then extends the round's, so the round's tier still reads from it).
  */
-export function withFreshCall(d: Drill, salt: string, regen: (s: DrillSpec) => Drill): Drill {
-  if (!d || !isFreshCall(d.spec) || d.spec.salt) return d;
+export function withFreshCall(d: Drill, salt: string, regen: (s: DrillSpec) => Drill, resalt = false): Drill {
+  if (!d || !isFreshCall(d.spec) || (d.spec.salt && !resalt)) return d;
   try {
+    // the item as generated under its own spec (unsalted, or the round's salt): what differs from it the host changed
     const plain = regen(d.spec) as unknown as Record<string, unknown>;
     const fresh = regen({ ...d.spec, salt });
     if (fresh.itemId !== d.itemId) return d;
