@@ -422,3 +422,38 @@
 
 /* the level test probe mode chip (mockup choice 11) */
 :root .lt2-pc.lt2-mode { display: inline-flex; align-items: center; gap: 5px; }
+
+/* a wide screen (owner 2026-12-22, read from 60–90 cm): the diagram grows into its room (ui/pageRoom.ts useRoomScale) */
+:root .keys-diagram[data-grown] .keys-pad.kd {
+  height: calc(150px * var(--room-k));
+  max-width: calc(680px * var(--room-k));
+}
+:root .keys-diagram[data-grown] .kd-dot {
+  width: min(calc(19px * var(--room-k)), 84%);
+  font-size: calc(11px * var(--room-k));
+}
+:root .keys-diagram[data-grown] .bk .kd-dot {
+  width: min(calc(17px * var(--room-k)), 92%);
+}
+:root .keys-diagram[data-grown] .kd-dot.next {
+  width: min(calc(25px * var(--room-k)), 98%);
+}
+:root .keys-diagram[data-grown] .kd-dot.wrong {
+  width: calc(11px * var(--room-k));
+}
+:root .keys-diagram[data-grown] .kd-oct {
+  font-size: calc(9.5px * var(--room-k));
+}
+:root .keys-diagram[data-grown] .keys-pad.kd {
+  margin-bottom: calc(16px * var(--room-k));
+}
+:root .keys-diagram[data-grown] .kd-strip {
+  grid-auto-columns: minmax(0, calc(96px * var(--room-k)));
+}
+:root .keys-diagram[data-grown] .kd-cell {
+  height: calc(44px * var(--room-k));
+  font-size: calc(16px * var(--room-k));
+}
+:root .keys-diagram[data-grown] .kd-n {
+  font-size: calc(9.5px * var(--room-k));
+}

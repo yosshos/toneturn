@@ -469,6 +469,17 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 
 /* SPEC-CHART-PLAYER §5: the bar number (bottom right), the purple corner beside a result tab, the chart's legend */
 .chord-chart.wide { max-width: none; }
+/* a wide screen (owner 2026-12-22, read from 60–90 cm): the chart a take is read from grows into its room (ui/pageRoom.ts) */
+.chord-chart[data-grown] { max-width: calc(560px * var(--room-k)); }
+.chord-chart.wide[data-grown] { max-width: none; }
+.chord-chart[data-grown] .cc-bar { min-height: calc(52px * var(--room-k)); padding: calc(8px * var(--room-k)) calc(6px * var(--room-k)) calc(6px * var(--room-k)); }
+.chord-chart.compact[data-grown] .cc-bar { min-height: calc(30px * var(--room-k)); padding: calc(5px * var(--room-k)); }
+.chord-chart[data-grown] .cc-chord { font-size: calc(18px * var(--room-k)); }
+.chord-chart.compact[data-grown] .cc-chord { font-size: calc(15px * var(--room-k)); }
+.chord-chart[data-grown] .cc-bar.multi3 .cc-chord { font-size: calc(12.5px * var(--room-k)); }
+.chord-chart[data-grown] .cc-slash { font-size: calc(0.8rem * var(--room-k)); }
+.chord-chart[data-grown] .cc-sub { font-size: calc(0.72rem * var(--room-k)); }
+.chord-chart[data-grown] .cc-num { font-size: calc(10px * var(--room-k)); }
 .cc-num { position: absolute; right: 5px; bottom: 6px; font-size: 10px; line-height: 1; color: var(--ink-dim); pointer-events: none; }
 .cc-tab.two { right: 18px; }
 .cc-legend { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-7); margin-top: var(--space-5); font-size: 13px; color: var(--ink-soft); }

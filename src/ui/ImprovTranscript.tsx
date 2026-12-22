@@ -10,6 +10,7 @@
 
 import { useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { ScoreView, cursorPos, type ScoreOverlayCtx } from './ScoreView';
+import { useWide as useFills } from './pageRoom';
 import { Button, Legend, Pill, Segmented, Sheet, Tap, Toggle, type LegendItem } from './kit';
 import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
@@ -170,8 +171,8 @@ function overlayOf(
             className="tx-cur"
             x1={(p.left / 100) * geo.width}
             x2={(p.left / 100) * geo.width}
-            y1={g.y0 + 32}
-            y2={g.y0 + 88}
+            y1={g.y0 + (geo.topLine ?? 40) - 8}
+            y2={g.y0 + (geo.topLine ?? 40) + 48}
             data-tx-cursor={o.cursor}
           />,
         );
@@ -284,6 +285,7 @@ export function LeadSheet({
   cursor = null,
   onBar,
   chords = true,
+  fill = false,
 }: {
   t: Transcript;
   from: number;
@@ -292,6 +294,7 @@ export function LeadSheet({
   lang: Lang;
   sel?: [number, number] | null;
   now?: number | null;
+  /** The sheet on screen while it is played: on a wide screen as large as its room. */ fill?: boolean;
   /** The take's beat (during the take): a line at it. */ cursor?: number | null;
   onBar?: (bar: number) => void;
   chords?: boolean;
@@ -313,6 +316,7 @@ export function LeadSheet({
         timeSig={from === 0}
         chordRow={chords}
         overlay={overlayOf(t, { sel, now, cursor, lang })}
+        {...(fill ? { fitNext: 'whole' as const } : {})}
       />
     </div>
   );
@@ -1315,7 +1319,9 @@ export function LiveLeadSheet({
     [g, notes, meter, fifths, colours, open, bpm],
   );
   const wide = useWide();
-  const short = useShort();
+  // (a screen the sheet fills, ScoreView fitNext 'whole': two lines at the size their room gives, the next one always in view)
+  const fills = useFills();
+  const short = useShort() && !fills;
   const shape = pageShape(wide, false, true, short);
   const bar = beat >= 0 ? Math.min(t.bars, Math.floor(beat / meter) + 1) : 1;
   const from = Math.floor((bar - 1) / shape.per) * shape.per;
@@ -1326,7 +1332,7 @@ export function LiveLeadSheet({
           <span>{tx('sheet', lang)}</span>
           {g.lh ? <LhTakeHint lh={g.lh} lang={lang} /> : <small>{tx('written', lang)}</small>}
         </h4>
-        <LeadSheet t={t} from={from} count={shape.per} line={shape.line} lang={lang} cursor={beat >= 0 ? beat : null} />
+        <LeadSheet t={t} from={from} count={shape.per} line={shape.line} lang={lang} cursor={beat >= 0 ? beat : null} fill={fills} />
         <div className="tx-hint">
           <span>{tx('turns', lang)}</span>
           <Toggle checked={colours} onChange={onColours} label={tx('colours', lang)} data-tx-colours={colours ? 'on' : 'off'} />

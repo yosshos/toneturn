@@ -319,7 +319,7 @@ export function ChartView({ drill, beat = -1, fromBeat = 0, result, loop, lang =
   const cells = drillCells(drill, result)
     .map((c, i) => (!result && roles?.[i]?.length ? { ...c, dots: roles[i] } : c))
     .slice(first);
-  return <ChordChart cells={cells} meter={meter} beat={beat >= 0 ? beat - first * meter : -1} first={first} lang={lang} size={compact ? 'compact' : 'full'} loop={loop ? [loop[0] - first, loop[1] - first] : null} attrs={{ 'data-chart-only': 1 }} />;
+  return <ChordChart cells={cells} meter={meter} beat={beat >= 0 ? beat - first * meter : -1} first={first} lang={lang} size={compact ? 'compact' : 'full'} fill={!compact} loop={loop ? [loop[0] - first, loop[1] - first] : null} attrs={{ 'data-chart-only': 1 }} />;
 }
 
 /** B11: an ear drill before its result — what to do, and which bars the band plays and which are yours. */
@@ -399,6 +399,7 @@ export function EarCard({ drill, beat = -1, lang, bpm, roles }: { drill: Drill; 
         beat={beat}
         lang={lang}
         size={dense || bars > 8 ? 'compact' : 'full'}
+        fill
         attrs={{ 'data-ear-bars': bars }}
       />
     </div>

@@ -12,6 +12,10 @@ export interface ScoreGeometry {
   bars: { x0: number; x1: number; y0: number; y1: number; sys: number; /** Notehead centres by onset (quarter beats in the bar, 0..1 of the width): the cursor glides between them. */ anchors?: { at: number; x: number }[] }[];
   width: number;
   height: number;
+  /** A system's staves under its top (y0), where they are not the usual 40 and 100 units: the top staff's first line, and
+   *  the bass staff's under it (a wide screen's take spaces its staves by the music drawn: ScoreView `tight`). */
+  topLine?: number;
+  staffGap?: number;
   /** Per drawn note (Piece.notes index): its head's x, its staff's top line y and line gap (SVG units), and the clef. */
   heads?: Map<number, { x: number; top: number; sp: number; bass: boolean; /** The diatonic step on the staff's top line (alto / tenor clef lines). */ topStep?: number }>;
   /** Per system: the highest ink of its ornament signs where it reaches above the system's top (y0) — the follow scroll
