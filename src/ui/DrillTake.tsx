@@ -1370,7 +1370,9 @@ export function DrillTake({ line, drill: drillIn, bpm, lang, onDone, onBeat, dru
       )}
       {/* Slice 5: velocity bars under the score (loudness / accent / velocity-evenness goals only). */}
       {/* 2026-12-09 (owner review): not on the microphone (it can't measure loudness), and not past 32 notes (a barcode) */}
-      {velOn && (!pianoBlocked || fakeTakeOn()) && drill.notes.length <= 32 && <VelocityBars className={TF_KEEP} bars={velBars(drill, pocket?.perNote, cal)} lang={lang === 'he' ? 'he' : 'en'} />}
+      {/* coordinator 2026-12-22: in the result only — never before the take (empty outlines), not during it (a row
+          appearing mid-take moves the score) */}
+      {velOn && phase === 'ready' && pocket && (!pianoBlocked || fakeTakeOn()) && drill.notes.length <= 32 && <VelocityBars className={TF_KEEP} bars={velBars(drill, pocket?.perNote, cal)} lang={lang === 'he' ? 'he' : 'en'} />}
       {/* Owner 2026-12-09 (one time engine): a click that isn't full says so in one line before the take (timeline.ts
           clickNotice) — while ready and through the count-in; not with the drums / band keeping time in headphones. */}
       {notice && phase !== 'play' && !drums && !drill.untimed && (

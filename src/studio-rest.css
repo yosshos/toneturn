@@ -932,3 +932,41 @@
   font: 500 0.72rem/1.2 var(--font);
   color: var(--ink-soft);
 }
+/* coordinator 2026-12-22 (sight-reading probe): before a reading take the score gets the screen — the key and the tempo
+   are on the task line, so the chips and their legend step aside, and a connected keyboard's status row folds away */
+:root:root .drill-run.lt2[data-lt-read] > .lt2-chips,
+:root:root .drill-run.lt2[data-lt-read] > .lt2-pclg,
+:root:root .drill-run.lt2[data-lt-read] .input-check.midi,
+/* (every probe, coordinator 2026-12-22 round 3: one screen — a connected keyboard's status row and the chips' plain
+   caption fold away; a fresh chip keeps its legend) */
+:root:root .drills-screen[data-drills='test'] .drill-run.lt2 .input-check.midi,
+:root:root .drills-screen[data-drills='test'] .drill-run.lt2 > .lt2-pclg.first {
+  display: none;
+}
+/* (and the score box takes the room they leave, whole lines snapped by ScoreView) */
+:root:root .drills-screen[data-drills='test'] > .drill-run.lt2[data-lt-read]:not([data-lt-taking]) .score-view[data-score] {
+  /* (a height of its own, the screen less the probe's rows: ScoreView fits whole lines to it — a box as tall as its
+     drawing would chase itself) */
+  max-height: max(240px, calc(100dvh - 400px));
+}
+@media (min-width: 521px) {
+  :root:root .drills-screen[data-drills='test'] > .drill-run.lt2[data-lt-read]:not([data-lt-taking]) .score-view[data-score] {
+    max-height: max(260px, calc(100dvh - 480px));
+  }
+}
+/* (ScoreView draws up to four whole lines at a 6 px staff gap; kept through the take, so Ready never rescales the page) */
+:root:root .drills-screen[data-drills='test'] > .drill-run.lt2[data-lt-read] .score-view[data-score] {
+  --fit-systems: 4;
+  --fit-min-gap: 6;
+}
+/* (a by-ear probe: the ear card and the task line say the key, the way to answer and the tempo — the chips step aside;
+   a chord-symbol probe on a phone: its staff box holds whole lines in the room the chart rows leave) */
+:root:root .drill-run.lt2[data-lt-ear] > .lt2-chips,
+:root:root .drill-run.lt2[data-lt-ear] > .lt2-pclg {
+  display: none;
+}
+@media (max-width: 520px) {
+  :root:root .drills-screen[data-drills='test'] .drill-run.lt2 .symbols-view .score-view[data-score] {
+    max-height: 30vh;
+  }
+}
