@@ -530,6 +530,8 @@
 :root:root .lt2-dim { color: var(--ink-dim); font-size: var(--fs-sm); line-height: 1.4; }
 :root:root .lt2-inote { margin: 0 2px; }
 :root:root .lt2.lt2-improv { gap: 6px; }
+/* the rule's how line opened (More): the note gives its room, the take stays on one screen */
+:root:root .lt2.lt2-improv:has([data-lt-rule-how='open']) .lt2-inote { display: none; }
 :root:root .lt2-rmet { margin: 0; color: var(--ink-soft); font-size: var(--fs-sm); }
 @media (max-height: 760px) {
   :root:root .lt2-inote { display: none; }
