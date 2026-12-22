@@ -45,10 +45,11 @@ export interface ContinueSource {
 
 /** The plan as it is once the one-performance rule has read its log (owner 2026-12-15: ONE test of "learned", shared with
  *  the open screen — coach.ts promoteLearned): a stored plan with a clean whole run at the target and no `full` mark
- *  (logged before the rule) is learned now, before the piece is opened again. A library file still on the converter's
- *  default ♩60 is left alone — its real target is set when it is opened (libraryTarget). Same plan object when nothing moves. */
-export function learnedNow<P extends { plan: PlanState; libId?: string }>(sp: P): PlanState {
-  if (sp.plan.done || (sp.libId && sp.plan.target === 60)) return sp.plan;
+ *  (logged before the rule) is learned now, before the piece is opened again. A library piece's plan is on the library's
+ *  current target before this (storage/pieceStore.ts loadPieces, libraryTarget.ts onLibraryTarget). Same plan object when
+ *  nothing moves. */
+export function learnedNow<P extends { plan: PlanState }>(sp: P): PlanState {
+  if (sp.plan.done) return sp.plan;
   const pr = promoteLearned(sp.plan);
   return pr.state.done ? pr.state : sp.plan;
 }

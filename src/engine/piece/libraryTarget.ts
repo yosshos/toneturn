@@ -18,6 +18,7 @@
 
 import { passageNoteValue } from '../tempo/step';
 import type { Piece } from './score';
+import { retarget, type PlanState } from './coach';
 
 /** LilyPond's MIDI tempo when the source gives none (quarter = 60). */
 export const LILYPOND_DEFAULT_QPM = 60;
@@ -79,4 +80,18 @@ export function libraryTarget(item: TargetItem, piece: Pick<Piece, 'tempo' | 'no
   if (byMark) return byMark;
   if (piece.tempo && !isDefaultTempo(item, piece)) return Math.round(piece.tempo);
   return derivedTarget(piece, item.level);
+}
+
+/**
+ * Owner 2026-12-22 (Clementi op. 36 no. 1 i: the library target became ♩120, his stored plan still said ♩156): a stored
+ * LIBRARY piece's plan on the library's current target, on read — the one path every surface reads through
+ * (storage/pieceStore.ts loadPieces): the piece screen, the lists, the repertoire credit, a synced copy. coach.ts retarget
+ * moves the plan (its logged runs are re-read against the new target; a learned plan stays learned). A piece with no
+ * library record here, an upload and a teacher's assigned section (the teacher's target) are left as they are; no learner
+ * control sets a library piece's target by hand. Same plan object when nothing moves. Pure.
+ */
+export function onLibraryTarget(sp: { plan: PlanState; piece: Pick<Piece, 'tempo' | 'notes'>; libId?: string; assigned?: unknown }, item: TargetItem | undefined): PlanState {
+  // (a stored row with no notes, e.g. an old test fixture: nothing to derive a target from)
+  if (!sp.libId || sp.assigned || !item || !Array.isArray(sp.piece?.notes)) return sp.plan;
+  return retarget(sp.plan, libraryTarget(item, sp.piece));
 }
