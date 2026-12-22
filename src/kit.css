@@ -717,10 +717,12 @@ html[data-taking] .k-tf > :not(.k-tf-keep):not(.score-view):not(.take-staff):not
   :root:root .k-take-line > .k-sig-take > .k-sig-i { padding: var(--space-1); }
   :root:root .k-take-line:has(> .k-sig) > .k-tl-what { font-size: var(--fs-title); }
 }
-/* a phone: the signature takes the line's second row while a take plays, where the screen is tall enough for one */
+/* a phone: the line's second row is the signature and the name's facts (the key, the tempo and Pause stay on the first) */
 @media (max-width: 1023px) {
   :root:root .k-take-line:has(> .k-sig) { flex-wrap: wrap; row-gap: var(--space-1); }
-  :root:root .k-take-line > .k-sig { order: 9; flex: 1 0 100%; }
+  :root:root .k-take-line:has(> .k-sig)::before { content: ''; order: 8; flex: 0 0 100%; }
+  :root:root .k-take-line > .k-sig { order: 9; }
+  :root:root .k-take-line:has(> .k-sig) > .k-tl-facts { order: 10; flex: 1 1 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
 }
 @media (max-width: 1023px) and (max-height: 700px) {
   :root:root .k-take-line > .k-sig-take, :root:root .screen-head > .k-sig-take { --sig: 28px; }
@@ -739,6 +741,7 @@ html[data-taking] .k-tf > :not(.k-tf-keep):not(.score-view):not(.take-staff):not
   :root:root .drill-run .lt2-orient { padding-block: var(--space-1); }
   :root:root[data-taking] .drill-run.coach-run > .coach-bar { max-width: none; flex-wrap: wrap; padding-block: var(--space-1) var(--space-2); }
   :root:root[data-taking] .coach-bar .coach-clock { margin-top: 0; }
+  :root:root .coach-bar > .coach-sig { order: -3; }
   :root:root .coach-key { font-size: var(--fs-title); }
 }
 @media (max-width: 1023px) {

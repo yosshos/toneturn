@@ -168,3 +168,15 @@ All glyphs use one theme ink (currentColor), hands included (no colour overload)
 - The signature comes from the generator's `sig` field (AUDIT-UNIFY-FINAL W12), never from titles.
 - Shown on: take screen, drill lists, level-test probe, daily workout, by key, by topic. Wide screen first (56 px). A short text line stays; a tap opens the legend.
 - Other courses reuse the shared ids (`courses: all`) and add their own glyphs to the same registry.
+
+## Built 2026-12-22
+
+- Registry: `node scripts/exercise-glyphs.mjs` writes `src/engine/registry/exerciseGlyphs.gen.ts` from `design/exercise-glyphs/`. A course adds a drawing and a row, then runs it.
+- `Drill.sig`: written once, in `src/engine/registry/exerciseSig.ts` (`withSig`, called by `generate()`, the lick and phrase builders and the exercise creator). It reads the family, the kind, the option, the rule cards and the notes; never a title. A new kind adds a row.
+- A take adds its own to its item (`takeSig`): free time, a voicing route, another register, staccato, swing.
+- Screen: `ExerciseSignature` (`src/ui/kit/signature.tsx`), the only component that draws an exercise glyph. A tap opens the legend.
+- Sizes: before the take 56 px in tiles of 72; while it plays 48 px in a 52 px line; list rows 36 px from 1024 px wide, 28 px under it; a phone 40 px (28 px under 700 px of height).
+- The formula pattern is parallel, then contrary: it shows both hand glyphs (the one drill with two).
+- A tune's left-hand or two-hand voicings (roots, shells, rootless, drop 2, reharmonized) show Progression, not Melody.
+- Text only: the key and its quality, the progression, voicings other than the glyph set, dynamics, portato, ornaments, dotted rhythms, the clave, tempo and level.
+- Tests: `tests/exerciseSig.test.ts`, `e2e/exerciseSignature.spec.ts`.

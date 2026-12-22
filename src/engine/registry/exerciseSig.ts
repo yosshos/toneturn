@@ -71,7 +71,7 @@ const FAMILIES: Record<string, Row[]> = {
   scales: [r(undefined, 'type-scale')],
   arpeggios: [r(/^blocked/, 'type-chord', ['var-inversion']), r(/^broken-7$/, undefined, ['var-inversion']), r(/^broken-alt$/, undefined, ['var-inversion'], { op: is(0) }), r(/^arp-(triad|dom7|dim7|maj7|m7|hd7)$/, undefined, ['var-inversion'], { op: (o) => o > 0 }), r(undefined, 'type-arpeggio')],
   fingers: [r(/^scale$/, 'type-scale'), r(/^arp-/, 'type-arpeggio'), r(/^rep-chords$/, 'type-chord'), r(/^tremolo$/, 'type-chord', undefined, { op: is(1) }), r(/^tremolo$/, 'type-double'), r(undefined, 'type-finger')],
-  control: [r(/^(scale|balance)$/, 'type-scale'), r(/^voicing$/, 'type-chord'), r(/^melody-/, 'type-melody'), r(/^pedal$/, 'type-pedal'), r(/^reading$/, 'type-reading'), r(/^art-group$/, 'type-finger', ['var-legato'], { op: is(0) }), r(/^art-group$/, 'type-scale'), r(undefined, 'type-finger')],
+  control: [r(/^(scale|scale-extremes|balance|balance-shape)$/, 'type-scale'), r(/^(voicing|balance-(top|block|locked))$/, 'type-chord'), r(/^(melody-|balance-piece$)/, 'type-melody'), r(/^balance-(over|walk)$/, 'type-line'), r(/^pedal$/, 'type-pedal'), r(/^reading$/, 'type-reading'), r(/^art-group$/, 'type-finger', ['var-legato'], { op: is(0) }), r(/^art-group$/, 'type-scale'), r(/^(five|balance-(held|moving|lh))$/, 'type-finger')],
   advanced: [r(/^polyrhythm/, 'type-rhythm'), r(/^leaps$/, 'type-lh-pattern', undefined, { op: is(0, 3) }), r(/^leaps$/, 'type-finger'), r(undefined, 'type-double')],
   'k-keyx': [r(/^kx-(waltz|stride)$/, 'type-lh-pattern'), r(/^kx-(canon|ost3?)$/, 'type-scale'), r(/^kx-leaphold$/, 'type-finger'), r(undefined, 'type-double')],
   'k-indep': [r(/^ind-poly$/, 'type-rhythm'), r(/^ind-ostinato$/, 'type-lh-pattern'), r(/^ind-walk$/, 'type-line'), r(undefined, 'type-finger')],
@@ -227,6 +227,9 @@ function handsOf(d: Drill, both: boolean, type: TypeId): Pick<ExerciseSig, 'hand
   if (plays.size === 0) return { hands: s.hands === 'R' ? 'hand-r' : s.hands === 'L' ? 'hand-l' : 'hand-roles' };
   return { hands: plays.has('L') ? 'hand-l' : 'hand-r' };
 }
+
+/** A row names this spec's type (the coverage test: a new kind is classified on purpose, never by the fallback). */
+export const hasTypeRow = (s: DrillSpec): boolean => !!rowsOf(s).type;
 
 /** The signature of a drill (null: a drill of a paused course with no shared glyph for it). */
 export function sigOf(d: Drill): ExerciseSig | null {

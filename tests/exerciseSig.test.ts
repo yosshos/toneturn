@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { catalog, generate, itemIdOf, type FamilyDef, type LevelDef } from '../src/engine/drills/generate';
 import { families, levelSig, specDrills } from '../src/engine/drills/plan';
 import { EXERCISE_GLYPHS } from '../src/engine/registry/exerciseGlyphs.gen';
-import { sharedSig, sigGlyphs, takeSig, VAR_ORDER, type ExerciseSig, type GlyphId } from '../src/engine/registry/exerciseSig';
+import { hasTypeRow, sharedSig, sigGlyphs, takeSig, VAR_ORDER, type ExerciseSig, type GlyphId } from '../src/engine/registry/exerciseSig';
 import type { Drill } from '../src/engine/drills/types';
 import { sigSays } from '../src/engine/drills/briefMeaning';
 import { lickDrill, LICKS } from '../src/engine/licks';
@@ -71,6 +71,9 @@ describe('every piano drill has its signature', () => {
       else if (at.some((x, i) => i > 0 && x < at[i - 1])) bad.push(what(r));
     }
     expect(bad).toEqual([]);
+  });
+  it('its type comes from a row of the registry, never from the fallback (a new kind is classified on purpose)', () => {
+    expect([...new Set(PIANO.filter((r) => !hasTypeRow(r.d.spec)).map((r) => `${r.d.spec.family}:${r.d.spec.kind}`))]).toEqual([]);
   });
   it('no two glyphs contradict each other or the notes', () => {
     const bad: string[] = [];

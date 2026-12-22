@@ -16,7 +16,8 @@ function nameOf(d: Drill | undefined, lang: Lang): string {
     .map((p) => p.replace(new RegExp(`^${K}(?: |$)`), '').replace(new RegExp(` (?:in |ב[-־]?)${K}$`), ''))
     .filter(Boolean)
     .join(' · ');
-  const name = out || d.title[lang];
+  const bare = out || d.title[lang];
+  const name = lang === 'en' ? bare.charAt(0).toUpperCase() + bare.slice(1) : bare;
   // (the key held the mode: a minor row says so, as its cells do)
   const minor = lang === 'he' ? 'מינור' : 'minor';
   return drillMinorOf(d) && !/minor|מינור|dorian|phrygian|aeolian|locrian/i.test(name) ? `${name} · ${minor}` : name;
