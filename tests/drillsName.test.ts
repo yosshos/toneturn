@@ -38,6 +38,7 @@ const ALLOWED: Record<string, { n: number; why: string }> = {
   'src/engine/drills/guitar.ts': { n: 1, why: 'family name: lead techniques' },
   'src/engine/courseStart.ts': { n: 2, why: 'classical track promise and ladder rung name the Technique area itself (owner 2026-12-19 track entry), not the Drills container' },
   'src/engine/drills/guitarTop.ts': { n: 1, why: 'family name: speed technique' },
+  'src/engine/improv/challengeTake.ts': { n: 2, why: 'why the piano cannot grade two rule cards: double stops and octave shapes are guitar playing techniques' },
   'src/engine/topicsTheoryPlay.ts': { n: 2, why: 'Hebrew for a reharmonization device' },
   'src/i18n/strings.ts': { n: 2, why: 'the vocal-technique skill name and the voice area hint' },
   'src/ui/dev/XpGallery.tsx': { n: 2, why: 'dev sample: a level-up line for the Technique area itself (keys:technique), not the Drills container' },

@@ -10,7 +10,7 @@ import { families, specDrills } from '../src/engine/drills/plan';
 import { generate } from '../src/engine/drills/generate';
 import { analyzeTake, expTimeMs } from '../src/engine/drills/analyze';
 import { chartKind } from '../src/engine/drills/chartDrills';
-import { VARIATION_AXES, BUILT_AXES, axesFor, axisDrill, axisUse, type AxisVar } from '../src/engine/drills/variationAxes';
+import { VARIATION_AXES, BUILT_AXES, CONSTRAINTS, axesFor, axisDrill, axisUse, type AxisVar } from '../src/engine/drills/variationAxes';
 import { pickVariation, variationDrill, varyMark, axisOf, type VaryCtx } from '../src/engine/drills/variation';
 import type { Drill, DrillSpec, ItemState, PlayedNote } from '../src/engine/drills/types';
 
@@ -27,7 +27,14 @@ describe('the table', () => {
     // B11: the improvisation constraint axes are built too (their transform is the constraint take)
     // SPEC-VARIATION-STEPS §9–§10: note pool, target, space, sequence, time feel (improvisation constraints)
     // owner 2026-12-17 late: the voicing route and its start voicing (voicingRoutes.ts)
-    expect(BUILT_AXES.sort()).toEqual(['colour', 'density-contrast', 'dynamics', 'feel', 'hand-split', 'interval-set', 'licks', 'note-pool', 'register', 'rhythm', 'route', 'sequence', 'skip-step', 'space', 'start', 'target', 'time-feel', 'touch']);
+    // SPEC-IMPROV-FOLD Appendix A.2: an axis whose every row is a studio challenge's rule is built, but served only when a
+    // challenge asks: the engine never draws it by itself, so it is listed apart from the axes it rotates
+    const challengeOnly = BUILT_AXES.filter((id) => {
+      const rows = CONSTRAINTS.filter((c) => c.axis === id);
+      return rows.length > 0 && rows.every((c) => c.challenge);
+    });
+    expect([...challengeOnly].sort()).toEqual(['left-hand', 'note-choice', 'phrase-shape', 'phrase-start', 'rhythm-grid']);
+    expect(BUILT_AXES.filter((id) => !challengeOnly.includes(id)).sort()).toEqual(['colour', 'density-contrast', 'dynamics', 'feel', 'hand-split', 'interval-set', 'licks', 'note-pool', 'register', 'rhythm', 'route', 'sequence', 'skip-step', 'space', 'start', 'target', 'time-feel', 'touch']);
     for (const c of ['parameter', 'organisation', 'material', 'progression', 'memory', 'constraint']) expect(VARIATION_AXES.some((a) => a.cls === c), c).toBe(true);
   });
 });
