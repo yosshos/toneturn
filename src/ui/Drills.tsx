@@ -240,7 +240,7 @@ import { testProbeBpm } from '../engine/tempo/start';
 import { echoesBefore, echoProbeDrill } from '../engine/levelTest/echo';
 import { probeLickIds, probeOutcome, probeRuleMet, probeRuleOf, stageProbeDrill } from '../engine/improv/testProbe';
 import { IMPROV_TEST_TX, ImprovProbeCard, ImprovProbeNote, ImprovTestOffer, improvSomethingClosed, isImprovScope } from './ImprovTest';
-import { isEchoCall } from '../engine/drills/echoFree';
+import { answerLine, isEchoCall } from '../engine/drills/echoFree';
 import { placedT } from '../engine/placedRec';
 import { TEST_XP, testBonusDue } from '../storage/progress';
 import { micUnmeasurable, sightVerdict } from '../engine/drills/analyze';
@@ -503,6 +503,13 @@ const NO_NOTES: CapturedNote[] = [];
 export const transcriptTake = (d: Drill): boolean => !!d.goal.stage && chartOnlyHidden(d) && !isGuitarDrill(d);
 
 export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, live, loop, cue = false, prior, heard, rhythmOnly = false, mode, autoDemo = false, onReveal, revealCost = null, tx, lhRes }: { /** SPEC-LH-COMP-AXIS B4: what the take's left hand counted for (the transcript's heading and credit row). */ lhRes?: LhTakeResult | null; /** drills/takeAids.ts: what Show notes costs this take (its one line by the button). */ revealCost?: Measured; /** Owner 2026-12-21 (the improvisation line written out): the transcript's actions — Send to Encore, and a touch that pauses a flowing run. */ tx?: TranscriptActions; /** Owner 2026-12-22 (drills/takeAids.ts): Show notes in every view without the notation (the diagram, the name, by ear); a heard call has none. */ onReveal?: () => void; /** §7.2 / §8 in a list run: the diagram shows itself once, the ear prompt plays once, on open (a coach run plays them as its demo). */ autoDemo?: boolean; /** SPEC-PRESENTATION-MODES §6: the take's presentation mode (drills/takeMode.ts takeModeOf, or a level-test probe's); absent = the step's own (stepModesOf). The renderer is chosen by the mode only. */ mode?: Mode; /** Owner 2026-12-14: the rhythm-only view (rhythmDrill) — always the one-line percussion staff, whatever the instrument. */ rhythmOnly?: boolean; drill: Drill; ds: DrillSettings; result?: TakeMetrics | null; beat?: number; lang?: Lang; /** The take's tempo (phrases by ear: the call's replay). */ bpm?: number; /** Slice 5: the running take's settled notes (live marks). */ live?: LiveTake | null; /** Slice 8: bars picked on the error map, hatched on a chart. */ loop?: [number, number] | null; /** Slice 5: the count-in is running — the first note head pulses once. */ cue?: boolean; /** Slice 5: the last take of this item, its ticks faded under the review's ("Last take"). */ prior?: TakeMetrics | null; /** Slice 8: the improvised notes heard so far (rule-card items) — note-role dots on the chart; an improvisation stage's live lead sheet. */ heard?: { beat: number; midi: number; dur?: number }[] | null }) {
+  // coordinator 2026-12-22: a call-and-response item on the staff (Show notes on a heard call, in practice and in the
+  // level test) draws only the notes to play, round after round (echoFree.ts answerLine): no lead-in or listening
+  // bars of rests; no cursor (the take's beats are the timed item's, not this line's)
+  if (mode === 'staff' && !result && isEchoCall(drill)) {
+    drill = answerLine(drill);
+    beat = -1;
+  }
   const roles = useMemo(() => (heard && !result && drill.goal.improv ? noteRoles(drill, heard) : null), [heard, result, drill]);
   const [model, setModel] = useState(false);
   // Owner 2026-12-21: "Colours while playing" (off by default) — the live lead sheet's switch, remembered on this device
@@ -662,7 +669,9 @@ function SymbolsScore({ drill, ds, result, beat, lang, live, loop, cue, prior, h
         </p>
       )}
       <ExtSwitch lang={lang} />
-      <ChordChart cells={cells} meter={meter} beat={done ? -1 : beat} lang={lang} maxRows={4} nums wide loop={loop} attrs={{ 'data-chart-only': 1 }} />
+      {/* coordinator 2026-12-22 (one screen): with the notes shown the staff carries the chord names, so the chart steps
+          aside until the take is done (then its tabs carry the verdict) */}
+      {(!shown || !lh || done) && <ChordChart cells={cells} meter={meter} beat={done ? -1 : beat} lang={lang} maxRows={4} nums wide loop={loop} attrs={{ 'data-chart-only': 1 }} />}
       {lh && <NotesSwitch on={shown} onChange={done ? setAfter : setNotes} lang={lang} lh />}
       {!shown && rh.length > 0 && <TakeStaff drill={{ ...drill, notes: rh }} beat={done ? -1 : beat} lang={lang} cue={cue && !done} />}
       {shown &&
@@ -681,7 +690,7 @@ function SymbolsScore({ drill, ds, result, beat, lang, live, loop, cue, prior, h
             {free && <p className="cap">{lang === 'he' ? 'דוגמה. כל פריסה שמתאימה לאקורד נחשבת.' : 'A model. Any voicing that fits the chord counts.'}</p>}
           </>
         ))}
-      <ChartLegend cells={cells} lang={lang} exact={!free} noNow={done} formType={drill.instruction?.mode === 'exact' ? drill.instruction.forms?.[0]?.type : undefined} />
+      {(!shown || !lh || done) && <ChartLegend cells={cells} lang={lang} exact={!free} noNow={done} formType={drill.instruction?.mode === 'exact' ? drill.instruction.forms?.[0]?.type : undefined} />}
       {drill.instruction && <FadeLadder ins={drill.instruction} lang={lang} />}
     </div>
   );

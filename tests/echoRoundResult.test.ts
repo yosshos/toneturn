@@ -3,7 +3,7 @@
 // the free grader over every round).
 import { describe, expect, it } from 'vitest';
 import { generate } from '../src/engine/drills/generate';
-import { ECHO_ROUND_PAUSE_MS, echoCallOf, echoRoundOk, echoRounds } from '../src/engine/drills/echoFree';
+import { ECHO_ROUND_PAUSE_MS, answerLine, echoCallOf, echoRoundOk, echoRounds } from '../src/engine/drills/echoFree';
 import type { PlayedNote } from '../src/engine/drills/types';
 
 const d = generate({ family: 'k-ear', kind: 'echo-motif', hands: 'R', key: 2, tempo: 72 });
@@ -36,4 +36,18 @@ describe('a free echo round: its own key, its own result', () => {
   it('the pause before the next round leaves time to read the result', () => {
     expect(ECHO_ROUND_PAUSE_MS).toBeGreaterThanOrEqual(1200);
   });
+});
+
+describe('Show notes on a heard call: only the notes to play', () => {
+  for (const kind of ['echo-note', 'echo-motif', 'echo-melody', 'intervals'] as const)
+    it(`${kind}: no bar without a note, the answers in order, nothing to hear`, () => {
+      const x = generate({ family: 'k-ear', kind, hands: 'R', key: 0, tempo: 72 });
+      const a = answerLine(x);
+      expect(a.listen).toBeUndefined();
+      expect(a.notes.map((n) => n.pitch)).toEqual([...x.notes].sort((p, q) => p.beat - q.beat).map((n) => n.pitch));
+      const M = a.meter || 4;
+      const bars = Math.ceil(a.beats / M);
+      for (let b = 0; b < bars; b++) expect(a.notes.some((n) => n.beat < (b + 1) * M && n.beat + n.dur > b * M), `${kind} bar ${b + 1}`).toBe(true);
+      expect(answerLine(x)).toBe(a);
+    });
 });

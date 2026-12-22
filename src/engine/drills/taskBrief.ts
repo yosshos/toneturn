@@ -311,6 +311,49 @@ const READ_PREFIX_HE = /^קריאה מהדף:\s*/;
 const TITLE_HAND_HE = /\s*[·•]\s*(?:יד ימין|יד שמאל|שתי ידיים)\s*$/;
 const TITLE_HAND_EN = /\s*[·•]\s*(?:RH|LH|right hand|left hand|hands together|both hands)\s*$/i;
 
+/** What a short phrase of a title or the how line says (hands, octaves, motion, note value, feel), or null. The brief
+ *  says each once (coordinator 2026-12-22, level test walk: "תנועה מקבילה · 3 אוק׳ · ידיים יחד · שתי ידיים · תנועה
+ *  מקבילה · 3 אוקטבות"): a title phrase the how line also says is dropped; the how line is where it lives. */
+export function briefMeaning(seg: string): 'hands' | 'octaves' | 'motion' | 'per' | 'feel' | 'number' | null {
+  const x = seg.trim().replace(/[.,;:]+$/, '');
+  if (/^\d+$/.test(x)) return 'number';
+  if (/^(?:יד ימין|יד שמאל|שתי ידיים|ידיים יחד|ידיים נפרדות|כל יד לחוד|RH|LH|HT|HS|right hand|left hand|hands together|both hands|hands separately|hands apart)$/i.test(x)) return 'hands';
+  if (/^(?:\d+\s*(?:אוק['׳]?|אוקטבות|אוקטבה|oct\.?|octaves?)|אוקטבה אחת|שתי אוקטבות|one octave|two octaves)$/i.test(x)) return 'octaves';
+  if (/^(?:תנועה (?:מקבילה|נגדית)|parallel(?: motion)?|contrary(?: motion)?|in contrary motion|in parallel|בהפרש (?:טרצה|סקסטה|דצימה)|a (?:3rd|6th|10th) apart|תבנית פורמולה|formula pattern)$/i.test(x)) return 'motion';
+  if (/^(?:ב?(?:רבעים|שמיניות|טריולות|חצאים|שש־עשריות)|(?:in )?(?:quarters|eighths|triplets|half notes|sixteenths))$/i.test(x)) return 'per';
+  if (/^(?:סווינג|ישר|swing|straight)$/i.test(x)) return 'feel';
+  return null;
+}
+
+/** A brief line's phrases: split on its " · " outside brackets (a list in brackets is one phrase). */
+export function briefPhrases(line: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let cur = '';
+  for (const ch of line) {
+    if (ch === '(' || ch === '[') depth++;
+    if (ch === ')' || ch === ']') depth = Math.max(0, depth - 1);
+    if (depth === 0 && (ch === '·' || ch === '•')) {
+      out.push(cur.trim());
+      cur = '';
+    } else cur += ch;
+  }
+  out.push(cur.trim());
+  return out.filter(Boolean);
+}
+
+/** A title less every phrase the how line says, and any bare number (a variant's index says nothing to the player). */
+function titleLessSaid(title: string, how: string[]): string {
+  const said = new Set(how.map(briefMeaning).filter((m) => m !== null));
+  const same = new Set(how.map((h) => h.trim().toLowerCase()));
+  const segs = briefPhrases(title);
+  const kept = segs.filter((g, i) => {
+    const m = briefMeaning(g);
+    return i === 0 || (!same.has(g.trim().toLowerCase()) && (!m || (m !== 'number' && !said.has(m))));
+  });
+  return kept.join(' · ');
+}
+
 /** The hands line of a piano item (a guitar, a bass or a kit has no "hand" choice in the item; a sung item has none) or none. */
 function pianoHandsOf(drill: Drill): T2 | undefined {
   return (drill.spec.instrument ?? 'piano') === 'piano' && !drill.sung ? HANDS[drill.spec.hands] : undefined;
@@ -323,7 +366,7 @@ export function taskBriefOf(drill: Drill, ctx: TaskCtx = {}): TaskBrief {
   const t0 = drill.title;
   const hands = pianoHandsOf(drill);
   const title: T2 = hands ? { en: t0.en.replace(TITLE_HAND_EN, ''), he: t0.he.replace(TITLE_HAND_HE, '') } : t0;
-  const what: T2 =
+  let what: T2 =
     mode === 'read'
       ? { en: `Sight-read: ${title.en.replace(READ_PREFIX_EN, '')}`, he: `קריאה מהדף: ${title.he.replace(READ_PREFIX_HE, '')}` }
       : mode === 'ear'
@@ -361,6 +404,12 @@ export function taskBriefOf(drill: Drill, ctx: TaskCtx = {}): TaskBrief {
   // (the motion stays on line 2 always: owner case A-5 contrary → A-6, B7 "hands together the motion is always named")
   const motion = new Set(Object.values(MOTION).map((m) => m.en));
   const fresh = ctx.stage ? parts.filter((p) => motion.has(p.en) || !said('en').includes(p.en.toLowerCase()) || !said('he').includes(p.he)) : parts;
+  // (a title phrase that says what the how line says goes; the how line keeps it: hands, octaves, motion, note value)
+  if (!ctx.stage && !(mode === 'memory')) {
+    const en = titleLessSaid(what.en, fresh.map((p) => p.en));
+    const he = titleLessSaid(what.he, fresh.map((p) => p.he));
+    what = { en, he };
+  }
   const how: T2 = { en: fresh.map((p) => p.en).join(' · '), he: fresh.map((p) => p.he).join(' · ') };
   const glyph = drill.sung ? undefined : glyphOf(drill.spec, ctx.prev, ctx.per);
   // a play-along: the app plays through the whole take (no call-and-response windows) while the player's part is shown
