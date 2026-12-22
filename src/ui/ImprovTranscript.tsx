@@ -10,7 +10,7 @@
 
 import { useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { ScoreView, cursorPos, type ScoreOverlayCtx } from './ScoreView';
-import { Button, Legend, Segmented, Sheet, Tap, Toggle } from './kit';
+import { Button, Legend, Segmented, Sheet, Tap, Toggle, type LegendItem } from './kit';
 import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
 import type { NoteMark } from '../engine/noteMarks';
@@ -478,15 +478,18 @@ function AccLine({ a, lang }: { a: LhAccomp; lang: Lang }) {
     : he ? <>שתי ידיים: הווייסינגים נספרים לסולו פסנתר כשכל אחד מתאים לאקורד (בסולם, עם הטרצה או הספטימה): {got(a.fit)}היעד {pct(LH_ACCOMP.fit)}.</> : <>Both hands: the voicings count for solo piano when each fits its chord (in the scale, with its 3rd or 7th): {got(a.fit)}aim {pct(LH_ACCOMP.fit)}.</>;
 }
 
-/** The legend of the colours on screen (every set of marks has one). */
-export function TxLegend({ t, mode, lang }: { t: Transcript; mode: TranscriptMode; lang: Lang }) {
+/** The legend of the colours on screen (every set of marks has one). `inline` (the phone): the kit's one-line legend,
+ *  both hands' marks in one row group (a head and a voicing box need no hand title), so the result fits one screen. */
+export function TxLegend({ t, mode, lang, inline, more = [] }: { t: Transcript; mode: TranscriptMode; lang: Lang; inline?: boolean; /** The bar map's marks (the phone: one legend under the map). */ more?: LegendItem[] }) {
   if (mode === 'open')
     return (
       <Legend
         lang={lang}
+        inline={inline}
         items={[
           { mark: <TxHead c="in" />, label: tx('ct', lang), id: 'ct' },
           { mark: <TxHead c="ink" />, label: tx('other', lang), id: 'ink' },
+          ...more,
         ]}
         data-tx-legend="open"
       />
@@ -505,17 +508,33 @@ export function TxLegend({ t, mode, lang }: { t: Transcript; mode: TranscriptMod
       id: 'out',
     },
   ];
-  if (t.lh !== 'voicings') return <Legend lang={lang} items={rh} data-tx-legend="rh" />;
+  const lh = [
+    { mark: <TxFit ok />, label: tx('fits', lang), id: 'fit' },
+    { mark: <TxFit ok={false} />, label: tx('noFit', lang), id: 'nofit' },
+  ];
+  // one legend (the phone): the map's ring and diamond say what the staff's red head and unfit voicing say, so each
+  // stands beside its twin under one label
+  const twin: Record<string, string> = { out: 'map-out', nofit: 'map-lh' };
+  // the short marks first and the approach (the longest words) last, so the rows pack
+  const joined = (items: LegendItem[]): LegendItem[] => [
+    ...items
+      .filter((it) => it.id !== 'appr')
+      .map((it) => {
+        const m = more.find((x) => x.id === twin[it.id ?? '']);
+        return m ? { ...it, mark: <span className="tx-twin">{it.mark}{m.mark}</span> } : it;
+      }),
+    ...more.filter((x) => !Object.values(twin).includes(x.id ?? '')),
+    ...items.filter((it) => it.id === 'appr'),
+  ];
+  if (t.lh !== 'voicings') return <Legend lang={lang} items={inline ? joined(rh) : rh} inline={inline} data-tx-legend="rh" />;
+  if (inline) return <Legend lang={lang} items={joined([...rh, ...lh])} inline data-tx-legend="both" />;
   return (
     <>
       <Legend lang={lang} title={tx('rh', lang)} items={rh} data-tx-legend="rh" />
       <Legend
         lang={lang}
         title={tx('lhT', lang)}
-        items={[
-          { mark: <TxFit ok />, label: tx('fits', lang), id: 'fit' },
-          { mark: <TxFit ok={false} />, label: tx('noFit', lang), id: 'nofit' },
-        ]}
+        items={lh}
         data-tx-legend="lh"
       />
     </>
@@ -871,6 +890,21 @@ export function TakeTranscript({
   const pct = t.counts.notes ? Math.round((t.counts.in / t.counts.notes) * 100) : 0;
   const fit = t.voicings.filter((v) => v.fits).length;
   const lhWhy = t.lh === 'voicings' ? t.why.filter((w) => w.hand === 'L') : [];
+  // the bar map's marks: under the map on the desk; on the phone they join the one-line legend (one screen, no scroll)
+  const mapMarks: LegendItem[] = [
+    ...(mode === 'graded' && t.outBars.length > 0 ? [{ mark: <i className="tx-o" />, label: tx('mapOut', lang), id: 'map-out' }] : []),
+    ...(mode === 'graded' && t.lhBadBars.length > 0 ? [{ mark: <i className="tx-d" />, label: tx('mapLh', lang), id: 'map-lh' }] : []),
+    {
+      mark: (
+        <i className="tx-v">
+          <i />
+        </i>
+      ),
+      label: tx('onScreen', lang),
+      id: 'map-vis',
+    },
+    { mark: <Icon k="swap" size={14} />, label: tx('swipe', lang), id: 'map-swipe' },
+  ];
   const sheet = (
     <div
       className="tx-swipe"
@@ -920,17 +954,21 @@ export function TakeTranscript({
         )}
         {!allShown && (
           <>
-            <div className="tx-hint">
-              <span>
-                <Icon k="swap" size={14} />
-                {tx('swipe', lang)}
-              </span>
-              {!listen && !selecting && actions.onSend && (
-                <Tap className="tx-sel-go" onClick={() => (touch(), setSelecting(true))} data-tx-select="1">
-                  {tx('tapSel', lang)}
-                </Tap>
-              )}
-            </div>
+            {/* the phone: the swipe hint joins the map's legend and "Select bars" below is the one way to select (one
+                screen, no scroll); the desk keeps the hint row */}
+            {wide && (
+              <div className="tx-hint">
+                <span>
+                  <Icon k="swap" size={14} />
+                  {tx('swipe', lang)}
+                </span>
+                {!listen && !selecting && actions.onSend && (
+                  <Tap className="tx-sel-go" onClick={() => (touch(), setSelecting(true))} data-tx-select="1">
+                    {tx('tapSel', lang)}
+                  </Tap>
+                )}
+              </div>
+            )}
             <BarMap
               t={t}
               vis={vis}
@@ -941,26 +979,16 @@ export function TakeTranscript({
               onDrag={selecting ? dragTo : undefined}
               mode={mode}
             />
-            <div className="tx-mapleg">
-              {mode === 'graded' && t.outBars.length > 0 && (
-                <span>
-                  <i className="tx-o" aria-hidden="true" />
-                  {tx('mapOut', lang)}
-                </span>
-              )}
-              {mode === 'graded' && t.lhBadBars.length > 0 && (
-                <span>
-                  <i className="tx-d" aria-hidden="true" />
-                  {tx('mapLh', lang)}
-                </span>
-              )}
-              <span>
-                <i className="tx-v" aria-hidden="true">
-                  <i />
-                </i>
-                {tx('onScreen', lang)}
-              </span>
-            </div>
+            {wide && (
+              <div className="tx-mapleg">
+                {mapMarks.filter((m) => m.id !== 'map-swipe').map((m) => (
+                  <span key={m.id}>
+                    {m.mark}
+                    {m.label}
+                  </span>
+                ))}
+              </div>
+            )}
           </>
         )}
         {allShown && !listen && !selecting && actions.onSend && (
@@ -971,7 +999,7 @@ export function TakeTranscript({
             </Tap>
           </div>
         )}
-        {!wide && <TxLegend t={t} mode={mode} lang={lang} />}
+        {!wide && <TxLegend t={t} mode={mode} lang={lang} inline more={allShown ? [] : mapMarks} />}
       </section>
       {mode === 'open' && (
         <p className="tx-note tx-open-note" data-tx-open-note="1">
@@ -1048,7 +1076,7 @@ export function TakeTranscript({
       {!listen &&
         !selecting &&
         mode === 'graded' &&
-        (t.lh === 'voicings' ? lhWhy.slice(0, 2) : why).map((w) => <WhyRow key={`${w.bar}:${w.ni}`} w={w} fifths={fifths} lang={lang} />)}
+        (t.lh === 'voicings' ? lhWhy.slice(0, 2) : why).slice(0, wide ? 2 : 1).map((w) => <WhyRow key={`${w.bar}:${w.ni}`} w={w} fifths={fifths} lang={lang} />)}
       {!listen && !selecting && mode === 'graded' && credit && (twoHandTake(t) || credit.ok) && (
         <p className="tx-note" data-tx-credit={credit.ok ? 'both' : credit.acc ? `acc-${credit.acc.worst ?? 'none'}` : 'written'}>
           <Icon k="pads" size={16} />

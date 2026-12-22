@@ -36,7 +36,9 @@ export type AxisId =
   // improvisation constraints (B11, REVIEW-IMPROV-LADDER §5.3): the rules a stage take is played under
   | 'interval-set' | 'skip-step' | 'density-contrast'
   // SPEC-VARIATION-STEPS §9–§10 (owner 2026-12-14): the next improvisation axes
-  | 'note-pool' | 'target' | 'space' | 'sequence' | 'time-feel';
+  | 'note-pool' | 'target' | 'space' | 'sequence' | 'time-feel'
+  // SPEC-IMPROV-FOLD Appendix A.2 (leftovers 2026-12-22): the studio challenges' rules on the stage take
+  | 'note-choice' | 'rhythm-grid' | 'phrase-start' | 'phrase-shape' | 'left-hand';
 
 export interface Axis {
   id: AxisId;
@@ -100,6 +102,12 @@ export const VARIATION_AXES: Axis[] = [
   A('space', 'constraint', 'Space, and call and response', 'מרחב, ושאלה ותשובה', true, { improv: true }),
   A('sequence', 'constraint', 'A sequence through the chords', 'סקוונצה דרך האקורדים', true, { improv: true }),
   A('time-feel', 'constraint', 'Time feel (behind, ahead, on the beat)', 'תחושת זמן (מאחורי הפעמה, לפניה, עליה)', true, { improv: true }),
+  // SPEC-IMPROV-FOLD Appendix A.2 (leftovers 2026-12-22): the axes of the studio challenges' rules (challenge rows below)
+  A('note-choice', 'constraint', 'Note choice (the scale, triads, guide tones, a pentatonic, tensions)', 'בחירת צלילים (הסולם, משולשים, צלילים מנחים, פנטטוני, מתחים)', true, { improv: true }),
+  A('rhythm-grid', 'constraint', 'One rhythm (quarters, eighths, triplets, long notes, off the beat)', 'קצב אחד (רבעים, שמיניות, טריולות, צלילים ארוכים, בין הפעמות)', true, { improv: true }),
+  A('phrase-start', 'constraint', 'Where a phrase starts (an "and", beat 2, the clave)', 'איפה משפט מתחיל (על "וְ", פעמה 2, הקלאבה)', true, { improv: true }),
+  A('phrase-shape', 'constraint', 'The shape of a phrase (rises, falls, an arch, its last note)', 'צורת המשפט (עולה, יורד, קשת, הצליל האחרון)', true, { improv: true }),
+  A('left-hand', 'constraint', 'The left hand under the line (shells)', 'יד שמאל מתחת לקו (שלדים)', true, { improv: true }),
 ];
 export const axisById = (id: AxisId): Axis => VARIATION_AXES.find((a) => a.id === id)!;
 export const BUILT_AXES = VARIATION_AXES.filter((a) => a.built).map((a) => a.id);
@@ -141,8 +149,18 @@ export type ConId =
   // SPEC-IMPROV-FOLD §14 (owner 2026-12-20): the hands
   | 'lh-line' | 'hands-8ve' | 'hands-6th' | 'hands-10th'
   // SPEC-IMPROV-FOLD §15.4 (owner 2026-12-21): ornaments from playing
-  | 'orn-blue';
-export type ConSlot = 'line' | 'texture' | 'density' | 'duty' | 'mode' | 'range' | 'pool' | 'target' | 'touch' | 'feel' | 'ornament';
+  | 'orn-blue'
+  // SPEC-IMPROV-FOLD Appendix A.2 (leftovers 2026-12-22): the studio challenges' rules (challenge rows: the card's id)
+  | 'scale' | 'chord-tones' | 'triad' | 'guide-tones' | 'upper' | 'no-roots' | 'pentatonic' | 'blues-scale' | 'two-notes' | 'five-notes'
+  | 'tensions' | 'bebop-scale' | 'pent-5th-up' | 'side-slip' | 'flat9' | 'tritone-sub'
+  | 'guide-beats' | 'target-7' | 'target-tension' | 'enclose' | 'connect'
+  | 'small' | 'leaps' | 'sixths' | 'chromatic' | 'recover' | 'zigzag' | 'no-repeats' | 'wide'
+  | 'quarters' | 'half-notes' | 'eighths' | 'triplets' | 'sixteenths' | 'offbeats' | 'dotted' | 'quarter-triplets' | 'same-rhythm' | 'double-bar' | 'displace'
+  | 'no-one' | 'start-and' | 'start-two' | 'clave-two-side' | 'clave-stroke' | 'samba-phrase'
+  | 'space' | 'one-on' | 'bars-2' | 'sparse'
+  | 'short-phrases' | 'long-lines' | 'rise' | 'fall' | 'arch' | 'motif' | 'peak-once' | 'end-chord-tone' | 'end-guide' | 'chrom-up' | 'fall-chord' | 'clave-even' | 'clave-ponche' | 'motif-dev' | 'repeat-vary'
+  | 'fifth' | 'ghost' | 'lh-shells';
+export type ConSlot = 'line' | 'texture' | 'density' | 'duty' | 'mode' | 'range' | 'pool' | 'target' | 'touch' | 'feel' | 'ornament' | 'note' | 'rhythm' | 'entry' | 'phrase' | 'comp';
 export interface Constraint {
   id: ConId;
   /** The rule card that measures it (ruleCards.ts). */
@@ -155,8 +173,14 @@ export interface Constraint {
   /** SPEC-VARIATION-STEPS §9: the card's items needed to score it at all (fewer: unscored, never a zero; neutral for the
    *  step-down). Absent: any item (the B11 rows). */
   min?: number;
+  /** SPEC-IMPROV-FOLD Appendix A.2 (leftovers 2026-12-22): a studio challenge's rule. Served when a challenge asks for it
+   *  (ConOpts `challenge`); never drawn by the engine's rotation, the level test's probe or the picker (the owner decides
+   *  per rule whether it joins them). */
+  challenge?: true;
 }
 const C = (id: ConId, card: string, axis: AxisId, slot: ConSlot, from: number, to?: number, min?: number): Constraint => ({ id, card, axis, slot, from, ...(to !== undefined ? { to } : {}), ...(min !== undefined ? { min } : {}) });
+/** A challenge row: the rule card as its own id, opening at the level of the easiest challenge that asks for it. */
+const CH = (card: ConId, axis: AxisId, slot: ConSlot, from: number): Constraint => ({ id: card, card, axis, slot, from, challenge: true });
 /** THE constraint table (one row per constraint; the axis it varies along is a row of VARIATION_AXES). */
 export const CONSTRAINTS: readonly Constraint[] = [
   C('steps', 'steps', 'interval-set', 'line', 1),
@@ -217,10 +241,24 @@ export const CONSTRAINTS: readonly Constraint[] = [
   // scored from two attempts. The bebop grace (a chromatic grace from below into a chord tone on a strong beat, ~L5) is
   // detected (ruleCards bopGraces) but has no row until its source is verified.
   C('orn-blue', 'blue-crush', 'ornaments', 'ornament', 2, undefined, 2),
+  // SPEC-IMPROV-FOLD Appendix A.2 (leftovers 2026-12-22): the rules of the studio's challenges, so the one stage take serves
+  // every challenge valid on the piano (improv/challengeTake.ts). Each opens at the level of the easiest challenge asking for
+  // it (a challenge enters at its own level, challengeLevel); flagged `challenge`: served when a challenge asks, never drawn
+  // by the rotation, the level test's probe or the picker. A shadow rule like every constraint: it never changes a verdict.
+  CH('scale', 'note-choice', 'note', 1), CH('chord-tones', 'note-choice', 'note', 2), CH('triad', 'note-choice', 'note', 1), CH('guide-tones', 'note-choice', 'note', 2), CH('upper', 'note-choice', 'note', 3), CH('no-roots', 'note-choice', 'note', 2), CH('pentatonic', 'note-choice', 'note', 2), CH('blues-scale', 'note-choice', 'note', 1), CH('two-notes', 'note-choice', 'note', 1), CH('five-notes', 'note-choice', 'note', 4), CH('tensions', 'note-choice', 'note', 4), CH('bebop-scale', 'note-choice', 'note', 3), CH('pent-5th-up', 'note-choice', 'note', 3), CH('side-slip', 'note-choice', 'note', 5), CH('flat9', 'note-choice', 'note', 3), CH('tritone-sub', 'note-choice', 'note', 5),
+  CH('guide-beats', 'target', 'target', 5), CH('target-7', 'target', 'target', 3), CH('target-tension', 'target', 'target', 4), CH('enclose', 'target', 'target', 4), CH('connect', 'target', 'target', 3),
+  CH('small', 'interval-set', 'line', 2), CH('leaps', 'interval-set', 'line', 2), CH('sixths', 'interval-set', 'line', 4), CH('chromatic', 'interval-set', 'line', 3), CH('recover', 'interval-set', 'line', 3), CH('zigzag', 'interval-set', 'line', 4), CH('no-repeats', 'interval-set', 'line', 1), CH('wide', 'interval-set', 'line', 4),
+  CH('quarters', 'rhythm-grid', 'rhythm', 1), CH('half-notes', 'rhythm-grid', 'rhythm', 1), CH('eighths', 'rhythm-grid', 'rhythm', 1), CH('triplets', 'rhythm-grid', 'rhythm', 1), CH('sixteenths', 'rhythm-grid', 'rhythm', 5), CH('offbeats', 'rhythm-grid', 'rhythm', 1), CH('dotted', 'rhythm-grid', 'rhythm', 4), CH('quarter-triplets', 'rhythm-grid', 'rhythm', 4), CH('same-rhythm', 'rhythm-grid', 'rhythm', 3), CH('double-bar', 'rhythm-grid', 'rhythm', 5), CH('displace', 'rhythm-grid', 'rhythm', 4),
+  CH('no-one', 'phrase-start', 'entry', 3), CH('start-and', 'phrase-start', 'entry', 3), CH('start-two', 'phrase-start', 'entry', 2), CH('clave-two-side', 'phrase-start', 'entry', 3), CH('clave-stroke', 'phrase-start', 'entry', 3), CH('samba-phrase', 'phrase-start', 'entry', 3),
+  CH('space', 'space', 'density', 2), CH('one-on', 'space', 'density', 1), CH('bars-2', 'space', 'density', 3), CH('sparse', 'space', 'density', 4),
+  CH('short-phrases', 'phrase-shape', 'phrase', 1), CH('long-lines', 'phrase-shape', 'phrase', 4), CH('rise', 'phrase-shape', 'phrase', 2), CH('fall', 'phrase-shape', 'phrase', 2), CH('arch', 'phrase-shape', 'phrase', 2), CH('motif', 'phrase-shape', 'phrase', 3), CH('peak-once', 'phrase-shape', 'phrase', 3), CH('end-chord-tone', 'phrase-shape', 'phrase', 2), CH('end-guide', 'phrase-shape', 'phrase', 2), CH('chrom-up', 'phrase-shape', 'phrase', 3), CH('fall-chord', 'phrase-shape', 'phrase', 2), CH('clave-even', 'phrase-shape', 'phrase', 3), CH('clave-ponche', 'phrase-shape', 'phrase', 4), CH('motif-dev', 'phrase-shape', 'phrase', 4), CH('repeat-vary', 'phrase-shape', 'phrase', 3),
+  CH('fifth', 'register', 'range', 1),
+  CH('ghost', 'dynamics', 'touch', 4),
+  CH('lh-shells', 'left-hand', 'comp', 4),
 ];
 /** The space constraints: their take's goal lifts the stage's thin-bar and longest-gap measures for the rest they ask
  *  (stageMeasure restBars / restGap: the constraint item's goal only, never the plain stage's frozen pass rule). */
-export const SPACE_CONS: readonly ConId[] = ['space-rest', 'space-call'];
+export const SPACE_CONS: readonly ConId[] = ['space-rest', 'space-call', 'space', 'one-on', 'bars-2', 'sparse', 'short-phrases'];
 /** SPEC-IMPROV-FOLD §14: the hand rules (the left hand's line, both hands in parallel). */
 export const HAND_CONS: readonly ConId[] = ['lh-line', 'hands-8ve', 'hands-6th', 'hands-10th'];
 /** The time-feel constraints (§10). */
@@ -256,6 +294,8 @@ export function conFits(a: Constraint, b: Constraint): boolean {
   // a crushed blue third is a note outside a chord-tone pool, and a texture has no single line to ornament
   if (has('ornament') && (has('pool') || has('texture'))) return false;
   if (has('touch') && has('texture') && /^block-/.test(other('touch').id)) return false;
+  // a challenge's note rule is the take's one pitch rule (no pool, no mode colour, no texture with it)
+  if (has('note') && (has('pool') || has('mode') || has('texture'))) return false;
   // §14: the left hand's line leaves the right hand silent (no texture); the line in both hands keeps no register rule
   if (a.id === 'lh-line' || b.id === 'lh-line') return !has('texture');
   if (HAND_CONS.includes(a.id) || HAND_CONS.includes(b.id)) return !has('range');
@@ -293,10 +333,11 @@ export const bluesForm = (scales: readonly { beats: number; root: number; cts: r
 export type ConGoal = { level: number; colour?: unknown[]; split?: number; checks?: readonly string[]; scales?: readonly { beats: number; root: number; cts: readonly number[] }[] };
 /** `known`: the learner's known level of improvisation · lines (SPEC-CONTENT-PREREQ A.2, known.ts) — the learner's own
  *  pick reads max(stage level, known) for a rule's `from`; the engine's rotation passes none (the stage's load stays). */
-export type ConOpts = { harris: boolean; licks?: boolean; acquired?: boolean; known?: number | null } & ConInputs;
+export type ConOpts = { harris: boolean; licks?: boolean; acquired?: boolean; known?: number | null; /** a challenge's rules are asked (rows flagged `challenge`) */ challenge?: boolean } & ConInputs;
 /** One constraint against the take: `fromAt` = the level its `from` is read at; every other filter on the stage as today
  *  (the `to` end, Harris, colour spans, the lick pool, the texture's acquired, the split, given bars, the blues form, inputs). */
 function conOpenAt(c: Constraint, g: ConGoal, o: ConOpts, fromAt: number): boolean {
+  if (c.challenge && !o.challenge) return false;
   if (fromAt < c.from || (c.to !== undefined && g.level > c.to)) return false;
   if (c.slot === 'mode' && (o.harris || !g.colour?.length)) return false;
   if (c.id === 'duty-lick' && !o.licks) return false;
@@ -358,7 +399,7 @@ export function pickableRules(d: Drill, o: PickOpts): ConId[] {
   return pickableFor(g, { ...o, harris, bpm: o.bpm ?? p.startBpm });
 }
 /** The learner's options for a stage take's pick: the lick pool, the plain stage acquired, the known lines level. */
-export type PickOpts = { licks: boolean; acquired?: boolean; known?: number | null } & ConInputs;
+export type PickOpts = { licks: boolean; acquired?: boolean; known?: number | null; /** a challenge's rules (rows flagged `challenge`) */ challenge?: boolean } & ConInputs;
 /** The rules of a stage take closed only by their level (A.4), for the picker's closed group. */
 export function closedRules(d: Drill, o: PickOpts): Constraint[] {
   const p = plainStageDrill(d);

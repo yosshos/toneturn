@@ -2148,6 +2148,9 @@ html[data-motion='reduced'] .score-view [data-cue='1'] > .vf-notehead, html[data
 .coach-bar.ok { background: color-mix(in srgb, var(--mint) 18%, transparent); }
 .coach-bar.miss { background: color-mix(in srgb, var(--tangerine) 16%, transparent); }
 .coach-bar .coach-line { flex: 1; margin: 0; font-weight: 600; line-height: 1.35; }
+/* 2026-12-22 (improv result at 1280): a long line beside the tempo, chip and buttons was crushed to one word a row
+   (216 px tall); it keeps a readable width and the rest of the strip wraps under it */
+.coach-bar .coach-line { min-width: min(100%, 20em); }
 .coach-bar .coach-meta { color: var(--ink-dim); font-size: 13px; white-space: nowrap; }
 .coach-bar .coach-btns { display: flex; align-items: center; gap: 6px; margin-inline-start: auto; flex: none; }
 /* 2026-12-11 screenshot review: one row, one height — the take's control (k-take-sm, 40 px) and the strip's round

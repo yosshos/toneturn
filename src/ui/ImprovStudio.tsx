@@ -20,8 +20,7 @@ import { keepChartTake } from './recKeep';
 import type { MyChart, VocabCtx } from './Charts';
 import { LicksFound, type FoundUses } from './LicksFound';
 import { bookTake, LICK_CARDS, tradeTurnBeats, type LickCardId } from '../engine/vocab';
-import { cardKept, checkCard, spansOfChart } from '../engine/ruleCards';
-import { RULE_NAME } from '../engine/improvRules';
+import { RULE_CARDS, cardKept, checkCard, spansOfChart } from '../engine/ruleCards';
 import type { ParsedChart } from '../engine/charts';
 import type { Channel } from '../engine/drills/channel';
 import { UseIt, lickInstrumentOf } from './lickShared';
@@ -574,7 +573,7 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
                   <option value="">{tx.none}</option>
                   {LICK_CARDS.filter((id) => id !== 'todays-lick' || vocab.today).map((id) => (
                     <option key={id} value={id}>
-                      {RULE_NAME[id][lang]}
+                      {RULE_CARDS[id]?.name[lang] ?? id}
                     </option>
                   ))}
                 </select>
@@ -587,7 +586,7 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
         <div className="is-result" data-is-result="rotation-licks">
           {rotLicks.card && (
             <p className={rotLicks.card.kept ? 'ok' : 'no'} data-is-lick-card-result={rotLicks.card.id}>
-              <Icon k={rotLicks.card.kept ? 'check' : 'close'} size={14} /> {RULE_NAME[rotLicks.card.id][lang]}: <bdi dir="ltr">{rotLicks.card.total ? `${rotLicks.card.ok}/${rotLicks.card.total}` : '—'}</bdi>
+              <Icon k={rotLicks.card.kept ? 'check' : 'close'} size={14} /> {RULE_CARDS[rotLicks.card.id]?.name[lang] ?? rotLicks.card.id}: <bdi dir="ltr">{rotLicks.card.total ? `${rotLicks.card.ok}/${rotLicks.card.total}` : '—'}</bdi>
             </p>
           )}
           {rotLicks.found && rotLicks.found.uses.length > 0 && <LicksFound found={rotLicks.found} pool={vocab?.pool ?? []} lang={lang} />}

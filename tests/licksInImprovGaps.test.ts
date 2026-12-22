@@ -7,7 +7,7 @@ import { findCells, findLick, lickTimingTol, LICK_TIMING_TOL, type ChartSpan, ty
 import { LICKS, lickPitches } from '../src/engine/licks';
 import { APPROACH_CELLS, takeUses, usesXp, vocabInUse, vocabPool, todaysLick, type LickUse } from '../src/engine/vocab';
 import { cardKept, checkCard, RULE_CARDS } from '../src/engine/ruleCards';
-import { CHALLENGES, VOCAB_RULES } from '../src/engine/improvRules';
+import { CHALLENGES } from '../src/engine/improv/challenges';
 import type { ItemState } from '../src/engine/drills/types';
 
 const lick = LICKS.find((l) => l.id === 'maj-enclose')!; // ii–V–I, 3 bars
@@ -124,7 +124,7 @@ describe('the cards (§2)', () => {
   it('"a lick in the chorus" is level 2; "three different licks" exists and counts distinct licks', () => {
     expect(RULE_CARDS['use-lick'].level).toBe(2);
     expect(CHALLENGES.find((c) => c.id === 'lick-in')?.level).toBe(2);
-    expect(VOCAB_RULES).toContain('lick-three');
+    expect(RULE_CARDS['lick-three'].fam).toBe('vocab');
     expect(CHALLENGES.map((c) => c.id)).toContain('lick-three');
     const two = LICKS.filter((l) => ['maj-arp', 'maj-bebop', 'maj-enclose'].includes(l.id));
     expect(two).toHaveLength(3);

@@ -19,7 +19,7 @@ import { vocabDrill } from '../engine/drills/lickRungs';
 import type { Hand } from '../engine/encore/phrase';
 import { CONTEXTS, contextOf, dueLicks, isMinorLick, LICK_KEYS, LICK_KNOWN_STARS, lickById, lickGrid, lickStars, lickTempoItem, LICKS, lineLicks, nextLickKey, reviewKey, type Lick, type LickBook, type LickContext, type LickInstrument } from '../engine/licks';
 import { canComplete, completeStep, LICK_CONCEPTS, LICK_STEPS, loadLickFlows, newLickFlow, saveLickFlows, stepCards, withKeyStars, type LickConcept, type LickFlow, type LickStepN } from '../engine/practiceMethod';
-import { RULE_NAME } from '../engine/improvRules';
+import { RULE_CARDS } from '../engine/ruleCards';
 import { courseOfInstrument, profileOf, strongOf } from '../engine/channelPlan';
 import { kName } from './encore/bits';
 import { inMyLanguage, usesOf } from '../engine/vocab';
@@ -473,7 +473,7 @@ function AbsorbFlow({ lang, lickId, stars, onPractise }: { lang: Lang; lickId: s
             {cards.length > 0 && (now || done) && (
               <small className="field-hint" data-flow-cards={cards.join(',')}>
                 {' · '}
-                {cards.map((id) => (RULE_NAME as Record<string, { en: string; he: string }>)[id]?.[lang] ?? id).join(', ')}
+                {cards.map((id) => RULE_CARDS[id]?.name[lang] ?? id).join(', ')}
               </small>
             )}
             {now && x.n === 2 && (

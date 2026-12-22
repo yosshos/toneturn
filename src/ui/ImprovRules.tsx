@@ -2,7 +2,7 @@
 // assignment refs. Play-along has no rules (owner 2026-12-21): its rule pickers, the challenge library and list, and the
 // random challenge are gone; rules are played on the stage take (Drills › Improvisation).
 import { useRef, useState } from 'react';
-import { CHALLENGES, type RuleSet } from '../engine/improvRules';
+import { CHALLENGES } from '../engine/improv/challenges';
 import { readLeadSheet, type LeadSheet } from '../engine/leadsheet';
 import { IMPROV_LEVELS } from '../engine/charts';
 import { standardById, chartText } from '../engine/standardsLib';
@@ -137,7 +137,7 @@ export function LeadSheetImport({ lang, onAdd }: { lang: Lang; onAdd: (sheets: L
 export function rulesRef(challenge: string, src: string): string {
   return `rules:${challenge}@${src}`;
 }
-export function chartOfRulesRef(ref: string, lang: Lang): { id: string; title: string; text: string; style: import('../engine/charts').ChartStyle; bpm: number; rules: RuleSet; level?: string; std?: string } | null {
+export function chartOfRulesRef(ref: string, lang: Lang): { id: string; title: string; text: string; style: import('../engine/charts').ChartStyle; bpm: number; rules: readonly string[]; level?: string; std?: string } | null {
   const m = /^rules:([\w-]+)@(lv|std):([\w-]+)$/.exec(ref);
   if (!m) return null;
   const ch = CHALLENGES.find((c) => c.id === m[1]);

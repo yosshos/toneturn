@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   canComplete, completeStep, CONCEPT_TUNE_LEVELS, conceptOf, DEFAULT_TUNE_LEVELS, listenCard, loadLickFlows, loadMemo, memoProgress, MEMO_STEPS, moveTune, newLickFlow, newMemo, saveLickFlows, saveMemo, slotLabelOf, stepCards, toggleMemoStep, tuneSlotLevels, tunesIn, withKeyStars, type KV, type SlotItem,
 } from '../src/engine/practiceMethod';
-import { RULE_NAME } from '../src/engine/improvRules';
+import { RULE_CARDS } from '../src/engine/ruleCards';
 
 const fakeKV = (): KV & { m: Map<string, string> } => {
   const m = new Map<string, string>();
@@ -63,7 +63,7 @@ describe('7-step lick flow', () => {
     expect(stepCards(6, 'harmony')).toContain('use-lick');
     expect(stepCards(7, 'contour')).toContain('space');
     expect(stepCards(3, 'rhythm')).toEqual([]);
-    for (const id of [...stepCards(6, 'rhythm'), ...stepCards(7, 'contour'), ...stepCards(4, 'harmony')]) expect((RULE_NAME as Record<string, unknown>)[id], id).toBeTruthy();
+    for (const id of [...stepCards(6, 'rhythm'), ...stepCards(7, 'contour'), ...stepCards(4, 'harmony')]) expect(RULE_CARDS[id]?.name, id).toBeTruthy();
     for (const n of [4, 5, 6, 7] as const) f = completeStep(f, n, 'd');
     expect(f.step).toBe(8);
   });

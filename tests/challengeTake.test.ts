@@ -25,8 +25,9 @@ describe('a rules assignment on the stage take', () => {
     expect(d).not.toBeNull();
     expect(rulesOf(d!).has('lick-every-4')).toBe(true);
   });
-  it('a challenge whose rules are not stage rules: null (falls back to the free Play-along hand-in)', () => {
-    expect(challengeStageTake('rules:bebop-test@std:blues-f', yes)).toBeNull();
+  it('a challenge the piano cannot grade: null (falls back to the free Play-along hand-in)', () => {
+    expect(challengeStageTake('rules:one-string-solo@std:blues-f', yes)).toBeNull();
+    expect(challengeStageTake('rules:bebop-test@std:blues-f', yes)).not.toBeNull();
     expect(challengeStageTake('rules:nope@lv:5', yes)).toBeNull();
     expect(challengeStageTake('rules:dialogue@std:no-such-tune', yes)).toBeNull();
     expect(challengeStageTake('chart:x', yes)).toBeNull();

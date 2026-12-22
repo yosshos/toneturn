@@ -247,6 +247,19 @@ describe('the run screen: an improvisation stage over a chart is the lead sheet'
     expect(s).toContain('data-tx-select-btn');
     expect(s).not.toContain('data-rule-chart');
   });
+  it('the phone (owner 2026-12-20 brief, fits 390 x 844): one one-line legend under the map (both hands, the map\'s ring beside its twin, the swipe hint), one Why row, no hint row', () => {
+    const captured = capturedNotes(strict, 120, line.map((n) => ({ pitch: n.midi, on: n.beat * 500, off: (n.beat + n.dur) * 500, vel: 80 }) as PlayedNote));
+    const m = { verdict: 'not', accuracy: 0.8, bpm: 120, captured } as unknown as TakeMetrics;
+    const s = html({ result: m, tx: { onSend: () => null } });
+    expect(s.match(/k-legend-1/g)?.length).toBe(1);
+    expect(s).not.toContain('k-legend-t');
+    expect(s).toContain('data-legend="map-vis"');
+    expect(s).toContain('data-legend="map-swipe"');
+    expect(s).not.toContain('class="tx-mapleg"');
+    expect(s).not.toContain('class="tx-hint"');
+    expect((s.match(/data-tx-why=/g) ?? []).length).toBeLessThanOrEqual(1);
+    if (s.includes('data-tx-why=')) expect(s).toContain('tx-twin');
+  });
   it('one layer: the run no longer draws the error map or Keep for a transcript take (grep)', () => {
     const src = readFileSync(join(__dirname, '../src/ui/Drills.tsx'), 'utf8');
     expect(src).toContain('!transcriptTake(drill) && <ErrorMap');

@@ -22,8 +22,7 @@
 // No pass rule changes here: the drill pass, the breadth rule and the round's retry wait are the frozen ones.
 
 import { IMPROV_LEVELS, parseChart, transposeChart, type ImprovLevel } from './charts';
-import { checkRules, type PlayedNote } from './improvRules';
-import { cardKept } from './ruleCards';
+import { cardKept, checkRules, type PlayedNote } from './ruleCards';
 import { readingPassIndex, type Attempt } from './measure/readingPass';
 import { sessionIndex, sessionsOf, type Session } from './measure/sessionsAdapter';
 import type { AxisPass } from './axisRank';
@@ -144,7 +143,7 @@ export function levelCards(t: Pick<BlockTakeIn, 'level' | 'key' | 'notes' | 'bpm
   const beatS = 60 / Math.max(1, t.bpm);
   const meter = L.style === 'waltz' ? 3 : 4;
   const played: PlayedNote[] = t.notes.map((n) => ({ start: n.beat * beatS, end: (n.beat + Math.max(0.1, n.dur ?? 0.25)) * beatS, midi: n.midi }));
-  const r = checkRules(played, parseChart(t.chart ?? chartInKey(L.n, t.key), meter), meter, t.bpm, { note: L.rules.note, interval: L.rules.interval, rhythm: L.rules.rhythm }, {}, Math.max(1, t.bars));
+  const r = checkRules(played, parseChart(t.chart ?? chartInKey(L.n, t.key), meter), meter, t.bpm, [L.rules.note, L.rules.interval, L.rules.rhythm], Math.max(1, t.bars));
   const failed = r.checks.filter((c) => c.total > 0 && !cardKept(String(c.rule), c)).map((c) => String(c.rule));
   return { checked: true, pass: r.checks.some((c) => c.total > 0) && failed.length === 0, failed };
 }
