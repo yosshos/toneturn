@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { startLevel } from './drillLevels';
 
 // "Play a note to continue" (owner 2026-11-21): a brief page waits for a press — a computer key or a MIDI note does it;
 // a take waiting for Play counts in on a note.
@@ -24,7 +25,7 @@ test('any note: a MIDI note counts a waiting take in', async ({ page }) => {
   await expect(page.getByRole('status').filter({ hasText: 'Connected: Test Keys' })).toBeVisible();
   await page.goto('/?unlock=all#/drills');
   await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').click();
-  await page.locator('[data-level-start="scales-1"]').click();
+  await startLevel(page, 'scales-1');
   const play = page.locator('[data-drill-play]');
   await expect(play).toBeVisible();
   const note = () =>

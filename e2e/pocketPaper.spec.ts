@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { startLevel } from './drillLevels';
 
 // SPEC-PLAYBACK-VISUAL §6 (owner 2026-12-06: the pocket meter read as a placeholder — ink outlines, ◂ ▸ arrows, an
 // outlined window box, four empty boxes). Redrawn in Paper: tonal beat sheets with no outline, the beat now filled and
@@ -71,10 +72,7 @@ for (const vp of [
     await page.goto('/?unlock=all&lang=en#/drills');
     await page.locator('[data-topic="all"]').click();
     await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').click();
-    const card = page.locator('[data-level="scales-3"]');
-    await card.scrollIntoViewIfNeeded();
-    if ((await card.getAttribute('aria-expanded')) !== 'true') await card.click();
-    await page.locator('[data-level-start="scales-3"]').click();
+    await startLevel(page, 'scales-3');
     await page.locator('[data-brief-play]').click({ timeout: 3000 }).catch(() => {});
     await expect(page.locator('[data-drills="run"]')).toBeVisible();
     await page.locator('[data-drill-play]').click();

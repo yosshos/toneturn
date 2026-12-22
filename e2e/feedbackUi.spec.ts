@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { revealLevel, startLevel } from './drillLevels';
 
 // COURSE-FEEDBACK-UI (docs/research/COURSE-FEEDBACK-UI.md): the exercise and feedback screens at 320×720, English and
 // Hebrew — the reharm studio has no sideways overflow and its chips never break inside a word. SHOTS=1 saves the
@@ -96,10 +97,7 @@ for (const lang of ['en', 'he'] as const) {
 
 const openLevel = async (page: Page, lang: 'en' | 'he', family: string, level: string) => {
   await openFamily(page, lang, family, level);
-  const card = page.locator(`[data-level="${level}"]`);
-  await card.scrollIntoViewIfNeeded();
-  if ((await card.getAttribute('aria-expanded')) !== 'true') await card.click();
-  await page.locator(`[data-level-start="${level}"]`).click();
+  await startLevel(page, level);
   await page.locator('[data-brief-play]').click({ timeout: 3000 }).catch(() => {});
   await expect(page.locator('[data-drills="run"]')).toBeVisible();
 };
@@ -198,9 +196,7 @@ test('Hebrew drill screen with MIDI: the staff has note heads, the device has a 
   await page.evaluate(() => (location.hash = '#/drills'));
   await page.locator('[data-topic="all"]').click();
   await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').click();
-  const card = page.locator('[data-level="scales-1"]');
-  if ((await card.getAttribute('aria-expanded')) !== 'true') await card.click();
-  await page.locator('[data-level-start="scales-1"]').click();
+  await startLevel(page, 'scales-1');
   await page.locator('[data-brief-play]').click({ timeout: 3000 }).catch(() => {});
   await expect(page.locator('[data-drills="run"]')).toBeVisible();
   await expect(page.locator('.take-staff .vf-stavenote').first()).toBeVisible();
@@ -629,7 +625,7 @@ for (const lang of ['en', 'he'] as const)
         // (a family hidden in this build, e.g. by the verified-content gate, is skipped)
         if (!(await fam.isVisible({ timeout: 3000 }).catch(() => false))) continue;
         await page.locator(`[data-family-levels="${family}"][data-steps~="${level}"], [data-family="${family}"][data-steps~="${level}"]:not([data-family-direct])`).click();
-        const card = page.locator(`[data-level="${level}"]`);
+        const card = await revealLevel(page, level);
         if (!(await card.count())) continue;
         await card.scrollIntoViewIfNeeded();
         if ((await card.getAttribute('aria-expanded')) !== 'true') await card.click();

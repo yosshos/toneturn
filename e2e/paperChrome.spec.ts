@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
+import { startLevel } from './drillLevels';
 
 // The Paper chrome cut (src/ui/paper/art-chrome*.ts, owner 2026-11-16: "everything should match"): the key screens at
 // 320×720 in English and Hebrew draw their control symbols as Paper (svg.pp-chrome), every visible symbol's sheet reads
@@ -189,10 +190,7 @@ for (const lang of ['en', 'he'] as const) {
     await open(page, lang, 'drills');
     await page.locator('[data-topic="all"]').click();
     await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').click();
-    const card = page.locator('[data-level="scales-1"]');
-    await card.scrollIntoViewIfNeeded();
-    if ((await card.getAttribute('aria-expanded')) !== 'true') await card.click();
-    await page.locator('[data-level-start="scales-1"]').click();
+    await startLevel(page, 'scales-1');
     await page.locator('[data-brief-play]').click({ timeout: 3000 }).catch(() => {});
     await expect(page.locator('[data-drills="run"]')).toBeVisible();
     await check(page, lang, 'run', { oneScreen: true });

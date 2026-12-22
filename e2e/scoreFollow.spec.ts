@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { startLevel } from './drillLevels';
 
 // Owner 2026-11-20: reading-play must be perfect — while a take runs the score box shows the line being played near the
 // top with the next line below it, and scrolls smoothly into the next line (no jumps, no line never seen).
@@ -9,9 +10,7 @@ for (const size of [{ width: 1400, height: 900 }, { width: 390, height: 844 }])
     // (a drill's take on the shared staff: the level test now opens on a by-ear item, which draws no staff)
     await page.goto('/?sim=1&unlock=all#/drills');
     await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').click();
-    const row = page.locator('[data-level="scales-3"]');
-    if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
-    await page.locator('[data-level-start="scales-3"]').click();
+    await startLevel(page, 'scales-3');
     await page.locator('[data-brief-play]').click({ timeout: 2500 }).catch(() => {});
     await page.locator('[data-drill-play]').click();
     const shots = await page.evaluate(async () => {

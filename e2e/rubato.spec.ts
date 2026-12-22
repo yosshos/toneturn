@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { startLevel } from './drillLevels';
 
 // Rubato first (owner 2026-11-14): a new scale item is played in free time — no count-in, no click, notes only — with
 // a stub MIDI keyboard; the result shows notes, no timing numbers; "Again" stays in free time.
@@ -13,7 +14,7 @@ test('rubato: a new item in free time, graded on the notes only', async ({ page 
   await expect(page.getByRole('status').filter({ hasText: 'Connected: Test Keys' })).toBeVisible();
   await page.goto('/?unlock=all&rubato=1#/drills');
   await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').click();
-  await page.locator('[data-level-start="scales-1"]').click();
+  await startLevel(page, 'scales-1');
   await expect(page.locator('[data-rubato-stage="free"]')).toBeVisible();
   await page.locator('[data-rubato-start]').click();
   await expect(page.locator('[data-rubato-take="on"]')).toBeVisible();

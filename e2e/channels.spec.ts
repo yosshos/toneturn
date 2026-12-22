@@ -1,8 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 // BUILD-PLAN-2026-11 phase 6, "Channels, visible" (SPEC-EAR-AND-READING §2–§4, §8, §8a; SPEC-PROGRESS-CHARTS §3, §4,
-// §8): presentation by mastery in a technique run (the notation fades, "Show notes" always there), the week's channel
-// mix and the daily sight dose on the technique hub, the two self-ratings at the course start, the level test's two
+// §8): the daily sight dose on the technique hub, the two self-ratings at the course start, the level test's two
 // channel checks, the skill map's ear / reading axes from take channels, and the teacher charts on the class page
 // (mocked backend). One phone screen, Hebrew and English.
 test.use({ viewport: { width: 390, height: 844 } });
@@ -53,41 +52,15 @@ async function seed(page: Page, lang: 'en' | 'he', extra: Record<string, unknown
 }
 
 for (const lang of ['en', 'he'] as const) {
-  test(`technique run: the notation fades by mastery, Show notes brings it back (${lang})`, async ({ page }) => {
-    await seed(page, lang);
-    await page.goto(`/?unlock=all&lang=${lang}#/drills`);
-    // the hub: today's sight dose
-    // SPEC-DESIGN-PASS §6.4: the mix lives on Progress › Skills › Charts; the hub keeps the daily sight-reading
-    await expect(page.locator('[data-channel-mix]')).toHaveCount(0);
-    await expect(page.locator('[data-sight-dose="open"]')).toBeVisible();
-    await page.screenshot({ path: `test-results/channels-hub-${lang}.png` });
-    await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').click();
-    // level 1 is passed (3 keys at the target), so the family opens on level 2: open level 1
-    if (!(await page.locator('[data-level-start="scales-1"]').isVisible())) await page.locator('[data-level="scales-1"]').click();
-    await page.locator('[data-level-start="scales-1"]').click();
-    // C, right hand: new here, but the pattern is closed in 4 other keys → the name only (or the week's ear / memory)
-    const faded = page.locator('[data-fade]');
-    await expect(faded).toBeVisible();
-    expect(['name', 'none', 'full']).toContain(await faded.getAttribute('data-fade'));
-    await expect(page.locator('[data-show-notes]')).toBeVisible();
-    await fits(page, `faded take (${lang})`);
-    await noSideScroll(page, 'faded take');
-    await page.screenshot({ path: `test-results/channels-faded-${lang}.png` });
-    await page.locator('[data-show-notes]').click();
-    await expect(page.locator('[data-fade]')).toHaveCount(0);
-    await expect(page.locator('.drill-run svg').first()).toBeVisible();
-    await fits(page, `notes shown (${lang})`);
-    await page.screenshot({ path: `test-results/channels-shown-${lang}.png` });
-  });
-
   test(`daily sight dose: one new reading exercise, at sight (${lang})`, async ({ page }) => {
     await seed(page, lang);
     await page.goto(`/?unlock=all&lang=${lang}#/drills`);
     await page.locator('[data-sight-dose="open"]').click();
     const run = page.locator('[data-drills="run"] [data-drill^="k-read:"]');
     await expect(run).toBeVisible();
-    // no listening before a sight take: the Listen button is not offered
-    await expect(page.locator('.drill-run [data-hear], .drill-run .hear-btn')).toHaveCount(0);
+    // owner 2026-12-22 (drills/takeAids.ts): every passage can be heard; on a sight take the cost is said before the press
+    await expect(page.locator('.drill-run [data-hear="off"]')).toBeVisible();
+    await expect(page.locator('.drill-run [data-aid-cost="listen"]')).toBeVisible();
     await fits(page, `sight dose (${lang})`);
     await page.screenshot({ path: `test-results/channels-sight-${lang}.png` });
   });

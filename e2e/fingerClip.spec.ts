@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { startLevel } from './drillLevels';
 
 // Owner 2026-11-28: on a dense hands-together staff on a phone (scales-32: the modes, 4 octaves HT, B♭ dorian
 // first) the finger numbers under the lowest ledger-line notes ran past the bottom of the cropped staff box, cut in half.
@@ -59,18 +60,14 @@ for (const w of [375, 320]) {
     await page.locator('[data-topic="all"]').click();
     await page.waitForTimeout(400);
     await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').click();
-    const card = page.locator('[data-level="scales-32"]');
-    await card.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(300);
-    if ((await card.getAttribute('aria-expanded')) !== 'true') await card.click();
-    await page.locator('[data-level-start="scales-32"]').click();
+    await startLevel(page, 'scales-32');
     await page.locator('[data-brief-play]').click({ timeout: 3000 }).catch(() => {});
     await page.waitForTimeout(1200);
     await expect(page.locator('.take-staff[data-hands-together] .score-view svg').first()).toBeVisible();
     const m = await measure(page);
     console.log(`FINGERCLIP ${w} ${JSON.stringify(m)}`);
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/fingerclip-${w}-he.png` });
-    expect(m.length).toBeGreaterThan(1);
+    expect(m.length).toBeGreaterThan(0); // hands together are one system (one staff box)
     expect(m.reduce((a, s) => a + s.anns, 0)).toBeGreaterThan(0);
     // every finger number either fully inside its staff's box or hidden
     expect(m.map((s) => s.cut)).toEqual(m.map(() => 0));

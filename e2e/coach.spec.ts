@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { startLevel } from './drillLevels';
 
 // The practice coach (owner 2026-11-21): one press starts a continuous session on a family; after each take the coach
 // says one line and the next take starts by itself (another key, again, faster) — no button between takes; End shows
@@ -73,9 +74,7 @@ test('listen: a reading take has Listen beside Play', async ({ page }) => {
   await page.goto('/?unlock=all#/drills');
   await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').click();
   // (the scales page folds the first steps; the level shown now opens on a tap, its Start inside it)
-  const row = page.locator('[data-level="scales-3"]');
-  if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
-  await page.locator('[data-level-start="scales-3"]').click();
+  await startLevel(page, 'scales-3');
   await expect(page.locator('[data-hear="off"]')).toBeVisible();
   await expect(page.locator('[data-drill-play]')).toBeVisible();
   await page.locator('[data-hear="off"]').click();
@@ -89,9 +88,7 @@ test('hands-free: a level run moves on after a take with no button (a graded ret
   await page.goto('/?unlock=all&handsfree=1#/drills');
   await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').click();
   // the scales page folds the first steps (Level 1, 2) under "First steps"; the level shown now opens on a tap, its Start inside it (as e2e/pulse.spec.ts)
-  const row = page.locator('[data-level="scales-3"]');
-  if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
-  await page.locator('[data-level-start="scales-3"]').click();
+  await startLevel(page, 'scales-3');
   const first = await page.locator('.drill-run').getAttribute('data-drill');
   await page.locator('[data-drill-play]').click();
   await expect(page.locator('[data-hf-bar]')).toBeVisible({ timeout: 30_000 });

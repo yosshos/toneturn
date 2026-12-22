@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { startLevel } from './drillLevels';
 
 // My recordings, part A's open items (SPEC-PHRASE-STUDIO §6): a microphone drill take keeps its audio (Chromium's fake
 // microphone); a lesson's sung answer and a game run land in the library with their own kind; the library pages by 30
@@ -88,10 +89,7 @@ for (const lang of ['en', 'he'] as const) {
     await page.goto(`/?unlock=all&lang=${lang}#/drills`);
     await page.locator('[data-topic="all"]').click();
     await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').click();
-    const card = page.locator('[data-level="scales-1"]');
-    await card.scrollIntoViewIfNeeded();
-    if ((await card.getAttribute('aria-expanded')) !== 'true') await card.click();
-    await page.locator('[data-level-start="scales-1"]').click();
+    await startLevel(page, 'scales-1');
     await page.locator('[data-brief-play]').click({ timeout: 3000 }).catch(() => {});
     await expect(page.locator('[data-drills="run"]')).toBeVisible();
     const before = await page.evaluate(() => ({ h: document.scrollingElement!.scrollHeight }));

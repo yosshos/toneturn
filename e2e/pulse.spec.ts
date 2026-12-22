@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { startLevel } from './drillLevels';
 
 // Timed takes always say WHEN: the notes sit in a row, the reference lights them as they sound,
 // then a count-in and the beat light carry the take; the screen still fits one phone.
@@ -50,9 +51,7 @@ test('piano drill: a now-cue column moves over the staff during the take', async
   await page.goto('/?sim=1&unlock=all#/drills');
   await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').click();
   // (a level's row opens on a tap: its Start inside it)
-  const row = page.locator('[data-level="scales-3"]');
-  if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
-  await page.locator('[data-level-start="scales-3"]').click();
+  await startLevel(page, 'scales-3');
   await page.locator('[data-brief-play]').click({ timeout: 2500 }).catch(() => {});
   await expect(page.locator('[data-drills="run"] .take-staff svg').first()).toBeVisible();
   await page.locator('[data-drill-play]').click();

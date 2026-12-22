@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { startLevel } from './drillLevels';
 
 // 0.85 (owner): the staff playhead sat off the notes. It must pass over every notehead (it stands on the head when the
 // note is due) and stay inside the drawn staff — on a wide screen, where the staff is narrower than its row, and on a phone.
@@ -7,9 +8,7 @@ async function sample(page: Page) {
   // (the whole take at its own tempo is sampled, every frame: the last head of a one-system scale too)
   await page.goto('/?sim=1&unlock=all#/drills');
   await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').click();
-  const row = page.locator('[data-level="scales-3"]');
-  if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
-  await page.locator('[data-level-start="scales-3"]').click();
+  await startLevel(page, 'scales-3');
   await page.locator('[data-brief-play]').click({ timeout: 2500 }).catch(() => {});
   await expect(page.locator('.take-staff svg').first()).toBeVisible();
   await page.locator('[data-drill-play]').click();

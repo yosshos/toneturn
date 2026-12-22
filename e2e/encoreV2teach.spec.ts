@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
+import { startLevel } from './drillLevels';
 
 // Encore v2 part 2 (SPEC-PHRASE-STUDIO §6.5–6.6, §11): a teacher plays a phrase on a stub MIDI keyboard and assigns
 // it (the teacher RPCs answered by the dev mock, tt.mockTeacher = 1) → the student's Today card → the assignment page
@@ -173,10 +174,7 @@ const playOneTake = async (page: Page, lang: Lang) => {
   await page.goto(`/?unlock=all&lang=${lang}#/drills`);
   await page.locator('[data-topic="all"]').click();
   await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').click();
-  const card = page.locator('[data-level="scales-1"]');
-  await card.scrollIntoViewIfNeeded();
-  if ((await card.getAttribute('aria-expanded')) !== 'true') await card.click();
-  await page.locator('[data-level-start="scales-1"]').click();
+  await startLevel(page, 'scales-1');
   await page.locator('[data-brief-play]').click({ timeout: 3000 }).catch(() => {});
   await expect(page.locator('[data-drills="run"]')).toBeVisible();
   await page.waitForTimeout(100);
