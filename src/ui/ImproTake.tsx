@@ -113,7 +113,7 @@ function HandsKeys({ drill, beat, lang }: { drill: Drill; beat: number; lang: La
   const he = lang === 'he';
   const chords = new Set(drill.goal.stage!.scales.map((s) => s.sym)).size > 1;
   return (
-    <div className="impro-keys" data-impro-keys={now.sym}>
+    <div className="impro-hands" data-impro-keys={now.sym}>
       <p className="impro-legend">
         {job && (
           <span data-impro-left="1">

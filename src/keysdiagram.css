@@ -2,8 +2,10 @@
    its step strip, the demonstration bar, its legend, the name card, the ear card and the mode word. Light and dark read
    the app's tokens; the hand tones are the mockup's (left violet, right dark teal). */
 :root {
-  --kd-lh: #6d28d9;
-  --kd-rh: #0f766e;
+  --kd-violet: #6d28d9;
+  --kd-teal: #0f766e;
+  --kd-lh: var(--kd-violet);
+  --kd-rh: var(--kd-teal);
   --kd-acc: var(--c2-acc, #6d28d9);
   --kd-soft: var(--c2-soft, #efe7ff);
   --kd-now: var(--now, #ffd43b);

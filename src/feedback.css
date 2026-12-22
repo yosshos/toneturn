@@ -917,8 +917,8 @@ html[data-motion='reduced'] .hw-wrong { animation: none; opacity: 0.9; }
 :root:root:root .tx-live { display: flex; flex-direction: column; gap: var(--space-2); }
 :root:root:root .tx-sheet .score-clear-row { display: none; }
 /* the improvisation take (ui/ImproTake.tsx, mockup A): the task, the bars by what they are, the hands' keys, "To pass" */
-:root:root .impro { --kd-rh: var(--c2-acc); --kd-lh: #b45309; display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
-:root:root .impro-task { margin: 0; font-size: clamp(20px, 2.3vw, 29px); font-weight: var(--fw-bold); line-height: 1.25; color: var(--ink); text-wrap: balance; }
+:root:root .impro { --kd-rh: var(--kd-violet); --kd-lh: var(--kd-teal); display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+:root:root .impro-task { margin: 0; font-size: var(--fs-2xl); font-weight: var(--fw-bold); line-height: 1.25; color: var(--ink); text-wrap: balance; }
 :root:root .impro-extra { margin: 0; font-size: var(--fs-sm); color: var(--ink-soft); }
 :root:root:root .impro .tx-card { border: 0; padding: 0; background: none; box-shadow: none; margin: 0; }
 :root:root:root .tx-role rect { fill: color-mix(in srgb, var(--c2-acc) 9%, transparent); }
@@ -927,14 +927,14 @@ html[data-motion='reduced'] .hw-wrong { animation: none; opacity: 0.9; }
 :root:root:root .tx-role.improvise text { fill: var(--c2-acc); }
 :root:root:root .tx-slash { fill: var(--ink); }
 :root:root:root .tx-say { fill: color-mix(in srgb, var(--fb-wrong) 8%, transparent); stroke: var(--fb-wrong); stroke-width: 1.4; }
-:root:root:root .tx-w { display: inline-block; width: 9px; height: 9px; border-radius: 2px; border: 1.6px solid var(--fb-wrong); }
+:root:root:root .tx-w { display: inline-block; width: 9px; height: 9px; border-radius: var(--radius-xs); border: 1.6px solid var(--fb-wrong); }
 :root:root .impro-foot { display: grid; gap: var(--space-4) var(--space-8); }
 :root:root .impro-top { display: grid; gap: var(--space-3); min-width: 0; }
-:root:root .impro-keys { min-width: 0; }
+:root:root .impro-hands { min-width: 0; }
 :root:root .impro-legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-8); margin: 0 0 var(--space-3); font-size: var(--fs-md); font-weight: 600; line-height: 1.35; color: var(--ink); }
 :root:root .impro-legend .kd-dot.lg { position: relative; left: auto; bottom: auto; transform: none; display: inline-block; width: 13px; vertical-align: -1px; margin-inline-end: var(--space-2); box-shadow: none; }
-:root:root .impro-keys .keys-pad.kd { margin-bottom: 0; }
-:root .impro-keys .keys-pad.kd .wk.zone { background: color-mix(in srgb, var(--c2-acc) 12%, #fff); }
+:root:root .impro-hands .keys-pad.kd { margin-bottom: 0; }
+:root .impro-hands .keys-pad.kd .wk.zone { background-image: linear-gradient(color-mix(in srgb, var(--kd-violet) 12%, transparent) 0 0); }
 :root:root .impro-pass { align-self: end; padding: var(--space-4) var(--space-6); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--card); color: var(--ink); }
 :root:root .impro-pass p { margin: 0; font-size: var(--fs-md); line-height: 1.4; }
 :root:root .impro-lick { max-width: 460px; }
@@ -947,10 +947,11 @@ html[data-motion='reduced'] .hw-wrong { animation: none; opacity: 0.9; }
   :root:root .impro-pass-foot { flex-wrap: nowrap; }
   :root:root .impro-pass-foot .k-toggle, :root:root .impro-pass-foot label { font-size: var(--fs-sm); }
   :root:root .drill-run:has(.impro-lick) .lt2-inote { display: none; }
-  :root .impro-keys .bk .kd-dot { font-size: 0; }
+  :root .impro-hands .bk .kd-dot { font-size: 0; }
 }
 /* a wide screen: the lick beside the task */
 @media (min-width: 900px) {
+  :root:root .impro-task { font-size: var(--fs-title); }
   :root:root .impro-top { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-8); }
   :root:root .impro-top > .impro-lick { flex: 0 1 460px; }
   :root:root .impro-foot { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
