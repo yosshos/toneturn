@@ -259,6 +259,8 @@ import { STRINGS } from '../i18n/strings';
 import { isGuitarDrill } from '../engine/drills/events';
 import { drillEvents, drillXp, earRated, type EarTake } from '../engine/drills/events';
 import { ChartView, DrillTab, DrillTake, EarCard, MarkLegend } from './DrillTake';
+import type { LookCtx } from './LookPage';
+import { clearBurns } from '../storage/lookStore';
 import { BidiText, HeText, plainText } from './BidiText';
 import { OwnTempo, useOwnSteps } from './OwnTempo';
 import { missWhy } from '../engine/diagnose/missWhy';
@@ -5603,6 +5605,8 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
   const saved = useMemo(() => loadSavedTest(course), [course]);
   const begin = (resume: boolean) => {
     ctx.current = makeCtx(loaded.current);
+    // SPEC-READ-PREVIEW: a new test forgets the burns of an earlier one (a resumed test keeps its own)
+    if (!(resume && saved)) clearBurns(`lt:${course}:`);
     const s0 = resume && saved ? ltOnCatalogue(saved.sitting.ended ? ltNextSitting(saved) : saved, catalogue) : openLevelTest(scope ?? { kind: 'course' }, ctx.current, { seed: ltSeed(`${course}:${Date.now()}`), catalogue });
     setSt(s0);
   };
@@ -5896,6 +5900,19 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
   // SPEC-CONTENT-PREREQ B (mockup frame 8): an improvisation stage's probe shows its card (the unit, the stage, level, tempo,
   // choruses and the one rule of this check) in place of the orientation line and the chips
   const stageCard = drill.goal.stage ? (stageOfStep(probe.step)?.stage ?? null) : null;
+  // SPEC-READ-PREVIEW (owner 2026-12-22, Q2): a reading probe's look at its level (stage c); leaving during the look burns
+  // the passage — the first burn of a step is free (a new passage), the second counts as that step's miss
+  const probeLook: LookCtx = {
+    level: probe.level,
+    stage: 'c',
+    scope: `lt:${course}:${probe.step}`,
+    onBurn: (burns, same) => {
+      if (burns >= 2) {
+        const s2 = record('miss');
+        if (s2) advanceTo(s2);
+      } else if (same) setTake((t) => t + 1);
+    },
+  };
   return (
     <div className={`drill-run lt2${improv ? ' lt2-improv' : ''}`} data-lt-taking={taking ? '1' : undefined} data-lt-read={unit.channel === 'reading' && !last ? '1' : undefined} data-lt-ear={unit.channel === 'byear' && !last ? '1' : undefined} data-test-probe={probe.level} data-test-unit={unit.key} data-test-step={probe.step} data-test-presentation={probe.presentation} data-test-reprobe={probe.reprobe ? 1 : undefined} data-test-brief={last ? 'done' : rb.open ? 'open' : 'line'}>
       {stageCard ? (
@@ -5998,7 +6015,7 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
         </p>
       )}
       {last?.octaveShift !== undefined && <OctaveFix lang={lang} shift={last.octaveShift} current={midiOctave} onFix={onOctave} />}
-      <ProbeTake key={`${probe.unit}:${take}`} mode={probe.presentation} drill={drill} ds={ds} last={last} bpm={drill.startBpm} lang={lang} cal={cal} kit={kit} autoStart={!probe.firstOfUnit && take > 0} brief={rb} unitChannel={unit?.channel} onTaking={setTaking} onPeek={() => (peekRef.current = true)} onHeard={() => (heardRef.current = true)} onDone={(m, p) => done(m, p)} />
+      <ProbeTake key={`${probe.unit}:${take}`} mode={probe.presentation} drill={drill} ds={ds} last={last} bpm={drill.startBpm} lang={lang} cal={cal} kit={kit} autoStart={!probe.firstOfUnit && take > 0} brief={rb} unitChannel={unit?.channel} onTaking={setTaking} look={probeLook} onPeek={() => (peekRef.current = true)} onHeard={() => (heardRef.current = true)} onDone={(m, p) => done(m, p)} />
       {/* frame 8's note: once, on the test's first check (one screen: later checks need its room) */}
       {improv && !last && (view?.state ?? st)?.takes === 0 && <ImprovProbeNote lang={lang} />}
       {review && autoAt && (
@@ -6211,7 +6228,7 @@ function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, compl
 }
 
 /** A placement probe's score and take, with the score's now-cue following the take. */
-function ProbeTake({ drill, ds, last, bpm, lang, cal, kit, onDone, autoStart = false, brief, mode, onPeek, onHeard, unitChannel, onTaking }: { /** Owner 2026-12-22: the take runs (the probe screen gives the score its room). */ onTaking?: (on: boolean) => void; /** Owner 2026-12-22 (drills/takeAids.ts): Show notes opened in a view without the notation: the take is a staff take. */ onPeek?: () => void; /** Listen pressed before the take (a Reading probe then does not move its unit). */ onHeard?: () => void; /** What the probe's unit measures (TestUnit.channel). */ unitChannel?: 'reading' | 'byear' | null; /** SPEC-PRESENTATION-MODES §9: the probe's mode (levelTest/run.ts presentationFor: notes for a written item; a named item notes at or under the Reading level, else the keyboard picture, else its learned name). */ mode?: Mode; /** The step's brief (taskBrief.ts): open on a new kind — the count-in waits for Ready; a cold read hides the score until then. */ brief?: BriefProp; autoStart?: boolean; drill: Drill; ds: DrillSettings; last: TakeMetrics | null; bpm: number; lang: Lang; cal: DrillCalibration; kit?: Settings['drumKit']; onDone: (m: TakeMetrics, played: PlayedNote[]) => void }) {
+function ProbeTake({ drill, ds, last, bpm, lang, cal, kit, onDone, autoStart = false, brief, mode, onPeek, onHeard, unitChannel, onTaking, look }: { /** SPEC-READ-PREVIEW: the probe's look (its level, its burn scope). */ look?: LookCtx; /** Owner 2026-12-22: the take runs (the probe screen gives the score its room). */ onTaking?: (on: boolean) => void; /** Owner 2026-12-22 (drills/takeAids.ts): Show notes opened in a view without the notation: the take is a staff take. */ onPeek?: () => void; /** Listen pressed before the take (a Reading probe then does not move its unit). */ onHeard?: () => void; /** What the probe's unit measures (TestUnit.channel). */ unitChannel?: 'reading' | 'byear' | null; /** SPEC-PRESENTATION-MODES §9: the probe's mode (levelTest/run.ts presentationFor: notes for a written item; a named item notes at or under the Reading level, else the keyboard picture, else its learned name). */ mode?: Mode; /** The step's brief (taskBrief.ts): open on a new kind — the count-in waits for Ready; a cold read hides the score until then. */ brief?: BriefProp; autoStart?: boolean; drill: Drill; ds: DrillSettings; last: TakeMetrics | null; bpm: number; lang: Lang; cal: DrillCalibration; kit?: Settings['drumKit']; onDone: (m: TakeMetrics, played: PlayedNote[]) => void }) {
   const [beat, setBeat] = useState(-1);
   const [peek, setPeek] = useState(false);
   const taking = beat >= 0 && !last;
@@ -6231,7 +6248,7 @@ function ProbeTake({ drill, ds, last, bpm, lang, cal, kit, onDone, autoStart = f
       {last && <MarkLegend lang={lang} />}
       {/* owner 2026-12-21: the first echo probe of a by-ear unit is a free-time take (no click, no count-in: the call, then your own time) */}
       {!last && drill.rubatoOnly && isEchoCall(drill) && <RubatoTake {...listenAid} help={null} drill={drill} lang={lang} cal={cal} autoStart={autoStart} brief={brief} onBeat={setBeat} onDone={(m, played) => (setBeat(-1), onDone(m, played))} />}
-      {!last && !(drill.rubatoOnly && isEchoCall(drill)) && <DrillTake {...listenAid} help={null} drill={drill} bpm={bpm} lang={lang} cal={cal} kit={kit} autoStart={autoStart} brief={brief} onBeat={setBeat} onDone={(m, played) => (setBeat(-1), onDone(m, played))} />}
+      {!last && !(drill.rubatoOnly && isEchoCall(drill)) && <DrillTake {...listenAid} help={null} drill={drill} bpm={bpm} lang={lang} cal={cal} kit={kit} autoStart={autoStart} brief={brief} look={look} onBeat={setBeat} onDone={(m, played) => (setBeat(-1), onDone(m, played))} />}
     </>
   );
 }

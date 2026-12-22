@@ -120,8 +120,8 @@ export interface SongOpts {
   seed: string;
   /** Also measure the tempo changes (metric modulation inside the song). */
   tempoRatio?: boolean;
-  /** Prep seconds before the first take (sight reading). */
-  prep?: number;
+  /** A quick study: a timed look before the first take (sight reading, engine/reading/preview.ts). */
+  quickStudy?: true;
 }
 
 /** Where the notes of a built song sit: section starts (landings), fill zones and section beat ranges. */
@@ -242,7 +242,7 @@ export function buildSong(spec: DrillSpec, secs: SongSection[], o: SongOpts): Dr
   // modulated tempo are the drum analysis' own (least-squares tempo, steadier under human jitter).
   formed.goal = { ...formed.goal, prog: { form: { lost: 0 } } };
   formed.drum = { ...formed.drum!, roadmap: o.roadmap ?? 'live', ...(o.signs ? { chartSigns: o.signs } : {}) };
-  if (o.prep) formed.prep = o.prep;
+  if (o.quickStudy) formed.quickStudy = true;
   return { ...formed, layout: { landings, fills, spans } };
 }
 

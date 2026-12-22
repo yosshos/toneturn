@@ -6,7 +6,7 @@
 //            10 pop chord symbols as block chords · 11 LH root + RH triad over I–V–vi–IV
 //   k-read   graded sight-reading, ~800–1400: five-finger reading (each hand) → with 8ths and rests → position shifts →
 //            both hands (held LH, then a moving LH) → keys with sharps and flats, accidentals → minor keys → LH chords →
-//            RH chords over a bass → a quick study in 3/4 or 6/8 with the 30-second look (prep)
+//            RH chords over a bass → a quick study in 3/4 or 6/8 with a timed look (reading/preview.ts)
 //
 // Every melody is our own: the pieces are written here; the reading items are generated from a seed that holds the
 // family, kind, key, hand and variant, so each item is new in every key and every variant (4 a level × 12 keys) and
@@ -234,7 +234,7 @@ export interface ReadRecipe {
   rhThirds?: boolean;
   meter?: 3 | 4 | 6;
   bars: number;
-  prep?: number;
+  quickStudy?: true;
 }
 export const READ_RECIPES: Record<string, ReadRecipe> = {
   'kr-five': { range: [0, 4], moves: [-2, -1, -1, 1, 1, 2], durs: [1, 1, 1, 2], bars: 4 },
@@ -246,7 +246,7 @@ export const READ_RECIPES: Record<string, ReadRecipe> = {
   'kr-minor': { range: [-1, 5], moves: [-2, -1, -1, 1, 1, 2], durs: [0.5, 1, 1, 2], lh: 'held', bars: 4 },
   'kr-lhchords': { range: [0, 7], moves: [-2, -1, -1, 1, 1, 2, 3], durs: [0.5, 0.5, 1, 1, 1.5, 2], lh: 'chords', bars: 4 },
   'kr-rhchords': { range: [2, 9], moves: [-2, -1, -1, 1, 1, 2], durs: [1, 1, 1.5, 2], rhThirds: true, lh: 'bass', bars: 4 },
-  'kr-quick': { range: [-1, 8], moves: [-3, -2, -1, -1, 1, 1, 2, 3], durs: [0.5, 0.5, 1, 1, 1.5, 2], acc: true, lh: 'bass', meter: 3, bars: 8, prep: 30 },
+  'kr-quick': { range: [-1, 8], moves: [-3, -2, -1, -1, 1, 1, 2, 3], durs: [0.5, 0.5, 1, 1, 1.5, 2], acc: true, lh: 'bass', meter: 3, bars: 8, quickStudy: true },
 };
 const READ_NAME: Record<string, T2> = {
   'kr-five': t('five-finger melody', 'מנגינת חמש אצבעות'),
@@ -350,7 +350,7 @@ function genRead(s: DrillSpec): Drill {
   const nm = READ_NAME[s.kind];
   const sp: DrillSpec = rc.lh ? { ...s, hands: 'RL' } : s;
   const extra: Partial<Drill> = six ? { meter: 6, pulse: 8, groups: [3, 3] } : meter === 3 ? { meter: 3 } : {};
-  if (rc.prep) extra.prep = rc.prep;
+  if (rc.quickStudy) extra.quickStudy = true;
   const title = kt(`Sight-reading: ${six ? nm.en.replace('3/4', '6/8') : nm.en}${variantTag(s.option)}`, `קריאה מהדף: ${six ? nm.he.replace('3/4', '6/8') : nm.he}${variantTag(s.option)}`, sp);
   return done(s, n, title, 60, { hands: s.hands === 'RL' }, extra);
 }

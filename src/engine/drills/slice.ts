@@ -100,11 +100,11 @@ export function sliceDrill(drill: Drill, fromBar: number, toBar: number): Drill 
     form: undefined,
     write: undefined,
     drumWrite: undefined,
-    prep: undefined,
+    quickStudy: undefined,
     phrase: drill.phrase ? { ...drill.phrase, at: Math.max(0, drill.phrase.at - start) } : undefined,
   };
   if (!out.meters) delete out.meters;
   if (!out.tempoMap) delete out.tempoMap;
-  for (const k of ['form', 'write', 'drumWrite', 'prep', 'phrase'] as const) if (out[k] === undefined) delete out[k];
+  for (const k of ['form', 'write', 'drumWrite', 'quickStudy', 'phrase'] as const) if (out[k] === undefined) delete out[k];
   return out;
 }

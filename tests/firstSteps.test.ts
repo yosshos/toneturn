@@ -229,7 +229,7 @@ describe('reading: generated, never the same twice', () => {
     expect(one('k-read-7').every((d) => d.spec.minor)).toBe(true);
     expect(one('k-read-8').every((d) => d.notes.some((n) => n.hand === 'L' && n.chordId !== undefined && d.notes.filter((x) => x.chordId === n.chordId && x.hand === 'L').length === 3))).toBe(true);
     const q = one('k-read-10');
-    expect(q.every((d) => d.prep === 30)).toBe(true);
+    expect(q.every((d) => d.quickStudy === true)).toBe(true);
     expect(new Set(q.map((d) => d.meter))).toEqual(new Set([3, 6]));
   });
   it('TAB, rhythm and snare reading variants differ from each other', () => {

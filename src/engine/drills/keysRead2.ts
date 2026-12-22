@@ -318,7 +318,7 @@ function genLead(s: DrillSpec): Drill {
 
 // ───────────────────────────── 15: the quick study ─────────────────────────────
 
-const QUICK2: ReadRecipe = { range: [0, 11], moves: [-3, -2, -1, -1, 1, 1, 2, 3, 4], durs: [0.5, 0.5, 1, 1, 1.5, 2], acc: true, rests: true, lh: 'bass', rhThirds: true, bars: 8, prep: 30 };
+const QUICK2: ReadRecipe = { range: [0, 11], moves: [-3, -2, -1, -1, 1, 1, 2, 3, 4], durs: [0.5, 0.5, 1, 1, 1.5, 2], acc: true, rests: true, lh: 'bass', rhThirds: true, bars: 8, quickStudy: true };
 
 function genQuick2(s: DrillSpec): Drill {
   const key = mod(s.key, 12);
@@ -346,7 +346,7 @@ function genQuick2(s: DrillSpec): Drill {
     const step = last ? 4 : eighths ? 0.5 : 1;
     fig.forEach((x, q) => n.add(bar * 4 + q * step, step, [{ p: deg(L, x, ints), hand: 'L' }]));
   }
-  return done(s, n, title(s.minor ? 'quick study in a minor key, 8 bars' : 'quick study, 8 bars', s.minor ? 'לימוד מהיר בסולם מינורי, 8 תיבות' : 'לימוד מהיר, 8 תיבות', s), {}, { prep: 30 });
+  return done(s, n, title(s.minor ? 'quick study in a minor key, 8 bars' : 'quick study, 8 bars', s.minor ? 'לימוד מהיר בסולם מינורי, 8 תיבות' : 'לימוד מהיר, 8 תיבות', s), {}, { quickStudy: true });
 }
 
 /** Build a k-read item of levels 11–15. */

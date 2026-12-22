@@ -259,8 +259,8 @@ describe('reading and theory on the kit', () => {
     expect(d.drum?.trem?.every((x) => x.slashes === 2)).toBe(true);
     expect(d.notes.length).toBe(64);
   });
-  it('the 4-bar groove at sight gives 20 s to study it first', () => {
-    expect(gen('d-read', '10:sight', 0).prep).toBe(20);
+  it('the 4-bar groove at sight is a quick study (a timed look first)', () => {
+    expect(gen('d-read', '10:sight', 0).quickStudy).toBe(true);
   });
   it('AABA swings the ride and lands each section', () => {
     const d = gen('d-form', '4:aaba', 0);
