@@ -230,10 +230,11 @@ function needOf(ds: CellDrill[], items: Record<string, ItemState>, day: string, 
   }
   if (!played) return { s: 0, share: 0, last: '' };
   // closed = every item closed by the one rule (BUILD-PLAN D1: 3 clean takes at ≥ 95 % of target on 2 days)
-  const open = sts.filter((_st, i) => itemStatusIn(items, ds[i].itemId, ds[i].startBpm, ds[i].target) !== 'closed');
+  const isOpen = ds.map((d) => itemStatusIn(items, d.itemId, d.startBpm, d.target) !== 'closed');
+  const open = sts.filter((_st, i) => isOpen[i]);
   // the plateau (BUILD-PLAN §0.2): every open item rests after the coach's limit rule
   const cool = open.length > 0 && open.every((st) => coolingDown(st, day));
-  const check = open.length > 0 && ds.some((d) => checkBack(items, d.itemId, d.target, now));
+  const check = open.length > 0 && ds.some((d, i) => isOpen[i] && checkBack(items, d.itemId, d.target, now, true));
   return { s: open.length ? 1 : 2, share, last, ...(cool ? { cool } : {}), ...(check ? { check: true as const } : {}), ...(open.length ? {} : { due: cellDue(ds, items, last) }) };
 }
 

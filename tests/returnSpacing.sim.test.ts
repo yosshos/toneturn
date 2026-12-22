@@ -61,10 +61,12 @@ describe('#5: items at their target return for the checks they owe', () => {
 
 describe('#13: the key session keeps rising at every level', () => {
   for (const placed of [4, 7])
-    it(`Level ${placed}: a challenge in every session of a clean week, new items near the learner's own rate`, () => {
+    it(`Level ${placed}: challenges all through a clean week, new items near the learner's own rate`, () => {
       const r = simulate({ p: diligent(1), days: days(7), placed, mod: 'key', minutes: 20 });
       const n = numbers(r);
-      expect(n.chal.slice(1).every((x) => x > 0), `challenges per session ${n.chal.join(' ')}`).toBe(true);
+      // (a draw decides each one: a session may have none, never two in a row; it was 0 from the second session on)
+      expect(n.chal.some((x, i) => i > 0 && x === 0 && n.chal[i - 1] === 0), `challenges per session ${n.chal.join(' ')}`).toBe(false);
+      expect(sum(n.chal.slice(3)), `challenges per session ${n.chal.join(' ')}`).toBeGreaterThanOrEqual(4);
       expect(n.newOpen, 'the median first timed take of a new item, % of its target').toBeGreaterThanOrEqual(65);
       expect(Object.values(r.items).filter(atTarget).length).toBeGreaterThan(0);
     });

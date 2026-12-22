@@ -47,7 +47,9 @@ export function practiceStarts(items: Record<string, ItemState | undefined>): nu
 export function sessionsBack(items: Record<string, ItemState | undefined>, last: string, now: number): number {
   const at = Date.parse(last);
   if (!Number.isFinite(at)) return Infinity;
-  const later = practiceStarts(items).filter((t) => t > at && t <= now && isCold(t, now)).length;
+  const xs = practiceStarts(items);
+  let later = 0;
+  for (let i = xs.length - 1; i >= 0 && xs[i] > at; i--) if (xs[i] <= now && isCold(xs[i], now)) later++;
   return later + 1;
 }
 
@@ -66,7 +68,10 @@ export const handsWarm = (items: Record<string, ItemState | undefined>, now: num
 export const checkFirst = (items: Record<string, ItemState | undefined>, id: string, target: number, now: number, played: number): boolean =>
   owesChecks(items, id, target) && measureDue(items[id], now) && (now - Date.parse(items[id]!.last)) / 86_400_000 <= DECAY_GRACE_DAYS && (played > 0 || handsWarm(items, now));
 
-/** Does the item come back now for its next check: it owes one, its measuring take is due, and CHECK_RETURN sessions went by? */
-export function checkBack(items: Record<string, ItemState | undefined>, id: string, target: number, now: number): boolean {
-  return owesChecks(items, id, target) && measureDue(items[id], now) && sessionsBack(items, items[id]!.last, now) >= CHECK_RETURN;
+/** Does the item come back now for its next check: it owes one, its measuring take is due, and CHECK_RETURN sessions went by?
+ *  `open`: the caller already knows it is not passed (the matrix reads every cell: the pass rule is not run twice). */
+export function checkBack(items: Record<string, ItemState | undefined>, id: string, target: number, now: number, open = false): boolean {
+  const st = items[id];
+  if (!st || !(st.takes > 0) || !(target > 0) || (st.cleanBpm ?? 0) < PASS_SHARE * target - 1e-9) return false;
+  return measureDue(st, now) && sessionsBack(items, st.last, now) >= CHECK_RETURN && (open || owesChecks(items, id, target));
 }

@@ -60,20 +60,19 @@ export function measureDue(st: ItemState | undefined, at: string | number): bool
  * it counts for nothing, so the checks never added up). A check above the target stays there. After more than two weeks away
  * the take opens down with the gap instead (reached.ts decayOf); the return session asks its cold checks itself.
  */
-export function measureBpm(st: ItemState | undefined, now: number = Date.now()): number {
+export function measureBpm(st: ItemState | undefined, now: number = Date.now(), target = st?.targetBpm ?? 0): number {
   const end = endTempo(st, now);
   const idle = end ? (now - Date.parse(end.at ?? `${end.day}T12:00:00Z`)) / 86_400_000 : 0;
   // (an old item with no finishing tempo reads the tempo reached, which has stepped down already)
   const e = !end ? 0 : st!.endBpm && st!.endBpm.bpm > 0 ? Math.round(end.bpm * decayOf(idle)) : end.bpm;
-  const t = st?.targetBpm ?? 0;
-  return e > 0 && t > 0 && idle <= DECAY_GRACE_DAYS && (st!.cleanBpm ?? 0) >= AT_TARGET_SHARE * t - 1e-9 ? Math.max(e, t) : e;
+  return e > 0 && target > 0 && idle <= DECAY_GRACE_DAYS && (st!.cleanBpm ?? 0) >= AT_TARGET_SHARE * target - 1e-9 ? Math.max(e, target) : e;
 }
 /** Clean at this share of its target or more = at its target (ladder.ts PASS_SHARE, the pass band; ladder.ts imports this file). */
 export const AT_TARGET_SHARE = 0.95;
 
 /** Is a take at `bpm` at `at` the item's measuring take? Due, and at last time's finishing tempo. */
-export function isMeasuringTake(st: ItemState | undefined, bpm: number, at: string | number): boolean {
+export function isMeasuringTake(st: ItemState | undefined, bpm: number, at: string | number, target = st?.targetBpm ?? 0): boolean {
   if (!measureDue(st, at)) return false;
-  const e = measureBpm(st, msOf(at));
+  const e = measureBpm(st, msOf(at), target);
   return Math.abs(bpm - e) <= measureTol(e) + 1e-9;
 }

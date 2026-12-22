@@ -206,8 +206,14 @@ and the log in §11 maps each one to its fix.
 - **Submission metrics** add `{ coldBpm, coldClean, bestBpm }` for the anchor. The closing line is already sent (0.145.8).
 
 ## 5. Spacing across days
-- **Cells played today, not passed, not resting:** a ranking boost on day +2 in today's plan ("strengthen"). This is a new derived field, `need.back2`, from the item's `last`.
-  - They are not excluded on day +1. A player who plays every day still gets a daily cold take.
+- **Items at their target that still owe checks** (owner 2026-12-22; replaces the never-built day +2 boost `need.back2`): back every 2–3 **practice sessions**, and the first take is the cold check at the target.
+  - Why: the need (`select.ts needOf`) is mostly the mastery gap. At the target the gap is 0, so the planner put the item behind everything unfinished, and it came back after 7–8 sessions. The check was then asked at the last session's finishing tempo, often under the target, where it counts for nothing. A diligent classical beginner passed 5 of 113 items in 25 sessions.
+  - One source: `drills/returns.ts`. `owesChecks` = clean at ≥ 95 % of the target and not passed (`itemPassIn`). `checkBack` = it owes one, its measuring take is due, and `CHECK_RETURN` = 2 sessions went by (sessions over all items' take logs, never days). `checkFirst` = the first take is the check, with no warm-up on that item.
+  - Selection: `select.ts checkCarriers`. The checks that waited longest come first, in at most `CHECK_SHARE` = half of a set's slots or of a block's minutes (a guess), so new material still enters every session. Read by the workout (`pickCells`), a list run (`slotCand`) and the key session (`keySelect`).
+  - In a list run a clean check is all the exercise owes today: the level's other item that is back for its own check (the other hand) follows, then the exercise gives way while another one waits (`coach.ts checkHeld`).
+  - The very first take of a whole session stays a warm-up (owner 2026-12-05, never straight at a high tempo with cold hands). The check after one light warm-up counts, as before (`passCold`).
+  - The pass rules did not change: what is a clean take, a cold take, how many checks and over how many sessions.
+  - Proof: `tests/returnSpacing.sim.test.ts`.
 - **Limited cells:** they keep the existing 3-day cooldown (`COOLDOWN_DAYS`). The 1-day rule of v1 is dropped.
 - **Passed cells:** FSRS maintenance, as now.
 - **The key of the week:** the first session of the week opens with one cold review take of last week's key-of-the-week scale cell (`why: 'review'`).

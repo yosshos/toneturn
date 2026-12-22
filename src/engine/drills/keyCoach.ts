@@ -86,6 +86,8 @@ export interface KsState {
   bpm: number;
   /** The last pulsed take of each exercise (kind and hands; each item of a rotating rung): the 10 % rule. */
   lastBy: Record<string, number>;
+  /** The rung each `lastBy` take was on (a return reads only its own rung's). */
+  lastRung?: Record<string, string>;
   /** Comfort kinds (an item's kind and hands) that reached eighths: they stay in eighths / triplets (U7, B2, S9). */
   eighths: string[];
   /** Rungs whose triplet feel has been explained once ("Triplets." after that); rungs whose limit was said today. */
@@ -845,7 +847,7 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
     // tempo (the measuring take when due); an in-session return gets the review (a take at 0.9 × the best).
     const npbD = notesPerBeat(d);
     const due = !g && !!st && measureDue(st, now);
-    const endB = !g && st ? (due ? measureBpm(st, now) : endTempo(st, now)?.bpm ?? 0) : 0;
+    const endB = !g && st ? (due ? measureBpm(st, now, itemTargetBpm(d)) : endTempo(st, now)?.bpm ?? 0) : 0;
     // (owner 2026-12-22: at its target and owing checks, the item opens on the check itself: returns.ts checkFirst)
     const wp = !g && best && !c.warmDone?.includes(d.itemId) && !(due && checkFirst(items, d.itemId, itemTargetBpm(d), now, c.takes)) ? warmPlan({ st, next: endB, now }) : null;
     if (warmOn(wp)) {
@@ -912,7 +914,7 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
       ks.free = false;
       ks.warmLeft = 1;
       const meas0 = measureDue(st0, now);
-      ks.warmTo = owedBpm ? { bpm: owedBpm, meas: false, stay: true } : { bpm: meas0 ? measureBpm(st0, now) : e0!.bpm, meas: meas0, stay: true };
+      ks.warmTo = owedBpm ? { bpm: owedBpm, meas: false, stay: true } : { bpm: meas0 ? measureBpm(st0, now, itemTargetBpm(d0)) : e0!.bpm, meas: meas0, stay: true };
     }
   }
 }
@@ -1335,7 +1337,10 @@ function resumeVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<str
     return;
   }
   const per = L.per === 3 ? 2 : L.per;
-  const played = ks.lastBy[capKeyOf(stageDrill(fam.levels[step], spec), inf(fam.levels[step]))] || L.nps;
+  // (only this rung's own takes: another rung of the same kind, the scale in thirds after the plain scale, left at its own
+  // tempo, and the plain scale's return fell two marks to it: practiceNoStall rec 1, 2026-12-22)
+  const ck = capKeyOf(stageDrill(fam.levels[step], spec), inf(fam.levels[step]));
+  const played = ((ks.lastRung?.[ck] ?? inf(fam.levels[step]).rung) === inf(fam.levels[step]).rung && ks.lastBy[ck]) || L.nps;
   // (left in triplets: their ♩ in eighths falls between marks — the mark under it is already the step back)
   const eq = ((handNps ?? Math.min(L.nps, played)) * 60) / per;
   // (a return never starts above the take it left: the eighths mark that a triplet take rounds to — 103.5 → 104 — can be
@@ -2208,7 +2213,10 @@ function ksAfterCore(fam: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMet
     // a take at a pulse
     const ck = capKeyOf(d, s);
     // (a variation take, a lens on its own item at its own tempo, is not where the climb stands: a return never drops to it)
-    if (!take.variation) ks.lastBy[ck] = take.nps ?? 0;
+    if (!take.variation) {
+      ks.lastBy[ck] = take.nps ?? 0;
+      ks.lastRung = { ...(ks.lastRung ?? {}), [ck]: s.rung };
+    }
     ks.stepTakes++;
     const per = take.play?.per ?? ks.per;
     if (per >= 2 && s.sub && !ks.eighths.includes(comfortKey(d))) ks.eighths.push(comfortKey(d));

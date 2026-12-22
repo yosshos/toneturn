@@ -49,7 +49,7 @@ export type BlockTarget =
   /** §12: the whole technique share in one key — every open exercise of the key (keyLadder). */
   | { kind: 'key'; root: number; group: KeyGroup }
   /** §12: one exercise (a matrix rung) through the 12 keys, weakest keys first. */
-  | { kind: 'rung'; rung: string; group: KeyGroup; /** The new daily workout: the area this segment serves and its picked cells (cellKey, play order). */ axis?: string; cells?: string[]; /** SPEC-REPERTOIRE-READING §2.9 (c): a picked cell trains a figure of a piece in progress. */ piece?: true; /** SPEC-LEVEL-TEST-ADAPTIVE §6.6: the picked cells that are quick confirmation takes ("Not yet checked" steps; first in the block). */ confirm?: string[]; /** The return session's cold checks (comeback.ts): every cell once at its target. */ back?: true }
+  | { kind: 'rung'; rung: string; group: KeyGroup; /** The new daily workout: the area this segment serves and its picked cells (cellKey, play order). */ axis?: string; cells?: string[]; /** SPEC-REPERTOIRE-READING §2.9 (c): a picked cell trains a figure of a piece in progress. */ piece?: true; /** SPEC-LEVEL-TEST-ADAPTIVE §6.6: the picked cells that are quick confirmation takes ("Not yet checked" steps; first in the block). */ confirm?: string[]; /** The return session's cold checks (comeback.ts): every cell once at its target. */ back?: true; /** The return session's easy part: exercises the learner was on. */ again?: true }
   /** §12: one item up its tempo ladder, then its other keys. */
   | { kind: 'item'; id: string }
   /** SKILLS-FIX §1.4 (K7): the promotion round block (`da-round`, after the warm-up): its area and tier when planned; the
@@ -679,7 +679,8 @@ export function whyOf(t: BlockTarget): Why | null {
     case 'topic':
       return 'strengthen';
     case 'rung':
-      return t.piece ? 'piece' : 'strengthen';
+      // (a return after a break: what was played before, never "needs strengthening")
+      return t.back || t.again ? 'review' : t.piece ? 'piece' : 'strengthen';
     case 'key':
     case 'item':
     case 'family':

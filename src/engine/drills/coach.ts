@@ -1234,7 +1234,7 @@ function coachTakeCore(fam0: FamilyDef, c: CoachState, items: Record<string, Ite
   // before this session) is its declared warm-up, at least a mark under the take after it (the measuring take at last
   // time's finishing tempo when due, else the working tempo); an in-session return gets none; the clean takes climb from there
   const st0 = items[drill.itemId];
-  const after = measureDue(st0, sessionStartOf(c)) && !c.coldDone?.includes(drill.itemId) ? measureBpm(st0, sessionStartOf(c)) || work : work;
+  const after = measureDue(st0, sessionStartOf(c)) && !c.coldDone?.includes(drill.itemId) ? measureBpm(st0, sessionStartOf(c), itemTargetBpm(drill)) || work : work;
   // (owner 2026-12-22: an item at its target that owes checks opens on the check itself: returns.ts checkFirst)
   const check1 = stage === null && c.at === undefined && !c.probe && !c.coldDone?.includes(drill.itemId) && !c.warmDone?.includes(drill.itemId) && checkFirst(items, drill.itemId, itemTargetBpm(drill), sessionStartOf(c), c.takes);
   const plan = stage === null && c.at === undefined && !c.probe && !check1 && !c.warmDone?.includes(drill.itemId) ? warmPlan({ st: st0, ref: reachedBpm(achieved(items, drill)), next: after, now: sessionStartOf(c) }) : null;
@@ -1251,7 +1251,7 @@ function coachTakeCore(fam0: FamilyDef, c: CoachState, items: Record<string, Ite
   // earlier day, none measured today) and played at last time's finishing tempo, whatever the warm-up did (a measurement
   // never moves with the warm-up); one per item and session.
   if (!first && stage === null && !c.probe && !c.coldDone?.includes(drill.itemId) && measureDue(items[drill.itemId], sessionStartOf(c))) {
-    const bpm = Math.max(MIN_BPM, measureBpm(items[drill.itemId], sessionStartOf(c)) || work);
+    const bpm = Math.max(MIN_BPM, measureBpm(items[drill.itemId], sessionStartOf(c), itemTargetBpm(drill)) || work);
     return { drill, level, stage, bpm, demo: false, kind: 'main', spec: c.spec, coldCheck: true };
   }
   const warm = first;

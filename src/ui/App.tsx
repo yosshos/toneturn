@@ -4525,7 +4525,7 @@ export function App() {
     }
   }, [today, homeEpoch.current, settings?.activeCourse]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Back after a gap (src/engine/comeback.ts), from the last practice day before today. */
-  const lastPractice = useMemo(() => lastPracticeBefore([...Object.entries(progress.statsDays ?? {}).filter(([, v]) => (v?.ms ?? 0) > 0).map(([d]) => d), ...progress.history.map((h) => localDay(new Date(h.completedAt)))], today), [today, progress.history.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lastPractice = useMemo(() => lastPracticeBefore([...Object.entries(progress.statsDays ?? {}).filter(([, v]) => (v?.ms ?? 0) > 0).map(([d]) => d), ...progress.history.map((h) => localDay(new Date(h.completedAt)))], today), [today, progress.history.length, progress.statsDays]); // eslint-disable-line react-hooks/exhaustive-deps
   const comeback = useMemo(() => comebackOf(lastPractice, today, baseMinutes), [lastPractice, today, baseMinutes]);
   const suggestion = useMemo(() => {
     // 0.61 (SPEC-COURSES): the workout belongs to the active course — its own areas, its goal, its warm-ups only.
@@ -5183,6 +5183,7 @@ export function App() {
       course: wCourse,
       courseName: c.short[s.uiLang],
       pace: da.pace,
+      ...(comeback ? { short: true } : {}),
       presets: { daily: presetPace(wCourse as CourseId, 'daily', rowOf(wCourse)), '3x': presetPace(wCourse as CourseId, '3x', rowOf(wCourse)), '1x': presetPace(wCourse as CourseId, '1x', rowOf(wCourse)) },
       below: da.below,
       minimum: da.minimum,

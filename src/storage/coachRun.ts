@@ -143,7 +143,9 @@ export function clearCoachRun(key: string, day = localDayOf()): void {
 export function resumedState(v: CoachSave, now = Date.now(), opts: { warmUp?: boolean; lastSounding?: number | null } = {}): CoachState {
   const away = Math.max(0, now - v.savedAt);
   // the clock moves on (budgets count the time played) but the session's real start stays knowable: sessionStartOf
-  const s = dropPendingChallenge(shiftedBy(JSON.parse(JSON.stringify(v.state)) as CoachState, away));
+  const s0 = shiftedBy(JSON.parse(JSON.stringify(v.state)) as CoachState, away);
+  // (something else was played since the run's last take: a challenge still waiting is let go, SPEC-PRACTICE-LOOP I18)
+  const s = (opts.lastSounding ?? 0) > lastTakeOf(v) + 1000 ? dropPendingChallenge(s0) : s0;
   if (opts.warmUp && isCold(Math.max(lastTakeOf(v), opts.lastSounding ?? 0), now) && v.takes > 0) s.resumeWarm = {};
   return s;
 }
