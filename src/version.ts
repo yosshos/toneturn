@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.260.1',
+    date: '2026-12-22',
+    en: ['Sight reading in minor keys: the right key signature, and music that is really in that key'],
+    he: ['קריאה מהדף בסולמות מינוריים: סימן היתק נכון, ומוזיקה שבאמת כתובה בסולם הזה'],
+  },
+  {
     version: '0.260.0',
     date: '2026-12-22',
     en: ['Sight reading on two staves: the whole passage fits the look page; larger notes on a computer'],
