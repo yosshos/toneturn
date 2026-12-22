@@ -146,7 +146,7 @@ const round5 = (x: number): number => Math.round(x / 5) * 5;
 /** Seconds of look for a passage (null = the flow is untimed). */
 export function lookSeconds(facts: PreviewFacts, o: { level: number; stage: LookStage; instrument?: string | null; timed?: boolean }): number | null {
   if (o.timed === false) return null;
-  const w = LOOK_WEIGHTS[o.instrument ?? 'piano'] ?? PIANO;
+  const w = (o.instrument && LOOK_WEIGHTS[o.instrument]) || PIANO;
   const raw = LOOK.stageF[o.stage] * (LOOK.B + facts.bars * LOOK.perBar(o.level) * densityOf(facts, w));
   return Math.max(LOOK.min[o.stage], Math.min(LOOK.max[o.stage], round5(raw)));
 }
@@ -161,7 +161,7 @@ export function lookOf(drill: Drill, o: { reading: boolean; met?: boolean; level
   if (!o.reading && !drill.quickStudy) return null;
   const stage: LookStage = o.stage ?? 'c';
   const level = o.level ?? o.level0 ?? 0;
-  return lookSeconds(previewFacts(drill), { level, stage, instrument: drill.spec.instrument ?? 'piano' });
+  return lookSeconds(previewFacts(drill), { level, stage, instrument: drill.spec.instrument });
 }
 
 /** A passage's identity: the item and its notes (a new salt draws new notes; a fixed quick study keeps its own). */

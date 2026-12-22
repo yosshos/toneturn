@@ -146,7 +146,7 @@ describe('the other hand is visual only: no take sounds the learner\'s own part 
     expect(readFileSync('src/ui/Pieces.tsx', 'utf8')).not.toMatch(/playAlong|sounds=\{/);
   });
   it('a take schedules audio only from the band / ear prompt (backingEvents), which never reads the item\'s own notes or its other hand', () => {
-    const fn = take.slice(take.indexOf('function backingEvents('), take.indexOf('/** Items whose prep time has run'));
+    const fn = take.slice(take.indexOf('function backingEvents('), take.indexOf('/** Play a drill once: count-in'));
     expect(fn).not.toMatch(/drill\.along|drill\.notes|alongOf|withOtherHand/);
     // the only audio DrillTake starts besides the click timeline: the explicit Listen model (callSound) and `backing`
     const calls = (take.match(/piano\.play\([^,]+,/g) ?? []).map((c) => c.replace(/\s/g, ''));

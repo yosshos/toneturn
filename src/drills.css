@@ -1041,13 +1041,13 @@ html[data-motion='reduced'] .phs-note { transition: none; }
 /* SPEC-READ-PREVIEW (owner 2026-12-22): the look's own page (ui/LookPage.tsx) — a slim line (what, tempo, hands, the
    countdown), the line that says how to start, the whole passage, Start. Nothing behind it scrolls. */
 html[data-look] body { overflow: hidden; }
-.look-page { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; gap: var(--space-2); box-sizing: border-box; padding: max(8px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)); background: var(--bg); color: var(--ink); }
+.look-page { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; gap: var(--space-2); box-sizing: border-box; padding: max(var(--space-4), env(safe-area-inset-top)) var(--space-5) max(var(--space-5), env(safe-area-inset-bottom)); background: var(--bg); color: var(--ink); }
 .look-line { display: flex; align-items: center; gap: var(--space-3); min-width: 0; min-height: 30px; font-size: var(--fs-md); line-height: var(--lh-tight); white-space: nowrap; }
 .look-what { flex: 0 1 auto; min-width: 3em; overflow: hidden; text-overflow: ellipsis; }
 .look-sep { flex: none; color: var(--ink-dim); }
 .look-tempo { flex: none; font-variant-numeric: tabular-nums; }
 .look-hands { flex: none; }
-.look-clock { flex: none; margin-inline-start: auto; display: inline-flex; align-items: center; gap: var(--space-2); padding: 3px var(--space-5); border-radius: var(--radius-pill); background: var(--card); box-shadow: 0 0 0 1px var(--line); font-weight: 600; font-variant-numeric: tabular-nums; }
+.look-clock { flex: none; margin-inline-start: auto; display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-5); border-radius: var(--radius-pill); background: var(--card); box-shadow: 0 0 0 1px var(--line); font-weight: 600; font-variant-numeric: tabular-nums; }
 .start-way { margin: var(--space-1) 0; font-size: var(--fs-sm); line-height: var(--lh-snug); color: var(--ink-soft); text-align: center; }
 .look-page .start-way { margin: 0; text-align: start; }
 .look-score { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
@@ -1055,4 +1055,4 @@ html[data-look] body { overflow: hidden; }
 .look-pagemark { margin: 0; }
 .look-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-width: 0; }
 .look-legend { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; font-size: var(--fs-sm); line-height: var(--lh-snug); color: var(--ink-soft); }
-@media (min-width: 900px) { .look-page { padding-inline: 24px; } .look-foot { justify-content: center; gap: var(--space-8); } }
+@media (min-width: 900px) { .look-page { padding-inline: var(--space-10); } .look-foot { justify-content: center; gap: var(--space-8); } }

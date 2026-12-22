@@ -13,6 +13,8 @@ import { lookOf, passageKey, type LookStage } from '../engine/reading/preview';
 import { readingLevelOfKind } from '../engine/reading/ladder';
 import { isStagedReading, stageOfItemId } from '../engine/reading/stages';
 import { itemTier } from '../engine/drills/tiers';
+import { twoHandsOn } from '../engine/registry';
+import { drillInst } from '../engine/drills/tierBounds';
 import { drillPiece } from '../engine/notation/drillPiece';
 import { layoutPiece } from '../engine/piece/layout';
 import { pedalDown } from '../engine/drills/pedal';
@@ -202,8 +204,8 @@ const HANDS: Record<'R' | 'L' | 'RL', Record<Lang, string>> = { R: { en: 'Right 
 /** The look page: the slim line, the start line, the whole passage, Start. */
 export function LookPage({ drill, bpm, lang, left, pedal, onStart }: { drill: Drill; bpm: number; lang: Lang; left: number; pedal: boolean; onStart: () => void }) {
   const he = lang === 'he';
-  const piano = !drill.spec.instrument || drill.spec.instrument === 'piano';
-  const hands = piano ? HANDS[drill.spec.hands]?.[lang] : null;
+  // (two hands on keys: the instrument profile says so, engine/registry twoHandsOn)
+  const hands = twoHandsOn(drillInst(drill)) ? HANDS[drill.spec.hands]?.[lang] : null;
   // the page holds the screen while it runs (nothing behind it scrolls)
   useEffect(() => {
     document.documentElement.setAttribute('data-look', '1');
