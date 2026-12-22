@@ -4,7 +4,7 @@
 // learner's level or one step up, each with why it fits (engine/piece/whatNext.ts over the Repertoire ladder's shelf);
 // a quiet "Keep it in my repertoire" (a light review now and then, never a gate); and "Continue practice". Design kit.
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { TitleText } from './BidiText';
 import { ComposerPortrait } from './ComposerPortrait';
 import { Button, NextCard } from './kit';
@@ -50,7 +50,24 @@ export function nextWhyText(w: NextWhy, lang: Lang): string {
 export const NEXT_SHOWN = 2;
 export const NEXT_SHOWN_SHORT = 1;
 export const SHORT_SCREEN = '(max-height: 700px)';
-export const nextShown = (all: boolean, short: boolean): number => (all ? Infinity : short ? NEXT_SHOWN_SHORT : NEXT_SHOWN);
+/** Owner 2026-12-22: on a short screen the variant offer is the coach's next step and keeps its place: with it showing, no pick
+ *  is listed at once (only "More picks"). */
+export const nextShown = (all: boolean, short: boolean, offer = false): number => (all ? Infinity : short ? (offer ? 0 : NEXT_SHOWN_SHORT) : NEXT_SHOWN);
+/** Whether `selector` is in the element now (the variant offer card hides itself on "Not now", so the DOM is the truth). */
+function usePresent(ref: { current: HTMLElement | null }, selector: string): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const f = () => setOn(!!el.querySelector(selector));
+    f();
+    if (typeof MutationObserver === 'undefined') return;
+    const mo = new MutationObserver(f);
+    mo.observe(el, { childList: true, subtree: true });
+    return () => mo.disconnect();
+  }, [ref, selector]);
+  return on;
+}
 function useShortScreen(): boolean {
   const mq = () => (typeof matchMedia === 'function' ? matchMedia(SHORT_SCREEN) : null);
   const [short, setShort] = useState(() => !!mq()?.matches);
@@ -152,12 +169,14 @@ export function PieceDone({ lang, title, composer, tempo, target, mark = 'learne
   const he = lang === 'he';
   const [allNext, setAllNext] = useState(false);
   const short = useShortScreen();
-  const limit = nextShown(allNext, short);
+  const root = useRef<HTMLElement | null>(null);
+  const offer = usePresent(root, '.pv-offer');
+  const limit = nextShown(allNext, short, offer);
   const moreNext = Math.max(0, next.length - limit);
   const full = mark === 'full';
   const played = tempo > target ? (he ? <>נוגנה ב־<bdi dir="ltr">♩{tempo}</bdi>, מעל היעד <bdi dir="ltr">♩{target}</bdi></> : <>Played at ♩{tempo}, above the ♩{target} target</>) : he ? <>נוגנה ביעד, <bdi dir="ltr">♩{target}</bdi></> : <>Played at the ♩{target} target</>;
   return (
-    <section className="pd-done" data-piece-done="1" dir={he ? 'rtl' : 'ltr'}>
+    <section className="pd-done" ref={root} data-piece-done="1" dir={he ? 'rtl' : 'ltr'}>
       <div className="pd-cele" role="status" data-piece-cele={full ? 'full' : 'learned'} data-piece-cele-both={both ? '1' : undefined}>
         <h2 className="pd-cele-title">{full ? (he ? 'היצירה נלמדה במלואה' : 'Fully learned') : he ? 'היצירה נלמדה' : 'Piece learned'}</h2>
         <p className="pd-cele-piece" dir="auto">

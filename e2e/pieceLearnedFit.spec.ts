@@ -28,14 +28,18 @@ const measure = (page: Page) =>
 for (const lang of ['en', 'he'] as const)
   for (const [w, h] of SIZES)
     for (const next of ['0', '1'] as const)
-      test(`the learned screen with the credit card is one screen at ${w}x${h} (${lang}, next-target line ${next})`, async ({ page }) => {
+     for (const offer of ['0', '1'] as const)
+      test(`the learned screen with the credit card is one screen at ${w}x${h} (${lang}, next-target line ${next}, variant offer ${offer})`, async ({ page }) => {
         await page.setViewportSize({ width: w, height: h });
-        await page.goto(`/?lang=${lang}#/dev/learned?lang=${lang}&n=3&credit=1&next=${next}`);
+        await page.goto(`/?lang=${lang}#/dev/learned?lang=${lang}&n=3&credit=1&next=${next}&offer=${offer}`);
         await page.locator('[data-piece-done]').waitFor();
         await page.waitForTimeout(400);
         const s = await measure(page);
-        if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/learned-${lang}-${w}${next === '1' ? '-next' : ''}.png` });
-        console.log(`[learned] ${lang} ${w}x${h} next=${next} ${JSON.stringify({ ...s, text: undefined })}`);
+        if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/learned-${lang}-${w}${next === '1' ? '-next' : ''}${offer === '1' ? '-offer' : ''}.png` });
+        console.log(`[learned] ${lang} ${w}x${h} next=${next} offer=${offer} ${JSON.stringify({ ...s, text: undefined })}`);
+        // owner 2026-12-22: 390 high lists two picks; a short screen one, and none while the variant offer (the coach's next step) shows
+        expect(await page.locator('.pv-offer').count(), 'the variant offer card is there when asked for').toBe(offer === '1' ? 1 : 0);
+        expect(s.picks, 'picks listed at once').toBe(h < 700 ? (offer === '1' ? 0 : 1) : 2);
         expect(s.card, 'the credit card is shown').not.toBeNull();
         expect(s.card!.top).toBeGreaterThanOrEqual(0);
         expect(s.card!.bottom).toBeLessThanOrEqual(s.ih);

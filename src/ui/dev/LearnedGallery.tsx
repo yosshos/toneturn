@@ -2,7 +2,11 @@
 // library piece (Clementi Op. 36 No. 1 i) with the real "What next" picks (engine/piece/whatNext.ts over the piano library) and the
 // credit card, inside the practice screen's own frame (the head and the stage-strip row). The real components; for screenshots and
 // the one-screen fit check at 320 x 640 and 390 x 844 (e2e/pieceLearnedFit.spec.ts). Not in the app's flow.
-import { libraryFor } from '../../content/classicalLibrary';
+import { useEffect, useState, type ReactNode } from 'react';
+import { libraryFor, loadLibraryPiece } from '../../content/classicalLibrary';
+import type { ItemState } from '../../engine/drills/types';
+import { pieceVariantOffer, type VariantPiece } from '../../engine/piece/pieceVariants';
+import { VariantOfferCard } from '../PieceVariants';
 import { whatNextPieces } from '../../engine/piece/whatNext';
 import type { CreditCard } from '../../engine/piece/creditCard';
 import { PieceDone, type PieceDoneNext } from '../PieceDone';
@@ -15,7 +19,26 @@ const lang = (q.get('lang') === 'en' ? 'en' : 'he') as 'he' | 'en';
 const N = Math.max(0, Math.min(3, Number(q.get('n') ?? 3)));
 const ID = 'clementi-36-1-i';
 
+const W = { subdivision: 1, articulation: 6, dynamics: 4, balance: 2, pulse: 2, pedal: 0 };
+/** &offer=1: the real variant offer card (the coach's next step) above What next, from the real Minuet (as #/dev/variants). */
+function useOffer(on: boolean): ReactNode {
+  const [node, setNode] = useState<ReactNode>(null);
+  useEffect(() => {
+    if (!on) return;
+    const it = libraryFor('piano').find((x) => x.id === 'minuet-g-anh114')!;
+    void loadLibraryPiece(it, lang).then((piece) => {
+      const vp: VariantPiece = { key: it.id, piece, style: it.style, timing: it.timing, technique: it.technique, learned: true, target: 112, learnedBpm: 112 };
+      const items: Record<string, ItemState> = {};
+      const offers = pieceVariantOffer(vp, { W, items, mic: false, midi: true, now: Date.now() });
+      setNode(<VariantOfferCard offers={offers} pieceKey={`gallery-${Date.now()}`} lang={lang} onPlay={() => {}} />);
+    });
+  }, [on]);
+  return node;
+}
+
 export function LearnedGallery() {
+  const offer = useOffer(q.get('offer') === '1');
+  if (q.get('offer') === '1' && !offer) return null;
   const he = lang === 'he';
   document.documentElement.dir = he ? 'rtl' : 'ltr';
   document.documentElement.lang = lang;
@@ -62,6 +85,7 @@ export function LearnedGallery() {
         target={120}
         credit={credit}
         next={next}
+        variants={offer}
         kept={q.get('kept') === '1'}
         onOpen={() => {}}
         onKeep={() => {}}

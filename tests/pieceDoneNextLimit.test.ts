@@ -37,6 +37,10 @@ describe('the learned screen: What next stays within its limit', () => {
     expect(nextShown(false, false)).toBe(NEXT_SHOWN);
     expect(nextShown(false, true)).toBe(NEXT_SHOWN_SHORT);
     expect(nextShown(true, true)).toBe(Infinity);
+    // the variant offer (the coach's next step) keeps its place on a short screen: no pick listed, only More picks
+    expect(nextShown(false, true, true)).toBe(0);
+    expect(nextShown(false, false, true)).toBe(NEXT_SHOWN);
+    expect(nextShown(true, true, true)).toBe(Infinity);
   });
   it('the reason of every pick is a few words, for every piece in the library (one line at 320 px, two at the most)', () => {
     let worst = { en: 0, he: 0 };
