@@ -839,7 +839,9 @@ html[data-motion='reduced'] .hw-wrong { animation: none; opacity: 0.9; }
 :root:root:root .tx-h { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); margin: 0; font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--ink); }
 :root:root:root .tx-h small, :root:root:root .tx-small { font-size: var(--fs-xs); font-weight: var(--fw-regular); color: var(--ink-dim); margin: 0; }
 :root:root:root .tx-hand { display: flex; justify-content: space-between; font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--ink); }
-:root:root:root .tx-sheet .score-view { max-height: none; overflow: visible; padding-inline-start: var(--space-1); background: var(--card); color: var(--ink); }
+:root:root:root .tx-sheet .score-view { max-height: none; overflow: visible; padding-inline-start: var(--space-1); }
+/* the sheet is paper in every theme (the staff is drawn in black ink), so what stands on it takes the paper's ink, never the theme's */
+:root:root:root .tx-sheet { --ink: var(--score-ink); --ink-soft: var(--score-ink); --ink-dim: color-mix(in srgb, var(--score-ink) 65%, var(--score-paper)); --c2-acc: var(--kd-violet); }
 :root:root:root .tx-live .score-view[style*='max-height'] { overflow: hidden; } /* (a wide screen: ScoreView's whole lines) */
 :root:root:root .tx-sheet { direction: ltr; touch-action: pan-y; }
 :root:root:root .tx-swipe { touch-action: pan-y; }
