@@ -713,6 +713,8 @@ export function stepCtx(item: Partial<Pick<ItemState, 'cleanBpm' | 'ceil' | 'his
  * §9.2b: the next speed (nps, off any grid) after a clean take at `at` of quality `q`: stepCap(at) × q, halved near the
  * best (never short of the item's own best it starts under) / a ceiling / the target, × 0.6 once today climbed 25 %, doubled (up to the reliable tempo) when catching up from
  * ≤ 85 % of it; never past the target. The caller snaps it to its grid (at least one mark up).
+ * A target the take already played clean at (or past) is behind the learner: neither an edge nor a cap. (Owner 2026-12-22,
+ * ♩63 clean over a ♩54 target: the step answered ♩54, and every caller then climbed its smallest step, 2 ♩ at a time.)
  */
 export function upNps(at: number, q: number, o: UpCtx = {}): number {
   // the learner's pace (learnerRate drillKnobs.stepMul, 1–1.15; 2026-12-08) scales the clean climb a little — never the
@@ -728,9 +730,10 @@ export function upNps(at: number, q: number, o: UpCtx = {}): number {
   const ease = o.unmeasured ? 1 : 1 - PRECISE_EASE * precisionOf(q);
   const nearDamp = NEAR_DAMP ** ease;
   const todayDamp = TODAY_DAMP ** ease;
+  const target = o.target && at < o.target - 1e-9 ? o.target : undefined;
   const near = (ref?: number) => !!ref && ref > 0 && Math.abs(raw - ref) / ref <= NEAR_EDGE + 1e-9;
   if (near(o.ceil)) p *= nearDamp;
-  if (near(o.target)) p *= nearDamp;
+  if (near(target)) p *= nearDamp;
   if (o.start && at >= o.start * TODAY_CLIMB) p *= todayDamp;
   // near the best the step is halved, but a step from under the item's OWN best clean still wins it back: a tempo this
   // item already played clean (a return a notch under, a drop) is not the edge — halved short of it, a spiral visit
@@ -740,7 +743,7 @@ export function upNps(at: number, q: number, o: UpCtx = {}): number {
   if (o.own && at < o.own && raw >= o.own) p = Math.max(p, o.own / at - 1);
   if (o.reliable && at <= CATCH_UP * o.reliable + 1e-9) p = Math.max(p, Math.min(2 * p0, o.reliable / at - 1));
   const want = at * (1 + p);
-  return o.target && want >= o.target - 1e-9 ? o.target : want;
+  return target && want >= target - 1e-9 ? target : want;
 }
 
 /** The climb of a typical clean take (quality 0.5: one expected step) with no context — a start set from a read-through,

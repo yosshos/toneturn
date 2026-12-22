@@ -31,6 +31,14 @@ export function countsLine(wrong: number, missing: number): T2 {
   return en.length ? { en: en.join(', '), he: he.join(', ') } : { en: 'Some notes to fix', he: 'כמה צלילים לתיקון' };
 }
 
+/** Every written note was right and more was played: the extra notes are the fault (owner 2026-12-22: "17 of 17 notes right; aim all 17"). */
+export function extrasLine(extra: number): { got: T2; aim: T2 } {
+  return {
+    got: { en: extra === 1 ? 'One extra note' : `${extra} extra notes`, he: extra === 1 ? 'צליל מיותר אחד' : `${extra} צלילים מיותרים` },
+    aim: { en: 'only the written notes', he: 'רק הצלילים הכתובים' },
+  };
+}
+
 const strip = (s: string): string => s.trim().replace(/[.]$/, '');
 const T = (x: T2): T2 => ({ en: strip(x.en), he: strip(x.he) });
 const withAim = (got: T2, aim: T2): T2 => ({ en: `${got.en}; aim ${aim.en}`, he: isoRanges(`${got.he}; יעד: ${aim.he}`) });
@@ -86,7 +94,11 @@ export function missWhy(m: TakeMetrics): MissWhy {
     // (a take with no per-note list — a summary only — says its counts; none right: what is left to fix, never "0 of n")
     // the notes right are the per-note list's own (a wrong note in a note's place is one note, not a wrong and a missing)
     const right = n > 0 ? m.perNote!.filter((x) => x.ok).length : 0;
-    const counted = n > 0 && (n >= bad || right < n);
+    if (n > 0 && right === n && (m.wrong ?? 0) > 0) {
+      const { got, aim } = extrasLine(m.wrong!);
+      return { ...withAim(got, aim), got, aim, src: 'notes' };
+    }
+    const counted = n > 0 && right < n;
     const got: T2 = counted && right > 0 ? { en: `${right} of ${n} notes right`, he: `${right} מתוך ${n} צלילים נכונים` } : counted ? { en: `${n} notes to fix`, he: `${n} צלילים לתיקון` } : countsLine(m.wrong ?? 0, m.missing ?? 0);
     const aim: T2 = counted ? { en: `all ${n}`, he: `כל ה־${n}` } : { en: 'every note as written', he: 'כל צליל כפי שכתוב' };
     return { ...withAim(got, aim), got, aim, src: 'notes' };

@@ -515,6 +515,9 @@ export const STRETCH = { on: true };
 /** The stretch climb after a clean review / measuring take at the goal (key session): takes, each a step faster. */
 
 export const STRETCH_RUN = 3;
+/** Owner 2026-12-22: STRETCH_RUN clean takes in a row past the target that end at this share of it or more = the material is too
+ *  easy: the run goes to something harder (the family coach). The pass rule's own margin line; nothing is passed by it. */
+export const TOO_EASY = 1.2;
 
 export const STRETCH_STEP = 1.08;
 

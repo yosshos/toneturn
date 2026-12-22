@@ -11,7 +11,11 @@
 import type { Drill, DrillSettings, ItemState } from './types';
 import type { FamilyDef, LevelDef } from './generate';
 import type { TodayItem } from './ladder';
-import { currentLevel, families, levelDone, levelOfDrill, levelStars, skillDrillsInKey, todayDrills } from './plan';
+import { currentLevel, families, firstSpecDrill, levelDone, levelOfDrill, levelStars, skillDrillsInKey, targetBpmOf, todayDrills } from './plan';
+import { PASS_SHARE } from './ladder';
+import { reachedOf } from './reached';
+import { contentTier } from '../contentTier';
+import { placedFloor } from '../workingLevel';
 import { keyLearner } from './keyIndex';
 import { classifyOption, rowOfClass } from './tonality';
 import { assertOffered, canOffer, stamping, type OfferCtx, type OfferItem, type OfferLearner, type OfferVerdict } from '../offer/gate';
@@ -76,6 +80,51 @@ export function rowGroups(fam: string, level: LevelDef, learner: OfferLearner, c
     by.set(key, g);
   });
   return [...by.values()].map((g) => ({ level: { ...level, specs: g.specs }, open: g.open }));
+}
+
+/** An item id without its key field: the same exercise in any key. */
+const keyless = (id: string): string => {
+  const p = id.split(':');
+  return p.length > 2 && /^\d+$/.test(p[2]) ? [...p.slice(0, 2), '*', ...p.slice(3)].join(':') : id;
+};
+/**
+ * Owner 2026-12-22 (Hanon No. 6 clean at Level 4, and Finger independence still opened on the five-finger pattern): the steps of
+ * a family the learner's own takes show to be far too easy. The evidence is the hardest step of the family with an item
+ * reached at its target; a step more than the review span under it (workingLevel.ts placedFloor: the one floor the level
+ * test's placement uses) is passed over when a run or the hub picks where to start. A step in progress (an item played and
+ * still under its target) keeps its place, and nothing is marked done: the step stays open in the family's list.
+ */
+export function easyLevels(fam: FamilyDef, items: Record<string, ItemState>, order: Order, now: number = Date.now()): ReadonlySet<string> {
+  const out = new Set<string>();
+  const fids = new Set(fam.levels.flatMap((l) => l.specs.map((s) => String(s.family))));
+  const seen = new Map<string, { hi: number; lo: number }>();
+  let any = false;
+  for (const [id, s] of Object.entries(items)) {
+    if (!s || !(s.takes > 0) || !fids.has(id.slice(0, id.indexOf(':')))) continue;
+    const b = reachedOf(s, now);
+    any ||= b > 0;
+    const k = keyless(id);
+    const x = seen.get(k);
+    seen.set(k, x ? { hi: Math.max(x.hi, b), lo: Math.min(x.lo, b) } : { hi: b, lo: b });
+  }
+  if (!any) return out;
+  let top: number | null = null;
+  const open = new Set<string>();
+  const tiers = fam.levels.map((l) => {
+    const t = contentTier(l.id);
+    l.specs.forEach((_, i) => {
+      const d = firstSpecDrill(l, i, order);
+      const x = d ? seen.get(keyless(d.itemId)) : undefined;
+      if (!d || !x) return;
+      const at = PASS_SHARE * targetBpmOf(l, d) - 0.5;
+      if (x.lo < at) open.add(l.id);
+      if (x.hi >= at && t !== null) top = Math.max(top ?? 0, t);
+    });
+    return t;
+  });
+  const lo = placedFloor(top);
+  if (lo !== undefined) fam.levels.forEach((l, i) => void (tiers[i] !== null && tiers[i]! < lo && !open.has(l.id) && out.add(l.id)));
+  return out;
 }
 
 /** The hub's "done" (v12.18): `levelDone`, and every open row (option) at 3 stars over its own drills. */
@@ -157,11 +206,12 @@ export function hubLevel(fam: FamilyDef, items: Record<string, ItemState>, order
   const { fams, learner } = hubLearner(inst, items);
   const ctx = ctxH('drills.hub', courseOf(inst));
   let p: ClassHPick;
+  const from0 = Math.max(1, start ?? 1);
+  const easy = easyLevels(fam, items, order);
   // families without an explicit edge keep exactly today's level (and its cost)
-  if (!fam.levels.some((l) => hasEdgesInto(`tech:${l.id}`))) p = { fam, level: currentLevel(fam, items, order, start) };
+  if (!fam.levels.some((l) => hasEdgesInto(`tech:${l.id}`))) p = { fam, level: easy.size ? (fam.levels.find((l) => l.level >= from0 && !easy.has(l.id) && !levelDone(l, items, order)) ?? currentLevel(fam, items, order, start)) : currentLevel(fam, items, order, start) };
   else {
-    const from = Math.max(1, start ?? 1);
-    const cur = fam.levels.find((l) => l.level >= from && !hubDone(fam, l, items, order, learner, ctx)) ?? fam.levels[fam.levels.length - 1];
+    const cur = fam.levels.find((l) => l.level >= from0 && !easy.has(l.id) && !hubDone(fam, l, items, order, learner, ctx)) ?? fam.levels[fam.levels.length - 1];
     const h = classH(fams, fam, cur, learner, ctx);
     p = h.fam.id === fam.id ? { ...h, fam } : h;
   }

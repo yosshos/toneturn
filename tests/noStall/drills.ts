@@ -78,6 +78,8 @@ export interface Row {
   s: number;
   n: number;
   item: string;
+  /** The item's own ♩ (what the ladder records). */
+  bpm: number;
   /** Notes a second as played (0 = free time). */
   nps: number;
   /** The ♩ on screen (the note value played), null in free time. */
@@ -103,6 +105,8 @@ export interface Row {
   /** The item's own target (notes a second): with tn, the challenge's 120 % line reads the higher (I24) — never in a key
    *  session, whose cap reads the strip's one target (tn, keyCoach ksTargetNps; the ♩92-over-♩76 chip of 2026-12-10). */
   ti?: number;
+  /** The take's length with its count-in and the pause after it (seconds). */
+  sec: number;
   /** The line after the take. */
   line: string;
   end: boolean;
@@ -291,7 +295,8 @@ export function runCoach(mod: CoachMod, profile: Profile, seed: number, o: { ses
         else items[d.itemId] = applyDrillTake(items, st0, m, t.bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: itemTargetBpm(d), ...takeKindOf(t), ...measureOf(t), ...(coldOkOf(t, !!c.probe) ? { coldOk: true } : {}) }).state;
         if (v === 'clean' && nps > 0) L.sess[d.itemId] = Math.max(L.sess[d.itemId] ?? 0, nps);
         const played = t.play ? subDrill(d, t.play.per) : d;
-        now += (free ? played.beats * 1.1 + 6 : ((played.beats + 4) * 60) / (shown ?? t.bpm) + 6) * 1000;
+        const sec = free ? played.beats * 1.1 + 6 : ((played.beats + 4) * 60) / (shown ?? t.bpm) + 6;
+        now += sec * 1000;
         const nx = coachAfter(fam, c, t, m, items, order, now, () => true);
         if (nx.ceiling && items[nx.ceiling.itemId]) items[nx.ceiling.itemId] = withCeiling(items[nx.ceiling.itemId], nx.ceiling.bpm, localDayOf(new Date(now).toISOString()));
         for (const x of nx.items ?? []) {
@@ -299,7 +304,7 @@ export function runCoach(mod: CoachMod, profile: Profile, seed: number, o: { ses
           items[x.itemId] = { ...cur, stages: x.stages, ...(x.ceil ? { ceil: x.ceil } : {}) } as ItemState;
         }
         const tgtB = !c.ks ? targetBpmOf(t.level, d) : 0;
-        rows.push({ s, n, item: d.itemId, nps, tn: tnOf, ...(c.ks ? {} : { ti: (itemTargetBpm(d) * notesPerBeat(d)) / 60 }), shown, thin: t.thin, v, chal: !!t.challenge, warm: !!t.warm || !!t.declared || t.kind === 'warmup', ...(t.variation ? { vary: true } : {}), ...(t.stage === 'free' || t.stage === 'quarters' ? { meet: true } : {}), ...(tgtB > 0 ? { tgt: tgtB } : {}), ...(sv?.tempo ? { stage: t.level.id, target: sv.tempo.targetNps } : {}), ...(sv ? { done: sv.stages.filter((x) => x.state === 'done').length, strip: `${sv.title.en}|${sv.stages.map((x) => x.code).join(' ')}` } : {}), line: nx.line.en, end: nx.end, ...(t.own?.kind === 'slow' ? { slow: true } : {}), ...(nx.state.ownSlow?.stuck ? { stuck: true } : {}) });
+        rows.push({ s, n, item: d.itemId, sec, bpm: t.bpm, nps, tn: tnOf, ...(c.ks ? {} : { ti: (itemTargetBpm(d) * notesPerBeat(d)) / 60 }), shown, thin: t.thin, v, chal: !!t.challenge, warm: !!t.warm || !!t.declared || t.kind === 'warmup', ...(t.variation ? { vary: true } : {}), ...(t.stage === 'free' || t.stage === 'quarters' ? { meet: true } : {}), ...(tgtB > 0 ? { tgt: tgtB } : {}), ...(sv?.tempo ? { stage: t.level.id, target: sv.tempo.targetNps } : {}), ...(sv ? { done: sv.stages.filter((x) => x.state === 'done').length, strip: `${sv.title.en}|${sv.stages.map((x) => x.code).join(' ')}` } : {}), line: nx.line.en, end: nx.end, ...(t.own?.kind === 'slow' ? { slow: true } : {}), ...(nx.state.ownSlow?.stuck ? { stuck: true } : {}) });
         if (TRACE === `${mod}${o.tier ?? ''}${o.fam ?? ''}:${profile}:${s}`) console.log(`#${n} ${d.itemId} ${t.stage ?? ''} ♩${shown} nps ${nps.toFixed(2)} tn ${tnOf.toFixed(2)} item ${((itemTargetBpm(d) * notesPerBeat(d)) / 60).toFixed(2)} ${t.thin ?? ''}${t.challenge ? ' CHAL' : ''}${t.warm ? ' warm' : ''} ${v} → "${nx.line.en}"`);
         if (ow && ownBefore) {
           const where = `${mod} session ${s + 1} take ${n} ${d.itemId}`;

@@ -735,28 +735,34 @@ export function pairVoicingMisses(exp: { chordId?: number }[], specs: NonNullabl
  * leave the take: never extras, never paired with a written note.
  */
 export function alongOff<T extends { pitch: number; on: number }>(drill: Drill, bpm: number, played: T[]): T[] {
+  return drill.along?.length ? played.filter((p) => !otherHandsNote(drill, beatAtMs(drill, p.on, bpm), p.pitch)) : played;
+}
+
+/**
+ * THE rule of the shown-only hand, for the timed grade (alongOff) and the free-time one (rubato.ts analyzeFree, which reads
+ * the place from the notes around it): is a note of this pitch, played at this beat, the other hand's? `spare`: the
+ * practised hand's own notes are already accounted for, so a pitch both hands write there is the other hand's.
+ */
+export function otherHandsNote(drill: Pick<Drill, 'along' | 'notes' | 'meter'>, b: number, pitch: number, spare = false): boolean {
   const along = drill.along;
-  if (!along?.length) return played;
+  if (!along?.length) return false;
   const bar = Math.max(1, drill.meter);
-  const dist = (m: number, xs: readonly number[]) => xs.reduce((d, x) => Math.min(d, Math.abs(x - m)), Infinity);
-  return played.filter((p) => {
-    const b = beatAtMs(drill, p.on, bpm);
-    const o = along.filter((n) => Math.abs(n.beat - b) <= bar).map((n) => n.pitch);
-    const oth = o.length ? o : along.map((n) => n.pitch);
-    const own = drill.notes.filter((n) => Math.abs(n.beat - b) <= bar).map((n) => n.pitch);
-    if (own.includes(p.pitch) && !o.includes(p.pitch)) return true;
-    if (o.includes(p.pitch) && !own.includes(p.pitch)) return false;
-    // a pitch both hands write within a bar (a scale's octave doubling, a tied unison): the hand whose note of that pitch
-    // is nearer in time owns it (a tie at the same beat stays the practised hand's)
-    if (o.includes(p.pitch) && own.includes(p.pitch)) {
-      const gap = (xs: readonly { beat: number; pitch: number }[]) => xs.reduce((d, n) => (n.pitch === p.pitch ? Math.min(d, Math.abs(n.beat - b)) : d), Infinity);
-      const og = gap(along);
-      const mg = gap(drill.notes);
-      if (og < mg - 1e-6) return false;
-      if (mg < og - 1e-6) return true;
-    }
-    return !(dist(p.pitch, oth) < dist(p.pitch, own.length ? own : drill.notes.map((n) => n.pitch)));
-  });
+  const dist = (xs: readonly number[]) => xs.reduce((d, x) => Math.min(d, Math.abs(x - pitch)), Infinity);
+  const o = along.filter((n) => Math.abs(n.beat - b) <= bar).map((n) => n.pitch);
+  const oth = o.length ? o : along.map((n) => n.pitch);
+  const own = drill.notes.filter((n) => Math.abs(n.beat - b) <= bar).map((n) => n.pitch);
+  if (own.includes(pitch) && !o.includes(pitch)) return false;
+  if (o.includes(pitch) && (spare || !own.includes(pitch))) return true;
+  // a pitch both hands write within a bar (a scale's octave doubling, a tied unison): the hand whose note of that pitch
+  // is nearer in time owns it (a tie at the same beat stays the practised hand's)
+  if (o.includes(pitch) && own.includes(pitch)) {
+    const gap = (xs: readonly { beat: number; pitch: number }[]) => xs.reduce((d, n) => (n.pitch === pitch ? Math.min(d, Math.abs(n.beat - b)) : d), Infinity);
+    const og = gap(along);
+    const mg = gap(drill.notes);
+    if (og < mg - 1e-6) return true;
+    if (mg < og - 1e-6) return false;
+  }
+  return dist(oth) < dist(own.length ? own : drill.notes.map((n) => n.pitch));
 }
 
 /** A written note's name with its octave, spelled in the drill's key ("B2", "F♯3"): where an octave-only take starts. */

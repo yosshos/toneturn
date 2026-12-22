@@ -15,7 +15,7 @@ import { checkBack, checkFirst, type CheckLevel } from './returns';
 import { warmNext, warmOn, warmPlan, WARM_MAX, type WarmOn } from '../tempo/warm';
 import { bandOfBpm, thresholds } from './analyze';
 import { hasQuarters, hasRubato, QUARTERS_BPM, QUARTERS_CLEAN, RUBATO_CLEAN, rubatoStage, type RubatoStage } from './rubato';
-import { isStaged, nextStretch, snapDown, STRETCH, STRETCH_RUN, takePlay, type StageInfo } from './stages';
+import { isStaged, nextStretch, snapDown, STRETCH, STRETCH_RUN, takePlay, TOO_EASY, type StageInfo } from './stages';
 import { CHAL_GAP, chalSessionNote, chalSessionStart, chalClose, chalDue, chalEnd, chalFollowLabel, chalGrade, chalOpen, chalOwnEnd, chalOwnLog, ownAfterLine, ownResolve, runClean, runNext, runVerdict, owedChanges, owedKey, owedOfItems, stepDue, stepEasy, stepOpen, stepOwe, stepPay, STEP_RUN_MISSES, type ChalEpisode, type ChalModule, type OwnHold, type OwnPlan, type PracticeRun, type StepOwed } from '../challenge';
 import { chalAreaOf, chalInstOf, chalTakeOf, drillChalSize, drillLambda, drillOwnEp } from './chalDrill';
 import { MIN_BPM as KS_MIN_BPM, ksAfter, missDrop, ksMoveOn, ksStart, ksSummary, ksTake, ksTargetNps, ksTimeUp, stepQuality, type KsState } from './keyCoach';
@@ -35,7 +35,7 @@ import { subOf, type PianoSubId } from '../subAreas';
 import { contentTier } from '../contentTier';
 import { nextLickStep, pickVariation, varyAcquired, variationDrill, varyEligible, varyFirst, varyLong, varyMark, varyMemory, varyName, varyNote, varyPhrase, pickStepDown, type Variation, type VaryMemory, type VaryPending } from './variation';
 import { itemStatusIn } from '../practice/passUnion';
-import { classH, gateDrills, gateLevel, hubLearner, levelHome, rowGroups, specRowOf, specVerdict, type ClassHPick, type HubInst } from './offerLevel';
+import { classH, easyLevels, gateDrills, gateLevel, hubLearner, levelHome, rowGroups, specRowOf, specVerdict, type ClassHPick, type HubInst } from './offerLevel';
 import { edgeMet, edgesInto, hasEdgesInto, isRows13, type PrereqEdge } from '../offer/graph';
 import type { OfferCtx } from '../offer/gate';
 import { needsOf, stepShortName } from '../needs';
@@ -43,9 +43,10 @@ import { achieved, climbCap, keysInProgress, missCap, reachedBpm, touched } from
 import { learnerAt, startBpm } from '../tempo/firstTempo';
 import { reachedOf } from './reached';
 import { afterMiss, CATCH_UP, dropNps, frustration, FRUSTRATION, MIN_BPM, missBars, missBpm, missGrade, missGradeLine, nextMissRun, noTempoPenalty, stepCtx, tempoStep, typicalUpNps, type MissGrade, type MissGradeName, type MissRun, type UpCtx } from '../tempo/step';
+import { complexityOf } from '../tempo/complexity';
 import { barOfBeat } from './slice';
 import { pickSet, sessionSlots, type SelectCand } from './select';
-import { ACQUIRE_CLEAN, VISIT_EXTRA, VISIT_TAKES, distinctKeys, slotReturnBpm, spiralChallenge, spiralDone, spiralLeave, spiralMissed, spiralNote, spiralStart, spiralTake, type Spiral, type SpiralMove } from './spiral';
+import { ACQUIRE_CLEAN, VISIT_EXTRA, VISIT_TAKES, distinctKeys, slotReturnBpm, spiralChallenge, spiralDone, spiralItem, spiralLeave, spiralMissed, spiralNote, spiralStart, spiralTake, type Spiral, type SpiralMove } from './spiral';
 import { localDayOf } from '../localDay';
 import { drillKnobs } from '../mastery/learnerRate';
 import { countNoun } from '../plural';
@@ -172,6 +173,11 @@ export interface CoachState {
   stretchTop?: Record<string, number>;
   /** …and the click it was played with there (a thinner click at that top is a rise too: keyCoach isRaise). */
   stretchThin?: Record<string, string>;
+  /** Owner 2026-12-22: the item's clean takes in a row past its target this session (a miss or an "almost" starts it again):
+   *  at STRETCH_RUN the item is done for today, however the takes were spread over the rotation's visits. */
+  overN?: Record<string, number>;
+  /** Every form of a step is played (a teacher's homework): an easy one never skips its easier siblings. */
+  allForms?: boolean;
   /** Today's limit on that item (the wave's top): the next wave climbs to just above it, in small steps. */
   limit?: number;
   /**
@@ -418,6 +424,8 @@ export interface CoachBackground {
   resumeAt?: number;
   /** A teacher's "exactly this exercise": the click stays on every beat (no thinning). */
   exact?: boolean;
+  /** A teacher's homework: every form of the step is played, however easy (CoachState.allForms). */
+  allForms?: boolean;
   /** Jazz is the main style: 2 & 4 comes right after the full click. */
   jazz?: boolean;
   /** PM §15.2 class H (C23): a family run from the hub or the family page asks the one offer gate (its instrument). */
@@ -490,7 +498,7 @@ function coachStartCore(fam0: FamilyDef, items: Record<string, ItemState>, order
   // PM §15.2 class H (C23): today's start, except a level blocked by an unmet rows 1–3 edge gives way to the source level
   // the edge names (recursing; another family starts a run there); a level with some allowed specs is narrowed
   const gated = !!bg.gate && !bg.walk;
-  const pick0 = gated ? coachPick(fam0, items, order, bg.gate!, from, 'coach.start') : null;
+  const pick0 = gated ? coachPick(fam0, items, order, bg.gate!, from, 'coach.start', now) : null;
   // owner 2026-12-05: an owner-named edge into another family (the scale before the arpeggio) keeps the run in the
   // family chosen — today's level, its source played as a lead-in in each key that needs it (armLead below)
   const blocked = pick0?.chain && pick0.fam.id !== fam0.id ? fam0.levels.find((l) => l.id === pick0.chain![0]) : undefined;
@@ -498,7 +506,8 @@ function coachStartCore(fam0: FamilyDef, items: Record<string, ItemState>, order
   const moved = pick ? ladderOf(fam0, pick) : null;
   const fam = moved?.fam ?? fam0;
   const steps = fam.levels.map((l) => l.id);
-  let step = moved ? moved.step : bg.walk ? Math.max(0, Math.min(steps.length - 1, bg.resumeAt ?? 0)) : fam.levels.findIndex((l) => l.level >= from && !solid(l, items, order));
+  const easy = moved || bg.walk || bg.exact ? new Set<string>() : easyLevels(fam, items, order, now);
+  let step = moved ? moved.step : bg.walk ? Math.max(0, Math.min(steps.length - 1, bg.resumeAt ?? 0)) : fam.levels.findIndex((l) => l.level >= from && !easy.has(l.id) && !solid(l, items, order));
   if (step < 0) step = fam.levels.findIndex((l) => !solid(l, items, order));
   if (step < 0) step = steps.length - 1;
   const src = !!pick?.chain;
@@ -509,7 +518,7 @@ function coachStartCore(fam0: FamilyDef, items: Record<string, ItemState>, order
   // The probe only on a family never played, without a level test start, and not skipped.
   const fresh = !Object.values(items).some((x) => x.family === fam.id && x.takes > 0);
   const probe = fresh && bg.from === undefined && !bg.noProbe ? { takes: 0 } : null;
-  const c: CoachState = { family: fam.id, steps, step, keys, keyIdx: 0, spec: 0, passed, passedNow: 0, misses: 0, slower: 0, weak: [], side: probe ? null : side, demo: true, takes: 0, clean: 0, promoted: 0, sinceReview: 0, startedAt: now, seed: now, skilled, up: 0, run: 0, almost: 0, easy: 0, carry: 0, probe, ...(bg.minutes && bg.minutes > 0 ? { minutes: bg.minutes } : {}), ...(bg.exact ? {} : { thin: { lv: 0, run: 0, ...(bg.jazz ? { jazz: true } : {}), ...(bg.subW?.pulse !== undefined ? { pulse: bg.subW.pulse } : {}) } }), ...(gated ? { gate: { inst: bg.gate!, from } } : {}), ...(moved?.via ? { via: moved.via } : {}), ...(moved && fam.id !== fam0.id ? { origin: { family: fam0.id } } : {}), ...(src ? { src: true } : {}), ...(bg.exact ? { exact: true } : {}), ...(!bg.exact && bg.pace && bg.pace > 1 ? { pace: bg.pace } : {}) };
+  const c: CoachState = { family: fam.id, steps, step, keys, keyIdx: 0, spec: 0, passed, passedNow: 0, misses: 0, slower: 0, weak: [], side: probe ? null : side, demo: true, takes: 0, clean: 0, promoted: 0, sinceReview: 0, startedAt: now, seed: now, skilled, up: 0, run: 0, almost: 0, easy: 0, carry: 0, probe, ...(bg.minutes && bg.minutes > 0 ? { minutes: bg.minutes } : {}), ...(bg.exact ? {} : { thin: { lv: 0, run: 0, ...(bg.jazz ? { jazz: true } : {}), ...(bg.subW?.pulse !== undefined ? { pulse: bg.subW.pulse } : {}) } }), ...(gated ? { gate: { inst: bg.gate!, from } } : {}), ...(moved?.via ? { via: moved.via } : {}), ...(moved && fam.id !== fam0.id ? { origin: { family: fam0.id } } : {}), ...(src ? { src: true } : {}), ...(bg.exact ? { exact: true } : {}), ...(bg.allForms ? { allForms: true } : {}), ...(!bg.exact && bg.pace && bg.pace > 1 ? { pace: bg.pace } : {}) };
   // owner 2026-12-05 (one engine, two axes): By topic rotates the keys in visits (spiral.ts) — a teacher's "exactly this"
   // and today's walk keep their order
   if (bg.spiral && !bg.walk && !bg.exact && !src) {
@@ -641,6 +650,8 @@ function keyAxisNext(fam: FamilyDef, c0: CoachState, c: CoachState, take: CoachT
   const leftAt = Math.min(stay, take.bpm, m.verdict === 'clean' || m.verdict === 'almost' ? Infinity : missBpm(take.bpm, notesPerBeat(take.drill), mg ?? missGrade(m)));
   let mv: SpiralMove = spiralTake(s, m.verdict === 'clean', take.stage === null, leftAt, notesPerBeat(take.drill), take.spec);
   s = spiralNote(mv.s, was, slotNoteOf(levelOf(fam, c0.steps[c0.step]), take, m, stay));
+  // (the coach went on to the step's next item: a return picks up there, never back on the one just finished)
+  if (c.step === c0.step && c.spec !== take.spec) s = spiralItem(s, was, c.spec);
   // the coach promoted (the step's key clean at its tempo): the step passed and leaves the rotation
   const passed = c.promoted > c0.promoted;
   if (passed) {
@@ -735,7 +746,7 @@ function checkHeld(fam: FamilyDef, c0: CoachState, c: CoachState, take: CoachTak
  * step it made (`stay`: its next tempo on the same slot, Infinity = it moved on) and, clean at the level's target, the
  * tempo one step above that target.
  */
-function slotNoteOf(level: LevelDef, take: CoachTake, m: TakeMetrics, stay: number): { timed: boolean; clean: boolean; spec: number; step?: number; over?: number; tg?: number } {
+function slotNoteOf(level: LevelDef, take: CoachTake, m: TakeMetrics, stay: number): { timed: boolean; clean: boolean; spec: number; step?: number; next?: number; over?: number; tg?: number } {
   const clean = m.verdict === 'clean';
   const target = targetBpmOf(level, take.drill);
   return {
@@ -743,6 +754,7 @@ function slotNoteOf(level: LevelDef, take: CoachTake, m: TakeMetrics, stay: numb
     clean,
     spec: take.spec,
     ...(clean && Number.isFinite(stay) && stay > take.bpm + 0.5 ? { step: Math.round(stay - take.bpm) } : {}),
+    ...(clean && target > 0 && take.bpm > target + 0.5 && Number.isFinite(stay) ? { next: Math.round(stay) } : {}),
     ...(clean && target > 0 && take.bpm >= target - 0.5 ? { over: Math.round(target) + ladderStep(target), tg: Math.round(target) } : {}),
   };
 }
@@ -765,6 +777,8 @@ function challengeDue(c: CoachState, take: CoachTake, m: TakeMetrics, items: Rec
   if (!ch || c.exact || m.verdict !== 'clean' || take.stage !== null || take.held || take.variation || take.warm || take.coldCheck) return null;
   const d = take.drill;
   const id = d.itemId;
+  // (an item done for today, STRETCH_RUN clean takes past its target: nothing more is asked of it)
+  if ((c.overN?.[id] ?? 0) >= STRETCH_RUN) return null;
   const npb = Math.max(0.25, notesPerBeat(d));
   const base = Math.max(take.bpm, reachedBpm(achieved(items, d, now)));
   const target = targetBpmOf(take.level, d) || itemTargetBpm(d) || base;
@@ -807,6 +821,7 @@ function spiralNext(fam0: FamilyDef, c0: CoachState, c: CoachState, take: CoachT
   const leftAt = Math.min(stay, take.bpm, m.verdict === 'clean' || m.verdict === 'almost' ? Infinity : missBpm(take.bpm, notesPerBeat(take.drill), mg ?? missGrade(m)));
   let mv: SpiralMove = spiralTake(s, m.verdict === 'clean', take.stage === null, leftAt, notesPerBeat(take.drill), take.spec);
   s = spiralNote(mv.s, String(was), slotNoteOf(levelOf(fam, c.steps[c.step]), take, m, stay));
+  if (c.keys[c.keyIdx] === was && c.spec !== take.spec) s = spiralItem(s, String(was), c.spec);
   // the tidy streak a challenge needs (SPEC-CLIMB-SYNC §2.1: 2 clean takes in a row of quality ≥ 0.6)
   const ch0 = c.chal ?? { lastAt: -CHAL_GAP, eligible: 0, had: 0, fails: {} };
   const rv = runVerdict(m, mg, take.stage === null && stepQuality(m, take.drill) >= 0.6);
@@ -874,12 +889,13 @@ function coachAllows(fam: FamilyDef, level: LevelDef, items: Record<string, Item
  * a level with per-row edges every open row solid by its own drills) and then the redirect. null = the family has no
  * explicit edge (today's start, unchanged).
  */
-function coachPick(fam: FamilyDef, items: Record<string, ItemState>, order: Order, inst: HubInst, from: number, selector: 'coach.start' | 'coach.next'): ClassHPick | null {
+function coachPick(fam: FamilyDef, items: Record<string, ItemState>, order: Order, inst: HubInst, from: number, selector: 'coach.start' | 'coach.next', now?: number): ClassHPick | null {
   if (!fam.levels.some((l) => hasEdgesInto(`tech:${l.id}`))) return null;
   const { fams, learner } = hubLearner(inst, items);
   const ctx = ctxOfCoach(inst, selector);
   const done = (l: LevelDef): boolean => solid(l, items, order) && (rowGroups(fam.id, l, learner, ctx)?.every((g) => !g.open || solid(g.level, items, order)) ?? true);
-  let i = fam.levels.findIndex((l) => l.level >= from && !done(l));
+  const easy = easyLevels(fam, items, order, now);
+  let i = fam.levels.findIndex((l) => l.level >= from && !easy.has(l.id) && !done(l));
   if (i < 0) i = fam.levels.findIndex((l) => !done(l));
   if (i < 0) i = fam.levels.length - 1;
   const p = classH(fams, fam, fam.levels[i], learner, ctx);
@@ -1079,8 +1095,10 @@ function gatedNext(screen: FamilyDef, fam: FamilyDef, c: CoachState, items: Reco
     return { ...m, src: !!p.chain, ...(m.fam.id !== screen.id ? { origin: screen.id } : {}) };
   }
   const base = fam.id === screen.id ? screen : (hubLearner(g.inst, items).fams.find((f) => f.id === fam.id) ?? fam);
+  const easy = easyLevels(base, items, order, sessionStartOf(c));
   for (let j = c.step + 1; j < base.levels.length; j++) {
     const lv = base.levels[j];
+    if (easy.has(lv.id)) continue;
     // owner 2026-12-05: a level held only by an owner-named edge into another family is served whole, with lead-ins
     const nl = gateLevel(base.id, lv, hubLearner(g.inst, items).learner, ctxOfCoach(g.inst, 'coach.next')) ?? (base.id === screen.id && leadSrcOf(base, lv, items, g.inst, 'coach.next') ? lv : null);
     if (!nl) continue;
@@ -1088,6 +1106,24 @@ function gatedNext(screen: FamilyDef, fam: FamilyDef, c: CoachState, items: Reco
     return { fam: f2, step: j, ...(f2 !== screen ? { via: f2 } : {}), src: false, ...(c.origin ? { origin: c.origin.family } : {}) };
   }
   return 'stay';
+}
+
+/** The step's next item after one that was too easy: the first one that asks more (hands together after a hand alone, or a
+ *  clearly higher target speed x complexity), else the other hand; null = the step has nothing harder in it. */
+const HARDER = 1.15;
+function harderSpec(level: LevelDef, spec: number, key: number, order: Order): number | null {
+  const asks = (k: number): number => {
+    const d = drillOf(level, k, key, order);
+    return targetBpmOf(level, d) * notesPerBeat(d) * complexityOf(d).score;
+  };
+  const hands = (k: number): string => (level.specs[k] as HandsOf).hands ?? 'R';
+  const now = asks(spec);
+  let other: number | null = null;
+  for (let k = spec + 1; k < level.specs.length; k++) {
+    if ((hands(k) === 'RL' && hands(spec) !== 'RL') || asks(k) > HARDER * now) return k;
+    if (other === null && hands(spec) !== 'RL' && hands(k) !== hands(spec)) other = k;
+  }
+  return other;
 }
 
 /** Move the session to another step (promotion or the probe): its keys, starting in a key just played. */
@@ -1276,7 +1312,9 @@ function tempoOf(c: CoachState, level: LevelDef, drill: Drill, items: Record<str
   // owner 2026-12-05 (By key → By topic went back to the start): a learner already past the level target here climbs from
   // where they are (climbCap: 10 % above the best reached in this key), never capped back down to the target
   const reach = climbCap(items, drill, target);
-  const cap = c.over ? Math.max(reach, Math.round(target * OVER_MAX)) : reach;
+  // (owner 2026-12-22: a climb already past the target follows the step rule, up to OVER_MAX — 10 % over the best is no
+  // limit on material that is easy, its best is only the take just played)
+  const cap = c.over || (c.at ?? 0) > target + 0.5 ? Math.max(reach, Math.round(target * OVER_MAX)) : reach;
   // the last take set it: a clean one climbed, a slower one eased (owner 2026-11-27: never the same tempo twice)
   if (c.at) return Math.max(30, Math.min(cap, Math.round(c.at)));
   // The one start rule (achievement.ts startBpm): a notch under the tempo reached in this key by ANY module (the key
@@ -1435,6 +1473,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     ? missGrade(m, { nps: tNps, best: itNow?.cleanBpm ? (itNow.cleanBpm * npbT) / 60 : undefined, lastClean: c0.lastClean?.[gid], reliable: itNow ? (reachedOf(itNow, now) * npbT) / 60 : undefined, run: c0.miss?.id === gid ? c0.miss : null, bars, warm: warmish, start: (startOf() * npbT) / 60 })
     : null;
   if (timed && !chalTake) c.miss = nextMissRun(c0.miss, gid, m.verdict, mg, bars, tNps);
+  if (timed && !clean && !warmish && !chalTake && c0.overN?.[gid]) c.overN = { ...c0.overN, [gid]: 0 };
   if (timed && clean && !warmish && !chalTake) c.lastClean = { ...(c0.lastClean ?? {}), [gid]: tNps };
   const graded = (n: CoachNext): CoachNext => (mg && mg.grade !== 'hold' ? { ...n, grade: mg.grade, ...(mg.showMe ? { showMe: true as const } : {}) } : mg ? { ...n, grade: mg.grade, ...(mg.rest ? { rest: true as const } : {}), ...(mg.showMe ? { showMe: true as const } : {}), ...(mg.spot !== undefined ? { spot: mg.spot } : {}) } : n);
   if (timed && !warmish && !chalTake && !c0.dayStart?.[gid]) c.dayStart = { ...(c0.dayStart ?? {}), [gid]: tNps };
@@ -1630,9 +1669,10 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     c.chal = { ...chEnd, pending: undefined, ...(g.big ? { fails: { ...c0.chal.fails, [id]: (c0.chal.fails[id] ?? 0) + 1 } } : {}) };
     // owner 2026-12-10 (drills no-stall rec 1): a clean challenge sets where that key left off — its return still comes
     // back a notch under it (with the last working take's tempo kept, a ♩89 clean challenge was followed by ♩63–♩75)
-    if (clean && c.spiral?.axis === 'topic') c.spiral = spiralChallenge(c.spiral, String(c0.keys[c0.keyIdx]), take.bpm, notesPerBeat(take.drill));
+    if (clean && c.spiral?.axis === 'topic') c.spiral = spiralChallenge(c.spiral, String(c0.keys[c0.keyIdx]), take.bpm, notesPerBeat(take.drill), take.spec);
+    if (clean && take.bpm > tgt + 0.5) c.overN = { ...c.overN, [id]: (c.overN?.[id] ?? 0) + 1 };
     // (the key axis, the daily workout's list runs: the same, on that exercise's slot)
-    if (clean && c.spiral?.axis === 'key') c.spiral = spiralChallenge(c.spiral, String(c0.step), take.bpm, notesPerBeat(take.drill));
+    if (clean && c.spiral?.axis === 'key') c.spiral = spiralChallenge(c.spiral, String(c0.step), take.bpm, notesPerBeat(take.drill), take.spec);
     let saved: ItemState[] | undefined;
     if (!clean && g.ceil) {
       const it = items[id] ?? newItem(take.drill);
@@ -1782,7 +1822,14 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     // owner 2026-12-09 (challenge-rises-without-rank): a clean take at the target opens the stretch — the item climbs on
     // toward the next stretch goal for STRETCH_RUN (3) more clean takes, then goes on as at the target (an unbounded
     // stretch never reached "past the target" nor the next form; keyCoach.ts stretchRun counts takes the same way)
-    if (STRETCH.on && !c.over && c.slower === 0 && target > take.drill.startBpm) {
+    // owner 2026-12-22 (thirteen minutes on five notes, every take over the target): however the takes fall over the rotation's
+    // visits, STRETCH_RUN clean takes in a row past the target and the item is done; well over it by then (TOO_EASY), it
+    // hands over to something harder — hands together, a harder form, else the next step
+    const overN = (c.overN?.[gid] ?? 0) + (target > 0 && take.bpm > target + 0.5 ? 1 : 0);
+    if (overN) c.overN = { ...c.overN, [gid]: overN };
+    const enough = overN >= STRETCH_RUN && take.bpm > target + 0.5;
+    const tooEasy = enough && take.bpm >= TOO_EASY * target - 0.5 && !c.exact && !c.allForms;
+    if (STRETCH.on && !c.over && !enough && c.slower === 0 && target > take.drill.startBpm) {
       const id = take.drill.itemId;
       const n = c.stretchN?.[id];
       const raise = (from: number): void => {
@@ -1829,7 +1876,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
       // (challenge-rises-without-rank: past the target the ceiling is the stretch over the best, not a fixed 1.6 × target)
       const roof = Math.max(Math.round(target * OVER_MAX), climbCap(items, take.drill, target));
       // (just above the limit: one expected step over it, tempoRule typicalUpNps — §9.2b, no share of its own)
-      const top = c.over ? (c.limit ? Math.max(c.limit + 2, Math.round((typicalUpNps((c.limit * npbT) / 60) * 60) / npbT), take.bpm + 2) : roof) : passAt;
+      const top = c.over ? (c.limit ? Math.max(c.limit + 2, Math.round((typicalUpNps((c.limit * npbT) / 60) * 60) / npbT), take.bpm + 2) : roof) : take.bpm >= target - 0.5 ? roof : passAt;
       c.at = climbFrom(take.bpm, m, take.drill, Math.min(top, roof), c.over ? upCtx : { ...stepCtx(itNow, { npb: npbT, now, targetBpm: target, startNps: (c.dayStart ?? c0.dayStart)?.[gid], missedNps }), ...(stepMul > 1 ? { stepMul } : {}) });
       if (c.limit && take.bpm > c.limit) c.limit = take.bpm;
       const nb = coachTake(fam0, c, items, order, freeOk).bpm;
@@ -1876,8 +1923,11 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     // another item next: it starts one click level lower, at its own tempo
     if (c.thin) c.thin = { ...c.thin, hold: false };
     // The other hand / the next item of the step, same key.
-    if (c.spec + 1 < level.specs.length) {
-      c.spec++;
+    const spec1 = tooEasy ? harderSpec(level, c.spec, c.keys[c.keyIdx], order) : c.spec + 1 < level.specs.length ? c.spec + 1 : null;
+    if (spec1 !== null) {
+      c.spec = spec1;
+      // (too easy in one key is too easy in the others: they go on to the same harder item)
+      if (tooEasy && c.spiral?.axis === 'topic') for (const x of c.spiral.slots) if (x.id !== String(c.keys[c.keyIdx]) && (x.spec ?? 0) < spec1) c.spiral = spiralItem(c.spiral, x.id, spec1);
       return next(praise);
     }
     // The key is done (a key with several items: the next lap of them goes on above the target).
@@ -1902,7 +1952,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
       c.demo = true;
       return next(leadDone(fam0.id === 'arpeggios'));
     }
-    if (c.passed.length >= Math.min(KEYS_TO_PROMOTE, c.keys.length) && c.passedNow >= 1) {
+    if ((tooEasy || c.passed.length >= Math.min(KEYS_TO_PROMOTE, c.keys.length)) && c.passedNow >= 1) {
       if (c.gate) {
         // class H (§15.4 coach.next, C23): the next level the gate allows; on an edge source, the rule again from the
         // run's start family; none → stay on this level, going through its keys (as at a top step)
@@ -1921,7 +1971,10 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
         }
       } else if (c.step + 1 < c.steps.length) {
         c.promoted++;
-        const nl = toStep(fam, c, c.step + 1, items, order);
+        // (a family run passes over the steps its own takes show to be too easy; a list run plays every step it was given)
+        const easy = c.rotate ? easyLevels(fam, items, order, sessionStartOf(c)) : null;
+        const on = easy?.size ? c.steps.findIndex((x, i) => i > c.step && !easy.has(x)) : -1;
+        const nl = toStep(fam, c, on > 0 ? on : c.step + 1, items, order);
         c.demo = true;
         return next({ he: `${praise.he} שלב חדש: ${nl.title.he}. קודם נקשיב.`, en: `${praise.en} New step: ${nl.title.en}. Listen first.` }, true);
       }
