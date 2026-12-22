@@ -219,6 +219,7 @@ and the log in §11 maps each one to its fix.
   - In a list run a clean check is all the exercise owes today: the level's other item that is back for its own check (the other hand) follows, then the exercise gives way while another one waits (`coach.ts checkHeld`).
   - The very first take of a whole session stays a warm-up (owner 2026-12-05, never straight at a high tempo with cold hands). The check after one light warm-up counts, as before (`passCold`).
   - The pass rules did not change: what is a clean take, a cold take, how many checks and over how many sessions.
+  - Accepted (2026-12-22): a sloppy player passes more items in the same time, because more checks are offered, not because one is easier. In 25 simulated workouts a player clean 50 % of the time passed 9 items (2 before) and one clean 70 % of the time 28 (9 before), at about the same number of checks at the target per pass (6.0 → 6.9 and 5.1 → 5.3). A player clean 30 % of the time still passes nothing.
   - Proof: `tests/returnSpacing.sim.test.ts`.
 - **Limited cells:** they keep the existing 3-day cooldown (`COOLDOWN_DAYS`). The 1-day rule of v1 is dropped.
 - **Passed cells:** FSRS maintenance, as now.
