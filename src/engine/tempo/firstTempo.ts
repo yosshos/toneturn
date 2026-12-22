@@ -224,7 +224,9 @@ export function freshFloorNps(w: StartWhy, d: Drill, targetNps: number, npb: num
   const target = (targetNps * 60) / npb;
   if (hasLevel(learner)) {
     // (the brief's line: "Your level puts it at ♩N" — `known` is the level's start itself, never a zero)
-    const nps = Math.min(targetNps, r2((freshStartBpm(items, d, Math.max(MIN_BPM, d.startBpm), target, now, learner) * npb) / 60));
+    // (a stage's own target may lie at the item's written start: there is always a climb, FRESH_MAX_SHARE)
+    const b = Math.min(freshStartBpm(items, d, Math.max(MIN_BPM, d.startBpm), target, now, learner), Math.max(levelStartBpm(d, learner.level, target), FRESH_MAX_SHARE * target));
+    const nps = Math.min(targetNps, r2((b * npb) / 60));
     return { nps, known: nps, src: 'level' };
   }
   return { ...w, nps: Math.max(w.nps, Math.min(targetNps, r2((comfortFloorBpm(d, target) * npb) / 60))) };
@@ -238,7 +240,9 @@ export function freshRunNps(st: ItemState | undefined, d: Drill, startNps: numbe
   const fresh = !st || !(st.goalBpm > 0) || Math.abs(st.goalBpm - d.startBpm) < 0.5;
   if (!fresh || !hasLevel(learner)) return startNps;
   const npb = Math.max(0.25, notesPerBeat(d));
-  return Math.max(startNps, r2((freshStartBpm(items, d, Math.max(MIN_BPM, d.startBpm), (targetNps * 60) / npb, now, learner) * npb) / 60));
+  const n = Math.max(startNps, r2((freshStartBpm(items, d, Math.max(MIN_BPM, d.startBpm), (targetNps * 60) / npb, now, learner) * npb) / 60));
+  // (the stage's own target at or under the written start: opened under that target, there is always a climb)
+  return startNps >= targetNps - 1e-6 ? Math.max(r2((levelStartBpm(d, learner.level, (targetNps * 60) / npb) * npb) / 60), r2(FRESH_MAX_SHARE * targetNps)) : n;
 }
 /** The key session's run stage (§3.2): a notch under the evidence, else the item's own start (freshRunNps); never above `cap`. */
 export const runComfortNps = (last: number, own: number, cap: number): number => r2(Math.min(cap, last > 0 ? notchUnder(last) : own));

@@ -152,10 +152,11 @@ export function spiralItem(s0: Spiral, id: string, spec: number): Spiral {
 /** A miss on slot `id` that the spiral's own take path never saw (a weak-spot revisit is no 'main' take): where the slot
  *  left off is no higher than the tempo the coach would drop to after that miss, and it is marked missed — so the return
  *  to it (later in the rotation, the same session) never opens above the missed take (the I4 rule). */
-export function spiralMissed(s0: Spiral, id: string, leftAt: number, npb: number): Spiral {
+export function spiralMissed(s0: Spiral, id: string, leftAt: number, npb: number, spec?: number): Spiral {
   const s = copy(s0);
   const x = slotOf(s, id);
-  if (!x) return s;
+  // (the item the slot stands on: a miss on another item of the key — its minor arpeggio at ♩42 — says nothing of this one)
+  if (!x || (spec !== undefined && x.spec !== undefined && x.spec !== spec)) return s;
   x.at = Math.min(x.at ?? leftAt, leftAt);
   x.npb = npb;
   x.next = undefined;

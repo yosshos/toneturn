@@ -493,7 +493,8 @@ export function coachStart(fam0: FamilyDef, items: Record<string, ItemState>, or
   // a workout's later block (a walk of cells) starts from the session's last timed verdicts of the blocks before it, so the
   // challenge's slump rule (I18) reads the session, not this block alone (challenge.ts chalSessionStart)
   // and its hazard clock and gap run on over the blocks (owner 2026-12-22: chalSessionStart)
-  const win = bg.walk && !c1.ks && !c1.chal ? chalSessionStart(now) : null;
+  // (and so does By topic opened from a key session, startKey: one session, its challenges spaced as one)
+  const win = (bg.walk || bg.startKey !== undefined) && !c1.ks && !c1.chal ? chalSessionStart(now) : null;
   const c = win ? { ...c1, chal: { ...win, fails: {} } } : c1;
   // owner 2026-12-06 (variation.ts): the variation layer is on by default; off for a teacher's "!" and the settings toggle
   return bg.exact || bg.noVary ? { ...c, vary: { off: true, items: {}, had: { expr: 0, lick: 0 } } } : c;
@@ -1426,7 +1427,9 @@ function nextKeyIdx(c: CoachState): number {
  */
 export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetrics, items: Record<string, ItemState>, order: Order, now = Date.now(), freeOk: FreeOk = () => true, voided?: { line: CoachLine }): CoachNext {
   const nx = coachAfterIn(fam0, c0, take, m, items, order, now, freeOk, voided);
-  chalSessionNote(nx.state.chal?.recent, now, nx.state.chal, nx.state.takes);
+  // (a key session keeps its counters on its own state: By topic opened from it reads them too)
+  const ch0 = nx.state.ks?.chal ?? nx.state.chal;
+  chalSessionNote(ch0?.recent, now, ch0, nx.state.takes);
   // the owed step-down returns that changed go to the screen with the items they belong to (saved as ItemState.owed)
   const ch = owedChanges(c0.owed, nx.state.owed);
   return ch.length ? { ...nx, owedItems: ch } : nx;
@@ -1652,7 +1655,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     if (take.stage === null && c.spiral && (c.spiral.axis === 'key' || c.step === spot.step)) {
       const npb = notesPerBeat(take.drill);
       const dropped = m.verdict === 'almost' ? take.bpm : missBpm(take.bpm, npb, mg ?? missGrade(m));
-      c.spiral = spiralMissed(c.spiral, c.spiral.axis === 'key' ? String(spot.step) : String(spot.key), Math.min(take.bpm, dropped), npb);
+      c.spiral = spiralMissed(c.spiral, c.spiral.axis === 'key' ? String(spot.step) : String(spot.key), Math.min(take.bpm, dropped), npb, spot.spec);
     }
     return next({ he: `${missLine(m).he}. נחזור אליו שוב.`, en: `${missLine(m).en}. We'll come back to it.` });
   }
