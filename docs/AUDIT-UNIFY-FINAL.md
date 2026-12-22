@@ -160,7 +160,7 @@ Times are agent hours. Risk: R = a pass rule or a learner's level can change; â€
 
 **Engine items** (W1, W2, W3, W5) also run the engine sweep set from CLAUDE.md.
 
-### Owner decisions, each with the recommended default
+### Owner decisions, each with the recommended default (ALL APPROVED by the owner 2026-12-22)
 
 1. **W0c decisive promotion.**
    - Default: **close the branch, keep the exam round.** The red-team sim found the strict rule decisive for 0 % of learners. If you want it, it is rebuilt on the exam rule (4 h).
