@@ -24,7 +24,9 @@ import { estimateWhy, type FreeK } from '../engine/piece/pieceDifficulty';
 import { teacherLine } from '../engine/piece/teacherMarks';
 import type { Piece } from '../engine/piece/score';
 import { nextTierTempo, pieceNeedOf, refreshList, shelfOf, type Fill, type LadderPiece, type Shelf } from '../engine/repLadder';
-import { CLS, needKindText, TUNE_FILL } from './pieceNeed';
+import { CLS, needKindText, PieceCountLine, TUNE_FILL } from './pieceNeed';
+import { AxisName } from './AxisName';
+import { hasTracks } from '../engine/styles';
 import { ETUDE_PART_NAME } from '../engine/etudes';
 import { progressStores } from './courseProgress';
 import { loadPieces, onPiecesSaved, type StoredPiece } from '../storage/pieceStore';
@@ -138,6 +140,10 @@ export interface RepSubRow {
   level: number | null;
   shelf: Shelf | null;
   slots: RepSlot[];
+  /** The pieces behind the green slots, by short name. */
+  counted: { id: string; title: { en: string; he: string } }[];
+  /** This sub-area holds the Repertoire level (the level is the lower of the rows that do). */
+  holds: boolean;
 }
 /** The slots of a shelf (no level logic of its own: the shelf's done / have / need / picks): one per piece the next level
  *  takes; green = learned and counted (a piece above the target counts in its slot), accent = a pick the learner is already
@@ -150,6 +156,67 @@ export function slotsOf(shelf: Shelf | null, learning: ReadonlySet<string>): Rep
   const prog = Math.min(shelf.picks.filter((p) => learning.has(p.exId)).length, need - have);
   return [...Array<RepSlot>(have).fill('done'), ...Array<RepSlot>(prog).fill('progress'), ...Array<RepSlot>(need - have - prog).fill('missing')];
 }
+/** A title without its trailing bracket ("… 1st movement (Allegro)"): the card's short name. */
+const shortName = (t: string): string => t.replace(/\s*\([^)]*\)\s*$/, '') || t;
+/** The pieces that fill a shelf's green slots (the first `have` of its `done`), named: the library's record, the learner's
+ *  own piece, or the standard. */
+function countedOf(shelf: Shelf | null, pieces: readonly StoredPiece[]): RepSubRow['counted'] {
+  return (shelf?.done.slice(0, shelf.have) ?? []).flatMap(({ exId }) => {
+    const it = exLib(exId);
+    const own = it ? undefined : pieces.find((sp) => `rep:${pieceKeyOf(sp)}` === exId);
+    const tune = it || own ? undefined : standardById(exId.slice(exId.lastIndexOf(':') + 1));
+    const en = it?.title.en ?? own?.piece.title ?? tune?.title.en;
+    return en ? [{ id: exId, title: { en: shortName(en), he: shortName(it?.title.he ?? en) } }] : [];
+  });
+}
+
+/** A stored piece that fills a green slot of its sub-area: the level it counts for and its target tempo (♩). */
+export interface Counting {
+  target: number;
+  bpm: number;
+}
+/** My pieces' rows read the card's own green slots (pieceShelf): stored piece id → what it counts for. */
+export function countingPieces(pieces: readonly StoredPiece[], now = Date.now()): Map<string, Counting> {
+  const out = new Map<string, Counting>();
+  for (const course of new Set(pieces.map((sp) => courseOfInstrument(sp.instrument)))) {
+    if (!course) continue;
+    // every notated piece is Classical (tracks.ts pieceInTrack)
+    const src = { ...progressStores(), pieces, now, ...(hasTracks(course) ? { track: 'classical' as const } : {}) };
+    for (const sub of ['pieces', 'etudes'] as const) {
+      const shelf = pieceShelf(course, src, sub, undefined, undefined, 0);
+      for (const d of shelf?.done.slice(0, shelf.have) ?? []) {
+        const sp = pieces.find((x) => `rep:${pieceKeyOf(x)}` === d.exId);
+        if (sp) out.set(sp.id, { target: shelf!.target, bpm: Math.round(sp.plan.target) });
+      }
+    }
+  }
+  return out;
+}
+const NONE: ReadonlyMap<string, Counting> = new Map();
+export function useCounting(): ReadonlyMap<string, Counting> {
+  const ps = useStoredPieces();
+  const [m, setM] = useState(NONE);
+  useEffect(() => {
+    if (!ps) return;
+    const id = setTimeout(() => setM(countingPieces(ps)), 0);
+    return () => clearTimeout(id);
+  }, [ps]);
+  return m;
+}
+
+/** Today's one line (owner 2026-12-22): the need of the sub-area that holds the Repertoire level (the row's own `need`,
+ *  progressView), with the card's figures; null for a learner without the classical track, or with nothing missing. */
+export function todayRepNeed(course: CourseId, pieces: readonly StoredPiece[], now = Date.now()) {
+  const stores = progressStores();
+  if (hasTracks(course) && stores.tracks && !stores.tracks.includes('classical')) return null;
+  const src = { ...stores, pieces, now, ...(hasTracks(course) ? { track: 'classical' as const } : {}) };
+  const row = repertoireArea(course, src)?.row;
+  if (!row?.need) return null;
+  const sub = row.pieceSubs?.find((l) => l.need === row.need)?.sub ?? 'pieces';
+  const need = pieceNeedOf(pieceShelf(course, src, sub, undefined, undefined, 0));
+  return need ? { sub, need } : null;
+}
+
 /**
  * Owner 2026-12-20: a Repertoire tab's level header and sub-area rows — the learner's Repertoire level in the tab's track,
  * then each sub-area (Classical: Pieces and Études; Jazz: Standards) with its level and its shelf (the one need engine,
@@ -160,9 +227,9 @@ export function repTabLevels(course: CourseId, pieces: readonly StoredPiece[], t
   const a = repertoireArea(course, src);
   if (!a) return null;
   const { learning, order } = libraryOrderOf(pieces);
-  const row = (sub: PieceSub | 'standards', level: number | null): RepSubRow => {
+  const row = (sub: PieceSub | 'standards', level: number | null, holds = true): RepSubRow => {
     const shelf = pieceShelf(course, src, sub, order, learning);
-    return { sub, level, shelf, slots: slotsOf(shelf, learning) };
+    return { sub, level, shelf, slots: slotsOf(shelf, learning), counted: countedOf(shelf, pieces), holds };
   };
   // owner 2026-12-20: the Jazz tab's Repertoire is standards only — one row, Standards, and the level is the standards' level;
   // a standard under way (takes, no count yet) is its accent slot
@@ -171,10 +238,10 @@ export function repTabLevels(course: CourseId, pieces: readonly StoredPiece[], t
     const lv = standardsLevel(src, tt);
     const going = new Set(tt ? standardsMine(course, src.now).filter((r) => !r.learned).map((r) => tunePassId(tt, r.id.slice(4))) : []);
     const shelf = pieceShelf(course, src, 'standards', order, going);
-    return { level: lv, subs: [{ sub: 'standards', level: lv, shelf, slots: slotsOf(shelf, going) }] };
+    return { level: lv, subs: [{ sub: 'standards', level: lv, shelf, slots: slotsOf(shelf, going), counted: countedOf(shelf, pieces), holds: true }] };
   }
   const et = a.row.pieceSubs?.find((l) => l.sub === 'etudes');
-  return { level: a.row.level, subs: [row('pieces', piecesRowOf(a.row).level), ...(et ? [row('etudes', et.level)] : [])] };
+  return { level: a.row.level, subs: [row('pieces', piecesRowOf(a.row).level), ...(et ? [row('etudes', et.level, et.counts)] : [])] };
 }
 
 const jazzTunes = (course: CourseId) => tunesTracks().find((t) => t.course === course && t.track === 'jazz') ?? null;
@@ -491,13 +558,24 @@ export function softLine(ladder: Ladder | null, key: string, libId: string | und
 export function TodayRefreshCard({ lang, course, onOpen }: { lang: Lang; course: CourseId; onOpen: (storedId: string) => void }) {
   const ps = useStoredPieces();
   const [lad, setLad] = useState<Ladder | null>(null);
+  const [next, setNext] = useState<ReturnType<typeof todayRepNeed>>(null);
   useEffect(() => {
     if (!ps) return;
-    const id = setTimeout(() => setLad(ladderOf(course, ps)), 0);
+    const id = setTimeout(() => (setLad(ladderOf(course, ps)), setNext(todayRepNeed(course, ps))), 0);
     return () => clearTimeout(id);
   }, [ps, course]);
   const list = lad?.refresh ?? [];
-  if (!list.length) return null;
+  const line = next && (
+    <p className="rs-need" data-today-rep-need={next.sub}>
+      <PieceCountLine need={next.need} lang={lang} area={next.sub} short lead={<AxisName course={course} axis="repertoire" />} />
+    </p>
+  );
+  if (!list.length)
+    return line ? (
+      <Card label={lang === 'he' ? 'רפרטואר' : 'Repertoire'} className="rs-card rs-today">
+        {line}
+      </Card>
+    ) : null;
   const he = lang === 'he';
   return (
     <Card flush title={he ? (list.length === 1 ? 'יצירה מוכנה לרענון' : `${list.length} יצירות מוכנות לרענון`) : list.length === 1 ? 'A piece ready for a refresh' : `${countNoun(list.length, 'pieces', 'en')} ready for a refresh`} caption={list.length === 1 ? (he ? 'נגינה קרה אחת, כ־5 דק׳' : 'One cold run, about 5 min') : he ? 'נגינה קרה אחת, כ־5 דק׳ כל אחת' : 'One cold run, about 5 min each'} className="rs-card rs-today" data-today-refresh={list.length}>
@@ -519,6 +597,7 @@ export function TodayRefreshCard({ lang, course, onOpen }: { lang: Lang; course:
           );
         })}
       </Rows>
+      {line}
     </Card>
   );
 }

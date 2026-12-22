@@ -106,7 +106,8 @@ import { repStateOf } from '../engine/piece/repState';
 import { creditCardOf, type CreditCard } from '../engine/piece/creditCard';
 import { markCreditTold } from '../engine/piece/creditSeen';
 import { PieceCredit } from './PieceCredit';
-import { afterRunLine, catalogueText, courseOfInstrument, ladderOf, levelWord, pieceLevelNote, repPageLines, softLine } from './RepShelf';
+import { afterRunLine, catalogueText, courseOfInstrument, ladderOf, levelWord, pieceLevelNote, repPageLines, softLine, useCounting, type Counting } from './RepShelf';
+import { InlineLevel } from './pieceNeed';
 import { timingOf } from '../engine/piece/teacherMarks';
 import { progressStores } from './courseProgress';
 import { isEtudeLib } from '../engine/etudes';
@@ -266,7 +267,9 @@ export const MY_PIECES_MAX = 3;
  * list: its progress stays, and it is back once practised), then Learned (the newest practice first). Each shows
  * MY_PIECES_MAX rows, then "Show all N". A row opens the piece. No piece begun, no block.
  */
-export function MyPiecesList({ rows, lang, onOpen }: { rows: MyPieceCardRow[]; lang: 'en' | 'he'; onOpen: (id: string) => void }) {
+export function MyPiecesList({ rows, lang, onOpen, counting }: { rows: MyPieceCardRow[]; lang: 'en' | 'he'; onOpen: (id: string) => void; /** Tests pass it; else read from the stored pieces (RepShelf countingPieces). */ counting?: ReadonlyMap<string, Counting> }) {
+  const stored = useCounting();
+  const counts = counting ?? stored;
   const [all, setAll] = useState<{ progress: boolean; learned: boolean }>({ progress: false, learned: false });
   // taken off "In progress" here: gone at once (the store keeps the time; the list reads it on its next load)
   const [gone, setGone] = useState<readonly string[]>([]);
@@ -279,13 +282,38 @@ export function MyPiecesList({ rows, lang, onOpen }: { rows: MyPieceCardRow[]; l
     const a = practisedAgo(r.at, lang);
     return he ? a : a.charAt(0).toLowerCase() + a.slice(1);
   };
-  const hint = (r: MyPieceCardRow) =>
+  // owner 2026-12-22: a piece under way that already fills a green slot says so, with its target
+  const countsLine = (r: MyPieceCardRow) => {
+    const c = r.learned ? undefined : counts.get(r.id);
+    if (!c) return null;
+    return (
+      <span className="mp-counts" data-piece-mine-counts={c.target}>
+        {he ? (r.etude ? 'נספר ל' : 'נספרת ל') : 'Counts for '}
+        <InlineLevel n={c.target} lang={lang} />
+        {he ? ' · יעד ' : ' · target '}
+        <bdi dir="ltr">♩{c.bpm}</bdi>
+      </span>
+    );
+  };
+  const who = (r: MyPieceCardRow) =>
     r.composer ? (
       <span dir="auto" {...(r.etude ? { 'data-piece-mine-etude': 1 } : {})}>
         <bdi>{r.composer}</bdi>
         {r.etude ? <> · {he ? 'אטיוד' : 'Étude'}</> : r.cat ? <> · <bdi dir="ltr">{r.cat}</bdi></> : null}
       </span>
     ) : undefined;
+  const hint = (r: MyPieceCardRow) => {
+    const a = who(r);
+    const b = countsLine(r);
+    return b ? (
+      <>
+        {a}
+        {b}
+      </>
+    ) : (
+      a
+    );
+  };
   const row = (r: MyPieceCardRow) => (
     <Row
       key={r.id}

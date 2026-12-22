@@ -9,48 +9,83 @@ import type { ReactNode } from 'react';
 import type { CourseId } from '../engine/courses';
 import type { Shelf } from '../engine/repLadder';
 import { AreaRowView, SlotBar } from './AreaProgress';
-import { AxisName, SubName } from './AxisName';
+import { SubName } from './AxisName';
 import { Card, Legend, Swatch } from './kit';
-import { LevelName } from './LevelName';
-import { LevelText } from './LevelText';
+import { InlineLevel, PieceCountLine } from './pieceNeed';
+import { pieceNeedOf } from '../engine/repLadder';
+import { levelLabel } from '../engine/levelLabel';
 import type { RepSlot, RepSubRow } from './RepShelf';
 import '../progress-levels.css';
 
 type Lang = 'en' | 'he';
 
+/** `done` is followed by the level it counts for (owner 2026-12-22: "counts for Level 2"). */
 const SLOT_WORD: Record<RepSlot, { en: string; he: string }> = {
-  done: { en: 'learned, counts', he: 'נלמדה ונספרת' },
+  done: { en: 'counts for', he: 'נספרת ל' },
   progress: { en: 'in progress', he: 'בעבודה' },
   missing: { en: 'still missing', he: 'עוד חסרה' },
 };
 const SLOT_COLOUR: Record<RepSlot, `var(--${string})`> = { done: 'var(--ok)', progress: 'var(--c2-acc)', missing: 'var(--line-strong)' };
 
-/** The bar's words for a screen reader: "2 learned, 1 in progress, 1 missing". */
-const slotsLabel = (slots: readonly RepSlot[], lang: Lang): string =>
+/** The bar's words for a screen reader: "2 counts for Level 2, 1 in progress, 1 still missing". */
+const slotsLabel = (slots: readonly RepSlot[], lang: Lang, target: number): string =>
   (['done', 'progress', 'missing'] as const)
     .map((m) => [m, slots.filter((x) => x === m).length] as const)
     .filter(([, n]) => n > 0)
-    .map(([m, n]) => `${n} ${SLOT_WORD[m][lang]}`)
+    .map(([m, n]) => `${n} ${SLOT_WORD[m][lang]}${m === 'done' ? `${lang === 'he' ? '' : ' '}${levelLabel(target, lang)}` : ''}`)
     .join(', ');
+
+/** Names of counting pieces shown under a bar, one a line; the rest fold as "+N". */
+const NAMES_MAX = 2;
+function Counted({ counted, lang }: { counted: RepSubRow['counted']; lang: Lang }) {
+  if (!counted.length) return null;
+  const extra = counted.length - NAMES_MAX;
+  return (
+    <span className="rl-names" data-rep-counted={counted.length}>
+      {counted.slice(0, NAMES_MAX).map((c, i) => (
+        <span key={c.id} className="rl-name">
+          <Swatch color={SLOT_COLOUR.done} />
+          <bdi>{c.title[lang]}</bdi>
+          {i === NAMES_MAX - 1 && extra > 0 && <bdi dir="ltr">+{extra}</bdi>}
+        </span>
+      ))}
+    </span>
+  );
+}
 
 export function RepLevels({ course, lang, level, subs, picks, track }: { course: CourseId; lang: Lang; level: number | null; subs: readonly RepSubRow[]; /** The rows under a sub-area's row: what fills which slot (its shelf's picks). */ picks: (sub: RepSubRow['sub'], shelf: Shelf) => ReactNode; track: string }) {
   const he = lang === 'he';
   if (!subs.length) return null;
   const used = new Set(subs.flatMap((s) => s.slots));
+  // the legend names the level the green slots count for; two rows working toward different levels share no number
+  const targets = [...new Set(subs.flatMap((s) => (s.shelf && s.slots.includes('done') ? [s.shelf.target] : [])))];
+  const tunes = subs.every((s) => s.sub === 'standards');
+  const doneWords = () => (
+    <span data-rep-legend-counts={targets.length === 1 ? targets[0] : ''}>
+      {he ? (tunes ? 'נספר ל' : 'נספרת ל') : 'counts for '}
+      {targets.length === 1 ? <InlineLevel n={targets[0]} lang={lang} /> : he ? 'רמה הבאה' : 'the next level'}
+    </span>
+  );
   return (
     <Card
       className="rl-card"
       data-rep-levels={track}
       title={
-        <span className="ar-head">
-          <AxisName course={course} axis="repertoire" />
-          {level !== null ? <LevelName n={level} lang={lang} /> : <span className="ar-state">{he ? 'עוד אין רמה' : 'No level yet'}</span>}
-        </span>
+        level !== null ? (
+          <span data-rep-you={level}>
+            {he ? 'אתה ב' : 'You are at '}
+            <InlineLevel n={level} lang={lang} />
+          </span>
+        ) : (
+          <span className="ar-state">{he ? 'עוד אין רמה' : 'No level yet'}</span>
+        )
       }
+      caption={subs.filter((s) => s.holds && s.sub !== 'standards').length > 1 ? (he ? 'הנמוכה מבין יצירות ואטיודים' : 'The lower of Pieces and Études') : undefined}
     >
       <ul className="ar-list">
         {subs.map((s) => {
           const more = s.shelf && s.shelf.picks.length ? picks(s.sub, s.shelf) : null;
+          const need = pieceNeedOf(s.shelf);
           return (
             <AreaRowView
               key={s.sub}
@@ -65,11 +100,18 @@ export function RepLevels({ course, lang, level, subs, picks, track }: { course:
               course={course}
               lang={lang}
               noLevel={he ? 'עוד אין רמה' : 'No level yet'}
-              bar={<SlotBar slots={s.slots} label={slotsLabel(s.slots, lang)} />}
+              bar={
+                s.shelf && (
+                  <>
+                    <SlotBar slots={s.slots} label={slotsLabel(s.slots, lang, s.shelf.target)} />
+                    <Counted counted={s.counted} lang={lang} />
+                  </>
+                )
+              }
               next={
                 s.shelf ? (
                   <>
-                    <LevelText k="nextLevel" lang={lang} vars={{ n: s.shelf.target }} />
+                    {need && <PieceCountLine need={need} lang={lang} area={s.sub} going={s.slots.includes('progress')} />}
                     {/* the compact expander's cue: the pieces that fill the row open under it */}
                     {more && (
                       <span className="ar-cnt rl-which">
@@ -89,7 +131,7 @@ export function RepLevels({ course, lang, level, subs, picks, track }: { course:
         <Legend
           lang={lang}
           data-rep-levels-legend="1"
-          items={(['done', 'progress', 'missing'] as const).filter((m) => used.has(m)).map((m) => ({ id: m, mark: <Swatch color={SLOT_COLOUR[m]} />, label: SLOT_WORD[m][lang] }))}
+          items={(['done', 'progress', 'missing'] as const).filter((m) => used.has(m)).map((m) => ({ id: m, mark: <Swatch color={SLOT_COLOUR[m]} />, label: m === 'done' ? doneWords() : SLOT_WORD[m][lang] }))}
         />
       )}
     </Card>

@@ -16,6 +16,7 @@ import { deletePieces, loadPieces, loadPieceSyncState, loadPieceTombs, markPiece
 import { mergeStoredPiece, pieceState, pieceSyncKey, type PieceState } from '../engine/piece/pieceMerge';
 import { stableJson } from '../storage/axisRows';
 import type { Piece } from '../engine/piece/score';
+import { retarget } from '../engine/piece/coach';
 import { backoffMs, isAuthError, refreshNow, reportUpload, UPLOAD_TIMEOUT_MS, withTimeout } from './uploadGuard';
 
 export const PIECE_PUSH_MS = 8_000;
@@ -88,6 +89,11 @@ const appIO: PieceIO = {
     return it ? lib.loadLibraryPiece(it, he ? 'he' : 'en').catch(() => null) : null;
   },
 };
+/** The server's copy read on this device's target before the join (owner 2026-12-22): a library piece's plan is put on the
+ *  library's current target on load (pieceStore loadPieces), a change that adds no take, so the join's tie (text order)
+ *  could keep the old target and the correction never left the device. An assigned section keeps its teacher's. */
+const onMyTarget = <S extends PieceState>(mine: PieceState, theirs: S): S => (mine.libId && !mine.assigned && theirs.plan && mine.plan ? { ...theirs, plan: retarget(theirs.plan, mine.plan.target) } : theirs);
+
 const acct = (st: PieceSyncState, uid: string) => (st.by[uid] ??= { seen: {}, shadow: {}, scored: {}, pulled: null });
 
 interface PieceRow {
@@ -167,7 +173,7 @@ export async function pullPieces(uid: string, io: PieceIO = appIO): Promise<numb
     else delete a.scored[key];
     const local = byKey.get(key);
     if (local) {
-      const m = mergeStoredPiece(local, { ...r.state, piece: local.piece, id: local.id } as StoredPiece);
+      const m = mergeStoredPiece(local, { ...onMyTarget(local, r.state), piece: local.piece, id: local.id } as StoredPiece);
       if (stableJson(pieceState(m)) !== stableJson(pieceState(local))) {
         next[next.indexOf(local)] = m;
         byKey.set(key, m);
@@ -230,7 +236,7 @@ export async function pushPieces(uid: string, io: PieceIO = appIO, retry = true)
     if (stillPending.has(key)) continue;
     const shadow = a.shadow[key];
     const mine = pieceState(sp);
-    const joined = shadow ? mergeStoredPiece(mine, { ...shadow, id: sp.id }) : mine;
+    const joined = shadow ? mergeStoredPiece(mine, { ...onMyTarget(mine, shadow), id: sp.id }) : mine;
     // the score goes until the server says it holds it (a pulled row without it no longer counts as sent)
     const needScore = !a.scored[key] && !a.big?.[key];
     if (shadow && stableJson(joined) === stableJson(shadow) && !needScore) continue;
