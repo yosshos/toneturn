@@ -18,6 +18,7 @@ import { WhatsNext } from '../src/ui/WhatsNext';
 import { levelRange, levelSpan } from '../src/ui/TopicTree';
 import { setGapOpener } from '../src/ui/gapOpen';
 import type { GapTarget } from '../src/engine/practice/keyGaps';
+import type { StepTarget } from '../src/engine/drills/stepSession';
 import type { AreaBar } from '../src/engine/practice/levelBar';
 
 const byId = new Map<string, LevelDef>(families('piano').flatMap((f) => f.levels.map((l) => [l.id, l] as const)));
@@ -84,11 +85,11 @@ describe('the surfaces', () => {
     });
   }
   it('a tap opens the Harmony step through the one drill route (its brief page)', () => {
-    const got: GapTarget[] = [];
+    const got: StepTarget[] = [];
     setGapOpener((t) => got.push(t));
     openStep(c.open);
     setGapOpener(null);
-    expect(got).toEqual([{ levelId: c.open, exerciseId: c.open, key: -1, minor: false }]);
+    expect(got).toEqual([{ levelId: c.open, key: -1, minor: false }]);
   });
   it('every surface reads the one gate (closedSteps), none checks the edges itself', () => {
     for (const f of ['src/ui/Drills.tsx', 'src/ui/ClosedStep.tsx', 'src/ui/SkillMap.tsx', 'src/ui/LevelBarContexts.tsx']) {
