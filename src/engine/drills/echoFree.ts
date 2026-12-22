@@ -3,7 +3,8 @@
 // melody, intervals, a library excerpt) is a call in `listen` and the answer in `notes`, in rounds. Its stage a plays each
 // call (no click, no count-in), waits for the learner's answer in their own time, then the next call; the answer is graded
 // by the one free grader (rubato.ts analyzeFree: the notes, in order, no timing). Pure; the screen (RubatoTake) plays the calls.
-import type { Drill, ExpNote } from './types';
+import type { Drill, ExpNote, PlayedNote } from './types';
+import { playedGroups } from './rubato';
 
 /**
  * The pianist's-ear kinds answered by playing back what was heard, as written notes: a call, then the same line (owner
@@ -25,7 +26,7 @@ export function isEchoCall(d: Drill): boolean {
 
 /** One round of an echo: the call to play and the answer's onset groups to wait for. */
 export interface EchoRound {
-  /** The call's notes (indexes into `drill.listen.notes`), the key's cadence included in the first round. */
+  /** The call's notes (indexes into `drill.listen.notes`), each round's own key lead-in included (generate.ts keyLeadIn). */
   call: number[];
   /** The call's first beat (the notes are heard from here) and its end. */
   from: number;
@@ -61,4 +62,28 @@ export function echoCallOf(d: Drill, r: number): Drill | null {
   const x = echoRounds(d)[r];
   if (!x) return null;
   return { ...d, meter: 0, listen: { ...d.listen!, notes: x.call.map((i) => ({ ...d.listen!.notes[i], beat: d.listen!.notes[i].beat - x.from })) } };
+}
+
+/** Owner 2026-12-22: the pause after a round's answer, its result on screen, before the next round's lead-in (ms). */
+export const ECHO_ROUND_PAUSE_MS = 1600;
+
+/**
+ * Owner 2026-12-22 (level test, Melody by ear: "after a miss a new excerpt starts at once, with no result"): round `r`'s
+ * answer judged on its own the moment it is in, for the line shown before the next round. The played onset groups of the
+ * round (`played` = every note of the take so far; the rounds before it took `before` groups) against the written ones, by
+ * pitch class, in order. Only a display: the take's grade stays the one free grader over every round (rubato.ts analyzeFree).
+ */
+export function echoRoundOk(d: Drill, r: number, played: PlayedNote[]): boolean {
+  const rounds = echoRounds(d);
+  const x = rounds[r];
+  if (!x) return false;
+  const before = rounds.slice(0, r).reduce((s, y) => s + y.groups, 0);
+  const w = d.listen!.windows;
+  const lo = w[r][1];
+  const hi = w[r + 1]?.[0] ?? Infinity;
+  const want = new Map<number, Set<number>>();
+  for (const n of d.notes) if (n.beat >= lo - 1e-6 && n.beat < hi - 1e-6) want.set(Math.round(n.beat * 1e4), (want.get(Math.round(n.beat * 1e4)) ?? new Set()).add(((n.pitch % 12) + 12) % 12));
+  const exp = [...want.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+  const got = playedGroups(played).slice(before, before + exp.length).map((g) => new Set(g.map((i) => ((played[i].pitch % 12) + 12) % 12)));
+  return got.length === exp.length && exp.every((e, i) => e.size === got[i].size && [...e].every((pc) => got[i].has(pc)));
 }

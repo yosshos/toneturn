@@ -8,7 +8,8 @@ import { testUnits, testEdges } from '../../src/engine/testUnits';
 import { families, firstSpecDrill } from '../../src/engine/drills/plan';
 import { stepModesOf, symbolTaught, playedFromNotation } from '../../src/engine/drills/takeMode';
 import { newItem } from '../../src/engine/drills/ladder';
-import { openLevelTest, presentationFor, LEAD_UNITS } from '../../src/engine/levelTest/run';
+import { openLevelTest, presentationFor, probeModeOf, LEAD_UNITS } from '../../src/engine/levelTest/run';
+import { diagrammable } from '../../src/engine/presentationMode';
 import { SUB_AREA } from '../../src/engine/subAreas';
 import type { Drill, ItemState } from '../../src/engine/drills/types';
 import { ctxOf } from './simHarness';
@@ -109,5 +110,69 @@ describe('the test opens Reading first, By-ear after two technique units (owner 
     expect(a.includes('reading')).toBe(false);
     expect(a.slice(0, LEAD_UNITS)).toEqual(Array(LEAD_UNITS).fill('technique'));
     expect(a.slice(LEAD_UNITS, LEAD_UNITS + B)).toEqual(Array(B).fill('byear'));
+  });
+});
+
+// Owner 2026-12-22 ("sometimes notes, sometimes the keyboard, not by my reading result"): ONE rule (run.ts probeModeOf). A
+// written item is notes; a named item is notes at or under the Reading level, else the keyboard picture where it fits — at
+// any level — else its learned name, else notes. The probe's level never flips the view above the Reading level, and a named
+// item is never shown by ear.
+describe('the probe view follows the Reading level only (probeModeOf)', () => {
+  const shape = (id: string) => {
+    const d = drillOf(id);
+    if (!d || !d.notes.length) return null;
+    const ps = d.notes.map((n) => n.pitch);
+    return { notes: new Set(d.notes.map((n) => n.beat)).size, octaves: Math.ceil((Math.max(...ps) - Math.min(...ps) + 1) / 12) };
+  };
+  const rowsAt = (reading: number | null) => {
+    const ctx = ctxOf(units, testEdges(units), {
+      knownArea: (a) => (a === 'reading' ? reading : null),
+      stepModes: (id) => {
+        const d = drillOf(id);
+        return d ? stepModesOf(d) : null;
+      },
+      symbolOk: (id) => {
+        const d = drillOf(id);
+        return !d || !!d.chart?.length;
+      },
+      stepShape: (id) => shape(id),
+    });
+    const st = openLevelTest({ kind: 'course' }, ctx, { seed: '5', catalogue: 't' });
+    return units.flatMap((u) => u.steps.map((s) => ({ u, s, mode: presentationFor(st, ctx, u, s.level, s.id, 0) })));
+  };
+  const low = rowsAt(null);
+  const high = rowsAt(8);
+  it('Reading items are notes and By-ear items are heard, whatever the reading result', () => {
+    for (const rows of [low, high]) {
+      for (const r of rows.filter((x) => x.u.channel === 'reading')) expect(r.mode, r.s.id).toBe('staff');
+      for (const r of rows.filter((x) => x.u.channel === 'byear')) expect(r.mode, r.s.id).toBe('ear');
+    }
+  });
+  it('a reader at Level 8: every played probe is notes (or its own only mode: a heard improvisation stage)', () => {
+    const off = high.filter((r) => !r.u.channel && r.mode !== 'staff');
+    for (const r of off) expect(r.mode, `${r.u.key} ${r.s.id}`).toBe('ear');
+    expect(high.filter((r) => !r.u.channel && r.mode === 'staff').length).toBeGreaterThan(300);
+  });
+  it('no reading level: a named item that fits the keyboard picture is the picture at every level (no flip at Level 4)', () => {
+    const named = low.filter((r) => !r.u.channel && (r.u.modes?.allow ?? []).includes('diagram'));
+    const fits = named.filter((r) => {
+      const own = stepModesOf(drillOf(r.s.id)!);
+      return (own ?? ['diagram']).includes('diagram') && diagrammable(shape(r.s.id));
+    });
+    expect(fits.length).toBeGreaterThan(50);
+    expect(fits.filter((r) => r.mode !== 'diagram').map((r) => `${r.u.key} ${r.s.id} L${r.s.level} ${r.mode}`)).toEqual([]);
+    expect(new Set(fits.map((r) => r.s.level)).size).toBeGreaterThan(4);
+  });
+  it('a named item is never shown by ear (only a step that is heard and nothing else)', () => {
+    for (const r of low.filter((x) => !x.u.channel && x.mode === 'ear')) expect(stepModesOf(drillOf(r.s.id)!), r.s.id).toEqual(['ear']);
+  });
+  it('the rule itself: notes at or under the reading level, the picture above it, a learned name, else notes', () => {
+    const c = ['staff', 'diagram', 'symbol'] as const;
+    const sh = { notes: 8, octaves: 1 };
+    expect(probeModeOf({ level: 3, reading: 3, cands: c, shape: sh, nameOk: false })).toBe('staff');
+    expect(probeModeOf({ level: 6, reading: 3, cands: c, shape: sh, nameOk: false })).toBe('diagram');
+    expect(probeModeOf({ level: 6, reading: 3, cands: c, shape: null, nameOk: true })).toBe('symbol');
+    expect(probeModeOf({ level: 6, reading: 3, cands: c, shape: null, nameOk: false })).toBe('staff');
+    expect(probeModeOf({ level: 1, reading: null, cands: ['staff'], shape: sh, nameOk: true })).toBe('staff');
   });
 });

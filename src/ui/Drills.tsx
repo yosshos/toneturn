@@ -540,7 +540,15 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
   const m = mode ?? stepModesOf(drill)?.[0] ?? 'staff';
   if (!result && m === 'ear')
     return drill.listen || drill.phrase || isDrumDrill(drill) || (isGuitarDrill(drill) && !earRated(drill)) ? (
-      <EarCard drill={drill} beat={beat} lang={lang} bpm={bpm} roles={roles} />
+      <>
+        <EarCard drill={drill} beat={beat} lang={lang} bpm={bpm} roles={roles} />
+        {/* owner 2026-12-22 (drills/takeAids.ts): a heard call can be seen as notes too (the take then does not count for the ear) */}
+        {onReveal && drill.notes.length > 0 && (
+          <div className="fs-actions" data-ear-show="1">
+            <ShowNotesButton lang={lang} onShow={onReveal} cost={revealCost} />
+          </div>
+        )}
+      </>
     ) : (
       <>
         <ModeEarCard drill={drill} beat={beat} lang={lang} bpm={bpm} autoPlay={autoDemo} onReveal={onReveal} {...(revealCost ? { revealCost } : {})} />
@@ -4728,7 +4736,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
         <div className={`drill-run coach-run ${TF} ${TF_KEEP}`} data-drill={drill.itemId} data-coach="demo">
           {bar}
           {strip}
-          {faded(<DrillScore drill={takeDrill} ds={ds} beat={beat} lang={lang} bpm={playBpm} mode={fadedOn ? undefined : viewMode} onReveal={onReveal} />, { autoListen: false })}
+          {faded(<DrillScore drill={takeDrill} ds={ds} beat={beat} lang={lang} bpm={playBpm} mode={fadedOn ? undefined : viewMode} onReveal={onReveal} revealCost={aids?.showCosts ?? null} />, { autoListen: false })}
           {/* owner 2026-12-06: the demo is the item about to be played — keyed by it (a demo never plays on into the next
               item) and labelled with the same brief line the take shows, so the sound, the staff and the words agree */}
           <CoachDemo key={`${drill.itemId}:demo:${take}`} drill={mode === 'ear' ? earPromptDrill(takeDrill, ksPlay ? ksPlay.bpm : cTake.bpm) : takeDrill} brief={briefFor().brief} bpm={ksPlay ? ksPlay.bpm : stage === 'quarters' ? QUARTERS_BPM : cTake.bpm} lang={lang} onBeat={setBeat} onDone={() => (rememberDemo(drill.itemId), setBeat(-1), setCDemo(false), setAgain(true), setTake((k) => k + 1))} />
@@ -4742,7 +4750,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
         {/* SPEC-IMPROV-FOLD §2 (frame 2): a stage take's rules, the extra ones with the picker, above the lead sheet */}
         {drill.goal.stage && !cLine && <StageRulesBrief d={drill} lang={lang} pick={rulePick} onPick={setRulePick} licks={pickLicks} libUpTo={libUpTo} fixed={taking || counting} opts={ruleOpts(drill)} onTest={onImprovTest} learn={lickLearn} />}
         {/* Q47 (c): while Toni speaks the brief, the cursor and the bar highlight already stand on the take's first note */}
-        {faded(<DrillScore drill={shownDrill(takeDrill, own)} ds={ds} beat={cBriefing && beat < 0 ? 0 : beat} lang={lang} bpm={playBpm} live={live} cue={counting} heard={drill.goal.stage ? heard : null} mode={fadedOn ? undefined : viewMode} onReveal={onReveal} />, { autoListen: false })}
+        {faded(<DrillScore drill={shownDrill(takeDrill, own)} ds={ds} beat={cBriefing && beat < 0 ? 0 : beat} lang={lang} bpm={playBpm} live={live} cue={counting} heard={drill.goal.stage ? heard : null} mode={fadedOn ? undefined : viewMode} onReveal={onReveal} revealCost={aids?.showCosts ?? null} />, { autoListen: false })}
         {stage === 'free' && <RubatoTake ctlSlot={ctlSlot} key={`${drill.itemId}:free:${take}`} autoStart={again} brief={briefFor()} briefAutoMs={COACH_BRIEF_MS} hold={cBriefing} drill={drill} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), stageDone(m, 'free', p))} onBeat={setBeat} {...listenAid} />}
         {stage === 'quarters' && <DrillTake ctlSlot={ctlSlot} key={`${drill.itemId}:q:${take}`} autoStart={again} brief={coachBriefFor()} briefAutoMs={COACH_BRIEF_MS} hold={cBriefing} drill={takeDrill} bpm={QUARTERS_BPM} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), stageDone(m, 'quarters', p))} onBeat={setBeat} drumsOk={headphones} onDrums={onHeadphones} kit={kit} liveMarks={liveOn} onLive={setLive} onCount={setCounting} {...listenAid} />}
         {!stage && <DrillTake ctlSlot={ctlSlot} key={`${drill.itemId}:${take}`} autoStart={again} brief={coachBriefFor()} briefAutoMs={COACH_BRIEF_MS} hold={cBriefing} drill={takeDrill} bpm={playBpm} lang={lang} cal={cal} onDone={(m, p, f) => (setBeat(-1), done(ksPlay ? { ...m, bpm } : m, p, f))} onBeat={setBeat} drumsOk={headphones} onDrums={onHeadphones} kit={kit} liveMarks={liveOn} onLive={setLive} onCount={setCounting} onTaking={setTaking} {...listenAid} onHeard={drill.goal.stage ? setHeard : undefined} />}
@@ -4879,7 +4887,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
           )}
         </p>
       )}
-      {faded(<DrillScore drill={shownDrill(takeDrill, own)} ds={ds} result={res?.voided ? null : (res?.shown ?? res?.m)} beat={res && !showing ? -1 : beat} lang={lang} bpm={playBpm} live={res ? null : live} loop={res ? loopSel : null} cue={!res && counting} prior={res && ghost ? prior : null} heard={res ? null : heard} mode={fadedOn ? undefined : viewMode} onReveal={onReveal} autoDemo={!res && listDemo} tx={txActs(false)} lhRes={res?.lh} />, { result: !!res, clean: res?.m.verdict === 'clean' })}
+      {faded(<DrillScore drill={shownDrill(takeDrill, own)} ds={ds} result={res?.voided ? null : (res?.shown ?? res?.m)} beat={res && !showing ? -1 : beat} lang={lang} bpm={playBpm} live={res ? null : live} loop={res ? loopSel : null} cue={!res && counting} prior={res && ghost ? prior : null} heard={res ? null : heard} mode={fadedOn ? undefined : viewMode} onReveal={onReveal} revealCost={aids?.showCosts ?? null} autoDemo={!res && listDemo} tx={txActs(false)} lhRes={res?.lh} />, { result: !!res, clean: res?.m.verdict === 'clean' })}
       {drill.spec.kind === 'sl-chorus' && !res && (
         <p className="drill-stage">
           <Button size="sm" variant="ghost" onClick={() => setChorusEd(true)} data-chorus-open="1">
@@ -5712,6 +5720,8 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
   };
   const peekRef = useRef(false);
   const heardRef = useRef(false);
+  // owner 2026-12-22: while a take runs the probe's chips and their legend give the score their room (the next line in view)
+  const [taking, setTaking] = useState(false);
   const done = (m: TakeMetrics, played: PlayedNote[] = []) => {
     if (!drill || !unit || !probe) return;
     const d = drill;
@@ -5861,7 +5871,8 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
   const freshMode = !!pc && pc.mode !== undefined && pc.mode !== probeMode && !probe.firstOfUnit;
   const anyFresh = freshKey || freshBpm || freshMode;
   const mode = unit.area === 'reading' ? 'read' : unit.area === 'byear' ? 'ear' : undefined;
-  const rb = gate.prop(taskBriefOf(drill, { section: unit.sub, level: probe.step, ...(mode ? { mode: mode as 'read' | 'ear' } : {}), ...(drill.rubatoOnly && isEchoCall(drill) ? { free: true } : {}) }));
+  // owner 2026-12-22: a probe says its task in ONE line (what, hands, tempo); the rest behind "More"
+  const rb = { ...gate.prop(taskBriefOf(drill, { section: unit.sub, level: probe.step, ...(mode ? { mode: mode as 'read' | 'ear' } : {}), ...(drill.rubatoOnly && isEchoCall(drill) ? { free: true } : {}) })), oneLine: true };
   // the reviewed take's move: a step of the bracket (recordTake), or the unit's placement (set when the engine moves on)
   const after = review ? ltNextProbe(review, c) : null;
   const mv = review ? (review.last ?? after?.state.last ?? null) : null;
@@ -5876,7 +5887,7 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
   // choruses and the one rule of this check) in place of the orientation line and the chips
   const stageCard = drill.goal.stage ? (stageOfStep(probe.step)?.stage ?? null) : null;
   return (
-    <div className={`drill-run lt2${improv ? ' lt2-improv' : ''}`} data-test-probe={probe.level} data-test-unit={unit.key} data-test-step={probe.step} data-test-presentation={probe.presentation} data-test-reprobe={probe.reprobe ? 1 : undefined} data-test-brief={last ? 'done' : rb.open ? 'open' : 'line'}>
+    <div className={`drill-run lt2${improv ? ' lt2-improv' : ''}`} data-lt-taking={taking ? '1' : undefined} data-test-probe={probe.level} data-test-unit={unit.key} data-test-step={probe.step} data-test-presentation={probe.presentation} data-test-reprobe={probe.reprobe ? 1 : undefined} data-test-brief={last ? 'done' : rb.open ? 'open' : 'line'}>
       {stageCard ? (
         <ImprovProbeCard lang={lang} unit={unit.name} stage={stageCard.name} level={probe.level} bpm={drill.rubatoOnly ? null : drill.startBpm} choruses={stageCard.choruses} rule={probeRuleCard(probe.variant, probe.level)} />
       ) : (
@@ -5977,7 +5988,7 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
         </p>
       )}
       {last?.octaveShift !== undefined && <OctaveFix lang={lang} shift={last.octaveShift} current={midiOctave} onFix={onOctave} />}
-      <ProbeTake key={`${probe.unit}:${take}`} mode={probe.presentation} drill={drill} ds={ds} last={last} bpm={drill.startBpm} lang={lang} cal={cal} kit={kit} autoStart={!probe.firstOfUnit && take > 0} brief={rb} unitChannel={unit?.channel} onPeek={() => (peekRef.current = true)} onHeard={() => (heardRef.current = true)} onDone={(m, p) => done(m, p)} />
+      <ProbeTake key={`${probe.unit}:${take}`} mode={probe.presentation} drill={drill} ds={ds} last={last} bpm={drill.startBpm} lang={lang} cal={cal} kit={kit} autoStart={!probe.firstOfUnit && take > 0} brief={rb} unitChannel={unit?.channel} onTaking={setTaking} onPeek={() => (peekRef.current = true)} onHeard={() => (heardRef.current = true)} onDone={(m, p) => done(m, p)} />
       {/* frame 8's note: once, on the test's first check (one screen: later checks need its room) */}
       {improv && !last && (view?.state ?? st)?.takes === 0 && <ImprovProbeNote lang={lang} />}
       {review && autoAt && (
@@ -6190,9 +6201,11 @@ function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, compl
 }
 
 /** A placement probe's score and take, with the score's now-cue following the take. */
-function ProbeTake({ drill, ds, last, bpm, lang, cal, kit, onDone, autoStart = false, brief, mode, onPeek, onHeard, unitChannel }: { /** Owner 2026-12-22 (drills/takeAids.ts): Show notes opened in a view without the notation: the take is a staff take. */ onPeek?: () => void; /** Listen pressed before the take (a Reading probe then does not move its unit). */ onHeard?: () => void; /** What the probe's unit measures (TestUnit.channel). */ unitChannel?: 'reading' | 'byear' | null; /** SPEC-PRESENTATION-MODES §9: the probe's mode (presentationFor: the strongest fitting channel, the neutral diagram up to L3). */ mode?: Mode; /** The step's brief (taskBrief.ts): open on a new kind — the count-in waits for Ready; a cold read hides the score until then. */ brief?: BriefProp; autoStart?: boolean; drill: Drill; ds: DrillSettings; last: TakeMetrics | null; bpm: number; lang: Lang; cal: DrillCalibration; kit?: Settings['drumKit']; onDone: (m: TakeMetrics, played: PlayedNote[]) => void }) {
+function ProbeTake({ drill, ds, last, bpm, lang, cal, kit, onDone, autoStart = false, brief, mode, onPeek, onHeard, unitChannel, onTaking }: { /** Owner 2026-12-22: the take runs (the probe screen gives the score its room). */ onTaking?: (on: boolean) => void; /** Owner 2026-12-22 (drills/takeAids.ts): Show notes opened in a view without the notation: the take is a staff take. */ onPeek?: () => void; /** Listen pressed before the take (a Reading probe then does not move its unit). */ onHeard?: () => void; /** What the probe's unit measures (TestUnit.channel). */ unitChannel?: 'reading' | 'byear' | null; /** SPEC-PRESENTATION-MODES §9: the probe's mode (levelTest/run.ts presentationFor: notes for a written item; a named item notes at or under the Reading level, else the keyboard picture, else its learned name). */ mode?: Mode; /** The step's brief (taskBrief.ts): open on a new kind — the count-in waits for Ready; a cold read hides the score until then. */ brief?: BriefProp; autoStart?: boolean; drill: Drill; ds: DrillSettings; last: TakeMetrics | null; bpm: number; lang: Lang; cal: DrillCalibration; kit?: Settings['drumKit']; onDone: (m: TakeMetrics, played: PlayedNote[]) => void }) {
   const [beat, setBeat] = useState(-1);
   const [peek, setPeek] = useState(false);
+  const taking = beat >= 0 && !last;
+  useEffect(() => onTaking?.(taking), [taking]); // eslint-disable-line react-hooks/exhaustive-deps
   // owner 2026-12-22: the ONE aids rule of every take (drills/takeAids.ts) — Listen and Show notes in every mode, the cost said by each
   const m0: Mode = mode ?? 'staff';
   const aids = takeAids(drill, m0, probeMeasured(unitChannel, m0));
