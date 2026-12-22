@@ -13,7 +13,7 @@ import { MAJOR_KEY_NAMES_HE, MINOR_KEY_NAMES } from '../engine/keyNames';
 import { firstLevelOf, isPianoSub, type TrackLike } from '../engine/subAreas';
 import { soloSubsFor, soloWayAt, wayId, wayLevel, type SoloSubId } from '../engine/tuneRoleTakes';
 import { STAGES } from '../engine/improv/stageLadder';
-import { RULE_NAME } from '../engine/improvRules';
+import { RULE_CARDS } from '../engine/ruleCards';
 import { KeyMark, KeyTiles } from './ByKey';
 import { Icon } from './icons';
 import { ReportButton } from './ReportProblem';
@@ -114,7 +114,7 @@ function variantText(row: KeyRow, lang: Lang, solo: boolean): ReactNode {
   if (id === 'roots') base = roots;
   else if (id.startsWith('rule:')) {
     const card = STAGES.find((x) => x.code === id.slice(5))?.cards[0]?.split('|')[0];
-    const nm = card ? (RULE_NAME as Record<string, { en: string; he: string } | undefined>)[card]?.[l] : undefined;
+    const nm = card ? RULE_CARDS[card]?.name[l] : undefined;
     base = nm ? <>{nm}, {roots}</> : roots;
   } else base = wayWords(id, l, solo) ?? id;
   const sub = solo ? (row.sub ?? (id.startsWith('stride') ? 'lhharmony' : null)) : null;

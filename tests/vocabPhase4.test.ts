@@ -8,8 +8,8 @@ import { keyLadder, openKeyRungs } from '../src/engine/drills/keyIndex';
 import { cellItemIds, keyMatrix } from '../src/engine/drills/keyMatrix';
 import { specDrills, itemTargetBpm } from '../src/engine/drills/plan';
 import { lickKeyDrill } from '../src/engine/drills/lickRungs';
-import { RULE_CARDS, type CardCtx, type CSpan } from '../src/engine/ruleCards';
-import { CHALLENGES, VOCAB_RULES, checkRules } from '../src/engine/improvRules';
+import { RULE_CARDS, checkRules, type CardCtx, type CSpan } from '../src/engine/ruleCards';
+import { CHALLENGES } from '../src/engine/improv/challenges';
 import { parseChart } from '../src/engine/charts';
 import type { ItemState } from '../src/engine/drills/types';
 
@@ -143,12 +143,12 @@ describe('the lick cards in Improvise', () => {
     expect(RULE_CARDS['use-lick'].check(ctx(at(0), { licks: [own] })).ok).toBe(1);
   });
   it('the cards are in the vocabulary slot and the challenge library; checkRules passes the pool through', () => {
-    expect(VOCAB_RULES).toEqual(expect.arrayContaining(['lick-every-4', 'todays-lick']));
+    expect([RULE_CARDS['lick-every-4'].fam, RULE_CARDS['todays-lick'].fam]).toEqual(['vocab', 'vocab']);
     expect(CHALLENGES.map((c) => c.id)).toEqual(expect.arrayContaining(['lick-every-4', 'todays-lick']));
     const chart = parseChart('G7 | C | G7 | C');
     const sec = 60 / 120;
     const played = at(0).map((n) => ({ start: n.beat * sec, end: (n.beat + n.dur) * sec, midi: n.midi }));
-    const r = checkRules(played, chart, 4, 120, { note: null, interval: null, rhythm: null, vocab: 'todays-lick' }, {}, 4, { today: lick });
+    const r = checkRules(played, chart, 4, 120, ['todays-lick'], 4, { today: lick });
     expect(r.checks[0]).toMatchObject({ rule: 'todays-lick', ok: 1, total: 1 });
   });
 });

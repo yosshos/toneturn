@@ -128,7 +128,7 @@ function RuleChips({ drill, lang }: { drill: Drill; lang: Lang }) {
               {k + 1}
             </i>
           )}
-          {(RULE_NAME as Record<string, { en: string; he: string }>)[c]?.[lang] ?? c}
+          {RULE_CARDS[c]?.name[lang] ?? c}
         </li>
       ))}
     </ul>
@@ -201,7 +201,6 @@ export function coachBackground(settings: Settings, ds: DrillSettings, fam: Fami
 import { levelRecord } from '../engine/drumRecords';
 import { drillPaceOf } from '../engine/mastery/rateEvents';
 import { areaOf as itemAreaOf } from '../engine/snapshot';
-import { RULE_NAME } from '../engine/improvRules';
 import { SoloChorusEditor } from './SoloChorus';
 import { PART_NAME, songDrill } from '../engine/drills/songDrills';
 import { Component, Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
@@ -4933,11 +4932,11 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
                     <span key={c.card} className={c.pass ? 'ok' : 'miss'} data-card={c.card} data-card-pass={c.pass ? '1' : '0'}>
                       {k > 0 || rk ? ' · ' : ''}
                       {rk && cards.length > 1 ? (
-                        <i className="rc-n" aria-label={(RULE_NAME as Record<string, { en: string; he: string }>)[c.card]?.[lang] ?? c.card}>
+                        <i className="rc-n" aria-label={RULE_CARDS[c.card]?.name[lang] ?? c.card}>
                           {cards.indexOf(c.card) + 1}
                         </i>
                       ) : (
-                        <>{(RULE_NAME as Record<string, { en: string; he: string }>)[c.card]?.[lang] ?? c.card} </>
+                        <>{RULE_CARDS[c.card]?.name[lang] ?? c.card} </>
                       )}
                       <b dir="ltr">
                         {c.ok}/{c.total}

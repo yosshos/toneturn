@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CARD_IDS, RULE_CARDS, VQ_IV, cardKept, checkCard, spansOfChart, spansOfVChords, type CNote, type CSpan, type CardCtx, type CardOpt } from '../src/engine/ruleCards';
-import { CHALLENGES, CHALLENGE_GROUPS, EXTRA_RULES, INTERVAL_RULES, NOTE_RULES, RHYTHM_RULES, RULE_NAME, SHAPE_RULES, VOCAB_RULES, challengeOf, checkRules, ruleCheck } from '../src/engine/improvRules';
+import { CARD_IDS, RULE_CARDS, VQ_IV, cardKept, checkCard, checkCard as ruleCheck, checkRules, spansOfChart, spansOfVChords, type CNote, type CSpan, type CardCtx, type CardOpt } from '../src/engine/ruleCards';
+import { CHALLENGES, CHALLENGE_GROUPS } from '../src/engine/improv/challenges';
 import { parseChart } from '../src/engine/charts';
 import { LICKS } from '../src/engine/licks';
 
@@ -32,27 +32,15 @@ describe('rule cards: the library', () => {
       expect(/[\u{1F300}-\u{1FAFF}]/u.test(c.name.en + c.name.he + c.how.en + c.how.he), c.id).toBe(false);
     }
   });
-  it('every card sits in exactly one studio slot, and every challenge rule exists', () => {
-    const slots = [NOTE_RULES, INTERVAL_RULES, RHYTHM_RULES, SHAPE_RULES, VOCAB_RULES, EXTRA_RULES] as string[][];
-    for (const id of CARD_IDS) expect(slots.filter((s) => s.includes(id)).length, id).toBe(1);
+  it('every card has one family, and every challenge rule is a card with words', () => {
+    for (const id of CARD_IDS) expect(['vocab', 'note', 'interval', 'rhythm', 'shape', 'touch', 'inst'], id).toContain(RULE_CARDS[id].fam);
     for (const c of CHALLENGES) {
-      if (c.rules.note) expect(NOTE_RULES).toContain(c.rules.note);
-      if (c.rules.interval) expect(INTERVAL_RULES).toContain(c.rules.interval);
-      if (c.rules.rhythm) expect(RHYTHM_RULES).toContain(c.rules.rhythm);
-      if (c.rules.shape) expect(SHAPE_RULES).toContain(c.rules.shape);
-      if (c.rules.vocab) expect(VOCAB_RULES).toContain(c.rules.vocab);
-      if (c.rules.extra) expect(EXTRA_RULES).toContain(c.rules.extra);
       expect(CHALLENGE_GROUPS[c.group], c.id).toBeTruthy();
-      expect(challengeOf(c.rules)?.id, c.id).toBe(c.id);
-      for (const r of [c.rules.note, c.rules.interval, c.rules.rhythm, c.rules.shape, c.rules.vocab, c.rules.extra]) if (r) expect(RULE_NAME[r].how.he.length).toBeGreaterThan(5);
+      expect(new Set(c.rules).size, c.id).toBe(c.rules.length);
+      for (const r of c.rules) expect(RULE_CARDS[r]?.how.he.length ?? 0, `${c.id} ${r}`).toBeGreaterThan(5);
     }
     expect(CHALLENGES.filter((c) => c.group === 'vocab').length).toBeGreaterThanOrEqual(10);
-    // challenges that combine 2–3 rules with a card
-    const cardCombos = CHALLENGES.filter((c) => {
-      const rs = [c.rules.note, c.rules.interval, c.rules.rhythm, c.rules.shape, c.rules.vocab, c.rules.extra].filter(Boolean) as string[];
-      return rs.length >= 2 && rs.length <= 3 && rs.some((r) => r in RULE_CARDS);
-    });
-    expect(cardCombos.length).toBeGreaterThanOrEqual(15);
+    expect(CHALLENGES.filter((c) => c.rules.length >= 2 && c.rules.length <= 3).length).toBeGreaterThanOrEqual(15);
     expect(new Set(CHALLENGES.map((c) => c.id)).size).toBe(CHALLENGES.length);
   });
   it('spans from a chart (repeated) and from bebopVocab chords', () => {
@@ -64,7 +52,7 @@ describe('rule cards: the library', () => {
     expect(spansOfChart(parseChart('Dm7 G7 | Cmaj7'), 4, 3).map((x) => [x.at, x.beats])).toEqual([[0, 2], [2, 2], [4, 4], [8, 2], [10, 2]]);
     expect(spansOfVChords([{ r: 7, q: '7b9', beats: 4 }, { r: 0, q: 'm6', beats: 4 }])).toEqual([S(0, 4, 7, VQ_IV['7b9']), S(4, 4, 0, VQ_IV.m6)]);
   });
-  it('ruleCheck runs the 51 library rules and the cards on one context', () => {
+  it('one card engine runs the studio rules and the cards on one context', () => {
     const line = ctx(eighths(0, [60, 62, 64, 65, 67, 69, 71, 72]), C4(1));
     const ct = ruleCheck('chord-tones', line);
     expect(ct.total).toBe(8);
@@ -75,7 +63,7 @@ describe('rule cards: the library', () => {
   it('checkRules takes a card in the vocab slot and keeps the old rules unchanged', () => {
     const chart = parseChart('Cmaj7');
     const played = eighths(0, [60, 62, 64, 65, 67, 69, 71, 72]).map(([b, m]) => ({ start: b / 2, end: b / 2 + 0.25, midi: m }));
-    const r = checkRules(played, chart, 4, 120, { note: 'chord-tones', interval: null, rhythm: null, vocab: 'harris' }, {}, 1);
+    const r = checkRules(played, chart, 4, 120, ['chord-tones', 'harris'], 1);
     expect(r.checks.map((c) => c.rule).sort()).toEqual(['chord-tones', 'harris']);
     expect(r.checks.find((c) => c.rule === 'chord-tones')).toMatchObject({ ok: 5, total: 8 });
     expect(r.checks.find((c) => c.rule === 'harris')).toMatchObject({ ok: 8, total: 8 });

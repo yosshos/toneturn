@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chartOfRulesRef, rulesRef } from '../src/ui/ImprovRules';
-import { CHALLENGES } from '../src/engine/improvRules';
+import { CHALLENGES } from '../src/engine/improv/challenges';
 import { parseChart } from '../src/engine/charts';
 import { STANDARDS, standardById, chartText } from '../src/engine/standardsLib';
 

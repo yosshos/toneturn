@@ -11,7 +11,7 @@ import type { TeachingClass } from '../cloud/classes';
 import { EXTRA_ASSIGNABLE } from '../cloud/classes';
 import { putTeacherScore, wasUpdated, assignState, assignItem, setAssignOpts, type AssignChannel, commentOn, createDigestLink, inboxOf, parseTopicRef, passed, readDigest, revokeDigestLink, type AssignItem, type AssignKind, type ClassDetail, type Digest, type Mark, type Strictness } from '../cloud/teacher';
 import { IMPROV_LEVELS } from '../engine/charts';
-import { CHALLENGES, CHALLENGE_GROUPS, type Challenge } from '../engine/improvRules';
+import { CHALLENGES, CHALLENGE_GROUPS, type Challenge } from '../engine/improv/challenges';
 import { rulesRef, rulesRefTitle } from './ImprovRules';
 import { chartKind, parseChartKind, RHYTHMS, RHYTHM_NAME, VOICINGS, VOICING_NAME } from '../engine/drills/chartDrills';
 import { catalog } from '../engine/drills/generate';

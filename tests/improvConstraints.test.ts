@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RULE_CARDS, cardKept, checkCard, type CNote, type CSpan, type CardCtx, type CardOpt } from '../src/engine/ruleCards';
-import { INTERVAL_RULES, checkRules, isCardRule, ruleCheck } from '../src/engine/improvRules';
+import { RULE_CARDS, cardKept, checkCard, checkRules, type CNote, type CSpan, type CardCtx, type CardOpt } from '../src/engine/ruleCards';
 import { parseChart } from '../src/engine/charts';
 
 // B11 (docs/REVIEW-IMPROV-LADDER-2026-12-13.md §5.3–§5.4): the constraint cards, one rule engine for the studio and the stages.
@@ -15,7 +14,7 @@ const kept = (id: string, c: CardCtx) => cardKept(id, checkCard(id, c));
 
 describe('B11a: the interval rules are cards', () => {
   it('every studio interval rule is a rule card (no second checker)', () => {
-    for (const r of INTERVAL_RULES) expect(isCardRule(r), r).toBe(true);
+    for (const r of ['steps', 'chromatic', 'thirds', 'fourths', 'sixths', 'leaps', 'wide', 'small', 'recover', 'zigzag', 'no-repeats', 'skip-step', 'skip-step-rev']) expect(RULE_CARDS[r]?.fam, r).toBe('interval');
   });
   it('steps, thirds, fourths: the share of linked moves in the set', () => {
     const steps = ctx(seq(0, [60, 62, 64, 65, 67, 65, 64, 62]), C4());
@@ -47,11 +46,11 @@ describe('B11a: the interval rules are cards', () => {
     const chart = parseChart('Cmaj7 | Cmaj7 | Cmaj7 | Cmaj7', 4);
     const bpm = 120;
     const played = [60, 64, 62, 67, 65, 69, 67].map((m, i) => ({ start: i * 0.25, end: i * 0.25 + 0.2, midi: m }));
-    const viaStudio = checkRules(played, chart, 4, bpm, { note: null, interval: 'skip-step', rhythm: null }).checks[0];
+    const viaStudio = checkRules(played, chart, 4, bpm, ['skip-step']).checks[0];
     const c = ctx(seq(0, [60, 64, 62, 67, 65, 69, 67]), C4());
     const card = checkCard('skip-step', c);
     expect(viaStudio).toMatchObject({ ok: card.ok, total: card.total });
-    expect(ruleCheck('thirds', c)).toEqual(checkCard('thirds', c));
+    expect(RULE_CARDS.thirds.check(c)).toEqual(checkCard('thirds', c));
   });
 });
 

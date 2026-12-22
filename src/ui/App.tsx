@@ -34,7 +34,7 @@ import { CourseContext } from './courseContext';
 import { CourseSheet } from './CourseSwitcher';
 import { COURSE_AREAS, coursePlacementSkills, courseOf, switchCourse, type CourseId } from '../engine/courses';
 import type { Scope as LtScope } from '../engine/levelTest/types';
-import { CHALLENGES } from '../engine/improvRules';
+import { CHALLENGES } from '../engine/improv/challenges';
 import { InsightsScreen } from './lazyScreens';
 import { Sidebar, type NavId } from './Sidebar';
 import { navRoute, PROGRESS_LINKS, type ProgressLinkId } from './navRegistry';
@@ -2455,14 +2455,15 @@ export function App() {
       if (improvInDrills(s.activeCourse)) {
         const its = progress.drillItems ?? {};
         const kl = knownLearner(its, knownLevelsNow(its));
-        const d = challengeStageTake(a.ref, { acquired: (x) => stageAcquired(its, plainStageDrill(x).itemId, plainStageDrill(x).goal.stage, kl, Date.now()) });
+        const d = challengeStageTake(a.ref, { acquired: (x) => stageAcquired(its, plainStageDrill(x).itemId, plainStageDrill(x).goal.stage, kl, Date.now()), learner: kl, inputs: { midi: !!s.midiInput } });
         if (d) {
           beginRun({ origin: 'drills', label: 'technique-assign', drillFrom: 'assign', chartQueue: [d] });
           go('drills');
           return true;
         }
       }
-      // not served by the stage engine (other courses; most challenges' rules are not stage rules yet): the chart opens in
+      // not served by the stage engine (other courses; a rule the piano cannot grade, a scale not learned yet, a velocity or
+      // time-feel rule without its calibration): the chart opens in
       // Play-along, free play, and the take is handed in as free play (no rule was checked)
       const c = chartOfRulesRef(a.ref, s.uiLang);
       if (c) {

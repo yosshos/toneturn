@@ -19,8 +19,8 @@ import { drumStyleBlock, grooveTempo } from '../src/engine/drills/drumStyleBlock
 import { families } from '../src/engine/drills/plan';
 import { repGoalFor, repItemStyle, styleGoalTitle } from '../src/engine/repStyleGoal';
 import { repertoireFor } from '../src/engine/repertoire';
-import { checkCard, cardKept, CLAVE_STROKES, STYLE_CARD_IDS, type CNote, type CSpan } from '../src/engine/ruleCards';
-import { challengesForStyle, familyOf, RULE_NAME } from '../src/engine/improvRules';
+import { checkCard, cardKept, CLAVE_STROKES, RULE_CARDS, STYLE_CARD_IDS, type CNote, type CSpan } from '../src/engine/ruleCards';
+import { challengesForStyle } from '../src/engine/improv/challenges';
 import { buildPath, stepCatalogue } from '../src/engine/path';
 import { NEIGHBOUR_MOMENTS, neighbourMoments } from '../src/engine/pathBonus';
 import { isVerified } from '../src/engine/verifiedContent';
@@ -160,8 +160,8 @@ describe('Improvise: rules by style (§4) — the clave and the samba phrase, as
   it('the cards exist, named in both languages, in their slots', () => {
     expect(STYLE_CARD_IDS).toEqual(['clave-two-side', 'clave-stroke', 'clave-even', 'clave-ponche', 'samba-phrase']);
     for (const id of STYLE_CARD_IDS) {
-      expect((RULE_NAME as Record<string, { he: string }>)[id].he.length).toBeGreaterThan(0);
-      expect(['rhythm', 'shape']).toContain(familyOf(id as never));
+      expect(RULE_CARDS[id].name.he.length).toBeGreaterThan(0);
+      expect(['rhythm', 'shape']).toContain(RULE_CARDS[id].fam);
     }
     expect(challengesForStyle('afrocuban').map((c) => c.id)).toEqual(['clave-2-side', 'clave-on', 'clave-ponche', 'montuno-trade']);
     expect(challengesForStyle('brazil').map((c) => c.id)).toEqual(['samba-phrase', 'bossa-space']);

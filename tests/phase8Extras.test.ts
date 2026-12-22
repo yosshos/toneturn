@@ -21,7 +21,7 @@ import { improvTake } from '../src/engine/rotationSheet';
 import { combinedSentence, findEvents, gradeFind, learnedChannel, learnedLicks, passage, pickPair, sentenceChannel, sentenceDebrief, transposePlan } from '../src/engine/earVocab';
 import { LICKS, lickDrill, type Lick } from '../src/engine/licks';
 import { RULE_CARDS, type CardCtx, type CSpan } from '../src/engine/ruleCards';
-import { CHALLENGES, VOCAB_RULES, RULE_NAME } from '../src/engine/improvRules';
+import { CHALLENGES } from '../src/engine/improv/challenges';
 import { PLACEMENT_ORDER } from '../src/engine/placement';
 import { progressCardSvg, progressShareText } from '../src/ui/ShareCards';
 import { lickShareCard } from '../src/ui/LickShare';
@@ -454,9 +454,9 @@ describe('the "new key" and "varied" lick cards (SPEC-LICKS-IN-IMPROV §2)', () 
     expect(RULE_CARDS['lick-varied'].check(ctx(at(0), { licks: [lick] })).ok).toBe(0);
   });
   it('both are vocabulary rules and challenges, named in both languages; the pool’s closed keys reach Improvise', () => {
-    expect(VOCAB_RULES).toEqual(expect.arrayContaining(['lick-new-key', 'lick-varied']));
+    expect([RULE_CARDS['lick-new-key'].fam, RULE_CARDS['lick-varied'].fam]).toEqual(['vocab', 'vocab']);
     expect(CHALLENGES.map((c) => c.id)).toEqual(expect.arrayContaining(['lick-new-key', 'lick-varied']));
-    expect(RULE_NAME['lick-new-key'].he).toBe('ליק בסולם חדש');
+    expect(RULE_CARDS['lick-new-key'].name.he).toBe('ליק בסולם חדש');
     expect(src('ui/App.tsx')).toContain('closed: Object.fromEntries(pool.map((l) => [l.id, closedKeys(items, l.id)]))');
     // Play-along has no rules (owner 2026-12-21): the closed keys reach its licks-found (a use in a new key)
     expect(src('ui/Charts.tsx')).toContain('closed: vocab.closed');

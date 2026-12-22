@@ -18,7 +18,7 @@ import { useHeadphones } from './Perform';
 import { segmentNotes } from '../engine/memory';
 import { midi } from '../speech/midi';
 import { keysByMidi } from '../speech/inputSource';
-import type { PlayedNote } from '../engine/improvRules';
+import type { PlayedNote } from '../engine/ruleCards';
 import { LeadSheetImport } from './ImprovRules';
 import { improvCaptureOpts } from '../engine/drills/bassNiche';
 import { irealStyle, type LeadSheet } from '../engine/leadsheet';

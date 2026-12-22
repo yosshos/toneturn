@@ -24,7 +24,6 @@ import { drillPiece } from '../engine/notation/drillPiece';
 import { QUICK_CHECK_TAKES, type LickState } from '../engine/known';
 import type { DrillCalibration, PlayedNote, TakeMetrics } from '../engine/drills/types';
 import type { NoteMark } from '../engine/noteMarks';
-import { RULE_NAME } from '../engine/improvRules';
 import { RULE_CARDS } from '../engine/ruleCards';
 import { CONSTRAINT_LEGEND, constraintName } from '../engine/improv/stageMeasure';
 import { StageConstraintEntry } from './StageConstraintChips';
@@ -100,7 +99,7 @@ const LTX = {
 export function countingRules(d: Drill): (T2 & { how?: T2; card?: string })[] {
   const b = d.goal.stage?.block;
   const ids = b ? b.rules : (d.goal.improv?.cards ?? []);
-  return ids.map((c) => ({ ...((RULE_NAME as Record<string, T2>)[c] ?? RULE_CARDS[c]?.name ?? { en: c, he: c }), ...(RULE_CARDS[c] ? { how: RULE_CARDS[c].how, card: c } : {}) }));
+  return ids.map((c) => ({ ...(RULE_CARDS[c]?.name ?? { en: c, he: c }), ...(RULE_CARDS[c] ? { how: RULE_CARDS[c].how, card: c } : {}) }));
 }
 
 /** The two bars as one staff line: the notes in order, a rest wherever the line is silent. */

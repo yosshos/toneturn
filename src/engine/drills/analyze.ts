@@ -13,8 +13,7 @@ import { analyzeHeldChoiceTake } from './ctFreeAnalyze';
 import { analyzeRbrTake } from './rbrDrills';
 import { analyzeFreeCompTake } from './freeCompAnalyze';
 import { analyzePhraseTake } from './phraseGrade';
-import { RULE_NAME, ruleCheck } from '../improvRules';
-import { RULE_CARDS, TARGET_CARDS, cardKept, cardNeed, changeLandings, targetPcs, type CNote } from '../ruleCards';
+import { RULE_CARDS, TARGET_CARDS, cardKept, cardNeed, changeLandings, checkCard, targetPcs, type CNote } from '../ruleCards';
 import { phraseOrg, playRestCheck, PHRASE_BAND_NAME, type PhraseOrgReport } from '../phraseOrg';
 import { analyzeTouch, dottedTarget, measureDotted, measureSwing, pianoTouch, RATIO_SD, RATIO_TOL, retimeDotted, swingBand } from './touch';
 import { gradeAxes, lineAim } from './axisGrade';
@@ -540,7 +539,7 @@ export function improvChecks(drill: Drill, bpm: number, played0: PlayedNote[]): 
   const ctx = { notes, spans: g.spans, meter: drill.meter || 4, bpm, opt: { ...(g.licks ? { lickIds: g.licks } : {}), ...(g.closed ? { closedKeys: g.closed } : {}), ...(drill.freeAbove !== undefined ? { split: drill.freeAbove } : {}), ...(g.melody?.length ? { melody: g.melody } : {}) } };
   const out: NonNullable<TakeMetrics['improv']> = [];
   for (const card of g.cards) {
-    const c = ruleCheck(card, ctx);
+    const c = checkCard(card, ctx);
     if (c.total === 0) {
       // A card that needs what this input can't give (velocity, the string, a melody) is not judged; any other card
       // with nothing to judge (no notes, no device played) is broken.
@@ -1525,7 +1524,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     if (c.pass) continue;
     const need = cardNeed(c.card, drill.goal.improv?.pass);
     const share = c.total ? c.ok / c.total : 0;
-    const nm = (RULE_NAME as Record<string, { en: string; he: string }>)[c.card] ?? { en: c.card, he: c.card };
+    const nm = RULE_CARDS[c.card]?.name ?? { en: c.card, he: c.card };
     F.push({
       sev: 1.2 + Math.max(0, need - share) * 6,
       en: `Rule broken: ${nm.en} (${c.ok}/${c.total})`,

@@ -9,8 +9,7 @@ import { SERVED, chartFor, soloPlan } from '../src/engine/drills/headDrills';
 import { headIn } from '../src/engine/heads';
 import { HEADS } from '../src/content/heads';
 import { autoPlan, planCode } from '../src/engine/reharm';
-import { ruleCheck } from '../src/engine/improvRules';
-import { RULE_CARDS, cardKept } from '../src/engine/ruleCards';
+import { RULE_CARDS, cardKept, checkCard as ruleCheck } from '../src/engine/ruleCards';
 import { KEYS_LEVEL_DIFF } from '../src/engine/path';
 import type { DrillSpec } from '../src/engine/drills/types';
 

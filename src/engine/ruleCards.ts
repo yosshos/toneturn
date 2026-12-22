@@ -73,6 +73,9 @@ export interface CardOpt {
   /** SPEC-IMPROV-FOLD §14 (owner 2026-12-20): the scale shown over each chord (the lead sheet's rotating scale, pitch
    *  classes) — the both-hands cards count a sixth or a tenth inside it. Absent: the chord's default scale. */
   scales?: { at: number; beats: number; pcs: number[] }[];
+  /** The studio's rules (STUDIO_CARDS): the chart's own chorus (its chords in beats from 0, its length), repeated through the
+   *  take as the studio read it (checkRules sets it). Absent: the spans are one long chart. */
+  cycle?: { spans: CSpan[]; beats: number };
 }
 export interface CardCtx {
   notes: CNote[];
@@ -1894,6 +1897,267 @@ STYLE_CARDS.push(
 );
 
 CARDS.push(...STYLE_CARDS);
+
+// ───────────────────────────── the studio's older rules, as cards ─────────────────────────────
+// SPEC-IMPROV-FOLD Appendix A (owner 2026-12-20, leftovers 2026-12-22): the note, rhythm and shape rules the studio checked
+// in its own code (improvRules.ts checkRules) are rule cards now, so the one stage engine can serve every challenge and
+// the ladder charts keep their measure. The checks are the studio's, unchanged: notes longer than 40 ms in onset order,
+// "on the beat" within 0.15 / 0.12 of a whole beat, the chord at the beat the note starts in (0.15 early belongs to it),
+// a phrase ends at a rest of 0.9 beat, an unbroken eighth line has two onsets in every beat. Three rules had a card twin
+// and went to it: one note (one-note-rhythm), three notes (pool-three), within one octave (reg-octave).
+
+/** The notes the studio's rules read: longer than 40 ms, in onset order. */
+const studioNotes = (ctx: CardCtx): CNote[] => ctx.notes.filter((n) => (n.dur * 60) / ctx.bpm > 0.04).slice().sort((a, b) => a.beat - b.beat);
+/** The chord at a beat, as the studio read its chart: the chart's own chorus repeated (opt.cycle) or the spans as one long
+ *  chart; `i` is the chord's place in that chart (the same chord object on every chorus). */
+function studioChord(ctx: CardCtx, beat: number): { s: CSpan; i: number } | null {
+  const cy = ctx.opt?.cycle;
+  const S = cy ? cy.spans : ctx.spans;
+  if (!S.length) return null;
+  let total = cy ? cy.beats : 0;
+  if (!cy) {
+    const end = Math.max(ctx.meter, ...ctx.spans.map((s) => s.at + s.beats), ...ctx.notes.map((n) => n.beat + n.dur));
+    total = Math.max(1, Math.ceil(end / ctx.meter - 1e-6)) * ctx.meter;
+  }
+  if (!total) return null;
+  const B = Math.floor(beat + 0.15);
+  const b = ((B % total) + total) % total;
+  let i = 0;
+  S.forEach((s, k) => {
+    if (s.at <= b + 1e-6) i = k;
+  });
+  return { s: S[i], i };
+}
+const studioScale = (iv: number[]): number[] => MODE_STEPS[chordScales(iv)[0]].map((x) => x % 12);
+const studioOnBeat = (b: number): boolean => frac(b) < 0.15 || frac(b) > 0.88;
+/** Phrases: a rest of more than 0.9 beat starts a new one. */
+function studioPhrases(ns: CNote[]): CNote[][] {
+  const out: CNote[][] = [];
+  for (const n of ns) {
+    const last = out[out.length - 1];
+    if (last && n.beat - (last[last.length - 1].beat + last[last.length - 1].dur) <= 0.9) last.push(n);
+    else out.push([n]);
+  }
+  return out;
+}
+const NOTE_LIMIT: Record<string, number> = { 'two-notes': 2, 'five-notes': 5 };
+
+function studioCheck(id: string, ctx: CardCtx): CardCheck {
+  const notes = studioNotes(ctx);
+  const items: { ok: boolean; beat: number }[] = [];
+  const mark = (beat: number, ok: boolean) => items.push({ ok, beat });
+  const m = (n: CNote) => Math.round(n.midi);
+  const barIdx = (b: number) => Math.floor(b / ctx.meter + 1e-6);
+  const isChordTone = (n: CNote): boolean => {
+    const c = studioChord(ctx, n.beat);
+    if (!c) return false;
+    const T = tonesOf(c.s.iv);
+    return [T.root, T.third, T.fifth, T.seventh].includes(mod12(n.midi - c.s.root));
+  };
+  const limit = NOTE_LIMIT[id];
+  if (limit) {
+    const counts = new Map<number, number>();
+    for (const n of notes) counts.set(mod12(n.midi), (counts.get(mod12(n.midi)) ?? 0) + 1);
+    const keep = new Set([...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([p]) => p));
+    for (const n of notes) mark(n.beat, keep.has(mod12(n.midi)));
+  } else if (id === 'blues-scale') {
+    const home = (ctx.opt?.cycle?.spans ?? ctx.spans)[0]?.root ?? 0;
+    for (const n of notes) mark(n.beat, [0, 3, 5, 6, 7, 10].includes((mod12(n.midi) - home + 12) % 12));
+  } else if (RULE_CARDS[id]?.fam === 'note') {
+    let prev: number | null = null;
+    let prevNote: CNote | null = null;
+    for (const n of notes) {
+      const c = studioChord(ctx, n.beat);
+      if (!c) continue;
+      const ch = c.s;
+      const rel = (mod12(n.midi) - ch.root + 12) % 12;
+      const tones = ch.iv.map((x) => x % 12);
+      const T = tonesOf(ch.iv);
+      const basic = [T.root, T.third, T.fifth, T.seventh].filter((x): x is number => x !== undefined);
+      const b = n.beat;
+      const onStrong = Math.abs(b - Math.round(b)) < 0.2 && Math.round(b) % 2 === 0;
+      const changed = c.i !== prev;
+      const linked = !!prevNote && n.beat - (prevNote.beat + prevNote.dur) <= 1;
+      switch (id) {
+        case 'scale':
+          mark(b, studioScale(ch.iv).includes(rel));
+          break;
+        case 'chord-tones':
+          mark(b, tones.includes(rel));
+          break;
+        case 'triad':
+          mark(b, [T.root, T.third, T.fifth].includes(rel));
+          break;
+        case 'guide-tones':
+          mark(b, rel === T.third || rel === (T.seventh ?? T.fifth));
+          break;
+        case 'upper': {
+          const ninth = tones.find((x) => x === 1 || x === 2 || (x === 3 && T.third === 4)) ?? studioScale(ch.iv)[1];
+          mark(b, [T.third, T.fifth, T.seventh, ninth].includes(rel));
+          break;
+        }
+        case 'no-roots':
+          mark(b, rel !== 0);
+          break;
+        case 'pentatonic':
+          mark(b, (T.third === 3 ? [0, 3, 5, 7, 10] : [0, 2, 4, 7, 9]).includes(rel));
+          break;
+        case 'guide-beats':
+          if (onStrong) mark(b, rel === ch.iv[1] % 12 || rel === (ch.iv[3] ?? ch.iv[2]) % 12);
+          break;
+        case 'target-3':
+          if (changed) mark(b, rel === ch.iv[1] % 12);
+          break;
+        case 'target-7':
+          if (changed) mark(b, rel === (T.seventh ?? T.root));
+          break;
+        case 'target-tension':
+          if (changed) mark(b, studioScale(ch.iv).concat(tones.filter((x) => !basic.includes(x))).includes(rel) && !basic.includes(rel));
+          break;
+        case 'enclose':
+          if (onStrong) mark(b, basic.includes(rel) && linked && Math.abs(m(n) - m(prevNote!)) === 1);
+          break;
+        case 'connect':
+          if (changed && linked && prev !== null) mark(b, Math.abs(m(n) - m(prevNote!)) <= 2);
+          break;
+      }
+      prev = c.i;
+      prevNote = n;
+    }
+  } else if (id === 'space' || id === 'one-on') {
+    for (const n of notes) mark(n.beat, id === 'space' ? barIdx(n.beat) % 4 < 2 : barIdx(n.beat) % 2 === 0);
+  } else if (id === 'half-notes') {
+    notes.forEach((n, i) => mark(n.beat, studioOnBeat(n.beat) && (i === notes.length - 1 || n.dur >= 1.6)));
+  } else if (id === 'offbeats') {
+    for (const n of notes) mark(n.beat, !studioOnBeat(n.beat));
+  } else if (id === 'no-one') {
+    for (const n of notes) {
+      const inBar = n.beat - barIdx(n.beat) * ctx.meter;
+      mark(n.beat, !(inBar < 0.15 || inBar > ctx.meter - 0.12));
+    }
+  } else if (id === 'start-and') {
+    for (const p of studioPhrases(notes)) mark(p[0].beat, !studioOnBeat(p[0].beat));
+  } else if (id === 'dotted' || id === 'quarter-triplets') {
+    const unit = id === 'dotted' ? 1.5 : 2 / 3;
+    const tol = id === 'dotted' ? 0.14 : 0.1;
+    for (const n of notes) {
+      const f = n.beat % unit;
+      mark(n.beat, f < tol || f > unit - tol);
+    }
+  } else if (id === 'same-rhythm') {
+    const byBar = new Map<number, Set<number>>();
+    for (const n of notes) {
+      const bi = barIdx(n.beat);
+      const pos = Math.round((n.beat - bi * ctx.meter) * 4) / 4;
+      if (!byBar.has(bi)) byBar.set(bi, new Set());
+      byBar.get(bi)!.add(pos % ctx.meter);
+    }
+    const order = [...byBar.keys()].sort((a, b) => a - b);
+    const ref = order.length ? byBar.get(order[0])! : new Set<number>();
+    for (const bi of order.slice(1)) {
+      const q = byBar.get(bi)!;
+      const inter = [...q].filter((x) => ref.has(x)).length;
+      const uni = new Set([...q, ...ref]).size;
+      mark(bi * ctx.meter, uni > 0 && inter / uni >= 0.6);
+    }
+  } else if (id === 'quarters' || id === 'eighths' || id === 'triplets' || id === 'sixteenths') {
+    const grid = id === 'quarters' ? [0] : id === 'eighths' ? [0, 0.5, 2 / 3] : id === 'triplets' ? [0, 1 / 3, 2 / 3] : [0, 0.25, 0.5, 0.75];
+    const tol = id === 'sixteenths' ? 0.08 : 0.11;
+    for (const n of notes) {
+      const f = frac(n.beat);
+      mark(n.beat, grid.some((g) => Math.abs(f - g) < tol) || f > 1 - tol);
+    }
+    // continuous eighths: also no holes — every beat of the take has two onsets
+    if (id === 'eighths' && notes.length) {
+      const first = Math.floor(notes[0].beat);
+      const last = Math.floor(notes[notes.length - 1].beat);
+      for (let b = first; b <= last; b++) mark(b, notes.filter((x) => Math.floor(x.beat + 0.1) === b).length >= 2);
+    }
+  } else if (id === 'fifth') {
+    let lo = notes.length ? m(notes[0]) : 0;
+    let best = -1;
+    for (const a of notes) {
+      const k = notes.filter((b) => m(b) >= m(a) && m(b) <= m(a) + 7).length;
+      if (k > best) [best, lo] = [k, m(a)];
+    }
+    for (const n of notes) mark(n.beat, m(n) >= lo && m(n) <= lo + 7);
+  } else {
+    const phrasesOf = studioPhrases(notes);
+    if (id === 'short-phrases') {
+      for (const p of phrasesOf) p.forEach((n, i) => mark(n.beat, i < 4));
+    } else if (id === 'peak-once') {
+      const top = Math.max(...notes.map(m));
+      notes.filter((n) => m(n) === top).forEach((n, i) => mark(n.beat, i === 0));
+    } else if (id === 'motif') {
+      const shaped = phrasesOf.filter((p) => p.length >= 3);
+      const sig = (p: CNote[]) => [m(p[1]) - m(p[0]), m(p[2]) - m(p[1])];
+      const ref = shaped[0] ? sig(shaped[0]) : null;
+      for (const p of shaped.slice(1)) {
+        const g = sig(p);
+        mark(p[0].beat, !!ref && Math.abs(g[0] - ref[0]) <= 1 && Math.abs(g[1] - ref[1]) <= 1 && Math.sign(g[0]) === Math.sign(ref[0]));
+      }
+    } else {
+      for (const p of phrasesOf) {
+        const end = p[p.length - 1];
+        if (id === 'long-lines') mark(end.beat, p.length >= 8);
+        else if (id === 'end-chord-tone') mark(end.beat, isChordTone(end));
+        else if (p.length >= 2 && (id === 'rise' || id === 'fall')) mark(end.beat, id === 'rise' ? m(end) > m(p[0]) : m(end) < m(p[0]));
+        else if (p.length >= 3 && id === 'arch') {
+          const top = Math.max(...p.map(m));
+          const at = p.findIndex((n) => m(n) === top);
+          mark(end.beat, at > 0 && at < p.length - 1);
+        }
+      }
+    }
+  }
+  return tally(items);
+}
+const studio = (id: string, fam: CardFam, name: Bi, how: Bi, level: number, diff: number): CardDef => ({ id, fam, name, how, level, diff, pass: 0.8, check: (ctx) => studioCheck(id, ctx) });
+/** The studio's rules (above), in the studio's family order. */
+const STUDIO_CARDS: CardDef[] = [
+  studio('scale', 'note', { en: 'Stay in the scale', he: 'להישאר בסולם' }, { en: 'Only notes of each bar’s scale.', he: 'רק צלילים מהסולם של כל תיבה.' }, 1, 1000),
+  studio('chord-tones', 'note', { en: 'Chord tones only', he: 'רק צלילי אקורד' }, { en: 'Only 1, 3, 5, 7 of the chord you are on — arpeggios.', he: 'רק 1, 3, 5, 7 של האקורד הנוכחי — ארפג׳יו.' }, 2, 1150),
+  studio('guide-beats', 'note', { en: '3rd or 7th on 1 and 3', he: 'טרצה או ספטימה על 1 ו־3' }, { en: 'Free between the beats, but a guide tone (3rd / 7th) on beats 1 and 3.', he: 'חופשי בין הפעמות, אבל צליל מנחה (טרצה / ספטימה) על פעמות 1 ו־3.' }, 5, 1600),
+  studio('target-3', 'note', { en: 'Land on the 3rd', he: 'לנחות על הטרצה' }, { en: 'Start every new chord on its 3rd.', he: 'להתחיל כל אקורד חדש על הטרצה שלו.' }, 2, 1150),
+  studio('two-notes', 'note', { en: 'Two notes only', he: 'רק שני צלילים' }, { en: 'Pick two pitch names. Hear how they change meaning as the chords move under them.', he: 'בחרו שני צלילים. שמעו איך המשמעות שלהם משתנה כשהאקורדים זזים מתחתם.' }, 1, 1000),
+  studio('five-notes', 'note', { en: 'Five notes only', he: 'רק חמישה צלילים' }, { en: 'Five pitch names for the whole chorus — make every one count.', he: 'חמישה צלילים לכל הסבב — שכל אחד מהם ייחשב.' }, 4, 1450),
+  studio('triad', 'note', { en: 'Triad notes only', he: 'רק צלילי המשולש' }, { en: 'Only 1, 3 and 5 of the chord you are on.', he: 'רק 1, 3 ו־5 של האקורד הנוכחי.' }, 1, 1000),
+  studio('guide-tones', 'note', { en: 'Guide tones only', he: 'רק צלילים מנחים' }, { en: 'Only the 3rd and the 7th of each chord — the notes that name it.', he: 'רק הטרצה והספטימה של כל אקורד — הצלילים שנותנים לו את השם.' }, 2, 1150),
+  studio('upper', 'note', { en: 'Upper chord tones: 3 5 7 9', he: 'הקומות העליונות: 3 5 7 9' }, { en: 'Arpeggiate from the 3rd: 3, 5, 7 and 9 — no roots. The modern sound.', he: 'ארפג׳יו מהטרצה: 3, 5, 7 ו־9 — בלי שורש. הסאונד המודרני.' }, 3, 1300),
+  studio('no-roots', 'note', { en: 'No roots', he: 'בלי שורש' }, { en: 'Anything but the root of the chord you are on.', he: 'הכל חוץ מהשורש של האקורד הנוכחי.' }, 2, 1150),
+  studio('pentatonic', 'note', { en: 'Pentatonic of each chord', he: 'פנטטוני לכל אקורד' }, { en: 'Major pentatonic on major and dominant chords, minor pentatonic on minor ones.', he: 'פנטטוני מז׳ורי על אקורדים מז׳וריים ודומיננטים, מינורי על מינוריים.' }, 2, 1150),
+  studio('blues-scale', 'note', { en: 'Blues scale of the key', he: 'סולם בלוז של הבית' }, { en: 'One blues scale over everything (1 ♭3 4 ♭5 5 ♭7 of the first chord’s root).', he: 'סולם בלוז אחד מעל הכל (1 ♭3 4 ♭5 5 ♭7 מהשורש של האקורד הראשון).' }, 1, 1000),
+  studio('target-7', 'note', { en: 'Land on the 7th', he: 'לנחות על הספטימה' }, { en: 'Start every new chord on its 7th.', he: 'להתחיל כל אקורד חדש על הספטימה שלו.' }, 3, 1300),
+  studio('target-tension', 'note', { en: 'Land on a tension', he: 'לנחות על טנשן' }, { en: 'Start every new chord on a color note: 9, 11 or 13 (♭9, ♯11 … on altered chords).', he: 'להתחיל כל אקורד על צליל צבע: 9, 11 או 13 (♭9, ♯11 … באקורדים אלטרד).' }, 4, 1450),
+  studio('enclose', 'note', { en: 'Approach from a half step', he: 'גישה מחצי טון' }, { en: 'Every chord tone on beats 1 and 3 is reached from a half step above or below.', he: 'כל צליל אקורד על פעמות 1 ו־3 מגיע מחצי טון מעליו או מתחתיו.' }, 4, 1450),
+  studio('connect', 'note', { en: 'Connect the chords', he: 'לחבר את האקורדים' }, { en: 'When the chord changes, move by a step at most — no jumps across the bar line.', he: 'כשהאקורד מתחלף, לזוז לכל היותר צעד — בלי קפיצות מעל קו התיבה.' }, 3, 1300),
+  studio('eighths', 'rhythm', { en: 'Continuous eighths', he: 'שמיניות רצופות' }, { en: 'An unbroken line of eighth notes (swung is fine) through the changes.', he: 'קו רצוף של שמיניות (גם בסווינג) לאורך כל המהלך.' }, 1, 1000),
+  studio('triplets', 'rhythm', { en: 'Triplets only', he: 'רק טריולות' }, { en: 'Every note on an eighth-note triplet.', he: 'כל צליל על טריולה של שמיניות.' }, 1, 1000),
+  studio('quarters', 'rhythm', { en: 'Quarter notes only', he: 'רק רבעים' }, { en: 'One note on each beat — choose them well.', he: 'צליל אחד בכל פעמה — בחרו אותם היטב.' }, 1, 1000),
+  studio('sixteenths', 'rhythm', { en: 'Sixteenths', he: 'שש־עשריות' }, { en: 'Runs of sixteenth notes.', he: 'ריצות של שש־עשריות.' }, 5, 1600),
+  studio('space', 'rhythm', { en: 'Two bars on, two off', he: 'שתי תיבות כן, שתיים לא' }, { en: 'Play two bars, rest two bars — question and answer with yourself.', he: 'מנגנים שתי תיבות, שותקים שתיים — שאלה ותשובה עם עצמכם.' }, 2, 1150),
+  studio('half-notes', 'rhythm', { en: 'Long notes only', he: 'רק צלילים ארוכים' }, { en: 'Half notes or longer, on the beat — a melody that breathes.', he: 'חצאים או ארוכים יותר, על הפעמה — מנגינה שנושמת.' }, 1, 1000),
+  studio('offbeats', 'rhythm', { en: 'Off the beat only', he: 'רק בין הפעמות' }, { en: 'Every note starts on an "and" — never on the beat.', he: 'כל צליל מתחיל על ה"וְ" — אף פעם לא על הפעמה.' }, 1, 1000),
+  studio('no-one', 'rhythm', { en: 'Rest on beat 1', he: 'לשתוק על פעמה 1' }, { en: 'Nothing starts on the downbeat of a bar — phrase across the bar line.', he: 'שום צליל לא מתחיל בפעמה הראשונה של התיבה — משפטים שחוצים את קו התיבה.' }, 3, 1300),
+  studio('start-and', 'rhythm', { en: 'Start phrases on an "and"', he: 'להתחיל משפטים על "וְ"' }, { en: 'Every phrase begins off the beat — the bebop way in.', he: 'כל משפט מתחיל בין הפעמות — הכניסה של הביבופ.' }, 3, 1300),
+  studio('dotted', 'rhythm', { en: 'Three over four', he: 'שלוש על ארבע' }, { en: 'Notes every dotted quarter (1½ beats) — a cross-rhythm against the band.', he: 'צליל כל רבע מנוקד (פעמה וחצי) — קצב צולב מול הלהקה.' }, 4, 1450),
+  studio('quarter-triplets', 'rhythm', { en: 'Quarter-note triplets', he: 'טריולות של רבעים' }, { en: 'Three even notes over every two beats — float over the time.', he: 'שלושה צלילים שווים על כל שתי פעמות — לרחף מעל הזמן.' }, 4, 1450),
+  studio('one-on', 'rhythm', { en: 'One bar on, one off', he: 'תיבה כן, תיבה לא' }, { en: 'Play one bar, rest one bar. Short ideas, lots of air.', he: 'מנגנים תיבה, שותקים תיבה. רעיונות קצרים והרבה אוויר.' }, 1, 1000),
+  studio('same-rhythm', 'rhythm', { en: 'One rhythm, every bar', he: 'קצב אחד בכל תיבה' }, { en: 'Choose a one-bar rhythm in your first bar and keep it; only the notes change.', he: 'בחרו קצב של תיבה בתיבה הראשונה והישארו איתו; רק הצלילים משתנים.' }, 3, 1300),
+  studio('fifth', 'shape', { en: 'Within a fifth', he: 'בתוך קווינטה' }, { en: 'Five neighboring notes, one hand position, the whole chorus.', he: 'חמישה צלילים שכנים, תנוחת יד אחת, לאורך כל הסבב.' }, 1, 1000),
+  studio('short-phrases', 'shape', { en: 'Short phrases', he: 'משפטים קצרים' }, { en: 'At most four notes, then a breath.', he: 'לכל היותר ארבעה צלילים, ואז נשימה.' }, 1, 1000),
+  studio('long-lines', 'shape', { en: 'Long lines', he: 'קווים ארוכים' }, { en: 'Every phrase at least eight notes without stopping.', he: 'כל משפט לפחות שמונה צלילים בלי לעצור.' }, 4, 1450),
+  studio('rise', 'shape', { en: 'Every phrase climbs', he: 'כל משפט עולה' }, { en: 'Each phrase ends higher than it started.', he: 'כל משפט נגמר גבוה יותר משהתחיל.' }, 2, 1150),
+  studio('fall', 'shape', { en: 'Every phrase falls', he: 'כל משפט יורד' }, { en: 'Each phrase ends lower than it started — the way most jazz lines resolve.', he: 'כל משפט נגמר נמוך יותר משהתחיל — כמו שרוב קווי הג׳אז נפתרים.' }, 2, 1150),
+  studio('arch', 'shape', { en: 'Arch phrases', he: 'משפטים בצורת קשת' }, { en: 'Each phrase rises to a peak in the middle and comes down.', he: 'כל משפט עולה לשיא באמצע ויורד.' }, 2, 1150),
+  studio('motif', 'shape', { en: 'Develop one motif', he: 'לפתח מוטיב אחד' }, { en: 'Every phrase starts with the shape of your first one (the same first two moves, any pitch).', he: 'כל משפט מתחיל בצורה של הראשון (אותם שני מעברים ראשונים, מכל גובה).' }, 3, 1300),
+  studio('end-chord-tone', 'shape', { en: 'End on a chord tone', he: 'לסיים על צליל אקורד' }, { en: 'Every phrase ends on a note of the chord under it.', he: 'כל משפט מסתיים על צליל של האקורד שמתחתיו.' }, 2, 1150),
+  studio('peak-once', 'shape', { en: 'One high point', he: 'שיא אחד' }, { en: 'Save the highest note for one moment in the chorus — play it once.', he: 'לשמור את הצליל הגבוה ביותר לרגע אחד בסבב — לנגן אותו פעם אחת.' }, 3, 1300),
+];
+CARDS.push(...STUDIO_CARDS);
+/** The studio's older rules now cards (the ladder charts' rules among them). */
+export const STUDIO_CARD_IDS: string[] = STUDIO_CARDS.map((c) => c.id);
+
 /** The style cards' ids (SPEC-STYLE-FOCUS §4). */
 export const STYLE_CARD_IDS: string[] = STYLE_CARDS.map((c) => c.id);
 
@@ -1953,6 +2217,60 @@ export function notesOfSeconds(played: { start: number; end: number; midi: numbe
 }
 export function ctxOfSeconds(played: { start: number; end: number; midi: number; vel?: number }[], bpm: number, spans: CSpan[], meter = 4, opt?: CardOpt): CardCtx {
   return { notes: notesOfSeconds(played, bpm), spans, meter, bpm, opt };
+}
+
+// ───────────────────────────── a take against rules (the ladder charts' rules, checked by cards) ─────────────────────────────
+
+/** A played note in seconds from the chart's first beat (MIDI velocity when known). */
+export interface PlayedNote {
+  start: number;
+  end: number;
+  midi: number;
+  vel?: number;
+}
+export interface RuleCheck {
+  rule: string;
+  ok: number;
+  total: number;
+}
+export interface RulesReport {
+  notes: number;
+  checks: RuleCheck[];
+  /** Per bar (of the performance): notes and rule breaks. */
+  bars: { notes: number; breaks: number }[];
+  /** 0..1: the mean compliance of the active rules (0 with fewer than 4 notes). */
+  score: number;
+}
+/**
+ * A take against rule cards over a chart repeated through the take (the improvisation ladder charts' rules, the block
+ * take's check): notes longer than 40 ms, the chart's chorus repeated (`cycle`), per bar the breaks. Unknown ids are skipped.
+ */
+export function checkRules(played: PlayedNote[], chart: ParsedChart, meter: number, bpm: number, rules: readonly (string | null | undefined)[], totalBars?: number, opt?: CardOpt): RulesReport {
+  const beatS = 60 / bpm;
+  const notes = played.filter((n) => n.end - n.start > 0.04).sort((a, b) => a.start - b.start);
+  const nBars = totalBars ?? Math.max(1, Math.ceil((notes.length ? notes[notes.length - 1].end : 0) / beatS / meter));
+  const bars = Array.from({ length: nBars }, () => ({ notes: 0, breaks: 0 }));
+  const barOfBeat = (b: number) => Math.max(0, Math.min(nBars - 1, Math.floor(b / meter + 1e-6)));
+  for (const n of notes) bars[barOfBeat(n.start / beatS)].notes++;
+  const cycle = {
+    spans: chart.chords.map((c, i) => {
+      const at = c.bar * meter + c.at;
+      const nx = chart.chords[i + 1];
+      return { at, beats: (nx ? nx.bar * meter + nx.at : chart.bars * meter) - at, root: c.root, iv: c.iv };
+    }),
+    beats: chart.bars * meter,
+  };
+  const ctx: CardCtx = { notes: notesOfSeconds(notes, bpm), spans: spansOfChart(chart, meter, nBars), meter, bpm, opt: { ...opt, cycle } };
+  const checks: RuleCheck[] = [];
+  for (const rule of rules) {
+    if (!rule || !RULE_CARDS[rule]) continue;
+    const r = RULE_CARDS[rule].check(ctx);
+    checks.push({ rule, ok: r.ok, total: r.total });
+    for (const b of r.miss ?? []) bars[barOfBeat(b)].breaks++;
+  }
+  const active = checks.filter((c) => c.total > 0);
+  const score = notes.length < 4 || !active.length ? 0 : Math.round((active.reduce((a, c) => a + c.ok / c.total, 0) / active.length) * 1000) / 1000;
+  return { notes: notes.length, checks, bars, score };
 }
 
 /** The licks a lick card counts: the player's pool, else the listed library licks, else the whole library. Approach
