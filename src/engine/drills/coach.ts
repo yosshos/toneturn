@@ -1628,6 +1628,13 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     const level = levelOf(fam, c.steps[spot.step]);
     const stillLearning = clean && take.stage !== null;
     if (clean && !stillLearning) {
+      // (as a missed revisit below: the rotation's slot never saw this take — clean, that is where the item stands now, and a
+      // clean take at its target counts as any other; it came back at the tempo of the misses before the revisit)
+      if (c.spiral && (c.spiral.axis === 'key' || c.step === spot.step)) {
+        const id = c.spiral.axis === 'key' ? String(spot.step) : String(spot.key);
+        const x = c.spiral.slots.find((y) => y.id === id);
+        if (x && !x.done && (x.spec === undefined || x.spec === spot.spec)) c.spiral = spiralNote(spiralChallenge(c.spiral, id, take.bpm, notesPerBeat(take.drill), spot.spec), id, slotNoteOf(level, take, m, Infinity, false));
+      }
       if (spot.spec + 1 < level.specs.length) {
         c.side = { ...spot, spec: spot.spec + 1 };
         return next(praise);
