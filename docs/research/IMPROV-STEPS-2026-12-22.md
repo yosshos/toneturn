@@ -1,60 +1,510 @@
-# Learning to improvise, step by step (piano): research and spec, 2026-12-22
+# Learning to improvise, Levels 0 to 8 (piano): research and spec, version 2, 2026-12-22
 
-Doc status: draft for the owner. Research and spec only: no app code changed, nothing built, no test or simulation run (he was practising on the laptop). Code read on `redesign-v2` at `017ab4a10`.
+Doc status: draft for the owner, v2 (replaces v1 of the same day). Research and spec only: no app code changed, nothing built, no test or simulation run. Code read on `redesign-v2`.
+
+**Why v2.** The owner rejected v1: it covered Levels 0 to 3 in depth and only listed the rest, and it left the rules he had specified as an unordered rotation. v2 starts from his model: **axes, rules on each axis, a combination that changes every round, and more rules together as the level rises.**
 
 ## תקציר בעברית
 
-- **הזיכרון שלך נכון, חלקית.** נעשה מחקר (13 ו־14 בדצמבר), ונכתב סולם של שלבים וגם רשימת כללים לפי רמה. מה שלא נקבע: באיזה סדר לומדים את הכללים בתוך כל רמה, איך הקצב נבנה, ומתי נכנסת יד שמאל.
-- **מה קורה היום:** מתחיל פוגש קודם צורה שלמה (דרון, שתי תיבות מנגנים ושתיים נחים), בלי מטלה ברורה ועם יד שמאל כתובה. הכללים הקלים נפתחים רק מרמה <bdi>1</bdi>, ורק אחרי שהשלב כבר נוגן נקי.
-- **מה אומרים המקורות:** צליל אחד, אחריו שניים, אחריו שלושה. חצאים ורבעים לפני שמיניות. צלילי אקורד לפני סולם מלא. דבר חדש אחד בכל פעם.
-- **ההצעה:** <bdi>7</bdi> או <bdi>8</bdi> צעדים בכל אחת מהרמות <bdi>0</bdi> עד <bdi>3</bdi>. מתחילים ביד ימין לבד: צליל אחד בזמן חופשי, אחר כך אותו צליל עם מטרונום. יד שמאל נכנסת בסוף רמה <bdi>0</bdi>, וגם אז רק מחזיקה צליל ארוך.
-- **מי שכבר יודע** מדלג: שני צעדים נקיים בניסיון הראשון מקפיצים אותו לסוף הרמה.
-- **מה לא משתנה:** כללי המעבר מרמה לרמה וההתקדמות ששמורה לך.
-- **ממך:** <bdi>5</bdi> שאלות בסוף המסמך, לכל אחת יש המלצה.
+- **המודל שלך הוא השלד.** כל הכללים שקיימים מסודרים כאן בטבלה אחת: ציר מול רמה, מ־<bdi>0</bdi> עד <bdi>8</bdi>. כל כלל נמצא במקום אחד בלבד.
+- **בכל רמה אותו מהלך:** לומדים כל כלל לבד על צורה מוכרת, ואז משלבים כללים. השילוב מתחלף בכל סבב ולא חוזר פעמיים ברצף.
+- **כמה כללים יחד:** אחד ברמות <bdi>0</bdi> עד <bdi>2</bdi>, שניים ברמות <bdi>3</bdi> עד <bdi>5</bdi>, שלושה ברמות <bdi>6</bdi> עד <bdi>8</bdi>. זה מה שאישרת ב־14 בדצמבר.
+- **למה לא פגשת את זה הערב:** ברמה <bdi>0</bdi> אין אף כלל. מתוך <bdi>112</bdi> שורות כללים, <bdi>68</bdi> לא מוגרלות אף פעם. והשאר מופיעים רק אחרי טייק נקי, כתוספת שלא נספרת.
+- **לא הייתה נסיגה בכללים עצמם:** הם כתובים בקוד ורובם נמדדים. מה שחסר הוא סדר לימוד, ומקום במסך שבו רואים אותם.
+- **חדש באמת:** <bdi>12</bdi> פריטים, למשל מעבר בין שמיניות לטריולות באמצע משפט. כל השאר הוא סדר וחשיפה.
 
 ## 0. Summary
 
-1. His memory was right about the research and half right about the spec. Stages, rule levels and an in-level order of stages are specified. An order for the easy rules, a rhythm progression and a right-hand-first start are not (§1).
-2. The published orders agree on four things: few notes before many, simple note values before short ones, chord tones before full scales, one restriction at a time (§2).
-3. They do **not** agree on the left hand. RSL and ABRSM let a beginner improvise with one hand; Trinity and Siskind use both from the start. "Right hand first" is a choice with support, not a consensus.
-4. The path is a table of ordered steps in front of the existing stages: 7 at L0, 7 at L1, 8 at L2, 7 at L3, then coarser (§3). Each step adds one new thing.
-5. Level passes stay on the plain stages under the frozen rules. Steps decide only what is offered next.
-6. Five changes need his approval (§4.3). Estimated build: 32 to 45 agent-hours (§6.3).
+1. **The rules exist.** There are 137 rule cards. 133 suit the piano, and each one sits in exactly one cell of the matrix (§2).
+2. **Nobody teaches them.** They have an opening level but no order, and most never reach the player (§5).
+3. **Every level has the same shape** (§3): rules one at a time, then combinations, then the level's existing stages at tempo.
+4. **Levels 4 to 8 now have the same depth as 0 to 3**: eight ordered steps each, the rules that follow, sample combinations and what opens the next level.
+5. **What is new is small:** 12 items (§6). The rest is order, default and visibility.
+6. **Level passes do not change.** The frozen pass rules stay on the plain stages.
 
-**Marks.** **[V]** = I read the page or PDF for this document, or a named repo doc did. **[V-r]** = read through the page-reading tool, so the wording reached me second-hand. **[A]** = an owner decision. **[I]** = my own inference or choice. **[U]** = not verified, and never the basis of a step.
+**Marks.** **[V]** = I read the page or PDF, or a named repo doc did. **[V-r]** = read through the page-reading tool. **[A]** = owner decision. **[I]** = my own choice, with no published source. **[U]** = not verified, and never the basis of a step.
 
-## 1. Specified, built, met, missing
+## 1. The model
 
-### 1.1 The comparison
+1. **Axis.** One thing that can vary: rhythm, notes, targets, line shape, texture, scale, duties, space, register, touch and time, form, left hand.
+2. **Rule.** One value on an axis: "thirds only", "skip up, step down", "a half step below a chord tone every 8 bars".
+3. **Take.** A form, a key, a tempo and a **set of rules**.
+4. **First alone.** A new rule is met alone, on a form the player already knows, at the start tempo.
+5. **Then together.** A rule kept in two sessions may join a combination. A combination holds at most one rule that is not yet kept twice (`SPEC-VARIATION-LOAD` §4.3, §5.4).
+6. **How many together** [A, 2026-12-14]:
 
-| Topic | Specified | In the code | What a learner meets | Gap |
+| Level | Rules together | Example |
+|---|---|---|
+| 0 to 2 | 1 | variety comes from rule, form, key and tempo |
+| 3 to 5 | 2 | 3rd on beat 1 + dense and sparse bars |
+| 6 to 8 | 3 | guide-tone endings + dense and sparse + a new register each phrase |
+
+   **How to count [I].** A limit on the notes ("three notes only") and a limit on simple note values or rests ("quarters only", "one bar on, one off") count together as **one** rule. They take choices away and add no demand. Steps 0.2 to 0.4 rely on this.
+7. **Never the same set twice in a row.** The picker prefers what this player used least and what goes worst. That selector is built (`variation.ts` `pickConstraints`).
+8. **Tempo.** One engine, no ceiling: past the band it keeps climbing (`ladder.ts` `noCeiling`, built). A combination starts slower than its base and climbs towards the base's own clean tempo.
+9. **Miss.** Tempo drops first; then one rule comes off; then it comes back (`SPEC-VARIATION-STEPS` §2).
+
+## 2. A. The matrix: axis by level
+
+**How to read it.** Each id appears once, at the level where the rule is **taught**. From then on it stays available at every higher level. **Bold** = new, does not exist yet. A dash = nothing new on that axis; earlier rules keep combining. † = a studio twin of the rule beside it: same idea, one of the two should go.
+
+### 2.1 Notes and rhythm
+
+| L | Rhythm and subdivision | Which notes | Targets |
+|---|---|---|---|
+| 0 | `one-note` `half-notes` `quarters`; **free time first** | `two-notes` `pool-three` `inside` `scale`† | `target-ct` |
+| 1 | **quarters + eighths, both used** | `five-notes` `triad` `pool-ct` | `end-chord-tone` |
+| 2 | `triplets`; **+ triplets, each used** | `chord-tones`† `no-roots` `pool-37` `guide-tones`† | `target-3` `target-3`† |
+| 3 | `eighths` `same-rhythm` | `upper` | `guide-target` `target-7` `connect` `end-guide` |
+| 4 | `offbeats`; **triplet fill** | – | – |
+| 5 | **switch eighths and triplets inside a phrase** | – | `guide-beats` |
+| 6 | `displace` | – | `target-tension` |
+| 7 | `quarter-triplets` `dotted` `double-bar` | `tensions` | `flat9` |
+| 8 | `sixteenths`; **groups of 3 over 4** | – | – |
+
+### 2.2 Line, texture and scale
+
+| L | Line shape | Texture and dyads | Scale and rotation |
+|---|---|---|---|
+| 0 | – | – | one scale |
+| 1 | `steps` `no-repeats` | – | a different mode each take |
+| 2 | `thirds` `skip-step` `skip-step-rev` `small` `fall` `rise` | – | `blues-scale` `pentatonic` |
+| 3 | `fourths` `recover` `arch` `peak-once` | `arpeggio` | dorian and Lydian vamps |
+| 4 | `leaps` `sixths` `zigzag` `seq-chords` `fall-chord` | `dyad-3rds` `block-triads` `hands-8ve` | `bebop-scale` `colour`; rotation: a scale a chorus |
+| 5 | `chromatic` `chrom-up` | `dyad-6ths` `inversions` `hands-6th` `hands-10th` | `alt-all`; rotation: altered and more, a scale a chorus |
+| 6 | – | `block-7ths` `dyad-4ths` `dyad-mixed` | `pent-5th-up`; rotation: every 4 bars |
+| 7 | `wide` | **dyads moving by a set skip** | `triad-pair` `pent-super`; rotation: every 2 bars |
+| 8 | – | **melody in block chords** | `tritone-sub`; rotation: every chord |
+| 8+ | – | – | `side-slip` |
+
+### 2.3 Devices, space and sound
+
+| L | Duties and vocabulary | Space and phrase | Register | Touch and time feel |
 |---|---|---|---|---|
-| Ladder of forms, L0 to L8 | `SPEC-PRACTICE-BY-SUBAREA.md` §5.3 | `stageLadder.ts` `STAGES`, 63 stages | All of them | None. This part is solid |
-| Order inside a level | `piano-depth/D-comping-solo-improv.md` D4.3: given stages in order, then quick study, then unseen; §1.2: the next step waits for one clean take | Not found. The test D4.10 names for it (`linesInLevel.sim.test.ts`) does not exist | A long list, most of it above the level (`audit-piano/QUEUE.md`, "entrance overloads a beginner") | Specified; I found no build of it |
-| The easy rules | `SPEC-VARIATION-STEPS.md` §9; D4.3 constraint table | `variationAxes.ts` `CONSTRAINTS`, each with a `from` level | See the next row | Every row opens at L1 or later, so L0 has none |
-| When the rules appear | `SPEC-IMPROV-FOLD.md` §3.2: rotating, least practised first | `variation.ts` `varyEligible` needs `acquired`; below L3 the first visit is always plain | The plain stage first, the easier version only later | The simplification comes **after** the thing it should prepare |
-| A teaching order for the rules | D4.3 calls a later row "a harder ask, not a gate" | None | A rotating draw | **Never specified** |
-| Rhythm progression | Named as a TODO (`REVIEW-IMPROV-LADDER` B11g; D4.8 says it "is not specified") | `quarters`, `eighths`, `triplets` exist, flagged `challenge`, so the rotation never draws them | Nothing | **Never specified** |
-| Left hand | "Both hands at every stage" (PBS §5.3, W7); root only when nothing is learned (`SPEC-LH-COMP-AXIS.md` Q1) | `lhRung.ts` `lhRungFor` returns V0, the root | Written left-hand notes in the very first exercise | Specified, and part of what confused him |
-| Left hand and the verdict | A weak left hand never fails the right (LH-COMP Q2) | `analyze.ts` `rhOnlyVerdict` | He read the task as both hands | The rule is right; the task is unclear |
-| Free time | `rubato-then-tempo` [A], with an exception for band drills | `rubato.ts` `hasRubato`: false with drums, and false when the drill has no written notes | – | A right-hand-only drone would lose its free stage by accident |
-| Tempo | Bands per stage, no ceiling | `src/engine/tempo/`, one engine | As specified | Not tied to rules or steps |
+| 0 | – | `space` `one-on` | – | – |
+| 1 | – | `space-rest` `short-phrases` | `fifth` | – |
+| 2 | `duty-chrom` `orn-blue` `todays-lick`; N = 8 bars | `density` `space-call` `repeat-vary` | `reg-top` `reg-low` | `dyn-p` `dyn-f` |
+| 3 | – | `start-two` `start-and` `bars-2` `motif` `active` | `reg-switch` `reg-octave` `lh-line` | `dyn-cresc`; swing measured |
+| 4 | `approach` `enclose` `use-lick` | `no-one` `sparse` `long-lines` | `reg-wide` | `dyn-accent-off` `ghost` `tf-behind` `tf-ahead` `tf-centre` |
+| 5 | `harris` `duty-enc` `enc-ab` `enc-ba` `duty-lick` | `samba-phrase` `clave-two-side` `clave-stroke` `clave-even`; `density` in blocks of 2 | **climb across the chorus** | – |
+| 6 | `enc-step` `enc-bebop` `lick-new-key` `quote-head`; N = 4; **Harris thirds** | `motif-dev` `clave-ponche`; `density` with unbroken eighths | – | – |
+| 7 | `enc-delayed` `pivot` `lick-varied`; N = 2; **3 up to ♭9** | **phrases of 3 and 5 bars** | – | – |
+| 8 | `lick-three`; N = every chord | – | – | accents carry the groups of 3 |
 
-### 1.2 Was his memory right?
+### 2.4 Form and left hand
 
-**Yes about the research, partly about the spec.**
-- The research existed: the 2026-12-13 review, the final audit of the same day, the exercise-gap study of 2026-11-29.
-- The spec has levels, stages, rules with opening levels, tempo bands and an order of stages.
-- It does not have what he described tonight: free time, then quarters and eighths, then triplets, then 3rds and 7ths, in a set order.
-- The 2026-12-13 review said openly that the contents of Crook, Ligon and Bergonzi were unverified.
+These two axes are stages and voicings, not rules.
 
-### 1.3 Why stage 0a felt like a jump
+| L | Form and harmony (existing stages) | Left hand |
+|---|---|---|
+| 0 | drone 0a; calls 0b; I–V 0c; unseen 0u | none, then **an open 5th held** at the end of the level |
+| 1 | one-chord mode vamp 1a; quick study 1b; calls 1c; I–V ×2 1d; unseen 1u | root, whole notes |
+| 2 | basic blues 2a; I–IV–V 2b; two-bar motif 2c; 2q; 2u | root; root and 7th |
+| 3 | blues ×2 3a; I–vi–ii–V 3b; 16-bar vamp 3c; ii–V–I 3d; 3q; 3u | shells, `lh-shells` |
+| 4 | jazz blues 4a; minor i–iv–V 4b; ii–V–I ×2 4c; swing, rock, Latin 4d; modal tune 4e; 4q; 4u | rootless A/B |
+| 5 | minor ii–V–i 5a; rhythm A, two chords a bar 5b; Latin 5c; 3/4 5d; Harris intro 5e; 5q; 5u | shells with the 3rd on top; Charleston |
+| 6 | a standard 6a; bebop blues 6b; one-bar motif 6d; comp and solo 6e; ballad 6f; whole AABA 6g; 6u | bass in 2; anticipations |
+| 7 | key changes 7b; minor standard 7c; whole rhythm changes 7a; Harris in context 7d; superimposition 7e; comp and solo 7f; 7u | walking bass |
+| 8 | tritone blues 8e; modal 8b; double-time ballad 8c; bebop at tempo 8a; 5/4 8d; distant keys 8f; 8u | mixed by chorus; 4ths on 8b |
 
-It asks for five things at once: a free choice of notes, a free choice of rhythm, a two-bar rest pattern, a pulse, and a written left hand. Tonight's log adds that nothing on screen told him to improvise with the right hand (`QUEUE.md`, "exercise screen unclear"). The missing click is already fixed in code, unreleased.
+The left-hand column is the approved ladder (`SPEC-LH-COMP-AXIS`). It follows the learner's **own** Solo piano level, so these rows are typical, not forced. The right hand plays alone wherever the step tables say R (§5.2, change 5).
 
-## 2. The new research
+### 2.5 His named rules, one by one
 
-### 2.1 What each source orders
+| He named | Where | State |
+|---|---|---|
+| Dense bars against sparse bars | L2 `density`; blocks of 2 bars at L5; unbroken eighths in the dense bars at L6 | exists |
+| Right hand all in dyads at a set interval | L4 `dyad-3rds`, L5 `dyad-6ths`, L6 `dyad-4ths`, `dyad-mixed` | exists |
+| Set interval skips | L2 `thirds`, L3 `fourths`, L4 `sixths`; **dyads that move by a set skip** at L7 | lines exist, dyads new |
+| Skip up and step down, or the reverse | L2 `skip-step`, `skip-step-rev` | exists |
+| Only block chords | L4 `block-triads`, L6 `block-7ths` | exists |
+| Only inversions | L5 `inversions` | exists |
+| Only arpeggios | L3 `arpeggio` | exists |
+| Rotating scale over the dominant | one scale a chorus at L4 (`colour`), altered at L5 (`alt-all`), every 4 bars at L6, every 2 at L7, every chord at L8 | exists |
+| A chromatic note under a chord tone every N bars | L2 `duty-chrom`: every 8 bars; 4 at L6; 2 at L7; every chord at L8 | exists |
+| An enclosure | L5 `duty-enc`, with the same N | exists |
+| A specific lick | L2 `todays-lick`; L5 `duty-lick` every 8 bars, falling the same way | exists |
+| Eighths against triplets | **mix of note values** at L1 (quarters, eighths) and L2 (triplets) | measure is new |
+| Triplet fills | L4 **triplet fill** | new |
+| Switching mid-phrase | L5 **switch inside a phrase** | new |
+| Later quarter-note triplets, double time | L7 `quarter-triplets`, `double-bar`; L8 `sixteenths` | exists, not drawn |
+| My proposals he received: phrase starts and lengths, register, accents, same rhythm with new notes, 3 over 4 | L3 `start-two`, `start-and`, `same-rhythm`, `reg-switch`; L4 `dyn-accent-off`; L5 **climb across the chorus**; L7 `dotted`, **3- and 5-bar phrases**; L8 **groups of 3 over 4** | mostly exist |
+| The left hand improvises; both hands at an octave, 6th or 10th | L3 `lh-line`; L4 `hands-8ve`; L5 `hands-6th`, `hands-10th` | exists |
+| Crushed blue third | L2 `orn-blue` | exists |
+
+### 2.6 Rules whose level moves
+
+The code gives most rules an opening level. I keep it unless there is a reason. These 44 move:
+
+| Reason | Rules: from → to |
+|---|---|
+| Level 0 needs its first rules (Berklee, Trinity Initial) | `half-notes` 1→0, `one-note` 1→0, `one-on` 1→0, `pool-three` 1→0, `quarters` 1→0, `scale` 1→0, `space` 2→0, `two-notes` 1→0 |
+| Earlier, because a stage at that level already asks for it, or the forms allow it | `end-chord-tone` 2→1, `five-notes` 4→1, `repeat-vary` 3→2, `space-call` 3→2, `lh-shells` 4→3 |
+| Later, because it needs a skill or a form taught first [I] | `blues-scale` 1→2, `triplets` 1→2, `arch` 2→3, `eighths` 1→3, `end-guide` 2→3, `start-two` 2→3, `bebop-scale` 3→4, `fall-chord` 2→4, `leaps` 2→4, `no-one` 3→4, `offbeats` 1→4, `chrom-up` 3→5, `chromatic` 3→5, `clave-even` 3→5, `clave-stroke` 3→5, `clave-two-side` 3→5, `samba-phrase` 3→5, `clave-ponche` 4→6, `displace` 4→6, `motif-dev` 4→6, `pent-5th-up` 3→6, `target-tension` 4→6, `dotted` 4→7, `double-bar` 5→7, `flat9` 3→7, `quarter-triplets` 4→7, `tensions` 4→7, `wide` 4→7, `sixteenths` 5→8, `tritone-sub` 5→8, `side-slip` 5→8+ |
+
+**Conflict to settle:** `piano-depth/D` D4.1 puts tensions-only, displacement and outside playing Beyond Level 8, while the code opens them at L4 to L5. I place tensions at L7, displacement at L6 and outside playing beyond L8 [I].
+
+### 2.7 Not for the piano
+
+`imply-roots` (bass), `one-string`, `double-stops`, `octaves` (guitar). The piano has its own octave and dyad rules.
+
+### 2.8 Missing cells: the 12 new items
+
+| # | Item | Axis · level | Basis |
+|---|---|---|---|
+| N1 | Free-time first take on the drone | rhythm · 0 | [A] rubato rule |
+| N2 | Left hand holds an open 5th | left hand · 0 | Siskind [V-r], [V] in repo |
+| N3 | Mix of note values: each asked value really used | rhythm · 1 and 2 | Trinity order [V]; [A] |
+| N4 | Triplet fill: one bar in four | rhythm · 4 | [A]; level [I] |
+| N5 | Switch between eighths and triplets inside a phrase | rhythm · 5 | [A] |
+| N6 | The line climbs across the chorus | register · 5 | [A]; level [I] |
+| N7 | Harris thirds: skip a step of the 6th-diminished scale | duties · 6 | owner-verified [A] |
+| N8 | 3 up to ♭9 over V | duties · 7 | owner-verified [A] |
+| N9 | Dyads that move by a set skip | texture · 7 | [A]; level [I] |
+| N10 | Phrases of 3 and 5 bars | space · 7 | sent to the owner; level [I] |
+| N11 | Groups of three over 4/4, by accent | rhythm · 8 | [A] "top levels"; needs velocity |
+| N12 | Melody in block chords (locked hands) | texture · 8 | Levine's topic order [V] in repo; may belong in Solo piano: ask at design |
+
+**Held, not placed:** four-note cell permutations (Bergonzi) and a bebop grace note. No verified source.
+
+## 3. B. The path through every level
+
+**Each level runs in three stages.**
+- **Stage 1, the path:** the ordered steps in the table. One new thing each. Right hand alone unless the row says otherwise.
+- **Stage 2, the other rules:** the rest of the level's rules, one at a time, in the order given, on forms already cleared. They may overlap with stage 3.
+- **Stage 3, combinations:** the level's number of rules together, a different set every round, while the plain stages climb to their target.
+
+**Opening the next step:** one clean take at the start tempo with the rule kept. Two steps clean at first try jump to the level's last step. Later steps are folded, never locked.
+**Opening the next level:** unchanged. The plain stages at target tempo, in the level's keys, in separate sessions, then the round.
+
+In the tables, ♩ is the start and the stage's existing target. Tempo goes on past the target.
+
+### 3.1 Level 0: say something with very little
+
+| Step | Task | Notes | Rhythm | Form | Hands | ♩ start → target | Rule and pass | New | Source |
+|---|---|---|---|---|---|---|---|---|---|
+| **0.1** | One note, your own time | 1, the tonic | free, long and short | held drone, no click | R | none | One pitch in ≥ 90 % of ≥ 8 notes, two clearly different lengths **(guess)** | the act itself | Berklee "Playing the Tonic"; free time [A] |
+| **0.2** | The same note with the click | 1 | halves, quarters | drone, pattern | R | 60 → 72 | One note; both values used; pattern kept (≥ 85 % of bars) | pulse | Trinity Initial; RSL Debut ♩60 |
+| **0.3** | Two notes | tonic + the step above | same | same | R | 60 → 72 | At most two notes | 2nd note | Berklee L2 |
+| **0.4** | Three notes | 1 2 3 of the key | same | same | R | 60 → 72 | At most three notes | 3rd note | Berklee L2; ABRSM G1 echo (a 3rd) |
+| **0.5** | Answer a phrase | the same three | same | four 2-bar calls (0b) | R | 60 → 80 | 3 of 4 answers, in time, not an echo | listening | ABRSM G1; Berklee L2 |
+| **0.6** | The chord changes | the same three | same | I–V–V–I (0c) | R | 60 → 80 | A chord tone at each change (≥ 80 %) | 2nd chord | Trinity Initial |
+| **0.7** | The left hand joins | the same three | same | back to the drone | L holds an open 5th, R plays | 60 → 72 | As 0.4; left hand measured apart | left hand | Siskind; Trinity both hands |
+| **Check** | Unseen I–V (0u) | free | free | 4 bars | R, L optional | 60 → 72 | As today | – | Trinity Initial |
+
+Step 0.6 works because C, D and E already contain a chord tone of both C (C, E) and G (D).
+
+**On the path:** `one-note` `two-notes` `pool-three` `target-ct` `inside`.
+**Then, one at a time:** `half-notes` → `quarters` → `one-on` → `space`.
+**Rounds:** none together yet. A round changes the rule, the note, the key or the form: one note in F · three notes, one bar on and one off · halves only on I–V.
+**Then Level 1, when the player can:** keep a pulse, rest on purpose, answer, and hear one chord change.
+
+### 3.2 Level 1: eighths, five notes, chord tones
+
+| Step | Task | Notes | Rhythm | Form | Hands | ♩ | Rule and pass | New | Source |
+|---|---|---|---|---|---|---|---|---|---|
+| **1.1** | One note, now with eighths | 1 | quarters + eighths | one-chord vamp (1a) | R | 70 → 96 | One note; both values used | eighths | Trinity G1; RSL G1 ♩70 |
+| **1.2** | Five notes in one hand position | first 5 of the scale | same | 1a, straight | R | 70 → 96 | Within a fifth | 5 notes | Aebersold "first five"; ABRSM G1 five-note scale |
+| **1.3** | The same, swung | same | swung eighths | 1a, swing | R | 70 → 96 | Within a fifth; swing kept | swing | ABRSM "straight 8s or swing" |
+| **1.4** | Two bars given, two yours | range a 4th | straight again | quick study (1b) | R | 70 → 90 | Given bars right, no pause, ends on a chord tone | carrying on | ABRSM G1 |
+| **1.5** | Call and response over I–V | five notes | same | 1c | R | 70 → 96 | 3 of 4 answers | calls over changes | ABRSM G1 |
+| **1.6** | Chord tones only | 1 3 5 of each chord | same | I–V, 8 bars (1d) | R | 70 → 96 | ≥ 85 % chord tones | chord-tone pool | Berklee, chord tones first |
+| **1.7** | Left hand: one root a chord | as 1.6 | L whole notes | 1d | both | 70 → 96 | As 1.6; left hand measured apart | moving left hand | Trinity both hands; the LH ladder as built (V0) |
+| **Check** | Unseen I–V ×2 (1u) | free | free | 8 bars | R, L optional | 70 → 90 | As today | – | Trinity G1 |
+
+**On the path:** `fifth` `end-chord-tone` `triad` `pool-ct`.
+**Then, one at a time:** `steps` → `no-repeats` → `short-phrases` → `space-rest` → `five-notes`.
+**Rounds:** one rule at a time, on changing forms: steps only on the G mixolydian vamp · a bar of rest on I–V · chord tones in F, then in G.
+**Then Level 2, when the player can:** mix quarters and eighths, straight and swung, and hit chord tones on I–V.
+
+### 3.3 Level 2: the blues, 3rds and 7ths
+
+| Step | Task | Notes | Rhythm | Form | Hands | ♩ | Rule and pass | New | Source |
+|---|---|---|---|---|---|---|---|---|---|
+| **2.1** | One note a phrase, through 12 bars | 1, may change between phrases | quarters + swung eighths | basic blues (2a) | R | 80 → 112 | One note a phrase | 12-bar form | Aebersold p. 33 (feel the roots first on a blues) |
+| **2.2** | Add triplets | same | + triplets | 2a | R | 80 → 112 | One note a phrase; each value used | triplets | Siskind's swing triplet; placement [I] |
+| **2.3** | Blues scale | minor pentatonic, then the blue note | same | 2a | R | 80 → 112 | Blues scale of the key | new scale | Berklee L4 and L5; ABRSM G2 (repo) |
+| **2.4** | Land on the 3rd | 3rd on beat 1, then free | quarters + eighths | I–IV–V (2b) | R | 80 → 112 | The 3rd on beat 1 in ≥ 80 % of changes | a target | Andersen; Trinity G2 chords |
+| **2.5** | 3rds and 7ths only | 3 and 7 | halves + quarters, then freer | 2a | R | 80 → 112 | ≥ 85 % 3rds or 7ths | the 7th | Andersen pp. 3 to 8 |
+| **2.6** | Left hand under the blues | as 2.5 | L whole notes | 2a | both | 80 → 112 | As 2.5; left hand measured apart | left hand on a blues | Andersen (comping and line belong together) |
+| **2.7** | Ask and answer yourself | blues scale | your rhythm, repeated | 2a, plain stage | R, L optional | 80 → 112 | As stage 2a today | your own call | Berklee L4 rhythmic motifs |
+| **2.8** | Develop a motif | the motif's notes | + dotted | 2c | R, L optional | 80 → 100 | As stage 2c today | development | Trinity G2 |
+| **Check** | Quick study, unseen I–IV–V (2q, 2u) | range a 5th; free | free | 2 + 2; 8 bars | R; L optional | 80 → 100 | As today | – | ABRSM G2; Trinity G2 |
+
+**On the path:** `one-note` `triplets` `blues-scale` `target-3` `pool-37` `space-call` `repeat-vary`.
+**Then, one at a time:** `thirds` → `skip-step` → `skip-step-rev` → `density` (one bar full, one thin) → `small` → `fall` → `rise` → `pentatonic` → `no-roots` → `duty-chrom` (every 8 bars) → `orn-blue` → `todays-lick` → `reg-low` → `reg-top` → `dyn-p` → `dyn-f`.
+**Rounds:** one rule at a time, a different one each round: skip up, step down on the blues · dense and sparse bars on I–IV–V · thirds only in D minor · a chromatic note every 8 bars on the blues.
+**Then Level 3, when the player can:** keep the 12-bar form, aim at 3rds and 7ths, and bring an idea back.
+
+### 3.4 Level 3: connect the chords
+
+| Step | Task | Notes | Rhythm | Form | Hands | ♩ | Rule and pass | New | Source |
+|---|---|---|---|---|---|---|---|---|---|
+| **3.1** | Two choruses that differ | blues scale + 3rds | mixed | blues ×2 (3a) | R, L optional | 90 → 126 | As stage 3a today | length | stage as built |
+| **3.2** | Arpeggios through four chords | chord tones | eighths | I–vi–ii–V (3b) | R | 90 → 120 | ≥ 90 % chord tones | ii and vi | Berklee (arpeggios, then chord groups); Trinity G3 (ii) |
+| **3.3** | Guide-tone line on ii–V–I | 3 and 7, nearest one | halves, quarters | first ii–V–I (3d) | R | 90 → 120 | ≥ 85 % 3rds or 7ths | ii–V–I | Andersen; Siskind (ii–V–I after drone) |
+| **3.4** | A free line that lands | any; 3 or 7 at each change | eighths | 3d, plain stage | R, L optional | 90 → 120 | As stage 3d today | filling the gaps | Berklee L7 then L8 |
+| **3.5** | The full scale | all 7 of the mode | mixed | 16-bar vamp (3c) | R, L optional | 90 → 120 | As stage 3c today | the whole mode | Berklee L8; ABRSM G3 Lydian (repo) |
+| **3.6** | Shells under the line | as 3.4 | L shells | 3d | both | 90 → 120 | As 3.4; left hand measured apart | two-note left hand | the LH ladder as built (V3) |
+| **3.7** | Start off beat 1 | chord tones | start on beat 2 | 3b, plain stage | R, L optional | 90 → 120 | As stage 3b today | phrase start | stage as built [I] |
+| **Check** | Quick study, unseen (3q, 3u) | range a 6th; free | free | 4 + 4; 8 bars | R; L optional | 90 → 110 | As today | – | ABRSM G3; Trinity G3 |
+
+In 3.3 the lines are F–F–E and C–B–B over Dm7, G7, Cmaj7: a half step at most.
+
+**On the path:** `arpeggio` `pool-37` `guide-target` `lh-shells` `start-two`.
+**Then, one at a time:** `fourths` → `recover` → `arch` → `peak-once` → `end-guide` → `target-7` → `connect` → `upper` → `eighths` → `same-rhythm` → `start-and` → `bars-2` → `motif` → `active` → `reg-switch` → `reg-octave` → `lh-line` → `dyn-cresc`.
+**Combinations, 2 together:** 3rd on beat 1 + dense and sparse bars · arpeggios only + a new register each phrase · thirds + a bar of rest · 3rds and 7ths only + within one octave.
+**Then Level 4, when the player can:** cross a ii–V–I on guide tones, and keep two rules together.
+
+### 3.5 Level 4: approach the chords, and give the time a shape
+
+| Step | Task | Notes | Rhythm | Form | Hands | ♩ | Rule and pass | New | Source |
+|---|---|---|---|---|---|---|---|---|---|
+| **4.1** | Slide into each chord | a half step into a chord tone | eighths | ii–V–I ×2 (4c) | R | 100 → 144 | `approach`, 75 % of changes | approach notes | Berklee lesson 9; owner's lick 1 [A] |
+| **4.2** | A triplet fill | blues scale, chord tones | eighths; triplets one bar in four | jazz blues (4a) | R | 100 → 144 | **triplet fill** (N4) | placing triplets | [A]; Siskind's triplet |
+| **4.3** | Between the beats | as before | only the "ands" | 4a | R | 100 → 144 | `offbeats`, 80 % | syncopation | Trinity G4 [V] |
+| **4.4** | Two notes at a time | 3rds in the scale | quarters | minor i–iv–V (4b) | R | 100 → 132 | `dyad-3rds`, 85 % | dyads | [A]; ABRSM G5 dyads (repo) |
+| **4.5** | Carry a motif through the chords | one shape, moved | free | 4b | R | 100 → 132 | `seq-chords`, 75 % | sequence | [A]; Trinity motivic test |
+| **4.6** | Hear the scale over V | the scale's colour notes | eighths | 4c | R, L own rung | 100 → 144 | `colour`, 75 % of the spans | one new scale a chorus | scale rotation [A] |
+| **4.7** | Behind the beat | chord tones | quarters | 4a, swing | R | 100 → 132 | `tf-behind`, 10 to 70 ms late | placement | [A]; needs a 4-bar baseline first |
+| **4.8** | A tune with two scales | dorian, moving up | mixed | modal tune (4e) | R, L own rung | 100 → 144 | as stage 4e today | the scale moves at the bridge | ABRSM G4 (repo) |
+| **Check** | Quick study, both hands; unseen (4q, 4u); three feels (4d) | free | free | 4 + 4; 12 bars | both; R | 100 → 132 | as today | – | ABRSM G4, Trinity G4 [V] |
+
+**On the path:** `approach` `offbeats` `dyad-3rds` `seq-chords` `colour` `tf-behind`.
+**Then, one at a time:** `sixths` → `leaps` → `zigzag` → `fall-chord` → `no-one` → `sparse` → `long-lines` → `reg-wide` → `enclose` → `use-lick` → `bebop-scale` → `block-triads` → `hands-8ve` → `dyn-accent-off` → `ghost` → `tf-ahead` → `tf-centre`.
+**Combinations, 2 together:** approach each chord + dense and sparse bars · 3rds in the right hand + a bar of rest · a sequence + a new register each phrase · colour notes + within one octave · behind the beat + 3rd on beat 1.
+**Then Level 5, when the player can:** approach a target on time, use triplets on purpose, and play three feels.
+
+### 3.6 Level 5: bebop language, minor, two chords a bar
+
+| Step | Task | Notes | Rhythm | Form | Hands | ♩ | Rule and pass | New | Source |
+|---|---|---|---|---|---|---|---|---|---|
+| **5.1** | Harris's line | chord tones on the beat, steps between | eighths | ii–V–I (5e) | R | 100 → 144 | `harris`, 75 % on this stage | the Harris rule | owner-verified [A] |
+| **5.2** | Change gear inside a phrase | as before | eighths ↔ triplets | jazz blues (4a), known | R | 110 → 144 | **switch** (N5) | switching | [A] |
+| **5.3** | Circle the target | above and below a chord tone | eighths | minor ii–V–i (5a) | R | 110 → 160 | `enc-ab`, then `enc-ba`, once in 4 bars, 75 % | enclosure | [A]; Berklee lessons 9 and 10 |
+| **5.4** | Altered on every dominant | altered scale on V | eighths | 5a | R | 110 → 160 | `alt-all`, 85 % | altered sound | owner 2026-12-21 [A] |
+| **5.5** | 3rds and 7ths at double speed | 3 or 7 on beats 1 and 3 | eighths | rhythm A (5b) | R | 110 → 160 | `guide-beats`, 80 % | two chords a bar | Andersen; Trinity G5 stylistic [V] |
+| **5.6** | 6ths and inversions | 6ths; then chord positions | quarters | waltz blues (5d) | R | 110 → 150 | `dyad-6ths` 85 %, then `inversions` 80 % | wider dyads, then chords | [A] |
+| **5.7** | Say your lick | one learned lick | the lick's | Latin form (5c) | R, L own rung | 110 → 150 | `duty-lick`, every 8 bars, 75 % | using a lick on purpose | [A] |
+| **5.8** | Two bars full, two bars thin | free | dense: 5+ notes a bar | 5c | R, L own rung | 110 → 150 | `density` in blocks of 2, 75 % | longer contrast | [A] |
+| **Check** | Quick study with dyads; unseen (5q, 5u) | free | free | 4 + 4; 12 bars | both; R | 110 → 130 | as today | – | ABRSM G5, Trinity G5 [V] |
+
+**On the path:** `harris` `enc-ab` `enc-ba` `alt-all` `guide-beats` `dyad-6ths` `inversions` `duty-lick`.
+**Then, one at a time:** `duty-enc` → `chrom-up` → `chromatic` → `hands-6th` → `hands-10th` → the line climbs across the chorus (N6). Latin style only: `samba-phrase` → `clave-two-side` → `clave-stroke` → `clave-even`.
+**Combinations, 2 together:** an enclosure every 8 bars + a new register each phrase · altered on V + dense and sparse bars · inversions + a bar of rest · 3 or 7 on beats 1 and 3 + a lick every 8 bars · switching gear + within one octave.
+**Then Level 6, when the player can:** play Harris's line and an enclosure in time, on two chords a bar.
+
+### 3.7 Level 6: whole tunes, three rules together
+
+| Step | Task | Notes | Rhythm | Form | Hands | ♩ | Rule and pass | New | Source |
+|---|---|---|---|---|---|---|---|---|---|
+| **6.1** | One bar becomes sixteen | the motif | the motif's | one-bar motif (6d) | R | 100 → 140 | `motif-dev`, 75 % | long development | Trinity G6 [V] |
+| **6.2** | Move the motif a beat | the motif | shifted | 6d | R | 100 → 140 | `displace`, 75 % | displacement | [A]; level [I] |
+| **6.3** | Harris on a standard | chord tones on the beat | eighths | a standard (6a) | R, L own rung | 120 → 180 | `harris` 85 %, 3rd or 7th at each phrase end | 32 bars, key areas | [A]; ABRSM Performance G6 (repo) |
+| **6.4** | The bebop enclosures | step above; then four notes round the target | eighths | bebop blues (6b) | R | 120 → 180 | `enc-step`, then `enc-bebop`, once in 4 bars | longer enclosures | [A] |
+| **6.5** | A new scale every 4 bars | the scale shown | eighths | whole AABA (6g) | R, L own rung | 120 → 180 | `colour`, 75 % | faster scale changes | scale rotation [A] |
+| **6.6** | Speak in chords | 7th chords, voice-led | half notes, quarters | ballad (6f) | R | 56 → 72 | `block-7ths`, 85 % | 7th-chord texture | [A]; Levine order (repo) |
+| **6.7** | Start on a colour | 9, 11 or 13 at each change | mixed | 6a | R | 120 → 180 | `target-tension`, 80 % | tensions as targets | [A] |
+| **6.8** | Comp for yourself | as 6.3 | own rung below | comp and solo (6e) | both | 100 → 150 | as stage 6e today | the left hand is active | [A] |
+| **Check** | Unseen, 16 bars with 7ths (6u) | free | free | 16 bars | R | 110 → 140 | as today | – | Trinity G6 [V] |
+
+**On the path:** `motif-dev` `displace` `enc-step` `enc-bebop` `block-7ths` `target-tension`.
+**Then, one at a time:** `lick-new-key` → `dyad-4ths` → `dyad-mixed` → `pent-5th-up` → Harris thirds (N7) → `quote-head` (needs a public-domain tune). Latin style only: `clave-ponche`.
+**Combinations, 3 together:** guide-tone endings + dense and sparse + a new register each phrase · 7th chords only + dense and sparse + top register · an enclosure every 4 bars + colour notes + within one octave · start on a colour + a bar of rest + off-beat accents.
+**Then Level 7, when the player can:** hold a 32-bar form with three rules in force.
+
+### 3.8 Level 7: all keys, moving centres, cross-rhythm
+
+| Step | Task | Notes | Rhythm | Form | Hands | ♩ | Rule and pass | New | Source |
+|---|---|---|---|---|---|---|---|---|---|
+| **7.1** | Follow the key | 3 or 7 at each change | eighths | key changes (7b) | R, L own rung | 132 → 192 | as stage 7b today | modulation | ABRSM Performance G7 (repo) |
+| **7.2** | Find the ♭9 | ♭9 on every V | eighths | minor standard (7c) | R | 132 → 192 | `flat9`, 75 % | ♭9 as a target | [A] |
+| **7.3** | Delay the landing | round the target first | eighths | 7c | R | 132 → 192 | `enc-delayed`, once in 4 bars, 75 % | late resolution | [A] |
+| **7.4** | Pivot | arpeggio up, scale down | eighths | rhythm changes (7a) | R | 132 → 200 | `pivot`, once in 4 bars, 75 % | the pivot, 32 fast bars | Harris, owner-verified [A] |
+| **7.5** | Structures on top | triad pairs; then a pentatonic | eighths | superimposition (7e) | R | 120 → 176 | `triad-pair`, then `pent-super`, 85 % | superimposition; scale every 2 bars | [A]; order [I] |
+| **7.6** | Three over two | chord tones | quarter-note triplets | known blues (4a) | R | 132 → 160 | `quarter-triplets`, 80 % | cross-rhythm | [A] "later" |
+| **7.7** | One bar in double time | scale, by step | 16ths one bar in four | ballad (6f) | R, L own rung | 56 → 72 | `double-bar`, 75 % | double time | [A]; Trinity G5 semiquavers [V] |
+| **7.8** | Harris and your own left hand | as 7.4 | own rung below | Harris in context, comp and solo (7d, 7f) | R; both | 132 → 184; 120 → 176 | as stages 7d, 7f today | all of it together | [A] |
+| **Check** | Unseen with secondary dominants (7u) | free | free | 16 bars | R | 120 → 150 | as today | – | Trinity G7 [V] |
+
+**On the path:** `flat9` `enc-delayed` `pivot` `triad-pair` `pent-super` `quarter-triplets` `double-bar`.
+**Then, one at a time:** `tensions` → `wide` → `lick-varied` → 3 up to ♭9 (N8) → dyads that move by a set skip (N9) → `dotted` → phrases of 3 and 5 bars (N10).
+**Combinations, 3 together:** ♭9 on every V + dense and sparse + a new register each phrase · quarter-note triplets + start on a colour + full range · mixed dyads + a bar of rest + low register · tensions only + sparse + within one octave.
+**Then Level 8, when the player can:** do all this in 12 keys.
+
+### 3.9 Level 8: freedom at tempo
+
+| Step | Task | Notes | Rhythm | Form | Hands | ♩ | Rule and pass | New | Source |
+|---|---|---|---|---|---|---|---|---|---|
+| **8.1** | The tritone sub on top | the sub's scale on V | eighths | Bird blues (8e) | R, L own rung | 140 → 200 | `tritone-sub`, 60 % | substitution in the line | [A] |
+| **8.2** | Wide and open | 4ths and wider, pentatonics | mixed | modal (8b) | R, L in 4ths | 132 → 200 | as stage 8b today | sus and 4ths | Levine order (repo) |
+| **8.3** | Long double time | scale, by step | sixteenths | ballad (8c) | R, L own rung | 56 → 72 | `sixteenths`, 80 %; then stage 8c | sustained 16ths | [A] |
+| **8.4** | Bebop at tempo | Harris line, enclosures | unbroken eighths | blues, rhythm A (8a) | R, L own rung | 160 → 220 | as stage 8a today | speed, 3 choruses | [A] |
+| **8.5** | Threes over four | free | accent every third eighth | known blues (4a) | R | 144 → 200 | **groups of 3** (N11) | cross-accent | [A] |
+| **8.6** | Five beats | two scales | start on beat 2 | 5/4 (8d) | R, L own rung | 120 → 160 | as stage 8d today | odd meter | Trinity G8 [V] |
+| **8.7** | Distant keys | 3 or 7 at each change | eighths | Coltrane-type changes (8f) | R | 120 → 180 | as stage 8f today | a scale on every chord | [A] Q18 |
+| **8.8** | Three licks in a chorus | your vocabulary | your licks' | v8 | R, L own rung | 160 → 220 | `lick-three` | free use of vocabulary | [A] |
+| **Check** | Unseen with 9ths and sus (8u) | free | free | 16 bars | R | 120 → 160 | as today | – | Trinity G8 [V] |
+
+**On the path:** `tritone-sub` `sixteenths` `lick-three`.
+**Then:** melody in block chords (N12). Every duty now falls on every chord.
+**Combinations, 3 together:** the tritone sub + dense and sparse + a new register each phrase · sixteenths + 3 or 7 on beats 1 and 3 + full range · an approach note on every chord + colour notes + behind the beat.
+**Beyond Level 8:** `side-slip`, trading fours, ♩240 and up, stride under a solo. No further level; tempo and combinations keep rising.
+
+### 3.10 The 99 challenges as ready-made combinations
+
+A studio challenge is a combination with a name. Each one joins at the level where **all** its rules have been taught, and not below its own level. The picker can then offer it as one round. 95 suit the piano.
+
+| L | Challenges |
+|---|---|
+| 1 | Two-note story · Three-note melodies · Long tones over the changes · One hand position · Triads only · Air between ideas |
+| 2 | Arpeggios through the changes · Triplet feel · Resolve every phrase · Build up · Today's lick · A bar to breathe |
+| 3 | Question and answer · Guide-tone line · Hit the 3rd · Hit the 7th · Leave the root to the bass · One blues scale over everything · Through the bar line · Scale lines · Keep moving · A line you could sing · Thirds only · Leap and recover · The eighth-note river · Enter on the "and" · One rhythm, new notes · Arches · Develop a motif · One climax · Guide-tone landings · Repeat and vary · Enter on 2 · The 3rd on the one |
+| 4 | One-note swing · Pentatonic per chord · Enclosures · Fourths · Wide intervals · Zigzag · Off the beat · Skip the downbeat · Storyteller · Approach every chord · Work a lick in · Lay back · The bebop scale · Fall through the changes · Touch · Accent the "ands" · Shells and a line |
+| 5 | Above and below · Below and above · A lick every 4 bars · Altered dominants · Climb into it · Phrases from the 2-side · Play over the clave · Trading over a montuno · A samba phrase |
+| 6 | Color notes · 3 to 9 · No scale runs · Chromatic line · A small room · Long breath · Three notes, no downbeats · Bebop test · Modern colors · Connected eighths · Arpeggio architect · Barry’s eighth-note line · Enclose the 3rd · The bebop enclosure · A lick in a new key · Dialogue with a motif · Shift the motif · Pentatonic a 5th up · Land on the ponche · Bossa: say it and wait |
+| 7 | Float over the time · Three over four · Pivot from the "and" · Delay the resolution · Triad pairs with space · Pentatonic colors · A lick, varied · Double up · Find the ♭9 · Only the colors · Wide open |
+| 8 | Double time · Three different licks · The tritone sub on top |
+| 8+ | Out and back in |
+
+A challenge with more rules than its level allows (§1, item 6) waits until the count opens: Question and answer (2 → 3), Guide-tone line (2 → 3), 3 to 9 (3 → 6), One blues scale over everything (2 → 3), Keep moving (1 → 3), A line you could sing (2 → 3), No scale runs (4 → 6), Chromatic line (5 → 6), A small room (3 → 6), Long breath (4 → 6), Three notes, no downbeats (4 → 6), Bebop test (5 → 6), Connected eighths (5 → 6), Arpeggio architect (5 → 6), Barry’s eighth-note line (5 → 6), Bossa: say it and wait (2 → 6). Connected eighths and Arpeggio architect have four rules, more than any level allows: drop one from each.
+Rules are counted as in §1, item 6; "in the scale" is always on and not counted.
+
+## 4. C. What a session looks like
+
+Five takes in a row. **New** marks the one new thing. The session never repeats a set, changes form often, and meets space, a duty and a line or texture rule where the level has them.
+
+### Level 1
+
+The player knows one and three notes. Band at a low volume, right hand alone.
+
+| Take | Rule | Form | Hands | ♩ | Why this one |
+|---|---|---|---|---|---|
+| 1 | One note, **quarters and eighths** | dorian vamp (1a) | R | 70 | today's new value, on known notes |
+| 2 | Five neighbouring notes | mixolydian vamp (1a) | R | 76 | known rule, new scale |
+| 3 | Answer the call | four calls (1c) | R | 76 | a rest from rules, ears on |
+| 4 | 1, 3 and 5 of each chord | I–V ×2 (1d) | R | 70 | next step on the path |
+| 5 | A bar of rest between phrases | vamp, swing (1a) | R | 80 | space; take 1's eighths return inside it |
+
+### Level 4
+
+Two rules together. Left hand on the learner's own rung where shown.
+
+| Take | Rules | Form | Hands | ♩ | Why this one |
+|---|---|---|---|---|---|
+| 1 | Approach each chord | ii–V–I (4c), F | R + L | 116 | warm start on a kept rule |
+| 2 | **Triplet fill**, alone | jazz blues (4a), C | R | 100 | new, so alone and slow |
+| 3 | Approach each chord + dense and sparse bars | 4c, F | R + L | 104 | two kept rules together |
+| 4 | 3rds in the right hand + a bar of rest | minor i–iv–V (4b), D minor | R | 100 | another texture, another key |
+| 5 | 3rd on beat 1 + within one octave | jazz blues (4a), C | R + L | 108 | an L2 and an L3 rule on today's form |
+
+### Level 7
+
+Three rules together, all 12 keys.
+
+| Take | Rules | Form | Hands | ♩ | Why this one |
+|---|---|---|---|---|---|
+| 1 | 3 or 7 at each change + a new register each phrase + a bar of rest | key changes (7b) | R + L | 144 | three kept rules on the main form |
+| 2 | **♭9 on every V**, alone | minor standard (7c), G minor | R | 132 | new, so alone |
+| 3 | Mixed dyads + dense and sparse + low register | jazz blues (4a), E♭ | R | 120 | a texture round |
+| 4 | Pivot every 4 bars, alone | rhythm changes (7a), B♭ | R + L | 138 | a device duty on a fast form |
+| 5 | One bar in four in double time + a new register each phrase + behind the beat | ballad (6f) | R + L | 58 | tempo contrast; a 4-bar baseline first |
+
+All tempos are examples. The engine sets them from the learner's own takes.
+
+## 5. D. Why he met none of this tonight
+
+### 5.1 The seven causes, in code
+
+| # | Cause | Where | Effect tonight |
+|---|---|---|---|
+| 1 | **Level 0 has no rules.** Every row opens at L1 or later | `CONSTRAINTS` `from` | On stage 0a nothing could be offered |
+| 2 | **A clean take comes first.** The rotation needs one clean take of the plain stage in this session, or an earlier day's | `coach.ts` `acquired`; `varyEligible` | By the log and his own words he got no clean take there, so nothing followed. The easy version waits behind the hard one |
+| 3 | **68 of 112 rows are never drawn.** They are flagged `challenge`: only a teacher's assignment reaches them | `conOpenAt` | Note values, two notes, blues scale, guide-tone beats and most phrase rules are invisible |
+| 4 | **7 more are not offered in practice.** Loud, soft, crescendo, accents and the three time-feel rules need an input that the coach's call and the rule picker do not pass | `conInputOk`; `pickVariation` call in `coach.ts` | Of the other 44 rows, 37 can appear at all. The lick duty also needs a lick pool the coach's stages lack (B11m) |
+| 5 | **They are a trial.** The heading says "extra rules (trial, not graded)" | `CONSTRAINT_LEGEND` | When a rule does appear, it looks optional |
+| 6 | **No order and no map.** The only view is the picker's list; closed rules are one folded group | `closedRulesFor` | No way to see what exists or what comes next |
+| 7 | **The screen names the form, not the task** | `QUEUE.md`, 2026-12-22 | "Drone: play two bars, rest two", with a written left hand |
+
+**A correction to v1.** I wrote that the rules appear only after the stage was "played clean", as if on an earlier day. For improvisation one clean take in the same session is enough. Below L3 the first round is still always plain, and about one round in three after it.
+
+**Another finding.** The approved limit counts "the rule plus one / plus two". The code adds the extra rules **on top of all** the stage's own cards (`pickConstraints`; the stage's cards are not counted). Stage 8b has three cards and could get three more. The count should include them.
+
+### 5.2 What must change
+
+| # | Change | Kind | Approval |
+|---|---|---|---|
+| 1 | Serve the steps of §3 before the plain stage, from Level 0 | new default | yes |
+| 2 | Drop the clean-take condition for a rule met alone on a known form. Keep it for textures and combinations | selector | yes |
+| 3 | Let the path and the rotation use the 68 rows, each from its level in §2 | selector | yes: the flag was set for his decision |
+| 4 | In a step or a combination, the rules decide whether that take is clean. The plain stage's verdict stays | verdict | yes |
+| 5 | Right hand alone wherever the step tables say R: all of L0 but its last step, and most first meetings with a rule | default | yes: changes the 2026-12-21 left-hand default |
+| 6 | Pass MIDI, velocity calibration and the time baseline to the coach and the picker; give its stages the lick pool | wiring | no |
+| 7 | Count the stage's own cards in the limit | fix | no: it applies the approved limit |
+| 8 | Show one next step; a rules map (the matrix, with what is learned); later levels folded | screen | mockup first |
+
+**Unchanged:** pass takes, sessions, target tempos, the round, the 85 % share, all stage and item ids.
+
+## 6. E. New, or only order and visibility?
+
+| Group | Count | What it needs |
+|---|---|---|
+| Rules that exist and are drawn today | 37 | an order, and a place on screen |
+| Rules that exist and the app never offers | 75 (68 flagged, 7 without an input) | open the flag; wire the inputs |
+| Rules that exist only as a stage's own card | 20 | taught as a step before the stage asks for it |
+| Stages (forms) | 63 | none new; only their order |
+| Level steps | 69 on the path (29 at L0 to L3, 40 at L4 to L8) | a table |
+| **New content** | **12** (§2.8) | eight are new measures (N3 to N6, N8 to N11), N1 is a new kind of take, N2 a voicing, N7 and N12 content with a measure |
+
+So the owner is right that this was specified. **The rules were built; the teaching was not.**
+
+## 7. Learners, risks, questions, cost
+
+### 7.1 Four learners (times are my estimates; no data)
+
+| Learner | What happens |
+|---|---|
+| **Beginner** | One note, one sentence, right hand. L0 path in 2 to 4 sessions |
+| **Classical pianist, L5, never improvised** (jazz track added) | Jumps through L0 in about 3 minutes and most of L1. Expected real stops: swing (1.3), the blues form (2.1), Harris (5.1) [I]. Reading and technique levels never skip steps; a placed left hand may enter from L1 |
+| **Returning** | One step before the last clear, at 0.9 of the last tempo |
+| **Strong improviser** | Placed by the improvisation test. All rules at or below that level count as known, so combinations start at once |
+
+A classical-only learner is unaffected: Improvisation counts in the jazz track only (`subAreas.ts`). A clean plain stage clears the steps that lead to it, so nobody is sent back.
+
+### 7.2 Risks
+
+- **Too much to take in.** The player sees one step. The map is one tap away.
+- **Rule-following instead of music.** Keep one free round in about four, with no rule and no verdict. **(guess)**
+- **Three rules at L6 to L8 may be heavy.** The limit has no published source for improvising; the load budget lowers it when needed.
+- **Microphone.** No touch or time-feel rules, and no left-hand measure.
+- **Names.** Some rule names are jargon. Each needs one plain sentence and its two-bar example (built for many).
+
+### 7.3 Questions for the owner
+
+| # | Question | Recommended |
+|---|---|---|
+| 1 | Is the matrix right? In particular, tensions at L7, displacement at L6, outside playing beyond 8 | Yes, as placed |
+| 2 | In steps and combinations, do the rules decide if a take is clean? Level passes stay on the plain stages | Yes |
+| 3 | Open the 68 hidden rules to the path and the rotation? | Yes |
+| 4 | Right hand alone until the end of Level 0, and at most first meetings with a rule later? | Yes |
+| 5 | Build in slices: Levels 0 to 3 with the map first, then 4 to 8? | Yes. The matrix and the order cover all levels from day one; only the new measures wait |
+
+### 7.4 Agent-hours (estimates)
+
+| Slice | Hours |
+|---|---|
+| 1. Step table for all levels, selector changes 1 to 7, records | 16 to 22 |
+| 2. Screen: next step, rules map, one-sentence task (after a mockup) | 10 to 14 |
+| 3. New items for L0 to L3 (N1 to N3) | 8 to 11 |
+| 4. New items for L4 to L8 (N4 to N12) | 24 to 34 |
+| 5. Simulations, engine sweeps, tests, screenshots | 10 to 14 |
+| **Total** | **68 to 95** |
+
+Slices 1, 2, 3 and 5 already give the ordered path at every level, apart from the steps that wait for a new measure (4.2, 5.2, 8.5).
+
+## 8. The research behind the order
+
+### 8.1 What each source orders
 
 | Source | Order found | Mark |
 |---|---|---|
@@ -77,7 +527,7 @@ It asks for five things at once: a free choice of notes, a free choice of rhythm
 | **Tim Richards** ([lesson](https://www.musicgurus.com/courses/beginning-jazz-piano-part-2/lessons/how-to-play-two-feel-bass-line-shells-jazz-piano)) | "The left hand really needs to be on autopilot" so the right can improvise | [V-r] |
 | **Contrast Method**, Univ. of Arkansas course handout ([PDF](https://bpb-us-e1.wpmucdn.com/wordpressua.uark.edu/dist/8/179/files/2016/11/4.2-TopicsParameters-copy.pdf)) | One topic at a time (range, speed, density, phrase length), one or two parameters first, then more | [V] |
 
-### 2.2 What the sources settle
+### 8.2 What the sources settle
 
 1. **Notes: 1, 2, 3, 5, chord tones, full scale.** Berklee and Aebersold.
 2. **Note values: halves and quarters, then eighths, then dotted, ties, syncopation.** Trinity. This matches his instinct.
@@ -86,10 +536,10 @@ It asks for five things at once: a free choice of notes, a free choice of rhythm
 5. **3rds and 7ths suit beginners on a blues, with rhythm as the only free choice.** Andersen. This is his own "3rds and 7ths" idea, in print.
 6. **One limit at a time.** Biasutti, the Contrast Method.
 7. **Tempo.** RSL does set improvisation tempos. This corrects `SPEC-PRACTICE-BY-SUBAREA.md` §5.1, which says no board does. ♩60 at L0 and ♩70 at L1 match RSL's Debut and Grade 1.
-8. **The left hand is disputed**, as in §0 item 3. Richards's "autopilot" explains why it should enter as something that needs no thought.
+8. **The left hand is disputed**, RSL and ABRSM allow one hand, Trinity and Siskind use both. Richards's "autopilot" explains why it should enter as something that needs no thought.
 9. **Free time first is weakly supported.** Kratus's first level is unstructured exploration, but no source prescribes one free-time note. It stands on the owner's own rule (`rubato-then-tempo`) and is marked [A].
 
-### 2.3 Not verified: used for nothing
+### 8.3 Not verified: used for nothing
 
 | Item | State |
 |---|---|
@@ -99,257 +549,47 @@ It asks for five things at once: a free choice of notes, a free choice of rhythm
 | Barry Harris, first steps for a beginner | No beginner order found. Harris stays where the owner verified him, from L5 |
 | Orff, Kodály | The Orff association page and the Kodály sequence would not open. Search extracts only (imitation, exploration, improvisation) |
 | *Jazz Piano Fundamentals* unit texts | Contents list only, beyond the repo's notes |
-| Dissertations (Kansas, SFU, Alabama, Colorado) and a 2025 study of classical pianists | Could not be opened. **No evidence on how fast a classical pianist moves**; §5 is my estimate |
+| Dissertations (Kansas, SFU, Alabama, Colorado) and a 2025 study of classical pianists | Could not be opened. **No evidence on how fast a classical pianist moves**; §7.1 is my estimate |
 
-## 3. The path
+**What the research does not give.** No source orders rules at L5 to L8 the way §3 does, and none says how many rules to combine when improvising. From L4 up, the forms follow Trinity and ABRSM; the rules follow his decisions and the code; the order inside a level is mostly mine [I].
 
-### 3.1 Rules of every step
+## 9. For the builder
 
-1. **One new thing.** Notes, rhythm, form, feel or hands: one changes, the rest was already cleared. This is `SPEC-VARIATION-LOAD.md` §4.3, applied to steps.
-2. **One rule in force.** A step take is judged on its own rule, staying in the scale (85 %), and time. The stage's other cards wait for their own step. At L0 to L2 the load table already allows "the rule only".
-3. **Hands.** Right hand alone over the band, unless the step says otherwise.
-4. **Tempo.** A step starts at the low end of its band. When something new arrives, tempo goes back to the start. It climbs only on material already cleared, through the one tempo engine.
-5. **Clear.** One clean take at the start tempo opens the next step. A clear is not a level pass.
-6. **Keys.** The first key is C (or the session key). A cleared step then moves to the level's other keys; a new key counts as the new thing.
-7. **Skip.** Two steps in a row clean on the first take jump to the level's last step. Clean there clears the level's steps.
-8. **Never locked.** Later steps and levels are folded, not closed. Opening one directly is allowed.
+### 9.1 Traps in the code
 
-"Pattern" below means two bars on, two bars off. "Target" is the plain stage's existing target tempo, needed for the level pass and not for a clear.
+1. **`one-note` needs three different gaps.** With halves and quarters only, ask for two.
+2. **`eighths` means unbroken eighths; `quarters` means nothing off the beat.** Neither means "mix them". N3 is needed.
+3. **Swing and triplets share a position.** Count a triplet only when the beat also has its middle note.
+4. **Novelty would fail one-note takes.** I found no code that sets its reference lines, so it looks inactive. Exempt these steps if it is wired.
+5. **A step must run on its own rule.** Stage 2a's cards would fail steps 2.1 to 2.6.
+6. **`hasRubato` is false with no written notes**, so N1 needs its own path.
+7. **Do not append steps to `STAGES`:** 4 to 7 stages a level is pinned, and an append shifts path ratings.
+8. **One item, two steps:** 0.4 and 0.7 share an item id. Record steps under their own append-only ids.
+9. **Two things are called `target-3`:** the constraint row uses the card `three-on-one`, and a studio card has the same id.
+10. **Twins (†)** measure nearly the same thing twice: `scale` / `inside`, `chord-tones` / `pool-ct`, `guide-tones` / `pool-37`, `target-3` / `three-on-one`. Keep one of each and map old records.
+11. **Harris takes no modes.** `colour` and `alt-all` never join a Harris round; the selector already enforces it.
+12. **Texture rules exclude line rules, duties and scale colours** (`conFits`). The combinations in §3 were checked against it.
 
-### 3.2 Level 0: say something with very little
+### 9.2 spec-check
 
-| Step | Task | Notes | Rhythm | Form | Hands | ♩ start → target | Rule and pass | New | Source |
-|---|---|---|---|---|---|---|---|---|---|
-| **0.1** | One note, your own time | 1, the tonic | free, long and short | held drone, no click | R | none | One pitch in ≥ 90 % of ≥ 8 notes, two clearly different lengths **(guess)** | the act itself | Berklee "Playing the Tonic"; free time [A] |
-| **0.2** | The same note with the click | 1 | halves, quarters | drone, pattern | R | 60 → 72 | One note; both values used; pattern kept (≥ 85 % of bars) | pulse | Trinity Initial; RSL Debut ♩60 |
-| **0.3** | Two notes | tonic + the step above | same | same | R | 60 → 72 | At most two notes | 2nd note | Berklee L2 |
-| **0.4** | Three notes | 1 2 3 of the key | same | same | R | 60 → 72 | At most three notes | 3rd note | Berklee L2; ABRSM G1 echo (a 3rd) |
-| **0.5** | Answer a phrase | the same three | same | four 2-bar calls (0b) | R | 60 → 80 | 3 of 4 answers, in time, not an echo | listening | ABRSM G1; Berklee L2 |
-| **0.6** | The chord changes | the same three | same | I–V–V–I (0c) | R | 60 → 80 | A chord tone at each change (≥ 80 %) | 2nd chord | Trinity Initial |
-| **0.7** | The left hand joins | the same three | same | back to the drone | L holds an open 5th, R plays | 60 → 72 | As 0.4; left hand measured apart | left hand | Siskind; Trinity both hands |
-| **Check** | Unseen I–V (0u) | free | free | 4 bars | R, L optional | 60 → 72 | As today | – | Trinity Initial |
-
-Step 0.6 works because C, D and E already contain a chord tone of both C (C, E) and G (D).
-
-### 3.3 Level 1: eighths, five notes, chord tones
-
-| Step | Task | Notes | Rhythm | Form | Hands | ♩ | Rule and pass | New | Source |
-|---|---|---|---|---|---|---|---|---|---|
-| **1.1** | One note, now with eighths | 1 | quarters + eighths | one-chord vamp (1a) | R | 70 → 96 | One note; both values used | eighths | Trinity G1; RSL G1 ♩70 |
-| **1.2** | Five notes in one hand position | first 5 of the scale | same | 1a, straight | R | 70 → 96 | Within a fifth | 5 notes | Aebersold "first five"; ABRSM G1 five-note scale |
-| **1.3** | The same, swung | same | swung eighths | 1a, swing | R | 70 → 96 | Within a fifth; swing kept | swing | ABRSM "straight 8s or swing" |
-| **1.4** | Two bars given, two yours | range a 4th | straight again | quick study (1b) | R | 70 → 90 | Given bars right, no pause, ends on a chord tone | carrying on | ABRSM G1 |
-| **1.5** | Call and response over I–V | five notes | same | 1c | R | 70 → 96 | 3 of 4 answers | calls over changes | ABRSM G1 |
-| **1.6** | Chord tones only | 1 3 5 of each chord | same | I–V, 8 bars (1d) | R | 70 → 96 | ≥ 85 % chord tones | chord-tone pool | Berklee, chord tones first |
-| **1.7** | Left hand: one root a chord | as 1.6 | L whole notes | 1d | both | 70 → 96 | As 1.6; left hand measured apart | moving left hand | Trinity both hands; the LH ladder as built (V0) |
-| **Check** | Unseen I–V ×2 (1u) | free | free | 8 bars | R, L optional | 70 → 90 | As today | – | Trinity G1 |
-
-### 3.4 Level 2: the blues, 3rds and 7ths
-
-| Step | Task | Notes | Rhythm | Form | Hands | ♩ | Rule and pass | New | Source |
-|---|---|---|---|---|---|---|---|---|---|
-| **2.1** | One note a phrase, through 12 bars | 1, may change between phrases | quarters + swung eighths | basic blues (2a) | R | 80 → 112 | One note a phrase | 12-bar form | Aebersold p. 33 (feel the roots first on a blues) |
-| **2.2** | Add triplets | same | + triplets | 2a | R | 80 → 112 | One note a phrase; each value used | triplets | Siskind's swing triplet; placement [I] |
-| **2.3** | Blues scale | minor pentatonic, then the blue note | same | 2a | R | 80 → 112 | Blues scale of the key | new scale | Berklee L4 and L5; ABRSM G2 (repo) |
-| **2.4** | Land on the 3rd | 3rd on beat 1, then free | quarters + eighths | I–IV–V (2b) | R | 80 → 112 | The 3rd on beat 1 in ≥ 80 % of changes | a target | Andersen; Trinity G2 chords |
-| **2.5** | 3rds and 7ths only | 3 and 7 | halves + quarters, then freer | 2a | R | 80 → 112 | ≥ 85 % 3rds or 7ths | the 7th | Andersen pp. 3 to 8 |
-| **2.6** | Left hand under the blues | as 2.5 | L whole notes | 2a | both | 80 → 112 | As 2.5; left hand measured apart | left hand on a blues | Andersen (comping and line belong together) |
-| **2.7** | Ask and answer yourself | blues scale | your rhythm, repeated | 2a, plain stage | R, L optional | 80 → 112 | As stage 2a today | your own call | Berklee L4 rhythmic motifs |
-| **2.8** | Develop a motif | the motif's notes | + dotted | 2c | R, L optional | 80 → 100 | As stage 2c today | development | Trinity G2 |
-| **Check** | Quick study, unseen I–IV–V (2q, 2u) | range a 5th; free | free | 2 + 2; 8 bars | R; L optional | 80 → 100 | As today | – | ABRSM G2; Trinity G2 |
-
-### 3.5 Level 3: connect the chords
-
-| Step | Task | Notes | Rhythm | Form | Hands | ♩ | Rule and pass | New | Source |
-|---|---|---|---|---|---|---|---|---|---|
-| **3.1** | Two choruses that differ | blues scale + 3rds | mixed | blues ×2 (3a) | R, L optional | 90 → 126 | As stage 3a today | length | stage as built |
-| **3.2** | Arpeggios through four chords | chord tones | eighths | I–vi–ii–V (3b) | R | 90 → 120 | ≥ 90 % chord tones | ii and vi | Berklee (arpeggios, then chord groups); Trinity G3 (ii) |
-| **3.3** | Guide-tone line on ii–V–I | 3 and 7, nearest one | halves, quarters | first ii–V–I (3d) | R | 90 → 120 | ≥ 85 % 3rds or 7ths | ii–V–I | Andersen; Siskind (ii–V–I after drone) |
-| **3.4** | A free line that lands | any; 3 or 7 at each change | eighths | 3d, plain stage | R, L optional | 90 → 120 | As stage 3d today | filling the gaps | Berklee L7 then L8 |
-| **3.5** | The full scale | all 7 of the mode | mixed | 16-bar vamp (3c) | R, L optional | 90 → 120 | As stage 3c today | the whole mode | Berklee L8; ABRSM G3 Lydian (repo) |
-| **3.6** | Shells under the line | as 3.4 | L shells | 3d | both | 90 → 120 | As 3.4; left hand measured apart | two-note left hand | the LH ladder as built (V3) |
-| **3.7** | Start off beat 1 | chord tones | start on beat 2 | 3b, plain stage | R, L optional | 90 → 120 | As stage 3b today | phrase start | stage as built [I] |
-| **Check** | Quick study, unseen (3q, 3u) | range a 6th; free | free | 4 + 4; 8 bars | R; L optional | 90 → 110 | As today | – | ABRSM G3; Trinity G3 |
-
-In 3.3 the lines are F–F–E and C–B–B over Dm7, G7, Cmaj7: a half step at most.
-
-### 3.6 Levels 4 to 8: coarser
-
-The stages exist and stay. What is set here is their order and the one new thing each brings. From L4 one extra rule may join a cleared step, from L6 two (inside the existing cap).
-
-| L | Order of steps | New, one at a time | Left hand | ♩ band | Source |
-|---|---|---|---|---|---|
-| **4** | 4c → 4a → 4b → 4d → 4e → check 4q, 4u | approach notes on ii–V–I; ii–V inside the blues; harmonic minor on V; three feels; a modal tune | the learner's own rung; 4q written bass line | 100 → 144 | Berklee L9; ABRSM and Trinity G4 |
-| **5** | 5e → 5a → 5b → 5c → 5d → check 5q, 5u | Harris intro; enclosures in minor; two chords a bar; Latin and a lick; 3/4 | own rung; 5q written bass line | 110 → 160 (5e 100 → 144) | ABRSM and Trinity G5; Harris [A] |
-| **6** | 6d → 6a → 6b → 6e → 6f → 6g → check 6u | one-bar motif; a standard; bebop blues; comp and solo; ballad; whole AABA | own rung | 100 → 180, ballad 56 → 72 | Trinity G6; ABRSM Performance G6 (repo) |
-| **7** | 7b → 7c → 7a → 7d → 7e → 7f → check 7u | key changes; ♭9; full rhythm changes; Harris in context; superimposition; comp and solo | own rung | 120 → 200 | Trinity G7; Harris [A]; order [I] |
-| **8** | 8e → 8b → 8c → 8a → 8d → 8f → check 8u | tritone subs; modal; double time; bebop at tempo; 5/4; distant keys | own rung; 8b in 4ths | 120 → 220, ballad 56 → 72 | Trinity G8; order [I] |
-
-Measures and passes at L4 to L8 are the stages' own, as today. The vocabulary stages (v2 to v8) stay their own strand, starting after step 2.3.
-
-### 3.7 From level to level
-
-**What the app requires does not change:** the plain stages at target tempo, in the level's keys, in separate sessions, then the round. The table says what should be true of the player, so the last steps of a level prepare the first of the next.
-
-| Move | The player can | Next level's first new thing |
-|---|---|---|
-| 0 → 1 | Keep a pulse, rest on purpose, answer, hear one chord change | Eighths, back on one note |
-| 1 → 2 | Mix quarters and eighths, straight and swung; hit chord tones on I–V; hold a root | 12 bars, back on one note |
-| 2 → 3 | Keep the blues form; aim at 3rds and 7ths; bring an idea back | Two choruses with known notes |
-| 3 → 4 | Cross a ii–V–I on guide tones; use a whole mode; vary a second chorus | Approach notes on that same ii–V–I |
-| 4 → 5 | Play three feels; approach a target; use minor V | Harris's line on a known ii–V–I |
-| 5 → 6 | Two chords a bar; enclosures; a learned lick | A one-bar motif over a longer form |
-| 6 → 7 | A whole standard at tempo | Key changes |
-| 7 → 8 | All 12 keys; altered dominants | Tritone subs on a known blues |
-
-**How rules, variation and tempo rise together.** They take turns:
-1. A new step comes in at the start tempo with no extra rule.
-2. Once clear, its tempo climbs.
-3. Once a stage is acquired (the existing `varyAcquired`), it may be varied: another key, or one extra rule where the level allows it.
-4. About one take in three returns to an earlier step in a new key **(guess)**, so nothing is dropped.
-5. A miss lowers tempo first, then removes the extra rule (`SPEC-VARIATION-STEPS.md` §2). Two sessions without a clear return the learner to the previous step in a new key **(guess)**. Never a dead end.
-
-### 3.8 Classical-track learners
-
-For a learner whose only track is Classical, Improvisation · lines does not count: it belongs to the jazz track (`subAreas.ts`, `lines: { kind: 'O', track: 'jazz' }`), and the improvisation minutes go to repertoire (`trackRecord.ts` `improvModeOf`). Nothing here changes that. If such a learner opens Improvisation anyway, the same steps run. Trinity shows that improvising has a place in a classical exam, but no owner decision asks for it.
-
-## 4. Mapping to what exists
-
-### 4.1 Step by step
-
-| Step | Served by | Kind of change |
-|---|---|---|
-| 0.1 | stage 0a's drone | **new**: a free-time take with no written notes, and its small measure |
-| 0.2 | 0a + `one-note` | order; **new** value-mix measure (§4.2) |
-| 0.3 | 0a + `two-notes` | order; the rule opens at L1 today |
-| 0.4 | 0a + `pool-three` | order; same |
-| 0.5, 0.6 | 0b, 0c, each + `pool-three` | order; 0.6 keeps the stage's own chord-tone card |
-| 0.7 | 0a + `pool-three`, both hands | order; **new**: the left hand holds the open 5th (today V0 is a single root) |
-| 1.1 | 1a + `one-note` | order; value-mix measure |
-| 1.2, 1.3 | 1a + `fifth`, straight then swing | order; the feel is fixed instead of rotating |
-| 1.4, 1.5 | 1b; 1c + `fifth` | order |
-| 1.6, 1.7 | 1d + `pool-ct` | order |
-| 2.1, 2.2 | 2a + `one-note` | order; value-mix measure |
-| 2.3 | 2a + `blues-scale` | order |
-| 2.4 | 2b + `target-3` | order |
-| 2.5, 2.6 | 2a + `pool-37` | order |
-| 2.7, 2.8 | 2a, 2c plain | order |
-| 3.2 | 3b + `arpeggio` | order |
-| 3.3 | 3d + `pool-37` | order |
-| 3.1, 3.4 to 3.7 | 3a, 3d, 3c, 3d, 3b plain | order |
-| Checks, L4 to L8 | existing stages | order only |
-
-Of the 29 steps at L0 to L3, one needs a new kind of take (0.1), one a new left-hand voicing (0.7), and four the value-mix measure (0.2, 1.1, 2.1, 2.2). The other 23 are existing stages and rules in a set order.
-
-### 4.2 Traps found in the code
-
-The builder must handle each of these. Otherwise a correct player can fail.
-
-1. **`one-note` needs three different gaps** between notes. With only halves and quarters that is hard to meet. A step at L0 needs two.
-2. **`eighths` means an unbroken line of eighths, and `quarters` means nothing off the beat.** Neither says "mix the two". A new measure is needed: the allowed note values, each used at least twice.
-3. **Swing and triplets share a position.** A swung off-beat lands where the third triplet note lands. Count a triplet only when the beat also has its middle note.
-4. **Novelty would fail one-note takes.** All one-note lines have the same shape, so they would read as "the same as before". I found no code that sets the reference lines (`refs`), so the check looks inactive today. If it is wired, exempt the limited-note steps.
-5. **Stage 2a's own cards** (call and response, a chord tone at each change) can fail steps 2.1 to 2.6. This is why a step runs on its own rule only.
-6. **`hasRubato` is false with no written notes**, so a right-hand-only drone has no free stage unless one is added.
-7. **Do not append steps to `STAGES`.** A level holds 4 to 7 stages (a pinned test), and every append shifts the path rating of the others.
-8. **One item, two steps.** 0.4 and 0.7 share an item id, because the left hand's rung is not part of it. The step must be recorded under its own id.
-
-### 4.3 Data, and what needs his approval
-
-**Data.** One table, `IMPROV_STEPS`: step id, stage, rule, note values, hands, feel. Ids are append-only. Stage ids, item ids and stored takes are untouched. A clean plain stage counts as clearing every step that leads to it, and a placed level clears all steps at or below it, so no existing learner is sent back.
-
-| # | Change | Why it needs approval |
-|---|---|---|
-| P1 | Right hand alone until step 0.7; one-hand steps show no left-hand notes | Changes `SPEC-LH-COMP-AXIS` Q1, approved 2026-12-21 |
-| P2 | The next step opens after one clean take | A new gate on what is offered. Not a level pass |
-| P3 | In a step, the rule decides whether the take is clean | Constraints are trial-only today. The plain stage's verdict is unchanged |
-| P4 | A free-time first take on the drone | An exception to "no free time with a band" (2026-11-19) |
-| P5 | Rotating extra rules draw only from cleared steps at L0 to L3 | Changes the 2026-12-13 variety selector |
-
-**Not proposed:** any change to pass takes, sessions, tempo targets, the round or the 85 % share.
-
-**Amendments if approved:** `SPEC-LH-COMP-AXIS` §3.1; `piano-depth/D` D4.3; `SPEC-IMPROV-FOLD` §2.1 and §3.2; `SPEC-PRACTICE-BY-SUBAREA` §5.1 (the RSL tempos) and §5.3; `SPEC-VARIATION-STEPS` §8; `SPECS-INDEX`.
-
-## 5. Four learners
-
-Times are my estimates from take length (8 bars at ♩60 last 32 seconds, plus count-in and reading). No data stands behind them.
-
-| Learner | First session | After that |
-|---|---|---|
-| **Complete beginner** | 0.1 to 0.3 or 0.4 in 10 to 15 minutes. One sentence, one note, no left hand | L0 steps in 2 to 4 sessions, then the plain stages to target |
-| **Classical, L5, never improvised** (jazz track added) | 0.1 and 0.2 clean at once; jump to 0.7, then L1. About 3 minutes at L0 | Same jump at L1 (1.1, 1.2, then 1.7). Because the jump would skip swing, 1.3 is still asked once. Expect a real stop there or at 2.1 (blues form) [I] |
-| **Returning player** | Starts one step before the last clear, at the tempo engine's return share (0.9) | Clean takes move them on at once; after 3 months the existing forgetting rules apply |
-| **Strong improviser** | The improvisation level test places them; every step at or below that level is cleared | Meets only the order at the current level. May open any stage directly |
-
-The classical pianist's reading or technique level is **not** used to skip steps. The left hand can be: if it is placed in Solo piano, the learner's own rung applies from step 1.7.
-
-## 6. Risks, questions, cost
-
-### 6.1 Risks
-
-- **Too many small steps.** The skip is the answer. If most learners jump, merge 0.3 with 0.4.
-- **Counting instead of music.** A player can meet "one note, two values" mechanically. The result line should invite another idea, not only report the rule.
-- **Two orders at once.** If the steps ship while the rotation still draws freely at L0 to L3, the confusion returns. P5 ships with P2 or not at all.
-- **Microphone.** Hands cannot be told apart, so 0.7, 1.7, 2.6 and 3.6 show the left hand as "not measured".
-- **The screen.** The order does not help if the brief stays unclear. This depends on his choice between mockups A and B, already waiting.
-
-### 6.2 Questions for the owner
-
-| # | Question | Recommended |
-|---|---|---|
-| 1 | Right hand alone until the end of L0, then a held left hand? | Yes. It changes yesterday's left-hand default, only for these steps |
-| 2 | Does one clean take open the next step, with a jump after two first-try cleans? | Yes |
-| 3 | Eighths at the start of L1 and triplets at L2, or both earlier, as you sketched? | L1 and L2. Trinity puts eighths at Grade 1, and a fast learner gets there in one session |
-| 4 | Is free time one step only (one note over a held drone), and everything after it with a click? | Yes. The sources give little support for more |
-| 5 | Should the step's rule decide if the take is clean, and the rotating rules wait for cleared steps? | Yes, in steps only. Level passes stay as they are |
-
-### 6.3 Agent-hours
-
-| Part | Hours |
-|---|---|
-| Step table, selection, skip, own records, existing learners | 9 to 12 |
-| Right hand only, open-5th drone, left-hand entry | 4 to 5 |
-| Value-mix measure, free-time take, step verdict | 8 to 11 |
-| Screens: one next step, later ones folded, the one-sentence task (mockup first) | 7 to 10 |
-| Simulations, engine sweep set, tests, Hebrew and English screenshots | 4 to 7 |
-| **Total** | **32 to 45** |
-
-A smaller first release is L0 and L1 only: about 20 to 28 hours.
-
-## 7. spec-check
-
-**Step 0, resolution gate.** `churn.py 7`: 11 of 1059 commits re-opened an earlier rule; no constant was re-tuned twice; the script's verdict is "diminishing returns likely".
-- *Learner-facing delta:* not measured. The only evidence is one learner who failed the first exercise twice.
-- *Cost:* 32 to 45 hours; about 6 to 8 test files (estimate).
-- *Safety net:* yes. A wrongly cleared step is caught by the plain-stage pass and the round.
-- *Reading:* this adds a missing teaching order from published sources. It does not tune a frozen threshold.
+**Resolution gate.** `churn.py 7` (run for v1): no constant re-tuned twice; verdict "diminishing returns likely". Learner-facing delta: not measured, one learner's failed first exercise and his judgement that the specified rules never appeared. Cost: 68 to 95 hours. Safety net: yes, the plain-stage pass and the round. This adds a missing teaching order; it does not tune a frozen threshold.
 
 | # | Answer |
 |---|---|
-| 1 Evidence | Unit: one take. Clean = the step's rule at its card's share, ≥ 85 % in scale, time as today |
-| 2 Pass rule | Level pass unchanged. A step clear is one take and moves no level |
-| 3 Memory | A memorised step take opens practice only. Plain stages keep their existing rules |
-| 4 Level | Through the existing engine. Steps add no scorer |
-| 5 Ready, round | Unchanged |
-| 6 Challenge | Tempo keeps climbing on cleared material; any stage can be opened |
-| 7 Courses | Piano only. The stage ladder exists only there; guitar, bass, voice and ear keep the Studio; drums do not apply |
-| 8 Modules | By topic: the next step. Key session closer and daily block: the same next step, in the session's key. Vocabulary: after 2.3. Level test: places above steps, never asks one. Rounds: plain stages only. Tune Improvise role, Encore, piece coach, My song, games: unchanged |
-| 9 Input | MIDI: all. Microphone: left hand "not measured". None: steps cannot be judged, so Play-along |
-| 10 Beginner | One step, one sentence, no list, no zeros |
-| 11 Returner | §5 |
-| 12 Strong player | §5 |
-| 13 Teacher | Should see the current step's name beside the level. Not designed here: **open** |
-| 14 Offline, device change | Step records must sync like item records; a take cut short resumes at the same step |
-| 15 Gaming | Repeating step 0.2 earns no level. Whether its XP can be farmed: **verify at build** |
-| 16 Held back | One clean take opens; two sessions without a clear change the task; nothing is locked. Traps: §4.2 |
-| 17 Constants | Guesses: 0.1's shares, one take in three, two sessions, the times in §5. Calibrate on his two accounts, in shadow |
-| 18, 19 Display | No display built. Mockup first, then one Hebrew and one English screenshot at 390 and 1280 px; long step names tested |
-| 20 Two layers | The free rotation at L0 to L3 is replaced (P5). The `k-impro` drone rows overlap step 0.7: fold or list them at build |
-| 21 Amendments | §4.3 |
-| 22 Owner principles | Checked: `rubato-then-tempo` (exception P4), `only-verified-theory`, `heart-of-the-app`, `lh-comp-axis` (P1), `improv-constraint-variety` (P5), `pass-rule-freeze`, `never-bare-not-yet`, `sessions-not-days` |
+| 1 to 5 Measurement | A step or combination is judged on its rules at their existing shares, ≥ 85 % in the scale, time as today. It moves no level. Level, round and retention unchanged |
+| 6 Challenge rises | Tempo has no ceiling; combinations grow; any stage can be opened directly |
+| 7 Courses | Piano only. Guitar, bass, voice and ear have no stage ladder yet. The matrix is a base for them |
+| 8 Modules | By topic, key session and daily block serve the next step or the next combination. Level test and rounds keep plain stages. Tune Improvise role may use combinations at the learner's level. Encore, piece coach, My song, games: unchanged |
+| 9 Input | MIDI all; microphone without touch, time feel and left hand; no input: Play-along |
+| 10 to 12 Learners | §7.1 |
+| 13 Teacher | Current step and rules map should show. **Open** |
+| 14 Resume | Step records sync like item records |
+| 15 Gaming | An easy step repeated earns no level. XP farming: **verify at build** |
+| 16 Held back | One clean take opens; first-try jump; nothing locked; two sessions without a clear change the task **(guess)** |
+| 17 Constants | Guesses are marked. Calibrate on his two accounts, in shadow |
+| 18, 19 Display | None built. Mockup, then Hebrew and English screenshots at 390 and 1280 px, with the longest rule names |
+| 20 Two layers | The unordered rotation below a level's path is replaced; twins merged; `k-impro` drone rows folded |
+| 21 Amendments | `piano-depth/D` D4.1 and D4.3; `SPEC-VARIATION-STEPS` §8, §9 and §13; `SPEC-VARIATION-LOAD` §4.1 (stage cards counted); `SPEC-IMPROV-FOLD` §2.1, §3.2 and §15.6; `SPEC-LH-COMP-AXIS` §3.1; `SPEC-PRACTICE-BY-SUBAREA` §5.1 (RSL sets tempos) and §5.3; `SPECS-INDEX` |
+| 22 Principles | Checked against `improv-constraint-variety`, `combination-load`, `rbi-rotation`, `only-verified-theory`, `heart-of-the-app`, `lh-comp-axis`, `pass-rule-freeze`, `rubato-then-tempo` |
 
-**Section 2, simulation: not run** (no tests tonight). By arithmetic only: a player who is clean on 30 % of takes clears a step within five takes 83 % of the time. That is acceptable for opening practice and would not be for a level. The builder must simulate all four profiles against the real functions.
-
-**Section 3, red team: not run.** I made one adversarial pass of my own; §4.2 is its main result. A fresh reader should attack P2, P3 and P5 before a build.
-
-**Still open:** item 13, item 15's XP check, and the two sections above. This is ready for his decisions, not yet for a builder.
+**Not run:** the simulations (section 2) and the fresh-reader red team (section 3). Both are needed before a build. A script checked three things only: every rule sits in exactly one cell, every rule appears in its level's section, and every sample combination passes a copy of the `conFits` rules.
