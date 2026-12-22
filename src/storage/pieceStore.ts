@@ -4,6 +4,7 @@
 import type { Piece } from '../engine/piece/score';
 import { reviewDue, type PlanState } from '../engine/piece/coach';
 import { learnedNow } from '../engine/piece/continue';
+import { onLibraryTarget } from '../engine/piece/libraryTarget';
 import type { FlowState } from '../engine/piece/stages';
 import type { PieceInstrumentId } from '../engine/piece/instrument';
 import type { DayCredit, PieceSession, SessionStat } from '../engine/piece/summary';
@@ -108,8 +109,20 @@ export async function loadPieces(): Promise<StoredPiece[]> {
     if (sp) out.push(isImport(sp) ? { ...sp, origin: 'import' } : sp);
   }
   if (moved) await kv.set('all', await Promise.all(rows.map(toRow)));
-  // owner 2026-12-15: a plan whose log already holds the one clean whole run is stored learned now (continue.ts learnedNow)
-  const promoted = out.map((sp) => ({ ...sp, plan: learnedNow(sp) })).filter((sp, i) => sp.plan !== out[i].plan);
+  // owner 2026-12-22: a library piece's plan on the library's current target (libraryTarget.ts onLibraryTarget; the record
+  // is read only when a library piece is stored), then owner 2026-12-15: a plan whose log already holds the one clean whole
+  // run is stored learned now (continue.ts learnedNow). Both are stored, so the sync sends them on.
+  const lib = out.some((sp) => sp.libId && !sp.assigned) ? await import('../content/classicalLibrary') : null;
+  const onRead = (sp: StoredPiece): StoredPiece => {
+    let plan = sp.plan;
+    try {
+      if (lib && sp.libId) plan = onLibraryTarget(sp, lib.libraryItem(sp.libId));
+    } catch {
+      // never lose the list over one row: the stored plan as it is
+    }
+    return { ...sp, plan: learnedNow({ ...sp, plan }) };
+  };
+  const promoted = out.map(onRead).filter((sp, i) => sp.plan !== out[i].plan);
   if (promoted.length) {
     await savePieces(promoted);
     for (const sp of promoted) out[out.findIndex((x) => x.id === sp.id)] = sp;
