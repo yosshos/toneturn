@@ -1642,6 +1642,10 @@ button.chip.on {
 .pd-more > .k-block { align-self: stretch; }
 .pd-kept { margin: 0; text-align: center; }
 .pd-summary { font-size: 0.8125rem; }
+.pd-more-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: var(--space-2); }
+:root:root .pd-next .k-row { padding-block: var(--space-3); }
+/* a short screen (a 320 x 640 phone): the learned screen still fits one screen with the credit card */
+@media (max-height: 700px) { .pd-done { gap: var(--space-5); } }
 /* owner 2026-12-13 (ornaments: two marks): Learned (outlined disc + check) and Fully learned (filled disc + check) —
    told apart by fill, never by colour alone; the legend names both */
 .pm-glyph { flex: none; color: var(--accent); vertical-align: -2px; }
