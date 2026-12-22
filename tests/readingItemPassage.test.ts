@@ -37,6 +37,27 @@ describe('reading item passage', () => {
     expect(r.drill.goal.marks).toBe(false);
   });
 
+  it('every reading step in every key: the served passage keeps the item\'s key signature and mode (audit 2026-12-22)', () => {
+    const all = levels.flatMap((lv) => levelDrills(lv, DEFAULT_DRILL_SETTINGS.keyOrder)).filter((d) => d.beats >= 4 * (d.meter || 4));
+    const byId = new Map(all.map((d) => [d.itemId, d]));
+    let minors = 0;
+    const bad: string[] = [];
+    for (const lv of levels)
+      for (const spec of lv.specs)
+        for (let key = 0; key < 12; key++)
+          for (const salt of ['a', 'b', 'c']) {
+            const d = generate({ ...spec, key, salt } as DrillSpec);
+            const r = readingItemPassage(d, { exercises: all, own: new Set(), seen: new Set() });
+            if (r.source === null) continue;
+            if (d.spec.minor) minors++;
+            if (r.drill.keySig !== d.keySig) bad.push(`${d.itemId} ${salt}: ${r.drill.keySig}, wants ${d.keySig}`);
+            if (!!byId.get(r.source.slice(3))?.spec.minor !== !!d.spec.minor) bad.push(`${d.itemId} ${salt}: other mode (${r.source})`);
+            if (d.spec.minor && !r.drill.sharps?.includes((key + 11) % 12)) bad.push(`${d.itemId} ${salt}: leading tone not raised`);
+          }
+    expect(minors).toBeGreaterThan(0);
+    expect(bad.slice(0, 8)).toEqual([]);
+  });
+
   it('an unsalted item, or none left (own / seen), keeps its own passage', () => {
     const plain = item(1, 2);
     expect(readingItemPassage(plain, { exercises: pool, own: new Set(), seen: new Set() }).drill).toBe(plain);

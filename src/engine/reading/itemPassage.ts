@@ -32,12 +32,15 @@ export function readingItemPassage(d: Drill, o: PassageSources): { source: strin
   // a one-hand item reads its hand's part of the excerpt (the item's hands are its identity): only sources with that part
   const hand = d.spec.hands === 'R' || d.spec.hands === 'L' ? d.spec.hands : null;
   const exercises = hand && o.exercises ? o.exercises.filter((x) => x.notes.some((n) => n.hand === hand)) : o.exercises;
-  const ex = pickLadderExcerpt({ level, stage, key: d.spec.key, salt, ...o, ...(exercises ? { exercises } : {}) });
+  // the ladder's key is the key signature's major tonic: a minor item asks for its relative major, and for minor passages
+  const minor = !!d.spec.minor;
+  const key = (((d.spec.key + (minor ? 3 : 0)) % 12) + 12) % 12;
+  const ex = pickLadderExcerpt({ level, stage, key, minor, salt, ...o, ...(exercises ? { exercises } : {}) });
   if (!ex) return { source: null, drill: d };
   const notes = hand ? ex.drill.notes.filter((n) => n.hand === hand) : ex.drill.notes;
   if (!notes.length) return { source: null, drill: d };
   // the passage from the excerpt; the item's identity, tempo ladder and target from the item
-  const out: Drill = { ...ex.drill, notes, itemId: d.itemId, spec: d.spec, startBpm: d.startBpm, goal: { ...d.goal, marks: false, pedal: undefined } };
+  const out: Drill = { ...ex.drill, notes, keySig: d.keySig /* the item's own spelling: G♭, not F♯ */, itemId: d.itemId, spec: d.spec, startBpm: d.startBpm, goal: { ...d.goal, marks: false, pedal: undefined } };
   if (d.title) out.title = d.title;
   seedItemTarget(out, itemTargetBpm(d));
   return { source: ex.source, drill: out };

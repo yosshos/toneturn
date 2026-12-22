@@ -18,6 +18,7 @@ import { LEVEL_TARGET, phraseMarks, readMarksGoal, stageBars, stripMarks, type S
 import { familyOwner } from '../registry/owner';
 import { familyById } from '../drills/plan';
 import { contentTier } from '../contentTier';
+import { localKey } from '../piece/passageFigures';
 
 const LEVEL_OF_KIND = new Map<string, number | null>();
 /** The reading level (content tier) of a k-read kind; null = not a graded reading step. */
@@ -54,6 +55,8 @@ export interface ExcerptSource {
   /** The passage (beats from its start), its key signature as fifths. */
   drill: Drill;
   fifths: number;
+  /** The passage's own mode (an exercise: its spec; a library window: what its notes say); null: neither plain mode. */
+  minor: boolean | null;
 }
 
 export interface LadderPick {
@@ -66,6 +69,8 @@ export interface LadderIn {
   stage: Stage;
   /** The item's key: the major tonic of its key signature (a minor key: its relative major, as the signature reads). */
   key: number;
+  /** The item's mode: only passages in that mode are drawn (audit 2026-12-22: a B minor item showed B major's signature). */
+  minor?: boolean;
   salt: string;
   /** Library items with their loaded scores (piano, score kind). */
   library?: readonly { item: LibraryItem; piece: Piece }[];
@@ -112,6 +117,13 @@ function cutBars(d: Drill, bars: number): Drill {
   return out;
 }
 
+/** A library window's mode: its local key when that agrees with its key signature, else null (it modulates). */
+function windowMode(d: Drill, fifths: number): boolean | null {
+  const lk = localKey(d.notes.map((n) => ({ midi: n.pitch, dur: n.dur })), fifths);
+  const tonic = tonicOfFifths(fifths);
+  return lk.minor ? (lk.key === (tonic + 9) % 12 ? true : null) : lk.key === tonic ? false : null;
+}
+
 /** The selection step: pick an excerpt, transpose it to K, cut it to the stage's length, set its marks to the level. */
 export function pickLadderExcerpt(o: LadderIn): LadderPick | null {
   const want = stageBars(o.level, o.stage);
@@ -123,7 +135,10 @@ export function pickLadderExcerpt(o: LadderIn): LadderPick | null {
     if (!w) continue;
     const to = w.from + want - 1;
     if (to >= piece.bars.length) continue;
-    cands.push({ id: `lib:${item.id}`, drill: chunkDrill(piece, item.id, w.from, to, LEVEL_TARGET[o.level] ?? 90), fifths: piece.fifths });
+    const drill = chunkDrill(piece, item.id, w.from, to, LEVEL_TARGET[o.level] ?? 90);
+    const minor = windowMode(drill, piece.fifths);
+    if (o.minor !== undefined && minor !== o.minor) continue;
+    cands.push({ id: `lib:${item.id}`, drill, fifths: piece.fifths, minor });
   }
   for (const d of o.exercises ?? []) {
     if (o.own.has(d.itemId) || o.seen.has(`ex:${d.itemId}`)) continue;
@@ -134,7 +149,9 @@ export function pickLadderExcerpt(o: LadderIn): LadderPick | null {
     if (d.beats < want * meter - 1e-6) continue;
     const f = fifthsOfName(d.keySig);
     if (f === null) continue;
-    cands.push({ id: `ex:${d.itemId}`, drill: cutBars(d, want), fifths: f });
+    const minor = !!d.spec.minor;
+    if (o.minor !== undefined && minor !== o.minor) continue;
+    cands.push({ id: `ex:${d.itemId}`, drill: cutBars(d, want), fifths: f, minor });
   }
   if (!cands.length) return null;
   const pick = [...cands].sort((a, b) => hash(`${o.salt}|${a.id}`) - hash(`${o.salt}|${b.id}`))[0];
@@ -143,6 +160,8 @@ export function pickLadderExcerpt(o: LadderIn): LadderPick | null {
   let iv = (k - tonicOfFifths(pick.fifths) + 12) % 12;
   if (iv > 5) iv -= 12;
   const moved = transposeDrill(pick.drill, iv, fifthsOfTonic(k));
+  // a minor passage: its raised 7th written as a sharp, as the reading generators write it (G♯ in A minor, not A♭)
+  if (pick.minor) moved.sharps = [(k + 8) % 12];
   const marked = phraseMarks(stripMarks(cutBars(moved, want), o.level), o.level, { salt: o.salt });
   return { source: pick.id, drill: itemOf(marked, o) };
 }
