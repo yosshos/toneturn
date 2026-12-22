@@ -747,3 +747,25 @@ Report which icons failed and the fix you made.
 - `src/engine/drills/voicingRoutes.ts`.
 - `src/engine/piece/stages.ts`, `src/engine/reading/stages.ts`, `src/engine/earAreas.ts`, `src/engine/answerFormat.ts`.
 - המוקאפים: `glyphs-v1`, `glyphs-v2`.
+
+---
+
+## נספח: צבעי האפליקציה (App theme colours)
+
+Use only these. Icons are drawn in one ink (currentColor) so they follow the theme; only hand icons carry colour. Do not invent new hues.
+
+**Light (בהיר)**
+- page `#fbf8ff` · tile and soft surface `#f5f0fc` · card `#ffffff`
+- ink `#1e1033` · soft ink `#3b2a5c` · dim ink `#66597d`
+- accent / selected `#6d28d9` on tonal `#efe7ff`
+- hairlines `#ebe4f5`, strong `#ddd3ec` · staff lines `#e2d8f4`
+
+**Dark (כהה)**
+- page `#140c22` · tile and soft surface `#2a1f42` · card `#1f1533`
+- ink `#f3eeff` · soft ink `#ddd3f5` · dim ink `#b3a6cf`
+- accent `#c4a8ff` on tonal `#2f2250`
+- hairlines `#33274b`, strong `#44365f`
+
+**Hands:** left `#6d28d9`, right `#0f766e` (light). In dark, lighten both so they keep at least 3:1 contrast on `#2a1f42` (suggested: left `#c4a8ff`, right `#5eead4`; verify).
+
+Deliver the contact sheet on both light and dark grounds. Every icon must reach 3:1 contrast on its tile.
