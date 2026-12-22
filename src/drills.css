@@ -1067,4 +1067,5 @@ html[data-glance] body { overflow: hidden; }
 .look-pagemark { margin: 0; }
 .look-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-width: 0; }
 .look-legend { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; font-size: var(--fs-sm); line-height: var(--lh-snug); color: var(--ink-soft); }
+@media (max-width: 520px) { .look-foot:has([data-glance-skip]) { flex-wrap: wrap; } .look-foot:has([data-glance-skip]) > .look-legend { flex-basis: 100%; } }
 @media (min-width: 900px) { .look-page { padding-inline: var(--space-10); } .look-foot { justify-content: center; gap: var(--space-8); } }

@@ -14,6 +14,7 @@ import { figureCell, hasTripletOnsets } from './crossRhythm';
 import { hairNotation } from '../perfMarks';
 import { axesShare, subAxisFrom, type MatrixAxis } from './pairMatrix';
 import { TF, tfOffered } from './placement';
+import { takeSig } from '../registry/exerciseSig';
 
 // ───────────────────────────── owner defaults (pending answers; each one place, easy to flip) ─────────────────────────────
 
@@ -709,6 +710,7 @@ export function withExpr(d: Drill, c: ExprCombo, m: ExprMaterial = materialOf(d)
     notes,
     spec,
     goal: { ...d.goal, expr: c },
+    ...(d.sig ? { sig: takeSig(d.sig, { staccato: c.some((v) => v.axis === 'artic' && v.value === 'staccato'), swing: c.some((v) => v.axis === 'swing') }) } : {}),
     // the title stays the item's: the combination is said once, by its label line (ExprLabel, mockup)
     title: d.title,
   };

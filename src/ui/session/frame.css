@@ -753,7 +753,7 @@ svg.sf-chart text {
   display: grid;
   gap: 2px;
 }
-.sf-steps li > .k-sig { margin-inline-start: auto; }
+:root:root .sf-steps li > .k-sig { --sig: 28px; align-self: center; margin-inline-start: auto; }
 .sf-steps li {
   display: flex;
   align-items: baseline;

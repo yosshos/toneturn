@@ -357,7 +357,9 @@ export function taskBriefOf(drill: Drill, ctx: TaskCtx = {}): TaskBrief {
   const said = (l: 'en' | 'he') => what[l].toLowerCase();
   // (the motion stays on line 2 always: owner case A-5 contrary → A-6, B7 "hands together the motion is always named")
   const motion = new Set(Object.values(MOTION).map((m) => m.en));
-  const fresh = ctx.stage ? parts.filter((p) => motion.has(p.en) || !said('en').includes(p.en.toLowerCase()) || !said('he').includes(p.he)) : parts;
+  // ("Right hand, one octave." says "1 octave" too: the meaning is compared, not only the words)
+  const stageSays = new Set<ReturnType<typeof briefMeaning>>(ctx.stage ? what.en.split(/[,.·]/).map(briefMeaning).filter((m) => m === 'hands' || m === 'octaves') : []);
+  const fresh = ctx.stage ? parts.filter((p) => motion.has(p.en) || !stageSays.has(briefMeaning(p.en))).filter((p) => motion.has(p.en) || !said('en').includes(p.en.toLowerCase()) || !said('he').includes(p.he)) : parts;
   // (a title phrase that says what the how line says goes; the how line keeps it: hands, octaves, motion, note value)
   if (!ctx.stage && !(mode === 'memory')) {
     const en = titleLessSaid(what.en, fresh.map((p) => p.en));

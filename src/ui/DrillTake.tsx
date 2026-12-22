@@ -1346,7 +1346,7 @@ export function DrillTake({ line, drill: drillIn, bpm, lang, onDone, onBeat, dru
   };
   const he = lang === 'he';
   return (
-    <div className={`drill-take ${TF_KEEP}${line ? ` ${TF}` : ''}`} data-previewing={previewing ? 1 : undefined} data-take-paused={paused ? '1' : undefined}>
+    <div className={`drill-take ${TF_KEEP}${line ? ` ${TF}` : ''}`} data-take-phase={phase} data-previewing={previewing ? 1 : undefined} data-take-paused={paused ? '1' : undefined}>
       {line && (phase !== 'ready' || paused) && <TakeLine sig={<ExerciseSignature sig={line.sig} lang={he ? 'he' : 'en'} size="take" />} what={line.what} bpm={bpm} target={line.target} unit={drill.pulse === 8 ? '♪' : '♩'} toggle={<TakeToggle paused={paused} lang={he ? 'he' : 'en'} onToggle={paused ? resumeTake : pauseTake} data-drill-pause={paused ? 'paused' : 'running'} />} data-take-line="drill" />}
       {/* 0.91 (one screen): when the take is blocked without MIDI, the warning below says it — no second MIDI line. */}
       {/* Input check: the microphone strip's MIDI link says what MIDI adds (it replaced the old MIDI hint line). */}

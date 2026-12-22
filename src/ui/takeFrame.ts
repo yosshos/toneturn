@@ -10,6 +10,7 @@ import { useEffect } from 'react';
 
 let taking = 0;
 let running = 0;
+let away = false;
 let linger: ReturnType<typeof setTimeout> | null = null;
 /** The gap between two takes of one passage (the finished take unmounts, the next one counts in): the menu stays away. */
 const MENU_LINGER_MS = 700;
@@ -23,8 +24,10 @@ const sync = (): void => {
   // (useMenuAway) keeps it through the short result, so the score is laid out once, at the count-in, and never moves again.
   if (linger) clearTimeout(linger);
   linger = null;
-  if (taking > 0 || running > 0) root.setAttribute('data-menu-away', '1');
-  else if (root.hasAttribute('data-menu-away')) linger = setTimeout(() => root.removeAttribute('data-menu-away'), MENU_LINGER_MS);
+  if (taking > 0 || running > 0) {
+    away = true;
+    root.setAttribute('data-menu-away', '1');
+  } else if (away) linger = setTimeout(() => ((away = false), root.removeAttribute('data-menu-away')), MENU_LINGER_MS);
 };
 /** A run between two takes that starts the next one by itself (a coach run, hands-free): the menu stays away. */
 export function useMenuAway(active: boolean): void {

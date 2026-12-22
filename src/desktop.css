@@ -193,8 +193,10 @@
    leaving bring it back (ui/takeFrame.ts). The width changes at once, so the score is laid out once; only the menu fades. */
 @media (min-width: 1024px) {
   .side-nav { transition: opacity 0.18s ease-out; }
-  html[data-menu-away]:not(:has([data-take-toggle='paused'], [data-coach-pause='paused'])) .app.with-side { margin-inline-start: 0; padding-inline: max(24px, calc((100vw - var(--main-max)) / 2)); }
-  html[data-menu-away]:not(:has([data-take-toggle='paused'], [data-coach-pause='paused'])) .side-nav { opacity: 0; visibility: hidden; pointer-events: none; }
+  html[data-menu-away]:not(:has([data-take-toggle='paused']:not([data-piece-toggle]), [data-coach-pause='paused'])) .app.with-side { margin-inline-start: 0; --side-w: 0px; }
+  html[data-menu-away]:not(:has([data-take-toggle='paused']:not([data-piece-toggle]), [data-coach-pause='paused'])) .side-nav { opacity: 0; visibility: hidden; pointer-events: none; }
+  /* the piece coach's score takes the width too (a drill's column is 1440 px already) */
+  .app.with-side:has(> .pc-practice.pc-fit) { --main-max: 1440px; }
 }
 @media (prefers-reduced-motion: reduce) { .side-nav { transition: none; } }
 /* Sheets become dialogs on a computer (owner 2026-11-08: "a panel stuck to the bottom is not desktop design"):

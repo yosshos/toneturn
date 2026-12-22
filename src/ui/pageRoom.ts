@@ -65,6 +65,8 @@ export interface PageRoom {
   h: number;
   /** A take is running (html[data-taking], ui/takeFrame.ts). */
   taking: boolean;
+  /** The window's height it was read at: only another window (or another width) lets a held room grow. */
+  vh?: number;
 }
 
 /** While a take runs its rows change a little under the score (the timing strip in the count-in's place): this much room is
@@ -75,12 +77,14 @@ const TAKE_SLACK = 24;
 const ONE_SCREEN = 200;
 
 /** An element's room, kept up to date: the page's rows fold, come and go (a brief, the take's chrome). Null when `on` is false.
+ *  `passage`: what is drawn — another one is read afresh (a held room is one passage's).
  *  `least`: its height where the page leaves it none (a share of the screen's height; absent: 120 px). */
-export function usePageRoom(box: { current: HTMLElement | null }, on: boolean, least = 0): PageRoom | null {
+export function usePageRoom(box: { current: HTMLElement | null }, on: boolean, least = 0, passage: unknown = null): PageRoom | null {
   const [room, setRoom] = useState<PageRoom | null>(null);
   useLayoutEffect(() => {
     const el = box.current;
     if (!on || !el) return setRoom(null);
+    let fresh = true;
     const read = () => {
       const cs = getComputedStyle(el);
       const w = el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
@@ -88,9 +92,13 @@ export function usePageRoom(box: { current: HTMLElement | null }, on: boolean, l
       const h = free < ONE_SCREEN ? Math.max(120, free, least * innerHeight) : free;
       const taking = document.documentElement.hasAttribute('data-taking');
       if (!(w > 0)) return;
+      const anew = fresh;
+      fresh = false;
       setRoom((r) => {
-        const held = r && r.taking === taking && Math.abs(r.w - w) < 2;
-        if (taking) return held && h >= r.h - 1 && h <= r.h + 2 * TAKE_SLACK ? r : { w, h: h - TAKE_SLACK, taking };
+        const held = r && !anew && r.taking === taking && Math.abs(r.w - w) < 2;
+        // (coordinator 2026-12-22: one size before, during and after a take of a passage — while the frame is held the room never
+        // grows with a row that steps aside between two takes, so nothing is drawn again; it only gives way to one that must fit)
+        if (taking) return held && r.vh === innerHeight && h >= r.h - 1 ? r : { w, h: h - TAKE_SLACK, taking, vh: innerHeight };
         return held && Math.abs(r.h - h) < 2 ? r : { w, h, taking };
       });
     };
@@ -112,7 +120,7 @@ export function usePageRoom(box: { current: HTMLElement | null }, on: boolean, l
       mo?.disconnect();
       window.removeEventListener('resize', read);
     };
-  }, [on]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [on, passage]); // eslint-disable-line react-hooks/exhaustive-deps
   return room;
 }
 

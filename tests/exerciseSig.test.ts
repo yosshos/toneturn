@@ -4,9 +4,13 @@ import { describe, expect, it } from 'vitest';
 import { catalog, generate, itemIdOf, type FamilyDef, type LevelDef } from '../src/engine/drills/generate';
 import { families, levelSig, specDrills } from '../src/engine/drills/plan';
 import { EXERCISE_GLYPHS } from '../src/engine/registry/exerciseGlyphs.gen';
-import { sharedSig, sigGlyphs, sigSays, takeSig, VAR_ORDER, type ExerciseSig, type GlyphId } from '../src/engine/registry/exerciseSig';
+import { sharedSig, sigGlyphs, takeSig, VAR_ORDER, type ExerciseSig, type GlyphId } from '../src/engine/registry/exerciseSig';
 import type { Drill } from '../src/engine/drills/types';
+import { sigSays } from '../src/engine/drills/briefMeaning';
 import { lickDrill, LICKS } from '../src/engine/licks';
+import { axisDrill } from '../src/engine/drills/variationAxes';
+import { VOICING_ROUTES } from '../src/engine/drills/voicingRoutes';
+import { withExpr } from '../src/engine/drills/expr';
 import { rowTexts } from '../src/ui/rowText';
 import { glyphModule } from '../scripts/exercise-glyphs.mjs';
 
@@ -137,6 +141,16 @@ describe('the rules of the signature', () => {
     expect(sigGlyphs(takeSig(s, { untimed: true }))).toEqual(['type-scale', 'hand-r', 'var-untimed', 'range-2']);
     expect(sigGlyphs(takeSig(s, { register: 'up' }))).toEqual(['type-scale', 'hand-r', 'var-staccato', 'range-reg-up']);
     expect(takeSig(s, {})).toEqual(s);
+  });
+  it('a variation take shows its axis: register, route, touch, feel (variationAxes.ts, expr.ts)', () => {
+    const scale = gen({ family: 'scales', kind: 'scale', key: 0, hands: 'R', octaves: 1 });
+    const reg = (['up', 'down'] as const).map((dir) => axisDrill(scale, { kind: 'reg', dir })).find((x) => !!x)!;
+    expect(sigGlyphs(reg.sig!).at(-1)).toMatch(/^range-reg-/);
+    const cad = PIANO.find((r) => r.d.spec.kind.startsWith('chart~cad:ii-v-i~rootless'))!.d;
+    const route = VOICING_ROUTES.map((r) => axisDrill(cad, { kind: 'rte', route: r.id, ...(r.form === 'alt' ? { start: 'A' as const } : {}) })).find((x) => !!x)!;
+    expect(sigGlyphs(route.sig!)[2]).toBe('var-route');
+    const stac = withExpr(scale, [{ axis: 'artic', value: 'staccato' }]);
+    expect(sigGlyphs(stac!.sig!)[2]).toBe('var-staccato');
   });
   it('a step that mixes forms shows only what is true for all of it; each hand alone shows both hands', () => {
     const r: ExerciseSig = { type: 'type-scale', hands: 'hand-r', range: 'range-1' };

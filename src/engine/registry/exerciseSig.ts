@@ -5,8 +5,8 @@
 // notes (which hands play, and whether they move together or apart). A new family adds a row here; a new course adds its
 // glyphs to design/exercise-glyphs and its rows here.
 import type { Drill, DrillSpec } from '../drills/types';
-import { briefMeaning } from '../drills/briefMeaning';
 import type { EXERCISE_GLYPHS } from './exerciseGlyphs.gen';
+import { isKitFamily, specOnNeck } from './owner';
 
 export type GlyphId = keyof typeof EXERCISE_GLYPHS;
 type TypeId = Extract<GlyphId, `type-${string}`>;
@@ -36,21 +36,12 @@ export function sigGlyphs(s: ExerciseSig): GlyphId[] {
 
 /**
  * What this take adds to its item (§3.5: a take-level variation takes the variation's place for the take): free time, a
- * voicing route, another register. The item's own signature is unchanged.
+ * voicing route, another register, the touch or the feel it varies. The item's own signature is unchanged.
  */
-export function takeSig(s: ExerciseSig, t: { untimed?: boolean; route?: boolean; register?: 'up' | 'down' }): ExerciseSig {
+export function takeSig(s: ExerciseSig, t: { untimed?: boolean; route?: boolean; register?: 'up' | 'down'; staccato?: boolean; swing?: boolean }): ExerciseSig {
   const own = s.vars ?? [];
-  const lead: VarId[] = [...(t.route ? ['var-route' as const] : []), ...(t.untimed ? ['var-untimed' as const] : [])];
+  const lead: VarId[] = [...(t.route ? ['var-route' as const] : []), ...(t.untimed ? ['var-untimed' as const] : []), ...(t.staccato ? ['var-staccato' as const] : []), ...(t.swing ? ['var-swing' as const] : [])];
   return { ...s, ...(lead.length ? { vars: [...lead, ...own.filter((v) => !lead.includes(v))] } : {}), ...(t.register ? { range: `range-reg-${t.register}` as RangeId } : {}) };
-}
-
-/**
- * A phrase of a title a surface may leave out because the glyphs beside it say it: the hands, the motion, the octaves
- * (taskBrief.ts briefMeaning). It only drops words; no glyph is ever read from a title.
- */
-export function sigSays(s: ExerciseSig, phrase: string): boolean {
-  const m = briefMeaning(phrase.replace(/[\u2060\u2066-\u2069]/g, ''));
-  return m === 'hands' ? !!s.hands : m === 'octaves' ? !!s.range : m === 'motion' ? !!s.hands?.startsWith('motion-') : false;
 }
 
 // ───────────────────────────── the rows ─────────────────────────────
@@ -240,7 +231,8 @@ function handsOf(d: Drill, both: boolean, type: TypeId): Pick<ExerciseSig, 'hand
 /** The signature of a drill (null: a drill of a paused course with no shared glyph for it). */
 export function sigOf(d: Drill): ExerciseSig | null {
   const s = d.spec;
-  const piano = (s.instrument ?? 'piano') === 'piano' && !/^[gbd]-/.test(s.family);
+  // (the hands are the keyboard's: a neck or a kit has no hand to choose)
+  const piano = !specOnNeck(s) && !isKitFamily(s.family);
   const row = rowsOf(s);
   let type = row.type ?? (piano ? (d.goal.improv ? 'type-improvise' : d.piece ? 'type-melody' : 'type-line') : undefined);
   if (!type) return null;

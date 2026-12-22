@@ -92,7 +92,8 @@ describe('smoke: the kit\'s take and debrief parts on a guitar, a drum and a voi
             h(MarkLegend, { key: 6, lang }),
           ]),
         );
-        expect(html).toContain(it2.what);
+        // (the name's facts stand small beside it: SPEC-EXERCISE-GLYPHS)
+        for (const part of [it2.what.split(' · ')[0], it2.what.split(' · ').slice(1).join(' · ')]) expect(html).toContain(part);
         expect(html).toContain(`${it2.unit} = ${it2.bpm}`);
         if (it2.target) expect(html).toContain(`/ ${it2.target}`);
         else expect(html).not.toMatch(/<small> \//);

@@ -101,7 +101,7 @@ describe('the title a plain run shows is the drawn take\'s, not the base drill\'
     const src = readFileSync('src/ui/Drills.tsx', 'utf8');
     // a plain run reports its drawn drill's title to the header, which uses it for that item only
     expect(src).toMatch(/const runDrawn = !coach && queue\[i\] \? withDraw\(queue\[i\]\) : null;/);
-    expect(src).toMatch(/onTitle\?\.\(runDrawn\.title\[lang\], runDrawn\.itemId\)/);
+    expect(src).toMatch(/onTitle\?\.\(runDrawn\.title\[lang\], runDrawn\.itemId, takeSigOf\(runDrawn\)\)/);
     expect(src).toMatch(/coachTitle\.id === \(runQueue\[runIdx \?\? view\.i\] \?\? view\.queue\[view\.i\]\)\?\.itemId/);
     // the key session's lead names the drawn take, never cTake.drill's base title
     expect(src).not.toMatch(/keyPlanLead\(ksPlan\(coach, cs, all\), cTake\.drill\.title\)/);
