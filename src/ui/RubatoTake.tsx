@@ -29,6 +29,7 @@ import { piano } from './services';
 import { InputCheck, InputWatchdog } from './InputCheck';
 import { HearButton } from './HearDrill';
 import { useAnyNote, type FiringNote } from './anyNote';
+import { LookPage, useLook, usePedalStart, type LookCtx } from './LookPage';
 import { BRIEF_ARM_MS, BriefCard, BriefLine, type BriefProp } from './TaskBrief';
 import { briefAutoArmed } from '../engine/drills/taskBrief';
 import { theoryForDrill, type TheoryTarget } from './TheoryHelp';
@@ -42,7 +43,7 @@ const TX = {
 /** Silence after the last note that ends a take once at least half the notes are in. */
 const QUIET_MS = 5000;
 
-export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false, hear = true, hearCost = null, onHear, brief, help, briefAutoMs, hold = false, ctlSlot, compact = false }: { /** A level-test probe: the free-time hint is not repeated before the take (the brief's one line says it). */ compact?: boolean; /** The coach strip's own row: the take's control is drawn there (TakeButton). */ ctlSlot?: HTMLElement | null; /** Owner 2026-12-06 (Q41): an open brief in a flowing run opens the free take by itself after this long (a note sooner). */ briefAutoMs?: number; /** Toni is speaking the brief: the countdown waits. */ hold?: boolean; /** AUDIT-THEORY-HELP: the concept behind the take (undefined = the drill's level; null = none). */ help?: TheoryTarget | null; /** Owner 2026-11-24 (taskBrief.ts): open = a new task kind — the card, and the take waits for Ready; else the compact line. */ brief?: BriefProp; drill: Drill; lang: Lang; cal: DrillCalibration; onDone: (m: TakeMetrics, played: PlayedNote[]) => void; onBeat?: (beat: number) => void; autoStart?: boolean; /** The Listen button beside Play. */ hear?: boolean; /** Owner 2026-12-22 (drills/takeAids.ts): what Listen costs this take — its one line, said before the press. */ hearCost?: Measured; /** Called when Listen starts. */ onHear?: () => void }) {
+export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false, hear = true, hearCost = null, onHear, brief, help, briefAutoMs, hold = false, ctlSlot, compact = false, look: lookCtx }: { /** SPEC-READ-PREVIEW: where the host places the passage's look (ui/LookPage.tsx); a stage-a passage gets double time. */ look?: LookCtx; /** A level-test probe: the free-time hint is not repeated before the take (the brief's one line says it). */ compact?: boolean; /** The coach strip's own row: the take's control is drawn there (TakeButton). */ ctlSlot?: HTMLElement | null; /** Owner 2026-12-06 (Q41): an open brief in a flowing run opens the free take by itself after this long (a note sooner). */ briefAutoMs?: number; /** Toni is speaking the brief: the countdown waits. */ hold?: boolean; /** AUDIT-THEORY-HELP: the concept behind the take (undefined = the drill's level; null = none). */ help?: TheoryTarget | null; /** Owner 2026-11-24 (taskBrief.ts): open = a new task kind — the card, and the take waits for Ready; else the compact line. */ brief?: BriefProp; drill: Drill; lang: Lang; cal: DrillCalibration; onDone: (m: TakeMetrics, played: PlayedNote[]) => void; onBeat?: (beat: number) => void; autoStart?: boolean; /** The Listen button beside Play. */ hear?: boolean; /** Owner 2026-12-22 (drills/takeAids.ts): what Listen costs this take — its one line, said before the press. */ hearCost?: Measured; /** Called when Listen starts. */ onHear?: () => void }) {
   onDone = useKeptTakes(drill, 0, onDone); // My recordings: free-time takes are kept too (no tempo)
   const tx = TX[lang];
   const [on, setOn] = useState(false);
@@ -70,8 +71,16 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
   const checkMode = byMidi ? 'midi' : 'mic';
   const stop = useRef<(() => void) | null>(null);
   useEffect(() => () => stop.current?.(), []);
+  // SPEC-READ-PREVIEW (owner 2026-12-22): a fresh reading passage read in free time (stage a) gets its timed look first;
+  // every start request waits for it, and its end (the time, Start, the pedal) opens the free take
+  const lookRef = useRef<{ on: boolean; pending: boolean; met: () => void } | null>(null);
   const start = async (first?: FiringNote) => {
+    if (lookRef.current && (lookRef.current.on || lookRef.current.pending)) return;
+    return go(first);
+  };
+  const go = async (first?: FiringNote) => {
     if (on || midiMissing) return;
+    lookRef.current?.met();
     brief?.onReady?.();
     await piano.unlock();
     setOn(true);
@@ -278,8 +287,17 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
     setOn(false);
     onBeat?.(-1);
   });
-  // An open brief: a note or key is Ready only after a reading moment (the free take then starts on it).
-  useAnyNote(briefOpen && !on && !midiMissing && !theory.busy, (first) => void start(first), BRIEF_ARM_MS);
+  const goRef = useRef(go);
+  goRef.current = go;
+  const look = useLook(drill, { ready: !on && !midiMissing && !theory.busy && !hold, ctx: lookCtx, onEnd: () => void goRef.current() });
+  lookRef.current = look;
+  usePedalStart(byMidi && !on && !midiMissing && !theory.busy && (look.on || (look.firstMeet && !look.pending)), () => {
+    if (look.on) look.end();
+    void goRef.current();
+  });
+  // An open brief: a note or key is Ready only after a reading moment (the free take then starts on it) — never during a
+  // look or at the passage's first meeting (Start or the pedal then)
+  useAnyNote(briefOpen && !on && !midiMissing && !theory.busy && !look.on && !look.pending && !look.firstMeet, (first) => void start(first), BRIEF_ARM_MS);
   // DEV only (e2e/acceptance): the free take waiting behind its brief, so the stub keyboard can start it on note 1
   useEffect(() => e2eTakePending(briefOpen && !on && !midiMissing ? drill : null), [briefOpen, on, midiMissing, drill]);
   // Owner 2026-12-06 (Q41): in a flowing run the open brief starts the free take by itself after the reading pause
@@ -313,6 +331,7 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
   }, []);
   return (
     <div className="drill-take rubato" data-rubato-take={on ? 'on' : 'ready'}>
+      {!on && look.on && <LookPage drill={drill} bpm={null} lang={lang === 'he' ? 'he' : 'en'} left={look.left} pedal={byMidi} onStart={() => (look.end(), void goRef.current())} />}
       {brief && (on || !briefOpen) && <BriefLine brief={brief.brief} lang={lang} back={!!brief.compact} />}
       {brief && !on && briefOpen && <BriefCard brief={brief.brief} lang={lang} oneLine={!!brief.oneLine} free auto={autoLeft > 0 ? autoLeft : undefined} onPause={autoLeft > 0 ? () => setAutoPaused(true) : undefined} waitNote={!!brief.noAuto}>{theory.link}</BriefCard>}
       {/* (a level-test probe says "free time" in its brief: the hint before the take is not said twice) */}

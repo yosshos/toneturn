@@ -173,3 +173,7 @@ Calibration target: the median stage-c look over L2–L6 lands within 30–40 s,
 - Store: `src/storage/lookStore.ts`, device-local. It holds passages met (one practice session, 2 h), open looks and burns per scope.
 - `Drill.prep`, `usePrep`, `prepped` and `.drill-prep` are deleted. Quick studies carry `quickStudy: true`, and the engine sets their seconds.
 - A passage met in this practice session (2 h) gets no look and starts on any key. A by-ear call or an improvisation stage counts as met per item, because its notes are new every take.
+- Layout (coordinator review 2026-12-22): at most 4 bars a line, staff gap 6 to 16 px; the title once (its hand tag dropped; the hands follow the tempo), up to two lines, never cut.
+- Fit proof: `#/dev/look?lang=he|en&bars=8|20[&stage=a]` (dev only) draws real generated k-read passages, hands together; e2e `readLook.spec.ts` measures it. 8 bars fit whole at 390x844 (2 bars a line, gap 7.4 px) and at 1280x860 (4 a line, gap 12.4 px). 20 bars fit whole at 1280 (4 a line, gap 6.3 px); on a phone they page, 3 of 10 lines at a time (gap 7.4 px).
+- Stage a (`RubatoTake`) runs the same look: double time, "Free time" where the tempo stands, and its legend says the take starts (free time has no count-in).
+- Not built yet: Q2's second burn as a miss inside a promotion round (the level test counts it).

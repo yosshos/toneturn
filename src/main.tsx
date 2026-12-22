@@ -96,6 +96,9 @@ if (import.meta.env.DEV && location.hash.startsWith('#/dev/glyphs')) {
 } else if (import.meta.env.DEV && location.hash.startsWith('#/dev/phrase')) {
   // Dev-only: the by-ear phrase strip (L-086) on real drills, for screenshots.
   void import('./ui/dev/PhraseGallery').then(({ PhraseGallery }) => createRoot(document.getElementById('root')!).render(<PhraseGallery />));
+} else if (import.meta.env.DEV && location.hash.startsWith('#/dev/look')) {
+  // Dev-only: the sight-reading look page over a real 8- or 20-bar grand-staff passage (#/dev/look), for the fit proof.
+  void import('./ui/dev/LookGallery').then(({ LookGallery }) => createRoot(document.getElementById('root')!).render(<LookGallery />));
 } else if (import.meta.env.DEV && location.hash.startsWith('#/dev/marks')) {
   // Dev-only: the performance marks on the shared staff with their legend (#/dev/marks), for screenshots.
   void import('./ui/dev/MarksGallery').then(({ MarksGallery }) => createRoot(document.getElementById('root')!).render(<MarksGallery />));
