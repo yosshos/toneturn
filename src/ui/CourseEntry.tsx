@@ -10,11 +10,12 @@ import { entrySteps, startChoices, type EntryKind, type EntryStep } from '../eng
 import type { CourseTracks } from '../engine/trackRecord';
 import type { SelfReport } from '../engine/courseStart';
 import { courseSettingCards, type CourseSet } from '../engine/registry/settings';
-import { INSTRUMENT_DEFS, type InstrumentId } from '../engine/registry';
+import { INSTRUMENT_DEFS, isBetaCourse, type InstrumentId } from '../engine/registry';
 import type { ChannelSelf } from '../engine/channelPlan';
 import { KIT_NOTICE } from '../engine/drumKit';
 import { Glyph } from './Glyph';
 import { Icon } from './icons';
+import { BetaPill } from './kit';
 import { TrackPicker, useEntryRegistry, TRACKS_TITLE, ALSO_TITLE } from './TrackPicker';
 import { ExamPrepSwitch } from './CourseSwitcher';
 import { RatingRow } from './CourseStart';
@@ -65,6 +66,7 @@ export function CourseLine({ course, lang, children }: { course: string; lang: L
     <div className="cs-course">
       <Glyph kind={def.glyph} color={def.color} size={30} />
       <b>{def.name[lang]}</b>
+      <BetaPill lang={lang} when={isBetaCourse(course)} />
       {children}
     </div>
   );
@@ -94,8 +96,10 @@ export function CoursePickStep({ lang, picked, onPick, onBack, onNext }: { lang:
           return (
             <button key={c.id} role="radio" aria-checked={on} className={`ob-course ${on ? 'on' : ''}`} onClick={() => onPick(c.id as CourseId)} data-ob={`course-${c.id}`}>
               <Glyph kind={c.glyph} color={c.color} size={44} />
-              <b>{c.name[lang]}</b>
-              {c.beta && <span className="beta-chip">{he ? 'בטא' : 'Beta'}</span>}
+              <span className="ob-cn">
+                <b>{c.name[lang]}</b>
+                <BetaPill lang={lang} when={isBetaCourse(c.id)} />
+              </span>
             </button>
           );
         })}
@@ -302,7 +306,10 @@ export function CourseSettingsSheet({
       <div className="sheet course-sheet course-settings" role="dialog" aria-modal="true" aria-label={name} onClick={(e) => e.stopPropagation()} data-course-settings={course}>
         <div className="sheet-grip" aria-hidden="true" />
         <div className="ce-head">
-          <h2>{name}</h2>
+          <h2>
+            {name}
+            <BetaPill lang={lang} when={isBetaCourse(course)} />
+          </h2>
           <button type="button" className="icon-btn ce-close" onClick={onClose} aria-label={lang === 'he' ? 'סגירה' : 'Close'}>
             <Icon k="close" />
           </button>

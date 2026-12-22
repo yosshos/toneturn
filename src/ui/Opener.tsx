@@ -8,6 +8,7 @@
 import '../opener.css';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { courseOf, type CourseId } from '../engine/courses';
+import { isBetaCourse } from '../engine/registry';
 import type { SelfReport } from '../engine/courseStart';
 import type { TrackId } from '../engine/styles';
 import { THEMES, type PathStep, type Section } from '../engine/path';
@@ -19,6 +20,7 @@ import { Toni, type ToniMood } from './Toni';
 import { Logo } from './brand/Logo';
 import { Icon } from './icons';
 import { TypedText } from './TypedText';
+import { BetaPill } from './kit';
 import { piano, tts } from './services';
 import { automated, readingMs } from '../speech/talk';
 import { Cancelled } from '../game/adapters';
@@ -1093,6 +1095,7 @@ export function Opener({ spec, lang, onDone }: { spec: OpenerSpec; lang: Lang; o
           <span className="o-cchip">
             <PaperGlyph kind={chipGlyph as GlyphKind} width={wide ? 28 : 22} height={wide ? 28 : 22} />
             {chip}
+            <BetaPill lang={lang} when={spec.kind === 'course' && isBetaCourse(course.id)} />
           </span>
           <span className="o-ctl">
             <button type="button" className="o-ib" onClick={() => goTo(i - 1)} disabled={i === 0} aria-label={L(lang, FILM.back)} data-opener-back>

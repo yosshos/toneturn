@@ -48,6 +48,9 @@ export interface CourseMode {
   readonly fromSetting: { readonly key: SettingKey; readonly values: readonly string[] } | null;
 }
 export interface CourseEntry {
+  /** Not fully reviewed yet (owner 2026-12-22): a Beta pill wherever the course is chosen or named (kit BetaPill, read
+   *  through isBetaCourse). */
+  readonly beta: boolean;
   readonly modes: readonly [CourseMode, ...CourseMode[]]; // [0] = main = today; modes[1..] read from step 9 only
   readonly familyPrefixes: readonly string[];
   /** Family ids owned without (or against) a prefix (step 3, D4): the piano families with no prefix, and 'g-bass' (a bass
@@ -169,14 +172,15 @@ export const INSTRUMENT_DEFS = {
 
 const T = (en: string, he: string): T2 => ({ en, he });
 export const COURSE_DEFS = {
-  ear: { modes: [{ id: 'ear', instrument: null, name: T('Ear', 'שמיעה'), fromSetting: null }], familyPrefixes: [], familyIds: [], testCourse: false, topTier: 8, areas: ['pitch', 'time', 'memory', 'reading'],
+  ear: { beta: true, modes: [{ id: 'ear', instrument: null, name: T('Ear', 'שמיעה'), fromSetting: null }], familyPrefixes: [], familyIds: [], testCourse: false, topTier: 8, areas: ['pitch', 'time', 'memory', 'reading'],
     placementSkills: ['degrees', 'intervals', 'pitch', 'absolute', 'chords', 'cadences', 'modes', 'rhythm-dictation', 'rhythm-reading', 'tempo', 'meter', 'sequences', 'rhythm', 'form', 'notes', 'theory', 'sight', 'dictation', 'transpose', 'expression'],
     playbackGames: false, channel: false, drills: false, tracks: [], tunes: [],
     pick: 'one', extras: ['jazz', 'maqam', 'absolute', 'production', 'post-tonal'], defaultTracks: [], settings: ['examPrep', 'pathMode', 'answers'], answers: ['sing', 'mic'],
     entry: { verb: 'know', selfRatings: false, levelTest: 'ear', levelTestEar: 'any' },
   },
-  voice: { modes: [{ id: 'voice', instrument: 'voice', name: T('Voice', 'קול'), fromSetting: null }], familyPrefixes: ['v-'], familyIds: [], testCourse: true, topTier: 7, areas: ['voice'], placementSkills: null, playbackGames: false, channel: false, drills: false, tracks: ['classical', 'jazz', 'pop'], pick: 'one', extras: [], defaultTracks: ['jazz'], settings: ['pathMode'], answers: [], entry: { verb: 'sing', selfRatings: false, levelTest: 'vocal', levelTestEar: 'any' }, tunes: [] },
+  voice: { beta: true, modes: [{ id: 'voice', instrument: 'voice', name: T('Voice', 'קול'), fromSetting: null }], familyPrefixes: ['v-'], familyIds: [], testCourse: true, topTier: 7, areas: ['voice'], placementSkills: null, playbackGames: false, channel: false, drills: false, tracks: ['classical', 'jazz', 'pop'], pick: 'one', extras: [], defaultTracks: ['jazz'], settings: ['pathMode'], answers: [], entry: { verb: 'sing', selfRatings: false, levelTest: 'vocal', levelTestEar: 'any' }, tunes: [] },
   keys: {
+    beta: false,
     modes: [
       { id: 'piano', instrument: 'piano', name: T('Piano', 'פסנתר'), fromSetting: null },
       { id: 'organ', instrument: 'organ', name: T('Organ', 'עוגב'), fromSetting: null },
@@ -216,8 +220,9 @@ export const COURSE_DEFS = {
       },
     ],
   },
-  guitar: { modes: [{ id: 'guitar', instrument: 'guitar', name: T('Guitar', 'גיטרה'), fromSetting: null }], familyPrefixes: ['g-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument'], placementSkills: null, playbackGames: true, channel: true, drills: true, tracks: ['classical', 'jazz', 'pop'], pick: 'one', extras: [], defaultTracks: ['jazz'], settings: ['pathMode', 'channelSelf'], answers: [], entry: { verb: 'play', selfRatings: true, levelTest: 'drills', levelTestEar: 'any' }, tunes: [] },
+  guitar: { beta: true, modes: [{ id: 'guitar', instrument: 'guitar', name: T('Guitar', 'גיטרה'), fromSetting: null }], familyPrefixes: ['g-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument'], placementSkills: null, playbackGames: true, channel: true, drills: true, tracks: ['classical', 'jazz', 'pop'], pick: 'one', extras: [], defaultTracks: ['jazz'], settings: ['pathMode', 'channelSelf'], answers: [], entry: { verb: 'play', selfRatings: true, levelTest: 'drills', levelTestEar: 'any' }, tunes: [] },
   bass: {
+    beta: true,
     modes: [
       { id: 'electric', instrument: 'bass', name: T('Electric bass', 'בס חשמלי'), fromSetting: null },
       { id: 'upright', instrument: 'upright', name: T('Double bass', 'קונטרבס'), fromSetting: { key: 'bassTuning', values: ['upright'] } },
@@ -240,7 +245,7 @@ export const COURSE_DEFS = {
     entry: { verb: 'play', selfRatings: true, levelTest: 'drills', levelTestEar: 'any' },
     tunes: [],
   },
-  drums: { modes: [{ id: 'kit', instrument: 'drums', name: T('Drum kit', 'מערכת תופים'), fromSetting: null }], familyPrefixes: ['d-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument', 'time'], placementSkills: null, playbackGames: false, channel: true, drills: true, tracks: [], pick: 'one', extras: [], defaultTracks: [], settings: ['pathMode', 'answers', 'channelSelf', 'fingerCoach'], answers: ['mic'], entry: { verb: 'play', selfRatings: true, levelTest: 'drills', levelTestEar: 'any' }, tunes: [] },
+  drums: { beta: true, modes: [{ id: 'kit', instrument: 'drums', name: T('Drum kit', 'מערכת תופים'), fromSetting: null }], familyPrefixes: ['d-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument', 'time'], placementSkills: null, playbackGames: false, channel: true, drills: true, tracks: [], pick: 'one', extras: [], defaultTracks: [], settings: ['pathMode', 'answers', 'channelSelf', 'fingerCoach'], answers: ['mic'], entry: { verb: 'play', selfRatings: true, levelTest: 'drills', levelTestEar: 'any' }, tunes: [] },
 } as const satisfies { readonly [C in CourseId]: CourseEntry };
 
 /** Families with no owner course or instrument (D4): the player's own drills, transcriptions and the lick book. */
@@ -318,6 +323,11 @@ export const missingRow: { readonly [C in CourseId | 'sax']: CourseEntry } = COU
 export function keyboardPiecesIn(course: CourseId): boolean {
   const inst = COURSE_DEFS[course].modes[0].instrument;
   return !!inst && INSTRUMENT_DEFS[inst].kind === 'keyboard' && INSTRUMENT_DEFS[inst].piece !== null;
+}
+
+/** The one reader of CourseEntry.beta (an id without a row: not beta). */
+export function isBetaCourse(id: string): boolean {
+  return (COURSE_DEFS as Record<string, { beta: boolean } | undefined>)[id]?.beta === true;
 }
 
 /** Two hands on keys (SPEC-SOLO-PIANO §5.1): the instrument kind is keyboard. */

@@ -23,7 +23,7 @@ import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
 import { FoldGroup, useFoldGroups } from './FoldGroup';
 import { currentLevelGroup, nearestLevel } from '../engine/library/foldRule';
-import { Button, Card, Chip, GroupLabel, IconButton, Pill, Row, Rows, Sheet } from './kit';
+import { Button, Card, Chip, GroupLabel, IconButton, Pill, Row, Rows, Sheet, BetaPill } from './kit';
 import { ComposerPortrait } from './ComposerPortrait';
 import { StepLegend, StepMark } from './StepMark';
 import { MARK_WORD, MarkGlyph, MarksLegend } from './PieceMarks';
@@ -369,12 +369,11 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
       <button className="icon-btn" onClick={onBack} aria-label={he ? 'חזרה' : 'Back'}>
         <Icon k="back" />
       </button>
-      <h1>{tabs ? (he ? 'רפרטואר' : 'Repertoire') : guitar ? (he ? 'ספרייה לגיטרה' : 'Guitar library') : he ? 'ספרייה' : 'Library'}</h1>
-      {inst.beta && (
-        <small className="cl-beta" data-library-beta="1">
-          Beta
-        </small>
-      )}
+      {/* the Beta pill sits under the title: beside it, the head's buttons left the screen at 320 px */}
+      <span className="lb-title">
+        <h1>{tabs ? (he ? 'רפרטואר' : 'Repertoire') : guitar ? (he ? 'ספרייה לגיטרה' : 'Guitar library') : he ? 'ספרייה' : 'Library'}</h1>
+        <BetaPill lang={lang} when={!!inst.beta} data-library-beta="1" />
+      </span>
       <IconButton icon={<LineIcon k="about" size={18} />} label={he ? 'על הספרייה' : 'About the library'} onClick={() => setSheet('info')} data-library-info="1" />
       <ReportButton />
     </header>

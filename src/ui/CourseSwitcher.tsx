@@ -3,9 +3,11 @@
 // in place of adding it at once, and each course of mine has a small "Course settings" link.
 import { useState } from 'react';
 import { courseOf, type CourseId } from '../engine/courses';
+import { isBetaCourse } from '../engine/registry';
 import { visibleCourses } from '../partner';
 import { Glyph } from './Glyph';
 import { Icon } from './icons';
+import { BetaPill } from './kit';
 import type { TrackLevelsView } from '../engine/trackLevels';
 import { isMulti, TrackPairs } from './TrackPairs';
 
@@ -13,18 +15,25 @@ type Lang = 'he' | 'en';
 
 export function CourseChip({ active, lang, onOpen, variant = 'top', tracks }: { active: CourseId; lang: Lang; onOpen: () => void; variant?: 'top' | 'side'; /** SPEC-MULTI-TRACK §2.7: two or more tracks — their short form as the chip's second line. */ tracks?: TrackLevelsView | null }) {
   const c = courseOf(active);
+  const name = variant === 'side' ? c.name[lang] : c.short[lang];
+  const two = isMulti(tracks) && tracks.course === active ? tracks : null;
+  const isBeta = isBetaCourse(c.id);
+  const beta = isBeta ? (lang === 'he' ? ' (בטא)' : ' (Beta)') : '';
   return (
-    <button className={`course-chip ${variant}`} onClick={onOpen} aria-haspopup="dialog" aria-label={lang === 'he' ? `קורס: ${c.name.he}. החלפה` : `Course: ${c.name.en}. Switch`} data-course-chip={c.id}>
+    <button className={`course-chip ${variant}`} onClick={onOpen} aria-haspopup="dialog" aria-label={lang === 'he' ? `קורס: ${c.name.he}${beta}. החלפה` : `Course: ${c.name.en}${beta}. Switch`} data-course-chip={c.id}>
       <Glyph kind={c.glyph} color={c.color} size={variant === 'side' ? 34 : 30} />
-      {isMulti(tracks) && tracks.course === active ? (
-        <span className="cc-two" data-course-tracks={tracks.tracks.map((x) => x.track).join(',')}>
-          <span className="cc-name">{variant === 'side' ? c.name[lang] : c.short[lang]}</span>
-          <small className="cc-trk">
-            <TrackPairs view={tracks} lang={lang} />
-          </small>
+      {two || isBeta ? (
+        <span className="cc-two" data-course-tracks={two?.tracks.map((x) => x.track).join(',')}>
+          <span className="cc-name">{name}</span>
+          <BetaPill lang={lang} when={isBeta} />
+          {two && (
+            <small className="cc-trk">
+              <TrackPairs view={two} lang={lang} />
+            </small>
+          )}
         </span>
       ) : (
-        <span className="cc-name">{variant === 'side' ? c.name[lang] : c.short[lang]}</span>
+        <span className="cc-name">{name}</span>
       )}
       <Icon k="down" size={14} className="cc-chev" />
     </button>
@@ -44,7 +53,7 @@ export function CourseSheet({ mine, active, lang, onPick, onAdd, onSettings, onC
         <span className="cr-text">
           <b>
             {c.name[lang]}
-            {c.beta && <span className="beta-chip">{he ? 'בטא' : 'Beta'}</span>}
+            <BetaPill lang={lang} when={isBetaCourse(c.id)} />
           </b>
           {c.note && <small className="course-note" data-course-note={c.id}>{c.note[lang]}</small>}
           {isNew && !c.note && <small>{he ? 'מתחילים בבדיקת רמה קצרה, או מההתחלה' : 'Starts with a short level test, or from the beginning'}</small>}

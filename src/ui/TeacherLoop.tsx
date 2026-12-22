@@ -26,7 +26,9 @@ import '../teachphrase.css';
 import { DEFAULT_FOCUS, focusRef, parseFocusRef, picksOf, type StyleFocus } from '../engine/styleFocus';
 import { STYLE_TEXT } from '../engine/styles';
 import { COURSES, type CourseId } from '../engine/courses';
+import { isBetaCourse } from '../engine/registry';
 import { StyleChips } from './StyleChips';
+import { BetaPill } from './kit';
 import { burnup } from '../engine/burnup';
 import { BurnUpRow } from './ExtraCharts';
 import { localDay } from '../storage/progress';
@@ -387,7 +389,10 @@ export function AssignForm({ classId, lang, t, busy, onAssigned, onError, preset
       {kind === 'focus' && !preset && (
         <div className="af-focus" data-assign-focus="1">
           <label className="af-row">
-            <span>{lang === 'he' ? 'קורס' : 'Course'}</span>
+            <span>
+              {lang === 'he' ? 'קורס' : 'Course'}
+              <BetaPill lang={lang} when={isBetaCourse(fCourse)} />
+            </span>
             <select value={fCourse} onChange={(e) => (setFCourse(e.target.value as CourseId), setFocus(DEFAULT_FOCUS))}>
               {COURSES.map((c) => (
                 <option key={c.id} value={c.id}>

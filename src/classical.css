@@ -81,8 +81,7 @@
 @media (min-width: 960px) {
   .cl-list { grid-template-columns: 1fr 1fr; }
 }
-/* The guitar library (Beta until real recordings validate the microphone grading) and its optional tab */
-.cl-beta { flex: none; align-self: center; margin-inline-start: 8px; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.02em; padding: 1px 7px; border-radius: 9px; background: var(--card-2); color: var(--ink-dim); }
+/* The guitar library's optional tab */
 .pc-tab { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; overflow-x: auto; }
 
 /* SPEC-REPERTOIRE-READING §6.1 the ladder: "Toward Level N" shelf, the Fills line on a card, the round, the piece-page line */

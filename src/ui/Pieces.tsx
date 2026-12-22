@@ -110,7 +110,7 @@ import { afterRunLine, catalogueText, courseOfInstrument, ladderOf, levelWord, p
 import { timingOf } from '../engine/piece/teacherMarks';
 import { progressStores } from './courseProgress';
 import { isEtudeLib } from '../engine/etudes';
-import { Button, Chip, IconButton, Reason, Row, Rows, TakeLine, TakeToggle, TF, TF_KEEP, Toast, Where } from './kit';
+import { Button, Chip, IconButton, Reason, Row, Rows, TakeLine, TakeToggle, TF, TF_KEEP, Toast, Where, BetaPill } from './kit';
 import { pieceInTrack } from '../engine/tracks';
 import type { TrackId } from '../engine/styles';
 import { ExitLevelUp } from './session/ExitLevelUp';
@@ -944,7 +944,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
       {/* The classical library (content/classicalLibrary.ts): its pieces open in the same coach, staged (piece/stages.ts). */}
       <h2 className="pc-lib-head">
         {inst.id === 'guitar' ? tx.guitarLibrary : tx.library}
-        {inst.beta && <small className="cl-beta" data-library-beta="1">Beta</small>}
+        <BetaPill lang={lang} when={!!inst.beta} data-library-beta="1" />
       </h2>
       <p className="field-hint">{inst.id === 'guitar' ? tx.guitarHint : tx.libraryHint}</p>
       {!lib.length && <p className="field-hint" data-library-empty="1">{tx.libraryEmpty}</p>}
@@ -2195,7 +2195,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
           </div>
         )}
       </div>
-      {inst.beta && <small className="cl-beta" data-piece-beta="1">Beta</small>}
+      <BetaPill lang={lang} when={!!inst.beta} data-piece-beta="1" />
       <ReportButton />
     </header>
   );
