@@ -479,11 +479,39 @@ export function subComboScope(sub: PianoSubId): ComboScope | null {
   return { kind: area === 'touch' || area === 'time' ? 'credited' : 'material', subs: new Set([sub]) };
 }
 
+/** Every kind of material the openings of the value table tell apart (expr.ts `ExprMaterial`): what `comboTop` reads them on. */
+const MATERIALS: readonly ExprMaterial[] = (['R', 'L', 'RL'] as const).flatMap((hands) =>
+  [1, 2, 8].flatMap((bars) =>
+    [1, 2, 3, 4].flatMap((cell) =>
+      [undefined, 'pattern'].flatMap((role) =>
+        [false, true].map((chords) => ({ line: !chords, perHand: 16 * bars, hands, ...(role ? { role } : {}), beats: 16 * bars, bars, cell, triplets: false, eighthPairs: true, thinnable: true, chords, ownMarks: false })),
+      ),
+    ),
+  ),
+);
+/**
+ * R3, owner 2026-12-22: the highest level a combination can count at in a Touch / Time scope — the best grade a built value
+ * that credits it has on any material (`gradeLevel`, the one value table: a value added later raises it by itself). A
+ * material-owned scope has no such ceiling (every axis counts there, whatever its own grade).
+ */
+export function comboTop(scope: ComboScope, o: { mic?: boolean } = {}): number {
+  if (scope.kind === 'material') return 8;
+  let top = -1;
+  for (const r of EXPR_ROWS) {
+    if (!r.built || !scope.subs.has(AXIS_INFO[r.axis].sub) || (o.mic && !AXIS_INFO[r.axis].mic)) continue;
+    for (const m of MATERIALS) top = Math.max(top, gradeLevel({ axis: r.axis, value: r.value }, m) ?? -1);
+  }
+  return top;
+}
 /** The rank input of an R3 scope: the `combo` condition and its tier check, or nothing where it is waived on this input
- *  (n/a, or no combination offerable). `combos` is read lazily (only a tier ≥ 4 asks). */
+ *  (n/a, no combination offerable, or none that counts from Level 4). Above the scope's `comboTop` the level's own steps are
+ *  enough, beside the combination of that highest level: a learner never jumps over the levels that ask one. `combos` is read
+ *  lazily (only a tier ≥ 4 asks). */
 export function comboChecks(scope: ComboScope | null, ev: { combos: () => readonly ComboItem[]; mic?: boolean }): { conditions?: AxisCondition[]; tierChecks?: TierChecks } {
   if (!scope || !comboSource(scope, { mic: ev.mic })) return {};
-  return { conditions: ['combo'], tierChecks: { combo: { source: (t) => t >= COMBO_FROM, met: (t) => comboMet(t, ev.combos(), scope) } } };
+  const top = comboTop(scope, { mic: ev.mic });
+  if (top < COMBO_FROM) return {};
+  return { conditions: ['combo'], tierChecks: { combo: { source: (t) => t >= COMBO_FROM, met: (t) => comboMet(Math.min(t, top), ev.combos(), scope) } } };
 }
 
 // ───────────────────────────── R4: the `slow` condition in Time ─────────────────────────────

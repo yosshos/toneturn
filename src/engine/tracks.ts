@@ -13,7 +13,7 @@
 
 import { catalog } from './drills/generate';
 import { contentTier } from './contentTier';
-import { TRACK_COURSES, TRACK_OF_FAMILY, TRACK_OF_STYLE, styleOfFamily, trackOfLevel, trackOfTag, type TrackId, type TrackTag } from './styles';
+import { TRACK_COURSES, TRACK_OF_FAMILY, TRACK_OF_LEVEL, TRACK_OF_STYLE, styleOfFamily, trackOfLevel, trackOfTag, type TrackId, type TrackTag } from './styles';
 import { areaInTrack, scopeOf, STEP_SUB, subInTrack, subOf, SUB_SCOPE, type PianoSubId } from './subAreas';
 import { tracksOf, type TrackSettings } from './trackRecord';
 
@@ -97,6 +97,19 @@ export function itemInTrack(exerciseId: string, track: TrackId): boolean {
 export function pieceInTrack(x: { src?: string; period?: string | null }, track: TrackId | null | undefined): boolean {
   if (!track) return true;
   return x.src === 'std' ? track === 'jazz' : track === 'classical';
+}
+
+/**
+ * Is an exercise offered to a track, as the supply a level is read against? As `itemInTrack`, but in an S sub-area a step
+ * whose own row names the other track (Touch · balance and dynamics from Level 5 hold one classical and one jazz form a
+ * level) is not: a classical learner is never asked for a step no list shows him. Its passes still count for everyone
+ * (`itemInTrack`).
+ */
+export function offeredInTrack(exerciseId: string, track: TrackId): boolean {
+  if (!itemInTrack(exerciseId, track)) return false;
+  const own = TRACK_OF_LEVEL[exerciseId];
+  const t = own ? trackOfTag(own) : null;
+  return t === null || t === track;
 }
 
 /** The track a V or O item belongs to (null: it counts for both — an S item or a `shared` one). The key session opens a

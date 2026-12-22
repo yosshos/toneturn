@@ -69,7 +69,7 @@ import { SUB_AREA, areaInTrack, firstLevelOf, isSole, type TrackLike } from './s
 import { stepsOfSub } from './subAreaLevels';
 import { defaultTrackOf } from './styles';
 import { alsoPasses } from './alsoEvidence';
-import { hasTracks, itemInTrack, pieceInTrack } from './tracks';
+import { hasTracks, itemInTrack, offeredInTrack, pieceInTrack } from './tracks';
 import { axisForTrack } from './trackStore';
 import type { TrackId } from './styles';
 import { tunesTierChecks, TUNES_CONDITIONS, type TunesRankInput } from './tunes/rank';
@@ -501,6 +501,8 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
   // SPEC-MULTI-TRACK §4.1: the track's own stored high-waters (trackStore.ts)
   const stored = axisForTrack(src.axis, course, track);
   const inT = (id: string): boolean => !track || itemInTrack(id, track);
+  // the supply a level is read against: never a step that only the other track is shown (tracks.ts offeredInTrack)
+  const offeredT = (id: string): boolean => !track || offeredInTrack(id, track);
   let coursePasses: AxisPass[] | null = null;
   const coursePassesOf = (): AxisPass[] => (coursePasses ??= drillAxes.flatMap((a) => evidenceOf(a).all).filter((p) => inT(p.exerciseId)));
   // R1: the Touch and Time cell records of the learner's combination takes (Touch not on the microphone, §2.8), and
@@ -555,7 +557,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
   const tunesSub = (sub: string): TunesTrack | null => tunesTracks().find((t) => t.course === course && t.sub === sub) ?? null;
   const subLevelsOf = (): Map<PianoSubId, number | null> => {
     if (subLv) return subLv;
-    const exercises = drillAxes.flatMap((a) => evidenceOf(a).exs).filter((e) => inT(e.id));
+    const exercises = drillAxes.flatMap((a) => evidenceOf(a).exs).filter((e) => offeredT(e.id));
     const passes = coursePassesOf();
     // v1.8 §14.2: `standards` ranks the tunes' counts (one tune = one item), the other sub-areas their drill passes
     // owner 2026-12-19: Repertoire · Études ranks its études (its own core), as `standards` ranks its tunes
@@ -665,7 +667,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     const barHW = stored?.barHW(course, axis.id) ?? null;
     let readyAt: (t: number) => number | null = (t) => readyAtOf(all, t);
     // owner 2026-12-15: Technique ranks like every area (no 2nd-best sub-area); its sub-areas gate through D1 below
-    let ready: AxisRankCore = axisRankStageA({ exercises: exs, passes: all, rankHW: hw, placedTier: placed, courseTop: top, started, barHW, ...areaChecks(axis.id) });
+    let ready: AxisRankCore = axisRankStageA({ exercises: exs.filter((e) => offeredT(e.id)), passes: all, rankHW: hw, placedTier: placed, courseTop: top, started, barHW, ...areaChecks(axis.id) });
     // SPEC-PRACTICE-BY-SUBAREA §4.3 / Q13: "Level N ready" also needs one pass in every key of the level's key set in
     // each key-based gating sub-area with content at the level (D1, SPEC-REHARM v2 §3.1: no "takes part" exemption); a
     // sub-area the learner's input cannot measure is not required (G-R19) — practice/keyState.ts, the one gate

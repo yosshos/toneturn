@@ -75,6 +75,9 @@ export function drillVerdict(d: Drill): SubVerdict & { via: 'chart' | 'notes' | 
   }
   // the diatonic harmony ladder (one scale's own chords, harmLadder.ts isLadderStepKind): no substitution by construction
   if (isLadderStepKind(d.spec.kind)) return { findings: [], tonic: null, row: 'major', via: 'notes' };
+  // a phrase of a score in a balance step (Chopin Op. 28 No. 20, content/touchExcerpts.ts): written notes played for their
+  // touch, like any piece; its chromatic chords wait on no jazz progression
+  if (d.spec.kind === 'balance-piece') return { findings: [], tonic: null, row: 'major', via: 'notes' };
   if (d.spec.kind === 'sf-line') {
     const rules = new Set<SubRule>();
     for (const i of SF_LINE_EXPR(d.spec.option ?? 0)) {
