@@ -92,8 +92,8 @@ describe('takeLayout: a take on a wide screen', () => {
               expect(p.shown * sysU * p.scale, say).toBeLessThanOrEqual(boxH + 1);
               expect(p.bar!, say).toBeGreaterThanOrEqual(takeBarUnits(onsets));
               if (gap(p) < TAKE_CAP_GAP - 0.01) expect(p.w / boxW, say).toBeGreaterThan(0.95);
-              // (five and six bars a line never cost size)
-              if (p.k > TAKE_MAX_K) expect(gap(p), say).toBeCloseTo(Math.min(TAKE_CAP_GAP, (10 * (boxH - (p.paged ? 20 : 0))) / (p.shown * sysU)), 1);
+              // (a line of four is a phrase; five and six only for a part of that length)
+              expect(p.k, say).toBeLessThanOrEqual(TAKE_MAX_K);
             }
   });
   it('a running take keeps its lines: a height measured later only settles the size', () => {

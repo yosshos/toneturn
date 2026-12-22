@@ -81,7 +81,7 @@ export const TAKE_PART_GAP = 10;
 /** Under this (px) two systems of a grand staff do not share the room: the one being played is drawn larger. (A printed staff's
  *  gap is about 7 px: reading ahead into the next line is worth more than a bigger staff down to here.) */
 export const TAKE_FLOOR_GAP = 8;
-/** Bars a line, at most; and where only the height limits the size (the line has width to spare). */
+/** Bars a line, at most; and for a part of five or six bars, on one line. */
 export const TAKE_MAX_K = 4;
 export const TAKE_WIDE_K = 6;
 /** The row under the score that says which lines are in view (px). */
@@ -165,8 +165,8 @@ export function takeLayout(o: TakeRoom): LookPlan {
       const lines = linesOf(k);
       for (let r = Math.min(lines, rows(k, lines)); r <= Math.max(Math.min(lines, 6), Math.min(lines, rows(k, lines))); r++) {
         const p = plan(k, r);
-        // (five and six bars a line only where they cost no size: the height is the limit)
-        if (k <= TAKE_MAX_K || p.tall || o.keep) out.push(p);
+        // (five and six bars a line only for a part of that very length: a line of four is a phrase)
+        if (k <= TAKE_MAX_K || k === partBars || o.keep) out.push(p);
       }
     }
     return out;
