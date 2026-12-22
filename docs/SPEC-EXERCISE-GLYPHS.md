@@ -156,3 +156,7 @@ Round 1 fixed four things. Chord noteheads merged into a blob, so they became sp
 4. Show each hand's job on "roles" items. **Default: no, not now; the text line says it.**
 5. Mittens for hands (not a handprint or the letters L / R). **Default: mittens, thumbs inward.**
 6. The first time a glyph appears, the brief page opens the legend once. **Default: yes.**
+
+## Owner 2026-12-22: monochrome
+
+All glyphs use one theme ink (currentColor), hands included (no colour overload). This replaces every hand-colour rule above: hands read by shape, position and fill (playing = solid, resting = full-size dashed). Piano is judged on a wide screen first (56px on the take screen, never under 48).

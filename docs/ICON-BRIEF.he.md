@@ -769,3 +769,7 @@ Use only these. Icons are drawn in one ink (currentColor) so they follow the the
 **Hands:** left `#6d28d9`, right `#0f766e` (light). In dark, lighten both so they keep at least 3:1 contrast on `#2a1f42` (suggested: left `#c4a8ff`, right `#5eead4`; verify).
 
 Deliver the contact sheet on both light and dark grounds. Every icon must reach 3:1 contrast on its tile.
+
+## Owner 2026-12-22: monochrome
+
+All glyphs use one theme ink (currentColor), hands included (no colour overload). This replaces every hand-colour rule above: hands read by shape, position and fill (playing = solid, resting = full-size dashed). Piano is judged on a wide screen first (56px on the take screen, never under 48).
