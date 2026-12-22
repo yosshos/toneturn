@@ -1,0 +1,335 @@
+{
+ "version": "1.0",
+ "approved": "2026-12-22 (owner)",
+ "ink": "currentColor",
+ "glyphs": [
+  {
+   "id": "hand-l",
+   "slot": "hands",
+   "en": "Left hand",
+   "he": "יד שמאל",
+   "courses": "all"
+  },
+  {
+   "id": "hand-r",
+   "slot": "hands",
+   "en": "Right hand",
+   "he": "יד ימין",
+   "courses": "all"
+  },
+  {
+   "id": "hand-roles",
+   "slot": "hands",
+   "en": "Both hands, different jobs",
+   "he": "שתי ידיים, תפקידים שונים",
+   "courses": [
+    "piano"
+   ]
+  },
+  {
+   "id": "motion-apart-10",
+   "slot": "hands",
+   "en": "Hands a 10th apart",
+   "he": "ידיים בהפרש דצימה",
+   "courses": [
+    "piano"
+   ]
+  },
+  {
+   "id": "motion-apart-3",
+   "slot": "hands",
+   "en": "Hands a 3rd apart",
+   "he": "ידיים בהפרש טרצה",
+   "courses": [
+    "piano"
+   ]
+  },
+  {
+   "id": "motion-apart-6",
+   "slot": "hands",
+   "en": "Hands a 6th apart",
+   "he": "ידיים בהפרש סקסטה",
+   "courses": [
+    "piano"
+   ]
+  },
+  {
+   "id": "motion-contrary",
+   "slot": "hands",
+   "en": "Contrary motion",
+   "he": "תנועה מנוגדת",
+   "courses": [
+    "piano"
+   ]
+  },
+  {
+   "id": "motion-parallel",
+   "slot": "hands",
+   "en": "Parallel motion",
+   "he": "תנועה מקבילה",
+   "courses": [
+    "piano"
+   ]
+  },
+  {
+   "id": "range-1",
+   "slot": "range",
+   "en": "1 octave",
+   "he": "אוקטבה אחת",
+   "courses": "all"
+  },
+  {
+   "id": "range-2",
+   "slot": "range",
+   "en": "2 octaves",
+   "he": "2 אוקטבות",
+   "courses": "all"
+  },
+  {
+   "id": "range-3",
+   "slot": "range",
+   "en": "3 octaves",
+   "he": "3 אוקטבות",
+   "courses": "all"
+  },
+  {
+   "id": "range-4",
+   "slot": "range",
+   "en": "4 octaves",
+   "he": "4 אוקטבות",
+   "courses": "all"
+  },
+  {
+   "id": "range-reg-down",
+   "slot": "range",
+   "en": "Lower register",
+   "he": "רגיסטר נמוך",
+   "courses": "all"
+  },
+  {
+   "id": "range-reg-up",
+   "slot": "range",
+   "en": "Higher register",
+   "he": "רגיסטר גבוה",
+   "courses": "all"
+  },
+  {
+   "id": "type-arpeggio",
+   "slot": "type",
+   "en": "Arpeggio",
+   "he": "ארפג׳ו",
+   "courses": "all"
+  },
+  {
+   "id": "type-chord",
+   "slot": "type",
+   "en": "Chord / voicing",
+   "he": "אקורד / ווייסינג",
+   "courses": "all"
+  },
+  {
+   "id": "type-comping",
+   "slot": "type",
+   "en": "Comping",
+   "he": "ליווי",
+   "courses": "all"
+  },
+  {
+   "id": "type-double",
+   "slot": "type",
+   "en": "Octaves / double notes",
+   "he": "אוקטבות / צלילים כפולים",
+   "courses": "all"
+  },
+  {
+   "id": "type-ear",
+   "slot": "type",
+   "en": "By ear",
+   "he": "לפי שמיעה",
+   "courses": "all"
+  },
+  {
+   "id": "type-finger",
+   "slot": "type",
+   "en": "Finger exercise",
+   "he": "תרגיל אצבעות",
+   "courses": [
+    "piano"
+   ]
+  },
+  {
+   "id": "type-improvise",
+   "slot": "type",
+   "en": "Improvise",
+   "he": "אלתור",
+   "courses": "all"
+  },
+  {
+   "id": "type-lh-pattern",
+   "slot": "type",
+   "en": "Left-hand pattern",
+   "he": "תבנית יד שמאל",
+   "courses": [
+    "piano"
+   ]
+  },
+  {
+   "id": "type-line",
+   "slot": "type",
+   "en": "Line",
+   "he": "קו",
+   "courses": "all"
+  },
+  {
+   "id": "type-melody",
+   "slot": "type",
+   "en": "Melody / piece",
+   "he": "מנגינה / יצירה",
+   "courses": "all"
+  },
+  {
+   "id": "type-pedal",
+   "slot": "type",
+   "en": "Pedal",
+   "he": "פדל",
+   "courses": [
+    "piano"
+   ]
+  },
+  {
+   "id": "type-progression",
+   "slot": "type",
+   "en": "Progression",
+   "he": "מהלך אקורדים",
+   "courses": "all"
+  },
+  {
+   "id": "type-reading",
+   "slot": "type",
+   "en": "Sight-reading",
+   "he": "קריאה מהדף",
+   "courses": "all"
+  },
+  {
+   "id": "type-rhythm",
+   "slot": "type",
+   "en": "Rhythm",
+   "he": "מקצב",
+   "courses": "all"
+  },
+  {
+   "id": "type-scale",
+   "slot": "type",
+   "en": "Scale",
+   "he": "סולם",
+   "courses": "all"
+  },
+  {
+   "id": "var-approach",
+   "slot": "variation",
+   "en": "Approach note",
+   "he": "צליל גישה",
+   "courses": "all"
+  },
+  {
+   "id": "var-band",
+   "slot": "variation",
+   "en": "With the band",
+   "he": "עם הלהקה",
+   "courses": "all"
+  },
+  {
+   "id": "var-drop2",
+   "slot": "variation",
+   "en": "Drop 2",
+   "he": "דרופ 2",
+   "courses": "all"
+  },
+  {
+   "id": "var-drop3",
+   "slot": "variation",
+   "en": "Drop 3",
+   "he": "דרופ 3",
+   "courses": "all"
+  },
+  {
+   "id": "var-enclosure",
+   "slot": "variation",
+   "en": "Enclosure",
+   "he": "עטיפה",
+   "courses": "all"
+  },
+  {
+   "id": "var-guide",
+   "slot": "variation",
+   "en": "Guide tones",
+   "he": "צלילים מנחים",
+   "courses": "all"
+  },
+  {
+   "id": "var-inversion",
+   "slot": "variation",
+   "en": "Inversion",
+   "he": "היפוך",
+   "courses": "all"
+  },
+  {
+   "id": "var-legato",
+   "slot": "variation",
+   "en": "Legato",
+   "he": "לגאטו",
+   "courses": "all"
+  },
+  {
+   "id": "var-rootless",
+   "slot": "variation",
+   "en": "Rootless",
+   "he": "בלי שורש",
+   "courses": "all"
+  },
+  {
+   "id": "var-route",
+   "slot": "variation",
+   "en": "Voicing route",
+   "he": "מסלול ווייסינגים",
+   "courses": "all"
+  },
+  {
+   "id": "var-shells",
+   "slot": "variation",
+   "en": "Shells",
+   "he": "שלדים",
+   "courses": "all"
+  },
+  {
+   "id": "var-staccato",
+   "slot": "variation",
+   "en": "Staccato",
+   "he": "סטקטו",
+   "courses": "all"
+  },
+  {
+   "id": "var-swing",
+   "slot": "variation",
+   "en": "Swing",
+   "he": "סווינג",
+   "courses": "all"
+  },
+  {
+   "id": "var-two-hand",
+   "slot": "variation",
+   "en": "Two-hand voicing",
+   "he": "ווייסינג בשתי ידיים",
+   "courses": [
+    "piano"
+   ]
+  },
+  {
+   "id": "var-untimed",
+   "slot": "variation",
+   "en": "Free time",
+   "he": "בזמן חופשי",
+   "courses": "all"
+  }
+ ]
+}

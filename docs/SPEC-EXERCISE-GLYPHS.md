@@ -160,3 +160,11 @@ Round 1 fixed four things. Chord noteheads merged into a blob, so they became sp
 ## Owner 2026-12-22: monochrome
 
 All glyphs use one theme ink (currentColor), hands included (no colour overload). This replaces every hand-colour rule above: hands read by shape, position and fill (playing = solid, resting = full-size dashed). Piano is judged on a wide screen first (56px on the take screen, never under 48).
+
+## Owner 2026-12-22: final set approved (overrides every drawing rule above)
+
+- The library is `design/exercise-glyphs/` (44 glyphs, `registry.json`): the ONE source for exercise glyphs in EVERY course. Built as one registry in the app; no screen or course draws its own.
+- Hand drawing = which hand plays. Keyboard = how two hands relate (parallel, contrary, roles). Finger exercise = keyboard with five dots, one raised. "Hands separately" has no glyph (the single hand says it).
+- The signature comes from the generator's `sig` field (AUDIT-UNIFY-FINAL W12), never from titles.
+- Shown on: take screen, drill lists, level-test probe, daily workout, by key, by topic. Wide screen first (56 px). A short text line stays; a tap opens the legend.
+- Other courses reuse the shared ids (`courses: all`) and add their own glyphs to the same registry.
