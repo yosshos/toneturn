@@ -77,8 +77,11 @@ export interface CourseEntry {
   readonly settings: readonly CourseSettingId[];
   /** The answer modes a learner may leave out in this course (only modes it has content for). */
   readonly answers: readonly ('sing' | 'mic')[];
-  /** Course-start wording (play / sing / know), the 1-5 self-ratings, the level-test runner (§3.2). */
-  readonly entry: { readonly verb: 'play' | 'sing' | 'know'; readonly selfRatings: boolean; readonly levelTest: 'drills' | 'vocal' | 'ear' };
+  /** Course-start wording (play / sing / know), the 1-5 self-ratings, the level-test runner (§3.2). `levelTestEar`: how the
+   *  level test's by-ear probes are answered (levelTest/earAnswer.ts). 'instrument' = only hear-then-play items, never an answer
+   *  entered on the screen (owner 2026-12-22, piano: identification by buttons is the Ear course's own test); 'any' = as the
+   *  content gives them. */
+  readonly entry: { readonly verb: 'play' | 'sing' | 'know'; readonly selfRatings: boolean; readonly levelTest: 'drills' | 'vocal' | 'ear'; readonly levelTestEar: 'instrument' | 'any' };
   /** SPEC-STANDARDS-LIBRARY v1.6 §14.2: the course's tunes repertoires, one `TunesTrack` each (data only; the rank, the Role
    *  cards and the chip are one engine, engine/tunes/); [] = none. */
   readonly tunes: readonly TunesTrackDef[];
@@ -170,9 +173,9 @@ export const COURSE_DEFS = {
     placementSkills: ['degrees', 'intervals', 'pitch', 'absolute', 'chords', 'cadences', 'modes', 'rhythm-dictation', 'rhythm-reading', 'tempo', 'meter', 'sequences', 'rhythm', 'form', 'notes', 'theory', 'sight', 'dictation', 'transpose', 'expression'],
     playbackGames: false, channel: false, drills: false, tracks: [], tunes: [],
     pick: 'one', extras: ['jazz', 'maqam', 'absolute', 'production', 'post-tonal'], defaultTracks: [], settings: ['examPrep', 'pathMode', 'answers'], answers: ['sing', 'mic'],
-    entry: { verb: 'know', selfRatings: false, levelTest: 'ear' },
+    entry: { verb: 'know', selfRatings: false, levelTest: 'ear', levelTestEar: 'any' },
   },
-  voice: { modes: [{ id: 'voice', instrument: 'voice', name: T('Voice', 'קול'), fromSetting: null }], familyPrefixes: ['v-'], familyIds: [], testCourse: true, topTier: 7, areas: ['voice'], placementSkills: null, playbackGames: false, channel: false, drills: false, tracks: ['classical', 'jazz', 'pop'], pick: 'one', extras: [], defaultTracks: ['jazz'], settings: ['pathMode'], answers: [], entry: { verb: 'sing', selfRatings: false, levelTest: 'vocal' }, tunes: [] },
+  voice: { modes: [{ id: 'voice', instrument: 'voice', name: T('Voice', 'קול'), fromSetting: null }], familyPrefixes: ['v-'], familyIds: [], testCourse: true, topTier: 7, areas: ['voice'], placementSkills: null, playbackGames: false, channel: false, drills: false, tracks: ['classical', 'jazz', 'pop'], pick: 'one', extras: [], defaultTracks: ['jazz'], settings: ['pathMode'], answers: [], entry: { verb: 'sing', selfRatings: false, levelTest: 'vocal', levelTestEar: 'any' }, tunes: [] },
   keys: {
     modes: [
       { id: 'piano', instrument: 'piano', name: T('Piano', 'פסנתר'), fromSetting: null },
@@ -193,7 +196,8 @@ export const COURSE_DEFS = {
     defaultTracks: ['jazz'],
     settings: ['pathMode', 'answers', 'channelSelf', 'fingerCoach'],
     answers: ['mic'],
-    entry: { verb: 'play', selfRatings: true, levelTest: 'drills' },
+    // owner 2026-12-22: the piano test's ear part is hear, then play back on the keys (no answer by buttons)
+    entry: { verb: 'play', selfRatings: true, levelTest: 'drills', levelTestEar: 'instrument' },
     // SPEC-STANDARDS-LIBRARY §13–§14: the jazz standards (three Roles; Solo piano is the direction Role; from memory at L8)
     tunes: [
       {
@@ -212,7 +216,7 @@ export const COURSE_DEFS = {
       },
     ],
   },
-  guitar: { modes: [{ id: 'guitar', instrument: 'guitar', name: T('Guitar', 'גיטרה'), fromSetting: null }], familyPrefixes: ['g-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument'], placementSkills: null, playbackGames: true, channel: true, drills: true, tracks: ['classical', 'jazz', 'pop'], pick: 'one', extras: [], defaultTracks: ['jazz'], settings: ['pathMode', 'channelSelf'], answers: [], entry: { verb: 'play', selfRatings: true, levelTest: 'drills' }, tunes: [] },
+  guitar: { modes: [{ id: 'guitar', instrument: 'guitar', name: T('Guitar', 'גיטרה'), fromSetting: null }], familyPrefixes: ['g-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument'], placementSkills: null, playbackGames: true, channel: true, drills: true, tracks: ['classical', 'jazz', 'pop'], pick: 'one', extras: [], defaultTracks: ['jazz'], settings: ['pathMode', 'channelSelf'], answers: [], entry: { verb: 'play', selfRatings: true, levelTest: 'drills', levelTestEar: 'any' }, tunes: [] },
   bass: {
     modes: [
       { id: 'electric', instrument: 'bass', name: T('Electric bass', 'בס חשמלי'), fromSetting: null },
@@ -233,10 +237,10 @@ export const COURSE_DEFS = {
     defaultTracks: ['jazz'],
     settings: ['pathMode', 'channelSelf'],
     answers: [],
-    entry: { verb: 'play', selfRatings: true, levelTest: 'drills' },
+    entry: { verb: 'play', selfRatings: true, levelTest: 'drills', levelTestEar: 'any' },
     tunes: [],
   },
-  drums: { modes: [{ id: 'kit', instrument: 'drums', name: T('Drum kit', 'מערכת תופים'), fromSetting: null }], familyPrefixes: ['d-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument', 'time'], placementSkills: null, playbackGames: false, channel: true, drills: true, tracks: [], pick: 'one', extras: [], defaultTracks: [], settings: ['pathMode', 'answers', 'channelSelf', 'fingerCoach'], answers: ['mic'], entry: { verb: 'play', selfRatings: true, levelTest: 'drills' }, tunes: [] },
+  drums: { modes: [{ id: 'kit', instrument: 'drums', name: T('Drum kit', 'מערכת תופים'), fromSetting: null }], familyPrefixes: ['d-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument', 'time'], placementSkills: null, playbackGames: false, channel: true, drills: true, tracks: [], pick: 'one', extras: [], defaultTracks: [], settings: ['pathMode', 'answers', 'channelSelf', 'fingerCoach'], answers: ['mic'], entry: { verb: 'play', selfRatings: true, levelTest: 'drills', levelTestEar: 'any' }, tunes: [] },
 } as const satisfies { readonly [C in CourseId]: CourseEntry };
 
 /** Families with no owner course or instrument (D4): the player's own drills, transcriptions and the lick book. */
