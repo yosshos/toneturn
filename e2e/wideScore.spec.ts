@@ -4,7 +4,7 @@
 // SHOT_DIR: a folder for the screenshots; WIDE_REPORT=1: print the sizes and check nothing (the before / after table);
 // WIDE_LANG=he: the same in Hebrew.
 import { expect, test } from '@playwright/test';
-import { preparePieces, seedLearner, stubMidi } from './pieceScreenKit';
+import { askForBars, preparePieces, seedLearner, stubMidi } from './pieceScreenKit';
 import { wideScore, type WideScore } from './wideScoreKit';
 import { GROUPS, openTake } from './wideTake';
 
@@ -131,7 +131,8 @@ for (const vp of PIECE_SIZES)
       await page.setViewportSize({ width: vp.w, height: vp.h });
       await stubMidi(page);
       await seedLearner(page, LANG);
-      const [id] = await preparePieces(page, LANG, [pc.lib], pc.part ? { part: pc.part } : {});
+      const [id] = await preparePieces(page, LANG, [pc.lib]);
+      if (pc.part) await askForBars(page, pc.part[0], pc.part[1]);
       // (its session opens on the day's plan: Start)
       await page.goto(`/?lang=${LANG}#/repertoire/score/${encodeURIComponent(id)}`);
       await page.reload();

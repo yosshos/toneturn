@@ -4,7 +4,7 @@
 // over a barline — with classic page scrollbars (a headless browser hides them), on laptop windows.
 // PIECE_PARTS=all: every part of the plan (default: bars 1–4, 9–12 and the whole of the etude, one part of Clementi).
 import { expect, test, type Page } from '@playwright/test';
-import { playPassage, preparePieces, seedLearner, stubMidi } from './pieceScreenKit';
+import { askForBars, playPassage, preparePieces, seedLearner, stubMidi } from './pieceScreenKit';
 import { wideScore } from './wideScoreKit';
 
 const LANG = process.env.WIDE_LANG === 'he' ? 'he' : 'en';
@@ -18,7 +18,8 @@ const SIZES = [
 ] as const;
 type Part = [number, number];
 const ETUDE: Part[] = [[0, 3], [8, 11], [0, 31]];
-const ALL: Part[] = [[0, 3], [4, 7], [8, 11], [12, 15], [16, 19], [20, 23], [24, 27], [28, 31], [0, 7], [8, 15], [16, 23], [24, 31], [0, 15], [16, 31], [0, 31]];
+/** (…and joins over a line's end, a single bar) */
+const ALL: Part[] = [[2, 5], [7, 8], [6, 6], [0, 3], [4, 7], [8, 11], [12, 15], [16, 19], [20, 23], [24, 27], [28, 31], [0, 7], [8, 15], [16, 23], [24, 31], [0, 15], [16, 31], [0, 31]];
 const PIECES: { lib: string; parts: Part[] }[] = [
   { lib: 'czerny-599-89', parts: process.env.PIECE_PARTS === 'all' ? ALL : ETUDE },
   { lib: 'clementi-36-1-i', parts: [[0, 3]] },
@@ -65,9 +66,9 @@ for (const [w, h] of SIZES)
         const shot = (n: string) => (SHOT ? page.screenshot({ path: `${SHOT}/${what}-${n}.png` }) : null);
         await page.setViewportSize({ width: w, height: h });
         await stubMidi(page);
-        await page.addInitScript(() => Object.assign(window, { __dbg: [] })); /*DBG*/
         await seedLearner(page, LANG);
-        const [id] = await preparePieces(page, LANG, [pc.lib], { part });
+        const [id] = await preparePieces(page, LANG, [pc.lib]);
+        await askForBars(page, part[0], part[1]);
         await page.goto(`/?lang=${LANG}#/repertoire/score/${encodeURIComponent(id)}`);
         await page.reload();
         await page.locator('[data-piece-practice], [data-sf-start]').first().waitFor({ timeout: 90_000 });
@@ -80,7 +81,7 @@ for (const [w, h] of SIZES)
           const m = await wideScore(page);
           await shot(n);
           console.log(`PART|${what}|${n}|${JSON.stringify({ gap: m.gap, part: m.part, partIn: m.partIn, share: m.share, over: m.over, under: m.under, inView: m.inView, systems: m.systems, boxH: m.boxH, onBarline: m.onBarline, runInto: m.runInto, clash: m.staffClash, scrollY: m.scrollY })}`);
-          expect.soft(m.part, `${n}: the part on screen is the one asked for`).toBe(part[1] - part[0] + 1);
+          expect.soft(await page.locator('.score-view[data-score]').first().getAttribute('data-part'), `${n}: the part on screen is the one asked for`).toBe(`${part[0]}-${part[1]}`);
           if (m.part <= 4) expect.soft(m.partIn, `${n}: every bar of the part in view`).toBe(m.part);
           else expect.soft(m.inView, `${n}: two lines in view`).toBeGreaterThanOrEqual(2);
           expect.soft(m.cut + m.onBarline + m.runInto + m.staffClash, `${n}: whole systems, no note over a barline or into another`).toBe(0);
@@ -110,7 +111,6 @@ for (const [w, h] of SIZES)
         await page.waitForTimeout(3500);
         await shot('next');
         const all = await frames(page);
-        console.log('DBG|' + (await page.evaluate(() => (window as any).__dbg.join('\nDBG|')))); /*DBG*/
         const seq = all.filter((x, i) => !i || x.at !== all[i - 1].at || x.draws !== all[i - 1].draws);
         const bars = all.filter((x) => x.cur).map((x) => x.bar).filter((b) => b >= 0).filter((x, i, a) => !i || x !== a[i - 1]);
         console.log(`FRAMES|${what}|${all.length} frames in ${Math.round((all.at(-1)!.t - all[0].t) / 1000)} s|redraws ${all.at(-1)!.draws}|places ${seq.map((x) => `${x.draws}:${x.at}`).join(' → ')}|cursor ${bars.map((b) => b + 1).join(' ')}|out of view ${all.filter((x) => x.under).length}|scrollbar ${[...new Set(all.map((x) => x.sb))].join(',')}`);

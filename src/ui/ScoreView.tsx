@@ -672,7 +672,9 @@ function StaffScore({
       const keep = pitchRef.current ? Math.min(total - n, Math.round(box.scrollTop / pitchRef.current)) : first();
       pitchRef.current = P;
       to(keep);
-      const raf = requestAnimationFrame(() => to(keep));
+      // (unless the score went to its part meanwhile: then it settles on that system)
+      const put = box.scrollTop;
+      const raf = requestAnimationFrame(() => (Math.abs(box.scrollTop - put) < 2 ? to(keep) : snap()));
       const onScroll = () => {
         setPage((x) => (x && x.first !== first() ? { ...x, first: first() } : x));
         window.clearTimeout(settle);
