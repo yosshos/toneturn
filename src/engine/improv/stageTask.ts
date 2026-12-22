@@ -8,6 +8,7 @@ import type { Drill, TakeMetrics } from '../drills/types';
 import { RULE_CARDS, cardNeed } from '../ruleCards';
 import { STAGE_LIMITS, constraintName, poolKindOf, stageFactors, type StageFactorId, type StageGoal } from './stageMeasure';
 import { lhStepName, lhStepRhythm, PIANO_LH } from './lhRung';
+import { countNoun } from '../plural';
 import { isoLatin, LRI, PDI } from '../drills/isoLatin';
 import { TODAY_CARD } from './todayLick';
 import { scaleName } from './stageGen';
@@ -86,7 +87,7 @@ export function givenNotes(d: Drill): { beat: number; dur: number; midi: number 
 
 /** Bars in a row of one role from the start: [4 listen, 4 improvise, …] → the first two runs. */
 const runsOf = (r: readonly BarRole[]): [BarRole, number][] => r.reduce<[BarRole, number][]>((o, x) => (o.length && o[o.length - 1][0] === x ? (o[o.length - 1][1]++, o) : [...o, [x, 1]]), []);
-const barsN = (n: number): T2 => (n === 1 ? T('1 bar', 'תיבה אחת') : n === 2 ? T('2 bars', 'שתי תיבות') : T(`${n} bars`, `${n} תיבות`));
+const barsN = (n: number): T2 => (n === 1 ? T('1 bar', 'תיבה אחת') : n === 2 ? T('2 bars', 'שתי תיבות') : T(countNoun(n, 'bars', 'en'), countNoun(n, 'תיבות', 'he')));
 
 /** The task, one sentence: the form's own action, or "Improvise over the chords, and …" the stage's leading rule. */
 export function taskSentence(d: Drill): T2 {
