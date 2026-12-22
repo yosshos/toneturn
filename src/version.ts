@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.254.1',
+    date: '2026-12-22',
+    en: ['The piece learned screen fits a small phone screen'],
+    he: ['מסך סיום היצירה נכנס למסך אחד גם בטלפון קטן'],
+  },
+  {
     version: '0.254.0',
     date: '2026-12-22',
     en: ['Improvisation level test: one short check per level, skipped levels confirmed', 'Left-hand comping: improvisation stages add a comping left hand at your level, credited per area', 'Improvisation take fits one screen; the chord strip is gone (the lead sheet shows the chords)', 'Library pieces: target tempos checked against printed editions (Burgmuller, Schumann, Bach, Czerny and more)'],
