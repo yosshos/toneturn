@@ -22,3 +22,16 @@ Reports: beginner-he.md, intermediate-he.md, advanced-he.md (18 personas).
 | 16 | English / raw sub-area names in Hebrew, bidi | one label function | next |
 | 17 | Barry Harris, blues, altered scales tagged shared for classical-only | tag jazz | APPROVED (jazz only) |
 | 18 | Minor texts and content holes (see reports) | - | later |
+
+## Status 2026-12-22 evening
+
+- #1, #3, #4: in 0.261.0. #6, #17 and the level part of #7: building. #12 (Touch L5-8): building. Exercise glyphs + side menu hidden during a take + "Too hard" on the look page: building.
+- Next after them: #5 (return spacing), #8 (return after a break), #9 + #10 (progress inside the level), #11 ("advanced"), #13, #15, #16.
+
+## Hostile review (owner-approved 2026-12-22; run AFTER all of the above is live)
+
+1. Reviewers get the live app only: no specs, no CLAUDE.md, no earlier findings, none of our opinions. Role: a pianist looking for a reason to cancel. One each: beginner, intermediate, advanced; jazz and classical; and one sceptical piano teacher.
+2. One task: prove it does not work. Compare with competitors and official syllabi, not with our rules.
+3. A separate agent tries to refute every finding; only survivors reach the owner.
+4. An outside eye: a screenshot pack + neutral prompt the owner gives to ChatGPT.
+5. Must cover what the first round missed: piece coach mid-take, licks, games, promotion round at 6-8, pieces / reading / by ear over time, and whether a newcomer understands the exercise glyphs without the legend.
