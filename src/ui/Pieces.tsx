@@ -1177,6 +1177,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   const [line, setLine] = useState<string | null>(null);
   // owner 2026-12-21 (rule B): the card the take that just credited the piece earned (what it counts at, why, what earns its full level)
   const [credit, setCredit] = useState<CreditCard | null>(null);
+  /** Owner 2026-12-22: the credit card of the run that learned the piece: the learned screen shows it (PieceDone), never the take screen. */
+  const [doneCredit, setDoneCredit] = useState<CreditCard | null>(null);
   const creditNext = useRef<CreditCard | null>(null);
   /** The floating toast over the score (owner 2026-12-20): what the last take earned, one short line (transition.ts toast). */
   const [toast, setToast] = useState<string | null>(null);
@@ -2140,6 +2142,11 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     // the card, at once: the take that made the piece learned or raised its credited level says what it counts at and why
     creditNext.current = creditCardOf(stBefore, stAfter, repCtx, plan.target);
     if (creditNext.current) markCreditTold(sp.id, creditNext.current.at);
+    // the run that learned the piece: its card goes to the learned screen, not to the take screen behind it
+    if (c) {
+      setDoneCredit(creditNext.current);
+      creditNext.current = null;
+    }
     // owner 2026-12-13 (ornaments: two marks): a played ornament is checked from the first take — on a clean take, the
     // first one that was not clean (or moved the beat) is named, unless a bigger moment has the line
     const topK = coachPick(coachEvs)[0]?.k;
@@ -2347,6 +2354,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
       target={doneNow.target}
       mark={doneNow.mark ?? 'learned'}
       both={!!doneNow.both}
+      credit={doneCredit}
       marks={layersOf(pending.current?.pl ?? plan).length ? (pending.current?.pl ?? plan) : null}
       layers={layersOf(pending.current?.pl ?? plan)}
       open={secondMarkOpen(pending.current?.pl ?? plan, pFull, lang, hasMidi)}

@@ -18,6 +18,18 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.253.3',
+    date: '2026-12-22',
+    en: ['The learned screen says what the piece counts at and why', 'The credit reason always names the note accuracy, and a run above the target says so'],
+    he: ['מסך היצירה שנלמדה אומר לאיזו רמה היא נספרה ולמה', 'סיבת הקרדיט תמיד מציינת את דיוק התווים, ורן מעל היעד אומר זאת'],
+  },
+  {
+    version: '0.253.2',
+    date: '2026-12-22',
+    en: ['The piece credit card now shows on the practice screen, under the score', 'Escape inside a text box no longer closes the workout map'],
+    he: ['כרטיס הקרדיט של היצירה מופיע עכשיו במסך התרגול, מתחת לתווים', 'Escape בתוך שדה טקסט כבר לא סוגר את מפת האימון'],
+  },
+  {
     version: '0.253.1',
     date: '2026-12-22',
     en: ['By-ear bass lines and transpositions: first answer in your own time, then a slow click that rises', 'Tempo steps above an echo show only what the item really has'],

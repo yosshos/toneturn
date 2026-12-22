@@ -16,17 +16,22 @@ export interface CreditEv {
   /** Whole percent of the notes right; null on an older record that kept none. */
   acc: number | null;
   level: number;
-  /** Under the target tempo: the reason names the share and the accuracy (above it only the tempo). */
+  /** Under the target tempo: the reason names the share; the accuracy is always named (rule B weighs both). */
   slower: boolean;
 }
 
-/** The measured part of the reason: "♩101 of 120 (84%), 97% notes" (at the target: "♩120, the target tempo"). */
+/** The measured part of the reason: "♩101 of 120 (84%), 97% notes" (at the target: "♩120, the target tempo, 98% notes"; above: "♩126, above the target ♩120, 98% notes"). */
 export function reasonSegs(ev: Pick<CreditEv, 'tempo' | 'target' | 'acc' | 'slower'>, lang: 'he' | 'en'): Seg[] {
   const he = lang === 'he';
   const t: Seg = { n: `♩${ev.tempo}` };
-  if (!ev.slower) return [t, he ? ', טמפו היעד' : ', the target tempo'];
+  const accSegs: Seg[] = ev.acc !== null ? [', ', { n: `${ev.acc}%` }, he ? ' תווים נכונים' : ' notes'] : [];
+  if (!ev.slower) {
+    // at the target, or above it (rule B caps the tempo share at the target: faster never makes up for wrong notes)
+    if (ev.tempo > ev.target) return [t, he ? ', מעל היעד ' : ', above the target ', { n: `♩${ev.target}` }, ...accSegs];
+    return [t, he ? ', טמפו היעד' : ', the target tempo', ...accSegs];
+  }
   const share = Math.round((ev.tempo / Math.max(1, ev.target)) * 100);
-  return [t, he ? ' מתוך ' : ' of ', { n: String(ev.target) }, ' (', { n: `${share}%` }, ')', ...(ev.acc !== null ? [', ', { n: `${ev.acc}%` }, he ? ' תווים נכונים' : ' notes'] : [])];
+  return [t, he ? ' מתוך ' : ' of ', { n: String(ev.target) }, ' (', { n: `${share}%` }, ')', ...accSegs];
 }
 
 /** The segments as one string, each number in an LTR isolate (Hebrew) — for the lines that are text (page line, toast). */
