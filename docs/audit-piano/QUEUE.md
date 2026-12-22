@@ -35,3 +35,7 @@ Reports: beginner-he.md, intermediate-he.md, advanced-he.md (18 personas).
 3. A separate agent tries to refute every finding; only survivors reach the owner.
 4. An outside eye: a screenshot pack + neutral prompt the owner gives to ChatGPT.
 5. Must cover what the first round missed: piece coach mid-take, licks, games, promotion round at 6-8, pieces / reading / by ear over time, and whether a newcomer understands the exercise glyphs without the legend.
+
+## Owner finds the audit missed
+
+- 2026-12-22: By key shows a required key as an EMPTY ring until it is fully passed (SPEC-PRACTICE-BY-SUBAREA 4.5, five all-or-nothing marks): no progress per key. The first audit could not see the screen (slow load) and the intermediate one praised it. Proposal sent as an image (ring that fills, "N clean takes left", one bar for the level, no marks on keys not needed). Build with #9 / #10 once approved, from the one progress source. The hostile review checks every state mark in the app for "how far am I".
