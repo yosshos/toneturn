@@ -584,6 +584,9 @@ export function AlongLegend({ other, lang, graded = false, marks = [], touch = [
   return <Legend inline items={items} lang={he ? 'he' : 'en'} className="staff-legend" data-along-legend={other ?? undefined} data-mark-kinds={marks.length ? marks.join(' ') : undefined} data-touch-kinds={touch.length ? touch.join(' ') : undefined} />;
 }
 
+/** The band has a drummer, so the click may stop after the count-in. A piano or a bass alone does not keep the beat. */
+export const bandKeepsTime = (drill: Drill): boolean => !!drill.drums && drillDrumHits(drill).length > 0;
+
 /** The band part of a bass drill as audio events (B5 drums, B11 ear prompts), in seconds from the timeline's start. */
 export function backingEvents(drill: Drill, beatS: number, drums: boolean, clock?: (beat: number) => number): NoteEvent[] {
   // piano.play schedules 60 ms ahead, playTimeline 120 ms: shift by the difference so both share one clock.
@@ -910,7 +913,8 @@ export function DrillTake({ line, drill: drillIn, bpm, lang, onDone, onBeat, dru
     const beatS = 60 / bpm;
     // The click plan (timeline.ts): count-in, clicks (on the group starts in odd meters; following a tempo map), the
     // off-beat woodblock; with the drums playing, the click stops after the count-in (the drummer keeps time).
-    const plan = clickPlan(drill, bpm, { drums });
+    // (owner 2026-12-22: only a band WITH a drummer: the drone's piano, one chord a bar, had left the take with no beat at all)
+    const plan = clickPlan(drill, bpm, { drums: drums && bandKeepsTime(drill) });
     const tl = { clicks: plan.clicks, wood: plan.wood, sub: plan.sub, responseAt: plan.responseAt, responseEnd: plan.responseEnd };
     const backing = backingEvents(drill, beatS, drums, hasTimeline(drill) || plan.countIn > (drill.meter || 4) ? plan.at : undefined);
     // B11: onsets inside the band's bars are not the answer (a speaker's sound on the mic).

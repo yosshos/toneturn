@@ -2113,6 +2113,8 @@ export function App() {
   /** The unit opener just played (owner 2026-11-18): it REPLACES the first screen of what the unit opens with — the
    *  mini-lesson's first step when one is due, otherwise the exercise's brief page. Read once by the next gate(). */
   const openerReplaces = useRef(false);
+  /** A quick lesson is on the screen (true from its opening to its end, ahead of the render). */
+  const miniOpen = useRef(false);
   /** A lesson the caller already put a LessonGate in front of (the workout's concept step): gate() plays it at once. */
   const gateChosen = useRef<string | null>(null);
   /**
@@ -2125,6 +2127,9 @@ export function App() {
    * its own screen (a DrillRun's session start: its entry stays, or its Back); without it, the workout's cleanup.
    */
   const gate = (unitOf: string | null | (() => string | null), start: () => void, cancel?: () => void): void => {
+    // owner 2026-12-22: a lesson is playing over the exercise's own screen — a key played there (its "any key starts")
+    // must neither start the exercise behind the lesson nor put this lesson's sheet over the lesson itself
+    if (miniOpen.current) return;
     // load speed 2: a step opened before the mini-lessons chunk is in waits for it (its lesson may be due)
     if (!miniLoaded()) {
       void loadMini().then(() => gate(unitOf, start, cancel));
@@ -2153,6 +2158,7 @@ export function App() {
       // The mini-lesson continues from its second step (the opener was its first screen), and still counts as heard.
       if (replaced && l.steps.length > 1 && !loadSlot(`mini:${l.id}`)) saveSlot(`mini:${l.id}`, { title: l.title[s.uiLang], route: 'home', done: 1, total: l.steps.length, data: { i: 1, heard: [0] } });
       void piano.unlock();
+      miniOpen.current = true;
       setMini({ lesson: l, then: () => startNow(true) });
     };
     if (gateChosen.current === l.id) {
@@ -2181,6 +2187,7 @@ export function App() {
   /** The concept refresher (owner, 2026-11-07): a mini-lesson over the exercise; the exercise continues after it. */
   const openRefresher = (lesson: MiniLesson, after: () => void, opts: { deep?: boolean; step?: number } = {}) => {
     void piano.unlock();
+    miniOpen.current = true;
     setMini({ lesson, then: after, ...opts });
   };
   /** AUDIT-THEORY-HELP-2026-12-01: what the drills' "About" sheet needs — a lesson's seen flags, and the player over the
@@ -6329,6 +6336,7 @@ export function App() {
             // A lesson writes only its "seen" flags — never XP, minutes, ticks, knows, streak or a Path ✓ (theoryHelp.test.ts)
             updateSettings(lessonSeenPatch(settings, mini.lesson.id, heardAll));
             const then = mini.then;
+            miniOpen.current = false;
             setMini(null);
             then();
           }}

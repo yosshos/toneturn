@@ -34,6 +34,16 @@ describe('the lesson rule (LessonGate)', () => {
     expect(he).toContain('מוכר מהנגינה');
     expect(he).toMatch(/data-gate-alt="true"[^>]*><span class="k-btn-l">לפתוח את השיעור בכל זאת</);
   });
+  // owner 2026-12-22: "Improvising in phrases" was playing and its own sheet came up over it (a key played at the instrument)
+  it('no sheet opens, and nothing starts, while a lesson is playing', () => {
+    const app = readFileSync(join(__dirname, '../src/ui/App.tsx'), 'utf8').replace(/\r\n/g, '\n');
+    const gate = app.slice(app.indexOf('  const gate = ('));
+    expect(gate.indexOf('if (miniOpen.current) return;')).toBeGreaterThan(0);
+    expect(gate.indexOf('if (miniOpen.current) return;')).toBeLessThan(gate.indexOf('loadMini()'));
+    // every opening sets the flag first; the end clears it before the exercise starts
+    for (const m of app.matchAll(/^.*setMini\(\{.*$/gm)) expect(app.slice(0, m.index).trimEnd().endsWith('miniOpen.current = true;'), m[0]).toBe(true);
+    expect(app).toMatch(/miniOpen\.current = false;\n\s*setMini\(null\);\n\s*then\(\);/);
+  });
   it('one primary button per sheet', () => {
     for (const k of [false, true]) for (const l of ['en', 'he'] as const) expect(render(k, l).match(/class="k-btn [^"]*\bk-primary\b/g)?.length).toBe(1);
   });
