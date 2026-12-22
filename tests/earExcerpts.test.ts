@@ -1,3 +1,4 @@
+import { LESSONS } from '../src/content/mini/earMelody';
 // Classical Melody by ear, Levels 4, 5, 7 and 8 (docs/AUDIT-BY-EAR.md §4.4; content/earExcerpts.ts): every excerpt is a copy of
 // a public-domain library score, note for note; every level 0-8 of the classical track holds a melody-by-ear step.
 import { describe, expect, it } from 'vitest';
@@ -105,5 +106,14 @@ describe('the drill plays the excerpt as the call and asks it back', () => {
     expect(c.chunk!.len).toBeLessThan(c.chunk!.of);
     const two = generate({ ...cat.get('k-ear-32')!.specs[0], key: 2 } as never);
     expect(callSize(two)).toBeNull();
+  });
+});
+
+describe('the lessons before k-ear-30 / -31', () => {
+  it('quote only excerpt notes; every other tune is a three-note rhythm figure', () => {
+    const lines = EAR_EXCERPTS.map((x) => x.notes.filter((n) => n[3] === x.ask).map((n) => n[2]).join(' '));
+    for (const l of LESSONS)
+      for (const p of [...l.steps, ...(l.more ?? [])].flatMap((s) => s.play ?? []))
+        if (p.kind === 'melody' && p.midis.length > 3) expect(lines.some((x) => ` ${x} `.includes(` ${p.midis.join(' ')} `)), `${l.id}: ${p.midis}`).toBe(true);
   });
 });
