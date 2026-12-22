@@ -144,10 +144,10 @@ F3 to F5 are small and local, and the fixer can do them now. Everything else wai
 
 **Legal:**
 - Only the player's own playing, recorded in the app (never imported files; existing §11.6).
-- Melodies must be original or public domain under US law. The known-melody check runs on events and on detected notes.
+- **Covers are allowed (owner 2026-12-22, replaces the public-domain-only rule for USER uploads):** a player may share their own performance of an existing song, sung or played, as on other platforms. The app itself never uploads, bundles or promotes such content (starter pieces and featured picks stay original or public domain). Conditions before any user upload is visible to others: a registered DMCA agent, a notice-and-takedown route, a repeat-infringer rule and matching terms (US 17 USC 512). Platforms like TikTok and YouTube also hold publisher licences, which we do not; a lawyer checks this before S3 (public). The known-melody check no longer blocks a friends or class share; it still keeps a share out of the featured line. Today's built Encore check is unchanged until S1 ships with takedown in place.
 - Chord progressions alone may be shared freely. No legal claim beyond common practice: the owner confirms (Q8).
 - A melody known to the app goes to friends and class only, as an events quote of at most 8 bars, **never as audio** (a recorded performance of a protected song is a cover that needs a licence).
-- Sung words must be the singer's own or public domain, covered by the attestation (Q5).
+- Sung words follow the same rule as melodies: the player's own choice and responsibility, under the terms and takedown above (owner 2026-12-22).
 - Posting grants other players the right to play, practise and add to the track inside the app. The terms need one new paragraph, reviewed by the owner before S2.
 
 ## 7. Sync, latency, grading; storage
@@ -265,13 +265,13 @@ A chain needs a first link, so:
 - **Detected notes from audio used to "transpose" audio by synth** would break the owner's rule in spirit. Fixed: detected notes are for checks only (§1).
 - **Open:** speech in public audio cannot be screened automatically. S3 waits for a human review queue (§9).
 
-## 12. Owner questions (each with a recommended default)
+## 12. Owner questions (decided 2026-12-22: all defaults accepted, except Q5 and the melody rule, see §6)
 
 - **Q1. Product name.** Default: "Jam / ג'אם".
 - **Q2. Audio rollout.** Default: audio in S1 for one's own line (friends and class, 13+), multi-track audio in S2 for friends and class, public audio only in S3 (16+).
 - **Q3. Limits.** Default: up to 8 tracks a piece, an audio track up to 60 s and 500 KB, a piece up to 16 bars (Encore lines stay at 8).
 - **Q4. Can the starter remove someone else's track from their piece?** Default: yes. It is hidden from the piece and stays in that player's library.
-- **Q5. Sung words.** Default: own or public-domain words only, covered by the attestation; otherwise wordless or scat.
+- **Q5. Sung words and covers.** Decided by the owner 2026-12-22: allowed, the sharer's responsibility (see §6).
 - **Q6. Tempo change on a piece with audio.** Default: **no**, the same as key, per the quality rule.
 - **Q7. 12-key practice of an audio line from its detected notes**, played back by the app's instrument for practice only (not the piece). Default: **no**. Practise it by ear in its own key.
 - **Q8. Progressions shared freely, and the one terms paragraph** (others may play and add to your track inside the app). Default: yes, the owner reviews the text before S2.
