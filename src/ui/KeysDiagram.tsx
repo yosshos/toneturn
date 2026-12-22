@@ -23,6 +23,7 @@ import { levelOfDrill } from '../engine/drills/plan';
 import type { ModeCause } from '../engine/modeCause';
 import { axisNameText } from './AxisName';
 import { ShowNotesButton } from './FadedScore';
+import type { Measured } from '../engine/drills/takeAids';
 
 type Lang = 'en' | 'he';
 const T = (lang: Lang, en: string, he: string) => (lang === 'he' ? he : en);
@@ -176,7 +177,7 @@ export function DiagramLegend({ lang, drill, demo = false }: { lang: Lang; drill
 
 /** The item's name for the symbol mode with no chart: the step's title, and why there is no keyboard picture when the
  *  neutral mode fell back to the name (§7.5, mockup state c-diagram). */
-export function NameCard({ drill, lang, bpm, reason = false, onReveal }: { drill: Drill; lang: Lang; bpm?: number; reason?: boolean; /** Owner 2026-12-21: every view without the notation has Show notes (the take is then a staff take). */ onReveal?: () => void }) {
+export function NameCard({ drill, lang, bpm, reason = false, onReveal, revealCost = null }: { drill: Drill; lang: Lang; bpm?: number; reason?: boolean; /** Owner 2026-12-21: every view without the notation has Show notes (the take is then a staff take). */ onReveal?: () => void; /** drills/takeAids.ts: what Show notes costs this take (its line by the button). */ revealCost?: Measured }) {
   // the item's own name (key and pattern first, then its details), as the take's header names it; the step's title
   // only when the item has none
   const title = (drill.title?.[lang] || levelOfDrill(drill)?.title[lang]) ?? '';
@@ -210,7 +211,7 @@ export function NameCard({ drill, lang, bpm, reason = false, onReveal }: { drill
       </div>
       {onReveal && (
         <div className="fs-actions">
-          <ShowNotesButton lang={lang} onShow={onReveal} />
+          <ShowNotesButton lang={lang} onShow={onReveal} cost={revealCost} />
         </div>
       )}
     </div>
@@ -251,7 +252,7 @@ export function earPromptDrill(d: Drill, bpm: number): Drill {
 
 /** The ear mode on the drill take (mockup b-ear1–3): the prompt's state, Hear again (EAR_REPLAYS, before the count-in
  *  only), the first note for a line, one empty box per chord with the now-cue. */
-export function ModeEarCard({ drill, beat = -1, lang, bpm, autoPlay = false, onReveal }: { drill: Drill; beat?: number; lang: Lang; bpm?: number; /** Owner 2026-11-14 (by ear, every drill): "Show the notes" before the take — the take is then a staff take that counts less (events.ts EAR_REVEAL_CREDIT). */ onReveal?: () => void; /** §8 step 1 (a list run; the coach plays it as its demo): the prompt once on open, before the count-in (not one of the replays). */ autoPlay?: boolean }) {
+export function ModeEarCard({ drill, beat = -1, lang, bpm, autoPlay = false, onReveal, revealCost = 'ear' }: { drill: Drill; beat?: number; lang: Lang; bpm?: number; /** Owner 2026-11-14 / 2026-12-22 (every passage can be shown as notes): Show notes before the take — the take is then a staff take, not an ear one (drills/takeAids.ts; its line by the button). */ onReveal?: () => void; revealCost?: Measured; /** §8 step 1 (a list run; the coach plays it as its demo): the prompt once on open, before the count-in (not one of the replays). */ autoPlay?: boolean }) {
   const steps = useMemo(() => diagramSteps(drill), [drill]);
   const demo = !!useDemoSounding(drill.itemId);
   const [playing, setPlaying] = useState(false);
@@ -330,9 +331,9 @@ export function ModeEarCard({ drill, beat = -1, lang, bpm, autoPlay = false, onR
           {counting ? T(lang, 'Hear again: before the count-in only', 'לשמוע שוב: רק לפני הספירה') : T(lang, `Hear again · ${left} left`, `לשמוע שוב · עוד ${left}`)}
         </button>
         {onReveal && !counting && (
-          <button type="button" className="link ear-reveal" onClick={onReveal} data-ear-reveal="1">
-            {T(lang, 'Show the notes (less credit)', 'להציג את התווים (פחות ניקוד)')}
-          </button>
+          <span className="fs-actions">
+            <ShowNotesButton lang={lang} onShow={onReveal} cost={revealCost} />
+          </span>
         )}
       </div>
       {chords && <Strip steps={steps} at={counting ? Math.max(0, stepAt(steps, beat)) : -1} labels={false} pulse={counting} next={false} empty beat={beat} />}

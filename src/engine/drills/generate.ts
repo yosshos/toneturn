@@ -458,7 +458,8 @@ const SCALE_T: Record<ScaleType, T2> = {
   mixolydian: t('dominant (mixolydian)', 'דומיננטי (מיקסולידי)'),
   'bebop-dom': t('bebop dominant', 'ביבופ דומיננטי'),
   'six-dim': t('6th-diminished', 'שישית-מוקטן'),
-  blues: t('blues', 'בלוז'),
+  // owner 2026-12-22: [0,3,5,6,7,10] is the MINOR blues scale — named so (the major blues scale is another set)
+  blues: t('minor blues', 'בלוז מינורי'),
   pentatonic: t('major pentatonic', 'פנטטוני מז׳ורי'),
   dorian: t('dorian', 'דורי'),
   phrygian: t('phrygian', 'פריגי'),
@@ -7445,9 +7446,9 @@ export function buildCatalog(): FamilyDef[] {
     push2(two('phrygian', 'Phrygian', 'פריגי'));
     push2(two('locrian', 'Locrian', 'לוקרי'));
     rows.push(one('pentatonic', 'Major pentatonic', 'פנטטוני מז׳ורי'));
-    rows.push(one('blues', 'Blues scale', 'סולם בלוז'));
+    rows.push(one('blues', 'Minor blues scale', 'סולם בלוז מינורי'));
     // pentatonic and blues (5 and 6 notes an octave) a grade lower at the top: one octave hands together turns quickly
-    return rows.map(([en, he, specs], i) => L('scales', from + i, en, he, specs, 'major', /pentatonic|Blues/.test(en) ? [SN[2], SN[3]] : [SN[2], SN[4]]));
+    return rows.map(([en, he, specs], i) => L('scales', from + i, en, he, specs, 'major', /pentatonic|blues/i.test(en) ? [SN[2], SN[3]] : [SN[2], SN[4]]));
   };
   const ar = (o: Partial<SpecTemplate>): SpecTemplate => ({
     family: 'arpeggios',

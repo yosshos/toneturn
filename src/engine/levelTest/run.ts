@@ -12,6 +12,7 @@ import { candidateOf, prereqUnits, unitOrder } from './order';
 import { candidateModes, strongestMode, symbolReprobeMode, type Mode } from '../presentationMode';
 import type { Outcome, Presentation, Scope, StepEdge, TestUnit, UseData } from './types';
 import { drillXp } from '../drills/events';
+import { probeAidVoids } from '../drills/takeAids';
 import type { TakeMetrics } from '../drills/types';
 
 /** §5.4: a sitting ends after the unit in progress once this many minutes are used (owner-approved). */
@@ -653,13 +654,42 @@ export function checkOf(st: TestState): { n: number; about: number } {
   return { n, about: Math.max(n, st.takes + left) };
 }
 
+/** §3.6: the take's evidence for every OTHER passive measure unit, at the probe's level. */
+function withPassive(st: TestState, ctx: TestCtx, u: TestUnit, level: number, obs?: PassiveObs): TestState {
+  if (!obs) return st;
+  let s = st;
+  for (const x of ctx.units) {
+    const pf = x.passiveFrom;
+    if (!pf?.measure || x.key === u.key || s.units[x.key]?.result || !s.queue.includes(x.key)) continue;
+    if (pf.gate === 'note-clean' && !obs.notesClean) continue;
+    if (pf.gate === 'notes-min' && obs.notes < PASSIVE_NOTES_MIN) continue;
+    const sev = obs.sev[pf.measure];
+    if (sev === undefined || !Number.isFinite(sev)) continue;
+    const out = passiveOutcome(sev);
+    let i = snapIndex(x.levels, level);
+    if (i < 0) {
+      if (isClean(out)) continue;
+      i = 0;
+    }
+    s = { ...s, passive: { ...s.passive, [x.key]: [...(s.passive[x.key] ?? []), { i, o: out }] } };
+  }
+  if (obs.notesClean || obs.notes >= PASSIVE_NOTES_MIN) for (const d of obs.dims ?? []) s = { ...s, dims: { ...s.dims, [d]: (s.dims[d] ?? 0) + 1 } };
+  return s;
+}
+
 /** Record the pending probe's take: its outcome for the unit, and what it shows the passive units (§3.6). `variantOk`: the
  *  probe variant's own measure (absent: not scored); logged with the probe, never moving the bracket. */
-export function recordTake(st: TestState, ctx: TestCtx, o: Outcome, obs?: PassiveObs, variantOk?: boolean): TestState {
+export function recordTake(st: TestState, ctx: TestCtx, o: Outcome, obs?: PassiveObs, variantOk?: boolean, aids?: { heard?: boolean; shown?: boolean }): TestState {
   const p = st.pending;
   if (!p) return st;
   const u = unitMap(ctx).get(p.unit)!;
   const run = st.units[p.unit];
+  if (aids && !p.reprobe && probeAidVoids(u.channel, aids)) {
+    // owner 2026-12-22 (drills/takeAids.ts): Listen on a Reading probe, Show notes on a By-ear probe — the take never moves
+    // this unit (its line said so before the press); it still counts for what it shows (the passive units)
+    const s: TestState = { ...st, pending: null, takes: st.takes + 1, xp: (st.xp ?? 0) + takeXp(o), sitting: { ...st.sitting, usedSec: st.sitting.usedSec + ctx.secondsOf(u) } };
+    return { ...withPassive(s, ctx, u, p.level, obs), last: null };
+  }
   if (p.reprobe) {
     // the re-probe names the cause on the miss it follows; the unit's game, its move and the passive units are untouched
     const probes = run.probes.map((r, i) => (i === run.probes.length - 1 ? { ...r, reprobe: { m: p.presentation, o } } : r));
@@ -691,25 +721,7 @@ export function recordTake(st: TestState, ctx: TestCtx, o: Outcome, obs?: Passiv
     else if (nm.kind === 'probe') move = isClean(o) ? { kind: 'up', room: nm.why === 'up-room', to: u.levels[nm.i] } : { kind: 'down', from: p.level, to: u.levels[nm.i], almost: o === 'almost' };
     else move = null; // the stop's line is set when the unit is placed (nextProbe)
   }
-  // §3.6: the take's evidence for every OTHER passive measure unit, at the probe's level
-  if (obs) {
-    for (const x of ctx.units) {
-      const pf = x.passiveFrom;
-      if (!pf?.measure || x.key === u.key || s.units[x.key]?.result || !s.queue.includes(x.key)) continue;
-      if (pf.gate === 'note-clean' && !obs.notesClean) continue;
-      if (pf.gate === 'notes-min' && obs.notes < PASSIVE_NOTES_MIN) continue;
-      const sev = obs.sev[pf.measure];
-      if (sev === undefined || !Number.isFinite(sev)) continue;
-      const out = passiveOutcome(sev);
-      let i = snapIndex(x.levels, p.level);
-      if (i < 0) {
-        if (isClean(out)) continue;
-        i = 0;
-      }
-      s = { ...s, passive: { ...s.passive, [x.key]: [...(s.passive[x.key] ?? []), { i, o: out }] } };
-    }
-    if (obs.notesClean || obs.notes >= PASSIVE_NOTES_MIN) for (const d of obs.dims ?? []) s = { ...s, dims: { ...s.dims, [d]: (s.dims[d] ?? 0) + 1 } };
-  }
+  s = withPassive(s, ctx, u, p.level, obs);
   // SPEC-PRESENTATION-MODES (owner 2026-12-18): a Harmony probe missed from the chord symbols is re-probed once, written out
   // on the staff; a learner whose Reading is 2 or more levels below the item gets the diagram up to Level 3, none above
   if (!run.ded && p.presentation === 'symbol' && !isClean(o) && u.modes?.allow.includes('symbol')) {
