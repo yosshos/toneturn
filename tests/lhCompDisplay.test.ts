@@ -63,7 +63,7 @@ describe('the take: the lead sheet header names the left hand', () => {
     expect(s).not.toContain('data-lh-take');
   });
   it('the brief’s left-hand row stands before the take only (no extra row while it runs)', () => {
-    const brief = (fixed: boolean) => renderToStaticMarkup(h(StageRulesBrief, { d, lang: 'en', pick: null, onPick: () => {}, licks: [], fixed }));
+    const brief = (fixed: boolean) => renderToStaticMarkup(h(StageRulesBrief, { d, lang: 'en', pick: null, onPick: () => {}, licks: [], fixed, opts: { licks: false } }));
     expect(brief(false)).toContain('data-lh-brief="V5"');
     expect(brief(true)).not.toContain('data-lh-brief');
   });
