@@ -56,7 +56,7 @@ export function LookGallery() {
   const f = previewFacts(drill);
   const secs = lookSeconds(f, { level: K_READ_LEVEL[got.step], stage: stageA ? 'a' : 'c' }) ?? 30;
   return (
-    <main data-look-gallery={f.bars} data-look-step={got.step} data-look-together={f.together ? 1 : 0}>
+    <main data-glance-gallery={f.bars} data-glance-step={got.step} data-glance-together={f.together ? 1 : 0}>
       <LookPage drill={drill} bpm={stageA ? null : drill.startBpm} lang={lang} left={secs} pedal onStart={() => undefined} />
     </main>
   );

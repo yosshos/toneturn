@@ -211,14 +211,14 @@ export function LookPage({ drill, bpm, lang, left, pedal, onStart }: { drill: Dr
   const hands = twoHandsOn(drillInst(drill)) ? HANDS[drill.spec.hands]?.[lang] : null;
   // the page holds the screen while it runs (nothing behind it scrolls)
   useEffect(() => {
-    document.documentElement.setAttribute('data-look', '1');
-    return () => document.documentElement.removeAttribute('data-look');
+    document.documentElement.setAttribute('data-glance', '1');
+    return () => document.documentElement.removeAttribute('data-glance');
   }, []);
   const page: ReactNode = (
-    <section className="look-page" dir={he ? 'rtl' : 'ltr'} aria-label={he ? 'הצצה בתווים' : 'Look at the music'} data-look-page={left}>
+    <section className="look-page" dir={he ? 'rtl' : 'ltr'} aria-label={he ? 'הצצה בתווים' : 'Look at the music'} data-glance-page={left}>
       <div className="look-line">
         <p className="look-head">
-          <b className="look-what" data-look-what="1">{lookTitle(drill.title[lang])}</b>
+          <b className="look-what" data-glance-what="1">{lookTitle(drill.title[lang])}</b>
           <span className="look-meta">
             {bpm ? (
               <bdi dir="ltr" className="look-tempo">
@@ -235,7 +235,7 @@ export function LookPage({ drill, bpm, lang, left, pedal, onStart }: { drill: Dr
             )}
           </span>
         </p>
-        <span className="look-clock" role="timer" aria-live="off" data-look-left={left}>
+        <span className="look-clock" role="timer" aria-live="off" data-glance-left={left}>
           <Icon k="clock" size={14} />
           {he ? (
             <>
@@ -254,7 +254,7 @@ export function LookPage({ drill, bpm, lang, left, pedal, onStart }: { drill: Dr
           {/* (free time has no count-in: the take itself starts) */}
           {bpm ? (he ? 'כשהזמן נגמר, הספירה מתחילה' : 'When the time ends, the count-in starts') : he ? 'כשהזמן נגמר, הנגינה מתחילה' : 'When the time ends, the take starts'}
         </span>
-        <Button size="md" variant="primary" icon={<Icon k="play" />} onClick={onStart} data-look-start="1" autoFocus>
+        <Button size="md" variant="primary" icon={<Icon k="play" />} onClick={onStart} data-glance-start="1" autoFocus>
           {he ? 'התחל' : 'Start'}
         </Button>
       </div>
@@ -329,11 +329,11 @@ function LookScore({ drill, lang }: { drill: Drill; lang: Lang }) {
   const he = lang === 'he';
   return (
     <>
-      <div ref={boxRef} className="look-score" data-look-fit={plan ? (plan.paged ? 'paged' : 'whole') : undefined} data-look-k={plan?.k} data-look-gap={plan ? (plan.scale * 10).toFixed(1) : undefined} style={plan ? ({ '--look-w': `${plan.w}px`, ...(plan.paged ? { '--look-h': `${Math.floor(plan.shown * sysU * plan.scale)}px` } : {}) } as React.CSSProperties) : undefined} onScrollCapture={onScroll}>
+      <div ref={boxRef} className="look-score" data-glance-fit={plan ? (plan.paged ? 'paged' : 'whole') : undefined} data-glance-k={plan?.k} data-glance-gap={plan ? (plan.scale * 10).toFixed(1) : undefined} style={plan ? ({ '--look-w': `${plan.w}px`, ...(plan.paged ? { '--look-h': `${Math.floor(plan.shown * sysU * plan.scale)}px` } : {}) } as React.CSSProperties) : undefined} onScrollCapture={onScroll}>
         {plan && <ScoreView piece={dp.piece} barsPerLine={plan.k} units={unitsPerBar} cursorBeat={null} lang={he ? 'he' : 'en'} onStatus={(s) => s === 'drawn' && onDrawn()} {...(clef ? { clef } : {})} {...(dp.greyHand ? { greyHand: dp.greyHand } : {})} />}
       </div>
       {plan?.paged ? (
-        <p className="score-page look-pagemark" data-look-page-mark={`${first + 1}-${first + plan.shown}/${plan.lines}`}>
+        <p className="score-page look-pagemark" data-glance-page-mark={`${first + 1}-${first + plan.shown}/${plan.lines}`}>
           {he ? 'שורות ' : 'Lines '}
           <bdi>{plan.shown > 1 ? `${first + 1}–${first + plan.shown}` : `${first + 1}`}</bdi>
           {he ? ' מתוך ' : ' of '}

@@ -9,7 +9,7 @@
 //     passage gets no more time; the host draws a new one when it can (a reading take's salt is per showing).
 //   • Burns: counted per scope (the level test's step), so the host can make a second burn a miss.
 
-const KEY = 'toneturn.look.v1';
+const KEY = 'toneturn.glance.v1';
 /** One practice session (owner 2026-12-09: cold = a new session ≥ 2 h later). */
 export const LOOK_TTL_MS = 2 * 60 * 60 * 1000;
 const MAX = 300;

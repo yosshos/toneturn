@@ -86,9 +86,9 @@ test.describe('bass course', () => {
   test('quick study: a timed look before the take (SPEC-READ-PREVIEW), Start ends it', async ({ page }) => {
     await open(page, 'b-read', 'b-read-12');
     await page.locator('[data-drums-choice="speaker"]').click();
-    await expect(page.locator('[data-look-page]')).toBeVisible();
-    await page.locator('[data-look-start]').click();
-    await expect(page.locator('[data-look-page]')).toHaveCount(0);
+    await expect(page.locator('[data-glance-page]')).toBeVisible();
+    await page.locator('[data-glance-start]').click();
+    await expect(page.locator('[data-glance-page]')).toHaveCount(0);
     await fitsScreen(page);
   });
 
