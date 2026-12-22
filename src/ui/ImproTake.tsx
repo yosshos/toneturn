@@ -17,7 +17,7 @@ import { KeysPad, type KeyDot } from './Instrument';
 import { LiveLeadSheet, txSourceOf, type HeardNote } from './ImprovTranscript';
 import { ScoreView } from './ScoreView';
 import { StageRulesHelp } from './StageRules';
-import { Button, Pill, TF_KEEP, Toggle } from './kit';
+import { Button, Pill, Toggle } from './kit';
 
 type Lang = 'en' | 'he';
 
@@ -155,7 +155,7 @@ export function ImproTake({ drill, heard, beat, lang, colours, onColours, lickOn
   const pass = useMemo(() => passLines(drill), [drill]);
   const extra = extraRule(drill);
   return (
-    <section className={`impro ${TF_KEEP}`} data-impro={drill.goal.stage!.code} data-impro-taking={taking ? '1' : undefined}>
+    <section className="impro" data-impro={drill.goal.stage!.code} data-impro-taking={taking ? '1' : undefined}>
       <div className="impro-top">
         <div>
           <h2 className="impro-task" data-impro-task="1">

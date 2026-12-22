@@ -14,6 +14,7 @@ import type { Settings } from '../src/storage/progress';
 import '../src/engine/topics';
 import { generate } from '../src/engine/drills/generate';
 import { STAGES } from '../src/engine/improv/stageLadder';
+import { barRoles } from '../src/engine/improv/stageTask';
 
 const stage = (code: string): Drill => {
   const i = STAGES.findIndex((s) => s.code === code);
@@ -23,13 +24,11 @@ const he = (drill: Drill, extra: Record<string, unknown> = {}) =>
   renderToStaticMarkup(h(ChartPrefsProvider, { settings: {} as Settings, children: h(DrillScore, { drill, ds: DEFAULT_DRILL_SETTINGS as never, lang: 'he', beat: -1, ...extra }) }));
 
 describe('bars run left to right in Hebrew', () => {
-  it('the call-and-response take (1c): the grid is dir="ltr", bar 1 first, a listen bar before an answer bar', () => {
+  it('the call-and-response take (1c, owner 2026-12-22): a score from bar 1 (staves read left to right), a listen bar before an answer bar', () => {
     const s = he(stage('1c'));
-    const root = s.match(/<div class="chord-chart[^>]*>/)?.[0] ?? '';
-    expect(root).toContain('dir="ltr"');
-    const bars = [...s.matchAll(/aria-label="[^"]*תיבה (\d+)/g)].map((m) => Number(m[1]));
-    expect(bars.slice(0, 4)).toEqual([1, 2, 3, 4]);
-    expect(s.indexOf('תיבה 1, הקשבה')).toBeGreaterThan(-1);
+    expect(s).toMatch(/data-tx-sheet="1-\d+"/);
+    expect(s).not.toContain('chord-chart');
+    expect(barRoles(stage('1c')).slice(0, 4)).toEqual(['listen', 'listen', 'improvise', 'improvise']);
   });
   it('the live lead-sheet take (4c, Hebrew): no chord strip under the sheet', () => {
     const s = he(stage('4c'), { beat: 5, heard: [] });

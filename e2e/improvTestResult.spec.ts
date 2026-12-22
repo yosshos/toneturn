@@ -109,8 +109,11 @@ test('by ear: the same waiting result; the pedal goes on', async ({ page }) => {
   await page.locator('[data-test-start]').click();
   await settle(page);
   const unit = page.locator('[data-test-probe]');
+  // (walked at a tablet's width: only the by-ear screens are this test's)
+  await page.setViewportSize({ width: Math.min(W, 1000), height: H });
   for (let k = 0; k < 20 && !(await page.locator('[data-lt-ear]').isVisible().catch(() => false)); k++) await page.locator('[data-glance-skip], [data-test-too-hard]').first().click();
   await expect(unit).toBeVisible();
+  await page.setViewportSize({ width: W, height: H });
   // a free-time echo first (own time): the next echo is timed — either way the result waits
   await reconnect(page);
   await page.locator('[data-drill-play], [data-rubato-start], [data-brief-ready]').first().click();
@@ -119,13 +122,15 @@ test('by ear: the same waiting result; the pedal goes on', async ({ page }) => {
   const done = page.locator('[data-rubato-done]');
   await expect(done.or(verdict).first()).toBeVisible({ timeout: 90_000 });
   if (await done.isVisible()) {
-    for (const n of [60, 64, 67, 72]) {
+    // (what is played during a call does not count: notes until every call has had its answer)
+    for (const n of Array.from({ length: 30 }, (_, k) => [60, 64, 67, 72][k % 4])) {
+      if (!(await done.isVisible().catch(() => false))) break;
       await send(page, 0x90, n, 70);
       await page.waitForTimeout(350);
       await send(page, 0x80, n, 0);
       await page.waitForTimeout(150);
     }
-    await done.click();
+    if (await done.isVisible().catch(() => false)) await done.click();
   }
   await expect(verdict).toBeVisible({ timeout: 90_000 });
   await page.waitForTimeout(6000);
