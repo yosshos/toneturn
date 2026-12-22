@@ -294,7 +294,7 @@ interface Out {
   /** The harmony band's style (default: from the drum groove), or false for drums only. */
   band?: BandStyle | false;
   /** Quick study: seconds to read before Play. */
-  prep?: number;
+  quickStudy?: true;
   /** Keep the whole line inside the hand position at `pos` (one-octave scales in position). */
   stay?: boolean;
   /** Ear transcription: write the line after playing it. */
@@ -321,7 +321,7 @@ export function drillOf(s: DrillSpec, tu: Tuning, line: BN[], o: Out): Drill {
   if (o.listen) d.listen = o.listen;
   if (o.untimed) d.untimed = o.untimed;
   if (o.bow) d.bow = o.bow;
-  if (o.prep) d.prep = o.prep;
+  if (o.quickStudy) d.quickStudy = true;
   if (o.write) d.write = o.write;
   return d;
 }
@@ -1975,7 +1975,7 @@ export function genRead(s: DrillSpec, tu: Tuning): Drill {
         bar >= 4 ? [0, 1, 2, 3].map((k) => ({ b: k, d: 1, p: R + [0, QI[c[1]][1], QI[c[1]][2], 12][k], ct: true })) : [0, 1, 1.5, 2, 3].map((b, k) => ({ b, d: k === 1 ? 0.5 : k === 2 ? 0.5 : 1, p: R + [0, 7, 12, 7, 0][k], ct: true })),
       );
       line.push(endOn(tu, key, 48, 1));
-      return drillOf(s, tu, alt(line), { en: 'Quick study: 4 written bars, then 8 of your own', he: 'לימוד מהיר: 4 תיבות כתובות, ואז 8 משלך', chart: chartOf(key, prog), show: 'chart', freeFrom: 16, evenness: false, bass: { rules: rulesOf(key, prog, 'chordTones') }, drums: { groove: 'pop-1' }, prep: 30 });
+      return drillOf(s, tu, alt(line), { en: 'Quick study: 4 written bars, then 8 of your own', he: 'לימוד מהיר: 4 תיבות כתובות, ואז 8 משלך', chart: chartOf(key, prog), show: 'chart', freeFrom: 16, evenness: false, bass: { rules: rulesOf(key, prog, 'chordTones') }, drums: { groove: 'pop-1' }, quickStudy: true });
     }
     case 'written': {
       // Two written bars, then six bars of chord tones (for now written out too).

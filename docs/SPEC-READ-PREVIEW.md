@@ -1,6 +1,6 @@
-# SPEC-READ-PREVIEW v0.1 (2026-12-22): a timed look before every measured sight-reading take
+# SPEC-READ-PREVIEW v0.2 (2026-12-22): a timed look before every measured sight-reading take
 
-Doc status: draft — v0.1: owner report 2026-12-22 (no limit on the look before a reading take); replaces the look rule of SPEC-SIGHT-READING-LADDER §3.3 and the Look column of §4; not built (2026-12-22)
+Doc status: canonical — v0.2: owner decisions 2026-12-22 (§11) and the look page design; built 2026-12-22. v0.1: owner report 2026-12-22 (no limit on the look before a reading take); replaces the look rule of SPEC-SIGHT-READING-LADDER §3.3 and the Look column of §4 (2026-12-22)
 
 ## 0. The problem, and what exists
 
@@ -147,3 +147,29 @@ Calibration target: the median stage-c look over L2–L6 lands within 30–40 s,
 3. "More reading time" ×1.5 / ×2 counts toward the level, as an access arrangement. Default: **yes**, shown in the teacher view.
 4. Stage a's look: 2 × the formula, 30–120 s. Default: **yes**.
 5. MAX 60 s for long L8 pages. Default: **60 (LCME)**; revisit when the 8-bar cap lifts.
+
+## 11. Owner decisions 2026-12-22 (they override the sections above where they differ)
+
+- **The look page.** For a fresh reading passage the look is its own page state on the take frame. The score gets the whole screen. Only a slim top line stays: the title, tempo, hands and the countdown, the start line, and a legend line for the countdown. One Start button stays. The header block, task card, tempo and count-in rows, chips, MIDI row and links are hidden. This replaces §5's "one small countdown in the take line".
+  - The passage is engraved so the WHOLE of it fits. 8 bars on a grand staff fit at 390×844 and at 1280×860 (required).
+  - A longer passage gets the largest legible fit (staff gap at least 6 px), whole lines only, with a page mark ("Lines 1–4 of 10").
+  - When the look ends (the time, Start or the sustain pedal), the normal take view appears and the count-in starts.
+- **Q1:** keys may be tried during the look. A key does NOT start the take. Start is by the button or the sustain pedal.
+- **Q2:** a second burn on the same step counts as a miss. The first burn is free.
+- **Q3** ("More reading time"): NOT built. §6's extension is dropped.
+- **Q4:** yes, stage a gets double time (30–120 s). **Q5:** yes, 60 s is the maximum for stages b and c.
+- **The first meeting of any passage** (approved; not only reading: a new drill, a new piece section): a key does not start the count-in. Start or the pedal does. A repeat of the same passage starts on any key, as before. Each state says which in one line:
+  - first meeting: en "Try freely. Start with the button or pedal", he "נסו בחופשיות. מתחילים בכפתור או בדוושה";
+  - a repeat: en "Press any key to start", he "לחצו על מקש כלשהו כדי להתחיל".
+  - One shared path: DrillTake through `ui/LookPage.tsx`.
+- **Leaving or reloading during a look burns the passage** (storage/lookStore.ts).
+
+### 11.1 As built
+
+- Engine seam: `src/engine/reading/preview.ts`, with `previewFacts`, `lookSeconds`, `lookOf`, `passageKey` and a `LOOK_WEIGHTS` table per instrument. Guitar, bass, drums and voice read the piano's one-line terms until their own specs.
+- UI:
+  - `src/ui/LookPage.tsx`: `useLook` (absolute deadline, burn on leave and on a hidden page), `usePedalStart`, `StartWay` and the page itself;
+  - `src/ui/lookLayout.ts`: the engraving plan.
+- Store: `src/storage/lookStore.ts`, device-local. It holds passages met (one practice session, 2 h), open looks and burns per scope.
+- `Drill.prep`, `usePrep`, `prepped` and `.drill-prep` are deleted. Quick studies carry `quickStudy: true`, and the engine sets their seconds.
+- A passage met in this practice session (2 h) gets no look and starts on any key. A by-ear call or an improvisation stage counts as met per item, because its notes are new every take.

@@ -530,5 +530,5 @@ function exam(s: DrillSpec): Drill {
   // The second half marked f, the first mf (shown under the first note of each half).
   const marked = hits.map((h) => (h.b === 0 && h.v === 'kick' ? { ...h, dyn: 'mf' as const } : h.b === 16 && h.v === 'kick' ? { ...h, dyn: 'f' as const } : h));
   const d = finish(s, marked, { title: t(`Unseen: 8 bars, exam style${variantTag(op)}`, `קריאה מהדף: 8 תיבות בסגנון בחינה${variantTag(op)}`), bpm: 70, bars: 8, tail: 1, mic: false, show: 'staff', goal: { landing: { beats: [16, 32], ms: 25 } } });
-  return { ...d, prep: 30 };
+  return { ...d, quickStudy: true };
 }

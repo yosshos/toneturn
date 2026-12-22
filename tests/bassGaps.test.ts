@@ -299,9 +299,9 @@ describe('RSL / Trinity / bagrut drills', () => {
 });
 
 describe('quick study: prep time', () => {
-  it('read L12 gives 30 s to read before Play and plays with the band', () => {
+  it('read L12 is a quick study (a timed look, reading/preview.ts) and plays with the band', () => {
     for (const d of levelDrills(levelById('b-read-12'), order)) {
-      expect(d.prep).toBe(30);
+      expect(d.quickStudy).toBe(true);
       expect(d.band).toBeTruthy();
     }
   });

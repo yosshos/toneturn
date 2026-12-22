@@ -77,7 +77,7 @@ describe('#4 keys sight-reading past 1400 (k-read 11–15)', () => {
     expect(lead.chart!.length).toBe(8);
     expect(lead.notes.some((n) => n.hand === 'L' && !Number.isInteger(n.beat))).toBe(levelDrills(lv('k-read-14'), 'fifths-up').some((d) => d.notes.some((n) => n.hand === 'L' && !Number.isInteger(n.beat))));
     const q = one('k-read-15');
-    expect(q.prep).toBe(30);
+    expect(q.quickStudy).toBe(true);
     expect(q.beats).toBe(32);
   });
   it('rubato first, then the tempo ladder; the reading skill', () => {
