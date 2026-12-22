@@ -283,13 +283,34 @@ describe('spec-check sims (§7): the placement of lines', () => {
       }
     }
   });
-  it('the sloppy learner (p = 0.3 at every level, true L2) is over-placed by 3+ levels in at most 40% of runs (§7 gate)', () => {
-    const r = rng(13);
-    const ss = Array.from({ length: N }, () => run(ctxOf({ selfLevel: null }), (u, L) => (u !== lines.key ? 'miss' : L <= 2 ? modelOutcome(2, L, r) : r() < 0.3 ? 'clean' : 'miss')));
-    const over = ss.filter((s) => (s.placed[lines.key] ?? -1) >= 5).length / N;
+  it('the sloppy learner (p = 0.3 above the truth, true L2): over-placed by 3+ in at most 3% of runs, by 2+ in at most 15%', () => {
+    // §7 gate 40%; coordinator 2026-12-22: ≤ 3% by 3+, ≤ 15% by 2+ (the confirmation also confirms a never-clean level below)
+    const M = 1200;
+    const r = rng(13 + Number(process.env.SIMSEED ?? 0));
+    const ss = Array.from({ length: M }, () => run(ctxOf({ selfLevel: null }), (u, L) => (u !== lines.key ? 'miss' : L <= 2 ? modelOutcome(2, L, r) : r() < 0.3 ? 'clean' : 'miss')));
+    const placed = ss.map((s) => s.placed[lines.key] ?? -1);
+    const over3 = placed.filter((p) => p >= 5).length / M;
+    const over2 = placed.filter((p) => p >= 4).length / M;
+    const takes = ss.map((s) => s.probes.filter((p) => p.unit === lines.key).length);
     // eslint-disable-next-line no-console
-    console.log(`improv sim, sloppy p=0.3 true L2: over-placed 3+ ${over}`);
-    expect(over).toBeLessThanOrEqual(0.4);
+    console.log(`improv sim, sloppy p=0.3 true L2 (N ${M}): over 3+ ${over3}, over 2+ ${over2}, takes median ${median(takes)}`);
+    expect(over3).toBeLessThanOrEqual(0.03);
+    expect(over2).toBeLessThanOrEqual(0.15);
+  });
+  it('the strong learner at N 400 (the table): true L7 self 5 and true L5 no self level', () => {
+    const M = 400;
+    for (const [truth, self, seed] of [[7, 5, 21], [5, null, 22], [3, 3, 23]] as const) {
+      const r = rng(seed + Number(process.env.SIMSEED ?? 0));
+      const ss = Array.from({ length: M }, () => run(ctxOf({ selfLevel: self }), (u, L) => (u === lines.key ? modelOutcome(truth, L, r) : 'miss')));
+      const placed = ss.map((s) => s.placed[lines.key] ?? -1);
+      const exact = placed.filter((p) => p === truth).length / M;
+      const near1 = placed.filter((p) => Math.abs(p - truth) <= 1).length / M;
+      const over2 = placed.filter((p) => p >= truth + 2).length / M;
+      const takes = ss.map((s) => s.probes.filter((p) => p.unit === lines.key).length);
+      // eslint-disable-next-line no-console
+      console.log(`improv sim, true L${truth} self ${self} (N ${M}): median ${median(placed)}, exact ${exact}, ±1 ${near1}, over 2+ ${over2}, takes median ${median(takes)}`);
+      expect(near1).toBeGreaterThanOrEqual(0.75);
+    }
   });
 });
 

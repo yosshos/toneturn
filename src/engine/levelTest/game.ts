@@ -37,6 +37,8 @@ export interface UnitGame {
   /** SPEC-CONTENT-PREREQ B.2 (a unit confirming by tempo): a placement that rests on one clean take reached by a jump (the level
    *  below it never shown clean, above the start) is borderline too: one lucky take never places more than one level up. */
   confirmJump?: true;
+  /** confirmJump units: a gap confirmation had no realisation (no more are asked). */
+  belowDone?: true;
 }
 
 export const isClean = (o: Outcome): boolean => o === 'clean' || o === 'near';
@@ -102,10 +104,15 @@ export function nextMove(g: UnitGame): Next {
       const latestAt = (i: number): Outcome | undefined => [...g.log].reverse().find((e) => e.i === i)?.o;
       if (high < top && latestAt(high) === 'almost') return { kind: 'confirm', i: high, dir: 'up' };
       if (low >= 0 && latestAt(low) === 'near') return { kind: 'confirm', i: low, dir: 'down' };
-      // a lucky jump: the placed level's one clean came by a jump (the level below never clean) above the start
-      if (g.confirmJump && low > g.start && low > 0 && !isCleanAt(g.log, low - 1)) return { kind: 'confirm', i: low, dir: 'down' };
     }
-    return { kind: 'stop', placed: low, ...(capped ? { capped } : {}) };
+    // confirmJump (SPEC-CONTENT-PREREQ B.2, tightened 2026-12-22 for the sloppy learner): a placement reached by a jump
+    // confirms the levels it skipped — the lowest level between the start and the placement never shown clean, at most
+    // GAP_CONFIRMS of them; a miss there places at the highest clean level under it (belowPlaced)
+    if (g.confirmJump && !g.belowDone) {
+      const gap = gapsOf(g, low)[0];
+      if (gap !== undefined && !gapMissed(g, low) && gapAsked(g, low).length < GAP_CONFIRMS) return { kind: 'confirm', i: gap, dir: 'down' };
+    }
+    return { kind: 'stop', placed: belowPlaced(g, low), ...(capped ? { capped } : {}) };
   }
   if (ownProbes(g) >= UNIT_TAKES_MAX) return { kind: 'stop', placed: low, budget: true, ...(capped ? { capped } : {}) };
   const last = g.log[g.log.length - 1];
@@ -121,10 +128,35 @@ export function nextMove(g: UnitGame): Next {
   return { kind: 'probe', i, why: i > (last?.i ?? -1) ? 'up' : 'down' };
 }
 
+/** confirmJump: at most this many skipped levels are confirmed under a placement. **guess** (2: the sloppy-learner sim) */
+export const GAP_CONFIRMS = 2;
+/** confirmJump: the levels between the start and `low` never shown clean and not yet asked as a gap confirmation, lowest first. */
+function gapsOf(g: UnitGame, low: number): number[] {
+  const out: number[] = [];
+  for (let j = g.start + 1; j < low; j++) if (!isCleanAt(g.log, j) && !g.log.some((e) => e.confirm && e.i === j)) out.push(j);
+  return out;
+}
+/** The gap confirmations asked under `low` (a confirmation below the placement). */
+const gapAsked = (g: UnitGame, low: number): GameEntry[] => g.log.filter((e) => e.confirm && e.i < low);
+/** A gap confirmation under `low` missed. */
+const gapMissed = (g: UnitGame, low: number): boolean => gapAsked(g, low).some((e) => !isClean(e.o));
+/** confirmJump: the placement after the gap confirmations. The lowest gap not shown clean decides: almost there costs the
+ *  placement one level (the level is nearly in hand: a strong learner's off take, not a lucky jump); a miss places at the
+ *  highest clean level under it (-1 none). */
+function belowPlaced(g: UnitGame, low: number): number {
+  if (!g.confirmJump) return low;
+  const off = gapAsked(g, low).filter((e) => !isClean(e.o)).sort((a, b) => a.i - b.i)[0];
+  if (!off) return low;
+  if (off.o === 'almost') return low - 1;
+  let j = off.i - 1;
+  while (j >= 0 && !isCleanAt(g.log, j)) j--;
+  return j;
+}
+
 /** Record a take's outcome at index i. */
 export function recordOutcome(g: UnitGame, i: number, o: Outcome, confirm = false): UnitGame {
   return { ...g, log: [...g.log, { i, o, ...(confirm ? { confirm: true as const } : {}) }], confirmDone: g.confirmDone || confirm };
 }
 
 /** §4.2 item 6: no other realisation exists → the confirmation is skipped and the unit marked borderline. */
-export const skipConfirm = (g: UnitGame): UnitGame => ({ ...g, confirmDone: true, borderline: true });
+export const skipConfirm = (g: UnitGame): UnitGame => ({ ...g, confirmDone: true, borderline: true, ...(g.confirmJump && g.confirmDone ? { belowDone: true as const } : {}) });
