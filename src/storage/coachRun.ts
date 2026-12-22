@@ -236,6 +236,9 @@ export interface OpenRun {
   back?: RunBack;
   /** By topic opened from a key session: the key it starts in. */
   startKey?: number;
+  /** Opened on a named step (stepSession.ts): the step and its exercise it starts on. */
+  startStep?: string;
+  startSpec?: number;
   /** A run of today's session (a block, today's technique): it reopens through the session, not on its own. */
   session?: boolean;
   /** Where Back goes after the reload: the key page it was opened from (its root). */

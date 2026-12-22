@@ -6,8 +6,9 @@ import { TodayAssigned } from './TodayCards';
 import { libraryOrderOf, TodayRefreshCard } from './RepShelf';
 import { courseView, compingLearner } from '../engine/progressView';
 import { RoundResultLine } from './FreshRound';
-import type { GapTarget } from '../engine/practice/keyGaps';
-import { setGapOpener } from './gapOpen';
+import { openGapTarget, setGapOpener } from './gapOpen';
+import { drillReturn, endsOnItsOwn, openerNow, planCounts, type DrillFrom, type SessionOpener } from './drillReturn';
+import { stepOfItemId, stepRunKey, stepStart, type StepTarget } from '../engine/drills/stepSession';
 import { drillMinorOf } from '../engine/drills/ladder';
 import { COURSE_DEFS, COURSE_IDS, pieceInstOfCourse } from '../engine/registry';
 import { commitEntry, instrumentOfCourse, pendingTracks, REAL_REGISTRY, tracksStepShown, type CourseEntryPending } from '../engine/courseEntry';
@@ -1855,8 +1856,6 @@ export function App() {
   useEffect(() => {
     if (route !== 'improv') improvLevelOpen.current = null;
   }, [route]);
-  /** A practice at the piano opened from a chart player whose address names its piece: Back returns to that player. */
-  const chartReturn = useRef(false);
   /** Technique opened from a piece ("Practise it in the technique hub"): the key page of the chart's key. */
   const [drillsKey, setDrillsKey] = useState<number | null>(null);
   /** The key page's rows the technique screen opens on with `drillsKey` (a minor piece / level: the minor rows). */
@@ -1868,12 +1867,11 @@ export function App() {
   // `pendingResult` (pendingRef) holds results read on non-take routes and never ends by a route change. The old field
   // names below are views onto these two objects (reads and the consumers' clears); every start goes through
   // `beginRun`, every own exit through `detach`, every abandon through `endRun`.
-  type DrillFrom = 'path' | 'workout' | 'test' | 'chart' | 'assign' | 'taste' | 'repertoire' | 'keys' | 'check' | 'depth' | 'diary' | 'improv' | 'styletaste' | 'improvround';
   type PStep = { id: string; kind: PathStep['kind']; after: string | null; testOut?: string[]; /** A game step's tier (GAMES_TIERS_PLAN §5.2). */ tier?: DynName };
   type CheckTechT = { id: string; drills: Drill[]; steps: string[]; t0: string; qStars: number | null; clean: Set<string> };
   /** A piece's session or chart way (a drill way lives in the run as `rep`); `way` names what may score it. */
   type RepOpenT = { course: RepCourse; id: string; after: string | null; kind: 'session' | 'chart'; way?: { k: 'topic'; topic: string; level: number } | { k: 'vocal'; level: number }; /** When it opened: its minutes count for the piece's style (SPEC-STYLE-FOCUS §9.4). */ at?: number };
-  type AppRun = Omit<ActiveRun<Drill[], { id: string; level: number }, { x: UnitStep; channel?: StepChannel }>, 'drillFrom'> & { drillFrom: DrillFrom | null; /** Opened by the workout's runCurrent: its end clears `workoutPending`. */ fromWorkout?: boolean; /** SPEC-STANDARDS-LIBRARY v1.8 §13.5: a tune page's Role take (each take of this drill is saved in the tune take store). */ tune?: TuneRun };
+  type AppRun = Omit<ActiveRun<Drill[], { id: string; level: number }, { x: UnitStep; channel?: StepChannel }>, 'drillFrom'> & { drillFrom: DrillFrom | null; /** Opened by the workout's runCurrent: its end clears `workoutPending`. */ fromWorkout?: boolean; /** The screen it was opened on: its end goes back there (drillReturn.ts). */ opener?: SessionOpener; /** A step's own practice (stepSession.ts): Drills opens its coach session. */ step?: StepTarget; /** SPEC-STANDARDS-LIBRARY v1.8 §13.5: a tune page's Role take (each take of this drill is saved in the tune take store). */ tune?: TuneRun };
   type PendingT = PendingResult<PStep, CheckTechT, RepOpenT>;
   const runRef = useRef<AppRun | null>(null);
   /** The technique run's activity record (owner 2026-12-07): its id is the row's session id, fixed at the run's (or the
@@ -1959,8 +1957,9 @@ export function App() {
   };
   /** A session start: the old run ends (its row), then the new one. */
   const beginRun = (o: Partial<AppRun> & { origin: TakeRoute; label: string }) => {
+    const opener = openerNow(routeRef.current ?? route, location.hash, window.scrollY, runRef.current);
     endRun();
-    runRef.current = { ...(newActiveRun(o as never) as unknown as AppRun), drillFrom: o.drillFrom ?? null, ...(workoutPending.current ? { fromWorkout: true } : {}) };
+    runRef.current = { ...(newActiveRun(o as never) as unknown as AppRun), drillFrom: o.drillFrom ?? null, opener, ...(workoutPending.current ? { fromWorkout: true } : {}) };
   };
   /** `detachRun()`: an own exit takes the run and its step without writing; the later go() finds nothing to end. */
   const detach = (): { run: AppRun | null; step: PStep | null } => {
@@ -2045,7 +2044,10 @@ export function App() {
     // Phase 3: the engines Repertoire / Licks reuse open at their new addresses (with the piece they show, for a reload).
     const arg = engineArgNext.current;
     engineArgNext.current = null;
+    const was = location.hash;
     location.hash = r === 'lesson' || r === 'game' ? `/${PLAY_HASH}` : r === 'home' ? '' : isEngineRoute(r) ? engineHash(r, arg) : `/${r}`;
+    // a session's address comes right after its opener's: the way back is the browser's Back (leaveSession)
+    if (r === 'drills' && location.hash !== was && runRef.current?.opener?.hash === was) history.replaceState({ ...(history.state as object | null), sessionOf: was }, '');
     onRouteApp(r);
     setRoute(r);
   };
@@ -2072,6 +2074,26 @@ export function App() {
     repReturn.current = location.hash;
     engineArgNext.current = storedId;
     go('pieces');
+  };
+  /** Where the screen stood when a session was opened on it, put back once it is on again (and drawn tall enough). */
+  const placeY = useRef<{ route: string; y: number } | null>(null);
+  /** The one way out of a session (owner 2026-12-22; the rule is drillReturn.ts): back to the screen it was opened on. */
+  const leaveSession = (from: DrillFrom, run: AppRun | null) => {
+    const r = drillReturn(from, run?.opener, !!run?.fromWorkout || !!workoutPending.current);
+    const o = run?.opener ?? null;
+    if (r.to === 'route') {
+      // opened in Drills itself: a fresh Drills screen (its topic is remembered) at the same place
+      if (r.route === 'drills') {
+        if (o?.route === 'drills') placeY.current = { route: 'drills', y: o.y };
+        setDrillsNonce((n) => n + 1);
+      }
+      return go(r.route as Route);
+    }
+    placeY.current = { route: r.opener.route, y: r.opener.y };
+    if ((history.state as { sessionOf?: string } | null)?.sessionOf === r.opener.hash) return history.back();
+    location.hash = r.opener.hash;
+    onRouteApp(r.opener.route as Route);
+    setRoute(r.opener.route as Route);
   };
   const backToRep = (fallback: () => void) => {
     const h = repReturn.current;
@@ -3063,6 +3085,27 @@ export function App() {
   const coachInit = useRef<{ fam: FamilyDef; minutes: number; walk?: boolean; resumeKey?: string } | null>(null);
   /** A new run inside the technique screen (it is already open: "Practise this" from a key page) remounts it. */
   const [drillsNonce, setDrillsNonce] = useState(0);
+  // back from a session: the screen it was opened on, at the place it stood (its lists fill in over a few frames). A touch
+  // or a wheel of the player's own ends it.
+  useEffect(() => {
+    const at = placeY.current;
+    if (!at || at.route !== route) return;
+    placeY.current = null;
+    let id = 0;
+    const t0 = performance.now();
+    const step = () => {
+      if (Math.abs(window.scrollY - at.y) > 1) window.scrollTo(0, at.y);
+      if (performance.now() - t0 < 2500) id = requestAnimationFrame(step);
+    };
+    const stop = () => cancelAnimationFrame(id);
+    step();
+    const own = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+    for (const e of own) addEventListener(e, stop, { passive: true, once: true }); // typing-ok: not a shortcut (stops the scroll)
+    return () => {
+      stop();
+      for (const e of own) removeEventListener(e, stop);
+    };
+  }, [route, drillsNonce]);
   /** §12: the key a key focus improvises in (null: the key of the week). */
   const improvKeyNext = useRef<number | null>(null);
   /** Drill item writes in order (a take, then the coach's ceiling on it — never one overwriting the other). */
@@ -4030,7 +4073,8 @@ export function App() {
     }
   };
   const drillQueue = useMemo(
-    () => (route === 'drills' && (drillFrom.current === 'chart' || drillFrom.current === 'keys' || drillFrom.current === 'diary' || drillFrom.current === 'depth' || drillFrom.current === 'assign' || drillFrom.current === 'taste' || drillFrom.current === 'repertoire' || drillFrom.current === 'improv' || drillFrom.current === 'improvround' || drillFrom.current === 'styletaste' || (drillFrom.current === 'path' && chartQueue.current) || drillFrom.current === 'check' || (drillFrom.current === 'workout' && chartQueue.current)) ? chartQueue.current ?? undefined : route === 'drills' && (drillFrom.current === 'path' || drillFrom.current === 'workout') && settings && progress ? hubTodayDrills({ ...drillSettingsOf(settings), bassTuning: bassTuningOf(settings), drumMic: drumMicOf(settings.drumKit), tracks: tracksOf(settings, 'keys').tracks }, progress.drillItems ?? {}, drillStartOf(progress, settings), settings.customDrills ?? []).map((x) => x.drill) : undefined),
+    // (a run's own list; a path step or a block without one plays today's drills)
+    () => (route === 'drills' && chartQueue.current ? chartQueue.current : route === 'drills' && (drillFrom.current === 'path' || drillFrom.current === 'workout') && settings && progress ? hubTodayDrills({ ...drillSettingsOf(settings), bassTuning: bassTuningOf(settings), drumMic: drumMicOf(settings.drumKit), tracks: tracksOf(settings, 'keys').tracks }, progress.drillItems ?? {}, drillStartOf(progress, settings), settings.customDrills ?? []).map((x) => x.drill) : undefined),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [route, drillsNonce],
   );
@@ -4040,7 +4084,7 @@ export function App() {
     if (from === 'taste') return tasteDrillsDone(run, takes, clean);
     if (from === 'improvround') {
       improvRound.current = null;
-      return go('skills');
+      return leaveSession(from, run);
     }
     if (from === 'check') {
       // SPEC-PATH-ROLE §4: the checkpoint's technique part — a drill counts when it had a clean take at the target
@@ -4141,29 +4185,9 @@ export function App() {
       afterAssign.current = true;
       return go('home');
     }
-    if (from === 'depth') return go('depth');
-    // SPEC-STYLE-FOCUS §9.1: the taster's groove part — back to Today, where the card goes on.
-    if (from === 'styletaste') return go('home');
-    // Improvise on the kit (drums): back to its list of fills, solos and trading levels.
-    if (from === 'improv') return go('improv');
-    // Key mastery: a skill in one key, started from Insights — the technique result is recorded above; back to Insights.
-    if (from === 'keys') return go('insights');
-    // AUDIT-5 #5: a plateau suggestion opened from the practice diary — back to it.
-    if (from === 'diary') return go('diary');
-    if (from === 'chart') {
-      // back to the chart player it came from (its address names the piece), and Charts' own back still goes where it
-      // came from (not to the drill)
-      const keep = toolFrom.current;
-      if (/^#\/?drills/.test(location.hash) && chartReturn.current) {
-        chartReturn.current = false;
-        history.back();
-        return;
-      }
-      go('charts');
-      toolFrom.current = keep;
-      return;
-    }
-    go(from === 'workout' ? 'workoutrun' : 'arcade');
+    // every other session (owner 2026-12-22: opened in Drills, it ended in Insights): back to where it was opened
+    if (!from) return go('drills');
+    leaveSession(from, run);
   };
 
   // ---- How a course starts (docs/SPEC-COURSE-START.md): welcome → setup → taste → first win → what next ----
@@ -4997,12 +5021,7 @@ export function App() {
         const q = levelDrills({ ...lv, keys: [tg.root] }, keyOrder).filter((d) => drillMinorOf(d) === (tg.group === 'minor'));
         const d = q.find((x) => itemShape(x.itemId) === itemShape(item!)) ?? q[0];
         if (!d) break;
-        if (route === 'drills') {
-          setDrillsFamily(null);
-          setDrillsKey(null);
-          setDrillsNonce((n) => n + 1);
-        }
-        return openDrillItem(d.itemId);
+        return openGapTarget({ levelId: lv.id, key: tg.root, minor: tg.group === 'minor', itemId: d.itemId });
       } catch {
         /* a level that can't build here */
       }
@@ -6141,49 +6160,46 @@ export function App() {
     }
     return undefined;
   };
-  const openDrillItem = (itemId: string, from: 'diary' | 'keys' = 'keys') => {
-    const d = drillOfItem(itemId);
-    if (!d) return go('drills');
-    beginRun({ origin: 'drills', label: 'technique', drillFrom: from, chartQueue: [d] });
-    go('drills');
-  };
-  /** Owner 2026-12-12: a named next-level gap (practice/keyGaps.ts) opens that drill step in that key, through the same
-   *  drill run as openDrillItem (no second router). */
-  const openGap = (g: GapTarget) => {
-    const lv = familyById(g.levelId.replace(/-\d+$/, '') as FamilyId)?.levels.find((l) => l.id === g.levelId);
-    let q: Drill[] = [];
-    try {
-      // key -1: the step itself at its first drill (a closed step's tap opens its Harmony step, ui/ClosedStep.tsx)
-      q = !lv ? [] : g.key < 0 ? levelDrills(lv, drillSettingsOf(s).keyOrder) : levelDrills({ ...lv, keys: [g.key] }, drillSettingsOf(s).keyOrder).filter((d) => drillMinorOf(d) === g.minor);
-    } catch {
-      q = [];
-    }
-    if (!q.length) return go('drills');
-    // a gap tapped inside Drills (the level bar on a coach's intro): the screen mounts again on the new run
-    if (route === 'drills') {
+  /** Owner 2026-12-22: every single exercise the app opens by name — what is left for a level (practice/keyGaps.ts), a closed
+   *  step's Harmony step, a plateau, the plan's exercise in its key — is the step's own practice: its family's coach session
+   *  on that step and key (engine/drills/stepSession.ts), never a list of one take. Its end is the screen it was opened on. */
+  const openStepSession = (t: StepTarget) => {
+    const ds = drillSettingsOf(s);
+    const f = familyById(t.levelId.replace(/-\d+$/, '') as FamilyId);
+    const st = stepStart(f?.levels.find((l) => l.id === t.levelId), t, ds.keyOrder);
+    if (!f || !st) return go('drills');
+    const start = () => {
+      beginRun({ origin: 'drills', label: 'technique', drillFrom: 'step', step: t });
       setDrillsFamily(null);
       setDrillsKey(null);
+      setDrillsLevel(null);
       setDrillsNonce((n) => n + 1);
-    }
-    // per-hand tracking: a gap naming the missing hand opens that hand's item
-    openDrillItem((g.hand ? q.find((d) => d.spec.hands === g.hand) : undefined)?.itemId ?? q[0].itemId);
+      go('drills');
+    };
+    // a session start asks for the round first, as By topic's own does (§1.5 rule 1); one continued does not
+    if (hasCoachRun(stepRunKey(ds.instrument, f.id, st))) return start();
+    roundFirst('by-topic', start, { family: f.id });
   };
-  // the level bars inside Drills and the piece coach take the same route (ui/gapOpen.ts hands it on)
-  setGapOpener(openGap);
-  const actOnPlateau = (f: PlateauFinding, from: 'diary' | 'keys') => {
+  // the level bars inside Drills and the closed steps take the same route (ui/gapOpen.ts hands it on)
+  setGapOpener(openStepSession);
+  const actOnPlateau = (f: PlateauFinding) => {
     recordPlateauTry({ id: f.scope === 'skill' ? `skill:${f.id}` : f.id, how: f.how, base: f.now });
     const st = f.scope === 'item' ? progress.drillItems?.[f.id] : undefined;
     if (!st) return go('home');
+    const fam = familyById(st.family);
+    const open = () => {
+      const t = stepOfItemId(fam, f.id, drillSettingsOf(s).keyOrder);
+      return t ? openStepSession(t) : go('drills');
+    };
     if (f.how === 'key') {
-      const fam = familyById(st.family);
       const k = otherKey(progress.drillItems ?? {}, st.family, st.key, [0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5]);
       const q = fam ? inKeyDrills(fam, progress.drillItems ?? {}, drillSettingsOf(s).keyOrder, k, startsNow()[st.family as FamilyId], drillSettingsOf(s).instrument ?? 'piano') : [];
-      if (!q.length) return openDrillItem(f.id, from);
-      beginRun({ origin: 'drills', label: 'technique', drillFrom: from, chartQueue: q });
+      if (!q.length) return open();
+      beginRun({ origin: 'drills', label: 'technique', drillFrom: 'skillkey', chartQueue: q });
       return go('drills');
     }
-    if (f.how === 'slower') return void store.setDrillItem(stepBack(st)).then((p) => (setProgress(p), openDrillItem(f.id, from)));
-    openDrillItem(f.id, from);
+    if (f.how === 'slower') return void store.setDrillItem(stepBack(st)).then((p) => (setProgress(p), open()));
+    open();
   };
   /** Names for the diary's ledger ids: lesson titles and game names. */
   const ledgerLabel = (id: string): string | null => {
@@ -6702,9 +6718,9 @@ export function App() {
           settings={s}
           streak={gems.streak.count}
           momentum={momentumNow.now}
-          onOpenGap={openGap}
+          onOpenGap={openStepSession}
           plan={weekStrip ? <WeekStrip strip={weekStrip} course={wCourse as CourseId} lang={s.uiLang} onOpenArea={openSkillArea} /> : undefined}
-          map={<SkillMap t={t} lang={s.uiLang} progress={progress} vocabUse={vocabInUse(progress.drillItems ?? {}, s.lickBook)} styles={recordStyles(s, (s.activeCourse ?? 'ear') as CourseId)} bestLeague={s.bestLeague} rotationStats={s.rotationStats} onBack={() => go('home')} onPractice={practiceSkill} onPracticeVocal={practiceVocalAxis} onPlacement={(d) => (d ? openLevelTest(earScopeOf(d)) : findLevel())} onTestArea={courseStored(s.activeCourse) ? (a) => setLtScopeSheet({ area: a }) : undefined} onCheckNow={checkNowArea} onOpenGap={openGap} />}
+          map={<SkillMap t={t} lang={s.uiLang} progress={progress} vocabUse={vocabInUse(progress.drillItems ?? {}, s.lickBook)} styles={recordStyles(s, (s.activeCourse ?? 'ear') as CourseId)} bestLeague={s.bestLeague} rotationStats={s.rotationStats} onBack={() => go('home')} onPractice={practiceSkill} onPracticeVocal={practiceVocalAxis} onPlacement={(d) => (d ? openLevelTest(earScopeOf(d)) : findLevel())} onTestArea={courseStored(s.activeCourse) ? (a) => setLtScopeSheet({ area: a }) : undefined} onCheckNow={checkNowArea} onOpenGap={openStepSession} />}
           badges={<BadgeShelf lang={s.uiLang} log={readLog(progress.badges)} ev={badgeEval} course={(s.activeCourse ?? 'ear') as CourseId} courses={(s.courses ?? ['ear']) as CourseId[]} onStart={() => go('home')} />}
         />
         )}</WithActivity>
@@ -7157,15 +7173,15 @@ export function App() {
           weeklyTarget={s.streakWeekly ?? 0}
           onWeekly={(n) => updateSettings((cur) => setDated(cur, { streakWeekly: n || 7 }))}
           onBack={() => go('skills')}
-          onPlateau={(f) => actOnPlateau(f, 'diary')}
+          onPlateau={(f) => actOnPlateau(f)}
         />
         )}</WithActivity>
       )}
-      {route === 'insights' && <InsightsScreen coach={<CoachTilt starts={startsNow()} settings={s} lang={s.uiLang} course={(s.activeCourse ?? 'ear') as CourseId} today={localDay(new Date())} weak={weakAreaOf(ratingsOf(progress))} onSettings={updateSettings} />} onPlateau={(f) => actOnPlateau(f, 'keys')} plateauLabel={ledgerLabel} lang={s.uiLang} progress={progress} nearMastery={masteryLine(mview, mctx, unitName, (st) => nodeTitle(st, s, 'en')) || undefined} onBack={() => go('skills')} onTopic={(id, lv) => openTopic(id, lv)} onDrills={() => go('drills')} onDrillKey={(family, key) => {
+      {route === 'insights' && <InsightsScreen coach={<CoachTilt starts={startsNow()} settings={s} lang={s.uiLang} course={(s.activeCourse ?? 'ear') as CourseId} today={localDay(new Date())} weak={weakAreaOf(ratingsOf(progress))} onSettings={updateSettings} />} onPlateau={(f) => actOnPlateau(f)} plateauLabel={ledgerLabel} lang={s.uiLang} progress={progress} nearMastery={masteryLine(mview, mctx, unitName, (st) => nodeTitle(st, s, 'en')) || undefined} onBack={() => go('skills')} onTopic={(id, lv) => openTopic(id, lv)} onDrills={() => go('drills')} onDrillKey={(family, key) => {
             const f = familyById(family);
             const q = f ? inKeyDrills(f, progress.drillItems ?? {}, drillSettingsOf(s).keyOrder, key, startsNow()[family as FamilyId], drillSettingsOf(s).instrument ?? 'piano') : [];
             if (!q.length) return go('drills');
-            beginRun({ origin: 'drills', label: 'technique', drillFrom: 'keys', chartQueue: q });
+            beginRun({ origin: 'drills', label: 'technique', drillFrom: 'skillkey', chartQueue: q });
             go('drills');
           }} onPieces={() => go('pieces')} onGroove={() => go('groove')} course={(s.activeCourse ?? 'ear') as CourseId} />}
       {route === 'groove' && (
@@ -7359,7 +7375,6 @@ export function App() {
           // is the coached take, the chart drills and an improvisation level's stage (below).
           onDrill={(kind, stride) => {
             beginRun({ origin: 'drills', label: 'technique', drillFrom: 'chart', chartQueue: [generate({ family: stride ? 'accomp' : 'voicings', kind, key: 0, hands: 'L', swing: true })] });
-            chartReturn.current = !!engineArg(location.hash);
             go('drills');
           }}
           onImprov={(score, bpm) => {
@@ -7486,6 +7501,9 @@ export function App() {
           onVoice={optedOut(s, activeC, 'sing') ? undefined : () => (setVocalWarmup(false), go('vocal'))}
           roundGate={(m, start, o) => roundFirst(m, start, o)}
           queue={drillQueue}
+          openStep={runRef.current?.step ?? null}
+          ownEnd={endsOnItsOwn(drillFrom.current)}
+          planCounts={planCounts(drillFrom.current)}
           queueKey={drillFrom.current === 'workout' ? blockQueueKey.current : null}
           onQueueDone={(takes, clean) => {
             const { run, step } = detach();
