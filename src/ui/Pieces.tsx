@@ -17,7 +17,7 @@ import { bothHandsFeedback, bothHandsLine } from '../engine/drills/bothHandsCore
 import { alongHandOf } from '../engine/drills/otherHand';
 import { clearMarksNow } from './MarksClear';
 import { pickedPiece, ScoreUpload, type ScorePick } from './ScoreUpload';
-import { barMastery, floorOf, retarget, writtenMap, repClean, maintOf, planProgress, reviewDue, skipSpotFree, startDay, promoteLearned, keepPiece, keptInRepertoire, addLayer, layersOpen, layersOf, hasOrn, withTouchLayer, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
+import { barMastery, floorOf, writtenMap, repClean, maintOf, planProgress, reviewDue, skipSpotFree, startDay, promoteLearned, keepPiece, keptInRepertoire, addLayer, layersOpen, layersOf, hasOrn, withTouchLayer, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
 import { MarksLegend, MarksStatus, PieceMark, markOf } from './PieceMarks';
 import { whatNextPieces } from '../engine/piece/whatNext';
 import { SyllabusSource } from './SyllabusTag';
@@ -37,7 +37,7 @@ import { styleWeight } from '../engine/trackRecord';
 import { adoptBalanced, balancedDefer, balancedGate, drainRateEvents, isBalanced, pieceOwnTask, withPace } from '../engine/piece/balanced';
 import { OwnNote, OwnTempo, ownAnchor, useOwnSteps } from './OwnTempo';
 import type { BpsGate } from '../engine/piece/bps';
-import { isDefaultTempo, libraryTarget, LILYPOND_DEFAULT_QPM } from '../engine/piece/libraryTarget';
+import { libraryTarget } from '../engine/piece/libraryTarget';
 import { bookWithEvents, paceOf, type RateBook } from '../engine/mastery/learnerRate';
 import { pieceSyncKey } from '../engine/piece/pieceMerge';
 import { PHRASES, SPOT_LINES } from '../engine/drills/coachPhrases';
@@ -110,7 +110,7 @@ import { afterRunLine, catalogueText, courseOfInstrument, ladderOf, levelWord, p
 import { timingOf } from '../engine/piece/teacherMarks';
 import { progressStores } from './courseProgress';
 import { isEtudeLib } from '../engine/etudes';
-import { Button, Chip, IconButton, Reason, Row, Rows, TakeLine, TakeToggle, TF, TF_KEEP, Toast, Where } from './kit';
+import { Button, Chip, IconButton, Reason, Row, Rows, TakeLine, TakeToggle, TF, TF_KEEP, Toast, Where, BetaPill } from './kit';
 import { pieceInTrack } from '../engine/tracks';
 import type { TrackId } from '../engine/styles';
 import { ExitLevelUp } from './session/ExitLevelUp';
@@ -944,7 +944,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
       {/* The classical library (content/classicalLibrary.ts): its pieces open in the same coach, staged (piece/stages.ts). */}
       <h2 className="pc-lib-head">
         {inst.id === 'guitar' ? tx.guitarLibrary : tx.library}
-        {inst.beta && <small className="cl-beta" data-library-beta="1">Beta</small>}
+        <BetaPill lang={lang} when={!!inst.beta} data-library-beta="1" />
       </h2>
       <p className="field-hint">{inst.id === 'guitar' ? tx.guitarHint : tx.libraryHint}</p>
       {!lib.length && <p className="field-hint" data-library-empty="1">{tx.libraryEmpty}</p>}
@@ -1151,10 +1151,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     const day = localDay(now);
     const { pace } = paceOf(settings.learnerRates, rateArea, day);
     // `now`: a second session the same day (≥ 2 h after the last take) is a new session (owner 2026-12-09)
-    // a library piece stored on the converter's ♩60 (no marking): its derived target, on read (owner 2026-12-09, "In May")
-    const plan0 = lib && isDefaultTempo(lib, sp.piece) && sp.plan.target === LILYPOND_DEFAULT_QPM ? retarget(sp.plan, libraryTarget(lib, sp.piece)) : sp.plan;
+    // a library piece's plan is already on the library's current target (storage/pieceStore.ts loadPieces, owner 2026-12-22)
     // SPEC-PIECE-TOUCH §4, §8: the touch layer of the piece's level (and its one-time migration) before the log's promotions
-    const touched = withTouchLayer(adoptBalanced(plan0, sp.piece, `piece:${pieceSyncKey(sp)}`), sp.piece, { level: lvl, voicing, flow: flowFor(pFull, sp.plan, sp.flow, lib?.timing ?? 'strict') });
+    const touched = withTouchLayer(adoptBalanced(sp.plan, sp.piece, `piece:${pieceSyncKey(sp)}`), sp.piece, { level: lvl, voicing, flow: flowFor(pFull, sp.plan, sp.flow, lib?.timing ?? 'strict') });
     const pr = promoteLearned(touched);
     const d = pr.events.find((e): e is Extract<CoachEvent, { k: 'pieceDone' }> => e.k === 'pieceDone');
     const f = pr.events.find((e): e is Extract<CoachEvent, { k: 'pieceFull' }> => e.k === 'pieceFull');
@@ -2195,7 +2194,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
           </div>
         )}
       </div>
-      {inst.beta && <small className="cl-beta" data-piece-beta="1">Beta</small>}
+      <BetaPill lang={lang} when={!!inst.beta} data-piece-beta="1" />
       <ReportButton />
     </header>
   );

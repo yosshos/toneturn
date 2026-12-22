@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.256.0',
+    date: '2026-12-22',
+    en: ['A piece from the library now follows its current target tempo, and runs you already played are counted again', 'Sight reading in the level test and practice shows a new line every time', 'Courses other than Piano are marked Beta'],
+    he: ['יצירה מהספרייה מקבלת עכשיו את טמפו היעד המעודכן, וריצות שכבר ניגנת נספרות מחדש', 'קריאה מהדף, במבחן הרמה ובתרגול, מציגה ליין חדש בכל פעם', 'קורסים מלבד פסנתר מסומנים בטא'],
+  },
+  {
     version: '0.255.1',
     date: '2026-12-22',
     en: ['While you play, only lines you already played are dimmed; what comes next stays clear'],

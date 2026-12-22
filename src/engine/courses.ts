@@ -34,8 +34,6 @@ export interface CourseDef {
   glyph: 'ear' | 'intervals' | 'sing' | 'keys' | 'guitar' | 'bass' | 'prog' | 'theory' | 'drums' | 'jazz';
   /** What the course plays on (instrument-only steps). */
   plays: string[];
-  /** Still being built (0.61: bass was beta until its curriculum was deepened, out of beta in 0.66; drums out of beta in 0.96). */
-  beta?: boolean;
   /** A short line on the course card (onboarding, course switcher): what the course needs. */
   note?: { he: string; en: string };
 }

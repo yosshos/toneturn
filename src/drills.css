@@ -848,6 +848,8 @@ svg.bk-sel { flex: none; margin: 0 -2px 0 -1px; }
 .fs-mode .fs-instr b { font-size: inherit; }
 .fs-actions { display: flex; flex-wrap: wrap; gap: var(--space-4); }
 .fs-show { display: inline-flex; align-items: center; gap: var(--space-3); }
+/* owner 2026-12-22 (drills/takeAids.ts): what an aid costs the take, one short line by its button, said before the press */
+.aid-cost { align-self: center; color: var(--ink-dim); font-size: 0.8rem; line-height: 1.3; }
 .fs-rhythm { display: grid; gap: var(--space-3); }
 .fs-rhythm .fs-mode .fs-show { margin-inline-start: auto; }
 .ch-strip { display: grid; gap: var(--space-4); margin: 0 0 var(--space-5); }

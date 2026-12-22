@@ -128,6 +128,23 @@
 .k-bar { display: block; height: 6px; border-radius: 99px; background: var(--bg-2, var(--c2-soft)); overflow: hidden; }
 .k-bar > i { display: block; height: 100%; background: var(--c2-acc); border-radius: inherit; }
 .k-pill { font-size: 0.75rem; font-weight: 500; color: var(--c2-acc); background: var(--c2-soft); border-radius: 99px; padding: 2px 9px; white-space: nowrap; line-height: 1.4; }
+/* BetaPill beside a course name; in the course chip and a picker tile it sits under the name */
+.k-pill[data-beta] { display: inline-block; margin-inline-start: var(--space-3); vertical-align: middle; }
+.course-chip .k-pill[data-beta] { margin: 0; padding-block: 0; line-height: 1.35; }
+.course-chip.side .cc-two { flex: 1; }
+.course-chip.side .cc-two .cc-name { flex: none; }
+.screen-head .k-pill[data-beta] { flex: none; margin: 0; }
+.lb-title { flex: 1 1 auto; display: flex; flex-direction: column; align-items: flex-start; min-width: max-content; }
+.cs-course .k-pill[data-beta], .ob-cn .k-pill[data-beta] { margin: 0; }
+.ob-course .ob-cn { flex: 1 1 64px; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); min-width: 64px; }
+.ob-course .ob-cn b { flex: none; min-width: 0; }
+/* a selected row or tile is tinted like the pill: the pill keeps its own ground there */
+.course-row.on .k-pill[data-beta], .ob-course.on .k-pill[data-beta] { background: var(--card); }
+/* a narrow tile wraps the name under the glyph: the pill takes the free corner beside the glyph, no extra line */
+@media (max-width: 340px) {
+  .ob-course { position: relative; }
+  .ob-course .ob-cn .k-pill[data-beta] { position: absolute; inset-block-start: var(--space-6); inset-inline-end: var(--space-4); }
+}
 .k-stats { display: grid; gap: 0; margin: 0 0 10px; }
 .k-stats-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .k-stats-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }

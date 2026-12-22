@@ -33,7 +33,7 @@ export interface EntryRegistry {
   /** A style has content in a course (STYLE_COURSES). */
   readonly styleIn: (style: string, course: string) => boolean;
   /** The course's name, glyph and card note (COURSE_DISPLAY for a real course). */
-  readonly display: (c: string) => Pick<CourseDef, 'id' | 'name' | 'short' | 'color' | 'glyph' | 'beta' | 'note'>;
+  readonly display: (c: string) => Pick<CourseDef, 'id' | 'name' | 'short' | 'color' | 'glyph' | 'note'>;
   /** The course is offered in this build (the partner's list for a real course). */
   readonly visible: (c: string) => boolean;
 }

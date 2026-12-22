@@ -362,12 +362,23 @@ export function barFloors(p: Piece, parts: readonly { from: number; to: number }
  * A plan on a new target (owner 2026-12-09: "In May" stored at the converter's ♩60). Every tempo the plan keeps in ♩
  * (chunk tempos and bests, the log) stays what was played; the scheduler's estimates, kept as shares of the target, are
  * moved so they still mean the same ♩; the floors are recomputed on read (withFloors); the full runs at the old target do
- * not count toward the new one (fullRunsOf counts runs at the target only). A learned (done) plan is left as it is. Pure.
+ * not count toward the new one (fullRunsOf counts runs at the target only). Owner 2026-12-22 (Clementi at ♩113, the target
+ * ♩156 → ♩120): the logged shares of the target (RepLog.u, the repertoire cache's u) are moved too, so the past runs are
+ * re-read against the new target (rule B credit) with no replay. A learned (done) plan keeps its learned status, its
+ * ornament mark and its review schedule; it only reads against the new target. Pure.
  */
 export function retarget(s: PlanState, target: number): PlanState {
-  if (s.done || !(target > 0) || target === s.target) return s;
+  if (!(target > 0) || !(s.target > 0) || target === s.target) return s;
   const d = Math.log(s.target / target);
-  const out: PlanState = { ...s, target, chunks: s.chunks.map((c) => ({ ...c })) };
+  const k = s.target / target;
+  const share = (u: number) => Math.round(u * k * 1000) / 1000;
+  const out: PlanState = { ...s, target, chunks: s.chunks.map((c) => ({ ...c })), log: s.log.map((e) => (e.u === undefined ? e : { ...e, u: share(e.u) })) };
+  if (s.rep) {
+    const rep = { ...s.rep };
+    if (rep.learned) rep.learned = { ...rep.learned, u: share(rep.learned.u) };
+    if (rep.sections) rep.sections = Object.fromEntries(Object.entries(rep.sections).map(([key, v]) => [key, { ...v, u: share(v.u) }]));
+    out.rep = rep;
+  }
   delete out.barFloor;
   if (s.bps) {
     const shift = (x: number) => (Number.isFinite(x) ? x + d : x);

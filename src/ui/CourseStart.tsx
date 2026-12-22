@@ -5,6 +5,7 @@ import { testLengthLine, type TestLength } from '../engine/levelTest/estimateTex
 import { midiOnPatch } from '../speech/inputSource';
 import { useEffect, useRef, useState } from 'react';
 import { courseOf, type CourseId } from '../engine/courses';
+import { isBetaCourse } from '../engine/registry';
 import type { TrackId } from '../engine/styles';
 import { goalById, goalsOf, ladderOf, promiseOf, goalProgress, rungOf, tasteFor, type CourseStartState, type SelfReport, type Stage, type TasteDef } from '../engine/courseStart';
 import type { PathFacts, PathUnit, UnitStep } from '../engine/path';
@@ -21,7 +22,7 @@ import { Glyph } from './Glyph';
 import { Toni } from './Toni';
 import { piano, SIMULATED } from './services';
 import { Icon } from './icons';
-import { Card, GroupLabel } from './kit';
+import { BetaPill, Card, GroupLabel } from './kit';
 import { PAPER } from './paper';
 import { medalArt } from './paper/art-scenes';
 import { PaperSvg } from './paper/Paper';
@@ -103,6 +104,7 @@ export function CourseWelcome({ course, track, lang, report, onReport, onBack }:
       <div className="cs-course">
         <Glyph kind={def.glyph} color={def.color} size={30} />
         <b>{def.name[lang]}</b>
+        <BetaPill lang={lang} when={isBetaCourse(course)} />
         <Toni state="draw" size={64} />
       </div>
       <h1>{L(lang, promiseOf(course, track))}</h1>
@@ -169,6 +171,7 @@ export function SelfRatings({ course, lang, self, onSelf, onBack, onDone }: { co
       <div className="cs-course">
         <Glyph kind={def.glyph} color={def.color} size={30} />
         <b>{def.name[lang]}</b>
+        <BetaPill lang={lang} when={isBetaCourse(course)} />
       </div>
       <h1>{he ? 'איך אתם לומדים מוזיקה?' : 'How do you learn music?'}</h1>
       <p className="field-hint">{he ? 'הערכה שלכם, מ־1 עד 5. האפליקציה תמדוד מכאן והלאה.' : 'Your own estimate, 1 to 5. The app measures from here on.'}</p>
@@ -635,6 +638,7 @@ export function CourseStartHero({ course, track, lang, stage, cs, jazz = false, 
       <div className="cs-course">
         <Glyph kind={def.glyph} color={def.color} size={26} />
         <b>{def.name[lang]}</b>
+        <BetaPill lang={lang} when={isBetaCourse(course)} />
       </div>
       <H>{L(lang, promiseOf(course, track))}</H>
       {!compact && <Ladder course={course} lang={lang} at={0} track={track} />}

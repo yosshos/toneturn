@@ -488,7 +488,7 @@ export function StageRulesBrief({ d, lang, pick, onPick, licks, libUpTo = null, 
           </Rows>
         </div>
       )}
-      {g.lh && <LhBriefLine lh={g.lh} lang={lang} />}
+      {g.lh && !fixed && <LhBriefLine lh={g.lh} lang={lang} />}
       <StageConstraintEntry g={g} lang={lang} none={RULE_TX.none[lang]} lick={lickName} how={how} end={(card) => exBtn(card)} />
       {how && exCard && <RuleExamplePanel card={exCard} takeKey={takeKey} lang={lang} />}
       {!fixed && (
