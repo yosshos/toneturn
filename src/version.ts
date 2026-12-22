@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.259.0',
+    date: '2026-12-22',
+    en: ['Sight reading: a full-page look with a countdown before you play', 'First time on a passage you can try the keys freely; start with the button or the pedal', 'Two new melody-by-ear lessons, and piece card fixes'],
+    he: ['קריאה מהדף: הצצה על כל הדף עם שעון לפני שמנגנים', 'בפעם הראשונה בקטע אפשר לנסות על הקלידים; מתחילים בכפתור או בדוושה', 'שני שיעורים חדשים לזיהוי מנגינה, ותיקונים בכרטיס היצירה'],
+  },
+  {
     version: '0.258.0',
     date: '2026-12-22',
     en: ['The repertoire card says which level you hold, what is missing for the next one and which pieces already count', 'Today shows your way to the next repertoire level'],
