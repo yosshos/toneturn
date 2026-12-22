@@ -197,6 +197,13 @@ export const Pill = ({ children, ...data }: { children: ReactNode } & Record<`da
     {children}
   </span>
 );
+/** The one "Beta" label (a course not fully reviewed yet, the guitar library): a Pill; `when` false = nothing. */
+export const BetaPill = ({ lang, when = true, ...data }: { lang: Lang; when?: boolean } & Record<`data-${string}`, string | number | undefined>) =>
+  when ? (
+    <Pill data-beta="1" {...data}>
+      {lang === 'he' ? 'בטא' : 'Beta'}
+    </Pill>
+  ) : null;
 export interface StatItem {
   label: ReactNode;
   value: ReactNode;

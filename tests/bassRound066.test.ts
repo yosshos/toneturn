@@ -2,7 +2,8 @@
 // position reading, fills and target notes, picking-hand patterns, the 6-string 3-notes-per-string level, the per-course
 // level, the bass family names and the bass course out of beta.
 import { describe, expect, it } from 'vitest';
-import { courseInput, courseOf } from '../src/engine/courses';
+import { courseInput } from '../src/engine/courses';
+import { isBetaCourse } from '../src/engine/registry';
 import { eligible, stepCatalogue, type PathInput } from '../src/engine/path';
 import { TOPIC_GEN } from '../src/engine/topics';
 import type { ChoiceQuestion, PlaceQuestion } from '../src/engine/lesson';
@@ -227,9 +228,9 @@ describe('names and the beta flag (0.66)', () => {
     expect(t('b-fret')).toBe('יד לוחצת');
     for (const f of families('bass')) for (const l of [f.title.he, ...f.levels.map((x) => x.title.he)]) expect(l, l).not.toMatch(/יד (ימין|שמאל)/);
   });
-  it('the bass course is out of beta; drums too since 0.96', () => {
-    expect(courseOf('bass').beta).toBeFalsy();
-    expect(courseOf('drums').beta).toBeFalsy();
+  it('bass and drums are Beta again until reviewed (owner 2026-12-22; they left Beta in 0.66 and 0.96)', () => {
+    expect(isBetaCourse('bass')).toBe(true);
+    expect(isBetaCourse('drums')).toBe(true);
   });
   it('guitar harmonics are called הרמוניקים', { timeout: 180_000 }, () => {
     const titles = families('guitar').flatMap((f) => f.levels.flatMap((l) => [l.title.he, ...levelDrills(l, 'fifths-up').map((d) => d.title.he)]));

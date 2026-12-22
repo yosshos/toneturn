@@ -675,12 +675,6 @@
   background: var(--st-tonal);
   color: var(--st-tonal-ink);
 }
-:root:root[data-theme] .beta-chip {
-  border: 0;
-  background: var(--st-tonal);
-  color: var(--st-tonal-ink);
-  font-weight: 600;
-}
 :root:root[data-theme] .hot-chip {
   border: 0;
 }

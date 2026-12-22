@@ -1379,7 +1379,6 @@
 :root[data-theme] .path-techtest b { font-family: 'Secular One', Rubik, sans-serif; font-weight: 400; }
 :root[data-theme] .path-techtest small { color: var(--ink-dim); }
 :root[data-theme] .path-techtest .btn { flex: none; }
-:root[data-theme] .beta-chip { display: inline-block; margin-inline-start: 6px; padding: 0 7px; border-radius: 999px; border: 2px solid var(--ink-c); background: var(--card-2); color: var(--ink-c); font: 400 0.68rem/1.5 'Secular One', Rubik, sans-serif; vertical-align: middle; }
 
 /* ── Today under the workout (0.63, design board Main): goal + league cards, today's quests ── */
 :root[data-theme] .today-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
