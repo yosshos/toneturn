@@ -308,7 +308,9 @@ describe('resume policy: a session run ends 2 h after its last take, a workout r
       const items: Record<string, ItemState> = {};
       let c = coachStart(fam, items, order, T0, { noProbe: true, minutes: 30 });
       let now = T0;
-      for (let k = 0; k < 8; k++) {
+      // (left where the next take is a timed one on an item played before: a new item's free take has no warm-up. 2026-12-23: the
+      // run moves on from an easy item sooner, and its ninth take had become such a free take)
+      for (let k = 0; k < 8 || (k < 16 && (coachTake(fam, c, items, order).stage !== null || !items[coachTake(fam, c, items, order).drill.itemId]?.cleanBpm)); k++) {
         c = step(fam, c, items, now, k !== 3).nx.state;
         now += 40_000;
       }
@@ -357,7 +359,8 @@ describe('resume policy: a session run ends 2 h after its last take, a workout r
     const fam = familyById('scales')!;
     const items: Record<string, ItemState> = {};
     let c = coachStart(fam, items, order, T0, { noProbe: true });
-    for (let k = 0; k < 6; k++) c = step(fam, c, items, T0 + k * 30_000).nx.state;
+    // (left on a timed take of an item played before, as above)
+    for (let k = 0; k < 6 || (k < 16 && (coachTake(fam, c, items, order).stage !== null || !items[coachTake(fam, c, items, order).drill.itemId]?.cleanBpm)); k++) c = step(fam, c, items, T0 + k * 10_000).nx.state;
     saveCoachRun({ key: 'today:piano', day: DAY, fam, state: c, xp: 1, takes: 6, clean: 6, bests: [] }, T0 + 200_000);
     const r = resumedState(loadCoachRun('today:piano', DAY, T0 + 4 * H)!, T0 + 4 * H, { warmUp: true });
     const w1 = step(fam, r, items, T0 + 4 * H, false);

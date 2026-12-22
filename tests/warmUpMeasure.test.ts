@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, itemTargetBpm, specDrills } from '../src/engine/drills/plan';
 import { announce, coachAfter, coachStart, coachTake, coldOkOf, measureOf, takeKindOf, type CoachBackground, type CoachTake } from '../src/engine/drills/coach';
-import { applyTake, itemPass, MARGIN_SHARE, newItem, RECORD_MIN } from '../src/engine/drills/ladder';
+import { applyTake, itemPass, MARGIN_SHARE, newItem, passCold, RECORD_MIN } from '../src/engine/drills/ladder';
 import { withStageTake } from '../src/engine/drills/rubato';
 import { bandOfBpm, notesPerBeat, thresholds } from '../src/engine/drills/analyze';
 import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
@@ -216,9 +216,11 @@ describe('the family coach: warm-up at 80 %, then the measuring take at last tim
         const by = itemPass(p, 0, p.targetBpm!).by;
         const measDays = new Set((p.passLog ?? []).filter((x) => x.meas).map((x) => localDayOf(x.at))).size;
         if (by === 'margin') {
+          // (cold as the frozen rule reads it, ladder.ts passCold: a take after its own warm-up at 80 % or less counts. 2026-12-23: a
+          // clean learner now ends day 0 at ♩93 of a ♩66 target, so the first take of day 2 is over the margin after that warm-up)
           const days = [...new Set((p.passLog ?? []).map((x) => localDayOf(x.at)))];
           const firsts = days.map((d) => (p.passLog ?? []).find((x) => localDayOf(x.at) === d)!);
-          expect(firsts.some((x) => !!x.cold && x.bpm >= MARGIN_SHARE * p.targetBpm! - 1e-9), `${p.itemId}: a margin pass without a cold first take at ${MARGIN_SHARE} × the target`).toBe(true);
+          expect(firsts.some((x) => passCold(x) && x.bpm >= MARGIN_SHARE * p.targetBpm! - 1e-9), `${p.itemId}: a margin pass without a cold first take at ${MARGIN_SHARE} × the target`).toBe(true);
           marginPass = true;
         } else expect(measDays, `${p.itemId} passed with one measuring day`).toBeGreaterThanOrEqual(2);
       }

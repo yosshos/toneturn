@@ -40,7 +40,7 @@ import { edgeMet, edgesInto, hasEdgesInto, isRows13, type PrereqEdge } from '../
 import type { OfferCtx } from '../offer/gate';
 import { needsOf, stepShortName } from '../needs';
 import { achieved, climbCap, keysInProgress, missCap, reachedBpm, touched } from './achievement';
-import { learnerAt, startBpm } from '../tempo/firstTempo';
+import { hereBpm, learnerAt, startBpm } from '../tempo/firstTempo';
 import { reachedOf } from './reached';
 import { afterMiss, CATCH_UP, dropNps, frustration, FRUSTRATION, MIN_BPM, missBars, missBpm, missGrade, missGradeLine, nextMissRun, noTempoPenalty, stepCtx, tempoStep, typicalUpNps, type MissGrade, type MissGradeName, type MissRun, type UpCtx } from '../tempo/step';
 import { complexityOf } from '../tempo/complexity';
@@ -763,7 +763,8 @@ function slotNoteOf(level: LevelDef, take: CoachTake, m: TakeMetrics, stay: numb
     clean,
     spec: take.spec,
     ...(clean && Number.isFinite(stay) && stay > take.bpm + 0.5 ? { step: Math.round(stay - take.bpm) } : {}),
-    ...(clean && sure && Number.isFinite(stay) ? { next: Math.round(stay) } : {}),
+    // (the item done for now, its key gone round again: back where it was left, never a notch down a clean visit: ♩100, 96, 92, 88)
+    ...(clean && sure ? { next: Math.round(Number.isFinite(stay) ? stay : take.bpm) } : {}),
     ...(clean && target > 0 && take.bpm >= target - 0.5 ? { over: Math.round(target) + ladderStep(target), tg: Math.round(target) } : {}),
   };
 }
@@ -800,7 +801,13 @@ function challengeDue(c: CoachState, take: CoachTake, m: TakeMetrics, items: Rec
   // the one hazard (../challenge.ts chalDue): counts the eligible take and, on yes, the episode; never before the item's
   // measuring take of the day (a challenge is warm evidence)
   const coldPending = measureDue(it, sessionStartOf(c)) && !(c.coldDone ?? []).includes(id);
-  if (!chalDue(ch, { module, tidy: runClean(ch.run, take.drill.itemId), takes: c.takes, fails: ch.fails[id] ?? 0, seed: sessionStartOf(c), startedAt: c.startedAt, now, minutes: c.minutes ?? SESSION_MIN, recent: ch.recent, pace: c.pace, stuck: (c.stall ?? 0) >= PLATEAU_TAKES, mat: id, coldPending })) return null;
+  // (the streak goes over from an item handed on: a strong learner who moves to new material every few takes had a streak of 2
+  // there again and again, and met the first challenge minutes later than one who stayed)
+  const own = runClean(ch.run, take.drill.itemId);
+  const rec = ch.recent ?? [];
+  const lastMiss = rec.lastIndexOf(false);
+  const tidy = own >= 2 ? Math.max(own, rec.length - 1 - lastMiss) : own;
+  if (!chalDue(ch, { module, tidy, takes: c.takes, fails: ch.fails[id] ?? 0, seed: sessionStartOf(c), startedAt: c.startedAt, now, minutes: c.minutes ?? SESSION_MIN, recent: ch.recent, pace: c.pace, stuck: (c.stall ?? 0) >= PLATEAU_TAKES, mat: id, coldPending })) return null;
   const ep = chalOpen(sz, { module, mat: id, area: chalAreaOf(chalInstOf(d)), base, target, lam: drillLambda(d), ...(m.src ? { src: m.src } : {}) });
   return { bpm: sz.bpm, ep };
 }
@@ -1117,7 +1124,8 @@ function gatedNext(screen: FamilyDef, fam: FamilyDef, c: CoachState, items: Reco
   return 'stay';
 }
 
-/** The step's next item after one that was too easy: the first one that asks more (hands together after a hand alone, or a
+/** The step's next item after one that was too easy: the first one that is other material (its minor row, another kind,
+ *  another numbered figure such as the next Hanon: the easy one says nothing of it) or asks more (hands together after a hand alone, or a
  *  clearly higher target speed x complexity), else the other hand; null = the step has nothing harder in it. */
 const HARDER = 1.15;
 function harderSpec(level: LevelDef, spec: number, key: number, order: Order): number | null {
@@ -1126,10 +1134,14 @@ function harderSpec(level: LevelDef, spec: number, key: number, order: Order): n
     return targetBpmOf(level, d) * notesPerBeat(d) * complexityOf(d).score;
   };
   const hands = (k: number): string => (level.specs[k] as HandsOf).hands ?? 'R';
+  const matter = (k: number): string => {
+    const s = level.specs[k] as { kind?: string; minor?: boolean; scale?: string; option?: number };
+    return `${s.kind ?? ''}|${!!s.minor}|${s.scale ?? ''}|${s.option ?? 0}`;
+  };
   const now = asks(spec);
   let other: number | null = null;
   for (let k = spec + 1; k < level.specs.length; k++) {
-    if ((hands(k) === 'RL' && hands(spec) !== 'RL') || asks(k) > HARDER * now) return k;
+    if (matter(k) !== matter(spec) || (hands(k) === 'RL' && hands(spec) !== 'RL') || asks(k) > HARDER * now) return k;
     if (other === null && hands(spec) !== 'RL' && hands(k) !== hands(spec)) other = k;
   }
   return other;
@@ -1285,7 +1297,7 @@ function coachTakeCore(fam0: FamilyDef, c: CoachState, items: Record<string, Ite
   const after = measureDue(st0, sessionStartOf(c)) && !c.coldDone?.includes(drill.itemId) ? measureBpm(st0, sessionStartOf(c), itemTargetBpm(drill)) || work : work;
   // (owner 2026-12-22: an item at its target that owes checks opens on the check itself: returns.ts checkFirst)
   const check1 = stage === null && c.at === undefined && !c.probe && !c.coldDone?.includes(drill.itemId) && !c.warmDone?.includes(drill.itemId) && checkFirst(items, drill.itemId, itemTargetBpm(drill), sessionStartOf(c), c.takes);
-  const plan = stage === null && c.at === undefined && !c.probe && !check1 && !c.warmDone?.includes(drill.itemId) ? warmPlan({ st: st0, ref: reachedBpm(achieved(items, drill, sessionStartOf(c))), next: after, now: sessionStartOf(c) }) : null;
+  const plan = stage === null && c.at === undefined && !c.probe && !check1 && !c.warmDone?.includes(drill.itemId) ? warmPlan({ st: st0, ref: hereBpm(achieved(items, drill, sessionStartOf(c)), sessionStartOf(c)), next: after, now: sessionStartOf(c) }) : null;
   const first = warmOn(plan);
   // the item's warm take missed — once more, a notch lower (warmNext; then on, whatever it does)
   if (c.warmRedo !== undefined && stage === null && !c.probe) return { drill, level, stage, bpm: c.warmRedo, demo: false, kind: 'main', spec: c.spec, warm: true, declared: true };
@@ -1846,9 +1858,11 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     // hands over to something harder — hands together, a harder form, else the next step
     const overN = (c.overN?.[gid] ?? 0) + (target > 0 && take.bpm > target + 0.5 ? 1 : 0);
     if (overN) c.overN = { ...c.overN, [gid]: overN };
-    const enough = overN >= STRETCH_RUN && take.bpm > target + 0.5;
     const sure = sureOf(c, gid);
-    const tooEasy = enough && sure && take.bpm >= TOO_EASY * target - 0.5 && !c.exact && !c.allForms;
+    // (a second one at TOO_EASY or more settles it: over what a challenge may ask, CHAL_CAP, the item has nothing harder to give)
+    const easyAt = sure && take.bpm >= TOO_EASY * target - 0.5 && !c.exact && !c.allForms;
+    const enough = take.bpm > target + 0.5 && (overN >= STRETCH_RUN || (easyAt && overN >= STRETCH_RUN - 1));
+    const tooEasy = enough && easyAt;
     if (STRETCH.on && !c.over && !enough && c.slower === 0 && target > take.drill.startBpm) {
       const id = take.drill.itemId;
       const n = c.stretchN?.[id];
@@ -2413,6 +2427,15 @@ function varyAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetr
   }
   // ── an easier take of an open step-down (it writes nothing that can pass: takeKindOf → remedy)
   if (p.step) {
+    // (a miss never raises the tempo: the easier take is the plain item itself, and it was missed. The rotation's slot, left
+    // clean higher up before the variation, had sent the key back at ♩66 after three misses at ♩35)
+    if (!clean && m.verdict !== 'almost' && take.stage === null && take.drill.itemId === p.item && state.spiral) {
+      const drop = missBpm(take.bpm, notesPerBeat(take.drill), mg!);
+      const step = state.steps.indexOf(p.level.id);
+      const id = state.spiral.axis === 'key' ? String(step) : String(take.drill.spec.key);
+      state.spiral = spiralMissed(state.spiral, id, drop, notesPerBeat(take.drill), p.spec);
+      if (state.at !== undefined && state.step === step && state.keys[state.keyIdx] === take.drill.spec.key && state.spec === p.spec) state.at = Math.min(state.at, drop);
+    }
     const e = stepEasy(p.step.s, rv);
     if (e.step === 'return') {
       // the full combination again, at the tempo it left (exempt from "never twice in a row")

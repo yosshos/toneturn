@@ -5,7 +5,8 @@
 // circled through its visits instead of handing over to something harder. The rules held here:
 //   E1 past the target the climb is the step rule's own (upNps with the target behind it), never the smallest step;
 //   E2 a clean item past its target returns where the coach's climb puts it, never lower;
-//   E3 at most STRETCH_RUN clean takes in a row past the target, over all the visits of a session, then the item is done;
+//   E3 at most STRETCH_RUN clean takes in a row past the target, over all the visits of a session (one fewer when the last is at
+//      TOO_EASY of it or more), then the item is done;
 //   E4 no more than FLAT_MAX_S (and two takes) of playing one item again, clean, inside a window of ±3 ♩, any family and axis;
 //   E5 a family opens no step more than the review span under the hardest one the learner's own takes reached;
 //   E6 beginners and sloppy learners are asked no more than before (they reach E1–E5 only by clean takes past a target).
@@ -83,14 +84,21 @@ describe('replay: the owner’s Finger independence session (2026-12-22)', () =>
   });
   // the same takes on the five-finger pattern itself (no evidence of anything harder): his own tempo pushed to its top (♩63,
   // 120 % of the target), as he played it
-  it('on the five-finger pattern itself: past the target it climbs by the step rule, and after three clean takes it is hands together', () => {
+  it('on the five-finger pattern itself: past the target it climbs by the step rule, and within three clean takes it is hands together', () => {
     // (one other item of the family played: no placement probe)
     const rows = at({ items: { 'fingers:taste-melody:0:R': fx.items['fingers:taste-melody:0:R'] }, own: 8 });
     if (PRINT) console.log(rows.map(line).join('\n'));
-    const c = rows.filter((r) => r.item === 'fingers:five:0:R' && working(r) && r.bpm > 54 && r.v === 'clean');
-    expect(c.length).toBe(STRETCH_RUN);
-    // (♩63 → 65 → 63 → 65 → 67 before)
-    for (let i = 1; i < c.length; i++) expect(c[i].bpm - c[i - 1].bpm, `${c[i - 1].bpm} → ${c[i].bpm}`).toBeGreaterThanOrEqual(5);
+    // (♩63 → 65 → 63 → 65 → 67 before, in C and in G)
+    let climbs = 0;
+    for (const id of ['fingers:five:0:R', 'fingers:five:7:R']) {
+      const c = rows.filter((r) => r.item === id && working(r) && r.bpm > 54 && r.v === 'clean');
+      expect(c.length, id).toBeGreaterThan(0);
+      expect(c.length, id).toBeLessThanOrEqual(STRETCH_RUN);
+      for (let i = 1; i < c.length; i++) climbs++, expect(c[i].bpm - c[i - 1].bpm, `${id} ${c[i - 1].bpm} → ${c[i].bpm}`).toBeGreaterThanOrEqual(5);
+    }
+    expect(climbs).toBeGreaterThan(0);
+    // hands together within six takes of the right hand, both keys counted
+    expect(rows.findIndex((r) => r.item.includes(':five:') && r.item.includes(':RL')), 'takes before hands together').toBeLessThanOrEqual(8);
     expect(rows.some((r) => r.item === 'fingers:five:0:RL')).toBe(true);
     expect(rows.some((r) => r.item === 'fingers:five:0:L')).toBe(false);
     expect(flat(rows).sec).toBeLessThan(120);

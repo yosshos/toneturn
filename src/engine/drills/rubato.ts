@@ -193,8 +193,16 @@ export function analyzeFree(drill0: Drill, played: PlayedNote[]): TakeMetrics {
   const hitIdx = new Map(perNote.map((r, k) => [k, r.played ? played.indexOf(r.played) : -1]));
   const unused = new Set(played.map((_, j) => j).filter((j) => !usedPlayed.has(j)));
   const fg = freeGraces(drill, played, (k) => { const j = hitIdx.get(k) ?? -1; return j >= 0 ? j : null; }, unused);
-  // the shown-only hand's notes leave the take
-  if (drill.along?.length) for (const j of unused) if (!fg.taken.has(j) && otherHandsNote(drill, freeBeatAt(drill, perNote, played[j].on), played[j].pitch, true)) others.add(j);
+  // the shown-only hand's notes leave the take; a pitch both hands write there is its note only when that hand was really
+  // heard (half of its own pitches, and two: bothHands.ts otherHandHeard's line) — else it is the asked hand's repeat
+  if (drill.along?.length) {
+    const rest = [...unused].filter((j) => !fg.taken.has(j)).map((j) => ({ j, b: freeBeatAt(drill, perNote, played[j].on) }));
+    const own = new Set(drill.notes.map((x) => x.pitch));
+    const alone = drill.along.filter((x) => !own.has(x.pitch)).length;
+    const heard = rest.filter(({ j }) => !own.has(played[j].pitch) && drill.along!.some((x) => x.pitch === played[j].pitch)).length;
+    const spare = heard >= Math.max(2, Math.ceil(alone / 2));
+    for (const { j, b } of rest) if (spare || !own.has(played[j].pitch)) if (otherHandsNote(drill, b, played[j].pitch, spare)) others.add(j);
+  }
   const total = drill.notes.length;
   const okN = perNote.filter((x) => x.ok).length;
   const accuracy = total ? okN / total : 1;

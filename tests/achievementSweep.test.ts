@@ -178,12 +178,15 @@ describe('shared achievement memory: the rules', () => {
     expect(takes[1].bpm).toBeLessThan(140);
   });
   it('past the level target, By topic climbs from where the learner is — never capped back down to the target', () => {
+    // (the family up to this level: 2026-12-23, the whole family now opens on the next step for a learner at 1.8 x the target here,
+    // offerLevel.ts easyLevels, and this rule is about the run that does play the level)
+    const here = { ...fam('scales'), levels: fam('scales').levels.slice(0, fam('scales').levels.indexOf(scales3) + 1) } as FamilyDef;
     const tgt = itemTargetBpm(X);
     const items: Record<string, ItemState> = { [X.itemId]: { ...newItem(X), takes: 20, cleanBpm: Math.round(tgt * 1.8), last: '2026-12-04T10:00:00Z', history: [{ at: '2026-12-04T10:00:00Z', bpm: Math.round(tgt * 1.8), cv: 0 }] } };
     // the declared warm-up on this item (owner Q42, L-149 2026-12-08), then its measuring take at
     // last time's finishing tempo (owner Q42/Q44: an item from before it, the tempo reached) — above the target, never
     // capped back down to it
-    const [w, t] = runCoach(fam('scales'), items, topicBg, 2, T0);
+    const [w, t] = runCoach(here, items, topicBg, 2, T0);
     expect(w.warm && w.declared).toBe(true);
     expect(w.drill.itemId).toBe(X.itemId);
     expect(t.drill.itemId).toBe(X.itemId);
@@ -199,7 +202,7 @@ describe('shared achievement memory: the rules', () => {
     const cBpm = Math.round(tgt * 0.72);
     // (a fresh copy: the run above warmed X up today, and a warmed-up item is not cold)
     const both = { [X.itemId]: { ...newItem(X), takes: 20, cleanBpm: Math.round(tgt * 1.8), last: '2026-12-04T10:00:00Z', history: [{ at: '2026-12-04T10:00:00Z', bpm: Math.round(tgt * 1.8), cv: 0 }] }, [C.itemId]: { ...newItem(C), takes: 4, cleanBpm: cBpm, last: '2026-12-03T10:00:00Z', history: [{ at: '2026-12-03T10:00:00Z', bpm: cBpm, cv: 0 }] } };
-    const two = runCoach(fam('scales'), both, topicBg, 2, T0);
+    const two = runCoach(here, both, topicBg, 2, T0);
     expect(two[0].warm && two[0].declared).toBe(true);
     expect(two[0].drill.itemId).toBe(X.itemId);
     expect(two[1].drill.itemId).toBe(X.itemId);

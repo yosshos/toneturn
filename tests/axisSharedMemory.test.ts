@@ -83,8 +83,11 @@ describe('one achievement memory: By topic → By key (the same key)', () => {
   // two By topic sessions on the scales family, then the key the topic run played most opens By key
   const items: Record<string, ItemState> = {};
   const topic: Take[] = [];
+  // (the family's first three steps, the ones a Level 1 key session plays too. 2026-12-23: an always-clean learner is handed on from
+  // an easy step within a few takes, and two sessions of the whole family ended on steps no key session of this level has)
+  const steps = { ...topicFam('scales'), levels: topicFam('scales').levels.slice(0, 3) } as FamilyDef;
   for (let s = 0; s < 2; s++) {
-    const r = sessionOf(topicFam('scales'), { ...TOPIC_BG, minutes: 16 }, items, T0 + s * DAY, { minutes: 16 });
+    const r = sessionOf(steps, { ...TOPIC_BG, minutes: 16 }, items, T0 + s * DAY, { minutes: 16 });
     topic.push(...r.takes);
   }
   const byKey = new Map<number, number>();

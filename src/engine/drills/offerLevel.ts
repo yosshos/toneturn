@@ -13,6 +13,7 @@ import type { FamilyDef, LevelDef } from './generate';
 import type { TodayItem } from './ladder';
 import { currentLevel, families, firstSpecDrill, levelDone, levelOfDrill, levelStars, skillDrillsInKey, targetBpmOf, todayDrills } from './plan';
 import { PASS_SHARE } from './ladder';
+import { TOO_EASY } from './stages';
 import { reachedOf } from './reached';
 import { contentTier } from '../contentTier';
 import { placedFloor } from '../workingLevel';
@@ -92,7 +93,9 @@ const keyless = (id: string): string => {
  * a family the learner's own takes show to be far too easy. The evidence is the hardest step of the family with an item
  * reached at its target; a step more than the review span under it (workingLevel.ts placedFloor: the one floor the level
  * test's placement uses) is passed over when a run or the hub picks where to start. A step in progress (an item played and
- * still under its target) keeps its place, and nothing is marked done: the step stays open in the family's list.
+ * still under its target) keeps its place, and nothing is marked done: the step stays open in the family's list. A step the
+ * coach itself left because it was too easy (each of its forms reached at TOO_EASY x its target, hands together standing for
+ * each hand) is passed over the same way: the next session does not open on it again.
  */
 export function easyLevels(fam: FamilyDef, items: Record<string, ItemState>, order: Order, now: number = Date.now()): ReadonlySet<string> {
   const out = new Set<string>();
@@ -108,20 +111,29 @@ export function easyLevels(fam: FamilyDef, items: Record<string, ItemState>, ord
     seen.set(k, x ? { hi: Math.max(x.hi, b), lo: Math.min(x.lo, b) } : { hi: b, lo: b });
   }
   if (!any) return out;
+  // (only an exercise the learner has played is generated: the hub reads this for every family)
+  const heads = new Set([...seen.keys()].map((k) => k.split(':').slice(0, 2).join(':')));
   let top: number | null = null;
   const open = new Set<string>();
+  const left = new Set<string>();
   const tiers = fam.levels.map((l) => {
     const t = contentTier(l.id);
-    l.specs.forEach((_, i) => {
-      const d = firstSpecDrill(l, i, order);
+    const forms = new Map<string, boolean>();
+    const rl = l.specs.some((s) => s.hands === 'RL');
+    l.specs.forEach((s, i) => {
+      const d = heads.has(`${s.family}:${s.kind}`) ? firstSpecDrill(l, i, order) : undefined;
       const x = d ? seen.get(keyless(d.itemId)) : undefined;
-      if (!d || !x) return;
-      const at = PASS_SHARE * targetBpmOf(l, d) - 0.5;
-      if (x.lo < at) open.add(l.id);
-      if (x.hi >= at && t !== null) top = Math.max(top ?? 0, t);
+      const tgt = d && x ? targetBpmOf(l, d) : 0;
+      const form = `${s.kind}|${!!(s as { minor?: boolean }).minor}|${(s as { scale?: string }).scale ?? ''}|${(s as { option?: number }).option ?? 0}|${rl ? '' : s.hands}`;
+      forms.set(form, !!forms.get(form) || ((!rl || s.hands === 'RL') && !!x && x.hi >= TOO_EASY * tgt - 0.5));
+      if (!x) return;
+      if (x.lo < PASS_SHARE * tgt - 0.5) open.add(l.id);
+      if (x.hi >= PASS_SHARE * tgt - 0.5 && t !== null) top = Math.max(top ?? 0, t);
     });
+    if (forms.size && [...forms.values()].every(Boolean)) left.add(l.id);
     return t;
   });
+  for (const l of fam.levels.slice(0, -1)) if (left.has(l.id) && !open.has(l.id)) out.add(l.id);
   const lo = placedFloor(top);
   if (lo !== undefined) fam.levels.forEach((l, i) => void (tiers[i] !== null && tiers[i]! < lo && !open.has(l.id) && out.add(l.id)));
   return out;

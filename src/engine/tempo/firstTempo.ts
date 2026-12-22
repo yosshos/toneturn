@@ -6,7 +6,7 @@
 import type { Drill, ItemState } from '../drills/types';
 import { notesPerBeat } from '../drills/analyze';
 import { drillInst, type TierInst } from '../drills/tierBounds';
-import { achieved, reachedBpm } from '../drills/achievement';
+import { achieved, reachedBpm, type Achieved } from '../drills/achievement';
 import { decayOf, reachedOf, workHistory } from '../drills/reached';
 import { benchNps, FRESH_NPS, kindOrOwn, relatedCleanNps } from '../drills/stages';
 import { BOUNDARY_DEFAULTS } from '../registry/owner';
@@ -144,6 +144,11 @@ export function freshStartBpm(items: Record<string, ItemState>, d: Drill, writte
   return Math.max(MIN_BPM, least, levelStartBpm(d, learner.level, target), similarStartBpm(items, d, target, now));
 }
 
+/** The evidence a start (and the warm-up under it) reads in this key (♩): the tempo reached on the item, else on the same
+ *  exercise. A form of it met in this session (`now` = its start) reads the best of its siblings, not the newest one, which had
+ *  itself opened a notch under the one before it: 5.1, 4.6, 4.2, 3.8 notes a second down a list of clean minor scales. */
+export const hereBpm = (a: Achieved, now?: number): number => (!a.ownLast && now !== undefined && a.keyAt && Date.parse(a.keyAt) >= now ? a.keyTop : reachedBpm(a));
+
 /** The item's own evidence is only a slow, unmissed take under its written start: a lower bound, not where the learner is. */
 const underStart = (s: ItemState | undefined, d: Drill, reached: number): boolean => reached < d.startBpm - 0.5 && !s?.failsAt && !(s && s.fails > 0) && !(s && s.goalBpm > 0 && s.goalBpm < d.startBpm - 0.5);
 
@@ -157,18 +162,19 @@ const underStart = (s: ItemState | undefined, d: Drill, reached: number): boolea
  *  3. never under the comfortable floor of its density (a goal lowered by misses excepted).
  * Owner 2026-12-22 (opened at 1.5 notes a second, clean, and opened there again): similar items (lineWork, similarStartBpm) raise a
  * fresh item's start, and that of an item known only by slow clean takes under its written start; such an item, clean last
- * time, opens a step above that take. Any item whose last working take was clean opens where it left; the notch under it is for
- * a return after a miss or after a break (reached.ts DECAY_GRACE_DAYS).
+ * time, opens a step above that take. Inside one session (`now` = its start: the last take is after it) an item left clean
+ * opens where it left; a new session opens a notch under, as ever, and so does a return after a miss.
  */
 export function startBpm(items: Record<string, ItemState>, d: Drill, target = Infinity, now?: number, learner?: StartLearner): number {
   const a = achieved(items, d, now);
-  const here = reachedBpm(a);
+  const here = hereBpm(a, now);
   const s = items[d.itemId];
   if (here > 0) {
     const work = workHistory(s);
     const last = work[work.length - 1];
     const cleanLast = !!last && last.at === s!.last && !s!.failsAt && !(s!.fails > 0) && decayOf(((now ?? Date.now()) - Date.parse(last.at)) / 86_400_000) === 1;
-    const back = Math.max(MIN_BPM, Math.round(notchUnder(here)), cleanLast ? Math.min(here, last.bpm) : 0);
+    const inSession = cleanLast && now !== undefined && Date.parse(last.at) >= now;
+    const back = Math.max(MIN_BPM, Math.round(notchUnder(here)), inSession ? Math.min(here, last.bpm) : 0);
     // (reached here at the written start or over it, no miss since: never opened under the written start)
     if (!underStart(s, d, here)) return s?.failsAt || (s && s.fails > 0) ? back : Math.max(back, Math.min(here, Math.round(d.startBpm), target));
     const npb = Math.max(0.25, notesPerBeat(d));

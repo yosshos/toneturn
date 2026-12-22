@@ -1,6 +1,6 @@
 // Owner 2026-12-05 (one engine, two axes), the topic axis: a family run from the By topic hub keeps the exercise kind
 // and rotates the keys in visits (spiral.ts) — blocked until 2 clean takes, then visits of about 3 takes over a set of
-// 3–4 keys; a return starts a notch under where that key left off (past its target: where it left); symmetric material rotates only among its distinct
+// 3–4 keys; a return after a clean take opens at the coach’s next tempo, after a miss a notch under (2026-12-23); symmetric material rotates only among its distinct
 // transpositions. Simulated learners (fresh, mid, advanced) enter from the hub; every main take stays in the family
 // (lead-ins and warm-ups are announced takes of their own kind), never faster after a miss, never the same clean take
 // twice at one tempo, and the session rises.
@@ -22,6 +22,14 @@ import { achieved, reachedBpm } from '../src/engine/drills/achievement';
 import { localDayOf } from '../src/engine/localDay';
 import { measureDue } from '../src/engine/drills/measure';
 import { warmUpBpm } from '../src/engine/tempo/warm';
+import { startBpm } from '../src/engine/tempo/firstTempo';
+import { RETURN_SHARE } from '../src/engine/tempo/start';
+
+/** The return rule (decided 2026-12-23, SPEC-SPIRAL-PRACTICE §2.5; for a clean return in the same session it replaces "each return a
+ *  notch slower" of 2026-12-05): left clean, an item returns where it left or at the coach's own next tempo, at most one step of the
+ *  step rule up (its hard ceiling is 22 %, and 2 ♩ at the least); left on a miss, it returns under the missed take. */
+const STEP_MOST = 1.22;
+const returnOk = (at: number, left: { bpm: number; v: V }): boolean => (left.v === 'clean' ? at >= left.bpm - 1e-6 && at <= Math.max(left.bpm + 2, left.bpm * STEP_MOST) + 1e-6 : left.v === 'almost' ? at <= left.bpm + 1e-6 : at < left.bpm - 1e-6);
 
 const order = 'fifths-up' as const;
 const P = families('piano');
@@ -126,28 +134,64 @@ describe('the spiral, topic axis (By topic hub)', () => {
         for (const r of rows) if (r.t.kind === 'main') expect(r.t.drill.itemId.startsWith('scales:'), r.t.drill.itemId).toBe(true);
       });
 
-      it('a return to a key starts a notch under where it left off', () => {
+      it('a return to a key left clean opens at the coach’s own next tempo: never under where it left, never more than a step up', () => {
         // (a longer session: the challenge takes of step (f) use some of the 16 minutes)
         const rows = mains(session(fam('scales'), profile(p), () => 'clean', 48, { ...HUB, minutes: 24 }));
-        const last = new Map<string, number>();
+        const last = new Map<string, { bpm: number; v: V }>();
         let prev = '';
         let returns = 0;
         for (const r of rows) {
           if (r.t.stage !== null) continue;
           const id = r.t.drill.itemId;
           const k = `${r.t.level.id}:${r.t.drill.spec.key}`;
-          if (k !== prev && last.has(id) && r.c.at !== undefined) {
+          const l = last.get(id);
+          if (k !== prev && l && r.c.at !== undefined) {
             returns++;
-            // (2026-12-18, practiceNoStall I2: a key left past its target but under the raised tempo comes back where it
-            // left, no lower; a notch under made single-take visits fall ♩104 → 102 → 101. Under its target: a notch under.)
-            const prevAt = last.get(id)!;
-            if (prevAt > itemTargetBpm(r.t.drill) + 1e-9) expect(r.t.bpm, `${p}: back to ${id} at ${r.t.bpm} after ${prevAt} (past its target)`).toBeLessThanOrEqual(prevAt);
-            else expect(r.t.bpm, `${p}: back to ${id} at ${r.t.bpm} after ${prevAt}`).toBeLessThan(prevAt);
+            expect(returnOk(r.t.bpm, l), `${p}: back to ${id} at ${r.t.bpm} after ${l.bpm} ${l.v}`).toBe(true);
           }
-          last.set(id, r.t.bpm);
+          last.set(id, { bpm: r.t.bpm, v: r.v });
           prev = k;
         }
-        expect(returns, `${p}: no key came back`).toBeGreaterThan(0);
+        // (2026-12-23: the advanced learner finishes an easy item inside its first visit and is handed on: steps up, no return)
+        if (p === 'advanced') expect(returns + rows[rows.length - 1].c.promoted, `${p}: no key came back and no step up`).toBeGreaterThan(0);
+        else expect(returns, `${p}: no key came back`).toBeGreaterThan(0);
+      });
+
+      it('a return to a key left on a miss opens under the missed take', () => {
+        // (every key's second visit ends on misses)
+        const rows = mains(session(fam('scales'), profile(p), (i) => (i % 7 >= 4 ? 'not' : 'clean'), 60, { ...HUB, minutes: 30 }));
+        const last = new Map<string, { bpm: number; v: V }>();
+        let prev = '';
+        let returns = 0;
+        for (const r of rows) {
+          if (r.t.stage !== null) continue;
+          const id = r.t.drill.itemId;
+          const k = `${r.t.level.id}:${r.t.drill.spec.key}`;
+          const l = last.get(id);
+          if (k !== prev && l?.v === 'not' && r.c.at !== undefined) {
+            returns++;
+            expect(r.t.bpm, `${p}: back to ${id} at ${r.t.bpm} after a miss at ${l.bpm}`).toBeLessThan(l.bpm);
+          }
+          last.set(id, { bpm: r.t.bpm, v: r.v });
+          prev = k;
+        }
+        expect(returns, `${p}: no key came back after a miss`).toBeGreaterThan(0);
+      });
+
+      it('a new session opens a notch under where the item left off, however clean it was', () => {
+        const items = profile(p);
+        const rows = mains(session(fam('scales'), items, () => 'clean', 48, { ...HUB, minutes: 24 })).filter((r) => r.t.stage === null);
+        const t1 = T0 + 86_400_000;
+        let n = 0;
+        for (const r of rows) {
+          const d = r.t.drill;
+          const reached = reachedBpm(achieved(items, d, t1));
+          // (under its written start an item goes on from a slow clean take instead: firstTempo.ts)
+          if (reached < d.startBpm / RETURN_SHARE) continue;
+          n++;
+          expect(startBpm(items, d, itemTargetBpm(d), t1), `${p}: ${d.itemId} reached ${reached}`).toBe(Math.round(reached * RETURN_SHARE));
+        }
+        expect(n).toBeGreaterThan(0);
       });
 
       it('never faster after a miss on the same item; never the same clean take twice at one tempo; the session rises', () => {
@@ -214,7 +258,7 @@ const slotOf = (e: Entry, r: Row): string => (e === 'key' ? String(r.t.stageInfo
 describe('the spiral, one planner on both axes: entering from By key, By topic and a list run', () => {
   for (const e of ['key', 'topic', 'list'] as Entry[])
     for (const p of PROFILES)
-      it(`${e}, ${p} learner: the one planner runs it, the slots rotate in short visits, a return is a notch slower`, () => {
+      it(`${e}, ${p} learner: the one planner runs it, the slots rotate in short visits, a clean return opens at the next tempo`, () => {
         const items = profile(p);
         const [f, bg] = enter(e, items);
         const c0 = coachStart(f, items, order, T0, bg);
@@ -242,7 +286,7 @@ describe('the spiral, one planner on both axes: entering from By key, By topic a
           const others = s?.set.filter((id) => !s.slots.find((x) => x.id === id)?.done).length ?? 0;
           if (acq && run > 1 && others > 1) expect(run, `${e} ${p}: ${k} ${run} takes in one visit`).toBeLessThanOrEqual(VISIT_TAKES + VISIT_EXTRA + (e === 'key' ? 1 : 0));
         }
-        // a return to an item starts under where it left off
+        // a return to an item left clean: where it left or a step up (By key keeps its own marks: at most a mark under)
         const last = new Map<string, number>();
         let prev = '';
         let returns = 0;
@@ -266,7 +310,9 @@ describe('the spiral, one planner on both axes: entering from By key, By topic a
           const flatOk = (last.get(id) ?? 0) >= tgt * 0.99 && nps <= over + 1e-6;
           if (k !== prev && last.has(id) && !rotating && !flatOk) {
             returns++;
-            expect(nps, `${e} ${p}: back to ${id} at ${nps.toFixed(2)} nps after ${last.get(id)!.toFixed(2)}`).toBeLessThan(last.get(id)! + 1e-6);
+            const was = last.get(id)!;
+            if (e === 'key') expect(nps, `${e} ${p}: back to ${id} at ${nps.toFixed(2)} nps after ${was.toFixed(2)}`).toBeLessThan(was + 1e-6);
+            else expect(returnOk((nps * 60) / notesPerBeat(r.t.drill), { bpm: (was * 60) / notesPerBeat(r.t.drill), v: 'clean' }), `${e} ${p}: back to ${id} at ${nps.toFixed(2)} nps after ${was.toFixed(2)}`).toBe(true);
           } else if (k !== prev && last.has(id)) returns++;
           last.set(id, nps);
           prev = k;
@@ -274,7 +320,10 @@ describe('the spiral, one planner on both axes: entering from By key, By topic a
         // nothing came back only when every slot left behind had passed (it leaves the rotation)
         const end = rows[rows.length - 1].c;
         const fin = end.ks?.spiral ?? end.spiral!;
-        if (!returns) for (const x of fin.slots) if (x.visits > 0 && x.id !== fin.cur) expect(x.done, `${e} ${p}: slot ${x.id} left unfinished and never came back`).toBe(true);
+        // (a slot left in the session's last turn of the rotation had no time to come back)
+        const turn = fin.size * (VISIT_TAKES + VISIT_EXTRA);
+        const lastAt = (id: string) => rows.map((r) => (r.c.step === end.step ? (r.c.ks?.spiral ?? r.c.spiral)?.cur : undefined)).lastIndexOf(id);
+        if (!returns) for (const x of fin.slots) if (x.visits > 0 && x.id !== fin.cur && rows.length - lastAt(x.id) > turn) expect(x.done, `${e} ${p}: slot ${x.id} left unfinished and never came back`).toBe(true);
       }, 60_000);
 
   it('the start reflects the module before it: By key → By topic → a list run → By key, the A♭ scale never starts from scratch', () => {
