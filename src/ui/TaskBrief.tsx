@@ -88,9 +88,12 @@ export function BriefCard({ brief, lang, free = false, auto, onPause, waitNote =
     return (
       <div className="task-brief tb-one" data-task-brief={brief.mode} data-tb-one={more ? 'more' : '1'} role="note">
         <p className="tb-what" title={`${plainText(brief.what[lang])} · ${plainText(brief.how[lang])}`}>
-          <BidiText text={brief.what[lang]} />
-          <span className="tb-sep"> · </span>
-          <bdi className="tb-how-in">
+          {/* (two lines at most, coordinator 2026-12-22: the what on one line — cut short, whole under More — then the
+              hands and the tempo on their own line, never cut) */}
+          <span className="tb-one-w" data-tb-one-w="1">
+            <BidiText text={brief.what[lang]} />
+          </span>
+          <bdi className="tb-how-in" data-tb-one-h="1">
             <BidiText text={brief.how[lang]} />
           </bdi>
         </p>

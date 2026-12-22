@@ -8,8 +8,30 @@ import type { VelBar } from '../engine/drills/velBars';
 const H = 18;
 const STEP = 4;
 
-export function VelocityBars({ bars, className }: { bars: VelBar[]; /** The host's class (the take frame keeps the bars: kit TF_KEEP). */ className?: string }) {
+// coordinator 2026-12-22 (level test walk): a row of hollow outlines with no words read as missing glyphs; the live
+// row says what its marks are, in one line (every set of marks has a legend)
+const LEGEND = {
+  en: { lead: 'Loudness per note', target: 'outline: asked', played: 'filled: played', acc: 'thick top: accent' },
+  he: { lead: 'עוצמה לכל צליל', target: 'מסגרת: המבוקש', played: 'מלא: מה שנוגן', acc: 'קו עבה: הדגשה' },
+};
+
+export function VelocityBars({ bars, className, lang }: { bars: VelBar[]; /** The host's class (the take frame keeps the bars: kit TF_KEEP). */ className?: string; /** With a language: the one-line legend under the row (the live take; the "Why?" sheet has its own caption). */ lang?: 'en' | 'he' }) {
   if (!bars.length) return null;
+  const svg = <VelSvg bars={bars} className={className} />;
+  if (!lang) return svg;
+  const t = LEGEND[lang];
+  const parts = [bars.some((b) => b.target !== null) && t.target, t.played, bars.some((b) => b.accent) && t.acc].filter(Boolean);
+  return (
+    <>
+      {svg}
+      <p className={`vel-legend${className ? ` ${className}` : ''}`} data-vel-legend="1">
+        {t.lead}: {parts.join(' · ')}
+      </p>
+    </>
+  );
+}
+
+function VelSvg({ bars, className }: { bars: VelBar[]; className?: string }) {
   const W = 288;
   const slot = W / bars.length;
   const bw = Math.max(2, Math.min(10, slot - 2));

@@ -1030,6 +1030,8 @@ html[data-motion='reduced'] .phs-note { transition: none; }
 /* Owner 2026-12-22 (level test): the brief in one line, its More / Pause small at the line's end */
 .task-brief.tb-one { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
 .task-brief.tb-one > .tb-what { flex: 1 1 200px; min-width: 0; margin: 0; }
-.task-brief.tb-one .tb-how-in { font-weight: 500; color: var(--ink-soft); }
+.task-brief.tb-one .tb-how-in { display: block; font-weight: 500; color: var(--ink-soft); }
+.task-brief.tb-one .tb-one-w { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.task-brief.tb-one[data-tb-one='more'] .tb-one-w { white-space: normal; }
 .task-brief.tb-one > .tb-why, .task-brief.tb-one > .tb-when { flex-basis: 100%; margin: 0; }
 .task-brief.tb-one > .tb-one-acts { display: flex; gap: var(--space-2); margin-inline-start: auto; }
