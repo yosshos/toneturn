@@ -215,3 +215,7 @@ Per course:
 - **Voice:** W7 (sung adapter), W4, W5, W2 (VoiceTimed). This is the largest gap.
 - **Wind / strings (mono):** the voice adapter plus a W6 profile.
 - **Ear:** kept by decision; needs only W4 and W10.
+
+## Owner additions 2026-12-22
+
+- W12 (passages through the content registry) also carries the exercise signature: one `sig` field written by the generator, read by every surface (docs/SPEC-EXERCISE-GLYPHS.md). No surface derives glyphs from titles; a second derivation is a unifyGuard violation.
