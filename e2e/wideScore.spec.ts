@@ -144,11 +144,12 @@ for (const vp of PIECE_SIZES)
       const look = async (n: string) => {
         const m = await wideScore(page);
         await shot(n);
-        check(m, `${what}|${n}`, wide, { gap: pc.fits ? 10 : 9 });
+        check(m, `${what}|${n}`, wide, { gap: pc.fits ? 10 : 9, review: n === 'paused' });
         if (!wide || REPORT) return m;
         if (pc.fits) expect.soft(m.partIn, `${what}|${n}: the whole part in view`).toBe(m.part);
         expect.soft(m.part, `${what}|${n}: the part is known`).toBeGreaterThan(0);
-        expect.soft(Math.abs(m.over - m.under), `${what}|${n}: in the middle of its room`).toBeLessThanOrEqual(3);
+        // (the middle of the settled room: a row that went away since leaves its height under the lines)
+        expect.soft(Math.abs(m.over - m.under), `${what}|${n}: in the middle of its room`).toBeLessThanOrEqual(24);
         return m;
       };
       await page.waitForTimeout(1500);

@@ -1351,7 +1351,8 @@ export function LiveLeadSheet({
   /** A stage's take (ui/ImproTake.tsx): what each bar is, and the notes of the bars that are given. */
   roles?: readonly BarRole[];
   given?: readonly { beat: number; dur: number; midi: number }[];
-  /** The take has a left-hand part: a bass staff from its first beat, or none to its end (absent: as the notes come). */
+  /** The take has a left-hand part: a bass staff from its first beat, or none to its end (absent, and on a
+   *  phone, which has no room for a second staff before it is played: as the notes come). */
   bass?: boolean;
 }) {
   const { g, meter, fifths } = src;
@@ -1392,7 +1393,7 @@ export function LiveLeadSheet({
             <small>{tx('written', lang)}</small>
           </h4>
         )}
-        <LeadSheet t={t} from={from} count={shape.per} line={shape.line} lang={lang} cursor={beat >= 0 ? beat : null} fill={fills} roles={roles} bass={bass} />
+        <LeadSheet t={t} from={from} count={shape.per} line={shape.line} lang={lang} cursor={beat >= 0 ? beat : null} fill={fills} roles={roles} bass={fills ? bass : undefined} />
         {/* (a stage's take keeps the switch by its "To pass") */}
         {!roles && (
           <div className="tx-hint">
