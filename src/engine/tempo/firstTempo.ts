@@ -8,6 +8,7 @@ import { notesPerBeat } from '../drills/analyze';
 import { drillInst, type TierInst } from '../drills/tierBounds';
 import { achieved, reachedBpm, type Achieved } from '../drills/achievement';
 import { decayOf, reachedOf, workHistory } from '../drills/reached';
+import { isDrumDrill, isGuitarDrill } from '../drills/events';
 import { benchNps, FRESH_NPS, kindOrOwn, relatedCleanNps } from '../drills/stages';
 import { BOUNDARY_DEFAULTS } from '../registry/owner';
 import { levelOfDrill } from '../drills/plan';
@@ -84,7 +85,7 @@ export function lineWork(d: Drill): boolean {
   let ok = LINE.get(d);
   if (ok === undefined) {
     const g = d.goal;
-    ok = drillInst(d) === 'piano' && !d.untimed && !d.rubatoOnly && !d.listen && !d.sung && !d.write && !d.phrase && !d.switches?.length && d.freeAbove === undefined && !g.improv && !g.free && !g.freeComp && !g.vl && !g.ct && !g.rbr && !g.stage && d.spec.family !== 'k-read' && d.spec.kind !== 'reading' && d.spec.family !== 'control' && d.notes.length > 4;
+    ok = !isGuitarDrill(d) && !isDrumDrill(d) && !d.untimed && !d.rubatoOnly && !d.listen && !d.sung && !d.write && !d.phrase && !d.switches?.length && d.freeAbove === undefined && !g.improv && !g.free && !g.freeComp && !g.vl && !g.ct && !g.rbr && !g.stage && d.spec.family !== 'k-read' && d.spec.kind !== 'reading' && d.spec.family !== 'control' && d.notes.length > 4;
     if (ok) {
       const at = (h: 'R' | 'L') => d.notes.filter((n) => n.hand === h).map((n) => Math.round(n.beat * 1e3));
       const R = at('R');

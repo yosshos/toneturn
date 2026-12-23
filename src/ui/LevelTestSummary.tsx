@@ -201,11 +201,13 @@ export const RETEST_TX = {
   },
 } as const;
 
+/** The ear course's test is a "check" in the offer cards' words. */
+const isEar = (course: CourseId): boolean => course === 'ear';
 /** The re-test card: the area with the largest gap named, "and {k} more"; both buttons answer it (30 days). */
 export function RetestCard({ lang, course, areas, down, onTest, onLater }: { lang: Lang; course: CourseId; areas: string[]; down: boolean; onTest: () => void; onLater: () => void }) {
   const tx = RETEST_TX[lang];
   if (!areas.length) return null;
-  const ear = course === 'ear';
+  const ear = isEar(course);
   const text = down ? (ear ? tx.downEar : tx.down) : ear ? tx.answer : course === 'voice' ? tx.sing : tx.play;
   const [pre, post] = text.split('{area}');
   return (
@@ -237,7 +239,7 @@ export const RETURN_TX = {
 } as const;
 export function ReturnCard({ lang, course, onTest, onLater }: { lang: Lang; course: CourseId; onTest: () => void; onLater: () => void }) {
   const tx = RETEST_TX[lang];
-  const ear = course === 'ear';
+  const ear = isEar(course);
   return (
     <div className="cs-card cs-offer" data-return-offer={course}>
       <span>
