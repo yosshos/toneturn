@@ -75,6 +75,9 @@ export interface Achieved {
   /** The same kind and hands in this key, other items (octaves, motion, form): the newest clean and the best. */
   keyLast: number;
   keyBest: number;
+  /** …the highest tempo reached among them, and when the newest was played clean ('' = never). */
+  keyTop: number;
+  keyAt: string;
   /** The same kind and hands in other keys: the newest clean (any key) and the best. */
   otherLast: number;
   otherBest: number;
@@ -91,8 +94,7 @@ export function achieved(items: Record<string, ItemState>, d: Drill, now?: numbe
   const key = mod12(d.spec.key);
   const own = items[d.itemId];
   const toOwn = (id: string, bpm: number) => (bpm * perOfId(id, npb)) / npb;
-  const a: Achieved = { ownLast: lastCleanBpm(own, now), ownBest: bestCleanBpm(own), keyLast: 0, keyBest: 0, otherLast: 0, otherBest: 0, stages: [...(own?.stages ?? [])], played: touched(own) };
-  let keyAt = '';
+  const a: Achieved = { ownLast: lastCleanBpm(own, now), ownBest: bestCleanBpm(own), keyLast: 0, keyBest: 0, keyTop: 0, keyAt: '', otherLast: 0, otherBest: 0, stages: [...(own?.stages ?? [])], played: touched(own) };
   let otherAt = '';
   // (the record's key is the item id: a record without its own itemId field still counts)
   for (const [id, s] of Object.entries(items)) {
@@ -110,7 +112,8 @@ export function achieved(items: Record<string, ItemState>, d: Drill, now?: numbe
       for (const c of s.stages ?? []) if (!a.stages.includes(c)) a.stages.push(c);
       a.keyBest = Math.max(a.keyBest, best);
       // review N3: the item played CLEAN last (a later miss on another octave does not make it the newest evidence)
-      if (last > 0 && cleanAt(s) >= keyAt) (a.keyLast = last), (keyAt = cleanAt(s));
+      a.keyTop = Math.max(a.keyTop, last);
+      if (last > 0 && cleanAt(s) >= a.keyAt) (a.keyLast = last), (a.keyAt = cleanAt(s));
     } else {
       a.otherBest = Math.max(a.otherBest, best);
       if (last > 0 && cleanAt(s) >= otherAt) (a.otherLast = last), (otherAt = cleanAt(s));
@@ -118,6 +121,7 @@ export function achieved(items: Record<string, ItemState>, d: Drill, now?: numbe
   }
   a.keyLast = Math.round(a.keyLast);
   a.keyBest = Math.round(a.keyBest);
+  a.keyTop = Math.round(a.keyTop);
   a.otherLast = Math.round(a.otherLast);
   a.otherBest = Math.round(a.otherBest);
   return a;

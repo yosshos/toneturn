@@ -365,6 +365,12 @@ g_stuck  = 2 when the span is on a plateau, else 1      v1.2: the owner's "feels
 - **Never on a variation's first take** (a dynamics lens, an approach lick, a new hand split: `VARY_SHARE`), nor on an untimed (rubato-stage) take.
 - **A teacher can turn challenges off** for a lesson's items (§3.6.8, §11.2 Q12).
 
+**Amendment (owner 2026-12-22, the key session went flat at Levels 6–8):**
+- **Every rung, rotating ones too.** The key session let only its staged rungs (the scale, the harmonised rungs) take a challenge. Once those are known, from about the third session, every rung left is a rotating one, so there was none at all: 0 challenges in 25 sessions at Level 7, and about 100 clean takes a week turned away for that reason alone. A rotating rung has already moved to its next item, so the challenge is on the item just played, above its own raised pulse, and the rotation goes on after it. Never on an item only just met, nor on one done for today.
+- **The clock is the session's.** `t` runs over all the blocks of a workout, with the gap and the episode count (`chalSessionStart`). Each block used to start its own.
+- **A challenge still waiting when the run is left** (a jump to another axis, a saved run) is let go: its clean streak is over (I18, `dropPendingChallenge`).
+- **A new item of a rotating rung opens at the learner's level** (`tempo/firstTempo.ts freshRunNps`: `levelStartBpm`, never under its written start). It opened at the written start: ♩40 for a Level 7 player. It still starts in free time.
+
 - The draw is deterministic, as today (`chalDraw` of the session start and the take number < P), so a session replays.
 - **A guarantee:** with no episode yet this session and `t ≥ 1.5·τ`, the next eligible take is one.
 - **Struggling:** g_clean = 0 or a slump gives τ = ∞, so no challenge.

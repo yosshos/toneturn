@@ -40,6 +40,9 @@ export interface SpiralSlot {
   /** Owner 2026-12-10 (drills no-stall rec 3): the climb step the coach last made on this slot (♩, its own note value) —
    *  a return's notch is never bigger than it. */
   step?: number;
+  /** Owner 2026-12-22: the take left off clean, in a session with few misses (coach.ts sureOf) — the coach's own next tempo
+   *  there (its climb), where the return opens: no layer steps the engine back after a clean take. */
+  next?: number;
   /** The slot's last timed take was not clean (a return then never opens above where it left). */
   missed?: boolean;
   /** Owner 2026-12-10 (rec 4, flat items): per item of the slot (its spec), the visits with a clean take at its target
@@ -98,9 +101,12 @@ export function returnBpm(at: number, _npb = 1, step?: number): number {
  *  step); a slot clean at its target on two visits (and not missed since) opens one step above that target (rec 4).
  *  CALIBRATION-PIANO-GRADES §8.6: with a level's own speed as its target, a key passed its target within one session and
  *  left at ♩68 past a ♩66 target; "one step above the target" (♩69) then opened the return above where the key left off.
- *  A key left past its target but under that raised tempo comes back where it left (still over the target). */
+ *  A key left past its target but under that raised tempo comes back where it left (still over the target).
+ *  Owner 2026-12-22 (♩63 → 65 → 63 → 65 for thirteen minutes, over a ♩54 target): left clean, the return opens
+ *  at the coach's own next tempo (`next`) — two takes a visit and a notch back each time was no climb at all. */
 export function slotReturnBpm(x: SpiralSlot): number | undefined {
   if (x.at === undefined) return undefined;
+  if (x.next !== undefined && !x.missed) return Math.max(Math.round(x.at), x.next);
   const back = returnBpm(x.at, x.npb ?? 1, x.step);
   const t = x.tgt?.[x.spec ?? 0];
   if (!t || t.n < 2 || x.missed) return back;
@@ -117,36 +123,61 @@ export function slotReturnBpm(x: SpiralSlot): number | undefined {
  * just made (♩, 0 = none), whether the timed take was clean, and — clean at the slot's target — the tempo one step above
  * that target (`over`). Counted once per visit.
  */
-export function spiralNote(s0: Spiral, id: string, o: { timed: boolean; clean: boolean; spec: number; step?: number; over?: number; tg?: number }): Spiral {
+export function spiralNote(s0: Spiral, id: string, o: { timed: boolean; clean: boolean; spec: number; step?: number; next?: number; over?: number; tg?: number }): Spiral {
   const s = copy(s0);
   const x = slotOf(s, id);
   if (!x || !o.timed) return s;
   x.missed = !o.clean;
   if (o.step !== undefined && o.step > 0) x.step = o.step;
+  x.next = o.next;
   const t = x.tgt?.[o.spec];
   if (o.clean && o.over !== undefined && t?.v !== x.visits) x.tgt = { ...x.tgt, [o.spec]: { n: (t?.n ?? 0) + 1, v: x.visits, over: o.over, ...(o.tg !== undefined ? { tg: o.tg } : {}) } };
+  return s;
+}
+
+/** The coach moved slot `id` on to another of its items (the other hand, hands together: `spec`): a return picks up there,
+ *  at that item's own start — never back on the item just finished. */
+export function spiralItem(s0: Spiral, id: string, spec: number): Spiral {
+  const s = copy(s0);
+  const x = slotOf(s, id);
+  if (!x || x.done || x.spec === spec) return s;
+  x.spec = spec;
+  x.at = undefined;
+  x.next = undefined;
+  x.step = undefined;
+  x.missed = false;
   return s;
 }
 
 /** A miss on slot `id` that the spiral's own take path never saw (a weak-spot revisit is no 'main' take): where the slot
  *  left off is no higher than the tempo the coach would drop to after that miss, and it is marked missed — so the return
  *  to it (later in the rotation, the same session) never opens above the missed take (the I4 rule). */
-export function spiralMissed(s0: Spiral, id: string, leftAt: number, npb: number): Spiral {
+export function spiralMissed(s0: Spiral, id: string, leftAt: number, npb: number, spec?: number): Spiral {
   const s = copy(s0);
   const x = slotOf(s, id);
-  if (!x) return s;
+  // (the item the slot stands on: a miss on another item of the key — its minor arpeggio at ♩42 — says nothing of this one)
+  if (!x || (spec !== undefined && x.spec !== undefined && x.spec !== spec)) return s;
   x.at = Math.min(x.at ?? leftAt, leftAt);
   x.npb = npb;
+  x.next = undefined;
   x.missed = true;
   return s;
 }
 
-/** A clean challenge on slot `id` (owner 2026-12-10, rec 1): where that slot left off is the challenge's tempo — the
- *  return still comes back a notch under it. */
-export function spiralChallenge(s0: Spiral, id: string, at: number, npb: number): Spiral {
+/** A missed challenge on slot `id` costs nothing, but the return never opens at or over it: at most `most` (the drop from it). */
+export function spiralUnder(s0: Spiral, id: string, most: number, spec: number): Spiral {
   const s = copy(s0);
   const x = slotOf(s, id);
-  if (!x) return s;
+  if (x && (x.spec ?? 0) === spec && x.next !== undefined && x.next > most) x.next = Math.max(most, Math.round(x.at ?? 0));
+  return s;
+}
+
+/** A clean challenge on slot `id` (owner 2026-12-10, rec 1): where that slot left off is the challenge's tempo — the
+ *  return still comes back a notch under it. `spec`: the item challenged — a slot already on its next item keeps its place. */
+export function spiralChallenge(s0: Spiral, id: string, at: number, npb: number, spec?: number): Spiral {
+  const s = copy(s0);
+  const x = slotOf(s, id);
+  if (!x || (spec !== undefined && x.spec !== undefined && x.spec !== spec)) return s;
   x.at = Math.max(x.at ?? 0, at);
   x.npb = npb;
   x.missed = false;

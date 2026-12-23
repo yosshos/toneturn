@@ -718,6 +718,10 @@ export function mergeCloudSettings(local: Settings, remote: Partial<Settings>, p
     const mine = cs?.retestOfferAt;
     const theirs = next.courseStart?.[c as keyof NonNullable<Settings['courseStart']>]?.retestOfferAt;
     if (mine && (!theirs || mine > theirs)) next.courseStart = { ...(next.courseStart ?? {}), [c]: { ...(next.courseStart?.[c as keyof NonNullable<Settings['courseStart']>] ?? {}), retestOfferAt: mine } };
+    // (the return offer: the later gap's answer stays, comeback.ts)
+    const gapMine = cs?.returnOfferFor;
+    const gapTheirs = next.courseStart?.[c as keyof NonNullable<Settings['courseStart']>]?.returnOfferFor;
+    if (gapMine && (!gapTheirs || gapMine > gapTheirs)) next.courseStart = { ...(next.courseStart ?? {}), [c]: { ...(next.courseStart?.[c as keyof NonNullable<Settings['courseStart']>] ?? {}), returnOfferFor: gapMine } };
   }
   // SPEC-COURSE-ENTRY §2.5: a course's start stamps move forward only; the pending entry goes by its time (an expired one,
   // or one whose course is already added, is dropped); a course's own values join field by field (the cloud's value wins)

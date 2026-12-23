@@ -201,11 +201,13 @@ export const RETEST_TX = {
   },
 } as const;
 
+/** The ear course's test is a "check" in the offer cards' words. */
+const isEar = (course: CourseId): boolean => course === 'ear';
 /** The re-test card: the area with the largest gap named, "and {k} more"; both buttons answer it (30 days). */
 export function RetestCard({ lang, course, areas, down, onTest, onLater }: { lang: Lang; course: CourseId; areas: string[]; down: boolean; onTest: () => void; onLater: () => void }) {
   const tx = RETEST_TX[lang];
   if (!areas.length) return null;
-  const ear = course === 'ear';
+  const ear = isEar(course);
   const text = down ? (ear ? tx.downEar : tx.down) : ear ? tx.answer : course === 'voice' ? tx.sing : tx.play;
   const [pre, post] = text.split('{area}');
   return (
@@ -223,6 +225,31 @@ export function RetestCard({ lang, course, areas, down, onTest, onLater }: { lan
           {ear ? tx.check : tx.test}
         </button>
         <button className="btn ghost small" onClick={onLater} data-retest-later="1">
+          {tx.later}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Owner 2026-12-22: after a long break the level test is offered again (the re-test card's own look and buttons). */
+export const RETURN_TX = {
+  en: { text: 'After a break, a new level test shows where to pick up. It is up to you: everything you reached stays.', ear: 'After a break, a new check shows where to pick up. It is up to you: everything you reached stays.' },
+  he: { text: 'אחרי הפסקה, מבחן רמה חדש מראה מאיפה להמשיך. זו בחירה שלכם: כל מה שהגעתם אליו נשמר.', ear: 'אחרי הפסקה, בדיקה חדשה מראה מאיפה להמשיך. זו בחירה שלכם: כל מה שהגעתם אליו נשמר.' },
+} as const;
+export function ReturnCard({ lang, course, onTest, onLater }: { lang: Lang; course: CourseId; onTest: () => void; onLater: () => void }) {
+  const tx = RETEST_TX[lang];
+  const ear = isEar(course);
+  return (
+    <div className="cs-card cs-offer" data-return-offer={course}>
+      <span>
+        <small>{ear ? RETURN_TX[lang].ear : RETURN_TX[lang].text}</small>
+      </span>
+      <div className="row">
+        <button className="btn primary small" onClick={onTest} data-return-test="1">
+          {ear ? tx.check : tx.test}
+        </button>
+        <button className="btn ghost small" onClick={onLater} data-return-later="1">
           {tx.later}
         </button>
       </div>

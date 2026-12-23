@@ -328,7 +328,7 @@ export const kindCleanInHand = (items: Record<string, ItemState>, kind: string, 
 
  */
 
-export function lastCleanNps(items: Record<string, ItemState>, key: string, npb: number): number {
+export function lastCleanNps(items: Record<string, ItemState>, key: string, npb: number, now?: number): number {
 
   // the item played clean last (review N3), read at its reached tempo (reached.ts, review B1: never pulled down by easier
 
@@ -344,7 +344,7 @@ export function lastCleanNps(items: Record<string, ItemState>, key: string, npb:
 
   const per = pb ? Number(pb[1]) : npb;
 
-  return (reachedOf(x) * per) / 60;
+  return (reachedOf(x, now) * per) / 60;
 
 }
 
@@ -352,13 +352,13 @@ export function lastCleanNps(items: Record<string, ItemState>, key: string, npb:
 
 /** The item's own reached speed (notes per second; 0 = never clean), read as lastCleanNps reads an item. */
 
-export function ownCleanNps(st: ItemState | undefined, npb: number): number {
+export function ownCleanNps(st: ItemState | undefined, npb: number, now?: number): number {
 
   if (!st || !(st.cleanBpm > 0)) return 0;
 
   const pb = /:pb(\d)/.exec(st.itemId);
 
-  return (reachedOf(st) * (pb ? Number(pb[1]) : npb)) / 60;
+  return (reachedOf(st, now) * (pb ? Number(pb[1]) : npb)) / 60;
 
 }
 
@@ -408,13 +408,13 @@ export function handPeers(key: string): string[] {
 
 /** The best of the one-hand peers' last clean speeds (handPeers), with the key it came from. */
 
-export function relatedCleanNps(items: Record<string, ItemState>, key: string, npb: number): { nps: number; key: string } {
+export function relatedCleanNps(items: Record<string, ItemState>, key: string, npb: number, now?: number): { nps: number; key: string } {
 
   let out = { nps: 0, key };
 
   for (const k of handPeers(key)) {
 
-    const v = lastCleanNps(items, k, npb);
+    const v = lastCleanNps(items, k, npb, now);
 
     if (v > out.nps + 1e-9) out = { nps: v, key: k };
 

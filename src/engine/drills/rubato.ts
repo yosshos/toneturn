@@ -3,7 +3,9 @@
 // slow click (about one note a second); only then the item's own tempo and the tempo ladder. Free-time and quarter takes
 // are measured but never count toward stars or the level (only measured tempo does). Pure.
 
-import { notesPerBeat, verdictOf } from './analyze';
+import { notesPerBeat, otherHandsNote, verdictOf } from './analyze';
+import { withOtherHand } from './otherHand';
+import { extrasLine } from '../diagnose/missWhy';
 import { isDrumDrill } from './events';
 import type { Drill, ItemState, NoteResult, PlayedNote, TakeMetrics } from './types';
 import { freeGraces } from './grace';
@@ -123,9 +125,12 @@ export function playedGroups(played: PlayedNote[]): number[][] {
 
 /**
  * Free-time grading: align the written onsets with the played ones in order (a weighted LCS — an onset scores the notes
- * it shares), so a wrong note, a skipped note or a restart costs only itself. Timing is not judged at all.
+ * it shares), so a wrong note, a skipped note or a restart costs only itself. Timing is not judged at all. A note of the
+ * hand the staff only shows (otherHand.ts) is never wrong: the timed grade's own rule (analyze.ts otherHandsNote), its
+ * place read from the notes around it.
  */
-export function analyzeFree(drill: Drill, played: PlayedNote[]): TakeMetrics {
+export function analyzeFree(drill0: Drill, played: PlayedNote[]): TakeMetrics {
+  const drill = withOtherHand(drill0);
   // Voice leading: any good voicing counts, not the written one — its own grader, each voicing when ready.
   if (drill.goal.vl) return analyzeVoiceLeadTake(drill, drill.startBpm, played, { rubato: true });
   // One note, many chords (your own chords): each chord when ready (ctFreeAnalyze.ts).
@@ -172,6 +177,7 @@ export function analyzeFree(drill: Drill, played: PlayedNote[]): TakeMetrics {
     else j--;
   }
   const usedPlayed = new Set<number>();
+  const others = new Set<number>();
   const perNote: NoteResult[] = drill.notes.map((exp) => ({ exp, played: null, dev: null, ok: false }));
   E.forEach((g, i) => {
     const js = take[i];
@@ -187,17 +193,27 @@ export function analyzeFree(drill: Drill, played: PlayedNote[]): TakeMetrics {
   const hitIdx = new Map(perNote.map((r, k) => [k, r.played ? played.indexOf(r.played) : -1]));
   const unused = new Set(played.map((_, j) => j).filter((j) => !usedPlayed.has(j)));
   const fg = freeGraces(drill, played, (k) => { const j = hitIdx.get(k) ?? -1; return j >= 0 ? j : null; }, unused);
+  // the shown-only hand's notes leave the take; a pitch both hands write there is its note only when that hand was really
+  // heard (half of its own pitches, and two: bothHands.ts otherHandHeard's line) — else it is the asked hand's repeat
+  if (drill.along?.length) {
+    const rest = [...unused].filter((j) => !fg.taken.has(j)).map((j) => ({ j, b: freeBeatAt(drill, perNote, played[j].on) }));
+    const own = new Set(drill.notes.map((x) => x.pitch));
+    const alone = drill.along.filter((x) => !own.has(x.pitch)).length;
+    const heard = rest.filter(({ j }) => !own.has(played[j].pitch) && drill.along!.some((x) => x.pitch === played[j].pitch)).length;
+    const spare = heard >= Math.max(2, Math.ceil(alone / 2));
+    for (const { j, b } of rest) if (spare || !own.has(played[j].pitch)) if (otherHandsNote(drill, b, played[j].pitch, spare)) others.add(j);
+  }
   const total = drill.notes.length;
   const okN = perNote.filter((x) => x.ok).length;
   const accuracy = total ? okN / total : 1;
-  const wrong = played.length - usedPlayed.size - fg.taken.size;
+  const wrong = played.length - usedPlayed.size - fg.taken.size - others.size;
   const graceMiss = fg.graces.total - fg.graces.ok;
   const missing = total - okN;
   // the one verdict (analyze verdictOf), untimed: the notes only; a strict grace left out keeps it from clean
   let verdict: TakeMetrics['verdict'] = verdictOf({ right: accuracy, wrong, n: total, faults: graceMiss > 0 && drill.goal.graces === 'strict' ? 1 : 0, profile: 'untimed' });
   // SPEC-SCALE-SWITCHING §5.5: the free stage's switch accuracy gates "clean" (read from the order alignment); pauses at
   // the bar line are information only
-  const swm = drill.switches?.length ? measureSwitches(drill, freeReader(drill, played, perNote, usedPlayed)) : null;
+  const swm = drill.switches?.length ? measureSwitches(drill, freeReader(drill, played, perNote, others.size ? new Set([...usedPlayed, ...others]) : usedPlayed)) : null;
   if (swm) {
     const pass = switchAcc(swm) >= SWITCH_ALMOST - 1e-9 && changeAcc(swm) >= SWITCH_ALMOST - 1e-9;
     const all = switchAcc(swm) >= 1 - 1e-9 && changeAcc(swm) >= 1 - 1e-9;
@@ -211,7 +227,9 @@ export function analyzeFree(drill: Drill, played: PlayedNote[]): TakeMetrics {
       ? { en: 'Every note in place — time comes next.', he: 'כל הצלילים במקום — עכשיו מוסיפים זמן.' }
       : missing >= wrong
         ? { en: `${missing} notes missed — slowly, note by note.`, he: `${missing} צלילים חסרים — לאט, צליל אחרי צליל.` }
-        : { en: `${wrong} wrong notes — take your time, look ahead.`, he: `${wrong} צלילים שגויים — בלי למהר, להסתכל קדימה.` };
+        : missing === 0
+          ? { en: `${extrasLine(wrong).got.en}: play only the written notes.`, he: `${extrasLine(wrong).got.he}: מנגנים רק את הצלילים הכתובים.` }
+          : { en: `${wrong} wrong notes — take your time, look ahead.`, he: `${wrong} צלילים שגויים — בלי למהר, להסתכל קדימה.` };
   if (swm && verdict !== 'clean') why = switchWhy(drill, swm) ?? why;
   else if (swm?.paused) {
     const n = swm.total || drill.switches!.length;
@@ -248,6 +266,20 @@ export function analyzeFree(drill: Drill, played: PlayedNote[]): TakeMetrics {
     verdict,
     why,
   };
+}
+
+/** The written beat a free-time note was played at, read between the matched notes around it (before the first or after the
+ *  last: that note's own beat). */
+function freeBeatAt(drill: Drill, perNote: NoteResult[], on: number): number {
+  let a: NoteResult | null = null;
+  let b: NoteResult | null = null;
+  for (const r of perNote) {
+    if (!r.played) continue;
+    if (r.played.on <= on && (!a || r.played.on > a.played!.on)) a = r;
+    if (r.played.on > on && (!b || r.played.on < b.played!.on)) b = r;
+  }
+  if (!a || !b) return (a ?? b)?.exp.beat ?? drill.notes[0]?.beat ?? 0;
+  return a.exp.beat + ((on - a.played!.on) / (b.played!.on - a.played!.on)) * (b.exp.beat - a.exp.beat);
 }
 
 /** Each hand's written line (note indices by beat). */

@@ -47,6 +47,29 @@ export interface SelectCand {
    *  confirms (itself included; practice/unconfirmed.ts). The `cap` largest carry UNCONFIRMED_NEED (confirmCarriers); a
    *  carrier is a quick confirmation take, never counted as brand-new material. Absent = a known or learning step. */
   confirm?: number;
+  /** Owner 2026-12-22: an item at its target that owes a check and is back for it (returns.ts checkBack). The longest-waiting
+   *  ones come first, in at most CHECK_SHARE of the session (checkCarriers); past that share it is an ordinary candidate. */
+  check?: boolean;
+}
+
+/**
+ * The checks a session holds (owner 2026-12-22, a beginner passed nothing in a month): an item at its target that still owes
+ * checks comes back every 2–3 sessions, before new work, in at most this share of the set or of the block's minutes, so new
+ * material still enters every session (a guess, read off the beginner sim: tests/returnSpacing.sim.test.ts).
+ */
+export const CHECK_SHARE = 0.5;
+/** The candidates whose check comes first today: the longest-waiting ones (then the teaching order), within `room` (`size`:
+ *  what each takes of it, 1 = a slot); at least one when any is back. */
+export function checkCarriers<T extends { id: string; last: string; order: number; check?: boolean }>(cands: readonly T[], room: number, size: (c: T) => number = () => 1): T[] {
+  const xs = cands.filter((c) => c.check).sort((a, b) => a.last.localeCompare(b.last) || a.order - b.order || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const out: T[] = [];
+  let used = 0;
+  for (const c of xs) {
+    if (out.length && used + size(c) > room + 1e-9) continue;
+    out.push(c);
+    used += size(c);
+  }
+  return out;
 }
 
 /** A session's whole need range, the need units a gap share is read in (the full cap on one sub-area ≈ +0.4). */
@@ -101,7 +124,8 @@ export function pickSet(cands: SelectCand[], slots: number, today: string, newMa
   const ready = cands.filter((c) => c.ready || c.must);
   // §6.6: the quick confirmation takes (at most `confirmMax`, the caller's confirmCap of the session; at most half the set)
   const confirms = confirmCarriers(ready, Math.min(confirmMax, Math.max(1, Math.floor(slots / 2))));
-  const tier = (c: SelectCand): number => (c.must ? 2 : dueFirst && c.due ? 1 : 0);
+  const checks = new Set(checkCarriers(ready, Math.floor(CHECK_SHARE * slots)).map((c) => c.id));
+  const tier = (c: SelectCand): number => (c.must ? 3 : checks.has(c.id) ? 2 : dueFirst && c.due ? 1 : 0);
   // the level-gap term, capped: only a third of the slots' candidates carry it (rank.ts gapCarriers)
   const carriers = gapCarriers(ready, slots);
   const gapOf = (c: SelectCand): number => (carriers.has(c.id) ? GAP_NEED * (c.levelGap ?? 0) : 0);
