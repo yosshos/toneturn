@@ -47,15 +47,17 @@ for (const lang of ['en', 'he'] as const)
           expect.soft(m.gap, `${at}, ${what}: the score starts below it`).toBeGreaterThanOrEqual(0);
           expect.soft(m.sideways, `${at}, ${what}: no sideways scroll`).toBeLessThanOrEqual(0);
           expect.soft(m.named, `${at}, ${what}: the name once`).toBe(1);
-          expect.soft(m.nameLines, `${at}, ${what}: the name on one line`).toBe(1);
+          expect.soft(m.nameLines, `${at}, ${what}: the name on one line, a long one small on two (a tall phone: three)`).toBeLessThanOrEqual(what === 'longest' ? (w < 1024 && h > 700 ? 3 : 2) : 2);
           if (w >= 1024) expect.soft(m.rows, `${at}, ${what}: one row`).toBeLessThanOrEqual(6);
           if (SHOT) await page.screenshot({ path: `${SHOT}/2-${lang}-${w}x${h}-${at}-${what}.png` });
         };
         await one('own');
         if (!long || !(await page.locator('.coach-key').isVisible().catch(() => false))) return;
+        const cls = await page.evaluate(() => { const k = document.querySelector('.coach-key')!; const c = k.className; k.className = 'coach-key k-long'; return c; });
         const was = await page.evaluate((t) => { const k = document.querySelector('.coach-key')!; const f = k.firstChild!; const n = f.nodeType === 3 ? f : (document.createTreeWalker(k, NodeFilter.SHOW_TEXT).nextNode() as Text); const o = n.textContent; n.textContent = t; return o; }, LONGEST[lang]);
         await one('longest');
         await page.evaluate((t) => { const n = document.createTreeWalker(document.querySelector('.coach-key')!, NodeFilter.SHOW_TEXT).nextNode(); if (n) n.textContent = t; }, was);
+        await page.evaluate((c) => { document.querySelector('.coach-key')!.className = c; }, cls);
       };
       let zero = 0;
       for (const [k, wrong] of [[1, false], [2, true], [3, true]] as const) {

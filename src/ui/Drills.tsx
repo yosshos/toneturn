@@ -11,7 +11,7 @@ import { RUN_TITLE_STEPS, titleLen } from './titleFit';
 import { rowTexts } from './rowText';
 import { sigSays } from '../engine/drills/briefMeaning';
 import { takeSig, type ExerciseSig } from '../engine/drills/exerciseSig';
-import { Bar, Button, Chip, ExerciseSignature, IconButton, Row, RowIcon, Rows, TakeLine as TakeTop, TakeToggle, Tap, TF, TF_KEEP, Toggle, type ResultInput, type ResultNext } from './kit';
+import { Bar, Button, Chip, ExerciseSignature, IconButton, longName, Row, RowIcon, Rows, TakeLine as TakeTop, TakeToggle, Tap, TF, TF_KEEP, Toggle, type ResultInput, type ResultNext } from './kit';
 import { leftOver, nextAsk, ON_WITH_WORKOUT, SESSION_SUM, type Ask, type NextAsk } from '../engine/resultWords';
 import { StartClock } from '../engine/startClock';
 import { holdTaking, useMenuAway, useTakeFrame } from './takeFrame';
@@ -4925,7 +4925,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     const takeSigEl = (
       <span className="coach-sig" data-coach-sig="1">
         <ExerciseSignature sig={takeSigOf(sigDrill)} lang={lang} size="take" />
-        <b className="coach-key" title={plainText(sigDrill.title[lang])}><BidiText text={sigDrill.title[lang].split(' · ')[0]} /></b>
+        <b className={longName(sigDrill.title[lang].split(' · ')[0]) ? 'coach-key k-long' : 'coach-key'} title={plainText(sigDrill.title[lang])}><BidiText text={sigDrill.title[lang].split(' · ')[0]} /></b>
       </span>
     );
     // (the header names the exercise once: in the take frame the announcement keeps only what the name and the tempo control don't say)

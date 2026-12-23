@@ -732,9 +732,11 @@ html[data-taking] .k-tf > :not(.k-tf-keep):not(.score-view):not(.take-staff):not
 :root:root .coach-sig { display: none; align-items: center; gap: var(--space-4); min-width: 0; }
 :root:root .coach-key { font-size: var(--fs-xl); font-weight: var(--fw-bold); line-height: var(--lh-tight); color: var(--ink); }
 :root:root[data-taking] .coach-sig { display: inline-flex; }
-/* the name stands once, on one line, cut with an ellipsis (its full text as the title); the announcement keeps what the name and
+/* the name stands once, on one line (a long one: k-long, below), its full text as the title; the announcement keeps what the name and
    the tempo control do not say (owner 2026-12-23) */
 :root:root .coach-key { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a long name ("Two voices in one hand: upper voice held in half notes, lower voice moves") is read whole: smaller, on two lines */
+:root:root :is(.coach-key, .k-take-line > .k-tl-what).k-long { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: var(--fs-lg); line-height: var(--lh-tight); white-space: normal; text-wrap: balance; }
 :root:root[data-taking] .coach-line.named, :root:root[data-taking] .coach-named { display: none; }
 :root:root[data-taking] .coach-bar .coach-meta { display: none; }
 :root:root .coach-sig > .k-sig, :root:root .lt2-orient > .lt2-sig { --sig: 28px; }
@@ -752,13 +754,18 @@ html[data-taking] .k-tf > :not(.k-tf-keep):not(.score-view):not(.take-staff):not
   :root:root[data-taking] .coach-bar > .coach-line.named { display: none; }
   :root:root .coach-bar > .coach-sig { order: -3; }
   :root:root .coach-key { font-size: var(--fs-title); }
+  :root:root :is(.coach-key, .k-take-line:has(> .k-sig) > .k-tl-what).k-long { font-size: var(--fs-xl); }
 }
 @media (max-width: 1023px) {
   :root:root[data-taking] .coach-sig { flex: 1 0 100%; order: -2; }
 }
+@media (max-width: 1023px) {
+  :root:root :is(.coach-key, .k-take-line > .k-tl-what).k-long { -webkit-line-clamp: 3; font-size: var(--fs-md); }
+}
 @media (max-width: 1023px) and (max-height: 700px) {
   :root:root[data-taking] .coach-sig > .k-sig { display: none; }
   :root:root .coach-key { font-size: var(--fs-md); }
+  :root:root :is(.coach-key, .k-take-line > .k-tl-what).k-long { -webkit-line-clamp: 2; }
 }
 /* The result strip (owner-approved 2026-12-23, ui/kit/result.tsx): one card at the bottom in the place of the take's Play / Stop, the
    same height as that block on a wide screen (its host sets --take-h), so the music stays where it is. Readable at 70 cm: the verdict
