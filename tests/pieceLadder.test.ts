@@ -194,8 +194,8 @@ describe('one clear line per take: what was played against what is written', () 
     expect(j.issue).toBe('notes');
     expect(j.errors!.n).toBe(most + 2);
     const en = takeLine(p, 0, m, j, 'en')!;
-    expect(en).toMatch(new RegExp(`^${most + 2} errors, ${most || 'none'} allowed: [A-G][♯♭]? instead of [A-G][♯♭]?, bar 2\\.$`));
-    expect(takeLine(p, 0, m, j, 'he')).toMatch(/במקום .+, תיבה 2\.$/);
+    expect(en).toMatch(new RegExp(`^${most + 2} errors${most ? `, ${most} allowed` : ''}: [A-G][♯♭]? (?:instead of [A-G][♯♭]?|left out), bar 2\\.$`));
+    expect(takeLine(p, 0, m, j, 'he')).toMatch(/(?:במקום .+|חסר), תיבה 2\.$/);
   });
   it('hands apart names the hand that came in first', () => {
     const m = metrics(p, 0, 3, { hands: 90, dev: (_, h) => (h === 'L' ? -90 : 0) });

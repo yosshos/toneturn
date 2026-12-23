@@ -84,7 +84,7 @@ const CONCERNS: Concern[] = [
     },
     debt: {
       'engine/answerFormat.ts': 1, 'engine/challenge.ts': 3, 'engine/drills/axisGrade.ts': 1,
-      'engine/drills/coach.ts': 3, 'engine/drills/keyCoach.ts': 3, 'engine/drills/lhParts.ts': 1, 'engine/drills/offerLevel.ts': 1,
+      'engine/drills/coach.ts': 3, 'engine/drills/keyCoach.ts': 3, 'engine/drills/offerLevel.ts': 1,
       'engine/drumAcoustic.ts': 1, 'engine/gameTiers.ts': 2, 'engine/improvEvidence.ts': 1, 'engine/mySong.ts': 1,
       'engine/offer/subScan.ts': 1, 'engine/path.ts': 2, 'engine/perform.ts': 1, 'engine/piece/coach.ts': 1,
       'engine/piece/feedback.ts': 1, 'engine/piece/stages.ts': 3, 'engine/piece/touchLayer.ts': 1, 'engine/rotationSheet.ts': 1,

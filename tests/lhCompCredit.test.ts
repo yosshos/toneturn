@@ -242,7 +242,7 @@ describe('5. adversarial simulations (spec-check §2), real analyzeTake → appl
   const bpm = d.startBpm;
   const L = writtenL(d, bpm);
   const clean = analyzeTake(d, bpm, sorted([...rhLine(d, bpm), ...L]));
-  const sloppy = analyzeTake(d, bpm, sorted([...rhLine(d, bpm), ...L.map((p, k) => (k <= errorsAllowed(L.length) ? { ...p, pitch: p.pitch + 1 } : p))])); // one error more than the bar allows
+  const sloppy = analyzeTake(d, bpm, sorted([...rhLine(d, bpm), ...L.map((p, k) => (k <= 3 * errorsAllowed(L.length) ? { ...p, pitch: p.pitch + 1 } : p))])); // more errors than the bar allows (some of the bent notes are tones the step allows)
   const lh4 = SOLO.filter((e) => subOf(e.id) === 'lhharmony' && e.tier === 4).map((e) => e.id);
   const step = stepAt(4, 1)[0];
   /** One learner: `sessions` sessions (a day apart), `per` takes each, each take's LH clean with p; returns the records. */

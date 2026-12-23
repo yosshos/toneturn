@@ -11,7 +11,7 @@ import { qualityOf } from '../rotation';
 import { gradeHits, RHYTHMS, type CompAttack, type HitSpec, type RhythmId } from '../compCaller';
 import { noteIn, type Home } from '../stdKey';
 import { countNoun } from '../plural';
-import { decisionShare, verdictOf } from '../verdict/bar';
+import { decisionShare, notesClean, verdictOf } from '../verdict/bar';
 
 /** A fault on a chart bar (§1.6). */
 export type ChartFault = 'voicing' | 'late' | 'early' | 'missed-change' | 'rule';
@@ -288,8 +288,7 @@ export function gradeChartComp(p: Piece, from: number, to: number, rhythm: Rhyth
     }
   }
   const acc = decisionShare(ok, hits.length, g.extras);
-  const verdict = verdictOf({ right: acc });
-  return { hits, marks: g.marks, barMarks, changes, faults, verdict, clean: verdict === 'clean', acc, extras: g.extras, worst };
+  return { hits, marks: g.marks, barMarks, changes, faults, verdict: verdictOf({ right: acc }), clean: notesClean(acc), acc, extras: g.extras, worst };
 }
 
 /**

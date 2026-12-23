@@ -81,7 +81,7 @@ describe('the result’s one left-hand row', () => {
   });
   it('more errors than the bar allows: not counted, and what is asked', () => {
     const n = d.notes.filter((x) => x.hand === 'L').length;
-    const r = result(take(errorsAllowed(n) + 1))!;
+    const r = result(take(3 * (errorsAllowed(n) + 1)))!; // (some of the bent notes are tones the step allows)
     expect(r.fit!.ok).toBeLessThan(r.fit!.of);
     expect(r.credit).toEqual({ state: 'fit', of: r.fit!.of });
   });

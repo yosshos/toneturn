@@ -35,6 +35,7 @@ import { achieved, knownStages, reachedBpm } from './achievement';
 import { reachedOf } from './reached';
 import { drillKnobs } from '../mastery/learnerRate';
 import { frustration, FRUSTRATION, isPreciseTake, missBars, missGrade, missGradeLine, missShare, nextMissRun, stepCtx, stepVerdict, takeQuality, tempoStep, upNps, type MissCtx, type MissGrade, type UpCtx } from '../tempo/step';
+import { VERDICT_PROFILES } from '../verdict/bar';
 import { barOfBeat } from './slice';
 import { checkCarriers, CHECK_SHARE, confirmCap, leadRotate as rotateLead, needOf, pickSet, pickUnits, sessionSlots, type LeadWhy, type SelectCand, type UnitCand } from './select';
 import { freeGap, KEY_ROUND_BONUS, ROUND_SHORT_MINUTES, roundQuota, roundWindow, sessionsSince } from '../practice/keyRound';
@@ -2084,7 +2085,7 @@ function ksAfterCore(fam: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMet
     if (fr.ease && due) {
       ks.steps = { ...(ks.steps ?? {}), [s.rung]: (ks.steps?.[s.rung] ?? 0) + 1 };
       ks.step = stepOpen(s.rung, d.itemId, fr.ease, due, mg?.base, ks.bpm);
-      stepSay = stepLine({ k: fr.ease.kind === 'hands' ? 'hands' : 'untimed', bpm: ks.bpm, a: (Number.isFinite(m.accuracy) ? m.accuracy : 0) * 100, goal: 100, need: ks.step.need });
+      stepSay = stepLine({ k: fr.ease.kind === 'hands' ? 'hands' : 'untimed', bpm: ks.bpm, a: (Number.isFinite(m.accuracy) ? m.accuracy : 0) * 100, goal: Math.round(VERDICT_PROFILES.take.clean * 100), need: ks.step.need });
       // (after a step-down the run starts again: no second one before the return, no challenge before 2 clean takes)
       if (ks.chal) ks.chal.run = { ...(ks.chal.run ?? {}), [s.rung]: { n: 0, notClean: 0, floor: 0 } };
       if (fr.ease.kind === 'hands') {

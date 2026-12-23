@@ -15,7 +15,7 @@
 // as measured except a spread wide chord's notes, which share their onset's mean deviation (a roll is one onset).
 
 import type { ExpNote, NoteResult, TakeMetrics } from '../drills/types';
-import { recount, withErr } from '../verdict/take';
+import { FAR_SDS, recount, takeErrors, withErr } from '../verdict/take';
 import type { TakeErrors } from '../verdict/count';
 import type { Piece } from './score';
 import type { FlexResult } from './rubato';
@@ -84,7 +84,8 @@ function rebuilt(m: TakeMetrics, per: NoteResult[], drop: Set<Extra>): TakeMetri
   const out: TakeMetrics = { ...m, perNote: per, missing: per.filter((r) => !r.ok).length, wrong: Math.max(0, m.wrong - drop.size) };
   if (extras.length) out.extras = extras;
   else delete out.extras;
-  const errors = recount(out);
+  // (what was accepted moved the take's own time too: the moments are read again without it, on the take's own limits)
+  const errors = m.sdLim && m.bpm > 0 ? takeErrors(per, extras, { time: { far: FAR_SDS * m.sdLim, sdLim: m.sdLim, beatMs: 60000 / m.bpm } }) : recount(out);
   return { ...out, perNote: withErr(per, errors), errors, accuracy: errors.share };
 }
 
@@ -105,6 +106,7 @@ export function acceptWritten(p: Piece, from: number, m: TakeMetrics, o: AcceptO
   let spans = 0;
   const flip = (i: number) => {
     per[i].ok = true;
+    per[i].dev = null; // (its notes have a time of their own: never early or late)
     delete per[i].err;
   };
 

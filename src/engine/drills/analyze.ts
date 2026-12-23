@@ -1599,6 +1599,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   let verdict: Verdict = verdictOf({ right: accuracy, worst: worst?.sev ?? 0, faults: hesitations });
   // the line of the notes, when they are what kept the take from clean: the closest name for the errors
   const noteWhy = clean ? null : noteLines.reduce<Factor | null>((a, b) => (!a || b.sev > a.sev ? b : a), noteF);
+  const led = noteWhy && !(worst && worst.sev > Math.max(1, noteWhy.sev)) ? noteWhy : worst;
   // A grace left out: soft (reported only), or — an item about graces — it keeps the take from clean.
   const graceMiss = ga.graces.total - ga.graces.ok;
   if (graceMiss > 0 && goal.graces === 'strict' && verdict === 'clean') verdict = 'almost';
@@ -1623,8 +1624,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   if (verdict === 'clean' || (verdict !== 'not' && graceMiss > 0 && goal.graces === 'strict')) {
     if (verdict !== 'clean') whyAim = { en: 'every grace note', he: 'כל צלילי החן' };
   } else {
-    const w = noteWhy && !(worst && worst.sev > Math.max(1, noteWhy.sev)) ? noteWhy : worst;
-    if (w && w.sev > 0) ((why = { en: w.en, he: w.he }), (whyAim = w.aim));
+    if (led && led.sev > 0) ((why = { en: led.en, he: led.he }), (whyAim = led.aim));
   }
   // Owner 2026-12-06 (L-143: "a little slower" after a take that rushed): a take that ran steadily ahead of the click (or
   // fell behind it) is named so — and when that was its only fault (every note right, nothing else missed), the coaches
@@ -1654,7 +1654,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   if (ratioInfo?.only) ((why = ratioInfo.line), (whyAim = ratioInfo.aim));
   // owner 2026-12-22: an improvisation stage's take says what happened and what to do, with the bars (improv/stageSay.ts);
   // the verdict, its factors and `why` stay the grader's
-  const say = goal.stage && !goal.stage.block && stageM && verdict !== 'clean' ? stageSay(drill, { bpm, played: played0, stage: stageM, worst: worst && worst.sev > 1 ? worst : null, checks: improv, playRestMiss: !!po?.playRest && po.playRest.ok / Math.max(1, po.playRest.total) < 0.85 }) : null;
+  const say = goal.stage && !goal.stage.block && stageM && verdict !== 'clean' ? stageSay(drill, { bpm, played: played0, stage: stageM, worst: led && led.sev > 1 ? led : null, checks: improv, playRestMiss: !!po?.playRest && po.playRest.ok / Math.max(1, po.playRest.total) < 0.85 }) : null;
   // SPEC-SCALE-SWITCHING §5.4: the coach line — the first named switch / change miss, else the wait, else the normal why
   if (swm && verdict !== 'clean') {
     const sl = !clean || F.some((f) => f.sev > 1 && f.en === WAIT_LINE.en) ? switchWhy(drill, swm) : null;
