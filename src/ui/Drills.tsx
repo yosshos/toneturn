@@ -522,11 +522,13 @@ const inputKindOf = (inst: string | undefined): ItemInput => hubItemInput(inst);
  * show what to do until the result (B11). `beat` = the running take's beat, for the moving window (B2).
  */
 const NO_NOTES: CapturedNote[] = [];
+/** How long the take frame outlives a hands-free result while the next take counts in (its audio may take a moment). */
+const FRAME_LINGER_MS = 1500;
 /** An improvisation stage on the keys whose right hand is all the learner's own: its result is the line written out (a quick
  *  study's written bars keep the staff with their marks). */
 export const transcriptTake = (d: Drill): boolean => !!d.goal.stage && !isGuitarDrill(d) && !d.notes.some((n) => n.hand === 'R');
 
-export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, live, loop, cue = false, prior, heard, rhythmOnly = false, mode, autoDemo = false, onReveal, revealCost = null, tx, lhRes, lickOnce }: { /** The level test: today's lick is heard once before the take. */ lickOnce?: boolean; /** SPEC-LH-COMP-AXIS B4: what the take's left hand counted for (the transcript's heading and credit row). */ lhRes?: LhTakeResult | null; /** drills/takeAids.ts: what Show notes costs this take (its one line by the button). */ revealCost?: Measured; /** Owner 2026-12-21 (the improvisation line written out): the transcript's actions — Send to Encore, and a touch that pauses a flowing run. */ tx?: TranscriptActions; /** Owner 2026-12-22 (drills/takeAids.ts): Show notes in every view without the notation (the diagram, the name, by ear); a heard call has none. */ onReveal?: () => void; /** §7.2 / §8 in a list run: the diagram shows itself once, the ear prompt plays once, on open (a coach run plays them as its demo). */ autoDemo?: boolean; /** SPEC-PRESENTATION-MODES §6: the take's presentation mode (drills/takeMode.ts takeModeOf, or a level-test probe's); absent = the step's own (stepModesOf). The renderer is chosen by the mode only. */ mode?: Mode; /** Owner 2026-12-14: the rhythm-only view (rhythmDrill) — always the one-line percussion staff, whatever the instrument. */ rhythmOnly?: boolean; drill: Drill; ds: DrillSettings; result?: TakeMetrics | null; beat?: number; lang?: Lang; /** The take's tempo (phrases by ear: the call's replay). */ bpm?: number; /** Slice 5: the running take's settled notes (live marks). */ live?: LiveTake | null; /** Slice 8: bars picked on the error map, hatched on a chart. */ loop?: [number, number] | null; /** Slice 5: the count-in is running — the first note head pulses once. */ cue?: boolean; /** Slice 5: the last take of this item, its ticks faded under the review's ("Last take"). */ prior?: TakeMetrics | null; /** Slice 8: the improvised notes heard so far (rule-card items) — note-role dots on the chart; an improvisation stage's live lead sheet. */ heard?: { beat: number; midi: number; dur?: number }[] | null }) {
+export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, live, loop, cue = false, prior, heard, rhythmOnly = false, mode, autoDemo = false, onReveal, revealCost = null, tx, lhRes, lickOnce, held = false }: { /** Between two takes of a run that goes on by itself: an improvisation keeps its take screen, with what was played. */ held?: boolean; /** The level test: today's lick is heard once before the take. */ lickOnce?: boolean; /** SPEC-LH-COMP-AXIS B4: what the take's left hand counted for (the transcript's heading and credit row). */ lhRes?: LhTakeResult | null; /** drills/takeAids.ts: what Show notes costs this take (its one line by the button). */ revealCost?: Measured; /** Owner 2026-12-21 (the improvisation line written out): the transcript's actions — Send to Encore, and a touch that pauses a flowing run. */ tx?: TranscriptActions; /** Owner 2026-12-22 (drills/takeAids.ts): Show notes in every view without the notation (the diagram, the name, by ear); a heard call has none. */ onReveal?: () => void; /** §7.2 / §8 in a list run: the diagram shows itself once, the ear prompt plays once, on open (a coach run plays them as its demo). */ autoDemo?: boolean; /** SPEC-PRESENTATION-MODES §6: the take's presentation mode (drills/takeMode.ts takeModeOf, or a level-test probe's); absent = the step's own (stepModesOf). The renderer is chosen by the mode only. */ mode?: Mode; /** Owner 2026-12-14: the rhythm-only view (rhythmDrill) — always the one-line percussion staff, whatever the instrument. */ rhythmOnly?: boolean; drill: Drill; ds: DrillSettings; result?: TakeMetrics | null; beat?: number; lang?: Lang; /** The take's tempo (phrases by ear: the call's replay). */ bpm?: number; /** Slice 5: the running take's settled notes (live marks). */ live?: LiveTake | null; /** Slice 8: bars picked on the error map, hatched on a chart. */ loop?: [number, number] | null; /** Slice 5: the count-in is running — the first note head pulses once. */ cue?: boolean; /** Slice 5: the last take of this item, its ticks faded under the review's ("Last take"). */ prior?: TakeMetrics | null; /** Slice 8: the improvised notes heard so far (rule-card items) — note-role dots on the chart; an improvisation stage's live lead sheet. */ heard?: { beat: number; midi: number; dur?: number }[] | null }) {
   const [txColours, setTxColours] = useTxColours();
   // owner 2026-12-22 (mockup A): every improvisation stage's take is one screen — the task, the bars, the keys, "To pass"
   const stageTake = !!drill.goal.stage && !isGuitarDrill(drill);
@@ -539,6 +541,7 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
   }
   const roles = useMemo(() => (heard && !result && drill.goal.improv ? noteRoles(drill, heard) : null), [heard, result, drill]);
   const [model, setModel] = useState(false);
+  if (stageTake && result && held && transcriptTake(drill)) return <ImproTake drill={drill} heard={result.captured ?? NO_NOTES} beat={-1} lang={lang} colours={txColours} onColours={setTxColours} held />;
   if (stageTake && !result) return <ImproTake drill={drill} heard={heard ?? null} beat={beat} lang={lang} colours={txColours} onColours={setTxColours} lickOnce={lickOnce} />;
   if (rhythmOnly) return <TakeStaff drill={drill} rhythmOnly result={result} beat={beat} live={live} lang={lang} cue={cue} />;
   // Owner 2026-12-20/21 (docs/mockups/improv-transcript.html): an improvisation take over a chart is a lead sheet — the
@@ -3414,7 +3417,14 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   // the staff with its marks, the take's line with Pause, the result as a toast over the staff (Next beside it) — and the
   // full review card shows only when the flow stops: Pause (one tap), hands-free off, or the set's last take
   const hfToastOn = !!res && !!hf && !hfPaused && !coach && !(i >= queue.length - 1 && !(drill && isFreshCall(drill.spec)) && !(solo && drill && res.m.verdict === 'clean' && soloAfterClean({ bpm, target: itemTargetBpm(drill), takes: count.current.takes }) !== 'done'));
-  useEffect(() => (hfToastOn ? holdTaking() : undefined), [hfToastOn]);
+  // (the next take holds the frame itself from its count-in: the hold lasts until then, so nothing between them is laid out afresh)
+  const resNow = useRef(res);
+  resNow.current = res;
+  useEffect(() => {
+    if (!hfToastOn) return;
+    const off = holdTaking();
+    return () => void (resNow.current ? off() : window.setTimeout(off, FRAME_LINGER_MS));
+  }, [hfToastOn]);
   // owner 2026-12-22: a session that goes on by itself keeps the side menu away between its takes (until Pause or its end);
   // on a wide screen the whole take frame is held with it, so the music keeps its place and size from take to take
   // (coordinator 2026-12-22) — not an improvisation stage, whose rules stand over its lead sheet between the takes
@@ -5023,9 +5033,10 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   const pickBar = (i: number) => setSel((cur) => (cur && cur[0] === cur[1] && cur[0] !== i ? [Math.min(cur[0], i), Math.max(cur[0], i)] : [i, i]));
   return (
     <div className={`drill-run ${TF} ${TF_KEEP}`} data-drill={drill.itemId} onClickCapture={hfTakeOver} data-hf-toast={hfToastOn ? '1' : undefined}>
-      {hfToastOn && hfFrameWith({ what: drill.title[lang], bpm: Math.round(res!.m.bpm || bpm), target: itemTargetBpm(drill), unit: drill.pulse === 8 ? '♪' : '♩' })}
+      {hfToastOn && hfFrameWith({ sig: <ExerciseSignature sig={takeSigOf(drill)} lang={lang} size="take" />, what: drill.title[lang], bpm: Math.round(res!.m.bpm || bpm), target: itemTargetBpm(drill), unit: drill.pulse === 8 ? '♪' : '♩' })}
       {res && !hfToastOn && hfBar}
-      {!res && (taking || counting) && hfAfter}
+      {/* (an improvisation's line stands over its task sentence, which the next take needs: gone with the hold) */}
+      {!res && (taking || counting) && !drill.goal.stage && hfAfter}
       {res && fgEl}
       {res && !hf && fgOfferStop?.itemId === drill.itemId && (
         <p className="fg-note" data-fg-stop="1">
@@ -5099,7 +5110,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
           )}
         </p>
       )}
-      {faded(<DrillScore drill={shownDrill(takeDrill, own)} ds={ds} result={res?.voided ? null : (res?.shown ?? res?.m)} beat={res && !showing ? -1 : beat} lang={lang} bpm={playBpm} live={res ? null : live} loop={res ? loopSel : null} cue={!res && counting} prior={res && ghost ? prior : null} heard={res ? null : heard} mode={fadedOn ? undefined : viewMode} onReveal={onReveal} revealCost={aids?.showCosts ?? null} autoDemo={!res && listDemo} tx={txActs(false)} lhRes={res?.lh} />, { result: !!res, clean: res?.m.verdict === 'clean' })}
+      {faded(<DrillScore drill={shownDrill(takeDrill, own)} ds={ds} held={hfToastOn} result={res?.voided ? null : (res?.shown ?? res?.m)} beat={res && !showing ? -1 : beat} lang={lang} bpm={playBpm} live={res ? null : live} loop={res ? loopSel : null} cue={!res && counting} prior={res && ghost ? prior : null} heard={res ? null : heard} mode={fadedOn ? undefined : viewMode} onReveal={onReveal} revealCost={aids?.showCosts ?? null} autoDemo={!res && listDemo} tx={txActs(false)} lhRes={res?.lh} />, { result: !!res, clean: res?.m.verdict === 'clean' })}
       {drill.spec.kind === 'sl-chorus' && !res && (
         <p className="drill-stage">
           <Button size="sm" variant="ghost" onClick={() => setChorusEd(true)} data-chorus-open="1">

@@ -11,6 +11,8 @@ export interface TakeItem {
   mode?: 'diagram' | 'symbol' | 'staff';
   /** The key the step is opened in (its cell); absent: the step's own first. */
   key?: string;
+  /** A list run that goes on by itself (hands-free is off in an automated browser unless asked for). */
+  handsFree?: boolean;
 }
 
 export async function openTake(page: Page, it: TakeItem, LANG: 'en' | 'he') {
@@ -24,7 +26,7 @@ export async function openTake(page: Page, it: TakeItem, LANG: 'en' | 'he') {
   await stubMidi(page);
   await seedLearner(page, LANG);
   await page.goto('about:blank');
-  await page.goto(`/?unlock=all&lang=${LANG}#/drills`);
+  await page.goto(`/?unlock=all${it.handsFree ? '&handsfree=1' : ''}&lang=${LANG}#/drills`);
   await page.locator('[data-topic="all"]').click();
   // (a family split over the hub's groups: the card that holds this step)
   await page.locator(`[data-family-levels="${it.family}"][data-steps~="${it.level}"], [data-family="${it.family}"][data-steps~="${it.level}"]:not([data-family-direct])`).first().click();

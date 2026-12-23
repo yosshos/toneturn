@@ -248,10 +248,10 @@ export function useHandsFree(lang: Lang, o: { defer?: (go: () => void) => boolea
     ) : null;
   /** The take frame between takes (design harvest item 5, mockup frame 7): the take's line with Pause, and the result as a
    *  toast over the staff with Next — instead of the bar over a review card. Null when paused (the host shows its review). */
-  const frameWith = (l: { what: ReactNode; bpm: number; target?: number | null; unit?: string }) =>
+  const frameWith = (l: { /** The take's own signature: the line keeps its height, so the staff under it keeps its place. */ sig?: ReactNode; what: ReactNode; bpm: number; target?: number | null; unit?: string }) =>
     hf && !paused ? (
       <>
-        <TakeLine what={l.what} bpm={l.bpm} target={l.target} unit={l.unit} toggle={<TakeToggle paused={false} lang={lang} onToggle={() => loop.toggle()} data-hf-pause="running" />} data-take-line="hf" />
+        <TakeLine sig={l.sig} what={l.what} bpm={l.bpm} target={l.target} unit={l.unit} toggle={<TakeToggle paused={false} lang={lang} onToggle={() => loop.toggle()} data-hf-pause="running" />} data-take-line="hf" />
         <Toast
           data-hf-bar="1"
           data-hf-toast-line="1"

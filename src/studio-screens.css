@@ -1229,6 +1229,33 @@ html[data-motion='reduced'] .stage-strip .ss-fill { transition: none; }
   position: static;
   margin-block: var(--space-1);
 }
+/* an improvisation keeps its take screen between two takes, in its place: the line takes the task sentence's row */
+:root:root[data-taking] .drill-run[data-hf-toast]:has(> .impro[data-impro-held]) { position: relative; display: flex; }
+:root:root .drill-run[data-hf-toast]:has(> .impro[data-impro-held]) > .k-toast { position: relative; inset-block-start: 0; height: 0; margin: 0; align-items: flex-start; }
+:root:root .impro[data-impro-held] .impro-task { visibility: hidden; }
+@media (max-width: 599px) { :root:root .drill-run[data-hf-toast]:has(> .impro[data-impro-held]) > .k-toast > .k-toast-l > span { -webkit-line-clamp: 4; } }
+@media (min-width: 1024px) {
+  :root:root .drill-run[data-hf-toast]:has(> .impro[data-impro-held]) > :is(.k-take-line, .k-toast) { max-width: none; }
+  /* (the moment before the next take draws its line: the line's room is kept) */
+  :root:root[data-taking] .drill-run:not(.coach-run):has(> .impro):not(:has(.k-take-line)) > .impro { margin-block-start: calc(2 * var(--space-10) + var(--space-2)); }
+}
+/* an improvisation's ready screen fits a laptop window (owner 2026-12-23: Ready cut off at 1280x720, the bars' words 6 px): the
+   tempo and the extra rules share a row, the count-in and the input stand beside Ready — the sheet takes the room they gave */
+@media (min-width: 1024px) {
+  :root:root .drill-run:not(.coach-run):has(> .impro):has(> .drill-take[data-take-phase='ready']) { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; }
+  :root:root .drill-run:not(.coach-run):has(> .drill-take[data-take-phase='ready']) > .impro { grid-column: 1 / -1; }
+  :root:root .drill-run:not(.coach-run):has(> .impro):has(> .drill-take[data-take-phase='ready']) > * { grid-column: 1 / -1; max-width: none; }
+  :root:root .drill-run:not(.coach-run):has(> .impro):has(> .drill-take[data-take-phase='ready']) > .drill-goal { display: contents; }
+  :root:root .drill-run:not(.coach-run):has(> .impro):has(> .drill-take[data-take-phase='ready']) > .drill-goal > .tl-chips { grid-column: 1; grid-row: 1; }
+  :root:root .drill-run:not(.coach-run):has(> .impro):has(> .drill-take[data-take-phase='ready']) > .drill-goal > .tl-count { grid-column: 3; grid-row: 1; justify-self: end; }
+  :root:root .drill-run:not(.coach-run):has(> .impro):has(> .drill-take[data-take-phase='ready']) > .rule-pick-line { grid-column: 2; grid-row: 1; width: auto; margin: 0; }
+  :root:root .impro .impro-task { font-size: var(--fs-2xl); text-wrap: wrap; }
+  :root:root .drill-run:not(.coach-run):has(> .impro) > .drill-take[data-take-phase='ready'] { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 0 var(--space-8); align-items: center; margin-block-start: var(--space-3); }
+  :root:root .drill-run:not(.coach-run):has(> .impro) > .drill-take[data-take-phase='ready'] > * { grid-column: 3; min-width: 0; margin: 0; text-align: start; }
+  :root:root .drill-run:not(.coach-run):has(> .impro) > .drill-take[data-take-phase='ready'] > :is(.task-brief, .task-brief-line, .k-take-line) { grid-column: 1 / -1; }
+  :root:root .drill-run:not(.coach-run):has(> .impro) > .drill-take[data-take-phase='ready'] > .pocket { grid-column: 1; grid-row: 1 / span 4; }
+  :root:root .drill-run:not(.coach-run):has(> .impro) > .drill-take[data-take-phase='ready'] > .take-start { grid-column: 2; grid-row: 1 / span 4; }
+}
 /* the drill staff's one-line legend keeps a little air above the error map under it (phone and wide screen alike) */
 :root:root .drill-run .take-staff .k-legend-1 {
   padding-block-end: var(--space-2);

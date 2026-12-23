@@ -141,6 +141,8 @@ function overlayOf(
     roles?: readonly BarRole[];
     /** A phone's drawing is small: the bars' words larger in it. */
     big?: boolean;
+    /** The sheet fills a wide screen (read at the instrument): the bars' words larger. */
+    stand?: boolean;
     /** The bars a take's line is about (stageSay): outlined on the result. */
     say?: readonly number[];
   },
@@ -163,7 +165,7 @@ function overlayOf(
           <g key={`role${bi}`} className={`tx-role ${role}`} data-tx-role={role} data-tx-role-bar={bi + 1}>
             <rect x={x0 + 1} y={g.y0 - 1} width={Math.max(0, x1 - x0 - 3)} height={staff - g.y0 + 48} rx={6} />
             {first && (
-              <text x={x0 + 7} y={g.y0 + 9} fontSize={o.big ? 12 : 10}>
+              <text x={x0 + 7} y={g.y0 + (o.stand ? 15 : 9)} fontSize={o.stand ? 16 : o.big ? 12 : 10}>
                 {ROLE_WORD[role][o.lang]}
               </text>
             )}
@@ -370,7 +372,7 @@ export function LeadSheet({
         onBar={onBar ? (b) => onBar(b + 1) : undefined}
         timeSig={from === 0}
         chordRow={chords}
-        overlay={overlayOf(t, { sel, now, cursor, lang, roles, say, big: line < 4 })}
+        overlay={overlayOf(t, { sel, now, cursor, lang, roles, say, big: line < 4, stand: fill })}
         noRest={noRest}
         {...(fill ? { fitNext: 'whole' as const, writing: true } : {})}
       />
@@ -1346,7 +1348,10 @@ export function LiveLeadSheet({
   roles,
   given,
   bass,
+  held = false,
 }: {
+  /** The take is over and the next one comes by itself: the same page with what was played, no "now". */
+  held?: boolean;
   /** The take's form (a stage drill's txSourceOf, or Play-along's open goal over its chart). */
   src: TxSource;
   /** Play-along (no rules): the colours switch shows chord tones green and the rest ink, never red. */
@@ -1390,7 +1395,10 @@ export function LiveLeadSheet({
   const fills = useFills();
   const short = useShort() && !fills;
   const shape = pageShape(wide, false, true, short);
-  const bar = beat >= 0 ? Math.min(t.bars, Math.floor(beat / meter) + 1) : 1;
+  // (between two takes: the page of the first note against the rules, else the page the take ended on)
+  const bad = held ? t.colour.indexOf('out') : -1;
+  const lastBar = Math.max(1, ...t.piece.notes.map((n) => n.bar + 1));
+  const bar = beat >= 0 ? Math.min(t.bars, Math.floor(beat / meter) + 1) : !held ? 1 : bad >= 0 ? t.piece.notes[bad].bar + 1 : Math.min(t.bars, lastBar);
   const from = Math.floor((bar - 1) / shape.per) * shape.per;
   return (
     <div className="tx-live" data-tx-live={bar}>
@@ -1413,6 +1421,12 @@ export function LiveLeadSheet({
       </section>
     </div>
   );
+}
+
+/** The two colours of a take held between two takes, in words (one line). */
+export function HeldLegend({ src, lang }: { src: TxSource; lang: Lang }) {
+  const t = useMemo(() => transcriptOf(src.g, [], { meter: src.meter, fifths: src.fifths, mode: 'live' }), [src]);
+  return <TxLegend t={t} mode="live" lang={lang} inline />;
 }
 
 export { selectionBeats };
