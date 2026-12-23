@@ -303,13 +303,12 @@ export function gradeChartComp(p: Piece, from: number, to: number, rhythm: Rhyth
   }
   const acc = decisionShare(ok, hits.length, g.extras);
   const key = coloursPlayed(hits.filter((h) => h.change), attacks, o.win);
-  const verdict = verdictOf({ right: acc, faults: key.faults });
   // (every guide tone was there: the extension is what kept the take from clean)
   if (key.line && notesClean(acc)) {
     const bar = key.at![0] - 1;
     worst = { bar, sym: hits.find((h) => h.pbar === bar)?.sym ?? '', fault: 'colour' };
   }
-  return { hits, marks: g.marks, barMarks, changes, faults, verdict, clean: verdict === 'clean', acc, key, extras: g.extras, worst };
+  return { hits, marks: g.marks, barMarks, changes, faults, verdict: verdictOf({ right: acc, faults: key.faults }), clean: notesClean(acc) && !key.faults, acc, key, extras: g.extras, worst };
 }
 
 /**

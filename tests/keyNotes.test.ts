@@ -10,8 +10,10 @@ import { analyzeTake } from '../src/engine/drills/analyze';
 import { analyzeFree } from '../src/engine/drills/rubato';
 import type { Drill, DrillSpec, PlayedNote } from '../src/engine/drills/types';
 import { asksOf, KEY_MODULES, KEY_TABLE } from '../src/engine/verdict/keyTable';
-import { colourFault, coloursOfSym, keyFault, modeFault, modeHeard, scaleNamed, tellingInts, tellingPcs, type ModeSpan } from '../src/engine/verdict/keyNotes';
-import { errorsAllowed } from '../src/engine/verdict/bar';
+import { colourFault, coloursOfSym, keyFault, modeFault, modeHeard, scaleNamed, sungKeyFault, tellingInts, tellingPcs, type ModeSpan } from '../src/engine/verdict/keyNotes';
+import { errorsAllowed, verdictAgainstPass } from '../src/engine/verdict/bar';
+import { MODE_STEPS } from '../src/engine/modes';
+import { MODE_LEVELS, sungScales, underPass } from '../src/engine/vocal';
 import { genImprovStage } from '../src/engine/improv/stageGen';
 import { STAGES } from '../src/engine/improv/stageLadder';
 import { gradeChartComp, chartCompHits } from '../src/engine/piece/chartTake';
@@ -179,6 +181,17 @@ describe('the one reader: the same 95 %, "almost" at the most', () => {
     expect(m.why.he).toContain(`${FSI}♯9${PDI} של ${FSI}G7♯9♭13${PDI} חסר`);
     expect(analyzeTake(d, 60, play(d, 60, (i, p) => (i === nine[0] ? p + 12 : p))).key?.missed).toBe(0);
   });
+  it('the right note at the wrong moment is an error of the take, not a missed key note; a wrong key put right at once is one', () => {
+    const d = generate(spec('scales', 'scale', { scale: 'lydian', octaves: 2 }));
+    const k = keyIdx(d)[0];
+    const late = play(d, 80).map((p, i) => (i === k ? { ...p, on: p.on + 110 } : p));
+    expect(analyzeTake(d, 80, late).key?.missed).toBe(0);
+    const p0 = play(d, 80);
+    const fixed = [...p0.slice(0, k), { ...p0[k], pitch: p0[k].pitch - 1, on: p0[k].on - 40, off: p0[k].on + 40 }, { ...p0[k], on: p0[k].on + 110 }, ...p0.slice(k + 1)];
+    const m = analyzeTake(d, 80, fixed);
+    expect(m.perNote[k].err).toBe('corrected');
+    expect([m.key?.missed, m.key?.line?.en]).toEqual([1, 'F♯ of C Lydian only after a wrong key, bar 1']);
+  });
   it('key notes never raise a verdict and alone never give "not" (200 random takes)', () => {
     let s = 7;
     const rnd = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
@@ -269,6 +282,28 @@ describe('free comping: a written extension that never sounds is a missed key no
     expect([bare.verdict, bare.clean, bare.acc]).toEqual(['almost', false, 1]);
     const full = gradeChartComp(p, 0, 3, 'charleston', hits.map((h) => ({ beat: h.beat, pcs: [...h.guide, ...(h.sym.startsWith('G7') ? [8] : [])] })), o);
     expect([full.verdict, full.clean]).toEqual(['clean', true]);
+  });
+});
+
+describe('the voice: a sung scale names its mode', () => {
+  const lyd = MODE_LEVELS.flatMap((l) => l.items).find((x) => x.scale?.up === 'lydian' && x.scale.down === 'lydian')!;
+  const targets = [...MODE_STEPS.lydian, ...MODE_STEPS.lydian.slice(0, -1).reverse()].map((x) => 65 + x);
+  it('the ♯4 missed on the way up and down keeps the take under its level’s pass; every note right leaves the score alone', () => {
+    const missed = targets.map((t) => (t - 65) % 12 !== 6);
+    const f = sungKeyFault(sungScales(lyd, targets), targets, missed);
+    expect([f.of, f.missed, f.faults, f.line!.en]).toEqual([2, 2, 1, 'B of F Lydian missed, note 4 (2 of 2)']);
+    expect(sungKeyFault(sungScales(lyd, targets), targets, targets.map(() => true)).faults).toBe(0);
+    const g = { unclear: false, score: 0.86, metrics: [], weakest: null };
+    expect(underPass({ ...g, key: f }, 0.6).score).toBe(0.59);
+    expect(underPass(g, 0.6).score).toBe(0.86);
+    expect(verdictAgainstPass(0.59, 0.6)).toBe('almost');
+  });
+  it('up in one mode and down in another: each half by its own; a major scale has none', () => {
+    const up = [...MODE_STEPS.mixolydian, ...MODE_STEPS.altered.slice(0, -1).reverse()].map((x) => 55 + x);
+    const s = sungScales({ scale: { tonic: 'G', up: 'mixolydian', down: 'altered', hear: 'tonic' } }, up);
+    expect(s.map((x) => [x.from, x.to, x.mode])).toEqual([[0, 8, 'mixolydian'], [8, 15, 'altered']]);
+    expect(sungKeyFault(s, up, up.map(() => true)).of).toBe(1 + 4);
+    expect(sungKeyFault(sungScales({ scale: { tonic: 'C', up: 'ionian', hear: 'figure' } }, MODE_STEPS.ionian), MODE_STEPS.ionian, MODE_STEPS.ionian.map(() => false)).of).toBe(0);
   });
 });
 

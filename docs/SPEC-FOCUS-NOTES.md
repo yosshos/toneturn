@@ -8,7 +8,7 @@ Owner decisions of 2026-12-23. Survey: docs/research/FOCUS-NOTES-SURVEY-2026-12-
 - **Clean** = the whole take at 95 % and its key notes at the same 95 %. Up to 19 key notes: all of them right. From 20: one may be missed; from 40: two.
 - **A missed key note alone gives "almost", never "not".** It reaches the verdict only as a fault of `verdictOf`. It never raises a verdict. Stored passes, item ids and the 95 % bar do not change.
 - **A key note is what separates what was asked from its plain version.** An exercise type declares what it asks, as data (`verdict/keyTable.ts`). Shared detectors find the notes, in every key and on every instrument. One reader counts them, one builder names them (`verdict/keyNotes.ts`). No exercise has code of its own.
-- A key note counts as missed when it was left out, when another key was played, or when it came at the wrong moment. Another octave is right wherever the exercise accepts it. Enharmonics are the same sound.
+- A key note counts as missed when it was left out, when another key was played, or when it came only after a wrong key. The right note at the wrong moment is an error of the take, counted in its 95 % and its time, not a missed note. Another octave is right wherever the exercise accepts it. Enharmonics are the same sound.
 
 ## 2. What can be asked
 

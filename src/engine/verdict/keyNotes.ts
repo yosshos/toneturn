@@ -150,7 +150,11 @@ export function colourSpans(d: Pick<Drill, 'chart' | 'chords' | 'meter' | 'beats
   });
   const ord = [...title.matchAll(/(?<![\p{L}\d])(9|11|13)th(?!\p{L})/gu)].map((x) => x[1]);
   if (!said.length && !ord.length) return out;
-  if (!d.chords?.length) return said.slice(0, 1).map((x) => ({ from: -Infinity, to: Infinity, root: x.root ?? mod12(d.spec.key), ints: x.ints, name: `${noteOf(x.root ?? d.spec.key)}${x.q}` }));
+  if (!d.chords?.length) {
+    // one chord throughout: its symbol, or the tensions the title lists over it ("(♭13, R, ♯9) over C7")
+    const root = said.find((x) => x.root !== null)?.root ?? mod12(d.spec.key);
+    return said.length ? [{ from: -Infinity, to: Infinity, root, ints: [...new Set(said.flatMap((x) => x.ints))], name: `${noteOf(root)}${said.length === 1 ? said[0].q : '7'}` }] : out;
+  }
   for (const c of d.chords) {
     const v = vchord(c.root, c.iv);
     const root = mod12(c.root);
@@ -165,7 +169,9 @@ const FLATS = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B�
 const noteOf = (pc: number): string => FLATS[mod12(pc)];
 
 const NAMES: Partial<Record<ScaleKey, T2>> = {
-  'dom-dim': { en: 'dominant 7th-diminished', he: 'דומיננט שביעית־מוקטן' }, 'dom5-dim': { en: '7♭5-diminished', he: '7♭5 מוקטן' }, 'bebop-dorian': { en: 'bebop dorian', he: 'ביבופ דורי' },
+  'dom-dim': { en: 'dominant 7th-diminished', he: 'דומיננט שביעית־מוקטן' }, 'dom5-dim': { en: '7♭5-diminished', he: 'שביעית♭5־מוקטן' },
+  'sixth-dim': { en: '6th-diminished', he: 'שישית־מוקטן' }, 'minor-sixth-dim': { en: 'minor 6th-diminished', he: 'מינור שישית־מוקטן' },
+  'bebop-dorian': { en: 'bebop dorian', he: 'ביבופ דורי' },
 };
 /** A mode's own name, without its alias in brackets ("Lydian"). */
 export const scaleNameOf = (m: ScaleKey): T2 => {
@@ -314,25 +320,28 @@ export function keyFault(per: readonly Pick<NoteResult, 'exp' | 'played' | 'ok' 
     const r = per[i];
     if (r.exp.keyNote!.k === 'grace') return !!o.graces?.includes(i);
     if (r.exp.keyNote!.k === 'pair') return !!o.pairs?.includes(r.exp.chordId ?? NaN);
-    // (another octave is right wherever the exercise takes it as right; a tone the voicing may leave out is still missed here)
-    return r.err === 'time' || r.err === 'corrected' || !r.played || mod12(r.played.pitch) !== mod12(r.exp.pitch);
+    // (another octave is right wherever the exercise takes it as right; a tone the voicing may leave out is still missed here; the
+    // right note at the wrong moment is an error of the take and of its time, not a missed note)
+    return r.err === 'corrected' || !r.played || mod12(r.played.pitch) !== mod12(r.exp.pitch);
   });
   const faults = keyBar(mine.length, lost.length);
-  return { of: mine.length, missed: lost.length, faults, ...(faults ? { line: keyLine(per[lost[0]].exp, lost.length, mine.length, o), at: lost } : {}) };
+  return { of: mine.length, missed: lost.length, faults, ...(faults ? { line: keyLine(per[lost[0]].exp, lost.length, mine.length, o, per[lost[0]].err === 'corrected'), at: lost } : {}) };
 }
 /** THE words: the first key note missed, whose it is and where ("B♭ of F major missed, bar 3"; more than one: "2 of 7"). */
-export function keyLine(n: Pick<ExpNote, 'pitch' | 'beat' | 'keyNote' | 'spell'>, missed: number, of: number, o: KeySay): T2 {
+export function keyLine(n: Pick<ExpNote, 'pitch' | 'beat' | 'keyNote' | 'spell'>, missed: number, of: number, o: KeySay, corrected = false): T2 {
   const t = n.keyNote!;
   // (as the staff writes it: a mode's notes one letter a degree)
   const w = n.spell ?? o.name(n.pitch);
   const at = o.where(n.beat);
   const more = missed > 1 ? { en: ` (${missed} of ${of})`, he: ` (${iso(`${missed}`)} מתוך ${iso(`${of}`)})` } : { en: '', he: '' };
   const put = (en: string, he: string): T2 => ({ en: `${en}, ${at.en}${more.en}`, he: `${he}, ${at.he}${more.he}` });
+  const whose = t.of && t.k !== 'borrowed' ? { en: ` of ${t.of.en}`, he: ` של ${t.of.he}` } : { en: '', he: '' };
+  if (corrected) return put(`${t.deg ?? w}${whose.en} only after a wrong key`, `${iso(t.deg ?? w)}${whose.he} רק אחרי צליל שגוי`);
   if (t.k === 'grace') return put(`The grace note before ${w} was left out`, `צליל החן לפני ${iso(w)} חסר`);
   if (t.k === 'pair') return put('The wrong triad on top', 'המשולש הלא נכון למעלה');
-  if (t.k === 'colour') return put(`${t.deg} of ${t.of!.en} missing`, `${iso(t.deg!)} של ${t.of!.he} חסר`);
-  if (t.k === 'borrowed') return put(`${w} missed: ${t.of!.en}`, `${iso(w)} חסר: ${t.of!.he}`);
-  return t.of ? put(`${w} of ${t.of.en} missed`, `${iso(w)} של ${t.of.he} חסר`) : put(`${w} missed`, `${iso(w)} חסר`);
+  if (t.k === 'colour') return put(`${t.deg}${whose.en} missing`, `${iso(t.deg!)}${whose.he} חסר`);
+  if (t.k === 'borrowed') return put(`${t.of!.en[0].toUpperCase()}${t.of!.en.slice(1)} (${w}) missed`, `חסר: ${t.of!.he} (${iso(w)})`); // (the voice is the lesson: it leads)
+  return put(`${w}${whose.en} missed`, `${iso(w)}${whose.he} חסר`);
 }
 
 /** Free comping, where nobody wrote the notes: each chord that names colours, and what sounded over it (null: the chord was
@@ -417,7 +426,7 @@ export function modeFault(notes: readonly LineNote[], spans: readonly ModeSpan[]
   const bars = (x: ModeSpan) => Array.from({ length: Math.max(1, Math.ceil((x.at + x.beats - EPS) / meter) - Math.floor(x.at / meter + EPS)) }, (_, k) => Math.floor(x.at / meter + EPS) + k + 1);
   const at = [...new Set(mine.flatMap(bars))].sort((a, b) => a - b);
   const m = scaleNameOf(f.mode);
-  const t = tellingInts(f.mode).slice(0, 2).map((x) => ({ deg: MODE_DEG[x] ?? '', n: degreeName(/^[A-G][♭♯]?/u.exec(f.sym ?? '')?.[0] ?? noteOf(f.root), x) }));
+  const t = tellingInts(f.mode).slice(0, 2).map((x) => ({ deg: modeDeg(f.mode, x), n: degreeName(/^[A-G][♭♯]?/u.exec(f.sym ?? '')?.[0] ?? noteOf(f.root), x, modeDeg(f.mode, x)) }));
   const or = (xs: string[], w: string) => xs.join(` ${w} `);
   const b = barList(at);
   const cap = m.en[0].toUpperCase() + m.en.slice(1);
@@ -448,11 +457,14 @@ export function pooledModes(xs: readonly KeyFault[]): KeyFault {
   return { of, missed, faults, ...(faults && line ? { line } : {}) };
 }
 /** A mode's telling degree as the learner says it (Lydian's ♯4, Dorian's natural 6). */
+/** A mode whose 5th is lowered (Locrian, altered, blues: ♭5), against one whose 4th is raised (Lydian: ♯4). */
+const FLAT5 = /^(locrian|altered|ultralocrian|blues)/;
+const modeDeg = (m: ScaleKey, x: number): string => (x === 6 && FLAT5.test(m) ? '♭5' : (MODE_DEG[x] ?? ''));
 const MODE_DEG: Record<number, string> = { 1: '♭2', 2: '2', 3: '♯9', 5: '4', 6: '♯4', 8: '♭6', 9: '6', 10: '♭7', 11: '7' };
 /** A telling note by name, on its own letter (the ♯4 of F: B, of E♭: A). */
-function degreeName(root: string, x: number): string {
+function degreeName(root: string, x: number, deg: string): string {
   const L = 'CDEFGAB';
-  const step = Number(MODE_DEG[x]?.replace(/\D/g, '')) - 1;
+  const step = Number(deg.replace(/\D/g, '')) - 1;
   const letter = L[(L.indexOf(root[0]) + step) % 7];
   const pc = mod12(pcOf(root) + x);
   const acc = ((pc - PC[letter] + 18) % 12) - 6;
@@ -481,7 +493,7 @@ export function sungKeyFault(scales: readonly { from: number; to: number; root: 
     const int = s ? tellingInts(s.mode).find((x) => mod12(s.root + x) === mod12(pitch)) : undefined;
     const tonic = s ? (s.tonic && pcOf(s.tonic) === s.root ? s.tonic : noteOf(s.root)) : '';
     return {
-      exp: { pitch, beat: i, dur: 1, hand: 'R' as const, ...(s && int !== undefined ? { spell: degreeName(tonic, int), keyNote: { k: 'scale' as const, of: scaleOf(tonic, s.mode) } } : {}) },
+      exp: { pitch, beat: i, dur: 1, hand: 'R' as const, ...(s && int !== undefined ? { spell: degreeName(tonic, int, modeDeg(s.mode, int)), keyNote: { k: 'scale' as const, of: scaleOf(tonic, s.mode) } } : {}) },
       played: ok[i] ? { pitch, on: 0, off: null, vel: 64 } : null,
       ok: ok[i],
     };

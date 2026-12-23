@@ -47,7 +47,7 @@ function studioCheck(n: number, key: number, notes: { beat: number; midi: number
   const inTake = notes.filter((x) => x.beat >= -0.25 && x.beat <= total);
   const g = sheet ? gradeRotation(sheet, inTake, stats, AT) : null;
   const score = g?.score ?? 0;
-  const block: BlockTakeIn = { mode: 'check', course: 'keys', level: n, key, notes: inTake.map((x) => ({ beat: x.beat, midi: x.midi, dur: x.dur })), bpm, bars: p.bars, score, midi: true, ...(rid ? { rid } : {}) };
+  const block: BlockTakeIn = { mode: 'check', course: 'keys', level: n, key, notes: inTake.map((x) => ({ beat: x.beat, midi: x.midi, dur: x.dur })), bpm, bars: p.bars, score, midi: true, ...(rid ? { rid } : {}), ...(g ? { modes: g.key } : {}) };
   return { ...improvTake('rotation', { score, notes: inTake.length, tier: blockTierOf(n) ?? 1, bpm, stats: g?.stats, at: AT }), block };
 }
 
