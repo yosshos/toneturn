@@ -6,8 +6,8 @@
 import type { Drill, ItemState } from '../drills/types';
 import { notesPerBeat } from '../drills/analyze';
 import { drillInst, type TierInst } from '../drills/tierBounds';
-import { achieved, reachedBpm, type Achieved } from '../drills/achievement';
-import { decayOf, reachedOf, workHistory } from '../drills/reached';
+import { achieved, slipped, type Achieved } from '../drills/achievement';
+import { cleanAt, decayOf, reachedOf, workHistory } from '../drills/reached';
 import { isDrumDrill, isGuitarDrill } from '../drills/events';
 import { benchNps, FRESH_NPS, kindOrOwn, relatedCleanNps } from '../drills/stages';
 import { BOUNDARY_DEFAULTS } from '../registry/owner';
@@ -146,9 +146,9 @@ export function freshStartBpm(items: Record<string, ItemState>, d: Drill, writte
 }
 
 /** The evidence a start (and the warm-up under it) reads in this key (♩): the tempo reached on the item, else on the same
- *  exercise. A form of it met in this session (`now` = its start) reads the best of its siblings, not the newest one, which had
- *  itself opened a notch under the one before it: 5.1, 4.6, 4.2, 3.8 notes a second down a list of clean minor scales. */
-export const hereBpm = (a: Achieved, now?: number): number => (!a.ownLast && now !== undefined && a.keyAt && Date.parse(a.keyAt) >= now ? a.keyTop : reachedBpm(a));
+ *  exercise: the best of its forms, never the newest one, which had itself opened a notch under the one before it (5.1, 4.6,
+ *  4.2, 3.8 notes a second down a list of clean minor scales; the same in a list run, which has no session start). */
+export const hereBpm = (a: Achieved): number => a.ownLast || a.keyTop;
 
 /** The item's own evidence is only a slow, unmissed take under its written start: a lower bound, not where the learner is. */
 const underStart = (s: ItemState | undefined, d: Drill, reached: number): boolean => reached < d.startBpm - 0.5 && !s?.failsAt && !(s && s.fails > 0) && !(s && s.goalBpm > 0 && s.goalBpm < d.startBpm - 0.5);
@@ -158,7 +158,8 @@ const underStart = (s: ItemState | undefined, d: Drill, reached: number): boolea
 /**
  * THE start tempo (♩, the drill's own note value) every drill module opens an exercise at, in the engine's order:
  *  1. evidence: a notch under the tempo reached on the item or the same exercise in this key (RETURN_SHARE); else under
- *     the same exercise in another key (CARRY_KEYS, never above the target); a goal lowered by misses stays;
+ *     the best of the same exercise in other keys (CARRY_KEYS, never above the target; owner 2026-12-23: never under the
+ *     written start unless misses took that key, or this item, lower); a goal lowered by misses stays;
  *  2. a fresh item: the level formula when the learner's level is known, else the item's catalogue start;
  *  3. never under the comfortable floor of its density (a goal lowered by misses excepted).
  * Owner 2026-12-22 (opened at 1.5 notes a second, clean, and opened there again): similar items (lineWork, similarStartBpm) raise a
@@ -168,23 +169,30 @@ const underStart = (s: ItemState | undefined, d: Drill, reached: number): boolea
  */
 export function startBpm(items: Record<string, ItemState>, d: Drill, target = Infinity, now?: number, learner?: StartLearner): number {
   const a = achieved(items, d, now);
-  const here = hereBpm(a, now);
+  const here = hereBpm(a);
   const s = items[d.itemId];
   if (here > 0) {
     const work = workHistory(s);
     const last = work[work.length - 1];
-    const cleanLast = !!last && last.at === s!.last && !s!.failsAt && !(s!.fails > 0) && decayOf(((now ?? Date.now()) - Date.parse(last.at)) / 86_400_000) === 1;
+    // (the warm-up just played on the item moves its `last`: the working take before it still tells how it was left)
+    const cleanLast = !!last && (last.at === s!.last || s!.warmAt === s!.last) && !s!.failsAt && !(s!.fails > 0) && decayOf(((now ?? Date.now()) - Date.parse(last.at)) / 86_400_000) === 1;
     const inSession = cleanLast && now !== undefined && Date.parse(last.at) >= now;
     const back = Math.max(MIN_BPM, Math.round(notchUnder(here)), inSession ? Math.min(here, last.bpm) : 0);
     // (reached here at the written start or over it, no miss since: never opened under the written start)
     if (!underStart(s, d, here)) return s?.failsAt || (s && s.fails > 0) ? back : Math.max(back, Math.min(here, Math.round(d.startBpm), target));
     const npb = Math.max(0.25, notesPerBeat(d));
     const up = cleanLast ? Math.min(d.startBpm, Math.round((typicalUpNps((here * npb) / 60) * 60) / npb)) : 0;
-    return Math.max(back, up, similarStartBpm(items, d, target, now));
+    // (known only by clean takes slower than its written start, never missed there: it opens no lower than for a learner of the
+    // same level who never played it; the item's own slow takes with no level known: one step up a session as before)
+    const known = (hasLevel(learner) || !(a.ownLast > 0)) && decayOf(((now ?? Date.now()) - Date.parse(cleanAt(s) || a.keyAt)) / 86_400_000) === 1;
+    return Math.max(back, up, known && !(a.ownLast > 0 ? slipped(s, d.startBpm) : a.keySlip) ? freshStartBpm(items, d, Math.round(d.startBpm), target, now, learner) : similarStartBpm(items, d, target, now));
   }
-  if (a.otherLast > 0) {
-    const carried = Math.max(MIN_BPM, Math.round(carryKeys(a.otherLast, target)));
-    return a.otherLast < d.startBpm - 0.5 && !s?.failsAt && !(s && s.fails > 0) ? Math.max(carried, similarStartBpm(items, d, target, now)) : carried;
+  if (a.otherTop > 0) {
+    // (from the best of the other keys, once: never a carry of a carry; after clean takes never under the written start)
+    const carried = Math.max(MIN_BPM, Math.round(carryKeys(a.otherTop, target)));
+    const missed = slipped(s, d.startBpm) || !!(s && s.goalBpm > 0 && s.goalBpm < d.startBpm - 0.5);
+    if (missed || a.otherSlip) return carried;
+    return Math.max(carried, Math.round(Math.min(d.startBpm, target)), similarStartBpm(items, d, target, now));
   }
   const own = Math.max(MIN_BPM, Math.round(s && s.goalBpm > 0 ? s.goalBpm : d.startBpm));
   // a goal lowered by misses stays (the one step rule moved it)

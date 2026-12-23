@@ -66,7 +66,7 @@ function least(w: Who, d: Drill, target: number): number {
   // (known here: a notch under what the time away left of it at the least; else the written start, and half of similar work)
   if (own > 0) return Math.min(0.9 * own, written);
   // (the same exercise known in another key only: a share of that, start.ts CARRY_KEYS)
-  const other = achieved(w.items, d, w.now).otherLast;
+  const other = achieved(w.items, d, w.now).otherTop;
   if (other > 0) return Math.min(CARRY_KEYS * other, written);
   const like = typeof FT.lineNps === 'function' ? FT.lineNps(w.items, d, w.now) : 0;
   return Math.max(written, Math.min(0.8 * target, (((0.5 * like) / c.score) * 60) / Math.max(0.25, notesPerBeat(d))));

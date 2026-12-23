@@ -107,7 +107,9 @@ export function returnBpm(at: number, _npb = 1, step?: number): number {
 export function slotReturnBpm(x: SpiralSlot): number | undefined {
   if (x.at === undefined) return undefined;
   if (x.next !== undefined && !x.missed) return Math.max(Math.round(x.at), x.next);
-  const back = returnBpm(x.at, x.npb ?? 1, x.step);
+  // (16ths under ♩60 are played and shown in 8ths, stages.ts playOf: the mark under is the shown tempo's — ♩118 → ♩116, never ♩114)
+  const k = (x.npb ?? 1) >= 3.99 && x.at < 60 ? 2 : 1;
+  const back = Math.round(returnBpm(x.at * k, x.npb ?? 1, x.step === undefined ? undefined : x.step * k) / k);
   const t = x.tgt?.[x.spec ?? 0];
   if (!t || t.n < 2 || x.missed) return back;
   // (left past the target but under that raised tempo: back where it left off, no ♩ lower — "one ♩ under" each visit made a

@@ -733,6 +733,7 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
     s.fails = 0;
     // (a clean take answers the misses: failsAt then marks only a miss with no clean take since — achievement.ts missCap)
     delete s.failsAt;
+    if (s.missedAt !== undefined && B > s.missedAt + 0.5) delete s.missedAt;
     if (atGoal) {
       s.streak += 1;
       const need = CLEAN_IN_A_ROW;
@@ -757,6 +758,7 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
     s.streak = 0;
     s.fails += grade.grade === 'one' ? 1 : FAILS_TO_LOWER;
     s.failsAt = { day: today0, bpm };
+    s.missedAt = Math.min(s.missedAt ?? Infinity, B);
     if (s.fails >= FAILS_TO_LOWER) {
       // §9.2b: the grade (of the take as played) applied to the goal — one / two of the one rule's drops, a reset back to
       // today's clean tempo (else the start), a "two" floored there (tempoRule dropNps); the ladder keeps its whole-♩ grid

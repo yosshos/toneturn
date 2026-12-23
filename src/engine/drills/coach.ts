@@ -1318,14 +1318,14 @@ function coachTakeCore(fam0: FamilyDef, c: CoachState, items: Record<string, Ite
   // (an item left well under its written start, which the start engine now opens higher (a clean slow take, or similar work far above
   // it): measuring it at that slow tempo says nothing — ♩30 a third time for the owner's triads, 2026-12-22)
   const end0 = measureDue(st0, sessionStartOf(c)) ? measureBpm(st0, sessionStartOf(c), itemTargetBpm(drill)) : 0;
-  const slowEnd = c.at === undefined && end0 > 0 && end0 < SLOW_END * drill.startBpm && work > end0 + 0.5;
+  const slowEnd = end0 > 0 && end0 < SLOW_END * drill.startBpm && work > end0 + 0.5;
   const after = !slowEnd && measureDue(st0, sessionStartOf(c)) && !c.coldDone?.includes(drill.itemId) ? measureBpm(st0, sessionStartOf(c), itemTargetBpm(drill)) || work : work;
   // (owner 2026-12-22: an item at its target that owes checks opens on the check itself: returns.ts checkFirst)
   const check1 = stage === null && c.at === undefined && !c.probe && !c.coldDone?.includes(drill.itemId) && !c.warmDone?.includes(drill.itemId) && checkFirst(items, drill.itemId, itemTargetBpm(drill), sessionStartOf(c), c.takes);
   // (an item never played whose evidence is another form of it: that form's last take says whether the hands are cold — no
   // warm-up in the middle of a session that has just played its sibling)
   const hereA = stage === null && c.at === undefined ? achieved(items, drill, sessionStartOf(c)) : null;
-  const plan = stage === null && c.at === undefined && !c.probe && !check1 && !c.warmDone?.includes(drill.itemId) ? warmPlan({ st: st0, ...(st0?.last ? {} : { last: hereA!.keyAt }), ref: Math.max(hereBpm(hereA!, sessionStartOf(c)), slowEnd ? work : 0), next: after, now: sessionStartOf(c) }) : null;
+  const plan = stage === null && c.at === undefined && !c.probe && !check1 && !c.warmDone?.includes(drill.itemId) ? warmPlan({ st: st0, ...(st0?.last ? {} : { last: hereA!.keyAt }), ref: Math.max(hereBpm(hereA!), slowEnd ? work : 0), next: after, now: sessionStartOf(c) }) : null;
   const first = warmOn(plan);
   // the item's warm take missed — once more, a notch lower (warmNext; then on, whatever it does)
   if (c.warmRedo !== undefined && stage === null && !c.probe) return { drill, level, stage, bpm: c.warmRedo, demo: false, kind: 'main', spec: c.spec, warm: true, declared: true };

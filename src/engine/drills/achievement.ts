@@ -75,16 +75,46 @@ export interface Achieved {
   /** The same kind and hands in this key, other items (octaves, motion, form): the newest clean and the best. */
   keyLast: number;
   keyBest: number;
-  /** …the highest tempo reached among them, and when the newest was played clean ('' = never). */
+  /** …what they say together (relatedSays), and when the newest was played clean ('' = never). */
   keyTop: number;
+  keySlip: boolean;
   keyAt: string;
-  /** The same kind and hands in other keys: the newest clean (any key) and the best. */
-  otherLast: number;
+  /** The same kind and hands in other keys: what they say together (relatedSays), whether a miss at the written start or
+   *  under it is still open in one of them, and the best. */
+  otherTop: number;
+  otherSlip: boolean;
   otherBest: number;
   /** Stage codes passed on the item or on its kind in this key (the key session's stages). */
   stages: string[];
   /** Any take on the item or its kind in this key. */
   played: boolean;
+}
+
+/** Have misses taken the learner under `start` (♩, the item's written start, in the record's own note value) on this item: a counted
+ *  miss with no clean take since, or one at that start or under it with no clean take there since. Its clean tempo is then where
+ *  they are; without a miss a clean tempo under the start is only a lower bound. */
+export const slipped = (s: ItemState | undefined, start: number): boolean => !!s && (!!s.failsAt || s.fails > 0 || (s.missedAt !== undefined && s.missedAt <= start + 0.5));
+
+interface Related {
+  s: ItemState;
+  /** Its tempo reached, in the reading drill's ♩, and that drill's written start in this record's. */
+  bpm: number;
+  start: number;
+}
+/**
+ * What the related items (other keys, other forms) say about an item, ♩: the best of their reached tempos, each no higher than a
+ * tempo missed there since. Never the newest one's: it had itself opened on a carry, and a carry of a carry fell from key to key
+ * (60 51 46 39 35, clean every time; played run 2026-12-23). Only a learner with a miss still open in one of them is read where they
+ * are now: the item played clean last, and the last one that was missed (a clean take opened on a carry from it is a lower bound).
+ * `slip`: such a miss at the written start or under it, or one with no clean take since.
+ */
+function relatedSays(xs: Related[]): { bpm: number; slip: boolean } {
+  const known = xs.filter((x) => x.bpm > 0);
+  if (!known.length) return { bpm: 0, slip: false };
+  const open = xs.filter((x) => slipped(x.s, Infinity));
+  if (!open.length) return { bpm: Math.max(...known.map((x) => x.bpm)), slip: false };
+  const newest = (ys: Related[]) => ys.filter((x) => x.bpm > 0).reduce<Related | null>((a, b) => (a && cleanAt(b.s) < cleanAt(a.s) ? a : b), null)?.bpm ?? 0;
+  return { bpm: Math.max(newest(known), newest(open)), slip: xs.some((x) => slipped(x.s, x.start)) };
 }
 
 /** Read the shared memory for a drill (`now`: for the idle decay of the best, reached.ts). */
@@ -94,8 +124,9 @@ export function achieved(items: Record<string, ItemState>, d: Drill, now?: numbe
   const key = mod12(d.spec.key);
   const own = items[d.itemId];
   const toOwn = (id: string, bpm: number) => (bpm * perOfId(id, npb)) / npb;
-  const a: Achieved = { ownLast: lastCleanBpm(own, now), ownBest: bestCleanBpm(own), keyLast: 0, keyBest: 0, keyTop: 0, keyAt: '', otherLast: 0, otherBest: 0, stages: [...(own?.stages ?? [])], played: touched(own) };
-  let otherAt = '';
+  const a: Achieved = { ownLast: lastCleanBpm(own, now), ownBest: bestCleanBpm(own), keyLast: 0, keyBest: 0, keyTop: 0, keySlip: false, keyAt: '', otherTop: 0, otherSlip: false, otherBest: 0, stages: [...(own?.stages ?? [])], played: touched(own) };
+  const here: Related[] = [];
+  const others: Related[] = [];
   // (the record's key is the item id: a record without its own itemId field still counts)
   for (const [id, s] of Object.entries(items)) {
     if (!s || s === own || id === d.itemId || comfortOfId(id) !== kind) continue;
@@ -107,22 +138,27 @@ export function achieved(items: Record<string, ItemState>, d: Drill, now?: numbe
     const same = keyOfId(id) === key;
     const last = toOwn(id, lastCleanBpm(s, now));
     const best = toOwn(id, bestCleanBpm(s));
+    const rel: Related = { s, bpm: Math.min(last, toOwn(id, Math.min(s.missedAt ?? Infinity, s.failsAt?.bpm ?? Infinity))), start: (d.startBpm * npb) / perOfId(id, npb) };
     if (same) {
       if (touched(s)) a.played = true;
       for (const c of s.stages ?? []) if (!a.stages.includes(c)) a.stages.push(c);
       a.keyBest = Math.max(a.keyBest, best);
       // review N3: the item played CLEAN last (a later miss on another octave does not make it the newest evidence)
-      a.keyTop = Math.max(a.keyTop, last);
+      here.push(rel);
       if (last > 0 && cleanAt(s) >= a.keyAt) (a.keyLast = last), (a.keyAt = cleanAt(s));
     } else {
       a.otherBest = Math.max(a.otherBest, best);
-      if (last > 0 && cleanAt(s) >= otherAt) (a.otherLast = last), (otherAt = cleanAt(s));
+      others.push(rel);
     }
   }
   a.keyLast = Math.round(a.keyLast);
   a.keyBest = Math.round(a.keyBest);
-  a.keyTop = Math.round(a.keyTop);
-  a.otherLast = Math.round(a.otherLast);
+  const k = relatedSays(here);
+  const o = relatedSays(others);
+  a.keyTop = Math.round(k.bpm);
+  a.keySlip = k.slip;
+  a.otherTop = Math.round(o.bpm);
+  a.otherSlip = o.slip;
   a.otherBest = Math.round(a.otherBest);
   return a;
 }

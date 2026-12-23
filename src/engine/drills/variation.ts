@@ -430,7 +430,7 @@ export function variationDrill(plain: Drill, v: Variation, level: LevelDef, spec
 export function varyFirst(vd: Drill, v: Variation, straightNps: number, items: Record<string, ItemState>): number {
   const a = achieved(items, vd);
   const npb = Math.max(0.25, notesPerBeat(vd));
-  const played = reachedBpm(a) > 0 || a.otherLast > 0 || touched(items[vd.itemId]);
+  const played = reachedBpm(a) > 0 || a.otherTop > 0 || touched(items[vd.itemId]);
   const re = v.kind === 'lick' || played ? (startBpm(items, vd, itemTargetBpm(vd)) * npb) / 60 : undefined;
   return varyNps(straightNps, re);
 }
