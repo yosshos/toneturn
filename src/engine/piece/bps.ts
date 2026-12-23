@@ -258,7 +258,7 @@ export const BPS_TUNED: BpsConfig = {
   // owner 2026-12-12 (F6): the session's first whole run a warm-up, then straight back to last session's clean tempo
   warmResume: true,
   // owner 2026-12-08 / 2026-12-23: the broken bars right after the run they broke in; a stop is its own bar's
-  fixBroken: false,
+  fixBroken: true,
   stopLocal: true,
 };
 /** The longest spot (bars, its lead-in bar included). */

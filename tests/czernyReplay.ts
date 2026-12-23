@@ -6,7 +6,7 @@ import { initPlan, startDay, type CoachEvent, type PlanState, type RepResult, ty
 import { withPace } from '../src/engine/piece/balanced';
 import { flowTask, initFlow, meet, recordFlowRep, recordPre, recordPreBoth, recordSpotPre, seedRepeatTempo, type FlowState } from '../src/engine/piece/stages';
 
-export interface CzernyTake { at: string; from: number; to: number; tempo: number | null; clean: boolean; acc: number; pre?: string; stopped?: boolean; stops?: number; be?: Record<number, number>; timingOk?: boolean; chal?: boolean }
+export interface CzernyTake { at: string; from: number; to: number; tempo: number | null; clean: boolean; acc: number; pre?: string; stopped?: boolean; stops?: number; be?: Record<number, number>; /** The bars he stopped in (the stored line). */ sb?: number[]; timingOk?: boolean; chal?: boolean }
 export interface CzernyFixture { target: number; startPct: number; pace: number; free: Record<string, number>; takes: CzernyTake[] }
 export interface CzernyStep { x: CzernyTake; ask: Task; next: Task; events: CoachEvent[] }
 
@@ -35,7 +35,7 @@ export function replayCzerny(p: Piece, F: CzernyFixture, o: { until?: string; sh
       continue;
     }
     const barNotes = Object.fromEntries(Array.from({ length: x.to - x.from + 1 }, (_, i) => [x.from + i, notes(x.from + i)]));
-    const res: RepResult = { acc: x.acc, timingOk: x.timingOk ?? true, barErrors: x.be ?? {}, barNotes, verdict: x.clean ? 'clean' : 'not', errorBar: null };
+    const res: RepResult = { acc: x.acc, timingOk: x.timingOk ?? true, barErrors: x.be ?? {}, barNotes, verdict: x.clean ? 'clean' : 'not', errorBar: null, ...(x.sb ? { stopBars: x.sb } : {}) };
     const same = t.from === x.from && t.to === x.to;
     const task: Task = same ? { ...t, tempo: x.tempo! } : { ...t, from: x.from, to: x.to, tempo: x.tempo! };
     const out = recordFlowRep(plan, flow, task, res, now, undefined, 2);
