@@ -4,6 +4,7 @@
 // from a title: the rows below key on the spec's own fields (family, kind, option), on the goal's rule cards and on the
 // notes (which hands play, and whether they move together or apart). A new family adds a row here; a new course adds its
 // glyphs to design/exercise-glyphs and its rows here.
+import { handsServed } from './handsServed';
 import type { Drill, DrillSpec } from './types';
 import type { EXERCISE_GLYPHS } from '../registry/exerciseGlyphs.gen';
 import { isKitFamily, specOnNeck } from '../registry/owner';
@@ -215,6 +216,14 @@ const PARTS: ReadonlySet<TypeId> = new Set(['type-melody', 'type-reading', 'type
 
 function handsOf(d: Drill, both: boolean, type: TypeId): Pick<ExerciseSig, 'hands' | 'also'> {
   const s = d.spec;
+  // (an improvisation stage: the hands it serves, never its id's old `RL`)
+  if (d.goal.stage) {
+    const cards = (d.goal.stage.constraints ?? []).map((c) => c.card);
+    // (one line in both hands: an octave, a 6th or a 10th apart; else two jobs)
+    const both: HandsId = cards.includes('hands-10th') ? 'motion-apart-10' : cards.includes('hands-6th') ? 'motion-apart-6' : cards.includes('hands-8ve') ? 'motion-parallel' : 'hand-roles';
+    const h = handsServed(d);
+    return { hands: h === 'RL' ? both : h === 'L' ? 'hand-l' : 'hand-r' };
+  }
   const plays = new Set(d.notes.map((n) => n.hand));
   // the player's free hand is a hand too (an improvised line over a written left hand)
   if (d.freeAbove !== undefined) plays.add('R');

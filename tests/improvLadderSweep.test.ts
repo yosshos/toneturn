@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { STAGES, ladderOf, cardsFor, stageRunsIn } from '../src/engine/improv/stageLadder';
 import { genImprovStage } from '../src/engine/improv/stageGen';
+import { soloSpec } from './helpers/stagePerfect';
 import { RULE_CARDS } from '../src/engine/ruleCards';
 import { measureStage, STAGE_LIMITS } from '../src/engine/improv/stageMeasure';
 import type { DrillSpec, PlayedNote } from '../src/engine/drills/types';
@@ -94,7 +95,7 @@ describe('B13.2: every level has a density row and an LH row', () => {
         // (SPEC-LH-COMP-AXIS §3.2: absent = the learner's comping rung; a spec without one writes the first rung)
         if (st.lh === 'none' || st.lh === 'bassline') continue;
         const i = STAGES.indexOf(st);
-        const d = genImprovStage(spec(i, 0, st.mode === 'minor', 'lh'));
+        const d = genImprovStage(soloSpec(spec(i, 0, st.mode === 'minor', 'lh')));
         expect(d.notes.some((n) => n.hand === 'L'), `${st.code} writes an LH (${st.lh ?? 'rung'})`).toBe(true);
       }
     }

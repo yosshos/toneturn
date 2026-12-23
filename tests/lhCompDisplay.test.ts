@@ -19,7 +19,7 @@ const LEARNER: LhLearner = { level: () => 4, known: () => true };
 const i = STAGES.findIndex((s) => s.code === '4a');
 const base = generate({ family: 'k-istage', kind: 'is-stage', hands: 'RL', option: i, key: 0, tempo: 112 } as DrillSpec);
 /** A learner at level 4: the frontier take (the 3rd on top, half notes). */
-const d: Drill = lhCompTake(base, LEARNER, { kind: 'take' });
+const d: Drill = lhCompTake(base, LEARNER, { kind: 'take', solo: true });
 const BPM = 112;
 const ms = 60000 / BPM;
 /** The written left hand played as asked (`bend`: its first chord's lowest note a half step up), a right hand over it. */
@@ -85,7 +85,7 @@ describe('the result’s one left-hand row', () => {
     expect(result(take(), { wrote: false, countFrom: undefined })!.credit).toBeNull();
   });
   it('the microphone: not measured', () => {
-    const mic = lhCompTake(base, LEARNER, { kind: 'take', mic: true });
+    const mic = lhCompTake(base, LEARNER, { kind: 'take', solo: true, mic: true });
     expect(lhTakeResult(mic, analyzeTake(mic, BPM, take(), undefined, { mic: true }), { wrote: false, log: [], others: [] })).toEqual({ credit: { state: 'mic' } });
   });
 });
@@ -103,7 +103,7 @@ describe('the Drills row and its steps', () => {
   it('the row: level, sessions, bar', () => {
     const s = row('en');
     expect(s).toContain('data-lh-comp-row="V5"');
-    expect(s).toContain('Left hand in improvisation');
+    expect(s).toContain('Left hand under an improvised line');
     expect(s).toContain('L5');
     expect(s).toContain('of <bdi dir="ltr">2</bdi> sessions');
     expect(s).toContain('width:50%');

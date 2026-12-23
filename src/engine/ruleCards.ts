@@ -70,6 +70,8 @@ export interface CardOpt {
   /** §10.2: the line's raw beat positions (not swing-straightened; the stored delay added back) for the time-feel cards.
    *  Absent: the notes' own beats. */
   raw?: number[];
+  /** Each of `notes`' beats as played, before a swing item's off-beats were straightened (double-bar: straight 16ths). */
+  played?: number[];
   /** SPEC-IMPROV-FOLD §14 (owner 2026-12-20): the scale shown over each chord (the lead sheet's rotating scale, pitch
    *  classes) — the both-hands cards count a sixth or a tenth inside it. Absent: the chord's default scale. */
   scales?: { at: number; beats: number; pcs: number[] }[];
@@ -1075,9 +1077,12 @@ const CARDS: CardDef[] = [
     check: (ctx) => {
       const ns = line(ctx);
       const byBar = new Map<number, number>();
+      // (16ths are played straight in a swing feel too: a note on the grid as it was played counts, not only with the swung
+      // eighths straightened, which moves a straight 16th off it)
+      const onGrid = (b: number | undefined) => b !== undefined && Math.abs(b * 4 - Math.round(b * 4)) < 0.3;
+      const rawOf = new Map(ctx.notes.map((n, i) => [n, ctx.opt?.played?.[i]] as const));
       for (const n of ns) {
-        const q = n.beat * 4;
-        if (Math.abs(q - Math.round(q)) < 0.3) byBar.set(barOf(ctx, n.beat), (byBar.get(barOf(ctx, n.beat)) ?? 0) + 1);
+        if (onGrid(n.beat) || onGrid(rawOf.get(n))) byBar.set(barOf(ctx, n.beat), (byBar.get(barOf(ctx, n.beat)) ?? 0) + 1);
       }
       const hits = [...byBar.entries()].filter(([, k]) => k >= 10).map(([b]) => b * ctx.meter);
       return perWindow(ctx, ns, hits);

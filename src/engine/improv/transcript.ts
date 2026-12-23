@@ -381,7 +381,7 @@ export function scaleLabel(mode: string, root: number, fifths: number, lang: 'en
  * colours), 'open' (chord tones green, the rest ink), 'live' (ink; `colours` = the switch: the graded colours while
  * playing). Bars past the form are dropped, as are notes before its first beat (the count-in).
  */
-export function transcriptOf(g: StageGoal, notes: readonly CapturedNote[], o: { meter: number; fifths: number; mode: TranscriptMode; colours?: boolean; title?: string; /** The take's tempo (a grace is under 70 ms). */ bpm?: number; /** During the take (no feel marks yet: they would come and go). */ live?: boolean }): Transcript {
+export function transcriptOf(g: StageGoal, notes: readonly CapturedNote[], o: { meter: number; fifths: number; mode: TranscriptMode; colours?: boolean; title?: string; /** The left hand is the learner's own comping, left out of the line (TakeMetrics.compOut). */ comp?: boolean; /** The take's tempo (a grace is under 70 ms). */ bpm?: number; /** During the take (no feel marks yet: they would come and go). */ live?: boolean }): Transcript {
   const meter = o.meter || 4;
   const total = g.chorusBeats * Math.max(1, g.choruses);
   const bars = Math.max(1, Math.ceil(total / meter - EPS));
@@ -429,9 +429,10 @@ export function transcriptOf(g: StageGoal, notes: readonly CapturedNote[], o: { 
     if (last && Math.abs(pnotes[last[0]].start - pnotes[i].start) < EPS) last.push(i);
     else groups.push([i]);
   }
-  const lh: Transcript['lh'] = !lhIdx.length ? 'none' : groups.filter((x) => x.length >= 2).length * 2 >= groups.length ? 'voicings' : 'line';
+  // (his own comping under an improvisation is shown and never read: no voicing marks, plain ink)
+  const lh: Transcript['lh'] = !lhIdx.length ? 'none' : o.comp ? 'line' : groups.filter((x) => x.length >= 2).length * 2 >= groups.length ? 'voicings' : 'line';
   const graded = o.mode === 'graded' || (o.mode === 'live' && !!o.colours);
-  const colour: NoteColour[] = src.map((n) => (o.mode === 'open' ? (n.ct ? 'in' : 'ink') : graded ? n.rule : 'ink'));
+  const colour: NoteColour[] = src.map((n) => (o.comp && n.hand === 'L' ? 'ink' : o.mode === 'open' ? (n.ct ? 'in' : 'ink') : graded ? n.rule : 'ink'));
   const voicings: Voicing[] =
     lh === 'voicings'
       ? groups.map((grp) => {

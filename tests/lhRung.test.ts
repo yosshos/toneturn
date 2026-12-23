@@ -26,7 +26,7 @@ const learner = (lv: Partial<Record<string, number>>, known: 'all' | 'none' | re
   level: (sub) => lv[sub] ?? null,
   known: (id) => (known === 'all' ? true : known === 'none' ? false : known.includes(id)),
 });
-const TAKE: LhTakeCtx = { kind: 'take' };
+const TAKE: LhTakeCtx = { kind: 'take', solo: true };
 const pick = (l: LhLearner, ctx: LhTakeCtx = TAKE, stageLevel = 4) => lhRungFor({ level: stageLevel }, ctx, l, PIANO_LH);
 const specOf = (code: string, key = 0, extra: Partial<DrillSpec> = {}): DrillSpec => {
   const i = idx(code);
@@ -155,7 +155,7 @@ describe('3. the 63 stages keep their item ids; the rung is not in the id', () =
   });
   it('lhCompTake keeps the id, the title and a round’s constraints; replaces only the comping hand', () => {
     const d = genImprovStage(specOf('3d', 2));
-    const t = lhCompTake(d, learner({ lhharmony: 4, bass: 4 }), { kind: 'round' });
+    const t = lhCompTake(d, learner({ lhharmony: 4, bass: 4 }), { kind: 'round', solo: true });
     expect(t.itemId).toBe(d.itemId);
     expect(t.title).toEqual(d.title);
     expect(t.spec.lhComp).toMatchObject({ v: 'V4' });
@@ -167,7 +167,7 @@ describe('3. the 63 stages keep their item ids; the rung is not in the id', () =
     expect(f.goal.stage!.lh).toMatchObject({ v: 'V5', frontier: true });
     expect(lhBrief(f.goal.stage!.lh!, PIANO_LH).frontier?.en).toBe('new for your left hand');
     // the same rung again: the same drill (no regeneration)
-    expect(lhCompTake(t, learner({ lhharmony: 4, bass: 4 }), { kind: 'round' })).toBe(t);
+    expect(lhCompTake(t, learner({ lhharmony: 4, bass: 4 }), { kind: 'round', solo: true })).toBe(t);
     // a hand rule's take keeps the rule's left hand; a stage with none, a tune's written LH: as they were
     const rule = { ...d, goal: { ...d.goal, stage: { ...d.goal.stage!, constraints: [{ id: 'hands-8ve', card: 'hands-8ve' }] } } } as Drill;
     expect(lhCompTake(rule, learner({ lhharmony: 4 }), TAKE)).toBe(rule);

@@ -1,6 +1,6 @@
-# SPEC-IMPROV-FOLD v1.5 (2026-12-21): the improvisation studio folds into one take engine
+# SPEC-IMPROV-FOLD v1.6 (2026-12-23): the improvisation studio folds into one take engine
 
-Doc status: canonical — v1.5 (2026-12-21, SPEC-LH-COMP-AXIS v0.3 B1 + B2): §14.8 the stage's left hand is the learner's comping rung (a free line also on the walking rungs, under `W_SPLIT`), the right-hand verdict excludes the comping hand, the +60 share on a stage only on `twoHand`, the also-credit one id per rung at the rung's tier, the stages' `lh` / `lhRhythm` values replaced by the form constraints, 7f renamed "Comp and solo". v1.0 built for the piano (`keys`): the owner's §10 answers applied, Q7 changed to one ladder (§6.4), the rule picker and examples (§2.1), the rules and challenges table (Appendix A), the as-built differences (§12); the Studio stays for guitar, bass, voice and ear (2026-12-20)
+Doc status: canonical — v1.6 (owner 2026-12-22, as of 2026-12-15): §14.9 Improvisation is the right hand's line; the comping hand is Solo piano's. v1.5 (2026-12-21, SPEC-LH-COMP-AXIS v0.3 B1 + B2): §14.8 the stage's left hand is the learner's comping rung (a free line also on the walking rungs, under `W_SPLIT`), the right-hand verdict excludes the comping hand, the +60 share on a stage only on `twoHand`, the also-credit one id per rung at the rung's tier, the stages' `lh` / `lhRhythm` values replaced by the form constraints, 7f renamed "Comp and solo". v1.0 built for the piano (`keys`): the owner's §10 answers applied, Q7 changed to one ladder (§6.4), the rule picker and examples (§2.1), the rules and challenges table (Appendix A), the as-built differences (§12); the Studio stays for guitar, bass, voice and ear (2026-12-20)
 
 Docs only. Code read on `redesign-v2` (commit `2b92955e2`): `src/ui/ImprovStudio.tsx` (modes, `workout`, `check`), `src/engine/improv/{stageLadder,stageGen,stageMeasure}.ts`, `src/engine/improvEvidence.ts`, `src/ui/dailyPlan.ts` 341, 427-453, `src/ui/App.tsx` 2398, 3299, 3361-3376, 3431, 3622-3630, 4357-4363, 5442-5455, 6908-6940, `src/ui/navRegistry.ts` 56-95, 150-175, `src/engine/practice/subTree.ts` 40, 169, `src/engine/drills/variationAxes.ts` 36-70, 157, `src/engine/ruleCards.ts` 549-640, `src/engine/tuneRoleTakes.ts` 221-224, docs `REVIEW-IMPROV-LADDER-2026-12-13.md`, `AUDIT-IMPROV-FINAL-2026-12-13.md`, SPEC-LICKS-IN-IMPROV, SPEC-STANDARDS-LIBRARY §13, memory `improv-constraint-variety`.
 
@@ -379,6 +379,16 @@ Both paths existed and are reused; no new scorer:
 - **(b) A harder improvisation take.** `drillDifficulty`'s existing two-hand share (+60) applies when the spec is two-handed or when the take's left hand counted (`TakeMetrics.twoHand`: a written part played clean, or a free one graded clean). v1.5 (§14.8): a **stage** take gets it only on `twoHand` (a silent left hand is a one-hand take); every other drill keeps both.
 - **The screen.** The transcript's credit line is the owner's line only when the credit was given: "Both hands: counts as a harder improvisation take and as a solo-piano take." / "שתי ידיים: נספר כטייק אלתור קשה יותר וכטייק סולו פסנתר." When the free left hand did not count, the line names the measure under its aim, measured and target (never a bare "not yet", never a zero).
 - **Limits (reported, not built):** an also-record lands only for a take whose item has a step home (a stage step); a chart take of Play-along or the coach gets the difficulty share and the parts on its metrics, and the also-record only if its item resolves to a step. A partLog entry is written on counting takes only (ladder.ts).
+
+### 14.9 Improvisation is the right hand (v1.6, owner 2026-12-22, as he defined it on 2026-12-15)
+
+This section overrides §14.3, §14.4 and §14.8 wherever they put a left hand under an improvisation stage.
+
+- **No stage take in Improvisation serves, asks for or credits a left hand**: practice, rounds, the daily workout, the level test. The band plays the harmony. The switch is `servesLeftHand` (SPEC-LH-COMP-AXIS §0). §14.3, §14.4 (a) and (b) and §14.8 hold only for takes that serve one: Solo piano's comping row and a tune's role takes.
+- **The verdict of the line does not change** (`rhOnlyVerdict` already left the written left hand out). Ids and the stage table are unchanged.
+- **His own comping** is left out of the line and named once: "Your left hand's chords are not part of the line. They count in Solo piano."
+- **The stages that were built on a left hand:** 4q and 5q have no written bass line and 8b no fourths. 4q is named "Quick study: range of an octave", 6e "Major ii–V–I: end on a guide tone", 7f "Major ii–V–I: pivots and approaches".
+- **No note count.** An improvised take writes no notes for the line, so its result, history and record show what decided the take, never "n of m notes" (`lineOnly`).
 
 ### 14.8 The left hand's comping rung (v1.5, SPEC-LH-COMP-AXIS v0.3, built B1 + B2)
 

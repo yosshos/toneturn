@@ -343,9 +343,10 @@ export interface BeatNoteIn {
 }
 /**
  * The left / right hand of notes with no hand: by register — two clusters of pitch with a gap of a 4th or more between
- * them and at least three notes each, the lower one the left hand; else every note is the right hand. Pure.
+ * them and at least three notes each, the lower one the left hand; else every note is the right hand. A lower cluster that
+ * never sounds with the upper one is one hand's line that goes down (owner 2026-12-22: no left hand is asked for). Pure.
  */
-export function inferHands<T extends { midi: number }>(ns: readonly T[]): ('L' | 'R')[] {
+export function inferHands<T extends { midi: number; beat?: number; dur?: number }>(ns: readonly T[]): ('L' | 'R')[] {
   if (ns.length < 6) return ns.map(() => 'R');
   const ps = [...new Set(ns.map((n) => n.midi))].sort((a, b) => a - b);
   let best: { gap: number; at: number } | null = null;
@@ -354,6 +355,14 @@ export function inferHands<T extends { midi: number }>(ns: readonly T[]): ('L' |
     const lo = ns.filter((n) => n.midi < ps[k]).length;
     const hi = ns.length - lo;
     if (gap >= 5 && lo >= 3 && hi >= 3 && ps[k - 1] <= 67 && (!best || gap > best.gap)) best = { gap, at: ps[k] };
+  }
+  if (best) {
+    const at = best.at;
+    const lows = ns.filter((n) => n.midi < at);
+    const highs = ns.filter((n) => n.midi >= at);
+    const timed = ns.every((n) => n.beat !== undefined && n.dur !== undefined);
+    const sounds = (l: T) => highs.some((h) => Math.min(l.beat! + l.dur!, h.beat! + h.dur!) - Math.max(l.beat!, h.beat!) >= 0.2);
+    if (timed && 2 * lows.filter(sounds).length < lows.length) best = null;
   }
   return ns.map((n) => (best && n.midi < best.at ? 'L' : 'R'));
 }
@@ -367,7 +376,12 @@ export function ruleHands<T extends { beat: number; midi: number }>(g: Pick<Stag
   if (!['hands-8ve', 'hands-6th', 'hands-10th'].some((c) => cards.has(c))) return null;
   return ns.map((n) => (ns.some((o) => o !== n && Math.abs(o.beat - n.beat) <= 0.1 && o.midi > n.midi) ? 'L' : 'R'));
 }
-export function capturedNotes(g: StageGoal, bpm: number, played: readonly PlayedNote[]): CapturedNote[] {
+/** `comp`: the learner's own comping under the line (ownComp.ts): the left hand's, never read against a rule. */
+export function capturedNotes(g: StageGoal, bpm: number, played: readonly PlayedNote[], comp?: ReadonlySet<PlayedNote>): CapturedNote[] {
+  if (comp) {
+    const free = capturedNotes({ ...g, split: 0 }, bpm, [...comp]).map((n) => ({ beat: n.beat, dur: n.dur, midi: n.midi, ...(n.vel !== undefined ? { vel: n.vel } : {}), hand: 'L' as const, rule: 'in' as const, ct: n.ct }));
+    return [...capturedNotes({ ...g, split: 0 }, bpm, played.filter((p) => !comp.has(p))), ...free].sort((a, b) => a.beat - b.beat || a.midi - b.midi);
+  }
   const beatMs = 60000 / Math.max(1, bpm);
   const ns = [...played]
     .map((p) => ({ beat: p.on / beatMs, dur: Math.max(0.05, (p.off !== null && p.off > p.on ? p.off - p.on : 0.45 * beatMs) / beatMs), midi: p.pitch, vel: p.vel, ...(g.split === undefined ? {} : { hand: p.pitch >= g.split ? ('R' as const) : ('L' as const) }) }))

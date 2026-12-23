@@ -73,7 +73,7 @@ describe('§14.3 a free left hand is accompaniment, graded as accompaniment', ()
   });
 });
 
-describe('§14.4 the credit: a solo-piano take (also-credit) and a harder improvisation take (difficulty)', () => {
+describe('§14.9 no credit under an improvisation; §14.4 the steps a comping hand credits', () => {
   const lv = IMPROV_LEVELS[0];
   const d: Drill = generate(chartTakeSpec(lv.n, 0));
   const g = d.goal.stage!;
@@ -95,21 +95,22 @@ describe('§14.4 the credit: a solo-piano take (also-credit) and a harder improv
     const log = Object.values(m.parts ?? {}).some(Boolean) ? [{ at: '2026-12-22T10:00:00.000Z', bpm, ...(m.parts?.bass ? { bass: true as const } : {}), ...(m.parts?.chord ? { chord: true as const } : {}) }] : [];
     return lhTakeResult(d, m, { wrote: log.length > 0, log, others: [] })?.credit;
   };
-  it('a chart take with a clean bass line under the solo: parts.bass, twoHand, +60 difficulty', () => {
+  // (owner 2026-12-22: Improvisation is the right hand's line. A free left hand counts where it has its role — Solo piano's
+  // walking steps, tests/lhCompCredit.test.ts; under an improvisation it leaves the line and credits nothing)
+  it('a chart take with a bass line under the solo, right or wrong: the line alone is measured, no part, no two-hand share', () => {
     expect(g.split).toBeUndefined();
-    const m = analyzeTake(d, bpm, take((b) => 36 + at(b).root));
-    expect(m.lhAcc).toMatchObject({ kind: 'line', ok: true });
-    expect(m.parts).toEqual({ bass: true });
-    expect(m.twoHand).toBe(true);
-    const one = drillDifficulty(d, { ...m, twoHand: undefined });
-    expect(drillDifficulty(d, m)).toBe(Math.min(1600, one + 60));
-    expect(creditOf(m)).toEqual({ state: 'counted', sessions: 1, of: 2 });
-  });
-  it('near miss: the left hand a tritone off the root on every beat → parts.bass false, no two-hand credit, the measure named', () => {
-    const m = analyzeTake(d, bpm, take((b) => 36 + ((at(b).root + 6) % 12)));
-    expect(m.parts).toEqual({ bass: false });
-    expect(m.twoHand).toBeUndefined();
-    expect(creditOf(m)).toMatchObject({ state: 'acc', acc: { worst: 'fit' } });
+    const alone = analyzeTake(d, bpm, take(() => -1).filter((p) => p.pitch >= 60));
+    for (const lh of [(b: number) => 36 + at(b).root, (b: number) => 36 + ((at(b).root + 6) % 12)]) {
+      const m = analyzeTake(d, bpm, take(lh));
+      expect([m.compOut, m.lhAcc, m.twoHand]).toEqual([true, undefined, undefined]);
+      expect([m.verdict, m.stage, m.improv, m.parts]).toEqual([alone.verdict, alone.stage, alone.improv, alone.parts]);
+      expect(drillDifficulty(d, m)).toBe(drillDifficulty(d, alone));
+      expect(creditOf(m)).toBeUndefined();
+      // what he played is kept: the transcript shows it as the left hand, nothing of it marked
+      const low = m.captured!.filter((n) => n.hand === 'L');
+      expect(low.length).toBe(m.captured!.length / 2);
+      expect(low.every((n) => n.rule === 'in')).toBe(true);
+    }
   });
   it('a right-hand line alone: no part, no credit line', () => {
     const m = analyzeTake(d, bpm, take(() => -1).filter((p) => p.pitch >= 60));

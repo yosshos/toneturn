@@ -12,7 +12,7 @@ import { probeLickIds, probeRuleOf, stageProbeDrill } from '../src/engine/improv
 import { barRoles, CARD_ASK, extraRule, failedIds, givenNotes, handKeys, leftJob, passKept, passLines, taskSentence } from '../src/engine/improv/stageTask';
 import { ImproTake } from '../src/ui/ImproTake';
 import type { Drill, PlayedNote } from '../src/engine/drills/types';
-import { chordToneLine, perfectLine, played, type LineNote } from './helpers/stagePerfect';
+import { chordToneLine, perfectLine, played, type LineNote, soloSpec } from './helpers/stagePerfect';
 
 const plain = (s: string) => s.replace(/[⁦-⁩]/g, '');
 const probes: { code: string; d: Drill }[] = [];
@@ -37,7 +37,12 @@ describe('the task', () => {
     for (const c of new Set(STAGES.flatMap((s) => s.cards.flatMap((x) => x.split('|'))))) expect(CARD_ASK[c], c).toBeDefined();
   });
   it('the mockup: 0a says melody for 2 bars, rest 2; its bars; the left hand one C a bar; the pass line', () => {
-    const { d } = probes.find((p) => p.code === '0a')!;
+    const { d: right } = probes.find((p) => p.code === '0a')!;
+    // Improvisation: the right hand alone; Solo piano's row: the same task over a left hand
+    expect(leftJob(right)).toBeNull();
+    expect(handKeys(right, 0)).toMatchObject({ split: null, left: [], right: [60, 62, 64, 65, 67, 69, 71] });
+    expect(passLines(right)[0].en).toBe('at least one note in every IMPROVISE bar, no notes in REST');
+    const d = generate(soloSpec(right.spec));
     expect(taskSentence(d).en).toBe('Make up a melody for 2 bars, then rest 2 bars.');
     expect(plain(taskSentence(d).he)).toBe('המציאו מנגינה לשתי תיבות, ואז נוחו שתי תיבות.');
     expect(barRoles(d)).toEqual(['improvise', 'improvise', 'rest', 'rest', 'improvise', 'improvise', 'rest', 'rest']);

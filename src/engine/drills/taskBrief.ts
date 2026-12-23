@@ -12,6 +12,7 @@
 //     the test design asks for a cold read (`cold`) — WHAT the task is is never hidden.
 // Pure (no React).
 
+import { handsServed } from './handsServed';
 import { defaultChannel, notationHidden } from './channel';
 import type { Drill, DrillSpec } from './types';
 
@@ -310,7 +311,7 @@ function titleLessSaid(title: string, how: string[]): string {
 
 /** The hands line of a piano item (a guitar, a bass or a kit has no "hand" choice in the item; a sung item has none) or none. */
 function pianoHandsOf(drill: Drill): T2 | undefined {
-  return (drill.spec.instrument ?? 'piano') === 'piano' && !drill.sung ? HANDS[drill.spec.hands] : undefined;
+  return (drill.spec.instrument ?? 'piano') === 'piano' && !drill.sung ? HANDS[handsServed(drill)] : undefined;
 }
 
 /** The brief of a task: two short lines (Hebrew and English), the kind, and whether the material waits for Ready. */

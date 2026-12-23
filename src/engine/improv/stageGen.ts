@@ -20,6 +20,8 @@
 import type { Drill, DrillSpec, ExpNote, FamilyId } from '../drills/types';
 import type { FamilyDef, LevelDef, SpecTemplate } from '../drills/generate';
 import { itemIdOf } from '../drills/generate';
+import { withSig } from '../drills/exerciseSig';
+import { servesLeftHand } from '../drills/handsServed';
 import { chordLabel } from '../drills/chartCells';
 import { IMPROV_LEVELS, parseChart, transposeChart } from '../charts';
 import { assignScales, bluesSpan, soundingOf, classifyForm, harmonyOf, spanColours, subRootName, MENUS, modeKey, scalePcs, type Fn, type HarmonySpan, type ModeStats } from '../rotation';
@@ -470,7 +472,6 @@ function tuneLhNotes(std: string, lh: string, key: number, chorusBeats: number, 
   return notes.length && end <= chorusBeats + 1e-6 ? notes : null;
 }
 
-/** Build one take of a stage (spec.option = the stage index, spec.salt = the take's fresh content). */
 // ───────────────────────────── the ladder's charts (SPEC-IMPROV-FOLD §6.2, Q7) ─────────────────────────────
 
 /** A chart's own rules (improvRules ids: the note rule, the interval rule, the rhythm rule), as the brief names them. */
@@ -518,6 +519,7 @@ export function chartTakeSpec(n: number, blockKey: number, o: { tempo?: number; 
   return { family: STAGE_FAMILY as FamilyId, kind: CHART_KIND, key: chartTonic(n, blockKey), hands: 'R', option: n, ...(L?.minor ? { minor: true } : {}), ...(L?.style === 'swing' || L?.style === 'ballad' ? { swing: true } : {}), ...(o.tempo ? { tempo: o.tempo } : {}), ...(o.salt ? { salt: o.salt } : {}) };
 }
 
+/** Build one take of a stage (spec.option = the stage index, spec.salt = the take's fresh content). */
 export function genImprovStage(s: DrillSpec): Drill {
   const i = (s.option ?? 0) % STAGES.length;
   // SPEC-STANDARDS-LIBRARY §13.1: a tune's Role take plays the stage's rule over the tune's whole form, one chorus, the LH
@@ -574,7 +576,7 @@ export function genImprovStage(s: DrillSpec): Drill {
   // SPEC-LH-COMP-AXIS §3: the comping hand is the take's rung (spec.lhComp: the learner's, chosen at the one seam,
   // lhCompTake), under the stage's own constraints (stageLhPlan); a spec without one serves the first rung (Q1, day one)
   const tuneLh = tuneRec && s.tune?.lh ? tuneLhNotes(tuneRec.id, s.tune.lh, key, chorusBeats, meter) : null;
-  const lhPlan = stageLhPlan(st, s.lhComp ?? defaultLhComp(level, PIANO_LH), { std: form.std, tuneLh: !!tuneLh });
+  const lhPlan = !servesLeftHand(s) ? null : stageLhPlan(st, s.lhComp ?? defaultLhComp(level, PIANO_LH), { std: form.std, tuneLh: !!tuneLh });
   const lh0 = leftHand(lhPlan, all, meter, chorusBeats, turn, (minor ? MIN : MAJ).map((x) => mod12(key + x)), PIANO_LH);
   const lhPart = tuneLh ? { notes: tuneLh, sets: [] as typeof lh0.sets } : freeForm ? { notes: lh0.notes.map(({ chordId: _c, ...n }) => n), sets: [] as typeof lh0.sets } : lh0;
   const notes: ExpNote[] = [...lhPart.notes];
@@ -651,7 +653,7 @@ export function genImprovStage(s: DrillSpec): Drill {
   // their top); a walking rung keeps the profile's line split (red team H2: the line never feeds the rule cards); none
   // without a comping hand (the quick studies with both hands: middle C)
   const lhPs = lhPart.notes.map((n) => n.pitch);
-  const split = tuneLh ? PIANO_LH.split('written', lhPs) : !lhPlan || st.lh === 'bassline' ? (f.kind === 'quick' && f.hands === 'RL' ? 60 : undefined) : PIANO_LH.split(lhPlan.kind, lhPs);
+  const split = tuneLh ? PIANO_LH.split('written', lhPs) : !lhPlan ? undefined : st.lh === 'bassline' ? (f.kind === 'quick' && f.hands === 'RL' ? 60 : undefined) : PIANO_LH.split(lhPlan.kind, lhPs);
   // targets for the target card at every change of chord
   const want = cards.map((c) => TARGET_CARDS[c]).find(Boolean) ?? (cards.includes('target-ct') ? null : undefined);
   const targets: StageGoal['targets'] = [];
@@ -723,7 +725,8 @@ export function genImprovStage(s: DrillSpec): Drill {
     chart,
     modes: written ? ['staff'] : listen ? ['ear'] : ['symbol'],
     ...(!written && !listen ? { reveal: 'after' as const } : {}),
-    ...(split !== undefined && !free ? { freeAbove: split } : {}),
+    // (no left hand under it: every note played is the line)
+    ...(!free ? { freeAbove: split ?? 0 } : {}),
     ...(listen ? { listen } : {}),
     ...bandOf(feel, st.code === '0a'),
   };
@@ -755,7 +758,8 @@ export function improvStageFamily(): FamilyDef {
 }
 
 /**
- * SPEC-LH-COMP-AXIS v0.2 §3.1 "Where it is called": THE one place a stage take gets its comping rung. Every module's stage
+ * SPEC-LH-COMP-AXIS v0.2 §3.1 "Where it is called": THE one place a stage take gets its comping rung — a tune's role take, or a
+ * take of Solo piano's own comping row (`take.solo`); in Improvisation it takes a comping hand away, never adds one. Every module's stage
  * take (the key session, by topic, the daily workout's blocks, rounds, assigned challenges, the tune Improvise role) runs
  * through the drill runner's take line (ui/Drills.tsx DrillRun), and the level test's through its probe line; both call
  * this, and nothing else writes `spec.lhComp`. The learner's rung (lhRungFor) is written into the spec (a replay, a
@@ -767,6 +771,9 @@ export function improvStageFamily(): FamilyDef {
 export function lhCompTake(d: Drill, learner: LhLearner, take: LhTakeCtx, profile: LhCompProfile = PIANO_LH): Drill {
   const g0 = d.goal.stage;
   if (d.spec.family !== STAGE_FAMILY || d.spec.kind !== 'is-stage' || !g0) return d;
+  // Improvisation: the right hand's line, no comping hand (servesLeftHand) — unless a challenge's rule asks for shells
+  const shells = (g0.constraints ?? []).some((c) => c.card === 'lh-shells');
+  if (!d.spec.tune && !take.solo && !shells) return d.spec.lhComp ? withComp(d, undefined) : d;
   const st = STAGES[(d.spec.option ?? 0) % STAGES.length];
   if (st.lh === 'none' || d.spec.tune?.lh || (g0.constraints ?? []).some((c) => HAND_CARDS.has(c.card))) return d;
   // (lhRungFor's `frontier` is a boolean beside the rung; the spec keeps the mark only when it is set)
@@ -774,8 +781,30 @@ export function lhCompTake(d: Drill, learner: LhLearner, take: LhTakeCtx, profil
   void _t;
   const comp: LhComp = frontier ? { ...rung, frontier: true } : rung;
   if (d.spec.lhComp && JSON.stringify(d.spec.lhComp) === JSON.stringify(comp)) return d;
-  const g = genImprovStage({ ...d.spec, lhComp: comp });
-  const { split: _s, lhFree: _l, lh: _h, ...stage0 } = g0;
+  return withComp(d, comp);
+}
+
+/** Solo piano's comping row, as its screens name it (ui/LhCompSteps.tsx, the run's title). */
+export const LH_COMP_TITLE = { en: 'Left hand under an improvised line', he: 'יד שמאל מתחת לקו מאולתר' };
+/**
+ * The improvisation stages as that row runs them: the same steps and item ids, each over a comping hand (the first rung;
+ * lhCompTake puts the learner's in each take), so the session's plan, goals and glyphs show both hands too.
+ */
+export function soloCompFamily(f: FamilyDef): FamilyDef {
+  const comped = (s: LevelDef['specs'][number]): LevelDef['specs'][number] => {
+    const st = STAGES[((s as DrillSpec).option ?? 0) % STAGES.length];
+    return st.lh === 'none' ? s : { ...s, lhComp: defaultLhComp(stagePlayLevel(st), PIANO_LH) };
+  };
+  return { ...f, title: LH_COMP_TITLE, levels: f.levels.map((l) => ({ ...l, specs: l.specs.map(comped) })) };
+}
+
+/** The take with its comping hand rebuilt as `comp` says (undefined: none); all else as it was. */
+function withComp(d: Drill, comp: LhComp | undefined): Drill {
+  const { lhComp: _was, ...spec0 } = d.spec;
+  void _was;
+  const spec: DrillSpec = comp ? { ...spec0, lhComp: comp } : spec0;
+  const g = genImprovStage(spec);
+  const { split: _s, lhFree: _l, lh: _h, ...stage0 } = d.goal.stage!;
   void _s;
   void _l;
   void _h;
@@ -786,7 +815,7 @@ export function lhCompTake(d: Drill, learner: LhLearner, take: LhTakeCtx, profil
   const { freeAbove: _a, ...rest } = d;
   void _a;
   const notes = [...d.notes.filter((n) => n.hand !== 'L'), ...g.notes.filter((n) => n.hand === 'L')].sort((a, b) => a.beat - b.beat || a.pitch - b.pitch);
-  return { ...rest, spec: { ...d.spec, lhComp: comp }, notes, goal: { ...goal0, ...(g.goal.chordSets?.length ? { chordSets: g.goal.chordSets } : {}), stage }, ...(g.freeAbove !== undefined ? { freeAbove: g.freeAbove } : {}) };
+  return withSig({ ...rest, spec, notes, goal: { ...goal0, ...(g.goal.chordSets?.length ? { chordSets: g.goal.chordSets } : {}), stage }, ...(g.freeAbove !== undefined ? { freeAbove: g.freeAbove } : {}) });
 }
 
 /**

@@ -1,4 +1,4 @@
-# SPEC-LH-COMP-AXIS v0.3 (2026-12-21): the left hand's comping under an improvisation as its own ladder
+# SPEC-LH-COMP-AXIS v0.4 (2026-12-23): the left hand's comping under an improvised line as its own ladder, in Solo piano
 
 Doc status: draft — v0.3: B1 (engine, verdict split) and B2 (credit) built, to ship in one release; §8.2 B2 as built: every LH-comping record of a sub-area is one source whatever its rung (`AxisPass.srcKey`), sessions counted per (part, rung) inside the item, the §7.2 sims re-run with the built functions; the IMPROV-FOLD v1.5 and SOLO-PIANO v0.7 amendments applied. v0.2: owner answered Q1–Q5 (all five defaults, 2026-12-21); red-team round 1 applied (13 holes fixed: one also-record id per LH rung, so stages can no longer pile up into a level; the walking rung keeps a register split; a rung's part must match what was played; walking in 4 is graded on every beat; the rung rides in the take spec, outside the item id; the frontier raises the voicing only and the tier is the voicing's; a session step-down replaces the tempo cap; free-window forms cap at shells; 7f renamed; the verdict split named field by field; the +60 rule scoped to stage takes; legacy entries kept); sims run with the real `alsoPasses` and `axisRankStageA`; pointer to SPEC-HAND-BALANCE; B1 brief ready. v0.1: the stage take's LH chosen by the learner's Solo piano level, not the RH stage; voicing and rhythm rungs; stage form keeps priority; RH credit to improvisation, LH credit to Solo piano; instrument seam; display needs a mockup (2026-12-21)
 
@@ -7,6 +7,17 @@ Doc status: draft — v0.3: B1 (engine, verdict split) and B2 (credit) built, to
 יד שמאל בשלבי האלתור (פסנתר) מקבלת סולם משלה. היום כל שלב קובע את הליווי שלו (42 שלבים עם shell). מעכשיו הליווי נבחר לפי הרמה של הלומד בסולו פסנתר (הרמוניה ביד שמאל, בס), ולא לפי שלב יד ימין. סדר הווייסינגים: שורש, שורש וקווינטה, שורש וספטימה, שלדים, בלי שורש, שלדים עם הטרצה למעלה (1-7-10), בס בשניים, קו בס הולך. הריתמוס לפי אותה רמה. כשהשלב עצמו קובע את יד שמאל (בלי יד שמאל, קו בס כתוב, קוורטות במודאלי, בלדה), השלב קובע. יד ימין נספרת לאלתור, יד שמאל לסולו פסנתר. יד שמאל חלשה לא מכשילה את האלתור. יד שמאל שותקת = טייק ביד אחת, בלי בונוס שתי ידיים. גרסה 0.2: הבעלים אישר את חמש ברירות המחדל; תיקנו 13 חורים. החשוב שבהם: כל הטייקים על אותו שלב של יד שמאל נספרים כמקור אחד, כך שאלתור לבד לא יכול להעלות רמה בסולו פסנתר. זה יישום אחד של SPEC-HAND-BALANCE (נכתב במקביל).
 
 ## 0. The owner's decisions
+
+**2026-12-22 (as he defined it on 2026-12-15), where this ladder lives:**
+- **Improvisation is the right hand's line over the band. The left hand's roles belong to Solo piano.** The ladder below stays as built; its home is Solo piano · Left-hand harmony and Bass, not the improvisation stages.
+- **One switch** (`servesLeftHand`, `drills/handsServed.ts`): a stage take gets a comping hand only for a tune's role take, or when the take names its comping step (`spec.lhComp`). `lhCompTake` gives one to Solo piano's own comping row (`LhTakeCtx.solo`) and takes one away in Improvisation (practice, rounds and the level test). The stage table, its `lh` form constraints and every item id (their `RL`) are unchanged.
+- **What the screens say** is what is served (`handsServed`): briefs, glyphs, the session grid, records. No reader looks at a stage's `spec.hands`.
+- **No credit from Improvisation.** `lhAccomp`, `parts` and `twoHand` need `servesLeftHand`. Records already earned from stages stay.
+- **Comping added anyway** (`improv/ownComp.ts`) leaves the take before it is graded, so the line is judged as if alone; one neutral message says it counts in Solo piano. A left hand that doubles the line (octave, 6th, 10th) is the line.
+- **Still with a left hand:** a rule that gives it the line (`lh-line`, both hands an octave / 6th / 10th apart), and the challenge rule `lh-shells`.
+- **Not changed, open for the owner:** a tune's Improvise card keeps its roots. Solo piano's row plays the improvisation stages under their own ids (as before); own Solo piano ids (IMPROV-STEPS §4B item 7) are not built.
+
+Where the text below says "an improvisation stage's left hand", read: the same stage played from Solo piano's comping row.
 
 **2026-12-21, the axis:**
 - The LH comping in an improvisation stage (piano) becomes its own ladder, rising with the learner's LH / Solo piano level, independent of the RH stage. A strong LH is not held back by the RH stage, and the reverse holds too.

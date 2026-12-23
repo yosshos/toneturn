@@ -473,6 +473,7 @@ const TX = {
   fits: { en: 'Voicing fits', he: 'הווייסינג מתאים' },
   noFit: { en: 'Doesn’t fit (note ringed)', he: 'לא מתאים (הצליל מוקף)' },
   mapOut: { en: 'a note not by the rules', he: 'צליל לא לפי הכללים' },
+  compOut: { en: 'Your left hand’s chords are not part of the line. They count in Solo piano.', he: 'האקורדים ביד שמאל אינם חלק מהקו. הם נספרים ב־\u2066Solo piano\u2069.' },
   mapSay: { en: 'a bar to fix', he: 'תיבה לתיקון' },
   mapLh: { en: 'a voicing that doesn’t fit', he: 'ווייסינג לא מתאים' },
   onScreen: { en: 'bars shown above', he: 'התיבות שמוצגות למעלה' },
@@ -944,6 +945,7 @@ export function TakeTranscript({
   start,
   lh: lhRes = null,
   say,
+  compOut = false,
 }: {
   src: TxSource;
   notes: readonly CapturedNote[];
@@ -956,9 +958,11 @@ export function TakeTranscript({
   lh?: LhTakeResult | null;
   /** The bars the take's line names (TakeMetrics.say): outlined on the sheet and marked on the bar map. */
   say?: readonly number[];
+  /** The learner comped under the line (TakeMetrics.compOut): one neutral message, nothing marked. */
+  compOut?: boolean;
 }) {
   const { g, meter, fifths } = src;
-  const t = useMemo(() => transcriptOf(g, notes, { meter, fifths, mode, bpm }), [g, notes, meter, fifths, mode, bpm]);
+  const t = useMemo(() => transcriptOf(g, notes, { meter, fifths, mode, bpm, comp: compOut }), [g, notes, meter, fifths, mode, bpm, compOut]);
   const wide = useWide();
   const grand = t.lh !== 'none';
   const shape = pageShape(wide, grand, false);
@@ -1053,7 +1057,12 @@ export function TakeTranscript({
         )}
         {sheet}
         {say?.length ? <Legend inline lang={lang} items={[{ mark: <i className="tx-w" />, label: tx('mapSay', lang), id: 'say' }]} data-tx-say-legend="1" /> : null}
-        {grand && (
+        {compOut && (
+          <p className="tx-small" data-tx-comp-out="1">
+            {tx('compOut', lang)}
+          </p>
+        )}
+        {grand && !compOut && (
           <div className="tx-hand tx-hand-l" data-tx-hand="L">
             <span>
               {served ? (

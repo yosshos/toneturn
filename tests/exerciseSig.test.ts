@@ -84,6 +84,8 @@ describe('every piano drill has its signature', () => {
       // two hands glyphs: only the formula pattern (parallel, then contrary, in one take)
       if (hands.length > 1 && !(d.spec.motion === 'formula' && hands.join() === 'motion-parallel,motion-contrary')) bad.push(`two hands glyphs: ${what(r)}`);
       const plays = new Set(d.notes.map((n) => n.hand));
+      // (an improvised line with nothing under it: the right hand plays, no note of it is written)
+      if (!plays.size && (d.freeAbove === 0 || d.goal.free)) plays.add('R');
       const one = hands[0] === 'hand-r' ? 'R' : hands[0] === 'hand-l' ? 'L' : null;
       if (one && (plays.has(one === 'R' ? 'L' : 'R') || !plays.has(one))) bad.push(`one hand against the notes: ${what(r)}`);
       if (!one && plays.size === 1 && d.freeAbove === undefined && !/^(so-what|rb-|im-)/.test(d.spec.kind)) bad.push(`both hands, one plays: ${what(r)}`);

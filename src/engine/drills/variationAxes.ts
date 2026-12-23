@@ -631,7 +631,8 @@ export function freeLeftHand(d: Drill): Drill {
   void _c;
   const { freeAbove: _f, ...rest } = d;
   void _f;
-  return { ...rest, notes: d.notes.filter((n) => n.hand !== 'L'), goal: { ...goal, stage } };
+  // (every note is the line: without it each one was graded as a wrong note of a written part that is not there)
+  return { ...rest, ...(goal.free ? {} : { freeAbove: 0 }), notes: d.notes.filter((n) => n.hand !== 'L'), goal: { ...goal, stage } };
 }
 /** The plain drill through an axis variation, on its own item id; null when it cannot be built here. */
 export function axisDrill(d: Drill, v: AxisVar): Drill | null {
@@ -648,7 +649,8 @@ export function axisDrill(d: Drill, v: AxisVar): Drill | null {
       // §9.5: a space rule's take lets the line rest a bar more (this item's goal only, never the plain stage's)
       const space = SPACE_CONS.includes(v.id) ? { restBars: true as const, restGap: true as const } : {};
       const x: Drill = { ...d, itemId: `${d.itemId}${suffix}`, goal: { ...d.goal, stage: { ...g, ...space, constraints: [...(g.constraints ?? []), sc] } } };
-      return HAND_CONS.includes(v.id) ? freeLeftHand(x) : x;
+      // (the glyph follows: the left hand alone, or both on one line)
+      return HAND_CONS.includes(v.id) ? withSig(freeLeftHand(x)) : x;
     }
     case 'reg': {
       if (regDir(d) !== v.dir) return null;
