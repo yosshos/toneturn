@@ -122,17 +122,17 @@ describe('the model (priority order)', () => {
 
   it('1. evidence first: the item\'s own tempo beats any level formula', () => {
     const items = { [d.itemId]: { ...newItem(d), takes: 6, cleanBpm: 92, goalBpm: 92, last: '2026-12-17T08:00:00Z', history: [{ at: '2026-12-17T08:00:00Z', bpm: 92, verdict: 'clean' as const }] } };
-    const s0 = startBpm(items as never, d, tgt);
-    for (const level of [0, 4, 8]) expect(startBpm(items as never, d, tgt, undefined, { level })).toBe(s0);
+    const s0 = startBpm(items as never, d, tgt, Date.parse('2026-12-18T08:00:00Z'));
+    for (const level of [0, 4, 8]) expect(startBpm(items as never, d, tgt, Date.parse('2026-12-18T08:00:00Z'), { level })).toBe(s0);
     expect(s0).toBeGreaterThan(0);
   });
 
   it('1. other-key evidence: carried at CARRY_KEYS whatever the level (a shown tempo is never pulled toward the formula)', () => {
     const other = { ...d, itemId: d.itemId.replace(':0:', ':7:'), spec: { ...d.spec, key: 7 } };
     const items = { [other.itemId]: { ...newItem(other as Drill), takes: 4, cleanBpm: 60, goalBpm: 60, last: '2026-12-17T08:00:00Z', history: [{ at: '2026-12-17T08:00:00Z', bpm: 60, verdict: 'clean' as const }] } };
-    const s0 = startBpm(items as never, d, tgt);
+    const s0 = startBpm(items as never, d, tgt, Date.parse('2026-12-18T08:00:00Z'));
     expect(s0).toBe(Math.round(Math.min(tgt, 60 * CARRY_KEYS)));
-    for (const level of [0, 8]) expect(startBpm(items as never, d, tgt, undefined, { level })).toBe(s0);
+    for (const level of [0, 8]) expect(startBpm(items as never, d, tgt, Date.parse('2026-12-18T08:00:00Z'), { level })).toBe(s0);
     expect(CARRY_KEYS).toBeLessThan(RETURN_SHARE);
   });
 

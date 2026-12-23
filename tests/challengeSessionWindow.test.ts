@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families } from '../src/engine/drills/plan';
 import { coachAfter, coachStart, coachTake, type CoachBackground } from '../src/engine/drills/coach';
-import { CHAL_SESSION_MS, chalMemSet, chalSessionNote, chalSessionWindow } from '../src/engine/challenge';
+import { CHAL_SESSION_MS, chalMemSet, chalSessionNote, chalSessionStart } from '../src/engine/challenge';
 import type { TakeMetrics } from '../src/engine/drills/types';
 
 const fam = families('piano').find((f) => f.id === 'scales')!;
@@ -17,12 +17,12 @@ const missed = { verdict: 'not', accuracy: 0.6, wrong: 6, missing: 0, worst: 1, 
 describe('the session window of the challenge', () => {
   it('is empty at first, holds a run\'s last 10 verdicts, and empties past the session gap', () => {
     chalMemSet(null);
-    expect(chalSessionWindow(T0)).toEqual([]);
+    expect((chalSessionStart(T0)?.recent ?? [])).toEqual([]);
     chalSessionNote([true, false, true, true, false, false, true, true, true, false, true], T0);
-    expect(chalSessionWindow(T0 + 60_000)).toEqual([false, true, true, false, false, true, true, true, false, true]);
-    expect(chalSessionWindow(T0 + CHAL_SESSION_MS + 1)).toEqual([]);
+    expect((chalSessionStart(T0 + 60_000)?.recent ?? [])).toEqual([false, true, true, false, false, true, true, true, false, true]);
+    expect((chalSessionStart(T0 + CHAL_SESSION_MS + 1)?.recent ?? [])).toEqual([]);
     chalMemSet(null);
-    expect(chalSessionWindow(T0 + 60_000)).toEqual([]);
+    expect((chalSessionStart(T0 + 60_000)?.recent ?? [])).toEqual([]);
   });
   it('a later workout block starts from the verdicts of the block before it, a topic run or a later session does not', () => {
     chalMemSet(null);

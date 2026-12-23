@@ -108,6 +108,12 @@ and the log in §11 maps each one to its fix.
   - If it is clean, the next take climbs from the session tempo.
   - **Grace:** a miss or "almost" on the re-entry take counts toward nothing: not toward slower, the stall count, parking or a thinning step back. The next take repeats it. A second miss counts normally.
   - The re-entry take never counts toward the limit.
+- **Owner 2026-12-22, an item already past its target** (♩63 → 65 → 63 → 65 for thirteen minutes, every take clean over a ♩54 target; `tests/tooEasySweep.test.ts`):
+  - Past the target the climb is the one step rule's own (SPEC-CLIMB-SYNC §9.2b: a target behind the take is neither an edge nor a cap), up to 1.6 × the target.
+  - **The return (decided 2026-12-23):** inside one session, an item left clean (few misses in the session, none on the item) returns at the coach's own next tempo. The notch under where it left stays after a miss, and in a new session (the start engine's `RETURN_SHARE`, after the warm-up). This replaces "each return a notch slower" (2026-12-05) for clean returns in the same session only.
+  - `STRETCH_RUN` (3) clean takes in a row past the target, over all of the session's visits, and the item is done for today (two are enough when the second is at `TOO_EASY` or more: over what a challenge may ask). A miss or an "almost" starts the count again.
+  - Those takes ending at `TOO_EASY` (1.2) × the target or more = too easy: the run goes to the step's next harder item (hands together, a harder form; the other keys go with it), else to the next step without waiting for a second key (on a family's last step every form is played). A teacher's homework plays every form. Nothing is passed by it: the pass rule reads the takes as before.
+  - Where a run opens: a step more than 2 levels under the hardest step of the family the learner reached at its target is passed over (`offerLevel.ts easyLevels`, the hub card and the run alike), unless the learner is in the middle of it.
 - **Over the target:**
   - Only the anchor climbs over its target (`over`, per item).
   - After a re-entry its climb keeps the cap `max(limit + 2, round(limit × 1.03))` once a limit exists. It does not take a full `climbFrom` step past it.
@@ -206,8 +212,15 @@ and the log in §11 maps each one to its fix.
 - **Submission metrics** add `{ coldBpm, coldClean, bestBpm }` for the anchor. The closing line is already sent (0.145.8).
 
 ## 5. Spacing across days
-- **Cells played today, not passed, not resting:** a ranking boost on day +2 in today's plan ("strengthen"). This is a new derived field, `need.back2`, from the item's `last`.
-  - They are not excluded on day +1. A player who plays every day still gets a daily cold take.
+- **Items at their target that still owe checks** (owner 2026-12-22; replaces the never-built day +2 boost `need.back2`): back every 2–3 **practice sessions**, and the first take is the cold check at the target.
+  - Why: the need (`select.ts needOf`) is mostly the mastery gap. At the target the gap is 0, so the planner put the item behind everything unfinished, and it came back after 7–8 sessions. The check was then asked at the last session's finishing tempo, often under the target, where it counts for nothing. A diligent classical beginner passed 5 of 113 items in 25 sessions.
+  - One source: `drills/returns.ts`. `owesChecks` = clean at ≥ 95 % of the target and not passed (`itemPassIn`). `checkBack` = it owes one, its measuring take is due, and `CHECK_RETURN` = 2 sessions went by (sessions over all items' take logs, never days). `checkFirst` = the first take is the check, with no warm-up on that item.
+  - Selection: `select.ts checkCarriers`. The checks that waited longest come first, in at most `CHECK_SHARE` = half of a set's slots or of a block's minutes (a guess), so new material still enters every session. Read by the workout (`pickCells`), a list run (`slotCand`) and the key session (`keySelect`).
+  - In a list run a clean check is all the exercise owes today: the level's other item that is back for its own check (the other hand) follows, then the exercise gives way while another one waits (`coach.ts checkHeld`).
+  - The very first take of a whole session stays a warm-up (owner 2026-12-05, never straight at a high tempo with cold hands). The check after one light warm-up counts, as before (`passCold`).
+  - The pass rules did not change: what is a clean take, a cold take, how many checks and over how many sessions.
+  - Accepted (2026-12-22): a sloppy player passes more items in the same time, because more checks are offered, not because one is easier. In 25 simulated workouts a player clean 50 % of the time passed 9 items (2 before) and one clean 70 % of the time 28 (9 before), at about the same number of checks at the target per pass (6.0 → 6.9 and 5.1 → 5.3). A player clean 30 % of the time still passes nothing.
+  - Proof: `tests/returnSpacing.sim.test.ts`.
 - **Limited cells:** they keep the existing 3-day cooldown (`COOLDOWN_DAYS`). The 1-day rule of v1 is dropped.
 - **Passed cells:** FSRS maintenance, as now.
 - **The key of the week:** the first session of the week opens with one cold review take of last week's key-of-the-week scale cell (`why: 'review'`).

@@ -176,7 +176,7 @@ export function chalMemSet(m: Partial<ChalMemory> | null): void {
   chalMem.log = [...(m?.log ?? [])].slice(-CHAL_LOG_MAX);
   chalMem.own = [...(m?.own ?? [])].slice(-CHAL_LOG_MAX);
   chalMem.rev = m?.rev ?? 0;
-  chalSess = { at: 0, v: [] };
+  chalSess = { at: 0, v: [], start: 0, had: 0, since: CHAL_GAP };
 }
 export const chalBeta = (area: string): number => chalMem.beta[area]?.b ?? 0;
 
@@ -186,14 +186,31 @@ export const chalBeta = (area: string): number => chalMem.beta[area]?.b ?? 0;
  *  window after every take and the next block of the same session starts from it (CoachBackground.recent). Under
  *  SESSION_MS apart is one session (SPEC-WORKOUT-SUBAREA §5 test 6, the cold-session rule). */
 export const CHAL_SESSION_MS = 2 * 3_600_000;
-let chalSess: { at: number; v: boolean[] } = { at: 0, v: [] };
-/** A run's window after its take, told at `now`. */
-export function chalSessionNote(recent: readonly boolean[] | undefined, now: number): void {
-  if (recent?.length) chalSess = { at: now, v: recent.slice(-10) };
+/** Owner 2026-12-22: the hazard's clock is the session's too (§3.6.2: "t = active minutes since the last episode ended, or
+ *  since the session started"). Each block of a workout started its own clock, and in a block of 5–9 minutes it never ran
+ *  long enough: a Level 7 player met 5 challenges in 25 workouts. `start`: the session's first take; `lastMs` / `had` / `since`:
+ *  when its last episode ended, how many it had, and the takes played since. */
+interface ChalSess {
+  at: number;
+  v: boolean[];
+  start: number;
+  lastMs?: number;
+  had: number;
+  since: number;
 }
-/** The session's window at `now` for the next run: empty past a session's gap. */
-export function chalSessionWindow(now: number): boolean[] {
-  return now - chalSess.at < CHAL_SESSION_MS && now >= chalSess.at ? [...chalSess.v] : [];
+let chalSess: ChalSess = { at: 0, v: [], start: 0, had: 0, since: CHAL_GAP };
+const inChalSess = (now: number): boolean => now - chalSess.at < CHAL_SESSION_MS && now >= chalSess.at;
+/** A run's window and episode counters after its take (`takes`: the run's takes so far), told at `now`. */
+export function chalSessionNote(recent: readonly boolean[] | undefined, now: number, ch?: Pick<ChalCount, 'lastAt' | 'had' | 'lastMs'>, takes = 0): void {
+  if (!recent?.length) return;
+  const start = inChalSess(now) ? chalSess.start : now;
+  chalSess = { at: now, v: recent.slice(-10), start, had: ch?.had ?? 0, since: ch ? Math.max(0, takes - ch.lastAt) : CHAL_GAP, ...(ch?.lastMs !== undefined ? { lastMs: ch.lastMs } : {}) };
+}
+/** The session so far at `now`, for the next run of it: the last verdicts and the challenge counters to start from (`takes`
+ *  counted from 0 again); null past a session's gap. */
+export function chalSessionStart(now: number): (ChalCount & { recent: boolean[] }) | null {
+  if (!inChalSess(now) || !chalSess.v.length) return null;
+  return { lastAt: -Math.min(CHAL_GAP, chalSess.since), eligible: 0, had: chalSess.had, lastMs: chalSess.lastMs ?? chalSess.start, recent: [...chalSess.v] };
 }
 /** Told after every change of the memory (the app writes it back into the learner-rate book: mastery/chalBook.ts). */
 export const chalMemListeners = new Set<() => void>();

@@ -149,9 +149,12 @@ describe('the tempo reached (reached.ts)', () => {
     expect(reachedOf(s)).toBe(130);
   });
 
-  it('the best ever decays only slowly with idle time, never under the floor', () => {
+  // owner 2026-12-22 (a return after 14 and after 90 days opened alike): one share per doubling of the gap past two weeks
+  it('the best ever steps down with the length of the gap, never under the floor', () => {
     expect(decayOf(9)).toBe(1);
-    expect(decayOf(34)).toBeGreaterThan(0.95);
+    expect(decayOf(14)).toBe(1);
+    expect(decayOf(28)).toBeCloseTo(0.9, 6);
+    expect(decayOf(56)).toBeCloseTo(0.8, 6);
     expect(decayOf(700)).toBe(DECAY_FLOOR);
   });
 

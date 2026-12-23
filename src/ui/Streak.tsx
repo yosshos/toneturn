@@ -39,9 +39,10 @@ export function StreakChip({ t, st, onOpen, home = false }: { t: Strings; st: St
   const ref = useRef<HTMLButtonElement>(null);
   useAmbient(ref, 'flicker', home && st.practicedToday && st.count > 0);
   return (
-    <button ref={ref} className={`chip streak streak-chip ${st.practicedToday ? 'done' : 'todo'}`} onClick={onOpen} aria-label={`${t.streak}: ${st.count}${st.practicedToday ? '' : ` · ${t.streakTodo}`}`}>
+    <button ref={ref} className={`chip streak streak-chip ${st.practicedToday ? 'done' : 'todo'}`} onClick={onOpen} aria-label={st.count > 0 ? `${t.streak}: ${st.count}${st.practicedToday ? '' : ` · ${t.streakTodo}`}` : t.streakTodo}>
       <Flame lit={st.practicedToday} />
-      <b>{st.count}</b>
+      {/* (no discouraging zero: after a break, or on day one, the flame alone) */}
+      {st.count > 0 && <b>{st.count}</b>}
     </button>
   );
 }

@@ -10,6 +10,12 @@ import type { Block, BlockTarget } from './workout2';
 export const COMEBACK_GAP_DAYS = 7;
 /** The re-entry length: one short block. */
 export const COMEBACK_MINUTES = 10;
+/** More days away than this make a RETURN session (owner 2026-12-22): something easy, then cold checks on what is fading. */
+export const RETURN_GAP_DAYS = 30;
+/** Its length (a guess: the comeback's short block and about five minutes of checks), never over the player's own. */
+export const RETURN_MINUTES = 15;
+/** The least minutes of its easy block, and the shortest session that still holds checks after it. */
+export const RETURN_EASY_MIN = 5;
 
 const dayNum = (d: string): number => Math.round(Date.parse(`${d}T12:00:00Z`) / 86400000);
 
@@ -25,6 +31,8 @@ export interface Comeback {
   away: number;
   /** Today's plan length. */
   minutes: number;
+  /** More than RETURN_GAP_DAYS away: the return session, and the offer to retake the level test (once per gap). */
+  back?: true;
 }
 
 /** Today is a comeback: the last practice was COMEBACK_GAP_DAYS or more ago (never for a player who never practised). */
@@ -32,7 +40,8 @@ export function comebackOf(lastDay: string | null, today: string, baseMinutes: n
   if (!lastDay) return null;
   const away = dayNum(today) - dayNum(lastDay);
   if (away < COMEBACK_GAP_DAYS) return null;
-  return { away, minutes: Math.max(5, Math.min(COMEBACK_MINUTES, Math.round(baseMinutes))) };
+  const back = away > RETURN_GAP_DAYS;
+  return { away, minutes: Math.max(5, Math.min(back ? RETURN_MINUTES : COMEBACK_MINUTES, Math.round(baseMinutes))), ...(back ? { back: true as const } : {}) };
 }
 
 /** The easiest first: a review of known material, the slow warm-up, depth on what is already open; then the path. */
@@ -51,6 +60,25 @@ export function comebackBlocks(blocks: Block[], minutes: number): Block[] {
   const teacher = blocks.filter((b) => b.target.kind === 'teacher');
   return [...teacher, { ...pick, minutes }];
 }
+
+/** What the plan gives the return session (dailyPlan.ts returnChecksOf): exercises the learner was on, and the cold checks. */
+export interface ReturnPart {
+  easy: Block | null;
+  checks: Block | null;
+}
+/**
+ * The return session (more than RETURN_GAP_DAYS away): exercises the learner already played, opened down by the length of the
+ * gap (drills/reached.ts decayOf) — an easy first win, never a high tempo on cold hands — then the cold checks on what is
+ * fading in the required keys. Nothing played yet, or too short a day for both: the comeback plan.
+ */
+export function returnBlocks(blocks: Block[], minutes: number, part: ReturnPart | null | undefined): Block[] {
+  const n = part?.checks ? Math.min(part.checks.minutes, minutes - RETURN_EASY_MIN) : 0;
+  const easy = comebackBlocks(part?.easy ? [...blocks.filter((b) => b.target.kind === 'teacher'), part.easy] : blocks, minutes - Math.max(0, n));
+  return part?.checks && n >= 1 ? [...easy, { ...part.checks, minutes: n }] : easy;
+}
+
+/** The return session's line: welcome, and what comes (no day count, nothing lost). */
+export const RETURN_LINE = { en: 'Welcome back. Something easy first, then a quick check of what you played before', he: 'טוב שחזרתם. קודם משהו קל, ואז בדיקה קצרה של מה שכבר ניגנתם' };
 
 /** The reason line on Today's plan (no day count: the player knows; the plan is about starting again). */
 export const COMEBACK_LINE = { en: 'Welcome back. One short block to get going again', he: 'טוב שחזרתם. בלוק קצר אחד כדי לחזור לעניינים' };

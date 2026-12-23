@@ -34,6 +34,16 @@ export const RETURN_SHARE = 0.9;
 export const COMFORT = RETURN_SHARE;
 /** The same exercise clean in another key starts a new key at this share of that tempo (never above the target there). */
 export const CARRY_KEYS = 0.85;
+/** Owner 2026-12-22: STRETCH_RUN (stages.ts) clean takes in a row past the target that end at this share of it or more = the
+ *  material is too easy: the run goes to something harder (the family coach). The pass rule's own margin line and the most a
+ *  challenge may ask (challenge.ts CHAL_CAP); nothing is passed by it. */
+export const TOO_EASY = 1.2;
+/** Similar items (single-line finger work in another exercise): a new exercise starts this share of the notes a second the
+ *  learner reached there, over its own complexity (owner 2026-12-22: triads on every degree opened at 1.5 notes a second for
+ *  a learner with scales and Hanon at 4.6 and more). A guess. */
+export const SIMILAR_SHARE = 0.7;
+/** …and never under its written start once that evidence, over the complexity, is this far above it. */
+export const SIMILAR_OVER = 1.25;
 /** The climb may go this much above the best clean tempo (KEY-SESSION-2 D5). */
 export const STRETCH = 1.1;
 /** The lowest comfort start (nps) from evidence in the key session. */
