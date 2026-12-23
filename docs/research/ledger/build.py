@@ -3,7 +3,10 @@
 Run: python -I docs/research/ledger/build.py
 It only ADDS what is missing: a line that is already in the ledger keeps its status, proof and notes. Nothing is ever removed.
 status: unsorted | info (nothing to build) | question (waits for the owner) | rejected (reason + who decided) |
-        todo | building | done (needs `code`, `test` that exists, and `seen`: played / screenshot / data)
+        todo | building | built (in the code, with its `code` path and a test where one was found, but nobody has SEEN it work: never counts as done) |
+        done (needs `code`, `test` that exists, and `seen`: played / screenshot / data)
+notes start with [PACKAGE] on a todo line (the packages are in docs/research/RESEARCH-COMPARISON-2026-12-24.md). A line that repeats another
+requirement is `info` with "same as <id>". Lines added by hand for requirements the research wrote as prose (ids XP or XI and the line) are kept.
 """
 import csv, hashlib, io, os, re
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))

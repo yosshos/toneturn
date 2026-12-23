@@ -26,9 +26,9 @@ function parse(csv: string): Line[] {
   return body.map((r) => Object.fromEntries(COLS.map((k, i) => [k, r[i] ?? ''])) as Line);
 }
 const SOURCES = { P: 'docs/research/PIANO-ORDER-FABLE-2026-12-23.md', I: 'docs/research/IMPROV-PATH-FABLE-REV2-2026-12-23.md' };
-const STATUS = ['unsorted', 'info', 'question', 'rejected', 'todo', 'building', 'done'];
+const STATUS = ['unsorted', 'info', 'question', 'rejected', 'todo', 'building', 'built', 'done'];
 /** Lines nobody has read against the code yet: only ever fewer. */
-const UNSORTED_MAX = 3250;
+const UNSORTED_MAX = 0;
 
 describe('the research ledger', () => {
   const all = parse(readFileSync('docs/research/ledger/ledger.csv', 'utf8'));
@@ -45,9 +45,11 @@ describe('the research ledger', () => {
     expect(all.filter((r) => !STATUS.includes(r.status)).map((r) => r.id)).toEqual([]);
     expect(all.filter((r) => r.status === 'unsorted').length).toBeLessThanOrEqual(UNSORTED_MAX);
   });
-  it('done = code, a test that exists, and how it was seen; rejected = who decided and why', () => {
+  it('done = code, a test that exists, and how it was seen; built = code that exists, not seen yet; rejected = who decided and why', () => {
     const bad = all.filter((r) => {
       if (r.status === 'done') return !r.code || !r.seen || !r.test || !r.test.split(';').every((t) => existsSync(t.trim())) || !r.code.split(';').every((c) => existsSync(c.trim().split(':')[0]));
+      // in the code, nobody has seen it work: the code path must exist, and so must every test it names
+      if (r.status === 'built') return !r.code || !!r.seen || !r.code.split(';').every((c) => existsSync(c.trim().split(':')[0])) || (!!r.test && !r.test.split(';').every((t) => existsSync(t.trim())));
       if (r.status === 'rejected') return !r.decision || !r.notes;
       return false;
     });
