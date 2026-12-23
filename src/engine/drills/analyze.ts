@@ -910,7 +910,8 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   const vIdx = exp.map((_, i) => i).filter(inV);
   const per0 = exp.map((e, i) => ({ exp: e, played: match[i] !== null ? played[match[i]!] : null, dev: dev[i], ok: ok[i] }));
   const vPer = lhOut ? vIdx.map((i) => per0[i]) : per0;
-  const freeKeys = extra.filter((j) => !lhOut || played[j].pitch >= lhSplit).sort((a, b) => played[a].on - played[b].on).map((j) => ({ pitch: played[j].pitch, on: played[j].on, vel: played[j].vel, beat: Math.max(0, beatAtMs(drill, played[j].on, bpm)) }));
+  const allFree = [...extra].sort((a, b) => played[a].on - played[b].on).map((j) => ({ pitch: played[j].pitch, on: played[j].on, vel: played[j].vel, beat: Math.max(0, beatAtMs(drill, played[j].on, bpm)) }));
+  const freeKeys = lhOut ? allFree.filter((k) => k.pitch >= lhSplit) : allFree;
   const counted = takeErrors(vPer, freeKeys, { time: opts.rubato || !(beatMs > 0) ? null : { far: FAR_SDS * th.sd, sdLim: th.sd, beatMs } });
   const errors: TakeErrors = { ...counted, list: counted.list.map((e) => (e.i === undefined ? e : { ...e, i: vIdx[e.i] })) };
   const inError = errorNotes(errors);
@@ -921,7 +922,8 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   const wrong = freeKeys.length - errors.brushes.length;
   const missing = vIdx.filter((i) => !ok[i]).length;
   // Played-only notes (not in the score): where and what, for the small ✕ above the staff (COURSE-FEEDBACK-UI §4.1).
-  const extras = freeKeys.filter((_, j) => !errors.brushes.includes(j)).map(({ pitch, on, beat }) => ({ pitch, on, beat }));
+  const brushed = new Set(errors.brushes.map((j) => freeKeys[j]));
+  const extras = allFree.filter((k) => !brushed.has(k)).map(({ pitch, on, beat }) => ({ pitch, on, beat }));
   // (the verdict's timing reads the verdict's notes only, without the errors; perNote keeps every note's own deviation)
   const vdev = dev.map((d, i) => (inV(i) ? d : null));
   const good = (i: number): boolean => inV(i) && !inError.has(i);
