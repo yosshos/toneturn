@@ -26,7 +26,7 @@ import { itemTier } from './tiers';
 import { CLICK_SHORT, clickLadder, clickSay, clickThinnable, exprCandidates, exprMark, exprName, materialOf, parseExpr, plainOfExpr, withClick, type ThinClick } from './expr';
 export type { ThinClick } from './expr';
 import { stepLine } from '../stepLine';
-import { STEP_MAX, VARY_SHARE } from '../tempo/step';
+import { MAELZEL, STEP_MAX, VARY_SHARE } from '../tempo/step';
 import { comboRho, comboRoom, comboStart, loadIn, masteredValues, slowFloor } from './load';
 import { arcStartRec, noteArcStart } from '../tempo/arc';
 import { TF } from './placement';
@@ -817,11 +817,11 @@ function challengeDue(c: CoachState, take: CoachTake, m: TakeMetrics, items: Rec
   const it = items[id];
   const cn = ceilNps(it, sessionStartOf(c));
   const ceil = cn > 0 ? { m: Math.round((cn * 60) / npb), e: it?.ceil?.e ? Math.round((it.ceil.e * 60) / npb) : base } : null;
-  const sz = drillChalSize(d, { base, target, st: it, now, ceil, pace: c.pace });
+  const sz0 = drillChalSize(d, { base, target, st: it, now, ceil, pace: c.pace });
+  // (never one the climb itself asks next: that is no challenge, and missed it took the ask away. A mark over it, inside the cap)
+  const over = c.at !== undefined && sz0.bpm > 0 && sz0.bpm <= c.at + 0.5 ? MAELZEL.find((x) => x > c.at! + 0.5) ?? 0 : sz0.bpm;
+  const sz = over === sz0.bpm ? sz0 : { ...sz0, bpm: over <= CHAL_CAP * target ? over : 0, u: Math.log(over / target) };
   if (!sz.bpm) return null;
-  // (the climb's own next ask is known: a challenge missed must leave it standing (spiralUnder: never at a tempo just missed nor over
-  // its drop), so one that lies closer than that is no harder than the climb. A ♩62 try over an ask of ♩63, missed, brought ♩59)
-  if (c.at !== undefined && missBpm(sz.bpm, npb, { grade: 'one' }) < c.at - 0.5) return null;
   // the one hazard (../challenge.ts chalDue): counts the eligible take and, on yes, the episode; never before the item's
   // measuring take of the day (a challenge is warm evidence)
   const coldPending = measureDue(it, sessionStartOf(c)) && !(c.coldDone ?? []).includes(id);
@@ -1732,7 +1732,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     // owner 2026-12-10 (drills no-stall rec 1): a clean challenge sets where that key left off — its return still comes
     // back a notch under it (with the last working take's tempo kept, a ♩89 clean challenge was followed by ♩63–♩75)
     if (clean && c.spiral?.axis === 'topic') c.spiral = spiralChallenge(c.spiral, String(c0.keys[c0.keyIdx]), take.bpm, notesPerBeat(take.drill), take.spec);
-    if (!clean && c.spiral) c.spiral = spiralUnder(c.spiral, c.spiral.axis === 'key' ? String(c0.step) : String(c0.keys[c0.keyIdx]), missBpm(take.bpm, notesPerBeat(take.drill), { grade: 'one' }), take.spec);
+    if (!clean && c.spiral) c.spiral = spiralUnder(c.spiral, c.spiral.axis === 'key' ? String(c0.step) : String(c0.keys[c0.keyIdx]), take.bpm - 1, take.spec);
     if (clean && take.bpm > tgt + 0.5) c.overN = { ...c.overN, [id]: (c.overN?.[id] ?? 0) + 1 };
     // (the key axis, the daily workout's list runs: the same, on that exercise's slot)
     if (clean && c.spiral?.axis === 'key') c.spiral = spiralChallenge(c.spiral, String(c0.step), take.bpm, notesPerBeat(take.drill), take.spec);

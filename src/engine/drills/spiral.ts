@@ -166,7 +166,9 @@ export function spiralMissed(s0: Spiral, id: string, leftAt: number, npb: number
   return s;
 }
 
-/** A missed challenge on slot `id` costs nothing, but the return never opens at or over it: at most `most` (the drop from it). */
+/** A missed challenge on slot `id` costs nothing, but the return never opens at or over it: at most `most` (just under it). The climb's
+ *  own next tempo stands when it is under that (a whole drop from the challenge had taken it down: 57 clean, 63 next, a try at 64
+ *  missed, back at 59). */
 export function spiralUnder(s0: Spiral, id: string, most: number, spec: number): Spiral {
   const s = copy(s0);
   const x = slotOf(s, id);
