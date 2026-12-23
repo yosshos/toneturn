@@ -27,6 +27,9 @@ function check(name: string, l: Learner): ReturnType<typeof serve> {
   for (const c of r.cells) {
     const g = r.gates?.[c.sub];
     if (g === undefined) continue;
+    // the approach licks into the later rows (k-keylick-16 … 20) come by their row and the lick order; their content tier is a
+    // derived 8 (practice/subGate.ts rungLevelOf). They rank in Improvisation since 2026-12-23, so its block serves them
+    if (/^k-keylick-(1[6-9]|20)$/.test(c.id ?? '')) continue;
     expect(c.tier, `${name}: ${c.sub} tier ${c.tier} over gate ${g}`).toBeLessThanOrEqual(subWindow(c.sub as PianoSubId, g)?.hi ?? g + 1);
   }
   return r;

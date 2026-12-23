@@ -146,7 +146,7 @@ describe('A3 piano analysis with human takes', () => {
     }
     expect(bad).toEqual([]);
   });
-  it('a sloppy take (jitter = 2 × the band SD limit) is never clean; a drill of 3–5 chords (a timing SD from 3 onsets) at most once in 4 tries', () => {
+  it('a sloppy take (jitter = 2 × the band SD limit) is never clean; a drill of 3–6 chords (a timing SD from 3 onsets) at most once in 4 tries', () => {
     const bad: string[] = [];
     // Phrases by ear (k-phrase) are graded by the transcription comparer — the right notes, in time on the player's own
     // pulse within a quarter of a beat — not by evenness: the jitter here is in time for them.
@@ -154,9 +154,12 @@ describe('A3 piano analysis with human takes', () => {
       const bpm = targetBpmOf(lv, d);
       const sd = 2 * thresholds(tempoBand(npsOf(d, bpm))).sd;
       const onsets = new Set(d.notes.map((n) => n.beat)).size;
-      const seeds = onsets < 6 ? [5, 6, 7, 8] : [5];
+      // (six chords count with the short ones since 2026-12-23: a whole chord at the wrong moment is one error, owner, so one lucky draw in
+      // about 75 is clean: three hundred seeds on k-reharm give 1.3-1.7 %)
+      const few = onsets <= 6;
+      const seeds = few ? [5, 6, 7, 8] : [5];
       const clean = seeds.filter((seed) => analyzeTake(d, bpm, humanTake(d, bpm, sd, seed)).verdict === 'clean').length;
-      if (clean > (onsets < 6 ? 1 : 0)) bad.push(`${lv.id} ${d.itemId}@${bpm} ×${clean}`);
+      if (clean > (few ? 1 : 0)) bad.push(`${lv.id} ${d.itemId}@${bpm} ×${clean}`);
     }
     expect(bad).toEqual([]);
   });

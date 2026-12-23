@@ -871,6 +871,9 @@
      "cells": [
       "major:0:b-chord-2",
       "major:0:b-chord-3"
+     ],
+     "reserve": [
+      "major:0:b-walk-1"
      ]
     },
     "minutes": 4
@@ -944,6 +947,9 @@
      "cells": [
       "major:0:b-chord-2",
       "major:0:b-chord-3"
+     ],
+     "reserve": [
+      "major:0:b-walk-1"
      ]
     },
     "minutes": 4
@@ -1026,6 +1032,10 @@
       "major:0:b-chord-2",
       "major:0:b-chord-3",
       "major:0:b-chord-4"
+     ],
+     "reserve": [
+      "major:0:b-walk-1",
+      "major:0:b-walk-2"
      ]
     },
     "minutes": 7
@@ -1040,6 +1050,9 @@
      "cells": [
       "major:0:b-swing-2",
       "major:10:b-swing-2"
+     ],
+     "reserve": [
+      "major:0:b-legato-1"
      ]
     },
     "minutes": 6
@@ -1145,6 +1158,10 @@
       "major:0:b-chord-2",
       "major:0:b-chord-3",
       "major:0:b-chord-4"
+     ],
+     "reserve": [
+      "major:0:b-walk-1",
+      "major:0:b-walk-2"
      ]
     },
     "minutes": 7
@@ -1159,6 +1176,9 @@
      "cells": [
       "major:0:b-swing-2",
       "major:10:b-swing-2"
+     ],
+     "reserve": [
+      "major:0:b-legato-1"
      ]
     },
     "minutes": 6
@@ -1265,6 +1285,11 @@
       "major:0:b-chord-3",
       "major:0:b-chord-4",
       "major:0:b-chord-1"
+     ],
+     "reserve": [
+      "major:0:b-walk-1",
+      "major:0:b-walk-2",
+      "major:0:b-legato-1"
      ]
     },
     "minutes": 16
@@ -1389,6 +1414,11 @@
       "major:0:b-chord-3",
       "major:0:b-chord-4",
       "major:0:b-chord-1"
+     ],
+     "reserve": [
+      "major:0:b-walk-1",
+      "major:0:b-walk-2",
+      "major:0:b-legato-1"
      ]
     },
     "minutes": 16
@@ -1503,6 +1533,9 @@
      "cells": [
       "major:0:b-chord-2",
       "major:0:b-chord-3"
+     ],
+     "reserve": [
+      "major:0:b-walk-1"
      ]
     },
     "minutes": 4
@@ -1576,6 +1609,9 @@
      "cells": [
       "major:0:b-chord-2",
       "major:0:b-chord-3"
+     ],
+     "reserve": [
+      "major:0:b-walk-1"
      ]
     },
     "minutes": 4
@@ -1658,6 +1694,10 @@
       "major:0:b-chord-2",
       "major:0:b-chord-3",
       "major:0:b-chord-4"
+     ],
+     "reserve": [
+      "major:0:b-walk-1",
+      "major:0:b-walk-2"
      ]
     },
     "minutes": 7
@@ -1672,6 +1712,9 @@
      "cells": [
       "major:0:b-swing-2",
       "major:10:b-swing-2"
+     ],
+     "reserve": [
+      "major:0:b-legato-1"
      ]
     },
     "minutes": 6
@@ -1777,6 +1820,10 @@
       "major:0:b-chord-2",
       "major:0:b-chord-3",
       "major:0:b-chord-4"
+     ],
+     "reserve": [
+      "major:0:b-walk-1",
+      "major:0:b-walk-2"
      ]
     },
     "minutes": 7
@@ -1791,6 +1838,9 @@
      "cells": [
       "major:0:b-swing-2",
       "major:10:b-swing-2"
+     ],
+     "reserve": [
+      "major:0:b-legato-1"
      ]
     },
     "minutes": 6
@@ -1897,6 +1947,11 @@
       "major:0:b-chord-3",
       "major:0:b-chord-4",
       "major:0:b-chord-1"
+     ],
+     "reserve": [
+      "major:0:b-walk-1",
+      "major:0:b-walk-2",
+      "major:0:b-legato-1"
      ]
     },
     "minutes": 16
@@ -2021,6 +2076,11 @@
       "major:0:b-chord-3",
       "major:0:b-chord-4",
       "major:0:b-chord-1"
+     ],
+     "reserve": [
+      "major:0:b-walk-1",
+      "major:0:b-walk-2",
+      "major:0:b-legato-1"
      ]
     },
     "minutes": 16
@@ -2135,6 +2195,9 @@
      "cells": [
       "major:0:b-chord-2",
       "major:0:b-chord-3"
+     ],
+     "reserve": [
+      "major:0:b-walk-1"
      ]
     },
     "minutes": 4
@@ -2208,6 +2271,9 @@
      "cells": [
       "major:0:b-chord-2",
       "major:0:b-chord-3"
+     ],
+     "reserve": [
+      "major:0:b-walk-1"
      ]
     },
     "minutes": 4
@@ -2290,6 +2356,10 @@
       "major:0:b-chord-2",
       "major:0:b-chord-3",
       "major:0:b-chord-4"
+     ],
+     "reserve": [
+      "major:0:b-walk-1",
+      "major:0:b-walk-2"
      ]
     },
     "minutes": 7
@@ -2304,6 +2374,9 @@
      "cells": [
       "major:0:b-swing-2",
       "major:10:b-swing-2"
+     ],
+     "reserve": [
+      "major:0:b-legato-1"
      ]
     },
     "minutes": 6
@@ -2409,6 +2482,10 @@
       "major:0:b-chord-2",
       "major:0:b-chord-3",
       "major:0:b-chord-4"
+     ],
+     "reserve": [
+      "major:0:b-walk-1",
+      "major:0:b-walk-2"
      ]
     },
     "minutes": 7
@@ -2423,6 +2500,9 @@
      "cells": [
       "major:0:b-swing-2",
       "major:10:b-swing-2"
+     ],
+     "reserve": [
+      "major:0:b-legato-1"
      ]
     },
     "minutes": 6
@@ -2529,6 +2609,11 @@
       "major:0:b-chord-3",
       "major:0:b-chord-4",
       "major:0:b-chord-1"
+     ],
+     "reserve": [
+      "major:0:b-walk-1",
+      "major:0:b-walk-2",
+      "major:0:b-legato-1"
      ]
     },
     "minutes": 16
@@ -2653,6 +2738,11 @@
       "major:0:b-chord-3",
       "major:0:b-chord-4",
       "major:0:b-chord-1"
+     ],
+     "reserve": [
+      "major:0:b-walk-1",
+      "major:0:b-walk-2",
+      "major:0:b-legato-1"
      ]
     },
     "minutes": 16
@@ -2767,6 +2857,9 @@
      "cells": [
       "major:0:b-chord-2",
       "major:0:b-chord-3"
+     ],
+     "reserve": [
+      "major:0:b-walk-1"
      ]
     },
     "minutes": 4
@@ -2840,6 +2933,9 @@
      "cells": [
       "major:0:b-chord-2",
       "major:0:b-chord-3"
+     ],
+     "reserve": [
+      "major:0:b-walk-1"
      ]
     },
     "minutes": 4
@@ -2922,6 +3018,10 @@
       "major:0:b-chord-2",
       "major:0:b-chord-3",
       "major:0:b-chord-4"
+     ],
+     "reserve": [
+      "major:0:b-walk-1",
+      "major:0:b-walk-2"
      ]
     },
     "minutes": 7
@@ -2936,6 +3036,9 @@
      "cells": [
       "major:0:b-swing-2",
       "major:10:b-swing-2"
+     ],
+     "reserve": [
+      "major:0:b-legato-1"
      ]
     },
     "minutes": 6
@@ -3041,6 +3144,10 @@
       "major:0:b-chord-2",
       "major:0:b-chord-3",
       "major:0:b-chord-4"
+     ],
+     "reserve": [
+      "major:0:b-walk-1",
+      "major:0:b-walk-2"
      ]
     },
     "minutes": 7
@@ -3055,6 +3162,9 @@
      "cells": [
       "major:0:b-swing-2",
       "major:10:b-swing-2"
+     ],
+     "reserve": [
+      "major:0:b-legato-1"
      ]
     },
     "minutes": 6
@@ -3161,6 +3271,11 @@
       "major:0:b-chord-3",
       "major:0:b-chord-4",
       "major:0:b-chord-1"
+     ],
+     "reserve": [
+      "major:0:b-walk-1",
+      "major:0:b-walk-2",
+      "major:0:b-legato-1"
      ]
     },
     "minutes": 16
@@ -3285,6 +3400,11 @@
       "major:0:b-chord-3",
       "major:0:b-chord-4",
       "major:0:b-chord-1"
+     ],
+     "reserve": [
+      "major:0:b-walk-1",
+      "major:0:b-walk-2",
+      "major:0:b-legato-1"
      ]
     },
     "minutes": 16
