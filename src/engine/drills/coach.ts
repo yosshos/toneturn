@@ -580,7 +580,7 @@ function coachStartCore(fam0: FamilyDef, items: Record<string, ItemState>, order
   // a list run (a timed assignment with its forms, a workout block's cells): the key axis — the exercises rotate
   if (bg.spiral && bg.walk && !bg.exact) armKeySpiral(fam, c, items, order);
   // owner 2026-12-23: a list run goes on to another exercise when its own is done, and ends when none is left (never a repeat)
-  if ((bg.walk || bg.block) && !bg.exact && !bg.allForms) {
+  if ((bg.walk || bg.block) && !bg.exact && !bg.allForms && !bg.gate) {
     c.walk = true;
     // (a list run resumed at a cell has played the cells before it; a family's block skips the levels below its start — solid:
     // never gone back to)
