@@ -26,6 +26,8 @@
 //   9 daily plans missing from daGolden: voice, drums, and bass per bassTuning (+ the legacy `tuning: 'upright'` key).
 // Part 9 re-recorded 2026-12-18 for SPEC-WARMUP (owner: no warm-up block on an instrument): the 16 bass rows lose their
 // `da-warm` block, its minutes to the plan; voice (its vocal warm-up kept, Q4) and drums unchanged. No other cause.
+// Part 4 re-recorded 2026-12-23 (owner decisions of the day): the arpeggiated triads k-sharm-7 / -8 stand in the arpeggios unit, Building
+// chords starts at Level 1, and the shared Level 0 cadences join the jazz connecting unit. No other row moved.
 // Parts 2 (the mid learner) and 8 were added after step 3(a) and recorded on the tree BEFORE any registry change
 // (4e3d1dae, in a temporary worktree), never from changed code.
 import { describe, expect, it } from 'vitest';

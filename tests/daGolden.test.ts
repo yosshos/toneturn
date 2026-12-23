@@ -129,6 +129,17 @@
 // cell whose clean take confirms unchecked placed steps carries them. 400 of 1,270 cases, all keys (tested 129, gen 129, new 115, adv 27);
 // no guitar / bass case moved. 393 move only inside the blocks' cells; 7 `adv` paces (15 / 20 minutes) also owe the Time and Touch doses
 // (the learner's sub-areas are at Level 3+ while its areas wait on a combination item), which crowd Harmony into `waiting`.
+// Re-recorded 2026-12-23 on the owner's decisions of that day (and the two sweeps' fixes): 304 of 1,270 cases, all keys (gen 129, new 95,
+// tested 57, adv 23); no guitar / bass case moved. Before it the fixture differed in 220 cases: a new jazz learner had lost the harmony
+// block (cadences-1 was tagged classical, 2026-12-22). Causes, read case by case over the cells that came and went:
+// (1) the Level 0 cadences cadences-1 / -11 are shared by both tracks: the new jazz learner has the harmony block again in every plan that had
+// one (only T10 noinput and T11 have none, as in the fixture before), on I-IV-V-I in the first keys; cadences-3 stays classical and leaves the
+// jazz plans. (2) k-sharm-7 / -8, the arpeggiated triads, are Technique, arpeggios: one of them stands in the Technique block (new: k-sharm-7
+// for a second key of k-sharm-3 or a k-indep step; tested: k-sharm-8, the first open step of Arpeggios, for arpeggios-8). (3) Building chords
+// starts at Level 1, so a new learner's harmony is the cadences alone (k-sharm-72 came in long sessions). (4) the approach licks are
+// Improvisation (areaMap.ts): k-keylick-20 / -9 cells join that block. (5) `gen` only: the generated learner closes ~6 % of the matrix by a
+// seeded draw in matrix order and the matrix order moved, so it is a different learner (a closed Touch step now owes the touch dose, k-istage-1
+// and k-keylick-1 are closed): the only plans whose minutes move. No other cause.
 import { describe, expect, it } from 'vitest';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';

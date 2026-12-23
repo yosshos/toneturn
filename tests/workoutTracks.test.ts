@@ -74,8 +74,10 @@ describe('the matrix', () => {
   const all = (tracks: TrackId[] | null, items: Record<string, ItemState> = {}, tier = 4) => keyMatrix(P, tier, items, { jazz: true, day: '2026-12-22', instrument: 'piano', ...(tracks ? { tracks: { tracks, electives: [] } } : {}) });
   it('one track: no cell of the other; both tracks and no record: every cell', () => {
     for (const tier of [0, 1, 4, 6]) expect(all(['jazz', 'classical'], {}, tier).map(cellKey)).toEqual(all(['classical', 'jazz'], {}, tier).map(cellKey));
-    expect(all(['jazz', 'classical'], {}, 1).some((c) => c.rung === 'cadences-1')).toBe(true);
-    expect(all(['jazz'], {}, 1).some((c) => c.rung === 'cadences-1')).toBe(false);
+    // (cadences-1 is shared since 2026-12-23, owner; cadences-3 is the first classical cadence cell)
+    expect(all(['jazz'], {}, 1).some((c) => c.rung === 'cadences-1')).toBe(true);
+    expect(all(['jazz', 'classical'], {}, 4).some((c) => c.rung === 'cadences-3')).toBe(true);
+    expect(all(['jazz'], {}, 4).some((c) => c.rung === 'cadences-3')).toBe(false);
     for (const t of ['jazz', 'classical'] as TrackId[]) {
       const one = all([t]);
       expect(one.filter((c) => !stepInTracks(stepOf(c.rung), [t])).map(cellKey)).toEqual([]);

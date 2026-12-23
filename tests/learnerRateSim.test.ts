@@ -465,7 +465,8 @@ describe('learner rate in drills and ear: the 3-week simulation (owner 2026-12-0
   // with pace on — new: passed 5.3 -> 5.3, takes to pass 75 -> 76, 3rd-pass day 11.5 -> 11.6; with history: passed
   // 5.34 -> 5.22, 75 -> 76, 11.5 -> 11.9 (64 seeds). Green under RECORD_MIN 4; the goal is kept, not weakened (measured
   // here, for the owner / pace tuning).
-  it.fails('G1 drills: very fast learners reach their edge sooner (new and with history)', () => {
+  // Holds again since the tempo engine of 2026-12-22/23 (79b4f2cd7, 8069eb3da: a clean return opens at the coach's next tempo).
+  it('G1 drills: very fast learners reach their edge sooner (new and with history)', () => {
     expect(sooner(DA['very fast'].off, DA['very fast'].on) && sooner(DB['very fast'].off, DB['very fast'].on)).toBe(true);
   });
   it('G2 drills: slow, average and noisy learners show no regression; pace never speeds them up wrongly', () => {

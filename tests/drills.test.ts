@@ -111,7 +111,9 @@ describe('drills: generate', () => {
             const d = generate(s);
             count++;
             // a Reharm-by-rule item shows the melody the learner reharmonises: one note for a note rule (SPEC-REHARM v2 §5)
-            expect(d.notes.length).toBeGreaterThan(d.goal.rbr ? 0 : 1);
+            // (an improvisation stage is the right hand's own line and writes none; a stage of one long sound writes one: owner 2026-12-22,
+            // no left hand in a stage take)
+            expect(d.notes.length, d.itemId).toBeGreaterThan(d.spec.family === 'k-istage' ? -1 : d.goal.rbr ? 0 : 1);
             for (let i = 1; i < d.notes.length; i++) expect(d.notes[i].beat).toBeGreaterThanOrEqual(d.notes[i - 1].beat);
             // (a passage copied from a score keeps the score's own low octaves: Chopin Op. 28 No. 20 reaches C1)
             const wide = (d.spec.octaves ?? 0) >= 3 || d.spec.kind === 'balance-piece';
@@ -124,7 +126,7 @@ describe('drills: generate', () => {
               expect(n.dur).toBeGreaterThan(0);
               if (n.finger !== undefined) expect([1, 2, 3, 4, 5]).toContain(n.finger);
             }
-            expect(d.beats).toBeGreaterThan(d.notes[d.notes.length - 1].beat);
+            expect(d.beats).toBeGreaterThan(d.notes[d.notes.length - 1]?.beat ?? 0);
             expect(d.startBpm).toBeGreaterThanOrEqual(30);
             expect(d.startBpm).toBeLessThanOrEqual(220);
             expect(d.title.en.length).toBeGreaterThan(3);

@@ -92,11 +92,13 @@ export const BYEAR_FRESH_LIVE = true;
 export const primaryArea = (t: Pick<TakeRecord, 'course' | 'family' | 'levelId'>): string | undefined => rankAreaOf(t.course, t.family, t.levelId);
 
 /** Full click, no lens, not a band take, and comparable input for the area (Touch: MIDI only, §3.7). */
-export function entryCounts(e: { click?: ClickKind; lens?: string; src?: 'midi' | 'mic'; band?: boolean }, area: string | undefined): boolean {
+export function entryCounts(e: { click?: ClickKind; lens?: string; src?: 'midi' | 'mic'; band?: boolean; comped?: true }, area: string | undefined): boolean {
   if (e.click !== undefined && e.click !== 'all') return false;
   if (e.lens) return false;
   if (e.band) return false;
   if (area === 'touch' && e.src === 'mic') return false;
+  // owner 2026-12-23: a take that comped under its improvised line is Solo piano's (its left-hand part), never a pass of Improvisation
+  if (area === 'improv' && e.comped) return false;
   return true;
 }
 

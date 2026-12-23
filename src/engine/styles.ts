@@ -292,6 +292,9 @@ export const TRACK_OF_LEVEL: Readonly<Record<string, TrackTag>> = Object.fromEnt
   ...each('k-modes', [3, 4], 'jazz'),
   ...each('k-vocab', [1, 10], 'shared'),
   ...each('k-sharm', [1, 2, 3, 4, 5, 6, 45, 46], 'shared'),
+  // Owner 2026-12-23: the two Level 0 cadences (I–IV–V–I, major and minor) are everyone's first connected chords; from Level 2 the
+  // functional cadences stay classical (the family's row)
+  ...each('cadences', [1, 11], 'shared'),
   ...each('k-gospel', [12], 'shared'),
   // Harmony · building is S to L2 (§2); SPEC-LH-FOUNDATIONS H1–H3 (voicings-18, k-sharm-65, 66; tiers 1–2) are in it
   ...each('voicings', [2, 3, 18], 'shared'),

@@ -16,6 +16,8 @@
 // promotion chunk switches it to sub-areas: switching here would move 125 steps between areas and change every golden.
 // tests/subAreas.test.ts pins the difference step by step (the PIANO-SUBAREAS moves), so the two cannot drift apart:
 // a new step must agree with axisOfFamily or be added to that list on purpose; the promotion chunk deletes the list.
+// (2026-12-23: a drill step of a piece area's family already ranks where its sub-area is, areaMap.ts rankAreaOf: no area reads
+// its pass otherwise.)
 // The family is a Drills-menu container only: it never decides a sub-area (a step not in STEP_SUB has none).
 
 import { FIRST_DEFAULT_TRACK, hasTracks, type TrackId } from './styles';
@@ -133,7 +135,8 @@ export const SUB_AREAS: readonly SubAreaDef[] = [
   S('subdivision', 'time', 2, 'free', 'Subdivision', 'חלוקה וסינקופה', { passiveFrom: { measure: 'timing', gate: 'note-clean', dedicated: ['swing', 'syncopation'] } }),
   // CALIBRATION-PIANO-GRADES §8.5: 5/4, 5/8, 9/8 at L6, 7/8 at L7 (was L4)
   S('oddmeter', 'time', 6, 'free', 'Odd meters', 'משקלים אי־זוגיים', { passiveFrom: { baseline: 'area', dedicated: ['oddmeter'] } }),
-  S('build', 'harmony', 0, 'key', 'Building chords', 'בניית אקורדים'),
+  // from L1 since 2026-12-23 (owner: the arpeggiated triads, its only Level 0 steps, are Technique): Level 0 holds no step of it
+  S('build', 'harmony', 1, 'key', 'Building chords', 'בניית אקורדים'),
   S('connect', 'harmony', 0, 'key', 'Connecting chords', 'חיבור אקורדים'),
   // SPEC Q5: from L2. SPEC-TRACKS §2: Comping is O-jazz, so a classical-only learner never needs it (the old classical
   // first level, L5, is gone with the style focus)
@@ -220,7 +223,8 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   ['k-indep', { hands: [4, 5, 6, 8, 11, 13, 14], fingers: [1, 2, 3, 9, 10], balance: [7, 12] }],
   // SPEC-LH-FOUNDATIONS §4.1 (append only): k-sharm-65…69 written voicings (tenths, LH shells, 6/9 and 4ths, filled octaves,
   // locked hands) in Building chords; voicings-18 (rootless A / B, the first written ii–V–I) and k-cadlib-42 (drop 2 ii–V–I)
-  ['k-sharm', { build: [...range(7, 18), 26, 33, 34, 35, 36, 39, 40, 41, 43, 44, ...range(47, 64), ...range(65, 69), 71, ...range(72, 77)], connect: [19, 20, 21, 22, 23, 24, 25, 31, 32, 37, 38, 42], scales: [1, 2, 3, 4, 5, 6, 45, 46], lines: [27, 28, 29], comping: [30] }],
+  // Owner 2026-12-23: k-sharm-7 and -8 (arpeggiated triads on every degree) are Technique, arpeggios
+  ['k-sharm', { arpeggios: [7, 8], build: [...range(9, 18), 26, 33, 34, 35, 36, 39, 40, 41, 43, 44, ...range(47, 64), ...range(65, 69), 71, ...range(72, 77)], connect: [19, 20, 21, 22, 23, 24, 25, 31, 32, 37, 38, 42], scales: [1, 2, 3, 4, 5, 6, 45, 46], lines: [27, 28, 29], comping: [30] }],
   ['k-phrase', { melodic: range(1, 8) }],
   // SOLO v0.6 §10.3: k-harm-1 (the melody alone) is Repertoire; k-harm-2 shells under the melody; 3–13 the melody in the voicing
   ['k-harm', { pieces: [1], lhharmony: [2], chordmelody: range(3, 13) }],
@@ -346,6 +350,8 @@ export const HOME_ALSO: Readonly<Partial<Record<PianoSubId, readonly AlsoCredit[
 /** The also-credits a step can write (its own row, else its home's). */
 export const alsoCreditsOf = (stepId: string): readonly AlsoCredit[] => STEP_ALSO[stepId] ?? HOME_ALSO[STEP_SUB[stepId]] ?? [];
 export const ALSO_PREFIX = 'also:';
+/** `was:<sub>:<stepId>`: a pass from before the step moved to another sub-area (areaMap.ts MOVED_LEVELS), read by the old one. */
+export const WAS_PREFIX = 'was:';
 export const alsoRecordId = (sub: PianoSubId, stepId: string, tier: number): string => `${ALSO_PREFIX}${sub}:${stepId}:${tier}`;
 /** The parts of an also-record id, or null. */
 export function parseAlso(id: string): { sub: PianoSubId; stepId: string; tier: number } | null {
@@ -370,7 +376,7 @@ export function subOf(id: string): PianoSubId | undefined {
   if (id.startsWith('cell:')) return AXIS_INFO[id.slice(5).split(':')[0] as ExprAxis]?.sub;
   // SOLO v0.6 §10.2 item 3: an also-record (`also:<sub>:<stepId>:<tier>`) counts in the sub-area it names. (The realisation
   // record `solo:<sub>:…` stays shadow until the 2027-01-08 review: never written, so not read here.)
-  if (id.startsWith(ALSO_PREFIX)) {
+  if (id.startsWith(ALSO_PREFIX) || id.startsWith(WAS_PREFIX)) {
     const sub = id.slice(id.indexOf(':') + 1).split(':')[0];
     return isPianoSub(sub) ? sub : undefined;
   }

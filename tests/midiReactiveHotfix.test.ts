@@ -103,8 +103,11 @@ describe('speech that never settles frees Toni, and a note is still registered',
   });
   it('the piece coach says every line through the capped helper (never a bare untilAbort)', () => {
     const t = src('Pieces.tsx');
-    expect(t).toContain('speechWithCap(said, ac,');
-    expect(t).not.toContain('untilAbort(said');
+    // (2026-12-23: one way to say a line in every module, ui/takeVoice.ts toniSays; the cap is there and nowhere else)
+    expect(src('takeVoice.ts')).toMatch(/return speechWithCap\(done, ac,/);
+    expect(t).toContain('toniSays(');
+    for (const f of ['Pieces.tsx', 'handsFree.tsx']) expect(src(f), f).not.toMatch(/speakTake\(|untilAbort\((said|done)/);
+    expect(t).not.toContain('speechWithCap(');
   });
 });
 

@@ -3,7 +3,7 @@
 import type { Drill, DrillSpec, PlayedNote } from '../../src/engine/drills/types';
 import { defaultLhComp, PIANO_LH } from '../../src/engine/improv/lhRung';
 import { STAGES, stagePlayLevel } from '../../src/engine/improv/stageLadder';
-import { todayLickView } from '../../src/engine/improv/todayLick';
+import { todayLickView } from '../../src/engine/improv/namedLick';
 
 /** A stage as Solo piano's comping row plays it (owner 2026-12-22: only there has a stage a left hand): the first comping
  *  step written under the line, as every stage take had it before that decision. */

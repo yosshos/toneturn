@@ -175,31 +175,39 @@ describe('per-hand chain, end to end: a simulated key round in C', () => {
       // (a key round of up to ROUND_MAX_SESSIONS sessions: the key session picks its sub-areas by unit need, SPEC-WORKOUT-SUBAREA
       // §4.10, so each session serves fewer of them and a round's records reach every owed one a little later than the four
       // sessions of the old rotation; the round's own bound, keyRound.ts, is the horizon)
-      // (Level 2 plays two rounds of sessions: one note-value rule, 2026-12-18 - the Hanon run level (16ths) used to clear its
-      // target at the ♩40 floor in 16ths, 2.67 notes a second, above the Level 2 target of 2.2; it is now played in 8ths like its
-      // card, so its pass is earned by climbing to the target, over more sessions. Levels 1 and 3 keep one round: a longer run
-      // adds variation passes without hand records, which this test's records check is not about)
-      for (let k = 0; k < ROUND_MAX_SESSIONS * (tier === 2 ? 2 : 1); k++) {
-        const r = run({ tier, player: () => 'tight', minutes: 30, items, now: T0 + k * 86_400_000, root: 0 });
+      // (2026-12-23: the sessions go on until a key that asks each hand holds both, three rounds at the most. The horizon was one
+      // round, two at Level 2, and each new exercise of the key — the improvisation stages, the approach licks — moved the
+      // second hand's pass past it, while the left hand is served as often as the right all along: the test above)
+      const C = { pc: 0, minor: false };
+      const major = (p: { exerciseId: string }) => stepInfo(stepOfExercise(p.exerciseId))?.forms.includes('major') === true;
+      const passesNow = () => courseView('keys', { items }).areas.flatMap((a) => a.persist?.passes ?? []);
+      const bothHeld = () => {
+        const ps = passesNow();
+        return (['scales', 'arpeggios', 'fingers'] as const).some((sub) => [1, 2, 3].some((L) => keyNeedsHands(sub, C, L).length > 0 && (['R', 'L'] as const).every((h) => ps.some((p) => p.key === 0 && major(p) && p.tier >= L && stepInfo(stepOfExercise(p.exerciseId))?.sub === sub && passHands(p).hands.some((x) => handCovers(x, h))))));
+      };
+      let sessions = 0;
+      while (sessions < ROUND_MAX_SESSIONS || (!bothHeld() && sessions < 3 * ROUND_MAX_SESSIONS)) {
+        const r = run({ tier, player: () => 'tight', minutes: 30, items, now: T0 + sessions * 86_400_000, root: 0 });
         items = r.items;
         rows.push(...r.rows);
+        sessions++;
       }
       // (1) every played item knows its hand, and the stored records are tagged
       for (const st of Object.values(items)) expect(['R', 'L', 'RL'], st.itemId).toContain(st.hands);
       const view = courseView('keys', { items });
       const passes = view.areas.flatMap((a) => a.persist?.passes ?? []);
       expect(passes.length).toBeGreaterThan(0);
-      for (const p of passes) expect(passHands(p).via, p.exerciseId).toBe('record');
+      // (a combination's cell record has no key and no hand: it never covers a key)
+      for (const p of passes.filter((x) => x.key !== null)) expect(passHands(p).via, p.exerciseId).toBe('record');
       // (4) the round served the left hand: separate left-hand takes, and records covering the left hand in C
       expect(rows.filter((r) => r.hands === 'L' && r.per !== null).length).toBeGreaterThan(0);
-      const C = { pc: 0, minor: false };
-      const now = T0 + 30 * 86_400_000;
+      const now = T0 + 60 * 86_400_000;
       // the key-based sub-areas whose level content asks each hand in C, at the levels the records reach
       let checked = 0;
       for (const sub of ['scales', 'arpeggios', 'fingers'] as const)
         for (const L of [1, 2, 3]) {
           if (!keyNeedsHands(sub, C, L).length) continue;
-          const own = passes.filter((p) => p.key === 0 && (stepInfo(stepOfExercise(p.exerciseId))?.sub === sub) && p.tier >= L);
+          const own = passes.filter((p) => p.key === 0 && major(p) && (stepInfo(stepOfExercise(p.exerciseId))?.sub === sub) && p.tier >= L);
           if (!own.some((p) => passHands(p).hands.some((h) => handCovers(h, 'R'))) || !own.some((p) => passHands(p).hands.some((h) => handCovers(h, 'L')))) continue;
           checked++;
           // (2) with the round's records the key is covered for both hands
@@ -220,7 +228,7 @@ describe('per-hand chain, end to end: a simulated key round in C', () => {
           const cell = bar.segs.find((x) => x.id === sub)?.cells.find((x) => x.id === '0');
           expect(cell, `${sub} L${L}`).toMatchObject({ mark: 'left', hand: 'L' });
         }
-      expect(checked, 'a sub-area asking each hand in C was reached').toBeGreaterThan(0);
+      expect(checked, `a sub-area asking each hand in C was reached (${sessions} sessions)`).toBeGreaterThan(0);
       // (5) the coach line names the hand when a hand-split stage switches to (or starts on) the left hand
       for (let i = 1; i < rows.length; i++) {
         const [a, b] = [rows[i - 1], rows[i]];

@@ -56,10 +56,14 @@ describe('SPEC-TRACKS T1: one track tag on every piano step', () => {
   // Owner 2026-12-22 (piano audit #17, deliberate change): the jazz scales inside the shared Scales are jazz — offered to a
   // jazz learner only; a pass on one still counts in both tracks (tests/workoutTracks)
   const JAZZ_SCALES = new Set([...['harris-1', 'harris-25', 'harris-26', 'jazz-3', 'jazz-5', 'k-modes-3', 'k-modes-4'], ...[12, 29, 30, 31, 34, 38, 39, 40].map((n) => `scales-${n}`), ...steps.filter((x) => x.f.id === 'k-mmhm').map((x) => x.l.id)]);
-  it('an S sub-area step is shared (building to L2, sight-reading to L3), the jazz scales jazz', () => {
+  // Owner 2026-12-22 (Touch above Level 4): each level has one classical and one jazz form of the same skill, offered by track
+  // (tracks.ts offeredInTrack); a pass on either counts in both, as the jazz scales
+  const TRACK_FORMS = new Set([35, 36, 37, 38, 39, 40, 41, 42].map((n) => `control-${n}`));
+  it('an S sub-area step is shared (building to L2, sight-reading to L3), the jazz scales jazz, the Touch forms one a track', () => {
+    for (const id of TRACK_FORMS) expect(['classical', 'jazz'], id).toContain(tagOf(steps.find((x) => x.l.id === id)!));
     for (const id of JAZZ_SCALES) expect([STEP_SUB[id], tagOf(steps.find((x) => x.l.id === id)!)], id).toEqual(['scales', 'jazz']);
     const bad = steps.filter((x) => {
-      if (JAZZ_SCALES.has(x.l.id)) return false;
+      if (JAZZ_SCALES.has(x.l.id) || TRACK_FORMS.has(x.l.id)) return false;
       const sub = STEP_SUB[x.l.id];
       const t = contentTier(x.l.id) ?? 0;
       const s = KIND[sub] === 'S' || (S_BELOW[sub] !== undefined && t < S_BELOW[sub]!);

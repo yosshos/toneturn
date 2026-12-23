@@ -11,6 +11,8 @@
 //   • `rankAreaOf(course, family, levelId?)`: the same without coverage (what ranks); undefined = coverage / unknown.
 //   • `primaryArea(course, levelId)`: the one area a pass record of the level counts in (rule 10: identical material
 //     counts in the area of its alias set's first member; rule 11 filters pass records by it).
+//   • `twinsElsewhere(course, levelId)`: the identical levels of other areas, whose sub-areas read the pass too.
+//   • `areaFamilies(course, area)`: every family with a level that ranks on the area.
 //   • `storedPassArea` / `keepStoredPass`: rule 11 (M8), the read-time area filter of pass records.
 //   • `legacyAreaId(course, id)`: a retired DA section id → the area ids it reads as (§2.4).
 //   • `courseFamilies(course)`: every family of an instrument course (the channel numbers' filter, AUDIT-SKILL-MAP F7).
@@ -29,6 +31,7 @@ import { DA_FLOOR } from './blockFloors';
 import { COURSE_DEFS } from './registry';
 import { EAR_TIER } from '../content/earTier';
 import { EAR_AREA_DEFS } from './earAreas';
+import { STEP_SUB, SUB_AREA, WAS_PREFIX, type PianoSubId } from './subAreas';
 
 export interface AreaDef {
   id: string;
@@ -172,6 +175,7 @@ export const FAMILIES: Readonly<Record<CourseId, Readonly<Record<string, FamilyD
     'k-brazil': { area: 'comping' },
     'k-montuno': { area: 'comping' },
     'k-gospel': { area: 'comping' },
+    'k-pop': { area: 'comping' },
     'k-souljazz': { area: 'comping' },
     'k-organ': { area: 'comping' },
     accomp: { area: 'solo' },
@@ -187,6 +191,7 @@ export const FAMILIES: Readonly<Record<CourseId, Readonly<Record<string, FamilyD
     jazz: { area: 'improv' },
     'k-bebop': { area: 'improv' },
     'k-vocab': { area: 'improv' },
+    'k-keylick': { area: 'improv' },
     'k-harrisline': { area: 'improv' },
     'k-hlfast': { area: 'improv' },
     'k-ctx': { area: 'improv' },
@@ -200,9 +205,7 @@ export const FAMILIES: Readonly<Record<CourseId, Readonly<Record<string, FamilyD
     'k-read': { area: 'reading' },
     'k-tune': { area: 'repertoire' },
     'k-gig': { area: 'repertoire' },
-    'k-pop': { area: 'repertoire' },
     'k-classic': { area: 'repertoire' },
-    'k-keylick': { area: 'repertoire' },
   },
   guitar: {
     'g-first': { area: 'technique' },
@@ -455,6 +458,12 @@ export const LEVEL_HOME: Record<string, string> = {
   'harris-10': 'k-sixdim',
   'harris-13': 'k-sixdim',
   'jazz-8': 'k-tex',
+  // Owner 2026-12-23: comp and solo is Solo piano (as STEP_SUB has it: left-hand harmony)
+  'k-solo-11': 'k-lh',
+  'k-solo-12': 'k-lh',
+  // Owner 2026-12-23: arpeggiated triads on every degree are Technique, arpeggios
+  'k-sharm-7': 'arpeggios',
+  'k-sharm-8': 'arpeggios',
   // SOLO v0.6 §10.6 item 7: the reharm steps of other families moved with Harmonize to Solo piano
   'k-reharm-4': 'k-rbr',
   'k-reharm-16': 'k-rbr',
@@ -585,7 +594,24 @@ export function familyOfLevelId(levelId: string): string {
 export function rankAreaOf(course: CourseId, family: string, levelId?: string): string | undefined {
   if (course === 'ear') return levelId ? EAR_TIER[levelId]?.area : undefined;
   const home = levelId ? LEVEL_HOME[levelId] : undefined;
-  return FAMILY_AREA.get(`${course}|${home ?? family}`);
+  const area = FAMILY_AREA.get(`${course}|${home ?? family}`);
+  return levelId && area && PIECE_AREAS.has(`${course}|${area}`) ? (stepArea(levelId) ?? area) : area;
+}
+
+/** A piece area's evidence is learned pieces, never drill steps: a drill step of one of its families (a tune's comping, a
+ *  gig form) ranks in the area of its sub-area, the one that asks for it, or its pass would be read by no area at all
+ *  (2026-12-23, docs/research/LEVEL-TIME-SIM-2026-12-23.md §6). */
+const PIECE_AREAS: ReadonlySet<string> = new Set(Object.entries(AREA_MAP).flatMap(([c, list]) => list.filter((a) => a.repertoire).map((a) => `${c}|${a.id}`)));
+const stepArea = (levelId: string): string | undefined => (STEP_SUB[levelId] ? SUB_AREA[STEP_SUB[levelId]].area : undefined);
+
+/** Every family with a level that ranks on this area: its own, then those whose level moved in (`LEVEL_HOME`, a piece
+ *  area's drill steps). The one list the exercise readers walk; each level is still asked with `rankAreaOf`. */
+export function areaFamilies(course: CourseId, area: string): string[] {
+  const own = areaDef(course, area)?.families ?? [];
+  const fams = new Set(own);
+  for (const [lv, home] of Object.entries(LEVEL_HOME)) if (own.includes(home) && !lv.startsWith('vocal:')) fams.add(familyOfLevelId(lv));
+  for (const a of areasOf(course)) if (a.repertoire && a.id !== area) for (const f of a.families) if (!fams.has(f) && Object.keys(STEP_SUB).some((id) => familyOfLevelId(id) === f && rankAreaOf(course, f, id) === area)) fams.add(f);
+  return [...fams];
 }
 
 /** The area of a family / level, coverage included (its minutes count there); null = no area (an unknown family). */
@@ -595,13 +621,26 @@ export function areaOf(course: CourseId, family: string, levelId?: string): stri
 
 
 const TWIN_FIRST = new Map<string, string>();
-for (const set of LEVEL_TWINS) for (const id of set) TWIN_FIRST.set(id, set[0]);
+const TWIN_SET = new Map<string, readonly string[]>();
+for (const set of LEVEL_TWINS)
+  for (const id of set) {
+    TWIN_FIRST.set(id, set[0]);
+    TWIN_SET.set(id, set);
+  }
 
 /** Rule 10: the one area a pass record of `levelId` counts in — the area of its alias set's first member (the level's own
  *  area when it has no identical twin); null when the level ranks nowhere (an unknown family, coverage). */
 export function primaryArea(course: CourseId, levelId: string): string | null {
   const first = TWIN_FIRST.get(levelId) ?? levelId;
   return rankAreaOf(course, familyOfLevelId(first), first) ?? null;
+}
+/** Rule 10's other side (2026-12-23): the identical levels that rank in ANOTHER area. Identical material is one exercise of
+ *  one area's breadth, but every sub-area that asks for it reads the pass: a sub-area can hold keys no other step offers. */
+export function twinsElsewhere(course: CourseId, levelId: string): string[] {
+  const set = TWIN_SET.get(levelId);
+  if (!set) return [];
+  const own = rankAreaOf(course, familyOfLevelId(levelId), levelId);
+  return set.filter((id) => id !== levelId && rankAreaOf(course, familyOfLevelId(id), id) !== own);
 }
 
 const RUNG_SEP = '#r'; // techniqueAreas.ts RUNG_SEP: a rung exercise is `<levelId>#r<t>`
@@ -616,8 +655,24 @@ export function storedPassArea(course: CourseId, exerciseId: string): string | u
   const i = exerciseId.indexOf(RUNG_SEP);
   return primaryArea(course, i < 0 ? exerciseId : exerciseId.slice(0, i)) ?? undefined;
 }
-/** Rule 11: keep a pass record on `area` only when it counts there now (unknown ids are kept). */
-export function keepStoredPass(course: CourseId, area: string, exerciseId: string): boolean {
+/**
+ * Owner 2026-12-23 (stored passes never fall): the levels an owner decision moved to another area, and until when a pass counts
+ * where it was earned too — in the old area, and in the old sub-area (`sub`, where that changed). A pass from after the move
+ * counts in the new home only.
+ */
+export const MOVED_LEVELS: Readonly<Record<string, { from: string; sub?: PianoSubId; until: number }>> = {
+  'k-sharm-7': { from: 'harmony', sub: 'build', until: Date.parse('2026-12-24T12:00:00Z') },
+  'k-sharm-8': { from: 'harmony', sub: 'build', until: Date.parse('2026-12-24T12:00:00Z') },
+  'k-solo-11': { from: 'improv', until: Date.parse('2026-12-24T12:00:00Z') },
+  'k-solo-12': { from: 'improv', until: Date.parse('2026-12-24T12:00:00Z') },
+};
+/** The record id of a pass from before its level's move, read by its old sub-area (subAreas.ts `subOf`). */
+export const wasRecordId = (sub: PianoSubId, levelId: string): string => `${WAS_PREFIX}${sub}:${levelId}`;
+/** Rule 11: keep a pass record on `area` only when it counts there now (unknown ids are kept), or was earned there before the
+ *  level moved (`at`, MOVED_LEVELS). */
+export function keepStoredPass(course: CourseId, area: string, exerciseId: string, at?: number): boolean {
+  const m = MOVED_LEVELS[exerciseId];
+  if (m && m.from === area && at !== undefined && at < m.until) return true;
   const a = storedPassArea(course, exerciseId);
   return a === undefined || a === area;
 }

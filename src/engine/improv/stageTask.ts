@@ -9,8 +9,9 @@ import { RULE_CARDS, cardNeed } from '../ruleCards';
 import { STAGE_LIMITS, constraintName, poolKindOf, stageFactors, type StageFactorId, type StageGoal } from './stageMeasure';
 import { lhStepName, lhStepRhythm, PIANO_LH } from './lhRung';
 import { countNoun } from '../plural';
+import { NOTE_NAMES } from '../keyNames';
 import { isoLatin, LRI, PDI } from '../drills/isoLatin';
-import { TODAY_CARD } from './todayLick';
+import { TODAY_CARD } from './namedLick';
 import { scaleName } from './stageGen';
 
 type T2 = { en: string; he: string };
@@ -242,7 +243,7 @@ export function leftJob(d: Drill): T2 | null {
   if (ls.length) {
     const perBar = ls.length === new Set(ls.map((n) => Math.floor(n.beat / meter + EPS))).size && ls.length >= bars - EPS;
     if (perBar && new Set(ls.map((n) => mod12(n.pitch))).size === 1) {
-      const name = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'][mod12(ls[0].pitch)];
+      const name = NOTE_NAMES[mod12(ls[0].pitch)];
       return T(`one ${name} in every bar`, `${ltr(name)} אחד בכל תיבה`);
     }
     if (perBar) return T('one note in every bar', 'צליל אחד בכל תיבה');

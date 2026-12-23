@@ -137,7 +137,7 @@ export const JOIN_S = 0.13;
  *  own rate). A session's phrases and the numbers its tempo passes through are about 100 s. */
 export const READY_S = 240;
 /** Recordings made ready at the same time. */
-const WARM_AT_ONCE = 4;
+const READY_AT_ONCE = 4;
 /** The recordings' own sample rate: decoded at it (the output resamples as it plays), half the memory of the output's. */
 const CLIP_RATE = 24_000;
 
@@ -352,7 +352,7 @@ export function browserFilesDeps(base: string, webAudio: () => { ctx: AudioConte
     warm: (url, rate) => {
       if (ready.has(`${rate}|${url}`)) return void clipOf(url, rate);
       queue.set(`${rate}|${url}`, [url, rate]);
-      while (loading < WARM_AT_ONCE && queue.size) next();
+      while (loading < READY_AT_ONCE && queue.size) next();
     },
     play: async (urls, rate, signal, progress) => {
       let last: unknown = null;

@@ -1,6 +1,7 @@
 // Synthetic human piano takes for the PIANO_AUDIT tests (shared by pianoAudit.test.ts and pianoEar.test.ts).
 import { expTimeMs, npsOf } from '../src/engine/drills/analyze';
 import type { Drill, ExpNote, PlayedNote } from '../src/engine/drills/types';
+import { askedVel } from './askedVel';
 
 /** Seeded normal noise. */
 export function noise(seed: number): () => number {
@@ -19,6 +20,7 @@ export function humanTake(d: Drill, bpm: number, sd: number, seed = 7, shift = 0
   const g = noise(seed);
   const beatMs = 60000 / bpm;
   const dyn = d.goal.dynamics;
+  const asked = d.notes.some((n) => n.hair || n.dynMark === 'ff' || n.dynMark === 'pp') ? askedVel(d) : undefined;
   const base = dyn?.startsWith('even-') ? BAND[dyn.slice(5)] : 72;
   const seen = new Set<string>();
   const onAt = new Map<string, number>();
@@ -42,6 +44,9 @@ export function humanTake(d: Drill, bpm: number, sd: number, seed = 7, shift = 0
       vel = (dyn === 'cresc' ? 45 + sh : 105 - sh) + g() * 2;
     }
     if (dyn === 'terraced') vel = (n.dynMark === 'f' ? BAND.f : BAND.p) + g() * 2;
+    // 2026-12-23: the Touch steps above Level 4 (owner 2026-12-22, control-24, -25, -35…42) write their levels on the notes (ff and pp,
+    // a hairpin on the leading hand, p in the other): the steady player plays what is written, as in touchHighLevels.test.ts
+    if (asked) vel = asked(n as ExpNote) + g() * 2;
     const next = ordered.find((o) => o.hand === n.hand && o.beat > n.beat + 1e-6);
     const gap = next ? (next.beat - n.beat) * beatMs : n.dur * beatMs;
     // a written mark is played as written (a staccato dot short, a slur joined to the next note): the reading steps grade them (LBC R5)

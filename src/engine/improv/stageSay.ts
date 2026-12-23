@@ -14,7 +14,8 @@ import { playRestBars } from '../phraseOrg';
 import { RULE_CARDS } from '../ruleCards';
 import { lickById } from '../licks';
 import { FSI, isoLatin, LRI, PDI } from '../drills/isoLatin';
-import { TODAY_CARD, todayLickView } from './todayLick';
+import { NOTE_NAMES } from '../keyNames';
+import { TODAY_CARD, todayLickView } from './namedLick';
 
 type T2 = { en: string; he: string };
 
@@ -86,7 +87,7 @@ export function whereText(d: Drill): T2 {
 /** The split as a name: middle C, or the note with its octave. */
 export function splitName(split: number): T2 {
   if (split === 60) return { en: 'middle C', he: 'דו האמצעי' };
-  const n = `${['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'][split % 12]}${Math.floor(split / 12) - 1}`;
+  const n = `${NOTE_NAMES[split % 12]}${Math.floor(split / 12) - 1}`;
   return { en: n, he: ltr(n) };
 }
 

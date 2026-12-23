@@ -235,6 +235,9 @@ describe('the key session thins the click at the target (owner 2026-11-29)', () 
     for (const r of thinned) {
       const d = r.take.drill;
       expect(clickNotice(d), `#${r.n}`).not.toBeNull();
+      // (an improvisation stage writes no note since 2026-12-22 — the right hand's own line, no left hand — so its silence is not
+      // measured against one: no inner-clock credit from it)
+      if (!d.notes.length) continue;
       const perNote = d.notes.map((n) => ({ exp: n, played: { pitch: n.pitch, on: 0, vel: 64 }, dev: 0, ok: true }) as unknown as NoteResult);
       expect(innerClockHeld(d, { verdict: 'clean', bpm: r.take.bpm, perNote }), `#${r.n} ${r.click}`).toBe(true);
     }

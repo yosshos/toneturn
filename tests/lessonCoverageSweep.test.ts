@@ -24,7 +24,7 @@ import { pathStepItem } from '../src/ui/TheoryHelp';
 /** Baselines (2026-12-18). Only ever lowered. */
 const MAX_C1 = 19; // technique levels with no lesson (76 at W0; 21 piano levels given a lesson in W1-W2, 16 in W3, 20 in W4: C1 piano rows 0; the 19 left are bass, drums and guitar, 2026-12-19)
 const MAX_C2 = 185; // topic, vocal, game and path-lesson steps with no lesson; piece steps with no piece intro (15 piano and jazz game steps re-keyed in W5, 2026-12-19)
-const MAX_C4 = 856; // level × glossary term: the title names it, the level's lesson never does (a text heuristic, noisy)
+const MAX_C4 = 858; // level × glossary term: the title names it, the level's lesson never does (a text heuristic, noisy). 856 until 2026-12-23: three improvisation stages (4q, 6e, 7f) were renamed with the left hand's leaving (owner 2026-12-22); their lessons are as before
 const MAX_C4_MULTI = 0; // levels that teach 3+ concepts
 const MAX_C5 = 3; // exercise surfaces without the link, or components opening a lesson player on their own
 const MAX_C6 = 5; // question topics with no lesson of their own (no Recap)
@@ -174,12 +174,12 @@ describe('lesson coverage sweep (SPEC-LESSONS-PASS §6)', () => {
     const START_PATHS: Record<string, RegExp> = {
       'Path step / workout queue (App beginRun → Drills queue)': /\? \{ k: 'run', queue, i: 0, from: \{ k: 'hub' \} \}/,
       'FamilyView level Start': /onRun=\{\(q, i\) => setView\(\{ k: 'run', queue: q, i, from: view \}\)\}/,
-      'By topic exercise row Start (k-indep@balance)': /onFamilyPractise=\{\(f, row\) => gateRound\('by-topic'[^\n]*setView\(\{ k: 'run', queue: \[\], i: 0, from: \{ k: 'hub' \}, coach: f,/,
+      'By topic exercise row Start (k-indep@balance)': /onFamilyPractise=\{\(f, row\) => gateRound\('by-topic'[^\n]*setView\(\{ k: 'run', queue: \[\], i: 0, from: \{ k: 'hub' \}, coach: (row === LH_COMP_ROW \? soloCompFamily\(f\) : )?f,/,
       'family page Practise': /data-coach-open=\{view\.f\.id\}/,
       'key session (key page)': /onCoach=\{\(f, g\) => gateRound\('by-key'[^\n]*setView\(\{ k: 'run', queue: \[\], i: 0, from: view, coach: f, ladder: true/,
       "today's plan": /today: \{ at: tt\.at, minutes:/,
       'workout block (startCoach)': /block: \{ minutes: startCoach\.minutes/,
-      'jump between axes': /startKey: k, back: back\(/,
+      'jump between axes': /startKey: k, [^\n]*back: back\(/,
     };
     for (const [name, re] of Object.entries(START_PATHS)) expect(re.test(drills), name).toBe(true);
     // the one gate: a coach run's Start and a list run's first item, both through lessonGate1

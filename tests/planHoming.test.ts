@@ -39,12 +39,13 @@ const home = (course: 'keys' | 'guitar' | 'bass', inst: 'piano' | 'guitar' | 'ba
 describe('homing (the area map through cellAxis)', () => {
   it('SM §3 families, LEVEL_HOME moves, and scales in 3rds as technique', () => {
     expect(home('keys', 'piano', 'k-sharm-4')).toBe('technique');
-    expect(home('keys', 'piano', 'k-sharm-7')).toBe('harmony');
+    expect(home('keys', 'piano', 'k-sharm-7')).toBe('technique'); // owner 2026-12-23: arpeggiated triads are Technique
+    expect(home('keys', 'piano', 'k-sharm-9')).toBe('harmony');
     expect(home('keys', 'piano', 'k-cadlib-27')).toBe('harmony');
     expect(home('keys', 'piano', 'voicings-11')).toBe('comping');
     expect(home('keys', 'piano', 'harris-9')).toBe('harmony');
     expect(home('keys', 'piano', 'k-reharm-7')).toBe('solo'); // SM §3.6 → k-tex: Solo piano (DA §3.3's own area now)
-    expect(home('keys', 'piano', 'k-keylick-3')).toBeNull(); // SM: Repertoire, not a planned area
+    expect(home('keys', 'piano', 'k-keylick-3')).toBe('improv'); // 2026-12-23: Vocabulary asks for the approach licks, so the plan offers them
     expect(home('keys', 'piano', 'k-sharm-8', 'R')).toBeNull(); // hear-and-continue: derivable (rule 8)
     expect(home('keys', 'piano', 'control-3')).toBe('touch');
     expect(home('guitar', 'guitar', 'g-scales-3')).toBe('technique');

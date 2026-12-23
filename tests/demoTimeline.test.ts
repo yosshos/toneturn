@@ -127,7 +127,7 @@ describe('playDrill: the events it schedules and the frames it draws read the au
     // staff part 4: the shared staff (ScoreView) moves its box only when the cursor enters the next system — a preview's
     // system never slides out while its last notes sound; the next system is already in view under it (two in the box)
     const sv = readFileSync('src/ui/ScoreView.tsx', 'utf8');
-    expect(sv).toMatch(/if \(!wrap\.current \|\| c\.sys === sysRef\.current\) return;/);
+    expect(sv).toMatch(/if \(!wrap\.current \|\| !geo \|\| c\.sys === sysRef\.current\) return;/); // (`geo`: since 2026-12-23 the box also stays while the rest of the part is in view)
     expect(readFileSync('src/ui/DrillTake.tsx', 'utf8')).not.toMatch(/box\.scrollTop = /);
   });
   it('two overlapping previews: the first cleanup never unpins the second preview grand layers', async () => {

@@ -137,7 +137,7 @@ export function stageAPasses(items: Record<string, ItemState>, resolve: Exercise
     const r = resolve(st);
     if (!r) continue;
     const passed = statePassIn(all, st, r.startBpm, r.targetBpm).target;
-    if (avg) {
+    if (avg && !(st0.passLog?.length && st0.passLog.every((e) => e.comped) && !st.passLog?.length)) {
       // owner 2026-12-15: the record an item gets if its sub-area passes by average (dated at its last take)
       const hand0 = st.hands ?? itemHandOf(st.itemId) ?? 'RL';
       const at0 = Date.parse(st.last);

@@ -1243,6 +1243,8 @@ export interface TakeMetrics {
   /** SPEC-LH-COMP-AXIS §4: the comping rung (or stage-form voicing) whose part `parts` holds — set only when the comping
    *  hand was measured (MIDI); the partLog entry carries it (ladder.ts). */
   lhRung?: string;
+  /** Owner 2026-12-23: the take comped under its improvised line (the Solo piano row, spec.lhComp). */
+  comped?: true;
   /** SPEC-LH-COMP-AXIS §4 (red team H3): a walking rung's left hand played voicings, not the asked line: no part credit
    *  (the result line names what was asked, B4). */
   lhMismatch?: true;
@@ -1480,7 +1482,7 @@ export interface ItemState {
   /** The level's target tempo for this item (♩); the ladder's goal stops here ("level tempo reached"). */
   targetBpm?: number;
   /** Clean takes that count toward the level (at or above the goal, never after "Slower"): time and tempo, newest last. */
-  passLog?: { at: string; bpm: number; /** SPEC-SPIRAL-PRACTICE §4.1: the take was cold (and clean). */ cold?: true; /** Owner Q44/Q46 (2026-12-06): the take was the item's measuring take (warmUp.ts) and clean. */ meas?: true; /** L-149 follow-up: the first qualifying take after a break, warmed up by one take of the item at this ♩ (ladder.ts passCold). */ wu?: number; /** SPEC-AREA-MEASURE §5 (absent = full click, no lens, MIDI, no band): the click heard, a touch lens, the input, a band take. Only full-click, lens-free, non-band entries count toward a rank pass (credit.ts entryCounts). */ click?: import('../credit').ClickKind; lens?: string; src?: 'midi' | 'mic'; band?: true }[];
+  passLog?: { at: string; bpm: number; /** Owner 2026-12-23: comped under the line (TakeMetrics.comped): no pass of Improvisation (credit.ts entryCounts). */ comped?: true; /** SPEC-SPIRAL-PRACTICE §4.1: the take was cold (and clean). */ cold?: true; /** Owner Q44/Q46 (2026-12-06): the take was the item's measuring take (warmUp.ts) and clean. */ meas?: true; /** L-149 follow-up: the first qualifying take after a break, warmed up by one take of the item at this ♩ (ladder.ts passCold). */ wu?: number; /** SPEC-AREA-MEASURE §5 (absent = full click, no lens, MIDI, no band): the click heard, a touch lens, the input, a band take. Only full-click, lens-free, non-band entries count toward a rank pass (credit.ts entryCounts). */ click?: import('../credit').ClickKind; lens?: string; src?: 'midi' | 'mic'; band?: true }[];
   /** SPEC-SOLO-PIANO v0.6 §10.2 item 3: takes at a counting tempo whose LH components were clean on their own (whatever
    *  the whole take's verdict): the also-records of STEP_ALSO read them (alsoEvidence.ts). Newest last, capped. */
   partLog?: {

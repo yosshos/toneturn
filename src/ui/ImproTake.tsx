@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Drill } from '../engine/drills/types';
 import { barRoles, extraRule, givenNotes, handKeys, leftJob, passLines, taskSentence } from '../engine/improv/stageTask';
-import { todayLickView } from '../engine/improv/todayLick';
+import { todayLickView } from '../engine/improv/namedLick';
 import { splitName } from '../engine/improv/stageSay';
 import { noteName, fifthsOfSig } from '../engine/improv/transcript';
 import { drillPiece } from '../engine/notation/drillPiece';

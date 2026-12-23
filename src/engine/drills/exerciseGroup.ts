@@ -120,5 +120,8 @@ export function applyDrillTake(items: Record<string, ItemState | undefined>, sta
   const retainFrom = opts.test ? undefined : retentionFor(items, state.itemId, state.key);
   // owner 2026-12-09: the practice session so far, over every item (a session counts toward a pass with ≥ 3 takes in it)
   const practice = practiceSoFar([...Object.values(items).filter((x) => x && x.itemId !== state.itemId).map((x) => x!.takeLog), state.takeLog], at);
-  return applyTake(state, metrics, bpm, at, settings, { ...opts, practice, ...(retainFrom ? { retainFrom } : {}) });
+  const r = applyTake(state, metrics, bpm, at, settings, { ...opts, practice, ...(retainFrom ? { retainFrom } : {}) });
+  // owner 2026-12-23: comping under an improvised line counts for Solo piano (its partLog), not for Improvisation: the pass
+  // entry says so and the area rank leaves it out (credit.ts entryCounts)
+  return metrics.comped && r.state.passLog?.some((e) => e.at === at) ? { ...r, state: { ...r.state, passLog: r.state.passLog.map((e) => (e.at === at ? { ...e, comped: true as const } : e)) } } : r;
 }

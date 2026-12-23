@@ -18,7 +18,7 @@
 // piano sub-area level `subCore(data, sub)` / `subLevel(data, sub)` (SPEC-PRACTICE-BY-SUBAREA B0: the same rule as the
 // Technique sub-areas, high-water null).
 
-import { areasOf, keepStoredPass, LEVEL_HOME, primaryArea, rankAreaOf, type AreaDef } from './areaMap';
+import { areaFamilies, areasOf, familyOfLevelId, keepStoredPass, MOVED_LEVELS, primaryArea, rankAreaOf, twinsElsewhere, wasRecordId, type AreaDef } from './areaMap';
 import { axisRankStageA, BLOCK_PREFIX, instrumentAreaLevel, mergePassRecords, type AxisCondition, type AxisExercise, type AxisPass, type TierChecks } from './axisRank';
 import { voiceExercises, voicePlayedByArea, voiceWarmPasses, type VoiceTakeLike } from './voicePasses';
 import { courseLevel, isCounted, majorityLevel, topOf, type AreaLevel, type CourseHW, type CourseLevelView, type LevelUp } from './progressModel';
@@ -350,9 +350,7 @@ export function untieredAudit(course: CourseId): string[] {
   const out = new Set<string>();
   for (const axis of areasOf(course)) {
     if (axis.repertoire || axis.id === 'reading') continue;
-    const fams = new Set(axis.families);
-    for (const [lv, home] of Object.entries(LEVEL_HOME)) if (fams.has(home) && !lv.startsWith('vocal:')) fams.add(lv.replace(/-\d+$/, ''));
-    for (const f of fams) {
+    for (const f of areaFamilies(course, axis.id)) {
       familyExercises(f);
       for (const lv of familyById(f as FamilyId)?.levels ?? []) if (UNTIERED.has(lv.id) && rankAreaOf(course, f, lv.id) === axis.id) out.add(lv.id);
     }
@@ -426,10 +424,8 @@ export const comboBaseOf: BaseResolver = (plainId, st) => {
 /** The exercises of an axis: its families' levels, with LEVEL_HOME moves in and out (SM §3.6); on Technique also every
  *  nps rung above a scale / arpeggio row's home tier, its own exercise `<levelId>#r<t>` at tier t (§3.3). */
 export function instrumentExercises(course: CourseId, axis: AreaDef): AxisExercise[] {
-  const fams = new Set(axis.families);
-  for (const [lv, home] of Object.entries(LEVEL_HOME)) if (fams.has(home) && !lv.startsWith('vocal:')) fams.add(lv.replace(/-\d+$/, ''));
   const out: AxisExercise[] = [];
-  for (const f of fams)
+  for (const f of areaFamilies(course, axis.id))
     for (const e of familyExercises(f))
       // SKILLS-FIX §2.2 rule 10: a level of identical material is one exercise, in its alias set's primary area
       if (rankAreaOf(course, f, e.ex.id) === axis.id && primaryArea(course, e.ex.id) === axis.id) {
@@ -504,7 +500,18 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
   // the supply a level is read against: never a step that only the other track is shown (tracks.ts offeredInTrack)
   const offeredT = (id: string): boolean => !track || offeredInTrack(id, track);
   let coursePasses: AxisPass[] | null = null;
-  const coursePassesOf = (): AxisPass[] => (coursePasses ??= drillAxes.flatMap((a) => evidenceOf(a).all).filter((p) => inT(p.exerciseId)));
+  // (2026-12-23: a pass of a level whose identical twin ranks in another area is read by the twin's sub-area too — one take
+  // still moves one area's breadth, but the sub-area that asks for a key the twin alone offers gets it: areaMap twinsElsewhere)
+  // (owner 2026-12-23: a pass from before its level moved sub-area is read by the old one too: areaMap MOVED_LEVELS)
+  const wasOf = (p: AxisPass): AxisPass[] => {
+    const m = MOVED_LEVELS[p.exerciseId];
+    return m?.sub && p.at < m.until ? [{ ...p, exerciseId: wasRecordId(m.sub, p.exerciseId) }] : [];
+  };
+  const withTwins = (p: AxisPass): AxisPass[] => [p, ...wasOf(p), ...twinsElsewhere(course, p.exerciseId).flatMap((id) => {
+    const tier = contentTier(id);
+    return tier === null ? [] : [{ ...p, exerciseId: id, tier }];
+  })];
+  const coursePassesOf = (): AxisPass[] => (coursePasses ??= drillAxes.flatMap((a) => evidenceOf(a).all).flatMap(withTwins).filter((p) => inT(p.exerciseId)));
   // R1: the Touch and Time cell records of the learner's combination takes (Touch not on the microphone, §2.8), and
   // SPEC-EVIDENCE-RULE §2 the direct-tier Touch cells of fully learned pieces (beside comboTier: a piece owns its marks)
   let cells: CellRecord[] | null = null;
@@ -557,7 +564,8 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
   const tunesSub = (sub: string): TunesTrack | null => tunesTracks().find((t) => t.course === course && t.sub === sub) ?? null;
   const subLevelsOf = (): Map<PianoSubId, number | null> => {
     if (subLv) return subLv;
-    const exercises = drillAxes.flatMap((a) => evidenceOf(a).exs).filter((e) => offeredT(e.id));
+    const exs = drillAxes.flatMap((a) => evidenceOf(a).exs);
+    const exercises = [...exs, ...exs.flatMap((e) => twinsElsewhere(course, e.id).flatMap((id) => familyExercises(familyOfLevelId(id)).filter((x) => x.ex.id === id).map((x) => x.ex)))].filter((e) => offeredT(e.id));
     const passes = coursePassesOf();
     // v1.8 §14.2: `standards` ranks the tunes' counts (one tune = one item), the other sub-areas their drill passes
     // owner 2026-12-19: Repertoire · Études ranks its études (its own core), as `standards` ranks its tunes
@@ -624,8 +632,8 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     }
     // SKILLS-FIX §2.2 rules 10–11 (M8): a pass record counts only in the area its level counts in NOW — a level that moved
     // area stops counting in its old one at once, identical material counts once (its primary area), unknown ids stay
-    for (let i = passes.length - 1; i >= 0; i--) if (!keepStoredPass(course, axis.id, passes[i].exerciseId)) passes.splice(i, 1);
-    const storedRaw = (stored?.passes(course, axis.id) ?? []).filter((p) => keepStoredPass(course, axis.id, p.exerciseId));
+    for (let i = passes.length - 1; i >= 0; i--) if (!keepStoredPass(course, axis.id, passes[i].exerciseId, passes[i].at)) passes.splice(i, 1);
+    const storedRaw = (stored?.passes(course, axis.id) ?? []).filter((p) => keepStoredPass(course, axis.id, p.exerciseId, p.at));
     // the axis's whole exercise list only when something can rank on it (the breadth rule needs |E(t)|); a started axis
     // with no pass shows "started" and no bar (never "0 of N")
     const exs0 = !axis.repertoire && (passes.length || storedRaw.length) ? instrumentExercises(course, axis) : [];
@@ -786,7 +794,9 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
 /** The `read:` record prefix of the Sight-reading axis's exercises and sticky passes. */
 export const READ_PREFIX = 'read:';
 
-/** The reading level of a (possibly salted) reading item: the family's first level holding a spec of its kind and hands. */
+/** The reading level of a (possibly salted) reading item: the family's level holding the spec of its kind, hands and option
+ *  (k-ear's bass line by ear is an option a level: k-ear-26 at 3, -28 at 4, -5 at 5; read by kind and hands alone, a pass of the
+ *  Level 3 one was written as the Level 5 step, 2026-12-23), else the first level of its kind and hands. */
 const READ_LEVEL = new Map<string, string | null>();
 function readLevelId(family: string, itemId: string): string | null {
   const [, kind, , hands] = itemId.split(':');
@@ -798,10 +808,11 @@ function readLevelId(family: string, itemId: string): string | null {
     const minor = itemId.split(':').includes('m');
     return L >= 1 && L <= 8 && keySet('transpose', L, minor ? 'minor' : 'major').includes(key) ? TRANSPOSE_STEPS[L - 1] : null;
   }
-  const tag = `${family}|${kind}|${hands}`;
+  const option = Number(/:op(\d+)(:|$)/.exec(itemId)?.[1] ?? 0);
+  const tag = `${family}|${kind}|${hands}|${option}`;
   if (READ_LEVEL.has(tag)) return READ_LEVEL.get(tag)!;
   const lvs = familyById(family as FamilyId)?.levels ?? [];
-  const hit = lvs.find((lv) => lv.specs.some((s) => s.kind === kind && s.hands === hands)) ?? lvs.find((lv) => lv.specs.some((s) => s.kind === kind));
+  const hit = lvs.find((lv) => lv.specs.some((s) => s.kind === kind && s.hands === hands && (s.option ?? 0) === option)) ?? lvs.find((lv) => lv.specs.some((s) => s.kind === kind && s.hands === hands)) ?? lvs.find((lv) => lv.specs.some((s) => s.kind === kind));
   READ_LEVEL.set(tag, hit?.id ?? null);
   return hit?.id ?? null;
 }
@@ -818,17 +829,15 @@ const FRESH_SPEC = {
 type FreshArea = keyof typeof FRESH_SPEC;
 
 /** The families of a course's Sight-reading (or By-ear) axis, LEVEL_HOME moves included. */
-function freshFamiliesOf(axis: AreaDef): Set<string> {
-  const fams = new Set(axis.families);
-  for (const [lv, home] of Object.entries(LEVEL_HOME)) if (fams.has(home) && !lv.startsWith('vocal:')) fams.add(lv.replace(/-\d+$/, ''));
-  return fams;
+function freshFamiliesOf(course: CourseId, axis: AreaDef): Set<string> {
+  return new Set(areaFamilies(course, axis.id));
 }
 
 /** The fresh attempts of a course's Sight-reading (or By-ear) axis (its families, LEVEL_HOME moves included). */
 export function readingAttemptsOf(course: CourseId, items: Record<string, ItemState>, area: FreshArea = 'reading'): ReadingAttempt[] {
   const axis = areasOf(course).find((a) => a.id === area);
   if (!axis) return [];
-  return freshReadingAttempts(items, freshFamiliesOf(axis), FRESH_SPEC[area].channel);
+  return freshReadingAttempts(items, freshFamiliesOf(course, axis), FRESH_SPEC[area].channel);
 }
 
 /**
@@ -838,8 +847,8 @@ export function readingAttemptsOf(course: CourseId, items: Record<string, ItemSt
  * measure/freshItemPass.ts). Each record is the item's reading (by-ear) step in its key, under the area's record prefix
  * (the exercise ids the area always had); a transposition outside its key rule is practice (readLevelId: no step).
  */
-export function freshItemPasses(axis: AreaDef, items: Record<string, ItemState>, levelTier: ReadonlyMap<string, number>, prefix: string): AxisPass[] {
-  return freshItemEvidence(axis, items, levelTier, prefix).passes;
+export function freshItemPasses(course: CourseId, axis: AreaDef, items: Record<string, ItemState>, levelTier: ReadonlyMap<string, number>, prefix: string): AxisPass[] {
+  return freshItemEvidence(course, axis, items, levelTier, prefix).passes;
 }
 
 /** A measuring take as promotion-round evidence: its step (record id), key, and the tier it stands for — the step's tier
@@ -862,8 +871,8 @@ export interface FreshRoundTake {
 }
 
 /** freshItemPasses, with the measuring takes the promotion round reads (SPEC-SIGHT-READING-LADDER §3.4). */
-export function freshItemEvidence(axis: AreaDef, items: Record<string, ItemState>, levelTier: ReadonlyMap<string, number>, prefix: string): { passes: AxisPass[]; takes: FreshRoundTake[] } {
-  const fams = freshFamiliesOf(axis);
+export function freshItemEvidence(course: CourseId, axis: AreaDef, items: Record<string, ItemState>, levelTier: ReadonlyMap<string, number>, prefix: string): { passes: AxisPass[]; takes: FreshRoundTake[] } {
+  const fams = freshFamiliesOf(course, axis);
   const homes = new Map<string, { exerciseId: string; tier: number; key: number; startBpm: number; targetBpm: number }>();
   const measured: Record<string, ItemState> = {};
   const takes: FreshRoundTake[] = [];
@@ -927,7 +936,7 @@ function readingRow(course: CourseId, axis: AreaDef, items: Record<string, ItemS
   // the practice sessions the fresh attempts lie in (P8: the round's sessions and the "new music read" stat)
   const practice = practiceTakesOf(course, items, src.pieces ?? []);
   // owner 2026-12-12 (measured like scales): the item passes by the frozen rule over its measuring takes
-  const ev = freshItemEvidence(axis, items, new Map(levels.map((e) => [e.id, e.tier])), PREFIX);
+  const ev = freshItemEvidence(course, axis, items, new Map(levels.map((e) => [e.id, e.tier])), PREFIX);
   // the secondary pool (REP §3.1 sources 2-3: a piece's first read, library excerpts) keeps its key-free records: they add
   // breadth at their R tier, never a key of the key gate (a key-free record covers no key, keyState.ts)
   const passes = [...ev.passes, ...readingPassRecords(attempts.filter(isPoolAttempt), levelOfAttempt, undefined, practice)];
@@ -1183,7 +1192,7 @@ export function freshRoundKeys(course: CourseId, area: FreshRoundArea, t: number
 function areaKeyLast(course: CourseId, area: FreshRoundArea, k: KeyRef, items: Record<string, ItemState>): number | null {
   const axis = areasOf(course).find((a) => a.id === area);
   if (!axis) return null;
-  const fams = freshFamiliesOf(axis);
+  const fams = freshFamiliesOf(course, axis);
   let at: number | null = null;
   for (const st of Object.values(items)) {
     if (!st || !(st.takes > 0) || !fams.has(String(st.family)) || !st.last) continue;

@@ -156,7 +156,7 @@ describe('MT1: the one engine call (§0)', () => {
   });
   it('per item: a V item reads its own track, an S item the S level', () => {
     const v = trackLevels('keys', src, ['classical', 'jazz']);
-    const cad = itemLevel(v, 'cadences-1');
+    const cad = itemLevel(v, 'cadences-2'); // (cadences-1 is shared since 2026-12-23)
     expect(cad.track).toBe('classical');
     expect(cad.level).toBe(v.tracks[0].level);
     const sc = itemLevel(v, 'scales-1');

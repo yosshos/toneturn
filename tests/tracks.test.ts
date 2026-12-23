@@ -82,13 +82,13 @@ describe('T2: firstClassical is gone', () => {
 describe('T2: which item counts in which track', () => {
   it('S items count in both; V items by their tag (shared in both); O items in their track only', () => {
     expect([itemInTrack('scales-1', 'jazz'), itemInTrack('scales-1', 'classical')]).toEqual([true, true]);
-    expect([itemInTrack('cadences-1', 'jazz'), itemInTrack('cadences-1', 'classical')]).toEqual([false, true]);
+    expect([itemInTrack('cadences-2', 'jazz'), itemInTrack('cadences-2', 'classical')]).toEqual([false, true]); // (cadences-1 is shared since 2026-12-23)
     expect([itemInTrack('k-sharm-9', 'jazz'), itemInTrack('k-sharm-9', 'classical')]).toEqual([true, true]);
     expect([itemInTrack('harris-2', 'jazz'), itemInTrack('harris-2', 'classical')]).toEqual([true, false]);
     expect([itemInTrack('accomp-1', 'classical'), itemInTrack('accomp-2', 'classical')]).toEqual([true, false]);
     // a fresh-area record and a rung read their step; a Touch / Time cell is a shared measure
     expect([itemInTrack('ear:k-ear-5', 'jazz'), itemInTrack('ear:k-ear-10', 'classical'), itemInTrack('cell:artic:staccato:scales', 'classical')]).toEqual([false, false, true]);
-    expect([itemTrack('cadences-1'), itemTrack('scales-1'), itemTrack('k-comp-1'), itemTrack('k-sharm-9')]).toEqual(['classical', null, 'jazz', null]);
+    expect([itemTrack('cadences-2'), itemTrack('scales-1'), itemTrack('k-comp-1'), itemTrack('k-sharm-9')]).toEqual(['classical', null, 'jazz', null]);
   });
 });
 
@@ -220,7 +220,7 @@ describe('T3: one weighting system', () => {
 });
 
 describe('T2: SUB_AREA shape', () => {
-  it('first levels unchanged', () => {
+  it('first levels unchanged (Building chords from Level 1 since 2026-12-23: its Level 0 steps are Technique)', () => {
     expect(SUB_AREAS.map((s) => [s.id, SUB_AREA[s.id].first])).toMatchSnapshot();
   });
 });

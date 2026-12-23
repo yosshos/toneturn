@@ -124,11 +124,11 @@ describe('feedback colours: one set of tokens', () => {
     expect(rules).toMatch(/var\(--fb-wrong\)/);
     expect(rules).toMatch(/var\(--fb-almost\)/);
   });
-  it('is imported, and every rule outweighs the layers after it (:root:root:root) or is its own new class', () => {
+  it('is imported, and every rule outweighs the layers after it (:root:root:root) or is its own new class (.fb-mark, the improvisation take’s .impro)', () => {
     expect(readFileSync('src/main.tsx', 'utf8')).toContain("import './feedback.css'");
     const sels = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{/g)].map((m) => m[1].trim()).filter((s) => !s.startsWith('@'));
     expect(sels.length).toBeGreaterThan(10);
-    for (const s of sels) for (const one of s.split(/,(?![^(]*\))/)) expect(one.trim(), one).toMatch(/^:root:root:root|^\.fb-mark|^\.feedback > \.fb-mark/);
+    for (const s of sels) for (const one of s.split(/,(?![^(]*\))/)) expect(one.trim(), one).toMatch(/^:root:root:root|^\.fb-mark|^\.feedback > \.fb-mark|^(:root)+ (\.impro|\.drill-run:has\(\.impro)/); // (.impro: a new screen's own classes, 2026-12-22: no older rule to outweigh)
   });
   // Design stage 2: ONE feedback sheet, and every verdict in it (staff marks, drum lanes, Highway gems, the review's chips,
   // the error map, the recap) paints from --fb-*: the palette's old right / wrong (--teal, --pink) are gone from it; the
